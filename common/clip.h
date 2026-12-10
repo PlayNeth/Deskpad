@@ -1,0 +1,20 @@
+/* The clipboard, for Deskpad's programs: text or a picture (PNG) put on it, text taken from it. What's put on it
+ * stays there after the program closes: a clipboard manager takes a copy, or a little process of our own keeps it. */
+#ifndef DESKPAD_CLIP_H
+#define DESKPAD_CLIP_H
+#include <X11/Xlib.h>
+#include <stddef.h>
+
+void clip_init(Display *d);
+void clip_set_text(const char *s);
+void clip_set_png(const void *data, size_t len);
+/* every X event (ui_event_hook): 1 when it was the clipboard's */
+int clip_event(XEvent *e);
+/* the clipboard's text, to cb when it comes (at once when it's ours; NULL when there's none); -1 when there's
+   no text to have */
+int clip_paste_text(void (*cb)(const char *s, size_t len));
+/* the same for a picture on the clipboard, as a PNG */
+int clip_paste_png(void (*cb)(const char *data, size_t len));
+/* before the program exits: what's on the clipboard stays there */
+void clip_keep(void);
+#endif

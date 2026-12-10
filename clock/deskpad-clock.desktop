@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Alarms & Clock
+Name[pt_BR]=Alarmes e Relógio
+Comment=Alarms, a timer and a stopwatch
+Comment[pt_BR]=Alarmes, timer e cronômetro
+Exec=deskpad-clock
+Icon=deskpad-clock
+Terminal=false
+StartupWMClass=deskpad-clock
+Categories=Utility;Clock;

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=On-Screen Keyboard
+Name[pt_BR]=Teclado Virtual
+Comment=Type with the mouse, on a keyboard drawn on the screen
+Comment[pt_BR]=Digite com o mouse em um teclado desenhado na tela
+Exec=deskpad-osk
+Icon=deskpad-osk
+Terminal=false
+StartupWMClass=deskpad-osk
+Categories=Utility;Accessibility;

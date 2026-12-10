@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Services
+Name[pt_BR]=Serviços
+Comment=Start, stop and set up the system's services (systemd)
+Comment[pt_BR]=Inicie, pare e configure os serviços do sistema (systemd)
+Exec=deskpad-services
+Icon=deskpad-services
+Terminal=false
+StartupWMClass=deskpad-services
+Categories=System;Settings;

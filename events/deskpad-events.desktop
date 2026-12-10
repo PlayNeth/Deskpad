@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Event Viewer
+Name[pt_BR]=Visualizador de Eventos
+Comment=Read the system's log: errors, warnings and what happened when
+Comment[pt_BR]=Leia o log do sistema: erros, avisos e o que aconteceu quando
+Exec=deskpad-events
+Icon=deskpad-events
+Terminal=false
+StartupWMClass=deskpad-events
+Categories=System;Monitor;

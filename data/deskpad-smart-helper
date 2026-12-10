@@ -1,0 +1,27 @@
+#!/bin/sh
+# deskpad-smart-helper: a disk's S.M.A.R.T. attributes with their raw values, as smartctl reads them (UDisks gives
+# only what they mean, not what the disk says), for Disk Health (run through pkexec: the disk is root's to ask).
+#
+#   attrs DEVICE     smartctl's JSON for the attributes (-A -j)
+#
+# DEVICE must be a whole disk's block device (/dev/sdX, /dev/nvmeXnY, /dev/hdX, /dev/vdX).
+set -eu
+case ${LC_ALL:-} in ?*) LANG=$LC_ALL; unset LC_ALL;; esac
+LC_COLLATE=C; LC_MESSAGES=C; export LANG LC_COLLATE LC_MESSAGES
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; export PATH
+
+die() { echo "deskpad-smart-helper: $*" >&2; exit 1; }
+command -v smartctl >/dev/null 2>&1 || die "smartctl isn't installed"
+[ $# -eq 2 ] || die "usage: attrs DEVICE"
+[ "$1" = attrs ] || die "unknown command: $1"
+dev=$2
+case $dev in
+    /dev/sd[a-z]|/dev/sd[a-z][a-z]|/dev/hd[a-z]|/dev/vd[a-z]|/dev/nvme[0-9]n[0-9]|/dev/nvme[0-9][0-9]n[0-9]) ;;
+    *) die "not a disk: $dev";;
+esac
+[ -b "$dev" ] || die "not a block device: $dev"
+# (smartctl's exit status is a bit mask: the low three bits, that it couldn't ask; the others, what it found
+# wrong with the disk, which the JSON says too)
+status=0
+smartctl -A -j -- "$dev" || status=$?
+[ $((status & 7)) -eq 0 ]

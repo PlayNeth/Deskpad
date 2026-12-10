@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Explorer
+GenericName=File Manager
+GenericName[pt_BR]=Gerenciador de arquivos
+Comment=Browse your files and folders
+Comment[pt_BR]=Navegue pelos seus arquivos e pastas
+Exec=deskpad-explorer %f
+Icon=system-file-manager
+Terminal=false
+StartupWMClass=deskpad-explorer
+Categories=System;FileManager;
+MimeType=inode/directory;

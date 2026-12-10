@@ -1,0 +1,1932 @@
+/* deskpad-gtk: GTK 4 in Deskpad's Windows 2000 look (the GTK 3 one, ../gtk-3.0/gtk.css, brought over).
+ *
+ * The classic edges are two rings of 1px lines: a button's outer ring white on the top and left and
+ * dark on the bottom and right, its inner ring face and gray; a field's the other way round. Here the
+ * outer ring is the border and the inner ring an inset box-shadow. Pictures (check boxes, arrows...) are
+ * GTK 3's (assets/ is a link to them), made by ../make-assets.py.
+ *
+ * What GTK 4 changed, and how it's met here: text fields are an entry holding a text node; menus are
+ * popovers (popover.menu, modelbuttons in it, menubar, items in it, for the menu bar); combo boxes are drop-downs
+ * as well; lists are listviews and columnviews too; scroll bars have no arrow buttons any more, and lay
+ * over the content unless told not to; a window drawing its own frame has no decoration node: the window
+ * itself is the frame. Programs built on libadwaita don't take a theme: these rules reach only plain GTK 4.
+ *
+ * Colors: the Windows Standard scheme, the same ones Deskpad draws with. */
+
+@define-color face #d4d0c8;
+@define-color hilight #ffffff;
+@define-color shadow #808080;
+@define-color dkshadow #404040;
+@define-color window #ffffff;
+@define-color text #000000;
+@define-color graytext #808080;
+@define-color select #0a246a;
+@define-color seltext #ffffff;
+@define-color caption1 #0a246a;
+@define-color caption2 #a6caf0;
+@define-color incaption1 #808080;
+@define-color incaption2 #c0c0c0;
+@define-color tooltip #ffffe1;
+@define-color link #0000ff;
+@define-color visited #800080;
+
+/* (names other themes' CSS and some programs look for) */
+@define-color theme_bg_color @face;
+@define-color theme_fg_color @text;
+@define-color theme_base_color @window;
+@define-color theme_text_color @text;
+@define-color theme_selected_bg_color @select;
+@define-color theme_selected_fg_color @seltext;
+@define-color insensitive_bg_color @face;
+@define-color insensitive_fg_color @graytext;
+@define-color insensitive_base_color @face;
+@define-color theme_unfocused_bg_color @face;
+@define-color theme_unfocused_fg_color @text;
+@define-color theme_unfocused_base_color @window;
+@define-color theme_unfocused_text_color @text;
+@define-color theme_unfocused_selected_bg_color @select;
+@define-color theme_unfocused_selected_fg_color @seltext;
+@define-color borders @shadow;
+@define-color unfocused_borders @shadow;
+@define-color warning_color #c08000;
+@define-color error_color #c00000;
+@define-color success_color #008000;
+@define-color accent_color @select;
+@define-color accent_bg_color @select;
+@define-color accent_fg_color @seltext;
+@define-color window_bg_color @face;
+@define-color window_fg_color @text;
+@define-color view_bg_color @window;
+@define-color view_fg_color @text;
+@define-color headerbar_bg_color @face;
+@define-color headerbar_fg_color @text;
+@define-color popover_bg_color @face;
+@define-color popover_fg_color @text;
+@define-color card_bg_color @window;
+@define-color card_fg_color @text;
+@define-color dialog_bg_color @face;
+@define-color dialog_fg_color @text;
+@define-color wm_title @seltext;
+@define-color wm_unfocused_title @face;
+@define-color content_view_bg @window;
+
+/* ---------- everything ---------- */
+
+/* (GTK 4 draws an outline round anything that has one: only round what has the keyboard, and only once it's
+   been used, as Windows) */
+* {
+	padding: 0;
+	outline: 0 none transparent;
+	outline-offset: -3px;
+	-gtk-secondary-caret-color: @text;
+	transition: none;
+}
+
+*:focus-visible {
+	outline: 1px dotted @text;
+}
+
+window, .background {
+	color: @text;
+	background-color: @face;
+}
+
+*:selected {
+	background-color: @select;
+	color: @seltext;
+}
+
+label.separator {
+	color: @graytext;
+}
+
+label:disabled {
+	color: @graytext;
+	text-shadow: 1px 1px @hilight;
+}
+
+label > selection, text > selection, textview > text > selection {
+	background-color: @select;
+	color: @seltext;
+}
+
+.dim-label, label.dim-label {
+	color: @graytext;
+	opacity: 1;
+}
+
+.title-1, .title-2, .title-3, .title-4, .heading {
+	font-weight: bold;
+}
+
+.title-1 {
+	font-size: 150%;
+}
+
+.title-2 {
+	font-size: 130%;
+}
+
+.title-3 {
+	font-size: 115%;
+}
+
+.caption-heading {
+	font-weight: bold;
+	font-size: smaller;
+}
+
+.caption {
+	font-size: smaller;
+}
+
+/* ---------- fields: entries, text views, spin buttons ---------- */
+
+entry, spinbutton, password {
+	min-height: 17px;
+	padding: 2px 3px;
+	color: @text;
+	background-color: @window;
+	border: 1px solid;
+	border-color: @shadow @hilight @hilight @shadow;
+	box-shadow: inset 1px 1px @dkshadow, inset -1px -1px @face;
+	border-radius: 0;
+	caret-color: @text;
+	outline: none;
+}
+
+entry:disabled, spinbutton:disabled {
+	color: @graytext;
+	background-color: @face;
+}
+
+entry > text > placeholder, text > placeholder {
+	color: @graytext;
+}
+
+entry > image {
+	color: @text;
+	min-width: 16px;
+}
+
+entry > image.left {
+	margin-right: 4px;
+}
+
+entry > image.right {
+	margin-left: 4px;
+}
+
+entry > progress {
+	margin: 0 -2px;
+	border-bottom: 2px solid @select;
+	background: none;
+	box-shadow: none;
+}
+
+entry.error {
+	color: @error_color;
+}
+
+entry.warning {
+	color: @warning_color;
+}
+
+entry.flat {
+	border: none;
+	box-shadow: none;
+	background: none;
+}
+
+textview, textview > text {
+	background-color: @window;
+	color: @text;
+}
+
+textview > border {
+	background-color: @face;
+}
+
+textview:disabled > text {
+	background-color: @face;
+	color: @graytext;
+}
+
+/* spin buttons: the field, and two small raised buttons at its right (up above down when it's vertical) */
+spinbutton {
+	padding: 0 0 0 3px;
+}
+
+spinbutton > text {
+	min-width: 28px;
+}
+
+spinbutton > button, spinbutton > button.image-button {
+	min-width: 14px;
+	min-height: 0;
+	padding: 0;
+	margin: 2px 0;
+	border: 1px solid;
+	border-color: @hilight @dkshadow @dkshadow @hilight;
+	box-shadow: inset -1px -1px @shadow;
+	background-color: @face;
+	background-repeat: no-repeat;
+	background-position: center;
+	border-radius: 0;
+}
+
+spinbutton:not(.vertical) > button.up {
+	margin-right: 2px;
+}
+
+spinbutton > button:active, spinbutton > button.image-button:active {
+	border-color: @shadow;
+	box-shadow: none;
+	padding: 0;
+}
+
+/* (GTK puts + and - pictures on them; Windows had arrows: the arrows drawn behind, the pictures hidden) */
+spinbutton > button > image {
+	opacity: 0;
+	-gtk-icon-size: 8px;
+}
+
+spinbutton > button.up {
+	background-image: -gtk-scaled(url("assets/arrow-small-up.png"), url("assets/arrow-small-up@2.png"));
+}
+
+spinbutton > button.down {
+	background-image: -gtk-scaled(url("assets/arrow-small-down.png"), url("assets/arrow-small-down@2.png"));
+}
+
+spinbutton > button.up:disabled {
+	background-image: -gtk-scaled(url("assets/arrow-small-up-disabled.png"), url("assets/arrow-small-up-disabled@2.png"));
+}
+
+spinbutton > button.down:disabled {
+	background-image: -gtk-scaled(url("assets/arrow-small-down-disabled.png"), url("assets/arrow-small-down-disabled@2.png"));
+}
+
+spinbutton.vertical {
+	padding: 0;
+	border: none;
+	box-shadow: none;
+	background: none;
+}
+
+spinbutton.vertical > text {
+	padding: 2px 3px;
+	border: 1px solid;
+	border-color: @shadow @hilight @hilight @shadow;
+	box-shadow: inset 1px 1px @dkshadow, inset -1px -1px @face;
+	background-color: @window;
+}
+
+spinbutton.vertical > button {
+	margin: 0;
+	min-height: 14px;
+}
+
+/* ---------- buttons ---------- */
+
+button {
+	min-height: 17px;
+	min-width: 17px;
+	padding: 2px 8px;
+	color: @text;
+	background-color: @face;
+	background-image: none;
+	border: 1px solid;
+	border-color: @hilight @dkshadow @dkshadow @hilight;
+	box-shadow: inset -1px -1px @shadow;
+	border-radius: 0;
+	text-shadow: none;
+	-gtk-icon-shadow: none;
+	outline-offset: -4px;
+}
+
+button.text-button {
+	min-width: 57px;   /* (75 wide with the padding: Windows' OK and Cancel) */
+}
+
+button.image-button {
+	padding: 2px;
+	min-width: 18px;
+}
+
+button.text-button.image-button, button.image-text-button {
+	min-width: 0;
+	padding: 2px 6px;
+}
+
+button.image-text-button > box > image, button.text-button.image-button > box > image {
+	margin: 0 2px;
+}
+
+/* pressed in: the rings turn over, and what's on it moves a pixel down and right */
+button:active, button:checked {
+	border-color: @dkshadow @hilight @hilight @dkshadow;
+	box-shadow: inset 1px 1px @shadow;
+	padding: 3px 7px 1px 9px;
+}
+
+button.image-button:active, button.image-button:checked {
+	padding: 3px 1px 1px 3px;
+}
+
+button.text-button.image-button:active, button.text-button.image-button:checked,
+button.image-text-button:active, button.image-text-button:checked {
+	padding: 3px 5px 1px 7px;
+}
+
+/* a toggle that's on: pressed in, on the checkerboard */
+button:checked {
+	background-image: -gtk-scaled(url("assets/dither.png"), url("assets/dither@2.png"));
+	background-repeat: repeat;
+}
+
+button:checked:active {
+	background-image: none;
+}
+
+button:disabled, button:disabled > label {
+	color: @graytext;
+	text-shadow: 1px 1px @hilight;
+}
+
+/* the default button (Enter presses it), and the one a program marks as the main action: a black ring
+ * round the usual two */
+button.default, button.suggested-action, button.text-button:focus-visible:not(.flat) {
+	border-color: @text;
+	box-shadow: inset 1px 1px @hilight, inset -1px -1px @dkshadow, inset -2px -2px @shadow;
+}
+
+button.default:active, button.suggested-action:active {
+	border-color: @text;
+	box-shadow: inset 1px 1px @shadow, inset -1px -1px @shadow;
+}
+
+button.destructive-action {
+	color: #800000;
+}
+
+/* flat buttons (toolbars, the path bar, headerbars...): Windows 2000's toolbars: flat until the pointer is
+ * over them, then a thin raised edge; pressed, a thin sunken one */
+button.flat, .toolbar button, headerbar button, actionbar button.flat, popover button.flat,
+.path-bar button:not(:checked), notebook > header > tabs > tab button.flat, searchbar button.flat {
+	border-color: transparent;
+	box-shadow: none;
+	background-color: transparent;
+	background-image: none;
+}
+
+button.flat:hover, .toolbar button:hover, headerbar button:hover, .path-bar button:hover,
+notebook > header > tabs > tab button.flat:hover {
+	border-color: @hilight @shadow @shadow @hilight;
+	box-shadow: none;
+}
+
+button.flat:active, button.flat:checked, .toolbar button:active, .toolbar button:checked, headerbar button:active,
+headerbar button:checked, .path-bar button:checked, .path-bar button:active {
+	border-color: @shadow @hilight @hilight @shadow;
+	box-shadow: none;
+	padding-top: 3px;
+	padding-bottom: 1px;
+}
+
+button.flat:disabled, .toolbar button:disabled {
+	border-color: transparent;
+	background-color: transparent;
+}
+
+/* the font button: the font's name, a line, its size */
+fontbutton > button box {
+	border-spacing: 6px;
+}
+
+/* linked groups: the buttons side by side */
+.linked > button, .linked > entry, .linked > dropdown > button {
+	border-radius: 0;
+}
+
+/* links */
+link, *:link, button.link, button.link:hover, button.link:active, button.link:checked, label > link {
+	color: @link;
+}
+
+*:link:visited, button.link:visited, label > link:visited {
+	color: @visited;
+}
+
+button.link {
+	padding: 0;
+	border: none;
+	box-shadow: none;
+	background: none;
+}
+
+button.link > label {
+	text-decoration-line: underline;
+}
+
+/* ---------- check boxes and radio buttons ---------- */
+
+checkbutton {
+	padding: 1px 0;
+	border-spacing: 4px;
+	outline-offset: 0;
+}
+
+checkbutton > label {
+	padding: 0 1px;
+}
+
+check, radio {
+	min-width: 13px;
+	min-height: 13px;
+	margin: 0;
+	border: none;
+	box-shadow: none;
+	background: none;
+	-gtk-icon-size: 13px;
+}
+
+radio {
+	min-width: 12px;
+	min-height: 12px;
+	-gtk-icon-size: 12px;
+}
+
+check {
+	-gtk-icon-source: -gtk-scaled(url("assets/check-unchecked.png"), url("assets/check-unchecked@2.png"));
+}
+
+check:checked {
+	-gtk-icon-source: -gtk-scaled(url("assets/check-checked.png"), url("assets/check-checked@2.png"));
+}
+
+check:indeterminate {
+	-gtk-icon-source: -gtk-scaled(url("assets/check-mixed.png"), url("assets/check-mixed@2.png"));
+}
+
+check:active {
+	-gtk-icon-source: -gtk-scaled(url("assets/check-unchecked-active.png"), url("assets/check-unchecked-active@2.png"));
+}
+
+check:checked:active {
+	-gtk-icon-source: -gtk-scaled(url("assets/check-checked-active.png"), url("assets/check-checked-active@2.png"));
+}
+
+check:indeterminate:active {
+	-gtk-icon-source: -gtk-scaled(url("assets/check-mixed-active.png"), url("assets/check-mixed-active@2.png"));
+}
+
+check:disabled {
+	-gtk-icon-source: -gtk-scaled(url("assets/check-unchecked-disabled.png"), url("assets/check-unchecked-disabled@2.png"));
+}
+
+check:checked:disabled {
+	-gtk-icon-source: -gtk-scaled(url("assets/check-checked-disabled.png"), url("assets/check-checked-disabled@2.png"));
+}
+
+check:indeterminate:disabled {
+	-gtk-icon-source: -gtk-scaled(url("assets/check-mixed-disabled.png"), url("assets/check-mixed-disabled@2.png"));
+}
+
+radio {
+	-gtk-icon-source: -gtk-scaled(url("assets/radio-off.png"), url("assets/radio-off@2.png"));
+}
+
+radio:checked {
+	-gtk-icon-source: -gtk-scaled(url("assets/radio-on.png"), url("assets/radio-on@2.png"));
+}
+
+radio:active {
+	-gtk-icon-source: -gtk-scaled(url("assets/radio-off-active.png"), url("assets/radio-off-active@2.png"));
+}
+
+radio:checked:active {
+	-gtk-icon-source: -gtk-scaled(url("assets/radio-on-active.png"), url("assets/radio-on-active@2.png"));
+}
+
+radio:disabled {
+	-gtk-icon-source: -gtk-scaled(url("assets/radio-off-disabled.png"), url("assets/radio-off-disabled@2.png"));
+}
+
+radio:checked:disabled {
+	-gtk-icon-source: -gtk-scaled(url("assets/radio-on-disabled.png"), url("assets/radio-on-disabled@2.png"));
+}
+
+/* in menus: just the tick or the dot, no box, in the gutter left of the words (where every item's words
+ * start, ticked or not, as in Windows) */
+modelbutton check, modelbutton radio, modelbutton check:active, modelbutton radio:active,
+modelbutton check:disabled, modelbutton radio:disabled, modelbutton check:indeterminate,
+modelbutton check:indeterminate:active, modelbutton check:indeterminate:disabled {
+	min-width: 9px;
+	min-height: 9px;
+	margin: 0 5px 0 -14px;
+	-gtk-icon-size: 9px;
+	-gtk-icon-source: none;
+}
+
+/* (each with every state the boxes above have, so those don't win here) */
+modelbutton check:checked, modelbutton check:checked:active {
+	-gtk-icon-source: -gtk-scaled(url("assets/menu-check.png"), url("assets/menu-check@2.png"));
+}
+
+modelbutton radio:checked, modelbutton radio:checked:active {
+	-gtk-icon-source: -gtk-scaled(url("assets/menu-radio.png"), url("assets/menu-radio@2.png"));
+}
+
+modelbutton:hover check:checked, modelbutton:selected check:checked, modelbutton:hover check:checked:active {
+	-gtk-icon-source: -gtk-scaled(url("assets/menu-check-selected.png"), url("assets/menu-check-selected@2.png"));
+}
+
+modelbutton:hover radio:checked, modelbutton:selected radio:checked, modelbutton:hover radio:checked:active {
+	-gtk-icon-source: -gtk-scaled(url("assets/menu-radio-selected.png"), url("assets/menu-radio-selected@2.png"));
+}
+
+modelbutton:disabled check:checked:disabled {
+	-gtk-icon-source: -gtk-scaled(url("assets/menu-check-disabled.png"), url("assets/menu-check-disabled@2.png"));
+}
+
+modelbutton:disabled radio:checked:disabled {
+	-gtk-icon-source: -gtk-scaled(url("assets/menu-radio-disabled.png"), url("assets/menu-radio-disabled@2.png"));
+}
+
+/* ---------- combo boxes and drop-downs: a field with a raised button at its right, as Windows' ---------- */
+
+combobox > box > button.combo, dropdown > button {
+	min-height: 17px;
+	padding: 2px 2px 2px 3px;
+	color: @text;
+	background-color: @window;
+	background-image: -gtk-scaled(url("assets/combo-button-normal.png"), url("assets/combo-button-normal@2.png"));
+	background-repeat: no-repeat;
+	background-position: right center;
+	border: 1px solid;
+	border-color: @shadow @hilight @hilight @shadow;
+	box-shadow: inset 1px 1px @dkshadow, inset -1px -1px @face;
+	outline: none;
+}
+
+combobox > box > button.combo:active, combobox > box > button.combo:checked,
+dropdown > button:active, dropdown > button:checked {
+	padding: 2px 2px 2px 3px;
+	background-image: -gtk-scaled(url("assets/combo-button-pressed.png"), url("assets/combo-button-pressed@2.png"));
+	border-color: @shadow @hilight @hilight @shadow;
+	box-shadow: inset 1px 1px @dkshadow, inset -1px -1px @face;
+}
+
+combobox > box > button.combo:disabled, dropdown > button:disabled {
+	background-color: @face;
+	background-image: -gtk-scaled(url("assets/combo-button-disabled.png"), url("assets/combo-button-disabled@2.png"));
+}
+
+/* (Windows showed the focused, closed combo box's value selected) */
+combobox > box > button.combo:focus-visible cellview, combobox > box > button.combo:focus-visible label,
+dropdown > button:focus-visible > box > stack label {
+	background-color: @select;
+	color: @seltext;
+}
+
+combobox arrow, dropdown arrow {
+	-gtk-icon-source: none;
+	min-width: 16px;
+	min-height: 16px;
+	margin-left: 2px;
+}
+
+/* a combo box you can type in: the field, then the button */
+combobox > box.linked > entry.combo {
+	border-right: none;
+	box-shadow: inset 1px 1px @dkshadow;
+}
+
+combobox > box.linked > entry.combo + button.combo {
+	min-width: 18px;
+	padding: 0;
+	margin: 0;
+	border-left: none;
+	box-shadow: inset 0 1px @dkshadow, inset -1px -1px @face;
+	background-position: right center;
+}
+
+combobox > box.linked > entry.combo + button.combo > box > arrow {
+	margin: 0;
+}
+
+/* their lists */
+combobox popover.menu > contents, dropdown popover > contents {
+	padding: 0;
+	border: 1px solid @text;
+	box-shadow: none;
+	background-color: @window;
+}
+
+dropdown popover listview, combobox popover.menu treeview {
+	background-color: @window;
+}
+
+dropdown popover listview > row, combobox popover.menu modelbutton {
+	min-height: 15px;
+	padding: 1px 3px;
+}
+
+dropdown popover listview > row:hover, dropdown popover listview > row:selected {
+	color: @seltext;
+	background-color: @select;
+}
+
+dropdown popover listview > row > box > image {
+	-gtk-icon-source: none;   /* (no tick by the chosen one: Windows had none) */
+	min-width: 0;
+}
+
+/* ---------- menus (popovers in GTK 4) ---------- */
+
+menubar {
+	padding: 1px 0;
+	background-color: @face;
+}
+
+menubar > item {
+	padding: 2px 6px;
+	min-height: 15px;
+	border: 1px solid transparent;
+}
+
+/* (Windows 2000's menu bar: a thin raised edge under the pointer, sunken while its menu is open) */
+menubar > item:hover {
+	border-color: @hilight @shadow @shadow @hilight;
+	background-color: @face;
+	color: @text;
+}
+
+menubar > item:selected, menubar > item:active {
+	border-color: @shadow @hilight @hilight @shadow;
+	background-color: @face;
+	color: @text;
+}
+
+menubar > item:disabled {
+	color: @graytext;
+}
+
+/* popovers (GTK's bubbles): a plain raised box, like a menu */
+popover, popover.background {
+	padding: 0;
+	color: @text;
+	background: none;
+	box-shadow: none;
+	border: none;
+}
+
+popover > contents {
+	padding: 4px;
+	color: @text;
+	background-color: @face;
+	border: 1px solid;
+	border-color: @face @dkshadow @dkshadow @face;
+	box-shadow: inset 1px 1px @hilight, inset -1px -1px @shadow;
+	border-radius: 0;
+}
+
+/* (its pointer: GTK 4 keeps room for one, which shows black round it without a compositor; drawn as the box is) */
+popover > arrow {
+	background-color: @face;
+	border: 1px solid @dkshadow;
+	box-shadow: none;
+}
+
+popover.menu > contents {
+	padding: 2px;
+}
+
+popover.menu modelbutton, popover modelbutton {
+	min-height: 17px;
+	min-width: 40px;
+	padding: 1px 18px 1px 20px;
+	color: @text;
+	border: none;
+	box-shadow: none;
+	background: none;
+	border-radius: 0;
+	outline: none;
+}
+
+popover.menu modelbutton:hover, popover.menu modelbutton:selected, popover modelbutton:hover {
+	color: @seltext;
+	background-color: @select;
+}
+
+popover.menu modelbutton:disabled {
+	color: @graytext;
+}
+
+popover.menu modelbutton:disabled > label {
+	color: @graytext;
+	text-shadow: 1px 1px @hilight;
+}
+
+popover.menu modelbutton:disabled:hover > label, popover.menu modelbutton:disabled:selected > label {
+	text-shadow: none;
+}
+
+modelbutton > accelerator {
+	color: inherit;
+	margin-left: 16px;
+}
+
+modelbutton > arrow {
+	min-width: 9px;
+	min-height: 9px;
+	margin-right: -14px;
+	-gtk-icon-size: 9px;
+	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-right.png"), url("assets/arrow-small-right@2.png"));
+}
+
+modelbutton > arrow.left {
+	margin: 0 0 0 -14px;
+	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-left.png"), url("assets/arrow-small-left@2.png"));
+}
+
+modelbutton:hover > arrow, modelbutton:selected > arrow {
+	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-right-selected.png"), url("assets/arrow-small-right-selected@2.png"));
+}
+
+modelbutton:hover > arrow.left, modelbutton:selected > arrow.left {
+	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-left-selected.png"), url("assets/arrow-small-left-selected@2.png"));
+}
+
+modelbutton:disabled > arrow {
+	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-right-disabled.png"), url("assets/arrow-small-right-disabled@2.png"));
+}
+
+popover separator, popover.menu separator {
+	margin: 3px 1px;
+	min-height: 0;
+	border-top: 1px solid @shadow;
+	border-bottom: 1px solid @hilight;
+	background: none;
+}
+
+/* the scroll arrows of a menu taller than the screen */
+popover.menu scrolledwindow > scrollbar {
+	background-color: @face;
+}
+
+/* ---------- tooltips: pale yellow, a thin black edge ---------- */
+
+tooltip, tooltip.background {
+	padding: 1px 3px;
+	color: @text;
+	background-color: @tooltip;
+	border: 1px solid @text;
+	border-radius: 0;
+	box-shadow: none;
+	text-shadow: none;
+}
+
+tooltip * {
+	color: @text;
+	background-color: transparent;
+}
+
+/* ---------- tool bars, action bars, search bars, status bars ---------- */
+
+.toolbar, searchbar > revealer > box, actionbar > revealer > box {
+	padding: 2px;
+	background-color: @face;
+	border: none;
+	box-shadow: none;
+}
+
+.toolbar separator {
+	min-width: 0;
+	margin: 2px 3px;
+	border-left: 1px solid @shadow;
+	border-right: 1px solid @hilight;
+	background: none;
+}
+
+/* (a menu bar, then a tool bar: the thin etched line between them, as in Explorer) */
+menubar + .toolbar {
+	border-top: 1px solid @shadow;
+	box-shadow: inset 0 1px @hilight;
+}
+
+searchbar > revealer > box {
+	border-bottom: 1px solid @shadow;
+}
+
+actionbar > revealer > box {
+	border-top: 1px solid @hilight;
+}
+
+statusbar {
+	padding: 2px;
+	min-height: 18px;
+	margin: 0;
+}
+
+/* ---------- headerbars ---------- */
+
+/* under Deskpad (which frames GTK's windows, Windows-style), a headerbar is just a tool bar */
+headerbar {
+	min-height: 24px;
+	padding: 2px 4px;
+	color: @text;
+	background-color: @face;
+	background-image: none;
+	border: none;
+	border-bottom: 1px solid @shadow;
+	box-shadow: inset 0 -1px @hilight;
+	border-radius: 0;
+}
+
+headerbar .title {
+	font-weight: bold;
+	padding: 0 6px;
+}
+
+headerbar .subtitle {
+	font-size: smaller;
+	color: @graytext;
+}
+
+headerbar entry, headerbar spinbutton, headerbar separator, headerbar button, headerbar dropdown {
+	margin-top: 1px;
+	margin-bottom: 1px;
+}
+
+/* where the program draws its own frame (not under Deskpad, or Deskpad's framing turned off), the title bar is
+ * Windows 2000's: the blue gradient, white bold title, the three small buttons */
+window.csd > .titlebar:not(.default-decoration), window.solid-csd > .titlebar,
+window.csd > headerbar.titlebar, window.csd > windowhandle > .titlebar {
+	min-height: 18px;
+	padding: 1px 2px 1px 4px;
+	color: @seltext;
+	background-image: linear-gradient(to right, @caption1, @caption2);
+	border: none;
+	box-shadow: none;
+}
+
+window.csd:backdrop > .titlebar, window.solid-csd:backdrop > .titlebar, window.csd:backdrop > windowhandle > .titlebar {
+	color: @face;
+	background-image: linear-gradient(to right, @incaption1, @incaption2);
+}
+
+window.csd > .titlebar .title, window.solid-csd > .titlebar .title, window.csd > windowhandle > .titlebar .title {
+	color: inherit;
+	font-weight: bold;
+}
+
+window.csd > .titlebar .subtitle, window.solid-csd > .titlebar .subtitle {
+	color: inherit;
+}
+
+/* (a program's own buttons on the blue: ordinary raised ones, readable there) */
+window.csd > .titlebar button:not(.close):not(.minimize):not(.maximize),
+window.solid-csd > .titlebar button:not(.close):not(.minimize):not(.maximize),
+window.csd > .titlebar dropdown > button, window.csd > .titlebar menubutton > button {
+	min-height: 14px;
+	padding: 0 6px;
+	color: @text;
+	background-color: @face;
+	border-color: @hilight @dkshadow @dkshadow @hilight;
+	box-shadow: inset -1px -1px @shadow;
+}
+
+window.csd > .titlebar button:not(.close):not(.minimize):not(.maximize):active,
+window.csd > .titlebar button:not(.close):not(.minimize):not(.maximize):checked,
+window.solid-csd > .titlebar button:not(.close):not(.minimize):not(.maximize):active,
+window.solid-csd > .titlebar button:not(.close):not(.minimize):not(.maximize):checked {
+	border-color: @dkshadow @hilight @hilight @dkshadow;
+	box-shadow: inset 1px 1px @shadow;
+	padding: 1px 5px 0 7px;
+}
+
+windowcontrols {
+	border-spacing: 0;
+}
+
+windowcontrols > button {
+	min-width: 16px;
+	min-height: 14px;
+	margin: 0;
+	padding: 0;
+	border: none;
+	box-shadow: none;
+	background-color: transparent;
+	background-repeat: no-repeat;
+	background-position: center;
+}
+
+windowcontrols > button > image {
+	opacity: 0;   /* (the picture is the button's background) */
+}
+
+windowcontrols > button.close {
+	margin-left: 2px;
+	background-image: -gtk-scaled(url("assets/title-close.png"), url("assets/title-close@2.png"));
+}
+
+windowcontrols > button.close:active {
+	background-image: -gtk-scaled(url("assets/title-close-pressed.png"), url("assets/title-close-pressed@2.png"));
+}
+
+windowcontrols > button.minimize {
+	background-image: -gtk-scaled(url("assets/title-minimize.png"), url("assets/title-minimize@2.png"));
+}
+
+windowcontrols > button.minimize:active {
+	background-image: -gtk-scaled(url("assets/title-minimize-pressed.png"), url("assets/title-minimize-pressed@2.png"));
+}
+
+windowcontrols > button.maximize {
+	background-image: -gtk-scaled(url("assets/title-maximize.png"), url("assets/title-maximize@2.png"));
+}
+
+windowcontrols > button.maximize:active {
+	background-image: -gtk-scaled(url("assets/title-maximize-pressed.png"), url("assets/title-maximize-pressed@2.png"));
+}
+
+window.maximized windowcontrols > button.maximize {
+	background-image: -gtk-scaled(url("assets/title-restore.png"), url("assets/title-restore@2.png"));
+}
+
+window.maximized windowcontrols > button.maximize:active {
+	background-image: -gtk-scaled(url("assets/title-restore-pressed.png"), url("assets/title-restore-pressed@2.png"));
+}
+
+/* the frame round a window that draws its own: Windows 2000's 4px raised edge. Without a compositor (solid-csd)
+ * it's inside the window; with one, rings round it in the room GTK keeps for a shadow */
+window.solid-csd {
+	margin: 0;
+	padding: 3px;
+	border-radius: 0;
+	border: 1px solid;
+	border-color: @face @dkshadow @dkshadow @face;
+	box-shadow: inset 1px 1px @hilight, inset -1px -1px @shadow, inset 2px 2px @face, inset -2px -2px @face;
+}
+
+window.csd {
+	margin: 0;
+	border-radius: 0;
+	box-shadow: 0 0 0 2px @face, -1px -1px 0 2px @hilight, 1px 1px 0 2px @shadow, -1px -1px 0 3px @face,
+	            1px 1px 0 3px @dkshadow;
+}
+
+window.csd.maximized, window.csd.fullscreen, window.csd.tiled, window.csd.tiled-top, window.csd.tiled-left,
+window.csd.tiled-right, window.csd.tiled-bottom, window.solid-csd.maximized, window.solid-csd.fullscreen,
+window.solid-csd.tiled {
+	padding: 0;
+	border: none;
+	box-shadow: none;
+}
+
+/* (popups and tooltips open in windows of their own: no frame round those) */
+window.popup, tooltip.csd {
+	box-shadow: none;
+	border: none;
+	padding: 0;
+}
+
+/* ---------- notebooks: tabs ---------- */
+
+notebook {
+	padding: 0;
+}
+
+notebook > header {
+	padding: 0;
+	background: none;
+	border: none;
+	box-shadow: none;
+}
+
+notebook > header.top {
+	padding: 2px 2px 0 2px;
+}
+
+notebook > header.bottom {
+	padding: 0 2px 2px 2px;
+}
+
+notebook > header.left {
+	padding: 2px 0 2px 2px;
+}
+
+notebook > header.right {
+	padding: 2px 2px 2px 0;
+}
+
+notebook > header > tabs > tab {
+	min-height: 16px;
+	min-width: 0;
+	padding: 2px 8px 1px 8px;
+	margin: 2px 0 0 0;
+	color: @text;
+	background-color: @face;
+	border: 1px solid transparent;
+	border-color: @hilight @dkshadow transparent @hilight;
+	box-shadow: inset -1px 0 @shadow;
+	border-radius: 0;
+	outline-offset: -2px;
+}
+
+notebook > header.top > tabs > tab {
+	border-bottom: none;
+	margin-right: -1px;
+}
+
+/* the open tab: two pixels taller, over the panel's edge, with no edge under it */
+notebook > header.top > tabs > tab:checked {
+	margin: 0 -1px -1px -2px;
+	padding: 2px 10px 4px 10px;
+}
+
+notebook > header.top > tabs > tab:checked + tab {
+	margin-left: 2px;
+}
+
+notebook > header.bottom > tabs > tab {
+	border-color: transparent @dkshadow @dkshadow @hilight;
+	border-top: none;
+	box-shadow: inset -1px -1px @shadow;
+	margin: 0 -1px 2px 0;
+}
+
+notebook > header.bottom > tabs > tab:checked {
+	margin: -1px -1px 0 -2px;
+	padding: 4px 10px 2px 10px;
+}
+
+notebook > header.left > tabs > tab {
+	border-color: @hilight transparent @dkshadow @hilight;
+	border-right: none;
+	box-shadow: inset 0 -1px @shadow;
+	margin: 0 0 -1px 2px;
+}
+
+notebook > header.left > tabs > tab:checked {
+	margin: -2px -1px -1px 0;
+}
+
+notebook > header.right > tabs > tab {
+	border-color: @hilight @dkshadow @dkshadow transparent;
+	border-left: none;
+	box-shadow: inset -1px -1px @shadow;
+	margin: 0 2px -1px 0;
+}
+
+notebook > header.right > tabs > tab:checked {
+	margin: -2px 0 -1px -1px;
+}
+
+notebook > header > tabs > tab:hover {
+	color: @text;
+}
+
+notebook > header > tabs > tab label {
+	padding: 0;
+}
+
+notebook > header > tabs > tab button.flat {
+	min-width: 14px;
+	min-height: 14px;
+	padding: 0;
+	margin-left: 4px;
+}
+
+notebook > header > arrow {
+	min-width: 16px;
+	min-height: 16px;
+	border: 1px solid;
+	border-color: @hilight @dkshadow @dkshadow @hilight;
+	box-shadow: inset -1px -1px @shadow;
+	background-color: @face;
+	-gtk-icon-size: 9px;
+}
+
+notebook > header > arrow.up {
+	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-right.png"), url("assets/arrow-small-right@2.png"));
+}
+
+notebook > header > arrow.down {
+	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-left.png"), url("assets/arrow-small-left@2.png"));
+}
+
+notebook > stack:not(:only-child) {
+	background-color: @face;
+	border: 1px solid;
+	border-color: @hilight @dkshadow @dkshadow @hilight;
+	box-shadow: inset -1px -1px @shadow;
+}
+
+notebook.frame {
+	border: none;
+}
+
+/* ---------- scroll bars: a raised thumb on the checkerboard (GTK 4 has no arrows at the ends) ---------- */
+
+scrollbar {
+	background-color: @face;
+	background-image: -gtk-scaled(url("assets/dither.png"), url("assets/dither@2.png"));
+	background-repeat: repeat;
+	border: none;
+	padding: 0;
+	transition: none;
+}
+
+scrollbar.overlay-indicator:not(.dragging):not(.hovering) {
+	opacity: 1;
+}
+
+scrollbar.overlay-indicator {
+	background: none;
+}
+
+scrollbar.overlay-indicator.hovering, scrollbar.overlay-indicator.dragging {
+	background-color: @face;
+	background-image: -gtk-scaled(url("assets/dither.png"), url("assets/dither@2.png"));
+}
+
+scrollbar > range > trough {
+	border: none;
+	background: none;
+	margin: 0;
+}
+
+scrollbar > range > trough > slider {
+	min-width: 12px;
+	min-height: 12px;
+	margin: 0;
+	border: 1px solid;
+	border-color: @face @dkshadow @dkshadow @face;
+	box-shadow: inset 1px 1px @hilight, inset -1px -1px @shadow;
+	background-color: @face;
+	border-radius: 0;
+}
+
+scrollbar.vertical > range > trough > slider {
+	min-height: 8px;
+	min-width: 14px;
+}
+
+scrollbar.horizontal > range > trough > slider {
+	min-width: 8px;
+	min-height: 14px;
+}
+
+/* (laid over the content: a thinner thumb until the pointer comes near, as GTK does, without the round) */
+scrollbar.overlay-indicator:not(.dragging):not(.hovering) > range > trough > slider {
+	min-width: 4px;
+	min-height: 4px;
+	margin: 2px;
+	border-width: 1px;
+	box-shadow: none;
+}
+
+scrollbar button {
+	min-width: 14px;
+	min-height: 14px;
+	padding: 0;
+	margin: 0;
+	border: 1px solid;
+	border-color: @face @dkshadow @dkshadow @face;
+	box-shadow: inset 1px 1px @hilight, inset -1px -1px @shadow;
+	background-color: @face;
+	background-image: none;
+	border-radius: 0;
+}
+
+scrolledwindow > junction {
+	background-color: @face;
+	border: none;
+}
+
+scrolledwindow > overshoot, scrolledwindow > undershoot {
+	background: none;
+	box-shadow: none;
+}
+
+/* the sunken edge round a list or a text view */
+scrolledwindow.frame, frame.view, .frame.view {
+	border: 1px solid;
+	border-color: @shadow @hilight @hilight @shadow;
+	box-shadow: inset 1px 1px @dkshadow, inset -1px -1px @face;
+	padding: 1px;
+	border-radius: 0;
+}
+
+/* ---------- lists: views, tree views, list views, column views, list boxes ---------- */
+
+.view, iconview, gridview, treeview.view, textview.view > text {
+	color: @text;
+	background-color: @window;
+}
+
+.view:selected, iconview:selected, treeview.view:selected, .view > text:selected, flowbox > flowboxchild:selected,
+gridview > child:selected {
+	color: @seltext;
+	background-color: @select;
+}
+
+.view:disabled, treeview.view:disabled {
+	color: @graytext;
+	background-color: @face;
+}
+
+treeview.view {
+	border-left-color: @shadow;   /* (the dotted lines between rows of a tree, when shown) */
+	border-top-color: @shadow;
+	outline-offset: -1px;
+	-gtk-icon-source: none;
+}
+
+treeview.view:hover {
+	color: @text;
+}
+
+treeview.view:selected:hover {
+	color: @seltext;
+}
+
+/* (a tree's + and -: GtkTreeView's, and the list views' tree expanders) */
+treeview.view.expander, treeexpander > expander {
+	min-width: 9px;
+	min-height: 9px;
+	-gtk-icon-size: 9px;
+	-gtk-icon-source: -gtk-scaled(url("assets/expander-closed.png"), url("assets/expander-closed@2.png"));
+}
+
+treeview.view.expander:checked, treeexpander > expander:checked {
+	-gtk-icon-source: -gtk-scaled(url("assets/expander-open.png"), url("assets/expander-open@2.png"));
+}
+
+treeexpander > expander {
+	margin-right: 4px;
+}
+
+treeview.view.progressbar {
+	background-color: @select;
+	color: @seltext;
+	border: none;
+}
+
+treeview.view.trough {
+	background-color: @window;
+	border: 1px solid @shadow;
+}
+
+treeview.view.separator {
+	min-height: 2px;
+	color: @shadow;
+}
+
+rubberband, .rubberband {
+	border: 1px dotted @text;
+	background-color: transparent;
+}
+
+treeview.view.dnd {
+	border: 1px solid @text;
+}
+
+treeview.view acceleditor > label {
+	background-color: @select;
+}
+
+/* the column headings: raised buttons */
+treeview.view > header > button, columnview > header > button {
+	min-height: 15px;
+	padding: 1px 6px;
+	color: @text;
+	background-color: @face;
+	background-image: none;
+	border: 1px solid;
+	border-color: @hilight @dkshadow @dkshadow @hilight;
+	box-shadow: inset -1px -1px @shadow;
+	font-weight: normal;
+	border-radius: 0;
+}
+
+treeview.view > header > button:hover, columnview > header > button:hover {
+	color: @text;
+	background-color: @face;
+}
+
+treeview.view > header > button:active, columnview > header > button:active {
+	border-color: @shadow;
+	box-shadow: none;
+	padding: 2px 5px 0 7px;
+}
+
+treeview.view > header > button sort-indicator, columnview > header > button sort-indicator {
+	min-width: 9px;
+	min-height: 9px;
+	-gtk-icon-size: 9px;
+	-gtk-icon-source: none;
+}
+
+treeview.view > header > button sort-indicator.ascending, columnview > header > button sort-indicator.ascending {
+	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-up-disabled.png"), url("assets/arrow-small-up-disabled@2.png"));
+}
+
+treeview.view > header > button sort-indicator.descending, columnview > header > button sort-indicator.descending {
+	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-down-disabled.png"), url("assets/arrow-small-down-disabled@2.png"));
+}
+
+treeview entry, treeview entry.flat, editablelabel > stack > text {
+	border: 1px solid @text;
+	box-shadow: none;
+	padding: 1px;
+	background-color: @window;
+}
+
+list, listview, columnview, columnview > listview, list.boxed-list {
+	color: @text;
+	background-color: @window;
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+list > row, listview > row, columnview > listview > row, row {
+	padding: 2px;
+	outline-offset: -1px;
+}
+
+columnview > listview > row {
+	padding: 0;
+}
+
+columnview > listview > row > cell {
+	padding: 1px 4px;
+}
+
+list > row:hover, row.activatable:hover, listview > row:hover {
+	background-color: transparent;
+}
+
+list > row:selected, row:selected, listview > row:selected, columnview > listview > row:selected,
+gridview > child:selected {
+	color: @seltext;
+	background-color: @select;
+}
+
+row:selected label, row:selected image {
+	color: @seltext;
+}
+
+/* (a popover opened from inside a selected row counts as inside it: its words as a menu's) */
+row:selected popover label {
+	color: @text;
+}
+
+row:selected popover modelbutton:hover label, row:selected popover modelbutton:selected label,
+row:selected popover row:selected label {
+	color: @seltext;
+}
+
+row:selected popover modelbutton:disabled label {
+	color: @graytext;
+}
+
+row:disabled label {
+	color: @graytext;
+}
+
+/* a boxed list (settings pages): a sunken white box, the rows split by thin lines */
+list.boxed-list, list.content {
+	border: 1px solid;
+	border-color: @shadow @hilight @hilight @shadow;
+	box-shadow: inset 1px 1px @dkshadow, inset -1px -1px @face;
+	padding: 2px;
+}
+
+list.boxed-list > row:not(:last-child), list.content > row:not(:last-child) {
+	border-bottom: 1px solid @face;
+}
+
+/* ---------- progress bars: Windows 2000's blocks ---------- */
+
+progressbar {
+	color: @text;
+	font-size: smaller;
+	border-spacing: 2px;
+}
+
+progressbar > trough {
+	min-height: 15px;
+	min-width: 15px;
+	padding: 2px;
+	background-color: @face;
+	border: 1px solid;
+	border-color: @shadow @hilight @hilight @shadow;
+	box-shadow: none;
+	border-radius: 0;
+}
+
+progressbar > trough > progress {
+	min-height: 11px;
+	min-width: 0;
+	border: none;
+	border-radius: 0;
+	background-color: transparent;
+	background-image: repeating-linear-gradient(to right, @select 0px, @select 8px, transparent 8px, transparent 10px);
+	box-shadow: none;
+}
+
+progressbar.vertical > trough > progress {
+	min-width: 11px;
+	background-image: repeating-linear-gradient(to top, @select 0px, @select 8px, transparent 8px, transparent 10px);
+}
+
+progressbar.osd {
+	min-height: 3px;
+}
+
+progressbar.osd > trough {
+	padding: 0;
+	border: none;
+	min-height: 3px;
+	background: none;
+}
+
+progressbar.osd > trough > progress {
+	min-height: 3px;
+	background-image: none;
+	background-color: @select;
+}
+
+/* level bars (a battery's charge, a password's strength) */
+levelbar > trough {
+	min-height: 11px;
+	padding: 2px;
+	background-color: @window;
+	border: 1px solid;
+	border-color: @shadow @hilight @hilight @shadow;
+	border-radius: 0;
+}
+
+levelbar.vertical > trough {
+	min-width: 11px;
+}
+
+levelbar > trough > block {
+	min-width: 18px;
+	min-height: 11px;
+	border: none;
+	border-radius: 0;
+	background-color: @select;
+}
+
+levelbar.vertical > trough > block {
+	min-width: 11px;
+	min-height: 18px;
+}
+
+levelbar.discrete > trough > block {
+	margin: 0 1px;
+}
+
+levelbar.discrete.vertical > trough > block {
+	margin: 1px 0;
+}
+
+levelbar > trough > block.empty {
+	background-color: transparent;
+}
+
+levelbar > trough > block.low {
+	background-color: #c08000;
+}
+
+levelbar > trough > block.high, levelbar > trough > block.full {
+	background-color: #008000;
+}
+
+/* ---------- trackbars (scales) ---------- */
+
+scale {
+	min-height: 21px;
+	min-width: 21px;
+	padding: 4px;
+}
+
+scale > trough {
+	min-height: 0;
+	min-width: 0;
+	margin: 0;
+	background-color: @face;
+	border: 1px solid;
+	border-color: @shadow @hilight @hilight @shadow;
+	box-shadow: inset 1px 1px @dkshadow, inset -1px -1px @face;
+	border-radius: 0;
+	outline: none;
+}
+
+scale.horizontal > trough {
+	min-height: 4px;
+}
+
+scale.vertical > trough {
+	min-width: 4px;
+}
+
+scale > trough > highlight, scale > trough > fill {
+	background: none;
+	border: none;
+	box-shadow: none;
+}
+
+scale > trough > slider {
+	min-width: 11px;
+	min-height: 21px;
+	margin: -9px -6px;
+	border: none;
+	box-shadow: none;
+	background-color: transparent;
+	background-image: -gtk-scaled(url("assets/trackbar-normal.png"), url("assets/trackbar-normal@2.png"));
+	background-repeat: no-repeat;
+	background-position: center;
+	border-radius: 0;
+	outline-offset: -1px;
+}
+
+scale.vertical > trough > slider {
+	min-width: 21px;
+	min-height: 11px;
+	margin: -6px -9px;
+	background-image: -gtk-scaled(url("assets/trackbar-vertical-normal.png"), url("assets/trackbar-vertical-normal@2.png"));
+}
+
+scale:focus-visible > trough > slider {
+	outline: 1px dotted @text;
+}
+
+scale:disabled > trough > slider {
+	background-image: -gtk-scaled(url("assets/trackbar-disabled.png"), url("assets/trackbar-disabled@2.png"));
+}
+
+scale.vertical:disabled > trough > slider {
+	background-image: -gtk-scaled(url("assets/trackbar-vertical-disabled.png"), url("assets/trackbar-vertical-disabled@2.png"));
+}
+
+scale > marks > mark > indicator {
+	min-height: 4px;
+	min-width: 1px;
+	color: @text;
+	background-color: @text;
+}
+
+scale.vertical > marks > mark > indicator {
+	min-height: 1px;
+	min-width: 4px;
+}
+
+scale > value {
+	color: @text;
+}
+
+/* ---------- switches: a sunken track, a raised knob ---------- */
+
+switch {
+	min-width: 48px;
+	min-height: 18px;
+	padding: 0;
+	color: @text;
+	background-color: @window;
+	border: 1px solid;
+	border-color: @shadow @hilight @hilight @shadow;
+	box-shadow: inset 1px 1px @dkshadow, inset -1px -1px @face;
+	border-radius: 0;
+	font-size: smaller;
+	font-weight: bold;
+	outline-offset: -4px;
+}
+
+switch:checked {
+	color: @seltext;
+	background-color: @select;
+}
+
+switch:disabled {
+	color: @graytext;
+	background-color: @face;
+}
+
+switch > slider {
+	min-width: 20px;
+	min-height: 14px;
+	margin: 2px;
+	background-color: @face;
+	border: 1px solid;
+	border-color: @face @dkshadow @dkshadow @face;
+	box-shadow: inset 1px 1px @hilight, inset -1px -1px @shadow;
+	border-radius: 0;
+}
+
+switch > image {
+	opacity: 0;
+}
+
+/* ---------- frames, separators, panes ---------- */
+
+frame > border, .frame {
+	border: 1px solid;
+	border-color: @shadow @hilight @hilight @shadow;
+	box-shadow: inset 1px 1px @hilight, inset -1px -1px @shadow;
+	border-radius: 0;
+	margin: 0;
+}
+
+frame {
+	border-radius: 0;
+}
+
+frame.flat > border, frame > border.flat {
+	border: none;
+	box-shadow: none;
+}
+
+frame > label {
+	margin: 0 4px;
+	padding: 0 2px;
+}
+
+separator {
+	min-width: 2px;
+	min-height: 2px;
+	background: none;
+}
+
+separator.horizontal {
+	min-height: 0;
+	border-top: 1px solid @shadow;
+	border-bottom: 1px solid @hilight;
+}
+
+separator.vertical {
+	min-width: 0;
+	border-left: 1px solid @shadow;
+	border-right: 1px solid @hilight;
+}
+
+separator.spacer {
+	border: none;
+}
+
+paned > separator {
+	min-width: 4px;
+	min-height: 4px;
+	border: none;
+	background-color: @face;
+	background-image: none;
+	-gtk-icon-source: none;
+}
+
+paned > separator.wide {
+	min-width: 6px;
+	min-height: 6px;
+}
+
+/* ---------- expanders ---------- */
+
+expander-widget > box > title > expander, expander {
+	min-width: 9px;
+	min-height: 9px;
+	margin-right: 4px;
+	-gtk-icon-size: 9px;
+	-gtk-icon-source: -gtk-scaled(url("assets/expander-closed.png"), url("assets/expander-closed@2.png"));
+}
+
+expander-widget > box > title > expander:checked, expander:checked {
+	-gtk-icon-source: -gtk-scaled(url("assets/expander-open.png"), url("assets/expander-open@2.png"));
+}
+
+/* ---------- info bars, dialogs ---------- */
+
+infobar > revealer > box {
+	border: 1px solid @text;
+	padding: 2px;
+	color: @text;
+	background-color: @tooltip;
+}
+
+infobar button {
+	color: @text;
+}
+
+window.dialog .dialog-action-area, .dialog-action-area {
+	margin: 0;
+	padding: 6px 8px 8px 8px;
+	border-spacing: 6px;
+}
+
+/* (GTK stretches a message box's buttons across it; Windows had them a button's width, in the middle:
+ * the closest a theme gets is to keep them in from the edges) */
+window.dialog.message .dialog-action-area {
+	padding: 4px 56px 10px 56px;
+}
+
+window.dialog.message .dialog-action-area > button {
+	min-width: 57px;
+	padding: 2px 8px;
+	border-radius: 0;
+}
+
+window.dialog.message box.horizontal > image {
+	-gtk-icon-style: regular;
+}
+
+/* ---------- the file chooser and other sidebars ---------- */
+
+placessidebar, stacksidebar, .sidebar, .navigation-sidebar {
+	background-color: @window;
+	border: none;
+	border-right: 1px solid @shadow;
+}
+
+placessidebar row, .sidebar row, .navigation-sidebar > row {
+	min-height: 20px;
+	padding: 0 6px;
+}
+
+placessidebar row.sidebar-row:selected, .sidebar row:selected, .navigation-sidebar > row:selected {
+	background-color: @select;
+	color: @seltext;
+}
+
+placessidebar row.sidebar-row:selected label, placessidebar row.sidebar-row:selected image {
+	color: @seltext;
+}
+
+placessidebar row.sidebar-new-bookmark-row {
+	color: @select;
+}
+
+placessidebar .sidebar-icon {
+	margin-right: 4px;
+}
+
+placessidebar separator {
+	margin: 3px 0;
+}
+
+/* the path bar's buttons: flat, the current one pressed in */
+.path-bar button {
+	padding: 2px 6px;
+}
+
+.path-bar button.slider-button {
+	padding: 2px;
+}
+
+filechooser .search-bar, filechooser actionbar {
+	background-color: @face;
+}
+
+filechooser #pathbarbox, filechooser pathbar {
+	background-color: @face;
+	border-bottom: 1px solid @shadow;
+	padding: 2px 4px;
+}
+
+/* ---------- calendars ---------- */
+
+calendar {
+	color: @text;
+	background-color: @window;
+	border: 1px solid;
+	border-color: @shadow @hilight @hilight @shadow;
+	box-shadow: inset 1px 1px @dkshadow, inset -1px -1px @face;
+	padding: 2px;
+	border-radius: 0;
+}
+
+calendar > header {
+	color: @text;
+	background-color: @face;
+	border: none;
+	border-bottom: 1px solid @shadow;
+	padding: 1px;
+}
+
+calendar > header > button {
+	min-height: 14px;
+	min-width: 14px;
+	padding: 0 2px;
+}
+
+calendar > grid > label.day-name {
+	color: @select;
+	border-bottom: 1px solid @shadow;
+}
+
+calendar > grid > label.week-number {
+	color: @graytext;
+}
+
+calendar > grid > label.today {
+	box-shadow: inset 0 0 0 1px #c00000;
+}
+
+calendar > grid > label.day-number:selected {
+	color: @seltext;
+	background-color: @select;
+	border-radius: 0;
+}
+
+calendar > grid > label.day-number.other-month {
+	color: @graytext;
+}
+
+/* ---------- colour and font choosers ---------- */
+
+colorswatch {
+	border: 1px solid;
+	border-color: @shadow @hilight @hilight @shadow;
+	border-radius: 0;
+}
+
+colorswatch > overlay {
+	border-radius: 0;
+	box-shadow: inset 1px 1px @dkshadow;
+}
+
+colorswatch:selected > overlay {
+	border: 1px solid @text;
+}
+
+colorchooser .popover.osd {
+	border-radius: 0;
+}
+
+/* ---------- misc ---------- */
+
+spinner {
+	color: @select;
+}
+
+.osd, .app-notification, toast {
+	color: @text;
+	background-color: @tooltip;
+	border: 1px solid @text;
+	border-radius: 0;
+	box-shadow: none;
+	text-shadow: none;
+}
+
+.osd button {
+	color: @text;
+}
+
+.card {
+	background-color: @window;
+	border: 1px solid;
+	border-color: @shadow @hilight @hilight @shadow;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+/* drag and drop: the place it'll land */
+*:drop(active) {
+	box-shadow: inset 0 0 0 1px @text;
+}
+
+/* the text cursor's handles (touch) */
+cursor-handle {
+	background-color: transparent;
+	background-image: none;
+	box-shadow: none;
+	border-style: none;
+}
+
+/* the little emoji / character pickers: as popovers */
+.emoji-searchbar, .emoji-toolbar {
+	padding: 4px;
+}
+
+button.emoji-section {
+	border-color: transparent;
+	box-shadow: none;
+	background: none;
+}
+
+button.emoji-section:checked {
+	border-color: @shadow @hilight @hilight @shadow;
+}
+
+/* windows with a "view" background: the lists' white */
+.content-view {
+	background-color: @window;
+}
+
+/* the backdrop (window not focused): Windows kept everything as it was */
+label:backdrop {
+	color: inherit;
+}

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Disk Defragmenter
+Name[pt_BR]=Desfragmentador de disco
+Comment=Analyze volumes, defragment hard disks and trim solid state drives
+Comment[pt_BR]=Analise volumes, desfragmente discos rígidos e faça TRIM em unidades de estado sólido
+Exec=deskpad-defrag
+Icon=deskpad-defrag
+Terminal=false
+StartupWMClass=deskpad-defrag
+Categories=System;

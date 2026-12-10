@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Name[pt_BR]=Calculadora
+Comment=Do arithmetic, scientific and programmer's calculations
+Comment[pt_BR]=Faça contas comuns, científicas e de programação
+Exec=deskpad-calc
+Icon=accessories-calculator
+Terminal=false
+StartupWMClass=deskpad-calc
+Categories=Utility;Calculator;

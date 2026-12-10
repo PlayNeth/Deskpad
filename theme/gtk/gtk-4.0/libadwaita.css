@@ -1,0 +1,96 @@
+/* deskpad-gtk for libadwaita programs: its colours only. libadwaita (GNOME's newer programs) draws with its own
+ * stylesheet whatever theme is chosen, but takes colours from the user's ~/.config/gtk-4.0/gtk.css; Display
+ * Properties > Appearance adds an @import of this file there when asked, and takes it out again. Plain GTK 4
+ * programs, which take the theme, get the same colours from it already.
+ *
+ * Both ways libadwaita has read them: named colours (before 1.6), and CSS variables (1.6 on; GTK 4.16 on). */
+
+@define-color accent_color #0a246a;
+@define-color accent_bg_color #0a246a;
+@define-color accent_fg_color #ffffff;
+@define-color destructive_color #800000;
+@define-color destructive_bg_color #800000;
+@define-color destructive_fg_color #ffffff;
+@define-color success_color #008000;
+@define-color success_bg_color #008000;
+@define-color success_fg_color #ffffff;
+@define-color warning_color #c08000;
+@define-color warning_bg_color #c08000;
+@define-color warning_fg_color #ffffff;
+@define-color error_color #c00000;
+@define-color error_bg_color #c00000;
+@define-color error_fg_color #ffffff;
+@define-color window_bg_color #d4d0c8;
+@define-color window_fg_color #000000;
+@define-color view_bg_color #ffffff;
+@define-color view_fg_color #000000;
+@define-color headerbar_bg_color #d4d0c8;
+@define-color headerbar_fg_color #000000;
+@define-color headerbar_border_color #808080;
+@define-color headerbar_backdrop_color #d4d0c8;
+@define-color headerbar_shade_color rgba(0, 0, 0, 0.25);
+@define-color sidebar_bg_color #ffffff;
+@define-color sidebar_fg_color #000000;
+@define-color sidebar_backdrop_color #ffffff;
+@define-color sidebar_shade_color rgba(0, 0, 0, 0.25);
+@define-color secondary_sidebar_bg_color #ffffff;
+@define-color secondary_sidebar_fg_color #000000;
+@define-color secondary_sidebar_backdrop_color #ffffff;
+@define-color card_bg_color #ffffff;
+@define-color card_fg_color #000000;
+@define-color card_shade_color rgba(0, 0, 0, 0.25);
+@define-color dialog_bg_color #d4d0c8;
+@define-color dialog_fg_color #000000;
+@define-color popover_bg_color #d4d0c8;
+@define-color popover_fg_color #000000;
+@define-color popover_shade_color rgba(0, 0, 0, 0.25);
+@define-color thumbnail_bg_color #d4d0c8;
+@define-color thumbnail_fg_color #000000;
+@define-color shade_color rgba(0, 0, 0, 0.25);
+@define-color scrollbar_outline_color #ffffff;
+
+:root {
+	--accent-color: #0a246a;
+	--accent-bg-color: #0a246a;
+	--accent-fg-color: #ffffff;
+	--destructive-color: #800000;
+	--destructive-bg-color: #800000;
+	--destructive-fg-color: #ffffff;
+	--success-color: #008000;
+	--success-bg-color: #008000;
+	--success-fg-color: #ffffff;
+	--warning-color: #c08000;
+	--warning-bg-color: #c08000;
+	--warning-fg-color: #ffffff;
+	--error-color: #c00000;
+	--error-bg-color: #c00000;
+	--error-fg-color: #ffffff;
+	--window-bg-color: #d4d0c8;
+	--window-fg-color: #000000;
+	--view-bg-color: #ffffff;
+	--view-fg-color: #000000;
+	--headerbar-bg-color: #d4d0c8;
+	--headerbar-fg-color: #000000;
+	--headerbar-border-color: #808080;
+	--headerbar-backdrop-color: #d4d0c8;
+	--headerbar-shade-color: rgba(0, 0, 0, 0.25);
+	--sidebar-bg-color: #ffffff;
+	--sidebar-fg-color: #000000;
+	--sidebar-backdrop-color: #ffffff;
+	--sidebar-shade-color: rgba(0, 0, 0, 0.25);
+	--secondary-sidebar-bg-color: #ffffff;
+	--secondary-sidebar-fg-color: #000000;
+	--secondary-sidebar-backdrop-color: #ffffff;
+	--card-bg-color: #ffffff;
+	--card-fg-color: #000000;
+	--card-shade-color: rgba(0, 0, 0, 0.25);
+	--dialog-bg-color: #d4d0c8;
+	--dialog-fg-color: #000000;
+	--popover-bg-color: #d4d0c8;
+	--popover-fg-color: #000000;
+	--popover-shade-color: rgba(0, 0, 0, 0.25);
+	--thumbnail-bg-color: #d4d0c8;
+	--thumbnail-fg-color: #000000;
+	--shade-color: rgba(0, 0, 0, 0.25);
+	--scrollbar-outline-color: #ffffff;
+}

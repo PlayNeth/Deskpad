@@ -1,0 +1,85 @@
+# Maintainer: PlayNeth <82559127+PlayNeth@users.noreply.github.com>
+#
+# Local build: run `makepkg -si` from this directory (arch/).
+# For the AUR, replace the $startdir paths with a source=() tarball or git URL.
+
+pkgname=deskpad
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="A lightweight, Windows 2000-style X11 desktop environment, applications suite, and GTK/icon/sound theme"
+arch=('x86_64')
+url="https://github.com/PlayNeth/Deskpad"
+license=('GPL-3.0-or-later')
+depends=('libx11' 'libxrender' 'libxext' 'libxi' 'libxcursor' 'libxrandr' 'libxtst' 'libxfixes' 'libxcomposite' 'libxdamage' 'fontconfig' 'freetype2' 'harfbuzz' 'fribidi' 'libpng' 'libjpeg-turbo' 'pam' 'systemd-libs' 'libpulse' 'ffmpeg')
+makedepends=('pkgconf' 'python' 'vulkan-headers')
+optdepends=('ttf-liberation: the UI font when Tahoma is not installed'
+            'xterm: the Start menu terminal when $TERMINAL is not set'
+            "xdg-user-dirs: the user's folders (Documents, Downloads...) named in their language"
+            "xdg-utils: addresses typed in Run, and the Start menu's recent documents"
+            'xorg-xrandr: Control Panel > Display: resolution and refresh rate'
+            'xorg-setxkbmap: Control Panel > Keyboard: keyboard layouts'
+            'xf86-input-libinput: Control Panel > Mouse: pointer speed, buttons and touchpad settings'
+            'vkbasalt: Control Panel > 3D Graphics: edge smoothing and sharpening'
+            'polkit: Power Options, Date/Time, Regional Options, Users and Passwords, System, Game Controllers; mounting disks; the password prompt (deskpad-polkit)'
+            'upower: battery alarms for wireless controllers, mice, keyboards and headsets'
+            'power-profiles-daemon: Power Options: power schemes'
+            'udisks2: Explorer > My Computer: the disks, mounting, ejecting and removing them safely; Disk Management'
+            'android-file-transfer: Explorer > My Computer: mounting Android phones and MTP devices (aft-mtp-mount)'
+            'gvfs-mtp: Explorer > My Computer: mounting Android phones and MTP devices (alternative to android-file-transfer)'
+            'wine: running Windows programs (.exe, .msi, .bat) from Explorer'
+            'yay: Add/Remove Programs: searching and installing from the AUR'
+            'pacman-contrib: Add/Remove Programs: checking for updates without touching the package lists (checkupdates)'
+            'pipewire-pulse: the volume icon and Volume Control (or pulseaudio)'
+            'wireplumber: Control Panel > Sounds and Multimedia: device names, unused devices, no sleeping, preferred devices'
+            "gtk3: deskpad-gtk, and Qt programs taking their look from GTK (Qt's gtk3 platform theme)"
+            'gtk4: deskpad-gtk for GTK 4 programs'
+            'flatpak: Check a Program: letting Flatpak programs read the theme'
+            "librsvg: GTK's small symbolic icons (taken from Adwaita)"
+            'accountsservice: Users and Passwords: account pictures for every user (your own works without it)'
+            'sound-theme-freedesktop: the event sounds Deskpad has none of its own for'
+            'networkmanager: the network icon, Network Connections and Wireless Networks'
+            'iwd: Wi-Fi without NetworkManager (the network icon and Wireless Networks)'
+            'libva-mesa-driver: Media Player: hardware video decoding on AMD graphics'
+            'intel-media-driver: Media Player: hardware video decoding on Intel graphics'
+            'bluez: the Bluetooth icon and Bluetooth Devices (pairing, connecting)'
+            'networkmanager-openvpn: OpenVPN connections (importing .ovpn files, and their passwords)'
+            'modemmanager: mobile broadband (3G, 4G and 5G modems)'
+            'mobile-broadband-provider-info: mobile broadband: the provider settings found from the SIM card'
+            'noto-fonts-emoji: emoji in color'
+            'noto-fonts-cjk: Chinese, Japanese and Korean text'
+            '7zip: Archives: zip, 7z, rar, iso, cab and most other kinds; making ZIP and 7z archives, passwords'
+            'unrar: Archives: RAR archives (7zip and libarchive open most of them too)'
+            'tar: Archives: tar archives and their compressed kinds'
+            'zstd: Archives: .zst and tar.zst'
+            'lz4: Archives: .lz4 and tar.lz4'
+            'e2fsprogs: Disk Management: ext4 (format, resize, check); Disk Defragmenter: defragmenting ext4 (e4defrag)'
+            'dosfstools: Disk Management: FAT32 (format, label, check)'
+            'exfatprogs: Disk Management: exFAT (format, label, check)'
+            'ntfs-3g: Disk Management: NTFS (format, resize, label, check)'
+            'btrfs-progs: Disk Management: Btrfs; Disk Defragmenter: defragmenting Btrfs'
+            'xfsprogs: Disk Management: XFS; Disk Defragmenter: defragmenting XFS (xfs_fsr)'
+            'f2fs-tools: Disk Management: F2FS'
+            'clamav: Security Center: scanning for viruses and updating the definitions'
+            'util-linux: Disk Defragmenter: trimming solid state drives (fstrim) and the weekly schedule (fstrim.timer)'
+            'ufw: Firewall'
+            'nvidia-utils: Task Manager: NVIDIA graphics cards (usage, memory, temperature)'
+            'lm_sensors: sensors-detect, to find the motherboard sensors for Task Manager'
+            'smartmontools: Disk Health: the raw S.M.A.R.T. values'
+            "unicode-character-database: Character Map: the characters' names, searching by name and the Unicode groups"
+            'poppler: Document Viewer (deskpad-pdf): rendering and inspecting PDF documents'
+            'cups: Control Panel > Printers: managing printers, queues and printing documents'
+            'gvfs-smb: Explorer: mounting Windows/Samba (smb://) network shares'
+            'sshfs: Explorer: fallback mounting of SFTP (sftp://) network locations without GVfs'
+            'xdg-desktop-portal: native file chooser, screenshot, color picker and theme settings portal for Flatpak and GTK/Qt apps')
+backup=('etc/pam.d/deskpad-lock')
+source=()
+sha256sums=()
+
+build() {
+	make -C "$startdir/.." PREFIX=/usr
+}
+
+package() {
+	make -C "$startdir/.." PREFIX=/usr DESTDIR="$pkgdir" install
+	install -Dm644 "$startdir/../LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

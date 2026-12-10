@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Security Center
+Name[pt_BR]=Central de Segurança
+Comment=Scan files for viruses with ClamAV and keep its definitions up to date
+Comment[pt_BR]=Verifique arquivos em busca de vírus com o ClamAV e mantenha as definições atualizadas
+Exec=deskpad-security
+Icon=deskpad-security
+Terminal=false
+StartupWMClass=deskpad-security
+Categories=System;Security;

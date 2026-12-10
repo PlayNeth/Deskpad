@@ -1,0 +1,387 @@
+#include "config.h"
+
+#include <ctype.h>
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+/* every line kept as it was; the parsed ones also know their section, key and value */
+typedef struct {
+	char *text;              /* the line as written (rebuilt when its value changes) */
+	char *section, *key, *value;   /* key/value: NULL for headers, comments and blanks */
+} Line;
+
+struct Config {
+	Line *lines;
+	int n, cap;
+};
+
+char *config_read_text(const char *path, size_t max)
+{
+	FILE *f = fopen(path, "r");
+	if (!f)
+		return NULL;
+	size_t cap = max < 4096 ? max : 4096, n = 0, got;
+	char *buf = malloc(cap + 1);
+	while (buf && (got = fread(buf + n, 1, cap - n, f)) > 0)
+		if ((n += got) == cap && cap < max) {   /* (full: twice as big, up to max) */
+			size_t nc = cap > max / 2 ? max : cap * 2;
+			char *nb = realloc(buf, nc + 1);
+			if (!nb) {
+				free(buf);
+				buf = NULL;
+				break;
+			}
+			buf = nb, cap = nc;
+		} else if (n == cap)
+			break;
+	fclose(f);
+	if (buf)
+		buf[n] = 0;
+	return buf;
+}
+
+void config_user_file(char *out, size_t n, const char *sub)
+{
+	const char *cfg = getenv("XDG_CONFIG_HOME"), *home = getenv("HOME");
+	const char *sep = *sub ? "/" : "";
+	if (cfg && *cfg == '/')
+		snprintf(out, n, "%s%s%s", cfg, sep, sub);
+	else
+		snprintf(out, n, "%s/.config%s%s", home ? home : "", sep, sub);
+}
+
+void config_path(char *out, size_t n, const char *file)
+{
+	char sub[512];
+	snprintf(sub, sizeof sub, "deskpad/%s", file);
+	config_user_file(out, n, sub);
+}
+
+static char *xstrdup(const char *s)
+{
+	char *d = strdup(s ? s : "");
+	if (!d) {
+		perror("deskpad");
+		exit(1);
+	}
+	return d;
+}
+
+static void add(Config *c, Line l)
+{
+	if (c->n == c->cap) {
+		int cap = c->cap ? c->cap * 2 : 32;
+		Line *nl = realloc(c->lines, (size_t)cap * sizeof *nl);
+		if (!nl) {
+			perror("deskpad");
+			exit(1);
+		}
+		c->lines = nl;
+		c->cap = cap;
+	}
+	c->lines[c->n++] = l;
+}
+
+static char *trim(char *s)
+{
+	while (isspace((unsigned char)*s))
+		s++;
+	char *e = s + strlen(s);
+	while (e > s && isspace((unsigned char)e[-1]))
+		*--e = 0;
+	return s;
+}
+
+Config *config_load(const char *path)
+{
+	Config *c = calloc(1, sizeof *c);
+	if (!c) {
+		perror("deskpad");
+		exit(1);
+	}
+	FILE *f = fopen(path, "r");
+	if (!f)
+		return c;
+	char *buf = NULL, section[128] = "";
+	size_t cap = 0;
+	ssize_t len;
+	while ((len = getline(&buf, &cap, f)) >= 0) {
+		while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r'))
+			buf[--len] = 0;
+		Line l = {xstrdup(buf), NULL, NULL, NULL};
+		char work[1024];
+		snprintf(work, sizeof work, "%s", buf);
+		char *s = trim(work);
+		if (*s == '[') {
+			char *e = strchr(s, ']');
+			if (e) {
+				*e = 0;
+				snprintf(section, sizeof section, "%s", trim(s + 1));
+			}
+		} else if (*s && *s != '#' && *s != ';') {
+			char *eq = strchr(s, '=');
+			if (eq) {
+				*eq = 0;
+				l.section = xstrdup(section);
+				l.key = xstrdup(trim(s));
+				l.value = xstrdup(trim(eq + 1));
+			}
+		}
+		add(c, l);
+	}
+	free(buf);
+	fclose(f);
+	return c;
+}
+
+void config_free(Config *c)
+{
+	if (!c)
+		return;
+	for (int i = 0; i < c->n; i++) {
+		free(c->lines[i].text);
+		free(c->lines[i].section);
+		free(c->lines[i].key);
+		free(c->lines[i].value);
+	}
+	free(c->lines);
+	free(c);
+}
+
+static Line *find(const Config *c, const char *section, const char *key)
+{
+	for (int i = c->n - 1; i >= 0; i--)   /* (the last one wins, as when read top to bottom) */
+		if (c->lines[i].key && !strcasecmp(c->lines[i].section, section) && !strcasecmp(c->lines[i].key, key))
+			return &c->lines[i];
+	return NULL;
+}
+
+const char *config_get(const Config *c, const char *section, const char *key, const char *fallback)
+{
+	const Line *l = find(c, section, key);
+	return l ? l->value : fallback;
+}
+
+int config_bool(const Config *c, const char *section, const char *key, int fallback)
+{
+	const char *v = config_get(c, section, key, NULL);
+	if (!v)
+		return fallback;
+	if (!strcasecmp(v, "true") || !strcasecmp(v, "yes") || !strcasecmp(v, "on") || !strcmp(v, "1"))
+		return 1;
+	if (!strcasecmp(v, "false") || !strcasecmp(v, "no") || !strcasecmp(v, "off") || !strcmp(v, "0"))
+		return 0;
+	return fallback;
+}
+
+int config_int(const Config *c, const char *section, const char *key, int fallback)
+{
+	const char *v = config_get(c, section, key, NULL);
+	if (!v || !*v)
+		return fallback;
+	char *end;
+	long n = strtol(v, &end, 10);
+	return *trim(end) ? fallback : (int)n;
+}
+
+void config_set(Config *c, const char *section, const char *key, const char *value)
+{
+	char text[1024];
+	snprintf(text, sizeof text, "%s = %s", key, value);
+	Line *l = find(c, section, key);
+	if (l) {   /* in place: its neighbours and comments stay where they are */
+		free(l->text);
+		free(l->value);
+		l->text = xstrdup(text);
+		l->value = xstrdup(value);
+		return;
+	}
+	/* new: after the section's last line, or a new section at the end */
+	int at = -1;
+	char cur[128] = "";
+	for (int i = 0; i < c->n; i++) {
+		const char *t = c->lines[i].text;
+		while (isspace((unsigned char)*t))
+			t++;
+		if (*t == '[') {
+			const char *e = strchr(t, ']');
+			snprintf(cur, sizeof cur, "%.*s", e ? (int)(e - t - 1) : 0, t + 1);
+		}
+		if (!strcasecmp(cur, section) && (*t || c->lines[i].key))   /* (not the blank line before the next one) */
+			at = i;
+	}
+	Line nl = {xstrdup(text), xstrdup(section), xstrdup(key), xstrdup(value)};
+	if (at < 0) {
+		char head[160];
+		if (c->n && c->lines[c->n - 1].text[0])
+			add(c, (Line){xstrdup(""), NULL, NULL, NULL});
+		snprintf(head, sizeof head, "[%s]", section);
+		add(c, (Line){xstrdup(head), NULL, NULL, NULL});
+		add(c, nl);
+		return;
+	}
+	add(c, (Line){0});   /* (room for one more) */
+	memmove(c->lines + at + 2, c->lines + at + 1, (size_t)(c->n - 1 - (at + 1)) * sizeof *c->lines);
+	c->lines[at + 1] = nl;
+}
+
+void config_set_bool(Config *c, const char *section, const char *key, int value)
+{
+	config_set(c, section, key, value ? "true" : "false");
+}
+
+void config_set_int(Config *c, const char *section, const char *key, int value)
+{
+	char v[32];
+	snprintf(v, sizeof v, "%d", value);
+	config_set(c, section, key, v);
+}
+
+/* a file written whole: beside it, then renamed over it (a crash mid-save never leaves half a file); the folders
+   it's in made as needed */
+static FILE *save_open(const char *path, char *tmp, size_t n)
+{
+	char dir[1024];
+	snprintf(dir, sizeof dir, "%s", path);
+	for (char *s = dir + 1; *s; s++)
+		if (*s == '/') {
+			*s = 0;
+			if (mkdir(dir, 0755) != 0 && errno != EEXIST)
+				return NULL;
+			*s = '/';
+		}
+	snprintf(tmp, n, "%s.new", path);
+	return fopen(tmp, "w");
+}
+
+static int save_close(FILE *f, const char *tmp, const char *path)
+{
+	int bad = ferror(f);
+	if (fclose(f) != 0 || bad) {
+		remove(tmp);
+		return -1;
+	}
+	return rename(tmp, path);
+}
+
+int config_save(const Config *c, const char *path)
+{
+	char tmp[1100];
+	FILE *f = save_open(path, tmp, sizeof tmp);
+	if (!f)
+		return -1;
+	for (int i = 0; i < c->n; i++)
+		fprintf(f, "%s\n", c->lines[i].text);
+	return save_close(f, tmp, path);
+}
+
+int config_save_lines(const char *path, char *const *lines, int n)
+{
+	char tmp[1100];
+	FILE *f = save_open(path, tmp, sizeof tmp);
+	if (!f)
+		return -1;
+	for (int i = 0; i < n; i++)
+		fprintf(f, "%s\n", lines[i]);
+	return save_close(f, tmp, path);
+}
+
+int config_user_dir(const char *key, const char *fallback, char *out, size_t n)
+{
+	const char *home = getenv("HOME");
+	if (!home)
+		home = "";
+	snprintf(out, n, "%s/%s", home, fallback);
+	char path[1024], line[1024], want[64];
+	config_user_file(path, sizeof path, "user-dirs.dirs");
+	snprintf(want, sizeof want, "XDG_%s_DIR=\"", key);
+	size_t wl = strlen(want);
+	FILE *f = fopen(path, "r");
+	while (f && fgets(line, sizeof line, f)) {
+		if (strncmp(line, want, wl))
+			continue;
+		char *v = line + wl, *e = strchr(v, '"');
+		if (!e)
+			continue;
+		*e = 0;
+		if (!strncmp(v, "$HOME", 5))
+			snprintf(out, n, "%s%s", home, v + 5);
+		else
+			snprintf(out, n, "%s", v);
+	}
+	if (f)
+		fclose(f);
+	size_t ol = strlen(out), hl = strlen(home);
+	while (ol > 1 && out[ol - 1] == '/')
+		out[--ol] = 0;
+	return !(ol == hl && !strncmp(out, home, hl));
+}
+
+int config_keys(const Config *c, const char *section, const char *prefix, char out[][64], int max)
+{
+	int n = 0;
+	size_t pl = strlen(prefix);
+	for (int i = 0; i < c->n && n < max; i++) {
+		const Line *l = &c->lines[i];
+		if (!l->key || strcasecmp(l->section, section) || strncasecmp(l->key, prefix, pl) || strlen(l->key) - pl >= 64)
+			continue;
+		int seen = 0;
+		for (int k = 0; k < n && !seen; k++)
+			seen = !strcasecmp(out[k], l->key + pl);
+		if (!seen)
+			snprintf(out[n++], 64, "%s", l->key + pl);
+	}
+	return n;
+}
+
+void config_unset(Config *c, const char *section, const char *key)
+{
+	for (int i = 0; i < c->n; i++) {
+		Line *l = &c->lines[i];
+		if (!l->key || strcasecmp(l->section, section) || strcasecmp(l->key, key))
+			continue;
+		free(l->text);
+		free(l->section);
+		free(l->key);
+		free(l->value);
+		memmove(c->lines + i, c->lines + i + 1, (size_t)(c->n - i - 1) * sizeof *c->lines);
+		c->n--, i--;
+	}
+}
+
+int config_sections(const Config *c, const char **out, int max)
+{
+	int n = 0;
+	for (int i = 0; i < c->n && n < max; i++) {
+		const char *s = c->lines[i].section;
+		if (!s || !c->lines[i].key)
+			continue;
+		int seen = 0;
+		for (int k = 0; k < n && !seen; k++)
+			seen = !strcasecmp(out[k], s);
+		if (!seen)
+			out[n++] = s;
+	}
+	return n;
+}
+
+int config_in_path(const char *prog)
+{
+	if (strchr(prog, '/'))
+		return access(prog, X_OK) == 0;
+	const char *path = getenv("PATH");
+	char list[4096], full[1200];
+	snprintf(list, sizeof list, "%s", path && *path ? path : "/usr/local/bin:/usr/bin:/bin");
+	char *save = NULL;
+	for (char *d = strtok_r(list, ":", &save); d; d = strtok_r(NULL, ":", &save)) {
+		snprintf(full, sizeof full, "%s/%s", d, prog);
+		if (access(full, X_OK) == 0)
+			return 1;
+	}
+	return 0;
+}

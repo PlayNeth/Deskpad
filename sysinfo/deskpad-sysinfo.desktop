@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=System Information
+Name[pt_BR]=Informações do Sistema
+Comment=See the computer described in full, and save it as a report
+Comment[pt_BR]=Veja o computador descrito por completo e salve como relatório
+Exec=deskpad-sysinfo
+Icon=deskpad-sysinfo
+Terminal=false
+StartupWMClass=deskpad-sysinfo
+Categories=System;Monitor;

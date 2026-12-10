@@ -1,0 +1,3 @@
+#%PAM-1.0
+# deskpad-lock: unlocking the computer, and a password-protected screen saver
+auth		include		system-auth

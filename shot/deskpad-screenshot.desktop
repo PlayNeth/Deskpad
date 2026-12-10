@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Screenshot
+Name[pt_BR]=Captura de Tela
+Comment=Take a picture of the screen, a window or an area, and draw on it
+Comment[pt_BR]=Tire uma foto da tela, de uma janela ou de uma área e desenhe nela
+Exec=deskpad-screenshot
+Icon=applets-screenshooter
+Terminal=false
+StartupWMClass=deskpad-screenshot
+Categories=Utility;Graphics;

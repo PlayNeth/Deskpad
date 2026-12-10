@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Sticky Notes
+Name[pt_BR]=Notas Autoadesivas
+Comment=Notes on the desktop, kept between sessions
+Comment[pt_BR]=Notas na área de trabalho, guardadas entre as sessões
+Exec=deskpad-notes
+Icon=deskpad-notes
+Terminal=false
+StartupWMClass=deskpad-notes
+Categories=Utility;

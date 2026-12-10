@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Character Map
+Name[pt_BR]=Mapa de Caracteres
+Comment=Find a font's characters by sight or by name, and copy them
+Comment[pt_BR]=Encontre os caracteres de uma fonte pela aparência ou pelo nome e copie-os
+Exec=deskpad-charmap
+Icon=deskpad-charmap
+Terminal=false
+StartupWMClass=deskpad-charmap
+Categories=Utility;

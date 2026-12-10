@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Deskpad Setup Wizard
+Name[pt_BR]=Assistente de Configuração do Deskpad
+Comment=Configure taskbar, virtual desktops and appearance for Deskpad
+Comment[pt_BR]=Configure a barra de tarefas, áreas de trabalho virtuais e aparência do Deskpad
+Exec=deskpad-welcome
+Icon=computer
+Terminal=false
+StartupWMClass=deskpad-welcome
+Categories=System;Settings;

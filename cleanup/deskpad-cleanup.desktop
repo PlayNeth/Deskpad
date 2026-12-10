@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Disk Cleanup
+Name[pt_BR]=Limpeza de Disco
+Comment=Free up space on a disk: the Trash, thumbnails, temporary files, caches and old logs
+Comment[pt_BR]=Libere espaço em um disco: a Lixeira, miniaturas, arquivos temporários, caches e logs antigos
+Exec=deskpad-cleanup
+Icon=deskpad-cleanup
+Terminal=false
+StartupWMClass=deskpad-cleanup
+Categories=System;Utility;

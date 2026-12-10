@@ -1,0 +1,36 @@
+#ifndef DESKPAD_I18N_H
+#define DESKPAD_I18N_H
+
+/* Translations: gettext, text domain "deskpad". _() translates now; N_() only marks a string in a static
+   table, which is translated where it's shown. P_() picks the plural form for n. */
+#include <libintl.h>
+#include <stddef.h>
+#include <time.h>
+
+#define _(s) gettext(s)
+#define N_(s) (s)
+#define P_(s, p, n) ngettext(s, p, (unsigned long)(n))
+
+/* Sets up the locale and the text domain (once). Numbers stay in the C locale for parsing and for the commands
+   we build; i18n_number() formats one for show, with the user's decimal separator. */
+void i18n_init(void);
+/* the session's language from ~/.config/locale.conf (Control Panel > Regional Options), put in the environment
+   before anything is started (a login screen has set the system's by then): Deskpad, when it starts */
+void i18n_session_locale(void);
+char *i18n_number(char *out, int n, double v, int decimals);
+/* a size as Windows shows one: "512 bytes", "1.25 MB", "193 GB" (three figures, the user's decimal separator) */
+char *i18n_size(char *out, int n, unsigned long long bytes);
+const char *i18n_radix(void);       /* (the decimal separator, for show) */
+const char *i18n_thousands(void);   /* (the digit-group separator, for show) */
+/* the taskbar's clock: "15:07", or Windows' "3:07 PM" (AM/PM in English where the language has no words
+   for them, as in Portuguese) */
+void i18n_clock(char *out, size_t n, const struct tm *tm, int h24);
+/* names in the user's alphabetical order (accented letters with their base letter; case not counting in the
+   C locale either), and "file2" before "file10" for i18n_natural(). Never 0 for different strings. */
+int i18n_collate(const char *a, const char *b);
+int i18n_natural(const char *a, const char *b);
+/* lowercase, as far as the locale knows letters (UTF-8 in and out; bytes that aren't characters kept as they are),
+   for matching what's typed: thread-safe */
+void i18n_fold(const char *s, char *out, size_t n);
+
+#endif

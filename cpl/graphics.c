@@ -1,0 +1,573 @@
+/* 3D Graphics, laid out as the graphics cards' own Windows 2000 control panels were (ported from XControl's
+ * Graphics):
+ *   Profiles:         the global settings and a profile per game (a Steam game, or any program), the game's
+ *                     name, what it applies to, and a command to start it from here
+ *   Anti-Aliasing:    multisampling, transparency anti-aliasing, Direct3D 8/9 through WineD3D, anisotropic
+ *                     filtering
+ *   Frame Rate:       vertical sync, a frame limiter, FreeSync
+ *   Post-Processing:  vkBasalt's edge smoothing and sharpening
+ * Saved in ~/.config/deskpad/games.conf; deskpad-run puts them in a game's environment when it starts
+ * (Steam: "deskpad-run %command%" as its launch options). See common/games.c. */
+#define _GNU_SOURCE
+#include "cpl.h"
+#include "games.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+enum { P_PROFILES, P_AA, P_RATE, P_POST };
+
+static UiSheet *sheet;
+static Games g;
+static int cur = -1, loading;   /* (the profile shown: -1 the global settings) */
+static Widget *prof_list, *del_btn, *name_e, *match_e, *cmd_e, *launch_btn, *game_widgets[8];
+static Widget *heads[3], *msaa_app, *msaa_t, *traa_c, *d3d_c, *af_app, *af_t, *vsync_c, *fps_check, *fps_e,
+    *freesync_c, *post_c, *sharpen_c;
+static const int sharpen_values[] = {0, 25, 50, 75};
+
+static GameSettings *settings(void)
+{
+	return cur >= 0 && cur < g.n ? &g.games[cur].s : &g.global;
+}
+
+static int index_of(const char *v, const char *const *list, int n)
+{
+	for (int i = 0; i < n; i++)
+		if (!strcmp(v, list[i]))
+			return i;
+	return 0;
+}
+
+/* ---------- the controls from the profile, and back ---------- */
+
+static void show_profile(void)
+{
+	loading = 1;
+	GameSettings *s = settings();
+	char t[200];
+	snprintf(t, sizeof t, _("Settings for: %s"), cur >= 0 ? g.games[cur].name : _("all games (global settings)"));
+	for (int i = 0; i < 3; i++)
+		ui_set_text(heads[i], t);
+	for (int i = 0; game_widgets[i]; i++)
+		game_widgets[i]->disabled = cur < 0;
+	ui_set_text(name_e, cur >= 0 ? g.games[cur].name : "");
+	ui_set_text(match_e, cur >= 0 ? g.games[cur].match : "");
+	ui_set_text(cmd_e, cur >= 0 ? g.games[cur].command : "");
+	launch_btn->disabled = cur < 0 || !*g.games[cur].command;
+	del_btn->disabled = cur < 0;
+	msaa_app->value = s->msaa == 0;
+	msaa_t->value = 0;
+	for (int i = 0; i < 4; i++)
+		if (games_msaa_values[i] == s->msaa)
+			msaa_t->value = i;
+	if (!s->msaa)
+		msaa_t->value = 2;   /* (4x, waiting) */
+	msaa_t->disabled = msaa_app->value;
+	af_app->value = s->af == 0;
+	af_t->value = 4;
+	for (int i = 0; i < 5; i++)
+		if (games_af_values[i] == s->af)
+			af_t->value = i;
+	af_t->disabled = af_app->value;
+	traa_c->value = index_of(s->traa, games_traa, 3);
+	d3d_c->value = index_of(s->d3d, games_d3d, 2);
+	vsync_c->value = index_of(s->vsync, games_vsync, 5);
+	fps_check->value = s->fps_limit > 0;
+	snprintf(t, sizeof t, "%d", s->fps_limit > 0 ? s->fps_limit : 60);
+	ui_set_text(fps_e, t);
+	fps_e->disabled = !fps_check->value;
+	freesync_c->value = index_of(s->freesync, games_freesync, 3);
+	post_c->value = index_of(s->post_aa, games_post_aa, 3);
+	sharpen_c->value = 0;
+	for (int i = 0; i < 4; i++)
+		if (abs(sharpen_values[i] - s->sharpen) < abs(sharpen_values[sharpen_c->value] - s->sharpen))
+			sharpen_c->value = i;
+	loading = 0;
+	ui_redraw(sheet->win);
+}
+
+static void read_controls(Widget *wd)
+{
+	(void)wd;
+	if (loading)
+		return;
+	GameSettings *s = settings();
+	msaa_t->disabled = msaa_app->value;
+	af_t->disabled = af_app->value;
+	s->msaa = msaa_app->value ? 0 : games_msaa_values[msaa_t->value];
+	s->af = af_app->value ? 0 : games_af_values[af_t->value];
+	snprintf(s->traa, sizeof s->traa, "%s", games_traa[traa_c->value >= 0 ? traa_c->value : 0]);
+	snprintf(s->d3d, sizeof s->d3d, "%s", games_d3d[d3d_c->value >= 0 ? d3d_c->value : 0]);
+	snprintf(s->vsync, sizeof s->vsync, "%s", games_vsync[vsync_c->value >= 0 ? vsync_c->value : 0]);
+	fps_e->disabled = !fps_check->value;
+	int fps = atoi(fps_e->text);
+	s->fps_limit = fps_check->value ? (fps < 10 ? 10 : fps > 1000 ? 1000 : fps) : 0;
+	snprintf(s->freesync, sizeof s->freesync, "%s", games_freesync[freesync_c->value >= 0 ? freesync_c->value : 0]);
+	snprintf(s->post_aa, sizeof s->post_aa, "%s", games_post_aa[post_c->value >= 0 ? post_c->value : 0]);
+	s->sharpen = sharpen_values[sharpen_c->value >= 0 ? sharpen_c->value : 0];
+	ui_sheet_changed(sheet);
+	ui_redraw(sheet->win);
+}
+
+static void fill_profiles(int select)
+{
+	const char **names = calloc((size_t)g.n + 1, sizeof *names);
+	const char **icons = calloc((size_t)g.n + 1, sizeof *icons);
+	if (!names || !icons) {
+		free(names);
+		free(icons);
+		return;
+	}
+	names[0] = _("Global settings (all games)");
+	icons[0] = "input-gaming";
+	for (int i = 0; i < g.n; i++) {
+		names[i + 1] = g.games[i].name;
+		icons[i + 1] = "input-gaming";
+	}
+	ui_set_items(prof_list, names, g.n + 1);
+	ui_set_item_icons(prof_list, icons, g.n + 1);
+	free(names);
+	free(icons);
+	prof_list->value = select + 1;
+	ui_list_select(prof_list, select + 1, 1);
+	ui_list_show(prof_list, select + 1);
+	cur = select;
+	show_profile();
+}
+
+static void profile_picked(Widget *wd)
+{
+	if (wd->value < 0)
+		return;
+	cur = wd->value - 1;
+	show_profile();
+}
+
+static void details_edited(Widget *wd)
+{
+	(void)wd;
+	if (loading || cur < 0)
+		return;
+	Game *x = &g.games[cur];
+	const char *n = name_e->text;
+	while (*n == ' ')
+		n++;
+	if (*n && strcmp(n, x->name)) {
+		snprintf(x->name, sizeof x->name, "%.127s", n);
+		int keep = cur;
+		loading = 1;
+		fill_profiles(keep);   /* (its new name in the list) */
+		loading = 0;
+	}
+	snprintf(x->match, sizeof x->match, "%s", match_e->text);
+	snprintf(x->command, sizeof x->command, "%s", cmd_e->text);
+	launch_btn->disabled = !*x->command;
+	ui_sheet_changed(sheet);
+	ui_redraw(sheet->win);
+}
+
+/* ---------- starting a program with the settings ---------- */
+
+static void start_with(const char *cmd)
+{
+	GameSettings s = *settings();   /* (the ones shown now, saved or not) */
+	pid_t p = fork();
+	if (p == 0) {
+		if (fork() == 0) {
+			setsid();
+			games_apply_env(&s);
+			execl("/bin/sh", "sh", "-c", cmd, (char *)NULL);
+			_exit(127);
+		}
+		_exit(0);
+	}
+	if (p > 0)
+		waitpid(p, NULL, 0);
+}
+
+static void launch(Widget *wd)
+{
+	(void)wd;
+	if (cur >= 0 && *g.games[cur].command)
+		start_with(g.games[cur].command);
+}
+
+static void test_gl(Widget *wd)
+{
+	(void)wd;
+	start_with("exec glxgears");
+}
+
+static void test_vk(Widget *wd)
+{
+	(void)wd;
+	start_with("exec vkcube");
+}
+
+/* ---------- adding games ---------- */
+
+static UiWindow *dlg;
+static Widget *d_list, *d_name, *d_cmd;
+static SteamGame *steam;
+static int nsteam;
+
+static void dlg_gone(UiWindow *uw)
+{
+	(void)uw;
+	dlg = NULL;
+	free(steam);
+	steam = NULL;
+}
+
+static void dlg_cancel(Widget *wd)
+{
+	(void)wd;
+	ui_close(dlg);
+}
+
+static void added(void)
+{
+	fill_profiles(g.n - 1);
+	ui_sheet_changed(sheet);
+}
+
+static void steam_ok(Widget *wd)
+{
+	(void)wd;
+	int i = d_list->value;
+	if (i < 0 || i >= nsteam)
+		return;
+	char match[32];
+	snprintf(match, sizeof match, "steam:%s", steam[i].appid);
+	games_add(&g, steam[i].name, match, "");
+	ui_close(dlg);
+	added();
+}
+
+static void add_steam(Widget *wd)
+{
+	(void)wd;
+	SteamGame *list = calloc(512, sizeof *list);
+	int n = list ? games_steam(list, 512) : 0;
+	if (!n) {
+		free(list);
+		ui_message(_("3D Graphics Properties"), _("No installed Steam games were found in the usual Steam folders. You "
+		                                          "can still add one with Add Program, and type steam:APPID into "
+		                                          "Applies to."));
+		return;
+	}
+	if (dlg)
+		ui_close(dlg);
+	dlg = ui_window(_("Add Steam Game"), 360, 400, 1);
+	if (!dlg) {
+		free(list);
+		return;
+	}
+	steam = list;
+	nsteam = n;
+	dlg->on_destroy = dlg_gone;
+	ui_add(dlg, UI_LABEL, 12, 12, 336, 16, _("Choose the game (type its name to find it):"));
+	d_list = ui_add(dlg, UI_LIST, 12, 32, 336, 316, "");
+	d_list->view = UI_VIEW_DETAILS;
+	d_list->full_row = 1;
+	d_list->sort_col = -1;
+	const char *const cols[] = {_("Game"), _("AppID")};
+	const int widths[] = {240, 70}, right[] = {0, 1};
+	ui_list_columns(d_list, cols, widths, right, 2);
+	char **rows = calloc((size_t)n, sizeof *rows);
+	for (int i = 0; rows && i < n; i++)
+		if ((rows[i] = malloc(160)))
+			snprintf(rows[i], 160, "%s\t%s", steam[i].name, steam[i].appid);
+	int ok = rows != NULL;
+	for (int i = 0; ok && i < n; i++)
+		ok = rows[i] != NULL;
+	if (ok)
+		ui_set_items(d_list, (const char *const *)rows, n);
+	for (int i = 0; rows && i < n; i++)
+		free(rows[i]);
+	free(rows);
+	d_list->on_activate = steam_ok;
+	Widget *b = ui_add(dlg, UI_BUTTON, 360 - 12 - 75 * 2 - 6, 362, 75, 23, _("Add"));
+	b->is_default = 1;
+	b->on_change = steam_ok;
+	b = ui_add(dlg, UI_BUTTON, 360 - 12 - 75, 362, 75, 23, _("Cancel"));
+	b->is_cancel = 1;
+	b->on_change = dlg_cancel;
+	dlg->focus = d_list;
+	ui_show(dlg);
+}
+
+static void program_ok(Widget *wd)
+{
+	(void)wd;
+	const char *c = d_cmd->text;
+	while (*c == ' ')
+		c++;
+	if (!*c)
+		return;
+	char prog[512];   /* (the profile applies to its file name: "game.exe" under Wine too) */
+	snprintf(prog, sizeof prog, "%.*s", (int)strcspn(c, " \t"), c);
+	if (prog[0] == '\'' || prog[0] == '"') {
+		char q = prog[0];
+		const char *end = strchr(c + 1, q);
+		snprintf(prog, sizeof prog, "%.*s", end ? (int)(end - c - 1) : (int)strlen(c + 1), c + 1);
+	}
+	const char *b = strrchr(prog, '/');
+	const char *n = d_name->text;
+	while (*n == ' ')
+		n++;
+	games_add(&g, *n ? n : b ? b + 1 : prog, b ? b + 1 : prog, c);
+	ui_close(dlg);
+	added();
+}
+
+static void add_program(Widget *wd)
+{
+	(void)wd;
+	if (dlg)
+		ui_close(dlg);
+	dlg = ui_window(_("Add Program"), 380, 170, 1);
+	if (!dlg)
+		return;
+	dlg->on_destroy = dlg_gone;
+	ui_add(dlg, UI_LABEL, 12, 12, 356, 30, _("The command that starts the game, as you'd type it in a terminal (a "
+	                                         "Windows game: wine game.exe)."));
+	ui_add(dlg, UI_LABEL, 12, 54, 80, 16, _("Command:"));
+	d_cmd = ui_add(dlg, UI_EDIT, 96, 50, 272, 21, "");
+	ui_add(dlg, UI_LABEL, 12, 84, 80, 16, _("Name:"));
+	d_name = ui_add(dlg, UI_EDIT, 96, 80, 272, 21, "");
+	Widget *b = ui_add(dlg, UI_BUTTON, 380 - 12 - 75 * 2 - 6, 132, 75, 23, _("Add"));
+	b->is_default = 1;
+	b->on_change = program_ok;
+	b = ui_add(dlg, UI_BUTTON, 380 - 12 - 75, 132, 75, 23, _("Cancel"));
+	b->is_cancel = 1;
+	b->on_change = dlg_cancel;
+	dlg->focus = d_cmd;
+	ui_show(dlg);
+}
+
+static void delete_answered(int yes, void *arg)
+{
+	(void)arg;
+	if (!yes || cur < 0 || !sheet)
+		return;
+	games_remove(&g, cur);
+	fill_profiles(-1);
+	ui_sheet_changed(sheet);
+}
+
+static void delete_game(Widget *wd)
+{
+	(void)wd;
+	if (cur < 0)
+		return;
+	char t[300];
+	snprintf(t, sizeof t, _("Delete the profile %s?"), g.games[cur].name);
+	ui_confirm(_("3D Graphics Properties"), t, "dialog-question", _("Yes"), _("No"), delete_answered, NULL);
+}
+
+/* ---------- the sheet ---------- */
+
+static void apply(UiWindow *uw)
+{
+	(void)uw;
+	if (games_save(&g) != 0)
+		ui_message(_("3D Graphics Properties"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
+}
+
+static Widget *on(Widget *w, int page)
+{
+	ui_on_page(w, sheet->tabs, page);
+	return w;
+}
+
+static Widget *combo(int page, int x, int y, int w, const char *const *labels, int n)
+{
+	Widget *c = on(ui_add(sheet->win, UI_COMBO, x, y, w, 21, ""), page);
+	const char *tr[8];
+	for (int i = 0; i < n; i++)
+		tr[i] = _(labels[i]);
+	ui_set_items(c, tr, n);
+	c->on_change = read_controls;
+	return c;
+}
+
+static Widget *slider(int page, int x, int y, int w, int max)
+{
+	Widget *t = on(ui_add(sheet->win, UI_TRACKBAR, x, y, w, 28, ""), page);
+	t->min = 0;
+	t->max = max;
+	t->step = 1;
+	t->on_change = read_controls;
+	return t;
+}
+
+static void ticks(int page, int x, int y, int w, const char *const *labels, int n)   /* (under a slider's notches) */
+{
+	for (int i = 0; i < n; i++) {
+		int cx = x + 11 + (w - 22) * i / (n - 1), tw = font_width(ui_font(0), labels[i], -1);
+		on(ui_add(sheet->win, UI_LABEL, cx - tw / 2, y, tw + 4, 16, labels[i]), page);
+	}
+}
+
+static int has_vkbasalt(void)
+{
+	static const char *const where[] = {"/usr/share/vulkan/implicit_layer.d/vkBasalt.json",
+	                                    "/usr/share/vulkan/implicit_layer.d/vkBasalt.x86_64.json",
+	                                    "/usr/lib/libvkbasalt.so", "/usr/lib64/libvkbasalt.so"};
+	for (size_t i = 0; i < sizeof where / sizeof *where; i++)
+		if (access(where[i], R_OK) == 0)
+			return 1;
+	return 0;
+}
+
+static void forget(UiWindow *uw)
+{
+	(void)uw;
+	if (dlg)
+		ui_close(dlg);
+	games_free(&g);
+	sheet = NULL;
+}
+
+void graphics_applet_open(void)
+{
+	if (sheet) {
+		XRaiseWindow(ui_display(), sheet->win->xwin);
+		return;
+	}
+	const char *const tabs[] = {_("Profiles"), _("Anti-Aliasing"), _("Frame Rate"), _("Post-Processing")};
+	sheet = ui_sheet(_("3D Graphics Properties"), tabs, 4, 420, 480, apply);
+	if (!sheet)
+		return;
+	UiWindow *uw = sheet->win;
+	glyph_set_window_icon(uw, G_GRAPHICS);
+	uw->on_destroy = forget;
+	int px, py, pw, ph;
+	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
+	games_load(&g);
+	memset(game_widgets, 0, sizeof game_widgets);
+
+	/* Profiles */
+	on(ui_add(uw, UI_LABEL, px, py, pw, 16, _("Profiles:")), P_PROFILES);
+	const char *const blabel[3] = {_("Add Steam Game..."), _("Add Program..."), _("Delete")};
+	int bw = 112;   /* (as wide as the longest label needs: translations run longer) */
+	for (int i = 0; i < 3; i++)
+		if (font_width(ui_font(0), blabel[i], -1) + 16 > bw)
+			bw = font_width(ui_font(0), blabel[i], -1) + 16;
+	prof_list = on(ui_add(uw, UI_LIST, px, py + 18, pw - bw - 8, 120, ""), P_PROFILES);
+	prof_list->view = UI_VIEW_SMALL;
+	prof_list->on_change = profile_picked;
+	Widget *b = on(ui_add(uw, UI_BUTTON, px + pw - bw, py + 18, bw, 23, blabel[0]), P_PROFILES);
+	b->on_change = add_steam;
+	b = on(ui_add(uw, UI_BUTTON, px + pw - bw, py + 46, bw, 23, blabel[1]), P_PROFILES);
+	b->on_change = add_program;
+	del_btn = on(ui_add(uw, UI_BUTTON, px + pw - bw, py + 74, bw, 23, blabel[2]), P_PROFILES);
+	del_btn->on_change = delete_game;
+	on(ui_add(uw, UI_GROUP, px, py + 148, pw, 116, _("Game")), P_PROFILES);
+	int k = 0;
+	game_widgets[k++] = on(ui_add(uw, UI_LABEL, px + 10, py + 172, 80, 16, _("Name:")), P_PROFILES);
+	name_e = game_widgets[k++] = on(ui_add(uw, UI_EDIT, px + 94, py + 168, pw - 104, 21, ""), P_PROFILES);
+	game_widgets[k++] = on(ui_add(uw, UI_LABEL, px + 10, py + 200, 80, 16, _("Applies to:")), P_PROFILES);
+	match_e = game_widgets[k++] = on(ui_add(uw, UI_EDIT, px + 94, py + 196, pw - 104, 21, ""), P_PROFILES);
+	game_widgets[k++] = on(ui_add(uw, UI_LABEL, px + 10, py + 228, 80, 16, _("Command:")), P_PROFILES);
+	cmd_e = game_widgets[k++] = on(ui_add(uw, UI_EDIT, px + 94, py + 224, pw - 104 - 82, 21, ""), P_PROFILES);
+	launch_btn = on(ui_add(uw, UI_BUTTON, px + pw - 86, py + 223, 76, 23, _("Launch")), P_PROFILES);
+	launch_btn->on_change = launch;
+	name_e->on_change = match_e->on_change = cmd_e->on_change = details_edited;
+	on(ui_add(uw, UI_LABEL, px, py + 272, pw, 46, _("Applies to: steam:APPID for a Steam game, or a program's file "
+	                                              "name (game.exe under Wine and Proton too); several, with commas.")),
+	   P_PROFILES);
+	on(ui_add(uw, UI_LABEL, px, py + 318, pw, 16, _("For Steam games, set the game's launch options to:")), P_PROFILES);
+	on(ui_add(uw, UI_LABEL, px + 20, py + 336, pw - 20, 16, "deskpad-run %command%"), P_PROFILES);
+	int tx = px;
+	if (access("/usr/bin/glxgears", X_OK) == 0) {
+		b = on(ui_add(uw, UI_BUTTON, tx, py + ph - 24, 130, 23, _("Test with glxgears")), P_PROFILES);
+		b->on_change = test_gl;
+		tx += 136;
+	}
+	if (access("/usr/bin/vkcube", X_OK) == 0) {
+		b = on(ui_add(uw, UI_BUTTON, tx, py + ph - 24, 130, 23, _("Test with vkcube")), P_PROFILES);
+		b->on_change = test_vk;
+	}
+
+	/* Anti-Aliasing */
+	static const char *const factors4[] = {N_("Off"), "2x", "4x", "8x"}, *const factors5[] = {N_("Off"), "2x", "4x", "8x", "16x"};
+	const char *f4[4], *f5[5];
+	for (int i = 0; i < 4; i++)
+		f4[i] = _(factors4[i]);
+	for (int i = 0; i < 5; i++)
+		f5[i] = _(factors5[i]);
+	heads[0] = on(ui_add(uw, UI_LABEL, px, py, pw, 16, ""), P_AA);
+	on(ui_add(uw, UI_GROUP, px, py + 22, pw, 170, _("Anti-aliasing")), P_AA);
+	msaa_app = on(ui_add(uw, UI_CHECK, px + 10, py + 42, pw - 20, 18, _("Use application settings")), P_AA);
+	msaa_app->on_change = read_controls;
+	on(ui_add(uw, UI_LABEL, px + 10, py + 72, 90, 16, _("Multisampling:")), P_AA);
+	msaa_t = slider(P_AA, px + 104, py + 66, pw - 124, 3);
+	ticks(P_AA, px + 104, py + 94, pw - 124, f4, 4);
+	static const char *const traa[] = {N_("Off"), N_("Multisample (alpha-to-coverage)"), N_("Supersample (best quality)")};
+	on(ui_add(uw, UI_LABEL, px + 10, py + 128, 90, 16, _("Transparency:")), P_AA);
+	traa_c = combo(P_AA, px + 104, py + 124, pw - 114, traa, 3);
+	static const char *const d3d[] = {N_("DXVK (default)"), N_("WineD3D (needed for forced multisampling)")};
+	on(ui_add(uw, UI_LABEL, px + 10, py + 158, 94, 16, _("Direct3D 8/9:")), P_AA);
+	d3d_c = combo(P_AA, px + 104, py + 154, pw - 114, d3d, 2);
+	on(ui_add(uw, UI_GROUP, px, py + 202, pw, 96, _("Anisotropic filtering")), P_AA);
+	af_app = on(ui_add(uw, UI_CHECK, px + 10, py + 222, pw - 20, 18, _("Use application settings")), P_AA);
+	af_app->on_change = read_controls;
+	af_t = slider(P_AA, px + 104, py + 242, pw - 124, 4);
+	ticks(P_AA, px + 104, py + 270, pw - 124, f5, 5);
+	on(ui_add(uw, UI_LABEL, px, py + 306, pw, 76,
+	          _("Forced multisampling works in OpenGL games, and with WineD3D in Direct3D 8/9 games that draw straight "
+	            "to the screen; games with their own post-processing ignore it (use theirs). Anisotropic filtering "
+	            "works in OpenGL, Vulkan and Proton games.")), P_AA);
+
+	/* Frame Rate */
+	heads[1] = on(ui_add(uw, UI_LABEL, px, py, pw, 16, ""), P_RATE);
+	static const char *const vs[] = {N_("Application decides"), N_("Always off"), N_("Always on"),
+	                                 N_("Fast sync (no tearing, uncapped; Vulkan)"), N_("Adaptive (tears below the refresh rate; Vulkan)")};
+	/* (the labels before the boxes: as wide as the widest, in this language) */
+	const char *ll[] = {_("Vertical sync:"), _("FreeSync:"), _("Edge smoothing:"), _("Sharpening:")};
+	int lw = 100;
+	for (int i = 0; i < 4; i++)
+		if (ui_text_w(ll[i], 0) + 6 > lw)
+			lw = ui_text_w(ll[i], 0) + 6;
+	on(ui_add(uw, UI_LABEL, px, py + 32, lw, 16, ll[0]), P_RATE);
+	vsync_c = combo(P_RATE, px + lw + 4, py + 28, pw - lw - 4, vs, 5);
+	fps_check = on(ui_add(uw, UI_CHECK, px, py + 64, 170, 18, _("Limit the frame rate to")), P_RATE);
+	fps_check->on_change = read_controls;
+	fps_e = on(ui_add(uw, UI_EDIT, px + 174, py + 62, 60, 21, "60"), P_RATE);
+	fps_e->on_change = read_controls;
+	on(ui_add(uw, UI_LABEL, px + 240, py + 66, 60, 16, _("FPS")), P_RATE);
+	static const char *const fs[] = {N_("Application decides"), N_("Always off"), N_("On for full-screen games")};
+	on(ui_add(uw, UI_LABEL, px, py + 100, lw, 16, ll[1]), P_RATE);
+	freesync_c = combo(P_RATE, px + lw + 4, py + 96, pw - lw - 4, fs, 3);
+	on(ui_add(uw, UI_LABEL, px, py + 132, pw, 76,
+	          _("FreeSync works in full-screen OpenGL, Vulkan and Proton games on a FreeSync display, while the frame "
+	            "rate is in its range; with a frame limit, set it a few FPS under the display's highest refresh rate. "
+	            "X has to allow it too: Option \"VariableRefresh\" \"true\" in its Device section.")), P_RATE);
+
+	/* Post-Processing */
+	heads[2] = on(ui_add(uw, UI_LABEL, px, py, pw, 16, ""), P_POST);
+	static const char *const pa[] = {N_("Off"), N_("FXAA (fastest, slightly softer)"), N_("SMAA (cleaner edges)")};
+	on(ui_add(uw, UI_LABEL, px, py + 32, lw, 16, ll[2]), P_POST);
+	post_c = combo(P_POST, px + lw + 4, py + 28, pw - lw - 4, pa, 3);
+	static const char *const sh[] = {N_("Off"), N_("Low"), N_("Medium"), N_("High")};
+	on(ui_add(uw, UI_LABEL, px, py + 62, lw, 16, ll[3]), P_POST);
+	sharpen_c = combo(P_POST, px + lw + 4, py + 58, pw - lw - 4, sh, 4);
+	int vb = has_vkbasalt();
+	post_c->disabled = sharpen_c->disabled = !vb;
+	on(ui_add(uw, UI_LABEL, px, py + 96, pw, 76,
+	          vb ? _("Applied by vkBasalt after the game draws each frame, so it works where forced multisampling "
+	                 "can't: Vulkan games, and Windows games through DXVK or VKD3D-Proton (not OpenGL). Press Home in the "
+	                 "game to compare.") :
+	               _("Needs vkBasalt, which isn't installed. It smooths edges and sharpens the picture in Vulkan games, "
+	                 "and in Windows games through DXVK or VKD3D-Proton.")), P_POST);
+
+	fill_profiles(-1);
+	uw->focus = sheet->tabs;
+	ui_show(uw);
+}

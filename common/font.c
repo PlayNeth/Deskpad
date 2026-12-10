@@ -1,0 +1,838 @@
+/* Text: fontconfig picks the font, FreeType draws the glyphs, XRender puts them on screen (what Xft does,
+ * without needing it), HarfBuzz shapes what needs shaping, and FriBidi orders text that mixes directions.
+ *   Every character of Unicode: one the font hasn't comes from the next font fontconfig lists that has it
+ *   (other scripts, symbols), so nothing's a blank box while some font on the computer can draw it.
+ *   Emoji in color, from the color emoji font (Noto Color Emoji's bitmaps, scaled to the text; a COLR font's
+ *   layers), and the emoji made of several characters as one: flags, keycaps, skin tones, families (ZWJ).
+ *   Text in the main font alone goes the fast way: each character's glyph and advance, cached (as before);
+ *   anything else is shaped by HarfBuzz, run by run of the same font and direction.
+ *   Right-to-left text, laid out as Unicode's bidirectional algorithm has it: the paragraph's direction from its
+ *   first letter, the levels of what's inside it (numbers and Latin words in Arabic or Hebrew, and the other way
+ *   round; brackets paired), and the runs put in the order they're read.
+ * Glyphs are cached once drawn: plain ones in one XRender glyph set, color ones as pictures of their own. */
+#include "font.h"
+
+#include <fontconfig/fontconfig.h>
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#include <X11/extensions/Xrender.h>
+#include <fribidi.h>
+#include <hb-ft.h>
+#include <hb.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#ifdef __SSE2__
+#include <emmintrin.h>
+#endif
+
+#define MAX_FACES 32
+#define MAX_TEXT 512           /* characters laid out at once (longer text: the rest isn't drawn) */
+#define BMP 0x10000
+
+typedef struct {
+	FT_Face face;
+	hb_font_t *hb;
+	double scale;              /* (a bitmap font's strike to the text's size; 1 for the others) */
+	int tried, ok;
+} Face;
+
+typedef struct {
+	uint32_t key;              /* (face << 24 | glyph index) */
+	uint32_t id;               /* (in the glyph set; 0: a color one, drawn from pic) */
+	int16_t adv, w, h, bx, by; /* (its advance as hinted; a color one's size and bearings, in pixels) */
+	Picture pic;
+} Ent;
+
+struct BFont {
+	Display *dpy;
+	FT_Library ft;
+	GlyphSet glyphs;
+	int ascent, descent;
+	double px;
+	FcFontSet *fallback;       /* (fontconfig's list for this font, the best first) */
+	int emoji;                 /* (the color emoji font's index in faces, -1: none, -2: not looked for yet) */
+	Face faces[MAX_FACES];     /* (0: the font itself; then those used for what it hasn't) */
+	int fb_of[MAX_FACES];      /* (each face's place in `fallback`, -1 for the others) */
+	int nfaces;
+	int32_t *prim;             /* (BMP characters in the main font: their entry + 1; -1 not in it; 0 not looked) */
+	Ent *ents;
+	int nents, cap;
+	uint32_t *tab;             /* (key -> entry + 1, open addressing) */
+	int tabcap;
+	uint32_t next_id;
+	struct { uint32_t cp; int16_t face; } *fc;   /* (other characters: which face has them) */
+	int fccap, nfc;
+};
+
+static int decode(const char **p, const char *end)
+{
+	const unsigned char *s = (const unsigned char *)*p;
+	int c = *s, n = 0;
+	if (c < 0x80)
+		n = 0;
+	else if ((c & 0xe0) == 0xc0)
+		c &= 0x1f, n = 1;
+	else if ((c & 0xf0) == 0xe0)
+		c &= 0x0f, n = 2;
+	else if ((c & 0xf8) == 0xf0)
+		c &= 0x07, n = 3;
+	else {
+		(*p)++;
+		return '?';
+	}
+	if ((const char *)s + n >= end) {
+		*p = end;
+		return '?';
+	}
+	for (int i = 1; i <= n; i++) {
+		if ((s[i] & 0xc0) != 0x80) {
+			*p += i;
+			return '?';
+		}
+		c = (c << 6) | (s[i] & 0x3f);
+	}
+	*p += n + 1;
+	return c <= 0x10ffff ? c : '?';
+}
+
+/* ---------- what the characters are ---------- */
+
+/* characters that belong with the one before (the same font, the same cluster) */
+static int joins(uint32_t c)
+{
+	return (c >= 0x300 && c <= 0x36f) || (c >= 0x1ab0 && c <= 0x1aff) || (c >= 0x1dc0 && c <= 0x1dff) ||
+	       (c >= 0x20d0 && c <= 0x20ff) || (c >= 0xfe20 && c <= 0xfe2f) || c == 0x200c || c == 0x200d ||
+	       (c >= 0xfe00 && c <= 0xfe0f) || (c >= 0xe0100 && c <= 0xe01ef) || (c >= 0x1f3fb && c <= 0x1f3ff) ||
+	       (c >= 0xe0020 && c <= 0xe007f);
+}
+
+static int regional(uint32_t c)
+{
+	return c >= 0x1f1e6 && c <= 0x1f1ff;
+}
+
+/* shown as an emoji unless text presentation's asked for (U+FE0E): the pictographs' planes, and the older
+   symbols Unicode gives emoji presentation (Emoji_Presentation=Yes: ⌚ ⏰ ☔ ⚡ ✅ ✨ ❌ ⭐ ...) */
+static int emoji_default(uint32_t c)
+{
+	static const uint16_t bmp[][2] = {
+	    {0x231a, 0x231b}, {0x23e9, 0x23ec}, {0x23f0, 0x23f0}, {0x23f3, 0x23f3}, {0x25fd, 0x25fe}, {0x2614, 0x2615},
+	    {0x2648, 0x2653}, {0x267f, 0x267f}, {0x2693, 0x2693}, {0x26a1, 0x26a1}, {0x26aa, 0x26ab}, {0x26bd, 0x26be},
+	    {0x26c4, 0x26c5}, {0x26ce, 0x26ce}, {0x26d4, 0x26d4}, {0x26ea, 0x26ea}, {0x26f2, 0x26f3}, {0x26f5, 0x26f5},
+	    {0x26fa, 0x26fa}, {0x26fd, 0x26fd}, {0x2705, 0x2705}, {0x270a, 0x270b}, {0x2728, 0x2728}, {0x274c, 0x274c},
+	    {0x274e, 0x274e}, {0x2753, 0x2755}, {0x2757, 0x2757}, {0x2795, 0x2797}, {0x27b0, 0x27b0}, {0x27bf, 0x27bf},
+	    {0x2b1b, 0x2b1c}, {0x2b50, 0x2b50}, {0x2b55, 0x2b55}};
+	if (c >= 0x231a && c <= 0x2b55)
+		for (int i = 0; i < (int)(sizeof bmp / sizeof *bmp); i++)
+			if (c >= bmp[i][0] && c <= bmp[i][1])
+				return 1;
+	return (c >= 0x1f300 && c <= 0x1faff) || (c >= 0x1f000 && c <= 0x1f2ff && c != 0x1f12f) || regional(c);
+}
+
+/* shown as an emoji when asked (U+FE0F after it): the older symbols (☀ ☎ ❤ ...), and keycaps' digits */
+static int emoji_able(uint32_t c)
+{
+	return emoji_default(c) || (c >= 0x2600 && c <= 0x27bf) || (c >= 0x2190 && c <= 0x21ff) ||
+	       (c >= 0x2300 && c <= 0x23ff) || (c >= 0x2b00 && c <= 0x2bff) || c == 0xa9 || c == 0xae ||
+	       c == 0x203c || c == 0x2049 || c == 0x2122 || c == 0x2139 || c == 0x3030 || c == 0x303d ||
+	       c == 0x3297 || c == 0x3299 || (c >= '0' && c <= '9') || c == '#' || c == '*' || (c >= 0x25aa && c <= 0x25fe);
+}
+
+/* ---------- faces ---------- */
+
+static int open_face(BFont *f, Face *fa, const char *file, int index)
+{
+	if (FT_New_Face(f->ft, file, index, &fa->face) != 0)
+		return -1;
+	fa->scale = 1;
+	if (FT_IS_SCALABLE(fa->face))
+		FT_Set_Pixel_Sizes(fa->face, 0, (FT_UInt)(f->px + 0.5));
+	else if (fa->face->num_fixed_sizes > 0) {   /* (a bitmap font: its strike nearest above the size, scaled) */
+		int best = 0;
+		for (int i = 1; i < fa->face->num_fixed_sizes; i++) {
+			FT_Pos a = fa->face->available_sizes[i].y_ppem, b = fa->face->available_sizes[best].y_ppem;
+			int a_ok = a >= f->px * 64, b_ok = b >= f->px * 64;
+			if ((a_ok && (!b_ok || a < b)) || (!a_ok && !b_ok && a > b))
+				best = i;
+		}
+		FT_Select_Size(fa->face, best);
+		double ppem = fa->face->available_sizes[best].y_ppem / 64.0;
+		fa->scale = ppem > 0 ? f->px / ppem : 1;
+		if (!FT_HAS_COLOR(fa->face) && (fa->scale < 0.9 || fa->scale > 1.1)) {
+			FT_Done_Face(fa->face);   /* (a bitmap font of another size: its letters would be the wrong size) */
+			fa->face = NULL;
+			return -1;
+		}
+	}
+	fa->ok = 1;
+	return 0;
+}
+
+static hb_font_t *hb_of(Face *fa)
+{
+	if (!fa->hb && fa->face)
+		fa->hb = hb_ft_font_create_referenced(fa->face);
+	return fa->hb;
+}
+
+static int has_char(Face *fa, uint32_t c)
+{
+	return fa->ok && FT_Get_Char_Index(fa->face, c) != 0;
+}
+
+/* the color emoji font, once: fontconfig's best color font that has a smiley */
+static int emoji_face(BFont *f)
+{
+	if (f->emoji != -2)
+		return f->emoji;
+	f->emoji = -1;
+	FcPattern *p = FcNameParse((const FcChar8 *)"emoji");
+	FcPatternAddBool(p, FC_COLOR, FcTrue);
+	FcCharSet *cs = FcCharSetCreate();
+	FcCharSetAddChar(cs, 0x1f600);
+	FcPatternAddCharSet(p, FC_CHARSET, cs);
+	FcCharSetDestroy(cs);
+	FcConfigSubstitute(NULL, p, FcMatchPattern);
+	FcDefaultSubstitute(p);
+	FcResult res;
+	FcPattern *m = FcFontMatch(NULL, p, &res);
+	FcChar8 *file = NULL;
+	FcBool color = FcFalse;
+	int index = 0;
+	FcCharSet *mcs = NULL;
+	if (m && FcPatternGetString(m, FC_FILE, 0, &file) == FcResultMatch &&
+	    FcPatternGetBool(m, FC_COLOR, 0, &color) == FcResultMatch && color &&
+	    FcPatternGetCharSet(m, FC_CHARSET, 0, &mcs) == FcResultMatch && FcCharSetHasChar(mcs, 0x1f600) &&
+	    f->nfaces < MAX_FACES) {
+		FcPatternGetInteger(m, FC_INDEX, 0, &index);
+		Face *fa = &f->faces[f->nfaces];
+		memset(fa, 0, sizeof *fa);
+		fa->tried = 1;
+		f->fb_of[f->nfaces] = -1;
+		if (open_face(f, fa, (const char *)file, index) == 0)
+			f->emoji = f->nfaces++;
+	}
+	if (m)
+		FcPatternDestroy(m);
+	FcPatternDestroy(p);
+	return f->emoji;
+}
+
+/* a fallback font for a character the main font hasn't: fontconfig's list, the first that has it */
+static int fallback_face(BFont *f, uint32_t c)
+{
+	for (int i = 1; i < f->nfaces; i++)   /* (one opened already) */
+		if (f->fb_of[i] >= 0 && has_char(&f->faces[i], c))
+			return i;
+	FcFontSet *fs = f->fallback;
+	for (int k = 0; fs && k < fs->nfont && f->nfaces < MAX_FACES; k++) {
+		FcCharSet *cs;
+		if (FcPatternGetCharSet(fs->fonts[k], FC_CHARSET, 0, &cs) != FcResultMatch || !FcCharSetHasChar(cs, c))
+			continue;
+		int opened = 0;
+		for (int i = 1; i < f->nfaces; i++)
+			opened |= f->fb_of[i] == k;
+		if (opened)
+			continue;   /* (opened, and without it after all) */
+		FcChar8 *file;
+		int index = 0;
+		if (FcPatternGetString(fs->fonts[k], FC_FILE, 0, &file) != FcResultMatch)
+			continue;
+		FcPatternGetInteger(fs->fonts[k], FC_INDEX, 0, &index);
+		Face *fa = &f->faces[f->nfaces];
+		memset(fa, 0, sizeof *fa);
+		fa->tried = 1;
+		f->fb_of[f->nfaces] = k;
+		int i = f->nfaces++;
+		if (open_face(f, fa, (const char *)file, index) == 0 && has_char(fa, c))
+			return i;
+	}
+	return 0;   /* (no font has it: the main font's box) */
+}
+
+/* which face draws a character (cached for those outside the main font's BMP cache) */
+static int face_for(BFont *f, uint32_t c)
+{
+	if (has_char(&f->faces[0], c))
+		return 0;
+	for (int i = 0; i < f->nfc; i++)
+		if (f->fc[i].cp == c)
+			return f->fc[i].face;
+	int k = fallback_face(f, c);
+	if (f->nfc == f->fccap) {
+		int cap = f->fccap ? f->fccap * 2 : 64;
+		void *n = realloc(f->fc, sizeof *f->fc * (size_t)cap);
+		if (!n)
+			return k;
+		f->fc = n, f->fccap = cap;
+	}
+	f->fc[f->nfc].cp = c, f->fc[f->nfc++].face = (int16_t)k;
+	return k;
+}
+
+/* ---------- glyphs ---------- */
+
+static int tab_find(BFont *f, uint32_t key)
+{
+	if (!f->tabcap)
+		return -1;
+	for (uint32_t h = (key * 2654435761u) & (uint32_t)(f->tabcap - 1);; h = (h + 1) & (uint32_t)(f->tabcap - 1)) {
+		if (!f->tab[h])
+			return -1;
+		if (f->ents[f->tab[h] - 1].key == key)
+			return (int)f->tab[h] - 1;
+	}
+}
+
+static int tab_add(BFont *f, int ent)
+{
+	if ((f->nents + 1) * 2 > f->tabcap) {
+		int cap = f->tabcap ? f->tabcap * 2 : 256;
+		uint32_t *t = calloc((size_t)cap, sizeof *t);
+		if (!t)
+			return -1;
+		for (int i = 0; i < f->tabcap; i++)
+			if (f->tab[i])
+				for (uint32_t h = (f->ents[f->tab[i] - 1].key * 2654435761u) & (uint32_t)(cap - 1);; h = (h + 1) & (uint32_t)(cap - 1))
+					if (!t[h]) {
+						t[h] = f->tab[i];
+						break;
+					}
+		free(f->tab);
+		f->tab = t, f->tabcap = cap;
+	}
+	for (uint32_t h = (f->ents[ent].key * 2654435761u) & (uint32_t)(f->tabcap - 1);; h = (h + 1) & (uint32_t)(f->tabcap - 1))
+		if (!f->tab[h]) {
+			f->tab[h] = (uint32_t)ent + 1;
+			return 0;
+		}
+}
+
+/* a color bitmap (premultiplied BGRA), scaled by an area average, as a picture of its own */
+static Picture color_picture(BFont *f, const FT_Bitmap *bm, double scale, int *ow, int *oh)
+{
+	if (!bm->buffer || bm->width == 0 || bm->rows == 0)
+		return 0;
+	int sw = (int)bm->width, sh = (int)bm->rows;
+	int w = (int)(sw * scale + 0.5), h = (int)(sh * scale + 0.5);
+	if (w < 1)
+		w = 1;
+	if (h < 1)
+		h = 1;
+	uint32_t *px = malloc((size_t)w * (size_t)h * 4);
+	if (!px)
+		return 0;
+#ifdef __SSE2__
+	const __m128i zero = _mm_setzero_si128();
+#endif
+	for (int y = 0; y < h; y++) {
+		int y0 = (int)((long)y * sh / h), y1 = (int)((long)(y + 1) * sh / h);
+		if (y1 <= y0)
+			y1 = y0 + 1;
+		for (int x = 0; x < w; x++) {
+			int x0 = (int)((long)x * sw / w), x1 = (int)((long)(x + 1) * sw / w);
+			if (x1 <= x0)
+				x1 = x0 + 1;
+			uint32_t s[4] = {0}, n = (uint32_t)((y1 - y0) * (x1 - x0));
+#ifdef __SSE2__
+			__m128i acc = zero;
+			for (int sy = y0; sy < y1; sy++) {
+				const unsigned char *row = bm->buffer + (long)sy * bm->pitch;
+				int sx = x0;
+				for (; sx + 4 <= x1; sx += 4) {
+					__m128i v = _mm_loadu_si128((const __m128i *)(row + sx * 4));
+					__m128i lo = _mm_unpacklo_epi8(v, zero);
+					__m128i hi = _mm_unpackhi_epi8(v, zero);
+					__m128i sum16 = _mm_add_epi16(lo, hi);
+					acc = _mm_add_epi32(acc, _mm_unpacklo_epi16(sum16, zero));
+					acc = _mm_add_epi32(acc, _mm_unpackhi_epi16(sum16, zero));
+				}
+				for (; sx + 2 <= x1; sx += 2) {
+					__m128i v = _mm_loadl_epi64((const __m128i *)(row + sx * 4));
+					__m128i lo = _mm_unpacklo_epi8(v, zero);
+					acc = _mm_add_epi32(acc, _mm_unpacklo_epi16(lo, zero));
+					acc = _mm_add_epi32(acc, _mm_unpackhi_epi16(lo, zero));
+				}
+				for (; sx < x1; sx++) {
+					__m128i v = _mm_cvtsi32_si128(*(const int *)(row + sx * 4));
+					acc = _mm_add_epi32(acc, _mm_unpacklo_epi16(_mm_unpacklo_epi8(v, zero), zero));
+				}
+			}
+			_mm_storeu_si128((__m128i *)s, acc);
+#else
+			for (int sy = y0; sy < y1; sy++) {
+				const unsigned char *row = bm->buffer + (long)sy * bm->pitch;
+				for (int sx = x0; sx < x1; sx++)
+					for (int k = 0; k < 4; k++)
+						s[k] += row[sx * 4 + k];
+			}
+#endif
+			px[(size_t)y * w + x] = (s[3] + n / 2) / n << 24 | (s[2] + n / 2) / n << 16 | (s[1] + n / 2) / n << 8 |
+			                        (s[0] + n / 2) / n;
+		}
+	}
+	Display *dpy = f->dpy;
+	Pixmap pm = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)w, (unsigned)h, 32);
+	XImage *img = XCreateImage(dpy, NULL, 32, ZPixmap, 0, (char *)px, (unsigned)w, (unsigned)h, 32, w * 4);
+	if (!img) {
+		XFreePixmap(dpy, pm);
+		free(px);
+		return 0;
+	}
+	uint16_t probe = 1;
+	img->byte_order = *(unsigned char *)&probe ? LSBFirst : MSBFirst;
+	GC gc = XCreateGC(dpy, pm, 0, NULL);
+	XPutImage(dpy, pm, gc, img, 0, 0, 0, 0, (unsigned)w, (unsigned)h);
+	XFreeGC(dpy, gc);
+	XDestroyImage(img);   /* (frees px too) */
+	XRenderPictureAttributes pa = {0};
+	Picture p = XRenderCreatePicture(dpy, pm, XRenderFindStandardFormat(dpy, PictStandardARGB32), 0, &pa);
+	XFreePixmap(dpy, pm);
+	*ow = w, *oh = h;
+	return p;
+}
+
+/* a glyph's entry, made (and its image sent to the X server) the first time */
+static int glyph(BFont *f, int face, uint32_t gid)
+{
+	uint32_t key = (uint32_t)face << 24 | (gid & 0xffffff);
+	int e = tab_find(f, key);
+	if (e >= 0)
+		return e;
+	if (f->nents == f->cap) {
+		int cap = f->cap ? f->cap * 2 : 256;
+		Ent *n = realloc(f->ents, sizeof *n * (size_t)cap);
+		if (!n)
+			return -1;
+		f->ents = n, f->cap = cap;
+	}
+	Ent *en = &f->ents[f->nents];
+	memset(en, 0, sizeof *en);
+	en->key = key;
+	Face *fa = &f->faces[face];
+	FT_Int32 flags = FT_HAS_COLOR(fa->face) ? FT_LOAD_COLOR | FT_LOAD_RENDER : FT_LOAD_RENDER | FT_LOAD_TARGET_NORMAL;
+	if (FT_Load_Glyph(fa->face, gid, flags) == 0) {
+		FT_GlyphSlot g = fa->face->glyph;
+		FT_Bitmap *bm = &g->bitmap;
+		en->adv = (int16_t)((g->advance.x * fa->scale + 32) / 64);
+		if (bm->pixel_mode == FT_PIXEL_MODE_BGRA) {
+			int w = 0, h = 0;
+			en->pic = color_picture(f, bm, fa->scale, &w, &h);
+			en->w = (int16_t)w, en->h = (int16_t)h;
+			en->bx = (int16_t)(g->bitmap_left * fa->scale + 0.5);
+			en->by = (int16_t)(g->bitmap_top * fa->scale + 0.5);
+		} else {
+			int stride = ((int)bm->width + 3) & ~3;   /* (XRender wants rows padded to 4 bytes) */
+			size_t size = (size_t)stride * bm->rows;
+			unsigned char *buf = calloc(1, size ? size : 4);
+			if (buf) {
+				for (unsigned r = 0; r < bm->rows; r++) {
+					const unsigned char *src = bm->buffer + (long)r * bm->pitch;
+					if (bm->pixel_mode == FT_PIXEL_MODE_MONO)
+						for (unsigned i = 0; i < bm->width; i++)
+							buf[r * stride + i] = (src[i >> 3] & (0x80 >> (i & 7))) ? 0xff : 0;
+					else
+						memcpy(buf + r * stride, src, bm->width);
+				}
+				XGlyphInfo info = {.width = (unsigned short)bm->width, .height = (unsigned short)bm->rows,
+				                   .x = (short)-g->bitmap_left, .y = (short)g->bitmap_top, .xOff = en->adv};
+				Glyph id = ++f->next_id;
+				XRenderAddGlyphs(f->dpy, f->glyphs, &id, &info, 1, (const char *)buf, (int)size);
+				en->id = (uint32_t)id;
+				free(buf);
+			}
+		}
+	}
+	if (tab_add(f, f->nents) != 0)
+		return -1;
+	return f->nents++;
+}
+
+/* the main font's glyph for a BMP character, from the cache: its entry, or -1 when the font hasn't it */
+static int prim(BFont *f, uint32_t c)
+{
+	if (c >= BMP)
+		return -1;
+	if (!f->prim && !(f->prim = calloc(BMP, sizeof *f->prim)))
+		return -1;
+	if (!f->prim[c]) {
+		FT_UInt gid = FT_Get_Char_Index(f->faces[0].face, c);
+		int e = gid ? glyph(f, 0, gid) : -1;
+		f->prim[c] = e >= 0 ? e + 1 : -1;
+	}
+	return f->prim[c] > 0 ? f->prim[c] - 1 : -1;
+}
+
+/* ---------- laying out ---------- */
+
+typedef struct {
+	int ent, x, y, adv;
+	int cluster;   /* (the byte where its character starts: cutting text happens only between clusters) */
+} Placed;
+
+/* a wrapped paragraph: its characters' levels, for its lines (the line drawn found in it from where the last one
+   was: a line's measured, then drawn) */
+static struct {
+	int on, n, dir, from;
+	char text[2048];
+	int byte[MAX_TEXT + 1];      /* (each character's first byte in text) */
+	FriBidiLevel level[MAX_TEXT];
+} para;
+
+void font_paragraph(const char *s, int len)
+{
+	para.on = 0;
+	if (!s)
+		return;
+	if (len < 0)
+		len = (int)strlen(s);
+	if (len >= (int)sizeof para.text)
+		len = (int)sizeof para.text - 1;
+	memcpy(para.text, s, (size_t)len);
+	para.text[len] = 0;
+	static FriBidiChar cps[MAX_TEXT];
+	static FriBidiCharType types[MAX_TEXT];
+	static FriBidiBracketType brackets[MAX_TEXT];
+	const char *p = para.text, *end = para.text + len;
+	int n = 0;
+	while (p < end && n < MAX_TEXT) {
+		para.byte[n] = (int)(p - para.text);
+		cps[n++] = (FriBidiChar)decode(&p, end);
+	}
+	para.byte[n] = (int)(p - para.text);
+	FriBidiParType base = FRIBIDI_PAR_ON;
+	fribidi_get_bidi_types(cps, n, types);
+	fribidi_get_bracket_types(cps, n, types, brackets);
+	if (!fribidi_get_par_embedding_levels_ex(types, brackets, n, &base, para.level))
+		memset(para.level, 0, (size_t)n * sizeof *para.level);
+	para.n = n, para.dir = base == FRIBIDI_PAR_RTL, para.from = 0, para.on = 1;
+}
+
+/* a line's levels from its paragraph's (0 when it isn't a piece of it: then only the direction's taken) */
+static int para_levels(const char *s, int len, int n, FriBidiLevel *out)
+{
+	const char *hit = memmem(para.text + para.from, strlen(para.text + para.from), s, (size_t)len);
+	if (!hit || !len)
+		return 0;
+	int at = (int)(hit - para.text), c = 0;
+	while (c < para.n && para.byte[c] < at)
+		c++;
+	if (c + n > para.n || para.byte[c] != at)
+		return 0;
+	memcpy(out, para.level + c, (size_t)n * sizeof *out);
+	para.from = at;
+	return 1;
+}
+
+/* the text's glyphs and where they go (x from 0, y the offset from the baseline); returns how many, and the
+   width */
+static int layout(BFont *f, const char *s, int len, Placed *out, int max, int *width)
+{
+	const char *p = s, *end = s + (len < 0 ? (int)strlen(s) : len);
+	uint32_t cps[MAX_TEXT];
+	int at[MAX_TEXT], faces[MAX_TEXT], n = 0, k = 0, pen = 0;
+	/* the fast way: the main font has every character, none needing shaping */
+	while (p < end && n < MAX_TEXT) {
+		at[n] = (int)(p - s);
+		cps[n] = (uint32_t)decode(&p, end);
+		n++;
+	}
+	int simple = !para.on || !para.dir;   /* (in a right-to-left paragraph even plain text has an order to work out) */
+	for (int i = 0; i < n && simple; i++)
+		simple = cps[i] < 0x300 ? prim(f, cps[i]) >= 0 : 0;
+	if (simple) {
+		for (int i = 0; i < n && k < max; i++) {
+			int e = prim(f, cps[i]);
+			out[k++] = (Placed){e, pen, 0, f->ents[e].adv, at[i]};
+			pen += f->ents[e].adv;
+		}
+		*width = pen;
+		return k;
+	}
+	/* each character's font: emoji to the color one, what joins to the one before, the rest the main font's
+	   when it has it, else a fallback's */
+	int ej = -2, ri_open = 0;   /* (ri_open: a regional indicator waiting for its pair: the two are a flag) */
+	for (int i = 0; i < n; i++) {
+		uint32_t c = cps[i], next = i + 1 < n ? cps[i + 1] : 0;
+		if (regional(c)) {
+			if (ri_open && i > 0) {
+				faces[i] = faces[i - 1];
+				ri_open = 0;
+				continue;
+			}
+			ri_open = 1;
+		} else
+			ri_open = 0;
+		if (i > 0 && joins(c)) {
+			faces[i] = faces[i - 1];
+			continue;
+		}
+		int want_emoji = next != 0xfe0e && (emoji_default(c) || (next == 0xfe0f && emoji_able(c)) || next == 0x20e3);
+		if (want_emoji) {
+			if (ej == -2)
+				ej = emoji_face(f);
+			if (ej >= 0 && has_char(&f->faces[ej], c)) {
+				faces[i] = ej;
+				continue;
+			}
+		}
+		faces[i] = c < BMP && prim(f, c) >= 0 ? 0 : face_for(f, c);
+	}
+	/* the bidirectional algorithm's levels: even left to right, odd right to left (the paragraph's direction from
+	   its first letter, left to right when it has none) */
+	static FriBidiCharType types[MAX_TEXT];
+	static FriBidiBracketType brackets[MAX_TEXT];
+	static FriBidiLevel levels[MAX_TEXT];
+	FriBidiParType base = !para.on ? FRIBIDI_PAR_ON : para.dir ? FRIBIDI_PAR_RTL : FRIBIDI_PAR_LTR;
+	if (!para.on || !para_levels(s, (int)(end - s), n, levels)) {
+		fribidi_get_bidi_types(cps, n, types);
+		fribidi_get_bracket_types(cps, n, types, brackets);
+		if (!fribidi_get_par_embedding_levels_ex(types, brackets, n, &base, levels))
+			memset(levels, 0, (size_t)n * sizeof *levels);
+	} else   /* (rule L1: a line's trailing spaces at the paragraph's level) */
+		for (int i = n - 1; i >= 0 && (cps[i] == ' ' || cps[i] == '\t'); i--)
+			levels[i] = (FriBidiLevel)para.dir;
+	/* the runs: one font, one level each */
+	static struct { int i, j, level; } runs[MAX_TEXT];
+	int nr = 0, top = 0, low_odd = 255;
+	for (int i = 0; i < n;) {
+		int j = i + 1;
+		while (j < n && faces[j] == faces[i] && levels[j] == levels[i])
+			j++;
+		runs[nr].i = i, runs[nr].j = j, runs[nr++].level = levels[i];
+		if (levels[i] > top)
+			top = levels[i];
+		if ((levels[i] & 1) && levels[i] < low_odd)
+			low_odd = levels[i];
+		i = j;
+	}
+	/* in the order they're read (rule L2): from the highest level down to the lowest odd one, each stretch of runs
+	   at that level or higher turned round (the characters inside a run: HarfBuzz's, by its direction) */
+	static int order[MAX_TEXT];
+	for (int r = 0; r < nr; r++)
+		order[r] = r;
+	for (int lv = top; lv >= low_odd && lv > 0; lv--)
+		for (int r = 0; r < nr;) {
+			if (runs[order[r]].level < lv) {
+				r++;
+				continue;
+			}
+			int z = r;
+			while (z + 1 < nr && runs[order[z + 1]].level >= lv)
+				z++;
+			for (int a = r, b = z; a < b; a++, b--) {
+				int t = order[a];
+				order[a] = order[b], order[b] = t;
+			}
+			r = z + 1;
+		}
+	for (int o = 0; o < nr && k < max; o++) {
+		int i = runs[order[o]].i, j = runs[order[o]].j, dir = runs[order[o]].level & 1, fi = faces[i];
+		Face *fa = &f->faces[fi];
+		int plain = fi == 0 && !dir;   /* (the main font's plain text: the fast way) */
+		for (int q = i; q < j && plain; q++)
+			plain = !joins(cps[q]) && prim(f, cps[q]) >= 0 && !(cps[q] >= 0x590 && cps[q] < 0x2000);
+		if (plain) {
+			for (int q = i; q < j && k < max; q++) {
+				int e = prim(f, cps[q]);
+				out[k++] = (Placed){e, pen, 0, f->ents[e].adv, at[q]};
+				pen += f->ents[e].adv;
+			}
+		} else if (hb_of(fa)) {   /* (the rest: shaped) */
+			hb_buffer_t *b = hb_buffer_create();
+			for (int q = i; q < j; q++)
+				hb_buffer_add(b, cps[q], (unsigned)q);
+			hb_buffer_set_content_type(b, HB_BUFFER_CONTENT_TYPE_UNICODE);
+			hb_buffer_guess_segment_properties(b);
+			hb_buffer_set_direction(b, dir > 0 ? HB_DIRECTION_RTL : HB_DIRECTION_LTR);
+			hb_shape(fa->hb, b, NULL, 0);
+			unsigned gn = 0;
+			hb_glyph_info_t *gi = hb_buffer_get_glyph_infos(b, &gn);
+			hb_glyph_position_t *gp = hb_buffer_get_glyph_positions(b, &gn);
+			double sc = fa->scale / 64.0, fx = pen;
+			for (unsigned g = 0; g < gn && k < max; g++) {
+				int e = glyph(f, fi, gi[g].codepoint);
+				int adv = (int)(gp[g].x_advance * sc + 0.5);
+				if (e >= 0)
+					out[k++] = (Placed){e, (int)(fx + gp[g].x_offset * sc + 0.5), -(int)(gp[g].y_offset * sc + 0.5), adv,
+					                    at[gi[g].cluster]};
+				fx += gp[g].x_advance * sc;
+			}
+			pen = (int)(fx + 0.5);
+			hb_buffer_destroy(b);
+		}
+	}
+	*width = pen;
+	return k;
+}
+
+/* ---------- drawing ---------- */
+
+static void draw_placed(BFont *f, const Surface *d, int x, int y, RGB c, const Placed *g, int n)
+{
+	XGlyphElt32 elts[MAX_TEXT + 3];
+	unsigned ids[MAX_TEXT + 3];
+	int ne = 0, pen = -x, penv = -y, colors = 0;   /* (the first element's offset is where drawing starts: the
+	                                                   request has no other) */
+	for (int i = 0; i < n; i++) {
+		const Ent *e = &f->ents[g[i].ent];
+		if (!e->id) {
+			colors += e->pic != 0;
+			continue;
+		}
+		if (ne >= MAX_TEXT + 3)
+			break;
+		/* (one element a glyph: each where the layout put it; XRender moves on by the glyph's own advance) */
+		ids[ne] = e->id;
+		elts[ne] = (XGlyphElt32){f->glyphs, &ids[ne], 1, g[i].x - pen, g[i].y - penv};
+		pen = g[i].x + e->adv;
+		penv = g[i].y;
+		ne++;
+	}
+	if (ne)
+		XRenderCompositeText32(f->dpy, PictOpOver, solid_picture(c), d->pic, NULL, 0, 0, x, y, elts, ne);
+	for (int i = 0; colors && i < n; i++) {   /* (color ones: as they are, over what's there) */
+		const Ent *e = &f->ents[g[i].ent];
+		if (!e->id && e->pic)
+			XRenderComposite(f->dpy, PictOpOver, e->pic, None, d->pic, 0, 0, 0, 0, x + g[i].x + e->bx,
+			                 y + g[i].y - e->by, (unsigned)e->w, (unsigned)e->h);
+	}
+}
+
+/* ---------- the font ---------- */
+
+BFont *font_open(Display *dpy, const char *pattern)
+{
+	BFont *f = calloc(1, sizeof *f);
+	if (!f)
+		return NULL;
+	f->dpy = dpy;
+	f->emoji = -2;
+	if (!FcInit() || FT_Init_FreeType(&f->ft) != 0) {
+		free(f);
+		return NULL;
+	}
+	FcPattern *p = FcNameParse((const FcChar8 *)pattern);
+	FcPatternAddDouble(p, FC_DPI, 96.0);
+	FcConfigSubstitute(NULL, p, FcMatchPattern);
+	FcDefaultSubstitute(p);
+	FcResult res;
+	FcPattern *m = FcFontMatch(NULL, p, &res);
+	FcChar8 *file = NULL;
+	int index = 0;
+	f->px = 11;
+	if (m)
+		FcPatternGetDouble(m, FC_PIXEL_SIZE, 0, &f->px);
+	if (!m || FcPatternGetString(m, FC_FILE, 0, &file) != FcResultMatch ||
+	    (FcPatternGetInteger(m, FC_INDEX, 0, &index), open_face(f, &f->faces[0], (const char *)file, index)) != 0) {
+		if (m)
+			FcPatternDestroy(m);
+		FcPatternDestroy(p);
+		FT_Done_FreeType(f->ft);
+		free(f);
+		return NULL;
+	}
+	f->faces[0].tried = 1;
+	f->fb_of[0] = -1;
+	f->nfaces = 1;
+	FcPatternDestroy(m);
+	/* (the fallbacks: fontconfig's order for this font, those adding characters only) */
+	f->fallback = FcFontSort(NULL, p, FcTrue, NULL, &res);
+	FcPatternDestroy(p);
+	FT_Face face = f->faces[0].face;
+	f->ascent = (int)(face->size->metrics.ascender >> 6);
+	f->descent = (int)(-(face->size->metrics.descender >> 6));
+	f->glyphs = XRenderCreateGlyphSet(dpy, XRenderFindStandardFormat(dpy, PictStandardA8));
+	return f;
+}
+
+void font_close(BFont *f)
+{
+	if (!f)
+		return;
+	XRenderFreeGlyphSet(f->dpy, f->glyphs);
+	for (int i = 0; i < f->nents; i++)
+		if (f->ents[i].pic)
+			XRenderFreePicture(f->dpy, f->ents[i].pic);
+	for (int i = 0; i < f->nfaces; i++) {
+		if (f->faces[i].hb)
+			hb_font_destroy(f->faces[i].hb);
+		if (f->faces[i].face)
+			FT_Done_Face(f->faces[i].face);
+	}
+	if (f->fallback)
+		FcFontSetDestroy(f->fallback);
+	free(f->ents);
+	free(f->tab);
+	free(f->prim);
+	free(f->fc);
+	FT_Done_FreeType(f->ft);
+	free(f);
+}
+
+int font_ascent(const BFont *f)
+{
+	return f->ascent;
+}
+
+int font_height(const BFont *f)
+{
+	return f->ascent + f->descent;
+}
+
+int font_width(BFont *f, const char *s, int len)
+{
+	const char *end = s + (len < 0 ? (int)strlen(s) : len);
+	int w = 0;
+	/* (plain ASCII, the usual case: straight from the cache, without laying out) */
+	const unsigned char *u = (const unsigned char *)s;
+	while ((const char *)u < end && *u < 0x80) {
+		int e = prim(f, *u);
+		if (e < 0)
+			break;
+		w += f->ents[e].adv;
+		u++;
+	}
+	if ((const char *)u == end)
+		return w;
+	Placed g[MAX_TEXT];
+	layout(f, s, (int)(end - s), g, MAX_TEXT, &w);
+	return w;
+}
+
+void font_draw(BFont *f, const Surface *d, int x, int y, RGB c, const char *s, int len)
+{
+	Placed g[MAX_TEXT];
+	int w, n = layout(f, s, len, g, MAX_TEXT, &w);
+	draw_placed(f, d, x, y, c, g, n);
+}
+
+int font_draw_fit(BFont *f, const Surface *d, int x, int y, int maxw, RGB c, const char *s)
+{
+	Placed g[MAX_TEXT + 3];
+	int w, n = layout(f, s, -1, g, MAX_TEXT, &w);
+	if (w <= maxw) {
+		draw_placed(f, d, x, y, c, g, n);
+		return w;
+	}
+	/* as many whole clusters as fit with "..." after them */
+	int dot = prim(f, '.');
+	if (dot < 0)
+		return 0;
+	int dw = f->ents[dot].adv, dots = 3 * dw;
+	if (dots > maxw)
+		return 0;
+	int k = 0, cut = 0;   /* (cut: the glyphs before the last cluster boundary that fits) */
+	for (; k < n; k++) {
+		if (g[k].x + g[k].adv + dots > maxw)
+			break;
+		if (k + 1 == n || g[k + 1].cluster != g[k].cluster)
+			cut = k + 1;
+	}
+	int end = cut ? g[cut - 1].x + g[cut - 1].adv : 0;
+	for (int i = 0; i < 3; i++)
+		g[cut + i] = (Placed){dot, end + i * dw, 0, dw, 0};
+	draw_placed(f, d, x, y, c, g, cut + 3);
+	return end + dots;
+}

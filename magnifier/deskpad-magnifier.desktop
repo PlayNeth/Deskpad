@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Magnifier
+Name[pt_BR]=Lupa
+Comment=Show the screen around the pointer, bigger
+Comment[pt_BR]=Mostre a tela em volta do ponteiro, ampliada
+Exec=deskpad-magnifier
+Icon=deskpad-magnifier
+Terminal=false
+StartupWMClass=deskpad-magnifier
+Categories=Utility;Accessibility;

@@ -1,0 +1,378 @@
+# (what a plain "make" builds: otherwise the first rule, and some come before "all")
+.DEFAULT_GOAL := all
+
+PREFIX ?= /usr/local
+CC ?= cc
+PKGS = x11 xrender xext xi xrandr xcomposite xdamage xfixes fontconfig freetype2 harfbuzz fribidi libpng libjpeg
+LIBDIR ?= $(PREFIX)/lib/deskpad
+CFLAGS ?= -O2 -g
+# the project's own flags, kept apart so CFLAGS from makepkg (or the command line) can't drop them
+DP_CFLAGS = -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter -Icommon -DDESKPAD_LIBDIR='"$(LIBDIR)"' -DLOCALEDIR='"$(PREFIX)/share/locale"' $(shell pkg-config --cflags $(PKGS))
+LDLIBS = $(shell pkg-config --libs $(PKGS))
+# the pointers' pictures (Mouse > Pointers): libXcursor
+XCURSOR_LIBS = $(shell pkg-config --libs xcursor)
+# D-Bus (sd-bus): the Control Panel and Explorer; Deskpad itself doesn't use it. libsystemd, else libelogind, else
+# basu (BUS_PKG= to choose)
+BUS_PKG ?= $(shell for p in libsystemd libelogind basu; do pkg-config --exists $$p && echo $$p && break; done)
+BUS_CFLAGS = $(shell pkg-config --cflags $(BUS_PKG))
+BUS_LIBS = $(shell pkg-config --libs $(BUS_PKG))
+
+COMMON = common/draw.c common/font.c common/icons.c common/config.c common/ui.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/evsound.c common/browse.c common/effects.c common/clip.c common/recent.c
+COMMON_OBJ = $(COMMON:.c=.o)
+SRC = src/main.c src/client.c src/frame.c src/taskbar.c src/menu.c src/apps.c src/run.c src/tray.c src/xsettings.c src/power.c src/screen.c src/dpi.c src/bell.c src/userdirs.c src/calendar.c src/pointers.c src/place.c src/winmenu.c src/switcher.c src/rules.c
+OBJ = $(SRC:.c=.o)
+
+CPL = cpl/main.c cpl/admin.c cpl/glyphs.c cpl/taskbar.c cpl/display.c cpl/power.c cpl/printers.c cpl/tasks.c cpl/shutdown.c cpl/sys.c cpl/sounds.c cpl/themes.c cpl/mouse.c cpl/keyboard.c cpl/datetime.c cpl/regional.c cpl/users.c cpl/system.c cpl/graphics.c cpl/controllers.c cpl/padservice.c cpl/xserver.c cpl/advdisplay.c cpl/modelines.c cpl/hotkeys_page.c cpl/desktop_pages.c cpl/eventsounds.c cpl/userpics.c cpl/edid.c cpl/edidoverride.c cpl/xrandr.c cpl/xoptdesc.c cpl/looks.c cpl/appcheck.c
+CPL_OBJ = $(CPL:.c=.o)
+
+EXP = explorer/main.c explorer/open.c explorer/progress.c explorer/desktop.c explorer/fs.c explorer/icons.c explorer/xsel.c explorer/tree.c explorer/options.c explorer/exeicon.c explorer/disks.c explorer/mtp.c explorer/fm1.c explorer/driveprops.c explorer/search.c explorer/network.c
+EXP_OBJ = $(EXP:.c=.o)
+
+VOL = volume/main.c volume/mixer.c
+VOL_OBJ = $(VOL:.c=.o)
+
+NOTIFY = notify/main.c notify/battery.c notify/batterytray.c notify/session.c notify/devices.c notify/center.c
+NOTIFY_OBJ = $(NOTIFY:.c=.o)
+POLKIT_OBJ = polkit/main.o
+CONN = connections/main.c connections/network.c connections/bluetooth.c connections/nmconn.c connections/wgkey.c connections/form.c connections/netprops.c connections/wireless.c connections/newconn.c connections/agent.c connections/rfkill.c connections/iwd.c
+CONN_OBJ = $(CONN:.c=.o)
+PADSVC = padsvc/main.c padsvc/map.c padsvc/gyro.c padsvc/touch.c
+PADSVC_OBJ = $(PADSVC:.c=.o)
+TASKMGR = taskmgr/main.c taskmgr/apps.c taskmgr/procs.c taskmgr/perf.c taskmgr/stats.c taskmgr/sensors.c taskmgr/engines.c
+TASKMGR_OBJ = $(TASKMGR:.c=.o)
+
+CALC = calc/main.c calc/engine.c
+DEFRAG_OBJ = defrag/main.o
+FIREWALL_OBJ = firewall/main.o
+CLIPBOARD_OBJ = clipboard/main.o
+SECURITY = security/main.c
+SECURITY_OBJ = $(SECURITY:.c=.o)
+DISKS = disks/main.c disks/ud.c disks/smart.c
+DISKS_OBJ = $(DISKS:.c=.o)
+ARCHIVE = archive/main.c archive/backend.c archive/progress.c
+ARCHIVE_OBJ = $(ARCHIVE:.c=.o)
+CALC_OBJ = $(CALC:.c=.o)
+
+NOTEPAD = notepad/main.c notepad/text.c notepad/view.c notepad/file.c notepad/dialogs.c
+NOTEPAD_OBJ = $(NOTEPAD:.c=.o)
+
+PAINT = paint/main.c paint/canvas.c
+PAINT_OBJ = $(PAINT:.c=.o)
+
+SHOT = shot/main.c shot/editor.c
+SHOT_OBJ = $(SHOT:.c=.o)
+# (drawing on pictures, and reading and writing them through FFmpeg: the screenshot's editor and Paint)
+PICS_OBJ = common/raster.o common/imgio.o
+
+MEDIA = media/main.c media/engine.c media/common.c media/player.c media/viewer.c media/viz.c media/thumb.c media/mpris.c
+MEDIA_OBJ = $(MEDIA:.c=.o)
+LOCK = lock/main.c lock/savers.c
+LOCK_OBJ = $(LOCK:.c=.o)
+SYSCONFDIR ?= /etc
+
+# the smaller programs, each deskpad-<name> from <name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
+# objects) and LIBS_<name>, with <name>/deskpad-<name>.desktop for the menu
+SMALL = cleanup devices services events sysinfo charmap notes recorder clock magnifier osk programs pdf welcome
+SMALL_BIN = $(SMALL:%=deskpad-%)
+HICOLOR_ICONS = $(wildcard theme/icons/deskpad/*/apps/deskpad-*.png)
+SMALL_HDR = common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
+EXTRA_cleanup = common/job.o
+EXTRA_programs = common/job.o
+EXTRA_pdf = common/job.o
+EXTRA_devices = common/hwinfo.o
+common/hwinfo.o: common/hwinfo.h
+EXTRA_services = common/bus.o
+LIBS_services = $(BUS_LIBS)
+EXTRA_events = common/job.o
+EXTRA_sysinfo = common/hwinfo.o
+EXTRA_notes = notepad/view.o notepad/text.o
+EXTRA_recorder = common/job.o
+LIBS_recorder = $(shell pkg-config --libs libpulse-simple) -pthread
+LIBS_clock = $(BUS_LIBS)
+LIBS_osk = $(shell pkg-config --libs xtst)
+define small_program
+$(1)_OBJ = $$(patsubst %.c,%.o,$$(wildcard $(1)/*.c))
+deskpad-$(1): $$($(1)_OBJ) $$(EXTRA_$(1)) $$(COMMON_OBJ)
+	$$(CC) $$(DP_CFLAGS) $$(CFLAGS) $$(LDFLAGS) -o $$@ $$($(1)_OBJ) $$(EXTRA_$(1)) $$(COMMON_OBJ) $$(LDLIBS) $$(LIBS_$(1)) -lm
+$$($(1)_OBJ): $$(SMALL_HDR) $$(wildcard $(1)/*.h)
+endef
+$(foreach p,$(SMALL),$(eval $(call small_program,$(p))))
+SMALL_OBJ = $(foreach p,$(SMALL),$($(p)_OBJ))
+$(services_OBJ) $(clock_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
+$(notes_OBJ): notepad/notepad.h notepad/text.h
+$(recorder_OBJ): DP_CFLAGS += $(shell pkg-config --cflags libpulse-simple) -pthread
+
+# the translations: po/<language>.po, compiled to .mo by our own msgfmt (Python 3; no GNU gettext needed)
+LANGS = pt_BR
+MO = $(LANGS:%=po/%.mo)
+
+# what's installed, from these lists (install, uninstall and clean go by them): the programs (to bin, with the
+# small ones above), the helpers (to LIBDIR: deskpad-fragscan and deskpad-mediakey built, the others data/'s scripts), the menu entries
+# (each program's folder's deskpad-*.desktop)
+BIN = deskpad deskpadctl deskpad-control deskpad-explorer deskpad-volume deskpad-notify deskpad-polkit deskpad-pads \
+      deskpad-lock deskpad-connections deskpad-taskmgr deskpad-media deskpad-calc deskpad-screenshot deskpad-notepad \
+      deskpad-paint deskpad-archive deskpad-disks deskpad-security deskpad-defrag deskpad-firewall deskpad-clipboard \
+      deskpad-run $(SMALL_BIN)
+HELPERS = deskpad-defrag-helper deskpad-firewall-helper deskpad-smart-helper deskpad-cleanup-helper deskpad-power-helper \
+          deskpad-packages-helper deskpad-packages-sudo \
+          deskpad-session deskpad-session-helper deskpad-locale-helper deskpad-user-helper deskpad-controller-hide \
+          deskpad-controller-helper deskpad-xorg-helper deskpad-edid-helper
+DESKTOP = $(wildcard */deskpad-*.desktop)
+GAMES_LIBS = libdeskpad_gl.so libVkLayer_deskpad.so
+
+all: $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad games-libs testwin $(MO)
+
+# 3D Graphics: deskpad-run starts games with their settings; the OpenGL shim (LD_PRELOAD) and the Vulkan layer
+# force what Mesa has no knob for (Vulkan's headers needed to build the layer)
+LAYERDIR ?= $(PREFIX)/share/vulkan/implicit_layer.d
+SHIM_CFLAGS = $(CFLAGS) -fPIC -fvisibility=hidden -Wall -Wextra
+games-libs: $(GAMES_LIBS)
+# (the dlsym hook must compile to a tail jump: see gl_shim.c)
+libdeskpad_gl.so: games/gl_shim.c
+	$(CC) $(CPPFLAGS) $(SHIM_CFLAGS) -foptimize-sibling-calls $(LDFLAGS) -shared -o $@ $< -ldl -lpthread
+libVkLayer_deskpad.so: games/vk_layer.c
+	$(CC) $(CPPFLAGS) $(SHIM_CFLAGS) $(LDFLAGS) -shared -o $@ $< -lpthread
+deskpad-run: games/run.o common/games.o common/config.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^
+games/run.o common/games.o: common/games.h common/config.h
+
+portal/main.o: DP_CFLAGS += $(BUS_CFLAGS)
+portal/main.o: common/config.h
+xdg-desktop-portal-deskpad: portal/main.o common/config.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(BUS_LIBS) -lX11 -lpng16
+
+deskpad-explorer: $(EXP_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(EXP_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o $(LDLIBS) $(BUS_LIBS)
+
+
+# the volume icon and Volume Control: libpulse (PulseAudio's client library; PipeWire answers it too)
+PULSE_CFLAGS = $(shell pkg-config --cflags libpulse)
+PULSE_LIBS = $(shell pkg-config --libs libpulse)
+$(VOL_OBJ) common/sound.o: DP_CFLAGS += $(PULSE_CFLAGS) -pthread
+$(VOL_OBJ): volume/volume.h common/sound.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
+common/sound.o: common/sound.h common/ui.h
+
+deskpad-volume: $(VOL_OBJ) $(COMMON_OBJ) common/sound.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(VOL_OBJ) $(COMMON_OBJ) common/sound.o $(LDLIBS) $(PULSE_LIBS) -lm
+
+deskpad-control: $(CPL_OBJ) $(COMMON_OBJ) common/bus.o common/sound.o common/games.o common/padcfg.o common/hwinfo.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(CPL_OBJ) $(COMMON_OBJ) common/bus.o common/sound.o common/games.o common/padcfg.o common/hwinfo.o $(LDLIBS) $(BUS_LIBS) $(PULSE_LIBS) $(XCURSOR_LIBS) -lm
+
+# the notifications and the battery alarms: the session bus and the system bus (UPower)
+deskpad-notify: $(NOTIFY_OBJ) $(COMMON_OBJ) common/bus.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(NOTIFY_OBJ) $(COMMON_OBJ) common/bus.o $(LDLIBS) $(BUS_LIBS)
+$(NOTIFY_OBJ): notify/notify.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/pads.h common/version.h
+
+# the password prompt for polkit (an authentication agent): the system bus, and logind's session (sd-login)
+deskpad-polkit: $(POLKIT_OBJ) $(COMMON_OBJ) common/bus.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(POLKIT_OBJ) $(COMMON_OBJ) common/bus.o $(LDLIBS) $(BUS_LIBS)
+$(POLKIT_OBJ): common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
+
+# the controller service: the virtual Xbox pad (uinput), remapping, gyro, adaptive triggers
+deskpad-pads: $(PADSVC_OBJ) common/padcfg.o common/config.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(PADSVC_OBJ) common/padcfg.o common/config.o -lX11 -lm
+$(PADSVC_OBJ): padsvc/svc.h common/padcfg.h common/config.h
+common/padcfg.o: common/padcfg.h common/config.h
+
+# the network and Bluetooth: NetworkManager and BlueZ, on the system bus
+deskpad-connections: $(CONN_OBJ) $(COMMON_OBJ) common/bus.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(CONN_OBJ) $(COMMON_OBJ) common/bus.o $(LDLIBS) $(BUS_LIBS)
+$(CONN_OBJ): connections/conn.h connections/nmconn.h connections/net.h common/browse.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
+
+# the locked screen and the screen savers: PAM checks the password
+deskpad-lock: $(LOCK_OBJ) $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(LOCK_OBJ) $(COMMON_OBJ) $(LDLIBS) -lpam -lm
+$(LOCK_OBJ): lock/lock.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
+
+# Task Manager: /proc and /sys; Wi-Fi's network name from NetworkManager (the system bus); NVIDIA's cards through
+# NVML, opened at run time
+deskpad-taskmgr: $(TASKMGR_OBJ) $(COMMON_OBJ) common/bus.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(TASKMGR_OBJ) $(COMMON_OBJ) common/bus.o $(LDLIBS) $(BUS_LIBS) -ldl -lm
+$(TASKMGR_OBJ): taskmgr/taskmgr.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
+
+# Media Player and Picture Viewer: FFmpeg (VA-API through it, its video processor through libavfilter), PulseAudio,
+# MIT-SHM, DRI3 (VA surfaces shown without copies); thumbnails with libpng
+FFMPEG_PKGS = libavformat libavcodec libavfilter libavutil libswscale libswresample
+deskpad-media: $(MEDIA_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(MEDIA_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o $(LDLIBS) $(BUS_LIBS) $(shell pkg-config --libs $(FFMPEG_PKGS) libpulse-simple x11-xcb xcb-dri3) -lm
+$(MEDIA_OBJ): DP_CFLAGS += $(shell pkg-config --cflags $(FFMPEG_PKGS) libpulse-simple x11-xcb xcb-dri3) -pthread
+media/mpris.o: DP_CFLAGS += $(BUS_CFLAGS)
+media/mpris.o: common/bus.h common/sdbus.h
+$(MEDIA_OBJ): media/media.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/browse.h common/version.h
+
+# Screenshot: the screen through Xlib, PNG and the others through FFmpeg, the notification over D-Bus
+deskpad-screenshot: $(SHOT_OBJ) $(PICS_OBJ) $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(SHOT_OBJ) $(PICS_OBJ) $(COMMON_OBJ) $(LDLIBS) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale) $(BUS_LIBS) -lm
+$(SHOT_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
+$(SHOT_OBJ): shot/shot.h common/raster.h common/imgio.h common/clip.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
+common/imgio.o: DP_CFLAGS += $(shell pkg-config --cflags libavformat libavcodec libavutil libswscale)
+$(PICS_OBJ): common/raster.h common/imgio.h common/draw.h common/font.h common/i18n.h
+
+# Paint: pictures read, written and stretched by FFmpeg
+deskpad-paint: $(PAINT_OBJ) $(PICS_OBJ) $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(PAINT_OBJ) $(PICS_OBJ) $(COMMON_OBJ) $(LDLIBS) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale) -lm
+$(PAINT_OBJ): paint/paint.h common/raster.h common/imgio.h common/clip.h common/browse.h common/image.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+
+# Notepad
+deskpad-notepad: $(NOTEPAD_OBJ) $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(NOTEPAD_OBJ) $(COMMON_OBJ) $(LDLIBS)
+$(NOTEPAD_OBJ): notepad/notepad.h notepad/text.h common/clip.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+
+# Calculator
+deskpad-archive: $(ARCHIVE_OBJ) explorer/fs.o explorer/xsel.o common/job.o $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(ARCHIVE_OBJ) explorer/fs.o explorer/xsel.o common/job.o $(COMMON_OBJ) $(LDLIBS) -lm
+$(ARCHIVE_OBJ): archive/archive.h common/job.h explorer/explorer.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h common/openwith.h
+
+deskpad-disks: $(DISKS_OBJ) $(COMMON_OBJ) common/bus.o common/job.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(DISKS_OBJ) $(COMMON_OBJ) common/bus.o common/job.o $(LDLIBS) $(BUS_LIBS) -lm
+$(DISKS_OBJ): disks/disks.h common/bus.h common/sdbus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/version.h
+$(DISKS_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
+
+deskpad-security: $(SECURITY_OBJ) common/job.o $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(SECURITY_OBJ) common/job.o $(COMMON_OBJ) $(LDLIBS) -lm
+$(SECURITY_OBJ): common/job.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+
+deskpad-defrag: $(DEFRAG_OBJ) common/job.o $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(DEFRAG_OBJ) common/job.o $(COMMON_OBJ) $(LDLIBS) -lm
+$(DEFRAG_OBJ): common/job.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+# how fragmented a volume's files are: no windows, nothing but libc (Disk Defragmenter runs it)
+# the media keys, sent to the player over MPRIS (Deskpad runs it)
+deskpad-mediakey: tools/mediakey.c common/sdbus.h
+	$(CC) $(DP_CFLAGS) $(BUS_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/mediakey.c $(BUS_LIBS)
+
+deskpad-fragscan: defrag/fragscan.c
+	$(CC) -std=c11 -D_FILE_OFFSET_BITS=64 -Wall -Wextra $(CFLAGS) $(LDFLAGS) -o $@ defrag/fragscan.c
+
+deskpad-firewall: $(FIREWALL_OBJ) common/job.o $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(FIREWALL_OBJ) common/job.o $(COMMON_OBJ) $(LDLIBS) -lm
+$(FIREWALL_OBJ): common/job.h common/i18n.h common/ui.h common/draw.h common/font.h common/version.h
+
+# the clipboard's history: XFIXES tells of what's copied, XTest types the Ctrl+V that pastes a choice
+deskpad-clipboard: $(CLIPBOARD_OBJ) $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(CLIPBOARD_OBJ) $(COMMON_OBJ) $(LDLIBS) $(shell pkg-config --libs xtst) -lm
+$(CLIPBOARD_OBJ): common/clip.h common/image.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
+
+deskpad-calc: $(CALC_OBJ) $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(CALC_OBJ) $(COMMON_OBJ) $(LDLIBS) -lm
+$(CALC_OBJ): calc/calc.h common/clip.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+
+deskpad: $(OBJ) $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJ) $(COMMON_OBJ) $(LDLIBS) $(XCURSOR_LIBS) -lm
+
+deskpadctl: tools/deskpadctl.c
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< -lX11
+
+testwin: tools/testwin.c common/draw.o common/font.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+translations: $(MO)
+
+po/%.mo: po/%.po tools/msgfmt.py
+	python3 tools/msgfmt.py $< $@
+
+# the message template, pulled out of the sources again (then merge it into each po/<language>.po)
+pot:
+	python3 tools/xgettext.py po/deskpad.pot src/*.c cpl/*.c explorer/*.c volume/*.c notify/*.c polkit/*.c padsvc/*.c lock/*.c connections/*.c taskmgr/*.c media/*.c calc/*.c shot/*.c notepad/*.c paint/*.c archive/*.c disks/*.c security/*.c defrag/main.c firewall/*.c clipboard/*.c $(SMALL:%=%/*.c) common/*.c common/applets.h data/org.deskpad.policy.in
+
+%.o: %.c
+	$(CC) $(CPPFLAGS) $(DP_CFLAGS) $(CFLAGS) -c -o $@ $<
+
+common/bus.o $(CPL_OBJ) $(EXP_OBJ) $(NOTIFY_OBJ) $(POLKIT_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
+$(EXP_OBJ): DP_CFLAGS += -pthread
+common/bus.o: common/bus.h common/ui.h
+common/thumbs.o: DP_CFLAGS += -pthread
+common/thumbs.o: common/thumbs.h common/icons.h common/ui.h common/draw.h
+
+$(OBJ): src/deskpad.h common/draw.h common/font.h common/icons.h common/config.h common/i18n.h
+$(COMMON_OBJ): common/draw.h common/font.h common/icons.h common/config.h common/ui.h common/i18n.h common/mime.h common/folderopts.h common/openwith.h common/input.h common/autostart.h common/version.h common/pads.h common/hotkeys.h common/image.h common/evsound.h
+$(EXP_OBJ): explorer/explorer.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
+$(CPL_OBJ): common/hwinfo.h common/games.h common/padcfg.h cpl/cpl.h cpl/xrandr.h cpl/xserver.h cpl/modelines.h cpl/edid.h common/evsound.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
+
+# try it in a window of its own: Xephyr on your desktop, Deskpad inside
+run: deskpad testwin
+	Xephyr :9 -screen 1024x768 -no-host-grab & sleep 1; \
+	DISPLAY=:9 ./deskpad & sleep 0.5; \
+	DISPLAY=:9 ./testwin & DISPLAY=:9 ./testwin --kind grid --title "My Documents" & wait
+
+# the session file goes where display managers (LightDM, SDDM, GDM, ly...) look for X sessions
+install: $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad games-libs $(MO)
+	for p in $(BIN); do install -Dm755 $$p $(DESTDIR)$(PREFIX)/bin/$$p; done
+	for f in $(DESKTOP); do install -Dm644 $$f $(DESTDIR)$(PREFIX)/share/applications/$${f##*/}; done
+	install -Dm755 deskpad-fragscan $(DESTDIR)$(LIBDIR)/deskpad-fragscan
+	install -Dm755 deskpad-mediakey $(DESTDIR)$(LIBDIR)/deskpad-mediakey
+	install -Dm755 xdg-desktop-portal-deskpad $(DESTDIR)$(LIBDIR)/xdg-desktop-portal-deskpad
+	install -Dm644 data/deskpad.portal $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/portals/deskpad.portal
+	install -Dm644 data/deskpad-portals.conf $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/deskpad-portals.conf
+	install -dm755 $(DESTDIR)$(PREFIX)/share/dbus-1/services
+	sed 's|@LIBDIR@|$(LIBDIR)|g' data/org.freedesktop.impl.portal.desktop.deskpad.service.in > $(DESTDIR)$(PREFIX)/share/dbus-1/services/org.freedesktop.impl.portal.desktop.deskpad.service
+	chmod 644 $(DESTDIR)$(PREFIX)/share/dbus-1/services/org.freedesktop.impl.portal.desktop.deskpad.service
+	for h in $(HELPERS); do install -Dm755 data/$$h $(DESTDIR)$(LIBDIR)/$$h; done
+	for l in $(GAMES_LIBS); do install -Dm755 $$l $(DESTDIR)$(LIBDIR)/$$l; done
+	install -dm755 $(DESTDIR)$(LAYERDIR)
+	sed 's|@LIBDIR@|$(LIBDIR)|g' games/VkLayer_deskpad.json.in > $(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json
+	chmod 644 $(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json
+	install -Dm644 data/deskpad-lock.pam $(DESTDIR)$(SYSCONFDIR)/pam.d/deskpad-lock
+	install -Dm644 deskpad.desktop $(DESTDIR)$(PREFIX)/share/xsessions/deskpad.desktop
+	install -Dm644 media/deskpad-media.thumbnailer $(DESTDIR)$(PREFIX)/share/thumbnailers/deskpad-media.thumbnailer
+	for l in $(LANGS); do install -Dm644 po/$$l.mo $(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/deskpad.mo; done
+	install -Dm644 data/70-deskpad-controllers.rules $(DESTDIR)$(PREFIX)/lib/udev/rules.d/70-deskpad-controllers.rules
+	install -dm755 $(DESTDIR)$(PREFIX)/share/polkit-1/actions
+	python3 tools/policy.py data/org.deskpad.policy.in $(DESTDIR)$(PREFIX)/share/polkit-1/actions/org.deskpad.policy $(LIBDIR) $(LANGS:%=po/%.po)
+	chmod 644 $(DESTDIR)$(PREFIX)/share/polkit-1/actions/org.deskpad.policy
+	# the look: deskpad-gtk (GTK 3 and 4: GTK 4's pictures a link to GTK 3's), and the Deskpad icons and pointers
+	# (links kept as links)
+	install -dm755 $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons
+	install -Dm644 theme/gtk/index.theme $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/index.theme
+	rm -rf $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/gtk-3.0 $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/gtk-4.0
+	cp -R -P theme/gtk/gtk-3.0 theme/gtk/gtk-4.0 $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/
+	rm -rf $(DESTDIR)$(PREFIX)/share/icons/deskpad
+	cp -R -P theme/icons/deskpad $(DESTDIR)$(PREFIX)/share/icons/
+	chmod -R u=rwX,go=rX $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons/deskpad
+	# (the programs' own icons in hicolor too, the theme every other falls back on: menus and docks find them
+	# whatever icon theme is chosen)
+	for f in $(HICOLOR_ICONS); do \
+		install -Dm644 $$f $(DESTDIR)$(PREFIX)/share/icons/hicolor/$${f#theme/icons/deskpad/}; done
+	# the sounds: Deskpad's own sound theme
+	install -Dm644 theme/sounds/deskpad/index.theme $(DESTDIR)$(PREFIX)/share/sounds/deskpad/index.theme
+	install -Dm644 theme/sounds/deskpad/CREDITS $(DESTDIR)$(PREFIX)/share/sounds/deskpad/CREDITS
+	install -m644 -t $(DESTDIR)$(PREFIX)/share/sounds/deskpad/stereo -D theme/sounds/deskpad/stereo/*.oga
+	# the wallpapers and the tiles (Display Properties > Background lists them)
+	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers -D theme/wallpapers/deskpad/*.jpg
+	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers/Tiles -D theme/wallpapers/deskpad/Tiles/*.png
+	# (the icons' cache, so GTK programs needn't search the folders when they start; packages get it from
+	# their own hook, as Arch's gtk-update-icon-cache does)
+	if [ -z "$(DESTDIR)" ] && command -v gtk-update-icon-cache >/dev/null; then \
+		gtk-update-icon-cache -qtf $(PREFIX)/share/icons/deskpad; \
+		gtk-update-icon-cache -qtf $(PREFIX)/share/icons/hicolor; fi
+
+# the theme's pictures and sounds, made again from their scripts (needs Python 3 and Pillow; for the sounds numpy,
+# scipy and ffmpeg; the results are shipped)
+theme:
+	python3 theme/gtk/make-assets.py
+	python3 theme/icons/make-icons.py
+	python3 theme/cursors/make-cursors.py
+	python3 theme/sounds/make-sounds.py
+	python3 theme/wallpapers/make-wallpapers.py
+
+uninstall:
+	for p in $(BIN); do rm -f $(DESTDIR)$(PREFIX)/bin/$$p; done
+	for f in $(DESKTOP); do rm -f $(DESTDIR)$(PREFIX)/share/applications/$${f##*/}; done
+	for h in deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad $(HELPERS) $(GAMES_LIBS); do rm -f $(DESTDIR)$(LIBDIR)/$$h; done
+	rm -f $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/portals/deskpad.portal \
+	      $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/deskpad-portals.conf \
+	      $(DESTDIR)$(PREFIX)/share/dbus-1/services/org.freedesktop.impl.portal.desktop.deskpad.service
+	rm -f $(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json $(DESTDIR)$(SYSCONFDIR)/pam.d/deskpad-lock \
+	      $(DESTDIR)$(PREFIX)/share/xsessions/deskpad.desktop $(DESTDIR)$(PREFIX)/share/thumbnailers/deskpad-media.thumbnailer \
+	      $(DESTDIR)$(PREFIX)/lib/udev/rules.d/70-deskpad-controllers.rules $(DESTDIR)$(PREFIX)/share/polkit-1/actions/org.deskpad.policy
+	for l in $(LANGS); do rm -f $(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/deskpad.mo; done
+	for f in $(HICOLOR_ICONS); do rm -f $(DESTDIR)$(PREFIX)/share/icons/hicolor/$${f#theme/icons/deskpad/}; done
+	rm -rf $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons/deskpad $(DESTDIR)$(PREFIX)/share/sounds/deskpad \
+	       $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers
+
+clean:
+	rm -f $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
+	      $(NOTIFY_OBJ) $(POLKIT_OBJ) $(PADSVC_OBJ) $(LOCK_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ) $(MEDIA_OBJ) $(CALC_OBJ) $(ARCHIVE_OBJ) \
+	      $(DISKS_OBJ) $(SECURITY_OBJ) $(DEFRAG_OBJ) $(FIREWALL_OBJ) $(CLIPBOARD_OBJ) $(SHOT_OBJ) $(NOTEPAD_OBJ) $(PAINT_OBJ) \
+	      $(PICS_OBJ) portal/main.o common/bus.o common/thumbs.o common/job.o common/hwinfo.o common/padcfg.o common/sound.o common/games.o games/run.o
+
+.PHONY: all run install uninstall clean theme pot translations games-libs

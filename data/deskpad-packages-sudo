@@ -1,0 +1,5 @@
+#!/bin/sh
+# deskpad-packages-sudo: yay's "sudo" for Add/Remove Programs (yay --sudo): the pacman part of building from the
+# AUR, asked of deskpad-packages-helper through pkexec, so Deskpad's password dialog asks, not a terminal.
+dir=$(dirname "$0")
+exec pkexec "$dir/deskpad-packages-helper" pacman "$@"

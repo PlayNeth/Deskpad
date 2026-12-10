@@ -1,0 +1,380 @@
+/* The clock's flyout: a click on the taskbar's clock opens a month's calendar beside an analog clock (as Windows
+ * 2000's Date/Time Properties drew them), the time and the date under it, and a way into Date/Time Properties.
+ * It holds the pointer and the keyboard as the menus do: a click anywhere else, or Escape, closes it; the arrows
+ * (or Page Up and Page Down, or the wheel) go through the months, Home back to this one. */
+#define _GNU_SOURCE
+#include "deskpad.h"
+
+#include <X11/keysym.h>
+#include <langinfo.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+
+#define W 404
+#define H 200
+#define CELL_W 26
+#define CELL_H 18
+#define CAL_X 12
+#define CAL_Y 12
+#define CLOCK_R 62
+
+static Window win;
+static time_t drawn;             /* (the second the clock shows) */
+static Surface buf;
+static int month, year;          /* (the month shown) */
+static int hot = -1;             /* (the pointer over: 0 previous, 1 next, 2 the link) */
+static BFont *title_font, *time_font;
+
+static int weekday_of(int d, int m, int y);
+
+static int first_weekday(void)   /* 0 Sunday .. 6 Saturday: the locale's */
+{
+	/* (glibc counts first_weekday from 1, at the weekday of week_1stday, a date as YYYYMMDD: most often a Sunday) */
+	const char *f = nl_langinfo(_NL_TIME_FIRST_WEEKDAY);
+	int d = f ? (unsigned char)*f : 1;
+	unsigned int n = (unsigned int)(uintptr_t)nl_langinfo(_NL_TIME_WEEK_1STDAY);   /* (a number, handed over as a pointer) */
+	int base = n > 10000000 ? weekday_of((int)(n % 100), (int)(n / 100 % 100) - 1, (int)(n / 10000)) : 0;
+	return d >= 1 && d <= 7 ? (base + d - 1) % 7 : 0;
+}
+
+static int days_in(int m, int y)
+{
+	static const int d[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+	return m == 1 && ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0) ? 29 : d[m];
+}
+
+static int weekday_of(int d, int m, int y)   /* 0 Sunday */
+{
+	struct tm tm = {.tm_mday = d, .tm_mon = m, .tm_year = y - 1900, .tm_hour = 12};
+	mktime(&tm);
+	return tm.tm_wday;
+}
+
+/* where things are */
+static void arrow_rect(int which, int *x, int *y, int *w, int *h)
+{
+	*w = 18, *h = 18, *y = CAL_Y;
+	*x = which ? CAL_X + 7 * CELL_W - 18 : CAL_X;
+}
+
+static void link_rect(int *x, int *y, int *w, int *h)
+{
+	const char *t = _("Date/Time Properties...");
+	*w = font_width(font, t, -1) + 8, *h = 18;
+	*x = CAL_X - 4, *y = H - 24;
+}
+
+static int inside(int px, int py, int x, int y, int w, int h)
+{
+	return px >= x && px < x + w && py >= y && py < y + h;
+}
+
+static void hand(Pixmap pm, int cx, int cy, double angle, int len, int width, RGB c)
+{
+	double s = sin(angle), co = -cos(angle);   /* (0 at twelve, clockwise) */
+	XPoint p[4] = {{(short)(cx - s * len * 0.15 - co * width), (short)(cy - co * len * 0.15 + s * width)},
+	               {(short)(cx + s * len), (short)(cy + co * len)},
+	               {(short)(cx - s * len * 0.15 + co * width), (short)(cy - co * len * 0.15 - s * width)},
+	               {(short)(cx - s * len * 0.25), (short)(cy - co * len * 0.25)}};
+	XSetForeground(dpy, draw_gc(), pixel(c));
+	XFillPolygon(dpy, pm, draw_gc(), p, 4, Convex, CoordModeOrigin);
+}
+
+static void draw_clock(Pixmap pm, int cx, int cy, const struct tm *tm)
+{
+	for (int i = 0; i < 60; i++) {   /* (a dot each minute; raised squares at the hours, bigger at the quarters) */
+		double a = i * M_PI / 30;
+		int x = cx + (int)lround(sin(a) * (CLOCK_R - 4)), y = cy - (int)lround(cos(a) * (CLOCK_R - 4));
+		if (i % 15 == 0) {
+			fill(pm, x - 3, y - 3, 7, 7, (RGB){0, 128, 128});
+			bevel(pm, x - 3, y - 3, 7, 7, BEVEL_THIN_OUT);
+		} else if (i % 5 == 0) {
+			fill(pm, x - 2, y - 2, 5, 5, (RGB){0, 128, 128});
+			bevel(pm, x - 2, y - 2, 5, 5, BEVEL_THIN_OUT);
+		} else
+			fill(pm, x, y, 1, 1, C_SHADOW);
+	}
+	double sec = tm->tm_sec, min = tm->tm_min + sec / 60, hr = tm->tm_hour % 12 + min / 60;
+	hand(pm, cx + 1, cy + 1, hr * M_PI / 6, CLOCK_R * 52 / 100, 4, C_SHADOW);   /* (their shadows first) */
+	hand(pm, cx + 1, cy + 1, min * M_PI / 30, CLOCK_R * 78 / 100, 3, C_SHADOW);
+	hand(pm, cx, cy, hr * M_PI / 6, CLOCK_R * 52 / 100, 4, (RGB){0, 64, 64});
+	hand(pm, cx, cy, min * M_PI / 30, CLOCK_R * 78 / 100, 3, (RGB){0, 64, 64});
+	double a = sec * M_PI / 30;
+	line(pm, cx, cy, cx + (int)lround(sin(a) * (CLOCK_R - 10)), cy - (int)lround(cos(a) * (CLOCK_R - 10)), C_TEXT);
+	fill(pm, cx - 2, cy - 2, 5, 5, C_TEXT);
+}
+
+static void draw(void)
+{
+	if (!win)
+		return;
+	if (!title_font)
+		title_font = font_bold;
+	if (!time_font)
+		time_font = font_open(dpy, "Tahoma,Liberation Sans,DejaVu Sans:bold:pixelsize=20");
+	surface_ensure(&buf, W, H);
+	Pixmap pm = buf.pm;
+	fill(pm, 0, 0, W, H, C_FACE);
+	bevel(pm, 0, 0, W, H, BEVEL_WINDOW);
+	time_t now = time(NULL);
+	struct tm tm;
+	localtime_r(&now, &tm);
+	drawn = now;
+
+	/* the month: its name and the arrows */
+	int gw = 7 * CELL_W;
+	for (int k = 0; k < 2; k++) {
+		int x, y, w, h;
+		arrow_rect(k, &x, &y, &w, &h);
+		bevel(pm, x, y, w, h, BEVEL_RAISED);
+		RGB c = C_TEXT;
+		for (int i = 0; i < 4; i++)   /* (a small triangle) */
+			line(pm, k ? x + 7 + i : x + 10 - i, y + 5 + i, k ? x + 7 + i : x + 10 - i, y + 12 - i, c);
+	}
+	struct tm shown = {.tm_mday = 1, .tm_mon = month, .tm_year = year - 1900, .tm_hour = 12};
+	mktime(&shown);
+	char title[64];
+	/* TRANSLATORS: the calendar's month and year (strftime: %B the month's name, %Y the year) */
+	strftime(title, sizeof title, _("%B %Y"), &shown);
+	int tw = font_width(title_font, title, -1);
+	font_draw(title_font, &buf, CAL_X + (gw - tw) / 2, CAL_Y + 13, C_TEXT, title, -1);
+
+	/* the days: a white sheet, the week's days along its top */
+	int gy = CAL_Y + 24;
+	fill(pm, CAL_X, gy, gw, CELL_H * 7 + 4, C_WINDOW);
+	bevel(pm, CAL_X - 2, gy - 2, gw + 4, CELL_H * 7 + 8, BEVEL_SUNKEN);
+	int fw = first_weekday();
+	for (int i = 0; i < 7; i++) {
+		struct tm d = {.tm_wday = (fw + i) % 7};
+		char name[32], cut[16];
+		strftime(name, sizeof name, "%a", &d);
+		/* (two letters, counted as characters: "do", "Su") */
+		int bytes = 0, chars = 0;
+		while (name[bytes] && chars < 2) {
+			bytes++;
+			while ((name[bytes] & 0xc0) == 0x80)
+				bytes++;
+			chars++;
+		}
+		snprintf(cut, sizeof cut, "%.*s", bytes, name);
+		int cw = font_width(font, cut, -1);
+		font_draw(font, &buf, CAL_X + i * CELL_W + (CELL_W - cw) / 2, gy + 13, C_ACTIVE1, cut, -1);
+	}
+	line(pm, CAL_X + 4, gy + CELL_H, CAL_X + gw - 5, gy + CELL_H, C_SHADOW);
+	int start = (weekday_of(1, month, year) - fw + 7) % 7;
+	int pm_days = days_in((month + 11) % 12, month ? year : year - 1), n = days_in(month, year);
+	for (int cell = 0; cell < 42; cell++) {
+		int day = cell - start + 1, other = 0;
+		if (day < 1)
+			day += pm_days, other = 1;
+		else if (day > n)
+			day -= n, other = 1;
+		int x = CAL_X + cell % 7 * CELL_W, y = gy + CELL_H + 2 + cell / 7 * CELL_H;
+		char t[8];
+		snprintf(t, sizeof t, "%d", day);
+		int cw = font_width(font, t, -1);
+		int today = !other && day == tm.tm_mday && month == tm.tm_mon && year == tm.tm_year + 1900;
+		if (today) {   /* (as Windows' calendars: today in the selection's blue) */
+			fill(pm, x + 2, y + 1, CELL_W - 4, CELL_H - 2, C_SELECT);
+			font_draw(font_bold, &buf, x + (CELL_W - cw) / 2, y + 13, C_SELTEXT, t, -1);
+		} else
+			font_draw(font, &buf, x + (CELL_W - cw) / 2, y + 13, other ? C_GRAYTEXT : C_TEXT, t, -1);
+	}
+
+	/* the clock, the time and the date */
+	int cx = CAL_X + gw + (W - CAL_X - gw) / 2, cy = CAL_Y + CLOCK_R + 4;
+	draw_clock(pm, cx, cy, &tm);
+	char tt[32], dt[128];
+	if (settings.clock_24h)
+		strftime(tt, sizeof tt, "%H:%M:%S", &tm);
+	else {   /* (as the taskbar's: an hour without its zero; AM/PM where the locale has none) */
+		char ap[16] = "";
+		strftime(ap, sizeof ap, "%p", &tm);
+		snprintf(tt, sizeof tt, "%d:%02d:%02d %s", (tm.tm_hour + 11) % 12 + 1, tm.tm_min, tm.tm_sec,
+		         *ap ? ap : tm.tm_hour < 12 ? "AM" : "PM");
+	}
+	/* TRANSLATORS: the date under the calendar's clock (strftime: %A the weekday, %x the date) */
+	strftime(dt, sizeof dt, _("%A, %x"), &tm);
+	BFont *tf = time_font ? time_font : font_bold;
+	int w1 = font_width(tf, tt, -1), w2 = font_width(font, dt, -1);
+	font_draw(tf, &buf, cx - w1 / 2, cy + CLOCK_R + 26, C_TEXT, tt, -1);
+	font_draw(font, &buf, cx - w2 / 2, cy + CLOCK_R + 44, C_TEXT, dt, -1);
+
+	/* Date/Time Properties, as a link */
+	int lx, ly, lw, lh;
+	link_rect(&lx, &ly, &lw, &lh);
+	const char *lt = _("Date/Time Properties...");
+	RGB lc = hot == 2 ? (RGB){255, 0, 0} : (RGB){0, 0, 255};
+	font_draw(font, &buf, lx + 4, ly + 13, lc, lt, -1);
+	line(pm, lx + 4, ly + 15, lx + lw - 4, ly + 15, lc);
+	XCopyArea(dpy, pm, win, draw_gc(), 0, 0, W, H, 0, 0);
+}
+
+void calendar_close(void)
+{
+	if (!win)
+		return;
+	XUngrabPointer(dpy, CurrentTime);
+	XUngrabKeyboard(dpy, CurrentTime);
+	XDestroyWindow(dpy, win);
+	win = None;
+}
+
+int calendar_is_open(void)
+{
+	return win != None;
+}
+
+static void this_month(void)
+{
+	time_t now = time(NULL);
+	struct tm tm;
+	localtime_r(&now, &tm);
+	month = tm.tm_mon, year = tm.tm_year + 1900;
+}
+
+/* opened over the taskbar, its right edge at x (the clock's), its bottom at y (the taskbar's top) */
+void calendar_toggle(int x, int y)
+{
+	if (win) {
+		calendar_close();
+		return;
+	}
+	menu_close();
+	this_month();
+	hot = -1;
+	int wx = x - W, wy = y - H;
+	wx = wx < 0 ? 0 : wx;
+	wy = wy < 0 ? 0 : wy;
+	XSetWindowAttributes a = {0};
+	a.override_redirect = True;
+	a.save_under = True;
+	a.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask | KeyPressMask;
+	win = XCreateWindow(dpy, root, wx, wy, W, H, 0, CopyFromParent, InputOutput, CopyFromParent,
+	                    CWOverrideRedirect | CWSaveUnder | CWEventMask, &a);
+	XMapRaised(dpy, win);
+	if (XGrabPointer(dpy, win, False, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,
+	                 GrabModeAsync, None, None, CurrentTime) != GrabSuccess) {
+		calendar_close();   /* (the pointer's held elsewhere: without it, nothing would close this) */
+		return;
+	}
+	XGrabKeyboard(dpy, win, False, GrabModeAsync, GrabModeAsync, CurrentTime);
+	draw();
+}
+
+static void step(int d)
+{
+	month += d;
+	while (month < 0)
+		month += 12, year--;
+	while (month > 11)
+		month -= 12, year++;
+	if (year < 1601)   /* (as far as Windows' calendars go, either way) */
+		year = 1601, month = 0;
+	if (year > 9999)
+		year = 9999, month = 11;
+	draw();
+}
+
+int calendar_handle(XEvent *e)
+{
+	if (!win)
+		return 0;
+	switch (e->type) {
+	case Expose:
+		if (e->xexpose.window != win)
+			return 0;
+		if (!e->xexpose.count)
+			draw();
+		return 1;
+	case MotionNotify: {
+		if (e->xmotion.window != win)
+			return 0;
+		int x = e->xmotion.x, y = e->xmotion.y, h = -1, ax, ay, aw, ah;
+		for (int k = 0; k < 2; k++) {
+			arrow_rect(k, &ax, &ay, &aw, &ah);
+			if (inside(x, y, ax, ay, aw, ah))
+				h = k;
+		}
+		link_rect(&ax, &ay, &aw, &ah);
+		if (inside(x, y, ax, ay, aw, ah))
+			h = 2;
+		if (h != hot) {
+			hot = h;
+			draw();
+		}
+		return 1;
+	}
+	case ButtonPress: {
+		if (e->xbutton.window != win)
+			return 0;
+		int x = e->xbutton.x, y = e->xbutton.y, ax, ay, aw, ah;
+		if (!inside(x, y, 0, 0, W, H)) {   /* (outside: it closes, and the click goes no further) */
+			calendar_close();
+			return 1;
+		}
+		if (e->xbutton.button == Button4 || e->xbutton.button == Button5) {
+			step(e->xbutton.button == Button4 ? -1 : 1);
+			return 1;
+		}
+		if (e->xbutton.button != Button1)
+			return 1;
+		for (int k = 0; k < 2; k++) {
+			arrow_rect(k, &ax, &ay, &aw, &ah);
+			if (inside(x, y, ax, ay, aw, ah)) {
+				step(k ? 1 : -1);
+				return 1;
+			}
+		}
+		link_rect(&ax, &ay, &aw, &ah);
+		if (inside(x, y, ax, ay, aw, ah)) {
+			calendar_close();
+			spawn("exec deskpad-control datetime");
+			return 1;
+		}
+		if (y < CAL_Y + 20 && x > CAL_X + 18 && x < CAL_X + 7 * CELL_W - 18) {   /* (the month's name: back to today's) */
+			this_month();
+			draw();
+		}
+		return 1;
+	}
+	case ButtonRelease:
+		return e->xbutton.window == win;
+	case KeyPress: {
+		if (e->xkey.window != win)
+			return 0;
+		KeySym k = XLookupKeysym(&e->xkey, 0);
+		if (k == XK_Escape || k == XK_Return)
+			calendar_close();
+		else if (k == XK_Prior || k == XK_Left)
+			step(-1);
+		else if (k == XK_Next || k == XK_Right)
+			step(1);
+		else if (k == XK_Up)
+			step(-12);
+		else if (k == XK_Down)
+			step(12);
+		else if (k == XK_Home) {
+			this_month();
+			draw();
+		}
+		return 1;
+	}
+	}
+	return 0;
+}
+
+/* (while it's open: its clock's hands move every second) */
+int calendar_tick(void)
+{
+	if (!win)
+		return -1;
+	if (time(NULL) != drawn)   /* (the loop asks after every event: a redraw only once a second) */
+		draw();
+	struct timespec ts;
+	clock_gettime(CLOCK_REALTIME, &ts);
+	return (int)(1000 - ts.tv_nsec / 1000000) + 5;
+}

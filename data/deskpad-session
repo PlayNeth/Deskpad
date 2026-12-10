@@ -1,0 +1,36 @@
+#!/bin/sh
+# deskpad-session: shuts down, restarts, stands by or hibernates the computer, for the Shut Down dialog and
+# Deskpad's power settings.
+#
+#   deskpad-session poweroff|reboot|suspend|hibernate [--lock]
+#
+# Through systemd, or elogind's loginctl, when the computer has either. Without a login manager (seatd's), the
+# deskpad-session-helper next to this does it as root, through pkexec. --lock: before standing by or
+# hibernating, the screen's locked (logind's sleep signal does that for deskpad-notify; without logind it's
+# done here).
+set -u
+
+die() { echo "deskpad-session: $*" >&2; exit 1; }
+
+[ $# -ge 1 ] || die "usage: poweroff|reboot|suspend|hibernate [--lock]"
+what=$1
+case $what in
+    poweroff|reboot|suspend|hibernate) ;;
+    *) die "unknown: $what";;
+esac
+lock=0
+[ "${2:-}" = --lock ] && lock=1
+
+if [ -d /run/systemd/system ]; then
+    exec systemctl "$what"
+fi
+if command -v loginctl >/dev/null 2>&1 && loginctl --no-pager list-sessions >/dev/null 2>&1; then
+    exec loginctl "$what"   # (elogind)
+fi
+
+if [ "$lock" = 1 ] && { [ "$what" = suspend ] || [ "$what" = hibernate ]; }; then
+    deskpad-lock >/dev/null 2>&1 &
+    sleep 1   # (its window up before the screen goes)
+fi
+here=$(dirname "$0")
+exec pkexec "$here/deskpad-session-helper" "$what"

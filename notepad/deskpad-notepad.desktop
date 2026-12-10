@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Notepad
+Name[pt_BR]=Bloco de Notas
+Comment=Write and edit plain text
+Comment[pt_BR]=Escreva e edite texto simples
+Exec=deskpad-notepad %F
+Icon=accessories-text-editor
+Terminal=false
+StartupWMClass=deskpad-notepad
+MimeType=text/plain;
+Categories=Utility;TextEditor;

@@ -1,0 +1,123 @@
+/* deskpad-connections: the network (NetworkManager) and Bluetooth (BlueZ), as tray icons and windows. */
+#ifndef DESKPAD_CONN_H
+#define DESKPAD_CONN_H
+
+#include "bus.h"
+#include "config.h"
+#include "i18n.h"
+#include "ui.h"
+#include "nmconn.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+/* ---- main.c: the tray icons ---- */
+enum { TRAY_NET, TRAY_BT };
+void tray_changed(int which);   /* (its picture or its tooltip changed: drawn again) */
+UiWindow *menu_owner(void);     /* (a hidden window for popup menus) */
+int tray_icon_on(int which);    /* deskpad.conf [connections] network_icon / bluetooth_icon */
+void tray_icon_set(int which, int on);   /* (saved; Deskpad starts or stops the tray as asked) */
+void icon_network(Drawable d, int x, int y, int kind, int strength, int offline);   /* 16 x 16 */
+void icon_bluetooth(Drawable d, int x, int y, int on);
+/* either, at 16 or 32 pixels (the windows' lists); off: not connected (a red cross), or Bluetooth off */
+void icon_at(Drawable d, int x, int y, int size, int bluetooth, int kind, int strength, int off);
+
+/* ---- D-Bus: one property, read now (the system bus); 0 when it worked ---- */
+int prop_u(const char *dest, const char *path, const char *iface, const char *name, uint32_t *out);
+int prop_o(const char *dest, const char *path, const char *iface, const char *name, char *out, size_t n);
+int prop_ao(const char *dest, const char *path, const char *iface, const char *name, char (*out)[128], int max);
+int prop_set_b(const char *dest, const char *path, const char *iface, const char *name, int v,
+               void (*done)(const char *error, void *arg), void *arg);
+
+/* ---- network.c ---- */
+enum { NK_NONE, NK_WIRED, NK_WIFI };
+typedef struct {
+	int available;      /* NetworkManager is there (or iwd) */
+	int iwd;            /* (iwd, without NetworkManager: Wi-Fi alone) */
+	int kind;           /* what's carrying the connection now (NK_NONE: nothing) */
+	int strength;       /* (wifi: 0..100) */
+	int wifi_present, wifi_enabled;
+	char tip[256];
+} NetSummary;
+void net_start(void);   /* (watches NetworkManager, or iwd; tray_changed(TRAY_NET) when something changes) */
+void net_agent_start(void);   /* (the passwords they need: asked for in this program) */
+const NetSummary *net_summary(void);
+void net_window_open(void);     /* Network Connections */
+void wifi_window_open(void);    /* Wireless Networks */
+void net_set_wifi(int on);
+void net_refresh(void);   /* (something was changed: read again soon) */
+
+/* ---- netprops.c: a connection's Properties (its settings' object path), or a new one's (taken over; activated
+   once it's saved, on that device and access point, when asked) ---- */
+void props_open(const char *path);
+void props_open_new(NmConn *c, int activate, const char *dev, const char *ap);
+
+/* ---- rfkill.c: airplane mode (every radio off) ---- */
+void rfkill_start(void);
+int airplane_mode(void);       /* (on: every radio there is off) */
+int airplane_possible(void);   /* (radios to turn off) */
+void airplane_set(int on);
+void net_set_radios(int on);   /* (network.c: NetworkManager's Wi-Fi and mobile broadband, for airplane mode) */
+
+/* ---- bluetooth.c ---- */
+typedef struct {
+	int available;      /* BlueZ and an adapter */
+	int powered, connected;
+	char tip[256];
+} BtSummary;
+void bt_start(void);    /* (watches BlueZ, and pairs as the agent) */
+const BtSummary *bt_summary(void);
+void bt_window_open(void);      /* Bluetooth Devices */
+void bt_add_open(void);         /* Add a Device */
+void bt_set_power(int on);
+
+/* ---- form.c: a dialog of a few labelled boxes; done(the values, the check box) on OK: nonzero keeps it open
+   (what was typed was wrong: done said why) ---- */
+#define FORM_MAX 6
+typedef struct {
+	const char *title, *intro;
+	int intro_h, width;
+	const char *labels[FORM_MAX];
+	const char *const *values;   /* (what's in them to begin with; NULL: empty) */
+	int n, focus;
+	unsigned secret;             /* (bit i: box i is a password) */
+	int show;                    /* (a Show characters box for the passwords) */
+	const char *check, *ok;      /* (a check box under them; OK's label) */
+	int check_on;
+	void (*cancelled)(void *arg);   /* (closed without OK) */
+} FormSpec;
+UiWindow *form_open(UiWindow *owner, const FormSpec *spec, int (*done)(char (*values)[256], int checked, void *arg),
+                    void *arg);
+void form_close_all(void);
+
+/* a list with Add..., Edit..., Remove (and Up, Down): its items are strings, edited in a form */
+#define LE_MAX 32
+#define LE_LEN 1024
+typedef struct ListEd {
+	const char *title;
+	FormSpec form;               /* (the item's form: its labels...) */
+	const char *cols[8];
+	int col_w[8], ncols, max, locked, check_default;
+	char items[LE_MAX][LE_LEN];
+	int n, editing;
+	Widget *list, *add, *edit, *remove, *up, *down;
+	/* an item shown (its columns, \t between), an item into the form's boxes, and the boxes into an item (or
+	   what's wrong with them) */
+	void (*row)(struct ListEd *le, const char *item, char *out, size_t n);
+	void (*split)(struct ListEd *le, const char *item, char (*vals)[256], int *checked);
+	const char *(*make)(struct ListEd *le, char (*vals)[256], int checked, char *out, size_t n);
+	void (*changed)(struct ListEd *le);
+	void *data;
+} ListEd;
+void listed_add(ListEd *le, UiWindow *uw, Widget *tabs, int page, int x, int y, int w, int h, int updown);
+void listed_refresh(ListEd *le);   /* (its items changed) */
+
+/* ---- agent.c: NetworkManager's secret agent (asks for the passwords it needs when connecting) ---- */
+void agent_start(void);
+
+/* ---- wgkey.c: WireGuard's keys (base64; out: 45 bytes); 0 when it worked ---- */
+int wg_new_private_key(char out[45]);
+int wg_public_key(const char *private_b64, char out[45]);
+int wg_key_valid(const char *b64);
+
+#endif

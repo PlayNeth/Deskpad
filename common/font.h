@@ -1,0 +1,26 @@
+/* Text: fontconfig picks the font, FreeType draws the glyphs, XRender puts them on screen
+ * (what Xft does, without needing it). */
+#ifndef DESKPAD_FONT_H
+#define DESKPAD_FONT_H
+
+#include <X11/Xlib.h>
+#include "draw.h"
+
+typedef struct BFont BFont;
+
+BFont *font_open(Display *dpy, const char *pattern);
+void font_close(BFont *f);
+int font_ascent(const BFont *f);
+int font_height(const BFont *f);
+/* width in pixels of the first `len` bytes of UTF-8 text (len < 0: all of it) */
+int font_width(BFont *f, const char *s, int len);
+/* draw at baseline y */
+void font_draw(BFont *f, const Surface *d, int x, int y, RGB c, const char *s, int len);
+/* draw within maxw pixels, ending in "..." when it doesn't fit; returns the width drawn */
+int font_draw_fit(BFont *f, const Surface *d, int x, int y, int maxw, RGB c, const char *s);
+/* text drawn a line at a time (wrapped): the paragraph the lines come from, so each is laid out as part of it (its
+   direction and levels from the whole of it, as Unicode's bidirectional algorithm has lines); the lines, drawn in
+   order, are pieces of it (or copies of them). font_paragraph(NULL, 0) after them: each text its own again. */
+void font_paragraph(const char *s, int len);
+
+#endif

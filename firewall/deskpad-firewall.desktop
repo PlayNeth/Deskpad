@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Firewall
+Name[pt_BR]=Firewall
+Comment=Turn the firewall on or off and choose which connections get through (ufw)
+Comment[pt_BR]=Ative ou desative o firewall e escolha quais conexões passam (ufw)
+Exec=deskpad-firewall
+Icon=deskpad-firewall
+Terminal=false
+StartupWMClass=deskpad-firewall
+Categories=System;Settings;Security;

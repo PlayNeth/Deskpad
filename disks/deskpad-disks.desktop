@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Disk Management
+Name[pt_BR]=Gerenciamento de disco
+Comment=Partition and format disks, and see their health (S.M.A.R.T.)
+Comment[pt_BR]=Particione e formate discos e veja a saúde deles (S.M.A.R.T.)
+Exec=deskpad-disks
+Icon=drive-harddisk
+Terminal=false
+StartupWMClass=deskpad-disks
+Categories=System;Settings;HardwareSettings;

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Deskpad
+Comment=A floating window manager with a Windows 2000-style taskbar
+Comment[pt_BR]=Um gerenciador de janelas flutuante com uma barra de tarefas no estilo do Windows 2000
+Exec=deskpad
+TryExec=deskpad
+DesktopNames=Deskpad

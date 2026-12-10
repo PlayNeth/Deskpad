@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=deskpad-gtk
+Comment=Deskpad's Windows 2000 look for GTK 3 and 4
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=deskpad-gtk
+IconTheme=deskpad
+CursorTheme=deskpad
+ButtonLayout=:minimize,maximize,close

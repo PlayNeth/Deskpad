@@ -1,0 +1,358 @@
+/* Deskpad: a floating window manager with a Windows 2000-style desktop. */
+#ifndef DESKPAD_H
+#define DESKPAD_H
+
+#include <X11/Xlib.h>
+#include <X11/Xutil.h>
+#include "draw.h"
+#include "font.h"
+#include "icons.h"
+#include "config.h"
+#include "evsound.h"
+#include "i18n.h"
+#include "input.h"
+#include "autostart.h"
+#include "pads.h"
+#include "hotkeys.h"
+
+#include "version.h"
+
+/* sizes, as in Windows 2000 at 96 dpi */
+#define BORDER 4        /* sizing border around a window */
+#define TITLE_H 18      /* caption */
+#define TITLE_GAP 1     /* face-colored line between caption and client */
+#define BTN_W 16        /* caption buttons */
+#define BTN_H 14
+#define TASKBAR_H 28
+#define CORNER 16       /* how far along an edge a corner resize reaches */
+
+enum Atom_ {
+	WM_PROTOCOLS, WM_DELETE_WINDOW, WM_TAKE_FOCUS, WM_STATE, WM_CHANGE_STATE, UTF8_STRING, MOTIF_WM_HINTS,
+	NET_SUPPORTED, NET_SUPPORTING_WM_CHECK, NET_CLIENT_LIST, NET_CLIENT_LIST_STACKING, NET_ACTIVE_WINDOW,
+	NET_WM_NAME, NET_WORKAREA, NET_NUMBER_OF_DESKTOPS, NET_CURRENT_DESKTOP, NET_WM_DESKTOP,
+	NET_CLOSE_WINDOW, NET_WM_STATE, NET_WM_STATE_FULLSCREEN, NET_WM_STATE_HIDDEN,
+	NET_WM_STATE_MAXIMIZED_VERT, NET_WM_STATE_MAXIMIZED_HORZ, NET_WM_STATE_DEMANDS_ATTENTION, NET_WM_STATE_ABOVE,
+	NET_WM_WINDOW_TYPE, NET_WM_WINDOW_TYPE_DOCK, NET_WM_WINDOW_TYPE_DESKTOP,
+	NET_WM_WINDOW_TYPE_DIALOG, NET_WM_WINDOW_TYPE_SPLASH, NET_WM_WINDOW_TYPE_NOTIFICATION,
+	NET_WM_WINDOW_TYPE_UTILITY, NET_FRAME_EXTENTS, NET_WM_ALLOWED_ACTIONS, NET_WM_MOVERESIZE,
+	NET_WM_PID, NET_WM_ICON, NET_WM_PING,
+	DESKPAD_COMMAND, DESKPAD_SHOT_TAKEN,
+	/* (not advertised in _NET_SUPPORTED: everything from DESKPAD_COMMAND on) */
+	GTK_APPLICATION_ID, XSETTINGS_SETTINGS, MANAGER, NET_SYSTEM_TRAY_OPCODE, NET_SYSTEM_TRAY_ORIENTATION,
+	NET_SYSTEM_TRAY_VISUAL, XEMBED, XEMBED_INFO,
+	NATOMS
+};
+
+enum { SNAP_NONE, SNAP_LEFT, SNAP_RIGHT, SNAP_TL, SNAP_TR, SNAP_BL, SNAP_BR };
+enum { EDGE_BOTTOM, EDGE_TOP, EDGE_LEFT, EDGE_RIGHT };
+#define TASKBAR_SIDE_W 84
+
+enum Hit {
+	HIT_NONE, HIT_CLIENT, HIT_TITLE, HIT_CLOSE, HIT_MAX, HIT_MIN, HIT_ICON,
+	/* resizing: which edges move */
+	HIT_N = 0x10, HIT_S = 0x20, HIT_W = 0x40, HIT_E = 0x80,
+};
+
+typedef struct Client {
+	Window win, frame;
+	int x, y, w, h;               /* client area, root coordinates */
+	int sx, sy, sw, sh;           /* geometry before maximize/fullscreen */
+	int minw, minh, maxw, maxh, incw, inch, basew, baseh;
+	char title[256];
+	int decorated;                /* title bar and border drawn now (not when fullscreen or no_frame) */
+	int no_frame;                 /* the app draws its own title bar (_MOTIF_WM_HINTS: no decorations) */
+	int gtk;                      /* a GTK window (framed even when it asks not to be); -1: not checked yet */
+	Picture icon;                 /* 16x16 from _NET_WM_ICON (ours to free), or 0 */
+	Picture icon32;               /* 32x32 from _NET_WM_ICON (for Alt+Tab switcher, ours to free), or 0 */
+	Picture theme_icon;           /* else the theme's, by its class (the theme cache's), or 0 */
+	Picture theme_icon32;         /* 32x32 theme icon for Alt+Tab switcher */
+	int desktop;                  /* 0..num_desktops-1, or -1 for all desktops (sticky) */
+	char *app_id;                 /* the program it belongs to (desktop file id), or NULL; see client_app */
+	char *group_key;              /* what groups it on the taskbar: the app id, else "class:<WM_CLASS>" */
+	char *place_key;              /* its program's, for remembering where it was: WM_CLASS's class.name (NULL: none) */
+	unsigned app_gen;             /* the app list it was matched against */
+	int dialog;                   /* dialogs: close button only, can't maximize */
+	int maximized, fullscreen, iconic;
+	int snapped;                  /* SNAP_LEFT, SNAP_RIGHT: filling that half of its monitor (sx.. its place before) */
+	int can_ping;                 /* answers _NET_WM_PING: a hung one can be told */
+	long ping_at;                 /* when it was pinged and hasn't answered yet (ms; 0: not waiting) */
+	int above;                    /* always on top (_NET_WM_STATE_ABOVE): kept over the other windows */
+	int auto_fullscreen;          /* made full screen for covering the screen borderless (it never asked) */
+	int can_delete, can_take_focus, accepts_input;
+	int ignore_unmaps;            /* unmaps we cause by reparenting or minimizing */
+	int pressed;                  /* caption button held down (enum Hit) */
+	int hover;                    /* the pointer is still over the held button */
+	int cursor;                   /* the sizing edge whose cursor the frame shows (0: arrow) */
+	Surface buf;                  /* the caption, drawn off screen */
+	Window transient_for;
+	struct Client *next;          /* in the order they were opened (the taskbar's order) */
+} Client;
+
+/* ~/.config/deskpad/deskpad.conf, read at start and on `deskpadctl reload` (the Control Panel's Apply) */
+typedef struct {
+	int always_on_top;            /* [taskbar] always_on_top: windows can't cover it; maximized ones stop above it */
+	int show_clock, clock_24h;    /* [taskbar] show_clock, clock_24h */
+	int volume_icon;              /* [taskbar] volume_icon: the speaker in the tray (deskpad-volume --tray) */
+	int show_quick_launch;        /* [taskbar] show_quick_launch (classic) */
+	int modern;                   /* [taskbar] buttons = icons (modern: grouped, pinned) | labels (classic) */
+	int tb_edge;                  /* [taskbar] edge: EDGE_BOTTOM/TOP/LEFT/RIGHT */
+	int auto_hide;                /* [taskbar] auto_hide: collapse to 2px edge strip when pointer leaves */
+	int multi_monitor;            /* [taskbar] multi_monitor: show secondary taskbars on other monitors */
+	int num_desktops;             /* [desktops] count: 1..9 */
+	int show_run, show_log_off;   /* [start] show_run, show_log_off */
+	int frame_gtk;                /* [windows] frame_gtk_apps: be the GTK settings manager and frame GTK apps */
+	int snap;                     /* [windows] snap: dragged to a screen's edge, a window fills its half (or all) */
+	int alt_drag;                 /* [windows] alt_drag: Alt+drag moves a window from anywhere, Alt+right-drag sizes */
+	int remember_places;          /* [windows] remember_places: a program's window opens where its last one was */
+	int monitor_minutes;          /* [power] monitor_minutes: DPMS off after (0: never) */
+	int standby_minutes, hibernate_minutes;   /* [power]: idle this long, suspend or hibernate (0: never) */
+	int not_while_sound, not_while_fullscreen;   /* [power]: what keeps the computer up */
+	int lock_on_sleep;            /* [screensaver] lock_on_sleep: locked before it sleeps (deskpad-session, without logind) */
+	int power_button_ask;         /* [power] power_button_ask: the power button opens the Shut Down dialog */
+	char saver[16];               /* [screensaver] name: deskpad-lock --saver it after a while idle ("none": not) */
+	int saver_minutes;            /* [screensaver] wait_minutes */
+	char gtk_theme[64], icon_theme[64], cursor_theme[64];   /* [appearance]: the look ("" leaves it to GTK's own) */
+	int cursor_size;              /* [appearance] cursor_size */
+	/* [appearance]'s fonts and effects (Display > Appearance > Fonts and Effects): "" or -1 when they aren't set
+	   (then GTK's own settings.ini, and fontconfig's, decide) */
+	char gtk_font[128];           /* font: GTK's interface font, "Family Size" */
+	int xft_antialias, xft_hinting;   /* antialias, hinting */
+	char xft_hintstyle[16], xft_rgba[8];   /* hint_style (hintslight...), subpixel (none, rgb...) */
+	int event_sounds, input_sounds, animations;   /* GTK's event and feedback sounds; its animations */
+	int double_click;             /* [mouse] double_click: ms (GTK's too, through XSETTINGS) */
+	int cursor_blink;             /* [keyboard] cursor_blink: ms a blink takes (0: steady); -1: GTK's own */
+	int xft_dpi;                  /* the main display's DPI, for programs (Xft/DPI); 0: none given (dpi.c) */
+} Settings;
+extern Settings settings;
+
+/* the display and everything the parts share */
+extern Display *dpy;
+extern int screen, sw, sh;
+extern Window root, desktop_win;
+extern Atom atoms[NATOMS];
+extern Client *clients;           /* newest last */
+extern Client *active;
+extern Client *stack[];           /* top of the stack first; for Alt+Tab too */
+extern int nstack;
+extern int cur_desktop, num_desktops;
+extern BFont *font, *font_bold;
+extern int running;
+extern int scanning;   /* (the windows already there when Deskpad starts: being taken on) */
+
+/* power.c */
+/* screen.c: the resolutions set again at login (Display Properties'), and night light */
+void display_restore(void);
+void dpi_restore(void);              /* each display's DPI set again, and the main one's given to programs */
+int dpi_handle(XEvent *e);           /* RandR's events: 1 when taken */
+void xresource_set(const char *name, const char *value);   /* a line of the resource database (NULL: taken out) */
+
+/* pointers.c: the mouse pointers' theme and size, for Deskpad itself and every program */
+void pointers_apply(void);
+void dpi_reload(void);
+int night_tick(void);                /* ms until it wants to be called again */
+void night_changed(void);            /* the settings or the screens changed: set again */
+void power_apply(void);              /* DPMS, from the settings */
+int power_tick(void);                /* the idle checks; ms until it wants to be called again */
+void power_end_session(const char *what);   /* logoff, poweroff, reboot: the windows closed first */
+int power_ending(void);
+/* bell.c: a program's bell plays the Default Beep sound */
+void bell_apply(void);     /* (as the sounds are set now) */
+void bell_restore(void);   /* (the X server's own beep back, when Deskpad ends) */
+int bell_handle(XEvent *e);   /* (the session is ending: windows going are no news) */
+void power_grab_keys(void);
+int power_key(KeySym k);             /* the power button, when it's to ask; 1: taken */
+
+/* main.c */
+void spawn(const char *cmd);
+void shell_quote(char *out, size_t n, const char *s);   /* (single-quoted, for sh -c) */
+void hotkey_text(int action, char *out, size_t n);   /* (its keys as set: "Alt+F4"; "" when off) */
+const char *terminal_command(void);  /* $TERMINAL, else xterm */
+void workarea(int *x, int *y, int *w, int *h);
+
+/* client.c */
+Client *manage(Window w, const XWindowAttributes *wa);
+void unmanage(Client *c, int destroyed);
+Client *find_client(Window w);       /* by client or frame window */
+void client_apply(Client *c);        /* move/resize the frame and client to c's geometry */
+void client_focus(Client *c);        /* NULL: nothing */
+void client_raise(Client *c);
+void client_activate(Client *c);     /* restore, raise and focus */
+void client_iconify(Client *c);
+void client_set_above(Client *c, int on);   /* always on top, or not */
+void client_toggle_max(Client *c);
+void client_snap(Client *c, int side, int m);   /* SNAP_LEFT/RIGHT: half of monitor m; SNAP_NONE: back */
+void client_to_monitor(Client *c, int dir);     /* to the next monitor (dir 1) or the one before (-1) */
+int client_pid(const Client *c, long *pid);   /* (its process, when it's on this machine: 1) */
+void client_ping(Client *c);         /* closing: is it still answering? */
+int client_pong(XClientMessageEvent *e);   /* (a ping's answer: 1 when it was one) */
+int clients_ping_tick(void);         /* the ones that didn't answer: offered to be ended; ms to the next check */
+void client_fullscreen(Client *c, int on);
+int client_covers_screen(const Client *c);   /* (borderless and the whole screen: a game, full screen) */
+void clients_restack(void);   /* the Start menu gone: a full-screen window back over the taskbar */
+void client_close(Client *c);
+void client_update_title(Client *c);
+void client_update_hints(Client *c);
+void client_update_motif(Client *c);   /* frame or no frame, as the app asks */
+void client_update_icon(Client *c);
+void client_app(Client *c);          /* (re)works out app_id and group_key when the app list changed */
+void client_constrain(Client *c, int *w, int *h);
+void clients_update_ewmh(void);
+void focus_next(int dir);            /* Alt+Tab */
+void focus_cycle(int dir);           /* Alt+Esc: immediate Z-order cycle */
+int client_on_desktop(const Client *c, int d);
+void client_set_desktop(Client *c, int d);
+void desktop_switch(int d);
+void desktop_set_count(int n);
+void desktop_add(void);
+void desktop_remove_current(void);
+void clients_screen_resized(void);   /* maximized and full-screen windows refit; the rest stay reachable */
+
+/* switcher.c: visual Alt+Tab window switcher */
+void switcher_step(int dir);
+void switcher_close(int activate);
+void switcher_forget(Client *c);
+int switcher_is_open(void);
+int switcher_handle(XEvent *e);
+
+/* rules.c: per-application window rules (rules.conf) */
+void rules_reload(void);
+int rules_no_frame(Window w);
+void rules_apply(Client *c);
+
+/* frame.c */
+void frame_keyboard(Client *c, int size);   /* the window menu's Move (0) or Size (1): by the arrow keys */
+int frame_key_event(XEvent *e);      /* (while that's on: the keys and clicks are its; 1 when taken) */
+void frame_alt_grab(Client *c);      /* Alt+drag's buttons on its frame, as the settings say */
+void frame_draw(Client *c);
+int frame_hit(Client *c, int x, int y);   /* frame-relative */
+void frame_extents(const Client *c, int *l, int *r, int *t, int *b);
+void frame_button_press(Client *c, XButtonEvent *e);
+void frame_motion(XMotionEvent *e);
+void frame_leave(XCrossingEvent *e);
+void frame_button_release(XButtonEvent *e);
+int frame_dragging(void);
+void frame_forget(Client *c);        /* c is going away: drop any drag or click on it */
+void frame_cursors_reset(void);      /* (the pointer theme changed: made again when next shown) */
+/* _NET_WM_MOVERESIZE: an app without our frame asks us to move or size it from its own title bar/edges */
+void frame_moveresize(Client *c, int x_root, int y_root, long direction);
+
+/* taskbar.c */
+void taskbar_init(void);
+void taskbar_resize(void);           /* after the screen changed size */
+void taskbar_on_top(void);           /* raised above the windows, when it's set to be */
+void taskbar_show_desktop(void);     /* minimize everything; again: bring it back */
+void taskbar_minimize_all(int restore); /* Win+M / Win+Shift+M */
+void taskbar_forget_icon(Picture p); /* (a window's icon freed: menus stop using it) */
+void taskbar_draw(void);
+void taskbar_press(XButtonEvent *e);
+void taskbar_release(XButtonEvent *e);
+void taskbar_motion(XMotionEvent *e);
+void taskbar_leave(void);
+Window taskbar_window(void);
+int taskbar_is_window(Window w);     /* main bar or any secondary monitor bar */
+void taskbar_enter(Window w);        /* auto-hide unhide trigger */
+void taskbar_apply_settings(void);   /* edge, auto-hide, multi-monitor reloaded */
+void taskbar_start_menu(void);       /* toggle the Start menu */
+int taskbar_number_key(int n, int shift);   /* Super+1..0: the nth program on the taskbar; 0 when there's none */
+int taskbar_tick(void);              /* redraw the clock if the minute changed; ms to the next check */
+
+/* menu.c */
+enum { MENU_ICON_NONE, MENU_ICON_FOLDER, MENU_ICON_APP };
+typedef struct MenuItem {
+	const char *label;
+	const char *command;             /* run with sh -c */
+	void (*action)(const struct MenuItem *it);
+	const void *data;                /* for the action */
+	const char *icon_name;           /* from the icon theme, drawn instead of `icon` when found */
+	Picture icon_pic;                /* or a picture of its own (a window's icon; not owned) */
+	const struct MenuItem *sub;      /* a submenu (cascades to the side) */
+	int nsub;
+	int icon;
+	int separator, disabled;
+	int checked;                     /* (a check mark where the icon goes) */
+	int bold;                        /* (the default: what double-clicking does, as Windows showed it) */
+	const char *keys;                /* (its shortcut, right-aligned: "Alt+F4") */
+	int field;                       /* (the Start menu's search box: drawn as one, its label what's typed) */
+} MenuItem;
+/* the Start menu: bottom-left corner at (x, y_bottom); on_close runs once it's gone */
+void menu_open(const MenuItem *items, int n, int x, int y_bottom, void (*on_close)(void));
+/* a context menu at the pointer (top-left at x, y; flipped to stay on screen) */
+void menu_popup(const MenuItem *items, int n, int x, int y);
+void menu_set_context(void (*f)(const MenuItem *it, int x, int y));   /* right-click handler for items */
+/* what's typed with the Start menu open: the items to show for it (its own), how many */
+void menu_set_search(int (*f)(const char *query, const MenuItem **out));
+void menu_draw_icon(const MenuItem *it, Drawable d, Surface *s, int x, int y);   /* 16x16 */
+void menu_close(void);
+int menu_handle(XEvent *e);          /* 1 when the event was the menu's */
+int menu_is_open(void);
+int menu_tick(void);                 /* a submenu that waited its delay; ms to the next, or -1 */
+
+/* calendar.c: the clock's calendar, opened over the taskbar (its right edge at x, its bottom at y) */
+void calendar_toggle(int x, int y);
+void calendar_close(void);
+int calendar_is_open(void);
+int calendar_handle(XEvent *e);
+int calendar_tick(void);             /* ms to the clock's next second while open, or -1 */
+
+/* apps.c */
+const MenuItem *apps_programs(int *n);   /* the Programs folders (rescanned when apps change) */
+int in_path(const char *prog);
+void user_dirs_make(void);   /* userdirs.c: Desktop, Documents, Downloads... made when missing */
+/* an app by desktop file id (as pinned): its name, command and icon name, or 0 when it's gone */
+int apps_find(const char *id, const char **name, const char **command, const char **icon);
+const char *apps_file(const char *id);   /* its .desktop file (NULL: not known) */
+unsigned apps_generation(void);      /* changes whenever the app list is rebuilt */
+/* the program a window belongs to: its desktop file id (valid until the next rebuild), or NULL */
+const char *apps_match(const char *res_class, const char *res_name, const char *gtk_id, const char *exe);
+int apps_watch_fd(void);             /* inotify on the applications folders (-1: none) */
+void apps_changed(void);             /* that fd is readable */
+int apps_tick(int can_rescan);       /* ms to the pending rescan, -1 none, -2 rescanned just now */
+
+/* quicklaunch (taskbar.c) */
+int quicklaunch_has(const char *id);
+void quicklaunch_add(const char *id);
+void quicklaunch_remove(const char *id);
+
+/* xsettings.c */
+int xsettings_init(void);
+int xsettings_active(void);
+int xsettings_handle(XEvent *e);
+void xsettings_shutdown(void);
+int xsettings_wanted(void);      /* (something to serve: framing GTK apps, or the look) */
+void xsettings_update(void);     /* the settings changed: served again */
+void xft_resources_apply(void);   /* [appearance]'s Xft settings in the resource database too, when they're set */
+int xsettings_decorating(void);  /* GTK apps told to leave their title bar buttons to Deskpad */
+
+/* tray.c */
+void tray_init(void);
+int tray_handle(XEvent *e);
+int tray_width(void);                /* the icons' share of the notification area */
+int tray_tail_width(void);           /* the Action Center's icon, after the clock */
+void tray_place(int x, int y, int tx);   /* bar-relative: the icons, the Action Center's */
+void tray_shutdown(void);
+
+/* place.c: the monitors; the snap outline; each program's last place */
+void monitors_update(void);          /* (at start, and when the screens change) */
+int monitor_count(void);
+int monitor_at(int x, int y);        /* (the one it's on, else the nearest) */
+int monitor_of(const Client *c);
+void monitor_rect(int m, int *x, int *y, int *w, int *h);
+void monitor_area(int m, int *x, int *y, int *w, int *h);   /* (its part of the work area) */
+void snap_outline(int x, int y, int w, int h);   /* (w 0: hidden) */
+void place_key_init(Client *c);      /* (when it's managed: read while the window's there) */
+void place_save(const Client *c);
+int place_restore(Client *c, int user_placed, int *maximize);
+
+/* winmenu.c: the window menu (Restore, Move, Size... Close), as Windows 2000's */
+void winmenu_open(Client *c, int x, int y, int from_taskbar);
+void winmenu_icon(Client *c, Time t);   /* (the window's icon clicked: its menu under it) */
+int winmenu_double_click(XButtonEvent *e);   /* (the icon double-clicked while its menu's open: closed; 1) */
+void client_end_process(Client *c);  /* its program ended (TERM, then KILL); a window of another machine: let go */
+
+/* run.c */
+void run_open(void);
+int run_handle(XEvent *e);           /* 1 when the event was the Run dialog's */
+int run_fd(void);                    /* Browse... pipe fd (-1: none) */
+void run_read(void);                 /* read result from Browse... pipe */
+
+#endif

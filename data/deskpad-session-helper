@@ -1,0 +1,41 @@
+#!/bin/sh
+# deskpad-session-helper: shuts down, restarts, stands by or hibernates the computer, as root through pkexec,
+# when there's no login manager to ask (seatd's systems; deskpad-session calls it).
+#
+#   poweroff | reboot | suspend | hibernate
+#
+# The init system's poweroff and reboot; zzz and ZZZ where there are (they run the system's sleep hooks), else
+# the kernel's /sys/power/state.
+set -eu
+
+die() { echo "deskpad-session-helper: $*" >&2; exit 1; }
+
+RUN=
+STATE=/sys/power/state
+if [ "$(id -u)" != 0 ]; then   # (test hooks: only when not root)
+    RUN=${DESKPAD_SESSION_DRYRUN:+echo}
+    STATE=${DESKPAD_POWER_STATE:-$STATE}
+fi
+
+[ $# -eq 1 ] || die "usage: poweroff|reboot|suspend|hibernate"
+
+sleep_to() {   # $1: mem or disk
+    grep -qw "$1" "$STATE" 2>/dev/null || die "this computer can't: $1"
+    if [ -n "$RUN" ]; then
+        echo "$1 > $STATE"
+    else
+        printf '%s' "$1" > "$STATE"
+    fi
+}
+
+case $1 in
+    poweroff) exec $RUN poweroff;;
+    reboot) exec $RUN reboot;;
+    suspend)
+        if command -v zzz >/dev/null 2>&1; then exec $RUN zzz; fi
+        sleep_to mem;;
+    hibernate)
+        if command -v ZZZ >/dev/null 2>&1; then exec $RUN ZZZ; fi
+        sleep_to disk;;
+    *) die "unknown: $1";;
+esac

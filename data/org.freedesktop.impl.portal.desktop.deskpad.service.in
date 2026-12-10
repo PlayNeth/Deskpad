@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.deskpad
+Exec=@LIBDIR@/xdg-desktop-portal-deskpad

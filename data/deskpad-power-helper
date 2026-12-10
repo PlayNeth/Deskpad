@@ -1,0 +1,68 @@
+#!/bin/sh
+# deskpad-power-helper: what the power and sleep buttons (and a laptop's lid) do; runs as root
+# through pkexec (the Control Panel's Power Options > Advanced).
+#
+#   logind KEY=ACTION [KEY=ACTION ...]
+#
+#     Writes /etc/systemd/logind.conf.d/50-deskpad.conf (elogind's: /etc/elogind/logind.conf.d) with
+#     those settings (no KEY=ACTION removes the file) and tells logind to read its configuration again
+#     (SIGHUP: logind is never restarted, that could end sessions). Only these keys and actions are
+#     accepted.
+set -eu
+umask 022   # (pkexec keeps the caller's umask; what this makes must stay readable)
+
+die() { echo "deskpad-power-helper: $*" >&2; exit 1; }
+
+CONFDIR=/etc/systemd/logind.conf.d
+ELOGIND=0
+if [ ! -d /run/systemd/system ] && [ -d /etc/elogind ]; then
+    CONFDIR=/etc/elogind/logind.conf.d
+    ELOGIND=1
+fi
+RELOAD=1
+if [ "$(id -u)" != 0 ]; then   # (test hooks: only when not root)
+    CONFDIR=${DESKPAD_LOGIND_DIR:-$CONFDIR}
+    RELOAD=${DESKPAD_LOGIND_RELOAD:-1}
+fi
+
+[ $# -ge 1 ] || die "usage: logind [KEY=ACTION ...]"
+cmd=$1; shift
+[ "$cmd" = logind ] || die "unknown command: $cmd"
+
+lines=""
+for a in "$@"; do
+    key=${a%%=*}
+    value=${a#*=}
+    [ "$key" != "$a" ] || die "expected KEY=ACTION: $a"
+    case $key in
+        HandlePowerKey|HandlePowerKeyLongPress|HandleSuspendKey|HandleHibernateKey|HandleLidSwitch|\
+        HandleLidSwitchExternalPower|HandleLidSwitchDocked) ;;
+        *) die "not allowed: $key";;
+    esac
+    case $value in
+        ignore|poweroff|reboot|halt|suspend|hibernate|hybrid-sleep|suspend-then-hibernate|lock|sleep) ;;
+        *) die "not an action: $value";;
+    esac
+    lines="$lines$key=$value
+"
+done
+
+conf=$CONFDIR/50-deskpad.conf
+if [ -z "$lines" ]; then
+    rm -f "$conf"
+else
+    mkdir -p "$CONFDIR"
+    tmp=$(mktemp "$conf.XXXXXX")
+    printf '# Written by Deskpad (Control Panel > Power Options).\n[Login]\n%s' "$lines" > "$tmp"
+    chmod 644 "$tmp"
+    mv "$tmp" "$conf"
+fi
+
+if [ "$RELOAD" = 1 ]; then
+    if [ "$ELOGIND" = 1 ]; then
+        pkill -HUP -x elogind-daemon || pkill -HUP -x elogind || true
+    else
+        systemctl kill -s HUP systemd-logind 2>/dev/null || pkill -HUP -x systemd-logind || true
+    fi
+fi
+echo "saved"

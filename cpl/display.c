@@ -1,0 +1,658 @@
+/* Display Properties: Background, Screen Saver, Appearance, Settings. Settings: the screen's
+ * resolution (a slider that snaps to the modes the monitor has) and refresh rate, through xrandr;
+ * a change that isn't confirmed within 15 seconds is undone. And each display's scaling: its DPI (XLibre's
+ * "DPI" output property, set at once and again at each login by Deskpad: deskpad.conf [display] dpi.OUTPUT;
+ * on X.Org, one for every display: [display] dpi), which programs scale their text and more to. */
+#include "cpl.h"
+#include "xrandr.h"
+
+#include <X11/Xatom.h>
+#include <X11/extensions/Xrandr.h>
+
+#include <dirent.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+#define REVERT_SECONDS 15
+
+static Output outs[MAX_OUTPUTS];
+static int nouts;
+
+static UiSheet *sheet;
+static Widget *monitor_pic, *out_combo, *res_slider, *res_label, *rate_combo, *dpi_combo, *dpi_note;
+static int dpi_now[MAX_OUTPUTS], dpi_want[MAX_OUTPUTS];   /* (each display's DPI: as it is, as chosen; 0: none) */
+static int per_display;                                   /* (the X server has the DPI property: XLibre) */
+static const int dpis[] = {96, 120, 144, 168, 192, 240, 288};
+#define NDPIS ((int)(sizeof dpis / sizeof *dpis))
+static int sel_out;            /* the output shown (index into outs) */
+
+/* the confirmation after a change, and what to go back to */
+static UiWindow *confirm;
+static Widget *confirm_label;
+static int countdown;
+static struct { char name[64], mode[48]; double rate; } before;
+
+/* ---- xrandr ---- */
+
+static void query(void)
+{
+	nouts = xrandr_query(outs, MAX_OUTPUTS);
+}
+
+static int set_mode(const char *name, const char *mode, double rate)
+{
+	if (!xrandr_safe_name(name) || !xrandr_safe_name(mode))
+		return -1;
+	char cmd[256];
+	if (rate > 0)
+		snprintf(cmd, sizeof cmd, "xrandr --output %s --mode %s --rate %.2f", name, mode, rate);
+	else
+		snprintf(cmd, sizeof cmd, "xrandr --output %s --mode %s", name, mode);
+	return system(cmd);
+}
+
+/* what's on the screen now, kept for the next login (Deskpad sets it again then) */
+static void save_mode(const char *output)
+{
+	for (int i = 0; i < nouts; i++) {
+		if (strcmp(outs[i].name, output) || !*outs[i].cur_mode)
+			continue;
+		char path[1024], key[96], v[96];
+		Config *c = cpl_deskpad_config(path, sizeof path);
+		snprintf(key, sizeof key, "mode.%s", output);
+		snprintf(v, sizeof v, "%s@%.2f", outs[i].cur_mode, outs[i].cur_rate);
+		config_set(c, "display", key, v);
+		config_save(c, path);
+		config_free(c);
+	}
+}
+
+/* ---- the Settings page ---- */
+
+/* ---- scaling (DPI) ---- */
+
+static Atom dpi_atom(void)
+{
+	return XInternAtom(ui_display(), "DPI", False);
+}
+
+/* an output's RandR id, by name (None: not found) */
+static RROutput output_id(const char *name)
+{
+	Display *d = ui_display();
+	RROutput id = None;
+	XRRScreenResources *res = XRRGetScreenResourcesCurrent(d, DefaultRootWindow(d));
+	for (int i = 0; res && i < res->noutput && !id; i++) {
+		XRROutputInfo *info = XRRGetOutputInfo(d, res, res->outputs[i]);
+		if (info && !strcmp(info->name, name))
+			id = res->outputs[i];
+		if (info)
+			XRRFreeOutputInfo(info);
+	}
+	if (res)
+		XRRFreeScreenResources(res);
+	return id;
+}
+
+static int read_dpi(const char *name)
+{
+	RROutput o = output_id(name);
+	Atom type;
+	int fmt, v = 0;
+	unsigned long n, after;
+	unsigned char *data = NULL;
+	if (o && XRRGetOutputProperty(ui_display(), o, dpi_atom(), 0, 1, False, False, AnyPropertyType, &type, &fmt, &n,
+	                              &after, &data) == Success && data && n == 1 && fmt == 32 && type == XA_INTEGER)
+		v = (int)*(long *)data;
+	if (data)
+		XFree(data);
+	return v;
+}
+
+static void read_dpis(void)
+{
+	char path[1024];
+	Config *c = cpl_deskpad_config(path, sizeof path);
+	int global = config_int(c, "display", "dpi", 96);
+	config_free(c);
+	per_display = 0;
+	for (int i = 0; i < nouts; i++) {
+		dpi_now[i] = read_dpi(outs[i].name);
+		per_display |= dpi_now[i] > 0;
+	}
+	for (int i = 0; i < nouts; i++) {
+		if (!per_display)   /* (X.Org: the one setting, the same on each) */
+			dpi_now[i] = global >= 48 && global <= 960 ? global : 96;
+		dpi_want[i] = dpi_now[i];
+	}
+}
+
+/* the scaling list: the usual steps, and the display's own when it's another */
+static void show_dpi(void)
+{
+	static char labels[NDPIS + 1][48];
+	const char *items[NDPIS + 1];
+	int n = 0, pick = -1, want = nouts ? dpi_want[sel_out] : 96;
+	for (int i = 0; i < NDPIS; i++) {
+		snprintf(labels[n], sizeof labels[0], _("%d%% (%d DPI)"), dpis[i] * 100 / 96, dpis[i]);
+		if (dpis[i] == want)
+			pick = n;
+		items[n] = labels[n];
+		n++;
+	}
+	if (pick < 0) {
+		snprintf(labels[n], sizeof labels[0], _("%d%% (%d DPI)"), want * 100 / 96, want);
+		items[n] = labels[n];
+		pick = n++;
+	}
+	ui_set_items(dpi_combo, items, n);
+	dpi_combo->value = pick;
+	dpi_combo->disabled = !nouts;
+}
+
+static void dpi_chosen(Widget *wd)
+{
+	if (!nouts)
+		return;
+	int v = wd->value >= 0 && wd->value < NDPIS ? dpis[wd->value] : dpi_want[sel_out];
+	if (per_display)
+		dpi_want[sel_out] = v;
+	else
+		for (int i = 0; i < nouts; i++)   /* (one for every display) */
+			dpi_want[i] = v;
+	ui_sheet_changed(sheet);
+	ui_redraw(wd->win);
+}
+
+static void apply_dpi(void)
+{
+	char path[1024];
+	Config *c = cpl_deskpad_config(path, sizeof path);
+	int saved = 0;
+	for (int i = 0; i < nouts; i++) {
+		if (dpi_want[i] == dpi_now[i])
+			continue;
+		if (per_display) {   /* (on the display now, and again at each login) */
+			RROutput o = output_id(outs[i].name);
+			long v = dpi_want[i];
+			if (o)
+				XRRChangeOutputProperty(ui_display(), o, dpi_atom(), XA_INTEGER, 32, PropModeReplace,
+				                        (unsigned char *)&v, 1);
+			char key[96];
+			snprintf(key, sizeof key, "dpi.%.80s", outs[i].name);
+			config_set_int(c, "display", key, dpi_want[i]);
+		} else
+			config_set_int(c, "display", "dpi", dpi_want[i]);
+		dpi_now[i] = dpi_want[i];
+		saved = 1;
+	}
+	if (saved) {
+		config_save(c, path);
+		XFlush(ui_display());
+		ui_deskpad_command("reload");   /* (X.Org: Deskpad gives programs the new one) */
+	}
+	config_free(c);
+}
+
+static Output *cur(void)
+{
+	return nouts ? &outs[sel_out] : NULL;
+}
+
+static void show_rates(void)
+{
+	Output *o = cur();
+	if (!o || !o->nmodes) {
+		ui_set_items(rate_combo, NULL, 0);
+		return;
+	}
+	Mode *m = &o->modes[res_slider->value];
+	const char *names[MAX_RATES];
+	char buf[MAX_RATES][32];
+	int pick = 0;
+	for (int i = 0; i < m->nrates; i++) {
+		double r = m->rates[i], frac = r - (int)(r + 0.5);
+		/* whole rates as "60 Hertz"; others exactly ("59.94 Hertz"), so neighbours can be told apart */
+		char num[24];
+		snprintf(buf[i], sizeof buf[i], _("%s Hertz"), i18n_number(num, sizeof num, r, frac > -0.005 && frac < 0.005 ? 0 : 2));
+		names[i] = buf[i];
+		if (m->w == o->cur_w && m->h == o->cur_h && m->rates[i] > o->cur_rate - 0.005 && m->rates[i] < o->cur_rate + 0.005)
+			pick = i;
+	}
+	ui_set_items(rate_combo, names, m->nrates);
+	rate_combo->value = m->nrates ? pick : -1;
+}
+
+static void show_size_label(void)
+{
+	Output *o = cur();
+	char t[64] = "";
+	if (o && o->nmodes)
+		snprintf(t, sizeof t, _("%d by %d pixels"), o->modes[res_slider->value].w, o->modes[res_slider->value].h);
+	int tw = font_width(ui_font(0), t, -1);
+	res_label->x = res_slider->x + (res_slider->w - tw) / 2;   /* (centred under the slider, as Windows had it) */
+	ui_set_text(res_label, t);
+}
+
+static void show_output(void)
+{
+	Output *o = cur();
+	if (!o)
+		return;
+	res_slider->min = 0;
+	res_slider->max = o->nmodes > 1 ? o->nmodes - 1 : 1;
+	res_slider->step = 1;
+	res_slider->value = 0;
+	for (int i = 0; i < o->nmodes; i++)
+		if (o->modes[i].w == o->cur_w && o->modes[i].h == o->cur_h)
+			res_slider->value = i;
+	/* (a connected screen that's switched off: turning it on belongs with the layout, later) */
+	res_slider->disabled = o->nmodes < 2 || !o->active;
+	rate_combo->disabled = !o->active;
+	show_size_label();
+	show_rates();
+	show_dpi();
+}
+
+static void res_moved(Widget *wd)
+{
+	show_size_label();
+	show_rates();
+	ui_sheet_changed(sheet);
+	ui_redraw(wd->win);
+}
+
+static void rate_chosen(Widget *wd)
+{
+	ui_sheet_changed(sheet);
+	ui_redraw(wd->win);
+}
+
+static void out_chosen(Widget *wd)
+{
+	sel_out = wd->value < 0 ? 0 : wd->value;
+	show_output();
+	ui_redraw(wd->win);
+}
+
+/* a monitor with the chosen size's proportions on its screen */
+static void draw_monitor(Widget *wd, Surface *s)
+{
+	Pixmap pm = s->pm;
+	int cx = wd->x + wd->w / 2;
+	int mw = 150, mh = 112, mx = cx - mw / 2, my = wd->y;
+	fill(pm, mx, my, mw, mh, (RGB){236, 228, 204});   /* the case */
+	bevel(pm, mx, my, mw, mh, BEVEL_RAISED);
+	int sx = mx + 10, sy = my + 9, sw = mw - 20, sh = mh - 22;
+	fill(pm, sx, sy, sw, sh, C_DESKTOP);
+	bevel(pm, sx - 2, sy - 2, sw + 4, sh + 4, BEVEL_SUNKEN);
+	Output *o = cur();
+	if (o && o->nmodes) {   /* the desktop at that resolution: a taskbar, a window, their sizes to scale */
+		Mode *m = &o->modes[res_slider->value];
+		int tb = sh * 28 / (m->h > 0 ? m->h : 768);
+		if (tb < 3)
+			tb = 3;
+		fill(pm, sx, sy + sh - tb, sw, tb, C_FACE);
+		line(pm, sx, sy + sh - tb, sx + sw - 1, sy + sh - tb, C_HILIGHT);
+		int ww = sw * 420 / (m->w > 0 ? m->w : 1024), wh = sh * 300 / (m->h > 0 ? m->h : 768);
+		fill(pm, sx + 6, sy + 6, ww, wh, C_FACE);
+		fill(pm, sx + 6, sy + 6, ww, wh > 8 ? 3 : 1, C_ACTIVE1);
+	}
+	fill(pm, mx + mw - 14, my + mh - 9, 4, 3, (RGB){0, 160, 60});   /* the power light */
+	fill(pm, cx - 15, my + mh, 30, 6, (RGB){236, 228, 204});        /* the stand */
+	fill(pm, cx - 35, my + mh + 6, 70, 6, (RGB){236, 228, 204});
+	bevel(pm, cx - 35, my + mh + 6, 70, 6, BEVEL_RAISED);
+}
+
+/* ---- keep or undo ---- */
+
+static void revert_tick(void *arg);
+
+static void keep(Widget *wd)
+{
+	ui_timer_cancel(revert_tick, NULL);
+	UiWindow *uw = confirm;
+	confirm = NULL;
+	ui_close(uw);
+	query();
+	save_mode(before.name);
+	if (sheet) {   /* (OK may have closed the sheet already: its widgets are gone then) */
+		show_output();
+		ui_redraw(sheet->win);
+	}
+	(void)wd;
+}
+
+static void undo(Widget *wd)
+{
+	ui_timer_cancel(revert_tick, NULL);
+	set_mode(before.name, before.mode, before.rate);
+	if (confirm) {
+		UiWindow *uw = confirm;
+		confirm = NULL;
+		ui_close(uw);
+	}
+	query();
+	if (sheet) {
+		show_output();
+		ui_sheet_changed(sheet);   /* (what's chosen differs from the screen again) */
+		ui_redraw(sheet->win);
+	}
+	(void)wd;
+}
+
+static void confirm_text(void)
+{
+	char t[160];
+	snprintf(t, sizeof t, _("Your screen settings have changed. Do you want to keep them?\n\n"
+	                      "Going back to the old settings in %d seconds."), countdown);
+	ui_set_text(confirm_label, t);
+	ui_redraw(confirm);
+}
+
+static void revert_tick(void *arg)
+{
+	(void)arg;
+	if (!confirm)
+		return;
+	if (--countdown <= 0) {
+		undo(NULL);   /* (no answer: maybe nothing can be seen; go back) */
+		return;
+	}
+	confirm_text();
+	ui_timer(1000, revert_tick, NULL);
+}
+
+static void confirm_closed(UiWindow *uw)
+{
+	(void)uw;
+	undo(NULL);   /* (closing it is "no") */
+}
+
+static void ask_keep(void)
+{
+	confirm = ui_window(_("Monitor Settings"), 380, 128, 1);
+	if (!confirm) {
+		undo(NULL);
+		return;
+	}
+	glyph_set_window_icon(confirm, G_DISPLAY);
+	confirm->on_close = confirm_closed;
+	Widget *ic = ui_add(confirm, UI_ICON, 14, 14, 32, 32, "");
+	ic->draw = NULL;
+	snprintf(ic->icon_name, sizeof ic->icon_name, "dialog-question");
+	confirm_label = ui_add(confirm, UI_LABEL, 56, 16, 310, 60, "");
+	Widget *yes = ui_add(confirm, UI_BUTTON, 380 / 2 - 80, 128 - 36, 75, 23, _("Yes"));
+	Widget *no = ui_add(confirm, UI_BUTTON, 380 / 2 + 5, 128 - 36, 75, 23, _("No"));
+	yes->on_change = keep;
+	no->on_change = undo;
+	no->is_default = 1;   /* (Enter keeps the old settings: the safe answer if the screen is unreadable) */
+	no->is_cancel = 1;
+	countdown = REVERT_SECONDS;
+	confirm_text();
+	confirm->focus = no;
+	ui_show(confirm);
+	ui_timer(1000, revert_tick, NULL);
+}
+
+/* ---------- Appearance: the look of GTK programs (and through GTK, Qt ones), the icons, the pointers ----------
+ * Deskpad hands these to programs (XSETTINGS; the pointers every other way too: src/pointers.c). Choices: every
+ * theme found in the usual places, and "(as set in GTK's settings)" to leave it to settings.ini. (The pointers'
+ * size, and what a theme's pointers look like: the Mouse's Pointers tab.) */
+
+static Theme gtk_themes[MAX_THEMES], icon_themes[MAX_THEMES], pointer_themes[MAX_THEMES];
+static int ngtk, nicons, npointers;
+static Widget *gtk_combo, *icon_combo, *pointer_combo, *adw_check, *css_note, *css_off;
+static int appearance_changed;
+
+static void appearance_chosen(Widget *wd)
+{
+	(void)wd;
+	appearance_changed = 1;
+	ui_sheet_changed(sheet);
+}
+
+static void apply_appearance(void)
+{
+	if (!appearance_changed)
+		return;
+	appearance_changed = 0;
+	char path[1024];
+	Config *c = cpl_deskpad_config(path, sizeof path);
+	config_set(c, "appearance", "gtk_theme", gtk_combo->value > 0 ? gtk_themes[gtk_combo->value - 1].name : "");
+	config_set(c, "appearance", "icon_theme", icon_combo->value > 0 ? icon_themes[icon_combo->value - 1].name : "");
+	config_set(c, "appearance", "cursor_theme",
+	           pointer_combo->value > 0 ? pointer_themes[pointer_combo->value - 1].name : "");
+	int ok = config_save(c, path) == 0;
+	config_free(c);
+	if (!ok) {
+		ui_message(_("Display Properties"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
+		return;
+	}
+	if (adw_check->value != adwaita_colours_on() && adwaita_colours_set(adw_check->value) != 0)
+		ui_message(_("Display Properties"), _("libadwaita's colors couldn't be changed.\nCheck that ~/.config/gtk-4.0 "
+		                                      "can be written to."));
+	looks_write_files();   /* (the toolkits' own files too: for programs started without Deskpad's settings) */
+	ui_deskpad_command("reload");
+}
+
+/* a gtk.css of the user's own over every theme: said, with a way to turn it off */
+static void css_check(void)
+{
+	if (!sheet)
+		return;   /* (Display Properties closed meanwhile) */
+	char a[1100], b[1100], t[2400];
+	int k3 = looks_user_css(0, a, sizeof a), k4 = looks_user_css(1, b, sizeof b);
+	css_note->hidden = css_off->hidden = !k3 && !k4;
+	if (k3 || k4) {
+		char files[2300];
+		snprintf(files, sizeof files, "%s%s%s", k3 ? a : "", k3 && k4 ? _(" and ") : "", k4 ? b : "");
+		snprintf(t, sizeof t, _("%s changes the look of every GTK program, whatever theme is chosen here."), files);
+		ui_set_text(css_note, t);
+	}
+	ui_redraw(sheet->win);
+}
+
+static void css_off_clicked(Widget *wd)
+{
+	(void)wd;
+	if (!looks_user_css_off())
+		ui_message(_("Display Properties"), _("There was nothing to turn off."));
+	else
+		ui_message(_("Display Properties"), _("Renamed, nothing deleted (they end in .deskpad-off now). Programs that "
+		                                      "are open take it when they're started again."));
+	adw_check->value = adwaita_colours_on();
+	css_check();
+}
+
+static void fonts_clicked(Widget *wd)
+{
+	(void)wd;
+	looks_dialog(sheet->win, NULL);
+}
+
+static void check_clicked(Widget *wd)
+{
+	(void)wd;
+	appcheck_run(sheet->win, css_check);   /* (a fix there may turn one off) */
+}
+
+static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
+{
+	ngtk = themes_scan(THEME_GTK, gtk_themes, MAX_THEMES);
+	nicons = themes_scan(THEME_ICONS, icon_themes, MAX_THEMES);
+	npointers = themes_scan(THEME_CURSORS, pointer_themes, MAX_THEMES);
+	char path[1024];
+	Config *c = cpl_deskpad_config(path, sizeof path);
+	Widget *w[16];
+	int n = 0;
+	w[n++] = ui_add(uw, UI_LABEL, px, py + 4, pw, 44,
+	                _("How programs look: GTK programs draw themselves with the theme chosen here, and Qt programs "
+	                "follow GTK's. Deskpad's own windows always look like Windows 2000."));
+	w[n++] = ui_add(uw, UI_LABEL, px, py + 60, pw, 16, _("Windows and buttons:"));
+	w[n++] = gtk_combo = ui_add(uw, UI_COMBO, px, py + 78, pw, 21, "");
+	themes_fill(gtk_combo, gtk_themes, &ngtk, config_get(c, "appearance", "gtk_theme", "deskpad-gtk"));
+	w[n++] = ui_add(uw, UI_LABEL, px, py + 110, pw, 16, _("Icons:"));
+	w[n++] = icon_combo = ui_add(uw, UI_COMBO, px, py + 128, pw, 21, "");
+	themes_fill(icon_combo, icon_themes, &nicons, config_get(c, "appearance", "icon_theme", "deskpad"));
+	w[n++] = ui_add(uw, UI_LABEL, px, py + 160, pw, 16, _("Mouse pointers:"));
+	w[n++] = pointer_combo = ui_add(uw, UI_COMBO, px, py + 178, pw, 21, "");
+	themes_fill(pointer_combo, pointer_themes, &npointers, config_get(c, "appearance", "cursor_theme", "deskpad"));
+	w[n++] = adw_check = ui_add(uw, UI_CHECK, px, py + 210, pw, 18,
+	                            _("Use deskpad-gtk's colors in GNOME's libadwaita programs"));
+	adw_check->value = adwaita_colours_on();
+	adw_check->disabled = !adw_check->value && !adwaita_colours_available();
+	w[n++] = ui_add(uw, UI_LABEL, px, py + 236, pw, 30,
+	                _("Programs already open may keep the old look until they are started again."));
+	const char *off = _("Turn It Off");
+	int ow = ui_text_w(off, 0) + 20;
+	ow = ow < 75 ? 75 : ow;
+	w[n++] = css_note = ui_add(uw, UI_LABEL, px, py + 272, pw - ow - 8, 44, "");
+	css_note->clip = 1;
+	w[n++] = css_off = ui_add(uw, UI_BUTTON, px + pw - ow, py + 274, ow, 23, off);
+	css_off->on_change = css_off_clicked;
+	const char *fl = _("Fonts and Effects..."), *cl = _("Check a Program...");
+	int fw = ui_text_w(fl, 0) + 20, cw = ui_text_w(cl, 0) + 20;
+	fw = fw < 100 ? 100 : fw, cw = cw < 100 ? 100 : cw;
+	Widget *b = ui_add(uw, UI_BUTTON, px + pw - fw, py + ph - 24, fw, 23, fl);
+	b->on_change = fonts_clicked;
+	w[n++] = b;
+	b = ui_add(uw, UI_BUTTON, px + pw - fw - 6 - cw, py + ph - 24, cw, 23, cl);
+	b->on_change = check_clicked;
+	w[n++] = b;
+	config_free(c);
+	gtk_combo->on_change = icon_combo->on_change = pointer_combo->on_change = adw_check->on_change = appearance_chosen;
+	for (int i = 0; i < n; i++)
+		ui_on_page(w[i], sheet->tabs, 2);
+	appearance_changed = 0;
+	css_check();
+}
+
+static void apply(UiWindow *uw)
+{
+	apply_appearance();
+	background_apply();
+	screensaver_apply();
+	effects_apply();
+	apply_dpi();
+	Output *o = cur();
+	if (!o || !o->nmodes || confirm)   /* (one change at a time: the last one is still being asked about) */
+		return;
+	Mode *m = &o->modes[res_slider->value];
+	double rate = rate_combo->value >= 0 && rate_combo->value < m->nrates ? m->rates[rate_combo->value] : 0;
+	if (m->w == o->cur_w && m->h == o->cur_h && rate > o->cur_rate - 0.005 && rate < o->cur_rate + 0.005)
+		return;   /* (nothing to change) */
+	snprintf(before.name, sizeof before.name, "%s", o->name);
+	snprintf(before.mode, sizeof before.mode, "%s", o->cur_mode);
+	before.rate = o->cur_rate;
+	int ri = rate_combo->value >= 0 && rate_combo->value < m->nrates ? rate_combo->value : 0;
+	if (set_mode(o->name, m->nrates ? m->names[ri] : "", rate) != 0) {
+		ui_message(_("Display Properties"), _("The screen couldn't be changed to that resolution."));
+		return;
+	}
+	ask_keep();
+	(void)uw;
+}
+
+static void forget(UiWindow *uw)
+{
+	desktop_pages_forget();
+	sheet = NULL;
+	(void)uw;
+}
+
+static void advanced(Widget *wd)
+{
+	(void)wd;
+	advdisplay_open();
+}
+
+void display_applet_open(void)
+{
+	if (sheet) {
+		XRaiseWindow(ui_display(), sheet->win->xwin);
+		return;
+	}
+	const char *const tabs[] = {_("Background"), _("Screen Saver"), _("Appearance"), _("Effects"), _("Settings")};
+	sheet = ui_sheet(_("Display Properties"), tabs, 5, 400, 440, apply);
+	if (!sheet)
+		return;
+	UiWindow *uw = sheet->win;
+	glyph_set_window_icon(uw, G_DISPLAY);
+	uw->on_destroy = forget;
+	int px, py, pw, ph;
+	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
+	sheet->tabs->value = 0;
+
+	appearance_page(uw, px, py, pw, ph);
+	background_page_add(sheet, 0);
+	screensaver_page_add(sheet, 1);
+	effects_page_add(sheet, 3);
+
+	query();
+	sel_out = 0;
+	for (int i = 0; i < nouts; i++)
+		if (outs[i].primary)
+			sel_out = i;
+	monitor_pic = ui_add(uw, UI_CUSTOM, px, py + 4, pw, 126, "");
+	monitor_pic->draw = draw_monitor;
+	Widget *dl = ui_add(uw, UI_LABEL, px, py + 142, 50, 16, _("Display:"));
+	out_combo = ui_add(uw, UI_COMBO, px, py + 158, pw, 21, "");
+	const char *names[MAX_OUTPUTS];
+	char labels[MAX_OUTPUTS][64];
+	for (int i = 0; i < nouts; i++) {
+		snprintf(labels[i], sizeof labels[i], "%.40s%s", outs[i].name, outs[i].primary ? _(" (main screen)") : "");
+		names[i] = labels[i];
+	}
+	ui_set_items(out_combo, names, nouts);
+	out_combo->value = nouts ? sel_out : -1;
+	out_combo->disabled = nouts < 2;
+	out_combo->on_change = out_chosen;
+
+	int gw = (pw - 8) / 2;
+	Widget *g1 = ui_add(uw, UI_GROUP, px, py + 190, gw, 84, _("Screen area"));
+	/* (the slider between the two words, however long they are in the user's language) */
+	int lw = font_width(ui_font(0), _("Less"), -1) + 2, mw = font_width(ui_font(0), _("More"), -1) + 2;
+	if (lw < 26)
+		lw = 26;
+	if (mw < 26)
+		mw = 26;
+	Widget *less = ui_add(uw, UI_LABEL, px + 10, py + 212, lw, 16, _("Less"));
+	Widget *more = ui_add(uw, UI_LABEL, px + gw - 10 - mw, py + 212, mw, 16, _("More"));
+	res_slider = ui_add(uw, UI_TRACKBAR, px + 14 + lw, py + 208, gw - 28 - lw - mw, 28, "");
+	res_slider->on_change = res_moved;
+	res_label = ui_add(uw, UI_LABEL, px + 10, py + 246, gw - 20, 16, "");
+	Widget *g2 = ui_add(uw, UI_GROUP, px + gw + 8, py + 190, gw, 84, _("Refresh rate"));
+	rate_combo = ui_add(uw, UI_COMBO, px + gw + 18, py + 212, gw - 20, 21, "");
+	rate_combo->on_change = rate_chosen;
+	read_dpis();
+	const char *sl = _("Scaling:");
+	int slw = font_width(ui_font(0), sl, -1) + 8;
+	Widget *dpi_l = ui_add(uw, UI_LABEL, px, py + 289, slw, 16, sl);
+	dpi_combo = ui_add(uw, UI_COMBO, px + slw, py + 286, 170, 21, "");
+	dpi_combo->on_change = dpi_chosen;
+	/* (beside the Advanced button, not under it: as many lines as the language needs) */
+	dpi_note = ui_add(uw, UI_LABEL, px, py + 314, pw - 90, ph - 314,
+	                  per_display ? _("Programs that scale to each display use this one's; the others use the main "
+	                                  "screen's. Open programs may need restarting.")
+	                              : _("For every display (this X server has no setting for each). Open programs may "
+	                                  "need restarting."));
+	Widget *adv = ui_add(uw, UI_BUTTON, px + pw - 80, py + ph - 24, 80, 23, _("Advanced..."));
+	adv->on_change = advanced;
+	Widget *page3[] = {monitor_pic, dl, out_combo, g1, less, more, res_slider, res_label, g2, rate_combo, dpi_l, dpi_combo,
+	                   dpi_note, adv};
+	for (size_t i = 0; i < sizeof page3 / sizeof *page3; i++)
+		ui_on_page(page3[i], sheet->tabs, 4);
+	if (!nouts) {
+		Widget *none = ui_add(uw, UI_LABEL, px, py + 286, pw, 30, _("No screen settings could be read (is xrandr installed?)."));
+		ui_on_page(none, sheet->tabs, 4);
+		res_slider->disabled = rate_combo->disabled = 1;
+	} else
+		show_output();
+	uw->focus = res_slider;
+	ui_show(uw);
+}

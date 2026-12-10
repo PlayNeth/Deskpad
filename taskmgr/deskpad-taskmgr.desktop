@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Task Manager
+Name[pt_BR]=Gerenciador de Tarefas
+Comment=See the programs and processes running, how busy the computer is, and its sensors
+Comment[pt_BR]=Veja os programas e processos em execução, o uso do computador e seus sensores
+Exec=deskpad-taskmgr
+Icon=utilities-system-monitor
+Terminal=false
+StartupWMClass=deskpad-taskmgr
+Categories=System;Monitor;

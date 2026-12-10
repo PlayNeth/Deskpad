@@ -1,0 +1,23 @@
+/* Icons: from the icon theme (PNG) or a window's _NET_WM_ICON, as ARGB XRender pictures. */
+#ifndef DESKPAD_ICONS_H
+#define DESKPAD_ICONS_H
+
+#include "draw.h"
+
+#include <stdint.h>
+
+/* size x size (up to 96) from the icon theme, cached (the cache owns it); 0 when there is none */
+Picture icons_lookup(const char *name, int size);
+/* size x size from _NET_WM_ICON (the caller frees it), or 0 */
+Picture icons_for_window(Window w, int size);
+void icons_draw(Surface *s, Picture icon, int x, int y, int size);
+/* the theme's picture itself: size x size straight-alpha ARGB into out (size * size words); 0 when there is none */
+int icons_pixels(const char *name, int size, uint32_t *out);
+/* a picture of one's own, w x h straight-alpha ARGB (0xAARRGGBB), scaled to size and kept under `name` for
+   icons_lookup() (replacing what was there). Names starting with '#' are never searched for in the theme. */
+void icons_register(const char *name, int size, const uint32_t *argb, int w, int h);
+/* a _NET_WM_ICON's pixels as Xlib gives them (a long each) made the 32-bit words they are */
+void icons_from_longs(const unsigned long *v, uint32_t *px, size_t n);
+void icons_forget(const char *name);   /* (one of one's own, at every size: its pictures freed) */
+
+#endif

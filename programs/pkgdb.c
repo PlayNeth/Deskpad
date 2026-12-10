@@ -1,0 +1,759 @@
+/* What pacman knows: the installed packages, read from its local database (each one's desc and files, plain
+ * text), and the rest asked of pacman (and of yay for the AUR) in its plain output. Anything under
+ * DESKPAD_SYSROOT instead of / (tests). */
+#define _GNU_SOURCE
+#include "programs.h"
+#include "../common/config.h"
+#include "../common/mime.h"
+
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+static const PkgList *idx_of;   /* (pkgs_find's index: which list it was made for) */
+
+void pkgs_free(PkgList *l)
+{
+	if (idx_of == l)   /* (a new list may come to the same place, as long: the index is made again for it) */
+		idx_of = NULL;
+	for (int i = 0; i < l->n; i++) {
+		free(l->v[i].desc);
+		free(l->v[i].app);
+		free(l->v[i].icon);
+	}
+	free(l->v);
+	memset(l, 0, sizeof *l);
+}
+
+Pkg *pkgs_add(PkgList *l)
+{
+	if (l->n == l->cap) {
+		int cap = l->cap ? l->cap * 2 : 64;
+		Pkg *v = realloc(l->v, (size_t)cap * sizeof *v);
+		if (!v)
+			return NULL;
+		l->v = v, l->cap = cap;
+	}
+	Pkg *p = &l->v[l->n++];
+	memset(p, 0, sizeof *p);
+	return p;
+}
+
+static const char *sysroot(void)
+{
+	const char *r = getenv("DESKPAD_SYSROOT");
+	return r && *r ? r : "";
+}
+
+const char *pkgdb_helper(void)
+{
+	static char h[PATH_MAX];
+	const char *dir = getenv("DESKPAD_HELPER_DIR");
+	snprintf(h, sizeof h, "%s/deskpad-packages-helper", dir && *dir ? dir : DESKPAD_LIBDIR);
+	return h;
+}
+
+int pkgdb_has(const char *prog)
+{
+	return config_in_path(prog);
+}
+
+void pkgdb_strip_color(char *s)   /* (ESC [ ... letter: gone) */
+{
+	char *o = strchr(s, '\033');   /* (libc's search, a vector at a time, to the first: mostly there's none) */
+	if (!o)
+		return;
+	for (char *p = o; *p; p++) {
+		if (*p == '\033' && p[1] == '[') {
+			p += 2;
+			while (*p && !((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z')))
+				p++;
+			if (!*p)
+				break;
+			continue;
+		}
+		*o++ = *p;
+	}
+	*o = 0;
+}
+
+char *pkgdb_run(char *const argv[], int *status)
+{
+	int fd[2];
+	if (status)
+		*status = -1;
+	if (pipe2(fd, O_CLOEXEC))
+		return NULL;
+	pid_t pid = fork();
+	if (pid < 0) {
+		close(fd[0]), close(fd[1]);
+		return NULL;
+	}
+	if (pid == 0) {
+		dup2(fd[1], 1);
+		int nul = open("/dev/null", O_RDWR);
+		if (nul >= 0) {
+			dup2(nul, 0), dup2(nul, 2);
+			if (nul > 2)
+				close(nul);
+		}
+		close(fd[0]), close(fd[1]);
+		setenv("LC_ALL", "C.UTF-8", 1);   /* (read here: English, as it's parsed) */
+		execvp(argv[0], argv);
+		_exit(127);
+	}
+	close(fd[1]);
+	size_t n = 0, cap = 4096;
+	char *out = malloc(cap);
+	for (ssize_t r; out;) {
+		if (n + 4096 + 1 > cap) {
+			char *t = realloc(out, cap *= 2);
+			if (!t) {
+				free(out);
+				out = NULL;
+				break;
+			}
+			out = t;
+		}
+		r = read(fd[0], out + n, 4096);
+		if (r < 0 && errno == EINTR)
+			continue;
+		if (r <= 0)
+			break;
+		n += (size_t)r;
+	}
+	close(fd[0]);
+	int st = 0;
+	while (waitpid(pid, &st, 0) < 0 && errno == EINTR)
+		;
+	if (status)
+		*status = WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+	if (out) {
+		out[n] = 0;
+		pkgdb_strip_color(out);
+	}
+	return out;
+}
+
+/* ---------- the local database ---------- */
+
+/* a desc file's sections: %NAME%, then its values a line each, a blank line after */
+static void read_desc(const char *path, Pkg *p)
+{
+	FILE *f = fopen(path, "r");
+	if (!f)
+		return;
+	char line[1024], sec[32] = "";
+	p->explicit_ = 1;   /* (no %REASON%: installed on its own) */
+	while (fgets(line, sizeof line, f)) {
+		line[strcspn(line, "\n")] = 0;
+		if (!*line) {
+			*sec = 0;
+			continue;
+		}
+		if (*line == '%') {
+			snprintf(sec, sizeof sec, "%.31s", line);
+			continue;
+		}
+		if (!strcmp(sec, "%NAME%"))
+			snprintf(p->name, sizeof p->name, "%.127s", line);
+		else if (!strcmp(sec, "%VERSION%"))
+			snprintf(p->version, sizeof p->version, "%.95s", line);
+		else if (!strcmp(sec, "%DESC%") && !p->desc)
+			p->desc = strdup(line);
+		else if (!strcmp(sec, "%SIZE%"))
+			p->size = atoll(line);
+		else if (!strcmp(sec, "%INSTALLDATE%"))
+			p->installed_on = (time_t)atoll(line);
+		else if (!strcmp(sec, "%REASON%"))
+			p->explicit_ = atoi(line) == 0;
+	}
+	fclose(f);
+}
+
+/* its Start menu entry: the first of its .desktop files that's a program shown in menus */
+static void read_files(const char *path, Pkg *p)
+{
+	FILE *f = fopen(path, "r");
+	if (!f)
+		return;
+	char line[PATH_MAX];
+	const char *pre = "usr/share/applications/";
+	size_t pl = strlen(pre);
+	while (fgets(line, sizeof line, f) && !p->app) {
+		line[strcspn(line, "\n")] = 0;
+		size_t l = strlen(line);
+		if (strncmp(line, pre, pl) || l < 9 || strcmp(line + l - 8, ".desktop") || strchr(line + pl, '/'))
+			continue;
+		const MimeApp *a = mime_app(line + pl);
+		if (a && !a->hidden && a->name && *a->name) {
+			p->app = strdup(a->name);
+			p->icon = a->icon && *a->icon ? strdup(a->icon) : NULL;
+		}
+	}
+	fclose(f);
+}
+
+int pkgdb_installed(PkgList *out)
+{
+	char dir[PATH_MAX], path[PATH_MAX + 300];
+	snprintf(dir, sizeof dir, "%s/var/lib/pacman/local", sysroot());
+	DIR *d = opendir(dir);
+	if (!d)
+		return -1;
+	struct dirent *e;
+	while ((e = readdir(d))) {
+		if (*e->d_name == '.')
+			continue;
+		snprintf(path, sizeof path, "%s/%s/desc", dir, e->d_name);
+		if (access(path, R_OK))
+			continue;
+		Pkg *p = pkgs_add(out);
+		if (!p)
+			break;
+		read_desc(path, p);
+		if (!*p->name) {
+			free(p->desc);
+			p->desc = NULL;
+			out->n--;
+			continue;
+		}
+		snprintf(path, sizeof path, "%s/%s/files", dir, e->d_name);
+		read_files(path, p);
+		p->installed = 1;
+	}
+	closedir(d);
+	/* where each came from: the repository listing it, else the AUR (or a file of one's own) */
+	int sl_st = -1;
+	char *sl = pkgdb_run((char *const[]){"pacman", "-Sl", "--color", "never", NULL}, &sl_st);
+	for (int i = 0; i < out->n; i++)
+		snprintf(out->v[i].repo, sizeof out->v[i].repo, sl && sl_st == 0 ? "aur" : "");
+	for (char *ln = sl && sl_st == 0 ? sl : NULL, *nx; ln && *ln; ln = nx) {
+		nx = strchr(ln, '\n');
+		if (nx)
+			*nx++ = 0;
+		else
+			nx = ln + strlen(ln);
+		if (!strstr(ln, "[installed"))
+			continue;
+		char repo[32], name[128];
+		if (sscanf(ln, "%31s %127s", repo, name) != 2)
+			continue;
+		Pkg *p = (Pkg *)pkgs_find(out, name);
+		if (p)
+			snprintf(p->repo, sizeof p->repo, "%s", repo);
+	}
+	free(sl);
+	return 0;
+}
+
+/* ---------- groups ---------- */
+
+static int group_add(Group **g, int *n, int *cap, const char *name)
+{
+	for (int i = 0; i < *n; i++)
+		if (!strcmp((*g)[i].name, name))
+			return i;
+	if (*n == *cap) {
+		int c = *cap ? *cap * 2 : 32;
+		Group *t = realloc(*g, (size_t)c * sizeof *t);
+		if (!t)
+			return -1;
+		*g = t, *cap = c;
+	}
+	Group *x = &(*g)[(*n)++];
+	memset(x, 0, sizeof *x);
+	snprintf(x->name, sizeof x->name, "%s", name);
+	return *n - 1;
+}
+
+static int by_group_name(const void *a, const void *b)
+{
+	return strcmp(((const Group *)a)->name, ((const Group *)b)->name);
+}
+
+/* each "group package" line of pacman's: counted in (total or have) for its group (added when add) */
+static void count_pairs(const char *o, Group **g, int *n, int *cap, int have)
+{
+	for (const char *ln = o; ln && *ln;) {
+		const char *nx = strchr(ln, '\n');
+		char a[96], b[128];
+		if (sscanf(ln, "%95s %127s", a, b) == 2) {
+			int i = -1;
+			for (int k = 0; k < *n && i < 0; k++)
+				if (!strcmp((*g)[k].name, a))
+					i = k;
+			if (i < 0 && !have)
+				i = group_add(g, n, cap, a);
+			if (i >= 0) {
+				if (have)
+					(*g)[i].have++;
+				else
+					(*g)[i].total++;
+			}
+		}
+		ln = nx ? nx + 1 : NULL;
+	}
+}
+
+/* pacman -Sg alone names the groups; -Sg with their names lists each one's packages; -Qg the installed ones' */
+int pkgdb_groups(Group **out)
+{
+	*out = NULL;
+	int n = 0, cap = 0;
+	char *names = pkgdb_run((char *const[]){"pacman", "-Sg", NULL}, NULL);
+	int nn = 0;
+	for (const char *c = names; c && *c; c++)
+		nn += *c == '\n';
+	char **argv = names ? calloc((size_t)nn + 5, sizeof *argv) : NULL;
+	if (argv) {
+		int k = 0;
+		argv[k++] = "pacman", argv[k++] = "-Sg", argv[k++] = "--";
+		for (char *ln = names, *nx; ln && *ln && k < nn + 4; ln = nx) {
+			nx = strchr(ln, '\n');
+			if (nx)
+				*nx++ = 0;
+			else
+				nx = ln + strlen(ln);
+			ln[strcspn(ln, " \t")] = 0;
+			if (*ln)
+				argv[k++] = ln;
+		}
+		if (k > 3) {
+			char *pairs = pkgdb_run(argv, NULL);
+			count_pairs(pairs, out, &n, &cap, 0);
+			free(pairs);
+		}
+		free(argv);
+	}
+	free(names);
+	char *have = pkgdb_run((char *const[]){"pacman", "-Qg", NULL}, NULL);
+	count_pairs(have, out, &n, &cap, 1);
+	free(have);
+	if (n)
+		qsort(*out, (size_t)n, sizeof **out, by_group_name);
+	return n;
+}
+
+int pkgdb_group_members(const char *group, PkgList *out)
+{
+	char *o = pkgdb_run((char *const[]){"pacman", "-Sg", "--", (char *)group, NULL}, NULL);
+	for (char *ln = o, *nx; ln && *ln; ln = nx) {
+		nx = strchr(ln, '\n');
+		if (nx)
+			*nx++ = 0;
+		else
+			nx = ln + strlen(ln);
+		char g[96], p[128];
+		if (sscanf(ln, "%95s %127s", g, p) != 2)
+			continue;
+		Pkg *x = pkgs_add(out);
+		if (x)
+			snprintf(x->name, sizeof x->name, "%s", p);
+	}
+	free(o);
+	return out->n;
+}
+
+/* "Field : value" blocks, a blank line between packages */
+void pkgdb_fill_info(PkgList *l)
+{
+	if (!l->n)
+		return;
+	char **argv = calloc((size_t)l->n + 4, sizeof *argv);
+	if (!argv)
+		return;
+	int k = 0;
+	argv[k++] = "pacman", argv[k++] = "-Si", argv[k++] = "--";
+	for (int i = 0; i < l->n; i++)
+		argv[k++] = l->v[i].name;
+	char *o = pkgdb_run(argv, NULL);
+	free(argv);
+	char repo[32] = "";
+	Pkg *cur = NULL;
+	for (char *ln = o, *nx; ln && *ln; ln = nx) {
+		nx = strchr(ln, '\n');
+		if (nx)
+			*nx++ = 0;
+		else
+			nx = ln + strlen(ln);
+		char *colon = strstr(ln, " : ");
+		if (!colon)
+			continue;
+		char key[40];
+		snprintf(key, sizeof key, "%.*s", (int)(colon - ln), ln);
+		for (char *e = key + strlen(key); e > key && e[-1] == ' ';)
+			*--e = 0;
+		const char *v = colon + 3;
+		if (!strcmp(key, "Repository"))
+			snprintf(repo, sizeof repo, "%s", v), cur = NULL;
+		else if (!strcmp(key, "Name")) {
+			cur = NULL;
+			for (int i = 0; i < l->n && !cur; i++)
+				if (!strcmp(l->v[i].name, v) && !l->v[i].desc)
+					cur = &l->v[i];
+			if (cur)
+				snprintf(cur->repo, sizeof cur->repo, "%s", repo);
+		} else if (cur && !strcmp(key, "Version"))
+			snprintf(cur->version, sizeof cur->version, "%s", v);
+		else if (cur && !strcmp(key, "Description") && !cur->desc)
+			cur->desc = strdup(v);
+	}
+	free(o);
+}
+
+/* ---------- searching ---------- */
+
+/* the words as pacman's search wants them: each a regular expression, so what would be read as one escaped */
+char **pkgdb_search_argv(const char *words, int aur)
+{
+	char **argv = calloc(40, sizeof *argv);
+	if (!argv)
+		return NULL;
+	int k = 0;
+	if (aur) {
+		argv[k++] = strdup("yay");
+		argv[k++] = strdup("-Ssa");
+	} else {
+		argv[k++] = strdup("pacman");
+		argv[k++] = strdup("-Ss");
+	}
+	if (!aur) {   /* (yay colours only a terminal's output: it's stripped anyway) */
+		argv[k++] = strdup("--color");
+		argv[k++] = strdup("never");
+	}
+	argv[k++] = strdup("--");
+	char buf[512];
+	snprintf(buf, sizeof buf, "%s", words);
+	char *save = NULL;
+	for (char *w = strtok_r(buf, " \t", &save); w && k < 38; w = strtok_r(NULL, " \t", &save)) {
+		char esc[256];
+		size_t o = 0;
+		for (const char *c = w; *c && o + 2 < sizeof esc; c++) {
+			if (!aur && strchr("\\.^$|?*+()[]{}", *c))
+				esc[o++] = '\\';
+			esc[o++] = *c;
+		}
+		esc[o] = 0;
+		argv[k++] = strdup(esc);
+	}
+	for (int i = 0; i < k; i++)
+		if (!argv[i]) {
+			argv_free(argv);
+			return NULL;
+		}
+	return argv;
+}
+
+/* a package by its name: a sorted index of the list (made again when the list isn't the one it was made for) */
+static const Pkg *idx_v;
+static int idx_n, *idx;
+
+static int by_name_at(const void *a, const void *b)
+{
+	return strcmp(idx_v[*(const int *)a].name, idx_v[*(const int *)b].name);
+}
+
+const Pkg *pkgs_find(const PkgList *l, const char *name)
+{
+	if (!l || !l->n)
+		return NULL;
+	if (idx_of != l || idx_v != l->v || idx_n != l->n) {
+		int *t = realloc(idx, (size_t)l->n * sizeof *t);
+		if (!t)
+			return NULL;
+		idx = t;
+		for (int i = 0; i < l->n; i++)
+			idx[i] = i;
+		idx_of = l, idx_v = l->v, idx_n = l->n;
+		qsort(idx, (size_t)l->n, sizeof *idx, by_name_at);
+	}
+	int lo = 0, hi = l->n - 1;
+	while (lo <= hi) {
+		int mid = (lo + hi) / 2, c = strcmp(name, l->v[idx[mid]].name);
+		if (!c)
+			return &l->v[idx[mid]];
+		if (c < 0)
+			hi = mid - 1;
+		else
+			lo = mid + 1;
+	}
+	return NULL;
+}
+
+/* "repo/name version [(groups)] [(+votes popularity)] [(Out-of-date...)] [[installed...]|(Installed...)]", then the
+   description indented on the next line */
+void pkgdb_parse_search(const char *out, PkgList *l, const PkgList *installed)
+{
+	char *copy = out ? strdup(out) : NULL;
+	Pkg *last = NULL;
+	for (char *ln = copy, *nx; ln && *ln; ln = nx) {
+		nx = strchr(ln, '\n');
+		if (nx)
+			*nx++ = 0;
+		else
+			nx = ln + strlen(ln);
+		if (*ln == ' ' || *ln == '\t') {   /* (the description of the one before) */
+			if (last && !last->desc)
+				last->desc = strdup(ln + strspn(ln, " \t"));
+			continue;
+		}
+		char *slash = strchr(ln, '/'), *sp = slash ? strchr(slash, ' ') : NULL;
+		if (!slash || !sp || slash > sp)
+			continue;
+		Pkg *p = pkgs_add(l);
+		if (!p)
+			break;
+		last = p;
+		snprintf(p->repo, sizeof p->repo, "%.*s", (int)(slash - ln), ln);
+		snprintf(p->name, sizeof p->name, "%.*s", (int)(sp - slash - 1), slash + 1);
+		sscanf(sp + 1, "%95s", p->version);
+		const char *votes = strstr(sp, "(+");
+		if (votes)
+			sscanf(votes + 2, "%d %lf", &p->votes, &p->popularity);
+		p->out_of_date = strstr(sp, "Out-of-date") != NULL || strstr(sp, "Out of date") != NULL;
+		const Pkg *have = pkgs_find(installed, p->name);
+		p->installed = have != NULL || strstr(sp, "[installed") != NULL || strstr(sp, "(Installed") != NULL;
+		if (have) {
+			p->app = have->app ? strdup(have->app) : NULL;
+			p->icon = have->icon ? strdup(have->icon) : NULL;
+		}
+	}
+	free(copy);
+}
+
+void pkgdb_parse_updates(const char *out, PkgList *l, const char *repo)
+{
+	char *copy = out ? strdup(out) : NULL;
+	for (char *ln = copy, *nx; ln && *ln; ln = nx) {
+		nx = strchr(ln, '\n');
+		if (nx)
+			*nx++ = 0;
+		else
+			nx = ln + strlen(ln);
+		char name[128], from[96], arrow[8], to[96];
+		if (sscanf(ln, "%127s %95s %7s %95s", name, from, arrow, to) != 4 || strcmp(arrow, "->"))
+			continue;
+		Pkg *p = pkgs_add(l);
+		if (!p)
+			break;
+		snprintf(p->name, sizeof p->name, "%s", name);
+		snprintf(p->version, sizeof p->version, "%s", from);
+		snprintf(p->newver, sizeof p->newver, "%s", to);
+		snprintf(p->repo, sizeof p->repo, "%s", repo);
+	}
+	free(copy);
+}
+
+int pkgdb_needs_restart(const char *name)
+{
+	static const char *const prefix[] = {"linux", "nvidia", "mesa", "systemd", "glibc", "xorg-server", "amd-ucode",
+	                                     "intel-ucode", "lib32-mesa", "vulkan-"};
+	for (size_t i = 0; i < sizeof prefix / sizeof *prefix; i++)
+		if (!strncmp(name, prefix[i], strlen(prefix[i])) &&
+		    (strcmp(prefix[i], "linux") || !strncmp(name, "linux-", 6) || !strcmp(name, "linux")) &&
+		    strncmp(name, "linux-api", 9) && strncmp(name, "linux-firmware-whence", 21))
+			return 1;
+	return 0;
+}
+
+long long pkgdb_download(const char *const *names, int n, int *count)
+{
+	if (count)
+		*count = 0;
+	char **argv = calloc((size_t)n + 6, sizeof *argv);   /* (all of them: a big group's hundreds too) */
+	if (!argv)
+		return -1;
+	int k = 0;
+	argv[k++] = "pacman";
+	argv[k++] = "-Sp";
+	argv[k++] = "--print-format";
+	argv[k++] = "%n %s";
+	argv[k++] = "--";
+	for (int i = 0; i < n; i++)
+		argv[k++] = (char *)names[i];
+	int st;
+	char *o = pkgdb_run(argv, &st);
+	free(argv);
+	long long total = 0;
+	int c = 0;
+	for (char *ln = o, *nx; ln && *ln; ln = nx) {
+		nx = strchr(ln, '\n');
+		if (nx)
+			*nx++ = 0;
+		else
+			nx = ln + strlen(ln);
+		char nm[128];
+		long long s;
+		if (sscanf(ln, "%127s %lld", nm, &s) == 2)
+			total += s, c++;
+	}
+	free(o);
+	if (count)
+		*count = c;
+	return st == 0 && c ? total : -1;
+}
+
+char *pkgdb_removes(const char *name)
+{
+	int st;
+	char *o = pkgdb_run((char *const[]){"pacman", "-Rnsp", "--print-format", "%n", "--", (char *)name, NULL}, &st);
+	if (st) {
+		free(o);
+		return NULL;
+	}
+	return o;
+}
+
+/* ---------- orphans and caches ---------- */
+
+int pkgdb_orphans(char ***out)
+{
+	*out = NULL;
+	int st = -1;
+	char *o = pkgdb_run((char *const[]){"pacman", "-Qdtq", NULL}, &st);
+	if (!o || st != 0) {   /* (pacman -Qdtq exits 1 when there are none) */
+		free(o);
+		return 0;
+	}
+	int n = 0, cap = 32;
+	char **v = malloc((size_t)cap * sizeof *v);
+	if (!v) {
+		free(o);
+		return 0;
+	}
+	for (char *ln = o, *nx; ln && *ln; ln = nx) {
+		nx = strchr(ln, '\n');
+		if (nx)
+			*nx++ = 0;
+		else
+			nx = ln + strlen(ln);
+		if (!*ln)
+			continue;
+		if (n == cap) {
+			int nc = cap * 2;
+			char **nv = realloc(v, (size_t)nc * sizeof *v);
+			if (!nv)
+				break;
+			v = nv, cap = nc;
+		}
+		v[n] = strdup(ln);
+		if (v[n])
+			n++;
+	}
+	free(o);
+	*out = v;
+	return n;
+}
+
+void pkgdb_pacman_cache_dir(char *out, size_t n)
+{
+	snprintf(out, n, "%s/var/cache/pacman/pkg", sysroot());
+}
+
+void pkgdb_yay_cache_dir(char *out, size_t n)
+{
+	const char *xc = getenv("XDG_CACHE_HOME");
+	if (xc && *xc) {
+		snprintf(out, n, "%s/yay", xc);
+		return;
+	}
+	const char *h = getenv("HOME");
+	snprintf(out, n, "%s/.cache/yay", h && *h ? h : "/tmp");
+}
+
+static long long dir_size_rec(const char *dir, int depth)
+{
+	if (depth > 16)
+		return 0;
+	DIR *d = opendir(dir);
+	if (!d)
+		return -1;
+	long long total = 0;
+	struct dirent *de;
+	while ((de = readdir(d))) {
+		if (de->d_name[0] == '.' && (!de->d_name[1] || (de->d_name[1] == '.' && !de->d_name[2])))
+			continue;
+		char p[PATH_MAX];
+		int k = snprintf(p, sizeof p, "%s/%s", dir, de->d_name);
+		if (k <= 0 || (size_t)k >= sizeof p)
+			continue;
+		struct stat st;
+		if (lstat(p, &st) != 0)
+			continue;
+		if (S_ISDIR(st.st_mode)) {
+			long long sub = dir_size_rec(p, depth + 1);
+			if (sub > 0)
+				total += sub;
+		} else if (S_ISREG(st.st_mode))
+			total += (long long)st.st_size;
+	}
+	closedir(d);
+	return total;
+}
+
+long long pkgdb_dir_size(const char *dir)
+{
+	return dir_size_rec(dir, 0);
+}
+
+static int rm_rec(const char *path, int depth)
+{
+	if (depth > 16)
+		return -1;
+	struct stat st;
+	if (lstat(path, &st) != 0)
+		return -1;
+	if (!S_ISDIR(st.st_mode))
+		return unlink(path);
+	DIR *d = opendir(path);
+	if (!d)
+		return -1;
+	int err = 0;
+	struct dirent *de;
+	while ((de = readdir(d))) {
+		if (de->d_name[0] == '.' && (!de->d_name[1] || (de->d_name[1] == '.' && !de->d_name[2])))
+			continue;
+		char p[PATH_MAX];
+		int k = snprintf(p, sizeof p, "%s/%s", path, de->d_name);
+		if (k <= 0 || (size_t)k >= sizeof p)
+			continue;
+		if (rm_rec(p, depth + 1) != 0)
+			err = -1;
+	}
+	closedir(d);
+	return rmdir(path) == 0 && !err ? 0 : -1;
+}
+
+int pkgdb_clean_yay_cache(void)
+{
+	char dir[PATH_MAX];
+	pkgdb_yay_cache_dir(dir, sizeof dir);
+	DIR *d = opendir(dir);
+	if (!d)
+		return errno == ENOENT ? 0 : -1;
+	int err = 0;
+	struct dirent *de;
+	while ((de = readdir(d))) {
+		if (de->d_name[0] == '.' && (!de->d_name[1] || (de->d_name[1] == '.' && !de->d_name[2])))
+			continue;
+		/* (keep yay's own completion/vcs json files if any; clear package build folders and tarballs) */
+		if (!strcmp(de->d_name, "completion.cache") || !strcmp(de->d_name, "vcs.json"))
+			continue;
+		char p[PATH_MAX];
+		int k = snprintf(p, sizeof p, "%s/%s", dir, de->d_name);
+		if (k <= 0 || (size_t)k >= sizeof p)
+			continue;
+		if (rm_rec(p, 0) != 0)
+			err = -1;
+	}
+	closedir(d);
+	return err;
+}

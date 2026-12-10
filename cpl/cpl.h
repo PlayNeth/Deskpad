@@ -1,0 +1,137 @@
+/* deskpad-control: the Control Panel. */
+#ifndef DESKPAD_CPL_H
+#define DESKPAD_CPL_H
+
+#include "ui.h"
+#include "config.h"
+#include "i18n.h"
+#include "bus.h"
+
+/* the applets' own 32x32 pictures, drawn (no icon theme needed) */
+enum Glyph {
+	G_GRAPHICS, G_DATETIME, G_DISPLAY, G_FOLDER, G_CONTROLLER, G_KEYBOARD, G_MOUSE, G_POWER, G_REGIONAL,
+	G_SOUNDS, G_SYSTEM, G_TASKBAR, G_USERS, G_SHUTDOWN, G_LOGOFF, G_NETWORK, G_BLUETOOTH, G_PRINTERS, G_TASKS, NGLYPHS,
+	G_THEME = -1   /* (none drawn: the icon theme's picture) */
+};
+void glyph_draw(int g, Drawable d, int x, int y);
+void glyph_set_window_icon(UiWindow *uw, int g);   /* _NET_WM_ICON from the glyph, for the taskbar */
+
+/* applets: each opens its Properties sheet */
+void taskbar_applet_open(void);
+void display_applet_open(void);
+void advdisplay_open(void);
+void edid_override_open(UiWindow *owner, const char *output);   /* edidoverride.c: Advanced > Monitor > Mode List */
+/* desktop_pages.c: Display > Background and Screen Saver (on those tabs), saved by the sheet's Apply */
+void background_page_add(UiSheet *sheet, int tab);
+void background_apply(void);
+void screensaver_page_add(UiSheet *sheet, int tab);
+void screensaver_apply(void);
+void effects_page_add(UiSheet *sheet, int tab);   /* Display > Effects: menus' transitions and shadows */
+void effects_apply(void);
+void desktop_pages_forget(void);   /* advdisplay.c: Display > Settings > Advanced... */
+void power_applet_open(void);
+void printers_applet_open(void);
+void tasks_applet_open(void);
+void sounds_applet_open(void);   /* sounds.c: devices, and PipeWire's and WirePlumber's own settings */
+/* eventsounds.c: Sounds and Multimedia > Sounds (on that tab), saved by the sheet's Apply */
+void event_sounds_page_add(UiSheet *sheet, int tab);
+void event_sounds_apply(void);
+void event_sounds_forget(void);
+void mouse_applet_open(void);
+void keyboard_applet_open(void);
+/* hotkeys_page.c: Keyboard > Hot Keys (on that tab), saved by the sheet's Apply (1: saved) */
+void hotkeys_page_add(UiSheet *sheet, int tab);
+int hotkeys_page_apply(void);
+void hotkeys_page_forget(void);
+void datetime_applet_open(void);
+void regional_applet_open(void);
+void users_applet_open(void);
+/* userpics.c: account pictures (AccountsService, and ~/.face for your own) */
+int userpic_service(void);   /* AccountsService is there */
+int userpic_get(const char *user, const char *home, int me, char *out, size_t n);   /* 1: it has one */
+const char *userpic_icon(const char *path);   /* a picture as a list icon's name (NULL: unreadable) */
+int userpic_stock(char (*out)[512], int max);   /* the pictures that come with the system */
+/* done(NULL or the error, arg) once AccountsService has it; -1 when it can't be done at all */
+int userpic_set(const char *user, const char *home, int me, const char *path,
+                void (*done)(const char *error, void *arg), void *arg);
+void system_applet_open(void);
+void admin_applet_open(void);   /* admin.c: Administrative Tools */
+void graphics_applet_open(void);
+void controllers_applet_open(void);
+/* padservice.c: Game Controllers' pages for the controller service (tabs first..first + 3), and its Apply */
+void padservice_pages(UiSheet *sheet, int first);
+void padservice_apply(void);
+void padservice_forget(void);
+void shutdown_dialog_open(void);   /* `deskpad-control shutdown`: the Shut Down dialog */
+void logoff_dialog_open(void);     /* `deskpad-control logoff`: are you sure? */
+
+#include "browse.h"   /* (Browse...: common/browse.c) */
+
+/* sys.c: commands and files; logind and power profiles (D-Bus) */
+void sys_spawn(char *const argv[]);                          /* started on its own, not waited for */
+void sys_shell(const char *cmd);                             /* the same for a shell line */
+void sys_capture(const char *cmd, char *out, size_t n);      /* what a command says (the C locale; 3 s at most) */
+void sys_capture_argv(char *const argv[], char *out, size_t n);   /* same, directly via execvp without a shell */
+/* text into a file, atomically, its folders made (NULL: the file removed); 1 when it changed, 0 when it was
+   the same, -1 when it couldn't be written */
+int sys_write_file(const char *path, const char *text);
+/* a command in the background (pkexec and its password dialog: the windows stay alive); done(its exit code,
+   what it printed (the end of it), arg) when it ends; -1 when it couldn't be started (done isn't called) */
+int sys_run_bg(char *const argv[], void (*done)(int code, const char *out, void *arg), void *arg);
+/* the same, with input on its standard input (a password: never on the command line) */
+int sys_run_bg_input(char *const argv[], const char *input, void (*done)(int code, const char *out, void *arg), void *arg);
+const char *logind_can(const char *what);    /* "Suspend", "Hibernate"...: yes, no, challenge or na */
+int logind_available(const char *what);
+int logind_present(void);                   /* a login manager (systemd-logind, elogind) on the bus */
+int power_can(const char *what);            /* "PowerOff", "Reboot", "Suspend", "Hibernate": with logind or without */
+int logind_get(const char *prop, char *out, size_t n);       /* a string property (HandlePowerKey...) */
+void logind_watch(void (*cb)(void));   /* cb when logind's settings may have changed (NULL: stop) */
+int ppd_get(char *active, size_t an, char names[][32], int max);   /* the profiles; -1: no service */
+int ppd_set(const char *name);
+sd_bus_slot *ppd_watch(void (*cb)(void *), void *arg);   /* cb when the profile changed (after ppd_get) */
+int deskpad_running(void);
+void session_do(const char *what);   /* logoff, poweroff, reboot, suspend, hibernate */
+
+/* deskpad.conf, shared by the applets that change Deskpad's own settings */
+Config *cpl_deskpad_config(char *path, size_t n);
+
+/* themes.c: the themes installed, by name; a combo of them ("(as set in GTK's settings)" first, the current
+   one chosen: added when it isn't installed, so applying something else doesn't lose it) */
+#define MAX_THEMES 96
+typedef struct { char name[64]; } Theme;
+enum { THEME_GTK, THEME_ICONS, THEME_CURSORS };
+int themes_scan(int kind, Theme *list, int max);
+void themes_fill(Widget *combo, Theme *list, int *n, const char *current);
+int themes_find(int kind, const char *name, char *out, size_t n);   /* (its folder: the first that has it) */
+enum { THEME_GTK2 = 1, THEME_GTK3 = 2, THEME_GTK4 = 4 };
+int themes_gtk_kits(const char *name);   /* (the GTKs it has a version for) */
+/* libadwaita programs in deskpad-gtk's colours: an @import of its gtk-4.0/libadwaita.css in the user's
+   ~/.config/gtk-4.0/gtk.css (between two marked lines, the rest of the file left as it is). Whether it's there;
+   whether deskpad-gtk has the file (else it can't be); putting it in or taking it out (0 when it worked) */
+#define ADW_BEGIN "/* deskpad: libadwaita programs in deskpad-gtk's colours (Display Properties > Appearance) */"
+#define ADW_END "/* deskpad: end */"
+int adwaita_colours_on(void);
+int adwaita_colours_available(void);
+int adwaita_colours_set(int on);
+
+/* looks.c: Display > Appearance > Fonts and Effects ([appearance] in deskpad.conf; the toolkits' own files) */
+typedef struct {
+	char font[128];                 /* "Family Size" */
+	int antialias, hinting, hint_style, subpixel;   /* hint_style: none, slight, medium, full; subpixel: none, rgb,
+	                                                   bgr, vrgb, vbgr */
+	int prefer_dark, event_sounds, input_sounds, animations, qt;
+	int set;                        /* (set here once: until then GTK's own, and its files only get the themes) */
+} Look;
+void look_read(Look *l);   /* (what's set: deskpad.conf's, else GTK's settings.ini's, else GTK's defaults) */
+/* GTK 3's and 4's settings.ini, ~/.gtkrc-2.0, GNOME's settings and qt5ct's/qt6ct's, from deskpad.conf */
+void looks_write_files(void);
+int looks_qt_ct(void);   /* (the session's Qt platform theme is qt5ct/qt6ct, and it's installed) */
+void looks_dialog(UiWindow *owner, void (*done)(void));
+/* appcheck.c: a window clicked; why its program doesn't follow the look (changed(): a fix was made) */
+void appcheck_run(UiWindow *owner, void (*changed)(void));
+/* the user's gtk-N.0/gtk.css with more in it than comments and Deskpad's own block (its path into out); out of
+   the way, renamed (how many files) */
+int looks_user_css(int gtk4, char *out, size_t n);
+int looks_user_css_off(void);
+
+#endif

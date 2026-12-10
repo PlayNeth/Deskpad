@@ -1,0 +1,90 @@
+#!/bin/sh
+# deskpad-defrag-helper: what Disk Defragmenter needs root for (run through pkexec).
+#
+#   analyze MOUNTPOINT [CELLS]   how fragmented the volume's files are (deskpad-fragscan, seeing every file)
+#   trim MOUNTPOINT              the unused space told to the drive (fstrim): SSDs
+#   defrag MOUNTPOINT            the files put back in one piece, with the file system's own tool:
+#                                ext4: e4defrag; btrfs: btrfs filesystem defragment; xfs: xfs_fsr
+#   ntfs DEVICE [MODE]           an unmounted NTFS volume (udefrag: defrag, quick, full, mft)
+#   timer on|off                 TRIM every week (systemd's fstrim.timer)
+#
+# A mount point must be one of the mounted file systems, a device a block device that isn't mounted.
+set -eu
+case ${LC_ALL:-} in ?*) LANG=$LC_ALL; unset LC_ALL;; esac
+LC_COLLATE=C; export LANG LC_COLLATE
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; export PATH
+
+die() { echo "deskpad-defrag-helper: $*" >&2; exit 1; }
+here=$(dirname "$0")
+
+# the file system type of a mount point that's really one (the last mount on it counts); dies when it isn't
+fstype_of() {
+    t=$(awk -v m="$1" '{ gsub(/\\040/, " ", $2) } $2 == m { t = $3 } END { print t }' /proc/self/mounts)
+    [ -n "$t" ] || die "not a mounted volume: $1"
+    echo "$t"
+}
+
+[ $# -ge 2 ] || die "usage: analyze|trim|defrag MOUNTPOINT, ntfs DEVICE, timer on|off"
+cmd=$1; arg=$2
+case $cmd in
+analyze)
+    fstype_of "$arg" >/dev/null
+    cells=${3:-1000}
+    case $cells in ''|*[!0-9]*) die "invalid cell count";; esac
+    exec "$here/deskpad-fragscan" "$arg" "$cells"
+    ;;
+trim)
+    fstype_of "$arg" >/dev/null
+    exec fstrim -v -- "$arg"
+    ;;
+defrag)
+    case $(fstype_of "$arg") in
+    ext4) exec e4defrag -v -- "$arg";;
+    btrfs) exec btrfs filesystem defragment -r -v -- "$arg";;
+    xfs) exec xfs_fsr -v -- "$arg";;
+    *) die "this file system has no defragmenter";;
+    esac
+    ;;
+ntfs)
+    case $arg in /dev/*) ;; *) die "not a device: $arg";; esac
+    case $arg in *[!A-Za-z0-9/_.-]*) die "not a device: $arg";; esac
+    [ -b "$arg" ] || die "not a device: $arg"
+    real=$(readlink -f -- "$arg")
+    if awk -v d="$real" '$1 == d { found = 1 } END { exit !found }' /proc/self/mounts; then
+        die "the volume is mounted: unmount it first"
+    fi
+    [ "$(blkid -o value -s TYPE -- "$real" 2>/dev/null)" = ntfs ] || die "not an NTFS volume: $arg"
+    command -v udefrag >/dev/null 2>&1 || die "udefrag isn't installed"
+    mode=${3:-defrag}
+    case $mode in
+    defrag)
+        exec udefrag -- "$real"
+        ;;
+    quick)
+        exec udefrag -q -- "$real"
+        ;;
+    full)
+        exec udefrag -o -- "$real"
+        ;;
+    mft)
+        help=$(udefrag --help 2>&1 || true)
+        case $help in
+        *--optimize-mft*) exec udefrag --optimize-mft -- "$real";;
+        *-om*) exec udefrag -om -- "$real";;
+        *) die "this build of udefrag does not support MFT optimization";;
+        esac
+        ;;
+    *)
+        die "unknown NTFS mode: $mode"
+        ;;
+    esac
+    ;;
+timer)
+    case $arg in
+    on) exec systemctl enable --now fstrim.timer;;
+    off) exec systemctl disable --now fstrim.timer;;
+    *) die "timer on|off";;
+    esac
+    ;;
+*) die "unknown command: $cmd";;
+esac

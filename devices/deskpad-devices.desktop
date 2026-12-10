@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Device Manager
+Name[pt_BR]=Gerenciador de Dispositivos
+Comment=See the computer's hardware and the drivers it uses
+Comment[pt_BR]=Veja o hardware do computador e os drivers que ele usa
+Exec=deskpad-devices
+Icon=deskpad-devices
+Terminal=false
+StartupWMClass=deskpad-devices
+Categories=System;Monitor;

@@ -1,0 +1,545 @@
+/* Taskbar and Start Menu Properties: Deskpad's own settings (deskpad.conf), applied live through
+ * `deskpadctl reload`. Tabs: General (taskbar), Advanced (Start menu, moving windows), Windows (title bars). */
+#include "cpl.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <time.h>
+#include <unistd.h>
+
+static UiSheet *sheet;
+static Widget *preview, *on_top, *auto_hide, *multi_mon, *edge_c, *desk_c, *quick, *clock_, *clock24,
+              *show_run, *show_logoff, *frame_gtk, *nf_list, *nf_edit, *nf_add, *nf_remove,
+              *style_icons, *style_labels, *snap, *alt_drag, *remember;
+static Widget *rule_list, *rule_cls, *rule_nf, *rule_above, *rule_desk, *rule_add, *rule_rm;
+static char *no_frame[128];   /* the classes in ~/.config/deskpad/no-frame (comments kept aside) */
+static int nno_frame;
+
+typedef struct { char cls[64]; int no_frame, above, desktop; } RuleEntry;
+static RuleEntry rules[64];
+static int nrules;
+
+/* a little desktop: a window, the taskbar as set, the window over it if the taskbar may be covered */
+static void draw_preview(Widget *wd, Surface *s)
+{
+	Pixmap pm = s->pm;
+	int x = wd->x, y = wd->y, w = wd->w, h = wd->h;
+	fill(pm, x, y, w, h, C_DESKTOP);
+	bevel(pm, x, y, w, h, BEVEL_SUNKEN);
+	int tb_h = 22, tb_y = y + h - 2 - tb_h, bx = x + 2, bw = w - 4;
+	/* the taskbar */
+	fill(pm, bx, tb_y, bw, tb_h, C_FACE);
+	line(pm, bx, tb_y, bx + bw - 1, tb_y, C_HILIGHT);
+	BFont *f = ui_font(0), *b = ui_font(1);
+	int cy = tb_y + tb_h / 2 + 1;
+	int start_w = 18 + font_width(b, _("Start"), -1) + 5;   /* (Start: as wide as its caption needs) */
+	if (start_w < 46)
+		start_w = 46;
+	bevel(pm, bx + 2, tb_y + 3, start_w, tb_h - 5, BEVEL_RAISED);
+	fill(pm, bx + 6, tb_y + 7, 9, 9, (RGB){255, 230, 110});
+	font_draw(b, s, bx + 18, cy - font_height(b) / 2 + font_ascent(b), C_TEXT, _("Start"), -1);
+	int px = bx + start_w + 6;
+	static const RGB c[3] = {{0, 150, 60}, {0, 90, 200}, {220, 80, 30}};
+	if (style_icons->value) {   /* modern: three program buttons, the first running (pressed: active) */
+		for (int i = 0; i < 3; i++) {
+			int gx = px + 4 + i * 26;
+			if (i == 0) {
+				dither(pm, gx, tb_y + 3, 24, tb_h - 5);
+				bevel(pm, gx, tb_y + 3, 24, tb_h - 5, BEVEL_PRESSED);
+			}
+			fill(pm, gx + 7 + (i == 0), tb_y + 6 + (i == 0), 11, 11, c[i]);
+		}
+	} else {
+		if (quick->value) {   /* Quick Launch: three little icons */
+			for (int i = 0; i < 3; i++)
+				fill(pm, px + 4 + i * 16, tb_y + 6, 11, 11, c[i]);
+			px += 52;
+		}
+		bevel(pm, px + 2, tb_y + 3, 110, tb_h - 5, BEVEL_PRESSED);
+		dither(pm, px + 4, tb_y + 5, 106, tb_h - 9);
+		font_draw(b, s, px + 8, cy - font_height(b) / 2 + font_ascent(b), C_TEXT, _("Untitled - Notepad"), -1);
+	}
+	int right = bx + bw - 10;   /* (the show desktop button) */
+	line(pm, right, tb_y + 3, right, tb_y + tb_h - 3, C_SHADOW);
+	if (clock_->value) {
+		char t[40];
+		time_t now = time(NULL);
+		struct tm tm;
+		localtime_r(&now, &tm);
+		i18n_clock(t, sizeof t, &tm, clock24->value);
+		int tw = font_width(f, t, -1) + 16;
+		bevel(pm, right - 3 - tw, tb_y + 3, tw, tb_h - 5, BEVEL_THIN_IN);
+		font_draw(f, s, right - 3 - tw + 8, cy - font_height(f) / 2 + font_ascent(f), C_TEXT, t, -1);
+	}
+	/* a window: kept above the taskbar, or reaching over it when the taskbar can be covered */
+	int wx = x + 30, wy = y + 12, ww = w - 120, wh = on_top->value ? tb_y - wy - 4 : h - 20;
+	fill(pm, wx, wy, ww, wh, C_FACE);
+	bevel(pm, wx, wy, ww, wh, BEVEL_WINDOW);
+	gradient(s, wx + 3, wy + 3, ww - 6, 14, C_ACTIVE1, C_ACTIVE2, 0);
+	font_draw(b, s, wx + 6, wy + 3 + 7 - font_height(b) / 2 + font_ascent(b), C_CAPTEXT, _("Untitled - Notepad"), -1);
+	fill(pm, wx + 4, wy + 19, ww - 8, wh - 23, C_WINDOW);
+	bevel(pm, wx + 4, wy + 19, ww - 8, wh - 23, BEVEL_SUNKEN);
+}
+
+static void changed(Widget *wd)
+{
+	clock24->disabled = !clock_->value;
+	quick->disabled = style_icons->value;   /* (modern: pinned programs are on the taskbar itself) */
+	nf_remove->disabled = nf_list->value < 0;
+	if (rule_rm && rule_list)
+		rule_rm->disabled = rule_list->value < 0;
+	ui_sheet_changed(sheet);
+	ui_redraw(sheet->win);
+	(void)wd;
+}
+
+static void rules_refresh(void)
+{
+	char rows[64][256];
+	const char *items[64];
+	for (int i = 0; i < nrules; i++) {
+		char d[32];
+		if (rules[i].desktop == -1)
+			snprintf(d, sizeof d, "%s", _("All"));
+		else if (rules[i].desktop >= 1)
+			snprintf(d, sizeof d, "%d", rules[i].desktop);
+		else
+			snprintf(d, sizeof d, "-");
+		snprintf(rows[i], sizeof rows[0], "%.63s\t%.31s\t%.31s\t%.31s", rules[i].cls,
+		         rules[i].no_frame ? _("Yes") : "-", rules[i].above ? _("Yes") : "-", d);
+		items[i] = rows[i];
+	}
+	ui_set_items(rule_list, items, nrules);
+	rule_rm->disabled = rule_list->value < 0;
+}
+
+static void rules_load_cpl(void)
+{
+	nrules = 0;
+	char path[1024], line[256];
+	config_path(path, sizeof path, "rules.conf");
+	FILE *f = fopen(path, "r");
+	if (!f)
+		return;
+	RuleEntry *cur = NULL;
+	while (fgets(line, sizeof line, f)) {
+		char *s = line;
+		while (*s == ' ' || *s == '\t')
+			s++;
+		s[strcspn(s, "\r\n")] = 0;
+		if (!*s || *s == '#' || *s == ';')
+			continue;
+		if (*s == '[') {
+			char *end = strchr(s + 1, ']');
+			if (!end || nrules >= 64) {
+				cur = NULL;
+				continue;
+			}
+			*end = 0;
+			cur = &rules[nrules++];
+			memset(cur, 0, sizeof *cur);
+			snprintf(cur->cls, sizeof cur->cls, "%s", s + 1);
+			continue;
+		}
+		if (!cur)
+			continue;
+		char *eq = strchr(s, '=');
+		if (!eq)
+			continue;
+		*eq = 0;
+		char *k = s, *v = eq + 1;
+		while (eq > k && (eq[-1] == ' ' || eq[-1] == '\t'))
+			*--eq = 0;
+		while (*v == ' ' || *v == '\t')
+			v++;
+		if (!strcasecmp(k, "no_frame"))
+			cur->no_frame = !strcasecmp(v, "true") || !strcmp(v, "1");
+		else if (!strcasecmp(k, "above"))
+			cur->above = !strcasecmp(v, "true") || !strcmp(v, "1");
+		else if (!strcasecmp(k, "desktop"))
+			cur->desktop = !strcasecmp(v, "all") || !strcmp(v, "-1") ? -1 : atoi(v);
+	}
+	fclose(f);
+}
+
+static int rules_save_cpl(void)
+{
+	char path[1024], tmp[1100];
+	config_path(path, sizeof path, "rules.conf");
+	snprintf(tmp, sizeof tmp, "%s.new", path);
+	FILE *f = fopen(tmp, "w");
+	if (!f)
+		return -1;
+	fprintf(f, "# Per-application window rules (matched by WM_CLASS)\n");
+	for (int i = 0; i < nrules; i++) {
+		fprintf(f, "[%s]\n", rules[i].cls);
+		if (rules[i].no_frame)
+			fprintf(f, "no_frame = true\n");
+		if (rules[i].above)
+			fprintf(f, "above = true\n");
+		if (rules[i].desktop == -1)
+			fprintf(f, "desktop = all\n");
+		else if (rules[i].desktop >= 1)
+			fprintf(f, "desktop = %d\n", rules[i].desktop);
+	}
+	if (ferror(f) || fclose(f) != 0) {
+		unlink(tmp);
+		return -1;
+	}
+	if (rename(tmp, path) != 0) {
+		unlink(tmp);
+		return -1;
+	}
+	return 0;
+}
+
+static void rule_selected(Widget *wd)
+{
+	rule_rm->disabled = wd->value < 0;
+	ui_redraw(wd->win);
+}
+
+static void rule_do_add(Widget *wd)
+{
+	char name[64];
+	snprintf(name, sizeof name, "%.63s", rule_cls->text);
+	char *s = name;
+	while (*s == ' ')
+		s++;
+	s[strcspn(s, " \t[]")] = 0;
+	if (!*s)
+		return;
+	int idx = nrules;
+	for (int i = 0; i < nrules; i++)
+		if (!strcasecmp(rules[i].cls, s)) {
+			idx = i;
+			break;
+		}
+	if (idx == nrules) {
+		if (nrules >= 64)
+			return;
+		nrules++;
+	}
+	snprintf(rules[idx].cls, sizeof rules[idx].cls, "%s", s);
+	rules[idx].no_frame = rule_nf->value;
+	rules[idx].above = rule_above->value;
+	rules[idx].desktop = rule_desk->value == 1 ? -1 : rule_desk->value >= 2 ? rule_desk->value - 1 : 0;
+	ui_set_text(rule_cls, "");
+	rules_refresh();
+	changed(wd);
+}
+
+static void rule_do_remove(Widget *wd)
+{
+	int i = rule_list->value;
+	if (i < 0 || i >= nrules)
+		return;
+	memmove(rules + i, rules + i + 1, (size_t)(nrules - i - 1) * sizeof *rules);
+	nrules--;
+	rule_list->value = -1;
+	rules_refresh();
+	changed(wd);
+}
+
+static void list_refresh(void)
+{
+	ui_set_items(nf_list, (const char *const *)no_frame, nno_frame);
+	nf_remove->disabled = nf_list->value < 0;
+}
+
+static void nf_selected(Widget *wd)
+{
+	nf_remove->disabled = wd->value < 0;
+	ui_redraw(wd->win);
+}
+
+static void nf_do_add(Widget *wd)
+{
+	char name[sizeof nf_edit->text];
+	snprintf(name, sizeof name, "%s", nf_edit->text);
+	char *s = name;
+	while (*s == ' ')
+		s++;
+	s[strcspn(s, " \t")] = 0;   /* (one word: a WM_CLASS) */
+	if (!*s || nno_frame == 128)
+		return;
+	for (int i = 0; i < nno_frame; i++)
+		if (!strcasecmp(no_frame[i], s))
+			return;
+	char *dup = strdup(s);
+	if (!dup)
+		return;
+	no_frame[nno_frame++] = dup;
+	ui_set_text(nf_edit, "");
+	list_refresh();
+	changed(wd);
+}
+
+static void nf_do_remove(Widget *wd)
+{
+	int i = nf_list->value;
+	if (i < 0 || i >= nno_frame)
+		return;
+	free(no_frame[i]);
+	memmove(no_frame + i, no_frame + i + 1, (size_t)(nno_frame - i - 1) * sizeof *no_frame);
+	nno_frame--;
+	nf_list->value = -1;
+	list_refresh();
+	changed(wd);
+}
+
+static void no_frame_load(void)
+{
+	for (int i = 0; i < nno_frame; i++)
+		free(no_frame[i]);
+	nno_frame = 0;
+	char path[1024], line[256];
+	config_path(path, sizeof path, "no-frame");
+	FILE *f = fopen(path, "r");
+	if (!f)
+		return;
+	while (nno_frame < 128 && fgets(line, sizeof line, f)) {
+		char *s = line;
+		while (*s == ' ' || *s == '\t')
+			s++;
+		s[strcspn(s, " \t\r\n")] = 0;
+		if (*s && *s != '#') {
+			char *dup = strdup(s);
+			if (dup)
+				no_frame[nno_frame++] = dup;
+		}
+	}
+	fclose(f);
+}
+
+static int no_frame_save(void)
+{
+	char path[1024], tmp[1100];
+	config_path(path, sizeof path, "no-frame");
+	/* (the folder exists: deskpad.conf was just saved beside it) */
+	snprintf(tmp, sizeof tmp, "%s.new", path);
+	FILE *f = fopen(tmp, "w");
+	if (!f)
+		return -1;
+	fprintf(f, "# Programs that keep their own title bar (their WM_CLASS, one a line). Edited by the\n"
+	           "# Control Panel (Taskbar and Start Menu > Windows) or by hand.\n");
+	for (int i = 0; i < nno_frame; i++)
+		fprintf(f, "%s\n", no_frame[i]);
+	if (ferror(f) || fclose(f) != 0) {
+		unlink(tmp);
+		return -1;
+	}
+	if (rename(tmp, path) != 0) {
+		unlink(tmp);
+		return -1;
+	}
+	return 0;
+}
+
+static void apply(UiWindow *uw)
+{
+	char path[1024];
+	Config *c = cpl_deskpad_config(path, sizeof path);
+	static const char *const edges[4] = {"bottom", "top", "left", "right"};
+	config_set_bool(c, "taskbar", "always_on_top", on_top->value);
+	config_set_bool(c, "taskbar", "auto_hide", auto_hide->value);
+	config_set_bool(c, "taskbar", "multi_monitor", multi_mon->value);
+	config_set(c, "taskbar", "edge", edges[edge_c->value >= 0 && edge_c->value < 4 ? edge_c->value : 0]);
+	config_set_int(c, "desktops", "count", (desk_c->value >= 0 ? desk_c->value : 0) + 1);
+	config_set_bool(c, "taskbar", "show_quick_launch", quick->value);
+	config_set(c, "taskbar", "buttons", style_icons->value ? "icons" : "labels");
+	config_set_bool(c, "taskbar", "show_clock", clock_->value);
+	config_set_bool(c, "taskbar", "clock_24h", clock24->value);
+	config_set_bool(c, "start", "show_run", show_run->value);
+	config_set_bool(c, "start", "show_log_off", show_logoff->value);
+	config_set_bool(c, "windows", "frame_gtk_apps", frame_gtk->value);
+	config_set_bool(c, "windows", "snap", snap->value);
+	config_set_bool(c, "windows", "alt_drag", alt_drag->value);
+	config_set_bool(c, "windows", "remember_places", remember->value);
+	int ok = config_save(c, path) == 0 && no_frame_save() == 0 && rules_save_cpl() == 0;
+	config_free(c);
+	if (!ok) {
+		ui_message(_("Taskbar and Start Menu"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
+		return;
+	}
+	ui_deskpad_command("reload");
+	(void)uw;
+}
+
+static void forget(UiWindow *uw)   /* (the toolkit frees the sheet when it closes) */
+{
+	for (int i = 0; i < nno_frame; i++)
+		free(no_frame[i]);
+	nno_frame = 0;
+	sheet = NULL;
+	(void)uw;
+}
+
+void taskbar_applet_open(void)
+{
+	if (sheet) {   /* (already open: bring it forward) */
+		XRaiseWindow(ui_display(), sheet->win->xwin);
+		return;
+	}
+	const char *const tabs[] = {_("General"), _("Advanced"), _("Windows"), _("Window Rules")};
+	sheet = ui_sheet(_("Taskbar and Start Menu Properties"), tabs, 4, 420, 480, apply);
+	if (!sheet)
+		return;
+	UiWindow *uw = sheet->win;
+	glyph_set_window_icon(uw, G_TASKBAR);
+	uw->on_destroy = forget;
+	int px, py, pw, ph;
+	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
+	char path[1024];
+	Config *c = cpl_deskpad_config(path, sizeof path);
+
+	/* General */
+	preview = ui_add(uw, UI_CUSTOM, px, py, pw, 124, "");
+	preview->draw = draw_preview;
+	ui_on_page(preview, sheet->tabs, 0);
+	int y = py + 132;
+	Widget *bl = ui_add(uw, UI_LABEL, px, y, pw, 16, _("Taskbar buttons:"));
+	ui_on_page(bl, sheet->tabs, 0);
+	style_icons = ui_add(uw, UI_RADIO, px + 12, y + 18, pw - 12, 18, _("A button per program, with pinned programs (modern)"));
+	style_labels = ui_add(uw, UI_RADIO, px + 12, y + 38, pw - 12, 18, _("A button per window, with Quick Launch (classic)"));
+	style_icons->value = strcmp(config_get(c, "taskbar", "buttons", "icons"), "labels") != 0;
+	style_labels->value = !style_icons->value;
+	y += 62;
+	Widget *el = ui_add(uw, UI_LABEL, px, y + 3, 110, 16, _("Taskbar location:"));
+	edge_c = ui_add(uw, UI_COMBO, px + 114, y, 92, 21, "");
+	const char *const enames[] = {_("Bottom"), _("Top"), _("Left"), _("Right")};
+	ui_set_items(edge_c, enames, 4);
+	const char *ev = config_get(c, "taskbar", "edge", "bottom");
+	edge_c->value = !strcmp(ev, "top") ? 1 : !strcmp(ev, "left") ? 2 : !strcmp(ev, "right") ? 3 : 0;
+	Widget *dl = ui_add(uw, UI_LABEL, px + 216, y + 3, 108, 16, _("Desktops:"));
+	desk_c = ui_add(uw, UI_COMBO, px + pw - 52, y, 52, 21, "");
+	const char *const dnames[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
+	ui_set_items(desk_c, dnames, 9);
+	int nd = config_int(c, "desktops", "count", 1);
+	desk_c->value = nd >= 1 && nd <= 9 ? nd - 1 : 0;
+	ui_on_page(el, sheet->tabs, 0);
+	ui_on_page(dl, sheet->tabs, 0);
+	y += 28;
+	on_top = ui_add(uw, UI_CHECK, px, y, pw, 18, _("Keep the taskbar on top of other windows"));
+	auto_hide = ui_add(uw, UI_CHECK, px, y + 22, pw, 18, _("Auto-hide the taskbar"));
+	multi_mon = ui_add(uw, UI_CHECK, px, y + 44, pw, 18, _("Show taskbar on secondary monitors"));
+	quick = ui_add(uw, UI_CHECK, px + 18, y + 66, pw - 18, 18, _("Show Quick Launch (classic buttons)"));
+	clock_ = ui_add(uw, UI_CHECK, px, y + 88, pw, 18, _("Show the clock"));
+	clock24 = ui_add(uw, UI_CHECK, px + 18, y + 110, pw - 18, 18, _("Use a 24-hour clock"));
+	on_top->value = config_bool(c, "taskbar", "always_on_top", 1);
+	auto_hide->value = config_bool(c, "taskbar", "auto_hide", 0);
+	multi_mon->value = config_bool(c, "taskbar", "multi_monitor", 0);
+	quick->value = config_bool(c, "taskbar", "show_quick_launch", 1);
+	clock_->value = config_bool(c, "taskbar", "show_clock", 1);
+	clock24->value = config_bool(c, "taskbar", "clock_24h", 1);
+	clock24->disabled = !clock_->value;
+	quick->disabled = style_icons->value;
+	Widget *general[] = {on_top, auto_hide, multi_mon, edge_c, desk_c, quick, clock_, clock24, style_icons, style_labels};
+	for (int i = 0; i < 10; i++) {
+		ui_on_page(general[i], sheet->tabs, 0);
+		general[i]->on_change = changed;
+	}
+	Widget *hint = ui_add(uw, UI_LABEL, px, y + 136, pw, 30,
+	                      _("Tip: right-click a program in the Start menu, or its button on the taskbar, to pin it."));
+	ui_on_page(hint, sheet->tabs, 0);
+
+	/* Advanced */
+	Widget *g = ui_add(uw, UI_GROUP, px, py, pw, 82, _("Start menu"));
+	ui_on_page(g, sheet->tabs, 1);
+	show_run = ui_add(uw, UI_CHECK, px + 12, py + 22, pw - 24, 18, _("Show Run..."));
+	show_logoff = ui_add(uw, UI_CHECK, px + 12, py + 46, pw - 24, 18, _("Show Log Off"));
+	show_run->value = config_bool(c, "start", "show_run", 1);
+	show_logoff->value = config_bool(c, "start", "show_log_off", 1);
+	Widget *adv[] = {show_run, show_logoff};
+	for (int i = 0; i < 2; i++) {
+		ui_on_page(adv[i], sheet->tabs, 1);
+		adv[i]->on_change = changed;
+	}
+	Widget *keys = ui_add(uw, UI_GROUP, px, py + 96, pw, 104, _("Keyboard shortcuts"));
+	ui_on_page(keys, sheet->tabs, 1);
+	Widget *kl = ui_add(uw, UI_LABEL, px + 12, py + 118, pw - 24, 80,
+	                    _("Windows key: open the Start menu\nWindows+R: Run...\nWindows+D: show the desktop\n"
+	                    "Alt+Tab: switch windows    Alt+F4: close a window"));
+	ui_on_page(kl, sheet->tabs, 1);
+	Widget *gw = ui_add(uw, UI_GROUP, px, py + 214, pw, 96, _("Moving windows"));
+	ui_on_page(gw, sheet->tabs, 1);
+	snap = ui_add(uw, UI_CHECK, px + 12, py + 236, pw - 24, 18, _("Snap windows dragged to the edge of the screen"));
+	alt_drag = ui_add(uw, UI_CHECK, px + 12, py + 260, pw - 24, 18, _("Alt+drag moves a window, Alt+right-drag sizes it"));
+	remember = ui_add(uw, UI_CHECK, px + 12, py + 284, pw - 24, 18, _("Open programs where they were last time"));
+	snap->value = config_bool(c, "windows", "snap", 1);
+	alt_drag->value = config_bool(c, "windows", "alt_drag", 1);
+	remember->value = config_bool(c, "windows", "remember_places", 1);
+	Widget *mv[] = {snap, alt_drag, remember};
+	for (int i = 0; i < 3; i++) {
+		ui_on_page(mv[i], sheet->tabs, 1);
+		mv[i]->on_change = changed;
+	}
+
+	/* Windows: title bars */
+	Widget *g2 = ui_add(uw, UI_GROUP, px, py, pw, 96, _("Title bars"));
+	ui_on_page(g2, sheet->tabs, 2);
+	frame_gtk = ui_add(uw, UI_CHECK, px + 12, py + 22, pw - 24, 18, _("Give GTK programs a Windows title bar"));
+	frame_gtk->value = config_bool(c, "windows", "frame_gtk_apps", 1);
+	frame_gtk->on_change = changed;
+	ui_on_page(frame_gtk, sheet->tabs, 2);
+	Widget *l2 = ui_add(uw, UI_LABEL, px + 30, py + 44, pw - 42, 46,
+	                    _("GTK programs leave out their own minimize, maximize\nand close buttons, and get "
+	                    "Deskpad's title bar instead.\nTakes effect for programs started afterwards."));
+	ui_on_page(l2, sheet->tabs, 2);
+	Widget *g3 = ui_add(uw, UI_GROUP, px, py + 108, pw, ph - 108, _("Programs that keep their own title bar"));
+	ui_on_page(g3, sheet->tabs, 2);
+	Widget *l3 = ui_add(uw, UI_LABEL, px + 12, py + 128, pw - 24, 30,
+	                    _("For programs that draw their own buttons (some Electron\napps). Their window class, e.g. discord."));
+	ui_on_page(l3, sheet->tabs, 2);
+	nf_list = ui_add(uw, UI_LIST, px + 12, py + 162, pw - 24 - 87, ph - 162 - 12, "");
+	nf_list->view = UI_VIEW_LIST;
+	nf_list->on_change = nf_selected;
+	nf_edit = ui_add(uw, UI_EDIT, px + pw - 12 - 80, py + 162, 80, 21, "");
+	nf_add = ui_add(uw, UI_BUTTON, px + pw - 12 - 80, py + 189, 80, 23, _("Add"));
+	nf_remove = ui_add(uw, UI_BUTTON, px + pw - 12 - 80, py + 217, 80, 23, _("Remove"));
+	nf_add->on_change = nf_do_add;
+	nf_remove->on_change = nf_do_remove;
+	Widget *w3[] = {nf_list, nf_edit, nf_add, nf_remove};
+	for (int i = 0; i < 4; i++)
+		ui_on_page(w3[i], sheet->tabs, 2);
+	no_frame_load();
+	list_refresh();
+
+	/* Window Rules */
+	Widget *rl = ui_add(uw, UI_LABEL, px, py, pw, 30,
+	                    _("Match programs by window class (e.g. firefox, mpv) to apply rules when they open."));
+	ui_on_page(rl, sheet->tabs, 3);
+	rule_list = ui_add(uw, UI_LIST, px, py + 34, pw, ph - 168, "");
+	rule_list->view = UI_VIEW_DETAILS;
+	rule_list->full_row = 1;
+	const char *const rcols[] = {_("Class"), _("No Frame"), _("On Top"), _("Desktop")};
+	const int rwidths[] = {150, 74, 68, 70}, rright[] = {0, 0, 0, 0};
+	ui_list_columns(rule_list, rcols, rwidths, rright, 4);
+	rule_list->on_change = rule_selected;
+	int ry = py + ph - 126;
+	Widget *cl = ui_add(uw, UI_LABEL, px, ry + 3, 90, 16, _("Window class:"));
+	rule_cls = ui_add(uw, UI_EDIT, px + 94, ry, pw - 94, 21, "");
+	rule_nf = ui_add(uw, UI_CHECK, px, ry + 28, pw / 2, 18, _("No title bar"));
+	rule_above = ui_add(uw, UI_CHECK, px + pw / 2, ry + 28, pw / 2, 18, _("Always on top"));
+	Widget *rdl = ui_add(uw, UI_LABEL, px, ry + 55, 90, 16, _("Desktop:"));
+	rule_desk = ui_add(uw, UI_COMBO, px + 94, ry + 52, 110, 21, "");
+	const char *const rdnames[] = {_("Current"), _("All"), "1", "2", "3", "4", "5", "6", "7", "8", "9"};
+	ui_set_items(rule_desk, rdnames, 11);
+	rule_desk->value = 0;
+	rule_add = ui_add(uw, UI_BUTTON, px + pw - 166, ry + 84, 80, 23, _("Add"));
+	rule_rm = ui_add(uw, UI_BUTTON, px + pw - 80, ry + 84, 80, 23, _("Remove"));
+	rule_add->on_change = rule_do_add;
+	rule_rm->on_change = rule_do_remove;
+	Widget *w4[] = {rule_list, cl, rule_cls, rule_nf, rule_above, rdl, rule_desk, rule_add, rule_rm};
+	for (int i = 0; i < 9; i++)
+		ui_on_page(w4[i], sheet->tabs, 3);
+	rules_load_cpl();
+	rules_refresh();
+
+	config_free(c);
+	uw->focus = sheet->tabs;
+	ui_show(uw);
+}
+

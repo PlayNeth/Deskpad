@@ -1,0 +1,20 @@
+# Deskpad (Control Panel > Game Controllers): DualShock 4 and DualSense controllers, for the user logged in.
+
+# the virtual Xbox 360 controller (deskpad-pads)
+KERNEL=="uinput", SUBSYSTEM=="misc", OPTIONS+="static_node=uinput", TAG+="uaccess"
+
+# their raw reports (the DualSense's adaptive triggers, a Bluetooth DualShock 4's report rate), over USB and
+# over Bluetooth
+KERNEL=="hidraw*", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="05c4|09cc|0ba0|0ce6|0df2", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*054C:05C4*|*054C:09CC*|*054C:0BA0*|*054C:0CE6*|*054C:0DF2*", TAG+="uaccess"
+
+# their motion sensors and touchpad (the gamepad itself is the user's already, as a joystick): gyro aiming, the
+# touchpad's gestures
+SUBSYSTEM=="input", KERNEL=="event*", KERNELS=="*054C:05C4*|*054C:09CC*|*054C:0BA0*|*054C:0CE6*|*054C:0DF2*", TAG+="uaccess"
+
+# the light bar and player lights (the kernel's LEDs: DualShock 4 inputN:red/green/blue/global, DualSense
+# inputN:rgb:indicator and inputN:white:player-1..5)
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="input*:red|input*:green|input*:blue|input*:global|input*:white:player-*", \
+  DRIVERS=="playstation|sony", RUN+="/bin/chmod 0666 /sys%p/brightness"
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="input*:rgb:indicator", DRIVERS=="playstation", \
+  RUN+="/bin/chmod 0666 /sys%p/brightness /sys%p/multi_intensity"

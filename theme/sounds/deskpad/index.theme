@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Deskpad
+Comment=Deskpad's own sounds
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

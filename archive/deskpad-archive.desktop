@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Archives
+Name[pt_BR]=Arquivos compactados
+Comment=Open, extract and make zip, 7z, rar and tar archives
+Comment[pt_BR]=Abra, extraia e crie arquivos zip, 7z, rar e tar
+Exec=deskpad-archive %f
+Icon=accessories-archiver
+Terminal=false
+StartupWMClass=deskpad-archive
+Categories=Utility;Archiving;Compression;
+MimeType=application/zip;application/x-7z-compressed;application/vnd.rar;application/x-rar;application/x-rar-compressed;application/x-tar;application/x-compressed-tar;application/x-bzip-compressed-tar;application/x-bzip2-compressed-tar;application/x-xz-compressed-tar;application/x-zstd-compressed-tar;application/x-lz4-compressed-tar;application/x-lzma-compressed-tar;application/x-lzip-compressed-tar;application/x-tarz;application/gzip;application/x-gzip;application/x-bzip;application/x-bzip2;application/x-xz;application/zstd;application/x-zstd;application/x-lz4;application/x-lzma;application/x-java-archive;application/vnd.android.package-archive;application/x-cd-image;application/x-iso9660-image;application/vnd.ms-cab-compressed;application/x-rpm;application/x-deb;application/vnd.debian.binary-package;application/x-arj;application/x-lha;application/x-lzh-compressed;application/x-cpio;application/x-ms-wim;application/x-xar;application/x-archive;application/vnd.comicbook+zip;application/vnd.comicbook-rar;application/x-cbr;application/x-cbz;

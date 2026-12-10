@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Add/Remove Programs
+Name[pt_BR]=Adicionar ou Remover Programas
+Comment=Install new programs, remove the ones you don't use, and install updates
+Comment[pt_BR]=Instale novos programas, remova os que você não usa e instale atualizações
+Exec=deskpad-programs
+Icon=deskpad-programs
+Terminal=false
+StartupWMClass=deskpad-programs
+Categories=System;Settings;PackageManager;

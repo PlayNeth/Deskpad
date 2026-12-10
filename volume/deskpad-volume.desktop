@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Volume Control
+Name[pt_BR]=Controle de volume
+Comment=Change the volume of your speakers and of each program playing sound
+Comment[pt_BR]=Mude o volume dos alto-falantes e de cada programa que está tocando som
+Exec=deskpad-volume
+Icon=multimedia-volume-control
+Terminal=false
+StartupWMClass=deskpad-volume
+Categories=AudioVideo;Audio;Mixer;

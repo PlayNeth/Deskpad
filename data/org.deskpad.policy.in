@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Deskpad's root helpers. Asking once is enough for a few minutes (auth_admin_keep). -->
+<policyconfig>
+  <vendor>Deskpad</vendor>
+  <action id="org.deskpad.power">
+    <description>Change what the power and sleep buttons do</description>
+    <message>Authentication is required to change what the power buttons and the lid do</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-power-helper</annotate>
+  </action>
+  <action id="org.deskpad.session">
+    <description>Shut down, restart or put the computer to sleep</description>
+    <message>Authentication is required to shut down, restart or put the computer to sleep</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-session-helper</annotate>
+  </action>
+  <action id="org.deskpad.locale">
+    <description>Make more languages available</description>
+    <message>Authentication is required to make more languages available on this computer</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-locale-helper</annotate>
+  </action>
+  <action id="org.deskpad.defrag">
+    <description>Optimize drives</description>
+    <message>Authentication is required to defragment or trim a drive</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-defrag-helper</annotate>
+  </action>
+  <action id="org.deskpad.cleanup">
+    <description>Clean up the system's files</description>
+    <message>Authentication is required to delete the system's old logs, downloaded packages and crash dumps</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-cleanup-helper</annotate>
+  </action>
+  <action id="org.deskpad.packages">
+    <description>Install, remove and update programs</description>
+    <message>Authentication is required to install, remove or update programs</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-packages-helper</annotate>
+  </action>
+  <action id="org.deskpad.smart">
+    <description>Read a disk's health in full</description>
+    <message>Authentication is required to read the disk's health values</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-smart-helper</annotate>
+  </action>
+  <action id="org.deskpad.firewall">
+    <description>See and change the firewall's settings</description>
+    <message>Authentication is required to see or change the firewall's settings</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-firewall-helper</annotate>
+  </action>
+  <action id="org.deskpad.users">
+    <description>Manage user accounts</description>
+    <message>Authentication is required to change user accounts</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-user-helper</annotate>
+  </action>
+  <action id="org.deskpad.controllers">
+    <description>Change the USB polling rate of game controllers</description>
+    <message>Authentication is required to change how often USB game controllers are read</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-controller-helper</annotate>
+  </action>
+  <action id="org.deskpad.controllers.hide">
+    <description>Hide a game controller from other programs</description>
+    <message>Authentication is required to hide a game controller from other programs</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-controller-hide</annotate>
+  </action>
+  <action id="org.deskpad.xorg">
+    <description>Change the X server's driver and options</description>
+    <message>Authentication is required to change the X server's settings</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-xorg-helper</annotate>
+  </action>
+  <action id="org.deskpad.edid">
+    <description>Change the modes a display reports (EDID override)</description>
+    <message>Authentication is required to change the modes a display reports</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-edid-helper</annotate>
+  </action>
+</policyconfig>

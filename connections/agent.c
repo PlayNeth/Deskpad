@@ -1,0 +1,570 @@
+/* NetworkManager's secret agent: when a connection needs a password it doesn't keep (asked for every time, a
+ * wrong one to type again, a VPN's), NetworkManager asks the agents of the user's session; this one asks in a
+ * dialog. A VPN's questions come from its plugin's auth dialog, run in its "external UI" mode (it says what to
+ * ask; Deskpad asks it), as GNOME's shell does; without one, the password the plugin's hints name.
+ * Passwords are kept by NetworkManager (when the connection says so) and nowhere else: SaveSecrets and
+ * DeleteSecrets have nothing to do.
+ * A wireless network's key said to be wrong is often right: after a suspend, or with a weak signal, the
+ * connection fails before the key's been checked, and NetworkManager takes it for a wrong one. So the first time
+ * in a while, the key it keeps is given back to try again, without asking; only if that fails too is the key
+ * asked for. */
+#define _GNU_SOURCE
+#include "conn.h"
+
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <time.h>
+#include <unistd.h>
+
+#define AGENT_PATH NM_PATH "/SecretAgent"
+#define AGENT_IFACE NM ".SecretAgent"
+#define ERR_CANCELED AGENT_IFACE ".UserCanceled"
+#define ERR_NO_SECRETS AGENT_IFACE ".NoSecrets"
+
+enum { F_ALLOW_INTERACTION = 1, F_REQUEST_NEW = 2 };
+
+/* what's being asked: the request, kept to be answered once the dialog is */
+typedef struct {
+	sd_bus_message *msg;
+	char path[128], setting[64];
+	int vpn;
+	int n;
+	char keys[FORM_MAX][64], labels[FORM_MAX][96];
+	char fixed[8][2][256];   /* (a VPN's answers that weren't asked: given as they came) */
+	int nfixed;
+	UiWindow *win;
+	sd_bus_slot *fetch;   /* (the kept key being fetched, to try it again) */
+	char title[96], intro[500];
+} Ask;
+
+static Ask *asking;
+
+static void finish(Ask *a)
+{
+	if (asking == a)
+		asking = NULL;
+	sd_bus_slot_unref(a->fetch);
+	sd_bus_message_unref(a->msg);
+	explicit_bzero(a, sizeof *a);
+	free(a);
+	bus_kick();
+}
+
+static void reply_error(Ask *a, const char *name, const char *text)
+{
+	sd_bus_reply_method_errorf(a->msg, name, "%s", text);
+	finish(a);
+}
+
+static void cancelled(void *arg)
+{
+	Ask *a = arg;
+	if (a->msg)
+		reply_error(a, ERR_CANCELED, "The user cancelled");
+	else   /* (answered already: NetworkManager took the question back) */
+		finish(a);
+}
+
+static int answered(char (*v)[256], int checked, void *arg)
+{
+	(void)checked;
+	Ask *a = arg;
+	sd_bus_message *r = NULL;
+	a->win = NULL;
+	if (sd_bus_message_new_method_return(a->msg, &r) < 0) {
+		finish(a);
+		return 0;
+	}
+	sd_bus_message_open_container(r, 'a', "{sa{sv}}");
+	sd_bus_message_open_container(r, 'e', "sa{sv}");
+	sd_bus_message_append(r, "s", a->setting);
+	sd_bus_message_open_container(r, 'a', "{sv}");
+	if (a->vpn) {   /* (a VPN's: its plugin's secrets, as one a{ss} named secrets) */
+		sd_bus_message_open_container(r, 'e', "sv");
+		sd_bus_message_append(r, "s", "secrets");
+		sd_bus_message_open_container(r, 'v', "a{ss}");
+		sd_bus_message_open_container(r, 'a', "{ss}");
+		for (int i = 0; i < a->n; i++)
+			sd_bus_message_append(r, "{ss}", a->keys[i], v[i]);
+		for (int i = 0; i < a->nfixed; i++)
+			sd_bus_message_append(r, "{ss}", a->fixed[i][0], a->fixed[i][1]);
+		sd_bus_message_close_container(r);
+		sd_bus_message_close_container(r);
+		sd_bus_message_close_container(r);
+	} else
+		for (int i = 0; i < a->n; i++)
+			sd_bus_message_append(r, "{sv}", a->keys[i], "s", v[i]);
+	sd_bus_message_close_container(r);
+	sd_bus_message_close_container(r);
+	sd_bus_message_close_container(r);
+	sd_bus_send(NULL, r, NULL);
+	sd_bus_message_unref(r);
+	/* (the form's own Cancel callback mustn't answer again: the request's done with) */
+	finish(a);
+	return 0;
+}
+
+static void form_cancelled(void *arg)
+{
+	Ask *a = arg;
+	a->win = NULL;
+	cancelled(a);
+}
+
+static void ask(Ask *a, const char *title, const char *intro)
+{
+	FormSpec spec = {.title = title, .intro = intro, .intro_h = 44, .n = a->n, .width = 380, .show = 1,
+	                 .ok = _("Connect"), .cancelled = form_cancelled};
+	unsigned secret = 0;
+	for (int i = 0; i < a->n; i++) {
+		spec.labels[i] = a->labels[i];
+		secret |= 1u << i;   /* (all of them: passwords, keys, PINs) */
+	}
+	spec.secret = secret;
+	asking = a;
+	a->win = form_open(NULL, &spec, answered, a);
+	if (!a->win)
+		reply_error(a, ERR_NO_SECRETS, "No dialog");
+}
+
+/* ---------- a wireless key said to be wrong: the kept one tried again first ---------- */
+
+#define RETRY_EVERY 300   /* (seconds: once in this long a connection's kept key is tried again) */
+
+/* whether this connection's key was tried again lately (if not: it's being now) */
+static int retried_lately(const char *path)
+{
+	static struct { char path[128]; time_t at; } done[8];
+	time_t now = time(NULL);
+	int oldest = 0;
+	for (int i = 0; i < 8; i++) {
+		if (!strcmp(done[i].path, path)) {
+			if (now - done[i].at < RETRY_EVERY)
+				return 1;
+			done[i].at = now;
+			return 0;
+		}
+		if (done[i].at < done[oldest].at)
+			oldest = i;
+	}
+	snprintf(done[oldest].path, sizeof done[oldest].path, "%s", path);
+	done[oldest].at = now;
+	return 0;
+}
+
+static int kept_key(sd_bus_message *m, void *arg, sd_bus_error *err)
+{
+	(void)err;
+	Ask *a = arg;
+	NmConn *c = sd_bus_message_is_method_error(m, NULL) ? NULL : nmc_read(m);
+	const char *key = c ? nmc_str(c, a->setting, a->keys[0], "") : "";
+	if (*key) {
+		char v[FORM_MAX][256];
+		snprintf(v[0], sizeof v[0], "%s", key);
+		nmc_free(c);
+		answered(v, 0, a);
+		explicit_bzero(v, sizeof v);
+		return 0;
+	}
+	nmc_free(c);
+	ask(a, a->title, a->intro);   /* (none kept: NetworkManager's asking for the one only the user has) */
+	return 0;
+}
+
+/* asked again, as said above; else the dialog */
+static void retry_or_ask(Ask *a, int flags)
+{
+	sd_bus *b = bus_system();
+	if (!(flags & F_REQUEST_NEW) || retried_lately(a->path) || !b ||
+	    sd_bus_call_method_async(b, &a->fetch, NM, a->path, NM ".Settings.Connection", "GetSecrets", kept_key, a,
+	                             "s", a->setting) < 0) {
+		ask(a, a->title, a->intro);
+		return;
+	}
+	asking = a;   /* (one question at a time, this one too) */
+	bus_kick();
+}
+
+/* ---------- a VPN: its plugin's auth dialog, in external UI mode ---------- */
+
+/* the auth dialog of a service: its .name file's [GNOME] auth-dialog, if it does external UI mode */
+static int auth_dialog_of(const char *service, char *out, size_t n)
+{
+	static const char *const dirs[] = {"/usr/lib/NetworkManager/VPN", "/etc/NetworkManager/VPN"};
+	for (int k = 0; k < 2; k++) {
+		DIR *d = opendir(dirs[k]);
+		struct dirent *de;
+		while (d && (de = readdir(d))) {
+			size_t l = strlen(de->d_name);
+			if (l < 6 || strcmp(de->d_name + l - 5, ".name"))
+				continue;
+			char p[512], line[512], svc[160] = "", dialog[400] = "";
+			int ext = 0;
+			snprintf(p, sizeof p, "%s/%s", dirs[k], de->d_name);
+			FILE *f = fopen(p, "r");
+			while (f && fgets(line, sizeof line, f)) {
+				line[strcspn(line, "\r\n")] = 0;
+				if (!strncmp(line, "service=", 8))
+					snprintf(svc, sizeof svc, "%.159s", line + 8);
+				else if (!strncmp(line, "auth-dialog=", 12))
+					snprintf(dialog, sizeof dialog, "%.399s", line + 12);
+				else if (!strcmp(line, "supports-external-ui-mode=true"))
+					ext = 1;
+			}
+			if (f)
+				fclose(f);
+			if (!strcmp(svc, service) && *dialog && ext && access(dialog, X_OK) == 0) {
+				snprintf(out, n, "%s", dialog);
+				closedir(d);
+				return 0;
+			}
+		}
+		if (d)
+			closedir(d);
+	}
+	return -1;
+}
+
+static void write_all(int fd, const char *s)
+{
+	size_t n = strlen(s);
+	while (n) {
+		ssize_t w = write(fd, s, n);
+		if (w < 0 && errno == EINTR)
+			continue;
+		if (w <= 0)
+			return;
+		s += w, n -= (size_t)w;
+	}
+}
+
+static void write_items(int fd, const NmConn *c, const char *key, const char *kk, const char *vk)
+{
+	char items[64][1024];
+	int n = nmc_map(c, "vpn", key, items, 64);
+	for (int i = 0; i < n; i++) {
+		char *eq = strchr(items[i], '=');
+		if (!eq)
+			continue;
+		*eq = 0;
+		const char *parts[] = {kk, "=", items[i], "\n", vk, "=", eq + 1, "\n\n"};
+		for (int k = 0; k < 8; k++)
+			write_all(fd, parts[k]);
+	}
+	explicit_bzero(items, sizeof items);
+}
+
+/* runs it, gives it the connection's data and secrets, and reads back what to ask (a keyfile); 0 when it did */
+static int run_auth_dialog(const char *dialog, const NmConn *c, char **hints, int nhints, int flags, char *out, size_t n)
+{
+	int in[2], o[2];
+	if (pipe2(in, O_CLOEXEC) != 0)
+		return -1;
+	if (pipe2(o, O_CLOEXEC) != 0) {
+		close(in[0]), close(in[1]);
+		return -1;
+	}
+	pid_t pid = fork();
+	if (pid < 0) {
+		close(in[0]), close(in[1]), close(o[0]), close(o[1]);
+		return -1;
+	}
+	if (pid == 0) {
+		dup2(in[0], 0);
+		dup2(o[1], 1);
+		char *argv[48];
+		int k = 0;
+		argv[k++] = (char *)dialog;
+		argv[k++] = "-u", argv[k++] = (char *)nmc_str(c, "connection", "uuid", "");
+		argv[k++] = "-n", argv[k++] = (char *)nmc_str(c, "connection", "id", "");
+		argv[k++] = "-s", argv[k++] = (char *)nmc_str(c, "vpn", "service-type", "");
+		argv[k++] = "--external-ui-mode";
+		argv[k++] = "-i";
+		if (flags & F_REQUEST_NEW)
+			argv[k++] = "-r";
+		for (int i = 0; i < nhints && k < 44; i++)
+			argv[k++] = "-t", argv[k++] = hints[i];
+		argv[k] = NULL;
+		execv(dialog, argv);
+		_exit(127);
+	}
+	close(in[0]), close(o[1]);   /* (SIGPIPE's ignored: main.c) */
+	write_items(in[1], c, "data", "DATA_KEY", "DATA_VAL");
+	write_items(in[1], c, "secrets", "SECRET_KEY", "SECRET_VAL");
+	write_all(in[1], "DONE\n\n");
+	size_t len = 0;
+	struct timespec t0;
+	clock_gettime(CLOCK_MONOTONIC, &t0);
+	for (;;) {   /* (it answers at once; 5 seconds at most, so a stuck one can't hang the tray) */
+		struct timespec now;
+		clock_gettime(CLOCK_MONOTONIC, &now);
+		long left = 5000 - (long)((now.tv_sec - t0.tv_sec) * 1000 + (now.tv_nsec - t0.tv_nsec) / 1000000);
+		struct pollfd p = {o[0], POLLIN, 0};
+		if (left <= 0 || poll(&p, 1, (int)left) <= 0)
+			break;
+		ssize_t r = len + 1 < n ? read(o[0], out + len, n - 1 - len) : 0;
+		if (r < 0 && errno == EINTR)
+			continue;
+		if (r <= 0)
+			break;
+		len += (size_t)r;
+		/* (the old protocol waits for QUIT after printing: the keyfile's whole once it's read) */
+	}
+	out[len] = 0;
+	write_all(in[1], "QUIT\n\n");
+	close(in[1]), close(o[0]);
+	kill(pid, SIGTERM);
+	while (waitpid(pid, NULL, 0) < 0 && errno == EINTR)
+		;
+	return strstr(out, "[VPN Plugin UI]") ? 0 : -1;
+}
+
+/* the keyfile's groups: each a secret, asked (ShouldAsk) or given as it is */
+static void parse_ui(Ask *a, char *kf, char *title, size_t tn, char *desc, size_t dn)
+{
+	char group[96] = "", label[96] = "", value[256] = "";
+	int should_ask = 0, in_group = 0;
+	for (char *save = NULL, *line = strtok_r(kf, "\n", &save);; line = strtok_r(NULL, "\n", &save)) {
+		if (!line || line[0] == '[') {   /* (a group ends: kept) */
+			if (in_group && *group) {
+				if (should_ask && a->n < FORM_MAX) {
+					snprintf(a->keys[a->n], sizeof a->keys[0], "%.63s", group);
+					snprintf(a->labels[a->n], sizeof a->labels[0], "%s", *label ? label : group);
+					a->n++;
+				} else if (*value && a->nfixed < 8) {
+					snprintf(a->fixed[a->nfixed][0], 256, "%s", group);
+					snprintf(a->fixed[a->nfixed][1], 256, "%s", value);
+					a->nfixed++;
+				}
+			}
+			if (!line)
+				break;
+			char *end = strchr(line, ']');
+			if (end)
+				*end = 0;
+			in_group = strcmp(line + 1, "VPN Plugin UI") != 0;
+			snprintf(group, sizeof group, "%.95s", line + 1);
+			label[0] = value[0] = 0, should_ask = 0;
+			continue;
+		}
+		char *eq = strchr(line, '=');
+		if (!eq)
+			continue;
+		*eq = 0;
+		const char *k = line, *v = eq + 1;
+		if (!in_group) {
+			if (!strcmp(k, "Title"))
+				snprintf(title, tn, "%s", v);
+			else if (!strcmp(k, "Description"))
+				snprintf(desc, dn, "%s", v);
+		} else if (!strcmp(k, "Label"))
+			snprintf(label, sizeof label, "%.95s", v);
+		else if (!strcmp(k, "Value"))
+			snprintf(value, sizeof value, "%.255s", v);
+		else if (!strcmp(k, "ShouldAsk"))
+			should_ask = !strcmp(v, "true");
+	}
+	explicit_bzero(value, sizeof value);
+}
+
+static void ask_vpn(Ask *a, const NmConn *c, char **hints, int nhints, int flags)
+{
+	char dialog[400], kf[8192], title[200] = "", desc[400] = "";
+	a->vpn = 1;
+	if (auth_dialog_of(nmc_str(c, "vpn", "service-type", ""), dialog, sizeof dialog) == 0 &&
+	    run_auth_dialog(dialog, c, hints, nhints, flags, kf, sizeof kf) == 0) {
+		parse_ui(a, kf, title, sizeof title, desc, sizeof desc);
+		explicit_bzero(kf, sizeof kf);
+		if (!a->n) {   /* (nothing to ask: what it gave is the answer) */
+			char none[FORM_MAX][256] = {{0}};
+			answered(none, 0, a);
+			return;
+		}
+	} else {
+		/* (no auth dialog: the hints' names, else the usual password) */
+		for (int i = 0; i < nhints && a->n < FORM_MAX; i++)
+			if (strncmp(hints[i], "x-vpn-message:", 14)) {
+				snprintf(a->keys[a->n], sizeof a->keys[0], "%.63s", hints[i]);
+				snprintf(a->labels[a->n++], sizeof a->labels[0], "%.80s:", hints[i]);
+			}
+		if (!a->n) {
+			snprintf(a->keys[0], sizeof a->keys[0], "password");
+			snprintf(a->labels[0], sizeof a->labels[0], "%s", _("Password:"));
+			a->n = 1;
+		}
+	}
+	char intro[500];
+	if (*desc)
+		snprintf(intro, sizeof intro, "%s", desc);
+	else
+		snprintf(intro, sizeof intro, _("The VPN connection %s needs a password to connect."),
+		         nmc_str(c, "connection", "id", ""));
+	ask(a, *title ? title : _("VPN Connection"), intro);
+}
+
+/* ---------- the requests ---------- */
+
+static int get_secrets(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)ud, (void)err;
+	NmConn *c = nmc_read(m);
+	const char *path = NULL, *setting = NULL;
+	char **hints = NULL;
+	uint32_t flags = 0;
+	if (!c || sd_bus_message_read(m, "os", &path, &setting) < 0 || sd_bus_message_read_strv(m, &hints) < 0 ||
+	    sd_bus_message_read(m, "u", &flags) < 0) {
+		if (hints) {
+			for (int i = 0; hints[i]; i++)
+				free(hints[i]);
+			free(hints);
+		}
+		nmc_free(c);
+		return sd_bus_reply_method_errorf(m, ERR_NO_SECRETS, "Malformed request");
+	}
+	int nhints = 0;
+	while (hints && hints[nhints])
+		nhints++;
+	Ask *a = calloc(1, sizeof *a);
+	int r = 0;
+	if (!a || !(flags & F_ALLOW_INTERACTION) || asking) {   /* (nothing kept to give; one question at a time) */
+		r = sd_bus_reply_method_errorf(m, ERR_NO_SECRETS, "No secrets without asking");
+		free(a);
+		goto out;
+	}
+	a->msg = sd_bus_message_ref(m);
+	snprintf(a->path, sizeof a->path, "%s", path);
+	snprintf(a->setting, sizeof a->setting, "%s", setting);
+	const char *id = nmc_str(c, "connection", "id", "");
+	char intro[400], ssid[64] = "";
+	nmc_bytes(c, "802-11-wireless", "ssid", ssid, sizeof ssid);
+	const char *what = *ssid ? ssid : id;
+	if (!strcmp(setting, "vpn")) {
+		ask_vpn(a, c, hints, nhints, (int)flags);
+		goto out;
+	}
+	if (!strcmp(setting, "802-11-wireless-security")) {
+		const char *km = nmc_str(c, setting, "key-mgmt", "");
+		const char *alg = nmc_str(c, setting, "auth-alg", "");
+		if (!strcmp(km, "none")) {
+			int idx = (int)nmc_int(c, setting, "wep-tx-keyidx", 0);
+			snprintf(a->keys[0], sizeof a->keys[0], "wep-key%d", idx < 0 || idx > 3 ? 0 : idx);
+		} else if (!strcmp(alg, "leap"))
+			snprintf(a->keys[0], sizeof a->keys[0], "leap-password");
+		else
+			snprintf(a->keys[0], sizeof a->keys[0], "psk");
+		snprintf(a->labels[0], sizeof a->labels[0], "%s", _("Network key:"));
+		a->n = 1;
+		snprintf(a->intro, sizeof a->intro, flags & F_REQUEST_NEW ? _("The network key for %s wasn't accepted. Type it again.")
+		                                                          : _("The network %s needs a network key (a password)."), what);
+		snprintf(a->title, sizeof a->title, "%s", _("Wireless Network Connection"));
+		retry_or_ask(a, (int)flags);
+	} else if (!strcmp(setting, "802-1x")) {
+		char eap[2][256];
+		int tls = nmc_list(c, "802-1x", "eap", eap, 2) > 0 && !strcmp(eap[0], "tls");
+		snprintf(a->keys[0], sizeof a->keys[0], "%s", tls ? "private-key-password" : "password");
+		snprintf(a->labels[0], sizeof a->labels[0], "%s", tls ? _("Key password:") : _("Password:"));
+		a->n = 1;
+		snprintf(intro, sizeof intro, _("Sign in to %s as %s."), what, nmc_str(c, "802-1x", "identity", "?"));
+		ask(a, _("Network Authentication"), intro);
+	} else if (!strcmp(setting, "gsm") && nhints > 0 && !strcmp(hints[0], "pin")) {   /* (the SIM is locked) */
+		snprintf(a->keys[0], sizeof a->keys[0], "pin");
+		snprintf(a->labels[0], sizeof a->labels[0], "%s", _("SIM PIN:"));
+		a->n = 1;
+		snprintf(intro, sizeof intro, _("The SIM card for %s is locked. Type its PIN to unlock it."), id);
+		ask(a, _("Mobile Broadband"), intro);
+	} else if (!strcmp(setting, "pppoe") || !strcmp(setting, "gsm") || !strcmp(setting, "cdma")) {
+		snprintf(a->keys[0], sizeof a->keys[0], "password");
+		snprintf(a->labels[0], sizeof a->labels[0], "%s", _("Password:"));
+		a->n = 1;
+		snprintf(intro, sizeof intro, _("The connection %s needs its password."), id);
+		ask(a, _("Connect"), intro);
+	} else if (!strcmp(setting, "wireguard")) {
+		snprintf(a->keys[0], sizeof a->keys[0], "private-key");
+		snprintf(a->labels[0], sizeof a->labels[0], "%s", _("Private key:"));
+		a->n = 1;
+		snprintf(intro, sizeof intro, _("The WireGuard connection %s needs its private key."), id);
+		ask(a, _("WireGuard VPN"), intro);
+	} else {
+		finish(a);
+		r = sd_bus_reply_method_errorf(m, ERR_NO_SECRETS, "Not a setting Deskpad asks for");
+	}
+out:
+	for (int i = 0; i < nhints; i++)
+		free(hints[i]);
+	free(hints);
+	nmc_free(c);
+	return r < 0 ? r : 1;
+}
+
+static int cancel_get(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)ud, (void)err;
+	const char *path = NULL, *setting = NULL;
+	sd_bus_message_read(m, "os", &path, &setting);
+	if (asking && path && setting && !strcmp(asking->path, path) && !strcmp(asking->setting, setting)) {
+		Ask *a = asking;
+		UiWindow *w = a->win;
+		sd_bus_reply_method_errorf(a->msg, AGENT_IFACE ".AgentCanceled", "Canceled by NetworkManager");
+		sd_bus_message_unref(a->msg);
+		a->msg = NULL;
+		asking = NULL;
+		if (w) {   /* (the dialog goes; its Cancel callback finds the request answered, and frees it) */
+			a->win = NULL;
+			ui_close(w);
+		} else
+			finish(a);
+	}
+	return sd_bus_reply_method_return(m, "");
+}
+
+static int nothing(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)ud, (void)err;
+	return sd_bus_reply_method_return(m, "");
+}
+
+static const sd_bus_vtable agent_vt[] = {
+    SD_BUS_VTABLE_START(0),
+    SD_BUS_METHOD("GetSecrets", "a{sa{sv}}osasu", "a{sa{sv}}", get_secrets, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_METHOD("CancelGetSecrets", "os", "", cancel_get, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_METHOD("SaveSecrets", "a{sa{sv}}o", "", nothing, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_METHOD("DeleteSecrets", "a{sa{sv}}o", "", nothing, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_VTABLE_END};
+
+static void do_register(void)
+{
+	/* (capability 1: VPN hints, so a plugin's own questions arrive as hints) */
+	bus_call_async(NM, NM_PATH "/AgentManager", NM ".AgentManager", "RegisterWithCapabilities", NULL, NULL, "su",
+	               "org.deskpad.connections", (uint32_t)1);
+}
+
+/* NetworkManager started again: registered again */
+static int nm_owner(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)ud, (void)err;
+	const char *name, *old, *now;
+	if (sd_bus_message_read(m, "sss", &name, &old, &now) > 0 && !strcmp(name, NM) && *now)
+		do_register();
+	return 0;
+}
+
+void agent_start(void)
+{
+	static int started;
+	sd_bus *b = bus_system();
+	if (started || !b)
+		return;
+	started = 1;
+	if (sd_bus_add_object_vtable(b, NULL, AGENT_PATH, AGENT_IFACE, agent_vt, NULL) < 0)
+		return;
+	sd_bus_match_signal(b, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+	                    "NameOwnerChanged", nm_owner, NULL);
+	do_register();
+}

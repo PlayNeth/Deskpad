@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Document Viewer
+Name[pt_BR]=Visualizador de Documentos
+Comment=View PDF documents with zoom, page navigation and printing
+Comment[pt_BR]=Visualize documentos PDF com zoom, navegação por páginas e impressão
+Exec=deskpad-pdf %f
+Icon=application-pdf
+Terminal=false
+StartupWMClass=deskpad-pdf
+MimeType=application/pdf;
+Categories=Office;Viewer;

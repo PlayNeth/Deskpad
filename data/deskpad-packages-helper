@@ -1,0 +1,48 @@
+#!/bin/sh
+# deskpad-packages-helper: the system's part of Add/Remove Programs (run through pkexec). One of:
+#
+#   install NAME...    pacman -S --needed: the packages (or groups) and what they need
+#   remove NAME...     pacman -Rns: the packages, and what was installed only for them
+#   upgrade            pacman -Syu: every update, all together (Arch's rule: no partial upgrades)
+#   clean-cache        paccache -rk2 (or pacman -Sc): remove old cached package files
+#   pacman ARGS...     yay's "sudo" (deskpad-packages-sudo): its own pacman call, -S, -U, -D or -R
+#
+# Package names are checked here: letters, digits and @._+- only, never starting with a dash.
+set -eu
+case ${LC_ALL:-} in ?*) LANG=$LC_ALL; unset LC_ALL;; esac
+LC_COLLATE=C; export LANG LC_COLLATE
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; export PATH
+
+die() { echo "deskpad-packages-helper: $*" >&2; exit 2; }
+names() {
+    [ $# -ge 1 ] || die "no packages given"
+    for n in "$@"; do
+        case $n in ''|-*|*[!A-Za-z0-9@._+-]*) die "not a package name: $n";; esac
+    done
+}
+[ $# -ge 1 ] || die "usage: install|remove NAME... | upgrade | clean-cache | pacman ARGS..."
+cmd=$1; shift
+case $cmd in
+install)
+    names "$@"
+    exec pacman -S --needed --noprogressbar -- "$@";;
+remove)
+    names "$@"
+    exec pacman -Rns --noprogressbar -- "$@";;
+upgrade)
+    [ $# -eq 0 ] || die "upgrade takes nothing"
+    exec pacman -Syu --noprogressbar;;
+clean-cache)
+    [ $# -eq 0 ] || die "clean-cache takes nothing"
+    if command -v paccache >/dev/null 2>&1; then
+        exec paccache -rk2
+    fi
+    exec pacman -Sc --noconfirm;;
+pacman)
+    [ $# -ge 1 ] || die "pacman: nothing to do"
+    case $1 in pacman|/usr/bin/pacman) shift;; esac
+    case ${1:-} in -S*|-U*|-D*|-R*) ;; *) die "pacman: not allowed: ${1:-}";; esac
+    exec pacman "$@";;
+*)
+    die "unknown: $cmd";;
+esac

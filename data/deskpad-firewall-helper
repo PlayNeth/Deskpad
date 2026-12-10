@@ -1,0 +1,75 @@
+#!/bin/sh
+# deskpad-firewall-helper: the Firewall window's hands on ufw (run through pkexec: ufw is root's).
+#
+#   status                          "ufw status verbose", then "ufw status numbered", then the profiles
+#   enable | disable
+#   default incoming|outgoing allow|deny|reject
+#   logging off|low|medium|high
+#   rule ACTION DIR PORT PROTO FROM   ACTION allow|deny|reject|limit, DIR in|out, PORT a port, a range
+#                                   (5000:5010) or several (80,443), PROTO tcp|udp|any, FROM an address,
+#                                   a network (192.168.0.0/24) or any
+#   app ACTION NAME                 one of ufw's application profiles
+#   delete NUMBER                   a rule, by its number in "status numbered"
+#   reset                           everything back to how ufw comes
+set -eu
+case ${LC_ALL:-} in ?*) LANG=$LC_ALL; unset LC_ALL;; esac
+LC_COLLATE=C; LC_MESSAGES=C; LANGUAGE=C; export LANG LC_COLLATE LC_MESSAGES LANGUAGE   # (its words are read)
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; export PATH
+
+die() { echo "deskpad-firewall-helper: $*" >&2; exit 1; }
+command -v ufw >/dev/null 2>&1 || die "ufw isn't installed"
+[ $# -ge 1 ] || die "usage: status | enable | disable | default ... | logging ... | rule ... | app ... | delete N | reset"
+
+action_ok() { case $1 in allow|deny|reject|limit) ;; *) die "invalid action: $1";; esac; }
+
+cmd=$1; shift
+case $cmd in
+status)
+    ufw status verbose
+    echo "--numbered--"
+    ufw status numbered
+    echo "--apps--"
+    ufw app list 2>/dev/null || true
+    ;;
+enable) exec ufw --force enable;;
+disable) exec ufw disable;;
+default)
+    [ $# -eq 2 ] || die "default incoming|outgoing allow|deny|reject"
+    case $1 in incoming|outgoing) ;; *) die "invalid direction: $1";; esac
+    case $2 in allow|deny|reject) ;; *) die "invalid policy: $2";; esac
+    exec ufw default "$2" "$1"
+    ;;
+logging)
+    [ $# -eq 1 ] || die "logging off|low|medium|high"
+    case $1 in off|low|medium|high) ;; *) die "invalid level: $1";; esac
+    exec ufw logging "$1"
+    ;;
+rule)
+    [ $# -eq 5 ] || die "rule ACTION DIR PORT PROTO FROM"
+    action_ok "$1"
+    case $2 in in|out) ;; *) die "invalid direction: $2";; esac
+    case $3 in ''|*[!0-9:,]*) die "invalid port: $3";; esac
+    case $4 in tcp|udp|any) ;; *) die "invalid protocol: $4";; esac
+    case $5 in ''|*[!0-9A-Fa-f:./ny]*) die "invalid address: $5";; esac
+    # (a range or a list needs its protocol said: ufw's rule)
+    case $3 in *[:,]*) [ "$4" != any ] || die "a range or a list of ports needs tcp or udp";; esac
+    if [ "$4" = any ]; then
+        exec ufw "$1" "$2" from "$5" to any port "$3"
+    else
+        exec ufw "$1" "$2" from "$5" to any port "$3" proto "$4"
+    fi
+    ;;
+app)
+    [ $# -eq 2 ] || die "app ACTION NAME"
+    action_ok "$1"
+    case $2 in ''|-*|*[!A-Za-z0-9\ ._-]*) die "invalid profile name";; esac
+    exec ufw "$1" "$2"
+    ;;
+delete)
+    [ $# -eq 1 ] || die "delete NUMBER"
+    case $1 in ''|*[!0-9]*) die "invalid rule number";; esac
+    exec ufw --force delete "$1"
+    ;;
+reset) exec ufw --force reset;;
+*) die "unknown command: $cmd";;
+esac

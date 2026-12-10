@@ -1,0 +1,752 @@
+/* Bluetooth, through BlueZ's D-Bus API:
+ *   Bluetooth Devices: the paired devices, each connected or not; Connect, Disconnect, Remove, Properties;
+ *   Bluetooth on and off;
+ *   Add a Device: what's in range (the adapter looking while it's open), and Pair (then trusted and connected);
+ *   the agent: the questions pairing asks (does this number match? type the PIN), as dialogs.
+ * What BlueZ has (its ObjectManager's objects) is read again a moment after it says something changed. */
+#define _GNU_SOURCE
+#include "conn.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+#define BLUEZ "org.bluez"
+#define ADAPTER BLUEZ ".Adapter1"
+#define DEVICE BLUEZ ".Device1"
+#define AGENT_PATH "/org/deskpad/bluetooth/agent"
+#define MAX_BT 64
+
+typedef struct {
+	char path[128], name[128], address[24], icon[48];
+	int paired, connected, trusted, rssi, has_rssi;
+} BtDev;
+
+static char adapter[128];
+static int have_bluez, powered, discovering;
+static BtDev bdevs[MAX_BT];
+static int nbdevs;
+static BtSummary summary;
+static UiWindow *win, *add_w;
+static Widget *dev_list, *add_list, *power_c, *conn_b, *remove_b, *props_b, *add_b, *pair_b, *bt_tray, *add_status;
+static int add_idx[MAX_BT], nadd, pairing;
+
+/* ---------- reading ---------- */
+
+static void read_props(sd_bus_message *r, int is_adapter, BtDev *d)
+{
+	while (sd_bus_message_enter_container(r, 'e', "sv") > 0) {
+		const char *key, *contents;
+		char type;
+		if (sd_bus_message_read(r, "s", &key) < 0 || sd_bus_message_peek_type(r, &type, &contents) < 0)
+			break;
+		const char *s = NULL;
+		int b = 0;
+		int16_t n = 0;
+		if (!strcmp(contents, "s") || !strcmp(contents, "o")) {
+			sd_bus_message_read(r, "v", contents, &s);
+			if (!is_adapter && !strcmp(key, "Alias"))
+				snprintf(d->name, sizeof d->name, "%s", s);
+			else if (!is_adapter && !strcmp(key, "Address"))
+				snprintf(d->address, sizeof d->address, "%s", s);
+			else if (!is_adapter && !strcmp(key, "Icon"))
+				snprintf(d->icon, sizeof d->icon, "%s", s);
+		} else if (!strcmp(contents, "b")) {
+			sd_bus_message_read(r, "v", "b", &b);
+			if (is_adapter) {
+				if (!strcmp(key, "Powered"))
+					powered = b;
+				else if (!strcmp(key, "Discovering"))
+					discovering = b;
+			} else if (!strcmp(key, "Paired"))
+				d->paired = b;
+			else if (!strcmp(key, "Connected"))
+				d->connected = b;
+			else if (!strcmp(key, "Trusted"))
+				d->trusted = b;
+		} else if (!strcmp(contents, "n") && !is_adapter && !strcmp(key, "RSSI")) {
+			sd_bus_message_read(r, "v", "n", &n);
+			d->rssi = n, d->has_rssi = 1;
+		} else
+			sd_bus_message_skip(r, "v");
+		sd_bus_message_exit_container(r);
+	}
+}
+
+static int by_name(const void *a, const void *b)
+{
+	const BtDev *x = a, *y = b;
+	if (x->connected != y->connected)
+		return y->connected - x->connected;
+	return strcasecmp(x->name, y->name);
+}
+
+static void read_all(void)
+{
+	sd_bus *bus = bus_system();
+	sd_bus_message *r = NULL;
+	have_bluez = 0;
+	nbdevs = 0;
+	adapter[0] = 0;
+	powered = discovering = 0;
+	if (!bus || sd_bus_call_method(bus, BLUEZ, "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", NULL, &r,
+	                               "") < 0) {
+		sd_bus_message_unref(r);
+		return;
+	}
+	have_bluez = 1;
+	if (sd_bus_message_enter_container(r, 'a', "{oa{sa{sv}}}") > 0)
+		while (sd_bus_message_enter_container(r, 'e', "oa{sa{sv}}") > 0) {
+			const char *path;
+			sd_bus_message_read(r, "o", &path);
+			sd_bus_message_enter_container(r, 'a', "{sa{sv}}");
+			while (sd_bus_message_enter_container(r, 'e', "sa{sv}") > 0) {
+				const char *iface;
+				sd_bus_message_read(r, "s", &iface);
+				int is_adapter = !strcmp(iface, ADAPTER), is_dev = !strcmp(iface, DEVICE);
+				if ((is_adapter && !*adapter) || (is_dev && nbdevs < MAX_BT)) {
+					BtDev *d = is_dev ? &bdevs[nbdevs] : NULL;
+					if (d) {
+						memset(d, 0, sizeof *d);
+						snprintf(d->path, sizeof d->path, "%s", path);
+					} else
+						snprintf(adapter, sizeof adapter, "%s", path);   /* (the first adapter: the one used) */
+					sd_bus_message_enter_container(r, 'a', "{sv}");
+					read_props(r, is_adapter, d);
+					sd_bus_message_exit_container(r);
+					if (d) {
+						if (!*d->name)
+							snprintf(d->name, sizeof d->name, "%s", d->address);
+						nbdevs++;
+					}
+				} else
+					sd_bus_message_skip(r, "a{sv}");
+				sd_bus_message_exit_container(r);
+			}
+			sd_bus_message_exit_container(r);
+			sd_bus_message_exit_container(r);
+		}
+	sd_bus_message_unref(r);
+	bus_kick();
+	qsort(bdevs, (size_t)nbdevs, sizeof *bdevs, by_name);
+}
+
+static void summarize(void)
+{
+	memset(&summary, 0, sizeof summary);
+	summary.available = have_bluez && *adapter;
+	summary.powered = powered;
+	int k = 0;
+	char names[200] = "";
+	for (int i = 0; i < nbdevs; i++)
+		if (bdevs[i].connected) {
+			summary.connected++;
+			if (k++ < 3)
+				snprintf(names + strlen(names), sizeof names - strlen(names), "\n%s", bdevs[i].name);
+		}
+	if (!summary.available)
+		return;
+	if (!powered)
+		snprintf(summary.tip, sizeof summary.tip, "%s", _("Bluetooth is off"));
+	else if (summary.connected)
+		snprintf(summary.tip, sizeof summary.tip, P_("Bluetooth: %d device connected%s", "Bluetooth: %d devices connected%s",
+		                                             summary.connected), summary.connected, names);
+	else
+		snprintf(summary.tip, sizeof summary.tip, "%s", _("Bluetooth: no device connected"));
+}
+
+const BtSummary *bt_summary(void)
+{
+	return &summary;
+}
+
+/* ---------- the windows: filled again ---------- */
+
+/* what kind of device, from the icon name BlueZ gives it */
+static const char *kind_of(const BtDev *d)
+{
+	static const struct { const char *icon, *name; } kinds[] = {
+	    {"audio-headset", N_("Headset")}, {"audio-headphones", N_("Headphones")}, {"audio-card", N_("Speakers")},
+	    {"input-mouse", N_("Mouse")}, {"input-keyboard", N_("Keyboard")}, {"input-gaming", N_("Game controller")},
+	    {"input-tablet", N_("Tablet")}, {"phone", N_("Phone")}, {"computer", N_("Computer")},
+	    {"camera-video", N_("Camera")}, {"printer", N_("Printer")}, {"video-display", N_("Display")}};
+	for (size_t i = 0; i < sizeof kinds / sizeof *kinds; i++)
+		if (!strcmp(d->icon, kinds[i].icon))
+			return _(kinds[i].name);
+	return _("Device");
+}
+
+static void draw_bt_icon(Widget *wd, Surface *s)
+{
+	icon_at(s->pm, wd->x, wd->y, wd->icon_size, 1, 0, 0, 0);
+}
+
+static BtDev *chosen(void)
+{
+	static int idx[MAX_BT];
+	int n = 0, k = 0;
+	for (int i = 0; i < nbdevs; i++)
+		if (bdevs[i].paired)
+			idx[n++] = i;
+	k = dev_list ? dev_list->value : -1;
+	return k >= 0 && k < n ? &bdevs[idx[k]] : NULL;
+}
+
+static void fill_devs(void)
+{
+	if (!win)
+		return;
+	static char rows[MAX_BT][300];
+	const char *items[MAX_BT] = {0};
+	int n = 0;
+	char keep[128] = "";
+	BtDev *was = chosen();
+	if (was)
+		snprintf(keep, sizeof keep, "%s", was->path);
+	int sel = -1;
+	for (int i = 0; i < nbdevs; i++) {
+		const BtDev *d = &bdevs[i];
+		if (!d->paired)
+			continue;
+		snprintf(rows[n], sizeof rows[n], "%s\t%s\t%s", d->name, kind_of(d), d->connected ? _("Connected") : _("Paired"));
+		if (!strcmp(d->path, keep))
+			sel = n;
+		items[n] = rows[n];
+		n++;
+	}
+	ui_set_items(dev_list, items, n);
+	dev_list->value = sel >= 0 ? sel : n ? 0 : -1;
+	BtDev *d = chosen();
+	ui_set_text(conn_b, d && d->connected ? _("Disconnect") : _("Connect"));
+	conn_b->disabled = !d || !powered;
+	remove_b->disabled = props_b->disabled = !d;
+	add_b->disabled = !powered || !*adapter;
+	power_c->value = powered;
+	power_c->disabled = !*adapter;
+	ui_redraw(win);
+}
+
+static void fill_add(void)
+{
+	if (!add_w)
+		return;
+	static char rows[MAX_BT][300];
+	const char *items[MAX_BT] = {0};
+	char keep[128] = "";
+	if (add_list->value >= 0 && add_list->value < nadd)
+		snprintf(keep, sizeof keep, "%s", bdevs[add_idx[add_list->value]].path);
+	nadd = 0;
+	int sel = -1;
+	for (int i = 0; i < nbdevs; i++) {
+		const BtDev *d = &bdevs[i];
+		if (d->paired)
+			continue;
+		char sig[32] = "";
+		if (d->has_rssi)
+			snprintf(sig, sizeof sig, "%d dBm", d->rssi);
+		snprintf(rows[nadd], sizeof rows[nadd], "%s\t%s\t%s", d->name, kind_of(d), sig);
+		if (!strcmp(d->path, keep))
+			sel = nadd;
+		add_idx[nadd] = i;
+		items[nadd] = rows[nadd];
+		nadd++;
+	}
+	ui_set_items(add_list, items, nadd);
+	add_list->value = sel >= 0 ? sel : nadd ? 0 : -1;
+	pair_b->disabled = add_list->value < 0 || pairing;
+	ui_set_text(add_status, pairing ? _("Pairing...") : discovering ? _("Looking for devices...") : "");
+	ui_redraw(add_w);
+}
+
+static void refreshed(void *arg)
+{
+	(void)arg;
+	read_all();
+	summarize();
+	fill_devs();
+	fill_add();
+	tray_changed(TRAY_BT);
+}
+
+static void refresh_soon(void)
+{
+	ui_timer_cancel(refreshed, NULL);
+	ui_timer(250, refreshed, NULL);
+}
+
+static int bus_changed(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)m, (void)ud, (void)err;
+	refresh_soon();
+	return 0;
+}
+
+static void props_changed(void *arg)
+{
+	(void)arg;
+	refresh_soon();
+}
+
+static void done_msg(const char *error, void *arg)
+{
+	if (error) {
+		char t[600];
+		snprintf(t, sizeof t, _("It couldn't be done:\n%s"), error);
+		ui_message(arg ? (const char *)arg : _("Bluetooth Devices"), t);
+	}
+	refresh_soon();
+}
+
+void bt_set_power(int on)
+{
+	if (*adapter)
+		prop_set_b(BLUEZ, adapter, ADAPTER, "Powered", on, done_msg, NULL);
+}
+
+/* ---------- the agent: pairing's questions ---------- */
+
+static sd_bus_message *asking;   /* (the question waiting for an answer: replied to when it's given) */
+static UiWindow *ask_w;
+static Widget *ask_edit;
+static int ask_numeric;
+
+static const char *dev_label(const char *path)
+{
+	for (int i = 0; i < nbdevs; i++)
+		if (!strcmp(bdevs[i].path, path))
+			return bdevs[i].name;
+	return _("the device");
+}
+
+static void answer(int yes, const char *pin)
+{
+	if (!asking)
+		return;
+	sd_bus_message *m = asking;
+	asking = NULL;
+	if (!yes)
+		sd_bus_reply_method_errorf(m, "org.bluez.Error.Rejected", "Rejected");
+	else if (pin && ask_numeric)
+		sd_bus_reply_method_return(m, "u", (uint32_t)strtoul(pin, NULL, 10));
+	else if (pin)
+		sd_bus_reply_method_return(m, "s", pin);
+	else
+		sd_bus_reply_method_return(m, "");
+	sd_bus_message_unref(m);
+	bus_kick();
+}
+
+static void ask_gone(UiWindow *uw)
+{
+	(void)uw;
+	ask_w = NULL;
+	ask_edit = NULL;
+	answer(0, NULL);   /* (closed without an answer: no) */
+}
+
+static void ask_ok(Widget *w)
+{
+	(void)w;
+	answer(1, ask_edit ? ask_edit->text : NULL);
+	ui_close(ask_w);
+}
+
+static void ask_no(Widget *w)
+{
+	(void)w;
+	answer(0, NULL);
+	ui_close(ask_w);
+}
+
+/* a question from BlueZ: kept, and asked in a dialog (an edit for a PIN or passkey; else yes or no) */
+static int ask(sd_bus_message *m, const char *text, int edit, int numeric)
+{
+	if (asking)   /* (one at a time) */
+		return sd_bus_reply_method_errorf(m, "org.bluez.Error.Rejected", "Busy");
+	if (ask_w)
+		ui_close(ask_w);
+	asking = sd_bus_message_ref(m);
+	ask_numeric = numeric;
+	int W = 360, H = edit ? 160 : 130;
+	ask_w = ui_window(_("Bluetooth Pairing"), W, H, 1);
+	if (!ask_w) {
+		answer(0, NULL);
+		return 1;
+	}
+	ask_w->on_destroy = ask_gone;
+	ui_add(ask_w, UI_LABEL, 12, 12, W - 24, 48, text);
+	if (edit) {
+		ask_edit = ui_add(ask_w, UI_EDIT, 12, 66, W - 24, 21, "");
+		ask_w->focus = ask_edit;
+		ask_edit->on_activate = ask_ok;
+	}
+	Widget *ok = ui_add(ask_w, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, edit ? _("OK") : _("Yes"));
+	ok->is_default = 1;
+	ok->on_change = ask_ok;
+	Widget *no = ui_add(ask_w, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, edit ? _("Cancel") : _("No"));
+	no->is_cancel = 1;
+	no->on_change = ask_no;
+	ui_show(ask_w);
+	return 1;   /* (replied to later) */
+}
+
+static int a_release(sd_bus_message *m, void *ud, sd_bus_error *e)
+{
+	(void)ud, (void)e;
+	return sd_bus_reply_method_return(m, "");
+}
+
+static int a_pin(sd_bus_message *m, void *ud, sd_bus_error *e)
+{
+	(void)ud, (void)e;
+	const char *dev;
+	sd_bus_message_read(m, "o", &dev);
+	char t[300];
+	snprintf(t, sizeof t, _("Type the PIN for %s (often 0000 or 1234, or the one in its manual):"), dev_label(dev));
+	return ask(m, t, 1, 0);
+}
+
+static int a_passkey(sd_bus_message *m, void *ud, sd_bus_error *e)
+{
+	(void)ud, (void)e;
+	const char *dev;
+	sd_bus_message_read(m, "o", &dev);
+	char t[300];
+	snprintf(t, sizeof t, _("Type the passkey shown on %s:"), dev_label(dev));
+	return ask(m, t, 1, 1);
+}
+
+static int a_show_pin(sd_bus_message *m, void *ud, sd_bus_error *e)
+{
+	(void)ud, (void)e;
+	const char *dev, *pin;
+	sd_bus_message_read(m, "os", &dev, &pin);
+	char t[300];
+	snprintf(t, sizeof t, _("Type %s on %s, then press Enter on it."), pin, dev_label(dev));
+	ui_message(_("Bluetooth Pairing"), t);
+	return sd_bus_reply_method_return(m, "");
+}
+
+static int a_show_passkey(sd_bus_message *m, void *ud, sd_bus_error *e)
+{
+	(void)ud, (void)e;
+	const char *dev;
+	uint32_t key;
+	uint16_t entered;
+	sd_bus_message_read(m, "ouq", &dev, &key, &entered);
+	if (!entered) {   /* (BlueZ says it again as each digit's typed: once is enough) */
+		char t[300];
+		snprintf(t, sizeof t, _("Type %06u on %s, then press Enter on it."), key, dev_label(dev));
+		ui_message(_("Bluetooth Pairing"), t);
+	}
+	return sd_bus_reply_method_return(m, "");
+}
+
+static int a_confirm(sd_bus_message *m, void *ud, sd_bus_error *e)
+{
+	(void)ud, (void)e;
+	const char *dev;
+	uint32_t key;
+	sd_bus_message_read(m, "ou", &dev, &key);
+	char t[300];
+	snprintf(t, sizeof t, _("Does %s show the number %06u?"), dev_label(dev), key);
+	return ask(m, t, 0, 0);
+}
+
+static int a_authorize(sd_bus_message *m, void *ud, sd_bus_error *e)
+{
+	(void)ud, (void)e;
+	const char *dev;
+	sd_bus_message_read(m, "o", &dev);
+	char t[300];
+	snprintf(t, sizeof t, _("Pair with %s?"), dev_label(dev));
+	return ask(m, t, 0, 0);
+}
+
+static int a_service(sd_bus_message *m, void *ud, sd_bus_error *e)
+{
+	(void)ud, (void)e;
+	const char *dev, *uuid;
+	sd_bus_message_read(m, "os", &dev, &uuid);
+	for (int i = 0; i < nbdevs; i++)   /* (a paired device's: yes; another's: asked) */
+		if (!strcmp(bdevs[i].path, dev) && (bdevs[i].paired || bdevs[i].trusted))
+			return sd_bus_reply_method_return(m, "");
+	char t[300];
+	snprintf(t, sizeof t, _("%s wants to connect. Let it?"), dev_label(dev));
+	return ask(m, t, 0, 0);
+}
+
+static int a_cancel(sd_bus_message *m, void *ud, sd_bus_error *e)
+{
+	(void)ud, (void)e;
+	if (asking) {
+		sd_bus_message_unref(asking);
+		asking = NULL;
+	}
+	if (ask_w)
+		ui_close(ask_w);
+	return sd_bus_reply_method_return(m, "");
+}
+
+static const sd_bus_vtable agent_vt[] = {
+    SD_BUS_VTABLE_START(0),
+    SD_BUS_METHOD("Release", "", "", a_release, 0),
+    SD_BUS_METHOD("RequestPinCode", "o", "s", a_pin, 0),
+    SD_BUS_METHOD("DisplayPinCode", "os", "", a_show_pin, 0),
+    SD_BUS_METHOD("RequestPasskey", "o", "u", a_passkey, 0),
+    SD_BUS_METHOD("DisplayPasskey", "ouq", "", a_show_passkey, 0),
+    SD_BUS_METHOD("RequestConfirmation", "ou", "", a_confirm, 0),
+    SD_BUS_METHOD("RequestAuthorization", "o", "", a_authorize, 0),
+    SD_BUS_METHOD("AuthorizeService", "os", "", a_service, 0),
+    SD_BUS_METHOD("Cancel", "", "", a_cancel, 0),
+    SD_BUS_VTABLE_END};
+
+static void bt_agent_start(void)
+{
+	sd_bus *b = bus_system();
+	if (!b || sd_bus_add_object_vtable(b, NULL, AGENT_PATH, BLUEZ ".Agent1", agent_vt, NULL) < 0)
+		return;
+	/* (the default agent: pairing's questions come here, whoever started it) */
+	if (sd_bus_call_method(b, BLUEZ, "/org/bluez", BLUEZ ".AgentManager1", "RegisterAgent", NULL, NULL, "os", AGENT_PATH,
+	                       "KeyboardDisplay") >= 0)
+		sd_bus_call_method(b, BLUEZ, "/org/bluez", BLUEZ ".AgentManager1", "RequestDefaultAgent", NULL, NULL, "o",
+		                   AGENT_PATH);
+	bus_kick();
+}
+
+void bt_start(void)
+{
+	static int started;
+	if (started)
+		return;
+	started = 1;
+	sd_bus *b = bus_system();
+	if (!b)
+		return;
+	sd_bus_match_signal(b, NULL, BLUEZ, "/", "org.freedesktop.DBus.ObjectManager", "InterfacesAdded", bus_changed, NULL);
+	sd_bus_match_signal(b, NULL, BLUEZ, "/", "org.freedesktop.DBus.ObjectManager", "InterfacesRemoved", bus_changed, NULL);
+	bus_on_changed(BLUEZ, NULL, ADAPTER, props_changed, NULL);
+	bus_on_changed(BLUEZ, NULL, DEVICE, props_changed, NULL);
+	read_all();
+	summarize();
+	if (have_bluez)
+		bt_agent_start();
+}
+
+/* ---------- Bluetooth Devices ---------- */
+
+static void close_clicked(Widget *w)
+{
+	ui_close(w->win);
+}
+
+static void win_gone(UiWindow *uw)
+{
+	(void)uw;
+	win = NULL;
+	dev_list = NULL;
+}
+
+static void conn_clicked(Widget *w)
+{
+	(void)w;
+	BtDev *d = chosen();
+	if (d)
+		bus_call_async(BLUEZ, d->path, DEVICE, d->connected ? "Disconnect" : "Connect", done_msg, NULL, "");
+}
+
+static char removing[128];
+
+static void remove_answered(int yes, void *arg)
+{
+	(void)arg;
+	if (yes && *adapter && *removing)
+		bus_call_async(BLUEZ, adapter, ADAPTER, "RemoveDevice", done_msg, NULL, "o", removing);
+}
+
+static void remove_clicked(Widget *w)
+{
+	(void)w;
+	BtDev *d = chosen();
+	if (!d)
+		return;
+	char t[300];
+	snprintf(t, sizeof t, _("Remove %s? To use it again, it has to be paired again."), d->name);
+	snprintf(removing, sizeof removing, "%s", d->path);
+	ui_confirm(_("Bluetooth Devices"), t, "dialog-question", _("Yes"), _("No"), remove_answered, NULL);
+}
+
+static void props_clicked(Widget *w)
+{
+	(void)w;
+	BtDev *d = chosen();
+	if (!d)
+		return;
+	char t[600];
+	snprintf(t, sizeof t, _("%s\n\nType: %s\nAddress: %s\nStatus: %s\nTrusted: %s"), d->name, kind_of(d), d->address,
+	         d->connected ? _("Connected") : _("Paired"), d->trusted ? _("Yes") : _("No"));
+	ui_message(_("Bluetooth Devices"), t);
+}
+
+static void power_toggled(Widget *w)
+{
+	bt_set_power(w->value);
+}
+
+static void picked(Widget *w)
+{
+	(void)w;
+	fill_devs();
+}
+
+static void add_clicked(Widget *w)
+{
+	(void)w;
+	bt_add_open();
+}
+
+static void bt_tray_toggled(Widget *w)
+{
+	tray_icon_set(TRAY_BT, w->value);
+}
+
+void bt_window_open(void)
+{
+	if (win) {
+		XRaiseWindow(ui_display(), win->xwin);
+		return;
+	}
+	int W = 460, H = 360;
+	win = ui_window(_("Bluetooth Devices"), W, H, 1);
+	if (!win)
+		return;
+	win->on_destroy = win_gone;
+	power_c = ui_add(win, UI_CHECK, 12, 12, 200, 18, _("Bluetooth on"));
+	power_c->on_change = power_toggled;
+	dev_list = ui_add(win, UI_LIST, 12, 38, W - 24, H - 38 - 112, "");
+	dev_list->view = UI_VIEW_DETAILS;
+	dev_list->full_row = 1;
+	dev_list->sort_col = -1;
+	dev_list->draw = draw_bt_icon;
+	const char *const cols[] = {_("Name"), _("Type"), _("Status")};
+	const int widths[] = {200, 110, W - 24 - 20 - 310}, right[] = {0, 0, 0};
+	ui_list_columns(dev_list, cols, widths, right, 3);
+	dev_list->on_change = picked;
+	dev_list->on_activate = conn_clicked;
+	int y = H - 66 - 28;
+	add_b = ui_add(win, UI_BUTTON, 12, y, 86, 23, _("Add..."));
+	add_b->on_change = add_clicked;
+	remove_b = ui_add(win, UI_BUTTON, 104, y, 86, 23, _("Remove"));
+	remove_b->on_change = remove_clicked;
+	conn_b = ui_add(win, UI_BUTTON, 196, y, 86, 23, _("Connect"));
+	conn_b->on_change = conn_clicked;
+	props_b = ui_add(win, UI_BUTTON, W - 12 - 86, y, 86, 23, _("Properties"));
+	props_b->on_change = props_clicked;
+	bt_tray = ui_add(win, UI_CHECK, 12, y + 34, W - 24, 18, _("Show the Bluetooth icon on the taskbar"));
+	bt_tray->value = tray_icon_on(TRAY_BT);
+	bt_tray->on_change = bt_tray_toggled;
+	Widget *c = ui_add(win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
+	c->is_cancel = 1;
+	c->on_change = close_clicked;
+	read_all();
+	summarize();
+	if (!have_bluez)
+		ui_add(win, UI_LABEL, 12, H - 32, W - 110, 16, _("The Bluetooth service (bluetoothd) isn't running."));
+	else if (!*adapter)
+		ui_add(win, UI_LABEL, 12, H - 32, W - 110, 16, _("No Bluetooth adapter was found."));
+	fill_devs();
+	win->focus = dev_list;
+	ui_show(win);
+}
+
+/* ---------- Add a Device ---------- */
+
+static char paired_path[128];
+
+static void connected_after(const char *error, void *arg)
+{
+	(void)error, (void)arg;
+	refresh_soon();
+}
+
+static void paired(const char *error, void *arg)
+{
+	(void)arg;
+	pairing = 0;
+	if (error) {
+		char t[600];
+		snprintf(t, sizeof t, _("Pairing didn't work:\n%s"), error);
+		ui_message(_("Add a Device"), t);
+		refresh_soon();
+		return;
+	}
+	/* (trusted, so it can come back by itself; and connected now) */
+	prop_set_b(BLUEZ, paired_path, DEVICE, "Trusted", 1, NULL, NULL);
+	bus_call_async(BLUEZ, paired_path, DEVICE, "Connect", connected_after, NULL, "");
+	if (add_w)
+		ui_close(add_w);
+	bt_window_open();
+	refresh_soon();
+}
+
+static void pair_clicked(Widget *w)
+{
+	(void)w;
+	int i = add_list->value;
+	if (i < 0 || i >= nadd || pairing)
+		return;
+	snprintf(paired_path, sizeof paired_path, "%s", bdevs[add_idx[i]].path);
+	if (bus_call_async(BLUEZ, paired_path, DEVICE, "Pair", paired, NULL, "") >= 0) {
+		pairing = 1;
+		fill_add();
+	}
+}
+
+static void add_gone(UiWindow *uw)
+{
+	(void)uw;
+	add_w = NULL;
+	if (*adapter)   /* (no more looking: it costs the adapter's time and power) */
+		bus_call_async(BLUEZ, adapter, ADAPTER, "StopDiscovery", NULL, NULL, "");
+}
+
+void bt_add_open(void)
+{
+	if (add_w) {
+		XRaiseWindow(ui_display(), add_w->xwin);
+		return;
+	}
+	read_all();
+	summarize();
+	if (!*adapter || !powered) {
+		ui_message(_("Add a Device"), !*adapter ? _("No Bluetooth adapter was found.") : _("Turn Bluetooth on first."));
+		return;
+	}
+	int W = 420, H = 340;
+	add_w = ui_window(_("Add a Device"), W, H, 1);
+	if (!add_w)
+		return;
+	add_w->on_destroy = add_gone;
+	ui_add(add_w, UI_LABEL, 12, 12, W - 24, 30, _("Put the device in pairing mode (see its manual), then choose it "
+	                                              "below and click Pair."));
+	add_list = ui_add(add_w, UI_LIST, 12, 46, W - 24, H - 46 - 80, "");
+	add_list->view = UI_VIEW_DETAILS;
+	add_list->full_row = 1;
+	add_list->sort_col = -1;
+	add_list->draw = draw_bt_icon;
+	const char *const cols[] = {_("Name"), _("Type"), _("Signal")};
+	const int widths[] = {190, 110, W - 24 - 20 - 300}, right[] = {0, 0, 1};
+	ui_list_columns(add_list, cols, widths, right, 3);
+	add_list->on_activate = pair_clicked;
+	add_status = ui_add(add_w, UI_LABEL, 12, H - 64, W - 24 - 96, 16, "");
+	pair_b = ui_add(add_w, UI_BUTTON, W - 12 - 86, H - 68, 86, 23, _("Pair"));
+	pair_b->on_change = pair_clicked;
+	Widget *c = ui_add(add_w, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
+	c->is_cancel = 1;
+	c->on_change = close_clicked;
+	bus_call_async(BLUEZ, adapter, ADAPTER, "StartDiscovery", NULL, NULL, "");
+	fill_add();
+	add_w->focus = add_list;
+	ui_show(add_w);
+}

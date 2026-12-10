@@ -1,0 +1,627 @@
+/* deskpad-lock: the locked screen and the screen savers, as Windows 2000 had them.
+ *   deskpad-lock                         the computer locked: "Computer Locked", until your password unlocks it
+ *   deskpad-lock --saver NAME [--no-password]
+ *                                        a screen saver, until a key or the mouse; it asks for the password
+ *                                        first when [screensaver] password is set (Deskpad starts it when idle)
+ *   deskpad-lock --preview NAME WINDOW   a screen saver drawn in another program's window (Display Properties)
+ *
+ * One runs at a time (the _DESKPAD_LOCK selection): locking while a screen saver runs makes that one ask for the
+ * password. The keyboard and the pointer are held while it's up, so nothing else hears them; the password is
+ * checked by PAM (/etc/pam.d/deskpad-lock), in a child, so the screen keeps drawing meanwhile.
+ * DESKPAD_MARQUEE: the marquee's text. */
+#include "lock.h"
+#include "config.h"
+#include "i18n.h"
+#include "ui.h"
+
+#include <X11/Xatom.h>
+#include <X11/extensions/Xrandr.h>
+#include <X11/extensions/dpms.h>
+#include <X11/keysym.h>
+#include <errno.h>
+#include <poll.h>
+#include <pwd.h>
+#include <security/pam_appl.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+
+#define FRAME_MS 33
+#define DW 410
+#define DH 226
+
+enum { M_SAVER, M_LOCKED, M_UNLOCK };
+static int mode, locked, saver = -1;
+static Display *dpy;
+static UiWindow *cover, *dlg;
+static Widget *canvas, *pw_edit, *status, *ok_b, *cancel_b;
+static Atom a_lock;
+static int grabbed, start_x = -1, start_y, scr_w, scr_h;
+static int mon_x, mon_y, mon_w, mon_h;   /* (the main screen's: the dialogs go in its middle) */
+static int rr_event = -1;
+static long last_input;
+static char user[64], who[160];
+static RGB desk = {58, 110, 165};
+static BFont *bold;
+/* the password being checked: the child, and the pipe it answers on */
+static pid_t checker;
+static int check_fd = -1;
+
+static long now_ms(void)
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
+}
+
+/* ---- the password, through PAM ---- */
+
+static const char *pam_password;
+
+static int conv(int n, const struct pam_message **msg, struct pam_response **resp, void *data)
+{
+	(void)data;
+	struct pam_response *r = calloc((size_t)n, sizeof *r);
+	if (!r)
+		return PAM_BUF_ERR;
+	for (int i = 0; i < n; i++)
+		if (msg[i]->msg_style == PAM_PROMPT_ECHO_OFF || msg[i]->msg_style == PAM_PROMPT_ECHO_ON)
+			r[i].resp = strdup(pam_password);   /* (PAM frees them) */
+	*resp = r;
+	return PAM_SUCCESS;
+}
+
+static int pam_check(const char *password)
+{
+	/* (no service of our own installed: login's, which every system has; never "other", which says no) */
+	const char *service = access("/etc/pam.d/deskpad-lock", R_OK) == 0 ? "deskpad-lock"
+	                    : access("/usr/lib/pam.d/deskpad-lock", R_OK) == 0 ? "deskpad-lock" : "login";
+	pam_password = password;
+	struct pam_conv c = {conv, NULL};
+	pam_handle_t *h = NULL;
+	int r = pam_start(service, user, &c, &h);
+	if (r == PAM_SUCCESS)
+		r = pam_authenticate(h, 0);
+	if (r == PAM_SUCCESS)
+		pam_setcred(h, PAM_REFRESH_CRED);   /* (Kerberos tickets and the like; it doesn't matter if it can't) */
+	pam_end(h, r);
+	return r == PAM_SUCCESS;
+}
+
+static void unlocked(void)
+{
+	ui_quit();
+}
+
+static void check_done(void *arg)
+{
+	(void)arg;
+	char ok = 0;
+	if (read(check_fd, &ok, 1) != 1)
+		ok = 0;
+	ui_unwatch(check_fd);
+	close(check_fd);
+	check_fd = -1;
+	waitpid(checker, NULL, 0);
+	checker = 0;
+	if (ok == 1) {
+		unlocked();
+		return;
+	}
+	if (!dlg)
+		return;
+	ui_set_text(status, _("The password is incorrect. Letters in passwords must be typed using the correct case."));
+	ui_set_text(pw_edit, "");
+	pw_edit->disabled = ok_b->disabled = cancel_b->disabled = 0;
+	dlg->focus = pw_edit;
+	ui_redraw(dlg);
+	last_input = now_ms();
+}
+
+static void ok_clicked(Widget *w)
+{
+	(void)w;
+	if (checker)
+		return;
+	int fds[2];
+	if (pipe(fds) != 0)
+		return;
+	pid_t p = fork();
+	if (p == 0) {
+		close(fds[0]);
+		char ok = (char)pam_check(pw_edit->text);
+		_exit(write(fds[1], &ok, 1) == 1 ? 0 : 1);
+	}
+	explicit_bzero(pw_edit->text, sizeof pw_edit->text);   /* (the child has its copy) */
+	close(fds[1]);
+	if (p < 0) {
+		close(fds[0]);
+		return;
+	}
+	checker = p, check_fd = fds[0];
+	ui_watch(check_fd, check_done, NULL);
+	ui_set_text(status, _("Checking the password..."));
+	pw_edit->disabled = ok_b->disabled = cancel_b->disabled = 1;
+	ui_redraw(dlg);
+}
+
+/* ---- the screen ---- */
+
+static void padlock(Drawable d, int x, int y)
+{
+	const RGB gold = {230, 190, 60}, dark = {150, 110, 20}, steel = {160, 160, 168};
+	fill(d, x + 8, y + 2, 16, 3, steel);
+	fill(d, x + 6, y + 4, 4, 12, steel);
+	fill(d, x + 22, y + 4, 4, 12, steel);
+	line(d, x + 6, y + 4, x + 6, y + 15, C_DKSHADOW);
+	line(d, x + 25, y + 4, x + 25, y + 15, C_SHADOW);
+	fill(d, x + 3, y + 14, 26, 16, gold);
+	line(d, x + 3, y + 14, x + 28, y + 14, (RGB){255, 230, 140});
+	line(d, x + 28, y + 15, x + 28, y + 29, dark);
+	line(d, x + 3, y + 29, x + 28, y + 29, dark);
+	fill(d, x + 15, y + 19, 3, 3, C_DKSHADOW);
+	fill(d, x + 16, y + 22, 1, 4, C_DKSHADOW);
+}
+
+/* a window drawn as Windows' (no window manager frames it: it's over everything) */
+static void frame(Surface *s, int x, int y, int w, int h, const char *title)
+{
+	fill(s->pm, x, y, w, h, C_FACE);
+	bevel(s->pm, x, y, w, h, BEVEL_WINDOW);
+	gradient(s, x + 3, y + 3, w - 6, 18, C_ACTIVE1, C_ACTIVE2, 0);
+	font_draw_fit(bold, s, x + 7, y + 3 + (18 + font_ascent(bold) - 3) / 2, w - 14, C_CAPTEXT, title);
+}
+
+/* the lines of a text that fit in w (at most max), into buf (NUL-separated) */
+static int wrap(BFont *f, const char *t, int w, char *buf, size_t n, const char **lines, int max)
+{
+	snprintf(buf, n, "%s", t);
+	int k = 0;
+	char *p = buf;
+	while (*p && k < max) {
+		char *brk = NULL, *q = p;
+		while (*q && *q != '\n') {
+			char *e = strchr(q, ' ');
+			char *end = e && (!strchr(q, '\n') || e < strchr(q, '\n')) ? e : q + strcspn(q, "\n");
+			if (font_width(f, p, (int)(end - p)) > w && brk)
+				break;
+			brk = end;
+			q = *end == ' ' ? end + 1 : end;
+		}
+		char *end = brk ? brk : q;
+		lines[k++] = p;
+		p = *end ? end + 1 : end;
+		*end = 0;
+	}
+	return k;
+}
+
+static void draw_locked(Surface *s)
+{
+	fill(s->pm, 0, 0, scr_w, scr_h, desk);
+	if (mode != M_LOCKED)
+		return;
+	BFont *f = ui_font(0);
+	char buf[1024], text[600];
+	snprintf(text, sizeof text, "%s\n\n%s\n\n%s", _("This computer is in use and has been locked."), who,
+	         _("Press any key to unlock this computer."));
+	const char *lines[12];
+	int w = DW, n = wrap(f, text, w - 70, buf, sizeof buf, lines, 12), lh = font_height(f);
+	int h = 34 + (n * lh > 32 ? n * lh : 32) + 22, x = mon_x + (mon_w - w) / 2, y = mon_y + (mon_h - h) / 2;
+	frame(s, x, y, w, h, _("Computer Locked"));
+	padlock(s->pm, x + 14, y + 34);
+	for (int i = 0; i < n; i++)
+		font_draw(f, s, x + 58, y + 34 + font_ascent(f) + i * lh, C_TEXT, lines[i], -1);
+}
+
+static void draw_canvas(Widget *wd, Surface *s)
+{
+	(void)wd;
+	if (mode == M_SAVER)
+		saver_frame(s);
+	else
+		draw_locked(s);
+}
+
+/* is the monitor off (DPMS)? asked once a second at most */
+static int have_dpms = -1;
+
+static int monitor_off(void)
+{
+	static long asked;
+	static int off;
+	long now = now_ms();
+	if (now - asked < 1000)
+		return off;
+	asked = now;
+	int ev, err;
+	if (have_dpms < 0)
+		have_dpms = DPMSQueryExtension(dpy, &ev, &err) && DPMSCapable(dpy);
+	CARD16 level;
+	BOOL on;
+	off = have_dpms && DPMSInfo(dpy, &level, &on) && on && level != DPMSModeOn;
+	return off;
+}
+
+static void tick(void *arg)
+{
+	(void)arg;
+	if (mode == M_SAVER && saver > S_BLANK && !monitor_off())   /* (nothing drawn for a monitor that's off) */
+		ui_damage(canvas);
+	ui_timer(FRAME_MS, tick, NULL);
+}
+
+static void show_unlock(void);
+static void back_to_saver(void *arg);
+
+/* where the pointer is: moving it a few pixels from there wakes the screen saver */
+static void pointer_here(void)
+{
+	Window r, ch;
+	int wx, wy;
+	unsigned mask;
+	if (!XQueryPointer(dpy, DefaultRootWindow(dpy), &r, &ch, &start_x, &start_y, &wx, &wy, &mask))
+		start_x = -1;
+}
+
+static void set_mode(int m)
+{
+	mode = m;
+	ui_timer_cancel(back_to_saver, NULL);
+	if (m == M_LOCKED && saver >= 0)
+		ui_timer(60000, back_to_saver, NULL);   /* (left alone: the screen saver again) */
+	ui_damage(canvas);
+}
+
+static void back_to_saver(void *arg)
+{
+	(void)arg;
+	if (mode == M_LOCKED && now_ms() - last_input >= 59000) {
+		saver_start(dpy, saver, scr_w, scr_h);
+		pointer_here();
+		set_mode(M_SAVER);
+	} else if (mode == M_LOCKED)
+		ui_timer(5000, back_to_saver, NULL);
+}
+
+static void dlg_gone(UiWindow *uw)
+{
+	(void)uw;
+	dlg = NULL;
+}
+
+static void close_unlock(void)
+{
+	if (checker)
+		return;   /* (until the answer comes) */
+	if (dlg) {
+		explicit_bzero(pw_edit->text, sizeof pw_edit->text);
+		ui_close(dlg);
+	}
+	XSetInputFocus(dpy, cover->xwin, RevertToParent, CurrentTime);
+	set_mode(M_LOCKED);
+}
+
+static void cancel_clicked(Widget *w)
+{
+	(void)w;
+	close_unlock();
+}
+
+static void draw_dlg_back(Widget *wd, Surface *s)
+{
+	frame(s, 0, 0, wd->w, wd->h, _("Unlock Computer"));
+	padlock(s->pm, 14, 34);
+}
+
+/* idle in the dialog: it goes, the password with it */
+static void dlg_idle(void *arg)
+{
+	(void)arg;
+	if (!dlg)
+		return;
+	if (!checker && now_ms() - last_input > 30000)
+		close_unlock();
+	else
+		ui_timer(2000, dlg_idle, NULL);
+}
+
+static int dlg_key(UiWindow *uw, KeySym sym, unsigned state)
+{
+	(void)uw, (void)state;
+	last_input = now_ms();
+	if (sym == XK_Escape) {
+		close_unlock();
+		return 1;
+	}
+	return 0;
+}
+
+static void show_unlock(void)
+{
+	if (dlg)
+		return;
+	dlg = ui_window(_("Unlock Computer"), DW, DH, 1);
+	if (!dlg)
+		return;
+	XSetWindowAttributes a = {.override_redirect = True};
+	XChangeWindowAttributes(dpy, dlg->xwin, CWOverrideRedirect, &a);
+	XMoveWindow(dpy, dlg->xwin, mon_x + (mon_w - DW) / 2, mon_y + (mon_h - DH) / 2);
+	dlg->on_destroy = dlg_gone;
+	dlg->on_key = dlg_key;
+	dlg->on_close = NULL;
+	Widget *back = ui_add(dlg, UI_CUSTOM, 0, 0, DW, DH, "");
+	back->draw = draw_dlg_back;
+	char t[400];
+	snprintf(t, sizeof t, "%s\n%s", _("This computer is in use and has been locked."), who);
+	ui_add(dlg, UI_LABEL, 58, 34, DW - 70, 44, t);
+	BFont *f = ui_font(0);   /* (the fields after the longer label, in whatever language) */
+	int lw = font_width(f, _("User name:"), -1), l2 = font_width(f, _("Password:"), -1);
+	lw = (lw > l2 ? lw : l2) + 10;
+	ui_add(dlg, UI_LABEL, 58, 90, lw, 16, _("User name:"));
+	Widget *u = ui_add(dlg, UI_EDIT, 58 + lw, 86, DW - 70 - lw, 21, user);
+	u->disabled = 1;
+	ui_add(dlg, UI_LABEL, 58, 118, lw, 16, _("Password:"));
+	pw_edit = ui_add(dlg, UI_EDIT, 58 + lw, 114, DW - 70 - lw, 21, "");
+	pw_edit->password = 1;
+	pw_edit->on_activate = ok_clicked;
+	status = ui_add(dlg, UI_LABEL, 58, 144, DW - 70, 32, "");
+	ok_b = ui_add(dlg, UI_BUTTON, DW - 12 - 75 - 6 - 75, DH - 35, 75, 23, _("OK"));
+	ok_b->is_default = 1;
+	ok_b->on_change = ok_clicked;
+	cancel_b = ui_add(dlg, UI_BUTTON, DW - 12 - 75, DH - 35, 75, 23, _("Cancel"));
+	cancel_b->is_cancel = 1;
+	cancel_b->on_change = cancel_clicked;
+	dlg->focus = pw_edit;
+	ui_show(dlg);
+	XSetInputFocus(dpy, dlg->xwin, RevertToParent, CurrentTime);
+	last_input = now_ms();
+	ui_timer(2000, dlg_idle, NULL);
+}
+
+/* a key, a click, the mouse moved: back from the screen saver, or on to the password */
+static void woken(void)
+{
+	last_input = now_ms();
+	if (mode == M_UNLOCK)
+		return;
+	/* the monitor on, whatever happened meanwhile (input should do it, but a driver may not) */
+	CARD16 level;
+	BOOL on;
+	if (have_dpms > 0 && DPMSInfo(dpy, &level, &on) && on && level != DPMSModeOn)
+		DPMSForceLevel(dpy, DPMSModeOn);
+	XResetScreenSaver(dpy);
+	if (!locked) {
+		ui_quit();
+		return;
+	}
+	set_mode(M_UNLOCK);
+	show_unlock();
+}
+
+/* held: nothing else hears the keyboard or the pointer while it's up (again until it works: a menu that's
+   open holds them for a moment) */
+static void grab(void *arg)
+{
+	(void)arg;
+	if (grabbed != 3) {
+		if (!(grabbed & 1) && XGrabKeyboard(dpy, cover->xwin, True, GrabModeAsync, GrabModeAsync, CurrentTime) == GrabSuccess)
+			grabbed |= 1;
+		if (!(grabbed & 2) &&
+		    XGrabPointer(dpy, cover->xwin, True, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,
+		                 GrabModeAsync, None, None, CurrentTime) == GrabSuccess)
+			grabbed |= 2;
+	}
+	/* (over everything: notifications and menus that came up since too) */
+	XRaiseWindow(dpy, cover->xwin);
+	if (dlg)
+		XRaiseWindow(dpy, dlg->xwin);
+	ui_timer(grabbed == 3 ? 1000 : 100, grab, NULL);
+}
+
+/* the screen's size, and the main monitor's place in it */
+static void measure(void)
+{
+	ui_screen_size(&scr_w, &scr_h);
+	mon_x = mon_y = 0, mon_w = scr_w, mon_h = scr_h;
+	int nm = 0;
+	XRRMonitorInfo *mons = XRRGetMonitors(dpy, DefaultRootWindow(dpy), True, &nm);
+	for (int i = 0; mons && i < nm; i++)
+		if (i == 0 || mons[i].primary)
+			mon_x = mons[i].x, mon_y = mons[i].y, mon_w = mons[i].width, mon_h = mons[i].height;
+	if (mons)
+		XRRFreeMonitors(mons);
+}
+
+/* the screen changed (a monitor that went to sleep and came back can change it): still all of it covered,
+   the dialog in the main monitor's middle */
+static void screen_changed(void)
+{
+	measure();
+	XMoveResizeWindow(dpy, cover->xwin, 0, 0, (unsigned)scr_w, (unsigned)scr_h);
+	canvas->w = scr_w, canvas->h = scr_h;
+	if (mode == M_SAVER && saver >= 0)
+		saver_start(dpy, saver, scr_w, scr_h);
+	if (dlg)
+		XMoveWindow(dpy, dlg->xwin, mon_x + (mon_w - DW) / 2, mon_y + (mon_h - DH) / 2);
+	ui_damage(canvas);
+}
+
+static int hook(XEvent *e)
+{
+	if (rr_event >= 0 && e->type == rr_event + RRScreenChangeNotify) {
+		XRRUpdateConfiguration(e);
+		screen_changed();
+		return 1;
+	}
+	if (e->type == ClientMessage && e->xclient.message_type == a_lock) {
+		locked = 1;   /* (someone locked the computer while the screen saver was up) */
+		return 1;
+	}
+	if (e->type == SelectionClear && e->xselectionclear.selection == a_lock)
+		return 1;   /* (still ours to hold: whoever took it didn't ask) */
+	int ours_cover = cover && e->xany.window == cover->xwin;
+	if (e->type == MotionNotify && ours_cover) {
+		int x = e->xmotion.x_root, y = e->xmotion.y_root;
+		if (start_x < 0)
+			start_x = x, start_y = y;
+		else if (abs(x - start_x) > 6 || abs(y - start_y) > 6)
+			woken();
+		return 1;
+	}
+	if ((e->type == ButtonPress || e->type == KeyPress) && (ours_cover || mode != M_UNLOCK)) {
+		if (mode == M_UNLOCK && dlg)   /* (the dialog lost the focus somehow: it gets it back) */
+			XSetInputFocus(dpy, dlg->xwin, RevertToParent, CurrentTime);
+		woken();
+		return 1;
+	}
+	return 0;
+}
+
+/* ---- the preview: a screen saver in Display Properties' little monitor ---- */
+
+static int preview_gone;
+
+static int preview_error(Display *d, XErrorEvent *e)
+{
+	(void)d, (void)e;
+	preview_gone = 1;   /* (its window went: Display Properties closed) */
+	return 0;
+}
+
+static int preview(const char *name, const char *id)
+{
+	Window w = (Window)strtoul(id, NULL, 0);
+	int which = saver_find(name);
+	if (!w || which < 0)
+		return 2;
+	XSetErrorHandler(preview_error);
+	XWindowAttributes wa;
+	if (!XGetWindowAttributes(dpy, w, &wa))
+		return 1;
+	XSelectInput(dpy, w, StructureNotifyMask);
+	Surface s = {0};
+	surface_ensure(&s, wa.width, wa.height);
+	saver_start(dpy, which, wa.width, wa.height);
+	while (!preview_gone) {
+		while (XPending(dpy)) {
+			XEvent e;
+			XNextEvent(dpy, &e);
+			if (e.type == DestroyNotify)
+				return 0;
+		}
+		saver_frame(&s);
+		XCopyArea(dpy, s.pm, w, draw_gc(), 0, 0, (unsigned)wa.width, (unsigned)wa.height, 0, 0);
+		XSync(dpy, False);
+		struct pollfd p = {ConnectionNumber(dpy), POLLIN, 0};
+		poll(&p, 1, which == S_BLANK ? 1000 : FRAME_MS);
+	}
+	return 0;
+}
+
+int main(int argc, char **argv)
+{
+	const char *saver_name = NULL, *preview_id = NULL;
+	int no_password = 0;
+	for (int i = 1; i < argc; i++) {
+		if (!strcmp(argv[i], "--saver") && i + 1 < argc)
+			saver_name = argv[++i];
+		else if (!strcmp(argv[i], "--preview") && i + 2 < argc)
+			saver_name = argv[i + 1], preview_id = argv[i + 2], i += 2;
+		else if (!strcmp(argv[i], "--no-password"))
+			no_password = 1;
+		else {
+			fprintf(stderr, "usage: deskpad-lock [--saver NAME [--no-password] | --preview NAME WINDOW]\n");
+			return 2;
+		}
+	}
+	signal(SIGPIPE, SIG_IGN);
+	ui_set_class("deskpad-lock");
+	if (ui_init()) {
+		fprintf(stderr, "deskpad-lock: can't open the display\n");
+		return 1;
+	}
+	dpy = ui_display();
+	if (preview_id)
+		return preview(saver_name, preview_id);
+
+	char path[1024];
+	config_path(path, sizeof path, "deskpad.conf");
+	Config *c = config_load(path);
+	unsigned r, g, b;
+	if (sscanf(config_get(c, "desktop", "color", ""), "#%2x%2x%2x", &r, &g, &b) == 3)
+		desk = (RGB){(unsigned char)r, (unsigned char)g, (unsigned char)b};
+	if (!getenv("DESKPAD_MARQUEE"))
+		setenv("DESKPAD_MARQUEE", config_get(c, "screensaver", "marquee_text", "Deskpad"), 1);
+	if (saver_name) {
+		saver = saver_find(saver_name);
+		if (saver < 0) {
+			fprintf(stderr, "deskpad-lock: no screen saver called %s\n", saver_name);
+			config_free(c);
+			return 2;
+		}
+		locked = !no_password && config_bool(c, "screensaver", "password", 0);
+		mode = M_SAVER;
+	} else {
+		locked = 1;
+		mode = M_LOCKED;
+		saver = saver_find(config_get(c, "screensaver", "name", "none"));   /* (after a minute, while locked) */
+	}
+	config_free(c);
+
+	/* one at a time: locking while a screen saver is up makes that one ask for the password */
+	a_lock = XInternAtom(dpy, "_DESKPAD_LOCK", False);
+	Window other = XGetSelectionOwner(dpy, a_lock);
+	if (other != None) {
+		if (!saver_name) {
+			XClientMessageEvent m = {.type = ClientMessage, .window = other, .message_type = a_lock, .format = 32};
+			XSendEvent(dpy, other, False, NoEventMask, (XEvent *)&m);
+			XFlush(dpy);
+		}
+		return 0;
+	}
+
+	struct passwd *pw = getpwuid(getuid());
+	snprintf(user, sizeof user, "%s", pw ? pw->pw_name : "?");
+	char real[96] = "";
+	if (pw && pw->pw_gecos && *pw->pw_gecos)
+		snprintf(real, sizeof real, "%.*s", (int)strcspn(pw->pw_gecos, ","), pw->pw_gecos);
+	char name[200];
+	if (*real && strcmp(real, user))
+		snprintf(name, sizeof name, "%s (%s)", user, real);
+	else
+		snprintf(name, sizeof name, "%s", user);
+	snprintf(who, sizeof who, _("Only %s can unlock this computer."), name);
+	bold = ui_font(1);
+
+	measure();
+	cover = ui_window("deskpad-lock", scr_w, scr_h, 1);
+	if (!cover)
+		return 1;
+	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = BlackPixel(dpy, DefaultScreen(dpy))};
+	XChangeWindowAttributes(dpy, cover->xwin, CWOverrideRedirect | CWBackPixel, &a);
+	cover->on_close = NULL;
+	canvas = ui_add(cover, UI_CUSTOM, 0, 0, scr_w, scr_h, "");
+	canvas->draw = draw_canvas;
+	XSetSelectionOwner(dpy, a_lock, cover->xwin, CurrentTime);
+	int rr_err;
+	if (XRRQueryExtension(dpy, &rr_event, &rr_err))
+		XRRSelectInput(dpy, DefaultRootWindow(dpy), RRScreenChangeNotifyMask);
+	else
+		rr_event = -1;
+	if (saver >= 0 && mode == M_SAVER)
+		saver_start(dpy, saver, scr_w, scr_h);
+	ui_event_hook(hook);
+	pointer_here();
+	ui_show(cover);
+	XSetInputFocus(dpy, cover->xwin, RevertToParent, CurrentTime);
+	last_input = now_ms();
+	if (mode == M_LOCKED)
+		set_mode(M_LOCKED);
+	grab(NULL);
+	tick(NULL);
+	ui_run();
+	return 0;
+}
