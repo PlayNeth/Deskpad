@@ -1,0 +1,1427 @@
+/* Notepad's windows. Each has its tabs (a file each, or Untitled), the text, and the status bar; one Notepad runs
+ * them all: starting it again opens the files given as tabs of the window used last (or, given none, a new
+ * window). As Windows 11's: when the last window closes, its tabs are kept, with what wasn't saved, and come back
+ * next time (View > Reopen Tabs at Start); otherwise, and for a window closed while others stay, Notepad asks
+ * whether to save each change. Settings: ~/.config/deskpad/notepad.conf; the tabs kept: $XDG_STATE_HOME/deskpad/
+ * notepad. */
+#define _GNU_SOURCE
+#include "notepad.h"
+#include "browse.h"
+#include "clip.h"
+#include "config.h"
+#include "i18n.h"
+#include "version.h"
+
+#include <X11/Xatom.h>
+#include <X11/Xutil.h>
+#include <X11/keysym.h>
+#include <errno.h>
+#include <limits.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+
+#define MENU_H 20
+#define TABS_H 27
+#define STATUS_H 22
+
+typedef struct Win {
+	UiWindow *uw;
+	Widget *menubar, *tabs, *status;
+	View *view;
+	Doc *docs, *cur;
+	int tab_hover, tab_x_hover, tab_pressed;
+	struct Win *next;
+} Win;
+
+static Win *wins, *last_used, *menu_win;
+static struct {
+	char family[128];
+	int bold, italic, size, zoom, wrap, status, restore;
+} cfg = {"DejaVu Sans Mono", 0, 0, 11, 100, 0, 1, 1};
+static BFont *text_font;
+static Atom a_open;
+static Window ipc;
+static int quitting;
+static int session_dirty = 1;   /* (something changed since the tabs were last kept) */
+
+static void save_settings(void);
+static void session_save(void);
+static void update(Win *w);
+static Win *win_new(void);
+static void doc_show(Win *w, Doc *d);
+
+/* ---------- documents ---------- */
+
+static const char *doc_name(const Doc *d, char *buf, size_t n)
+{
+	if (*d->path) {
+		const char *s = strrchr(d->path, '/');
+		snprintf(buf, n, "%.250s", s ? s + 1 : d->path);
+	} else if (d->number > 1)
+		snprintf(buf, n, "%s %d", _("Untitled"), d->number);
+	else
+		snprintf(buf, n, "%s", _("Untitled"));
+	return buf;
+}
+
+static Doc *doc_new(void)
+{
+	Doc *d = calloc(1, sizeof *d);
+	if (!d)
+		return NULL;
+	d->text = text_new();
+	if (!d->text) {
+		free(d);
+		return NULL;
+	}
+	d->goal_x = -1;
+	d->eol = EOL_LF;
+	d->enc = ENC_UTF8;
+	return d;
+}
+
+static void doc_free(Doc *d)
+{
+	text_free(d->text);
+	free(d);
+}
+
+static void doc_add(Win *w, Doc *d, int after_current)
+{
+	if (after_current && w->cur) {
+		d->next = w->cur->next;
+		w->cur->next = d;
+		return;
+	}
+	Doc **p = &w->docs;
+	while (*p)
+		p = &(*p)->next;
+	*p = d;
+}
+
+static Doc *doc_untitled(Win *w)
+{
+	Doc *d = doc_new();
+	if (!d)
+		return NULL;
+	int used = 0;   /* (the lowest number not in use, as Windows 11 numbers them) */
+	for (int n = 1;; n++) {
+		used = 0;
+		for (Win *x = wins; x; x = x->next)
+			for (Doc *o = x->docs; o; o = o->next)
+				used |= !*o->path && o->number == n;
+		if (!used) {
+			d->number = n;
+			break;
+		}
+	}
+	doc_add(w, d, 1);
+	return d;
+}
+
+static void font_reload(void)
+{
+	char pat[256];
+	int px = cfg.size * 96 * cfg.zoom / 72 / 100;
+	if (px < 4)
+		px = 4;
+	snprintf(pat, sizeof pat, "%s,DejaVu Sans Mono,Liberation Mono,Monospace:pixelsize=%d%s%s", cfg.family, px,
+	         cfg.bold ? ":bold" : "", cfg.italic ? ":italic" : "");
+	BFont *f = font_open(ui_display(), pat);
+	if (!f)
+		return;
+	for (Win *w = wins; w; w = w->next)
+		view_set_font(w->view, f);
+	if (text_font)
+		font_close(text_font);
+	text_font = f;
+}
+
+/* ---------- the tab strip ---------- */
+
+static int ntabs(Win *w)
+{
+	int n = 0;
+	for (Doc *d = w->docs; d; d = d->next)
+		n++;
+	return n;
+}
+
+static int tab_w(Win *w)
+{
+	int n = ntabs(w), room = w->tabs->w - 34;
+	int tw = n ? room / n : 160;
+	return tw > 180 ? 180 : tw < 60 ? 60 : tw;
+}
+
+/* which tab is at x (-1: none; -2: the + button); *on_x: on its close button */
+static int tab_at(Win *w, int x, int y, int *on_x)
+{
+	int tw = tab_w(w), i = 0, x0 = w->tabs->x + 4;
+	*on_x = 0;
+	for (Doc *d = w->docs; d; d = d->next, i++) {
+		if (x >= x0 && x < x0 + tw) {
+			*on_x = x >= x0 + tw - 20 && x < x0 + tw - 4 && y >= w->tabs->y + 7 && y < w->tabs->y + 23;
+			return i;
+		}
+		x0 += tw;
+	}
+	if (x >= x0 + 4 && x < x0 + 28)
+		return -2;
+	return -1;
+}
+
+static Doc *doc_at(Win *w, int i)
+{
+	Doc *d = w->docs;
+	while (d && i--)
+		d = d->next;
+	return d;
+}
+
+static void draw_tabs(Widget *wd, Surface *s)
+{
+	Win *w = wd->data;
+	Pixmap pm = s->pm;
+	fill(pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
+	line(pm, wd->x, wd->y + wd->h - 1, wd->x + wd->w, wd->y + wd->h - 1, C_HILIGHT);
+	int tw = tab_w(w), i = 0, x0 = wd->x + 4;
+	BFont *f = ui_font(0);
+	draw_clip(s, wd->x, wd->y, wd->w, wd->h);
+	for (Doc *d = w->docs; d; d = d->next, i++) {
+		int on = d == w->cur, y = wd->y + (on ? 2 : 4), h = wd->h - (on ? 2 : 4);
+		/* (a tab: raised edges, open at the bottom when it's the one shown) */
+		fill(pm, x0, y, tw - 1, h, on ? C_FACE : (RGB){200, 196, 188});
+		line(pm, x0, y + 1, x0, y + h - 1, C_HILIGHT);
+		line(pm, x0 + 1, y, x0 + tw - 3, y, C_HILIGHT);
+		line(pm, x0 + tw - 2, y + 1, x0 + tw - 2, y + h - 1, C_SHADOW);
+		line(pm, x0 + tw - 1, y + 2, x0 + tw - 1, y + h - 1, C_DKSHADOW);
+		if (on)
+			line(pm, x0 + 1, wd->y + wd->h - 1, x0 + tw - 3, wd->y + wd->h - 1, C_FACE);
+		char name[300], label[320];
+		doc_name(d, name, sizeof name);
+		snprintf(label, sizeof label, "%s%s", text_modified(d->text) ? "\xe2\x80\xa2 " : "", name);
+		font_draw_fit(on ? ui_font(1) : f, s, x0 + 8, y + (h - font_height(f)) / 2 + font_ascent(f), tw - 32, C_TEXT, label);
+		/* its close button: an x, raised under the pointer */
+		int bx = x0 + tw - 20, by = wd->y + 7 + (on ? 0 : 1);
+		if (w->tab_hover == i && w->tab_x_hover)
+			bevel(pm, bx, by, 16, 16, w->tab_pressed == i ? BEVEL_THIN_IN : BEVEL_THIN_OUT);
+		for (int k = 0; k < 2; k++) {
+			line(pm, bx + 4 + k, by + 4, bx + 10 + k, by + 10, C_TEXT);
+			line(pm, bx + 10 + k, by + 4, bx + 4 + k, by + 10, C_TEXT);
+		}
+		x0 += tw;
+	}
+	/* + : a new tab */
+	int px = x0 + 4, py = wd->y + 5;
+	if (w->tab_hover == -2)
+		bevel(pm, px, py, 22, 18, w->tab_pressed == -2 ? BEVEL_THIN_IN : BEVEL_THIN_OUT);
+	fill(pm, px + 6, py + 8, 10, 2, C_TEXT);
+	fill(pm, px + 10, py + 4, 2, 10, C_TEXT);
+	draw_unclip(s);
+}
+
+static void tab_close(Win *w, Doc *d);
+
+static int tabs_event(Widget *wd, XEvent *e)
+{
+	Win *w = wd->data;
+	int on_x;
+	if (e->type == MotionNotify) {
+		int i = tab_at(w, e->xmotion.x, e->xmotion.y, &on_x);
+		if (i != w->tab_hover || on_x != w->tab_x_hover) {
+			w->tab_hover = i, w->tab_x_hover = on_x;
+			ui_damage(wd);
+		}
+		return 1;
+	}
+	if (e->type == ButtonPress) {
+		int i = tab_at(w, e->xbutton.x, e->xbutton.y, &on_x);
+		if (e->xbutton.button == Button2 && i >= 0)   /* (a middle-click closes it) */
+			tab_close(w, doc_at(w, i));
+		else if (e->xbutton.button == Button1) {
+			w->tab_pressed = i == -2 || on_x ? i : -3;
+			if (i >= 0 && !on_x)
+				doc_show(w, doc_at(w, i));
+		} else if (e->xbutton.button == Button4 || e->xbutton.button == Button5) {   /* (the wheel: through them) */
+			Doc *d = w->docs, *prev = NULL;
+			for (; d && d != w->cur; d = d->next)
+				prev = d;
+			if (e->xbutton.button == Button4 && prev)
+				doc_show(w, prev);
+			else if (e->xbutton.button == Button5 && w->cur && w->cur->next)
+				doc_show(w, w->cur->next);
+		}
+		ui_damage(wd);
+		return 1;
+	}
+	if (e->type == ButtonRelease && e->xbutton.button == Button1) {
+		int i = tab_at(w, e->xbutton.x, e->xbutton.y, &on_x), p = w->tab_pressed;
+		w->tab_pressed = -3;
+		if (p == -2 && i == -2) {
+			Doc *d = doc_untitled(w);
+			if (d)
+				doc_show(w, d);
+		} else if (p >= 0 && i == p && on_x)
+			tab_close(w, doc_at(w, i));
+		ui_damage(wd);
+		return 1;
+	}
+	return 1;
+}
+
+/* ---------- the status bar ---------- */
+
+/* the characters in all of a document: counted again only when its text has changed */
+static const Doc *count_of;
+static unsigned count_ver;
+static long count_n;
+
+static long count_chars(const Doc *d)
+{
+	if (count_of != d || count_ver != text_version(d->text)) {
+		count_n = (long)text_count(d->text, 0, text_len(d->text));
+		count_of = d, count_ver = text_version(d->text);
+	}
+	return count_n;
+}
+
+static void draw_status(Widget *wd, Surface *s)
+{
+	Win *w = wd->data;
+	Doc *d = w->cur;
+	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
+	if (!d)
+		return;
+	char ln[64], lc[48], ch[64], zm[16];
+	int nlines = text_lines(d->text);
+	snprintf(ln, sizeof ln, _("Ln %d, Col %d"), text_line_of(d->text, d->caret) + 1, view_column(w->view));
+	snprintf(lc, sizeof lc, P_("%d line", "%d lines", nlines), nlines);
+	size_t a = d->anchor < d->caret ? d->anchor : d->caret, b = d->anchor < d->caret ? d->caret : d->anchor;
+	if (a != b) {
+		long n = (long)text_count(d->text, a, b);
+		snprintf(ch, sizeof ch, P_("%ld of %ld character", "%ld of %ld characters", count_chars(d)), n, count_chars(d));
+	} else {
+		long n = count_chars(d);
+		snprintf(ch, sizeof ch, P_("%ld character", "%ld characters", n), n);
+	}
+	snprintf(zm, sizeof zm, "%d%%", cfg.zoom);
+	const char *parts[6] = {ln, lc, ch, zm, eol_name(d->eol), enc_name(d->enc)};
+	static const int widths[6] = {0, 96, 170, 56, 120, 110};   /* (the first takes what's left) */
+	BFont *f = ui_font(0);
+	int x = wd->x + wd->w - 2;
+	for (int i = 5; i >= 0; i--) {
+		int pw = i ? widths[i] : x - wd->x - 2;
+		if (pw < 0)
+			pw = 0;
+		x -= pw;
+		if (pw >= 16) {
+			bevel(s->pm, x, wd->y + 2, pw - 2, wd->h - 3, BEVEL_THIN_IN);
+			font_draw_fit(f, s, x + 5, wd->y + 2 + (wd->h - 3 - font_height(f)) / 2 + font_ascent(f), pw - 12, C_TEXT,
+			              parts[i]);
+		}
+	}
+}
+
+/* ---------- the window ---------- */
+
+static Win *win_of(UiWindow *uw)
+{
+	for (Win *w = wins; w; w = w->next)
+		if (w->uw == uw)
+			return w;
+	return NULL;
+}
+
+static void layout(UiWindow *uw)
+{
+	Win *w = win_of(uw);
+	if (!w)
+		return;
+	int W = uw->w, H = uw->h, sh = cfg.status ? STATUS_H : 0;
+	w->menubar->x = 0, w->menubar->y = 0, w->menubar->w = W, w->menubar->h = MENU_H;
+	w->tabs->x = 0, w->tabs->y = MENU_H, w->tabs->w = W, w->tabs->h = TABS_H;
+	view_layout(w->view, 0, MENU_H + TABS_H, W, H - MENU_H - TABS_H - sh);
+	w->status->x = 0, w->status->y = H - sh, w->status->w = W, w->status->h = STATUS_H;
+	w->status->hidden = !cfg.status;
+}
+
+static void title(Win *w)
+{
+	if (!w->cur)
+		return;
+	char name[300], t[400];
+	doc_name(w->cur, name, sizeof name);
+	snprintf(t, sizeof t, "%s%s - %s", text_modified(w->cur->text) ? "*" : "", name, _("Notepad"));
+	Display *dpy = ui_display();
+	XStoreName(dpy, w->uw->xwin, t);
+	XChangeProperty(dpy, w->uw->xwin, XInternAtom(dpy, "_NET_WM_NAME", False), XInternAtom(dpy, "UTF8_STRING", False), 8,
+	                PropModeReplace, (unsigned char *)t, (int)strlen(t));
+}
+
+static void update(Win *w)
+{
+	title(w);
+	ui_damage(w->tabs);
+	if (cfg.status)
+		ui_damage(w->status);
+}
+
+static void view_changed(View *v)
+{
+	session_dirty = 1;
+	for (Win *w = wins; w; w = w->next)
+		if (w->view == v) {
+			last_used = w;
+			update(w);
+		}
+}
+
+static void doc_show(Win *w, Doc *d)
+{
+	if (!d)
+		return;
+	w->cur = d;
+	view_set_doc(w->view, d);
+	view_select(w->view, d->anchor, d->caret);
+	update(w);
+	ui_redraw(w->uw);
+}
+
+/* ---------- opening and saving ---------- */
+
+static void error_box(const char *path, const char *why)
+{
+	char t[4400];
+	snprintf(t, sizeof t, "%.4000s\n\n%.300s", path, why);
+	ui_message(_("Notepad"), t);
+}
+
+static void format_time_date(char *out, size_t n)
+{
+	time_t t = time(NULL);
+	struct tm tm;
+	localtime_r(&t, &tm);
+	char clk[64], date[64];
+	i18n_clock(clk, sizeof clk, &tm, 0);
+	strftime(date, sizeof date, "%x", &tm);
+	snprintf(out, n, "%s %s", clk, date);
+}
+
+/* a file in a tab: the one it's in already, else a new one (in place of an empty Untitled shown) */
+static void open_path(Win *w, const char *path)
+{
+	char real[PATH_MAX];
+	if (!realpath(path, real))
+		snprintf(real, sizeof real, "%s", path);
+	for (Win *x = wins; x; x = x->next)
+		for (Doc *d = x->docs; d; d = d->next)
+			if (!strcmp(d->path, real)) {
+				doc_show(x, d);
+				XRaiseWindow(ui_display(), x->uw->xwin);
+				return;
+			}
+	Doc *d = doc_new();
+	if (!d)
+		return;
+	char err[256];
+	struct stat st;
+	int existed = 1;
+	if (stat(real, &st) != 0 && errno == ENOENT)   /* (a new file: made when saved) */
+		existed = 0;
+	else if (file_read(real, d->text, &d->enc, &d->eol, err, sizeof err)) {
+		error_box(real, err);
+		doc_free(d);
+		return;
+	}
+	if (existed && text_len(d->text) >= 4 && text_at(d->text, 0) == '.' && text_at(d->text, 1) == 'L' &&
+	    text_at(d->text, 2) == 'O' && text_at(d->text, 3) == 'G' &&
+	    (text_len(d->text) == 4 || text_at(d->text, 4) == '\n')) {
+		char ts[160], add[170];
+		format_time_date(ts, sizeof ts);
+		size_t end = text_len(d->text);
+		int need_nl = end > 0 && text_at(d->text, end - 1) != '\n';
+		int n = snprintf(add, sizeof add, "%s%s\n", need_nl ? "\n" : "", ts);
+		if (n > 0) {
+			text_replace(d->text, end, end, add, (size_t)n, 0);
+			d->caret = d->anchor = text_len(d->text);
+		}
+	}
+	snprintf(d->path, sizeof d->path, "%s", real);
+	Doc *c = w->cur;
+	if (c && !*c->path && !text_modified(c->text) && !text_len(c->text)) {   /* (the blank Untitled: replaced) */
+		doc_add(w, d, 1);
+		tab_close(w, c);
+	} else
+		doc_add(w, d, 1);
+	doc_show(w, d);
+}
+
+static Win *saving_win;
+static Doc *saving_doc;
+static void (*after_save)(int ok);
+
+static int write_doc(Doc *d)
+{
+	char err[256];
+	if (file_write(d->path, d->text, d->enc, d->eol, err, sizeof err)) {
+		error_box(d->path, err);
+		return -1;
+	}
+	text_saved(d->text);
+	return 0;
+}
+
+static void saved_as(const char *path, int type)
+{
+	(void)type;
+	Doc *d = saving_doc;
+	Win *w = saving_win;
+	void (*cb)(int) = after_save;
+	after_save = NULL;
+	int ok = 0;
+	if (d && w) {
+		char old[sizeof d->path];
+		snprintf(old, sizeof old, "%s", d->path);
+		snprintf(d->path, sizeof d->path, "%s", path);
+		ok = write_doc(d) == 0;
+		if (!ok)
+			snprintf(d->path, sizeof d->path, "%s", old);
+		update(w);
+	}
+	if (cb)
+		cb(ok);
+}
+
+static const char *const save_types[] = {N_("Text Documents (*.txt)"), N_("All Files (*.*)")};
+static const char *const save_exts[] = {".txt", ""};
+
+static void save_as(Win *w, Doc *d, void (*cb)(int ok))
+{
+	if (file_dialog_open())   /* (one already asks where to save, or what to open: that one first) */
+		return;
+	saving_win = w, saving_doc = d, after_save = cb;
+	char name[300], dir[PATH_MAX];
+	doc_name(d, name, sizeof name);
+	if (!*d->path) {
+		strcat(name, ".txt");
+		if (!config_user_dir("DOCUMENTS", "Documents", dir, sizeof dir))
+			snprintf(dir, sizeof dir, "%s", getenv("HOME") ? getenv("HOME") : "/");
+	} else
+		snprintf(dir, sizeof dir, "%s", d->path);
+	const char *types[2] = {_(save_types[0]), _(save_types[1])};
+	int type = *d->path && !strstr(name, ".txt") ? 1 : 0;
+	file_save_as(w->uw, dir, name, types, save_exts, 2, type, saved_as);
+}
+
+static void save(Win *w, Doc *d, void (*cb)(int ok))
+{
+	if (!*d->path) {
+		save_as(w, d, cb);
+		return;
+	}
+	int ok = write_doc(d) == 0;
+	update(w);
+	if (cb)
+		cb(ok);
+}
+
+/* ---------- Save changes? (Save, Don't Save, Cancel) ---------- */
+
+static UiWindow *ask_win;
+static void (*ask_cb)(int answer, void *arg);   /* 1 save, 0 don't, -1 cancel */
+static void *ask_arg;
+
+static void ask_answer(int a)
+{
+	void (*cb)(int, void *) = ask_cb;
+	void *arg = ask_arg;
+	ask_cb = NULL;
+	if (ask_win)
+		ui_close(ask_win);
+	if (cb)
+		cb(a, arg);
+}
+
+static void ask_save(Widget *w) { (void)w; ask_answer(1); }
+static void ask_dont(Widget *w) { (void)w; ask_answer(0); }
+static void ask_cancel(Widget *w) { (void)w; ask_answer(-1); }
+
+static void ask_gone(UiWindow *uw)
+{
+	(void)uw;
+	ask_win = NULL;
+	if (ask_cb)   /* (closed with its own button: Cancel) */
+		ask_answer(-1);
+}
+
+static void ask(Win *w, Doc *d, void (*cb)(int answer, void *arg), void *arg)
+{
+	if (ask_win) {   /* (one question at a time) */
+		XRaiseWindow(ui_display(), ask_win->xwin);
+		return;
+	}
+	char name[300], t[600];
+	doc_name(d, name, sizeof name);
+	snprintf(t, sizeof t, _("Do you want to save changes to %s?"), name);
+	ask_cb = cb, ask_arg = arg;
+	BFont *f = ui_font(0);
+	int tw = font_width(f, t, -1), W = tw + 40 > 340 ? tw + 40 : 340;
+	if (W > 640)
+		W = 640;
+	ask_win = ui_window(_("Notepad"), W, 110, 1);
+	if (!ask_win)
+		return;
+	ask_win->on_destroy = ask_gone;
+	Widget *l = ui_add(ask_win, UI_LABEL, 20, 18, W - 40, 34, t);
+	(void)l;
+	int bx = W - 3 * 81 - 10;
+	Widget *s = ui_add(ask_win, UI_BUTTON, bx, 70, 75, 23, _("Save"));
+	s->is_default = 1;
+	s->on_change = ask_save;
+	Widget *n = ui_add(ask_win, UI_BUTTON, bx + 81, 70, 75, 23, _("Don't Save"));
+	n->on_change = ask_dont;
+	Widget *c = ui_add(ask_win, UI_BUTTON, bx + 162, 70, 75, 23, _("Cancel"));
+	c->is_cancel = 1;
+	c->on_change = ask_cancel;
+	XSetTransientForHint(ui_display(), ask_win->xwin, w->uw->xwin);
+	ui_show(ask_win);
+}
+
+/* ---------- closing ---------- */
+
+static Win *closing_win;
+static Doc *closing_doc;
+static int exiting;   /* (File > Exit: every window in turn) */
+
+/* (a document going: nothing waiting on an answer still points at it) */
+static void doc_forget(Doc *d)
+{
+	if (saving_doc == d)
+		saving_doc = NULL, after_save = NULL;
+	if (closing_doc == d)
+		closing_doc = NULL;
+	if (count_of == d)
+		count_of = NULL;
+	session_dirty = 1;
+}
+
+static void tab_remove(Win *w, Doc *d)
+{
+	Doc **p = &w->docs, *before = NULL;
+	for (; *p && *p != d; p = &(*p)->next)
+		before = *p;
+	if (!*p)
+		return;
+	doc_forget(d);
+	*p = d->next;
+	if (w->cur == d) {
+		Doc *next = d->next ? d->next : before;
+		w->cur = NULL;
+		view_set_doc(w->view, NULL);
+		doc_free(d);
+		if (!next)   /* (the last tab: an empty one in its place, as Windows 11) */
+			next = doc_untitled(w);
+		doc_show(w, next);
+	} else {
+		doc_free(d);
+		update(w);
+	}
+}
+
+static void tab_saved(int ok)
+{
+	if (ok && closing_win && closing_doc)
+		tab_remove(closing_win, closing_doc);
+	closing_doc = NULL;
+}
+
+static void tab_answered(int a, void *arg)
+{
+	(void)arg;
+	if (!closing_doc)
+		return;
+	if (a == 1)
+		save(closing_win, closing_doc, tab_saved);
+	else if (a == 0)
+		tab_remove(closing_win, closing_doc);
+}
+
+static void tab_close(Win *w, Doc *d)
+{
+	if (!d)
+		return;
+	if (text_modified(d->text)) {
+		doc_show(w, d);
+		closing_win = w, closing_doc = d;
+		ask(w, d, tab_answered, NULL);
+		return;
+	}
+	tab_remove(w, d);
+}
+
+static void win_close(UiWindow *uw);
+
+static void win_destroy(Win *w)
+{
+	dialogs_forget(w->view);
+	file_browse_close(w->uw);
+	for (Win **p = &wins; *p; p = &(*p)->next)
+		if (*p == w) {
+			*p = w->next;
+			break;
+		}
+	if (last_used == w)
+		last_used = wins;
+	view_set_doc(w->view, NULL);
+	for (Doc *d = w->docs, *n; d; d = n) {
+		n = d->next;
+		doc_forget(d);
+		doc_free(d);
+	}
+	if (saving_win == w)
+		saving_win = NULL;
+	if (closing_win == w)
+		closing_win = NULL;
+	if (menu_win == w)
+		menu_win = NULL;
+	UiWindow *uw = w->uw;
+	view_free(w->view);   /* (its timers stopped before its widget goes) */
+	free(w);
+	ui_close(uw);
+	if (!wins)
+		ui_quit();
+	else if (exiting)
+		win_close(wins->uw);   /* (Exit: the next window, asked about in its turn) */
+}
+
+/* closing a window: each change asked about in turn (the last window, keeping its tabs: none) */
+static void win_close_next(Win *w);
+
+static void win_saved(int ok)
+{
+	if (ok && closing_win)
+		win_close_next(closing_win);
+	else
+		exiting = 0;
+}
+
+static void win_answered(int a, void *arg)
+{
+	(void)arg;
+	if (a < 0 || !closing_doc || !closing_win) {
+		exiting = 0;   /* (Cancel: the rest stay open) */
+		return;
+	}
+	if (a == 1) {
+		save(closing_win, closing_doc, win_saved);
+		return;
+	}
+	text_saved(closing_doc->text);   /* (Don't Save: not asked again) */
+	win_close_next(closing_win);
+}
+
+static void win_close_next(Win *w)
+{
+	for (Doc *d = w->docs; d; d = d->next)
+		if (text_modified(d->text)) {
+			doc_show(w, d);
+			closing_win = w, closing_doc = d;
+			ask(w, d, win_answered, NULL);
+			return;
+		}
+	win_destroy(w);
+}
+
+static void win_close(UiWindow *uw)
+{
+	Win *w = win_of(uw);
+	if (!w || ask_win)
+		return;
+	if (cfg.restore && !wins->next) {   /* (the last one: its tabs kept as they are) */
+		session_save();
+		win_destroy(w);
+		return;
+	}
+	win_close_next(w);
+}
+
+static void win_gone(UiWindow *uw)   /* (destroyed by the toolkit: nothing left to do but forget it) */
+{
+	(void)uw;
+}
+
+/* ---------- menus ---------- */
+
+enum {
+	M_NEW = 1, M_NEW_WIN, M_OPEN, M_SAVE, M_SAVE_AS, M_SAVE_ALL, M_CLOSE_TAB, M_CLOSE_WIN, M_EXIT,
+	M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_DELETE, M_FIND, M_FIND_NEXT, M_FIND_PREV, M_REPLACE, M_GOTO,
+	M_SELECT_ALL, M_TIME,
+	M_WRAP, M_FONT, M_EOL, M_ENC = M_EOL + 3,
+	M_ZOOM_IN = M_ENC + 5, M_ZOOM_OUT, M_ZOOM_RESET, M_STATUS, M_RESTORE, M_ABOUT,
+};
+
+
+static void opened(const char *path)
+{
+	if (menu_win)
+		open_path(menu_win, path);
+}
+
+static void zoom(int steps)
+{
+	int z = cfg.zoom + steps * 10;
+	cfg.zoom = z < 10 ? 10 : z > 500 ? 500 : z;
+	font_reload();
+	save_settings();
+	for (Win *w = wins; w; w = w->next)
+		update(w);
+}
+
+static void on_zoom(View *v, int steps)
+{
+	(void)v;
+	zoom(steps);
+}
+
+static void time_date(Win *w)
+{
+	char s[160];
+	format_time_date(s, sizeof s);
+	view_replace(w->view, s, strlen(s));
+}
+
+static void save_all_next(int ok)
+{
+	if (!ok)
+		return;
+	for (Win *w = wins; w; w = w->next)
+		for (Doc *d = w->docs; d; d = d->next)
+			if (text_modified(d->text)) {
+				doc_show(w, d);
+				save(w, d, save_all_next);
+				return;
+			}
+}
+
+static void command(Win *w, int id)
+{
+	View *v = w->view;
+	Doc *d = w->cur;
+	menu_win = w;
+	switch (id) {
+	case M_NEW: {
+		Doc *n = doc_untitled(w);
+		if (n)
+			doc_show(w, n);
+		break;
+	}
+	case M_NEW_WIN: win_new(); break;
+	case M_OPEN: {
+		char dir[PATH_MAX];
+		if (*d->path)
+			snprintf(dir, sizeof dir, "%s", d->path);
+		else if (!config_user_dir("DOCUMENTS", "Documents", dir, sizeof dir))
+			snprintf(dir, sizeof dir, "%s", getenv("HOME") ? getenv("HOME") : "/");
+		file_browse(w->uw, dir, NULL, "text-x-generic", opened);
+		break;
+	}
+	case M_SAVE: save(w, d, NULL); break;
+	case M_SAVE_AS: save_as(w, d, NULL); break;
+	case M_SAVE_ALL: save_all_next(1); break;
+	case M_CLOSE_TAB: tab_close(w, d); break;
+	case M_CLOSE_WIN: win_close(w->uw); break;
+	case M_EXIT:   /* (every window) */
+		if (cfg.restore) {
+			session_save();
+			while (wins)
+				win_destroy(wins);
+		} else {
+			exiting = 1;
+			win_close(w->uw);
+		}
+		break;
+	case M_UNDO: view_undo(v); break;
+	case M_REDO: view_redo(v); break;
+	case M_CUT: view_cut(v); break;
+	case M_COPY: view_copy(v); break;
+	case M_PASTE: view_paste(v); break;
+	case M_DELETE: view_delete(v); break;
+	case M_FIND: find_dialog(w->uw, v, 0); break;
+	case M_FIND_NEXT: find_next(w->uw, v, 1); break;
+	case M_FIND_PREV: find_next(w->uw, v, 0); break;
+	case M_REPLACE: find_dialog(w->uw, v, 1); break;
+	case M_GOTO: goto_dialog(w->uw, v); break;
+	case M_SELECT_ALL: view_select_all(v); break;
+	case M_TIME: time_date(w); break;
+	case M_WRAP:
+		cfg.wrap = !cfg.wrap;
+		for (Win *x = wins; x; x = x->next)
+			view_set_wrap(x->view, cfg.wrap);
+		save_settings();
+		break;
+	case M_STATUS:
+		cfg.status = !cfg.status;
+		for (Win *x = wins; x; x = x->next) {
+			layout(x->uw);
+			ui_redraw(x->uw);
+		}
+		save_settings();
+		break;
+	case M_RESTORE:
+		cfg.restore = !cfg.restore;
+		save_settings();
+		break;
+	case M_ZOOM_IN: zoom(1); break;
+	case M_ZOOM_OUT: zoom(-1); break;
+	case M_ZOOM_RESET: zoom((100 - cfg.zoom) / 10); break;
+	case M_ABOUT: {
+		char t[256];
+		snprintf(t, sizeof t, _("Deskpad Notepad\nVersion %s"), DESKPAD_VERSION);
+		ui_message(_("About Notepad"), t);
+		break;
+	}
+	default:
+		if (id >= M_EOL && id < M_EOL + 3) {
+			d->eol = id - M_EOL;
+			text_dirty(d->text);   /* (a change to save) */
+			update(w);
+		} else if (id >= M_ENC && id < M_ENC + 5) {
+			d->enc = id - M_ENC;
+			text_dirty(d->text);
+			update(w);
+		}
+	}
+}
+
+static void font_picked(const char *family, int bold, int italic, int size)
+{
+	snprintf(cfg.family, sizeof cfg.family, "%s", family);
+	cfg.bold = bold, cfg.italic = italic, cfg.size = size;
+	font_reload();
+	save_settings();
+}
+
+static void menu_chosen(UiWindow *uw, int id)
+{
+	Win *w = win_of(uw);
+	if (!w)
+		return;
+	if (id == M_FONT) {
+		font_dialog(uw, cfg.family, cfg.bold, cfg.italic, cfg.size, font_picked);
+		return;
+	}
+	command(w, id);
+}
+
+static void menubar_clicked(Widget *wd)
+{
+	Win *w = win_of(wd->win);
+	if (!w || !w->cur)
+		return;
+	Doc *d = w->cur;
+	int sel = d->anchor != d->caret;
+	switch (wd->value) {
+	case 0: {
+		UiMenuItem m[] = {
+			{.label = _("New tab\tCtrl+N"), .id = M_NEW},
+			{.label = _("New window\tCtrl+Shift+N"), .id = M_NEW_WIN},
+			{.label = _("Open...\tCtrl+O"), .id = M_OPEN},
+			{.label = _("Save\tCtrl+S"), .id = M_SAVE},
+			{.label = _("Save As...\tCtrl+Shift+S"), .id = M_SAVE_AS},
+			{.label = _("Save all\tCtrl+Alt+S"), .id = M_SAVE_ALL},
+			{.separator = 1},
+			{.label = _("Close tab\tCtrl+W"), .id = M_CLOSE_TAB},
+			{.label = _("Close window\tCtrl+Shift+W"), .id = M_CLOSE_WIN},
+			{.label = _("Exit"), .id = M_EXIT},
+		};
+		ui_menubar_open(wd, m, 10, menu_chosen);
+		break;
+	}
+	case 1: {
+		UiMenuItem m[] = {
+			{.label = _("Undo\tCtrl+Z"), .id = M_UNDO, .disabled = !text_can_undo(d->text)},
+			{.label = _("Redo\tCtrl+Y"), .id = M_REDO, .disabled = !text_can_redo(d->text)},
+			{.separator = 1},
+			{.label = _("Cut\tCtrl+X"), .id = M_CUT, .disabled = !sel},
+			{.label = _("Copy\tCtrl+C"), .id = M_COPY, .disabled = !sel},
+			{.label = _("Paste\tCtrl+V"), .id = M_PASTE},
+			{.label = _("Delete\tDel"), .id = M_DELETE, .disabled = !sel},
+			{.separator = 1},
+			{.label = _("Find...\tCtrl+F"), .id = M_FIND},
+			{.label = _("Find Next\tF3"), .id = M_FIND_NEXT},
+			{.label = _("Find Previous\tShift+F3"), .id = M_FIND_PREV},
+			{.label = _("Replace...\tCtrl+H"), .id = M_REPLACE},
+			{.label = _("Go To...\tCtrl+G"), .id = M_GOTO},
+			{.separator = 1},
+			{.label = _("Select All\tCtrl+A"), .id = M_SELECT_ALL},
+			{.label = _("Time/Date\tF5"), .id = M_TIME},
+		};
+		ui_menubar_open(wd, m, 16, menu_chosen);
+		break;
+	}
+	case 2: {
+		static UiMenuItem eol[3], enc[5];
+		for (int i = 0; i < 3; i++)
+			eol[i] = (UiMenuItem){.label = eol_name(i), .id = M_EOL + i, .radio = 1, .checked = d->eol == i};
+		for (int i = 0; i < 5; i++)
+			enc[i] = (UiMenuItem){.label = enc_name(i), .id = M_ENC + i, .radio = 1, .checked = d->enc == i};
+		UiMenuItem m[] = {
+			{.label = _("Word Wrap"), .id = M_WRAP, .checked = cfg.wrap},
+			{.label = _("Font..."), .id = M_FONT},
+			{.separator = 1},
+			{.label = _("Line Endings"), .sub = eol, .nsub = 3},
+			{.label = _("Encoding"), .sub = enc, .nsub = 5},
+		};
+		ui_menubar_open(wd, m, 5, menu_chosen);
+		break;
+	}
+	case 3: {
+		static UiMenuItem z[3];
+		z[0] = (UiMenuItem){.label = _("Zoom In\tCtrl+Plus"), .id = M_ZOOM_IN};
+		z[1] = (UiMenuItem){.label = _("Zoom Out\tCtrl+Minus"), .id = M_ZOOM_OUT};
+		z[2] = (UiMenuItem){.label = _("Restore Default Zoom\tCtrl+0"), .id = M_ZOOM_RESET};
+		UiMenuItem m[] = {
+			{.label = _("Zoom"), .sub = z, .nsub = 3},
+			{.label = _("Status Bar"), .id = M_STATUS, .checked = cfg.status},
+			{.separator = 1},
+			{.label = _("Reopen Tabs at Start"), .id = M_RESTORE, .checked = cfg.restore},
+		};
+		ui_menubar_open(wd, m, 4, menu_chosen);
+		break;
+	}
+	default: {
+		UiMenuItem m[] = {{.label = _("About Notepad"), .id = M_ABOUT}};
+		ui_menubar_open(wd, m, 1, menu_chosen);
+	}
+	}
+}
+
+static int on_key(UiWindow *uw, KeySym sym, unsigned state)
+{
+	Win *w = win_of(uw);
+	if (!w)
+		return 0;
+	int ctrl = state & ControlMask, shift = state & ShiftMask, alt = state & Mod1Mask;
+	int id = 0;
+	if (ctrl) {
+		switch (sym) {
+		case XK_n: case XK_N: id = shift ? M_NEW_WIN : M_NEW; break;
+		case XK_t: case XK_T: id = M_NEW; break;
+		case XK_o: case XK_O: id = M_OPEN; break;
+		case XK_s: case XK_S: id = alt ? M_SAVE_ALL : shift ? M_SAVE_AS : M_SAVE; break;
+		case XK_w: case XK_W: id = shift ? M_CLOSE_WIN : M_CLOSE_TAB; break;
+		case XK_z: case XK_Z: id = shift ? M_REDO : M_UNDO; break;
+		case XK_y: case XK_Y: id = M_REDO; break;
+		case XK_x: case XK_X: id = M_CUT; break;
+		case XK_c: case XK_C: id = M_COPY; break;
+		case XK_v: case XK_V: id = M_PASTE; break;
+		case XK_f: case XK_F: id = M_FIND; break;
+		case XK_h: case XK_H: id = M_REPLACE; break;
+		case XK_g: case XK_G: id = M_GOTO; break;
+		case XK_a: case XK_A: id = M_SELECT_ALL; break;
+		case XK_plus: case XK_equal: case XK_KP_Add: id = M_ZOOM_IN; break;
+		case XK_minus: case XK_KP_Subtract: id = M_ZOOM_OUT; break;
+		case XK_0: case XK_KP_0: id = M_ZOOM_RESET; break;
+		case XK_Insert: id = M_COPY; break;
+		case XK_Tab: case XK_ISO_Left_Tab: case XK_Next: case XK_Prior: {   /* (the next tab, or the one before) */
+			int back = shift || sym == XK_ISO_Left_Tab || sym == XK_Prior;
+			Doc *prev = NULL, *last = NULL;
+			for (Doc *d = w->docs; d; d = d->next) {
+				if (d->next == w->cur)
+					prev = d;
+				last = d;
+			}
+			doc_show(w, back ? (prev ? prev : last) : (w->cur->next ? w->cur->next : w->docs));
+			return 1;
+		}
+		}
+		if (sym >= XK_1 && sym <= XK_9 && !shift) {   /* (Ctrl+1..8: that tab; Ctrl+9: the last) */
+			Doc *d = w->docs, *last = d;
+			for (int i = 0; d; d = d->next, i++) {
+				last = d;
+				if (i == (int)(sym - XK_1) && sym != XK_9)
+					break;
+			}
+			doc_show(w, sym == XK_9 ? last : d ? d : last);
+			return 1;
+		}
+	} else if (shift && sym == XK_Insert)
+		id = M_PASTE;
+	else if (shift && sym == XK_Delete && w->cur->anchor != w->cur->caret)
+		id = M_CUT;
+	else if (sym == XK_F3)
+		id = shift ? M_FIND_PREV : M_FIND_NEXT;
+	else if (sym == XK_F5)
+		id = M_TIME;
+	if (!id)
+		return 0;
+	command(w, id);
+	return 1;
+}
+
+/* ---------- settings ---------- */
+
+static void load_settings(void)
+{
+	char path[1024];
+	config_path(path, sizeof path, "notepad.conf");
+	Config *c = config_load(path);
+	snprintf(cfg.family, sizeof cfg.family, "%s", config_get(c, "notepad", "font", cfg.family));
+	cfg.bold = config_bool(c, "notepad", "bold", cfg.bold);
+	cfg.italic = config_bool(c, "notepad", "italic", cfg.italic);
+	cfg.size = config_int(c, "notepad", "size", cfg.size);
+	cfg.zoom = config_int(c, "notepad", "zoom", cfg.zoom);
+	cfg.wrap = config_bool(c, "notepad", "word_wrap", cfg.wrap);
+	cfg.status = config_bool(c, "notepad", "status_bar", cfg.status);
+	cfg.restore = config_bool(c, "notepad", "reopen_tabs", cfg.restore);
+	if (cfg.size < 4 || cfg.size > 200)
+		cfg.size = 11;
+	if (cfg.zoom < 10 || cfg.zoom > 500)
+		cfg.zoom = 100;
+	config_free(c);
+}
+
+static void save_settings(void)
+{
+	char path[1024];
+	config_path(path, sizeof path, "notepad.conf");
+	Config *c = config_load(path);
+	config_set(c, "notepad", "font", cfg.family);
+	config_set_bool(c, "notepad", "bold", cfg.bold);
+	config_set_bool(c, "notepad", "italic", cfg.italic);
+	config_set_int(c, "notepad", "size", cfg.size);
+	config_set_int(c, "notepad", "zoom", cfg.zoom);
+	config_set_bool(c, "notepad", "word_wrap", cfg.wrap);
+	config_set_bool(c, "notepad", "status_bar", cfg.status);
+	config_set_bool(c, "notepad", "reopen_tabs", cfg.restore);
+	config_save(c, path);
+	config_free(c);
+}
+
+/* ---------- the session: the tabs kept between runs ---------- */
+
+static void state_dir(char *out, size_t n)
+{
+	const char *x = getenv("XDG_STATE_HOME");
+	if (x && *x == '/')
+		snprintf(out, n, "%s/deskpad/notepad", x);
+	else
+		snprintf(out, n, "%s/.local/state/deskpad/notepad", getenv("HOME") ? getenv("HOME") : "/tmp");
+}
+
+static int mkdirs(const char *path)
+{
+	char p[PATH_MAX];
+	snprintf(p, sizeof p, "%s", path);
+	for (char *s = p + 1; *s; s++)
+		if (*s == '/') {
+			*s = 0;
+			mkdir(p, 0700);
+			*s = '/';
+		}
+	return mkdir(p, 0700) && errno != EEXIST ? -1 : 0;
+}
+
+static void session_save(void)
+{
+	session_dirty = 0;
+	char dir[PATH_MAX], path[PATH_MAX + 32];
+	state_dir(dir, sizeof dir);
+	if (mkdirs(dir))
+		return;
+	/* (what was there goes: the tabs as they are now) */
+	for (int i = 0; i < 1000; i++) {
+		snprintf(path, sizeof path, "%.4000s/%d.txt", dir, i);
+		if (unlink(path) && i > 64)
+			break;
+	}
+	snprintf(path, sizeof path, "%.4000s/session.conf", dir);
+	unlink(path);
+	Config *c = config_load(path);
+	int n = 0, wi = 0;
+	for (Win *w = wins; w; w = w->next, wi++)
+		for (Doc *d = w->docs; d; d = d->next, n++) {
+			char sec[32];
+			snprintf(sec, sizeof sec, "tab.%d", n);
+			config_set_int(c, sec, "window", wi);
+			config_set(c, sec, "path", d->path);
+			config_set_int(c, sec, "number", d->number);
+			config_set_int(c, sec, "caret", (int)d->caret);
+			config_set_int(c, sec, "eol", d->eol);
+			config_set_int(c, sec, "encoding", d->enc);
+			config_set_bool(c, sec, "current", d == w->cur);
+			int unsaved = text_modified(d->text) || !*d->path;
+			config_set_bool(c, sec, "unsaved", unsaved);
+			if (unsaved && (text_len(d->text) || *d->path)) {   /* (its text as it is: UTF-8, '\n' lines) */
+				char tp[PATH_MAX + 32];
+				snprintf(tp, sizeof tp, "%.4000s/%d.txt", dir, n);
+				FILE *f = fopen(tp, "wb");
+				char *s = text_get(d->text, 0, text_len(d->text));
+				if (f && s)
+					fwrite(s, 1, text_len(d->text), f);
+				if (f)
+					fclose(f);
+				free(s);
+			}
+		}
+	config_set_int(c, "session", "tabs", n);
+	config_save(c, path);
+	config_free(c);
+}
+
+static void session_restore(void)
+{
+	char dir[PATH_MAX], path[PATH_MAX + 32];
+	state_dir(dir, sizeof dir);
+	snprintf(path, sizeof path, "%.4000s/session.conf", dir);
+	Config *c = config_load(path);
+	int n = config_int(c, "session", "tabs", 0);
+	Win *w = NULL;
+	int at = -1;
+	for (int i = 0; i < n && i < 1000; i++) {
+		char sec[32];
+		snprintf(sec, sizeof sec, "tab.%d", i);
+		int wi = config_int(c, sec, "window", 0);
+		if (!w || wi != at) {
+			w = win_new();
+			if (!w)
+				break;
+			at = wi;
+			/* (the window's blank tab goes once one comes back) */
+			Doc *blank = w->docs;
+			w->docs = NULL, w->cur = NULL;
+			view_set_doc(w->view, NULL);
+			doc_free(blank);
+		}
+		Doc *d = doc_new();
+		if (!d)
+			continue;
+		snprintf(d->path, sizeof d->path, "%s", config_get(c, sec, "path", ""));
+		d->number = config_int(c, sec, "number", 1);
+		d->eol = config_int(c, sec, "eol", EOL_LF);
+		d->enc = config_int(c, sec, "encoding", ENC_UTF8);
+		if (d->eol < 0 || d->eol > EOL_CR)
+			d->eol = EOL_LF;
+		if (d->enc < 0 || d->enc > ENC_ANSI)
+			d->enc = ENC_UTF8;
+		int unsaved = config_bool(c, sec, "unsaved", 0), ok = 0;
+		if (unsaved) {
+			char tp[PATH_MAX + 32];
+			snprintf(tp, sizeof tp, "%.4000s/%d.txt", dir, i);
+			FILE *f = fopen(tp, "rb");
+			if (f) {
+				fseek(f, 0, SEEK_END);
+				long len = ftell(f);
+				fseek(f, 0, SEEK_SET);
+				char *s = len >= 0 ? malloc((size_t)len + 1) : NULL;
+				if (s && fread(s, 1, (size_t)len, f) == (size_t)len) {
+					text_set(d->text, s, (size_t)len);
+					ok = 1;
+				}
+				free(s);
+				fclose(f);
+			}
+			if (ok && (*d->path || text_len(d->text)))
+				text_dirty(d->text);
+			ok = ok || !*d->path;
+		} else {
+			char err[256];
+			ok = file_read(d->path, d->text, &d->enc, &d->eol, err, sizeof err) == 0;
+		}
+		if (!ok) {
+			doc_free(d);
+			continue;
+		}
+		int at_c = config_int(c, sec, "caret", 0);
+		size_t caret = at_c > 0 ? (size_t)at_c : 0;
+		if (caret > text_len(d->text))
+			caret = text_len(d->text);
+		while (caret > 0 && caret < text_len(d->text) && ((unsigned char)text_at(d->text, caret) & 0xc0) == 0x80)
+			caret--;   /* (never inside a character) */
+		d->caret = d->anchor = caret;
+		doc_add(w, d, 0);
+		if (config_bool(c, sec, "current", 0) || !w->cur)
+			doc_show(w, d);
+	}
+	config_free(c);
+	for (Win *x = wins; x; x = x->next)   /* (a window whose tabs couldn't come back: a blank one) */
+		if (!x->docs)
+			doc_show(x, doc_untitled(x));
+}
+
+static void session_tick(void *arg)
+{
+	(void)arg;
+	if (cfg.restore && wins && !quitting && session_dirty)
+		session_save();   /* (kept every so often too, when something changed: a crash loses little) */
+	ui_timer(30000, session_tick, NULL);
+}
+
+/* ---------- one Notepad: files sent to the one running ---------- */
+
+static int ipc_event(XEvent *e)
+{
+	if (clip_event(e))
+		return 1;
+	if (e->type != PropertyNotify || e->xproperty.window != ipc || e->xproperty.atom != a_open ||
+	    e->xproperty.state != PropertyNewValue)
+		return 0;
+	Display *dpy = ui_display();
+	Atom type;
+	int fmt;
+	unsigned long n, after;
+	unsigned char *p = NULL;
+	if (XGetWindowProperty(dpy, ipc, a_open, 0, 1 << 20, True, AnyPropertyType, &type, &fmt, &n, &after, &p) != Success ||
+	    !p)
+		return 1;
+	/* paths, each ending in a NUL; "\x01" alone: a new window */
+	Win *w = last_used ? last_used : wins;
+	for (unsigned long i = 0; i < n;) {
+		const char *s = (const char *)p + i;
+		size_t l = strnlen(s, n - i);
+		if (!strcmp(s, "\x01"))
+			w = win_new();
+		else if (l && w)
+			open_path(w, s);
+		i += l + 1;
+	}
+	XFree(p);
+	if (w) {
+		XMapRaised(dpy, w->uw->xwin);
+		XEvent ev = {0};
+		ev.xclient.type = ClientMessage;
+		ev.xclient.window = w->uw->xwin;
+		ev.xclient.message_type = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False);
+		ev.xclient.format = 32;
+		ev.xclient.data.l[0] = 2;
+		XSendEvent(dpy, DefaultRootWindow(dpy), False, SubstructureRedirectMask | SubstructureNotifyMask, &ev);
+	}
+	return 1;
+}
+
+/* the files (or a new window) to the Notepad running; 0 when there was one */
+static int send_to_running(int argc, char **argv)
+{
+	Display *dpy = ui_display();
+	Atom me = XInternAtom(dpy, "_DESKPAD_NOTEPAD", False);
+	a_open = XInternAtom(dpy, "_DESKPAD_NOTEPAD_OPEN", False);
+	Window owner = XGetSelectionOwner(dpy, me);
+	if (owner == None) {
+		XSetWindowAttributes a = {.event_mask = PropertyChangeMask};
+		ipc = XCreateWindow(dpy, DefaultRootWindow(dpy), -10, -10, 1, 1, 0, 0, InputOnly, CopyFromParent, CWEventMask, &a);
+		XSetSelectionOwner(dpy, me, ipc, CurrentTime);
+		return -1;
+	}
+	char buf[65536];
+	size_t n = 0;
+	if (argc <= 1)
+		buf[n++] = '\x01', buf[n++] = 0;
+	for (int i = 1; i < argc; i++) {
+		char real[PATH_MAX];
+		const char *p = argv[i];
+		if (realpath(p, real))
+			p = real;
+		else if (p[0] != '/') {   /* (a new file: made absolute here, where it was meant) */
+			char cwd[PATH_MAX];
+			if (getcwd(cwd, sizeof cwd))
+				snprintf(real, sizeof real, "%.2000s/%.2000s", cwd, p), p = real;
+		}
+		size_t l = strlen(p) + 1;
+		if (n + l > sizeof buf)
+			break;
+		memcpy(buf + n, p, l);
+		n += l;
+	}
+	XChangeProperty(dpy, owner, a_open, XA_STRING, 8, PropModeAppend, (unsigned char *)buf, (int)n);
+	XSync(dpy, False);
+	return 0;
+}
+
+/* ---------- a window ---------- */
+
+static void draw_icon(Drawable d, int x, int y, int arg)
+{
+	(void)arg;
+	fill(d, x + 6, y + 3, 20, 26, C_WINDOW);
+	bevel(d, x + 5, y + 2, 22, 28, BEVEL_THIN_IN);
+	for (int i = 0; i < 6; i++)
+		line(d, x + 9, y + 9 + i * 3, x + 23, y + 9 + i * 3, (RGB){80, 80, 160});
+	fill(d, x + 6, y + 3, 20, 4, (RGB){0, 128, 192});
+}
+
+static Win *win_new(void)
+{
+	Win *w = calloc(1, sizeof *w);
+	if (!w)
+		return NULL;
+	w->uw = ui_window(_("Notepad"), 720, 520, 0);
+	if (!w->uw) {
+		free(w);
+		return NULL;
+	}
+	w->tab_hover = -1, w->tab_pressed = -3;
+	w->next = wins;
+	wins = w;
+	last_used = w;
+	ui_window_icon(w->uw, draw_icon, 0);
+	w->uw->on_close = win_close;
+	w->uw->on_resize = layout;
+	w->uw->on_key = on_key;
+	w->uw->on_destroy = win_gone;
+	w->menubar = ui_add(w->uw, UI_MENUBAR, 0, 0, 0, 0, "");
+	const char *const menus[] = {_("File"), _("Edit"), _("Format"), _("View"), _("Help")};
+	ui_set_items(w->menubar, menus, 5);
+	w->menubar->on_change = menubar_clicked;
+	w->tabs = ui_add(w->uw, UI_CUSTOM, 0, 0, 10, TABS_H, "");
+	w->tabs->draw = draw_tabs;
+	w->tabs->event = tabs_event;
+	w->tabs->data = w;
+	w->view = view_new(w->uw);
+	view_on_change(w->view, view_changed);
+	view_on_zoom(w->view, on_zoom);
+	if (text_font)
+		view_set_font(w->view, text_font);
+	view_set_wrap(w->view, cfg.wrap);
+	w->status = ui_add(w->uw, UI_CUSTOM, 0, 0, 10, STATUS_H, "");
+	w->status->draw = draw_status;
+	w->status->data = w;
+	layout(w->uw);
+	doc_show(w, doc_untitled(w));
+	w->uw->focus = view_widget(w->view);
+	ui_show(w->uw);
+	return w;
+}
+
+int main(int argc, char **argv)
+{
+	signal(SIGPIPE, SIG_IGN);
+	ui_set_class("deskpad-notepad");
+	if (ui_init()) {
+		fprintf(stderr, "deskpad-notepad: can't open the display\n");
+		return 1;
+	}
+	if (send_to_running(argc, argv) == 0)
+		return 0;
+	load_settings();
+	clip_init(ui_display());
+	ui_event_hook(ipc_event);
+	font_reload();
+	if (cfg.restore)
+		session_restore();
+	if (!wins)
+		win_new();
+	Win *w = last_used ? last_used : wins;
+	for (int i = 1; i < argc; i++)
+		open_path(w, argv[i]);
+	ui_timer(30000, session_tick, NULL);
+	ui_run();
+	quitting = 1;
+	clip_keep();
+	return 0;
+}

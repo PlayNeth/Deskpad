@@ -1,72 +1,164 @@
 # Deskpad
 
-A lightweight, floating X11 desktop environment built around a Windows 2000-style interface, written in C and Xlib with an XLibre-first focus. Deskpad ships as a complete desktop suite—window manager, taskbar, Start menu, desktop icons, file manager, Control Panel, GTK 3/4 theme, icon/cursor/sound themes, system daemons, native `xdg-desktop-portal` backend, and everyday utilities—without requiring a compositor.
+A lightweight **X11 desktop environment** with a Windows 2000-style interface, written in C and Xlib with an XLibre-first focus.
+
+Deskpad ships as a complete desktop suite: window manager, taskbar, Start menu, desktop icons, file manager, Control Panel, GTK 3 and 4 theme, icon, cursor and sound themes, system services, a native `xdg-desktop-portal` backend, and everyday utilities. It runs directly on X11 without a compositor.
+
+---
+
+## Contents
+
+- [Screenshots](#screenshots)
+- [Requirements](#requirements)
+- [Installing](#installing)
+- [Uninstalling](#uninstalling)
+- [What it does](#what-it-does)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Project layout](#project-layout)
+- [License](#license)
+
+---
 
 ## Screenshots
 
-| Desktop & Start Menu | File Explorer |
+| Desktop and Start menu | File Explorer |
 | :---: | :---: |
-| ![Deskpad Desktop and Start Menu](docs/screenshots/desktop.png) | ![Deskpad File Explorer](docs/screenshots/explorer.png) |
+| ![Deskpad Desktop and Start menu](docs/screenshots/desktop.png) | ![Deskpad File Explorer](docs/screenshots/explorer.png) |
 
-| Control Panel & Display Properties | Built-in Applications |
+| Control Panel and Display Properties | Built-in applications |
 | :---: | :---: |
 | ![Deskpad Control Panel and Display Properties](docs/screenshots/control-panel.png) | ![Deskpad Paint, Calculator, and Task Manager](docs/screenshots/apps.png) |
 
-## Components
+---
 
-### Core Desktop
-- **Window Manager (`deskpad`, `deskpadctl`)** — floating X11/XLibre window manager with classic 3D title bars, window snapping, Alt-drag, per-application window rules, virtual desktops, Alt+Tab switcher, Run dialog, Start menu, Quick Launch, notification area (XEmbed tray), and menu fade/scroll/shadow effects without a compositor.
-- **File Explorer & Desktop (`deskpad-explorer`)** — desktop icons, Recycle Bin, multi-tab Explorer with folder tree, Thumbnails / Large Icons / Small Icons / List / Details views, drag-and-drop with translucent previews, My Computer with removable drives, Android/MTP mounting (`aft-mtp-mount` / `gvfs-mtp`), SMB/SFTP network locations, `.exe` icon extraction, and Windows-style Open / Save As dialogs.
-- **Control Panel (`deskpad-control`)** — Display, Themes & Appearance (including GTK 3/4 theme checks), Taskbar and Start Menu, Power Options, Sounds and Multimedia, Mouse, Keyboard, Date/Time, Regional Options, Users and Passwords, System, Printers, Scheduled Tasks, Game Controllers, 3D Graphics profiles, and X Server settings.
-- **Desktop Portal (`xdg-desktop-portal-deskpad`)** — native `sd-bus` portal implementing FileChooser, Screenshot, PickColor, and Settings for GTK, Qt, and Flatpak applications.
+## Requirements
 
-### System Daemons & Integration
-- **Notifications & Battery (`deskpad-notify`)** — `org.freedesktop.Notifications` balloons, notification center, and UPower/sysfs battery tray and alarms (including wireless peripherals and controllers).
-- **Volume (`deskpad-volume`)** — system tray volume slider and mixer for PipeWire/PulseAudio.
-- **Network & Bluetooth (`deskpad-connections`)** — tray icons and configuration for NetworkManager, `iwd`, WireGuard, OpenVPN, mobile broadband, and BlueZ.
-- **Polkit Agent (`deskpad-polkit`)** — native authentication prompt.
-- **Screen Lock & Savers (`deskpad-lock`)** — PAM-backed lock screen with classic screensavers (Blank, Starfield, Mystify, Marquee, Deskpad Logo).
-- **Controller Service (`deskpad-pads`)** — gamepad mapping, gyro-to-mouse/stick, touchpad, and DualSense adaptive triggers.
-- **3D Graphics Runner (`deskpad-run`, `libdeskpad_gl.so`, `libVkLayer_deskpad.so`)** — per-game OpenGL and Vulkan overrides (anisotropic filtering, MSAA, frame rate limit).
+- **X11 / XLibre** on Linux (x86_64).
+- **Core libraries** (needed to build and run): `libx11`, `libxrender`, `libxext`, `libxi`, `libxcursor`, `libxrandr`, `libxtst`, `libxfixes`, `libxcomposite`, `libxdamage`, `fontconfig`, `freetype2`, `harfbuzz`, `fribidi`, `libpng`, `libjpeg-turbo`, `pam`, `libsystemd` (or `libelogind` / `basu`, selectable with `BUS_PKG=`), `libpulse`, `ffmpeg`, `vulkan-headers`, `pkg-config`, and `python3` (used to compile `.po` translations and generate the polkit policy; GNU gettext is not required).
+- **Optional runtime packages** (used when installed; Deskpad runs without them): `udisks2` (mounting disks in Explorer and Disk Management), `android-file-transfer` or `gvfs-mtp` (Android/MTP phones), `gvfs-smb` and `sshfs` (network shares), `pipewire-pulse` / `wireplumber` (audio tray and sound settings), `networkmanager` or `iwd` and `bluez` (network and Bluetooth tray), `polkit`, `upower`, `power-profiles-daemon`, `poppler` (Document Viewer), `cups` (Printers), `7zip` (Archives), `clamav` (Security Center), `ufw` (Firewall), `xdg-desktop-portal`, and `yay` / `pacman-contrib` (Add/Remove Programs on Arch). See [`arch/PKGBUILD`](arch/PKGBUILD) for the full list.
 
-### Applications & Utilities
-- **Productivity & Editing:** Notepad (`deskpad-notepad`), Paint (`deskpad-paint`), Document Viewer (`deskpad-pdf`), Calculator (`deskpad-calc`), Sticky Notes (`deskpad-notes`), Character Map (`deskpad-charmap`), Clipboard History (`deskpad-clipboard`), Archives (`deskpad-archive`).
-- **Media & Capture:** Media Player & Picture Viewer (`deskpad-media`, plus freedesktop thumbnailer and MPRIS), Screenshot & Annotation Editor (`deskpad-screenshot`), Sound Recorder (`deskpad-recorder`).
-- **System Administration:** Task Manager (`deskpad-taskmgr`, including GPU & hardware sensors), Add/Remove Programs (`deskpad-programs`, with pacman/AUR support, interactive prompts, Arch news, orphan & cache cleanup, and tray update checker), Disk Management (`deskpad-disks`), Disk Defragmenter (`deskpad-defrag`), Disk Cleanup (`deskpad-cleanup`), Device Manager (`deskpad-devices`), Services (`deskpad-services`), Event Viewer (`deskpad-events`), System Information (`deskpad-sysinfo`), Firewall (`deskpad-firewall`), Security Center (`deskpad-security`).
-- **Accessories & Accessibility:** Alarms & Clock (`deskpad-clock`), Magnifier (`deskpad-magnifier`), On-Screen Keyboard (`deskpad-osk`), First-Run Welcome Wizard (`deskpad-welcome`).
+## Installing
 
-### Theme & Localization
-- Includes `deskpad-gtk` (GTK 3 and GTK 4), the `deskpad` icon theme, pointer theme, wallpapers, and event sound theme.
-- Ships with English (`en`) and Brazilian Portuguese (`pt_BR`) translations.
+### Arch Linux
 
-## Building & Installing
+Install the prebuilt `.pkg.tar.zst` from the release page:
 
-### Arch Linux (Recommended)
-```bash
+```sh
+sudo pacman -U deskpad-1.0.0-1-x86_64.pkg.tar.zst
+```
+
+Or build and install from source with `makepkg`:
+
+```sh
 git clone https://github.com/PlayNeth/Deskpad.git
 cd Deskpad/arch
 makepkg -si
 ```
 
-### Other Linux Distributions
-Install the required development libraries (`libx11`, `libxrender`, `libxext`, `libxi`, `libxcursor`, `libxrandr`, `libxtst`, `libxfixes`, `libxcomposite`, `libxdamage`, `fontconfig`, `freetype2`, `harfbuzz`, `fribidi`, `libpng`, `libjpeg`, `pam`, `libsystemd` or `libelogind`/`basu`, `libpulse`, `ffmpeg`, `vulkan-headers`, `pkg-config`, and `python3`), then build and install:
+### Other Linux distributions
 
-```bash
+Install the development packages listed under [Requirements](#requirements), then build and install:
+
+```sh
 make -j$(nproc) PREFIX=/usr
 sudo make PREFIX=/usr install
 ```
 
-Select **Deskpad** from your display manager (LightDM, SDDM, GDM, ly, etc.) or start it from `~/.xinitrc` with `exec deskpad`.
+### Starting Deskpad
 
-To preview Deskpad nested inside your current session using Xephyr:
-```bash
+Pick **Deskpad** in your display manager (LightDM, SDDM, GDM, ly, and others), or start it from `~/.xinitrc` with `exec deskpad`.
+
+To try Deskpad nested inside an existing desktop session using Xephyr:
+
+```sh
 make run
 ```
 
-See [arch/PKGBUILD](arch/PKGBUILD) for the full list of optional runtime packages (e.g. `udisks2`, `android-file-transfer`, `poppler`, `cups`, `networkmanager`, `bluez`, `clamav`, `ufw`, `7zip`, `xdg-desktop-portal`).
+## Uninstalling
 
-## Credits & License
+- **Arch Linux:** `sudo pacman -R deskpad`.
+- **Source install:** `sudo make PREFIX=/usr uninstall` from the source tree.
 
-Deskpad is licensed under the **GNU General Public License v3.0 or later** ([LICENSE](LICENSE)).
+---
 
-- `theme/sounds/deskpad/stereo/trash-empty.oga` is derived from `sound-theme-freedesktop`'s `trash-empty.oga` (Berklee College of Music Sampling Archive, CC-BY-3.0; see `theme/sounds/deskpad/CREDITS`).
+## What it does
+
+### Desktop and window manager
+
+- **Window manager (`deskpad`, `deskpadctl`):** floating X11/XLibre window manager with classic 3D title bars, window snapping, Alt-drag, per-application window rules, virtual desktops, Alt+Tab switcher, Run dialog, Start menu, Quick Launch, XEmbed notification area, and menu fade, scroll and drop-shadow effects without a compositor.
+- **Desktop portal (`xdg-desktop-portal-deskpad`):** native `sd-bus` backend implementing FileChooser, Screenshot, PickColor and Settings for GTK, Qt and Flatpak programs.
+
+### File Explorer
+
+- **Desktop and file manager (`deskpad-explorer`):** desktop icons, Recycle Bin, multi-tab Explorer with folder tree, Thumbnails, Large Icons, Small Icons, List and Details views, drag-and-drop with translucent previews, `.exe` icon extraction, and Open and Save As dialogs.
+- **Drives and network locations:** My Computer with removable drives, Android/MTP mounting (`aft-mtp-mount` or `gvfs-mtp`), and SMB (`smb://`) and SFTP (`sftp://`) locations.
+
+### Control Panel
+
+- **Unified settings (`deskpad-control`):** Display (resolution, refresh rate, EDID overrides, modelines), Themes and Appearance (including GTK 3/4 theme checks), Taskbar and Start Menu, Power Options, Sounds and Multimedia, Mouse, Keyboard (layouts and hot keys), Date/Time, Regional Options, Users and Passwords, System, Printers, Scheduled Tasks, Game Controllers, 3D Graphics profiles, and X Server settings.
+
+### System services and integration
+
+- **Notifications and battery (`deskpad-notify`):** `org.freedesktop.Notifications` balloons, notification center, and UPower/sysfs battery tray and alarms (wireless peripherals and gamepads included).
+- **Audio (`deskpad-volume`):** system tray volume slider and mixer for PipeWire and PulseAudio.
+- **Network and Bluetooth (`deskpad-connections`):** tray icons and configuration for NetworkManager, `iwd`, WireGuard, OpenVPN, mobile broadband and BlueZ.
+- **Polkit agent (`deskpad-polkit`):** native password prompt for privileged actions.
+- **Screen lock and screensavers (`deskpad-lock`):** PAM-backed lock screen with classic screensavers (Blank, Starfield, Mystify, Marquee, Deskpad Logo).
+- **Controller service (`deskpad-pads`):** gamepad remapping, gyro-to-mouse/stick, touchpad support, and DualSense adaptive triggers.
+- **3D graphics runner (`deskpad-run`, `libdeskpad_gl.so`, `libVkLayer_deskpad.so`):** per-game OpenGL and Vulkan overrides (anisotropic filtering, MSAA, frame rate limit).
+
+### Applications and utilities
+
+- **Everyday tools:** Notepad (`deskpad-notepad`), Paint (`deskpad-paint`), Document Viewer (`deskpad-pdf`), Calculator (`deskpad-calc`), Sticky Notes (`deskpad-notes`), Character Map (`deskpad-charmap`), Clipboard History (`deskpad-clipboard`), Archives (`deskpad-archive`), Media Player and Picture Viewer (`deskpad-media`, with thumbnailer and MPRIS), Screenshot and Annotation Editor (`deskpad-screenshot`), Sound Recorder (`deskpad-recorder`), Alarms and Clock (`deskpad-clock`), Magnifier (`deskpad-magnifier`), On-Screen Keyboard (`deskpad-osk`), and First-Run Welcome Wizard (`deskpad-welcome`).
+- **System administration:** Task Manager (`deskpad-taskmgr`, with GPU and hardware sensors), Add/Remove Programs (`deskpad-programs`, pacman/AUR management, interactive prompts, Arch Linux news, orphan and cache cleanup, and configurable update tray), Disk Management (`deskpad-disks`), Disk Defragmenter (`deskpad-defrag`), Disk Cleanup (`deskpad-cleanup`), Device Manager (`deskpad-devices`), Services (`deskpad-services`), Event Viewer (`deskpad-events`), System Information (`deskpad-sysinfo`), Firewall (`deskpad-firewall`), and Security Center (`deskpad-security`).
+
+### Theme and languages
+
+- **Included themes:** `deskpad-gtk` (GTK 3 and GTK 4), the `deskpad` icon theme, pointer theme, wallpapers, and event sound theme.
+- **Languages:** English (`en`) and Brazilian Portuguese (`pt_BR`).
+
+---
+
+## Keyboard shortcuts
+
+All shortcuts can be changed or disabled in **Control Panel > Keyboard > Hot Keys**.
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Super` / `Ctrl+Escape` | Open the Start menu |
+| `Alt+Tab` / `Alt+Escape` | Switch or cycle windows |
+| `Alt+F4` | Close active window (or Shut Down on the desktop) |
+| `Super+E` | Open File Explorer |
+| `Super+R` | Run dialog |
+| `Super+D` / `Super+M` | Show desktop / minimize all windows |
+| `Super+L` | Lock the screen |
+| `Super+V` | Clipboard history |
+| `Super+Left` / `Super+Right` | Snap window left or right |
+| `Ctrl+Super+Left` / `Right` / `D` / `F4` | Switch, create or close virtual desktops |
+| `Ctrl+Shift+Escape` | Task Manager |
+| `Print` / `Alt+Print` / `Shift+Print` | Interactive screenshot (area, window or screen) |
+| `Super+Print` | Quick screenshot (save to `Pictures/Screenshots` and copy) |
+| `Ctrl+Print` | Quick screenshot straight to clipboard |
+
+---
+
+## Project layout
+
+- `src/`: window manager (`deskpad`)
+- `common/`: shared UI toolkit, drawing, text, icons, config, clipboard and bus helpers
+- `apps/`: Explorer, Control Panel, everyday utilities and system administration tools
+- `daemons/`: notifications, volume, network/Bluetooth, polkit agent, screen lock, controller service, 3D runner and desktop portal
+- `theme/`: GTK 3/4 theme, icon theme, cursors, sounds and wallpapers
+- `data/`: X session file, helper scripts, polkit actions, PAM and udev rules
+- `po/`: translations (`deskpad.pot`, `pt_BR.po`)
+- `arch/`: Arch Linux `PKGBUILD`
+- `tools/`: `deskpadctl`, `mediakey`, `testwin` and Python build helpers
+- `docs/`: screenshots and documentation
+
+---
+
+## License
+
+Deskpad is licensed under the **GNU General Public License v3.0 or later** ([`LICENSE`](LICENSE)).
+
+`theme/sounds/deskpad/stereo/trash-empty.oga` is derived from `sound-theme-freedesktop`'s `trash-empty.oga` (Berklee College of Music Sampling Archive, CC-BY-3.0; see [`theme/sounds/deskpad/CREDITS`](theme/sounds/deskpad/CREDITS)).

@@ -1,0 +1,117 @@
+/* Add/Remove Programs: what's installed (pacman's local database, read here), what can be added (pacman's
+ * repositories, and the AUR through yay), and the updates. Changes go through pkexec deskpad-packages-helper;
+ * the AUR's are built by yay, as the user, its pacman part through the same helper. */
+#ifndef DESKPAD_PROGRAMS_H
+#define DESKPAD_PROGRAMS_H
+
+#include "i18n.h"
+#include "job.h"
+#include "ui.h"
+
+#include <time.h>
+
+typedef struct {
+	char name[128], version[96], repo[32];   /* (repo "aur" for the AUR's, "" when not known) */
+	char *desc;
+	char *app, *icon;            /* its Start menu entry's name and icon (NULL: none) */
+	long long size;              /* installed size, bytes */
+	time_t installed_on;
+	int explicit_;               /* installed on its own, not as a dependency */
+	int installed;               /* (search results: already on the computer) */
+	char newver[96];             /* (updates: the version it goes to) */
+	int votes;                   /* (the AUR's) */
+	double popularity;
+	int out_of_date;
+} Pkg;
+
+typedef struct {
+	Pkg *v;
+	int n, cap;
+} PkgList;
+
+typedef struct {
+	char name[96];
+	int total, have;             /* its packages, and how many are installed */
+} Group;
+
+/* pkgdb.c */
+void pkgs_free(PkgList *l);
+Pkg *pkgs_add(PkgList *l);
+const Pkg *pkgs_find(const PkgList *l, const char *name);   /* (by name, quickly: a sorted index kept) */
+int pkgdb_installed(PkgList *out);                /* the local database, with each package's Start menu entry */
+int pkgdb_groups(Group **out);                    /* pacman -Sg / -Qg */
+int pkgdb_group_members(const char *group, PkgList *out);
+void pkgdb_fill_info(PkgList *l);                 /* each one's repository, version and description (pacman -Si) */
+/* a search's output (pacman -Ss, yay -Ssa) into the list; installed: what's on the computer, to mark */
+void pkgdb_parse_search(const char *out, PkgList *l, const PkgList *installed);
+void pkgdb_parse_updates(const char *out, PkgList *l, const char *repo);   /* "name old -> new" lines */
+char **pkgdb_search_argv(const char *words, int aur);
+int pkgdb_has(const char *prog);                  /* (in $PATH) */
+int pkgdb_needs_restart(const char *name);        /* (the kernel, the graphics drivers, the C library...) */
+/* what installing these would download: how many packages, how many bytes (-1: not known) */
+long long pkgdb_download(const char *const *names, int n, int *count);
+/* what removing it would also take away (pacman -Rnsp): names, one per line; NULL when it can't be told */
+char *pkgdb_removes(const char *name);
+char *pkgdb_run(char *const argv[], int *status); /* (a quick query: its output, all of it) */
+void pkgdb_strip_color(char *s);
+const char *pkgdb_helper(void);                   /* deskpad-packages-helper's path */
+int pkgdb_orphans(char ***out);                   /* pacman -Qdtq: unused dependencies; caller frees each & array */
+void pkgdb_pacman_cache_dir(char *out, size_t n);
+void pkgdb_yay_cache_dir(char *out, size_t n);
+long long pkgdb_dir_size(const char *dir);        /* total bytes in dir, recursively (-1 if missing) */
+int pkgdb_clean_yay_cache(void);                  /* removes AUR build cache contents under yay's cache dir */
+
+/* rows.c: the Windows 2000 list (a row each; the selected one taller, with its details and its button) */
+typedef struct Rows Rows;
+typedef struct {
+	int (*count)(void);
+	int (*height)(int i, int selected);
+	int (*selectable)(int i);                     /* (NULL: all are; a heading isn't) */
+	void (*draw)(Surface *s, int i, int selected, int x, int y, int w, int h);
+	/* a click in row i at (x, y) within it; 1 when it was on something there (a button, a link) */
+	int (*click)(int i, int x, int y, int w, int h);
+	void (*changed)(int i);                       /* the selection moved */
+	void (*activate)(int i);                      /* Enter, a double-click */
+	const char *empty;                            /* (said when there's nothing) */
+	int (*width)(int i);                          /* (how wide row i's content is: wider than the list, it scrolls
+	                                                 sideways; NULL: it never does) */
+} RowsKind;
+Rows *rows_add(UiWindow *uw, int x, int y, int w, int h, const RowsKind *k);
+Widget *rows_widget(Rows *r);
+int rows_selected(Rows *r);
+void rows_select(Rows *r, int i);
+void rows_reset(Rows *r);                         /* (new contents: the top, nothing chosen) */
+void rows_set_empty(Rows *r, const char *text);
+/* drawing a row's parts */
+void rows_button(Surface *s, int x, int y, int w, int h, const char *label, int pressed, int disabled);
+void rows_icon(Surface *s, const char *name, int x, int y, int size);
+
+/* run.c: the changes, in a window that shows them going (interactive PTY for pacman/yay prompts) */
+enum { RUN_INSTALL, RUN_REMOVE, RUN_UPGRADE, RUN_AUR_INSTALL, RUN_AUR_UPGRADE, RUN_CLEAN_CACHE };
+/* names: what to install or remove (n of them); then: called when it's over (ok) */
+void run_start(int what, const char *const *names, int n, const char *title, int also_aur,
+               void (*then)(int ok));
+int run_busy(void);
+void aur_review(const char *name, void (*go)(const char *name));   /* the build script shown first */
+
+/* news.c: Arch Linux news feed (manual-intervention notices before upgrading) */
+#define MAX_NEWS 10
+typedef struct {
+	char title[256];
+	char link[512];
+	char date[64];
+	char summary[2048];
+	int alert;   /* (recent or mentions manual intervention) */
+} NewsItem;
+void news_fetch(void (*on_done)(const NewsItem *items, int n, int ok));
+void news_open_dialog(const NewsItem *items, int n);
+
+/* tray.c: daily update check tray icon (deskpad-programs --tray) */
+enum { TRAY_ON_UPDATES = 0, TRAY_ALWAYS = 1, TRAY_HIDE = 2 };
+struct Config;
+int tray_main(void);
+int tray_mode_from_config(const struct Config *c);
+void tray_sync_setting(int mode);   /* applies tray mode to a running daemon, or starts/stops it */
+void tray_notify_updated(void);     /* tells a running tray daemon to re-check after updates */
+
+#endif

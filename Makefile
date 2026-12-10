@@ -22,56 +22,56 @@ COMMON_OBJ = $(COMMON:.c=.o)
 SRC = src/main.c src/client.c src/frame.c src/taskbar.c src/menu.c src/apps.c src/run.c src/tray.c src/xsettings.c src/power.c src/screen.c src/dpi.c src/bell.c src/userdirs.c src/calendar.c src/pointers.c src/place.c src/winmenu.c src/switcher.c src/rules.c
 OBJ = $(SRC:.c=.o)
 
-CPL = cpl/main.c cpl/admin.c cpl/glyphs.c cpl/taskbar.c cpl/display.c cpl/power.c cpl/printers.c cpl/tasks.c cpl/shutdown.c cpl/sys.c cpl/sounds.c cpl/themes.c cpl/mouse.c cpl/keyboard.c cpl/datetime.c cpl/regional.c cpl/users.c cpl/system.c cpl/graphics.c cpl/controllers.c cpl/padservice.c cpl/xserver.c cpl/advdisplay.c cpl/modelines.c cpl/hotkeys_page.c cpl/desktop_pages.c cpl/eventsounds.c cpl/userpics.c cpl/edid.c cpl/edidoverride.c cpl/xrandr.c cpl/xoptdesc.c cpl/looks.c cpl/appcheck.c
+CPL = apps/cpl/main.c apps/cpl/admin.c apps/cpl/glyphs.c apps/cpl/taskbar.c apps/cpl/display.c apps/cpl/power.c apps/cpl/printers.c apps/cpl/tasks.c apps/cpl/shutdown.c apps/cpl/sys.c apps/cpl/sounds.c apps/cpl/themes.c apps/cpl/mouse.c apps/cpl/keyboard.c apps/cpl/datetime.c apps/cpl/regional.c apps/cpl/users.c apps/cpl/system.c apps/cpl/graphics.c apps/cpl/controllers.c apps/cpl/padservice.c apps/cpl/xserver.c apps/cpl/advdisplay.c apps/cpl/modelines.c apps/cpl/hotkeys_page.c apps/cpl/desktop_pages.c apps/cpl/eventsounds.c apps/cpl/userpics.c apps/cpl/edid.c apps/cpl/edidoverride.c apps/cpl/xrandr.c apps/cpl/xoptdesc.c apps/cpl/looks.c apps/cpl/appcheck.c
 CPL_OBJ = $(CPL:.c=.o)
 
-EXP = explorer/main.c explorer/open.c explorer/progress.c explorer/desktop.c explorer/fs.c explorer/icons.c explorer/xsel.c explorer/tree.c explorer/options.c explorer/exeicon.c explorer/disks.c explorer/mtp.c explorer/fm1.c explorer/driveprops.c explorer/search.c explorer/network.c
+EXP = apps/explorer/main.c apps/explorer/open.c apps/explorer/progress.c apps/explorer/desktop.c apps/explorer/fs.c apps/explorer/icons.c apps/explorer/xsel.c apps/explorer/tree.c apps/explorer/options.c apps/explorer/exeicon.c apps/explorer/disks.c apps/explorer/mtp.c apps/explorer/fm1.c apps/explorer/driveprops.c apps/explorer/search.c apps/explorer/network.c
 EXP_OBJ = $(EXP:.c=.o)
 
-VOL = volume/main.c volume/mixer.c
+VOL = daemons/volume/main.c daemons/volume/mixer.c
 VOL_OBJ = $(VOL:.c=.o)
 
-NOTIFY = notify/main.c notify/battery.c notify/batterytray.c notify/session.c notify/devices.c notify/center.c
+NOTIFY = daemons/notify/main.c daemons/notify/battery.c daemons/notify/batterytray.c daemons/notify/session.c daemons/notify/devices.c daemons/notify/center.c
 NOTIFY_OBJ = $(NOTIFY:.c=.o)
-POLKIT_OBJ = polkit/main.o
-CONN = connections/main.c connections/network.c connections/bluetooth.c connections/nmconn.c connections/wgkey.c connections/form.c connections/netprops.c connections/wireless.c connections/newconn.c connections/agent.c connections/rfkill.c connections/iwd.c
+POLKIT_OBJ = daemons/polkit/main.o
+CONN = daemons/connections/main.c daemons/connections/network.c daemons/connections/bluetooth.c daemons/connections/nmconn.c daemons/connections/wgkey.c daemons/connections/form.c daemons/connections/netprops.c daemons/connections/wireless.c daemons/connections/newconn.c daemons/connections/agent.c daemons/connections/rfkill.c daemons/connections/iwd.c
 CONN_OBJ = $(CONN:.c=.o)
-PADSVC = padsvc/main.c padsvc/map.c padsvc/gyro.c padsvc/touch.c
+PADSVC = daemons/padsvc/main.c daemons/padsvc/map.c daemons/padsvc/gyro.c daemons/padsvc/touch.c
 PADSVC_OBJ = $(PADSVC:.c=.o)
-TASKMGR = taskmgr/main.c taskmgr/apps.c taskmgr/procs.c taskmgr/perf.c taskmgr/stats.c taskmgr/sensors.c taskmgr/engines.c
+TASKMGR = apps/taskmgr/main.c apps/taskmgr/apps.c apps/taskmgr/procs.c apps/taskmgr/perf.c apps/taskmgr/stats.c apps/taskmgr/sensors.c apps/taskmgr/engines.c
 TASKMGR_OBJ = $(TASKMGR:.c=.o)
 
-CALC = calc/main.c calc/engine.c
-DEFRAG_OBJ = defrag/main.o
-FIREWALL_OBJ = firewall/main.o
-CLIPBOARD_OBJ = clipboard/main.o
-SECURITY = security/main.c
+CALC = apps/calc/main.c apps/calc/engine.c
+DEFRAG_OBJ = apps/defrag/main.o
+FIREWALL_OBJ = apps/firewall/main.o
+CLIPBOARD_OBJ = apps/clipboard/main.o
+SECURITY = apps/security/main.c
 SECURITY_OBJ = $(SECURITY:.c=.o)
-DISKS = disks/main.c disks/ud.c disks/smart.c
+DISKS = apps/disks/main.c apps/disks/ud.c apps/disks/smart.c
 DISKS_OBJ = $(DISKS:.c=.o)
-ARCHIVE = archive/main.c archive/backend.c archive/progress.c
+ARCHIVE = apps/archive/main.c apps/archive/backend.c apps/archive/progress.c
 ARCHIVE_OBJ = $(ARCHIVE:.c=.o)
 CALC_OBJ = $(CALC:.c=.o)
 
-NOTEPAD = notepad/main.c notepad/text.c notepad/view.c notepad/file.c notepad/dialogs.c
+NOTEPAD = apps/notepad/main.c apps/notepad/text.c apps/notepad/view.c apps/notepad/file.c apps/notepad/dialogs.c
 NOTEPAD_OBJ = $(NOTEPAD:.c=.o)
 
-PAINT = paint/main.c paint/canvas.c
+PAINT = apps/paint/main.c apps/paint/canvas.c
 PAINT_OBJ = $(PAINT:.c=.o)
 
-SHOT = shot/main.c shot/editor.c
+SHOT = apps/shot/main.c apps/shot/editor.c
 SHOT_OBJ = $(SHOT:.c=.o)
 # (drawing on pictures, and reading and writing them through FFmpeg: the screenshot's editor and Paint)
 PICS_OBJ = common/raster.o common/imgio.o
 
-MEDIA = media/main.c media/engine.c media/common.c media/player.c media/viewer.c media/viz.c media/thumb.c media/mpris.c
+MEDIA = apps/media/main.c apps/media/engine.c apps/media/common.c apps/media/player.c apps/media/viewer.c apps/media/viz.c apps/media/thumb.c apps/media/mpris.c
 MEDIA_OBJ = $(MEDIA:.c=.o)
-LOCK = lock/main.c lock/savers.c
+LOCK = daemons/lock/main.c daemons/lock/savers.c
 LOCK_OBJ = $(LOCK:.c=.o)
 SYSCONFDIR ?= /etc
 
-# the smaller programs, each deskpad-<name> from <name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
-# objects) and LIBS_<name>, with <name>/deskpad-<name>.desktop for the menu
+# the smaller programs, each deskpad-<name> from apps/<name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
+# objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
 SMALL = cleanup devices services events sysinfo charmap notes recorder clock magnifier osk programs pdf welcome
 SMALL_BIN = $(SMALL:%=deskpad-%)
 HICOLOR_ICONS = $(wildcard theme/icons/deskpad/*/apps/deskpad-*.png)
@@ -85,21 +85,21 @@ EXTRA_services = common/bus.o
 LIBS_services = $(BUS_LIBS)
 EXTRA_events = common/job.o
 EXTRA_sysinfo = common/hwinfo.o
-EXTRA_notes = notepad/view.o notepad/text.o
+EXTRA_notes = apps/notepad/view.o apps/notepad/text.o
 EXTRA_recorder = common/job.o
 LIBS_recorder = $(shell pkg-config --libs libpulse-simple) -pthread
 LIBS_clock = $(BUS_LIBS)
 LIBS_osk = $(shell pkg-config --libs xtst)
 define small_program
-$(1)_OBJ = $$(patsubst %.c,%.o,$$(wildcard $(1)/*.c))
+$(1)_OBJ = $$(patsubst %.c,%.o,$$(wildcard apps/$(1)/*.c))
 deskpad-$(1): $$($(1)_OBJ) $$(EXTRA_$(1)) $$(COMMON_OBJ)
 	$$(CC) $$(DP_CFLAGS) $$(CFLAGS) $$(LDFLAGS) -o $$@ $$($(1)_OBJ) $$(EXTRA_$(1)) $$(COMMON_OBJ) $$(LDLIBS) $$(LIBS_$(1)) -lm
-$$($(1)_OBJ): $$(SMALL_HDR) $$(wildcard $(1)/*.h)
+$$($(1)_OBJ): $$(SMALL_HDR) $$(wildcard apps/$(1)/*.h)
 endef
 $(foreach p,$(SMALL),$(eval $(call small_program,$(p))))
 SMALL_OBJ = $(foreach p,$(SMALL),$($(p)_OBJ))
 $(services_OBJ) $(clock_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
-$(notes_OBJ): notepad/notepad.h notepad/text.h
+$(notes_OBJ): apps/notepad/notepad.h apps/notepad/text.h
 $(recorder_OBJ): DP_CFLAGS += $(shell pkg-config --cflags libpulse-simple) -pthread
 
 # the translations: po/<language>.po, compiled to .mo by our own msgfmt (Python 3; no GNU gettext needed)
@@ -117,7 +117,7 @@ HELPERS = deskpad-defrag-helper deskpad-firewall-helper deskpad-smart-helper des
           deskpad-packages-helper deskpad-packages-sudo \
           deskpad-session deskpad-session-helper deskpad-locale-helper deskpad-user-helper deskpad-controller-hide \
           deskpad-controller-helper deskpad-xorg-helper deskpad-edid-helper
-DESKTOP = $(wildcard */deskpad-*.desktop)
+DESKTOP = $(wildcard apps/*/deskpad-*.desktop daemons/*/deskpad-*.desktop)
 GAMES_LIBS = libdeskpad_gl.so libVkLayer_deskpad.so
 
 all: $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad games-libs testwin $(MO)
@@ -128,17 +128,17 @@ LAYERDIR ?= $(PREFIX)/share/vulkan/implicit_layer.d
 SHIM_CFLAGS = $(CFLAGS) -fPIC -fvisibility=hidden -Wall -Wextra
 games-libs: $(GAMES_LIBS)
 # (the dlsym hook must compile to a tail jump: see gl_shim.c)
-libdeskpad_gl.so: games/gl_shim.c
+libdeskpad_gl.so: daemons/games/gl_shim.c
 	$(CC) $(CPPFLAGS) $(SHIM_CFLAGS) -foptimize-sibling-calls $(LDFLAGS) -shared -o $@ $< -ldl -lpthread
-libVkLayer_deskpad.so: games/vk_layer.c
+libVkLayer_deskpad.so: daemons/games/vk_layer.c
 	$(CC) $(CPPFLAGS) $(SHIM_CFLAGS) $(LDFLAGS) -shared -o $@ $< -lpthread
-deskpad-run: games/run.o common/games.o common/config.o
+deskpad-run: daemons/games/run.o common/games.o common/config.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^
-games/run.o common/games.o: common/games.h common/config.h
+daemons/games/run.o common/games.o: common/games.h common/config.h
 
-portal/main.o: DP_CFLAGS += $(BUS_CFLAGS)
-portal/main.o: common/config.h
-xdg-desktop-portal-deskpad: portal/main.o common/config.o
+daemons/portal/main.o: DP_CFLAGS += $(BUS_CFLAGS)
+daemons/portal/main.o: common/config.h
+xdg-desktop-portal-deskpad: daemons/portal/main.o common/config.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(BUS_LIBS) -lX11 -lpng16
 
 deskpad-explorer: $(EXP_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o
@@ -149,7 +149,7 @@ deskpad-explorer: $(EXP_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o
 PULSE_CFLAGS = $(shell pkg-config --cflags libpulse)
 PULSE_LIBS = $(shell pkg-config --libs libpulse)
 $(VOL_OBJ) common/sound.o: DP_CFLAGS += $(PULSE_CFLAGS) -pthread
-$(VOL_OBJ): volume/volume.h common/sound.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
+$(VOL_OBJ): daemons/volume/volume.h common/sound.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
 common/sound.o: common/sound.h common/ui.h
 
 deskpad-volume: $(VOL_OBJ) $(COMMON_OBJ) common/sound.o
@@ -161,7 +161,7 @@ deskpad-control: $(CPL_OBJ) $(COMMON_OBJ) common/bus.o common/sound.o common/gam
 # the notifications and the battery alarms: the session bus and the system bus (UPower)
 deskpad-notify: $(NOTIFY_OBJ) $(COMMON_OBJ) common/bus.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(NOTIFY_OBJ) $(COMMON_OBJ) common/bus.o $(LDLIBS) $(BUS_LIBS)
-$(NOTIFY_OBJ): notify/notify.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/pads.h common/version.h
+$(NOTIFY_OBJ): daemons/notify/notify.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/pads.h common/version.h
 
 # the password prompt for polkit (an authentication agent): the system bus, and logind's session (sd-login)
 deskpad-polkit: $(POLKIT_OBJ) $(COMMON_OBJ) common/bus.o
@@ -171,24 +171,24 @@ $(POLKIT_OBJ): common/bus.h common/i18n.h common/ui.h common/draw.h common/font.
 # the controller service: the virtual Xbox pad (uinput), remapping, gyro, adaptive triggers
 deskpad-pads: $(PADSVC_OBJ) common/padcfg.o common/config.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(PADSVC_OBJ) common/padcfg.o common/config.o -lX11 -lm
-$(PADSVC_OBJ): padsvc/svc.h common/padcfg.h common/config.h
+$(PADSVC_OBJ): daemons/padsvc/svc.h common/padcfg.h common/config.h
 common/padcfg.o: common/padcfg.h common/config.h
 
 # the network and Bluetooth: NetworkManager and BlueZ, on the system bus
 deskpad-connections: $(CONN_OBJ) $(COMMON_OBJ) common/bus.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(CONN_OBJ) $(COMMON_OBJ) common/bus.o $(LDLIBS) $(BUS_LIBS)
-$(CONN_OBJ): connections/conn.h connections/nmconn.h connections/net.h common/browse.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
+$(CONN_OBJ): daemons/connections/conn.h daemons/connections/nmconn.h daemons/connections/net.h common/browse.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
 
 # the locked screen and the screen savers: PAM checks the password
 deskpad-lock: $(LOCK_OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(LOCK_OBJ) $(COMMON_OBJ) $(LDLIBS) -lpam -lm
-$(LOCK_OBJ): lock/lock.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
+$(LOCK_OBJ): daemons/lock/lock.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
 
 # Task Manager: /proc and /sys; Wi-Fi's network name from NetworkManager (the system bus); NVIDIA's cards through
 # NVML, opened at run time
 deskpad-taskmgr: $(TASKMGR_OBJ) $(COMMON_OBJ) common/bus.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(TASKMGR_OBJ) $(COMMON_OBJ) common/bus.o $(LDLIBS) $(BUS_LIBS) -ldl -lm
-$(TASKMGR_OBJ): taskmgr/taskmgr.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
+$(TASKMGR_OBJ): apps/taskmgr/taskmgr.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
 
 # Media Player and Picture Viewer: FFmpeg (VA-API through it, its video processor through libavfilter), PulseAudio,
 # MIT-SHM, DRI3 (VA surfaces shown without copies); thumbnails with libpng
@@ -196,36 +196,36 @@ FFMPEG_PKGS = libavformat libavcodec libavfilter libavutil libswscale libswresam
 deskpad-media: $(MEDIA_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(MEDIA_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o $(LDLIBS) $(BUS_LIBS) $(shell pkg-config --libs $(FFMPEG_PKGS) libpulse-simple x11-xcb xcb-dri3) -lm
 $(MEDIA_OBJ): DP_CFLAGS += $(shell pkg-config --cflags $(FFMPEG_PKGS) libpulse-simple x11-xcb xcb-dri3) -pthread
-media/mpris.o: DP_CFLAGS += $(BUS_CFLAGS)
-media/mpris.o: common/bus.h common/sdbus.h
-$(MEDIA_OBJ): media/media.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/browse.h common/version.h
+apps/media/mpris.o: DP_CFLAGS += $(BUS_CFLAGS)
+apps/media/mpris.o: common/bus.h common/sdbus.h
+$(MEDIA_OBJ): apps/media/media.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/browse.h common/version.h
 
 # Screenshot: the screen through Xlib, PNG and the others through FFmpeg, the notification over D-Bus
 deskpad-screenshot: $(SHOT_OBJ) $(PICS_OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(SHOT_OBJ) $(PICS_OBJ) $(COMMON_OBJ) $(LDLIBS) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale) $(BUS_LIBS) -lm
 $(SHOT_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
-$(SHOT_OBJ): shot/shot.h common/raster.h common/imgio.h common/clip.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
+$(SHOT_OBJ): apps/shot/shot.h common/raster.h common/imgio.h common/clip.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
 common/imgio.o: DP_CFLAGS += $(shell pkg-config --cflags libavformat libavcodec libavutil libswscale)
 $(PICS_OBJ): common/raster.h common/imgio.h common/draw.h common/font.h common/i18n.h
 
 # Paint: pictures read, written and stretched by FFmpeg
 deskpad-paint: $(PAINT_OBJ) $(PICS_OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(PAINT_OBJ) $(PICS_OBJ) $(COMMON_OBJ) $(LDLIBS) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale) -lm
-$(PAINT_OBJ): paint/paint.h common/raster.h common/imgio.h common/clip.h common/browse.h common/image.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+$(PAINT_OBJ): apps/paint/paint.h common/raster.h common/imgio.h common/clip.h common/browse.h common/image.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 
 # Notepad
 deskpad-notepad: $(NOTEPAD_OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(NOTEPAD_OBJ) $(COMMON_OBJ) $(LDLIBS)
-$(NOTEPAD_OBJ): notepad/notepad.h notepad/text.h common/clip.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+$(NOTEPAD_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/clip.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 
-# Calculator
-deskpad-archive: $(ARCHIVE_OBJ) explorer/fs.o explorer/xsel.o common/job.o $(COMMON_OBJ)
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(ARCHIVE_OBJ) explorer/fs.o explorer/xsel.o common/job.o $(COMMON_OBJ) $(LDLIBS) -lm
-$(ARCHIVE_OBJ): archive/archive.h common/job.h explorer/explorer.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h common/openwith.h
+# Archives
+deskpad-archive: $(ARCHIVE_OBJ) apps/explorer/fs.o apps/explorer/xsel.o common/job.o $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(ARCHIVE_OBJ) apps/explorer/fs.o apps/explorer/xsel.o common/job.o $(COMMON_OBJ) $(LDLIBS) -lm
+$(ARCHIVE_OBJ): apps/archive/archive.h common/job.h apps/explorer/explorer.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h common/openwith.h
 
 deskpad-disks: $(DISKS_OBJ) $(COMMON_OBJ) common/bus.o common/job.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(DISKS_OBJ) $(COMMON_OBJ) common/bus.o common/job.o $(LDLIBS) $(BUS_LIBS) -lm
-$(DISKS_OBJ): disks/disks.h common/bus.h common/sdbus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/version.h
+$(DISKS_OBJ): apps/disks/disks.h common/bus.h common/sdbus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/version.h
 $(DISKS_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
 
 deskpad-security: $(SECURITY_OBJ) common/job.o $(COMMON_OBJ)
@@ -240,8 +240,8 @@ $(DEFRAG_OBJ): common/job.h common/i18n.h common/ui.h common/draw.h common/font.
 deskpad-mediakey: tools/mediakey.c common/sdbus.h
 	$(CC) $(DP_CFLAGS) $(BUS_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/mediakey.c $(BUS_LIBS)
 
-deskpad-fragscan: defrag/fragscan.c
-	$(CC) -std=c11 -D_FILE_OFFSET_BITS=64 -Wall -Wextra $(CFLAGS) $(LDFLAGS) -o $@ defrag/fragscan.c
+deskpad-fragscan: apps/defrag/fragscan.c
+	$(CC) -std=c11 -D_FILE_OFFSET_BITS=64 -Wall -Wextra $(CFLAGS) $(LDFLAGS) -o $@ apps/defrag/fragscan.c
 
 deskpad-firewall: $(FIREWALL_OBJ) common/job.o $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(FIREWALL_OBJ) common/job.o $(COMMON_OBJ) $(LDLIBS) -lm
@@ -254,7 +254,7 @@ $(CLIPBOARD_OBJ): common/clip.h common/image.h common/i18n.h common/ui.h common/
 
 deskpad-calc: $(CALC_OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(CALC_OBJ) $(COMMON_OBJ) $(LDLIBS) -lm
-$(CALC_OBJ): calc/calc.h common/clip.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+$(CALC_OBJ): apps/calc/calc.h common/clip.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 
 deskpad: $(OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJ) $(COMMON_OBJ) $(LDLIBS) $(XCURSOR_LIBS) -lm
@@ -272,7 +272,7 @@ po/%.mo: po/%.po tools/msgfmt.py
 
 # the message template, pulled out of the sources again (then merge it into each po/<language>.po)
 pot:
-	python3 tools/xgettext.py po/deskpad.pot src/*.c cpl/*.c explorer/*.c volume/*.c notify/*.c polkit/*.c padsvc/*.c lock/*.c connections/*.c taskmgr/*.c media/*.c calc/*.c shot/*.c notepad/*.c paint/*.c archive/*.c disks/*.c security/*.c defrag/main.c firewall/*.c clipboard/*.c $(SMALL:%=%/*.c) common/*.c common/applets.h data/org.deskpad.policy.in
+	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c $(SMALL:%=apps/%/*.c) common/*.c common/applets.h data/org.deskpad.policy.in
 
 %.o: %.c
 	$(CC) $(CPPFLAGS) $(DP_CFLAGS) $(CFLAGS) -c -o $@ $<
@@ -285,8 +285,8 @@ common/thumbs.o: common/thumbs.h common/icons.h common/ui.h common/draw.h
 
 $(OBJ): src/deskpad.h common/draw.h common/font.h common/icons.h common/config.h common/i18n.h
 $(COMMON_OBJ): common/draw.h common/font.h common/icons.h common/config.h common/ui.h common/i18n.h common/mime.h common/folderopts.h common/openwith.h common/input.h common/autostart.h common/version.h common/pads.h common/hotkeys.h common/image.h common/evsound.h
-$(EXP_OBJ): explorer/explorer.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
-$(CPL_OBJ): common/hwinfo.h common/games.h common/padcfg.h cpl/cpl.h cpl/xrandr.h cpl/xserver.h cpl/modelines.h cpl/edid.h common/evsound.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
+$(EXP_OBJ): apps/explorer/explorer.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
+$(CPL_OBJ): common/hwinfo.h common/games.h common/padcfg.h apps/cpl/cpl.h apps/cpl/xrandr.h apps/cpl/xserver.h apps/cpl/modelines.h apps/cpl/edid.h common/evsound.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
 
 # try it in a window of its own: Xephyr on your desktop, Deskpad inside
 run: deskpad testwin
@@ -309,11 +309,11 @@ install: $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad gam
 	for h in $(HELPERS); do install -Dm755 data/$$h $(DESTDIR)$(LIBDIR)/$$h; done
 	for l in $(GAMES_LIBS); do install -Dm755 $$l $(DESTDIR)$(LIBDIR)/$$l; done
 	install -dm755 $(DESTDIR)$(LAYERDIR)
-	sed 's|@LIBDIR@|$(LIBDIR)|g' games/VkLayer_deskpad.json.in > $(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json
+	sed 's|@LIBDIR@|$(LIBDIR)|g' daemons/games/VkLayer_deskpad.json.in > $(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json
 	chmod 644 $(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json
 	install -Dm644 data/deskpad-lock.pam $(DESTDIR)$(SYSCONFDIR)/pam.d/deskpad-lock
-	install -Dm644 deskpad.desktop $(DESTDIR)$(PREFIX)/share/xsessions/deskpad.desktop
-	install -Dm644 media/deskpad-media.thumbnailer $(DESTDIR)$(PREFIX)/share/thumbnailers/deskpad-media.thumbnailer
+	install -Dm644 data/deskpad.desktop $(DESTDIR)$(PREFIX)/share/xsessions/deskpad.desktop
+	install -Dm644 apps/media/deskpad-media.thumbnailer $(DESTDIR)$(PREFIX)/share/thumbnailers/deskpad-media.thumbnailer
 	for l in $(LANGS); do install -Dm644 po/$$l.mo $(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/deskpad.mo; done
 	install -Dm644 data/70-deskpad-controllers.rules $(DESTDIR)$(PREFIX)/lib/udev/rules.d/70-deskpad-controllers.rules
 	install -dm755 $(DESTDIR)$(PREFIX)/share/polkit-1/actions
@@ -373,6 +373,6 @@ clean:
 	rm -f $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
 	      $(NOTIFY_OBJ) $(POLKIT_OBJ) $(PADSVC_OBJ) $(LOCK_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ) $(MEDIA_OBJ) $(CALC_OBJ) $(ARCHIVE_OBJ) \
 	      $(DISKS_OBJ) $(SECURITY_OBJ) $(DEFRAG_OBJ) $(FIREWALL_OBJ) $(CLIPBOARD_OBJ) $(SHOT_OBJ) $(NOTEPAD_OBJ) $(PAINT_OBJ) \
-	      $(PICS_OBJ) portal/main.o common/bus.o common/thumbs.o common/job.o common/hwinfo.o common/padcfg.o common/sound.o common/games.o games/run.o
+	      $(PICS_OBJ) daemons/portal/main.o common/bus.o common/thumbs.o common/job.o common/hwinfo.o common/padcfg.o common/sound.o common/games.o daemons/games/run.o
 
 .PHONY: all run install uninstall clean theme pot translations games-libs
