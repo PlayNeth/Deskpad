@@ -49,3 +49,6 @@ deskpad-clipboard
 /arch/src/
 /arch/pkg/
 /arch/*.pkg.tar.*
+/.sanitize
+/xstress
+/stress-out/

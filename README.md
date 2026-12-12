@@ -14,6 +14,7 @@ Deskpad ships as a complete desktop suite: window manager, taskbar, Start menu, 
 - [Uninstalling](#uninstalling)
 - [What it does](#what-it-does)
 - [Keyboard shortcuts](#keyboard-shortcuts)
+- [Testing](#testing)
 - [Project layout](#project-layout)
 - [License](#license)
 
@@ -142,6 +143,26 @@ All shortcuts can be changed or disabled in **Control Panel > Keyboard > Hot Key
 
 ---
 
+## Testing
+
+`make SANITIZE=1` builds every program with AddressSanitizer and UBSan (`SANITIZE=address` or `SANITIZE=undefined` for one of them). Switching between a sanitized and a normal build rebuilds everything, and `make install` refuses a sanitized build.
+
+`make stress` builds that, then runs the stress test (`tools/stress.sh`):
+- Deskpad and its programs run in Xephyr.
+- `xstress` sends random input and windows that misbehave on purpose: garbage properties, odd sizes, clients that vanish without closing.
+- At the end the session is logged off, so every program exits and LeakSanitizer checks it.
+- What the sanitizers found is summed up in `stress-out/<date-time>/summary.txt`.
+
+```sh
+make stress                                          # 5 minutes on your desktop
+make stress STRESS_ARGS="--minutes 30 --seed 42"     # longer, with a fixed seed
+tools/stress.sh --headless --lang pt_BR.UTF-8        # no desktop needed (Xvfb), in Portuguese
+```
+
+The run is shut in, so random clicks can't reach your computer. It runs in a user and mount namespace (`unshare`) where your home, `/tmp`, `/media` and `/mnt` are empty and the source tree is read-only. It has no system bus and no PulseAudio. `systemctl`, `pkexec`, `poweroff` and the like are replaced by stubs that only log the call. Needs Xephyr (`xorg-server-xephyr` or `xlibre-xserver-xephyr`); `--help` lists the options.
+
+---
+
 ## Project layout
 
 - `src/`: window manager (`deskpad`)
@@ -152,7 +173,7 @@ All shortcuts can be changed or disabled in **Control Panel > Keyboard > Hot Key
 - `data/`: X session file, helper scripts, polkit actions, PAM and udev rules
 - `po/`: translations (`deskpad.pot`, `pt_BR.po`)
 - `arch/`: Arch Linux `PKGBUILD`
-- `tools/`: `deskpadctl`, `mediakey`, `testwin` and Python build helpers
+- `tools/`: `deskpadctl`, `mediakey`, `testwin`, the stress test (`stress.sh`, `xstress`) and Python build helpers
 - `docs/`: screenshots and documentation
 
 ---

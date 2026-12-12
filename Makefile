@@ -6,8 +6,25 @@ CC ?= cc
 PKGS = x11 xrender xext xi xrandr xcomposite xdamage xfixes fontconfig freetype2 harfbuzz fribidi libpng libjpeg
 LIBDIR ?= $(PREFIX)/lib/deskpad
 CFLAGS ?= -O2 -g
+# the sanitizers, for testing (tools/stress.sh): make SANITIZE=1 builds every program with AddressSanitizer and
+# UBSan (SANITIZE=address, =undefined... for one of them alone). The games' OpenGL shim and Vulkan layer stay plain:
+# they're loaded into games, which don't have ASan's runtime. A build of each kind remembers itself in .sanitize, so
+# switching rebuilds everything, and a sanitized build is never installed by accident.
+ifeq ($(SANITIZE),1)
+override SANITIZE := address,undefined
+endif
+# (GCC's checks see null pointers on paths UBSan's own checks add: those warnings are its, not the code's)
+SAN_FLAGS = $(if $(SANITIZE),-fsanitize=$(SANITIZE) -fno-omit-frame-pointer -fno-optimize-sibling-calls \
+            -Wno-format-truncation -Wno-format-overflow -Wno-array-bounds)
+ifneq ($(SANITIZE),)
+ifneq ($(filter install,$(MAKECMDGOALS)),)
+$(error a sanitized build (SANITIZE=$(SANITIZE)) is for testing only: make install without SANITIZE)
+endif
+endif
+SAN_STAMP := .sanitize
+$(shell [ -f $(SAN_STAMP) ] && [ "$$(cat $(SAN_STAMP))" = "$(SANITIZE)" ] || echo "$(SANITIZE)" > $(SAN_STAMP))
 # the project's own flags, kept apart so CFLAGS from makepkg (or the command line) can't drop them
-DP_CFLAGS = -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter -Icommon -DDESKPAD_LIBDIR='"$(LIBDIR)"' -DLOCALEDIR='"$(PREFIX)/share/locale"' $(shell pkg-config --cflags $(PKGS))
+DP_CFLAGS = $(SAN_FLAGS) -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter -Icommon -DDESKPAD_LIBDIR='"$(LIBDIR)"' -DLOCALEDIR='"$(PREFIX)/share/locale"' $(shell pkg-config --cflags $(PKGS))
 LDLIBS = $(shell pkg-config --libs $(PKGS))
 # the pointers' pictures (Mouse > Pointers): libXcursor
 XCURSOR_LIBS = $(shell pkg-config --libs xcursor)
@@ -237,11 +254,11 @@ deskpad-defrag: $(DEFRAG_OBJ) common/job.o $(COMMON_OBJ)
 $(DEFRAG_OBJ): common/job.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 # how fragmented a volume's files are: no windows, nothing but libc (Disk Defragmenter runs it)
 # the media keys, sent to the player over MPRIS (Deskpad runs it)
-deskpad-mediakey: tools/mediakey.c common/sdbus.h
+deskpad-mediakey: tools/mediakey.c common/sdbus.h $(SAN_STAMP)
 	$(CC) $(DP_CFLAGS) $(BUS_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/mediakey.c $(BUS_LIBS)
 
-deskpad-fragscan: apps/defrag/fragscan.c
-	$(CC) -std=c11 -D_FILE_OFFSET_BITS=64 -Wall -Wextra $(CFLAGS) $(LDFLAGS) -o $@ apps/defrag/fragscan.c
+deskpad-fragscan: apps/defrag/fragscan.c $(SAN_STAMP)
+	$(CC) $(SAN_FLAGS) -std=c11 -D_FILE_OFFSET_BITS=64 -Wall -Wextra $(CFLAGS) $(LDFLAGS) -o $@ apps/defrag/fragscan.c
 
 deskpad-firewall: $(FIREWALL_OBJ) common/job.o $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(FIREWALL_OBJ) common/job.o $(COMMON_OBJ) $(LDLIBS) -lm
@@ -259,11 +276,21 @@ $(CALC_OBJ): apps/calc/calc.h common/clip.h common/i18n.h common/ui.h common/dra
 deskpad: $(OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJ) $(COMMON_OBJ) $(LDLIBS) $(XCURSOR_LIBS) -lm
 
-deskpadctl: tools/deskpadctl.c
+deskpadctl: tools/deskpadctl.c $(SAN_STAMP)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< -lX11
 
-testwin: tools/testwin.c common/draw.o common/font.o
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+# the stress test's input and its misbehaving windows (tools/stress.sh builds and runs it; not installed)
+xstress: tools/xstress.c $(SAN_STAMP)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< $(shell pkg-config --libs x11 xtst xrandr)
+
+# a sanitized build, run in Xephyr under random input and window churn (see tools/stress.sh for its options:
+# make stress STRESS_ARGS="--minutes 30 --seed 42")
+stress:
+	$(MAKE) SANITIZE=$(or $(SANITIZE),1) all xstress
+	tools/stress.sh $(STRESS_ARGS)
+
+testwin: tools/testwin.c common/draw.o common/font.o $(SAN_STAMP)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(filter-out $(SAN_STAMP),$^) $(LDLIBS)
 
 translations: $(MO)
 
@@ -274,7 +301,7 @@ po/%.mo: po/%.po tools/msgfmt.py
 pot:
 	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c $(SMALL:%=apps/%/*.c) common/*.c common/applets.h data/org.deskpad.policy.in
 
-%.o: %.c
+%.o: %.c $(SAN_STAMP)
 	$(CC) $(CPPFLAGS) $(DP_CFLAGS) $(CFLAGS) -c -o $@ $<
 
 common/bus.o $(CPL_OBJ) $(EXP_OBJ) $(NOTIFY_OBJ) $(POLKIT_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
@@ -370,9 +397,9 @@ uninstall:
 	       $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers
 
 clean:
-	rm -f $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
+	rm -f $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress $(SAN_STAMP) $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
 	      $(NOTIFY_OBJ) $(POLKIT_OBJ) $(PADSVC_OBJ) $(LOCK_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ) $(MEDIA_OBJ) $(CALC_OBJ) $(ARCHIVE_OBJ) \
 	      $(DISKS_OBJ) $(SECURITY_OBJ) $(DEFRAG_OBJ) $(FIREWALL_OBJ) $(CLIPBOARD_OBJ) $(SHOT_OBJ) $(NOTEPAD_OBJ) $(PAINT_OBJ) \
 	      $(PICS_OBJ) daemons/portal/main.o common/bus.o common/thumbs.o common/job.o common/hwinfo.o common/padcfg.o common/sound.o common/games.o daemons/games/run.o
 
-.PHONY: all run install uninstall clean theme pot translations games-libs
+.PHONY: all run install uninstall clean theme pot translations games-libs stress
