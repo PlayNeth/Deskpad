@@ -10,6 +10,7 @@
 #include "image.h"
 
 #include <X11/extensions/Xrender.h>
+#include <errno.h>
 #include <dirent.h>
 #include <signal.h>
 #include <stdio.h>

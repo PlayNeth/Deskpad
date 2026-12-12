@@ -9,6 +9,7 @@
 #include <X11/cursorfont.h>
 #include <X11/keysym.h>
 #include <ctype.h>
+#include <errno.h>
 #include <png.h>
 #include <systemd/sd-bus.h>
 #include <signal.h>
