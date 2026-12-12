@@ -52,6 +52,10 @@ void draw_init(Display *d, int screen)
 
 void surface_ensure(Surface *s, int w, int h)
 {
+	/* (the X server makes no pixmap wider or taller than 32767, nor of 0: a frame round a window that big
+	 * would otherwise be left with no picture, and every redraw an error; what lies past that is never seen) */
+	w = w < 1 ? 1 : w > 32767 ? 32767 : w;
+	h = h < 1 ? 1 : h > 32767 ? 32767 : h;
 	if (s->pm && w <= s->w && h <= s->h)
 		return;
 	if (w < s->w)
