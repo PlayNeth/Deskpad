@@ -984,7 +984,7 @@ static void handle(XEvent *e)
 			if (c->ignore_unmaps > 0 && !e->xunmap.send_event)
 				c->ignore_unmaps--;
 			else
-				unmanage(c, 0);   /* the app hid its window: let it go */
+				unmanage(c, UNMANAGE_RELEASE);   /* the app hid its window: let it go */
 		}
 		break;
 	case DestroyNotify:
@@ -992,7 +992,15 @@ static void handle(XEvent *e)
 			desktop_win = None;
 		c = find_client(e->xdestroywindow.window);
 		if (c && c->win == e->xdestroywindow.window)
-			unmanage(c, 1);
+			unmanage(c, UNMANAGE_DESTROYED);
+		break;
+	case ReparentNotify:
+		/* the app took its window out of the frame itself (into a window of its own: ICCCM 4.1.4 allows it). If
+		 * the window was mapped, the unmap that came first may have been taken for one of ours; if it was
+		 * minimized, none came at all: either way it's no longer ours, and its DestroyNotify won't come to us */
+		c = find_client(e->xreparent.window);
+		if (c && c->win == e->xreparent.window && e->xreparent.event == c->frame && e->xreparent.parent != c->frame)
+			unmanage(c, UNMANAGE_TAKEN);
 		break;
 	case PropertyNotify:
 		if (e->xproperty.window == root && e->xproperty.atom == atoms[DESKPAD_COMMAND] &&
@@ -1286,7 +1294,7 @@ int main(int argc, char **argv)
 	while (clients) {
 		if (clients->iconic)   /* a minimized window would be left unmapped and unreachable */
 			XMapWindow(dpy, clients->win);
-		unmanage(clients, 0);
+		unmanage(clients, UNMANAGE_RELEASE);
 	}
 	tray_shutdown();
 	xsettings_shutdown();

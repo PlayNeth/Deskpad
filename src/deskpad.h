@@ -171,7 +171,10 @@ void workarea(int *x, int *y, int *w, int *h);
 
 /* client.c */
 Client *manage(Window w, const XWindowAttributes *wa);
-void unmanage(Client *c, int destroyed);
+/* how a window stops being managed: let go (put back on the root, withdrawn), destroyed (nothing left to touch),
+ * or taken out of its frame by its own program (left where the program put it) */
+enum { UNMANAGE_RELEASE, UNMANAGE_DESTROYED, UNMANAGE_TAKEN };
+void unmanage(Client *c, int how);
 Client *find_client(Window w);       /* by client or frame window */
 void client_apply(Client *c);        /* move/resize the frame and client to c's geometry */
 void client_focus(Client *c);        /* NULL: nothing */

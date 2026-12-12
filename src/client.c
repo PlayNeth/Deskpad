@@ -632,7 +632,7 @@ Client *manage(Window w, const XWindowAttributes *wa)
 	return c;
 }
 
-void unmanage(Client *c, int destroyed)
+void unmanage(Client *c, int how)
 {
 	if (!c->dialog && !power_ending())
 		sound_event("close");
@@ -646,10 +646,12 @@ void unmanage(Client *c, int destroyed)
 	z_remove(c);
 	frame_forget(c);
 	switcher_forget(c);
-	if (!destroyed) {
+	if (how != UNMANAGE_DESTROYED) {   /* (the click grab and the save set: ours to undo while the window's there) */
 		XUngrabButton(dpy, AnyButton, AnyModifier, c->win);
-		XReparentWindow(dpy, c->win, root, c->x, c->y);
 		XRemoveFromSaveSet(dpy, c->win);
+	}
+	if (how == UNMANAGE_RELEASE) {   /* (out of the frame, back where it was: the app's to show again) */
+		XReparentWindow(dpy, c->win, root, c->x, c->y);
 		set_wm_state(c, WithdrawnState);
 	}
 	XDestroyWindow(dpy, c->frame);
