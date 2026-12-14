@@ -1109,7 +1109,7 @@ notebook > header > tabs > tab button.flat,
 notebook > header > tabs > tab button.flat:hover,
 notebook > header > tabs > tab button.flat:active {
 	min-width: 16px;
-	min-height: 14px;
+	min-height: 13px;
 	padding: 0;
 	margin-left: 4px;
 	border: 1px solid transparent;

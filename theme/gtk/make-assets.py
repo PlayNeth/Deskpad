@@ -226,8 +226,9 @@ def dither(dark=False):
 # ---- the title bar's buttons (for programs that draw their own: CSD), 16x14 ----
 
 def tab_close():
-    """a tab's close button: the title bar's X alone, 16x14 (the button's own edge shows under the pointer)"""
-    img = canvas(16, 14)
+    """a tab's close button: the title bar's X alone, in the middle of 16x13 (the button's own edge shows under
+    the pointer)"""
+    img = canvas(16, 13)
     for i in range(7):   # (8 by 7: seven rows, so its top and bottom halves are the same)
         for d in (0, 1):
             px(img, 4 + i + d, 3 + i, BLACK)

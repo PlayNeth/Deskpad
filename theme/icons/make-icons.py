@@ -193,11 +193,14 @@ def magnifier(pen, x, y, s):
 
 
 def badge_x(pen, x, y, s, color=RED):
-    # two strokes a pixel a row, each row as wide: the same on both sides at every size (a wide slanted line,
-    # drawn as a line, comes out lopsided when it's small)
-    n = max(3, pen.p(s))
-    t = max(2 if n >= 7 else 1, pen.p(s / 5))
-    x0, y0 = pen.p(x), pen.p(y)
+    # an X filling the box's width, in its middle: two strokes a pixel a row, each row as wide, so it's the same on
+    # both sides at every size (a wide slanted line, drawn as a line, comes out lopsided when it's small). As wide
+    # as the box to the pixel; a row less tall than wide for each pixel of thickness past the first, as Windows'
+    x0, y0, x1, _ = pen.box(x, y, s, s)
+    w = x1 - x0 + 1
+    t = min(max(2 if w >= 8 else 1, pen.p(s / 6)), max(1, w - 2))
+    n = w - t + 1
+    y0 += (w - n) // 2
     for k in range(n):
         pen.d.rectangle((x0 + k, y0 + k, x0 + k + t - 1, y0 + k), fill=color)
         pen.d.rectangle((x0 + n - 1 - k, y0 + k, x0 + n - 1 - k + t - 1, y0 + k), fill=color)
@@ -1030,7 +1033,7 @@ def _password(pen):
 @icon("status", "image-missing", "image-loading")
 def _missing(pen):
     page(pen)
-    badge_x(pen, 11, 13, 10)
+    badge_x(pen, 11, 11, 10)
 
 
 @icon("status", "battery", "battery-full", "battery-good", "battery-full-charged")
@@ -1188,11 +1191,7 @@ def _folder_new(pen):
 def _close(pen):
     # the title bar's X alone (8 by 7 at 16 pixels, two thick): it goes on buttons, which have their own edges
     # (a box in a box otherwise)
-    n, t = pen.p(14), max(2, pen.p(4))
-    x0, y0 = pen.p(16) - (n + t - 1) // 2, pen.p(16) - n // 2
-    for k in range(n):
-        pen.d.rectangle((x0 + k, y0 + k, x0 + k + t - 1, y0 + k), fill=INK)
-        pen.d.rectangle((x0 + n - 1 - k, y0 + k, x0 + n - 1 - k + t - 1, y0 + k), fill=INK)
+    badge_x(pen, 9, 9, 14, INK)
 
 
 @icon("actions", "system-shutdown", "system-shutdown-panel", "gnome-shutdown")
