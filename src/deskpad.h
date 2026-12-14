@@ -196,6 +196,8 @@ void client_close(Client *c);
 void client_update_title(Client *c);
 void client_update_hints(Client *c);
 void client_update_motif(Client *c);   /* frame or no frame, as the app asks */
+int client_own_title_bar(Client *c);   /* 0: not a window with two title bars; 1: framed; 2: left to its own */
+void client_keep_own_title_bar(Client *c, int on);
 void client_update_icon(Client *c);
 void client_app(Client *c);          /* (re)works out app_id and group_key when the app list changed */
 void client_constrain(Client *c, int *w, int *h);

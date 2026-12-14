@@ -84,6 +84,14 @@ static void do_on_top(const MenuItem *it)
 		client_set_above(c, !c->above);
 }
 
+static void do_own_title_bar(const MenuItem *it)
+{
+	(void)it;
+	Client *c = target();
+	if (c)
+		client_keep_own_title_bar(c, client_own_title_bar(c) != 2);
+}
+
 static void do_all_desktops(const MenuItem *it)
 {
 	(void)it;
@@ -137,7 +145,7 @@ void client_end_process(Client *c)
 
 void winmenu_open(Client *c, int x, int y, int from_taskbar)
 {
-	static MenuItem items[16];
+	static MenuItem items[17];
 	static MenuItem desk_items[9];
 	static char desk_labels[9][32];
 	static char close_keys[64];
@@ -158,6 +166,10 @@ void winmenu_open(Client *c, int x, int y, int from_taskbar)
 	items[n++] = (MenuItem){.separator = 1};
 	items[n++] = (MenuItem){.label = _("Always on Top"), .action = do_on_top, .checked = c->above};
 	items[n++] = (MenuItem){.label = _("On All Desktops"), .action = do_all_desktops, .checked = c->desktop < 0};
+	int own = client_own_title_bar(c);
+	if (own)   /* (a program that draws its own buttons, and got Deskpad's title bar as well) */
+		items[n++] = (MenuItem){.label = _("Use the Program's Own Title Bar"), .action = do_own_title_bar,
+		                        .checked = own == 2};
 	if (num_desktops > 1) {
 		for (int i = 0; i < num_desktops && i < 9; i++) {
 			snprintf(desk_labels[i], sizeof desk_labels[i], _("Desktop %d"), i + 1);

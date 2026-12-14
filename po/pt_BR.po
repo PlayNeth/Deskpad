@@ -12574,3 +12574,6 @@ msgstr "Ano:"
 
 msgid "Dimensions:"
 msgstr "Dimensões:"
+
+msgid "Use the Program's Own Title Bar"
+msgstr "Usar a barra de título do programa"

@@ -327,6 +327,54 @@ void client_update_motif(Client *c)
 	client_apply(c);   /* the client stays where it is; the frame grows or shrinks around it */
 }
 
+/* The window menu's "Use the Program's Own Title Bar": for a window that asks for no frame and is given one all
+ * the same (a GTK program's, while Deskpad draws those: an Electron app with buttons of its own ends up with two
+ * title bars). 0: not such a window; 1: framed; 2: left without, its class being on the list. */
+int client_own_title_bar(Client *c)
+{
+	if (rules_no_frame(c->win) >= 0 || !has_no_frame(c->win) || !xsettings_decorating() || !client_is_gtk(c))
+		return 0;
+	return listed_no_frame(c->win) ? 2 : 1;
+}
+
+/* its class put on the list (~/.config/deskpad/no-frame, the Control Panel's too) or taken off it, and every
+ * window framed or not as the list now says */
+void client_keep_own_title_bar(Client *c, int on)
+{
+	XClassHint ch = {0};
+	if (!XGetClassHint(dpy, c->win, &ch))
+		return;
+	const char *cls = ch.res_class && *ch.res_class ? ch.res_class : ch.res_name;
+	char path[1024], tmp[1100], line[256];
+	config_path(path, sizeof path, "no-frame");
+	snprintf(tmp, sizeof tmp, "%s.new", path);
+	FILE *in = fopen(path, "r"), *out = cls && *cls ? fopen(tmp, "w") : NULL;
+	if (out) {
+		while (in && fgets(line, sizeof line, in)) {   /* (the others stay, and the comments) */
+			char name[256];
+			snprintf(name, sizeof name, "%s", line + strspn(line, " \t"));
+			name[strcspn(name, "\r\n")] = 0;
+			for (size_t k = strlen(name); k && isspace((unsigned char)name[k - 1]);)
+				name[--k] = 0;
+			if ((ch.res_class && !strcasecmp(name, ch.res_class)) || (ch.res_name && !strcasecmp(name, ch.res_name)))
+				continue;
+			fputs(line, out);
+			if (!strchr(line, '\n'))
+				fputc('\n', out);
+		}
+		if (on)
+			fprintf(out, "%s\n", cls);
+		if (ferror(out) | fclose(out) || rename(tmp, path) != 0)
+			unlink(tmp);
+	}
+	if (in)
+		fclose(in);
+	XFree(ch.res_name);
+	XFree(ch.res_class);
+	for (Client *o = clients; o; o = o->next)
+		client_update_motif(o);
+}
+
 /* which program the window belongs to, for grouping and pinning on the taskbar (again when the app
  * list has been rebuilt since) */
 void client_app(Client *c)
