@@ -1,0 +1,613 @@
+/* The toolkit's input: where the focus is and goes, the keys, the pointer's buttons and its moves. */
+#include "ui_internal.h"
+#include "input.h"
+
+#include <X11/keysym.h>
+#include <stdlib.h>
+#include <string.h>
+
+static Widget *widget_at(UiWindow *uw, int x, int y)
+{
+	Widget *hit = NULL;
+	for (Widget *wd = uw->first; wd; wd = wd->next)
+		if (ui_visible(wd) && !(wd->type == UI_TABS && wd->hide_tabs) && x >= wd->x && y >= wd->y && x < wd->x + wd->w &&
+		    y < wd->y + wd->h && wd->type != UI_LABEL && wd->type != UI_GROUP && wd->type != UI_ICON)
+			hit = wd;   /* (the last added is on top) */
+	return hit;
+}
+
+static void focus_to(UiWindow *uw, Widget *wd)
+{
+	Widget *old = uw->focus;
+	uw->focus = wd;
+	if (wd && wd->type == UI_EDIT)
+		ui_caret_restart();
+	if (old && old != wd && old->type == UI_EDIT)
+		old->sel_on = 0;   /* (a part selected goes with the focus: the text may be changed meanwhile) */
+	if (old && old != wd && old->on_blur)
+		old->on_blur(old);
+}
+
+static void set_focus(UiWindow *uw, Widget *wd)
+{
+	if (wd && !ui_focusable(wd) && !(wd->type == UI_RADIO && ui_visible(wd) && !wd->disabled))
+		return;
+	focus_to(uw, wd);
+}
+
+static void radio_set(Widget *wd)
+{
+	for (Widget *o = wd->win->first; o; o = o->next)
+		if (o->type == UI_RADIO && o->group == wd->group && o != wd)
+			o->value = 0;
+	if (!wd->value) {
+		wd->value = 1;
+		if (wd->on_change)
+			wd->on_change(wd);
+	}
+}
+
+static void click(Widget *wd)   /* a button, check box or radio button let go of over itself */
+{
+	if (wd->type == UI_CHECK) {
+		wd->value = !wd->value;
+		if (wd->on_change)
+			wd->on_change(wd);
+	} else if (wd->type == UI_RADIO)
+		radio_set(wd);
+	else if (wd->on_change)
+		wd->on_change(wd);
+}
+
+static void track_to(Widget *wd, int x, int y)
+{
+	int span = (wd->view ? wd->h : wd->w) - THUMB_W, step = wd->step > 0 ? wd->step : 1;
+	if (span < 1)
+		span = 1;
+	/* nearest value, then the nearest tick: it never rests between two (upright: the top is max) */
+	int at = wd->view ? wd->y + wd->h - THUMB_W / 2 - y : x - wd->x - THUMB_W / 2;
+	if (at < 0)
+		at = 0;
+	int v = wd->min + (at * (wd->max - wd->min) + span / 2) / span;
+	v = wd->min + ((v - wd->min + step / 2) / step) * step;
+	if (v < wd->min)
+		v = wd->min;
+	if (v > wd->max)
+		v = wd->max;
+	if (v != wd->value) {
+		wd->value = v;
+		if (wd->on_change)
+			wd->on_change(wd);
+	}
+}
+
+static Widget *find_button(UiWindow *uw, int cancel)
+{
+	for (Widget *wd = uw->first; wd; wd = wd->next)
+		if (wd->type == UI_BUTTON && ui_visible(wd) && !wd->disabled && (cancel ? wd->is_cancel : wd->is_default))
+			return wd;
+	return NULL;
+}
+
+static void focus_move(UiWindow *uw, int dir)   /* Tab / Shift+Tab */
+{
+	Widget *list[512];
+	int n = 0, at = -1;
+	for (Widget *wd = uw->first; wd && n < 512; wd = wd->next)
+		if (ui_focusable(wd)) {
+			if (wd == uw->focus)
+				at = n;
+			list[n++] = wd;
+		}
+	if (!n)
+		return;
+	at = at < 0 ? 0 : (at + dir + n) % n;
+	focus_to(uw, list[at]);
+}
+
+unsigned ui_last_context_mods;
+
+unsigned ui_context_mods(void)
+{
+	return ui_last_context_mods;
+}
+
+void ui_key_event(UiWindow *uw, XKeyEvent *e)
+{
+	char chars[64];
+	KeySym sym = NoSymbol;
+	int n;
+	if (uw->ic) {   /* through the input method: dead keys and compose give finished characters, in UTF-8 */
+		Status st;
+		n = Xutf8LookupString(uw->ic, e, chars, sizeof chars - 1, &sym, &st);
+		if (st == XLookupNone || st == XBufferOverflow) {   /* (a dead key on its own: nothing yet) */
+			n = 0;
+			sym = NoSymbol;
+		} else if (st == XLookupKeySym)
+			n = 0;
+		else if (st == XLookupChars)
+			sym = NoSymbol;
+	} else {
+		char latin[16];
+		int ln = XLookupString(e, latin, sizeof latin, &sym, NULL);
+		n = 0;
+		for (int i = 0; i < ln; i++)
+			ui_utf8_put(chars, &n, (unsigned char)latin[i]);
+	}
+	int ctrl = e->state & ControlMask, shift = e->state & ShiftMask;
+	Widget *wd = uw->focus;
+	if (uw->on_key && sym != NoSymbol && uw->on_key(uw, sym, e->state))
+		return;   /* (the window's own shortcuts) */
+	if (wd && wd->type == UI_CUSTOM && wd->on_text && ui_visible(wd) && wd->on_text(wd, sym, chars, n, e->state))
+		return;   /* (a custom widget typed in: every key it wants, Tab and Enter too) */
+	if (sym == XK_Tab || sym == XK_ISO_Left_Tab) {
+		if (ctrl && uw->sheet) {   /* Ctrl+Tab: the next tab page */
+			Widget *t = uw->sheet->tabs;
+			if (t->nitems > 0) {
+				t->value = (t->value + (shift ? t->nitems - 1 : 1)) % t->nitems;
+				if (t->on_change)
+					t->on_change(t);
+			}
+		} else
+			focus_move(uw, shift || sym == XK_ISO_Left_Tab ? -1 : 1);
+		return;   /* (redrawn after the event: what changed) */
+	}
+	if (wd && wd->type == UI_EDIT && (sym == XK_Return || sym == XK_KP_Enter) && wd->on_activate) {
+		wd->on_activate(wd);
+		return;
+	}
+	if (sym == XK_Escape && wd && wd->on_escape) {
+		wd->on_escape(wd);
+		return;
+	}
+	if (sym == XK_Escape) {
+		Widget *b = find_button(uw, 1);
+		if (b)
+			click(b);
+		else if (uw->on_close)
+			uw->on_close(uw);
+		else
+			ui_close(uw);
+		return;
+	}
+	if (wd && wd->type == UI_EDIT && !wd->disabled && sym != XK_Return && sym != XK_KP_Enter) {
+		ui_caret_restart();
+		ui_edit_key(wd, sym, chars, n, ctrl, shift);
+		return;
+	}
+	if (sym == XK_Return || sym == XK_KP_Enter) {
+		if (wd && wd->type == UI_LIST && wd->value >= 0 && wd->on_activate) {
+			wd->on_activate(wd);
+			return;
+		}
+		Widget *b = wd && wd->type == UI_BUTTON ? wd : find_button(uw, 0);
+		if (b && !b->disabled)
+			click(b);
+		return;
+	}
+	if (!wd)
+		return;
+	int changed = 1;
+	switch (wd->type) {
+	case UI_BUTTON:
+	case UI_CHECK:
+		if (sym == XK_space)
+			click(wd);
+		else
+			changed = 0;
+		break;
+	case UI_RADIO:
+		if (sym == XK_Up || sym == XK_Down || sym == XK_Left || sym == XK_Right) {   /* within its group */
+			Widget *grp[64];
+			int gn = 0, at = 0;
+			for (Widget *o = uw->first; o && gn < 64; o = o->next)
+				if (o->type == UI_RADIO && o->group == wd->group && ui_visible(o) && !o->disabled) {
+					if (o == wd)
+						at = gn;
+					grp[gn++] = o;
+				}
+			if (!gn)
+				break;
+			int d = sym == XK_Up || sym == XK_Left ? -1 : 1;
+			Widget *to = grp[(at + d + gn) % gn];
+			radio_set(to);
+			uw->focus = to;
+		} else
+			changed = 0;
+		break;
+	case UI_TABS:
+		if ((sym == XK_Left || sym == XK_Right) && wd->nitems > 0) {
+			wd->value = (wd->value + (sym == XK_Left ? wd->nitems - 1 : 1)) % wd->nitems;
+			if (wd->on_change)
+				wd->on_change(wd);
+		} else
+			changed = 0;
+		break;
+	case UI_TRACKBAR: {
+		int v = wd->value, step = wd->step > 0 ? wd->step : 1;
+		if (sym == XK_Left || sym == XK_Down)
+			v -= step;
+		else if (sym == XK_Right || sym == XK_Up)
+			v += step;
+		else if (sym == XK_Home)
+			v = wd->min;
+		else if (sym == XK_End)
+			v = wd->max;
+		else {
+			changed = 0;
+			break;
+		}
+		if (v < wd->min)
+			v = wd->min;
+		if (v > wd->max)
+			v = wd->max;
+		if (v != wd->value) {
+			wd->value = v;
+			if (wd->on_change)
+				wd->on_change(wd);
+		}
+		break;
+	}
+	case UI_COMBO: {
+		int found;
+		if ((sym == XK_Down && (e->state & Mod1Mask)) || sym == XK_F4)
+			ui_drop_open(wd);
+		else if (sym == XK_Up || sym == XK_Down)
+			ui_choose_item(wd, wd->value + (sym == XK_Up ? -1 : 1));
+		else if (!ctrl && (found = ui_type_ahead(wd, chars, n, e->time, wd->value)) >= 0)
+			ui_choose_item(wd, found);
+		else
+			changed = 0;
+		break;
+	}
+	case UI_LIST: {
+		if ((sym == XK_Menu || (sym == XK_F10 && shift)) && wd->on_context) {
+			int item = wd->value >= 0 && wd->value < wd->nitems ? wd->value : -1;
+			int rx, ry;
+			ui_root_pos(wd, &rx, &ry);
+			int cx = wd->w / 2, cy = wd->h / 2;
+			XRectangle r;
+			if (item >= 0 && ui_item_rect(wd, item, &r))
+				cx = r.x - wd->x + r.width / 2, cy = r.y - wd->y + r.height / 2;
+			ui_last_context_mods = 0;
+			wd->on_context(wd, item, rx + cx, ry + cy);
+			changed = 0;
+			break;
+		}
+		if (!wd->nitems) {
+			changed = 0;
+			break;
+		}
+		if (ctrl && (sym == XK_a || sym == XK_A) && wd->multi) {
+			ui_list_select_all(wd, 1);
+			if (wd->on_change)
+				wd->on_change(wd);
+			break;
+		}
+		if (sym == XK_space && wd->checks && wd->on_check && wd->value >= 0 && wd->value < wd->nitems) {
+			wd->on_check(wd, wd->value);
+			break;
+		}
+		if ((sym == XK_Left || sym == XK_Right) && wd->expand && wd->on_expand && wd->value >= 0 &&
+		    wd->value < wd->nitems && wd->view == UI_VIEW_DETAILS) {   /* (a tree's: open, close, up to the parent) */
+			int i = wd->value, st = wd->expand[i];
+			if ((sym == XK_Right && st == 1) || (sym == XK_Left && st == 2))
+				wd->on_expand(wd, i);
+			else if (sym == XK_Left && wd->levels && wd->levels[i] > 0) {
+				int p = i;
+				while (p > 0 && wd->levels[p] >= wd->levels[i])
+					p--;
+				wd->value = wd->anchor = p;
+				if (wd->multi && wd->sel) {
+					memset(wd->sel, 0, (size_t)wd->nitems);
+					wd->sel[p] = 1;
+				}
+				ui_list_show(wd, p);
+				if (wd->on_change)
+					wd->on_change(wd);
+			} else
+				changed = 0;
+			break;
+		}
+		Lay L;
+		ui_list_layout(wd, &L);
+		/* the step for each arrow in this view (grids: rows; List view: columns sideways) */
+		int across = wd->view == UI_VIEW_LIST ? L.rows_vis : 1, down = wd->view == UI_VIEW_LIST ? 1 : L.per_row;
+		int page = wd->view == UI_VIEW_LIST ? L.rows_vis * L.cols_vis : L.per_row * L.rows_vis;
+		int v = wd->value < 0 ? 0 : wd->value;
+		if (sym == XK_Left && wd->view != UI_VIEW_DETAILS)
+			v -= across;
+		else if (sym == XK_Right && wd->view != UI_VIEW_DETAILS)
+			v += across;
+		else if (sym == XK_Up)
+			v -= down;
+		else if (sym == XK_Down)
+			v += down;
+		else if (sym == XK_Page_Up)
+			v -= page;
+		else if (sym == XK_Page_Down)
+			v += page;
+		else if (sym == XK_Home)
+			v = 0;
+		else if (sym == XK_End)
+			v = wd->nitems - 1;
+		else if (!ctrl && (v = ui_type_ahead(wd, chars, n, e->time, wd->value)) >= 0)
+			e->state &= ~ShiftMask;   /* (found by typing: that one alone) */
+		else {
+			changed = 0;
+			break;
+		}
+		if (v < 0)
+			v = sym == XK_Page_Up ? 0 : wd->value < 0 ? 0 : wd->value;
+		if (v >= wd->nitems)   /* (past the end: Page Down to the last; else it stays, or the first when none was) */
+			v = sym == XK_Page_Down ? wd->nitems - 1 : wd->value < 0 ? 0 : wd->value;
+		if (v >= wd->nitems)
+			v = wd->nitems - 1;
+		if (wd->anchor >= wd->nitems)
+			wd->anchor = -1;
+		if (wd->multi && wd->sel) {   /* Shift: from the anchor to here; else just this one */
+			if (!(e->state & ShiftMask) || wd->anchor < 0)
+				wd->anchor = v;
+			memset(wd->sel, 0, (size_t)wd->nitems);
+			int a = wd->anchor < v ? wd->anchor : v, b = wd->anchor < v ? v : wd->anchor;
+			for (int k = a; k <= b; k++)
+				wd->sel[k] = 1;
+		}
+		wd->value = v;
+		ui_list_show(wd, v);
+		if (wd->on_change)
+			wd->on_change(wd);
+		break;
+	}
+	default:
+		changed = 0;
+	}
+	(void)changed;
+}
+
+void ui_button_press(UiWindow *uw, XButtonEvent *e)
+{
+	Widget *wd = widget_at(uw, e->x, e->y);
+	if (!wd || wd->disabled)
+		return;
+	/* the wheel tilted, a touchpad's sideways swipe (buttons 6, 7), or Shift and the wheel: lists that scroll
+	   sideways do */
+	int sideways = e->button == 6 || e->button == 7 ||
+	               ((e->button == Button4 || e->button == Button5) && (e->state & ShiftMask));
+	if (sideways && wd->type == UI_LIST) {
+		int d = e->button == 6 || e->button == Button4 ? -1 : 1;
+		Lay L;
+		ui_list_layout(wd, &L);
+		if (ui_h_total(wd, &L) > L.iw) {
+			wd->hscroll += d * (wd->view == UI_VIEW_LIST ? L.cell_w : 48);
+			ui_clamp_scroll(wd, &L);
+		}
+		return;
+	}
+	if (sideways && wd->type == UI_CUSTOM && wd->event) {
+		wd->event(wd, (XEvent *)e);
+		return;
+	}
+	if (e->button == 6 || e->button == 7)
+		return;
+	if (e->button == Button4 || e->button == Button5) {   /* the wheel: lists scroll, sliders and combos step */
+		int d = e->button == Button4 ? -1 : 1;
+		if (wd->type == UI_LIST) {
+			Lay L;
+			ui_list_layout(wd, &L);
+			if (wd->view == UI_VIEW_LIST)
+				wd->hscroll += d * L.cell_w;
+			else
+				wd->scroll += d * (ui_big_view(wd) ? L.cell_h : 3 * L.cell_h);
+			ui_clamp_scroll(wd, &L);
+		}
+		else if (wd->type == UI_COMBO)
+			ui_choose_item(wd, wd->value + d);
+		else if (wd->type == UI_CUSTOM && wd->event)
+			wd->event(wd, (XEvent *)e);
+		else if (wd->type == UI_TRACKBAR) {
+			int v = wd->value - d * (wd->step > 0 ? wd->step : 1);
+			if (v >= wd->min && v <= wd->max && v != wd->value) {
+				wd->value = v;
+				if (wd->on_change)
+					wd->on_change(wd);
+			}
+		}
+		return;
+	}
+	if (e->button == Button3 && wd->type == UI_LIST) {
+		set_focus(uw, wd);
+		ui_list_press(uw, wd, e);
+		return;
+	}
+	if (e->button == Button2 && wd->type == UI_LIST && wd->on_middle) {
+		Lay L;
+		ui_list_layout(wd, &L);
+		int in_bars = (L.vbar && e->x >= wd->x + wd->w - 2 - SCROLL_W) || (L.hbar && e->y >= wd->y + wd->h - 2 - SCROLL_W) ||
+		              (wd->view == UI_VIEW_DETAILS && wd->ncols && e->y < wd->y + 2 + HEAD_H);
+		if (!in_bars)
+			wd->on_middle(wd, ui_list_index_at(wd, e->x, e->y));
+		return;
+	}
+	if ((e->button == Button2 || e->button == Button3) && wd->type == UI_CUSTOM && wd->event) {
+		if (e->button == Button3 && wd->right_drag) {   /* (it hears this button's motion and release too) */
+			set_focus(uw, wd);
+			uw->pressed = wd;
+			uw->pressed_inside = 1;
+		}
+		wd->event(wd, (XEvent *)e);
+		return;
+	}
+	if (e->button != Button1)
+		return;
+	set_focus(uw, wd);
+	switch (wd->type) {
+	case UI_BUTTON:
+	case UI_CHECK:
+	case UI_RADIO:
+		uw->pressed = wd;
+		uw->pressed_inside = 1;
+		break;
+	case UI_TABS:
+		for (int i = 0; i < wd->nitems; i++) {
+			int tw, tx = ui_tab_x(wd, i, &tw);
+			if (e->x >= tx && e->x < tx + tw && e->y < wd->y + TAB_H && i != wd->value) {
+				wd->value = i;
+				if (wd->on_change)
+					wd->on_change(wd);
+			}
+		}
+		break;
+	case UI_TRACKBAR:
+		uw->pressed = wd;
+		uw->dragging = 1;
+		track_to(wd, e->x, e->y);
+		break;
+	case UI_COMBO:
+		ui_drop_open(wd);
+		return;
+	case UI_MENUBAR: {
+		int ix, iw, i = ui_menubar_at(wd, e->x, &ix, &iw);
+		if (i >= 0) {
+			wd->value = i;
+			if (wd->on_change)
+				wd->on_change(wd);
+		}
+		return;
+	}
+	case UI_EDIT: {   /* the caret to the click (with Shift: the selection to it); held and moved: selecting */
+		static Time last;
+		static Widget *last_wd;
+		int at = ui_edit_byte_at(wd, e->x, e->y);
+		if (last_wd == wd && e->time - last < (Time)input_double_click() && !(e->state & ShiftMask) && !wd->password) {
+			ui_edit_unselect(wd);   /* (a double click: the word) */
+			wd->sel_on = 1;
+			wd->sel_at = at;
+			while (wd->sel_at > 0 && ui_word_char((unsigned char)wd->text[wd->sel_at - 1]))
+				wd->sel_at--;
+			wd->caret = at;
+			while (wd->text[wd->caret] && ui_word_char((unsigned char)wd->text[wd->caret]))
+				wd->caret++;
+			last_wd = NULL;
+			break;
+		}
+		last = e->time, last_wd = wd;
+		ui_edit_move(wd, at, (e->state & ShiftMask) != 0);
+		if (!wd->sel_on)
+			wd->sel_on = 1, wd->sel_at = at;   /* (where a drag starts from) */
+		uw->pressed = wd;
+		uw->pressed_inside = 1;
+		break;
+	}
+	case UI_LIST:
+		ui_list_press(uw, wd, e);
+		return;
+	case UI_CUSTOM:
+		if (wd->event) {
+			uw->pressed = wd;   /* (it hears the motion and the release too) */
+			uw->pressed_inside = 1;
+			wd->event(wd, (XEvent *)e);
+		}
+		break;
+	default:
+		break;
+	}
+}
+
+void ui_pointer_motion(UiWindow *uw, XMotionEvent *e)
+{
+	Widget *wd = uw->pressed;
+	if (!wd) {   /* (nothing held: custom widgets hear where the pointer is, for their hover looks) */
+		Widget *h = widget_at(uw, e->x, e->y);
+		if (h && h->type != UI_CUSTOM)
+			h = NULL;
+		if (uw->hover && uw->hover != h && uw->hover->event) {
+			XEvent leave = {0};
+			leave.type = LeaveNotify;
+			uw->hover->event(uw->hover, &leave);
+		}
+		uw->hover = h;
+		if (h && h->event)
+			h->event(h, (XEvent *)e);
+		return;
+	}
+	if (wd->type == UI_CUSTOM && wd->event) {
+		wd->event(wd, (XEvent *)e);
+		return;
+	}
+	if (wd->type == UI_TRACKBAR && uw->dragging) {
+		track_to(wd, e->x, e->y);
+		return;
+	}
+	if (wd->type == UI_EDIT) {   /* (selecting: the caret follows the pointer, the start stays) */
+		wd->caret = ui_edit_byte_at(wd, e->x, e->y);
+		ui_caret_restart();
+		return;
+	}
+	if (wd->type == UI_LIST && wd->sb_drag) {
+		ui_list_bar_motion(wd, e->x, e->y);
+		return;
+	}
+	if (wd->type == UI_LIST && wd->drag_armed) {   /* items pressed: a few pixels' move makes it a drag */
+		if (abs(e->x - wd->drag_x) > 4 || abs(e->y - wd->drag_y) > 4) {
+			wd->drag_armed = 0;
+			wd->pending_single = 0;
+			uw->pressed = NULL;   /* (the owner takes over: it grabs the pointer) */
+			if (wd->on_drag)
+				wd->on_drag(wd, e->x_root, e->y_root);
+		}
+		return;
+	}
+	if (wd->type == UI_LIST && wd->band) {
+		ui_band_to(wd, e->x, e->y);
+		return;
+	}
+	if (wd->type == UI_LIST && wd->resizing) {   /* a heading's edge, dragged */
+		int w = e->x - wd->resize_x;
+		wd->col_w[wd->resizing - 1] = w < 20 ? 20 : w;
+		ui_redraw(uw);
+		return;
+	}
+	uw->pressed_inside = e->x >= wd->x && e->y >= wd->y && e->x < wd->x + wd->w && e->y < wd->y + wd->h;
+}
+
+void ui_button_release(UiWindow *uw, XButtonEvent *e)
+{
+	Widget *wd = uw->pressed;
+	if (wd && e->button == Button3 && wd->type == UI_CUSTOM && wd->right_drag && wd->event) {
+		uw->pressed = NULL;
+		wd->event(wd, (XEvent *)e);
+		return;
+	}
+	if (e->button != Button1 || !wd)
+		return;
+	int go = uw->pressed_inside && wd->type != UI_TRACKBAR && wd->type != UI_LIST && wd->type != UI_CUSTOM &&
+	         wd->type != UI_EDIT;
+	uw->pressed = NULL;
+	uw->dragging = 0;
+	wd->resizing = 0;
+	if (wd->type == UI_LIST) {
+		if (wd->sb_drag)
+			ui_list_bar_release(wd);
+		wd->drag_armed = 0;
+		if (wd->band) {
+			wd->band = 0;
+			free(wd->band_base);
+			wd->band_base = NULL;
+		}
+		if (wd->pending_single) {   /* (pressed on a selected item, and not dragged: that one alone now) */
+			int i = wd->pending_single - 1;
+			wd->pending_single = 0;
+			if (wd->sel && i < wd->nitems) {
+				memset(wd->sel, 0, (size_t)wd->nitems);
+				wd->sel[i] = 1;
+				if (wd->on_change)
+					wd->on_change(wd);
+			}
+		}
+	}
+	if (wd->type == UI_CUSTOM && wd->event)
+		wd->event(wd, (XEvent *)e);
+	if (go)
+		click(wd);   /* (may close the window: the caller checks) */
+}

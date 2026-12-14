@@ -1,0 +1,618 @@
+/* The toolkit's drawing: each kind of widget, and a window redrawn only where it changed. */
+#include "ui_internal.h"
+
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#define RADIO 12
+#define COMBO_BTN 16
+
+static void text_at(Surface *s, BFont *f, int x, int y_center, RGB c, const char *t)
+{
+	font_draw(f, s, x, y_center - font_height(f) / 2 + font_ascent(f), c, t, -1);
+}
+
+/* disabled: the engraved look (white shadow below-right, gray on top) */
+static void text_state(Surface *s, BFont *f, int x, int yc, int disabled, const char *t)
+{
+	if (disabled) {
+		text_at(s, f, x + 1, yc + 1, C_HILIGHT, t);
+		text_at(s, f, x, yc, C_GRAYTEXT, t);
+	} else
+		text_at(s, f, x, yc, C_TEXT, t);
+}
+
+/* the dotted focus rectangle */
+void ui_focus_rect(Drawable d, int x, int y, int w, int h)
+{
+	if (w < 2 || h < 2)
+		return;
+	GC gc = draw_gc();
+	XSetForeground(ui_dpy, gc, pixel(C_TEXT));
+	XSetLineAttributes(ui_dpy, gc, 1, LineOnOffDash, CapButt, JoinMiter);
+	static const char dash[2] = {1, 1};
+	XSetDashes(ui_dpy, gc, 0, dash, 2);
+	XDrawRectangle(ui_dpy, d, gc, x, y, (unsigned)(w - 1), (unsigned)(h - 1));
+	XSetLineAttributes(ui_dpy, gc, 0, LineSolid, CapButt, JoinMiter);
+}
+
+void ui_arrow_down(Drawable d, int cx, int cy, RGB c)
+{
+	for (int k = 0; k < 4; k++)
+		line(d, cx - 3 + k, cy - 1 + k, cx + 3 - k, cy - 1 + k, c);
+}
+
+void ui_arrow_up(Drawable d, int cx, int cy, RGB c)
+{
+	for (int k = 0; k < 4; k++)
+		line(d, cx - 3 + k, cy + 2 - k, cx + 3 - k, cy + 2 - k, c);
+}
+
+int ui_tab_x(const Widget *wd, int i, int *w)   /* a tab header's left and width */
+{
+	int x = wd->x + 2;
+	for (int k = 0; k < i; k++)
+		x += font_width(ui_plain, wd->items[k], -1) + 12;
+	*w = font_width(ui_plain, wd->items[i], -1) + 12;
+	return x;
+}
+
+static void draw_tabs(UiWindow *uw, Widget *wd, Surface *s)
+{
+	if (wd->hide_tabs)
+		return;
+	Pixmap pm = s->pm;
+	int x = wd->x, y = wd->y + TAB_H, w = wd->w, h = wd->h - TAB_H;
+	/* the page: raised, like a dialog's panel */
+	line(pm, x, y, x + w - 2, y, C_HILIGHT);
+	line(pm, x, y, x, y + h - 2, C_HILIGHT);
+	line(pm, x + w - 1, y, x + w - 1, y + h - 1, C_DKSHADOW);
+	line(pm, x, y + h - 1, x + w - 1, y + h - 1, C_DKSHADOW);
+	line(pm, x + w - 2, y + 1, x + w - 2, y + h - 2, C_SHADOW);
+	line(pm, x + 1, y + h - 2, x + w - 2, y + h - 2, C_SHADOW);
+	for (int i = 0; i < wd->nitems; i++) {
+		int tw, tx = ui_tab_x(wd, i, &tw), sel = i == wd->value;
+		int ty = wd->y + (sel ? 0 : 2), th = TAB_H - (sel ? 0 : 2) + (sel ? 1 : 0);
+		if (sel) {   /* the chosen tab stands out and joins its page */
+			tx -= 2;
+			tw += 4;
+			fill(pm, tx + 1, y - 1, tw - 2, 3, C_FACE);
+		}
+		line(pm, tx, ty + 2, tx, ty + th - (sel ? 1 : 0), C_HILIGHT);
+		line(pm, tx + 1, ty + 1, tx + 1, ty + 1, C_HILIGHT);
+		line(pm, tx + 2, ty, tx + tw - 3, ty, C_HILIGHT);
+		line(pm, tx + tw - 2, ty + 1, tx + tw - 2, ty + 1, C_DKSHADOW);
+		line(pm, tx + tw - 1, ty + 2, tx + tw - 1, ty + th - 1, C_DKSHADOW);
+		line(pm, tx + tw - 2, ty + 2, tx + tw - 2, ty + th - 1, C_SHADOW);
+		int lw = font_width(ui_plain, wd->items[i], -1);
+		text_at(s, ui_plain, tx + (tw - lw) / 2, ty + TAB_H / 2 - (sel ? 0 : 1), C_TEXT, wd->items[i]);
+		if (sel && uw->focus == wd)
+			ui_focus_rect(pm, tx + (tw - lw) / 2 - 2, ty + 3, lw + 4, TAB_H - 5);
+	}
+}
+
+static int track_px(const Widget *wd, int v)   /* a trackbar value's x */
+{
+	int span = wd->max > wd->min ? wd->max - wd->min : 1;
+	return wd->x + THUMB_W / 2 + (v - wd->min) * (wd->w - THUMB_W) / span;
+}
+
+static int track_py(const Widget *wd, int v)   /* an upright one's: the value's y (max at the top) */
+{
+	int span = wd->max > wd->min ? wd->max - wd->min : 1;
+	return wd->y + THUMB_W / 2 + (wd->max - v) * (wd->h - THUMB_W) / span;
+}
+
+/* upright: the channel down the middle of its left part, the ticks on the right, the thumb pointing at them */
+static void draw_vtrackbar(UiWindow *uw, Widget *wd, Surface *s)
+{
+	Pixmap pm = s->pm;
+	int cx = wd->x + 8;
+	bevel(pm, cx, wd->y + THUMB_W / 2 - 2, 4, wd->h - THUMB_W + 4, BEVEL_SUNKEN);
+	/* (a tick every few notches when they'd crowd: Windows' volume sliders had about ten) */
+	int step = wd->step > 0 ? wd->step : 1, n = (wd->max - wd->min) / step, every = 1;
+	while (n / every > 0 && (wd->h - THUMB_W) * every / n < 7)
+		every++;
+	for (int v = wd->min; v <= wd->max; v += step) {
+		if ((v - wd->min) / step % every && v != wd->max)
+			continue;
+		int py = track_py(wd, v), end = v == wd->min || v == wd->max;
+		line(pm, wd->x + 23, py, wd->x + 24 + end, py, C_TEXT);
+	}
+	int tx = wd->x, ty = track_py(wd, wd->value) - THUMB_W / 2;
+	fill(pm, tx, ty, 16, THUMB_W, C_FACE);
+	for (int k = 0; k < 5; k++)
+		line(pm, tx + 16 + k, ty + k + 1, tx + 16 + k, ty + THUMB_W - 2 - k, C_FACE);
+	line(pm, tx, ty, tx + 15, ty, C_HILIGHT);
+	line(pm, tx, ty, tx, ty + THUMB_W - 2, C_HILIGHT);
+	line(pm, tx + 16, ty, tx + 21, ty + 5, C_HILIGHT);
+	line(pm, tx, ty + THUMB_W - 1, tx + 15, ty + THUMB_W - 1, C_DKSHADOW);
+	line(pm, tx + 1, ty + THUMB_W - 2, tx + 15, ty + THUMB_W - 2, C_SHADOW);
+	line(pm, tx + 16, ty + THUMB_W - 1, tx + 22, ty + 5, C_DKSHADOW);
+	line(pm, tx + 16, ty + THUMB_W - 2, tx + 21, ty + 5, C_SHADOW);
+	if (wd->disabled)
+		dither(pm, tx + 2, ty + 2, 12, THUMB_W - 4);
+	if (uw->focus == wd)
+		ui_focus_rect(pm, wd->x - 2, wd->y - 2, 30, wd->h + 4);
+}
+
+static void draw_trackbar(UiWindow *uw, Widget *wd, Surface *s)
+{
+	if (wd->view) {
+		draw_vtrackbar(uw, wd, s);
+		return;
+	}
+	Pixmap pm = s->pm;
+	int cy = wd->y + 8;
+	bevel(pm, wd->x + THUMB_W / 2 - 2, cy, wd->w - THUMB_W + 4, 4, BEVEL_SUNKEN);
+	/* ticks: one per step, the ends a little longer (as Windows drew them) */
+	int step = wd->step > 0 ? wd->step : 1, many = (wd->max - wd->min) / step > (wd->w - THUMB_W) / 3;
+	for (int v = wd->min; v <= wd->max; v += step) {
+		if (many && v != wd->min && v != wd->max)
+			continue;   /* (too dense to draw: only the ends) */
+		int px = track_px(wd, v), end = v == wd->min || v == wd->max;
+		line(pm, px, wd->y + 23, px, wd->y + 24 + end, C_TEXT);
+	}
+	/* the thumb: raised, pointing down at the ticks */
+	int tx = track_px(wd, wd->value) - THUMB_W / 2, ty = wd->y;
+	RGB face = C_FACE;
+	fill(pm, tx, ty, THUMB_W, 16, face);
+	for (int k = 0; k < 5; k++)
+		line(pm, tx + k + 1, ty + 16 + k, tx + THUMB_W - 2 - k, ty + 16 + k, face);
+	line(pm, tx, ty, tx + THUMB_W - 2, ty, C_HILIGHT);
+	line(pm, tx, ty, tx, ty + 15, C_HILIGHT);
+	line(pm, tx, ty + 16, tx + 5, ty + 21, C_HILIGHT);
+	line(pm, tx + THUMB_W - 1, ty, tx + THUMB_W - 1, ty + 15, C_DKSHADOW);
+	line(pm, tx + THUMB_W - 2, ty + 1, tx + THUMB_W - 2, ty + 15, C_SHADOW);
+	line(pm, tx + THUMB_W - 1, ty + 16, tx + 5, ty + 22, C_DKSHADOW);
+	line(pm, tx + THUMB_W - 2, ty + 16, tx + 5, ty + 21, C_SHADOW);
+	if (wd->disabled)
+		dither(pm, tx + 2, ty + 2, THUMB_W - 4, 12);
+	if (uw->focus == wd)
+		ui_focus_rect(pm, wd->x - 2, wd->y - 2, wd->w + 4, 30);
+}
+
+/* the message box icons when the theme has none: Windows' round white balloon with a blue letter
+ * (information, question), or the red circle with a white cross (error), the yellow sign (warning) */
+static void message_icon(Pixmap pm, Surface *s, int x, int y, const char *kind)
+{
+	GC gc = draw_gc();
+	int err = !strcmp(kind, "error"), warn = !strcmp(kind, "warning");
+	if (warn) {
+		XPoint tri[] = {{x + 16, y + 2}, {x + 31, y + 29}, {x + 1, y + 29}};
+		XSetForeground(ui_dpy, gc, pixel((RGB){255, 220, 0}));
+		XFillPolygon(ui_dpy, pm, gc, tri, 3, Convex, CoordModeOrigin);
+		XSetForeground(ui_dpy, gc, pixel(C_TEXT));
+		XDrawLines(ui_dpy, pm, gc, (XPoint[]){{x + 16, y + 2}, {x + 31, y + 29}, {x + 1, y + 29}, {x + 16, y + 2}}, 4,
+		           CoordModeOrigin);
+		fill(pm, x + 15, y + 11, 3, 10, C_TEXT);
+		fill(pm, x + 15, y + 23, 3, 3, C_TEXT);
+		return;
+	}
+	XSetForeground(ui_dpy, gc, pixel(C_SHADOW));   /* (a soft shadow, then the balloon) */
+	XFillArc(ui_dpy, pm, gc, x + 3, y + 3, 28, 28, 0, 360 * 64);
+	XSetForeground(ui_dpy, gc, pixel(err ? (RGB){220, 30, 30} : C_WINDOW));
+	XFillArc(ui_dpy, pm, gc, x + 1, y + 1, 28, 28, 0, 360 * 64);
+	XSetForeground(ui_dpy, gc, pixel(err ? (RGB){120, 0, 0} : C_TEXT));
+	XDrawArc(ui_dpy, pm, gc, x + 1, y + 1, 27, 27, 0, 360 * 64);
+	if (err) {
+		for (int k = -1; k <= 1; k++) {
+			line(pm, x + 9 + k, y + 9, x + 20 + k, y + 20, C_WINDOW);
+			line(pm, x + 20 + k, y + 9, x + 9 + k, y + 20, C_WINDOW);
+		}
+		return;
+	}
+	const char *letter = !strcmp(kind, "question") ? "?" : "i";
+	static BFont *big;
+	if (!big)
+		big = font_open(ui_dpy, "Times New Roman,Liberation Serif,DejaVu Serif:pixelsize=20:bold");
+	BFont *f = big ? big : ui_bold;
+	font_draw(f, s, x + 15 - font_width(f, letter, -1) / 2, y + 15 - font_height(f) / 2 + font_ascent(f),
+	          (RGB){0, 0, 200}, letter, -1);
+}
+
+/* a text's lines in width w: each one's bytes, its skipped break counted in (take | skip << 12); how many */
+static int wrap_text(BFont *f, const char *p, int w, unsigned short *lens, int max)
+{
+	int n = 0;
+	while (*p && n < max) {
+		int take = 0, last_sp = -1;
+		while (p[take] && p[take] != '\n' && font_width(f, p, take + 1) <= w) {
+			if (p[take] == ' ')
+				last_sp = take;
+			take++;
+		}
+		if (p[take] && p[take] != '\n' && last_sp > 0)
+			take = last_sp;
+		else if (!take && p[take] && p[take] != '\n')
+			take = 1;   /* (a word wider than the label: cut it rather than stall) */
+		if (take > 0xfff)
+			take = 0xfff;
+		int skip = 0;
+		if (p[take] == '\n')
+			skip = 1;
+		else
+			while (skip < 15 && p[take + skip] == ' ')
+				skip++;
+		lens[n++] = (unsigned short)(take | (skip << 12));
+		p += take + skip;
+	}
+	return n;
+}
+
+int ui_text_lines(const char *text, int w, int b)
+{
+	unsigned short lens[48];
+	return wrap_text(b ? ui_bold : ui_plain, text, w, lens, 48);
+}
+
+static void draw_widget(UiWindow *uw, Widget *wd, Surface *s)
+{
+	Pixmap pm = s->pm;
+	int focused = uw->focus == wd, yc = wd->y + wd->h / 2;
+	switch (wd->type) {
+	case UI_LABEL: {
+		/* word-wrapped to its width; '\n' breaks a line, "\n\n" leaves a blank one. The breaks are worked
+		 * out once per text and width (wrap_len: each line's bytes, its skipped break counted in) */
+		BFont *f = wd->value ? ui_bold : ui_plain;
+		if (!wd->wrap_ok || wd->wrap_w != wd->w) {
+			wd->wrap_w = (short)wd->w;
+			wd->wrap_n = wrap_text(f, wd->text, wd->w, wd->wrap_len, 48);
+			wd->wrap_ok = 1;
+		}
+		int y = wd->y + font_ascent(f), lh = font_height(f) + 1, n = wd->wrap_n;
+		int cut = wd->clip && n > (wd->h + 1) / lh;   /* (more than fits: the last line that does ends in "...") */
+		if (cut)
+			n = (wd->h + 1) / lh > 0 ? (wd->h + 1) / lh : 1;
+		const char *p = wd->text;
+		for (int k = 0; k < n; k++) {
+			int take = wd->wrap_len[k] & 0xfff, skip = wd->wrap_len[k] >> 12;
+			/* (each line laid out as part of its paragraph: the text from the last line break to the next) */
+			if (p == wd->text || p[-1] == '\n')
+				font_paragraph(p, (int)strcspn(p, "\n"));
+			char line[600];
+			const char *t = p;
+			int len = take;
+			if (cut && k == n - 1) {   /* (whole characters dropped until it fits with the dots) */
+				int dots = font_width(f, "...", 3);
+				if (len > 590)
+					len = 590;
+				while (len > 0 && font_width(f, p, len) + dots > wd->w)
+					while (--len > 0 && ((unsigned char)p[len] & 0xc0) == 0x80)
+						;
+				while (len > 0 && p[len - 1] == ' ')
+					len--;
+				snprintf(line, sizeof line, "%.*s...", len, p);
+				t = line, len += 3;
+			}
+			if (wd->disabled) {
+				font_draw(f, s, wd->x + 1, y + 1, C_HILIGHT, t, len);
+				font_draw(f, s, wd->x, y, C_GRAYTEXT, t, len);
+			} else
+				font_draw(f, s, wd->x, y, C_TEXT, t, len);
+			y += lh;
+			p += take + skip;
+		}
+		font_paragraph(NULL, 0);
+		break;
+	}
+	case UI_BUTTON: {
+		int down = uw->pressed == wd && uw->pressed_inside;
+		int x = wd->x, y = wd->y, w = wd->w, h = wd->h;
+		fill(pm, x, y, w, h, C_FACE);
+		int outline = (wd->is_default && !(focused == 0 && uw->focus && uw->focus->type == UI_BUTTON)) || focused;
+		if (outline) {   /* the default (or focused) button: a black outline round it */
+			fill(pm, x, y, w, 1, C_TEXT);
+			fill(pm, x, y + h - 1, w, 1, C_TEXT);
+			fill(pm, x, y, 1, h, C_TEXT);
+			fill(pm, x + w - 1, y, 1, h, C_TEXT);
+			x++, y++, w -= 2, h -= 2;
+		}
+		if (down) {   /* pressed: flat, a shadow line inside */
+			fill(pm, x, y, w, 1, C_SHADOW);
+			fill(pm, x, y + h - 1, w, 1, C_SHADOW);
+			fill(pm, x, y, 1, h, C_SHADOW);
+			fill(pm, x + w - 1, y, 1, h, C_SHADOW);
+		} else
+			bevel(pm, x, y, w, h, BEVEL_RAISED);
+		int tw = font_width(ui_plain, wd->text, -1);
+		text_state(s, ui_plain, wd->x + (wd->w - tw) / 2 + down, yc + down, wd->disabled, wd->text);
+		if (focused)
+			ui_focus_rect(pm, wd->x + 4, wd->y + 4, wd->w - 8, wd->h - 8);
+		break;
+	}
+	case UI_CHECK:
+	case UI_RADIO: {
+		int bx = wd->x, by = yc - (wd->type == UI_CHECK ? CHECK : RADIO) / 2;
+		int down = uw->pressed == wd && uw->pressed_inside;
+		RGB inside = wd->disabled || down ? C_FACE : C_WINDOW, mark = wd->disabled ? C_GRAYTEXT : C_TEXT;
+		if (wd->type == UI_CHECK) {
+			fill(pm, bx, by, CHECK, CHECK, inside);
+			bevel(pm, bx, by, CHECK, CHECK, BEVEL_SUNKEN);
+			if (wd->value)
+				for (int k = 0; k < 3; k++) {
+					line(pm, bx + 3, by + 5 + k, bx + 5, by + 7 + k, mark);
+					line(pm, bx + 5, by + 7 + k, bx + 9, by + 3 + k, mark);
+				}
+		} else {
+			GC gc = draw_gc();
+			XSetForeground(ui_dpy, gc, pixel(inside));
+			XFillArc(ui_dpy, pm, gc, bx + 1, by + 1, RADIO - 2, RADIO - 2, 0, 360 * 64);
+			XSetForeground(ui_dpy, gc, pixel(C_SHADOW));
+			XDrawArc(ui_dpy, pm, gc, bx, by, RADIO - 1, RADIO - 1, 45 * 64, 180 * 64);
+			XSetForeground(ui_dpy, gc, pixel(C_HILIGHT));
+			XDrawArc(ui_dpy, pm, gc, bx, by, RADIO - 1, RADIO - 1, 225 * 64, 180 * 64);
+			XSetForeground(ui_dpy, gc, pixel(C_DKSHADOW));
+			XDrawArc(ui_dpy, pm, gc, bx + 1, by + 1, RADIO - 3, RADIO - 3, 45 * 64, 180 * 64);
+			if (wd->value) {
+				XSetForeground(ui_dpy, gc, pixel(mark));
+				XFillArc(ui_dpy, pm, gc, bx + 4, by + 4, 4, 4, 0, 360 * 64);
+			}
+		}
+		int tx = bx + (wd->type == UI_CHECK ? CHECK : RADIO) + 5;
+		text_state(s, ui_plain, tx, yc, wd->disabled, wd->text);
+		if (focused)
+			ui_focus_rect(pm, tx - 2, yc - font_height(ui_plain) / 2 - 1, font_width(ui_plain, wd->text, -1) + 4,
+			              font_height(ui_plain) + 2);
+		break;
+	}
+	case UI_PROGRESS: {   /* (Windows 2000's: blocks; going round when how much isn't known) */
+		fill(pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
+		bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_THIN_IN);
+		int step = 10, n = (wd->w - 4) / step;
+		if (wd->max > 0) {
+			int v = wd->value < 0 ? 0 : wd->value > wd->max ? wd->max : wd->value;
+			for (int i = 0, lit = (int)((long long)n * v / wd->max); i < lit; i++)
+				fill(pm, wd->x + 2 + i * step, wd->y + 2, 8, wd->h - 4, C_SELECT);
+		} else
+			for (int i = 0; i < 5 && n; i++)
+				fill(pm, wd->x + 2 + (wd->value + i) % n * step, wd->y + 2, 8, wd->h - 4, C_SELECT);
+		break;
+	}
+	case UI_GROUP: {
+		int ty = wd->y + font_height(ui_plain) / 2;
+		line(pm, wd->x, ty, wd->x + wd->w - 2, ty, C_SHADOW);
+		line(pm, wd->x, ty, wd->x, wd->y + wd->h - 2, C_SHADOW);
+		line(pm, wd->x, wd->y + wd->h - 2, wd->x + wd->w - 2, wd->y + wd->h - 2, C_SHADOW);
+		line(pm, wd->x + wd->w - 2, ty, wd->x + wd->w - 2, wd->y + wd->h - 2, C_SHADOW);
+		line(pm, wd->x + 1, ty + 1, wd->x + wd->w - 3, ty + 1, C_HILIGHT);
+		line(pm, wd->x + 1, ty + 1, wd->x + 1, wd->y + wd->h - 3, C_HILIGHT);
+		line(pm, wd->x, wd->y + wd->h - 1, wd->x + wd->w - 1, wd->y + wd->h - 1, C_HILIGHT);
+		line(pm, wd->x + wd->w - 1, ty, wd->x + wd->w - 1, wd->y + wd->h - 1, C_HILIGHT);
+		if (*wd->text) {
+			int tw = font_width(ui_plain, wd->text, -1);
+			fill(pm, wd->x + 6, wd->y, tw + 4, font_height(ui_plain), C_FACE);
+			text_state(s, ui_plain, wd->x + 8, ty, wd->disabled, wd->text);
+		}
+		break;
+	}
+	case UI_TABS:
+		draw_tabs(uw, wd, s);
+		break;
+	case UI_TRACKBAR:
+		draw_trackbar(uw, wd, s);
+		break;
+	case UI_COMBO: {
+		fill(pm, wd->x, wd->y, wd->w, wd->h, wd->disabled ? C_FACE : C_WINDOW);
+		bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);
+		int bx = wd->x + wd->w - 2 - COMBO_BTN, by = wd->y + 2, bh = wd->h - 4;
+		int open = ui_drop.owner == wd;
+		fill(pm, bx, by, COMBO_BTN, bh, C_FACE);
+		if (open) {
+			fill(pm, bx, by, COMBO_BTN, 1, C_SHADOW);
+			fill(pm, bx, by, 1, bh, C_SHADOW);
+			fill(pm, bx + COMBO_BTN - 1, by, 1, bh, C_SHADOW);
+			fill(pm, bx, by + bh - 1, COMBO_BTN, 1, C_SHADOW);
+		} else
+			bevel(pm, bx, by, COMBO_BTN, bh, BEVEL_RAISED);
+		ui_arrow_down(pm, bx + COMBO_BTN / 2 + open, by + bh / 2 - 1 + open, wd->disabled ? C_GRAYTEXT : C_TEXT);
+		const char *t = wd->value >= 0 && wd->value < wd->nitems ? wd->items[wd->value] : "";
+		int tw = wd->w - COMBO_BTN - 8;
+		if (focused && !wd->disabled) {
+			fill(pm, wd->x + 3, wd->y + 3, tw + 1, wd->h - 6, C_SELECT);
+			font_draw_fit(ui_plain, s, wd->x + 4, yc - font_height(ui_plain) / 2 + font_ascent(ui_plain), tw - 2, C_SELTEXT, t);
+			ui_focus_rect(pm, wd->x + 3, wd->y + 3, tw + 1, wd->h - 6);
+		} else
+			font_draw_fit(ui_plain, s, wd->x + 4, yc - font_height(ui_plain) / 2 + font_ascent(ui_plain), tw - 2,
+			              wd->disabled ? C_GRAYTEXT : C_TEXT, t);
+		break;
+	}
+	case UI_EDIT:
+		ui_draw_edit(uw, wd, s);
+		break;
+	case UI_LIST:
+		ui_draw_list(uw, wd, s);
+		break;
+	case UI_ICON: {
+		Picture p = icons_lookup(wd->icon_name, wd->icon_size);
+		if (p)
+			icons_draw(s, p, wd->x, wd->y, wd->icon_size);
+		else if (wd->draw)
+			wd->draw(wd, s);
+		else if (!strncmp(wd->icon_name, "dialog-", 7))
+			message_icon(pm, s, wd->x, wd->y, wd->icon_name + 7);
+		break;
+	}
+	case UI_CUSTOM:
+		if (wd->draw)
+			wd->draw(wd, s);
+		break;
+	case UI_MENUBAR: {   /* flat names; the open one sunken */
+		int x = wd->x + 2;
+		for (int i = 0; i < wd->nitems; i++) {
+			int tw = font_width(ui_plain, wd->items[i], -1) + 14;
+			if (i == wd->anchor)
+				bevel(pm, x, wd->y + 1, tw, wd->h - 2, BEVEL_THIN_IN);
+			text_at(s, ui_plain, x + 7 + (i == wd->anchor), yc + (i == wd->anchor), C_TEXT, wd->items[i]);
+			x += tw;
+		}
+		break;
+	}
+	}
+}
+
+
+int ui_menubar_at(const Widget *wd, int x, int *ix, int *iw)
+{
+	int bx = wd->x + 2;
+	for (int i = 0; i < wd->nitems; i++) {
+		int tw = font_width(ui_plain, wd->items[i], -1) + 14;
+		if (x >= bx && x < bx + tw) {
+			*ix = bx, *iw = tw;
+			return i;
+		}
+		bx += tw;
+	}
+	return -1;
+}
+
+/* ---------- redrawing only what changed ---------- */
+
+/* what a widget looks like, in one number: any change in it means a redraw. Lists leave out their
+ * selection and focus (they repaint just the two items those touch) */
+static unsigned widget_sig(UiWindow *uw, Widget *wd)
+{
+	unsigned h = 2166136261u;
+#define MIX(v) (h = (h ^ (unsigned)(v)) * 16777619u)
+	MIX(ui_visible(wd));
+	MIX(wd->disabled);
+	MIX(wd->x), MIX(wd->y), MIX(wd->w), MIX(wd->h);
+	MIX(wd->scroll), MIX(wd->nitems), MIX((uintptr_t)wd->items), MIX(wd->view);
+	if (wd->type != UI_LIST) {
+		MIX(wd->value);
+		MIX(uw->focus == wd);
+	}
+	MIX(uw->pressed == wd && uw->pressed_inside);
+	MIX(wd->min), MIX(wd->max), MIX(wd->caret), MIX(wd->all_selected), MIX(wd->hscroll);
+	MIX(wd->sel_on), MIX(wd->sel_at);
+	if (wd->type == UI_EDIT && uw->focus == wd)
+		MIX(ui_caret_on);
+	if (wd->type == UI_MENUBAR)
+		MIX(wd->anchor);
+	if (wd->type == UI_LIST) {
+		MIX(wd->dim_gen), MIX(wd->highlight), MIX(wd->editing), MIX(wd->band);
+		if (wd->band)
+			MIX(wd->band_x0), MIX(wd->band_y0), MIX(wd->band_x1), MIX(wd->band_y1);
+	}
+	for (const char *t = wd->text; *t; t++)
+		MIX(*t);
+#undef MIX
+	return h;
+}
+
+static void snapshot(UiWindow *uw)
+{
+	for (Widget *wd = uw->first; wd; wd = wd->next) {
+		wd->sig = widget_sig(uw, wd);
+		wd->sig_value = wd->type == UI_LIST ? (wd->value + 1) | ((uw->focus == wd) << 30) : 0;
+		if (wd->sel && wd->sel_prev)
+			memcpy(wd->sel_prev, wd->sel, (size_t)wd->nitems);
+	}
+}
+
+static int sel_changed(const Widget *wd)
+{
+	return wd->sel && wd->sel_prev && memcmp(wd->sel, wd->sel_prev, (size_t)wd->nitems) != 0;
+}
+
+/* redraws what's inside the rectangles (the widgets underneath, clipped) and puts them on screen */
+void ui_redraw_rects(UiWindow *uw, XRectangle *r, int n)
+{
+	surface_ensure(&uw->buf, uw->w, uw->h);
+	for (int k = 0; k < n; k++) {
+		draw_clip(&uw->buf, r[k].x, r[k].y, r[k].width, r[k].height);
+		fill(uw->buf.pm, r[k].x, r[k].y, r[k].width, r[k].height, C_FACE);
+		for (Widget *wd = uw->first; wd; wd = wd->next)
+			if (ui_visible(wd) && wd->x - 3 < r[k].x + r[k].width && r[k].x < wd->x + wd->w + 3 &&
+			    wd->y - 3 < r[k].y + r[k].height && r[k].y < wd->y + wd->h + 3)
+				draw_widget(uw, wd, &uw->buf);
+		if (uw->on_overlay)
+			uw->on_overlay(uw, &uw->buf);
+		draw_unclip(&uw->buf);
+		XCopyArea(ui_dpy, uw->buf.pm, uw->xwin, draw_gc(), r[k].x, r[k].y, r[k].width, r[k].height, r[k].x, r[k].y);
+	}
+}
+
+void ui_refresh(UiWindow *uw)
+{
+	XRectangle r[32];
+	int n = 0, all = 0;
+	for (Widget *wd = uw->first; wd && !all; wd = wd->next) {
+		unsigned sig = widget_sig(uw, wd);
+		int lv = wd->type == UI_LIST ? (wd->value + 1) | ((uw->focus == wd) << 30) : 0;
+		if (sig == wd->sig && lv == wd->sig_value && !sel_changed(wd))
+			continue;
+		if (wd->type == UI_TABS || n > 28) {
+			all = 1;
+			break;
+		}
+		if (sig == wd->sig) {   /* a list's selection or focus moved: just the items that look different */
+			XRectangle a;
+			int old = (wd->sig_value & ~(1 << 30)) - 1, cnt = 0;
+			for (int i = 0; i < wd->nitems && n < 30; i++) {
+				int differs = i == old || i == wd->value || (wd->sel && wd->sel[i] != wd->sel_prev[i]);
+				if (differs && ui_item_rect(wd, i, &a)) {
+					if (++cnt > 24)
+						break;
+					r[n++] = a;
+				}
+			}
+			if (cnt > 24) {   /* (many: the list as a whole) */
+				n -= 24;
+				r[n++] = (XRectangle){(short)wd->x, (short)wd->y, (unsigned short)wd->w, (unsigned short)wd->h};
+			} else if (n >= 30) {   /* (no room left to list them: everything) */
+				all = 1;
+				break;
+			}
+			continue;
+		}
+		r[n++] = (XRectangle){(short)(wd->x - 3), (short)(wd->y - 3), (unsigned short)(wd->w + 6),
+		                      (unsigned short)(wd->h + 6)};   /* (focus rectangles reach outside a little) */
+	}
+	if (all)
+		ui_redraw(uw);
+	else if (n) {
+		ui_redraw_rects(uw, r, n);
+		snapshot(uw);
+	}
+}
+
+void ui_damage_rect(UiWindow *uw, int x, int y, int w, int h)
+{
+	if (x < 0)
+		w += x, x = 0;
+	if (y < 0)
+		h += y, y = 0;
+	if (x + w > uw->w)
+		w = uw->w - x;
+	if (y + h > uw->h)
+		h = uw->h - y;
+	if (w <= 0 || h <= 0)
+		return;
+	XRectangle r = {(short)x, (short)y, (unsigned short)w, (unsigned short)h};
+	ui_redraw_rects(uw, &r, 1);
+}
+
+void ui_damage(Widget *wd)   /* (a custom widget whose look changed outside the toolkit's view) */
+{
+	if (!ui_visible(wd) || wd->w <= 0 || wd->h <= 0)   /* (not laid out yet: nothing to show) */
+		return;
+	XRectangle r = {(short)(wd->x - 3), (short)(wd->y - 3), (unsigned short)(wd->w + 6), (unsigned short)(wd->h + 6)};
+	ui_redraw_rects(wd->win, &r, 1);
+}
+
+void ui_redraw(UiWindow *uw)
+{
+	surface_ensure(&uw->buf, uw->w, uw->h);
+	fill(uw->buf.pm, 0, 0, uw->w, uw->h, C_FACE);
+	for (Widget *wd = uw->first; wd; wd = wd->next)
+		if (ui_visible(wd))
+			draw_widget(uw, wd, &uw->buf);
+	if (ui_checking)
+		ui_check_window(uw);
+	if (uw->on_overlay)
+		uw->on_overlay(uw, &uw->buf);
+	XCopyArea(ui_dpy, uw->buf.pm, uw->xwin, draw_gc(), 0, 0, (unsigned)uw->w, (unsigned)uw->h, 0, 0);
+	snapshot(uw);
+}

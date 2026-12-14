@@ -1,0 +1,530 @@
+/* The toolkit's text boxes: the caret, the selection, lines that wrap, typing and the clipboard. */
+#include "ui_internal.h"
+#include "clip.h"
+#include "input.h"
+
+#include <X11/keysym.h>
+#include <stdlib.h>
+#include <string.h>
+
+void ui_edit_select(Widget *wd, int from, int to)
+{
+	int len = (int)strlen(wd->text);
+	from = from < 0 ? 0 : from > len ? len : from;
+	to = to < 0 ? 0 : to > len ? len : to;
+	wd->all_selected = 0;
+	wd->sel_on = 1, wd->sel_at = from;
+	wd->caret = to;
+}
+
+/* the caret blinks (Control Panel > Keyboard: [keyboard] cursor_blink, a whole blink in ms; 0: steady), while
+ * a text box has the focus; it shows at once after each key */
+int ui_caret_on = 1;
+static int blink_ms, blinking;
+
+static void caret_tick(void *arg)
+{
+	(void)arg;
+	blinking = 0;
+	int any = 0;
+	for (UiWindow *w = ui_windows; w; w = w->next)
+		if (w->focus && w->focus->type == UI_EDIT && !w->focus->disabled && ui_visible(w->focus))
+			any = 1;
+	if (!any) {
+		ui_caret_on = 1;
+		return;
+	}
+	ui_caret_on = !ui_caret_on;
+	for (UiWindow *w = ui_windows; w; w = w->next)
+		if (w->focus && w->focus->type == UI_EDIT && !w->focus->disabled && ui_visible(w->focus))
+			ui_damage(w->focus);
+	blinking = 1;
+	ui_timer(blink_ms / 2, caret_tick, NULL);
+}
+
+void ui_caret_restart(void)   /* (a key, or the focus moved: shown, and blinking from now) */
+{
+	blink_ms = input_cursor_blink();
+	ui_caret_on = 1;
+	if (blinking)
+		ui_timer_cancel(caret_tick, NULL);
+	blinking = 0;
+	if (blink_ms > 0) {
+		blinking = 1;
+		ui_timer(blink_ms / 2, caret_tick, NULL);
+	}
+}
+
+/* a password box shows a star for each character: the text drawn, and where a byte offset falls */
+static const char *edit_shown(const Widget *wd, int *len)
+{
+	static char stars[sizeof wd->text];
+	if (!wd->password) {
+		*len = (int)strlen(wd->text);
+		return wd->text;
+	}
+	int n = 0;
+	for (const unsigned char *p = (const unsigned char *)wd->text; *p; p++)
+		if ((*p & 0xc0) != 0x80)
+			stars[n++] = '*';
+	stars[n] = 0;
+	*len = n;
+	return stars;
+}
+
+static int edit_x(const Widget *wd, int byte)
+{
+	if (!wd->password)
+		return font_width(ui_plain, wd->text, byte);
+	int chars = 0, len;
+	for (int i = 0; i < byte && wd->text[i]; i++)
+		chars += ((unsigned char)wd->text[i] & 0xc0) != 0x80;
+	return font_width(ui_plain, edit_shown(wd, &len), chars);
+}
+
+/* what's selected (bytes a to b): the whole when all_selected, else from sel_at to the caret; 0 when nothing is */
+static int edit_sel(const Widget *wd, int *a, int *b)
+{
+	int len = (int)strlen(wd->text);
+	if (wd->all_selected && len) {
+		*a = 0, *b = len;
+		return 1;
+	}
+	if (!wd->sel_on)
+		return 0;
+	int s = wd->sel_at > len ? len : wd->sel_at, c = wd->caret > len ? len : wd->caret;
+	if (s == c)
+		return 0;
+	*a = s < c ? s : c, *b = s < c ? c : s;
+	return 1;
+}
+
+/* ----- edits that wrap ----- */
+
+static int next_char(const char *t, int i);
+
+#define WRAP_PAD 3     /* (inside the bevel, each side) */
+#define WRAP_MAX 64
+
+static int line_width(const char *t, int a, int b)   /* (without the spaces hanging at its end) */
+{
+	while (b > a && t[b - 1] == ' ')
+		b--;
+	return font_width(ui_plain, t + a, b - a);
+}
+
+
+/* where each line starts, wrapping at width w: at the last space that fits (spaces hang past the edge, as in a
+   word processor), else at the last character that fits. Returns how many lines (at least 1); start[n] = the end */
+static int wrap_lines(const char *t, int w, int *start)
+{
+	int len = (int)strlen(t), n = 0, p = 0;
+	start[n++] = 0;
+	while (p < len && n < WRAP_MAX) {
+		/* the most that fits, found by halves (a longer piece is never narrower: trailing spaces aside, which
+		   line_width leaves out), then the spaces after it, which hang */
+		int lo = p, hi = len;
+		while (lo < hi) {
+			int mid = lo + (hi - lo + 1) / 2;
+			while (mid < len && ((unsigned char)t[mid] & 0xc0) == 0x80)   /* (not inside a character) */
+				mid++;
+			if (mid > hi || line_width(t, p, mid) > w)
+				hi = mid - 1;
+			else
+				lo = mid;
+			while (hi > lo && hi < len && ((unsigned char)t[hi] & 0xc0) == 0x80)
+				hi--;
+		}
+		int fit = lo;
+		while (fit < len && t[fit] == ' ')
+			fit++;
+		if (fit >= len)
+			break;
+		int last_space = -1;   /* (a word that doesn't fit goes to the next line whole, if a space came before it) */
+		for (int k = fit; k > p && last_space < 0; k--)
+			if (t[k - 1] == ' ')
+				last_space = k;
+		int end = last_space > p ? last_space : fit > p ? fit : next_char(t, p);
+		start[n++] = p = end;
+	}
+	start[n] = len;
+	return n;
+}
+
+static int wrap_line_of(const int *start, int n, int byte)
+{
+	int l = 0;
+	while (l + 1 < n && byte >= start[l + 1])
+		l++;
+	return l;
+}
+
+void ui_edit_fit(const Widget *wd, int min_w, int max_w, int *w, int *h)
+{
+	int start[WRAP_MAX + 1], n = wrap_lines(wd->text, max_w - 2 * WRAP_PAD - 2, start), widest = 0;
+	for (int l = 0; l < n; l++) {
+		int lw = line_width(wd->text, start[l], start[l + 1]);
+		widest = lw > widest ? lw : widest;
+	}
+	*w = widest + 2 * WRAP_PAD + 2 + 2;   /* (and room for the caret) */
+	*w = *w > max_w ? max_w : *w < min_w ? min_w : *w;
+	*h = n * font_height(ui_plain) + 6;
+}
+
+static void draw_edit_wrapped(UiWindow *uw, Widget *wd, Surface *s)
+{
+	Pixmap pm = s->pm;
+	fill(pm, wd->x, wd->y, wd->w, wd->h, wd->disabled ? C_FACE : C_WINDOW);
+	XSetForeground(ui_dpy, draw_gc(), pixel(C_TEXT));   /* (a thin black frame, as Windows' rename box) */
+	XDrawRectangle(ui_dpy, pm, draw_gc(), wd->x, wd->y, (unsigned)wd->w - 1, (unsigned)wd->h - 1);
+	int start[WRAP_MAX + 1], n = wrap_lines(wd->text, wd->w - 2 * WRAP_PAD - 2, start), lh = font_height(ui_plain);
+	int focused = uw->focus == wd && !wd->disabled, sa = 0, sb = 0, sel = focused && edit_sel(wd, &sa, &sb);
+	int cl = wrap_line_of(start, n, wd->caret);
+	draw_clip(s, wd->x + 1, wd->y + 1, wd->w - 2, wd->h - 2);
+	for (int l = 0; l < n; l++) {
+		int a = start[l], b = start[l + 1], lw = line_width(wd->text, a, b);
+		int x = wd->x + (wd->w - lw) / 2, y = wd->y + 3 + l * lh;
+		font_draw(ui_plain, s, x, y + font_ascent(ui_plain), wd->disabled ? C_GRAYTEXT : C_TEXT, wd->text + a, b - a);
+		int ra = sa > a ? sa : a, rb = sb < b ? sb : b;
+		if (sel && rb > ra) {   /* (this line's part of the selection, over it) */
+			int rx = x + font_width(ui_plain, wd->text + a, ra - a), rw = font_width(ui_plain, wd->text + ra, rb - ra);
+			fill(pm, rx, y, rw, lh, C_SELECT);
+			font_draw(ui_plain, s, rx, y + font_ascent(ui_plain), C_SELTEXT, wd->text + ra, rb - ra);
+		}
+		if (l == cl && focused && !sel && ui_caret_on) {
+			int cx = x + font_width(ui_plain, wd->text + a, wd->caret - a);
+			fill(pm, cx > wd->x + wd->w - 3 ? wd->x + wd->w - 3 : cx, y, 1, lh, C_TEXT);
+		}
+	}
+	draw_unclip(s);
+}
+
+/* the byte nearest to x on line l */
+static int wrap_byte_at(const Widget *wd, const int *start, int l, int x)
+{
+	int a = start[l], b = start[l + 1], lw = line_width(wd->text, a, b);
+	if (b > a && wd->text[b - 1] == ' ' && b < (int)strlen(wd->text))   /* (a wrapped line's hanging space: not a place) */
+		b--;
+	int target = x - (wd->x + (wd->w - lw) / 2), best = a;
+	for (int i = a; i < b;) {
+		int nx = next_char(wd->text, i);
+		if (target < (font_width(ui_plain, wd->text + a, i - a) + font_width(ui_plain, wd->text + a, nx - a)) / 2)
+			break;
+		best = i = nx;
+	}
+	return best;
+}
+
+void ui_draw_edit(UiWindow *uw, Widget *wd, Surface *s)
+{
+	if (wd->wrap) {
+		draw_edit_wrapped(uw, wd, s);
+		return;
+	}
+	Pixmap pm = s->pm;
+	fill(pm, wd->x, wd->y, wd->w, wd->h, wd->disabled ? C_FACE : C_WINDOW);
+	bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);
+	/* the text scrolls with the caret; drawn in a buffer of its own, so it stays inside the box */
+	static Surface field;
+	int fw = wd->w - 4, fh = wd->h - 4;
+	surface_ensure(&field, fw, fh);
+	draw_scratch_begin();
+	fill(field.pm, 0, 0, fw, fh, wd->disabled ? C_FACE : C_WINDOW);
+	int cx = edit_x(wd, wd->caret), len;
+	const char *shown = edit_shown(wd, &len);
+	if (cx - wd->scroll > fw - 4)
+		wd->scroll = cx - (fw - 4);
+	if (cx < wd->scroll)
+		wd->scroll = cx;
+	int base = (fh - font_height(ui_plain)) / 2 + font_ascent(ui_plain);
+	int focused = uw->focus == wd && !wd->disabled;
+	if (!len && !focused && wd->hint)
+		font_draw(ui_plain, &field, 2, base, C_GRAYTEXT, wd->hint, -1);
+	int sa, sb;
+	font_draw(ui_plain, &field, 2 - wd->scroll, base, wd->disabled ? C_GRAYTEXT : C_TEXT, shown, len);
+	if (focused && edit_sel(wd, &sa, &sb)) {   /* (the selected part over it; for a password, its stars) */
+		int xa = edit_x(wd, sa), xb = edit_x(wd, sb), ca = sa, cb = sb;
+		if (wd->password) {
+			ca = cb = 0;
+			for (int i = 0; i < sb; i++)
+				if (((unsigned char)wd->text[i] & 0xc0) != 0x80)
+					cb++, ca += i < sa;
+		}
+		fill(field.pm, 2 + xa - wd->scroll, 1, xb - xa, fh - 2, C_SELECT);
+		font_draw(ui_plain, &field, 2 + xa - wd->scroll, base, C_SELTEXT, shown + ca, cb - ca);
+	} else if (focused && ui_caret_on)
+		fill(field.pm, 2 + cx - wd->scroll, 1, 1, fh - 2, C_TEXT);
+	draw_scratch_end();   /* (the copy into the window's buffer is clipped again) */
+	XCopyArea(ui_dpy, field.pm, pm, draw_gc(), 0, 0, (unsigned)fw, (unsigned)fh, wd->x + 2, wd->y + 2);
+}
+
+void ui_utf8_put(char *out, int *n, unsigned cp)
+{
+	if (cp < 0x80)
+		out[(*n)++] = (char)cp;
+	else {
+		out[(*n)++] = (char)(0xc0 | (cp >> 6));
+		out[(*n)++] = (char)(0x80 | (cp & 0x3f));
+	}
+}
+
+static int prev_char(const char *t, int i)
+{
+	while (i > 0 && ((unsigned char)t[--i] & 0xc0) == 0x80)
+		;
+	return i;
+}
+
+static int next_char(const char *t, int i)
+{
+	int len = (int)strlen(t);
+	if (i < len)
+		i++;
+	while (i < len && ((unsigned char)t[i] & 0xc0) == 0x80)
+		i++;
+	return i;
+}
+
+/* ----- an edit's keys: typing, moving, selecting, the clipboard ----- */
+
+void ui_edit_unselect(Widget *wd)
+{
+	wd->all_selected = wd->sel_on = 0;
+}
+
+/* Shift held: the selection from where the caret is (all of it: from the start, the caret at the end) */
+static void edit_extend(Widget *wd)
+{
+	if (wd->all_selected) {
+		wd->all_selected = 0;
+		wd->sel_on = 1, wd->sel_at = 0;
+		wd->caret = (int)strlen(wd->text);
+	} else if (!wd->sel_on)
+		wd->sel_on = 1, wd->sel_at = wd->caret;
+}
+
+/* the selection gone from the text (the caret where it was); 0 when there was none */
+static int edit_delete_sel(Widget *wd)
+{
+	int a, b;
+	if (!edit_sel(wd, &a, &b))
+		return 0;
+	memmove(wd->text + a, wd->text + b, strlen(wd->text + b) + 1);
+	wd->caret = a;
+	ui_edit_unselect(wd);
+	return 1;
+}
+
+/* text typed or pasted at the caret, over the selection; as much of it as fits (whole characters) */
+static void edit_insert(Widget *wd, const char *t, int k)
+{
+	edit_delete_sel(wd);
+	ui_edit_unselect(wd);
+	int len = (int)strlen(wd->text), room = (int)sizeof wd->text - 1 - len;
+	if (k > room) {
+		k = room;
+		while (k > 0 && ((unsigned char)t[k] & 0xc0) == 0x80)
+			k--;
+	}
+	if (k <= 0)
+		return;
+	if (wd->caret > len)
+		wd->caret = len;
+	memmove(wd->text + wd->caret + k, wd->text + wd->caret, (size_t)(len - wd->caret + 1));
+	memcpy(wd->text + wd->caret, t, (size_t)k);
+	wd->caret += k;
+}
+
+/* words, for Ctrl with the arrows and the erasing keys: letters and digits (and anything beyond ASCII) */
+int ui_word_char(unsigned char c)
+{
+	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c >= 0x80;
+}
+
+static int word_left(const char *t, int i)    /* (the start of this word, or of the one before) */
+{
+	while (i > 0 && !ui_word_char((unsigned char)t[i - 1]))
+		i--;
+	while (i > 0 && ui_word_char((unsigned char)t[i - 1]))
+		i--;
+	return i;
+}
+
+static int word_right(const char *t, int i)   /* (the start of the next word, as Windows' Ctrl+Right) */
+{
+	int len = (int)strlen(t);
+	while (i < len && ui_word_char((unsigned char)t[i]))
+		i++;
+	while (i < len && !ui_word_char((unsigned char)t[i]))
+		i++;
+	return i;
+}
+
+void ui_clip_copy_text(const char *s)
+{
+	if (!s || !ui_dpy)
+		return;
+	static int at_exit;
+	if (!at_exit && atexit(clip_keep) == 0)   /* (what's copied stays when the program closes) */
+		at_exit = 1;
+	clip_init(ui_dpy);
+	clip_set_text(s);
+}
+
+static void edit_copy(Widget *wd, int cut)
+{
+	int a, b;
+	if (wd->password || !edit_sel(wd, &a, &b))   /* (a password's never copied) */
+		return;
+	char t[sizeof wd->text];
+	memcpy(t, wd->text + a, (size_t)(b - a));
+	t[b - a] = 0;
+	ui_clip_copy_text(t);
+	if (cut && edit_delete_sel(wd) && wd->on_change)
+		wd->on_change(wd);
+}
+
+static Widget *paste_into;   /* (the clipboard's text may come later: where it goes) */
+
+static int widget_alive(const Widget *wd)
+{
+	for (UiWindow *uw = ui_windows; uw; uw = uw->next)
+		for (Widget *w = uw->first; w; w = w->next)
+			if (w == wd)
+				return 1;
+	return 0;
+}
+
+static void pasted(const char *s, size_t len)
+{
+	Widget *wd = paste_into;
+	paste_into = NULL;
+	if (!s || !wd || !widget_alive(wd) || wd->disabled)
+		return;
+	char t[sizeof wd->text];
+	int k = 0;
+	for (size_t i = 0; i < len && k < (int)sizeof t - 1; i++) {   /* (one line: line ends and tabs as spaces) */
+		unsigned char c = (unsigned char)s[i];
+		if (c == '\r' && i + 1 < len && s[i + 1] == '\n')
+			continue;
+		if (c == '\n' || c == '\r' || c == '\t')
+			t[k++] = ' ';
+		else if (c >= 0x20 && c != 0x7f)
+			t[k++] = (char)c;
+	}
+	edit_insert(wd, t, k);
+	ui_caret_restart();
+	if (wd->on_change)
+		wd->on_change(wd);
+	ui_redraw(wd->win);
+}
+
+static void edit_paste(Widget *wd)
+{
+	clip_init(ui_dpy);
+	paste_into = wd;
+	if (clip_paste_text(pasted) < 0)
+		paste_into = NULL;
+}
+
+/* a move of the caret: with Shift, the selection grows or shrinks; without, it goes (to its edge, for the arrows) */
+void ui_edit_move(Widget *wd, int to, int shift)
+{
+	if (shift)
+		edit_extend(wd);
+	else
+		ui_edit_unselect(wd);
+	wd->caret = to;
+}
+
+void ui_edit_key(Widget *wd, KeySym sym, const char *chars, int n, int ctrl, int shift)
+{
+	int len = (int)strlen(wd->text), a = 0, b = 0, sel = edit_sel(wd, &a, &b);
+	if (ctrl && (sym == XK_a || sym == XK_A)) {
+		wd->all_selected = 1;
+		wd->sel_on = 0;
+		return;
+	}
+	if ((ctrl && (sym == XK_c || sym == XK_C || sym == XK_Insert)) || (ctrl && (sym == XK_x || sym == XK_X)) ||
+	    (shift && (sym == XK_Delete || sym == XK_KP_Delete) && sel)) {
+		edit_copy(wd, sym != XK_c && sym != XK_C && sym != XK_Insert);
+		return;
+	}
+	if ((ctrl && (sym == XK_v || sym == XK_V)) || (shift && sym == XK_Insert)) {
+		edit_paste(wd);
+		return;
+	}
+	if (sym == XK_BackSpace || sym == XK_Delete || sym == XK_KP_Delete) {
+		if (sel)
+			edit_delete_sel(wd);
+		else {
+			int c = wd->caret > len ? len : wd->caret, from, to;
+			if (sym == XK_BackSpace)
+				from = ctrl ? word_left(wd->text, c) : c > 0 ? prev_char(wd->text, c) : 0, to = c;
+			else
+				from = c, to = ctrl ? word_right(wd->text, c) : next_char(wd->text, c);
+			if (from == to)
+				return;
+			memmove(wd->text + from, wd->text + to, (size_t)(len - to + 1));
+			wd->caret = from;
+			ui_edit_unselect(wd);
+		}
+	} else if (sym == XK_Left || sym == XK_KP_Left || sym == XK_Right || sym == XK_KP_Right) {
+		int left = sym == XK_Left || sym == XK_KP_Left, c = wd->caret > len ? len : wd->caret;
+		if (sel && !shift)   /* (the selection goes; the caret to the side it was moved toward) */
+			ui_edit_move(wd, ctrl ? (left ? word_left(wd->text, a) : word_right(wd->text, b)) : left ? a : b, 0);
+		else if (wd->all_selected)
+			ui_edit_move(wd, left ? prev_char(wd->text, len) : len, 1);
+		else
+			ui_edit_move(wd, ctrl ? (left ? word_left(wd->text, c) : word_right(wd->text, c))
+			                   : left ? prev_char(wd->text, c) : next_char(wd->text, c), shift);
+		return;
+	} else if (wd->wrap && (sym == XK_Up || sym == XK_KP_Up || sym == XK_Down || sym == XK_KP_Down)) {
+		int start[WRAP_MAX + 1], nl = wrap_lines(wd->text, wd->w - 2 * WRAP_PAD - 2, start);
+		int up = sym == XK_Up || sym == XK_KP_Up, c = wd->caret > len ? len : wd->caret;
+		int l = wrap_line_of(start, nl, c), to = l + (up ? -1 : 1), at = c;
+		if (to >= 0 && to < nl) {   /* (the same place across, on the line above or below) */
+			int lw = line_width(wd->text, start[l], start[l + 1]);
+			int x = wd->x + (wd->w - lw) / 2 + font_width(ui_plain, wd->text + start[l], c - start[l]);
+			at = wrap_byte_at(wd, start, to, x);
+		} else
+			at = up ? 0 : len;
+		if (wd->all_selected && !shift)
+			at = up ? 0 : len;
+		ui_edit_move(wd, at, shift);
+		return;
+	} else if (sym == XK_Home || sym == XK_KP_Home || sym == XK_End || sym == XK_KP_End) {
+		ui_edit_move(wd, sym == XK_Home || sym == XK_KP_Home ? 0 : len, shift);
+		return;
+	} else if (n > 0 && !ctrl) {
+		char clean[64];
+		int k = 0;
+		for (int i = 0; i < n && k < 60; i++)
+			if ((unsigned char)chars[i] >= 0x20 && chars[i] != 0x7f)
+				clean[k++] = chars[i];
+		if (!k)
+			return;
+		edit_insert(wd, clean, k);
+	} else
+		return;
+	if (wd->on_change)
+		wd->on_change(wd);
+}
+
+/* the byte of an edit's text nearest to (x, y) */
+int ui_edit_byte_at(const Widget *wd, int x, int y)
+{
+	if (wd->wrap) {   /* (the line, then the place on it) */
+		int start[WRAP_MAX + 1], n = wrap_lines(wd->text, wd->w - 2 * WRAP_PAD - 2, start);
+		int l = (y - wd->y - 3) / font_height(ui_plain);
+		return wrap_byte_at(wd, start, l < 0 ? 0 : l >= n ? n - 1 : l, x);
+	}
+	int target = x - wd->x - 4 + wd->scroll, best = 0, i = 0, len = (int)strlen(wd->text);
+	while (i < len) {
+		int nx = next_char(wd->text, i);
+		if (target < (edit_x(wd, i) + edit_x(wd, nx)) / 2)
+			break;
+		best = i = nx;
+	}
+	return best;
+}

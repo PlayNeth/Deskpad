@@ -1,0 +1,359 @@
+/* The toolkit's popup menus: a menu and the submenu open beside it, drawn, moved through and chosen from. */
+#include "ui_internal.h"
+
+#include <X11/keysym.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MENU_ROW 19
+#define MENU_SEP 9
+
+struct UiPmenu ui_pmenu = {.sub_of = -1};
+
+void ui_drawn_under_menus(UiWindow *uw, Drawable src, int sx, int sy, int w, int h, int x, int y)
+{
+	if (!uw || (!ui_pmenu.m[0].win && !ui_pmenu.m[1].win))
+		return;
+	int rx, ry;
+	Window child;
+	if (!XTranslateCoordinates(ui_dpy, uw->xwin, DefaultRootWindow(ui_dpy), x, y, &rx, &ry, &child))
+		return;
+	for (int i = 0; i < 2; i++)
+		if (ui_pmenu.m[i].win)
+			fx_under_changed(&ui_pmenu.m[i].fx, src, sx, sy, w, h, rx, ry);
+}
+
+static int pmenu_row_y(const Menu *m, int i)
+{
+	int y = 3;
+	for (int k = 0; k < i; k++)
+		y += m->items[k].separator ? MENU_SEP : MENU_ROW;
+	return y;
+}
+
+static int pmenu_at(const Menu *m, int x, int y)
+{
+	if (x < 0 || x >= m->w)
+		return -1;
+	for (int i = 0; i < m->n; i++) {
+		int ry = pmenu_row_y(m, i), rh = m->items[i].separator ? MENU_SEP : MENU_ROW;
+		if (y >= ry && y < ry + rh)
+			return m->items[i].separator || m->items[i].disabled ? -1 : i;
+	}
+	return -1;
+}
+
+static void menu_draw(Menu *m);
+
+static void menu_fx_tick(void *arg)   /* (a frame of its fade) */
+{
+	Menu *m = arg;
+	if (m->win && fx_animating(&m->fx)) {
+		int t = fx_present(&m->fx, m->win, m->buf.pic, draw_gc(), m->buf.pm);
+		if (t >= 0)
+			ui_timer(t, menu_fx_tick, m);
+	}
+}
+
+void ui_pmenu_fx_flush(void *arg)   /* (live shadow updates for open popup menus) */
+{
+	(void)arg;
+	ui_timer_cancel(ui_pmenu_fx_flush, NULL);
+	int t = fx_tick();
+	if (t >= 0)
+		ui_timer(t, ui_pmenu_fx_flush, NULL);
+}
+
+static void menu_draw(Menu *m)
+{
+	surface_ensure(&m->buf, m->w, m->h);
+	Pixmap pm = m->buf.pm;
+	fill(pm, 0, 0, m->w, m->h, C_FACE);
+	bevel(pm, 0, 0, m->w, m->h, BEVEL_WINDOW);
+	for (int i = 0; i < m->n; i++) {
+		const UiMenuItem *it = &m->items[i];
+		int y = pmenu_row_y(m, i);
+		if (it->separator) {
+			line(pm, 3, y + 3, m->w - 4, y + 3, C_SHADOW);
+			line(pm, 3, y + 4, m->w - 4, y + 4, C_HILIGHT);
+			continue;
+		}
+		int hot = i == m->hover && !it->disabled;
+		if (hot)
+			fill(pm, 3, y, m->w - 6, MENU_ROW, C_SELECT);
+		RGB c = hot ? C_SELTEXT : C_TEXT;
+		if (it->checked) {   /* a check mark, or a dot for one-of-several */
+			if (it->radio) {
+				XSetForeground(ui_dpy, draw_gc(), pixel(it->disabled ? C_GRAYTEXT : c));
+				XFillArc(ui_dpy, pm, draw_gc(), 8, y + MENU_ROW / 2 - 3, 6, 6, 0, 360 * 64);
+			} else
+				for (int k = 0; k < 3; k++) {
+					line(pm, 7, y + 8 + k, 9, y + 10 + k, it->disabled ? C_GRAYTEXT : c);
+					line(pm, 9, y + 10 + k, 13, y + 6 + k, it->disabled ? C_GRAYTEXT : c);
+				}
+		}
+		if (it->sub)   /* the arrow: there's a menu beside it */
+			for (int k = 0; k < 4; k++)
+				line(pm, m->w - 13 + k, y + MENU_ROW / 2 - 3 + k, m->w - 13 + k, y + MENU_ROW / 2 + 3 - k,
+				     it->disabled ? C_GRAYTEXT : c);
+		BFont *f = it->bold ? ui_bold : ui_plain;
+		int base = y + (MENU_ROW - font_height(f)) / 2 + font_ascent(f);
+		const char *tab = strchr(m->labels[i], '\t');
+		int len = tab ? (int)(tab - m->labels[i]) : -1;
+		for (int part = 0; part < (tab ? 2 : 1); part++) {   /* (the label, then its shortcut in their column) */
+			const char *t = part ? tab + 1 : m->labels[i];
+			int tx = part ? m->acc_x : 20, tl = part ? -1 : len;
+			if (it->disabled) {
+				font_draw(f, &m->buf, tx + 1, base + 1, C_HILIGHT, t, tl);
+				font_draw(f, &m->buf, tx, base, C_GRAYTEXT, t, tl);
+			} else
+				font_draw(f, &m->buf, tx, base, c, t, tl);
+		}
+	}
+	ui_timer_cancel(menu_fx_tick, m);
+	int t = fx_present(&m->fx, m->win, m->buf.pic, draw_gc(), pm);
+	if (t >= 0)
+		ui_timer(t, menu_fx_tick, m);
+}
+
+static void menu_free(Menu *m)
+{
+	ui_timer_cancel(menu_fx_tick, m);
+	fx_close(&m->fx);
+	if (m->win)
+		XDestroyWindow(ui_dpy, m->win);
+	m->win = None;
+	if (!ui_pmenu.m[0].win && !ui_pmenu.m[1].win)
+		ui_timer_cancel(ui_pmenu_fx_flush, NULL);
+	surface_free(&m->buf);
+	for (int i = 0; i < m->n; i++) {
+		free(m->labels[i]);
+		if (m->subs[i]) {
+			for (int k = 0; k < m->items[i].nsub; k++)
+				free((char *)m->subs[i][k].label);
+			free(m->subs[i]);
+			m->subs[i] = NULL;
+		}
+	}
+	m->n = 0;
+}
+
+/* a menu's window at (x, y) on the screen (kept on it: flipped to the other side when it would go off) */
+static void menu_place(Menu *m, const UiMenuItem *items, int n, int x, int y, int flip_x)
+{
+	if (n > MENU_MAX)
+		n = MENU_MAX;
+	int w = 100, h = 6, left_w = 0, acc_w = 0;
+	for (int i = 0; i < n; i++) {
+		m->items[i] = items[i];
+		m->labels[i] = strdup(items[i].label ? items[i].label : "");
+		m->items[i].label = m->labels[i];
+		m->subs[i] = NULL;
+		int ns = items[i].sub && items[i].nsub > 0 ? (items[i].nsub < MENU_MAX ? items[i].nsub : MENU_MAX) : 0;
+		if (ns && (m->subs[i] = calloc((size_t)ns, sizeof *m->subs[i])))
+			for (int k = 0; k < ns; k++) {
+				m->subs[i][k] = items[i].sub[k];
+				m->subs[i][k].sub = NULL;   /* (one level deep) */
+				m->subs[i][k].label = strdup(items[i].sub[k].label ? items[i].sub[k].label : "");
+			}
+		m->items[i].sub = m->subs[i];
+		m->items[i].nsub = m->subs[i] ? ns : 0;
+		if (!items[i].separator) {
+			BFont *f = items[i].bold ? ui_bold : ui_plain;
+			const char *tab = strchr(m->labels[i], '\t');
+			int lw = font_width(f, m->labels[i], tab ? (int)(tab - m->labels[i]) : -1);
+			if (lw > left_w)
+				left_w = lw;
+			if (tab && font_width(f, tab + 1, -1) > acc_w)
+				acc_w = font_width(f, tab + 1, -1);
+			int tw = lw + 44 + (items[i].sub ? 12 : 0);
+			if (tw > w)
+				w = tw;
+		}
+		h += items[i].separator ? MENU_SEP : MENU_ROW;
+	}
+	if (acc_w && left_w + 44 + 24 + acc_w > w)   /* (shortcuts: a column of their own, a gap from the labels) */
+		w = left_w + 44 + 24 + acc_w;
+	m->acc_x = 20 + left_w + 24;
+	m->n = n;
+	m->hover = -1;
+	m->w = w;
+	m->h = h;
+	int sw, sh;
+	ui_screen_size(&sw, &sh);
+	m->x = x + w > sw ? (flip_x ? flip_x : x) - w : x;
+	m->y = y + h > sh ? (flip_x ? sh - h : y - h) : y;
+	if (m->x < 0)
+		m->x = 0;
+	if (m->y < 0)
+		m->y = 0;
+	XSetWindowAttributes a = {0};
+	a.override_redirect = True;
+	a.save_under = True;
+	a.event_mask = ExposureMask;
+	m->win = XCreateWindow(ui_dpy, RootWindow(ui_dpy, ui_scr), m->x, m->y, (unsigned)w, (unsigned)h, 0, CopyFromParent,
+	                       InputOutput, CopyFromParent, CWOverrideRedirect | CWSaveUnder | CWEventMask, &a);
+	fx_open(&m->fx, ui_dpy, m->win, m->x, m->y, w, h, 0);   /* (the screen under it, before it's there) */
+	XMapRaised(ui_dpy, m->win);
+	menu_draw(m);
+}
+
+void ui_pmenu_draw(Window w)   /* (an Expose) */
+{
+	for (int k = 0; k < 2; k++)
+		if (ui_pmenu.m[k].win && ui_pmenu.m[k].win == w)
+			menu_draw(&ui_pmenu.m[k]);
+}
+
+static void sub_close(void)
+{
+	if (!ui_pmenu.m[1].win)
+		return;
+	menu_free(&ui_pmenu.m[1]);
+	ui_pmenu.sub_of = -1;
+}
+
+/* item i of the menu opens its submenu, beside it */
+static void sub_open(int i)
+{
+	Menu *m = &ui_pmenu.m[0];
+	if (ui_pmenu.sub_of == i)
+		return;
+	sub_close();
+	const UiMenuItem *it = &m->items[i];
+	if (!it->sub || it->disabled || it->nsub <= 0)
+		return;
+	menu_place(&ui_pmenu.m[1], it->sub, it->nsub, m->x + m->w - 3, m->y + pmenu_row_y(m, i) - 3, m->x + 3);
+	ui_pmenu.sub_of = i;
+}
+
+void ui_pmenu_close(void)
+{
+	if (!ui_pmenu.m[0].win)
+		return;
+	XUngrabPointer(ui_dpy, CurrentTime);
+	XUngrabKeyboard(ui_dpy, CurrentTime);
+	sub_close();
+	menu_free(&ui_pmenu.m[0]);
+	if (ui_pmenu.bar) {   /* (its menu bar item stops looking pressed) */
+		ui_pmenu.bar->anchor = -1;
+		if (ui_window_alive(ui_pmenu.owner))
+			ui_refresh(ui_pmenu.owner);
+		ui_pmenu.bar = NULL;
+	}
+}
+
+static void pmenu_choose(Menu *m, int i)
+{
+	if (m == &ui_pmenu.m[0] && m->items[i].sub) {   /* (a submenu's item: opens it, chooses nothing) */
+		sub_open(i);
+		return;
+	}
+	UiWindow *uw = ui_pmenu.owner;
+	void (*cb)(UiWindow *, int) = ui_pmenu.cb;
+	int id = m->items[i].id;
+	ui_pmenu_close();
+	if (cb && ui_window_alive(uw)) {
+		cb(uw, id);
+		if (ui_window_alive(uw))
+			ui_refresh(uw);
+	}
+}
+
+static int menu_inside(const Menu *m, int rx, int ry)
+{
+	return m->win && rx >= m->x && ry >= m->y && rx < m->x + m->w && ry < m->y + m->h;
+}
+
+void ui_pmenu_event(XEvent *e)
+{
+	Menu *top = &ui_pmenu.m[0], *sub = &ui_pmenu.m[1];
+	if (e->type == KeyPress) {
+		KeySym sym = XLookupKeysym(&e->xkey, 0);
+		Menu *m = sub->win ? sub : top;
+		if (sym == XK_Escape || (sym == XK_Left && m == sub)) {
+			if (m == sub) {   /* (back to the menu it came from) */
+				sub_close();
+				menu_draw(top);
+			} else
+				ui_pmenu_close();
+		} else if ((sym == XK_Return || sym == XK_KP_Enter || (sym == XK_Right && m == top)) && m->hover >= 0) {
+			if (m == top && top->items[m->hover].sub) {
+				sub_open(m->hover);
+				if (sub->win) {
+					for (int k = 0; k < sub->n; k++)
+						if (!sub->items[k].separator && !sub->items[k].disabled) {
+							sub->hover = k;
+							break;
+						}
+					menu_draw(sub);
+				}
+			} else if (sym != XK_Right)
+				pmenu_choose(m, m->hover);
+		} else if (sym == XK_Up || sym == XK_Down) {
+			int d = sym == XK_Up ? -1 : 1, h = m->hover;
+			for (int k = 0; k < m->n; k++) {
+				h = (h + d + m->n) % m->n;
+				if (!m->items[h].separator && !m->items[h].disabled)
+					break;
+			}
+			m->hover = h;
+			menu_draw(m);
+		}
+		return;
+	}
+	int rx = e->type == MotionNotify ? e->xmotion.x_root : e->xbutton.x_root;
+	int ry = e->type == MotionNotify ? e->xmotion.y_root : e->xbutton.y_root;
+	Menu *m = menu_inside(sub, rx, ry) ? sub : top;   /* (the submenu lies over the menu where they meet) */
+	int inside = menu_inside(m, rx, ry), i = inside ? pmenu_at(m, rx - m->x, ry - m->y) : -1;
+	if (e->type == MotionNotify) {
+		if (!inside)   /* (off both: what's lit stays, as Windows' did, except in the submenu) */
+			i = -1, m = sub->win ? sub : top;
+		if (i != m->hover && (inside || m->hover >= 0)) {
+			m->hover = i;
+			menu_draw(m);
+		}
+		if (inside && m == top) {   /* over the menu: its item's submenu opens, any other one closes */
+			if (i >= 0 && top->items[i].sub)
+				sub_open(i);
+			else if (i != ui_pmenu.sub_of && sub->win) {
+				sub_close();
+				menu_draw(top);
+			}
+		}
+	} else if (e->type == ButtonPress && !inside)
+		ui_pmenu_close();   /* (outside: just closes; the click on the menu bar item that opened it too) */
+	else if (e->type == ButtonRelease && inside && i >= 0)
+		pmenu_choose(m, i);
+}
+
+void ui_menu(UiWindow *uw, const UiMenuItem *items, int n, int x_root, int y_root, void (*cb)(UiWindow *uw, int id))
+{
+	ui_pmenu_close();
+	ui_pmenu.owner = uw;
+	ui_pmenu.cb = cb;
+	ui_pmenu.sub_of = -1;
+	menu_place(&ui_pmenu.m[0], items, n, x_root, y_root, 0);
+	XGrabPointer(ui_dpy, ui_pmenu.m[0].win, False, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,
+	             GrabModeAsync, None, None, CurrentTime);
+	XGrabKeyboard(ui_dpy, ui_pmenu.m[0].win, False, GrabModeAsync, GrabModeAsync, CurrentTime);
+}
+
+void ui_root_pos(Widget *wd, int *x, int *y)
+{
+	Window child;
+	XTranslateCoordinates(ui_dpy, wd->win->xwin, RootWindow(ui_dpy, ui_scr), wd->x, wd->y, x, y, &child);
+}
+
+void ui_menubar_open(Widget *bar, const UiMenuItem *items, int n, void (*cb)(UiWindow *uw, int id))
+{
+	int ix = bar->x + 2;
+	for (int i = 0; i < bar->value && i < bar->nitems; i++)
+		ix += font_width(ui_plain, bar->items[i], -1) + 14;
+	int rx, ry;
+	ui_root_pos(bar, &rx, &ry);
+	ui_menu(bar->win, items, n, rx + ix - bar->x, ry + bar->h, cb);
+	ui_pmenu.bar = bar;
+	bar->anchor = bar->value;
+	ui_refresh(bar->win);
+}
