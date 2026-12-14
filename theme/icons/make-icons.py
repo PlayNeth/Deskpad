@@ -1129,7 +1129,7 @@ def _paste(pen):
     text_lines(pen, 15, 18, 9, 3, 3)
 
 
-@icon("actions", "edit-delete", "list-remove-all", "edit-clear")
+@icon("actions", "edit-delete", "list-remove-all")
 def _delete(pen):
     badge_x(pen, 5, 5, 22)
 
@@ -1178,7 +1178,8 @@ def _folder_new(pen):
     pen.poly([(22, 3), (24, 7), (28, 7), (25, 10), (26, 14), (22, 12), (18, 14), (19, 10), (16, 7), (20, 7)], YELLOW, OUTLINE)
 
 
-@icon("actions", "window-close", "application-exit", "gtk-close")
+# (edit-clear too: what empties a text box is GTK's X in it, and Windows' was this one, not Delete's red)
+@icon("actions", "window-close", "application-exit", "gtk-close", "edit-clear", "edit-clear-all")
 def _close(pen):
     # the title bar's X alone (8 by 7 at 16 pixels, two thick): it goes on buttons, which have their own edges
     # (a box in a box otherwise)

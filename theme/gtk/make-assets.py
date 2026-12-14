@@ -225,6 +225,16 @@ def dither(dark=False):
 
 # ---- the title bar's buttons (for programs that draw their own: CSD), 16x14 ----
 
+def tab_close():
+    """a tab's close button: the title bar's X alone, 16x14 (the button's own edge shows under the pointer)"""
+    img = canvas(16, 14)
+    for i in range(6):
+        for d in (0, 1):
+            px(img, 4 + i + d, 4 + i, BLACK)
+            px(img, 10 - i + d, 4 + i, BLACK)
+    return img
+
+
 def title_button(kind, state):
     img = canvas(16, 14)
     (pressed if state == "pressed" else raised)(img, 0, 0, 16, 14)
@@ -314,6 +324,7 @@ def main():
         save(trackbar(st, vertical=True), f"trackbar-vertical-{st}")
     save(dither(), "dither")
     save(dither(dark=True), "dither-dark")
+    save(tab_close(), "tab-close")
     for k in ("close", "minimize", "maximize", "restore"):
         save(title_button(k, "normal"), f"title-{k}")
         save(title_button(k, "pressed"), f"title-{k}-pressed")

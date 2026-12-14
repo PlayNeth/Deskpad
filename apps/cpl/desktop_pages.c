@@ -155,7 +155,7 @@ static void fill_pics(const char *current)
 	static char labels[MAX_PICS][256];
 	const char *items[MAX_PICS], *icons[MAX_PICS];
 	items[0] = _("(None)");
-	icons[0] = "edit-clear";
+	icons[0] = "edit-delete";   /* (the red X: edit-clear is the plain one now) */
 	int sel = 0;
 	for (int i = 1; i < npics; i++) {
 		snprintf(labels[i], sizeof labels[i], "%s", pic_label(pics[i]));
