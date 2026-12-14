@@ -192,15 +192,24 @@ def magnifier(pen, x, y, s):
     pen.ellipse(x + s * 0.12, y + s * 0.12, s * 0.2, s * 0.2, WHITE)
 
 
-def badge_x(pen, x, y, s, color=RED):
+def badge_x(pen, x, y, s, color=RED, over=None, beside=None):
     # an X filling the box's width, in its middle: two strokes a pixel a row, each row as wide, so it's the same on
     # both sides at every size (a wide slanted line, drawn as a line, comes out lopsided when it's small). As wide
-    # as the box to the pixel; a row less tall than wide for each pixel of thickness past the first, as Windows'
+    # as the box to the pixel; a row less tall than wide for each pixel of thickness past the first, as Windows'.
+    # over=(x0, y0, x1, y1), pixels: in the middle of that instead (what it's drawn on: measured as drawn, since
+    # its edges round their own way at each size); beside=(y0, y1): level with that, where it stands
     x0, y0, x1, _ = pen.box(x, y, s, s)
     w = x1 - x0 + 1
+    if over and (over[2] - over[0] + 1 - w) % 2:
+        w += 1   # (a pixel wider: the same room on its left and right)
     t = min(max(2 if w >= 8 else 1, pen.p(s / 6)), max(1, w - 2))
     n = w - t + 1
     y0 += (w - n) // 2
+    if over:
+        x0 = over[0] + (over[2] - over[0] + 1 - w) // 2
+        y0 = over[1] + (over[3] - over[1] + 1 - n + 1) // 2   # (half a pixel to spare: lower, under a folded corner)
+    if beside:
+        y0 = beside[0] + (beside[1] - beside[0] + 1 - n + 1) // 2
     for k in range(n):
         pen.d.rectangle((x0 + k, y0 + k, x0 + k + t - 1, y0 + k), fill=color)
         pen.d.rectangle((x0 + n - 1 - k, y0 + k, x0 + n - 1 - k + t - 1, y0 + k), fill=color)
@@ -672,8 +681,8 @@ def speaker(pen, waves, muted=False):
     pen.poly([(9, 12), (16, 5), (16, 28), (9, 21)], SILVER, OUTLINE)
     for r in (5, 9, 13)[:waves]:
         pen.d.arc(pen.box(16 + 2 - r, 16.5 - r, r * 2, r * 2), -50, 50, fill=OUTLINE, width=max(1, pen.p(1.5)))
-    if muted:
-        badge_x(pen, 20, 11, 9)
+    if muted:   # (level with the speaker's middle: its cone runs from 5 to 28)
+        badge_x(pen, 20, 12, 9, beside=(pen.p(5), pen.p(28)))
 
 
 @icon("apps", "preferences-desktop-sound", "multimedia-volume-control")
@@ -1013,7 +1022,7 @@ def _warning(pen):
 @icon("status", "dialog-error", "gtk-dialog-error", "process-stop", "dialog-cancel")
 def _error(pen):
     pen.ellipse(2, 2, 28, 28, RED, DKRED)
-    badge_x(pen, 10, 10, 12, WHITE)
+    badge_x(pen, 10, 10, 12, WHITE, over=pen.box(2, 2, 28, 28))
 
 
 @icon("status", "dialog-question", "gtk-dialog-question")
@@ -1033,7 +1042,7 @@ def _password(pen):
 @icon("status", "image-missing", "image-loading")
 def _missing(pen):
     page(pen)
-    badge_x(pen, 11, 11, 10)
+    badge_x(pen, 11, 11, 10, over=(pen.p(6), pen.p(2), pen.p(26), pen.p(30)))
 
 
 @icon("status", "battery", "battery-full", "battery-good", "battery-full-charged")
