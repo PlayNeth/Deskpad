@@ -755,6 +755,7 @@ int main(int argc, char **argv)
 	win = ui_window(_("Services"), 900, 540, 0);
 	if (!win)
 		return 1;
+	ui_main_window(win);
 	ui_window_icon_named(win, "deskpad-services");
 	win->on_resize = layout;
 	win->on_key = on_key;

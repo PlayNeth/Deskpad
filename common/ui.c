@@ -887,6 +887,8 @@ void ui_close(UiWindow *uw)
 		drop_close();
 	if (uw->on_destroy)
 		uw->on_destroy(uw);
+	if (uw->is_main)
+		quitting = 1;
 	if (last_focused == uw)
 		last_focused = NULL;
 	UiWindow **pp = &windows;
@@ -913,6 +915,11 @@ void ui_close(UiWindow *uw)
 void ui_quit(void)
 {
 	quitting = 1;
+}
+
+void ui_main_window(UiWindow *uw)
+{
+	uw->is_main = 1;
 }
 
 /* ---------- drawing ---------- */

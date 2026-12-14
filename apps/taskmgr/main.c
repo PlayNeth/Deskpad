@@ -670,6 +670,7 @@ int main(int argc, char **argv)
 	win = ui_window(_("Deskpad Task Manager"), 620, 540, 0);
 	if (!win)
 		return 1;
+	ui_main_window(win);
 	XWindowAttributes wa;
 	XGetWindowAttributes(d, win->xwin, &wa);
 	XSelectInput(d, win->xwin, wa.your_event_mask | KeyReleaseMask);

@@ -138,6 +138,7 @@ struct UiWindow {
 	Widget *hover;                    /* (the custom widget under the pointer, told of motion) */
 	void *data;
 	struct UiSheet *sheet;
+	int is_main;                      /* (ui_main_window: closed, the program ends) */
 	UiWindow *next;
 };
 
@@ -201,6 +202,10 @@ void ui_root_pos(Widget *wd, int *x, int *y);   /* a widget's top-left on the sc
 void ui_close(UiWindow *uw);
 void ui_run(void);       /* until the last window closes, or ui_quit */
 void ui_quit(void);
+/* the program's main window: when it's closed the program ends, whatever other windows it has open (a Properties
+ * window, a message). Without this they'd keep ui_run going, and a timer or a watched file would go on to
+ * redraw the main window's widgets, which are gone */
+void ui_main_window(UiWindow *uw);
 
 /* property sheets: tabs, then OK / Cancel / Apply along the bottom (Windows' sizes and places).
  * Pages are laid out inside ui_sheet_page_rect. Apply starts disabled: ui_sheet_changed enables it.

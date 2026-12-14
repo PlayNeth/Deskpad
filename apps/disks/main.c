@@ -1340,6 +1340,7 @@ int main(int argc, char **argv)
 	win = ui_window(_("Disk Management"), 780, 520, 0);
 	if (!win)
 		return 1;
+	ui_main_window(win);
 	ui_window_icon(win, draw_icon, 0);
 	win->on_resize = layout;
 	win->on_key = on_key;
