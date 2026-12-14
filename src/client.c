@@ -498,7 +498,15 @@ static void keep_on_screen(int *x, int *y, int w, int h, int decorated)
 		*y = ay + t;
 }
 
-/* a new window's place: where it asked, else cascading from the top left of the work area */
+/* a window of one size (a splash screen, a calculator), or a dialog that's nobody's: not a program's main
+ * window, whose place is remembered */
+static int small_fry(const Client *c)
+{
+	return c->dialog || (c->maxw && c->maxw == c->minw && c->maxh && c->maxh == c->minh);
+}
+
+/* a new window's place: where it asked; else in the middle of the work area for a dialog or a window of one
+ * size (a step down and across from another that's exactly there), and cascading from the top left for the rest */
 static void place(Client *c, const XWindowAttributes *wa, const XSizeHints *hints, long supplied)
 {
 	int ax, ay, aw, ah, l, r, t, b;
@@ -513,6 +521,18 @@ static void place(Client *c, const XWindowAttributes *wa, const XSizeHints *hint
 	} else if (asked) {
 		c->x = wa->x;
 		c->y = wa->y;
+	} else if (small_fry(c)) {
+		int step = TITLE_H + BORDER + 4;
+		c->x = ax + (aw - c->w - l - r) / 2 + l;
+		c->y = ay + (ah - c->h - t - b) / 2 + t;
+		for (int k = 0; k < 8; k++) {
+			const Client *o = clients;
+			while (o && !(o != c && !o->iconic && o->x == c->x && o->y == c->y))
+				o = o->next;
+			if (!o)
+				break;
+			c->x += step, c->y += step;
+		}
 	} else {
 		int step = TITLE_H + BORDER + 4;
 		c->x = ax + l + 22 + cascade * step;
@@ -555,7 +575,8 @@ Client *manage(Window w, const XWindowAttributes *wa)
 	client_constrain(c, &c->w, &c->h);
 	place(c, wa, &hints, supplied);
 	int restore_max = 0;   /* (its program's last window's place, when there's one to go back to) */
-	place_key_init(c);
+	if (!small_fry(c))   /* (...which neither goes where its program's main window was, nor says where that is) */
+		place_key_init(c);
 	if (place_restore(c, supplied && (hints.flags & USPosition), &restore_max))
 		keep_on_screen(&c->x, &c->y, c->w, c->h, c->decorated);
 
