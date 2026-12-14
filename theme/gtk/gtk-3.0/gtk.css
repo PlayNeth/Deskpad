@@ -1103,11 +1103,29 @@ notebook > header > tabs > tab label {
 	padding: 0;
 }
 
-notebook > header > tabs > tab button.flat {
-	min-width: 14px;
+/* a tab's close button: the title bar's, small (as Windows' MDI windows had theirs), whatever picture the program
+ * gave it: themes' "window-close" pictures differ, and some programs use another altogether */
+notebook > header > tabs > tab button.flat,
+notebook > header > tabs > tab button.flat:hover,
+notebook > header > tabs > tab button.flat:active {
+	min-width: 16px;
 	min-height: 14px;
 	padding: 0;
 	margin-left: 4px;
+	border: none;
+	box-shadow: none;
+	background-color: transparent;
+	background-repeat: no-repeat;
+	background-position: center;
+	background-image: -gtk-scaled(url("assets/title-close.png"), url("assets/title-close@2.png"));
+}
+
+notebook > header > tabs > tab button.flat:active {
+	background-image: -gtk-scaled(url("assets/title-close-pressed.png"), url("assets/title-close-pressed@2.png"));
+}
+
+notebook > header > tabs > tab button.flat image {
+	opacity: 0;   /* (the picture is the button's background) */
 }
 
 notebook > header > tabs > arrow {

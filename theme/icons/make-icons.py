@@ -1180,8 +1180,13 @@ def _folder_new(pen):
 
 @icon("actions", "window-close", "application-exit", "gtk-close")
 def _close(pen):
-    pen.bevel(3, 3, 26, 26, FACE)
-    badge_x(pen, 10, 10, 12, INK)
+    # the title bar's X alone (8 by 7 at 16 pixels, two thick): it goes on buttons, which have their own edges
+    # (a box in a box otherwise)
+    n, t = pen.p(14), max(2, pen.p(4))
+    x0, y0 = pen.p(16) - (n + t - 1) // 2, pen.p(16) - n // 2
+    for k in range(n):
+        pen.d.rectangle((x0 + k, y0 + k, x0 + k + t - 1, y0 + k), fill=INK)
+        pen.d.rectangle((x0 + n - 1 - k, y0 + k, x0 + n - 1 - k + t - 1, y0 + k), fill=INK)
 
 
 @icon("actions", "system-shutdown", "system-shutdown-panel", "gnome-shutdown")
