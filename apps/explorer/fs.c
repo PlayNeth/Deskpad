@@ -538,6 +538,22 @@ static int topdir_of(const char *path, char *out, size_t n, dev_t dev)
 	return 0;
 }
 
+/* A disk's Trash may be root's to begin with (a FAT or NTFS disk mounted without our uid: everything on it is),
+ * and then others may be able to write in it too. Its files and info folders have to be folders: a link put in
+ * their place would send what's thrown away somewhere else, and have Empty Recycle Bin empty that place. */
+static int trash_linked(const char *trash)
+{
+	static const char *const sub[] = {"files", "info"};
+	for (int i = 0; i < 2; i++) {
+		char p[4300];
+		struct stat st;
+		snprintf(p, sizeof p, "%s/%s", trash, sub[i]);
+		if (lstat(p, &st) == 0 && !S_ISDIR(st.st_mode))
+			return 1;
+	}
+	return 0;
+}
+
 /* the Trash for a file on another disk (the spec's): $topdir/.Trash/$uid if the administrator made
  * $topdir/.Trash (sticky, not a link), else $topdir/.Trash-$uid; 0 and its folder in out */
 static int disk_trash(const char *path, dev_t dev, char *out, size_t n, char *top, size_t tn)
@@ -556,7 +572,7 @@ static int disk_trash(const char *path, dev_t dev, char *out, size_t n, char *to
 	if (lstat(shared, &st) == 0 && S_ISDIR(st.st_mode) && (st.st_mode & S_ISVTX)) {
 		int k = snprintf(out, n, "%s/.Trash/%u", t, (unsigned)getuid());
 		if (k > 0 && (size_t)k < n && (mkdir(out, 0700) == 0 || errno == EEXIST) &&
-		    lstat(out, &st) == 0 && S_ISDIR(st.st_mode) && st.st_uid == getuid())
+		    lstat(out, &st) == 0 && S_ISDIR(st.st_mode) && st.st_uid == getuid() && !trash_linked(out))
 			return 0;
 	}
 	int k = snprintf(out, n, "%s/.Trash-%u", t, (unsigned)getuid());
@@ -565,7 +581,7 @@ static int disk_trash(const char *path, dev_t dev, char *out, size_t n, char *to
 	if (mkdir(out, 0700) != 0 && errno != EEXIST)
 		return -1;
 	if (lstat(out, &st) != 0 || !S_ISDIR(st.st_mode) ||
-	    (st.st_uid != getuid() && !(st.st_uid == 0 && access(out, R_OK | W_OK | X_OK) == 0)))
+	    (st.st_uid != getuid() && !(st.st_uid == 0 && access(out, R_OK | W_OK | X_OK) == 0)) || trash_linked(out))
 		return -1;   /* (someone else's, or a link: not to be trusted) */
 	return 0;
 }
@@ -933,7 +949,7 @@ static int all_trash_dirs(char out[][4096], int max, int local)
 		for (int c = 0; c < nc && n < max; c++) {
 			if (lstat(cands[c], &st) != 0 || !S_ISDIR(st.st_mode))
 				continue;
-			if (st.st_uid != uid && !(st.st_uid == 0 && access(cands[c], R_OK | X_OK) == 0))
+			if ((st.st_uid != uid && !(st.st_uid == 0 && access(cands[c], R_OK | X_OK) == 0)) || trash_linked(cands[c]))
 				continue;
 			int dup = 0;
 			for (int j = 0; j < nseen; j++)
