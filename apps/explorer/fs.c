@@ -941,7 +941,7 @@ int fs_trash_has_files(void)
 	int nd = all_trash_dirs(dirs, 32);
 	for (int i = 0; i < nd; i++) {
 		char fdir[4200];
-		snprintf(fdir, sizeof fdir, "%s/files", dirs[i]);
+		snprintf(fdir, sizeof fdir, "%.4095s/files", dirs[i]);
 		DIR *d = opendir(fdir);
 		if (!d)
 			continue;
@@ -969,7 +969,7 @@ int fs_trash_list(Entry **out)
 	}
 	for (int i = 0; i < nd; i++) {
 		char fdir[4200];
-		snprintf(fdir, sizeof fdir, "%s/files", dirs[i]);
+		snprintf(fdir, sizeof fdir, "%.4095s/files", dirs[i]);
 		DIR *d = opendir(fdir);
 		if (!d)
 			continue;
@@ -1025,7 +1025,7 @@ int fs_empty_trash(void)
 	static const char *const sub[] = {"files", "info", "expunged"};
 	for (int i = 0; i < nd; i++) {
 		for (int k = 0; k < 3; k++) {
-			snprintf(d, sizeof d, "%s/%s", dirs[i], sub[k]);
+			snprintf(d, sizeof d, "%.4095s/%s", dirs[i], sub[k]);
 			DIR *dd = opendir(d);
 			struct dirent *de;
 			while (dd && (de = readdir(dd))) {
@@ -1038,7 +1038,7 @@ int fs_empty_trash(void)
 			if (dd)
 				closedir(dd);
 		}
-		snprintf(d, sizeof d, "%s/directorysizes", dirs[i]);
+		snprintf(d, sizeof d, "%.4095s/directorysizes", dirs[i]);
 		unlink(d);
 	}
 	ti_clear();
