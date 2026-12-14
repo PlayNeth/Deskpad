@@ -968,6 +968,14 @@ static int navigate(const char *path, int remember)
 {
 	char real[PATH_MAX];
 	int to_computer = is_computer(path);
+	{   /* (the Trash, from the folders pane or the desktop, with nothing deleted at home yet: made, so it opens
+	       and shows what's in the other disks' Trash) */
+		char tr[PATH_MAX], trf[PATH_MAX + 8];
+		fs_trash_dir(tr, sizeof tr);
+		snprintf(trf, sizeof trf, "%s/files", tr);
+		if (!strcmp(path, trf))
+			fs_trash_make();
+	}
 	if (to_computer)
 		snprintf(real, sizeof real, "%s", COMPUTER);
 	else if (!realpath(path, real)) {
@@ -3416,13 +3424,7 @@ static void menu_chosen(UiWindow *uw, int id)
 		char t[PATH_MAX - 8];
 		fs_trash_dir(t, sizeof t);
 		snprintf(home, sizeof home, "%s/files", t);
-		for (char *sl = strchr(home + 1, '/'); sl; sl = strchr(sl + 1, '/')) {   /* (made if it isn't there yet) */
-			*sl = 0;
-			mkdir(home, 0700);
-			*sl = '/';
-		}
-		mkdir(home, 0700);
-		navigate(home, 1);
+		navigate(home, 1);   /* (made there if it isn't yet) */
 		break;
 	}
 	case M_MAP_DRIVE:

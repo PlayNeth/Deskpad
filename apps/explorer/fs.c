@@ -661,6 +661,18 @@ void fs_trash_dir(char *out, size_t n)   /* the home Trash (its files/ and info/
 	snprintf(out, n, "%s", realpath(t, real) ? real : t);
 }
 
+/* the home Trash made, if it isn't there yet (nothing has been deleted at home): a place to show, so the other
+   disks' deleted files can be seen */
+void fs_trash_make(void)
+{
+	char t[4096], d[4200];
+	fs_trash_dir(t, sizeof t);
+	snprintf(d, sizeof d, "%.4095s/files", t);
+	mkdirs(d);
+	snprintf(d, sizeof d, "%.4095s/info", t);
+	mkdirs(d);
+}
+
 /* where a trashed file (its path in Trash/files) came from, and when it was deleted (as text); 0 ok */
 static int read_trash_info(const char *trashed, char *orig, size_t on, char *when, size_t wn)
 {
@@ -866,7 +878,9 @@ int fs_trash_forget(const char *trashed)
 }
 
 /* collect home Trash + every mounted external volume's Trash (.Trash/<uid> and .Trash-<uid>), deduplicated */
-static int all_trash_dirs(char out[][4096], int max)
+/* local: not the network's (NFS, Samba, SSH...): for what's asked every few seconds (the Trash's icon), which a
+   share that stopped answering would otherwise hang each time */
+static int all_trash_dirs(char out[][4096], int max, int local)
 {
 	int n = 0;
 	dev_t seen_dev[64];
@@ -896,7 +910,13 @@ static int all_trash_dirs(char out[][4096], int max)
 		    !strcmp(ty, "efivarfs") || !strcmp(ty, "bpf") || !strcmp(ty, "tracefs") || !strcmp(ty, "debugfs") ||
 		    !strcmp(ty, "securityfs") || !strcmp(ty, "hugetlbfs") || !strcmp(ty, "mqueue") || !strcmp(ty, "autofs") ||
 		    !strcmp(ty, "configfs") || !strcmp(ty, "fusectl") || !strcmp(ty, "ramfs") || !strcmp(ty, "nsfs") ||
-		    !strcmp(ty, "rpc_pipefs") || !strcmp(ty, "overlay") || !strcmp(ty, "squashfs"))
+		    !strcmp(ty, "rpc_pipefs") || !strcmp(ty, "overlay") || !strcmp(ty, "squashfs") ||
+		    !strcmp(ty, "fuse.portal") || !strcmp(ty, "fuse.gvfsd-fuse"))
+			continue;
+		if (local && (!strncmp(ty, "nfs", 3) || !strcmp(ty, "cifs") || !strncmp(ty, "smb", 3) || !strcmp(ty, "9p") ||
+		              !strcmp(ty, "ceph") || !strcmp(ty, "afs") || !strcmp(ty, "davfs") || !strcmp(ty, "ncpfs") ||
+		              !strcmp(ty, "fuse.sshfs") || !strcmp(ty, "fuse.davfs2") || !strcmp(ty, "fuse.curlftpfs") ||
+		              !strcmp(ty, "fuse.rclone")))
 			continue;
 		const char *t = strcmp(dir, "/") ? dir : "";
 		char cands[2][4096];
@@ -938,7 +958,7 @@ static int all_trash_dirs(char out[][4096], int max)
 int fs_trash_has_files(void)
 {
 	char dirs[32][4096];
-	int nd = all_trash_dirs(dirs, 32);
+	int nd = all_trash_dirs(dirs, 32, 1);
 	for (int i = 0; i < nd; i++) {
 		char fdir[4200];
 		snprintf(fdir, sizeof fdir, "%.4095s/files", dirs[i]);
@@ -960,7 +980,7 @@ int fs_trash_has_files(void)
 int fs_trash_list(Entry **out)
 {
 	char dirs[32][4096];
-	int nd = all_trash_dirs(dirs, 32);
+	int nd = all_trash_dirs(dirs, 32, 0);
 	int n = 0, cap = 64;
 	Entry *e = malloc((size_t)cap * sizeof *e);
 	if (!e) {
@@ -1020,7 +1040,7 @@ int fs_trash_list(Entry **out)
 int fs_empty_trash(void)
 {
 	char dirs[32][4096], d[4200];
-	int nd = all_trash_dirs(dirs, 32);
+	int nd = all_trash_dirs(dirs, 32, 0);
 	int failed = 0;
 	static const char *const sub[] = {"files", "info", "expunged"};
 	for (int i = 0; i < nd; i++) {

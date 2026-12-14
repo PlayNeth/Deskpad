@@ -33,8 +33,9 @@ void fs_describe(const char *path, int is_dir, Entry *e);   /* type, desc, icon,
 int fs_trash(const char *path);              /* 0 ok; -1 errno (EXDEV: not on the home's disk) */
 int fs_delete(const char *path);             /* forever, folders and all */
 void fs_trash_dir(char *out, size_t n);      /* the home Trash (files/ and info/ in it) */
+void fs_trash_make(void);                    /* (made, when it isn't there yet) */
 int fs_trash_list(Entry **out);              /* all trashed items (home + mounted external media), with Entry.path set */
-int fs_trash_has_files(void);                /* 1 when any Trash (home or mounted external media) has files */
+int fs_trash_has_files(void);                /* 1 when any Trash (home or a mounted local disk's) has files */
 int fs_trash_info(const char *trashed, char *orig, size_t on, char *when, size_t wn);   /* where from, when */
 int fs_restore(const char *trashed);         /* back where it was; -1 errno (EEXIST: taken) */
 int fs_trash_forget(const char *trashed);    /* deleted for good, its record too */
