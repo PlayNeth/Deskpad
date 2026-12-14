@@ -265,6 +265,25 @@ const char *folder_name_of(const char *path)
 }
 
 /* reads the folder again; keep_selection: the same names stay selected, the view where it was */
+static int by_name(const void *a, const void *b)
+{
+	return strcmp(*(char *const *)a, *(char *const *)b);
+}
+
+/* selects the entries with these names (which it sorts, to look each entry's up: a few thousand selected
+ * among a few thousand, a name at a time, held the window up at every change in the folder) */
+void select_names(char **names, int n)
+{
+	if (n < 1)
+		return;
+	qsort(names, (size_t)n, sizeof *names, by_name);
+	for (int k = 0; k < nents; k++) {
+		const char *key = ents[k].name;
+		if (bsearch(&key, names, (size_t)n, sizeof *names, by_name))
+			ui_list_select(list, k, 1);
+	}
+}
+
 void load(int keep_selection)
 {
 	char **was = NULL, focus_name[NAME_MAX + 1] = "";
@@ -275,7 +294,8 @@ void load(int keep_selection)
 		int sel[MAX_SEL], n = selected(sel, MAX_SEL);
 		was = calloc((size_t)(n ? n : 1), sizeof *was);
 		for (int i = 0; was && i < n; i++)
-			was[nwas++] = strdup(ents[sel[i]].name);
+			if ((was[nwas] = strdup(ents[sel[i]].name)))
+				nwas++;
 		if (list->value >= 0 && list->value < nents)
 			snprintf(focus_name, sizeof focus_name, "%s", ents[list->value].name);
 	}
@@ -363,12 +383,9 @@ void load(int keep_selection)
 	free(items);
 	free(icons);
 	list->value = -1;
-	for (int i = 0; i < nwas; i++) {   /* the same names selected again */
-		for (int k = 0; k < nents; k++)
-			if (!strcmp(ents[k].name, was[i]))
-				ui_list_select(list, k, 1);
+	select_names(was, nwas);   /* the same names selected again */
+	for (int i = 0; i < nwas; i++)
 		free(was[i]);
-	}
 	free(was);
 	for (int k = 0; *focus_name && k < nents; k++)
 		if (!strcmp(ents[k].name, focus_name))

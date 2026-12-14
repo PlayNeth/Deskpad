@@ -70,6 +70,7 @@ void layout(UiWindow *uw);
 int shows_thumbs(int v);
 void thumb_icons(void);
 const char *folder_name_of(const char *path);
+void select_names(char **names, int n);
 void load(int keep_selection);
 void set_title(void);
 void set_columns(int mode);

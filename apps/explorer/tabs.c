@@ -77,10 +77,7 @@ static void tab_restore(int k)
 	nav_quiet = 0;
 	if (!strcmp(cwd, t->cwd)) {
 		ui_list_select_all(list, 0);
-		for (int i = 0; i < t->nsel; i++)
-			for (int e = 0; e < nents; e++)
-				if (!strcmp(ents[e].name, t->sel[i]))
-					ui_list_select(list, e, 1);
+		select_names(t->sel, t->nsel);
 		for (int e = 0; *t->focus && e < nents; e++)
 			if (!strcmp(ents[e].name, t->focus))
 				list->value = list->anchor = e;
