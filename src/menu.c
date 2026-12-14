@@ -24,6 +24,7 @@ typedef struct {
 	Surface buf;
 	const MenuItem *items;
 	int n, hover;
+	int on_close;        /* (the pointer's on the lit row's X) */
 	int x, y, w, h;
 	int banner, item_h, col_w;
 	int *ix, *iy;        /* each item's place, menu-relative (columns when it's taller than the screen) */
@@ -82,6 +83,12 @@ static int item_at(const Level *l, int x, int y)
 static int selectable(const MenuItem *it)
 {
 	return !it->separator && !it->disabled && !it->field;
+}
+
+/* on row i's X (x: within the menu) */
+static int on_close_at(const Level *l, int i, int x)
+{
+	return i >= 0 && l->items[i].close && selectable(&l->items[i]) && x >= l->ix[i] + l->col_w - ARROW_W;
 }
 
 /* the deepest level under a root position, or -1 */
@@ -179,6 +186,19 @@ static void draw_item(Level *l, int i)
 	font_draw_fit(f, &l->buf, tx, baseline, tw, tc, it->label);
 	if (kw)
 		font_draw(font, &l->buf, kx, baseline, tc, it->keys, -1);
+	if (it->close && !it->disabled) {   /* its X, where the arrow would go: a button under the pointer */
+		int bx = x + l->col_w - ARROW_W + 1, by = y + (l->item_h - 14) / 2;
+		RGB c = tc;
+		if (hot && l->on_close) {
+			fill(pm, bx, by, 16, 14, C_FACE);
+			bevel(pm, bx, by, 16, 14, BEVEL_RAISED);
+			c = C_TEXT;
+		}
+		for (int k = 0; k < 7; k++) {   /* (the title bar's X: 8 by 7, two pixels thick) */
+			fill(pm, bx + 4 + k, by + 3 + k, 2, 1, c);
+			fill(pm, bx + 10 - k, by + 3 + k, 2, 1, c);
+		}
+	}
 	if (it->sub) {   /* the submenu arrow: a small solid triangle pointing right */
 		RGB c = hot ? C_SELTEXT : it->disabled ? C_GRAYTEXT : C_TEXT;
 		int ax = x + l->col_w - 12, ay = y + l->item_h / 2;
@@ -466,6 +486,33 @@ static void choose(int k, int i)
 		copy.action(&copy);
 }
 
+static void set_hover(int k, int i);
+
+/* a row's X clicked (or what stands for it): its owner closes what the row is; the menu stays for the others,
+   unless none is left */
+static void close_item(int k, int i)
+{
+	Level *l = &lv[k];
+	const MenuItem *it = &l->items[i];
+	if (!it->close || !selectable(it))
+		return;
+	const MenuItem *items = l->items;
+	it->close(it);
+	if (nlv <= k || l->items != items)
+		return;   /* (the owner closed the menu, or opened another) */
+	int left = 0;
+	for (int j = 0; j < l->n; j++)
+		left |= l->items[j].close && selectable(&l->items[j]);
+	if (!left) {
+		menu_close();
+		return;
+	}
+	l->on_close = 0;
+	if (l->hover == i)
+		l->hover = -1;
+	redraw_item(l, i);
+}
+
 static void set_hover(int k, int i)   /* (the two rows that change, not the whole menu) */
 {
 	int old = lv[k].hover;
@@ -542,6 +589,12 @@ int menu_handle(XEvent *e)
 		   on the way to its submenu, or the one the pointer moved on to), not back to the open submenu's item */
 		int waiting = pending.at >= 0 && pending.level == k;
 		int keep = open_child < 0 && !waiting ? -1 : lv[k].hover >= 0 ? lv[k].hover : waiting ? pending.item : open_child;
+		int over = on_close_at(&lv[k], i, x - lv[k].x), same = lv[k].hover == (i >= 0 ? i : keep);
+		if (over != lv[k].on_close) {
+			lv[k].on_close = over;
+			if (same)
+				redraw_item(&lv[k], lv[k].hover);
+		}
 		set_hover(k, i >= 0 ? i : keep);
 		for (int p = k; p > 0; p--)   /* the path to here stays lit */
 			set_hover(p - 1, lv[p].parent);
@@ -575,7 +628,10 @@ int menu_handle(XEvent *e)
 				void (*f)(const MenuItem *, int, int) = context;
 				menu_close();
 				f(&it, x, y);
-			} else if (i >= 0)
+			} else if (i >= 0 && lv[k].items[i].close &&
+			           (on_close_at(&lv[k], i, x - lv[k].x) || e->xbutton.button == Button2))
+				close_item(k, i);   /* (its X, or a middle-click as on a browser's tab) */
+			else if (i >= 0)
 				choose(k, i);
 		}
 		return 1;
@@ -620,7 +676,9 @@ int menu_handle(XEvent *e)
 				close_from(nlv - 1);
 			else if (sym == XK_Escape)
 				menu_close();
-		} else if (sym == XK_Down)
+		} else if (sym == XK_Delete && l->hover >= 0)
+			close_item(nlv - 1, l->hover);
+		else if (sym == XK_Down)
 			move_hover(1);
 		else if (sym == XK_Up)
 			move_hover(-1);

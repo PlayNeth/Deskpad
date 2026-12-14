@@ -276,6 +276,9 @@ typedef struct MenuItem {
 	int bold;                        /* (the default: what double-clicking does, as Windows showed it) */
 	const char *keys;                /* (its shortcut, right-aligned: "Alt+F4") */
 	int field;                       /* (the Start menu's search box: drawn as one, its label what's typed) */
+	/* a small X at the row's end (a window in the taskbar's list): clicked (or the row middle-clicked, or Delete
+	 * pressed on it), this runs and the menu stays open. It's for the owner to gray the row (disabled) */
+	void (*close)(const struct MenuItem *it);
 } MenuItem;
 /* the Start menu: bottom-left corner at (x, y_bottom); on_close runs once it's gone */
 void menu_open(const MenuItem *items, int n, int x, int y_bottom, void (*on_close)(void));

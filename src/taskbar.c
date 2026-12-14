@@ -560,6 +560,17 @@ void taskbar_forget_icon(Picture p)
 			wl_items[i].icon_pic = 0;
 }
 
+/* a row's X: that window closed; its row gray until it's gone (it may ask to save first) */
+static void close_window(const MenuItem *it)
+{
+	Client *c = (Client *)it->data;
+	for (int i = 0; i < wl_n; i++)
+		if (&wl_items[i] == it)
+			wl_items[i].disabled = 1;
+	if (alive(c))
+		client_close(c);
+}
+
 static void window_list(const Group *g, int x)
 {
 	MenuItem *items = wl_items;
@@ -568,7 +579,7 @@ static void window_list(const Group *g, int x)
 	for (int i = 0; i < g->nwin; i++) {
 		Client *c = g->win[i];
 		snprintf(titles[n], sizeof titles[n], "%s", c->title);
-		items[n] = (MenuItem){.label = titles[n], .action = pick_window, .data = c,
+		items[n] = (MenuItem){.label = titles[n], .action = pick_window, .data = c, .close = close_window,
 		                      .icon_pic = c->icon ? c->icon : c->theme_icon, .icon = MENU_ICON_APP};
 		n++;
 	}
