@@ -228,10 +228,10 @@ def dither(dark=False):
 def tab_close():
     """a tab's close button: the title bar's X alone, 16x14 (the button's own edge shows under the pointer)"""
     img = canvas(16, 14)
-    for i in range(6):
+    for i in range(7):   # (8 by 7: seven rows, so its top and bottom halves are the same)
         for d in (0, 1):
-            px(img, 4 + i + d, 4 + i, BLACK)
-            px(img, 10 - i + d, 4 + i, BLACK)
+            px(img, 4 + i + d, 3 + i, BLACK)
+            px(img, 10 - i + d, 3 + i, BLACK)
     return img
 
 
@@ -241,7 +241,7 @@ def title_button(kind, state):
     o = 1 if state == "pressed" else 0
     c = BLACK if state != "backdrop-disabled" else SHADOW
     if kind == "close":
-        for i in range(6):
+        for i in range(7):   # (8 by 7, as Windows' was: with six rows its halves differed)
             for d in (0, 1):
                 px(img, 4 + i + d + o, 3 + i + o, c)
                 px(img, 10 - i + d + o, 3 + i + o, c)

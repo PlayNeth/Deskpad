@@ -193,9 +193,14 @@ def magnifier(pen, x, y, s):
 
 
 def badge_x(pen, x, y, s, color=RED):
-    w = max(1, pen.p(s / 6))
-    pen.line([(x, y), (x + s, y + s)], color, width=w)
-    pen.line([(x + s, y), (x, y + s)], color, width=w)
+    # two strokes a pixel a row, each row as wide: the same on both sides at every size (a wide slanted line,
+    # drawn as a line, comes out lopsided when it's small)
+    n = max(3, pen.p(s))
+    t = max(2 if n >= 7 else 1, pen.p(s / 5))
+    x0, y0 = pen.p(x), pen.p(y)
+    for k in range(n):
+        pen.d.rectangle((x0 + k, y0 + k, x0 + k + t - 1, y0 + k), fill=color)
+        pen.d.rectangle((x0 + n - 1 - k, y0 + k, x0 + n - 1 - k + t - 1, y0 + k), fill=color)
 
 
 # ---------- the icons ----------
