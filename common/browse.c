@@ -24,6 +24,7 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -35,6 +36,7 @@
 typedef struct {
 	char *name;
 	char *path;       /* full path (set in My Computer view; NULL in normal dirs) */
+	char *dev;        /* (My Computer: a disk that isn't mounted, its device, "/dev/sdb1": opened, it's mounted) */
 	int dir;
 	int hidden;
 	off_t size;
@@ -167,14 +169,18 @@ static void entries_free(void)
 	for (int i = 0; i < b_n; i++) {
 		free(b_ents[i].name);
 		free(b_ents[i].path);
+		free(b_ents[i].dev);
 	}
 	free(b_ents);
 	b_ents = NULL, b_n = 0;
 }
 
+static void mount_stop(void);
+
 static void browse_gone(UiWindow *uw)
 {
 	(void)uw;
+	mount_stop();
 	browse = NULL;
 	b_picked = NULL;
 	b_saved = NULL;
@@ -730,6 +736,202 @@ static void unescape_mount(const char *in, char *out, size_t n)
 	out[o] = 0;
 }
 
+/* ---------- My Computer's disks that aren't mounted: listed too, and mounted when opened ---------- */
+
+/* one of udev's properties for a block device ("E:ID_FS_TYPE=ntfs" in /run/udev/data/b8:17) */
+static int udev_prop(const char *text, const char *key, char *out, size_t n)
+{
+	size_t kl = strlen(key);
+	*out = 0;
+	for (const char *p = text; p && *p; p = strchr(p, '\n'), p = p ? p + 1 : NULL)
+		if (!strncmp(p, "E:", 2) && !strncmp(p + 2, key, kl) && p[2 + kl] == '=') {
+			snprintf(out, n, "%.*s", (int)strcspn(p + 3 + kl, "\n"), p + 3 + kl);
+			return 1;
+		}
+	return 0;
+}
+
+static int read_small(const char *path, char *out, size_t n)
+{
+	FILE *f = fopen(path, "r");
+	size_t got = f ? fread(out, 1, n - 1, f) : 0;
+	if (f)
+		fclose(f);
+	out[got] = 0;
+	out[strcspn(out, "\n")] = 0;
+	return f != NULL;
+}
+
+/* the file systems udev knows of that aren't mounted (nor hidden, nor part of something else: an encrypted
+   disk's inside, a RAID's member), as "Games (sdb1)": what Explorer's My Computer calls them */
+static void fill_unmounted(int *cap)
+{
+	const char *root = getenv("DESKPAD_SYSFS"), *udev = getenv("DESKPAD_UDEV_DATA");
+	root = root ? root : "";
+	udev = udev && *udev ? udev : "/run/udev/data";
+	/* what's mounted: by device number, and by name (Btrfs mounts show a number of their own) */
+	char mounted[8192] = " ", line[2048], p[PATH_MAX];
+	FILE *f = fopen("/proc/self/mountinfo", "r");
+	while (f && fgets(line, sizeof line, f)) {
+		char num[32], src[256] = "";
+		const char *dash = strstr(line, " - ");
+		if (sscanf(line, "%*d %*d %31s", num) != 1)
+			continue;
+		if (dash)
+			sscanf(dash + 3, "%*s %255s", src);
+		size_t l = strlen(mounted);
+		snprintf(mounted + l, sizeof mounted - l, "%s %s ", num, src);
+	}
+	if (f)
+		fclose(f);
+	snprintf(p, sizeof p, "%s/sys/class/block", root);
+	DIR *d = opendir(p);
+	struct dirent *de;
+	while (d && (de = readdir(d))) {
+		const char *nm = de->d_name;
+		if (nm[0] == '.' || !strncmp(nm, "loop", 4) || !strncmp(nm, "ram", 3) || !strncmp(nm, "zram", 4))
+			continue;
+		char num[32], text[4096], v[256], label[128], key[300];
+		snprintf(p, sizeof p, "%s/sys/class/block/%s/dev", root, nm);
+		if (!read_small(p, num, sizeof num) || !*num)
+			continue;
+		snprintf(key, sizeof key, " %s ", num);
+		if (strstr(mounted, key))
+			continue;
+		snprintf(key, sizeof key, " /dev/%.255s ", nm);
+		if (strstr(mounted, key))
+			continue;
+		snprintf(p, sizeof p, "%s/b%s", udev, num);
+		FILE *u = fopen(p, "r");
+		if (!u)
+			continue;
+		size_t got = fread(text, 1, sizeof text - 1, u);
+		fclose(u);
+		text[got] = 0;
+		if (!udev_prop(text, "ID_FS_USAGE", v, sizeof v) || strcmp(v, "filesystem"))
+			continue;
+		if (udev_prop(text, "UDISKS_IGNORE", v, sizeof v) && !strcmp(v, "1"))
+			continue;
+		if (udev_prop(text, "ID_PART_ENTRY_TYPE", v, sizeof v) && !strcasecmp(v, "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"))
+			continue;   /* (the EFI system partition) */
+		snprintf(p, sizeof p, "%s/sys/class/block/%s/holders", root, nm);
+		DIR *h = opendir(p);
+		int held = 0;
+		for (struct dirent *he; h && (he = readdir(h));)
+			held |= he->d_name[0] != '.';
+		if (h)
+			closedir(h);
+		if (held)
+			continue;
+		int removable = udev_prop(text, "ID_BUS", v, sizeof v) && !strcmp(v, "usb");
+		snprintf(p, sizeof p, "%s/sys/class/block/%s/removable", root, nm);
+		removable |= read_small(p, v, sizeof v) && !strcmp(v, "1");
+		snprintf(p, sizeof p, "%s/sys/class/block/%s/../removable", root, nm);   /* (a partition: its disk's) */
+		removable |= read_small(p, v, sizeof v) && !strcmp(v, "1");
+		udev_prop(text, "ID_FS_LABEL", label, sizeof label);
+		const char *kind = removable ? _("Removable Disk") : _("Local Disk");
+		char name[512], devp[300];
+		snprintf(name, sizeof name, "%s (%.255s)", *label ? label : kind, nm);
+		snprintf(devp, sizeof devp, "/dev/%.255s", nm);
+		BrowseEntry e = {.name = strdup(name), .dev = strdup(devp), .dir = 1, .size = -1,
+		                 .icon = removable ? "drive-removable-media" : "drive-harddisk"};
+		snprintf(e.type_desc, sizeof e.type_desc, "%s", kind);
+		if (!e.name || !e.dev || !push_entry(&b_ents, &b_n, cap, &e)) {
+			free(e.name);
+			free(e.dev);
+		}
+	}
+	if (d)
+		closedir(d);
+}
+
+/* mounting one: udisksctl does it (as the user, asking for a password where the system wants one), away from
+   this program (not its child: nothing to wait for), what it says read here: "Mounted /dev/sdb1 at /run/..." */
+static struct {
+	int fd;              /* (-1: none being mounted) */
+	char out[1024];
+	size_t n;
+} b_mnt = {.fd = -1};
+
+static void mount_stop(void)
+{
+	if (b_mnt.fd < 0)
+		return;
+	ui_unwatch(b_mnt.fd);
+	close(b_mnt.fd);
+	b_mnt.fd = -1;
+}
+
+static void mount_readable(void *arg)
+{
+	(void)arg;
+	size_t room = b_mnt.n < sizeof b_mnt.out - 1 ? sizeof b_mnt.out - 1 - b_mnt.n : 0;
+	char more[256];
+	ssize_t got = read(b_mnt.fd, more, sizeof more);
+	if (got < 0 && (errno == EINTR || errno == EAGAIN))
+		return;
+	if (got > 0) {   /* (what doesn't fit is read and dropped: it's waited for to the end) */
+		size_t take = (size_t)got < room ? (size_t)got : room;
+		memcpy(b_mnt.out + b_mnt.n, more, take);
+		b_mnt.n += take;
+		return;
+	}
+	b_mnt.out[b_mnt.n] = 0;
+	mount_stop();
+	if (!browse)
+		return;
+	char *at = !strncmp(b_mnt.out, "Mounted ", 8) ? strstr(b_mnt.out, " at ") : NULL;
+	if (at) {
+		char *path = at + 4;
+		struct stat st;
+		path[strcspn(path, "\n")] = 0;
+		size_t l = strlen(path);
+		if (l > 1 && path[l - 1] == '.' && stat(path, &st) != 0)   /* (older ones end the sentence) */
+			path[l - 1] = 0;
+		if (stat(path, &st) == 0 && S_ISDIR(st.st_mode)) {
+			navigate_to(path, 1);
+			return;
+		}
+	}
+	char msg[1200];
+	while (b_mnt.n && (b_mnt.out[b_mnt.n - 1] == '\n' || b_mnt.out[b_mnt.n - 1] == ' '))
+		b_mnt.out[--b_mnt.n] = 0;
+	snprintf(msg, sizeof msg, "%s%s%s", _("The disk couldn't be mounted."), b_mnt.n ? "\n\n" : "", b_mnt.out);
+	ui_message(_("My Computer"), msg);
+	if (browse && !strcmp(b_dir, COMPUTER_DIR))   /* (mounted by something else meanwhile, say) */
+		navigate_to(COMPUTER_DIR, 0);
+}
+
+static void mount_start(const char *dev)
+{
+	int fds[2];
+	if (b_mnt.fd >= 0 || pipe(fds) != 0)
+		return;   /* (one at a time) */
+	pid_t pid = fork();
+	if (pid == 0) {
+		if (fork() == 0) {
+			dup2(fds[1], 1);
+			dup2(fds[1], 2);
+			close(fds[0]);
+			close(fds[1]);
+			setenv("LC_ALL", "C", 1);
+			execlp("udisksctl", "udisksctl", "mount", "-b", dev, (char *)NULL);
+			printf("udisksctl: %s\n", strerror(errno));
+			fflush(stdout);
+		}
+		_exit(0);
+	}
+	close(fds[1]);
+	if (pid < 0) {
+		close(fds[0]);
+		return;
+	}
+	waitpid(pid, NULL, 0);
+	b_mnt.fd = fds[0];
+	b_mnt.n = 0;
+	ui_watch(b_mnt.fd, mount_readable, NULL);
+}
+
 static void fill_computer(void)
 {
 	int cap = 0;
@@ -794,11 +996,12 @@ static void fill_computer(void)
 		}
 		fclose(fp);
 	}
+	fill_unmounted(&cap);
 }
 
 static void entry_full_path(int i, char *out, size_t n)
 {
-	if (i < 0 || i >= b_n) {
+	if (i < 0 || i >= b_n || b_ents[i].dev) {
 		out[0] = 0;
 		return;
 	}
@@ -1341,7 +1544,9 @@ static void open_item(Widget *w)
 		return;
 	char p[2048];
 	entry_full_path(i, p, sizeof p);
-	if (b_ents[i].dir) {
+	if (b_ents[i].dev) {   /* a disk that isn't mounted: mounted, then gone into */
+		mount_start(b_ents[i].dev);
+	} else if (b_ents[i].dir) {
 		navigate_to(p, 1);
 	} else if (b_save) {
 		ui_set_text(b_name, b_ents[i].name);
@@ -1357,6 +1562,8 @@ static void item_chosen(Widget *w)
 	int i = w->value;
 	if (i < 0 || i >= b_n)
 		return;
+	if (b_ents[i].dev)
+		return;   /* (not a folder yet) */
 	if (b_folder) {
 		if (b_ents[i].dir && b_name) {
 			ui_set_text(b_name, b_ents[i].name);
