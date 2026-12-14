@@ -1,19 +1,13 @@
 /* deskpad-archive: the window (an archive's files and folders as a list, as WinRAR and 7-Zip show them), Extract,
  * New Archive, and what Explorer's menu starts without a window: --extract-here, --extract-to, --add. */
 #define _GNU_SOURCE
-#include "archive.h"
+#include "window.h"
 #include "browse.h"
-#include "config.h"
-#include "i18n.h"
-#include "openwith.h"
 #include "version.h"
 #include "../explorer/explorer.h"
 
-#include <X11/Xatom.h>
 #include <X11/keysym.h>
-#include <dirent.h>
 #include <errno.h>
-#include <fcntl.h>
 #include <ftw.h>
 #include <signal.h>
 #include <stdio.h>
@@ -31,38 +25,28 @@
 enum { M_NEW = 1, M_OPEN, M_EXIT, M_ADD_FILE, M_ADD_FOLDER, M_EXTRACT, M_TEST, M_VIEW, M_DELETE, M_SELECT_ALL, M_UP,
        M_ABOUT };
 
-typedef struct {
-	char *name;
-	int dir, enc;
-	long long size, packed;
-	time_t mtime;
-	const char *desc, *icon;
-} Row;
-
-static UiWindow *win;
-static Widget *menubar, *tool[5], *up_btn, *addr, *list, *status;
-static Archive arc;
-static int loaded;            /* an archive is open (its listing read) */
-static char cur[PATH_MAX];    /* the folder shown, inside the archive ("": its top) */
-static Row *rows;
-static int nrows, sort_col, sort_desc;
-static Job *job;              /* (one thing at a time) */
+UiWindow *win;
+Widget *menubar, *tool[5], *up_btn, *addr, *list, *status;
+Archive arc;
+int loaded;            /* an archive is open (its listing read) */
+char cur[PATH_MAX];    /* the folder shown, inside the archive ("": its top) */
+Row *rows;
+int nrows, sort_col, sort_desc;
+Job *job;              /* (one thing at a time) */
 static char cache[PATH_MAX - 64];  /* this run's own folder: lists of names, files being looked at */
-static int serial;
-static int batch;             /* started by Explorer's menu: no window, gone when done */
-
-static void reload(void);
+int serial;
+int batch;             /* started by Explorer's menu: no window, gone when done */
 static void batch_next(void);
 
 /* ---------- small things ---------- */
 
-static const char *base_of(const char *path)
+const char *base_of(const char *path)
 {
 	const char *s = strrchr(path, '/');
 	return s ? s + 1 : path;
 }
 
-static int mkdirs(const char *path)
+int mkdirs(const char *path)
 {
 	char p[PATH_MAX];
 	snprintf(p, sizeof p, "%s", path);
@@ -91,7 +75,7 @@ static int rm_one(const char *p, const struct stat *st, int flag, struct FTW *f)
 	return 0;
 }
 
-static void rm_rf(const char *path)
+void rm_rf(const char *path)
 {
 	if (!*path)
 		return;
@@ -99,7 +83,7 @@ static void rm_rf(const char *path)
 	nftw(path, rm_one, 32, FTW_DEPTH | FTW_PHYS);
 }
 
-static const char *cache_dir(void)
+const char *cache_dir(void)
 {
 	if (!*cache) {
 		const char *c = getenv("XDG_CACHE_HOME"), *home = getenv("HOME");
@@ -116,7 +100,7 @@ static const char *cache_dir(void)
 	return cache;
 }
 
-static void quit(void)
+void quit(void)
 {
 	if (job)
 		job_cancel(job);
@@ -125,7 +109,7 @@ static void quit(void)
 	ui_quit();
 }
 
-static void show_in_explorer(const char *dir)
+void show_in_explorer(const char *dir)
 {
 	pid_t p = fork();
 	if (p == 0) {   /* (a double fork: nothing left to wait for) */
@@ -142,7 +126,7 @@ static void show_in_explorer(const char *dir)
 }
 
 /* what a tool said, the end of it: the reason it failed is there */
-static void tool_error(const char *title, const char *what, const char *out)
+void tool_error(const char *title, const char *what, const char *out)
 {
 	char tail[400];
 	size_t n = strlen(out);
@@ -295,7 +279,7 @@ static void show_rows(void)
 	list->sort_col = sort_col, list->sort_desc = sort_desc;
 }
 
-static void update_ui(void)
+void update_ui(void)
 {
 	int can = loaded && !job, change = can && arc_can_change(&arc);
 	tool[0]->disabled = !change;
@@ -308,7 +292,7 @@ static void update_ui(void)
 	ui_redraw(win);
 }
 
-static void show_folder(const char *path)
+void show_folder(const char *path)
 {
 	snprintf(cur, sizeof cur, "%s", path);
 	rows_build();
@@ -398,7 +382,7 @@ static void pass_gone(UiWindow *uw)
 }
 
 /* asks for it; then() once it's given, cancelled() if not */
-static void ask_password(int wrong, void (*then)(void), void (*cancelled)(void))
+void ask_password(int wrong, void (*then)(void), void (*cancelled)(void))
 {
 	if (pass_win)
 		return;
@@ -510,7 +494,7 @@ static void load_start(void)
 
 static char keep_password[sizeof ((Archive *)0)->password];
 
-static void load(const char *file, void (*after)(int ok))
+void load(const char *file, void (*after)(int ok))
 {
 	if (job)
 		return;
@@ -562,7 +546,7 @@ static void load(const char *file, void (*after)(int ok))
 	load_start();
 }
 
-static void reload(void)
+void reload(void)
 {
 	char file[PATH_MAX], was[PATH_MAX];
 	snprintf(file, sizeof file, "%s", arc.file);
@@ -570,1025 +554,6 @@ static void reload(void)
 	snprintf(keep_password, sizeof keep_password, "%s", arc.password);
 	snprintf(reload_to, sizeof reload_to, "%s", was);
 	load(file, NULL);   /* (the password it was opened with kept: load() starts with it) */
-}
-
-/* ---------- extracting ---------- */
-
-static struct {
-	char dest[PATH_MAX], tmp[PATH_MAX], base[PATH_MAX], list[PATH_MAX];
-	int use_list, total, show, quiet;
-	void (*after)(int ok);
-	int replace, conflicts, failed;
-} ex;
-
-static int ex_quiet;   /* (the next extraction shows no window: it's for a drag) */
-
-static void ex_cancel(void)
-{
-	job_cancel(job);
-}
-
-static void ex_line(const char *line, void *arg)
-{
-	(void)arg;
-	progress_step(line);
-}
-
-/* a file or folder moved into place (a read-only folder can't be moved as it is: it's made writable for it) */
-static int move_in(const char *s, const char *t, const struct stat *ss)
-{
-	if (rename(s, t) == 0)
-		return 0;
-	if (errno != EACCES || !S_ISDIR(ss->st_mode))
-		return -1;
-	chmod(s, ss->st_mode | S_IWUSR);
-	int r = rename(s, t);
-	chmod(r == 0 ? t : s, ss->st_mode & 07777);
-	return r;
-}
-
-/* what's in src put in dst: folders joined, files moved (over what's there when `replace`; counted, when
-   `count_only`) */
-static void merge(const char *src, const char *dst, int count_only)
-{
-	if (!count_only)
-		chmod(src, 0700);   /* (ours, and gone after this: its files can be taken out whatever it allowed) */
-	DIR *d = opendir(src);
-	struct dirent *de;
-	while (d && (de = readdir(d))) {
-		if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, ".."))
-			continue;
-		char s[PATH_MAX], t[PATH_MAX];
-		if (snprintf(s, sizeof s, "%s/%s", src, de->d_name) >= (int)sizeof s ||
-		    snprintf(t, sizeof t, "%s/%s", dst, de->d_name) >= (int)sizeof t) {
-			ex.failed++;
-			continue;
-		}
-		struct stat ss, ts;
-		if (lstat(s, &ss) != 0)
-			continue;
-		int there = lstat(t, &ts) == 0;
-		if (S_ISDIR(ss.st_mode)) {
-			if (!there) {
-				if (!count_only && move_in(s, t, &ss) != 0)
-					ex.failed++;
-			} else if (S_ISDIR(ts.st_mode))
-				merge(s, t, count_only);
-			else if (count_only)
-				ex.conflicts++;
-			else
-				ex.failed++;   /* (a file where the folder would go: left alone) */
-		} else if (!there) {
-			if (!count_only && move_in(s, t, &ss) != 0)
-				ex.failed++;
-		} else if (count_only)
-			ex.conflicts++;
-		else if (ex.replace && !S_ISDIR(ts.st_mode)) {
-			if (move_in(s, t, &ss) != 0)
-				ex.failed++;
-		}
-	}
-	if (d)
-		closedir(d);
-}
-
-static void ex_finish(int ok)
-{
-	void (*after)(int) = ex.after;
-	ex.after = NULL;
-	if (*ex.tmp)
-		rm_rf(ex.tmp);
-	ex.tmp[0] = 0;
-	if (ex.use_list)
-		unlink(ex.list);
-	if (ok && ex.show)
-		show_in_explorer(ex.dest);
-	if (win)
-		update_ui();
-	if (after)
-		after(ok);
-}
-
-static void ex_merge(int replace, void *arg)
-{
-	(void)arg;
-	char src[PATH_MAX * 2];
-	snprintf(src, sizeof src, "%s%s%s", ex.tmp, *ex.base ? "/" : "", ex.base);
-	ex.replace = replace, ex.failed = 0;
-	merge(src, ex.dest, 0);
-	if (ex.failed) {
-		char t[200];
-		snprintf(t, sizeof t, P_("%d item couldn't be put in place.", "%d items couldn't be put in place.", ex.failed),
-		         ex.failed);
-		ui_message(_("Extract"), t);
-	}
-	ex_finish(1);
-}
-
-static void ex_run(void);
-
-static void ex_no_password(void)
-{
-	ex_finish(0);
-}
-
-static void ex_done(int ok, const char *out, void *arg)
-{
-	(void)arg;
-	int cancelled = job_cancelled(job);
-	job = NULL;
-	if (!batch)
-		progress_close();
-	if (cancelled) {
-		ex_finish(0);
-		return;
-	}
-	if (!ok) {
-		rm_rf(ex.tmp);
-		ex.tmp[0] = 0;
-		if (arc_wants_password(out)) {
-			int wrong = *arc.password != 0;
-			arc.password[0] = 0;
-			ask_password(wrong, ex_run, ex_no_password);
-			return;
-		}
-		char t[PATH_MAX + 100];
-		snprintf(t, sizeof t, _("%s couldn't be extracted."), base_of(arc.file));
-		tool_error(_("Extract"), t, out);
-		ex_finish(0);
-		return;
-	}
-	char src[PATH_MAX * 2];
-	snprintf(src, sizeof src, "%s%s%s", ex.tmp, *ex.base ? "/" : "", ex.base);
-	ex.conflicts = 0;
-	merge(src, ex.dest, 1);
-	if (ex.conflicts) {
-		char t[300];
-		snprintf(t, sizeof t, P_("%d file is already in the folder.\nDo you want to replace it?",
-		                         "%d files are already in the folder.\nDo you want to replace them?", ex.conflicts),
-		         ex.conflicts);
-		ui_confirm(_("Extract"), t, "dialog-question", _("Replace"), _("Skip"), ex_merge, NULL);
-		return;
-	}
-	ex_merge(1, NULL);
-}
-
-/* out into a folder of its own inside the destination (the same disk: moving it into place then is a rename),
-   so that nothing half-done is left there and what's replaced is asked about once */
-static void ex_run(void)
-{
-	char text[PATH_MAX + 100];
-	snprintf(text, sizeof text, _("Extracting %s..."), base_of(arc.file));
-	if (mkdirs(ex.dest) != 0 || snprintf(ex.tmp, sizeof ex.tmp, "%s/.extract-XXXXXX", ex.dest) >= (int)sizeof ex.tmp ||
-	    !mkdtemp(ex.tmp)) {
-		ex.tmp[0] = 0;
-		ui_message(_("Extract"), _("The folder to extract to couldn't be made or written to."));
-		ex_finish(0);
-		return;
-	}
-	char **argv = arc_extract_cmd(&arc, ex.tmp, ex.use_list ? ex.list : NULL);
-	char single[PATH_MAX * 2] = "";
-	if (arc.kind == K_SINGLE && arc.n)
-		snprintf(single, sizeof single, "%s/%s", ex.tmp, arc.e[0].path);
-	job = job_run(argv, NULL, *single ? single : NULL, 0, ex_line, ex_done, NULL);
-	if (!job) {
-		ui_message(_("Extract"), _("The program that extracts this kind of archive couldn't be started."));
-		ex_finish(0);
-		return;
-	}
-	if (!ex.quiet) {
-		progress_open(win, _("Extract"), text, arc.kind == K_SINGLE ? 0 : ex.total, ex_cancel);
-		if (win)
-			update_ui();
-	}
-}
-
-/* the rows chosen (n of them; n 0: everything in the archive) to dest */
-static void extract(const int *sel, int n, const char *dest, int show, void (*after)(int ok))
-{
-	if (job || !loaded)
-		return;
-	memset(&ex, 0, sizeof ex);
-	snprintf(ex.dest, sizeof ex.dest, "%s", dest);
-	ex.after = after, ex.show = show, ex.total = arc.n, ex.quiet = ex_quiet;
-	int need_pw = arc.has_enc;
-	if (n > 0) {   /* (the names chosen and everything under them, as the tool lists them) */
-		snprintf(ex.base, sizeof ex.base, "%s", cur);
-		snprintf(ex.list, sizeof ex.list, "%s/list-%d", cache_dir(), serial++);
-		FILE *f = fopen(ex.list, "w");
-		if (!f) {
-			ui_message(_("Extract"), _("The list of files to extract couldn't be written."));
-			ex_finish(0);
-			return;
-		}
-		ex.use_list = 1, ex.total = 0, need_pw = 0;
-		size_t cl = strlen(cur);
-		for (int i = 0; i < arc.n; i++) {
-			const AEntry *e = &arc.e[i];
-			const char *rest = e->path;
-			if (cl) {
-				if (strncmp(rest, cur, cl) || rest[cl] != '/')
-					continue;
-				rest += cl + 1;
-			}
-			for (int k = 0; k < n; k++) {
-				size_t nl = strlen(rows[sel[k]].name);
-				if (!strncmp(rest, rows[sel[k]].name, nl) && (!rest[nl] || rest[nl] == '/')) {
-					fprintf(f, "%s\n", e->raw ? e->raw : e->path);
-					ex.total++;
-					need_pw |= e->enc;
-					break;
-				}
-			}
-		}
-		if (fclose(f) != 0 || !ex.total) {
-			ex_finish(0);
-			return;
-		}
-	}
-	if (need_pw && !*arc.password)
-		ask_password(0, ex_run, ex_no_password);
-	else
-		ex_run();
-}
-
-/* ----- Extract To: where ----- */
-
-static UiWindow *xd;
-static Widget *xd_path, *xd_all, *xd_sel, *xd_show;
-static void (*xd_go)(const char *dest, int selected, int show);
-static int xd_accepted;   /* (closed by OK) */
-
-static void xd_gone(UiWindow *uw)
-{
-	file_browse_close(uw);
-	xd = NULL;
-}
-
-static void xd_picked(const char *path)
-{
-	if (xd) {
-		ui_set_text(xd_path, path);
-		ui_redraw(xd);
-	}
-}
-
-static void xd_browse(Widget *w)
-{
-	(void)w;
-	char start[PATH_MAX];
-	snprintf(start, sizeof start, "%s", xd_path->text);
-	struct stat st;
-	while (*start && stat(start, &st) != 0) {   /* (a folder not made yet: the nearest one that's there) */
-		char *s = strrchr(start, '/');
-		if (!s || s == start)
-			break;
-		*s = 0;
-	}
-	folder_browse(xd, start, xd_picked);
-}
-
-static void xd_ok(Widget *w)
-{
-	(void)w;
-	char dest[PATH_MAX];
-	const char *t = xd_path->text, *home = getenv("HOME");
-	if (t[0] == '~' && (t[1] == '/' || !t[1]) && home)
-		snprintf(dest, sizeof dest, "%s%s", home, t + 1);
-	else
-		snprintf(dest, sizeof dest, "%s", t);
-	if (dest[0] != '/') {
-		ui_message(_("Extract"), _("Type the whole path of the folder to extract to, from / on."));
-		return;
-	}
-	void (*go)(const char *, int, int) = xd_go;
-	int selected = xd_sel && xd_sel->value, show = xd_show->value;
-	xd_accepted = 1;
-	ui_close(xd);
-	go(dest, selected, show);
-}
-
-static void xd_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(xd);
-}
-
-static void extract_dialog(const char *dest, int with_sel, void (*go)(const char *dest, int selected, int show))
-{
-	if (xd) {
-		XRaiseWindow(ui_display(), xd->xwin);
-		return;
-	}
-	int W = 420, H = with_sel >= 0 ? 190 : 140;
-	xd = ui_window(_("Extract"), W, H, 1);
-	if (!xd)
-		return;
-	xd_go = go;
-	xd_accepted = 0;
-	xd->on_destroy = xd_gone;
-	ui_add(xd, UI_LABEL, 12, 12, W - 24, 16, _("Extract to this folder (made if it isn't there):"));
-	xd_path = ui_add(xd, UI_EDIT, 12, 32, W - 24 - 81, 21, dest);
-	xd_path->on_activate = xd_ok;
-	Widget *b = ui_add(xd, UI_BUTTON, W - 12 - 75, 31, 75, 23, _("Browse..."));
-	b->on_change = xd_browse;
-	int y = 64;
-	xd_all = xd_sel = NULL;
-	if (with_sel >= 0) {
-		xd_all = ui_add(xd, UI_RADIO, 12, y, 180, 18, _("All files"));
-		xd_sel = ui_add(xd, UI_RADIO, 12, y + 22, 180, 18, _("Selected files"));
-		xd_all->group = xd_sel->group = 1;
-		xd_sel->disabled = !with_sel;
-		xd_sel->value = with_sel > 0, xd_all->value = !with_sel;
-		y += 50;
-	}
-	xd_show = ui_add(xd, UI_CHECK, 12, y, W - 24, 18, _("Show the files when done"));
-	xd_show->value = 1;
-	Widget *o = ui_add(xd, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));
-	o->is_default = 1, o->on_change = xd_ok;
-	Widget *c = ui_add(xd, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = xd_cancel;
-	xd->focus = xd_path;
-	xd_path->all_selected = 1;
-	if (win)
-		XSetTransientForHint(ui_display(), xd->xwin, win->xwin);
-	ui_show(xd);
-}
-
-/* the folder an archive's files go to by default: beside it, named as it is without its ending */
-static void default_dest(const char *file, char *out, size_t n)
-{
-	char dir[PATH_MAX], name[NAME_MAX + 1];
-	snprintf(dir, sizeof dir, "%s", file);
-	char *s = strrchr(dir, '/');
-	if (s)
-		*(s == dir ? s + 1 : s) = 0;
-	arc_strip_ext(base_of(file), name, sizeof name);
-	if (snprintf(out, n, "%s/%s", strcmp(dir, "/") ? dir : "", name) >= (int)n)
-		snprintf(out, n, "%s", dir);   /* (too long a path: its folder) */
-}
-
-static void win_extract_go(const char *dest, int selected, int show)
-{
-	int *sel = malloc(sizeof *sel * (size_t)(nrows + 1));
-	int n = sel && selected ? ui_list_selected(list, sel, nrows) : 0;
-	extract(sel, n, dest, show, NULL);
-	free(sel);
-}
-
-static void cmd_extract(void)
-{
-	if (!loaded || job)
-		return;
-	char dest[PATH_MAX];
-	default_dest(arc.file, dest, sizeof dest);
-	int sel[2];
-	extract_dialog(dest, ui_list_selected(list, sel, 2) > 0, win_extract_go);
-}
-
-/* ----- a file looked at: out to this run's folder, then opened with its program ----- */
-
-static char view_path[PATH_MAX * 2];
-
-static void view_ready(int ok)
-{
-	if (!ok)
-		return;
-	Entry d = {0};
-	fs_describe(view_path, 0, &d);
-	const char *files[1] = {view_path};
-	char err[300] = "";
-	if (openwith_launch(d.type, files, 1, err, sizeof err) != 0 && *err)
-		ui_message(_("Archives"), err);
-}
-
-static void cmd_open(void)
-{
-	int sel[2];
-	if (!loaded || job || ui_list_selected(list, sel, 2) != 1)
-		return;
-	const Row *r = &rows[sel[0]];
-	if (r->dir) {
-		char p[PATH_MAX];
-		if (snprintf(p, sizeof p, "%s%s%s", cur, *cur ? "/" : "", r->name) < (int)sizeof p)
-			show_folder(p);
-		return;
-	}
-	char dir[PATH_MAX];
-	snprintf(dir, sizeof dir, "%s/view-%d", cache_dir(), serial++);
-	snprintf(view_path, sizeof view_path, "%s/%s", dir, r->name);
-	extract(sel, 1, dir, 0, view_ready);
-}
-
-static void cmd_up(void)
-{
-	if (!loaded || !*cur)
-		return;
-	char p[PATH_MAX], was[NAME_MAX + 1];
-	snprintf(p, sizeof p, "%s", cur);
-	char *s = strrchr(p, '/');
-	snprintf(was, sizeof was, "%.255s", s ? s + 1 : p);
-	if (s)
-		*s = 0;
-	else
-		p[0] = 0;
-	show_folder(p);
-	for (int i = 0; i < nrows; i++)   /* (the folder left: the one picked) */
-		if (!strcmp(rows[i].name, was)) {
-			ui_list_select(list, i, 1);
-			list->value = i;
-			ui_list_show(list, i);
-			update_ui();
-			break;
-		}
-}
-
-/* ---------- test, delete, add ---------- */
-
-static void simple_cancel(void)
-{
-	job_cancel(job);
-}
-
-static void test_done(int ok, const char *out, void *arg)
-{
-	(void)arg;
-	int cancelled = job_cancelled(job);
-	job = NULL;
-	progress_close();
-	update_ui();
-	if (cancelled)
-		return;
-	char t[PATH_MAX + 100];
-	if (ok) {
-		snprintf(t, sizeof t, _("No errors were found in %s."), base_of(arc.file));
-		ui_message(_("Test"), t);
-	} else if (arc_wants_password(out)) {
-		arc.password[0] = 0;
-		ui_message(_("Test"), _("The password isn't right, or the archive needs one."));
-	} else {
-		snprintf(t, sizeof t, _("Errors were found in %s."), base_of(arc.file));
-		tool_error(_("Test"), t, out);
-	}
-}
-
-static void test_run(void)
-{
-	char text[PATH_MAX + 100];
-	snprintf(text, sizeof text, _("Testing %s..."), base_of(arc.file));
-	job = job_run(arc_test_cmd(&arc), NULL, arc.backend == B_BSDTAR ? "/dev/null" : NULL, 0, ex_line, test_done, NULL);
-	if (!job) {
-		ui_message(_("Test"), _("The program that tests this kind of archive couldn't be started."));
-		return;
-	}
-	progress_open(win, _("Test"), text, arc.backend == B_7Z || arc.backend == B_UNRAR || arc.backend == B_TAR ? arc.n : 0,
-	              simple_cancel);
-	update_ui();
-}
-
-static void cmd_test(void)
-{
-	if (!loaded || job)
-		return;
-	if (arc.has_enc && !*arc.password)
-		ask_password(0, test_run, NULL);
-	else
-		test_run();
-}
-
-static char change_list[PATH_MAX], stage[PATH_MAX];
-
-static void change_done(int ok, const char *out, void *arg)
-{
-	const char *title = arg;
-	int cancelled = job_cancelled(job);
-	job = NULL;
-	progress_close();
-	if (*change_list)
-		unlink(change_list);
-	change_list[0] = 0;
-	if (*stage)
-		rm_rf(stage);
-	stage[0] = 0;
-	if (!ok && !cancelled)
-		tool_error(title, _("The archive couldn't be changed."), out);
-	reload();
-}
-
-static void delete_answered(int yes, void *arg)
-{
-	(void)arg;
-	if (!yes || job || !loaded)
-		return;
-	int *sel = malloc(sizeof *sel * (size_t)(nrows + 1));
-	int n = sel ? ui_list_selected(list, sel, nrows) : 0;
-	snprintf(change_list, sizeof change_list, "%s/list-%d", cache_dir(), serial++);
-	FILE *f = n ? fopen(change_list, "w") : NULL;
-	if (!f) {
-		free(sel);
-		change_list[0] = 0;
-		return;
-	}
-	for (int k = 0; k < n; k++)   /* (7-Zip takes a folder's name for all that's in it) */
-		fprintf(f, "%s%s%s\n", cur, *cur ? "/" : "", rows[sel[k]].name);
-	free(sel);
-	fclose(f);
-	job = job_run(arc_delete_cmd(&arc, change_list), NULL, NULL, 0, NULL, change_done, _("Delete"));
-	if (!job) {
-		ui_message(_("Delete"), _("The program that changes this kind of archive couldn't be started."));
-		return;
-	}
-	progress_open(win, _("Delete"), _("Deleting from the archive..."), 0, simple_cancel);
-	update_ui();
-}
-
-static void cmd_delete(void)
-{
-	int sel[2], n;
-	if (!loaded || job || !arc_can_change(&arc) || !(n = ui_list_selected(list, sel, 2)))
-		return;
-	char t[NAME_MAX + 200];
-	if (n == 1)
-		snprintf(t, sizeof t, _("Are you sure you want to delete '%s' from the archive?"), rows[sel[0]].name);
-	else
-		snprintf(t, sizeof t, "%s", _("Are you sure you want to delete these items from the archive?"));
-	ui_confirm(_("Delete"), t, "dialog-warning", _("Yes"), _("No"), delete_answered, NULL);
-}
-
-/* files and folders added to the folder shown: at the top, as they are (7-Zip stores each from its last part
-   on); deeper, through a folder of links laid out as the archive is (it stores names from where it's run) */
-static void add_paths(char **paths, int n)
-{
-	if (job || !loaded || !arc_can_change(&arc) || n < 1)
-		return;
-	char **argv;
-	const char *dir = NULL;
-	if (*cur) {
-		char in[PATH_MAX * 2], top[PATH_MAX];
-		snprintf(stage, sizeof stage, "%s/stage-%d", cache_dir(), serial++);
-		snprintf(in, sizeof in, "%s/%s", stage, cur);
-		int ok = strlen(in) < PATH_MAX && mkdirs(in) == 0;
-		for (int i = 0; ok && i < n; i++) {
-			char link[PATH_MAX * 3];
-			snprintf(link, sizeof link, "%s/%s", in, base_of(paths[i]));
-			ok = symlink(paths[i], link) == 0 || errno == EEXIST;
-		}
-		if (!ok) {
-			rm_rf(stage);
-			stage[0] = 0;
-			ui_message(_("Add"), _("The files couldn't be made ready to add."));
-			return;
-		}
-		snprintf(top, sizeof top, "%s", cur);
-		top[strcspn(top, "/")] = 0;   /* (the first folder of the way down: all that's under it) */
-		char *names[1] = {top};
-		argv = arc_add_cmd(&arc, names, 1);
-		dir = stage;
-	} else
-		argv = arc_add_cmd(&arc, paths, n);
-	job = job_run(argv, dir, NULL, 0, ex_line, change_done, _("Add"));
-	if (!job) {
-		ui_message(_("Add"), _("The program that changes this kind of archive couldn't be started."));
-		return;
-	}
-	progress_open(win, _("Add"), _("Adding to the archive..."), 0, simple_cancel);
-	update_ui();
-}
-
-static void add_picked(const char *path)
-{
-	char p[PATH_MAX], *v[1] = {p};
-	snprintf(p, sizeof p, "%s", path);
-	add_paths(v, 1);
-}
-
-/* ---------- drag and drop: out of the archive (extracted to where it's dropped), into it (added) ---------- */
-
-static char drag_dir[PATH_MAX];
-static int dragging;
-
-static void drag_extracted(int ok)
-{
-	(void)ok;
-}
-
-/* the target asks for the files: they have to be there now */
-static void drag_wanted(void)
-{
-	if (dragging && job)
-		job_wait(&job, 120000);
-}
-
-static void drag_finished(void)
-{
-	dragging = 0;
-	update_ui();
-}
-
-static void list_drag(Widget *w, int x_root, int y_root)
-{
-	(void)w, (void)x_root, (void)y_root;
-	if (!loaded || job || dragging)
-		return;
-	if (arc.has_enc && !*arc.password) {   /* (a drag can't wait for it: asked for now, then dragged again) */
-		ask_password(0, NULL, NULL);
-		return;
-	}
-	int *sel = malloc(sizeof *sel * (size_t)(nrows + 1));
-	int n = sel ? ui_list_selected(list, sel, nrows) : 0;
-	char **paths = calloc((size_t)n + 1, sizeof *paths);
-	snprintf(drag_dir, sizeof drag_dir, "%s/drag-%d", cache_dir(), serial++);
-	int ok = n > 0 && paths != NULL;
-	for (int i = 0; ok && i < n; i++)
-		ok = asprintf(&paths[i], "%s/%s", drag_dir, rows[sel[i]].name) >= 0;
-	/* they come out while the drag goes on (no window in its way: it has the pointer), and are waited for when
-	   it's dropped; a password would have to be asked for now, so it's asked for, and the drag is made again */
-	if (ok && xsel_drag(paths, n, drag_finished) == 0) {
-		dragging = 1;
-		ex_quiet = 1;
-		extract(sel, n, drag_dir, 0, drag_extracted);
-		ex_quiet = 0;
-	}
-	for (int i = 0; paths && i < n; i++)
-		free(paths[i]);
-	free(paths);
-	free(sel);
-}
-
-static int drop_over(int x, int y, char *dir, size_t n)
-{
-	(void)x, (void)y;
-	char **v;
-	if (!loaded || job || !arc_can_change(&arc) || xsel_dragging(&v))   /* (not its own files back in) */
-		return 0;
-	snprintf(dir, n, "%s", arc.file);
-	return 1;
-}
-
-static void drop_leave(void)
-{
-}
-
-static int drop_files(char **paths, int n, const char *dir, int move)
-{
-	(void)dir, (void)move;
-	add_paths(paths, n);
-	return 0;
-}
-
-static void clip_lost(void)
-{
-}
-
-static void cmd_add(int folder)
-{
-	if (!loaded || job || !arc_can_change(&arc))
-		return;
-	char dir[PATH_MAX];
-	snprintf(dir, sizeof dir, "%s", arc.file);
-	char *s = strrchr(dir, '/');
-	if (s && s != dir)
-		*s = 0;
-	if (folder)
-		folder_browse(win, dir, add_picked);
-	else
-		file_browse(win, dir, NULL, "text-x-generic", add_picked);
-}
-
-/* ---------- New Archive ---------- */
-
-static const struct { const char *name, *ext; int kind, comp; } formats[] = {
-    {"ZIP", ".zip", K_ZIP, 0},          {"7z", ".7z", K_7Z, 0},           {"tar.gz", ".tar.gz", K_TAR, 'z'},
-    {"tar.xz", ".tar.xz", K_TAR, 'J'},  {"tar.zst", ".tar.zst", K_TAR, 'Z'}, {"tar", ".tar", K_TAR, 0},
-};
-#define NFORMATS ((int)(sizeof formats / sizeof *formats))
-
-static UiWindow *nd;
-static Widget *nd_path, *nd_format, *nd_level, *nd_pass, *nd_pass2, *nd_names, *nd_list, *nd_remove;
-static char **nd_in;
-static int nd_n, nd_fmt[NFORMATS], nd_nfmt, nd_count;
-static char nd_out[PATH_MAX], nd_tmp[PATH_MAX + 8];
-
-static int format_usable(int i)
-{
-	if (formats[i].kind == K_TAR)
-		return arc_tool(B_TAR) || arc_tool(B_BSDTAR);
-	return arc_tool(B_7Z) || arc_tool(B_BSDTAR);
-}
-
-static void nd_fill(void)
-{
-	ui_set_items(nd_list, (const char *const *)nd_in, nd_n);
-	nd_list->value = -1;
-	nd_remove->disabled = 1;
-	ui_redraw(nd);
-}
-
-static void nd_add_path(const char *path)
-{
-	for (int i = 0; i < nd_n; i++)
-		if (!strcmp(nd_in[i], path))
-			return;
-	char **v = realloc(nd_in, sizeof *v * (size_t)(nd_n + 1));
-	if (!v)
-		return;
-	nd_in = v;
-	if ((nd_in[nd_n] = strdup(path)))
-		nd_n++;
-}
-
-static void nd_picked(const char *path)
-{
-	if (!nd)
-		return;
-	nd_add_path(path);
-	nd_fill();
-}
-
-static void nd_add_file(Widget *w)
-{
-	(void)w;
-	file_browse(nd, nd_n ? nd_in[nd_n - 1] : getenv("HOME"), NULL, "text-x-generic", nd_picked);
-}
-
-static void nd_add_folder(Widget *w)
-{
-	(void)w;
-	folder_browse(nd, nd_n ? nd_in[nd_n - 1] : getenv("HOME"), nd_picked);
-}
-
-static void nd_remove_clicked(Widget *w)
-{
-	(void)w;
-	int i = nd_list->value;
-	if (i < 0 || i >= nd_n)
-		return;
-	free(nd_in[i]);
-	memmove(nd_in + i, nd_in + i + 1, sizeof *nd_in * (size_t)(nd_n - i - 1));
-	nd_n--;
-	nd_fill();
-}
-
-static void nd_selected(Widget *w)
-{
-	nd_remove->disabled = w->value < 0;
-	ui_redraw(nd);
-}
-
-static void nd_format_changed(Widget *w)
-{
-	const int f = nd_fmt[w->value];
-	int crypt = (formats[f].kind == K_ZIP || formats[f].kind == K_7Z) && arc_tool(B_7Z);
-	nd_pass->disabled = nd_pass2->disabled = !crypt;
-	nd_level->disabled = !crypt;
-	nd_names->disabled = !(crypt && formats[f].kind == K_7Z);
-	/* (the name's ending follows the kind) */
-	char name[PATH_MAX], stem[PATH_MAX];
-	snprintf(name, sizeof name, "%s", nd_path->text);
-	char *slash = strrchr(name, '/');
-	const char *base = slash ? slash + 1 : name;
-	if (*base) {
-		arc_strip_ext(base, stem, sizeof stem);
-		char out[PATH_MAX * 2 + 16];
-		snprintf(out, sizeof out, "%.*s%s%s", (int)(base - name), name, stem, formats[f].ext);
-		ui_set_text(nd_path, out);
-	}
-	ui_redraw(nd);
-}
-
-static void nd_saved(const char *path, int type)
-{
-	if (!nd)
-		return;
-	ui_set_text(nd_path, path);
-	if (type >= 0 && type < nd_nfmt && type != nd_format->value) {
-		nd_format->value = type;
-		nd_format_changed(nd_format);
-	}
-	ui_redraw(nd);
-}
-
-static void nd_browse(Widget *w)
-{
-	(void)w;
-	static char names[NFORMATS][64];
-	const char *types[NFORMATS], *ext[NFORMATS];
-	for (int i = 0; i < nd_nfmt; i++) {
-		snprintf(names[i], sizeof names[i], _("%s archive (*%s)"), formats[nd_fmt[i]].name, formats[nd_fmt[i]].ext);
-		types[i] = names[i], ext[i] = formats[nd_fmt[i]].ext;
-	}
-	file_save_as(nd, nd_path->text, base_of(nd_path->text), types, ext, nd_nfmt, nd_format->value, nd_saved);
-}
-
-static void nd_gone(UiWindow *uw)
-{
-	file_browse_close(uw);
-	nd = NULL;
-	if (batch && !job)
-		quit();
-}
-
-static void create_done(int ok, const char *out, void *arg)
-{
-	(void)arg;
-	int cancelled = job_cancelled(job);
-	job = NULL;
-	progress_close();
-	if (ok && rename(nd_tmp, nd_out) != 0)
-		ok = 0;
-	if (!ok) {
-		unlink(nd_tmp);
-		if (!cancelled)
-			tool_error(_("New Archive"), _("The archive couldn't be made."), out);
-	}
-	if (batch) {
-		if (ok || cancelled)
-			quit();
-		return;   /* (the message, then gone with it) */
-	}
-	if (ok)
-		load(nd_out, NULL);
-	else
-		update_ui();
-}
-
-static int count_one(const char *p, const struct stat *st, int flag, struct FTW *f)
-{
-	(void)p, (void)st, (void)flag, (void)f;
-	nd_count++;
-	return nd_count > 200000;   /* (enough to show a bar by) */
-}
-
-static struct { int f, level, names; char pw[256]; } nd_opt;
-
-static void create_run(int yes, void *arg)
-{
-	(void)arg;
-	if (!yes)
-		return;
-	const int f = nd_opt.f;
-	snprintf(nd_tmp, sizeof nd_tmp, "%s.part", nd_out);
-	unlink(nd_tmp);
-	char **argv = arc_create_cmd(nd_tmp, formats[f].kind, formats[f].comp, nd_opt.level, nd_opt.pw, nd_opt.names, nd_in,
-	                             nd_n);
-	nd_count = 0;
-	for (int i = 0; i < nd_n; i++)
-		nftw(nd_in[i], count_one, 32, FTW_PHYS);
-	job = job_run(argv, NULL, NULL, 0, ex_line, create_done, NULL);
-	if (!job) {
-		ui_message(_("New Archive"), _("The program that makes this kind of archive couldn't be started."));
-		return;
-	}
-	if (nd)
-		ui_close(nd);   /* (after the job's begun: started from Explorer, closing it with nothing going on ends here) */
-	char text[PATH_MAX + 100];
-	snprintf(text, sizeof text, _("Making %s..."), base_of(nd_out));
-	progress_open(win, _("New Archive"), text, nd_count, simple_cancel);
-	if (win)
-		update_ui();
-}
-
-static void nd_ok(Widget *w)
-{
-	(void)w;
-	if (job)
-		return;
-	const int f = nd_fmt[nd_format->value];
-	const char *t = nd_path->text, *home = getenv("HOME");
-	if (t[0] == '~' && t[1] == '/' && home)
-		snprintf(nd_out, sizeof nd_out, "%s%s", home, t + 1);
-	else
-		snprintf(nd_out, sizeof nd_out, "%s", t);
-	if (nd_out[0] != '/' || !*base_of(nd_out)) {
-		ui_message(_("New Archive"), _("Type the whole path of the archive to make, from / on."));
-		return;
-	}
-	if (!nd_n) {
-		ui_message(_("New Archive"), _("Add the files or folders to put in the archive first."));
-		return;
-	}
-	if (!nd_pass->disabled && strcmp(nd_pass->text, nd_pass2->text)) {
-		ui_message(_("New Archive"), _("The two passwords aren't the same. Type them again."));
-		return;
-	}
-	for (int i = 0; i < nd_n; i++)
-		if (!strcmp(nd_in[i], nd_out)) {
-			ui_message(_("New Archive"), _("An archive can't be put inside itself. Give it another name."));
-			return;
-		}
-	nd_opt.f = f, nd_opt.level = nd_level->value, nd_opt.names = nd_names->value && !nd_names->disabled;
-	snprintf(nd_opt.pw, sizeof nd_opt.pw, "%.255s", nd_pass->disabled ? "" : nd_pass->text);
-	struct stat st;
-	if (stat(nd_out, &st) == 0) {
-		char q[PATH_MAX + 100];
-		snprintf(q, sizeof q, _("%s already exists.\nDo you want to replace it?"), base_of(nd_out));
-		ui_confirm(_("New Archive"), q, "dialog-warning", _("Yes"), _("No"), create_run, NULL);
-		return;
-	}
-	create_run(1, NULL);
-}
-
-static void nd_cancel(Widget *w)
-{
-	(void)w;
-	ui_close(nd);
-}
-
-static void new_dialog(char *const *paths, int n)
-{
-	if (nd) {
-		XRaiseWindow(ui_display(), nd->xwin);
-		return;
-	}
-	nd_nfmt = 0;
-	for (int i = 0; i < NFORMATS; i++)
-		if (format_usable(i))
-			nd_fmt[nd_nfmt++] = i;
-	if (!nd_nfmt) {
-		ui_message(_("New Archive"), _("No program that makes archives is installed.\n\n"
-		                               "7-Zip (the 7zip package) makes ZIP and 7z archives; tar makes the tar kinds."));
-		return;
-	}
-	int W = 440, H = 398;
-	nd = ui_window(_("New Archive"), W, H, 1);
-	if (!nd)
-		return;
-	nd->on_destroy = nd_gone;
-	for (int i = 0; i < nd_n; i++)
-		free(nd_in[i]);
-	free(nd_in);
-	nd_in = NULL, nd_n = 0;
-	for (int i = 0; i < n; i++) {
-		char real[PATH_MAX];
-		nd_add_path(realpath(paths[i], real) ? real : paths[i]);
-	}
-	/* (its name: the one thing's, or its folder's when there are several; in the same folder) */
-	char out[PATH_MAX * 2] = "";
-	if (nd_n) {
-		char dir[PATH_MAX], stem[NAME_MAX + 1];
-		snprintf(dir, sizeof dir, "%s", nd_in[0]);
-		char *s = strrchr(dir, '/');
-		if (s)
-			*(s == dir ? s + 1 : s) = 0;
-		if (nd_n == 1) {
-			struct stat st;
-			if (stat(nd_in[0], &st) == 0 && S_ISDIR(st.st_mode))
-				snprintf(stem, sizeof stem, "%s", base_of(nd_in[0]));
-			else
-				arc_strip_ext(base_of(nd_in[0]), stem, sizeof stem);
-		} else
-			snprintf(stem, sizeof stem, "%.255s", strcmp(dir, "/") ? base_of(dir) : "archive");
-		snprintf(out, sizeof out, "%s/%s%s", strcmp(dir, "/") ? dir : "", stem, formats[nd_fmt[0]].ext);
-	} else {
-		char docs[PATH_MAX];
-		if (!config_user_dir("DOCUMENTS", "Documents", docs, sizeof docs))
-			snprintf(docs, sizeof docs, "%s", getenv("HOME") ? getenv("HOME") : "");
-		snprintf(out, sizeof out, "%s/%s%s", docs, _("Archive"), formats[nd_fmt[0]].ext);
-	}
-	ui_add(nd, UI_LABEL, 12, 12, 120, 16, _("Archive:"));
-	nd_path = ui_add(nd, UI_EDIT, 12, 30, W - 24 - 81, 21, out);
-	Widget *b = ui_add(nd, UI_BUTTON, W - 12 - 75, 29, 75, 23, _("Browse..."));
-	b->on_change = nd_browse;
-	ui_add(nd, UI_LABEL, 12, 64, 96, 16, _("Format:"));
-	nd_format = ui_add(nd, UI_COMBO, 110, 60, 110, 21, "");
-	const char *names[NFORMATS];
-	for (int i = 0; i < nd_nfmt; i++)
-		names[i] = formats[nd_fmt[i]].name;
-	ui_set_items(nd_format, names, nd_nfmt);
-	nd_format->value = 0;
-	nd_format->on_change = nd_format_changed;
-	ui_add(nd, UI_LABEL, 232, 64, 86, 16, _("Compression:"));
-	nd_level = ui_add(nd, UI_COMBO, 320, 60, W - 12 - 320, 21, "");
-	const char *const levels[] = {_("Store"), _("Fast"), _("Normal"), _("Best")};
-	ui_set_items(nd_level, levels, 4);
-	nd_level->value = 2;
-	ui_add(nd, UI_LABEL, 12, 94, 96, 16, _("Password:"));
-	nd_pass = ui_add(nd, UI_EDIT, 110, 90, 110, 21, "");
-	ui_add(nd, UI_LABEL, 232, 94, 86, 16, _("Again:"));
-	nd_pass2 = ui_add(nd, UI_EDIT, 320, 90, W - 12 - 320, 21, "");
-	nd_pass->password = nd_pass2->password = 1;
-	nd_names = ui_add(nd, UI_CHECK, 110, 116, W - 122, 18, _("Encrypt the file names too"));
-	ui_add(nd, UI_LABEL, 12, 144, W - 24, 16, _("Files and folders to put in it:"));
-	nd_list = ui_add(nd, UI_LIST, 12, 162, W - 24, H - 162 - 78, "");
-	nd_list->view = UI_VIEW_PLAIN;
-	nd_list->on_change = nd_selected;
-	int by = H - 70;
-	Widget *af = ui_add(nd, UI_BUTTON, 12, by, 116, 23, _("Add File..."));
-	af->on_change = nd_add_file;
-	Widget *ad = ui_add(nd, UI_BUTTON, 134, by, 110, 23, _("Add Folder..."));
-	ad->on_change = nd_add_folder;
-	nd_remove = ui_add(nd, UI_BUTTON, 250, by, 80, 23, _("Remove"));
-	nd_remove->on_change = nd_remove_clicked;
-	Widget *o = ui_add(nd, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));
-	o->is_default = 1, o->on_change = nd_ok;
-	Widget *c = ui_add(nd, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = nd_cancel;
-	nd_fill();
-	nd_format_changed(nd_format);
-	nd->focus = nd_path;
-	if (win)
-		XSetTransientForHint(ui_display(), nd->xwin, win->xwin);
-	ui_show(nd);
 }
 
 /* ---------- the window ---------- */

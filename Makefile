@@ -34,15 +34,15 @@ BUS_PKG ?= $(shell for p in libsystemd libelogind basu; do pkg-config --exists $
 BUS_CFLAGS = $(shell pkg-config --cflags $(BUS_PKG))
 BUS_LIBS = $(shell pkg-config --libs $(BUS_PKG))
 
-COMMON = common/draw.c common/font.c common/icons.c common/config.c common/ui.c common/ui_draw.c common/ui_list.c common/ui_edit.c common/ui_scroll.c common/ui_drop.c common/ui_menu.c common/ui_input.c common/ui_dialog.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/evsound.c common/browse.c common/effects.c common/clip.c common/recent.c
+COMMON = common/draw.c common/font.c common/icons.c common/config.c common/ui.c common/ui_draw.c common/ui_list.c common/ui_edit.c common/ui_scroll.c common/ui_drop.c common/ui_menu.c common/ui_input.c common/ui_dialog.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/evsound.c common/browse.c common/browse_bars.c common/browse_list.c common/browse_ops.c common/effects.c common/clip.c common/recent.c
 COMMON_OBJ = $(COMMON:.c=.o)
-SRC = src/main.c src/client.c src/frame.c src/taskbar.c src/menu.c src/apps.c src/run.c src/tray.c src/xsettings.c src/power.c src/screen.c src/dpi.c src/bell.c src/userdirs.c src/calendar.c src/pointers.c src/place.c src/winmenu.c src/switcher.c src/rules.c
+SRC = src/main.c src/client.c src/frame.c src/taskbar.c src/taskbar_groups.c src/taskbar_menus.c src/taskbar_draw.c src/taskbar_input.c src/menu.c src/apps.c src/run.c src/tray.c src/xsettings.c src/power.c src/screen.c src/dpi.c src/bell.c src/userdirs.c src/calendar.c src/pointers.c src/place.c src/winmenu.c src/switcher.c src/rules.c
 OBJ = $(SRC:.c=.o)
 
 CPL = apps/cpl/main.c apps/cpl/admin.c apps/cpl/glyphs.c apps/cpl/taskbar.c apps/cpl/display.c apps/cpl/power.c apps/cpl/printers.c apps/cpl/tasks.c apps/cpl/shutdown.c apps/cpl/sys.c apps/cpl/sounds.c apps/cpl/themes.c apps/cpl/mouse.c apps/cpl/keyboard.c apps/cpl/datetime.c apps/cpl/regional.c apps/cpl/users.c apps/cpl/system.c apps/cpl/graphics.c apps/cpl/controllers.c apps/cpl/padservice.c apps/cpl/xserver.c apps/cpl/advdisplay.c apps/cpl/modelines.c apps/cpl/hotkeys_page.c apps/cpl/desktop_pages.c apps/cpl/eventsounds.c apps/cpl/userpics.c apps/cpl/edid.c apps/cpl/edidoverride.c apps/cpl/xrandr.c apps/cpl/xoptdesc.c apps/cpl/looks.c apps/cpl/appcheck.c
 CPL_OBJ = $(CPL:.c=.o)
 
-EXP = apps/explorer/main.c apps/explorer/bars.c apps/explorer/volumes.c apps/explorer/find.c apps/explorer/tabs.c apps/explorer/ops.c apps/explorer/dnd.c apps/explorer/props.c apps/explorer/menus.c apps/explorer/open.c apps/explorer/progress.c apps/explorer/desktop.c apps/explorer/fs.c apps/explorer/icons.c apps/explorer/xsel.c apps/explorer/tree.c apps/explorer/options.c apps/explorer/exeicon.c apps/explorer/disks.c apps/explorer/mtp.c apps/explorer/fm1.c apps/explorer/driveprops.c apps/explorer/search.c apps/explorer/network.c
+EXP = apps/explorer/main.c apps/explorer/bars.c apps/explorer/volumes.c apps/explorer/find.c apps/explorer/tabs.c apps/explorer/ops.c apps/explorer/dnd.c apps/explorer/props.c apps/explorer/menus.c apps/explorer/open.c apps/explorer/progress.c apps/explorer/desktop.c apps/explorer/desktop_draw.c apps/explorer/desktop_ops.c apps/explorer/desktop_input.c apps/explorer/fs.c apps/explorer/icons.c apps/explorer/xsel.c apps/explorer/tree.c apps/explorer/options.c apps/explorer/exeicon.c apps/explorer/disks.c apps/explorer/mtp.c apps/explorer/fm1.c apps/explorer/driveprops.c apps/explorer/search.c apps/explorer/network.c
 EXP_OBJ = $(EXP:.c=.o)
 
 VOL = daemons/volume/main.c daemons/volume/mixer.c
@@ -51,7 +51,7 @@ VOL_OBJ = $(VOL:.c=.o)
 NOTIFY = daemons/notify/main.c daemons/notify/battery.c daemons/notify/batterytray.c daemons/notify/session.c daemons/notify/devices.c daemons/notify/center.c
 NOTIFY_OBJ = $(NOTIFY:.c=.o)
 POLKIT_OBJ = daemons/polkit/main.o
-CONN = daemons/connections/main.c daemons/connections/network.c daemons/connections/bluetooth.c daemons/connections/nmconn.c daemons/connections/wgkey.c daemons/connections/form.c daemons/connections/netprops.c daemons/connections/wireless.c daemons/connections/newconn.c daemons/connections/agent.c daemons/connections/rfkill.c daemons/connections/iwd.c
+CONN = daemons/connections/main.c daemons/connections/network.c daemons/connections/bluetooth.c daemons/connections/nmconn.c daemons/connections/wgkey.c daemons/connections/form.c daemons/connections/netprops.c daemons/connections/netprops_ip.c daemons/connections/netprops_general.c daemons/connections/netprops_adapter.c daemons/connections/netprops_vpn.c daemons/connections/netprops_bridge.c daemons/connections/wireless.c daemons/connections/newconn.c daemons/connections/agent.c daemons/connections/rfkill.c daemons/connections/iwd.c
 CONN_OBJ = $(CONN:.c=.o)
 PADSVC = daemons/padsvc/main.c daemons/padsvc/map.c daemons/padsvc/gyro.c daemons/padsvc/touch.c
 PADSVC_OBJ = $(PADSVC:.c=.o)
@@ -66,7 +66,7 @@ SECURITY = apps/security/main.c
 SECURITY_OBJ = $(SECURITY:.c=.o)
 DISKS = apps/disks/main.c apps/disks/ud.c apps/disks/smart.c
 DISKS_OBJ = $(DISKS:.c=.o)
-ARCHIVE = apps/archive/main.c apps/archive/backend.c apps/archive/progress.c
+ARCHIVE = apps/archive/main.c apps/archive/extract.c apps/archive/edit.c apps/archive/newarc.c apps/archive/backend.c apps/archive/progress.c
 ARCHIVE_OBJ = $(ARCHIVE:.c=.o)
 CALC_OBJ = $(CALC:.c=.o)
 
@@ -196,6 +196,7 @@ common/padcfg.o: common/padcfg.h common/config.h
 deskpad-connections: $(CONN_OBJ) $(COMMON_OBJ) common/bus.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(CONN_OBJ) $(COMMON_OBJ) common/bus.o $(LDLIBS) $(BUS_LIBS)
 $(CONN_OBJ): daemons/connections/conn.h daemons/connections/nmconn.h daemons/connections/net.h common/browse.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
+daemons/connections/netprops.o daemons/connections/netprops_ip.o daemons/connections/netprops_general.o daemons/connections/netprops_adapter.o daemons/connections/netprops_vpn.o daemons/connections/netprops_bridge.o: daemons/connections/netprops_internal.h
 
 # the locked screen and the screen savers: PAM checks the password
 deskpad-lock: $(LOCK_OBJ) $(COMMON_OBJ)
@@ -240,6 +241,7 @@ $(NOTEPAD_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/clip.h common/
 deskpad-archive: $(ARCHIVE_OBJ) apps/explorer/fs.o apps/explorer/xsel.o common/job.o $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(ARCHIVE_OBJ) apps/explorer/fs.o apps/explorer/xsel.o common/job.o $(COMMON_OBJ) $(LDLIBS) -lm
 $(ARCHIVE_OBJ): apps/archive/archive.h common/job.h apps/explorer/explorer.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h common/openwith.h
+apps/archive/main.o apps/archive/extract.o apps/archive/edit.o apps/archive/newarc.o: apps/archive/window.h
 
 deskpad-disks: $(DISKS_OBJ) $(COMMON_OBJ) common/bus.o common/job.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(DISKS_OBJ) $(COMMON_OBJ) common/bus.o common/job.o $(LDLIBS) $(BUS_LIBS) -lm
@@ -312,9 +314,12 @@ common/thumbs.o: DP_CFLAGS += -pthread
 common/thumbs.o: common/thumbs.h common/icons.h common/ui.h common/draw.h
 
 $(OBJ): src/deskpad.h common/draw.h common/font.h common/icons.h common/config.h common/i18n.h
+src/taskbar.o src/taskbar_groups.o src/taskbar_menus.o src/taskbar_draw.o src/taskbar_input.o: src/taskbar_internal.h
 $(COMMON_OBJ): common/draw.h common/font.h common/icons.h common/config.h common/ui.h common/i18n.h common/mime.h common/folderopts.h common/openwith.h common/input.h common/autostart.h common/version.h common/pads.h common/hotkeys.h common/image.h common/evsound.h
+common/browse.o common/browse_bars.o common/browse_list.o common/browse_ops.o: common/browse_internal.h
 common/ui.o common/ui_draw.o common/ui_list.o common/ui_edit.o common/ui_scroll.o common/ui_drop.o common/ui_menu.o common/ui_input.o common/ui_dialog.o: common/ui_internal.h common/effects.h
 $(EXP_OBJ): apps/explorer/explorer.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
+apps/explorer/desktop.o apps/explorer/desktop_draw.o apps/explorer/desktop_ops.o apps/explorer/desktop_input.o: apps/explorer/desktop_internal.h
 apps/explorer/main.o apps/explorer/bars.o apps/explorer/volumes.o apps/explorer/find.o apps/explorer/tabs.o apps/explorer/ops.o apps/explorer/dnd.o apps/explorer/props.o apps/explorer/menus.o: apps/explorer/window.h
 $(CPL_OBJ): common/hwinfo.h common/games.h common/padcfg.h apps/cpl/cpl.h apps/cpl/xrandr.h apps/cpl/xserver.h apps/cpl/modelines.h apps/cpl/edid.h common/evsound.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
 

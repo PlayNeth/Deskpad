@@ -11,7 +11,7 @@ msgstr ""
 msgid "Games"
 msgstr ""
 
-#: src/apps.c:20 src/taskbar.c:935 apps/cpl/controllers.c:239 apps/cpl/display.c:580 apps/cpl/power.c:543 apps/cpl/sounds.c:821
+#: src/apps.c:20 src/taskbar_menus.c:491 apps/cpl/controllers.c:239 apps/cpl/display.c:580 apps/cpl/power.c:543 apps/cpl/sounds.c:821
 msgid "Settings"
 msgstr ""
 
@@ -77,15 +77,15 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:204 apps/cpl/advdisplay.c:277 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:395 apps/cpl/desktop_pages.c:645 apps/cpl/edidoverride.c:206 apps/cpl/hotkeys_page.c:257 apps/cpl/keyboard.c:316 apps/cpl/looks.c:533 apps/cpl/padservice.c:324 apps/cpl/shutdown.c:136 apps/cpl/sounds.c:696 apps/cpl/system.c:260 apps/cpl/users.c:349 daemons/polkit/main.c:437 daemons/lock/main.c:371 daemons/connections/bluetooth.c:384 daemons/connections/form.c:119 apps/taskmgr/main.c:266 apps/notepad/dialogs.c:486 apps/paint/main.c:773 apps/paint/main.c:1122 apps/archive/main.c:419 apps/archive/main.c:907 apps/archive/main.c:1582 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:473 apps/programs/run.c:263 common/browse.c:2112 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:173 common/ui_dialog.c:181
+#: src/run.c:204 apps/cpl/advdisplay.c:277 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:395 apps/cpl/desktop_pages.c:645 apps/cpl/edidoverride.c:206 apps/cpl/hotkeys_page.c:257 apps/cpl/keyboard.c:316 apps/cpl/looks.c:533 apps/cpl/padservice.c:324 apps/cpl/shutdown.c:136 apps/cpl/sounds.c:696 apps/cpl/system.c:260 apps/cpl/users.c:349 daemons/polkit/main.c:437 daemons/lock/main.c:371 daemons/connections/bluetooth.c:384 daemons/connections/form.c:119 apps/taskmgr/main.c:266 apps/notepad/dialogs.c:486 apps/paint/main.c:773 apps/paint/main.c:1122 apps/archive/extract.c:347 apps/archive/main.c:403 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:473 apps/programs/run.c:263 common/browse.c:305 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:173 common/ui_dialog.c:181
 msgid "OK"
 msgstr ""
 
-#: src/run.c:205 apps/cpl/advdisplay.c:280 apps/cpl/desktop_pages.c:398 apps/cpl/desktop_pages.c:648 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:261 apps/cpl/keyboard.c:319 apps/cpl/looks.c:536 apps/cpl/padservice.c:327 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:519 apps/cpl/shutdown.c:137 apps/cpl/shutdown.c:164 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/explorer/desktop.c:1191 apps/explorer/open.c:257 apps/explorer/progress.c:102 apps/explorer/progress.c:333 daemons/polkit/main.c:440 daemons/lock/main.c:374 daemons/connections/bluetooth.c:387 daemons/connections/form.c:122 daemons/connections/newconn.c:482 daemons/connections/wireless.c:149 daemons/connections/wireless.c:317 apps/taskmgr/apps.c:337 apps/taskmgr/main.c:159 apps/taskmgr/main.c:267 apps/taskmgr/main.c:635 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:489 apps/notepad/main.c:589 apps/paint/main.c:720 apps/paint/main.c:776 apps/paint/main.c:1125 apps/archive/main.c:421 apps/archive/main.c:909 apps/archive/main.c:1584 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:782 apps/security/main.c:1094 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:476 apps/programs/main.c:363 apps/programs/main.c:1176 apps/programs/main.c:1202 apps/programs/main.c:1220 apps/programs/main.c:1239 apps/programs/run.c:824 apps/welcome/main.c:329 common/browse.c:2125 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58
+#: src/run.c:205 apps/cpl/advdisplay.c:280 apps/cpl/desktop_pages.c:398 apps/cpl/desktop_pages.c:648 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:261 apps/cpl/keyboard.c:319 apps/cpl/looks.c:536 apps/cpl/padservice.c:327 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:519 apps/cpl/shutdown.c:137 apps/cpl/shutdown.c:164 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/explorer/desktop_ops.c:520 apps/explorer/open.c:257 apps/explorer/progress.c:102 apps/explorer/progress.c:333 daemons/polkit/main.c:440 daemons/lock/main.c:374 daemons/connections/bluetooth.c:387 daemons/connections/form.c:122 daemons/connections/newconn.c:482 daemons/connections/wireless.c:149 daemons/connections/wireless.c:317 apps/taskmgr/apps.c:337 apps/taskmgr/main.c:159 apps/taskmgr/main.c:267 apps/taskmgr/main.c:635 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:489 apps/notepad/main.c:589 apps/paint/main.c:720 apps/paint/main.c:776 apps/paint/main.c:1125 apps/archive/extract.c:349 apps/archive/main.c:405 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:782 apps/security/main.c:1094 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:476 apps/programs/main.c:363 apps/programs/main.c:1176 apps/programs/main.c:1202 apps/programs/main.c:1220 apps/programs/main.c:1239 apps/programs/run.c:824 apps/welcome/main.c:329 common/browse.c:318 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58
 msgid "Cancel"
 msgstr ""
 
-#: src/run.c:206 apps/cpl/desktop_pages.c:418 apps/cpl/eventsounds.c:208 apps/cpl/tasks.c:413 apps/cpl/users.c:806 apps/explorer/desktop.c:1183 apps/archive/main.c:893 apps/archive/main.c:1550
+#: src/run.c:206 apps/cpl/desktop_pages.c:418 apps/cpl/eventsounds.c:208 apps/cpl/tasks.c:413 apps/cpl/users.c:806 apps/explorer/desktop_ops.c:512 apps/archive/extract.c:333 apps/archive/newarc.c:306
 msgid "Browse..."
 msgstr ""
 
@@ -93,127 +93,127 @@ msgstr ""
 msgid "Run"
 msgstr ""
 
-#: src/taskbar.c:70 src/taskbar.c:1167 src/taskbar.c:1266 apps/cpl/padservice.c:38 apps/cpl/taskbar.c:37 apps/cpl/taskbar.c:42 apps/services/main.c:557 apps/services/main.c:641 apps/services/main.c:768 apps/clock/main.c:584 apps/clock/main.c:684 apps/clock/main.c:875 apps/clock/main.c:882
+#: src/taskbar.c:47 src/taskbar_draw.c:115 src/taskbar_draw.c:214 apps/cpl/padservice.c:38 apps/cpl/taskbar.c:37 apps/cpl/taskbar.c:42 apps/services/main.c:557 apps/services/main.c:641 apps/services/main.c:768 apps/clock/main.c:584 apps/clock/main.c:684 apps/clock/main.c:875 apps/clock/main.c:882
 msgid "Start"
 msgstr ""
 
-#: src/taskbar.c:483
-msgid "Unpin from taskbar"
-msgstr ""
-
-#: src/taskbar.c:483
-msgid "Pin to taskbar"
-msgstr ""
-
-#: src/taskbar.c:484
-msgid "Remove from Quick Launch"
-msgstr ""
-
-#: src/taskbar.c:484
-msgid "Add to Quick Launch"
-msgstr ""
-
-#: src/taskbar.c:531 apps/explorer/menus.c:475
-msgid "Desktop (create shortcut)"
-msgstr ""
-
-#: src/taskbar.c:532 apps/explorer/desktop.c:1437 apps/explorer/menus.c:385 apps/explorer/menus.c:398 apps/explorer/menus.c:445 apps/explorer/menus.c:481 apps/explorer/menus.c:546 apps/explorer/menus.c:551 apps/explorer/menus.c:559 daemons/connections/wireless.c:237 apps/archive/main.c:1724 apps/archive/main.c:1800 apps/disks/main.c:1225 apps/pdf/main.c:792 apps/pdf/main.c:879 common/browse.c:1260 common/browse.c:1724 common/browse.c:1825 common/browse.c:2112 common/browse.c:2262
-msgid "Open"
-msgstr ""
-
-#: src/taskbar.c:533 apps/explorer/menus.c:499
-msgid "Send To"
-msgstr ""
-
-#: src/taskbar.c:661 src/winmenu.c:177 apps/taskmgr/procs.c:400 apps/taskmgr/procs.c:448 apps/taskmgr/procs.c:449
-msgid "End Process"
-msgstr ""
-
-#: src/taskbar.c:662
-msgid "Close all windows"
-msgstr ""
-
-#: src/taskbar.c:662
-msgid "Close window"
-msgstr ""
-
-#: src/taskbar.c:737
-msgid "Show the Desktop"
-msgstr ""
-
-#: src/taskbar.c:739 apps/cpl/admin.c:18 apps/cpl/hotkeys_page.c:22 apps/taskmgr/apps.c:321 apps/taskmgr/procs.c:372
-msgid "Task Manager"
-msgstr ""
-
-#: src/taskbar.c:740 apps/cpl/controllers.c:383 apps/cpl/sounds.c:832 apps/cpl/users.c:866 apps/explorer/desktop.c:1422 apps/explorer/desktop.c:1465 apps/explorer/menus.c:393 apps/explorer/menus.c:399 apps/explorer/menus.c:448 apps/explorer/menus.c:458 apps/explorer/menus.c:508 apps/explorer/menus.c:517 apps/explorer/menus.c:578 apps/explorer/props.c:225 apps/explorer/props.c:227 apps/explorer/props.c:229 apps/explorer/props.c:231 apps/explorer/props.c:239 apps/explorer/props.c:248 daemons/connections/bluetooth.c:644 daemons/connections/network.c:1056 daemons/connections/network.c:1110 daemons/connections/wireless.c:398 daemons/connections/wireless.c:589 apps/media/player.c:947 apps/media/player.c:1059 apps/media/player.c:1116 apps/media/viewer.c:830 apps/disks/main.c:1246 apps/devices/main.c:1173 apps/devices/main.c:1203 apps/services/main.c:647 apps/events/main.c:599 apps/events/main.c:612
-msgid "Properties"
-msgstr ""
-
-#: src/taskbar.c:760 apps/cpl/desktop_pages.c:381 apps/explorer/desktop.c:329 common/browse.c:389
-msgid "My Documents"
-msgstr ""
-
-#: src/taskbar.c:861 src/taskbar.c:931 apps/cpl/looks.c:512 apps/programs/main.c:856
-msgid "Programs"
-msgstr ""
-
-#: src/taskbar.c:878 src/taskbar.c:916 apps/cpl/main.c:77 apps/cpl/main.c:228
-msgid "Control Panel"
-msgstr ""
-
-#: src/taskbar.c:888 src/taskbar.c:933 src/userdirs.c:19
-msgid "Documents"
-msgstr ""
-
-#: src/taskbar.c:890
-msgid "No items match your search."
-msgstr ""
-
-#: src/taskbar.c:912
-#, c-format
-msgid "Log Off %s..."
-msgstr ""
-
-#: src/taskbar.c:918 apps/cpl/power.c:123 apps/cpl/power.c:131 apps/cpl/power.c:370 apps/cpl/power.c:384 common/applets.h:21
-msgid "Power Options"
-msgstr ""
-
-#: src/taskbar.c:920
-msgid "Taskbar and Start Menu..."
-msgstr ""
-
-#: src/taskbar.c:926
-msgid "Files"
-msgstr ""
-
-#: src/taskbar.c:928 common/folderopts.c:399
-msgid "Terminal"
-msgstr ""
-
-#: src/taskbar.c:937 apps/cpl/hotkeys_page.c:19
-msgid "Run..."
-msgstr ""
-
-#: src/taskbar.c:942
-msgid "Shut Down..."
-msgstr ""
-
-#: src/taskbar.c:1673
+#: src/taskbar_input.c:297
 msgid "Show desktop"
 msgstr ""
 
-#: src/taskbar.c:1693
+#: src/taskbar_input.c:317
 #, c-format
 msgid "%s (%d window)"
 msgid_plural "%s (%d windows)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/userdirs.c:18 apps/cpl/taskbar.c:517 apps/explorer/desktop.c:130 apps/explorer/desktop.c:760 apps/explorer/desktop.c:845 apps/explorer/desktop.c:859 apps/explorer/desktop.c:870 apps/explorer/desktop.c:887 apps/explorer/desktop.c:958 apps/explorer/desktop.c:1058 apps/explorer/desktop.c:1075 apps/explorer/desktop.c:1555 apps/explorer/desktop.c:1933 apps/sysinfo/main.c:209 apps/sysinfo/main.c:233 common/browse.c:387
+#: src/taskbar_menus.c:41
+msgid "Unpin from taskbar"
+msgstr ""
+
+#: src/taskbar_menus.c:41
+msgid "Pin to taskbar"
+msgstr ""
+
+#: src/taskbar_menus.c:42
+msgid "Remove from Quick Launch"
+msgstr ""
+
+#: src/taskbar_menus.c:42
+msgid "Add to Quick Launch"
+msgstr ""
+
+#: src/taskbar_menus.c:89 apps/explorer/menus.c:475
+msgid "Desktop (create shortcut)"
+msgstr ""
+
+#: src/taskbar_menus.c:90 apps/explorer/desktop_input.c:258 apps/explorer/menus.c:385 apps/explorer/menus.c:398 apps/explorer/menus.c:445 apps/explorer/menus.c:481 apps/explorer/menus.c:546 apps/explorer/menus.c:551 apps/explorer/menus.c:559 daemons/connections/wireless.c:237 apps/archive/main.c:689 apps/archive/main.c:765 apps/disks/main.c:1225 apps/pdf/main.c:792 apps/pdf/main.c:879 common/browse.c:305 common/browse.c:455 common/browse_list.c:591 common/browse_ops.c:426 common/browse_ops.c:527
+msgid "Open"
+msgstr ""
+
+#: src/taskbar_menus.c:91 apps/explorer/menus.c:499
+msgid "Send To"
+msgstr ""
+
+#: src/taskbar_menus.c:219 src/winmenu.c:177 apps/taskmgr/procs.c:400 apps/taskmgr/procs.c:448 apps/taskmgr/procs.c:449
+msgid "End Process"
+msgstr ""
+
+#: src/taskbar_menus.c:220
+msgid "Close all windows"
+msgstr ""
+
+#: src/taskbar_menus.c:220
+msgid "Close window"
+msgstr ""
+
+#: src/taskbar_menus.c:293
+msgid "Show the Desktop"
+msgstr ""
+
+#: src/taskbar_menus.c:295 apps/cpl/admin.c:18 apps/cpl/hotkeys_page.c:22 apps/taskmgr/apps.c:321 apps/taskmgr/procs.c:372
+msgid "Task Manager"
+msgstr ""
+
+#: src/taskbar_menus.c:296 apps/cpl/controllers.c:383 apps/cpl/sounds.c:832 apps/cpl/users.c:866 apps/explorer/desktop_input.c:243 apps/explorer/desktop_input.c:286 apps/explorer/menus.c:393 apps/explorer/menus.c:399 apps/explorer/menus.c:448 apps/explorer/menus.c:458 apps/explorer/menus.c:508 apps/explorer/menus.c:517 apps/explorer/menus.c:578 apps/explorer/props.c:225 apps/explorer/props.c:227 apps/explorer/props.c:229 apps/explorer/props.c:231 apps/explorer/props.c:239 apps/explorer/props.c:248 daemons/connections/bluetooth.c:644 daemons/connections/network.c:1056 daemons/connections/network.c:1110 daemons/connections/wireless.c:398 daemons/connections/wireless.c:589 apps/media/player.c:947 apps/media/player.c:1059 apps/media/player.c:1116 apps/media/viewer.c:830 apps/disks/main.c:1246 apps/devices/main.c:1173 apps/devices/main.c:1203 apps/services/main.c:647 apps/events/main.c:599 apps/events/main.c:612
+msgid "Properties"
+msgstr ""
+
+#: src/taskbar_menus.c:316 apps/cpl/desktop_pages.c:381 apps/explorer/desktop.c:298 common/browse_bars.c:204
+msgid "My Documents"
+msgstr ""
+
+#: src/taskbar_menus.c:417 src/taskbar_menus.c:487 apps/cpl/looks.c:512 apps/programs/main.c:856
+msgid "Programs"
+msgstr ""
+
+#: src/taskbar_menus.c:434 src/taskbar_menus.c:472 apps/cpl/main.c:77 apps/cpl/main.c:228
+msgid "Control Panel"
+msgstr ""
+
+#: src/taskbar_menus.c:444 src/taskbar_menus.c:489 src/userdirs.c:19
+msgid "Documents"
+msgstr ""
+
+#: src/taskbar_menus.c:446
+msgid "No items match your search."
+msgstr ""
+
+#: src/taskbar_menus.c:468
+#, c-format
+msgid "Log Off %s..."
+msgstr ""
+
+#: src/taskbar_menus.c:474 apps/cpl/power.c:123 apps/cpl/power.c:131 apps/cpl/power.c:370 apps/cpl/power.c:384 common/applets.h:21
+msgid "Power Options"
+msgstr ""
+
+#: src/taskbar_menus.c:476
+msgid "Taskbar and Start Menu..."
+msgstr ""
+
+#: src/taskbar_menus.c:482
+msgid "Files"
+msgstr ""
+
+#: src/taskbar_menus.c:484 common/folderopts.c:399
+msgid "Terminal"
+msgstr ""
+
+#: src/taskbar_menus.c:493 apps/cpl/hotkeys_page.c:19
+msgid "Run..."
+msgstr ""
+
+#: src/taskbar_menus.c:498
+msgid "Shut Down..."
+msgstr ""
+
+#: src/userdirs.c:18 apps/cpl/taskbar.c:517 apps/explorer/desktop.c:96 apps/explorer/desktop.c:506 apps/explorer/desktop_input.c:376 apps/explorer/desktop_ops.c:89 apps/explorer/desktop_ops.c:174 apps/explorer/desktop_ops.c:188 apps/explorer/desktop_ops.c:199 apps/explorer/desktop_ops.c:216 apps/explorer/desktop_ops.c:287 apps/explorer/desktop_ops.c:387 apps/explorer/desktop_ops.c:404 apps/sysinfo/main.c:209 apps/sysinfo/main.c:233 common/browse_bars.c:202
 msgid "Desktop"
 msgstr ""
 
-#: src/userdirs.c:18 common/browse.c:393
+#: src/userdirs.c:18 common/browse_bars.c:208
 msgid "Downloads"
 msgstr ""
 
@@ -225,11 +225,11 @@ msgstr ""
 msgid "Public"
 msgstr ""
 
-#: src/userdirs.c:19 common/browse.c:397 common/folderopts.c:39
+#: src/userdirs.c:19 common/browse_bars.c:212 common/folderopts.c:39
 msgid "Music"
 msgstr ""
 
-#: src/userdirs.c:20 common/browse.c:395 common/folderopts.c:33
+#: src/userdirs.c:20 common/browse_bars.c:210 common/folderopts.c:33
 msgid "Pictures"
 msgstr ""
 
@@ -245,7 +245,7 @@ msgstr ""
 msgid "Move"
 msgstr ""
 
-#: src/winmenu.c:154 apps/cpl/advdisplay.c:707 apps/cpl/printers.c:541 apps/explorer/main.c:458 apps/explorer/main.c:459 apps/explorer/main.c:461 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/cleanup/main.c:607 apps/sysinfo/main.c:456 apps/sysinfo/main.c:888 apps/sysinfo/main.c:923 apps/programs/main.c:266 apps/programs/main.c:268 apps/programs/main.c:1514 common/browse.c:1818 common/browse.c:2097
+#: src/winmenu.c:154 apps/cpl/advdisplay.c:707 apps/cpl/printers.c:541 apps/explorer/main.c:458 apps/explorer/main.c:459 apps/explorer/main.c:461 apps/media/viewer.c:918 apps/archive/main.c:778 apps/cleanup/main.c:607 apps/sysinfo/main.c:456 apps/sysinfo/main.c:888 apps/sysinfo/main.c:923 apps/programs/main.c:266 apps/programs/main.c:268 apps/programs/main.c:1514 common/browse.c:290 common/browse_ops.c:520
 msgid "Size"
 msgstr ""
 
@@ -389,7 +389,7 @@ msgstr ""
 msgid "Option:"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:275 daemons/connections/netprops.c:1529 daemons/connections/netprops.c:1711 daemons/connections/netprops.c:1721
+#: apps/cpl/advdisplay.c:275 daemons/connections/netprops_adapter.c:302 daemons/connections/netprops_vpn.c:174 daemons/connections/netprops_vpn.c:184
 msgid "Value:"
 msgstr ""
 
@@ -409,15 +409,15 @@ msgstr ""
 msgid "Setting:"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:306 apps/cpl/eventsounds.c:212 apps/cpl/eventsounds.c:220 apps/cpl/printers.c:529 daemons/connections/netprops.c:664 daemons/connections/netprops.c:1266 daemons/connections/netprops.c:1270 daemons/connections/netprops.c:1276 apps/paint/main.c:906 apps/programs/run.c:266
+#: apps/cpl/advdisplay.c:306 apps/cpl/eventsounds.c:212 apps/cpl/eventsounds.c:220 apps/cpl/printers.c:529 daemons/connections/netprops_adapter.c:39 daemons/connections/netprops_adapter.c:43 daemons/connections/netprops_adapter.c:49 daemons/connections/netprops_ip.c:471 apps/paint/main.c:906 apps/programs/run.c:266
 msgid "Default"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:306 apps/cpl/system.c:285 daemons/connections/netprops.c:1276 apps/sysinfo/main.c:261 apps/welcome/main.c:71 apps/welcome/main.c:72
+#: apps/cpl/advdisplay.c:306 apps/cpl/system.c:285 daemons/connections/netprops_adapter.c:49 apps/sysinfo/main.c:261 apps/welcome/main.c:71 apps/welcome/main.c:72
 msgid "On"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:306 apps/cpl/controllers.c:175 apps/cpl/controllers.c:305 apps/cpl/graphics.c:499 apps/cpl/graphics.c:499 apps/cpl/graphics.c:512 apps/cpl/graphics.c:555 apps/cpl/graphics.c:558 apps/cpl/mouse.c:109 apps/cpl/padservice.c:546 apps/cpl/system.c:285 daemons/connections/netprops.c:664 daemons/connections/netprops.c:1270 daemons/connections/netprops.c:1276 apps/media/player.c:1018 apps/firewall/main.c:629 apps/sysinfo/main.c:261 apps/welcome/main.c:71 apps/welcome/main.c:72
+#: apps/cpl/advdisplay.c:306 apps/cpl/controllers.c:175 apps/cpl/controllers.c:305 apps/cpl/graphics.c:499 apps/cpl/graphics.c:499 apps/cpl/graphics.c:512 apps/cpl/graphics.c:555 apps/cpl/graphics.c:558 apps/cpl/mouse.c:109 apps/cpl/padservice.c:546 apps/cpl/system.c:285 daemons/connections/netprops_adapter.c:43 daemons/connections/netprops_adapter.c:49 daemons/connections/netprops_ip.c:471 apps/media/player.c:1018 apps/firewall/main.c:629 apps/sysinfo/main.c:261 apps/welcome/main.c:71 apps/welcome/main.c:72
 msgid "Off"
 msgstr ""
 
@@ -506,7 +506,7 @@ msgstr ""
 msgid "No more resolutions can be added. Remove one first."
 msgstr ""
 
-#: apps/cpl/advdisplay.c:650 apps/cpl/advdisplay.c:674 apps/cpl/advdisplay.c:799 apps/cpl/controllers.c:216 apps/cpl/desktop_pages.c:348 apps/cpl/desktop_pages.c:471 apps/cpl/desktop_pages.c:746 apps/cpl/desktop_pages.c:836 apps/cpl/display.c:433 apps/cpl/eventsounds.c:243 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:391 apps/cpl/keyboard.c:482 apps/cpl/looks.c:421 apps/cpl/mouse.c:502 apps/cpl/padservice.c:833 apps/cpl/power.c:370 apps/cpl/sounds.c:736 apps/cpl/taskbar.c:364 apps/explorer/desktop.c:130 daemons/connections/main.c:331
+#: apps/cpl/advdisplay.c:650 apps/cpl/advdisplay.c:674 apps/cpl/advdisplay.c:799 apps/cpl/controllers.c:216 apps/cpl/desktop_pages.c:348 apps/cpl/desktop_pages.c:471 apps/cpl/desktop_pages.c:746 apps/cpl/desktop_pages.c:836 apps/cpl/display.c:433 apps/cpl/eventsounds.c:243 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:391 apps/cpl/keyboard.c:482 apps/cpl/looks.c:421 apps/cpl/mouse.c:502 apps/cpl/padservice.c:833 apps/cpl/power.c:370 apps/cpl/sounds.c:736 apps/cpl/taskbar.c:364 apps/explorer/desktop.c:96 daemons/connections/main.c:331
 msgid ""
 "The settings couldn't be saved.\n"
 "Check that ~/.config/deskpad can be written to."
@@ -524,7 +524,7 @@ msgstr ""
 msgid "Custom resolutions"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:707 apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:458 apps/explorer/main.c:459 apps/explorer/main.c:460 apps/explorer/main.c:461 apps/explorer/network.c:442 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/netprops.c:1713 daemons/connections/netprops.c:1723 daemons/connections/network.c:1099 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/cleanup/main.c:607 apps/services/main.c:776 apps/sysinfo/main.c:339 apps/sysinfo/main.c:404 apps/sysinfo/main.c:493 apps/sysinfo/main.c:534 apps/sysinfo/main.c:559 apps/sysinfo/main.c:577 apps/clock/main.c:841 apps/programs/main.c:1514 apps/programs/main.c:1550 common/browse.c:1817 common/browse.c:2097
+#: apps/cpl/advdisplay.c:707 apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:458 apps/explorer/main.c:459 apps/explorer/main.c:460 apps/explorer/main.c:461 apps/explorer/network.c:442 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/netprops_vpn.c:176 daemons/connections/netprops_vpn.c:186 daemons/connections/network.c:1099 apps/media/viewer.c:918 apps/archive/main.c:778 apps/cleanup/main.c:607 apps/services/main.c:776 apps/sysinfo/main.c:339 apps/sysinfo/main.c:404 apps/sysinfo/main.c:493 apps/sysinfo/main.c:534 apps/sysinfo/main.c:559 apps/sysinfo/main.c:577 apps/clock/main.c:841 apps/programs/main.c:1514 apps/programs/main.c:1550 common/browse.c:290 common/browse_ops.c:519
 msgid "Name"
 msgstr ""
 
@@ -532,7 +532,7 @@ msgstr ""
 msgid "Refresh rate"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:710 apps/cpl/hotkeys_page.c:350 apps/cpl/keyboard.c:590 apps/cpl/printers.c:318 apps/cpl/printers.c:555 apps/cpl/taskbar.c:501 apps/cpl/taskbar.c:532 apps/cpl/users.c:865 apps/explorer/network.c:447 daemons/connections/bluetooth.c:640 daemons/connections/form.c:289 daemons/connections/wireless.c:587 apps/media/player.c:1235 apps/media/player.c:1239 apps/archive/main.c:1580 apps/security/main.c:668 apps/security/main.c:1202 apps/programs/main.c:315 apps/programs/main.c:363 apps/programs/main.c:1149 apps/programs/main.c:1176 apps/programs/main.c:1202
+#: apps/cpl/advdisplay.c:710 apps/cpl/hotkeys_page.c:350 apps/cpl/keyboard.c:590 apps/cpl/printers.c:318 apps/cpl/printers.c:555 apps/cpl/taskbar.c:501 apps/cpl/taskbar.c:532 apps/cpl/users.c:865 apps/explorer/network.c:447 daemons/connections/bluetooth.c:640 daemons/connections/form.c:289 daemons/connections/wireless.c:587 apps/media/player.c:1235 apps/media/player.c:1239 apps/archive/newarc.c:336 apps/security/main.c:668 apps/security/main.c:1202 apps/programs/main.c:315 apps/programs/main.c:363 apps/programs/main.c:1149 apps/programs/main.c:1176 apps/programs/main.c:1202
 msgid "Remove"
 msgstr ""
 
@@ -580,7 +580,7 @@ msgstr ""
 msgid "Modeline:"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:737 apps/cpl/graphics.c:294 apps/cpl/graphics.c:343 apps/cpl/printers.c:459 apps/cpl/regional.c:516 apps/cpl/taskbar.c:500 apps/cpl/taskbar.c:531 apps/archive/main.c:1139 apps/archive/main.c:1149 apps/archive/main.c:1151 apps/archive/main.c:1154 apps/archive/main.c:1800
+#: apps/cpl/advdisplay.c:737 apps/cpl/graphics.c:294 apps/cpl/graphics.c:343 apps/cpl/printers.c:459 apps/cpl/regional.c:516 apps/cpl/taskbar.c:500 apps/cpl/taskbar.c:531 apps/archive/edit.c:146 apps/archive/edit.c:156 apps/archive/edit.c:158 apps/archive/edit.c:161 apps/archive/main.c:765
 msgid "Add"
 msgstr ""
 
@@ -916,12 +916,12 @@ msgstr ""
 msgid "Game Controllers"
 msgstr ""
 
-#: apps/cpl/controllers.c:238 apps/cpl/sounds.c:677 apps/cpl/users.c:697 apps/explorer/driveprops.c:170 apps/explorer/props.c:324 daemons/connections/netprops.c:2688 apps/disks/main.c:1164 apps/devices/main.c:1019 apps/services/main.c:507
+#: apps/cpl/controllers.c:238 apps/cpl/sounds.c:677 apps/cpl/users.c:697 apps/explorer/driveprops.c:170 apps/explorer/props.c:324 daemons/connections/netprops.c:420 apps/disks/main.c:1164 apps/devices/main.c:1019 apps/services/main.c:507
 #, c-format
 msgid "%s Properties"
 msgstr ""
 
-#: apps/cpl/controllers.c:239 apps/archive/main.c:1025 apps/archive/main.c:1028 apps/archive/main.c:1031 apps/archive/main.c:1041 apps/archive/main.c:1044 apps/archive/main.c:1800
+#: apps/cpl/controllers.c:239 apps/archive/edit.c:32 apps/archive/edit.c:35 apps/archive/edit.c:38 apps/archive/edit.c:48 apps/archive/edit.c:51 apps/archive/main.c:765
 msgid "Test"
 msgstr ""
 
@@ -1006,7 +1006,7 @@ msgstr ""
 msgid "These are used for every DualShock 4 and DualSense, and put back whenever one connects."
 msgstr ""
 
-#: apps/cpl/controllers.c:361 apps/cpl/regional.c:543 apps/cpl/system.c:335 apps/cpl/taskbar.c:386 apps/cpl/users.c:698 apps/explorer/driveprops.c:171 apps/explorer/props.c:321 daemons/connections/netprops.c:2668 apps/firewall/main.c:577 apps/devices/main.c:1020 apps/services/main.c:508
+#: apps/cpl/controllers.c:361 apps/cpl/regional.c:543 apps/cpl/system.c:335 apps/cpl/taskbar.c:386 apps/cpl/users.c:698 apps/explorer/driveprops.c:171 apps/explorer/props.c:321 daemons/connections/netprops.c:400 apps/firewall/main.c:577 apps/devices/main.c:1020 apps/services/main.c:508
 msgid "General"
 msgstr ""
 
@@ -1018,7 +1018,7 @@ msgstr ""
 msgid "Triggers"
 msgstr ""
 
-#: apps/cpl/controllers.c:361 apps/cpl/power.c:500 apps/cpl/taskbar.c:386 daemons/connections/netprops.c:2685 apps/firewall/main.c:577
+#: apps/cpl/controllers.c:361 apps/cpl/power.c:500 apps/cpl/taskbar.c:386 daemons/connections/netprops.c:417 apps/firewall/main.c:577
 msgid "Advanced"
 msgstr ""
 
@@ -1042,7 +1042,7 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: apps/cpl/controllers.c:381 apps/cpl/printers.c:559 apps/cpl/tasks.c:523 apps/explorer/desktop.c:1415 apps/explorer/menus.c:415 apps/explorer/menus.c:451 apps/explorer/menus.c:511 apps/explorer/menus.c:514 daemons/connections/wireless.c:402 apps/disks/smart.c:567 apps/firewall/main.c:581 common/browse.c:1841
+#: apps/cpl/controllers.c:381 apps/cpl/printers.c:559 apps/cpl/tasks.c:523 apps/explorer/desktop_input.c:236 apps/explorer/menus.c:415 apps/explorer/menus.c:451 apps/explorer/menus.c:511 apps/explorer/menus.c:514 daemons/connections/wireless.c:402 apps/disks/smart.c:567 apps/firewall/main.c:581 common/browse_ops.c:543
 msgid "Refresh"
 msgstr ""
 
@@ -1198,11 +1198,11 @@ msgstr ""
 msgid "Desktop icons"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:382 apps/explorer/bars.c:31 apps/explorer/bars.c:98 apps/explorer/desktop.c:331 apps/explorer/find.c:51 apps/explorer/find.c:74 apps/explorer/main.c:101 apps/explorer/main.c:448 apps/explorer/main.c:541 apps/explorer/menus.c:421 apps/explorer/tabs.c:176 apps/explorer/tree.c:349 common/browse.c:398 common/browse.c:900 common/browse.c:1244 common/browse.c:1716
+#: apps/cpl/desktop_pages.c:382 apps/explorer/bars.c:31 apps/explorer/bars.c:98 apps/explorer/desktop.c:300 apps/explorer/find.c:51 apps/explorer/find.c:74 apps/explorer/main.c:101 apps/explorer/main.c:448 apps/explorer/main.c:541 apps/explorer/menus.c:421 apps/explorer/tabs.c:176 apps/explorer/tree.c:349 common/browse_bars.c:213 common/browse_list.c:231 common/browse_list.c:575 common/browse_ops.c:418
 msgid "My Computer"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:383 apps/explorer/desktop.c:333 apps/explorer/desktop.c:793
+#: apps/cpl/desktop_pages.c:383 apps/explorer/desktop.c:302 apps/explorer/desktop_ops.c:122
 msgid "Recycle Bin"
 msgstr ""
 
@@ -1210,15 +1210,15 @@ msgstr ""
 msgid "Arrangement"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:385 apps/explorer/desktop.c:1403
+#: apps/cpl/desktop_pages.c:385 apps/explorer/desktop_input.c:224
 msgid "Show Desktop Icons"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:386 apps/explorer/desktop.c:1401
+#: apps/cpl/desktop_pages.c:386 apps/explorer/desktop_input.c:222
 msgid "Auto Arrange"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:387 apps/explorer/desktop.c:1402
+#: apps/cpl/desktop_pages.c:387 apps/explorer/desktop_input.c:223
 msgid "Align to Grid"
 msgstr ""
 
@@ -1388,11 +1388,11 @@ msgstr ""
 msgid "Monitor Settings"
 msgstr ""
 
-#: apps/cpl/display.c:389 apps/cpl/graphics.c:370 apps/cpl/padservice.c:368 apps/cpl/printers.c:212 apps/cpl/taskbar.c:111 apps/cpl/taskbar.c:111 apps/explorer/desktop.c:785 apps/explorer/desktop.c:803 apps/explorer/main.c:702 apps/explorer/ops.c:182 apps/explorer/ops.c:218 daemons/connections/bluetooth.c:384 daemons/connections/bluetooth.c:577 daemons/connections/bluetooth.c:588 daemons/connections/netprops.c:968 daemons/connections/network.c:967 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:715 apps/archive/main.c:1115 apps/archive/main.c:1485 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:220 apps/recorder/main.c:335 apps/recorder/main.c:374 apps/clock/main.c:512 apps/programs/run.c:211 common/browse.c:1504 common/browse.c:1621 common/ui_dialog.c:235
+#: apps/cpl/display.c:389 apps/cpl/graphics.c:370 apps/cpl/padservice.c:368 apps/cpl/printers.c:212 apps/cpl/taskbar.c:111 apps/cpl/taskbar.c:111 apps/explorer/desktop_ops.c:114 apps/explorer/desktop_ops.c:132 apps/explorer/main.c:702 apps/explorer/ops.c:182 apps/explorer/ops.c:218 daemons/connections/bluetooth.c:384 daemons/connections/bluetooth.c:577 daemons/connections/bluetooth.c:588 daemons/connections/netprops_general.c:221 daemons/connections/network.c:967 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:715 apps/archive/edit.c:122 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:220 apps/recorder/main.c:335 apps/recorder/main.c:374 apps/clock/main.c:512 apps/programs/run.c:211 common/browse_ops.c:209 common/browse_ops.c:323 common/ui_dialog.c:235
 msgid "Yes"
 msgstr ""
 
-#: apps/cpl/display.c:390 apps/cpl/graphics.c:370 apps/cpl/padservice.c:368 apps/cpl/padservice.c:463 apps/explorer/desktop.c:785 apps/explorer/desktop.c:803 apps/explorer/main.c:702 apps/explorer/ops.c:182 apps/explorer/ops.c:218 daemons/connections/bluetooth.c:387 daemons/connections/bluetooth.c:577 daemons/connections/bluetooth.c:588 daemons/connections/netprops.c:968 daemons/connections/network.c:967 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:718 apps/archive/main.c:1115 apps/archive/main.c:1485 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:221 apps/recorder/main.c:335 apps/recorder/main.c:374 apps/clock/main.c:512 apps/programs/run.c:214 common/browse.c:1504 common/browse.c:1621 common/ui_dialog.c:235
+#: apps/cpl/display.c:390 apps/cpl/graphics.c:370 apps/cpl/padservice.c:368 apps/cpl/padservice.c:463 apps/explorer/desktop_ops.c:114 apps/explorer/desktop_ops.c:132 apps/explorer/main.c:702 apps/explorer/ops.c:182 apps/explorer/ops.c:218 daemons/connections/bluetooth.c:387 daemons/connections/bluetooth.c:577 daemons/connections/bluetooth.c:588 daemons/connections/netprops_general.c:221 daemons/connections/network.c:967 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:718 apps/archive/edit.c:122 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:221 apps/recorder/main.c:335 apps/recorder/main.c:374 apps/clock/main.c:512 apps/programs/run.c:214 common/browse_ops.c:209 common/browse_ops.c:323 common/ui_dialog.c:235
 msgid "No"
 msgstr ""
 
@@ -1495,7 +1495,7 @@ msgstr ""
 msgid "For every display (this X server has no setting for each). Open programs may need restarting."
 msgstr ""
 
-#: apps/cpl/display.c:644 apps/cpl/sounds.c:795 daemons/connections/netprops.c:751
+#: apps/cpl/display.c:644 apps/cpl/sounds.c:795 daemons/connections/netprops_ip.c:558
 msgid "Advanced..."
 msgstr ""
 
@@ -1630,7 +1630,7 @@ msgstr ""
 msgid "pkexec (polkit) is needed for this, and it isn't installed."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:279 apps/archive/main.c:340
+#: apps/cpl/edidoverride.c:279 apps/archive/main.c:324
 msgid "Working..."
 msgstr ""
 
@@ -1681,7 +1681,7 @@ msgstr ""
 msgid "Native mode:"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:381 apps/shot/editor.c:32 apps/notepad/main.c:584 common/browse.c:2112
+#: apps/cpl/edidoverride.c:381 apps/shot/editor.c:32 apps/notepad/main.c:584 common/browse.c:305
 msgid "Save"
 msgstr ""
 
@@ -1717,7 +1717,7 @@ msgstr ""
 msgid "Sound"
 msgstr ""
 
-#: apps/cpl/eventsounds.c:202 apps/cpl/graphics.c:341 apps/cpl/graphics.c:473 apps/cpl/padservice.c:300 apps/cpl/sounds.c:683 apps/explorer/network.c:434 daemons/connections/netprops.c:1711 daemons/connections/netprops.c:1721 apps/clock/main.c:448
+#: apps/cpl/eventsounds.c:202 apps/cpl/graphics.c:341 apps/cpl/graphics.c:473 apps/cpl/padservice.c:300 apps/cpl/sounds.c:683 apps/explorer/network.c:434 daemons/connections/netprops_vpn.c:174 daemons/connections/netprops_vpn.c:184 apps/clock/main.c:448
 msgid "Name:"
 msgstr ""
 
@@ -1827,7 +1827,7 @@ msgstr ""
 msgid "Add Program..."
 msgstr ""
 
-#: apps/cpl/graphics.c:457 apps/cpl/padservice.c:376 apps/cpl/tasks.c:268 apps/cpl/tasks.c:521 apps/explorer/desktop.c:1461 apps/explorer/menus.c:392 apps/explorer/menus.c:399 apps/explorer/menus.c:457 apps/explorer/menus.c:505 daemons/connections/network.c:1054 daemons/connections/network.c:1112 apps/archive/main.c:1096 apps/archive/main.c:1098 apps/archive/main.c:1101 apps/archive/main.c:1115 apps/archive/main.c:1727 apps/archive/main.c:1800 apps/firewall/main.c:621 apps/clipboard/main.c:502 apps/notes/main.c:267 apps/recorder/main.c:399 apps/clock/main.c:853 common/browse.c:1491 common/browse.c:1830
+#: apps/cpl/graphics.c:457 apps/cpl/padservice.c:376 apps/cpl/tasks.c:268 apps/cpl/tasks.c:521 apps/explorer/desktop_input.c:282 apps/explorer/menus.c:392 apps/explorer/menus.c:399 apps/explorer/menus.c:457 apps/explorer/menus.c:505 daemons/connections/network.c:1054 daemons/connections/network.c:1112 apps/archive/edit.c:103 apps/archive/edit.c:105 apps/archive/edit.c:108 apps/archive/edit.c:122 apps/archive/main.c:692 apps/archive/main.c:765 apps/firewall/main.c:621 apps/clipboard/main.c:502 apps/notes/main.c:267 apps/recorder/main.c:399 apps/clock/main.c:853 common/browse_ops.c:196 common/browse_ops.c:532
 msgid "Delete"
 msgstr ""
 
@@ -2147,7 +2147,7 @@ msgstr ""
 msgid "Close current desktop"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:62 apps/cpl/keyboard.c:602 apps/cpl/keyboard.c:604 daemons/connections/netprops.c:2280 apps/pdf/main.c:502 apps/pdf/main.c:503
+#: apps/cpl/hotkeys_page.c:62 apps/cpl/keyboard.c:602 apps/cpl/keyboard.c:604 daemons/connections/netprops_bridge.c:229 apps/pdf/main.c:502 apps/pdf/main.c:503
 msgid "(none)"
 msgstr ""
 
@@ -2210,7 +2210,7 @@ msgstr ""
 msgid "Change Key Sequence..."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:348 apps/cpl/keyboard.c:562 apps/cpl/looks.c:26 daemons/connections/netprops.c:1279 apps/media/player.c:1072 apps/shot/main.c:372 apps/disks/main.c:1175 apps/devices/main.c:1082 apps/sysinfo/main.c:342
+#: apps/cpl/hotkeys_page.c:348 apps/cpl/keyboard.c:562 apps/cpl/looks.c:26 daemons/connections/netprops_adapter.c:52 apps/media/player.c:1072 apps/shot/main.c:372 apps/disks/main.c:1175 apps/devices/main.c:1082 apps/sysinfo/main.c:342
 msgid "None"
 msgstr ""
 
@@ -2282,7 +2282,7 @@ msgstr ""
 msgid "Slow"
 msgstr ""
 
-#: apps/cpl/keyboard.c:549 apps/cpl/keyboard.c:564 apps/cpl/mouse.c:153 apps/cpl/mouse.c:251 apps/archive/main.c:1562
+#: apps/cpl/keyboard.c:549 apps/cpl/keyboard.c:564 apps/cpl/mouse.c:153 apps/cpl/mouse.c:251 apps/archive/newarc.c:318
 msgid "Fast"
 msgstr ""
 
@@ -2338,7 +2338,7 @@ msgstr ""
 msgid "Devices:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:458 apps/explorer/main.c:460 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/network.c:1099 apps/taskmgr/perf.c:431 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/disks/main.c:1354 apps/events/main.c:750 apps/sysinfo/main.c:890 apps/sysinfo/main.c:925 common/browse.c:1819 common/browse.c:2097
+#: apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:458 apps/explorer/main.c:460 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/network.c:1099 apps/taskmgr/perf.c:431 apps/media/viewer.c:918 apps/archive/main.c:778 apps/disks/main.c:1354 apps/events/main.c:750 apps/sysinfo/main.c:890 apps/sysinfo/main.c:925 common/browse.c:290 common/browse_ops.c:521
 msgid "Type"
 msgstr ""
 
@@ -2539,7 +2539,7 @@ msgstr ""
 msgid "Size:"
 msgstr ""
 
-#: apps/cpl/mouse.c:359 apps/cpl/padservice.c:603 apps/taskmgr/main.c:506 apps/taskmgr/procs.c:397 apps/archive/main.c:1562
+#: apps/cpl/mouse.c:359 apps/cpl/padservice.c:603 apps/taskmgr/main.c:506 apps/taskmgr/procs.c:397 apps/archive/newarc.c:318
 msgid "Normal"
 msgstr ""
 
@@ -2703,7 +2703,7 @@ msgstr ""
 msgid "Share / Create"
 msgstr ""
 
-#: apps/cpl/padservice.c:30 apps/cpl/power.c:586 daemons/volume/mixer.c:296 daemons/connections/netprops.c:2674 apps/taskmgr/main.c:683
+#: apps/cpl/padservice.c:30 apps/cpl/power.c:586 daemons/volume/mixer.c:296 daemons/connections/netprops.c:406 apps/taskmgr/main.c:683
 msgid "Options"
 msgstr ""
 
@@ -4610,7 +4610,7 @@ msgstr ""
 msgid "Type the name and password for the new user."
 msgstr ""
 
-#: apps/cpl/users.c:411 apps/cpl/users.c:707 daemons/polkit/main.c:409 daemons/polkit/main.c:413 daemons/lock/main.c:361 daemons/lock/main.c:363 daemons/connections/iwd.c:405 daemons/connections/netprops.c:1649 daemons/connections/netprops.c:1915 daemons/connections/netprops.c:1984
+#: apps/cpl/users.c:411 apps/cpl/users.c:707 daemons/polkit/main.c:409 daemons/polkit/main.c:413 daemons/lock/main.c:361 daemons/lock/main.c:363 daemons/connections/iwd.c:405 daemons/connections/netprops_vpn.c:111 daemons/connections/netprops_vpn.c:378 daemons/connections/netprops_vpn.c:447
 msgid "User name:"
 msgstr ""
 
@@ -4618,7 +4618,7 @@ msgstr ""
 msgid "Full name:"
 msgstr ""
 
-#: apps/cpl/users.c:413 daemons/polkit/main.c:218 daemons/polkit/main.c:410 daemons/polkit/main.c:411 daemons/polkit/main.c:430 daemons/lock/main.c:361 daemons/lock/main.c:366 daemons/connections/agent.c:399 daemons/connections/agent.c:472 daemons/connections/agent.c:484 daemons/connections/iwd.c:406 daemons/connections/iwd.c:410 daemons/connections/netprops.c:817 daemons/connections/netprops.c:856 daemons/connections/netprops.c:1649 daemons/connections/netprops.c:1915 daemons/connections/netprops.c:1984 apps/archive/main.c:1565
+#: apps/cpl/users.c:413 daemons/polkit/main.c:218 daemons/polkit/main.c:410 daemons/polkit/main.c:411 daemons/polkit/main.c:430 daemons/lock/main.c:361 daemons/lock/main.c:366 daemons/connections/agent.c:399 daemons/connections/agent.c:472 daemons/connections/agent.c:484 daemons/connections/iwd.c:406 daemons/connections/iwd.c:410 daemons/connections/netprops_general.c:69 daemons/connections/netprops_general.c:108 daemons/connections/netprops_vpn.c:111 daemons/connections/netprops_vpn.c:378 daemons/connections/netprops_vpn.c:447 apps/archive/newarc.c:321
 msgid "Password:"
 msgstr ""
 
@@ -5233,96 +5233,188 @@ msgstr ""
 msgid "Free space: %s GB"
 msgstr ""
 
-#: apps/explorer/desktop.c:760 apps/explorer/ops.c:150
-msgid "Some of the files couldn't be deleted."
+#: apps/explorer/desktop_input.c:217
+msgid "by Name"
 msgstr ""
 
-#: apps/explorer/desktop.c:761 apps/explorer/desktop.c:1555
+#: apps/explorer/desktop_input.c:218
+msgid "by Type"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:219
+msgid "by Size"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:220
+msgid "by Date"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:226 apps/explorer/ops.c:319 apps/security/main.c:662 apps/security/main.c:1195
+msgid "Folder"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:227
+msgid "Shortcut"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:229 apps/explorer/ops.c:321
+msgid "Text Document"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:234
+msgid "Arrange Icons"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:235
+msgid "Line Up Icons"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:238 apps/explorer/menus.c:405 apps/explorer/menus.c:514 apps/clipboard/main.c:500 apps/notes/main.c:266
+msgid "Paste"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:239
+msgid "Paste Shortcut"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:241 apps/explorer/menus.c:397 apps/explorer/menus.c:515 apps/shot/main.c:375
+msgid "New"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:260
+msgid "Explore"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:262
+msgid "Open With..."
+msgstr ""
+
+#: apps/explorer/desktop_input.c:264
+msgid "Empty Recycle Bin"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:268 apps/explorer/menus.c:493
+msgid "Extract Here"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:269 apps/explorer/menus.c:494 apps/archive/main.c:690
+msgid "Extract To..."
+msgstr ""
+
+#: apps/explorer/desktop_input.c:271 apps/explorer/menus.c:496
+msgid "Add to Archive..."
+msgstr ""
+
+#: apps/explorer/desktop_input.c:272 apps/explorer/menus.c:497
+msgid "Scan for Viruses"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:276 apps/explorer/menus.c:405 apps/explorer/menus.c:501 apps/notes/main.c:264
+msgid "Cut"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:277 apps/explorer/menus.c:405 apps/explorer/menus.c:502 apps/devices/main.c:922 apps/devices/main.c:1103 apps/events/main.c:544 apps/events/main.c:597 apps/events/main.c:611 apps/charmap/main.c:606 apps/notes/main.c:265
+msgid "Copy"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:279 apps/explorer/menus.c:503
+msgid "Copy as path"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:281 apps/explorer/desktop_ops.c:449 apps/explorer/desktop_ops.c:459 apps/explorer/desktop_ops.c:468 apps/explorer/desktop_ops.c:479 apps/explorer/desktop_ops.c:504
+msgid "Create Shortcut"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:284 apps/explorer/desktop_ops.c:289 apps/explorer/desktop_ops.c:291 apps/explorer/desktop_ops.c:293 apps/explorer/desktop_ops.c:295 apps/explorer/menus.c:399 apps/explorer/menus.c:506 apps/explorer/ops.c:346 apps/explorer/ops.c:348 apps/explorer/ops.c:352 apps/explorer/ops.c:356 apps/explorer/progress.c:333 common/browse_ops.c:42 common/browse_ops.c:531
+msgid "Rename"
+msgstr ""
+
+#: apps/explorer/desktop_input.c:376 apps/explorer/desktop_ops.c:90
 msgid "Some of the files couldn't be moved to the Recycle Bin."
 msgstr ""
 
-#: apps/explorer/desktop.c:779 apps/explorer/ops.c:210
+#: apps/explorer/desktop_ops.c:89 apps/explorer/ops.c:150
+msgid "Some of the files couldn't be deleted."
+msgstr ""
+
+#: apps/explorer/desktop_ops.c:108 apps/explorer/ops.c:210
 #, c-format
 msgid "Are you sure you want to delete '%s' for good?"
 msgstr ""
 
-#: apps/explorer/desktop.c:780 common/browse.c:1503
+#: apps/explorer/desktop_ops.c:109 common/browse_ops.c:208
 #, c-format
 msgid "Are you sure you want to send '%s' to the Recycle Bin?"
 msgstr ""
 
-#: apps/explorer/desktop.c:782
+#: apps/explorer/desktop_ops.c:111
 #, c-format
 msgid "Are you sure you want to delete these %d items for good?"
 msgstr ""
 
-#: apps/explorer/desktop.c:783
+#: apps/explorer/desktop_ops.c:112
 #, c-format
 msgid "Are you sure you want to send these %d items to the Recycle Bin?"
 msgstr ""
 
-#: apps/explorer/desktop.c:784 apps/explorer/ops.c:182 apps/explorer/ops.c:217
+#: apps/explorer/desktop_ops.c:113 apps/explorer/ops.c:182 apps/explorer/ops.c:217
 msgid "Confirm File Delete"
 msgstr ""
 
-#: apps/explorer/desktop.c:784 apps/explorer/desktop.c:802 apps/explorer/main.c:701 apps/explorer/ops.c:217
+#: apps/explorer/desktop_ops.c:113 apps/explorer/desktop_ops.c:131 apps/explorer/main.c:701 apps/explorer/ops.c:217
 msgid "Confirm Multiple File Delete"
 msgstr ""
 
-#: apps/explorer/desktop.c:793 apps/explorer/main.c:693
+#: apps/explorer/desktop_ops.c:122 apps/explorer/main.c:693
 msgid "Some of the items couldn't be deleted."
 msgstr ""
 
-#: apps/explorer/desktop.c:802
+#: apps/explorer/desktop_ops.c:131
 msgid "Are you sure you want to delete everything in the Recycle Bin for good?"
 msgstr ""
 
-#: apps/explorer/desktop.c:841 apps/explorer/menus.c:162
+#: apps/explorer/desktop_ops.c:170 apps/explorer/menus.c:162
 #, c-format
 msgid "Shortcut to %s"
 msgstr ""
 
-#: apps/explorer/desktop.c:845 apps/explorer/desktop.c:1139 apps/explorer/desktop.c:1150 apps/explorer/menus.c:169
+#: apps/explorer/desktop_ops.c:174 apps/explorer/desktop_ops.c:468 apps/explorer/desktop_ops.c:479 apps/explorer/menus.c:169
 msgid "The shortcut couldn't be made."
 msgstr ""
 
-#: apps/explorer/desktop.c:859 apps/explorer/desktop.c:887 apps/explorer/ops.c:102 apps/explorer/ops.c:126
+#: apps/explorer/desktop_ops.c:188 apps/explorer/desktop_ops.c:216 apps/explorer/ops.c:102 apps/explorer/ops.c:126
 msgid "There are no files on the clipboard to paste."
 msgstr ""
 
-#: apps/explorer/desktop.c:870 apps/explorer/ops.c:106 apps/explorer/ops.c:123
+#: apps/explorer/desktop_ops.c:199 apps/explorer/ops.c:106 apps/explorer/ops.c:123
 msgid "The files couldn't be pasted."
 msgstr ""
 
-#: apps/explorer/desktop.c:958
+#: apps/explorer/desktop_ops.c:287
 msgid "The shortcut couldn't be renamed."
 msgstr ""
 
-#: apps/explorer/desktop.c:960 apps/explorer/desktop.c:962 apps/explorer/desktop.c:964 apps/explorer/desktop.c:966 apps/explorer/desktop.c:1463 apps/explorer/menus.c:399 apps/explorer/menus.c:506 apps/explorer/ops.c:346 apps/explorer/ops.c:348 apps/explorer/ops.c:352 apps/explorer/ops.c:356 apps/explorer/progress.c:333 common/browse.c:1337 common/browse.c:1829
-msgid "Rename"
-msgstr ""
-
-#: apps/explorer/desktop.c:960 apps/explorer/ops.c:346 apps/explorer/props.c:225
+#: apps/explorer/desktop_ops.c:289 apps/explorer/ops.c:346 apps/explorer/props.c:225
 msgid "A file name can't be '.' or '..', or contain a '/'."
 msgstr ""
 
-#: apps/explorer/desktop.c:962 apps/explorer/ops.c:348 apps/explorer/props.c:227
+#: apps/explorer/desktop_ops.c:291 apps/explorer/ops.c:348 apps/explorer/props.c:227
 msgid "That name is too long."
 msgstr ""
 
-#: apps/explorer/desktop.c:964 apps/explorer/props.c:229
+#: apps/explorer/desktop_ops.c:293 apps/explorer/props.c:229
 msgid "There is already a file by that name."
 msgstr ""
 
-#: apps/explorer/desktop.c:966 apps/explorer/props.c:231
+#: apps/explorer/desktop_ops.c:295 apps/explorer/props.c:231
 msgid "The file couldn't be renamed."
 msgstr ""
 
-#: apps/explorer/desktop.c:1053 apps/explorer/ops.c:242 common/browse.c:1403 common/browse.c:1413 common/browse.c:1828 common/browse.c:1839
+#: apps/explorer/desktop_ops.c:382 apps/explorer/ops.c:242 common/browse_ops.c:108 common/browse_ops.c:118 common/browse_ops.c:530 common/browse_ops.c:541
 msgid "New Folder"
 msgstr ""
 
-#: apps/explorer/desktop.c:1057 apps/explorer/ops.c:246
+#: apps/explorer/desktop_ops.c:386 apps/explorer/ops.c:246
 #, c-format
 msgid ""
 "The folder couldn't be made.\n"
@@ -5330,11 +5422,11 @@ msgid ""
 "%s."
 msgstr ""
 
-#: apps/explorer/desktop.c:1071 apps/explorer/ops.c:270
+#: apps/explorer/desktop_ops.c:400 apps/explorer/ops.c:270
 msgid "New Text Document"
 msgstr ""
 
-#: apps/explorer/desktop.c:1074 apps/explorer/ops.c:273
+#: apps/explorer/desktop_ops.c:403 apps/explorer/ops.c:273
 #, c-format
 msgid ""
 "The file couldn't be made.\n"
@@ -5342,131 +5434,39 @@ msgid ""
 "%s."
 msgstr ""
 
-#: apps/explorer/desktop.c:1120 apps/explorer/desktop.c:1130 apps/explorer/desktop.c:1139 apps/explorer/desktop.c:1150 apps/explorer/desktop.c:1175 apps/explorer/desktop.c:1460
-msgid "Create Shortcut"
-msgstr ""
-
-#: apps/explorer/desktop.c:1120
+#: apps/explorer/desktop_ops.c:449
 msgid "Type the location of the item, or click Browse."
 msgstr ""
 
-#: apps/explorer/desktop.c:1130
+#: apps/explorer/desktop_ops.c:459
 msgid "Type a name for the shortcut (without '/')."
 msgstr ""
 
-#: apps/explorer/desktop.c:1179
+#: apps/explorer/desktop_ops.c:508
 msgid "This creates a shortcut to a file, a folder, a program's command or an Internet address."
 msgstr ""
 
-#: apps/explorer/desktop.c:1181
+#: apps/explorer/desktop_ops.c:510
 msgid "Type the location of the item:"
 msgstr ""
 
-#: apps/explorer/desktop.c:1185
+#: apps/explorer/desktop_ops.c:514
 msgid "Type a name for this shortcut:"
 msgstr ""
 
-#: apps/explorer/desktop.c:1188 apps/welcome/main.c:89
+#: apps/explorer/desktop_ops.c:517 apps/welcome/main.c:89
 msgid "Finish"
-msgstr ""
-
-#: apps/explorer/desktop.c:1396
-msgid "by Name"
-msgstr ""
-
-#: apps/explorer/desktop.c:1397
-msgid "by Type"
-msgstr ""
-
-#: apps/explorer/desktop.c:1398
-msgid "by Size"
-msgstr ""
-
-#: apps/explorer/desktop.c:1399
-msgid "by Date"
-msgstr ""
-
-#: apps/explorer/desktop.c:1405 apps/explorer/ops.c:319 apps/security/main.c:662 apps/security/main.c:1195
-msgid "Folder"
-msgstr ""
-
-#: apps/explorer/desktop.c:1406
-msgid "Shortcut"
-msgstr ""
-
-#: apps/explorer/desktop.c:1408 apps/explorer/ops.c:321
-msgid "Text Document"
-msgstr ""
-
-#: apps/explorer/desktop.c:1413
-msgid "Arrange Icons"
-msgstr ""
-
-#: apps/explorer/desktop.c:1414
-msgid "Line Up Icons"
-msgstr ""
-
-#: apps/explorer/desktop.c:1417 apps/explorer/menus.c:405 apps/explorer/menus.c:514 apps/clipboard/main.c:500 apps/notes/main.c:266
-msgid "Paste"
-msgstr ""
-
-#: apps/explorer/desktop.c:1418
-msgid "Paste Shortcut"
-msgstr ""
-
-#: apps/explorer/desktop.c:1420 apps/explorer/menus.c:397 apps/explorer/menus.c:515 apps/shot/main.c:375
-msgid "New"
-msgstr ""
-
-#: apps/explorer/desktop.c:1439
-msgid "Explore"
-msgstr ""
-
-#: apps/explorer/desktop.c:1441
-msgid "Open With..."
-msgstr ""
-
-#: apps/explorer/desktop.c:1443
-msgid "Empty Recycle Bin"
-msgstr ""
-
-#: apps/explorer/desktop.c:1447 apps/explorer/menus.c:493
-msgid "Extract Here"
-msgstr ""
-
-#: apps/explorer/desktop.c:1448 apps/explorer/menus.c:494 apps/archive/main.c:1725
-msgid "Extract To..."
-msgstr ""
-
-#: apps/explorer/desktop.c:1450 apps/explorer/menus.c:496
-msgid "Add to Archive..."
-msgstr ""
-
-#: apps/explorer/desktop.c:1451 apps/explorer/menus.c:497
-msgid "Scan for Viruses"
-msgstr ""
-
-#: apps/explorer/desktop.c:1455 apps/explorer/menus.c:405 apps/explorer/menus.c:501 apps/notes/main.c:264
-msgid "Cut"
-msgstr ""
-
-#: apps/explorer/desktop.c:1456 apps/explorer/menus.c:405 apps/explorer/menus.c:502 apps/devices/main.c:922 apps/devices/main.c:1103 apps/events/main.c:544 apps/events/main.c:597 apps/events/main.c:611 apps/charmap/main.c:606 apps/notes/main.c:265
-msgid "Copy"
-msgstr ""
-
-#: apps/explorer/desktop.c:1458 apps/explorer/menus.c:503
-msgid "Copy as path"
 msgstr ""
 
 #: apps/explorer/disks.c:270
 msgid "CD Drive"
 msgstr ""
 
-#: apps/explorer/disks.c:270 common/browse.c:832 common/browse.c:985
+#: apps/explorer/disks.c:270 common/browse_list.c:163 common/browse_list.c:316
 msgid "Removable Disk"
 msgstr ""
 
-#: apps/explorer/disks.c:270 apps/explorer/driveprops.c:146 apps/defrag/main.c:395 common/browse.c:832 common/browse.c:945 common/browse.c:986
+#: apps/explorer/disks.c:270 apps/explorer/driveprops.c:146 apps/defrag/main.c:395 common/browse_list.c:163 common/browse_list.c:276 common/browse_list.c:317
 msgid "Local Disk"
 msgstr ""
 
@@ -5503,7 +5503,7 @@ msgstr ""
 msgid "Tools"
 msgstr ""
 
-#: apps/explorer/driveprops.c:190 apps/explorer/props.c:356 apps/explorer/props.c:364 daemons/connections/netprops.c:1649 apps/events/main.c:538
+#: apps/explorer/driveprops.c:190 apps/explorer/props.c:356 apps/explorer/props.c:364 daemons/connections/netprops_vpn.c:111 apps/events/main.c:538
 msgid "Type:"
 msgstr ""
 
@@ -5565,20 +5565,20 @@ msgstr ""
 msgid "Quick access"
 msgstr ""
 
-#: apps/explorer/fs.c:225 apps/explorer/fs.c:231 apps/explorer/fs.c:263 apps/explorer/main.c:957 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:1797 apps/security/main.c:662 apps/security/main.c:1195 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:872 common/browse.c:290
+#: apps/explorer/fs.c:225 apps/explorer/fs.c:231 apps/explorer/fs.c:263 apps/explorer/main.c:957 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:762 apps/security/main.c:662 apps/security/main.c:1195 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:872 common/browse_bars.c:105
 msgid "File"
 msgstr ""
 
-#: apps/explorer/fs.c:239 common/browse.c:205
+#: apps/explorer/fs.c:239 common/browse_bars.c:20
 msgid "File Folder"
 msgstr ""
 
-#: apps/explorer/fs.c:261 common/browse.c:288
+#: apps/explorer/fs.c:261 common/browse_bars.c:103
 #, c-format
 msgid "%s File"
 msgstr ""
 
-#: apps/explorer/fs.c:271 common/browse.c:278
+#: apps/explorer/fs.c:271 common/browse_bars.c:93
 msgid "Application"
 msgstr ""
 
@@ -5601,7 +5601,7 @@ msgstr ""
 msgid "Trash"
 msgstr ""
 
-#: apps/explorer/main.c:458 apps/explorer/main.c:461 apps/archive/main.c:1813
+#: apps/explorer/main.c:458 apps/explorer/main.c:461 apps/archive/main.c:778
 msgid "Modified"
 msgstr ""
 
@@ -5677,7 +5677,7 @@ msgstr ""
 msgid "The disk couldn't be opened."
 msgstr ""
 
-#: apps/explorer/main.c:909 apps/notepad/main.c:501 common/browse.c:2238 common/browse.c:2242
+#: apps/explorer/main.c:909 apps/notepad/main.c:501 common/browse.c:431 common/browse.c:435
 msgid "All Files (*.*)"
 msgstr ""
 
@@ -5685,7 +5685,7 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: apps/explorer/main.c:957 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/devices/main.c:1300 apps/services/main.c:763 apps/sysinfo/main.c:1340 apps/pdf/main.c:872 common/browse.c:1834 common/folderopts.c:332
+#: apps/explorer/main.c:957 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/devices/main.c:1300 apps/services/main.c:763 apps/sysinfo/main.c:1340 apps/pdf/main.c:872 common/browse_ops.c:536 common/folderopts.c:332
 msgid "View"
 msgstr ""
 
@@ -5693,7 +5693,7 @@ msgstr ""
 msgid "Go"
 msgstr ""
 
-#: apps/explorer/main.c:957 daemons/volume/mixer.c:296 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:1797 apps/disks/main.c:1348 apps/defrag/main.c:941 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:872
+#: apps/explorer/main.c:957 daemons/volume/mixer.c:296 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:762 apps/disks/main.c:1348 apps/defrag/main.c:941 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:872
 msgid "Help"
 msgstr ""
 
@@ -5701,19 +5701,19 @@ msgstr ""
 msgid "Address"
 msgstr ""
 
-#: apps/explorer/menus.c:21 common/browse.c:629 common/browse.c:1811
+#: apps/explorer/menus.c:21 common/browse_bars.c:427 common/browse_ops.c:513
 msgid "Large Icons"
 msgstr ""
 
-#: apps/explorer/menus.c:21 common/browse.c:630 common/browse.c:1812
+#: apps/explorer/menus.c:21 common/browse_bars.c:428 common/browse_ops.c:514
 msgid "Small Icons"
 msgstr ""
 
-#: apps/explorer/menus.c:22 common/browse.c:631 common/browse.c:1813
+#: apps/explorer/menus.c:22 common/browse_bars.c:429 common/browse_ops.c:515
 msgid "List"
 msgstr ""
 
-#: apps/explorer/menus.c:22 daemons/polkit/main.c:372 apps/devices/main.c:1020 common/browse.c:632 common/browse.c:1814 common/folderopts.c:372
+#: apps/explorer/menus.c:22 daemons/polkit/main.c:372 apps/devices/main.c:1020 common/browse_bars.c:430 common/browse_ops.c:516 common/folderopts.c:372
 msgid "Details"
 msgstr ""
 
@@ -5765,7 +5765,7 @@ msgstr ""
 msgid "Close Tab"
 msgstr ""
 
-#: apps/explorer/menus.c:406 apps/archive/main.c:1729 apps/notes/main.c:269
+#: apps/explorer/menus.c:406 apps/archive/main.c:694 apps/notes/main.c:269
 msgid "Select All"
 msgstr ""
 
@@ -6103,11 +6103,11 @@ msgid_plural "Do this for the next %d conflicts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/explorer/progress.c:333 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:203 apps/archive/main.c:730
+#: apps/explorer/progress.c:333 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:203 apps/archive/extract.c:170
 msgid "Replace"
 msgstr ""
 
-#: apps/explorer/progress.c:333 apps/archive/main.c:730
+#: apps/explorer/progress.c:333 apps/archive/extract.c:170
 msgid "Skip"
 msgstr ""
 
@@ -6183,7 +6183,7 @@ msgstr ""
 msgid "No more tabs can be opened in this window. Close one first."
 msgstr ""
 
-#: apps/explorer/tree.c:348 common/browse.c:391
+#: apps/explorer/tree.c:348 common/browse_bars.c:206
 msgid "Home"
 msgstr ""
 
@@ -6305,7 +6305,7 @@ msgstr ""
 msgid "Play On"
 msgstr ""
 
-#: daemons/volume/mixer.c:252 apps/media/player.c:1061 apps/media/viewer.c:913 apps/notepad/main.c:941 apps/archive/main.c:1651 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1169 apps/services/main.c:655 apps/events/main.c:593 apps/sysinfo/main.c:1238
+#: daemons/volume/mixer.c:252 apps/media/player.c:1061 apps/media/viewer.c:913 apps/notepad/main.c:941 apps/archive/main.c:616 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1169 apps/services/main.c:655 apps/events/main.c:593 apps/sysinfo/main.c:1238
 msgid "Exit"
 msgstr ""
 
@@ -6512,7 +6512,7 @@ msgstr ""
 msgid "VPN Connection"
 msgstr ""
 
-#: daemons/connections/agent.c:462 daemons/connections/iwd.c:410 daemons/connections/netprops.c:1100 daemons/connections/wireless.c:138
+#: daemons/connections/agent.c:462 daemons/connections/iwd.c:410 daemons/connections/netprops_general.c:354 daemons/connections/wireless.c:138
 msgid "Network key:"
 msgstr ""
 
@@ -6530,7 +6530,7 @@ msgstr ""
 msgid "Wireless Network Connection"
 msgstr ""
 
-#: daemons/connections/agent.c:472 daemons/connections/netprops.c:817 daemons/connections/netprops.c:857
+#: daemons/connections/agent.c:472 daemons/connections/netprops_general.c:69 daemons/connections/netprops_general.c:109
 msgid "Key password:"
 msgstr ""
 
@@ -6543,7 +6543,7 @@ msgstr ""
 msgid "Network Authentication"
 msgstr ""
 
-#: daemons/connections/agent.c:478 daemons/connections/netprops.c:1984
+#: daemons/connections/agent.c:478 daemons/connections/netprops_vpn.c:447
 msgid "SIM PIN:"
 msgstr ""
 
@@ -6561,7 +6561,7 @@ msgstr ""
 msgid "The connection %s needs its password."
 msgstr ""
 
-#: daemons/connections/agent.c:490 daemons/connections/netprops.c:858 daemons/connections/netprops.c:1825
+#: daemons/connections/agent.c:490 daemons/connections/netprops_general.c:110 daemons/connections/netprops_vpn.c:288
 msgid "Private key:"
 msgstr ""
 
@@ -6751,11 +6751,11 @@ msgstr ""
 msgid "Pair"
 msgstr ""
 
-#: daemons/connections/form.c:111 daemons/connections/netprops.c:1117 daemons/connections/wireless.c:144
+#: daemons/connections/form.c:111 daemons/connections/netprops_general.c:372 daemons/connections/wireless.c:144
 msgid "Show characters"
 msgstr ""
 
-#: daemons/connections/form.c:298 apps/notepad/dialogs.c:180 apps/archive/main.c:1805
+#: daemons/connections/form.c:298 apps/notepad/dialogs.c:180 apps/archive/main.c:770
 msgid "Up"
 msgstr ""
 
@@ -6793,7 +6793,7 @@ msgstr ""
 msgid "Network name:"
 msgstr ""
 
-#: daemons/connections/iwd.c:364 daemons/connections/netprops.c:1185 daemons/connections/wireless.c:98
+#: daemons/connections/iwd.c:364 daemons/connections/netprops_general.c:440 daemons/connections/wireless.c:98
 msgid "A network key is 8 to 63 characters long (or 64 hex digits)."
 msgstr ""
 
@@ -6856,1051 +6856,1051 @@ msgstr ""
 msgid "Airplane Mode"
 msgstr ""
 
-#: daemons/connections/netprops.c:234 daemons/connections/netprops.c:472
-msgid "Type an IP address, such as 192.168.0.10."
-msgstr ""
-
-#: daemons/connections/netprops.c:234 daemons/connections/netprops.c:472
-msgid "Type an IPv6 address."
-msgstr ""
-
-#: daemons/connections/netprops.c:237 daemons/connections/netprops.c:303 daemons/connections/netprops.c:475
-msgid "Type a subnet mask, such as 255.255.255.0."
-msgstr ""
-
-#: daemons/connections/netprops.c:237 daemons/connections/netprops.c:475
-msgid "Type a prefix length from 1 to 128."
-msgstr ""
-
-#: daemons/connections/netprops.c:247
-msgid "Type a DNS server's IP address, such as 1.1.1.1."
-msgstr ""
-
-#: daemons/connections/netprops.c:247
-msgid "Type a DNS server's IPv6 address."
-msgstr ""
-
-#: daemons/connections/netprops.c:256
-msgid "Type a domain name, such as example.com."
-msgstr ""
-
-#: daemons/connections/netprops.c:300
-msgid "Type the destination network's address."
-msgstr ""
-
-#: daemons/connections/netprops.c:303
-msgid "Type a prefix length from 0 to 128."
-msgstr ""
-
-#: daemons/connections/netprops.c:305
-msgid "Type the gateway's address, or leave it empty."
-msgstr ""
-
-#: daemons/connections/netprops.c:309
-msgid "The metric is a number (or empty: automatic)."
-msgstr ""
-
-#: daemons/connections/netprops.c:328
-msgid "TCP/IP Address"
-msgstr ""
-
-#: daemons/connections/netprops.c:329 daemons/connections/netprops.c:729
-msgid "IP address:"
-msgstr ""
-
-#: daemons/connections/netprops.c:329 daemons/connections/netprops.c:343 daemons/connections/netprops.c:729
-msgid "Subnet mask:"
-msgstr ""
-
-#: daemons/connections/netprops.c:329 daemons/connections/netprops.c:343 daemons/connections/netprops.c:729
-msgid "Prefix length:"
-msgstr ""
-
-#: daemons/connections/netprops.c:332
-msgid "IP address"
-msgstr ""
-
-#: daemons/connections/netprops.c:332 daemons/connections/netprops.c:347
-msgid "Subnet mask"
-msgstr ""
-
-#: daemons/connections/netprops.c:332 daemons/connections/netprops.c:347
-msgid "Prefix"
-msgstr ""
-
-#: daemons/connections/netprops.c:334
-msgid "TCP/IP DNS Server"
-msgstr ""
-
-#: daemons/connections/netprops.c:335
-msgid "DNS server:"
-msgstr ""
-
-#: daemons/connections/netprops.c:337
-msgid "DNS server"
-msgstr ""
-
-#: daemons/connections/netprops.c:338
-msgid "TCP/IP Domain Suffix"
-msgstr ""
-
-#: daemons/connections/netprops.c:339
-msgid "Domain suffix:"
-msgstr ""
-
-#: daemons/connections/netprops.c:341
-msgid "Domain suffix"
-msgstr ""
-
-#: daemons/connections/netprops.c:342
-msgid "TCP/IP Route"
-msgstr ""
-
-#: daemons/connections/netprops.c:343
-msgid "Destination:"
-msgstr ""
-
-#: daemons/connections/netprops.c:344 daemons/connections/netprops.c:1649
-msgid "Gateway:"
-msgstr ""
-
-#: daemons/connections/netprops.c:344
-msgid "Metric:"
-msgstr ""
-
-#: daemons/connections/netprops.c:347
-msgid "Destination"
-msgstr ""
-
-#: daemons/connections/netprops.c:348
-msgid "Gateway"
-msgstr ""
-
-#: daemons/connections/netprops.c:348
-msgid "Metric"
-msgstr ""
-
-#: daemons/connections/netprops.c:477 daemons/connections/netprops.c:574
-msgid "Type the default gateway's address, or leave it empty."
-msgstr ""
-
-#: daemons/connections/netprops.c:497
-msgid "Type the DNS servers' IP addresses, or leave them empty."
-msgstr ""
-
-#: daemons/connections/netprops.c:574 daemons/connections/netprops.c:580 daemons/connections/netprops.c:597 daemons/connections/netprops.c:614 daemons/connections/netprops.c:620
-msgid "Advanced TCP/IP Settings"
-msgstr ""
-
-#: daemons/connections/netprops.c:580
-msgid "The interface metric is a number (or empty: automatic)."
-msgstr ""
-
-#: daemons/connections/netprops.c:597
-msgid "A fixed configuration needs at least one IP address."
-msgstr ""
-
-#: daemons/connections/netprops.c:619
-msgid "IP Settings"
-msgstr ""
-
-#: daemons/connections/netprops.c:619
-msgid "DNS"
-msgstr ""
-
-#: daemons/connections/netprops.c:619
-msgid "Routes"
-msgstr ""
-
-#: daemons/connections/netprops.c:620
-msgid "Advanced TCP/IP Settings (IPv6)"
-msgstr ""
-
-#: daemons/connections/netprops.c:639
-msgid "IP addresses:"
-msgstr ""
-
-#: daemons/connections/netprops.c:645 daemons/connections/netprops.c:729
-msgid "Default gateway:"
-msgstr ""
-
-#: daemons/connections/netprops.c:645
-msgid "Interface metric:"
-msgstr ""
-
-#: daemons/connections/netprops.c:654 daemons/connections/netprops.c:1859
-msgid "(empty: automatic)"
-msgstr ""
-
-#: daemons/connections/netprops.c:658
-msgid "Link-local address only, without DHCP (169.254.x.x)"
-msgstr ""
-
-#: daemons/connections/netprops.c:663
-msgid "Automatic (router advertisements and DHCPv6)"
-msgstr ""
-
-#: daemons/connections/netprops.c:663
-msgid "DHCPv6 only"
-msgstr ""
-
-#: daemons/connections/netprops.c:663
-msgid "Link-local only"
-msgstr ""
-
-#: daemons/connections/netprops.c:664
-msgid "On, preferring the public address"
-msgstr ""
-
-#: daemons/connections/netprops.c:664
-msgid "On, preferring a temporary address"
-msgstr ""
-
-#: daemons/connections/netprops.c:665
-msgid "Automatic:"
-msgstr ""
-
-#: daemons/connections/netprops.c:665
-msgid "Privacy extensions:"
-msgstr ""
-
-#: daemons/connections/netprops.c:681
-msgid "DNS server addresses, in order of use:"
-msgstr ""
-
-#: daemons/connections/netprops.c:684
-msgid "Also use the DNS servers the network gives"
-msgstr ""
-
-#: daemons/connections/netprops.c:689
-msgid "Append these DNS suffixes (in order):"
-msgstr ""
-
-#: daemons/connections/netprops.c:692
-msgid "Name sent to the DHCP server:"
-msgstr ""
-
-#: daemons/connections/netprops.c:699
-msgid "Routes to other networks:"
-msgstr ""
-
-#: daemons/connections/netprops.c:702
-msgid "Ignore the routes the network gives"
-msgstr ""
-
-#: daemons/connections/netprops.c:705
-msgid "Use this connection only for resources on its network"
-msgstr ""
-
-#: daemons/connections/netprops.c:708
-msgid "Require IPv4 for this connection to complete"
-msgstr ""
-
-#: daemons/connections/netprops.c:708
-msgid "Require IPv6 for this connection to complete"
-msgstr ""
-
-#: daemons/connections/netprops.c:720
-msgid "Use IPv4 on this connection"
-msgstr ""
-
-#: daemons/connections/netprops.c:720
-msgid "Use IPv6 on this connection"
-msgstr ""
-
-#: daemons/connections/netprops.c:723
-msgid "You can get IP settings assigned automatically if your network supports them. Otherwise, ask your network administrator for the settings to use."
-msgstr ""
-
-#: daemons/connections/netprops.c:726
-msgid "Obtain an IP address automatically"
-msgstr ""
-
-#: daemons/connections/netprops.c:727
-msgid "Use the following IP address:"
-msgstr ""
-
-#: daemons/connections/netprops.c:730
-msgid "Preferred DNS server:"
-msgstr ""
-
-#: daemons/connections/netprops.c:730
-msgid "Alternate DNS server:"
-msgstr ""
-
-#: daemons/connections/netprops.c:740
-msgid "Obtain DNS server address automatically"
-msgstr ""
-
-#: daemons/connections/netprops.c:741
-msgid "Use the following DNS server addresses:"
-msgstr ""
-
-#: daemons/connections/netprops.c:856
-msgid "Authentication method:"
-msgstr ""
-
-#: daemons/connections/netprops.c:856
-msgid "Identity:"
-msgstr ""
-
-#: daemons/connections/netprops.c:856
-msgid "Anonymous identity:"
-msgstr ""
-
-#: daemons/connections/netprops.c:857
-msgid "Inner authentication:"
-msgstr ""
-
-#: daemons/connections/netprops.c:857
-msgid "CA certificate:"
-msgstr ""
-
-#: daemons/connections/netprops.c:857
-msgid "Domain:"
-msgstr ""
-
-#: daemons/connections/netprops.c:858
-msgid "User certificate:"
-msgstr ""
-
-#: daemons/connections/netprops.c:906
-msgid "Use the system's certificates"
-msgstr ""
-
-#: daemons/connections/netprops.c:912 daemons/connections/netprops.c:1695
-msgid "Ask for the password every time"
-msgstr ""
-
-#: daemons/connections/netprops.c:921
-msgid "Type the identity (the user name) to sign in with."
-msgstr ""
-
-#: daemons/connections/netprops.c:923
-msgid "TLS needs a user certificate and its private key."
-msgstr ""
-
-#: daemons/connections/netprops.c:961
-msgid "Connect automatically when it's available"
-msgstr ""
-
-#: daemons/connections/netprops.c:965
-msgid "Let every user of this computer use it"
-msgstr ""
-
-#: daemons/connections/netprops.c:968 daemons/connections/netprops.c:1273 daemons/connections/wireless.c:447 apps/services/main.c:193 apps/services/main.c:543
-msgid "Automatic"
-msgstr ""
-
-#: daemons/connections/netprops.c:969
-msgid "Metered connection:"
-msgstr ""
-
-#: daemons/connections/netprops.c:990
-msgid "Any adapter"
-msgstr ""
-
-#: daemons/connections/netprops.c:1007 daemons/connections/netprops.c:1915
-msgid "Connect using:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1010 daemons/connections/netprops.c:1070 daemons/connections/netprops.c:1649 daemons/connections/netprops.c:1825 daemons/connections/netprops.c:1915 daemons/connections/netprops.c:1984 daemons/connections/netprops.c:2075 daemons/connections/netprops.c:2348
-msgid "Connection name:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1016
-msgid "NetworkManager uses this connection on the adapter chosen above, or on any wired adapter. The other pages set its addresses and how it signs in."
-msgstr ""
-
-#: daemons/connections/netprops.c:1070
-msgid "Network name (SSID):"
-msgstr ""
-
-#: daemons/connections/netprops.c:1070 daemons/connections/netprops.c:2265
-msgid "Mode:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1070
-msgid "Use the adapter:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1075
-msgid "Connect even if it isn't broadcasting"
-msgstr ""
-
-#: daemons/connections/netprops.c:1081
-msgid "Connect to an access point"
-msgstr ""
-
-#: daemons/connections/netprops.c:1081
-msgid "Computer-to-computer (ad hoc)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1081
-msgid "Hotspot (be the access point)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1090
-msgid "A hotspot shares this computer's other connection with whoever joins it; give it a network key on the Security page."
-msgstr ""
-
-#: daemons/connections/netprops.c:1097
-msgid "Open (no security)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1097
-msgid "WEP"
-msgstr ""
-
-#: daemons/connections/netprops.c:1097
-msgid "WEP (shared key)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1097
-msgid "WPA & WPA2 Personal"
-msgstr ""
-
-#: daemons/connections/netprops.c:1098
-msgid "WPA3 Personal"
-msgstr ""
-
-#: daemons/connections/netprops.c:1098
-msgid "Enhanced Open (OWE)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1098
-msgid "WPA & WPA2 Enterprise"
-msgstr ""
-
-#: daemons/connections/netprops.c:1099
-msgid "WPA3 Enterprise (192-bit)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1099
-msgid "Dynamic WEP (802.1X)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1100
-msgid "Network authentication:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1100
-msgid "Confirm network key:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1100
-msgid "Key index:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1120
-msgid "Ask for the key every time"
-msgstr ""
-
-#: daemons/connections/netprops.c:1133
-msgid "Type the network's name (up to 32 characters)."
-msgstr ""
-
-#: daemons/connections/netprops.c:1157
-msgid "The network keys don't match. Type the same key in both boxes."
-msgstr ""
-
-#: daemons/connections/netprops.c:1160
-msgid "Type the network key, or tick Ask for the key every time."
-msgstr ""
-
-#: daemons/connections/netprops.c:1216
-msgid "Enable IEEE 802.1X authentication for this network"
-msgstr ""
-
-#: daemons/connections/netprops.c:1218
-msgid "For networks that check who connects (a company's, a university's): ask its administrator for the settings."
-msgstr ""
-
-#: daemons/connections/netprops.c:1227
-msgid "Internet Connection Sharing"
-msgstr ""
-
-#: daemons/connections/netprops.c:1228
-msgid "Share this computer's Internet connection"
-msgstr ""
-
-#: daemons/connections/netprops.c:1231
-msgid "The computers on this network then get their addresses from this computer (DHCP), and reach the Internet through its other connection. A hotspot does this by itself."
-msgstr ""
-
-#: daemons/connections/netprops.c:1241
-msgid "Link speed & duplex"
-msgstr ""
-
-#: daemons/connections/netprops.c:1242
-msgid "MTU (packet size)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1243
-msgid "Network address (MAC)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1244
-msgid "Only on the adapter with MAC"
-msgstr ""
-
-#: daemons/connections/netprops.c:1245
-msgid "Wake on LAN"
-msgstr ""
-
-#: daemons/connections/netprops.c:1246
-msgid "Only the access point (BSSID)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1247
-msgid "Band"
-msgstr ""
-
-#: daemons/connections/netprops.c:1248
-msgid "Channel"
-msgstr ""
-
-#: daemons/connections/netprops.c:1249
-msgid "Power saving"
-msgstr ""
-
-#: daemons/connections/netprops.c:1250
-msgid "Proxy"
-msgstr ""
-
-#: daemons/connections/netprops.c:1251
-msgid "Proxy configuration URL"
-msgstr ""
-
-#: daemons/connections/netprops.c:1261 daemons/connections/netprops.c:1270
-msgid "As the adapter has it"
-msgstr ""
-
-#: daemons/connections/netprops.c:1261
-msgid "Auto negotiation"
-msgstr ""
-
-#: daemons/connections/netprops.c:1261
-msgid "10 Mbps half duplex"
-msgstr ""
-
-#: daemons/connections/netprops.c:1262
-msgid "10 Mbps full duplex"
-msgstr ""
-
-#: daemons/connections/netprops.c:1262
-msgid "100 Mbps half duplex"
-msgstr ""
-
-#: daemons/connections/netprops.c:1262
-msgid "100 Mbps full duplex"
-msgstr ""
-
-#: daemons/connections/netprops.c:1263
-msgid "1 Gbps full duplex"
-msgstr ""
-
-#: daemons/connections/netprops.c:1263
-msgid "2.5 Gbps full duplex"
-msgstr ""
-
-#: daemons/connections/netprops.c:1263
-msgid "10 Gbps full duplex"
-msgstr ""
-
-#: daemons/connections/netprops.c:1266
-msgid "The adapter's own"
-msgstr ""
-
-#: daemons/connections/netprops.c:1266
-msgid "As it is now"
-msgstr ""
-
-#: daemons/connections/netprops.c:1266
-msgid "Random each time"
-msgstr ""
-
-#: daemons/connections/netprops.c:1267
-msgid "Stable for each network"
-msgstr ""
-
-#: daemons/connections/netprops.c:1267
-msgid "This address:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1270
-msgid "Magic packet"
-msgstr ""
-
-#: daemons/connections/netprops.c:1279
-msgid "Automatic (a configuration URL)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1405
-msgid "The MTU is a number from 68 to 65535 (empty: automatic)."
-msgstr ""
-
-#: daemons/connections/netprops.c:1413
-msgid "Type the network address as six pairs of hex digits, such as 02:1A:2B:3C:4D:5E."
-msgstr ""
-
-#: daemons/connections/netprops.c:1428
-msgid "Type the address as six pairs of hex digits, such as 00:1A:2B:3C:4D:5E."
-msgstr ""
-
-#: daemons/connections/netprops.c:1446
-msgid "The channel is a number (empty: automatic)."
-msgstr ""
-
-#: daemons/connections/netprops.c:1448
-msgid "A channel needs a band: choose one too."
-msgstr ""
-
-#: daemons/connections/netprops.c:1484
-msgid "Empty: as the network says (usually 1500)."
-msgstr ""
-
-#: daemons/connections/netprops.c:1485
-msgid "A proxy auto-config (PAC) file's address, for Automatic."
-msgstr ""
-
-#: daemons/connections/netprops.c:1486
-msgid "Empty: any channel."
-msgstr ""
-
-#: daemons/connections/netprops.c:1486
-msgid "Empty: any."
-msgstr ""
-
-#: daemons/connections/netprops.c:1525
-msgid "The following properties are available for this connection. Click the property you want to change on the left, and then choose its value on the right."
-msgstr ""
-
-#: daemons/connections/netprops.c:1528
-msgid "Property:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1535 apps/devices/main.c:1090
-msgid "Property"
-msgstr ""
-
-#: daemons/connections/netprops.c:1570
-msgid "Type the option's name (without =)."
-msgstr ""
-
-#: daemons/connections/netprops.c:1698
-msgid "Use default gateway on remote network"
-msgstr ""
-
-#: daemons/connections/netprops.c:1701
-msgid "Plugin Settings..."
-msgstr ""
-
-#: daemons/connections/netprops.c:1703
-msgid "(nm-connection-editor)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1709
-msgid "The VPN plugin's own settings, as it saved them:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1710
-msgid "VPN Option"
-msgstr ""
-
-#: daemons/connections/netprops.c:1713 daemons/connections/netprops.c:1723 apps/taskmgr/sensors.c:434 apps/devices/main.c:1098 apps/sysinfo/main.c:1352
-msgid "Value"
-msgstr ""
-
-#: daemons/connections/netprops.c:1719
-msgid "Secrets (passwords and keys):"
-msgstr ""
-
-#: daemons/connections/netprops.c:1720
-msgid "VPN Secret"
-msgstr ""
-
-#: daemons/connections/netprops.c:1808
-msgid "Type the peer's public key (44 characters of base64)."
-msgstr ""
-
-#: daemons/connections/netprops.c:1810
-msgid "A preshared key is 44 characters of base64 (or leave it empty)."
-msgstr ""
-
-#: daemons/connections/netprops.c:1812
-msgid "Type the addresses to send through this peer, such as 0.0.0.0/0 for everything."
-msgstr ""
-
-#: daemons/connections/netprops.c:1816
-msgid "Keepalive is a number of seconds (or empty: off)."
-msgstr ""
-
-#: daemons/connections/netprops.c:1825 daemons/connections/netprops.c:2075 daemons/connections/netprops.c:2348
-msgid "Interface name:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1825 daemons/connections/netprops.c:1869
-msgid "Public key:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1825
-msgid "Listen port:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1825
-msgid "MTU:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1838
-msgid "Generate"
-msgstr ""
-
-#: daemons/connections/netprops.c:1852
-msgid "(empty: any)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1866
-msgid "The other ends of the tunnel:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1867
-msgid "WireGuard Peer"
-msgstr ""
-
-#: daemons/connections/netprops.c:1869
-msgid "Preshared key:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1869
-msgid "Endpoint (host:port):"
-msgstr ""
-
-#: daemons/connections/netprops.c:1870
-msgid "Allowed IPs:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1870
-msgid "Keepalive (seconds):"
-msgstr ""
-
-#: daemons/connections/netprops.c:1872
-msgid "Public key"
-msgstr ""
-
-#: daemons/connections/netprops.c:1872
-msgid "Endpoint"
-msgstr ""
-
-#: daemons/connections/netprops.c:1873
-msgid "Allowed IPs"
-msgstr ""
-
-#: daemons/connections/netprops.c:1888
-msgid "Type a private key, or click Generate for a new one."
-msgstr ""
-
-#: daemons/connections/netprops.c:1891
-msgid "Type an interface name of up to 15 characters, such as wg0."
-msgstr ""
-
-#: daemons/connections/netprops.c:1898
-msgid "The listen port is a number from 1 to 65535 (or empty)."
-msgstr ""
-
-#: daemons/connections/netprops.c:1901
-msgid "The MTU is a number from 1280 to 65535 (or empty)."
-msgstr ""
-
-#: daemons/connections/netprops.c:1905
-msgid "Add the peer to connect to, on the Peers page."
-msgstr ""
-
-#: daemons/connections/netprops.c:1915 apps/services/main.c:521
-msgid "Service name:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1929
-msgid "(empty, unless your provider gave you one)"
-msgstr ""
-
-#: daemons/connections/netprops.c:1942
-msgid "Type the user name your provider gave you."
-msgstr ""
-
-#: daemons/connections/netprops.c:1945
-msgid "Choose the network adapter the modem is plugged into."
-msgstr ""
-
-#: daemons/connections/netprops.c:1984
-msgid "Access point (APN):"
-msgstr ""
-
-#: daemons/connections/netprops.c:1985
-msgid "Number to dial:"
-msgstr ""
-
-#: daemons/connections/netprops.c:1991
-msgid "Find my provider's settings automatically (from the SIM card)"
-msgstr ""
-
-#: daemons/connections/netprops.c:2014
-msgid "(empty: asked for)"
-msgstr ""
-
-#: daemons/connections/netprops.c:2016
-msgid "Allow roaming (charges may apply abroad)"
-msgstr ""
-
-#: daemons/connections/netprops.c:2033
-msgid "Type the access point (APN) your provider gave you, or let the settings be found automatically."
-msgstr ""
-
-#: daemons/connections/netprops.c:2041
-msgid "A SIM card's PIN is 4 to 8 digits."
-msgstr ""
-
-#: daemons/connections/netprops.c:2083
-msgid "Adapters joined by the bridge:"
-msgstr ""
-
-#: daemons/connections/netprops.c:2083
-msgid "Adapters in the bond:"
-msgstr ""
-
-#: daemons/connections/netprops.c:2091
-msgid "(no wired adapters)"
-msgstr ""
-
-#: daemons/connections/netprops.c:2093
-msgid "An adapter in it stops using its own connection while this one is on."
-msgstr ""
-
-#: daemons/connections/netprops.c:2101
-msgid "Type a name for the interface, such as br0."
-msgstr ""
-
-#: daemons/connections/netprops.c:2103
-msgid "An interface name is at most 15 characters, without spaces, '/' or ':'."
-msgstr ""
-
-#: daemons/connections/netprops.c:2135
-msgid "Spanning tree (STP): keeps network loops from forming"
-msgstr ""
-
-#: daemons/connections/netprops.c:2140
-msgid "Priority:"
-msgstr ""
-
-#: daemons/connections/netprops.c:2140
-msgid "Forward delay (seconds):"
-msgstr ""
-
-#: daemons/connections/netprops.c:2140
-msgid "Hello time (seconds):"
-msgstr ""
-
-#: daemons/connections/netprops.c:2140
-msgid "Maximum age (seconds):"
-msgstr ""
-
-#: daemons/connections/netprops.c:2141
-msgid "Address aging time (seconds):"
-msgstr ""
-
-#: daemons/connections/netprops.c:2155
-msgid "IGMP snooping: send multicast only where it's asked for"
-msgstr ""
-
-#: daemons/connections/netprops.c:2158
-msgid "The lowest priority becomes the root bridge. Leave the timers as they are unless the network's other bridges use different ones."
-msgstr ""
-
-#: daemons/connections/netprops.c:2169
-#, c-format
-msgid "%s is a number from %ld to %ld."
-msgstr ""
-
-#: daemons/connections/netprops.c:2181
-msgid "The priority"
-msgstr ""
-
-#: daemons/connections/netprops.c:2182
-msgid "The forward delay"
-msgstr ""
-
-#: daemons/connections/netprops.c:2183
-msgid "The hello time"
-msgstr ""
-
-#: daemons/connections/netprops.c:2184
-msgid "The maximum age"
-msgstr ""
-
-#: daemons/connections/netprops.c:2185
-msgid "The address aging time"
-msgstr ""
-
-#: daemons/connections/netprops.c:2256
-msgid "Round robin (balance-rr)"
-msgstr ""
-
-#: daemons/connections/netprops.c:2256
-msgid "Active backup: one at a time, the others spare"
-msgstr ""
-
-#: daemons/connections/netprops.c:2257
-msgid "XOR (balance-xor)"
-msgstr ""
-
-#: daemons/connections/netprops.c:2257
-msgid "Broadcast: everything on every adapter"
-msgstr ""
-
-#: daemons/connections/netprops.c:2258
-msgid "802.3ad (LACP): with a switch that supports it"
-msgstr ""
-
-#: daemons/connections/netprops.c:2258
-msgid "Adaptive transmit load balancing"
-msgstr ""
-
-#: daemons/connections/netprops.c:2259
-msgid "Adaptive load balancing"
-msgstr ""
-
-#: daemons/connections/netprops.c:2265
-msgid "Link monitoring every (ms):"
-msgstr ""
-
-#: daemons/connections/netprops.c:2265
-msgid "Primary adapter:"
-msgstr ""
-
-#: daemons/connections/netprops.c:2265
-msgid "LACP rate:"
-msgstr ""
-
-#: daemons/connections/netprops.c:2266
-msgid "Transmit hash policy:"
-msgstr ""
-
-#: daemons/connections/netprops.c:2289
-msgid "Slow (every 30 seconds)"
-msgstr ""
-
-#: daemons/connections/netprops.c:2289
-msgid "Fast (every second)"
-msgstr ""
-
-#: daemons/connections/netprops.c:2299
-msgid "Layer 2 (MAC addresses)"
-msgstr ""
-
-#: daemons/connections/netprops.c:2299
-msgid "Layer 2+3 (MAC and IP addresses)"
-msgstr ""
-
-#: daemons/connections/netprops.c:2300
-msgid "Layer 3+4 (IP addresses and ports)"
-msgstr ""
-
-#: daemons/connections/netprops.c:2300
-msgid "Encapsulated 2+3"
-msgstr ""
-
-#: daemons/connections/netprops.c:2300
-msgid "Encapsulated 3+4"
-msgstr ""
-
-#: daemons/connections/netprops.c:2304
-msgid "Active backup works with any switch. The balancing modes need every adapter on the same switch; 802.3ad needs it set up for LACP too."
-msgstr ""
-
-#: daemons/connections/netprops.c:2312
-msgid "Link monitoring"
-msgstr ""
-
-#: daemons/connections/netprops.c:2348
-msgid "On the adapter:"
-msgstr ""
-
-#: daemons/connections/netprops.c:2348
-msgid "VLAN ID:"
-msgstr ""
-
-#: daemons/connections/netprops.c:2365
-msgid "(1 to 4094)"
-msgstr ""
-
-#: daemons/connections/netprops.c:2371
-msgid "The switch the adapter is plugged into must carry this VLAN to it (a tagged or trunk port)."
-msgstr ""
-
-#: daemons/connections/netprops.c:2378
-msgid "The VLAN ID"
-msgstr ""
-
-#: daemons/connections/netprops.c:2383
-msgid "Choose the adapter the VLAN is on."
-msgstr ""
-
-#: daemons/connections/netprops.c:2414
+#: daemons/connections/netprops.c:146
 #, c-format
 msgid ""
 "An adapter couldn't be added:\n"
 "%s"
 msgstr ""
 
-#: daemons/connections/netprops.c:2415 daemons/connections/netprops.c:2442 daemons/connections/netprops.c:2454 daemons/connections/netprops.c:2575 daemons/connections/netprops.c:2601 daemons/connections/netprops.c:2747 daemons/connections/network.c:828 daemons/connections/network.c:1090 common/applets.h:20
+#: daemons/connections/netprops.c:147 daemons/connections/netprops.c:174 daemons/connections/netprops.c:186 daemons/connections/netprops.c:307 daemons/connections/netprops.c:333 daemons/connections/netprops.c:480 daemons/connections/network.c:828 daemons/connections/network.c:1090 common/applets.h:20
 msgid "Network Connections"
 msgstr ""
 
-#: daemons/connections/netprops.c:2442 daemons/connections/netprops.c:2601 daemons/connections/wireless.c:416
+#: daemons/connections/netprops.c:174 daemons/connections/netprops.c:333 daemons/connections/wireless.c:416
 msgid "NetworkManager isn't running."
 msgstr ""
 
-#: daemons/connections/netprops.c:2453
+#: daemons/connections/netprops.c:185
 #, c-format
 msgid ""
 "The settings couldn't be saved:\n"
 "%s"
 msgstr ""
 
-#: daemons/connections/netprops.c:2483
+#: daemons/connections/netprops.c:215
 msgid "Type a name for the connection."
 msgstr ""
 
-#: daemons/connections/netprops.c:2670 daemons/connections/wireless.c:390
+#: daemons/connections/netprops.c:402 daemons/connections/wireless.c:390
 msgid "Security"
 msgstr ""
 
-#: daemons/connections/netprops.c:2672
+#: daemons/connections/netprops.c:404
 msgid "Authentication"
 msgstr ""
 
-#: daemons/connections/netprops.c:2676
+#: daemons/connections/netprops.c:408
 msgid "Peers"
 msgstr ""
 
-#: daemons/connections/netprops.c:2678
+#: daemons/connections/netprops.c:410
 msgid "Bridge"
 msgstr ""
 
-#: daemons/connections/netprops.c:2680 daemons/connections/network.c:365 daemons/connections/newconn.c:356
+#: daemons/connections/netprops.c:412 daemons/connections/network.c:365 daemons/connections/newconn.c:356
 msgid "Bond"
 msgstr ""
 
-#: daemons/connections/netprops.c:2684
+#: daemons/connections/netprops.c:416
 msgid "Sharing"
 msgstr ""
 
-#: daemons/connections/netprops.c:2689 daemons/connections/newconn.c:136 daemons/connections/newconn.c:444
+#: daemons/connections/netprops.c:422 daemons/connections/newconn.c:136 daemons/connections/newconn.c:444
 msgid "New Connection"
 msgstr ""
 
-#: daemons/connections/netprops.c:2747
+#: daemons/connections/netprops.c:480
 msgid "This connection's settings couldn't be read."
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:14
+msgid "Link speed & duplex"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:15
+msgid "MTU (packet size)"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:16
+msgid "Network address (MAC)"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:17
+msgid "Only on the adapter with MAC"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:18
+msgid "Wake on LAN"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:19
+msgid "Only the access point (BSSID)"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:20
+msgid "Band"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:21
+msgid "Channel"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:22
+msgid "Power saving"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:23
+msgid "Proxy"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:24
+msgid "Proxy configuration URL"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:34 daemons/connections/netprops_adapter.c:43
+msgid "As the adapter has it"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:34
+msgid "Auto negotiation"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:34
+msgid "10 Mbps half duplex"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:35
+msgid "10 Mbps full duplex"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:35
+msgid "100 Mbps half duplex"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:35
+msgid "100 Mbps full duplex"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:36
+msgid "1 Gbps full duplex"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:36
+msgid "2.5 Gbps full duplex"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:36
+msgid "10 Gbps full duplex"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:39
+msgid "The adapter's own"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:39
+msgid "As it is now"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:39
+msgid "Random each time"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:40
+msgid "Stable for each network"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:40
+msgid "This address:"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:43
+msgid "Magic packet"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:46 daemons/connections/netprops_general.c:221 daemons/connections/wireless.c:447 apps/services/main.c:193 apps/services/main.c:543
+msgid "Automatic"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:52
+msgid "Automatic (a configuration URL)"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:178
+msgid "The MTU is a number from 68 to 65535 (empty: automatic)."
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:186
+msgid "Type the network address as six pairs of hex digits, such as 02:1A:2B:3C:4D:5E."
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:201
+msgid "Type the address as six pairs of hex digits, such as 00:1A:2B:3C:4D:5E."
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:219
+msgid "The channel is a number (empty: automatic)."
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:221
+msgid "A channel needs a band: choose one too."
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:257
+msgid "Empty: as the network says (usually 1500)."
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:258
+msgid "A proxy auto-config (PAC) file's address, for Automatic."
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:259
+msgid "Empty: any channel."
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:259
+msgid "Empty: any."
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:298
+msgid "The following properties are available for this connection. Click the property you want to change on the left, and then choose its value on the right."
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:301
+msgid "Property:"
+msgstr ""
+
+#: daemons/connections/netprops_adapter.c:308 apps/devices/main.c:1090
+msgid "Property"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:24 daemons/connections/netprops_bridge.c:297 daemons/connections/netprops_general.c:263 daemons/connections/netprops_general.c:323 daemons/connections/netprops_vpn.c:111 daemons/connections/netprops_vpn.c:288 daemons/connections/netprops_vpn.c:378 daemons/connections/netprops_vpn.c:447
+msgid "Connection name:"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:24 daemons/connections/netprops_bridge.c:297 daemons/connections/netprops_vpn.c:288
+msgid "Interface name:"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:32
+msgid "Adapters joined by the bridge:"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:32
+msgid "Adapters in the bond:"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:40
+msgid "(no wired adapters)"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:42
+msgid "An adapter in it stops using its own connection while this one is on."
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:50
+msgid "Type a name for the interface, such as br0."
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:52
+msgid "An interface name is at most 15 characters, without spaces, '/' or ':'."
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:84
+msgid "Spanning tree (STP): keeps network loops from forming"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:89
+msgid "Priority:"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:89
+msgid "Forward delay (seconds):"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:89
+msgid "Hello time (seconds):"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:89
+msgid "Maximum age (seconds):"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:90
+msgid "Address aging time (seconds):"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:104
+msgid "IGMP snooping: send multicast only where it's asked for"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:107
+msgid "The lowest priority becomes the root bridge. Leave the timers as they are unless the network's other bridges use different ones."
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:118
+#, c-format
+msgid "%s is a number from %ld to %ld."
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:130
+msgid "The priority"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:131
+msgid "The forward delay"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:132
+msgid "The hello time"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:133
+msgid "The maximum age"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:134
+msgid "The address aging time"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:205
+msgid "Round robin (balance-rr)"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:205
+msgid "Active backup: one at a time, the others spare"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:206
+msgid "XOR (balance-xor)"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:206
+msgid "Broadcast: everything on every adapter"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:207
+msgid "802.3ad (LACP): with a switch that supports it"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:207
+msgid "Adaptive transmit load balancing"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:208
+msgid "Adaptive load balancing"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:214 daemons/connections/netprops_general.c:323
+msgid "Mode:"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:214
+msgid "Link monitoring every (ms):"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:214
+msgid "Primary adapter:"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:214
+msgid "LACP rate:"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:215
+msgid "Transmit hash policy:"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:238
+msgid "Slow (every 30 seconds)"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:238
+msgid "Fast (every second)"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:248
+msgid "Layer 2 (MAC addresses)"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:248
+msgid "Layer 2+3 (MAC and IP addresses)"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:249
+msgid "Layer 3+4 (IP addresses and ports)"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:249
+msgid "Encapsulated 2+3"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:249
+msgid "Encapsulated 3+4"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:253
+msgid "Active backup works with any switch. The balancing modes need every adapter on the same switch; 802.3ad needs it set up for LACP too."
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:261
+msgid "Link monitoring"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:297
+msgid "On the adapter:"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:297
+msgid "VLAN ID:"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:314
+msgid "(1 to 4094)"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:320
+msgid "The switch the adapter is plugged into must carry this VLAN to it (a tagged or trunk port)."
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:327
+msgid "The VLAN ID"
+msgstr ""
+
+#: daemons/connections/netprops_bridge.c:332
+msgid "Choose the adapter the VLAN is on."
+msgstr ""
+
+#: daemons/connections/netprops_general.c:108
+msgid "Authentication method:"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:108
+msgid "Identity:"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:108
+msgid "Anonymous identity:"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:109
+msgid "Inner authentication:"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:109
+msgid "CA certificate:"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:109
+msgid "Domain:"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:110
+msgid "User certificate:"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:158
+msgid "Use the system's certificates"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:164 daemons/connections/netprops_vpn.c:157
+msgid "Ask for the password every time"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:173
+msgid "Type the identity (the user name) to sign in with."
+msgstr ""
+
+#: daemons/connections/netprops_general.c:175
+msgid "TLS needs a user certificate and its private key."
+msgstr ""
+
+#: daemons/connections/netprops_general.c:213
+msgid "Connect automatically when it's available"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:217
+msgid "Let every user of this computer use it"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:222
+msgid "Metered connection:"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:243
+msgid "Any adapter"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:260 daemons/connections/netprops_vpn.c:378
+msgid "Connect using:"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:269
+msgid "NetworkManager uses this connection on the adapter chosen above, or on any wired adapter. The other pages set its addresses and how it signs in."
+msgstr ""
+
+#: daemons/connections/netprops_general.c:323
+msgid "Network name (SSID):"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:323
+msgid "Use the adapter:"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:328
+msgid "Connect even if it isn't broadcasting"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:335
+msgid "Connect to an access point"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:335
+msgid "Computer-to-computer (ad hoc)"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:335
+msgid "Hotspot (be the access point)"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:344
+msgid "A hotspot shares this computer's other connection with whoever joins it; give it a network key on the Security page."
+msgstr ""
+
+#: daemons/connections/netprops_general.c:351
+msgid "Open (no security)"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:351
+msgid "WEP"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:351
+msgid "WEP (shared key)"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:351
+msgid "WPA & WPA2 Personal"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:352
+msgid "WPA3 Personal"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:352
+msgid "Enhanced Open (OWE)"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:352
+msgid "WPA & WPA2 Enterprise"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:353
+msgid "WPA3 Enterprise (192-bit)"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:353
+msgid "Dynamic WEP (802.1X)"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:354
+msgid "Network authentication:"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:354
+msgid "Confirm network key:"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:354
+msgid "Key index:"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:375
+msgid "Ask for the key every time"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:388
+msgid "Type the network's name (up to 32 characters)."
+msgstr ""
+
+#: daemons/connections/netprops_general.c:412
+msgid "The network keys don't match. Type the same key in both boxes."
+msgstr ""
+
+#: daemons/connections/netprops_general.c:415
+msgid "Type the network key, or tick Ask for the key every time."
+msgstr ""
+
+#: daemons/connections/netprops_general.c:471
+msgid "Enable IEEE 802.1X authentication for this network"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:474
+msgid "For networks that check who connects (a company's, a university's): ask its administrator for the settings."
+msgstr ""
+
+#: daemons/connections/netprops_general.c:483
+msgid "Internet Connection Sharing"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:484
+msgid "Share this computer's Internet connection"
+msgstr ""
+
+#: daemons/connections/netprops_general.c:487
+msgid "The computers on this network then get their addresses from this computer (DHCP), and reach the Internet through its other connection. A hotspot does this by itself."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:47 daemons/connections/netprops_ip.c:285
+msgid "Type an IP address, such as 192.168.0.10."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:47 daemons/connections/netprops_ip.c:285
+msgid "Type an IPv6 address."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:50 daemons/connections/netprops_ip.c:116 daemons/connections/netprops_ip.c:288
+msgid "Type a subnet mask, such as 255.255.255.0."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:50 daemons/connections/netprops_ip.c:288
+msgid "Type a prefix length from 1 to 128."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:60
+msgid "Type a DNS server's IP address, such as 1.1.1.1."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:60
+msgid "Type a DNS server's IPv6 address."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:69
+msgid "Type a domain name, such as example.com."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:113
+msgid "Type the destination network's address."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:116
+msgid "Type a prefix length from 0 to 128."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:118
+msgid "Type the gateway's address, or leave it empty."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:122
+msgid "The metric is a number (or empty: automatic)."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:141
+msgid "TCP/IP Address"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:142 daemons/connections/netprops_ip.c:536
+msgid "IP address:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:142 daemons/connections/netprops_ip.c:156 daemons/connections/netprops_ip.c:536
+msgid "Subnet mask:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:142 daemons/connections/netprops_ip.c:156 daemons/connections/netprops_ip.c:536
+msgid "Prefix length:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:145
+msgid "IP address"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:145 daemons/connections/netprops_ip.c:160
+msgid "Subnet mask"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:145 daemons/connections/netprops_ip.c:160
+msgid "Prefix"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:147
+msgid "TCP/IP DNS Server"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:148
+msgid "DNS server:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:150
+msgid "DNS server"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:151
+msgid "TCP/IP Domain Suffix"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:152
+msgid "Domain suffix:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:154
+msgid "Domain suffix"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:155
+msgid "TCP/IP Route"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:156
+msgid "Destination:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:157 daemons/connections/netprops_vpn.c:111
+msgid "Gateway:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:157
+msgid "Metric:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:160
+msgid "Destination"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:161
+msgid "Gateway"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:161
+msgid "Metric"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:290 daemons/connections/netprops_ip.c:381
+msgid "Type the default gateway's address, or leave it empty."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:310
+msgid "Type the DNS servers' IP addresses, or leave them empty."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:381 daemons/connections/netprops_ip.c:387 daemons/connections/netprops_ip.c:404 daemons/connections/netprops_ip.c:421 daemons/connections/netprops_ip.c:427
+msgid "Advanced TCP/IP Settings"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:387
+msgid "The interface metric is a number (or empty: automatic)."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:404
+msgid "A fixed configuration needs at least one IP address."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:426
+msgid "IP Settings"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:426
+msgid "DNS"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:426
+msgid "Routes"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:427
+msgid "Advanced TCP/IP Settings (IPv6)"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:446
+msgid "IP addresses:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:452 daemons/connections/netprops_ip.c:536
+msgid "Default gateway:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:452
+msgid "Interface metric:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:461 daemons/connections/netprops_vpn.c:322
+msgid "(empty: automatic)"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:465
+msgid "Link-local address only, without DHCP (169.254.x.x)"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:470
+msgid "Automatic (router advertisements and DHCPv6)"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:470
+msgid "DHCPv6 only"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:470
+msgid "Link-local only"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:471
+msgid "On, preferring the public address"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:471
+msgid "On, preferring a temporary address"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:472
+msgid "Automatic:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:472
+msgid "Privacy extensions:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:488
+msgid "DNS server addresses, in order of use:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:491
+msgid "Also use the DNS servers the network gives"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:496
+msgid "Append these DNS suffixes (in order):"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:499
+msgid "Name sent to the DHCP server:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:506
+msgid "Routes to other networks:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:509
+msgid "Ignore the routes the network gives"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:512
+msgid "Use this connection only for resources on its network"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:515
+msgid "Require IPv4 for this connection to complete"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:515
+msgid "Require IPv6 for this connection to complete"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:527
+msgid "Use IPv4 on this connection"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:527
+msgid "Use IPv6 on this connection"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:530
+msgid "You can get IP settings assigned automatically if your network supports them. Otherwise, ask your network administrator for the settings to use."
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:533
+msgid "Obtain an IP address automatically"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:534
+msgid "Use the following IP address:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:537
+msgid "Preferred DNS server:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:537
+msgid "Alternate DNS server:"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:547
+msgid "Obtain DNS server address automatically"
+msgstr ""
+
+#: daemons/connections/netprops_ip.c:548
+msgid "Use the following DNS server addresses:"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:32
+msgid "Type the option's name (without =)."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:160
+msgid "Use default gateway on remote network"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:164
+msgid "Plugin Settings..."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:166
+msgid "(nm-connection-editor)"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:172
+msgid "The VPN plugin's own settings, as it saved them:"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:173
+msgid "VPN Option"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:176 daemons/connections/netprops_vpn.c:186 apps/taskmgr/sensors.c:434 apps/devices/main.c:1098 apps/sysinfo/main.c:1352
+msgid "Value"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:182
+msgid "Secrets (passwords and keys):"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:183
+msgid "VPN Secret"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:271
+msgid "Type the peer's public key (44 characters of base64)."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:273
+msgid "A preshared key is 44 characters of base64 (or leave it empty)."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:275
+msgid "Type the addresses to send through this peer, such as 0.0.0.0/0 for everything."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:279
+msgid "Keepalive is a number of seconds (or empty: off)."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:288 daemons/connections/netprops_vpn.c:332
+msgid "Public key:"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:288
+msgid "Listen port:"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:288
+msgid "MTU:"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:301
+msgid "Generate"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:315
+msgid "(empty: any)"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:329
+msgid "The other ends of the tunnel:"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:330
+msgid "WireGuard Peer"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:332
+msgid "Preshared key:"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:332
+msgid "Endpoint (host:port):"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:333
+msgid "Allowed IPs:"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:333
+msgid "Keepalive (seconds):"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:335
+msgid "Public key"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:335
+msgid "Endpoint"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:336
+msgid "Allowed IPs"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:351
+msgid "Type a private key, or click Generate for a new one."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:354
+msgid "Type an interface name of up to 15 characters, such as wg0."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:361
+msgid "The listen port is a number from 1 to 65535 (or empty)."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:364
+msgid "The MTU is a number from 1280 to 65535 (or empty)."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:368
+msgid "Add the peer to connect to, on the Peers page."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:378 apps/services/main.c:521
+msgid "Service name:"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:392
+msgid "(empty, unless your provider gave you one)"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:405
+msgid "Type the user name your provider gave you."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:408
+msgid "Choose the network adapter the modem is plugged into."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:447
+msgid "Access point (APN):"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:448
+msgid "Number to dial:"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:454
+msgid "Find my provider's settings automatically (from the SIM card)"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:477
+msgid "(empty: asked for)"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:479
+msgid "Allow roaming (charges may apply abroad)"
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:496
+msgid "Type the access point (APN) your provider gave you, or let the settings be found automatically."
+msgstr ""
+
+#: daemons/connections/netprops_vpn.c:504
+msgid "A SIM card's PIN is 4 to 8 digits."
 msgstr ""
 
 #: daemons/connections/network.c:300
@@ -9179,7 +9179,7 @@ msgstr ""
 msgid "Properties\tAlt+Enter"
 msgstr ""
 
-#: apps/media/viewer.c:918 common/browse.c:1820 common/browse.c:2097
+#: apps/media/viewer.c:918 common/browse.c:290 common/browse_ops.c:522
 msgid "Date Modified"
 msgstr ""
 
@@ -9191,7 +9191,7 @@ msgstr ""
 msgid "Descending"
 msgstr ""
 
-#: apps/media/viewer.c:925 common/browse.c:1836
+#: apps/media/viewer.c:925 common/browse_ops.c:538
 msgid "Sort By"
 msgstr ""
 
@@ -9382,7 +9382,7 @@ msgstr ""
 msgid "Hyp"
 msgstr ""
 
-#: apps/shot/editor.c:27 apps/charmap/main.c:604 common/browse.c:1825
+#: apps/shot/editor.c:27 apps/charmap/main.c:604 common/browse_ops.c:527
 msgid "Select"
 msgstr ""
 
@@ -9715,7 +9715,7 @@ msgstr ""
 msgid "Cut\tCtrl+X"
 msgstr ""
 
-#: apps/notepad/main.c:954 apps/archive/main.c:1662
+#: apps/notepad/main.c:954 apps/archive/main.c:627
 msgid "Delete\tDel"
 msgstr ""
 
@@ -9739,7 +9739,7 @@ msgstr ""
 msgid "Go To...\tCtrl+G"
 msgstr ""
 
-#: apps/notepad/main.c:962 apps/paint/main.c:1342 apps/archive/main.c:1665
+#: apps/notepad/main.c:962 apps/paint/main.c:1342 apps/archive/main.c:630
 msgid "Select All\tCtrl+A"
 msgstr ""
 
@@ -10077,81 +10077,75 @@ msgstr ""
 msgid "Colors"
 msgstr ""
 
-#: apps/archive/main.c:167 apps/archive/main.c:169 apps/archive/main.c:483 apps/archive/main.c:503 apps/archive/main.c:536 apps/archive/main.c:557 apps/archive/main.c:962 apps/archive/main.c:1789 common/folderopts.c:44
-msgid "Archives"
-msgstr ""
-
-#: apps/archive/main.c:355
+#: apps/archive/edit.c:31
 #, c-format
-msgid "%d file"
-msgid_plural "%d files"
-msgstr[0] ""
-msgstr[1] ""
+msgid "No errors were found in %s."
+msgstr ""
 
-#: apps/archive/main.c:356
+#: apps/archive/edit.c:35
+msgid "The password isn't right, or the archive needs one."
+msgstr ""
+
+#: apps/archive/edit.c:37
 #, c-format
-msgid "%d folder"
-msgid_plural "%d folders"
-msgstr[0] ""
-msgstr[1] ""
+msgid "Errors were found in %s."
+msgstr ""
 
-#: apps/archive/main.c:358
+#: apps/archive/edit.c:45
 #, c-format
-msgid "Selected: %s, %s (%s)"
+msgid "Testing %s..."
 msgstr ""
 
-#: apps/archive/main.c:405
-msgid "Enter Password"
+#: apps/archive/edit.c:48
+msgid "The program that tests this kind of archive couldn't be started."
 msgstr ""
 
-#: apps/archive/main.c:413
+#: apps/archive/edit.c:81
+msgid "The archive couldn't be changed."
+msgstr ""
+
+#: apps/archive/edit.c:105 apps/archive/edit.c:158
+msgid "The program that changes this kind of archive couldn't be started."
+msgstr ""
+
+#: apps/archive/edit.c:108
+msgid "Deleting from the archive..."
+msgstr ""
+
+#: apps/archive/edit.c:119
 #, c-format
-msgid "That password isn't right. Enter the password for %s:"
+msgid "Are you sure you want to delete '%s' from the archive?"
 msgstr ""
 
-#: apps/archive/main.c:413
-#, c-format
-msgid "Enter the password for %s:"
+#: apps/archive/edit.c:121
+msgid "Are you sure you want to delete these items from the archive?"
 msgstr ""
 
-#: apps/archive/main.c:482
-#, c-format
-msgid "%s couldn't be opened as an archive."
+#: apps/archive/edit.c:146
+msgid "The files couldn't be made ready to add."
 msgstr ""
 
-#: apps/archive/main.c:503
-msgid "The program that reads this kind of archive couldn't be started."
+#: apps/archive/edit.c:161
+msgid "Adding to the archive..."
 msgstr ""
 
-#: apps/archive/main.c:535
-#, c-format
-msgid "%s isn't there, or isn't a file."
-msgstr ""
-
-#: apps/archive/main.c:557
-msgid ""
-"No program that opens this kind of archive is installed.\n"
-"\n"
-"7-Zip (the 7zip package) opens most kinds; unrar opens RAR archives."
-msgstr ""
-
-#: apps/archive/main.c:681
+#: apps/archive/extract.c:121
 #, c-format
 msgid "%d item couldn't be put in place."
 msgid_plural "%d items couldn't be put in place."
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/archive/main.c:683 apps/archive/main.c:717 apps/archive/main.c:730 apps/archive/main.c:745 apps/archive/main.c:755 apps/archive/main.c:760 apps/archive/main.c:780 apps/archive/main.c:861 apps/archive/main.c:884 apps/archive/main.c:1893
+#: apps/archive/extract.c:123 apps/archive/extract.c:157 apps/archive/extract.c:170 apps/archive/extract.c:185 apps/archive/extract.c:195 apps/archive/extract.c:200 apps/archive/extract.c:220 apps/archive/extract.c:301 apps/archive/extract.c:324 apps/archive/main.c:858
 msgid "Extract"
 msgstr ""
 
-#: apps/archive/main.c:716
+#: apps/archive/extract.c:156
 #, c-format
 msgid "%s couldn't be extracted."
 msgstr ""
 
-#: apps/archive/main.c:727
+#: apps/archive/extract.c:167
 #, c-format
 msgid ""
 "%d file is already in the folder.\n"
@@ -10162,192 +10156,102 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/archive/main.c:741
+#: apps/archive/extract.c:181
 #, c-format
 msgid "Extracting %s..."
 msgstr ""
 
-#: apps/archive/main.c:745
+#: apps/archive/extract.c:185
 msgid "The folder to extract to couldn't be made or written to."
 msgstr ""
 
-#: apps/archive/main.c:755
+#: apps/archive/extract.c:195
 msgid "The program that extracts this kind of archive couldn't be started."
 msgstr ""
 
-#: apps/archive/main.c:780
+#: apps/archive/extract.c:220
 msgid "The list of files to extract couldn't be written."
 msgstr ""
 
-#: apps/archive/main.c:861
+#: apps/archive/extract.c:301
 msgid "Type the whole path of the folder to extract to, from / on."
 msgstr ""
 
-#: apps/archive/main.c:890
+#: apps/archive/extract.c:330
 msgid "Extract to this folder (made if it isn't there):"
 msgstr ""
 
-#: apps/archive/main.c:898
+#: apps/archive/extract.c:338
 msgid "All files"
 msgstr ""
 
-#: apps/archive/main.c:899
+#: apps/archive/extract.c:339
 msgid "Selected files"
 msgstr ""
 
-#: apps/archive/main.c:905
+#: apps/archive/extract.c:345
 msgid "Show the files when done"
 msgstr ""
 
-#: apps/archive/main.c:1024
+#: apps/archive/extract.c:402 apps/archive/main.c:151 apps/archive/main.c:153 apps/archive/main.c:467 apps/archive/main.c:487 apps/archive/main.c:520 apps/archive/main.c:541 apps/archive/main.c:754 common/folderopts.c:44
+msgid "Archives"
+msgstr ""
+
+#: apps/archive/main.c:339
 #, c-format
-msgid "No errors were found in %s."
-msgstr ""
+msgid "%d file"
+msgid_plural "%d files"
+msgstr[0] ""
+msgstr[1] ""
 
-#: apps/archive/main.c:1028
-msgid "The password isn't right, or the archive needs one."
-msgstr ""
-
-#: apps/archive/main.c:1030
+#: apps/archive/main.c:340
 #, c-format
-msgid "Errors were found in %s."
-msgstr ""
+msgid "%d folder"
+msgid_plural "%d folders"
+msgstr[0] ""
+msgstr[1] ""
 
-#: apps/archive/main.c:1038
+#: apps/archive/main.c:342
 #, c-format
-msgid "Testing %s..."
+msgid "Selected: %s, %s (%s)"
 msgstr ""
 
-#: apps/archive/main.c:1041
-msgid "The program that tests this kind of archive couldn't be started."
+#: apps/archive/main.c:389
+msgid "Enter Password"
 msgstr ""
 
-#: apps/archive/main.c:1074
-msgid "The archive couldn't be changed."
-msgstr ""
-
-#: apps/archive/main.c:1098 apps/archive/main.c:1151
-msgid "The program that changes this kind of archive couldn't be started."
-msgstr ""
-
-#: apps/archive/main.c:1101
-msgid "Deleting from the archive..."
-msgstr ""
-
-#: apps/archive/main.c:1112
+#: apps/archive/main.c:397
 #, c-format
-msgid "Are you sure you want to delete '%s' from the archive?"
+msgid "That password isn't right. Enter the password for %s:"
 msgstr ""
 
-#: apps/archive/main.c:1114
-msgid "Are you sure you want to delete these items from the archive?"
-msgstr ""
-
-#: apps/archive/main.c:1139
-msgid "The files couldn't be made ready to add."
-msgstr ""
-
-#: apps/archive/main.c:1154
-msgid "Adding to the archive..."
-msgstr ""
-
-#: apps/archive/main.c:1377
+#: apps/archive/main.c:397
 #, c-format
-msgid "%s archive (*%s)"
+msgid "Enter the password for %s:"
 msgstr ""
 
-#: apps/archive/main.c:1402 apps/archive/main.c:1439 apps/archive/main.c:1446 apps/archive/main.c:1463 apps/archive/main.c:1467 apps/archive/main.c:1471 apps/archive/main.c:1476 apps/archive/main.c:1485 apps/archive/main.c:1508 apps/archive/main.c:1513
-msgid "New Archive"
-msgstr ""
-
-#: apps/archive/main.c:1402
-msgid "The archive couldn't be made."
-msgstr ""
-
-#: apps/archive/main.c:1439
-msgid "The program that makes this kind of archive couldn't be started."
-msgstr ""
-
-#: apps/archive/main.c:1445
+#: apps/archive/main.c:466
 #, c-format
-msgid "Making %s..."
+msgid "%s couldn't be opened as an archive."
 msgstr ""
 
-#: apps/archive/main.c:1463
-msgid "Type the whole path of the archive to make, from / on."
+#: apps/archive/main.c:487
+msgid "The program that reads this kind of archive couldn't be started."
 msgstr ""
 
-#: apps/archive/main.c:1467
-msgid "Add the files or folders to put in the archive first."
-msgstr ""
-
-#: apps/archive/main.c:1471
-msgid "The two passwords aren't the same. Type them again."
-msgstr ""
-
-#: apps/archive/main.c:1476
-msgid "An archive can't be put inside itself. Give it another name."
-msgstr ""
-
-#: apps/archive/main.c:1484 common/browse.c:1620
+#: apps/archive/main.c:519
 #, c-format
+msgid "%s isn't there, or isn't a file."
+msgstr ""
+
+#: apps/archive/main.c:541
 msgid ""
-"%s already exists.\n"
-"Do you want to replace it?"
-msgstr ""
-
-#: apps/archive/main.c:1508
-msgid ""
-"No program that makes archives is installed.\n"
+"No program that opens this kind of archive is installed.\n"
 "\n"
-"7-Zip (the 7zip package) makes ZIP and 7z archives; tar makes the tar kinds."
+"7-Zip (the 7zip package) opens most kinds; unrar opens RAR archives."
 msgstr ""
 
-#: apps/archive/main.c:1546
-msgid "Archive"
-msgstr ""
-
-#: apps/archive/main.c:1548
-msgid "Archive:"
-msgstr ""
-
-#: apps/archive/main.c:1552
-msgid "Format:"
-msgstr ""
-
-#: apps/archive/main.c:1560
-msgid "Compression:"
-msgstr ""
-
-#: apps/archive/main.c:1562
-msgid "Store"
-msgstr ""
-
-#: apps/archive/main.c:1562
-msgid "Best"
-msgstr ""
-
-#: apps/archive/main.c:1567
-msgid "Again:"
-msgstr ""
-
-#: apps/archive/main.c:1570
-msgid "Encrypt the file names too"
-msgstr ""
-
-#: apps/archive/main.c:1571
-msgid "Files and folders to put in it:"
-msgstr ""
-
-#: apps/archive/main.c:1576 apps/archive/main.c:1656
-msgid "Add File..."
-msgstr ""
-
-#: apps/archive/main.c:1578 apps/archive/main.c:1657
-msgid "Add Folder..."
-msgstr ""
-
-#: apps/archive/main.c:1634
+#: apps/archive/main.c:599
 #, c-format
 msgid ""
 "Archives\n"
@@ -10356,49 +10260,145 @@ msgid ""
 "Opens, extracts and makes archives with 7-Zip, tar and unrar."
 msgstr ""
 
-#: apps/archive/main.c:1636 apps/archive/main.c:1670
+#: apps/archive/main.c:601 apps/archive/main.c:635
 msgid "About Archives"
 msgstr ""
 
-#: apps/archive/main.c:1648
+#: apps/archive/main.c:613
 msgid "New Archive...\tCtrl+N"
 msgstr ""
 
-#: apps/archive/main.c:1649
+#: apps/archive/main.c:614
 msgid "Open Archive...\tCtrl+O"
 msgstr ""
 
-#: apps/archive/main.c:1658
+#: apps/archive/main.c:621 apps/archive/newarc.c:332
+msgid "Add File..."
+msgstr ""
+
+#: apps/archive/main.c:622 apps/archive/newarc.c:334
+msgid "Add Folder..."
+msgstr ""
+
+#: apps/archive/main.c:623
 msgid "Extract To...\tCtrl+E"
 msgstr ""
 
-#: apps/archive/main.c:1659
+#: apps/archive/main.c:624
 msgid "Test\tCtrl+T"
 msgstr ""
 
-#: apps/archive/main.c:1661
+#: apps/archive/main.c:626
 msgid "Open\tEnter"
 msgstr ""
 
-#: apps/archive/main.c:1664
+#: apps/archive/main.c:629
 msgid "Up One Level\tBackspace"
 msgstr ""
 
-#: apps/archive/main.c:1797
+#: apps/archive/main.c:762
 msgid "Commands"
 msgstr ""
 
-#: apps/archive/main.c:1800
+#: apps/archive/main.c:765
 msgid "Extract To"
 msgstr ""
 
-#: apps/archive/main.c:1813
+#: apps/archive/main.c:778
 msgid "Packed"
 msgstr ""
 
-#: apps/archive/main.c:1892
+#: apps/archive/main.c:857
 #, c-format
 msgid "Reading %s..."
+msgstr ""
+
+#: apps/archive/newarc.c:133
+#, c-format
+msgid "%s archive (*%s)"
+msgstr ""
+
+#: apps/archive/newarc.c:158 apps/archive/newarc.c:195 apps/archive/newarc.c:202 apps/archive/newarc.c:219 apps/archive/newarc.c:223 apps/archive/newarc.c:227 apps/archive/newarc.c:232 apps/archive/newarc.c:241 apps/archive/newarc.c:264 apps/archive/newarc.c:269
+msgid "New Archive"
+msgstr ""
+
+#: apps/archive/newarc.c:158
+msgid "The archive couldn't be made."
+msgstr ""
+
+#: apps/archive/newarc.c:195
+msgid "The program that makes this kind of archive couldn't be started."
+msgstr ""
+
+#: apps/archive/newarc.c:201
+#, c-format
+msgid "Making %s..."
+msgstr ""
+
+#: apps/archive/newarc.c:219
+msgid "Type the whole path of the archive to make, from / on."
+msgstr ""
+
+#: apps/archive/newarc.c:223
+msgid "Add the files or folders to put in the archive first."
+msgstr ""
+
+#: apps/archive/newarc.c:227
+msgid "The two passwords aren't the same. Type them again."
+msgstr ""
+
+#: apps/archive/newarc.c:232
+msgid "An archive can't be put inside itself. Give it another name."
+msgstr ""
+
+#: apps/archive/newarc.c:240 common/browse_ops.c:322
+#, c-format
+msgid ""
+"%s already exists.\n"
+"Do you want to replace it?"
+msgstr ""
+
+#: apps/archive/newarc.c:264
+msgid ""
+"No program that makes archives is installed.\n"
+"\n"
+"7-Zip (the 7zip package) makes ZIP and 7z archives; tar makes the tar kinds."
+msgstr ""
+
+#: apps/archive/newarc.c:302
+msgid "Archive"
+msgstr ""
+
+#: apps/archive/newarc.c:304
+msgid "Archive:"
+msgstr ""
+
+#: apps/archive/newarc.c:308
+msgid "Format:"
+msgstr ""
+
+#: apps/archive/newarc.c:316
+msgid "Compression:"
+msgstr ""
+
+#: apps/archive/newarc.c:318
+msgid "Store"
+msgstr ""
+
+#: apps/archive/newarc.c:318
+msgid "Best"
+msgstr ""
+
+#: apps/archive/newarc.c:323
+msgid "Again:"
+msgstr ""
+
+#: apps/archive/newarc.c:326
+msgid "Encrypt the file names too"
+msgstr ""
+
+#: apps/archive/newarc.c:327
+msgid "Files and folders to put in it:"
 msgstr ""
 
 #: apps/disks/main.c:115
@@ -13934,80 +13934,80 @@ msgstr ""
 msgid "< Back"
 msgstr ""
 
-#: common/browse.c:634 common/browse.c:1840
-msgid "Show Hidden Files"
-msgstr ""
-
-#: common/browse.c:899
-msgid "The disk couldn't be mounted."
-msgstr ""
-
-#: common/browse.c:939
-msgid "File System (/)"
-msgstr ""
-
-#: common/browse.c:1260 common/browse.c:1613 common/browse.c:1621 common/browse.c:1724 common/browse.c:2154
-msgid "Save As"
-msgstr ""
-
-#: common/browse.c:1261
-msgid "The folder couldn't be opened. Check the path and try again."
-msgstr ""
-
-#: common/browse.c:1337
-msgid "Couldn't rename the item. A file with that name may already exist."
-msgstr ""
-
-#: common/browse.c:1413
-msgid "Couldn't create the folder here."
-msgstr ""
-
-#: common/browse.c:1491
-msgid "Couldn't delete the selected item."
-msgstr ""
-
-#: common/browse.c:1504
-msgid "Confirm Delete"
-msgstr ""
-
-#: common/browse.c:1613
-msgid "The folder isn't there. Check the name and try again."
-msgstr ""
-
-#: common/browse.c:1724
-msgid "The path doesn't exist."
-msgstr ""
-
-#: common/browse.c:2082
+#: common/browse.c:275
 msgid "Save in:"
 msgstr ""
 
-#: common/browse.c:2082
+#: common/browse.c:275
 msgid "Look in:"
 msgstr ""
 
-#: common/browse.c:2106
+#: common/browse.c:299
 msgid "Folder:"
 msgstr ""
 
-#: common/browse.c:2106
+#: common/browse.c:299
 msgid "File name:"
 msgstr ""
 
-#: common/browse.c:2117
+#: common/browse.c:310
 msgid "Save as type:"
 msgstr ""
 
-#: common/browse.c:2117
+#: common/browse.c:310
 msgid "Files of type:"
 msgstr ""
 
-#: common/browse.c:2215
+#: common/browse.c:347 common/browse_list.c:591 common/browse_ops.c:315 common/browse_ops.c:323 common/browse_ops.c:426
+msgid "Save As"
+msgstr ""
+
+#: common/browse.c:408
 msgid "Supported Files"
 msgstr ""
 
-#: common/browse.c:2267
+#: common/browse.c:460
 msgid "Browse for Folder"
+msgstr ""
+
+#: common/browse_bars.c:432 common/browse_ops.c:542
+msgid "Show Hidden Files"
+msgstr ""
+
+#: common/browse_list.c:230
+msgid "The disk couldn't be mounted."
+msgstr ""
+
+#: common/browse_list.c:270
+msgid "File System (/)"
+msgstr ""
+
+#: common/browse_list.c:592
+msgid "The folder couldn't be opened. Check the path and try again."
+msgstr ""
+
+#: common/browse_ops.c:42
+msgid "Couldn't rename the item. A file with that name may already exist."
+msgstr ""
+
+#: common/browse_ops.c:118
+msgid "Couldn't create the folder here."
+msgstr ""
+
+#: common/browse_ops.c:196
+msgid "Couldn't delete the selected item."
+msgstr ""
+
+#: common/browse_ops.c:209
+msgid "Confirm Delete"
+msgstr ""
+
+#: common/browse_ops.c:315
+msgid "The folder isn't there. Check the name and try again."
+msgstr ""
+
+#: common/browse_ops.c:426
+msgid "The path doesn't exist."
 msgstr ""
 
 #: common/evsound.c:18

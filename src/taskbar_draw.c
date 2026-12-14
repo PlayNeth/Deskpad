@@ -1,0 +1,332 @@
+/* The taskbar: drawn, along the bottom or a side, and on each further monitor. */
+#include "taskbar_internal.h"
+
+#include <stdio.h>
+#include <time.h>
+
+#define TASK_MAX_W 160
+
+/* Deskpad's mark: a yellow legal pad, ruled, with its binding and a red margin */
+static void logo(Drawable d, int x, int y)
+{
+	const RGB paper = {255, 230, 110}, rule = {110, 140, 200}, margin = {200, 40, 40}, edge = {150, 120, 30};
+	fill(d, x + 1, y + 2, 13, 13, paper);
+	line(d, x + 14, y + 3, x + 14, y + 15, edge);
+	line(d, x + 2, y + 15, x + 14, y + 15, edge);
+	for (int i = 0; i < 4; i++)
+		line(d, x + 2, y + 6 + i * 2 + i, x + 13, y + 6 + i * 2 + i, rule);
+	line(d, x + 4, y + 3, x + 4, y + 14, margin);
+	fill(d, x, y, 15, 3, C_DKSHADOW);   /* the binding */
+	line(d, x + 1, y, x + 13, y, C_SHADOW);
+}
+
+void tb_clock_text(char *out, size_t n)
+{
+	time_t t = time(NULL);
+	struct tm tm;
+	localtime_r(&t, &tm);
+	i18n_clock(out, n, &tm, settings.clock_24h);
+}
+
+/* a toolbar's start: an etched line, then the raised grip */
+static int grip(Pixmap pm, int x, int by)
+{
+	line(pm, x, by + 1, x, by + TASK_H - 2, C_SHADOW);
+	line(pm, x + 1, by + 1, x + 1, by + TASK_H - 2, C_HILIGHT);
+	bevel(pm, x + 3, by + 2, 3, TASK_H - 4, BEVEL_THIN_OUT);
+	return x + 9;
+}
+
+/* a window's taskbar icon: its own, the theme's, else a little window */
+void tb_task_icon(Client *c, int x, int y)
+{
+	Picture p = c->icon ? c->icon : c->theme_icon;
+	if (p) {
+		icons_draw(&tb_buf, p, x, y, 16);
+		return;
+	}
+	fill(tb_buf.pm, x, y, 16, 16, C_WINDOW);
+	bevel(tb_buf.pm, x, y, 16, 16, BEVEL_THIN_OUT);
+	fill(tb_buf.pm, x + 1, y + 1, 14, 3, c == active ? C_ACTIVE1 : C_INACTIVE1);
+}
+
+static void draw_sub_bars(void)
+{
+	for (int s = 0; s < tb_nsub_bars; s++) {
+		SubBar *sb = &tb_sub_bars[s];
+		if (!sb->w)
+			continue;
+		surface_ensure(&sb->buf, sb->bw, sb->bh);
+		Pixmap pm = sb->buf.pm;
+		fill(pm, 0, 0, sb->bw, sb->bh, C_FACE);
+		line(pm, 0, 0, sb->bw - 1, 0, C_LIGHT);
+		line(pm, 0, 1, sb->bw - 1, 1, C_HILIGHT);
+		int n = 0;
+		for (Client *c = clients; c; c = c->next)
+			if (client_on_desktop(c, cur_desktop) && monitor_of(c) == sb->mon)
+				n++;
+		int x = 4, avail = sb->bw - 8, bw = n ? avail / n : 0;
+		if (bw > TASK_MAX_W)
+			bw = TASK_MAX_W;
+		sb->nt = 0;
+		for (Client *c = clients; c && sb->nt < 64 && bw >= 24; c = c->next) {
+			if (!client_on_desktop(c, cur_desktop) || monitor_of(c) != sb->mon)
+				continue;
+			int down = (c == active && !c->iconic);
+			int w = bw - 3;
+			if (down) {
+				dither(pm, x, TOP_PAD, w, TASK_H);
+				bevel(pm, x, TOP_PAD, w, TASK_H, BEVEL_PRESSED);
+			} else
+				bevel(pm, x, TOP_PAD, w, TASK_H, BEVEL_RAISED);
+			Picture p = c->icon ? c->icon : c->theme_icon;
+			if (p)
+				icons_draw(&sb->buf, p, x + 4 + down, TOP_PAD + 3 + down, 16);
+			BFont *tf = down ? font_bold : font;
+			font_draw_fit(tf, &sb->buf, x + 24 + down, TOP_PAD + (TASK_H - font_height(tf)) / 2 + font_ascent(tf) + down,
+			              w - 30, C_TEXT, c->title);
+			sb->t[sb->nt] = c;
+			sb->tx[sb->nt] = x;
+			sb->tw[sb->nt] = w;
+			sb->nt++;
+			x += bw;
+		}
+		XCopyArea(dpy, pm, sb->w, draw_gc(), 0, 0, (unsigned)sb->bw, (unsigned)sb->bh, 0, 0);
+	}
+}
+
+static void draw_vertical(void)
+{
+	int bw = TASKBAR_SIDE_W, bh = sh;
+	surface_ensure(&tb_buf, bw, bh);
+	Pixmap pm = tb_buf.pm;
+	fill(pm, 0, 0, bw, bh, C_FACE);
+	if (settings.tb_edge == EDGE_LEFT) {
+		line(pm, bw - 2, 0, bw - 2, bh - 1, C_SHADOW);
+		line(pm, bw - 1, 0, bw - 1, bh - 1, C_DKSHADOW);
+	} else {
+		line(pm, 0, 0, 0, bh - 1, C_LIGHT);
+		line(pm, 1, 0, 1, bh - 1, C_HILIGHT);
+	}
+	int y = 4, ix = 4, iw = bw - 8;
+	bevel(pm, ix, y, iw, TASK_H, tb_start_down ? BEVEL_PRESSED : BEVEL_RAISED);
+	logo(pm, ix + 4 + tb_start_down, y + 4 + tb_start_down);
+	font_draw_fit(font_bold, &tb_buf, ix + 22 + tb_start_down, y + (TASK_H - font_height(font_bold)) / 2 + font_ascent(font_bold) + tb_start_down,
+	              iw - 24, C_TEXT, _("Start"));
+	y += TASK_H + 6;
+	tb_pager_x0 = tb_pager_x1 = tb_pager_y0 = tb_pager_y1 = -1;
+	if (num_desktops > 1) {
+		tb_pager_x0 = ix;
+		tb_pager_x1 = ix + iw;
+		tb_pager_y0 = y;
+		int pw = iw / num_desktops;
+		if (pw < 14)
+			pw = 14;
+		for (int d = 0; d < num_desktops && ix + d * pw + pw <= bw - 2; d++) {
+			int down = d == cur_desktop;
+			int px = ix + d * pw;
+			if (down)
+				dither(pm, px, y, pw - 1, 18);
+			bevel(pm, px, y, pw - 1, 18, down ? BEVEL_PRESSED : BEVEL_RAISED);
+			char num[16];
+			snprintf(num, sizeof num, "%d", d + 1);
+			int tw = font_width(down ? font_bold : font, num, -1);
+			font_draw(down ? font_bold : font, &tb_buf, px + (pw - 1 - tw) / 2 + down,
+			          y + (18 - font_height(font)) / 2 + font_ascent(font) + down, C_TEXT, num, -1);
+		}
+		tb_pager_y1 = y + 18;
+		y += 24;
+	}
+	char clk[40];
+	tb_clock_text(clk, sizeof clk);
+	snprintf(tb_shown_clock, sizeof tb_shown_clock, "%s", clk);
+	int bot = bh - 4;
+	if (settings.show_clock) {
+		bot -= 22;
+		bevel(pm, ix, bot, iw, 20, BEVEL_THIN_IN);
+		int tw = font_width(font, clk, -1);
+		font_draw_fit(font, &tb_buf, ix + (iw - tw > 4 ? (iw - tw) / 2 : 4),
+		              bot + (20 - font_height(font)) / 2 + font_ascent(font), iw - 8, C_TEXT, clk);
+		tb_clock_x0 = ix, tb_clock_x1 = ix + iw;
+		bot -= 4;
+	} else
+		tb_clock_x0 = tb_clock_x1 = -1;
+	tb_ngroups = 0;
+	tb_ntasks = 0;
+	for (Client *c = clients; c && tb_ntasks < 256 && y + TASK_H <= bot; c = c->next) {
+		if (!client_on_desktop(c, cur_desktop))
+			continue;
+		int down = (c == active && !c->iconic) || c == tb_pressed_task;
+		if (down) {
+			if (c == active && !c->iconic && c != tb_pressed_task)
+				dither(pm, ix, y, iw, TASK_H);
+			bevel(pm, ix, y, iw, TASK_H, BEVEL_PRESSED);
+		} else
+			bevel(pm, ix, y, iw, TASK_H, BEVEL_RAISED);
+		tb_task_icon(c, ix + 3 + down, y + 3 + down);
+		BFont *tf = (c == active && !c->iconic) ? font_bold : font;
+		int tw = iw - 24;
+		font_draw_fit(tf, &tb_buf, ix + 22 + down, y + (TASK_H - font_height(tf)) / 2 + font_ascent(tf) + down, tw, C_TEXT,
+		              c->title);
+		tb_tasks[tb_ntasks].c = c;
+		tb_tasks[tb_ntasks].x = ix, tb_tasks[tb_ntasks].y = y, tb_tasks[tb_ntasks].w = iw, tb_tasks[tb_ntasks].h = TASK_H;
+		tb_tasks[tb_ntasks].cut = font_width(tf, c->title, -1) > tw;
+		tb_ntasks++;
+		y += TASK_H + 3;
+	}
+	XCopyArea(dpy, pm, tb_bar, draw_gc(), 0, 0, (unsigned)bw, (unsigned)bh, 0, 0);
+	draw_sub_bars();
+}
+
+void taskbar_draw(void)
+{
+	if (!tb_bar)
+		return;
+	if (settings.auto_hide && tb_hidden) {
+		int x, y, w, h;
+		tb_bar_rect(&x, &y, &w, &h);
+		surface_ensure(&tb_buf, w, h);
+		fill(tb_buf.pm, 0, 0, w, h, C_SHADOW);
+		XCopyArea(dpy, tb_buf.pm, tb_bar, draw_gc(), 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+		draw_sub_bars();
+		return;
+	}
+	if (tb_is_vertical()) {
+		draw_vertical();
+		return;
+	}
+	surface_ensure(&tb_buf, sw, TASKBAR_H);
+	Pixmap pm = tb_buf.pm;
+	fill(pm, 0, 0, sw, TASKBAR_H, C_FACE);
+	if (settings.tb_edge == EDGE_TOP) {
+		line(pm, 0, TASKBAR_H - 2, sw - 1, TASKBAR_H - 2, C_SHADOW);
+		line(pm, 0, TASKBAR_H - 1, sw - 1, TASKBAR_H - 1, C_DKSHADOW);
+	} else {
+		line(pm, 0, 0, sw - 1, 0, C_LIGHT);
+		line(pm, 0, 1, sw - 1, 1, C_HILIGHT);
+	}
+	int by = settings.tb_edge == EDGE_TOP ? 2 : TOP_PAD;
+
+	/* Start */
+	bevel(pm, 2, by, START_W, TASK_H, tb_start_down ? BEVEL_PRESSED : BEVEL_RAISED);
+	logo(pm, 6 + tb_start_down, by + 4 + tb_start_down);
+	font_draw(font_bold, &tb_buf, 25 + tb_start_down, by + (TASK_H - font_height(font_bold)) / 2 + font_ascent(font_bold) + tb_start_down,
+	          C_TEXT, _("Start"), -1);
+
+	/* the notification area: sunken, tray icons, the clock, then the Action Center's icon */
+	char clk[40];
+	tb_clock_text(clk, sizeof clk);
+	snprintf(tb_shown_clock, sizeof tb_shown_clock, "%s", clk);
+	int clock_w = settings.show_clock ? font_width(font, clk, -1) + 22 : 0, icons_w = tray_width();
+	int tail_w = tray_tail_width() ? tray_tail_width() + (clock_w ? 4 : 8) : 0;
+	int area_w = clock_w + tail_w + (icons_w ? icons_w + (clock_w ? 4 : 8) : 0);
+	int right = sw - DESK_W - 2;   /* (the show desktop button takes the far right) */
+	int area_x = right - area_w, clock_r = right - tail_w;
+	tb_area_right = right;
+	tb_clock_x0 = clock_w ? clock_r - clock_w : -1, tb_clock_x1 = clock_r;
+	if (area_w) {   /* (no clock and no icons: no notification area at all) */
+		bevel(pm, area_x, by, area_w, TASK_H, BEVEL_THIN_IN);
+		if (clock_w)
+			font_draw(font, &tb_buf, clock_r - clock_w + 11, by + (TASK_H - font_height(font)) / 2 + font_ascent(font),
+			          C_TEXT, clk, -1);
+	} else
+		area_x = right;
+
+	/* virtual desktop pager (shown when > 1 desktop) */
+	tb_pager_x0 = tb_pager_x1 = tb_pager_y0 = tb_pager_y1 = -1;
+	int tasks_end = area_x - 4;
+	if (num_desktops > 1) {
+		int pw = 20, total_pw = num_desktops * pw + 2;
+		tb_pager_x0 = area_x - 6 - total_pw;
+		tb_pager_x1 = area_x - 6;
+		tb_pager_y0 = by;
+		tb_pager_y1 = by + TASK_H;
+		tasks_end = tb_pager_x0 - 4;
+		for (int d = 0; d < num_desktops; d++) {
+			int px = tb_pager_x0 + d * pw, down = d == cur_desktop;
+			if (down)
+				dither(pm, px, by, pw - 2, TASK_H);
+			bevel(pm, px, by, pw - 2, TASK_H, down ? BEVEL_PRESSED : BEVEL_RAISED);
+			char num[16];
+			snprintf(num, sizeof num, "%d", d + 1);
+			BFont *pf = down ? font_bold : font;
+			int tw = font_width(pf, num, -1);
+			font_draw(pf, &tb_buf, px + (pw - 2 - tw) / 2 + down,
+			          by + (TASK_H - font_height(pf)) / 2 + font_ascent(pf) + down, C_TEXT, num, -1);
+		}
+	}
+
+	/* show desktop: a narrow button against the right edge, split from the clock by an etched line */
+	int dx = sw - DESK_W;
+	line(pm, dx - 1, by, dx - 1, by + TASK_H - 1, C_SHADOW);
+	line(pm, dx, by, dx, by + TASK_H - 1, C_HILIGHT);
+	if (tb_desk_pressed && tb_desk_hover)
+		bevel(pm, dx + 1, by, DESK_W - 1, TASK_H, BEVEL_THIN_IN);
+	else if (tb_desk_hover)
+		bevel(pm, dx + 1, by, DESK_W - 1, TASK_H, BEVEL_THIN_OUT);
+	tray_place(area_x + (clock_w || !tail_w ? 4 : 6), by + 3, right - tail_w + (clock_w ? 0 : 4));
+
+	if (settings.modern) {   /* a button per program, pinned ones first */
+		tb_ntasks = 0;
+		tb_draw_groups(pm, 2 + START_W + 8, tasks_end, by);
+		XCopyArea(dpy, pm, tb_bar, draw_gc(), 0, 0, (unsigned)sw, TASKBAR_H, 0, 0);
+		draw_sub_bars();
+		return;
+	}
+
+	/* classic: Quick Launch, its own toolbar after Start, when anything is pinned */
+	tb_ngroups = 0;
+	int x = grip(pm, 2 + START_W + 4, by);
+	int idx[MAX_PINNED], nql = tb_npinned && settings.show_quick_launch ? tb_ql_visible(idx) : 0;
+	tb_ql_x = x;
+	for (int i = 0; i < nql; i++) {
+		const char *name = NULL, *cmd = NULL, *icon = NULL;
+		apps_find(tb_pinned[idx[i]], &name, &cmd, &icon);
+		int down = i == tb_ql_pressed && i == tb_ql_hover;
+		if (down)
+			bevel(pm, x, by, QL_W, TASK_H, BEVEL_THIN_IN);
+		else if (i == tb_ql_hover)   /* flat until the pointer is over it, as Windows' toolbars */
+			bevel(pm, x, by, QL_W, TASK_H, BEVEL_THIN_OUT);
+		MenuItem it = {.icon_name = icon, .icon = MENU_ICON_APP};
+		menu_draw_icon(&it, pm, &tb_buf, x + (QL_W - 16) / 2 + down, by + (TASK_H - 16) / 2 + down);
+		x += QL_W;
+	}
+	if (nql)
+		x = grip(pm, x + 3, by);
+
+	/* one button per window on the current desktop, as wide as fits (up to 160) */
+	int n = 0;
+	for (Client *c = clients; c; c = c->next)
+		if (client_on_desktop(c, cur_desktop))
+			n++;
+	int avail = tasks_end - x;
+	int bw = n ? avail / n : 0;
+	if (bw > TASK_MAX_W)
+		bw = TASK_MAX_W;
+	tb_ntasks = 0;
+	for (Client *c = clients; c && tb_ntasks < 256 && bw >= 24; c = c->next) {
+		if (!client_on_desktop(c, cur_desktop))
+			continue;
+		int down = (c == active && !c->iconic) || c == tb_pressed_task;
+		int w = bw - 3;
+		if (down) {
+			if (c == active && !c->iconic && c != tb_pressed_task)
+				dither(pm, x, by, w, TASK_H);
+			bevel(pm, x, by, w, TASK_H, BEVEL_PRESSED);
+		} else {
+			bevel(pm, x, by, w, TASK_H, BEVEL_RAISED);
+		}
+		tb_task_icon(c, x + 4 + down, by + 3 + down);
+		BFont *tf = (c == active && !c->iconic) ? font_bold : font;
+		int tw = w - 30;
+		font_draw_fit(tf, &tb_buf, x + 24 + down, by + (TASK_H - font_height(tf)) / 2 + font_ascent(tf) + down, tw,
+		              C_TEXT, c->title);
+		tb_tasks[tb_ntasks].c = c;
+		tb_tasks[tb_ntasks].x = x, tb_tasks[tb_ntasks].y = by, tb_tasks[tb_ntasks].w = w, tb_tasks[tb_ntasks].h = TASK_H;
+		tb_tasks[tb_ntasks].cut = font_width(tf, c->title, -1) > tw;
+		tb_ntasks++;
+		x += bw;
+	}
+	XCopyArea(dpy, pm, tb_bar, draw_gc(), 0, 0, (unsigned)sw, TASKBAR_H, 0, 0);
+	draw_sub_bars();
+}
