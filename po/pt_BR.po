@@ -12364,3 +12364,18 @@ msgstr "Captura copiada"
 
 msgid "The screenshot was copied to the clipboard."
 msgstr "A captura de tela foi copiada para a área de transferência."
+
+msgid "%d MT/s"
+msgstr "%d MT/s"
+
+msgid "%d MT/s (%s)"
+msgstr "%d MT/s (%s)"
+
+msgid "Devices by connection"
+msgstr "Dispositivos por conexão"
+
+msgid "Start Navigation"
+msgstr "Iniciar navegação"
+
+msgid "The disk couldn't be mounted."
+msgstr "Não foi possível montar o disco."
