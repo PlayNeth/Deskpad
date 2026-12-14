@@ -35,6 +35,7 @@ const SoundEvent sound_events[] = {
     {"maximize", N_("Maximize"), ""},
     {"restore", N_("Restore Down"), ""},
     {"recycle", N_("Empty Trash"), "trash-empty"},
+    {"navigate", N_("Start Navigation"), "window-new"},
 };
 const int nsound_events = (int)(sizeof sound_events / sizeof *sound_events);
 

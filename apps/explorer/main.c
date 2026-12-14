@@ -962,6 +962,8 @@ static void set_columns(int mode)
 	                mode == 1 || mode == 3 ? twidths : mode == 2 ? cwidths : widths, mode == 2 ? cright : right, 4);
 }
 
+static int nav_quiet;   /* (another tab shown: its folder isn't gone into) */
+
 static int navigate(const char *path, int remember)
 {
 	char real[PATH_MAX];
@@ -1008,6 +1010,8 @@ static int navigate(const char *path, int remember)
 	}
 	if (in_search)
 		search_end(0);
+	if (*cwd && strcmp(cwd, real) && !nav_quiet)   /* (into another folder: Windows' "Start Navigation") */
+		sound_event("navigate");
 	snprintf(cwd, sizeof cwd, "%s", real);
 	char trash[PATH_MAX], tf[PATH_MAX + 8];
 	fs_trash_dir(trash, sizeof trash);
@@ -1545,10 +1549,12 @@ static void tab_restore(int k)
 	t->nback = t->nfwd = 0;   /* (the globals have them now) */
 	view = t->view;
 	list->view = view;
+	nav_quiet = 1;
 	if (navigate(t->cwd, 0) != 0) {   /* (gone meanwhile, a disk unplugged say: the home folder instead) */
 		const char *home = getenv("HOME");
 		navigate(home && *home ? home : "/", 0);
 	}
+	nav_quiet = 0;
 	if (!strcmp(cwd, t->cwd)) {
 		ui_list_select_all(list, 0);
 		for (int i = 0; i < t->nsel; i++)
