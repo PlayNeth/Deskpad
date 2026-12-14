@@ -215,6 +215,68 @@ static char props_path[PATH_MAX];
 enum { TG_TITLE, TG_ARTIST, TG_ALBUM, TG_YEAR, TG_TRACK, TG_GENRE, TG_COMMENT, NTG };
 static Widget *tag_edit[NTG];
 static Tags tags_were;
+/* (several music files at once: theirs, and in tags_were what they all agree on; a box that isn't touched
+ * leaves each file's own) */
+static char **tag_paths;
+static int ntag_paths;
+
+static void tag_paths_free(void)
+{
+	for (int i = 0; i < ntag_paths; i++)
+		free(tag_paths[i]);
+	free(tag_paths);
+	tag_paths = NULL;
+	ntag_paths = 0;
+}
+
+/* the boxes that were changed, written into the file (into each of the files) */
+static void tags_apply(void)
+{
+	if (!tag_edit[TG_TITLE])
+		return;
+	Tags now = tags_were;
+	snprintf(now.title, sizeof now.title, "%.255s", tag_edit[TG_TITLE]->text);
+	snprintf(now.artist, sizeof now.artist, "%.255s", tag_edit[TG_ARTIST]->text);
+	snprintf(now.album, sizeof now.album, "%.255s", tag_edit[TG_ALBUM]->text);
+	snprintf(now.genre, sizeof now.genre, "%.127s", tag_edit[TG_GENRE]->text);
+	snprintf(now.comment, sizeof now.comment, "%s", tag_edit[TG_COMMENT]->text);
+	now.year = (unsigned)strtoul(tag_edit[TG_YEAR]->text, NULL, 10);
+	now.track = (unsigned)strtoul(tag_edit[TG_TRACK]->text, NULL, 10);
+	int title = strcmp(now.title, tags_were.title) != 0, artist = strcmp(now.artist, tags_were.artist) != 0,
+	    album = strcmp(now.album, tags_were.album) != 0, genre = strcmp(now.genre, tags_were.genre) != 0,
+	    comment = strcmp(now.comment, tags_were.comment) != 0, year = now.year != tags_were.year,
+	    track = now.track != tags_were.track, failed = 0;
+	if (!(title || artist || album || genre || comment || year || track))
+		return;
+	for (int i = 0; i < (ntag_paths ? ntag_paths : 1); i++) {
+		const char *path = ntag_paths ? tag_paths[i] : props_path;
+		Tags t;
+		if (!tags_read(path, &t)) {
+			failed++;
+			continue;
+		}
+		if (title)
+			memcpy(t.title, now.title, sizeof t.title);
+		if (artist)
+			memcpy(t.artist, now.artist, sizeof t.artist);
+		if (album)
+			memcpy(t.album, now.album, sizeof t.album);
+		if (genre)
+			memcpy(t.genre, now.genre, sizeof t.genre);
+		if (comment)
+			memcpy(t.comment, now.comment, sizeof t.comment);
+		if (year)
+			t.year = now.year;
+		if (track)
+			t.track = now.track;
+		failed += tags_write(path, &t) != 0;
+	}
+	if (failed)
+		ui_message(_("Properties"), ntag_paths ? _("The tags couldn't be saved to some of the files.")
+		                                       : _("The tags couldn't be saved to the file."));
+	if (failed < (ntag_paths ? ntag_paths : 1))
+		tags_were = now;
+}
 
 /* OK / Apply: the new name, the read-only box (each only if it changed) */
 static void props_apply(UiWindow *uw)
@@ -237,24 +299,7 @@ static void props_apply(UiWindow *uw)
 		else
 			snprintf(props_path, sizeof props_path, "%s", to);
 	}
-	if (tag_edit[TG_TITLE]) {   /* (before the read-only box: ticked now, the file can still be written this once) */
-		Tags t = tags_were;
-		snprintf(t.title, sizeof t.title, "%.255s", tag_edit[TG_TITLE]->text);
-		snprintf(t.artist, sizeof t.artist, "%.255s", tag_edit[TG_ARTIST]->text);
-		snprintf(t.album, sizeof t.album, "%.255s", tag_edit[TG_ALBUM]->text);
-		snprintf(t.genre, sizeof t.genre, "%.127s", tag_edit[TG_GENRE]->text);
-		snprintf(t.comment, sizeof t.comment, "%s", tag_edit[TG_COMMENT]->text);
-		t.year = (unsigned)strtoul(tag_edit[TG_YEAR]->text, NULL, 10);
-		t.track = (unsigned)strtoul(tag_edit[TG_TRACK]->text, NULL, 10);
-		if (strcmp(t.title, tags_were.title) || strcmp(t.artist, tags_were.artist) || strcmp(t.album, tags_were.album) ||
-		    strcmp(t.genre, tags_were.genre) || strcmp(t.comment, tags_were.comment) || t.year != tags_were.year ||
-		    t.track != tags_were.track) {
-			if (tags_write(props_path, &t) != 0)
-				ui_message(_("Properties"), _("The tags couldn't be saved to the file."));
-			else
-				tags_were = t;
-		}
-	}
+	tags_apply();   /* (before the read-only box: ticked now, the file can still be written this once) */
 	struct stat st;
 	if (ro_check && ro_check->value != ro_was && stat(props_path, &st) == 0) {
 		mode_t m = ro_check->value ? st.st_mode & ~(mode_t)(S_IWUSR | S_IWGRP | S_IWOTH) : st.st_mode | S_IWUSR;
@@ -294,6 +339,7 @@ static void props_gone(UiWindow *uw)
 	props = NULL;
 	ro_check = exec_check = name_edit = NULL;
 	memset(tag_edit, 0, sizeof tag_edit);
+	tag_paths_free();
 }
 
 /* a number's box: digits only (what else is typed goes) */
@@ -347,6 +393,7 @@ void show_properties(void)
 	du_stop(&props_du);
 	ro_check = exec_check = name_edit = NULL;
 	memset(tag_edit, 0, sizeof tag_edit);
+	tag_paths_free();
 	Entry e = {0};
 	if (n == 1) {
 		path_of(sel[0], props_path, sizeof props_path);
@@ -367,11 +414,51 @@ void show_properties(void)
 	if (n == 1 && !e.dir && e.type && (!strncmp(e.type, "audio/", 6) || !strcmp(e.type, "application/ogg")) &&
 	    tags_read(props_path, &tags_were))
 		tabs[audio_page = ntabs++] = _("Audio");
+	if (n > 1 && n <= 500 && tags_available()) {   /* several, all of them music: their tags changed together */
+		tag_paths = calloc((size_t)n, sizeof *tag_paths);
+		int all = tag_paths != NULL, seconds = 0;
+		for (int i = 0; all && i < n; i++) {
+			const Entry *s = &ents[sel[i]];
+			char p[PATH_MAX];
+			Tags t;
+			path_of(sel[i], p, sizeof p);
+			all = !s->dir && s->type && (!strncmp(s->type, "audio/", 6) || !strcmp(s->type, "application/ogg")) && *p &&
+			      tags_read(p, &t) && (tag_paths[ntag_paths] = strdup(p));
+			if (!all)
+				break;
+			seconds += t.seconds;
+			if (!ntag_paths++) {
+				tags_were = t;
+				continue;
+			}
+			if (strcmp(t.title, tags_were.title))   /* (what they don't agree on: blank) */
+				*tags_were.title = 0;
+			if (strcmp(t.artist, tags_were.artist))
+				*tags_were.artist = 0;
+			if (strcmp(t.album, tags_were.album))
+				*tags_were.album = 0;
+			if (strcmp(t.genre, tags_were.genre))
+				*tags_were.genre = 0;
+			if (strcmp(t.comment, tags_were.comment))
+				*tags_were.comment = 0;
+			if (t.year != tags_were.year)
+				tags_were.year = 0;
+			if (t.track != tags_were.track)
+				tags_were.track = 0;
+		}
+		if (all) {
+			tags_were.seconds = seconds;
+			tags_were.kbps = tags_were.hz = tags_were.channels = 0;
+			tabs[audio_page = ntabs++] = _("Audio");
+		} else
+			tag_paths_free();
+	}
 	char title[NAME_MAX + 64];
 	const char *tnm = n > 1 ? _("Multiple Items") : (e.name ? e.name : "");
 	snprintf(title, sizeof title, _("%s Properties"), tnm);
 	/* (a photo with everything in it has more rows than the page is tall) */
-	props = ui_sheet(title, tabs, ntabs, 360, nexif > 15 ? 400 + (nexif - 15) * 18 : 400, n > 1 ? NULL : props_apply);
+	props = ui_sheet(title, tabs, ntabs, 360, nexif > 15 ? 400 + (nexif - 15) * 18 : 400,
+	                 n > 1 && !ntag_paths ? NULL : props_apply);
 	if (!props)
 		return;
 	UiWindow *uw = props->win;
@@ -503,7 +590,7 @@ void show_properties(void)
 			[TG_COMMENT] = {_("Comment:"), g->comment, 0},
 		};
 		char num[16];
-		int writable = access(props_path, W_OK) == 0;
+		int writable = ntag_paths || access(props_path, W_OK) == 0;
 		y = py + 6;
 		for (int i = 0; i < NTG; i++) {
 			const char *text = f[i].text;
@@ -515,7 +602,8 @@ void show_properties(void)
 			ui_on_page(ui_add(uw, UI_LABEL, px, y + 3, 76, 16, f[i].label), props->tabs, audio_page);
 			tag_edit[i] = ui_add(uw, UI_EDIT, px + 80, y, f[i].w ? f[i].w : pw - 80, 21, text);
 			tag_edit[i]->on_change = f[i].text ? props_changed : digits_only;
-			tag_edit[i]->disabled = !writable;
+			/* (several files: not one title and one track number for them all) */
+			tag_edit[i]->disabled = !writable || (ntag_paths && (i == TG_TITLE || i == TG_TRACK));
 			ui_on_page(tag_edit[i], props->tabs, audio_page);
 			y += 27;
 		}
@@ -525,7 +613,15 @@ void show_properties(void)
 		y += 16;
 		char v[4][64] = {"", "", "", ""};
 		const char *const names[4] = {_("Length:"), _("Bit rate:"), _("Sample rate:"), _("Channels:")};
-		if (g->seconds > 0)
+		if (ntag_paths) {
+			Widget *hint = ui_add(uw, UI_LABEL, px, y, pw, 30,
+			                      _("A box left as it is keeps what each file has. What's typed in one goes to all of them."));
+			ui_on_page(hint, props->tabs, audio_page);
+			y += 36;
+		}
+		if (g->seconds >= 3600)
+			snprintf(v[0], sizeof v[0], "%d:%02d:%02d", g->seconds / 3600, g->seconds / 60 % 60, g->seconds % 60);
+		else if (g->seconds > 0)
 			snprintf(v[0], sizeof v[0], "%d:%02d", g->seconds / 60, g->seconds % 60);
 		if (g->kbps > 0)
 			snprintf(v[1], sizeof v[1], _("%d kbps"), g->kbps);

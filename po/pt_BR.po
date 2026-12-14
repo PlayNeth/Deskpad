@@ -12577,3 +12577,9 @@ msgstr "Dimensões:"
 
 msgid "Use the Program's Own Title Bar"
 msgstr "Usar a barra de título do programa"
+
+msgid "The tags couldn't be saved to some of the files."
+msgstr "Não foi possível salvar as etiquetas em alguns dos arquivos."
+
+msgid "A box left as it is keeps what each file has. What's typed in one goes to all of them."
+msgstr "Uma caixa deixada como está mantém o que cada arquivo tem. O que for digitado em uma vai para todos."

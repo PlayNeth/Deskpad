@@ -156,7 +156,7 @@ msgstr ""
 msgid "Task Manager"
 msgstr ""
 
-#: src/taskbar_menus.c:296 apps/cpl/controllers.c:383 apps/cpl/sounds.c:832 apps/cpl/users.c:866 apps/explorer/desktop_input.c:243 apps/explorer/desktop_input.c:286 apps/explorer/menus.c:393 apps/explorer/menus.c:399 apps/explorer/menus.c:448 apps/explorer/menus.c:458 apps/explorer/menus.c:508 apps/explorer/menus.c:517 apps/explorer/menus.c:578 apps/explorer/props.c:230 apps/explorer/props.c:232 apps/explorer/props.c:234 apps/explorer/props.c:236 apps/explorer/props.c:253 apps/explorer/props.c:262 apps/explorer/props.c:271 daemons/connections/bluetooth.c:644 daemons/connections/network.c:1056 daemons/connections/network.c:1110 daemons/connections/wireless.c:398 daemons/connections/wireless.c:589 apps/media/player.c:947 apps/media/player.c:1059 apps/media/player.c:1116 apps/media/viewer.c:869 apps/disks/main.c:1246 apps/devices/main.c:1173 apps/devices/main.c:1203 apps/services/main.c:647 apps/events/main.c:599 apps/events/main.c:612
+#: src/taskbar_menus.c:296 apps/cpl/controllers.c:383 apps/cpl/sounds.c:832 apps/cpl/users.c:866 apps/explorer/desktop_input.c:243 apps/explorer/desktop_input.c:286 apps/explorer/menus.c:393 apps/explorer/menus.c:399 apps/explorer/menus.c:448 apps/explorer/menus.c:458 apps/explorer/menus.c:508 apps/explorer/menus.c:517 apps/explorer/menus.c:578 apps/explorer/props.c:275 apps/explorer/props.c:292 apps/explorer/props.c:294 apps/explorer/props.c:296 apps/explorer/props.c:298 apps/explorer/props.c:307 apps/explorer/props.c:316 daemons/connections/bluetooth.c:644 daemons/connections/network.c:1056 daemons/connections/network.c:1110 daemons/connections/wireless.c:398 daemons/connections/wireless.c:589 apps/media/player.c:947 apps/media/player.c:1059 apps/media/player.c:1116 apps/media/viewer.c:869 apps/disks/main.c:1246 apps/devices/main.c:1173 apps/devices/main.c:1203 apps/services/main.c:647 apps/events/main.c:599 apps/events/main.c:612
 msgid "Properties"
 msgstr ""
 
@@ -920,7 +920,7 @@ msgstr ""
 msgid "Game Controllers"
 msgstr ""
 
-#: apps/cpl/controllers.c:238 apps/cpl/sounds.c:677 apps/cpl/users.c:697 apps/explorer/driveprops.c:170 apps/explorer/props.c:372 daemons/connections/netprops.c:420 apps/disks/main.c:1164 apps/devices/main.c:1019 apps/services/main.c:507
+#: apps/cpl/controllers.c:238 apps/cpl/sounds.c:677 apps/cpl/users.c:697 apps/explorer/driveprops.c:170 apps/explorer/props.c:458 daemons/connections/netprops.c:420 apps/disks/main.c:1164 apps/devices/main.c:1019 apps/services/main.c:507
 #, c-format
 msgid "%s Properties"
 msgstr ""
@@ -1010,7 +1010,7 @@ msgstr ""
 msgid "These are used for every DualShock 4 and DualSense, and put back whenever one connects."
 msgstr ""
 
-#: apps/cpl/controllers.c:361 apps/cpl/regional.c:543 apps/cpl/system.c:335 apps/cpl/taskbar.c:386 apps/cpl/users.c:698 apps/explorer/driveprops.c:171 apps/explorer/props.c:362 daemons/connections/netprops.c:400 apps/firewall/main.c:577 apps/devices/main.c:1020 apps/services/main.c:508
+#: apps/cpl/controllers.c:361 apps/cpl/regional.c:543 apps/cpl/system.c:335 apps/cpl/taskbar.c:386 apps/cpl/users.c:698 apps/explorer/driveprops.c:171 apps/explorer/props.c:409 daemons/connections/netprops.c:400 apps/firewall/main.c:577 apps/devices/main.c:1020 apps/services/main.c:508
 msgid "General"
 msgstr ""
 
@@ -2539,7 +2539,7 @@ msgstr ""
 msgid "Scheme:"
 msgstr ""
 
-#: apps/cpl/mouse.c:353 apps/cpl/mouse.c:356 apps/cpl/mouse.c:357 apps/explorer/props.c:408 apps/explorer/props.c:422 apps/explorer/props.c:429 apps/media/viewer.c:854 apps/notepad/dialogs.c:470
+#: apps/cpl/mouse.c:353 apps/cpl/mouse.c:356 apps/cpl/mouse.c:357 apps/explorer/props.c:495 apps/explorer/props.c:509 apps/explorer/props.c:516 apps/media/viewer.c:854 apps/notepad/dialogs.c:470
 msgid "Size:"
 msgstr ""
 
@@ -3939,7 +3939,7 @@ msgstr ""
 msgid "How PipeWire, the sound server, runs: for every device and every program."
 msgstr ""
 
-#: apps/cpl/sounds.c:450 apps/explorer/props.c:527
+#: apps/cpl/sounds.c:450 apps/explorer/props.c:615
 msgid "Sample rate:"
 msgstr ""
 
@@ -4027,7 +4027,7 @@ msgstr ""
 msgid "Sounds"
 msgstr ""
 
-#: apps/cpl/sounds.c:771 apps/explorer/props.c:369
+#: apps/cpl/sounds.c:771 apps/explorer/props.c:416 apps/explorer/props.c:452
 msgid "Audio"
 msgstr ""
 
@@ -5398,19 +5398,19 @@ msgstr ""
 msgid "The shortcut couldn't be renamed."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:289 apps/explorer/ops.c:346 apps/explorer/props.c:230
+#: apps/explorer/desktop_ops.c:289 apps/explorer/ops.c:346 apps/explorer/props.c:292
 msgid "A file name can't be '.' or '..', or contain a '/'."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:291 apps/explorer/ops.c:348 apps/explorer/props.c:232
+#: apps/explorer/desktop_ops.c:291 apps/explorer/ops.c:348 apps/explorer/props.c:294
 msgid "That name is too long."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:293 apps/explorer/props.c:234
+#: apps/explorer/desktop_ops.c:293 apps/explorer/props.c:296
 msgid "There is already a file by that name."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:295 apps/explorer/props.c:236
+#: apps/explorer/desktop_ops.c:295 apps/explorer/props.c:298
 msgid "The file couldn't be renamed."
 msgstr ""
 
@@ -5507,7 +5507,7 @@ msgstr ""
 msgid "Tools"
 msgstr ""
 
-#: apps/explorer/driveprops.c:190 apps/explorer/props.c:405 apps/explorer/props.c:413 daemons/connections/netprops_vpn.c:111 apps/media/viewer.c:843 apps/events/main.c:538
+#: apps/explorer/driveprops.c:190 apps/explorer/props.c:492 apps/explorer/props.c:500 daemons/connections/netprops_vpn.c:111 apps/media/viewer.c:843 apps/events/main.c:538
 msgid "Type:"
 msgstr ""
 
@@ -6139,118 +6139,126 @@ msgstr[1] ""
 msgid "%s, %s%s"
 msgstr ""
 
-#: apps/explorer/props.c:253
+#: apps/explorer/props.c:275
+msgid "The tags couldn't be saved to some of the files."
+msgstr ""
+
+#: apps/explorer/props.c:276
 msgid "The tags couldn't be saved to the file."
 msgstr ""
 
-#: apps/explorer/props.c:262 apps/explorer/props.c:271
+#: apps/explorer/props.c:307 apps/explorer/props.c:316
 msgid "The attributes couldn't be changed."
 msgstr ""
 
-#: apps/explorer/props.c:366 apps/paint/main.c:1456
+#: apps/explorer/props.c:413 apps/paint/main.c:1456
 msgid "Image"
 msgstr ""
 
-#: apps/explorer/props.c:371
+#: apps/explorer/props.c:457
 msgid "Multiple Items"
 msgstr ""
 
-#: apps/explorer/props.c:406 apps/explorer/props.c:419 apps/media/viewer.c:845 apps/devices/main.c:1045
+#: apps/explorer/props.c:493 apps/explorer/props.c:506 apps/media/viewer.c:845 apps/devices/main.c:1045
 msgid "Location:"
 msgstr ""
 
-#: apps/explorer/props.c:408 apps/explorer/props.c:410 apps/explorer/props.c:422 apps/explorer/props.c:424
+#: apps/explorer/props.c:495 apps/explorer/props.c:497 apps/explorer/props.c:509 apps/explorer/props.c:511
 msgid "Calculating..."
 msgstr ""
 
-#: apps/explorer/props.c:410 apps/explorer/props.c:424
+#: apps/explorer/props.c:497 apps/explorer/props.c:511
 msgid "Contains:"
 msgstr ""
 
-#: apps/explorer/props.c:432 apps/media/viewer.c:859
+#: apps/explorer/props.c:519 apps/media/viewer.c:859
 msgid "Modified:"
 msgstr ""
 
-#: apps/explorer/props.c:434
+#: apps/explorer/props.c:521
 msgid "Accessed:"
 msgstr ""
 
-#: apps/explorer/props.c:469
+#: apps/explorer/props.c:556
 msgid "Attributes:"
 msgstr ""
 
-#: apps/explorer/props.c:470
+#: apps/explorer/props.c:557
 msgid "Read-only"
 msgstr ""
 
-#: apps/explorer/props.c:473
+#: apps/explorer/props.c:560
 msgid "Hidden"
 msgstr ""
 
-#: apps/explorer/props.c:477
+#: apps/explorer/props.c:564
 msgid "Allow running as a program"
 msgstr ""
 
-#: apps/explorer/props.c:491 apps/media/viewer.c:884
+#: apps/explorer/props.c:578 apps/media/viewer.c:884
 #, c-format
 msgid "%s:"
 msgstr ""
 
-#: apps/explorer/props.c:500
+#: apps/explorer/props.c:587
 msgid "Title:"
 msgstr ""
 
-#: apps/explorer/props.c:500
+#: apps/explorer/props.c:587
 msgid "Artist:"
 msgstr ""
 
-#: apps/explorer/props.c:501
+#: apps/explorer/props.c:588
 msgid "Album:"
 msgstr ""
 
-#: apps/explorer/props.c:501
+#: apps/explorer/props.c:588
 msgid "Year:"
 msgstr ""
 
-#: apps/explorer/props.c:502
+#: apps/explorer/props.c:589
 msgid "Track:"
 msgstr ""
 
-#: apps/explorer/props.c:502
+#: apps/explorer/props.c:589
 msgid "Genre:"
 msgstr ""
 
-#: apps/explorer/props.c:503
+#: apps/explorer/props.c:590
 msgid "Comment:"
 msgstr ""
 
-#: apps/explorer/props.c:527
+#: apps/explorer/props.c:615
 msgid "Length:"
 msgstr ""
 
-#: apps/explorer/props.c:527
+#: apps/explorer/props.c:615
 msgid "Bit rate:"
 msgstr ""
 
-#: apps/explorer/props.c:527
+#: apps/explorer/props.c:615
 msgid "Channels:"
 msgstr ""
 
-#: apps/explorer/props.c:531
+#: apps/explorer/props.c:618
+msgid "A box left as it is keeps what each file has. What's typed in one goes to all of them."
+msgstr ""
+
+#: apps/explorer/props.c:627
 #, c-format
 msgid "%d kbps"
 msgstr ""
 
-#: apps/explorer/props.c:533
+#: apps/explorer/props.c:629
 #, c-format
 msgid "%d Hz"
 msgstr ""
 
-#: apps/explorer/props.c:535
+#: apps/explorer/props.c:631
 msgid "Mono"
 msgstr ""
 
-#: apps/explorer/props.c:535
+#: apps/explorer/props.c:631
 msgid "Stereo"
 msgstr ""
 
