@@ -150,18 +150,52 @@ static void msg_destroy(UiWindow *uw)
 	uw->data = NULL;
 }
 
+/* A message's text, put in the window: in as many labels, one under the other, as it takes. A label holds 511
+ * bytes and draws 48 lines: a longer text used to stop short there. Each label takes whole lines (a line longer
+ * than a label is cut at a space). Returns the height it takes; with no window, that's all it does. */
+static int message_text(UiWindow *uw, int x, int y, int w, const char *text)
+{
+	int fh = font_height(ui_plain) + 1, h = 0;
+	while (*text) {
+		char part[400];
+		size_t n = strlen(text), blank = 0;
+		if (n > sizeof part - 1) {
+			size_t cut = sizeof part - 1;
+			while (cut > 0 && text[cut - 1] != '\n')
+				cut--;
+			if (!cut)
+				for (cut = sizeof part - 1; cut > 1 && text[cut - 1] != ' ';)
+					cut--;
+			if (cut <= 1)   /* (no space either: at a character's start) */
+				for (cut = sizeof part - 1; cut > 1 && ((unsigned char)text[cut] & 0xc0) == 0x80;)
+					cut--;
+			n = cut;
+		}
+		memcpy(part, text, n);
+		part[n] = 0;
+		text += n;
+		while (n && part[n - 1] == '\n')   /* (the first ends its line; the others are blank lines after it) */
+			part[--n] = 0, blank++;
+		int lines = n ? ui_text_lines(part, w, 0) : 0;
+		if (uw && n)
+			ui_add(uw, UI_LABEL, x, y + h, w, lines * fh, part);
+		h += (lines + (int)blank - (n && blank ? 1 : 0)) * fh;
+	}
+	return h;
+}
+
 void ui_message(const char *title, const char *text)
 {
 	sound_event("asterisk");   /* (its icon is the information one: Windows' Asterisk) */
-	int tw = 0, lines = 0;
-	for (const char *l = text; l; lines++) {   /* (every line, the blank ones too) */
+	int tw = 0;
+	for (const char *l = text; l;) {   /* (as wide as its longest line) */
 		const char *nl = strchr(l, '\n');
 		int w = font_width(ui_plain, l, nl ? (int)(nl - l) : -1);
 		if (w > tw)
 			tw = w;
 		l = nl ? nl + 1 : NULL;
 	}
-	int w = tw + 80 < 220 ? 220 : tw + 80, h = 60 + lines * (font_height(ui_plain) + 1) + 20;
+	int w = tw + 80 < 220 ? 220 : tw + 80, h = 60 + message_text(NULL, 0, 0, w - 70, text) + 20;
 	UiWindow *uw = ui_window(title, w, h, 1);
 	if (!uw)
 		return;
@@ -177,7 +211,7 @@ void ui_message(const char *title, const char *text)
 	}
 	Widget *ic = ui_add(uw, UI_ICON, 14, 14, 32, 32, "");
 	snprintf(ic->icon_name, sizeof ic->icon_name, "dialog-information");
-	ui_add(uw, UI_LABEL, 58, 18, w - 70, lines * (font_height(ui_plain) + 1), text);
+	message_text(uw, 58, 18, w - 70, text);
 	Widget *ok = ui_add(uw, UI_BUTTON, (w - 75) / 2, h - 35, 75, 23, _("OK"));
 	ok->is_default = ok->is_cancel = 1;
 	ok->on_change = message_ok;
@@ -222,10 +256,8 @@ void ui_confirm(const char *title, const char *text, const char *icon, const cha
 		sound_event(!strcmp(icon, "dialog-question") ? "question" : !strcmp(icon, "dialog-warning") ? "exclamation"
 		            : !strcmp(icon, "dialog-error") ? "critical" : "asterisk");
 	/* sized to the text: up to 360 wide, as many lines as it wraps to */
-	int tw = font_width(ui_plain, text, -1), lw = tw < 300 ? tw : 300, lines = 1 + tw / 300;
-	for (const char *p = text; *p; p++)
-		lines += *p == '\n';
-	int w = lw + 90 < 260 ? 260 : lw + 90, h = 70 + lines * (font_height(ui_plain) + 1) + 10;
+	int tw = font_width(ui_plain, text, -1), lw = tw < 300 ? tw : 300;
+	int w = lw + 90 < 260 ? 260 : lw + 90, h = 70 + message_text(NULL, 0, 0, w - 70, text) + 10;
 	UiWindow *uw = ui_window(title, w, h, 1);
 	if (!uw) {
 		free(c);
@@ -243,7 +275,7 @@ void ui_confirm(const char *title, const char *text, const char *icon, const cha
 	uw->on_destroy = confirm_destroy;
 	Widget *ic = ui_add(uw, UI_ICON, 14, 14, 32, 32, "");
 	snprintf(ic->icon_name, sizeof ic->icon_name, "%s", icon ? icon : "dialog-question");
-	ui_add(uw, UI_LABEL, 58, 18, w - 70, lines * (font_height(ui_plain) + 1), text);
+	message_text(uw, 58, 18, w - 70, text);
 	int bw = 75;   /* (both as wide as the longer caption needs, 75 at least) */
 	for (int i = 0; i < 2; i++) {
 		int need = font_width(ui_plain, i ? nl : yl, -1) + 18;
