@@ -380,7 +380,12 @@ static void draw_mem(Surface *s, int x, int y, int w, int gh, int by, int bw)
 	mem_bar(s, x, y + gh - 16, w, 14);
 	if (by < 0)
 		return;
-	Row a[6] = {{.label = _("Total")}, {.label = _("In use")}, {.label = _("Available")}, {.label = _("Cached")}, {.label = _("Buffers")}, {.label = _("Shared")}};
+	Row a[7] = {{.label = _("Total")}, {.label = _("In use")}, {.label = _("Available")}, {.label = _("Cached")}, {.label = _("Buffers")}, {.label = _("Shared")}, {.label = _("Speed")}};
+	int na = m->speed_mts ? 7 : 6;   /* (the modules' speed, when the firmware told it: "3200 MT/s (DDR4)") */
+	if (*m->type)
+		snprintf(a[6].value, sizeof a[6].value, _("%d MT/s (%s)"), m->speed_mts, m->type);
+	else
+		snprintf(a[6].value, sizeof a[6].value, _("%d MT/s"), m->speed_mts);
 	size_text(a[0].value, sizeof a[0].value, (double)m->total);
 	size_text(a[1].value, sizeof a[1].value, (double)(m->total - m->avail));
 	size_text(a[2].value, sizeof a[2].value, (double)m->avail);
@@ -394,8 +399,8 @@ static void draw_mem(Surface *s, int x, int y, int w, int gh, int by, int bw)
 	size_text(b[3].value, sizeof b[3].value, (double)(m->swap_total - m->swap_free));
 	size_text(b[4].value, sizeof b[4].value, (double)m->swap_total);
 	size_text(b[5].value, sizeof b[5].value, (double)m->free);
-	group_box(s, x, by, bw, box_h(6), _("Physical Memory"), a, 6);
-	group_box(s, x + bw + 8, by, w - bw - 8, box_h(6), _("Commit Charge"), b, 6);
+	group_box(s, x, by, bw, box_h(na), _("Physical Memory"), a, na);
+	group_box(s, x + bw + 8, by, w - bw - 8, box_h(na), _("Commit Charge"), b, 6);
 }
 
 static void speed_text(char *out, size_t n, double bps)
@@ -581,7 +586,7 @@ static void draw_detail(Widget *w, Surface *s)
 		font_draw_fit(ui_font(0), s, sw <= room ? w->x + w->w - sw : w->x + w->w - room,
 		              w->y + font_ascent(tf) - font_ascent(ui_font(0)) + font_ascent(ui_font(0)), room, C_TEXT, sub);
 	}
-	int rows = sc->kind == K_NET ? 7 : sc->kind == K_MEM ? 6 : sc->kind == K_CPU ? 5
+	int rows = sc->kind == K_NET ? 7 : sc->kind == K_MEM ? (st.mem.speed_mts ? 7 : 6) : sc->kind == K_CPU ? 5
 	         : sc->kind == K_GPU && st.gpu[sc->i].video ? 6 : 4;
 	int bh = box_h(rows), gy = w->y + 28, by = tiny_footprint ? -1 : w->y + w->h - bh;
 	int gh = tiny_footprint ? w->y + w->h - gy : by - 10 - gy, bw = (w->w - 8) / 2;

@@ -44,6 +44,8 @@ typedef struct {
 typedef struct {
 	uint64_t total, avail, free, cached, buffers, dirty, shmem, slab, swap_total, swap_free, commit, commit_limit;
 	Hist used_h;   /* % in use */
+	int speed_mts;                /* the modules' speed as they're run, MT/s (0: not known) */
+	char type[16];                /* "DDR4" ("": not known) */
 } Mem;
 
 typedef struct {

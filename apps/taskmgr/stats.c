@@ -247,6 +247,41 @@ static void cpu_sample(void)
 
 /* ---------- memory ---------- */
 
+/* the modules' speed and kind, once: what udev read from the firmware's tables (systemd's dmi_memory_id; the
+   tables themselves are root's to read). The speed they're run at when it's told, else the one they're made for;
+   the slowest, when they differ: they all run at that */
+static void mem_static(void)
+{
+	Mem *m = &st.mem;
+	const char *dir = getenv("DESKPAD_UDEV_DATA");
+	char p[PATH_MAX], line[256];
+	snprintf(p, sizeof p, "%s/+dmi:id", dir && *dir ? dir : "/run/udev/data");
+	FILE *f = fopen(p, "r");
+	if (!f)
+		return;
+	enum { MAXDEV = 64 };
+	int rated[MAXDEV] = {0}, run[MAXDEV] = {0};
+	while (fgets(line, sizeof line, f)) {
+		unsigned i;
+		int at = 0, v = 0;
+		if (sscanf(line, "E:MEMORY_DEVICE_%u_%n", &i, &at) < 1 || !at || i >= MAXDEV)
+			continue;
+		const char *k = line + at;
+		if (sscanf(k, "CONFIGURED_SPEED_MTS=%d", &v) == 1)
+			run[i] = v;
+		else if (sscanf(k, "SPEED_MTS=%d", &v) == 1)
+			rated[i] = v;
+		else if (!strncmp(k, "TYPE=", 5) && !*m->type && strncmp(k + 5, "Unknown", 7) && strncmp(k + 5, "Other", 5))
+			snprintf(m->type, sizeof m->type, "%.*s", (int)strcspn(k + 5, "\n"), k + 5);
+	}
+	fclose(f);
+	for (int i = 0; i < MAXDEV; i++) {
+		int v = run[i] > 0 ? run[i] : rated[i];
+		if (v > 0 && (!m->speed_mts || v < m->speed_mts))
+			m->speed_mts = v;
+	}
+}
+
 static void mem_sample(void)
 {
 	Mem *m = &st.mem;
@@ -873,6 +908,7 @@ void stats_sample(void)
 	if (!started) {
 		started = 1;
 		cpu_static();
+		mem_static();
 		gpu_find();
 	}
 	st.last_t = t;
