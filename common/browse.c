@@ -791,7 +791,7 @@ static void fill_unmounted(int *cap)
 		const char *nm = de->d_name;
 		if (nm[0] == '.' || !strncmp(nm, "loop", 4) || !strncmp(nm, "ram", 3) || !strncmp(nm, "zram", 4))
 			continue;
-		char num[32], text[4096], v[256], label[128], key[300];
+		char num[32], text[16384], v[256], label[128], key[300];   /* (udev lists the device's links first: long) */
 		snprintf(p, sizeof p, "%s/sys/class/block/%s/dev", root, nm);
 		if (!read_small(p, num, sizeof num) || !*num)
 			continue;
