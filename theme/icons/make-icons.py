@@ -204,7 +204,8 @@ def badge_x(pen, x, y, s, color=RED, over=None, beside=None):
         w += 1   # (a pixel wider: the same room on its left and right)
     t = min(max(2 if w >= 8 else 1, pen.p(s / 6)), max(1, w - 2))
     n = w - t + 1
-    y0 += (w - n) // 2
+    y0 += (w - n + 1) // 2   # (half a pixel to spare: lower. On a button that's its middle: the button's dark
+    #                          bottom edge is a pixel thicker than its light top one)
     if over:
         x0 = over[0] + (over[2] - over[0] + 1 - w) // 2
         y0 = over[1] + (over[3] - over[1] + 1 - n + 1) // 2   # (half a pixel to spare: lower, under a folded corner)
