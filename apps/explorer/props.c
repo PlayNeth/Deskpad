@@ -1,0 +1,436 @@
+/* The Explorer window's Properties box, and the sizes of folders counted for it and for the status bar. */
+#define _GNU_SOURCE         /* (nftw, pipe2) */
+#include "window.h"
+
+#include <errno.h>
+#include <ftw.h>
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <stdint.h>
+#include <unistd.h>
+
+/* sizes of folders, counted in a child process (a big tree mustn't hold the window up): it writes
+ * "bytes files folders" lines as it goes, and "... done" at the end. Two at once: Properties' (the sheet shows
+ * the count rising) and the selection's (the status bar and the pane, for folders selected). */
+typedef struct Du {
+	int fd;
+	pid_t pid;
+	char line[128];
+	size_t len;
+	long long bytes;
+	long files, dirs;
+	int done;
+	void (*show)(struct Du *d);
+} Du;
+
+static off_t du_total;   /* (the child's counts) */
+static long du_files, du_dirs, du_seen;
+
+static void du_report(int done)
+{
+	char t[96];
+	int l = snprintf(t, sizeof t, "%lld %ld %ld%s\n", (long long)du_total, du_files, du_dirs, done ? " done" : "");
+	if (write(1, t, (size_t)l) < 0)
+		_exit(1);
+}
+
+static int du_one(const char *p, const struct stat *st, int flag, struct FTW *f)
+{
+	(void)p;
+	if (flag == FTW_F || flag == FTW_SL)
+		du_total += st->st_size, du_files++;
+	else if (flag == FTW_D && f->level > 0)
+		du_dirs++;
+	if (++du_seen % 4096 == 0)
+		du_report(0);
+	return 0;
+}
+
+static void du_stop(Du *d)
+{
+	if (d->fd >= 0) {
+		ui_unwatch(d->fd);
+		close(d->fd);
+		d->fd = -1;
+	}
+	if (d->pid > 0) {
+		kill(d->pid, SIGKILL);
+		while (waitpid(d->pid, NULL, 0) < 0 && errno == EINTR)
+			;
+		d->pid = -1;
+	}
+}
+
+static void du_readable(void *arg)
+{
+	Du *d = arg;
+	char buf[512];
+	ssize_t r = read(d->fd, buf, sizeof buf);
+	if (r < 0 && (errno == EINTR || errno == EAGAIN))
+		return;
+	if (r <= 0) {   /* (the end, or it failed: what we have stands) */
+		du_stop(d);
+		if (!d->done) {
+			d->done = 1;
+			d->show(d);
+		}
+		return;
+	}
+	for (ssize_t i = 0; i < r; i++) {
+		if (buf[i] != '\n') {
+			if (d->len < sizeof d->line - 1)
+				d->line[d->len++] = buf[i];
+			continue;
+		}
+		d->line[d->len] = 0;
+		d->len = 0;
+		char tail[8] = "";
+		if (sscanf(d->line, "%lld %ld %ld %7s", &d->bytes, &d->files, &d->dirs, tail) >= 3) {
+			d->done = !strcmp(tail, "done");
+			d->show(d);
+		}
+	}
+}
+
+static void du_start(Du *d, char **paths, int n)
+{
+	du_stop(d);
+	d->bytes = 0, d->files = d->dirs = 0, d->done = 0, d->len = 0;
+	int fds[2];
+	pid_t p = -1;
+	if (pipe2(fds, O_CLOEXEC) == 0 && (p = fork()) < 0)
+		close(fds[0]), close(fds[1]);
+	if (p < 0) {
+		d->done = 1;   /* (it can't be counted: what's known stands) */
+		return;
+	}
+	if (p == 0) {
+		close(fds[0]);
+		dup2(fds[1], 1);
+		if (fds[1] > 2)
+			close(fds[1]);
+		du_total = 0, du_files = du_dirs = du_seen = 0;
+		for (int i = 0; i < n; i++)
+			nftw(paths[i], du_one, 32, FTW_PHYS);
+		du_report(1);
+		_exit(0);
+	}
+	close(fds[1]);
+	fcntl(fds[0], F_SETFD, FD_CLOEXEC);
+	d->pid = p;
+	d->fd = fds[0];
+	ui_watch(d->fd, du_readable, d);
+}
+
+/* Properties' count: its Size and Contains lines */
+static Widget *size_label, *contains_label;
+
+static void props_du_show(Du *d)
+{
+	char sz[64], t[160];
+	fs_size_text((off_t)d->bytes, sz, sizeof sz);
+	if (size_label) {
+		snprintf(t, sizeof t, _("%s (%lld bytes)%s"), sz, d->bytes, d->done ? "" : "...");
+		ui_set_text(size_label, t);
+		ui_damage(size_label);
+	}
+	if (contains_label) {
+		char fl[48], dl[48];
+		snprintf(fl, sizeof fl, P_("%ld File", "%ld Files", d->files), d->files);
+		snprintf(dl, sizeof dl, P_("%ld Folder", "%ld Folders", d->dirs), d->dirs);
+		snprintf(t, sizeof t, _("%s, %s%s"), fl, dl, d->done ? "" : "...");
+		ui_set_text(contains_label, t);
+		ui_damage(contains_label);
+	}
+}
+
+static Du props_du = {.fd = -1, .pid = -1, .show = props_du_show};
+
+/* the selection's count: the folders selected, added up for the status bar and the pane */
+static void sel_du_show(Du *d)
+{
+	(void)d;
+	update_status();
+}
+
+static Du sel_du = {.fd = -1, .pid = -1, .show = sel_du_show};
+static uint64_t sel_key;   /* (which folders it's counting: started again only when they change) */
+
+off_t selection_size(const int *sel, int n, int *counting)
+{
+	off_t files = 0;
+	uint64_t key = 1469598103934665603ull;
+	int dirs = 0;
+	for (int i = 0; i < n; i++) {
+		if (!ents[sel[i]].dir) {
+			files += ents[sel[i]].size;
+			continue;
+		}
+		dirs++;
+		for (const char *c = ents[sel[i]].name; *c; c++)
+			key = (key ^ (unsigned char)*c) * 1099511628211ull;
+		key = (key ^ '/') * 1099511628211ull;
+	}
+	*counting = 0;
+	if (!dirs || in_computer) {
+		du_stop(&sel_du);
+		sel_key = 0;
+		return files;
+	}
+	for (const char *c = cwd; *c; c++)
+		key = (key ^ (unsigned char)*c) * 1099511628211ull;
+	if (key != sel_key) {
+		sel_key = key;
+		char **paths = calloc((size_t)dirs, sizeof *paths);
+		int np = 0;
+		for (int i = 0; paths && i < n; i++) {
+			char p[PATH_MAX];
+			if (ents[sel[i]].dir && (path_of(sel[i], p, sizeof p), *p) && (paths[np] = strdup(p)))
+				np++;
+		}
+		if (np)
+			du_start(&sel_du, paths, np);
+		else
+			du_stop(&sel_du), sel_du.bytes = 0, sel_du.done = 1;
+		for (int i = 0; i < np; i++)
+			free(paths[i]);
+		free(paths);
+	}
+	*counting = !sel_du.done;
+	return files + (off_t)sel_du.bytes;
+}
+
+UiSheet *props;
+static Widget *ro_check, *exec_check, *name_edit;
+static int ro_was, exec_was;
+static char props_path[PATH_MAX];
+
+/* OK / Apply: the new name, the read-only box (each only if it changed) */
+static void props_apply(UiWindow *uw)
+{
+	(void)uw;
+	const char *base = strrchr(props_path, '/');
+	base = base ? base + 1 : props_path;
+	if (name_edit && !name_edit->disabled && *name_edit->text && strcmp(name_edit->text, base)) {
+		const char *want = name_edit->text;
+		char to[PATH_MAX];
+		int dl = (int)(base - props_path);
+		if (strlen(want) > NAME_MAX || strchr(want, '/') || !strcmp(want, ".") || !strcmp(want, ".."))
+			ui_message(_("Properties"), _("A file name can't be '.' or '..', or contain a '/'."));
+		else if (snprintf(to, sizeof to, "%.*s%s", dl, props_path, want) >= (int)sizeof to)
+			ui_message(_("Properties"), _("That name is too long."));
+		else if (access(to, F_OK) == 0)
+			ui_message(_("Properties"), _("There is already a file by that name."));
+		else if (rename(props_path, to) != 0)
+			ui_message(_("Properties"), _("The file couldn't be renamed."));
+		else
+			snprintf(props_path, sizeof props_path, "%s", to);
+	}
+	struct stat st;
+	if (ro_check && ro_check->value != ro_was && stat(props_path, &st) == 0) {
+		mode_t m = ro_check->value ? st.st_mode & ~(mode_t)(S_IWUSR | S_IWGRP | S_IWOTH) : st.st_mode | S_IWUSR;
+		if (chmod(props_path, m & 07777) != 0)
+			ui_message(_("Properties"), _("The attributes couldn't be changed."));
+		else
+			ro_was = ro_check->value;
+	}
+	if (exec_check && exec_check->value != exec_was && stat(props_path, &st) == 0) {
+		/* (on: run by whoever may read it, as chmod +x; off: by nobody) */
+		mode_t x = S_IXUSR | (st.st_mode & S_IRGRP ? S_IXGRP : 0) | (st.st_mode & S_IROTH ? S_IXOTH : 0);
+		mode_t m = exec_check->value ? st.st_mode | x : st.st_mode & ~(mode_t)(S_IXUSR | S_IXGRP | S_IXOTH);
+		if (chmod(props_path, m & 07777) != 0)
+			ui_message(_("Properties"), _("The attributes couldn't be changed."));
+		else
+			exec_was = exec_check->value;
+	}
+	load(1);
+}
+
+static void props_changed(Widget *wd)
+{
+	(void)wd;
+	if (props)
+		ui_sheet_changed(props);
+}
+
+int props_only;   /* (deskpad-explorer --properties: that window alone, and done when it closes) */
+
+static void props_gone(UiWindow *uw)
+{
+	(void)uw;
+	if (props_only)
+		ui_quit();
+	du_stop(&props_du);
+	size_label = contains_label = NULL;
+	props = NULL;
+	ro_check = exec_check = name_edit = NULL;
+}
+
+/* an etched line across a page (Windows' separators in property sheets) */
+static void draw_etched(Widget *wd, Surface *s)
+{
+	line(s->pm, wd->x, wd->y, wd->x + wd->w - 1, wd->y, C_SHADOW);
+	line(s->pm, wd->x, wd->y + 1, wd->x + wd->w - 1, wd->y + 1, C_HILIGHT);
+}
+
+static int props_kind;
+static char props_icon[128];
+
+static void draw_props_icon(Widget *wd, Surface *s)
+{
+	Picture p = icons_lookup(props_icon, 32);
+	if (p)
+		icons_draw(s, p, wd->x, wd->y, 32);
+	else
+		file_glyph(props_kind, s->pm, wd->x, wd->y, 32);
+}
+
+void show_properties(void)
+{
+	int sel[MAX_SEL], n = selected(sel, MAX_SEL);
+	if (in_computer) {   /* (a disk's own) */
+		const Volume *v = n == 1 ? volume_of(sel[0]) : NULL;
+		char key[300];
+		if (v) {
+			snprintf(key, sizeof key, "disk:%s", v->obj);
+			drive_properties(key);
+		}
+		return;
+	}
+	if (props)
+		ui_close(props->win);   /* (its on_destroy forgets the widgets) */
+	du_stop(&props_du);
+	ro_check = exec_check = name_edit = NULL;
+	Entry e = {0};
+	if (n == 1) {
+		path_of(sel[0], props_path, sizeof props_path);
+		e = ents[sel[0]];
+	} else if (n == 0) {   /* nothing selected: the folder itself */
+		snprintf(props_path, sizeof props_path, "%s", cwd);
+		fs_describe(cwd, 1, &e);
+		const char *b = strrchr(cwd, '/');
+		e.name = (char *)(b && b[1] ? b + 1 : cwd);
+		e.dir = 1;
+	}
+	const char *const tabs[] = {_("General")};
+	char title[NAME_MAX + 64];
+	const char *tnm = n > 1 ? _("Multiple Items") : (e.name ? e.name : "");
+	snprintf(title, sizeof title, _("%s Properties"), tnm);
+	props = ui_sheet(title, tabs, 1, 360, 400, n > 1 ? NULL : props_apply);
+	if (!props)
+		return;
+	UiWindow *uw = props->win;
+	uw->on_destroy = props_gone;
+	int px, py, pw, ph;
+	ui_sheet_page_rect(props, &px, &py, &pw, &ph);
+	char t[PATH_MAX + 64], sz[64], sz2[64];
+	Widget *ic = ui_add(uw, UI_CUSTOM, px, py, 32, 32, "");
+	ic->draw = draw_props_icon;
+	props_kind = n > 1 ? K_FILE : e.kind;
+	snprintf(props_icon, sizeof props_icon, "%s", n > 1 ? "" : (e.icon ? e.icon : ""));
+	if (n > 1)
+		snprintf(t, sizeof t, "%d items", n);
+	else
+		snprintf(t, sizeof t, "%s", e.name ? e.name : "");
+	name_edit = ui_add(uw, UI_EDIT, px + 70, py + 6, pw - 70, 21, t);
+	name_edit->disabled = n != 1;   /* (several, or the folder we're in: not renamed from here) */
+	name_edit->on_change = props_changed;
+	int y = py + 46;
+	struct stat st;
+	int have = n <= 1 && stat(props_path, &st) == 0;
+	const char *labels[8];
+	char values[8][PATH_MAX + 64];
+	int nl = 0, size_row = -1, contains_row = -1, count = 0;   /* count: sizes to add up in the background */
+	if (n > 1) {
+		int files = 0, dirs = 0;
+		for (int i = 0; i < n; i++) {
+			files += !ents[sel[i]].dir;
+			dirs += ents[sel[i]].dir;
+		}
+		labels[nl] = _("Type:"), snprintf(values[nl++], sizeof values[0], "%d files, %d folders", files, dirs);
+		labels[nl] = _("Location:"), snprintf(values[nl++], sizeof values[0], "%s", cwd);
+		size_row = nl;
+		labels[nl] = _("Size:"), snprintf(values[nl++], sizeof values[0], "%s", _("Calculating..."));
+		contains_row = nl;
+		labels[nl] = _("Contains:"), snprintf(values[nl++], sizeof values[0], "%s", _("Calculating..."));
+		count = 1;
+	} else if (have) {
+		labels[nl] = _("Type:"), snprintf(values[nl++], sizeof values[0], "%s", e.desc);
+		char loc[PATH_MAX];
+		snprintf(loc, sizeof loc, "%s", props_path);
+		char *slash = strrchr(loc, '/');
+		if (slash)
+			*(slash == loc ? slash + 1 : slash) = 0;
+		labels[nl] = _("Location:"), snprintf(values[nl++], sizeof values[0], "%s", loc);
+		size_row = nl;
+		if (S_ISDIR(st.st_mode)) {   /* a folder: what's in it, added up (in the background) */
+			labels[nl] = _("Size:"), snprintf(values[nl++], sizeof values[0], "%s", _("Calculating..."));
+			contains_row = nl;
+			labels[nl] = _("Contains:"), snprintf(values[nl++], sizeof values[0], "%s", _("Calculating..."));
+			count = 1;
+		} else {
+			fs_size_text(st.st_size, sz, sizeof sz);
+			snprintf(sz2, sizeof sz2, "%lld", (long long)st.st_size);
+			labels[nl] = _("Size:"), snprintf(values[nl++], sizeof values[0], "%s (%s bytes)", sz, sz2);
+		}
+		fs_date_text(st.st_mtime, sz, sizeof sz);
+		labels[nl] = _("Modified:"), snprintf(values[nl++], sizeof values[0], "%s", sz);
+		fs_date_text(st.st_atime, sz, sizeof sz);
+		labels[nl] = _("Accessed:"), snprintf(values[nl++], sizeof values[0], "%s", sz);
+	}
+	ui_add(uw, UI_CUSTOM, px, y - 6, pw, 2, "")->draw = draw_etched;
+	y += 6;
+	for (int i = 0; i < nl; i++) {   /* (a long location takes two lines) */
+		int two = font_width(ui_font(0), values[i], -1) > pw - 70;
+		ui_add(uw, UI_LABEL, px, y, 66, 16, labels[i]);
+		Widget *v = ui_add(uw, UI_LABEL, px + 70, y, pw - 70, two ? 30 : 16, values[i]);
+		if (i == size_row)
+			size_label = v;
+		else if (i == contains_row)
+			contains_label = v;
+		y += two ? 32 : 20;
+	}
+	if (count) {
+		char **paths = calloc((size_t)(n > 1 ? n : 1), sizeof *paths);
+		int np = 0;
+		for (int i = 0; paths && i < (n > 1 ? n : 1); i++) {
+			char p[PATH_MAX];
+			if (n > 1)
+				path_of(sel[i], p, sizeof p);
+			else
+				snprintf(p, sizeof p, "%s", props_path);
+			if (*p && (paths[np] = strdup(p)))
+				np++;
+		}
+		if (np)
+			du_start(&props_du, paths, np);
+		for (int i = 0; i < np; i++)
+			free(paths[i]);
+		free(paths);
+	}
+	if (have) {
+		ui_add(uw, UI_CUSTOM, px, y + 2, pw, 2, "")->draw = draw_etched;
+		y += 14;
+		ui_add(uw, UI_LABEL, px, y + 2, 66, 16, _("Attributes:"));
+		ro_check = ui_add(uw, UI_CHECK, px + 70, y, 100, 18, _("Read-only"));
+		ro_check->value = ro_was = access(props_path, W_OK) != 0;
+		ro_check->on_change = props_changed;
+		Widget *hid = ui_add(uw, UI_CHECK, px + 180, y, 80, 18, _("Hidden"));
+		hid->value = e.hidden;
+		hid->disabled = 1;   /* (on Linux, hidden is a name starting with '.': rename it to change) */
+		if (S_ISREG(st.st_mode)) {   /* (a script, an AppImage, a program: allowed to run, or not) */
+			exec_check = ui_add(uw, UI_CHECK, px + 70, y + 22, pw - 70, 18, _("Allow running as a program"));
+			exec_check->value = exec_was = (st.st_mode & S_IXUSR) != 0;
+			exec_check->disabled = st.st_uid != geteuid();   /* (only its owner can change it) */
+			exec_check->on_change = props_changed;
+		}
+	}
+	uw->focus = props->ok;
+	ui_show(uw);
+}
