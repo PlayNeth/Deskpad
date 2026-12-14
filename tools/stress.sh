@@ -80,10 +80,25 @@ if [ "$inside" = 0 ]; then
 		cp "${XAUTHORITY:-$HOME/.Xauthority}" "$out/.host-xauthority"
 	fi
 	# free display numbers, chosen here where all of /tmp is seen (Xephyr's, and the headless host's)
+	# (and claimed, with this run's process number in /tmp/.deskpad-stress-X<n>: two runs started together would
+	# otherwise both find the same number free, and one's Deskpad land on the other's Xephyr. A claim whose run
+	# is gone is taken over)
 	free_display() {
-		local n=$1
-		while [ -e "/tmp/.X11-unix/X$n" ] || [ -e "/tmp/.X$n-lock" ] || grep -q "@/tmp/.X11-unix/X$n\$" /proc/net/unix 2>/dev/null; do
-			n=$((n + 1))
+		local n=$1 claim owner
+		while :; do
+			claim=/tmp/.deskpad-stress-X$n
+			if [ -e "/tmp/.X11-unix/X$n" ] || [ -e "/tmp/.X$n-lock" ] || grep -q "@/tmp/.X11-unix/X$n\$" /proc/net/unix 2>/dev/null; then
+				n=$((n + 1)); continue
+			fi
+			owner=$(cat "$claim" 2>/dev/null)
+			if [ -n "$owner" ] && [ "$owner" != $$ ] && kill -0 "$owner" 2>/dev/null; then
+				n=$((n + 1)); continue
+			fi
+			[ -e "$claim" ] && [ "$owner" != $$ ] && rm -f "$claim"
+			if [ "$owner" = $$ ] || ! ( set -C; echo $$ > "$claim" ) 2>/dev/null; then
+				n=$((n + 1)); continue
+			fi
+			break
 		done
 		echo "$n"
 	}
