@@ -25,6 +25,16 @@ typedef struct {
 enum { K_FOLDER, K_FILE, K_TEXT, K_IMAGE, K_AUDIO, K_VIDEO, K_ARCHIVE, K_EXEC, K_DOCUMENT };
 enum { SORT_NAME, SORT_SIZE, SORT_TYPE, SORT_DATE };
 
+/* tags.c: a music file's tags */
+typedef struct {
+	char title[256], artist[256], album[256], genre[128], comment[512];
+	unsigned year, track;              /* (0: none) */
+	int seconds, kbps, hz, channels;   /* (what the sound is: read only) */
+} Tags;
+int tags_available(void);                         /* TagLib is installed */
+int tags_read(const char *path, Tags *t);         /* 1 when it's a file TagLib knows */
+int tags_write(const char *path, const Tags *t);  /* 0 ok (what `t` says of the sound is left out) */
+
 /* fs.c */
 int fs_list(const char *dir, int hidden, Entry **out);   /* how many; -1 (errno set) when it can't be read */
 void fs_free(Entry *e, int n);

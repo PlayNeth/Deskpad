@@ -1,6 +1,7 @@
 /* The Explorer window's Properties box, and the sizes of folders counted for it and for the status bar. */
 #define _GNU_SOURCE         /* (nftw, pipe2) */
 #include "window.h"
+#include "exif.h"
 
 #include <errno.h>
 #include <ftw.h>
@@ -210,6 +211,10 @@ UiSheet *props;
 static Widget *ro_check, *exec_check, *name_edit;
 static int ro_was, exec_was;
 static char props_path[PATH_MAX];
+/* the Audio page: a music file's tags, each in a box of its own (as they were when it opened, to tell a change) */
+enum { TG_TITLE, TG_ARTIST, TG_ALBUM, TG_YEAR, TG_TRACK, TG_GENRE, TG_COMMENT, NTG };
+static Widget *tag_edit[NTG];
+static Tags tags_were;
 
 /* OK / Apply: the new name, the read-only box (each only if it changed) */
 static void props_apply(UiWindow *uw)
@@ -231,6 +236,24 @@ static void props_apply(UiWindow *uw)
 			ui_message(_("Properties"), _("The file couldn't be renamed."));
 		else
 			snprintf(props_path, sizeof props_path, "%s", to);
+	}
+	if (tag_edit[TG_TITLE]) {   /* (before the read-only box: ticked now, the file can still be written this once) */
+		Tags t = tags_were;
+		snprintf(t.title, sizeof t.title, "%.255s", tag_edit[TG_TITLE]->text);
+		snprintf(t.artist, sizeof t.artist, "%.255s", tag_edit[TG_ARTIST]->text);
+		snprintf(t.album, sizeof t.album, "%.255s", tag_edit[TG_ALBUM]->text);
+		snprintf(t.genre, sizeof t.genre, "%.127s", tag_edit[TG_GENRE]->text);
+		snprintf(t.comment, sizeof t.comment, "%s", tag_edit[TG_COMMENT]->text);
+		t.year = (unsigned)strtoul(tag_edit[TG_YEAR]->text, NULL, 10);
+		t.track = (unsigned)strtoul(tag_edit[TG_TRACK]->text, NULL, 10);
+		if (strcmp(t.title, tags_were.title) || strcmp(t.artist, tags_were.artist) || strcmp(t.album, tags_were.album) ||
+		    strcmp(t.genre, tags_were.genre) || strcmp(t.comment, tags_were.comment) || t.year != tags_were.year ||
+		    t.track != tags_were.track) {
+			if (tags_write(props_path, &t) != 0)
+				ui_message(_("Properties"), _("The tags couldn't be saved to the file."));
+			else
+				tags_were = t;
+		}
 	}
 	struct stat st;
 	if (ro_check && ro_check->value != ro_was && stat(props_path, &st) == 0) {
@@ -270,6 +293,22 @@ static void props_gone(UiWindow *uw)
 	size_label = contains_label = NULL;
 	props = NULL;
 	ro_check = exec_check = name_edit = NULL;
+	memset(tag_edit, 0, sizeof tag_edit);
+}
+
+/* a number's box: digits only (what else is typed goes) */
+static void digits_only(Widget *wd)
+{
+	char *o = wd->text;
+	for (const char *p = wd->text; *p; p++)
+		if (*p >= '0' && *p <= '9')
+			*o++ = *p;
+	if (*o) {
+		*o = 0;
+		ui_edit_select(wd, (int)strlen(wd->text), (int)strlen(wd->text));
+	}
+	if (props)
+		ui_sheet_changed(props);
 }
 
 /* an etched line across a page (Windows' separators in property sheets) */
@@ -307,6 +346,7 @@ void show_properties(void)
 		ui_close(props->win);   /* (its on_destroy forgets the widgets) */
 	du_stop(&props_du);
 	ro_check = exec_check = name_edit = NULL;
+	memset(tag_edit, 0, sizeof tag_edit);
 	Entry e = {0};
 	if (n == 1) {
 		path_of(sel[0], props_path, sizeof props_path);
@@ -318,11 +358,20 @@ void show_properties(void)
 		e.name = (char *)(b && b[1] ? b + 1 : cwd);
 		e.dir = 1;
 	}
-	const char *const tabs[] = {_("General")};
+	/* a picture with something from its camera in it has an Image page, a music file an Audio page */
+	const char *tabs[3] = {_("General")};
+	static ExifRow exif[20];
+	int ntabs = 1, nexif = 0, image_page = -1, audio_page = -1;
+	if (n == 1 && !e.dir && e.type && !strncmp(e.type, "image/", 6) && (nexif = exif_read(props_path, exif, 20)) > 0)
+		tabs[image_page = ntabs++] = _("Image");
+	if (n == 1 && !e.dir && e.type && (!strncmp(e.type, "audio/", 6) || !strcmp(e.type, "application/ogg")) &&
+	    tags_read(props_path, &tags_were))
+		tabs[audio_page = ntabs++] = _("Audio");
 	char title[NAME_MAX + 64];
 	const char *tnm = n > 1 ? _("Multiple Items") : (e.name ? e.name : "");
 	snprintf(title, sizeof title, _("%s Properties"), tnm);
-	props = ui_sheet(title, tabs, 1, 360, 400, n > 1 ? NULL : props_apply);
+	/* (a photo with everything in it has more rows than the page is tall) */
+	props = ui_sheet(title, tabs, ntabs, 360, nexif > 15 ? 400 + (nexif - 15) * 18 : 400, n > 1 ? NULL : props_apply);
 	if (!props)
 		return;
 	UiWindow *uw = props->win;
@@ -429,6 +478,69 @@ void show_properties(void)
 			exec_check->value = exec_was = (st.st_mode & S_IXUSR) != 0;
 			exec_check->disabled = st.st_uid != geteuid();   /* (only its owner can change it) */
 			exec_check->on_change = props_changed;
+		}
+	}
+	if (ntabs > 1)   /* (all of that is the General page's) */
+		for (Widget *w = uw->first; w; w = w->next)
+			if (w != props->tabs && w != props->ok && w != props->cancel && w != props->apply)
+				ui_on_page(w, props->tabs, 0);
+	if (image_page >= 0) {
+		y = py + 4;
+		for (int i = 0; i < nexif; i++) {
+			int two = font_width(ui_font(0), exif[i].value, -1) > pw - 150;
+			snprintf(t, sizeof t, _("%s:"), exif[i].label);
+			ui_on_page(ui_add(uw, UI_LABEL, px, y, 146, 16, t), props->tabs, image_page);
+			ui_on_page(ui_add(uw, UI_LABEL, px + 150, y, pw - 150, two ? 30 : 16, exif[i].value), props->tabs, image_page);
+			y += two ? 30 : 17;
+		}
+	}
+	if (audio_page >= 0) {
+		const Tags *g = &tags_were;
+		const struct { const char *label, *text; int w; } f[NTG] = {
+			[TG_TITLE] = {_("Title:"), g->title, 0},     [TG_ARTIST] = {_("Artist:"), g->artist, 0},
+			[TG_ALBUM] = {_("Album:"), g->album, 0},     [TG_YEAR] = {_("Year:"), NULL, 60},
+			[TG_TRACK] = {_("Track:"), NULL, 60},        [TG_GENRE] = {_("Genre:"), g->genre, 0},
+			[TG_COMMENT] = {_("Comment:"), g->comment, 0},
+		};
+		char num[16];
+		int writable = access(props_path, W_OK) == 0;
+		y = py + 6;
+		for (int i = 0; i < NTG; i++) {
+			const char *text = f[i].text;
+			if (!text) {
+				unsigned v = i == TG_YEAR ? g->year : g->track;
+				snprintf(num, sizeof num, "%u", v);
+				text = v ? num : "";
+			}
+			ui_on_page(ui_add(uw, UI_LABEL, px, y + 3, 76, 16, f[i].label), props->tabs, audio_page);
+			tag_edit[i] = ui_add(uw, UI_EDIT, px + 80, y, f[i].w ? f[i].w : pw - 80, 21, text);
+			tag_edit[i]->on_change = f[i].text ? props_changed : digits_only;
+			tag_edit[i]->disabled = !writable;
+			ui_on_page(tag_edit[i], props->tabs, audio_page);
+			y += 27;
+		}
+		Widget *sep = ui_add(uw, UI_CUSTOM, px, y + 4, pw, 2, "");
+		sep->draw = draw_etched;
+		ui_on_page(sep, props->tabs, audio_page);
+		y += 16;
+		char v[4][64] = {"", "", "", ""};
+		const char *const names[4] = {_("Length:"), _("Bit rate:"), _("Sample rate:"), _("Channels:")};
+		if (g->seconds > 0)
+			snprintf(v[0], sizeof v[0], "%d:%02d", g->seconds / 60, g->seconds % 60);
+		if (g->kbps > 0)
+			snprintf(v[1], sizeof v[1], _("%d kbps"), g->kbps);
+		if (g->hz > 0)
+			snprintf(v[2], sizeof v[2], _("%d Hz"), g->hz);
+		if (g->channels > 0)
+			snprintf(v[3], sizeof v[3], "%s", g->channels == 1 ? _("Mono") : g->channels == 2 ? _("Stereo") : "");
+		if (g->channels > 2)
+			snprintf(v[3], sizeof v[3], "%d", g->channels);
+		for (int i = 0; i < 4; i++) {
+			if (!*v[i])
+				continue;
+			ui_on_page(ui_add(uw, UI_LABEL, px, y, 126, 16, names[i]), props->tabs, audio_page);
+			ui_on_page(ui_add(uw, UI_LABEL, px + 130, y, pw - 130, 16, v[i]), props->tabs, audio_page);
+			y += 18;
 		}
 	}
 	uw->focus = props->ok;

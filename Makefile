@@ -42,7 +42,7 @@ OBJ = $(SRC:.c=.o)
 CPL = apps/cpl/main.c apps/cpl/admin.c apps/cpl/glyphs.c apps/cpl/taskbar.c apps/cpl/display.c apps/cpl/power.c apps/cpl/printers.c apps/cpl/tasks.c apps/cpl/shutdown.c apps/cpl/sys.c apps/cpl/sounds.c apps/cpl/themes.c apps/cpl/mouse.c apps/cpl/keyboard.c apps/cpl/datetime.c apps/cpl/regional.c apps/cpl/users.c apps/cpl/system.c apps/cpl/graphics.c apps/cpl/controllers.c apps/cpl/padservice.c apps/cpl/xserver.c apps/cpl/advdisplay.c apps/cpl/modelines.c apps/cpl/hotkeys_page.c apps/cpl/desktop_pages.c apps/cpl/eventsounds.c apps/cpl/userpics.c apps/cpl/edid.c apps/cpl/edidoverride.c apps/cpl/xrandr.c apps/cpl/xoptdesc.c apps/cpl/looks.c apps/cpl/appcheck.c
 CPL_OBJ = $(CPL:.c=.o)
 
-EXP = apps/explorer/main.c apps/explorer/bars.c apps/explorer/volumes.c apps/explorer/find.c apps/explorer/tabs.c apps/explorer/ops.c apps/explorer/dnd.c apps/explorer/props.c apps/explorer/menus.c apps/explorer/open.c apps/explorer/progress.c apps/explorer/desktop.c apps/explorer/desktop_draw.c apps/explorer/desktop_ops.c apps/explorer/desktop_input.c apps/explorer/fs.c apps/explorer/icons.c apps/explorer/xsel.c apps/explorer/tree.c apps/explorer/options.c apps/explorer/exeicon.c apps/explorer/disks.c apps/explorer/mtp.c apps/explorer/fm1.c apps/explorer/driveprops.c apps/explorer/search.c apps/explorer/network.c
+EXP = apps/explorer/main.c apps/explorer/bars.c apps/explorer/volumes.c apps/explorer/find.c apps/explorer/tabs.c apps/explorer/ops.c apps/explorer/dnd.c apps/explorer/props.c apps/explorer/menus.c apps/explorer/tags.c apps/explorer/open.c apps/explorer/progress.c apps/explorer/desktop.c apps/explorer/desktop_draw.c apps/explorer/desktop_ops.c apps/explorer/desktop_input.c apps/explorer/fs.c apps/explorer/icons.c apps/explorer/xsel.c apps/explorer/tree.c apps/explorer/options.c apps/explorer/exeicon.c apps/explorer/disks.c apps/explorer/mtp.c apps/explorer/fm1.c apps/explorer/driveprops.c apps/explorer/search.c apps/explorer/network.c
 EXP_OBJ = $(EXP:.c=.o)
 
 VOL = daemons/volume/main.c daemons/volume/mixer.c
@@ -98,6 +98,7 @@ EXTRA_programs = common/job.o
 EXTRA_pdf = common/job.o
 EXTRA_devices = common/hwinfo.o
 common/hwinfo.o: common/hwinfo.h
+common/exif.o apps/explorer/props.o apps/media/viewer.o: common/exif.h
 EXTRA_services = common/bus.o
 LIBS_services = $(BUS_LIBS)
 EXTRA_events = common/job.o
@@ -159,8 +160,8 @@ daemons/portal/main.o: common/config.h
 xdg-desktop-portal-deskpad: daemons/portal/main.o common/config.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(BUS_LIBS) -lX11 -lpng16
 
-deskpad-explorer: $(EXP_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(EXP_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o $(LDLIBS) $(BUS_LIBS)
+deskpad-explorer: $(EXP_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o common/exif.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(EXP_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o common/exif.o $(LDLIBS) $(BUS_LIBS) -ldl -lm
 
 
 # the volume icon and Volume Control: libpulse (PulseAudio's client library; PipeWire answers it too)
@@ -212,8 +213,8 @@ $(TASKMGR_OBJ): apps/taskmgr/taskmgr.h common/bus.h common/i18n.h common/ui.h co
 # Media Player and Picture Viewer: FFmpeg (VA-API through it, its video processor through libavfilter), PulseAudio,
 # MIT-SHM, DRI3 (VA surfaces shown without copies); thumbnails with libpng
 FFMPEG_PKGS = libavformat libavcodec libavfilter libavutil libswscale libswresample
-deskpad-media: $(MEDIA_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(MEDIA_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o $(LDLIBS) $(BUS_LIBS) $(shell pkg-config --libs $(FFMPEG_PKGS) libpulse-simple x11-xcb xcb-dri3) -lm
+deskpad-media: $(MEDIA_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o common/exif.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(MEDIA_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o common/exif.o $(LDLIBS) $(BUS_LIBS) $(shell pkg-config --libs $(FFMPEG_PKGS) libpulse-simple x11-xcb xcb-dri3) -lm
 $(MEDIA_OBJ): DP_CFLAGS += $(shell pkg-config --cflags $(FFMPEG_PKGS) libpulse-simple x11-xcb xcb-dri3) -pthread
 apps/media/mpris.o: DP_CFLAGS += $(BUS_CFLAGS)
 apps/media/mpris.o: common/bus.h common/sdbus.h

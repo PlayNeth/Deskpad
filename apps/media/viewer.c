@@ -5,6 +5,7 @@
  * move it. File, View, Go and Help menus: opening, the pictures opened lately, Properties, the folder's order. */
 #define _GNU_SOURCE
 #include "media.h"
+#include "exif.h"
 #include "browse.h"
 #include "config.h"
 #include "icons.h"
@@ -796,38 +797,100 @@ static void browse(void)
 	file_browse(win, cur >= 0 ? pics[cur].path : NULL, exts, "image-x-generic", browse_picked);
 }
 
+static void props_ok(Widget *w)
+{
+	ui_close(w->win);
+}
+
+static int props_key(UiWindow *uw, KeySym sym, unsigned state)
+{
+	(void)state;
+	if (sym != XK_Escape && sym != XK_Return && sym != XK_KP_Enter)
+		return 0;
+	ui_close(uw);
+	return 1;
+}
+
+static void props_line(Widget *wd, Surface *s)
+{
+	line(s->pm, wd->x, wd->y, wd->x + wd->w - 1, wd->y, C_SHADOW);
+	line(s->pm, wd->x, wd->y + 1, wd->x + wd->w - 1, wd->y + 1, C_HILIGHT);
+}
+
+/* Properties: what the file is, and under a line what its camera wrote into it (EXIF), when there's any: which
+ * camera, when, the exposure, where */
 static void properties(void)
 {
 	if (cur < 0)
 		return;
 	const Pic *p = &pics[cur];
-	char dir[PATH_MAX], kind[64], dims[64] = "", size[32], when[64] = "", t[PATH_MAX * 2 + 512];
+	enum { LW = 150, W = 420 };
+	static ExifRow rows[25];
+	char dir[PATH_MAX], up[16] = "", when[64] = "";
+	int n = 0;
 	snprintf(dir, sizeof dir, "%s", p->path);
 	char *slash = strrchr(dir, '/');
 	if (slash)
 		*(slash == dir ? slash + 1 : slash) = 0;
 	/* (the kind by its extension, as Windows named them: "JPEG Image") */
 	const char *e = ext_of(p->path);
-	char up[16] = "";
 	for (int i = 0; e[i] && i < 15; i++)
 		up[i] = (char)toupper((unsigned char)e[i]), up[i + 1] = 0;
 	if (!strcmp(up, "JPG") || !strcmp(up, "JPE") || !strcmp(up, "JFIF"))
 		snprintf(up, sizeof up, "JPEG");
 	else if (!strcmp(up, "TIF"))
 		snprintf(up, sizeof up, "TIFF");
-	snprintf(kind, sizeof kind, _("%s Image"), *up ? up : "?");
+	snprintf(rows[n].label, sizeof rows[n].label, "%s", _("Type:"));
+	snprintf(rows[n++].value, sizeof rows[0].value, _("%s Image"), *up ? up : "?");
+	snprintf(rows[n].label, sizeof rows[n].label, "%s", _("Location:"));
+	snprintf(rows[n++].value, sizeof rows[0].value, "%.255s", dir);
+	snprintf(rows[n].label, sizeof rows[n].label, "%s", _("Dimensions:"));
 	if (orig) {
 		int w, h;
 		shown_size(&w, &h);
-		snprintf(dims, sizeof dims, _("%d x %d pixels"), w, h);
-	}
-	i18n_size(size, sizeof size, (unsigned long long)p->size);
+		snprintf(rows[n++].value, sizeof rows[0].value, _("%d x %d pixels"), w, h);
+	} else
+		snprintf(rows[n++].value, sizeof rows[0].value, "%s", _("Unknown"));
+	snprintf(rows[n].label, sizeof rows[n].label, "%s", _("Size:"));
+	i18n_size(rows[n++].value, sizeof rows[0].value, (unsigned long long)p->size);
 	struct tm tm;
 	if (p->mtime && localtime_r(&p->mtime, &tm))
 		strftime(when, sizeof when, "%x %X", &tm);
-	snprintf(t, sizeof t, _("%s\n\nType: %s\nLocation: %s\nDimensions: %s\nSize: %s\nModified: %s"), base_name(p->path),
-	         kind, dir, *dims ? dims : _("Unknown"), size, *when ? when : _("Unknown"));
-	ui_message(_("Properties"), t);
+	snprintf(rows[n].label, sizeof rows[n].label, "%s", _("Modified:"));
+	snprintf(rows[n++].value, sizeof rows[0].value, "%s", *when ? when : _("Unknown"));
+	int own = n;
+	n += exif_read(p->path, rows + n, 25 - n);
+	int h = 14 + 24, lines[25];
+	for (int i = 0; i < n; i++) {   /* (a long folder, or a lens's whole name: on as many lines as it takes) */
+		lines[i] = ui_text_lines(rows[i].value, W - 28 - LW - 4, 0);
+		h += (lines[i] > 1 ? lines[i] * 14 + 3 : 17) + (i == own ? 14 : 0);
+	}
+	h += 14 + 23 + 12;
+	UiWindow *uw = ui_window(_("Properties"), W, h, 1);
+	if (!uw)
+		return;
+	uw->on_key = props_key;
+	ui_add(uw, UI_LABEL, 14, 14, W - 28, 16, base_name(p->path));
+	int y = 14 + 24;
+	for (int i = 0; i < n; i++) {
+		char label[64];
+		if (i == own) {
+			ui_add(uw, UI_CUSTOM, 14, y + 4, W - 28, 2, "")->draw = props_line;
+			y += 14;
+		}
+		if (i < own)
+			snprintf(label, sizeof label, "%s", rows[i].label);
+		else
+			snprintf(label, sizeof label, _("%s:"), rows[i].label);
+		ui_add(uw, UI_LABEL, 14, y, LW, 16, label);
+		ui_add(uw, UI_LABEL, 14 + LW + 4, y, W - 28 - LW - 4, lines[i] > 1 ? lines[i] * 14 : 16, rows[i].value);
+		y += lines[i] > 1 ? lines[i] * 14 + 3 : 17;
+	}
+	Widget *ok = ui_add(uw, UI_BUTTON, (W - 75) / 2, h - 35, 75, 23, _("OK"));
+	ok->is_default = ok->is_cancel = 1;
+	ok->on_change = props_ok;
+	uw->focus = ok;
+	ui_show(uw);
 }
 
 static void set_thumbs(int on)

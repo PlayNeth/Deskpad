@@ -12424,3 +12424,153 @@ msgstr "Semana %d de %d"
 
 msgid "Measured Voltage"
 msgstr "Tensão medida"
+
+msgid "%d Hz"
+msgstr "%d Hz"
+
+msgid "%d kbps"
+msgstr "%d kbps"
+
+msgid "%s m"
+msgstr "%s m"
+
+msgid "%s s"
+msgstr "%s s"
+
+msgid "%s:"
+msgstr "%s:"
+
+msgid "1/%d s"
+msgstr "1/%d s"
+
+msgid "35 mm Focal Length"
+msgstr "Distância focal (35 mm)"
+
+msgid "Album:"
+msgstr "Álbum:"
+
+msgid "Altitude"
+msgstr "Altitude"
+
+msgid "Aperture"
+msgstr "Abertura"
+
+msgid "Aperture priority"
+msgstr "Prioridade de abertura"
+
+msgid "Artist:"
+msgstr "Artista:"
+
+msgid "Author"
+msgstr "Autor"
+
+msgid "Bit rate:"
+msgstr "Taxa de bits:"
+
+msgid "Camera Maker"
+msgstr "Fabricante da câmera"
+
+msgid "Camera Model"
+msgstr "Modelo da câmera"
+
+msgid "Channels:"
+msgstr "Canais:"
+
+msgid "Comment:"
+msgstr "Comentário:"
+
+msgid "Copyright"
+msgstr "Direitos autorais"
+
+msgid "Creative"
+msgstr "Criativo"
+
+msgid "Date Taken"
+msgstr "Data da foto"
+
+msgid "Did not fire"
+msgstr "Não disparou"
+
+msgid "E"
+msgstr "L"
+
+msgid "Exposure Bias"
+msgstr "Compensação de exposição"
+
+msgid "Exposure Program"
+msgstr "Programa de exposição"
+
+msgid "Exposure Time"
+msgstr "Tempo de exposição"
+
+msgid "Fired"
+msgstr "Disparou"
+
+msgid "Flash"
+msgstr "Flash"
+
+msgid "Focal Length"
+msgstr "Distância focal"
+
+msgid "Genre:"
+msgstr "Gênero:"
+
+msgid "ISO Speed"
+msgstr "Velocidade ISO"
+
+msgid "Landscape"
+msgstr "Paisagem"
+
+msgid "Latitude"
+msgstr "Latitude"
+
+msgid "Length:"
+msgstr "Duração:"
+
+msgid "Lens"
+msgstr "Lente"
+
+msgid "Longitude"
+msgstr "Longitude"
+
+msgid "Mono"
+msgstr "Mono"
+
+msgid "N"
+msgstr "N"
+
+msgid "Portrait"
+msgstr "Retrato"
+
+msgid "S"
+msgstr "S"
+
+msgid "Shutter priority"
+msgstr "Prioridade do obturador"
+
+msgid "Software"
+msgstr "Software"
+
+msgid "Stereo"
+msgstr "Estéreo"
+
+msgid "The tags couldn't be saved to the file."
+msgstr "Não foi possível salvar as etiquetas no arquivo."
+
+msgid "Title:"
+msgstr "Título:"
+
+msgid "Track:"
+msgstr "Faixa:"
+
+msgid "W"
+msgstr "O"
+
+msgid "White Balance"
+msgstr "Balanço de branco"
+
+msgid "Year:"
+msgstr "Ano:"
+
+msgid "Dimensions:"
+msgstr "Dimensões:"
