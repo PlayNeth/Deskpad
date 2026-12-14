@@ -3,6 +3,7 @@
  * hwdata's lists; the tree is read again when the kernel tells of a device coming or going (its uevents). */
 #define _GNU_SOURCE
 #include "clip.h"
+#include "config.h"
 #include "hwinfo.h"
 #include "i18n.h"
 #include "ui.h"
@@ -59,11 +60,15 @@ typedef struct {
 static Dev *devs;
 static int ndevs, cdevs;
 static int show_hidden;
+static int by_connection;     /* View > Devices by connection: each under what it's plugged into */
 static char opened[NKINDS];   /* (the kinds opened in the tree) */
+static char **shut;           /* (by connection: the devices closed by hand, by their /sys folders; the rest open) */
+static int nshut;
 static char host[256];
 
 /* the tree's rows: the computer, its kinds, their devices */
 typedef struct { int kind, dev; } Row;   /* (kind -1: the computer; dev -1: a kind's row) */
+static int *parent_of;        /* (by connection: each device's parent among them, -1: the computer itself) */
 static Row *rows;
 static int nrows;
 static char *levels, *expand;
@@ -639,6 +644,94 @@ static int by_kind(const void *a, const void *b)
 static char sel_sys[PATH_MAX];   /* (what was chosen, kept through reading it all again) */
 static int sel_kind = -2;
 
+/* ---------- by connection: each device under the one it's plugged into ---------- */
+
+static int is_shut(const char *sys)
+{
+	for (int i = 0; i < nshut; i++)
+		if (!strcmp(shut[i], sys))
+			return 1;
+	return 0;
+}
+
+static void set_shut(const char *sys, int on)
+{
+	for (int i = 0; i < nshut; i++)
+		if (!strcmp(shut[i], sys)) {
+			if (on)
+				return;
+			free(shut[i]);
+			shut[i] = shut[--nshut];
+			return;
+		}
+	char **n = on ? realloc(shut, (size_t)(nshut + 1) * sizeof *n) : NULL;
+	if (n && (shut = n, (shut[nshut] = strdup(sys))))
+		nshut++;
+}
+
+/* each device's parent: the device whose place in /sys (the real one, links followed) is the longest that
+   leads to its own. /sys/devices is laid out by connection: a mouse's input device lies in its USB device's
+   folder, that in its hub's, that in the USB controller's on the PCI bus. What has no place there, or none
+   above it, hangs from the computer */
+static void find_parents(void)
+{
+	char (*real)[PATH_MAX] = malloc((size_t)(ndevs ? ndevs : 1) * sizeof *real);
+	int *np = realloc(parent_of, (size_t)(ndevs ? ndevs : 1) * sizeof *np);
+	if (np)
+		parent_of = np;
+	if (!real || !np) {
+		free(real);
+		return;
+	}
+	for (int i = 0; i < ndevs; i++)
+		if (!*devs[i].sys || !realpath(devs[i].sys, real[i]))
+			real[i][0] = 0;
+	for (int i = 0; i < ndevs; i++) {
+		size_t best = 0;
+		parent_of[i] = -1;
+		for (int j = 0; *real[i] && j < ndevs; j++) {
+			size_t l = strlen(real[j]);
+			if (j != i && l > best && visible(&devs[j]) && !strncmp(real[i], real[j], l) && real[i][l] == '/')
+				best = l, parent_of[i] = j;
+		}
+	}
+	/* (as Windows has it: the PC itself first, the rest under it) */
+	int pc = -1;
+	for (int i = 0; i < ndevs && pc < 0; i++)
+		if (devs[i].kind == K_COMPUTER && visible(&devs[i]))
+			pc = i;
+	for (int i = 0; i < ndevs && pc >= 0; i++)
+		if (parent_of[i] < 0 && i != pc)
+			parent_of[i] = pc;
+	free(real);
+}
+
+/* dev's children (parent -1: the computer's), by name, each followed by its own */
+static void add_children(int parent, int level, char **items, const char **icons, int *want)
+{
+	int n = 0, *idx = malloc((size_t)(ndevs ? ndevs : 1) * sizeof *idx);
+	if (!idx)
+		return;
+	for (int i = 0; i < ndevs; i++)
+		if (parent_of[i] == parent && visible(&devs[i]))
+			idx[n++] = i;
+	qsort(idx, (size_t)n, sizeof *idx, by_name);
+	for (int j = 0; j < n && level < 100; j++) {
+		const Dev *d = &devs[idx[j]];
+		int kids = 0, open = !is_shut(d->sys);
+		for (int i = 0; i < ndevs && !kids; i++)
+			kids = parent_of[i] == idx[j] && visible(&devs[i]);
+		if (*sel_sys && !strcmp(sel_sys, d->sys) && sel_kind == d->kind)
+			*want = nrows;
+		rows[nrows] = (Row){d->kind, idx[j]}, levels[nrows] = (char)level, expand[nrows] = !kids ? 0 : open ? 2 : 1;
+		items[nrows] = strdup(d->name);
+		icons[nrows++] = d->nodriver ? warn_icon(d->kind) : kinds[d->kind].icon;
+		if (kids && open)
+			add_children(idx[j], level + 1, items, icons, want);
+	}
+	free(idx);
+}
+
 static void fill_tree(void)
 {
 	int order[NKINDS], *idx = malloc((size_t)(ndevs ? ndevs : 1) * sizeof *idx);
@@ -663,7 +756,12 @@ static void fill_tree(void)
 	int want = -1;
 	rows[nrows] = (Row){-1, -1}, levels[nrows] = 0, expand[nrows] = 2;
 	items[nrows] = strdup(host), icons[nrows++] = "computer";
-	for (int o = 0; o < NKINDS; o++) {
+	if (by_connection) {
+		find_parents();
+		if (parent_of)
+			add_children(-1, 1, items, icons, &want);
+	}
+	for (int o = 0; o < NKINDS && !by_connection; o++) {
 		int k = order[o], n = 0, bad = 0;
 		for (int i = 0; i < ndevs; i++)
 			if (devs[i].kind == k && visible(&devs[i])) {
@@ -728,7 +826,11 @@ static void toggled(Widget *wd, int i)
 	if (i < 0 || i >= nrows || rows[i].kind < 0)
 		return;
 	int k = rows[i].kind;
-	opened[k] = opened[k] ? 0 : 2;   /* (2: opened or closed by hand; not opened again for a problem) */
+	if (by_connection) {
+		if (expand[i])
+			set_shut(devs[rows[i].dev].sys, expand[i] == 2);
+	} else
+		opened[k] = opened[k] ? 0 : 2;   /* (2: opened or closed by hand; not opened again for a problem) */
 	tree->value = i;
 	remember();
 	fill_tree();
@@ -1007,7 +1109,21 @@ static void properties(const Dev *dev)
 
 /* ---------- the window ---------- */
 
-enum { M_PROPS = 1, M_SCAN, M_EXIT, M_HIDDEN, M_ABOUT };
+enum { M_PROPS = 1, M_SCAN, M_EXIT, M_HIDDEN, M_ABOUT, M_BY_TYPE, M_BY_CONNECTION };
+
+static void set_view(int connection)
+{
+	by_connection = connection;
+	char path[1024];
+	config_path(path, sizeof path, "deskpad.conf");
+	Config *c = config_load(path);
+	config_set_bool(c, "devices", "by_connection", by_connection);
+	config_save(c, path);
+	config_free(c);
+	remember();
+	tree->scroll = 0;
+	fill_tree();
+}
 
 static const Dev *chosen(void)
 {
@@ -1033,6 +1149,10 @@ static void menu_chosen(UiWindow *uw, int id)
 		show_hidden = !show_hidden;
 		refresh();
 		break;
+	case M_BY_TYPE:
+	case M_BY_CONNECTION:
+		set_view(id == M_BY_CONNECTION);
+		break;
 	case M_ABOUT: {
 		char t[300];
 		setf(t, sizeof t, _("Device Manager\nDeskpad %s\n\nShows the computer's hardware and the drivers it uses."),
@@ -1053,10 +1173,11 @@ static void menubar_clicked(Widget *w)
 		                  {.label = _("Properties"), .id = M_PROPS, .disabled = !chosen(), .bold = 1}};
 		ui_menubar_open(w, m, 3, menu_chosen);
 	} else if (w->value == 2) {
-		UiMenuItem m[] = {{.label = _("Devices by type"), .id = 0, .checked = 1, .radio = 1},
+		UiMenuItem m[] = {{.label = _("Devices by type"), .id = M_BY_TYPE, .checked = !by_connection, .radio = 1},
+		                  {.label = _("Devices by connection"), .id = M_BY_CONNECTION, .checked = by_connection, .radio = 1},
 		                  {.separator = 1},
 		                  {.label = _("Show hidden devices"), .id = M_HIDDEN, .checked = show_hidden}};
-		ui_menubar_open(w, m, 3, menu_chosen);
+		ui_menubar_open(w, m, 4, menu_chosen);
 	} else {
 		UiMenuItem m[] = {{.label = _("About Device Manager"), .id = M_ABOUT}};
 		ui_menubar_open(w, m, 1, menu_chosen);
@@ -1068,7 +1189,7 @@ static void activated(Widget *w)
 	int v = w->value;
 	if (v < 0 || v >= nrows)
 		return;
-	if (rows[v].dev >= 0)
+	if (rows[v].dev >= 0)   /* (a device's Properties, with others under it or not: its box opens and closes it) */
 		properties(&devs[rows[v].dev]);
 	else if (rows[v].kind >= 0)
 		toggled(w, v);
@@ -1187,6 +1308,11 @@ int main(void)
 	status = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	status->draw = draw_status;
 	layout(win);
+	char conf[1024];
+	config_path(conf, sizeof conf, "deskpad.conf");
+	Config *c = config_load(conf);
+	by_connection = config_bool(c, "devices", "by_connection", 0);
+	config_free(c);
 	scan();
 	fill_tree();
 	win->focus = tree;
