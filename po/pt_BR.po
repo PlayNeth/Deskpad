@@ -12379,3 +12379,48 @@ msgstr "Iniciar navegação"
 
 msgid "The disk couldn't be mounted."
 msgstr "Não foi possível montar o disco."
+
+msgid "%d of %d"
+msgstr "%d de %d"
+
+msgid "%s V"
+msgstr "%s V"
+
+msgid "Manufactured"
+msgstr "Fabricação"
+
+msgid "Memory Chips"
+msgstr "Chips de memória"
+
+msgid "Memory Modules"
+msgstr "Módulos de memória"
+
+msgid "Part Number"
+msgstr "Número da peça"
+
+msgid "Primary Timings"
+msgstr "Temporizações primárias"
+
+msgid "Ranks"
+msgstr "Ranks"
+
+msgid "Rated Profile"
+msgstr "Perfil nominal"
+
+msgid "Running At"
+msgstr "Operando a"
+
+msgid "Secondary Timings"
+msgstr "Temporizações secundárias"
+
+msgid "Slot"
+msgstr "Slot"
+
+msgid "Slots Used"
+msgstr "Slots em uso"
+
+msgid "Week %d of %d"
+msgstr "Semana %d de %d"
+
+msgid "Measured Voltage"
+msgstr "Tensão medida"

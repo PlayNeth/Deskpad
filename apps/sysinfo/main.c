@@ -1,5 +1,5 @@
 /* deskpad-sysinfo: System Information, as Windows' msinfo32 is: the computer described in full, a category at a
- * time (System Summary; Components: display, sound, storage, network, input, USB, processor; Software
+ * time (System Summary; Components: display, sound, storage, network, input, USB, processor, memory; Software
  * Environment: the kernel's modules, the environment), each an Item and its Value; all of it saved as a text
  * report, copied, or searched with Find. Read from /proc, /sys and the X server; nothing needs root. */
 #define _GNU_SOURCE
@@ -7,6 +7,7 @@
 #include "clip.h"
 #include "hwinfo.h"
 #include "i18n.h"
+#include "spd.h"
 #include "ui.h"
 #include "version.h"
 
@@ -22,6 +23,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <sys/sysinfo.h>
 #include <sys/utsname.h>
@@ -35,7 +37,7 @@
 extern char **environ;
 
 /* the categories: a tree two levels deep */
-enum { C_SUMMARY, C_COMPONENTS, C_DISPLAY, C_SOUND, C_STORAGE, C_NETWORK, C_INPUT, C_USB, C_CPU, C_SOFTWARE,
+enum { C_SUMMARY, C_COMPONENTS, C_DISPLAY, C_SOUND, C_STORAGE, C_NETWORK, C_INPUT, C_USB, C_CPU, C_MEMORY, C_SOFTWARE,
        C_MODULES, C_ENV, NCATS };
 static const struct { const char *name, *icon; int level, parent; } cats[NCATS] = {
 	[C_SUMMARY] = {N_("System Summary"), "deskpad-sysinfo", 0, -1},
@@ -47,6 +49,7 @@ static const struct { const char *name, *icon; int level, parent; } cats[NCATS] 
 	[C_INPUT] = {N_("Input"), "input-keyboard", 1, C_COMPONENTS},
 	[C_USB] = {N_("USB"), "usb", 1, C_COMPONENTS},
 	[C_CPU] = {N_("Processor"), "cpu", 1, C_COMPONENTS},
+	[C_MEMORY] = {N_("Memory"), "deskpad-chip", 1, C_COMPONENTS},
 	[C_SOFTWARE] = {N_("Software Environment"), "folder", 0, -1},
 	[C_MODULES] = {N_("System Drivers"), "application-x-sharedlib", 1, C_SOFTWARE},
 	[C_ENV] = {N_("Environment Variables"), "text-x-generic", 1, C_SOFTWARE},
@@ -59,7 +62,7 @@ static Table tables[NCATS];
 static UiWindow *win;
 static Widget *menubar, *tree, *list, *find_l, *find_e, *find_b, *find_close, *find_cat;
 static char tree_levels[NCATS], tree_expand[NCATS];
-static int tree_cat[NCATS], ntree, open_[NCATS] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static int tree_cat[NCATS], ntree, open_[NCATS] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 static int cur_cat;
 static int find_shown, find_at_cat, find_at_row = -1;
 
@@ -619,6 +622,322 @@ static void processor(void)
 		row(c, _("Power Plan (Governor)"), "%s", t);
 }
 
+/* ---------- Memory ---------- */
+
+/* a memory slot as the firmware describes it (SMBIOS, which udev keeps in its database: readable by anyone) */
+typedef struct {
+	int present, spd;   /* (spd: which of the modules read is the one in it; -1) */
+	unsigned long long bytes;
+	int speed, running;
+	int millivolts;
+	char where[64], type[24], form[24], maker[64], part[64], serial[48];
+} MemSlot;
+
+/* a module's own chip, read (a "5-0052": the bus it's on and its address there) */
+typedef struct { char at[32]; SpdInfo info; int used; } MemSpd;
+
+static int by_place(const void *a, const void *b)
+{
+	return strcmp(((const MemSpd *)a)->at, ((const MemSpd *)b)->at);
+}
+
+/* the modules whose chip the kernel has a driver on (ee1004: DDR4, spd5118: DDR5), in the order they're on the bus */
+static int read_spds(MemSpd *out, int max)
+{
+	const char *root = getenv("DESKPAD_SYSFS");
+	static const char *const drivers[] = {"ee1004", "spd5118"};
+	int n = 0;
+	for (int d = 0; d < 2; d++) {
+		char p[PATH_MAX];
+		snprintf(p, sizeof p, "%s/bus/i2c/drivers/%s", root && *root ? root : "/sys", drivers[d]);
+		DIR *dir = opendir(p);
+		struct dirent *e;
+		while (dir && (e = readdir(dir)) && n < max) {
+			char f[PATH_MAX + 300];
+			unsigned char b[2048];
+			if (e->d_name[0] < '0' || e->d_name[0] > '9')
+				continue;
+			snprintf(f, sizeof f, "%s/%s/eeprom", p, e->d_name);
+			FILE *fp = fopen(f, "rb");
+			if (!fp)
+				continue;
+			size_t len = fread(b, 1, sizeof b, fp);
+			fclose(fp);
+			if (spd_decode(b, len, &out[n].info)) {
+				out[n].used = 0;
+				setf(out[n].at, sizeof out[n].at, "%s", e->d_name);
+				n++;
+			}
+		}
+		if (dir)
+			closedir(dir);
+	}
+	qsort(out, (size_t)n, sizeof *out, by_place);
+	return n;
+}
+
+/* the same serial number, as the firmware may write it: the four bytes in order, or turned around */
+static int same_serial(const char *dmi, const char *spd)
+{
+	char back[12];
+	if (strlen(spd) != 8)
+		return 0;
+	setf(back, sizeof back, "%.2s%.2s%.2s%.2s", spd + 6, spd + 4, spd + 2, spd);
+	return !strcasecmp(dmi, spd) || !strcasecmp(dmi, back);
+}
+
+static void volts_text(int mv, char *out, size_t n)
+{
+	char num[32];
+	setf(out, n, _("%s V"), i18n_number(num, sizeof num, mv / 1000.0, 2));
+}
+
+/* the memory's voltage as the board measures it, in millivolts: an input of one of its monitoring chips that the
+ * driver names for the memory ("DIMM", "DRAM"); 0 when none is */
+static int measured_volts(void)
+{
+	const char *root = getenv("DESKPAD_SYSFS");
+	char p[PATH_MAX], label[64];
+	for (int h = 0; h < 32; h++)
+		for (int i = 0; i < 32; i++) {
+			if (!hw_readf(label, sizeof label, "%s/class/hwmon/hwmon%d/in%d_label", root && *root ? root : "/sys", h, i))
+				continue;
+			if (!strcasestr(label, "dimm") && !strcasestr(label, "dram"))
+				continue;
+			snprintf(p, sizeof p, "%s/class/hwmon/hwmon%d/in%d_input", root && *root ? root : "/sys", h, i);
+			unsigned long mv = hw_number(p, 0);
+			if (mv >= 500 && mv <= 3000)
+				return (int)mv;
+		}
+	return 0;
+}
+
+/* The firmware's word on the voltage is often not the truth: many leave the kind's usual one there whatever was
+ * set, or nothing sensible ("1"). It's shown only when it could be right: not under what the kind of memory runs
+ * at, and not just the usual one on memory run faster than its own profile says. */
+static int believable_volts(const MemSlot *s, const SpdInfo *d)
+{
+	int usual = d && d->nprof ? d->prof[0].millivolts : !strcmp(s->type, "DDR4") ? 1200 : !strcmp(s->type, "DDR5") ? 1100
+	            : !strcmp(s->type, "DDR3") ? 1350 : 0;
+	int rated = d && d->nprof ? d->prof[0].mts : s->speed;
+	if (!s->millivolts || !usual || s->millivolts < usual || s->millivolts > 2000)
+		return 0;
+	return !(s->millivolts == usual && s->running > rated);
+}
+
+/* a module's rated profiles: what its maker says it runs at, each with its timings in clock cycles */
+static void spd_rows(int c, const SpdInfo *s)
+{
+	for (int i = 0; i < s->nprof; i++) {
+		const SpdProfile *p = &s->prof[i];
+		char v[32] = "", t[256];
+		size_t k = 0;
+		if (p->millivolts)
+			volts_text(p->millivolts, v, sizeof v);
+		row(c, _("Rated Profile"), "%s: DDR%d-%d%s%s", p->name, s->ddr, p->mts, *v ? ", " : "", v);
+		row(c, _("Primary Timings"), "CL %d, tRCD %d, tRP %d, tRAS %d", p->cl, p->trcd, p->trp, p->tras);
+		const struct { const char *name; int a, b, c3; } more[] = {
+			{"tRC", p->trc, 0, 0},          {"tRFC", p->trfc1, p->trfc2, p->trfc4}, {"tRRD_S", p->trrd_s, 0, 0},
+			{"tRRD_L", p->trrd_l, 0, 0},    {"tFAW", p->tfaw, 0, 0},                {"tWR", p->twr, 0, 0},
+			{"tWTR_S", p->twtr_s, 0, 0},    {"tWTR_L", p->twtr_l, 0, 0},            {"tCCD_L", p->tccd_l, 0, 0},
+			{"tRTP", p->trtp, 0, 0},
+		};
+		*t = 0;
+		int shown = 0, rows = 0;
+		for (size_t m = 0; m < sizeof more / sizeof *more; m++) {
+			if (!more[m].a)
+				continue;
+			if (shown == 5) {   /* (five to a row: more than that doesn't fit the column) */
+				row(c, rows++ ? "" : _("Secondary Timings"), "%s", t);
+				*t = 0, k = 0, shown = 0;
+			}
+			k += (size_t)snprintf(t + k, sizeof t - k, "%s%s %d", k ? ", " : "", more[m].name, more[m].a);
+			if (more[m].b)   /* (tRFC: for each of the refresh rates) */
+				k += (size_t)snprintf(t + k, sizeof t - k, "/%d", more[m].b);
+			if (more[m].c3)
+				k += (size_t)snprintf(t + k, sizeof t - k, "/%d", more[m].c3);
+			shown++;
+		}
+		if (*t)
+			row(c, rows ? "" : _("Secondary Timings"), "%s", t);
+	}
+}
+
+static void memory(void)
+{
+	int c = C_MEMORY;
+	enum { MAXSLOT = 64, MAXSPD = 16 };
+	static MemSlot slot[MAXSLOT];
+	static MemSpd spd[MAXSPD];
+	memset(slot, 0, sizeof slot);
+	const char *dir = getenv("DESKPAD_UDEV_DATA");
+	char p[PATH_MAX], line[512], sz[48];
+	int slots = 0, filled = 0, running = 0;
+	unsigned long long total = 0;
+	snprintf(p, sizeof p, "%s/+dmi:id", dir && *dir ? dir : "/run/udev/data");
+	FILE *f = fopen(p, "r");
+	while (f && fgets(line, sizeof line, f)) {
+		unsigned i;
+		int at = 0;
+		line[strcspn(line, "\n")] = 0;
+		sscanf(line, "E:MEMORY_ARRAY_NUM_DEVICES=%d", &slots);
+		if (sscanf(line, "E:MEMORY_DEVICE_%u_%n", &i, &at) < 1 || !at || i >= MAXSLOT)
+			continue;
+		MemSlot *s = &slot[i];
+		const char *k = line + at, *v = strchr(k, '=');
+		if (!v++)
+			continue;
+		size_t kl = (size_t)(v - 1 - k);
+#define IS(name) (kl == sizeof name - 1 && !strncmp(k, name, kl))
+		if (IS("SIZE"))
+			s->bytes = strtoull(v, NULL, 10), s->present = s->bytes > 0;
+		else if (IS("LOCATOR"))
+			setf(s->where, sizeof s->where, "%s", v);
+		else if (IS("TYPE"))
+			setf(s->type, sizeof s->type, "%s", strcmp(v, "Unknown") && strcmp(v, "Other") ? v : "");
+		else if (IS("FORM_FACTOR"))
+			setf(s->form, sizeof s->form, "%s", strcmp(v, "Unknown") && strcmp(v, "Other") ? v : "");
+		else if (IS("MANUFACTURER"))
+			setf(s->maker, sizeof s->maker, "%s", v);
+		else if (IS("PART_NUMBER"))
+			setf(s->part, sizeof s->part, "%s", v);
+		else if (IS("SERIAL_NUMBER"))
+			setf(s->serial, sizeof s->serial, "%s", v);
+		else if (IS("SPEED_MTS"))
+			s->speed = atoi(v);
+		else if (IS("CONFIGURED_SPEED_MTS"))
+			s->running = atoi(v);
+		else if (IS("CONFIGURED_VOLTAGE")) {   /* ("1.2", "1.35": read here, whatever the language's decimal mark) */
+			int whole = 0, frac = 0, digits = 0;
+			const char *q = v;
+			for (; *q >= '0' && *q <= '9' && whole < 100; q++)
+				whole = whole * 10 + (*q - '0');
+			if (*q == '.')
+				for (q++; *q >= '0' && *q <= '9' && digits < 3; q++, digits++)
+					frac = frac * 10 + (*q - '0');
+			for (; digits < 3; digits++)
+				frac *= 10;
+			s->millivolts = whole * 1000 + frac;
+		}
+#undef IS
+	}
+	if (f)
+		fclose(f);
+	int nspd = read_spds(spd, MAXSPD);
+	for (int i = 0; i < MAXSLOT; i++) {
+		MemSlot *s = &slot[i];
+		s->spd = -1;
+		if (!s->present)
+			continue;
+		filled++;
+		total += s->bytes;
+		int r = s->running ? s->running : s->speed;
+		if (r && (!running || r < running))
+			running = r;
+		for (int k = 0; k < nspd && s->spd < 0; k++)   /* (its chip: the one with its serial number) */
+			if (!spd[k].used && same_serial(s->serial, spd[k].info.serial))
+				s->spd = k, spd[k].used = 1;
+	}
+	int loose = 0;
+	for (int k = 0; k < nspd; k++)
+		loose += !spd[k].used;
+	if (loose) {   /* (serial numbers the firmware left out: as many modules as chips left, taken in order) */
+		int unmatched = 0;
+		for (int i = 0; i < MAXSLOT; i++)
+			unmatched += slot[i].present && slot[i].spd < 0;
+		for (int i = 0, k = 0; unmatched == loose && i < MAXSLOT; i++) {
+			if (!slot[i].present || slot[i].spd >= 0)
+				continue;
+			while (spd[k].used)
+				k++;
+			slot[i].spd = k, spd[k].used = 1;
+		}
+	}
+	if (!filled && !nspd) {
+		row(c, _("Memory Modules"), "%s", "");
+		return;
+	}
+	if (total) {
+		size_text(total, sz, sizeof sz);
+		row(c, _("Installed Physical Memory (RAM)"), "%s", sz);
+	}
+	if (slots > 0 && filled)
+		row(c, _("Slots Used"), _("%d of %d"), filled, slots);
+	if (running)
+		row(c, _("Running At"), _("%d MT/s"), running);
+	int measured = measured_volts();
+	if (measured) {
+		char v[32];
+		volts_text(measured, v, sizeof v);
+		row(c, _("Measured Voltage"), "%s", v);
+	}
+	if (tables[c].n)
+		row(c, "", "%s", "");
+	for (int i = 0; i < MAXSLOT; i++) {
+		const MemSlot *s = &slot[i];
+		if (!s->present)
+			continue;
+		const SpdInfo *d = s->spd >= 0 ? &spd[s->spd].info : NULL;
+		char type[64];
+		if (d)
+			setf(type, sizeof type, "DDR%d%s%s", d->ddr, *d->kind ? " " : "", d->kind);
+		else
+			setf(type, sizeof type, "%s%s%s", s->type, *s->type && *s->form ? " " : "", s->form);
+		row(c, _("Slot"), "%s", *s->where ? s->where : "-");
+		size_text(s->bytes, sz, sizeof sz);
+		row(c, _("Size"), "%s", sz);
+		if (*type)
+			row(c, _("Type"), "%s", type);
+		if ((d && *d->maker) || *s->maker)
+			row(c, _("Manufacturer"), "%s", d && *d->maker ? d->maker : s->maker);
+		if ((d && *d->part) || *s->part)
+			row(c, _("Part Number"), "%s", d && *d->part ? d->part : s->part);
+		if (d || *s->serial)
+			row(c, _("Serial Number"), "%s", d ? d->serial : s->serial);
+		if (d && *d->chips)
+			row(c, _("Memory Chips"), "%s", d->chips);
+		if (d && d->year)
+			row(c, _("Manufactured"), _("Week %d of %d"), d->week, d->year);
+		if (d)
+			row(c, _("Ranks"), "%d", d->ranks);
+		if (s->running || s->speed) {
+			char run[64], v[32];
+			setf(run, sizeof run, _("%d MT/s"), s->running ? s->running : s->speed);
+			if (!measured && believable_volts(s, d)) {
+				volts_text(s->millivolts, v, sizeof v);
+				row(c, _("Running At"), "%s, %s", run, v);
+			} else
+				row(c, _("Running At"), "%s", run);
+		}
+		if (d)
+			spd_rows(c, d);
+		row(c, "", "%s", "");
+	}
+	for (int k = 0; k < nspd; k++) {   /* (modules the firmware didn't tell of, or none it could be matched to) */
+		const SpdInfo *d = &spd[k].info;
+		if (spd[k].used)
+			continue;
+		row(c, _("Slot"), "SPD %s", spd[k].at);
+		if (d->bytes) {
+			size_text(d->bytes, sz, sizeof sz);
+			row(c, _("Size"), "%s", sz);
+		}
+		row(c, _("Type"), "DDR%d%s%s", d->ddr, *d->kind ? " " : "", d->kind);
+		if (*d->maker)
+			row(c, _("Manufacturer"), "%s", d->maker);
+		if (*d->part)
+			row(c, _("Part Number"), "%s", d->part);
+		row(c, _("Serial Number"), "%s", d->serial);
+		if (*d->chips)
+			row(c, _("Memory Chips"), "%s", d->chips);
+		if (d->year)
+			row(c, _("Manufactured"), _("Week %d of %d"), d->week, d->year);
+		row(c, _("Ranks"), "%d", d->ranks);
+		spd_rows(c, d);
+		row(c, "", "%s", "");
+	}
+}
+
 /* ---------- Software Environment ---------- */
 
 static void modules(void)
@@ -679,6 +998,7 @@ static void gather(void)
 	input();
 	usb();
 	processor();
+	memory();
 	modules();
 	env();
 	for (int i = 0; i < NCATS; i++)   /* (no blank row at the end) */
@@ -770,7 +1090,7 @@ static int write_report(FILE *f)
 		for (int i = 0; i < tables[c].n; i++) {
 			const char *r = tables[c].rows[i], *tab = strchr(r, '\t');
 			int l = tab ? (int)(tab - r) : (int)strlen(r);
-			if (!l)
+			if (!l && !(tab && tab[1]))   /* (no Item and no Value: a blank line; a Value alone goes on from the row above) */
 				fprintf(f, "\n");
 			else
 				fprintf(f, "%.*s%*s  %s\n", l, r, w > chars(r, l) ? w - chars(r, l) : 0, "", tab ? tab + 1 : "");

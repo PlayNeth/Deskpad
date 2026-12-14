@@ -101,7 +101,8 @@ common/hwinfo.o: common/hwinfo.h
 EXTRA_services = common/bus.o
 LIBS_services = $(BUS_LIBS)
 EXTRA_events = common/job.o
-EXTRA_sysinfo = common/hwinfo.o
+EXTRA_sysinfo = common/hwinfo.o common/spd.o
+common/spd.o apps/sysinfo/main.o: common/spd.h
 EXTRA_notes = apps/notepad/view.o apps/notepad/text.o
 EXTRA_recorder = common/job.o
 LIBS_recorder = $(shell pkg-config --libs libpulse-simple) -pthread

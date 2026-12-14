@@ -209,7 +209,7 @@ msgid_plural "%s (%d windows)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/userdirs.c:18 apps/cpl/taskbar.c:517 apps/explorer/desktop.c:130 apps/explorer/desktop.c:760 apps/explorer/desktop.c:845 apps/explorer/desktop.c:859 apps/explorer/desktop.c:870 apps/explorer/desktop.c:887 apps/explorer/desktop.c:958 apps/explorer/desktop.c:1058 apps/explorer/desktop.c:1075 apps/explorer/desktop.c:1555 apps/explorer/desktop.c:1933 apps/sysinfo/main.c:206 apps/sysinfo/main.c:230 common/browse.c:387
+#: src/userdirs.c:18 apps/cpl/taskbar.c:517 apps/explorer/desktop.c:130 apps/explorer/desktop.c:760 apps/explorer/desktop.c:845 apps/explorer/desktop.c:859 apps/explorer/desktop.c:870 apps/explorer/desktop.c:887 apps/explorer/desktop.c:958 apps/explorer/desktop.c:1058 apps/explorer/desktop.c:1075 apps/explorer/desktop.c:1555 apps/explorer/desktop.c:1933 apps/sysinfo/main.c:209 apps/sysinfo/main.c:233 common/browse.c:387
 msgid "Desktop"
 msgstr ""
 
@@ -237,7 +237,7 @@ msgstr ""
 msgid "Videos"
 msgstr ""
 
-#: src/winmenu.c:151 apps/explorer/main.c:664 apps/explorer/main.c:667 apps/explorer/menus.c:392 apps/explorer/menus.c:457 apps/security/main.c:1200
+#: src/winmenu.c:151 apps/explorer/main.c:681 apps/explorer/main.c:684 apps/explorer/menus.c:392 apps/explorer/menus.c:457 apps/security/main.c:1200
 msgid "Restore"
 msgstr ""
 
@@ -245,7 +245,7 @@ msgstr ""
 msgid "Move"
 msgstr ""
 
-#: src/winmenu.c:154 apps/cpl/advdisplay.c:707 apps/cpl/printers.c:541 apps/explorer/main.c:441 apps/explorer/main.c:442 apps/explorer/main.c:444 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/cleanup/main.c:607 apps/sysinfo/main.c:453 apps/programs/main.c:266 apps/programs/main.c:268 apps/programs/main.c:1514 common/browse.c:1818 common/browse.c:2097
+#: src/winmenu.c:154 apps/cpl/advdisplay.c:707 apps/cpl/printers.c:541 apps/explorer/main.c:458 apps/explorer/main.c:459 apps/explorer/main.c:461 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/cleanup/main.c:607 apps/sysinfo/main.c:456 apps/sysinfo/main.c:888 apps/sysinfo/main.c:923 apps/programs/main.c:266 apps/programs/main.c:268 apps/programs/main.c:1514 common/browse.c:1818 common/browse.c:2097
 msgid "Size"
 msgstr ""
 
@@ -334,7 +334,7 @@ msgstr ""
 msgid "Starts, stops and sets up the system's services."
 msgstr ""
 
-#: apps/cpl/admin.c:17 apps/cpl/system.c:363 apps/cpl/system.c:364 apps/sysinfo/main.c:793 apps/sysinfo/main.c:860 apps/sysinfo/main.c:1012
+#: apps/cpl/admin.c:17 apps/cpl/system.c:363 apps/cpl/system.c:364 apps/sysinfo/main.c:1113 apps/sysinfo/main.c:1180 apps/sysinfo/main.c:1332
 msgid "System Information"
 msgstr ""
 
@@ -413,11 +413,11 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:306 apps/cpl/system.c:285 daemons/connections/netprops.c:1276 apps/sysinfo/main.c:258 apps/welcome/main.c:71 apps/welcome/main.c:72
+#: apps/cpl/advdisplay.c:306 apps/cpl/system.c:285 daemons/connections/netprops.c:1276 apps/sysinfo/main.c:261 apps/welcome/main.c:71 apps/welcome/main.c:72
 msgid "On"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:306 apps/cpl/controllers.c:175 apps/cpl/controllers.c:305 apps/cpl/graphics.c:499 apps/cpl/graphics.c:499 apps/cpl/graphics.c:512 apps/cpl/graphics.c:555 apps/cpl/graphics.c:558 apps/cpl/mouse.c:109 apps/cpl/padservice.c:546 apps/cpl/system.c:285 daemons/connections/netprops.c:664 daemons/connections/netprops.c:1270 daemons/connections/netprops.c:1276 apps/media/player.c:1018 apps/firewall/main.c:629 apps/sysinfo/main.c:258 apps/welcome/main.c:71 apps/welcome/main.c:72
+#: apps/cpl/advdisplay.c:306 apps/cpl/controllers.c:175 apps/cpl/controllers.c:305 apps/cpl/graphics.c:499 apps/cpl/graphics.c:499 apps/cpl/graphics.c:512 apps/cpl/graphics.c:555 apps/cpl/graphics.c:558 apps/cpl/mouse.c:109 apps/cpl/padservice.c:546 apps/cpl/system.c:285 daemons/connections/netprops.c:664 daemons/connections/netprops.c:1270 daemons/connections/netprops.c:1276 apps/media/player.c:1018 apps/firewall/main.c:629 apps/sysinfo/main.c:261 apps/welcome/main.c:71 apps/welcome/main.c:72
 msgid "Off"
 msgstr ""
 
@@ -524,7 +524,7 @@ msgstr ""
 msgid "Custom resolutions"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:707 apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:441 apps/explorer/main.c:442 apps/explorer/main.c:443 apps/explorer/main.c:444 apps/explorer/network.c:442 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/netprops.c:1713 daemons/connections/netprops.c:1723 daemons/connections/network.c:1099 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/cleanup/main.c:607 apps/services/main.c:776 apps/sysinfo/main.c:336 apps/sysinfo/main.c:401 apps/sysinfo/main.c:490 apps/sysinfo/main.c:531 apps/sysinfo/main.c:556 apps/sysinfo/main.c:574 apps/clock/main.c:841 apps/programs/main.c:1514 apps/programs/main.c:1550 common/browse.c:1817 common/browse.c:2097
+#: apps/cpl/advdisplay.c:707 apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:458 apps/explorer/main.c:459 apps/explorer/main.c:460 apps/explorer/main.c:461 apps/explorer/network.c:442 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/netprops.c:1713 daemons/connections/netprops.c:1723 daemons/connections/network.c:1099 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/cleanup/main.c:607 apps/services/main.c:776 apps/sysinfo/main.c:339 apps/sysinfo/main.c:404 apps/sysinfo/main.c:493 apps/sysinfo/main.c:534 apps/sysinfo/main.c:559 apps/sysinfo/main.c:577 apps/clock/main.c:841 apps/programs/main.c:1514 apps/programs/main.c:1550 common/browse.c:1817 common/browse.c:2097
 msgid "Name"
 msgstr ""
 
@@ -665,7 +665,7 @@ msgstr ""
 msgid "Kind"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:872 apps/sysinfo/main.c:202 apps/programs/main.c:298
+#: apps/cpl/advdisplay.c:872 apps/sysinfo/main.c:205 apps/programs/main.c:298
 msgid "Version"
 msgstr ""
 
@@ -716,7 +716,7 @@ msgstr ""
 msgid "Adapter"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:1015 apps/sysinfo/main.c:379
+#: apps/cpl/advdisplay.c:1015 apps/sysinfo/main.c:382
 msgid "Monitor"
 msgstr ""
 
@@ -1102,7 +1102,7 @@ msgstr ""
 msgid "Date & Time"
 msgstr ""
 
-#: apps/cpl/datetime.c:453 apps/sysinfo/main.c:278
+#: apps/cpl/datetime.c:453 apps/sysinfo/main.c:281
 msgid "Time Zone"
 msgstr ""
 
@@ -1198,7 +1198,7 @@ msgstr ""
 msgid "Desktop icons"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:382 apps/explorer/bars.c:31 apps/explorer/bars.c:98 apps/explorer/desktop.c:331 apps/explorer/find.c:51 apps/explorer/find.c:74 apps/explorer/main.c:101 apps/explorer/main.c:431 apps/explorer/main.c:524 apps/explorer/menus.c:421 apps/explorer/tabs.c:179 apps/explorer/tree.c:349 common/browse.c:398 common/browse.c:900 common/browse.c:1244 common/browse.c:1716
+#: apps/cpl/desktop_pages.c:382 apps/explorer/bars.c:31 apps/explorer/bars.c:98 apps/explorer/desktop.c:331 apps/explorer/find.c:51 apps/explorer/find.c:74 apps/explorer/main.c:101 apps/explorer/main.c:448 apps/explorer/main.c:541 apps/explorer/menus.c:421 apps/explorer/tabs.c:176 apps/explorer/tree.c:349 common/browse.c:398 common/browse.c:900 common/browse.c:1244 common/browse.c:1716
 msgid "My Computer"
 msgstr ""
 
@@ -1388,11 +1388,11 @@ msgstr ""
 msgid "Monitor Settings"
 msgstr ""
 
-#: apps/cpl/display.c:389 apps/cpl/graphics.c:370 apps/cpl/padservice.c:368 apps/cpl/printers.c:212 apps/cpl/taskbar.c:111 apps/cpl/taskbar.c:111 apps/explorer/desktop.c:785 apps/explorer/desktop.c:803 apps/explorer/main.c:685 apps/explorer/ops.c:182 apps/explorer/ops.c:218 daemons/connections/bluetooth.c:384 daemons/connections/bluetooth.c:577 daemons/connections/bluetooth.c:588 daemons/connections/netprops.c:968 daemons/connections/network.c:967 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:715 apps/archive/main.c:1115 apps/archive/main.c:1485 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:220 apps/recorder/main.c:335 apps/recorder/main.c:374 apps/clock/main.c:512 apps/programs/run.c:211 common/browse.c:1504 common/browse.c:1621 common/ui_dialog.c:235
+#: apps/cpl/display.c:389 apps/cpl/graphics.c:370 apps/cpl/padservice.c:368 apps/cpl/printers.c:212 apps/cpl/taskbar.c:111 apps/cpl/taskbar.c:111 apps/explorer/desktop.c:785 apps/explorer/desktop.c:803 apps/explorer/main.c:702 apps/explorer/ops.c:182 apps/explorer/ops.c:218 daemons/connections/bluetooth.c:384 daemons/connections/bluetooth.c:577 daemons/connections/bluetooth.c:588 daemons/connections/netprops.c:968 daemons/connections/network.c:967 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:715 apps/archive/main.c:1115 apps/archive/main.c:1485 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:220 apps/recorder/main.c:335 apps/recorder/main.c:374 apps/clock/main.c:512 apps/programs/run.c:211 common/browse.c:1504 common/browse.c:1621 common/ui_dialog.c:235
 msgid "Yes"
 msgstr ""
 
-#: apps/cpl/display.c:390 apps/cpl/graphics.c:370 apps/cpl/padservice.c:368 apps/cpl/padservice.c:463 apps/explorer/desktop.c:785 apps/explorer/desktop.c:803 apps/explorer/main.c:685 apps/explorer/ops.c:182 apps/explorer/ops.c:218 daemons/connections/bluetooth.c:387 daemons/connections/bluetooth.c:577 daemons/connections/bluetooth.c:588 daemons/connections/netprops.c:968 daemons/connections/network.c:967 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:718 apps/archive/main.c:1115 apps/archive/main.c:1485 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:221 apps/recorder/main.c:335 apps/recorder/main.c:374 apps/clock/main.c:512 apps/programs/run.c:214 common/browse.c:1504 common/browse.c:1621 common/ui_dialog.c:235
+#: apps/cpl/display.c:390 apps/cpl/graphics.c:370 apps/cpl/padservice.c:368 apps/cpl/padservice.c:463 apps/explorer/desktop.c:785 apps/explorer/desktop.c:803 apps/explorer/main.c:702 apps/explorer/ops.c:182 apps/explorer/ops.c:218 daemons/connections/bluetooth.c:387 daemons/connections/bluetooth.c:577 daemons/connections/bluetooth.c:588 daemons/connections/netprops.c:968 daemons/connections/network.c:967 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:718 apps/archive/main.c:1115 apps/archive/main.c:1485 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:221 apps/recorder/main.c:335 apps/recorder/main.c:374 apps/clock/main.c:512 apps/programs/run.c:214 common/browse.c:1504 common/browse.c:1621 common/ui_dialog.c:235
 msgid "No"
 msgstr ""
 
@@ -1713,7 +1713,7 @@ msgstr ""
 msgid "Event"
 msgstr ""
 
-#: apps/cpl/eventsounds.c:201 apps/sysinfo/main.c:410
+#: apps/cpl/eventsounds.c:201 apps/sysinfo/main.c:413
 msgid "Sound"
 msgstr ""
 
@@ -2210,7 +2210,7 @@ msgstr ""
 msgid "Change Key Sequence..."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:348 apps/cpl/keyboard.c:562 apps/cpl/looks.c:26 daemons/connections/netprops.c:1279 apps/media/player.c:1072 apps/shot/main.c:372 apps/disks/main.c:1175 apps/devices/main.c:1082 apps/sysinfo/main.c:339
+#: apps/cpl/hotkeys_page.c:348 apps/cpl/keyboard.c:562 apps/cpl/looks.c:26 daemons/connections/netprops.c:1279 apps/media/player.c:1072 apps/shot/main.c:372 apps/disks/main.c:1175 apps/devices/main.c:1082 apps/sysinfo/main.c:342
 msgid "None"
 msgstr ""
 
@@ -2242,7 +2242,7 @@ msgstr ""
 msgid "Variant:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:522 apps/cpl/mouse.c:377 apps/cpl/mouse.c:398 apps/taskmgr/perf.c:324 apps/taskmgr/perf.c:383 apps/sysinfo/main.c:498 apps/sysinfo/main.c:560
+#: apps/cpl/keyboard.c:522 apps/cpl/mouse.c:377 apps/cpl/mouse.c:398 apps/taskmgr/perf.c:324 apps/taskmgr/perf.c:383 apps/sysinfo/main.c:501 apps/sysinfo/main.c:563
 msgid "Speed"
 msgstr ""
 
@@ -2338,7 +2338,7 @@ msgstr ""
 msgid "Devices:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:441 apps/explorer/main.c:443 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/network.c:1099 apps/taskmgr/perf.c:431 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/disks/main.c:1354 apps/events/main.c:750 common/browse.c:1819 common/browse.c:2097
+#: apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:458 apps/explorer/main.c:460 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/network.c:1099 apps/taskmgr/perf.c:431 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/disks/main.c:1354 apps/events/main.c:750 apps/sysinfo/main.c:890 apps/sysinfo/main.c:925 common/browse.c:1819 common/browse.c:2097
 msgid "Type"
 msgstr ""
 
@@ -2635,7 +2635,7 @@ msgstr ""
 msgid "Natural scrolling (the page follows your fingers)"
 msgstr ""
 
-#: apps/cpl/mouse.c:439 apps/taskmgr/perf.c:533 apps/devices/main.c:1020 apps/sysinfo/main.c:339 apps/sysinfo/main.c:402 apps/sysinfo/main.c:500
+#: apps/cpl/mouse.c:439 apps/taskmgr/perf.c:533 apps/devices/main.c:1020 apps/sysinfo/main.c:342 apps/sysinfo/main.c:405 apps/sysinfo/main.c:503
 msgid "Driver"
 msgstr ""
 
@@ -3967,7 +3967,7 @@ msgstr ""
 msgid "Output"
 msgstr ""
 
-#: apps/cpl/sounds.c:539 apps/sysinfo/main.c:47
+#: apps/cpl/sounds.c:539 apps/sysinfo/main.c:49
 msgid "Input"
 msgstr ""
 
@@ -5265,11 +5265,11 @@ msgstr ""
 msgid "Confirm File Delete"
 msgstr ""
 
-#: apps/explorer/desktop.c:784 apps/explorer/desktop.c:802 apps/explorer/main.c:684 apps/explorer/ops.c:217
+#: apps/explorer/desktop.c:784 apps/explorer/desktop.c:802 apps/explorer/main.c:701 apps/explorer/ops.c:217
 msgid "Confirm Multiple File Delete"
 msgstr ""
 
-#: apps/explorer/desktop.c:793 apps/explorer/main.c:676
+#: apps/explorer/desktop.c:793 apps/explorer/main.c:693
 msgid "Some of the items couldn't be deleted."
 msgstr ""
 
@@ -5474,7 +5474,7 @@ msgstr ""
 msgid "The disk couldn't be reached."
 msgstr ""
 
-#: apps/explorer/dnd.c:373 apps/explorer/dnd.c:388 apps/explorer/main.c:291 apps/explorer/main.c:470 apps/explorer/main.c:483 apps/explorer/main.c:820 apps/explorer/main.c:933 apps/explorer/menus.c:110 apps/explorer/menus.c:169 apps/explorer/menus.c:615 apps/explorer/open.c:271 apps/explorer/open.c:281 apps/explorer/open.c:298 apps/explorer/ops.c:102 apps/explorer/ops.c:106 apps/explorer/ops.c:123 apps/explorer/ops.c:126 apps/explorer/ops.c:150 apps/explorer/ops.c:247 apps/explorer/ops.c:274 apps/explorer/progress.c:146 apps/explorer/progress.c:268 apps/explorer/tabs.c:114 apps/explorer/volumes.c:62 apps/explorer/volumes.c:77 apps/explorer/volumes.c:97 apps/explorer/volumes.c:103 apps/explorer/volumes.c:113
+#: apps/explorer/dnd.c:373 apps/explorer/dnd.c:388 apps/explorer/main.c:311 apps/explorer/main.c:487 apps/explorer/main.c:500 apps/explorer/main.c:837 apps/explorer/main.c:950 apps/explorer/menus.c:110 apps/explorer/menus.c:169 apps/explorer/menus.c:615 apps/explorer/open.c:271 apps/explorer/open.c:281 apps/explorer/open.c:298 apps/explorer/ops.c:102 apps/explorer/ops.c:106 apps/explorer/ops.c:123 apps/explorer/ops.c:126 apps/explorer/ops.c:150 apps/explorer/ops.c:247 apps/explorer/ops.c:274 apps/explorer/progress.c:146 apps/explorer/progress.c:268 apps/explorer/tabs.c:111 apps/explorer/volumes.c:62 apps/explorer/volumes.c:77 apps/explorer/volumes.c:97 apps/explorer/volumes.c:103 apps/explorer/volumes.c:113
 msgid "Explorer"
 msgstr ""
 
@@ -5499,7 +5499,7 @@ msgstr ""
 msgid "File System"
 msgstr ""
 
-#: apps/explorer/driveprops.c:171 apps/explorer/main.c:940
+#: apps/explorer/driveprops.c:171 apps/explorer/main.c:957
 msgid "Tools"
 msgstr ""
 
@@ -5565,7 +5565,7 @@ msgstr ""
 msgid "Quick access"
 msgstr ""
 
-#: apps/explorer/fs.c:225 apps/explorer/fs.c:231 apps/explorer/fs.c:263 apps/explorer/main.c:940 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:1797 apps/security/main.c:662 apps/security/main.c:1195 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1020 apps/pdf/main.c:872 common/browse.c:290
+#: apps/explorer/fs.c:225 apps/explorer/fs.c:231 apps/explorer/fs.c:263 apps/explorer/main.c:957 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:1797 apps/security/main.c:662 apps/security/main.c:1195 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:872 common/browse.c:290
 msgid "File"
 msgstr ""
 
@@ -5597,35 +5597,35 @@ msgstr ""
 msgid "Search Results in %s"
 msgstr ""
 
-#: apps/explorer/main.c:99 apps/explorer/menus.c:421 apps/explorer/tabs.c:177 apps/explorer/tree.c:354 apps/cleanup/main.c:39
+#: apps/explorer/main.c:99 apps/explorer/menus.c:421 apps/explorer/tabs.c:174 apps/explorer/tree.c:354 apps/cleanup/main.c:39
 msgid "Trash"
 msgstr ""
 
-#: apps/explorer/main.c:441 apps/explorer/main.c:444 apps/archive/main.c:1813
+#: apps/explorer/main.c:458 apps/explorer/main.c:461 apps/archive/main.c:1813
 msgid "Modified"
 msgstr ""
 
-#: apps/explorer/main.c:442
+#: apps/explorer/main.c:459
 msgid "Original Location"
 msgstr ""
 
-#: apps/explorer/main.c:442
+#: apps/explorer/main.c:459
 msgid "Date Deleted"
 msgstr ""
 
-#: apps/explorer/main.c:443
+#: apps/explorer/main.c:460
 msgid "Total Size"
 msgstr ""
 
-#: apps/explorer/main.c:443 apps/disks/main.c:426 apps/disks/main.c:532 apps/disks/main.c:1355 apps/defrag/main.c:947
+#: apps/explorer/main.c:460 apps/disks/main.c:426 apps/disks/main.c:532 apps/disks/main.c:1355 apps/defrag/main.c:947
 msgid "Free Space"
 msgstr ""
 
-#: apps/explorer/main.c:444
+#: apps/explorer/main.c:461
 msgid "In Folder"
 msgstr ""
 
-#: apps/explorer/main.c:469
+#: apps/explorer/main.c:486
 #, c-format
 msgid ""
 "Explorer can't find '%s'.\n"
@@ -5633,7 +5633,7 @@ msgid ""
 "Check the spelling and try again."
 msgstr ""
 
-#: apps/explorer/main.c:482
+#: apps/explorer/main.c:499
 #, c-format
 msgid ""
 "%s is not accessible.\n"
@@ -5641,63 +5641,63 @@ msgid ""
 "%s."
 msgstr ""
 
-#: apps/explorer/main.c:664
+#: apps/explorer/main.c:681
 msgid "There's already a file where it came from: rename or move that one first."
 msgstr ""
 
-#: apps/explorer/main.c:665
+#: apps/explorer/main.c:682
 msgid "Some of them have files where they came from: rename or move those first."
 msgstr ""
 
-#: apps/explorer/main.c:667
+#: apps/explorer/main.c:684
 msgid "Some of the items couldn't be put back."
 msgstr ""
 
-#: apps/explorer/main.c:676 apps/explorer/menus.c:393 apps/explorer/menus.c:458 apps/explorer/menus.c:553 common/evsound.c:37
+#: apps/explorer/main.c:693 apps/explorer/menus.c:393 apps/explorer/menus.c:458 apps/explorer/menus.c:553 common/evsound.c:37
 msgid "Empty Trash"
 msgstr ""
 
-#: apps/explorer/main.c:684
+#: apps/explorer/main.c:701
 msgid "Are you sure you want to delete all of the items in the Trash?"
 msgstr ""
 
-#: apps/explorer/main.c:723
+#: apps/explorer/main.c:740
 msgid "Network Drive"
 msgstr ""
 
-#: apps/explorer/main.c:723
+#: apps/explorer/main.c:740
 msgid "Could not mount the network share."
 msgstr ""
 
-#: apps/explorer/main.c:820 apps/explorer/volumes.c:103
+#: apps/explorer/main.c:837 apps/explorer/volumes.c:103
 msgid "The device couldn't be opened."
 msgstr ""
 
-#: apps/explorer/main.c:820 apps/explorer/volumes.c:103
+#: apps/explorer/main.c:837 apps/explorer/volumes.c:103
 msgid "The disk couldn't be opened."
 msgstr ""
 
-#: apps/explorer/main.c:892 apps/notepad/main.c:501 common/browse.c:2238 common/browse.c:2242
+#: apps/explorer/main.c:909 apps/notepad/main.c:501 common/browse.c:2238 common/browse.c:2242
 msgid "All Files (*.*)"
 msgstr ""
 
-#: apps/explorer/main.c:940 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/sysinfo/main.c:1020
+#: apps/explorer/main.c:957 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/sysinfo/main.c:1340
 msgid "Edit"
 msgstr ""
 
-#: apps/explorer/main.c:940 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/devices/main.c:1300 apps/services/main.c:763 apps/sysinfo/main.c:1020 apps/pdf/main.c:872 common/browse.c:1834 common/folderopts.c:332
+#: apps/explorer/main.c:957 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/devices/main.c:1300 apps/services/main.c:763 apps/sysinfo/main.c:1340 apps/pdf/main.c:872 common/browse.c:1834 common/folderopts.c:332
 msgid "View"
 msgstr ""
 
-#: apps/explorer/main.c:940 apps/explorer/main.c:950 apps/media/viewer.c:1091 apps/pdf/main.c:872
+#: apps/explorer/main.c:957 apps/explorer/main.c:967 apps/media/viewer.c:1091 apps/pdf/main.c:872
 msgid "Go"
 msgstr ""
 
-#: apps/explorer/main.c:940 daemons/volume/mixer.c:296 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:1797 apps/disks/main.c:1348 apps/defrag/main.c:941 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1020 apps/pdf/main.c:872
+#: apps/explorer/main.c:957 daemons/volume/mixer.c:296 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:1797 apps/disks/main.c:1348 apps/defrag/main.c:941 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:872
 msgid "Help"
 msgstr ""
 
-#: apps/explorer/main.c:946 apps/explorer/network.c:442
+#: apps/explorer/main.c:963 apps/explorer/network.c:442
 msgid "Address"
 msgstr ""
 
@@ -6179,7 +6179,7 @@ msgstr ""
 msgid "Allow running as a program"
 msgstr ""
 
-#: apps/explorer/tabs.c:114
+#: apps/explorer/tabs.c:111
 msgid "No more tabs can be opened in this window. Close one first."
 msgstr ""
 
@@ -6305,7 +6305,7 @@ msgstr ""
 msgid "Play On"
 msgstr ""
 
-#: daemons/volume/mixer.c:252 apps/media/player.c:1061 apps/media/viewer.c:913 apps/notepad/main.c:941 apps/archive/main.c:1651 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1169 apps/services/main.c:655 apps/events/main.c:593 apps/sysinfo/main.c:918
+#: daemons/volume/mixer.c:252 apps/media/player.c:1061 apps/media/viewer.c:913 apps/notepad/main.c:941 apps/archive/main.c:1651 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1169 apps/services/main.c:655 apps/events/main.c:593 apps/sysinfo/main.c:1238
 msgid "Exit"
 msgstr ""
 
@@ -6409,7 +6409,7 @@ msgstr ""
 msgid "Do Not Disturb"
 msgstr ""
 
-#: daemons/notify/center.c:432 daemons/connections/main.c:279 daemons/connections/wireless.c:390 daemons/connections/wireless.c:575 apps/sysinfo/main.c:46
+#: daemons/notify/center.c:432 daemons/connections/main.c:279 daemons/connections/wireless.c:390 daemons/connections/wireless.c:575 apps/sysinfo/main.c:48
 msgid "Network"
 msgstr ""
 
@@ -6605,7 +6605,7 @@ msgstr ""
 msgid "Game controller"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:172 apps/sysinfo/main.c:230
+#: daemons/connections/bluetooth.c:172 apps/sysinfo/main.c:233
 msgid "Tablet"
 msgstr ""
 
@@ -6621,11 +6621,11 @@ msgstr ""
 msgid "Camera"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:173 apps/sysinfo/main.c:43 common/applets.h:14
+#: daemons/connections/bluetooth.c:173 apps/sysinfo/main.c:45 common/applets.h:14
 msgid "Display"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:177 daemons/connections/network.c:1099 apps/sysinfo/main.c:449
+#: daemons/connections/bluetooth.c:177 daemons/connections/network.c:1099 apps/sysinfo/main.c:452
 msgid "Device"
 msgstr ""
 
@@ -7508,7 +7508,7 @@ msgstr ""
 msgid "VPN Option"
 msgstr ""
 
-#: daemons/connections/netprops.c:1713 daemons/connections/netprops.c:1723 apps/taskmgr/sensors.c:434 apps/devices/main.c:1098 apps/sysinfo/main.c:1032
+#: daemons/connections/netprops.c:1713 daemons/connections/netprops.c:1723 apps/taskmgr/sensors.c:434 apps/devices/main.c:1098 apps/sysinfo/main.c:1352
 msgid "Value"
 msgstr ""
 
@@ -7979,7 +7979,7 @@ msgstr ""
 msgid "Disconnecting..."
 msgstr ""
 
-#: daemons/connections/network.c:503 apps/sysinfo/main.c:491
+#: daemons/connections/network.c:503 apps/sysinfo/main.c:494
 msgid "Wireless"
 msgstr ""
 
@@ -8449,7 +8449,7 @@ msgstr ""
 msgid "CPU"
 msgstr ""
 
-#: apps/taskmgr/perf.c:55
+#: apps/taskmgr/perf.c:55 apps/sysinfo/main.c:52
 msgid "Memory"
 msgstr ""
 
@@ -8514,7 +8514,7 @@ msgstr ""
 msgid "Sockets"
 msgstr ""
 
-#: apps/taskmgr/perf.c:333 apps/sysinfo/main.c:575
+#: apps/taskmgr/perf.c:333 apps/sysinfo/main.c:578
 msgid "Cores"
 msgstr ""
 
@@ -8530,7 +8530,7 @@ msgstr ""
 msgid "Activity"
 msgstr ""
 
-#: apps/taskmgr/perf.c:343 apps/taskmgr/sensors.c:72 apps/devices/main.c:413 apps/sysinfo/main.c:49 apps/sysinfo/main.c:237
+#: apps/taskmgr/perf.c:343 apps/taskmgr/sensors.c:72 apps/devices/main.c:413 apps/sysinfo/main.c:51 apps/sysinfo/main.c:240
 msgid "Processor"
 msgstr ""
 
@@ -8575,7 +8575,7 @@ msgstr ""
 msgid "%d MT/s (%s)"
 msgstr ""
 
-#: apps/taskmgr/perf.c:388
+#: apps/taskmgr/perf.c:388 apps/sysinfo/main.c:867 apps/sysinfo/main.c:905
 #, c-format
 msgid "%d MT/s"
 msgstr ""
@@ -8645,7 +8645,7 @@ msgstr ""
 msgid "Capacity"
 msgstr ""
 
-#: apps/taskmgr/perf.c:431 apps/sysinfo/main.c:447
+#: apps/taskmgr/perf.c:431 apps/sysinfo/main.c:450
 msgid "Model"
 msgstr ""
 
@@ -8745,7 +8745,7 @@ msgstr ""
 msgid "Clock"
 msgstr ""
 
-#: apps/taskmgr/perf.c:533 apps/sysinfo/main.c:340 apps/sysinfo/main.c:533 apps/sysinfo/main.c:561
+#: apps/taskmgr/perf.c:533 apps/sysinfo/main.c:343 apps/sysinfo/main.c:536 apps/sysinfo/main.c:564
 msgid "Location"
 msgstr ""
 
@@ -9306,7 +9306,7 @@ msgstr ""
 msgid "About Calculator"
 msgstr ""
 
-#: apps/calc/main.c:651 apps/notepad/main.c:952 apps/paint/main.c:1339 apps/sysinfo/main.c:921
+#: apps/calc/main.c:651 apps/notepad/main.c:952 apps/paint/main.c:1339 apps/sysinfo/main.c:1241
 msgid "Copy\tCtrl+C"
 msgstr ""
 
@@ -9529,7 +9529,7 @@ msgstr ""
 msgid "Notepad"
 msgstr ""
 
-#: apps/notepad/dialogs.c:178 apps/sysinfo/main.c:1035
+#: apps/notepad/dialogs.c:178 apps/sysinfo/main.c:1355
 msgid "Find what:"
 msgstr ""
 
@@ -9553,7 +9553,7 @@ msgstr ""
 msgid "Direction"
 msgstr ""
 
-#: apps/notepad/dialogs.c:181 apps/sysinfo/main.c:1040
+#: apps/notepad/dialogs.c:181 apps/sysinfo/main.c:1360
 msgid "Find Next"
 msgstr ""
 
@@ -10786,7 +10786,7 @@ msgstr ""
 msgid "Disk Health (S.M.A.R.T.)..."
 msgstr ""
 
-#: apps/disks/main.c:1268 apps/defrag/main.c:830 apps/services/main.c:645 apps/events/main.c:596 apps/sysinfo/main.c:926
+#: apps/disks/main.c:1268 apps/defrag/main.c:830 apps/services/main.c:645 apps/events/main.c:596 apps/sysinfo/main.c:1246
 msgid "Refresh\tF5"
 msgstr ""
 
@@ -10833,11 +10833,11 @@ msgstr[1] ""
 msgid "Firmware"
 msgstr ""
 
-#: apps/disks/smart.c:158 apps/sysinfo/main.c:456
+#: apps/disks/smart.c:158 apps/sysinfo/main.c:459 apps/sysinfo/main.c:896 apps/sysinfo/main.c:930
 msgid "Serial Number"
 msgstr ""
 
-#: apps/disks/smart.c:158 apps/sysinfo/main.c:492
+#: apps/disks/smart.c:158 apps/sysinfo/main.c:495
 msgid "Interface"
 msgstr ""
 
@@ -11574,7 +11574,7 @@ msgstr ""
 msgid "View Report..."
 msgstr ""
 
-#: apps/defrag/main.c:947 apps/sysinfo/main.c:450
+#: apps/defrag/main.c:947 apps/sysinfo/main.c:453
 msgid "Media Type"
 msgstr ""
 
@@ -12046,7 +12046,7 @@ msgstr ""
 msgid "Generic USB Hub"
 msgstr ""
 
-#: apps/devices/main.c:278 apps/sysinfo/main.c:556
+#: apps/devices/main.c:278 apps/sysinfo/main.c:559
 msgid "USB Device"
 msgstr ""
 
@@ -12074,7 +12074,7 @@ msgstr ""
 msgid "Processor %d"
 msgstr ""
 
-#: apps/devices/main.c:466 apps/sysinfo/main.c:379
+#: apps/devices/main.c:466 apps/sysinfo/main.c:382
 msgid "Generic PnP Monitor"
 msgstr ""
 
@@ -12477,302 +12477,365 @@ msgstr ""
 msgid "Message"
 msgstr ""
 
-#: apps/sysinfo/main.c:41
+#: apps/sysinfo/main.c:43
 msgid "System Summary"
 msgstr ""
 
-#: apps/sysinfo/main.c:42
+#: apps/sysinfo/main.c:44
 msgid "Components"
 msgstr ""
 
-#: apps/sysinfo/main.c:44
+#: apps/sysinfo/main.c:46
 msgid "Sound Device"
 msgstr ""
 
-#: apps/sysinfo/main.c:45
+#: apps/sysinfo/main.c:47
 msgid "Storage"
 msgstr ""
 
-#: apps/sysinfo/main.c:48
+#: apps/sysinfo/main.c:50
 msgid "USB"
 msgstr ""
 
-#: apps/sysinfo/main.c:50
+#: apps/sysinfo/main.c:53
 msgid "Software Environment"
 msgstr ""
 
-#: apps/sysinfo/main.c:51
+#: apps/sysinfo/main.c:54
 msgid "System Drivers"
 msgstr ""
 
-#: apps/sysinfo/main.c:52
+#: apps/sysinfo/main.c:55
 msgid "Environment Variables"
 msgstr ""
 
-#: apps/sysinfo/main.c:88
+#: apps/sysinfo/main.c:91
 msgid "Not Available"
 msgstr ""
 
-#: apps/sysinfo/main.c:201
+#: apps/sysinfo/main.c:204
 msgid "OS Name"
 msgstr ""
 
-#: apps/sysinfo/main.c:205
+#: apps/sysinfo/main.c:208
 msgid "OS Build"
 msgstr ""
 
-#: apps/sysinfo/main.c:211 apps/sysinfo/main.c:213 apps/sysinfo/main.c:215
+#: apps/sysinfo/main.c:214 apps/sysinfo/main.c:216 apps/sysinfo/main.c:218
 msgid "Display Server"
 msgstr ""
 
-#: apps/sysinfo/main.c:219
+#: apps/sysinfo/main.c:222
 msgid "System Name"
 msgstr ""
 
-#: apps/sysinfo/main.c:221
+#: apps/sysinfo/main.c:224
 msgid "System Manufacturer"
 msgstr ""
 
-#: apps/sysinfo/main.c:224
+#: apps/sysinfo/main.c:227
 msgid "System Model"
 msgstr ""
 
-#: apps/sysinfo/main.c:226
+#: apps/sysinfo/main.c:229
 msgid "System Type"
 msgstr ""
 
-#: apps/sysinfo/main.c:226
+#: apps/sysinfo/main.c:229
 #, c-format
 msgid "%s-based PC"
 msgstr ""
 
-#: apps/sysinfo/main.c:229
+#: apps/sysinfo/main.c:232
 msgid "Mobile"
 msgstr ""
 
-#: apps/sysinfo/main.c:230
+#: apps/sysinfo/main.c:233
 msgid "Server"
 msgstr ""
 
-#: apps/sysinfo/main.c:231
+#: apps/sysinfo/main.c:234
 msgid "Platform Role"
 msgstr ""
 
-#: apps/sysinfo/main.c:237
+#: apps/sysinfo/main.c:240
 #, c-format
 msgid "%s, %s MHz, %d Core(s), %d Logical Processor(s)"
 msgstr ""
 
-#: apps/sysinfo/main.c:244
+#: apps/sysinfo/main.c:247
 msgid "BIOS Version/Date"
 msgstr ""
 
-#: apps/sysinfo/main.c:246
+#: apps/sysinfo/main.c:249
 msgid "BIOS Mode"
 msgstr ""
 
-#: apps/sysinfo/main.c:246
+#: apps/sysinfo/main.c:249
 msgid "Legacy"
 msgstr ""
 
-#: apps/sysinfo/main.c:248
+#: apps/sysinfo/main.c:251
 msgid "Unsupported"
 msgstr ""
 
-#: apps/sysinfo/main.c:264
+#: apps/sysinfo/main.c:267
 msgid "Secure Boot State"
 msgstr ""
 
-#: apps/sysinfo/main.c:267
+#: apps/sysinfo/main.c:270
 msgid "BaseBoard Manufacturer"
 msgstr ""
 
-#: apps/sysinfo/main.c:269
+#: apps/sysinfo/main.c:272
 msgid "BaseBoard Product"
 msgstr ""
 
-#: apps/sysinfo/main.c:273
+#: apps/sysinfo/main.c:276
 msgid "Locale"
 msgstr ""
 
-#: apps/sysinfo/main.c:295
+#: apps/sysinfo/main.c:298 apps/sysinfo/main.c:862
 msgid "Installed Physical Memory (RAM)"
 msgstr ""
 
-#: apps/sysinfo/main.c:298
+#: apps/sysinfo/main.c:301
 msgid "Total Physical Memory"
 msgstr ""
 
-#: apps/sysinfo/main.c:300
+#: apps/sysinfo/main.c:303
 msgid "Available Physical Memory"
 msgstr ""
 
-#: apps/sysinfo/main.c:302
+#: apps/sysinfo/main.c:305
 msgid "Swap Space"
 msgstr ""
 
-#: apps/sysinfo/main.c:304
+#: apps/sysinfo/main.c:307
 msgid "Available Swap Space"
 msgstr ""
 
-#: apps/sysinfo/main.c:308
+#: apps/sysinfo/main.c:311
 msgid "Up Time"
 msgstr ""
 
-#: apps/sysinfo/main.c:308
+#: apps/sysinfo/main.c:311
 #, c-format
 msgid "%ld day(s), %ld hour(s), %ld minute(s)"
 msgstr ""
 
-#: apps/sysinfo/main.c:311
+#: apps/sysinfo/main.c:314
 msgid "Kernel Command Line"
 msgstr ""
 
-#: apps/sysinfo/main.c:337 apps/sysinfo/main.c:557
+#: apps/sysinfo/main.c:340 apps/sysinfo/main.c:560 apps/sysinfo/main.c:892 apps/sysinfo/main.c:927
 msgid "Manufacturer"
 msgstr ""
 
-#: apps/sysinfo/main.c:338 apps/sysinfo/main.c:558
+#: apps/sysinfo/main.c:341 apps/sysinfo/main.c:561
 msgid "PNP Device ID"
 msgstr ""
 
-#: apps/sysinfo/main.c:348
+#: apps/sysinfo/main.c:351
 msgid "Adapter RAM"
 msgstr ""
 
-#: apps/sysinfo/main.c:380
+#: apps/sysinfo/main.c:383
 msgid "Connector"
 msgstr ""
 
-#: apps/sysinfo/main.c:381
+#: apps/sysinfo/main.c:384
 msgid "Best Resolution"
 msgstr ""
 
-#: apps/sysinfo/main.c:387
+#: apps/sysinfo/main.c:390
 msgid "Screen"
 msgstr ""
 
-#: apps/sysinfo/main.c:403
+#: apps/sysinfo/main.c:406
 msgid "Card"
 msgstr ""
 
-#: apps/sysinfo/main.c:410
+#: apps/sysinfo/main.c:413
 msgid "No sound card was found."
 msgstr ""
 
-#: apps/sysinfo/main.c:450
+#: apps/sysinfo/main.c:453
 msgid "CD/DVD drive"
 msgstr ""
 
-#: apps/sysinfo/main.c:450
+#: apps/sysinfo/main.c:453
 msgid "Hard disk drive (HDD)"
 msgstr ""
 
-#: apps/sysinfo/main.c:451
+#: apps/sysinfo/main.c:454
 msgid "Solid state drive (SSD)"
 msgstr ""
 
-#: apps/sysinfo/main.c:452
+#: apps/sysinfo/main.c:455
 msgid "Interface Type"
 msgstr ""
 
-#: apps/sysinfo/main.c:454
+#: apps/sysinfo/main.c:457
 msgid "Partitions"
 msgstr ""
 
-#: apps/sysinfo/main.c:458
+#: apps/sysinfo/main.c:461
 msgid "Firmware Revision"
 msgstr ""
 
-#: apps/sysinfo/main.c:491
+#: apps/sysinfo/main.c:494
 msgid "Adapter Type"
 msgstr ""
 
-#: apps/sysinfo/main.c:491
+#: apps/sysinfo/main.c:494
 msgid "Virtual"
 msgstr ""
 
-#: apps/sysinfo/main.c:493
+#: apps/sysinfo/main.c:496
 msgid "MAC Address"
 msgstr ""
 
-#: apps/sysinfo/main.c:494
+#: apps/sysinfo/main.c:497
 msgid "State"
 msgstr ""
 
-#: apps/sysinfo/main.c:507 apps/sysinfo/main.c:510
+#: apps/sysinfo/main.c:510 apps/sysinfo/main.c:513
 msgid "IP Address"
 msgstr ""
 
-#: apps/sysinfo/main.c:576
+#: apps/sysinfo/main.c:579
 msgid "Logical Processors"
 msgstr ""
 
-#: apps/sysinfo/main.c:577
+#: apps/sysinfo/main.c:580
 msgid "Maximum Speed"
 msgstr ""
 
-#: apps/sysinfo/main.c:585
+#: apps/sysinfo/main.c:588
 #, c-format
 msgid "L%s Cache (%s)"
 msgstr ""
 
-#: apps/sysinfo/main.c:585
+#: apps/sysinfo/main.c:588
 msgid "data"
 msgstr ""
 
-#: apps/sysinfo/main.c:586
+#: apps/sysinfo/main.c:589
 msgid "instructions"
 msgstr ""
 
-#: apps/sysinfo/main.c:586
+#: apps/sysinfo/main.c:589
 msgid "unified"
 msgstr ""
 
-#: apps/sysinfo/main.c:587
+#: apps/sysinfo/main.c:590
 #, c-format
 msgid "%s per core"
 msgstr ""
 
-#: apps/sysinfo/main.c:609
+#: apps/sysinfo/main.c:612
 msgid "Instruction Sets"
 msgstr ""
 
-#: apps/sysinfo/main.c:616
+#: apps/sysinfo/main.c:619
 msgid "Frequency Driver"
 msgstr ""
 
-#: apps/sysinfo/main.c:619
+#: apps/sysinfo/main.c:622
 msgid "Power Plan (Governor)"
 msgstr ""
 
-#: apps/sysinfo/main.c:640
+#: apps/sysinfo/main.c:692
+#, c-format
+msgid "%s V"
+msgstr ""
+
+#: apps/sysinfo/main.c:737
+msgid "Rated Profile"
+msgstr ""
+
+#: apps/sysinfo/main.c:738
+msgid "Primary Timings"
+msgstr ""
+
+#: apps/sysinfo/main.c:751 apps/sysinfo/main.c:762
+msgid "Secondary Timings"
+msgstr ""
+
+#: apps/sysinfo/main.c:857
+msgid "Memory Modules"
+msgstr ""
+
+#: apps/sysinfo/main.c:865
+msgid "Slots Used"
+msgstr ""
+
+#: apps/sysinfo/main.c:865
+#, c-format
+msgid "%d of %d"
+msgstr ""
+
+#: apps/sysinfo/main.c:867 apps/sysinfo/main.c:908 apps/sysinfo/main.c:910
+msgid "Running At"
+msgstr ""
+
+#: apps/sysinfo/main.c:872
+msgid "Measured Voltage"
+msgstr ""
+
+#: apps/sysinfo/main.c:886 apps/sysinfo/main.c:920
+msgid "Slot"
+msgstr ""
+
+#: apps/sysinfo/main.c:894 apps/sysinfo/main.c:929
+msgid "Part Number"
+msgstr ""
+
+#: apps/sysinfo/main.c:898 apps/sysinfo/main.c:932
+msgid "Memory Chips"
+msgstr ""
+
+#: apps/sysinfo/main.c:900 apps/sysinfo/main.c:934
+msgid "Manufactured"
+msgstr ""
+
+#: apps/sysinfo/main.c:900 apps/sysinfo/main.c:934
+#, c-format
+msgid "Week %d of %d"
+msgstr ""
+
+#: apps/sysinfo/main.c:902 apps/sysinfo/main.c:935
+msgid "Ranks"
+msgstr ""
+
+#: apps/sysinfo/main.c:959
 #, c-format
 msgid "%s, used by %s"
 msgstr ""
 
-#: apps/sysinfo/main.c:696
+#: apps/sysinfo/main.c:1016
 msgid "\tChoose one of the categories under this one."
 msgstr ""
 
-#: apps/sysinfo/main.c:759
+#: apps/sysinfo/main.c:1079
 msgid "System Information report"
 msgstr ""
 
-#: apps/sysinfo/main.c:792
+#: apps/sysinfo/main.c:1112
 #, c-format
 msgid "The report couldn't be saved to %s."
 msgstr ""
 
-#: apps/sysinfo/main.c:800
+#: apps/sysinfo/main.c:1120
 msgid "Text Files (*.txt)"
 msgstr ""
 
-#: apps/sysinfo/main.c:860
+#: apps/sysinfo/main.c:1180
 msgid "Search complete: nothing more was found."
 msgstr ""
 
-#: apps/sysinfo/main.c:904
+#: apps/sysinfo/main.c:1224
 #, c-format
 msgid ""
 "System Information\n"
@@ -12781,27 +12844,27 @@ msgid ""
 "Describes the computer: its hardware and its software."
 msgstr ""
 
-#: apps/sysinfo/main.c:906 apps/sysinfo/main.c:929
+#: apps/sysinfo/main.c:1226 apps/sysinfo/main.c:1249
 msgid "About System Information"
 msgstr ""
 
-#: apps/sysinfo/main.c:916
+#: apps/sysinfo/main.c:1236
 msgid "Save Report...\tCtrl+S"
 msgstr ""
 
-#: apps/sysinfo/main.c:923
+#: apps/sysinfo/main.c:1243
 msgid "Find\tCtrl+F"
 msgstr ""
 
-#: apps/sysinfo/main.c:1032
+#: apps/sysinfo/main.c:1352
 msgid "Item"
 msgstr ""
 
-#: apps/sysinfo/main.c:1039
+#: apps/sysinfo/main.c:1359
 msgid "Search selected category only"
 msgstr ""
 
-#: apps/sysinfo/main.c:1042
+#: apps/sysinfo/main.c:1362
 msgid "Close Find"
 msgstr ""
 
