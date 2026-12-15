@@ -80,6 +80,7 @@ void do_cut_copy(int cut)
 static void transfer_after(int ok)
 {
 	(void)ok;
+	undo_transfer_done();
 	load(1);
 	ui_damage(toolbar);
 }
@@ -87,8 +88,11 @@ static void transfer_after(int ok)
 /* copies or moves into dir; was_cut: from the clipboard, cut */
 int transfer(char **paths, int n, const char *dir, int move, int was_cut)
 {
-	if (xfer_start(paths, n, dir, move, was_cut, transfer_after) != 0)
+	undo_transfer(paths, n, dir, move);
+	if (xfer_start(paths, n, dir, move, was_cut, transfer_after) != 0) {
+		undo_transfer_done();
 		return -1;
+	}
 	update_status();
 	ui_damage(toolbar);
 	return 0;
@@ -164,12 +168,15 @@ static void confirmed_delete(int yes, void *arg)
 	}
 	/* to the Trash; what can't go there (on another disk, say) is offered for deleting for good */
 	int left = 0;
+	undo_begin(UNDO_DELETE);
 	for (int i = 0; i < npending; i++) {
-		if (fs_trash(pending[i]) == 0)
+		if (fs_trash(pending[i]) == 0) {
+			undo_add(pending[i], fs_last_trashed());
 			free(pending[i]);
-		else
+		} else
 			pending[left++] = pending[i];
 	}
+	undo_end();
 	npending = left;
 	load(1);
 	if (left) {
@@ -247,6 +254,7 @@ void new_folder(void)
 		ui_message(_("Explorer"), msg);
 		return;
 	}
+	undo_note(UNDO_NEW, NULL, p);
 	select_and_rename(name);
 }
 char *tmpl_path[MAX_TEMPLATES], *tmpl_label[MAX_TEMPLATES];
@@ -274,6 +282,9 @@ void new_file(const char *tmpl)
 		ui_message(_("Explorer"), msg);
 		return;
 	}
+	char made[PATH_MAX + NAME_MAX + 2];
+	snprintf(made, sizeof made, "%s/%s", cwd, name);
+	undo_note(UNDO_NEW, NULL, made);
 	select_and_rename(name);
 }
 
@@ -355,6 +366,7 @@ static void end_rename(int commit)
 			snprintf(msg, sizeof msg, "'%.*s' couldn't be renamed.\n\n%s.", NAME_MAX, old, strerror(errno));
 			ui_message(_("Rename"), msg);
 		} else {   /* (it keeps its selection under the new name) */
+			undo_note(UNDO_RENAME, rename_path, to);
 			for (int k = 0; k < nents; k++)
 				if (!strcmp(ents[k].name, old)) {
 					free(ents[k].name);

@@ -221,6 +221,7 @@ void menu_chosen(UiWindow *uw, int id)
 	case M_RENAME: if (list->value >= 0) start_rename(list->value); break;
 	case M_PROPS: show_properties(); break;
 	case M_CLOSE: ui_quit(); break;
+	case M_UNDO: undo_do(); break;
 	case M_CUT: do_cut_copy(1); break;
 	case M_COPY: do_cut_copy(0); break;
 	case M_COPY_PATH: do_copy_path(); break;
@@ -402,7 +403,9 @@ void menubar_clicked(Widget *wd)
 		}
 		break;
 	case 1: {
-		UiMenuItem m[] = {MI(_("Cut"), M_CUT, !any), MI(_("Copy"), M_COPY, !any), MI(_("Paste"), M_PASTE, !paste), SEP,
+		const char *undo = undo_label();
+		UiMenuItem m[] = {MI(undo ? undo : _("Undo"), M_UNDO, !undo), SEP,
+		                  MI(_("Cut"), M_CUT, !any), MI(_("Copy"), M_COPY, !any), MI(_("Paste"), M_PASTE, !paste), SEP,
 		                  MI(_("Select All"), M_SELALL, !nents), MI(_("Invert Selection"), M_INVERT, !nents)};
 		OPEN_MENU(m);
 		break;

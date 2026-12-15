@@ -586,6 +586,13 @@ static int disk_trash(const char *path, dev_t dev, char *out, size_t n, char *to
 	return 0;
 }
 
+static char last_trashed[5400];
+
+const char *fs_last_trashed(void)
+{
+	return last_trashed;
+}
+
 int fs_trash(const char *path)
 {
 	const char *dh = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
@@ -660,6 +667,7 @@ int fs_trash(const char *path)
 		errno = err;   /* (the caller offers deleting for good) */
 		return -1;
 	}
+	snprintf(last_trashed, sizeof last_trashed, "%s", fpath);
 	return 0;
 }
 

@@ -14,7 +14,7 @@
 enum { TB_BACK, TB_FWD, TB_UP, TB_SEP1, TB_CUT, TB_COPY, TB_PASTE, TB_DELETE, TB_SEP2, TB_VIEWS, NTB };
 
 enum {
-	M_NEWFOLDER = 1, M_OPEN, M_DELETE, M_RENAME, M_PROPS, M_CLOSE, M_CUT, M_COPY, M_COPY_PATH, M_PASTE, M_SELALL, M_INVERT,
+	M_NEWFOLDER = 1, M_UNDO, M_OPEN, M_DELETE, M_RENAME, M_PROPS, M_CLOSE, M_CUT, M_COPY, M_COPY_PATH, M_PASTE, M_SELALL, M_INVERT,
 	M_V_ICONS, M_V_SMALL, M_V_LIST, M_V_DETAILS, M_V_THUMBS, M_S_NAME, M_S_SIZE, M_S_TYPE, M_S_DATE, M_HIDDEN, M_PANE,
 	M_REFRESH, M_FOLDERS, M_BACK, M_FWD, M_UP, M_HOME, M_TRASH, M_TERMINAL, M_MAP_DRIVE, M_ABOUT, M_DELETE_FOREVER, M_RESTORE, M_EMPTY, M_SEND_DESKTOP,
 	M_NEWTEXT, M_OPTIONS, M_NEWTAB, M_CLOSETAB, M_OPENTAB, M_COMPUTER, M_UNMOUNT, M_EJECT, M_POWEROFF,
@@ -138,6 +138,17 @@ void do_cut_copy(int cut);
 int transfer(char **paths, int n, const char *dir, int move, int was_cut);
 void do_paste(void);
 void do_delete(int forever);
+
+/* undo.c */
+enum { UNDO_RENAME, UNDO_MOVE, UNDO_COPY, UNDO_DELETE, UNDO_NEW };
+void undo_begin(int kind);
+void undo_add(const char *from, const char *to);
+void undo_end(void);
+void undo_note(int kind, const char *from, const char *to);
+void undo_transfer(char **paths, int n, const char *dir, int move);
+void undo_transfer_done(void);
+const char *undo_label(void);
+void undo_do(void);
 void new_folder(void);
 void new_file(const char *tmpl);
 int new_menu(void);

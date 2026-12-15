@@ -808,6 +808,8 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		do_cut_copy(0);
 	else if (ctrl && (sym == XK_x || sym == XK_X))
 		do_cut_copy(1);
+	else if (ctrl && (sym == XK_z || sym == XK_Z))
+		undo_do();
 	else if (ctrl && (sym == XK_v || sym == XK_V))
 		do_paste();
 	else if (ctrl && (sym == XK_h || sym == XK_H))

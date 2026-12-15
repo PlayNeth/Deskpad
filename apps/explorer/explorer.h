@@ -41,6 +41,7 @@ void fs_free(Entry *e, int n);
 void fs_sort(Entry *e, int n, int by, int desc);
 void fs_describe(const char *path, int is_dir, Entry *e);   /* type, desc, icon, kind for one file */
 int fs_trash(const char *path);              /* 0 ok; -1 errno (EXDEV: not on the home's disk) */
+const char *fs_last_trashed(void);           /* where in the Trash the last one went */
 int fs_delete(const char *path);             /* forever, folders and all */
 void fs_trash_dir(char *out, size_t n);      /* the home Trash (files/ and info/ in it) */
 void fs_trash_make(void);                    /* (made, when it isn't there yet) */
