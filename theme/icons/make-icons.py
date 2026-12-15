@@ -913,6 +913,16 @@ def _recorder(pen):
     pen.ellipse(20, 20, 10, 10, RED, DKRED)
 
 
+@icon("apps", "deskpad-wordpad", "accessories-word-processor", "wordpad")
+def _wordpad(pen):
+    page(pen)
+    text_lines(pen, x=9, y=14, w=14, n=4, step=3)
+    w = max(1, pen.p(2))
+    pen.line([(9, 11), (12, 5), (15, 11)], NAVY, width=w)
+    pen.line([(18, 5), (23, 5)], RED, width=w)
+    pen.line([(18, 9), (23, 9)], RED, width=w)
+
+
 @icon("apps", "deskpad-camera", "camera-web", "cheese", "webcam")
 def _webcam(pen):
     pen.rect(12, 23, 8, 3, GRAY, OUTLINE)

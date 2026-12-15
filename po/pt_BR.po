@@ -12945,3 +12945,99 @@ msgstr "Finalizando (%d de %d)"
 
 msgid "Help Topics"
 msgstr "Tópicos da Ajuda"
+
+msgid "%s couldn't be opened."
+msgstr "Não foi possível abrir %s."
+
+msgid "%s couldn't be saved."
+msgstr "Não foi possível salvar %s."
+
+msgid "About WordPad"
+msgstr "Sobre o WordPad"
+
+msgid "Align Left\tCtrl+L"
+msgstr "Alinhar à esquerda\tCtrl+L"
+
+msgid "Align Right\tCtrl+R"
+msgstr "Alinhar à direita\tCtrl+R"
+
+msgid "Bold\tCtrl+B"
+msgstr "Negrito\tCtrl+B"
+
+msgid "Bullet Style"
+msgstr "Marcadores"
+
+msgid "Camera:"
+msgstr "Câmera:"
+
+msgid "Center\tCtrl+E"
+msgstr "Centralizar\tCtrl+E"
+
+msgid "Document"
+msgstr "Documento"
+
+msgid "FFmpeg, which makes the video, couldn't be run. Install the ffmpeg package."
+msgstr "Não foi possível executar o FFmpeg, que cria o vídeo. Instale o pacote ffmpeg."
+
+msgid "Italic\tCtrl+I"
+msgstr "Itálico\tCtrl+I"
+
+msgid "Line %d, Column %d"
+msgstr "Linha %d, coluna %d"
+
+msgid "Mirror"
+msgstr "Espelhar"
+
+msgid "No camera was found."
+msgstr "Nenhuma câmera foi encontrada."
+
+msgid "Photo"
+msgstr "Foto"
+
+msgid "Record sound"
+msgstr "Gravar som"
+
+msgid "Recording %ld:%02ld:%02ld"
+msgstr "Gravando %ld:%02ld:%02ld"
+
+msgid "Rich Text Format (*.rtf)"
+msgstr "Formato Rich Text (*.rtf)"
+
+msgid "Saved %s."
+msgstr "%s salvo."
+
+msgid "Take Picture"
+msgstr "Tirar foto"
+
+msgid "Test Pattern"
+msgstr "Padrão de teste"
+
+msgid "Text Document (*.txt)"
+msgstr "Documento de texto (*.txt)"
+
+msgid "The camera couldn't be started."
+msgstr "Não foi possível iniciar a câmera."
+
+msgid "The camera couldn't be started: %s"
+msgstr "Não foi possível iniciar a câmera: %s"
+
+msgid "The camera is in use by another program."
+msgstr "A câmera está sendo usada por outro programa."
+
+msgid "The camera stopped answering. It may have been unplugged."
+msgstr "A câmera parou de responder. Ela pode ter sido desconectada."
+
+msgid "The document has changes that haven't been saved. Go on without saving them?"
+msgstr "O documento tem alterações que não foram salvas. Continuar sem salvá-las?"
+
+msgid "The text wasn't found."
+msgstr "O texto não foi encontrado."
+
+msgid "Underline\tCtrl+U"
+msgstr "Sublinhado\tCtrl+U"
+
+msgid "WordPad"
+msgstr "WordPad"
+
+msgid "WordPad\n\nA word processor for letters and notes, part of Deskpad."
+msgstr "WordPad\n\nUm processador de texto para cartas e anotações, parte do Deskpad."

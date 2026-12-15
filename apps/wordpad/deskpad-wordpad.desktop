@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=WordPad
+Comment=Write letters and notes with fonts, bold, italic and lists
+Comment[pt_BR]=Escreva cartas e anotações com fontes, negrito, itálico e listas
+Exec=deskpad-wordpad %f
+Icon=deskpad-wordpad
+Terminal=false
+StartupWMClass=deskpad-wordpad
+MimeType=application/rtf;text/rtf;
+Categories=Office;WordProcessor;

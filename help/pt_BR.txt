@@ -146,6 +146,8 @@ Meu computador lista os discos. Um pen drive ou um CD aparece ali quando é colo
 = Programas
 @ programs | Os programas que vêm com o Deskpad | programas; acessórios; aplicativos
 - Bloco de Notas: texto simples
+- WordPad: cartas e anotações com fontes, negrito e itálico, e listas, salvas em Rich Text
+- Câmera: o que a webcam vê, com fotos e vídeos
 - Paint: imagens
 - Calculadora: padrão e científica
 - Media Player: música e vídeo, e um visualizador de imagens

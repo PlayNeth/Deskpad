@@ -89,7 +89,7 @@ SYSCONFDIR ?= /etc
 
 # the smaller programs, each deskpad-<name> from apps/<name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
 # objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
-SMALL = cleanup devices services events sysinfo charmap notes recorder clock magnifier osk programs pdf welcome screenrec cmd fonts help camera
+SMALL = cleanup devices services events sysinfo charmap notes recorder clock magnifier osk programs pdf welcome screenrec cmd fonts help camera wordpad
 SMALL_BIN = $(SMALL:%=deskpad-%)
 HICOLOR_ICONS = $(wildcard theme/icons/deskpad/*/apps/deskpad-*.png)
 SMALL_HDR = common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h

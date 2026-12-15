@@ -146,6 +146,8 @@ My Computer lists the disks. A USB drive or a CD appears there when it is put in
 = Programs
 @ programs | The programs that come with Deskpad | programs; accessories; applications
 - Notepad: plain text
+- WordPad: letters and notes with fonts, bold and italic, and lists, saved as Rich Text
+- Camera: what the webcam sees, with pictures and videos of it
 - Paint: pictures
 - Calculator: standard and scientific
 - Media Player: music and video, and a viewer for pictures
