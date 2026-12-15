@@ -800,6 +800,10 @@ static void gpu_sample(double dt)
 		g->temp_mc = INT32_MIN;
 		g->power_w = -1;
 		g->fan_pct = -1;
+		/* (the clock last read, held through a few samples that have none: a card that gates its clock when
+		   it's idle reads nothing for a moment, and the row would come and go) */
+		static int clock_was[32], clock_age[32];
+		int held = i < 32 && clock_age[i] < 5 ? clock_was[i] : 0;
 		g->freq_mhz = 0;
 		g->vdec = g->venc = -1;
 		if (g->nvml) {
@@ -856,19 +860,15 @@ static void gpu_sample(double dt)
 					g->fan_pct = (int)(fan * 100 / fmax);
 			}
 			if (!g->freq_mhz) {   /* amdgpu without hwmon's frequency: the level marked in pp_dpm_sclk */
+				/* (only the marked level is taken. The table's highest isn't the card's limit: it's the top power
+				   level's nominal clock, which the real clock goes past, and shown as "of 1900" it misled) */
 				FILE *f = fopen(sys_path(p, sizeof p, "/sys/class/drm/%s/device/pp_dpm_sclk", c), "r");
 				if (f) {
-					int lv, mhz, top = 0;
+					int lv, mhz;
 					while (fgets(t, sizeof t, f))
-						if (sscanf(t, "%d: %dMhz", &lv, &mhz) == 2) {
-							if (strchr(t, '*'))
-								g->freq_mhz = mhz;
-							if (mhz > top)
-								top = mhz;
-						}
+						if (sscanf(t, "%d: %dMhz", &lv, &mhz) == 2 && strchr(t, '*'))
+							g->freq_mhz = mhz;
 					fclose(f);
-					if (top && !g->freq_max_mhz)
-						g->freq_max_mhz = top;
 				}
 			}
 			if (g->vendor == GPU_INTEL) {   /* i915's files on the card, Xe's under its first tile */
@@ -886,6 +886,14 @@ static void gpu_sample(double dt)
 					g->util = a * 100.0 / m;
 					g->util_is_freq = 1;
 				}
+			}
+		}
+		if (i < 32) {
+			if (g->freq_mhz > 0)
+				clock_was[i] = g->freq_mhz, clock_age[i] = 0;
+			else {
+				clock_age[i]++;
+				g->freq_mhz = held;
 			}
 		}
 	}
