@@ -89,7 +89,7 @@ SYSCONFDIR ?= /etc
 
 # the smaller programs, each deskpad-<name> from apps/<name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
 # objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
-SMALL = cleanup devices services events sysinfo charmap notes recorder clock magnifier osk programs pdf welcome screenrec
+SMALL = cleanup devices services events sysinfo charmap notes recorder clock magnifier osk programs pdf welcome screenrec cmd
 SMALL_BIN = $(SMALL:%=deskpad-%)
 HICOLOR_ICONS = $(wildcard theme/icons/deskpad/*/apps/deskpad-*.png)
 SMALL_HDR = common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
@@ -109,6 +109,7 @@ EXTRA_recorder = common/job.o
 LIBS_recorder = $(shell pkg-config --libs libpulse-simple) -pthread
 LIBS_clock = $(BUS_LIBS)
 LIBS_screenrec = $(BUS_LIBS)
+LIBS_cmd = -lutil
 LIBS_osk = $(shell pkg-config --libs xtst)
 define small_program
 $(1)_OBJ = $$(patsubst %.c,%.o,$$(wildcard apps/$(1)/*.c))

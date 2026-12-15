@@ -13,7 +13,6 @@ license=('GPL-3.0-or-later')
 depends=('libx11' 'libxrender' 'libxext' 'libxi' 'libxcursor' 'libxrandr' 'libxtst' 'libxfixes' 'libxcomposite' 'libxdamage' 'fontconfig' 'freetype2' 'harfbuzz' 'fribidi' 'libpng' 'libjpeg-turbo' 'pam' 'systemd-libs' 'libpulse' 'ffmpeg')
 makedepends=('pkgconf' 'python' 'vulkan-headers')
 optdepends=('ttf-liberation: the UI font when Tahoma is not installed'
-            'xterm: the Start menu terminal when $TERMINAL is not set'
             "xdg-user-dirs: the user's folders (Documents, Downloads...) named in their language"
             "xdg-utils: addresses typed in Run, and the Start menu's recent documents"
             'xorg-xrandr: Control Panel > Display: resolution and refresh rate'

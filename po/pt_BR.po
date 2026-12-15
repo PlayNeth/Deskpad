@@ -2083,8 +2083,8 @@ msgid "(no program installed for these)"
 msgstr "(nenhum programa instalado para estes)"
 
 #: common/folderopts.c:228
-msgid "Automatic ($TERMINAL, or xterm)"
-msgstr "Automático ($TERMINAL, ou xterm)"
+msgid "Automatic ($TERMINAL, or Command Prompt)"
+msgstr "Automático ($TERMINAL, ou Prompt de Comando)"
 
 #: cpl/regional.c:227 common/folderopts.c:241
 #, c-format
@@ -12781,3 +12781,60 @@ msgstr "Não foi possível unir as partes da gravação. Elas estão na pasta, c
 
 msgid "The same hot key, or Screen Recorder's Resume button, goes on with it."
 msgstr "A mesma tecla de atalho, ou o botão Retomar do Gravador de Tela, continua a gravação."
+
+msgid "Aqua"
+msgstr "Azul-piscina"
+
+msgid "Clear Scrollback"
+msgstr "Limpar o histórico"
+
+msgid "Command Prompt"
+msgstr "Prompt de Comando"
+
+msgid "Command Prompt Properties"
+msgstr "Propriedades do Prompt de Comando"
+
+msgid "Cursor Size"
+msgstr "Tamanho do cursor"
+
+msgid "Fuchsia"
+msgstr "Fúcsia"
+
+msgid "Height (rows):"
+msgstr "Altura (linhas):"
+
+msgid "Lime"
+msgstr "Verde-limão"
+
+msgid "Lines kept:"
+msgstr "Linhas guardadas:"
+
+msgid "Open Command Prompt"
+msgstr "Abrir o Prompt de Comando"
+
+msgid "Screen background:"
+msgstr "Fundo da tela:"
+
+msgid "Screen text:"
+msgstr "Texto da tela:"
+
+msgid "Scrollback"
+msgstr "Histórico"
+
+msgid "Silver"
+msgstr "Prata"
+
+msgid "Small"
+msgstr "Pequena"
+
+msgid "Teal"
+msgstr "Azul-petróleo"
+
+msgid "The command interpreter couldn't be started."
+msgstr "Não foi possível iniciar o interpretador de comandos."
+
+msgid "Width (columns):"
+msgstr "Largura (colunas):"
+
+msgid "Window Size"
+msgstr "Tamanho da janela"

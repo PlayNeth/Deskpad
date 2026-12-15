@@ -458,8 +458,7 @@ void taskbar_start_menu(void)
 		return;
 	}
 	static MenuItem items[14];
-	static char term_cmd[256], logoff_label[160];
-	snprintf(term_cmd, sizeof term_cmd, "exec %s", terminal_command());
+	static char logoff_label[160];
 	const char *user = getenv("USER");
 	if (!user || !*user) {
 		struct passwd *pw = getpwuid(getuid());
@@ -481,8 +480,6 @@ void taskbar_start_menu(void)
 	int n = 0;
 	items[n++] = (MenuItem){.label = _("Files"), .command = "if command -v deskpad-explorer >/dev/null; then exec deskpad-explorer; else exec xdg-open \"$HOME\"; fi", .icon = MENU_ICON_FOLDER,
 	                        .icon_name = "system-file-manager"};
-	items[n++] = (MenuItem){.label = _("Terminal"), .command = term_cmd, .icon = MENU_ICON_APP,
-	                        .icon_name = "utilities-terminal"};
 	items[n++] = (MenuItem){.separator = 1};
 	items[n++] = (MenuItem){.label = _("Programs"), .sub = prog, .nsub = nprog, .disabled = !nprog,
 	                        .icon = MENU_ICON_FOLDER};

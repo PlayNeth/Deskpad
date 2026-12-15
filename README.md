@@ -110,7 +110,7 @@ make run
 
 ### Applications and utilities
 
-- **Everyday tools:** Notepad (`deskpad-notepad`), Paint (`deskpad-paint`), Screen Recorder (`deskpad-screenrec`), Document Viewer (`deskpad-pdf`), Calculator (`deskpad-calc`), Sticky Notes (`deskpad-notes`), Character Map (`deskpad-charmap`), Clipboard History (`deskpad-clipboard`), Archives (`deskpad-archive`), Media Player and Picture Viewer (`deskpad-media`, with thumbnailer and MPRIS), Screenshot and Annotation Editor (`deskpad-screenshot`), Sound Recorder (`deskpad-recorder`), Alarms and Clock (`deskpad-clock`), Magnifier (`deskpad-magnifier`), On-Screen Keyboard (`deskpad-osk`), and First-Run Welcome Wizard (`deskpad-welcome`).
+- **Everyday tools:** Notepad (`deskpad-notepad`), Paint (`deskpad-paint`), Screen Recorder (`deskpad-screenrec`), Command Prompt (`deskpad-cmd`), Document Viewer (`deskpad-pdf`), Calculator (`deskpad-calc`), Sticky Notes (`deskpad-notes`), Character Map (`deskpad-charmap`), Clipboard History (`deskpad-clipboard`), Archives (`deskpad-archive`), Media Player and Picture Viewer (`deskpad-media`, with thumbnailer and MPRIS), Screenshot and Annotation Editor (`deskpad-screenshot`), Sound Recorder (`deskpad-recorder`), Alarms and Clock (`deskpad-clock`), Magnifier (`deskpad-magnifier`), On-Screen Keyboard (`deskpad-osk`), and First-Run Welcome Wizard (`deskpad-welcome`).
 - **System administration:** Task Manager (`deskpad-taskmgr`, with GPU and hardware sensors), Add/Remove Programs (`deskpad-programs`, pacman/AUR management, interactive prompts, Arch Linux news, orphan and cache cleanup, and configurable update tray), Disk Management (`deskpad-disks`), Disk Defragmenter (`deskpad-defrag`), Disk Cleanup (`deskpad-cleanup`), Device Manager (`deskpad-devices`), Services (`deskpad-services`), Event Viewer (`deskpad-events`), System Information (`deskpad-sysinfo`), Firewall (`deskpad-firewall`), and Security Center (`deskpad-security`).
 
 ### Theme and languages
@@ -137,6 +137,7 @@ All shortcuts can be changed or disabled in **Control Panel > Keyboard > Hot Key
 | `Super+G` | Screen Recorder (over a game or anything full screen: its bar) |
 | `Alt+Super+R` | Start or stop recording the screen |
 | `Alt+Super+P` | Pause or resume the recording |
+| `Ctrl+Alt+T` | Command Prompt (or the terminal chosen in Folder Options) |
 | `Super+Left` / `Super+Right` | Snap window left or right |
 | `Ctrl+Super+Left` / `Right` / `D` / `F4` | Switch, create or close virtual desktops |
 | `Ctrl+Shift+Escape` | Task Manager |

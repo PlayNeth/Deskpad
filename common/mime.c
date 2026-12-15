@@ -1018,7 +1018,7 @@ void mime_terminal(char *out, size_t n)
 			return;
 	}
 	const char *t = getenv("TERMINAL");
-	snprintf(out, n, "%s", t && *t ? t : "xterm");
+	snprintf(out, n, "%s", t && *t ? t : "deskpad-cmd");   /* (Deskpad's own: Command Prompt) */
 }
 
 /* ---------- starting a program ---------- */

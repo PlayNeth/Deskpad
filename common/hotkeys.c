@@ -17,7 +17,7 @@ const char *const hotkey_ids[HK_NACTIONS] = {
     "monitor_left", "monitor_right", "play_pause", "stop", "previous_track", "next_track", "microphone_mute",
     "media_player", "my_computer", "web_browser", "mail", "calculator", "search", "system_properties",
     "minimize_all", "cycle_windows", "desktop_prev", "desktop_next", "desktop_new", "desktop_close",
-    "screen_recorder", "record", "record_pause"};
+    "screen_recorder", "record", "record_pause", "terminal"};
 /* (the Start menu also opens with the Windows key alone, always) */
 const char *const hotkey_defaults[HK_NACTIONS] = {
     "Ctrl+Escape", "Alt+F4", "Alt+Tab", "Super+R", "Super+D", "Super+E", "none", "Super+Up", "Super+Down",
@@ -31,7 +31,7 @@ const char *const hotkey_defaults[HK_NACTIONS] = {
     "XF86Calculator", "XF86Search", "Super+Pause, Super+Break", "Super+M", "Alt+Escape",
     "Ctrl+Super+Left", "Ctrl+Super+Right", "Ctrl+Super+D", "Ctrl+Super+F4",
     /* (Screen Recorder: its bar, recording begun or ended, paused or gone on with) */
-    "Super+G", "Alt+Super+R", "Alt+Super+P"};
+    "Super+G", "Alt+Super+R", "Alt+Super+P", "Ctrl+Alt+T"};
 
 static const struct { const char *name; unsigned mask; } mod_names[] = {
     {"Ctrl", ControlMask}, {"Alt", Mod1Mask}, {"Shift", ShiftMask}, {"Super", Mod4Mask},

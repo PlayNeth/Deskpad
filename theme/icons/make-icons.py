@@ -536,7 +536,7 @@ def _generic_app_file(pen):
 
 # applications
 
-@icon("apps", "utilities-terminal", "terminal", "org.gnome.Terminal", "xterm", "Alacritty", "kitty", "konsole")
+@icon("apps", "utilities-terminal", "deskpad-cmd", "terminal", "org.gnome.Terminal", "xterm", "Alacritty", "kitty", "konsole")
 def _terminal(pen):
     window_shape(pen, 1, 3, 30, 26, body=(20, 20, 20, 255))
     pen.line([(5, 13), (9, 17), (5, 21)], (200, 200, 200, 255))

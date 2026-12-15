@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Command Prompt
+Name[pt_BR]=Prompt de Comando
+Comment=Type commands to the system's command interpreter
+Comment[pt_BR]=Digite comandos para o interpretador de comandos do sistema
+Exec=deskpad-cmd
+Icon=deskpad-cmd
+Terminal=false
+StartupWMClass=deskpad-cmd
+Categories=System;TerminalEmulator;

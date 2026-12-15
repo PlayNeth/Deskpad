@@ -225,7 +225,7 @@ static void fill_terminal(void)
 	char chosen[256];
 	mime_terminal_id(chosen, sizeof chosen);
 	const char *names[MAX_CHOICES];
-	names[c] = _("Automatic ($TERMINAL, or xterm)");
+	names[c] = _("Automatic ($TERMINAL, or Command Prompt)");
 	choice_id[NKINDS][c++] = "";
 	for (int i = 0; i < n && c < MAX_CHOICES; i++) {
 		const char *cats = apps[i]->categories;

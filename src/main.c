@@ -64,7 +64,7 @@ void workarea(int *x, int *y, int *w, int *h)
 	}
 }
 
-const char *terminal_command(void)   /* (the one chosen in Folder Options > Default Programs, else $TERMINAL or xterm) */
+const char *terminal_command(void)   /* (the one chosen in Folder Options > Default Programs, else $TERMINAL or Command Prompt) */
 {
 	static char cmd[1024];
 	mime_terminal(cmd, sizeof cmd);
@@ -591,6 +591,12 @@ static void hotkey_do(const HotKey *h, unsigned mods)
 		break;
 	case HK_RECORD: spawn("exec deskpad-screenrec --record"); break;
 	case HK_RECORD_PAUSE: spawn("exec deskpad-screenrec --pause"); break;
+	case HK_TERMINAL: {   /* (the terminal chosen in Folder Options; Command Prompt unless another was) */
+		char cmd[1100];
+		snprintf(cmd, sizeof cmd, "exec %s", terminal_command());
+		spawn(cmd);
+		break;
+	}
 	case HK_PLAY_PAUSE: media_key("play-pause"); break;
 	case HK_STOP: media_key("stop"); break;
 	case HK_PREVIOUS: media_key("previous"); break;
