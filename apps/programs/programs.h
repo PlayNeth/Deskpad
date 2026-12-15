@@ -58,6 +58,11 @@ const char *pkgdb_helper(void);                   /* deskpad-packages-helper's p
 int pkgdb_orphans(char ***out);                   /* pacman -Qdtq: unused dependencies; caller frees each & array */
 void pkgdb_pacman_cache_dir(char *out, size_t n);
 void pkgdb_yay_cache_dir(char *out, size_t n);
+/* a check for updates just made (what the repositories' check and the AUR's said), kept for half an hour so the
+   tray icon's check serves the window opened after it, and the window's the tray's: saved, and read back (1; the
+   two texts malloc'd) while it's still good: recent, and no package installed or removed since */
+void pkgdb_updates_save(const char *repo, const char *aur);
+int pkgdb_updates_load(char **repo, char **aur, time_t *when);
 long long pkgdb_dir_size(const char *dir);        /* total bytes in dir, recursively (-1 if missing) */
 int pkgdb_clean_yay_cache(void);                  /* removes AUR build cache contents under yay's cache dir */
 

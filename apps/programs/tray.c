@@ -220,6 +220,8 @@ static void save_last_check(time_t when)
 	config_free(c);
 }
 
+static char *repo_text;   /* (what the repositories' check said, kept until the AUR's is in) */
+
 static void aur_done(int ok, const char *out, void *arg)
 {
 	(void)arg;
@@ -246,6 +248,7 @@ static void aur_done(int ok, const char *out, void *arg)
 			tip_show_text(_("Couldn't check for updates."), 5000);
 		return;
 	}
+	pkgdb_updates_save(repo_text ? repo_text : "", out);   /* (the window, opened soon, needn't check again) */
 	pkgdb_parse_updates(out, &tnext, "aur");
 	pkgs_free(&tpkgs);
 	tpkgs = tnext;
@@ -284,6 +287,8 @@ static void repo_done(int ok, const char *out, void *arg)
 		return;
 	}
 	pkgdb_parse_updates(out, &tnext, "");
+	free(repo_text);
+	repo_text = strdup(out ? out : "");
 	if (pkgdb_has("yay")) {
 		char **argv = calloc(3, sizeof *argv);
 		if (argv) {

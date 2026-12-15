@@ -924,6 +924,29 @@ static int has_text(const char *s)
 	return 0;
 }
 
+static char *repo_said;   /* (the repositories' check, kept until the AUR's is in) */
+
+/* a check made within the last half hour (the tray icon's, or this window's last time) with no package changed
+ * since: its answer shown, without checking again. 1 when there was one. */
+static int use_recent_check(void)
+{
+	char *repo, *aur;
+	time_t when;
+	if (check_job || run_busy() || !pkgdb_updates_load(&repo, &aur, &when))
+		return 0;
+	pkgs_free(&updates);
+	pkgdb_parse_updates(repo, &updates, "");
+	int before = updates.n;
+	pkgdb_parse_updates(aur, &updates, "aur");
+	upd_aur = updates.n - before;
+	upd_failed = 0;
+	upd_checked = 1;
+	upd_when = when;
+	free(repo), free(aur);
+	upd_show();
+	return 1;
+}
+
 static void aur_checked(int ok, const char *out, void *arg)
 {
 	(void)arg;
@@ -931,6 +954,8 @@ static void aur_checked(int ok, const char *out, void *arg)
 	int aur_ok = ok || (st == 1 && !has_text(out));
 	if (!aur_ok)
 		upd_failed = 1;
+	if (!upd_failed)
+		pkgdb_updates_save(repo_said ? repo_said : "", out);
 	check_job = NULL;
 	int before = updates.n;
 	if (aur_ok)
@@ -951,6 +976,8 @@ static void repo_checked(int ok, const char *out, void *arg)
 	pkgs_free(&updates);
 	if (!upd_failed)
 		pkgdb_parse_updates(out, &updates, "");
+	free(repo_said);
+	repo_said = strdup(out ? out : "");
 	upd_aur = 0;
 	if (pkgdb_has("yay")) {
 		char **argv = calloc(3, sizeof *argv);
@@ -1328,7 +1355,7 @@ static void show_page(int p)
 		}
 		break;
 	case P_UPDATES:
-		if (!upd_checked && !check_job)
+		if (!upd_checked && !check_job && !use_recent_check())
 			check_updates();
 		if (!news_done_flag)
 			refresh_news();

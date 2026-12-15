@@ -669,6 +669,71 @@ void pkgdb_yay_cache_dir(char *out, size_t n)
 	snprintf(out, n, "%s/.cache/yay", h && *h ? h : "/tmp");
 }
 
+static void updates_file(char *out, size_t n)
+{
+	const char *xc = getenv("XDG_CACHE_HOME"), *h = getenv("HOME");
+	char dir[PATH_MAX], cache[PATH_MAX - 16];
+	if (xc && *xc)
+		snprintf(cache, sizeof cache, "%s", xc);
+	else
+		snprintf(cache, sizeof cache, "%s/.cache", h && *h ? h : "/tmp");
+	snprintf(dir, sizeof dir, "%s/deskpad", cache);
+	mkdir(cache, 0700);   /* (a new account's home may not have it yet) */
+	mkdir(dir, 0700);
+	snprintf(out, n, "%s/updates-check", dir);
+}
+
+#define AUR_MARK "\n== aur ==\n"
+
+void pkgdb_updates_save(const char *repo, const char *aur)
+{
+	char path[PATH_MAX + 32], tmp[PATH_MAX + 40];
+	updates_file(path, sizeof path);
+	snprintf(tmp, sizeof tmp, "%s.new", path);
+	FILE *f = fopen(tmp, "w");
+	if (!f)
+		return;
+	fprintf(f, "%lld\n%s" AUR_MARK "%s", (long long)time(NULL), repo ? repo : "", aur ? aur : "");
+	if (fclose(f) == 0)
+		rename(tmp, path);
+	else
+		remove(tmp);
+}
+
+int pkgdb_updates_load(char **repo, char **aur, time_t *when)
+{
+	char path[PATH_MAX + 32];
+	struct stat st, db;
+	updates_file(path, sizeof path);
+	FILE *f = fopen(path, "r");
+	if (!f)
+		return 0;
+	char *text = NULL;
+	long long at = 0;
+	int ok = fstat(fileno(f), &st) == 0 && st.st_size > 0 && st.st_size < (4 << 20) && (text = malloc((size_t)st.st_size + 1)) &&
+	         fread(text, 1, (size_t)st.st_size, f) == (size_t)st.st_size;
+	fclose(f);
+	char *nl = ok ? (text[st.st_size] = 0, strchr(text, '\n')) : NULL, *mark = nl ? strstr(nl, AUR_MARK) : NULL;
+	time_t now = time(NULL);
+	if (mark)
+		at = atoll(text);
+	/* (half an hour at most, and nothing installed or removed since: pacman's own record says) */
+	if (!mark || at > now || now - at > 30 * 60 || (stat("/var/lib/pacman/local", &db) == 0 && db.st_mtime > at)) {
+		free(text);
+		return 0;
+	}
+	*mark = 0;
+	*repo = strdup(nl + 1);
+	*aur = strdup(mark + strlen(AUR_MARK));
+	*when = (time_t)at;
+	free(text);
+	if (!*repo || !*aur) {
+		free(*repo), free(*aur);
+		return 0;
+	}
+	return 1;
+}
+
 static long long dir_size_rec(const char *dir, int depth)
 {
 	if (depth > 16)
