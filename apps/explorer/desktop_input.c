@@ -25,7 +25,7 @@ static int ntmpl;
 
 enum {
 	M_OPEN = 1, M_EXPLORE, M_OPENWITH, M_CUT, M_COPY, M_COPY_PATH, M_LINK, M_DELETE, M_RENAME, M_PROPS, M_EMPTY,
-	M_BY_NAME, M_BY_TYPE, M_BY_SIZE, M_BY_DATE, M_AUTO, M_GRID, M_LINEUP, M_SHOW, M_REFRESH, M_PASTE, M_PASTE_LINK,
+	M_BY_NAME, M_BY_TYPE, M_BY_SIZE, M_BY_DATE, M_AUTO, M_GRID, M_LINEUP, M_SHOW, M_REFRESH, M_PASTE, M_PASTE_LINK, M_UNDO_LAST,
 	M_NEW_FOLDER, M_NEW_SHORTCUT, M_NEW_TEXT, M_DESK_PROPS, M_EXTRACT_HERE, M_EXTRACT_TO, M_ARCHIVE, M_SCAN, M_TEMPLATE = 100
 };
 
@@ -191,6 +191,7 @@ static void chosen(UiWindow *uw, int id)
 		desk_reload();
 		break;
 	case M_REFRESH: desk_reload(); break;
+	case M_UNDO_LAST: undo_do(); break;
 	case M_PASTE: desk_paste(0, desk_new_x, desk_new_y); break;
 	case M_PASTE_LINK: desk_paste(1, desk_new_x, desk_new_y); break;
 	case M_NEW_FOLDER: desk_new_folder(); break;
@@ -235,6 +236,8 @@ static void desktop_menu(int x_root, int y_root)
 	m[n++] = (UiMenuItem){.label = _("Line Up Icons"), .id = M_LINEUP, .disabled = desk_cfg.auto_arrange || !desk_cfg.icons};
 	m[n++] = (UiMenuItem){.label = _("Refresh"), .id = M_REFRESH};
 	m[n++] = (UiMenuItem){.separator = 1};
+	if (undo_label())
+		m[n++] = (UiMenuItem){.label = undo_label(), .id = M_UNDO_LAST};
 	m[n++] = (UiMenuItem){.label = _("Paste"), .id = M_PASTE, .disabled = !paste_ok};
 	m[n++] = (UiMenuItem){.label = _("Paste Shortcut"), .id = M_PASTE_LINK, .disabled = !paste_ok};
 	m[n++] = (UiMenuItem){.separator = 1};
@@ -370,8 +373,14 @@ static int drop_files(char **paths, int n, const char *dir, int move)
 	desk_drop_target = -1;
 	if (!strcmp(dir, "trash:")) {
 		int failed = 0;
-		for (int i = 0; i < n; i++)
-			failed |= fs_trash(paths[i]) != 0;
+		undo_begin(UNDO_DELETE);
+		for (int i = 0; i < n; i++) {
+			int went = fs_trash(paths[i]) == 0;
+			if (went)
+				undo_add(paths[i], fs_last_trashed());
+			failed |= !went;
+		}
+		undo_end();
 		if (failed)
 			ui_message(_("Desktop"), _("Some of the files couldn't be moved to the Recycle Bin."));
 		else
@@ -397,7 +406,11 @@ static int drop_files(char **paths, int n, const char *dir, int move)
 	}
 	if (!strcmp(dir, desk_dir))
 		desk_remember_place(paths, n, last_drop_x, last_drop_y);
-	return xfer_start(paths, n, dir, move, 0, desk_xfer_after) == 0 ? 0 : -1;
+	undo_transfer(paths, n, dir, move);
+	if (xfer_start(paths, n, dir, move, 0, desk_xfer_after) == 0)
+		return 0;
+	undo_transfer_done();
+	return -1;
 }
 
 static int drop_over_at(int x, int y, char *dir, size_t n)
@@ -617,6 +630,10 @@ int desk_on_key(UiWindow *uw, KeySym sym, unsigned state)
 		}
 		if (ctrl && (sym == XK_v || sym == XK_V)) {
 			desk_paste(0, -1, -1);
+			return 1;
+		}
+		if (ctrl && (sym == XK_z || sym == XK_Z)) {
+			undo_do();
 			return 1;
 		}
 		/* (a letter: the next icon whose name starts with what's been typed in the last second) */

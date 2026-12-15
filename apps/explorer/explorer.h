@@ -195,4 +195,16 @@ void file_glyph(int kind, Drawable d, int x, int y, int size);
 int network_mount_uri(const char *uri, char *mount_out, size_t mount_n, char *err, size_t errn);
 void network_open_dialog(UiWindow *owner, void (*on_mounted)(const char *path));
 
+/* undo.c */
+enum { UNDO_RENAME, UNDO_MOVE, UNDO_COPY, UNDO_DELETE, UNDO_NEW };
+void undo_begin(int kind);
+void undo_add(const char *from, const char *to);
+void undo_end(void);
+void undo_note(int kind, const char *from, const char *to);
+void undo_transfer(char **paths, int n, const char *dir, int move);
+void undo_transfer_done(void);
+const char *undo_label(void);
+extern void (*undo_reload)(void);
+void undo_do(void);
+
 #endif

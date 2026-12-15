@@ -486,6 +486,7 @@ static void ignore_close(UiWindow *uw)
 int desktop_main(void)
 {
 	desk_dpy = ui_display();
+	undo_reload = desk_reload;
 	desk_root = DefaultRootWindow(desk_dpy);
 	desk_a_me = XInternAtom(desk_dpy, "_DESKPAD_DESKTOP", False);
 	if (XGetSelectionOwner(desk_dpy, desk_a_me) != None)

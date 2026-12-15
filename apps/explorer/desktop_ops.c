@@ -79,8 +79,14 @@ static void deleted(int yes, void *arg)
 {
 	(void)arg;
 	int failed = 0;
-	for (int i = 0; yes && i < del_n; i++)
-		failed |= (del_forever ? fs_delete(del_paths[i]) : fs_trash(del_paths[i])) != 0;
+	undo_begin(UNDO_DELETE);
+	for (int i = 0; yes && i < del_n; i++) {
+		int went = (del_forever ? fs_delete(del_paths[i]) : fs_trash(del_paths[i])) == 0;
+		if (went && !del_forever)
+			undo_add(del_paths[i], fs_last_trashed());
+		failed |= !went;
+	}
+	undo_end();
 	if (yes && !del_forever && del_n)
 		sound_event("recycle");
 	xsel_free_paths(del_paths, del_n);
@@ -156,6 +162,7 @@ void desk_remember_place(char **paths, int n, int x, int y)
 void desk_xfer_after(int ok)
 {
 	(void)ok;
+	undo_transfer_done();
 	desk_reload();
 }
 
@@ -195,8 +202,11 @@ static void got_clipboard(char **paths, int n, int cut)
 	}
 	if (desk_paste_x >= 0)
 		desk_remember_place(paths, n, desk_paste_x + CELL_W / 2, desk_paste_y + ICON / 2);
-	if (xfer_start(paths, n, desk_dir, cut, cut, desk_xfer_after) != 0)
+	undo_transfer(paths, n, desk_dir, cut);
+	if (xfer_start(paths, n, desk_dir, cut, cut, desk_xfer_after) != 0) {
+		undo_transfer_done();
 		ui_message(_("Desktop"), _("The files couldn't be pasted."));
+	}
 }
 
 void desk_paste(int links, int x, int y)
@@ -293,8 +303,10 @@ void desk_end_rename(int commit)
 			ui_message(_("Rename"), _("There is already a file by that name."));
 		else if (rename(from, to) != 0)
 			ui_message(_("Rename"), _("The file couldn't be renamed."));
-		else
+		else {
+			undo_note(UNDO_RENAME, from, to);
 			snprintf(it->name, sizeof it->name, "%s", want);   /* (its place goes with it) */
+		}
 		desk_save_positions();
 		desk_reload();
 	}
@@ -387,6 +399,7 @@ void desk_new_folder(void)
 		ui_message(_("Desktop"), msg);
 		return;
 	}
+	undo_note(UNDO_NEW, NULL, p);
 	place_new(name);
 }
 
@@ -404,6 +417,9 @@ void desk_new_file(const char *tmpl)
 		ui_message(_("Desktop"), msg);
 		return;
 	}
+	char made[PATH_MAX + NAME_MAX + 2];
+	snprintf(made, sizeof made, "%s/%s", desk_dir, name);
+	undo_note(UNDO_NEW, NULL, made);
 	place_new(name);
 }
 

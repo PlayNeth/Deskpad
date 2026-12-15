@@ -144,16 +144,6 @@ extern int default_view, default_sort, default_desc;
 void views_recall(const char *dir);
 void views_store(const char *dir);
 
-/* undo.c */
-enum { UNDO_RENAME, UNDO_MOVE, UNDO_COPY, UNDO_DELETE, UNDO_NEW };
-void undo_begin(int kind);
-void undo_add(const char *from, const char *to);
-void undo_end(void);
-void undo_note(int kind, const char *from, const char *to);
-void undo_transfer(char **paths, int n, const char *dir, int move);
-void undo_transfer_done(void);
-const char *undo_label(void);
-void undo_do(void);
 void new_folder(void);
 void new_file(const char *tmpl);
 int new_menu(void);

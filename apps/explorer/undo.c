@@ -2,7 +2,8 @@
  * a rename (the old name again), a move (back where the files were), a copy (the copies to the Trash), a delete
  * (out of the Trash, back where they were) and a new folder or file (to the Trash). Only what can be taken back
  * exactly is kept: files copied or moved over others, or given another name on the way because theirs was taken,
- * aren't. Deleting for good can't be undone, as it says. */
+ * aren't. Deleting for good can't be undone, as it says. The desktop keeps its own the same way (it's a program
+ * of its own: what's done in a window is undone there, what's done on the desktop, on the desktop). */
 #define _GNU_SOURCE
 #include "explorer.h"
 #include "i18n.h"
@@ -22,6 +23,8 @@ typedef struct {
 	int kind, n;
 	char **from, **to;   /* each file: where it was (NULL: it wasn't), where it is */
 } Undo;
+
+void (*undo_reload)(void);   /* what shows the files again after (the desktop's own; NULL: the window's) */
 
 static Undo stack[MAX_UNDO], open_;
 static int depth, building;
@@ -161,7 +164,10 @@ void undo_do(void)
 		}
 	}
 	drop(&u);
-	load(1);
+	if (undo_reload)
+		undo_reload();
+	else
+		load(1);
 	if (failed)
 		ui_message(_("Explorer"), _("Some of it couldn't be undone: a file has been moved or changed since, or "
 		                            "another has taken its place."));
