@@ -22,6 +22,19 @@ int utf8_put(uint32_t c, char *out)
 	return 4;
 }
 
+/* the character at *p (which moves past it): U+FFFD for bytes that aren't one, or aren't one a document holds */
+uint32_t utf8_get(const unsigned char **p, const unsigned char *e)
+{
+	uint32_t c = *(*p)++;
+	int more = c >= 0xf0 ? 3 : c >= 0xe0 ? 2 : c >= 0xc0 ? 1 : 0;
+	if (!more)
+		return c < 0x80 && c ? c : 0xfffd;
+	c &= 0x3fu >> more;
+	for (; more && *p < e && (**p & 0xc0) == 0x80; more--)
+		c = c << 6 | (*(*p)++ & 0x3f);
+	return more || c < 0x80 || c > 0x10ffff || (c >= 0xd800 && c < 0xe000) ? 0xfffd : c;
+}
+
 static char *slurp(const char *path, size_t *len)
 {
 	FILE *f = fopen(path, "rb");
@@ -52,6 +65,8 @@ static void out_ch(Out *o, uint32_t cp, int style, int para)
 		if (!o->ch)
 			abort();
 	}
+	if (!cp || cp > 0x10ffff || (cp >= 0xd800 && cp < 0xe000))   /* (not a character: shown as one that isn't) */
+		cp = 0xfffd;
 	o->ch[o->n++] = (Ch){cp, (uint16_t)style, (uint8_t)para};
 }
 
@@ -77,19 +92,9 @@ int txt_load(Doc *d, const char *path)
 	int st = doc_style(d, &mono);
 	Out o = {0};
 	for (const unsigned char *p = (const unsigned char *)t, *e = p + len; p < e;) {
-		uint32_t c = *p++;
-		int more = c >= 0xf0 ? 3 : c >= 0xe0 ? 2 : c >= 0xc0 ? 1 : 0;
-		if (more) {
-			c &= 0x3f >> more;
-			for (; more && p < e && (*p & 0xc0) == 0x80; more--)
-				c = c << 6 | (*p++ & 0x3f);
-			if (more)
-				c = 0xfffd;
-		} else if (c >= 0x80)
-			c = 0xfffd;
-		if (c == '\r')
-			continue;
-		out_ch(&o, c, st, P_LEFT);
+		uint32_t c = utf8_get(&p, e);
+		if (c != '\r')
+			out_ch(&o, c, st, P_LEFT);
 	}
 	free(t);
 	out_done(d, &o, st, P_LEFT);
@@ -105,7 +110,8 @@ int txt_save(const Doc *d, const char *path)
 		char u[4];
 		fwrite(u, 1, (size_t)utf8_put(d->ch[i].cp, u), f);
 	}
-	return fclose(f) == 0 ? 0 : -1;
+	int bad = ferror(f);
+	return fclose(f) == 0 && !bad ? 0 : -1;
 }
 
 /* ----- writing ----- */
@@ -180,7 +186,8 @@ int rtf_save(const Doc *d, const char *path)
 	}
 	fputs("}\n", f);
 	free(font_of), free(col_of);
-	return fclose(f) == 0 ? 0 : -1;
+	int bad = ferror(f);
+	return fclose(f) == 0 && !bad ? 0 : -1;
 }
 
 /* ----- reading ----- */
@@ -222,7 +229,8 @@ int rtf_load(Doc *d, const char *path)
 #define STYLE() \
 	do { \
 		if (style_stale) { \
-			Style y = {"Liberation Serif", s->half_points / 2 > 0 ? s->half_points / 2 : 12, s->flags, \
+			int pt = s->half_points / 2; \
+			Style y = {"Liberation Serif", pt < 1 ? 12 : pt > 400 ? 400 : pt, s->flags, \
 			           s->color > 0 && s->color < ncolors ? colors[s->color] : 0}; \
 			int want = s->font >= 0 ? s->font : deff; \
 			for (int k = 0; k < nfonts; k++) \
@@ -232,6 +240,18 @@ int rtf_load(Doc *d, const char *path)
 			style_stale = 0; \
 		} \
 	} while (0)
+/* (a font's entry ends, at its ';' or its '}': the name gathered is that font's) */
+#define FONT_DONE() \
+	do { \
+		char *name = fname; \
+		while (*name == ' ') \
+			name++; \
+		if (*name && nfonts < MAX_FONTS && cur_font >= 0) { \
+			snprintf(fonts[nfonts], sizeof fonts[0], "%s", name); \
+			font_no[nfonts++] = cur_font; \
+		} \
+		*fname = 0; \
+	} while (0)
 #define TEXT(c) \
 	do { \
 		if (skip_chars) \
@@ -239,8 +259,12 @@ int rtf_load(Doc *d, const char *path)
 		else if (s->dest == D_TEXT) { \
 			STYLE(); \
 			out_ch(&o, (c), style, para); \
-		} else if (s->dest == D_FONTS && (c) != ';' && strlen(fname) < sizeof fname - 5) \
-			fname[strlen(fname) + utf8_put((c), fname + strlen(fname))] = 0; \
+		} else if (s->dest == D_FONTS && (c) == ';') \
+			FONT_DONE(); \
+		else if (s->dest == D_FONTS && strlen(fname) < sizeof fname - 5) { \
+			size_t at = strlen(fname); \
+			fname[at + (size_t)utf8_put((c), fname + at)] = 0; \
+		} \
 	} while (0)
 	for (const char *p = t, *e = t + len; p < e;) {
 		unsigned char c = (unsigned char)*p++;
@@ -250,14 +274,8 @@ int rtf_load(Doc *d, const char *path)
 			depth++;
 			skip_chars = 0;
 		} else if (c == '}') {
-			if (s->dest == D_FONTS && *fname && nfonts < MAX_FONTS && cur_font >= 0) {   /* (a font's entry ends) */
-				char *name = fname;
-				while (*name == ' ')
-					name++;
-				snprintf(fonts[nfonts], sizeof fonts[0], "%s", name);
-				font_no[nfonts++] = cur_font;
-			}
-			*fname = 0;
+			if (s->dest == D_FONTS)   /* (not a group inside an entry that's passed over: the name goes on after it) */
+				FONT_DONE();
 			if (depth <= MAX_DEPTH - 1 && s > st)
 				s--;
 			if (depth > 0)
@@ -352,12 +370,12 @@ int rtf_load(Doc *d, const char *path)
 					para = (para & ~P_ALIGN) | P_CENTER;
 				else if (W("qr"))
 					para = (para & ~P_ALIGN) | P_RIGHT;
-				else if (W("par") || W("line") || W("sect") || W("page")) {
+				else if (W("par") || W("line") || W("sect") || W("page") || W("row")) {
 					if (s->dest == D_TEXT) {
 						STYLE();
 						out_ch(&o, '\n', style, para);   /* (the next is set the same, until \pard says otherwise) */
 					}
-				} else if (W("tab"))
+				} else if (W("tab") || W("cell"))   /* (a table's text is kept: its cells a tab apart, a row a line) */
 					TEXT('\t');
 				else if (W("uc"))
 					s->uc = num;
@@ -399,6 +417,7 @@ int rtf_load(Doc *d, const char *path)
 			TEXT(c >= 0x80 && c < 0xa0 ? cp1252[c - 0x80] : c);
 	}
 #undef TEXT
+#undef FONT_DONE
 	STYLE();
 #undef STYLE
 	free(t);

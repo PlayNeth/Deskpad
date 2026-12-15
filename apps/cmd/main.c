@@ -24,6 +24,8 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <fontconfig/fontconfig.h>
+#include <limits.h>
+#include <poll.h>
 #include <pty.h>
 #include <pwd.h>
 #include <signal.h>
@@ -143,6 +145,8 @@ static void open_font(void)
 	asc = font_ascent(f);
 	if (cw < 1)
 		cw = 1;
+	if (ch < 1)
+		ch = 1;
 }
 
 /* the window's sizes told to the window manager: whole cells, never fewer than a few */
@@ -161,14 +165,42 @@ static void size_hints(void)
 
 /* ----- the program at the other end ----- */
 
+static int feeding;   /* (what the program wrote is being read into the terminal: not read again from inside that) */
+
+static void feed(const char *s, size_t n)
+{
+	feeding = 1;
+	term_feed(term, s, n);
+	feeding = 0;
+}
+
+/* Written to the program. When it isn't taking any (a large paste into an editor that's busy drawing what it has
+ * so far), what it has written is read meanwhile: it may be waiting for us to, and each would wait on the other
+ * for good. */
 static void to_child(const char *s, size_t n)
 {
 	while (n > 0 && master >= 0) {
 		ssize_t k = write(master, s, n);
-		if (k < 0 && errno != EINTR && errno != EAGAIN)
-			return;
-		if (k > 0)
+		if (k > 0) {
 			s += k, n -= (size_t)k;
+			continue;
+		}
+		if (k < 0 && errno == EINTR)
+			continue;
+		if (k < 0 && errno != EAGAIN)
+			return;
+		struct pollfd pf = {master, (short)(POLLOUT | (feeding ? 0 : POLLIN)), 0};
+		if (poll(&pf, 1, feeding ? 200 : 2000) <= 0 || (pf.revents & (POLLERR | POLLNVAL)))
+			return;   /* (it takes nothing and says nothing: given up on) */
+		if (pf.revents & POLLIN) {
+			char buf[16384];
+			ssize_t got = read(master, buf, sizeof buf);
+			if (got > 0)
+				feed(buf, (size_t)got);
+			else if (got == 0 || (errno != EINTR && errno != EAGAIN))
+				return;   /* (it's gone: on_output finds that out and closes the window) */
+		} else if (pf.revents & POLLHUP)
+			return;
 	}
 }
 
@@ -227,7 +259,7 @@ static void on_output(void *arg)
 		ui_quit();
 		return;
 	}
-	term_feed(term, buf, (size_t)n);
+	feed(buf, (size_t)n);
 	const char *title = term_title(term);
 	if (title)
 		set_title(title);
@@ -264,6 +296,7 @@ static int start_child(char **command, const char *dir)
 		_exit(127);
 	}
 	fcntl(master, F_SETFD, FD_CLOEXEC);
+	fcntl(master, F_SETFL, fcntl(master, F_GETFL) | O_NONBLOCK);   /* (see to_child) */
 	ui_watch(master, on_output, NULL);
 	return 1;
 }
@@ -452,7 +485,7 @@ static char *selection_text(void)
 	if (!out)
 		return NULL;
 	for (long ln = la; ln <= lb; ln++) {
-		int n, from = ln == la ? ca : 0, to = ln == lb ? cb : term_cols(term) - 1;
+		int n, from = ln == la ? ca : 0, to = ln == lb ? cb : INT_MAX;   /* (a whole line: all it has) */
 		const Cell *l = term_line(term, ln, &n);
 		if (to >= n)
 			to = n - 1;
@@ -661,7 +694,7 @@ static int event(Widget *w, XEvent *e)
 		}
 		return 1;
 	}
-	if (e->type == ButtonRelease) {
+	if (e->type == ButtonRelease && e->xbutton.button == Button1) {
 		if (bar_held) {
 			ui_bar_release(&bar);
 			bar_held = 0;
@@ -671,7 +704,7 @@ static int event(Widget *w, XEvent *e)
 		sel.dragging = 0;
 		return 1;
 	}
-	return 0;
+	return e->type == ButtonRelease;
 }
 
 /* ----- the keyboard ----- */

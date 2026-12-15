@@ -209,6 +209,7 @@ static char *lowered(const char *s)
 /* ----- the topic shown ----- */
 
 static const RGB LINK = {0, 0, 192};
+static int sight_top, sight_bottom;   /* (the part of the window the topic shows in: what's outside it isn't drawn) */
 
 /* text drawn from (x, y) wrapped at w pixels; where the next line would begin. With s NULL only measured. */
 static int wrapped(Surface *s, BFont *f, RGB c, int x, int y, int w, const char *t)
@@ -227,7 +228,7 @@ static int wrapped(Surface *s, BFont *f, RGB c, int x, int y, int w, const char 
 				break;
 			end = sp + 1;
 		}
-		if (s)
+		if (s && y + lh > sight_top && y < sight_bottom)
 			font_draw(f, s, x, y + font_ascent(f), c, line, (int)(fit - line));
 		y += lh;
 		line = fit;
@@ -315,9 +316,13 @@ static void view_draw(Widget *w, Surface *s)
 	bevel(s->pm, w->x, w->y, w->w, w->h, BEVEL_SUNKEN);
 	if (cur < 0)
 		return;
-	int total = page(NULL, 0, 0, vw);
+	/* (how tall the topic is at this width: measured once, not at each step of a scroll) */
+	static int measured = -1, measured_w, total;
+	if (measured != cur || measured_w != vw)
+		total = page(NULL, 0, 0, vw), measured = cur, measured_w = vw;
 	bar.vis = w->h - 4, bar.total = total, bar.line = 24;
 	ui_bar_clamp(&bar);
+	sight_top = w->y + 2, sight_bottom = w->y + w->h - 2;
 	draw_clip(s, w->x + 2, w->y + 2, vw, w->h - 4);
 	page(s, w->x + 2, w->y + 2 - bar.first, vw);
 	draw_unclip(s);
@@ -393,7 +398,7 @@ static int view_event(Widget *w, XEvent *e)
 			}
 	} else if (e->type == MotionNotify && on_bar)
 		ui_bar_motion(&bar, e->xmotion.y - w->y - 2);
-	else if (e->type == ButtonRelease && on_bar)
+	else if (e->type == ButtonRelease && e->xbutton.button == Button1 && on_bar)
 		ui_bar_release(&bar), on_bar = 0;
 	return 1;
 }
@@ -469,13 +474,13 @@ static void fill_index(void)
 {
 	const char *items[MAX_WORDS];
 	static char rows[MAX_WORDS][200];
+	static char *low[MAX_WORDS];   /* (each word in lower case: made once, looked through at every letter typed) */
 	char *want = lowered(index_e->text);
 	nindex = 0;
 	for (int i = 0; i < nwords; i++) {
-		char *have = lowered(words[i].word);
-		int hit = !want || !*want || (have && strstr(have, want));
-		free(have);
-		if (!hit)
+		if (!low[i])
+			low[i] = lowered(words[i].word);
+		if (want && *want && !(low[i] && strstr(low[i], want)))
 			continue;
 		/* (a word two topics are under: each says which) */
 		int twin = (i > 0 && !strcasecmp(words[i - 1].word, words[i].word)) ||

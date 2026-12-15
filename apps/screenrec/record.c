@@ -378,14 +378,20 @@ static void part_ended(void)
 	int status = reap(), mine = asked;
 	struct stat st;
 	int there = stat(rec.path, &st) == 0 && st.st_size > 0;
+	/* (stopped by us, ffmpeg ends with 255 and a file that's in order) */
+	int whole = mine || (WIFEXITED(status) && WEXITSTATUS(status) == 0);
 	asked = held = 0;
 	if (began)
 		before_s += (long)(time(NULL) - began), began = 0;
-	/* (stopped by us, ffmpeg ends with 255 and a file that's in order) */
-	if (there && (mine || (WIFEXITED(status) && WEXITSTATUS(status) == 0)) && keep_part(rec.path)) {
+	/* (given up by itself part of the way, the disk full, say: what it had written is kept all the same, and what
+	   it said is told. Given up before it wrote anything, there's nothing to keep) */
+	if (there && (whole || out_bytes > 0) && keep_part(rec.path)) {
 		before_bytes += st.st_size;
 		out_bytes = 0;
-		if (state == REC_PAUSING) {
+		if (!whole)
+			snprintf(failure, sizeof failure, "%s\n\n%s", _("The recording stopped before it was told to."),
+			         *errors ? errors : _("FFmpeg ended without saying why."));
+		else if (state == REC_PAUSING) {
 			set_state(REC_PAUSED);
 			return;
 		}

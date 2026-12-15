@@ -154,6 +154,8 @@ static void trial(int enc, const char *device)
 		int null = open("/dev/null", O_RDWR);
 		if (null >= 0)
 			dup2(null, 0), dup2(null, 1), dup2(null, 2);
+		if (null > 2)
+			close(null);
 		if (e->family == F_VAAPI)
 			execlp("ffmpeg", "ffmpeg", "-nostdin", "-loglevel", "quiet", "-vaapi_device", device, "-f", "lavfi", "-i",
 			       "color=black:s=320x240:r=5", "-frames:v", "2", "-vf", "format=nv12,hwupload", "-c:v", e->id, "-f",

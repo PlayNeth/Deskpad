@@ -104,7 +104,7 @@ static void gather(void)
 static void fill_list(void)
 {
 	const char **items = calloc((size_t)nfonts + 1, sizeof *items), **icons = calloc((size_t)nfonts + 1, sizeof *icons);
-	char (*rows)[PATH_MAX + 300] = calloc((size_t)nfonts + 1, sizeof *rows);
+	char (*rows)[640] = calloc((size_t)nfonts + 1, sizeof *rows);   /* (a name, a file's name, a size, whose) */
 	if (!items || !icons || !rows) {
 		free(items), free(icons), free(rows);
 		return;
@@ -113,7 +113,7 @@ static void fill_list(void)
 		char size[32];
 		const char *base = strrchr(fonts[i].file, '/');
 		i18n_size(size, sizeof size, (unsigned long long)fonts[i].size);
-		snprintf(rows[i], sizeof rows[i], "%s\t%s\t%s\t%s", fonts[i].name, base ? base + 1 : fonts[i].file, size,
+		snprintf(rows[i], sizeof rows[i], "%s\t%.255s\t%s\t%.100s", fonts[i].name, base ? base + 1 : fonts[i].file, size,
 		         fonts[i].user ? _("Yours") : _("The system's"));
 		items[i] = rows[i];
 		icons[i] = "font-x-generic";
@@ -168,16 +168,25 @@ static void sfnt_name(FT_Face face, int id, char *out, size_t n)
 			if (pass == 0 && !(nm.platform_id == TT_PLATFORM_MICROSOFT && nm.language_id == 0x409))
 				continue;
 			size_t o = 0;
-			for (unsigned k = 0; k + (wide ? 1 : 0) < nm.string_len && o + 4 < n; k += wide ? 2 : 1) {
+			for (unsigned k = 0; k + (wide ? 1 : 0) < nm.string_len && o + 5 < n; k += wide ? 2 : 1) {
 				unsigned c = wide ? (unsigned)(nm.string[k] << 8 | nm.string[k + 1]) : nm.string[k];
-				if (c < 0x20)
+				if (c >= 0xd800 && c < 0xdc00 && k + 3 < nm.string_len) {   /* (UTF-16: a character in two halves) */
+					unsigned lo = (unsigned)(nm.string[k + 2] << 8 | nm.string[k + 3]);
+					if (lo >= 0xdc00 && lo < 0xe000)
+						c = 0x10000 + ((c - 0xd800) << 10) + (lo - 0xdc00), k += 2;
+				}
+				if (c < 0x20 || (c >= 0xd800 && c < 0xe000))
 					c = ' ';
 				if (c < 0x80)
 					out[o++] = (char)c;
 				else if (c < 0x800)
 					out[o++] = (char)(0xc0 | c >> 6), out[o++] = (char)(0x80 | (c & 0x3f));
-				else
+				else if (c < 0x10000)
 					out[o++] = (char)(0xe0 | c >> 12), out[o++] = (char)(0x80 | (c >> 6 & 0x3f)), out[o++] = (char)(0x80 | (c & 0x3f));
+				else {
+					out[o++] = (char)(0xf0 | c >> 18), out[o++] = (char)(0x80 | (c >> 12 & 0x3f));
+					out[o++] = (char)(0x80 | (c >> 6 & 0x3f)), out[o++] = (char)(0x80 | (c & 0x3f));
+				}
 			}
 			out[o] = 0;
 		}
@@ -295,7 +304,7 @@ static int viewer_event(Widget *w, XEvent *e)
 		ui_bar_press(&v->bar, e->xbutton.y - w->y, w->h);
 	} else if (e->type == MotionNotify && on_bar)
 		ui_bar_motion(&v->bar, e->xmotion.y - w->y);
-	else if (e->type == ButtonRelease && on_bar)
+	else if (e->type == ButtonRelease && e->xbutton.button == Button1 && on_bar)
 		ui_bar_release(&v->bar), on_bar = 0;
 	return 1;
 }

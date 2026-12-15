@@ -104,14 +104,14 @@ void doc_group(Doc *d)
 	d->group++;
 }
 
-void doc_replace(Doc *d, int pos, int del, const Ch *ins, int nins)
+int doc_replace(Doc *d, int pos, int del, const Ch *ins, int nins)
 {
 	if (pos < 0 || del < 0 || pos + del > d->n)
-		return;
+		return 0;
 	if (pos + del == d->n && !(nins && ins[nins - 1].cp == '\n'))
-		return;   /* (the last new line isn't taken out; it can be put back set otherwise) */
+		return 0;   /* (the last new line isn't taken out; it can be put back set otherwise) */
 	if (!del && !nins)
-		return;
+		return 0;
 	Edit *e = calloc(1, sizeof *e);
 	if (!e)
 		abort();
@@ -130,6 +130,7 @@ void doc_replace(Doc *d, int pos, int del, const Ch *ins, int nins)
 		d->nundo--;
 	}
 	splice(d, pos, del, ins, nins);
+	return 1;
 }
 
 /* one list's last group moved to the other, each change turned about */

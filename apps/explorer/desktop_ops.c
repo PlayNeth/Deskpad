@@ -79,14 +79,16 @@ static void deleted(int yes, void *arg)
 {
 	(void)arg;
 	int failed = 0;
-	undo_begin(UNDO_DELETE);
+	if (yes && !del_forever)
+		undo_begin(UNDO_DELETE);
 	for (int i = 0; yes && i < del_n; i++) {
 		int went = (del_forever ? fs_delete(del_paths[i]) : fs_trash(del_paths[i])) == 0;
 		if (went && !del_forever)
 			undo_add(del_paths[i], fs_last_trashed());
 		failed |= !went;
 	}
-	undo_end();
+	if (yes && !del_forever)
+		undo_end();
 	if (yes && !del_forever && del_n)
 		sound_event("recycle");
 	xsel_free_paths(del_paths, del_n);

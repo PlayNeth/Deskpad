@@ -751,7 +751,7 @@ void term_feed(Term *t, const char *s, size_t n)
 			if ((c & 0xc0) == 0x80) {
 				t->u = t->u << 6 | (c & 0x3f);
 				if (--t->u_left == 0)
-					put(t, t->u >= 0x80 && t->u < 0x110000 ? t->u : 0xfffd);
+					put(t, t->u >= 0x80 && t->u < 0x110000 && (t->u < 0xd800 || t->u > 0xdfff) ? t->u : 0xfffd);
 				continue;
 			}
 			t->u_left = 0;

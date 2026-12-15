@@ -13041,3 +13041,6 @@ msgstr "WordPad"
 
 msgid "WordPad\n\nA word processor for letters and notes, part of Deskpad."
 msgstr "WordPad\n\nUm processador de texto para cartas e anotações, parte do Deskpad."
+
+msgid "The recording stopped before it was told to."
+msgstr "A gravação parou antes da hora."

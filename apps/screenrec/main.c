@@ -1,9 +1,9 @@
 /* deskpad-screenrec: Screen Recorder. Records the screen (all of it, one monitor, a window's place or an area
  * drawn with the mouse) with the computer's sound and the microphone, through FFmpeg: x11grab and PulseAudio in,
  * the encoder chosen out. The video encoders are the software ones (x264, x265, SVT-AV1, libvpx) and the graphics
- * card's (VA-API, NVENC, Quick Sync, AMF, Vulkan Video), each with its rate control modes (CRF, CQP, ICQ, CBR, VBR), its quality or
- * its bit rate, its preset; the audio ones Opus, AAC, MP3, Vorbis, FLAC and PCM. While it records, a red dot sits
- * in the taskbar's tray: a click on it stops (record.c).
+ * card's (VA-API, NVENC, Quick Sync, AMF, Vulkan Video), each with its rate control modes (CRF, CQP, ICQ, CBR,
+ * VBR), its quality or its bit rate, its preset; the audio ones Opus, AAC, MP3, Vorbis, FLAC and PCM. While it
+ * records, a red dot sits in the taskbar's tray: a click on it stops (record.c).
  *
  * Deskpad's hot keys reach it by running it again: "deskpad-screenrec --show" (its window), "--bar" (the bar
  * shown over a game: overlay.c), "--record" (begin, or stop) and "--pause" (pause, or go on). The one that's
@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -55,6 +56,7 @@ static int visible;       /* the window has been shown (not when a hot key began
 static int by_key;        /* the last thing asked came by a hot key or the bar: what's said goes to a notification */
 static int trials_over;   /* it's known which encoders work */
 static int queued;        /* (a recording asked for before that: begun then) */
+static int leaving;       /* the window was closed on a recording: it goes when the file is whole */
 static Atom a_me, a_do;
 
 static void begin(int from);
@@ -443,6 +445,13 @@ void rec_changed(void)
 void rec_ended(const char *saved, const char *error)
 {
 	struct stat st;
+	int go = leaving && saved && !error;
+	leaving = 0;
+	if (go) {
+		save_settings();
+		ui_quit();
+		return;
+	}
 	if (saved && stat(saved, &st) == 0) {
 		char size[32], body[PATH_MAX + 64];
 		i18n_size(size, sizeof size, (unsigned long long)st.st_size);
@@ -656,11 +665,17 @@ static void show_clicked(Widget *w)
 	(void)w;
 	if (!*saved_path)
 		return;
-	if (fork() == 0) {   /* (the folder, the file selected in it) */
-		setsid();
-		execlp("deskpad-explorer", "deskpad-explorer", saved_path, (char *)NULL);
-		_exit(127);
+	pid_t p = fork();   /* (the folder, the file selected in it; a child's child, so none is left to be waited for) */
+	if (p == 0) {
+		if (fork() == 0) {
+			setsid();
+			execlp("deskpad-explorer", "deskpad-explorer", saved_path, (char *)NULL);
+			_exit(127);
+		}
+		_exit(0);
 	}
+	if (p > 0)
+		waitpid(p, NULL, 0);
 }
 
 static void folder_chosen(const char *path)
@@ -680,7 +695,10 @@ static void closing(UiWindow *uw)
 	if (rec_state() != REC_IDLE) {   /* (the recording is finished first: the window goes when the file is whole) */
 		by_key = 0;
 		rec_stop();
-		return;
+		if (rec_state() != REC_IDLE) {
+			leaving = 1;
+			return;
+		}
 	}
 	save_settings();
 	ui_close(uw);

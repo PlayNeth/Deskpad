@@ -690,12 +690,12 @@ Client *manage(Window w, const XWindowAttributes *wa)
 		set_wm_state(c, NormalState);
 	} else if (client_would_steal(c)) {
 		/* someone is typing in another program's window: this one opens under it, and its taskbar button lights up */
-		Client *typed_in = active;
+		Client *over = active;
 		XMapWindow(dpy, w);
 		XMapWindow(dpy, c->frame);
 		set_wm_state(c, NormalState);
 		client_raise(c);
-		client_raise(typed_in);
+		client_raise(over);
 		client_wants_attention(c, 1);
 	} else {
 		XMapWindow(dpy, w);
@@ -712,8 +712,15 @@ Client *manage(Window w, const XWindowAttributes *wa)
 	return c;
 }
 
+/* (typing isn't interrupted, further down: when a key was last pressed (ms), and in which window) */
+static long typed_at;
+static Client *typed_in;
+static int typed_ends;      /* (it was Enter or Escape: what comes next was probably asked for by it) */
+
 void unmanage(Client *c, int how)
 {
+	if (typed_in == c)
+		typed_in = NULL;
 	if (!c->dialog && !power_ending())
 		sound_event("close");
 	place_save(c);
@@ -763,9 +770,6 @@ void unmanage(Client *c, int how)
 
 /* ---- typing isn't interrupted ---- */
 
-static long typed_at;       /* when a key was last pressed (ms), and in which window */
-static Client *typed_in;
-static int typed_ends;      /* (it was Enter or Escape: what comes next was probably asked for by it) */
 
 static long focus_now_ms(void)
 {

@@ -32,7 +32,7 @@ void doc_free(Doc *d);
 int doc_style(Doc *d, const Style *s);   /* the style's number (made, when it's new) */
 /* `del` characters at pos taken out and `nins` put in, kept to be undone. Changes made without doc_group()
    between them are undone as one. */
-void doc_replace(Doc *d, int pos, int del, const Ch *ins, int nins);
+int doc_replace(Doc *d, int pos, int del, const Ch *ins, int nins);   /* (0: nothing was changed) */
 void doc_group(Doc *d);
 /* the last change taken back, or done again: where the caret goes, or -1 when there was nothing */
 int doc_undo(Doc *d);
@@ -45,5 +45,6 @@ int rtf_save(const Doc *d, const char *path);
 int txt_load(Doc *d, const char *path);
 int txt_save(const Doc *d, const char *path);
 int utf8_put(uint32_t c, char *out);
+uint32_t utf8_get(const unsigned char **p, const unsigned char *e);
 
 #endif

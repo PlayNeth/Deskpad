@@ -124,69 +124,156 @@ static void add_line(Line l)
 	lines[nlines++] = l;
 }
 
+/* a paragraph (it begins at ps, its new line is at pe) broken into lines that fit `width`, added to `lines`;
+ * y: where its first line goes, and then where the next paragraph's does */
+static void lay_paragraph(int ps, int pe, int width, int *y)
+{
+	int para = doc.ch[pe].para, indent = para & P_BULLET ? BULLET_W : 0, room = width - 2 * MARGIN - indent;
+	if (room < 40)
+		room = 40;
+	int at = ps, first = 1;
+	do {
+		/* as many words as fit, each measured once and added to what's before it; a word longer than the line is
+		   cut where it must be (and looked at five hundred characters at a time, not to measure all of a very
+		   long one for each of its lines) */
+		int end = at, w = 0;
+		while (end < pe) {
+			int next = end;
+			while (next < pe && doc.ch[next].cp != ' ' && next - end < 500)
+				next++;
+			while (next < pe && doc.ch[next].cp == ' ')
+				next++;
+			int nw = w + span_w(end, next);
+			if (nw > room && end > at)
+				break;
+			if (nw > room) {
+				next = at + 1;
+				while (next < pe && span_w(at, next + 1) <= room)
+					next++;
+				end = next;
+				break;
+			}
+			end = next, w = nw;
+		}
+		Line l = {.start = at, .end = end, .y = *y, .first = first, .para = para};
+		/* (as tall as its tallest font; an empty one, its new line's) */
+		for (int i = at, st = -1; i < end || i == at; i++) {
+			if (doc.ch[i].style == st)
+				continue;
+			BFont *f = font_of(st = doc.ch[i].style);
+			if (font_ascent(f) > l.asc)
+				l.asc = font_ascent(f);
+			if (font_height(f) - font_ascent(f) > l.h)
+				l.h = font_height(f) - font_ascent(f);
+		}
+		l.h += l.asc + 2;
+		int last = end;   /* (the spaces a line ends on don't count when it's centred or set right) */
+		while (last > at && doc.ch[last - 1].cp == ' ')
+			last--;
+		int align = para & P_ALIGN, shown = span_w(at, last);
+		l.w = last == end ? shown : span_w(at, end);
+		l.x = MARGIN + indent + (align == P_CENTER ? (room - shown) / 2 : align == P_RIGHT ? room - shown : 0);
+		add_line(l);
+		*y += l.h;
+		at = end, first = 0;
+	} while (at < pe);
+}
+
+static int para_end(int pos)
+{
+	while (doc.ch[pos].cp != '\n')
+		pos++;
+	return pos;
+}
+
+/* what was changed since the lines were laid out: from dirty_lo (-1: nothing) to dirty_hi, as the document is now,
+ * which is dirty_delta characters longer than it was */
+static int dirty_lo = -1, dirty_hi, dirty_delta;
+
 /* the whole document broken into lines that fit `width` */
 static void lay_out(int width)
 {
 	nlines = 0;
 	int y = MARGIN;
-	for (int ps = 0; ps < doc.n;) {
-		int pe = ps;
-		while (doc.ch[pe].cp != '\n')
-			pe++;
-		int para = doc.ch[pe].para, indent = para & P_BULLET ? BULLET_W : 0, room = width - 2 * MARGIN - indent;
-		if (room < 40)
-			room = 40;
-		int at = ps, first = 1;
-		do {
-			/* as many words as fit; a word longer than the line is cut where it must be */
-			int end = at, w = 0;
-			while (end < pe) {
-				int next = end;
-				while (next < pe && doc.ch[next].cp != ' ')
-					next++;
-				while (next < pe && doc.ch[next].cp == ' ')
-					next++;
-				int nw = span_w(at, next);
-				if (nw > room && end > at)
-					break;
-				if (nw > room) {
-					next = at + 1;
-					while (next < pe && span_w(at, next + 1) <= room)
-						next++;
-					end = next, w = span_w(at, end);
-					break;
-				}
-				end = next, w = nw;
-			}
-			Line l = {.start = at, .end = end, .y = y, .w = w, .first = first, .para = para};
-			for (int i = at; i <= end && i <= pe; i++) {   /* (as tall as its tallest font; an empty one, its new line's) */
-				if (i == end && end > at)
-					break;
-				BFont *f = font_of(doc.ch[i].style);
-				if (font_ascent(f) > l.asc)
-					l.asc = font_ascent(f);
-				if (font_height(f) - font_ascent(f) > l.h)
-					l.h = font_height(f) - font_ascent(f);
-			}
-			l.h += l.asc + 2;
-			int shown = w;   /* (the spaces a line ends on don't count when it's centred or set right) */
-			for (int i = end; i > at && doc.ch[i - 1].cp == ' '; i--)
-				shown = span_w(at, i - 1);
-			int align = para & P_ALIGN;
-			l.x = MARGIN + indent + (align == P_CENTER ? (room - shown) / 2 : align == P_RIGHT ? room - shown : 0);
-			add_line(l);
-			y += l.h;
-			at = end, first = 0;
-		} while (at < pe);
-		ps = pe + 1;
-	}
+	for (int ps = 0, pe; ps < doc.n; ps = pe + 1)
+		lay_paragraph(ps, pe = para_end(ps), width, &y);
 	total_h = y + MARGIN;
 	laid_w = width;
+	dirty_lo = -1;
 }
 
 static void stale(void)
 {
 	laid_w = -1;
+}
+
+static int line_of(int pos);
+
+/* The lines put right after a change, without laying the whole document out again (which, at every letter typed
+ * into a long one, is felt): the paragraphs the change touched are broken into lines anew; the lines before them
+ * stand, and those after are the same lines further along, moved by as much as the text and the page grew. */
+static void lay_out_changed(int width)
+{
+	static Line *made;
+	static int made_cap;
+	if (laid_w == width && dirty_lo < 0)
+		return;   /* (they're right as they are) */
+	if (laid_w != width || !nlines) {
+		lay_out(width);
+		return;
+	}
+	int k0 = line_of(dirty_lo);   /* (the change's beginning is where it was: before it nothing moved) */
+	while (k0 > 0 && !lines[k0].first)
+		k0--;
+	int ps = lines[k0].start, stop = ps, pe;
+	do   /* (through the paragraph the change ends in: to a new line that's past it, or the document's last) */
+		stop = (pe = para_end(stop)) + 1;
+	while (pe < dirty_hi && stop < doc.n);
+	int k1 = nlines;   /* the first line that stands after: it began at `stop`, less what the text grew by */
+	if (stop < doc.n) {
+		k1 = line_of(stop - dirty_delta);
+		if (k1 <= k0 || lines[k1].start != stop - dirty_delta || !lines[k1].first) {
+			lay_out(width);
+			return;
+		}
+	}
+	/* the new lines, made aside, then put between the two lots that stand */
+	Line *all = lines;
+	int nall = nlines, all_cap = lines_cap, y = lines[k0].y;
+	lines = made, nlines = 0, lines_cap = made_cap;
+	for (int at = ps; at < stop; at = pe + 1)
+		lay_paragraph(at, pe = para_end(at), width, &y);
+	made = lines, made_cap = lines_cap;
+	int nmade = nlines, tail = nall - k1, dy = tail ? y - all[k1].y : 0;
+	lines = all, lines_cap = all_cap;
+	if (k0 + nmade + tail > lines_cap) {
+		lines_cap = (k0 + nmade + tail) * 2;
+		lines = realloc(lines, (size_t)lines_cap * sizeof *lines);
+		if (!lines)
+			abort();
+	}
+	memmove(lines + k0 + nmade, lines + k1, (size_t)tail * sizeof *lines);
+	memcpy(lines + k0, made, (size_t)nmade * sizeof *lines);
+	nlines = k0 + nmade + tail;
+	for (int k = k0 + nmade; k < nlines; k++)
+		lines[k].start += dirty_delta, lines[k].end += dirty_delta, lines[k].y += dy;
+	total_h = lines[nlines - 1].y + lines[nlines - 1].h + MARGIN;
+	dirty_lo = -1;
+}
+
+/* a change to the document, noted so that only what it touched is laid out again */
+static void edit(int pos, int del, const Ch *ins, int nins)
+{
+	if (!doc_replace(&doc, pos, del, ins, nins))
+		return;
+	if (dirty_lo < 0)
+		dirty_lo = pos, dirty_hi = pos + nins, dirty_delta = nins - del;
+	else {   /* (another before the lines were seen to: the two as one stretch) */
+		dirty_hi = pos + del <= dirty_hi ? dirty_hi + nins - del : pos + nins;
+		if (pos < dirty_lo)
+			dirty_lo = pos;
+		dirty_delta += nins - del;
+	}
 }
 
 static int line_of(int pos)
@@ -239,8 +326,7 @@ static void show_caret(void);
 static void draw(Widget *w, Surface *s)
 {
 	int vw = view_w(), a = caret < anchor ? caret : anchor, b = caret < anchor ? anchor : caret;
-	if (laid_w != vw)
-		lay_out(vw);
+	lay_out_changed(vw);
 	bar.vis = w->h - 4, bar.total = total_h, bar.line = 20;
 	ui_bar_clamp(&bar);
 	fill(s->pm, w->x, w->y, w->w, w->h, C_WINDOW);
@@ -253,8 +339,8 @@ static void draw(Widget *w, Surface *s)
 			continue;
 		if (l->y > bar.first + w->h)
 			break;
-		if (a < b && b > l->start && a <= l->end) {   /* the part of it that's selected (to the edge, past its end) */
-			int x0 = a <= l->start ? l->x : x_of(l, a), x1 = b > l->end ? (b > l->end && l->end < doc.n ? x_of(l, l->end) + 6 : vw) : x_of(l, b);
+		if (a < b && b > l->start && a <= l->end) {   /* the part of it that's selected (and a little past its end) */
+			int x0 = a <= l->start ? l->x : x_of(l, a), x1 = b > l->end ? x_of(l, l->end) + 6 : x_of(l, b);
 			if (x1 > x0)
 				fill(s->pm, ox + x0, oy + l->y, x1 - x0, l->h, C_SELECT);
 		}
@@ -293,8 +379,7 @@ static void draw(Widget *w, Surface *s)
 
 static void show_caret(void)
 {
-	if (laid_w != view_w())
-		lay_out(view_w());
+	lay_out_changed(view_w());
 	const Line *l = &lines[line_of(caret)];
 	if (l->y < bar.first)
 		bar.first = l->y - 4 < 0 ? 0 : l->y - 4;
@@ -303,13 +388,6 @@ static void show_caret(void)
 }
 
 /* ----- the bar: the format of what's selected, or of what's typed next ----- */
-
-static int para_end(int pos)
-{
-	while (doc.ch[pos].cp != '\n')
-		pos++;
-	return pos;
-}
 
 static void update_title(void)
 {
@@ -348,8 +426,7 @@ static void sync_bar(void)
 /* the caret moved: what's typed next takes the style of what's before it */
 static void moved(int keep_goal)
 {
-	if (laid_w != view_w())
-		lay_out(view_w());
+	lay_out_changed(view_w());
 	if (caret == anchor)
 		cur_style = doc.ch[caret > 0 && doc.ch[caret - 1].cp != '\n' ? caret - 1 : caret].style;
 	else
@@ -364,8 +441,7 @@ static void moved(int keep_goal)
 
 static void changed(void)
 {
-	stale();
-	lay_out(view_w());
+	lay_out_changed(view_w());
 	blink = 1;
 	show_caret();
 	sync_bar();
@@ -377,7 +453,7 @@ static void delete_selection(void)
 {
 	int a = caret < anchor ? caret : anchor, b = caret < anchor ? anchor : caret;
 	if (a < b)
-		doc_replace(&doc, a, b - a, NULL, 0);
+		edit(a, b - a, NULL, 0);
 	caret = anchor = a;
 }
 
@@ -390,21 +466,13 @@ static void insert_text(const char *s, size_t len)
 		return;
 	int n = 0, para = doc.ch[para_end(caret < anchor ? caret : anchor)].para;
 	for (const unsigned char *p = (const unsigned char *)s, *e = p + len; p < e;) {
-		uint32_t c = *p++;
-		int more = c >= 0xf0 ? 3 : c >= 0xe0 ? 2 : c >= 0xc0 ? 1 : 0;
-		if (more) {
-			c &= 0x3f >> more;
-			for (; more && p < e && (*p & 0xc0) == 0x80; more--)
-				c = c << 6 | (*p++ & 0x3f);
-		}
-		if (c == '\r')
-			continue;
-		if (c < 0x20 && c != '\n' && c != '\t')
+		uint32_t c = utf8_get(&p, e);
+		if (c < 0x20 && c != '\n' && c != '\t')   /* (a carriage return among them) */
 			continue;
 		in[n++] = (Ch){c, (uint16_t)cur_style, (uint8_t)para};
 	}
 	delete_selection();
-	doc_replace(&doc, caret, 0, in, n);
+	edit(caret, 0, in, n);
 	caret = anchor = caret + n;
 	free(in);
 	changed();
@@ -422,20 +490,23 @@ static void restyle(void (*change)(Style *s, int arg), int arg)
 		if (!c)
 			return;
 		memcpy(c, doc.ch + a, (size_t)(b - a) * sizeof *c);
-		for (int i = 0; i < b - a; i++) {
-			Style t = doc.styles[c[i].style];
-			change(&t, arg);
-			c[i].style = (uint16_t)doc_style(&doc, &t);
+		for (int i = 0, was = -1, now = 0; i < b - a; i++) {   /* (a run in one style: looked up once) */
+			if (c[i].style != was) {
+				Style t = doc.styles[was = c[i].style];
+				change(&t, arg);
+				now = doc_style(&doc, &t);
+			}
+			c[i].style = (uint16_t)now;
 		}
 		doc_group(&doc);
-		doc_replace(&doc, a, b - a, c, b - a);
+		edit(a, b - a, c, b - a);
 		free(c);
 	} else if (doc.ch[caret].cp == '\n' && (caret == 0 || doc.ch[caret - 1].cp == '\n')) {
 		/* (an empty paragraph: its new line keeps the style, for the line's height and for coming back to) */
 		Ch nl = doc.ch[caret];
 		nl.style = (uint16_t)cur_style;
 		doc_group(&doc);
-		doc_replace(&doc, caret, 1, &nl, 1);
+		edit(caret, 1, &nl, 1);
 	}
 	typing_at = -1;
 	changed();
@@ -460,7 +531,7 @@ static void set_paragraphs(int mask, int value)
 	for (int e = para_end(a);; e = para_end(e + 1)) {
 		Ch nl = doc.ch[e];
 		nl.para = (uint8_t)((nl.para & ~mask) | value);
-		doc_replace(&doc, e, 1, &nl, 1);
+		edit(e, 1, &nl, 1);
 		if (e >= b || e >= doc.n - 1)
 			break;
 	}
@@ -489,9 +560,9 @@ static int word_end(int p)
 /* ----- the clipboard: plain text to other programs; our own text comes back as it was ----- */
 
 static Ch *kept;
-static int nkept;
+static int nkept, nkept_styles;
 static char *kept_text;
-static Style *kept_styles;
+static Style *kept_styles;   /* (the document's styles as they were then: what the kept characters' numbers mean) */
 
 static char *plain(int a, int b)
 {
@@ -511,11 +582,14 @@ static void copy(void)
 		return;
 	free(kept), free(kept_text), free(kept_styles);
 	kept = malloc((size_t)(b - a) * sizeof *kept);
-	kept_styles = malloc((size_t)(b - a) * sizeof *kept_styles);
+	kept_styles = malloc((size_t)doc.nstyles * sizeof *kept_styles);   /* (another document numbers them otherwise) */
 	kept_text = plain(a, b);
 	nkept = kept && kept_styles && kept_text ? b - a : 0;
-	for (int i = 0; i < nkept; i++)   /* (the styles themselves: another document numbers them otherwise) */
-		kept[i] = doc.ch[a + i], kept_styles[i] = doc.styles[doc.ch[a + i].style];
+	nkept_styles = nkept ? doc.nstyles : 0;
+	if (nkept) {
+		memcpy(kept, doc.ch + a, (size_t)nkept * sizeof *kept);
+		memcpy(kept_styles, doc.styles, (size_t)doc.nstyles * sizeof *kept_styles);
+	}
 	if (kept_text)
 		clip_set_text(kept_text);
 }
@@ -527,14 +601,22 @@ static void pasted(const char *s, size_t len)
 	doc_group(&doc);
 	if (nkept && strlen(kept_text) == len && !memcmp(kept_text, s, len)) {
 		Ch *in = malloc((size_t)nkept * sizeof *in);
-		if (!in)
+		int *now = malloc((size_t)nkept_styles * sizeof *now);   /* each kept style's number here (-1: not asked yet) */
+		if (!in || !now) {
+			free(in), free(now);
 			return;
-		for (int i = 0; i < nkept; i++)
-			in[i] = kept[i], in[i].style = (uint16_t)doc_style(&doc, &kept_styles[i]);
+		}
+		memset(now, -1, (size_t)nkept_styles * sizeof *now);
+		for (int i = 0; i < nkept; i++) {
+			int st = kept[i].style < nkept_styles ? kept[i].style : 0;
+			if (now[st] < 0)
+				now[st] = doc_style(&doc, &kept_styles[st]);
+			in[i] = kept[i], in[i].style = (uint16_t)now[st];
+		}
 		delete_selection();
-		doc_replace(&doc, caret, 0, in, nkept);
+		edit(caret, 0, in, nkept);
 		caret = anchor = caret + nkept;
-		free(in);
+		free(in), free(now);
 		changed();
 	} else
 		insert_text(s, len);
@@ -653,10 +735,15 @@ static int on_text(Widget *w, KeySym sym, const char *chars, int n, unsigned sta
 
 static int pos_of_point(int px, int py)
 {
-	int y = py - view->y - 2 + bar.first, k = 0;
-	while (k < nlines - 1 && y >= lines[k].y + lines[k].h)
-		k++;
-	return pos_at(&lines[k], px - view->x - 2);
+	int y = py - view->y - 2 + bar.first, lo = 0, hi = nlines - 1;
+	while (lo < hi) {   /* (the last line that begins at or above it) */
+		int mid = (lo + hi + 1) / 2;
+		if (lines[mid].y <= y)
+			lo = mid;
+		else
+			hi = mid - 1;
+	}
+	return pos_at(&lines[lo], px - view->x - 2);
 }
 
 static void context_menu(int x_root, int y_root);
@@ -701,13 +788,12 @@ static int event(Widget *w, XEvent *e)
 		}
 		return 1;
 	}
-	if (e->type == ButtonRelease) {
+	if (e->type == ButtonRelease && e->xbutton.button == Button1) {
 		if (on_bar)
 			ui_bar_release(&bar), on_bar = 0;
 		dragging = 0;
-		return 1;
 	}
-	return 0;
+	return e->type == ButtonRelease;
 }
 
 static void blink_tick(void *arg)
@@ -899,11 +985,8 @@ static int save_to(const char *p, int text)
 
 static void saved_as(const char *p, int type)
 {
-	if (p && *p && save_to(p, type == 1) && after_ask) {
-		void (*then)(void) = after_ask;
-		after_ask = NULL;
-		then();
-	}
+	if (p && *p)
+		save_to(p, type == 1);
 }
 
 static void save_as(void)
@@ -926,11 +1009,8 @@ static void save(void)
 {
 	if (!*path)
 		save_as();
-	else if (save_to(path, as_text) && after_ask) {
-		void (*then)(void) = after_ask;
-		after_ask = NULL;
-		then();
-	}
+	else
+		save_to(path, as_text);
 }
 
 /* something that would lose the document (New, Open, closing): done at once when nothing's unsaved, else asked */

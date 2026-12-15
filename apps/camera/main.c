@@ -15,6 +15,9 @@
 
 #include <X11/keysym.h>
 #include <dirent.h>
+#ifdef __SSE2__
+#include <emmintrin.h>
+#endif
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -82,8 +85,18 @@ static inline uint8_t clamp8(int v)
 	return (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v);
 }
 
-/* YUYV (two pixels in four bytes: their own brightnesses, one colour between them) to 0xffRRGGBB, BT.601 in
- * fixed point; `flip`: each row written right to left */
+/* YUYV (two pixels in four bytes: their own brightnesses, one colour between them) to 0xffRRGGBB: BT.601, in
+ * fixed point. Each value is shifted up seven bits and multiplied by its factor times 2^13, of which the high
+ * sixteen bits are kept: the product with four bits after the point, every step within sixteen bits. `flip`: each
+ * row written right to left. Eight pixels at a time with SSE2 where there is one (a 720p frame is a million of
+ * them, thirty times a second); the rest of a row, and other processors, a pair at a time by the same arithmetic. */
+enum { KY = 9535, KRV = 13074, KGU = 3211, KGV = 6660, KBU = 16523 };   /* 1.164, 1.596, 0.392, 0.813, 2.017 */
+
+static inline int times(int v, int k)   /* (as _mm_mulhi_epi16 has it) */
+{
+	return (v * 128 * k) >> 16;
+}
+
 static void from_yuyv(const uint8_t *src, size_t len, uint32_t *dst, int w, int h, int flip)
 {
 	if (len < (size_t)w * (size_t)h * 2)
@@ -91,14 +104,42 @@ static void from_yuyv(const uint8_t *src, size_t len, uint32_t *dst, int w, int 
 	for (int y = 0; y < h; y++) {
 		const uint8_t *s = src + (size_t)y * (size_t)w * 2;
 		uint32_t *d = dst + (size_t)y * (size_t)w;
-		for (int x = 0; x + 1 < w; x += 2, s += 4) {
+		int x = 0;
+#ifdef __SSE2__
+		const __m128i low = _mm_set1_epi16(0x00ff), low32 = _mm_set1_epi32(0x0000ffff), c16 = _mm_set1_epi16(16),
+		              c128 = _mm_set1_epi16(128), half = _mm_set1_epi16(8), opaque = _mm_set1_epi8((char)0xff);
+		for (; x + 8 <= w; x += 8, s += 16) {
+			__m128i v = _mm_loadu_si128((const __m128i *)s);
+			__m128i yy = _mm_slli_epi16(_mm_sub_epi16(_mm_and_si128(v, low), c16), 7);
+			__m128i uv = _mm_srli_epi16(v, 8);   /* u0 v0 u1 v1 ...: each given to both its pixels */
+			__m128i u32 = _mm_and_si128(uv, low32), v32 = _mm_srli_epi32(uv, 16);
+			__m128i u = _mm_slli_epi16(_mm_sub_epi16(_mm_or_si128(u32, _mm_slli_epi32(u32, 16)), c128), 7);
+			__m128i vv = _mm_slli_epi16(_mm_sub_epi16(_mm_or_si128(v32, _mm_slli_epi32(v32, 16)), c128), 7);
+			__m128i yk = _mm_add_epi16(_mm_mulhi_epi16(yy, _mm_set1_epi16(KY)), half);
+			__m128i r = _mm_srai_epi16(_mm_add_epi16(yk, _mm_mulhi_epi16(vv, _mm_set1_epi16(KRV))), 4);
+			__m128i g = _mm_srai_epi16(_mm_sub_epi16(yk, _mm_add_epi16(_mm_mulhi_epi16(u, _mm_set1_epi16(KGU)),
+			                                                           _mm_mulhi_epi16(vv, _mm_set1_epi16(KGV)))), 4);
+			__m128i bl = _mm_srai_epi16(_mm_add_epi16(yk, _mm_mulhi_epi16(u, _mm_set1_epi16(KBU))), 4);
+			__m128i bg = _mm_unpacklo_epi8(_mm_packus_epi16(bl, bl), _mm_packus_epi16(g, g));
+			__m128i ra = _mm_unpacklo_epi8(_mm_packus_epi16(r, r), opaque);
+			__m128i p0 = _mm_unpacklo_epi16(bg, ra), p1 = _mm_unpackhi_epi16(bg, ra);
+			if (flip) {
+				_mm_storeu_si128((__m128i *)(d + w - 8 - x), _mm_shuffle_epi32(p1, 0x1b));
+				_mm_storeu_si128((__m128i *)(d + w - 4 - x), _mm_shuffle_epi32(p0, 0x1b));
+			} else {
+				_mm_storeu_si128((__m128i *)(d + x), p0);
+				_mm_storeu_si128((__m128i *)(d + x + 4), p1);
+			}
+		}
+#endif
+		for (; x + 1 < w; x += 2, s += 4) {
 			int u = s[1] - 128, v = s[3] - 128;
-			int r = 409 * v + 128, g = -100 * u - 208 * v + 128, b = 516 * u + 128;
-			int y0 = 298 * (s[0] - 16), y1 = 298 * (s[2] - 16);
-			uint32_t p0 = 0xff000000u | (uint32_t)clamp8((y0 + r) >> 8) << 16 | (uint32_t)clamp8((y0 + g) >> 8) << 8 |
-			              clamp8((y0 + b) >> 8);
-			uint32_t p1 = 0xff000000u | (uint32_t)clamp8((y1 + r) >> 8) << 16 | (uint32_t)clamp8((y1 + g) >> 8) << 8 |
-			              clamp8((y1 + b) >> 8);
+			int r = times(v, KRV), g = -(times(u, KGU) + times(v, KGV)), b = times(u, KBU);
+			int y0 = times(s[0] - 16, KY) + 8, y1 = times(s[2] - 16, KY) + 8;
+			uint32_t p0 = 0xff000000u | (uint32_t)clamp8((y0 + r) >> 4) << 16 | (uint32_t)clamp8((y0 + g) >> 4) << 8 |
+			              clamp8((y0 + b) >> 4);
+			uint32_t p1 = 0xff000000u | (uint32_t)clamp8((y1 + r) >> 4) << 16 | (uint32_t)clamp8((y1 + g) >> 4) << 8 |
+			              clamp8((y1 + b) >> 4);
 			if (flip)
 				d[w - 1 - x] = p0, d[w - 2 - x] = p1;
 			else
@@ -119,7 +160,8 @@ static void jpeg_quiet(j_common_ptr c, int level)
 	(void)c, (void)level;   /* (cameras' JPEGs are full of things it warns of) */
 }
 
-/* a JPEG frame; 0 when it was read */
+/* a JPEG frame; 0 when it was read. libjpeg-turbo writes the pixels as they're kept, straight into the frame; any
+ * other libjpeg gives red, green and blue, put together here. */
 static int from_jpeg(const uint8_t *src, size_t len, uint32_t *dst, int w, int h, int flip)
 {
 	struct jpeg_decompress_struct d;
@@ -136,20 +178,32 @@ static int from_jpeg(const uint8_t *src, size_t len, uint32_t *dst, int w, int h
 	jpeg_create_decompress(&d);
 	jpeg_mem_src(&d, src, (unsigned long)len);
 	jpeg_read_header(&d, TRUE);
+#if defined(JCS_ALPHA_EXTENSIONS) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+	const int straight = 1;
+	d.out_color_space = JCS_EXT_BGRA;
+#else
+	const int straight = 0;
 	d.out_color_space = JCS_RGB;
+#endif
 	d.dct_method = JDCT_IFAST;
 	jpeg_start_decompress(&d);
-	if ((int)d.output_width != w || (int)d.output_height != h || d.output_components != 3 ||
-	    !(row = malloc((size_t)w * 3))) {
+	if ((int)d.output_width != w || (int)d.output_height != h || d.output_components != (straight ? 4 : 3) ||
+	    (!straight && !(row = malloc((size_t)w * 3)))) {
 		jpeg_destroy_decompress(&d);
 		return -1;
 	}
 	while (d.output_scanline < d.output_height) {
 		uint32_t *o = dst + (size_t)d.output_scanline * (size_t)w;
-		uint8_t *r = row;
+		uint8_t *r = straight ? (uint8_t *)o : row;
 		jpeg_read_scanlines(&d, &r, 1);
-		for (int x = 0; x < w; x++)
-			o[flip ? w - 1 - x : x] = 0xff000000u | (uint32_t)row[x * 3] << 16 | (uint32_t)row[x * 3 + 1] << 8 | row[x * 3 + 2];
+		if (straight && flip) {
+			for (int a = 0, b = w - 1; a < b; a++, b--) {
+				uint32_t t = o[a];
+				o[a] = o[b], o[b] = t;
+			}
+		} else if (!straight)
+			for (int x = 0; x < w; x++)
+				o[flip ? w - 1 - x : x] = 0xff000000u | (uint32_t)row[x * 3] << 16 | (uint32_t)row[x * 3 + 1] << 8 | row[x * 3 + 2];
 	}
 	jpeg_finish_decompress(&d);
 	jpeg_destroy_decompress(&d);
@@ -270,8 +324,8 @@ static void find_cameras(void)
 		/* (a camera has two or more of these: the one that gives pictures, not the one with its extra data) */
 		if (xioctl(fd, VIDIOC_QUERYCAP, &cap) == 0 &&
 		    ((cap.capabilities & V4L2_CAP_DEVICE_CAPS ? cap.device_caps : cap.capabilities) & V4L2_CAP_VIDEO_CAPTURE)) {
-			struct v4l2_fmtdesc fd_ = {.type = V4L2_BUF_TYPE_VIDEO_CAPTURE};
-			if (xioctl(fd, VIDIOC_ENUM_FMT, &fd_) == 0) {
+			struct v4l2_fmtdesc first = {.type = V4L2_BUF_TYPE_VIDEO_CAPTURE};
+			if (xioctl(fd, VIDIOC_ENUM_FMT, &first) == 0) {
 				snprintf(cams[ncams].dev, sizeof cams[0].dev, "%s", dev);
 				snprintf(cams[ncams].name, sizeof cams[0].name, "%.90s", (const char *)cap.card);
 				ncams++;
@@ -358,9 +412,11 @@ static int start_camera(void)
 		fmt.fmt.pix.width = (unsigned)sz.w, fmt.fmt.pix.height = (unsigned)sz.h;
 		fmt.fmt.pix.pixelformat = sz.fourcc, fmt.fmt.pix.field = V4L2_FIELD_ANY;
 		struct v4l2_requestbuffers rb = {.count = NBUF, .type = V4L2_BUF_TYPE_VIDEO_CAPTURE, .memory = V4L2_MEMORY_MMAP};
+		/* (a format that isn't one of ours given back, or no buffers: said as "not supported") */
 		if (cam_fd < 0 || xioctl(cam_fd, VIDIOC_S_FMT, &fmt) != 0 ||
-		    (fmt.fmt.pix.pixelformat != V4L2_PIX_FMT_MJPEG && fmt.fmt.pix.pixelformat != V4L2_PIX_FMT_YUYV) ||
-		    xioctl(cam_fd, VIDIOC_REQBUFS, &rb) != 0 || rb.count < 1) {
+		    (fmt.fmt.pix.pixelformat != V4L2_PIX_FMT_MJPEG && fmt.fmt.pix.pixelformat != V4L2_PIX_FMT_YUYV &&
+		     (errno = ENOTSUP)) ||
+		    xioctl(cam_fd, VIDIOC_REQBUFS, &rb) != 0 || (rb.count < 1 && (errno = ENOTSUP))) {
 			char t[256];
 			snprintf(t, sizeof t, errno == EBUSY ? _("The camera is in use by another program.")
 			                                     : _("The camera couldn't be started: %s"), strerror(errno));
@@ -576,37 +632,37 @@ static void record_clicked(Widget *w)
 	stamped(rec_path, sizeof rec_path, "VIDEOS", "Videos", _("Video"), "mp4");
 	const char *run = getenv("XDG_RUNTIME_DIR");
 	snprintf(rec_log, sizeof rec_log, "%s/deskpad-camera-%d.log", run && *run ? run : "/tmp", (int)getpid());
+	/* the command, made before the child is (which, the camera's thread being about, does nothing but run it).
+	   The frames are stamped as they arrive: a camera in dim light slows down, and the sound mustn't run ahead of
+	   it. */
+	char crop[64], full[32];
+	const char *argv[40];
+	int n = 0;
+	snprintf(crop, sizeof crop, "crop=%d:%d:0:0,format=yuv420p", cap_w & ~1, cap_h & ~1);
+	snprintf(full, sizeof full, "%dx%d", cap_w, cap_h);
+	argv[n++] = "ffmpeg", argv[n++] = "-hide_banner", argv[n++] = "-loglevel", argv[n++] = "error", argv[n++] = "-y";
+	argv[n++] = "-f", argv[n++] = "rawvideo", argv[n++] = "-pixel_format", argv[n++] = "bgra";
+	argv[n++] = "-video_size", argv[n++] = full, argv[n++] = "-use_wallclock_as_timestamps", argv[n++] = "1";
+	argv[n++] = "-i", argv[n++] = "pipe:0";
+	if (sound_k->value)
+		argv[n++] = "-f", argv[n++] = "pulse", argv[n++] = "-fragment_size", argv[n++] = "1920", argv[n++] = "-i",
+		argv[n++] = "default";
+	argv[n++] = "-vf", argv[n++] = crop, argv[n++] = "-c:v", argv[n++] = "libx264", argv[n++] = "-preset";
+	argv[n++] = "veryfast", argv[n++] = "-crf", argv[n++] = "22", argv[n++] = "-fps_mode", argv[n++] = "cfr";
+	argv[n++] = "-r", argv[n++] = "30";
+	if (sound_k->value)
+		argv[n++] = "-c:a", argv[n++] = "aac", argv[n++] = "-b:a", argv[n++] = "160k", argv[n++] = "-shortest";
+	argv[n++] = rec_path, argv[n] = NULL;
 	if (pipe2(p, O_CLOEXEC) != 0)
 		return;
 	rec_pid = fork();
 	if (rec_pid == 0) {
-		char crop[64];
 		dup2(p[0], 0);
 		int null = open("/dev/null", O_WRONLY), said = open(rec_log, O_WRONLY | O_CREAT | O_TRUNC, 0600);
 		if (null >= 0)
-			dup2(null, 1);
+			dup2(null, 1), close(null);
 		if (said >= 0)   /* (what it says when it can't: shown) */
-			dup2(said, 2);
-		snprintf(crop, sizeof crop, "crop=%d:%d:0:0,format=yuv420p", cap_w & ~1, cap_h & ~1);
-		char full[32];
-		snprintf(full, sizeof full, "%dx%d", cap_w, cap_h);
-		/* (the frames are stamped as they arrive: a camera in dim light slows down, and the sound mustn't run
-		   ahead of it) */
-		const char *argv[40];
-		int n = 0;
-		argv[n++] = "ffmpeg", argv[n++] = "-hide_banner", argv[n++] = "-loglevel", argv[n++] = "error", argv[n++] = "-y";
-		argv[n++] = "-f", argv[n++] = "rawvideo", argv[n++] = "-pixel_format", argv[n++] = "bgra";
-		argv[n++] = "-video_size", argv[n++] = full, argv[n++] = "-use_wallclock_as_timestamps", argv[n++] = "1";
-		argv[n++] = "-i", argv[n++] = "pipe:0";
-		if (sound_k->value)
-			argv[n++] = "-f", argv[n++] = "pulse", argv[n++] = "-fragment_size", argv[n++] = "1920", argv[n++] = "-i",
-			argv[n++] = "default";
-		argv[n++] = "-vf", argv[n++] = crop, argv[n++] = "-c:v", argv[n++] = "libx264", argv[n++] = "-preset";
-		argv[n++] = "veryfast", argv[n++] = "-crf", argv[n++] = "22", argv[n++] = "-fps_mode", argv[n++] = "cfr";
-		argv[n++] = "-r", argv[n++] = "30";
-		if (sound_k->value)
-			argv[n++] = "-c:a", argv[n++] = "aac", argv[n++] = "-b:a", argv[n++] = "160k", argv[n++] = "-shortest";
-		argv[n++] = rec_path, argv[n] = NULL;
+			dup2(said, 2), close(said);
 		execvp("ffmpeg", (char *const *)argv);
 		_exit(127);
 	}
@@ -617,7 +673,9 @@ static void record_clicked(Widget *w)
 		return;
 	}
 	rec_began = time(NULL);
+	pthread_mutex_lock(&rec_lock);
 	rec_fd = p[1];
+	pthread_mutex_unlock(&rec_lock);
 	ui_set_text(record_b, _("Stop"));
 	cam_c->disabled = size_c->disabled = mirror_k->disabled = sound_k->disabled = 1;
 	rec_tick(NULL);
@@ -627,11 +685,19 @@ static void record_clicked(Widget *w)
 static void show_folder(Widget *w)
 {
 	(void)w;
-	if (*last_saved && fork() == 0) {
-		setsid();
-		execlp("deskpad-explorer", "deskpad-explorer", last_saved, (char *)NULL);
-		_exit(127);
+	if (!*last_saved)
+		return;
+	pid_t p = fork();   /* (a child's child, so none is left to be waited for) */
+	if (p == 0) {
+		if (fork() == 0) {
+			setsid();
+			execlp("deskpad-explorer", "deskpad-explorer", last_saved, (char *)NULL);
+			_exit(127);
+		}
+		_exit(0);
 	}
+	if (p > 0)
+		waitpid(p, NULL, 0);
 }
 
 /* ----- the window ----- */
