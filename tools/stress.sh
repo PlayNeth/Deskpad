@@ -36,7 +36,7 @@ set -u
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 seconds=300 seed=$(date +%s) rate=40 size=1024x768 lang= headless=0 keep_going=0 out= unsafe=0
-apps="deskpad-explorer deskpad-control deskpad-notepad deskpad-calc deskpad-taskmgr deskpad-charmap deskpad-paint"
+apps="deskpad-explorer deskpad-control deskpad-notepad deskpad-calc deskpad-taskmgr deskpad-charmap deskpad-paint deskpad-cmd deskpad-wordpad deskpad-fonts deskpad-help"
 
 die() { echo "stress: $*" >&2; exit 3; }
 
