@@ -139,6 +139,11 @@ int transfer(char **paths, int n, const char *dir, int move, int was_cut);
 void do_paste(void);
 void do_delete(int forever);
 
+/* views.c */
+extern int default_view, default_sort, default_desc;
+void views_recall(const char *dir);
+void views_store(const char *dir);
+
 /* undo.c */
 enum { UNDO_RENAME, UNDO_MOVE, UNDO_COPY, UNDO_DELETE, UNDO_NEW };
 void undo_begin(int kind);

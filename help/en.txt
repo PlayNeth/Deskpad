@@ -110,12 +110,14 @@ Explorer shows what is on the computer: its disks, its folders and the files in 
 - To move, use Cut (Ctrl+X) in place of Copy, or drag the files to the folder.
 - To rename, select a file and press F2, type the new name and press Enter.
 - To make a folder, choose New, then Folder, from the File menu.
+Edit, Undo (Ctrl+Z) takes back the last rename, move, copy, delete or new folder.
 
 @ trash | Deleting files and the Recycle Bin | delete; Recycle Bin; trash; restore; empty
 A deleted file goes to the Recycle Bin, where it stays until the bin is emptied.
 - To delete, select the file and press Delete.
 - To get a file back, open the Recycle Bin, select it and choose Restore.
 - To free the space, right-click the Recycle Bin and choose Empty Recycle Bin.
+- Shift+Delete removes a file at once, without the Recycle Bin. That can't be undone.
 
 @ find | Finding files | find; search; files
 1. In Explorer, open the folder to look in and press Ctrl+F or F3.

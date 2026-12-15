@@ -29,6 +29,11 @@ void ui_set_class(const char *name)
 	snprintf(wm_class, sizeof wm_class, "%s", name);
 }
 
+const char *ui_class(void)
+{
+	return wm_class;
+}
+
 /* timers: one-shot, by due time */
 static struct { long at; void (*fn)(void *); void *arg; } timers[32];
 static int ntimers;

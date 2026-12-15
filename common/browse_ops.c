@@ -216,6 +216,7 @@ static void pick(const char *path)
 	void (*cb)(const char *) = b_picked;
 	char p[2048];
 	snprintf(p, sizeof p, "%s", path);
+	b_remember_dir(p);
 	ui_close(b_win);
 	if (cb)
 		cb(p);
@@ -227,6 +228,7 @@ static void saved(const char *path)
 	int type = b_type ? b_type->value : 0;
 	char p[2048];
 	snprintf(p, sizeof p, "%s", path);
+	b_remember_dir(p);
 	ui_close(b_win);
 	if (cb)
 		cb(p, type);

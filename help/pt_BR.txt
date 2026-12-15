@@ -110,12 +110,14 @@ O Explorer mostra o que há no computador: os discos, as pastas e os arquivos de
 - Para mover, use Recortar (Ctrl+X) no lugar de Copiar, ou arraste os arquivos até a pasta.
 - Para renomear, selecione um arquivo e pressione F2, digite o novo nome e pressione Enter.
 - Para criar uma pasta, escolha Novo e depois Pasta, no menu Arquivo.
+Editar, Desfazer (Ctrl+Z) desfaz a última ação: renomear, mover, copiar, excluir ou criar uma pasta.
 
 @ trash | Excluindo arquivos e a Lixeira | excluir; Lixeira; restaurar; esvaziar
 Um arquivo excluído vai para a Lixeira, onde fica até ela ser esvaziada.
 - Para excluir, selecione o arquivo e pressione Delete.
 - Para recuperar um arquivo, abra a Lixeira, selecione-o e escolha Restaurar.
 - Para liberar o espaço, clique com o botão direito na Lixeira e escolha Esvaziar Lixeira.
+- Shift+Delete remove um arquivo imediatamente, sem passar pela Lixeira. Isso não pode ser desfeito.
 
 @ find | Localizando arquivos | localizar; pesquisar; procurar; arquivos
 1. No Explorer, abra a pasta onde procurar e pressione Ctrl+F ou F3.

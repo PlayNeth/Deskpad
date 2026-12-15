@@ -144,6 +144,7 @@ struct UiWindow {
 
 int ui_init(void);   /* 0 on success: opens the display, fonts, input method */
 void ui_set_class(const char *name);   /* WM_CLASS for the windows made after (default deskpad-control) */
+const char *ui_class(void);
 Display *ui_display(void);
 /* the screen's size now (DisplayWidth/Height keep the size it had when the program started: after xrandr
    changes it, menus and popups would stop at the old edge) */

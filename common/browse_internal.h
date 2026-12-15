@@ -116,6 +116,7 @@ void b_fmt_date(time_t t, char *out, size_t n);
 int b_cmp_entry(const void *pa, const void *pb);
 void b_expand_tilde(const char *in, char *out, size_t n);
 void b_norm_path(char *p);
+void b_remember_dir(const char *file);   /* (a file was picked or saved: the program's dialogs open in its folder next time) */
 void b_init_places(void);
 void b_draw_places(Widget *wd, Surface *s);
 int b_places_event(Widget *wd, XEvent *e);

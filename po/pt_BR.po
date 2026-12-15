@@ -12918,3 +12918,24 @@ msgstr "De quem"
 
 msgid "Yours"
 msgstr "Sua"
+
+msgid "A middle-click on a taskbar button closes the window"
+msgstr "Clicar com o botão do meio na barra de tarefas fecha a janela"
+
+msgid "Some of it couldn't be undone: a file has been moved or changed since, or another has taken its place."
+msgstr "Parte da ação não pôde ser desfeita: um arquivo foi movido ou alterado desde então, ou outro ocupou o lugar dele."
+
+msgid "Undo Copy"
+msgstr "Desfazer Copiar"
+
+msgid "Undo Delete"
+msgstr "Desfazer Excluir"
+
+msgid "Undo Move"
+msgstr "Desfazer Mover"
+
+msgid "Undo New"
+msgstr "Desfazer Novo"
+
+msgid "Undo Rename"
+msgstr "Desfazer Renomear"

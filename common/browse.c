@@ -225,10 +225,53 @@ static void browse_layout(UiWindow *uw)
 
 /* ---------- shared dialog setup ---------- */
 
+/* Where a program's dialogs last picked or saved a file: [dialogs] in deskpad.conf, the program's name = the
+ * folder. A dialog asked to open nowhere in particular (no folder given, or the home folder or Documents, which
+ * is where programs start out) opens there, so the folder worked in yesterday is the one shown today; a program
+ * that asks for a folder of its own (the one its document is in) gets it. */
+void b_remember_dir(const char *file)
+{
+	char path[1024], dir[2048];
+	snprintf(dir, sizeof dir, "%s", file);
+	char *slash = strrchr(dir, '/');
+	if (!slash || !*ui_class())
+		return;
+	slash[slash == dir ? 1 : 0] = 0;
+	config_path(path, sizeof path, "deskpad.conf");
+	Config *c = config_load(path);
+	if (strcmp(config_get(c, "dialogs", ui_class(), ""), dir)) {
+		config_set(c, "dialogs", ui_class(), dir);
+		config_save(c, path);
+	}
+	config_free(c);
+}
+
+static int nowhere_in_particular(const char *start)
+{
+	char docs[1024], tmp[1024];
+	const char *home = getenv("HOME");
+	if (!start || !*start)
+		return 1;
+	b_expand_tilde(start, tmp, sizeof tmp);
+	b_norm_path(tmp);
+	if (home && !strcmp(tmp, home))
+		return 1;
+	return config_user_dir("DOCUMENTS", "Documents", docs, sizeof docs) && !strcmp(tmp, docs);
+}
+
 static void start_dir(const char *start)
 {
 	struct stat st;
-	char tmp[1024];
+	char tmp[1024], last[1024] = "";
+	if (nowhere_in_particular(start)) {
+		char path[1024];
+		config_path(path, sizeof path, "deskpad.conf");
+		Config *c = config_load(path);
+		snprintf(last, sizeof last, "%s", config_get(c, "dialogs", ui_class(), ""));
+		config_free(c);
+		if (*last && stat(last, &st) == 0 && S_ISDIR(st.st_mode) && access(last, R_OK) == 0)
+			start = last;
+	}
 	if (start && *start) {
 		b_expand_tilde(start, tmp, sizeof tmp);
 		if (stat(tmp, &st) == 0 && !S_ISDIR(st.st_mode)) {

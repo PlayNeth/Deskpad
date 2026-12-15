@@ -122,10 +122,10 @@ void save_prefs(void)
 	config_path(path, sizeof path, "explorer.conf");
 	Config *c = config_load(path);
 	static const char *views[] = {"icons", "small", "list", "details", "thumbnails"}, *sorts[] = {"name", "size", "type", "date"};
-	config_set(c, "view", "mode", views[view]);
+	config_set(c, "view", "mode", views[default_view]);
 	config_set_bool(c, "view", "hidden", show_hidden);
-	config_set(c, "view", "sort", sorts[sort_by]);
-	config_set_bool(c, "view", "descending", sort_desc);
+	config_set(c, "view", "sort", sorts[default_sort]);
+	config_set_bool(c, "view", "descending", default_desc);
 	config_set_bool(c, "view", "pane", show_pane);
 	config_set_bool(c, "view", "folders", show_tree);
 	config_save(c, path);
@@ -143,6 +143,7 @@ static void load_prefs(void)
 	sort_by = !strcmp(s, "size") ? SORT_SIZE : !strcmp(s, "type") ? SORT_TYPE : !strcmp(s, "date") ? SORT_DATE : SORT_NAME;
 	show_hidden = config_bool(c, "view", "hidden", 0);
 	sort_desc = config_bool(c, "view", "descending", 0);
+	default_view = view, default_sort = sort_by, default_desc = sort_desc;
 	show_pane = config_bool(c, "view", "pane", 1);
 	show_tree = config_bool(c, "view", "folders", 1);
 	config_free(c);
@@ -524,6 +525,8 @@ int navigate(const char *path, int remember)
 	if (*cwd && strcmp(cwd, real) && !nav_quiet)   /* (into another folder: Windows' "Start Navigation") */
 		sound_event("navigate");
 	snprintf(cwd, sizeof cwd, "%s", real);
+	if (!to_computer)   /* (the folder's own view, when it has one) */
+		views_recall(cwd);
 	char trash[PATH_MAX], tf[PATH_MAX + 8];
 	fs_trash_dir(trash, sizeof trash);
 	snprintf(tf, sizeof tf, "%s/files", trash);

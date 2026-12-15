@@ -243,6 +243,7 @@ void menu_chosen(UiWindow *uw, int id)
 		if (shows_thumbs(was) != shows_thumbs(view))
 			thumb_icons();   /* (the pictures in place of the icons, or back) */
 		ui_list_show(list, list->value);
+		views_store(in_computer || in_search ? "" : cwd);
 		save_prefs();
 		ui_redraw(win);
 		break;
@@ -251,6 +252,7 @@ void menu_chosen(UiWindow *uw, int id)
 		int by = id - M_S_NAME;
 		sort_desc = by == sort_by ? !sort_desc : 0;
 		sort_by = by;
+		views_store(in_computer || in_search ? "" : cwd);
 		save_prefs();
 		load(1);
 		break;
