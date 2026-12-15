@@ -4,6 +4,41 @@
 #include <X11/keysym.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include "i18n.h"
+
+/* Help Topics: every program's Help menu has it first, put there here (a menu bar's menu named "Help" gets it by
+ * itself). It opens Deskpad's Help at the topic about the program, which is found by the program's name. */
+enum { HELP_TOPICS_ID = 0x7e1f0000 };
+
+static void help_topics(void)
+{
+	static const struct { const char *prog, *topic; } about[] = {
+		{"deskpad-explorer", "explorer"},      {"deskpad-taskmgr", "task-manager"},    {"deskpad-archive", "archives"},
+		{"deskpad-screenrec", "screen-recorder"}, {"deskpad-cmd", "command-prompt"},   {"deskpad-fonts", "fonts"},
+		{"deskpad-control", "control-panel"},  {"deskpad-programs", "install-programs"}, {"deskpad-disks", "admin-tools"},
+		{"deskpad-devices", "admin-tools"},    {"deskpad-services", "admin-tools"},    {"deskpad-events", "admin-tools"},
+		{"deskpad-sysinfo", "admin-tools"},    {"deskpad-defrag", "admin-tools"},      {"deskpad-cleanup", "admin-tools"},
+		{"deskpad-screenshot", "screenshots"}, {"deskpad-clipboard", "clipboard"}};
+	const char *topic = "programs";
+	for (size_t i = 0; i < sizeof about / sizeof *about; i++)
+		if (!strcmp(ui_class(), about[i].prog))
+			topic = about[i].topic;
+	pid_t p = fork();
+	if (p == 0) {
+		if (fork() == 0) {
+			setsid();
+			execlp("deskpad-help", "deskpad-help", topic, (char *)NULL);
+			_exit(127);
+		}
+		_exit(0);
+	}
+	if (p > 0)
+		waitpid(p, NULL, 0);
+}
+
 
 #define MENU_ROW 19
 #define MENU_SEP 9
@@ -253,7 +288,9 @@ static void pmenu_choose(Menu *m, int i)
 	void (*cb)(UiWindow *, int) = ui_pmenu.cb;
 	int id = m->items[i].id;
 	ui_pmenu_close();
-	if (cb && ui_window_alive(uw)) {
+	if (id == HELP_TOPICS_ID)
+		help_topics();
+	else if (cb && ui_window_alive(uw)) {
 		cb(uw, id);
 		if (ui_window_alive(uw))
 			ui_refresh(uw);
@@ -347,6 +384,14 @@ void ui_root_pos(Widget *wd, int *x, int *y)
 
 void ui_menubar_open(Widget *bar, const UiMenuItem *items, int n, void (*cb)(UiWindow *uw, int id))
 {
+	static UiMenuItem with_help[66];
+	if (bar->value >= 0 && bar->value < bar->nitems && !strcmp(bar->items[bar->value], _("Help")) && n <= 64) {
+		with_help[0] = (UiMenuItem){.label = _("Help Topics"), .id = HELP_TOPICS_ID};
+		with_help[1] = (UiMenuItem){.separator = 1};
+		memcpy(with_help + 2, items, (size_t)n * sizeof *items);
+		items = with_help;
+		n += 2;
+	}
 	int ix = bar->x + 2;
 	for (int i = 0; i < bar->value && i < bar->nitems; i++)
 		ix += font_width(ui_plain, bar->items[i], -1) + 14;

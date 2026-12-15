@@ -12942,3 +12942,6 @@ msgstr "Desfazer Renomear"
 
 msgid "Finishing (%d of %d)"
 msgstr "Finalizando (%d de %d)"
+
+msgid "Help Topics"
+msgstr "Tópicos da Ajuda"
