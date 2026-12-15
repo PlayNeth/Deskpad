@@ -879,7 +879,7 @@ static void properties(void)
 			y += 14;
 		}
 		if (i < own)
-			snprintf(label, sizeof label, "%s", rows[i].label);
+			snprintf(label, sizeof label, "%.63s", rows[i].label);
 		else
 			snprintf(label, sizeof label, _("%s:"), rows[i].label);
 		ui_add(uw, UI_LABEL, 14, y, LW, 16, label);
