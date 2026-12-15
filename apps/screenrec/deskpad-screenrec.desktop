@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Screen Recorder
+Name[pt_BR]=Gravador de Tela
+Comment=Record the screen with sound, with the software or the graphics card's video encoders
+Comment[pt_BR]=Grave a tela com som, com os codificadores de vídeo por software ou da placa de vídeo
+Exec=deskpad-screenrec
+Icon=deskpad-screenrec
+Terminal=false
+StartupWMClass=deskpad-screenrec
+Categories=AudioVideo;Video;Recorder;

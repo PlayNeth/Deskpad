@@ -85,7 +85,7 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: src/run.c:206 apps/cpl/desktop_pages.c:418 apps/cpl/eventsounds.c:208 apps/cpl/tasks.c:413 apps/cpl/users.c:806 apps/explorer/desktop_ops.c:512 apps/archive/extract.c:333 apps/archive/newarc.c:306
+#: src/run.c:206 apps/cpl/desktop_pages.c:418 apps/cpl/eventsounds.c:208 apps/cpl/tasks.c:413 apps/cpl/users.c:806 apps/explorer/desktop_ops.c:512 apps/archive/extract.c:333 apps/archive/newarc.c:306 apps/screenrec/main.c:891
 msgid "Browse..."
 msgstr ""
 
@@ -286,7 +286,7 @@ msgstr ""
 msgid "Move to the Previous Monitor"
 msgstr ""
 
-#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:388 apps/explorer/menus.c:389 apps/explorer/menus.c:394 apps/explorer/menus.c:400 apps/explorer/network.c:450 daemons/connections/bluetooth.c:649 daemons/connections/bluetooth.c:745 daemons/connections/network.c:707 daemons/connections/network.c:1121 daemons/connections/wireless.c:411 daemons/connections/wireless.c:591 apps/media/player.c:1246 apps/shot/editor.c:33 apps/shot/main.c:378 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:579 apps/events/main.c:553 apps/programs/news.c:422 apps/programs/run.c:587 apps/programs/run.c:710
+#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:388 apps/explorer/menus.c:389 apps/explorer/menus.c:394 apps/explorer/menus.c:400 apps/explorer/network.c:450 daemons/connections/bluetooth.c:649 daemons/connections/bluetooth.c:745 daemons/connections/network.c:707 daemons/connections/network.c:1121 daemons/connections/wireless.c:411 daemons/connections/wireless.c:591 apps/media/player.c:1246 apps/shot/editor.c:33 apps/shot/main.c:378 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:579 apps/events/main.c:553 apps/programs/news.c:422 apps/programs/run.c:587 apps/programs/run.c:710 apps/screenrec/main.c:902
 msgid "Close"
 msgstr ""
 
@@ -2083,7 +2083,7 @@ msgstr ""
 msgid "Play or pause"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:26 apps/defrag/main.c:827 apps/defrag/main.c:959 apps/services/main.c:557 apps/services/main.c:642 apps/services/main.c:769 apps/clock/main.c:684
+#: apps/cpl/hotkeys_page.c:26 apps/defrag/main.c:827 apps/defrag/main.c:959 apps/services/main.c:557 apps/services/main.c:642 apps/services/main.c:769 apps/clock/main.c:684 apps/screenrec/main.c:380
 msgid "Stop"
 msgstr ""
 
@@ -3939,7 +3939,7 @@ msgstr ""
 msgid "How PipeWire, the sound server, runs: for every device and every program."
 msgstr ""
 
-#: apps/cpl/sounds.c:450 apps/explorer/props.c:615
+#: apps/cpl/sounds.c:450 apps/explorer/props.c:615 apps/screenrec/main.c:872
 msgid "Sample rate:"
 msgstr ""
 
@@ -4027,7 +4027,7 @@ msgstr ""
 msgid "Sounds"
 msgstr ""
 
-#: apps/cpl/sounds.c:771 apps/explorer/props.c:416 apps/explorer/props.c:452
+#: apps/cpl/sounds.c:771 apps/explorer/props.c:416 apps/explorer/props.c:452 apps/screenrec/main.c:833
 msgid "Audio"
 msgstr ""
 
@@ -5569,7 +5569,7 @@ msgstr ""
 msgid "Quick access"
 msgstr ""
 
-#: apps/explorer/fs.c:225 apps/explorer/fs.c:231 apps/explorer/fs.c:263 apps/explorer/main.c:957 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1154 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:762 apps/security/main.c:662 apps/security/main.c:1195 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:872 common/browse_bars.c:105
+#: apps/explorer/fs.c:225 apps/explorer/fs.c:231 apps/explorer/fs.c:263 apps/explorer/main.c:957 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1154 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:762 apps/security/main.c:662 apps/security/main.c:1195 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:872 apps/screenrec/main.c:833 common/browse_bars.c:105
 msgid "File"
 msgstr ""
 
@@ -9571,11 +9571,11 @@ msgstr ""
 msgid "A rectangular area"
 msgstr ""
 
-#: apps/shot/main.c:364
+#: apps/shot/main.c:364 apps/screenrec/main.c:803
 msgid "A window"
 msgstr ""
 
-#: apps/shot/main.c:364
+#: apps/shot/main.c:364 apps/screenrec/main.c:803
 msgid "The whole screen"
 msgstr ""
 
@@ -9583,15 +9583,15 @@ msgstr ""
 msgid "Delay:"
 msgstr ""
 
-#: apps/shot/main.c:372
+#: apps/shot/main.c:372 apps/screenrec/main.c:818
 msgid "3 seconds"
 msgstr ""
 
-#: apps/shot/main.c:372
+#: apps/shot/main.c:372 apps/screenrec/main.c:818
 msgid "5 seconds"
 msgstr ""
 
-#: apps/shot/main.c:372
+#: apps/shot/main.c:372 apps/screenrec/main.c:818
 msgid "10 seconds"
 msgstr ""
 
@@ -14003,6 +14003,214 @@ msgstr ""
 
 #: apps/welcome/main.c:335
 msgid "< Back"
+msgstr ""
+
+#: apps/screenrec/main.c:118
+#, c-format
+msgid "%d to %d: lower is better"
+msgstr ""
+
+#: apps/screenrec/main.c:130
+msgid "CRF (constant quality)"
+msgstr ""
+
+#: apps/screenrec/main.c:130
+msgid "CQP (constant quantizer)"
+msgstr ""
+
+#: apps/screenrec/main.c:131
+msgid "ICQ (constant quality)"
+msgstr ""
+
+#: apps/screenrec/main.c:131
+msgid "CBR (constant bit rate)"
+msgstr ""
+
+#: apps/screenrec/main.c:132
+msgid "VBR (variable bit rate)"
+msgstr ""
+
+#: apps/screenrec/main.c:143
+msgid "CQ (constant quality)"
+msgstr ""
+
+#: apps/screenrec/main.c:207 apps/screenrec/main.c:600
+msgid "Ready."
+msgstr ""
+
+#: apps/screenrec/main.c:353
+msgid "Recording: click to stop"
+msgstr ""
+
+#: apps/screenrec/main.c:380 apps/screenrec/main.c:799 apps/screenrec/main.c:896
+msgid "Record"
+msgstr ""
+
+#: apps/screenrec/main.c:416
+#, c-format
+msgid "Saved %s (%s)."
+msgstr ""
+
+#: apps/screenrec/main.c:424 apps/screenrec/main.c:426
+msgid "The recording couldn't be made."
+msgstr ""
+
+#: apps/screenrec/main.c:425
+msgid "FFmpeg ended without saying why."
+msgstr ""
+
+#: apps/screenrec/main.c:428 apps/screenrec/main.c:545 apps/screenrec/main.c:616 apps/screenrec/main.c:634 apps/screenrec/main.c:644 apps/screenrec/main.c:680 apps/screenrec/main.c:788
+msgid "Screen Recorder"
+msgstr ""
+
+#: apps/screenrec/main.c:459
+msgid "Finishing the file..."
+msgstr ""
+
+#: apps/screenrec/main.c:528
+#, c-format
+msgid "Recording %ld:%02ld:%02ld - %s, %s frames a second, %d dropped"
+msgstr ""
+
+#: apps/screenrec/main.c:545
+msgid "The recording couldn't be started."
+msgstr ""
+
+#: apps/screenrec/main.c:588 apps/screenrec/main.c:710
+#, c-format
+msgid "Recording in %d..."
+msgstr ""
+
+#: apps/screenrec/main.c:616
+msgid "FFmpeg wasn't found, or it has no video encoder to record with. Install the ffmpeg package."
+msgstr ""
+
+#: apps/screenrec/main.c:631
+#, c-format
+msgid "A %s file can't hold %s video. Matroska (*.mkv) holds every kind."
+msgstr ""
+
+#: apps/screenrec/main.c:632
+#, c-format
+msgid "A %s file can't hold %s sound. Matroska (*.mkv) holds every kind."
+msgstr ""
+
+#: apps/screenrec/main.c:644
+msgid "The folder to save in can't be written to."
+msgstr ""
+
+#: apps/screenrec/main.c:680
+msgid "That's too small an area to record."
+msgstr ""
+
+#: apps/screenrec/main.c:705
+#, c-format
+msgid "Screen Recording %s"
+msgstr ""
+
+#: apps/screenrec/main.c:800
+msgid "Area:"
+msgstr ""
+
+#: apps/screenrec/main.c:803
+msgid "An area drawn with the mouse"
+msgstr ""
+
+#: apps/screenrec/main.c:809
+#, c-format
+msgid "Monitor %d (%d x %d)"
+msgstr ""
+
+#: apps/screenrec/main.c:816
+msgid "Start in:"
+msgstr ""
+
+#: apps/screenrec/main.c:818
+msgid "Now"
+msgstr ""
+
+#: apps/screenrec/main.c:821
+msgid "Frame rate:"
+msgstr ""
+
+#: apps/screenrec/main.c:826
+msgid "Show the mouse pointer"
+msgstr ""
+
+#: apps/screenrec/main.c:828
+msgid "Minimize this window while recording"
+msgstr ""
+
+#: apps/screenrec/main.c:833
+msgid "Video"
+msgstr ""
+
+#: apps/screenrec/main.c:836 apps/screenrec/main.c:863
+msgid "Encoder:"
+msgstr ""
+
+#: apps/screenrec/main.c:838
+msgid "Rate control:"
+msgstr ""
+
+#: apps/screenrec/main.c:841
+msgid "Quality:"
+msgstr ""
+
+#: apps/screenrec/main.c:845 apps/screenrec/main.c:865
+msgid "Bit rate (kbps):"
+msgstr ""
+
+#: apps/screenrec/main.c:847
+msgid "Maximum (kbps):"
+msgstr ""
+
+#: apps/screenrec/main.c:848
+msgid "Preset:"
+msgstr ""
+
+#: apps/screenrec/main.c:850
+msgid "Keyframe every (s):"
+msgstr ""
+
+#: apps/screenrec/main.c:851
+msgid "Picture height:"
+msgstr ""
+
+#: apps/screenrec/main.c:852
+msgid "As it is on the screen"
+msgstr ""
+
+#: apps/screenrec/main.c:857
+msgid "Record what the computer plays"
+msgstr ""
+
+#: apps/screenrec/main.c:859
+msgid "Record the microphone"
+msgstr ""
+
+#: apps/screenrec/main.c:869
+msgid "Variable bit rate"
+msgstr ""
+
+#: apps/screenrec/main.c:878
+msgid "File format:"
+msgstr ""
+
+#: apps/screenrec/main.c:888
+msgid "Save recordings in:"
+msgstr ""
+
+#: apps/screenrec/main.c:899
+msgid "Show in Folder"
+msgstr ""
+
+#: apps/screenrec/main.c:939
+msgid "FFmpeg wasn't found: nothing can be recorded."
+msgstr ""
+
+#: apps/screenrec/main.c:940
+msgid "Looking for the graphics card's encoders..."
 msgstr ""
 
 #: common/browse.c:275

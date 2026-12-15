@@ -12583,3 +12583,153 @@ msgstr "Não foi possível salvar as etiquetas em alguns dos arquivos."
 
 msgid "A box left as it is keeps what each file has. What's typed in one goes to all of them."
 msgstr "Uma caixa deixada como está mantém o que cada arquivo tem. O que for digitado em uma vai para todos."
+
+msgid "%d to %d: lower is better"
+msgstr "%d a %d: menor é melhor"
+
+msgid "A %s file can't hold %s sound. Matroska (*.mkv) holds every kind."
+msgstr "Um arquivo %s não comporta áudio %s. O Matroska (*.mkv) comporta todos os tipos."
+
+msgid "A %s file can't hold %s video. Matroska (*.mkv) holds every kind."
+msgstr "Um arquivo %s não comporta vídeo %s. O Matroska (*.mkv) comporta todos os tipos."
+
+msgid "An area drawn with the mouse"
+msgstr "Uma área desenhada com o mouse"
+
+msgid "Area:"
+msgstr "Área:"
+
+msgid "As it is on the screen"
+msgstr "Como está na tela"
+
+msgid "Bit rate (kbps):"
+msgstr "Taxa de bits (kbps):"
+
+msgid "CBR (constant bit rate)"
+msgstr "CBR (taxa de bits constante)"
+
+msgid "CQ (constant quality)"
+msgstr "CQ (qualidade constante)"
+
+msgid "CQP (constant quantizer)"
+msgstr "CQP (quantizador constante)"
+
+msgid "CRF (constant quality)"
+msgstr "CRF (qualidade constante)"
+
+msgid "Encoder:"
+msgstr "Codificador:"
+
+msgid "FFmpeg ended without saying why."
+msgstr "O FFmpeg terminou sem dizer o motivo."
+
+msgid "FFmpeg wasn't found, or it has no video encoder to record with. Install the ffmpeg package."
+msgstr "O FFmpeg não foi encontrado, ou não tem um codificador de vídeo para gravar. Instale o pacote ffmpeg."
+
+msgid "FFmpeg wasn't found: nothing can be recorded."
+msgstr "O FFmpeg não foi encontrado: não é possível gravar."
+
+msgid "File format:"
+msgstr "Formato do arquivo:"
+
+msgid "Finishing the file..."
+msgstr "Finalizando o arquivo..."
+
+msgid "Frame rate:"
+msgstr "Quadros/s:"
+
+msgid "ICQ (constant quality)"
+msgstr "ICQ (qualidade constante)"
+
+msgid "Keyframe every (s):"
+msgstr "Quadro-chave a cada (s):"
+
+msgid "Looking for the graphics card's encoders..."
+msgstr "Procurando os codificadores da placa de vídeo..."
+
+msgid "Maximum (kbps):"
+msgstr "Máxima (kbps):"
+
+msgid "Minimize this window while recording"
+msgstr "Minimizar esta janela durante a gravação"
+
+msgid "Monitor %d (%d x %d)"
+msgstr "Monitor %d (%d x %d)"
+
+msgid "Now"
+msgstr "Agora"
+
+msgid "Picture height:"
+msgstr "Altura da imagem:"
+
+msgid "Preset:"
+msgstr "Predefinição:"
+
+msgid "Quality:"
+msgstr "Qualidade:"
+
+msgid "Rate control:"
+msgstr "Controle de taxa:"
+
+msgid "Ready."
+msgstr "Pronto."
+
+msgid "Record"
+msgstr "Gravar"
+
+msgid "Record the microphone"
+msgstr "Gravar o microfone"
+
+msgid "Record what the computer plays"
+msgstr "Gravar o som do computador"
+
+msgid "Recording %ld:%02ld:%02ld - %s, %s frames a second, %d dropped"
+msgstr "Gravando %ld:%02ld:%02ld - %s, %s quadros por segundo, %d descartados"
+
+msgid "Recording in %d..."
+msgstr "Gravando em %d..."
+
+msgid "Recording: click to stop"
+msgstr "Gravando: clique para parar"
+
+msgid "Save recordings in:"
+msgstr "Salvar as gravações em:"
+
+msgid "Saved %s (%s)."
+msgstr "%s salvo (%s)."
+
+msgid "Screen Recorder"
+msgstr "Gravador de Tela"
+
+msgid "Screen Recording %s"
+msgstr "Gravação de Tela %s"
+
+msgid "Show in Folder"
+msgstr "Mostrar na pasta"
+
+msgid "Show the mouse pointer"
+msgstr "Mostrar o ponteiro do mouse"
+
+msgid "Start in:"
+msgstr "Iniciar em:"
+
+msgid "That's too small an area to record."
+msgstr "Essa área é pequena demais para gravar."
+
+msgid "The folder to save in can't be written to."
+msgstr "Não é possível gravar na pasta escolhida para salvar."
+
+msgid "The recording couldn't be made."
+msgstr "Não foi possível fazer a gravação."
+
+msgid "The recording couldn't be started."
+msgstr "Não foi possível iniciar a gravação."
+
+msgid "VBR (variable bit rate)"
+msgstr "VBR (taxa de bits variável)"
+
+msgid "Variable bit rate"
+msgstr "Taxa de bits variável"
+
+msgid "Video"
+msgstr "Vídeo"

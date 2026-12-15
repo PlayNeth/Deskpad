@@ -913,6 +913,12 @@ def _recorder(pen):
     pen.ellipse(20, 20, 10, 10, RED, DKRED)
 
 
+@icon("apps", "deskpad-screenrec", "screen-recorder", "simplescreenrecorder")
+def _screenrec(pen):
+    monitor(pen, screen=(58, 110, 165, 255))
+    pen.ellipse(18, 16, 13, 13, RED, DKRED)
+
+
 @icon("apps", "deskpad-clock", "alarm-clock", "org.gnome.clocks")
 def _alarm(pen):
     pen.ellipse(1, 2, 10, 10, YELLOW, OUTLINE)   # the bells
