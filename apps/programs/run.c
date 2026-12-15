@@ -327,6 +327,34 @@ static void prompt_timer(void *arg)
 
 /* ---------- line parsing and progress ---------- */
 
+/* The bar. pacman counts several things as it goes, each from one: the keys and files it checks first, then the
+ * packages it installs, then the hooks it runs after. Shown as they come, the bar would fill and empty three
+ * times over. So it's one bar: while how long isn't known (downloading, checking, building) the blocks go round,
+ * at an even pace; the packages fill it to nine tenths; the hooks afterwards fill the rest. It never goes back. */
+enum { BAR_MAX = 1000, BAR_PACKAGES = 900 };
+static int ops_seen;   /* the packages have begun to be installed (what's counted after them is the hooks) */
+
+static void spin(void *arg)
+{
+	(void)arg;
+	if (!bar || !run_busy())
+		return;
+	if (bar->max == 0) {
+		bar->value++;
+		ui_damage(bar);
+	}
+	ui_timer(90, spin, NULL);
+}
+
+static void bar_at(int value)
+{
+	if (bar->max != BAR_MAX)
+		bar->max = BAR_MAX, bar->value = 0;
+	if (value > bar->value)
+		bar->value = value > BAR_MAX ? BAR_MAX : value;
+	ui_damage(bar);
+}
+
 /* a line of pacman's (or yay's): kept, and what it says about how far it's got */
 static void on_line(const char *line)
 {
@@ -349,6 +377,8 @@ static void on_line(const char *line)
 	const char *p = s + strspn(s, " ");
 	if (sscanf(p, "(%d/%d) %31s %199s", &i, &n, verb, name) == 4 && n > 0) {
 		char t[300];
+		int op = !strcmp(verb, "installing") || !strcmp(verb, "upgrading") || !strcmp(verb, "removing") ||
+		         !strcmp(verb, "reinstalling") || !strcmp(verb, "downgrading");
 		if (!strcmp(verb, "installing"))
 			snprintf(t, sizeof t, _("Installing %s"), name);
 		else if (!strcmp(verb, "upgrading"))
@@ -357,12 +387,17 @@ static void on_line(const char *line)
 			snprintf(t, sizeof t, _("Removing %s"), name);
 		else if (!strcmp(verb, "reinstalling") || !strcmp(verb, "downgrading"))
 			snprintf(t, sizeof t, _("Installing %s"), name);
+		else if (ops_seen)
+			snprintf(t, sizeof t, _("Finishing (%d of %d)"), i, n);
 		else
 			snprintf(t, sizeof t, _("Getting ready (%d of %d)"), i, n);
 		ui_set_text(now_l, t);
 		ui_damage(now_l);
-		bar->max = n, bar->value = i;
-		ui_damage(bar);
+		if (op) {
+			ops_seen = 1;
+			bar_at((int)((long long)BAR_PACKAGES * i / n));
+		} else if (ops_seen)
+			bar_at(BAR_PACKAGES + (int)((long long)(BAR_MAX - BAR_PACKAGES) * i / n));
 		if ((!strcmp(verb, "upgrading") || !strcmp(verb, "installing")) && pkgdb_needs_restart(name))
 			restart = 1;
 		return;
@@ -376,8 +411,9 @@ static void on_line(const char *line)
 	else
 		return;
 	ui_damage(now_l);
-	bar->max = 0;   /* (going round: not known how long) */
-	bar->value++;
+	if (bar->max != 0)   /* (another lot begins, an AUR package after the repositories': going round again) */
+		bar->max = 0, bar->value = 0;
+	ops_seen = 0;
 	ui_damage(bar);
 }
 
@@ -701,6 +737,9 @@ void run_start(int what, const char *const *names, int n, const char *title, int
 	now_l->clip = 1;
 	bar = ui_add(win, UI_PROGRESS, 24, 94, W - 48, 18, "");
 	bar->max = 0;
+	ops_seen = 0;
+	ui_timer_cancel(spin, NULL);
+	ui_timer(90, spin, NULL);
 	ui_add(win, UI_LABEL, 12, 134, W - 24, 16, _("Details:"));
 	log_w = ui_add(win, UI_LIST, 12, 152, W - 24, H - 152 - 45, "");
 	log_w->view = UI_VIEW_PLAIN;

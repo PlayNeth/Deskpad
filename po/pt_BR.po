@@ -12939,3 +12939,6 @@ msgstr "Desfazer Novo"
 
 msgid "Undo Rename"
 msgstr "Desfazer Renomear"
+
+msgid "Finishing (%d of %d)"
+msgstr "Finalizando (%d de %d)"
