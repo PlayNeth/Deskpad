@@ -913,6 +913,15 @@ def _recorder(pen):
     pen.ellipse(20, 20, 10, 10, RED, DKRED)
 
 
+@icon("apps", "deskpad-camera", "camera-web", "cheese", "webcam")
+def _webcam(pen):
+    pen.rect(12, 23, 8, 3, GRAY, OUTLINE)
+    pen.rect(8, 26, 16, 3, SILVER, OUTLINE)
+    pen.ellipse(5, 3, 22, 21, SILVER, OUTLINE)
+    pen.ellipse(9, 7, 14, 13, (40, 40, 60, 255), OUTLINE)
+    pen.ellipse(13, 10, 5, 5, (120, 160, 220, 255))
+
+
 @icon("apps", "deskpad-fonts", "preferences-desktop-font")
 def _fonts(pen):
     folder(pen)

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Camera
+Name[pt_BR]=Câmera
+Comment=See what the webcam sees, take pictures and record videos
+Comment[pt_BR]=Veja o que a webcam vê, tire fotos e grave vídeos
+Exec=deskpad-camera
+Icon=deskpad-camera
+Terminal=false
+StartupWMClass=deskpad-camera
+Categories=AudioVideo;Video;Recorder;
