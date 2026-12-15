@@ -9,6 +9,8 @@
 typedef struct BFont BFont;
 
 BFont *font_open(Display *dpy, const char *pattern);
+/* a font file itself (index: which face of a collection), that many pixels tall */
+BFont *font_open_file(Display *dpy, const char *file, int index, int px);
 void font_close(BFont *f);
 int font_ascent(const BFont *f);
 int font_height(const BFont *f);

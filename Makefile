@@ -89,7 +89,7 @@ SYSCONFDIR ?= /etc
 
 # the smaller programs, each deskpad-<name> from apps/<name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
 # objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
-SMALL = cleanup devices services events sysinfo charmap notes recorder clock magnifier osk programs pdf welcome screenrec cmd
+SMALL = cleanup devices services events sysinfo charmap notes recorder clock magnifier osk programs pdf welcome screenrec cmd fonts help
 SMALL_BIN = $(SMALL:%=deskpad-%)
 HICOLOR_ICONS = $(wildcard theme/icons/deskpad/*/apps/deskpad-*.png)
 SMALL_HDR = common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
@@ -376,6 +376,7 @@ install: $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad gam
 	install -m644 -t $(DESTDIR)$(PREFIX)/share/sounds/deskpad/stereo -D theme/sounds/deskpad/stereo/*.oga
 	# the wallpapers and the tiles (Display Properties > Background lists them)
 	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers -D theme/wallpapers/deskpad/*.jpg
+	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/help -D help/*.txt
 	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers/Tiles -D theme/wallpapers/deskpad/Tiles/*.png
 	# (the icons' cache, so GTK programs needn't search the folders when they start; packages get it from
 	# their own hook, as Arch's gtk-update-icon-cache does)
@@ -405,7 +406,7 @@ uninstall:
 	for l in $(LANGS); do rm -f $(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/deskpad.mo; done
 	for f in $(HICOLOR_ICONS); do rm -f $(DESTDIR)$(PREFIX)/share/icons/hicolor/$${f#theme/icons/deskpad/}; done
 	rm -rf $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons/deskpad $(DESTDIR)$(PREFIX)/share/sounds/deskpad \
-	       $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers
+	       $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers $(DESTDIR)$(PREFIX)/share/deskpad/help
 
 clean:
 	rm -f $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress $(SAN_STAMP) $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \

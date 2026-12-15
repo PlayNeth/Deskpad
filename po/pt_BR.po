@@ -12838,3 +12838,83 @@ msgstr "Largura (colunas):"
 
 msgid "Window Size"
 msgstr "Tamanho da janela"
+
+msgid "%d font"
+msgid_plural "%d fonts"
+msgstr[0] "%d fonte"
+msgstr[1] "%d fontes"
+
+msgid "%s couldn't be installed: %s"
+msgstr "Não foi possível instalar %s: %s"
+
+msgid "%s is already installed."
+msgstr "%s já está instalada."
+
+msgid "%s is one of the system's fonts: it came with a package, and goes when the package is removed (Add/Remove Programs)."
+msgstr "%s é uma das fontes do sistema: ela veio com um pacote e sai quando o pacote é removido (Adicionar ou Remover Programas)."
+
+msgid "%s isn't a font file that can be shown."
+msgstr "%s não é um arquivo de fonte que possa ser mostrado."
+
+msgid "Are you sure you want to delete the font %s? Its file, %s, is removed for good."
+msgstr "Tem certeza de que deseja excluir a fonte %s? O arquivo dela, %s, é removido definitivamente."
+
+msgid "Contents"
+msgstr "Conteúdo"
+
+msgid "Done"
+msgstr "Concluído"
+
+msgid "File size: %s"
+msgstr "Tamanho do arquivo: %s"
+
+msgid "File: %s"
+msgstr "Arquivo: %s"
+
+msgid "Filename"
+msgstr "Nome do arquivo"
+
+msgid "Font Name"
+msgstr "Nome da fonte"
+
+msgid "Index"
+msgstr "Índice"
+
+msgid "Install New Font"
+msgstr "Instalar Nova Fonte"
+
+msgid "Install New Font..."
+msgstr "Instalar Nova Fonte..."
+
+msgid "List Topics"
+msgstr "Listar tópicos"
+
+msgid "See the fonts installed on the computer, install new ones and remove your own."
+msgstr "Veja as fontes instaladas no computador, instale novas e remova as suas."
+
+msgid "The Help topics weren't found. They are installed with Deskpad, in share/deskpad/help."
+msgstr "Os tópicos da Ajuda não foram encontrados. Eles são instalados com o Deskpad, em share/deskpad/help."
+
+msgid "The font couldn't be deleted: %s"
+msgstr "Não foi possível excluir a fonte: %s"
+
+msgid "The quick brown fox jumps over the lazy dog. 1234567890"
+msgstr "À noite, vovô Kowalsky vê o ímã cair no pé do pinguim queixoso. 1234567890"
+
+msgid "The system's"
+msgstr "Do sistema"
+
+msgid "Topics"
+msgstr "Tópicos"
+
+msgid "Type the word to find"
+msgstr "Digite a palavra a procurar"
+
+msgid "Typeface name: %s"
+msgstr "Nome da fonte: %s"
+
+msgid "Whose"
+msgstr "De quem"
+
+msgid "Yours"
+msgstr "Sua"

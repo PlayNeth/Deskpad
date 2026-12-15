@@ -913,6 +913,14 @@ def _recorder(pen):
     pen.ellipse(20, 20, 10, 10, RED, DKRED)
 
 
+@icon("apps", "deskpad-fonts", "preferences-desktop-font")
+def _fonts(pen):
+    folder(pen)
+    w = max(1, pen.p(2.5))
+    pen.line([(10, 25), (16, 11), (22, 25)], NAVY, width=w)
+    pen.line([(12.5, 20), (19.5, 20)], NAVY, width=max(1, pen.p(2)))
+
+
 @icon("apps", "deskpad-screenrec", "screen-recorder", "simplescreenrecorder")
 def _screenrec(pen):
     monitor(pen, screen=(58, 110, 165, 255))

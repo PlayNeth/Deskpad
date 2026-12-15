@@ -747,6 +747,42 @@ BFont *font_open(Display *dpy, const char *pattern)
 	return f;
 }
 
+/* a font file itself, whether or not it's installed (the Fonts folder's samples) */
+BFont *font_open_file(Display *dpy, const char *file, int index, int px)
+{
+	BFont *f = calloc(1, sizeof *f);
+	if (!f)
+		return NULL;
+	f->dpy = dpy;
+	f->emoji = -2;
+	if (!FcInit() || FT_Init_FreeType(&f->ft) != 0) {
+		free(f);
+		return NULL;
+	}
+	f->px = px;
+	if (open_face(f, &f->faces[0], file, index) != 0) {
+		FT_Done_FreeType(f->ft);
+		free(f);
+		return NULL;
+	}
+	f->faces[0].tried = 1;
+	f->fb_of[0] = -1;
+	f->nfaces = 1;
+	/* (what it hasn't a character for comes from the fonts that are installed, as with any other) */
+	FcPattern *p = FcPatternCreate();
+	FcResult res;
+	FcPatternAddDouble(p, FC_PIXEL_SIZE, px);
+	FcConfigSubstitute(NULL, p, FcMatchPattern);
+	FcDefaultSubstitute(p);
+	f->fallback = FcFontSort(NULL, p, FcTrue, NULL, &res);
+	FcPatternDestroy(p);
+	FT_Face face = f->faces[0].face;
+	f->ascent = (int)(face->size->metrics.ascender >> 6);
+	f->descent = (int)(-(face->size->metrics.descender >> 6));
+	f->glyphs = XRenderCreateGlyphSet(dpy, XRenderFindStandardFormat(dpy, PictStandardA8));
+	return f;
+}
+
 void font_close(BFont *f)
 {
 	if (!f)

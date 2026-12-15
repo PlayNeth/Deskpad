@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Fonts
+Name[pt_BR]=Fontes
+Comment=See the fonts installed on the computer, install new ones and remove your own
+Comment[pt_BR]=Veja as fontes instaladas no computador, instale novas e remova as suas
+Exec=deskpad-fonts %f
+Icon=deskpad-fonts
+Terminal=false
+StartupWMClass=deskpad-fonts
+MimeType=font/ttf;font/otf;font/collection;application/x-font-ttf;application/x-font-otf;application/x-font-type1;application/x-font-pcf;application/x-font-bdf;font/woff;font/woff2;
+Categories=Utility;Settings;

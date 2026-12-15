@@ -14,6 +14,7 @@
     X(N_("Display"), "display", N_("Change the look of your desktop: background, screen saver, colors, screen resolution and refresh rate."), G_DISPLAY, display_applet_open, "preferences-desktop-display") \
     X(N_("Firewall"), "firewall", N_("Turn the firewall on or off, and choose which connections get through."), G_THEME, firewall_applet_open, "deskpad-firewall") \
     X(N_("Folder Options"), "folders", N_("Choose which program opens each type of file, and how folders show their contents."), G_FOLDER, folders_applet_open, "folder") \
+    X(N_("Fonts"), "fonts", N_("See the fonts installed on the computer, install new ones and remove your own."), G_THEME, fonts_applet_open, "deskpad-fonts") \
     X(N_("Game Controllers"), "controllers", N_("Set up DualShock 4 and DualSense controllers: light bar, buttons, gyro aiming and per-game layouts."), G_CONTROLLER, controllers_applet_open, "input-gaming") \
     X(N_("Keyboard"), "keyboard", N_("Change your keyboard layout, the character repeat rate and the cursor blink rate."), G_KEYBOARD, keyboard_applet_open, "preferences-desktop-keyboard") \
     X(N_("Mouse"), "mouse", N_("Change your mouse and touchpad settings: buttons, double-click speed, pointers and pointer speed."), G_MOUSE, mouse_applet_open, "preferences-desktop-peripherals") \

@@ -41,6 +41,11 @@ static void programs_applet_open(void)
 	sys_spawn((char *const[]){"deskpad-programs", NULL});
 }
 
+static void fonts_applet_open(void)
+{
+	sys_spawn((char *const[]){"deskpad-fonts", NULL});
+}
+
 static void security_applet_open(void)
 {
 	sys_spawn((char *const[]){"deskpad-security", NULL});

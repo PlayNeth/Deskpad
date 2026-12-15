@@ -486,6 +486,8 @@ void taskbar_start_menu(void)
 	items[n++] = (MenuItem){.label = _("Documents"), .sub = doc_items, .nsub = ndocs, .icon = MENU_ICON_FOLDER,
 	                        .icon_name = "folder-documents"};
 	items[n++] = (MenuItem){.label = _("Settings"), .sub = settings_items, .nsub = 3, .icon = MENU_ICON_FOLDER};
+	items[n++] = (MenuItem){.label = _("Help"), .command = "exec deskpad-help", .icon = MENU_ICON_APP,
+	                        .icon_name = "help-browser"};
 	if (settings.show_run)
 		items[n++] = (MenuItem){.label = _("Run..."), .action = tb_open_run, .icon = MENU_ICON_APP, .icon_name = "system-run"};
 	items[n++] = (MenuItem){.separator = 1};

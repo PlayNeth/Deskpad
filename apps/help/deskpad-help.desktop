@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Help
+Name[pt_BR]=Ajuda
+Comment=How to use the desktop and the programs that come with it
+Comment[pt_BR]=Como usar a área de trabalho e os programas que vêm com ela
+Exec=deskpad-help
+Icon=help-browser
+Terminal=false
+StartupWMClass=deskpad-help
+Categories=Utility;Documentation;

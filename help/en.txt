@@ -1,0 +1,296 @@
+= Getting Started
+@ welcome | Welcome to Deskpad | welcome; introduction; Deskpad; start
+Deskpad is a desktop for Linux that looks and works like Windows 2000: a taskbar with a Start button, windows with title bars, a desktop with icons, and programs of its own for everyday work.
+
+This Help describes the desktop and the programs that come with it. Pick a book on the Contents tab, look a word up on the Index tab, or search every topic on the Search tab.
+# Where to begin
+> desktop
+> start-menu
+> windows
+> hotkeys
+> programs
+
+@ desktop | The desktop | desktop; icons; wallpaper; My Computer; My Documents; Recycle Bin
+The desktop is the screen behind every window. Its icons open the places used most: My Documents, My Computer and the Recycle Bin. Files and folders can be kept on it as well.
+- Double-click an icon to open it.
+- Right-click an empty part of the desktop for its menu: arrange the icons, make a new folder or file, paste, or open Display Properties.
+- Drag a file onto the Recycle Bin to delete it.
+# To change the background
+1. Right-click the desktop and choose Properties.
+2. On the Background tab, choose a picture or a color.
+3. Choose OK.
+> display
+> trash
+
+@ start-menu | The Start menu | Start menu; Start button; Programs; Documents; Run; Shut Down; Log Off
+The Start button, at the taskbar's end, opens the Start menu. The Windows key opens it too, as does Ctrl+Esc.
+- Programs holds every program installed, in folders by kind.
+- Documents lists the files opened lately.
+- Settings opens the Control Panel and the taskbar's own settings.
+- Run starts a program by its name, or opens a folder or a file by its path.
+- Shut Down turns the computer off, restarts it, or puts it to sleep.
+Typing while the menu is open searches the programs and the Control Panel.
+> taskbar
+> run
+> shutdown
+
+@ taskbar | The taskbar | taskbar; tray; clock; Quick Launch; notification area; window buttons
+The taskbar runs along an edge of the screen. It holds the Start button, the Quick Launch icons, a button for every open window, and the notification area with the clock.
+- Click a window's button to bring it to the front; click it again to minimize it.
+- Right-click a button for the window's menu.
+- Right-click an empty part of the taskbar for Task Manager and the taskbar's properties.
+- Click the clock for a calendar.
+- The taskbar's properties choose which edge of the screen it is on, and whether it hides itself.
+! deskpad-control taskbar | Open Taskbar and Start Menu Properties
+
+@ windows | Working with windows | windows; minimize; maximize; restore; close; move; resize; snap; title bar; always on top
+Every program opens in a window. The title bar across its top has the buttons that minimize, maximize and close it.
+- Drag the title bar to move a window; drag an edge or a corner to resize it.
+- Double-click the title bar to maximize the window, or to restore it.
+- Win+Left and Win+Right make the window fill that half of the screen.
+- Alt+Tab switches between windows. Alt+F4 closes the active one.
+- Alt+Space, or a click on the icon in the title bar, opens the window's menu, where a window can be kept on top of the others.
+> hotkeys
+> desktops
+
+@ desktops | Several desktops | virtual desktops; workspaces; desktops
+Windows can be spread over several desktops, with one shown at a time.
+- Ctrl+Win+D makes a new desktop and goes to it.
+- Ctrl+Win+Left and Ctrl+Win+Right go to the previous and the next one.
+- Ctrl+Win+F4 closes the current desktop; its windows move to the one beside it.
+
+@ hotkeys | Keyboard shortcuts | keyboard shortcuts; hot keys; shortcuts; keys; Windows key
+These are Deskpad's own shortcuts. Each can be changed or turned off in Control Panel, Keyboard, Hot Keys, where shortcuts of your own that run a command can be added.
+- Windows key, or Ctrl+Esc: the Start menu
+- Win+R: Run
+- Win+E: Explorer
+- Win+D: show the desktop
+- Win+M: minimize all windows
+- Win+L: lock the computer
+- Win+V: clipboard history
+- Win+G: Screen Recorder
+- Win+Up, Win+Down: maximize, minimize the window
+- Win+Left, Win+Right: snap the window to that half of the screen
+- Alt+Tab: switch between windows
+- Alt+F4: close the window
+- Ctrl+Shift+Esc: Task Manager
+- Ctrl+Alt+T: Command Prompt
+- Print Screen: a screenshot of an area; Alt+Print Screen: of the window; Shift+Print Screen: of the screen
+- Alt+Win+R: start or stop recording the screen; Alt+Win+P: pause or resume
+! deskpad-control keyboard | Open Keyboard Properties
+
+@ run | Starting a program with Run | Run; command; open
+1. Open the Start menu and choose Run, or press Win+R.
+2. Type the name of a program, or the path of a folder or a file.
+3. Choose OK.
+The names typed before are kept in the list.
+
+@ shutdown | Shutting down, restarting and locking | shut down; restart; sleep; log off; lock; power
+- To turn the computer off, open the Start menu, choose Shut Down, pick what to do and choose OK.
+- To end your session and let someone else log on, choose Log Off from the Start menu.
+- To lock the computer while you are away, press Win+L. Your password unlocks it.
+> power
+
+= Files and Folders
+@ explorer | Explorer | Explorer; files; folders; My Computer; browse; address bar; tabs
+Explorer shows what is on the computer: its disks, its folders and the files in them. Open it from My Computer or My Documents on the desktop, or press Win+E.
+- Double-click a folder to open it; the Back and Up buttons go back.
+- The View menu changes how files are shown: large icons, small icons, a list, details or thumbnails.
+- Type a path in the Address bar to go straight to it.
+- Folders can be opened in tabs, each with its own place.
+> copy-move
+> find
+> properties
+> trash
+! deskpad-explorer | Open Explorer
+
+@ copy-move | Copying, moving and renaming files | copy; move; cut; paste; rename; drag and drop; new folder; select
+- To select several files, hold Ctrl and click each one, hold Shift and click the last of a run, or drag a rectangle around them.
+- To copy, select the files, choose Copy from the Edit menu (Ctrl+C), open the folder they are to go to and choose Paste (Ctrl+V).
+- To move, use Cut (Ctrl+X) in place of Copy, or drag the files to the folder.
+- To rename, select a file and press F2, type the new name and press Enter.
+- To make a folder, choose New, then Folder, from the File menu.
+
+@ trash | Deleting files and the Recycle Bin | delete; Recycle Bin; trash; restore; empty
+A deleted file goes to the Recycle Bin, where it stays until the bin is emptied.
+- To delete, select the file and press Delete.
+- To get a file back, open the Recycle Bin, select it and choose Restore.
+- To free the space, right-click the Recycle Bin and choose Empty Recycle Bin.
+
+@ find | Finding files | find; search; files
+1. In Explorer, open the folder to look in and press Ctrl+F or F3.
+2. Type all or part of the file's name and press Enter.
+Double-click a result to open it.
+
+@ properties | Properties of a file | properties; size; permissions; tags; EXIF; open with
+Right-click a file and choose Properties to see its size, its dates, and which program opens it.
+- Pictures have an Image tab with the camera's details.
+- Music has an Audio tab, where the title, artist and album can be changed.
+- Open With chooses the program a kind of file opens in.
+! deskpad-control folders | Open Folder Options
+
+@ archives | Compressed files | zip; archive; compress; extract; tar; 7z
+An archive holds several files packed into one. Double-click one to open it in the archive program, where its files can be seen, extracted or added to.
+- To extract, open the archive and choose Extract, then the folder to put the files in.
+- To make one, open the archive program and choose to make a new archive, then add the files to it.
+
+@ disks | Disks and removable drives | disk; drive; USB; mount; eject; format; partition
+My Computer lists the disks. A USB drive or a CD appears there when it is put in.
+- Double-click a drive to open it.
+- Before unplugging a drive, right-click it and choose Eject.
+- Disk Management, in Administrative Tools, formats and partitions disks.
+> admin-tools
+
+= Programs
+@ programs | The programs that come with Deskpad | programs; accessories; applications
+- Notepad: plain text
+- Paint: pictures
+- Calculator: standard and scientific
+- Media Player: music and video, and a viewer for pictures
+- Document Viewer: PDF files
+- Sticky Notes: notes kept on the desktop
+- Character Map: every character of a font, to copy
+- Sound Recorder: records from the microphone
+- Screenshot: takes pictures of the screen
+- Screen Recorder: records the screen as video
+- Command Prompt: runs commands
+- Magnifier and On-Screen Keyboard: for seeing and typing more easily
+- Task Manager: the programs running, and how busy the computer is
+> screenshots
+> screen-recorder
+> command-prompt
+> install-programs
+
+@ install-programs | Installing and removing programs | install; remove; uninstall; updates; packages; Add/Remove Programs
+Add/Remove Programs, in the Control Panel, lists the programs installed and the ones that can be.
+1. Open Control Panel and double-click Add/Remove Programs.
+2. To remove a program, select it and choose Remove.
+3. To install one, search for it by name and choose Install.
+Updates for everything installed are offered there as well. Your password is asked for before anything is changed.
+! deskpad-programs | Open Add/Remove Programs
+
+@ screenshots | Taking a screenshot | screenshot; Print Screen; capture; picture of the screen
+- Print Screen: drag over the part of the screen to capture.
+- Alt+Print Screen: the active window.
+- Shift+Print Screen: the whole screen.
+- Win+Print Screen saves the whole screen to the Pictures folder at once and copies it; Ctrl+Print Screen only copies it.
+The picture opens in an editor where it can be cropped and marked before it is saved or copied.
+
+@ screen-recorder | Recording the screen | record; video; Screen Recorder; game; capture; pause
+Screen Recorder records the whole screen, one monitor, a window or an area as a video, with the computer's sound and the microphone.
+- Win+G opens it. Over a game or anything else in full screen it shows a small bar instead.
+- Alt+Win+R starts and stops a recording; Alt+Win+P pauses and resumes it.
+- While it records, a red dot sits in the notification area. Click it to stop.
+- The Video tab chooses the encoder and its quality; the Audio tab, what sound is recorded; the File tab, the kind of file and where it is saved.
+Recordings go to the Videos folder unless another is chosen.
+! deskpad-screenrec | Open Screen Recorder
+
+@ command-prompt | Command Prompt | Command Prompt; terminal; shell; console; commands
+Command Prompt runs the system's command interpreter in a window. Press Ctrl+Alt+T to open it.
+- Drag with the mouse to select text. Right-click for Copy and Paste; Ctrl+Shift+C and Ctrl+Shift+V do the same.
+- Shift+Page Up and the mouse wheel look back at what has scrolled off.
+- Right-click and choose Properties to change the font, the size of the window, the colors and the cursor.
+! deskpad-cmd | Open Command Prompt
+
+@ task-manager | Task Manager | Task Manager; processes; end task; not responding; performance; CPU; memory
+Task Manager shows the programs and processes running and how much of the processor, the memory, the disks and the network is in use. Press Ctrl+Shift+Esc to open it.
+- To close a program that has stopped responding, select it on the Applications tab and choose End Task.
+- The Performance tab draws the use of the computer as it changes.
+! deskpad-taskmgr | Open Task Manager
+
+@ clipboard | Clipboard history | clipboard; copy; paste; history
+Deskpad keeps the last things copied. Press Win+V to see them, and choose one to paste it. Items can be pinned so they stay, or cleared.
+
+= Settings
+@ control-panel | The Control Panel | Control Panel; settings; preferences; configure
+The Control Panel is where the computer is set up. Open it from Settings on the Start menu. Each icon opens the settings for one thing.
+> display
+> sounds
+> mouse-keyboard
+> date-time
+> network
+> printers
+> users
+> fonts
+> power
+> admin-tools
+! deskpad-control | Open Control Panel
+
+@ display | Display: background, appearance and resolution | display; wallpaper; background; screen saver; appearance; colors; theme; resolution; monitor; refresh rate
+Display Properties changes how the desktop looks. Right-click the desktop and choose Properties, or open Display in the Control Panel.
+- Background: the desktop's picture or color.
+- Screen Saver: what is shown when the computer is left alone, and after how long.
+- Appearance: the colors and fonts of windows, and the themes that other programs use.
+- Settings: the screen's resolution and refresh rate, and how several monitors are arranged.
+! deskpad-control display | Open Display Properties
+
+@ sounds | Sound and volume | sound; volume; mute; speakers; microphone; audio
+The speaker icon in the notification area sets the volume: click it for the slider, double-click it for the volume of each program. The keyboard's volume keys work too.
+Sounds and Multimedia, in the Control Panel, chooses the devices that play and record, and the sounds played for events such as starting up.
+! deskpad-control sounds | Open Sounds and Multimedia
+
+@ mouse-keyboard | Mouse and keyboard | mouse; pointer; double-click; keyboard; layout; language; repeat; hot keys
+- Mouse, in the Control Panel, sets the pointer's speed, the double-click speed, the buttons for left-handed use and the pointers' look.
+- Keyboard sets how fast keys repeat, the layouts to type in, and the hot keys.
+> hotkeys
+! deskpad-control mouse | Open Mouse Properties
+! deskpad-control keyboard | Open Keyboard Properties
+
+@ date-time | Date, time and region | date; time; clock; time zone; regional; language; format
+Open Date/Time in the Control Panel to set the date, the time and the time zone, and whether the time is kept right from the Internet.
+Regional Options sets the language and how numbers, money, dates and times are written.
+! deskpad-control datetime | Open Date/Time Properties
+
+@ network | Networks and Bluetooth | network; Wi-Fi; wireless; Ethernet; Internet; VPN; Bluetooth; pair; connect
+The network icon in the notification area shows the connection. Click it to see the wireless networks in range and connect to one.
+- Network Connections lists the connections and their settings: addresses, DNS, VPNs.
+- Bluetooth Devices pairs and connects keyboards, mice, headphones and game controllers.
+- Firewall chooses which connections from outside get through.
+! deskpad-connections network | Open Network Connections
+! deskpad-connections bluetooth | Open Bluetooth Devices
+
+@ printers | Printers | printer; print; add printer; queue
+Printers, in the Control Panel, lists the printers set up and adds new ones. Double-click a printer to see what is waiting to print, and to pause or cancel it.
+! deskpad-control printers | Open Printers
+
+@ users | Users and passwords | users; password; account; log on; picture
+Users and Passwords, in the Control Panel, adds and removes the people who use the computer, changes passwords and pictures, and chooses who may make changes to the system.
+! deskpad-control users | Open Users and Passwords
+
+@ fonts | Fonts | fonts; typeface; install font; TrueType
+The Fonts folder, in the Control Panel, shows every font installed.
+- Double-click a font to see its letters and a sentence at several sizes.
+- To add one, choose Install New Font from the File menu and pick the font's file.
+- Fonts you have installed can be deleted. The system's fonts come with its packages and stay.
+! deskpad-fonts | Open the Fonts folder
+
+@ power | Power options | power; sleep; standby; hibernate; battery; screen off; lid
+Power Options, in the Control Panel, sets when the screen turns off and the computer goes to sleep, what the power button and closing the lid do, and shows the battery's charge.
+! deskpad-control power | Open Power Options
+
+@ admin-tools | Administrative Tools | Administrative Tools; Device Manager; Services; Event Viewer; System Information; Disk Management; Disk Cleanup
+Administrative Tools, in the Control Panel, holds the programs that look after the computer.
+- Device Manager: the hardware and the drivers it uses
+- Services: the programs that run in the background, to start, stop or disable
+- Event Viewer: what the system has logged
+- System Information: the processor, the memory, the disks and everything else in the computer
+- Disk Management: disks and their partitions
+- Disk Cleanup: frees space taken by files no longer needed
+! deskpad-control admin | Open Administrative Tools
+
+= Troubleshooting
+@ trouble-program | A program has stopped responding | not responding; frozen; hang; crash; end task
+1. Press Ctrl+Shift+Esc to open Task Manager.
+2. On the Applications tab, select the program.
+3. Choose End Task.
+What had not been saved in that program is lost.
+> task-manager
+
+@ trouble-titlebar | A program draws its own title bar | title bar; double title bar; frame; decorations; Electron
+Some programs draw a title bar of their own inside Deskpad's. To keep only theirs, open the window's menu (Alt+Space) and choose Use the Program's Own Title Bar. Deskpad remembers the choice for that program.
+
+@ trouble-sound | There is no sound | no sound; mute; volume; speakers
+- Click the speaker icon in the notification area and see that the volume is up and Mute is clear.
+- Double-click the icon and see that the program's own volume is up.
+- In Sounds and Multimedia, on the Audio tab, see that the right device plays the sound.
+> sounds
