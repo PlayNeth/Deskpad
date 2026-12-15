@@ -94,6 +94,7 @@ void shell_quote(char *out, size_t n, const char *s)
 
 void spawn(const char *cmd)
 {
+	client_typing_over();
 	pid_t pid = fork();
 	if (pid == 0) {
 		if (dpy)
@@ -296,6 +297,7 @@ static void settings_load(void)
 	settings.frame_gtk = config_bool(c, "windows", "frame_gtk_apps", 1);
 	settings.snap = config_bool(c, "windows", "snap", 1);
 	settings.alt_drag = config_bool(c, "windows", "alt_drag", 1);
+	settings.middle_close = config_bool(c, "taskbar", "middle_click_closes", 0);
 	settings.remember_places = config_bool(c, "windows", "remember_places", 1);
 	snprintf(settings.gtk_theme, sizeof settings.gtk_theme, "%s", config_get(c, "appearance", "gtk_theme", "deskpad-gtk"));
 	snprintf(settings.icon_theme, sizeof settings.icon_theme, "%s", config_get(c, "appearance", "icon_theme", "deskpad"));
@@ -769,8 +771,14 @@ static void on_client_message(XClientMessageEvent *e)
 		client_set_desktop(c, e->data.l[0] == (long)0xFFFFFFFFUL ? -1 : (int)e->data.l[0]);
 		return;
 	}
-	if (e->message_type == atoms[NET_ACTIVE_WINDOW] && c)
-		client_activate(c);
+	if (e->message_type == atoms[NET_ACTIVE_WINDOW] && c) {
+		/* (a program asking for itself, source 1 or none said, while another is being typed in: its button lights
+		   up instead. A pager's or the user's own asking, source 2, is done) */
+		if (e->data.l[0] != 2 && c != active && client_would_steal(c))
+			client_wants_attention(c, 1);
+		else
+			client_activate(c);
+	}
 	else if (e->message_type == atoms[NET_ACTIVE_WINDOW] && desktop_win && e->window == desktop_win) {
 		client_focus(NULL);   /* (the desktop clicked: no window's active, as in Windows; it has the keyboard) */
 		XSetInputFocus(dpy, desktop_win, RevertToPointerRoot, CurrentTime);
@@ -972,6 +980,11 @@ static void handle(XEvent *e)
 	    xsettings_handle(e) || bell_handle(e) || dpi_handle(e))
 		return;
 	if (e->type == GenericEvent) {
+		int code = input_typed(dpy, e);
+		if (code) {
+			client_typed(code);
+			return;
+		}
 		if (input_added(dpy, e))
 			input_due = now_ms() + 500;
 		return;
@@ -1027,6 +1040,12 @@ static void handle(XEvent *e)
 			client_update_title(c);
 			frame_draw(c);
 			taskbar_draw();
+		} else if (e->xproperty.atom == XA_WM_HINTS) {   /* (the urgency hint: it wants to be looked at) */
+			XWMHints *wh = XGetWMHints(dpy, c->win);
+			if (wh && c != active)
+				client_wants_attention(c, (wh->flags & XUrgencyHint) != 0);
+			if (wh)
+				XFree(wh);
 		} else if (e->xproperty.atom == atoms[MOTIF_WM_HINTS]) {
 			client_update_motif(c);
 		} else if (e->xproperty.atom == atoms[NET_WM_ICON]) {
@@ -1251,6 +1270,7 @@ int main(int argc, char **argv)
 	power_apply();
 	bell_apply();
 	input_watch(dpy);
+	input_watch_keys(dpy);
 	input_apply(dpy, 1);
 	pads_watch();
 	pads_apply_saved();

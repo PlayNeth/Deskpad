@@ -76,6 +76,12 @@ void taskbar_press(XButtonEvent *e)
 		}
 		return;
 	}
+	if (e->button == Button2 && settings.middle_close && !settings.modern) {   /* (the labels: that window closed) */
+		Client *c = task_at(e->x, e->y);
+		if (c)
+			client_close(c);
+		return;
+	}
 	if (e->button != Button1)
 		return;   /* (a right-click acts on release, below) */
 	if (tb_is_vertical()) {
@@ -159,7 +165,14 @@ static void group_release(XButtonEvent *e)
 		return;
 	}
 	Group *gr = &tb_groups[g];
-	if (e->button == Button2 || (e->state & ShiftMask) || !gr->nwin)
+	if (e->button == Button2 && settings.middle_close && gr->nwin) {
+		/* (set to close: the program's window; of several, the active one, else the one last used) */
+		Client *c = gr->win[0];
+		for (int i = 0; i < gr->nwin; i++)
+			if (gr->win[i] == active)
+				c = active;
+		client_close(c);
+	} else if (e->button == Button2 || (e->state & ShiftMask) || !gr->nwin)
 		tb_group_launch(gr);
 	else if (gr->nwin == 1) {
 		Client *c = gr->win[0];

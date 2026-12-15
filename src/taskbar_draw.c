@@ -79,12 +79,14 @@ static void draw_sub_bars(void)
 				bevel(pm, x, TOP_PAD, w, TASK_H, BEVEL_PRESSED);
 			} else
 				bevel(pm, x, TOP_PAD, w, TASK_H, BEVEL_RAISED);
+			if (c->attention)   /* (it wants to be looked at: in the title bar's colour) */
+				fill(pm, x + 2, TOP_PAD + 2, w - 4, TASK_H - 4, C_ACTIVE1);
 			Picture p = c->icon ? c->icon : c->theme_icon;
 			if (p)
 				icons_draw(&sb->buf, p, x + 4 + down, TOP_PAD + 3 + down, 16);
 			BFont *tf = down ? font_bold : font;
 			font_draw_fit(tf, &sb->buf, x + 24 + down, TOP_PAD + (TASK_H - font_height(tf)) / 2 + font_ascent(tf) + down,
-			              w - 30, C_TEXT, c->title);
+			              w - 30, c->attention ? C_CAPTEXT : C_TEXT, c->title);
 			sb->t[sb->nt] = c;
 			sb->tx[sb->nt] = x;
 			sb->tw[sb->nt] = w;
@@ -163,11 +165,13 @@ static void draw_vertical(void)
 			bevel(pm, ix, y, iw, TASK_H, BEVEL_PRESSED);
 		} else
 			bevel(pm, ix, y, iw, TASK_H, BEVEL_RAISED);
+		if (c->attention)
+			fill(pm, ix + 2, y + 2, iw - 4, TASK_H - 4, C_ACTIVE1);
 		tb_task_icon(c, ix + 3 + down, y + 3 + down);
 		BFont *tf = (c == active && !c->iconic) ? font_bold : font;
 		int tw = iw - 24;
-		font_draw_fit(tf, &tb_buf, ix + 22 + down, y + (TASK_H - font_height(tf)) / 2 + font_ascent(tf) + down, tw, C_TEXT,
-		              c->title);
+		font_draw_fit(tf, &tb_buf, ix + 22 + down, y + (TASK_H - font_height(tf)) / 2 + font_ascent(tf) + down, tw,
+		              c->attention ? C_CAPTEXT : C_TEXT, c->title);
 		tb_tasks[tb_ntasks].c = c;
 		tb_tasks[tb_ntasks].x = ix, tb_tasks[tb_ntasks].y = y, tb_tasks[tb_ntasks].w = iw, tb_tasks[tb_ntasks].h = TASK_H;
 		tb_tasks[tb_ntasks].cut = font_width(tf, c->title, -1) > tw;
@@ -316,11 +320,13 @@ void taskbar_draw(void)
 		} else {
 			bevel(pm, x, by, w, TASK_H, BEVEL_RAISED);
 		}
+		if (c->attention)
+			fill(pm, x + 2, by + 2, w - 4, TASK_H - 4, C_ACTIVE1);
 		tb_task_icon(c, x + 4 + down, by + 3 + down);
 		BFont *tf = (c == active && !c->iconic) ? font_bold : font;
 		int tw = w - 30;
 		font_draw_fit(tf, &tb_buf, x + 24 + down, by + (TASK_H - font_height(tf)) / 2 + font_ascent(tf) + down, tw,
-		              C_TEXT, c->title);
+		              c->attention ? C_CAPTEXT : C_TEXT, c->title);
 		tb_tasks[tb_ntasks].c = c;
 		tb_tasks[tb_ntasks].x = x, tb_tasks[tb_ntasks].y = by, tb_tasks[tb_ntasks].w = w, tb_tasks[tb_ntasks].h = TASK_H;
 		tb_tasks[tb_ntasks].cut = font_width(tf, c->title, -1) > tw;

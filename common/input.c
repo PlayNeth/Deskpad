@@ -286,6 +286,28 @@ int input_watch(Display *d)
 	return xi_opcode;
 }
 
+/* every key pressed, whichever window it goes to (raw events, from the master keyboards): for Deskpad to know
+ * that someone is typing. input_typed(): the key's code when an event is one, else 0. */
+void input_watch_keys(Display *d)
+{
+	if (!xi_opcode)
+		return;
+	unsigned char bits[XIMaskLen(XI_LASTEVENT)] = {0};
+	XISetMask(bits, XI_RawKeyPress);
+	XIEventMask m = {XIAllMasterDevices, sizeof bits, bits};
+	XISelectEvents(d, DefaultRootWindow(d), &m, 1);
+}
+
+int input_typed(Display *d, XEvent *e)
+{
+	if (!xi_opcode || e->type != GenericEvent || e->xcookie.extension != xi_opcode || e->xcookie.evtype != XI_RawKeyPress ||
+	    !XGetEventData(d, &e->xcookie))
+		return 0;
+	int code = ((XIRawEvent *)e->xcookie.data)->detail;
+	XFreeEventData(d, &e->xcookie);
+	return code;
+}
+
 int input_added(Display *d, XEvent *e)
 {
 	if (!xi_opcode || e->type != GenericEvent || e->xcookie.extension != xi_opcode || !XGetEventData(d, &e->xcookie))

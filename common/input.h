@@ -40,6 +40,9 @@ void input_apply(Display *d, int force_layouts);
    is a device plugged in */
 int input_watch(Display *d);
 int input_added(Display *d, XEvent *e);
+/* every key press told (wherever it goes); input_typed(): an event's key code when it's one, else 0 */
+void input_watch_keys(Display *d);
+int input_typed(Display *d, XEvent *e);
 
 /* the double-click time ([mouse] double_click) and a whole caret blink ([keyboard] cursor_blink; 0: steady),
    in ms (read again after input_reload) */

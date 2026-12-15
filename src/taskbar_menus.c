@@ -251,6 +251,11 @@ void tb_draw_groups(Pixmap pm, int x, int limit, int by)
 			if (lit && !down)
 				dither(pm, x, by, bw, TASK_H);
 			bevel(pm, x, by, bw, TASK_H, lit || down ? BEVEL_PRESSED : BEVEL_RAISED);
+			for (int k = 0; k < g->nwin; k++)   /* (one of its windows wants to be looked at) */
+				if (g->win[k]->attention) {
+					fill(pm, x + 2, by + 2, bw - 4, TASK_H - 4, C_ACTIVE1);
+					break;
+				}
 			down = lit || down;
 		}
 		/* the icon: the program's own, else its window's */

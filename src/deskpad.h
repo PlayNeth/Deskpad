@@ -77,6 +77,8 @@ typedef struct Client {
 	int can_ping;                 /* answers _NET_WM_PING: a hung one can be told */
 	long ping_at;                 /* when it was pinged and hasn't answered yet (ms; 0: not waiting) */
 	int above;                    /* always on top (_NET_WM_STATE_ABOVE): kept over the other windows */
+	int attention;                /* it wants to be looked at (it opened, or asked for the keyboard, while another was
+	                                 being typed in; or asked for attention itself): its taskbar button lit until it's gone to */
 	int on_desktop;               /* it belongs on the desktop (a sticky note: _DESKPAD_ON_DESKTOP): Show the Desktop
 	                                 and Minimize All leave it where it is */
 	int auto_fullscreen;          /* made full screen for covering the screen borderless (it never asked) */
@@ -104,6 +106,8 @@ typedef struct {
 	int show_run, show_log_off;   /* [start] show_run, show_log_off */
 	int frame_gtk;                /* [windows] frame_gtk_apps: be the GTK settings manager and frame GTK apps */
 	int snap;                     /* [windows] snap: dragged to a screen's edge, a window fills its half (or all) */
+	int middle_close;             /* [taskbar] middle_click_closes: a middle-click on a taskbar button closes the window
+	                                 (else, on the icons, it opens another of that program) */
 	int alt_drag;                 /* [windows] alt_drag: Alt+drag moves a window from anywhere, Alt+right-drag sizes */
 	int remember_places;          /* [windows] remember_places: a program's window opens where its last one was */
 	int monitor_minutes;          /* [power] monitor_minutes: DPMS off after (0: never) */
@@ -187,6 +191,12 @@ void client_set_above(Client *c, int on);   /* always on top, or not */
 void client_toggle_max(Client *c);
 void client_snap(Client *c, int side, int m);   /* SNAP_LEFT/RIGHT: half of monitor m; SNAP_NONE: back */
 void client_to_monitor(Client *c, int dir);     /* to the next monitor (dir 1) or the one before (-1) */
+/* someone is typing in the active window (a key within the last second, not one that ends a line): a window
+   that isn't part of the same program doesn't get to take the keyboard */
+void client_typed(int keycode);
+void client_typing_over(void);
+int client_would_steal(const Client *c);
+void client_wants_attention(Client *c, int on);
 int client_pid(const Client *c, long *pid);   /* (its process, when it's on this machine: 1) */
 void client_ping(Client *c);         /* closing: is it still answering? */
 int client_pong(XClientMessageEvent *e);   /* (a ping's answer: 1 when it was one) */

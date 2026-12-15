@@ -12,7 +12,7 @@
 static UiSheet *sheet;
 static Widget *preview, *on_top, *auto_hide, *multi_mon, *edge_c, *desk_c, *quick, *clock_, *clock24,
               *show_run, *show_logoff, *frame_gtk, *nf_list, *nf_edit, *nf_add, *nf_remove,
-              *style_icons, *style_labels, *snap, *alt_drag, *remember;
+              *style_icons, *style_labels, *snap, *alt_drag, *remember, *mid_close;
 static Widget *rule_list, *rule_cls, *rule_nf, *rule_above, *rule_desk, *rule_add, *rule_rm;
 static char *no_frame[128];   /* the classes in ~/.config/deskpad/no-frame (comments kept aside) */
 static int nno_frame;
@@ -357,6 +357,7 @@ static void apply(UiWindow *uw)
 	config_set_bool(c, "windows", "frame_gtk_apps", frame_gtk->value);
 	config_set_bool(c, "windows", "snap", snap->value);
 	config_set_bool(c, "windows", "alt_drag", alt_drag->value);
+	config_set_bool(c, "taskbar", "middle_click_closes", mid_close->value);
 	config_set_bool(c, "windows", "remember_places", remember->value);
 	int ok = config_save(c, path) == 0 && no_frame_save() == 0 && rules_save_cpl() == 0;
 	config_free(c);
@@ -471,8 +472,10 @@ void taskbar_applet_open(void)
 	snap->value = config_bool(c, "windows", "snap", 1);
 	alt_drag->value = config_bool(c, "windows", "alt_drag", 1);
 	remember->value = config_bool(c, "windows", "remember_places", 1);
-	Widget *mv[] = {snap, alt_drag, remember};
-	for (int i = 0; i < 3; i++) {
+	mid_close = ui_add(uw, UI_CHECK, px, py + 322, pw, 18, _("A middle-click on a taskbar button closes the window"));
+	mid_close->value = config_bool(c, "taskbar", "middle_click_closes", 0);
+	Widget *mv[] = {snap, alt_drag, remember, mid_close};
+	for (int i = 0; i < 4; i++) {
 		ui_on_page(mv[i], sheet->tabs, 1);
 		mv[i]->on_change = changed;
 	}

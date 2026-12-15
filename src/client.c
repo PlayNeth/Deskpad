@@ -8,6 +8,7 @@
 #include <string.h>
 #include <strings.h>
 #include <time.h>
+#include <X11/XKBlib.h>
 #include <unistd.h>
 
 Client *clients;
@@ -687,6 +688,15 @@ Client *manage(Window w, const XWindowAttributes *wa)
 		if (nstack < (int)(sizeof stack / sizeof *stack))
 			stack[nstack++] = c;
 		set_wm_state(c, NormalState);
+	} else if (client_would_steal(c)) {
+		/* someone is typing in another program's window: this one opens under it, and its taskbar button lights up */
+		Client *typed_in = active;
+		XMapWindow(dpy, w);
+		XMapWindow(dpy, c->frame);
+		set_wm_state(c, NormalState);
+		client_raise(c);
+		client_raise(typed_in);
+		client_wants_attention(c, 1);
 	} else {
 		XMapWindow(dpy, w);
 		XMapWindow(dpy, c->frame);
@@ -751,11 +761,67 @@ void unmanage(Client *c, int how)
 	taskbar_draw();
 }
 
+/* ---- typing isn't interrupted ---- */
+
+static long typed_at;       /* when a key was last pressed (ms), and in which window */
+static Client *typed_in;
+static int typed_ends;      /* (it was Enter or Escape: what comes next was probably asked for by it) */
+
+static long focus_now_ms(void)
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
+}
+
+/* (something was started from Deskpad itself, the Start menu or a hot key: what opens next was asked for) */
+void client_typing_over(void)
+{
+	typed_at = 0;
+}
+
+void client_typed(int keycode)
+{
+	KeySym sym = XkbKeycodeToKeysym(dpy, (KeyCode)keycode, 0, 0);
+	if (IsModifierKey(sym))
+		return;
+	typed_at = focus_now_ms();
+	typed_in = active;
+	typed_ends = sym == XK_Return || sym == XK_KP_Enter || sym == XK_Escape;
+}
+
+/* 1 when c taking the keyboard now would take it from under someone's fingers: a key was pressed within the last
+ * second in the window that's still the active one, it wasn't Enter (a command just given opens what it opens),
+ * and c isn't that window's own (its dialog, or another window of the same program) */
+int client_would_steal(const Client *c)
+{
+	if (!active || active == c || typed_in != active || typed_ends || focus_now_ms() - typed_at > 1000)
+		return 0;
+	if (c->transient_for == active->win || active->transient_for == c->win)
+		return 0;
+	long mine = 0, theirs = 0;
+	if (client_pid(c, &mine) && client_pid(active, &theirs) && mine == theirs)
+		return 0;
+	if (c->group_key && active->group_key && !strcmp(c->group_key, active->group_key))
+		return 0;
+	return 1;
+}
+
+void client_wants_attention(Client *c, int on)
+{
+	if (c->attention == (on != 0))
+		return;
+	c->attention = on != 0;
+	taskbar_draw();
+}
+
 void client_focus(Client *c)
 {
 	Client *old = active;
 	if (c && (c->iconic || (!c->accepts_input && !c->can_take_focus)))
 		return;   /* (a window that never takes the keyboard, an on-screen keyboard: the one typed in stays active) */
+	if (c)
+		c->attention = 0;
 	active = c;
 	if (old && old != c) {
 		XGrabButton(dpy, AnyButton, AnyModifier, old->win, False, ButtonPressMask, GrabModeSync, GrabModeAsync,
