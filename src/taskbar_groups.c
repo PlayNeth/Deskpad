@@ -196,7 +196,7 @@ static void minimize_shown(void)
 	tb_nhidden = 0;
 	/* (top of the stack first, so they come back in the same order) */
 	for (int i = 0; i < nstack && tb_nhidden < 256; i++)
-		if (!stack[i]->iconic && client_on_desktop(stack[i], cur_desktop))
+		if (!stack[i]->iconic && !stack[i]->on_desktop && client_on_desktop(stack[i], cur_desktop))
 			tb_hidden_by_desk[tb_nhidden++] = stack[i];
 	for (int i = 0; i < tb_nhidden; i++)
 		client_iconify(tb_hidden_by_desk[i]);
@@ -215,12 +215,13 @@ static void restore_hidden(void)
 	tb_nhidden = 0;
 }
 
-/* everything shown gets minimized; a second press (with nothing shown since) brings those back */
+/* everything shown gets minimized; a second press (with nothing shown since) brings those back. What belongs on
+ * the desktop (the sticky notes) stays: the desktop is what's being shown. */
 void taskbar_show_desktop(void)
 {
 	int shown = 0;
 	for (Client *c = clients; c; c = c->next)
-		shown += !c->iconic && client_on_desktop(c, cur_desktop);
+		shown += !c->iconic && !c->on_desktop && client_on_desktop(c, cur_desktop);
 	if (shown)
 		minimize_shown();
 	else
@@ -236,7 +237,7 @@ void taskbar_minimize_all(int restore)
 	}
 	int shown = 0;
 	for (Client *c = clients; c; c = c->next)
-		shown += !c->iconic && client_on_desktop(c, cur_desktop);
+		shown += !c->iconic && !c->on_desktop && client_on_desktop(c, cur_desktop);
 	if (shown)
 		minimize_shown();
 }

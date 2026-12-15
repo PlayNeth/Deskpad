@@ -614,6 +614,7 @@ Client *manage(Window w, const XWindowAttributes *wa)
 	client_update_title(c);
 	c->gtk = -1;   /* (not known yet: see client_is_gtk) */
 	c->no_frame = wants_no_frame(c);
+	c->on_desktop = get_cardinal(w, XInternAtom(dpy, "_DESKPAD_ON_DESKTOP", False), 0) != 0;
 	c->decorated = !c->no_frame;
 	client_update_icon(c);
 	client_app(c);

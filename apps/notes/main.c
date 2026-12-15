@@ -9,6 +9,7 @@
 #include "ui.h"
 #include "../notepad/notepad.h"
 
+#include <X11/Xatom.h>
 #include <X11/keysym.h>
 #include <dirent.h>
 #include <errno.h>
@@ -377,6 +378,9 @@ static Note *new_note(int x, int y, int w, int h, int color, const char *text, i
 	long motif[5] = {2, 0, 0, 0, 0};   /* (no frame: the strip is its title bar) */
 	XChangeProperty(dpy, uw->xwin, XInternAtom(dpy, "_MOTIF_WM_HINTS", False), XInternAtom(dpy, "_MOTIF_WM_HINTS", False),
 	                32, PropModeReplace, (unsigned char *)motif, 5);
+	long stays = 1;   /* (a note is stuck to the desktop: Deskpad's Show the Desktop and Minimize All leave it there) */
+	XChangeProperty(dpy, uw->xwin, XInternAtom(dpy, "_DESKPAD_ON_DESKTOP", False), XA_CARDINAL, 32, PropModeReplace,
+	                (unsigned char *)&stays, 1);
 	if (x >= 0 && y >= 0) {
 		XSizeHints *hints = XAllocSizeHints();   /* (where it was: the window manager's to honour) */
 		if (hints) {

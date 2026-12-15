@@ -77,6 +77,8 @@ typedef struct Client {
 	int can_ping;                 /* answers _NET_WM_PING: a hung one can be told */
 	long ping_at;                 /* when it was pinged and hasn't answered yet (ms; 0: not waiting) */
 	int above;                    /* always on top (_NET_WM_STATE_ABOVE): kept over the other windows */
+	int on_desktop;               /* it belongs on the desktop (a sticky note: _DESKPAD_ON_DESKTOP): Show the Desktop
+	                                 and Minimize All leave it where it is */
 	int auto_fullscreen;          /* made full screen for covering the screen borderless (it never asked) */
 	int can_delete, can_take_focus, accepts_input;
 	int ignore_unmaps;            /* unmaps we cause by reparenting or minimizing */
