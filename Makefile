@@ -108,6 +108,7 @@ EXTRA_notes = apps/notepad/view.o apps/notepad/text.o
 EXTRA_recorder = common/job.o
 LIBS_recorder = $(shell pkg-config --libs libpulse-simple) -pthread
 LIBS_clock = $(BUS_LIBS)
+LIBS_screenrec = $(BUS_LIBS)
 LIBS_osk = $(shell pkg-config --libs xtst)
 define small_program
 $(1)_OBJ = $$(patsubst %.c,%.o,$$(wildcard apps/$(1)/*.c))
@@ -117,7 +118,7 @@ $$($(1)_OBJ): $$(SMALL_HDR) $$(wildcard apps/$(1)/*.h)
 endef
 $(foreach p,$(SMALL),$(eval $(call small_program,$(p))))
 SMALL_OBJ = $(foreach p,$(SMALL),$($(p)_OBJ))
-$(services_OBJ) $(clock_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
+$(services_OBJ) $(clock_OBJ) $(screenrec_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
 $(notes_OBJ): apps/notepad/notepad.h apps/notepad/text.h
 $(recorder_OBJ): DP_CFLAGS += $(shell pkg-config --cflags libpulse-simple) -pthread
 

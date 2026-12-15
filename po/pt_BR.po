@@ -12733,3 +12733,51 @@ msgstr "Taxa de bits variável"
 
 msgid "Video"
 msgstr "Vídeo"
+
+msgid "%s: pause or resume"
+msgstr "%s: pausar ou retomar"
+
+msgid "%s: record or stop"
+msgstr "%s: gravar ou parar"
+
+msgid "%s: this bar"
+msgstr "%s: esta barra"
+
+msgid "A separate track for each"
+msgstr "Uma faixa separada para cada um"
+
+msgid "Microphone"
+msgstr "Microfone"
+
+msgid "Pause or resume the recording"
+msgstr "Pausar ou retomar a gravação"
+
+msgid "Paused %ld:%02ld:%02ld"
+msgstr "Pausada %ld:%02ld:%02ld"
+
+msgid "Paused at %ld:%02ld:%02ld - %s"
+msgstr "Pausada em %ld:%02ld:%02ld - %s"
+
+msgid "Pausing..."
+msgstr "Pausando..."
+
+msgid "QVBR (constant quality)"
+msgstr "QVBR (qualidade constante)"
+
+msgid "Recording paused"
+msgstr "Gravação pausada"
+
+msgid "Recording saved"
+msgstr "Gravação salva"
+
+msgid "Start or stop recording the screen"
+msgstr "Iniciar ou parar a gravação da tela"
+
+msgid "The recording couldn't be made"
+msgstr "Não foi possível fazer a gravação"
+
+msgid "The recording's parts couldn't be joined. They are in the folder, each a file of its own."
+msgstr "Não foi possível unir as partes da gravação. Elas estão na pasta, cada uma em seu próprio arquivo."
+
+msgid "The same hot key, or Screen Recorder's Resume button, goes on with it."
+msgstr "A mesma tecla de atalho, ou o botão Retomar do Gravador de Tela, continua a gravação."

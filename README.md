@@ -134,6 +134,9 @@ All shortcuts can be changed or disabled in **Control Panel > Keyboard > Hot Key
 | `Super+D` / `Super+M` | Show desktop / minimize all windows |
 | `Super+L` | Lock the screen |
 | `Super+V` | Clipboard history |
+| `Super+G` | Screen Recorder (over a game or anything full screen: its bar) |
+| `Alt+Super+R` | Start or stop recording the screen |
+| `Alt+Super+P` | Pause or resume the recording |
 | `Super+Left` / `Super+Right` | Snap window left or right |
 | `Ctrl+Super+Left` / `Right` / `D` / `F4` | Switch, create or close virtual desktops |
 | `Ctrl+Shift+Escape` | Task Manager |

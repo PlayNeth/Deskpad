@@ -77,15 +77,15 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:204 apps/cpl/advdisplay.c:277 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:395 apps/cpl/desktop_pages.c:645 apps/cpl/edidoverride.c:206 apps/cpl/hotkeys_page.c:257 apps/cpl/keyboard.c:316 apps/cpl/looks.c:533 apps/cpl/padservice.c:324 apps/cpl/shutdown.c:136 apps/cpl/sounds.c:696 apps/cpl/system.c:260 apps/cpl/users.c:349 daemons/polkit/main.c:437 daemons/lock/main.c:371 daemons/connections/bluetooth.c:384 daemons/connections/form.c:119 apps/taskmgr/main.c:266 apps/media/viewer.c:889 apps/notepad/dialogs.c:486 apps/paint/main.c:773 apps/paint/main.c:1122 apps/archive/extract.c:347 apps/archive/main.c:403 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:473 apps/programs/run.c:263 common/browse.c:305 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:207 common/ui_dialog.c:215
+#: src/run.c:204 apps/cpl/advdisplay.c:277 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:395 apps/cpl/desktop_pages.c:645 apps/cpl/edidoverride.c:206 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:533 apps/cpl/padservice.c:324 apps/cpl/shutdown.c:136 apps/cpl/sounds.c:696 apps/cpl/system.c:260 apps/cpl/users.c:349 daemons/polkit/main.c:437 daemons/lock/main.c:371 daemons/connections/bluetooth.c:384 daemons/connections/form.c:119 apps/taskmgr/main.c:266 apps/media/viewer.c:889 apps/notepad/dialogs.c:486 apps/paint/main.c:773 apps/paint/main.c:1122 apps/archive/extract.c:347 apps/archive/main.c:403 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:473 apps/programs/run.c:263 common/browse.c:305 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:207 common/ui_dialog.c:215
 msgid "OK"
 msgstr ""
 
-#: src/run.c:205 apps/cpl/advdisplay.c:280 apps/cpl/desktop_pages.c:398 apps/cpl/desktop_pages.c:648 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:261 apps/cpl/keyboard.c:319 apps/cpl/looks.c:536 apps/cpl/padservice.c:327 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:519 apps/cpl/shutdown.c:137 apps/cpl/shutdown.c:164 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/explorer/desktop_ops.c:520 apps/explorer/open.c:257 apps/explorer/progress.c:102 apps/explorer/progress.c:333 daemons/polkit/main.c:440 daemons/lock/main.c:374 daemons/connections/bluetooth.c:387 daemons/connections/form.c:122 daemons/connections/newconn.c:482 daemons/connections/wireless.c:149 daemons/connections/wireless.c:317 apps/taskmgr/apps.c:337 apps/taskmgr/main.c:159 apps/taskmgr/main.c:267 apps/taskmgr/main.c:635 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:489 apps/notepad/main.c:589 apps/paint/main.c:720 apps/paint/main.c:776 apps/paint/main.c:1125 apps/archive/extract.c:349 apps/archive/main.c:405 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:782 apps/security/main.c:1094 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:476 apps/programs/main.c:363 apps/programs/main.c:1176 apps/programs/main.c:1202 apps/programs/main.c:1220 apps/programs/main.c:1239 apps/programs/run.c:824 apps/welcome/main.c:329 common/browse.c:318 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58
+#: src/run.c:205 apps/cpl/advdisplay.c:280 apps/cpl/desktop_pages.c:398 apps/cpl/desktop_pages.c:648 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:536 apps/cpl/padservice.c:327 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:519 apps/cpl/shutdown.c:137 apps/cpl/shutdown.c:164 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/explorer/desktop_ops.c:520 apps/explorer/open.c:257 apps/explorer/progress.c:102 apps/explorer/progress.c:333 daemons/polkit/main.c:440 daemons/lock/main.c:374 daemons/connections/bluetooth.c:387 daemons/connections/form.c:122 daemons/connections/newconn.c:482 daemons/connections/wireless.c:149 daemons/connections/wireless.c:317 apps/taskmgr/apps.c:337 apps/taskmgr/main.c:159 apps/taskmgr/main.c:267 apps/taskmgr/main.c:635 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:489 apps/notepad/main.c:589 apps/paint/main.c:720 apps/paint/main.c:776 apps/paint/main.c:1125 apps/archive/extract.c:349 apps/archive/main.c:405 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:782 apps/security/main.c:1094 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:476 apps/programs/main.c:363 apps/programs/main.c:1176 apps/programs/main.c:1202 apps/programs/main.c:1220 apps/programs/main.c:1239 apps/programs/run.c:824 apps/welcome/main.c:329 apps/screenrec/main.c:431 apps/screenrec/overlay.c:33 apps/screenrec/overlay.c:70 common/browse.c:318 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58
 msgid "Cancel"
 msgstr ""
 
-#: src/run.c:206 apps/cpl/desktop_pages.c:418 apps/cpl/eventsounds.c:208 apps/cpl/tasks.c:413 apps/cpl/users.c:806 apps/explorer/desktop_ops.c:512 apps/archive/extract.c:333 apps/archive/newarc.c:306 apps/screenrec/main.c:891
+#: src/run.c:206 apps/cpl/desktop_pages.c:418 apps/cpl/eventsounds.c:208 apps/cpl/tasks.c:413 apps/cpl/users.c:806 apps/explorer/desktop_ops.c:512 apps/archive/extract.c:333 apps/archive/newarc.c:306 apps/screenrec/main.c:842
 msgid "Browse..."
 msgstr ""
 
@@ -286,7 +286,7 @@ msgstr ""
 msgid "Move to the Previous Monitor"
 msgstr ""
 
-#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:388 apps/explorer/menus.c:389 apps/explorer/menus.c:394 apps/explorer/menus.c:400 apps/explorer/network.c:450 daemons/connections/bluetooth.c:649 daemons/connections/bluetooth.c:745 daemons/connections/network.c:707 daemons/connections/network.c:1121 daemons/connections/wireless.c:411 daemons/connections/wireless.c:591 apps/media/player.c:1246 apps/shot/editor.c:33 apps/shot/main.c:378 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:579 apps/events/main.c:553 apps/programs/news.c:422 apps/programs/run.c:587 apps/programs/run.c:710 apps/screenrec/main.c:902
+#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:388 apps/explorer/menus.c:389 apps/explorer/menus.c:394 apps/explorer/menus.c:400 apps/explorer/network.c:450 daemons/connections/bluetooth.c:649 daemons/connections/bluetooth.c:745 daemons/connections/network.c:707 daemons/connections/network.c:1121 daemons/connections/wireless.c:411 daemons/connections/wireless.c:591 apps/media/player.c:1246 apps/shot/editor.c:33 apps/shot/main.c:378 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:579 apps/events/main.c:553 apps/programs/news.c:422 apps/programs/run.c:587 apps/programs/run.c:710 apps/screenrec/main.c:856
 msgid "Close"
 msgstr ""
 
@@ -510,7 +510,7 @@ msgstr ""
 msgid "No more resolutions can be added. Remove one first."
 msgstr ""
 
-#: apps/cpl/advdisplay.c:650 apps/cpl/advdisplay.c:674 apps/cpl/advdisplay.c:799 apps/cpl/controllers.c:216 apps/cpl/desktop_pages.c:348 apps/cpl/desktop_pages.c:471 apps/cpl/desktop_pages.c:746 apps/cpl/desktop_pages.c:836 apps/cpl/display.c:433 apps/cpl/eventsounds.c:243 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:391 apps/cpl/keyboard.c:482 apps/cpl/looks.c:421 apps/cpl/mouse.c:502 apps/cpl/padservice.c:833 apps/cpl/power.c:370 apps/cpl/sounds.c:736 apps/cpl/taskbar.c:364 apps/explorer/desktop.c:96 daemons/connections/main.c:331
+#: apps/cpl/advdisplay.c:650 apps/cpl/advdisplay.c:674 apps/cpl/advdisplay.c:799 apps/cpl/controllers.c:216 apps/cpl/desktop_pages.c:348 apps/cpl/desktop_pages.c:471 apps/cpl/desktop_pages.c:746 apps/cpl/desktop_pages.c:836 apps/cpl/display.c:433 apps/cpl/eventsounds.c:243 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:392 apps/cpl/keyboard.c:482 apps/cpl/looks.c:421 apps/cpl/mouse.c:502 apps/cpl/padservice.c:833 apps/cpl/power.c:370 apps/cpl/sounds.c:736 apps/cpl/taskbar.c:364 apps/explorer/desktop.c:96 daemons/connections/main.c:331
 msgid ""
 "The settings couldn't be saved.\n"
 "Check that ~/.config/deskpad can be written to."
@@ -536,7 +536,7 @@ msgstr ""
 msgid "Refresh rate"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:710 apps/cpl/hotkeys_page.c:350 apps/cpl/keyboard.c:590 apps/cpl/printers.c:318 apps/cpl/printers.c:555 apps/cpl/taskbar.c:501 apps/cpl/taskbar.c:532 apps/cpl/users.c:865 apps/explorer/network.c:447 daemons/connections/bluetooth.c:640 daemons/connections/form.c:289 daemons/connections/wireless.c:587 apps/media/player.c:1235 apps/media/player.c:1239 apps/archive/newarc.c:336 apps/security/main.c:668 apps/security/main.c:1202 apps/programs/main.c:315 apps/programs/main.c:363 apps/programs/main.c:1149 apps/programs/main.c:1176 apps/programs/main.c:1202
+#: apps/cpl/advdisplay.c:710 apps/cpl/hotkeys_page.c:351 apps/cpl/keyboard.c:590 apps/cpl/printers.c:318 apps/cpl/printers.c:555 apps/cpl/taskbar.c:501 apps/cpl/taskbar.c:532 apps/cpl/users.c:865 apps/explorer/network.c:447 daemons/connections/bluetooth.c:640 daemons/connections/form.c:289 daemons/connections/wireless.c:587 apps/media/player.c:1235 apps/media/player.c:1239 apps/archive/newarc.c:336 apps/security/main.c:668 apps/security/main.c:1202 apps/programs/main.c:315 apps/programs/main.c:363 apps/programs/main.c:1149 apps/programs/main.c:1176 apps/programs/main.c:1202
 msgid "Remove"
 msgstr ""
 
@@ -1302,7 +1302,7 @@ msgstr ""
 msgid "Screen Saver"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:681 apps/cpl/desktop_pages.c:693
+#: apps/cpl/desktop_pages.c:681 apps/cpl/desktop_pages.c:693 apps/screenrec/overlay.c:36 apps/screenrec/overlay.c:70
 msgid "Settings..."
 msgstr ""
 
@@ -1794,7 +1794,7 @@ msgstr ""
 msgid "The command that starts the game, as you'd type it in a terminal (a Windows game: wine game.exe)."
 msgstr ""
 
-#: apps/cpl/graphics.c:339 apps/cpl/graphics.c:477 apps/cpl/hotkeys_page.c:253 apps/cpl/tasks.c:410 common/folderopts.c:409 common/openwith.c:154
+#: apps/cpl/graphics.c:339 apps/cpl/graphics.c:477 apps/cpl/hotkeys_page.c:254 apps/cpl/tasks.c:410 common/folderopts.c:409 common/openwith.c:154
 msgid "Command:"
 msgstr ""
 
@@ -2083,7 +2083,7 @@ msgstr ""
 msgid "Play or pause"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:26 apps/defrag/main.c:827 apps/defrag/main.c:959 apps/services/main.c:557 apps/services/main.c:642 apps/services/main.c:769 apps/clock/main.c:684 apps/screenrec/main.c:380
+#: apps/cpl/hotkeys_page.c:26 apps/defrag/main.c:827 apps/defrag/main.c:959 apps/services/main.c:557 apps/services/main.c:642 apps/services/main.c:769 apps/clock/main.c:684 apps/screenrec/main.c:431 apps/screenrec/overlay.c:33 apps/screenrec/overlay.c:70
 msgid "Stop"
 msgstr ""
 
@@ -2151,78 +2151,90 @@ msgstr ""
 msgid "Close current desktop"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:62 apps/cpl/keyboard.c:602 apps/cpl/keyboard.c:604 daemons/connections/netprops_bridge.c:229 apps/pdf/main.c:502 apps/pdf/main.c:503
+#: apps/cpl/hotkeys_page.c:30 apps/screenrec/main.c:353 apps/screenrec/main.c:364 apps/screenrec/main.c:736 apps/screenrec/overlay.c:128
+msgid "Screen Recorder"
+msgstr ""
+
+#: apps/cpl/hotkeys_page.c:30
+msgid "Start or stop recording the screen"
+msgstr ""
+
+#: apps/cpl/hotkeys_page.c:31
+msgid "Pause or resume the recording"
+msgstr ""
+
+#: apps/cpl/hotkeys_page.c:63 apps/cpl/keyboard.c:602 apps/cpl/keyboard.c:604 daemons/connections/netprops_bridge.c:229 apps/pdf/main.c:502 apps/pdf/main.c:503
 msgid "(none)"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:76
+#: apps/cpl/hotkeys_page.c:77
 #, c-format
 msgid "Run: %s"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:158 apps/cpl/hotkeys_page.c:166 apps/cpl/hotkeys_page.c:171 apps/cpl/hotkeys_page.c:391 apps/cpl/keyboard.c:482 apps/cpl/keyboard.c:523
+#: apps/cpl/hotkeys_page.c:159 apps/cpl/hotkeys_page.c:167 apps/cpl/hotkeys_page.c:172 apps/cpl/hotkeys_page.c:392 apps/cpl/keyboard.c:482 apps/cpl/keyboard.c:523
 msgid "Keyboard Properties"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:158
+#: apps/cpl/hotkeys_page.c:159
 msgid "Type the command to run."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:164
+#: apps/cpl/hotkeys_page.c:165
 #, c-format
 msgid "%s is already used for \"%s\". Choose other keys, or change that one first."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:171
+#: apps/cpl/hotkeys_page.c:172
 msgid "No more hot keys can be added. Remove one first."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:231
+#: apps/cpl/hotkeys_page.c:232
 msgid "Add Hot Key"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:231
+#: apps/cpl/hotkeys_page.c:232
 msgid "Change Key Sequence"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:238
+#: apps/cpl/hotkeys_page.c:239
 #, c-format
 msgid "Press the keys for \"%s\" (Ctrl, Alt, Shift and the Windows key with another key)."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:241
+#: apps/cpl/hotkeys_page.c:242
 msgid "Press the keys (Ctrl, Alt, Shift and the Windows key with another key), then type the command they run."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:255
+#: apps/cpl/hotkeys_page.c:256
 msgid "Click here to type it; click the keys box to press keys again."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:318
+#: apps/cpl/hotkeys_page.c:319
 msgid "Keys that work everywhere: Deskpad's own, and your own shortcuts that run a program. The Windows key alone always opens the Start menu."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:326 apps/disks/main.c:1348 apps/defrag/main.c:941 apps/firewall/main.c:612 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 common/exif.c:235
+#: apps/cpl/hotkeys_page.c:327 apps/disks/main.c:1348 apps/defrag/main.c:941 apps/firewall/main.c:612 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 common/exif.c:235
 msgid "Action"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:326
+#: apps/cpl/hotkeys_page.c:327
 msgid "Key sequence"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:345 apps/cpl/hotkeys_page.c:347
+#: apps/cpl/hotkeys_page.c:346 apps/cpl/hotkeys_page.c:348
 msgid "Change Key Sequence..."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:348 apps/cpl/keyboard.c:562 apps/cpl/looks.c:26 daemons/connections/netprops_adapter.c:52 apps/media/player.c:1072 apps/shot/main.c:372 apps/disks/main.c:1175 apps/devices/main.c:1082 apps/sysinfo/main.c:342
+#: apps/cpl/hotkeys_page.c:349 apps/cpl/keyboard.c:562 apps/cpl/looks.c:26 daemons/connections/netprops_adapter.c:52 apps/media/player.c:1072 apps/shot/main.c:372 apps/disks/main.c:1175 apps/devices/main.c:1082 apps/sysinfo/main.c:342
 msgid "None"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:349 apps/cpl/keyboard.c:589 apps/cpl/users.c:864 daemons/connections/bluetooth.c:638 daemons/connections/form.c:287 daemons/connections/wireless.c:585 apps/media/player.c:1235 apps/media/player.c:1237
+#: apps/cpl/hotkeys_page.c:350 apps/cpl/keyboard.c:589 apps/cpl/users.c:864 daemons/connections/bluetooth.c:638 daemons/connections/form.c:287 daemons/connections/wireless.c:585 apps/media/player.c:1235 apps/media/player.c:1237
 msgid "Add..."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:351 apps/firewall/main.c:635 common/folderopts.c:418
+#: apps/cpl/hotkeys_page.c:352 apps/firewall/main.c:635 common/folderopts.c:418
 msgid "Restore Defaults"
 msgstr ""
 
@@ -3527,11 +3539,11 @@ msgstr ""
 msgid "(less swap than memory: hibernating may fail)"
 msgstr ""
 
-#: apps/cpl/printers.c:77
+#: apps/cpl/printers.c:77 apps/screenrec/main.c:433 apps/screenrec/overlay.c:35 apps/screenrec/overlay.c:70
 msgid "Resume"
 msgstr ""
 
-#: apps/cpl/printers.c:77 apps/cpl/printers.c:551 apps/clock/main.c:584
+#: apps/cpl/printers.c:77 apps/cpl/printers.c:551 apps/clock/main.c:584 apps/screenrec/main.c:433 apps/screenrec/main.c:850 apps/screenrec/overlay.c:35 apps/screenrec/overlay.c:70
 msgid "Pause"
 msgstr ""
 
@@ -3939,7 +3951,7 @@ msgstr ""
 msgid "How PipeWire, the sound server, runs: for every device and every program."
 msgstr ""
 
-#: apps/cpl/sounds.c:450 apps/explorer/props.c:615 apps/screenrec/main.c:872
+#: apps/cpl/sounds.c:450 apps/explorer/props.c:615 apps/screenrec/main.c:823
 msgid "Sample rate:"
 msgstr ""
 
@@ -4027,7 +4039,7 @@ msgstr ""
 msgid "Sounds"
 msgstr ""
 
-#: apps/cpl/sounds.c:771 apps/explorer/props.c:416 apps/explorer/props.c:452 apps/screenrec/main.c:833
+#: apps/cpl/sounds.c:771 apps/explorer/props.c:416 apps/explorer/props.c:452 apps/screenrec/main.c:782
 msgid "Audio"
 msgstr ""
 
@@ -5569,7 +5581,7 @@ msgstr ""
 msgid "Quick access"
 msgstr ""
 
-#: apps/explorer/fs.c:225 apps/explorer/fs.c:231 apps/explorer/fs.c:263 apps/explorer/main.c:957 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1154 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:762 apps/security/main.c:662 apps/security/main.c:1195 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:872 apps/screenrec/main.c:833 common/browse_bars.c:105
+#: apps/explorer/fs.c:225 apps/explorer/fs.c:231 apps/explorer/fs.c:263 apps/explorer/main.c:957 apps/taskmgr/main.c:683 apps/media/player.c:1542 apps/media/viewer.c:1154 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:762 apps/security/main.c:662 apps/security/main.c:1195 apps/devices/main.c:1300 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:872 apps/screenrec/main.c:782 common/browse_bars.c:105
 msgid "File"
 msgstr ""
 
@@ -6696,7 +6708,7 @@ msgstr ""
 msgid "Phone"
 msgstr ""
 
-#: daemons/connections/bluetooth.c:172 apps/devices/main.c:35 apps/devices/main.c:1291
+#: daemons/connections/bluetooth.c:172 apps/devices/main.c:35 apps/devices/main.c:1291 apps/screenrec/encoders.c:402
 msgid "Computer"
 msgstr ""
 
@@ -9571,11 +9583,11 @@ msgstr ""
 msgid "A rectangular area"
 msgstr ""
 
-#: apps/shot/main.c:364 apps/screenrec/main.c:803
+#: apps/shot/main.c:364 apps/screenrec/main.c:752
 msgid "A window"
 msgstr ""
 
-#: apps/shot/main.c:364 apps/screenrec/main.c:803
+#: apps/shot/main.c:364 apps/screenrec/main.c:752
 msgid "The whole screen"
 msgstr ""
 
@@ -9583,15 +9595,15 @@ msgstr ""
 msgid "Delay:"
 msgstr ""
 
-#: apps/shot/main.c:372 apps/screenrec/main.c:818
+#: apps/shot/main.c:372 apps/screenrec/main.c:767
 msgid "3 seconds"
 msgstr ""
 
-#: apps/shot/main.c:372 apps/screenrec/main.c:818
+#: apps/shot/main.c:372 apps/screenrec/main.c:767
 msgid "5 seconds"
 msgstr ""
 
-#: apps/shot/main.c:372 apps/screenrec/main.c:818
+#: apps/shot/main.c:372 apps/screenrec/main.c:767
 msgid "10 seconds"
 msgstr ""
 
@@ -14005,212 +14017,269 @@ msgstr ""
 msgid "< Back"
 msgstr ""
 
-#: apps/screenrec/main.c:118
+#: apps/screenrec/encoders.c:402
+msgid "Microphone"
+msgstr ""
+
+#: apps/screenrec/main.c:134
 #, c-format
 msgid "%d to %d: lower is better"
 msgstr ""
 
-#: apps/screenrec/main.c:130
+#: apps/screenrec/main.c:146
 msgid "CRF (constant quality)"
 msgstr ""
 
-#: apps/screenrec/main.c:130
+#: apps/screenrec/main.c:146
 msgid "CQP (constant quantizer)"
 msgstr ""
 
-#: apps/screenrec/main.c:131
+#: apps/screenrec/main.c:147
 msgid "ICQ (constant quality)"
 msgstr ""
 
-#: apps/screenrec/main.c:131
+#: apps/screenrec/main.c:147
 msgid "CBR (constant bit rate)"
 msgstr ""
 
-#: apps/screenrec/main.c:132
+#: apps/screenrec/main.c:148
 msgid "VBR (variable bit rate)"
 msgstr ""
 
-#: apps/screenrec/main.c:143
+#: apps/screenrec/main.c:159
 msgid "CQ (constant quality)"
 msgstr ""
 
-#: apps/screenrec/main.c:207 apps/screenrec/main.c:600
+#: apps/screenrec/main.c:160
+msgid "QVBR (constant quality)"
+msgstr ""
+
+#: apps/screenrec/main.c:225 apps/screenrec/main.c:411
 msgid "Ready."
 msgstr ""
 
-#: apps/screenrec/main.c:353
-msgid "Recording: click to stop"
-msgstr ""
-
-#: apps/screenrec/main.c:380 apps/screenrec/main.c:799 apps/screenrec/main.c:896
-msgid "Record"
+#: apps/screenrec/main.c:366
+msgid "The recording couldn't be made"
 msgstr ""
 
 #: apps/screenrec/main.c:416
+msgid "Recording paused"
+msgstr ""
+
+#: apps/screenrec/main.c:416
+msgid "The same hot key, or Screen Recorder's Resume button, goes on with it."
+msgstr ""
+
+#: apps/screenrec/main.c:431 apps/screenrec/main.c:748 apps/screenrec/main.c:847 apps/screenrec/overlay.c:33 apps/screenrec/overlay.c:70
+msgid "Record"
+msgstr ""
+
+#: apps/screenrec/main.c:447
 #, c-format
 msgid "Saved %s (%s)."
 msgstr ""
 
-#: apps/screenrec/main.c:424 apps/screenrec/main.c:426
+#: apps/screenrec/main.c:451
+msgid "Recording saved"
+msgstr ""
+
+#: apps/screenrec/main.c:455 apps/screenrec/record.c:300 apps/screenrec/record.c:371
 msgid "The recording couldn't be made."
 msgstr ""
 
-#: apps/screenrec/main.c:425
-msgid "FFmpeg ended without saying why."
-msgstr ""
-
-#: apps/screenrec/main.c:428 apps/screenrec/main.c:545 apps/screenrec/main.c:616 apps/screenrec/main.c:634 apps/screenrec/main.c:644 apps/screenrec/main.c:680 apps/screenrec/main.c:788
-msgid "Screen Recorder"
-msgstr ""
-
-#: apps/screenrec/main.c:459
-msgid "Finishing the file..."
-msgstr ""
-
-#: apps/screenrec/main.c:528
-#, c-format
-msgid "Recording %ld:%02ld:%02ld - %s, %s frames a second, %d dropped"
-msgstr ""
-
-#: apps/screenrec/main.c:545
-msgid "The recording couldn't be started."
-msgstr ""
-
-#: apps/screenrec/main.c:588 apps/screenrec/main.c:710
-#, c-format
-msgid "Recording in %d..."
-msgstr ""
-
-#: apps/screenrec/main.c:616
+#: apps/screenrec/main.c:477
 msgid "FFmpeg wasn't found, or it has no video encoder to record with. Install the ffmpeg package."
 msgstr ""
 
-#: apps/screenrec/main.c:631
+#: apps/screenrec/main.c:491
 #, c-format
 msgid "A %s file can't hold %s video. Matroska (*.mkv) holds every kind."
 msgstr ""
 
-#: apps/screenrec/main.c:632
+#: apps/screenrec/main.c:492
 #, c-format
 msgid "A %s file can't hold %s sound. Matroska (*.mkv) holds every kind."
 msgstr ""
 
-#: apps/screenrec/main.c:644
+#: apps/screenrec/main.c:504
 msgid "The folder to save in can't be written to."
 msgstr ""
 
-#: apps/screenrec/main.c:680
+#: apps/screenrec/main.c:546
 msgid "That's too small an area to record."
 msgstr ""
 
-#: apps/screenrec/main.c:705
+#: apps/screenrec/main.c:573
 #, c-format
 msgid "Screen Recording %s"
 msgstr ""
 
-#: apps/screenrec/main.c:800
+#: apps/screenrec/main.c:749
 msgid "Area:"
 msgstr ""
 
-#: apps/screenrec/main.c:803
+#: apps/screenrec/main.c:752
 msgid "An area drawn with the mouse"
 msgstr ""
 
-#: apps/screenrec/main.c:809
+#: apps/screenrec/main.c:758
 #, c-format
 msgid "Monitor %d (%d x %d)"
 msgstr ""
 
-#: apps/screenrec/main.c:816
+#: apps/screenrec/main.c:765
 msgid "Start in:"
 msgstr ""
 
-#: apps/screenrec/main.c:818
+#: apps/screenrec/main.c:767
 msgid "Now"
 msgstr ""
 
-#: apps/screenrec/main.c:821
+#: apps/screenrec/main.c:770
 msgid "Frame rate:"
 msgstr ""
 
-#: apps/screenrec/main.c:826
+#: apps/screenrec/main.c:775
 msgid "Show the mouse pointer"
 msgstr ""
 
-#: apps/screenrec/main.c:828
+#: apps/screenrec/main.c:777
 msgid "Minimize this window while recording"
 msgstr ""
 
-#: apps/screenrec/main.c:833
+#: apps/screenrec/main.c:782
 msgid "Video"
 msgstr ""
 
-#: apps/screenrec/main.c:836 apps/screenrec/main.c:863
+#: apps/screenrec/main.c:785 apps/screenrec/main.c:814
 msgid "Encoder:"
 msgstr ""
 
-#: apps/screenrec/main.c:838
+#: apps/screenrec/main.c:787
 msgid "Rate control:"
 msgstr ""
 
-#: apps/screenrec/main.c:841
+#: apps/screenrec/main.c:790
 msgid "Quality:"
 msgstr ""
 
-#: apps/screenrec/main.c:845 apps/screenrec/main.c:865
+#: apps/screenrec/main.c:794 apps/screenrec/main.c:816
 msgid "Bit rate (kbps):"
 msgstr ""
 
-#: apps/screenrec/main.c:847
+#: apps/screenrec/main.c:796
 msgid "Maximum (kbps):"
 msgstr ""
 
-#: apps/screenrec/main.c:848
+#: apps/screenrec/main.c:797
 msgid "Preset:"
 msgstr ""
 
-#: apps/screenrec/main.c:850
+#: apps/screenrec/main.c:799
 msgid "Keyframe every (s):"
 msgstr ""
 
-#: apps/screenrec/main.c:851
+#: apps/screenrec/main.c:800
 msgid "Picture height:"
 msgstr ""
 
-#: apps/screenrec/main.c:852
+#: apps/screenrec/main.c:801
 msgid "As it is on the screen"
 msgstr ""
 
-#: apps/screenrec/main.c:857
+#: apps/screenrec/main.c:806
 msgid "Record what the computer plays"
 msgstr ""
 
-#: apps/screenrec/main.c:859
+#: apps/screenrec/main.c:808
 msgid "Record the microphone"
 msgstr ""
 
-#: apps/screenrec/main.c:869
+#: apps/screenrec/main.c:811
+msgid "A separate track for each"
+msgstr ""
+
+#: apps/screenrec/main.c:820
 msgid "Variable bit rate"
 msgstr ""
 
-#: apps/screenrec/main.c:878
+#: apps/screenrec/main.c:829
 msgid "File format:"
 msgstr ""
 
-#: apps/screenrec/main.c:888
+#: apps/screenrec/main.c:839
 msgid "Save recordings in:"
 msgstr ""
 
-#: apps/screenrec/main.c:899
+#: apps/screenrec/main.c:853
 msgid "Show in Folder"
 msgstr ""
 
-#: apps/screenrec/main.c:939
+#: apps/screenrec/main.c:892
 msgid "FFmpeg wasn't found: nothing can be recorded."
 msgstr ""
 
-#: apps/screenrec/main.c:940
+#: apps/screenrec/main.c:893
 msgid "Looking for the graphics card's encoders..."
+msgstr ""
+
+#: apps/screenrec/overlay.c:82
+#, c-format
+msgid "%s: record or stop"
+msgstr ""
+
+#: apps/screenrec/overlay.c:82
+#, c-format
+msgid "%s: pause or resume"
+msgstr ""
+
+#: apps/screenrec/overlay.c:82
+#, c-format
+msgid "%s: this bar"
+msgstr ""
+
+#: apps/screenrec/overlay.c:132
+#, c-format
+msgid "Paused %ld:%02ld:%02ld"
+msgstr ""
+
+#: apps/screenrec/record.c:55
+#, c-format
+msgid "Recording in %d..."
+msgstr ""
+
+#: apps/screenrec/record.c:58
+#, c-format
+msgid "Recording %ld:%02ld:%02ld - %s, %s frames a second, %d dropped"
+msgstr ""
+
+#: apps/screenrec/record.c:61
+msgid "Pausing..."
+msgstr ""
+
+#: apps/screenrec/record.c:63
+#, c-format
+msgid "Paused at %ld:%02ld:%02ld - %s"
+msgstr ""
+
+#: apps/screenrec/record.c:65
+msgid "Finishing the file..."
+msgstr ""
+
+#: apps/screenrec/record.c:106
+msgid "Recording: click to stop"
+msgstr ""
+
+#: apps/screenrec/record.c:326 apps/screenrec/record.c:346
+msgid "The recording's parts couldn't be joined. They are in the folder, each a file of its own."
+msgstr ""
+
+#: apps/screenrec/record.c:372
+msgid "FFmpeg ended without saying why."
+msgstr ""
+
+#: apps/screenrec/record.c:484 apps/screenrec/record.c:503 apps/screenrec/record.c:512
+msgid "The recording couldn't be started."
 msgstr ""
 
 #: common/browse.c:275

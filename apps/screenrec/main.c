@@ -1,15 +1,20 @@
 /* deskpad-screenrec: Screen Recorder. Records the screen (all of it, one monitor, a window's place or an area
  * drawn with the mouse) with the computer's sound and the microphone, through FFmpeg: x11grab and PulseAudio in,
  * the encoder chosen out. The video encoders are the software ones (x264, x265, SVT-AV1, libvpx) and the graphics
- * card's (VA-API, NVENC, Quick Sync), each with its rate control modes (CRF, CQP, ICQ, CBR, VBR), its quality or
+ * card's (VA-API, NVENC, Quick Sync, AMF, Vulkan Video), each with its rate control modes (CRF, CQP, ICQ, CBR, VBR), its quality or
  * its bit rate, its preset; the audio ones Opus, AAC, MP3, Vorbis, FLAC and PCM. While it records, a red dot sits
- * in the taskbar's tray: a click on it stops. */
+ * in the taskbar's tray: a click on it stops (record.c).
+ *
+ * Deskpad's hot keys reach it by running it again: "deskpad-screenrec --show" (its window), "--bar" (the bar
+ * shown over a game: overlay.c), "--record" (begin, or stop) and "--pause" (pause, or go on). The one that's
+ * running is told; with none running, --record and --bar start one with no window, which goes when it's done. */
 #define _GNU_SOURCE
 #include "browse.h"
 #include "config.h"
 #include "draw.h"
 #include "i18n.h"
 #include "screenrec.h"
+#include "sdbus.h"
 #include "ui.h"
 
 #include <X11/Xatom.h>
@@ -17,14 +22,12 @@
 #include <X11/extensions/Xrandr.h>
 #include <X11/keysym.h>
 #include <errno.h>
-#include <fcntl.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -33,8 +36,8 @@ enum { W = 452, H = 456, PAD = 10, LBL = 150 };
 static UiWindow *win;
 static Widget *area_c, *fps_c, *pointer_k, *delay_c, *minimize_k, *tabs;
 static Widget *venc_c, *rc_c, *quality_e, *quality_hint, *kbps_e, *max_e, *preset_c, *gop_e, *size_c;
-static Widget *desktop_k, *mic_k, *aenc_c, *akbps_c, *avbr_k, *arate_c;
-static Widget *format_c, *folder_e, *status_l, *record_b, *show_b;
+static Widget *desktop_k, *mic_k, *separate_k, *aenc_c, *akbps_c, *avbr_k, *arate_c;
+static Widget *format_c, *folder_e, *status_l, *record_b, *pause_b, *show_b;
 
 /* (what the combos' rows stand for) */
 static int venc_of[32], nvenc_shown, rc_of[NRC], nrc_shown, aenc_of[16], naenc_shown;
@@ -47,18 +50,15 @@ static const int arate_values[] = {48000, 44100};
 static const int delay_values[] = {0, 3, 5, 10};
 enum { AREA_SCREEN, AREA_WINDOW, AREA_DRAWN, AREA_MONITOR };
 
-/* the recording under way: ffmpeg, what it says of its progress on one pipe and its complaints on another */
-static pid_t child;
-static int progress_fd = -1, errors_fd = -1, stopping, stop_held, countdown;
-static time_t began;
-static char errors[2048], saved_path[PATH_MAX];
-static long long out_bytes;
-static int out_frames, out_dropped;
-static double out_fps;
-static Recording pending;
+static char saved_path[PATH_MAX];
+static int visible;       /* the window has been shown (not when a hot key began it, to record or as the bar) */
+static int by_key;        /* the last thing asked came by a hot key or the bar: what's said goes to a notification */
+static int trials_over;   /* it's known which encoders work */
+static int queued;        /* (a recording asked for before that: begun then) */
+static Atom a_me, a_do;
 
-static Window tray_win;
-static Atom a_tray_sel, a_opcode, a_xembed_info;
+static void begin(int from);
+static void leave_if_unseen(void);
 
 static void set_status(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 static void set_status(const char *fmt, ...)
@@ -68,8 +68,10 @@ static void set_status(const char *fmt, ...)
 	va_start(ap, fmt);
 	vsnprintf(t, sizeof t, fmt, ap);
 	va_end(ap);
-	if (strcmp(status_l->text, t))
+	if (strcmp(status_l->text, t)) {
 		ui_set_text(status_l, t);
+		ui_redraw(win);
+	}
 }
 
 static int number_in(const Widget *e, int lo, int hi, int fallback)
@@ -123,16 +125,18 @@ static int rc_now(void)
 static void rc_changed(Widget *w)
 {
 	(void)w;
-	const FamilyInfo *fi = family_info(venc_now());
-	int rc = rc_now(), by_quality = rc == RC_CRF || rc == RC_CQP || rc == RC_ICQ;
+	int rc = rc_now(), by_quality = rc == RC_CRF || rc == RC_CQP || rc == RC_ICQ, lo, hi, def;
 	char hint[96];
+	quality_range(venc_now(), rc, &lo, &hi, &def);
 	quality_e->disabled = !by_quality;
-	kbps_e->disabled = by_quality;
-	max_e->disabled = rc != RC_VBR;
-	snprintf(hint, sizeof hint, _("%d to %d: lower is better"), fi->qmin, fi->qmax);
+	/* (AMF's quality mode keeps near a bit rate as well) */
+	int qvbr = rc == RC_ICQ && venc_now()->family == F_AMF;
+	kbps_e->disabled = by_quality && !qvbr;
+	max_e->disabled = rc != RC_VBR && !qvbr;
+	snprintf(hint, sizeof hint, _("%d to %d: lower is better"), lo, hi);
 	ui_set_text(quality_hint, by_quality ? hint : "");
 	if (by_quality)
-		set_number(quality_e, number_in(quality_e, fi->qmin, fi->qmax, fi->qdef));
+		set_number(quality_e, number_in(quality_e, lo, hi, def));
 }
 
 /* an encoder chosen: its modes and its presets in the lists, a quality in its range */
@@ -153,8 +157,9 @@ static void venc_changed(Widget *w)
 			if (m == was)
 				pick = nrc_shown;
 			rc_of[nrc_shown] = m;
-			/* (NVENC calls its quality mode CQ) */
-			items[nrc_shown++] = m == RC_ICQ && e->family == F_NVENC ? _("CQ (constant quality)") : _(names[m]);
+			/* (NVENC calls its quality mode CQ, AMF QVBR) */
+			items[nrc_shown++] = m == RC_ICQ && e->family == F_NVENC ? _("CQ (constant quality)")
+			                     : m == RC_ICQ && e->family == F_AMF ? _("QVBR (constant quality)") : _(names[m]);
 		}
 	ui_set_items(rc_c, items, nrc_shown);
 	rc_c->value = pick;
@@ -175,16 +180,19 @@ static void aenc_changed(Widget *w)
 	akbps_c->disabled = none || !e->lossy;
 	avbr_k->disabled = none || !e->vbr;
 	arate_c->disabled = none || !strcmp(e->codec, "opus");
+	separate_k->disabled = !desktop_k->value || !mic_k->value;
 }
 
-/* the encoders that work here, in the list (again when the hardware ones' trials are over) */
+/* the encoders that work here, in the list (again when the hardware ones' trials are over). Until they are, the
+ * one last used is listed on trust, its settings with it: the window doesn't open on another encoder's and change
+ * a moment later. */
 static void list_encoders(const char *want)
 {
 	const char *items[32];
 	int pick = 0;
 	nvenc_shown = 0;
 	for (int i = 0; i < nvideo_encs && nvenc_shown < 32; i++)
-		if (video_encs[i].ok) {
+		if (video_encs[i].ok || (!trials_over && video_encs[i].built && want && !strcmp(want, video_encs[i].id))) {
 			if (want && !strcmp(want, video_encs[i].id))
 				pick = nvenc_shown;
 			venc_of[nvenc_shown] = i;
@@ -207,8 +215,9 @@ static void trials_tick(void *arg)
 	snprintf(was, sizeof was, "%s", nvenc_shown ? venc_now()->id : "");
 	int rc = config_int(c, "screenrec", "rate_control", -1), preset = config_int(c, "screenrec", "preset", -1);
 	config_free(c);
-	list_encoders(*wanted ? wanted : was);
-	if (strcmp(was, venc_now()->id)) {   /* (the one last used turned out to work: its settings back with it) */
+	trials_over = 1;
+	list_encoders(*was ? was : wanted);   /* (the one chosen meanwhile, if one was) */
+	if (nvenc_shown && strcmp(was, venc_now()->id)) {   /* (the one last used turned out to work: its settings back with it) */
 		venc_changed(NULL);
 		for (int i = 0; i < nrc_shown; i++)
 			if (rc_of[i] == rc)
@@ -217,8 +226,15 @@ static void trials_tick(void *arg)
 			preset_c->value = preset;
 		rc_changed(NULL);
 	}
-	if (!child && !countdown)
+	if (rec_state() == REC_IDLE)
 		set_status("%s", _("Ready."));
+	ui_redraw(win);
+	if (queued) {
+		int from = queued;
+		queued = 0;
+		begin(from);
+		leave_if_unseen();
+	}
 }
 
 /* ----- settings kept ----- */
@@ -255,6 +271,7 @@ static void save_settings(void)
 	config_set_int(c, "screenrec", "height", size_values[size_c->value]);
 	config_set_bool(c, "screenrec", "desktop_audio", desktop_k->value);
 	config_set_bool(c, "screenrec", "microphone", mic_k->value);
+	config_set_bool(c, "screenrec", "separate_tracks", separate_k->value);
 	if (naenc_shown)
 		config_set(c, "screenrec", "audio_encoder", aenc_now()->id);
 	config_set_int(c, "screenrec", "audio_kbps", akbps_values[akbps_c->value]);
@@ -329,330 +346,157 @@ static int pick_place(int drawn, int *px, int *py, int *pw, int *ph)
 	return ok;
 }
 
-/* ----- the tray's red dot ----- */
+/* ----- telling ----- */
 
-static void tray_draw(void)
+static void notify(const char *title, const char *body)
 {
-	if (!tray_win)
+	sd_bus *bus = NULL;
+	if (sd_bus_open_user(&bus) < 0)
 		return;
-	Display *d = ui_display();
-	fill(tray_win, 0, 0, 16, 16, C_FACE);
-	XSetForeground(d, draw_gc(), pixel((RGB){150, 16, 16}));
-	XFillArc(d, tray_win, draw_gc(), 2, 2, 12, 12, 0, 360 * 64);
-	XSetForeground(d, draw_gc(), pixel((RGB){226, 40, 40}));
-	XFillArc(d, tray_win, draw_gc(), 3, 3, 10, 10, 0, 360 * 64);
+	sd_bus_set_method_call_timeout(bus, 2000000);   /* (two seconds: a notifier that doesn't answer isn't waited on) */
+	sd_bus_call_method(bus, "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+	                   "org.freedesktop.Notifications", "Notify", NULL, NULL, "susssasa{sv}i", _("Screen Recorder"),
+	                   (uint32_t)0, "deskpad-screenrec", title, body, 0, 0, 5000);
+	sd_bus_flush_close_unref(bus);
 }
 
-static void tray_show(int on)
+/* something that went wrong: in a box when the window is what's being used, else (a hot key or the bar asked,
+ * over a game maybe) as a notification */
+static void complain(const char *text)
+{
+	if (visible && !by_key) {
+		XMapRaised(ui_display(), win->xwin);
+		ui_message(_("Screen Recorder"), text);
+	} else
+		notify(_("The recording couldn't be made"), text);
+}
+
+/* begun by a hot key with no window: nothing left to do, so it goes */
+static void leave_if_unseen(void)
+{
+	if (!visible && !overlay_shown() && rec_state() == REC_IDLE && !queued)
+		ui_quit();
+}
+
+static void show_window(void)
+{
+	visible = 1;
+	ui_show(win);
+	XMapRaised(ui_display(), win->xwin);
+}
+
+void pointer_monitor(int *x, int *y, int *w, int *h)
 {
 	Display *d = ui_display();
-	if (on && !tray_win) {
-		char sel[32];
-		snprintf(sel, sizeof sel, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(d));
-		a_tray_sel = XInternAtom(d, sel, False);
-		a_opcode = XInternAtom(d, "_NET_SYSTEM_TRAY_OPCODE", False);
-		a_xembed_info = XInternAtom(d, "_XEMBED_INFO", False);
-		Window tray = XGetSelectionOwner(d, a_tray_sel);
-		if (!tray)
-			return;
-		XSetWindowAttributes a = {0};
-		a.background_pixel = pixel(C_FACE);
-		a.event_mask = ExposureMask | ButtonPressMask | StructureNotifyMask;
-		tray_win = XCreateWindow(d, DefaultRootWindow(d), 0, 0, 16, 16, 0, CopyFromParent, InputOutput, CopyFromParent,
-		                         CWBackPixel | CWEventMask, &a);
-		long info[2] = {0, 1};
-		XChangeProperty(d, tray_win, a_xembed_info, a_xembed_info, 32, PropModeReplace, (unsigned char *)info, 2);
-		XClassHint ch = {"deskpad-screenrec", "Deskpad"};
-		XSetClassHint(d, tray_win, &ch);
-		XStoreName(d, tray_win, _("Recording: click to stop"));
-		XClientMessageEvent e = {.type = ClientMessage, .window = tray, .message_type = a_opcode, .format = 32};
-		e.data.l[0] = CurrentTime;
-		e.data.l[1] = 0;   /* SYSTEM_TRAY_REQUEST_DOCK */
-		e.data.l[2] = (long)tray_win;
-		XSendEvent(d, tray, False, NoEventMask, (XEvent *)&e);
-		XFlush(d);
-	} else if (!on && tray_win) {
-		XDestroyWindow(d, tray_win);
-		tray_win = None;
-	}
+	Window r, c;
+	int px = 0, py = 0, wx, wy, n = 0;
+	unsigned mask;
+	XQueryPointer(d, DefaultRootWindow(d), &r, &c, &px, &py, &wx, &wy, &mask);
+	*x = 0, *y = 0, *w = DisplayWidth(d, DefaultScreen(d)), *h = DisplayHeight(d, DefaultScreen(d));
+	XRRMonitorInfo *mi = XRRGetMonitors(d, DefaultRootWindow(d), True, &n);
+	for (int i = 0; mi && i < n; i++)
+		if (px >= mi[i].x && px < mi[i].x + mi[i].width && py >= mi[i].y && py < mi[i].y + mi[i].height) {
+			*x = mi[i].x, *y = mi[i].y, *w = mi[i].width, *h = mi[i].height;
+			break;
+		}
+	if (mi)
+		XRRFreeMonitors(mi);
 }
 
 /* ----- recording ----- */
 
-static void set_recording_ui(int on)
+/* the window follows what the recording is doing: the settings can't be changed under it, the buttons say what
+ * they'd do now */
+void rec_changed(void)
 {
+	static int was = -1;
+	RecState s = rec_state();
+	char t[512];
+	rec_describe(t, sizeof t);
+	set_status("%s", *t ? t : _("Ready."));
+	overlay_update();
+	if ((int)s == was)
+		return;
+	if (s == REC_PAUSED && (!visible || by_key))   /* (with no window to see it in) */
+		notify(_("Recording paused"), _("The same hot key, or Screen Recorder's Resume button, goes on with it."));
+	was = (int)s;
 	Widget *const lock[] = {area_c, fps_c, pointer_k, delay_c, venc_c, rc_c, quality_e, kbps_e, max_e, preset_c,
-	                        gop_e, size_c, desktop_k, mic_k, aenc_c, akbps_c, avbr_k, arate_c, format_c, folder_e};
+	                        gop_e, size_c, desktop_k, mic_k, separate_k, aenc_c, akbps_c, avbr_k, arate_c, format_c,
+	                        folder_e};
 	for (size_t i = 0; i < sizeof lock / sizeof *lock; i++)
-		lock[i]->disabled = on;
-	if (!on) {
+		lock[i]->disabled = s != REC_IDLE;
+	if (s == REC_IDLE) {
 		venc_c->disabled = !nvenc_shown;
-		preset_c->disabled = !family_info(venc_now())->presets;
-		rc_changed(NULL);
+		preset_c->disabled = !nvenc_shown || !family_info(venc_now())->presets;
+		if (nvenc_shown)
+			rc_changed(NULL);
 		aenc_changed(NULL);
-	}
-	ui_set_text(record_b, on ? _("Stop") : _("Record"));
+	} else
+		show_b->disabled = 1;
+	ui_set_text(record_b, s == REC_IDLE ? _("Record") : s == REC_COUNTDOWN ? _("Cancel") : _("Stop"));
+	record_b->disabled = s == REC_FINISHING;
+	ui_set_text(pause_b, s == REC_PAUSED ? _("Resume") : _("Pause"));
+	pause_b->disabled = s != REC_RECORDING && s != REC_PAUSED;
 	ui_redraw(win);
 }
 
-static void tick(void *arg);
-static void stop_now(void *arg);
-
-/* ffmpeg has ended: the file is whole, or it gave up (what it said is shown) */
-static void ended(void)
+void rec_ended(const char *saved, const char *error)
 {
-	int status = 0, mine = stopping;
-	if (progress_fd >= 0)
-		ui_unwatch(progress_fd), close(progress_fd), progress_fd = -1;
-	if (errors_fd >= 0) {   /* (its last words) */
-		size_t k = strlen(errors);
-		ssize_t n;
-		while (k + 1 < sizeof errors && (n = read(errors_fd, errors + k, sizeof errors - 1 - k)) > 0)
-			k += (size_t)n, errors[k] = 0;
-		ui_unwatch(errors_fd), close(errors_fd), errors_fd = -1;
-	}
-	if (child > 0)
-		waitpid(child, &status, 0);
-	child = 0;
-	stopping = stop_held = 0;
-	ui_timer_cancel(stop_now, NULL);
-	ui_timer_cancel(tick, NULL);
-	tray_show(0);
-	set_recording_ui(0);
 	struct stat st;
-	int there = stat(pending.path, &st) == 0 && st.st_size > 0;
-	/* (stopped by us, ffmpeg ends with 255 and a file that's in order) */
-	if (there && (mine || (WIFEXITED(status) && WEXITSTATUS(status) == 0))) {
-		char size[32];
+	if (saved && stat(saved, &st) == 0) {
+		char size[32], body[PATH_MAX + 64];
 		i18n_size(size, sizeof size, (unsigned long long)st.st_size);
-		snprintf(saved_path, sizeof saved_path, "%s", pending.path);
+		snprintf(saved_path, sizeof saved_path, "%s", saved);
 		const char *name = strrchr(saved_path, '/');
-		set_status(_("Saved %s (%s)."), name ? name + 1 : saved_path, size);
+		name = name ? name + 1 : saved_path;
+		set_status(_("Saved %s (%s)."), name, size);
 		show_b->disabled = 0;
-	} else {
-		char t[sizeof errors + 256];
-		if (!there)
-			unlink(pending.path);
-		while (*errors && errors[strlen(errors) - 1] == '\n')
-			errors[strlen(errors) - 1] = 0;
-		/* (what ffmpeg says comes in long lines: broken at a space past ninety characters, to fit a box) */
-		for (size_t i = 0, col = 0; errors[i]; i++, col++) {
-			if (errors[i] == '\n')
-				col = 0;
-			else if (col > 90 && errors[i] == ' ')
-				errors[i] = '\n', col = 0;
-		}
-		snprintf(t, sizeof t, "%s\n\n%s", _("The recording couldn't be made."),
-		         *errors ? errors : _("FFmpeg ended without saying why."));
+		if (!visible || by_key) {
+			snprintf(body, sizeof body, "%s (%s)", name, size);
+			notify(_("Recording saved"), body);
+		} else
+			XMapRaised(ui_display(), win->xwin);
+	} else
 		set_status("%s", _("The recording couldn't be made."));
-		XMapRaised(ui_display(), win->xwin);
-		ui_message(_("Screen Recorder"), t);
-	}
 	ui_redraw(win);
+	if (error)
+		complain(error);
+	leave_if_unseen();
 }
 
-static void stop_escalate(void *arg)
-{
-	(void)arg;
-	if (child > 0)
-		kill(child, SIGKILL);
-}
+enum { FROM_WINDOW = 1, FROM_KEY, FROM_BAR };
 
-/* ffmpeg told to finish the file (it does, on an interrupt). Not before it has begun writing it, though: until
- * every encoder has given its first frame (the slow ones take seconds over it) an interrupt makes it drop
- * everything, and the file with it. Held back till then, for twenty seconds at most. */
-static void stop_now(void *arg)
+/* a recording begun with the settings as they stand: by the window's button, by the hot key, or from the bar
+ * (which is over something that has a whole monitor: that monitor is what's recorded) */
+static void begin(int from)
 {
-	(void)arg;
-	if (child <= 0 || !stop_held)
-		return;
-	stop_held = 0;
-	ui_timer_cancel(stop_now, NULL);
-	kill(child, SIGINT);
-	ui_timer(8000, stop_escalate, NULL);
-}
-
-static void stop_recording(void)
-{
-	if (child <= 0 || stopping)
-		return;
-	stopping = stop_held = 1;
-	set_status("%s", _("Finishing the file..."));
-	if (out_bytes > 0)
-		stop_now(NULL);
-	else
-		ui_timer(20000, stop_now, NULL);
-}
-
-/* what ffmpeg says as it goes: "frame=120", "total_size=345678", "drop_frames=0", "fps=29.97"... a line each */
-static void on_progress(void *arg)
-{
-	(void)arg;
-	static char buf[4096];
-	static size_t have;
-	ssize_t n = read(progress_fd, buf + have, sizeof buf - 1 - have);
-	if (n <= 0) {
-		if (n < 0 && (errno == EINTR || errno == EAGAIN))
-			return;
-		have = 0;
-		ui_timer_cancel(stop_escalate, NULL);
-		ended();
-		return;
-	}
-	have += (size_t)n;
-	buf[have] = 0;
-	char *line = buf, *nl;
-	while ((nl = strchr(line, '\n'))) {
-		*nl = 0;
-		if (!strncmp(line, "frame=", 6))
-			out_frames = atoi(line + 6);
-		else if (!strncmp(line, "total_size=", 11))
-			out_bytes = atoll(line + 11);
-		else if (!strncmp(line, "drop_frames=", 12))
-			out_dropped = atoi(line + 12);
-		else if (!strncmp(line, "fps=", 4))
-			out_fps = atof(line + 4);
-		line = nl + 1;
-	}
-	have = strlen(line);
-	memmove(buf, line, have + 1);
-	if (have >= sizeof buf - 1)
-		have = 0;
-	if (stop_held && out_bytes > 0)
-		stop_now(NULL);
-}
-
-static void on_errors(void *arg)
-{
-	(void)arg;
-	size_t k = strlen(errors);
-	char scrap[512];
-	/* (the first of what it says is kept: the cause, not what followed from it) */
-	ssize_t n = read(errors_fd, k + 1 < sizeof errors ? errors + k : scrap,
-	                 k + 1 < sizeof errors ? sizeof errors - 1 - k : sizeof scrap);
-	if (n > 0 && k + 1 < sizeof errors)
-		errors[k + (size_t)n] = 0;
-	else if (n == 0 || (n < 0 && errno != EINTR && errno != EAGAIN))
-		ui_unwatch(errors_fd), close(errors_fd), errors_fd = -1;
-}
-
-static void tick(void *arg)
-{
-	(void)arg;
-	if (child <= 0)
-		return;
-	if (!stopping) {
-		long s = (long)(time(NULL) - began);
-		char size[32], fps[32];
-		i18n_size(size, sizeof size, (unsigned long long)out_bytes);
-		i18n_number(fps, sizeof fps, out_fps, 0);
-		set_status(_("Recording %ld:%02ld:%02ld - %s, %s frames a second, %d dropped"), s / 3600, s / 60 % 60, s % 60, size,
-		           fps, out_dropped);
-	}
-	ui_timer(500, tick, NULL);
-}
-
-static void start_ffmpeg(void)
-{
-	char **argv = recording_argv(&pending);
-	int out[2] = {-1, -1}, err[2] = {-1, -1};
-	if (!argv || pipe2(out, O_CLOEXEC) != 0 || pipe2(err, O_CLOEXEC) != 0 || (child = fork()) < 0) {
-		recording_argv_free(argv);
-		if (out[0] >= 0)
-			close(out[0]), close(out[1]);
-		if (err[0] >= 0)
-			close(err[0]), close(err[1]);
-		child = 0;
-		ui_message(_("Screen Recorder"), _("The recording couldn't be started."));
-		return;
-	}
-	if (child == 0) {
-		setenv("LC_ALL", "C.UTF-8", 1);   /* (what it says is read) */
-		setenv("SVT_LOG", "1", 1);         /* (...and SVT-AV1's banner isn't something it has to say) */
-		dup2(out[1], 1);
-		dup2(err[1], 2);
-		int null = open("/dev/null", O_RDONLY);
-		if (null >= 0)
-			dup2(null, 0);
-		execvp(argv[0], argv);
-		dprintf(2, "ffmpeg: %s\n", strerror(errno));
-		_exit(127);
-	}
-	if (getenv("DESKPAD_SCREENREC_SHOW")) {   /* (the command, for whoever is looking into an encoder) */
-		for (char **p = argv; *p; p++)
-			fprintf(stderr, "%s%s", p == argv ? "" : " ", *p);
-		fputc('\n', stderr);
-	}
-	recording_argv_free(argv);
-	close(out[1]);
-	close(err[1]);
-	progress_fd = out[0];
-	errors_fd = err[0];
-	fcntl(errors_fd, F_SETFL, O_NONBLOCK);
-	*errors = 0;
-	out_bytes = 0, out_frames = out_dropped = 0, out_fps = 0;
-	began = time(NULL);
-	ui_watch(progress_fd, on_progress, NULL);
-	ui_watch(errors_fd, on_errors, NULL);
-	tray_show(1);
-	set_recording_ui(1);
-	show_b->disabled = 1;
-	tick(NULL);
-}
-
-static void count_down(void *arg)
-{
-	(void)arg;
-	if (!countdown)
-		return;
-	if (--countdown > 0) {
-		set_status(_("Recording in %d..."), countdown);
-		ui_timer(1000, count_down, NULL);
-		return;
-	}
-	start_ffmpeg();
-}
-
-static void cancel_countdown(void)
-{
-	countdown = 0;
-	ui_timer_cancel(count_down, NULL);
-	set_recording_ui(0);
-	set_status("%s", _("Ready."));
-}
-
-static void record_clicked(Widget *w)
-{
-	(void)w;
 	Display *d = ui_display();
-	if (child > 0) {
-		stop_recording();
+	if (rec_state() != REC_IDLE)
+		return;
+	if (!trials_over) {   /* (not before it's known which encoders work) */
+		queued = from;
 		return;
 	}
-	if (countdown) {
-		cancel_countdown();
-		return;
-	}
+	by_key = from != FROM_WINDOW;
 	if (!nvenc_shown) {
-		ui_message(_("Screen Recorder"), _("FFmpeg wasn't found, or it has no video encoder to record with. "
-		                                     "Install the ffmpeg package."));
+		complain(_("FFmpeg wasn't found, or it has no video encoder to record with. Install the ffmpeg package."));
 		return;
 	}
-	Recording *r = &pending;
+	Recording rec, *r = &rec;
 	memset(r, 0, sizeof *r);
 	const VideoEnc *ve = venc_now();
 	const AudioEnc *ae = aenc_now();
-	const FamilyInfo *fi = family_info(ve);
 	const Container *ct = &containers[format_c->value];
 	r->desktop_audio = desktop_k->value;
 	r->microphone = mic_k->value;
+	r->separate = separate_k->value;
 	int refused = container_refuses(ct, ve, r->desktop_audio || r->microphone ? ae : NULL);
 	if (refused) {
 		char t[512];
 		snprintf(t, sizeof t, refused == 1 ? _("A %s file can't hold %s video. Matroska (*.mkv) holds every kind.")
 		                                   : _("A %s file can't hold %s sound. Matroska (*.mkv) holds every kind."),
 		         ct->ext, refused == 1 ? ve->label : ae->label);
-		ui_message(_("Screen Recorder"), t);
+		complain(t);
 		return;
 	}
 	char dir[PATH_MAX];
@@ -662,29 +506,34 @@ static void record_clicked(Widget *w)
 	struct stat st;
 	if (!*dir || (mkdir(dir, 0755) != 0 && errno != EEXIST) || stat(dir, &st) != 0 || !S_ISDIR(st.st_mode) ||
 	    access(dir, W_OK) != 0) {
-		ui_message(_("Screen Recorder"), _("The folder to save in can't be written to."));
+		complain(_("The folder to save in can't be written to."));
 		return;
 	}
-	save_settings();
+	if (visible)
+		save_settings();
 	/* the place: the whole screen, a monitor, or what's picked now with the window out of the way */
 	int sw = DisplayWidth(d, DefaultScreen(d)), sh = DisplayHeight(d, DefaultScreen(d));
 	int kind = area_c->value < AREA_MONITOR ? area_c->value : AREA_MONITOR;
 	r->x = 0, r->y = 0, r->w = sw, r->h = sh;
-	if (kind == AREA_MONITOR) {
+	if (from == FROM_BAR) {
+		kind = AREA_MONITOR;
+		pointer_monitor(&r->x, &r->y, &r->w, &r->h);
+	} else if (kind == AREA_MONITOR) {
 		int m = area_c->value - AREA_MONITOR;
 		r->x = monitors[m].x, r->y = monitors[m].y, r->w = monitors[m].w, r->h = monitors[m].h;
 	}
-	int away = minimize_k->value || kind == AREA_WINDOW || kind == AREA_DRAWN;
+	int picked = kind == AREA_WINDOW || kind == AREA_DRAWN, away = visible && (minimize_k->value || picked);
 	if (away) {
 		XIconifyWindow(d, win->xwin, DefaultScreen(d));
 		XSync(d, False);
 		usleep(250000);   /* (gone from the screen before it's looked at) */
 	}
-	if ((kind == AREA_WINDOW || kind == AREA_DRAWN) && !pick_place(kind == AREA_DRAWN, &r->x, &r->y, &r->w, &r->h)) {
-		XMapRaised(d, win->xwin);
+	if (picked && !pick_place(kind == AREA_DRAWN, &r->x, &r->y, &r->w, &r->h)) {
+		if (away)
+			XMapRaised(d, win->xwin);
 		return;
 	}
-	if (!minimize_k->value && away)
+	if (away && !minimize_k->value)
 		XMapRaised(d, win->xwin);
 	/* (what's on the screen of it, and even numbers of pixels: 4:2:0 video has no odd sizes) */
 	if (r->x < 0)
@@ -697,17 +546,20 @@ static void record_clicked(Widget *w)
 		r->h = sh - r->y;
 	r->w &= ~1, r->h &= ~1;
 	if (r->w < 16 || r->h < 16) {
-		XMapRaised(d, win->xwin);
-		ui_message(_("Screen Recorder"), _("That's too small an area to record."));
+		if (away)
+			XMapRaised(d, win->xwin);
+		complain(_("That's too small an area to record."));
 		return;
 	}
+	int qlo, qhi, qdef;
+	quality_range(ve, rc_now(), &qlo, &qhi, &qdef);
 	snprintf(r->display, sizeof r->display, "%s", DisplayString(d));
 	r->fps = fps_values[fps_c->value];
 	r->pointer = pointer_k->value;
 	r->out_h = size_values[size_c->value];
 	r->venc = (int)(ve - video_encs);
 	r->rc = rc_now();
-	r->quality = number_in(quality_e, fi->qmin, fi->qmax, fi->qdef);
+	r->quality = number_in(quality_e, qlo, qhi, qdef);
 	r->kbps = number_in(kbps_e, 100, 500000, 8000);
 	r->max_kbps = number_in(max_e, r->kbps, 500000, r->kbps * 3 / 2);
 	r->preset = preset_c->value;
@@ -725,13 +577,78 @@ static void record_clicked(Widget *w)
 	char name[160];
 	snprintf(name, sizeof name, _("Screen Recording %s"), stamp);
 	snprintf(r->path, sizeof r->path, "%.3800s/%s.%s", dir, name, ct->ext);
-	countdown = delay_values[delay_c->value];
-	if (countdown > 0) {
-		set_recording_ui(1);
-		set_status(_("Recording in %d..."), countdown);
-		ui_timer(1000, count_down, NULL);
-	} else
-		start_ffmpeg();
+	rec_start(r, delay_values[delay_c->value]);
+}
+
+/* Record, Cancel or Stop, whichever it is now */
+static void record_or_stop(int from)
+{
+	if (rec_state() == REC_IDLE) {
+		begin(from);
+		leave_if_unseen();
+		return;
+	}
+	by_key = from != FROM_WINDOW;
+	rec_stop();
+	leave_if_unseen();   /* (the countdown called off) */
+}
+
+static void record_clicked(Widget *w)
+{
+	(void)w;
+	record_or_stop(FROM_WINDOW);
+}
+
+static void pause_clicked(Widget *w)
+{
+	(void)w;
+	by_key = 0;
+	rec_pause();
+}
+
+void bar_record(void)
+{
+	record_or_stop(FROM_BAR);
+}
+
+void bar_pause(void)
+{
+	by_key = 1;
+	rec_pause();
+}
+
+void bar_settings(void)
+{
+	show_window();
+}
+
+void bar_hidden(void)
+{
+	leave_if_unseen();
+}
+
+/* ----- asked from outside: Deskpad's hot keys run "deskpad-screenrec --bar" and the like, which tell the one
+ * that's running ----- */
+
+enum { CMD_SHOW, CMD_BAR, CMD_RECORD, CMD_PAUSE };
+
+static void command(int cmd)
+{
+	if (cmd == CMD_SHOW) {
+		overlay_hide();
+		show_window();
+	} else if (cmd == CMD_BAR) {
+		if (overlay_shown())
+			overlay_hide();
+		else
+			overlay_show();
+		leave_if_unseen();
+	} else if (cmd == CMD_RECORD)
+		record_or_stop(FROM_KEY);
+	else if (cmd == CMD_PAUSE) {
+		by_key = 1;
+		rec_pause();
+	}
 }
 
 static void show_clicked(Widget *w)
@@ -760,11 +677,11 @@ static void browse_clicked(Widget *w)
 
 static void closing(UiWindow *uw)
 {
-	if (child > 0) {   /* (the recording is finished first: the window goes when the file is whole) */
-		stop_recording();
+	if (rec_state() != REC_IDLE) {   /* (the recording is finished first: the window goes when the file is whole) */
+		by_key = 0;
+		rec_stop();
 		return;
 	}
-	countdown = 0;
 	save_settings();
 	ui_close(uw);
 }
@@ -777,16 +694,11 @@ static void close_clicked(Widget *w)
 
 static int hook(XEvent *e)
 {
-	if (!tray_win || e->xany.window != tray_win)
-		return 0;
-	if (e->type == Expose)
-		tray_draw();
-	else if (e->type == ButtonPress) {
-		XMapRaised(ui_display(), win->xwin);
-		stop_recording();
-	} else if (e->type == DestroyNotify)
-		tray_win = None;
-	return 1;
+	if (e->type == ClientMessage && e->xclient.message_type == a_do) {
+		command((int)e->xclient.data.l[0]);
+		return 1;
+	}
+	return rec_event(e) || overlay_event(e);
 }
 
 static Widget *row(int page, int y, const char *label, int type, int w, const char *text)
@@ -797,8 +709,12 @@ static Widget *row(int page, int y, const char *label, int type, int w, const ch
 	return wd;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+	int cmd = CMD_SHOW;
+	for (int i = 1; i < argc; i++)
+		cmd = !strcmp(argv[i], "--bar") ? CMD_BAR : !strcmp(argv[i], "--record") ? CMD_RECORD
+		      : !strcmp(argv[i], "--pause") ? CMD_PAUSE : cmd;
 	signal(SIGPIPE, SIG_IGN);
 	ui_set_class("deskpad-screenrec");
 	if (ui_init()) {
@@ -806,6 +722,22 @@ int main(void)
 		return 1;
 	}
 	Display *d = ui_display();
+	a_me = XInternAtom(d, "_DESKPAD_SCREENREC", False);
+	a_do = XInternAtom(d, "_DESKPAD_SCREENREC_DO", False);
+	Window running = XGetSelectionOwner(d, a_me);
+	if (running != None) {   /* (one's already here: it's the one that does it) */
+		XEvent e = {0};
+		e.xclient.type = ClientMessage;
+		e.xclient.window = running;
+		e.xclient.message_type = a_do;
+		e.xclient.format = 32;
+		e.xclient.data.l[0] = cmd;
+		XSendEvent(d, running, False, NoEventMask, &e);
+		XSync(d, False);
+		return 0;
+	}
+	if (cmd == CMD_PAUSE)   /* (nothing is being recorded) */
+		return 0;
 	win = ui_window(_("Screen Recorder"), W, H, 1);
 	if (!win)
 		return 1;
@@ -813,6 +745,7 @@ int main(void)
 	ui_main_window(win);
 	win->on_close = closing;
 	ui_event_hook(hook);
+	XSetSelectionOwner(d, a_me, win->xwin, CurrentTime);
 	Config *c = settings_load();
 	char t[PATH_MAX];
 
@@ -880,7 +813,9 @@ int main(void)
 	mic_k = ui_add(win, UI_CHECK, PAD + 14, y += 24, 380, 18, _("Record the microphone"));
 	mic_k->value = config_bool(c, "screenrec", "microphone", 0);
 	desktop_k->on_change = mic_k->on_change = aenc_changed;
-	ui_on_page(desktop_k, tabs, 1), ui_on_page(mic_k, tabs, 1);
+	separate_k = ui_add(win, UI_CHECK, PAD + 32, y += 24, 370, 18, _("A separate track for each"));
+	separate_k->value = config_bool(c, "screenrec", "separate_tracks", 0);
+	ui_on_page(desktop_k, tabs, 1), ui_on_page(mic_k, tabs, 1), ui_on_page(separate_k, tabs, 1);
 	aenc_c = row(1, y += 32, _("Encoder:"), UI_COMBO, 160, "");
 	aenc_c->on_change = aenc_changed;
 	akbps_c = row(1, y += 28, _("Bit rate (kbps):"), UI_COMBO, 72, "");
@@ -917,7 +852,10 @@ int main(void)
 	record_b = ui_add(win, UI_BUTTON, PAD, H - 33, 90, 23, _("Record"));
 	record_b->is_default = 1;
 	record_b->on_change = record_clicked;
-	show_b = ui_add(win, UI_BUTTON, PAD + 96, H - 33, 130, 23, _("Show in Folder"));
+	pause_b = ui_add(win, UI_BUTTON, PAD + 96, H - 33, 90, 23, _("Pause"));
+	pause_b->on_change = pause_clicked;
+	pause_b->disabled = 1;
+	show_b = ui_add(win, UI_BUTTON, PAD + 192, H - 33, 130, 23, _("Show in Folder"));
 	show_b->on_change = show_clicked;
 	show_b->disabled = 1;
 	Widget *cl = ui_add(win, UI_BUTTON, W - PAD - 75, H - 33, 75, 23, _("Close"));
@@ -954,20 +892,21 @@ int main(void)
 		rc_changed(NULL);
 	} else
 		venc_c->disabled = rc_c->disabled = preset_c->disabled = 1;
-	if (naenc_shown)
-		aenc_changed(NULL);
+	aenc_changed(NULL);
 	config_free(c);
 	set_status("%s", !found ? _("FFmpeg wasn't found: nothing can be recorded.")
 	                        : _("Looking for the graphics card's encoders..."));
 	if (found)
 		ui_timer(100, trials_tick, NULL);
+	else
+		trials_over = 1;
 	win->focus = record_b;
-	ui_show(win);
+	if (cmd == CMD_SHOW)
+		show_window();
+	else
+		command(cmd);
 	ui_run();
-	if (child > 0) {   /* (closed on the way out: the file finished all the same) */
-		kill(child, SIGINT);
-		waitpid(child, NULL, 0);
-	}
+	rec_abandon();
 	encoders_abandon();
 	return 0;
 }

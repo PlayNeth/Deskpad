@@ -2,6 +2,7 @@
  * (its rate control modes, its quality range, its presets), which file formats take what, and the ffmpeg command
  * a recording comes to. */
 #define _GNU_SOURCE
+#include "i18n.h"
 #include "screenrec.h"
 
 #include <dirent.h>
@@ -20,14 +21,20 @@ VideoEnc video_encs[] = {
 	{.id = "h264_vaapi", .label = "H.264 (VA-API)", .family = F_VAAPI, .codec = "h264"},
 	{.id = "h264_nvenc", .label = "H.264 (NVENC)", .family = F_NVENC, .codec = "h264"},
 	{.id = "h264_qsv", .label = "H.264 (Quick Sync)", .family = F_QSV, .codec = "h264"},
+	{.id = "h264_amf", .label = "H.264 (AMF)", .family = F_AMF, .codec = "h264"},
+	{.id = "h264_vulkan", .label = "H.264 (Vulkan Video)", .family = F_VULKAN, .codec = "h264"},
 	{.id = "libx265", .label = "H.265 / HEVC (x265)", .family = F_X265, .codec = "hevc"},
 	{.id = "hevc_vaapi", .label = "H.265 / HEVC (VA-API)", .family = F_VAAPI, .codec = "hevc"},
 	{.id = "hevc_nvenc", .label = "H.265 / HEVC (NVENC)", .family = F_NVENC, .codec = "hevc"},
 	{.id = "hevc_qsv", .label = "H.265 / HEVC (Quick Sync)", .family = F_QSV, .codec = "hevc"},
+	{.id = "hevc_amf", .label = "H.265 / HEVC (AMF)", .family = F_AMF, .codec = "hevc"},
+	{.id = "hevc_vulkan", .label = "H.265 / HEVC (Vulkan Video)", .family = F_VULKAN, .codec = "hevc"},
 	{.id = "libsvtav1", .label = "AV1 (SVT-AV1)", .family = F_SVT, .codec = "av1"},
 	{.id = "av1_vaapi", .label = "AV1 (VA-API)", .family = F_VAAPI, .codec = "av1"},
 	{.id = "av1_nvenc", .label = "AV1 (NVENC)", .family = F_NVENC, .codec = "av1"},
 	{.id = "av1_qsv", .label = "AV1 (Quick Sync)", .family = F_QSV, .codec = "av1"},
+	{.id = "av1_amf", .label = "AV1 (AMF)", .family = F_AMF, .codec = "av1"},
+	{.id = "av1_vulkan", .label = "AV1 (Vulkan Video)", .family = F_VULKAN, .codec = "av1"},
 	{.id = "libvpx-vp9", .label = "VP9 (libvpx)", .family = F_VPX, .codec = "vp9"},
 	{.id = "vp9_vaapi", .label = "VP9 (VA-API)", .family = F_VAAPI, .codec = "vp9"},
 	{.id = "vp9_qsv", .label = "VP9 (Quick Sync)", .family = F_QSV, .codec = "vp9"},
@@ -58,6 +65,7 @@ static const char *const svt_presets[] = {"12", "11", "10", "9", "8", "7", "6", 
 static const char *const vpx_presets[] = {"8", "7", "6", "5", "4"};
 static const char *const nvenc_presets[] = {"p1", "p2", "p3", "p4", "p5", "p6", "p7"};
 static const char *const qsv_presets[] = {"veryfast", "faster", "fast", "medium", "slow", "slower", "veryslow"};
+static const char *const amf_presets[] = {"speed", "balanced", "quality"};
 
 #define M(m) (1u << (m))
 static const FamilyInfo families[NFAMILY] = {
@@ -68,11 +76,16 @@ static const FamilyInfo families[NFAMILY] = {
 	[F_VAAPI] = {M(RC_CQP) | M(RC_ICQ) | M(RC_CBR) | M(RC_VBR), 1, 51, 23, NULL, 0, 0},
 	[F_NVENC] = {M(RC_CQP) | M(RC_ICQ) | M(RC_CBR) | M(RC_VBR), 0, 51, 23, nvenc_presets, 7, 3},
 	[F_QSV] = {M(RC_CQP) | M(RC_ICQ) | M(RC_CBR) | M(RC_VBR), 1, 51, 23, qsv_presets, 7, 3},
+	[F_AMF] = {M(RC_CQP) | M(RC_ICQ) | M(RC_CBR) | M(RC_VBR), 0, 51, 23, amf_presets, 3, 1},
+	[F_VULKAN] = {M(RC_CQP) | M(RC_CBR) | M(RC_VBR), 0, 51, 23, NULL, 0, 0},
 };
 /* (a hardware AV1 encoder counts its quantizer to 255, where the others stop at 51) */
 static const FamilyInfo av1_vaapi = {M(RC_CQP) | M(RC_ICQ) | M(RC_CBR) | M(RC_VBR), 1, 255, 110, NULL, 0, 0};
 static const FamilyInfo av1_nvenc = {M(RC_CQP) | M(RC_ICQ) | M(RC_CBR) | M(RC_VBR), 0, 255, 110, nvenc_presets, 7, 3};
 static const FamilyInfo av1_qsv = {M(RC_CQP) | M(RC_ICQ) | M(RC_CBR) | M(RC_VBR), 1, 255, 110, qsv_presets, 7, 3};
+/* (...AMF's too, though its quality mode keeps to 51) */
+static const FamilyInfo av1_amf = {M(RC_CQP) | M(RC_ICQ) | M(RC_CBR) | M(RC_VBR), 0, 255, 110, amf_presets, 3, 1};
+static const FamilyInfo av1_vulkan = {M(RC_CQP) | M(RC_CBR) | M(RC_VBR), 0, 255, 110, NULL, 0, 0};
 #undef M
 
 const FamilyInfo *family_info(const VideoEnc *e)
@@ -84,8 +97,20 @@ const FamilyInfo *family_info(const VideoEnc *e)
 			return &av1_nvenc;
 		if (e->family == F_QSV)
 			return &av1_qsv;
+		if (e->family == F_AMF)
+			return &av1_amf;
+		if (e->family == F_VULKAN)
+			return &av1_vulkan;
 	}
 	return &families[e->family];
+}
+
+void quality_range(const VideoEnc *e, int rc, int *lo, int *hi, int *def)
+{
+	const FamilyInfo *fi = family_info(e);
+	*lo = fi->qmin, *hi = fi->qmax, *def = fi->qdef;
+	if (e->family == F_AMF && rc == RC_ICQ)   /* (QVBR's quality level, whatever the codec's quantizer goes to) */
+		*lo = 1, *hi = 51, *def = 23;
 }
 
 static int listed(const char *list, const char *word)
@@ -113,7 +138,8 @@ static time_t trials_began;
 
 static int is_hw(const VideoEnc *e)
 {
-	return e->family == F_VAAPI || e->family == F_NVENC || e->family == F_QSV;
+	return e->family == F_VAAPI || e->family == F_NVENC || e->family == F_QSV || e->family == F_AMF ||
+	       e->family == F_VULKAN;
 }
 
 static void trial(int enc, const char *device)
@@ -132,6 +158,10 @@ static void trial(int enc, const char *device)
 			execlp("ffmpeg", "ffmpeg", "-nostdin", "-loglevel", "quiet", "-vaapi_device", device, "-f", "lavfi", "-i",
 			       "color=black:s=320x240:r=5", "-frames:v", "2", "-vf", "format=nv12,hwupload", "-c:v", e->id, "-f",
 			       "null", "-", (char *)NULL);
+		else if (e->family == F_VULKAN)
+			execlp("ffmpeg", "ffmpeg", "-nostdin", "-loglevel", "quiet", "-init_hw_device", "vulkan=vk",
+			       "-filter_hw_device", "vk", "-f", "lavfi", "-i", "color=black:s=320x240:r=5", "-frames:v", "2", "-vf",
+			       "format=nv12,hwupload", "-c:v", e->id, "-f", "null", "-", (char *)NULL);
 		else
 			execlp("ffmpeg", "ffmpeg", "-nostdin", "-loglevel", "quiet", "-f", "lavfi", "-i",
 			       "color=black:s=320x240:r=5", "-frames:v", "2", "-vf", "format=nv12", "-c:v", e->id, "-f", "null", "-",
@@ -144,11 +174,19 @@ static void trial(int enc, const char *device)
 	ntrials++;
 }
 
+/* FFmpeg's major version (0: not one that says; a build from its repository, taken to be new) */
+static int ffmpeg_major;
+
 int encoders_find(void)
 {
-	FILE *f = popen("ffmpeg -hide_banner -encoders 2>/dev/null", "r");
 	char line[512];
 	int any = 0;
+	FILE *f = popen("ffmpeg -version 2>/dev/null", "r");   /* "ffmpeg version 6.1.1-3ubuntu5 ..." or "n7.1", "N-1234-g..." */
+	if (f && fgets(line, sizeof line, f) && !strncmp(line, "ffmpeg version ", 15))
+		ffmpeg_major = atoi(line[15] == 'n' ? line + 16 : line + 15);
+	if (f)
+		pclose(f);
+	f = popen("ffmpeg -hide_banner -encoders 2>/dev/null", "r");
 	while (f && fgets(line, sizeof line, f)) {
 		char flags[16], name[64];   /* " V....D libx264   libx264 H.264 ..." */
 		if (sscanf(line, " %15s %63s", flags, name) != 2 || (flags[0] != 'V' && flags[0] != 'A'))
@@ -226,6 +264,9 @@ void encoders_abandon(void)
 }
 
 /* ----- the command ----- */
+
+/* how much sound PulseAudio hands over at a time: 10 ms of 48 kHz stereo, 16 bits a sample, in bytes */
+enum { PULSE_PIECE = 48000 / 100 * 2 * 2 };
 
 typedef struct { char **v; int n, cap, failed; } Args;
 
@@ -333,8 +374,46 @@ static void rate_args(Args *a, const Recording *r, const VideoEnc *e)
 		else
 			arg(a, "-b:v"), arg(a, "%dk", k), arg(a, "-maxrate"), arg(a, "%dk", m), arg(a, "-bufsize"), arg(a, "%dk", 2 * m);
 		break;
+	case F_AMF:
+		/* (AMD's own: a quantizer for each kind of frame, B frames' where the codec's encoder has them; its
+		   quality mode is QVBR, which also wants a bit rate to stay near) */
+		arg(a, "-rc");
+		if (r->rc == RC_CQP) {
+			arg(a, "cqp"), arg(a, "-qp_i"), arg(a, "%d", q), arg(a, "-qp_p"), arg(a, "%d", q);
+			if (strcmp(e->codec, "hevc"))
+				arg(a, "-qp_b"), arg(a, "%d", q);
+		} else if (r->rc == RC_ICQ) {
+			arg(a, "qvbr"), arg(a, "-qvbr_quality_level"), arg(a, "%d", q < 1 ? 1 : q > 51 ? 51 : q);
+			arg(a, "-b:v"), arg(a, "%dk", k), arg(a, "-maxrate"), arg(a, "%dk", m);
+		} else if (r->rc == RC_CBR) {
+			arg(a, "cbr"), arg(a, "-b:v"), arg(a, "%dk", k), arg(a, "-maxrate"), arg(a, "%dk", k);
+			arg(a, "-bufsize"), arg(a, "%dk", k);
+		} else {
+			arg(a, "vbr_peak"), arg(a, "-b:v"), arg(a, "%dk", k), arg(a, "-maxrate"), arg(a, "%dk", m);
+			arg(a, "-bufsize"), arg(a, "%dk", 2 * m);
+		}
+		break;
+	case F_VULKAN:
+		arg(a, "-rc_mode");
+		if (r->rc == RC_CQP)
+			arg(a, "cqp"), arg(a, "-qp"), arg(a, "%d", q);
+		else if (r->rc == RC_CBR)
+			arg(a, "cbr"), arg(a, "-b:v"), arg(a, "%dk", k), arg(a, "-maxrate"), arg(a, "%dk", k);
+		else
+			arg(a, "vbr"), arg(a, "-b:v"), arg(a, "%dk", k), arg(a, "-maxrate"), arg(a, "%dk", m);
+		break;
 	default:
 		break;
+	}
+}
+
+/* (the two tracks' names, as a player lists them: MP4 and QuickTime keep a track's name as its handler's) */
+static void track_names(Args *a)
+{
+	const char *const names[2] = {_("Computer"), _("Microphone")};
+	for (int i = 0; i < 2; i++) {
+		arg(a, "-metadata:s:a:%d", i), arg(a, "title=%s", names[i]);
+		arg(a, "-metadata:s:a:%d", i), arg(a, "handler_name=%s", names[i]);
 	}
 }
 
@@ -349,31 +428,57 @@ char **recording_argv(const Recording *r)
 	arg(&a, "-loglevel"), arg(&a, "error");
 	if (e->family == F_VAAPI)
 		arg(&a, "-vaapi_device"), arg(&a, "%s", e->device);
+	else if (e->family == F_VULKAN)
+		arg(&a, "-init_hw_device"), arg(&a, "vulkan=vk"), arg(&a, "-filter_hw_device"), arg(&a, "vk");
+	/* (before FFmpeg 7 an input waits on the others with room for eight packets, and the screen isn't read while it
+	   waits for the sound: given room for a thousand. Since 7 each input has a thread and the option is gone) */
+	int old = ffmpeg_major > 0 && ffmpeg_major < 7;
+	if (old)
+		arg(&a, "-thread_queue_size"), arg(&a, "1024");
 	arg(&a, "-f"), arg(&a, "x11grab");
 	arg(&a, "-framerate"), arg(&a, "%d", r->fps), arg(&a, "-draw_mouse"), arg(&a, "%d", r->pointer != 0);
 	arg(&a, "-video_size"), arg(&a, "%dx%d", r->w, r->h), arg(&a, "-i"), arg(&a, "%s+%d,%d", r->display, r->x, r->y);
-	/* the sound: what the computer plays (the default output's monitor) and the microphone, mixed when both */
-	if (r->desktop_audio)
-		arg(&a, "-f"), arg(&a, "pulse"), arg(&a, "-i"), arg(&a, "@DEFAULT_MONITOR@");
-	if (r->microphone)
-		arg(&a, "-f"), arg(&a, "pulse"), arg(&a, "-i"), arg(&a, "default");
-	if (naudio == 2) {
+	/* the sound: what the computer plays (the default output's monitor) and the microphone; when both, mixed into
+	   one track or kept as two, each with its name */
+	/* (asked for in small pieces, ten milliseconds of it at a time: left to the sound server, the sound comes a
+	   tenth of a second or more at once, and FFmpeg holds the picture back to wait for it; the screen isn't read
+	   meanwhile, and the frames that were due are lost) */
+	if (r->desktop_audio) {
+		if (old)
+			arg(&a, "-thread_queue_size"), arg(&a, "1024");
+		arg(&a, "-f"), arg(&a, "pulse"), arg(&a, "-fragment_size"), arg(&a, "%d", PULSE_PIECE);
+		arg(&a, "-i"), arg(&a, "@DEFAULT_MONITOR@");
+	}
+	if (r->microphone) {
+		if (old)
+			arg(&a, "-thread_queue_size"), arg(&a, "1024");
+		arg(&a, "-f"), arg(&a, "pulse"), arg(&a, "-fragment_size"), arg(&a, "%d", PULSE_PIECE);
+		arg(&a, "-i"), arg(&a, "default");
+	}
+	if (naudio == 2 && r->separate) {
+		arg(&a, "-map"), arg(&a, "0:v"), arg(&a, "-map"), arg(&a, "1:a"), arg(&a, "-map"), arg(&a, "2:a");
+		track_names(&a);
+	} else if (naudio == 2) {
 		arg(&a, "-filter_complex"), arg(&a, "[1:a][2:a]amix=inputs=2:duration=longest:normalize=0[a]");
 		arg(&a, "-map"), arg(&a, "0:v"), arg(&a, "-map"), arg(&a, "[a]");
 	}
 	/* the picture: to the size asked, to the colours video is in (BT.709, the narrow range), to what the encoder
-	   takes (the hardware ones: NV12, and VA-API has it sent up to the card) */
+	   takes (the hardware ones: NV12, and VA-API and Vulkan have it sent up to the card) */
 	char size[64] = "";
 	if (r->out_h > 0 && r->out_h < r->h)
 		snprintf(size, sizeof size, "w=-2:h=%d:flags=bicubic:", r->out_h);
-	const char *fmt = e->family == F_VAAPI ? "format=nv12,hwupload"
-	                  : e->family == F_NVENC || e->family == F_QSV ? "format=nv12" : "format=yuv420p";
+	const char *fmt = e->family == F_VAAPI || e->family == F_VULKAN ? "format=nv12,hwupload"
+	                  : is_hw(e) ? "format=nv12" : "format=yuv420p";
 	arg(&a, "-vf"), arg(&a, "scale=%sout_color_matrix=bt709:out_range=limited,%s", size, fmt);
 	arg(&a, "-c:v"), arg(&a, "%s", e->id);
 	rate_args(&a, r, e);
 	if (fi->presets && r->preset >= 0 && r->preset < fi->npresets)
-		arg(&a, e->family == F_VPX ? "-cpu-used" : "-preset"), arg(&a, "%s", fi->presets[r->preset]);
+		arg(&a, e->family == F_VPX ? "-cpu-used" : e->family == F_AMF ? "-quality" : "-preset"),
+		    arg(&a, "%s", fi->presets[r->preset]);
 	arg(&a, "-g"), arg(&a, "%d", r->fps * (r->gop_seconds > 0 ? r->gop_seconds : 2));
+	/* (a frame for every tick of the frame rate, the last one again where the screen wasn't read in time: an even
+	   pace, which editors expect of a recording) */
+	arg(&a, "-fps_mode"), arg(&a, "cfr");
 	arg(&a, "-colorspace"), arg(&a, "bt709"), arg(&a, "-color_primaries"), arg(&a, "bt709");
 	arg(&a, "-color_trc"), arg(&a, "bt709"), arg(&a, "-color_range"), arg(&a, "tv");
 	if (naudio) {
@@ -394,6 +499,23 @@ char **recording_argv(const Recording *r)
 		}
 	}
 	arg(&a, "-progress"), arg(&a, "pipe:1"), arg(&a, "%s", r->path);
+	if (a.failed) {
+		recording_argv_free(a.v);
+		return NULL;
+	}
+	return a.v;
+}
+
+/* the parts are put end to end as they are, nothing encoded again */
+char **joining_argv(const Recording *r, const char *list)
+{
+	Args a = {0};
+	arg(&a, "ffmpeg"), arg(&a, "-hide_banner"), arg(&a, "-nostdin"), arg(&a, "-y"), arg(&a, "-loglevel"), arg(&a, "error");
+	arg(&a, "-f"), arg(&a, "concat"), arg(&a, "-safe"), arg(&a, "0"), arg(&a, "-i"), arg(&a, "%s", list);
+	arg(&a, "-map"), arg(&a, "0"), arg(&a, "-c"), arg(&a, "copy");
+	if (r->desktop_audio && r->microphone && r->separate)
+		track_names(&a);
+	arg(&a, "%s", r->path);
 	if (a.failed) {
 		recording_argv_free(a.v);
 		return NULL;
