@@ -20,6 +20,8 @@ void file_save_as(UiWindow *owner, const char *start, const char *name, const ch
                   const char *const *exts, int ntypes, int type, void (*saved)(const char *path, int type));
 /* optional custom window title for the next file_browse / folder_browse / file_save_as call */
 void file_dialog_set_title(const char *title);
+/* ...and, with no owner of the caller's own, another program's window (its X id) for it to stay over */
+void file_dialog_set_parent(unsigned long xwin);
 int file_has_ext(const char *name, const char *const *exts);
 
 #endif

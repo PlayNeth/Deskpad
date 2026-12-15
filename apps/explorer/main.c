@@ -901,11 +901,12 @@ static void pick_saved(const char *path, int type)
 	pick_done(path);
 }
 
-static int pick_dialog_main(int mode, const char *start, const char *name, const char *title)
+static int pick_dialog_main(int mode, const char *start, const char *name, const char *title, unsigned long parent)
 {
 	pick_result = 1;
 	if (title && *title)
 		file_dialog_set_title(title);
+	file_dialog_set_parent(parent);
 	if (mode == 0)
 		file_browse(NULL, start, NULL, NULL, pick_done);
 	else if (mode == 1)
@@ -932,16 +933,19 @@ int main(int argc, char **argv)
 	if (argc > 1 && (!strcmp(argv[1], "--pick-file") || !strcmp(argv[1], "--pick-folder") || !strcmp(argv[1], "--save-file"))) {
 		int mode = !strcmp(argv[1], "--pick-file") ? 0 : !strcmp(argv[1], "--pick-folder") ? 1 : 2;
 		const char *title = NULL, *pos[2] = {NULL, NULL};
+		unsigned long parent = 0;
 		int np = 0, opts = 1;
 		for (int i = 2; i < argc; i++) {
 			if (opts && !strcmp(argv[i], "--"))
 				opts = 0;
 			else if (opts && !strcmp(argv[i], "--title") && i + 1 < argc)
 				title = argv[++i];
+			else if (opts && !strcmp(argv[i], "--parent") && i + 1 < argc)
+				parent = strtoul(argv[++i], NULL, 16);
 			else if (np < 2)
 				pos[np++] = argv[i];
 		}
-		return pick_dialog_main(mode, pos[0], pos[1], title);
+		return pick_dialog_main(mode, pos[0], pos[1], title, parent);
 	}
 	if (argc > 2 && !strcmp(argv[1], "--properties"))   /* (files of one folder: their Properties alone) */
 		props_only = 1, argv++, argc--;

@@ -150,6 +150,19 @@ static int reply_uris(sd_bus_message *m, unsigned response, const char *uri)
 	return r;
 }
 
+/* The caller's window, "x11:" and its id in hexadecimal, as the picker's --parent (the dialog stays over it); 0 with
+ * none given or one of another kind. */
+static int parent_args(const char *parent, char **argv, char *xid, size_t n)
+{
+	if (!parent || strncmp(parent, "x11:", 4) || !parent[4] || strlen(parent + 4) >= n ||
+	    strspn(parent + 4, "0123456789abcdefABCDEFxX") != strlen(parent + 4))
+		return 0;
+	snprintf(xid, n, "%s", parent + 4);
+	argv[0] = "--parent";
+	argv[1] = xid;
+	return 2;
+}
+
 static int fc_open(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
 	(void)ud, (void)err;
@@ -160,10 +173,11 @@ static int fc_open(sd_bus_message *m, void *ud, sd_bus_error *err)
 	int is_dir = 0;
 	char folder[PATH_MAX], name[256], picked[PATH_MAX], uri[PATH_MAX * 3];
 	parse_chooser_opts(m, &is_dir, folder, sizeof folder, name, sizeof name);
-	char *argv[9];
+	char *argv[11], xid[24];
 	int ac = 0;
 	argv[ac++] = "deskpad-explorer";
 	argv[ac++] = is_dir ? "--pick-folder" : "--pick-file";
+	ac += parent_args(parent, argv + ac, xid, sizeof xid);
 	if (title && *title) {
 		argv[ac++] = "--title";
 		argv[ac++] = (char *)title;
@@ -190,10 +204,11 @@ static int fc_save(sd_bus_message *m, void *ud, sd_bus_error *err)
 	char folder[PATH_MAX], name[256], picked[PATH_MAX], uri[PATH_MAX * 3];
 	parse_chooser_opts(m, &is_dir, folder, sizeof folder, name, sizeof name);
 	const char *home = getenv("HOME");
-	char *argv[9];
+	char *argv[11], xid[24];
 	int ac = 0;
 	argv[ac++] = "deskpad-explorer";
 	argv[ac++] = "--save-file";
+	ac += parent_args(parent, argv + ac, xid, sizeof xid);
 	if (title && *title) {
 		argv[ac++] = "--title";
 		argv[ac++] = (char *)title;

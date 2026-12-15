@@ -69,6 +69,22 @@ void file_dialog_set_title(const char *title)
 	snprintf(b_custom_title, sizeof b_custom_title, "%s", title ? title : "");
 }
 
+/* (the dialog's shown for another program, the portal's caller: that window is the one it belongs to) */
+static Window b_foreign_owner;
+
+void file_dialog_set_parent(unsigned long xwin)
+{
+	b_foreign_owner = (Window)xwin;
+}
+
+static void belongs_to(UiWindow *owner)
+{
+	Window w = owner ? owner->xwin : b_foreign_owner;
+	if (w)
+		XSetTransientForHint(ui_display(), b_win->xwin, w);
+	b_foreign_owner = None;
+}
+
 int file_has_ext(const char *name, const char *const *exts)
 {
 	if (!exts)
@@ -416,8 +432,7 @@ void file_save_as(UiWindow *owner, const char *start, const char *name, const ch
 	else
 		b_name->all_selected = 1;
 
-	if (owner)
-		XSetTransientForHint(ui_display(), b_win->xwin, owner->xwin);
+	belongs_to(owner);
 	ui_show(b_win);
 }
 
@@ -487,8 +502,7 @@ static void browse_open(UiWindow *owner, const char *title, const char *start, c
 	b_navigate_to(b_dir, 1);
 	b_win->focus = b_list;
 
-	if (owner)
-		XSetTransientForHint(ui_display(), b_win->xwin, owner->xwin);
+	belongs_to(owner);
 	ui_show(b_win);
 }
 

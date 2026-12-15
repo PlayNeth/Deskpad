@@ -785,6 +785,11 @@ void client_typed(int keycode)
 	KeySym sym = XkbKeycodeToKeysym(dpy, (KeyCode)keycode, 0, 0);
 	if (IsModifierKey(sym))
 		return;
+	XkbStateRec held;   /* (Ctrl+S, Alt+F: a command given, and what it opens was asked for) */
+	if (XkbGetState(dpy, XkbUseCoreKbd, &held) == Success && (held.mods & (ControlMask | Mod1Mask | Mod4Mask))) {
+		typed_at = 0;
+		return;
+	}
 	typed_at = focus_now_ms();
 	typed_in = active;
 	typed_ends = sym == XK_Return || sym == XK_KP_Enter || sym == XK_Escape;
