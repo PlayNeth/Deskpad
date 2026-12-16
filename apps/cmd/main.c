@@ -35,6 +35,7 @@
 #include <strings.h>
 #include <sys/ioctl.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 enum { PAD = 2 };
@@ -217,18 +218,35 @@ static void show_bottom(void)
 	follow = 1;
 }
 
+static long long shown_at;   /* when the terminal was last drawn for what a program wrote (ms) */
+
+static long long ms_now(void)
+{
+	struct timespec t;
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return t.tv_sec * 1000LL + t.tv_nsec / 1000000;
+}
+
 static void redraw_now(void *arg)
 {
 	(void)arg;
 	redraw_due = 0;
+	shown_at = ms_now();
 	ui_damage(view);
 }
 
+/* What a program wrote is shown at once when nothing was for a moment (a letter typed and echoed: no wait before
+ * it's seen); in a burst of output, once every 12 ms, not for each piece. */
 static void redraw_soon(void)
 {
-	if (!redraw_due) {   /* (a burst of output: drawn once it's in, not for each piece) */
+	long long since = ms_now() - shown_at;
+	if (redraw_due)
+		return;
+	if (since >= 12)
+		redraw_now(NULL);
+	else {
 		redraw_due = 1;
-		ui_timer(12, redraw_now, NULL);
+		ui_timer((int)(12 - since), redraw_now, NULL);
 	}
 }
 
