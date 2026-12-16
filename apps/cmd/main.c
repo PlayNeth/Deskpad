@@ -61,10 +61,11 @@ static struct {
 	int size;      /* (in points, as other terminals and Windows count it: a point is 96/72 of a pixel) */
 	int cols, rows, history, text, back, cursor, palette;
 	int spacing;   /* (the lines' distance, as hundredths of what the font asks) */
-} cfg = {"Monospace", 12, 80, 25, 3000, 7, 0, 0, 0, 100};   /* (Monospace: the system's own choice of one) */
+} cfg = {"Monospace", 12, 80, 25, 3000, 7, 0, 0, 1, 100};   /* (Monospace: the system's own choice of one) */
 
 /* the sixteen colours of the console, in ANSI's order: Windows' own, as it later made them so the dark ones can
- * be read on black (2000's navy and maroon can't); then come xterm's 216 and its grays */
+ * be read on black (2000's navy and maroon can't), or the softer set, which is the one to begin with (Windows'
+ * are loud on a screenful of colour); then come xterm's 216 and its grays */
 static const RGB palettes[2][16] = {
 	{{0, 0, 0},       {197, 15, 31},  {19, 161, 14},  {193, 156, 0},   {0, 55, 218},   {136, 23, 152},
 	 {58, 150, 221},  {192, 192, 192}, {128, 128, 128}, {231, 72, 86}, {22, 198, 12},  {249, 241, 165},
