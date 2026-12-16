@@ -52,6 +52,8 @@ deskpad-clipboard
 /.sanitize
 /xstress
 /stress-out/
+/xglitch
+/glitch-out/
 /deskpad-screenrec
 /deskpad-cmd
 /deskpad-fonts

@@ -163,7 +163,22 @@ make stress STRESS_ARGS="--minutes 30 --seed 42"     # longer, with a fixed seed
 tools/stress.sh --headless --lang pt_BR.UTF-8        # no desktop needed (Xvfb), in Portuguese
 ```
 
-The run is shut in, so random clicks can't reach your computer. It runs in a user and mount namespace (`unshare`) where your home, `/tmp`, `/media` and `/mnt` are empty and the source tree is read-only. It has no system bus and no PulseAudio. `systemctl`, `pkexec`, `poweroff` and the like are replaced by stubs that only log the call. Needs Xephyr (`xorg-server-xephyr` or `xlibre-xserver-xephyr`); `--help` lists the options.
+`make glitch` looks at what the sanitizers and the stress test don't: the screen while the programs are used (`tools/glitch.sh`). Each program is opened on an Xvfb of the run's own, with a throwaway home, and measured:
+- **blank**: resized and paged through, is the window ever blank for a moment (a blink)? Does it use the processor doing nothing, or hold more pixmaps and descriptors afterwards?
+- **start**: how long until its window, and until the window shows what it goes on showing.
+- **keys**: how long a key takes to show, and the longest the program goes without answering.
+- **fit**: is the window larger than the screen, or across two monitors (`--monitors 2`)?
+- **slow** (asked for with `--only slow`): every outside command takes five seconds; a program that waits for one before it shows or answers is found.
+
+```sh
+make glitch                                              # blank, start, keys and fit: about 20 minutes
+make glitch GLITCH_ARGS="--only fit --size 800x600"      # one pass, on a small screen
+make glitch GLITCH_ARGS="--only fit --size 2048x768 --monitors 2"
+```
+
+What's out of the ordinary is listed at the end and in `glitch-out/<date-time>/summary.txt`. Needs Xvfb, `xdotool`, `xorg-xrandr` and `libxres`.
+
+The stress run is shut in, so random clicks can't reach your computer. It runs in a user and mount namespace (`unshare`) where your home, `/tmp`, `/media` and `/mnt` are empty and the source tree is read-only. It has no system bus and no PulseAudio. `systemctl`, `pkexec`, `poweroff` and the like are replaced by stubs that only log the call. Needs Xephyr (`xorg-server-xephyr` or `xlibre-xserver-xephyr`); `--help` lists the options.
 
 ---
 
