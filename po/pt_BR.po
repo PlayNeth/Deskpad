@@ -13056,3 +13056,24 @@ msgstr "Clássica"
 
 msgid "Line spacing:"
 msgstr "Entrelinha:"
+
+msgid "FFmpeg wasn't found, or it has no sound encoder to record with. Install the ffmpeg package."
+msgstr "O FFmpeg não foi encontrado, ou não tem um codificador de som para gravar. Instale o pacote ffmpeg."
+
+msgid "Nothing: the sound only"
+msgstr "Nada: apenas o som"
+
+msgid "Recording %ld:%02ld:%02ld - %s"
+msgstr "Gravando %ld:%02ld:%02ld - %s"
+
+msgid "Sound Recording %s"
+msgstr "Gravação de Som %s"
+
+msgid "There's no sound to record. On the Audio tab, tick what the computer plays, the microphone, or both."
+msgstr "Não há som para gravar. Na guia Áudio, marque o som do computador, o microfone ou ambos."
+
+msgid "Recorder"
+msgstr "Gravador"
+
+msgid "The same hot key, or Recorder's Resume button, goes on with it."
+msgstr "A mesma tecla de atalho, ou o botão Retomar do Gravador, continua a gravação."

@@ -68,7 +68,7 @@ Estes são os atalhos do próprio Deskpad. Cada um pode ser alterado ou desativa
 - Win+M: minimizar todas as janelas
 - Win+L: bloquear o computador
 - Win+V: histórico da área de transferência
-- Win+G: Gravador de Tela
+- Win+G: Gravador
 - Win+Acima, Win+Abaixo: maximizar, minimizar a janela
 - Win+Esquerda, Win+Direita: encaixar a janela naquela metade da tela
 - Alt+Tab: alternar entre as janelas
@@ -154,9 +154,8 @@ Meu computador lista os discos. Um pen drive ou um CD aparece ali quando é colo
 - Visualizador de Documentos: arquivos PDF
 - Notas Autoadesivas: lembretes que ficam na área de trabalho
 - Mapa de Caracteres: todos os caracteres de uma fonte, para copiar
-- Gravador de Som: grava do microfone
 - Captura de Tela: tira imagens da tela
-- Gravador de Tela: grava a tela em vídeo
+- Gravador: grava a tela em vídeo, ou apenas o som
 - Prompt de Comando: executa comandos
 - Lupa e Teclado Virtual: para ver e digitar com mais facilidade
 - Gerenciador de Tarefas: os programas em execução e o quanto o computador está ocupado
@@ -180,14 +179,15 @@ As atualizações de tudo o que está instalado também são oferecidas ali. A s
 - Win+Print Screen salva a tela inteira na pasta Imagens e a copia; Ctrl+Print Screen apenas copia.
 A imagem abre em um editor, onde pode ser cortada e marcada antes de ser salva ou copiada.
 
-@ screen-recorder | Gravando a tela | gravar; vídeo; Gravador de Tela; jogo; capturar; pausar
-O Gravador de Tela grava a tela inteira, um monitor, uma janela ou uma área em vídeo, com o som do computador e o microfone.
+@ screen-recorder | Gravando a tela e o som | gravar; vídeo; som; áudio; microfone; Gravador; Gravador de Tela; Gravador de Som; jogo; capturar; pausar
+O Gravador grava a tela inteira, um monitor, uma janela ou uma área em vídeo, com o som do computador e o microfone, ou apenas o som.
 - Win+G abre o programa. Sobre um jogo, ou qualquer outra coisa em tela cheia, aparece uma pequena barra no lugar da janela.
 - Alt+Win+R inicia e para uma gravação; Alt+Win+P pausa e retoma.
 - Durante a gravação, um ponto vermelho fica na área de notificação. Clique nele para parar.
+- Para gravar apenas o som, sem imagem, escolha "Nada: apenas o som" como área. O arquivo é então um arquivo de som do tipo do codificador (Opus, M4A, MP3, Ogg, FLAC ou WAV).
 - A guia Vídeo escolhe o codificador e a qualidade; a guia Áudio, qual som é gravado; a guia Arquivo, o tipo de arquivo e onde ele é salvo.
 As gravações vão para a pasta Vídeos, a menos que outra seja escolhida.
-! deskpad-screenrec | Abrir o Gravador de Tela
+! deskpad-screenrec | Abrir o Gravador
 
 @ command-prompt | Prompt de Comando | Prompt de Comando; terminal; shell; console; comandos
 O Prompt de Comando executa o interpretador de comandos do sistema em uma janela. Pressione Ctrl+Alt+T para abri-lo.

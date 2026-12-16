@@ -1,4 +1,4 @@
-/* deskpad-screenrec: the bar. Over a game, or anything else that has the whole screen, Screen Recorder's hot key
+/* deskpad-screenrec: the bar. Over a game, or anything else that has the whole screen, Recorder's hot key
  * shows this where its window would be in the way: how the recording is going, Record or Stop, Pause or Resume,
  * the way to the settings, and the hot keys that do the same with the bar away.
  *
@@ -135,7 +135,7 @@ static void draw(void)
 	char t[160];
 	long secs = rec_seconds();
 	if (s == REC_IDLE)
-		snprintf(t, sizeof t, "%s", _("Screen Recorder"));
+		snprintf(t, sizeof t, "%s", _("Recorder"));
 	else if (s == REC_RECORDING)
 		snprintf(t, sizeof t, "%ld:%02ld:%02ld", secs / 3600, secs / 60 % 60, secs % 60);
 	else if (s == REC_PAUSED)

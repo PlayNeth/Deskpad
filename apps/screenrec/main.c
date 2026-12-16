@@ -1,4 +1,5 @@
-/* deskpad-screenrec: Screen Recorder. Records the screen (all of it, one monitor, a window's place or an area
+/* deskpad-screenrec: Recorder (it was Screen Recorder, and there was a Sound Recorder beside it: now the one
+ * program records either). Records the screen (all of it, one monitor, a window's place or an area
  * drawn with the mouse) with the computer's sound and the microphone, through FFmpeg: x11grab and PulseAudio in,
  * the encoder chosen out. The video encoders are the software ones (x264, x265, SVT-AV1, libvpx) and the graphics
  * card's (VA-API, NVENC, Quick Sync, AMF, Vulkan Video), each with its rate control modes (CRF, CQP, ICQ, CBR,
@@ -49,7 +50,7 @@ static const int size_values[] = {0, 2160, 1440, 1080, 720, 480};
 static const int akbps_values[] = {64, 96, 128, 160, 192, 256, 320};
 static const int arate_values[] = {48000, 44100};
 static const int delay_values[] = {0, 3, 5, 10};
-enum { AREA_SCREEN, AREA_WINDOW, AREA_DRAWN, AREA_MONITOR };
+enum { AREA_SCREEN, AREA_WINDOW, AREA_DRAWN, AREA_SOUND, AREA_MONITOR };   /* (AREA_SOUND: no picture at all) */
 
 static char saved_path[PATH_MAX];
 static int visible;       /* the window has been shown (not when a hot key began it, to record or as the bar) */
@@ -173,6 +174,24 @@ static void venc_changed(Widget *w)
 	rc_changed(NULL);
 }
 
+/* what's recorded chosen: with no picture, nothing that's the picture's can be set, and the file is the sound
+ * encoder's own kind */
+static void area_changed(Widget *w)
+{
+	(void)w;
+	int sound = area_c->value == AREA_SOUND;
+	Widget *const pic[] = {fps_c,    pointer_k, minimize_k, venc_c, rc_c,   quality_e,
+	                       kbps_e,   max_e,     preset_c,   gop_e,  size_c, format_c};
+	for (size_t i = 0; i < sizeof pic / sizeof *pic; i++)
+		pic[i]->disabled = sound;
+	if (sound)
+		return;
+	venc_c->disabled = rc_c->disabled = !nvenc_shown;
+	preset_c->disabled = !nvenc_shown || !family_info(venc_now())->presets;
+	if (nvenc_shown)
+		rc_changed(NULL);
+}
+
 static void aenc_changed(Widget *w)
 {
 	(void)w;
@@ -218,6 +237,7 @@ static void trials_tick(void *arg)
 	int rc = config_int(c, "screenrec", "rate_control", -1), preset = config_int(c, "screenrec", "preset", -1);
 	config_free(c);
 	trials_over = 1;
+	int idle = rec_state() == REC_IDLE;
 	list_encoders(*was ? was : wanted);   /* (the one chosen meanwhile, if one was) */
 	if (nvenc_shown && strcmp(was, venc_now()->id)) {   /* (the one last used turned out to work: its settings back with it) */
 		venc_changed(NULL);
@@ -228,8 +248,10 @@ static void trials_tick(void *arg)
 			preset_c->value = preset;
 		rc_changed(NULL);
 	}
-	if (rec_state() == REC_IDLE)
+	if (idle) {
+		area_changed(NULL);   /* (what the sound alone has no use for stays grey) */
 		set_status("%s", _("Ready."));
+	}
 	ui_redraw(win);
 	if (queued) {
 		int from = queued;
@@ -357,7 +379,7 @@ static void notify(const char *title, const char *body)
 		return;
 	sd_bus_set_method_call_timeout(bus, 2000000);   /* (two seconds: a notifier that doesn't answer isn't waited on) */
 	sd_bus_call_method(bus, "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
-	                   "org.freedesktop.Notifications", "Notify", NULL, NULL, "susssasa{sv}i", _("Screen Recorder"),
+	                   "org.freedesktop.Notifications", "Notify", NULL, NULL, "susssasa{sv}i", _("Recorder"),
 	                   (uint32_t)0, "deskpad-screenrec", title, body, 0, 0, 5000);
 	sd_bus_flush_close_unref(bus);
 }
@@ -368,7 +390,7 @@ static void complain(const char *text)
 {
 	if (visible && !by_key) {
 		XMapRaised(ui_display(), win->xwin);
-		ui_message(_("Screen Recorder"), text);
+		ui_message(_("Recorder"), text);
 	} else
 		notify(_("The recording couldn't be made"), text);
 }
@@ -420,7 +442,7 @@ void rec_changed(void)
 	if ((int)s == was)
 		return;
 	if (s == REC_PAUSED && (!visible || by_key))   /* (with no window to see it in) */
-		notify(_("Recording paused"), _("The same hot key, or Screen Recorder's Resume button, goes on with it."));
+		notify(_("Recording paused"), _("The same hot key, or Recorder's Resume button, goes on with it."));
 	was = (int)s;
 	Widget *const lock[] = {area_c, fps_c, pointer_k, delay_c, venc_c, rc_c, quality_e, kbps_e, max_e, preset_c,
 	                        gop_e, size_c, desktop_k, mic_k, separate_k, aenc_c, akbps_c, avbr_k, arate_c, format_c,
@@ -428,10 +450,7 @@ void rec_changed(void)
 	for (size_t i = 0; i < sizeof lock / sizeof *lock; i++)
 		lock[i]->disabled = s != REC_IDLE;
 	if (s == REC_IDLE) {
-		venc_c->disabled = !nvenc_shown;
-		preset_c->disabled = !nvenc_shown || !family_info(venc_now())->presets;
-		if (nvenc_shown)
-			rc_changed(NULL);
+		area_changed(NULL);
 		aenc_changed(NULL);
 	} else
 		show_b->disabled = 1;
@@ -487,7 +506,13 @@ static void begin(int from)
 		return;
 	}
 	by_key = from != FROM_WINDOW;
-	if (!nvenc_shown) {
+	/* (the bar is over a picture: that's what it records, whatever the window says) */
+	int sound = area_c->value == AREA_SOUND && from != FROM_BAR;
+	if (sound && !naenc_shown) {
+		complain(_("FFmpeg wasn't found, or it has no sound encoder to record with. Install the ffmpeg package."));
+		return;
+	}
+	if (!sound && !nvenc_shown) {
 		complain(_("FFmpeg wasn't found, or it has no video encoder to record with. Install the ffmpeg package."));
 		return;
 	}
@@ -496,10 +521,16 @@ static void begin(int from)
 	const VideoEnc *ve = venc_now();
 	const AudioEnc *ae = aenc_now();
 	const Container *ct = &containers[format_c->value];
+	r->sound_only = sound;
 	r->desktop_audio = desktop_k->value;
 	r->microphone = mic_k->value;
 	r->separate = separate_k->value;
-	int refused = container_refuses(ct, ve, r->desktop_audio || r->microphone ? ae : NULL);
+	if (sound && !r->desktop_audio && !r->microphone) {
+		complain(_("There's no sound to record. On the Audio tab, tick what the computer plays, the microphone, "
+		           "or both."));
+		return;
+	}
+	int refused = sound ? 0 : container_refuses(ct, ve, r->desktop_audio || r->microphone ? ae : NULL);
 	if (refused) {
 		char t[512];
 		snprintf(t, sizeof t, refused == 1 ? _("A %s file can't hold %s video. Matroska (*.mkv) holds every kind.")
@@ -524,6 +555,8 @@ static void begin(int from)
 	int sw = DisplayWidth(d, DefaultScreen(d)), sh = DisplayHeight(d, DefaultScreen(d));
 	int kind = area_c->value < AREA_MONITOR ? area_c->value : AREA_MONITOR;
 	r->x = 0, r->y = 0, r->w = sw, r->h = sh;
+	if (kind == AREA_SOUND)   /* (or, from the bar: the monitor it's on) */
+		kind = AREA_SCREEN;
 	if (from == FROM_BAR) {
 		kind = AREA_MONITOR;
 		pointer_monitor(&r->x, &r->y, &r->w, &r->h);
@@ -531,7 +564,8 @@ static void begin(int from)
 		int m = area_c->value - AREA_MONITOR;
 		r->x = monitors[m].x, r->y = monitors[m].y, r->w = monitors[m].w, r->h = monitors[m].h;
 	}
-	int picked = kind == AREA_WINDOW || kind == AREA_DRAWN, away = visible && (minimize_k->value || picked);
+	int picked = kind == AREA_WINDOW || kind == AREA_DRAWN;
+	int away = visible && !sound && (minimize_k->value || picked);   /* (out of the picture, when there is one) */
 	if (away) {
 		XIconifyWindow(d, win->xwin, DefaultScreen(d));
 		XSync(d, False);
@@ -584,8 +618,12 @@ static void begin(int from)
 	localtime_r(&now, &tm);
 	strftime(stamp, sizeof stamp, "%Y-%m-%d %H-%M-%S", &tm);
 	char name[160];
-	snprintf(name, sizeof name, _("Screen Recording %s"), stamp);
-	snprintf(r->path, sizeof r->path, "%.3800s/%s.%s", dir, name, ct->ext);
+	if (sound)
+		snprintf(name, sizeof name, _("Sound Recording %s"), stamp);
+	else
+		snprintf(name, sizeof name, _("Screen Recording %s"), stamp);
+	snprintf(r->path, sizeof r->path, "%.3800s/%s.%s", dir, name,
+	         sound ? sound_ext(ae, r->separate ? r->desktop_audio + r->microphone : 1) : ct->ext);
 	rec_start(r, delay_values[delay_c->value]);
 }
 
@@ -756,7 +794,7 @@ int main(int argc, char **argv)
 	}
 	if (cmd == CMD_PAUSE)   /* (nothing is being recorded) */
 		return 0;
-	win = ui_window(_("Screen Recorder"), W, H, 1);
+	win = ui_window(_("Recorder"), W, H, 1);
 	if (!win)
 		return 1;
 	ui_window_icon_named(win, "deskpad-screenrec");
@@ -772,8 +810,9 @@ int main(int argc, char **argv)
 	ui_add(win, UI_LABEL, PAD + 12, 27, 70, 16, _("Area:"));
 	area_c = ui_add(win, UI_COMBO, PAD + 84, 24, 190, 21, "");
 	static char mon_names[16][64];
-	const char *areas[3 + 16] = {_("The whole screen"), _("A window"), _("An area drawn with the mouse")};
-	int nareas = 3, nm = 0;
+	const char *areas[4 + 16] = {_("The whole screen"), _("A window"), _("An area drawn with the mouse"),
+	                             _("Nothing: the sound only")};
+	int nareas = 4, nm = 0;
 	XRRMonitorInfo *mi = XRRGetMonitors(d, DefaultRootWindow(d), True, &nm);
 	for (int i = 0; mi && nm > 1 && i < nm && nmonitors < 16; i++) {
 		monitors[nmonitors].x = mi[i].x, monitors[nmonitors].y = mi[i].y;
@@ -785,6 +824,7 @@ int main(int argc, char **argv)
 		XRRFreeMonitors(mi);
 	ui_set_items(area_c, areas, nareas);
 	area_c->value = 0;
+	area_c->on_change = area_changed;
 	ui_add(win, UI_LABEL, PAD + 286, 27, 60, 16, _("Start in:"));
 	delay_c = ui_add(win, UI_COMBO, PAD + 350, 24, 70, 21, "");
 	const char *delays[] = {_("Now"), _("3 seconds"), _("5 seconds"), _("10 seconds")};

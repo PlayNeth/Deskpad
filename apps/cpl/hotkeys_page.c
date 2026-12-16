@@ -27,7 +27,7 @@ static const char *const labels[HK_NACTIONS] = {
     N_("Open Media Player"), N_("Open My Computer"), N_("Open the web browser"), N_("Open the email program"),
     N_("Open Calculator"), N_("Search"), N_("Open System Properties"), N_("Minimize all windows"),
     N_("Cycle through windows"), N_("Previous desktop"), N_("Next desktop"), N_("New desktop"),
-    N_("Close current desktop"), N_("Screen Recorder"), N_("Start or stop recording the screen"),
+    N_("Close current desktop"), N_("Recorder"), N_("Start or stop recording the screen"),
     N_("Pause or resume the recording"), N_("Open Command Prompt")};
 
 /* what's shown and saved: Deskpad's actions, then the custom ones */

@@ -68,7 +68,7 @@ These are Deskpad's own shortcuts. Each can be changed or turned off in Control 
 - Win+M: minimize all windows
 - Win+L: lock the computer
 - Win+V: clipboard history
-- Win+G: Screen Recorder
+- Win+G: Recorder
 - Win+Up, Win+Down: maximize, minimize the window
 - Win+Left, Win+Right: snap the window to that half of the screen
 - Alt+Tab: switch between windows
@@ -154,9 +154,8 @@ My Computer lists the disks. A USB drive or a CD appears there when it is put in
 - Document Viewer: PDF files
 - Sticky Notes: notes kept on the desktop
 - Character Map: every character of a font, to copy
-- Sound Recorder: records from the microphone
 - Screenshot: takes pictures of the screen
-- Screen Recorder: records the screen as video
+- Recorder: records the screen as video, or the sound alone
 - Command Prompt: runs commands
 - Magnifier and On-Screen Keyboard: for seeing and typing more easily
 - Task Manager: the programs running, and how busy the computer is
@@ -180,14 +179,15 @@ Updates for everything installed are offered there as well. Your password is ask
 - Win+Print Screen saves the whole screen to the Pictures folder at once and copies it; Ctrl+Print Screen only copies it.
 The picture opens in an editor where it can be cropped and marked before it is saved or copied.
 
-@ screen-recorder | Recording the screen | record; video; Screen Recorder; game; capture; pause
-Screen Recorder records the whole screen, one monitor, a window or an area as a video, with the computer's sound and the microphone.
+@ screen-recorder | Recording the screen and sound | record; video; sound; audio; microphone; Recorder; Screen Recorder; Sound Recorder; game; capture; pause
+Recorder records the whole screen, one monitor, a window or an area as a video, with the computer's sound and the microphone, or the sound alone.
 - Win+G opens it. Over a game or anything else in full screen it shows a small bar instead.
 - Alt+Win+R starts and stops a recording; Alt+Win+P pauses and resumes it.
 - While it records, a red dot sits in the notification area. Click it to stop.
+- To record the sound alone, with no picture, choose "Nothing: the sound only" as the area. The file is then a sound file of the encoder's kind (Opus, M4A, MP3, Ogg, FLAC or WAV).
 - The Video tab chooses the encoder and its quality; the Audio tab, what sound is recorded; the File tab, the kind of file and where it is saved.
 Recordings go to the Videos folder unless another is chosen.
-! deskpad-screenrec | Open Screen Recorder
+! deskpad-screenrec | Open Recorder
 
 @ command-prompt | Command Prompt | Command Prompt; terminal; shell; console; commands
 Command Prompt runs the system's command interpreter in a window. Press Ctrl+Alt+T to open it.

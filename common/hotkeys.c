@@ -30,7 +30,7 @@ const char *const hotkey_defaults[HK_NACTIONS] = {
     "XF86AudioMedia, XF86Tools", "XF86MyComputer, XF86Explorer", "XF86WWW, XF86HomePage", "XF86Mail",
     "XF86Calculator", "XF86Search", "Super+Pause, Super+Break", "Super+M", "Alt+Escape",
     "Ctrl+Super+Left", "Ctrl+Super+Right", "Ctrl+Super+D", "Ctrl+Super+F4",
-    /* (Screen Recorder: its bar, recording begun or ended, paused or gone on with) */
+    /* (Recorder: its bar, recording begun or ended, paused or gone on with) */
     "Super+G", "Alt+Super+R", "Alt+Super+P", "Ctrl+Alt+T"};
 
 static const struct { const char *name; unsigned mask; } mod_names[] = {

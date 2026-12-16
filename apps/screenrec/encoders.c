@@ -42,12 +42,12 @@ VideoEnc video_encs[] = {
 const int nvideo_encs = sizeof video_encs / sizeof *video_encs;
 
 AudioEnc audio_encs[] = {
-	{.id = "libopus", .label = "Opus", .codec = "opus", .lossy = 1, .vbr = 1},
-	{.id = "aac", .label = "AAC", .codec = "aac", .lossy = 1},
-	{.id = "libmp3lame", .label = "MP3", .codec = "mp3", .lossy = 1, .vbr = 1},
-	{.id = "libvorbis", .label = "Vorbis", .codec = "vorbis", .lossy = 1, .vbr = 1},
-	{.id = "flac", .label = "FLAC", .codec = "flac"},
-	{.id = "pcm_s16le", .label = "PCM (16-bit)", .codec = "pcm"},
+	{.id = "libopus", .label = "Opus", .codec = "opus", .ext = "opus", .lossy = 1, .vbr = 1},
+	{.id = "aac", .label = "AAC", .codec = "aac", .ext = "m4a", .lossy = 1},
+	{.id = "libmp3lame", .label = "MP3", .codec = "mp3", .ext = "mp3", .lossy = 1, .vbr = 1},
+	{.id = "libvorbis", .label = "Vorbis", .codec = "vorbis", .ext = "ogg", .lossy = 1, .vbr = 1},
+	{.id = "flac", .label = "FLAC", .codec = "flac", .ext = "flac"},
+	{.id = "pcm_s16le", .label = "PCM (16-bit)", .codec = "pcm", .ext = "wav"},
 };
 const int naudio_encs = sizeof audio_encs / sizeof *audio_encs;
 
@@ -120,6 +120,11 @@ static int listed(const char *list, const char *word)
 		if (!strncmp(p, word, n) && (p[n] == ' ' || !p[n]))
 			return 1;
 	return !list;
+}
+
+const char *sound_ext(const AudioEnc *a, int tracks)
+{
+	return tracks > 1 ? "mka" : a->ext;
 }
 
 int container_refuses(const Container *c, const VideoEnc *v, const AudioEnc *a)
@@ -419,87 +424,104 @@ static void track_names(Args *a)
 	}
 }
 
+/* the sound's encoder and what it's told: stereo, the sample rate, the bit rate or the quality it comes to */
+static void sound_args(Args *a, const Recording *r, const AudioEnc *ae)
+{
+	int rate = !strcmp(ae->codec, "opus") ? 48000 : r->arate;   /* (Opus has no 44.1 kHz) */
+	arg(a, "-c:a"), arg(a, "%s", ae->id), arg(a, "-ac"), arg(a, "2"), arg(a, "-ar"), arg(a, "%d", rate);
+	if (ae->lossy) {
+		/* (left to vary: MP3 and Vorbis count quality on scales of their own, set here by the rate meant) */
+		int k = r->akbps, mp3 = k >= 256 ? 0 : k >= 192 ? 2 : k >= 160 ? 4 : k >= 128 ? 5 : k >= 96 ? 7 : 9,
+		    vorbis = k >= 320 ? 9 : k >= 256 ? 8 : k >= 192 ? 6 : k >= 160 ? 5 : k >= 128 ? 4 : k >= 96 ? 2 : 0;
+		if (r->avbr && !strcmp(ae->codec, "mp3"))
+			arg(a, "-q:a"), arg(a, "%d", mp3);
+		else if (r->avbr && !strcmp(ae->codec, "vorbis"))
+			arg(a, "-q:a"), arg(a, "%d", vorbis);
+		else
+			arg(a, "-b:a"), arg(a, "%dk", k);
+		if (!strcmp(ae->codec, "opus"))
+			arg(a, "-vbr"), arg(a, r->avbr ? "on" : "off");
+	}
+}
+
 char **recording_argv(const Recording *r)
 {
 	const VideoEnc *e = &video_encs[r->venc];
 	const FamilyInfo *fi = family_info(e);
 	const AudioEnc *ae = &audio_encs[r->aenc];
-	int naudio = (r->desktop_audio != 0) + (r->microphone != 0);
+	int naudio = (r->desktop_audio != 0) + (r->microphone != 0), pic = !r->sound_only;
 	Args a = {0};
 	arg(&a, "ffmpeg"), arg(&a, "-hide_banner"), arg(&a, "-nostdin"), arg(&a, "-y");
 	arg(&a, "-loglevel"), arg(&a, "error");
-	if (e->family == F_VAAPI)
+	if (pic && e->family == F_VAAPI)
 		arg(&a, "-vaapi_device"), arg(&a, "%s", e->device);
-	else if (e->family == F_VULKAN)
+	else if (pic && e->family == F_VULKAN)
 		arg(&a, "-init_hw_device"), arg(&a, "vulkan=vk"), arg(&a, "-filter_hw_device"), arg(&a, "vk");
 	/* (before FFmpeg 7 an input waits on the others with room for eight packets, and the screen isn't read while it
 	   waits for the sound: given room for a thousand. Since 7 each input has a thread and the option is gone) */
 	int old = ffmpeg_major > 0 && ffmpeg_major < 7;
-	if (old)
-		arg(&a, "-thread_queue_size"), arg(&a, "1024");
-	arg(&a, "-f"), arg(&a, "x11grab");
-	arg(&a, "-framerate"), arg(&a, "%d", r->fps), arg(&a, "-draw_mouse"), arg(&a, "%d", r->pointer != 0);
-	arg(&a, "-video_size"), arg(&a, "%dx%d", r->w, r->h), arg(&a, "-i"), arg(&a, "%s+%d,%d", r->display, r->x, r->y);
+	if (pic) {
+		if (old)
+			arg(&a, "-thread_queue_size"), arg(&a, "1024");
+		arg(&a, "-f"), arg(&a, "x11grab");
+		arg(&a, "-framerate"), arg(&a, "%d", r->fps), arg(&a, "-draw_mouse"), arg(&a, "%d", r->pointer != 0);
+		arg(&a, "-video_size"), arg(&a, "%dx%d", r->w, r->h);
+		arg(&a, "-i"), arg(&a, "%s+%d,%d", r->display, r->x, r->y);
+	}
 	/* the sound: what the computer plays (the default output's monitor) and the microphone; when both, mixed into
 	   one track or kept as two, each with its name */
 	/* (asked for in small pieces, ten milliseconds of it at a time: left to the sound server, the sound comes a
 	   tenth of a second or more at once, and FFmpeg holds the picture back to wait for it; the screen isn't read
 	   meanwhile, and the frames that were due are lost) */
-	if (r->desktop_audio) {
+	/* (with no picture to keep time with, the sound is timed by counting it, not by the clock as each piece
+	   arrives: pieces that come late or together would otherwise be written with their times out of order) */
+	const char *const sources[2] = {r->desktop_audio ? "@DEFAULT_MONITOR@" : NULL, r->microphone ? "default" : NULL};
+	for (int i = 0; i < 2; i++) {
+		if (!sources[i])
+			continue;
 		if (old)
 			arg(&a, "-thread_queue_size"), arg(&a, "1024");
 		arg(&a, "-f"), arg(&a, "pulse"), arg(&a, "-fragment_size"), arg(&a, "%d", PULSE_PIECE);
-		arg(&a, "-i"), arg(&a, "@DEFAULT_MONITOR@");
+		if (!pic)
+			arg(&a, "-wallclock"), arg(&a, "0");
+		arg(&a, "-i"), arg(&a, "%s", sources[i]);
 	}
-	if (r->microphone) {
-		if (old)
-			arg(&a, "-thread_queue_size"), arg(&a, "1024");
-		arg(&a, "-f"), arg(&a, "pulse"), arg(&a, "-fragment_size"), arg(&a, "%d", PULSE_PIECE);
-		arg(&a, "-i"), arg(&a, "default");
-	}
+	/* (the sound's inputs come after the picture's, when there is one) */
 	if (naudio == 2 && r->separate) {
-		arg(&a, "-map"), arg(&a, "0:v"), arg(&a, "-map"), arg(&a, "1:a"), arg(&a, "-map"), arg(&a, "2:a");
+		if (pic)
+			arg(&a, "-map"), arg(&a, "0:v");
+		arg(&a, "-map"), arg(&a, "%d:a", pic), arg(&a, "-map"), arg(&a, "%d:a", pic + 1);
 		track_names(&a);
 	} else if (naudio == 2) {
-		arg(&a, "-filter_complex"), arg(&a, "[1:a][2:a]amix=inputs=2:duration=longest:normalize=0[a]");
-		arg(&a, "-map"), arg(&a, "0:v"), arg(&a, "-map"), arg(&a, "[a]");
+		arg(&a, "-filter_complex");
+		arg(&a, "[%d:a][%d:a]amix=inputs=2:duration=longest:normalize=0[a]", pic, pic + 1);
+		if (pic)
+			arg(&a, "-map"), arg(&a, "0:v");
+		arg(&a, "-map"), arg(&a, "[a]");
 	}
-	/* the picture: to the size asked, to the colours video is in (BT.709, the narrow range), to what the encoder
-	   takes (the hardware ones: NV12, and VA-API and Vulkan have it sent up to the card) */
-	char size[64] = "";
-	if (r->out_h > 0 && r->out_h < r->h)
-		snprintf(size, sizeof size, "w=-2:h=%d:flags=bicubic:", r->out_h);
-	const char *fmt = e->family == F_VAAPI || e->family == F_VULKAN ? "format=nv12,hwupload"
-	                  : is_hw(e) ? "format=nv12" : "format=yuv420p";
-	arg(&a, "-vf"), arg(&a, "scale=%sout_color_matrix=bt709:out_range=limited,%s", size, fmt);
-	arg(&a, "-c:v"), arg(&a, "%s", e->id);
-	rate_args(&a, r, e);
-	if (fi->presets && r->preset >= 0 && r->preset < fi->npresets)
-		arg(&a, e->family == F_VPX ? "-cpu-used" : e->family == F_AMF ? "-quality" : "-preset"),
-		    arg(&a, "%s", fi->presets[r->preset]);
-	arg(&a, "-g"), arg(&a, "%d", r->fps * (r->gop_seconds > 0 ? r->gop_seconds : 2));
-	/* (a frame for every tick of the frame rate, the last one again where the screen wasn't read in time: an even
-	   pace, which editors expect of a recording) */
-	arg(&a, "-fps_mode"), arg(&a, "cfr");
-	arg(&a, "-colorspace"), arg(&a, "bt709"), arg(&a, "-color_primaries"), arg(&a, "bt709");
-	arg(&a, "-color_trc"), arg(&a, "bt709"), arg(&a, "-color_range"), arg(&a, "tv");
-	if (naudio) {
-		int rate = !strcmp(ae->codec, "opus") ? 48000 : r->arate;   /* (Opus has no 44.1 kHz) */
-		arg(&a, "-c:a"), arg(&a, "%s", ae->id), arg(&a, "-ac"), arg(&a, "2"), arg(&a, "-ar"), arg(&a, "%d", rate);
-		if (ae->lossy) {
-			/* (left to vary: MP3 and Vorbis count quality on scales of their own, set here by the rate meant) */
-			int k = r->akbps, mp3 = k >= 256 ? 0 : k >= 192 ? 2 : k >= 160 ? 4 : k >= 128 ? 5 : k >= 96 ? 7 : 9,
-			    vorbis = k >= 320 ? 9 : k >= 256 ? 8 : k >= 192 ? 6 : k >= 160 ? 5 : k >= 128 ? 4 : k >= 96 ? 2 : 0;
-			if (r->avbr && !strcmp(ae->codec, "mp3"))
-				arg(&a, "-q:a"), arg(&a, "%d", mp3);
-			else if (r->avbr && !strcmp(ae->codec, "vorbis"))
-				arg(&a, "-q:a"), arg(&a, "%d", vorbis);
-			else
-				arg(&a, "-b:a"), arg(&a, "%dk", k);
-			if (!strcmp(ae->codec, "opus"))
-				arg(&a, "-vbr"), arg(&a, r->avbr ? "on" : "off");
-		}
+	if (pic) {
+		/* the picture: to the size asked, to the colours video is in (BT.709, the narrow range), to what the
+		   encoder takes (the hardware ones: NV12, and VA-API and Vulkan have it sent up to the card) */
+		char size[64] = "";
+		if (r->out_h > 0 && r->out_h < r->h)
+			snprintf(size, sizeof size, "w=-2:h=%d:flags=bicubic:", r->out_h);
+		const char *fmt = e->family == F_VAAPI || e->family == F_VULKAN ? "format=nv12,hwupload"
+		                  : is_hw(e) ? "format=nv12" : "format=yuv420p";
+		arg(&a, "-vf"), arg(&a, "scale=%sout_color_matrix=bt709:out_range=limited,%s", size, fmt);
+		arg(&a, "-c:v"), arg(&a, "%s", e->id);
+		rate_args(&a, r, e);
+		if (fi->presets && r->preset >= 0 && r->preset < fi->npresets)
+			arg(&a, e->family == F_VPX ? "-cpu-used" : e->family == F_AMF ? "-quality" : "-preset"),
+			    arg(&a, "%s", fi->presets[r->preset]);
+		arg(&a, "-g"), arg(&a, "%d", r->fps * (r->gop_seconds > 0 ? r->gop_seconds : 2));
+		/* (a frame for every tick of the frame rate, the last one again where the screen wasn't read in time: an
+		   even pace, which editors expect of a recording) */
+		arg(&a, "-fps_mode"), arg(&a, "cfr");
+		arg(&a, "-colorspace"), arg(&a, "bt709"), arg(&a, "-color_primaries"), arg(&a, "bt709");
+		arg(&a, "-color_trc"), arg(&a, "bt709"), arg(&a, "-color_range"), arg(&a, "tv");
 	}
+	if (naudio)
+		sound_args(&a, r, ae);
 	arg(&a, "-progress"), arg(&a, "pipe:1"), arg(&a, "%s", r->path);
 	if (a.failed) {
 		recording_argv_free(a.v);
@@ -508,13 +530,19 @@ char **recording_argv(const Recording *r)
 	return a.v;
 }
 
-/* the parts are put end to end as they are, nothing encoded again */
+/* the parts are put end to end as they are, nothing encoded again. (Sound alone is encoded again, which takes
+ * no time to speak of: a sound encoder begins each part from silence, and two parts put together as they are
+ * click where they meet) */
 char **joining_argv(const Recording *r, const char *list)
 {
 	Args a = {0};
 	arg(&a, "ffmpeg"), arg(&a, "-hide_banner"), arg(&a, "-nostdin"), arg(&a, "-y"), arg(&a, "-loglevel"), arg(&a, "error");
 	arg(&a, "-f"), arg(&a, "concat"), arg(&a, "-safe"), arg(&a, "0"), arg(&a, "-i"), arg(&a, "%s", list);
-	arg(&a, "-map"), arg(&a, "0"), arg(&a, "-c"), arg(&a, "copy");
+	arg(&a, "-map"), arg(&a, "0");
+	if (r->sound_only)
+		sound_args(&a, r, &audio_encs[r->aenc]);
+	else
+		arg(&a, "-c"), arg(&a, "copy");
 	if (r->desktop_audio && r->microphone && r->separate)
 		track_names(&a);
 	arg(&a, "%s", r->path);

@@ -587,7 +587,7 @@ static void hotkey_do(const HotKey *h, unsigned mods)
 	case HK_SHOT_SAVE: spawn("exec deskpad-screenshot --full --save --copy"); break;
 	case HK_SHOT_COPY: spawn("exec deskpad-screenshot --full --copy"); break;
 	case HK_CLIPBOARD: spawn("exec deskpad-clipboard --show"); break;
-	/* (over a game, or anything else that has the whole screen, Screen Recorder is a bar; else its window) */
+	/* (over a game, or anything else that has the whole screen, Recorder is a bar; else its window) */
 	case HK_RECORDER:
 		spawn(active && active->fullscreen ? "exec deskpad-screenrec --bar" : "exec deskpad-screenrec --show");
 		break;

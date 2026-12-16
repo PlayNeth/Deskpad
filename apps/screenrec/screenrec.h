@@ -39,7 +39,8 @@ typedef struct {
 
 typedef struct {
 	const char *id, *label, *codec;
-	int lossy;   /* it takes a bit rate */
+	const char *ext;   /* the kind of file it makes by itself, with no picture: "opus", "m4a" */
+	int lossy;         /* it takes a bit rate */
 	int vbr;     /* ...and can be left to vary it */
 	int built;
 } AudioEnc;
@@ -62,6 +63,7 @@ void quality_range(const VideoEnc *e, int rc, int *lo, int *hi, int *def);
 
 /* a recording, as the window describes it */
 typedef struct {
+	int sound_only;                  /* no picture: what follows of one, down to the sound, isn't looked at */
 	char display[128];               /* the X display it's taken from */
 	int x, y, w, h;                  /* the part of the screen */
 	int fps, pointer;
@@ -80,6 +82,9 @@ int encoders_find(void);
 int encoders_poll(void);
 void encoders_abandon(void);
 
+/* the extension of a recording with no picture: the sound encoder's own kind of file, or Matroska's for sound
+   when there are two tracks to hold (few of the others can) */
+const char *sound_ext(const AudioEnc *a, int tracks);
 /* 0 when the file format takes both; 1: not this video, 2: not this audio */
 int container_refuses(const Container *c, const VideoEnc *v, const AudioEnc *a);
 

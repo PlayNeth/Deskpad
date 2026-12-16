@@ -89,7 +89,7 @@ SYSCONFDIR ?= /etc
 
 # the smaller programs, each deskpad-<name> from apps/<name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
 # objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
-SMALL = cleanup devices services events sysinfo charmap notes recorder clock magnifier osk programs pdf welcome screenrec cmd fonts help camera wordpad
+SMALL = cleanup devices services events sysinfo charmap notes clock magnifier osk programs pdf welcome screenrec cmd fonts help camera wordpad
 SMALL_BIN = $(SMALL:%=deskpad-%)
 HICOLOR_ICONS = $(wildcard theme/icons/deskpad/*/apps/deskpad-*.png)
 SMALL_HDR = common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
@@ -105,8 +105,6 @@ EXTRA_events = common/job.o
 EXTRA_sysinfo = common/hwinfo.o common/spd.o
 common/spd.o apps/sysinfo/main.o: common/spd.h
 EXTRA_notes = apps/notepad/view.o apps/notepad/text.o
-EXTRA_recorder = common/job.o
-LIBS_recorder = $(shell pkg-config --libs libpulse-simple) -pthread
 LIBS_clock = $(BUS_LIBS)
 LIBS_screenrec = $(BUS_LIBS)
 LIBS_cmd = -lutil
@@ -122,7 +120,6 @@ $(foreach p,$(SMALL),$(eval $(call small_program,$(p))))
 SMALL_OBJ = $(foreach p,$(SMALL),$($(p)_OBJ))
 $(services_OBJ) $(clock_OBJ) $(screenrec_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
 $(notes_OBJ): apps/notepad/notepad.h apps/notepad/text.h
-$(recorder_OBJ): DP_CFLAGS += $(shell pkg-config --cflags libpulse-simple) -pthread
 
 # the translations: po/<language>.po, compiled to .mo by our own msgfmt (Python 3; no GNU gettext needed)
 LANGS = pt_BR

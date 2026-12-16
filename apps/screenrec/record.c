@@ -6,7 +6,9 @@
  * A program that has the whole screen (a game) is let by the X server swap its pictures straight onto the screen,
  * and reading the screen then lags and stalls: the same picture comes back for several frames. So while a
  * recording goes, every window is drawn into a picture of its own which the X server copies to the screen
- * (XComposite's automatic redirection, needing no compositor): what's read is what was last drawn. */
+ * (XComposite's automatic redirection, needing no compositor): what's read is what was last drawn.
+ *
+ * A recording of the sound alone goes the same way, with no picture asked of FFmpeg. */
 #define _GNU_SOURCE
 #include "draw.h"
 #include "i18n.h"
@@ -61,6 +63,8 @@ void rec_describe(char *out, size_t n)
 	*out = 0;
 	if (state == REC_COUNTDOWN)
 		snprintf(out, n, _("Recording in %d..."), countdown);
+	else if (state == REC_RECORDING && rec.sound_only)
+		snprintf(out, n, _("Recording %ld:%02ld:%02ld - %s"), s / 3600, s / 60 % 60, s % 60, size);
 	else if (state == REC_RECORDING) {
 		i18n_number(fps, sizeof fps, out_fps, 0);
 		snprintf(out, n, _("Recording %ld:%02ld:%02ld - %s, %s frames a second, %d dropped"), s / 3600, s / 60 % 60,
@@ -156,7 +160,7 @@ static void redirect(int on)
 static void set_state(RecState s)
 {
 	state = s;
-	redirect(s != REC_IDLE && s != REC_FINISHING);
+	redirect(s != REC_IDLE && s != REC_FINISHING && !rec.sound_only);   /* (no picture is read: nothing to it) */
 	tray_show(s != REC_IDLE && s != REC_COUNTDOWN);
 	tray_draw();
 	rec_changed();
