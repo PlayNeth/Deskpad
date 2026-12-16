@@ -607,13 +607,7 @@ void tree_set_volumes(const char *const *names_in, const char *const *paths_in, 
 
 int tree_trash_check(void)
 {
-	DIR *d = opendir(roots[R_TRASH].path);
-	struct dirent *de;
-	int full = 0;
-	while (d && !full && (de = readdir(d)))
-		full = strcmp(de->d_name, ".") && strcmp(de->d_name, "..");
-	if (d)
-		closedir(d);
+	int full = fs_trash_has_files();
 	const char *want = full ? "user-trash-full" : "user-trash";
 	if (strcmp(roots[R_TRASH].icon, want)) {
 		roots[R_TRASH].icon = want;

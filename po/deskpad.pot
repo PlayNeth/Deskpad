@@ -77,15 +77,15 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:204 apps/cpl/advdisplay.c:277 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:394 apps/cpl/desktop_pages.c:644 apps/cpl/edidoverride.c:206 apps/cpl/hotkeys_page.c:257 apps/cpl/keyboard.c:316 apps/cpl/looks.c:533 apps/cpl/padservice.c:324 apps/cpl/shutdown.c:136 apps/cpl/sounds.c:696 apps/cpl/system.c:260 apps/cpl/users.c:349 daemons/polkit/main.c:437 daemons/lock/main.c:371 daemons/connections/bluetooth.c:384 daemons/connections/form.c:119 apps/taskmgr/main.c:266 apps/notepad/dialogs.c:486 apps/paint/main.c:773 apps/paint/main.c:1122 apps/archive/main.c:419 apps/archive/main.c:907 apps/archive/main.c:1582 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:473 apps/programs/run.c:263 common/browse.c:1709 common/openwith.c:156 common/openwith.c:203 common/ui.c:4172 common/ui.c:4286 common/ui.c:4294
+#: src/run.c:204 apps/cpl/advdisplay.c:277 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:394 apps/cpl/desktop_pages.c:644 apps/cpl/edidoverride.c:206 apps/cpl/hotkeys_page.c:257 apps/cpl/keyboard.c:316 apps/cpl/looks.c:533 apps/cpl/padservice.c:324 apps/cpl/shutdown.c:136 apps/cpl/sounds.c:696 apps/cpl/system.c:260 apps/cpl/users.c:349 daemons/polkit/main.c:437 daemons/lock/main.c:371 daemons/connections/bluetooth.c:384 daemons/connections/form.c:119 apps/taskmgr/main.c:266 apps/notepad/dialogs.c:486 apps/paint/main.c:773 apps/paint/main.c:1122 apps/archive/main.c:419 apps/archive/main.c:907 apps/archive/main.c:1582 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:473 apps/programs/run.c:263 common/browse.c:1905 common/openwith.c:156 common/openwith.c:203 common/ui.c:4172 common/ui.c:4286 common/ui.c:4294
 msgid "OK"
 msgstr ""
 
-#: src/run.c:205 apps/cpl/advdisplay.c:280 apps/cpl/desktop_pages.c:397 apps/cpl/desktop_pages.c:647 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:261 apps/cpl/keyboard.c:319 apps/cpl/looks.c:536 apps/cpl/padservice.c:327 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:519 apps/cpl/shutdown.c:137 apps/cpl/shutdown.c:164 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/explorer/desktop.c:1182 apps/explorer/open.c:257 apps/explorer/progress.c:102 apps/explorer/progress.c:333 daemons/polkit/main.c:440 daemons/lock/main.c:374 daemons/connections/bluetooth.c:387 daemons/connections/form.c:122 daemons/connections/newconn.c:482 daemons/connections/wireless.c:149 daemons/connections/wireless.c:317 apps/taskmgr/apps.c:337 apps/taskmgr/main.c:159 apps/taskmgr/main.c:267 apps/taskmgr/main.c:635 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:489 apps/notepad/main.c:589 apps/paint/main.c:720 apps/paint/main.c:776 apps/paint/main.c:1125 apps/archive/main.c:421 apps/archive/main.c:909 apps/archive/main.c:1584 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:782 apps/security/main.c:1094 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:476 apps/programs/main.c:363 apps/programs/main.c:1176 apps/programs/main.c:1202 apps/programs/main.c:1220 apps/programs/main.c:1239 apps/programs/run.c:824 apps/welcome/main.c:329 common/browse.c:1722 common/openwith.c:159 common/openwith.c:206 common/ui.c:4171
+#: src/run.c:205 apps/cpl/advdisplay.c:280 apps/cpl/desktop_pages.c:397 apps/cpl/desktop_pages.c:647 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:261 apps/cpl/keyboard.c:319 apps/cpl/looks.c:536 apps/cpl/padservice.c:327 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:519 apps/cpl/shutdown.c:137 apps/cpl/shutdown.c:164 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/explorer/desktop.c:1191 apps/explorer/open.c:257 apps/explorer/progress.c:102 apps/explorer/progress.c:333 daemons/polkit/main.c:440 daemons/lock/main.c:374 daemons/connections/bluetooth.c:387 daemons/connections/form.c:122 daemons/connections/newconn.c:482 daemons/connections/wireless.c:149 daemons/connections/wireless.c:317 apps/taskmgr/apps.c:337 apps/taskmgr/main.c:159 apps/taskmgr/main.c:267 apps/taskmgr/main.c:635 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:489 apps/notepad/main.c:589 apps/paint/main.c:720 apps/paint/main.c:776 apps/paint/main.c:1125 apps/archive/main.c:421 apps/archive/main.c:909 apps/archive/main.c:1584 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:782 apps/security/main.c:1094 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:476 apps/programs/main.c:363 apps/programs/main.c:1176 apps/programs/main.c:1202 apps/programs/main.c:1220 apps/programs/main.c:1239 apps/programs/run.c:824 apps/welcome/main.c:329 common/browse.c:1918 common/openwith.c:159 common/openwith.c:206 common/ui.c:4171
 msgid "Cancel"
 msgstr ""
 
-#: src/run.c:206 apps/cpl/desktop_pages.c:417 apps/cpl/eventsounds.c:208 apps/cpl/tasks.c:413 apps/cpl/users.c:806 apps/explorer/desktop.c:1174 apps/archive/main.c:893 apps/archive/main.c:1550
+#: src/run.c:206 apps/cpl/desktop_pages.c:417 apps/cpl/eventsounds.c:208 apps/cpl/tasks.c:413 apps/cpl/users.c:806 apps/explorer/desktop.c:1183 apps/archive/main.c:893 apps/archive/main.c:1550
 msgid "Browse..."
 msgstr ""
 
@@ -113,15 +113,15 @@ msgstr ""
 msgid "Add to Quick Launch"
 msgstr ""
 
-#: src/taskbar.c:531 apps/explorer/main.c:3584
+#: src/taskbar.c:531 apps/explorer/main.c:3599
 msgid "Desktop (create shortcut)"
 msgstr ""
 
-#: src/taskbar.c:532 apps/explorer/desktop.c:1428 apps/explorer/main.c:3501 apps/explorer/main.c:3514 apps/explorer/main.c:3561 apps/explorer/main.c:3590 apps/explorer/main.c:3656 apps/explorer/main.c:3661 apps/explorer/main.c:3669 daemons/connections/wireless.c:237 apps/archive/main.c:1724 apps/archive/main.c:1800 apps/disks/main.c:1225 apps/pdf/main.c:792 apps/pdf/main.c:879 common/browse.c:911 common/browse.c:1370 common/browse.c:1466 common/browse.c:1709 common/browse.c:1853
+#: src/taskbar.c:532 apps/explorer/desktop.c:1437 apps/explorer/main.c:3509 apps/explorer/main.c:3522 apps/explorer/main.c:3569 apps/explorer/main.c:3605 apps/explorer/main.c:3670 apps/explorer/main.c:3675 apps/explorer/main.c:3683 daemons/connections/wireless.c:237 apps/archive/main.c:1724 apps/archive/main.c:1800 apps/disks/main.c:1225 apps/pdf/main.c:792 apps/pdf/main.c:879 common/browse.c:1057 common/browse.c:1517 common/browse.c:1618 common/browse.c:1905 common/browse.c:2055
 msgid "Open"
 msgstr ""
 
-#: src/taskbar.c:533 apps/explorer/main.c:3608
+#: src/taskbar.c:533 apps/explorer/main.c:3623
 msgid "Send To"
 msgstr ""
 
@@ -145,11 +145,11 @@ msgstr ""
 msgid "Task Manager"
 msgstr ""
 
-#: src/taskbar.c:729 apps/cpl/controllers.c:383 apps/cpl/sounds.c:832 apps/cpl/users.c:866 apps/explorer/desktop.c:1413 apps/explorer/desktop.c:1456 apps/explorer/main.c:2882 apps/explorer/main.c:2884 apps/explorer/main.c:2886 apps/explorer/main.c:2888 apps/explorer/main.c:2896 apps/explorer/main.c:2905 apps/explorer/main.c:3509 apps/explorer/main.c:3515 apps/explorer/main.c:3564 apps/explorer/main.c:3574 apps/explorer/main.c:3618 apps/explorer/main.c:3627 apps/explorer/main.c:3688 daemons/connections/bluetooth.c:644 daemons/connections/network.c:1056 daemons/connections/network.c:1110 daemons/connections/wireless.c:398 daemons/connections/wireless.c:589 apps/media/player.c:947 apps/media/player.c:1059 apps/media/player.c:1116 apps/media/viewer.c:830 apps/disks/main.c:1246 apps/devices/main.c:1053 apps/devices/main.c:1082 apps/services/main.c:647 apps/events/main.c:599 apps/events/main.c:612
+#: src/taskbar.c:729 apps/cpl/controllers.c:383 apps/cpl/sounds.c:832 apps/cpl/users.c:866 apps/explorer/desktop.c:1422 apps/explorer/desktop.c:1465 apps/explorer/main.c:2890 apps/explorer/main.c:2892 apps/explorer/main.c:2894 apps/explorer/main.c:2896 apps/explorer/main.c:2904 apps/explorer/main.c:2913 apps/explorer/main.c:3517 apps/explorer/main.c:3523 apps/explorer/main.c:3572 apps/explorer/main.c:3582 apps/explorer/main.c:3632 apps/explorer/main.c:3641 apps/explorer/main.c:3702 daemons/connections/bluetooth.c:644 daemons/connections/network.c:1056 daemons/connections/network.c:1110 daemons/connections/wireless.c:398 daemons/connections/wireless.c:589 apps/media/player.c:947 apps/media/player.c:1059 apps/media/player.c:1116 apps/media/viewer.c:830 apps/disks/main.c:1246 apps/devices/main.c:1053 apps/devices/main.c:1082 apps/services/main.c:647 apps/events/main.c:599 apps/events/main.c:612
 msgid "Properties"
 msgstr ""
 
-#: src/taskbar.c:749 apps/cpl/desktop_pages.c:380 apps/explorer/desktop.c:320 common/browse.c:371
+#: src/taskbar.c:749 apps/cpl/desktop_pages.c:380 apps/explorer/desktop.c:329 common/browse.c:383
 msgid "My Documents"
 msgstr ""
 
@@ -209,11 +209,11 @@ msgid_plural "%s (%d windows)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/userdirs.c:18 apps/cpl/taskbar.c:517 apps/explorer/desktop.c:130 apps/explorer/desktop.c:751 apps/explorer/desktop.c:836 apps/explorer/desktop.c:850 apps/explorer/desktop.c:861 apps/explorer/desktop.c:878 apps/explorer/desktop.c:949 apps/explorer/desktop.c:1049 apps/explorer/desktop.c:1066 apps/explorer/desktop.c:1546 apps/explorer/desktop.c:1924 apps/sysinfo/main.c:206 apps/sysinfo/main.c:230 common/browse.c:369
+#: src/userdirs.c:18 apps/cpl/taskbar.c:517 apps/explorer/desktop.c:130 apps/explorer/desktop.c:760 apps/explorer/desktop.c:845 apps/explorer/desktop.c:859 apps/explorer/desktop.c:870 apps/explorer/desktop.c:887 apps/explorer/desktop.c:958 apps/explorer/desktop.c:1058 apps/explorer/desktop.c:1075 apps/explorer/desktop.c:1555 apps/explorer/desktop.c:1933 apps/sysinfo/main.c:206 apps/sysinfo/main.c:230 common/browse.c:381
 msgid "Desktop"
 msgstr ""
 
-#: src/userdirs.c:18 common/browse.c:375
+#: src/userdirs.c:18 common/browse.c:387
 msgid "Downloads"
 msgstr ""
 
@@ -225,11 +225,11 @@ msgstr ""
 msgid "Public"
 msgstr ""
 
-#: src/userdirs.c:19 common/browse.c:379 common/folderopts.c:39
+#: src/userdirs.c:19 common/browse.c:391 common/folderopts.c:39
 msgid "Music"
 msgstr ""
 
-#: src/userdirs.c:20 common/browse.c:377 common/folderopts.c:33
+#: src/userdirs.c:20 common/browse.c:389 common/folderopts.c:33
 msgid "Pictures"
 msgstr ""
 
@@ -237,7 +237,7 @@ msgstr ""
 msgid "Videos"
 msgstr ""
 
-#: src/winmenu.c:151 apps/explorer/main.c:3112 apps/explorer/main.c:3115 apps/explorer/main.c:3508 apps/explorer/main.c:3573 apps/security/main.c:1200
+#: src/winmenu.c:151 apps/explorer/main.c:3120 apps/explorer/main.c:3123 apps/explorer/main.c:3516 apps/explorer/main.c:3581 apps/security/main.c:1200
 msgid "Restore"
 msgstr ""
 
@@ -245,7 +245,7 @@ msgstr ""
 msgid "Move"
 msgstr ""
 
-#: src/winmenu.c:154 apps/cpl/advdisplay.c:707 apps/cpl/printers.c:541 apps/explorer/main.c:951 apps/explorer/main.c:952 apps/explorer/main.c:954 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/cleanup/main.c:607 apps/sysinfo/main.c:453 apps/programs/main.c:266 apps/programs/main.c:268 apps/programs/main.c:1514 common/browse.c:1459 common/browse.c:1696
+#: src/winmenu.c:154 apps/cpl/advdisplay.c:707 apps/cpl/printers.c:541 apps/explorer/main.c:955 apps/explorer/main.c:956 apps/explorer/main.c:958 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/cleanup/main.c:607 apps/sysinfo/main.c:453 apps/programs/main.c:266 apps/programs/main.c:268 apps/programs/main.c:1514 common/browse.c:1611 common/browse.c:1890
 msgid "Size"
 msgstr ""
 
@@ -282,7 +282,7 @@ msgstr ""
 msgid "Move to the Previous Monitor"
 msgstr ""
 
-#: src/winmenu.c:178 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:388 apps/explorer/main.c:3505 apps/explorer/main.c:3510 apps/explorer/main.c:3516 apps/explorer/network.c:450 daemons/connections/bluetooth.c:649 daemons/connections/bluetooth.c:745 daemons/connections/network.c:707 daemons/connections/network.c:1121 daemons/connections/wireless.c:411 daemons/connections/wireless.c:591 apps/media/player.c:1246 apps/shot/editor.c:33 apps/shot/main.c:378 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:579 apps/events/main.c:553 apps/programs/news.c:422 apps/programs/run.c:587 apps/programs/run.c:710
+#: src/winmenu.c:178 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:388 apps/explorer/main.c:3513 apps/explorer/main.c:3518 apps/explorer/main.c:3524 apps/explorer/network.c:450 daemons/connections/bluetooth.c:649 daemons/connections/bluetooth.c:745 daemons/connections/network.c:707 daemons/connections/network.c:1121 daemons/connections/wireless.c:411 daemons/connections/wireless.c:591 apps/media/player.c:1246 apps/shot/editor.c:33 apps/shot/main.c:378 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:579 apps/events/main.c:553 apps/programs/news.c:422 apps/programs/run.c:587 apps/programs/run.c:710
 msgid "Close"
 msgstr ""
 
@@ -346,7 +346,7 @@ msgstr ""
 msgid "Shows the programs running, and how busy the computer is."
 msgstr ""
 
-#: apps/cpl/admin.c:39 apps/cpl/main.c:147 apps/explorer/main.c:187
+#: apps/cpl/admin.c:39 apps/cpl/main.c:147 apps/explorer/main.c:191
 #, c-format
 msgid "%d object"
 msgid_plural "%d objects"
@@ -524,7 +524,7 @@ msgstr ""
 msgid "Custom resolutions"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:707 apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:951 apps/explorer/main.c:952 apps/explorer/main.c:953 apps/explorer/main.c:954 apps/explorer/network.c:442 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/netprops.c:1713 daemons/connections/netprops.c:1723 daemons/connections/network.c:1099 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/cleanup/main.c:607 apps/services/main.c:775 apps/sysinfo/main.c:336 apps/sysinfo/main.c:401 apps/sysinfo/main.c:490 apps/sysinfo/main.c:531 apps/sysinfo/main.c:556 apps/sysinfo/main.c:574 apps/clock/main.c:841 apps/programs/main.c:1514 apps/programs/main.c:1550 common/browse.c:1458 common/browse.c:1696
+#: apps/cpl/advdisplay.c:707 apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:955 apps/explorer/main.c:956 apps/explorer/main.c:957 apps/explorer/main.c:958 apps/explorer/network.c:442 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/netprops.c:1713 daemons/connections/netprops.c:1723 daemons/connections/network.c:1099 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/cleanup/main.c:607 apps/services/main.c:775 apps/sysinfo/main.c:336 apps/sysinfo/main.c:401 apps/sysinfo/main.c:490 apps/sysinfo/main.c:531 apps/sysinfo/main.c:556 apps/sysinfo/main.c:574 apps/clock/main.c:841 apps/programs/main.c:1514 apps/programs/main.c:1550 common/browse.c:1610 common/browse.c:1890
 msgid "Name"
 msgstr ""
 
@@ -916,7 +916,7 @@ msgstr ""
 msgid "Game Controllers"
 msgstr ""
 
-#: apps/cpl/controllers.c:238 apps/cpl/sounds.c:677 apps/cpl/users.c:697 apps/explorer/driveprops.c:170 apps/explorer/main.c:2981 daemons/connections/netprops.c:2688 apps/disks/main.c:1164 apps/devices/main.c:917 apps/services/main.c:507
+#: apps/cpl/controllers.c:238 apps/cpl/sounds.c:677 apps/cpl/users.c:697 apps/explorer/driveprops.c:170 apps/explorer/main.c:2989 daemons/connections/netprops.c:2688 apps/disks/main.c:1164 apps/devices/main.c:917 apps/services/main.c:507
 #, c-format
 msgid "%s Properties"
 msgstr ""
@@ -1006,7 +1006,7 @@ msgstr ""
 msgid "These are used for every DualShock 4 and DualSense, and put back whenever one connects."
 msgstr ""
 
-#: apps/cpl/controllers.c:361 apps/cpl/regional.c:543 apps/cpl/system.c:335 apps/cpl/taskbar.c:386 apps/cpl/users.c:698 apps/explorer/driveprops.c:171 apps/explorer/main.c:2978 daemons/connections/netprops.c:2668 apps/firewall/main.c:577 apps/devices/main.c:918 apps/services/main.c:508
+#: apps/cpl/controllers.c:361 apps/cpl/regional.c:543 apps/cpl/system.c:335 apps/cpl/taskbar.c:386 apps/cpl/users.c:698 apps/explorer/driveprops.c:171 apps/explorer/main.c:2986 daemons/connections/netprops.c:2668 apps/firewall/main.c:577 apps/devices/main.c:918 apps/services/main.c:508
 msgid "General"
 msgstr ""
 
@@ -1042,7 +1042,7 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: apps/cpl/controllers.c:381 apps/cpl/printers.c:559 apps/cpl/tasks.c:523 apps/explorer/desktop.c:1406 apps/explorer/main.c:3531 apps/explorer/main.c:3567 apps/explorer/main.c:3621 apps/explorer/main.c:3624 daemons/connections/wireless.c:402 apps/disks/smart.c:567 apps/firewall/main.c:581 common/browse.c:1482
+#: apps/cpl/controllers.c:381 apps/cpl/printers.c:559 apps/cpl/tasks.c:523 apps/explorer/desktop.c:1415 apps/explorer/main.c:3539 apps/explorer/main.c:3575 apps/explorer/main.c:3635 apps/explorer/main.c:3638 daemons/connections/wireless.c:402 apps/disks/smart.c:567 apps/firewall/main.c:581 common/browse.c:1634
 msgid "Refresh"
 msgstr ""
 
@@ -1198,11 +1198,11 @@ msgstr ""
 msgid "Desktop icons"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:381 apps/explorer/desktop.c:322 apps/explorer/main.c:121 apps/explorer/main.c:195 apps/explorer/main.c:262 apps/explorer/main.c:941 apps/explorer/main.c:1022 apps/explorer/main.c:1051 apps/explorer/main.c:1074 apps/explorer/main.c:1645 apps/explorer/main.c:3537 apps/explorer/tree.c:349 common/browse.c:380 common/browse.c:895 common/browse.c:1362
+#: apps/cpl/desktop_pages.c:381 apps/explorer/desktop.c:331 apps/explorer/main.c:125 apps/explorer/main.c:199 apps/explorer/main.c:266 apps/explorer/main.c:945 apps/explorer/main.c:1026 apps/explorer/main.c:1055 apps/explorer/main.c:1078 apps/explorer/main.c:1653 apps/explorer/main.c:3545 apps/explorer/tree.c:349 common/browse.c:392 common/browse.c:1041 common/browse.c:1509
 msgid "My Computer"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:382 apps/explorer/desktop.c:324 apps/explorer/desktop.c:784
+#: apps/cpl/desktop_pages.c:382 apps/explorer/desktop.c:333 apps/explorer/desktop.c:793
 msgid "Recycle Bin"
 msgstr ""
 
@@ -1210,15 +1210,15 @@ msgstr ""
 msgid "Arrangement"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:384 apps/explorer/desktop.c:1394
+#: apps/cpl/desktop_pages.c:384 apps/explorer/desktop.c:1403
 msgid "Show Desktop Icons"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:385 apps/explorer/desktop.c:1392
+#: apps/cpl/desktop_pages.c:385 apps/explorer/desktop.c:1401
 msgid "Auto Arrange"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:386 apps/explorer/desktop.c:1393
+#: apps/cpl/desktop_pages.c:386 apps/explorer/desktop.c:1402
 msgid "Align to Grid"
 msgstr ""
 
@@ -1388,11 +1388,11 @@ msgstr ""
 msgid "Monitor Settings"
 msgstr ""
 
-#: apps/cpl/display.c:389 apps/cpl/graphics.c:370 apps/cpl/padservice.c:368 apps/cpl/printers.c:212 apps/cpl/taskbar.c:111 apps/cpl/taskbar.c:111 apps/explorer/desktop.c:776 apps/explorer/desktop.c:794 apps/explorer/main.c:2394 apps/explorer/main.c:2430 apps/explorer/main.c:3133 daemons/connections/bluetooth.c:384 daemons/connections/bluetooth.c:577 daemons/connections/bluetooth.c:588 daemons/connections/netprops.c:968 daemons/connections/network.c:967 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:715 apps/archive/main.c:1115 apps/archive/main.c:1485 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:220 apps/recorder/main.c:335 apps/recorder/main.c:374 apps/clock/main.c:512 apps/programs/run.c:211 common/browse.c:1155 common/browse.c:1267 common/ui.c:4348
+#: apps/cpl/display.c:389 apps/cpl/graphics.c:370 apps/cpl/padservice.c:368 apps/cpl/printers.c:212 apps/cpl/taskbar.c:111 apps/cpl/taskbar.c:111 apps/explorer/desktop.c:785 apps/explorer/desktop.c:803 apps/explorer/main.c:2402 apps/explorer/main.c:2438 apps/explorer/main.c:3141 daemons/connections/bluetooth.c:384 daemons/connections/bluetooth.c:577 daemons/connections/bluetooth.c:588 daemons/connections/netprops.c:968 daemons/connections/network.c:967 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:715 apps/archive/main.c:1115 apps/archive/main.c:1485 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:220 apps/recorder/main.c:335 apps/recorder/main.c:374 apps/clock/main.c:512 apps/programs/run.c:211 common/browse.c:1301 common/browse.c:1414 common/ui.c:4348
 msgid "Yes"
 msgstr ""
 
-#: apps/cpl/display.c:390 apps/cpl/graphics.c:370 apps/cpl/padservice.c:368 apps/cpl/padservice.c:463 apps/explorer/desktop.c:776 apps/explorer/desktop.c:794 apps/explorer/main.c:2394 apps/explorer/main.c:2430 apps/explorer/main.c:3133 daemons/connections/bluetooth.c:387 daemons/connections/bluetooth.c:577 daemons/connections/bluetooth.c:588 daemons/connections/netprops.c:968 daemons/connections/network.c:967 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:718 apps/archive/main.c:1115 apps/archive/main.c:1485 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:221 apps/recorder/main.c:335 apps/recorder/main.c:374 apps/clock/main.c:512 apps/programs/run.c:214 common/browse.c:1155 common/browse.c:1267 common/ui.c:4348
+#: apps/cpl/display.c:390 apps/cpl/graphics.c:370 apps/cpl/padservice.c:368 apps/cpl/padservice.c:463 apps/explorer/desktop.c:785 apps/explorer/desktop.c:803 apps/explorer/main.c:2402 apps/explorer/main.c:2438 apps/explorer/main.c:3141 daemons/connections/bluetooth.c:387 daemons/connections/bluetooth.c:577 daemons/connections/bluetooth.c:588 daemons/connections/netprops.c:968 daemons/connections/network.c:967 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:718 apps/archive/main.c:1115 apps/archive/main.c:1485 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:221 apps/recorder/main.c:335 apps/recorder/main.c:374 apps/clock/main.c:512 apps/programs/run.c:214 common/browse.c:1301 common/browse.c:1414 common/ui.c:4348
 msgid "No"
 msgstr ""
 
@@ -1681,7 +1681,7 @@ msgstr ""
 msgid "Native mode:"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:381 apps/shot/editor.c:32 apps/notepad/main.c:584 common/browse.c:1709
+#: apps/cpl/edidoverride.c:381 apps/shot/editor.c:32 apps/notepad/main.c:584 common/browse.c:1905
 msgid "Save"
 msgstr ""
 
@@ -1827,7 +1827,7 @@ msgstr ""
 msgid "Add Program..."
 msgstr ""
 
-#: apps/cpl/graphics.c:457 apps/cpl/padservice.c:376 apps/cpl/tasks.c:268 apps/cpl/tasks.c:521 apps/explorer/desktop.c:1452 apps/explorer/main.c:3508 apps/explorer/main.c:3515 apps/explorer/main.c:3573 apps/explorer/main.c:3615 daemons/connections/network.c:1054 daemons/connections/network.c:1112 apps/archive/main.c:1096 apps/archive/main.c:1098 apps/archive/main.c:1101 apps/archive/main.c:1115 apps/archive/main.c:1727 apps/archive/main.c:1800 apps/firewall/main.c:621 apps/clipboard/main.c:502 apps/notes/main.c:267 apps/recorder/main.c:399 apps/clock/main.c:853 common/browse.c:1142 common/browse.c:1471
+#: apps/cpl/graphics.c:457 apps/cpl/padservice.c:376 apps/cpl/tasks.c:268 apps/cpl/tasks.c:521 apps/explorer/desktop.c:1461 apps/explorer/main.c:3516 apps/explorer/main.c:3523 apps/explorer/main.c:3581 apps/explorer/main.c:3629 daemons/connections/network.c:1054 daemons/connections/network.c:1112 apps/archive/main.c:1096 apps/archive/main.c:1098 apps/archive/main.c:1101 apps/archive/main.c:1115 apps/archive/main.c:1727 apps/archive/main.c:1800 apps/firewall/main.c:621 apps/clipboard/main.c:502 apps/notes/main.c:267 apps/recorder/main.c:399 apps/clock/main.c:853 common/browse.c:1288 common/browse.c:1623
 msgid "Delete"
 msgstr ""
 
@@ -2338,7 +2338,7 @@ msgstr ""
 msgid "Devices:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:951 apps/explorer/main.c:953 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/network.c:1099 apps/taskmgr/perf.c:426 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/disks/main.c:1353 apps/events/main.c:749 common/browse.c:1460 common/browse.c:1696
+#: apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:955 apps/explorer/main.c:957 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/network.c:1099 apps/taskmgr/perf.c:426 apps/media/viewer.c:918 apps/archive/main.c:1813 apps/disks/main.c:1353 apps/events/main.c:749 common/browse.c:1612 common/browse.c:1890
 msgid "Type"
 msgstr ""
 
@@ -2535,7 +2535,7 @@ msgstr ""
 msgid "Scheme:"
 msgstr ""
 
-#: apps/cpl/mouse.c:353 apps/cpl/mouse.c:356 apps/cpl/mouse.c:357 apps/explorer/main.c:3016 apps/explorer/main.c:3030 apps/explorer/main.c:3037 apps/notepad/dialogs.c:470
+#: apps/cpl/mouse.c:353 apps/cpl/mouse.c:356 apps/cpl/mouse.c:357 apps/explorer/main.c:3024 apps/explorer/main.c:3038 apps/explorer/main.c:3045 apps/notepad/dialogs.c:470
 msgid "Size:"
 msgstr ""
 
@@ -2811,7 +2811,7 @@ msgstr ""
 msgid "Right stick click"
 msgstr ""
 
-#: apps/cpl/padservice.c:38 apps/explorer/main.c:385 apps/explorer/main.c:499 apps/explorer/main.c:501 apps/explorer/main.c:502 apps/explorer/main.c:3536
+#: apps/cpl/padservice.c:38 apps/explorer/main.c:389 apps/explorer/main.c:503 apps/explorer/main.c:505 apps/explorer/main.c:506 apps/explorer/main.c:3544
 msgid "Back"
 msgstr ""
 
@@ -5124,96 +5124,96 @@ msgstr ""
 msgid "layout"
 msgstr ""
 
-#: apps/explorer/desktop.c:751 apps/explorer/main.c:2362
+#: apps/explorer/desktop.c:760 apps/explorer/main.c:2370
 msgid "Some of the files couldn't be deleted."
 msgstr ""
 
-#: apps/explorer/desktop.c:752 apps/explorer/desktop.c:1546
+#: apps/explorer/desktop.c:761 apps/explorer/desktop.c:1555
 msgid "Some of the files couldn't be moved to the Recycle Bin."
 msgstr ""
 
-#: apps/explorer/desktop.c:770 apps/explorer/main.c:2422
+#: apps/explorer/desktop.c:779 apps/explorer/main.c:2430
 #, c-format
 msgid "Are you sure you want to delete '%s' for good?"
 msgstr ""
 
-#: apps/explorer/desktop.c:771 common/browse.c:1154
+#: apps/explorer/desktop.c:780 common/browse.c:1300
 #, c-format
 msgid "Are you sure you want to send '%s' to the Recycle Bin?"
 msgstr ""
 
-#: apps/explorer/desktop.c:773
+#: apps/explorer/desktop.c:782
 #, c-format
 msgid "Are you sure you want to delete these %d items for good?"
 msgstr ""
 
-#: apps/explorer/desktop.c:774
+#: apps/explorer/desktop.c:783
 #, c-format
 msgid "Are you sure you want to send these %d items to the Recycle Bin?"
 msgstr ""
 
-#: apps/explorer/desktop.c:775 apps/explorer/main.c:2394 apps/explorer/main.c:2429
+#: apps/explorer/desktop.c:784 apps/explorer/main.c:2402 apps/explorer/main.c:2437
 msgid "Confirm File Delete"
 msgstr ""
 
-#: apps/explorer/desktop.c:775 apps/explorer/desktop.c:793 apps/explorer/main.c:2429 apps/explorer/main.c:3132
+#: apps/explorer/desktop.c:784 apps/explorer/desktop.c:802 apps/explorer/main.c:2437 apps/explorer/main.c:3140
 msgid "Confirm Multiple File Delete"
 msgstr ""
 
-#: apps/explorer/desktop.c:784 apps/explorer/main.c:3124
+#: apps/explorer/desktop.c:793 apps/explorer/main.c:3132
 msgid "Some of the items couldn't be deleted."
 msgstr ""
 
-#: apps/explorer/desktop.c:793
+#: apps/explorer/desktop.c:802
 msgid "Are you sure you want to delete everything in the Recycle Bin for good?"
 msgstr ""
 
-#: apps/explorer/desktop.c:832 apps/explorer/main.c:3272
+#: apps/explorer/desktop.c:841 apps/explorer/main.c:3280
 #, c-format
 msgid "Shortcut to %s"
 msgstr ""
 
-#: apps/explorer/desktop.c:836 apps/explorer/desktop.c:1130 apps/explorer/desktop.c:1141 apps/explorer/main.c:3279
+#: apps/explorer/desktop.c:845 apps/explorer/desktop.c:1139 apps/explorer/desktop.c:1150 apps/explorer/main.c:3287
 msgid "The shortcut couldn't be made."
 msgstr ""
 
-#: apps/explorer/desktop.c:850 apps/explorer/desktop.c:878 apps/explorer/main.c:1905 apps/explorer/main.c:1929
+#: apps/explorer/desktop.c:859 apps/explorer/desktop.c:887 apps/explorer/main.c:1913 apps/explorer/main.c:1937
 msgid "There are no files on the clipboard to paste."
 msgstr ""
 
-#: apps/explorer/desktop.c:861 apps/explorer/main.c:1909 apps/explorer/main.c:1926
+#: apps/explorer/desktop.c:870 apps/explorer/main.c:1917 apps/explorer/main.c:1934
 msgid "The files couldn't be pasted."
 msgstr ""
 
-#: apps/explorer/desktop.c:949
+#: apps/explorer/desktop.c:958
 msgid "The shortcut couldn't be renamed."
 msgstr ""
 
-#: apps/explorer/desktop.c:951 apps/explorer/desktop.c:953 apps/explorer/desktop.c:955 apps/explorer/desktop.c:957 apps/explorer/desktop.c:1454 apps/explorer/main.c:2574 apps/explorer/main.c:2576 apps/explorer/main.c:2580 apps/explorer/main.c:2584 apps/explorer/main.c:3515 apps/explorer/main.c:3616 apps/explorer/progress.c:333 common/browse.c:988 common/browse.c:1470
+#: apps/explorer/desktop.c:960 apps/explorer/desktop.c:962 apps/explorer/desktop.c:964 apps/explorer/desktop.c:966 apps/explorer/desktop.c:1463 apps/explorer/main.c:2582 apps/explorer/main.c:2584 apps/explorer/main.c:2588 apps/explorer/main.c:2592 apps/explorer/main.c:3523 apps/explorer/main.c:3630 apps/explorer/progress.c:333 common/browse.c:1134 common/browse.c:1622
 msgid "Rename"
 msgstr ""
 
-#: apps/explorer/desktop.c:951 apps/explorer/main.c:2574 apps/explorer/main.c:2882
+#: apps/explorer/desktop.c:960 apps/explorer/main.c:2582 apps/explorer/main.c:2890
 msgid "A file name can't be '.' or '..', or contain a '/'."
 msgstr ""
 
-#: apps/explorer/desktop.c:953 apps/explorer/main.c:2576 apps/explorer/main.c:2884
+#: apps/explorer/desktop.c:962 apps/explorer/main.c:2584 apps/explorer/main.c:2892
 msgid "That name is too long."
 msgstr ""
 
-#: apps/explorer/desktop.c:955 apps/explorer/main.c:2886
+#: apps/explorer/desktop.c:964 apps/explorer/main.c:2894
 msgid "There is already a file by that name."
 msgstr ""
 
-#: apps/explorer/desktop.c:957 apps/explorer/main.c:2888
+#: apps/explorer/desktop.c:966 apps/explorer/main.c:2896
 msgid "The file couldn't be renamed."
 msgstr ""
 
-#: apps/explorer/desktop.c:1044 apps/explorer/main.c:2467 common/browse.c:1054 common/browse.c:1064 common/browse.c:1469 common/browse.c:1480
+#: apps/explorer/desktop.c:1053 apps/explorer/main.c:2475 common/browse.c:1200 common/browse.c:1210 common/browse.c:1621 common/browse.c:1632
 msgid "New Folder"
 msgstr ""
 
-#: apps/explorer/desktop.c:1048 apps/explorer/main.c:2471
+#: apps/explorer/desktop.c:1057 apps/explorer/main.c:2479
 #, c-format
 msgid ""
 "The folder couldn't be made.\n"
@@ -5221,11 +5221,11 @@ msgid ""
 "%s."
 msgstr ""
 
-#: apps/explorer/desktop.c:1062 apps/explorer/main.c:2498
+#: apps/explorer/desktop.c:1071 apps/explorer/main.c:2506
 msgid "New Text Document"
 msgstr ""
 
-#: apps/explorer/desktop.c:1065 apps/explorer/main.c:2501
+#: apps/explorer/desktop.c:1074 apps/explorer/main.c:2509
 #, c-format
 msgid ""
 "The file couldn't be made.\n"
@@ -5233,119 +5233,119 @@ msgid ""
 "%s."
 msgstr ""
 
-#: apps/explorer/desktop.c:1111 apps/explorer/desktop.c:1121 apps/explorer/desktop.c:1130 apps/explorer/desktop.c:1141 apps/explorer/desktop.c:1166 apps/explorer/desktop.c:1451
+#: apps/explorer/desktop.c:1120 apps/explorer/desktop.c:1130 apps/explorer/desktop.c:1139 apps/explorer/desktop.c:1150 apps/explorer/desktop.c:1175 apps/explorer/desktop.c:1460
 msgid "Create Shortcut"
 msgstr ""
 
-#: apps/explorer/desktop.c:1111
+#: apps/explorer/desktop.c:1120
 msgid "Type the location of the item, or click Browse."
 msgstr ""
 
-#: apps/explorer/desktop.c:1121
+#: apps/explorer/desktop.c:1130
 msgid "Type a name for the shortcut (without '/')."
 msgstr ""
 
-#: apps/explorer/desktop.c:1170
+#: apps/explorer/desktop.c:1179
 msgid "This creates a shortcut to a file, a folder, a program's command or an Internet address."
 msgstr ""
 
-#: apps/explorer/desktop.c:1172
+#: apps/explorer/desktop.c:1181
 msgid "Type the location of the item:"
 msgstr ""
 
-#: apps/explorer/desktop.c:1176
+#: apps/explorer/desktop.c:1185
 msgid "Type a name for this shortcut:"
 msgstr ""
 
-#: apps/explorer/desktop.c:1179 apps/welcome/main.c:89
+#: apps/explorer/desktop.c:1188 apps/welcome/main.c:89
 msgid "Finish"
 msgstr ""
 
-#: apps/explorer/desktop.c:1387
+#: apps/explorer/desktop.c:1396
 msgid "by Name"
 msgstr ""
 
-#: apps/explorer/desktop.c:1388
+#: apps/explorer/desktop.c:1397
 msgid "by Type"
 msgstr ""
 
-#: apps/explorer/desktop.c:1389
+#: apps/explorer/desktop.c:1398
 msgid "by Size"
 msgstr ""
 
-#: apps/explorer/desktop.c:1390
+#: apps/explorer/desktop.c:1399
 msgid "by Date"
 msgstr ""
 
-#: apps/explorer/desktop.c:1396 apps/explorer/main.c:2547 apps/security/main.c:662 apps/security/main.c:1195
+#: apps/explorer/desktop.c:1405 apps/explorer/main.c:2555 apps/security/main.c:662 apps/security/main.c:1195
 msgid "Folder"
 msgstr ""
 
-#: apps/explorer/desktop.c:1397
+#: apps/explorer/desktop.c:1406
 msgid "Shortcut"
 msgstr ""
 
-#: apps/explorer/desktop.c:1399 apps/explorer/main.c:2549
+#: apps/explorer/desktop.c:1408 apps/explorer/main.c:2557
 msgid "Text Document"
 msgstr ""
 
-#: apps/explorer/desktop.c:1404
+#: apps/explorer/desktop.c:1413
 msgid "Arrange Icons"
 msgstr ""
 
-#: apps/explorer/desktop.c:1405
+#: apps/explorer/desktop.c:1414
 msgid "Line Up Icons"
 msgstr ""
 
-#: apps/explorer/desktop.c:1408 apps/explorer/main.c:3521 apps/explorer/main.c:3624 apps/clipboard/main.c:500 apps/notes/main.c:266
+#: apps/explorer/desktop.c:1417 apps/explorer/main.c:3529 apps/explorer/main.c:3638 apps/clipboard/main.c:500 apps/notes/main.c:266
 msgid "Paste"
 msgstr ""
 
-#: apps/explorer/desktop.c:1409
+#: apps/explorer/desktop.c:1418
 msgid "Paste Shortcut"
 msgstr ""
 
-#: apps/explorer/desktop.c:1411 apps/explorer/main.c:3513 apps/explorer/main.c:3625 apps/shot/main.c:375
+#: apps/explorer/desktop.c:1420 apps/explorer/main.c:3521 apps/explorer/main.c:3639 apps/shot/main.c:375
 msgid "New"
 msgstr ""
 
-#: apps/explorer/desktop.c:1430
+#: apps/explorer/desktop.c:1439
 msgid "Explore"
 msgstr ""
 
-#: apps/explorer/desktop.c:1432
+#: apps/explorer/desktop.c:1441
 msgid "Open With..."
 msgstr ""
 
-#: apps/explorer/desktop.c:1434
+#: apps/explorer/desktop.c:1443
 msgid "Empty Recycle Bin"
 msgstr ""
 
-#: apps/explorer/desktop.c:1438 apps/explorer/main.c:3602
+#: apps/explorer/desktop.c:1447 apps/explorer/main.c:3617
 msgid "Extract Here"
 msgstr ""
 
-#: apps/explorer/desktop.c:1439 apps/explorer/main.c:3603 apps/archive/main.c:1725
+#: apps/explorer/desktop.c:1448 apps/explorer/main.c:3618 apps/archive/main.c:1725
 msgid "Extract To..."
 msgstr ""
 
-#: apps/explorer/desktop.c:1441 apps/explorer/main.c:3605
+#: apps/explorer/desktop.c:1450 apps/explorer/main.c:3620
 msgid "Add to Archive..."
 msgstr ""
 
-#: apps/explorer/desktop.c:1442 apps/explorer/main.c:3606
+#: apps/explorer/desktop.c:1451 apps/explorer/main.c:3621
 msgid "Scan for Viruses"
 msgstr ""
 
-#: apps/explorer/desktop.c:1446 apps/explorer/main.c:3521 apps/explorer/main.c:3610 apps/notes/main.c:264
+#: apps/explorer/desktop.c:1455 apps/explorer/main.c:3529 apps/explorer/main.c:3625 apps/notes/main.c:264
 msgid "Cut"
 msgstr ""
 
-#: apps/explorer/desktop.c:1447 apps/explorer/main.c:3521 apps/explorer/main.c:3611 apps/devices/main.c:820 apps/devices/main.c:1001 apps/events/main.c:544 apps/events/main.c:597 apps/events/main.c:611 apps/charmap/main.c:606 apps/notes/main.c:265
+#: apps/explorer/desktop.c:1456 apps/explorer/main.c:3529 apps/explorer/main.c:3626 apps/devices/main.c:820 apps/devices/main.c:1001 apps/events/main.c:544 apps/events/main.c:597 apps/events/main.c:611 apps/charmap/main.c:606 apps/notes/main.c:265
 msgid "Copy"
 msgstr ""
 
-#: apps/explorer/desktop.c:1449 apps/explorer/main.c:3613
+#: apps/explorer/desktop.c:1458 apps/explorer/main.c:3627
 msgid "Copy as path"
 msgstr ""
 
@@ -5353,15 +5353,15 @@ msgstr ""
 msgid "CD Drive"
 msgstr ""
 
-#: apps/explorer/disks.c:270 common/browse.c:771
+#: apps/explorer/disks.c:270 common/browse.c:783
 msgid "Removable Disk"
 msgstr ""
 
-#: apps/explorer/disks.c:270 apps/explorer/driveprops.c:146 apps/defrag/main.c:395 common/browse.c:731 common/browse.c:772
+#: apps/explorer/disks.c:270 apps/explorer/driveprops.c:146 apps/defrag/main.c:395 common/browse.c:743 common/browse.c:784
 msgid "Local Disk"
 msgstr ""
 
-#: apps/explorer/disks.c:488 apps/explorer/main.c:1396 apps/explorer/main.c:3725
+#: apps/explorer/disks.c:488 apps/explorer/main.c:1400 apps/explorer/main.c:3739
 msgid "The disk couldn't be reached."
 msgstr ""
 
@@ -5374,11 +5374,11 @@ msgstr ""
 msgid "File System"
 msgstr ""
 
-#: apps/explorer/driveprops.c:171 apps/explorer/main.c:3982
+#: apps/explorer/driveprops.c:171 apps/explorer/main.c:3996
 msgid "Tools"
 msgstr ""
 
-#: apps/explorer/driveprops.c:190 apps/explorer/main.c:3013 apps/explorer/main.c:3021 daemons/connections/netprops.c:1649 apps/events/main.c:538
+#: apps/explorer/driveprops.c:190 apps/explorer/main.c:3021 apps/explorer/main.c:3029 daemons/connections/netprops.c:1649 apps/events/main.c:538
 msgid "Type:"
 msgstr ""
 
@@ -5431,214 +5431,214 @@ msgstr ""
 msgid "Optimize"
 msgstr ""
 
-#: apps/explorer/fs.c:224 apps/explorer/fs.c:230 apps/explorer/fs.c:262 apps/explorer/main.c:3982 apps/taskmgr/main.c:682 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:1797 apps/security/main.c:662 apps/security/main.c:1195 apps/devices/main.c:1178 apps/services/main.c:762 apps/events/main.c:724 apps/sysinfo/main.c:1019 apps/pdf/main.c:872 common/browse.c:272
+#: apps/explorer/fs.c:225 apps/explorer/fs.c:231 apps/explorer/fs.c:263 apps/explorer/main.c:3996 apps/taskmgr/main.c:682 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:1797 apps/security/main.c:662 apps/security/main.c:1195 apps/devices/main.c:1178 apps/services/main.c:762 apps/events/main.c:724 apps/sysinfo/main.c:1019 apps/pdf/main.c:872 common/browse.c:284
 msgid "File"
 msgstr ""
 
-#: apps/explorer/fs.c:238 common/browse.c:187
+#: apps/explorer/fs.c:239 common/browse.c:199
 msgid "File Folder"
 msgstr ""
 
-#: apps/explorer/fs.c:260 common/browse.c:270
+#: apps/explorer/fs.c:261 common/browse.c:282
 #, c-format
 msgid "%s File"
 msgstr ""
 
-#: apps/explorer/fs.c:270 common/browse.c:260
+#: apps/explorer/fs.c:271 common/browse.c:272
 msgid "Application"
 msgstr ""
 
-#: apps/explorer/fs.c:411
+#: apps/explorer/fs.c:412
 #, c-format
 msgid "Copy of %s"
 msgstr ""
 
-#: apps/explorer/fs.c:413
+#: apps/explorer/fs.c:414
 #, c-format
 msgid "Copy (%d) of %s"
 msgstr ""
 
-#: apps/explorer/main.c:113 apps/explorer/main.c:1252 apps/explorer/tree.c:346
+#: apps/explorer/main.c:117 apps/explorer/main.c:1256 apps/explorer/tree.c:346
 msgid "Quick access"
 msgstr ""
 
-#: apps/explorer/main.c:115
+#: apps/explorer/main.c:119
 #, c-format
 msgid "Search Results in %s"
 msgstr ""
 
-#: apps/explorer/main.c:119 apps/explorer/main.c:1643 apps/explorer/main.c:3537 apps/explorer/tree.c:354 apps/cleanup/main.c:39
+#: apps/explorer/main.c:123 apps/explorer/main.c:1651 apps/explorer/main.c:3545 apps/explorer/tree.c:354 apps/cleanup/main.c:39
 msgid "Trash"
 msgstr ""
 
-#: apps/explorer/main.c:180 apps/explorer/progress.c:160
+#: apps/explorer/main.c:184 apps/explorer/progress.c:160
 msgid "Copying..."
 msgstr ""
 
-#: apps/explorer/main.c:182
+#: apps/explorer/main.c:186
 #, c-format
 msgid "%d object selected"
 msgid_plural "%d objects selected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/explorer/main.c:184
+#: apps/explorer/main.c:188
 #, c-format
 msgid "Searching... %d found"
 msgid_plural "Searching... %d found"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/explorer/main.c:185
+#: apps/explorer/main.c:189
 #, c-format
 msgid "%d object found"
 msgid_plural "%d objects found"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/explorer/main.c:269
+#: apps/explorer/main.c:273
 msgid "The disks can't be listed: UDisks isn't running (the udisks2 package)."
 msgstr ""
 
-#: apps/explorer/main.c:273
+#: apps/explorer/main.c:277
 msgid "Select an item to view its description. Double-click a disk to open it; right-click it to eject it or to remove it safely."
 msgstr ""
 
-#: apps/explorer/main.c:281
+#: apps/explorer/main.c:285
 msgid "Mounted."
 msgstr ""
 
-#: apps/explorer/main.c:282
+#: apps/explorer/main.c:286
 msgid "No disk in the drive."
 msgstr ""
 
-#: apps/explorer/main.c:283
+#: apps/explorer/main.c:287
 msgid "Not mounted: open it to mount it."
 msgstr ""
 
-#: apps/explorer/main.c:288
+#: apps/explorer/main.c:292
 #, c-format
 msgid "Capacity: %s"
 msgstr ""
 
-#: apps/explorer/main.c:291
+#: apps/explorer/main.c:295
 #, c-format
 msgid "Used: %s"
 msgstr ""
 
-#: apps/explorer/main.c:295
+#: apps/explorer/main.c:299
 #, c-format
 msgid "Free: %s"
 msgstr ""
 
-#: apps/explorer/main.c:334
+#: apps/explorer/main.c:338
 #, c-format
 msgid "Original location: %.200s"
 msgstr ""
 
-#: apps/explorer/main.c:336
+#: apps/explorer/main.c:340
 #, c-format
 msgid "Deleted: %s"
 msgstr ""
 
-#: apps/explorer/main.c:340
+#: apps/explorer/main.c:344
 #, c-format
 msgid "Modified: %s"
 msgstr ""
 
-#: apps/explorer/main.c:346
+#: apps/explorer/main.c:350
 #, c-format
 msgid "Size: %s"
 msgstr ""
 
-#: apps/explorer/main.c:351
+#: apps/explorer/main.c:355
 #, c-format
 msgid "%d item selected."
 msgid_plural "%d items selected."
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/explorer/main.c:356
+#: apps/explorer/main.c:360
 #, c-format
 msgid "Total file size: %s"
 msgstr ""
 
-#: apps/explorer/main.c:359
+#: apps/explorer/main.c:363
 msgid "What you've deleted, until the Trash is emptied. Select an item to see where it came from; Restore puts it back."
 msgstr ""
 
-#: apps/explorer/main.c:361
+#: apps/explorer/main.c:365
 msgid "The Trash is empty."
 msgstr ""
 
-#: apps/explorer/main.c:363
+#: apps/explorer/main.c:367
 msgid "Select an item to view its description."
 msgstr ""
 
-#: apps/explorer/main.c:368
+#: apps/explorer/main.c:372
 #, c-format
 msgid "Free space: %s GB"
 msgstr ""
 
-#: apps/explorer/main.c:522 common/browse.c:611 common/browse.c:1452
+#: apps/explorer/main.c:526 common/browse.c:623 common/browse.c:1604
 msgid "Large Icons"
 msgstr ""
 
-#: apps/explorer/main.c:522 common/browse.c:612 common/browse.c:1453
+#: apps/explorer/main.c:526 common/browse.c:624 common/browse.c:1605
 msgid "Small Icons"
 msgstr ""
 
-#: apps/explorer/main.c:523 common/browse.c:613 common/browse.c:1454
+#: apps/explorer/main.c:527 common/browse.c:625 common/browse.c:1606
 msgid "List"
 msgstr ""
 
-#: apps/explorer/main.c:523 daemons/polkit/main.c:372 apps/devices/main.c:918 common/browse.c:614 common/browse.c:1455 common/folderopts.c:372
+#: apps/explorer/main.c:527 daemons/polkit/main.c:372 apps/devices/main.c:918 common/browse.c:626 common/browse.c:1607 common/folderopts.c:372
 msgid "Details"
 msgstr ""
 
-#: apps/explorer/main.c:524 apps/media/viewer.c:924 apps/cleanup/main.c:41
+#: apps/explorer/main.c:528 apps/media/viewer.c:924 apps/cleanup/main.c:41
 msgid "Thumbnails"
 msgstr ""
 
-#: apps/explorer/main.c:672
+#: apps/explorer/main.c:676
 #, c-format
 msgid "%s GB"
 msgstr ""
 
-#: apps/explorer/main.c:674
+#: apps/explorer/main.c:678
 #, c-format
 msgid "%s MB"
 msgstr ""
 
-#: apps/explorer/main.c:801 apps/explorer/main.c:970 apps/explorer/main.c:983 apps/explorer/main.c:1345 apps/explorer/main.c:1360 apps/explorer/main.c:1380 apps/explorer/main.c:1386 apps/explorer/main.c:1396 apps/explorer/main.c:1580 apps/explorer/main.c:1905 apps/explorer/main.c:1909 apps/explorer/main.c:1926 apps/explorer/main.c:1929 apps/explorer/main.c:2298 apps/explorer/main.c:2313 apps/explorer/main.c:2362 apps/explorer/main.c:2472 apps/explorer/main.c:2502 apps/explorer/main.c:3220 apps/explorer/main.c:3279 apps/explorer/main.c:3725 apps/explorer/main.c:3862 apps/explorer/main.c:3975 apps/explorer/open.c:271 apps/explorer/open.c:281 apps/explorer/open.c:298 apps/explorer/progress.c:146 apps/explorer/progress.c:268
+#: apps/explorer/main.c:805 apps/explorer/main.c:974 apps/explorer/main.c:987 apps/explorer/main.c:1349 apps/explorer/main.c:1364 apps/explorer/main.c:1384 apps/explorer/main.c:1390 apps/explorer/main.c:1400 apps/explorer/main.c:1588 apps/explorer/main.c:1913 apps/explorer/main.c:1917 apps/explorer/main.c:1934 apps/explorer/main.c:1937 apps/explorer/main.c:2306 apps/explorer/main.c:2321 apps/explorer/main.c:2370 apps/explorer/main.c:2480 apps/explorer/main.c:2510 apps/explorer/main.c:3228 apps/explorer/main.c:3287 apps/explorer/main.c:3739 apps/explorer/main.c:3876 apps/explorer/main.c:3989 apps/explorer/open.c:271 apps/explorer/open.c:281 apps/explorer/open.c:298 apps/explorer/progress.c:146 apps/explorer/progress.c:268
 msgid "Explorer"
 msgstr ""
 
-#: apps/explorer/main.c:951 apps/explorer/main.c:954 apps/archive/main.c:1813
+#: apps/explorer/main.c:955 apps/explorer/main.c:958 apps/archive/main.c:1813
 msgid "Modified"
 msgstr ""
 
-#: apps/explorer/main.c:952
+#: apps/explorer/main.c:956
 msgid "Original Location"
 msgstr ""
 
-#: apps/explorer/main.c:952
+#: apps/explorer/main.c:956
 msgid "Date Deleted"
 msgstr ""
 
-#: apps/explorer/main.c:953
+#: apps/explorer/main.c:957
 msgid "Total Size"
 msgstr ""
 
-#: apps/explorer/main.c:953 apps/disks/main.c:426 apps/disks/main.c:532 apps/disks/main.c:1354 apps/defrag/main.c:947
+#: apps/explorer/main.c:957 apps/disks/main.c:426 apps/disks/main.c:532 apps/disks/main.c:1354 apps/defrag/main.c:947
 msgid "Free Space"
 msgstr ""
 
-#: apps/explorer/main.c:954
+#: apps/explorer/main.c:958
 msgid "In Folder"
 msgstr ""
 
-#: apps/explorer/main.c:969
+#: apps/explorer/main.c:973
 #, c-format
 msgid ""
 "Explorer can't find '%s'.\n"
@@ -5646,7 +5646,7 @@ msgid ""
 "Check the spelling and try again."
 msgstr ""
 
-#: apps/explorer/main.c:982
+#: apps/explorer/main.c:986
 #, c-format
 msgid ""
 "%s is not accessible.\n"
@@ -5654,12 +5654,12 @@ msgid ""
 "%s."
 msgstr ""
 
-#: apps/explorer/main.c:1051
+#: apps/explorer/main.c:1055
 #, c-format
 msgid "Search %s"
 msgstr ""
 
-#: apps/explorer/main.c:1344
+#: apps/explorer/main.c:1348
 #, c-format
 msgid ""
 "The device couldn't be opened.\n"
@@ -5667,7 +5667,7 @@ msgid ""
 "%s"
 msgstr ""
 
-#: apps/explorer/main.c:1344
+#: apps/explorer/main.c:1348
 #, c-format
 msgid ""
 "The disk couldn't be opened.\n"
@@ -5675,7 +5675,7 @@ msgid ""
 "%s"
 msgstr ""
 
-#: apps/explorer/main.c:1356
+#: apps/explorer/main.c:1360
 #, c-format
 msgid ""
 "The device couldn't be unmounted.\n"
@@ -5683,7 +5683,7 @@ msgid ""
 "%s"
 msgstr ""
 
-#: apps/explorer/main.c:1357
+#: apps/explorer/main.c:1361
 #, c-format
 msgid ""
 "The disk couldn't be unmounted.\n"
@@ -5691,7 +5691,7 @@ msgid ""
 "%s"
 msgstr ""
 
-#: apps/explorer/main.c:1358
+#: apps/explorer/main.c:1362
 #, c-format
 msgid ""
 "The disk couldn't be removed.\n"
@@ -5699,47 +5699,47 @@ msgid ""
 "%s"
 msgstr ""
 
-#: apps/explorer/main.c:1362
+#: apps/explorer/main.c:1366
 msgid "Safe to Remove Hardware"
 msgstr ""
 
-#: apps/explorer/main.c:1362
+#: apps/explorer/main.c:1366
 msgid "The device can now be safely removed from the system."
 msgstr ""
 
-#: apps/explorer/main.c:1380
+#: apps/explorer/main.c:1384
 msgid "There's no disk in the drive. Insert a disk and try again."
 msgstr ""
 
-#: apps/explorer/main.c:1386 apps/explorer/main.c:3862
+#: apps/explorer/main.c:1390 apps/explorer/main.c:3876
 msgid "The device couldn't be opened."
 msgstr ""
 
-#: apps/explorer/main.c:1386 apps/explorer/main.c:3862
+#: apps/explorer/main.c:1390 apps/explorer/main.c:3876
 msgid "The disk couldn't be opened."
 msgstr ""
 
-#: apps/explorer/main.c:1396 apps/explorer/main.c:3725 apps/explorer/mtp.c:778
+#: apps/explorer/main.c:1400 apps/explorer/main.c:3739 apps/explorer/mtp.c:778
 msgid "The device couldn't be reached."
 msgstr ""
 
-#: apps/explorer/main.c:1580
+#: apps/explorer/main.c:1588
 msgid "No more tabs can be opened in this window. Close one first."
 msgstr ""
 
-#: apps/explorer/main.c:2298
+#: apps/explorer/main.c:2306
 msgid "Some of the items couldn't be moved to the Trash."
 msgstr ""
 
-#: apps/explorer/main.c:2313
+#: apps/explorer/main.c:2321
 msgid "Explorer is still busy copying. Try again when it's done."
 msgstr ""
 
-#: apps/explorer/main.c:2314
+#: apps/explorer/main.c:2322
 msgid "The files couldn't be dropped here."
 msgstr ""
 
-#: apps/explorer/main.c:2391
+#: apps/explorer/main.c:2399
 #, c-format
 msgid ""
 "'%s' can't be moved to the Trash.\n"
@@ -5747,7 +5747,7 @@ msgid ""
 "Delete it for good?"
 msgstr ""
 
-#: apps/explorer/main.c:2393
+#: apps/explorer/main.c:2401
 #, c-format
 msgid ""
 "%d item can't be moved to the Trash.\n"
@@ -5760,275 +5760,275 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/explorer/main.c:2423
+#: apps/explorer/main.c:2431
 #, c-format
 msgid "Are you sure you want to send '%s' to the Trash?"
 msgstr ""
 
-#: apps/explorer/main.c:2425
+#: apps/explorer/main.c:2433
 #, c-format
 msgid "Are you sure you want to delete these %d items for good?"
 msgid_plural "Are you sure you want to delete these %d items for good?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/explorer/main.c:2427
+#: apps/explorer/main.c:2435
 #, c-format
 msgid "Are you sure you want to send these %d items to the Trash?"
 msgid_plural "Are you sure you want to send these %d items to the Trash?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/explorer/main.c:2579
+#: apps/explorer/main.c:2587
 #, c-format
 msgid "There is already a file named '%s'."
 msgstr ""
 
-#: apps/explorer/main.c:2796
+#: apps/explorer/main.c:2804
 #, c-format
 msgid "%s (%lld bytes)%s"
 msgstr ""
 
-#: apps/explorer/main.c:2802
+#: apps/explorer/main.c:2810
 #, c-format
 msgid "%ld File"
 msgid_plural "%ld Files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/explorer/main.c:2803
+#: apps/explorer/main.c:2811
 #, c-format
 msgid "%ld Folder"
 msgid_plural "%ld Folders"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/explorer/main.c:2804
+#: apps/explorer/main.c:2812
 #, c-format
 msgid "%s, %s%s"
 msgstr ""
 
-#: apps/explorer/main.c:2896 apps/explorer/main.c:2905
+#: apps/explorer/main.c:2904 apps/explorer/main.c:2913
 msgid "The attributes couldn't be changed."
 msgstr ""
 
-#: apps/explorer/main.c:2980
+#: apps/explorer/main.c:2988
 msgid "Multiple Items"
 msgstr ""
 
-#: apps/explorer/main.c:3014 apps/explorer/main.c:3027 apps/devices/main.c:943
+#: apps/explorer/main.c:3022 apps/explorer/main.c:3035 apps/devices/main.c:943
 msgid "Location:"
 msgstr ""
 
-#: apps/explorer/main.c:3016 apps/explorer/main.c:3018 apps/explorer/main.c:3030 apps/explorer/main.c:3032
+#: apps/explorer/main.c:3024 apps/explorer/main.c:3026 apps/explorer/main.c:3038 apps/explorer/main.c:3040
 msgid "Calculating..."
 msgstr ""
 
-#: apps/explorer/main.c:3018 apps/explorer/main.c:3032
+#: apps/explorer/main.c:3026 apps/explorer/main.c:3040
 msgid "Contains:"
 msgstr ""
 
-#: apps/explorer/main.c:3040
+#: apps/explorer/main.c:3048
 msgid "Modified:"
 msgstr ""
 
-#: apps/explorer/main.c:3042
+#: apps/explorer/main.c:3050
 msgid "Accessed:"
 msgstr ""
 
-#: apps/explorer/main.c:3077
+#: apps/explorer/main.c:3085
 msgid "Attributes:"
 msgstr ""
 
-#: apps/explorer/main.c:3078
+#: apps/explorer/main.c:3086
 msgid "Read-only"
 msgstr ""
 
-#: apps/explorer/main.c:3081
+#: apps/explorer/main.c:3089
 msgid "Hidden"
 msgstr ""
 
-#: apps/explorer/main.c:3085
+#: apps/explorer/main.c:3093
 msgid "Allow running as a program"
 msgstr ""
 
-#: apps/explorer/main.c:3112
+#: apps/explorer/main.c:3120
 msgid "There's already a file where it came from: rename or move that one first."
 msgstr ""
 
-#: apps/explorer/main.c:3113
+#: apps/explorer/main.c:3121
 msgid "Some of them have files where they came from: rename or move those first."
 msgstr ""
 
-#: apps/explorer/main.c:3115
+#: apps/explorer/main.c:3123
 msgid "Some of the items couldn't be put back."
 msgstr ""
 
-#: apps/explorer/main.c:3124 apps/explorer/main.c:3509 apps/explorer/main.c:3574 apps/explorer/main.c:3663 common/evsound.c:37
+#: apps/explorer/main.c:3132 apps/explorer/main.c:3517 apps/explorer/main.c:3582 apps/explorer/main.c:3677 common/evsound.c:37
 msgid "Empty Trash"
 msgstr ""
 
-#: apps/explorer/main.c:3132
+#: apps/explorer/main.c:3140
 msgid "Are you sure you want to delete all of the items in the Trash?"
 msgstr ""
 
-#: apps/explorer/main.c:3200
+#: apps/explorer/main.c:3208
 msgid "Choose Program..."
 msgstr ""
 
-#: apps/explorer/main.c:3219 common/openwith.c:83 common/openwith.c:223
+#: apps/explorer/main.c:3227 common/openwith.c:83 common/openwith.c:223
 #, c-format
 msgid "%s couldn't be started: its command isn't installed."
 msgstr ""
 
-#: apps/explorer/main.c:3474 apps/explorer/main.c:3548
+#: apps/explorer/main.c:3482 apps/explorer/main.c:3556
 msgid "About Explorer"
 msgstr ""
 
-#: apps/explorer/main.c:3474
+#: apps/explorer/main.c:3482
 msgid ""
 "Deskpad Explorer\n"
 "\n"
 "Part of Deskpad, the Windows 2000-style desktop."
 msgstr ""
 
-#: apps/explorer/main.c:3501 apps/explorer/main.c:3561 apps/explorer/main.c:3593 apps/explorer/main.c:3670
+#: apps/explorer/main.c:3509 apps/explorer/main.c:3569 apps/explorer/main.c:3608 apps/explorer/main.c:3684
 msgid "Open in New Tab"
 msgstr ""
 
-#: apps/explorer/main.c:3502 apps/explorer/main.c:3563 apps/explorer/main.c:3682 apps/disks/main.c:1226
+#: apps/explorer/main.c:3510 apps/explorer/main.c:3571 apps/explorer/main.c:3696 apps/disks/main.c:1226
 msgid "Unmount"
 msgstr ""
 
-#: apps/explorer/main.c:3503 apps/explorer/main.c:3563 apps/explorer/main.c:3683
+#: apps/explorer/main.c:3511 apps/explorer/main.c:3571 apps/explorer/main.c:3697
 msgid "Eject"
 msgstr ""
 
-#: apps/explorer/main.c:3504 apps/explorer/main.c:3564 apps/explorer/main.c:3684
+#: apps/explorer/main.c:3512 apps/explorer/main.c:3572 apps/explorer/main.c:3698
 msgid "Safely Remove"
 msgstr ""
 
-#: apps/explorer/main.c:3505 apps/explorer/main.c:3513
+#: apps/explorer/main.c:3513 apps/explorer/main.c:3521
 msgid "New Tab"
 msgstr ""
 
-#: apps/explorer/main.c:3505 apps/explorer/main.c:3510 apps/explorer/main.c:3516
+#: apps/explorer/main.c:3513 apps/explorer/main.c:3518 apps/explorer/main.c:3524
 msgid "Close Tab"
 msgstr ""
 
-#: apps/explorer/main.c:3522 apps/archive/main.c:1729 apps/notes/main.c:269
+#: apps/explorer/main.c:3530 apps/archive/main.c:1729 apps/notes/main.c:269
 msgid "Select All"
 msgstr ""
 
-#: apps/explorer/main.c:3522
+#: apps/explorer/main.c:3530
 msgid "Invert Selection"
 msgstr ""
 
-#: apps/explorer/main.c:3528
+#: apps/explorer/main.c:3536
 msgid "Arrange by Name"
 msgstr ""
 
-#: apps/explorer/main.c:3528
+#: apps/explorer/main.c:3536
 msgid "Arrange by Size"
 msgstr ""
 
-#: apps/explorer/main.c:3529
+#: apps/explorer/main.c:3537
 msgid "Arrange by Type"
 msgstr ""
 
-#: apps/explorer/main.c:3529
+#: apps/explorer/main.c:3537
 msgid "Arrange by Date"
 msgstr ""
 
-#: apps/explorer/main.c:3530
+#: apps/explorer/main.c:3538
 msgid "Hidden Files"
 msgstr ""
 
-#: apps/explorer/main.c:3530 apps/defrag/main.c:453
+#: apps/explorer/main.c:3538 apps/defrag/main.c:453
 msgid "Folders"
 msgstr ""
 
-#: apps/explorer/main.c:3530
+#: apps/explorer/main.c:3538
 msgid "Description Pane"
 msgstr ""
 
-#: apps/explorer/main.c:3536
+#: apps/explorer/main.c:3544
 msgid "Forward"
 msgstr ""
 
-#: apps/explorer/main.c:3536
+#: apps/explorer/main.c:3544
 msgid "Up One Level"
 msgstr ""
 
-#: apps/explorer/main.c:3537
+#: apps/explorer/main.c:3545
 msgid "Home Folder"
 msgstr ""
 
-#: apps/explorer/main.c:3542
+#: apps/explorer/main.c:3550
 msgid "Map Network Drive..."
 msgstr ""
 
-#: apps/explorer/main.c:3543 apps/explorer/main.c:3626
+#: apps/explorer/main.c:3551 apps/explorer/main.c:3640
 msgid "Open Terminal Here"
 msgstr ""
 
-#: apps/explorer/main.c:3543
+#: apps/explorer/main.c:3551
 msgid "Folder Options..."
 msgstr ""
 
-#: apps/explorer/main.c:3562 apps/explorer/main.c:3680 apps/disks/main.c:1229
+#: apps/explorer/main.c:3570 apps/explorer/main.c:3694 apps/disks/main.c:1229
 msgid "Format..."
 msgstr ""
 
-#: apps/explorer/main.c:3592 apps/taskmgr/procs.c:402
+#: apps/explorer/main.c:3607 apps/taskmgr/procs.c:402
 msgid "Open File Location"
 msgstr ""
 
-#: apps/explorer/main.c:3594 common/openwith.c:79 common/openwith.c:84 common/openwith.c:118 common/openwith.c:177
+#: apps/explorer/main.c:3609 common/openwith.c:79 common/openwith.c:84 common/openwith.c:118 common/openwith.c:177
 msgid "Open With"
 msgstr ""
 
-#: apps/explorer/main.c:3598 apps/explorer/main.c:3676
+#: apps/explorer/main.c:3613 apps/explorer/main.c:3690
 msgid "Unpin from Quick access"
 msgstr ""
 
-#: apps/explorer/main.c:3598 apps/explorer/main.c:3676
+#: apps/explorer/main.c:3613 apps/explorer/main.c:3690
 msgid "Pin to Quick access"
 msgstr ""
 
-#: apps/explorer/main.c:3671
+#: apps/explorer/main.c:3685
 msgid "Open in New Window"
 msgstr ""
 
-#: apps/explorer/main.c:3765
+#: apps/explorer/main.c:3779
 msgid "Network Drive"
 msgstr ""
 
-#: apps/explorer/main.c:3765
+#: apps/explorer/main.c:3779
 msgid "Could not mount the network share."
 msgstr ""
 
-#: apps/explorer/main.c:3934 apps/notepad/main.c:501 common/browse.c:1829 common/browse.c:1833
+#: apps/explorer/main.c:3948 apps/notepad/main.c:501 common/browse.c:2031 common/browse.c:2035
 msgid "All Files (*.*)"
 msgstr ""
 
-#: apps/explorer/main.c:3982 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/sysinfo/main.c:1019
+#: apps/explorer/main.c:3996 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/sysinfo/main.c:1019
 msgid "Edit"
 msgstr ""
 
-#: apps/explorer/main.c:3982 apps/taskmgr/main.c:682 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/devices/main.c:1178 apps/services/main.c:762 apps/sysinfo/main.c:1019 apps/pdf/main.c:872 common/browse.c:1475 common/folderopts.c:332
+#: apps/explorer/main.c:3996 apps/taskmgr/main.c:682 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/devices/main.c:1178 apps/services/main.c:762 apps/sysinfo/main.c:1019 apps/pdf/main.c:872 common/browse.c:1627 common/folderopts.c:332
 msgid "View"
 msgstr ""
 
-#: apps/explorer/main.c:3982 apps/explorer/main.c:3992 apps/media/viewer.c:1091 apps/pdf/main.c:872
+#: apps/explorer/main.c:3996 apps/explorer/main.c:4006 apps/media/viewer.c:1091 apps/pdf/main.c:872
 msgid "Go"
 msgstr ""
 
-#: apps/explorer/main.c:3982 daemons/volume/mixer.c:296 apps/taskmgr/main.c:682 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:1797 apps/disks/main.c:1347 apps/defrag/main.c:941 apps/devices/main.c:1178 apps/services/main.c:762 apps/events/main.c:724 apps/sysinfo/main.c:1019 apps/pdf/main.c:872
+#: apps/explorer/main.c:3996 daemons/volume/mixer.c:296 apps/taskmgr/main.c:682 apps/media/player.c:1542 apps/media/viewer.c:1091 apps/calc/main.c:766 apps/notepad/main.c:1378 apps/paint/main.c:1456 apps/archive/main.c:1797 apps/disks/main.c:1347 apps/defrag/main.c:941 apps/devices/main.c:1178 apps/services/main.c:762 apps/events/main.c:724 apps/sysinfo/main.c:1019 apps/pdf/main.c:872
 msgid "Help"
 msgstr ""
 
-#: apps/explorer/main.c:3988 apps/explorer/network.c:442
+#: apps/explorer/main.c:4002 apps/explorer/network.c:442
 msgid "Address"
 msgstr ""
 
@@ -6245,7 +6245,7 @@ msgstr ""
 msgid "Skip"
 msgstr ""
 
-#: apps/explorer/tree.c:348 common/browse.c:373
+#: apps/explorer/tree.c:348 common/browse.c:385
 msgid "Home"
 msgstr ""
 
@@ -9169,7 +9169,7 @@ msgstr ""
 msgid "Properties\tAlt+Enter"
 msgstr ""
 
-#: apps/media/viewer.c:918 common/browse.c:1461 common/browse.c:1696
+#: apps/media/viewer.c:918 common/browse.c:1613 common/browse.c:1890
 msgid "Date Modified"
 msgstr ""
 
@@ -9181,7 +9181,7 @@ msgstr ""
 msgid "Descending"
 msgstr ""
 
-#: apps/media/viewer.c:925 common/browse.c:1477
+#: apps/media/viewer.c:925 common/browse.c:1629
 msgid "Sort By"
 msgstr ""
 
@@ -9372,7 +9372,7 @@ msgstr ""
 msgid "Hyp"
 msgstr ""
 
-#: apps/shot/editor.c:27 apps/charmap/main.c:604 common/browse.c:1466
+#: apps/shot/editor.c:27 apps/charmap/main.c:604 common/browse.c:1618
 msgid "Select"
 msgstr ""
 
@@ -10279,7 +10279,7 @@ msgstr ""
 msgid "An archive can't be put inside itself. Give it another name."
 msgstr ""
 
-#: apps/archive/main.c:1484 common/browse.c:1266
+#: apps/archive/main.c:1484 common/browse.c:1413
 #, c-format
 msgid ""
 "%s already exists.\n"
@@ -13857,75 +13857,75 @@ msgstr ""
 msgid "< Back"
 msgstr ""
 
-#: common/browse.c:616 common/browse.c:1481
+#: common/browse.c:628 common/browse.c:1633
 msgid "Show Hidden Files"
 msgstr ""
 
-#: common/browse.c:725
+#: common/browse.c:737
 msgid "File System (/)"
 msgstr ""
 
-#: common/browse.c:911 common/browse.c:1259 common/browse.c:1267 common/browse.c:1370 common/browse.c:1745
+#: common/browse.c:1057 common/browse.c:1406 common/browse.c:1414 common/browse.c:1517 common/browse.c:1947
 msgid "Save As"
 msgstr ""
 
-#: common/browse.c:912
+#: common/browse.c:1058
 msgid "The folder couldn't be opened. Check the path and try again."
 msgstr ""
 
-#: common/browse.c:988
+#: common/browse.c:1134
 msgid "Couldn't rename the item. A file with that name may already exist."
 msgstr ""
 
-#: common/browse.c:1064
+#: common/browse.c:1210
 msgid "Couldn't create the folder here."
 msgstr ""
 
-#: common/browse.c:1142
+#: common/browse.c:1288
 msgid "Couldn't delete the selected item."
 msgstr ""
 
-#: common/browse.c:1155
+#: common/browse.c:1301
 msgid "Confirm Delete"
 msgstr ""
 
-#: common/browse.c:1259
+#: common/browse.c:1406
 msgid "The folder isn't there. Check the name and try again."
 msgstr ""
 
-#: common/browse.c:1370
+#: common/browse.c:1517
 msgid "The path doesn't exist."
 msgstr ""
 
-#: common/browse.c:1681
+#: common/browse.c:1875
 msgid "Save in:"
 msgstr ""
 
-#: common/browse.c:1681
+#: common/browse.c:1875
 msgid "Look in:"
 msgstr ""
 
-#: common/browse.c:1705
+#: common/browse.c:1899
 msgid "Folder:"
 msgstr ""
 
-#: common/browse.c:1705
+#: common/browse.c:1899
 msgid "File name:"
 msgstr ""
 
-#: common/browse.c:1714
+#: common/browse.c:1910
 msgid "Save as type:"
 msgstr ""
 
-#: common/browse.c:1714
+#: common/browse.c:1910
 msgid "Files of type:"
 msgstr ""
 
-#: common/browse.c:1806
+#: common/browse.c:2008
 msgid "Supported Files"
 msgstr ""
 
-#: common/browse.c:1858
+#: common/browse.c:2060
 msgid "Browse for Folder"
 msgstr ""
 

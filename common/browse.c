@@ -70,7 +70,7 @@ enum { TB_BACK, TB_FWD, TB_UP, TB_NEWDIR, TB_REFRESH, TB_VIEW, TB_COUNT };
 
 static UiWindow *browse;
 static Widget *b_in_lbl, *b_path, *b_toolbar, *b_places, *b_list;
-static Widget *b_name_lbl, *b_name, *b_type_lbl, *b_type, *b_ok, *b_cancel, *b_rename;
+static Widget *b_name_lbl, *b_name, *b_type_lbl, *b_type, *b_ok, *b_cancel, *b_rename, *b_ac;
 
 static char b_dir[1024];
 static BrowseEntry *b_ents;
@@ -113,6 +113,14 @@ static int b_tb_hover = -1, b_tb_press = -1;
 static int b_rename_idx = -1;
 static char b_del_path[2048];
 static char b_replace_path[2048];
+
+/* filename autocomplete popup (Save As / Open) */
+#define AC_MAX 8
+#define AC_ROW_H 18
+static int b_ac_idx[AC_MAX];
+static int b_ac_n;
+static int b_ac_sel = -1;
+static int b_ac_suppress;
 
 void file_dialog_set_title(const char *title)
 {
@@ -172,6 +180,10 @@ static void browse_gone(UiWindow *uw)
 	b_saved = NULL;
 	b_save = b_folder = 0;
 	b_rename_idx = -1;
+	b_ac = NULL;
+	b_ac_n = 0;
+	b_ac_sel = -1;
+	b_ac_suppress = 0;
 	b_glob[0] = 0;
 	b_custom_title[0] = 0;
 	b_tb_hover = b_tb_press = b_place_hover = b_place_press = -1;
@@ -796,8 +808,142 @@ static void entry_full_path(int i, char *out, size_t n)
 		snprintf(out, n, "%s/%s", strcmp(b_dir, "/") ? b_dir : "", b_ents[i].name);
 }
 
+static void ac_hide(void)
+{
+	if (!b_ac)
+		return;
+	int was = !b_ac->hidden;
+	b_ac->hidden = 1;
+	b_ac_n = 0;
+	b_ac_sel = -1;
+	if (was && browse)
+		ui_redraw(browse);
+}
+
+static void ac_set_name(const char *s)
+{
+	if (!b_name)
+		return;
+	b_ac_suppress = 1;
+	ui_set_text(b_name, s);
+	b_name->caret = (int)strlen(b_name->text);
+	b_name->sel_on = 0;
+	b_name->all_selected = 0;
+	b_ac_suppress = 0;
+}
+
+static void ac_update(void)
+{
+	if (!b_ac || !b_name || b_ac_suppress || b_folder || !strcmp(b_dir, COMPUTER_DIR)) {
+		ac_hide();
+		return;
+	}
+	const char *typed = b_name->text;
+	size_t len = strlen(typed);
+	if (len == 0 || strchr(typed, '/') || strchr(typed, '*') || strchr(typed, '?')) {
+		ac_hide();
+		return;
+	}
+	b_ac_n = 0;
+	for (int i = 0; i < b_n && b_ac_n < AC_MAX; i++) {
+		if (b_ents[i].name && strncasecmp(b_ents[i].name, typed, len) == 0)
+			b_ac_idx[b_ac_n++] = i;
+	}
+	if (b_ac_n == 0 || (b_ac_n == 1 && !strcasecmp(b_ents[b_ac_idx[0]].name, typed))) {
+		ac_hide();
+		return;
+	}
+	int h = b_ac_n * AC_ROW_H + 2;
+	int y = b_name->y - h;
+	if (y < b_list->y) {
+		int avail = b_name->y - b_list->y - 2;
+		int fit = avail / AC_ROW_H;
+		if (fit <= 0) {
+			ac_hide();
+			return;
+		}
+		if (fit < b_ac_n)
+			b_ac_n = fit;
+		h = b_ac_n * AC_ROW_H + 2;
+		y = b_name->y - h;
+	}
+	b_ac->x = b_name->x;
+	b_ac->y = y;
+	b_ac->w = b_name->w;
+	b_ac->h = h;
+	b_ac->hidden = 0;
+	b_ac_sel = -1;
+	ui_redraw(browse);
+}
+
+static void name_changed(Widget *w)
+{
+	(void)w;
+	ac_update();
+}
+
+static void name_blur(Widget *w)
+{
+	(void)w;
+	if (browse && browse->focus != b_ac)
+		ac_hide();
+}
+
+static void draw_ac(Widget *w, Surface *s)
+{
+	if (w->hidden || b_ac_n <= 0)
+		return;
+	fill(s->pm, w->x, w->y, w->w, w->h, C_DKSHADOW);
+	fill(s->pm, w->x + 1, w->y + 1, w->w - 2, w->h - 2, C_WINDOW);
+	BFont *f = ui_font(0);
+	int ty = (AC_ROW_H - font_height(f)) / 2 + font_ascent(f);
+	for (int i = 0; i < b_ac_n; i++) {
+		int idx = b_ac_idx[i];
+		if (idx < 0 || idx >= b_n)
+			continue;
+		int ry = w->y + 1 + i * AC_ROW_H;
+		int sel = (i == b_ac_sel);
+		if (sel)
+			fill(s->pm, w->x + 1, ry, w->w - 2, AC_ROW_H, C_SELECT);
+		Picture p = icons_lookup(b_ents[idx].icon, 16);
+		if (p)
+			icons_draw(s, p, w->x + 4, ry + 1, 16);
+		font_draw_fit(f, s, w->x + 24, ry + ty, w->w - 28, sel ? C_SELTEXT : C_TEXT, b_ents[idx].name);
+	}
+}
+
+static int ac_event(Widget *w, XEvent *e)
+{
+	if (w->hidden || b_ac_n <= 0)
+		return 0;
+	if (e->type == MotionNotify) {
+		int row = (e->xmotion.y - w->y - 1) / AC_ROW_H;
+		if (row >= 0 && row < b_ac_n && row != b_ac_sel) {
+			b_ac_sel = row;
+			ui_damage(w);
+		}
+		return 1;
+	}
+	if (e->type == ButtonPress && e->xbutton.button == Button1) {
+		int row = (e->xbutton.y - w->y - 1) / AC_ROW_H;
+		if (row >= 0 && row < b_ac_n) {
+			int idx = b_ac_idx[row];
+			if (idx >= 0 && idx < b_n)
+				ac_set_name(b_ents[idx].name);
+		}
+		ac_hide();
+		if (browse) {
+			browse->focus = b_name;
+			ui_redraw(browse);
+		}
+		return 1;
+	}
+	return 0;
+}
+
 static void browse_fill(const char *select_name)
 {
+	ac_hide();
 	end_rename(0);
 	entries_free();
 	int in_comp = !strcmp(b_dir, COMPUTER_DIR);
@@ -1207,6 +1353,7 @@ static void open_item(Widget *w)
 
 static void item_chosen(Widget *w)
 {
+	ac_hide();
 	int i = w->value;
 	if (i < 0 || i >= b_n)
 		return;
@@ -1446,6 +1593,11 @@ static void list_context(Widget *wd, int item, int x_root, int y_root)
 	(void)wd;
 	end_rename(0);
 	int in_comp = !strcmp(b_dir, COMPUTER_DIR);
+	if (item >= 0 && !in_comp && (ui_context_mods() & ShiftMask)) {
+		b_list->value = -1;
+		ui_damage(b_list);
+		item = -1;
+	}
 	if (item >= 0 && item < b_n)
 		b_list->value = item;
 	static UiMenuItem view_sub[4];
@@ -1488,6 +1640,47 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 	int ctrl = (state & ControlMask) != 0;
 	int alt = (state & Mod1Mask) != 0;
 	int shift = (state & ShiftMask) != 0;
+	if (b_ac && !b_ac->hidden && uw->focus == b_name && b_ac_n > 0) {
+		if (sym == XK_Down) {
+			b_ac_sel = (b_ac_sel + 1) % b_ac_n;
+			int idx = b_ac_idx[b_ac_sel];
+			if (idx >= 0 && idx < b_n)
+				ac_set_name(b_ents[idx].name);
+			ui_redraw(uw);
+			return 1;
+		}
+		if (sym == XK_Up) {
+			b_ac_sel = b_ac_sel <= 0 ? b_ac_n - 1 : b_ac_sel - 1;
+			int idx = b_ac_idx[b_ac_sel];
+			if (idx >= 0 && idx < b_n)
+				ac_set_name(b_ents[idx].name);
+			ui_redraw(uw);
+			return 1;
+		}
+		if (sym == XK_Tab) {
+			int pick_i = b_ac_sel >= 0 ? b_ac_sel : 0;
+			int idx = b_ac_idx[pick_i];
+			if (idx >= 0 && idx < b_n)
+				ac_set_name(b_ents[idx].name);
+			ac_hide();
+			return 1;
+		}
+		if (sym == XK_Escape) {
+			ac_hide();
+			return 1;
+		}
+		if (sym == XK_Return || sym == XK_KP_Enter) {
+			if (b_ac_sel >= 0) {
+				int idx = b_ac_idx[b_ac_sel];
+				if (idx >= 0 && idx < b_n)
+					ac_set_name(b_ents[idx].name);
+				ac_hide();
+				return 1;
+			}
+			ac_hide();
+			return 0;
+		}
+	}
 	if (b_rename_idx >= 0) {
 		if (sym == XK_Escape) {
 			end_rename(0);
@@ -1546,6 +1739,7 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 
 static void browse_layout(UiWindow *uw)
 {
+	ac_hide();
 	int W = uw->w, H = uw->h;
 	int in_w = ui_text_w(b_in_lbl->text, 0) + 6;
 	if (in_w < 58)
@@ -1705,6 +1899,8 @@ static UiWindow *create_dialog(UiWindow *owner, const char *def_title, int save,
 	b_name_lbl = ui_add(uw, UI_LABEL, 0, 0, 80, 16, folder ? _("Folder:") : _("File name:"));
 	b_name = ui_add(uw, UI_EDIT, 0, 0, 200, 21, "");
 	b_name->on_activate = save ? save_clicked : ok_clicked;
+	b_name->on_change = name_changed;
+	b_name->on_blur = name_blur;
 
 	b_ok = ui_add(uw, UI_BUTTON, 0, 0, 80, 23, save ? _("Save") : folder ? _("OK") : _("Open"));
 	b_ok->is_default = 1;
@@ -1729,6 +1925,12 @@ static UiWindow *create_dialog(UiWindow *owner, const char *def_title, int save,
 	b_rename->on_activate = rename_enter;
 	b_rename->on_escape = rename_escape;
 	b_rename->on_blur = rename_blur;
+
+	/* filename autocomplete popup (added last so it renders and hit-tests above b_list) */
+	b_ac = ui_add(uw, UI_CUSTOM, 0, 0, 200, 20, "");
+	b_ac->hidden = 1;
+	b_ac->draw = draw_ac;
+	b_ac->event = ac_event;
 
 	return uw;
 }

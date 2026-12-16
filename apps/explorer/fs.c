@@ -11,6 +11,7 @@
 #include <ftw.h>
 #include <locale.h>
 #include <limits.h>
+#include <mntent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -563,7 +564,8 @@ static int disk_trash(const char *path, dev_t dev, char *out, size_t n, char *to
 		return -1;
 	if (mkdir(out, 0700) != 0 && errno != EEXIST)
 		return -1;
-	if (lstat(out, &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != getuid())
+	if (lstat(out, &st) != 0 || !S_ISDIR(st.st_mode) ||
+	    (st.st_uid != getuid() && !(st.st_uid == 0 && access(out, R_OK | W_OK | X_OK) == 0)))
 		return -1;   /* (someone else's, or a link: not to be trusted) */
 	return 0;
 }
@@ -863,28 +865,182 @@ int fs_trash_forget(const char *trashed)
 	return r;
 }
 
+/* collect home Trash + every mounted external volume's Trash (.Trash/<uid> and .Trash-<uid>), deduplicated */
+static int all_trash_dirs(char out[][4096], int max)
+{
+	int n = 0;
+	dev_t seen_dev[64];
+	ino_t seen_ino[64];
+	int nseen = 0;
+	if (max <= 0)
+		return 0;
+	fs_trash_dir(out[0], 4096);
+	struct stat hst;
+	if (stat(out[0], &hst) == 0 && S_ISDIR(hst.st_mode)) {
+		seen_dev[nseen] = hst.st_dev;
+		seen_ino[nseen] = hst.st_ino;
+		nseen++;
+	}
+	n = 1;
+	FILE *mt = setmntent("/proc/mounts", "r");
+	if (!mt)
+		return n;
+	uid_t uid = getuid();
+	struct mntent *me;
+	while (n < max && (me = getmntent(mt))) {
+		const char *ty = me->mnt_type, *dir = me->mnt_dir;
+		if (!ty || !dir || dir[0] != '/')
+			continue;
+		if (!strcmp(ty, "proc") || !strcmp(ty, "sysfs") || !strcmp(ty, "devtmpfs") || !strcmp(ty, "devpts") ||
+		    !strcmp(ty, "tmpfs") || !strcmp(ty, "cgroup") || !strcmp(ty, "cgroup2") || !strcmp(ty, "pstore") ||
+		    !strcmp(ty, "efivarfs") || !strcmp(ty, "bpf") || !strcmp(ty, "tracefs") || !strcmp(ty, "debugfs") ||
+		    !strcmp(ty, "securityfs") || !strcmp(ty, "hugetlbfs") || !strcmp(ty, "mqueue") || !strcmp(ty, "autofs") ||
+		    !strcmp(ty, "configfs") || !strcmp(ty, "fusectl") || !strcmp(ty, "ramfs") || !strcmp(ty, "nsfs") ||
+		    !strcmp(ty, "rpc_pipefs") || !strcmp(ty, "overlay") || !strcmp(ty, "squashfs"))
+			continue;
+		const char *t = strcmp(dir, "/") ? dir : "";
+		char cands[2][4096];
+		int nc = 0;
+		struct stat st;
+		char shared[4200];
+		snprintf(shared, sizeof shared, "%s/.Trash", t);
+		if (lstat(shared, &st) == 0 && S_ISDIR(st.st_mode) && (st.st_mode & S_ISVTX)) {
+			if (snprintf(cands[nc], sizeof cands[0], "%s/.Trash/%u", t, (unsigned)uid) < (int)sizeof cands[0])
+				nc++;
+		}
+		if (snprintf(cands[nc], sizeof cands[0], "%s/.Trash-%u", t, (unsigned)uid) < (int)sizeof cands[0])
+			nc++;
+		for (int c = 0; c < nc && n < max; c++) {
+			if (lstat(cands[c], &st) != 0 || !S_ISDIR(st.st_mode))
+				continue;
+			if (st.st_uid != uid && !(st.st_uid == 0 && access(cands[c], R_OK | X_OK) == 0))
+				continue;
+			int dup = 0;
+			for (int j = 0; j < nseen; j++)
+				if (seen_dev[j] == st.st_dev && seen_ino[j] == st.st_ino) {
+					dup = 1;
+					break;
+				}
+			if (dup)
+				continue;
+			if (nseen < 64) {
+				seen_dev[nseen] = st.st_dev;
+				seen_ino[nseen] = st.st_ino;
+				nseen++;
+			}
+			snprintf(out[n++], 4096, "%s", cands[c]);
+		}
+	}
+	endmntent(mt);
+	return n;
+}
+
+int fs_trash_has_files(void)
+{
+	char dirs[32][4096];
+	int nd = all_trash_dirs(dirs, 32);
+	for (int i = 0; i < nd; i++) {
+		char fdir[4200];
+		snprintf(fdir, sizeof fdir, "%s/files", dirs[i]);
+		DIR *d = opendir(fdir);
+		if (!d)
+			continue;
+		struct dirent *de;
+		while ((de = readdir(d))) {
+			if (strcmp(de->d_name, ".") && strcmp(de->d_name, "..")) {
+				closedir(d);
+				return 1;
+			}
+		}
+		closedir(d);
+	}
+	return 0;
+}
+
+int fs_trash_list(Entry **out)
+{
+	char dirs[32][4096];
+	int nd = all_trash_dirs(dirs, 32);
+	int n = 0, cap = 64;
+	Entry *e = malloc((size_t)cap * sizeof *e);
+	if (!e) {
+		errno = ENOMEM;
+		return -1;
+	}
+	for (int i = 0; i < nd; i++) {
+		char fdir[4200];
+		snprintf(fdir, sizeof fdir, "%s/files", dirs[i]);
+		DIR *d = opendir(fdir);
+		if (!d)
+			continue;
+		struct dirent *de;
+		while ((de = readdir(d))) {
+			const char *nm = de->d_name;
+			if (!strcmp(nm, ".") || !strcmp(nm, ".."))
+				continue;
+			char path[4500];
+			if (snprintf(path, sizeof path, "%s/%s", fdir, nm) >= (int)sizeof path)
+				continue;
+			struct stat st, lst;
+			if (lstat(path, &lst) != 0)
+				continue;
+			int is_link = S_ISLNK(lst.st_mode);
+			if (stat(path, &st) != 0)
+				st = lst;
+			if (n == cap) {
+				cap *= 2;
+				Entry *ne = realloc(e, (size_t)cap * sizeof *ne);
+				if (!ne)
+					break;
+				e = ne;
+			}
+			Entry *x = &e[n++];
+			memset(x, 0, sizeof *x);
+			x->name = strdup(nm);
+			x->path = strdup(path);
+			if (!x->name || !x->path) {
+				free(x->name);
+				free(x->path);
+				n--;
+				continue;
+			}
+			x->dir = S_ISDIR(st.st_mode);
+			x->link = is_link;
+			x->hidden = nm[0] == '.';
+			x->size = x->dir ? 0 : st.st_size;
+			x->mtime = lst.st_mtime;
+			fs_describe(path, x->dir, x);
+		}
+		closedir(d);
+	}
+	*out = e;
+	return n;
+}
+
 int fs_empty_trash(void)
 {
-	char t[4096], d[4200];
-	fs_trash_dir(t, sizeof t);
+	char dirs[32][4096], d[4200];
+	int nd = all_trash_dirs(dirs, 32);
 	int failed = 0;
 	static const char *const sub[] = {"files", "info", "expunged"};
-	for (int k = 0; k < 3; k++) {
-		snprintf(d, sizeof d, "%s/%s", t, sub[k]);
-		DIR *dd = opendir(d);
-		struct dirent *de;
-		while (dd && (de = readdir(dd))) {
-			if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, ".."))
-				continue;
-			char p[4500];
-			snprintf(p, sizeof p, "%s/%s", d, de->d_name);
-			failed |= fs_delete(p) != 0;
+	for (int i = 0; i < nd; i++) {
+		for (int k = 0; k < 3; k++) {
+			snprintf(d, sizeof d, "%s/%s", dirs[i], sub[k]);
+			DIR *dd = opendir(d);
+			struct dirent *de;
+			while (dd && (de = readdir(dd))) {
+				if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, ".."))
+					continue;
+				char p[4500];
+				snprintf(p, sizeof p, "%s/%s", d, de->d_name);
+				failed |= fs_delete(p) != 0;
+			}
+			if (dd)
+				closedir(dd);
 		}
-		if (dd)
-			closedir(dd);
+		snprintf(d, sizeof d, "%s/directorysizes", dirs[i]);
+		unlink(d);
 	}
-	snprintf(d, sizeof d, "%s/directorysizes", t);
-	unlink(d);
 	ti_clear();
 	return failed ? -1 : 0;
 }

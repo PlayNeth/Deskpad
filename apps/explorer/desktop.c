@@ -284,14 +284,23 @@ static void add_special(int kind, const char *key, const char *label, const char
 
 static int trash_has_files(void)
 {
-	DIR *d = opendir(trash_files);
-	struct dirent *de;
-	int any = 0;
-	while (d && !any && (de = readdir(d)))
-		any = strcmp(de->d_name, ".") && strcmp(de->d_name, "..");
-	if (d)
-		closedir(d);
-	return any;
+	return fs_trash_has_files();
+}
+
+static void trash_poll(void *arg)
+{
+	(void)arg;
+	int full = fs_trash_has_files();
+	if (full != trash_full) {
+		trash_full = full;
+		for (int i = 0; i < nitems; i++)
+			if (items[i].kind == D_TRASH) {
+				snprintf(items[i].icon, sizeof items[i].icon, "%s", full ? "user-trash-full" : "user-trash");
+				redraw();
+				break;
+			}
+	}
+	ui_timer(3000, trash_poll, NULL);
 }
 
 static void reload(void)
@@ -1960,6 +1969,7 @@ int desktop_main(void)
 	}
 	read_rootpm();
 	reload();
+	ui_timer(3000, trash_poll, NULL);
 	ui_show(win);
 	fm1_start();
 	ui_run();

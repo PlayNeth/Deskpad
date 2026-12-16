@@ -83,8 +83,12 @@ static int ntabs = 1;
 /* the entry's full path; an empty string if it wouldn't fit (so nothing acts on a cut-short path) */
 static void path_of(int i, char *out, size_t n)
 {
-	if (in_search) {   /* (a search's result: wherever it was found) */
-		snprintf(out, n, "%s", i >= 0 && i < nents && ents[i].path ? ents[i].path : "");
+	if (i >= 0 && i < nents && ents[i].path) {   /* (search result or Trash item: full path stored on the entry) */
+		snprintf(out, n, "%s", ents[i].path);
+		return;
+	}
+	if (in_search) {
+		*out = 0;
 		return;
 	}
 	if (in_computer) {   /* (a disk: the folder it's mounted on; nothing when it isn't) */
@@ -790,7 +794,7 @@ static void load(int keep_selection)
 			snprintf(focus_name, sizeof focus_name, "%s", ents[list->value].name);
 	}
 	Entry *fresh;
-	int n = in_computer ? list_volumes(&fresh) : in_search ? search_list(&fresh) : fs_list(cwd, show_hidden, &fresh);
+	int n = in_computer ? list_volumes(&fresh) : in_search ? search_list(&fresh) : in_trash ? fs_trash_list(&fresh) : fs_list(cwd, show_hidden, &fresh);
 	if (n < 0) {
 		for (int i = 0; i < nwas; i++)
 			free(was[i]);
@@ -1444,10 +1448,14 @@ static void disks_changed(void)
 	}
 	tree_set_volumes(names, paths, icons, n < MAX_VOLUMES ? n : MAX_VOLUMES);
 	automount();
-	if (in_computer)
+	if (in_computer || in_trash)
 		load(1);
-	else if (!still)
-		navigate(COMPUTER, 0);
+	else {
+		if (!still)
+			navigate(COMPUTER, 0);
+		if (show_tree)
+			tree_trash_check();
+	}
 	tab_disks_changed();
 }
 
@@ -3575,6 +3583,13 @@ static void list_context(Widget *wd, int item, int x_root, int y_root)
 		ui_menu(wd->win, t, (int)(sizeof t / sizeof *t), x_root, y_root, menu_chosen);
 		return;
 	}
+	if (item >= 0 && (ui_context_mods() & ShiftMask)) {
+		if (wd->multi && wd->sel)
+			memset(wd->sel, 0, (size_t)wd->nitems);
+		wd->value = -1;
+		ui_damage(wd);
+		item = -1;
+	}
 	if (item >= 0) {
 		int sel[MAX_SEL], n = selected(sel, MAX_SEL), one = n == 1, dirs = n > 0;
 		for (int i = 0; i < n; i++)
@@ -3609,8 +3624,7 @@ static void list_context(Widget *wd, int item, int x_root, int y_root)
 		m[k++] = (UiMenuItem)SEP;
 		m[k++] = (UiMenuItem)MI(_("Cut"), M_CUT, 0);
 		m[k++] = (UiMenuItem)MI(_("Copy"), M_COPY, 0);
-		if (ui_context_mods() & ShiftMask)
-			m[k++] = (UiMenuItem)MI(_("Copy as path"), M_COPY_PATH, 0);
+		m[k++] = (UiMenuItem)MI(_("Copy as path"), M_COPY_PATH, 0);
 		m[k++] = (UiMenuItem)SEP;
 		m[k++] = (UiMenuItem)MI(_("Delete"), M_DELETE, 0);
 		m[k++] = (UiMenuItem)MI(_("Rename"), M_RENAME, !one);
