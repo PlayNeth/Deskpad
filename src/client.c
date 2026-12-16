@@ -532,10 +532,8 @@ void client_apply(Client *c)
 
 /* keeps a window's caption on screen: as much of the window as fits, never off the top or left
  * (`decorated`: measured with its frame, as it is or as it will be again) */
-static void keep_on_screen(int *x, int *y, int w, int h, int decorated)
+static void keep_within(int ax, int ay, int aw, int ah, int *x, int *y, int w, int h, int decorated)
 {
-	int ax, ay, aw, ah;
-	workarea(&ax, &ay, &aw, &ah);
 	int l = decorated ? BORDER : 0, r = l, b = l, t = decorated ? BORDER + TITLE_H + TITLE_GAP : 0;
 	if (*x + w + r > ax + aw)
 		*x = ax + aw - w - r;
@@ -547,6 +545,13 @@ static void keep_on_screen(int *x, int *y, int w, int h, int decorated)
 		*y = ay + t;
 }
 
+static void keep_on_screen(int *x, int *y, int w, int h, int decorated)
+{
+	int ax, ay, aw, ah;
+	workarea(&ax, &ay, &aw, &ah);
+	keep_within(ax, ay, aw, ah, x, y, w, h, decorated);
+}
+
 /* a window of one size (a splash screen, a calculator), or a dialog that's nobody's: not a program's main
  * window, whose place is remembered */
 static int small_fry(const Client *c)
@@ -554,22 +559,30 @@ static int small_fry(const Client *c)
 	return c->dialog || (c->maxw && c->maxw == c->minw && c->maxh && c->maxh == c->minh);
 }
 
-/* a new window's place: where it asked; else in the middle of the work area for a dialog or a window of one
- * size (a step down and across from another that's exactly there), and cascading from the top left for the rest */
+/* a new window's place: where it asked; else, on the monitor the pointer is on (where it was started from), in the
+ * middle for a dialog or a window of one size (a step down and across from another that's exactly there), and
+ * cascading from the top left for the rest, made smaller when it's larger than the monitor has room for */
 static void place(Client *c, const XWindowAttributes *wa, const XSizeHints *hints, long supplied)
 {
-	int ax, ay, aw, ah, l, r, t, b;
+	int ax, ay, aw, ah, l, r, t, b, px, py, wx, wy;
 	static int cascade;
-	workarea(&ax, &ay, &aw, &ah);
+	Window rw, cw;
+	unsigned mask;
+	monitor_area(XQueryPointer(dpy, root, &rw, &cw, &px, &py, &wx, &wy, &mask) ? monitor_at(px, py) : 0, &ax, &ay,
+	             &aw, &ah);
 	frame_extents(c, &l, &r, &t, &b);
 	int asked = supplied && (hints->flags & (USPosition | PPosition)) && (wa->x || wa->y);
 	Client *parent = c->transient_for ? find_client(c->transient_for) : NULL;
 	if (parent) {   /* dialogs: centred over their window */
 		c->x = parent->x + (parent->w - c->w) / 2;
 		c->y = parent->y + (parent->h - c->h) / 2;
+		keep_on_screen(&c->x, &c->y, c->w, c->h, c->decorated);
+		return;
 	} else if (asked) {
 		c->x = wa->x;
 		c->y = wa->y;
+		keep_on_screen(&c->x, &c->y, c->w, c->h, c->decorated);
+		return;
 	} else if (small_fry(c)) {
 		int step = TITLE_H + BORDER + 4;
 		c->x = ax + (aw - c->w - l - r) / 2 + l;
@@ -584,6 +597,10 @@ static void place(Client *c, const XWindowAttributes *wa, const XSizeHints *hint
 		}
 	} else {
 		int step = TITLE_H + BORDER + 4;
+		if (c->w + l + r > aw && aw - l - r >= c->minw)   /* (a window that can be resized, and wouldn't fit) */
+			c->w = aw - l - r;
+		if (c->h + t + b > ah && ah - t - b >= c->minh)
+			c->h = ah - t - b;
 		c->x = ax + l + 22 + cascade * step;
 		c->y = ay + t + 22 + cascade * step;
 		if (c->x + c->w + r > ax + aw || c->y + c->h + b > ay + ah) {
@@ -593,7 +610,7 @@ static void place(Client *c, const XWindowAttributes *wa, const XSizeHints *hint
 		}
 		cascade = (cascade + 1) % 8;
 	}
-	keep_on_screen(&c->x, &c->y, c->w, c->h, c->decorated);
+	keep_within(ax, ay, aw, ah, &c->x, &c->y, c->w, c->h, c->decorated);
 }
 
 Client *manage(Window w, const XWindowAttributes *wa)
