@@ -2,6 +2,6 @@
 #ifndef DESKPAD_VERSION_H
 #define DESKPAD_VERSION_H
 
-#define DESKPAD_VERSION "2.0.0"
+#define DESKPAD_VERSION "2.0.1"
 
 #endif
