@@ -253,7 +253,8 @@ static void load(void)
 			free_app(apps[i]);
 	}
 	napps = k;
-	qsort(apps, (size_t)napps, sizeof *apps, by_name);
+	if (napps)   /* (none at all: there's no list to hand qsort) */
+		qsort(apps, (size_t)napps, sizeof *apps, by_name);
 }
 
 int mime_apps(const MimeApp *const **out)
