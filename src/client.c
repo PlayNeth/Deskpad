@@ -632,6 +632,7 @@ Client *manage(Window w, const XWindowAttributes *wa)
 
 	XSetWindowAttributes fa = {0};
 	fa.background_pixel = pixel(C_FACE);
+	fa.bit_gravity = NorthWestGravity;   /* (resized, the frame keeps its picture until it's drawn again: no blink) */
 	fa.event_mask = SubstructureRedirectMask | SubstructureNotifyMask | ButtonPressMask | ButtonReleaseMask |
 	                PointerMotionMask | ExposureMask | LeaveWindowMask;
 	fa.override_redirect = True;
@@ -639,7 +640,7 @@ Client *manage(Window w, const XWindowAttributes *wa)
 	frame_extents(c, &l, &r, &t, &b);
 	c->frame = XCreateWindow(dpy, root, c->x - l, c->y - t, (unsigned)(c->w + l + r), (unsigned)(c->h + t + b), 0,
 	                         CopyFromParent, InputOutput, CopyFromParent,
-	                         CWBackPixel | CWEventMask | CWOverrideRedirect, &fa);
+	                         CWBackPixel | CWBitGravity | CWEventMask | CWOverrideRedirect, &fa);
 	z_top(c);   /* (a new window starts on top of its siblings) */
 	XSetWindowBorderWidth(dpy, w, 0);
 	XAddToSaveSet(dpy, w);
