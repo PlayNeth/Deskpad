@@ -148,7 +148,7 @@ static int open_face(BFont *f, Face *fa, const char *file, int index)
 		return -1;
 	fa->scale = 1;
 	if (FT_IS_SCALABLE(fa->face))
-		FT_Set_Pixel_Sizes(fa->face, 0, (FT_UInt)(f->px + 0.5));
+		FT_Set_Char_Size(fa->face, 0, (FT_F26Dot6)(f->px * 64 + 0.5), 72, 72);   /* (parts of a pixel and all) */
 	else if (fa->face->num_fixed_sizes > 0) {   /* (a bitmap font: its strike nearest above the size, scaled) */
 		int best = 0;
 		for (int i = 1; i < fa->face->num_fixed_sizes; i++) {

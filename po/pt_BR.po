@@ -13053,3 +13053,6 @@ msgstr "Suave"
 
 msgid "Classic"
 msgstr "Clássica"
+
+msgid "Line spacing:"
+msgstr "Entrelinha:"

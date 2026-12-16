@@ -58,8 +58,10 @@ static struct { int on, dragging; long l0, l1; int c0, c1; } sel;
 
 static struct {
 	char family[128];
-	int size, cols, rows, history, text, back, cursor, palette;
-} cfg = {"Monospace", 16, 80, 25, 3000, 7, 0, 0, 0};   /* (Monospace: the system's own choice of one) */
+	int size;      /* (in points, as other terminals and Windows count it: a point is 96/72 of a pixel) */
+	int cols, rows, history, text, back, cursor, palette;
+	int spacing;   /* (the lines' distance, as hundredths of what the font asks) */
+} cfg = {"Monospace", 12, 80, 25, 3000, 7, 0, 0, 0, 100};   /* (Monospace: the system's own choice of one) */
 
 /* the sixteen colours of the console, in ANSI's order: Windows' own, as it later made them so the dark ones can
  * be read on black (2000's navy and maroon can't); then come xterm's 216 and its grays */
@@ -111,13 +113,16 @@ static void load_settings(void)
 	const char *family = config_get(c, "cmd", "font", "");
 	if (*family)
 		snprintf(cfg.family, sizeof cfg.family, "%s", family);
-	cfg.size = within(config_int(c, "cmd", "size", cfg.size), 8, 48);
+	/* (it was kept in pixels, as "size", before it was in points: what's found there is taken over) */
+	int px = config_int(c, "cmd", "size", 0);
+	cfg.size = within(config_int(c, "cmd", "points", px > 0 ? (px * 72 + 48) / 96 : cfg.size), 6, 36);
 	cfg.cols = within(config_int(c, "cmd", "columns", cfg.cols), 20, 400);
 	cfg.rows = within(config_int(c, "cmd", "rows", cfg.rows), 5, 200);
 	cfg.history = within(config_int(c, "cmd", "history", cfg.history), 0, 100000);
 	cfg.text = within(config_int(c, "cmd", "text", cfg.text), 0, 15);
 	cfg.back = within(config_int(c, "cmd", "background", cfg.back), 0, 15);
 	cfg.palette = within(config_int(c, "cmd", "palette", cfg.palette), 0, 1);
+	cfg.spacing = within(config_int(c, "cmd", "line_spacing", cfg.spacing), 100, 150);
 	cfg.cursor = within(config_int(c, "cmd", "cursor", cfg.cursor), 0, 2);
 	config_free(c);
 }
@@ -126,13 +131,15 @@ static void save_settings(void)
 {
 	Config *c = config_load(settings_path());
 	config_set(c, "cmd", "font", cfg.family);
-	config_set_int(c, "cmd", "size", cfg.size);
+	config_set_int(c, "cmd", "points", cfg.size);
+	config_unset(c, "cmd", "size");
 	config_set_int(c, "cmd", "columns", cfg.cols);
 	config_set_int(c, "cmd", "rows", cfg.rows);
 	config_set_int(c, "cmd", "history", cfg.history);
 	config_set_int(c, "cmd", "text", cfg.text);
 	config_set_int(c, "cmd", "background", cfg.back);
 	config_set_int(c, "cmd", "palette", cfg.palette);
+	config_set_int(c, "cmd", "line_spacing", cfg.spacing);
 	config_set_int(c, "cmd", "cursor", cfg.cursor);
 	config_save(c, settings_path());
 	config_free(c);
@@ -141,7 +148,9 @@ static void save_settings(void)
 static void open_font(void)
 {
 	char pat[512];
-	snprintf(pat, sizeof pat, "%s,Monospace,Liberation Mono,DejaVu Sans Mono:pixelsize=%d", cfg.family, cfg.size);
+	/* (the size to a hundredth of a pixel, written without the locale's comma: ten points are 13.33) */
+	int px100 = cfg.size * 9600 / 72;
+	snprintf(pat, sizeof pat, "%s,Monospace:pixelsize=%d.%02d", cfg.family, px100 / 100, px100 % 100);
 	BFont *f = font_open(ui_display(), pat);
 	if (!f)
 		return;
@@ -152,16 +161,16 @@ static void open_font(void)
 	font = f;
 	font_set_light(f, 1);
 	cw = font_width(f, "M", 1);
-	/* (the lines as far apart as the font asks, the room between them shared above and below: a screenful of
-	   text set at the letters' own height is cramped) */
-	ch = font_line_height(f);
+	/* (the lines as far apart as the font asks and a little more, as the setting has it, the room between them
+	   shared above and below: a screenful of text set at the letters' own height is cramped) */
+	ch = (font_line_height(f) * cfg.spacing + 50) / 100;
 	asc = font_ascent(f) + (ch - font_height(f)) / 2;
 	if (cw < 1)
 		cw = 1;
 	if (ch < 1)
 		ch = 1;
 	/* bold text in the family's bold, when it has one that keeps the columns */
-	snprintf(pat, sizeof pat, "%s,Monospace,Liberation Mono,DejaVu Sans Mono:pixelsize=%d:bold", cfg.family, cfg.size);
+	snprintf(pat, sizeof pat, "%s,Monospace:pixelsize=%d.%02d:bold", cfg.family, px100 / 100, px100 % 100);
 	bold = font_open(ui_display(), pat);
 	if (bold) {
 		font_set_light(bold, 1);
@@ -915,10 +924,10 @@ static void resize_window(int cols, int rows)
 /* ----- Properties: the font, the size of the window, the colours ----- */
 
 static UiSheet *sheet;
-static Widget *p_family, *p_size, *p_cols, *p_rows, *p_history, *p_text, *p_back, *p_palette, *p_cursor[3];
+static Widget *p_family, *p_size, *p_spacing, *p_cols, *p_rows, *p_history, *p_text, *p_back, *p_palette, *p_cursor[3];
 static char families[96][128];
 static int nfamilies;
-static const int sizes[] = {10, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32};
+static const int sizes[] = {8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 24};
 
 static int by_name(const void *a, const void *b)
 {
@@ -970,6 +979,7 @@ static void apply(UiWindow *uw)
 	if (p_family->value >= 0 && p_family->value < nfamilies)
 		snprintf(cfg.family, sizeof cfg.family, "%s", families[p_family->value]);
 	cfg.size = sizes[within(p_size->value, 0, (int)(sizeof sizes / sizeof *sizes) - 1)];
+	cfg.spacing = 100 + 10 * within(p_spacing->value, 0, 5);
 	cfg.cols = cols, cfg.rows = rows;
 	cfg.history = number_of(p_history, 0, 100000, cfg.history);   /* (the next window's: this one keeps what it has) */
 	cfg.text = within(p_text->value, 0, 15);
@@ -1030,7 +1040,7 @@ static void properties(void)
 	ON(0, p_size = ui_add(uw, UI_COMBO, x + 96, y + 30, 70, 21, ""));
 	const char *size_names[sizeof sizes / sizeof *sizes];
 	static char size_text[sizeof sizes / sizeof *sizes][8];
-	p_size->value = 5;
+	p_size->value = 4;
 	for (size_t i = 0; i < sizeof sizes / sizeof *sizes; i++) {
 		snprintf(size_text[i], sizeof size_text[i], "%d", sizes[i]);
 		size_names[i] = size_text[i];
@@ -1038,6 +1048,11 @@ static void properties(void)
 			p_size->value = (int)i;
 	}
 	ui_set_items(p_size, size_names, (int)(sizeof sizes / sizeof *sizes));
+	const char *const spacings[6] = {"100%", "110%", "120%", "130%", "140%", "150%"};
+	ON(0, ui_add(uw, UI_LABEL, x + 176, y + 33, w - 176 - 66, 16, _("Line spacing:")));
+	ON(0, p_spacing = ui_add(uw, UI_COMBO, x + w - 62, y + 30, 62, 21, ""));
+	ui_set_items(p_spacing, spacings, 6);
+	p_spacing->value = (cfg.spacing - 100 + 5) / 10;
 	ON(0, ui_add(uw, UI_GROUP, x, y + 66, w, 96, _("Cursor Size")));
 	const char *cursors[3] = {_("Small"), _("Medium"), _("Large")};
 	for (int i = 0; i < 3; i++) {
@@ -1076,7 +1091,8 @@ static void properties(void)
 	ui_set_items(p_palette, sets, 2);
 	p_palette->value = cfg.palette;
 #undef ON
-	p_family->on_change = p_size->on_change = p_cols->on_change = p_rows->on_change = p_history->on_change =
+	p_family->on_change = p_size->on_change = p_spacing->on_change = p_cols->on_change = p_rows->on_change =
+	    p_history->on_change =
 	    p_text->on_change = p_back->on_change = p_palette->on_change = props_changed;
 	ui_show(uw);
 }
