@@ -1,4 +1,4 @@
-/* `xrandr --query`: "NAME connected [primary] WxH+X+Y ..." for each display, then its modes, one a line:
+/* `xrandr --current`: "NAME connected [primary] WxH+X+Y ..." for each display, then its modes, one a line:
  * "   WxH   60.00*+  59.94 ..." (* the current rate, + the preferred one). */
 #include "xrandr.h"
 
@@ -78,7 +78,9 @@ static void add_rates(Output *o, char *line)
 int xrandr_query(Output *outs, int max)
 {
 	int n = 0;
-	FILE *p = popen("xrandr --query 2>/dev/null", "r");
+	/* (--current: what the server knows already. Without it xrandr has every output looked at again, which on some
+	   monitors takes a second or more, and the window waits for it) */
+	FILE *p = popen("xrandr --current 2>/dev/null", "r");
 	if (!p)
 		return 0;
 	char line[1024];
