@@ -307,6 +307,12 @@ static void watch_scan(Fx *f)
 			int ww = wa.width + 2 * wa.border_width, wh = wa.height + 2 * wa.border_width;
 			if (wx + ww <= f->x || wy + wh <= f->y || wx >= f->x + f->uw || wy >= f->y + f->uh)
 				continue;
+			/* (not one far larger than the screen: redirected, the server keeps a picture of all of it, and a
+			   server that can't make one that large doesn't refuse, it crashes, and the whole session with it:
+			   X.Org's 21.1.26 and XLibre's 25.2.4 both. What's behind the shadow over such a window just isn't
+			   refreshed.) */
+			if ((long)ww * wh > 4L * DisplayWidth(d, DefaultScreen(d)) * DisplayHeight(d, DefaultScreen(d)))
+				continue;
 			XserverRegion wreg = XFixesCreateRegionFromWindow(d, w, WindowRegionBounding);
 			XFixesTranslateRegion(d, wreg, wa.x + wa.border_width, wa.y + wa.border_width);
 			XFixesIntersectRegion(d, inter, rem, wreg);
