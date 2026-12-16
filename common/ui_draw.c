@@ -360,14 +360,20 @@ static void draw_widget(UiWindow *uw, Widget *wd, Surface *s)
 	case UI_PROGRESS: {   /* (Windows 2000's: blocks; going round when how much isn't known) */
 		fill(pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
 		bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_THIN_IN);
-		int step = 10, n = (wd->w - 4) / step;
+		/* (as many blocks as begin inside it: the last one is cut where the bar ends, as Windows cuts it, so a full
+		   bar is full to its edge whatever its width) */
+		int step = 10, inside = wd->w - 4, n = inside > 0 ? (inside + step - 1) / step : 0;
 		if (wd->max > 0) {
 			int v = wd->value < 0 ? 0 : wd->value > wd->max ? wd->max : wd->value;
-			for (int i = 0, lit = (int)((long long)n * v / wd->max); i < lit; i++)
-				fill(pm, wd->x + 2 + i * step, wd->y + 2, 8, wd->h - 4, C_SELECT);
+			for (int i = 0, lit = (int)((long long)n * v / wd->max); i < lit; i++) {
+				int bw = inside - i * step < 8 ? inside - i * step : 8;
+				fill(pm, wd->x + 2 + i * step, wd->y + 2, bw, wd->h - 4, C_SELECT);
+			}
 		} else
-			for (int i = 0; i < 5 && n; i++)
-				fill(pm, wd->x + 2 + (wd->value + i) % n * step, wd->y + 2, 8, wd->h - 4, C_SELECT);
+			for (int i = 0; i < 5 && n; i++) {
+				int at = (wd->value + i) % n * step, bw = inside - at < 8 ? inside - at : 8;
+				fill(pm, wd->x + 2 + at, wd->y + 2, bw, wd->h - 4, C_SELECT);
+			}
 		break;
 	}
 	case UI_GROUP: {
