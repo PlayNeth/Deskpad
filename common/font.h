@@ -14,6 +14,12 @@ BFont *font_open_file(Display *dpy, const char *file, int index, int px);
 void font_close(BFont *f);
 int font_ascent(const BFont *f);
 int font_height(const BFont *f);
+/* from one line's baseline to the next as the font would have it: its height and the room it asks for between
+ * lines (text in a window is set closer, at font_height) */
+int font_line_height(const BFont *f);
+/* its letters shaped as drawn, fitted to the pixels up and down only, not snapped to them sideways: a little
+ * heavier and rounder than the interface's text, easier on a screenful of it. Asked for before anything is drawn. */
+void font_set_light(BFont *f, int light);
 /* width in pixels of the first `len` bytes of UTF-8 text (len < 0: all of it) */
 int font_width(BFont *f, const char *s, int len);
 /* draw at baseline y */

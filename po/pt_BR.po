@@ -13044,3 +13044,12 @@ msgstr "WordPad\n\nUm processador de texto para cartas e anotações, parte do D
 
 msgid "The recording stopped before it was told to."
 msgstr "A gravação parou antes da hora."
+
+msgid "Palette:"
+msgstr "Paleta:"
+
+msgid "Soft"
+msgstr "Suave"
+
+msgid "Classic"
+msgstr "Clássica"

@@ -48,7 +48,8 @@ struct BFont {
 	Display *dpy;
 	FT_Library ft;
 	GlyphSet glyphs;
-	int ascent, descent;
+	int ascent, descent, line; /* (line: from one baseline to the next, as the font would have it) */
+	int light;                 /* (hinted lightly: see font_set_light) */
 	double px;
 	FcFontSet *fallback;       /* (fontconfig's list for this font, the best first) */
 	int emoji;                 /* (the color emoji font's index in faces, -1: none, -2: not looked for yet) */
@@ -411,7 +412,8 @@ static int glyph(BFont *f, int face, uint32_t gid)
 	memset(en, 0, sizeof *en);
 	en->key = key;
 	Face *fa = &f->faces[face];
-	FT_Int32 flags = FT_HAS_COLOR(fa->face) ? FT_LOAD_COLOR | FT_LOAD_RENDER : FT_LOAD_RENDER | FT_LOAD_TARGET_NORMAL;
+	FT_Int32 flags = FT_HAS_COLOR(fa->face) ? FT_LOAD_COLOR | FT_LOAD_RENDER
+	                 : FT_LOAD_RENDER | (f->light ? FT_LOAD_TARGET_LIGHT : FT_LOAD_TARGET_NORMAL);
 	if (FT_Load_Glyph(fa->face, gid, flags) == 0) {
 		FT_GlyphSlot g = fa->face->glyph;
 		FT_Bitmap *bm = &g->bitmap;
@@ -743,6 +745,7 @@ BFont *font_open(Display *dpy, const char *pattern)
 	FT_Face face = f->faces[0].face;
 	f->ascent = (int)(face->size->metrics.ascender >> 6);
 	f->descent = (int)(-(face->size->metrics.descender >> 6));
+	f->line = (int)((face->size->metrics.height + 32) >> 6);
 	f->glyphs = XRenderCreateGlyphSet(dpy, XRenderFindStandardFormat(dpy, PictStandardA8));
 	return f;
 }
@@ -779,6 +782,7 @@ BFont *font_open_file(Display *dpy, const char *file, int index, int px)
 	FT_Face face = f->faces[0].face;
 	f->ascent = (int)(face->size->metrics.ascender >> 6);
 	f->descent = (int)(-(face->size->metrics.descender >> 6));
+	f->line = (int)((face->size->metrics.height + 32) >> 6);
 	f->glyphs = XRenderCreateGlyphSet(dpy, XRenderFindStandardFormat(dpy, PictStandardA8));
 	return f;
 }
@@ -815,6 +819,16 @@ int font_ascent(const BFont *f)
 int font_height(const BFont *f)
 {
 	return f->ascent + f->descent;
+}
+
+int font_line_height(const BFont *f)
+{
+	return f->line > f->ascent + f->descent ? f->line : f->ascent + f->descent;
+}
+
+void font_set_light(BFont *f, int light)
+{
+	f->light = light;
 }
 
 int font_width(BFont *f, const char *s, int len)

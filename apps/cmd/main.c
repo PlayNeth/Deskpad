@@ -43,7 +43,7 @@ enum { PAD = 2 };
 static UiWindow *win;
 static Widget *view;
 static Term *term;
-static BFont *font;
+static BFont *font, *bold;         /* (bold: NULL when the family has none of the same width) */
 static int cw, ch, asc;            /* a cell's size, the baseline in it */
 static int master = -1;
 static pid_t child;
@@ -58,15 +58,20 @@ static struct { int on, dragging; long l0, l1; int c0, c1; } sel;
 
 static struct {
 	char family[128];
-	int size, cols, rows, history, text, back, cursor;
-} cfg = {"Monospace", 16, 80, 25, 3000, 7, 0, 0};   /* (Monospace: the system's own choice of one) */
+	int size, cols, rows, history, text, back, cursor, palette;
+} cfg = {"Monospace", 16, 80, 25, 3000, 7, 0, 0, 0};   /* (Monospace: the system's own choice of one) */
 
 /* the sixteen colours of the console, in ANSI's order: Windows' own, as it later made them so the dark ones can
  * be read on black (2000's navy and maroon can't); then come xterm's 216 and its grays */
-static const RGB base16[16] = {
-	{0, 0, 0},       {197, 15, 31},  {19, 161, 14},  {193, 156, 0},   {0, 55, 218},   {136, 23, 152},
-	{58, 150, 221},  {192, 192, 192}, {128, 128, 128}, {231, 72, 86}, {22, 198, 12},  {249, 241, 165},
-	{59, 120, 255},  {180, 0, 158},  {97, 214, 214}, {255, 255, 255}};
+static const RGB palettes[2][16] = {
+	{{0, 0, 0},       {197, 15, 31},  {19, 161, 14},  {193, 156, 0},   {0, 55, 218},   {136, 23, 152},
+	 {58, 150, 221},  {192, 192, 192}, {128, 128, 128}, {231, 72, 86}, {22, 198, 12},  {249, 241, 165},
+	 {59, 120, 255},  {180, 0, 158},  {97, 214, 214}, {255, 255, 255}},
+	/* (a softer set, for long sittings: off-black and off-white, the colours less saturated) */
+	{{24, 24, 24},    {172, 66, 66},  {144, 169, 89}, {244, 191, 117}, {106, 159, 181}, {170, 117, 159},
+	 {117, 181, 170}, {216, 216, 216}, {107, 107, 107}, {197, 85, 85}, {170, 196, 116}, {254, 202, 136},
+	 {130, 184, 200}, {194, 140, 184}, {147, 211, 195}, {248, 248, 248}}};
+#define base16 palettes[cfg.palette]
 
 static RGB colour(uint32_t c, int is_fg)
 {
@@ -112,6 +117,7 @@ static void load_settings(void)
 	cfg.history = within(config_int(c, "cmd", "history", cfg.history), 0, 100000);
 	cfg.text = within(config_int(c, "cmd", "text", cfg.text), 0, 15);
 	cfg.back = within(config_int(c, "cmd", "background", cfg.back), 0, 15);
+	cfg.palette = within(config_int(c, "cmd", "palette", cfg.palette), 0, 1);
 	cfg.cursor = within(config_int(c, "cmd", "cursor", cfg.cursor), 0, 2);
 	config_free(c);
 }
@@ -126,6 +132,7 @@ static void save_settings(void)
 	config_set_int(c, "cmd", "history", cfg.history);
 	config_set_int(c, "cmd", "text", cfg.text);
 	config_set_int(c, "cmd", "background", cfg.back);
+	config_set_int(c, "cmd", "palette", cfg.palette);
 	config_set_int(c, "cmd", "cursor", cfg.cursor);
 	config_save(c, settings_path());
 	config_free(c);
@@ -140,14 +147,29 @@ static void open_font(void)
 		return;
 	if (font)
 		font_close(font);
+	if (bold)
+		font_close(bold);
 	font = f;
+	font_set_light(f, 1);
 	cw = font_width(f, "M", 1);
-	ch = font_height(f);
-	asc = font_ascent(f);
+	/* (the lines as far apart as the font asks, the room between them shared above and below: a screenful of
+	   text set at the letters' own height is cramped) */
+	ch = font_line_height(f);
+	asc = font_ascent(f) + (ch - font_height(f)) / 2;
 	if (cw < 1)
 		cw = 1;
 	if (ch < 1)
 		ch = 1;
+	/* bold text in the family's bold, when it has one that keeps the columns */
+	snprintf(pat, sizeof pat, "%s,Monospace,Liberation Mono,DejaVu Sans Mono:pixelsize=%d:bold", cfg.family, cfg.size);
+	bold = font_open(ui_display(), pat);
+	if (bold) {
+		font_set_light(bold, 1);
+		if (font_width(bold, "M", 1) != cw || font_width(bold, "i", 1) != cw) {
+			font_close(bold);
+			bold = NULL;
+		}
+	}
 }
 
 /* the window's sizes told to the window manager: whole cells, never fewer than a few */
@@ -352,6 +374,69 @@ static int utf8(uint32_t c, char *out)
 	return 4;
 }
 
+/* The characters that draw boxes and blocks (U+2500 to U+259F) are drawn here, not taken from the font: they have to
+ * meet their neighbours at the cell's edges whatever the font and however far apart the lines are set, or a frame
+ * comes out as dashes. For each of U+2500..257F its four arms, two bits each (left, right, up, down: 0 none,
+ * 1 light, 2 heavy; a double line is drawn light, the diagonals are left to the font). */
+static const unsigned char box_arms[128] = {
+	0x05, 0x0a, 0x50, 0xa0, 0x05, 0x0a, 0x50, 0xa0, 0x05, 0x0a, 0x50, 0xa0, 0x44, 0x48, 0x84, 0x88,
+	0x41, 0x42, 0x81, 0x82, 0x14, 0x18, 0x24, 0x28, 0x11, 0x12, 0x21, 0x22, 0x54, 0x58, 0x64, 0x94,
+	0xa4, 0x68, 0x98, 0xa8, 0x51, 0x52, 0x61, 0x91, 0xa1, 0x62, 0x92, 0xa2, 0x45, 0x46, 0x49, 0x4a,
+	0x85, 0x86, 0x89, 0x8a, 0x15, 0x16, 0x19, 0x1a, 0x25, 0x26, 0x29, 0x2a, 0x55, 0x56, 0x59, 0x5a,
+	0x65, 0x95, 0xa5, 0x66, 0x69, 0x96, 0x99, 0x6a, 0x9a, 0xa6, 0xa9, 0xaa, 0x05, 0x0a, 0x50, 0xa0,
+	0x05, 0x50, 0x44, 0x44, 0x44, 0x41, 0x41, 0x41, 0x14, 0x14, 0x14, 0x11, 0x11, 0x11, 0x54, 0x54,
+	0x54, 0x51, 0x51, 0x51, 0x45, 0x45, 0x45, 0x15, 0x15, 0x15, 0x55, 0x55, 0x55, 0x44, 0x41, 0x11,
+	0x14, 0x00, 0x00, 0x00, 0x01, 0x10, 0x04, 0x40, 0x02, 0x20, 0x08, 0x80, 0x09, 0x90, 0x06, 0x60,
+};
+
+/* 1 when the character was drawn */
+static int draw_box(Pixmap pm, uint32_t c, int x, int y, RGB ink)
+{
+	if (c >= 0x2500 && c < 0x2580) {
+		int a = box_arms[c - 0x2500], light = (cw + 4) / 8 > 0 ? (cw + 4) / 8 : 1;
+		if (!a)
+			return 0;
+		int cx = x + cw / 2, cy = y + ch / 2;
+		for (int arm = 0; arm < 4; arm++) {
+			int wt = a >> (arm * 2) & 3, t = wt == 2 ? light * 2 + 1 : light;
+			if (!wt)
+				continue;
+			int lo = -(t / 2);   /* (each arm from the edge to just past the middle, so corners close) */
+			if (arm == 0)
+				fill(pm, x, cy + lo, cx - x + t + lo, t, ink);
+			else if (arm == 1)
+				fill(pm, cx + lo, cy + lo, x + cw - cx - lo, t, ink);
+			else if (arm == 2)
+				fill(pm, cx + lo, y, t, cy - y + t + lo, ink);
+			else
+				fill(pm, cx + lo, cy + lo, t, y + ch - cy - lo, ink);
+		}
+		return 1;
+	}
+	if (c == 0x2580)   /* the upper half; then the lower eighths, the whole, the left eighths, the right half */
+		fill(pm, x, y, cw, ch / 2, ink);
+	else if (c >= 0x2581 && c <= 0x2588)
+		fill(pm, x, y + ch - ch * (int)(c - 0x2580) / 8, cw, ch * (int)(c - 0x2580) / 8, ink);
+	else if (c >= 0x2589 && c <= 0x258f)
+		fill(pm, x, y, cw * (int)(0x2590 - c) / 8, ch, ink);
+	else if (c == 0x2590)
+		fill(pm, x + cw / 2, y, cw - cw / 2, ch, ink);
+	else if (c == 0x2594)
+		fill(pm, x, y, cw, ch / 8 > 0 ? ch / 8 : 1, ink);
+	else if (c == 0x2595)
+		fill(pm, x + cw - (cw / 8 > 0 ? cw / 8 : 1), y, cw / 8 > 0 ? cw / 8 : 1, ch, ink);
+	else if (c >= 0x2596 && c <= 0x259f) {
+		/* (the quarters: 1 upper left, 2 upper right, 4 lower left, 8 lower right) */
+		static const unsigned char quarters[10] = {4, 8, 1, 13, 9, 7, 11, 2, 6, 14};
+		int q = quarters[c - 0x2596], hw = cw / 2, hh = ch / 2;
+		for (int i = 0; i < 4; i++)
+			if (q >> i & 1)
+				fill(pm, x + (i & 1 ? hw : 0), y + (i & 2 ? hh : 0), i & 1 ? cw - hw : hw, i & 2 ? ch - hh : hh, ink);
+	} else
+		return 0;
+	return 1;
+}
+
 /* how a cell is drawn: its colours, with reverse, the selection and bold (which is brightness here) seen to */
 static void cell_colours(const Cell *c, int picked, RGB *fg, RGB *bg)
 {
@@ -436,7 +521,8 @@ static void draw(Widget *w, Surface *s)
 				}
 			} else
 				len = utf8(c->c, run), x1 = x + 1;
-			font_draw(font, s, w->x + PAD + x * cw, y + asc, fg, run, len);
+			if (!(c->c >= 0x2500 && c->c < 0x25a0 && draw_box(s->pm, c->c, w->x + PAD + x * cw, y, fg)))
+				font_draw((c->attr & A_BOLD) && bold ? bold : font, s, w->x + PAD + x * cw, y + asc, fg, run, len);
 			if (c->attr & A_UNDER)
 				line(s->pm, w->x + PAD + x * cw, y + asc + 1, w->x + PAD + x1 * cw - 1, y + asc + 1, fg);
 			if (c->attr & A_STRIKE)
@@ -829,7 +915,7 @@ static void resize_window(int cols, int rows)
 /* ----- Properties: the font, the size of the window, the colours ----- */
 
 static UiSheet *sheet;
-static Widget *p_family, *p_size, *p_cols, *p_rows, *p_history, *p_text, *p_back, *p_cursor[3];
+static Widget *p_family, *p_size, *p_cols, *p_rows, *p_history, *p_text, *p_back, *p_palette, *p_cursor[3];
 static char families[96][128];
 static int nfamilies;
 static const int sizes[] = {10, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32};
@@ -888,6 +974,7 @@ static void apply(UiWindow *uw)
 	cfg.history = number_of(p_history, 0, 100000, cfg.history);   /* (the next window's: this one keeps what it has) */
 	cfg.text = within(p_text->value, 0, 15);
 	cfg.back = within(p_back->value, 0, 15);
+	cfg.palette = within(p_palette->value, 0, 1);
 	cfg.cursor = p_cursor[2]->value ? 2 : p_cursor[1]->value ? 1 : 0;
 	save_settings();
 	open_font();
@@ -983,9 +1070,14 @@ static void properties(void)
 	ON(2, p_back = ui_add(uw, UI_COMBO, x + 136, y + 30, 150, 21, ""));
 	ui_set_items(p_back, colours, 16);
 	p_back->value = cfg.back;
+	const char *sets[2] = {_("Classic"), _("Soft")};   /* (what those sixteen names are shown as) */
+	ON(2, ui_add(uw, UI_LABEL, x, y + 63, 130, 16, _("Palette:")));
+	ON(2, p_palette = ui_add(uw, UI_COMBO, x + 136, y + 60, 150, 21, ""));
+	ui_set_items(p_palette, sets, 2);
+	p_palette->value = cfg.palette;
 #undef ON
 	p_family->on_change = p_size->on_change = p_cols->on_change = p_rows->on_change = p_history->on_change =
-	    p_text->on_change = p_back->on_change = props_changed;
+	    p_text->on_change = p_back->on_change = p_palette->on_change = props_changed;
 	ui_show(uw);
 }
 
