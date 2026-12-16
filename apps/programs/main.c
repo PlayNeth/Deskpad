@@ -32,6 +32,7 @@ static Widget *inst_l, *sort_l, *sort_c, *apps_only, *inst_total;
 static PkgList found;
 static Group *groups;
 static int ngroups;
+static int groups_stale = 1;   /* (asked of pacman when they're first looked at, not as the window opens) */
 static Rows *found_rows, *group_rows;
 static Widget *find_l, *find_e, *find_b, *aur_c, *groups_l, *group_sum, *group_b, *asort_l, *asort_c;
 static Job *search_job;
@@ -416,9 +417,18 @@ static void reload_installed(void)
 		found.v[i].explicit_ = have && have->explicit_;
 		found.v[i].installed_on = have ? have->installed_on : 0;
 	}
+	groups_stale = 1;
+	ui_redraw(win);
+}
+
+/* the groups and how much of each is installed: three questions to pacman, put off until the list is shown */
+static void need_groups(void)
+{
+	if (!groups_stale)
+		return;
+	groups_stale = 0;
 	free(groups);
 	ngroups = pkgdb_groups(&groups);
-	ui_redraw(win);
 }
 
 /* ---------- Add New Programs ---------- */
@@ -669,6 +679,8 @@ static void aur_toggled(Widget *w)
 /* the groups: a box filled (all of it installed), half (some) or empty, the name, how many it has */
 static int group_count(void)
 {
+	if (page == P_ADD)   /* (asked for the list's sake when it isn't shown, too: answered then with what's known) */
+		need_groups();
 	return ngroups;
 }
 
@@ -680,6 +692,8 @@ static int group_height(int i, int sel)
 
 static void group_draw(Surface *s, int i, int sel, int x, int y, int w, int h)
 {
+	if (i < 0 || i >= ngroups)
+		return;
 	const Group *g = &groups[i];
 	RGB ink = sel ? C_SELTEXT : C_TEXT;
 	int bx = x + 4, by = y + (h - 11) / 2;
@@ -701,6 +715,7 @@ static void group_draw(Surface *s, int i, int sel, int x, int y, int w, int h)
 static void group_summary(void)
 {
 	int gi = rows_selected(group_rows);
+	need_groups();
 	if (gi < 0 || gi >= ngroups) {
 		ui_set_text(group_sum, _("Choose a group to see its packages."));
 		group_b->disabled = 1;
@@ -732,6 +747,9 @@ static void group_changed(int i)
 		rows_reset(group_rows);
 		return;
 	}
+	need_groups();
+	if (i < 0 || i >= ngroups)
+		return;
 	pkgs_free(&found);
 	snprintf(found_group, sizeof found_group, "%s", groups[i].name);
 	pkgdb_group_members(groups[i].name, &found);
@@ -752,12 +770,14 @@ static void group_installed(int ok)
 {
 	(void)ok;
 	reload_installed();
-	if (*found_group)
+	if (*found_group) {
+		need_groups();
 		for (int i = 0; i < ngroups; i++)
 			if (!strcmp(groups[i].name, found_group)) {
 				rows_select(group_rows, i);
 				break;
 			}
+	}
 }
 
 static void group_install(Widget *w)
