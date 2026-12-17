@@ -539,9 +539,24 @@ static int read_identities(sd_bus_message *m, Req *r)
 	return 1;
 }
 
+/* from polkitd itself (the system bus's rules say so too, but nothing else here may ask or cancel) */
+static int from_polkit(sd_bus_message *m)
+{
+	const char *sender = sd_bus_message_get_sender(m), *owner = NULL;
+	sd_bus_message *r = NULL;
+	int ok = sender &&
+	         sd_bus_call_method(sd_bus_message_get_bus(m), "org.freedesktop.DBus", "/org/freedesktop/DBus",
+	                            "org.freedesktop.DBus", "GetNameOwner", NULL, &r, "s", AUTH) >= 0 &&
+	         sd_bus_message_read(r, "s", &owner) > 0 && !strcmp(owner, sender);
+	sd_bus_message_unref(r);
+	return ok;
+}
+
 static int m_begin(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
 	(void)ud;
+	if (!from_polkit(m))
+		return sd_bus_error_set(err, SD_BUS_ERROR_ACCESS_DENIED, "Only polkit may ask");
 	const char *action, *message, *icon, *cookie;
 	Req *r = calloc(1, sizeof *r);
 	if (!r)
@@ -582,7 +597,9 @@ static int m_begin(sd_bus_message *m, void *ud, sd_bus_error *err)
 
 static int m_cancel(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
-	(void)ud, (void)err;
+	(void)ud;
+	if (!from_polkit(m))
+		return sd_bus_error_set(err, SD_BUS_ERROR_ACCESS_DENIED, "Only polkit may cancel");
 	const char *cookie;
 	int k = sd_bus_message_read(m, "s", &cookie);
 	if (k < 0)
