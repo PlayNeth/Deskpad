@@ -336,8 +336,13 @@ static UiWindow *ask_win;
 static char ask_type[16];
 static int ask_fields;
 
-static void ask_drop(void)
+/* the question goes; answered (cancelled) when iwd still waits for it: a new one came instead */
+static void ask_drop(int answer)
 {
+	if (asking && answer) {
+		sd_bus_reply_method_errorf(asking, AGENT_IFACE ".Error.Canceled", "Canceled");
+		bus_kick();
+	}
 	sd_bus_message_unref(asking);
 	asking = NULL;
 	if (ask_win) {
@@ -399,7 +404,7 @@ static int ask(sd_bus_message *m, int what)
 		return refused(m);
 	if (what == 3 ? sd_bus_message_read(m, "os", &path, &user) < 0 : sd_bus_message_read(m, "o", &path) < 0)
 		return -EINVAL;
-	ask_drop();   /* (one question at a time: a new one's what iwd waits for now) */
+	ask_drop(1);   /* (one question at a time: a new one's what iwd waits for now) */
 	char raw[64] = "", name[SSID_SHOWN];
 	const Obj *n = obj(path, "Network");   /* (as last read; one just found, as a hidden one: asked for) */
 	if (n) {
@@ -453,7 +458,7 @@ static int m_release(sd_bus_message *m, void *ud, sd_bus_error *e)
 	(void)ud, (void)e;
 	if (!from_daemon(m, IWD))
 		return refused(m);
-	ask_drop();
+	ask_drop(0);
 	return sd_bus_reply_method_return(m, "");
 }
 
@@ -462,7 +467,7 @@ static int m_cancel(sd_bus_message *m, void *ud, sd_bus_error *e)
 	(void)ud, (void)e;
 	if (!from_daemon(m, IWD))
 		return refused(m);
-	ask_drop();   /* (iwd gave up waiting: the question's gone, unanswered) */
+	ask_drop(0);   /* (iwd gave up waiting: the question's gone, unanswered) */
 	return sd_bus_reply_method_return(m, "");
 }
 
