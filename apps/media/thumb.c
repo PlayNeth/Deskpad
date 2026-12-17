@@ -15,8 +15,18 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <unistd.h>
+
+/* the demuxers a thumbnail is read with: films' and pictures' (no playlists, no concat lists, nothing that
+   opens another file or an address) */
+static const char demuxers[] =
+    "matroska,mov,mp4,avi,flv,mpegts,mpeg,mpegvideo,asf,ogg,nut,rm,ivf,dv,mxf,wtv,obu,av1,h264,hevc,vvc,m4v,vc1,"
+    "mjpeg,yuv4mpegpipe,image2,gif,apng,ico,jpegxl_anim,bmp_pipe,dds_pipe,dpx_pipe,exr_pipe,gif_pipe,hdr_pipe,"
+    "j2k_pipe,jpeg_pipe,jpegls_pipe,jpegxl_pipe,pam_pipe,pbm_pipe,pcx_pipe,pfm_pipe,pgm_pipe,phm_pipe,photocd_pipe,"
+    "png_pipe,ppm_pipe,psd_pipe,qoi_pipe,sgi_pipe,sunrast_pipe,svg_pipe,tiff_pipe,webp_pipe,xbm_pipe,xpm_pipe,"
+    "xwd_pipe";
 
 static int hexval(int c)
 {
@@ -204,6 +214,13 @@ int thumb_main(int argc, char **argv)
 		return 2;
 	}
 	av_log_set_level(AV_LOG_QUIET);
+	/* (a file only being looked at in a folder: a bomb gets 2 GB and 10 s of the processor, then it's stopped) */
+	struct rlimit cpu = {10, 11};
+	setrlimit(RLIMIT_CPU, &cpu);
+#ifndef __SANITIZE_ADDRESS__   /* (AddressSanitizer's own shadow memory is far more than that) */
+	struct rlimit mem = {2048UL << 20, 2048UL << 20};
+	setrlimit(RLIMIT_AS, &mem);
+#endif
 	char path[4096], uri[12288];
 	uri_to_path(argv[0], path, sizeof path);
 	int size = argc > 2 ? atoi(argv[2]) : 128;
@@ -213,7 +230,13 @@ int thumb_main(int argc, char **argv)
 		return 1;
 	path_to_uri(path, uri, sizeof uri);
 	AVFormatContext *fmt = NULL;
-	if (avformat_open_input(&fmt, path, NULL, NULL) < 0 || avformat_find_stream_info(fmt, NULL) < 0) {
+	AVDictionary *opt = NULL;
+	av_dict_set(&opt, "protocol_whitelist", "file", 0);
+	av_dict_set(&opt, "format_whitelist", demuxers, 0);
+	av_dict_set(&opt, "pattern_type", "none", 0);   /* (image2: this file, not a numbered run of others) */
+	int bad = avformat_open_input(&fmt, path, NULL, &opt) < 0;
+	av_dict_free(&opt);
+	if (bad || avformat_find_stream_info(fmt, NULL) < 0) {
 		avformat_close_input(&fmt);
 		return 1;
 	}
@@ -230,6 +253,8 @@ int thumb_main(int argc, char **argv)
 	AVStream *s = fmt->streams[si];
 	const AVCodec *codec = avcodec_find_decoder(s->codecpar->codec_id);
 	AVCodecContext *c = codec ? avcodec_alloc_context3(codec) : NULL;
+	if (c)
+		c->thread_count = 2;   /* (one frame: each thread more is only more memory) */
 	if (!c || avcodec_parameters_to_context(c, s->codecpar) < 0 || avcodec_open2(c, codec, NULL) < 0) {
 		avcodec_free_context(&c);
 		avformat_close_input(&fmt);

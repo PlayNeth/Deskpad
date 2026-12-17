@@ -22,6 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/vfs.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -29,6 +30,7 @@
 #define PX 96          /* (the view's frames) */
 #define WORKERS 2
 #define MAX_SIDE 1024  /* (a cached thumbnail bigger than this isn't one) */
+#define FAR_MAX (256LL << 20)   /* (a file bigger than this on a network share or a removable disk: not read for one) */
 #define KEEP 400       /* thumbnails kept on the X server (36 KB each) besides the folder's on show: the least lately
                           shown go first */
 
@@ -217,6 +219,36 @@ static void write_failure(const char *file, const char *uri, long long mtime)
 		unlink(tmp);
 }
 
+/* on a network share, or on a disk that can be taken out: slow to read, and not the user's own */
+static int far_away(const char *path)
+{
+	static const char *const removable[] = {"/run/media/", "/media/", "/mnt/"};
+	for (size_t i = 0; i < sizeof removable / sizeof *removable; i++)
+		if (!strncmp(path, removable[i], strlen(removable[i])))
+			return 1;
+	struct statfs fs;
+	if (statfs(path, &fs) != 0)
+		return 1;
+	switch ((unsigned long)fs.f_type) {
+	case 0x6969:       /* NFS */
+	case 0xff534d42:   /* CIFS */
+	case 0xfe534d42:   /* SMB2 */
+	case 0x517b:       /* SMB */
+	case 0x65735546:   /* FUSE (sshfs, phones, gvfs) */
+	case 0x01021997:   /* 9P */
+	case 0x00c36400:   /* Ceph */
+	case 0x5346414f:   /* AFS */
+	case 0x4d44:       /* FAT */
+	case 0x2011bab0:   /* exFAT */
+	case 0x5346544e:   /* NTFS */
+	case 0x7366746e:   /* NTFS3 */
+	case 0x9660:       /* ISO 9660 */
+	case 0x15013346:   /* UDF */
+		return 1;
+	}
+	return 0;
+}
+
 /* deskpad-media --thumbnail, given 15 seconds (a film on a slow disk, say) */
 static int make_thumb(const char *path, const char *out)
 {
@@ -227,6 +259,7 @@ static int make_thumb(const char *path, const char *out)
 	posix_spawn_file_actions_addopen(&fa, 0, "/dev/null", O_RDONLY, 0);
 	posix_spawn_file_actions_addopen(&fa, 1, "/dev/null", O_WRONLY, 0);
 	posix_spawn_file_actions_addopen(&fa, 2, "/dev/null", O_WRONLY, 0);
+	posix_spawn_file_actions_addclosefrom_np(&fa, 3);   /* (nothing of Explorer's but those) */
 	pid_t pid;
 	int r = posix_spawnp(&pid, argv[0], &fa, NULL, argv, environ);
 	posix_spawn_file_actions_destroy(&fa);
@@ -361,6 +394,9 @@ static void work(Job *j)
 			free(f);
 			return;
 		}
+		struct stat st;
+		if (stat(j->path, &st) != 0 || (st.st_size > FAR_MAX && far_away(j->path)))
+			return;
 		char dir[4200], tmp[4300];
 		snprintf(dir, sizeof dir, "%s/normal", cache_dir);
 		mkdirs(dir);
