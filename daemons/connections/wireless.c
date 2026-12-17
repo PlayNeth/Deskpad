@@ -40,6 +40,8 @@ static int activated(sd_bus_message *m, void *ud, sd_bus_error *err)
 		sd_bus_message_read(m, "oo", &created, &a);
 	else
 		sd_bus_message_read(m, "o", &a);
+	if (created)
+		agent_user_connects(created);
 	pending_start(a, created, NULL);
 	return 0;
 }
@@ -47,6 +49,7 @@ static int activated(sd_bus_message *m, void *ud, sd_bus_error *err)
 static void activate_saved(const char *conn, const char *dev, const char *ap)
 {
 	sd_bus *b = bus_system();
+	agent_user_connects(conn);
 	if (b && sd_bus_call_method_async(b, NULL, NM, NM_PATH, NM, "ActivateConnection", activated, NULL, "ooo", conn, dev,
 	                                  ap) >= 0)
 		bus_kick();

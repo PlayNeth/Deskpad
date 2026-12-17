@@ -6,8 +6,9 @@
  * DeleteSecrets have nothing to do.
  * A wireless network's key said to be wrong is often right: after a suspend, or with a weak signal, the
  * connection fails before the key's been checked, and NetworkManager takes it for a wrong one. So the first time
- * in a while, the key it keeps is given back to try again, without asking; only if that fails too is the key
- * asked for. */
+ * in a while, the key it keeps is given back to try again: without asking when the user has just started that
+ * connection here, else in the dialog's box, given only on Connect. If that fails too, the key is asked for.
+ * The agent answers NetworkManager alone. */
 #define _GNU_SOURCE
 #include "conn.h"
 
@@ -41,10 +42,37 @@ typedef struct {
 	int nfixed;
 	UiWindow *win;
 	sd_bus_slot *fetch;   /* (the kept key being fetched, to try it again) */
-	char title[96], intro[500];
+	char title[96], intro[500], what[200];
+	char prefill[256];    /* (the kept key, in the dialog's box: given only if the user says Connect) */
 } Ask;
 
 static Ask *asking;
+
+/* ---------- who's asking ---------- */
+
+/* whether a call comes from that daemon itself (its unique name: kept, and asked for again when it isn't the
+   caller's, as after the daemon started again); the agents answer no one else */
+int from_daemon(sd_bus_message *m, const char *name)
+{
+	static struct { const char *name; char owner[64]; } known[] = {
+	    {NM, ""}, {"net.connman.iwd", ""}, {"org.bluez", ""}};
+	const char *sender = sd_bus_message_get_sender(m), *u = NULL;
+	sd_bus *b = bus_system();
+	for (size_t i = 0; sender && b && i < sizeof known / sizeof *known; i++) {
+		if (strcmp(known[i].name, name))
+			continue;
+		if (strcmp(known[i].owner, sender)) {
+			sd_bus_creds *c = NULL;
+			known[i].owner[0] = 0;
+			if (sd_bus_get_name_creds(b, name, SD_BUS_CREDS_UNIQUE_NAME, &c) >= 0 &&
+			    sd_bus_creds_get_unique_name(c, &u) >= 0)
+				snprintf(known[i].owner, sizeof known[i].owner, "%s", u);
+			sd_bus_creds_unref(c);
+		}
+		return !strcmp(known[i].owner, sender);
+	}
+	return 0;
+}
 
 static void finish(Ask *a)
 {
@@ -120,8 +148,9 @@ static void form_cancelled(void *arg)
 
 static void ask(Ask *a, const char *title, const char *intro)
 {
+	const char *values[FORM_MAX] = {a->prefill};
 	FormSpec spec = {.title = title, .intro = intro, .intro_h = 44, .n = a->n, .width = 380, .show = 1,
-	                 .ok = _("Connect"), .cancelled = form_cancelled};
+	                 .values = values, .ok = _("Connect"), .cancelled = form_cancelled};
 	unsigned secret = 0;
 	for (int i = 0; i < a->n; i++) {
 		spec.labels[i] = a->labels[i];
@@ -130,6 +159,7 @@ static void ask(Ask *a, const char *title, const char *intro)
 	spec.secret = secret;
 	asking = a;
 	a->win = form_open(NULL, &spec, answered, a);
+	explicit_bzero(a->prefill, sizeof a->prefill);   /* (the box has it now) */
 	if (!a->win)
 		reply_error(a, ERR_NO_SECRETS, "No dialog");
 }
@@ -137,6 +167,15 @@ static void ask(Ask *a, const char *title, const char *intro)
 /* ---------- a wireless key said to be wrong: the kept one tried again first ---------- */
 
 #define RETRY_EVERY 300   /* (seconds: once in this long a connection's kept key is tried again) */
+#define CHOSEN_FOR 120    /* (seconds: a connection the user started here is still the one being made) */
+
+static struct { char path[128]; time_t at; } chosen;
+
+void agent_user_connects(const char *conn_path)
+{
+	snprintf(chosen.path, sizeof chosen.path, "%s", conn_path ? conn_path : "");
+	chosen.at = time(NULL);
+}
 
 /* whether this connection's key was tried again lately (if not: it's being now) */
 static int retried_lately(const char *path)
@@ -165,7 +204,8 @@ static int kept_key(sd_bus_message *m, void *arg, sd_bus_error *err)
 	Ask *a = arg;
 	NmConn *c = sd_bus_message_is_method_error(m, NULL) ? NULL : nmc_read(m);
 	const char *key = c ? nmc_str(c, a->setting, a->keys[0], "") : "";
-	if (*key) {
+	/* (given back unasked only to the connection the user just started here; else it waits in the dialog) */
+	if (*key && !strcmp(chosen.path, a->path) && time(NULL) - chosen.at < CHOSEN_FOR) {
 		char v[FORM_MAX][256];
 		snprintf(v[0], sizeof v[0], "%s", key);
 		nmc_free(c);
@@ -173,8 +213,14 @@ static int kept_key(sd_bus_message *m, void *arg, sd_bus_error *err)
 		explicit_bzero(v, sizeof v);
 		return 0;
 	}
+	if (*key) {
+		snprintf(a->prefill, sizeof a->prefill, "%s", key);
+		snprintf(a->intro, sizeof a->intro,
+		         _("The network key for %s wasn't accepted. Click Connect to try the saved key again, or type it again."),
+		         a->what);
+	}
 	nmc_free(c);
-	ask(a, a->title, a->intro);   /* (none kept: NetworkManager's asking for the one only the user has) */
+	ask(a, a->title, a->intro);   /* (none kept, or the user's to give: asked) */
 	return 0;
 }
 
@@ -411,9 +457,17 @@ static void ask_vpn(Ask *a, const NmConn *c, char **hints, int nhints, int flags
 
 /* ---------- the requests ---------- */
 
+/* a call that isn't NetworkManager's */
+static int refused(sd_bus_message *m)
+{
+	return sd_bus_reply_method_errorf(m, SD_BUS_ERROR_ACCESS_DENIED, "Only NetworkManager asks this agent");
+}
+
 static int get_secrets(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
 	(void)ud, (void)err;
+	if (!from_daemon(m, NM))
+		return refused(m);
 	NmConn *c = nmc_read(m);
 	const char *path = NULL, *setting = NULL;
 	char **hints = NULL;
@@ -464,6 +518,7 @@ static int get_secrets(sd_bus_message *m, void *ud, sd_bus_error *err)
 		snprintf(a->intro, sizeof a->intro, flags & F_REQUEST_NEW ? _("The network key for %s wasn't accepted. Type it again.")
 		                                                          : _("The network %s needs a network key (a password)."), what);
 		snprintf(a->title, sizeof a->title, "%s", _("Wireless Network Connection"));
+		snprintf(a->what, sizeof a->what, "%s", what);
 		retry_or_ask(a, (int)flags);
 	} else if (!strcmp(setting, "802-1x")) {
 		char eap[2][256];
@@ -506,6 +561,8 @@ out:
 static int cancel_get(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
 	(void)ud, (void)err;
+	if (!from_daemon(m, NM))
+		return refused(m);
 	const char *path = NULL, *setting = NULL;
 	sd_bus_message_read(m, "os", &path, &setting);
 	if (asking && path && setting && !strcmp(asking->path, path) && !strcmp(asking->setting, setting)) {
@@ -527,6 +584,8 @@ static int cancel_get(sd_bus_message *m, void *ud, sd_bus_error *err)
 static int nothing(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
 	(void)ud, (void)err;
+	if (!from_daemon(m, NM))
+		return refused(m);
 	return sd_bus_reply_method_return(m, "");
 }
 

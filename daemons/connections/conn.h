@@ -115,6 +115,9 @@ void listed_refresh(ListEd *le);   /* (its items changed) */
 
 /* ---- agent.c: NetworkManager's secret agent (asks for the passwords it needs when connecting) ---- */
 void agent_start(void);
+/* (the call comes from that daemon: NetworkManager, iwd, BlueZ; the agents answer it alone) */
+int from_daemon(sd_bus_message *m, const char *name);
+void agent_user_connects(const char *conn_path);   /* (the user connects to it here: its kept key may be tried again) */
 
 /* ---- wgkey.c: WireGuard's keys (base64; out: 45 bytes); 0 when it worked ---- */
 int wg_new_private_key(char out[45]);

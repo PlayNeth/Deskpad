@@ -391,15 +391,25 @@ static int ask(sd_bus_message *m, const char *text, int edit, int numeric)
 	return 1;   /* (replied to later) */
 }
 
+/* a call that isn't BlueZ's */
+static int refused(sd_bus_message *m)
+{
+	return sd_bus_reply_method_errorf(m, SD_BUS_ERROR_ACCESS_DENIED, "Only BlueZ asks this agent");
+}
+
 static int a_release(sd_bus_message *m, void *ud, sd_bus_error *e)
 {
 	(void)ud, (void)e;
+	if (!from_daemon(m, BLUEZ))
+		return refused(m);
 	return sd_bus_reply_method_return(m, "");
 }
 
 static int a_pin(sd_bus_message *m, void *ud, sd_bus_error *e)
 {
 	(void)ud, (void)e;
+	if (!from_daemon(m, BLUEZ))
+		return refused(m);
 	const char *dev;
 	sd_bus_message_read(m, "o", &dev);
 	char t[300];
@@ -410,6 +420,8 @@ static int a_pin(sd_bus_message *m, void *ud, sd_bus_error *e)
 static int a_passkey(sd_bus_message *m, void *ud, sd_bus_error *e)
 {
 	(void)ud, (void)e;
+	if (!from_daemon(m, BLUEZ))
+		return refused(m);
 	const char *dev;
 	sd_bus_message_read(m, "o", &dev);
 	char t[300];
@@ -420,6 +432,8 @@ static int a_passkey(sd_bus_message *m, void *ud, sd_bus_error *e)
 static int a_show_pin(sd_bus_message *m, void *ud, sd_bus_error *e)
 {
 	(void)ud, (void)e;
+	if (!from_daemon(m, BLUEZ))
+		return refused(m);
 	const char *dev, *pin;
 	sd_bus_message_read(m, "os", &dev, &pin);
 	char t[300];
@@ -431,6 +445,8 @@ static int a_show_pin(sd_bus_message *m, void *ud, sd_bus_error *e)
 static int a_show_passkey(sd_bus_message *m, void *ud, sd_bus_error *e)
 {
 	(void)ud, (void)e;
+	if (!from_daemon(m, BLUEZ))
+		return refused(m);
 	const char *dev;
 	uint32_t key;
 	uint16_t entered;
@@ -446,6 +462,8 @@ static int a_show_passkey(sd_bus_message *m, void *ud, sd_bus_error *e)
 static int a_confirm(sd_bus_message *m, void *ud, sd_bus_error *e)
 {
 	(void)ud, (void)e;
+	if (!from_daemon(m, BLUEZ))
+		return refused(m);
 	const char *dev;
 	uint32_t key;
 	sd_bus_message_read(m, "ou", &dev, &key);
@@ -457,6 +475,8 @@ static int a_confirm(sd_bus_message *m, void *ud, sd_bus_error *e)
 static int a_authorize(sd_bus_message *m, void *ud, sd_bus_error *e)
 {
 	(void)ud, (void)e;
+	if (!from_daemon(m, BLUEZ))
+		return refused(m);
 	const char *dev;
 	sd_bus_message_read(m, "o", &dev);
 	char t[300];
@@ -467,6 +487,8 @@ static int a_authorize(sd_bus_message *m, void *ud, sd_bus_error *e)
 static int a_service(sd_bus_message *m, void *ud, sd_bus_error *e)
 {
 	(void)ud, (void)e;
+	if (!from_daemon(m, BLUEZ))
+		return refused(m);
 	const char *dev, *uuid;
 	sd_bus_message_read(m, "os", &dev, &uuid);
 	for (int i = 0; i < nbdevs; i++)   /* (a paired device's: yes; another's: asked) */
@@ -480,6 +502,8 @@ static int a_service(sd_bus_message *m, void *ud, sd_bus_error *e)
 static int a_cancel(sd_bus_message *m, void *ud, sd_bus_error *e)
 {
 	(void)ud, (void)e;
+	if (!from_daemon(m, BLUEZ))
+		return refused(m);
 	if (asking) {
 		sd_bus_message_unref(asking);
 		asking = NULL;

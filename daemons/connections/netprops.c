@@ -194,9 +194,11 @@ static void save_done(const char *error, const char *path, void *arg)
 			snprintf(p->c->path, sizeof p->c->path, "%s", path);
 		if (s->nports)
 			ports_sync(s);
-		if (s->activate && path)
+		if (s->activate && path) {
+			agent_user_connects(path);
 			bus_call_async(NM, NM_PATH, NM, "ActivateConnection", NULL, NULL, "ooo", path, *s->dev ? s->dev : "/",
 			               *s->ap ? s->ap : "/");
+		}
 		if (p && s->close)
 			ui_close(p->sh->win);
 		else if (p) {

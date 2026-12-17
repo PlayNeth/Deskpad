@@ -683,6 +683,7 @@ static void repair_clicked(Widget *w)
 	char conn[128];
 	if (!d || !*d->active || prop_o(NM, d->active, NM ".Connection.Active", "Connection", conn, sizeof conn) != 0)
 		return;
+	agent_user_connects(conn);
 	bus_call_async(NM, NM_PATH, NM, "ActivateConnection", done_msg, NULL, "ooo", conn, d->path, "/");
 	ui_message(_("Repair"), _("The connection is being made again. It may take a few seconds."));
 }
@@ -897,6 +898,7 @@ static void row_connect(const Row *r)
 	else {
 		const Dev *w = wifi_dev();   /* (a hotspot: on the wireless adapter) */
 		const char *dev = !strcmp(s->type, "802-11-wireless") && w ? w->path : "/";
+		agent_user_connects(s->path);
 		bus_call_async(NM, NM_PATH, NM, "ActivateConnection", done_msg, NULL, "ooo", s->path, dev, "/");
 	}
 }

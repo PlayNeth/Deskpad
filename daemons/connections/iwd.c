@@ -381,10 +381,18 @@ static int ask_ok(char (*v)[256], int checked, void *arg)
 	return 0;
 }
 
+/* a call that isn't iwd's */
+static int refused(sd_bus_message *m)
+{
+	return sd_bus_reply_method_errorf(m, SD_BUS_ERROR_ACCESS_DENIED, "Only iwd asks this agent");
+}
+
 /* what: 0 the network key, 1 a private key's password, 2 a user name and password, 3 a password (user: given) */
 static int ask(sd_bus_message *m, int what)
 {
 	const char *path = NULL, *user = NULL;
+	if (!from_daemon(m, IWD))
+		return refused(m);
 	if (what == 3 ? sd_bus_message_read(m, "os", &path, &user) < 0 : sd_bus_message_read(m, "o", &path) < 0)
 		return -EINVAL;
 	ask_drop();   /* (one question at a time: a new one's what iwd waits for now) */
@@ -432,6 +440,8 @@ static int m_pass(sd_bus_message *m, void *ud, sd_bus_error *e) { (void)ud, (voi
 static int m_release(sd_bus_message *m, void *ud, sd_bus_error *e)
 {
 	(void)ud, (void)e;
+	if (!from_daemon(m, IWD))
+		return refused(m);
 	ask_drop();
 	return sd_bus_reply_method_return(m, "");
 }
@@ -439,6 +449,8 @@ static int m_release(sd_bus_message *m, void *ud, sd_bus_error *e)
 static int m_cancel(sd_bus_message *m, void *ud, sd_bus_error *e)
 {
 	(void)ud, (void)e;
+	if (!from_daemon(m, IWD))
+		return refused(m);
 	ask_drop();   /* (iwd gave up waiting: the question's gone, unanswered) */
 	return sd_bus_reply_method_return(m, "");
 }
