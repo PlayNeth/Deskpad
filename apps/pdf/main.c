@@ -51,8 +51,8 @@ static int dragging, drag_sx, drag_sy, drag_ox, drag_oy;
 
 static Image page_img;
 static int rendering;
-static Job *render_job;
-static size_t render_gen;
+static Job *render_job, *info_job;
+static size_t render_gen, info_gen;
 static int has_poppler;
 static char status_msg[256];
 
@@ -325,10 +325,11 @@ static void render_page(void)
 	snprintf(pg_s, sizeof pg_s, "%d", cur_page);
 	snprintf(out_prefix, sizeof out_prefix, "%s/page-%zu", tmp_dir, gen);
 
-	const char *args[11] = {"pdftoppm", "-png", "-r", dpi_s, "-f", pg_s, "-l", pg_s, "-singlefile", doc_path, out_prefix};
-	char **argv = calloc(12, sizeof *argv);
+	const char *args[12] = {"pdftoppm", "-png", "-r", dpi_s, "-f", pg_s, "-l", pg_s, "-singlefile", "--", doc_path,
+	                        out_prefix};
+	char **argv = calloc(13, sizeof *argv);
 	if (!argv) return;
-	for (int i = 0; i < 11; i++) {
+	for (int i = 0; i < 12; i++) {
 		argv[i] = strdup(args[i]);
 		if (!argv[i]) {
 			argv_free(argv);
@@ -358,65 +359,35 @@ static void goto_page(int p)
 	render_page();
 }
 
-static int read_pdf_info(const char *path)
+/* pdfinfo's answer read: 0 when it's a PDF with pages. A title can hold line breaks that look like pdfinfo's own
+   lines, but they all come before "Pages:" and "Page size:", which pdfinfo writes after them: the last of those
+   are the real ones */
+static int parse_pdf_info(const char *out)
 {
-	int pages = 0;
-	char title[256] = "";
-	char author[256] = "";
+	long pages = 0;
+	char title[256] = "", author[256] = "";
 	double pw = 612.0, ph = 792.0;
-
-	int fd[2];
-	if (pipe(fd) != 0) return -1;
-	pid_t pid = fork();
-	if (pid < 0) {
-		close(fd[0]);
-		close(fd[1]);
-		return -1;
-	}
-	if (pid == 0) {
-		close(fd[0]);
-		dup2(fd[1], 1);
-		close(fd[1]);
-		setenv("LC_ALL", "C", 1);
-		execlp("pdfinfo", "pdfinfo", path, (char *)NULL);
-		_exit(127);
-	}
-	close(fd[1]);
-	char buf[8192];
-	size_t off = 0;
-	while (off + 1 < sizeof buf) {
-		ssize_t n = read(fd[0], buf + off, sizeof buf - 1 - off);
-		if (n < 0) {
-			if (errno == EINTR) continue;
-			break;
-		}
-		if (n == 0) break;
-		off += (size_t)n;
-	}
-	buf[off] = '\0';
-	close(fd[0]);
-	int st = 0;
-	while (waitpid(pid, &st, 0) < 0 && errno == EINTR)
-		;
-	if (!WIFEXITED(st) || WEXITSTATUS(st) != 0)
-		return -1;
-
-	for (char *line = buf; *line; ) {
-		char *nl = strchr(line, '\n');
-		if (nl) *nl = '\0';
-		if (!strncmp(line, "Pages:", 6)) {
-			pages = atoi(line + 6);
-		} else if (!strncmp(line, "Title:", 6)) {
-			char *v = line + 6;
-			while (*v == ' ' || *v == '\t') v++;
+	int got_title = 0, got_author = 0;
+	for (const char *line = out; *line; ) {
+		const char *nl = strchr(line, '\n');
+		size_t len = nl ? (size_t)(nl - line) : strlen(line);
+		char l[1024];
+		snprintf(l, sizeof l, "%.*s", (int)(len < sizeof l ? len : sizeof l - 1), line);
+		char *v = strchr(l, ':');
+		if (v)
+			for (v++; *v == ' ' || *v == '\t'; v++)
+				;
+		if (!strncmp(l, "Pages:", 6)) {
+			char *end;
+			long n = strtol(v, &end, 10);
+			pages = end != v && n > 0 && n < 10000000 ? n : 0;
+		} else if (!strncmp(l, "Title:", 6) && !got_title++) {
 			snprintf(title, sizeof title, "%s", v);
-		} else if (!strncmp(line, "Author:", 7)) {
-			char *v = line + 7;
-			while (*v == ' ' || *v == '\t') v++;
+		} else if (!strncmp(l, "Author:", 7) && !got_author++) {
 			snprintf(author, sizeof author, "%s", v);
-		} else if (!strncmp(line, "Page size:", 10)) {
+		} else if (!strncmp(l, "Page size:", 10)) {
 			double w = 0, h = 0;
-			if (sscanf(line + 10, " %lf x %lf", &w, &h) == 2 && w > 10 && h > 10) {
+			if (sscanf(l + 10, " %lf x %lf", &w, &h) == 2 && w > 10 && h > 10 && w < 1e6 && h < 1e6) {
 				pw = w;
 				ph = h;
 			}
@@ -426,7 +397,7 @@ static int read_pdf_info(const char *path)
 	}
 	if (pages <= 0)
 		return -1;
-	num_pages = pages;
+	num_pages = (int)pages;
 	snprintf(doc_title, sizeof doc_title, "%s", title);
 	snprintf(doc_author, sizeof doc_author, "%s", author);
 	page_pt_w = pw;
@@ -434,6 +405,42 @@ static int read_pdf_info(const char *path)
 	return 0;
 }
 
+static char info_path[PATH_MAX];
+
+static void info_timeout(void *arg)
+{
+	if ((size_t)arg == info_gen && info_job)   /* (a damaged file it goes round in: given up on) */
+		job_cancel(info_job);
+}
+
+static void cant_open(const char *path)
+{
+	char msg[PATH_MAX + 128];
+	snprintf(msg, sizeof msg, _("Could not open \"%s\".\nMake sure it is a valid PDF document."), path);
+	ui_message(_("Document Viewer"), msg);
+}
+
+static void on_info_done(int ok, const char *out, void *arg)
+{
+	if ((size_t)arg != info_gen)   /* (another one opened since) */
+		return;
+	info_job = NULL;
+	ui_timer_cancel(info_timeout, arg);
+	if (!ok || parse_pdf_info(out) != 0) {
+		cant_open(info_path);
+		return;
+	}
+	snprintf(doc_path, sizeof doc_path, "%s", info_path);
+	cur_page = 1;
+	rotation = 0;
+	scroll_x = scroll_y = 0;
+	free_image();
+	update_chrome();
+	render_page();
+}
+
+/* pdfinfo first, in the background (a damaged file can't freeze the window); the document's shown once it's said
+   what it is */
 static void open_document(const char *path)
 {
 	if (!path || !path[0]) return;
@@ -442,19 +449,25 @@ static void open_document(const char *path)
 		           _("Poppler tools (pdftoppm and pdfinfo) are not installed.\nInstall the poppler package to view PDF files."));
 		return;
 	}
-	if (read_pdf_info(path) != 0) {
-		char msg[PATH_MAX + 128];
-		snprintf(msg, sizeof msg, _("Could not open \"%s\".\nMake sure it is a valid PDF document."), path);
-		ui_message(_("Document Viewer"), msg);
+	if (info_job)
+		job_cancel(info_job);
+	info_job = NULL;
+	size_t gen = ++info_gen;
+	snprintf(info_path, sizeof info_path, "%s", path);
+	char **argv = calloc(4, sizeof *argv);
+	if (argv && (argv[0] = strdup("pdfinfo")) && (argv[1] = strdup("--")))
+		argv[2] = strdup(path);
+	if (!argv || !argv[2]) {
+		argv_free(argv);
+		cant_open(path);
 		return;
 	}
-	snprintf(doc_path, sizeof doc_path, "%s", path);
-	cur_page = 1;
-	rotation = 0;
-	scroll_x = scroll_y = 0;
-	free_image();
-	update_chrome();
-	render_page();
+	info_job = job_run(argv, NULL, NULL, 1, NULL, on_info_done, (void *)gen);
+	if (!info_job) {
+		cant_open(path);
+		return;
+	}
+	ui_timer(20000, info_timeout, (void *)gen);
 }
 
 static void on_file_picked(const char *path)
@@ -910,6 +923,7 @@ int main(int argc, char **argv)
 
 	ui_run();
 	if (render_job) job_cancel(render_job);
+	if (info_job) job_cancel(info_job);
 	free_image();
 	cleanup_tmp();
 	return 0;
