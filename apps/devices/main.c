@@ -743,10 +743,14 @@ static void fill_tree(void)
 		levels = nl;
 	if (ne)
 		expand = ne;
+	tree->levels = levels;   /* (the old ones may be gone, even when the rest couldn't be had) */
+	tree->expand = expand;
 	char **items = calloc((size_t)(ndevs + NKINDS + 1), sizeof *items);
 	const char **icons = calloc((size_t)(ndevs + NKINDS + 1), sizeof *icons);
 	if (!idx || !nr || !nl || !ne || !items || !icons) {
 		free(idx), free(items), free(icons);
+		nrows = 0;   /* (the rows kept may be fewer than were shown) */
+		ui_set_items(tree, NULL, 0);
 		return;
 	}
 	for (int k = 0; k < NKINDS; k++)
@@ -788,8 +792,6 @@ static void fill_tree(void)
 			icons[nrows++] = d->nodriver ? warn_icon(k) : kinds[k].icon;
 		}
 	}
-	tree->levels = levels;
-	tree->expand = expand;
 	int keep = tree->scroll;
 	ui_set_items(tree, (const char *const *)items, nrows);
 	ui_set_item_icons(tree, icons, nrows);
