@@ -567,6 +567,26 @@ static void screen_changed(void)
 	ui_damage(canvas);
 }
 
+/* _DESKPAD_LOCK on our window: 1 once the computer's locked (what's asked to lock waits for it; so does sleeping) */
+static void mark_locked(void)
+{
+	long v = locked;
+	XChangeProperty(dpy, cover->xwin, a_lock, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&v, 1);
+}
+
+static int says_locked(Window w)
+{
+	Atom type;
+	int fmt;
+	unsigned long n, after;
+	unsigned char *data = NULL;
+	int yes = XGetWindowProperty(dpy, w, a_lock, 0, 1, False, XA_CARDINAL, &type, &fmt, &n, &after, &data) == Success &&
+	          data && type == XA_CARDINAL && fmt == 32 && n == 1 && *(long *)data == 1;
+	if (data)
+		XFree(data);
+	return yes;
+}
+
 static int hook(XEvent *e)
 {
 	if (rr_event >= 0 && e->type == rr_event + RRScreenChangeNotify) {
@@ -577,6 +597,7 @@ static int hook(XEvent *e)
 	if (e->type == ClientMessage && e->xclient.message_type == a_lock) {
 		locked = 1;   /* (someone locked the computer while the screen saver was up) */
 		say_locked();
+		mark_locked();
 		return 1;
 	}
 	if (e->type == DestroyNotify && cover && e->xdestroywindow.window == cover->xwin)
@@ -721,16 +742,24 @@ int main(int argc, char **argv)
 	if (locked)
 		say_locked();
 
-	/* one at a time: locking while a screen saver is up makes that one ask for the password */
+	/* one at a time: locking while a screen saver is up makes that one ask for the password; one that was on its way
+	   out as it was told (woken, no password) goes without saying it's locked, and this one locks instead (as it
+	   does after 3 s of one that doesn't answer) */
 	a_lock = XInternAtom(dpy, "_DESKPAD_LOCK", False);
-	Window other = XGetSelectionOwner(dpy, a_lock);
-	if (other != None) {
-		if (!saver_name) {
+	Window told = None;
+	for (int tries = 0; tries < 150; tries++) {
+		Window other = XGetSelectionOwner(dpy, a_lock);
+		if (other == None)
+			break;
+		if (saver_name || says_locked(other))
+			return 0;
+		if (other != told) {
 			XClientMessageEvent m = {.type = ClientMessage, .window = other, .message_type = a_lock, .format = 32};
 			XSendEvent(dpy, other, False, NoEventMask, (XEvent *)&m);
-			XFlush(dpy);
+			told = other;
 		}
-		return 0;
+		XSync(dpy, False);
+		nanosleep(&(struct timespec){0, 20000000}, NULL);
 	}
 
 	struct passwd *pw = getpwuid(getuid());
@@ -756,6 +785,7 @@ int main(int argc, char **argv)
 	canvas = ui_add(cover, UI_CUSTOM, 0, 0, scr_w, scr_h, "");
 	canvas->draw = draw_canvas;
 	XSetSelectionOwner(dpy, a_lock, cover->xwin, CurrentTime);
+	mark_locked();
 	XWindowAttributes ra;   /* (the other windows' mapping and stacking, to stay over them) */
 	if (XGetWindowAttributes(dpy, DefaultRootWindow(dpy), &ra))
 		XSelectInput(dpy, DefaultRootWindow(dpy), ra.your_event_mask | SubstructureNotifyMask);

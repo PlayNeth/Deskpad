@@ -9,6 +9,7 @@
 #include "config.h"
 #include "ui.h"
 
+#include <X11/Xatom.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -77,13 +78,25 @@ static int on_lock(sd_bus_message *m, void *ud, sd_bus_error *err)
 	return 0;
 }
 
+/* the lock's window up (it owns _DESKPAD_LOCK as it covers the screen) and saying it's locked (a screen saver
+   without a password isn't) */
 static int locked(void)
 {
 	Display *d = ui_display();
-	return XGetSelectionOwner(d, XInternAtom(d, "_DESKPAD_LOCK", False)) != None;
+	Atom a = XInternAtom(d, "_DESKPAD_LOCK", False), type;
+	Window w = XGetSelectionOwner(d, a);
+	int fmt;
+	unsigned long n, after;
+	unsigned char *data = NULL;
+	int yes = w != None;
+	yes = yes && XGetWindowProperty(d, w, a, 0, 1, False, XA_CARDINAL, &type, &fmt, &n, &after, &data) == Success;
+	yes = yes && data && type == XA_CARDINAL && fmt == 32 && n == 1 && *(long *)data == 1;
+	if (data)
+		XFree(data);
+	return yes;
 }
 
-/* the lock's window up (it owns _DESKPAD_LOCK as it covers the screen): then the computer may sleep; 3 s at most */
+/* the lock up: then the computer may sleep; 3 s at most */
 static int waited;
 
 static void wait_locked(void *arg)
