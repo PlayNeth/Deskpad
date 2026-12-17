@@ -290,6 +290,14 @@ static void dlg_gone(UiWindow *uw)
 {
 	(void)uw;
 	dlg = NULL;
+	if (mode == M_UNLOCK)   /* (a key brings it back) */
+		set_mode(M_LOCKED);
+}
+
+/* the window manager's close, or Escape with nothing to cancel: it stays */
+static void stays(UiWindow *uw)
+{
+	(void)uw;
 }
 
 static void close_unlock(void)
@@ -344,14 +352,16 @@ static void show_unlock(void)
 	if (dlg)
 		return;
 	dlg = ui_window(_("Unlock Computer"), DW, DH, 1);
-	if (!dlg)
+	if (!dlg) {
+		set_mode(M_LOCKED);   /* (a key tries again) */
 		return;
+	}
 	XSetWindowAttributes a = {.override_redirect = True};
 	XChangeWindowAttributes(dpy, dlg->xwin, CWOverrideRedirect, &a);
 	XMoveWindow(dpy, dlg->xwin, mon_x + (mon_w - DW) / 2, mon_y + (mon_h - DH) / 2);
 	dlg->on_destroy = dlg_gone;
 	dlg->on_key = dlg_key;
-	dlg->on_close = NULL;
+	dlg->on_close = stays;
 	Widget *back = ui_add(dlg, UI_CUSTOM, 0, 0, DW, DH, "");
 	back->draw = draw_dlg_back;
 	char t[400];
@@ -460,6 +470,10 @@ static int hook(XEvent *e)
 		locked = 1;   /* (someone locked the computer while the screen saver was up) */
 		return 1;
 	}
+	/* (nothing another program sends closes it: WM_DELETE_WINDOW above all) */
+	if (e->type == ClientMessage &&
+	    ((cover && e->xclient.window == cover->xwin) || (dlg && e->xclient.window == dlg->xwin)))
+		return 1;
 	if (e->type == SelectionClear && e->xselectionclear.selection == a_lock)
 		return 1;   /* (still ours to hold: whoever took it didn't ask) */
 	int ours_cover = cover && e->xany.window == cover->xwin;
@@ -602,7 +616,7 @@ int main(int argc, char **argv)
 		return 1;
 	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = BlackPixel(dpy, DefaultScreen(dpy))};
 	XChangeWindowAttributes(dpy, cover->xwin, CWOverrideRedirect | CWBackPixel, &a);
-	cover->on_close = NULL;
+	cover->on_close = stays;
 	canvas = ui_add(cover, UI_CUSTOM, 0, 0, scr_w, scr_h, "");
 	canvas->draw = draw_canvas;
 	XSetSelectionOwner(dpy, a_lock, cover->xwin, CurrentTime);
