@@ -8,7 +8,10 @@
  * One runs at a time (the _DESKPAD_LOCK selection): locking while a screen saver runs makes that one ask for the
  * password. The keyboard and the pointer are held while it's up, so nothing else hears them; the password is
  * checked by PAM (/etc/pam.d/deskpad-lock), in a child, so the screen keeps drawing meanwhile.
+ * A parent watches the lock: should it die locked (a crash, killed, its window destroyed), the computer's locked
+ * again at once.
  * DESKPAD_MARQUEE: the marquee's text. */
+#define _GNU_SOURCE
 #include "lock.h"
 #include "config.h"
 #include "i18n.h"
@@ -19,6 +22,7 @@
 #include <X11/extensions/dpms.h>
 #include <X11/keysym.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <poll.h>
 #include <pwd.h>
 #include <security/pam_appl.h>
@@ -90,8 +94,63 @@ static int pam_check(const char *password)
 	return r == PAM_SUCCESS;
 }
 
+/* ---- watched: a lock that dies locked is started again ---- */
+
+static int unlocked_ok, said_fd = -1;
+
+/* to the watching parent: the computer's locked from now on (said once) */
+static void say_locked(void)
+{
+	if (said_fd >= 0) {
+		if (write(said_fd, "L", 1) < 0) {
+			/* (no parent to tell: it's gone) */
+		}
+		close(said_fd);
+		said_fd = -1;
+	}
+}
+
+/* the parent: the lock run as a child, again (as the plain lock) whenever it ends without being unlocked after it
+   said it was locked; returns in the child, or with -1 when it couldn't (then it's the lock itself, unwatched) */
+static int watch_over(const char **saver_name)
+{
+	signal(SIGCHLD, SIG_DFL);   /* (one that ignores it may have started this: its end would go unseen) */
+	for (;;) {
+		int p[2];
+		if (pipe2(p, O_CLOEXEC) != 0)
+			return -1;
+		struct timespec t0;
+		clock_gettime(CLOCK_MONOTONIC, &t0);
+		pid_t pid = fork();
+		if (pid <= 0) {
+			close(p[0]);
+			if (pid == 0)
+				said_fd = p[1];
+			else
+				close(p[1]);
+			return pid == 0 ? 0 : -1;
+		}
+		close(p[1]);
+		int st = 0;
+		while (waitpid(pid, &st, 0) < 0 && errno == EINTR)
+			;
+		char c;
+		fcntl(p[0], F_SETFL, O_NONBLOCK);   /* (whatever it left running may hold the pipe: not waited for) */
+		int was_locked = read(p[0], &c, 1) == 1;
+		close(p[0]);
+		if (!was_locked || (WIFEXITED(st) && WEXITSTATUS(st) == 0))
+			_exit(WIFEXITED(st) ? WEXITSTATUS(st) : 1);
+		*saver_name = NULL;   /* (locked again: the plain lock, whatever it was) */
+		struct timespec t1;
+		clock_gettime(CLOCK_MONOTONIC, &t1);
+		if (t1.tv_sec - t0.tv_sec < 2)
+			nanosleep(&(struct timespec){0, 250000000}, NULL);   /* (dying as it starts: not over and over at once) */
+	}
+}
+
 static void unlocked(void)
 {
+	unlocked_ok = 1;
 	ui_quit();
 }
 
@@ -517,6 +576,13 @@ static int hook(XEvent *e)
 	}
 	if (e->type == ClientMessage && e->xclient.message_type == a_lock) {
 		locked = 1;   /* (someone locked the computer while the screen saver was up) */
+		say_locked();
+		return 1;
+	}
+	if (e->type == DestroyNotify && cover && e->xdestroywindow.window == cover->xwin)
+		_exit(3);   /* (destroyed by another program: the parent locks again) */
+	if (e->type == DestroyNotify && dlg && e->xdestroywindow.window == dlg->xwin) {
+		ui_close(dlg);   /* (the same: a key brings another) */
 		return 1;
 	}
 	/* (nothing another program sends closes it: WM_DELETE_WINDOW above all) */
@@ -618,6 +684,8 @@ int main(int argc, char **argv)
 		}
 	}
 	signal(SIGPIPE, SIG_IGN);
+	if (!preview_id)
+		watch_over(&saver_name);
 	ui_set_class("deskpad-lock");
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-lock: can't open the display\n");
@@ -650,6 +718,8 @@ int main(int argc, char **argv)
 		saver = saver_find(config_get(c, "screensaver", "name", "none"));   /* (after a minute, while locked) */
 	}
 	config_free(c);
+	if (locked)
+		say_locked();
 
 	/* one at a time: locking while a screen saver is up makes that one ask for the password */
 	a_lock = XInternAtom(dpy, "_DESKPAD_LOCK", False);
@@ -706,5 +776,5 @@ int main(int argc, char **argv)
 	grab(NULL);
 	tick(NULL);
 	ui_run();
-	return 0;
+	return locked && !unlocked_ok ? 3 : 0;
 }
