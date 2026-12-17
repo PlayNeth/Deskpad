@@ -273,17 +273,42 @@ static void launch(const char *const argv[])
 }
 
 /* a short command's first line (pactl's answers): 0 when it ran */
-static int read_cmd(const char *const argv[], char *out, size_t n)
+/* whether the sound's muted, asked of pactl without waiting for it (a sound server that hangs would hang the panel) */
+static int mute_fd = -1;
+static pid_t mute_pid;
+static char mute_out[64];
+static size_t mute_got;
+
+static void panel_draw(void);
+
+static void mute_read(void *arg)
+{
+	(void)arg;
+	ssize_t r = read(mute_fd, mute_out + mute_got, sizeof mute_out - 1 - mute_got);
+	if (r > 0)
+		mute_got += (size_t)r;
+	if ((r < 0 && (errno == EINTR || errno == EAGAIN)) || (r > 0 && mute_got < sizeof mute_out - 1))
+		return;
+	ui_unwatch(mute_fd);
+	close(mute_fd);
+	mute_fd = -1;
+	mute_out[mute_got] = 0;
+	int status = 0;
+	while (waitpid(mute_pid, &status, 0) < 0 && errno == EINTR)
+		;
+	tile_ok[T_MUTE] = WIFEXITED(status) && WEXITSTATUS(status) == 0;
+	tile_on[T_MUTE] = tile_ok[T_MUTE] && strstr(mute_out, "yes") != NULL;
+	panel_draw();
+}
+
+static void mute_ask(void)
 {
 	int fd[2];
-	*out = 0;
-	if (pipe(fd) != 0)
-		return -1;
+	if (mute_fd >= 0 || pipe2(fd, O_CLOEXEC | O_NONBLOCK) != 0)
+		return;
 	pid_t p = fork();
 	if (p == 0) {
 		dup2(fd[1], 1);
-		close(fd[0]);
-		close(fd[1]);
 		int nul = open("/dev/null", O_WRONLY);
 		if (nul >= 0) {
 			dup2(nul, 2);
@@ -291,29 +316,16 @@ static int read_cmd(const char *const argv[], char *out, size_t n)
 				close(nul);
 		}
 		setenv("LC_ALL", "C", 1);
-		execvp(argv[0], (char *const *)argv);
+		execlp("pactl", "pactl", "get-sink-mute", "@DEFAULT_SINK@", (char *)NULL);
 		_exit(127);
 	}
 	close(fd[1]);
-	size_t k = 0;
-	while (p > 0 && k + 1 < n) {
-		ssize_t r = read(fd[0], out + k, n - 1 - k);
-		if (r < 0) {
-			if (errno == EINTR)
-				continue;
-			break;
-		}
-		if (r == 0)
-			break;
-		k += (size_t)r;
+	if (p < 0) {
+		close(fd[0]);
+		return;
 	}
-	out[k] = 0;
-	close(fd[0]);
-	int status = 0;
-	while (p > 0 && waitpid(p, &status, 0) < 0 && errno == EINTR)
-		;
-	out[strcspn(out, "\n")] = 0;
-	return p > 0 && WIFEXITED(status) && WEXITSTATUS(status) == 0 ? 0 : -1;
+	mute_fd = fd[0], mute_pid = p, mute_got = 0;
+	ui_watch(mute_fd, mute_read, NULL);
 }
 
 static int read_int(const char *path)
@@ -350,19 +362,42 @@ static void read_backlight(void)
 		closedir(d);
 }
 
+/* the Wi-Fi's and Bluetooth's states, as their answers come (a service that hangs doesn't hang the panel) */
+enum { Q_WIFI_HW, Q_WIFI, Q_BT };
+static int wifi_hw, wifi_on;
+
+static int got_state(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)err;
+	int q = (int)(intptr_t)ud, v = 0;
+	int ok = !sd_bus_message_is_method_error(m, NULL) && sd_bus_message_read(m, "v", "b", &v) > 0;
+	if (q == Q_BT)
+		tile_ok[T_BT] = ok, tile_on[T_BT] = ok && v;
+	else if (q == Q_WIFI_HW)
+		wifi_hw = ok && v;
+	else
+		wifi_on = ok && v;
+	tile_ok[T_WIFI] = wifi_hw, tile_on[T_WIFI] = wifi_hw && wifi_on;
+	panel_draw();
+	return 1;
+}
+
+static void ask_state(int q, const char *dest, const char *path, const char *iface, const char *prop)
+{
+	sd_bus *b = bus_system();
+	if (b && sd_bus_call_method_async(b, NULL, dest, path, "org.freedesktop.DBus.Properties", "Get", got_state,
+	                                  (void *)(intptr_t)q, "ss", iface, prop) >= 0)
+		bus_kick();
+}
+
 static void read_states(void)
 {
-	int v = 0;
-	tile_ok[T_WIFI] = bus_get_bool("org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
-	                               "org.freedesktop.NetworkManager", "WirelessHardwareEnabled", &v) == 0 && v;
-	tile_on[T_WIFI] = tile_ok[T_WIFI] && bus_get_bool("org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
-	                                                  "org.freedesktop.NetworkManager", "WirelessEnabled", &v) == 0 && v;
-	tile_ok[T_BT] = bus_get_bool("org.bluez", "/org/bluez/hci0", "org.bluez.Adapter1", "Powered", &v) == 0;
-	tile_on[T_BT] = tile_ok[T_BT] && v;
-	char out[64];
-	const char *const mute[] = {"pactl", "get-sink-mute", "@DEFAULT_SINK@", NULL};
-	tile_ok[T_MUTE] = read_cmd(mute, out, sizeof out) == 0;
-	tile_on[T_MUTE] = tile_ok[T_MUTE] && strstr(out, "yes") != NULL;
+	ask_state(Q_WIFI_HW, "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
+	          "org.freedesktop.NetworkManager", "WirelessHardwareEnabled");
+	ask_state(Q_WIFI, "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
+	          "org.freedesktop.NetworkManager", "WirelessEnabled");
+	ask_state(Q_BT, "org.bluez", "/org/bluez/hci0", "org.bluez.Adapter1", "Powered");
+	mute_ask();
 	tile_ok[T_DND] = tile_ok[T_NET] = tile_ok[T_SHOT] = tile_ok[T_SETTINGS] = 1;
 	tile_on[T_DND] = dnd;
 	read_backlight();

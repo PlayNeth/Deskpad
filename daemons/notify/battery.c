@@ -191,13 +191,14 @@ static void dev_drop(const char *id)
 
 /* ---------- UPower ---------- */
 
-static void up_device(const char *path)
+static int up_got(sd_bus_message *reply, void *ud, sd_bus_error *err)
 {
-	sd_bus *b = bus_system();
-	sd_bus_message *reply = NULL;
-	if (!b || sd_bus_call_method(b, UP, path, "org.freedesktop.DBus.Properties", "GetAll", NULL, &reply, "s",
-	                             UP_DEV) < 0)
-		return;
+	(void)err;
+	char *path = ud;
+	if (sd_bus_message_is_method_error(reply, NULL)) {
+		free(path);
+		return 1;
+	}
 	uint32_t type = 0, state = 0;
 	double pct = 0;
 	int supply = 0, present = 1;
@@ -225,26 +226,39 @@ static void up_device(const char *path)
 			sd_bus_message_exit_container(reply);
 		}
 	}
-	sd_bus_message_unref(reply);
 	/* UPower's types: 2 battery, 5 mouse, 6 keyboard, 12 gaming input, 17 headset, 19 headphones; and line power,
 	   UPSs, monitors... (no battery of their own to warn of) */
 	int kind = type == 2 ? (supply ? K_SYSTEM : K_OTHER) : type == 12 ? K_PAD : type == 5 ? K_MOUSE : type == 6 ? K_KEYBOARD :
 	           type == 17 || type == 19 ? K_HEADSET : K_OTHER;
-	if (type == 0 || type == 1 || type == 3 || type == 4 || !present) {
+	Dev *d = NULL;
+	if (type == 0 || type == 1 || type == 3 || type == 4 || !present)
 		dev_drop(path);
-		return;
+	else if ((d = dev_get(path))) {
+		d->kind = kind;
+		snprintf(d->name, sizeof d->name, "%s", model);
+		d->percent = (int)(pct + 0.5);
+		/* (1 charging, 2 discharging, 3 empty, 4 fully charged, 5 pending charge, 6 pending discharge) */
+		d->state = state == 1 || state == 5 ? S_CHARGING : state == 2 || state == 3 || state == 6 ? S_DISCHARGING :
+		           state == 4 ? S_FULL : S_UNKNOWN;
+		check(d);
+		tray_update();
 	}
-	Dev *d = dev_get(path);
-	if (!d)
+	free(path);
+	return 1;
+}
+
+/* a device's properties, asked for without waiting (UPower that hangs would hang the balloons) */
+static void up_device(const char *path)
+{
+	sd_bus *b = bus_system();
+	char *p = b ? strdup(path) : NULL;
+	if (!p)
 		return;
-	d->kind = kind;
-	snprintf(d->name, sizeof d->name, "%s", model);
-	d->percent = (int)(pct + 0.5);
-	/* (1 charging, 2 discharging, 3 empty, 4 fully charged, 5 pending charge, 6 pending discharge) */
-	d->state = state == 1 || state == 5 ? S_CHARGING : state == 2 || state == 3 || state == 6 ? S_DISCHARGING :
-	           state == 4 ? S_FULL : S_UNKNOWN;
-	check(d);
-	tray_update();
+	if (sd_bus_call_method_async(b, NULL, UP, path, "org.freedesktop.DBus.Properties", "GetAll", up_got, p, "s",
+	                             UP_DEV) < 0)
+		free(p);
+	else
+		bus_kick();
 }
 
 static int up_added(sd_bus_message *m, void *ud, sd_bus_error *err)
