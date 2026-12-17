@@ -13101,3 +13101,33 @@ msgstr "Cache de pacotes do pacman: %s (nada a liberar)"
 
 msgid "Orphans and caches: nothing to free"
 msgstr "Órfãos e caches: nada a liberar"
+
+msgid "%s has a file whose name has a line break in it, so the list of what's in it can't be trusted. It wasn't opened."
+msgstr "%s tem um arquivo cujo nome contém uma quebra de linha, então a lista do que há nele não é confiável. Ele não foi aberto."
+
+msgid "A file chosen has a * or ? in its name, which unrar can only take as a pattern. Extract the whole archive instead."
+msgstr "Um arquivo escolhido tem * ou ? no nome, que o unrar só entende como padrão. Extraia o arquivo compactado inteiro."
+
+msgid "Another program is holding the keyboard or the mouse. This computer can't be unlocked until it lets them go."
+msgstr "Outro programa está prendendo o teclado ou o mouse. Este computador só poderá ser desbloqueado quando ele os liberar."
+
+msgid "The network key for %s wasn't accepted. Click Connect to try the saved key again, or type it again."
+msgstr "A chave de rede de %s não foi aceita. Clique em Conectar para tentar de novo a chave salva, ou digite-a novamente."
+
+msgid "The passkey is a number of up to six digits."
+msgstr "A chave de acesso é um número de até seis dígitos."
+
+msgid "The password couldn't be checked. Try again."
+msgstr "Não foi possível verificar a senha. Tente novamente."
+
+msgid "Untrusted Program"
+msgstr "Programa não confiável"
+
+msgid ""
+"\"%s\" is a program on a removable disk, or on a drive where every file may run.\n"
+"\n"
+"Run it only if you know where it came from."
+msgstr ""
+"\"%s\" é um programa em um disco removível, ou em uma unidade onde qualquer arquivo pode ser executado.\n"
+"\n"
+"Execute-o somente se souber de onde ele veio."
