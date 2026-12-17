@@ -343,6 +343,7 @@ Dev *find_dev(const char *path)
 typedef struct {
 	int dev;     /* (an adapter: its index; else -1) */
 	int saved;   /* (a VPN, PPPoE or hotspot connection: its index in saved[]) */
+	char path[128];   /* (the adapter's or the connection's: the indexes are found again by it) */
 } Row;
 
 static Row rows[MAX_DEVS + MAX_SAVED];
@@ -428,12 +429,32 @@ static void draw_lock(Drawable d, int x, int y)
 	fill(d, x + 1, y + 4, 5, 3, gold);
 }
 
+/* row i, its indexes as they are now (what's read again may have moved, or lost, its adapter or connection) */
+static const Row *row_at(int i)
+{
+	if (i < 0 || i >= nrows)
+		return NULL;
+	Row *r = &rows[i];
+	if (r->dev >= 0) {
+		const Dev *d = find_dev(r->path);
+		if (!d)
+			return NULL;
+		r->dev = (int)(d - devs);
+		return r;
+	}
+	for (int k = 0; k < nsaved; k++)
+		if (!strcmp(saved[k].path, r->path)) {
+			r->saved = k;
+			return r;
+		}
+	return NULL;
+}
+
 static void draw_row_icon(Widget *wd, Surface *s)
 {
-	int i = wd->value;
-	if (i < 0 || i >= nrows)
+	const Row *r = row_at(wd->value);
+	if (!r)
 		return;
-	const Row *r = &rows[i];
 	if (r->dev >= 0) {
 		const Dev *d = &devs[r->dev];
 		icon_at(s->pm, wd->x, wd->y, wd->icon_size, 0, dev_kind(d), d->active_strength, d->state != ST_ACTIVATED);
@@ -449,8 +470,7 @@ static void draw_row_icon(Widget *wd, Surface *s)
 
 static const Row *chosen(void)
 {
-	int i = dev_list ? dev_list->value : -1;
-	return i >= 0 && i < nrows ? &rows[i] : NULL;
+	return row_at(dev_list ? dev_list->value : -1);
 }
 
 static int row_busy(const Row *r)   /* (connected, or on its way) */
@@ -479,16 +499,20 @@ static void fill_devs(void)
 	static char text[MAX_DEVS + MAX_SAVED][400];
 	const char *items[MAX_DEVS + MAX_SAVED] = {0};
 	char keep[128] = "";
-	const Row *was = chosen();   /* (the same one chosen again: by its path, as rows come and go) */
-	if (was)
-		snprintf(keep, sizeof keep, "%s", was->dev >= 0 ? devs[was->dev].path : saved[was->saved].path);
+	int was = dev_list->value;   /* (the same one chosen again: by its path, as rows come and go) */
+	if (was >= 0 && was < nrows)
+		snprintf(keep, sizeof keep, "%s", rows[was].path);
 	nrows = 0;
 	for (int i = 0; i < ndevs; i++)
-		if (devs[i].type != DT_MODEM)   /* (a modem: its connections are the rows) */
-			rows[nrows++] = (Row){i, -1};
+		if (devs[i].type != DT_MODEM) {   /* (a modem: its connections are the rows) */
+			rows[nrows] = (Row){i, -1, ""};
+			snprintf(rows[nrows++].path, sizeof rows->path, "%.127s", devs[i].path);
+		}
 	for (int i = 0; i < nsaved; i++)
-		if (own_row(&saved[i]))
-			rows[nrows++] = (Row){-1, i};
+		if (own_row(&saved[i])) {
+			rows[nrows] = (Row){-1, i, ""};
+			snprintf(rows[nrows++].path, sizeof rows->path, "%.127s", saved[i].path);
+		}
 	int sel = -1;
 	for (int i = 0; i < nrows; i++) {
 		char name[96], state[200];
@@ -1079,7 +1103,7 @@ static void net_tray_toggled(Widget *w)
 
 void net_window_open(void)
 {
-	read_all();
+	refreshed(NULL);   /* (every open window filled again from it) */
 	if (have_iwd) {   /* (iwd's Wi-Fi is all there is to show) */
 		wifi_window_open();
 		return;
@@ -1123,8 +1147,6 @@ void net_window_open(void)
 	Widget *c = ui_add(win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
 	c->is_cancel = 1;
 	c->on_change = close_clicked;
-	read_all();
-	summarize();
 	wf->disabled = !wifi_dev();
 	if (!have_nm) {
 		ui_add(win, UI_LABEL, 12, H - 32, W - 110, 16, _("NetworkManager isn't running, so there's nothing to show."));

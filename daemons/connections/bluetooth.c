@@ -30,7 +30,8 @@ static int nbdevs;
 static BtSummary summary;
 static UiWindow *win, *add_w;
 static Widget *dev_list, *add_list, *power_c, *conn_b, *remove_b, *props_b, *add_b, *pair_b, *bt_tray, *add_status;
-static int add_idx[MAX_BT], nadd, pairing;
+static char dev_rows[MAX_BT][128], add_rows[MAX_BT][128];   /* (each row's device, as the list was filled) */
+static int ndev_rows, nadd, pairing;
 
 /* ---------- reading ---------- */
 
@@ -182,15 +183,19 @@ static void draw_bt_icon(Widget *wd, Surface *s)
 	icon_at(s->pm, wd->x, wd->y, wd->icon_size, 1, 0, 0, 0);
 }
 
+static BtDev *by_path(const char *path)
+{
+	for (int i = 0; i < nbdevs; i++)
+		if (!strcmp(bdevs[i].path, path))
+			return &bdevs[i];
+	return NULL;
+}
+
+/* the row chosen: found by its path (what's read again is sorted again, and devices come and go) */
 static BtDev *chosen(void)
 {
-	static int idx[MAX_BT];
-	int n = 0, k = 0;
-	for (int i = 0; i < nbdevs; i++)
-		if (bdevs[i].paired)
-			idx[n++] = i;
-	k = dev_list ? dev_list->value : -1;
-	return k >= 0 && k < n ? &bdevs[idx[k]] : NULL;
+	int k = dev_list ? dev_list->value : -1;
+	return k >= 0 && k < ndev_rows ? by_path(dev_rows[k]) : NULL;
 }
 
 static void fill_devs(void)
@@ -201,9 +206,8 @@ static void fill_devs(void)
 	const char *items[MAX_BT] = {0};
 	int n = 0;
 	char keep[128] = "";
-	BtDev *was = chosen();
-	if (was)
-		snprintf(keep, sizeof keep, "%s", was->path);
+	if (dev_list->value >= 0 && dev_list->value < ndev_rows)
+		snprintf(keep, sizeof keep, "%s", dev_rows[dev_list->value]);
 	int sel = -1;
 	for (int i = 0; i < nbdevs; i++) {
 		const BtDev *d = &bdevs[i];
@@ -212,9 +216,11 @@ static void fill_devs(void)
 		snprintf(rows[n], sizeof rows[n], "%s\t%s\t%s", d->name, kind_of(d), d->connected ? _("Connected") : _("Paired"));
 		if (!strcmp(d->path, keep))
 			sel = n;
+		snprintf(dev_rows[n], sizeof dev_rows[n], "%.127s", d->path);
 		items[n] = rows[n];
 		n++;
 	}
+	ndev_rows = n;
 	ui_set_items(dev_list, items, n);
 	dev_list->value = sel >= 0 ? sel : n ? 0 : -1;
 	BtDev *d = chosen();
@@ -235,7 +241,7 @@ static void fill_add(void)
 	const char *items[MAX_BT] = {0};
 	char keep[128] = "";
 	if (add_list->value >= 0 && add_list->value < nadd)
-		snprintf(keep, sizeof keep, "%s", bdevs[add_idx[add_list->value]].path);
+		snprintf(keep, sizeof keep, "%s", add_rows[add_list->value]);
 	nadd = 0;
 	int sel = -1;
 	for (int i = 0; i < nbdevs; i++) {
@@ -248,7 +254,7 @@ static void fill_add(void)
 		snprintf(rows[nadd], sizeof rows[nadd], "%s\t%s\t%s", d->name, kind_of(d), sig);
 		if (!strcmp(d->path, keep))
 			sel = nadd;
-		add_idx[nadd] = i;
+		snprintf(add_rows[nadd], sizeof add_rows[nadd], "%.127s", d->path);
 		items[nadd] = rows[nadd];
 		nadd++;
 	}
@@ -680,6 +686,7 @@ void bt_window_open(void)
 	else if (!*adapter)
 		ui_add(win, UI_LABEL, 12, H - 32, W - 110, 16, _("No Bluetooth adapter was found."));
 	fill_devs();
+	fill_add();   /* (read again: Add a Device's rows too) */
 	win->focus = dev_list;
 	ui_show(win);
 }
@@ -720,7 +727,7 @@ static void pair_clicked(Widget *w)
 	int i = add_list->value;
 	if (i < 0 || i >= nadd || pairing)
 		return;
-	snprintf(paired_path, sizeof paired_path, "%s", bdevs[add_idx[i]].path);
+	snprintf(paired_path, sizeof paired_path, "%s", add_rows[i]);   /* (the one shown there) */
 	if (bus_call_async(BLUEZ, paired_path, DEVICE, "Pair", paired, NULL, "") >= 0) {
 		pairing = 1;
 		fill_add();
@@ -771,6 +778,7 @@ void bt_add_open(void)
 	c->on_change = close_clicked;
 	bus_call_async(BLUEZ, adapter, ADAPTER, "StartDiscovery", NULL, NULL, "");
 	fill_add();
+	fill_devs();
 	add_w->focus = add_list;
 	ui_show(add_w);
 }

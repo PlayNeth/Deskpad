@@ -155,6 +155,7 @@ static void port_saved(const char *error, const char *path, void *arg)
 static void ports_sync(const SaveCtx *s)
 {
 	net_read_saved();
+	net_windows_refill();   /* (their rows name what was read) */
 	for (int k = 0; k < s->nports; k++) {
 		const Saved *have = NULL;
 		for (int i = 0; i < nsaved; i++)
