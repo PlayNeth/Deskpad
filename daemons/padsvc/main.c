@@ -317,10 +317,41 @@ static void vdestroy(int fd)
 
 /* ---------- hiding the real one ---------- */
 
+/* whether this session is the one in front (0: another user's, or the login screen, is): logind's own file, as
+   sd-login reads it; 1 when that can't be told */
+static int session_active(void)
+{
+	char id[64] = "", path[128], line[128];
+	const char *env = getenv("XDG_SESSION_ID");
+	FILE *f;
+	if (env && *env)
+		snprintf(id, sizeof id, "%s", env);
+	else if ((f = fopen("/proc/self/sessionid", "r"))) {
+		if (!fgets(id, sizeof id, f))
+			*id = 0;
+		fclose(f);
+		id[strcspn(id, "\n")] = 0;
+	}
+	if (!*id || strchr(id, '/'))
+		return 1;
+	snprintf(path, sizeof path, "/run/systemd/sessions/%s", id);
+	int on = 1;
+	if ((f = fopen(path, "r"))) {
+		while (fgets(line, sizeof line, f))
+			if (!strncmp(line, "ACTIVE=", 7))
+				on = line[7] == '1';
+		fclose(f);
+	}
+	return on;
+}
+
 /* the user's access to these device files taken away (or given back), through the root helper (no password
-   for the active session); what's open already keeps working. 0 when it worked */
+   for the active session); what's open already keeps working. 0 when it worked, 1 when it wasn't tried (the
+   session isn't in front: logind took them from it already, and gives them back when it is again) */
 static int set_hidden(char nodes[][64], int n, int hide, char *err, size_t errn)
 {
+	if (!session_active())   /* (polkit would ask for a password where nobody sees it, and this would wait) */
+		return 1;
 	char *argv[16];
 	int k = 0;
 	const char *helper = getenv("DESKPAD_HIDE_HELPER");
@@ -355,7 +386,21 @@ static int set_hidden(char nodes[][64], int n, int hide, char *err, size_t errn)
 	close(pipefd[1]);
 	char out[512];
 	size_t got = 0;
+	double until = now_s() + 10;   /* (the session gone to the back meanwhile: no waiting for a password) */
+	int late = 0;
 	while (pid > 0 && got < sizeof out - 1) {
+		struct pollfd pfd = {pipefd[0], POLLIN, 0};
+		double left = until - now_s();
+		int ready = left > 0 ? poll(&pfd, 1, (int)(left * 1000) + 1) : 0;
+		if (ready < 0 && errno == EINTR)
+			continue;
+		if (ready == 0) {
+			late = 1;
+			kill(pid, SIGTERM);
+			snprintf(out, sizeof out, "pkexec: no answer");
+			got = strlen(out);
+			break;
+		}
 		ssize_t r = read(pipefd[0], out + got, sizeof out - 1 - got);
 		if (r < 0) {
 			if (errno == EINTR)
@@ -373,6 +418,8 @@ static int set_hidden(char nodes[][64], int n, int hide, char *err, size_t errn)
 	if (pid > 0)
 		while ((wp = waitpid(pid, &status, 0)) < 0 && errno == EINTR)
 			;
+	if (late)
+		status = 1 << 8;
 	if (pid < 0 || wp < 0 || !WIFEXITED(status) || WEXITSTATUS(status)) {
 		out[strcspn(out, "\n")] = 0;
 		snprintf(err, errn, "%s", *out ? out : "pkexec failed");
@@ -400,7 +447,7 @@ typedef struct Ctl {
 	double rate_since;
 	char error[128], hide_error[200], mouse_error[128];
 	char hidden[5][64];
-	int nhidden;
+	int nhidden, hiding, rehide;   /* (hiding: hidden, or to be when the session's in front again) */
 	struct Ctl *next;
 } Ctl;
 
@@ -506,6 +553,34 @@ static void ctl_apply(Ctl *c, const PadLayout *l)
 	send_events(c->fd[R_VIRTUAL], out, n);
 }
 
+/* the real one hidden from games */
+static void hide(Ctl *c)
+{
+	int r = set_hidden(c->hidden, c->nhidden, 1, c->hide_error, sizeof c->hide_error);
+	c->hiding = r >= 0;
+	if (r < 0) {
+		LOG("couldn't hide %s: %s", c->pad.key, c->hide_error);
+		return;
+	}
+	*c->hide_error = 0;
+	c->rehide = 1;
+	for (int i = 0; r == 0 && i < c->nhidden; i++)
+		if (access(c->hidden[i], R_OK) == 0)
+			c->rehide = 0;   /* (readable all the same, through a group: hiding it again would never end) */
+}
+
+/* again, when logind gave the device files back: it does when the session comes to the front again (after another
+   user's, or the login screen), and games would see two controllers */
+static void hide_again(Ctl *c)
+{
+	for (int i = 0; c->hiding && c->rehide && i < c->nhidden; i++)
+		if (access(c->hidden[i], R_OK) == 0) {
+			LOG("hiding %s again", c->pad.key);
+			hide(c);
+			return;
+		}
+}
+
 static Ctl *ctl_new(const SPad *pad, int player)
 {
 	Ctl *c = calloc(1, sizeof *c);
@@ -546,10 +621,7 @@ static Ctl *ctl_new(const SPad *pad, int player)
 			c->mapping = 1;
 			if (cfg.hide_real) {
 				c->nhidden = hide_nodes(pad, c->hidden);
-				if (set_hidden(c->hidden, c->nhidden, 1, c->hide_error, sizeof c->hide_error) != 0) {
-					LOG("couldn't hide %s: %s", pad->key, c->hide_error);
-					c->nhidden = 0;
-				}
+				hide(c);
 			}
 		}
 	}
@@ -572,7 +644,7 @@ static void ctl_free(Ctl *c)
 	if (c->raw >= 0)
 		close(c->raw);
 	char err[200];
-	if (c->nhidden)
+	if (c->hiding)
 		set_hidden(c->hidden, c->nhidden, 0, err, sizeof err);   /* (gone already when it was unplugged) */
 	free(c);
 }
@@ -866,7 +938,7 @@ static void write_state(int final)
 		PUT("\n[pad %d]\nkey = %s\nname = %s\nbus = %s\nrate = %d\nvirtual = %s\nhidden = %s\nerror = %s\n"
 		    "hide_error = %s\ngyro = %s\ngyro_error = %s\ntriggers = %s\n",
 		    i + 1, c->pad.key, c->pad.name, c->pad.bt ? "bluetooth" : "usb", c->rate,
-		    c->fd[R_VIRTUAL] >= 0 ? "true" : "false", c->nhidden ? "true" : "false", c->error, c->hide_error,
+		    c->fd[R_VIRTUAL] >= 0 ? "true" : "false", c->hiding ? "true" : "false", c->error, c->hide_error,
 		    c->gyro.s.output != GYRO_OFF ? gyro_status(&c->gyro) : "", c->mouse_error,
 		    c->pad.dualsense ? (c->triggers_ok ? "true" : "false") : "");
 #undef PUT
@@ -923,11 +995,14 @@ static void scan(void)
 			p = &(*p)->next;
 	}
 	for (int i = 0; i < n; i++) {   /* (new: the first player number free) */
-		int known = 0;
+		Ctl *known = NULL;
 		for (Ctl *c = ctls; c && !known; c = c->next)
-			known = !strcmp(c->pad.key, found[i].key);
-		if (known)
+			if (!strcmp(c->pad.key, found[i].key))
+				known = c;
+		if (known) {
+			hide_again(known);
 			continue;
+		}
 		int player = 1;
 		for (int taken = 1; taken;) {
 			taken = 0;
