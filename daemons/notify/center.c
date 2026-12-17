@@ -479,7 +479,7 @@ static int body_lines(const char *s, int maxw, BFont *f, int max, const char **s
 	while (*p && n < max) {
 		int fit = 0, last_sp = -1, len = (int)strcspn(p, "\n");
 		for (int k = 1; k <= len; k++) {
-			if ((p[k - 1] & 0xc0) == 0x80 && k < len)
+			if (k < len && (p[k] & 0xc0) == 0x80)   /* (inside a character) */
 				continue;
 			if (font_width(f, p, k) > maxw)
 				break;
@@ -487,8 +487,11 @@ static int body_lines(const char *s, int maxw, BFont *f, int max, const char **s
 			if (p[k - 1] == ' ')
 				last_sp = k;
 		}
-		if (!fit)
-			fit = len ? 1 : 0;
+		if (!fit && len) {   /* (not even one letter fits: it goes alone) */
+			fit = 1;
+			while (fit < len && (p[fit] & 0xc0) == 0x80)
+				fit++;
+		}
 		int take = fit < len && last_sp > 0 ? last_sp : fit;
 		starts[n] = p, lens[n] = take;
 		n++;
