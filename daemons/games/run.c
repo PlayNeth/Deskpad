@@ -20,9 +20,13 @@ int main(int argc, char **argv)
 	const char *profile = NULL;
 	int print = 0, i = 1;
 	for (; i < argc; i++) {
-		if (!strcmp(argv[i], "--profile") && i + 1 < argc)
+		if (!strcmp(argv[i], "--profile")) {
+			if (i + 1 >= argc) {   /* (no name: not a program to start) */
+				fputs(usage, stderr);
+				return 2;
+			}
 			profile = argv[++i];
-		else if (!strcmp(argv[i], "--print-env"))
+		} else if (!strcmp(argv[i], "--print-env"))
 			print = 1;
 		else if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help")) {
 			fputs(usage, stdout);
