@@ -28,6 +28,7 @@
 #include <unistd.h>
 
 Props *P;
+static unsigned gens;
 
 Widget *np_on(Widget *w)
 {
@@ -131,6 +132,7 @@ static void set_busy(int busy)
 
 typedef struct {
 	int close, activate;
+	unsigned gen;   /* (the window that saved) */
 	char dev[128], ap[128];
 	/* a bridge's or bond's adapters: each shown, and whether it's ticked; whose ports they'd be */
 	int nports;
@@ -180,25 +182,27 @@ static void ports_sync(const SaveCtx *s)
 static void save_done(const char *error, const char *path, void *arg)
 {
 	SaveCtx *s = arg;
+	Props *p = P && P->gen == s->gen ? P : NULL;   /* (closed since, or another one opened in its place) */
 	if (error) {
 		char t[700];
 		snprintf(t, sizeof t, _("The settings couldn't be saved:\n%s"), error);
 		ui_message(_("Network Connections"), t);
-		set_busy(0);
+		if (p)
+			set_busy(0);
 	} else {
-		if (path && P && !*P->c->path)   /* (a new one: from now on, changed in place) */
-			snprintf(P->c->path, sizeof P->c->path, "%s", path);
+		if (path && p && !*p->c->path)   /* (a new one: from now on, changed in place) */
+			snprintf(p->c->path, sizeof p->c->path, "%s", path);
 		if (s->nports)
 			ports_sync(s);
 		if (s->activate && path)
 			bus_call_async(NM, NM_PATH, NM, "ActivateConnection", NULL, NULL, "ooo", path, *s->dev ? s->dev : "/",
 			               *s->ap ? s->ap : "/");
-		if (P && s->close)
-			ui_close(P->sh->win);
-		else if (P) {
+		if (p && s->close)
+			ui_close(p->sh->win);
+		else if (p) {
 			set_busy(0);
-			P->sh->apply->disabled = 1;
-			ui_redraw(P->sh->win);
+			p->sh->apply->disabled = 1;
+			ui_redraw(p->sh->win);
 		}
 		net_refresh();
 	}
@@ -311,6 +315,7 @@ static void save(int close)
 	if (!s)
 		return;
 	s->close = close;
+	s->gen = P->gen;
 	s->activate = P->activate && !*P->c->path;
 	snprintf(s->dev, sizeof s->dev, "%s", P->dev);
 	snprintf(s->ap, sizeof s->ap, "%s", P->ap);
@@ -379,6 +384,7 @@ static void build(NmConn *c, int activate, const char *dev, const char *ap)
 		return;
 	}
 	P->c = c;
+	P->gen = ++gens;
 	P->kind = kind_of(c);
 	P->activate = activate;
 	snprintf(P->dev, sizeof P->dev, "%s", dev ? dev : "");

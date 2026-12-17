@@ -75,6 +75,7 @@ typedef struct {
 	Widget *vl_id;
 	Ip ip[2];
 	int saving;
+	unsigned gen;                /* (which window this is: a save's answer may come after it's gone) */
 } Props;
 
 /* ---------- Advanced TCP/IP Settings ---------- */
