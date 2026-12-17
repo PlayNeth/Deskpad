@@ -16,11 +16,14 @@
 #include <poll.h>
 #include <systemd/sd-bus.h>
 #include <signal.h>
+#include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/inotify.h>
 #include <sys/pidfd.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -628,6 +631,88 @@ static int st_read_one(sd_bus_message *m, void *ud, sd_bus_error *err)
 	return sd_bus_error_set(err, "org.freedesktop.portal.Error.NotFound", "Requested setting not found");
 }
 
+/* the settings followed: SettingChanged for what changed, each time deskpad.conf is saved (it's written beside
+   and renamed over: its folder's watched) */
+typedef struct Looks {
+	char gtk[64], icon[64], cursor[64], font[128];
+	int dark, reduced;
+} Looks;
+static Looks looks;
+static int conf_fd = -1;
+
+static void looks_load(Looks *l)
+{
+	load_theme_strings(l->gtk, sizeof l->gtk, l->icon, sizeof l->icon, l->cursor, sizeof l->cursor, l->font,
+	                   sizeof l->font, &l->dark, &l->reduced);
+}
+
+static void conf_watch(void)
+{
+	char dir[1024];
+	config_path(dir, sizeof dir, "deskpad.conf");
+	char *slash = strrchr(dir, '/');
+	if (!slash)
+		return;
+	*slash = 0;
+	mkdir(dir, 0755);   /* (a new user's isn't there yet) */
+	conf_fd = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+	if (conf_fd >= 0 && inotify_add_watch(conf_fd, dir, IN_CLOSE_WRITE | IN_MOVED_TO) < 0) {
+		close(conf_fd);
+		conf_fd = -1;
+	}
+	looks_load(&looks);
+}
+
+static void changed(sd_bus *bus, const char *ns, const char *key, const char *type, ...)
+{
+	sd_bus_message *m = NULL;
+	va_list ap;
+	va_start(ap, type);
+	if (sd_bus_message_new_signal(bus, &m, "/org/freedesktop/portal/desktop", "org.freedesktop.impl.portal.Settings",
+	                              "SettingChanged") >= 0 &&
+	    sd_bus_message_append(m, "ss", ns, key) >= 0 && sd_bus_message_open_container(m, 'v', type) >= 0 &&
+	    sd_bus_message_appendv(m, type, ap) >= 0 && sd_bus_message_close_container(m) >= 0)
+		sd_bus_send(bus, m, NULL);
+	va_end(ap);
+	sd_bus_message_unref(m);
+}
+
+static void conf_changed(sd_bus *bus)
+{
+	union {
+		struct inotify_event e;
+		char b[4096];
+	} ev;
+	ssize_t n;
+	int ours = 0;
+	while ((n = read(conf_fd, ev.b, sizeof ev.b)) > 0)
+		for (ssize_t o = 0; o + (ssize_t)sizeof(struct inotify_event) <= n;) {
+			const struct inotify_event *e = (const struct inotify_event *)(ev.b + o);
+			if (e->len && !strcmp(e->name, "deskpad.conf"))
+				ours = 1;
+			o += (ssize_t)(sizeof *e + e->len);
+		}
+	if (!ours)
+		return;
+	Looks was = looks;
+	looks_load(&looks);
+	const char *gi = "org.gnome.desktop.interface";
+	if (was.dark != looks.dark) {
+		changed(bus, "org.freedesktop.appearance", "color-scheme", "u", looks.dark ? 1u : 2u);
+		changed(bus, gi, "color-scheme", "s", looks.dark ? "prefer-dark" : "prefer-light");
+	}
+	if (was.reduced != looks.reduced)
+		changed(bus, "org.freedesktop.appearance", "reduced-motion", "u", looks.reduced ? 1u : 0u);
+	if (strcmp(was.gtk, looks.gtk))
+		changed(bus, gi, "gtk-theme", "s", looks.gtk);
+	if (strcmp(was.icon, looks.icon))
+		changed(bus, gi, "icon-theme", "s", looks.icon);
+	if (strcmp(was.cursor, looks.cursor))
+		changed(bus, gi, "cursor-theme", "s", looks.cursor);
+	if (strcmp(was.font, looks.font))
+		changed(bus, gi, "font-name", "s", looks.font);
+}
+
 static int prop_u32(sd_bus *bus, const char *path, const char *iface, const char *prop, sd_bus_message *reply, void *ud,
                     sd_bus_error *err)
 {
@@ -695,6 +780,7 @@ int main(void)
 		sd_bus_unref(bus);
 		return 1;
 	}
+	conf_watch();
 	while (running) {
 		r = sd_bus_process(bus, NULL);
 		if (r < 0)
@@ -702,9 +788,10 @@ int main(void)
 		if (r > 0)
 			continue;
 		/* (the bus and the pickers that are up: whichever comes first) */
-		struct pollfd pf[1 + 2 * MAX_JOBS];
-		int np = 1;
+		struct pollfd pf[2 + 2 * MAX_JOBS];
+		int np = 2;
 		pf[0] = (struct pollfd){sd_bus_get_fd(bus), (short)sd_bus_get_events(bus), 0};
+		pf[1] = (struct pollfd){conf_fd, POLLIN, 0};
 		for (int i = 0; i < MAX_JOBS; i++)
 			if (jobs[i].call) {
 				pf[np++] = (struct pollfd){jobs[i].pidfd, POLLIN, 0};
@@ -720,7 +807,9 @@ int main(void)
 		}
 		if (poll(pf, (nfds_t)np, ms) < 0 && errno != EINTR)
 			break;
-		for (int i = 0, k = 1; i < MAX_JOBS; i++)
+		if (pf[1].revents)
+			conf_changed(bus);
+		for (int i = 0, k = 2; i < MAX_JOBS; i++)
 			if (jobs[i].call) {
 				if (pf[k + 1].revents)
 					job_read(&jobs[i]);
