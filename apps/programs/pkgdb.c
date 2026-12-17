@@ -907,6 +907,10 @@ long long pkgdb_cache_freeable(const char *dir, const PkgList *installed, int ke
 		n++;
 	}
 	closedir(d);
+	if (!n) {   /* (an empty cache: nothing to sort, and qsort mustn't be handed no array) */
+		free(v);
+		return 0;
+	}
 	/* a package and its signature: one, by the name before ".pkg.tar"; then name-version-release-arch parted at
 	   its last three dashes (a name may have dashes of its own) */
 	qsort(v, (size_t)n, sizeof *v, base_order);
