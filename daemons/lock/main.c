@@ -205,8 +205,11 @@ static void draw_locked(Surface *s)
 		return;
 	BFont *f = ui_font(0);
 	char buf[1024], text[600];
+	/* (without the keyboard and the mouse held, what's typed goes to another program: no password's asked) */
 	snprintf(text, sizeof text, "%s\n\n%s\n\n%s", _("This computer is in use and has been locked."), who,
-	         _("Press any key to unlock this computer."));
+	         grabbed == 3 ? _("Press any key to unlock this computer.")
+	                      : _("Another program is holding the keyboard or the mouse. This computer can't be unlocked "
+	                          "until it lets them go."));
 	const char *lines[12];
 	int w = DW, n = wrap(f, text, w - 70, buf, sizeof buf, lines, 12), lh = font_height(f);
 	int h = 34 + (n * lh > 32 ? n * lh : 32) + 22, x = mon_x + (mon_w - w) / 2, y = mon_y + (mon_h - h) / 2;
@@ -407,6 +410,11 @@ static void woken(void)
 		ui_quit();
 		return;
 	}
+	if (grabbed != 3) {   /* (the password would go to whoever holds the keys) */
+		if (mode == M_SAVER)
+			set_mode(M_LOCKED);
+		return;
+	}
 	set_mode(M_UNLOCK);
 	show_unlock();
 }
@@ -423,6 +431,8 @@ static void grab(void *arg)
 		    XGrabPointer(dpy, cover->xwin, True, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,
 		                 GrabModeAsync, None, None, CurrentTime) == GrabSuccess)
 			grabbed |= 2;
+		if (grabbed == 3 && mode == M_LOCKED)   /* (held at last: "press any key" now) */
+			ui_damage(canvas);
 	}
 	/* (over everything: notifications and menus that came up since too) */
 	XRaiseWindow(dpy, cover->xwin);
