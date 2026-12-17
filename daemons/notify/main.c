@@ -93,19 +93,47 @@ static int xerror(Display *d, XErrorEvent *e)
 
 /* ---------- text ---------- */
 
-/* the body's markup (<b>, <i>, <a href>, <img>...) taken out, and its entities put back */
+#define BODY_IN (64 * 1024)   /* (what's read of a body: far more than a balloon shows, markup and all) */
+
+/* "&#65;" or "&#x41;" at `in`: its length (0: not one), and the character */
+static int char_ref(const char *in, const char *end, unsigned long *cp)
+{
+	const char *p = in + 2;
+	int hex = p < end && (*p == 'x' || *p == 'X'), digits = 0;
+	unsigned long v = 0;
+	for (p += hex; p < end && digits < 8; p++, digits++) {   /* (8 digits at the most: no overflow) */
+		int c = (unsigned char)*p;
+		if (isdigit(c))
+			v = v * (hex ? 16 : 10) + (unsigned long)(c - '0');
+		else if (hex && isxdigit(c))
+			v = v * 16 + (unsigned long)(tolower(c) - 'a' + 10);
+		else
+			break;
+	}
+	if (!digits || p >= end || *p != ';')
+		return 0;
+	*cp = v;
+	return (int)(p + 1 - in);
+}
+
+/* the body's markup (<b>, <i>, <a href>, <img>...) taken out, and its entities put back; control characters
+   dropped (but for line breaks), and a character that can't be (half a UTF-16 pair) shown as U+FFFD */
 static void plain(const char *in, char *out, size_t n)
 {
+	const char *end = in + strnlen(in, BODY_IN), *gt = NULL;   /* (gt: the next '>', once looked for) */
+	int no_gt = 0;   /* (none after this: not looked for again for each '<') */
 	size_t o = 0;
-	while (*in && o + 5 < n) {
-		if (*in == '<') {
-			const char *e = strchr(in, '>');
-			if (e) {
+	while (in < end && o + 5 < n) {
+		if (*in == '<' && !no_gt) {
+			if (!gt || gt < in)
+				gt = memchr(in, '>', (size_t)(end - in));
+			if (gt) {
 				if (!strncasecmp(in, "<br", 3))
 					out[o++] = '\n';
-				in = e + 1;
+				in = gt + 1;
 				continue;
 			}
+			no_gt = 1;
 		}
 		if (*in == '&') {
 			static const struct { const char *name; char c; } ents[] = {
@@ -120,9 +148,15 @@ static void plain(const char *in, char *out, size_t n)
 				continue;
 			}
 			unsigned long cp;
-			int used = 0;
-			if ((sscanf(in, "&#x%lx;%n", &cp, &used) == 1 || sscanf(in, "&#%lu;%n", &cp, &used) == 1) && used > 0 &&
-			    cp && cp < 0x110000 && in[used - 1] == ';') {
+			int used = in + 1 < end && in[1] == '#' ? char_ref(in, end, &cp) : 0;
+			if (used && cp && cp < 0x110000) {
+				in += used;
+				if (cp >= 0xd800 && cp <= 0xdfff)
+					cp = 0xfffd;
+				if (cp == '\t')
+					cp = ' ';
+				if ((cp < 0x20 && cp != '\n') || (cp >= 0x7f && cp < 0xa0))
+					continue;   /* (control characters: nothing to show) */
 				if (cp < 0x80)
 					out[o++] = (char)cp;
 				else if (cp < 0x800)
@@ -133,14 +167,22 @@ static void plain(const char *in, char *out, size_t n)
 				else
 					out[o++] = (char)(0xf0 | cp >> 18), out[o++] = (char)(0x80 | (cp >> 12 & 0x3f)),
 					out[o++] = (char)(0x80 | (cp >> 6 & 0x3f)), out[o++] = (char)(0x80 | (cp & 0x3f));
-				in += used;
 				continue;
 			}
 		}
-		char c = *in++;
-		if (c == '\r')
-			continue;
-		out[o++] = c == '\t' ? ' ' : c;
+		unsigned char c = (unsigned char)*in++;
+		if (c == '\t')
+			out[o++] = ' ';
+		else if (c == '\n' || (c >= 0x20 && c != 0x7f))
+			out[o++] = (char)c;
+	}
+	size_t lead = o;   /* (cut short in the middle of a character: that character goes) */
+	while (lead && ((unsigned char)out[lead - 1] & 0xc0) == 0x80)
+		lead--;
+	if (lead && (unsigned char)out[lead - 1] >= 0xc0) {
+		unsigned char b = (unsigned char)out[lead - 1];
+		if (o - (lead - 1) < (b >= 0xf0 ? 4u : b >= 0xe0 ? 3u : 2u))
+			o = lead - 1;
 	}
 	while (o && (out[o - 1] == '\n' || out[o - 1] == ' '))
 		o--;
