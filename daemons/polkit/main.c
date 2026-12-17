@@ -222,6 +222,7 @@ static void failed(const char *why)
 	if (!dlg)
 		return;
 	set_status(why);
+	explicit_bzero(pw->text, sizeof pw->text);   /* (all of it: a new text is only written over its start) */
 	ui_set_text(pw, "");
 	if (++tries_unprompted >= 3) {   /* (it never got as far as asking: it can't be run) */
 		set_status(_("The password can't be checked: polkit's helper (polkit-agent-helper-1) couldn't be run."));
@@ -381,6 +382,8 @@ static void user_changed(Widget *wd)
 {
 	(void)wd;
 	set_status("");
+	explicit_bzero(pw->text, sizeof pw->text);   /* (typed for the user before: not the next one's) */
+	ui_set_text(pw, "");
 	tries_unprompted = 0;
 	start_helper();
 }
