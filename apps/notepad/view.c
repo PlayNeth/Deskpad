@@ -651,7 +651,7 @@ static int on_text(Widget *w, KeySym sym, const char *chars, int n, unsigned sta
 	Text *t = d->text;
 	int ctrl = state & ControlMask, shift = state & ShiftMask;
 	size_t len = text_len(t), p = d->caret, nx;
-	int line = text_line_of(t, p), moved = 1, keep_goal = 0;
+	int moved = 1, keep_goal = 0;
 	switch (sym) {
 	case XK_Left: case XK_KP_Left:
 		if (!shift && d->anchor != d->caret)
@@ -689,7 +689,7 @@ static int on_text(Widget *w, KeySym sym, const char *chars, int n, unsigned sta
 		else {
 			int sub, x;
 			int row = pos_row(v, p, &x);
-			line = row_line(v, row, &sub);
+			int line = row_line(v, row, &sub);
 			size_t a, b;
 			row_span(v, line, sub, &a, &b);
 			p = a;
@@ -701,7 +701,7 @@ static int on_text(Widget *w, KeySym sym, const char *chars, int n, unsigned sta
 		else {
 			int sub, x;
 			int row = pos_row(v, p, &x);
-			line = row_line(v, row, &sub);
+			int line = row_line(v, row, &sub);
 			size_t a, b;
 			row_span(v, line, sub, &a, &b);
 			p = b;
