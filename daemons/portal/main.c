@@ -344,6 +344,15 @@ static int fc_save(sd_bus_message *m, void *ud, sd_bus_error *err)
 
 /* ---------- Screenshot & PickColor ---------- */
 
+/* a pixel's red, green or blue as 0 to 1, by the visual's mask (16-bit and 30-bit screens as well as 24-bit) */
+static double level(unsigned long px, unsigned long mask)
+{
+	if (!mask)
+		return 0;
+	int sh = __builtin_ctzl(mask);
+	return (double)((px & mask) >> sh) / (double)(mask >> sh);
+}
+
 static int capture_root_png(const char *path)
 {
 	Display *d = XOpenDisplay(NULL);
@@ -381,9 +390,9 @@ static int capture_root_png(const char *path)
 			for (int y = 0; y < h; y++) {
 				for (int x = 0; x < w; x++) {
 					unsigned long px = XGetPixel(im, x, y);
-					row[x * 3 + 0] = (unsigned char)((px >> 16) & 0xff);
-					row[x * 3 + 1] = (unsigned char)((px >> 8) & 0xff);
-					row[x * 3 + 2] = (unsigned char)(px & 0xff);
+					row[x * 3 + 0] = (unsigned char)(level(px, im->red_mask) * 255 + 0.5);
+					row[x * 3 + 1] = (unsigned char)(level(px, im->green_mask) * 255 + 0.5);
+					row[x * 3 + 2] = (unsigned char)(level(px, im->blue_mask) * 255 + 0.5);
 				}
 				png_write_row(png, row);
 			}
@@ -408,7 +417,10 @@ static int sc_shot(sd_bus_message *m, void *ud, sd_bus_error *err)
 	if (r < 0)
 		return r;
 	sd_bus_message_skip(m, "a{sv}");
-	char tmpl[] = "/tmp/deskpad-shot-XXXXXX.png";
+	/* (in the session's own folder, a memory one, gone at logout: not left on the disk, a whole screen each) */
+	const char *dir = getenv("XDG_RUNTIME_DIR");
+	char tmpl[PATH_MAX];
+	snprintf(tmpl, sizeof tmpl, "%s/deskpad-shot-XXXXXX.png", dir && *dir == '/' ? dir : "/tmp");
 	int fd = mkstemps(tmpl, 4);
 	if (fd < 0)
 		return sd_bus_reply_method_return(m, "ua{sv}", 2u, 0);
@@ -448,9 +460,9 @@ static int pick_color(void)
 					XImage *im = XGetImage(d, root, xr, yr, 1, 1, AllPlanes, ZPixmap);
 					if (im) {
 						unsigned long px = XGetPixel(im, 0, 0);
-						cr = (double)((px >> 16) & 0xff) / 255.0;
-						cg = (double)((px >> 8) & 0xff) / 255.0;
-						cb = (double)(px & 0xff) / 255.0;
+						cr = level(px, im->red_mask);
+						cg = level(px, im->green_mask);
+						cb = level(px, im->blue_mask);
 						XDestroyImage(im);
 						res = 0;
 					}
