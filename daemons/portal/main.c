@@ -38,7 +38,7 @@ static int run_picker(char *const argv[], char *out, size_t outn)
 	out[0] = 0;
 	int p[2];
 	if (pipe(p) != 0)
-		return -1;
+		return 2;
 	pid_t pid = fork();
 	if (pid == 0) {
 		close(p[0]);
@@ -50,7 +50,7 @@ static int run_picker(char *const argv[], char *out, size_t outn)
 	close(p[1]);
 	if (pid < 0) {
 		close(p[0]);
-		return -1;
+		return 2;
 	}
 	size_t len = 0;
 	for (;;) {
@@ -72,7 +72,10 @@ static int run_picker(char *const argv[], char *out, size_t outn)
 	int st = 0;
 	while (waitpid(pid, &st, 0) < 0 && errno == EINTR)
 		;
-	return (WIFEXITED(st) && WEXITSTATUS(st) == 0 && *out) ? 0 : 1;
+	/* (0: picked; 1: the user cancelled, as the picker says with its 1; 2: it went wrong) */
+	if (WIFEXITED(st) && WEXITSTATUS(st) == 0 && *out)
+		return 0;
+	return WIFEXITED(st) && WEXITSTATUS(st) == 1 ? 1 : 2;
 }
 
 /* a name the app suggests for saving: a file's name alone, which shows as it is (no folders, no line breaks or other
@@ -207,11 +210,10 @@ static int fc_open(sd_bus_message *m, void *ud, sd_bus_error *err)
 	if (*folder)
 		argv[ac++] = folder;
 	argv[ac] = NULL;
-	if (run_picker(argv, picked, sizeof picked) == 0) {
+	int res = run_picker(argv, picked, sizeof picked);
+	if (res == 0)
 		path_to_uri(picked, uri, sizeof uri);
-		return reply_uris(m, 0, uri);
-	}
-	return reply_uris(m, 1, NULL);
+	return reply_uris(m, (unsigned)res, res == 0 ? uri : NULL);
 }
 
 static int fc_save(sd_bus_message *m, void *ud, sd_bus_error *err)
@@ -239,11 +241,10 @@ static int fc_save(sd_bus_message *m, void *ud, sd_bus_error *err)
 	if (*name)
 		argv[ac++] = name;
 	argv[ac] = NULL;
-	if (run_picker(argv, picked, sizeof picked) == 0) {
+	int res = run_picker(argv, picked, sizeof picked);
+	if (res == 0)
 		path_to_uri(picked, uri, sizeof uri);
-		return reply_uris(m, 0, uri);
-	}
-	return reply_uris(m, 1, NULL);
+	return reply_uris(m, (unsigned)res, res == 0 ? uri : NULL);
 }
 
 /* ---------- Screenshot & PickColor ---------- */
