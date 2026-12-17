@@ -19,5 +19,8 @@ void icons_register(const char *name, int size, const uint32_t *argb, int w, int
 /* a _NET_WM_ICON's pixels as Xlib gives them (a long each) made the 32-bit words they are */
 void icons_from_longs(const unsigned long *v, uint32_t *px, size_t n);
 void icons_forget(const char *name);   /* (one of one's own, at every size: its pictures freed) */
+/* for a program that looks up names others give it (the notifications'): at most n of the theme's kept (one's own
+   aside), the one unused longest going; a picture icons_lookup gives is then good until the next lookup only */
+void icons_cache_limit(int n);
 
 #endif

@@ -1050,6 +1050,7 @@ int main(int argc, char **argv)
 	a_tray = XInternAtom(dpy, name, False);
 	font = ui_font(0);
 	bold = ui_font(1);
+	icons_cache_limit(256);   /* (every program sending notifications names its own icons: not all kept for good) */
 	ui_event_hook(hook);
 	bus_start();
 	center_start(invoke_default);

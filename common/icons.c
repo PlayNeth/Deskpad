@@ -23,9 +23,10 @@
 static XRenderPictFormat *argb;
 static GC gc32;
 
-typedef struct { char *name; int size; Picture pic; } Cached;
+typedef struct { char *name; int size; Picture pic; int own; unsigned long used; } Cached;   /* (own: registered) */
 static Cached *cache;
-static int ncache, ccache;
+static int ncache, ccache, cache_limit;
+static unsigned long cache_clock;
 static char themes[5][128];   /* the user's theme, what it inherits, Deskpad's, then hicolor */
 static int nthemes = -1;
 
@@ -406,10 +407,25 @@ Picture icons_lookup(const char *name, int size)
 	if (!name || !*name || strlen(name) > 255 || size < 1 || size > MAX_SIZE)
 		return 0;
 	for (int i = 0; i < ncache; i++)
-		if (cache[i].size == size && !strcmp(cache[i].name, name))
+		if (cache[i].size == size && !strcmp(cache[i].name, name)) {
+			cache[i].used = ++cache_clock;
 			return cache[i].pic;
+		}
 	char path[1024];
 	Picture p = *name != '#' && resolve(name, size, path, sizeof path) ? load_png(path, size) : 0;
+	int found = 0, old = -1;
+	for (int i = 0; cache_limit && i < ncache; i++)
+		if (!cache[i].own) {
+			found++;
+			if (old < 0 || cache[i].used < cache[old].used)
+				old = i;
+		}
+	if (cache_limit && found >= cache_limit) {   /* (full: the one unused longest goes) */
+		if (cache[old].pic)
+			XRenderFreePicture(draw_display(), cache[old].pic);
+		free(cache[old].name);
+		cache[old] = cache[--ncache];
+	}
 	if (ncache == ccache) {
 		int c = ccache ? ccache * 2 : 64;
 		Cached *nc = realloc(cache, (size_t)c * sizeof *nc);
@@ -420,7 +436,7 @@ Picture icons_lookup(const char *name, int size)
 	}
 	char *copy = strdup(name);
 	if (copy)
-		cache[ncache++] = (Cached){copy, size, p};   /* (misses too: no second search for them) */
+		cache[ncache++] = (Cached){copy, size, p, 0, ++cache_clock};   /* (misses too: no second search for them) */
 	return p;
 }
 
@@ -443,6 +459,7 @@ void icons_register(const char *name, int size, const uint32_t *argb, int w, int
 			if (cache[i].pic)
 				XRenderFreePicture(draw_display(), cache[i].pic);
 			cache[i].pic = p;
+			cache[i].own = 1;
 			return;
 		}
 	if (ncache == ccache) {
@@ -458,9 +475,14 @@ void icons_register(const char *name, int size, const uint32_t *argb, int w, int
 	}
 	char *copy = strdup(name);
 	if (copy)
-		cache[ncache++] = (Cached){copy, size, p};
+		cache[ncache++] = (Cached){copy, size, p, 1, ++cache_clock};
 	else if (p)
 		XRenderFreePicture(draw_display(), p);
+}
+
+void icons_cache_limit(int n)
+{
+	cache_limit = n > 0 ? n : 0;
 }
 
 void icons_forget(const char *name)
