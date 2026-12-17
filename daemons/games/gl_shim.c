@@ -571,8 +571,11 @@ EXPORT unsigned eglChooseConfig(void *dpy, const int32_t *attribs, void **config
 }
 
 /* ---- frame limiter ------------------------------------------------------ */
+/* Each window (drawable, surface, swapchain) is paced on its own: a second one
+ * presenting too (a launcher, a tool window) doesn't halve the game's rate. */
+#define FPS_SLOTS 8
 static pthread_mutex_t fps_lock = PTHREAD_MUTEX_INITIALIZER;
-static int64_t fps_next;
+static struct { uint64_t key; int64_t next; } fps_slot[FPS_SLOTS];
 
 static int64_t mono_ns(void)
 {
@@ -581,18 +584,28 @@ static int64_t mono_ns(void)
     return (int64_t)ts.tv_sec * 1000000000LL + ts.tv_nsec;
 }
 
-static void before_present(void)
+static void before_present(uint64_t key)
 {
     t_samples = -1;
     if (g_fps <= 0)
         return;
     int64_t interval = 1000000000LL / g_fps, now, target;
+    int k, old = 0;
     pthread_mutex_lock(&fps_lock);
     now = mono_ns();
-    if (fps_next == 0 || now - fps_next > interval)
-        fps_next = now; /* first frame, or we fell behind: resync */
-    target = fps_next;
-    fps_next += interval;
+    for (k = 0; k < FPS_SLOTS && fps_slot[k].key != key; k++)
+        if (fps_slot[k].next < fps_slot[old].next)
+            old = k;
+    if (k == FPS_SLOTS) { /* a new one: in place of the one that presented longest ago */
+        k = old;
+        fps_slot[k].key = key;
+        fps_slot[k].next = 0;
+    }
+    int64_t *fps_next = &fps_slot[k].next;
+    if (*fps_next == 0 || now - *fps_next > interval)
+        *fps_next = now; /* first frame, or we fell behind: resync */
+    target = *fps_next;
+    *fps_next += interval;
     pthread_mutex_unlock(&fps_lock);
     if (target > now) {
         struct timespec ts = { target / 1000000000LL, target % 1000000000LL };
@@ -609,7 +622,7 @@ EXPORT void glXSwapBuffers(void *dpy, unsigned long drawable)
 {
     static PFN_glxswap real;
     if (!real) real = (PFN_glxswap)real_winsys("glXSwapBuffers", "libGL.so.1");
-    before_present();
+    before_present(drawable);
     if (real) real(dpy, drawable);
 }
 
@@ -617,7 +630,7 @@ EXPORT unsigned eglSwapBuffers(void *dpy, void *surface)
 {
     static PFN_eglswap real;
     if (!real) real = (PFN_eglswap)real_winsys("eglSwapBuffers", "libEGL.so.1");
-    before_present();
+    before_present((uintptr_t)surface);
     return real ? real(dpy, surface) : 0;
 }
 
@@ -625,13 +638,13 @@ static PFN_eglswapdmg real_dmg_khr, real_dmg_ext;
 
 static unsigned swap_damage_khr(void *dpy, void *s, const int32_t *r, int32_t n)
 {
-    before_present();
+    before_present((uintptr_t)s);
     return real_dmg_khr ? real_dmg_khr(dpy, s, r, n) : 0;
 }
 
 static unsigned swap_damage_ext(void *dpy, void *s, const int32_t *r, int32_t n)
 {
-    before_present();
+    before_present((uintptr_t)s);
     return real_dmg_ext ? real_dmg_ext(dpy, s, r, n) : 0;
 }
 
