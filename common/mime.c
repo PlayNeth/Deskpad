@@ -1025,8 +1025,8 @@ void mime_terminal(char *out, size_t n)
 /* ---------- starting a program ---------- */
 
 /* the Exec line in words, as the spec says: its string escapes undone, then split at spaces, "..." kept
-   whole (\" \` \$ \\ inside them) */
-static int exec_words(const char *exec, char words[][1024], int max)
+   whole (\" \` \$ \\ inside them); quoted: which words had quotes (may be NULL) */
+static int exec_words(const char *exec, char words[][1024], char *quoted, int max)
 {
 	char un[4096];
 	size_t o = 0;
@@ -1046,23 +1046,50 @@ static int exec_words(const char *exec, char words[][1024], int max)
 		if (!*p)
 			break;
 		size_t w = 0;
-		int quoted = 0;
-		while (*p && (quoted || !isspace((unsigned char)*p))) {
+		int quoted_now = 0, had = 0;
+		while (*p && (quoted_now || !isspace((unsigned char)*p))) {
 			if (*p == '"') {
-				quoted = !quoted;
+				quoted_now = !quoted_now;
+				had = 1;
 				p++;
 				continue;
 			}
-			if (quoted && *p == '\\' && p[1] && strchr("\"`$\\", p[1]))
+			if (quoted_now && *p == '\\' && p[1] && strchr("\"`$\\", p[1]))
 				p++;
 			if (w + 1 < 1024)
 				words[n][w++] = *p;
 			p++;
 		}
 		words[n][w] = 0;
+		if (quoted)
+			quoted[n] = (char)had;
 		n++;
 	}
 	return n;
+}
+
+/* the word that's a shell's script (sh -c "..."), or -1: the files go to it as its arguments, never into its text */
+static int shell_script(char words[][1024], int nw)
+{
+	static const char *const shells[] = {"sh", "bash", "dash", "zsh", "ksh", "mksh", "ash", "busybox"};
+	const char *base = strrchr(words[0], '/');
+	base = base ? base + 1 : words[0];
+	int shell = 0;
+	for (size_t k = 0; k < sizeof shells / sizeof *shells; k++)
+		shell |= !strcmp(base, shells[k]);
+	int i = !strcmp(base, "busybox") && nw > 1 && !strcmp(words[1], "sh") ? 2 : 1;
+	for (; shell && i < nw - 1 && words[i][0] == '-' && strcmp(words[i], "--"); i++)
+		if (words[i][1] != '-' && strchr(words[i] + 1, 'c'))   /* (-c, -ec, -lc...) */
+			return i + 1;
+	return -1;
+}
+
+static int has_code(const char *w, const char *codes)
+{
+	for (; *w; w++)
+		if (*w == '%' && w[1] && (w++, strchr(codes, *w)))
+			return 1;
+	return 0;
 }
 
 static void start(char **argv)   /* (on its own: a double fork, nothing to wait for) */
@@ -1080,11 +1107,53 @@ static void start(char **argv)   /* (on its own: a double fork, nothing to wait 
 		waitpid(p, NULL, 0);
 }
 
-/* one start: the words with the field codes filled in (file: for %f/%u; files: for %F/%U) */
-static void start_with(const MimeApp *a, char words[][1024], int nw, const char *file, const char *const *files, int nf)
+/* a shell script's %f/%F... as references to its arguments from `first` on ("${3}"), quoted to suit where they
+   stand in it ('...' and "..." followed as the shell would) */
+static void script_refs(const char *w, char *out, size_t size, int first, int one, int nlist)
 {
-	char *argv[300], expanded[64][1024];
-	int n = 0, ne = 0, used = 0;
+	size_t o = 0;
+	char state = 0;   /* (0, '\'' or '"') */
+	for (const char *s = w; *s && o + 1 < size; s++) {
+		if (*s == '%' && s[1] && strchr("fuFU", s[1])) {
+			int from = s[1] == 'f' || s[1] == 'u' ? first : first + one, k = s[1] == 'f' || s[1] == 'u' ? one : nlist;
+			s++;
+			if (!k)
+				continue;
+			char ref[32];
+			const char *pre = state == '\'' ? "'\"" : state == '"' ? "" : "\"";
+			const char *post = state == '\'' ? "\"'" : state == '"' ? "" : "\"";
+			o += (size_t)snprintf(out + o, size - o, "%s", pre);
+			for (int i = 0; i < k && o + 1 < size; i++) {
+				snprintf(ref, sizeof ref, "%s${%d}", i ? "\" \"" : "", from + i);
+				o += (size_t)snprintf(out + o, size - o, "%s", ref);
+			}
+			if (o + 1 < size)
+				o += (size_t)snprintf(out + o, size - o, "%s", post);
+			continue;
+		}
+		if (*s == '%' && s[1]) {   /* (%% is a %; the other codes mean nothing in a script) */
+			if (*++s == '%')
+				out[o++] = '%';
+			continue;
+		}
+		out[o++] = *s;
+		if (state != '\'' && *s == '\\' && s[1] && o + 1 < size)
+			out[o++] = *++s;
+		else if (!state && (*s == '\'' || *s == '"'))
+			state = *s;
+		else if (state && *s == state)
+			state = 0;
+	}
+	out[o < size ? o : size - 1] = 0;
+}
+
+/* one start: the words with the field codes filled in (file: for %f/%u; files: for %F/%U) */
+static void start_with(const MimeApp *a, char words[][1024], const char *quoted, int nw, const char *file,
+                       const char *const *files, int nf)
+{
+	char *argv[600], expanded[64][1024];
+	static char script[16384];
+	int n = 0, ne = 0, used = 0, at_script = -1;
 	char term[1024], shcmd[1200];
 	if (a->terminal) {   /* (the terminal's command is a shell line of the user's: sh runs it, the rest as words) */
 		mime_terminal(term, sizeof term);
@@ -1094,21 +1163,28 @@ static void start_with(const MimeApp *a, char words[][1024], int nw, const char 
 		argv[n++] = shcmd;
 		argv[n++] = "sh";
 	}
+	int sw = shell_script(words, nw);
 	for (int i = 0; i < nw && n < 290; i++) {
 		const char *w = words[i];
-		if (!strcmp(w, "%F") || !strcmp(w, "%U")) {
+		if (i == sw && has_code(w, "fuFU")) {   /* (filled in below, once its arguments are counted) */
+			at_script = n;
+			argv[n++] = NULL;
+			used = 1;
+			continue;
+		}
+		if (!quoted[i] && (!strcmp(w, "%F") || !strcmp(w, "%U"))) {
 			used = 1;
 			for (int k = 0; k < nf && n < 290; k++)
 				argv[n++] = (char *)files[k];
 			continue;
 		}
-		if (!strcmp(w, "%f") || !strcmp(w, "%u")) {
+		if (!quoted[i] && (!strcmp(w, "%f") || !strcmp(w, "%u"))) {
 			used = 1;
 			if (file)
 				argv[n++] = (char *)file;
 			continue;
 		}
-		if (!strcmp(w, "%i")) {
+		if (!quoted[i] && !strcmp(w, "%i")) {
 			if (*a->icon && n < 289) {
 				argv[n++] = "--icon";
 				argv[n++] = a->icon;
@@ -1121,25 +1197,46 @@ static void start_with(const MimeApp *a, char words[][1024], int nw, const char 
 		}
 		if (ne >= 64)
 			continue;
-		char *e = expanded[ne++];   /* (a code inside a word: --file=%f) */
+		/* a code inside a word: --file=%f. Inside quotes the spec has none (and that word may well reach a shell):
+		   only %% is kept there */
+		char *e = expanded[ne++];
 		size_t o = 0;
+		int other = 0;
 		for (const char *s = w; *s && o + 1 < 1024; s++) {
 			if (*s != '%' || !s[1]) {
 				e[o++] = *s;
+				other = 1;
 				continue;
 			}
 			s++;
-			if (*s == 'f' || *s == 'u')
-				used = 1;
-			const char *put = *s == '%' ? "%" : (*s == 'f' || *s == 'u') && file ? file : *s == 'c' ? a->name : "";
+			int fu = (*s == 'f' || *s == 'u') && !quoted[i];
+			used |= fu;
+			const char *put = *s == '%' ? "%" : fu && file ? file : *s == 'c' && !quoted[i] ? a->name : "";
+			other |= *s == '%';
 			while (*put && o + 1 < 1024)
 				e[o++] = *put++;
 		}
 		e[o] = 0;
-		argv[n++] = e;
+		if (*e || other)   /* (a word that was nothing but a code with nothing to give, %k or %m: none at all) */
+			argv[n++] = e;
+		else
+			ne--;
+	}
+	if (at_script >= 0) {   /* (sh -c "script" $0 $1...: the files after the words already there) */
+		int one = has_code(words[sw], "fu") && file ? 1 : 0, nlist = has_code(words[sw], "FU") ? nf : 0;
+		if (n == at_script + 1)
+			argv[n++] = "sh";   /* ($0) */
+		int first = n - (at_script + 1);
+		if (one)
+			argv[n++] = (char *)file;
+		for (int k = 0; k < nlist && n < 590; k++)
+			argv[n++] = (char *)files[k];
+		nlist = n - first - (at_script + 1) - one;
+		script_refs(words[sw], script, sizeof script, first, one, nlist);
+		argv[at_script] = script;
 	}
 	/* (Exec= with no %f/%F/%u/%U — e.g. OpenJDK's "java -jar": append the file) */
-	if (!used && file && n < 290)
+	if (!used && file && n < 590)
 		argv[n++] = (char *)file;
 	argv[n] = NULL;
 	if (n > (a->terminal ? 4 : 0))
@@ -1149,24 +1246,26 @@ static void start_with(const MimeApp *a, char words[][1024], int nw, const char 
 int mime_launch(const MimeApp *a, const char *const *files, int n)
 {
 	static char words[128][1024];
-	int nw = a && a->exec ? exec_words(a->exec, words, 128) : 0;
+	char quoted[128];
+	int nw = a && a->exec ? exec_words(a->exec, words, quoted, 128) : 0;
 	if (!nw || !config_in_path(words[0]))
 		return -1;
-	int multi = 0;
+	int multi = 0, sw = shell_script(words, nw);
 	for (int i = 0; i < nw; i++)
-		multi |= !strcmp(words[i], "%F") || !strcmp(words[i], "%U");
+		multi |= !quoted[i] && (!strcmp(words[i], "%F") || !strcmp(words[i], "%U"));
+	multi |= sw >= 0 && has_code(words[sw], "FU");
 	if (!multi && n > 1)   /* (one file at a time: %f/%u, or no field code at all) */
 		for (int i = 0; i < n; i++)
-			start_with(a, words, nw, files[i], files, n);
+			start_with(a, words, quoted, nw, files[i], files, n);
 	else
-		start_with(a, words, nw, n ? files[0] : NULL, files, n);
+		start_with(a, words, quoted, nw, n ? files[0] : NULL, files, n);
 	return 0;
 }
 
 int mime_add_command(const char *type, const char *command, char *id, size_t n)
 {
 	char words[2][1024];
-	if (exec_words(command, words, 1) < 1 || !config_in_path(words[0]))
+	if (exec_words(command, words, NULL, 1) < 1 || !config_in_path(words[0]))
 		return -1;
 	const char *base = strrchr(words[0], '/');
 	base = base ? base + 1 : words[0];
