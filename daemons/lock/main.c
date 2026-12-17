@@ -23,6 +23,7 @@
 #include <X11/keysym.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <poll.h>
 #include <pwd.h>
 #include <security/pam_appl.h>
@@ -46,7 +47,7 @@ static int grabbed, start_x = -1, start_y, scr_w, scr_h;
 static int mon_x, mon_y, mon_w, mon_h;   /* (the main screen's: the dialogs go in its middle) */
 static int rr_event = -1;
 static long last_input;
-static char user[64], who[160];
+static char user[LOGIN_NAME_MAX], who[160];   /* (user: any login whole: a cut one is another user's) */
 static RGB desk = {58, 110, 165};
 static BFont *bold;
 /* the password being checked: the child, and the pipe it answers on */
@@ -837,7 +838,7 @@ int main(int argc, char **argv)
 	char real[96] = "";
 	if (pw && pw->pw_gecos && *pw->pw_gecos)
 		snprintf(real, sizeof real, "%.*s", (int)strcspn(pw->pw_gecos, ","), pw->pw_gecos);
-	char name[200];
+	char name[LOGIN_NAME_MAX + 100];
 	if (*real && strcmp(real, user))
 		snprintf(name, sizeof name, "%s (%s)", user, real);
 	else

@@ -17,6 +17,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
+#include <limits.h>
 #include <poll.h>
 #include <pwd.h>
 #include <signal.h>
@@ -42,7 +43,7 @@
 typedef struct Req {
 	sd_bus_message *call;
 	char action[256], message[512], icon[128], cookie[256], details[1024];
-	char users[MAX_USERS][64];
+	char users[MAX_USERS][LOGIN_NAME_MAX];   /* (any login whole: a cut one is another user's) */
 	int nusers;
 	struct Req *next;
 } Req;
@@ -451,7 +452,7 @@ static void show_next(void)
 /* the users who may answer: each one named, and each group's members */
 static void add_user(Req *r, const char *name)
 {
-	if (!name || !*name || r->nusers == MAX_USERS)
+	if (!name || !*name || r->nusers == MAX_USERS || strlen(name) >= sizeof r->users[0])
 		return;
 	for (int i = 0; i < r->nusers; i++)
 		if (!strcmp(r->users[i], name))
