@@ -158,9 +158,11 @@ static int decode(const char *s, uint8_t k[32])
 		if (n < 33)
 			raw[n++] = (uint8_t)v;
 	}
-	memcpy(k, raw, 32);
+	int spare = raw[32];   /* (the last character's spare bits: zero, so a key is written one way only) */
+	if (!spare)
+		memcpy(k, raw, 32);
 	explicit_bzero(raw, sizeof raw);
-	return 0;
+	return spare ? -1 : 0;
 }
 
 int wg_key_valid(const char *b64key)
