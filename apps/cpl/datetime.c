@@ -77,7 +77,8 @@ static void load_zones(void)
 	for (char **p = names; p && *p; p++)
 		free(*p);
 	free(names);
-	qsort(zones, (size_t)nzones, sizeof *zones, by_offset);
+	if (nzones > 1)
+		qsort(zones, (size_t)nzones, sizeof *zones, by_offset);
 }
 
 static void zone_text(const Zone *z, char *out, size_t n)
