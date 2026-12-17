@@ -43,6 +43,8 @@ for node in "$@"; do
         *) die "not a controller device: $node";;
     esac
     name=${node##*/}
+    # (exactly the device's own path: what's checked by its name is what's changed)
+    [ "$node" = "$DEV/input/$name" ] || [ "$node" = "$DEV/$name" ] || die "bad name: $node"
     case $name in *[!a-z0-9]*) die "bad name: $node";; esac
     case $name in event*|js*|hidraw*) ;; *) die "bad name: $node";; esac
     num=${name#event}; num=${num#js}; num=${num#hidraw}
