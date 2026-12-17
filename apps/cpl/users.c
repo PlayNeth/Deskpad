@@ -224,7 +224,7 @@ static void run_next(void)
 
 static void run_steps(void (*done)(void))
 {
-	if (!nsteps)
+	if (!nsteps || running)   /* (some under way: these come after them, not over them) */
 		return;
 	if (access(HELPER, X_OK) != 0) {
 		ui_message(_("Users and Passwords"), _("Changing accounts needs deskpad-user-helper, which isn't installed."));
