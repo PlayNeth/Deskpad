@@ -143,6 +143,15 @@ static void drop_card(int i)   /* (and the picture sent with it, unless its ball
 	notify_picture_unused(icon);
 }
 
+static int save_due;   /* (notifications coming in: written once for all that came within a second) */
+
+static void save_later(void *arg)
+{
+	(void)arg;
+	save_due = 0;
+	save();
+}
+
 static void add(uint32_t id, time_t when, const char *app, const char *title, const char *body, const char *icon)
 {
 	if (nhist == MAX_HIST)   /* (the oldest go) */
@@ -938,7 +947,10 @@ void center_add(uint32_t id, const char *app, const char *title, const char *bod
 		unread = unread < MAX_HIST ? unread + 1 : unread;
 		tray_draw();
 	}
-	save();
+	if (!save_due) {
+		save_due = 1;
+		ui_timer(1000, save_later, NULL);
+	}
 	if (panel)
 		panel_draw();
 }

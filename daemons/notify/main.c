@@ -25,6 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <time.h>
 
 #define NAME "org.freedesktop.Notifications"
 #define PATH "/org/freedesktop/Notifications"
@@ -43,6 +44,7 @@
 #define MAX_ACTIONS 4
 #define MAX_NOTES 64  /* (kept, shown or waiting) */
 #define TIMEOUT 10000  /* (as long as Windows keeps a balloon up at the least) */
+#define QUIET_MS 250   /* (one sound for notifications this close together) */
 
 static const RGB YELLOW = {255, 255, 225};
 
@@ -845,12 +847,22 @@ static int m_notify(sd_bus_message *m, void *ud, sd_bus_error *err)
 	   update of the same thing, a download's progress) */
 	char file[1024];
 	quiet |= center_dnd() && urgency != URGENCY_CRITICAL;   /* (Do Not Disturb: no sound either) */
+	static long long last_sound;
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	long long now = (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+	quiet |= now - last_sound < QUIET_MS;
+	int played = 1;
 	if (!quiet && snd_file && *snd_file && snd_file[0] == '/')
 		sound_play_file(snd_file);
 	else if (!quiet && snd_name && *snd_name && !strchr(snd_name, '/') && sound_find(snd_name, file, sizeof file))
 		sound_play_file(file);
 	else if (!quiet && !replaces && !tag)
 		sound_event("notification");
+	else
+		played = 0;
+	if (played)
+		last_sound = now;
 	r = sd_bus_reply_method_return(m, "u", id);   /* (first: the program knows the id before it hears it closed) */
 	note_ready(n, timeout);
 	return r;
