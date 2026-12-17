@@ -65,11 +65,32 @@ static int run_picker(char *const argv[], char *out, size_t outn)
 	}
 	close(p[0]);
 	out[len] = 0;
-	out[strcspn(out, "\r\n")] = 0;
+	/* (one path and its newline, nothing more: a name with a line break in it, cut at the break, would be another
+	   file's, which the app would then be given) */
+	int whole = len > 1 && out[len - 1] == '\n' && strcspn(out, "\r\n") == len - 1;
+	out[whole ? len - 1 : 0] = 0;
 	int st = 0;
 	while (waitpid(pid, &st, 0) < 0 && errno == EINTR)
 		;
 	return (WIFEXITED(st) && WEXITSTATUS(st) == 0 && *out) ? 0 : 1;
+}
+
+/* a name the app suggests for saving: a file's name alone, which shows as it is (no folders, no line breaks or other
+   control characters, no marks that turn the text around) */
+static int plain_name(const char *s)
+{
+	if (!*s || !strcmp(s, ".") || !strcmp(s, ".."))
+		return 0;
+	for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
+		if (*p == '/' || *p < 0x20 || *p == 0x7f)
+			return 0;
+		if (p[0] == 0xe2 && ((p[1] == 0x80 && p[2] >= 0xaa && p[2] <= 0xae) ||   /* (U+202A-202E, U+2066-2069) */
+		                     (p[1] == 0x81 && p[2] >= 0xa6 && p[2] <= 0xa9)))
+			return 0;
+		if (p[0] == 0xc2 && p[1] < 0xa0)
+			return 0;   /* (U+0080-009F) */
+	}
+	return 1;
 }
 
 /* parse optional keys from an a{sv} options dict */
@@ -94,7 +115,7 @@ static void parse_chooser_opts(sd_bus_message *m, int *is_dir, char *folder, siz
 			} else if (!strcmp(k, "current_name")) {
 				const char *s = NULL;
 				if (sd_bus_message_enter_container(m, 'v', "s") >= 0) {
-					if (sd_bus_message_read(m, "s", &s) > 0 && s)
+					if (sd_bus_message_read(m, "s", &s) > 0 && s && plain_name(s))
 						snprintf(name, nn, "%s", s);
 					sd_bus_message_exit_container(m);
 				} else
