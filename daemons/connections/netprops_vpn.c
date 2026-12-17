@@ -3,9 +3,11 @@
 #include "netprops_internal.h"
 
 #include <ctype.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 /* ---------- VPN ---------- */
@@ -88,7 +90,8 @@ static void plugin_editor(Widget *w)
 	(void)w;
 	char arg[80];
 	snprintf(arg, sizeof arg, "--edit=%s", nmc_str(P->c, "connection", "uuid", ""));
-	if (fork() == 0) {
+	pid_t p = fork();
+	if (p == 0) {
 		setsid();
 		if (fork() == 0) {
 			execlp("nm-connection-editor", "nm-connection-editor", arg, (char *)NULL);
@@ -96,6 +99,14 @@ static void plugin_editor(Widget *w)
 		}
 		_exit(0);
 	}
+	if (p < 0) {
+		char t[300];
+		snprintf(t, sizeof t, _("It couldn't be done:\n%s"), strerror(errno));
+		ui_message(_("Network Connections"), t);
+		return;
+	}
+	while (waitpid(p, NULL, 0) < 0 && errno == EINTR)   /* (the one between: gone at once, leaving the editor) */
+		;
 	ui_close(P->sh->win);   /* (the two would overwrite each other's changes) */
 }
 
