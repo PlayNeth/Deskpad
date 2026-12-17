@@ -690,7 +690,7 @@ static void show_status(void *arg)
 		snprintf(t, sizeof t, "%s", _("Waiting for XControl's controller service, which is set to start at "
 		                              "login. If it doesn't, Deskpad's takes the controllers in a moment."));
 	else if (!running)
-		k += (size_t)snprintf(t, sizeof t, "%s", _("The controller service isn't running."));
+		snprintf(t, sizeof t, "%s", _("The controller service isn't running."));
 	else {
 		const char *layout = config_get(c, "service", "layout", "");
 		k += (size_t)snprintf(t, sizeof t, _("Running. Layout in use: %s."), *layout ? layout : _("every game's"));
