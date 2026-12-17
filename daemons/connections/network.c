@@ -763,6 +763,10 @@ static void refreshed(void *arg)
 	if (*pending.active) {
 		uint32_t st = 0;
 		int gone = prop_u(NM, pending.active, NM ".Connection.Active", "State", &st) != 0;
+		for (int i = 0; gone && i < nactive; i++)   /* (not read this time: gone only if it isn't listed either) */
+			gone = strcmp(actives[i].path, pending.active) != 0;
+		if (agent_asking())   /* (a password's being typed: the minute starts again once it's given) */
+			pending.since = time(NULL);
 		if (st == 2)   /* (activated) */
 			pending.active[0] = 0;
 		else if (gone || st == 4 || time(NULL) - pending.since > 60) {   /* (deactivated, or it's given up) */

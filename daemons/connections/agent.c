@@ -171,6 +171,11 @@ static void ask(Ask *a, const char *title, const char *intro)
 
 static struct { char path[128]; time_t at; } chosen;
 
+int agent_asking(void)
+{
+	return asking != NULL;
+}
+
 void agent_user_connects(const char *conn_path)
 {
 	snprintf(chosen.path, sizeof chosen.path, "%s", conn_path ? conn_path : "");
