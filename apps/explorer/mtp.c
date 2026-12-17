@@ -929,8 +929,14 @@ int mtp_do(const Volume *v, int what, DiskDone done, void *arg)
 			return 0;
 		}
 		char base[PATH_MAX - 32];
+		struct stat bs;
 		mtp_base_dir(base, sizeof base);
 		mkdir(base, 0700);
+		/* (in /tmp, without XDG_RUNTIME_DIR: one someone else made first, or a link, isn't where a phone goes) */
+		if (lstat(base, &bs) != 0 || !S_ISDIR(bs.st_mode) || bs.st_uid != getuid() || (bs.st_mode & 077)) {
+			free(op);
+			return -1;
+		}
 		mtp_mount_path(d->bus, d->dev, op->mp, sizeof op->mp);
 		if (mkdir(op->mp, 0700) < 0 && errno != EEXIST) {
 			free(op);
