@@ -1,6 +1,7 @@
 /* xdg-desktop-portal-deskpad: native XDG Desktop Portal backend for Deskpad using sd-bus.
  * Implements FileChooser (via deskpad-explorer --pick-file/--pick-folder/--save-file),
- * Screenshot & PickColor (via X11 + libpng / deskpad-screenshot), and Settings (color-scheme, accent, theme). */
+ * Screenshot & PickColor (via X11 + libpng / deskpad-screenshot), and Settings (color-scheme, accent, theme).
+ * The pickers run as children, so other calls are answered while one is open, and Request.Close ends one. */
 #define _GNU_SOURCE
 #include "config.h"
 
@@ -10,14 +11,18 @@
 #include <X11/keysym.h>
 #include <ctype.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <png.h>
+#include <poll.h>
 #include <systemd/sd-bus.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/pidfd.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 static void path_to_uri(const char *path, char *out, size_t n)
@@ -31,51 +36,6 @@ static void path_to_uri(const char *path, char *out, size_t n)
 	}
 	if (o < n)
 		out[o] = 0;
-}
-
-static int run_picker(char *const argv[], char *out, size_t outn)
-{
-	out[0] = 0;
-	int p[2];
-	if (pipe(p) != 0)
-		return 2;
-	pid_t pid = fork();
-	if (pid == 0) {
-		close(p[0]);
-		dup2(p[1], 1);
-		close(p[1]);
-		execvp(argv[0], argv);
-		_exit(127);
-	}
-	close(p[1]);
-	if (pid < 0) {
-		close(p[0]);
-		return 2;
-	}
-	size_t len = 0;
-	for (;;) {
-		ssize_t r = read(p[0], out + len, outn - 1 - len);
-		if (r < 0 && errno == EINTR)
-			continue;
-		if (r <= 0)
-			break;
-		len += (size_t)r;
-		if (len >= outn - 1)
-			break;
-	}
-	close(p[0]);
-	out[len] = 0;
-	/* (one path and its newline, nothing more: a name with a line break in it, cut at the break, would be another
-	   file's, which the app would then be given) */
-	int whole = len > 1 && out[len - 1] == '\n' && strcspn(out, "\r\n") == len - 1;
-	out[whole ? len - 1 : 0] = 0;
-	int st = 0;
-	while (waitpid(pid, &st, 0) < 0 && errno == EINTR)
-		;
-	/* (0: picked; 1: the user cancelled, as the picker says with its 1; 2: it went wrong) */
-	if (WIFEXITED(st) && WEXITSTATUS(st) == 0 && *out)
-		return 0;
-	return WIFEXITED(st) && WEXITSTATUS(st) == 1 ? 1 : 2;
 }
 
 /* a name the app suggests for saving: a file's name alone, which shows as it is (no folders, no line breaks or other
@@ -187,6 +147,143 @@ static int parent_args(const char *parent, char **argv, char *xid, size_t n)
 	return 2;
 }
 
+/* ---------- pickers: run as children, the bus served meanwhile ---------- */
+
+/* a picker that's up (the file dialog, or PickColor's crosshair): the app's call is answered when it's done, or
+   once the app closes its request (Request.Close, at the request's handle) */
+typedef struct Job {
+	sd_bus_message *call;
+	sd_bus_slot *req;
+	pid_t pid;
+	int pidfd, out;   /* (out: -1 once it's read to its end) */
+	int color, closed, over;
+	size_t len;
+	char buf[PATH_MAX];
+} Job;
+
+#define MAX_JOBS 8
+static Job jobs[MAX_JOBS];
+
+static int pick_color(void);
+
+static int req_close(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	Job *j = ud;
+	const char *by = sd_bus_message_get_sender(m), *asked = sd_bus_message_get_sender(j->call);
+	if (!by || !asked || strcmp(by, asked))   /* (the portal that asked: no one else) */
+		return sd_bus_error_set(err, SD_BUS_ERROR_ACCESS_DENIED, "Not this request's caller");
+	j->closed = 1;
+	kill(j->pid, SIGTERM);   /* (answered when it's gone) */
+	return sd_bus_reply_method_return(m, "");
+}
+
+static const sd_bus_vtable req_vtable[] = {
+    SD_BUS_VTABLE_START(0),
+    SD_BUS_METHOD("Close", "", "", req_close, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_VTABLE_END
+};
+
+/* the picker started: argv run, or PickColor's crosshair (argv NULL); -1 when it couldn't be */
+static int job_start(sd_bus_message *m, const char *handle, char *const argv[])
+{
+	Job *j = NULL;
+	for (int i = 0; i < MAX_JOBS && !j; i++)
+		if (!jobs[i].call)
+			j = &jobs[i];
+	int p[2];
+	if (!j || pipe2(p, O_CLOEXEC) != 0)
+		return -1;
+	pid_t pid = fork();
+	if (pid == 0) {
+		dup2(p[1], 1);
+		if (!argv)
+			_exit(pick_color());
+		execvp(argv[0], argv);
+		_exit(127);
+	}
+	close(p[1]);
+	int pidfd = pid > 0 ? pidfd_open(pid, 0) : -1;
+	if (pidfd < 0) {
+		if (pid > 0) {
+			kill(pid, SIGKILL);
+			while (waitpid(pid, NULL, 0) < 0 && errno == EINTR)
+				;
+		}
+		close(p[0]);
+		return -1;
+	}
+	fcntl(p[0], F_SETFL, O_NONBLOCK);
+	*j = (Job){.call = sd_bus_message_ref(m), .pid = pid, .pidfd = pidfd, .out = p[0], .color = !argv};
+	sd_bus_add_object_vtable(sd_bus_message_get_bus(m), &j->req, handle, "org.freedesktop.impl.portal.Request",
+	                         req_vtable, j);
+	return 0;
+}
+
+static void job_read(Job *j)
+{
+	while (j->out >= 0) {
+		char t[4096];
+		ssize_t r = read(j->out, t, sizeof t);
+		if (r < 0 && errno == EINTR)
+			continue;
+		if (r < 0 && errno == EAGAIN)
+			return;
+		if (r <= 0) {
+			close(j->out);
+			j->out = -1;
+			return;
+		}
+		size_t k = (size_t)r, room = sizeof j->buf - 1 - j->len;
+		if (k > room)
+			k = room, j->over = 1;   /* (longer than any path: refused, but read on, so it isn't held up writing) */
+		memcpy(j->buf + j->len, t, k);
+		j->len += k;
+	}
+}
+
+/* the picker's gone: what it said, to the app (0: picked; 1: the user cancelled, as the picker says with its 1;
+   2: it went wrong, or the app closed the request) */
+static void job_done(Job *j)
+{
+	job_read(j);   /* (what it wrote before it went) */
+	int st = 0;
+	while (waitpid(j->pid, &st, 0) < 0 && errno == EINTR)
+		;
+	if (j->out >= 0)
+		close(j->out);   /* (something it started may hold it still: not waited for) */
+	close(j->pidfd);
+	j->buf[j->len] = 0;
+	/* (one line and its newline, nothing more: a name with a line break in it, cut at the break, would be another
+	   file's, which the app would then be given) */
+	int whole = !j->over && j->len > 1 && j->buf[j->len - 1] == '\n' && strcspn(j->buf, "\r\n") == j->len - 1;
+	unsigned res = WIFEXITED(st) && WEXITSTATUS(st) == 1 ? 1 : 2;
+	if (WIFEXITED(st) && WEXITSTATUS(st) == 0 && whole)
+		res = 0, j->buf[j->len - 1] = 0;
+	if (j->closed)
+		res = 2;
+	if (j->color) {
+		double c[3];
+		char *e = j->buf;
+		for (int i = 0; i < 3 && res == 0; i++) {
+			c[i] = strtod(e, &e);
+			if (!(c[i] >= 0 && c[i] <= 1))
+				res = 2;
+		}
+		if (res == 0)
+			sd_bus_reply_method_return(j->call, "ua{sv}", 0u, 1, "color", "(ddd)", c[0], c[1], c[2]);
+		else
+			sd_bus_reply_method_return(j->call, "ua{sv}", res, 0);
+	} else {
+		char uri[PATH_MAX * 3];
+		if (res == 0)
+			path_to_uri(j->buf, uri, sizeof uri);
+		reply_uris(j->call, res, res == 0 ? uri : NULL);
+	}
+	sd_bus_slot_unref(j->req);
+	sd_bus_message_unref(j->call);
+	*j = (Job){.out = -1, .pidfd = -1};
+}
+
 static int fc_open(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
 	(void)ud, (void)err;
@@ -195,7 +292,7 @@ static int fc_open(sd_bus_message *m, void *ud, sd_bus_error *err)
 	if (r < 0)
 		return r;
 	int is_dir = 0;
-	char folder[PATH_MAX], name[256], picked[PATH_MAX], uri[PATH_MAX * 3];
+	char folder[PATH_MAX], name[256];
 	parse_chooser_opts(m, &is_dir, folder, sizeof folder, name, sizeof name);
 	char *argv[11], xid[24];
 	int ac = 0;
@@ -210,10 +307,9 @@ static int fc_open(sd_bus_message *m, void *ud, sd_bus_error *err)
 	if (*folder)
 		argv[ac++] = folder;
 	argv[ac] = NULL;
-	int res = run_picker(argv, picked, sizeof picked);
-	if (res == 0)
-		path_to_uri(picked, uri, sizeof uri);
-	return reply_uris(m, (unsigned)res, res == 0 ? uri : NULL);
+	if (job_start(m, handle, argv) < 0)
+		return reply_uris(m, 2, NULL);
+	return 1;   /* (answered when the dialog's done) */
 }
 
 static int fc_save(sd_bus_message *m, void *ud, sd_bus_error *err)
@@ -224,7 +320,7 @@ static int fc_save(sd_bus_message *m, void *ud, sd_bus_error *err)
 	if (r < 0)
 		return r;
 	int is_dir = 0;
-	char folder[PATH_MAX], name[256], picked[PATH_MAX], uri[PATH_MAX * 3];
+	char folder[PATH_MAX], name[256];
 	parse_chooser_opts(m, &is_dir, folder, sizeof folder, name, sizeof name);
 	const char *home = getenv("HOME");
 	char *argv[11], xid[24];
@@ -241,10 +337,9 @@ static int fc_save(sd_bus_message *m, void *ud, sd_bus_error *err)
 	if (*name)
 		argv[ac++] = name;
 	argv[ac] = NULL;
-	int res = run_picker(argv, picked, sizeof picked);
-	if (res == 0)
-		path_to_uri(picked, uri, sizeof uri);
-	return reply_uris(m, (unsigned)res, res == 0 ? uri : NULL);
+	if (job_start(m, handle, argv) < 0)
+		return reply_uris(m, 2, NULL);
+	return 1;   /* (answered when the dialog's done) */
 }
 
 /* ---------- Screenshot & PickColor ---------- */
@@ -327,23 +422,19 @@ static int sc_shot(sd_bus_message *m, void *ud, sd_bus_error *err)
 	return sd_bus_reply_method_return(m, "ua{sv}", 0u, 1, "uri", "s", uri);
 }
 
-static int sc_pick_color(sd_bus_message *m, void *ud, sd_bus_error *err)
+/* PickColor's child: the colour under a click, on its output as "r g b" (0 to 1); 1 when Escape cancels it */
+static int pick_color(void)
 {
-	(void)ud, (void)err;
-	const char *handle, *app_id, *parent;
-	int r = sd_bus_message_read(m, "oss", &handle, &app_id, &parent);
-	if (r < 0)
-		return r;
-	sd_bus_message_skip(m, "a{sv}");
 	Display *d = XOpenDisplay(NULL);
 	if (!d)
-		return sd_bus_reply_method_return(m, "ua{sv}", 2u, 0);
+		return 2;
 	Window root = DefaultRootWindow(d);
 	Cursor cur = XCreateFontCursor(d, XC_crosshair);
-	int got = 0;
+	int res = 2;
 	double cr = 0, cg = 0, cb = 0;
 	if (XGrabPointer(d, root, False, ButtonPressMask, GrabModeAsync, GrabModeAsync, None, cur, CurrentTime) == GrabSuccess) {
 		XGrabKeyboard(d, root, False, GrabModeAsync, GrabModeAsync, CurrentTime);
+		res = 1;
 		for (;;) {
 			XEvent e;
 			XNextEvent(d, &e);
@@ -361,7 +452,7 @@ static int sc_pick_color(sd_bus_message *m, void *ud, sd_bus_error *err)
 						cg = (double)((px >> 8) & 0xff) / 255.0;
 						cb = (double)(px & 0xff) / 255.0;
 						XDestroyImage(im);
-						got = 1;
+						res = 0;
 					}
 				}
 				break;
@@ -372,9 +463,22 @@ static int sc_pick_color(sd_bus_message *m, void *ud, sd_bus_error *err)
 	}
 	XFreeCursor(d, cur);
 	XCloseDisplay(d);
-	if (!got)
-		return sd_bus_reply_method_return(m, "ua{sv}", 1u, 0);
-	return sd_bus_reply_method_return(m, "ua{sv}", 0u, 1, "color", "(ddd)", cr, cg, cb);
+	if (res == 0 && dprintf(1, "%a %a %a\n", cr, cg, cb) < 0)
+		res = 2;
+	return res;
+}
+
+static int sc_pick_color(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)ud, (void)err;
+	const char *handle, *app_id, *parent;
+	int r = sd_bus_message_read(m, "oss", &handle, &app_id, &parent);
+	if (r < 0)
+		return r;
+	sd_bus_message_skip(m, "a{sv}");
+	if (job_start(m, handle, NULL) < 0)
+		return sd_bus_reply_method_return(m, "ua{sv}", 2u, 0);
+	return 1;   /* (answered when it's clicked) */
 }
 
 /* ---------- Settings ---------- */
@@ -585,10 +689,37 @@ int main(void)
 			break;
 		if (r > 0)
 			continue;
-		r = sd_bus_wait(bus, 1000000);
-		if (r < 0 && r != -EINTR)
+		/* (the bus and the pickers that are up: whichever comes first) */
+		struct pollfd pf[1 + 2 * MAX_JOBS];
+		int np = 1;
+		pf[0] = (struct pollfd){sd_bus_get_fd(bus), (short)sd_bus_get_events(bus), 0};
+		for (int i = 0; i < MAX_JOBS; i++)
+			if (jobs[i].call) {
+				pf[np++] = (struct pollfd){jobs[i].pidfd, POLLIN, 0};
+				pf[np++] = (struct pollfd){jobs[i].out, POLLIN, 0};   /* (-1 once read: left out) */
+			}
+		uint64_t until = UINT64_MAX;
+		int ms = 1000;
+		if (sd_bus_get_timeout(bus, &until) >= 0 && until != UINT64_MAX) {
+			struct timespec ts;
+			clock_gettime(CLOCK_MONOTONIC, &ts);
+			uint64_t now = (uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u;
+			ms = until <= now ? 0 : until - now < 1000000u ? (int)((until - now + 999) / 1000) : 1000;
+		}
+		if (poll(pf, (nfds_t)np, ms) < 0 && errno != EINTR)
 			break;
+		for (int i = 0, k = 1; i < MAX_JOBS; i++)
+			if (jobs[i].call) {
+				if (pf[k + 1].revents)
+					job_read(&jobs[i]);
+				if (pf[k].revents)
+					job_done(&jobs[i]);
+				k += 2;
+			}
 	}
+	for (int i = 0; i < MAX_JOBS; i++)   /* (no one to answer to now: the pickers go too) */
+		if (jobs[i].call)
+			kill(jobs[i].pid, SIGTERM);
 	sd_bus_slot_unref(s1);
 	sd_bus_slot_unref(s2);
 	sd_bus_slot_unref(s3);
