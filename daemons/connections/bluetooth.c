@@ -345,6 +345,8 @@ static void answer(int yes, const char *pin)
 static void ask_gone(UiWindow *uw)
 {
 	(void)uw;
+	if (ask_edit)
+		explicit_bzero(ask_edit->text, sizeof ask_edit->text);
 	ask_w = NULL;
 	ask_edit = NULL;
 	answer(0, NULL);   /* (closed without an answer: no) */

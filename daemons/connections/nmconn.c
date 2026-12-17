@@ -24,8 +24,10 @@ static void val_clear(NmVal *v)
 	for (int i = 0; i < v->n; i++)
 		val_clear(&v->kids[i]);
 	free(v->kids);
-	if (v->type == 's' || v->type == 'o' || v->type == 'g')
+	if ((v->type == 's' || v->type == 'o' || v->type == 'g') && v->x.s) {
+		explicit_bzero(v->x.s, strlen(v->x.s));   /* (keys and passwords among them) */
 		free(v->x.s);
+	}
 	free(v->sig);
 	memset(v, 0, sizeof *v);
 }

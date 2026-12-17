@@ -361,6 +361,10 @@ static void props_gone(UiWindow *uw)
 		ui_close(np_adv.sh->win);
 	form_close_owned(P->sh->win);
 	file_browse_close(P->sh->win);
+	Widget *secret[] = {P->key1, P->key2, P->xpw, P->vpn_pw, P->wg_priv, P->pp_pw, P->mb_pw, P->mb_pin};
+	for (size_t i = 0; i < sizeof secret / sizeof *secret; i++)   /* (the boxes are freed with what's in them) */
+		if (secret[i])
+			explicit_bzero(secret[i]->text, sizeof secret[i]->text);
 	nmc_free(P->c);
 	explicit_bzero(P, sizeof *P);
 	free(P);
