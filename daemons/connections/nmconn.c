@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #define CONN_IFACE NM ".Settings.Connection"
@@ -632,12 +633,19 @@ static sd_bus_message *call_served(const char *path, const char *method, const c
 	sd_bus_slot *slot = NULL;
 	if (sd_bus_call_method_async(b, &slot, NM, path, CONN_IFACE, method, got_reply, &reply, "s", arg) < 0)
 		return NULL;
-	for (int i = 0; i < 200 && !reply; i++) {   /* (10 seconds at most) */
+	struct timespec t;
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	uint64_t now, until = (uint64_t)t.tv_sec * 1000000 + (uint64_t)t.tv_nsec / 1000 + 10000000;   /* (10 seconds) */
+	for (;;) {   /* (however many signals come meanwhile: a scan sends plenty) */
 		int r = sd_bus_process(b, NULL);
-		if (r < 0)
+		if (r < 0 || reply)
+			break;
+		clock_gettime(CLOCK_MONOTONIC, &t);
+		now = (uint64_t)t.tv_sec * 1000000 + (uint64_t)t.tv_nsec / 1000;
+		if (now >= until)
 			break;
 		if (!r)
-			sd_bus_wait(b, 50000);
+			sd_bus_wait(b, until - now);
 	}
 	sd_bus_slot_unref(slot);   /* (no answer in time: none's coming to it now) */
 	if (reply && sd_bus_message_is_method_error(reply, NULL)) {
