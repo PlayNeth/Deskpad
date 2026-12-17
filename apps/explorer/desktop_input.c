@@ -389,11 +389,7 @@ static int drop_files(char **paths, int n, const char *dir, int move)
 		return 0;
 	}
 	if (!strncmp(dir, "launch:", 7)) {   /* (onto a program's shortcut: opened with it) */
-		Launcher l;
-		if (launcher_read(dir + 7, &l) == 0 && *l.exec) {
-			MimeApp a = {.id = "", .name = l.name, .exec = l.exec, .icon = l.icon, .categories = "", .terminal = l.terminal};
-			mime_launch(&a, (const char *const *)paths, n);
-		}
+		launcher_drop(dir + 7, paths, n);
 		return 0;
 	}
 	if (own && !strcmp(dir, desk_dir)) {   /* (moved about on the desktop) */

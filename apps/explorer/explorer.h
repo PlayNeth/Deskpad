@@ -167,6 +167,7 @@ int launcher_is(const char *path);                  /* a .desktop file */
 int archive_is(const char *name);   /* (an archive, by its name's ending) */
 void archive_run(const char *mode, char **paths, int n);   /* deskpad-archive --extract-here, --extract-to, --add */
 int launcher_read(const char *path, Launcher *l);   /* 0 when it's one */
+void launcher_drop(const char *path, char **files, int n);   /* (files dropped on it: asked first when not trusted) */
 
 /* progress.c: copies or moves into dir (was_cut: pasted after Cut), in the background, with the progress box
    when it takes a while; after(ok) once it's done. -1 when another is going on, or it couldn't start */

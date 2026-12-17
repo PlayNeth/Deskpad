@@ -9,6 +9,7 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -95,6 +96,60 @@ static char *trim(char *s)
 	return s;
 }
 
+/* the x bit as a sign the user let a file run: not on a removable disk (/run/media, /media: whoever made the stick
+   set it), nor where the mount says noexec, nor on FAT, exFAT or NTFS, which give it to every file. (Not nosuid:
+   /tmp and systemd-homed's homes have it; nor /mnt, where a computer's own second disk usually is) */
+static int exec_bit_counts(const char *path)
+{
+	char real[PATH_MAX], line[8192], best_type[64] = "", best_opts[520] = "";
+	if (!realpath(path, real))
+		return 0;
+	FILE *f = fopen("/proc/self/mountinfo", "r");
+	if (!f)
+		return 0;
+	size_t best = 0;
+	while (fgets(line, sizeof line, f)) {
+		char mnt[PATH_MAX], opts[512], type[64];
+		const char *dash = strstr(line, " - ");
+		if (!dash || sscanf(line, "%*s %*s %*s %*s %4095s %511s", mnt, opts) != 2 || sscanf(dash + 3, "%63s", type) != 1)
+			continue;
+		char *o = mnt;   /* (\040 and the like: a space, a tab...) */
+		for (const char *m = mnt; *m; m++)
+			if (*m == '\\' && m[1] >= '0' && m[1] <= '3' && m[2] >= '0' && m[2] <= '7' && m[3] >= '0' && m[3] <= '7') {
+				*o++ = (char)((m[1] - '0') << 6 | (m[2] - '0') << 3 | (m[3] - '0'));
+				m += 3;
+			} else
+				*o++ = *m;
+		*o = 0;
+		size_t ml = strlen(mnt);
+		if (ml == 1 ? *real != '/' : strncmp(real, mnt, ml) || (real[ml] && real[ml] != '/'))
+			continue;
+		if (ml >= best) {   /* (the deepest; the last of a stack mounted on one place) */
+			best = ml;
+			snprintf(best_type, sizeof best_type, "%s", type);
+			snprintf(best_opts, sizeof best_opts, ",%s,", opts);
+		}
+	}
+	fclose(f);
+	static const char *const removable[] = {"/run/media/", "/media/"};
+	static const char *const modeless[] = {"vfat", "msdos", "exfat", "ntfs", "ntfs3", "fuseblk"};
+	if (!best || strstr(best_opts, ",noexec,"))
+		return 0;
+	for (size_t i = 0; i < sizeof removable / sizeof *removable; i++)
+		if (!strncmp(real, removable[i], strlen(removable[i])))
+			return 0;
+	for (size_t i = 0; i < sizeof modeless / sizeof *modeless; i++)
+		if (!strcmp(best_type, modeless[i]))
+			return 0;
+	return 1;
+}
+
+static int marked_to_run(const char *path)
+{
+	struct stat st;
+	return stat(path, &st) == 0 && S_ISREG(st.st_mode) && (st.st_mode & S_IXUSR) && exec_bit_counts(path);
+}
+
 int launcher_read(const char *path, Launcher *l)
 {
 	memset(l, 0, sizeof *l);
@@ -146,8 +201,8 @@ int launcher_read(const char *path, Launcher *l)
 	return *l->type ? 0 : -1;
 }
 
-/* runs it, trusted (or not needing to be: a folder or an address is only opened) */
-static void launcher_start(const char *path, const Launcher *l)
+/* runs it, trusted (or not needing to be: a folder or an address is only opened); files: dropped on it */
+static void launcher_start(const char *path, const Launcher *l, char **files, int nfiles)
 {
 	if (!strcmp(l->type, "Link") && *l->url) {   /* (an address: what opens it) */
 		char *argv[] = {"xdg-open", (char *)l->url, NULL};
@@ -163,7 +218,7 @@ static void launcher_start(const char *path, const Launcher *l)
 	             .categories = "", .terminal = l->terminal};
 	char was[4096] = "";
 	int moved = *l->dir && getcwd(was, sizeof was) && chdir(l->dir) == 0;   /* (Path=: where it starts) */
-	int r = *l->exec ? mime_launch(&a, NULL, 0) : -1;
+	int r = *l->exec ? mime_launch(&a, (const char *const *)files, nfiles) : -1;
 	if (moved && chdir(was) != 0)
 		was[0] = 0;   /* (gone meanwhile: nothing to go back to) */
 	if (r != 0) {
@@ -176,7 +231,18 @@ static void launcher_start(const char *path, const Launcher *l)
 typedef struct {
 	char path[4096];
 	Launcher l;
+	char **files;   /* (dropped on it: copies) */
+	int nfiles;
+	int jar;   /* (a program, not a launcher: run with java -jar) */
 } Ask;
+
+static void ask_free(Ask *a)
+{
+	for (int i = 0; i < a->nfiles; i++)
+		free(a->files[i]);
+	free(a->files);
+	free(a);
+}
 
 static void trusted(int yes, void *arg)
 {
@@ -185,9 +251,40 @@ static void trusted(int yes, void *arg)
 	if (yes) {
 		if (stat(a->path, &st) == 0)   /* (marked as allowed to run: asked no more) */
 			chmod(a->path, (st.st_mode | S_IXUSR) & 07777);
-		launcher_start(a->path, &a->l);
+		launcher_start(a->path, &a->l, a->files, a->nfiles);
 	}
-	free(a);
+	ask_free(a);
+}
+
+/* a launcher that runs something: started, or asked about first when it isn't trusted (files: dropped on it) */
+static void launcher_run(const char *path, const Launcher *l, char **files, int nfiles)
+{
+	if (strcmp(l->type, "Application") || marked_to_run(path)) {
+		launcher_start(path, l, files, nfiles);
+		return;
+	}
+	Ask *a = calloc(1, sizeof *a);
+	if (!a || (nfiles && !(a->files = calloc((size_t)nfiles, sizeof *a->files)))) {
+		free(a);
+		return;
+	}
+	snprintf(a->path, sizeof a->path, "%s", path);
+	a->l = *l;
+	for (int i = 0; i < nfiles; i++)
+		if ((a->files[a->nfiles] = strdup(files[i])))
+			a->nfiles++;
+	char t[1200];
+	snprintf(t, sizeof t, _("The shortcut \"%s\" isn't marked as trusted. It starts:\n%s\n\nRun it only if "
+	                        "you know where it came from."),
+	         *l->name ? l->name : path, *l->exec ? l->exec : "-");
+	ui_confirm(_("Untrusted Shortcut"), t, "dialog-warning", _("Trust and Run"), _("Cancel"), trusted, a);
+}
+
+void launcher_drop(const char *path, char **files, int n)
+{
+	Launcher l;
+	if (launcher_read(path, &l) == 0 && !strcmp(l.type, "Application") && *l.exec)
+		launcher_run(path, &l, files, n);
 }
 
 static int jar_is(const char *path, const char *type)
@@ -237,27 +334,35 @@ static void parent_dir(const char *path, char *out, size_t n)
 	out[l] = 0;
 }
 
+/* a file named as a program would be (or not named as anything): an ELF named .jpg is opened as a picture */
+static int named_as_program(const char *type)
+{
+	return !type || !strcmp(type, "application/octet-stream") || strstr(type, "executable") ||
+	       strstr(type, "appimage") || strstr(type, "x-sharedlib");
+}
+
+static void program_run(const char *path, int jar)
+{
+	char dir[4096];
+	parent_dir(path, dir, sizeof dir);
+	char *java[] = {"java", "-jar", (char *)path, NULL}, *elf[] = {(char *)path, NULL};
+	explorer_launch(jar ? java : elf, *dir ? dir : NULL);
+}
+
+static void program_asked(int yes, void *arg)
+{
+	Ask *a = arg;
+	if (yes)
+		program_run(a->path, a->jar);
+	free(a);
+}
+
 void explorer_open(const char *path)
 {
 	if (launcher_is(path)) {
 		Launcher l;
 		if (launcher_read(path, &l) == 0) {
-			struct stat st;
-			int runs = !strcmp(l.type, "Application");
-			if (runs && (stat(path, &st) != 0 || !(st.st_mode & S_IXUSR))) {
-				Ask *a = calloc(1, sizeof *a);
-				if (!a)
-					return;
-				snprintf(a->path, sizeof a->path, "%s", path);
-				a->l = l;
-				char t[1200];
-				snprintf(t, sizeof t, _("The shortcut \"%s\" isn't marked as trusted. It starts:\n%s\n\nRun it only if "
-				                        "you know where it came from."),
-				         *l.name ? l.name : path, *l.exec ? l.exec : "-");
-				ui_confirm(_("Untrusted Shortcut"), t, "dialog-warning", _("Trust and Run"), _("Cancel"), trusted, a);
-				return;
-			}
-			launcher_start(path, &l);
+			launcher_run(path, &l, NULL, 0);
 			return;
 		}
 	}
@@ -271,26 +376,31 @@ void explorer_open(const char *path)
 			ui_message(_("Explorer"), err);
 		return;
 	}
-	/* (marked as allowed to run in Properties: .jar runs with java -jar, ELF binaries/AppImages run directly) */
+	/* (marked as allowed to run in Properties: .jar runs with java -jar, ELF binaries/AppImages run directly; one
+	   named as a picture or a document is opened as one) */
 	struct stat st;
-	if (stat(path, &st) == 0 && S_ISREG(st.st_mode) && (st.st_mode & S_IXUSR)) {
-		char dir[4096];
-		parent_dir(path, dir, sizeof dir);
-		if (jar_is(path, e.type)) {
-			if (!config_in_path("java")) {
-				ui_message(_("Explorer"),
-				           _("Java isn't installed. Install a Java runtime (for example, jre-openjdk) to run .jar programs."));
-				return;
-			}
-			char *argv[] = {"java", "-jar", (char *)path, NULL};
-			explorer_launch(argv, *dir ? dir : NULL);
+	int jar = jar_is(path, e.type), elf = !jar && named_as_program(e.type) && elf_exec_is(path);
+	if (stat(path, &st) == 0 && S_ISREG(st.st_mode) && (st.st_mode & S_IXUSR) && (jar || elf)) {
+		if (jar && !config_in_path("java")) {
+			ui_message(_("Explorer"),
+			           _("Java isn't installed. Install a Java runtime (for example, jre-openjdk) to run .jar programs."));
 			return;
 		}
-		if (elf_exec_is(path)) {
-			char *argv[] = {(char *)path, NULL};
-			explorer_launch(argv, *dir ? dir : NULL);
+		if (exec_bit_counts(path)) {
+			program_run(path, jar);
 			return;
 		}
+		Ask *a = calloc(1, sizeof *a);   /* (on a disk where every file may run: asked first) */
+		if (!a)
+			return;
+		snprintf(a->path, sizeof a->path, "%s", path);
+		a->jar = jar;
+		const char *b = strrchr(path, '/');
+		char t[1200];
+		snprintf(t, sizeof t, _("\"%s\" is a program on a removable disk, or on a drive where every file may run.\n\n"
+		                        "Run it only if you know where it came from."), b ? b + 1 : path);
+		ui_confirm(_("Untrusted Program"), t, "dialog-warning", _("Run"), _("Cancel"), program_asked, a);
+		return;
 	}
 	char err[600];   /* (the program set in Folder Options; none yet: Open With asks, as Windows did) */
 	const char *files[] = {path};
