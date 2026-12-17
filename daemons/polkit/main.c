@@ -657,7 +657,17 @@ static int append_subject(sd_bus_message *m)
 	                             (uint64_t)start);
 }
 
-static int register_agent(void)
+static int registered(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)ud, (void)err;
+	const sd_bus_error *e = sd_bus_message_get_error(m);
+	if (e)
+		fprintf(stderr, "deskpad-polkit: couldn't register with polkit: %s\n", e->message ? e->message : e->name);
+	return 0;
+}
+
+/* (wait: for the answer, at the start; else it comes when it comes, the dialogs going on meanwhile) */
+static int register_agent(int wait)
 {
 	sd_bus *b = bus_system();
 	sd_bus_message *m = NULL, *reply = NULL;
@@ -672,6 +682,12 @@ static int register_agent(void)
 	int k = append_subject(m);
 	if (k >= 0)
 		k = sd_bus_message_append(m, "ss", lang && *lang ? lang : "C", AGENT_PATH);
+	if (k >= 0 && !wait) {
+		k = sd_bus_call_async(b, NULL, m, registered, NULL, 0);
+		sd_bus_message_unref(m);
+		bus_kick();
+		return k < 0 ? -1 : 0;
+	}
 	if (k >= 0)
 		k = sd_bus_call(b, m, 0, &e, &reply);
 	if (k < 0)
@@ -688,7 +704,7 @@ static int authority_changed(sd_bus_message *m, void *ud, sd_bus_error *err)
 	(void)ud, (void)err;
 	const char *name, *old, *now;
 	if (sd_bus_message_read(m, "sss", &name, &old, &now) > 0 && !strcmp(name, AUTH) && *now)
-		register_agent();
+		register_agent(0);
 	return 0;
 }
 
@@ -719,7 +735,7 @@ int main(int argc, char **argv)
 		return 1;
 	sd_bus_match_signal(b, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
 	                    "NameOwnerChanged", authority_changed, NULL);
-	if (register_agent() < 0)
+	if (register_agent(1) < 0)
 		return 1;   /* (another agent has this session already, or there's no polkit) */
 	bus_kick();
 	ui_run();
