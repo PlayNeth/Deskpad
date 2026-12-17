@@ -134,10 +134,19 @@ static void save(void)
 		unlink(tmp);
 }
 
+static void drop_card(int i)   /* (and the picture sent with it, unless its balloon has it still) */
+{
+	char icon[sizeof hist->icon];
+	snprintf(icon, sizeof icon, "%s", hist[i].icon);
+	memmove(hist + i, hist + i + 1, sizeof *hist * (size_t)(nhist - i - 1));
+	nhist--;
+	notify_picture_unused(icon);
+}
+
 static void add(uint32_t id, time_t when, const char *app, const char *title, const char *body, const char *icon)
 {
 	if (nhist == MAX_HIST)   /* (the oldest go) */
-		nhist--;
+		drop_card(nhist - 1);
 	memmove(hist + 1, hist, sizeof *hist * (size_t)nhist);
 	Hist *h = &hist[0];
 	memset(h, 0, sizeof *h);
@@ -746,8 +755,7 @@ static void remove_card(int i)
 {
 	if (i < 0 || i >= nhist)
 		return;
-	memmove(hist + i, hist + i + 1, sizeof *hist * (size_t)(nhist - i - 1));
-	nhist--;
+	drop_card(i);
 	save();
 }
 
@@ -846,7 +854,8 @@ static int panel_event(XEvent *e)
 		int what = at(x, y, &which, &onx), was = pressed_tile;
 		pressed_tile = -1;
 		if (what == AT_CLEAR && nhist) {
-			nhist = 0;
+			while (nhist)
+				drop_card(nhist - 1);
 			save();
 		} else if (what == AT_CARD) {
 			uint32_t id = hist[which].id;
@@ -916,8 +925,7 @@ void center_add(uint32_t id, const char *app, const char *title, const char *bod
 {
 	for (int i = 0; id && i < nhist; i++)   /* (one that replaces another: in its place, at the top) */
 		if (hist[i].id == id) {
-			memmove(hist + i, hist + i + 1, sizeof *hist * (size_t)(nhist - i - 1));
-			nhist--;
+			drop_card(i);
 			break;
 		}
 	add(id, time(NULL), app, title, body, icon);
@@ -935,6 +943,14 @@ void center_gone(uint32_t id)   /* (its balloon closed: a click on it in the lis
 	for (int i = 0; i < nhist; i++)
 		if (hist[i].id == id)
 			hist[i].id = 0;
+}
+
+int center_has_picture(const char *name)
+{
+	for (int i = 0; i < nhist; i++)
+		if (!strcmp(hist[i].icon, name))
+			return 1;
+	return 0;
 }
 
 int center_event(XEvent *e)

@@ -43,7 +43,6 @@
 #define MAX_ACTIONS 4
 #define MAX_NOTES 64  /* (kept, shown or waiting) */
 #define TIMEOUT 10000  /* (as long as Windows keeps a balloon up at the least) */
-#define NIMG 32        /* (pictures sent with the notifications: their names in the icon cache) */
 
 static const RGB YELLOW = {255, 255, 225};
 
@@ -64,8 +63,9 @@ typedef struct {
 typedef struct Note {
 	uint32_t id;
 	char title[256], body[2048], icon[512], tag[128], app[64];
+	char pic[32];   /* (the picture sent with it: its name in the icon cache, "" for none) */
 	char act_key[MAX_ACTIONS][64], act_label[MAX_ACTIONS][64];
-	int nact, has_default, urgency, timeout, img;   /* img: its picture's slot + 1 (0: none) */
+	int nact, has_default, urgency, timeout;
 	int transient;   /* (not kept in the Action Center: the spec's "transient") */
 	/* on screen */
 	Window win;
@@ -83,7 +83,7 @@ static sd_bus *bus;
 static int owned;    /* the bus name is ours (else another daemon shows them) */
 static Note *notes;
 static uint32_t last_id;
-static unsigned img_used;
+static unsigned long long last_pic;   /* (pictures' names are never used twice: a card can't show another's) */
 
 static int xerror(Display *d, XErrorEvent *e)
 {
@@ -236,7 +236,19 @@ static int wrap(BFont *f, const char *s, int maxw, Line *out, int max, int *more
 
 /* ---------- pictures ---------- */
 
-/* the image-data hint, (iiibiiay): kept in the icon cache as "#notifyN" */
+/* a picture let go of: freed once no balloon and no card in the Action Center has it */
+void notify_picture_unused(const char *name)
+{
+	if (*name != '#')
+		return;
+	for (Note *n = notes; n; n = n->next)
+		if (!strcmp(n->pic, name))
+			return;
+	if (!center_has_picture(name))
+		icons_forget(name);
+}
+
+/* the image-data hint, (iiibiiay): kept in the icon cache under a name of its own, "#notify-N" */
 static void read_image(sd_bus_message *m, Note *n)
 {
 	int32_t w, h, stride, bits, channels;
@@ -251,14 +263,6 @@ static void read_image(sd_bus_message *m, Note *n)
 	if (!ok || w < 1 || h < 1 || w > 1024 || h > 1024 || bits != 8 || channels != (alpha ? 4 : 3) ||
 	    stride < w * channels || (size_t)stride * (size_t)(h - 1) + (size_t)(w * channels) > size)
 		return;
-	int slot = 0;
-	if (!n->img) {
-		while (slot < NIMG && img_used & 1u << slot)
-			slot++;
-		if (slot == NIMG)
-			return;   /* (that many at once: the rest without their pictures) */
-	} else
-		slot = n->img - 1;
 	uint32_t *px = malloc((size_t)w * (size_t)h * 4);
 	if (!px)
 		return;
@@ -288,13 +292,10 @@ static void read_image(sd_bus_message *m, Note *n)
 			dst[x] = (uint32_t)(alpha ? p[3] : 255) << 24 | (uint32_t)p[0] << 16 | (uint32_t)p[1] << 8 | p[2];
 		}
 	}
-	char name[32];
-	snprintf(name, sizeof name, "#notify%d", slot);
-	icons_register(name, ICON, px, w, h);
+	snprintf(n->pic, sizeof n->pic, "#notify-%llu", ++last_pic);
+	icons_register(n->pic, ICON, px, w, h);
 	free(px);
-	img_used |= 1u << slot;
-	n->img = slot + 1;
-	snprintf(n->icon, sizeof n->icon, "%s", name);
+	snprintf(n->icon, sizeof n->icon, "%s", n->pic);
 }
 
 /* an icon: a theme name, a path, or a file:// URL (its %XX undone) */
@@ -316,6 +317,8 @@ static void set_icon(Note *n, const char *s)
 		n->icon[o] = 0;
 	} else
 		snprintf(n->icon, sizeof n->icon, "%s", s);
+	if (*n->icon == '#')   /* (the names of pictures sent with notifications: not another program's to show) */
+		*n->icon = 0;
 }
 
 /* ---------- the balloons ---------- */
@@ -640,9 +643,10 @@ static void note_free(Note *n)
 	if (n->win)
 		XDestroyWindow(dpy, n->win);
 	surface_free(&n->buf);
-	if (n->img)
-		img_used &= ~(1u << (n->img - 1));
+	char pic[sizeof n->pic];
+	snprintf(pic, sizeof pic, "%s", n->pic);
 	free(n);
+	notify_picture_unused(pic);
 }
 
 static void close_note(Note *n, int reason)
@@ -682,11 +686,13 @@ static Note *note_new(uint32_t replaces, const char *tag)
 	Note *n = replaces ? find(replaces) : NULL;
 	if (!n)
 		n = find_tag(tag);
-	if (n) {   /* (changed in place: what it had is dropped, its picture slot kept) */
+	if (n) {   /* (changed in place: what it had is dropped, but for its picture: the caller lets go of that) */
 		uint32_t id = n->id;
-		int img = n->img;
+		char pic[sizeof n->pic];
+		snprintf(pic, sizeof pic, "%s", n->pic);
 		memset(n, 0, offsetof(Note, win));
-		n->id = id, n->img = img;
+		n->id = id;
+		snprintf(n->pic, sizeof n->pic, "%s", pic);
 		ui_timer_cancel(expire, n);
 		return n;
 	}
@@ -779,7 +785,7 @@ static int m_notify(sd_bus_message *m, void *ud, sd_bus_error *err)
 			         !strcmp(contents, "s"))
 				sd_bus_message_read(m, "v", "s", &tag);
 			else if ((!strcmp(key, "image-data") || !strcmp(key, "image_data") || !strcmp(key, "icon_data")) &&
-			         !strcmp(contents, "(iiibiiay)") && !h->img) {
+			         !strcmp(contents, "(iiibiiay)") && !*h->pic) {
 				/* (the spec's order: image-data, then image-path, then app_icon) */
 				sd_bus_message_enter_container(m, 'v', "(iiibiiay)");
 				read_image(m, h);
@@ -794,16 +800,17 @@ static int m_notify(sd_bus_message *m, void *ud, sd_bus_error *err)
 	sd_bus_message_read(m, "i", &timeout);
 	Note *n = note_new(replaces, tag);
 	if (!n) {
-		if (h->img)
-			img_used &= ~(1u << (h->img - 1));
+		if (*h->pic)
+			icons_forget(h->pic);
 		free(h);
 		strv_free(actions);
 		return -ENOMEM;
 	}
-	if (n->img)   /* (replaced: its old picture goes, for the new one or none) */
-		img_used &= ~(1u << (n->img - 1));
-	n->img = h->img;
-	if (h->img)
+	char old_pic[sizeof n->pic];   /* (replaced: its old picture goes, for the new one or none) */
+	snprintf(old_pic, sizeof old_pic, "%s", n->pic);
+	snprintf(n->pic, sizeof n->pic, "%s", h->pic);
+	notify_picture_unused(old_pic);
+	if (*h->pic)
 		snprintf(n->icon, sizeof n->icon, "%s", h->icon);
 	else
 		set_icon(n, image_path && *image_path ? image_path : icon);
@@ -927,9 +934,10 @@ void notify_send(const char *title, const char *body, const char *icon, int urge
 	Note *n = note_new(0, tag);
 	if (!n)
 		return;
-	if (n->img)
-		img_used &= ~(1u << (n->img - 1));
-	n->img = 0;
+	char old_pic[sizeof n->pic];
+	snprintf(old_pic, sizeof old_pic, "%s", n->pic);
+	*n->pic = 0;
+	notify_picture_unused(old_pic);
 	snprintf(n->title, sizeof n->title, "%s", title);
 	snprintf(n->body, sizeof n->body, "%s", body);
 	snprintf(n->tag, sizeof n->tag, "%s", tag ? tag : "");
