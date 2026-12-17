@@ -63,7 +63,9 @@ static long now_ms(void)
 /* ---- the password, through PAM ---- */
 
 static const char *pam_password;
+static int said_to;   /* (the child's end of the pipe: what PAM says goes up it as it says it) */
 
+/* (on the pipe: "m" and a message or "e" and an error, NUL-ended, any number of them; then "y" or "n") */
 static int conv(int n, const struct pam_message **msg, struct pam_response **resp, void *data)
 {
 	(void)data;
@@ -73,6 +75,13 @@ static int conv(int n, const struct pam_message **msg, struct pam_response **res
 	for (int i = 0; i < n; i++)
 		if (msg[i]->msg_style == PAM_PROMPT_ECHO_OFF || msg[i]->msg_style == PAM_PROMPT_ECHO_ON)
 			r[i].resp = strdup(pam_password);   /* (PAM frees them) */
+		else if ((msg[i]->msg_style == PAM_TEXT_INFO || msg[i]->msg_style == PAM_ERROR_MSG) && msg[i]->msg) {
+			char t[256];   /* (a fingerprint reader asking for a finger, an account that's locked...) */
+			int k = snprintf(t, sizeof t, "%c%s", msg[i]->msg_style == PAM_ERROR_MSG ? 'e' : 'm', msg[i]->msg);
+			if (k > 0 && write(said_to, t, (size_t)(k < (int)sizeof t ? k : (int)sizeof t - 1) + 1) < 0) {
+				/* (the dialog gone: no one to tell) */
+			}
+		}
 	*resp = r;
 	return PAM_SUCCESS;
 }
@@ -154,29 +163,80 @@ static void unlocked(void)
 	ui_quit();
 }
 
-static void check_done(void *arg)
+static char check_buf[512], check_said[512];   /* (check_said: PAM's last error) */
+static size_t check_len;
+
+static void check_timeout(void *arg);
+
+/* the check over (ok: the password's right), the child gone; the dialog says why not (else PAM's last error) */
+static void check_end(int ok, const char *why)
 {
-	(void)arg;
-	char ok = 0;
-	if (read(check_fd, &ok, 1) != 1)
-		ok = 0;
 	ui_unwatch(check_fd);
 	close(check_fd);
 	check_fd = -1;
-	waitpid(checker, NULL, 0);
+	ui_timer_cancel(check_timeout, NULL);
+	kill(checker, SIGKILL);   /* (still there when it was given up on: not yet collected, so it's ours) */
+	while (waitpid(checker, NULL, 0) < 0 && errno == EINTR)
+		;
 	checker = 0;
-	if (ok == 1) {
+	check_len = 0;
+	if (ok) {
 		unlocked();
 		return;
 	}
 	if (!dlg)
 		return;
-	ui_set_text(status, _("The password is incorrect. Letters in passwords must be typed using the correct case."));
+	if (!why)
+		why = *check_said ? check_said
+		                  : _("The password is incorrect. Letters in passwords must be typed using the correct case.");
+	ui_set_text(status, why);
 	ui_set_text(pw_edit, "");
-	pw_edit->disabled = ok_b->disabled = cancel_b->disabled = 0;
+	pw_edit->disabled = ok_b->disabled = 0;
 	dlg->focus = pw_edit;
 	ui_redraw(dlg);
 	last_input = now_ms();
+}
+
+/* PAM that doesn't answer (a network login server that's away): not waited for past a minute */
+static void check_timeout(void *arg)
+{
+	(void)arg;
+	if (checker)
+		check_end(0, _("The password couldn't be checked. Try again."));
+}
+
+static void check_done(void *arg)
+{
+	(void)arg;
+	ssize_t k = read(check_fd, check_buf + check_len, sizeof check_buf - 1 - check_len);
+	if (k < 0 && errno == EINTR)
+		return;
+	if (k <= 0) {
+		check_end(0, NULL);
+		return;
+	}
+	check_len += (size_t)k;
+	while (check_len) {
+		if (check_buf[0] == 'y' || check_buf[0] == 'n') {
+			check_end(check_buf[0] == 'y', NULL);
+			return;
+		}
+		char *z = memchr(check_buf, 0, check_len);
+		if (!z) {
+			if (check_len == sizeof check_buf - 1)
+				check_len = 0;   /* (longer than anything PAM says: dropped) */
+			return;
+		}
+		if (check_buf[0] == 'e')
+			snprintf(check_said, sizeof check_said, "%s", check_buf + 1);
+		if ((check_buf[0] == 'm' || check_buf[0] == 'e') && dlg) {
+			ui_set_text(status, check_buf + 1);
+			ui_redraw(dlg);
+		}
+		size_t used = (size_t)(z + 1 - check_buf);
+		memmove(check_buf, z + 1, check_len - used);
+		check_len -= used;
+	}
 }
 
 static void ok_clicked(Widget *w)
@@ -185,12 +245,13 @@ static void ok_clicked(Widget *w)
 	if (checker)
 		return;
 	int fds[2];
-	if (pipe(fds) != 0)
+	if (pipe2(fds, O_CLOEXEC) != 0)   /* (nothing PAM runs keeps it open) */
 		return;
 	pid_t p = fork();
 	if (p == 0) {
 		close(fds[0]);
-		char ok = (char)pam_check(pw_edit->text);
+		said_to = fds[1];
+		char ok = pam_check(pw_edit->text) ? 'y' : 'n';
 		_exit(write(fds[1], &ok, 1) == 1 ? 0 : 1);
 	}
 	explicit_bzero(pw_edit->text, sizeof pw_edit->text);   /* (the child has its copy) */
@@ -200,9 +261,12 @@ static void ok_clicked(Widget *w)
 		return;
 	}
 	checker = p, check_fd = fds[0];
+	check_len = 0;
+	*check_said = 0;
 	ui_watch(check_fd, check_done, NULL);
+	ui_timer(60000, check_timeout, NULL);
 	ui_set_text(status, _("Checking the password..."));
-	pw_edit->disabled = ok_b->disabled = cancel_b->disabled = 1;
+	pw_edit->disabled = ok_b->disabled = 1;   /* (Cancel stays: it stops the check) */
 	ui_redraw(dlg);
 }
 
@@ -365,7 +429,7 @@ static void stays(UiWindow *uw)
 static void close_unlock(void)
 {
 	if (checker)
-		return;   /* (until the answer comes) */
+		check_end(0, NULL);
 	if (dlg) {
 		explicit_bzero(pw_edit->text, sizeof pw_edit->text);
 		ui_close(dlg);
