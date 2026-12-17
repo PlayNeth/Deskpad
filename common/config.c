@@ -97,6 +97,73 @@ static char *trim(char *s)
 	return s;
 }
 
+/* a value as written: a line break or any other control character can't be kept on its line, so it's written as \n,
+   \t, \r or \xHH, and a backslash as \\ (malloc'd) */
+static char *encode(const char *v)
+{
+	char *out = malloc(strlen(v) * 4 + 1), *o = out;
+	if (!out) {
+		perror("deskpad");
+		exit(1);
+	}
+	for (const unsigned char *s = (const unsigned char *)v; *s; s++)
+		if (*s == '\\')
+			*o++ = '\\', *o++ = '\\';
+		else if (*s == '\n')
+			*o++ = '\\', *o++ = 'n';
+		else if (*s == '\t')
+			*o++ = '\\', *o++ = 't';
+		else if (*s == '\r')
+			*o++ = '\\', *o++ = 'r';
+		else if (*s < 0x20 || *s == 0x7f)
+			o += sprintf(o, "\\x%02x", *s);
+		else
+			*o++ = (char)*s;
+	*o = 0;
+	return out;
+}
+
+/* ...and read back, in place (any other backslash is kept as it is: files written before these escapes) */
+static char *decode(char *v)
+{
+	char *o = v;
+	for (char *s = v; *s; s++) {
+		if (*s != '\\' || !s[1]) {
+			*o++ = *s;
+			continue;
+		}
+		char c = s[1];
+		if (c == '\\' || c == 'n' || c == 't' || c == 'r') {
+			*o++ = c == 'n' ? '\n' : c == 't' ? '\t' : c == 'r' ? '\r' : '\\';
+			s++;
+		} else if (c == 'x' && isxdigit((unsigned char)s[2]) && isxdigit((unsigned char)s[3])) {
+			char hex[3] = {s[2], s[3], 0};
+			*o++ = (char)strtol(hex, NULL, 16);
+			s += 3;
+		} else
+			*o++ = *s;
+	}
+	*o = 0;
+	return v;
+}
+
+/* the name between a header's brackets, as config_load reads it ("" when the line isn't one) */
+static void header_name(const char *text, char *out, size_t n)
+{
+	while (isspace((unsigned char)*text))
+		text++;
+	const char *e = *text == '[' ? strchr(text, ']') : NULL;
+	if (!e) {
+		*out = 0;
+		return;
+	}
+	for (text++; text < e && isspace((unsigned char)*text); text++)
+		;
+	while (e > text && isspace((unsigned char)e[-1]))
+		e--;
+	snprintf(out, n, "%.*s", (int)(e - text), text);
+}
+
 Config *config_load(const char *path)
 {
 	Config *c = calloc(1, sizeof *c);
@@ -114,22 +181,17 @@ Config *config_load(const char *path)
 		while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r'))
 			buf[--len] = 0;
 		Line l = {xstrdup(buf), NULL, NULL, NULL};
-		char work[1024];
-		snprintf(work, sizeof work, "%s", buf);
-		char *s = trim(work);
+		char *s = trim(buf);   /* (the line itself, kept above: a long value isn't cut short) */
 		if (*s == '[') {
-			char *e = strchr(s, ']');
-			if (e) {
-				*e = 0;
-				snprintf(section, sizeof section, "%s", trim(s + 1));
-			}
+			if (strchr(s, ']'))
+				header_name(s, section, sizeof section);
 		} else if (*s && *s != '#' && *s != ';') {
 			char *eq = strchr(s, '=');
 			if (eq) {
 				*eq = 0;
 				l.section = xstrdup(section);
 				l.key = xstrdup(trim(s));
-				l.value = xstrdup(trim(eq + 1));
+				l.value = xstrdup(decode(trim(eq + 1)));
 			}
 		}
 		add(c, l);
@@ -191,13 +253,27 @@ int config_int(const Config *c, const char *section, const char *key, int fallba
 
 void config_set(Config *c, const char *section, const char *key, const char *value)
 {
-	char text[1024];
-	snprintf(text, sizeof text, "%s = %s", key, value);
+	/* (a section or key that wouldn't read back as itself isn't written at all) */
+	for (const char *s = section; *s; s++)
+		if ((unsigned char)*s < 0x20 || *s == 0x7f || *s == ']')
+			return;
+	for (const char *s = key; *s; s++)
+		if ((unsigned char)*s < 0x20 || *s == 0x7f || *s == '=')
+			return;
+	if (!*key || strchr("[#;", *key) || isspace((unsigned char)*key))
+		return;
+	char *enc = encode(value), *text = malloc(strlen(key) + strlen(enc) + 4);
+	if (!text) {
+		perror("deskpad");
+		exit(1);
+	}
+	sprintf(text, "%s = %s", key, enc);
+	free(enc);
 	Line *l = find(c, section, key);
 	if (l) {   /* in place: its neighbours and comments stay where they are */
 		free(l->text);
 		free(l->value);
-		l->text = xstrdup(text);
+		l->text = text;
 		l->value = xstrdup(value);
 		return;
 	}
@@ -208,14 +284,12 @@ void config_set(Config *c, const char *section, const char *key, const char *val
 		const char *t = c->lines[i].text;
 		while (isspace((unsigned char)*t))
 			t++;
-		if (*t == '[') {
-			const char *e = strchr(t, ']');
-			snprintf(cur, sizeof cur, "%.*s", e ? (int)(e - t - 1) : 0, t + 1);
-		}
+		if (*t == '[' && strchr(t, ']'))   /* (named as config_load names it, spaces trimmed) */
+			header_name(t, cur, sizeof cur);
 		if (!strcasecmp(cur, section) && (*t || c->lines[i].key))   /* (not the blank line before the next one) */
 			at = i;
 	}
-	Line nl = {xstrdup(text), xstrdup(section), xstrdup(key), xstrdup(value)};
+	Line nl = {text, xstrdup(section), xstrdup(key), xstrdup(value)};
 	if (at < 0) {
 		char head[160];
 		if (c->n && c->lines[c->n - 1].text[0])
@@ -287,7 +361,8 @@ int config_save_lines(const char *path, char *const *lines, int n)
 	if (!f)
 		return -1;
 	for (int i = 0; i < n; i++)
-		fprintf(f, "%s\n", lines[i]);
+		if (!strpbrk(lines[i], "\r\n"))   /* (one per line: one with a line break in it would come back as two) */
+			fprintf(f, "%s\n", lines[i]);
 	return save_close(f, tmp, path);
 }
 
