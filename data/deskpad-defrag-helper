@@ -19,7 +19,10 @@ here=$(dirname "$0")
 
 # the file system type of a mount point that's really one (the last mount on it counts); dies when it isn't
 fstype_of() {
-    t=$(awk -v m="$1" '{ gsub(/\\040/, " ", $2) } $2 == m { t = $3 } END { print t }' /proc/self/mounts)
+    # (the mount table writes a space, tab, line feed and backslash in its names as \040 \011 \012 \134)
+    # (and the name looked for goes in through the environment: awk -v would read its backslashes as escapes)
+    t=$(M=$1 awk '{ gsub(/\\040/, " ", $2); gsub(/\\011/, "\t", $2); gsub(/\\012/, "\n", $2); gsub(/\\134/, "\\", $2) }
+        $2 == ENVIRON["M"] { t = $3 } END { print t }' /proc/self/mounts)
     [ -n "$t" ] || die "not a mounted volume: $1"
     echo "$t"
 }
@@ -31,6 +34,7 @@ analyze)
     fstype_of "$arg" >/dev/null
     cells=${3:-1000}
     case $cells in ''|*[!0-9]*) die "invalid cell count";; esac
+    [ ${#cells} -le 5 ] || die "invalid cell count"
     exec "$here/deskpad-fragscan" "$arg" "$cells"
     ;;
 trim)

@@ -41,7 +41,8 @@ static void mark(uint64_t start, uint64_t len, int kind)
 {
 	if (!disk_bytes || !len)
 		return;
-	uint64_t a = start / cell_step, b = (start + len - 1) / cell_step;
+	/* (what a file system says isn't trusted: an extent that runs past the end of the numbers stops there) */
+	uint64_t a = start / cell_step, b = (len - 1 > UINT64_MAX - start ? UINT64_MAX : start + len - 1) / cell_step;
 	if (a >= (uint64_t)ncells)
 		return;
 	if (b >= (uint64_t)ncells)
@@ -91,8 +92,12 @@ static int visit(const char *path, const struct stat *st, int flag, struct FTW *
 	int fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_NOATIME | O_CLOEXEC);
 	if (fd < 0)
 		fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);   /* (O_NOATIME is the owner's alone) */
-	if (fd < 0)
+	struct stat fs;   /* (and still what was walked: something else put there since isn't opened as root again) */
+	if (fd < 0 || fstat(fd, &fs) != 0 || (dir ? !S_ISDIR(fs.st_mode) : !S_ISREG(fs.st_mode))) {
+		if (fd >= 0)
+			close(fd);
 		return 0;
+	}
 	union { struct fiemap fm; char buf[sizeof(struct fiemap) + BATCH * sizeof(struct fiemap_extent)]; } u;
 	/* two passes: how many pieces it's in (pieces that touch count as one), then its cells, known which colour */
 	size_t next = 0;
@@ -103,7 +108,8 @@ static int visit(const char *path, const struct stat *st, int flag, struct FTW *
 		u.fm.fm_start = pos, u.fm.fm_length = ~0ull - pos, u.fm.fm_extent_count = BATCH;
 		if (ioctl(fd, FS_IOC_FIEMAP, &u.fm) < 0 || !u.fm.fm_mapped_extents)
 			break;
-		for (unsigned i = 0; i < u.fm.fm_mapped_extents; i++) {
+		uint64_t asked = pos;
+		for (unsigned i = 0; i < u.fm.fm_mapped_extents && i < BATCH; i++) {
 			const struct fiemap_extent *e = &u.fm.fm_extents[i];
 			pos = e->fe_logical + e->fe_length;
 			if (e->fe_flags & FIEMAP_EXTENT_LAST)
@@ -124,7 +130,7 @@ static int visit(const char *path, const struct stat *st, int flag, struct FTW *
 			}
 			ext_buf[next].start = e->fe_physical, ext_buf[next++].len = e->fe_length;
 		}
-		if (u.fm.fm_mapped_extents < BATCH)
+		if (u.fm.fm_mapped_extents < BATCH || pos <= asked)   /* (nothing further asked of a batch that didn't move on) */
 			break;
 	}
 	close(fd);
@@ -157,8 +163,11 @@ int main(int argc, char **argv)
 		fprintf(stderr, "usage: deskpad-fragscan MOUNTPOINT [CELLS]\n");
 		return 2;
 	}
-	if (argc > 2)
-		ncells = atoi(argv[2]);
+	if (argc > 2) {
+		char *end;
+		long n = strtol(argv[2], &end, 10);
+		ncells = *end || n > MAX_CELLS ? 0 : (int)n;
+	}
 	if (ncells < 10 || ncells > MAX_CELLS)
 		ncells = 1000;
 	struct statvfs v;
