@@ -164,19 +164,25 @@ static void sfnt_name(FT_Face face, int id, char *out, size_t n)
 			FT_SfntName nm;
 			if (FT_Get_Sfnt_Name(face, (FT_UInt)i, &nm) != 0 || nm.name_id != id)
 				continue;
-			int wide = nm.platform_id == TT_PLATFORM_MICROSOFT || nm.platform_id == TT_PLATFORM_APPLE_UNICODE;
-			if (pass == 0 && !(nm.platform_id == TT_PLATFORM_MICROSOFT && nm.language_id == 0x409))
+			/* (UTF-16 only: Unicode's own, and Microsoft's Unicode and symbol ones. Its Shift-JIS, Big5... and the
+			   Mac's Roman aren't read as if they were; FreeType's family and style names stand in then) */
+			int ms = nm.platform_id == TT_PLATFORM_MICROSOFT && (nm.encoding_id == TT_MS_ID_SYMBOL_CS ||
+			         nm.encoding_id == TT_MS_ID_UNICODE_CS || nm.encoding_id == TT_MS_ID_UCS_4);
+			if (!ms && nm.platform_id != TT_PLATFORM_APPLE_UNICODE)
+				continue;
+			if (pass == 0 && !(ms && nm.language_id == 0x409))
 				continue;
 			size_t o = 0;
-			for (unsigned k = 0; k + (wide ? 1 : 0) < nm.string_len && o + 5 < n; k += wide ? 2 : 1) {
-				unsigned c = wide ? (unsigned)(nm.string[k] << 8 | nm.string[k + 1]) : nm.string[k];
+			for (unsigned k = 0; k + 1 < nm.string_len && o + 5 < n; k += 2) {
+				unsigned c = (unsigned)(nm.string[k] << 8 | nm.string[k + 1]);
 				if (c >= 0xd800 && c < 0xdc00 && k + 3 < nm.string_len) {   /* (UTF-16: a character in two halves) */
 					unsigned lo = (unsigned)(nm.string[k + 2] << 8 | nm.string[k + 3]);
 					if (lo >= 0xdc00 && lo < 0xe000)
 						c = 0x10000 + ((c - 0xd800) << 10) + (lo - 0xdc00), k += 2;
 				}
-				if (c < 0x20 || (c >= 0xd800 && c < 0xe000))
-					c = ' ';
+				if (c < 0x20 || (c >= 0x7f && c < 0xa0) || (c >= 0xd800 && c < 0xe000) || c == 0x61c || c == 0x200e ||
+				    c == 0x200f || (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069))
+					c = ' ';   /* (nor the marks that turn text round: a name can't reorder what's shown after it) */
 				if (c < 0x80)
 					out[o++] = (char)c;
 				else if (c < 0x800)
