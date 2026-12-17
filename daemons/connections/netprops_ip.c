@@ -355,7 +355,7 @@ struct NpAdvancedIp np_adv;
 
 static void adv_gone(UiWindow *uw)
 {
-	(void)uw;
+	form_close_owned(uw);   /* (an address, server or route being typed: its list goes with this) */
 	np_adv.sh = NULL;
 }
 

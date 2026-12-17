@@ -88,7 +88,7 @@ typedef struct {
 } FormSpec;
 UiWindow *form_open(UiWindow *owner, const FormSpec *spec, int (*done)(char (*values)[256], int checked, void *arg),
                     void *arg);
-void form_close_all(void);
+void form_close_owned(UiWindow *owner);   /* (the forms opened over that window) */
 
 /* a list with Add..., Edit..., Remove (and Up, Down): its items are strings, edited in a form */
 #define LE_MAX 32
@@ -101,6 +101,7 @@ typedef struct ListEd {
 	char items[LE_MAX][LE_LEN];
 	int n, editing;
 	Widget *list, *add, *edit, *remove, *up, *down;
+	UiWindow *form_win;          /* (the item's form, while it's open) */
 	/* an item shown (its columns, \t between), an item into the form's boxes, and the boxes into an item (or
 	   what's wrong with them) */
 	void (*row)(struct ListEd *le, const char *item, char *out, size_t n);

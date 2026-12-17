@@ -351,7 +351,7 @@ static void props_gone(UiWindow *uw)
 	(void)uw;
 	if (np_adv.sh)
 		ui_close(np_adv.sh->win);
-	form_close_all();
+	form_close_owned(P->sh->win);
 	file_browse_close(P->sh->win);
 	nmc_free(P->c);
 	explicit_bzero(P, sizeof *P);

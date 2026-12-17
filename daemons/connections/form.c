@@ -9,26 +9,33 @@
 
 /* ---------- the form ---------- */
 
-typedef struct {
-	UiWindow *win;
+typedef struct Form {
+	UiWindow *win, *owner;
 	Widget *edit[FORM_MAX], *check;
 	int n;
 	int (*done)(char (*values)[256], int checked, void *arg);
 	void (*cancelled)(void *arg);
 	void *arg;
 	int answered;
+	struct Form *next;
 } Form;
 
-static Form *forms[4];   /* (open ones: closed with their owner) */
+static Form *forms;   /* (open ones: closed with their owner) */
+
+static int le_done(char (*v)[256], int checked, void *arg);
 
 static void form_gone(UiWindow *uw)
 {
 	Form *f = uw->data;
 	if (!f->answered && f->cancelled)   /* (closed without OK: Cancel, Escape, its close button) */
 		f->cancelled(f->arg);
-	for (int i = 0; i < 4; i++)
-		if (forms[i] == f)
-			forms[i] = NULL;
+	for (Form **pp = &forms; *pp; pp = &(*pp)->next)
+		if (*pp == f) {
+			*pp = f->next;
+			break;
+		}
+	if (f->done == le_done)   /* (a list's item: that list may open another) */
+		((ListEd *)f->arg)->form_win = NULL;
 	for (int i = 0; i < f->n; i++)
 		if (f->edit[i]->data)
 			explicit_bzero(f->edit[i]->text, sizeof f->edit[i]->text);
@@ -96,7 +103,7 @@ UiWindow *form_open(UiWindow *owner, const FormSpec *spec, int (*done)(char (*va
 	}
 	f->win->data = f;
 	f->win->on_destroy = form_gone;
-	f->n = n, f->done = done, f->arg = arg, f->cancelled = spec->cancelled;
+	f->n = n, f->done = done, f->arg = arg, f->cancelled = spec->cancelled, f->owner = owner;
 	if (spec->intro)
 		ui_add(f->win, UI_LABEL, 12, 12, W - 24, intro_h, spec->intro);
 	int ex = 12 + lw + 10, y = y0;
@@ -125,20 +132,20 @@ UiWindow *form_open(UiWindow *owner, const FormSpec *spec, int (*done)(char (*va
 	f->win->focus = n ? f->edit[spec->focus < n ? spec->focus : 0] : ok;
 	if (owner)
 		XSetTransientForHint(ui_display(), f->win->xwin, owner->xwin);
-	for (int i = 0; i < 4; i++)
-		if (!forms[i]) {
-			forms[i] = f;
-			break;
-		}
+	f->next = forms;
+	forms = f;
 	ui_show(f->win);
 	return f->win;
 }
 
-void form_close_all(void)
+void form_close_owned(UiWindow *owner)
 {
-	for (int i = 0; i < 4; i++)
-		if (forms[i])
-			ui_close(forms[i]->win);
+	for (Form *f = forms; owner && f;)
+		if (f->owner == owner) {
+			ui_close(f->win);
+			f = forms;   /* (the list changed under it) */
+		} else
+			f = f->next;
 }
 
 /* ---------- the list editor ---------- */
@@ -203,6 +210,10 @@ static void le_open(ListEd *le, int i)
 	char vals[FORM_MAX][256] = {{0}};
 	const char *vp[FORM_MAX];
 	int checked = le->check_default;
+	if (le->form_win) {   /* (one at a time: it says which item it's editing) */
+		XRaiseWindow(ui_display(), le->form_win->xwin);
+		return;
+	}
 	le->editing = i;
 	if (i >= 0 && le->split)
 		le->split(le, le->items[i], vals, &checked);
@@ -212,7 +223,7 @@ static void le_open(ListEd *le, int i)
 	spec.values = vp;
 	spec.check_on = checked;
 	spec.title = le->title;
-	form_open(le->list->win, &spec, le_done, le);
+	le->form_win = form_open(le->list->win, &spec, le_done, le);
 	explicit_bzero(vals, sizeof vals);
 }
 
@@ -307,6 +318,7 @@ void listed_add(ListEd *le, UiWindow *uw, Widget *tabs, int page, int x, int y, 
 		for (int i = 0; i < k; i++)
 			ui_on_page(all[i], tabs, page);
 	le->editing = -1;
+	le->form_win = NULL;
 	if (!le->max || le->max > LE_MAX)
 		le->max = LE_MAX;
 	le_fill(le);
