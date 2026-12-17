@@ -297,12 +297,14 @@ static char *read_prop(Window w, Atom prop, Atom *type, size_t *len)
 }
 
 static void drop_got(char *text, size_t len);
+static int drop_pending(void);
 
 /* the answer, whole: to the drop, or to the paste that asked */
 static void deliver(Atom selection, char *text, size_t len)
 {
 	if (selection == A_SELECTION) {
-		drop_got(text, len);
+		if (drop_pending())   /* (one asked for by a drop: not a stray answer, nor a second one) */
+			drop_got(text, len);
 		return;
 	}
 	if (selection != A_CLIPBOARD || !clip_asking)
@@ -1061,10 +1063,15 @@ static struct {
 	Window source;
 	int version, ok;
 	Atom action;      /* what we'll do (copy or move), as told in the status */
-	int move;
+	int move, pending;   /* (pending: dropped, its names asked for and not come yet) */
 	Time time;
 	char dir[4200];
 } tgt;
+
+static int drop_pending(void)
+{
+	return tgt.pending;
+}
 
 static void tgt_status(int accept)
 {
@@ -1073,6 +1080,7 @@ static void tgt_status(int accept)
 
 static void drop_got(char *text, size_t len)
 {
+	tgt.pending = 0;
 	char **v = NULL;
 	int n = text ? parse_uris(text, len, &v) : 0;
 	int ok = n && hooks && hooks->drop && hooks->drop(v, n, tgt.dir, tgt.move) == 0;
@@ -1092,7 +1100,7 @@ static void client_message(XClientMessageEvent *m)
 	if (t == A_ENTER) {
 		tgt.source = (Window)m->data.l[0];
 		tgt.version = (int)((unsigned long)m->data.l[1] >> 24);
-		tgt.ok = 0;
+		tgt.ok = tgt.pending = 0;   /* (a drop whose names never came: given up) */
 		if (m->data.l[1] & 1) {   /* (more than three types: the list is on the source) */
 			Atom type;
 			int fmt;
@@ -1130,12 +1138,15 @@ static void client_message(XClientMessageEvent *m)
 			hooks->leave();
 		tgt.source = None;
 	} else if (t == A_DROP) {
+		if ((Window)m->data.l[0] != tgt.source || tgt.pending)
+			return;   /* (not from the drag that's over us, or a second drop of it) */
 		if (hooks && hooks->leave)
 			hooks->leave();
 		if (!tgt.source || !tgt.ok) {
 			drop_got(NULL, 0);
 			return;
 		}
+		tgt.pending = 1;
 		tgt.time = (Time)m->data.l[2];
 		XConvertSelection(dpy, A_SELECTION, A_URILIST, A_DATA, me, tgt.time ? tgt.time : CurrentTime);
 	} else if (t == A_STATUS && src.on) {   /* (we're the source: the target's answer) */
