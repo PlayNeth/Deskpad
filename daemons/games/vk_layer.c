@@ -248,8 +248,13 @@ static VKAPI_ATTR VkResult VKAPI_CALL mp_CreateDevice(VkPhysicalDevice phys,
         return res;
 
     struct dev_data *d = calloc(1, sizeof(*d));
-    if (!d)
-        return res;
+    if (!d) { /* untracked, nothing could reach it: given back, and the game told why */
+        PFN_vkDestroyDevice destroy = (PFN_vkDestroyDevice)gdpa(*out, "vkDestroyDevice");
+        if (destroy)
+            destroy(*out, alloc);
+        *out = VK_NULL_HANDLE;
+        return VK_ERROR_OUT_OF_HOST_MEMORY;
+    }
     d->key = dkey(*out);
     d->device = *out;
     d->gdpa = gdpa;
@@ -308,7 +313,7 @@ static VKAPI_ATTR VkResult VKAPI_CALL mp_CreateSampler(VkDevice device, const Vk
 {
     struct dev_data *d = find_dev(dkey(device));
     if (!d)
-        return VK_ERROR_INITIALIZATION_FAILED;
+        return VK_ERROR_OUT_OF_HOST_MEMORY; /* (one vkCreateSampler may return) */
     if (g_af == 1 && ci->anisotropyEnable) {
         VkSamplerCreateInfo info = *ci;
         info.anisotropyEnable = VK_FALSE;
