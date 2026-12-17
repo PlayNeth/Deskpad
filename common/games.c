@@ -395,7 +395,7 @@ int games_apply_env(const GameSettings *s)
 					if (strcmp(p, shim)) {
 						int w = snprintf(rest + rl, sizeof rest - rl, ":%s", p);
 						if (w < 0 || (size_t)w >= sizeof rest - rl) {
-							rl = sizeof rest - 1;
+							rest[rl] = 0;   /* (not half a library's name) */
 							break;
 						}
 						rl += (size_t)w;
