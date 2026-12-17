@@ -65,7 +65,8 @@ typedef struct {
 	int powered, connected;
 	char tip[256];
 } BtSummary;
-void bt_start(void);    /* (watches BlueZ, and pairs as the agent) */
+void bt_start(void);    /* (watches BlueZ) */
+void bt_agent_start(void);   /* (pairing's questions asked here, from now on and whenever BlueZ starts again) */
 const BtSummary *bt_summary(void);
 void bt_window_open(void);      /* Bluetooth Devices */
 void bt_add_open(void);         /* Add a Device */

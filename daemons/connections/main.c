@@ -468,6 +468,7 @@ int main(int argc, char **argv)
 		ui_event_hook(hook);
 		net_start();
 		bt_start();
+		bt_agent_start();
 		rfkill_start();
 		net_agent_start();   /* (NetworkManager's and iwd's passwords: asked for here, the session's whole length) */
 		tray_changed(TRAY_NET);
@@ -482,6 +483,8 @@ int main(int argc, char **argv)
 			wifi_window_open();
 	} else if (!strcmp(what, "bluetooth") || !strcmp(what, "bluetooth-add")) {
 		bt_start();
+		if (XGetSelectionOwner(dpy, a_me) == None)   /* (no tray to answer pairing's questions: this window does) */
+			bt_agent_start();
 		if (!strcmp(what, "bluetooth"))
 			bt_window_open();
 		else

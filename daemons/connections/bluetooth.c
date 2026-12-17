@@ -532,17 +532,45 @@ static const sd_bus_vtable agent_vt[] = {
     SD_BUS_METHOD("Cancel", "", "", a_cancel, 0),
     SD_BUS_VTABLE_END};
 
-static void bt_agent_start(void)
+static void registered(const char *error, void *arg)
 {
+	(void)arg;
+	if (!error)   /* (the default agent: pairing's questions come here, whoever started it) */
+		bus_call_async(BLUEZ, "/org/bluez", BLUEZ ".AgentManager1", "RequestDefaultAgent", NULL, NULL, "o", AGENT_PATH);
+}
+
+static void agent_register(void)
+{
+	bus_call_async(BLUEZ, "/org/bluez", BLUEZ ".AgentManager1", "RegisterAgent", registered, NULL, "os", AGENT_PATH,
+	               "KeyboardDisplay");
+}
+
+/* bluetoothd started (again): the agent registered with it, everything read */
+static int bluez_owner(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)ud, (void)err;
+	const char *name, *old, *now;
+	if (sd_bus_message_read(m, "sss", &name, &old, &now) <= 0 || strcmp(name, BLUEZ))
+		return 0;
+	if (*now)
+		agent_register();
+	refresh_soon();
+	return 0;
+}
+
+void bt_agent_start(void)
+{
+	static int started;
 	sd_bus *b = bus_system();
-	if (!b || sd_bus_add_object_vtable(b, NULL, AGENT_PATH, BLUEZ ".Agent1", agent_vt, NULL) < 0)
+	if (started || !b)
 		return;
-	/* (the default agent: pairing's questions come here, whoever started it) */
-	if (sd_bus_call_method(b, BLUEZ, "/org/bluez", BLUEZ ".AgentManager1", "RegisterAgent", NULL, NULL, "os", AGENT_PATH,
-	                       "KeyboardDisplay") >= 0)
-		sd_bus_call_method(b, BLUEZ, "/org/bluez", BLUEZ ".AgentManager1", "RequestDefaultAgent", NULL, NULL, "o",
-		                   AGENT_PATH);
-	bus_kick();
+	started = 1;
+	if (sd_bus_add_object_vtable(b, NULL, AGENT_PATH, BLUEZ ".Agent1", agent_vt, NULL) < 0)
+		return;
+	sd_bus_match_signal(b, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+	                    "NameOwnerChanged", bluez_owner, NULL);
+	if (have_bluez)
+		agent_register();
 }
 
 void bt_start(void)
@@ -560,8 +588,6 @@ void bt_start(void)
 	bus_on_changed(BLUEZ, NULL, DEVICE, props_changed, NULL);
 	read_all();
 	summarize();
-	if (have_bluez)
-		bt_agent_start();
 }
 
 /* ---------- Bluetooth Devices ---------- */
