@@ -64,6 +64,11 @@ void pkgdb_yay_cache_dir(char *out, size_t n);
 void pkgdb_updates_save(const char *repo, const char *aur);
 int pkgdb_updates_load(char **repo, char **aur, time_t *when);
 long long pkgdb_dir_size(const char *dir);        /* total bytes in dir, recursively (-1 if missing) */
+int pkgdb_vercmp(const char *a, const char *b);   /* two versions, as pacman orders them (alpm_pkg_vercmp) */
+/* the bytes that cleaning pacman's cache frees, nothing removed: keep > 0, as paccache -rk<keep> and -ruk0 count
+   it (that many of each installed package's newest kept, nothing of the others); 0, as pacman -Sc (the installed
+   version of each kept, nothing else) */
+long long pkgdb_cache_freeable(const char *dir, const PkgList *installed, int keep);
 int pkgdb_clean_yay_cache(void);                  /* removes AUR build cache contents under yay's cache dir */
 
 /* rows.c: the Windows 2000 list (a row each; the selected one taller, with its details and its button) */

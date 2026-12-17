@@ -518,7 +518,8 @@ static void build_term_cmd(int what, const char *const *names, int n)
 	                   : what == RUN_UPGRADE ? "sudo pacman -Syu"
 	                   : what == RUN_AUR_INSTALL ? "yay -S --aur --"
 	                   : what == RUN_AUR_UPGRADE ? "yay -Sua --aur"
-	                   : what == RUN_CLEAN_CACHE ? (pkgdb_has("paccache") ? "sudo paccache -rk2" : "sudo pacman -Sc")
+	                   : what == RUN_CLEAN_CACHE ? (pkgdb_has("paccache") ? "sudo paccache -rk2; sudo paccache -ruk0"
+	                                                                     : "sudo pacman -Sc")
 	                   : "sudo pacman -S --needed --";
 	size_t off = (size_t)snprintf(term_cmd, sizeof term_cmd, "%s", prefix);
 	if (off >= sizeof term_cmd)

@@ -81,7 +81,7 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: src/run.c:205 apps/cpl/advdisplay.c:280 apps/cpl/desktop_pages.c:398 apps/cpl/desktop_pages.c:648 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:536 apps/cpl/padservice.c:327 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:519 apps/cpl/shutdown.c:137 apps/cpl/shutdown.c:164 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/explorer/desktop_ops.c:538 apps/explorer/open.c:257 apps/explorer/progress.c:102 apps/explorer/progress.c:333 daemons/polkit/main.c:440 daemons/lock/main.c:374 daemons/connections/bluetooth.c:387 daemons/connections/form.c:122 daemons/connections/newconn.c:482 daemons/connections/wireless.c:149 daemons/connections/wireless.c:317 apps/taskmgr/apps.c:337 apps/taskmgr/main.c:159 apps/taskmgr/main.c:267 apps/taskmgr/main.c:635 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:489 apps/notepad/main.c:589 apps/paint/main.c:720 apps/paint/main.c:776 apps/paint/main.c:1125 apps/archive/extract.c:349 apps/archive/main.c:405 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:782 apps/security/main.c:1094 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:476 apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1267 apps/programs/main.c:1286 apps/programs/run.c:863 apps/welcome/main.c:329 apps/screenrec/main.c:457 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 common/browse.c:377 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58
+#: src/run.c:205 apps/cpl/advdisplay.c:280 apps/cpl/desktop_pages.c:398 apps/cpl/desktop_pages.c:648 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:536 apps/cpl/padservice.c:327 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:519 apps/cpl/shutdown.c:137 apps/cpl/shutdown.c:164 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/explorer/desktop_ops.c:538 apps/explorer/open.c:257 apps/explorer/progress.c:102 apps/explorer/progress.c:333 daemons/polkit/main.c:440 daemons/lock/main.c:374 daemons/connections/bluetooth.c:387 daemons/connections/form.c:122 daemons/connections/newconn.c:482 daemons/connections/wireless.c:149 daemons/connections/wireless.c:317 apps/taskmgr/apps.c:337 apps/taskmgr/main.c:159 apps/taskmgr/main.c:267 apps/taskmgr/main.c:635 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:489 apps/notepad/main.c:589 apps/paint/main.c:720 apps/paint/main.c:776 apps/paint/main.c:1125 apps/archive/extract.c:349 apps/archive/main.c:405 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:782 apps/security/main.c:1094 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:476 apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1291 apps/programs/run.c:864 apps/welcome/main.c:329 apps/screenrec/main.c:457 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 common/browse.c:377 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58
 msgid "Cancel"
 msgstr ""
 
@@ -156,7 +156,7 @@ msgstr ""
 msgid "Task Manager"
 msgstr ""
 
-#: src/taskbar_menus.c:301 apps/cpl/controllers.c:383 apps/cpl/sounds.c:832 apps/cpl/users.c:866 apps/explorer/desktop_input.c:246 apps/explorer/desktop_input.c:289 apps/explorer/menus.c:396 apps/explorer/menus.c:402 apps/explorer/menus.c:453 apps/explorer/menus.c:463 apps/explorer/menus.c:513 apps/explorer/menus.c:522 apps/explorer/menus.c:583 apps/explorer/props.c:275 apps/explorer/props.c:292 apps/explorer/props.c:294 apps/explorer/props.c:296 apps/explorer/props.c:298 apps/explorer/props.c:307 apps/explorer/props.c:316 daemons/connections/bluetooth.c:644 daemons/connections/network.c:1056 daemons/connections/network.c:1110 daemons/connections/wireless.c:398 daemons/connections/wireless.c:589 apps/media/player.c:947 apps/media/player.c:1059 apps/media/player.c:1116 apps/media/viewer.c:869 apps/disks/main.c:1246 apps/devices/main.c:1173 apps/devices/main.c:1203 apps/services/main.c:647 apps/events/main.c:599 apps/events/main.c:612 apps/cmd/main.c:771
+#: src/taskbar_menus.c:301 apps/cpl/controllers.c:383 apps/cpl/sounds.c:832 apps/cpl/users.c:866 apps/explorer/desktop_input.c:246 apps/explorer/desktop_input.c:289 apps/explorer/menus.c:396 apps/explorer/menus.c:402 apps/explorer/menus.c:453 apps/explorer/menus.c:463 apps/explorer/menus.c:513 apps/explorer/menus.c:522 apps/explorer/menus.c:583 apps/explorer/props.c:275 apps/explorer/props.c:292 apps/explorer/props.c:294 apps/explorer/props.c:296 apps/explorer/props.c:298 apps/explorer/props.c:307 apps/explorer/props.c:316 daemons/connections/bluetooth.c:644 daemons/connections/network.c:1056 daemons/connections/network.c:1110 daemons/connections/wireless.c:398 daemons/connections/wireless.c:589 apps/media/player.c:947 apps/media/player.c:1059 apps/media/player.c:1116 apps/media/viewer.c:869 apps/disks/main.c:1246 apps/devices/main.c:1173 apps/devices/main.c:1203 apps/services/main.c:647 apps/events/main.c:599 apps/events/main.c:612 apps/cmd/main.c:772
 msgid "Properties"
 msgstr ""
 
@@ -245,7 +245,7 @@ msgstr ""
 msgid "Move"
 msgstr ""
 
-#: src/winmenu.c:162 apps/cpl/advdisplay.c:707 apps/cpl/printers.c:541 apps/explorer/main.c:459 apps/explorer/main.c:460 apps/explorer/main.c:462 apps/media/viewer.c:981 apps/archive/main.c:778 apps/cleanup/main.c:607 apps/sysinfo/main.c:456 apps/sysinfo/main.c:888 apps/sysinfo/main.c:923 apps/programs/main.c:267 apps/programs/main.c:269 apps/programs/main.c:1561 apps/fonts/main.c:668 common/browse.c:349 common/browse_ops.c:522
+#: src/winmenu.c:162 apps/cpl/advdisplay.c:707 apps/cpl/printers.c:541 apps/explorer/main.c:459 apps/explorer/main.c:460 apps/explorer/main.c:462 apps/media/viewer.c:981 apps/archive/main.c:778 apps/cleanup/main.c:607 apps/sysinfo/main.c:456 apps/sysinfo/main.c:888 apps/sysinfo/main.c:923 apps/programs/main.c:267 apps/programs/main.c:269 apps/programs/main.c:1575 apps/fonts/main.c:668 common/browse.c:349 common/browse_ops.c:522
 msgid "Size"
 msgstr ""
 
@@ -286,7 +286,7 @@ msgstr ""
 msgid "Move to the Previous Monitor"
 msgstr ""
 
-#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:388 apps/explorer/menus.c:392 apps/explorer/menus.c:397 apps/explorer/menus.c:403 apps/explorer/network.c:450 daemons/connections/bluetooth.c:649 daemons/connections/bluetooth.c:745 daemons/connections/network.c:707 daemons/connections/network.c:1121 daemons/connections/wireless.c:411 daemons/connections/wireless.c:591 apps/media/player.c:1246 apps/shot/editor.c:33 apps/shot/main.c:378 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:579 apps/events/main.c:553 apps/programs/news.c:422 apps/programs/run.c:623 apps/programs/run.c:749 apps/screenrec/main.c:919 apps/fonts/main.c:580
+#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:388 apps/explorer/menus.c:392 apps/explorer/menus.c:397 apps/explorer/menus.c:403 apps/explorer/network.c:450 daemons/connections/bluetooth.c:649 daemons/connections/bluetooth.c:745 daemons/connections/network.c:707 daemons/connections/network.c:1121 daemons/connections/wireless.c:411 daemons/connections/wireless.c:591 apps/media/player.c:1246 apps/shot/editor.c:33 apps/shot/main.c:378 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:579 apps/events/main.c:553 apps/programs/news.c:422 apps/programs/run.c:624 apps/programs/run.c:750 apps/screenrec/main.c:919 apps/fonts/main.c:580
 msgid "Close"
 msgstr ""
 
@@ -528,7 +528,7 @@ msgstr ""
 msgid "Custom resolutions"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:707 apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:459 apps/explorer/main.c:460 apps/explorer/main.c:461 apps/explorer/main.c:462 apps/explorer/network.c:442 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/netprops_vpn.c:176 daemons/connections/netprops_vpn.c:186 daemons/connections/network.c:1099 apps/media/viewer.c:981 apps/archive/main.c:778 apps/cleanup/main.c:607 apps/services/main.c:776 apps/sysinfo/main.c:339 apps/sysinfo/main.c:404 apps/sysinfo/main.c:493 apps/sysinfo/main.c:534 apps/sysinfo/main.c:559 apps/sysinfo/main.c:577 apps/clock/main.c:841 apps/programs/main.c:1561 apps/programs/main.c:1597 common/browse.c:349 common/browse_ops.c:521
+#: apps/cpl/advdisplay.c:707 apps/cpl/keyboard.c:630 apps/cpl/mouse.c:439 apps/cpl/sounds.c:821 apps/explorer/main.c:459 apps/explorer/main.c:460 apps/explorer/main.c:461 apps/explorer/main.c:462 apps/explorer/network.c:442 daemons/connections/bluetooth.c:632 daemons/connections/bluetooth.c:738 daemons/connections/netprops_vpn.c:176 daemons/connections/netprops_vpn.c:186 daemons/connections/network.c:1099 apps/media/viewer.c:981 apps/archive/main.c:778 apps/cleanup/main.c:607 apps/services/main.c:776 apps/sysinfo/main.c:339 apps/sysinfo/main.c:404 apps/sysinfo/main.c:493 apps/sysinfo/main.c:534 apps/sysinfo/main.c:559 apps/sysinfo/main.c:577 apps/clock/main.c:841 apps/programs/main.c:1575 apps/programs/main.c:1611 common/browse.c:349 common/browse_ops.c:521
 msgid "Name"
 msgstr ""
 
@@ -880,7 +880,7 @@ msgstr ""
 msgid "Axis %d"
 msgstr ""
 
-#: apps/cpl/controllers.c:173 apps/notes/main.c:31 apps/cmd/main.c:1078 apps/wordpad/main.c:1266
+#: apps/cpl/controllers.c:173 apps/notes/main.c:31 apps/cmd/main.c:1079 apps/wordpad/main.c:1266
 msgid "Blue"
 msgstr ""
 
@@ -888,11 +888,11 @@ msgstr ""
 msgid "Light blue"
 msgstr ""
 
-#: apps/cpl/controllers.c:173 apps/cmd/main.c:1078 apps/wordpad/main.c:1266
+#: apps/cpl/controllers.c:173 apps/cmd/main.c:1079 apps/wordpad/main.c:1266
 msgid "Red"
 msgstr ""
 
-#: apps/cpl/controllers.c:173 apps/notes/main.c:32 apps/cmd/main.c:1077 apps/wordpad/main.c:1265
+#: apps/cpl/controllers.c:173 apps/notes/main.c:32 apps/cmd/main.c:1078 apps/wordpad/main.c:1265
 msgid "Green"
 msgstr ""
 
@@ -900,7 +900,7 @@ msgstr ""
 msgid "Pink"
 msgstr ""
 
-#: apps/cpl/controllers.c:174 apps/cpl/desktop_pages.c:58 apps/notes/main.c:34 apps/cmd/main.c:1077 apps/wordpad/main.c:1265
+#: apps/cpl/controllers.c:174 apps/cpl/desktop_pages.c:58 apps/notes/main.c:34 apps/cmd/main.c:1078 apps/wordpad/main.c:1265
 msgid "Purple"
 msgstr ""
 
@@ -908,11 +908,11 @@ msgstr ""
 msgid "Orange"
 msgstr ""
 
-#: apps/cpl/controllers.c:174 apps/notes/main.c:30 apps/cmd/main.c:1078 apps/wordpad/main.c:1266
+#: apps/cpl/controllers.c:174 apps/notes/main.c:30 apps/cmd/main.c:1079 apps/wordpad/main.c:1266
 msgid "Yellow"
 msgstr ""
 
-#: apps/cpl/controllers.c:175 apps/notes/main.c:35 apps/cmd/main.c:1079 apps/wordpad/main.c:1267
+#: apps/cpl/controllers.c:175 apps/notes/main.c:35 apps/cmd/main.c:1080 apps/wordpad/main.c:1267
 msgid "White"
 msgstr ""
 
@@ -1150,7 +1150,7 @@ msgstr ""
 msgid "Windows 95 teal"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:56 apps/cmd/main.c:1077 apps/wordpad/main.c:1265
+#: apps/cpl/desktop_pages.c:56 apps/cmd/main.c:1078 apps/wordpad/main.c:1265
 msgid "Black"
 msgstr ""
 
@@ -1158,11 +1158,11 @@ msgstr ""
 msgid "Dark gray"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:57 apps/cmd/main.c:1078 apps/wordpad/main.c:1266
+#: apps/cpl/desktop_pages.c:57 apps/cmd/main.c:1079 apps/wordpad/main.c:1266
 msgid "Gray"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:57 apps/cmd/main.c:1077 apps/wordpad/main.c:1265
+#: apps/cpl/desktop_pages.c:57 apps/cmd/main.c:1078 apps/wordpad/main.c:1265
 msgid "Navy"
 msgstr ""
 
@@ -1170,7 +1170,7 @@ msgstr ""
 msgid "Dark green"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:58 apps/cmd/main.c:1077 apps/wordpad/main.c:1265
+#: apps/cpl/desktop_pages.c:58 apps/cmd/main.c:1078 apps/wordpad/main.c:1265
 msgid "Maroon"
 msgstr ""
 
@@ -1178,7 +1178,7 @@ msgstr ""
 msgid "Slate"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:59 apps/cmd/main.c:1077 apps/wordpad/main.c:1265
+#: apps/cpl/desktop_pages.c:59 apps/cmd/main.c:1078 apps/wordpad/main.c:1265
 msgid "Olive"
 msgstr ""
 
@@ -1967,7 +1967,7 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
-#: apps/cpl/graphics.c:558 apps/cpl/looks.c:26 apps/firewall/main.c:629 apps/cmd/main.c:1057
+#: apps/cpl/graphics.c:558 apps/cpl/looks.c:26 apps/firewall/main.c:629 apps/cmd/main.c:1058
 msgid "Medium"
 msgstr ""
 
@@ -2119,7 +2119,7 @@ msgstr ""
 msgid "Open Calculator"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:28 apps/charmap/main.c:633 apps/programs/main.c:1584 apps/help/main.c:639
+#: apps/cpl/hotkeys_page.c:28 apps/charmap/main.c:633 apps/programs/main.c:1598 apps/help/main.c:639
 msgid "Search"
 msgstr ""
 
@@ -2555,7 +2555,7 @@ msgstr ""
 msgid "Scheme:"
 msgstr ""
 
-#: apps/cpl/mouse.c:353 apps/cpl/mouse.c:356 apps/cpl/mouse.c:357 apps/explorer/props.c:495 apps/explorer/props.c:509 apps/explorer/props.c:516 apps/media/viewer.c:854 apps/notepad/dialogs.c:470 apps/cmd/main.c:1039
+#: apps/cpl/mouse.c:353 apps/cpl/mouse.c:356 apps/cpl/mouse.c:357 apps/explorer/props.c:495 apps/explorer/props.c:509 apps/explorer/props.c:516 apps/media/viewer.c:854 apps/notepad/dialogs.c:470 apps/cmd/main.c:1040
 msgid "Size:"
 msgstr ""
 
@@ -2563,7 +2563,7 @@ msgstr ""
 msgid "Normal"
 msgstr ""
 
-#: apps/cpl/mouse.c:359 apps/cmd/main.c:1057
+#: apps/cpl/mouse.c:359 apps/cmd/main.c:1058
 msgid "Large"
 msgstr ""
 
@@ -5293,7 +5293,7 @@ msgstr ""
 msgid "Line Up Icons"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:241 apps/explorer/menus.c:410 apps/explorer/menus.c:519 apps/clipboard/main.c:500 apps/notes/main.c:267 apps/cmd/main.c:766 apps/wordpad/main.c:1194
+#: apps/explorer/desktop_input.c:241 apps/explorer/menus.c:410 apps/explorer/menus.c:519 apps/clipboard/main.c:500 apps/notes/main.c:267 apps/cmd/main.c:767 apps/wordpad/main.c:1194
 msgid "Paste"
 msgstr ""
 
@@ -5337,7 +5337,7 @@ msgstr ""
 msgid "Cut"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:280 apps/explorer/menus.c:410 apps/explorer/menus.c:507 apps/devices/main.c:922 apps/devices/main.c:1103 apps/events/main.c:544 apps/events/main.c:597 apps/events/main.c:611 apps/charmap/main.c:606 apps/notes/main.c:266 apps/cmd/main.c:765 apps/wordpad/main.c:1193
+#: apps/explorer/desktop_input.c:280 apps/explorer/menus.c:410 apps/explorer/menus.c:507 apps/devices/main.c:922 apps/devices/main.c:1103 apps/events/main.c:544 apps/events/main.c:597 apps/events/main.c:611 apps/charmap/main.c:606 apps/notes/main.c:266 apps/cmd/main.c:766 apps/wordpad/main.c:1193
 msgid "Copy"
 msgstr ""
 
@@ -5789,7 +5789,7 @@ msgstr ""
 msgid "Undo"
 msgstr ""
 
-#: apps/explorer/menus.c:411 apps/archive/main.c:694 apps/notes/main.c:270 apps/cmd/main.c:767 apps/wordpad/main.c:1194
+#: apps/explorer/menus.c:411 apps/archive/main.c:694 apps/notes/main.c:270 apps/cmd/main.c:768 apps/wordpad/main.c:1194
 msgid "Select All"
 msgstr ""
 
@@ -9700,11 +9700,11 @@ msgstr ""
 msgid "Go To"
 msgstr ""
 
-#: apps/notepad/dialogs.c:449 apps/cmd/main.c:1015
+#: apps/notepad/dialogs.c:449 apps/cmd/main.c:1016
 msgid "Font"
 msgstr ""
 
-#: apps/notepad/dialogs.c:453 apps/charmap/main.c:588 apps/cmd/main.c:1035
+#: apps/notepad/dialogs.c:453 apps/charmap/main.c:588 apps/cmd/main.c:1036
 msgid "Font:"
 msgstr ""
 
@@ -10184,7 +10184,7 @@ msgstr ""
 msgid "Edit Colors..."
 msgstr ""
 
-#: apps/paint/main.c:1456 apps/cmd/main.c:1015
+#: apps/paint/main.c:1456 apps/cmd/main.c:1016
 msgid "Colors"
 msgstr ""
 
@@ -10901,7 +10901,7 @@ msgstr ""
 msgid "Refresh\tF5"
 msgstr ""
 
-#: apps/disks/main.c:1354 apps/cmd/main.c:1015
+#: apps/disks/main.c:1354 apps/cmd/main.c:1016
 msgid "Layout"
 msgstr ""
 
@@ -11447,7 +11447,7 @@ msgstr ""
 msgid "Quarantined items:"
 msgstr ""
 
-#: apps/security/main.c:1204 apps/programs/main.c:1636
+#: apps/security/main.c:1204 apps/programs/main.c:1650
 msgid "Remove All"
 msgstr ""
 
@@ -12576,7 +12576,7 @@ msgstr ""
 msgid "Everything (debug too)"
 msgstr ""
 
-#: apps/events/main.c:743 apps/programs/main.c:1409 apps/programs/main.c:1575
+#: apps/events/main.c:743 apps/programs/main.c:1423 apps/programs/main.c:1589
 msgid "Find:"
 msgstr ""
 
@@ -13210,7 +13210,7 @@ msgstr ""
 msgid "Remove %s from your computer?"
 msgstr ""
 
-#: apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1267 apps/programs/main.c:1276 apps/programs/main.c:1285 apps/programs/main.c:1508 apps/programs/main.c:1534 apps/programs/main.c:1540 common/applets.h:10
+#: apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1281 apps/programs/main.c:1290 apps/programs/main.c:1522 apps/programs/main.c:1548 apps/programs/main.c:1554 common/applets.h:10
 msgid "Add/Remove Programs"
 msgstr ""
 
@@ -13218,7 +13218,7 @@ msgstr ""
 msgid "pacman's list of installed packages couldn't be read."
 msgstr ""
 
-#: apps/programs/main.c:410 apps/programs/main.c:1364
+#: apps/programs/main.c:410 apps/programs/main.c:1378
 #, c-format
 msgid "%d packages installed"
 msgstr ""
@@ -13259,7 +13259,7 @@ msgstr ""
 msgid "Download: %s"
 msgstr ""
 
-#: apps/programs/main.c:495 apps/programs/run.c:860 apps/fonts/main.c:411
+#: apps/programs/main.c:495 apps/programs/run.c:861 apps/fonts/main.c:411
 msgid "Install"
 msgstr ""
 
@@ -13293,7 +13293,7 @@ msgstr ""
 msgid "Reading the list of packages..."
 msgstr ""
 
-#: apps/programs/main.c:720 apps/programs/main.c:1591
+#: apps/programs/main.c:720 apps/programs/main.c:1605
 msgid "Choose a group to see its packages."
 msgstr ""
 
@@ -13397,169 +13397,180 @@ msgstr[1] ""
 msgid "Cleaning Package Cache"
 msgstr ""
 
-#: apps/programs/main.c:1265
-msgid "Clean old package files from pacman's cache (keeping the 2 latest versions of each package)?"
+#: apps/programs/main.c:1267
+#, c-format
+msgid "Free %s from pacman's cache? The 2 latest versions of each installed package are kept, and nothing of packages no longer installed."
 msgstr ""
 
-#: apps/programs/main.c:1266
-msgid "Remove cached package files for packages that are no longer installed?"
+#: apps/programs/main.c:1270
+#, c-format
+msgid "Free %s from pacman's cache? Only the installed version of each package is kept."
 msgstr ""
 
-#: apps/programs/main.c:1267 apps/programs/main.c:1286 apps/programs/main.c:1646 apps/programs/main.c:1652
+#: apps/programs/main.c:1272 apps/programs/main.c:1291 apps/programs/main.c:1661 apps/programs/main.c:1667
 msgid "Clean Cache"
 msgstr ""
 
-#: apps/programs/main.c:1276
+#: apps/programs/main.c:1281
 msgid "Some files in the AUR build cache couldn't be removed."
 msgstr ""
 
-#: apps/programs/main.c:1285
+#: apps/programs/main.c:1290
 msgid "Remove all downloaded source and build files from yay's cache?"
 msgstr ""
 
-#: apps/programs/main.c:1302
+#: apps/programs/main.c:1307
 #, c-format
 msgid "%d unused dependency (%s):"
 msgid_plural "%d unused dependencies (%s):"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/programs/main.c:1304
+#: apps/programs/main.c:1309
 msgid "Unused dependencies (orphans):"
 msgstr ""
 
-#: apps/programs/main.c:1307
+#: apps/programs/main.c:1312
 msgid "No unused dependencies found."
-msgstr ""
-
-#: apps/programs/main.c:1315
-#, c-format
-msgid "Pacman package cache: %s"
-msgstr ""
-
-#: apps/programs/main.c:1317
-msgid "Pacman package cache: empty"
 msgstr ""
 
 #: apps/programs/main.c:1325
 #, c-format
-msgid "AUR build cache (yay): %s"
+msgid "Pacman package cache: %s (%s can be freed)"
 msgstr ""
 
 #: apps/programs/main.c:1327
+#, c-format
+msgid "Pacman package cache: %s (nothing to free)"
+msgstr ""
+
+#: apps/programs/main.c:1329
+msgid "Pacman package cache: empty"
+msgstr ""
+
+#: apps/programs/main.c:1337
+#, c-format
+msgid "AUR build cache (yay): %s"
+msgstr ""
+
+#: apps/programs/main.c:1339
 msgid "AUR build cache (yay): empty"
 msgstr ""
 
-#: apps/programs/main.c:1335
+#: apps/programs/main.c:1347
 #, c-format
-msgid "Orphans and caches: %s total"
+msgid "Orphans and caches: %s can be freed"
 msgstr ""
 
-#: apps/programs/main.c:1369
+#: apps/programs/main.c:1349
+msgid "Orphans and caches: nothing to free"
+msgstr ""
+
+#: apps/programs/main.c:1383
 msgid "From pacman's repositories, and the AUR with yay"
 msgstr ""
 
-#: apps/programs/main.c:1370
+#: apps/programs/main.c:1384
 msgid "From pacman's repositories"
 msgstr ""
 
-#: apps/programs/main.c:1400 apps/programs/main.c:1400 apps/programs/main.c:1416 apps/programs/main.c:1559 apps/programs/main.c:1595
+#: apps/programs/main.c:1414 apps/programs/main.c:1414 apps/programs/main.c:1430 apps/programs/main.c:1573 apps/programs/main.c:1609
 msgid "Sort by:"
 msgstr ""
 
-#: apps/programs/main.c:1508
+#: apps/programs/main.c:1522
 msgid "Wait until the changes being made are done."
 msgstr ""
 
-#: apps/programs/main.c:1534
+#: apps/programs/main.c:1548
 msgid "pacman isn't installed: Add/Remove Programs works with pacman's packages (Arch Linux and the systems made from it)."
 msgstr ""
 
-#: apps/programs/main.c:1557
+#: apps/programs/main.c:1571
 msgid "Currently installed programs:"
 msgstr ""
 
-#: apps/programs/main.c:1561 apps/programs/main.c:1597
+#: apps/programs/main.c:1575 apps/programs/main.c:1611
 msgid "Date installed"
 msgstr ""
 
-#: apps/programs/main.c:1561 apps/programs/main.c:1597
+#: apps/programs/main.c:1575 apps/programs/main.c:1611
 msgid "Installed by you first"
 msgstr ""
 
-#: apps/programs/main.c:1567
+#: apps/programs/main.c:1581
 msgid "Show only programs in the Start menu"
 msgstr ""
 
-#: apps/programs/main.c:1577
+#: apps/programs/main.c:1591
 msgid "A program's name, or what it does"
 msgstr ""
 
-#: apps/programs/main.c:1580
+#: apps/programs/main.c:1594
 msgid "Search the AUR"
 msgstr ""
 
-#: apps/programs/main.c:1580
+#: apps/programs/main.c:1594
 msgid "Search the AUR (needs yay)"
 msgstr ""
 
-#: apps/programs/main.c:1587
+#: apps/programs/main.c:1601
 msgid "Type what you're looking for and click Search, or choose a group on the right."
 msgstr ""
 
-#: apps/programs/main.c:1588
+#: apps/programs/main.c:1602
 msgid "Package groups:"
 msgstr ""
 
-#: apps/programs/main.c:1592
+#: apps/programs/main.c:1606
 msgid "Install All"
 msgstr ""
 
-#: apps/programs/main.c:1597
+#: apps/programs/main.c:1611
 msgid "Repository"
 msgstr ""
 
-#: apps/programs/main.c:1609 apps/programs/tray.c:441
+#: apps/programs/main.c:1623 apps/programs/tray.c:441
 msgid "Check Now"
 msgstr ""
 
-#: apps/programs/main.c:1614
+#: apps/programs/main.c:1628
 msgid "Read News..."
 msgstr ""
 
-#: apps/programs/main.c:1621
+#: apps/programs/main.c:1635
 msgid "System tray icon:"
 msgstr ""
 
-#: apps/programs/main.c:1623
+#: apps/programs/main.c:1637
 msgid "Only when updates are available"
 msgstr ""
 
-#: apps/programs/main.c:1623
+#: apps/programs/main.c:1637
 msgid "Always show"
 msgstr ""
 
-#: apps/programs/main.c:1623 apps/programs/tray.c:444
+#: apps/programs/main.c:1637 apps/programs/tray.c:444
 msgid "Hide"
 msgstr ""
 
-#: apps/programs/main.c:1627
+#: apps/programs/main.c:1641
 msgid "Install Updates"
 msgstr ""
 
-#: apps/programs/main.c:1640
+#: apps/programs/main.c:1654
 msgid "Package caches"
 msgstr ""
 
-#: apps/programs/main.c:1644
-msgid "Keeps the 2 latest versions of each package."
+#: apps/programs/main.c:1658
+msgid "Keeps the 2 latest versions of each installed package, and nothing of the others."
 msgstr ""
 
-#: apps/programs/main.c:1645
-msgid "Removes packages that are no longer installed."
+#: apps/programs/main.c:1660
+msgid "Keeps only the installed version of each package."
 msgstr ""
 
-#: apps/programs/main.c:1651
+#: apps/programs/main.c:1666
 msgid "Downloaded source and build files kept by yay."
 msgstr ""
 
@@ -13624,76 +13635,76 @@ msgstr ""
 msgid "Downloading the build files..."
 msgstr ""
 
-#: apps/programs/run.c:604
+#: apps/programs/run.c:605
 msgid "Updating the programs from the AUR. They're built on this computer, which can take a while."
 msgstr ""
 
-#: apps/programs/run.c:613
+#: apps/programs/run.c:614
 msgid "Done. Restart the computer to finish: the system itself was updated."
 msgstr ""
 
-#: apps/programs/run.c:613
+#: apps/programs/run.c:614
 msgid "Done."
 msgstr ""
 
-#: apps/programs/run.c:615
+#: apps/programs/run.c:616
 msgid "Nothing was changed: that needs an administrator's password."
 msgstr ""
 
-#: apps/programs/run.c:617
+#: apps/programs/run.c:618
 msgid "It didn't work. What went wrong is in the details below."
 msgstr ""
 
-#: apps/programs/run.c:722
+#: apps/programs/run.c:723
 msgid "Removing the program, and what was installed only for it."
 msgstr ""
 
-#: apps/programs/run.c:723
+#: apps/programs/run.c:724
 msgid "Installing the updates. You can keep working while they go in."
 msgstr ""
 
-#: apps/programs/run.c:726
+#: apps/programs/run.c:727
 msgid "Building from the AUR on this computer, then installing. This can take a while."
 msgstr ""
 
-#: apps/programs/run.c:729
+#: apps/programs/run.c:730
 msgid "Cleaning old package files from pacman's cache."
 msgstr ""
 
-#: apps/programs/run.c:731
+#: apps/programs/run.c:732
 msgid "Installing, with what it needs. You can keep working while it goes in."
 msgstr ""
 
-#: apps/programs/run.c:734
+#: apps/programs/run.c:735
 msgid "Progress"
 msgstr ""
 
-#: apps/programs/run.c:736
+#: apps/programs/run.c:737
 msgid "Starting..."
 msgstr ""
 
-#: apps/programs/run.c:743
+#: apps/programs/run.c:744
 msgid "Details:"
 msgstr ""
 
-#: apps/programs/run.c:746
+#: apps/programs/run.c:747
 msgid "Open in Terminal"
 msgstr ""
 
-#: apps/programs/run.c:827
+#: apps/programs/run.c:828
 msgid "The build script couldn't be downloaded."
 msgstr ""
 
-#: apps/programs/run.c:844
+#: apps/programs/run.c:845
 #, c-format
 msgid "Install %s from the AUR"
 msgstr ""
 
-#: apps/programs/run.c:854
+#: apps/programs/run.c:855
 msgid "Programs in the AUR are made by its users and aren't checked by Arch. This is the script that builds it: it runs on your computer, so install it only if you trust where it comes from."
 msgstr ""
 
-#: apps/programs/run.c:858
+#: apps/programs/run.c:859
 msgid "Downloading the build script..."
 msgstr ""
 
@@ -14275,91 +14286,91 @@ msgstr ""
 msgid "The recording couldn't be started."
 msgstr ""
 
-#: apps/cmd/main.c:769
+#: apps/cmd/main.c:770
 msgid "Clear Scrollback"
 msgstr ""
 
-#: apps/cmd/main.c:1017
+#: apps/cmd/main.c:1018
 msgid "Command Prompt Properties"
 msgstr ""
 
-#: apps/cmd/main.c:1052
+#: apps/cmd/main.c:1053
 msgid "Line spacing:"
 msgstr ""
 
-#: apps/cmd/main.c:1056
+#: apps/cmd/main.c:1057
 msgid "Cursor Size"
 msgstr ""
 
-#: apps/cmd/main.c:1057
+#: apps/cmd/main.c:1058
 msgid "Small"
 msgstr ""
 
-#: apps/cmd/main.c:1065
+#: apps/cmd/main.c:1066
 msgid "Window Size"
 msgstr ""
 
-#: apps/cmd/main.c:1066
+#: apps/cmd/main.c:1067
 msgid "Width (columns):"
 msgstr ""
 
-#: apps/cmd/main.c:1069
+#: apps/cmd/main.c:1070
 msgid "Height (rows):"
 msgstr ""
 
-#: apps/cmd/main.c:1072
+#: apps/cmd/main.c:1073
 msgid "Scrollback"
 msgstr ""
 
-#: apps/cmd/main.c:1073
+#: apps/cmd/main.c:1074
 msgid "Lines kept:"
 msgstr ""
 
-#: apps/cmd/main.c:1077 apps/wordpad/main.c:1265
+#: apps/cmd/main.c:1078 apps/wordpad/main.c:1265
 msgid "Teal"
 msgstr ""
 
-#: apps/cmd/main.c:1078 apps/wordpad/main.c:1266
+#: apps/cmd/main.c:1079 apps/wordpad/main.c:1266
 msgid "Silver"
 msgstr ""
 
-#: apps/cmd/main.c:1078 apps/wordpad/main.c:1266
+#: apps/cmd/main.c:1079 apps/wordpad/main.c:1266
 msgid "Lime"
 msgstr ""
 
-#: apps/cmd/main.c:1078 apps/wordpad/main.c:1266
+#: apps/cmd/main.c:1079 apps/wordpad/main.c:1266
 msgid "Fuchsia"
 msgstr ""
 
-#: apps/cmd/main.c:1079 apps/wordpad/main.c:1267
+#: apps/cmd/main.c:1080 apps/wordpad/main.c:1267
 msgid "Aqua"
 msgstr ""
 
-#: apps/cmd/main.c:1080
+#: apps/cmd/main.c:1081
 msgid "Screen text:"
 msgstr ""
 
-#: apps/cmd/main.c:1084
+#: apps/cmd/main.c:1085
 msgid "Screen background:"
 msgstr ""
 
-#: apps/cmd/main.c:1088
+#: apps/cmd/main.c:1089
 msgid "Classic"
 msgstr ""
 
-#: apps/cmd/main.c:1088
+#: apps/cmd/main.c:1089
 msgid "Soft"
 msgstr ""
 
-#: apps/cmd/main.c:1089
+#: apps/cmd/main.c:1090
 msgid "Palette:"
 msgstr ""
 
-#: apps/cmd/main.c:1136 apps/cmd/main.c:1154
+#: apps/cmd/main.c:1137 apps/cmd/main.c:1155
 msgid "Command Prompt"
 msgstr ""
 
-#: apps/cmd/main.c:1154
+#: apps/cmd/main.c:1155
 msgid "The command interpreter couldn't be started."
 msgstr ""
 

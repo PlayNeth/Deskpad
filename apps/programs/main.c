@@ -56,7 +56,7 @@ static int nnews, news_done_flag, news_ok;
 /* maintenance: orphans and package caches */
 static char **orphan_names;
 static int norphans;
-static long long orphan_bytes, pac_cache_bytes = -1, yay_cache_bytes = -1;
+static long long orphan_bytes, pac_cache_bytes = -1, pac_free_bytes, yay_cache_bytes = -1;
 static Rows *orphan_rows;
 static Widget *orph_l, *orph_rm_all, *cache_g, *pac_cache_l, *pac_cache_d, *pac_clean_b;
 static Widget *yay_cache_l, *yay_cache_d, *yay_clean_b;
@@ -1261,9 +1261,14 @@ static void clean_pac_clicked(Widget *w)
 	(void)w;
 	if (run_busy())
 		return;
-	const char *msg = pkgdb_has("paccache")
-	                  ? _("Clean old package files from pacman's cache (keeping the 2 latest versions of each package)?")
-	                  : _("Remove cached package files for packages that are no longer installed?");
+	char sz[32], msg[400];
+	size_text(pac_free_bytes, sz, sizeof sz);
+	if (pkgdb_has("paccache"))
+		snprintf(msg, sizeof msg, _("Free %s from pacman's cache? The 2 latest versions of each installed package "
+		                            "are kept, and nothing of packages no longer installed."), sz);
+	else
+		snprintf(msg, sizeof msg, _("Free %s from pacman's cache? Only the installed version of each package is "
+		                            "kept."), sz);
 	ui_confirm(_("Add/Remove Programs"), msg, "dialog-question", _("Clean Cache"), _("Cancel"), clean_pac_sure, NULL);
 }
 
@@ -1310,13 +1315,20 @@ static void reload_maintenance(void)
 	char dir[PATH_MAX];
 	pkgdb_pacman_cache_dir(dir, sizeof dir);
 	pac_cache_bytes = pkgdb_dir_size(dir);
-	if (pac_cache_bytes >= 0) {
+	/* (what cleaning would free, counted as it will be done: nothing to free, nothing to click) */
+	pac_free_bytes = pac_cache_bytes > 0 ? pkgdb_cache_freeable(dir, &installed, pkgdb_has("paccache") ? 2 : 0) : 0;
+	if (pac_cache_bytes > 0) {
+		char fr[32];
 		size_text(pac_cache_bytes, sz, sizeof sz);
-		snprintf(t, sizeof t, _("Pacman package cache: %s"), sz);
+		size_text(pac_free_bytes, fr, sizeof fr);
+		if (pac_free_bytes > 0)
+			snprintf(t, sizeof t, _("Pacman package cache: %s (%s can be freed)"), sz, fr);
+		else
+			snprintf(t, sizeof t, _("Pacman package cache: %s (nothing to free)"), sz);
 	} else
 		snprintf(t, sizeof t, "%s", _("Pacman package cache: empty"));
 	ui_set_text(pac_cache_l, t);
-	pac_clean_b->disabled = pac_cache_bytes <= 0 || run_busy();
+	pac_clean_b->disabled = pac_free_bytes <= 0 || run_busy();
 
 	pkgdb_yay_cache_dir(dir, sizeof dir);
 	yay_cache_bytes = pkgdb_dir_size(dir);
@@ -1329,10 +1341,12 @@ static void reload_maintenance(void)
 	yay_clean_b->disabled = yay_cache_bytes <= 0 || run_busy();
 
 	if (page == P_MAINT) {
-		long long tot = (orphan_bytes > 0 ? orphan_bytes : 0) + (pac_cache_bytes > 0 ? pac_cache_bytes : 0) +
-		                (yay_cache_bytes > 0 ? yay_cache_bytes : 0);
+		long long tot = (orphan_bytes > 0 ? orphan_bytes : 0) + pac_free_bytes + (yay_cache_bytes > 0 ? yay_cache_bytes : 0);
 		size_text(tot, sz, sizeof sz);
-		snprintf(t, sizeof t, _("Orphans and caches: %s total"), sz);
+		if (tot > 0)
+			snprintf(t, sizeof t, _("Orphans and caches: %s can be freed"), sz);
+		else
+			snprintf(t, sizeof t, "%s", _("Orphans and caches: nothing to free"));
 		status_text(t);
 	}
 	ui_redraw(win);
@@ -1641,8 +1655,9 @@ int main(int argc, char **argv)
 	pac_cache_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, "");
 	pac_cache_l->value = 1;
 	pac_cache_d = ui_add(win, UI_LABEL, 0, 0, 10, 16,
-	                     pkgdb_has("paccache") ? _("Keeps the 2 latest versions of each package.")
-	                                           : _("Removes packages that are no longer installed."));
+	                     pkgdb_has("paccache") ? _("Keeps the 2 latest versions of each installed package, and nothing "
+	                                               "of the others.")
+	                                           : _("Keeps only the installed version of each package."));
 	pac_clean_b = ui_add(win, UI_BUTTON, 0, 0, 110, 23, _("Clean Cache"));
 	pac_clean_b->disabled = 1;
 	pac_clean_b->on_change = clean_pac_clicked;

@@ -13077,3 +13077,27 @@ msgstr "Gravador"
 
 msgid "The same hot key, or Recorder's Resume button, goes on with it."
 msgstr "A mesma tecla de atalho, ou o botão Retomar do Gravador, continua a gravação."
+
+msgid "Free %s from pacman's cache? Only the installed version of each package is kept."
+msgstr "Liberar %s do cache do pacman? Só a versão instalada de cada pacote é mantida."
+
+msgid "Free %s from pacman's cache? The 2 latest versions of each installed package are kept, and nothing of packages no longer installed."
+msgstr "Liberar %s do cache do pacman? As 2 versões mais recentes de cada pacote instalado são mantidas, e nada dos pacotes que não estão mais instalados."
+
+msgid "Keeps only the installed version of each package."
+msgstr "Mantém apenas a versão instalada de cada pacote."
+
+msgid "Keeps the 2 latest versions of each installed package, and nothing of the others."
+msgstr "Mantém as 2 versões mais recentes de cada pacote instalado, e nada dos outros."
+
+msgid "Orphans and caches: %s can be freed"
+msgstr "Órfãos e caches: %s podem ser liberados"
+
+msgid "Pacman package cache: %s (%s can be freed)"
+msgstr "Cache de pacotes do pacman: %s (%s podem ser liberados)"
+
+msgid "Pacman package cache: %s (nothing to free)"
+msgstr "Cache de pacotes do pacman: %s (nada a liberar)"
+
+msgid "Orphans and caches: nothing to free"
+msgstr "Órfãos e caches: nada a liberar"
