@@ -17,7 +17,7 @@
 Display *ui_dpy;
 int ui_scr;
 BFont *ui_plain, *ui_bold;
-static XIM im;
+static XIM im, im_plain;   /* (im_plain: Xlib's own, for passwords, when im is an input method's server) */
 UiWindow *ui_windows;
 UiWindow *ui_last_focused;   /* (the window last given the focus: message boxes go over it) */
 static int quitting;
@@ -123,6 +123,11 @@ int ui_init(void)
 	if (XSupportsLocale())
 		XSetLocaleModifiers("");
 	im = XOpenIM(ui_dpy, NULL, NULL, NULL);
+	/* passwords never go to an input method's server (ibus, fcitx: they may keep what's typed, to predict it);
+	   Xlib's own still composes their dead keys */
+	const char *mods = getenv("XMODIFIERS");
+	if (im && mods && strstr(mods, "@im=") && !strstr(mods, "@im=none") && XSetLocaleModifiers("@im=none"))
+		im_plain = XOpenIM(ui_dpy, NULL, NULL, NULL);
 	a_protocols = XInternAtom(ui_dpy, "WM_PROTOCOLS", False);
 	a_delete = XInternAtom(ui_dpy, "WM_DELETE_WINDOW", False);
 	a_ping = XInternAtom(ui_dpy, "_NET_WM_PING", False);
@@ -192,6 +197,7 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 	if (im)
 		uw->ic = XCreateIC(im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing, XNClientWindow, uw->xwin,
 		                   XNFocusWindow, uw->xwin, NULL);
+	uw->key_ic = uw->ic;
 	if (uw->ic) {   /* (the input method may need more events than ours) */
 		long mask = 0;
 		XGetICValues(uw->ic, XNFilterEvents, &mask, NULL);
@@ -484,6 +490,8 @@ void ui_close(UiWindow *uw)
 	}
 	if (uw->ic)
 		XDestroyIC(uw->ic);
+	if (uw->ic_plain)
+		XDestroyIC(uw->ic_plain);
 	surface_free(&uw->buf);
 	XDestroyWindow(ui_dpy, uw->xwin);
 	free(uw->sheet);
@@ -513,6 +521,26 @@ static int (*event_hook)(XEvent *e);
 void ui_event_hook(int (*fn)(XEvent *e))
 {
 	event_hook = fn;
+}
+
+/* the keys through the input context that fits what has the focus (a password's own: see im_plain), told it
+   has the focus */
+static void key_ic_for(UiWindow *uw)
+{
+	XIC want = uw->ic;
+	if (im_plain && uw->focus && uw->focus->type == UI_EDIT && uw->focus->password) {
+		if (!uw->ic_plain)
+			uw->ic_plain = XCreateIC(im_plain, XNInputStyle, XIMPreeditNothing | XIMStatusNothing, XNClientWindow,
+			                         uw->xwin, XNFocusWindow, uw->xwin, NULL);
+		want = uw->ic_plain;   /* (none at all rather than the server's, should it fail) */
+	}
+	if (want == uw->key_ic)
+		return;
+	if (uw->key_ic)
+		XUnsetICFocus(uw->key_ic);
+	if (want)
+		XSetICFocus(want);
+	uw->key_ic = want;
 }
 
 /* a key's characters (UTF-8), without the input method: for finding items by their first letters */
@@ -573,6 +601,11 @@ void ui_run(void)
 				ui_pmenu_event(&e);
 				continue;
 			}
+		}
+		if (im_plain && e.type == KeyPress) {   /* (a password's keys kept from the input method's server) */
+			UiWindow *kw = window_of(e.xany.window);
+			if (kw)
+				key_ic_for(kw);
 		}
 		if (XFilterEvent(&e, None))
 			continue;
@@ -642,13 +675,14 @@ void ui_run(void)
 			}
 			break;
 		case FocusIn:
-			if (uw->ic)
-				XSetICFocus(uw->ic);
+			key_ic_for(uw);
+			if (uw->key_ic)
+				XSetICFocus(uw->key_ic);
 			ui_last_focused = uw;
 			break;
 		case FocusOut:
-			if (uw->ic)
-				XUnsetICFocus(uw->ic);
+			if (uw->key_ic)
+				XUnsetICFocus(uw->key_ic);
 			break;
 		case KeyPress:
 			ui_key_event(uw, &e.xkey);

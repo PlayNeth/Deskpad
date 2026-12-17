@@ -123,6 +123,7 @@ struct Widget {
 struct UiWindow {
 	Window xwin;
 	XIC ic;
+	XIC ic_plain, key_ic;   /* (a password's, without the input method's server; the one keys go through now) */
 	Surface buf;
 	int w, h;
 	Widget *first, *last;

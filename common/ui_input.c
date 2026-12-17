@@ -117,9 +117,9 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 	char chars[64];
 	KeySym sym = NoSymbol;
 	int n;
-	if (uw->ic) {   /* through the input method: dead keys and compose give finished characters, in UTF-8 */
+	if (uw->key_ic) {   /* through the input method: dead keys and compose give finished characters, in UTF-8 */
 		Status st;
-		n = Xutf8LookupString(uw->ic, e, chars, sizeof chars - 1, &sym, &st);
+		n = Xutf8LookupString(uw->key_ic, e, chars, sizeof chars - 1, &sym, &st);
 		if (st == XLookupNone || st == XBufferOverflow) {   /* (a dead key on its own: nothing yet) */
 			n = 0;
 			sym = NoSymbol;
