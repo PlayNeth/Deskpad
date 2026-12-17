@@ -2,6 +2,7 @@
 #ifndef DESKPAD_NOTIFY_H
 #define DESKPAD_NOTIFY_H
 
+#include <X11/Xlib.h>
 #include <stdint.h>
 
 enum { URGENCY_LOW, URGENCY_NORMAL, URGENCY_CRITICAL };
@@ -18,13 +19,11 @@ void battery_start(void);
 
 /* batterytray.c: the battery's tray icon (has: a computer battery at all; the level of them all) and its events
    (1: used) */
-#include <X11/Xlib.h>
 void battery_tray_set(int has, int percent, int charging, int full);
 int battery_tray_event(XEvent *e);
 
 /* center.c: the Action Center (the notifications kept, and the quick actions). invoke: a balloon's default action,
    if it's still there (0 when it was) */
-#include <stdint.h>
 void center_start(int (*invoke)(uint32_t id));
 void center_add(uint32_t id, const char *app, const char *title, const char *body, const char *icon);
 void center_gone(uint32_t id);
