@@ -243,6 +243,10 @@ static void add_name(char out[][128], int max, int *n, const char *s, size_t len
 		return;
 	char v[128];
 	snprintf(v, sizeof v, "%.*s", (int)(len < sizeof v ? len : sizeof v - 1), s);
+	for (char *c = v; *c; c++)   /* (a window picks its own names: a line break would start a line of its own
+	                                 in the service's state file) */
+		if ((unsigned char)*c < 0x20 || *c == 0x7f)
+			*c = '?';
 	for (int i = 0; i < *n; i++)
 		if (!strcmp(out[i], v))
 			return;

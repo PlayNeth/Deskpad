@@ -11,10 +11,13 @@
 
 #include <X11/Xatom.h>
 #include <X11/cursorfont.h>
+#include <limits.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #ifndef DESKPAD_LIBDIR
 #define DESKPAD_LIBDIR "/usr/lib/deskpad"
@@ -637,14 +640,36 @@ static void service_changed(Widget *wd)
 	changed();
 }
 
+/* the pid the file names, if it is the controller service's, and ours (a pid left in an old file may be another
+   program's by now, and it's sent signals that end most programs) */
+static int service_pid_in(const Config *c)
+{
+	int pid = config_int(c, "service", "pid", 0);
+	char p[64], exe[PATH_MAX];
+	struct stat st;
+	snprintf(p, sizeof p, "/proc/%d", pid);
+	if (pid <= 0 || stat(p, &st) != 0 || st.st_uid != getuid())
+		return 0;
+	snprintf(p, sizeof p, "/proc/%d/exe", pid);
+	ssize_t n = readlink(p, exe, sizeof exe - 1);
+	if (n <= 0)
+		return 0;
+	exe[n] = 0;
+	char *del = strstr(exe, " (deleted)");   /* (still running after an update replaced it) */
+	if (del && !del[10])
+		*del = 0;
+	const char *b = strrchr(exe, '/');
+	return !strcmp(b ? b + 1 : exe, "deskpad-pads") ? pid : 0;
+}
+
 static int service_pid(void)
 {
 	char path[1024];
 	padcfg_state_path(path, sizeof path);
 	Config *c = config_load(path);
-	int pid = config_int(c, "service", "pid", 0);
+	int pid = service_pid_in(c);
 	config_free(c);
-	return pid > 0 && kill(pid, 0) == 0 ? pid : 0;
+	return pid;
 }
 
 /* what the service says it's doing */
@@ -656,9 +681,8 @@ static void show_status(void *arg)
 	char path[1024], t[1024];
 	padcfg_state_path(path, sizeof path);
 	Config *c = config_load(path);
-	int pid = config_int(c, "service", "pid", 0);
 	size_t k = 0;
-	int running = pid > 0 && kill(pid, 0) == 0;
+	int running = service_pid_in(c) > 0;
 	if (padcfg_xcontrol_pid())   /* (only one can have the controllers) */
 		snprintf(t, sizeof t, "%s", _("XControl's controller service is using the controllers. Deskpad's takes "
 		                              "them over when it stops."));
