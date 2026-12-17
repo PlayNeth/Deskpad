@@ -419,6 +419,14 @@ static void woken(void)
 	show_unlock();
 }
 
+/* over everything: notifications, menus and other programs' windows that came up since too */
+static void on_top(void)
+{
+	XRaiseWindow(dpy, cover->xwin);
+	if (dlg)
+		XRaiseWindow(dpy, dlg->xwin);
+}
+
 /* held: nothing else hears the keyboard or the pointer while it's up (again until it works: a menu that's
    open holds them for a moment) */
 static void grab(void *arg)
@@ -434,11 +442,42 @@ static void grab(void *arg)
 		if (grabbed == 3 && mode == M_LOCKED)   /* (held at last: "press any key" now) */
 			ui_damage(canvas);
 	}
-	/* (over everything: notifications and menus that came up since too) */
-	XRaiseWindow(dpy, cover->xwin);
-	if (dlg)
-		XRaiseWindow(dpy, dlg->xwin);
+	on_top();
 	ui_timer(grabbed == 3 ? 1000 : 100, grab, NULL);
+}
+
+static Window parent_of(Window w)
+{
+	Window r, p = None, *kids = NULL;
+	unsigned n;
+	if (XQueryTree(dpy, w, &r, &p, &kids, &n) && kids)
+		XFree(kids);
+	return p;
+}
+
+/* the screen unmapped, or put in another window, by another program: back as it was, the keys and the mouse taken
+   again (the server let go of them as it went) */
+static void cover_back(void)
+{
+	Window root = DefaultRootWindow(dpy);
+	XWindowAttributes wa;
+	if (dlg && XGetWindowAttributes(dpy, dlg->xwin, &wa) && wa.map_state != IsViewable) {
+		if (parent_of(dlg->xwin) != root)
+			XReparentWindow(dpy, dlg->xwin, root, mon_x + (mon_w - DW) / 2, mon_y + (mon_h - DH) / 2);
+		XMapRaised(dpy, dlg->xwin);
+		XSetInputFocus(dpy, dlg->xwin, RevertToParent, CurrentTime);
+	}
+	if (XGetWindowAttributes(dpy, cover->xwin, &wa) && wa.map_state == IsViewable)
+		return;
+	if (parent_of(cover->xwin) != root)
+		XReparentWindow(dpy, cover->xwin, root, 0, 0);
+	XMapRaised(dpy, cover->xwin);
+	grabbed = 0;
+	if (mode == M_UNLOCK)
+		close_unlock();   /* (no password typed until they're held again) */
+	ui_damage(canvas);
+	ui_timer_cancel(grab, NULL);
+	grab(NULL);
 }
 
 /* the screen's size, and the main monitor's place in it */
@@ -486,6 +525,23 @@ static int hook(XEvent *e)
 		return 1;
 	if (e->type == SelectionClear && e->xselectionclear.selection == a_lock)
 		return 1;   /* (still ours to hold: whoever took it didn't ask) */
+	if (cover && (e->type == UnmapNotify || e->type == ReparentNotify) &&
+	    (e->xany.window == cover->xwin || (dlg && e->xany.window == dlg->xwin))) {
+		cover_back();
+		return 1;
+	}
+	if (cover && e->type == ConfigureNotify && e->xany.window == cover->xwin &&
+	    (e->xconfigure.x || e->xconfigure.y || e->xconfigure.width != scr_w || e->xconfigure.height != scr_h))
+		XMoveResizeWindow(dpy, cover->xwin, 0, 0, (unsigned)scr_w, (unsigned)scr_h);   /* (all of the screen still) */
+	/* another program's window mapped, or raised over ours: under it again, at once (not at the next second) */
+	Window root = DefaultRootWindow(dpy);
+	if (cover && (e->type == MapNotify || e->type == ConfigureNotify) && e->xany.window == root) {
+		Window w = e->type == MapNotify ? e->xmap.window : e->xconfigure.window;
+		if (w != cover->xwin && (!dlg || w != dlg->xwin) &&
+		    (e->type == MapNotify || e->xconfigure.above == cover->xwin || (dlg && e->xconfigure.above == dlg->xwin)))
+			on_top();
+		return 1;
+	}
 	int ours_cover = cover && e->xany.window == cover->xwin;
 	if (e->type == MotionNotify && ours_cover) {
 		int x = e->xmotion.x_root, y = e->xmotion.y_root;
@@ -630,6 +686,9 @@ int main(int argc, char **argv)
 	canvas = ui_add(cover, UI_CUSTOM, 0, 0, scr_w, scr_h, "");
 	canvas->draw = draw_canvas;
 	XSetSelectionOwner(dpy, a_lock, cover->xwin, CurrentTime);
+	XWindowAttributes ra;   /* (the other windows' mapping and stacking, to stay over them) */
+	if (XGetWindowAttributes(dpy, DefaultRootWindow(dpy), &ra))
+		XSelectInput(dpy, DefaultRootWindow(dpy), ra.your_event_mask | SubstructureNotifyMask);
 	int rr_err;
 	if (XRRQueryExtension(dpy, &rr_event, &rr_err))
 		XRRSelectInput(dpy, DefaultRootWindow(dpy), RRScreenChangeNotifyMask);
