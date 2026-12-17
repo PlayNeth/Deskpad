@@ -293,7 +293,7 @@ static void props_changed(void *arg)
 	refresh_soon();
 }
 
-static void done_msg(const char *error, void *arg)
+static void bt_done(const char *error, void *arg)
 {
 	if (error) {
 		char t[600];
@@ -306,7 +306,7 @@ static void done_msg(const char *error, void *arg)
 void bt_set_power(int on)
 {
 	if (*adapter)
-		prop_set_b(BLUEZ, adapter, ADAPTER, "Powered", on, done_msg, NULL);
+		prop_set_b(BLUEZ, adapter, ADAPTER, "Powered", on, bt_done, NULL);
 }
 
 /* ---------- the agent: pairing's questions ---------- */
@@ -615,7 +615,7 @@ static void conn_clicked(Widget *w)
 	(void)w;
 	BtDev *d = chosen();
 	if (d)
-		bus_call_async(BLUEZ, d->path, DEVICE, d->connected ? "Disconnect" : "Connect", done_msg, NULL, "");
+		bus_call_async(BLUEZ, d->path, DEVICE, d->connected ? "Disconnect" : "Connect", bt_done, NULL, "");
 }
 
 static char removing[128];
@@ -624,7 +624,7 @@ static void remove_answered(int yes, void *arg)
 {
 	(void)arg;
 	if (yes && *adapter && *removing)
-		bus_call_async(BLUEZ, adapter, ADAPTER, "RemoveDevice", done_msg, NULL, "o", removing);
+		bus_call_async(BLUEZ, adapter, ADAPTER, "RemoveDevice", bt_done, NULL, "o", removing);
 }
 
 static void remove_clicked(Widget *w)

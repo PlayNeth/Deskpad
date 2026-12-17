@@ -297,8 +297,8 @@ static void summarize(void)
 	summary.wifi_enabled = wifi_on;
 	const Dev *use = NULL;
 	for (int i = 0; i < ndevs; i++) {
-		summary.wifi_present |= devs[i].type == 2;
-		if (devs[i].state == ST_ACTIVATED && (!use || (use->type == 2 && devs[i].type == 1)))
+		summary.wifi_present |= devs[i].type == DT_WIFI;
+		if (devs[i].state == ST_ACTIVATED && (!use || (use->type == DT_WIFI && devs[i].type == DT_WIRED)))
 			use = &devs[i];
 	}
 	if (!summary.available)
@@ -311,10 +311,10 @@ static void summarize(void)
 	}
 	summary.kind = dev_kind(use);
 	summary.strength = use->active_strength;
-	if (use->type == 2 && *use->active_ssid)
+	if (use->type == DT_WIFI && *use->active_ssid)
 		snprintf(summary.tip, sizeof summary.tip, _("Wireless Network Connection (%s)\nSignal strength: %d%%"),
 		         use->active_ssid, use->active_strength);
-	else if (use->type == 2)   /* (a hotspot: no access point but itself) */
+	else if (use->type == DT_WIFI)   /* (a hotspot: no access point but itself) */
 		snprintf(summary.tip, sizeof summary.tip, _("Wireless Network Connection (%s)"), use->conn_id);
 	else if (use->type == DT_MODEM)
 		snprintf(summary.tip, sizeof summary.tip, _("Mobile Broadband (%s)"), use->conn_id);
@@ -332,7 +332,7 @@ const NetSummary *net_summary(void)
 Dev *wifi_dev(void)
 {
 	for (int i = 0; i < ndevs; i++)
-		if (devs[i].type == 2)
+		if (devs[i].type == DT_WIFI)
 			return &devs[i];
 	return NULL;
 }
@@ -393,7 +393,7 @@ static const char *dev_name(const Dev *d, char *out, size_t n)
 			if (&devs[i] == d)
 				k = same;
 		}
-	const char *base = d->type == 2 ? _("Wireless Network Connection") : _("Local Area Connection");
+	const char *base = d->type == DT_WIFI ? _("Wireless Network Connection") : _("Local Area Connection");
 	if (k > 1)
 		snprintf(out, n, "%s %d", base, k);
 	else
@@ -403,13 +403,13 @@ static const char *dev_name(const Dev *d, char *out, size_t n)
 
 static const char *dev_state(const Dev *d)
 {
-	if (d->type == 2 && !wifi_on)
+	if (d->type == DT_WIFI && !wifi_on)
 		return _("Disabled");
 	if (d->state == ST_ACTIVATED)
 		return _("Connected");
 	if (d->state > ST_DISCONNECTED && d->state < ST_ACTIVATED)
 		return _("Connecting...");
-	if (d->state == ST_UNAVAILABLE && d->type == 1)
+	if (d->state == ST_UNAVAILABLE && d->type == DT_WIRED)
 		return _("Network cable unplugged");
 	return _("Disconnected");
 }
@@ -494,7 +494,8 @@ static void buttons_state(void)
 	const Row *r = chosen();
 	ui_set_text(dev_connect, r && row_busy(r) ? _("Disconnect") : _("Connect"));
 	const Dev *d = r && r->dev >= 0 ? &devs[r->dev] : NULL;
-	dev_connect->disabled = !r || (d && d->type == 2 && !wifi_on) || (d && d->type == 1 && d->state == ST_UNAVAILABLE);
+	dev_connect->disabled = !r || (d && d->type == DT_WIFI && !wifi_on) ||
+	                        (d && d->type == DT_WIRED && d->state == ST_UNAVAILABLE);
 	dev_status->disabled = dev_props->disabled = !r;
 	dev_delete->disabled = !r || r->dev >= 0;
 }
@@ -531,7 +532,7 @@ static void fill_devs(void)
 			else
 				snprintf(state, sizeof state, "%s", dev_state(d));
 			snprintf(text[i], sizeof text[i], "%s\t%s\t%s\t%s", dev_name(d, name, sizeof name),
-			         d->type == 2 ? _("Wireless") : _("LAN"), state, d->iface);
+			         d->type == DT_WIFI ? _("Wireless") : _("LAN"), state, d->iface);
 			if (!strcmp(keep, d->path))
 				sel = i;
 		} else {
@@ -636,7 +637,7 @@ static void show_status(void)
 	int up = sv ? a && a->state == 2 : d->state == ST_ACTIVATED;
 	k += snprintf(t + k, sizeof t - (size_t)k, _("Status: %s\n"), sv ? saved_state(sv) : dev_state(d));
 	if (up && d && !sv) {
-		if (d->type == 2 && *d->active_ssid) {
+		if (d->type == DT_WIFI && *d->active_ssid) {
 			k += snprintf(t + k, sizeof t - (size_t)k, _("Network: %s\n"), d->active_ssid);
 			k += snprintf(t + k, sizeof t - (size_t)k, _("Signal strength: %d%%\n"), d->active_strength);
 		}
@@ -920,7 +921,7 @@ static void row_connect(const Row *r)
 		if (row_busy(r)) {
 			pending.active[0] = 0;
 			bus_call_async(NM, d->path, DEV, "Disconnect", done_msg, NULL, "");
-		} else if (d->type == 2)
+		} else if (d->type == DT_WIFI)
 			wifi_window_open();
 		else   /* (a wired one: NetworkManager picks its connection) */
 			bus_call_async(NM, NM_PATH, NM, "ActivateConnection", done_msg, NULL, "ooo", "/", d->path, "/");
@@ -970,7 +971,7 @@ static void row_props(const Row *r)
 {
 	if (r->dev < 0)
 		props_open(saved[r->saved].path);
-	else if (devs[r->dev].type == 2)
+	else if (devs[r->dev].type == DT_WIFI)
 		wifi_prefs_open();
 	else
 		wired_props(&devs[r->dev]);
