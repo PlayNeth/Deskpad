@@ -927,7 +927,7 @@ static void write_state(int final)
 	static char last[8192];
 	char buf[8192];
 	size_t k = 0;
-#define PUT(...) (k += (size_t)snprintf(buf + k, k < sizeof buf ? sizeof buf - k : 0, __VA_ARGS__))
+#define PUT(...) (k < sizeof buf ? (void)(k += (size_t)snprintf(buf + k, sizeof buf - k, __VA_ARGS__)) : (void)0)
 	PUT("[service]\npid = %d\nlayout = %s\n", (int)getpid(), active >= 0 ? cfg.layouts[active].name : "");
 	if (xcontrol)
 		PUT("xcontrol = %s\n", xcontrol > 0 ? "running" : "starting");
@@ -1142,15 +1142,15 @@ int main(int argc, char **argv)
 				continue;
 			}
 			Ctl *c = owner[i];
-			int alive = 0;
-			for (Ctl *x = ctls; x; x = x->next)
-				alive |= x == c;
-			if (alive && !ctl_read(c, role[i])) {   /* (unplugged) */
+			if (!ctl_read(c, role[i])) {   /* (unplugged) */
 				for (Ctl **p = &ctls; *p; p = &(*p)->next)
 					if (*p == c) {
 						*p = c->next;
 						break;
 					}
+				for (int j = i + 1; j < n; j++)   /* (its other files: not read after it's gone) */
+					if (owner[j] == c)
+						pfd[j].revents = 0;
 				LOG("gone: %s", c->pad.key);
 				ctl_free(c);
 				state_at = 0;
