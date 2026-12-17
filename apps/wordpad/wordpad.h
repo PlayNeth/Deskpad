@@ -22,6 +22,7 @@ typedef struct {
 	int n, cap;
 	Style *styles;
 	int nstyles, styles_cap;
+	int *style_slots, nslots;   /* (the styles by a hash of them: each one's number, -1 for none) */
 	Edit *undo, *redo;    /* what was done, the last first; what was taken back */
 	int nundo, nredo, group;
 	int changed;          /* since it was saved */

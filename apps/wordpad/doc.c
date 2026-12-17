@@ -47,16 +47,47 @@ void doc_forget_undo(Doc *d)
 void doc_free(Doc *d)
 {
 	doc_forget_undo(d);
-	free(d->ch), free(d->styles);
+	free(d->ch), free(d->styles), free(d->style_slots);
 	memset(d, 0, sizeof *d);
+}
+
+static unsigned style_hash(const Style *s)
+{
+	unsigned h = 2166136261u;   /* (FNV-1a) */
+	for (const char *c = s->family; *c; c++)
+		h = (h ^ (unsigned char)*c) * 16777619u;
+	unsigned v[3] = {(unsigned)s->size, s->flags, s->color};
+	for (int i = 0; i < 3; i++)
+		h = (h ^ v[i]) * 16777619u;
+	return h;
+}
+
+static int *style_slot(const Doc *d, const Style *s)
+{
+	for (unsigned i = style_hash(s) & (unsigned)(d->nslots - 1);; i = (i + 1) & (unsigned)(d->nslots - 1)) {
+		int k = d->style_slots[i];
+		if (k < 0 || (d->styles[k].size == s->size && d->styles[k].flags == s->flags &&
+		              d->styles[k].color == s->color && !strcmp(d->styles[k].family, s->family)))
+			return &d->style_slots[i];
+	}
 }
 
 int doc_style(Doc *d, const Style *s)
 {
-	for (int i = 0; i < d->nstyles; i++)
-		if (d->styles[i].size == s->size && d->styles[i].flags == s->flags && d->styles[i].color == s->color &&
-		    !strcmp(d->styles[i].family, s->family))
-			return i;
+	if (d->nstyles * 2 >= d->nslots) {   /* (looked up by a hash: a file of thousands of styles reads quickly) */
+		int n = d->nslots ? d->nslots * 2 : 64;
+		int *t = malloc((size_t)n * sizeof *t);
+		if (!t)
+			abort();
+		free(d->style_slots);
+		d->style_slots = t, d->nslots = n;
+		memset(t, -1, (size_t)n * sizeof *t);
+		for (int i = 0; i < d->nstyles; i++)
+			*style_slot(d, &d->styles[i]) = i;
+	}
+	int *slot = style_slot(d, s);
+	if (*slot >= 0)
+		return *slot;
 	if (d->nstyles == 65535)
 		return 0;
 	if (d->nstyles == d->styles_cap) {
@@ -67,6 +98,7 @@ int doc_style(Doc *d, const Style *s)
 		d->styles = t, d->styles_cap = cap;
 	}
 	d->styles[d->nstyles] = *s;
+	*slot = d->nstyles;
 	return d->nstyles++;
 }
 

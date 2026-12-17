@@ -125,24 +125,37 @@ int rtf_save(const Doc *d, const char *path)
 	int *font_of = calloc((size_t)d->nstyles, sizeof *font_of), *col_of = calloc((size_t)d->nstyles, sizeof *col_of);
 	if (!font_of || !col_of)
 		abort();
+	/* (each style compared with the first of each font and colour only: there are few of those) */
+	int *first = malloc((size_t)d->nstyles * sizeof *first), nfirst = 0;
+	if (!first)
+		abort();
 	fputs("{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl", f);
-	for (int i = 0, nf = 0; i < d->nstyles; i++) {
+	for (int i = 0; i < d->nstyles; i++) {
 		int k;
-		for (k = 0; k < i && strcmp(d->styles[k].family, d->styles[i].family); k++)
+		for (k = 0; k < nfirst && strcmp(d->styles[first[k]].family, d->styles[i].family); k++)
 			;
-		font_of[i] = k < i ? font_of[k] : nf++;
-		if (k == i)
-			fprintf(f, "{\\f%d\\fnil %s;}", font_of[i], d->styles[i].family);
+		font_of[i] = k;
+		if (k < nfirst)
+			continue;
+		first[nfirst++] = i;
+		fprintf(f, "{\\f%d\\fnil ", k);
+		for (const char *c = d->styles[i].family; *c; c++)   /* (\\ { } escaped; a ; would end it) */
+			if (*c != ';')
+				fprintf(f, "%s%c", strchr("\\{}", *c) ? "\\" : "", *c);
+		fputs(";}", f);
 	}
 	fputs("}{\\colortbl ;", f);
-	for (int i = 0, nc = 1; i < d->nstyles; i++) {
+	nfirst = 0;
+	for (int i = 0; i < d->nstyles; i++) {
 		int k;
-		for (k = 0; k < i && d->styles[k].color != d->styles[i].color; k++)
+		for (k = 0; k < nfirst && d->styles[first[k]].color != d->styles[i].color; k++)
 			;
-		col_of[i] = k < i ? col_of[k] : nc++;
-		if (k == i)
-			fprintf(f, "\\red%u\\green%u\\blue%u;", d->styles[i].color >> 16 & 255, d->styles[i].color >> 8 & 255,
-			        d->styles[i].color & 255);
+		col_of[i] = k + 1;
+		if (k < nfirst)
+			continue;
+		first[nfirst++] = i;
+		fprintf(f, "\\red%u\\green%u\\blue%u;", d->styles[i].color >> 16 & 255, d->styles[i].color >> 8 & 255,
+		        d->styles[i].color & 255);
 	}
 	fputs("}\n", f);
 	int start = 1, style = -1;
@@ -185,7 +198,7 @@ int rtf_save(const Doc *d, const char *path)
 		}
 	}
 	fputs("}\n", f);
-	free(font_of), free(col_of);
+	free(font_of), free(col_of), free(first);
 	int bad = ferror(f);
 	return fclose(f) == 0 && !bad ? 0 : -1;
 }
@@ -286,11 +299,13 @@ int rtf_load(Doc *d, const char *path)
 				break;
 			if (*p == '\'') {   /* \'hh: a character by its number in the Windows code page */
 				unsigned v = 0;
-				if (p + 2 < e)
-					sscanf(p + 1, "%2x", &v);
-				p += p + 2 < e ? 3 : 1;
+				int k = 1;   /* (hex digits only: no sign, no space before them) */
+				for (; k <= 2 && p + k < e && isxdigit((unsigned char)p[k]); k++)
+					v = v * 16 + (unsigned)(isdigit((unsigned char)p[k]) ? p[k] - '0' : (p[k] | 0x20) - 'a' + 10);
+				p += k;
 				uint32_t u = v >= 0x80 && v < 0xa0 ? cp1252[v - 0x80] : v;
-				TEXT(u);
+				if (k > 1)
+					TEXT(u);
 			} else if (!isalpha((unsigned char)*p)) {   /* a symbol: \\ \{ \} \~ \- \_ \* */
 				char sym = *p++;
 				if (sym == '*')
@@ -378,7 +393,7 @@ int rtf_load(Doc *d, const char *path)
 				} else if (W("tab") || W("cell"))   /* (a table's text is kept: its cells a tab apart, a row a line) */
 					TEXT('\t');
 				else if (W("uc"))
-					s->uc = num;
+					s->uc = num < 0 ? 0 : num > 10 ? 10 : num;   /* (a negative one would never be done skipping) */
 				else if (W("u")) {
 					uint32_t u = (uint32_t)(uint16_t)num;
 					if (u >= 0xd800 && u < 0xdc00)
