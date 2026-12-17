@@ -20,6 +20,7 @@
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
 #include <signal.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,18 +41,49 @@ static int tip_for = -1;
 
 /* ---------- D-Bus properties ---------- */
 
-static int get(const char *dest, const char *path, const char *iface, const char *name, const char *type,
-               sd_bus_message **reply)
+int call_now(sd_bus_message **reply, const char *dest, const char *path, const char *iface, const char *method,
+             const char *types, ...)
 {
 	sd_bus *b = bus_system();
+	sd_bus_message *m = NULL;
 	*reply = NULL;
-	return b ? sd_bus_get_property(b, dest, path, iface, name, NULL, reply, type) : -1;
+	int r = b ? sd_bus_message_new_method_call(b, &m, dest, path, iface, method) : -1;
+	if (r >= 0 && types && *types) {
+		va_list ap;
+		va_start(ap, types);
+		r = sd_bus_message_appendv(m, types, ap);
+		va_end(ap);
+	}
+	if (r >= 0)
+		r = sd_bus_call(b, m, BUS_WAIT, NULL, reply);
+	sd_bus_message_unref(m);
+	return r < 0 ? -1 : 0;
+}
+
+int prop_get(const char *dest, const char *path, const char *iface, const char *name, const char *type,
+             sd_bus_message **reply)
+{
+	if (call_now(reply, dest, path, "org.freedesktop.DBus.Properties", "Get", "ss", iface, name) < 0 ||
+	    sd_bus_message_enter_container(*reply, 'v', type) <= 0)
+		return -1;
+	return 0;
+}
+
+int prop_s(const char *dest, const char *path, const char *iface, const char *name, char *out, size_t n)
+{
+	sd_bus_message *r;
+	const char *s = NULL;
+	int ok = prop_get(dest, path, iface, name, "s", &r) >= 0 && sd_bus_message_read(r, "s", &s) > 0;
+	if (n)
+		snprintf(out, n, "%s", ok ? s : "");
+	sd_bus_message_unref(r);
+	return ok ? 0 : -1;
 }
 
 int prop_u(const char *dest, const char *path, const char *iface, const char *name, uint32_t *out)
 {
 	sd_bus_message *r;
-	int ok = get(dest, path, iface, name, "u", &r) >= 0 && sd_bus_message_read(r, "u", out) >= 0;
+	int ok = prop_get(dest, path, iface, name, "u", &r) >= 0 && sd_bus_message_read(r, "u", out) >= 0;
 	sd_bus_message_unref(r);
 	return ok ? 0 : -1;
 }
@@ -60,7 +92,7 @@ int prop_o(const char *dest, const char *path, const char *iface, const char *na
 {
 	sd_bus_message *r;
 	const char *o = NULL;
-	int ok = get(dest, path, iface, name, "o", &r) >= 0 && sd_bus_message_read(r, "o", &o) >= 0;
+	int ok = prop_get(dest, path, iface, name, "o", &r) >= 0 && sd_bus_message_read(r, "o", &o) >= 0;
 	if (ok)
 		snprintf(out, n, "%s", o);
 	sd_bus_message_unref(r);
@@ -71,7 +103,7 @@ int prop_ao(const char *dest, const char *path, const char *iface, const char *n
 {
 	sd_bus_message *r;
 	int n = 0;
-	if (get(dest, path, iface, name, "ao", &r) >= 0 && sd_bus_message_enter_container(r, 'a', "o") >= 0) {
+	if (prop_get(dest, path, iface, name, "ao", &r) >= 0 && sd_bus_message_enter_container(r, 'a', "o") >= 0) {
 		const char *o;
 		while (n < max && sd_bus_message_read(r, "o", &o) > 0)
 			snprintf(out[n++], 128, "%s", o);
@@ -498,8 +530,8 @@ int main(int argc, char **argv)
 		if (argv[2][0] != '/') {
 			sd_bus_message *r = NULL;
 			const char *o = NULL;
-			if (!bus_system() || sd_bus_call_method(bus_system(), NM, NM_SETTINGS, NM ".Settings", "GetConnectionByUuid",
-			                                        NULL, &r, "s", argv[2]) < 0 || sd_bus_message_read(r, "o", &o) <= 0) {
+			if (call_now(&r, NM, NM_SETTINGS, NM ".Settings", "GetConnectionByUuid", "s", argv[2]) < 0 ||
+			    sd_bus_message_read(r, "o", &o) <= 0) {
 				fprintf(stderr, "deskpad-connections: no connection %s\n", argv[2]);
 				sd_bus_message_unref(r);
 				return 1;

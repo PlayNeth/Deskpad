@@ -116,8 +116,8 @@ static void import_read(void *arg)
 	if (WIFEXITED(st) && WEXITSTATUS(st) == 0 && paren && sscanf(paren, "(%39[0-9a-fA-F-])", uuid) == 1) {
 		sd_bus_message *r = NULL;
 		const char *o;
-		if (sd_bus_call_method(bus_system(), NM, NM_SETTINGS, NM ".Settings", "GetConnectionByUuid", NULL, &r, "s",
-		                       uuid) >= 0 && sd_bus_message_read(r, "o", &o) > 0)
+		if (call_now(&r, NM, NM_SETTINGS, NM ".Settings", "GetConnectionByUuid", "s", uuid) >= 0 &&
+		    sd_bus_message_read(r, "o", &o) > 0)
 			snprintf(path, sizeof path, "%s", o);
 		sd_bus_message_unref(r);
 		bus_kick();

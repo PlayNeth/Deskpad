@@ -77,7 +77,7 @@ static int read_objects(void)
 	nobjs = 0;
 	if (!objs && !(objs = calloc(MAX_OBJS, sizeof *objs)))
 		return -1;
-	if (!b || sd_bus_call_method(b, IWD, "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", NULL, &r, "") < 0)
+	if (!b || call_now(&r, IWD, "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", "") < 0)
 		return -1;
 	if (sd_bus_message_enter_container(r, 'a', "{oa{sa{sv}}}") > 0)
 		while (sd_bus_message_enter_container(r, 'e', "oa{sa{sv}}") > 0) {
@@ -150,7 +150,7 @@ static void read_nets(Dev *d)
 {
 	sd_bus_message *r = NULL;
 	d->nnets = 0;
-	if (sd_bus_call_method(bus_system(), IWD, d->path, IWD ".Station", "GetOrderedNetworks", NULL, &r, "") < 0)
+	if (call_now(&r, IWD, d->path, IWD ".Station", "GetOrderedNetworks", "") < 0)
 		return;
 	if (sd_bus_message_enter_container(r, 'a', "(on)") > 0) {
 		const char *path;
@@ -400,9 +400,15 @@ static int ask(sd_bus_message *m, int what)
 		return -EINVAL;
 	ask_drop();   /* (one question at a time: a new one's what iwd waits for now) */
 	char raw[64] = "", name[SSID_SHOWN];
-	bus_get_string(IWD, path, IWD ".Network", "Name", raw, sizeof raw);
+	const Obj *n = obj(path, "Network");   /* (as last read; one just found, as a hidden one: asked for) */
+	if (n) {
+		snprintf(raw, sizeof raw, "%s", n->name);
+		snprintf(ask_type, sizeof ask_type, "%s", n->type);
+	} else {
+		prop_s(IWD, path, IWD ".Network", "Name", raw, sizeof raw);
+		prop_s(IWD, path, IWD ".Network", "Type", ask_type, sizeof ask_type);
+	}
 	nm_shown(raw, strlen(raw), name, sizeof name);
-	bus_get_string(IWD, path, IWD ".Network", "Type", ask_type, sizeof ask_type);
 	static char intro[300];
 	if (what == 1)
 		snprintf(intro, sizeof intro, _("The network %s needs the password of your private key to connect."), name);

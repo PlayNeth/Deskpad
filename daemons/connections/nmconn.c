@@ -769,7 +769,7 @@ static NmConn *load(const char *path, int secrets)
 	sd_bus *b = bus_system();
 	sd_bus_message *r = NULL;
 	NmConn *c = calloc(1, sizeof *c);
-	if (!c || !b || sd_bus_call_method(b, NM, path, CONN_IFACE, "GetSettings", NULL, &r, "") < 0 ||
+	if (!c || !b || call_now(&r, NM, path, CONN_IFACE, "GetSettings", "") < 0 ||
 	    val_read(r, &c->root) < 0 || c->root.type != 'a') {
 		sd_bus_message_unref(r);
 		nmc_free(c);

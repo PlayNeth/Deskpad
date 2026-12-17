@@ -91,8 +91,7 @@ static void read_all(void)
 	nbdevs = 0;
 	adapter[0] = 0;
 	powered = discovering = 0;
-	if (!bus || sd_bus_call_method(bus, BLUEZ, "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", NULL, &r,
-	                               "") < 0) {
+	if (!bus || call_now(&r, BLUEZ, "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", "") < 0) {
 		sd_bus_message_unref(r);
 		return;
 	}

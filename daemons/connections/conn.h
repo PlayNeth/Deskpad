@@ -22,7 +22,15 @@ void icon_bluetooth(Drawable d, int x, int y, int on);
 /* either, at 16 or 32 pixels (the windows' lists); off: not connected (a red cross), or Bluetooth off */
 void icon_at(Drawable d, int x, int y, int size, int bluetooth, int kind, int strength, int off);
 
-/* ---- D-Bus: one property, read now (the system bus); 0 when it worked ---- */
+/* ---- D-Bus: a method called now, on the system bus (types and arguments as sd_bus_message_append's), and one
+   property read now; each waits BUS_WAIT at most, so a daemon that's stuck can't stop the tray (and its agents)
+   for long; 0 when it worked ---- */
+#define BUS_WAIT (3 * 1000000ULL)
+int call_now(sd_bus_message **reply, const char *dest, const char *path, const char *iface, const char *method,
+             const char *types, ...);
+int prop_get(const char *dest, const char *path, const char *iface, const char *name, const char *type,
+             sd_bus_message **reply);   /* (the reply, read from its value on) */
+int prop_s(const char *dest, const char *path, const char *iface, const char *name, char *out, size_t n);
 int prop_u(const char *dest, const char *path, const char *iface, const char *name, uint32_t *out);
 int prop_o(const char *dest, const char *path, const char *iface, const char *name, char *out, size_t n);
 int prop_ao(const char *dest, const char *path, const char *iface, const char *name, char (*out)[128], int max);

@@ -47,7 +47,7 @@ static void read_ip(Dev *d)
 	if (prop_o(NM, d->path, DEV, "Ip4Config", cfg, sizeof cfg) != 0 || !strcmp(cfg, "/"))
 		return;
 	sd_bus_message *r = NULL;
-	if (sd_bus_get_property(bus_system(), NM, cfg, NM ".IP4Config", "AddressData", NULL, &r, "aa{sv}") >= 0 &&
+	if (prop_get(NM, cfg, NM ".IP4Config", "AddressData", "aa{sv}", &r) >= 0 &&
 	    sd_bus_message_enter_container(r, 'a', "a{sv}") > 0 && sd_bus_message_enter_container(r, 'a', "{sv}") > 0) {
 		const char *key, *addr = NULL;
 		uint32_t prefix = 0;
@@ -81,8 +81,8 @@ static int read_ap(const char *path, Net *t)
 {
 	sd_bus_message *r = NULL;
 	uint32_t flags = 0, wpa = 0, rsn = 0;
-	int ok = sd_bus_call_method(bus_system(), NM, path, "org.freedesktop.DBus.Properties", "GetAll", NULL, &r, "s",
-	                            NM ".AccessPoint") >= 0 && sd_bus_message_enter_container(r, 'a', "{sv}") > 0;
+	int ok = call_now(&r, NM, path, "org.freedesktop.DBus.Properties", "GetAll", "s", NM ".AccessPoint") >= 0 &&
+	         sd_bus_message_enter_container(r, 'a', "{sv}") > 0;
 	while (ok && sd_bus_message_enter_container(r, 'e', "sv") > 0) {
 		const char *key;
 		sd_bus_message_read(r, "s", &key);
@@ -130,7 +130,7 @@ static void read_aps(Dev *d)
 	if (!wifi_open()) {
 		if (strcmp(cur, "/") && *cur)
 			snprintf(aps[n++], 128, "%s", cur);
-	} else if (sd_bus_call_method(bus_system(), NM, d->path, DEV ".Wireless", "GetAllAccessPoints", NULL, &r, "") >= 0 &&
+	} else if (call_now(&r, NM, d->path, DEV ".Wireless", "GetAllAccessPoints", "") >= 0 &&
 	           sd_bus_message_enter_container(r, 'a', "o") > 0) {
 		const char *o;
 		while (n < MAX_APS && sd_bus_message_read(r, "o", &o) > 0)
@@ -235,7 +235,7 @@ static void read_all(void)
 	sd_bus *b = bus_system();
 	sd_bus_message *r = NULL;
 	int n = 0;
-	if (b && sd_bus_call_method(b, NM, NM_PATH, NM, "GetDevices", NULL, &r, "") >= 0) {
+	if (b && call_now(&r, NM, NM_PATH, NM, "GetDevices", "") >= 0) {
 		have_nm = 1;
 		if (sd_bus_message_enter_container(r, 'a', "o") > 0) {
 			const char *o;
@@ -245,8 +245,10 @@ static void read_all(void)
 	}
 	sd_bus_message_unref(r);
 	int on = 0;
-	if (have_nm && bus_get_bool(NM, NM_PATH, NM, "WirelessEnabled", &on) == 0)
+	r = NULL;
+	if (have_nm && prop_get(NM, NM_PATH, NM, "WirelessEnabled", "b", &r) >= 0 && sd_bus_message_read(r, "b", &on) > 0)
 		wifi_on = on;
+	sd_bus_message_unref(r);
 	for (int i = 0; i < n && ndevs < MAX_DEVS; i++) {
 		Dev *d = &devs[ndevs];
 		memset(d, 0, sizeof *d);
@@ -254,11 +256,11 @@ static void read_all(void)
 		if (prop_u(NM, d->path, DEV, "DeviceType", &d->type) != 0 ||
 		    (d->type != DT_WIRED && d->type != DT_WIFI && d->type != DT_MODEM))
 			continue;   /* (wired, wireless and modems only: not the loopback, bridges, VPNs...) */
-		bus_get_string(NM, d->path, DEV, "Interface", d->iface, sizeof d->iface);
-		bus_get_string(NM, d->path, DEV, "HwAddress", d->hw, sizeof d->hw);
+		prop_s(NM, d->path, DEV, "Interface", d->iface, sizeof d->iface);
+		prop_s(NM, d->path, DEV, "HwAddress", d->hw, sizeof d->hw);
 		prop_u(NM, d->path, DEV, "State", &d->state);
 		if (prop_o(NM, d->path, DEV, "ActiveConnection", d->active, sizeof d->active) == 0 && strcmp(d->active, "/"))
-			bus_get_string(NM, d->active, NM ".Connection.Active", "Id", d->conn_id, sizeof d->conn_id);
+			prop_s(NM, d->active, NM ".Connection.Active", "Id", d->conn_id, sizeof d->conn_id);
 		else
 			d->active[0] = 0;
 		if (d->type == DT_WIRED)
@@ -558,7 +560,7 @@ static void addr_lines(const char *cfg, const char *iface, char *t, size_t n, in
 	/* an IPConfig's addresses, gateway and DNS servers, a line each */
 	sd_bus_message *r = NULL;
 	int six = strstr(iface, "IP6") != NULL;
-	if (sd_bus_get_property(bus_system(), NM, cfg, iface, "AddressData", NULL, &r, "aa{sv}") >= 0 &&
+	if (prop_get(NM, cfg, iface, "AddressData", "aa{sv}", &r) >= 0 &&
 	    sd_bus_message_enter_container(r, 'a', "a{sv}") > 0) {
 		while (sd_bus_message_enter_container(r, 'a', "{sv}") > 0) {
 			const char *key, *addr = NULL;
@@ -587,11 +589,11 @@ static void addr_lines(const char *cfg, const char *iface, char *t, size_t n, in
 	}
 	sd_bus_message_unref(r);
 	char gw[64] = "";
-	bus_get_string(NM, cfg, iface, "Gateway", gw, sizeof gw);
+	prop_s(NM, cfg, iface, "Gateway", gw, sizeof gw);
 	if (*gw && *k < (int)n)
 		*k += snprintf(t + *k, n - (size_t)*k, six ? _("IPv6 gateway: %s\n") : _("Default gateway: %s\n"), gw);
 	r = NULL;   /* (the DNS servers: NameserverData's text when it has it) */
-	if (sd_bus_get_property(bus_system(), NM, cfg, iface, "NameserverData", NULL, &r, "aa{sv}") >= 0 &&
+	if (prop_get(NM, cfg, iface, "NameserverData", "aa{sv}", &r) >= 0 &&
 	    sd_bus_message_enter_container(r, 'a', "a{sv}") > 0) {
 		int first = 1;
 		while (sd_bus_message_enter_container(r, 'a', "{sv}") > 0) {
@@ -655,7 +657,7 @@ static void show_status(void)
 		    prop_o(NM, ap, NM ".Connection.Active", "Dhcp4Config", cfg, sizeof cfg) == 0 && strcmp(cfg, "/")) {
 			/* (the DHCP server, and when the lease runs out) */
 			sd_bus_message *r = NULL;
-			if (sd_bus_get_property(bus_system(), NM, cfg, NM ".DHCP4Config", "Options", NULL, &r, "a{sv}") >= 0 &&
+			if (prop_get(NM, cfg, NM ".DHCP4Config", "Options", "a{sv}", &r) >= 0 &&
 			    sd_bus_message_enter_container(r, 'a', "{sv}") > 0) {
 				const char *key, *v;
 				while (sd_bus_message_enter_container(r, 'e', "sv") > 0) {
