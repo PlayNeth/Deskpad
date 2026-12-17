@@ -926,13 +926,15 @@ int center_dnd(void)
 
 void center_add(uint32_t id, const char *app, const char *title, const char *body, const char *icon)
 {
+	int again = 0;   /* (an update of one not seen yet: counted already) */
 	for (int i = 0; id && i < nhist; i++)   /* (one that replaces another: in its place, at the top) */
 		if (hist[i].id == id) {
 			drop_card(i);
+			again = i < unread;   /* (the unread ones: the newest, at the top) */
 			break;
 		}
 	add(id, time(NULL), app, title, body, icon);
-	if (!panel) {
+	if (!panel && !again) {
 		unread = unread < MAX_HIST ? unread + 1 : unread;
 		tray_draw();
 	}
