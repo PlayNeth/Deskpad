@@ -47,8 +47,8 @@ static void read_props(sd_bus_message *r, int is_adapter, BtDev *d)
 		int16_t n = 0;
 		if (!strcmp(contents, "s") || !strcmp(contents, "o")) {
 			sd_bus_message_read(r, "v", contents, &s);
-			if (!is_adapter && !strcmp(key, "Alias"))
-				snprintf(d->name, sizeof d->name, "%s", s);
+			if (!is_adapter && !strcmp(key, "Alias") && s)   /* (its owner's choice: shown as text, whatever it is) */
+				nm_shown(s, strlen(s), d->name, sizeof d->name);
 			else if (!is_adapter && !strcmp(key, "Address"))
 				snprintf(d->address, sizeof d->address, "%s", s);
 			else if (!is_adapter && !strcmp(key, "Icon"))

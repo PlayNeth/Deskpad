@@ -399,8 +399,9 @@ static int ask(sd_bus_message *m, int what)
 	if (what == 3 ? sd_bus_message_read(m, "os", &path, &user) < 0 : sd_bus_message_read(m, "o", &path) < 0)
 		return -EINVAL;
 	ask_drop();   /* (one question at a time: a new one's what iwd waits for now) */
-	char name[64] = "";
-	bus_get_string(IWD, path, IWD ".Network", "Name", name, sizeof name);
+	char raw[64] = "", name[SSID_SHOWN];
+	bus_get_string(IWD, path, IWD ".Network", "Name", raw, sizeof raw);
+	nm_shown(raw, strlen(raw), name, sizeof name);
 	bus_get_string(IWD, path, IWD ".Network", "Type", ask_type, sizeof ask_type);
 	static char intro[300];
 	if (what == 1)
