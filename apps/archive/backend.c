@@ -223,7 +223,8 @@ char **arc_list_cmd(const Archive *a)
 		arg(&g, "--"), arg(&g, "%s", a->file);
 		break;
 	case B_TAR:
-		arg(&g, "%s", t), arg(&g, "--numeric-owner"), arg(&g, "--quoting-style=literal"), arg(&g, "-tvf");
+		/* (names escaped as C escapes them, as bsdtar does of itself: one with a line break stays on its line) */
+		arg(&g, "%s", t), arg(&g, "--numeric-owner"), arg(&g, "--quoting-style=escape"), arg(&g, "-tvf");
 		arg(&g, "%s", a->file);
 		break;
 	case B_BSDTAR:
@@ -250,22 +251,22 @@ char **arc_extract_cmd(const Archive *a, const char *dest, const char *listfile)
 		sevenz_common(&g, a, 1);
 		arg(&g, "-bb1"), arg(&g, "-bsp0"), arg(&g, "-o%s", dest);
 		if (listfile)
-			arg(&g, "-i@%s", listfile);
+			arg(&g, "-spd"), arg(&g, "-i@%s", listfile);   /* (the names as they are: a file called * is that one) */
 		arg(&g, "--"), arg(&g, "%s", a->file);
 		break;
 	case B_TAR:
 		arg(&g, "%s", t), arg(&g, "-xvf"), arg(&g, "%s", a->file), arg(&g, "-C"), arg(&g, "%s", dest);
 		arg(&g, "--no-same-owner");
 		if (listfile)
-			arg(&g, "--no-wildcards"), arg(&g, "--verbatim-files-from"), arg(&g, "-T"), arg(&g, "%s", listfile);
+			arg(&g, "--no-wildcards"), arg(&g, "--null"), arg(&g, "-T"), arg(&g, "%s", listfile);
 		break;
 	case B_BSDTAR:
 		arg(&g, "%s", t);
 		if (*a->password)
 			arg(&g, "--passphrase"), arg(&g, "%s", a->password);
 		arg(&g, "-xvf"), arg(&g, "%s", a->file), arg(&g, "-C"), arg(&g, "%s", dest), arg(&g, "--no-same-owner");
-		if (listfile)
-			arg(&g, "-T"), arg(&g, "%s", listfile);
+		if (listfile)   /* (its patterns' * ? [ \\ escaped in the list: see arc_list_name) */
+			arg(&g, "--null"), arg(&g, "-T"), arg(&g, "%s", listfile);
 		break;
 	case B_UNRAR:
 		arg(&g, "%s", t), arg(&g, "x"), arg(&g, "-y"), arg(&g, "-o+"), arg(&g, "-p%s", *a->password ? a->password : "-");
@@ -324,7 +325,7 @@ char **arc_delete_cmd(const Archive *a, const char *listfile)
 		return NULL;
 	arg(&g, "%s", arc_tool(B_7Z)), arg(&g, "d");
 	sevenz_common(&g, a, 0);
-	arg(&g, "-bsp0"), arg(&g, "-i@%s", listfile), arg(&g, "--"), arg(&g, "%s", a->file);
+	arg(&g, "-bsp0"), arg(&g, "-spd"), arg(&g, "-i@%s", listfile), arg(&g, "--"), arg(&g, "%s", a->file);
 	return args_done(&g);
 }
 
@@ -407,6 +408,28 @@ char **arc_create_cmd(const char *out, int kind, int comp, int level, const char
 	return NULL;
 }
 
+int arc_list_name(FILE *f, const Archive *a, const char *name)
+{
+	switch (a->backend) {
+	case B_TAR:
+		fprintf(f, "%s%c", name, 0);
+		return 0;
+	case B_BSDTAR:
+		for (const char *s = name; *s; s++)
+			fprintf(f, "%s%c", strchr("*?[]\\", *s) ? "\\" : "", *s);
+		fputc(0, f);
+		return 0;
+	case B_UNRAR:
+		if (strpbrk(name, "*?"))
+			return -1;   /* (unrar has no way to take them as they are) */
+		break;
+	}
+	if (strpbrk(name, "\r\n"))
+		return -1;
+	fprintf(f, "%s\n", name);
+	return 0;
+}
+
 int arc_wants_password(const char *log)
 {
 	static const char *const says[] = {"Wrong password", "wrong password", "Cannot open encrypted archive",
@@ -471,13 +494,20 @@ static time_t when_iso(const char *s)   /* "2026-12-06 13:06:47..." (the seconds
 	return when(y, mo, d, h, mi, sec);
 }
 
-/* 7-Zip's -slt: "Key = value" lines, a blank one between files */
-static void parse_7z(Archive *a, const char *out)
+/* 7-Zip's -slt: "Key = value" lines, a blank one between files. -1: a name broke its line (7-Zip since 21 writes
+   a line break in one as "_"; older ones as it is), so the list can't be trusted */
+static int parse_7z(Archive *a, const char *out)
 {
 	AEntry *e = NULL;
+	int in = 0, bad = 0;   /* (in: within a file's lines) */
 	for (const char *p = out; *p;) {
 		size_t l = strcspn(p, "\n");
 		const char *eq = memmem(p, l, " = ", 3);
+		if (l == 1 && *p == '\r')
+			l = 0;
+		if (in && l && (!eq || (eq - p == 4 && !memcmp(p, "Path", 4))))
+			bad = 1;   /* (a line that isn't a key's, or a second name, before the blank line) */
+		in = l && (in || (eq && eq - p == 4 && !memcmp(p, "Path", 4)));
 		if (!l)
 			e = NULL;
 		else if (eq) {
@@ -500,8 +530,39 @@ static void parse_7z(Archive *a, const char *out)
 			else if (e && kl == 9 && !memcmp(p, "Encrypted", 9) && *v == '+')
 				e->enc = a->has_enc = 1;
 		}
-		p += l + (p[l] == '\n');
+		p += strcspn(p, "\n");
+		p += *p == '\n';
 	}
+	return bad ? -1 : 0;
+}
+
+/* a name as tar and bsdtar list it, its C escapes undone (\\n, \\\\, \\303...): malloc'd, its length in *len */
+static char *unescape(const char *s, size_t n, size_t *len)
+{
+	char *out = malloc(n + 1), *o = out;
+	if (!out)
+		return NULL;
+	for (const char *e = s + n; s < e; s++) {
+		if (*s != '\\' || s + 1 >= e) {
+			*o++ = *s;
+			continue;
+		}
+		const char *c = strchr("abfnrtv", s[1]);
+		if (c && s[1]) {
+			*o++ = "\a\b\f\n\r\t\v"[c - "abfnrtv"];
+			s++;
+		} else if (s[1] >= '0' && s[1] <= '7') {
+			int v = 0, k = 0;
+			for (s++; k < 3 && s < e && *s >= '0' && *s <= '7'; k++, s++)
+				v = v * 8 + (*s - '0');
+			*o++ = (char)v;
+			s--;
+		} else
+			*o++ = *++s;   /* (\\, and whatever else is escaped: itself) */
+	}
+	*o = 0;
+	*len = (size_t)(o - out);
+	return out;
 }
 
 static const char *skip_sp(const char *p)
@@ -578,7 +639,10 @@ static void parse_tar(Archive *a, const char *out)
 			const char *arrow = type == 'l' ? memmem(q, nl, " -> ", 4) : type == 'h' ? memmem(q, nl, " link to ", 9) : NULL;
 			if (arrow)
 				nl = (size_t)(arrow - q);
-			AEntry *e = entry_add(a, q, nl);
+			size_t ul;
+			char *name = unescape(q, nl, &ul);
+			AEntry *e = name ? entry_add(a, name, ul) : NULL;
+			free(name);
 			if (e) {
 				e->dir = type == 'd';
 				e->size = e->dir ? 0 : size;
@@ -589,13 +653,20 @@ static void parse_tar(Archive *a, const char *out)
 	}
 }
 
-/* unrar lt: "  Name: x", "  Type: File", "  Size: 20"... a blank line between files */
-static void parse_unrar(Archive *a, const char *out)
+/* unrar lt: "  Name: x", "  Type: File", "  Size: 20"... a blank line between files (-1: as parse_7z) */
+static int parse_unrar(Archive *a, const char *out)
 {
 	AEntry *e = NULL;
+	int in = 0, bad = 0;
 	for (const char *p = out; *p;) {
 		size_t l = strcspn(p, "\n");
 		const char *k = skip_sp(p), *colon = memmem(k, l - (size_t)(k - p), ": ", 2);
+		if (l == 1 && *p == '\r')
+			l = 0;
+		int name = colon && colon - k == 4 && !memcmp(k, "Name", 4);
+		if (in && l && (!colon || name))
+			bad = 1;
+		in = l && (in || name);
 		if (!l)
 			e = NULL;
 		else if (colon) {
@@ -614,18 +685,21 @@ static void parse_unrar(Archive *a, const char *out)
 			else if (e && kl == 5 && !memcmp(k, "Flags", 5) && memmem(v, vl, "encrypted", 9))
 				e->enc = a->has_enc = 1;
 		}
-		p += l + (p[l] == '\n');
+		p += strcspn(p, "\n");
+		p += *p == '\n';
 	}
+	return bad ? -1 : 0;
 }
 
 int arc_parse(Archive *a, const char *out)
 {
 	arc_free(a);
+	int r = 0;
 	switch (a->backend) {
-	case B_7Z: parse_7z(a, out); break;
+	case B_7Z: r = parse_7z(a, out); break;
 	case B_TAR:
 	case B_BSDTAR: parse_tar(a, out); break;
-	case B_UNRAR: parse_unrar(a, out); break;
+	case B_UNRAR: r = parse_unrar(a, out); break;
 	}
-	return 0;
+	return r;
 }

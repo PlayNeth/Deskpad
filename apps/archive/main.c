@@ -450,8 +450,15 @@ static void listed(int ok, const char *out, void *arg)
 		ask_password(wrong, load_start, load_no_password);
 		return;
 	}
-	if (ok)
-		arc_parse(&arc, out);
+	if (ok && arc_parse(&arc, out) != 0) {
+		char t[PATH_MAX + 200];
+		snprintf(t, sizeof t, _("%s has a file whose name has a line break in it, so the list of what's in it can't "
+		                        "be trusted. It wasn't opened."), base_of(arc.file));
+		ui_message(_("Archives"), t);
+		arc_free(&arc);
+		load_end(0);
+		return;
+	}
 	if (!ok || (!arc.n && arc.kind == K_NONE)) {   /* (this tool can't: the next one that reads the kind) */
 		static const int all[] = {B_UNRAR, B_7Z, B_BSDTAR, B_TAR};
 		load_tried |= 1 << arc.backend;

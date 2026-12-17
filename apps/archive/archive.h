@@ -9,6 +9,7 @@
 
 #include <limits.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <time.h>
 
 /* the kinds, as far as what can be done with them goes */
@@ -47,7 +48,8 @@ int arc_backend(int kind);                 /* the tool that reads this kind here
 const char *arc_tool(int backend);         /* its program ("7zz"); NULL: not installed */
 int arc_can_change(const Archive *a);      /* files can be added to it and deleted from it */
 void arc_free(Archive *a);                 /* (its entries) */
-/* the commands: argv, malloc'd (argv_free). listfile: the names wanted, one a line (NULL: everything) */
+/* the commands: argv, malloc'd (argv_free). listfile: the names wanted, as arc_list_name writes them (NULL:
+   everything) */
 char **arc_list_cmd(const Archive *a);
 char **arc_extract_cmd(const Archive *a, const char *dest, const char *listfile);
 char **arc_test_cmd(const Archive *a);
@@ -57,7 +59,11 @@ char **arc_add_cmd(const Archive *a, char *const *names, int n);   /* (whole pat
    paths' last parts are what's stored. level 0..3: store, fast, normal, best. NULL: no tool here makes this kind */
 char **arc_create_cmd(const char *out, int kind, int comp, int level, const char *password, int enc_names,
                       char *const *paths, int n);
-/* a listing read (the tool's whole output): 0, the entries in a */
+/* one name put in a listfile, as this archive's tool takes it: literally, wildcards and all. -1: it can't be (unrar
+   with a * or ? in it) */
+int arc_list_name(FILE *f, const Archive *a, const char *name);
+/* a listing read (the tool's whole output): 0, the entries in a; -1: a name in it broke its line, so it can't be
+   trusted */
 int arc_parse(Archive *a, const char *out);
 int arc_wants_password(const char *log);   /* (what the tool said: the password is missing or wrong) */
 /* for a single compressed file: the program, and the name inside */

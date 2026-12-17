@@ -223,6 +223,7 @@ void extract(const int *sel, int n, const char *dest, int show, void (*after)(in
 		}
 		ex.use_list = 1, ex.total = 0, need_pw = 0;
 		size_t cl = strlen(cur);
+		int bad = 0;
 		for (int i = 0; i < arc.n; i++) {
 			const AEntry *e = &arc.e[i];
 			const char *rest = e->path;
@@ -234,14 +235,17 @@ void extract(const int *sel, int n, const char *dest, int show, void (*after)(in
 			for (int k = 0; k < n; k++) {
 				size_t nl = strlen(rows[sel[k]].name);
 				if (!strncmp(rest, rows[sel[k]].name, nl) && (!rest[nl] || rest[nl] == '/')) {
-					fprintf(f, "%s\n", e->raw ? e->raw : e->path);
+					bad |= arc_list_name(f, &arc, e->raw ? e->raw : e->path) != 0;
 					ex.total++;
 					need_pw |= e->enc;
 					break;
 				}
 			}
 		}
-		if (fclose(f) != 0 || !ex.total) {
+		if (fclose(f) != 0 || !ex.total || bad) {
+			if (bad)
+				ui_message(_("Extract"), _("A file chosen has a * or ? in its name, which unrar can only take as a "
+				                           "pattern. Extract the whole archive instead."));
 			ex_finish(0);
 			return;
 		}
