@@ -371,12 +371,16 @@ static int monitor_off(void)
 	return off;
 }
 
+/* a screen saver's frames (none for the blank one, nor while locked: then it isn't called) */
 static void tick(void *arg)
 {
 	(void)arg;
-	if (mode == M_SAVER && saver > S_BLANK && !monitor_off())   /* (nothing drawn for a monitor that's off) */
+	if (mode != M_SAVER || saver <= S_BLANK)
+		return;
+	int off = monitor_off();   /* (nothing drawn for a monitor that's off: only looked at again now and then) */
+	if (!off)
 		ui_damage(canvas);
-	ui_timer(FRAME_MS, tick, NULL);
+	ui_timer(off ? 1000 : FRAME_MS, tick, NULL);
 }
 
 static void show_unlock(void);
@@ -395,6 +399,8 @@ static void pointer_here(void)
 static void set_mode(int m)
 {
 	mode = m;
+	ui_timer_cancel(tick, NULL);
+	tick(NULL);
 	ui_timer_cancel(back_to_saver, NULL);
 	if (m == M_LOCKED && saver >= 0)
 		ui_timer(60000, back_to_saver, NULL);   /* (left alone: the screen saver again) */
