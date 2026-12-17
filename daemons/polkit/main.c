@@ -61,6 +61,20 @@ static void start_helper(void);
 
 /* ---------- the helper ---------- */
 
+/* helpers told to go, collected once they have (until then their pids are still theirs) */
+static pid_t going[8];
+static int ngoing;
+
+static void collect(void *arg)
+{
+	(void)arg;
+	for (int i = 0; i < ngoing; i++)
+		if (waitpid(going[i], NULL, WNOHANG) != 0)
+			going[i--] = going[--ngoing];
+	if (ngoing)
+		ui_timer(500, collect, NULL);
+}
+
 static void stop_helper(void)
 {
 	if (helper_fd >= 0) {
@@ -68,8 +82,20 @@ static void stop_helper(void)
 		close(helper_fd);   /* (it's root's when setuid: closing its pipe is what ends it) */
 		helper_fd = -1;
 	}
-	if (helper_pid > 0)
-		kill(helper_pid, SIGTERM);
+	if (helper_pid > 0) {
+		kill(helper_pid, SIGTERM);   /* (not collected yet: it's ours still, whatever it's doing) */
+		if (waitpid(helper_pid, NULL, WNOHANG) == 0) {
+			if (ngoing == (int)(sizeof going / sizeof *going)) {   /* (no room: the oldest waited for) */
+				pid_t old = going[0];
+				going[0] = going[--ngoing];
+				while (waitpid(old, NULL, 0) < 0 && errno == EINTR)
+					;
+			}
+			going[ngoing++] = helper_pid;
+			ui_timer_cancel(collect, NULL);
+			ui_timer(500, collect, NULL);
+		}
+	}
 	helper_pid = 0;
 	line_len = 0;
 	prompted = 0;
@@ -650,7 +676,7 @@ int main(int argc, char **argv)
 {
 	(void)argc, (void)argv;
 	signal(SIGPIPE, SIG_IGN);
-	signal(SIGCHLD, SIG_IGN);   /* (the helpers: nothing to collect from them) */
+	signal(SIGCHLD, SIG_DFL);   /* (not ignored, even if what started us did: PAM's modules wait for what they start) */
 	ui_set_class("deskpad-polkit");
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-polkit: can't open the display\n");
