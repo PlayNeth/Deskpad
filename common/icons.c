@@ -14,6 +14,8 @@
 #include <string.h>
 #include <strings.h>
 #include <dirent.h>
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #define MAX_SIZE 96   /* (the thumbnails view's pictures) */
@@ -114,25 +116,41 @@ static void scale(const uint32_t *src, int w, int h, uint32_t *dst, int size)
 	}
 }
 
-/* a PNG scaled to size x size, straight-alpha ARGB, into out (size * size words); 0 when it can't be read */
+/* a PNG scaled to size x size, straight-alpha ARGB, into out (size * size words); 0 when it can't be read. Only a
+   file's (a launcher's Icon= can name a FIFO or a device: it's not read, so it can't hold the window up) */
 static int read_png(const char *path, int size, uint32_t *out)
 {
+	int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+	struct stat st;
+	if (fd < 0)
+		return 0;
+	FILE *f = fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size <= 32 << 20 ? fdopen(fd, "rb") : NULL;
+	if (!f) {
+		close(fd);
+		return 0;
+	}
 	png_image img;
 	memset(&img, 0, sizeof img);
 	img.version = PNG_IMAGE_VERSION;
-	if (!png_image_begin_read_from_file(&img, path))
+	if (!png_image_begin_read_from_stdio(&img, f)) {
+		fclose(f);
 		return 0;
+	}
 	img.format = PNG_FORMAT_BGRA;   /* = 0xAARRGGBB as little-endian uint32 */
 	if (img.width == 0 || img.height == 0 || img.width > 1024 || img.height > 1024) {
 		png_image_free(&img);
+		fclose(f);
 		return 0;
 	}
 	uint32_t *px = malloc(PNG_IMAGE_SIZE(img));
 	if (!px) {
 		png_image_free(&img);
+		fclose(f);
 		return 0;
 	}
-	if (!png_image_finish_read(&img, NULL, px, 0, NULL)) {
+	int ok = png_image_finish_read(&img, NULL, px, 0, NULL);
+	fclose(f);
+	if (!ok) {
 		free(px);
 		return 0;
 	}
