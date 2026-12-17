@@ -296,6 +296,56 @@ int nmc_bytes(const NmConn *c, const char *sec, const char *key, char *out, size
 	return bytes_of(v, out, n);
 }
 
+int nmc_ssid(const NmConn *c, NmSsid *out)
+{
+	const NmVal *v = nmc_get(c, "802-11-wireless", "ssid");
+	out->len = 0;
+	for (int i = 0; v && v->type == 'a' && !strcmp(v->sig, "y") && i < v->n && i < 32; i++)
+		out->b[out->len++] = (uint8_t)v->kids[i].x.u;
+	return out->len ? 0 : -1;
+}
+
+void nm_shown(const void *p, size_t len, char *out, size_t n)
+{
+	const uint8_t *s = p;
+	size_t k = 0;
+	if (!n)
+		return;
+	for (size_t i = 0; i < len;) {
+		uint8_t c = s[i];
+		size_t l = c < 0x80 ? 1 : (c & 0xe0) == 0xc0 ? 2 : (c & 0xf0) == 0xe0 ? 3 : (c & 0xf8) == 0xf0 ? 4 : 0;
+		uint32_t u = l == 1 ? c : l == 2 ? c & 0x1fu : l == 3 ? c & 0x0fu : c & 0x07u;
+		for (size_t j = 1; l && j < l; j++) {
+			if (i + j >= len || (s[i + j] & 0xc0) != 0x80)
+				l = 0;
+			else
+				u = u << 6 | (s[i + j] & 0x3fu);
+		}
+		/* (too long a form, a surrogate, past U+10FFFF; a control character, a line break or a direction mark) */
+		if (l && ((l == 2 && u < 0x80) || (l == 3 && u < 0x800) || (l == 4 && u < 0x10000) ||
+		          (u >= 0xd800 && u < 0xe000) || u > 0x10ffff || u < 0x20 || (u >= 0x7f && u < 0xa0) || u == 0x200e ||
+		          u == 0x200f || (u >= 0x2028 && u <= 0x202e) || (u >= 0x2066 && u <= 0x2069)))
+			l = 0;
+		if (l) {
+			if (k + l >= n)
+				break;
+			memcpy(out + k, s + i, l);
+			k += l, i += l;
+		} else {
+			if (k + 4 >= n)
+				break;
+			snprintf(out + k, 5, "\\x%02x", c);
+			k += 4, i++;
+		}
+	}
+	out[k] = 0;
+}
+
+void nm_ssid_shown(const NmSsid *s, char *out, size_t n)
+{
+	nm_shown(s->b, (size_t)s->len, out, n);
+}
+
 int nmc_list(const NmConn *c, const char *sec, const char *key, char (*out)[256], int max)
 {
 	const NmVal *v = nmc_get(c, sec, key);

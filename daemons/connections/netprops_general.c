@@ -318,12 +318,13 @@ static void show_typing(Widget *w)
 void np_general_wifi(int px, int py, int pw)
 {
 	NmConn *c = P->c;
-	char ssid[64];
-	nmc_bytes(c, "802-11-wireless", "ssid", ssid, sizeof ssid);
+	NmSsid ssid;
+	nmc_ssid(c, &ssid);
+	nm_ssid_shown(&ssid, P->ssid_shown, sizeof P->ssid_shown);
 	const char *l[] = {_("Network name (SSID):"), _("Connection name:"), _("Mode:"), _("Use the adapter:")};
 	int lw = np_widest(l, 4), y = py;
 	np_label(px, y, lw, l[0]);
-	P->ssid = np_edit(px + lw, y, pw - lw, ssid);
+	P->ssid = np_edit(px + lw, y, pw - lw, P->ssid_shown);
 	y += 26;
 	P->hidden = np_check(px + lw, y, pw - lw, _("Connect even if it isn't broadcasting"), (int)nmc_int(c,
 	                                                                                                   "802-11-wireless", "hidden", 0));
@@ -384,9 +385,12 @@ const char *np_wifi_write(void)
 {
 	NmConn *c = P->c;
 	size_t sl = strlen(P->ssid->text);
-	if (!sl || sl > 32)
-		return _("Type the network's name (up to 32 characters).");
-	nmc_set_bytes(c, "802-11-wireless", "ssid", P->ssid->text, sl);
+	NmSsid was;
+	if (!*P->ssid_shown || strcmp(P->ssid->text, P->ssid_shown) || nmc_ssid(c, &was) != 0) {   /* (typed: as typed) */
+		if (!sl || sl > 32)
+			return _("Type the network's name (up to 32 characters).");
+		nmc_set_bytes(c, "802-11-wireless", "ssid", P->ssid->text, sl);
+	}
 	nmc_set_bool(c, "802-11-wireless", "hidden", P->hidden->value);
 	nmc_set_str(c, "802-11-wireless", "mode", (const char *[]){"infrastructure", "adhoc", "ap"}[P->mode->value]);
 	int a = P->auth->value;

@@ -20,7 +20,8 @@ enum { DT_WIRED = 1, DT_WIFI = 2, DT_MODEM = 8 };
 enum { ST_UNAVAILABLE = 20, ST_DISCONNECTED = 30, ST_PREPARE = 40, ST_ACTIVATED = 100, ST_FAILED = 120 };
 
 typedef struct {
-	char ssid[64], path[128];   /* (the strongest access point of that name) */
+	NmSsid ssid;
+	char name[SSID_SHOWN], path[128];   /* (its name as it's shown; the strongest access point of that name) */
 	int strength, secure, sae, enterprise, wep, owe, active;
 } Net;
 
@@ -29,12 +30,13 @@ typedef struct {
 	uint32_t type, state, speed;   /* (speed: Mb/s) */
 	Net nets[MAX_APS];
 	int nnets, active_strength;
-	char active_ssid[64];
+	char active_ssid[SSID_SHOWN];   /* (as it's shown) */
 } Dev;
 
 /* a saved connection (NetworkManager's settings): enough to list it */
 typedef struct {
-	char path[128], id[128], type[32], uuid[40], ssid[64], iface[32], mode[16];
+	char path[128], id[128], type[32], uuid[40], iface[32], mode[16];
+	NmSsid ssid;
 	char master[64], port_type[16];   /* (a bridge's or bond's port: whose, and which kind) */
 	int priority, autoconnect, enterprise;
 } Saved;
@@ -53,7 +55,7 @@ extern Active actives[MAX_ACTIVE];
 extern int nactive;
 
 void net_read_saved(void);                 /* (again, when they changed) */
-const Saved *saved_for_ssid(const char *ssid);
+const Saved *saved_for_ssid(const NmSsid *ssid);
 const Active *active_of(const char *conn_path);
 Dev *wifi_dev(void);
 Dev *find_dev(const char *path);
@@ -61,7 +63,7 @@ void done_msg(const char *error, void *arg);   /* (an error: shown; then everyth
 void net_windows_refill(void);             /* (network.c: what's read changed) */
 
 /* the connection being made: did it work? (network.c watches it; a new one that fails goes again) */
-void pending_start(const char *active, const char *created, const char *ssid);
+void pending_start(const char *active, const char *created, const char *name);
 
 /* iwd.c: iwd, when NetworkManager isn't there (have_iwd): its devices and known networks read into the above */
 extern int have_iwd;

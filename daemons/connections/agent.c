@@ -496,8 +496,10 @@ static int get_secrets(sd_bus_message *m, void *ud, sd_bus_error *err)
 	snprintf(a->path, sizeof a->path, "%s", path);
 	snprintf(a->setting, sizeof a->setting, "%s", setting);
 	const char *id = nmc_str(c, "connection", "id", "");
-	char intro[400], ssid[64] = "";
-	nmc_bytes(c, "802-11-wireless", "ssid", ssid, sizeof ssid);
+	char intro[400], ssid[SSID_SHOWN] = "";
+	NmSsid raw;
+	if (nmc_ssid(c, &raw) == 0)
+		nm_ssid_shown(&raw, ssid, sizeof ssid);
 	const char *what = *ssid ? ssid : id;
 	if (!strcmp(setting, "vpn")) {
 		ask_vpn(a, c, hints, nhints, (int)flags);

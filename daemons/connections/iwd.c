@@ -135,7 +135,9 @@ static void net_from(Net *t, const Obj *n, int16_t signal)
 {
 	memset(t, 0, sizeof *t);
 	snprintf(t->path, sizeof t->path, "%s", n->path);
-	snprintf(t->ssid, sizeof t->ssid, "%s", n->name);
+	t->ssid.len = (int)strnlen(n->name, sizeof t->ssid.b);   /* (iwd's names are its SSIDs, as text) */
+	memcpy(t->ssid.b, n->name, (size_t)t->ssid.len);
+	nm_ssid_shown(&t->ssid, t->name, sizeof t->name);
 	t->strength = strength_of(signal);
 	t->secure = strcmp(n->type, "open") != 0;
 	t->wep = !strcmp(n->type, "wep");
@@ -217,8 +219,8 @@ void iwd_read(void)
 		read_nets(d);
 		for (int k = 0; k < d->nnets; k++)
 			if (d->nets[k].active) {
-				snprintf(d->active_ssid, sizeof d->active_ssid, "%s", d->nets[k].ssid);
-				snprintf(d->conn_id, sizeof d->conn_id, "%s", d->nets[k].ssid);
+				snprintf(d->active_ssid, sizeof d->active_ssid, "%s", d->nets[k].name);
+				snprintf(d->conn_id, sizeof d->conn_id, "%.127s", d->nets[k].name);
 				snprintf(d->active, sizeof d->active, "%s", d->nets[k].path);
 				d->active_strength = d->nets[k].strength;
 			}
@@ -233,8 +235,9 @@ void iwd_read(void)
 		Saved *v = &saved[nsaved++];
 		memset(v, 0, sizeof *v);
 		snprintf(v->path, sizeof v->path, "%s", o->path);
-		snprintf(v->id, sizeof v->id, "%s", o->name);
-		snprintf(v->ssid, sizeof v->ssid, "%s", o->name);
+		nm_shown(o->name, strlen(o->name), v->id, sizeof v->id);
+		v->ssid.len = (int)strnlen(o->name, sizeof v->ssid.b);
+		memcpy(v->ssid.b, o->name, (size_t)v->ssid.len);
 		snprintf(v->type, sizeof v->type, "802-11-wireless");
 		v->enterprise = !strcmp(o->type, "8021x");
 		v->autoconnect = 1;
@@ -263,15 +266,15 @@ static void connect_done(const char *error, void *arg)
 
 void iwd_connect(const Net *t)
 {
-	if (t->enterprise && !saved_for_ssid(t->ssid)) {
+	if (t->enterprise && !saved_for_ssid(&t->ssid)) {
 		char msg[400];
 		snprintf(msg, sizeof msg, _("%s is an enterprise (802.1X) network. iwd connects to one once it's set up in "
-		                            "its own files, in /var/lib/iwd."), t->ssid);
+		                            "its own files, in /var/lib/iwd."), t->name);
 		ui_message(_("Wireless Networks"), msg);
 		return;
 	}
 	/* (the key, if iwd needs one: asked for by the agent) */
-	char *name = strdup(t->ssid);
+	char *name = strdup(t->name);
 	if (bus_call_async(IWD, t->path, IWD ".Network", "Connect", connect_done, name, "") < 0)
 		free(name);
 	net_refresh();

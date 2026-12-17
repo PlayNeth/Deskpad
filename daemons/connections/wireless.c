@@ -14,7 +14,7 @@
 static UiWindow *wifi, *pw_dlg, *prefs;
 static Widget *wifi_list, *wifi_check, *pw_edit, *wifi_connect, *wifi_props, *wifi_forget;
 static Widget *pref_list, *pref_up, *pref_down, *pref_remove, *pref_props, *pref_wifi;
-static char pw_ap[128], pw_dev[128], pw_ssid[64];
+static char pw_ap[128], pw_dev[128], pw_name[SSID_SHOWN];
 static int pw_kind;   /* (0 WPA, 1 WPA3 only, 2 WEP) */
 
 int wifi_open(void)
@@ -105,7 +105,7 @@ static void pw_ok(Widget *w)
 		ui_message(_("Wireless Networks"), _("Type the network key."));
 		return;
 	}
-	pending_start(NULL, NULL, pw_ssid);
+	pending_start(NULL, NULL, pw_name);
 	add_and_activate(pw_dev, pw_ap, pw_edit->text, pw_kind);
 	ui_close(pw_dlg);
 }
@@ -128,7 +128,7 @@ static void ask_password(const Net *t, const Dev *d)
 		ui_close(pw_dlg);
 	snprintf(pw_ap, sizeof pw_ap, "%s", t->path);
 	snprintf(pw_dev, sizeof pw_dev, "%s", d->path);
-	snprintf(pw_ssid, sizeof pw_ssid, "%s", t->ssid);
+	snprintf(pw_name, sizeof pw_name, "%s", t->name);
 	pw_kind = t->wep ? 2 : t->sae ? 1 : 0;
 	int W = 380, H = 170;
 	pw_dlg = ui_window(_("Wireless Network Connection"), W, H, 1);
@@ -136,7 +136,7 @@ static void ask_password(const Net *t, const Dev *d)
 		return;
 	pw_dlg->on_destroy = pw_gone;
 	char t1[300];
-	snprintf(t1, sizeof t1, _("The network %s needs a network key (a password). Type it to connect."), t->ssid);
+	snprintf(t1, sizeof t1, _("The network %s needs a network key (a password). Type it to connect."), t->name);
 	ui_add(pw_dlg, UI_LABEL, 12, 12, W - 24, 44, t1);
 	const char *l[] = {_("Network key:")};
 	int lw = font_width(ui_font(0), l[0], -1) + 10;
@@ -159,10 +159,10 @@ static void ask_password(const Net *t, const Dev *d)
 /* an enterprise network not set up yet: its Properties, to sign in, then connect */
 static void enterprise_setup(const Net *t, const Dev *d)
 {
-	NmConn *c = nmc_new("802-11-wireless", t->ssid);
+	NmConn *c = nmc_new("802-11-wireless", t->name);
 	if (!c)
 		return;
-	nmc_set_bytes(c, "802-11-wireless", "ssid", t->ssid, strlen(t->ssid));
+	nmc_set_bytes(c, "802-11-wireless", "ssid", t->ssid.b, (size_t)t->ssid.len);
 	nmc_set_str(c, "802-11-wireless", "mode", "infrastructure");
 	nmc_set_str(c, "802-11-wireless", "security", "802-11-wireless-security");
 	nmc_set_str(c, "802-11-wireless-security", "key-mgmt", "wpa-eap");
@@ -180,8 +180,8 @@ static void connect_to(const Net *t, Dev *d)
 		iwd_connect(t);
 		return;
 	}
-	const Saved *s = saved_for_ssid(t->ssid);
-	pending_start(NULL, NULL, t->ssid);
+	const Saved *s = saved_for_ssid(&t->ssid);
+	pending_start(NULL, NULL, t->name);
 	if (s)
 		activate_saved(s->path, d->path, t->path);
 	else if (t->enterprise)
@@ -202,11 +202,17 @@ static void draw_net_icon(Widget *wd, Surface *s)
 		icon_at(s->pm, wd->x, wd->y, wd->icon_size, 0, NK_WIFI, d->nets[i].strength, 0);
 }
 
+static NmSsid row_ssid[MAX_APS];   /* (each row's network, as the list was filled) */
+
+/* the row chosen: its network found by name (what's read again comes in another order) */
 static const Net *chosen_net(void)
 {
 	Dev *d = wifi_dev();
 	int i = wifi_list ? wifi_list->value : -1;
-	return d && i >= 0 && i < d->nnets && i < wifi_list->nitems ? &d->nets[i] : NULL;
+	for (int k = 0; d && i >= 0 && i < wifi_list->nitems && i < MAX_APS && k < d->nnets; k++)
+		if (nm_ssid_eq(&d->nets[k].ssid, &row_ssid[i]))
+			return &d->nets[k];
+	return NULL;
 }
 
 static void wifi_buttons(void)
@@ -215,7 +221,7 @@ static void wifi_buttons(void)
 	ui_set_text(wifi_connect, t && t->active ? _("Disconnect") : _("Connect"));
 	wifi_connect->disabled = !t;
 	wifi_props->disabled = !t || have_iwd;   /* (iwd: a network's settings are its own files') */
-	wifi_forget->disabled = !t || !saved_for_ssid(t->ssid);
+	wifi_forget->disabled = !t || !saved_for_ssid(&t->ssid);
 }
 
 void wifi_fill(void)
@@ -226,20 +232,20 @@ void wifi_fill(void)
 	static char rows[MAX_APS][300];
 	const char *items[MAX_APS] = {0};
 	int n = d && wifi_on ? d->nnets : 0;
-	char keep[64] = "";
-	if (d && wifi_list->value >= 0 && wifi_list->value < wifi_list->nitems)
-		snprintf(keep, sizeof keep, "%.*s", (int)strcspn(wifi_list->items[wifi_list->value], "\t"),
-		         wifi_list->items[wifi_list->value]);
+	NmSsid keep = {.len = -1};
+	if (wifi_list->value >= 0 && wifi_list->value < wifi_list->nitems && wifi_list->value < MAX_APS)
+		keep = row_ssid[wifi_list->value];
 	int sel = -1;
 	for (int i = 0; i < n; i++) {
 		const Net *t = &d->nets[i];
 		const char *status = t->active ? (d->state == ST_ACTIVATED ? _("Connected") : _("Connecting...")) :
-		                     saved_for_ssid(t->ssid) ? _("Saved") : "";
-		snprintf(rows[i], sizeof rows[i], "%s\t%d%%\t%s\t%s", t->ssid, t->strength,
+		                     saved_for_ssid(&t->ssid) ? _("Saved") : "";
+		snprintf(rows[i], sizeof rows[i], "%s\t%d%%\t%s\t%s", t->name, t->strength,
 		         t->enterprise ? _("Secured (802.1X)") : t->wep ? _("Secured (WEP)") : t->secure ? _("Secured") :
 		         t->owe ? _("Enhanced Open") : _("Open"), status);
 		items[i] = rows[i];
-		if (*keep && !strcmp(t->ssid, keep))
+		row_ssid[i] = t->ssid;
+		if (nm_ssid_eq(&t->ssid, &keep))
 			sel = i;
 	}
 	ui_set_items(wifi_list, items, n);
@@ -279,16 +285,16 @@ static void wifi_props_clicked(Widget *w)
 	const Net *t = chosen_net();
 	if (!d || !t)
 		return;
-	const Saved *s = saved_for_ssid(t->ssid);
+	const Saved *s = saved_for_ssid(&t->ssid);
 	if (s) {
 		props_open(s->path);
 		return;
 	}
 	/* (not saved yet: a new one for it, set up here and connected to on OK) */
-	NmConn *c = nmc_new("802-11-wireless", t->ssid);
+	NmConn *c = nmc_new("802-11-wireless", t->name);
 	if (!c)
 		return;
-	nmc_set_bytes(c, "802-11-wireless", "ssid", t->ssid, strlen(t->ssid));
+	nmc_set_bytes(c, "802-11-wireless", "ssid", t->ssid.b, (size_t)t->ssid.len);
 	nmc_set_str(c, "802-11-wireless", "mode", "infrastructure");
 	if (t->secure || t->owe) {
 		nmc_set_str(c, "802-11-wireless", "security", "802-11-wireless-security");
@@ -312,9 +318,10 @@ static void forgotten(int yes, void *arg)
 
 static void forget(const Saved *s)
 {
-	char t[300];
+	char t[400], name[SSID_SHOWN];
+	nm_ssid_shown(&s->ssid, name, sizeof name);
 	snprintf(t, sizeof t, _("Forget the network %s? Its key and settings are deleted; it asks for the key again the next "
-	                        "time."), *s->ssid ? s->ssid : s->id);
+	                        "time."), *name ? name : s->id);
 	char *path = strdup(s->path);
 	if (path)
 		ui_confirm(_("Wireless Networks"), t, "dialog-question", _("Forget"), _("Cancel"), forgotten, path);
@@ -324,7 +331,7 @@ static void wifi_forget_clicked(Widget *w)
 {
 	(void)w;
 	const Net *t = chosen_net();
-	const Saved *s = t ? saved_for_ssid(t->ssid) : NULL;
+	const Saved *s = t ? saved_for_ssid(&t->ssid) : NULL;
 	if (s)
 		forget(s);
 }
@@ -446,7 +453,9 @@ void wifi_prefs_fill(void)
 	const char *items[MAX_SAVED];
 	for (int i = 0; i < npref; i++) {
 		const Saved *s = &saved[pref_idx[i]];
-		snprintf(rows[i], sizeof rows[i], "%s\t%s", *s->ssid ? s->ssid : s->id,
+		char name[SSID_SHOWN];
+		nm_ssid_shown(&s->ssid, name, sizeof name);
+		snprintf(rows[i], sizeof rows[i], "%s\t%s", *name ? name : s->id,
 		         s->autoconnect ? _("Automatic") : _("Manual"));
 		items[i] = rows[i];
 	}

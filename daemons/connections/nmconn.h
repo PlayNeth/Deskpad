@@ -6,6 +6,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 #include "sdbus.h"
 
 #define NM "org.freedesktop.NetworkManager"
@@ -27,6 +28,18 @@ typedef struct {
 	NmVal root;       /* a{sa{sv}} */
 } NmConn;
 
+/* a wireless network's name: bytes, not text (any of them, a NUL too) */
+typedef struct {
+	uint8_t b[32];
+	int len;
+} NmSsid;
+#define SSID_SHOWN 136   /* (room for one as text: each byte \xNN at worst) */
+
+static inline int nm_ssid_eq(const NmSsid *a, const NmSsid *b)
+{
+	return a->len == b->len && !memcmp(a->b, b->b, (size_t)a->len);
+}
+
 NmConn *nmc_load(const char *path);   /* NULL when it couldn't be read */
 NmConn *nmc_load_light(const char *path);   /* (without its secrets: to list it) */
 NmConn *nmc_read(sd_bus_message *m);        /* (an a{sa{sv}} in a message, as NetworkManager sends one) */
@@ -40,6 +53,7 @@ const NmVal *nmc_get(const NmConn *c, const char *sec, const char *key);
 const char *nmc_str(const NmConn *c, const char *sec, const char *key, const char *def);
 int64_t nmc_int(const NmConn *c, const char *sec, const char *key, int64_t def);   /* any number or a boolean */
 int nmc_bytes(const NmConn *c, const char *sec, const char *key, char *out, size_t n);   /* ay as text */
+int nmc_ssid(const NmConn *c, NmSsid *out);   /* 802-11-wireless.ssid (len 0: none) */
 /* the items of an as (or au IPv4 addresses, aay IPv6 ones, ay[] certificate paths) as text: how many */
 int nmc_list(const NmConn *c, const char *sec, const char *key, char (*out)[256], int max);
 /* an aa{sv}: each dict's keys and values as "key=value" text joined with \x1f (addresses, routes, peers) */
@@ -77,5 +91,10 @@ int nm_ip_valid(const char *s, int family);   /* 4 or 6 */
 
 /* the computer's user names: connection.permissions "user:NAME:" */
 const char *nm_me(void);
+
+/* text from the air (a network's name, a device's) as it's shown: UTF-8 as it is, but control characters, ones
+   that turn the text around, and bytes that aren't UTF-8 as \xNN; cut where a character ends */
+void nm_shown(const void *p, size_t len, char *out, size_t n);
+void nm_ssid_shown(const NmSsid *s, char *out, size_t n);
 
 #endif

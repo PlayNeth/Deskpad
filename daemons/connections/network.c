@@ -27,7 +27,7 @@ static int status_details;
 
 /* a connection being made: the active connection, the one NetworkManager made for it (gone if it fails) */
 static struct {
-	char active[128], created[128], ssid[64];
+	char active[128], created[128], name[SSID_SHOWN];
 	time_t since;
 } pending;
 
@@ -89,9 +89,11 @@ static int read_ap(const char *path, Net *t)
 		if (!strcmp(key, "Ssid") && sd_bus_message_enter_container(r, 'v', "ay") > 0) {
 			const void *p;
 			size_t len;
-			if (sd_bus_message_read_array(r, 'y', &p, &len) >= 0)
-				snprintf(t->ssid, sizeof t->ssid, "%.*s", (int)(len < sizeof t->ssid ? len : sizeof t->ssid - 1),
-				         (const char *)p);
+			if (sd_bus_message_read_array(r, 'y', &p, &len) >= 0) {
+				t->ssid.len = len < sizeof t->ssid.b ? (int)len : (int)sizeof t->ssid.b;
+				memcpy(t->ssid.b, p, (size_t)t->ssid.len);
+				nm_ssid_shown(&t->ssid, t->name, sizeof t->name);
+			}
 			sd_bus_message_exit_container(r);
 		} else if (!strcmp(key, "Strength")) {
 			uint8_t v = 0;
@@ -112,7 +114,10 @@ static int read_ap(const char *path, Net *t)
 	if (t->owe)
 		t->secure = 0;   /* (no key to type) */
 	snprintf(t->path, sizeof t->path, "%.127s", path);
-	return ok && *t->ssid ? 0 : -1;   /* (a hidden network: no name to show) */
+	int named = 0;
+	for (int i = 0; i < t->ssid.len; i++)
+		named |= t->ssid.b[i];
+	return ok && named ? 0 : -1;   /* (a hidden network: no name, or only NULs, to show) */
 }
 
 /* the networks in range (all of them while Wireless Networks is open; else the one in use only, for the tray) */
@@ -140,10 +145,10 @@ static void read_aps(Dev *d)
 			continue;
 		t.active = !strcmp(aps[i], cur);
 		if (t.active)
-			snprintf(d->active_ssid, sizeof d->active_ssid, "%s", t.ssid), d->active_strength = t.strength;
+			snprintf(d->active_ssid, sizeof d->active_ssid, "%s", t.name), d->active_strength = t.strength;
 		int at = -1;
 		for (int k = 0; k < d->nnets; k++)
-			if (!strcmp(d->nets[k].ssid, t.ssid))
+			if (nm_ssid_eq(&d->nets[k].ssid, &t.ssid))
 				at = k;
 		if (at < 0 && d->nnets < MAX_APS)
 			d->nets[d->nnets++] = t;
@@ -173,7 +178,7 @@ void net_read_saved(void)
 		snprintf(s->iface, sizeof s->iface, "%s", nmc_str(c, "connection", "interface-name", ""));
 		s->priority = (int)nmc_int(c, "connection", "autoconnect-priority", 0);
 		s->autoconnect = (int)nmc_int(c, "connection", "autoconnect", 1);
-		nmc_bytes(c, "802-11-wireless", "ssid", s->ssid, sizeof s->ssid);
+		nmc_ssid(c, &s->ssid);
 		snprintf(s->mode, sizeof s->mode, "%s", nmc_str(c, "802-11-wireless", "mode", ""));
 		s->enterprise = nmc_has_section(c, "802-1x");
 		/* (NetworkManager 1.46 still writes master and slave-type; controller and port-type are newer names) */
@@ -185,12 +190,12 @@ void net_read_saved(void)
 	bus_kick();
 }
 
-const Saved *saved_for_ssid(const char *ssid)
+const Saved *saved_for_ssid(const NmSsid *ssid)
 {
 	const Saved *best = NULL;
 	for (int i = 0; i < nsaved; i++)   /* (several: the one tried first, as NetworkManager would) */
-		if (!strcmp(saved[i].type, "802-11-wireless") && !strcmp(saved[i].ssid, ssid) && strcmp(saved[i].mode, "ap") &&
-		    (!best || saved[i].priority > best->priority))
+		if (!strcmp(saved[i].type, "802-11-wireless") && nm_ssid_eq(&saved[i].ssid, ssid) &&
+		    strcmp(saved[i].mode, "ap") && (!best || saved[i].priority > best->priority))
 			best = &saved[i];
 	return best;
 }
@@ -761,7 +766,7 @@ static void refreshed(void *arg)
 		else if (gone || st == 4 || time(NULL) - pending.since > 60) {   /* (deactivated, or it's given up) */
 			char t[300];
 			snprintf(t, sizeof t, _("Couldn't connect to %s. If it asks for a password, check that it was typed "
-			                        "correctly, then try again."), pending.ssid);
+			                        "correctly, then try again."), pending.name);
 			if (*pending.created)   /* (the one made for it, with the wrong password: gone) */
 				bus_call_async(NM, pending.created, NM ".Settings.Connection", "Delete", NULL, NULL, "");
 			pending.active[0] = 0;
@@ -806,12 +811,12 @@ static void pending_tick(void *arg)
 	}
 }
 
-void pending_start(const char *active, const char *created, const char *ssid)
+void pending_start(const char *active, const char *created, const char *name)
 {
 	snprintf(pending.active, sizeof pending.active, "%s", active ? active : "");
 	snprintf(pending.created, sizeof pending.created, "%s", created ? created : "");
-	if (ssid)
-		snprintf(pending.ssid, sizeof pending.ssid, "%s", ssid);
+	if (name)
+		snprintf(pending.name, sizeof pending.name, "%s", name);
 	pending.since = time(NULL);
 	ui_timer_cancel(pending_tick, NULL);
 	if (*pending.active)
