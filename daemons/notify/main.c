@@ -851,8 +851,9 @@ static int m_notify(sd_bus_message *m, void *ud, sd_bus_error *err)
 		sound_play_file(file);
 	else if (!quiet && !replaces && !tag)
 		sound_event("notification");
+	r = sd_bus_reply_method_return(m, "u", id);   /* (first: the program knows the id before it hears it closed) */
 	note_ready(n, timeout);
-	return sd_bus_reply_method_return(m, "u", id);
+	return r;
 }
 
 static int m_close(sd_bus_message *m, void *ud, sd_bus_error *err)
