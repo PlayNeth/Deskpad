@@ -110,12 +110,13 @@ static MimeApp *read_desktop(const char *path, const char *id)
 	FILE *f = fopen(path, "r");
 	if (!f)
 		return NULL;
-	char full[32], lang[16], line[4096];
+	char full[32], lang[16], *line = NULL;
+	size_t cap = 0;
 	lang_codes(full, sizeof full, lang, sizeof lang);
 	char name[512] = "", name_full[512] = "", name_lang[512] = "", exec[2048] = "", icon[256] = "", types[4096] = "",
 	     cats[512] = "", type[64] = "";
 	int in = 0, hidden = 0, nodisplay = 0, term = 0;
-	while (fgets(line, sizeof line, f)) {
+	while (getline(&line, &cap, f) >= 0) {   /* (a line whole, however long: a long Comment= can't make a key) */
 		char *s = trim(line);
 		if (*s == '[') {
 			in = !strcmp(s, "[Desktop Entry]");
@@ -133,8 +134,8 @@ static MimeApp *read_desktop(const char *path, const char *id)
 			snprintf(name_full, sizeof name_full, "%s", v);
 		else if (*lang && (snprintf(want, sizeof want, "Name[%s]", lang), !strcmp(k, want)))
 			snprintf(name_lang, sizeof name_lang, "%s", v);
-		else if (!strcmp(k, "Exec"))
-			snprintf(exec, sizeof exec, "%s", v);
+		else if (!strcmp(k, "Exec"))   /* (one too long to keep isn't cut short: there's none) */
+			snprintf(exec, sizeof exec, "%s", strlen(v) < sizeof exec ? v : "");
 		else if (!strcmp(k, "Icon"))
 			snprintf(icon, sizeof icon, "%s", v);
 		else if (!strcmp(k, "MimeType"))
@@ -150,6 +151,7 @@ static MimeApp *read_desktop(const char *path, const char *id)
 		else if (!strcmp(k, "Terminal"))
 			term = !strcmp(v, "true");
 	}
+	free(line);
 	fclose(f);
 	if (hidden || strcmp(type, "Application") || !*exec || !*name)
 		return NULL;
@@ -1294,8 +1296,20 @@ int mime_add_command(const char *type, const char *command, char *id, size_t n)
 	if (!f)
 		return -1;
 	int has_code = strstr(command, "%f") || strstr(command, "%F") || strstr(command, "%u") || strstr(command, "%U");
+	/* (as the file's own escapes have it: a \\ for a backslash; a line break pasted in is a space, not a key) */
+	char name[1024], exec[2048];
+	size_t no = 0, eo = 0;
+	for (const char *c = command; *c && eo + 3 < sizeof exec; c++) {
+		char ch = (unsigned char)*c < 0x20 ? ' ' : *c;
+		if (no + 1 < sizeof name)
+			name[no++] = ch;
+		if (ch == '\\')
+			exec[eo++] = '\\';
+		exec[eo++] = ch;
+	}
+	name[no] = exec[eo] = 0;
 	fprintf(f, "[Desktop Entry]\nType=Application\nName=%s\nExec=%s%s\nMimeType=%s;\nNoDisplay=true\n"
-	        "Icon=application-x-executable\nComment=Made in Deskpad's Open With\n", command, command, has_code ? "" : " %f", type);
+	        "Icon=application-x-executable\nComment=Made in Deskpad's Open With\n", name, exec, has_code ? "" : " %f", type);
 	int ok = fclose(f) == 0;
 	mime_reload();
 	return ok ? 0 : -1;

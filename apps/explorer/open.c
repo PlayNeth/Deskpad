@@ -156,12 +156,13 @@ int launcher_read(const char *path, Launcher *l)
 	FILE *f = fopen(path, "r");
 	if (!f)
 		return -1;
-	char full[32], lang[16], line[4096], want_full[48], want_lang[48], name_full[256] = "", name_lang[256] = "";
+	char full[32], lang[16], *line = NULL, want_full[48], want_lang[48], name_full[256] = "", name_lang[256] = "";
+	size_t cap = 0;
 	lang_of(full, sizeof full, lang, sizeof lang);
 	snprintf(want_full, sizeof want_full, "Name[%s]", full);
 	snprintf(want_lang, sizeof want_lang, "Name[%s]", lang);
 	int in = 0;
-	while (fgets(line, sizeof line, f)) {
+	while (getline(&line, &cap, f) >= 0) {   /* (a line whole: a long Comment= can't make a key of its end) */
 		char *s = trim(line);
 		if (*s == '[') {
 			in = !strcmp(s, "[Desktop Entry]");
@@ -180,8 +181,8 @@ int launcher_read(const char *path, Launcher *l)
 			snprintf(name_lang, sizeof name_lang, "%s", v);
 		else if (!strcmp(k, "Type"))
 			snprintf(l->type, sizeof l->type, "%s", v);
-		else if (!strcmp(k, "Exec"))
-			snprintf(l->exec, sizeof l->exec, "%s", v);
+		else if (!strcmp(k, "Exec"))   /* (one too long to keep isn't cut short: there's none) */
+			snprintf(l->exec, sizeof l->exec, "%s", strlen(v) < sizeof l->exec ? v : "");
 		else if (!strcmp(k, "URL"))
 			snprintf(l->url, sizeof l->url, "%s", v);
 		else if (!strcmp(k, "Icon"))
@@ -193,6 +194,7 @@ int launcher_read(const char *path, Launcher *l)
 		else if (!strcmp(k, "Hidden"))
 			l->hidden = !strcmp(v, "true");
 	}
+	free(line);
 	fclose(f);
 	if (*name_full)
 		snprintf(l->name, sizeof l->name, "%s", name_full);
