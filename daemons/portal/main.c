@@ -141,10 +141,12 @@ static int reply_uris(sd_bus_message *m, unsigned response, const char *uri)
  * none given or one of another kind. */
 static int parent_args(const char *parent, char **argv, char *xid, size_t n)
 {
-	if (!parent || strncmp(parent, "x11:", 4) || !parent[4] || strlen(parent + 4) >= n ||
-	    strspn(parent + 4, "0123456789abcdefABCDEFxX") != strlen(parent + 4))
+	if (!parent || strncmp(parent, "x11:", 4))
 		return 0;
-	snprintf(xid, n, "%s", parent + 4);
+	const char *id = parent + 4 + (parent[4] == '0' && (parent[5] == 'x' || parent[5] == 'X') ? 2 : 0);
+	if (!*id || strlen(id) >= n || strspn(id, "0123456789abcdefABCDEF") != strlen(id))
+		return 0;
+	snprintf(xid, n, "%s", id);
 	argv[0] = "--parent";
 	argv[1] = xid;
 	return 2;
