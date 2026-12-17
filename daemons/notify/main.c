@@ -67,6 +67,7 @@ typedef struct Note {
 	char act_key[MAX_ACTIONS][64], act_label[MAX_ACTIONS][64];
 	int nact, has_default, urgency, timeout;
 	int transient;   /* (not kept in the Action Center: the spec's "transient") */
+	int own;   /* (Deskpad's own, the battery alarms: no other program can change or close them) */
 	/* on screen */
 	Window win;
 	Layout lay;   /* (worked out again whenever it changes: relayout) */
@@ -323,18 +324,18 @@ static void set_icon(Note *n, const char *s)
 
 /* ---------- the balloons ---------- */
 
-static Note *find(uint32_t id)
+static Note *find(uint32_t id, int own)
 {
 	for (Note *n = notes; n; n = n->next)
-		if (n->id == id)
+		if (n->id == id && n->own == own)
 			return n;
 	return NULL;
 }
 
-static Note *find_tag(const char *tag)
+static Note *find_tag(const char *tag, int own)
 {
 	for (Note *n = notes; tag && *tag && n; n = n->next)
-		if (!strcmp(n->tag, tag))
+		if (n->own == own && !strcmp(n->tag, tag))
 			return n;
 	return NULL;
 }
@@ -680,33 +681,38 @@ static void invoke(Note *n, const char *key)
 	close_note(n, CLOSED_DISMISSED);
 }
 
-/* a new one, or `replaces` (its id: the same balloon, changed) */
-static Note *note_new(uint32_t replaces, const char *tag)
+/* a new one, or `replaces` (its id: the same balloon, changed); own: Deskpad's */
+static Note *note_new(uint32_t replaces, const char *tag, int own)
 {
-	Note *n = replaces ? find(replaces) : NULL;
+	Note *n = replaces ? find(replaces, own) : NULL;
 	if (!n)
-		n = find_tag(tag);
+		n = find_tag(tag, own);
 	if (n) {   /* (changed in place: what it had is dropped, but for its picture: the caller lets go of that) */
 		uint32_t id = n->id;
 		char pic[sizeof n->pic];
 		snprintf(pic, sizeof pic, "%s", n->pic);
 		memset(n, 0, offsetof(Note, win));
-		n->id = id;
+		n->id = id, n->own = own;
 		snprintf(n->pic, sizeof n->pic, "%s", pic);
 		ui_timer_cancel(expire, n);
 		return n;
 	}
 	int count = 0;
-	for (Note *x = notes; x; x = x->next)
+	Note *oldest = NULL;   /* (a flood of them: the oldest go, but for Deskpad's own) */
+	for (Note *x = notes; x; x = x->next) {
 		count++;
-	if (count >= MAX_NOTES)   /* (a flood of them: the oldest go) */
-		close_note(notes, CLOSED_EXPIRED);
+		if (!oldest && !x->own)
+			oldest = x;
+	}
+	if (count >= MAX_NOTES && oldest)
+		close_note(oldest, CLOSED_EXPIRED);
 	n = calloc(1, sizeof *n);
 	if (!n)
 		return NULL;
 	if (++last_id == 0)
 		last_id = 1;
 	n->id = last_id;
+	n->own = own;
 	Note **p = &notes;
 	while (*p)
 		p = &(*p)->next;
@@ -798,7 +804,7 @@ static int m_notify(sd_bus_message *m, void *ud, sd_bus_error *err)
 	}
 	int32_t timeout = -1;
 	sd_bus_message_read(m, "i", &timeout);
-	Note *n = note_new(replaces, tag);
+	Note *n = note_new(replaces, tag, 0);
 	if (!n) {
 		if (*h->pic)
 			icons_forget(h->pic);
@@ -856,7 +862,7 @@ static int m_close(sd_bus_message *m, void *ud, sd_bus_error *err)
 	int r = sd_bus_message_read(m, "u", &id);
 	if (r < 0)
 		return r;
-	Note *n = find(id);
+	Note *n = find(id, 0);
 	if (n)
 		close_note(n, CLOSED_CALLED);
 	return sd_bus_reply_method_return(m, "");
@@ -931,7 +937,7 @@ void notify_send(const char *title, const char *body, const char *icon, int urge
 		bus_kick();
 		return;
 	}
-	Note *n = note_new(0, tag);
+	Note *n = note_new(0, tag, 1);
 	if (!n)
 		return;
 	char old_pic[sizeof n->pic];
@@ -949,7 +955,7 @@ void notify_send(const char *title, const char *body, const char *icon, int urge
 
 void notify_withdraw(const char *tag)
 {
-	Note *n = find_tag(tag);
+	Note *n = find_tag(tag, 1);
 	if (n)
 		close_note(n, CLOSED_CALLED);
 }
@@ -967,7 +973,7 @@ static Note *note_of(Window w)
 /* the Action Center's click on a notification: its default action, while its balloon is there to answer */
 static int invoke_default(uint32_t id)
 {
-	Note *n = find(id);
+	Note *n = find(id, 0);
 	if (!n || !n->has_default)
 		return -1;
 	invoke(n, "default");
