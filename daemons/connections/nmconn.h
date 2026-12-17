@@ -88,6 +88,7 @@ void nmc_drop(NmConn *c, const char *sec);
 int nm_mask_prefix(const char *mask);          /* "255.255.255.0" -> 24; also "24"; -1 when neither */
 void nm_prefix_mask(int prefix, char *out, size_t n);
 int nm_ip_valid(const char *s, int family);   /* 4 or 6 */
+int nm_psk_valid(const char *s);   /* a WPA passphrase: 8 to 63 characters, or the key itself, 64 hex digits */
 
 /* the computer's user names: connection.permissions "user:NAME:" */
 const char *nm_me(void);

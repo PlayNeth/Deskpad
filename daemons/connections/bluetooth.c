@@ -355,6 +355,11 @@ static void ask_gone(UiWindow *uw)
 static void ask_ok(Widget *w)
 {
 	(void)w;
+	size_t n = ask_edit ? strlen(ask_edit->text) : 0;
+	if (ask_edit && ask_numeric && (!n || n > 6 || strspn(ask_edit->text, "0123456789") != n)) {
+		ui_message(_("Bluetooth Pairing"), _("The passkey is a number of up to six digits."));
+		return;
+	}
 	answer(1, ask_edit ? ask_edit->text : NULL);
 	ui_close(ask_w);
 }

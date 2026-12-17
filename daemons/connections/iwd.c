@@ -363,7 +363,8 @@ static int ask_ok(char (*v)[256], int checked, void *arg)
 {
 	(void)checked, (void)arg;
 	size_t n = strlen(v[ask_fields - 1]);
-	if (!strcmp(ask_type, "psk") && (n < 8 || n > 64)) {
+	/* (iwd's psk is WPA3's SAE too, whose passwords can be shorter: only too long a one is said wrong here) */
+	if (!strcmp(ask_type, "psk") && n > 63 && !nm_psk_valid(v[ask_fields - 1])) {
 		ui_message(_("Wireless Networks"), _("A network key is 8 to 63 characters long (or 64 hex digits)."));
 		return 1;
 	}

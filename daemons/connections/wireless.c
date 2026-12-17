@@ -97,11 +97,11 @@ static void pw_ok(Widget *w)
 {
 	(void)w;
 	size_t n = strlen(pw_edit->text);
-	if (pw_kind != 2 && (n < 8 || n > 64)) {
+	if (pw_kind == 0 && !nm_psk_valid(pw_edit->text)) {   /* (WPA3 alone, SAE, and WEP: any length) */
 		ui_message(_("Wireless Networks"), _("A network key is 8 to 63 characters long (or 64 hex digits)."));
 		return;
 	}
-	if (pw_kind == 2 && !n) {
+	if (!n) {
 		ui_message(_("Wireless Networks"), _("Type the network key."));
 		return;
 	}

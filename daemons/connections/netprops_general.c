@@ -440,7 +440,9 @@ const char *np_wifi_write(void)
 			else
 				nmc_unset(c, S, wk);
 		} else {
-			if (!ask && (kl < 8 || kl > 64))
+			if (!ask && a == 4 && !kl)   /* (WPA3's SAE: a password of any length) */
+				return _("Type the network key.");
+			if (!ask && a != 4 && !nm_psk_valid(k))
 				return _("A network key is 8 to 63 characters long (or 64 hex digits).");
 			nmc_set_u32(c, S, "psk-flags", ask ? 2 : 0);
 			if (!ask)

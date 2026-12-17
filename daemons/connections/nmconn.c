@@ -3,6 +3,7 @@
 #include "conn.h"
 
 #include <arpa/inet.h>
+#include <ctype.h>
 #include <pwd.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -901,6 +902,14 @@ void nm_prefix_mask(int prefix, char *out, size_t n)
 {
 	uint32_t m = prefix <= 0 ? 0 : prefix >= 32 ? 0xffffffffu : ~((1u << (32 - prefix)) - 1);
 	snprintf(out, n, "%u.%u.%u.%u", m >> 24, m >> 16 & 255, m >> 8 & 255, m & 255);
+}
+
+int nm_psk_valid(const char *s)
+{
+	size_t n = strlen(s), hex = 0;
+	while (hex < n && isxdigit((unsigned char)s[hex]))
+		hex++;
+	return (n >= 8 && n <= 63) || (n == 64 && hex == 64);
 }
 
 int nm_ip_valid(const char *s, int family)
