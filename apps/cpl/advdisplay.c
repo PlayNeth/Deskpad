@@ -124,7 +124,9 @@ static void fill_rows(Editor *e)
 	}
 	int n = e->nopts + e->nextra;
 	char **rows = calloc((size_t)n + 1, sizeof *rows);
-	for (int i = 0; rows && i < n; i++) {
+	if (!rows)
+		return;
+	for (int i = 0; i < n; i++) {
 		const char *name = row_name(e, i), *mine = xsettings_get(&set, e->key, name);
 		const XUsed *u = have_log ? xlog_used(xlog, e->scope, name) : NULL;
 		char now[160];
@@ -138,7 +140,7 @@ static void fill_rows(Editor *e)
 	}
 	int keep = e->list->value;
 	ui_set_items(e->list, (const char *const *)rows, n);
-	for (int i = 0; rows && i < n; i++)
+	for (int i = 0; i < n; i++)
 		free(rows[i]);
 	free(rows);
 	e->list->value = keep >= 0 && keep < n ? keep : n ? 0 : -1;
