@@ -291,7 +291,10 @@ static void write_all(int fd, const char *s)
 	}
 }
 
-static void write_items(int fd, const NmConn *c, const char *key, const char *kk, const char *vk)
+#define GIVE_MAX (2 * 64 * (1024 + 32) + 16)   /* (what put_items can write: data's and secrets' 64 each, DONE) */
+
+/* vpn.data's or vpn.secrets' items, as the auth dialog reads them, added at k; where it ends */
+static size_t put_items(char *buf, size_t k, const NmConn *c, const char *key, const char *kk, const char *vk)
 {
 	char items[64][1024];
 	int n = nmc_map(c, "vpn", key, items, 64);
@@ -300,11 +303,22 @@ static void write_items(int fd, const NmConn *c, const char *key, const char *kk
 		if (!eq)
 			continue;
 		*eq = 0;
-		const char *parts[] = {kk, "=", items[i], "\n", vk, "=", eq + 1, "\n\n"};
-		for (int k = 0; k < 8; k++)
-			write_all(fd, parts[k]);
+		int w = snprintf(buf + k, GIVE_MAX - k, "%s=%s\n%s=%s\n\n", kk, items[i], vk, eq + 1);
+		if (w > 0 && (size_t)w < GIVE_MAX - k)
+			k += (size_t)w;
 	}
 	explicit_bzero(items, sizeof items);
+	return k;
+}
+
+/* an auth dialog told to go: reaped once it has (killed if it won't) */
+static void reap(void *arg)
+{
+	pid_t pid = (pid_t)(intptr_t)arg;
+	if (waitpid(pid, NULL, WNOHANG) == 0) {
+		kill(pid, SIGKILL);
+		ui_timer(1000, reap, arg);
+	}
 }
 
 /* runs it, gives it the connection's data and secrets, and reads back what to ask (a keyfile); 0 when it did */
@@ -342,33 +356,52 @@ static int run_auth_dialog(const char *dialog, const NmConn *c, char **hints, in
 		_exit(127);
 	}
 	close(in[0]), close(o[1]);   /* (SIGPIPE's ignored: main.c) */
-	write_items(in[1], c, "data", "DATA_KEY", "DATA_VAL");
-	write_items(in[1], c, "secrets", "SECRET_KEY", "SECRET_VAL");
-	write_all(in[1], "DONE\n\n");
-	size_t len = 0;
+	char *give = malloc(GIVE_MAX);
+	size_t glen = 0, sent = 0, len = 0;
+	if (give) {
+		glen = put_items(give, 0, c, "data", "DATA_KEY", "DATA_VAL");
+		glen = put_items(give, glen, c, "secrets", "SECRET_KEY", "SECRET_VAL");
+		glen += (size_t)snprintf(give + glen, GIVE_MAX - glen, "DONE\n\n");
+	}
+	fcntl(in[1], F_SETFL, O_NONBLOCK);   /* (given as it reads: it may write first, and neither waits on the other) */
 	struct timespec t0;
 	clock_gettime(CLOCK_MONOTONIC, &t0);
 	for (;;) {   /* (it answers at once; 5 seconds at most, so a stuck one can't hang the tray) */
 		struct timespec now;
 		clock_gettime(CLOCK_MONOTONIC, &now);
 		long left = 5000 - (long)((now.tv_sec - t0.tv_sec) * 1000 + (now.tv_nsec - t0.tv_nsec) / 1000000);
-		struct pollfd p = {o[0], POLLIN, 0};
-		if (left <= 0 || poll(&p, 1, (int)left) <= 0)
+		struct pollfd p[2] = {{o[0], POLLIN, 0}, {sent < glen ? in[1] : -1, POLLOUT, 0}};
+		int k = left > 0 ? poll(p, 2, (int)left) : 0;
+		if (k < 0 && errno == EINTR)
+			continue;
+		if (k <= 0)
 			break;
+		if (p[1].revents) {
+			ssize_t w = write(in[1], give + sent, glen - sent);
+			if (w > 0)
+				sent += (size_t)w;
+			else if (w < 0 && errno != EAGAIN && errno != EINTR)
+				sent = glen;   /* (it closed its input: it has what it wanted) */
+		}
+		if (!p[0].revents)
+			continue;
 		ssize_t r = len + 1 < n ? read(o[0], out + len, n - 1 - len) : 0;
 		if (r < 0 && errno == EINTR)
 			continue;
 		if (r <= 0)
 			break;
 		len += (size_t)r;
-		/* (the old protocol waits for QUIT after printing: the keyfile's whole once it's read) */
+		/* (a dialog of the old protocol waits for QUIT once it has printed: it gets it after the 5 seconds) */
 	}
 	out[len] = 0;
+	if (give) {
+		explicit_bzero(give, GIVE_MAX);
+		free(give);
+	}
 	write_all(in[1], "QUIT\n\n");
 	close(in[1]), close(o[0]);
 	kill(pid, SIGTERM);
-	while (waitpid(pid, NULL, 0) < 0 && errno == EINTR)
-		;
+	ui_timer(1000, reap, (void *)(intptr_t)pid);   /* (a second to go; then killed) */
 	return strstr(out, "[VPN Plugin UI]") ? 0 : -1;
 }
 
