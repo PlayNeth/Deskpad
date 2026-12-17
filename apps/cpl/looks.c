@@ -387,7 +387,8 @@ static void load_families(void)
 		FcFontSetDestroy(fs);
 	FcObjectSetDestroy(os);
 	FcPatternDestroy(p);
-	qsort(families, (size_t)nfamilies, sizeof *families, by_family);
+	if (nfamilies > 1)   /* (no fonts listed: no array to sort) */
+		qsort(families, (size_t)nfamilies, sizeof *families, by_family);
 }
 
 static const int sizes[] = {7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24};
