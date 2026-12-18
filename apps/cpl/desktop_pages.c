@@ -223,7 +223,9 @@ static void draw_bg_preview(Widget *wd, Surface *s)
 		preview_pm = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)scr_w, (unsigned)scr_h,
 		                           (unsigned)DefaultDepth(dpy, DefaultScreen(dpy)));
 		preview_w = scr_w, preview_h = scr_h;
+		draw_scratch_begin();   /* (the redraw's clip is in the window's coordinates, not the pixmap's) */
 		fill(preview_pm, 0, 0, scr_w, scr_h, c);
+		draw_scratch_end();
 		Image img;
 		if (*pic && image_load(pic, &img) == 0) {
 			image_draw(dpy, preview_pm, &img, fit_c->value, 0, 0, scr_w, scr_h);

@@ -509,6 +509,7 @@ static void draw_face(Widget *wd, Surface *s)
 			XFreePixmap(dpy, p_face_pm);
 		p_face_pm = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)w, (unsigned)h,
 		                          (unsigned)DefaultDepth(dpy, DefaultScreen(dpy)));
+		draw_scratch_begin();   /* (the redraw's clip is in the window's coordinates, not these pixmaps') */
 		fill(p_face_pm, 0, 0, w, h, C_WINDOW);
 		Image img;
 		if (*p_face && image_load(p_face, &img) == 0) {
@@ -525,6 +526,7 @@ static void draw_face(Widget *wd, Surface *s)
 				surface_free(&t);
 			}
 		}
+		draw_scratch_end();
 		snprintf(p_face_drawn, sizeof p_face_drawn, "%s", p_face);
 	}
 	XCopyArea(dpy, p_face_pm, s->pm, draw_gc(), 0, 0, (unsigned)w, (unsigned)h, x, y);
