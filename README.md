@@ -16,6 +16,7 @@ Deskpad ships as a complete desktop suite: window manager, taskbar, Start menu, 
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Testing](#testing)
 - [Project layout](#project-layout)
+- [How Deskpad is made](#how-deskpad-is-made)
 - [License](#license)
 
 ---
@@ -194,6 +195,16 @@ The stress run is shut in, so random clicks can't reach your computer. It runs i
 - `arch/`: Arch Linux `PKGBUILD`
 - `tools/`: `deskpadctl`, `mediakey`, `testwin`, the stress test (`stress.sh`, `xstress`) and Python build helpers
 - `docs/`: screenshots and documentation
+
+---
+
+## How Deskpad is made
+
+Deskpad is built with AI assistance for writing a good part of the code and debugging X11 and system integration. I steer the work, review the changes and run it daily, backed by automated checks:
+
+- **Sanitizers and stress testing:** `make SANITIZE=1` (AddressSanitizer, UBSan and LeakSanitizer) and `make stress` (`tools/stress.sh`), throwing random input and misbehaving clients in a sandboxed Xephyr session.
+- **UI and visual checks:** `make glitch` (`tools/glitch.sh`) checks apps for redraw blinks, startup latency, input stalls, multi-monitor fit and slow external commands.
+- **Builds and parsers:** zero-warning fortified builds under both GCC and Clang, plus fuzzing on file, RTF and config parsers and daily desktop use.
 
 ---
 
