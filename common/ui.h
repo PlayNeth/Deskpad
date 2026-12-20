@@ -131,6 +131,7 @@ struct UiWindow {
 	XIC ic_plain, key_ic;   /* (a password's, without the input method's server; the one keys go through now) */
 	Surface buf;
 	int w, h;
+	int dialog;   /* (made as a dialog: Escape with no Cancel button closes it; a program's own window it doesn't) */
 	Widget *first, *last;
 	Widget *focus, *pressed;
 	int pressed_inside, dragging;

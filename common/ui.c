@@ -173,6 +173,7 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 		return NULL;
 	uw->w = w;
 	uw->h = h;
+	uw->dialog = dialog;
 	uw->last_item = -1;
 	Window root = RootWindow(ui_dpy, ui_scr);
 	/* (what's in the window stays where it is while it's resized, and only what's new of it is filled: without

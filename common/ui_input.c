@@ -164,6 +164,8 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 		Widget *b = find_button(uw, 1);
 		if (b)
 			click(b);
+		else if (!uw->dialog)   /* (a program's main window: Escape isn't a way to close it) */
+			;
 		else if (uw->on_close)
 			uw->on_close(uw);
 		else
