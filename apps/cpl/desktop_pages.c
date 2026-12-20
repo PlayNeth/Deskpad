@@ -221,7 +221,7 @@ static void draw_bg_preview(Widget *wd, Surface *s)
 		/* (the desktop at the screen's size, as Deskpad draws it, then shrunk) */
 		if (preview_pm)
 			XFreePixmap(dpy, preview_pm);
-		preview_pm = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)scr_w, (unsigned)scr_h,
+		preview_pm = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)dpx(scr_w), (unsigned)dpx(scr_h),
 		                           (unsigned)DefaultDepth(dpy, DefaultScreen(dpy)));
 		preview_w = scr_w, preview_h = scr_h;
 		draw_scratch_begin();   /* (the redraw's clip is in the window's coordinates, not the pixmap's) */
@@ -236,11 +236,12 @@ static void draw_bg_preview(Widget *wd, Surface *s)
 	}
 	XRenderPictFormat *fmt = XRenderFindVisualFormat(dpy, DefaultVisual(dpy, DefaultScreen(dpy)));
 	Picture src = XRenderCreatePicture(dpy, preview_pm, fmt, 0, NULL);
-	XTransform t = {{{XDoubleToFixed((double)scr_w / swid), 0, 0}, {0, XDoubleToFixed((double)scr_h / shei), 0},
+	int pw = dpw(sx, swid), ph = dpw(sy, shei);   /* (the screen's pixels, both sides) */
+	XTransform t = {{{XDoubleToFixed((double)dpx(scr_w) / pw), 0, 0}, {0, XDoubleToFixed((double)dpx(scr_h) / ph), 0},
 	                 {0, 0, XDoubleToFixed(1)}}};
 	XRenderSetPictureTransform(dpy, src, &t);
 	XRenderSetPictureFilter(dpy, src, FilterBilinear, NULL, 0);
-	XRenderComposite(dpy, PictOpSrc, src, None, s->pic, 0, 0, 0, 0, sx, sy, (unsigned)swid, (unsigned)shei);
+	XRenderComposite(dpy, PictOpSrc, src, None, s->pic, 0, 0, 0, 0, dpx(sx), dpx(sy), (unsigned)pw, (unsigned)ph);
 	XRenderFreePicture(dpy, src);
 }
 
@@ -557,7 +558,8 @@ static void draw_ss_preview(Widget *wd, Surface *s)
 	if (!preview_win) {
 		Display *dpy = ui_display();
 		XSetWindowAttributes a = {.background_pixel = BlackPixel(dpy, DefaultScreen(dpy))};
-		preview_win = XCreateWindow(dpy, wd->win->xwin, sx, sy, (unsigned)sw, (unsigned)sh, 0, CopyFromParent,
+		preview_win = XCreateWindow(dpy, wd->win->xwin, dpx(sx), dpx(sy), (unsigned)dpw(sx, sw), (unsigned)dpw(sy, sh), 0,
+		                            CopyFromParent,
 		                            InputOutput, CopyFromParent, CWBackPixel, &a);
 	}
 	preview_sync();

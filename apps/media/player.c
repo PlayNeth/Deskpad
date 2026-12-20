@@ -1518,6 +1518,7 @@ int player_main(int argc, char **argv)
 {
 	srand((unsigned)time(NULL));
 	ui_set_class("deskpad-media");
+	setenv("DESKPAD_UNSCALED", "1", 0);   /* (its pictures are the screen's pixels: not scaled, yet) */
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-media: can't open the display\n");
 		return 1;
@@ -1561,7 +1562,7 @@ int player_main(int argc, char **argv)
 		hints->flags = PMinSize;
 		hints->min_width = 380;
 		hints->min_height = MENU_H + 60 + SEEK_H + CTRL_H + STATUS_H;
-		XSetWMNormalHints(dpy, win->xwin, hints);
+		ui_set_size_hints(win, hints);
 		XFree(hints);
 	}
 	layout(win);

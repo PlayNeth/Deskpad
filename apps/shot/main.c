@@ -344,6 +344,7 @@ int main(int argc, char **argv)
 	if ((direct_save || direct_copy) && mode < 0)
 		mode = SHOT_FULL;
 	ui_set_class("deskpad-screenshot");
+	setenv("DESKPAD_UNSCALED", "1", 0);   /* (its pictures are the screen's pixels: not scaled, yet) */
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-screenshot: can't open the display\n");
 		return 1;

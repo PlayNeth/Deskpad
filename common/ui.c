@@ -74,13 +74,13 @@ void ui_screen_size(int *w, int *h)
 	Window r;
 	int x, y;
 	unsigned rw, rh, bw, depth;
-	if (XGetGeometry(ui_dpy, RootWindow(ui_dpy, ui_scr), &r, &x, &y, &rw, &rh, &bw, &depth)) {
-		*w = (int)rw;
-		*h = (int)rh;
-	} else {
-		*w = DisplayWidth(ui_dpy, ui_scr);
-		*h = DisplayHeight(ui_dpy, ui_scr);
+	if (!XGetGeometry(ui_dpy, RootWindow(ui_dpy, ui_scr), &r, &x, &y, &rw, &rh, &bw, &depth)) {
+		rw = (unsigned)DisplayWidth(ui_dpy, ui_scr);
+		rh = (unsigned)DisplayHeight(ui_dpy, ui_scr);
 	}
+	/* (in logical pixels, rounded up: a window that big covers all of the screen) */
+	*w = (int)(((long)rw * 100 + draw_pct - 1) / draw_pct);
+	*h = (int)(((long)rh * 100 + draw_pct - 1) / draw_pct);
 }
 BFont *ui_font(int b) { return b ? ui_bold : ui_plain; }
 
@@ -114,6 +114,9 @@ int ui_init(void)
 	XSetErrorHandler(x_error);
 	ui_scr = DefaultScreen(ui_dpy);
 	draw_init(ui_dpy, ui_scr);
+	/* (Accessibility Options' text size: before the fonts are opened; a program that covers the whole screen in its
+	   own pixels, the lock screen, says DESKPAD_UNSCALED) */
+	draw_set_scale(getenv("DESKPAD_UNSCALED") ? 100 : draw_scale_setting());
 	const char *ui = getenv("DESKPAD_FONT");
 	ui_plain = font_open(ui_dpy, ui && *ui ? ui : "Tahoma,Liberation Sans,DejaVu Sans:pixelsize=11");
 	ui_bold = font_open(ui_dpy, "Tahoma,Liberation Sans,DejaVu Sans:pixelsize=11:bold");
@@ -154,7 +157,7 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 	/* (what's in the window stays where it is while it's resized, and only what's new of it is filled: without
 	   that the server wipes all of it at each step, and it blinks until it's drawn again) */
 	XSetWindowAttributes wa = {.background_pixel = pixel(C_FACE), .bit_gravity = NorthWestGravity};
-	uw->xwin = XCreateWindow(ui_dpy, root, 0, 0, (unsigned)w, (unsigned)h, 0, CopyFromParent, InputOutput, CopyFromParent,
+	uw->xwin = XCreateWindow(ui_dpy, root, 0, 0, (unsigned)dpx(w), (unsigned)dpx(h), 0, CopyFromParent, InputOutput, CopyFromParent,
 	                         CWBackPixel | CWBitGravity, &wa);
 	XSelectInput(ui_dpy, uw->xwin, ExposureMask | KeyPressMask | ButtonPressMask | ButtonReleaseMask |
 	                                PointerMotionMask | StructureNotifyMask | FocusChangeMask);
@@ -189,7 +192,7 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 			hints->max_width = w;
 			hints->max_height = h;
 		}
-		XSetWMNormalHints(ui_dpy, uw->xwin, hints);
+		ui_set_size_hints(uw, hints);
 		XFree(hints);
 	}
 	if (dialog)
@@ -588,6 +591,7 @@ void ui_run(void)
 		}
 		XEvent e;
 		XNextEvent(ui_dpy, &e);
+		draw_event(&e);   /* (the screen's pixels to the program's own, from here on) */
 		if (ui_pmenu.m[0].win) {   /* a popup menu holds the pointer and the keys */
 			int consumed = fx_event(&e);
 			ui_pmenu_fx_flush(NULL);
@@ -661,7 +665,7 @@ void ui_run(void)
 		switch (e.type) {
 		case Expose:
 			if (!e.xexpose.count)
-				XCopyArea(ui_dpy, uw->buf.pm, uw->xwin, draw_gc(), 0, 0, (unsigned)uw->w, (unsigned)uw->h, 0, 0);
+				dcopy(uw->buf.pm, uw->xwin, draw_gc(), 0, 0, uw->w, uw->h, 0, 0);
 			if (!e.xexpose.count && ui_checking)
 				ui_check_window(uw);
 			break;
@@ -696,7 +700,7 @@ void ui_run(void)
 			break;
 		case MotionNotify:
 			while (XCheckTypedWindowEvent(ui_dpy, uw->xwin, MotionNotify, &e))
-				;
+				draw_event(&e);
 			ui_pointer_motion(uw, &e.xmotion);
 			if (ui_window_alive(uw))
 				ui_refresh(uw);
@@ -722,14 +726,28 @@ void ui_run(void)
 	}
 }
 
+/* size hints given in logical pixels, set in the screen's */
+void ui_set_size_hints(UiWindow *uw, XSizeHints *h)
+{
+	XSizeHints c = *h;
+	c.width = dpx(c.width), c.height = dpx(c.height);   /* (a place, x and y, is the screen's already) */
+	c.min_width = dpx(c.min_width), c.min_height = dpx(c.min_height);
+	c.max_width = dpx(c.max_width), c.max_height = dpx(c.max_height);
+	c.width_inc = dpx(c.width_inc), c.height_inc = dpx(c.height_inc);
+	c.base_width = dpx(c.base_width), c.base_height = dpx(c.base_height);
+	XSetWMNormalHints(ui_dpy, uw->xwin, &c);
+}
+
 /* draws the picture on a key colour, reads it back, and makes the key transparent: a _NET_WM_ICON */
 void ui_window_icon(UiWindow *uw, void (*draw)(Drawable d, int x, int y, int arg), int arg)
 {
 	Display *dp = draw_display();
 	const RGB key = {255, 0, 255};
 	Pixmap pm = XCreatePixmap(dp, DefaultRootWindow(dp), 32, 32, (unsigned)DefaultDepth(dp, DefaultScreen(dp)));
+	draw_unscaled();   /* (the window manager's 32 pixels, as they are) */
 	fill(pm, 0, 0, 32, 32, key);
 	draw(pm, 0, 0, arg);
+	draw_rescaled();
 	XImage *img = XGetImage(dp, pm, 0, 0, 32, 32, AllPlanes, ZPixmap);
 	XFreePixmap(dp, pm);
 	if (!img)

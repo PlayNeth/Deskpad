@@ -186,9 +186,9 @@ void graph_draw(Surface *s, int x, int y, int w, int h, const Hist *a, const His
 		}
 		XSetForeground(d, draw_gc(), pixel(col[k]));
 		if (hs->n == 1)
-			XDrawPoint(d, pm, draw_gc(), pts[0].x, pts[0].y);
+			dpoint(pm, draw_gc(), pts[0].x, pts[0].y);
 		else
-			XDrawLines(d, pm, draw_gc(), pts, hs->n, CoordModeOrigin);
+			dpoly(pm, draw_gc(), pts, hs->n, 0);
 	}
 }
 

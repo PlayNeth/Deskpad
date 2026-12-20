@@ -335,7 +335,7 @@ int main(void)
 	board->event = board_event;
 	layout_win(win);
 	ui_event_hook(hook);
-	XMoveWindow(dpy, win->xwin, (sw - win->w) / 2, sh - win->h - 60);
+	XMoveWindow(dpy, win->xwin, dpx((sw - win->w) / 2), dpx(sh - win->h - 60));
 	ui_show(win);
 	ui_run();   /* (nothing's left held down: the modifiers are only pressed around a key) */
 	return 0;

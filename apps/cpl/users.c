@@ -507,7 +507,7 @@ static void draw_face(Widget *wd, Surface *s)
 	if (!p_face_pm || strcmp(p_face_drawn, p_face)) {
 		if (p_face_pm)
 			XFreePixmap(dpy, p_face_pm);
-		p_face_pm = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)w, (unsigned)h,
+		p_face_pm = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)dpx(w), (unsigned)dpx(h),
 		                          (unsigned)DefaultDepth(dpy, DefaultScreen(dpy)));
 		draw_scratch_begin();   /* (the redraw's clip is in the window's coordinates, not these pixmaps') */
 		fill(p_face_pm, 0, 0, w, h, C_WINDOW);
@@ -522,14 +522,14 @@ static void draw_face(Widget *wd, Surface *s)
 				surface_ensure(&t, w, h);
 				fill(t.pm, 0, 0, w, h, C_WINDOW);
 				icons_draw(&t, p, (w - 48) / 2, (h - 48) / 2, 48);
-				XCopyArea(dpy, t.pm, p_face_pm, draw_gc(), 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+				dcopy(t.pm, p_face_pm, draw_gc(), 0, 0, w, h, 0, 0);
 				surface_free(&t);
 			}
 		}
 		draw_scratch_end();
 		snprintf(p_face_drawn, sizeof p_face_drawn, "%s", p_face);
 	}
-	XCopyArea(dpy, p_face_pm, s->pm, draw_gc(), 0, 0, (unsigned)w, (unsigned)h, x, y);
+	dcopy(p_face_pm, s->pm, draw_gc(), 0, 0, w, h, x, y);
 }
 
 static void fill_pics(void)

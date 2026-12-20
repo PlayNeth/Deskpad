@@ -54,12 +54,12 @@ static void draw_arrow(Drawable d, int x, int y)   /* (a shortcut's: the little 
 {
 	fill(d, x, y, 11, 11, C_WINDOW);
 	XSetForeground(desk_dpy, draw_gc(), pixel(C_TEXT));
-	XDrawRectangle(desk_dpy, d, draw_gc(), x, y, 10, 10);
-	XDrawLine(desk_dpy, d, draw_gc(), x + 3, y + 8, x + 3, y + 5);
-	XDrawLine(desk_dpy, d, draw_gc(), x + 3, y + 5, x + 4, y + 4);
-	XDrawLine(desk_dpy, d, draw_gc(), x + 4, y + 4, x + 7, y + 4);
-	XDrawLine(desk_dpy, d, draw_gc(), x + 5, y + 2, x + 7, y + 4);
-	XDrawLine(desk_dpy, d, draw_gc(), x + 5, y + 6, x + 7, y + 4);
+	drect(d, draw_gc(), x, y, 10, 10);
+	dline(d, draw_gc(), x + 3, y + 8, x + 3, y + 5);
+	dline(d, draw_gc(), x + 3, y + 5, x + 4, y + 4);
+	dline(d, draw_gc(), x + 4, y + 4, x + 7, y + 4);
+	dline(d, draw_gc(), x + 5, y + 2, x + 7, y + 4);
+	dline(d, draw_gc(), x + 5, y + 6, x + 7, y + 4);
 }
 
 static void draw_item(Surface *s, const Item *it, int dx, int dy, int ghost)
@@ -69,16 +69,16 @@ static void draw_item(Surface *s, const Item *it, int dx, int dy, int ghost)
 	Picture p = icons_lookup(it->icon, ICON);
 	if (ghost) {   /* (being dragged: translucent icon + label where it would go) */
 		if (p && desk_ghost_alpha)
-			XRenderComposite(desk_dpy, PictOpOver, p, desk_ghost_alpha, s->pic, 0, 0, 0, 0, ix, iy, ICON, ICON);
+			dcomposite(PictOpOver, p, desk_ghost_alpha, s->pic, 0, 0, 0, 0, ix, iy, ICON, ICON);
 		else {
 			Surface tmp = {0};
 			surface_ensure(&tmp, ICON, ICON);
 			fill(tmp.pm, 0, 0, ICON, ICON, C_DESKTOP);
 			file_glyph(it->glyph, tmp.pm, 0, 0, ICON);
 			if (desk_ghost_alpha)
-				XRenderComposite(desk_dpy, PictOpOver, tmp.pic, desk_ghost_alpha, s->pic, 0, 0, 0, 0, ix, iy, ICON, ICON);
+				dcomposite(PictOpOver, tmp.pic, desk_ghost_alpha, s->pic, 0, 0, 0, 0, ix, iy, ICON, ICON);
 			else
-				XCopyArea(desk_dpy, tmp.pm, s->pm, draw_gc(), 0, 0, ICON, ICON, ix, iy);
+				dcopy(tmp.pm, s->pm, draw_gc(), 0, 0, ICON, ICON, ix, iy);
 			surface_free(&tmp);
 		}
 		char lines[2][256];
@@ -104,7 +104,7 @@ static void draw_item(Surface *s, const Item *it, int dx, int dy, int ghost)
 	if (p) {
 		icons_draw(s, p, ix, iy, ICON);
 		if (lit)   /* (selected or drop target: tinted with the selection's blue, as Windows did) */
-			XRenderComposite(desk_dpy, PictOpOver, desk_tint, p, s->pic, 0, 0, 0, 0, ix, iy, ICON, ICON);
+			dcomposite(PictOpOver, desk_tint, p, s->pic, 0, 0, 0, 0, ix, iy, ICON, ICON);
 	} else
 		file_glyph(it->glyph, s->pm, ix, iy, ICON);
 	if (it->shortcut)
@@ -134,7 +134,7 @@ static void draw_item(Surface *s, const Item *it, int dx, int dy, int ghost)
 	if (focused && it->sel) {   /* (the keyboard's: dotted round the label) */
 		XSetForeground(desk_dpy, draw_gc(), pixel((RGB){255, 255, 128}));
 		XSetLineAttributes(desk_dpy, draw_gc(), 1, LineOnOffDash, CapButt, JoinMiter);
-		XDrawRectangle(desk_dpy, s->pm, draw_gc(), bx, ty, (unsigned)bw - 1, (unsigned)bh - 1);
+		drect(s->pm, draw_gc(), bx, ty, bw - 1, bh - 1);
 		XSetLineAttributes(desk_dpy, draw_gc(), 0, LineSolid, CapButt, JoinMiter);
 	}
 }
@@ -165,7 +165,7 @@ void desk_read_rootpm(void)
 void desk_draw_canvas(Widget *wd, Surface *s)
 {
 	if (desk_rootpm)
-		XCopyArea(desk_dpy, desk_rootpm, s->pm, draw_gc(), wd->x, wd->y, (unsigned)wd->w, (unsigned)wd->h, wd->x, wd->y);
+		dcopy(desk_rootpm, s->pm, draw_gc(), wd->x, wd->y, wd->w, wd->h, wd->x, wd->y);
 	else
 		fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_DESKTOP);
 	if (!desk_cfg.icons)
@@ -185,7 +185,7 @@ void desk_draw_canvas(Widget *wd, Surface *s)
 		XRenderColor fillc = {0x3000 / 2, 0x6000 / 2, 0xc000 / 2, 0x6000};
 		XRenderFillRectangle(desk_dpy, PictOpOver, s->pic, &fillc, x0, y0, (unsigned)w, (unsigned)h);
 		XSetForeground(desk_dpy, draw_gc(), pixel(C_SELECT));
-		XDrawRectangle(desk_dpy, s->pm, draw_gc(), x0, y0, (unsigned)w, (unsigned)h);
+		drect(s->pm, draw_gc(), x0, y0, w, h);
 	}
 }
 

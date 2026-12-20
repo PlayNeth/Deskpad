@@ -231,6 +231,7 @@ UiSheet *ui_sheet_of(UiWindow *uw);
 void ui_message(const char *title, const char *text);
 
 /* the window's taskbar icon, from a 32x32 drawing (draw(d, x, y, arg)) */
+void ui_set_size_hints(UiWindow *uw, XSizeHints *h);   /* (XSetWMNormalHints, its sizes logical; x, y the screen's) */
 void ui_window_icon(UiWindow *uw, void (*draw)(Drawable d, int x, int y, int arg), int arg);
 void ui_window_icon_named(UiWindow *uw, const char *name);   /* ...or the icon theme's picture of that name */
 

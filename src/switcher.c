@@ -51,6 +51,7 @@ static void switcher_draw(void)
 {
 	if (!swin || !nitems)
 		return;
+	draw_at(0, 0, wm_pct);   /* (logical pixels: the text size's) */
 	surface_ensure(&sbuf, win_w, win_h);
 	Pixmap pm = sbuf.pm;
 	fill(pm, 0, 0, win_w, win_h, C_FACE);
@@ -76,7 +77,8 @@ static void switcher_draw(void)
 		int ty = by + (TITLE_BAR_H - font_height(font_bold)) / 2 + font_ascent(font_bold);
 		font_draw_fit(font_bold, &sbuf, PAD + 6, ty, bw - 12, C_TEXT, title);
 	}
-	XCopyArea(dpy, pm, swin, draw_gc(), 0, 0, (unsigned)win_w, (unsigned)win_h, 0, 0);
+	draw_at_end();
+	XCopyArea(dpy, pm, swin, draw_gc(), 0, 0, (unsigned)wm_px(win_w), (unsigned)wm_px(win_h), 0, 0);
 	XFlush(dpy);
 }
 
@@ -125,13 +127,13 @@ void switcher_step(int dir)
 		win_h = PAD * 2 + rows * TILE + 8 + TITLE_BAR_H;
 		int mx, my, mw, mh;
 		monitor_rect(active ? monitor_of(active) : 0, &mx, &my, &mw, &mh);
-		int x = mx + (mw - win_w) / 2, y = my + (mh - win_h) / 2;
+		int x = mx + (mw - wm_px(win_w)) / 2, y = my + (mh - wm_px(win_h)) / 2;
 		XSetWindowAttributes a = {
 		    .override_redirect = True,
 		    .background_pixel = pixel(C_FACE),
 		    .event_mask = ExposureMask | ButtonPressMask,
 		};
-		swin = XCreateWindow(dpy, root, x, y, (unsigned)win_w, (unsigned)win_h, 0, CopyFromParent, InputOutput,
+		swin = XCreateWindow(dpy, root, x, y, (unsigned)wm_px(win_w), (unsigned)wm_px(win_h), 0, CopyFromParent, InputOutput,
 		                     CopyFromParent, CWOverrideRedirect | CWBackPixel | CWEventMask, &a);
 		XMapRaised(dpy, swin);
 		if (XGrabKeyboard(dpy, root, True, GrabModeAsync, GrabModeAsync, CurrentTime) != GrabSuccess) {
@@ -181,8 +183,9 @@ int switcher_handle(XEvent *e)
 		return 1;
 	}
 	if (e->type == ButtonPress && e->xbutton.window == swin) {
-		int col = (e->xbutton.x - PAD) / TILE, row = (e->xbutton.y - PAD) / TILE;
-		if (e->xbutton.x >= PAD && e->xbutton.y >= PAD && col >= 0 && col < cols && row >= 0 && row < rows) {
+		int lx = e->xbutton.x * 100 / wm_pct, ly = e->xbutton.y * 100 / wm_pct;   /* (logical) */
+		int col = (lx - PAD) / TILE, row = (ly - PAD) / TILE;
+		if (lx >= PAD && ly >= PAD && col >= 0 && col < cols && row >= 0 && row < rows) {
 			int idx = row * cols + col;
 			if (idx >= 0 && idx < nitems) {
 				sel = idx;

@@ -426,19 +426,19 @@ static int part_at(Note *n, int px, int py)
 static void outline(Drawable d, GC gc, const Note *n, int in)
 {
 	int oy = n->tail == TAIL_UP ? TAIL : 0, x = in, y = oy + in, w = n->w - 2 * in, h = n->h - 2 * in, r = RADIUS - in;
-	XFillRectangle(dpy, d, gc, x + r, y, (unsigned)(w - 2 * r), (unsigned)h);
-	XFillRectangle(dpy, d, gc, x, y + r, (unsigned)w, (unsigned)(h - 2 * r));
-	XFillArc(dpy, d, gc, x, y, (unsigned)(2 * r), (unsigned)(2 * r), 90 * 64, 90 * 64);
-	XFillArc(dpy, d, gc, x + w - 2 * r - 1, y, (unsigned)(2 * r), (unsigned)(2 * r), 0, 90 * 64);
-	XFillArc(dpy, d, gc, x, y + h - 2 * r - 1, (unsigned)(2 * r), (unsigned)(2 * r), 180 * 64, 90 * 64);
-	XFillArc(dpy, d, gc, x + w - 2 * r - 1, y + h - 2 * r - 1, (unsigned)(2 * r), (unsigned)(2 * r), 270 * 64, 90 * 64);
+	dfillrect(d, gc, x + r, y, (w - 2 * r), h);
+	dfillrect(d, gc, x, y + r, w, (h - 2 * r));
+	darc(d, gc, x, y, (unsigned)(2 * r), (unsigned)(2 * r), 90 * 64, 90 * 64, 1);
+	darc(d, gc, x + w - 2 * r - 1, y, (unsigned)(2 * r), (unsigned)(2 * r), 0, 90 * 64, 1);
+	darc(d, gc, x, y + h - 2 * r - 1, (unsigned)(2 * r), (unsigned)(2 * r), 180 * 64, 90 * 64, 1);
+	darc(d, gc, x + w - 2 * r - 1, y + h - 2 * r - 1, (unsigned)(2 * r), (unsigned)(2 * r), 270 * 64, 90 * 64, 1);
 	if (n->tail == TAIL_NONE)
 		return;
 	int bx = n->tail_x, base = n->tail == TAIL_DOWN ? n->h - 2 : TAIL + 1, dir = n->tail == TAIL_DOWN ? 1 : -1;
 	XPoint pts[3] = {{(short)(bx + in), (short)(base - dir * in)},
 	                 {(short)(bx + TAIL - in), (short)(base - dir * in)},
 	                 {(short)(bx + in), (short)(base + dir * (TAIL + 1 - 2 * in))}};
-	XFillPolygon(dpy, d, gc, pts, 3, Nonconvex, CoordModeOrigin);
+	dpoly(d, gc, pts, 3, 1);
 }
 
 static void draw_note(Note *n)
@@ -507,15 +507,15 @@ static void draw_note(Note *n)
 		font_draw_fit(font, &n->buf, x + (w - tw) / 2 + down, y + (h - lh) / 2 + font_ascent(font) + down,
 		              w - 8, C_TEXT, n->act_label[k]);
 	}
-	XCopyArea(dpy, n->buf.pm, n->win, gc, 0, 0, (unsigned)n->w, (unsigned)n->total, 0, 0);
+	dcopy(n->buf.pm, n->win, gc, 0, 0, n->w, n->total, 0, 0);
 }
 
 static void shape(Note *n)
 {
-	Pixmap m = XCreatePixmap(dpy, n->win, (unsigned)n->w, (unsigned)n->total, 1);
+	Pixmap m = XCreatePixmap(dpy, n->win, (unsigned)dpx(n->w), (unsigned)dpx(n->total), 1);
 	GC gc = XCreateGC(dpy, m, 0, NULL);
 	XSetForeground(dpy, gc, 0);
-	XFillRectangle(dpy, m, gc, 0, 0, (unsigned)n->w, (unsigned)n->total);
+	dfillrect(m, gc, 0, 0, n->w, n->total);
 	XSetForeground(dpy, gc, 1);
 	outline(m, gc, n, 0);
 	XShapeCombineMask(dpy, n->win, ShapeBounding, 0, 0, m, ShapeSet);
@@ -547,6 +547,7 @@ static int anchor(int *tip_x, int *tip_y, int *below)
 		return 0;
 	if (wa.map_state == IsViewable && wa.width > 1) {
 		XTranslateCoordinates(dpy, tray, root, 0, 0, &rx, &ry, &child);
+		rx = dlx(rx), ry = dlx(ry), wa.width = dlx(wa.width), wa.height = dlx(wa.height);   /* (the screen's: logical) */
 		*tip_x = rx + wa.width / 2;
 	} else {   /* (no icons in it: the bar it's in) */
 		if (!XQueryTree(dpy, tray, &rt, &parent, &kids, &nk))
@@ -556,6 +557,7 @@ static int anchor(int *tip_x, int *tip_y, int *below)
 		if (parent == root || !XGetWindowAttributes(dpy, parent, &wa))
 			return 0;
 		XTranslateCoordinates(dpy, parent, root, 0, 0, &rx, &ry, &child);
+		rx = dlx(rx), ry = dlx(ry), wa.width = dlx(wa.width), wa.height = dlx(wa.height);
 		*tip_x = rx + wa.width - 40;
 	}
 	top = ry, bottom = ry + wa.height;
@@ -621,12 +623,12 @@ static void relayout(void)
 			a.save_under = True;
 			a.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | EnterWindowMask | LeaveWindowMask |
 			               PointerMotionMask;
-			x->win = XCreateWindow(dpy, root, xx, y, (unsigned)x->w, (unsigned)x->total, 0, CopyFromParent,
+			x->win = XCreateWindow(dpy, root, dpx(xx), dpx(y), (unsigned)dpx(x->w), (unsigned)dpx(x->total), 0, CopyFromParent,
 			                       InputOutput, CopyFromParent, CWOverrideRedirect | CWSaveUnder | CWEventMask, &a);
 			XClassHint ch = {"deskpad-notify", "deskpad-notify"};
 			XSetClassHint(dpy, x->win, &ch);
 		} else
-			XMoveResizeWindow(dpy, x->win, xx, y, (unsigned)x->w, (unsigned)x->total);
+			XMoveResizeWindow(dpy, x->win, dpx(xx), dpx(y), (unsigned)dpx(x->w), (unsigned)dpx(x->total));
 		shape(x);
 		draw_note(x);
 		XMapRaised(dpy, x->win);
@@ -1005,7 +1007,7 @@ static int hook(XEvent *e)
 	switch (e->type) {
 	case Expose:
 		if (e->xexpose.count == 0 && n->buf.pm)
-			XCopyArea(dpy, n->buf.pm, n->win, draw_gc(), 0, 0, (unsigned)n->w, (unsigned)n->total, 0, 0);
+			dcopy(n->buf.pm, n->win, draw_gc(), 0, 0, n->w, n->total, 0, 0);
 		break;
 	case EnterNotify:   /* (it stays while the pointer's on it) */
 		n->hover = 1;

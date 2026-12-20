@@ -221,7 +221,7 @@ static void tint_icon(Widget *wd, Surface *s, int i, int x, int y, int size)
 	XRenderColor c = {(unsigned short)(C_SELECT.r * 257 / 2), (unsigned short)(C_SELECT.g * 257 / 2),
 	                  (unsigned short)(C_SELECT.b * 257 / 2), 0x8000};   /* (premultiplied) */
 	Picture veil = XRenderCreateSolidFill(ui_dpy, &c);
-	XRenderComposite(ui_dpy, PictOpOver, veil, p, s->pic, 0, 0, 0, 0, x, y, (unsigned)size, (unsigned)size);
+	dcomposite(PictOpOver, veil, p, s->pic, 0, 0, 0, 0, x, y, size, size);
 	XRenderFreePicture(ui_dpy, veil);
 }
 
@@ -237,7 +237,7 @@ static void ghost(Pixmap pm, int x, int y, int size)
 		XFreePixmap(ui_dpy, st);
 	}
 	XSetTSOrigin(ui_dpy, ghost_gc, x, y);
-	XFillRectangle(ui_dpy, pm, ghost_gc, x, y, (unsigned)size, (unsigned)size);
+	dfillrect(pm, ghost_gc, x, y, size, size);
 }
 
 static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
@@ -345,7 +345,7 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 			int bx = x + 3, by = y + (ch - 9) / 2;
 			fill(pm, bx, by, 9, 9, C_WINDOW);
 			XSetForeground(ui_dpy, draw_gc(), pixel(C_SHADOW));
-			XDrawRectangle(ui_dpy, pm, draw_gc(), bx, by, 8, 8);
+			drect(pm, draw_gc(), bx, by, 8, 8);
 			line(pm, bx + 2, by + 4, bx + 6, by + 4, C_TEXT);
 			if (wd->expand[i] == 1)
 				line(pm, bx + 4, by + 2, bx + 4, by + 6, C_TEXT);
@@ -427,7 +427,7 @@ static void draw_band(const Widget *wd, Surface *s, const Lay *L)
 	XSetForeground(ui_dpy, gc, pixel(C_TEXT));
 	XSetLineAttributes(ui_dpy, gc, 1, LineOnOffDash, CapButt, JoinMiter);
 	XSetDashes(ui_dpy, gc, 0, "\1\1", 2);
-	XDrawRectangle(ui_dpy, s->pm, gc, x0, y0, (unsigned)(x1 - x0), (unsigned)(y1 - y0));
+	drect(s->pm, gc, x0, y0, (x1 - x0), (y1 - y0));
 	XSetLineAttributes(ui_dpy, gc, 0, LineSolid, CapButt, JoinMiter);
 }
 

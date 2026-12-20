@@ -13,9 +13,9 @@ static void poly(Drawable d, const XPoint *pt, int n, RGB in, RGB edge)
 {
 	Display *dp = draw_display();
 	XSetForeground(dp, draw_gc(), pixel(in));
-	XFillPolygon(dp, d, draw_gc(), (XPoint *)pt, n, Nonconvex, CoordModeOrigin);
+	dpoly(d, draw_gc(), (XPoint *)pt, n, 1);
 	XSetForeground(dp, draw_gc(), pixel(edge));
-	XDrawLines(dp, d, draw_gc(), (XPoint *)pt, n, CoordModeOrigin);
+	dpoly(d, draw_gc(), (XPoint *)pt, n, 0);
 }
 
 static void thick(Drawable d, int x1, int y1, int x2, int y2, int w, RGB c)
@@ -23,7 +23,7 @@ static void thick(Drawable d, int x1, int y1, int x2, int y2, int w, RGB c)
 	Display *dp = draw_display();
 	XSetForeground(dp, draw_gc(), pixel(c));
 	XSetLineAttributes(dp, draw_gc(), (unsigned)w, LineSolid, CapRound, JoinRound);
-	XDrawLine(dp, d, draw_gc(), x1, y1, x2, y2);
+	dline(d, draw_gc(), x1, y1, x2, y2);
 	XSetLineAttributes(dp, draw_gc(), 0, LineSolid, CapButt, JoinMiter);
 }
 
@@ -31,7 +31,7 @@ static void frame(Drawable d, int x, int y, int w, int h, RGB c)
 {
 	Display *dp = draw_display();
 	XSetForeground(dp, draw_gc(), pixel(c));
-	XDrawRectangle(dp, d, draw_gc(), x, y, (unsigned)w - 1, (unsigned)h - 1);
+	drect(d, draw_gc(), x, y, w - 1, h - 1);
 }
 
 void band_glyph(int i, Drawable d, int x, int y, int on)
@@ -65,8 +65,8 @@ void band_glyph(int i, Drawable d, int x, int y, int on)
 		line(d, x + 13, y + 3, x + 5, y + 13, on ? dark : gedge);
 		XSetForeground(draw_display(), draw_gc(), pixel(on ? blue : gedge));
 		XSetLineAttributes(draw_display(), draw_gc(), 2, LineSolid, CapButt, JoinMiter);
-		XDrawArc(draw_display(), d, draw_gc(), x + 3, y + 13, 5, 5, 0, 360 * 64);
-		XDrawArc(draw_display(), d, draw_gc(), x + 12, y + 13, 5, 5, 0, 360 * 64);
+		darc(d, draw_gc(), x + 3, y + 13, 5, 5, 0, 360 * 64, 0);
+		darc(d, draw_gc(), x + 12, y + 13, 5, 5, 0, 360 * 64, 0);
 		XSetLineAttributes(draw_display(), draw_gc(), 0, LineSolid, CapButt, JoinMiter);
 		break;
 	case BAND_COPY:    /* two pages */
@@ -171,13 +171,13 @@ void nav_usage(Drawable d, int x, int y, int w, double used, int sel)
 	fill(d, x, y, w, 5, (RGB){0xe6, 0xe3, 0xdc});
 	fill(d, x + 1, y + 1, (int)(used * (w - 2) + 0.5), 3, used > 0.9 ? (RGB){0xb8, 0x32, 0x2a} : (RGB){0x3a, 0x6e, 0xa5});
 	XSetForeground(draw_display(), draw_gc(), pixel(sel ? C_SELTEXT : (RGB){0xa0, 0xa0, 0xa0}));
-	XDrawRectangle(draw_display(), d, draw_gc(), x, y, (unsigned)w - 1, 4);
+	drect(d, draw_gc(), x, y, w - 1, 4);
 }
 
 void nav_hover(Drawable d, int x, int y, int w, int h)
 {
 	XSetForeground(draw_display(), draw_gc(), pixel(lit_edge));
-	XDrawRectangle(draw_display(), d, draw_gc(), x, y, (unsigned)w - 1, (unsigned)h - 1);
+	drect(d, draw_gc(), x, y, w - 1, h - 1);
 }
 
 static int tab_w(int k, int which)

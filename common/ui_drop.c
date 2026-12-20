@@ -31,7 +31,7 @@ void ui_drop_draw(void)
 	fill(pm, 0, ui_drop.h - 1, ui_drop.w, 1, C_TEXT);
 	fill(pm, 0, 0, 1, ui_drop.h, C_TEXT);
 	fill(pm, ui_drop.w - 1, 0, 1, ui_drop.h, C_TEXT);
-	XCopyArea(ui_dpy, pm, ui_drop.win, draw_gc(), 0, 0, (unsigned)ui_drop.w, (unsigned)ui_drop.h, 0, 0);
+	dcopy(pm, ui_drop.win, draw_gc(), 0, 0, ui_drop.w, ui_drop.h, 0, 0);
 }
 
 static void drop_repeat(void *arg);
@@ -57,7 +57,9 @@ void ui_drop_open(Widget *wd)
 		return;
 	Window child;
 	int rx, ry;
-	XTranslateCoordinates(ui_dpy, wd->win->xwin, RootWindow(ui_dpy, ui_scr), wd->x, wd->y + wd->h, &rx, &ry, &child);
+	XTranslateCoordinates(ui_dpy, wd->win->xwin, RootWindow(ui_dpy, ui_scr), dpx(wd->x), dpx(wd->y + wd->h), &rx, &ry,
+	                      &child);
+	rx = dlx(rx), ry = dlx(ry);
 	ui_drop.owner = wd;
 	ui_drop.rows = wd->nitems < 12 ? wd->nitems : 12;
 	ui_drop.w = wd->w;
@@ -77,8 +79,8 @@ void ui_drop_open(Widget *wd)
 	a.override_redirect = True;
 	a.save_under = True;
 	a.event_mask = ExposureMask;
-	ui_drop.win = XCreateWindow(ui_dpy, RootWindow(ui_dpy, ui_scr), ui_drop.x, ui_drop.y, (unsigned)ui_drop.w,
-	                            (unsigned)ui_drop.h, 0, CopyFromParent, InputOutput, CopyFromParent,
+	ui_drop.win = XCreateWindow(ui_dpy, RootWindow(ui_dpy, ui_scr), dpx(ui_drop.x), dpx(ui_drop.y),
+	                            (unsigned)dpx(ui_drop.w), (unsigned)dpx(ui_drop.h), 0, CopyFromParent, InputOutput, CopyFromParent,
 	                            CWOverrideRedirect | CWSaveUnder | CWEventMask, &a);
 	XMapRaised(ui_dpy, ui_drop.win);
 	XGrabPointer(ui_dpy, ui_drop.win, False, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,

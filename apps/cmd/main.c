@@ -192,7 +192,7 @@ static void size_hints(void)
 	h->width_inc = cw, h->height_inc = ch;
 	h->base_width = 2 * PAD + UI_SCROLL_W, h->base_height = 2 * PAD;
 	h->min_width = h->base_width + 20 * cw, h->min_height = h->base_height + 4 * ch;
-	XSetWMNormalHints(ui_display(), win->xwin, h);
+	ui_set_size_hints(win, h);
 	XFree(h);
 }
 
@@ -919,7 +919,7 @@ static void resized(UiWindow *uw)
 
 static void resize_window(int cols, int rows)
 {
-	XResizeWindow(ui_display(), win->xwin, (unsigned)(cols * cw + 2 * PAD + UI_SCROLL_W), (unsigned)(rows * ch + 2 * PAD));
+	XResizeWindow(ui_display(), win->xwin, (unsigned)dpx(cols * cw + 2 * PAD + UI_SCROLL_W), (unsigned)dpx(rows * ch + 2 * PAD));
 }
 
 /* ----- Properties: the font, the size of the window, the colours ----- */

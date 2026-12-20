@@ -1442,6 +1442,7 @@ int main(int argc, char **argv)
 {
 	signal(SIGPIPE, SIG_IGN);
 	ui_set_class("deskpad-paint");
+	setenv("DESKPAD_UNSCALED", "1", 0);   /* (its pictures are the screen's pixels: not scaled, yet) */
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-paint: can't open the display\n");
 		return 1;

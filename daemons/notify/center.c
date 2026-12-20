@@ -218,13 +218,13 @@ static void tray_draw(void)
 	RGB body = unread ? (RGB){255, 255, 225} : C_WINDOW;
 	fill(d, 1, 2, 14, 9, body);
 	XSetForeground(dpy, gc, pixel(C_DKSHADOW));
-	XDrawRectangle(dpy, d, gc, 1, 2, 13, 9);
+	drect(d, gc, 1, 2, 13, 9);
 	XPoint tail[] = {{4, 11}, {4, 14}, {8, 11}};
 	XSetForeground(dpy, gc, pixel(body));
-	XFillPolygon(dpy, d, gc, tail, 3, Convex, CoordModeOrigin);
+	dpoly(d, gc, tail, 3, 1);
 	XSetForeground(dpy, gc, pixel(C_DKSHADOW));
-	XDrawLine(dpy, d, gc, 4, 11, 4, 14);
-	XDrawLine(dpy, d, gc, 4, 14, 7, 11);
+	dline(d, gc, 4, 11, 4, 14);
+	dline(d, gc, 4, 14, 7, 11);
 	if (unread) {   /* (how many: up to 9, then "+") */
 		char t[4];
 		snprintf(t, sizeof t, "%s", unread > 9 ? "+" : (char[]){(char)('0' + unread), 0});
@@ -232,13 +232,13 @@ static void tray_draw(void)
 		font_draw(f, &tbuf, 8 - font_width(f, t, -1) / 2, 7 - font_height(f) / 2 + font_ascent(f), C_TEXT, t, -1);
 	} else if (dnd) {   /* (Do Not Disturb: a moon in it) */
 		XSetForeground(dpy, gc, pixel(C_TEXT));
-		XFillArc(dpy, d, gc, 5, 3, 7, 7, 0, 360 * 64);
+		darc(d, gc, 5, 3, 7, 7, 0, 360 * 64, 1);
 		XSetForeground(dpy, gc, pixel(C_WINDOW));
-		XFillArc(dpy, d, gc, 7, 2, 7, 7, 0, 360 * 64);
+		darc(d, gc, 7, 2, 7, 7, 0, 360 * 64, 1);
 	} else
 		for (int i = 0; i < 3; i++)   /* (lines of writing) */
 			line(d, 4, 5 + i * 2, 11 - (i == 2) * 3, 5 + i * 2, C_SHADOW);
-	XCopyArea(dpy, d, tray_win, gc, 0, 0, ICON, ICON, 0, 0);
+	dcopy(d, tray_win, gc, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
 }
 
 static void dock(void)
@@ -611,7 +611,7 @@ static void panel_draw(void)
 		if (y + ch >= ly && y < ly + list_h) {
 			fill(d, cx, y, cwid, ch, i == hover_card ? (RGB){255, 255, 225} : C_WINDOW);
 			XSetForeground(dpy, draw_gc(), pixel(C_SHADOW));
-			XDrawRectangle(dpy, d, draw_gc(), cx, y, (unsigned)cwid - 1, (unsigned)ch - 1);
+			drect(d, draw_gc(), cx, y, cwid - 1, ch - 1);
 			Picture p = *h->icon ? icons_lookup(h->icon, 32) : 0;
 			if (!p)
 				p = icons_lookup("dialog-information", 32);
@@ -676,7 +676,7 @@ static void panel_draw(void)
 			icons_draw(&pbuf, p, PAD, by + 2, 16);
 		else {
 			XSetForeground(dpy, draw_gc(), pixel((RGB){230, 180, 0}));
-			XFillArc(dpy, d, draw_gc(), PAD + 3, by + 5, 10, 10, 0, 360 * 64);
+			darc(d, draw_gc(), PAD + 3, by + 5, 10, 10, 0, 360 * 64, 1);
 		}
 		fill(d, bx, by + 9, bw, 4, C_WINDOW);
 		bevel(d, bx, by + 8, bw, 6, BEVEL_SUNKEN);
@@ -684,7 +684,7 @@ static void panel_draw(void)
 		fill(d, kx, by, 11, 22, C_FACE);
 		bevel(d, kx, by, 11, 22, BEVEL_RAISED);
 	}
-	XCopyArea(dpy, d, panel, draw_gc(), 0, 0, (unsigned)pw, (unsigned)ph, 0, 0);
+	dcopy(d, panel, draw_gc(), 0, 0, pw, ph, 0, 0);
 }
 
 /* the work area's bottom (the taskbar's top), and right */
@@ -700,7 +700,7 @@ static void work_area(int *right, int *bottom)
 	if (XGetWindowProperty(dpy, root, a_workarea, 0, 4, False, XA_CARDINAL, &type, &fmt, &n, &after, &data) == Success &&
 	    data && fmt == 32 && n >= 4) {
 		long *v = (long *)data;
-		*right = (int)(v[0] + v[2]), *bottom = (int)(v[1] + v[3]);
+		*right = dlx((int)(v[0] + v[2])), *bottom = dlx((int)(v[1] + v[3]));
 	}
 	if (data)
 		XFree(data);
@@ -719,7 +719,7 @@ static void panel_open(void)
 	XSetWindowAttributes a = {0};
 	a.override_redirect = True;
 	a.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask | KeyPressMask;
-	panel = XCreateWindow(dpy, root, px, py, (unsigned)pw, (unsigned)ph, 0, CopyFromParent, InputOutput, CopyFromParent,
+	panel = XCreateWindow(dpy, root, dpx(px), dpx(py), (unsigned)dpx(pw), (unsigned)dpx(ph), 0, CopyFromParent, InputOutput, CopyFromParent,
 	                      CWOverrideRedirect | CWEventMask, &a);
 	XClassHint ch = {"deskpad-actioncenter", "Deskpad"};
 	XSetClassHint(dpy, panel, &ch);
@@ -948,7 +948,7 @@ void center_start(int (*invoke)(uint32_t id))
 	XSetWindowAttributes a = {0};
 	a.background_pixel = pixel(C_FACE);
 	a.event_mask = ExposureMask | ButtonPressMask;
-	tray_win = XCreateWindow(dpy, root, 0, 0, ICON, ICON, 0, CopyFromParent, InputOutput, CopyFromParent,
+	tray_win = XCreateWindow(dpy, root, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, CopyFromParent, InputOutput, CopyFromParent,
 	                         CWBackPixel | CWEventMask, &a);
 	long info[2] = {0, 1};   /* (XEmbed version 0, mapped) */
 	XChangeProperty(dpy, tray_win, a_xembed_info, a_xembed_info, 32, PropModeReplace, (unsigned char *)info, 2);

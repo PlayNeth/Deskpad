@@ -56,16 +56,18 @@ static void draw_sub_bars(void)
 		SubBar *sb = &tb_sub_bars[s];
 		if (!sb->w)
 			continue;
-		surface_ensure(&sb->buf, sb->bw, sb->bh);
+		draw_at(0, 0, wm_pct);   /* (drawn in logical pixels: the text size's) */
+		int lbw = wm_lg(sb->bw), lbh = wm_lg(sb->bh);
+		surface_ensure(&sb->buf, lbw, lbh);
 		Pixmap pm = sb->buf.pm;
-		fill(pm, 0, 0, sb->bw, sb->bh, C_FACE);
-		line(pm, 0, 0, sb->bw - 1, 0, C_LIGHT);
-		line(pm, 0, 1, sb->bw - 1, 1, C_HILIGHT);
+		fill(pm, 0, 0, lbw, lbh, C_FACE);
+		line(pm, 0, 0, lbw - 1, 0, C_LIGHT);
+		line(pm, 0, 1, lbw - 1, 1, C_HILIGHT);
 		int n = 0;
 		for (Client *c = clients; c; c = c->next)
 			if (client_on_desktop(c, cur_desktop) && monitor_of(c) == sb->mon)
 				n++;
-		int x = 4, avail = sb->bw - 8, bw = n ? avail / n : 0;
+		int x = 4, avail = lbw - 8, bw = n ? avail / n : 0;
 		if (bw > TASK_MAX_W)
 			bw = TASK_MAX_W;
 		sb->nt = 0;
@@ -93,13 +95,15 @@ static void draw_sub_bars(void)
 			sb->nt++;
 			x += bw;
 		}
+		draw_at_end();
 		XCopyArea(dpy, pm, sb->w, draw_gc(), 0, 0, (unsigned)sb->bw, (unsigned)sb->bh, 0, 0);
 	}
 }
 
 static void draw_vertical(void)
 {
-	int bw = TASKBAR_SIDE_W, bh = sh;
+	draw_at(0, 0, wm_pct);   /* (drawn in logical pixels: the text size's) */
+	int bw = L_TASKBAR_SIDE_W, bh = wm_lg(sh);
 	surface_ensure(&tb_buf, bw, bh);
 	Pixmap pm = tb_buf.pm;
 	fill(pm, 0, 0, bw, bh, C_FACE);
@@ -178,9 +182,12 @@ static void draw_vertical(void)
 		tb_ntasks++;
 		y += TASK_H + 3;
 	}
-	XCopyArea(dpy, pm, tb_bar, draw_gc(), 0, 0, (unsigned)bw, (unsigned)bh, 0, 0);
+	draw_at_end();
+	XCopyArea(dpy, pm, tb_bar, draw_gc(), 0, 0, (unsigned)TASKBAR_SIDE_W, (unsigned)sh, 0, 0);
 	draw_sub_bars();
 }
+
+static void draw_horizontal(int lsw);
 
 void taskbar_draw(void)
 {
@@ -199,15 +206,24 @@ void taskbar_draw(void)
 		draw_vertical();
 		return;
 	}
-	surface_ensure(&tb_buf, sw, TASKBAR_H);
+	draw_at(0, 0, wm_pct);   /* (drawn in logical pixels: the text size's) */
+	draw_horizontal(wm_lg(sw));
+	draw_at_end();
+	XCopyArea(dpy, tb_buf.pm, tb_bar, draw_gc(), 0, 0, (unsigned)sw, (unsigned)TASKBAR_H, 0, 0);
+	draw_sub_bars();
+}
+
+static void draw_horizontal(int lsw)
+{
+	surface_ensure(&tb_buf, lsw, L_TASKBAR_H);
 	Pixmap pm = tb_buf.pm;
-	fill(pm, 0, 0, sw, TASKBAR_H, C_FACE);
+	fill(pm, 0, 0, lsw, L_TASKBAR_H, C_FACE);
 	if (settings.tb_edge == EDGE_TOP) {
-		line(pm, 0, TASKBAR_H - 2, sw - 1, TASKBAR_H - 2, C_SHADOW);
-		line(pm, 0, TASKBAR_H - 1, sw - 1, TASKBAR_H - 1, C_DKSHADOW);
+		line(pm, 0, L_TASKBAR_H - 2, lsw - 1, L_TASKBAR_H - 2, C_SHADOW);
+		line(pm, 0, L_TASKBAR_H - 1, lsw - 1, L_TASKBAR_H - 1, C_DKSHADOW);
 	} else {
-		line(pm, 0, 0, sw - 1, 0, C_LIGHT);
-		line(pm, 0, 1, sw - 1, 1, C_HILIGHT);
+		line(pm, 0, 0, lsw - 1, 0, C_LIGHT);
+		line(pm, 0, 1, lsw - 1, 1, C_HILIGHT);
 	}
 	int by = settings.tb_edge == EDGE_TOP ? 2 : TOP_PAD;
 
@@ -224,7 +240,7 @@ void taskbar_draw(void)
 	int clock_w = settings.show_clock ? font_width(font, clk, -1) + 22 : 0, icons_w = tray_width();
 	int tail_w = tray_tail_width() ? tray_tail_width() + (clock_w ? 4 : 8) : 0;
 	int area_w = clock_w + tail_w + (icons_w ? icons_w + (clock_w ? 4 : 8) : 0);
-	int right = sw - DESK_W - 2;   /* (the show desktop button takes the far right) */
+	int right = lsw - DESK_W - 2;   /* (the show desktop button takes the far right) */
 	int area_x = right - area_w, clock_r = right - tail_w;
 	tb_area_right = right;
 	tb_clock_x0 = clock_w ? clock_r - clock_w : -1, tb_clock_x1 = clock_r;
@@ -261,7 +277,7 @@ void taskbar_draw(void)
 	}
 
 	/* show desktop: a narrow button against the right edge, split from the clock by an etched line */
-	int dx = sw - DESK_W;
+	int dx = lsw - DESK_W;
 	line(pm, dx - 1, by, dx - 1, by + TASK_H - 1, C_SHADOW);
 	line(pm, dx, by, dx, by + TASK_H - 1, C_HILIGHT);
 	if (tb_desk_pressed && tb_desk_hover)
@@ -273,8 +289,6 @@ void taskbar_draw(void)
 	if (settings.modern) {   /* a button per program, pinned ones first */
 		tb_ntasks = 0;
 		tb_draw_groups(pm, 2 + START_W + 8, tasks_end, by);
-		XCopyArea(dpy, pm, tb_bar, draw_gc(), 0, 0, (unsigned)sw, TASKBAR_H, 0, 0);
-		draw_sub_bars();
 		return;
 	}
 
@@ -333,6 +347,4 @@ void taskbar_draw(void)
 		tb_ntasks++;
 		x += bw;
 	}
-	XCopyArea(dpy, pm, tb_bar, draw_gc(), 0, 0, (unsigned)sw, TASKBAR_H, 0, 0);
-	draw_sub_bars();
 }

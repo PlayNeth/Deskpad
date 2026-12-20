@@ -1,5 +1,6 @@
 /* Pictures from files: see image.h. */
 #include "image.h"
+#include "draw.h"
 
 #include <X11/extensions/Xrender.h>
 #include <stdio.h>   /* (before jpeglib.h, which needs FILE) */
@@ -165,6 +166,8 @@ void image_draw(Display *dpy, Drawable d, const Image *img, int fit, int x, int 
 {
 	if (!img->px || w < 1 || h < 1)
 		return;
+	w = dpw(x, w), h = dpw(y, h), x = dpX(x), y = dpY(y);   /* (the place, in the screen's pixels; the picture's
+	                                                           own pixels stay its own: centred or tiled, as is) */
 	XRenderPictFormat *argb = XRenderFindStandardFormat(dpy, PictStandardARGB32),
 	                  *dfmt = XRenderFindVisualFormat(dpy, DefaultVisual(dpy, DefaultScreen(dpy)));
 	if (!argb || !dfmt)

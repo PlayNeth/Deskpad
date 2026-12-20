@@ -773,6 +773,7 @@ int main(int argc, char **argv)
 		      : !strcmp(argv[i], "--pause") ? CMD_PAUSE : cmd;
 	signal(SIGPIPE, SIG_IGN);
 	ui_set_class("deskpad-screenrec");
+	setenv("DESKPAD_UNSCALED", "1", 0);   /* (its pictures are the screen's pixels: not scaled, yet) */
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-screenrec: can't open the display\n");
 		return 1;

@@ -214,6 +214,7 @@ int main(void)
 {
 	signal(SIGPIPE, SIG_IGN);
 	ui_set_class("deskpad-magnifier");
+	setenv("DESKPAD_UNSCALED", "1", 0);   /* (its pictures are the screen's pixels: not scaled, yet) */
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-magnifier: can't open the display\n");
 		return 1;

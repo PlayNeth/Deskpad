@@ -819,6 +819,7 @@ int main(int argc, char **argv)
 	if (!preview_id)
 		watch_over(&saver_name);
 	ui_set_class("deskpad-lock");
+	setenv("DESKPAD_UNSCALED", "1", 1);   /* (its screen savers and background are the screen's pixels: not scaled) */
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-lock: can't open the display\n");
 		return 1;

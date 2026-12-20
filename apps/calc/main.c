@@ -339,10 +339,10 @@ static void set_view(int s)
 		hints->flags = PMinSize | PMaxSize;
 		hints->min_width = hints->max_width = w;
 		hints->min_height = hints->max_height = h;
-		XSetWMNormalHints(d, win->xwin, hints);
+		ui_set_size_hints(win, hints);
 		XFree(hints);
 	}
-	XResizeWindow(d, win->xwin, (unsigned)w, (unsigned)h);
+	XResizeWindow(d, win->xwin, (unsigned)dpx(w), (unsigned)dpx(h));
 	win->w = w, win->h = h;
 	refresh();
 }

@@ -820,6 +820,7 @@ int main(void)
 	signal(SIGPIPE, SIG_IGN);
 	fake = getenv("DESKPAD_CAMERA_FAKE") != NULL;
 	ui_set_class("deskpad-camera");
+	setenv("DESKPAD_UNSCALED", "1", 0);   /* (its pictures are the screen's pixels: not scaled, yet) */
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-camera: can't open the display\n");
 		return 1;

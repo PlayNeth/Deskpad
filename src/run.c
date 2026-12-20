@@ -161,7 +161,7 @@ static void draw_field(void)
 		font_draw(font, &field, 2 - scroll, base, C_TEXT, text, len);
 		fill(field.pm, 2 + cx - scroll, 1, 1, fh - 2, C_TEXT);   /* the caret */
 	}
-	XCopyArea(dpy, field.pm, buf.pm, draw_gc(), 0, 0, (unsigned)fw, (unsigned)fh, FIELD_X + 2, FIELD_Y + 2);
+	dcopy(field.pm, buf.pm, draw_gc(), 0, 0, fw, fh, FIELD_X + 2, FIELD_Y + 2);
 }
 
 static void button(int b, const char *label, int is_default, int disabled)
@@ -193,6 +193,7 @@ static void draw(void)
 {
 	if (!win)
 		return;
+	draw_at(0, 0, wm_pct);   /* (logical pixels: the text size's) */
 	surface_ensure(&buf, W, H);
 	fill(buf.pm, 0, 0, W, H, C_FACE);
 	icon(buf.pm, 12, 14);
@@ -204,7 +205,8 @@ static void draw(void)
 	button(B_OK, _("OK"), 1, 0);
 	button(B_CANCEL, _("Cancel"), 0, 0);
 	button(B_BROWSE, _("Browse..."), 0, 0);
-	XCopyArea(dpy, buf.pm, win, draw_gc(), 0, 0, W, H, 0, 0);
+	draw_at_end();
+	XCopyArea(dpy, buf.pm, win, draw_gc(), 0, 0, (unsigned)wm_px(W), (unsigned)wm_px(H), 0, 0);
 }
 
 static int browse_fd = -1;
@@ -386,8 +388,8 @@ void run_open(void)
 	all_selected = 1;   /* (the last command, selected: Enter runs it again, typing replaces it) */
 	hpos = nhistory ? 0 : -1;
 	/* bottom left, just above Start, as in Windows */
-	int x = BORDER + 4, y = sh - TASKBAR_H - 4 - BORDER - H;
-	win = XCreateSimpleWindow(dpy, root, x, y, W, H, 0, 0, pixel(C_FACE));
+	int x = BORDER + 4, y = sh - TASKBAR_H - 4 - BORDER - wm_px(H);
+	win = XCreateSimpleWindow(dpy, root, x, y, (unsigned)wm_px(W), (unsigned)wm_px(H), 0, 0, pixel(C_FACE));
 	const char *title = _("Run");
 	XStoreName(dpy, win, title);
 	XChangeProperty(dpy, win, atoms[NET_WM_NAME], atoms[UTF8_STRING], 8, PropModeReplace, (const unsigned char *)title,
@@ -400,8 +402,8 @@ void run_open(void)
 	if (hints) {
 		hints->flags = PPosition | USPosition | PMinSize | PMaxSize;
 		hints->x = x, hints->y = y;
-		hints->min_width = hints->max_width = W;
-		hints->min_height = hints->max_height = H;
+		hints->min_width = hints->max_width = wm_px(W);
+		hints->min_height = hints->max_height = wm_px(H);
 		XSetWMNormalHints(dpy, win, hints);
 		XFree(hints);
 	}
@@ -562,7 +564,7 @@ int run_handle(XEvent *e)
 			return 0;   /* the first click on it while it's in the background only brings it forward */
 		if (e->xbutton.button != Button1)
 			return 1;
-		int x = e->xbutton.x, y = e->xbutton.y;
+		int x = e->xbutton.x * 100 / wm_pct, y = e->xbutton.y * 100 / wm_pct;   /* (logical) */
 		pressed = btn_at(x, y);
 		pressed_inside = pressed != B_NONE;
 		if (x >= FIELD_X && x < FIELD_X + FIELD_W && y >= FIELD_Y && y < FIELD_Y + FIELD_H) {
@@ -576,7 +578,7 @@ int run_handle(XEvent *e)
 		if (e->xmotion.window != win)
 			return 0;
 		if (pressed) {
-			int in = btn_at(e->xmotion.x, e->xmotion.y) == pressed;
+			int in = btn_at(e->xmotion.x * 100 / wm_pct, e->xmotion.y * 100 / wm_pct) == pressed;
 			if (in != pressed_inside) {
 				pressed_inside = in;
 				draw();

@@ -556,10 +556,10 @@ static void layout(void)
 		hints->flags = PMinSize | PMaxSize;
 		hints->min_width = hints->max_width = W;
 		hints->min_height = hints->max_height = H;
-		XSetWMNormalHints(ui_display(), win->xwin, hints);
+		ui_set_size_hints(win, hints);
 		XFree(hints);
 	}
-	XResizeWindow(ui_display(), win->xwin, (unsigned)W, (unsigned)H);
+	XResizeWindow(ui_display(), win->xwin, (unsigned)dpx(W), (unsigned)dpx(H));
 	win->w = W, win->h = H;
 	ui_redraw(win);
 }

@@ -431,7 +431,7 @@ static void draw_lock(Drawable d, int x, int y)
 	Display *dpy = ui_display();
 	const RGB gold = {230, 190, 40};
 	XSetForeground(dpy, gc, pixel(C_TEXT));
-	XDrawArc(dpy, d, gc, x + 1, y, 4, 6, 0, 180 * 64);
+	darc(d, gc, x + 1, y, 4, 6, 0, 180 * 64, 0);
 	fill(d, x, y + 3, 7, 5, C_TEXT);
 	fill(d, x + 1, y + 4, 5, 3, gold);
 }

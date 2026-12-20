@@ -844,6 +844,7 @@ static void autoscroll(void *arg)
 	unsigned m;
 	if (!XQueryPointer(ui_display(), v->w->win->xwin, &r, &c, &rx, &ry, &x, &y, &m))
 		return;
+	x = dlx(x), y = dlx(y);
 	Widget *w = v->w;
 	if (y < w->y || y >= w->y + w->h - (v->hbar_on ? SB : 0) || x < w->x || x >= w->x + w->w - VSB(v)) {
 		if (y < w->y && v->doc->top > 0)

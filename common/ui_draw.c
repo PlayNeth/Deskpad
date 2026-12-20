@@ -33,7 +33,7 @@ void ui_focus_rect(Drawable d, int x, int y, int w, int h)
 	XSetLineAttributes(ui_dpy, gc, 1, LineOnOffDash, CapButt, JoinMiter);
 	static const char dash[2] = {1, 1};
 	XSetDashes(ui_dpy, gc, 0, dash, 2);
-	XDrawRectangle(ui_dpy, d, gc, x, y, (unsigned)(w - 1), (unsigned)(h - 1));
+	drect(d, gc, x, y, (w - 1), (h - 1));
 	XSetLineAttributes(ui_dpy, gc, 0, LineSolid, CapButt, JoinMiter);
 }
 
@@ -182,20 +182,19 @@ static void message_icon(Pixmap pm, Surface *s, int x, int y, const char *kind)
 	if (warn) {
 		XPoint tri[] = {{x + 16, y + 2}, {x + 31, y + 29}, {x + 1, y + 29}};
 		XSetForeground(ui_dpy, gc, pixel((RGB){255, 220, 0}));
-		XFillPolygon(ui_dpy, pm, gc, tri, 3, Convex, CoordModeOrigin);
+		dpoly(pm, gc, tri, 3, 1);
 		XSetForeground(ui_dpy, gc, pixel(C_TEXT));
-		XDrawLines(ui_dpy, pm, gc, (XPoint[]){{x + 16, y + 2}, {x + 31, y + 29}, {x + 1, y + 29}, {x + 16, y + 2}}, 4,
-		           CoordModeOrigin);
+		dpoly(pm, gc, (XPoint[]){{x + 16, y + 2}, {x + 31, y + 29}, {x + 1, y + 29}, {x + 16, y + 2}}, 4, 0);
 		fill(pm, x + 15, y + 11, 3, 10, C_TEXT);
 		fill(pm, x + 15, y + 23, 3, 3, C_TEXT);
 		return;
 	}
 	XSetForeground(ui_dpy, gc, pixel(C_SHADOW));   /* (a soft shadow, then the balloon) */
-	XFillArc(ui_dpy, pm, gc, x + 3, y + 3, 28, 28, 0, 360 * 64);
+	darc(pm, gc, x + 3, y + 3, 28, 28, 0, 360 * 64, 1);
 	XSetForeground(ui_dpy, gc, pixel(err ? (RGB){220, 30, 30} : C_WINDOW));
-	XFillArc(ui_dpy, pm, gc, x + 1, y + 1, 28, 28, 0, 360 * 64);
+	darc(pm, gc, x + 1, y + 1, 28, 28, 0, 360 * 64, 1);
 	XSetForeground(ui_dpy, gc, pixel(err ? (RGB){120, 0, 0} : C_TEXT));
-	XDrawArc(ui_dpy, pm, gc, x + 1, y + 1, 27, 27, 0, 360 * 64);
+	darc(pm, gc, x + 1, y + 1, 27, 27, 0, 360 * 64, 0);
 	if (err) {
 		for (int k = -1; k <= 1; k++) {
 			line(pm, x + 9 + k, y + 9, x + 20 + k, y + 20, C_WINDOW);
@@ -338,16 +337,16 @@ static void draw_widget(UiWindow *uw, Widget *wd, Surface *s)
 		} else {
 			GC gc = draw_gc();
 			XSetForeground(ui_dpy, gc, pixel(inside));
-			XFillArc(ui_dpy, pm, gc, bx + 1, by + 1, RADIO - 2, RADIO - 2, 0, 360 * 64);
+			darc(pm, gc, bx + 1, by + 1, RADIO - 2, RADIO - 2, 0, 360 * 64, 1);
 			XSetForeground(ui_dpy, gc, pixel(C_SHADOW));
-			XDrawArc(ui_dpy, pm, gc, bx, by, RADIO - 1, RADIO - 1, 45 * 64, 180 * 64);
+			darc(pm, gc, bx, by, RADIO - 1, RADIO - 1, 45 * 64, 180 * 64, 0);
 			XSetForeground(ui_dpy, gc, pixel(C_HILIGHT));
-			XDrawArc(ui_dpy, pm, gc, bx, by, RADIO - 1, RADIO - 1, 225 * 64, 180 * 64);
+			darc(pm, gc, bx, by, RADIO - 1, RADIO - 1, 225 * 64, 180 * 64, 0);
 			XSetForeground(ui_dpy, gc, pixel(C_DKSHADOW));
-			XDrawArc(ui_dpy, pm, gc, bx + 1, by + 1, RADIO - 3, RADIO - 3, 45 * 64, 180 * 64);
+			darc(pm, gc, bx + 1, by + 1, RADIO - 3, RADIO - 3, 45 * 64, 180 * 64, 0);
 			if (wd->value) {
 				XSetForeground(ui_dpy, gc, pixel(mark));
-				XFillArc(ui_dpy, pm, gc, bx + 4, by + 4, 4, 4, 0, 360 * 64);
+				darc(pm, gc, bx + 4, by + 4, 4, 4, 0, 360 * 64, 1);
 			}
 		}
 		int tx = bx + (wd->type == UI_CHECK ? CHECK : RADIO) + 5;
@@ -536,7 +535,7 @@ void ui_redraw_rects(UiWindow *uw, XRectangle *r, int n)
 		if (uw->on_overlay)
 			uw->on_overlay(uw, &uw->buf);
 		draw_unclip(&uw->buf);
-		XCopyArea(ui_dpy, uw->buf.pm, uw->xwin, draw_gc(), r[k].x, r[k].y, r[k].width, r[k].height, r[k].x, r[k].y);
+		dcopy(uw->buf.pm, uw->xwin, draw_gc(), r[k].x, r[k].y, r[k].width, r[k].height, r[k].x, r[k].y);
 	}
 }
 
@@ -619,6 +618,6 @@ void ui_redraw(UiWindow *uw)
 		ui_check_window(uw);
 	if (uw->on_overlay)
 		uw->on_overlay(uw, &uw->buf);
-	XCopyArea(ui_dpy, uw->buf.pm, uw->xwin, draw_gc(), 0, 0, (unsigned)uw->w, (unsigned)uw->h, 0, 0);
+	dcopy(uw->buf.pm, uw->xwin, draw_gc(), 0, 0, uw->w, uw->h, 0, 0);
 	snapshot(uw);
 }

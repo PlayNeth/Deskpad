@@ -62,21 +62,21 @@ static void draw_speaker(Surface *s, int x, int y, int muted, int level)
 		fill(s->pm, x + 2, y + 6, 4, 5, body);
 		XPoint cone[] = {{x + 6, y + 6}, {x + 10, y + 2}, {x + 10, y + 14}, {x + 6, y + 10}};
 		XSetForeground(dpy, draw_gc(), pixel(body));
-		XFillPolygon(dpy, s->pm, draw_gc(), cone, 4, Convex, CoordModeOrigin);
+		dpoly(s->pm, draw_gc(), cone, 4, 1);
 		XSetForeground(dpy, draw_gc(), pixel(edge));
-		XDrawRectangle(dpy, s->pm, draw_gc(), x + 2, y + 6, 4, 4);
+		drect(s->pm, draw_gc(), x + 2, y + 6, 4, 4);
 		XPoint outline[] = {{x + 6, y + 6}, {x + 10, y + 2}, {x + 10, y + 14}, {x + 6, y + 10}};
-		XDrawLines(dpy, s->pm, draw_gc(), outline, 4, CoordModeOrigin);
+		dpoly(s->pm, draw_gc(), outline, 4, 0);
 		if (!muted)   /* (the waves: as many as it's loud) */
 			for (int k = 0; k < 2 && level > k * 50; k++)
-				XDrawArc(dpy, s->pm, draw_gc(), x + 8 - k * 2, y + 5 - k * 2, 6 + k * 4, 6 + k * 4, -50 * 64, 100 * 64);
+				darc(s->pm, draw_gc(), x + 8 - k * 2, y + 5 - k * 2, 6 + k * 4, 6 + k * 4, -50 * 64, 100 * 64, 0);
 	}
 	if (muted) {
 		const RGB red = {220, 0, 0};
 		XSetForeground(dpy, draw_gc(), pixel(red));
 		XSetLineAttributes(dpy, draw_gc(), 2, LineSolid, CapButt, JoinMiter);
-		XDrawArc(dpy, s->pm, draw_gc(), x + 7, y + 7, 8, 8, 0, 360 * 64);
-		XDrawLine(dpy, s->pm, draw_gc(), x + 9, y + 9, x + 13, y + 13);
+		darc(s->pm, draw_gc(), x + 7, y + 7, 8, 8, 0, 360 * 64, 0);
+		dline(s->pm, draw_gc(), x + 9, y + 9, x + 13, y + 13);
 		XSetLineAttributes(dpy, draw_gc(), 0, LineSolid, CapButt, JoinMiter);
 	}
 }
@@ -89,7 +89,7 @@ static void tray_draw(void)
 	fill(tray_buf.pm, 0, 0, ICON, ICON, C_FACE);
 	const Node *d = sound_default(&snd);
 	draw_speaker(&tray_buf, 0, 0, !d || d->mute, d ? d->volume : 0);
-	XCopyArea(dpy, tray_buf.pm, tray_win, draw_gc(), 0, 0, ICON, ICON, 0, 0);
+	dcopy(tray_buf.pm, tray_win, draw_gc(), 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
 }
 
 /* into the tray, when there's one (else when one turns up: its MANAGER message) */
@@ -121,7 +121,7 @@ static void tray_create(void)
 	XSetWindowAttributes a = {0};
 	a.background_pixel = pixel(C_FACE);
 	a.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | EnterWindowMask | LeaveWindowMask | StructureNotifyMask;
-	tray_win = XCreateWindow(dpy, root, 0, 0, ICON, ICON, 0, CopyFromParent, InputOutput, CopyFromParent,
+	tray_win = XCreateWindow(dpy, root, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, CopyFromParent, InputOutput, CopyFromParent,
 	                         CWBackPixel | CWEventMask, &a);
 	long info[2] = {0, 1};   /* (XEmbed version 0, mapped) */
 	XChangeProperty(dpy, tray_win, a_xembed_info, a_xembed_info, 32, PropModeReplace, (unsigned char *)info, 2);
@@ -176,6 +176,7 @@ static void tip_show(void *arg)
 	int w = font_width(f, t, -1) + 8, h = font_height(f) + 4, rx, ry;
 	Window child;
 	XTranslateCoordinates(dpy, tray_win, root, 0, 0, &rx, &ry, &child);
+	rx = dlx(rx), ry = dlx(ry);   /* (the screen's: logical) */
 	int x = rx + ICON / 2 - w / 2, y = ry - h - 4, sw, sh;
 	ui_screen_size(&sw, &sh);
 	if (y < 0)
@@ -187,15 +188,15 @@ static void tip_show(void *arg)
 	XSetWindowAttributes a = {0};
 	a.override_redirect = True;
 	a.save_under = True;
-	tip = XCreateWindow(dpy, root, x, y, (unsigned)w, (unsigned)h, 0, CopyFromParent, InputOutput, CopyFromParent,
+	tip = XCreateWindow(dpy, root, dpx(x), dpx(y), (unsigned)dpx(w), (unsigned)dpx(h), 0, CopyFromParent, InputOutput, CopyFromParent,
 	                    CWOverrideRedirect | CWSaveUnder, &a);
 	XMapRaised(dpy, tip);
 	surface_ensure(&tip_buf, w, h);
 	fill(tip_buf.pm, 0, 0, w, h, (RGB){255, 255, 225});   /* (Windows' tooltip yellow) */
 	XSetForeground(dpy, draw_gc(), pixel(C_TEXT));
-	XDrawRectangle(dpy, tip_buf.pm, draw_gc(), 0, 0, (unsigned)w - 1, (unsigned)h - 1);
+	drect(tip_buf.pm, draw_gc(), 0, 0, w - 1, h - 1);
 	font_draw(f, &tip_buf, 4, 2 + font_ascent(f), C_TEXT, t, -1);
-	XCopyArea(dpy, tip_buf.pm, tip, draw_gc(), 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+	dcopy(tip_buf.pm, tip, draw_gc(), 0, 0, w, h, 0, 0);
 	XFlush(dpy);
 	ui_timer(tip_value >= 0 ? 1500 : 5000, tip_timeout, NULL);
 }
@@ -282,6 +283,7 @@ static void pop_open(void)
 	int w = 72, h = 158, rx, ry;
 	Window child;
 	XTranslateCoordinates(dpy, tray_win, root, 0, 0, &rx, &ry, &child);
+	rx = dlx(rx), ry = dlx(ry);   /* (the screen's: logical) */
 	pop = ui_window(_("Volume"), w, h, 1);
 	if (!pop)
 		return;
@@ -299,7 +301,7 @@ static void pop_open(void)
 		x = 0;
 	if (y + h > sh)
 		y = sh - h;
-	XMoveWindow(dpy, pop->xwin, x, y);
+	XMoveWindow(dpy, pop->xwin, dpx(x), dpx(y));
 	pop->on_destroy = pop_gone;
 	pop->on_key = pop_key;
 	ui_add(pop, UI_CUSTOM, 0, 0, w, h, "")->draw = draw_pop_frame;

@@ -53,21 +53,21 @@ static void draw_pie(Widget *wd, Surface *s)
 	int a_used = (int)(used * 360 * 64 + 0.5), start = 90 * 64;
 	for (int k = depth; k >= 1; k--) {   /* (its edge: the slices again, darker, one under the other) */
 		XSetForeground(d, gc, pixel(darker(d_known ? FREE : C_SHADOW)));
-		XFillArc(d, s->pm, gc, wd->x, wd->y + k, (unsigned)w, (unsigned)h, 0, 360 * 64);
+		darc(s->pm, gc, wd->x, wd->y + k, (unsigned)w, (unsigned)h, 0, 360 * 64, 1);
 		if (a_used) {
 			XSetForeground(d, gc, pixel(darker(USED)));
-			XFillArc(d, s->pm, gc, wd->x, wd->y + k, (unsigned)w, (unsigned)h, start, -a_used);
+			darc(s->pm, gc, wd->x, wd->y + k, (unsigned)w, (unsigned)h, start, -a_used, 1);
 		}
 	}
 	XSetForeground(d, gc, pixel(d_known ? FREE : C_FACE));
-	XFillArc(d, s->pm, gc, wd->x, wd->y, (unsigned)w, (unsigned)h, 0, 360 * 64);
+	darc(s->pm, gc, wd->x, wd->y, (unsigned)w, (unsigned)h, 0, 360 * 64, 1);
 	if (a_used) {
 		XSetForeground(d, gc, pixel(USED));
-		XFillArc(d, s->pm, gc, wd->x, wd->y, (unsigned)w, (unsigned)h, start, -a_used);
+		darc(s->pm, gc, wd->x, wd->y, (unsigned)w, (unsigned)h, start, -a_used, 1);
 	}
 	XSetForeground(d, gc, pixel(C_TEXT));
-	XDrawArc(d, s->pm, gc, wd->x, wd->y, (unsigned)w - 1, (unsigned)h - 1, 0, 360 * 64);
-	XDrawArc(d, s->pm, gc, wd->x, wd->y + depth, (unsigned)w - 1, (unsigned)h - 1, 180 * 64, 180 * 64);
+	darc(s->pm, gc, wd->x, wd->y, (unsigned)w - 1, (unsigned)h - 1, 0, 360 * 64, 0);
+	darc(s->pm, gc, wd->x, wd->y + depth, (unsigned)w - 1, (unsigned)h - 1, 180 * 64, 180 * 64, 0);
 	line(s->pm, wd->x, wd->y + h / 2, wd->x, wd->y + h / 2 + depth, C_TEXT);
 	line(s->pm, wd->x + w - 1, wd->y + h / 2, wd->x + w - 1, wd->y + h / 2 + depth, C_TEXT);
 }
@@ -76,7 +76,7 @@ static void swatch(Widget *wd, Surface *s)
 {
 	fill(s->pm, wd->x, wd->y, wd->w, wd->h, wd->value ? FREE : USED);
 	XSetForeground(draw_display(), draw_gc(), pixel(C_TEXT));
-	XDrawRectangle(draw_display(), s->pm, draw_gc(), wd->x, wd->y, (unsigned)wd->w - 1, (unsigned)wd->h - 1);
+	drect(s->pm, draw_gc(), wd->x, wd->y, wd->w - 1, wd->h - 1);
 }
 
 static void check_clicked(Widget *w)

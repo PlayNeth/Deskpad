@@ -40,16 +40,17 @@ void frame_extents(const Client *c, int *l, int *r, int *t, int *b)
 	*t = BORDER + TITLE_H + TITLE_GAP;
 }
 
-/* caption button rectangles, frame-relative; returns how many (close, max, min) */
-static int buttons(const Client *c, int fw, int bx[3], enum Hit kind[3])
+/* caption button rectangles, frame-relative and logical (lw: the frame's width, logical); returns how many (close, max,
+ * min) */
+static int buttons(const Client *c, int lw, int bx[3], enum Hit kind[3])
 {
-	int x = fw - BORDER - 2 - BTN_W;
+	int x = lw - L_BORDER - 2 - L_BTN_W;
 	int n = 0;
 	bx[n] = x, kind[n++] = HIT_CLOSE;
 	if (!c->dialog) {
-		x -= 2 + BTN_W;
+		x -= 2 + L_BTN_W;
 		bx[n] = x, kind[n++] = HIT_MAX;
-		x -= BTN_W;
+		x -= L_BTN_W;
 		bx[n] = x, kind[n++] = HIT_MIN;
 	}
 	return n;
@@ -96,30 +97,33 @@ void frame_draw(Client *c)
 	int l, r, t, b;
 	frame_extents(c, &l, &r, &t, &b);
 	int fw = c->w + l + r, fh = c->h + t + b;
-	surface_ensure(&c->buf, fw, t);
+	/* (drawn in logical pixels, at the text size's scale: lw x lh covers the frame, a little past it maybe) */
+	int lw = wm_lg(fw), lh = wm_lg(fh), lt = L_BORDER + L_TITLE_H + L_TITLE_GAP;
+	draw_at(0, 0, wm_pct);
+	surface_ensure(&c->buf, lw, lt);
 	Pixmap pm = c->buf.pm;
 	int act = c == active;
 
 	/* the top part: border and caption (the sides are plain face color; their bevel is drawn below) */
-	fill(pm, 0, 0, fw, t, C_FACE);
-	gradient(&c->buf, BORDER, BORDER, fw - 2 * BORDER, TITLE_H, act ? C_ACTIVE1 : C_INACTIVE1,
+	fill(pm, 0, 0, lw, lt, C_FACE);
+	gradient(&c->buf, L_BORDER, L_BORDER, lw - 2 * L_BORDER, L_TITLE_H, act ? C_ACTIVE1 : C_INACTIVE1,
 	         act ? C_ACTIVE2 : C_INACTIVE2, 0);
 	int bx[3];
 	enum Hit kind[3];
-	int n = buttons(c, fw, bx, kind);
-	int text_x = BORDER + 4;
+	int n = buttons(c, lw, bx, kind);
+	int text_x = L_BORDER + 4;
 	if (has_icon(c)) {   /* (its 16x16 icon at the caption's start, as Windows 2000's) */
-		icons_draw(&c->buf, c->icon ? c->icon : c->theme_icon, BORDER + 2, BORDER + 1, 16);
-		text_x = BORDER + 2 + 16 + 3;
+		icons_draw(&c->buf, c->icon ? c->icon : c->theme_icon, L_BORDER + 2, L_BORDER + 1, 16);
+		text_x = L_BORDER + 2 + 16 + 3;
 	}
 	int text_end = bx[n - 1] - 4;
-	int baseline = BORDER + (TITLE_H - font_height(font_bold)) / 2 + font_ascent(font_bold);
+	int baseline = L_BORDER + (L_TITLE_H - font_height(font_bold)) / 2 + font_ascent(font_bold);
 	font_draw_fit(font_bold, &c->buf, text_x, baseline, text_end - text_x, act ? C_CAPTEXT : C_INCAPTEXT, c->title);
 	for (int i = 0; i < n; i++) {
 		int down = c->pressed == (int)kind[i] && c->hover;
-		int by = BORDER + 2;
-		fill(pm, bx[i], by, BTN_W, BTN_H, C_FACE);
-		bevel(pm, bx[i], by, BTN_W, BTN_H, down ? BEVEL_PRESSED : BEVEL_RAISED);
+		int by = L_BORDER + 2;
+		fill(pm, bx[i], by, L_BTN_W, L_BTN_H, C_FACE);
+		bevel(pm, bx[i], by, L_BTN_W, L_BTN_H, down ? BEVEL_PRESSED : BEVEL_RAISED);
 		int disabled = kind[i] == HIT_MAX && c->maxw && c->maxw == c->minw && c->maxh == c->minh;
 		if (disabled) {   /* the embossed gray of a disabled control */
 			glyph(pm, kind[i], bx[i] + 1, by + 1, c->maximized, C_HILIGHT);
@@ -129,56 +133,69 @@ void frame_draw(Client *c)
 		}
 	}
 	/* the whole frame's outer bevel, top part from the pixmap */
-	bevel(pm, 0, 0, fw, fh, BEVEL_WINDOW);
+	bevel(pm, 0, 0, lw, lh, BEVEL_WINDOW);
+	draw_at_end();
 	XCopyArea(dpy, pm, c->frame, draw_gc(), 0, 0, (unsigned)fw, (unsigned)t, 0, 0);
 	/* sides and bottom straight on the frame (only the strips: the client covers the rest) */
 	fill(c->frame, 0, t, l, fh - t, C_FACE);
 	fill(c->frame, fw - r, t, r, fh - t, C_FACE);
 	fill(c->frame, l, fh - b, fw - l - r, b, C_FACE);
-	bevel(c->frame, 0, 0, fw, fh, BEVEL_WINDOW);
+	if (wm_pct == 100)
+		bevel(c->frame, 0, 0, fw, fh, BEVEL_WINDOW);
+	else {   /* (its edges where the frame's are: each ring as thick as a logical pixel is) */
+		int k = wm_pct / 100, k2 = wm_px(2) - k;
+		const RGB tl[2] = {C_LIGHT, C_HILIGHT}, br[2] = {C_DKSHADOW, C_SHADOW};
+		for (int ring = 0; ring < 2; ring++) {
+			int o = ring ? k : 0, th = ring ? k2 : k;
+			fill(c->frame, o, t, th, fh - t - o, tl[ring]);
+			fill(c->frame, o, fh - o - th, fw - 2 * o, th, br[ring]);
+			fill(c->frame, fw - o - th, t, th, fh - t - o, br[ring]);
+		}
+	}
 }
 
-int frame_hit(Client *c, int x, int y)
+int frame_hit(Client *c, int px, int py)
 {
 	int l, r, t, b;
 	frame_extents(c, &l, &r, &t, &b);
-	int fw = c->w + l + r, fh = c->h + t + b;
 	if (!c->decorated)
 		return HIT_CLIENT;
+	/* (in logical pixels: the caption's buttons are where frame_draw put them) */
+	int fw = wm_lg(c->w + l + r), fh = wm_lg(c->h + t + b), x = px * 100 / wm_pct, y = py * 100 / wm_pct;
 	int bx[3];
 	enum Hit kind[3];
 	int n = buttons(c, fw, bx, kind);
 	for (int i = 0; i < n; i++)
-		if (x >= bx[i] && x < bx[i] + BTN_W && y >= BORDER + 2 && y < BORDER + 2 + BTN_H)
+		if (x >= bx[i] && x < bx[i] + L_BTN_W && y >= L_BORDER + 2 && y < L_BORDER + 2 + L_BTN_H)
 			return kind[i];
 	if (!c->maximized && !(c->maxw && c->maxw == c->minw && c->maxh == c->minh)) {
 		int edge = 0;
-		if (y < BORDER)
+		if (py < BORDER)
 			edge |= HIT_N;
-		if (y >= fh - BORDER)
+		if (py >= c->h + t + b - BORDER)
 			edge |= HIT_S;
-		if (x < BORDER)
+		if (px < BORDER)
 			edge |= HIT_W;
-		if (x >= fw - BORDER)
+		if (px >= c->w + l + r - BORDER)
 			edge |= HIT_E;
 		/* near a corner, the edge resizes both ways */
 		if (edge & (HIT_N | HIT_S)) {
-			if (x < CORNER)
+			if (x < L_CORNER)
 				edge |= HIT_W;
-			else if (x >= fw - CORNER)
+			else if (x >= fw - L_CORNER)
 				edge |= HIT_E;
 		}
 		if (edge & (HIT_W | HIT_E)) {
-			if (y < CORNER)
+			if (y < L_CORNER)
 				edge |= HIT_N;
-			else if (y >= fh - CORNER)
+			else if (y >= fh - L_CORNER)
 				edge |= HIT_S;
 		}
 		if (edge)
 			return edge;
 	}
-	if (y < t)
-		return has_icon(c) && x >= BORDER && x < BORDER + 2 + 16 + 2 && y >= BORDER ? HIT_ICON : HIT_TITLE;
+	if (py < t)
+		return has_icon(c) && x >= L_BORDER && x < L_BORDER + 2 + 16 + 2 && y >= L_BORDER ? HIT_ICON : HIT_TITLE;
 	return HIT_CLIENT;
 }
 

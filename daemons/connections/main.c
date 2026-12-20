@@ -171,7 +171,7 @@ static void doubled(Drawable d, int x, int y, Pixmap t)
 	for (int yy = 0; im && yy < 16; yy++)
 		for (int xx = 0; xx < 16; xx++) {
 			XSetForeground(dpy, draw_gc(), XGetPixel(im, xx, yy));
-			XFillRectangle(dpy, d, draw_gc(), x + 2 * xx, y + 2 * yy, 2, 2);
+			dfillrect(d, draw_gc(), x + 2 * xx, y + 2 * yy, 2, 2);
 		}
 	if (im)
 		XDestroyImage(im);
@@ -218,7 +218,7 @@ static void tray_draw(int which)
 		             n->kind == NK_NONE);
 	} else
 		icon_bluetooth(s->pm, 0, 0, bt_summary()->powered);
-	XCopyArea(dpy, s->pm, trays[which].win, draw_gc(), 0, 0, ICON, ICON, 0, 0);
+	dcopy(s->pm, trays[which].win, draw_gc(), 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
 }
 
 static void dock(int which)
@@ -275,11 +275,12 @@ static void tip_show(void *arg)
 	int lh = font_height(f), W = w + 8, H = lines * lh + 6, rx, ry, sw, sh;
 	Window child;
 	XTranslateCoordinates(dpy, trays[which].win, root, 0, 0, &rx, &ry, &child);
+	rx = dlx(rx), ry = dlx(ry);   /* (the screen's: logical) */
 	ui_screen_size(&sw, &sh);
 	int x = rx + ICON / 2 - W / 2, y = ry - H - 4;
 	x = x + W > sw ? sw - W : x < 0 ? 0 : x;
 	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = pixel((RGB){255, 255, 225})};
-	tip_win = XCreateWindow(dpy, root, x, y < 0 ? ry + ICON + 4 : y, (unsigned)W, (unsigned)H, 1, CopyFromParent,
+	tip_win = XCreateWindow(dpy, root, dpx(x), dpx(y < 0 ? ry + ICON + 4 : y), (unsigned)dpx(W), (unsigned)dpx(H), 1, CopyFromParent,
 	                        InputOutput, CopyFromParent, CWOverrideRedirect | CWBackPixel, &a);
 	XMapRaised(dpy, tip_win);
 	Surface s = {0};
@@ -289,7 +290,7 @@ static void tip_show(void *arg)
 	int k = 0;
 	for (char *save = NULL, *l = strtok_r(buf, "\n", &save); l; l = strtok_r(NULL, "\n", &save), k++)
 		font_draw(f, &s, 4, 3 + k * lh + font_ascent(f), C_TEXT, l, -1);
-	XCopyArea(dpy, s.pm, tip_win, draw_gc(), 0, 0, (unsigned)W, (unsigned)H, 0, 0);
+	dcopy(s.pm, tip_win, draw_gc(), 0, 0, W, H, 0, 0);
 	surface_free(&s);
 	tip_for = which;
 	ui_timer(6000, tip_timeout, NULL);
@@ -301,7 +302,7 @@ static void tray_show(int which, int on)
 		XSetWindowAttributes a = {0};
 		a.background_pixel = pixel(C_FACE);
 		a.event_mask = ExposureMask | ButtonPressMask | EnterWindowMask | LeaveWindowMask | StructureNotifyMask;
-		Window w = XCreateWindow(dpy, root, 0, 0, ICON, ICON, 0, CopyFromParent, InputOutput, CopyFromParent,
+		Window w = XCreateWindow(dpy, root, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, CopyFromParent, InputOutput, CopyFromParent,
 		                         CWBackPixel | CWEventMask, &a);
 		long info[2] = {0, 1};   /* (XEmbed version 0, mapped) */
 		XChangeProperty(dpy, w, a_xembed_info, a_xembed_info, 32, PropModeReplace, (unsigned char *)info, 2);

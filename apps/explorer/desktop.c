@@ -108,9 +108,10 @@ static void workarea(void)
 	if (XGetWindowProperty(desk_dpy, desk_root, desk_a_workarea, 0, 4, False, XA_CARDINAL, &type, &fmt, &n, &after,
 	                       &data) == Success &&
 	    data && fmt == 32 && n >= 4) {
-		long *v = (long *)data;
-		if (v[2] > CELL_W && v[3] > CELL_H)
-			desk_wa_x = (int)v[0], desk_wa_y = (int)v[1], desk_wa_w = (int)v[2], desk_wa_h = (int)v[3];
+		long *v = (long *)data;   /* (the screen's pixels: made logical) */
+		int x = dlx((int)v[0]), y = dlx((int)v[1]), w = dlx((int)(v[0] + v[2])) - x, h = dlx((int)(v[1] + v[3])) - y;
+		if (w > CELL_W && h > CELL_H)
+			desk_wa_x = x, desk_wa_y = y, desk_wa_w = w, desk_wa_h = h;
 	}
 	if (data)
 		XFree(data);
@@ -440,7 +441,7 @@ static void resized(void)
 	if (w == desk_scr_w && h == desk_scr_h)
 		return;
 	desk_scr_w = w, desk_scr_h = h;
-	XMoveResizeWindow(desk_dpy, desk_win->xwin, 0, 0, (unsigned)w, (unsigned)h);
+	XMoveResizeWindow(desk_dpy, desk_win->xwin, 0, 0, (unsigned)dpx(w), (unsigned)dpx(h));
 	desk_canvas->w = w, desk_canvas->h = h;
 	desk_read_rootpm();
 	desk_reload();

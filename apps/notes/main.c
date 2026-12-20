@@ -386,7 +386,7 @@ static Note *new_note(int x, int y, int w, int h, int color, const char *text, i
 		if (hints) {
 			hints->flags = USPosition | PPosition;
 			hints->x = x, hints->y = y;
-			XSetWMNormalHints(dpy, uw->xwin, hints);
+			ui_set_size_hints(uw, hints);
 			XFree(hints);
 		}
 		XMoveWindow(dpy, uw->xwin, x, y);

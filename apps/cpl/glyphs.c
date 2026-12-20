@@ -9,9 +9,9 @@ static Display *d;
 static GC gc;
 
 static void col(RGB c) { XSetForeground(d, gc, pixel(c)); }
-static void rect(Drawable w, int x, int y, int ww, int hh, RGB c) { col(c); XFillRectangle(d, w, gc, x, y, (unsigned)ww, (unsigned)hh); }
-static void box(Drawable w, int x, int y, int ww, int hh, RGB c) { col(c); XDrawRectangle(d, w, gc, x, y, (unsigned)ww - 1, (unsigned)hh - 1); }
-static void ln(Drawable w, int x1, int y1, int x2, int y2, RGB c) { col(c); XDrawLine(d, w, gc, x1, y1, x2, y2); }
+static void rect(Drawable w, int x, int y, int ww, int hh, RGB c) { col(c); dfillrect(w, gc, x, y, ww, hh); }
+static void box(Drawable w, int x, int y, int ww, int hh, RGB c) { col(c); drect(w, gc, x, y, ww - 1, hh - 1); }
+static void ln(Drawable w, int x1, int y1, int x2, int y2, RGB c) { col(c); dline(w, gc, x1, y1, x2, y2); }
 
 /* ovals of our own, pixel by pixel (X's arcs leave odd pixels on small ones, and a filled one and its outline
    don't match): the pixels whose centres are inside, one span a row, the same on both sides */
@@ -36,7 +36,7 @@ static void oval_rows(Drawable w, int x, int y, int ww, int hh, RGB c, int from,
 		int a, b;
 		span(ww, hh, j, &a, &b);
 		if (a <= b)
-			XFillRectangle(d, w, gc, x + a, y + j, (unsigned)(b - a + 1), 1);
+			dfillrect(w, gc, x + a, y + j, (b - a + 1), 1);
 	}
 }
 
@@ -55,15 +55,15 @@ static void ring(Drawable w, int x, int y, int ww, int hh, RGB c)
 			continue;
 		int ia = pa > na ? pa : na, ib = pb < nb ? pb : nb;   /* (the part both neighbours cover) */
 		if (pa > pb || na > nb || ia > ib) {
-			XFillRectangle(d, w, gc, x + a, y + j, (unsigned)(b - a + 1), 1);
+			dfillrect(w, gc, x + a, y + j, (b - a + 1), 1);
 			continue;
 		}
 		ia = ia > a + 1 ? ia : a + 1, ib = ib < b - 1 ? ib : b - 1;
-		XFillRectangle(d, w, gc, x + a, y + j, (unsigned)(ia - a), 1);
-		XFillRectangle(d, w, gc, x + ib + 1, y + j, (unsigned)(b - ib), 1);
+		dfillrect(w, gc, x + a, y + j, (ia - a), 1);
+		dfillrect(w, gc, x + ib + 1, y + j, (b - ib), 1);
 	}
 }
-static void poly(Drawable w, XPoint *p, int n, RGB c) { col(c); XFillPolygon(d, w, gc, p, n, Complex, CoordModeOrigin); }
+static void poly(Drawable w, XPoint *p, int n, RGB c) { col(c); dpoly(w, gc, p, n, 1); }
 
 static const RGB black = {0, 0, 0}, dark = {64, 64, 64}, gray = {128, 128, 128}, silver = {192, 192, 192},
                  light = {224, 224, 224}, white = {255, 255, 255}, navy = {10, 36, 106}, blue = {0, 90, 200},
@@ -104,8 +104,8 @@ void glyph_draw(int g, Drawable w, int x, int y)
 		ring(w, x + 17, y + 14, 15, 15, (RGB){120, 0, 0});
 		col(white);
 		XSetLineAttributes(d, gc, 2, LineSolid, CapRound, JoinRound);
-		XDrawArc(d, w, gc, x + 20, y + 17, 9, 9, 120 * 64, 300 * 64);
-		XDrawLine(d, w, gc, x + 24, y + 16, x + 24, y + 21);
+		darc(w, gc, x + 20, y + 17, 9, 9, 120 * 64, 300 * 64, 0);
+		dline(w, gc, x + 24, y + 16, x + 24, y + 21);
 		XSetLineAttributes(d, gc, 0, LineSolid, CapButt, JoinMiter);
 		break;
 	case G_LOGOFF: {   /* a key */
@@ -116,7 +116,7 @@ void glyph_draw(int g, Drawable w, int x, int y)
 		XPoint shaft[] = {{x + 15, y + 15}, {x + 28, y + 28}, {x + 26, y + 30}, {x + 13, y + 17}};
 		poly(w, shaft, 4, amber);
 		col(brown);
-		XDrawLines(d, w, gc, shaft, 4, CoordModeOrigin);
+		dpoly(w, gc, shaft, 4, 0);
 		rect(w, x + 22, y + 24, 3, 5, amber);   /* the teeth */
 		rect(w, x + 19, y + 21, 3, 4, amber);
 		break;
@@ -151,7 +151,7 @@ void glyph_draw(int g, Drawable w, int x, int y)
 		rect(w, x + 10, y + 9, 5, 5, sky);   /* the left button, pressed */
 		XPoint cord[] = {{x + 16, y + 6}, {x + 17, y + 3}, {x + 21, y + 1}, {x + 26, y + 1}};
 		col(dark);
-		XDrawLines(d, w, gc, cord, 4, CoordModeOrigin);
+		dpoly(w, gc, cord, 4, 0);
 		break;
 	}
 	case G_KEYBOARD:
@@ -168,8 +168,8 @@ void glyph_draw(int g, Drawable w, int x, int y)
 		poly(w, cone, 4, gray);
 		ln(w, x + 18, y + 4, x + 18, y + 28, dark);
 		col(navy);
-		XDrawArc(d, w, gc, x + 15, y + 9, 10, 14, -50 * 64, 100 * 64);   /* sound waves */
-		XDrawArc(d, w, gc, x + 15, y + 5, 15, 22, -50 * 64, 100 * 64);
+		darc(w, gc, x + 15, y + 9, 10, 14, -50 * 64, 100 * 64, 0);   /* sound waves */
+		darc(w, gc, x + 15, y + 5, 15, 22, -50 * 64, 100 * 64, 0);
 		break;
 	}
 	case G_POWER: {
@@ -181,7 +181,7 @@ void glyph_draw(int g, Drawable w, int x, int y)
 		                 {x + 17, y + 15}};
 		poly(w, bolt, 6, yellow);
 		col(amber);
-		XDrawLines(d, w, gc, bolt, 6, CoordModeOrigin);
+		dpoly(w, gc, bolt, 6, 0);
 		break;
 	}
 	case G_USERS:
@@ -239,8 +239,8 @@ void glyph_draw(int g, Drawable w, int x, int y)
 		poly(w, left, 4, blue);
 		poly(w, right, 4, navy);
 		col(black);
-		XDrawLines(d, w, gc, (XPoint[]){{x + 3, y + 9}, {x + 16, y + 3}, {x + 29, y + 9}, {x + 29, y + 23},
-		                                {x + 16, y + 29}, {x + 3, y + 23}, {x + 3, y + 9}}, 7, CoordModeOrigin);
+		dpoly(w, gc, (XPoint[]){{x + 3, y + 9}, {x + 16, y + 3}, {x + 29, y + 9}, {x + 29, y + 23},
+		                                {x + 16, y + 29}, {x + 3, y + 23}, {x + 3, y + 9}}, 7, 0);
 		ln(w, x + 3, y + 9, x + 16, y + 15, white);
 		ln(w, x + 16, y + 15, x + 29, y + 9, white);
 		ln(w, x + 16, y + 15, x + 16, y + 29, sky);

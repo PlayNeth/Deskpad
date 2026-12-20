@@ -554,6 +554,7 @@ static void show_list(void)
 	int rx, ry, x, y, sw, sh;
 	unsigned mask;
 	XQueryPointer(dpy, DefaultRootWindow(dpy), &r, &c, &rx, &ry, &x, &y, &mask);
+	rx = dlx(rx), ry = dlx(ry);
 	ui_screen_size(&sw, &sh);
 	x = rx + 12, y = ry + 12;
 	if (x + W + 8 > sw)
@@ -563,12 +564,12 @@ static void show_list(void)
 	XSizeHints *hints = XAllocSizeHints();
 	if (hints) {   /* (where it's asked to be, by the pointer: the window manager lets it) */
 		hints->flags = USPosition | PPosition | PMinSize | PMaxSize;
-		hints->x = x, hints->y = y;
+		hints->x = dpx(x), hints->y = dpx(y);
 		hints->min_width = hints->max_width = W, hints->min_height = hints->max_height = H;
-		XSetWMNormalHints(dpy, win->xwin, hints);
+		ui_set_size_hints(win, hints);
 		XFree(hints);
 	}
-	XMoveWindow(dpy, win->xwin, x < 0 ? 0 : x, y < 0 ? 0 : y);
+	XMoveWindow(dpy, win->xwin, dpx(x < 0 ? 0 : x), dpx(y < 0 ? 0 : y));
 	sel = 0;
 	bar.first = 0;
 	shown = 1;

@@ -25,6 +25,55 @@ enum Bevel {
 	BEVEL_THIN_OUT,
 };
 
+/* Scale: Accessibility Options' text size, for Deskpad's own programs (ui_init sets it; 100: none). Everything a
+ * program does is in its own, logical, pixels (a widget at 10, 20, 75 x 23, Tahoma at 11 pixels...); the drawing
+ * here, the fonts, icons and pictures, and the toolkit's windows and events turn them into the screen's at the
+ * edge with X. dpx: a logical coordinate to the screen's (rounded down, so neighbours tile without a gap); dlg:
+ * back. draw_unscaled: what follows is in the screen's pixels already (a screenshot, a video frame), until
+ * draw_rescaled. A program drawing with Xlib itself goes through the d* calls below, which scale the same. */
+extern int draw_pct;
+static inline int dpx(int v)
+{
+	return draw_pct == 100 ? v : (int)(v >= 0 ? (long)v * draw_pct / 100 : -((-(long)v * draw_pct + 99) / 100));
+}
+static inline int dlx(int p)
+{
+	return draw_pct == 100 ? p : (int)(p >= 0 ? (long)p * 100 / draw_pct : -((-(long)p * 100 + draw_pct - 1) / draw_pct));
+}
+static inline int dpw(int x, int w)   /* (a length at x: its far edge scaled, less its near one) */
+{
+	return dpx(x + w) - dpx(x);
+}
+/* where logical 0, 0 falls in the drawable, in the screen's pixels (the window manager draws its pictures, scaled,
+   at a place it works out in the screen's pixels: draw_at); dpX, dpY: a logical place to the screen's with it */
+extern int draw_ox, draw_oy;
+static inline int dpX(int x)
+{
+	return draw_ox + dpx(x);
+}
+static inline int dpY(int y)
+{
+	return draw_oy + dpx(y);
+}
+void draw_at(int ox, int oy, int pct);   /* (from here, logical pixels at that scale, from there) */
+void draw_at_end(void);                  /* (back to how it was before draw_at: they nest) */
+void draw_set_scale(int pct);
+int draw_scale_setting(void);   /* (the text size set, 100-200: what ui_init gives draw_set_scale) */
+void draw_unscaled(void);
+void draw_rescaled(void);
+void draw_event(XEvent *e);     /* an event's coordinates, the screen's, to logical ones (the toolkit's loop) */
+/* Xlib's drawing, in logical pixels (the GC's colour; its line width, set as usual with XSetLineAttributes, logical
+   too: 0 or 1 is one logical pixel) */
+void dline(Drawable d, GC gc, int x1, int y1, int x2, int y2);
+void drect(Drawable d, GC gc, int x, int y, int w, int h);         /* (as XDrawRectangle: w + 1 wide) */
+void dfillrect(Drawable d, GC gc, int x, int y, int w, int h);
+void dpoint(Drawable d, GC gc, int x, int y);
+void dpoly(Drawable d, GC gc, const XPoint *pt, int n, int filled);   /* (XFillPolygon or XDrawLines) */
+void darc(Drawable d, GC gc, int x, int y, int w, int h, int a1, int a2, int filled);
+void dcopy(Drawable src, Drawable dst, GC gc, int sx, int sy, int w, int h, int dx, int dy);
+void dcomposite(int op, Picture src, Picture mask, Picture dst, int sx, int sy, int mx, int my, int dx, int dy, int w,
+                int h);
+
 void draw_init(Display *dpy, int screen);
 int draw_high_contrast(void);
 void draw_palette_reload(void);   /* (the setting changed: the palette as it says now; redraw everything) */   /* (the palette's High Contrast Black: pictures and fixed colours may want to follow) */

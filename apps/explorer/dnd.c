@@ -98,16 +98,16 @@ void draw_drag_overlay(UiWindow *uw, Surface *s)
 	int ix = ox + (DRAG_CELL_W - DRAG_ICON) / 2, iy = oy + 2;
 	Picture p = icons_lookup(dghost.icon, DRAG_ICON);
 	if (p && dghost.alpha_pic) {
-		XRenderComposite(d, PictOpOver, p, dghost.alpha_pic, s->pic, 0, 0, 0, 0, ix, iy, DRAG_ICON, DRAG_ICON);
+		dcomposite(PictOpOver, p, dghost.alpha_pic, s->pic, 0, 0, 0, 0, ix, iy, DRAG_ICON, DRAG_ICON);
 	} else {
 		Surface tmp = {0};
 		surface_ensure(&tmp, DRAG_ICON, DRAG_ICON);
 		fill(tmp.pm, 0, 0, DRAG_ICON, DRAG_ICON, C_WINDOW);
 		file_glyph(dghost.kind, tmp.pm, 0, 0, DRAG_ICON);
 		if (dghost.alpha_pic)
-			XRenderComposite(d, PictOpOver, tmp.pic, dghost.alpha_pic, s->pic, 0, 0, 0, 0, ix, iy, DRAG_ICON, DRAG_ICON);
+			dcomposite(PictOpOver, tmp.pic, dghost.alpha_pic, s->pic, 0, 0, 0, 0, ix, iy, DRAG_ICON, DRAG_ICON);
 		else
-			XCopyArea(d, tmp.pm, s->pm, draw_gc(), 0, 0, DRAG_ICON, DRAG_ICON, ix, iy);
+			dcopy(tmp.pm, s->pm, draw_gc(), 0, 0, DRAG_ICON, DRAG_ICON, ix, iy);
 		surface_free(&tmp);
 	}
 	/* action badge at bottom-right of icon when copying or invalid target */
@@ -116,15 +116,15 @@ void draw_drag_overlay(UiWindow *uw, Surface *s)
 		int bx = ix + DRAG_ICON - 11, by = iy + DRAG_ICON - 11;
 		fill(s->pm, bx, by, 11, 11, C_WINDOW);
 		XSetForeground(d, draw_gc(), pixel(C_TEXT));
-		XDrawRectangle(d, s->pm, draw_gc(), bx, by, 10, 10);
+		drect(s->pm, draw_gc(), bx, by, 10, 10);
 		if (badge == 1) {
 			XSetForeground(d, draw_gc(), pixel((RGB){0, 112, 0}));
-			XDrawLine(d, s->pm, draw_gc(), bx + 5, by + 2, bx + 5, by + 8);
-			XDrawLine(d, s->pm, draw_gc(), bx + 2, by + 5, bx + 8, by + 5);
+			dline(s->pm, draw_gc(), bx + 5, by + 2, bx + 5, by + 8);
+			dline(s->pm, draw_gc(), bx + 2, by + 5, bx + 8, by + 5);
 		} else {
 			XSetForeground(d, draw_gc(), pixel((RGB){192, 0, 0}));
-			XDrawArc(d, s->pm, draw_gc(), bx + 2, by + 2, 6, 6, 0, 360 * 64);
-			XDrawLine(d, s->pm, draw_gc(), bx + 3, by + 7, bx + 7, by + 3);
+			darc(s->pm, draw_gc(), bx + 2, by + 2, 6, 6, 0, 360 * 64, 0);
+			dline(s->pm, draw_gc(), bx + 3, by + 7, bx + 7, by + 3);
 		}
 	}
 	/* multi-item count badge at top-right of icon */
@@ -139,7 +139,7 @@ void draw_drag_overlay(UiWindow *uw, Surface *s)
 		int cbx = ix + DRAG_ICON - cbw / 2, cby = iy - 2;
 		fill(s->pm, cbx, cby, cbw, cbh, C_SELECT);
 		XSetForeground(d, draw_gc(), pixel(C_HILIGHT));
-		XDrawRectangle(d, s->pm, draw_gc(), cbx, cby, (unsigned)cbw - 1, (unsigned)cbh - 1);
+		drect(s->pm, draw_gc(), cbx, cby, cbw - 1, cbh - 1);
 		int ntw = font_width(bf, num, -1);
 		int nty = cby + (cbh - font_height(bf)) / 2 + font_ascent(bf);
 		font_draw(bf, s, cbx + (cbw - ntw) / 2, nty, C_SELTEXT, num, -1);

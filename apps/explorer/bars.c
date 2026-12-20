@@ -95,7 +95,7 @@ static void usage_bar(Surface *s, int x, int y, int w, double used)
 	int u = (int)(used * (w - 2) + 0.5);
 	fill(s->pm, x + 1, y + 1, u, 4, used > 0.9 ? (RGB){0xb8, 0x32, 0x2a} : (RGB){0x3a, 0x6e, 0xa5});
 	XSetForeground(draw_display(), draw_gc(), pixel((RGB){0xa0, 0xa0, 0xa0}));
-	XDrawRectangle(draw_display(), s->pm, draw_gc(), x, y, (unsigned)w - 1, 5);
+	drect(s->pm, draw_gc(), x, y, w - 1, 5);
 }
 
 void draw_pane(Widget *wd, Surface *s)

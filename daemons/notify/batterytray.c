@@ -56,15 +56,15 @@ static void draw(void)
 		level = 1;
 	fill(d, bx + 1, by + bh - 1 - level, bw - 2, level, percent <= 10 && !charging ? red : green);
 	XSetForeground(dpy, gc, pixel(C_DKSHADOW));
-	XDrawRectangle(dpy, d, gc, bx, by, (unsigned)bw - 1, (unsigned)bh - 1);
+	drect(d, gc, bx, by, bw - 1, bh - 1);
 	if (charging) {   /* (a bolt across it) */
 		XPoint bolt[] = {{10, 2}, {5, 9}, {8, 9}, {6, 15}, {12, 7}, {9, 7}, {12, 2}, {10, 2}};
 		XSetForeground(dpy, gc, pixel(yellow));
-		XFillPolygon(dpy, d, gc, bolt, 7, Nonconvex, CoordModeOrigin);
+		dpoly(d, gc, bolt, 7, 1);
 		XSetForeground(dpy, gc, pixel(C_TEXT));
-		XDrawLines(dpy, d, gc, bolt, 8, CoordModeOrigin);
+		dpoly(d, gc, bolt, 8, 0);
 	}
-	XCopyArea(dpy, d, win, gc, 0, 0, ICON, ICON, 0, 0);
+	dcopy(d, win, gc, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
 }
 
 static void dock(void)
@@ -86,7 +86,7 @@ static void update(void)
 		XSetWindowAttributes a = {0};
 		a.background_pixel = pixel(C_FACE);
 		a.event_mask = ExposureMask | ButtonPressMask | EnterWindowMask | LeaveWindowMask | StructureNotifyMask;
-		win = XCreateWindow(dpy, root, 0, 0, ICON, ICON, 0, CopyFromParent, InputOutput, CopyFromParent,
+		win = XCreateWindow(dpy, root, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, CopyFromParent, InputOutput, CopyFromParent,
 		                    CWBackPixel | CWEventMask, &a);
 		long info[2] = {0, 1};   /* (XEmbed version 0, mapped) */
 		XChangeProperty(dpy, win, a_xembed_info, a_xembed_info, 32, PropModeReplace, (unsigned char *)info, 2);
@@ -158,24 +158,25 @@ static void tip_show(void *arg)
 	int W = font_width(f, t, -1) + 8, H = font_height(f) + 6, rx, ry, sw, sh;
 	Window child;
 	XTranslateCoordinates(dpy, win, root, 0, 0, &rx, &ry, &child);
+	rx = dlx(rx), ry = dlx(ry);   /* (the screen's: logical) */
 	ui_screen_size(&sw, &sh);
-	int x = rx + ICON / 2 - W / 2, y = ry - H - 4;
+	int x = rx + dlx(ICON) / 2 - W / 2, y = ry - H - 4;
 	x = x + W > sw ? sw - W : x < 0 ? 0 : x;
 	const RGB bg = {255, 255, 225};
 	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = pixel(bg)};
-	int ty = y < 0 ? ry + ICON + 4 : y;
+	int ty = y < 0 ? ry + dlx(ICON) + 4 : y;
 	if (ty + H > sh)
 		ty = sh - H;
 	if (ty < 0)
 		ty = 0;
-	tip = XCreateWindow(dpy, root, x, ty, (unsigned)W, (unsigned)H, 1, CopyFromParent,
+	tip = XCreateWindow(dpy, root, dpx(x), dpx(ty), (unsigned)dpx(W), (unsigned)dpx(H), 1, CopyFromParent,
 	                    InputOutput, CopyFromParent, CWOverrideRedirect | CWBackPixel, &a);
 	XMapRaised(dpy, tip);
 	Surface s = {0};
 	surface_ensure(&s, W, H);
 	fill(s.pm, 0, 0, W, H, bg);
 	font_draw(f, &s, 4, 3 + font_ascent(f), C_TEXT, t, -1);
-	XCopyArea(dpy, s.pm, tip, draw_gc(), 0, 0, (unsigned)W, (unsigned)H, 0, 0);
+	dcopy(s.pm, tip, draw_gc(), 0, 0, W, H, 0, 0);
 	surface_free(&s);
 	ui_timer(6000, tip_timeout, NULL);
 }

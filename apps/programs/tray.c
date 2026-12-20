@@ -108,7 +108,7 @@ static void draw_icon(void)
 		fill(buf.pm, 7, 4, 2, 6, C_TEXT);
 		fill(buf.pm, 5, 8, 6, 2, C_TEXT);
 	}
-	XCopyArea(dpy, buf.pm, tray_win, draw_gc(), 0, 0, ICON, ICON, 0, 0);
+	dcopy(buf.pm, tray_win, draw_gc(), 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
 }
 
 static void dock_icon(void)
@@ -131,7 +131,7 @@ static void sync_icon(void)
 		XSetWindowAttributes a = {0};
 		a.background_pixel = pixel(C_FACE);
 		a.event_mask = ExposureMask | ButtonPressMask | EnterWindowMask | LeaveWindowMask | StructureNotifyMask;
-		tray_win = XCreateWindow(dpy, root, 0, 0, ICON, ICON, 0, CopyFromParent, InputOutput, CopyFromParent,
+		tray_win = XCreateWindow(dpy, root, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, CopyFromParent, InputOutput, CopyFromParent,
 		                         CWBackPixel | CWEventMask, &a);
 		long info[2] = {0, 1};
 		XChangeProperty(dpy, tray_win, a_xembed_info, a_xembed_info, 32, PropModeReplace, (unsigned char *)info, 2);
@@ -176,19 +176,20 @@ static void tip_show_text(const char *t, int ms)
 	int W = font_width(f, t, -1) + 8, H = font_height(f) + 6, rx, ry, sw, sh;
 	Window child;
 	XTranslateCoordinates(dpy, tray_win, root, 0, 0, &rx, &ry, &child);
+	rx = dlx(rx), ry = dlx(ry);   /* (the screen's: logical) */
 	ui_screen_size(&sw, &sh);
 	int x = rx + ICON / 2 - W / 2, y = ry - H - 4;
 	x = x + W > sw ? sw - W : x < 0 ? 0 : x;
 	const RGB bg = {255, 255, 225};
 	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = pixel(bg)};
-	tip_win = XCreateWindow(dpy, root, x, y < 0 ? ry + ICON + 4 : y, (unsigned)W, (unsigned)H, 1, CopyFromParent,
+	tip_win = XCreateWindow(dpy, root, dpx(x), dpx(y < 0 ? ry + ICON + 4 : y), (unsigned)dpx(W), (unsigned)dpx(H), 1, CopyFromParent,
 	                        InputOutput, CopyFromParent, CWOverrideRedirect | CWBackPixel, &a);
 	XMapRaised(dpy, tip_win);
 	Surface s = {0};
 	surface_ensure(&s, W, H);
 	fill(s.pm, 0, 0, W, H, bg);
 	font_draw(f, &s, 4, 3 + font_ascent(f), C_TEXT, t, -1);
-	XCopyArea(dpy, s.pm, tip_win, draw_gc(), 0, 0, (unsigned)W, (unsigned)H, 0, 0);
+	dcopy(s.pm, tip_win, draw_gc(), 0, 0, W, H, 0, 0);
 	surface_free(&s);
 	ui_timer(ms, tip_timeout, NULL);
 }

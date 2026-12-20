@@ -177,7 +177,7 @@ static void draw_edit_wrapped(UiWindow *uw, Widget *wd, Surface *s)
 	Pixmap pm = s->pm;
 	fill(pm, wd->x, wd->y, wd->w, wd->h, wd->disabled ? C_FACE : C_WINDOW);
 	XSetForeground(ui_dpy, draw_gc(), pixel(C_TEXT));   /* (a thin black frame, as Windows' rename box) */
-	XDrawRectangle(ui_dpy, pm, draw_gc(), wd->x, wd->y, (unsigned)wd->w - 1, (unsigned)wd->h - 1);
+	drect(pm, draw_gc(), wd->x, wd->y, wd->w - 1, wd->h - 1);
 	int start[WRAP_MAX + 1], n = wrap_lines(wd->text, wd->w - 2 * WRAP_PAD - 2, start), lh = font_height(ui_plain);
 	int focused = uw->focus == wd && !wd->disabled, sa = 0, sb = 0, sel = focused && edit_sel(wd, &sa, &sb);
 	int cl = wrap_line_of(start, n, wd->caret);
@@ -261,7 +261,7 @@ void ui_draw_edit(UiWindow *uw, Widget *wd, Surface *s)
 	} else if (focused && ui_caret_on)
 		fill(field.pm, 2 + cx - wd->scroll, 1, 1, fh - 2, C_TEXT);
 	draw_scratch_end();   /* (the copy into the window's buffer is clipped again) */
-	XCopyArea(ui_dpy, field.pm, pm, draw_gc(), 0, 0, (unsigned)fw, (unsigned)fh, wd->x + 2 + lead, wd->y + 2);
+	dcopy(field.pm, pm, draw_gc(), 0, 0, fw, fh, wd->x + 2 + lead, wd->y + 2);
 }
 
 void ui_utf8_put(char *out, int *n, unsigned cp)

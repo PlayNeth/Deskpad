@@ -113,6 +113,7 @@ static void draw(void)
 		return;
 	if (!title_font)
 		title_font = font_bold;
+	draw_at(0, 0, wm_pct);   /* (logical pixels: the text size's; the font opened at it too) */
 	if (!time_font)
 		time_font = font_open(dpy, "Tahoma,Liberation Sans,DejaVu Sans:bold:pixelsize=20");
 	surface_ensure(&buf, W, H);
@@ -210,7 +211,8 @@ static void draw(void)
 	RGB lc = hot == 2 ? (RGB){255, 0, 0} : (RGB){0, 0, 255};
 	font_draw(font, &buf, lx + 4, ly + 13, lc, lt, -1);
 	line(pm, lx + 4, ly + 15, lx + lw - 4, ly + 15, lc);
-	XCopyArea(dpy, pm, win, draw_gc(), 0, 0, W, H, 0, 0);
+	draw_at_end();
+	XCopyArea(dpy, pm, win, draw_gc(), 0, 0, (unsigned)wm_px(W), (unsigned)wm_px(H), 0, 0);
 }
 
 void calendar_close(void)
@@ -246,14 +248,14 @@ void calendar_toggle(int x, int y)
 	menu_close();
 	this_month();
 	hot = -1;
-	int wx = x - W, wy = y - H;
+	int wx = x - wm_px(W), wy = y - wm_px(H);
 	wx = wx < 0 ? 0 : wx;
 	wy = wy < 0 ? 0 : wy;
 	XSetWindowAttributes a = {0};
 	a.override_redirect = True;
 	a.save_under = True;
 	a.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask | KeyPressMask;
-	win = XCreateWindow(dpy, root, wx, wy, W, H, 0, CopyFromParent, InputOutput, CopyFromParent,
+	win = XCreateWindow(dpy, root, wx, wy, (unsigned)wm_px(W), (unsigned)wm_px(H), 0, CopyFromParent, InputOutput, CopyFromParent,
 	                    CWOverrideRedirect | CWSaveUnder | CWEventMask, &a);
 	XMapRaised(dpy, win);
 	if (XGrabPointer(dpy, win, False, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,
@@ -293,7 +295,7 @@ int calendar_handle(XEvent *e)
 	case MotionNotify: {
 		if (e->xmotion.window != win)
 			return 0;
-		int x = e->xmotion.x, y = e->xmotion.y, h = -1, ax, ay, aw, ah;
+		int x = e->xmotion.x * 100 / wm_pct, y = e->xmotion.y * 100 / wm_pct, h = -1, ax, ay, aw, ah;
 		for (int k = 0; k < 2; k++) {
 			arrow_rect(k, &ax, &ay, &aw, &ah);
 			if (inside(x, y, ax, ay, aw, ah))
@@ -311,7 +313,7 @@ int calendar_handle(XEvent *e)
 	case ButtonPress: {
 		if (e->xbutton.window != win)
 			return 0;
-		int x = e->xbutton.x, y = e->xbutton.y, ax, ay, aw, ah;
+		int x = e->xbutton.x * 100 / wm_pct, y = e->xbutton.y * 100 / wm_pct, ax, ay, aw, ah;
 		if (!inside(x, y, 0, 0, W, H)) {   /* (outside: it closes, and the click goes no further) */
 			calendar_close();
 			return 1;

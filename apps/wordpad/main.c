@@ -349,8 +349,7 @@ static void draw(Widget *w, Surface *s)
 			BFont *f = font_of(doc.ch[l->start].style);
 			int r = font_ascent(f) / 5 < 2 ? 2 : font_ascent(f) / 5;
 			XSetForeground(ui_display(), draw_gc(), pixel(C_TEXT));
-			XFillArc(ui_display(), s->pm, draw_gc(), ox + l->x - BULLET_W + 6, oy + l->y + l->asc - font_ascent(f) / 3 - r,
-			         (unsigned)(2 * r), (unsigned)(2 * r), 0, 360 * 64);
+			darc(s->pm, draw_gc(), ox + l->x - BULLET_W + 6, oy + l->y + l->asc - font_ascent(f) / 3 - r, (unsigned)(2 * r), (unsigned)(2 * r), 0, 360 * 64, 1);
 		}
 		char t[2048];
 		for (int i = l->start, x = l->x, len; i < l->end;) {

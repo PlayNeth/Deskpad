@@ -315,7 +315,7 @@ static UiWindow *create_dialog(UiWindow *owner, const char *def_title, int save,
 	if (!uw)
 		return NULL;
 	XSizeHints sh = {.flags = PMinSize, .min_width = 520, .min_height = 380};
-	XSetWMNormalHints(ui_display(), uw->xwin, &sh);
+	ui_set_size_hints(uw, &sh);
 
 	prefs_load();
 	b_hist_n = b_hist_pos = 0;

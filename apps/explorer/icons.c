@@ -6,9 +6,9 @@ static Display *d;
 static GC gc;
 
 static void col(RGB c) { XSetForeground(d, gc, pixel(c)); }
-static void rect(Drawable w, int x, int y, int ww, int hh, RGB c) { col(c); XFillRectangle(d, w, gc, x, y, (unsigned)ww, (unsigned)hh); }
-static void box(Drawable w, int x, int y, int ww, int hh, RGB c) { col(c); XDrawRectangle(d, w, gc, x, y, (unsigned)ww - 1, (unsigned)hh - 1); }
-static void ln(Drawable w, int x1, int y1, int x2, int y2, RGB c) { col(c); XDrawLine(d, w, gc, x1, y1, x2, y2); }
+static void rect(Drawable w, int x, int y, int ww, int hh, RGB c) { col(c); dfillrect(w, gc, x, y, ww, hh); }
+static void box(Drawable w, int x, int y, int ww, int hh, RGB c) { col(c); drect(w, gc, x, y, ww - 1, hh - 1); }
+static void ln(Drawable w, int x1, int y1, int x2, int y2, RGB c) { col(c); dline(w, gc, x1, y1, x2, y2); }
 
 static const RGB black = {0, 0, 0}, gray = {128, 128, 128}, white = {255, 255, 255}, navy = {10, 36, 106},
                  yellow = {255, 222, 99}, amber = {222, 170, 40}, brown = {150, 110, 40}, sky = {130, 190, 250},
@@ -21,8 +21,8 @@ static void page(Drawable w, int x, int y, int s)
 	rect(w, px, py, pw - f, ph, white);
 	rect(w, px + pw - f, py + f, f, ph - f, white);
 	col(gray);
-	XDrawLines(d, w, gc, (XPoint[]){{px, py}, {px + pw - f, py}, {px + pw - 1, py + f}, {px + pw - 1, py + ph - 1},
-	                               {px, py + ph - 1}, {px, py}}, 6, CoordModeOrigin);
+	dpoly(w, gc, (XPoint[]){{px, py}, {px + pw - f, py}, {px + pw - 1, py + f}, {px + pw - 1, py + ph - 1},
+	                               {px, py + ph - 1}, {px, py}}, 6, 0);
 	ln(w, px + pw - f, py, px + pw - f, py + f, gray);   /* the fold */
 	ln(w, px + pw - f, py + f, px + pw - 1, py + f, gray);
 }

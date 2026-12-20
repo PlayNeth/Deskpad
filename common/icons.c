@@ -18,7 +18,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define MAX_SIZE 96   /* (the thumbnails view's pictures) */
+#define MAX_SIZE 192   /* (the thumbnails view's pictures, at twice the size: the text size's biggest) */
 
 static XRenderPictFormat *argb;
 static GC gc32;
@@ -404,6 +404,7 @@ static int resolve(const char *name, int size, char *out, size_t n)
 
 Picture icons_lookup(const char *name, int size)
 {
+	size = dpx(size);   /* (the picture's in the screen's pixels: crisp at any scale) */
 	if (!name || !*name || strlen(name) > 255 || size < 1 || size > MAX_SIZE)
 		return 0;
 	for (int i = 0; i < ncache; i++)
@@ -451,6 +452,9 @@ void icons_register(const char *name, int size, const uint32_t *argb, int w, int
 {
 	if (!name || !*name || size < 1 || size > MAX_SIZE || w < 1 || h < 1)
 		return;
+	size = dpx(size);
+	if (size > MAX_SIZE)
+		size = MAX_SIZE;
 	uint32_t out[MAX_SIZE * MAX_SIZE];
 	scale(argb, w, h, out, size);
 	Picture p = make_picture(out, size);
@@ -520,6 +524,7 @@ void icons_from_longs(const unsigned long *v, uint32_t *px, size_t n)
 Picture icons_for_window(Window w, int size)
 {
 	Display *dpy = draw_display();
+	size = dpx(size);
 	if (size < 1 || size > MAX_SIZE)
 		return 0;
 	Atom real;
@@ -566,6 +571,6 @@ Picture icons_for_window(Window w, int size)
 void icons_draw(Surface *s, Picture icon, int x, int y, int size)
 {
 	if (icon)
-		XRenderComposite(draw_display(), PictOpOver, icon, None, s->pic, 0, 0, 0, 0, x, y, (unsigned)size,
-		                 (unsigned)size);
+		XRenderComposite(draw_display(), PictOpOver, icon, None, s->pic, 0, 0, 0, 0, dpX(x), dpY(y),
+		                 (unsigned)dpx(size), (unsigned)dpx(size));
 }

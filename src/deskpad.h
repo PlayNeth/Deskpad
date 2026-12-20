@@ -17,14 +17,29 @@
 
 #include "version.h"
 
-/* sizes, as in Windows 2000 at 96 dpi */
-#define BORDER 4        /* sizing border around a window */
-#define TITLE_H 18      /* caption */
-#define TITLE_GAP 1     /* face-colored line between caption and client */
-#define BTN_W 16        /* caption buttons */
-#define BTN_H 14
-#define TASKBAR_H 28
-#define CORNER 16       /* how far along an edge a corner resize reaches */
+/* sizes, as in Windows 2000 at 96 dpi: L_ in logical pixels (what Deskpad's own windows are drawn in), and without,
+ * the screen's (Accessibility Options' text size scales them: wm_pct; what clients and their frames are measured in) */
+extern int wm_pct;
+static inline int wm_px(int v)
+{
+	return v * wm_pct / 100;
+}
+static inline int wm_lg(int p)   /* (the screen's pixels to logical ones, rounded up) */
+{
+	return (p * 100 + wm_pct - 1) / wm_pct;
+}
+#define L_BORDER 4      /* sizing border around a window */
+#define L_TITLE_H 18    /* caption */
+#define L_TITLE_GAP 1   /* face-colored line between caption and client */
+#define L_BTN_W 16      /* caption buttons */
+#define L_BTN_H 14
+#define L_TASKBAR_H 28
+#define L_CORNER 16     /* how far along an edge a corner resize reaches */
+#define BORDER wm_px(L_BORDER)
+#define TITLE_H (wm_px(L_BORDER + L_TITLE_H) - wm_px(L_BORDER))
+#define TITLE_GAP (wm_px(L_BORDER + L_TITLE_H + L_TITLE_GAP) - wm_px(L_BORDER + L_TITLE_H))
+#define TASKBAR_H wm_px(L_TASKBAR_H)
+#define CORNER wm_px(L_CORNER)
 
 enum Atom_ {
 	WM_PROTOCOLS, WM_DELETE_WINDOW, WM_TAKE_FOCUS, WM_STATE, WM_CHANGE_STATE, UTF8_STRING, MOTIF_WM_HINTS,
@@ -45,7 +60,8 @@ enum Atom_ {
 
 enum { SNAP_NONE, SNAP_LEFT, SNAP_RIGHT, SNAP_TL, SNAP_TR, SNAP_BL, SNAP_BR };
 enum { EDGE_BOTTOM, EDGE_TOP, EDGE_LEFT, EDGE_RIGHT };
-#define TASKBAR_SIDE_W 84
+#define L_TASKBAR_SIDE_W 84
+#define TASKBAR_SIDE_W wm_px(L_TASKBAR_SIDE_W)
 
 enum Hit {
 	HIT_NONE, HIT_CLIENT, HIT_TITLE, HIT_CLOSE, HIT_MAX, HIT_MIN, HIT_ICON,

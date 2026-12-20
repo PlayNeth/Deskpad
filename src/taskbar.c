@@ -206,19 +206,20 @@ void tb_tip_want(const void *owner, const char *text, int x)
 static void tip_show(void)
 {
 	tip_due = -1;
-	int w = font_width(font, tip_text, -1) + 8, h = font_height(font) + 6;
-	int x = tip_x;
-	int y = settings.tb_edge == EDGE_TOP ? TASKBAR_H + 2 : sh - TASKBAR_H - h - 2;
-	if (x + w > sw)
-		x = sw - w;
+	int w = font_width(font, tip_text, -1) + 8, h = font_height(font) + 6;   /* (logical: the text size's) */
+	int pw = wm_px(w), ph = wm_px(h), x = tip_x;   /* (where it goes: the screen's) */
+	int y = settings.tb_edge == EDGE_TOP ? TASKBAR_H + 2 : sh - TASKBAR_H - ph - 2;
+	if (x + pw > sw)
+		x = sw - pw;
 	if (x < 0)
 		x = 0;
 	XSetWindowAttributes a = {0};
 	a.override_redirect = True;
 	a.save_under = True;
-	tb_tip = XCreateWindow(dpy, root, x, y, (unsigned)w, (unsigned)h, 0, CopyFromParent, InputOutput, CopyFromParent,
+	tb_tip = XCreateWindow(dpy, root, x, y, (unsigned)pw, (unsigned)ph, 0, CopyFromParent, InputOutput, CopyFromParent,
 	                       CWOverrideRedirect | CWSaveUnder, &a);
 	XMapRaised(dpy, tb_tip);
+	draw_at(0, 0, wm_pct);
 	surface_ensure(&tip_buf, w, h);
 	const RGB info = {255, 255, 225};
 	fill(tip_buf.pm, 0, 0, w, h, info);
@@ -227,7 +228,8 @@ static void tip_show(void)
 	fill(tip_buf.pm, 0, 0, 1, h, C_TEXT);
 	fill(tip_buf.pm, w - 1, 0, 1, h, C_TEXT);
 	font_draw(font, &tip_buf, 4, 3 + font_ascent(font), C_TEXT, tip_text, -1);
-	XCopyArea(dpy, tip_buf.pm, tb_tip, draw_gc(), 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+	draw_at_end();
+	XCopyArea(dpy, tip_buf.pm, tb_tip, draw_gc(), 0, 0, (unsigned)pw, (unsigned)ph, 0, 0);
 }
 
 /* ---- drawing ---- */

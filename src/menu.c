@@ -146,8 +146,9 @@ static int face_ok;
 static void face_load(void)
 {
 	if (!face_pm)
-		face_pm = XCreatePixmap(dpy, root, FACE, FACE, (unsigned)DefaultDepth(dpy, screen));
+		face_pm = XCreatePixmap(dpy, root, (unsigned)wm_px(FACE), (unsigned)wm_px(FACE), (unsigned)DefaultDepth(dpy, screen));
 	face_ok = 0;
+	draw_at(0, 0, wm_pct);   /* (logical, as the menu is drawn) */
 	const char *home = getenv("HOME");
 	char path[1024];
 	Image img;
@@ -162,6 +163,7 @@ static void face_load(void)
 			face_ok = 1;
 		}
 	}
+	draw_at_end();
 }
 
 static void draw_face(Level *l, int x, int y)
@@ -170,7 +172,7 @@ static void draw_face(Level *l, int x, int y)
 	fill(pm, x, y, FACE + 4, FACE + 4, C_FACE);
 	bevel(pm, x, y, FACE + 4, FACE + 4, BEVEL_SUNKEN);
 	if (face_ok)
-		XCopyArea(dpy, face_pm, pm, draw_gc(), 0, 0, FACE, FACE, x + 2, y + 2);
+		dcopy(face_pm, pm, draw_gc(), 0, 0, FACE, FACE, x + 2, y + 2);
 	else {
 		fill(pm, x + 2, y + 2, FACE, FACE, (RGB){166, 202, 240});
 		Picture p = icons_lookup("user-info", FACE);
@@ -295,20 +297,22 @@ static void banner_text(Level *l)
 		banner_mask = XRenderCreatePicture(dpy, banner_txt.pm,
 		                                   XRenderFindVisualFormat(dpy, DefaultVisual(dpy, screen)), CPComponentAlpha, &pa);
 		/* (the destination's (u, v) reads the words at (w - v, u): a quarter turn, reading upwards) */
-		XTransform m = {{{XDoubleToFixed(0), XDoubleToFixed(-1), XDoubleToFixed(banner_w)},
+		XTransform m = {{{XDoubleToFixed(0), XDoubleToFixed(-1), XDoubleToFixed(dpx(banner_w))},
 		                 {XDoubleToFixed(1), XDoubleToFixed(0), XDoubleToFixed(0)},
 		                 {XDoubleToFixed(0), XDoubleToFixed(0), XDoubleToFixed(1)}}};
 		XRenderSetPictureTransform(dpy, banner_mask, &m);
 		if (f != font_bold)
 			font_close(f);
 	}
-	int h = banner_w < l->h - 12 ? banner_w : l->h - 12;
+	int h = banner_w < l->h - 12 ? banner_w : l->h - 12;   /* (logical; the words' picture is the screen's pixels) */
 	XRenderComposite(dpy, PictOpOver, solid_picture((RGB){255, 255, 255}), banner_mask, l->buf.pic, 0, 0,
-	                 0, banner_w - h, 3 + (BANNER_W - banner_h) / 2, l->h - 6 - h, (unsigned)banner_h, (unsigned)h);
+	                 0, dpx(banner_w) - dpx(h), dpX(3 + (BANNER_W - banner_h) / 2), dpY(l->h - 6 - h), (unsigned)dpx(banner_h),
+	                 (unsigned)dpx(h));
 }
 
 static void draw(Level *l)
 {
+	draw_at(0, 0, wm_pct);   /* (the menus are drawn and laid out in logical pixels: the text size's) */
 	surface_ensure(&l->buf, l->w, l->h);
 	Pixmap pm = l->buf.pm;
 	fill(pm, 0, 0, l->w, l->h, C_FACE);
@@ -335,6 +339,7 @@ static void draw(Level *l)
 	}
 	for (int i = 0; i < l->n; i++)
 		draw_item(l, i);
+	draw_at_end();
 	fx_present(&l->fx, l->win, l->buf.pic, draw_gc(), pm);
 }
 
@@ -343,11 +348,11 @@ static void redraw_item(Level *l, int i)
 {
 	if (i < 0 || i >= l->n)
 		return;
+	draw_at(0, 0, wm_pct);
 	draw_item(l, i);
-	if (fx_animating(&l->fx))
-		return;   /* (the next frame of its fade shows it) */
-	XCopyArea(dpy, l->buf.pm, l->win, draw_gc(), l->ix[i], l->iy[i], (unsigned)l->iw[i], (unsigned)l->ih[i], l->ix[i],
-	          l->iy[i]);
+	if (!fx_animating(&l->fx))   /* (else the next frame of its fade shows it) */
+		dcopy(l->buf.pm, l->win, draw_gc(), l->ix[i], l->iy[i], l->iw[i], l->ih[i], l->ix[i], l->iy[i]);
+	draw_at_end();
 }
 
 static void close_from(int k)
@@ -524,7 +529,7 @@ static int open_level(const MenuItem *items, int n, int x, int y, int kind, int 
 	if (is_start && start_w > l->col_w)   /* (searching: no narrower than the menu was) */
 		l->col_w = start_w;
 	/* rows top to bottom; a list taller than the screen continues in another column (as Windows did) */
-	int left = 3 + (l->banner ? BANNER_W : 0), limit = sh - 3, cx = left, cy = 3, cols = 1, tallest = 3;
+	int left = 3 + (l->banner ? BANNER_W : 0), limit = wm_lg(sh) - 3, cx = left, cy = 3, cols = 1, tallest = 3;
 	for (int i = 0; i < n; i++) {
 		if (cy + row_h(l, i) > limit && cy > 3) {
 			cx += l->col_w;
@@ -552,17 +557,17 @@ static int open_level(const MenuItem *items, int n, int x, int y, int kind, int 
 		l->x = x;
 		l->y = y - l->h;
 	} else if (kind == KIND_POPUP) {   /* down and right of the pointer; up or left when that's off screen */
-		l->x = x + l->w > sw ? x - l->w : x;
-		l->y = y + l->h > sh ? y - l->h : y;
+		l->x = x + l->w > wm_lg(sw) ? x - l->w : x;
+		l->y = y + l->h > wm_lg(sh) ? y - l->h : y;
 	} else {   /* to the right of its parent; to the left when there's no room */
 		const Level *p = &lv[nlv - 1];
 		l->x = p->x + p->w - 3;
-		if (l->x + l->w > sw)
+		if (l->x + l->w > wm_lg(sw))
 			l->x = p->x - l->w + 3;
 		l->y = y - 3;
-		int bottom = sh - TASKBAR_H;
+		int bottom = wm_lg(sh) - L_TASKBAR_H;
 		if (l->h > bottom)
-			bottom = sh;
+			bottom = wm_lg(sh);
 		if (l->y + l->h > bottom)
 			l->y = bottom - l->h;
 	}
@@ -574,9 +579,10 @@ static int open_level(const MenuItem *items, int n, int x, int y, int kind, int 
 	a.override_redirect = True;
 	a.save_under = True;
 	a.event_mask = ExposureMask;
-	l->win = XCreateWindow(dpy, root, l->x, l->y, (unsigned)l->w, (unsigned)l->h, 0, CopyFromParent, InputOutput,
-	                       CopyFromParent, CWOverrideRedirect | CWSaveUnder | CWEventMask, &a);
-	fx_open(&l->fx, dpy, l->win, l->x, l->y, l->w, l->h, kind == KIND_START);   /* (the screen under it, before it's there) */
+	/* (its window, and the effects, in the screen's pixels) */
+	l->win = XCreateWindow(dpy, root, wm_px(l->x), wm_px(l->y), (unsigned)wm_px(l->w), (unsigned)wm_px(l->h), 0,
+	                       CopyFromParent, InputOutput, CopyFromParent, CWOverrideRedirect | CWSaveUnder | CWEventMask, &a);
+	fx_open(&l->fx, dpy, l->win, wm_px(l->x), wm_px(l->y), wm_px(l->w), wm_px(l->h), kind == KIND_START);   /* (the screen under it, before it's there) */
 	XMapRaised(dpy, l->win);
 	nlv++;
 	draw(l);
@@ -605,6 +611,7 @@ static void grab(void)
 
 void menu_open(const MenuItem *list, int n, int x, int y_bottom, void (*on_close)(void))
 {
+	x = x * 100 / wm_pct, y_bottom = y_bottom * 100 / wm_pct;   /* (the screen's: logical, as the menus are laid out) */
 	menu_close();
 	closed = on_close;
 	query[0] = 0;
@@ -646,6 +653,7 @@ static void search_now(void)
 
 void menu_popup(const MenuItem *list, int n, int x, int y)
 {
+	x = x * 100 / wm_pct, y = y * 100 / wm_pct;   /* (the screen's: logical, as the menus are laid out) */
 	menu_close();
 	start_items = NULL;   /* (not the Start menu: nothing's searched) */
 	if (!open_level(list, n, x, y, KIND_POPUP, -1))
@@ -773,7 +781,7 @@ int menu_handle(XEvent *e)
 			}
 		return 0;
 	case MotionNotify: {
-		int x = e->xmotion.x_root, y = e->xmotion.y_root;
+		int x = e->xmotion.x_root * 100 / wm_pct, y = e->xmotion.y_root * 100 / wm_pct;   /* (logical) */
 		int k = level_at(x, y);
 		if (k < 0)
 			return 1;
@@ -811,11 +819,11 @@ int menu_handle(XEvent *e)
 		return 1;
 	}
 	case ButtonPress:
-		if (level_at(e->xbutton.x_root, e->xbutton.y_root) < 0)
+		if (level_at(e->xbutton.x_root * 100 / wm_pct, e->xbutton.y_root * 100 / wm_pct) < 0)
 			menu_close();   /* outside: close (and the click on Start doesn't reopen it) */
 		return 1;
 	case ButtonRelease: {
-		int x = e->xbutton.x_root, y = e->xbutton.y_root;
+		int x = e->xbutton.x_root * 100 / wm_pct, y = e->xbutton.y_root * 100 / wm_pct;
 		int k = level_at(x, y);
 		if (k >= 0) {
 			int i = item_at(&lv[k], x - lv[k].x, y - lv[k].y);
@@ -827,7 +835,7 @@ int menu_handle(XEvent *e)
 				MenuItem it = lv[k].items[i];
 				void (*f)(const MenuItem *, int, int) = context;
 				menu_close();
-				f(&it, x, y);
+				f(&it, wm_px(x), wm_px(y));   /* (where: the screen's) */
 			} else if (i >= 0 && lv[k].items[i].close &&
 			           (on_close_at(&lv[k], i, x - lv[k].x) || e->xbutton.button == Button2))
 				close_item(k, i);   /* (its X, or a middle-click as on a browser's tab) */

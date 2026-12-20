@@ -1129,6 +1129,7 @@ static void draw_icon(Drawable d, int x, int y, int arg)
 int viewer_main(int argc, char **argv)
 {
 	ui_set_class("deskpad-pictures");
+	setenv("DESKPAD_UNSCALED", "1", 0);   /* (its pictures are the screen's pixels: not scaled, yet) */
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-media: can't open the display\n");
 		return 1;

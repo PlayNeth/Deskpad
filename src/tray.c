@@ -13,8 +13,10 @@
 #include <string.h>
 #include <time.h>
 
-#define ICON 16
-#define STEP 20               /* an icon and its spacing, as in Windows */
+#define L_ICON 16
+#define L_STEP 20             /* an icon and its spacing, as in Windows (logical, as the taskbar's drawn) */
+#define ICON wm_px(L_ICON)    /* (the icons' own windows: the screen's pixels) */
+#define STEP wm_px(L_STEP)
 #define MAX_ICONS 64
 
 #define SYSTEM_TRAY_REQUEST_DOCK 0
@@ -104,7 +106,7 @@ static int shown_width(int in_tail)
 	int n = 0;
 	for (int i = 0; i < nicons; i++)
 		n += icons[i].shown && !icons[i].hidden && (icons[i].rank == 0) == in_tail;
-	return n * STEP;
+	return n * L_STEP;   /* (logical: the taskbar lays it out) */
 }
 
 static int nhidden(void)
@@ -146,7 +148,7 @@ static void place(Window parent, int in_tail, int x, int y)
 		XUnmapWindow(dpy, parent);
 		return;
 	}
-	XMoveResizeWindow(dpy, parent, x, y, (unsigned)w, ICON);
+	XMoveResizeWindow(dpy, parent, wm_px(x), wm_px(y), (unsigned)wm_px(w), (unsigned)ICON);
 	int k = 0;
 	for (int i = 0; i < nicons; i++) {
 		if (!icons[i].shown || (icons[i].rank == 0) != in_tail)
@@ -156,7 +158,7 @@ static void place(Window parent, int in_tail, int x, int y)
 				XUnmapWindow(dpy, icons[i].w);
 			continue;
 		}
-		XMoveResizeWindow(dpy, icons[i].w, k * STEP + (STEP - ICON) / 2, 0, ICON, ICON);
+		XMoveResizeWindow(dpy, icons[i].w, k * STEP + (STEP - ICON) / 2, 0, (unsigned)ICON, (unsigned)ICON);
 		XMapWindow(dpy, icons[i].w);
 		k++;
 	}
@@ -171,7 +173,7 @@ void tray_place(int x, int y, int tx)
 	dirty = 0;
 	placed_x = x, placed_y = y, placed_tx = tx;
 	if (nhidden() && arrow) {
-		XMoveResizeWindow(dpy, arrow, x - 2, y - 1, ARROW_W, ICON + 2);
+		XMoveResizeWindow(dpy, arrow, wm_px(x - 2), wm_px(y - 1), (unsigned)wm_px(ARROW_W), (unsigned)wm_px(L_ICON + 2));
 		XMapWindow(dpy, arrow);
 		XClearArea(dpy, arrow, 0, 0, 0, 0, True);
 		x += ARROW_W;
@@ -200,7 +202,7 @@ static void dock(Window w)
 	int rank = rank_of(w, name, sizeof name);
 	Window parent = rank == 0 ? tail : tray;
 	XReparentWindow(dpy, w, parent, 0, 0);
-	XResizeWindow(dpy, w, ICON, ICON);
+	XResizeWindow(dpy, w, (unsigned)ICON, (unsigned)ICON);
 	/* (left to right: the higher ranks first; among the same rank, the newest last) */
 	int at = nicons;
 	while (at > 0 && icons[at - 1].rank < rank)
@@ -258,18 +260,22 @@ static void draw_arrow(void)
 	XWindowAttributes wa;
 	if (!arrow || !XGetWindowAttributes(dpy, arrow, &wa))
 		return;
-	fill(arrow, 0, 0, wa.width, wa.height, C_FACE);
+	draw_at(0, 0, wm_pct);   /* (logical: the text size's) */
+	int w = wm_lg(wa.width), h = wm_lg(wa.height);
+	fill(arrow, 0, 0, w, h, C_FACE);
 	if (panel)
-		bevel(arrow, 0, 0, wa.width, wa.height, BEVEL_PRESSED);
-	int cx = wa.width / 2 + (panel ? 1 : 0), cy = wa.height / 2 - 1 + (panel ? 1 : 0);
+		bevel(arrow, 0, 0, w, h, BEVEL_PRESSED);
+	int cx = w / 2 + (panel ? 1 : 0), cy = h / 2 - 1 + (panel ? 1 : 0);
 	for (int k = 0; k < 4; k++)   /* (a small triangle pointing up) */
 		line(arrow, cx - k, cy - 1 + k, cx + k, cy - 1 + k, C_TEXT);
+	draw_at_end();
 }
 
 static void draw_panel(void)
 {
 	if (!panel)
 		return;
+	draw_at(0, 0, wm_pct);   /* (logical: the text size's) */
 	surface_ensure(&panel_buf, panel_w, panel_h);
 	fill(panel_buf.pm, 0, 0, panel_w, panel_h, C_FACE);
 	bevel(panel_buf.pm, 0, 0, panel_w, panel_h, BEVEL_WINDOW);
@@ -279,7 +285,8 @@ static void draw_panel(void)
 	int base = link_y + font_ascent(font);
 	font_draw(font, &panel_buf, 8, base, C_ACTIVE1, t, -1);
 	fill(panel_buf.pm, 8, base + 2, font_width(font, t, -1), 1, C_ACTIVE1);
-	XCopyArea(dpy, panel_buf.pm, panel, draw_gc(), 0, 0, (unsigned)panel_w, (unsigned)panel_h, 0, 0);
+	draw_at_end();
+	XCopyArea(dpy, panel_buf.pm, panel, draw_gc(), 0, 0, (unsigned)wm_px(panel_w), (unsigned)wm_px(panel_h), 0, 0);
 }
 
 static void panel_close(void)
@@ -304,7 +311,7 @@ static void panel_open(void)
 	int n = nhidden();
 	if (!n || panel)
 		return;
-	int cols = n < 4 ? n : 4, rows = (n + cols - 1) / cols, lw = font_width(font, _("Customize..."), -1) + 16;
+	int cols = n < 4 ? n : 4, rows = (n + cols - 1) / cols, lw = font_width(font, _("Customize..."), -1) + 16;   /* (all logical) */
 	panel_w = 6 + cols * CELL + 6;
 	if (panel_w < lw)
 		panel_w = lw;
@@ -313,21 +320,22 @@ static void panel_open(void)
 	Window child;
 	int ax = 0, ay = 0;
 	XTranslateCoordinates(dpy, arrow, root, 0, 0, &ax, &ay, &child);
-	int x = ax + ARROW_W / 2 - panel_w / 2, y = settings.tb_edge == EDGE_TOP ? ay + ICON + 8 : ay - panel_h - 6;
-	if (x + panel_w > sw)
-		x = sw - panel_w;
+	int pw = wm_px(panel_w), ph = wm_px(panel_h);   /* (its window: the screen's pixels) */
+	int x = ax + wm_px(ARROW_W) / 2 - pw / 2, y = settings.tb_edge == EDGE_TOP ? ay + ICON + wm_px(8) : ay - ph - wm_px(6);
+	if (x + pw > sw)
+		x = sw - pw;
 	if (x < 0)
 		x = 0;
 	XSetWindowAttributes a = {0};
 	a.override_redirect = True;
 	a.background_pixel = pixel(C_FACE);
 	a.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | SubstructureNotifyMask | SubstructureRedirectMask;
-	panel = XCreateWindow(dpy, root, x, y, (unsigned)panel_w, (unsigned)panel_h, 0, CopyFromParent, InputOutput,
+	panel = XCreateWindow(dpy, root, x, y, (unsigned)pw, (unsigned)ph, 0, CopyFromParent, InputOutput,
 	                      CopyFromParent, CWOverrideRedirect | CWBackPixel | CWEventMask, &a);
 	int k = 0;
 	for (int i = 0; i < nicons; i++)
 		if (icons[i].shown && icons[i].hidden) {
-			int cx = 6 + (k % cols) * CELL + (CELL - ICON) / 2, cy = 6 + (k / cols) * CELL + (CELL - ICON) / 2;
+			int cx = wm_px(6 + (k % cols) * CELL + (CELL - L_ICON) / 2), cy = wm_px(6 + (k / cols) * CELL + (CELL - L_ICON) / 2);
 			XReparentWindow(dpy, icons[i].w, panel, cx, cy);
 			XMapWindow(dpy, icons[i].w);
 			k++;
@@ -388,7 +396,7 @@ void tray_init(void)
 	XSetWindowAttributes aa = {0};
 	aa.background_pixel = pixel(C_FACE);
 	aa.event_mask = ExposureMask | ButtonPressMask;
-	arrow = XCreateWindow(dpy, taskbar_window(), 0, 0, ARROW_W, ICON, 0, CopyFromParent, InputOutput, CopyFromParent,
+	arrow = XCreateWindow(dpy, taskbar_window(), 0, 0, (unsigned)wm_px(ARROW_W), (unsigned)ICON, 0, CopyFromParent, InputOutput, CopyFromParent,
 	                      CWBackPixel | CWEventMask, &aa);
 	long orientation = 0;   /* horizontal */
 	XChangeProperty(dpy, tray, atoms[NET_SYSTEM_TRAY_ORIENTATION], XA_CARDINAL, 32, PropModeReplace,
@@ -437,7 +445,7 @@ int tray_handle(XEvent *e)
 		return 1;
 	}
 	if ((e->type == ButtonPress || e->type == ButtonRelease) && panel && e->xbutton.window == panel) {
-		if (e->type == ButtonRelease && e->xbutton.y >= link_y - 4) {   /* Customize... */
+		if (e->type == ButtonRelease && e->xbutton.y >= wm_px(link_y - 4)) {   /* Customize... */
 			panel_close();
 			spawn("exec deskpad-control tray");
 		}

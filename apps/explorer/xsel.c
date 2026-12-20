@@ -546,11 +546,13 @@ static void ghost_load_alpha(const char *icon_name)
 	XRenderPictFormat *fmt = XRenderFindStandardFormat(dpy, PictStandardARGB32);
 	if (!fmt)
 		return;
+	if (draw_pct != 100)   /* (scaled: the icon drawn whole, its window the cell's shape) */
+		return;
 	Pixmap pm = XCreatePixmap(dpy, DefaultRootWindow(dpy), GHOST_ICON, GHOST_ICON, 32);
 	Picture pic = XRenderCreatePicture(dpy, pm, fmt, 0, NULL);
 	XRenderColor zero = {0, 0, 0, 0};
 	XRenderFillRectangle(dpy, PictOpSrc, pic, &zero, 0, 0, GHOST_ICON, GHOST_ICON);
-	XRenderComposite(dpy, PictOpOver, p, None, pic, 0, 0, 0, 0, 0, 0, GHOST_ICON, GHOST_ICON);
+	dcomposite(PictOpOver, p, None, pic, 0, 0, 0, 0, 0, 0, GHOST_ICON, GHOST_ICON);
 	XImage *im = XGetImage(dpy, pm, 0, 0, GHOST_ICON, GHOST_ICON, AllPlanes, ZPixmap);
 	if (im) {
 		if (im->bits_per_pixel == 32 && im->byte_order == LSBFirst) {
@@ -614,10 +616,10 @@ static void ghost_apply_shape(void)
 {
 	if (!ghost.win)
 		return;
-	Pixmap mask = XCreatePixmap(dpy, ghost.win, (unsigned)ghost.w, (unsigned)ghost.h, 1);
+	Pixmap mask = XCreatePixmap(dpy, ghost.win, (unsigned)dpx(ghost.w), (unsigned)dpx(ghost.h), 1);
 	GC mgc = XCreateGC(dpy, mask, 0, NULL);
 	XSetForeground(dpy, mgc, 0);
-	XFillRectangle(dpy, mask, mgc, 0, 0, (unsigned)ghost.w, (unsigned)ghost.h);
+	dfillrect(mask, mgc, 0, 0, ghost.w, ghost.h);
 	XSetForeground(dpy, mgc, 1);
 	XRectangle rects[GHOST_ICON * GHOST_ICON / 2];
 	int nrects = 0;
@@ -631,17 +633,18 @@ static void ghost_apply_shape(void)
 			int x0 = x;
 			while (x < GHOST_ICON && (!ghost.has_alpha || ghost.alpha[y * GHOST_ICON + x] >= 48))
 				x++;
-			rects[nrects++] = (XRectangle){(short)(ghost.ix + x0), (short)(ghost.iy + y), (unsigned short)(x - x0), 1};
+			rects[nrects++] = (XRectangle){(short)dpx(ghost.ix + x0), (short)dpx(ghost.iy + y),
+			                               (unsigned short)dpw(ghost.ix + x0, x - x0), (unsigned short)dpw(ghost.iy + y, 1)};
 		}
 	}
 	if (nrects > 0)
 		XFillRectangles(dpy, mask, mgc, rects, nrects);
 	if (ghost.badge == 1 || ghost.badge == 2)
-		XFillRectangle(dpy, mask, mgc, ghost.ix + GHOST_ICON - 11, ghost.iy + GHOST_ICON - 11, 11, 11);
+		dfillrect(mask, mgc, ghost.ix + GHOST_ICON - 11, ghost.iy + GHOST_ICON - 11, 11, 11);
 	if (ghost.count > 1 && ghost.cbw > 0)
-		XFillRectangle(dpy, mask, mgc, ghost.cbx, ghost.cby, (unsigned)ghost.cbw, (unsigned)ghost.cbh);
+		dfillrect(mask, mgc, ghost.cbx, ghost.cby, ghost.cbw, ghost.cbh);
 	if (ghost.bw > 0 && ghost.bh > 0)
-		XFillRectangle(dpy, mask, mgc, ghost.bx, ghost.by, (unsigned)ghost.bw, (unsigned)ghost.bh);
+		dfillrect(mask, mgc, ghost.bx, ghost.by, ghost.bw, ghost.bh);
 	XFreeGC(dpy, mgc);
 	XShapeCombineMask(dpy, ghost.win, ShapeBounding, 0, 0, mask, ShapeSet);
 	XShapeCombineRectangles(dpy, ghost.win, ShapeInput, 0, 0, NULL, 0, ShapeSet, 0);
@@ -659,14 +662,13 @@ static void ghost_paint(void)
 		int cw = sx + ghost.w <= ghost.snap_w ? ghost.w : ghost.snap_w - sx;
 		int ch = sy + ghost.h <= ghost.snap_h ? ghost.h : ghost.snap_h - sy;
 		if (cw > 0 && ch > 0)
-			XCopyArea(dpy, ghost.snap, ghost.surf.pm, draw_gc(), sx, sy, (unsigned)cw, (unsigned)ch, 0, 0);
+			dcopy(ghost.snap, ghost.surf.pm, draw_gc(), sx, sy, cw, ch, 0, 0);
 	} else
 		fill(ghost.surf.pm, 0, 0, ghost.w, ghost.h, C_DESKTOP);
 
 	Picture p = icons_lookup(ghost.icon, GHOST_ICON);
-	if (p && ghost.alpha_pic)
-		XRenderComposite(dpy, PictOpOver, p, ghost.alpha_pic, ghost.surf.pic, 0, 0, 0, 0, ghost.ix, ghost.iy,
-		                 GHOST_ICON, GHOST_ICON);
+	if (p && ghost.alpha_pic && draw_pct == 100)
+		dcomposite(PictOpOver, p, ghost.alpha_pic, ghost.surf.pic, 0, 0, 0, 0, ghost.ix, ghost.iy, GHOST_ICON, GHOST_ICON);
 	else if (p)
 		icons_draw(&ghost.surf, p, ghost.ix, ghost.iy, GHOST_ICON);
 
@@ -675,15 +677,15 @@ static void ghost_paint(void)
 		int bx = ghost.ix + GHOST_ICON - 11, by = ghost.iy + GHOST_ICON - 11;
 		fill(ghost.surf.pm, bx, by, 11, 11, C_WINDOW);
 		XSetForeground(dpy, draw_gc(), pixel(C_TEXT));
-		XDrawRectangle(dpy, ghost.surf.pm, draw_gc(), bx, by, 10, 10);
+		drect(ghost.surf.pm, draw_gc(), bx, by, 10, 10);
 		if (ghost.badge == 1) {
 			XSetForeground(dpy, draw_gc(), pixel((RGB){0, 112, 0}));
-			XDrawLine(dpy, ghost.surf.pm, draw_gc(), bx + 5, by + 2, bx + 5, by + 8);
-			XDrawLine(dpy, ghost.surf.pm, draw_gc(), bx + 2, by + 5, bx + 8, by + 5);
+			dline(ghost.surf.pm, draw_gc(), bx + 5, by + 2, bx + 5, by + 8);
+			dline(ghost.surf.pm, draw_gc(), bx + 2, by + 5, bx + 8, by + 5);
 		} else {
 			XSetForeground(dpy, draw_gc(), pixel((RGB){192, 0, 0}));
-			XDrawArc(dpy, ghost.surf.pm, draw_gc(), bx + 2, by + 2, 6, 6, 0, 360 * 64);
-			XDrawLine(dpy, ghost.surf.pm, draw_gc(), bx + 3, by + 7, bx + 7, by + 3);
+			darc(ghost.surf.pm, draw_gc(), bx + 2, by + 2, 6, 6, 0, 360 * 64, 0);
+			dline(ghost.surf.pm, draw_gc(), bx + 3, by + 7, bx + 7, by + 3);
 		}
 	}
 	/* multi-item count badge at top-right of the icon */
@@ -693,8 +695,7 @@ static void ghost_paint(void)
 		snprintf(num, sizeof num, "%d", ghost.count);
 		fill(ghost.surf.pm, ghost.cbx, ghost.cby, ghost.cbw, ghost.cbh, C_SELECT);
 		XSetForeground(dpy, draw_gc(), pixel(C_HILIGHT));
-		XDrawRectangle(dpy, ghost.surf.pm, draw_gc(), ghost.cbx, ghost.cby, (unsigned)ghost.cbw - 1,
-		               (unsigned)ghost.cbh - 1);
+		drect(ghost.surf.pm, draw_gc(), ghost.cbx, ghost.cby, ghost.cbw - 1, ghost.cbh - 1);
 		int ntw = font_width(bf, num, -1);
 		int nty = ghost.cby + (ghost.cbh - font_height(bf)) / 2 + font_ascent(bf);
 		font_draw(bf, &ghost.surf, ghost.cbx + (ghost.cbw - ntw) / 2, nty, C_SELTEXT, num, -1);
@@ -704,8 +705,8 @@ static void ghost_paint(void)
 	int lh = font_height(f);
 	if (ghost.bw > 0 && ghost.bh > 0) {
 		XRenderColor gpill = {0x0000, 0x0000, 0x8000 / 3, 0x5800};
-		XRenderFillRectangle(dpy, PictOpOver, ghost.surf.pic, &gpill, ghost.bx, ghost.by, (unsigned)ghost.bw,
-		                     (unsigned)ghost.bh);
+		XRenderFillRectangle(dpy, PictOpOver, ghost.surf.pic, &gpill, dpx(ghost.bx), dpx(ghost.by),
+		                     (unsigned)dpw(ghost.bx, ghost.bw), (unsigned)dpw(ghost.by, ghost.bh));
 		for (int k = 0; k < ghost.nlines; k++) {
 			int w = font_width(f, ghost.lines[k], -1);
 			int tx = (ghost.w - w) / 2;
@@ -735,7 +736,7 @@ static void ghost_move(int xr, int yr)
 	ghost.gx = gx, ghost.gy = gy;
 	if (ghost.visible) {
 		ghost_paint();
-		XMoveWindow(dpy, ghost.win, gx, gy);
+		XMoveWindow(dpy, ghost.win, dpx(gx), dpx(gy));
 	}
 }
 
@@ -773,7 +774,7 @@ void xsel_drag_ghost_visible(int on)
 	ghost.visible = on != 0;
 	if (ghost.visible && !ghost.mapped) {
 		ghost_paint();
-		XMoveWindow(dpy, ghost.win, ghost.gx, ghost.gy);
+		XMoveWindow(dpy, ghost.win, dpx(ghost.gx), dpx(ghost.gy));
 		XMapRaised(dpy, ghost.win);
 		ghost.mapped = 1;
 	} else if (!ghost.visible && ghost.mapped) {
@@ -840,18 +841,18 @@ static void ghost_show(const char *path0, int n)
 	int sw, sh;
 	ui_screen_size(&sw, &sh);
 	int scr = DefaultScreen(dpy);
-	ghost.snap = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)sw, (unsigned)sh,
+	ghost.snap = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)dpx(sw), (unsigned)dpx(sh),
 	                           (unsigned)DefaultDepth(dpy, scr));
 	if (ghost.snap) {
 		XGCValues gv = {.subwindow_mode = IncludeInferiors};
 		GC sgc = XCreateGC(dpy, DefaultRootWindow(dpy), GCSubwindowMode, &gv);
-		XCopyArea(dpy, DefaultRootWindow(dpy), ghost.snap, sgc, 0, 0, (unsigned)sw, (unsigned)sh, 0, 0);
+		dcopy(DefaultRootWindow(dpy), ghost.snap, sgc, 0, 0, sw, sh, 0, 0);
 		XFreeGC(dpy, sgc);
 		ghost.snap_w = sw, ghost.snap_h = sh;
 	}
 
 	XSetWindowAttributes swa = {.override_redirect = True, .save_under = True};
-	ghost.win = XCreateWindow(dpy, DefaultRootWindow(dpy), -1000, -1000, (unsigned)ghost.w, (unsigned)ghost.h, 0,
+	ghost.win = XCreateWindow(dpy, DefaultRootWindow(dpy), -1000, -1000, (unsigned)dpx(ghost.w), (unsigned)dpx(ghost.h), 0,
 	                          CopyFromParent, InputOutput, CopyFromParent, CWOverrideRedirect | CWSaveUnder, &swa);
 	if (!ghost.win) {
 		ghost_hide();
@@ -863,7 +864,7 @@ static void ghost_show(const char *path0, int n)
 	int xr = 0, yr = 0, wx = 0, wy = 0;
 	unsigned mask = 0;
 	if (XQueryPointer(dpy, DefaultRootWindow(dpy), &rret, &cret, &xr, &yr, &wx, &wy, &mask))
-		ghost_move(xr, yr);
+		ghost_move(dlx(xr), dlx(yr));
 	XMapRaised(dpy, ghost.win);
 	ghost.mapped = 1;
 }
@@ -964,10 +965,11 @@ static void src_end(void)
 		src.finished();
 }
 
-static void src_motion(int x, int y, unsigned state, Time t)
+static void src_motion(int lx, int ly, unsigned state, Time t)   /* (logical; the protocol's in the screen's) */
 {
+	int x = dpx(lx), y = dpx(ly);
 	src.x = x, src.y = y, src.time = t;
-	ghost_move(x, y);
+	ghost_move(lx, ly);
 	int version = 0;
 	Window w = aware_at(x, y, &version);
 	if (w != src.target) {
@@ -1040,7 +1042,7 @@ int xsel_drag(char **paths, int n, void (*finished)(void))
 	int xr = 0, yr = 0, wx = 0, wy = 0;
 	unsigned mask = 0;
 	if (XQueryPointer(dpy, DefaultRootWindow(dpy), &rret, &cret, &xr, &yr, &wx, &wy, &mask))
-		src_motion(xr, yr, mask, CurrentTime);
+		src_motion(dlx(xr), dlx(yr), mask, CurrentTime);
 	return 0;
 }
 
@@ -1122,6 +1124,7 @@ static void client_message(XClientMessageEvent *m)
 		Window child;
 		XTranslateCoordinates(dpy, DefaultRootWindow(dpy), me, xr, yr, &x, &y, &child);
 		Atom want = (Atom)m->data.l[4];
+		x = dlx(x), y = dlx(y);   /* (the window's own pixels) */
 		int accept = tgt.ok && hooks && hooks->over && hooks->over(x, y, tgt.dir, sizeof tgt.dir);
 		if (accept) {
 			if (want == A_MOVE)
@@ -1210,7 +1213,7 @@ static int on_event(XEvent *e)
 	case MotionNotify:
 		if (src.on && !src.dropped && e->xmotion.window == me) {
 			while (XCheckTypedWindowEvent(dpy, me, MotionNotify, e))
-				;
+				draw_event(e);
 			src_motion(e->xmotion.x_root, e->xmotion.y_root, e->xmotion.state, e->xmotion.time);
 			return 1;
 		}

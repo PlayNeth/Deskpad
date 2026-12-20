@@ -51,11 +51,11 @@ void ui_drawn_under_menus(UiWindow *uw, Drawable src, int sx, int sy, int w, int
 		return;
 	int rx, ry;
 	Window child;
-	if (!XTranslateCoordinates(ui_dpy, uw->xwin, DefaultRootWindow(ui_dpy), x, y, &rx, &ry, &child))
+	if (!XTranslateCoordinates(ui_dpy, uw->xwin, DefaultRootWindow(ui_dpy), dpx(x), dpx(y), &rx, &ry, &child))
 		return;
-	for (int i = 0; i < 2; i++)
+	for (int i = 0; i < 2; i++)   /* (the effects work in the screen's pixels) */
 		if (ui_pmenu.m[i].win)
-			fx_under_changed(&ui_pmenu.m[i].fx, src, sx, sy, w, h, rx, ry);
+			fx_under_changed(&ui_pmenu.m[i].fx, src, dpx(sx), dpx(sy), dpw(sx, w), dpw(sy, h), rx, ry);
 }
 
 static int pmenu_row_y(const Menu *m, int i)
@@ -120,7 +120,7 @@ static void menu_draw(Menu *m)
 		if (it->checked) {   /* a check mark, or a dot for one-of-several */
 			if (it->radio) {
 				XSetForeground(ui_dpy, draw_gc(), pixel(it->disabled ? C_GRAYTEXT : c));
-				XFillArc(ui_dpy, pm, draw_gc(), 8, y + MENU_ROW / 2 - 3, 6, 6, 0, 360 * 64);
+				darc(pm, draw_gc(), 8, y + MENU_ROW / 2 - 3, 6, 6, 0, 360 * 64, 1);
 			} else
 				for (int k = 0; k < 3; k++) {
 					line(pm, 7, y + 8 + k, 9, y + 10 + k, it->disabled ? C_GRAYTEXT : c);
@@ -226,9 +226,9 @@ static void menu_place(Menu *m, const UiMenuItem *items, int n, int x, int y, in
 	a.override_redirect = True;
 	a.save_under = True;
 	a.event_mask = ExposureMask;
-	m->win = XCreateWindow(ui_dpy, RootWindow(ui_dpy, ui_scr), m->x, m->y, (unsigned)w, (unsigned)h, 0, CopyFromParent,
-	                       InputOutput, CopyFromParent, CWOverrideRedirect | CWSaveUnder | CWEventMask, &a);
-	fx_open(&m->fx, ui_dpy, m->win, m->x, m->y, w, h, 0);   /* (the screen under it, before it's there) */
+	m->win = XCreateWindow(ui_dpy, RootWindow(ui_dpy, ui_scr), dpx(m->x), dpx(m->y), (unsigned)dpx(w), (unsigned)dpx(h), 0,
+	                       CopyFromParent, InputOutput, CopyFromParent, CWOverrideRedirect | CWSaveUnder | CWEventMask, &a);
+	fx_open(&m->fx, ui_dpy, m->win, dpx(m->x), dpx(m->y), dpx(w), dpx(h), 0);   /* (the screen under it, before it's there) */
 	XMapRaised(ui_dpy, m->win);
 	menu_draw(m);
 }
@@ -379,7 +379,8 @@ void ui_menu(UiWindow *uw, const UiMenuItem *items, int n, int x_root, int y_roo
 void ui_root_pos(Widget *wd, int *x, int *y)
 {
 	Window child;
-	XTranslateCoordinates(ui_dpy, wd->win->xwin, RootWindow(ui_dpy, ui_scr), wd->x, wd->y, x, y, &child);
+	XTranslateCoordinates(ui_dpy, wd->win->xwin, RootWindow(ui_dpy, ui_scr), dpx(wd->x), dpx(wd->y), x, y, &child);
+	*x = dlx(*x), *y = dlx(*y);
 }
 
 void ui_menubar_open(Widget *bar, const UiMenuItem *items, int n, void (*cb)(UiWindow *uw, int id))

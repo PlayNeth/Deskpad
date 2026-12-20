@@ -50,6 +50,8 @@ struct BFont {
 	GlyphSet glyphs;
 	int ascent, descent, line; /* (line: from one baseline to the next, as the font would have it) */
 	int light;                 /* (hinted lightly: see font_set_light) */
+	int pct;                   /* (the drawing's scale when it was opened: its pixels are the screen's, its
+	                              measurements given back in logical ones) */
 	double px;
 	FcFontSet *fallback;       /* (fontconfig's list for this font, the best first) */
 	int emoji;                 /* (the color emoji font's index in faces, -1: none, -2: not looked for yet) */
@@ -726,6 +728,8 @@ BFont *font_open(Display *dpy, const char *pattern)
 	f->px = 11;
 	if (m)
 		FcPatternGetDouble(m, FC_PIXEL_SIZE, 0, &f->px);
+	f->pct = draw_pct;
+	f->px = f->px * f->pct / 100;
 	if (!m || FcPatternGetString(m, FC_FILE, 0, &file) != FcResultMatch ||
 	    (FcPatternGetInteger(m, FC_INDEX, 0, &index), open_face(f, &f->faces[0], (const char *)file, index)) != 0) {
 		if (m)
@@ -762,7 +766,8 @@ BFont *font_open_file(Display *dpy, const char *file, int index, int px)
 		free(f);
 		return NULL;
 	}
-	f->px = px;
+	f->pct = draw_pct;
+	f->px = (double)px * f->pct / 100;
 	if (open_face(f, &f->faces[0], file, index) != 0) {
 		FT_Done_FreeType(f->ft);
 		free(f);
@@ -811,19 +816,24 @@ void font_close(BFont *f)
 	free(f);
 }
 
+static int up(const BFont *f, int v)   /* (the screen's pixels to logical ones, rounded up: nothing cut off) */
+{
+	return f->pct == 100 ? v : (v * 100 + f->pct - 1) / f->pct;
+}
+
 int font_ascent(const BFont *f)
 {
-	return f->ascent;
+	return f->pct == 100 ? f->ascent : (f->ascent * 100 + f->pct / 2) / f->pct;
 }
 
 int font_height(const BFont *f)
 {
-	return f->ascent + f->descent;
+	return up(f, f->ascent + f->descent);
 }
 
 int font_line_height(const BFont *f)
 {
-	return f->line > f->ascent + f->descent ? f->line : f->ascent + f->descent;
+	return up(f, f->line > f->ascent + f->descent ? f->line : f->ascent + f->descent);
 }
 
 void font_set_light(BFont *f, int light)
@@ -845,26 +855,29 @@ int font_width(BFont *f, const char *s, int len)
 		u++;
 	}
 	if ((const char *)u == end)
-		return w;
+		return up(f, w);
 	Placed g[MAX_TEXT];
 	layout(f, s, (int)(end - s), g, MAX_TEXT, &w);
-	return w;
+	return up(f, w);
 }
 
 void font_draw(BFont *f, const Surface *d, int x, int y, RGB c, const char *s, int len)
 {
 	Placed g[MAX_TEXT];
 	int w, n = layout(f, s, len, g, MAX_TEXT, &w);
-	draw_placed(f, d, x, y, c, g, n);
+	draw_placed(f, d, dpX(x), dpY(y), c, g, n);
 }
 
 int font_draw_fit(BFont *f, const Surface *d, int x, int y, int maxw, RGB c, const char *s)
 {
 	Placed g[MAX_TEXT + 3];
+	x = dpX(x), y = dpY(y);
+	int lmaxw = maxw;
+	maxw = maxw * f->pct / 100;   /* (the room, in the font's pixels) */
 	int w, n = layout(f, s, -1, g, MAX_TEXT, &w);
 	if (w <= maxw) {
 		draw_placed(f, d, x, y, c, g, n);
-		return w;
+		return up(f, w) < lmaxw ? up(f, w) : lmaxw;
 	}
 	/* as many whole clusters as fit with "..." after them */
 	int dot = prim(f, '.');
@@ -884,5 +897,5 @@ int font_draw_fit(BFont *f, const Surface *d, int x, int y, int maxw, RGB c, con
 	for (int i = 0; i < 3; i++)
 		g[cut + i] = (Placed){dot, end + i * dw, 0, dw, 0};
 	draw_placed(f, d, x, y, c, g, cut + 3);
-	return end + dots;
+	return up(f, end + dots) < lmaxw ? up(f, end + dots) : lmaxw;
 }

@@ -37,8 +37,17 @@ static void group_wheel(int g, int down)
 	taskbar_draw();
 }
 
-void taskbar_press(XButtonEvent *e)
+/* the taskbar's events in its own, logical, pixels (it's drawn in them); x_root and y_root stay the screen's */
+static XButtonEvent logical_button(const XButtonEvent *e)
 {
+	XButtonEvent l = *e;
+	l.x = l.x * 100 / wm_pct, l.y = l.y * 100 / wm_pct;
+	return l;
+}
+
+void taskbar_press(XButtonEvent *e0)
+{
+	XButtonEvent ev = logical_button(e0), *e = &ev;
 	for (int s = 0; s < tb_nsub_bars; s++) {
 		if (tb_sub_bars[s].w == e->window) {
 			SubBar *sb = &tb_sub_bars[s];
@@ -85,7 +94,7 @@ void taskbar_press(XButtonEvent *e)
 	if (e->button != Button1)
 		return;   /* (a right-click acts on release, below) */
 	if (tb_is_vertical()) {
-		if (e->x >= 4 && e->x < TASKBAR_SIDE_W - 4 && e->y >= 4 && e->y < 4 + TASK_H) {
+		if (e->x >= 4 && e->x < L_TASKBAR_SIDE_W - 4 && e->y >= 4 && e->y < 4 + TASK_H) {
 			taskbar_start_menu();
 			return;
 		}
@@ -108,7 +117,7 @@ void taskbar_press(XButtonEvent *e)
 		return;
 	}
 	if (!tb_is_vertical() && tb_clock_x0 >= 0 && e->x >= tb_clock_x0 && e->x < tb_clock_x1) {
-		calendar_toggle(tb_area_right + 2, settings.tb_edge == EDGE_TOP ? TASKBAR_H + 220 : sh - TASKBAR_H);
+		calendar_toggle(wm_px(tb_area_right + 2), settings.tb_edge == EDGE_TOP ? TASKBAR_H + wm_px(220) : sh - TASKBAR_H);
 		return;
 	}
 	if (!tb_is_vertical() && tb_desk_at(e->x, e->y)) {
@@ -214,8 +223,9 @@ int taskbar_number_key(int n, int shift)
 	return 1;
 }
 
-void taskbar_release(XButtonEvent *e)
+void taskbar_release(XButtonEvent *e0)
 {
+	XButtonEvent ev = logical_button(e0), *e = &ev;
 	if (e->window != tb_bar)
 		return;
 	if (!tb_is_vertical() && settings.modern && !tb_desk_pressed && (e->button == Button3 || tb_g_pressed >= 0)) {
@@ -276,8 +286,10 @@ void taskbar_release(XButtonEvent *e)
 	taskbar_draw();
 }
 
-void taskbar_motion(XMotionEvent *e)
+void taskbar_motion(XMotionEvent *e0)
 {
+	XMotionEvent ev = *e0, *e = &ev;
+	ev.x = ev.x * 100 / wm_pct, ev.y = ev.y * 100 / wm_pct;
 	if (e->window != tb_bar)
 		return;
 	/* a pin held and moved: dragged along to a new place (Quick Launch's, or the pinned programs') */

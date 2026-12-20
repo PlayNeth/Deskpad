@@ -1185,6 +1185,8 @@ static void desktop_background(void)
 	desktop_pm = pm;
 }
 
+int wm_pct = 100;
+
 int main(int argc, char **argv)
 {
 	if (argc > 1 && (!strcmp(argv[1], "-v") || !strcmp(argv[1], "--version"))) {
@@ -1224,9 +1226,14 @@ int main(int argc, char **argv)
 
 	XInternAtoms(dpy, (char **)atom_names, NATOMS, False, atoms);
 	draw_init(dpy, screen);
+	/* (Accessibility Options' text size: Deskpad's own windows drawn bigger; the fonts opened at it, measuring in
+	   logical pixels, as the windows that use them are drawn) */
+	wm_pct = draw_scale_setting();
 	const char *ui = getenv("DESKPAD_FONT");
+	draw_set_scale(wm_pct);
 	font = font_open(dpy, ui && *ui ? ui : "Tahoma,Liberation Sans,DejaVu Sans:pixelsize=11");
 	font_bold = font_open(dpy, "Tahoma,Liberation Sans,DejaVu Sans:pixelsize=11:bold");
+	draw_set_scale(100);
 	if (!font || !font_bold) {
 		fprintf(stderr, "deskpad: no usable font (fontconfig found none)\n");
 		return 1;

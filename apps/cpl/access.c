@@ -1,6 +1,7 @@
 /* Accessibility Options, as Windows 2000 laid them out:
  *   Keyboard:  StickyKeys, FilterKeys (BounceKeys or SlowKeys, and how long), ToggleKeys, and Shift as their shortcut
- *   Display:   the text size (100% to 200%, for the programs that follow the DPI: GTK's, Qt's, Firefox...) and
+ *   Display:   the text size (100% to 200%: Deskpad's own programs drawn bigger, and the DPI handed to the others,
+ *              GTK's, Qt's, Firefox...) and
  *              High Contrast (Windows' High Contrast Black, for Deskpad's own windows)
  *   Mouse:     MouseKeys, the numeric keypad moving the pointer, and how fast
  * Saved in deskpad.conf [accessibility]; Deskpad puts the keyboard and mouse aids in place through AccessX (src/
@@ -135,8 +136,8 @@ void access_applet_open(void)
 
 	/* Display */
 	on(ui_add(uw, UI_GROUP, px, py, pw, 120, _("Text size")), P_DISPLAY);
-	note(P_DISPLAY, ix, py + 18, iw, 30, _("Make text and the things around it bigger in the programs that follow "
-	                                        "the screen's DPI (GTK and Qt programs, web browsers)."));
+	note(P_DISPLAY, ix, py + 18, iw, 30, _("Make text and everything around it bigger, in Deskpad's own programs "
+	                                        "and in the others (GTK and Qt programs, web browsers)."));
 	note(P_DISPLAY, ix, py + 58, 50, 16, _("Normal"));
 	size_t_ = on(ui_add(uw, UI_TRACKBAR, ix + 50, py + 52, iw - 150, 28, ""), P_DISPLAY);
 	size_t_->min = 100, size_t_->max = 200, size_t_->step = 25;
@@ -146,7 +147,8 @@ void access_applet_open(void)
 	size_t_->on_change = changed;
 	note(P_DISPLAY, ix + iw - 96, py + 58, 46, 16, _("Large"));
 	size_l = note(P_DISPLAY, ix + iw - 44, py + 58, 44, 16, "");
-	note(P_DISPLAY, ix, py + 88, iw, 26, _("Programs that are open pick the new size up when they're started again."));
+	note(P_DISPLAY, ix, py + 88, iw, 26, _("Programs pick the new size up when they're started again; the taskbar "
+	                                        "and title bars when you next log on."));
 	y = py + 130;
 	on(ui_add(uw, UI_GROUP, px, y, pw, 100, _("High Contrast")), P_DISPLAY);
 	note(P_DISPLAY, ix, y + 18, iw, 30, _("Use white on black, with bright colours for what's chosen, to make "

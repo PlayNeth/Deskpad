@@ -93,7 +93,7 @@ static void draw_sep(Widget *wd, Surface *s)   /* (an etched line between two co
 	line(s->pm, wd->x + 1, wd->y, wd->x + 1, wd->y + wd->h - 1, C_HILIGHT);
 }
 
-static void draw_pct(Widget *wd, Surface *s)   /* the volume as a number, centred under its slider */
+static void draw_percent(Widget *wd, Surface *s)   /* the volume as a number, centred under its slider */
 {
 	Column *c = col_of(wd);
 	if (!c)
@@ -148,11 +148,11 @@ static void fit(void)
 		hints->flags = PMinSize | PMaxSize;
 		hints->min_width = hints->max_width = w;
 		hints->min_height = hints->max_height = h;
-		XSetWMNormalHints(ui_display(), win->xwin, hints);
+		ui_set_size_hints(win, hints);
 		XFree(hints);
 	}
 	if (w != win->w || h != win->h) {
-		XResizeWindow(ui_display(), win->xwin, (unsigned)w, (unsigned)h);
+		XResizeWindow(ui_display(), win->xwin, (unsigned)dpx(w), (unsigned)dpx(h));
 		win->w = w, win->h = h;
 	}
 	layout(win);
@@ -273,11 +273,11 @@ static void draw_icon(Drawable d, int x, int y, int arg)
 	fill(d, x + 6, y + 12, 8, 10, body);
 	XPoint cone[] = {{x + 14, y + 12}, {x + 22, y + 4}, {x + 22, y + 30}, {x + 14, y + 22}};
 	XSetForeground(draw_display(), draw_gc(), pixel(body));
-	XFillPolygon(draw_display(), d, draw_gc(), cone, 4, Convex, CoordModeOrigin);
+	dpoly(d, draw_gc(), cone, 4, 1);
 	XSetForeground(draw_display(), draw_gc(), pixel(C_TEXT));
-	XDrawRectangle(draw_display(), d, draw_gc(), x + 6, y + 12, 8, 10);
-	XDrawLines(draw_display(), d, draw_gc(), cone, 4, CoordModeOrigin);
-	XDrawArc(draw_display(), d, draw_gc(), x + 20, y + 10, 10, 14, -60 * 64, 120 * 64);
+	drect(d, draw_gc(), x + 6, y + 12, 8, 10);
+	dpoly(d, draw_gc(), cone, 4, 0);
+	darc(d, draw_gc(), x + 20, y + 10, 10, 14, -60 * 64, 120 * 64, 0);
 }
 
 void mixer_open(void)
@@ -310,7 +310,7 @@ void mixer_open(void)
 		c->vol->min = 0, c->vol->max = 100, c->vol->step = STEP;
 		c->vol->on_change = vol_moved;
 		c->pct = ui_add(win, UI_CUSTOM, 0, 0, 0, 0, "");
-		c->pct->draw = draw_pct;
+		c->pct->draw = draw_percent;
 		c->mute = ui_add(win, UI_CHECK, 0, 0, 0, 0, _("Mute"));
 		c->mute->on_change = muted;
 		c->out = ui_add(win, UI_COMBO, 0, 0, 0, 0, "");
