@@ -10,6 +10,7 @@
 #include <X11/Xutil.h>
 #include <X11/cursorfont.h>
 #include <X11/keysym.h>
+#include <libavutil/log.h>
 #include <limits.h>
 #include <locale.h>
 #include <math.h>
@@ -887,6 +888,7 @@ int main(int argc, char **argv)
 {
 	setlocale(LC_ALL, "");
 	i18n_init();
+	av_log_set_level(AV_LOG_ERROR);   /* (FFmpeg's warnings aren't the user's business) */
 	setenv("DESKPAD_UNSCALED", "1", 0);   /* (its pictures are the screen's pixels) */
 	ui_set_class("deskpad-moviemaker");
 	if (ui_init())
