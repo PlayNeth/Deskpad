@@ -18,7 +18,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define MAX_SIZE 192   /* (the thumbnails view's pictures, at twice the size: the text size's biggest) */
+#define MAX_SIZE 192   /* (the biggest asked for: a 96-pixel picture, Explorer's thumbnails, at the text size's biggest, 200%;
+                          the buffers sized by it, 144 KB, are on the stack while a picture is made) */
 
 static XRenderPictFormat *argb;
 static GC gc32;

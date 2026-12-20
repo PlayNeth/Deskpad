@@ -142,14 +142,17 @@ void frame_draw(Client *c)
 	fill(c->frame, l, fh - b, fw - l - r, b, C_FACE);
 	if (wm_pct == 100)
 		bevel(c->frame, 0, 0, fw, fh, BEVEL_WINDOW);
-	else {   /* (its edges where the frame's are: each ring as thick as a logical pixel is) */
+	else {   /* (its edges where the frame's are, all the way round: the top part's picture is a little wider than
+		    the frame, rounded up, so its own bevel's right side would fall past the edge; each ring as thick as a
+		    logical pixel is, light first, dark over it at the corners as a bevel has them) */
 		int k = wm_pct / 100, k2 = wm_px(2) - k;
 		const RGB tl[2] = {C_LIGHT, C_HILIGHT}, br[2] = {C_DKSHADOW, C_SHADOW};
 		for (int ring = 0; ring < 2; ring++) {
 			int o = ring ? k : 0, th = ring ? k2 : k;
-			fill(c->frame, o, t, th, fh - t - o, tl[ring]);
+			fill(c->frame, o, o, fw - 2 * o, th, tl[ring]);
+			fill(c->frame, o, o, th, fh - 2 * o, tl[ring]);
 			fill(c->frame, o, fh - o - th, fw - 2 * o, th, br[ring]);
-			fill(c->frame, fw - o - th, t, th, fh - t - o, br[ring]);
+			fill(c->frame, fw - o - th, o, th, fh - 2 * o, br[ring]);
 		}
 	}
 }

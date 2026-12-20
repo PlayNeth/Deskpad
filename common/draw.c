@@ -173,7 +173,7 @@ void draw_event(XEvent *e)
 	}
 	case ConfigureNotify:
 		e->xconfigure.x = dlx(e->xconfigure.x), e->xconfigure.y = dlx(e->xconfigure.y);
-		e->xconfigure.width = dlx(e->xconfigure.width), e->xconfigure.height = dlx(e->xconfigure.height);
+		e->xconfigure.width = dlw(e->xconfigure.width), e->xconfigure.height = dlw(e->xconfigure.height);
 		break;
 	}
 }

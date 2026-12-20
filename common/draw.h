@@ -40,6 +40,10 @@ static inline int dlx(int p)   /* (the logical pixel whose screen pixels, dpx(v)
 {
 	return draw_pct == 100 ? p : (int)(p >= 0 ? ((long)p * 100 + 99) / draw_pct : -1 - ((-(long)p - 1) * 100) / draw_pct);
 }
+static inline int dlw(int w)   /* (a size in the screen's pixels, logical: rounded up, so its last pixel is drawn) */
+{
+	return draw_pct == 100 || w <= 0 ? w : (int)(((long)w * 100 + draw_pct - 1) / draw_pct);
+}
 static inline int dpw(int x, int w)   /* (a length at x: its far edge scaled, less its near one) */
 {
 	return dpx(x + w) - dpx(x);
