@@ -25,6 +25,7 @@
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
+#include <spawn.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
@@ -857,6 +858,8 @@ static int helper_running(int i)
 	return 0;
 }
 
+extern char **environ;
+
 static void access_chosen(UiWindow *uw, int id)
 {
 	(void)uw;
@@ -870,13 +873,21 @@ static void access_chosen(UiWindow *uw, int id)
 		helpers[i] = 0;
 		return;
 	}
-	pid_t p = fork();
-	if (p == 0) {
-		setsid();
-		execlp(helper_cmd[i], helper_cmd[i], (char *)NULL);
-		_exit(127);
-	}
-	helpers[i] = p > 0 ? p : 0;
+	/* (spawned, not forked: LightDM's library has a thread of its own; in a session of its own, and none of this
+	   program's descriptors, LightDM's pipes among them) */
+	posix_spawnattr_t at;
+	posix_spawn_file_actions_t fa;
+	posix_spawnattr_init(&at);
+	posix_spawnattr_setflags(&at, POSIX_SPAWN_SETSID);
+	posix_spawn_file_actions_init(&fa);
+	posix_spawn_file_actions_addclosefrom_np(&fa, 3);
+	char *argv[] = {(char *)helper_cmd[i], NULL};
+	pid_t p;
+	if (posix_spawnp(&p, helper_cmd[i], &fa, &at, argv, environ) != 0)
+		p = 0;
+	posix_spawn_file_actions_destroy(&fa);
+	posix_spawnattr_destroy(&at);
+	helpers[i] = p;
 }
 
 static void acc_clicked(Widget *w)
@@ -922,8 +933,10 @@ static int canvas_event(Widget *wd, XEvent *e)
 			return 1;
 		for (int i = 0; i < nrows; i++) {
 			int ry = list_y - scroll + row_y[i];
-			if (y >= ry && y < ry + row_h[i])
+			if (y >= ry && y < ry + row_h[i]) {   /* (once: choosing lays the rows out again) */
 				choose(i);
+				break;
+			}
 		}
 		return 1;
 	}
@@ -1051,6 +1064,7 @@ int main(int argc, char **argv)
 	}
 	signal(SIGPIPE, SIG_IGN);
 	ui_set_class("deskpad-greeter");
+	setenv("DESKPAD_UNSCALED", "1", 1);   /* (the whole screen, in its own pixels: no text size before anyone logs on) */
 	if (ui_init()) {
 		fprintf(stderr, "deskpad-greeter: can't open the display\n");
 		return 1;
