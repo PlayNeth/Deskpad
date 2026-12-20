@@ -3,6 +3,9 @@
 theme/wallpapers/deskpad; this script makes them again, the same every time.
 
 The wallpapers are 1920 x 1080 JPEGs: landscapes and abstracts in the spirit of the turn of the century's desktops.
+Deskpad's own (Ruled page, its default, Geometry and Notepad in soft focus) come in two shapes: "Name.jpg" for wide
+screens and "Name (4x3).jpg" (1600 x 1200) for 4:3 ones, which Deskpad picks by the monitor's shape. Those need
+cairocffi too, and Liberation Sans Bold for the name.
 The tiles are small seamless PNGs, as Windows 2000's tiled bitmaps were: textures that repeat across the screen
 without a seam (their noise is periodic, their cells wrap round)."""
 import os
@@ -65,6 +68,12 @@ def smooth(e0, e1, x):
 def save_jpg(img, name):
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(os.path.join(OUT, name + ".jpg"), quality=92,
                                                                   optimize=True, progressive=True)
+
+
+def save_jpg_sharp(img, name):
+    """the same, colour kept at full resolution (for thin coloured lines and lettering)"""
+    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(os.path.join(OUT, name + ".jpg"), quality=92,
+                                                                  optimize=True, progressive=True, subsampling=0)
 
 
 def save_png(img, name):
@@ -344,11 +353,357 @@ def stucco():
     return np.array([226, 212, 186]) * np.clip(shade, 0.6, 1.3)[..., None]
 
 
+# ---------- Deskpad's own pictures (3.0): drawn from their designs, at 16:9 and at 4:3 ----------
+#
+# Each is laid out in a frame 1080 units high: 1920 wide for wide screens, 1440 for 4:3 ones (the design's own
+# coordinates, which move things about a little for the narrower frame rather than cutting them off), then drawn at
+# the file's size. "Name.jpg" is the 16:9 one; "Name (4x3).jpg" beside it is the one Deskpad picks for a monitor
+# nearer 4:3 (Display Properties lists only the first). Shapes are drawn by cairo (antialiased); blurs, shadows
+# and the soft focus are numpy's.
+
+WIDE, SQUARE = (1920, 1080, 1920), (1600, 1200, 1440)   # (the file's size, the frame's width)
+FONT_BOLD = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"   # (the design's Tahoma, metrically)
+
+
+def hexc(s):
+    return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def blur(a, sigma):
+    """a Gaussian blur (sigma in pixels) of an H x W (x C) array, zero beyond its edges; by FFT, one axis at a time"""
+    if sigma <= 0:
+        return a
+    pad = int(sigma * 4) + 1
+    x = np.arange(-pad, pad + 1)
+    k = np.exp(-x * x / (2.0 * sigma * sigma))
+    k /= k.sum()
+    for axis in (0, 1):
+        n = a.shape[axis]
+        m = 1 << int(np.ceil(np.log2(n + 2 * pad + 1)))
+        kf = np.fft.rfft(np.roll(np.pad(k, (0, m - k.size)), -pad), m)
+        shape = [1] * a.ndim
+        shape[axis] = kf.size
+        a = np.fft.irfft(np.fft.rfft(a, m, axis=axis) * kf.reshape(shape), m, axis=axis)
+        a = np.take(a, np.arange(n), axis=axis)
+    return a
+
+
+def over(img, rgb, alpha):
+    """a colour (or picture) with its coverage, laid over img (straight alpha)"""
+    a = np.asarray(alpha, float)[..., None]
+    return img * (1 - a) + np.asarray(rgb, float) * a
+
+
+def over_pm(img, layer):
+    """a premultiplied RGBA layer (0..1) over img (0..255)"""
+    return img * (1 - layer[..., 3:4]) + layer[..., :3] * 255
+
+
+class Cairo:
+    """a transparent layer the size of the file, drawn on in frame units (cairo, antialiased)"""
+
+    def __init__(self, w, h):
+        import cairocffi
+        self.cairo = cairocffi
+        self.w, self.h, self.k = w, h, h / 1080
+        self.surf = cairocffi.ImageSurface(cairocffi.FORMAT_ARGB32, w, h)
+        self.cr = cairocffi.Context(self.surf)
+        self.cr.scale(self.k, self.k)
+
+    def rect(self, x, y, w, h, col, alpha=1.0):
+        c = hexc(col)
+        self.cr.set_source_rgba(c[0] / 255, c[1] / 255, c[2] / 255, alpha)
+        self.cr.rectangle(x, y, w, h)
+        self.cr.fill()
+
+    def frame(self, x, y, w, h, line, col, alpha=1.0):
+        """a box's border, `line` thick, inside its edges (CSS's border-box)"""
+        c = hexc(col)
+        self.cr.set_source_rgba(c[0] / 255, c[1] / 255, c[2] / 255, alpha)
+        self.cr.set_fill_rule(self.cairo.FILL_RULE_EVEN_ODD)
+        self.cr.rectangle(x, y, w, h)
+        self.cr.rectangle(x + line, y + line, w - 2 * line, h - 2 * line)
+        self.cr.fill()
+        self.cr.set_fill_rule(self.cairo.FILL_RULE_WINDING)
+
+    def gradient_rect(self, x, y, w, h, x0, y0, x1, y1, stops):
+        """a box filled with a linear gradient from (x0, y0) to (x1, y1): stops [(pos, '#rrggbb', alpha), ...]"""
+        g = self.cairo.LinearGradient(x0, y0, x1, y1)
+        for pos, col, a in stops:
+            c = hexc(col)
+            g.add_color_stop_rgba(pos, c[0] / 255, c[1] / 255, c[2] / 255, a)
+        self.cr.set_source(g)
+        self.cr.rectangle(x, y, w, h)
+        self.cr.fill()
+
+    def layer(self):
+        """premultiplied RGBA, 0..1"""
+        self.surf.flush()
+        a = np.frombuffer(self.surf.get_data(), np.uint8).reshape(self.h, self.surf.get_stride() // 4, 4)
+        a = a[:, :self.w, [2, 1, 0, 3]].astype(float) / 255   # (BGRA in memory, on little-endian machines)
+        return a
+
+
+def frame_grid(w, h):
+    """each pixel's centre in frame units"""
+    k = h / 1080
+    y, x = np.mgrid[0:h, 0:w].astype(float)
+    return (x + 0.5) / k, (y + 0.5) / k
+
+
+def logo_layer(c, x, y, k):
+    """Deskpad's mark, the icon theme's "deskpad" (theme/icons/make-icons.py: a writing pad, ruled, with its rings)
+    drawn from its own 32-unit grid, `k` frame units a unit, its grid's corner at (x, y)"""
+    def box(gx, gy, gw, gh, col):
+        c.rect(x + gx * k, y + gy * k, gw * k, gh * k, col)
+    box(6, 4, 21, 27, "#000028")              # (its shadow)
+    box(5, 3, 21, 27, "#404040")              # (the sheet's outline, then the sheet)
+    box(6, 4, 19, 25, "#fffae1")
+    for i in range(5):
+        box(8, 12 + i * 4, 16, 1, "#78a0dc")  # (the rules)
+    box(10, 6, 1, 23, "#dc5050")              # (the margin)
+    for i in range(4):
+        box(8 + i * 5, 1, 2, 5, "#404040")    # (the rings)
+
+
+def brand(img, fw, s):
+    """the mark and "Deskpad" at the bottom right, as the designs place them: right 190, bottom 150 (frame units),
+    the mark 80 x 96 with a soft shadow, a gap of 20, then the name, 72 bold, letters 2 closer, with its own
+    shadow"""
+    from PIL import ImageDraw, ImageFont
+    h, w = img.shape[:2]
+    size, spacing = 72 * s, -2 * s
+    font = ImageFont.truetype(FONT_BOLD, int(round(size)))
+    text = "Deskpad"
+    advance = [font.getlength(text[:i]) + i * spacing for i in range(len(text) + 1)]
+    tw = advance[-1] / s                               # (frame units, the last letter's spacing included, as CSS)
+    left = fw - 190 - (80 + 20 + tw)
+    top = 1080 - 150 - 96
+    # the mark: whole pixels where its units are (so it's crisp at 1920 x 1080), with drop-shadow(2px 3px 3px)
+    mx, my = round((left - 8) * s) / s, round(top * s) / s
+    c = Cairo(w, h)
+    c.cr.set_antialias(c.cairo.ANTIALIAS_NONE if abs(3 * s - round(3 * s)) < 1e-6 else c.cairo.ANTIALIAS_DEFAULT)
+    logo_layer(c, mx, my, 3)
+    mark = c.layer()
+    sh = np.roll(blur(mark[..., 3], 3 * s), (int(round(3 * s)), int(round(2 * s))), (0, 1))
+    img = over(img, (0, 20, 70), sh * 0.45)
+    img = over_pm(img, mark)
+    # the name: white, text-shadow 2px 3px 5px (a blur of 2.5), baseline where a line-height of 1 puts it
+    asc, desc = font.getmetrics()
+    base = (top + 12) * s + (size - (asc + desc)) / 2 + asc
+    m = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(m)
+    tx = (left + 100) * s
+    for i, ch in enumerate(text):
+        d.text((tx + advance[i], base), ch, font=font, fill=255, anchor="ls")
+    a = np.asarray(m, float) / 255
+    sh = np.roll(blur(a, 2.5 * s), (int(round(3 * s)), int(round(2 * s))), (0, 1))
+    img = over(img, (0, 20, 70), sh * 0.4)
+    return over(img, (255, 255, 255), a)
+
+
+def css_gradient(w, h, fw, angle, stops):
+    """CSS's linear-gradient(angle, stops) over the frame: its line as long as the box needs for the corners to
+    get the end colours"""
+    x, y = frame_grid(w, h)
+    a = np.radians(angle)
+    dx, dy = np.sin(a), -np.cos(a)
+    length = abs(fw * dx) + abs(1080 * dy)
+    t = 0.5 + ((x - fw / 2) * dx + (y - 540) * dy) / length
+    return ramp(t, [(p, hexc(c)) for p, c in stops])
+
+
+def ruled(size):
+    """Ruled page (Deskpad's own): a sheet of ruled paper turned a little on the desktop's blue, its rules faint, its
+    margin red; two squares, and Deskpad's mark and name"""
+    w, h, fw = size
+    s = h / 1080
+    img = css_gradient(w, h, fw, 180, [(0, "#2f62a0"), (0.55, "#3a6ea5"), (1, "#4a7fb6")])
+    c = Cairo(w, h)
+    cr = c.cr
+    cr.save()
+    cr.translate(fw / 2, 540)   # (the sheet turned 7 degrees about the frame's middle)
+    cr.rotate(np.radians(-7))
+    cr.translate(-fw / 2, -540)
+    x0, x1 = fw / 2 - 1160, fw / 2 + 1160    # (the rules: past both edges, fading at their ends)
+    for i in range(9):
+        c.gradient_rect(x0, 150 + 100 * i, x1 - x0, 6, x0, 0, x1, 0,
+                        [(0, "#a6caf0", 0), (0.25, "#a6caf0", 0.32), (0.8, "#a6caf0", 0.32), (1, "#a6caf0", 0)])
+    mx = 560 - (1920 - fw) / 2              # (the margin: the 4:3 frame is the 16:9 one's middle)
+    red = [(0, "#e0564a", 0), (0.2, "#e0564a", 0.75), (0.85, "#e0564a", 0.75), (1, "#e0564a", 0)]
+    c.gradient_rect(mx, -200, 10, 1480, 0, -200, 0, 1280, red)
+    c.gradient_rect(mx + 15, -200, 3, 1480, 0, -200, 0, 1280, [(p, col, a * 0.6) for p, col, a in red])
+    cr.restore()
+    if fw == 1920:
+        c.rect(1120, 430, 420, 300, "#2a5684", 0.7)
+        c.frame(1011, 331, 418, 308, 18, "#a6caf0", 0.6)
+    else:   # (the 4:3 design: its squares moved in; its page seen through a narrower window)
+        c.rect(970 - 240, 360, 420, 300, "#2a5684", 0.7)
+        c.frame(861 - 240, 261, 418, 308, 18, "#a6caf0", 0.6)
+    img = over_pm(img, c.layer())
+    return dither(brand(img, fw, s), 9)
+
+
+def geometry(size):
+    """Geometry: flat boxes on the desktop's blue, as Windows 2000's own pictures had them, a yellow pad among them"""
+    w, h, fw = size
+    wide = fw == 1920
+    img = np.zeros((h, w, 3)) + hexc("#3a6ea5")
+    c = Cairo(w, h)
+    # (each box where its design puts it: (16:9 x, 4:3 x), y, ...)
+    X = (lambda a, b: a if wide else b)
+    c.rect(X(330, 120), 120, 420, 150, "#4f83bb")
+    c.frame(X(990, 760), 175, 300, 300, 22, "#8fb4e0", 0.7)
+    px = X(1090, 860)   # (the pad: yellow, its sheet paler, a red margin and four rules)
+    c.rect(px, 270, 360, 360, "#f2d36e")
+    c.rect(px + 46, 316, 268, 268, "#f8e5a6")
+    c.rect(px + 46, 316, 6, 268, "#d8574a")
+    for i in range(4):
+        c.rect(px + 70, 370 + 50 * i, 220, 5, "#a7bde6")
+    rw = X(400, 260)    # (a red bar fading out to the right)
+    c.gradient_rect(X(1520, 1180), 205, rw, 96, X(1520, 1180), 0, X(1520, 1180) + rw, 0,
+                    [(0, "#d8574a", 1), (0.55, "#d8574a", 1), (1, "#d8574a", 0)])
+    c.rect(X(380, 150), 700, 470, 140, "#4f83bb")
+    lw = X(640, 480)    # (a pale bar coming in from the left)
+    c.gradient_rect(0, 800, lw, 130, 0, 0, lw, 0, [(0, "#a6caf0", 0), (0.4, "#a6caf0", 1), (1, "#a6caf0", 1)])
+    c.rect(X(560, 350), 760, 420, 110, "#2f5d93", 0.75)
+    if wide:
+        c.rect(1500, 590, 290, 320, "#2f5d93", 0.65)
+    else:
+        c.rect(1130, 660, 290, 280, "#2f5d93", 0.65)
+    c.frame(X(1330, 1000), 740, 330, 230, 22, "#8fb4e0", 0.7)
+    return over_pm(img, c.layer())
+
+
+def rounded(a, b, x0, y0, x1, y1, r):
+    """inside a box with rounded corners (local units)"""
+    dx = np.maximum(np.maximum(x0 + r - a, a - (x1 - r)), 0)
+    dy = np.maximum(np.maximum(y0 + r - b, b - (y1 - r)), 0)
+    return (a >= x0) & (a <= x1) & (b >= y0) & (b <= y1) & (dx * dx + dy * dy <= r * r)
+
+
+def erf(x):
+    """the error function (Abramowitz and Stegun's 7.1.26: within 1.5e-7), for numpy arrays"""
+    t = 1 / (1 + 0.3275911 * np.abs(x))
+    y = 1 - t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) \
+        * np.exp(-x * x)
+    return np.sign(x) * y
+
+
+def pad_layer(w, h, s, left, top):
+    """the notepad of "Notepad in soft focus", in perspective (premultiplied RGBA, 0..1): its design's CSS 3D (a
+    1700-unit box at (left, -330) with a perspective of 2600, the pad 900 x 1150 at (380, 280) in it, turned
+    rotateX(48deg) rotateZ(-34deg); 13 pages 6 apart, a cover, a margin, eight rings) drawn plane by plane, nearest
+    on top (a depth buffer, as a browser sorts them). (left, top): the box's corner in the picture, frame units"""
+    def rot(axis, deg):
+        c_, s_ = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+        if axis == "x":
+            return np.array([[1, 0, 0], [0, c_, -s_], [0, s_, c_]])
+        return np.array([[c_, -s_, 0], [s_, c_, 0], [0, 0, 1]])
+    R = rot("x", 48) @ rot("z", -34)
+    O, off = np.array([450.0, 575, 0]), np.array([380.0, 280, 0])
+    po, d = np.array([850.0, 850]), 2600.0
+    py_, px_ = np.mgrid[0:h, 0:w].astype(float)
+    Xc, Yc = (px_ + 0.5) / s - left, (py_ + 0.5) / s - top   # (each pixel in the box's units)
+    layer = np.zeros((h, w, 4))
+    zbuf = np.full((h, w), -1e9)
+    col = np.zeros((h, w, 3))
+
+    def plane(A, U, V, a0, b0, a1, b1):
+        """a flat thing: its points A + a U + b V (the pad's own units), a0..a1 by b0..b1; the pixels it may cover
+        (a window into the image), with each one's (a, b) and nearness"""
+        A3, U3, V3 = R @ (np.asarray(A, float) - O) + O + off, R @ np.asarray(U, float), R @ np.asarray(V, float)
+        hom = lambda q, one: np.array([q[0] - po[0] * q[2] / d, q[1] - po[1] * q[2] / d, one - q[2] / d])
+        Hm = np.stack([hom(U3, 0), hom(V3, 0), hom(A3, 1)], 1)
+        corners = Hm @ np.array([[a0, a1, a0, a1], [b0, b0, b1, b1], [1, 1, 1, 1]])
+        sx, sy = (corners[0] / corners[2] + left) * s, (corners[1] / corners[2] + top) * s
+        x0, x1 = max(int(sx.min()) - 2, 0), min(int(sx.max()) + 3, w)
+        y0, y1 = max(int(sy.min()) - 2, 0), min(int(sy.max()) + 3, h)
+        if x0 >= x1 or y0 >= y1:
+            return None
+        win = (slice(y0, y1), slice(x0, x1))
+        q = np.linalg.inv(Hm) @ np.stack([Xc[win].ravel(), Yc[win].ravel(), np.ones(Xc[win].size)])
+        a, b = (q[0] / q[2]).reshape(Xc[win].shape), (q[1] / q[2]).reshape(Xc[win].shape)
+        return win, a, b, A3[2] + a * U3[2] + b * V3[2]
+
+    def solid(p, mask, rgb):
+        win, a, b, z = p
+        m = mask & (z > zbuf[win])
+        zbuf[win][m] = z[m]
+        col[win][m] = np.broadcast_to(np.asarray(rgb, float), z.shape + (3,))[m]
+
+    # its shadow, under it all: a box 60 down and right, blurred 30 (in its own plane), 55% of a dark navy
+    p = plane((60, 60, -10), (1, 0, 0), (0, 1, 0), -90, -90, 990, 1240)
+    if p:
+        win, a, b, _ = p
+        k = 30 * np.sqrt(2)
+        fa = 0.5 * (erf(a / k) - erf((a - 900) / k))
+        fb = 0.5 * (erf(b / k) - erf((b - 1150) / k))
+        al = (0.55 * fa * fb)[..., None]
+        layer[win] = layer[win] * (1 - al) + np.concatenate([np.array(hexc("#081c50")) / 255 * al, al], -1)
+    # the back board, the pages, the cover
+    p = plane((0, 0, -6), (1, 0, 0), (0, 1, 0), -14, -14, 914, 1164)
+    solid(p, rounded(p[1], p[2], -14, -14, 914, 1164, 18), hexc("#1d4190"))
+    for i in range(13):
+        p = plane((0, 0, i * 6), (1, 0, 0), (0, 1, 0), 0, 0, 900, 1150)
+        win, a, b, z = p
+        outer = rounded(a, b, 0, 0, 900, 1150, 8)
+        inner = rounded(a, b, 3, 3, 897, 1147, 5)
+        rgb = np.where(inner[..., None], np.array(hexc("#4f7fd2" if i % 2 else "#4574c8"), float), hexc("#2c5bb0"))
+        solid(p, outer, rgb)
+    p = plane((0, 0, 80), (1, 0, 0), (0, 1, 0), 0, 0, 900, 1150)
+    win, a, b, z = p
+    t = 0.5 + ((a - 450) + (b - 575)) * np.sqrt(0.5) / ((900 + 1150) * np.sqrt(0.5))
+    rgb = ramp(t, [(0, hexc("#6f9be6")), (0.6, hexc("#3f6fc6")), (1, hexc("#2e5cb3"))])
+    stripe = ((b - 120) % 1150) % 142 >= 128   # (its rules: 14 dark in every 142, from 120 down, repeating)
+    rgb[stripe] = hexc("#1f4797")
+    solid(p, rounded(a, b, 0, 0, 900, 1150, 8), rgb)
+    # the rings: standing up through the pad's top edge (46 x 200, a 15-unit band, rounded), 40 above its middle
+    for rx in range(70, 771, 100):
+        p = plane((rx, 0, -60), (1, 0, 0), (0, 0, 1), 0, 0, 46, 200)
+        if p:
+            win, a, b, z = p
+            ring = rounded(a, b, 0, 0, 46, 200, 23) & ~rounded(a, b, 15, 15, 31, 185, 8)
+            solid(p, ring, hexc("#10295e"))
+    drawn = zbuf > -1e8
+    layer[drawn] = np.concatenate([col[drawn] / 255, np.ones((drawn.sum(), 1))], -1)
+    # the margin, pale and a little see-through, just above the cover
+    p = plane((0, 0, 81), (1, 0, 0), (0, 1, 0), 150, 0, 166, 1150)
+    win, a, b, z = p
+    m = ((a >= 150) & (a <= 166) & (b >= 0) & (b <= 1150) & (z >= zbuf[win] - 1e-6))[..., None] * 0.8
+    layer[win] = layer[win] * (1 - m) + np.concatenate([np.broadcast_to(np.array(hexc("#9fc0f2")) / 255, m.shape[:2] + (3,)), np.ones(m.shape)], -1) * m
+    return layer
+
+
+def notepad(size):
+    """Notepad in soft focus: Deskpad's pad, big and out of focus, on a blue that lightens to the bottom right, with
+    Deskpad's mark and name sharp in front of it"""
+    w, h, fw = size
+    s = h / 1080
+    wide = fw == 1920
+    img = css_gradient(w, h, fw, 160, [(0, "#2f5fb3"), (0.35, "#2a56a6"), (0.7, "#3b6fc2"), (1, "#6f9de0")])
+    # (a pale light at the bottom left: an ellipse blurred 40, worked out past the edges so they don't darken it)
+    m = int(160 * s)
+    y, x = np.mgrid[-m:h + m, -m:w + m].astype(float)
+    x, y = (x + 0.5) / s, (y + 0.5) / s
+    cx = 260 if wide else 20
+    ell = ((((x - cx) / 620) ** 2 + ((y - 980) / 300) ** 2) <= 1).astype(float)
+    img = over(img, hexc("#cfe0ff"), blur(ell, 40 * s)[m:m + h, m:m + w] * 0.55)
+    m = int(30 * s)   # (and the pad worked out past the edges too, for its blur of 9)
+    pad = pad_layer(w + 2 * m, h + 2 * m, s, (-60 if wide else -200) + m / s, -330 + m / s)
+    img = over_pm(img, blur(pad, 9 * s)[m:m + h, m:m + w])
+    return dither(brand(img, fw, s), 10)
+
+
 def main():
     os.makedirs(TILES, exist_ok=True)
     for name, f in [("Azure", azure), ("Rolling Hills", hills), ("Dunes", dunes), ("Aurora", aurora),
                     ("Ripples", ripples), ("Nebula", nebula), ("Morning Lake", lake), ("Waves", waves)]:
         save_jpg(f(), name)
+        print(name)
+    for name, f in [("Ruled page", ruled), ("Geometry", geometry), ("Notepad in soft focus", notepad)]:
+        save_jpg_sharp(f(WIDE), name)
+        save_jpg_sharp(f(SQUARE), name + " (4x3)")
         print(name)
     for name, f in [("Sandstone", sandstone), ("Linen", linen), ("Blue Weave", weave), ("Pebbles", pebbles),
                     ("Bubbles", bubbles), ("Marble", marble), ("Parquet", parquet), ("Stucco", stucco)]:
