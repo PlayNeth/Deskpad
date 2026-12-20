@@ -3,12 +3,15 @@
  * when no D-Bus tray is around, which is the case in a Deskpad session.
  * Deskpad's own icons keep their places, as Windows' did: from the clock leftwards the volume, the network, the
  * battery and Bluetooth (whichever are there); other programs' icons come to the left of them, in the order
- * they arrived. The Action Center's sits apart, after the clock, as Windows 10's does. */
+ * they arrived. The Action Center's sits apart, after the clock, as Windows 10's does.
+ * Icons named in [tray] hidden (Taskbar and Start Menu > Customize...) are tucked behind an arrow at the area's start:
+ * a click on it shows them in a little panel above, with Customize... at its foot (as Windows XP and 7 had it). */
 #include "deskpad.h"
 
 #include <X11/Xatom.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #define ICON 16
 #define STEP 20               /* an icon and its spacing, as in Windows */
@@ -18,28 +21,50 @@
 #define XEMBED_EMBEDDED_NOTIFY 0
 #define XEMBED_MAPPED 1       /* in _XEMBED_INFO's flags: the icon wants to be shown */
 
-typedef struct { Window w; int shown, rank; } Icon;
+typedef struct { Window w; int shown, rank, hidden; char name[64]; } Icon;
 
 #define RANK_OTHER 100
 
 /* where an icon goes: Deskpad's own by their WM_CLASS names (the nearer the clock, the lower), others before them */
-static int rank_of(Window w)
+static int rank_of(Window w, char *name, size_t n)
 {
 	static const char *const own[] = {"deskpad-actioncenter", "deskpad-volume", "deskpad-network", "deskpad-battery",
 	                                  "deskpad-bluetooth", "deskpad-updates"};
 	XClassHint ch = {0};
 	int rank = RANK_OTHER;
+	name[0] = 0;
 	if (XGetClassHint(dpy, w, &ch)) {
 		for (int i = 0; i < (int)(sizeof own / sizeof *own); i++)
 			if (ch.res_name && !strcmp(ch.res_name, own[i]))
 				rank = i;
+		snprintf(name, n, "%s", ch.res_name ? ch.res_name : ch.res_class ? ch.res_class : "");
 		XFree(ch.res_name);
 		XFree(ch.res_class);
 	}
 	return rank;
 }
 
+/* named in [tray] hidden (the Action Center's never is) */
+static int hidden_name(const char *name, int rank)
+{
+	if (rank == 0 || !*name)
+		return 0;
+	size_t l = strlen(name);
+	for (const char *p = settings.tray_hidden; (p = strstr(p, name)); p += l)
+		if ((p == settings.tray_hidden || p[-1] == ',') && (p[l] == ',' || !p[l]))
+			return 1;
+	return 0;
+}
+
+#define ARROW_W 14            /* the arrow before the icons, when some are hidden */
+#define CELL 24               /* an icon's place in the hidden ones' panel */
+
 static Window tray;           /* a child of the taskbar; the icons are its children */
+static Window arrow;          /* the arrow (a child of the taskbar too) */
+static Window panel;          /* the hidden icons, shown: over the taskbar, its own window */
+static Surface panel_buf;
+static int panel_w, panel_h, link_y;
+static long panel_left;       /* (when the pointer left it: it closes a while after) */
 static Window tail;           /* the same, after the clock: the Action Center's icon (rank 0) */
 static Atom selection;
 static Icon icons[MAX_ICONS];
@@ -48,7 +73,7 @@ static int placed_x = -1, placed_y = -1, placed_tx = -1, dirty = 1;   /* (the ta
 
 static int ours(Window parent)
 {
-	return parent && (parent == tray || parent == tail);
+	return parent && (parent == tray || parent == tail || parent == panel);
 }
 
 static int find(Window w)
@@ -78,13 +103,34 @@ static int shown_width(int in_tail)
 {
 	int n = 0;
 	for (int i = 0; i < nicons; i++)
-		n += icons[i].shown && (icons[i].rank == 0) == in_tail;
+		n += icons[i].shown && !icons[i].hidden && (icons[i].rank == 0) == in_tail;
 	return n * STEP;
+}
+
+static int nhidden(void)
+{
+	int n = 0;
+	for (int i = 0; i < nicons; i++)
+		n += icons[i].shown && icons[i].hidden;
+	return n;
 }
 
 int tray_width(void)
 {
-	return shown_width(0);
+	return shown_width(0) + (nhidden() ? ARROW_W : 0);
+}
+
+/* the icons there are, for Taskbar and Start Menu's Customize... (_DESKPAD_TRAY_ICONS on the root: a name a line) */
+static void publish(void)
+{
+	char list[4096];
+	size_t o = 0;
+	list[0] = 0;
+	for (int i = 0; i < nicons; i++)
+		if (icons[i].rank != 0 && *icons[i].name && o + strlen(icons[i].name) + 2 < sizeof list)
+			o += (size_t)snprintf(list + o, sizeof list - o, "%s\n", icons[i].name);
+	XChangeProperty(dpy, root, XInternAtom(dpy, "_DESKPAD_TRAY_ICONS", False), atoms[UTF8_STRING], 8, PropModeReplace,
+	                (unsigned char *)list, (int)o);
 }
 
 int tray_tail_width(void)
@@ -105,6 +151,11 @@ static void place(Window parent, int in_tail, int x, int y)
 	for (int i = 0; i < nicons; i++) {
 		if (!icons[i].shown || (icons[i].rank == 0) != in_tail)
 			continue;
+		if (icons[i].hidden) {   /* (behind the arrow; in the panel while it's open) */
+			if (!panel)
+				XUnmapWindow(dpy, icons[i].w);
+			continue;
+		}
 		XMoveResizeWindow(dpy, icons[i].w, k * STEP + (STEP - ICON) / 2, 0, ICON, ICON);
 		XMapWindow(dpy, icons[i].w);
 		k++;
@@ -119,6 +170,13 @@ void tray_place(int x, int y, int tx)
 		return;
 	dirty = 0;
 	placed_x = x, placed_y = y, placed_tx = tx;
+	if (nhidden() && arrow) {
+		XMoveResizeWindow(dpy, arrow, x - 2, y - 1, ARROW_W, ICON + 2);
+		XMapWindow(dpy, arrow);
+		XClearArea(dpy, arrow, 0, 0, 0, 0, True);
+		x += ARROW_W;
+	} else if (arrow)
+		XUnmapWindow(dpy, arrow);
 	place(tray, 0, x, y);
 	place(tail, 1, tx, y);
 }
@@ -138,7 +196,8 @@ static void dock(Window w)
 		return;   /* (gone already) */
 	XSelectInput(dpy, w, PropertyChangeMask);
 	XAddToSaveSet(dpy, w);   /* (if Deskpad dies, the icon goes back to the root instead of with it) */
-	int rank = rank_of(w);
+	char name[64];
+	int rank = rank_of(w, name, sizeof name);
 	Window parent = rank == 0 ? tail : tray;
 	XReparentWindow(dpy, w, parent, 0, 0);
 	XResizeWindow(dpy, w, ICON, ICON);
@@ -147,8 +206,10 @@ static void dock(Window w)
 	while (at > 0 && icons[at - 1].rank < rank)
 		at--;
 	memmove(icons + at + 1, icons + at, (size_t)(nicons - at) * sizeof *icons);
-	icons[at] = (Icon){w, wants_shown(w), rank};
+	icons[at] = (Icon){w, wants_shown(w), rank, hidden_name(name, rank), ""};
+	snprintf(icons[at].name, sizeof icons[at].name, "%s", name);
 	nicons++;
+	publish();
 	/* XEmbed: tell it who embeds it */
 	XEvent e = {0};
 	e.xclient.type = ClientMessage;
@@ -164,17 +225,147 @@ static void dock(Window w)
 	relayout();
 }
 
+static void panel_close(void);
+
 static void undock(int i, int give_back)
 {
 	Window w = icons[i].w;
+	if (panel)
+		panel_close();
 	memmove(icons + i, icons + i + 1, (size_t)(nicons - i - 1) * sizeof *icons);
 	nicons--;
+	publish();
 	if (give_back) {   /* (still alive: back to the root, hidden, for the next tray) */
 		XSelectInput(dpy, w, NoEventMask);
 		XUnmapWindow(dpy, w);
 		XReparentWindow(dpy, w, root, 0, 0);
 		XRemoveFromSaveSet(dpy, w);
 	}
+	relayout();
+}
+
+/* ---- the hidden icons' panel ---- */
+
+static long now_ms(void)
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
+}
+
+static void draw_arrow(void)
+{
+	XWindowAttributes wa;
+	if (!arrow || !XGetWindowAttributes(dpy, arrow, &wa))
+		return;
+	fill(arrow, 0, 0, wa.width, wa.height, C_FACE);
+	if (panel)
+		bevel(arrow, 0, 0, wa.width, wa.height, BEVEL_PRESSED);
+	int cx = wa.width / 2 + (panel ? 1 : 0), cy = wa.height / 2 - 1 + (panel ? 1 : 0);
+	for (int k = 0; k < 4; k++)   /* (a small triangle pointing up) */
+		line(arrow, cx - k, cy - 1 + k, cx + k, cy - 1 + k, C_TEXT);
+}
+
+static void draw_panel(void)
+{
+	if (!panel)
+		return;
+	surface_ensure(&panel_buf, panel_w, panel_h);
+	fill(panel_buf.pm, 0, 0, panel_w, panel_h, C_FACE);
+	bevel(panel_buf.pm, 0, 0, panel_w, panel_h, BEVEL_WINDOW);
+	line(panel_buf.pm, 6, link_y - 6, panel_w - 7, link_y - 6, C_SHADOW);
+	line(panel_buf.pm, 6, link_y - 5, panel_w - 7, link_y - 5, C_HILIGHT);
+	const char *t = _("Customize...");
+	int base = link_y + font_ascent(font);
+	font_draw(font, &panel_buf, 8, base, C_ACTIVE1, t, -1);
+	fill(panel_buf.pm, 8, base + 2, font_width(font, t, -1), 1, C_ACTIVE1);
+	XCopyArea(dpy, panel_buf.pm, panel, draw_gc(), 0, 0, (unsigned)panel_w, (unsigned)panel_h, 0, 0);
+}
+
+static void panel_close(void)
+{
+	if (!panel)
+		return;
+	for (int i = 0; i < nicons; i++)   /* (back where they belong, out of sight) */
+		if (icons[i].hidden) {
+			XUnmapWindow(dpy, icons[i].w);
+			XReparentWindow(dpy, icons[i].w, tray, 0, 0);
+		}
+	XDestroyWindow(dpy, panel);
+	panel = None;
+	surface_free(&panel_buf);
+	draw_arrow();
+	dirty = 1;
+	taskbar_draw();
+}
+
+static void panel_open(void)
+{
+	int n = nhidden();
+	if (!n || panel)
+		return;
+	int cols = n < 4 ? n : 4, rows = (n + cols - 1) / cols, lw = font_width(font, _("Customize..."), -1) + 16;
+	panel_w = 6 + cols * CELL + 6;
+	if (panel_w < lw)
+		panel_w = lw;
+	link_y = 6 + rows * CELL + 10;
+	panel_h = link_y + font_height(font) + 8;
+	Window child;
+	int ax = 0, ay = 0;
+	XTranslateCoordinates(dpy, arrow, root, 0, 0, &ax, &ay, &child);
+	int x = ax + ARROW_W / 2 - panel_w / 2, y = settings.tb_edge == EDGE_TOP ? ay + ICON + 8 : ay - panel_h - 6;
+	if (x + panel_w > sw)
+		x = sw - panel_w;
+	if (x < 0)
+		x = 0;
+	XSetWindowAttributes a = {0};
+	a.override_redirect = True;
+	a.background_pixel = pixel(C_FACE);
+	a.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | SubstructureNotifyMask | SubstructureRedirectMask;
+	panel = XCreateWindow(dpy, root, x, y, (unsigned)panel_w, (unsigned)panel_h, 0, CopyFromParent, InputOutput,
+	                      CopyFromParent, CWOverrideRedirect | CWBackPixel | CWEventMask, &a);
+	int k = 0;
+	for (int i = 0; i < nicons; i++)
+		if (icons[i].shown && icons[i].hidden) {
+			int cx = 6 + (k % cols) * CELL + (CELL - ICON) / 2, cy = 6 + (k / cols) * CELL + (CELL - ICON) / 2;
+			XReparentWindow(dpy, icons[i].w, panel, cx, cy);
+			XMapWindow(dpy, icons[i].w);
+			k++;
+		}
+	XMapRaised(dpy, panel);
+	panel_left = 0;
+	draw_arrow();
+	draw_panel();
+}
+
+int tray_tick(void)
+{
+	if (!panel)
+		return -1;
+	Window r, c;
+	int rx, ry, wx, wy;
+	unsigned mask;
+	XWindowAttributes pa;
+	int inside = 0;
+	if (XQueryPointer(dpy, root, &r, &c, &rx, &ry, &wx, &wy, &mask) && XGetWindowAttributes(dpy, panel, &pa))
+		inside = rx >= pa.x - 8 && rx < pa.x + pa.width + 8 && ry >= pa.y - 8 && ry < pa.y + pa.height + 30;
+	if (inside)
+		panel_left = 0;
+	else if (!panel_left)
+		panel_left = now_ms();
+	else if (now_ms() - panel_left > 1500) {   /* (gone away from it: it goes) */
+		panel_close();
+		return -1;
+	}
+	return 200;
+}
+
+void tray_reload(void)
+{
+	if (panel)
+		panel_close();
+	for (int i = 0; i < nicons; i++)
+		icons[i].hidden = hidden_name(icons[i].name, icons[i].rank);
 	relayout();
 }
 
@@ -194,6 +385,11 @@ void tray_init(void)
 	                     CWBackPixel | CWEventMask, &a);
 	tail = XCreateWindow(dpy, taskbar_window(), 0, 0, 1, 1, 0, CopyFromParent, InputOutput, CopyFromParent,
 	                     CWBackPixel | CWEventMask, &a);
+	XSetWindowAttributes aa = {0};
+	aa.background_pixel = pixel(C_FACE);
+	aa.event_mask = ExposureMask | ButtonPressMask;
+	arrow = XCreateWindow(dpy, taskbar_window(), 0, 0, ARROW_W, ICON, 0, CopyFromParent, InputOutput, CopyFromParent,
+	                      CWBackPixel | CWEventMask, &aa);
 	long orientation = 0;   /* horizontal */
 	XChangeProperty(dpy, tray, atoms[NET_SYSTEM_TRAY_ORIENTATION], XA_CARDINAL, 32, PropModeReplace,
 	                (unsigned char *)&orientation, 1);
@@ -223,6 +419,30 @@ int tray_handle(XEvent *e)
 	if (!tray)
 		return 0;
 	int i;
+	if (e->type == Expose && arrow && e->xexpose.window == arrow) {
+		if (!e->xexpose.count)
+			draw_arrow();
+		return 1;
+	}
+	if (e->type == Expose && panel && e->xexpose.window == panel) {
+		if (!e->xexpose.count)
+			draw_panel();
+		return 1;
+	}
+	if (e->type == ButtonPress && arrow && e->xbutton.window == arrow) {
+		if (panel)
+			panel_close();
+		else
+			panel_open();
+		return 1;
+	}
+	if ((e->type == ButtonPress || e->type == ButtonRelease) && panel && e->xbutton.window == panel) {
+		if (e->type == ButtonRelease && e->xbutton.y >= link_y - 4) {   /* Customize... */
+			panel_close();
+			spawn("exec deskpad-control tray");
+		}
+		return 1;
+	}
 	switch (e->type) {
 	case ClientMessage:
 		if (e->xclient.window == tray && e->xclient.message_type == atoms[NET_SYSTEM_TRAY_OPCODE]) {
@@ -238,7 +458,8 @@ int tray_handle(XEvent *e)
 		}
 		return 0;
 	case ReparentNotify:   /* taken out by its app (or another tray) */
-		if (ours(e->xreparent.event) && e->xreparent.parent != e->xreparent.event && (i = find(e->xreparent.window)) >= 0) {
+		if (ours(e->xreparent.event) && e->xreparent.parent != e->xreparent.event && !ours(e->xreparent.parent) &&
+		    (i = find(e->xreparent.window)) >= 0) {
 			memmove(icons + i, icons + i + 1, (size_t)(nicons - i - 1) * sizeof *icons);
 			nicons--;
 			relayout();

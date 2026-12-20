@@ -17,6 +17,7 @@ void glyph_draw(int g, Drawable d, int x, int y);
 void glyph_set_window_icon(UiWindow *uw, int g);   /* _NET_WM_ICON from the glyph, for the taskbar */
 
 /* applets: each opens its Properties sheet */
+void tray_customize_open(void);   /* (Taskbar and Start Menu's Customize Notifications) */
 void taskbar_applet_open(void);
 void display_applet_open(void);
 void advdisplay_open(void);

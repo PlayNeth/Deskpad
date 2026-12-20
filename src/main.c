@@ -277,6 +277,7 @@ static void settings_load(void)
 	Config *c = config_load(path);
 	settings.always_on_top = config_bool(c, "taskbar", "always_on_top", 1);
 	settings.show_clock = config_bool(c, "taskbar", "show_clock", 1);
+	snprintf(settings.tray_hidden, sizeof settings.tray_hidden, "%s", config_get(c, "tray", "hidden", ""));
 	settings.volume_icon = config_bool(c, "taskbar", "volume_icon", 1);
 	settings.clock_24h = config_bool(c, "taskbar", "clock_24h", 1);
 	settings.show_quick_launch = config_bool(c, "taskbar", "show_quick_launch", 1);
@@ -710,6 +711,7 @@ static void run_command(const char *cmd)
 		taskbar_show_desktop();
 	else if (!strcmp(cmd, "reload")) {
 		settings_load();
+		tray_reload();
 		settings_apply();
 		dpi_reload();
 		volume_icon();   /* (turned on meanwhile: it's started now) */
@@ -1284,7 +1286,9 @@ int main(int argc, char **argv)
 		pfd[3].fd = run_fd();
 		XFlush(dpy);
 		int timeout = taskbar_tick(), m = menu_tick(), a = apps_tick(!menu_is_open()), pw = power_tick(), in = input_tick(),
-		    pd = pads_tick(), nt = night_tick(), cl = calendar_tick(), pg = clients_ping_tick();
+		    pd = pads_tick(), nt = night_tick(), cl = calendar_tick(), pg = clients_ping_tick(), tt = tray_tick();
+		if (tt >= 0 && (timeout < 0 || tt < timeout))
+			timeout = tt;
 		if (pg >= 0 && (timeout < 0 || pg < timeout))
 			timeout = pg;
 		if (cl >= 0 && (timeout < 0 || cl < timeout))

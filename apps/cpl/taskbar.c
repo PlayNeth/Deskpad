@@ -378,6 +378,143 @@ static void forget(UiWindow *uw)   /* (the toolkit frees the sheet when it close
 	(void)uw;
 }
 
+/* ---- Customize Notifications: which tray icons show, which wait behind the arrow ([tray] hidden) ---- */
+
+static UiWindow *tc_win;
+static Widget *tc_list;
+static char tc_names[32][64], tc_labels[32][96], tc_checks[32];
+static int tc_n;
+
+static const char *tray_label(const char *name, const char **icon)
+{
+	static const struct { const char *name, *label, *icon; } own[] = {
+	    {"deskpad-volume", N_("Volume"), "audio-volume-high"}, {"deskpad-network", N_("Network"), "network-wired"},
+	    {"deskpad-battery", N_("Battery"), "battery"}, {"deskpad-bluetooth", N_("Bluetooth"), "bluetooth"},
+	    {"deskpad-updates", N_("Updates"), "system-software-update"}};
+	for (size_t i = 0; i < sizeof own / sizeof *own; i++)
+		if (!strcmp(own[i].name, name)) {
+			*icon = own[i].icon;
+			return _(own[i].label);
+		}
+	*icon = name;   /* (a program's icon is usually named as it is) */
+	return name;
+}
+
+static void tc_check(Widget *w, int item)
+{
+	if (item >= 0 && item < tc_n)
+		tc_checks[item] = !tc_checks[item];
+	ui_redraw(w->win);
+}
+
+static void tc_gone(UiWindow *uw)
+{
+	(void)uw;
+	tc_win = NULL;
+}
+
+static void tc_ok(Widget *w)
+{
+	char path[1024], list[1024] = "";
+	size_t o = 0;
+	for (int i = 0; i < tc_n; i++)
+		if (!tc_checks[i] && o + strlen(tc_names[i]) + 2 < sizeof list)
+			o += (size_t)snprintf(list + o, sizeof list - o, "%s%s", o ? "," : "", tc_names[i]);
+	Config *c = cpl_deskpad_config(path, sizeof path);
+	config_set(c, "tray", "hidden", list);
+	config_save(c, path);
+	config_free(c);
+	ui_deskpad_command("reload");
+	ui_close(w->win);
+}
+
+static void tc_cancel(Widget *w)
+{
+	ui_close(w->win);
+}
+
+void tray_customize_open(void)
+{
+	if (tc_win) {
+		XRaiseWindow(ui_display(), tc_win->xwin);
+		return;
+	}
+	/* the icons there are now (Deskpad says, on the root), and the ones hidden before that aren't there now */
+	Display *d = ui_display();
+	Atom real;
+	int fmt;
+	unsigned long n = 0, after;
+	unsigned char *data = NULL;
+	char path[1024], hidden[1024];
+	Config *c = cpl_deskpad_config(path, sizeof path);
+	snprintf(hidden, sizeof hidden, "%s", config_get(c, "tray", "hidden", ""));
+	config_free(c);
+	tc_n = 0;
+	if (XGetWindowProperty(d, DefaultRootWindow(d), XInternAtom(d, "_DESKPAD_TRAY_ICONS", False), 0, 1024, False,
+	                       AnyPropertyType, &real, &fmt, &n, &after, &data) == Success && data && fmt == 8) {
+		char *save = NULL;
+		for (char *t = strtok_r((char *)data, "\n", &save); t && tc_n < 32; t = strtok_r(NULL, "\n", &save)) {
+			int dup = 0;
+			for (int i = 0; i < tc_n && !dup; i++)
+				dup = !strcmp(tc_names[i], t);
+			if (!dup && *t)
+				snprintf(tc_names[tc_n++], sizeof tc_names[0], "%.63s", t);
+		}
+	}
+	if (data)
+		XFree(data);
+	char hl[1024];
+	snprintf(hl, sizeof hl, "%s", hidden);
+	char *save = NULL;
+	for (char *t = strtok_r(hl, ",", &save); t && tc_n < 32; t = strtok_r(NULL, ",", &save)) {
+		int dup = 0;
+		for (int i = 0; i < tc_n && !dup; i++)
+			dup = !strcmp(tc_names[i], t);
+		if (!dup && *t)
+			snprintf(tc_names[tc_n++], sizeof tc_names[0], "%.63s", t);
+	}
+	const char *labels[32], *icons[32];
+	for (int i = 0; i < tc_n; i++) {
+		size_t l = strlen(tc_names[i]);
+		int hid = 0;
+		for (const char *p = hidden; (p = strstr(p, tc_names[i])); p += l)
+			hid |= (p == hidden || p[-1] == ',') && (p[l] == ',' || !p[l]);
+		tc_checks[i] = !hid;
+		snprintf(tc_labels[i], sizeof tc_labels[i], "%s", tray_label(tc_names[i], &icons[i]));
+		labels[i] = tc_labels[i];
+	}
+	int W = 340, H = 300;
+	tc_win = ui_window(_("Customize Notifications"), W, H, 1);
+	if (!tc_win)
+		return;
+	tc_win->on_destroy = tc_gone;
+	glyph_set_window_icon(tc_win, G_TASKBAR);
+	ui_add(tc_win, UI_LABEL, 12, 12, W - 24, 30,
+	       _("Ticked icons show in the notification area; the others wait behind its arrow."));
+	tc_list = ui_add(tc_win, UI_LIST, 12, 48, W - 24, H - 48 - 46, "");
+	tc_list->view = UI_VIEW_SMALL;
+	ui_set_items(tc_list, labels, tc_n);
+	ui_set_item_icons(tc_list, icons, tc_n);
+	tc_list->checks = tc_checks;
+	tc_list->on_check = tc_check;
+	if (!tc_n)
+		ui_add(tc_win, UI_LABEL, 20, 56, W - 40, 16, _("No program has an icon there now."));
+	Widget *ok = ui_add(tc_win, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));
+	Widget *cn = ui_add(tc_win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
+	ok->is_default = 1, cn->is_cancel = 1;
+	ok->on_change = tc_ok, cn->on_change = tc_cancel;
+	tc_win->focus = tc_list;
+	if (sheet)
+		XSetTransientForHint(d, tc_win->xwin, sheet->win->xwin);
+	ui_show(tc_win);
+}
+
+static void tray_customize_clicked(Widget *w)
+{
+	(void)w;
+	tray_customize_open();
+}
+
 void taskbar_applet_open(void)
 {
 	if (sheet) {   /* (already open: bring it forward) */
@@ -442,7 +579,14 @@ void taskbar_applet_open(void)
 		ui_on_page(general[i], sheet->tabs, 0);
 		general[i]->on_change = changed;
 	}
-	Widget *hint = ui_add(uw, UI_LABEL, px, y + 136, pw, 30,
+	int cbw = ui_text_w(_("Customize..."), 0) + 16;
+	cbw = cbw < 86 ? 86 : cbw;
+	Widget *nl = ui_add(uw, UI_LABEL, px, y + 140, pw - cbw - 8, 16, _("Notification area icons:"));
+	Widget *nb = ui_add(uw, UI_BUTTON, px + pw - cbw, y + 136, cbw, 23, _("Customize..."));
+	nb->on_change = tray_customize_clicked;
+	ui_on_page(nl, sheet->tabs, 0);
+	ui_on_page(nb, sheet->tabs, 0);
+	Widget *hint = ui_add(uw, UI_LABEL, px, y + 168, pw, 30,
 	                      _("Tip: right-click a program in the Start menu, or its button on the taskbar, to pin it."));
 	ui_on_page(hint, sheet->tabs, 0);
 

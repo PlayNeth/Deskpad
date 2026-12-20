@@ -104,6 +104,8 @@ typedef struct {
 	int multi_monitor;            /* [taskbar] multi_monitor: show secondary taskbars on other monitors */
 	int num_desktops;             /* [desktops] count: 1..9 */
 	int show_run, show_log_off;   /* [start] show_run, show_log_off */
+	char tray_hidden[1024];       /* [tray] hidden: the tray icons tucked behind the arrow (their WM_CLASS names,
+	                                 comma-separated) */
 	int frame_gtk;                /* [windows] frame_gtk_apps: be the GTK settings manager and frame GTK apps */
 	int snap;                     /* [windows] snap: dragged to a screen's edge, a window fills its half (or all) */
 	int middle_close;             /* [taskbar] middle_click_closes: a middle-click on a taskbar button closes the window
@@ -361,6 +363,8 @@ int tray_width(void);                /* the icons' share of the notification are
 int tray_tail_width(void);           /* the Action Center's icon, after the clock */
 void tray_place(int x, int y, int tx);   /* bar-relative: the icons, the Action Center's */
 void tray_shutdown(void);
+void tray_reload(void);              /* (the hidden icons' list changed) */
+int tray_tick(void);                 /* the hidden icons' panel: closes once the pointer's left it a while */
 
 /* place.c: the monitors; the snap outline; each program's last place */
 void monitors_update(void);          /* (at start, and when the screens change) */

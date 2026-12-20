@@ -204,6 +204,10 @@ static int open_by_id(const char *id)
 		logoff_dialog_open();
 		return 1;
 	}
+	if (!strcmp(id, "tray")) {   /* (the tray's arrow's Customize...: the dialog on its own) */
+		tray_customize_open();
+		return 1;
+	}
 	for (int i = 0; i < NAPPLETS; i++)
 		if (!strcmp(applets[i].id, id) && applets[i].open) {
 			applets[i].open();
