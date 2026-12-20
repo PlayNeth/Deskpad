@@ -51,8 +51,7 @@ static int npics;
 static Widget *bg_preview, *pic_list, *fit_c, *color_c, *color_e;
 static int bg_changed;
 static const char *const pic_exts[] = {".png", ".jpg", ".jpeg", NULL};
-static Pixmap preview_pm;      /* (the desktop drawn at the screen's size: shrunk into the preview) */
-static int preview_w, preview_h;
+static Pixmap preview_pm;      /* (the desktop drawn at the screen's size, shrunk to the preview's) */
 static char preview_key[1200];
 
 static const struct { const char *name; RGB c; } colors[] = {
@@ -297,6 +296,35 @@ static RGB chosen_color(void)
 	return C_DESKTOP;
 }
 
+/* a picture shrunk from sw x sh to dw x dh, by halves first: bilinear filtering of a big shrink reads only four
+   pixels for each one made, and a fine pattern (Linen's weave) comes out as stripes that aren't in it; a halving
+   reads exactly the four it stands for */
+static Pixmap shrink(Display *dpy, Pixmap src_pm, int sw, int sh, int dw, int dh)
+{
+	XRenderPictFormat *fmt = XRenderFindVisualFormat(dpy, DefaultVisual(dpy, DefaultScreen(dpy)));
+	unsigned depth = (unsigned)DefaultDepth(dpy, DefaultScreen(dpy));
+	Pixmap cur = src_pm;
+	int cw = sw, ch = sh;
+	for (;;) {
+		int half = cw >= 2 * dw && ch >= 2 * dh;
+		int nw = half ? cw / 2 : dw, nh = half ? ch / 2 : dh;
+		Pixmap next = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)nw, (unsigned)nh, depth);
+		Picture a = XRenderCreatePicture(dpy, cur, fmt, 0, NULL), b = XRenderCreatePicture(dpy, next, fmt, 0, NULL);
+		XTransform t = {{{XDoubleToFixed((double)cw / nw), 0, 0}, {0, XDoubleToFixed((double)ch / nh), 0},
+		                 {0, 0, XDoubleToFixed(1)}}};
+		XRenderSetPictureTransform(dpy, a, &t);
+		XRenderSetPictureFilter(dpy, a, FilterBilinear, NULL, 0);
+		XRenderComposite(dpy, PictOpSrc, a, None, b, 0, 0, 0, 0, 0, 0, (unsigned)nw, (unsigned)nh);
+		XRenderFreePicture(dpy, a);
+		XRenderFreePicture(dpy, b);
+		if (cur != src_pm)
+			XFreePixmap(dpy, cur);
+		cur = next, cw = nw, ch = nh;
+		if (!half)
+			return cur;
+	}
+}
+
 static void draw_bg_preview(Widget *wd, Surface *s)
 {
 	int sx, sy, swid, shei;
@@ -306,29 +334,26 @@ static void draw_bg_preview(Widget *wd, Surface *s)
 	Display *dpy = ui_display();
 	const char *pic = pic_list->value > 0 && pic_list->value < npics ? pics[pic_list->value] : "";
 	RGB c = chosen_color();
+	int pw = dpw(sx, swid), ph = dpw(sy, shei);   /* (the screen's pixels, both sides) */
 	char key[1200];
-	snprintf(key, sizeof key, "%s|%d|%02x%02x%02x|%dx%d", pic, fit_c->value, c.r, c.g, c.b, scr_w, scr_h);
-	if (!preview_pm || strcmp(key, preview_key) || preview_w != scr_w || preview_h != scr_h) {
-		/* (the desktop at the screen's size, as Deskpad draws it, then shrunk) */
+	snprintf(key, sizeof key, "%s|%d|%02x%02x%02x|%dx%d|%dx%d", pic, fit_c->value, c.r, c.g, c.b, scr_w, scr_h, pw, ph);
+	if (!preview_pm || strcmp(key, preview_key)) {
+		/* (the desktop at the screen's size, as Deskpad draws it, then shrunk: kept shrunk) */
 		if (preview_pm)
 			XFreePixmap(dpy, preview_pm);
-		preview_pm = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)dpx(scr_w), (unsigned)dpx(scr_h),
+		Pixmap big = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)dpx(scr_w), (unsigned)dpx(scr_h),
 		                           (unsigned)DefaultDepth(dpy, DefaultScreen(dpy)));
-		preview_w = scr_w, preview_h = scr_h;
 		draw_scratch_begin();   /* (the redraw's clip is in the window's coordinates, not the pixmap's) */
-		fill(preview_pm, 0, 0, scr_w, scr_h, c);
+		fill(big, 0, 0, scr_w, scr_h, c);
 		draw_scratch_end();
 		if (*pic)   /* (on each monitor, in its shape, as Deskpad does) */
-			image_draw_desktop(dpy, preview_pm, pic, fit_c->value, dpx(scr_w), dpx(scr_h));
+			image_draw_desktop(dpy, big, pic, fit_c->value, dpx(scr_w), dpx(scr_h));
+		preview_pm = shrink(dpy, big, dpx(scr_w), dpx(scr_h), pw, ph);
+		XFreePixmap(dpy, big);
 		snprintf(preview_key, sizeof preview_key, "%s", key);
 	}
 	XRenderPictFormat *fmt = XRenderFindVisualFormat(dpy, DefaultVisual(dpy, DefaultScreen(dpy)));
 	Picture src = XRenderCreatePicture(dpy, preview_pm, fmt, 0, NULL);
-	int pw = dpw(sx, swid), ph = dpw(sy, shei);   /* (the screen's pixels, both sides) */
-	XTransform t = {{{XDoubleToFixed((double)dpx(scr_w) / pw), 0, 0}, {0, XDoubleToFixed((double)dpx(scr_h) / ph), 0},
-	                 {0, 0, XDoubleToFixed(1)}}};
-	XRenderSetPictureTransform(dpy, src, &t);
-	XRenderSetPictureFilter(dpy, src, FilterBilinear, NULL, 0);
 	XRenderComposite(dpy, PictOpSrc, src, None, s->pic, 0, 0, 0, 0, dpx(sx), dpx(sy), (unsigned)pw, (unsigned)ph);
 	XRenderFreePicture(dpy, src);
 }
