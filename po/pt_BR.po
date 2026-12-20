@@ -13685,3 +13685,281 @@ msgstr "Texto da janela"
 
 msgid "Window text"
 msgstr "Texto das janelas"
+
+msgid "%d error"
+msgid_plural "%d errors"
+msgstr[0] "%d erro"
+msgstr[1] "%d erros"
+
+msgid "%d warning"
+msgid_plural "%d warnings"
+msgstr[0] "%d aviso"
+msgstr[1] "%d avisos"
+
+#, c-format
+msgid "%f: the file's name  ·  %e: the name without its extension  ·  %d: the file's folder. The commands run in the file's folder."
+msgstr "%f: o nome do arquivo  ·  %e: o nome sem a extensão  ·  %d: a pasta do arquivo. Os comandos rodam na pasta do arquivo."
+
+#, c-format
+msgid "%s isn't installed: install it to build %s files"
+msgstr "O %s não está instalado: instale-o para construir arquivos %s"
+
+msgid "A few words about it."
+msgstr "Algumas palavras sobre ele."
+
+msgid "A file's name can't have a / in it."
+msgstr "O nome de um arquivo não pode ter uma /."
+
+#, c-format
+msgid "Are you sure you want to send \"%s\" to the Recycle Bin?"
+msgstr "Tem certeza de que deseja enviar \"%s\" para a Lixeira?"
+
+#, c-format
+msgid "Are you sure you want to send the folder \"%s\" and all its contents to the Recycle Bin?"
+msgstr "Tem certeza de que deseja enviar a pasta \"%s\" e todo o seu conteúdo para a Lixeira?"
+
+msgid "Build"
+msgstr "Construir"
+
+msgid "Build Settings"
+msgstr "Configurar compilação"
+
+msgid "Build Settings..."
+msgstr "Configurar compilação..."
+
+#, c-format
+msgid "Build failed: %s, %s (%s s)."
+msgstr "A construção falhou: %s, %s (%s s)."
+
+#, c-format
+msgid "Build finished: %s, %s (%s s)."
+msgstr "Construção terminada: %s, %s (%s s)."
+
+msgid "Build with the folder's Makefile when it has one"
+msgstr "Construir com o Makefile da pasta, quando houver"
+
+msgid "Build:"
+msgstr "Construir:"
+
+msgid "Build\tF9"
+msgstr "Construir\tF9"
+
+msgid "Building..."
+msgstr "Construindo..."
+
+#, c-format
+msgid "Built: %s (%ld KB)"
+msgstr "Construído: %s (%ld KB)"
+
+msgid "C program"
+msgstr "Programa em C"
+
+msgid "C++ program"
+msgstr "Programa em C++"
+
+msgid "Choose a template:"
+msgstr "Escolha um modelo:"
+
+msgid "Clear"
+msgstr "Limpar"
+
+#, c-format
+msgid "Compilation failed: %s, %s (%s s)."
+msgstr "A compilação falhou: %s, %s (%s s)."
+
+#, c-format
+msgid "Compilation finished: %s, %s (%s s)."
+msgstr "Compilação terminada: %s, %s (%s s)."
+
+msgid "Compile"
+msgstr "Compilar"
+
+msgid "Compile:"
+msgstr "Compilar:"
+
+msgid "Compile\tF8"
+msgstr "Compilar\tF8"
+
+msgid "Compiler"
+msgstr "Compilador"
+
+msgid "Compiling..."
+msgstr "Compilando..."
+
+msgid "Defaults"
+msgstr "Padrões"
+
+msgid "Developer Mode\tCtrl+Shift+D"
+msgstr "Modo desenvolvedor\tCtrl+Shift+D"
+
+msgid "Double-click a line to go to it."
+msgstr "Clique duas vezes numa linha para ir até ela."
+
+msgid "Go program"
+msgstr "Programa em Go"
+
+msgid "HTML page"
+msgstr "Página HTML"
+
+msgid "Hello, world!"
+msgstr "Olá, mundo!"
+
+msgid "Language:"
+msgstr "Linguagem:"
+
+msgid "Line endings:"
+msgstr "Fim de linha:"
+
+msgid "Markdown document"
+msgstr "Documento Markdown"
+
+msgid "Message Pane"
+msgstr "Painel de mensagens"
+
+msgid "New File"
+msgstr "Novo arquivo"
+
+msgid "New File..."
+msgstr "Novo arquivo..."
+
+msgid "New Folder..."
+msgstr "Nova pasta..."
+
+msgid "New from Template"
+msgstr "Novo a partir de modelo"
+
+msgid "New from Template...\tCtrl+Shift+T"
+msgstr "Novo a partir de modelo...\tCtrl+Shift+T"
+
+msgid "New name:"
+msgstr "Novo nome:"
+
+msgid "Next Problem\tF4"
+msgstr "Próximo problema\tF4"
+
+msgid "Notes"
+msgstr "Notas"
+
+msgid "Open Folder..."
+msgstr "Abrir pasta..."
+
+msgid "Open in Explorer"
+msgstr "Abrir no Explorer"
+
+msgid "Path"
+msgstr "Caminho"
+
+msgid "Plain text"
+msgstr "Texto simples"
+
+msgid "Preview:"
+msgstr "Visualização:"
+
+msgid "Previous Problem\tShift+F4"
+msgstr "Problema anterior\tShift+F4"
+
+msgid "Problems"
+msgstr "Problemas"
+
+msgid "Programming Language"
+msgstr "Linguagem de programação"
+
+msgid "Python script"
+msgstr "Script Python"
+
+msgid "Rename...\tF2"
+msgstr "Renomear...\tF2"
+
+msgid "Reopen with Encoding"
+msgstr "Reabrir com a codificação"
+
+msgid "Run:"
+msgstr "Executar:"
+
+msgid "Run\tF5"
+msgstr "Executar\tF5"
+
+msgid "Running..."
+msgstr "Executando..."
+
+msgid "Rust program"
+msgstr "Programa em Rust"
+
+msgid "Save in:"
+msgstr "Salvar em:"
+
+msgid "Save the file before compiling, building or running it"
+msgstr "Salvar o arquivo antes de compilar, construir ou executar"
+
+msgid "Save the file first: its commands run in its folder."
+msgstr "Salve o arquivo primeiro: os comandos dele rodam na pasta dele."
+
+msgid "Save the file, or undo its changes, before reopening it in another encoding."
+msgstr "Salve o arquivo, ou desfaça as alterações, antes de reabri-lo em outra codificação."
+
+msgid "Shell script"
+msgstr "Script de shell"
+
+msgid "Side Panel"
+msgstr "Painel lateral"
+
+msgid "Stop\tCtrl+Break"
+msgstr "Parar\tCtrl+Break"
+
+#, c-format
+msgid "Stopped (%s s)."
+msgstr "Interrompido (%s s)."
+
+msgid "Symbols"
+msgstr "Símbolos"
+
+msgid "Template"
+msgstr "Modelo"
+
+msgid "The file isn't valid UTF-8."
+msgstr "O arquivo não é UTF-8 válido."
+
+#, c-format
+msgid "The program ended with exit code %d (%s s)."
+msgstr "O programa terminou com o código %d (%s s)."
+
+#, c-format
+msgid "The program ended with signal %d (%s s)."
+msgstr "O programa terminou com o sinal %d (%s s)."
+
+#, c-format
+msgid "The program was stopped (%s s)."
+msgstr "O programa foi interrompido (%s s)."
+
+msgid "There's already a file or folder with that name here."
+msgstr "Já existe um arquivo ou pasta com esse nome aqui."
+
+msgid "There's already a file with that name in this folder."
+msgstr "Já existe um arquivo com esse nome nesta pasta."
+
+msgid "Time/Date"
+msgstr "Hora/Data"
+
+msgid "Tools found on this system:"
+msgstr "Ferramentas encontradas no sistema:"
+
+msgid "Traceback"
+msgstr "Rastreamento"
+
+msgid "Type here and press Enter to send it to the program"
+msgstr "Digite aqui e tecle Enter para enviar ao programa"
+
+msgid "UTF-8 with BOM"
+msgstr "UTF-8 com BOM"
+
+msgid "Your Templates..."
+msgstr "Seus modelos..."
+
+msgid "not installed"
+msgstr "não instalado"
+
+msgid "notes"
+msgstr "notas"
+
+msgid "untitled.txt"
+msgstr "novo arquivo.txt"

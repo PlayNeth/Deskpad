@@ -123,7 +123,7 @@ void b_create_new_folder(void)
 		start_rename(b_list->value);
 }
 
-static int move_to_trash(const char *path)
+int file_trash(const char *path)
 {
 	const char *dh = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
 	char tdir[1024], fdir[1100], idir[1100];
@@ -192,7 +192,7 @@ static void delete_answered(int yes, void *arg)
 	(void)arg;
 	if (!yes || !b_win || !*b_del_path)
 		return;
-	if (move_to_trash(b_del_path) != 0)
+	if (file_trash(b_del_path) != 0)
 		ui_message(_("Delete"), _("Couldn't delete the selected item."));
 	b_del_path[0] = 0;
 	b_browse_fill(NULL);

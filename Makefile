@@ -70,7 +70,8 @@ ARCHIVE = apps/archive/main.c apps/archive/extract.c apps/archive/edit.c apps/ar
 ARCHIVE_OBJ = $(ARCHIVE:.c=.o)
 CALC_OBJ = $(CALC:.c=.o)
 
-NOTEPAD = apps/notepad/main.c apps/notepad/text.c apps/notepad/view.c apps/notepad/file.c apps/notepad/dialogs.c
+NOTEPAD = apps/notepad/main.c apps/notepad/text.c apps/notepad/view.c apps/notepad/file.c apps/notepad/dialogs.c \
+          apps/notepad/syntax.c apps/notepad/dev.c apps/notepad/devdlg.c
 NOTEPAD_OBJ = $(NOTEPAD:.c=.o)
 
 PAINT = apps/paint/main.c apps/paint/canvas.c
@@ -113,7 +114,7 @@ LIBS_services = $(BUS_LIBS)
 EXTRA_events = common/job.o
 EXTRA_sysinfo = common/hwinfo.o common/spd.o
 common/spd.o apps/sysinfo/main.o: common/spd.h
-EXTRA_notes = apps/notepad/view.o apps/notepad/text.o
+EXTRA_notes = apps/notepad/view.o apps/notepad/text.o apps/notepad/syntax.o
 LIBS_clock = $(BUS_LIBS)
 LIBS_screenrec = $(BUS_LIBS)
 LIBS_cmd = -lutil
@@ -253,7 +254,7 @@ $(PAINT_OBJ): apps/paint/paint.h common/raster.h common/imgio.h common/clip.h co
 # Notepad
 deskpad-notepad: $(NOTEPAD_OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(NOTEPAD_OBJ) $(COMMON_OBJ) $(LDLIBS)
-$(NOTEPAD_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/clip.h common/browse.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+$(NOTEPAD_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/clip.h common/browse.h common/toolband.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 
 # Archives
 deskpad-archive: $(ARCHIVE_OBJ) apps/explorer/fs.o apps/explorer/xsel.o common/job.o $(COMMON_OBJ)

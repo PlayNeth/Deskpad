@@ -2,8 +2,9 @@
  * them all: starting it again opens the files given as tabs of the window used last (or, given none, a new
  * window). As Windows 11's: when the last window closes, its tabs are kept, with what wasn't saved, and come back
  * next time (View > Reopen Tabs at Start); otherwise, and for a window closed while others stay, Notepad asks
- * whether to save each change. Settings: ~/.config/deskpad/notepad.conf; the tabs kept: $XDG_STATE_HOME/deskpad/
- * notepad. */
+ * whether to save each change. Developer mode (View, Ctrl+Shift+D: dev.c) adds a toolbar, the folder's files and the
+ * file's symbols, and the compiler's output, as Geany has them. Settings: ~/.config/deskpad/notepad.conf; the tabs
+ * kept: $XDG_STATE_HOME/deskpad/notepad. */
 #define _GNU_SOURCE
 #include "recent.h"
 #include "notepad.h"
@@ -34,6 +35,7 @@ typedef struct Win {
 	UiWindow *uw;
 	Widget *menubar, *tabs, *status;
 	View *view;
+	Dev *dev;
 	Doc *docs, *cur;
 	int tab_hover, tab_x_hover, tab_pressed;
 	struct Win *next;
@@ -44,7 +46,8 @@ static struct {
 	char family[128];
 	int bold, italic, size, zoom, wrap, status, restore;
 } cfg = {"DejaVu Sans Mono", 0, 0, 11, 100, 0, 1, 1};
-static BFont *text_font;
+static BFont *text_font, *text_bold, *text_italic;
+#define DEV_ON() dev_panel_on(-1)
 static Atom a_open;
 static Window ipc;
 static int quitting;
@@ -83,12 +86,14 @@ static Doc *doc_new(void)
 	d->goal_x = -1;
 	d->eol = EOL_LF;
 	d->enc = ENC_UTF8;
+	d->lang = LANG_TEXT;
 	return d;
 }
 
 static void doc_free(Doc *d)
 {
 	text_free(d->text);
+	free(d->marks);
 	free(d);
 }
 
@@ -136,11 +141,24 @@ static void font_reload(void)
 	BFont *f = font_open(ui_display(), pat);
 	if (!f)
 		return;
-	for (Win *w = wins; w; w = w->next)
+	/* (developer mode's keywords and comments: the same font, bold and italic) */
+	snprintf(pat, sizeof pat, "%s,DejaVu Sans Mono,Liberation Mono,Monospace:pixelsize=%d:bold%s", cfg.family, px,
+	         cfg.italic ? ":italic" : "");
+	BFont *fb = font_open(ui_display(), pat);
+	snprintf(pat, sizeof pat, "%s,DejaVu Sans Mono,Liberation Mono,Monospace:pixelsize=%d%s:italic", cfg.family, px,
+	         cfg.bold ? ":bold" : "");
+	BFont *fi = font_open(ui_display(), pat);
+	for (Win *w = wins; w; w = w->next) {
 		view_set_font(w->view, f);
+		view_set_styles(w->view, fb, fi);
+	}
 	if (text_font)
 		font_close(text_font);
-	text_font = f;
+	if (text_bold)
+		font_close(text_bold);
+	if (text_italic)
+		font_close(text_italic);
+	text_font = f, text_bold = fb, text_italic = fi;
 }
 
 /* ---------- the tab strip ---------- */
@@ -314,10 +332,14 @@ static void draw_status(Widget *wd, Surface *s)
 	snprintf(zm, sizeof zm, "%d%%", cfg.zoom);
 	const char *parts[6] = {ln, lc, ch, zm, eol_name(d->eol), enc_name(d->enc)};
 	static const int widths[6] = {0, 96, 170, 56, 120, 110};   /* (the first takes what's left) */
+	static const int dev_widths[6] = {0, 120, 110, 56, 120, 150};
+	if (DEV_ON())   /* (developer mode: what was built or run, then where the caret is, the language) */
+		parts[0] = dev_status(w->dev), parts[1] = ln, parts[2] = lang_name(d->lang);
+	const int *pw_of = DEV_ON() ? dev_widths : widths;
 	BFont *f = ui_font(0);
 	int x = wd->x + wd->w - 2;
 	for (int i = 5; i >= 0; i--) {
-		int pw = i ? widths[i] : x - wd->x - 2;
+		int pw = i ? pw_of[i] : x - wd->x - 2;
 		if (pw < 0)
 			pw = 0;
 		x -= pw;
@@ -346,8 +368,10 @@ static void layout(UiWindow *uw)
 		return;
 	int W = uw->w, H = uw->h, sh = cfg.status ? STATUS_H : 0;
 	w->menubar->x = 0, w->menubar->y = 0, w->menubar->w = W, w->menubar->h = MENU_H;
-	w->tabs->x = 0, w->tabs->y = MENU_H, w->tabs->w = W, w->tabs->h = TABS_H;
-	view_layout(w->view, 0, MENU_H + TABS_H, W, H - MENU_H - TABS_H - sh);
+	int ex, ey, ew, eh;   /* (what developer mode's panels leave: all of it, without them) */
+	dev_layout(w->dev, 0, MENU_H, W, H - MENU_H - sh, &ex, &ey, &ew, &eh);
+	w->tabs->x = ex, w->tabs->y = ey, w->tabs->w = ew, w->tabs->h = TABS_H;
+	view_layout(w->view, ex, ey + TABS_H, ew, eh - TABS_H);
 	w->status->x = 0, w->status->y = H - sh, w->status->w = W, w->status->h = STATUS_H;
 	w->status->hidden = !cfg.status;
 }
@@ -380,6 +404,7 @@ static void view_changed(View *v)
 		if (w->view == v) {
 			last_used = w;
 			update(w);
+			dev_text_changed(w->dev);
 		}
 }
 
@@ -390,6 +415,7 @@ static void doc_show(Win *w, Doc *d)
 	w->cur = d;
 	view_set_doc(w->view, d);
 	view_select(w->view, d->anchor, d->caret);
+	dev_doc_shown(w->dev);
 	update(w);
 	ui_redraw(w->uw);
 }
@@ -454,6 +480,7 @@ static void open_path(Win *w, const char *path)
 		}
 	}
 	snprintf(d->path, sizeof d->path, "%s", real);
+	d->lang = lang_detect(real, d->text);
 	if (existed)   /* (the taskbar's and the Start menu's recent files) */
 		recent_note(real, "Notepad", "deskpad-notepad %f");
 	Doc *c = w->cur;
@@ -493,13 +520,21 @@ static void saved_as(const char *path, int type)
 		snprintf(old, sizeof old, "%s", d->path);
 		snprintf(d->path, sizeof d->path, "%s", path);
 		int enc = file_dialog_choice();   /* (the Encoding chosen under the type) */
-		if (enc >= 0 && enc < 5)
+		if (enc >= 0 && enc < NENC)
 			d->enc = enc;
 		ok = write_doc(d) == 0;
 		if (!ok)
 			snprintf(d->path, sizeof d->path, "%s", old);
-		else
+		else {
 			recent_note(d->path, "Notepad", "deskpad-notepad %f");
+			if (!d->lang_chosen) {   /* (its language: by its new name) */
+				d->lang = lang_detect(d->path, d->text);
+				if (w->cur == d)
+					view_recolor(w->view);
+			}
+			if (w->cur == d)
+				dev_doc_shown(w->dev);
+		}
 		update(w);
 	}
 	if (cb)
@@ -524,10 +559,10 @@ static void save_as(Win *w, Doc *d, void (*cb)(int ok))
 		snprintf(dir, sizeof dir, "%s", d->path);
 	const char *types[2] = {_(save_types[0]), _(save_types[1])};
 	int type = *d->path && !strstr(name, ".txt") ? 1 : 0;
-	const char *encs[5];
-	for (int i = 0; i < 5; i++)
+	const char *encs[NENC];
+	for (int i = 0; i < NENC; i++)
 		encs[i] = enc_name(i);
-	file_dialog_set_choice(_("Encoding:"), encs, 5, d->enc);
+	file_dialog_set_choice(_("Encoding:"), encs, NENC, d->enc);
 	file_save_as(w->uw, dir, name, types, save_exts, 2, type, saved_as);
 }
 
@@ -682,6 +717,8 @@ static void win_close(UiWindow *uw);
 static void win_destroy(Win *w)
 {
 	dialogs_forget(w->view);
+	dev_free(w->dev);   /* (its program stopped, its dialogs closed) */
+	w->dev = NULL;
 	file_browse_close(w->uw);
 	for (Win **p = &wins; *p; p = &(*p)->next)
 		if (*p == w) {
@@ -775,7 +812,9 @@ enum {
 	M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_DELETE, M_FIND, M_FIND_NEXT, M_FIND_PREV, M_REPLACE, M_GOTO,
 	M_SELECT_ALL, M_TIME,
 	M_WRAP, M_FONT, M_EOL, M_ENC = M_EOL + 3,
-	M_ZOOM_IN = M_ENC + 5, M_ZOOM_OUT, M_ZOOM_RESET, M_STATUS, M_RESTORE, M_ABOUT,
+	M_ZOOM_IN = M_ENC + NENC, M_ZOOM_OUT, M_ZOOM_RESET, M_STATUS, M_RESTORE, M_ABOUT,
+	M_REOPEN, M_DEV = M_REOPEN + NENC, M_TEMPLATE, M_OPEN_FOLDER, M_SIDE, M_PANE, M_COMPILE, M_BUILD, M_RUN, M_STOP,
+	M_NEXT_ERR, M_PREV_ERR, M_BUILD_SETTINGS, M_LANG,
 };
 
 
@@ -819,6 +858,28 @@ static void save_all_next(int ok)
 				save(w, d, save_all_next);
 				return;
 			}
+}
+
+/* Format > Reopen with Encoding: the file read again, as that encoding (not while it has changes: they'd be lost) */
+static void reopen_as(Win *w, int enc)
+{
+	Doc *d = w->cur;
+	if (!d || !*d->path)
+		return;
+	if (text_modified(d->text)) {
+		ui_message(_("Notepad"), _("Save the file, or undo its changes, before reopening it in another encoding."));
+		return;
+	}
+	char err[256];
+	int e, eol;
+	if (file_read_as(d->path, d->text, enc, &e, &eol, err, sizeof err)) {
+		error_box(d->path, err);
+		return;
+	}
+	d->enc = e, d->eol = eol;
+	d->caret = d->anchor = 0;
+	view_set_doc(w->view, d);
+	doc_show(w, d);
 }
 
 static void command(Win *w, int id)
@@ -892,6 +953,18 @@ static void command(Win *w, int id)
 	case M_ZOOM_IN: zoom(1); break;
 	case M_ZOOM_OUT: zoom(-1); break;
 	case M_ZOOM_RESET: zoom((100 - cfg.zoom) / 10); break;
+	case M_DEV: np_dev_toggle(); break;
+	case M_TEMPLATE: dev_command(w->dev, DEV_TEMPLATES); break;
+	case M_OPEN_FOLDER: dev_command(w->dev, DEV_OPEN_FOLDER); break;
+	case M_SIDE: dev_command(w->dev, DEV_SIDE); break;
+	case M_PANE: dev_command(w->dev, DEV_PANE); break;
+	case M_COMPILE: dev_command(w->dev, DEV_COMPILE); break;
+	case M_BUILD: dev_command(w->dev, DEV_BUILD); break;
+	case M_RUN: dev_command(w->dev, DEV_RUN); break;
+	case M_STOP: dev_command(w->dev, DEV_STOP); break;
+	case M_NEXT_ERR: dev_command(w->dev, DEV_NEXT); break;
+	case M_PREV_ERR: dev_command(w->dev, DEV_PREV); break;
+	case M_BUILD_SETTINGS: dev_command(w->dev, DEV_SETTINGS); break;
 	case M_ABOUT: {
 		char t[256];
 		snprintf(t, sizeof t, _("Deskpad Notepad\nVersion %s"), DESKPAD_VERSION);
@@ -902,10 +975,20 @@ static void command(Win *w, int id)
 		if (id >= M_EOL && id < M_EOL + 3) {
 			d->eol = id - M_EOL;
 			text_dirty(d->text);   /* (a change to save) */
+			dev_doc_shown(w->dev);
 			update(w);
-		} else if (id >= M_ENC && id < M_ENC + 5) {
+		} else if (id >= M_ENC && id < M_ENC + NENC) {
 			d->enc = id - M_ENC;
 			text_dirty(d->text);
+			dev_doc_shown(w->dev);
+			update(w);
+		} else if (id >= M_REOPEN && id < M_REOPEN + NENC)
+			reopen_as(w, id - M_REOPEN);
+		else if (id >= M_LANG && id < M_LANG + NLANG) {
+			d->lang = id - M_LANG;
+			d->lang_chosen = 1;
+			view_recolor(v);
+			dev_doc_shown(w->dev);
 			update(w);
 		}
 	}
@@ -937,13 +1020,16 @@ static void menubar_clicked(Widget *wd)
 	if (!w || !w->cur)
 		return;
 	Doc *d = w->cur;
-	int sel = d->anchor != d->caret;
-	switch (wd->value) {
+	int sel = d->anchor != d->caret, dev = DEV_ON();
+	/* (without developer mode, the fifth menu is Help) */
+	switch (!dev && wd->value == 4 ? 5 : wd->value) {
 	case 0: {
 		UiMenuItem m[] = {
 			{.label = _("New tab\tCtrl+N"), .id = M_NEW},
 			{.label = _("New window\tCtrl+Shift+N"), .id = M_NEW_WIN},
+			{.label = _("New from Template...\tCtrl+Shift+T"), .id = M_TEMPLATE},
 			{.label = _("Open...\tCtrl+O"), .id = M_OPEN},
+			{.label = _("Open Folder..."), .id = M_OPEN_FOLDER},
 			{.label = _("Save\tCtrl+S"), .id = M_SAVE},
 			{.label = _("Save As...\tCtrl+Shift+S"), .id = M_SAVE_AS},
 			{.label = _("Save all\tCtrl+Alt+S"), .id = M_SAVE_ALL},
@@ -952,7 +1038,11 @@ static void menubar_clicked(Widget *wd)
 			{.label = _("Close window\tCtrl+Shift+W"), .id = M_CLOSE_WIN},
 			{.label = _("Exit"), .id = M_EXIT},
 		};
-		ui_menubar_open(wd, m, 10, menu_chosen);
+		if (!dev) {   /* (New from Template and Open Folder: developer mode's) */
+			memmove(m + 4, m + 5, sizeof *m * 7);
+			memmove(m + 2, m + 3, sizeof *m * 8);
+		}
+		ui_menubar_open(wd, m, dev ? 12 : 10, menu_chosen);
 		break;
 	}
 	case 1: {
@@ -972,25 +1062,31 @@ static void menubar_clicked(Widget *wd)
 			{.label = _("Go To...\tCtrl+G"), .id = M_GOTO},
 			{.separator = 1},
 			{.label = _("Select All\tCtrl+A"), .id = M_SELECT_ALL},
-			{.label = _("Time/Date\tF5"), .id = M_TIME},
+			{.label = dev ? _("Time/Date") : _("Time/Date\tF5"), .id = M_TIME},   /* (F5 runs, in developer mode) */
 		};
 		ui_menubar_open(wd, m, 16, menu_chosen);
 		break;
 	}
 	case 2: {
-		static UiMenuItem eol[3], enc[5];
+		static UiMenuItem eol[3], enc[NENC], reo[NENC], lang[NLANG];
 		for (int i = 0; i < 3; i++)
 			eol[i] = (UiMenuItem){.label = eol_name(i), .id = M_EOL + i, .radio = 1, .checked = d->eol == i};
-		for (int i = 0; i < 5; i++)
+		for (int i = 0; i < NENC; i++) {
 			enc[i] = (UiMenuItem){.label = enc_name(i), .id = M_ENC + i, .radio = 1, .checked = d->enc == i};
+			reo[i] = (UiMenuItem){.label = enc_name(i), .id = M_REOPEN + i};
+		}
+		for (int i = 0; i < NLANG; i++)
+			lang[i] = (UiMenuItem){.label = lang_name(i), .id = M_LANG + i, .radio = 1, .checked = d->lang == i};
 		UiMenuItem m[] = {
 			{.label = _("Word Wrap"), .id = M_WRAP, .checked = cfg.wrap},
 			{.label = _("Font..."), .id = M_FONT},
 			{.separator = 1},
 			{.label = _("Line Endings"), .sub = eol, .nsub = 3},
-			{.label = _("Encoding"), .sub = enc, .nsub = 5},
+			{.label = _("Encoding"), .sub = enc, .nsub = NENC},
+			{.label = _("Reopen with Encoding"), .sub = reo, .nsub = NENC, .disabled = !*d->path},
+			{.label = _("Programming Language"), .sub = lang, .nsub = NLANG},
 		};
-		ui_menubar_open(wd, m, 5, menu_chosen);
+		ui_menubar_open(wd, m, dev ? 7 : 6, menu_chosen);
 		break;
 	}
 	case 3: {
@@ -1003,8 +1099,28 @@ static void menubar_clicked(Widget *wd)
 			{.label = _("Status Bar"), .id = M_STATUS, .checked = cfg.status},
 			{.separator = 1},
 			{.label = _("Reopen Tabs at Start"), .id = M_RESTORE, .checked = cfg.restore},
+			{.separator = 1},
+			{.label = _("Developer Mode\tCtrl+Shift+D"), .id = M_DEV, .checked = dev},
+			{.label = _("Side Panel"), .id = M_SIDE, .checked = dev_panel_on(DEV_SIDE)},
+			{.label = _("Message Pane"), .id = M_PANE, .checked = dev_panel_on(DEV_PANE)},
 		};
-		ui_menubar_open(wd, m, 4, menu_chosen);
+		ui_menubar_open(wd, m, dev ? 8 : 6, menu_chosen);
+		break;
+	}
+	case 4: {   /* Compile (developer mode's) */
+		Dev *dv = w->dev;
+		UiMenuItem m[] = {
+			{.label = _("Compile\tF8"), .id = M_COMPILE, .disabled = !dev_can(dv, DEV_COMPILE)},
+			{.label = _("Build\tF9"), .id = M_BUILD, .disabled = !dev_can(dv, DEV_BUILD)},
+			{.label = _("Run\tF5"), .id = M_RUN, .disabled = !dev_can(dv, DEV_RUN)},
+			{.label = _("Stop\tCtrl+Break"), .id = M_STOP, .disabled = !dev_can(dv, DEV_STOP)},
+			{.separator = 1},
+			{.label = _("Next Problem\tF4"), .id = M_NEXT_ERR, .disabled = !dev_can(dv, DEV_NEXT)},
+			{.label = _("Previous Problem\tShift+F4"), .id = M_PREV_ERR, .disabled = !dev_can(dv, DEV_PREV)},
+			{.separator = 1},
+			{.label = _("Build Settings..."), .id = M_BUILD_SETTINGS},
+		};
+		ui_menubar_open(wd, m, 9, menu_chosen);
 		break;
 	}
 	default: {
@@ -1021,10 +1137,14 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		return 0;
 	int ctrl = state & ControlMask, shift = state & ShiftMask, alt = state & Mod1Mask;
 	int id = 0;
+	if (sym == XK_Escape)   /* (Notepad's window isn't a dialog: Escape doesn't close it, wherever the focus is) */
+		return 1;
 	if (ctrl) {
 		switch (sym) {
 		case XK_n: case XK_N: id = shift ? M_NEW_WIN : M_NEW; break;
-		case XK_t: case XK_T: id = M_NEW; break;
+		case XK_t: case XK_T: id = shift && DEV_ON() ? M_TEMPLATE : M_NEW; break;
+		case XK_d: case XK_D: id = shift ? M_DEV : 0; break;
+		case XK_Break: case XK_Pause: id = DEV_ON() ? M_STOP : 0; break;
 		case XK_o: case XK_O: id = M_OPEN; break;
 		case XK_s: case XK_S: id = alt ? M_SAVE_ALL : shift ? M_SAVE_AS : M_SAVE; break;
 		case XK_w: case XK_W: id = shift ? M_CLOSE_WIN : M_CLOSE_TAB; break;
@@ -1070,7 +1190,13 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 	else if (sym == XK_F3)
 		id = shift ? M_FIND_PREV : M_FIND_NEXT;
 	else if (sym == XK_F5)
-		id = M_TIME;
+		id = DEV_ON() ? M_RUN : M_TIME;
+	else if (DEV_ON() && sym == XK_F8)
+		id = M_COMPILE;
+	else if (DEV_ON() && sym == XK_F9)
+		id = M_BUILD;
+	else if (DEV_ON() && sym == XK_F4 && !alt)
+		id = shift ? M_PREV_ERR : M_NEXT_ERR;
 	if (!id)
 		return 0;
 	command(w, id);
@@ -1168,6 +1294,7 @@ static void session_save(void)
 			config_set_int(c, sec, "eol", d->eol);
 			config_set_int(c, sec, "encoding", d->enc);
 			config_set_bool(c, sec, "current", d == w->cur);
+			config_set(c, sec, "language", d->lang_chosen ? lang_id(d->lang) : "");
 			int unsaved = text_modified(d->text) || !*d->path;
 			config_set_bool(c, sec, "unsaved", unsaved);
 			if (unsaved && (text_len(d->text) || *d->path)) {   /* (its text as it is: UTF-8, '\n' lines) */
@@ -1220,7 +1347,7 @@ static void session_restore(void)
 		d->enc = config_int(c, sec, "encoding", ENC_UTF8);
 		if (d->eol < 0 || d->eol > EOL_CR)
 			d->eol = EOL_LF;
-		if (d->enc < 0 || d->enc > ENC_ANSI)
+		if (d->enc < 0 || d->enc >= NENC)
 			d->enc = ENC_UTF8;
 		int unsaved = config_bool(c, sec, "unsaved", 0), ok = 0;
 		if (unsaved) {
@@ -1250,6 +1377,9 @@ static void session_restore(void)
 			doc_free(d);
 			continue;
 		}
+		int chosen = lang_by_id(config_get(c, sec, "language", ""));
+		d->lang = chosen >= 0 ? chosen : lang_detect(d->path, d->text);
+		d->lang_chosen = chosen >= 0;
 		int at_c = config_int(c, sec, "caret", 0);
 		size_t caret = at_c > 0 ? (size_t)at_c : 0;
 		if (caret > text_len(d->text))
@@ -1279,7 +1409,7 @@ static void session_tick(void *arg)
 
 static int ipc_event(XEvent *e)
 {
-	if (clip_event(e))
+	if (clip_event(e) || dev_event(e))
 		return 1;
 	if (e->type != PropertyNotify || e->xproperty.window != ipc || e->xproperty.atom != a_open ||
 	    e->xproperty.state != PropertyNewValue)
@@ -1367,6 +1497,18 @@ static void draw_icon(Drawable d, int x, int y, int arg)
 	fill(d, x + 6, y + 3, 20, 4, (RGB){0, 128, 192});
 }
 
+/* the menu bar: developer mode's has Compile before Help */
+static void menus_set(Win *w)
+{
+	const char *const menus[] = {_("File"), _("Edit"), _("Format"), _("View"), _("Compile"), _("Help")};
+	if (DEV_ON())
+		ui_set_items(w->menubar, menus, 6);
+	else {
+		const char *const plain[] = {menus[0], menus[1], menus[2], menus[3], menus[5]};
+		ui_set_items(w->menubar, plain, 5);
+	}
+}
+
 static Win *win_new(void)
 {
 	Win *w = calloc(1, sizeof *w);
@@ -1387,8 +1529,7 @@ static Win *win_new(void)
 	w->uw->on_key = on_key;
 	w->uw->on_destroy = win_gone;
 	w->menubar = ui_add(w->uw, UI_MENUBAR, 0, 0, 0, 0, "");
-	const char *const menus[] = {_("File"), _("Edit"), _("Format"), _("View"), _("Help")};
-	ui_set_items(w->menubar, menus, 5);
+	menus_set(w);
 	w->menubar->on_change = menubar_clicked;
 	w->tabs = ui_add(w->uw, UI_CUSTOM, 0, 0, 10, TABS_H, "");
 	w->tabs->draw = draw_tabs;
@@ -1397,12 +1538,25 @@ static Win *win_new(void)
 	w->view = view_new(w->uw);
 	view_on_change(w->view, view_changed);
 	view_on_zoom(w->view, on_zoom);
-	if (text_font)
+	if (text_font) {
 		view_set_font(w->view, text_font);
+		view_set_styles(w->view, text_bold, text_italic);
+	}
 	view_set_wrap(w->view, cfg.wrap);
 	w->status = ui_add(w->uw, UI_CUSTOM, 0, 0, 10, STATUS_H, "");
 	w->status->draw = draw_status;
 	w->status->data = w;
+	w->dev = dev_new(w->uw);
+	if (!w->dev) {
+		view_free(w->view);
+		wins = w->next;
+		last_used = wins;
+		ui_close(w->uw);
+		free(w);
+		return NULL;
+	}
+	dev_show(w->dev, DEV_ON());
+	view_set_dev(w->view, DEV_ON());
 	layout(w->uw);
 	doc_show(w, doc_untitled(w));
 	w->uw->focus = view_widget(w->view);
@@ -1421,6 +1575,7 @@ int main(int argc, char **argv)
 	if (send_to_running(argc, argv) == 0)
 		return 0;
 	load_settings();
+	dev_load_settings();
 	clip_init(ui_display());
 	ui_event_hook(ipc_event);
 	font_reload();
@@ -1436,4 +1591,180 @@ int main(int argc, char **argv)
 	quitting = 1;
 	clip_keep();
 	return 0;
+}
+
+/* ---------- what developer mode asks of the windows ---------- */
+
+void np_command(UiWindow *uw, int which)
+{
+	Win *w = win_of(uw);
+	if (w)
+		command(w, which == NPC_NEW ? M_NEW : which == NPC_OPEN ? M_OPEN : M_SAVE);
+}
+
+Doc *np_doc(UiWindow *uw)
+{
+	Win *w = win_of(uw);
+	return w ? w->cur : NULL;
+}
+
+View *np_view(UiWindow *uw)
+{
+	Win *w = win_of(uw);
+	return w ? w->view : NULL;
+}
+
+BFont *np_text_font(void) { return text_font; }
+
+void np_open(UiWindow *uw, const char *path)
+{
+	Win *w = win_of(uw);
+	if (w)
+		open_path(w, path);
+}
+
+void np_goto(UiWindow *uw, const char *path, int line, int col)
+{
+	Win *w = win_of(uw);
+	if (!w)
+		return;
+	char real[PATH_MAX];
+	if (!realpath(path, real))
+		snprintf(real, sizeof real, "%s", path);
+	if (!w->cur || strcmp(w->cur->path, real))
+		open_path(w, real);
+	for (Win *x = wins; x; x = x->next)   /* (in whichever window has it) */
+		if (x->cur && !strcmp(x->cur->path, real)) {
+			view_goto_line_col(x->view, line, col);
+			x->uw->focus = view_widget(x->view);
+			ui_redraw(x->uw);
+			return;
+		}
+}
+
+int np_is_open(const char *path)
+{
+	for (Win *w = wins; w; w = w->next)
+		for (Doc *d = w->docs; d; d = d->next)
+			if (!strcmp(d->path, path))
+				return 1;
+	return 0;
+}
+
+/* a file or folder renamed in Files: the tabs of it (or in it) follow */
+void np_path_renamed(const char *from, const char *to)
+{
+	size_t fl = strlen(from);
+	for (Win *w = wins; w; w = w->next) {
+		for (Doc *d = w->docs; d; d = d->next) {
+			if (strncmp(d->path, from, fl) || (d->path[fl] && d->path[fl] != '/'))
+				continue;
+			char np[sizeof d->path];
+			snprintf(np, sizeof np, "%.2000s%.2000s", to, d->path + fl);
+			snprintf(d->path, sizeof d->path, "%s", np);
+			if (!d->lang_chosen) {
+				d->lang = lang_detect(d->path, d->text);
+				if (w->cur == d)
+					view_recolor(w->view);
+			}
+		}
+		update(w);
+	}
+	session_dirty = 1;
+}
+
+static void (*save_then_cb)(int ok, void *arg);
+static void *save_then_arg;
+
+static void save_then_done(int ok)
+{
+	void (*cb)(int, void *) = save_then_cb;
+	save_then_cb = NULL;
+	if (cb)
+		cb(ok, save_then_arg);
+}
+
+void np_save_then(UiWindow *uw, void (*cb)(int ok, void *arg), void *arg)
+{
+	Win *w = win_of(uw);
+	if (!w || !w->cur)
+		return;
+	Doc *d = w->cur;
+	if (*d->path) {   /* (the others changed in its folder: saved too, without asking: a Makefile builds them) */
+		char dir[PATH_MAX];
+		snprintf(dir, sizeof dir, "%s", d->path);
+		char *sl = strrchr(dir, '/');
+		if (sl)
+			sl[1] = 0;
+		size_t dl = strlen(dir);
+		for (Win *x = wins; x; x = x->next)
+			for (Doc *o = x->docs; o; o = o->next)
+				if (o != d && *o->path && text_modified(o->text) && !strncmp(o->path, dir, dl) &&
+				    !strchr(o->path + dl, '/') && write_doc(o) == 0)
+					update(x);
+	}
+	save_then_cb = cb, save_then_arg = arg;
+	if (!*d->path || text_modified(d->text))
+		save(w, d, save_then_done);
+	else
+		save_then_done(1);
+}
+
+/* New from Template's: a tab for a file not made yet (made when it's saved) */
+void np_new_doc(UiWindow *uw, const char *path, const char *text, int eol, int enc, int lang)
+{
+	Win *w = win_of(uw);
+	if (!w)
+		return;
+	Doc *d = doc_new();
+	if (!d)
+		return;
+	snprintf(d->path, sizeof d->path, "%s", path);
+	text_set(d->text, text, strlen(text));
+	text_dirty(d->text);
+	d->eol = eol, d->enc = enc, d->lang = lang;
+	d->lang_chosen = lang != lang_detect(path, d->text);
+	Doc *c = w->cur;
+	doc_add(w, d, 1);
+	if (c && !*c->path && !text_modified(c->text) && !text_len(c->text))   /* (the blank Untitled: replaced) */
+		tab_close(w, c);
+	doc_show(w, d);
+	w->uw->focus = view_widget(w->view);
+}
+
+void np_each_doc(void (*fn)(Doc *d, void *arg), void *arg)
+{
+	for (Win *w = wins; w; w = w->next)
+		for (Doc *d = w->docs; d; d = d->next)
+			fn(d, arg);
+}
+
+void np_doc_changed(UiWindow *uw)
+{
+	Win *w = win_of(uw);
+	if (!w)
+		return;
+	update(w);
+	view_redraw(w->view);
+}
+
+void np_relayout(UiWindow *uw)
+{
+	layout(uw);
+	ui_redraw(uw);
+}
+
+/* View > Developer Mode: every window's */
+void np_dev_toggle(void)
+{
+	int on = !DEV_ON();
+	for (Win *w = wins; w; w = w->next) {
+		dev_show(w->dev, on);
+		view_set_dev(w->view, on);
+		menus_set(w);
+		layout(w->uw);
+		if (on)
+			dev_doc_shown(w->dev);
+		ui_redraw(w->uw);
+	}
 }

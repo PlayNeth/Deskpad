@@ -1,5 +1,6 @@
 /* Files in and out, as Notepad reads them: UTF-8 (with or without its byte order mark), UTF-16 either way round
- * (by its mark, or by the zeros of mostly Latin text), and otherwise Windows' "ANSI" (code page 1252). Lines may
+ * (by its mark, or by the zeros of mostly Latin text), and otherwise Windows' "ANSI" (code page 1252); ISO-8859-1
+ * and ASCII when asked for (reopened in them, or saved so). Lines may
  * end in CR LF, LF or CR; the commonest is kept to write them back with. Saving writes a new file beside the old
  * and renames it over: a full disk never leaves half a file. */
 #define _GNU_SOURCE
@@ -33,8 +34,9 @@ const char *eol_name(int eol)
 
 const char *enc_name(int enc)
 {
-	static const char *const n[] = {"UTF-8", "UTF-8 with BOM", "UTF-16 LE", "UTF-16 BE", "ANSI"};
-	return enc >= 0 && enc <= ENC_ANSI ? n[enc] : "UTF-8";
+	static const char *const n[] = {"UTF-8", N_("UTF-8 with BOM"), "UTF-16 LE", "UTF-16 BE", "ANSI (Windows-1252)",
+	                                "ISO-8859-1", "ASCII"};
+	return enc >= 0 && enc < NENC ? _(n[enc]) : "UTF-8";
 }
 
 static int put_utf8(char *o, unsigned cp)
@@ -81,7 +83,7 @@ static int valid_utf8(const unsigned char *s, size_t n)
 	return 1;
 }
 
-int file_read(const char *path, Text *t, int *enc, int *eol, char *err, size_t errn)
+int file_read_as(const char *path, Text *t, int force, int *enc, int *eol, char *err, size_t errn)
 {
 	int fd = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK);   /* (a pipe with no one writing isn't waited on) */
 	struct stat st;
@@ -156,6 +158,20 @@ int file_read(const char *path, Text *t, int *enc, int *eol, char *err, size_t e
 	}
 	if (e == ENC_UTF8 && !valid_utf8(raw, n))
 		e = ENC_ANSI;
+	if (force >= 0 && force < NENC && force != e) {   /* (reopened in an encoding chosen: that one, its mark skipped) */
+		skip = 0;
+		if (force == ENC_UTF8_BOM && n >= 3 && raw[0] == 0xef && raw[1] == 0xbb && raw[2] == 0xbf)
+			skip = 3;
+		else if ((force == ENC_UTF16LE && n >= 2 && raw[0] == 0xff && raw[1] == 0xfe) ||
+		         (force == ENC_UTF16BE && n >= 2 && raw[0] == 0xfe && raw[1] == 0xff))
+			skip = 2;
+		if ((force == ENC_UTF8 || force == ENC_UTF8_BOM) && !valid_utf8(raw + skip, n - skip)) {
+			free(raw);
+			snprintf(err, errn, "%s", _("The file isn't valid UTF-8."));
+			return -1;
+		}
+		e = force;
+	}
 	/* to UTF-8, lines ending in '\n' */
 	char *o = malloc(n * 3 + 4);
 	if (!o) {
@@ -183,6 +199,8 @@ int file_read(const char *path, Text *t, int *enc, int *eol, char *err, size_t e
 			cp = raw[i++];
 			if (cp >= 0x80 && cp < 0xa0 && cp1252[cp - 0x80])
 				cp = cp1252[cp - 0x80];
+		} else if (e == ENC_LATIN1 || e == ENC_ASCII) {   /* (ASCII's bytes past 127 aren't its: read as Latin-1) */
+			cp = raw[i++];
 		} else {   /* (valid UTF-8: the bytes as they are) */
 			cp = raw[i++];
 			if (cp >= 0x80) {
@@ -285,6 +303,8 @@ int file_write(const char *path, const Text *t, int enc, int eol, char *err, siz
 						if (cp1252[q] == u)
 							b = (unsigned char)(0x80 + q);
 				o[on++] = b;
+			} else if (enc == ENC_LATIN1 || enc == ENC_ASCII) {
+				o[on++] = u < (enc == ENC_ASCII ? 0x80u : 0x100u) ? (unsigned char)u : '?';
 			} else if (u == cp && cp != '\n') {   /* (UTF-8: the bytes as they were) */
 				memcpy(o + on, s + start, i - start);
 				on += i - start;
@@ -350,4 +370,9 @@ int file_write(const char *path, const Text *t, int enc, int eol, char *err, siz
 	}
 	free(o);
 	return ok ? 0 : -1;
+}
+
+int file_read(const char *path, Text *t, int *enc, int *eol, char *err, size_t errn)
+{
+	return file_read_as(path, t, -1, enc, eol, err, errn);
 }

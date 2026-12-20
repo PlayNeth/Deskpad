@@ -2,7 +2,10 @@
  * and edited with the keyboard and the mouse as Windows' edit controls are. Characters' widths are measured
  * once each and kept, so laying out a long file is quick; the text is drawn a word at a time at the places
  * worked out from them. Which row each line starts on is kept per line, and redone only for the lines a change
- * touched. */
+ * touched. In developer mode: the lines' numbers in a margin (with a mark where the compiler spoke of one, and a
+ * wavy line under what it pointed at), the words coloured by the file's language (each line's state, a comment or a
+ * string left open, kept per line and worked out again from the first line a change touched), the caret's line
+ * lit, and a new line indented as the one before it. */
 #define _GNU_SOURCE
 #include "notepad.h"
 #include "clip.h"
@@ -12,11 +15,16 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <ctype.h>
+#include <stdio.h>
 #include <wctype.h>
 
 #define MARGIN 4
 #define SB UI_SCROLL_W
 #define VSB(v) ((v)->flat ? 0 : SB)   /* (the upright bar's room: none on a sticky note, scrolled by the wheel) */
+#define LEFT(v) (MARGIN + (v)->gw)    /* (from the inside edge to the text: the margin, and the numbers' room) */
+#define MAX_LEX 20000                 /* (a line longer than this isn't coloured) */
+#define MAX_RUNS 512
 
 struct View {
 	Widget *w;
@@ -42,6 +50,14 @@ struct View {
 	void (*on_zoom)(View *v, int steps);
 	int flat;                  /* (Sticky Notes': its own paper, no sunken edge) */
 	RGB paper;
+	/* developer mode */
+	int dev, gw;               /* (gw: the numbers' margin, 0 outside it) */
+	BFont *fb, *fi;            /* (bold and italic: keywords, comments; NULL: the plain font) */
+	int mono;                  /* (a font whose letters are all one width: bold and italic drawn at the same places) */
+	int *lstate, lvalid;       /* (the colouring's state at each line's start: the first lvalid of them known) */
+	int syn_line, syn_n, syn_lang;   /* (the line coloured last, kept until the text changes) */
+	unsigned syn_ver;
+	SynRun syn[MAX_RUNS];
 };
 
 static View *pasting;   /* (the view a paste is coming to) */
@@ -81,7 +97,7 @@ static int width_at(View *v, unsigned cp, int x)
 
 static int text_w(View *v)   /* (the width rows wrap at) */
 {
-	int w = v->w->w - 2 * MARGIN - VSB(v) - 4;
+	int w = v->w->w - 2 * MARGIN - v->gw - VSB(v) - 4;
 	return w > 40 ? w : 40;
 }
 
@@ -153,7 +169,10 @@ static void rows_reset(View *v)
 			v->nrows = a;
 		if (b)
 			v->rowpre = b;
-		if (!a || !b)
+		int *c = a && b ? realloc(v->lstate, sizeof *c * (size_t)(cap + 1)) : NULL;
+		if (c)
+			v->lstate = c;
+		if (!a || !b || !c)
 			return;
 		v->ncap = cap;
 	}
@@ -162,6 +181,8 @@ static void rows_reset(View *v)
 	v->pre_ok = 0;
 	v->rc_ok = 0;
 	v->max_w = 0;
+	v->lvalid = 0;
+	v->syn_line = -1;
 }
 
 /* (lines changed: their counts shifted with them, and counted again) */
@@ -169,6 +190,18 @@ static void text_changed(void *arg, int line, int removed, int added)
 {
 	View *v = arg;
 	int n = text_lines(v->doc->text);
+	if (v->lvalid > line + 1)   /* (the lines after it may be coloured otherwise now) */
+		v->lvalid = line + 1;
+	v->syn_line = -1;
+	Doc *d = v->doc;   /* (the compiler's marks move with their lines) */
+	for (int i = 0; i < d->nmarks; i++) {
+		if (removed < 0)
+			break;
+		if (d->marks[i].line >= line + removed)
+			d->marks[i].line += added - removed;
+		else if (d->marks[i].line > line)
+			d->marks[i].line = line + (added > 0 ? added - 1 : 0);
+	}
 	if (removed < 0 || n > v->ncap) {
 		rows_reset(v);
 		return;
@@ -287,7 +320,7 @@ static int vis_rows(View *v)
 static void bars(View *v)
 {
 	prefix(v);
-	int vis_w = v->w->w - 4 - 2 * MARGIN;
+	int vis_w = v->w->w - 4 - 2 * MARGIN - v->gw;
 	v->hbar_on = !v->wrap && v->max_w > vis_w - SB;
 	v->vbar_on = 1;   /* (always there, as Notepad's) */
 	v->vbar.owner = v->hbar.owner = v->w;
@@ -317,7 +350,7 @@ static void show_caret(View *v)
 	else if (row >= v->doc->top + vis)
 		v->doc->top = row - vis + 1;
 	if (!v->wrap) {
-		int vw = v->w->w - 4 - 2 * MARGIN - VSB(v) - 2;
+		int vw = v->w->w - 4 - 2 * MARGIN - v->gw - VSB(v) - 2;
 		if (x < v->doc->hscroll)
 			v->doc->hscroll = x - vw / 4 > 0 ? x - vw / 4 : 0;
 		else if (x > v->doc->hscroll + vw)
@@ -332,7 +365,7 @@ static void show_caret(View *v)
 /* a..b of a row whose start is at screen x ox, starting rx into it: a word at a time, each at its place (the
    widths kept and the font's own drawing then agree word by word). Only the words between v0 and v1 of the row are
    drawn (what's in view: a line of millions of characters costs no more than its visible part to draw) */
-static void draw_run(View *v, Surface *s, size_t a, size_t b, int ox, int rx, int y, RGB fg, int v0, int v1)
+static int draw_run(View *v, Surface *s, BFont *f, size_t a, size_t b, int ox, int rx, int y, RGB fg, int v0, int v1)
 {
 	Text *t = v->doc->text;
 	char buf[1024];
@@ -343,11 +376,11 @@ static void draw_run(View *v, Surface *s, size_t a, size_t b, int ox, int rx, in
 		int cw = width_at(v, cp, x);
 		if (cp == ' ' || cp == '\t' || n + (int)(np - p) >= (int)sizeof buf) {
 			if (n && x >= v0)
-				font_draw(v->f, s, ox + wx, y, fg, buf, n);
+				font_draw(f, s, ox + wx, y, fg, buf, n);
 			n = 0;
 			wx = x;
 			if (wx > v1)
-				return;   /* (past the right edge: nothing more shows) */
+				return -1;   /* (past the right edge: nothing more shows) */
 			if (cp == ' ' || cp == '\t') {
 				x += cw, wx = x;
 				p = np;
@@ -361,7 +394,124 @@ static void draw_run(View *v, Surface *s, size_t a, size_t b, int ox, int rx, in
 		p = np;
 	}
 	if (n && x >= v0)
-		font_draw(v->f, s, ox + wx, y, fg, buf, n);
+		font_draw(f, s, ox + wx, y, fg, buf, n);
+	return x;
+}
+
+/* ---------- developer mode: colours, numbers, marks ---------- */
+
+/* the numbers' margin: a mark's room, then the widest number's */
+static void gutter(View *v)
+{
+	int gw = 0;
+	if (v->dev && v->doc && v->f) {
+		int digits = 1;
+		for (int n = text_lines(v->doc->text); n >= 10; n /= 10)
+			digits++;
+		if (digits < 3)
+			digits = 3;
+		gw = 14 + digits * char_w(v, '0') + 8;
+	}
+	if (gw != v->gw) {
+		v->gw = gw;
+		if (v->wrap && v->doc)
+			rows_reset(v);
+	}
+}
+
+static int coloured(View *v)
+{
+	return v->dev && v->doc && syn_has(v->doc->lang);
+}
+
+/* a line's runs of styles (its state at the start worked out first, from the last line known) */
+static int line_runs(View *v, int line, const SynRun **runs)
+{
+	Text *t = v->doc->text;
+	int lang = v->doc->lang;
+	if (v->syn_line == line && v->syn_ver == text_version(t) && v->syn_lang == lang) {
+		*runs = v->syn;
+		return v->syn_n;
+	}
+	if (v->syn_lang != lang)
+		v->lvalid = 0, v->syn_lang = lang;
+	if (line >= v->ncap) {   /* (no room kept for its state: plain) */
+		v->syn[0] = (SynRun){0, SY_TEXT};
+		*runs = v->syn;
+		return 1;
+	}
+	if (v->lvalid == 0)
+		v->lstate[0] = 0, v->lvalid = 1;
+	int n = 0;
+	for (int l = v->lvalid - 1 < line ? v->lvalid - 1 : line; l <= line; l++) {
+		size_t a = text_line_start(t, l), e = text_line_end(t, l);
+		int st = v->lstate[l], end = st;
+		if (e - a <= MAX_LEX) {
+			char *s = text_get(t, a, e);
+			if (s) {
+				end = syn_line(lang, s, (int)(e - a), st, v->syn, MAX_RUNS, &n);
+				free(s);
+			}
+		} else {
+			v->syn[0] = (SynRun){0, SY_TEXT};
+			n = 1;
+		}
+		if (l + 1 < v->ncap + 1 && l + 1 >= v->lvalid) {
+			v->lstate[l + 1] = end;
+			v->lvalid = l + 2;
+		}
+	}
+	v->syn_line = line, v->syn_ver = text_version(t), v->syn_n = n;
+	*runs = v->syn;
+	return n;
+}
+
+static BFont *style_font(View *v, int bold, int italic)
+{
+	if (!v->mono)   /* (other widths than the plain font's: drawn plain, at the places worked out) */
+		return v->f;
+	if (bold && v->fb)
+		return v->fb;
+	if (italic && v->fi)
+		return v->fi;
+	return v->f;
+}
+
+/* where a compiler's column falls in a line: its characters counted, tabs to the next of every 8 (GCC counts so) */
+static size_t col_pos(View *v, int line, int col)
+{
+	Text *t = v->doc->text;
+	size_t p = text_line_start(t, line), e = text_line_end(t, line);
+	int c = 1;
+	while (p < e && c < col) {
+		size_t np;
+		unsigned cp = text_char(t, p, &np);
+		c = cp == '\t' ? ((c - 1) / 8 + 1) * 8 + 1 : c + 1;
+		p = np;
+	}
+	return p;
+}
+
+static RGB mark_colour(int kind)
+{
+	return kind == MARK_ERROR ? (RGB){208, 0, 0} : kind == MARK_WARNING ? (RGB){224, 160, 0} : (RGB){0, 96, 192};
+}
+
+/* a dot in the margin: 7 across, outlined a shade darker */
+static void mark_dot(Pixmap pm, int x, int y, RGB c)
+{
+	static const int w[7] = {3, 5, 7, 7, 7, 5, 3};
+	RGB dk = {(unsigned char)(c.r * 5 / 8), (unsigned char)(c.g * 5 / 8), (unsigned char)(c.b * 5 / 8)};
+	for (int i = 0; i < 7; i++)
+		fill(pm, x + (7 - w[i]) / 2, y + i, w[i], 1, dk);
+	for (int i = 1; i < 6; i++)
+		fill(pm, x + (7 - w[i]) / 2 + 1, y + i, w[i] - 2, 1, c);
+}
+
+static void wavy(Pixmap pm, int x0, int x1, int y, RGB c)
+{
+	for (int x = x0; x < x1; x += 2)
+		fill(pm, x, y + ((x - x0) / 2 % 2), 2, 1, c);
 }
 
 static void draw(Widget *w, Surface *s)
@@ -374,13 +524,19 @@ static void draw(Widget *w, Surface *s)
 		bevel(pm, w->x, w->y, w->w, w->h, BEVEL_SUNKEN);
 	if (!d || !v->f)
 		return;
+	gutter(v);
 	bars(v);
 	Text *t = d->text;
 	int ix = w->x + 2, iy = w->y + 2, iw = w->w - 4 - VSB(v), ih = w->h - 4 - (v->hbar_on ? SB : 0);
-	draw_clip(s, ix, iy, iw, ih);
 	size_t s0 = d->anchor < d->caret ? d->anchor : d->caret, s1 = d->anchor < d->caret ? d->caret : d->anchor;
 	int vis = vis_rows(v) + 1, focused = w->win->focus == w;
-	int asc = font_ascent(v->f);
+	int asc = font_ascent(v->f), col = coloured(v);
+	int caret_line = text_line_of(t, d->caret);
+	if (v->gw) {   /* the numbers' margin: not scrolled sideways */
+		fill(pm, ix, iy, v->gw - 1, ih, (RGB){236, 236, 236});
+		fill(pm, ix + v->gw - 1, iy, 1, ih, (RGB){192, 192, 192});
+	}
+	draw_clip(s, ix + v->gw, iy, iw - v->gw, ih);
 	for (int r = 0; r < vis; r++) {
 		int row = d->top + r;
 		if (row >= v->total_rows)
@@ -388,7 +544,9 @@ static void draw(Widget *w, Surface *s)
 		int sub, line = row_line(v, row, &sub);
 		size_t a, b;
 		row_span(v, line, sub, &a, &b);
-		int x0 = ix + MARGIN - d->hscroll, y = iy + r * v->lh;
+		int x0 = ix + LEFT(v) - d->hscroll, y = iy + r * v->lh;
+		if (v->dev && line == caret_line)   /* (the caret's line, lit) */
+			fill(pm, ix + v->gw, y, iw - v->gw, v->lh, (RGB){255, 251, 224});
 		/* the selection's part of this row: drawn behind */
 		size_t sa = s0 > a ? s0 : a, sb = s1 < b ? s1 : b;
 		int row_end_selected = s0 <= b && s1 > b;   /* (its line break selected: a little more) */
@@ -398,15 +556,60 @@ static void draw(Widget *w, Surface *s)
 				xb += char_w(v, ' ') / 2 + 2;
 			fill(pm, x0 + xa, y, xb - xa, v->lh, focused ? C_SELECT : C_FACE);
 		}
-		/* the text: before, in, after the selection */
+		/* the text: before, in, after the selection, each run of a style in its colour */
 		int ty = y + asc;
 		int v0 = d->hscroll - MARGIN, v1 = d->hscroll + iw;   /* (the part of the row in view) */
-		if (sa < sb) {
-			draw_run(v, s, a, sa, x0, 0, ty, C_TEXT, v0, v1);
-			draw_run(v, s, sa, sb, x0, x_in_row(v, a, sa), ty, focused ? C_SELTEXT : C_TEXT, v0, v1);
-			draw_run(v, s, sb, b, x0, x_in_row(v, a, sb), ty, C_TEXT, v0, v1);
+		if (col) {
+			const SynRun *runs;
+			int nr = line_runs(v, line, &runs), k = 0, x = 0;
+			size_t ls = text_line_start(t, line), p = a;
+			while (p < b && x >= 0) {
+				while (k + 1 < nr && ls + (size_t)runs[k + 1].at <= p)
+					k++;
+				size_t q = k + 1 < nr && ls + (size_t)runs[k + 1].at < b ? ls + (size_t)runs[k + 1].at : b;
+				int in_sel = p >= sa && p < sb;
+				if (!in_sel && sa < sb && sa > p && sa < q)
+					q = sa;
+				if (in_sel && sb < q)
+					q = sb;
+				RGB c;
+				int bold, italic;
+				syn_style(runs[k].style, &c, &bold, &italic);
+				if (in_sel && focused)
+					c = C_SELTEXT;
+				x = draw_run(v, s, style_font(v, bold, italic), p, q, x0, x, ty, c, v0, v1);
+				p = q;
+			}
+		} else if (sa < sb) {
+			draw_run(v, s, v->f, a, sa, x0, 0, ty, C_TEXT, v0, v1);
+			draw_run(v, s, v->f, sa, sb, x0, x_in_row(v, a, sa), ty, focused ? C_SELTEXT : C_TEXT, v0, v1);
+			draw_run(v, s, v->f, sb, b, x0, x_in_row(v, a, sb), ty, C_TEXT, v0, v1);
 		} else
-			draw_run(v, s, a, b, x0, 0, ty, C_TEXT, v0, v1);
+			draw_run(v, s, v->f, a, b, x0, 0, ty, C_TEXT, v0, v1);
+		/* the compiler's marks: a wavy line under the word it pointed at */
+		for (int m = 0; v->dev && m < d->nmarks; m++) {
+			if (d->marks[m].line != line || d->marks[m].col <= 0 || d->marks[m].kind == MARK_NOTE)
+				continue;
+			size_t ma = col_pos(v, line, d->marks[m].col), mb = ma, np;
+			unsigned cp = mb < text_line_end(t, line) ? text_char(t, mb, &np) : 0;
+			if (cp == '_' || (cp < 0x80 && isalnum((int)cp)) || cp >= 0x80) {
+				while (mb < text_line_end(t, line)) {
+					cp = text_char(t, mb, &np);
+					if (!(cp == '_' || (cp < 0x80 && isalnum((int)cp)) || cp >= 0x80))
+						break;
+					mb = np;
+				}
+			} else if (cp)
+				mb = np;
+			if (ma >= b || mb <= a)
+				continue;
+			if (ma < a)
+				ma = a;
+			if (mb > b)
+				mb = b;
+			int xa = x_in_row(v, a, ma), xb = x_in_row(v, a, mb);
+			wavy(pm, x0 + xa, x0 + (xb > xa ? xb : xa + char_w(v, ' ')), y + v->lh - 2, mark_colour(d->marks[m].kind));
+		}
 		if (!v->wrap) {   /* (the widest line seen: the sideways bar's range) */
 			int lw = x_in_row(v, a, b);
 			if (lw > v->max_w)
@@ -416,9 +619,32 @@ static void draw(Widget *w, Surface *s)
 	if (focused && v->caret_on && s0 == s1) {
 		int cx, crow = pos_row(v, d->caret, &cx);
 		if (crow >= d->top && crow < d->top + vis)
-			fill(pm, ix + MARGIN - d->hscroll + cx, iy + (crow - d->top) * v->lh, 1, v->lh, C_TEXT);
+			fill(pm, ix + LEFT(v) - d->hscroll + cx, iy + (crow - d->top) * v->lh, 1, v->lh, C_TEXT);
 	}
 	draw_unclip(s);
+	if (v->gw) {   /* the numbers, and the marks beside them */
+		BFont *f = v->f;
+		draw_clip(s, ix, iy, v->gw, ih);
+		for (int r = 0; r < vis; r++) {
+			int row = d->top + r, sub;
+			if (row >= v->total_rows)
+				break;
+			int line = row_line(v, row, &sub);
+			if (sub)
+				continue;
+			int y = iy + r * v->lh;
+			char num[16];
+			int n = snprintf(num, sizeof num, "%d", line + 1), nw = font_width(f, num, n);
+			font_draw(f, s, ix + v->gw - 7 - nw, y + asc, line == caret_line ? C_TEXT : C_GRAYTEXT, num, n);
+			int worst = -1;
+			for (int m = 0; m < d->nmarks; m++)
+				if (d->marks[m].line == line && (worst < 0 || d->marks[m].kind < worst))
+					worst = d->marks[m].kind;
+			if (worst >= 0)
+				mark_dot(pm, ix + 3, y + (v->lh - 7) / 2, mark_colour(worst));
+		}
+		draw_unclip(s);
+	}
 	if (!v->flat)
 		ui_scrollbar(pm, w->x + w->w - 2 - SB, w->y + 2, w->h - 4 - (v->hbar_on ? SB : 0), v->vbar.first, v->vbar.vis,
 		             v->vbar.total);
@@ -642,6 +868,48 @@ static size_t vertical(View *v, size_t from, int rows)
 	return p;
 }
 
+/* Enter in developer mode: the new line indented as this one, and one step more after a { (a : in Python); a
+   Markdown list's next item begun (an empty one ends the list) */
+static void newline_indented(View *v)
+{
+	Doc *d = v->doc;
+	Text *t = d->text;
+	size_t p = d->anchor < d->caret ? d->anchor : d->caret;
+	int line = text_line_of(t, p);
+	size_t ls = text_line_start(t, line), q = ls;
+	while (q < p && q - ls < 200 && (text_at(t, q) == ' ' || text_at(t, q) == '\t'))
+		q++;
+	char buf[256];
+	size_t n = 0;
+	buf[n++] = '\n';
+	int spaces = 0, tabs = 0;
+	for (size_t k = ls; k < q; k++) {
+		buf[n++] = text_at(t, k);
+		spaces |= buf[n - 1] == ' ', tabs |= buf[n - 1] == '\t';
+	}
+	size_t k = p;
+	while (k > ls && (text_at(t, k - 1) == ' ' || text_at(t, k - 1) == '\t'))
+		k--;
+	char last = k > ls ? text_at(t, k - 1) : 0;
+	int lang = d->lang;
+	if ((last == '{' && lang != LANG_PYTHON && lang != LANG_MARKDOWN && lang != LANG_TEXT) || (last == ':' && lang == LANG_PYTHON)) {
+		if ((spaces && !tabs) || (lang == LANG_PYTHON && !tabs)) {   /* (Python's four spaces, as PEP 8 has them) */
+			memcpy(buf + n, "    ", 4);
+			n += 4;
+		} else
+			buf[n++] = '\t';
+	}
+	if (lang == LANG_MARKDOWN && q + 1 < text_len(t) && strchr("-*+", text_at(t, q)) && text_at(t, q + 1) == ' ') {
+		if (q + 2 >= p && p == text_line_end(t, line)) {   /* (an empty item: the list ends there) */
+			d->anchor = ls, d->caret = p;
+			view_replace(v, "", 0);
+			return;
+		}
+		buf[n++] = text_at(t, q), buf[n++] = ' ';
+	}
+	view_replace(v, buf, n);
+}
+
 static int on_text(Widget *w, KeySym sym, const char *chars, int n, unsigned state)
 {
 	View *v = w->data;
@@ -747,7 +1015,10 @@ static int on_text(Widget *w, KeySym sym, const char *chars, int n, unsigned sta
 		view_replace(v, "", 0);
 		return 1;
 	case XK_Return: case XK_KP_Enter:
-		type(v, "\n", 1);
+		if (v->dev)
+			newline_indented(v);
+		else
+			type(v, "\n", 1);
 		return 1;
 	case XK_Tab: case XK_ISO_Left_Tab:
 		type(v, "\t", 1);
@@ -756,6 +1027,20 @@ static int on_text(Widget *w, KeySym sym, const char *chars, int n, unsigned sta
 		return 0;
 	}
 	if (n > 0 && (unsigned char)chars[0] >= 0x20 && chars[0] != 0x7f && !(state & Mod1Mask)) {
+		if (v->dev && n == 1 && chars[0] == '}' && d->anchor == d->caret) {   /* (a } alone on its line: a step back) */
+			size_t ls = text_line_start(t, text_line_of(t, p)), k = ls;
+			while (k < p && (text_at(t, k) == ' ' || text_at(t, k) == '\t'))
+				k++;
+			if (k == p && p > ls) {   /* (a tab back, or up to four spaces) */
+				size_t back = 0;
+				if (text_at(t, p - 1) == '\t')
+					back = 1;
+				else
+					while (back < 4 && p - back > ls && text_at(t, p - back - 1) == ' ')
+						back++;
+				d->anchor = p - back;
+			}
+		}
 		type(v, chars, (size_t)n);
 		return 1;
 	}
@@ -779,7 +1064,7 @@ static size_t pos_at(View *v, int mx, int my)
 	int sub, line = row_line(v, row, &sub);
 	size_t a, b;
 	row_span(v, line, sub, &a, &b);
-	size_t p = pos_in_row(v, a, b, mx - w->x - 2 - MARGIN + v->doc->hscroll);
+	size_t p = pos_in_row(v, a, b, mx - w->x - 2 - LEFT(v) + v->doc->hscroll);
 	if (p == b && b != text_line_end(v->doc->text, line) && b > a)
 		p = text_prev(v->doc->text, b);
 	return p;
@@ -890,9 +1175,10 @@ static int event(Widget *w, XEvent *e)
 			ui_bar_press(&v->hbar, b->x - w->x - 2, w->w - 4 - SB);
 			return 1;
 		}
-		size_t p = pos_at(v, b->x, b->y);
+		int in_gutter = v->gw && b->x < w->x + 2 + v->gw;   /* (on the numbers: the whole line, as Geany's) */
+		size_t p = pos_at(v, in_gutter ? w->x + 2 + LEFT(v) - v->doc->hscroll : b->x, b->y);
 		int again = b->time - v->last_click < 500 && abs(b->x - v->last_cx) < 4 && abs(b->y - v->last_cy) < 4;
-		v->clicks = again ? v->clicks % 3 + 1 : 1;
+		v->clicks = in_gutter ? 3 : again ? v->clicks % 3 + 1 : 1;
 		v->last_click = b->time, v->last_cx = b->x, v->last_cy = b->y;
 		if (v->clicks == 2)
 			word_at(v, p, &v->word_a, &v->word_b);
@@ -999,6 +1285,7 @@ void view_free(View *v)
 	free(v->adv);
 	free(v->nrows);
 	free(v->rowpre);
+	free(v->lstate);
 	free(v->rc);
 	free(v);
 }
@@ -1023,6 +1310,9 @@ void view_set_font(View *v, BFont *f)
 	v->f = f;
 	v->lh = font_height(f);
 	memset(v->adv, -1, sizeof *v->adv * 0x10000);
+	v->mono = char_w(v, 'i') == char_w(v, 'M') && char_w(v, 'l') == char_w(v, 'W');
+	v->gw = 0;
+	gutter(v);
 	v->tab_w = char_w(v, ' ') * 8;
 	if (v->tab_w < 8)
 		v->tab_w = 8;
@@ -1055,3 +1345,42 @@ void view_layout(View *v, int x, int y, int w, int h)
 void view_on_change(View *v, void (*cb)(View *v)) { v->on_change = cb; }
 void view_on_zoom(View *v, void (*cb)(View *v, int steps)) { v->on_zoom = cb; }
 void view_redraw(View *v) { ui_damage(v->w); }
+
+void view_set_styles(View *v, BFont *bold, BFont *italic)
+{
+	v->fb = bold, v->fi = italic;
+	ui_damage(v->w);
+}
+
+void view_set_dev(View *v, int on)
+{
+	v->dev = on;
+	gutter(v);
+	if (v->doc) {
+		rows_reset(v);
+		show_caret(v);
+	}
+	ui_damage(v->w);
+}
+
+void view_recolor(View *v)
+{
+	v->lvalid = 0;
+	v->syn_line = -1;
+	ui_damage(v->w);
+}
+
+/* to a compiler's line and column (col counted as GCC counts it: tabs to the next of every 8; 0: the line's start) */
+void view_goto_line_col(View *v, int line, int col)
+{
+	Text *t = v->doc->text;
+	if (line >= text_lines(t))
+		line = text_lines(t) - 1;
+	if (line < 0)
+		line = 0;
+	view_goto_line(v, line);
+	if (col > 1) {
+		size_t p = col_pos(v, line, col);
+		view_select(v, p, p);
+	}
+}
