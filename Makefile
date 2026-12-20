@@ -406,7 +406,7 @@ install: $(BIN) $(GREETER_BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-por
 	install -Dm644 theme/sounds/deskpad/CREDITS $(DESTDIR)$(PREFIX)/share/sounds/deskpad/CREDITS
 	install -m644 -t $(DESTDIR)$(PREFIX)/share/sounds/deskpad/stereo -D theme/sounds/deskpad/stereo/*.oga
 	# the wallpapers and the tiles (Display Properties > Background lists them)
-	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers -D theme/wallpapers/deskpad/*.jpg
+	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers -D theme/wallpapers/deskpad/*.jpg theme/wallpapers/deskpad/CREDITS
 	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/help -D help/*.txt
 	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers/Tiles -D theme/wallpapers/deskpad/Tiles/*.png
 	# (the icons' cache, so GTK programs needn't search the folders when they start; packages get it from
