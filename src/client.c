@@ -432,10 +432,13 @@ void client_update_icon(Client *c)
 		XRenderFreePicture(dpy, c->icon32);
 	c->theme_icon = 0;
 	c->theme_icon32 = 0;
+	draw_at(0, 0, wm_pct);   /* (at the text size: they're drawn in logical pixels, as the taskbar and title bars are) */
 	c->icon = icons_for_window(c->win, 16);
 	c->icon32 = icons_for_window(c->win, 32);
-	if (c->icon && c->icon32)
+	if (c->icon && c->icon32) {
+		draw_at_end();
 		return;
+	}
 	XClassHint ch = {0};
 	if (XGetClassHint(dpy, c->win, &ch)) {
 		char name[256];
@@ -454,6 +457,7 @@ void client_update_icon(Client *c)
 		XFree(ch.res_name);
 		XFree(ch.res_class);
 	}
+	draw_at_end();
 }
 
 void client_update_hints(Client *c)

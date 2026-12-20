@@ -236,7 +236,7 @@ static void ghost(Pixmap pm, int x, int y, int size)
 		ghost_gc = XCreateGC(ui_dpy, pm, GCForeground | GCFillStyle | GCStipple, &v);
 		XFreePixmap(ui_dpy, st);
 	}
-	XSetTSOrigin(ui_dpy, ghost_gc, x, y);
+	XSetTSOrigin(ui_dpy, ghost_gc, dpX(x), dpY(y));
 	dfillrect(pm, ghost_gc, x, y, size, size);
 }
 

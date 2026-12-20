@@ -561,7 +561,7 @@ static void gyro_page(int px, int py, int pw)
 	g_sens = row_track(P_GYRO, px, y + 124, pw, _("Mouse speed:"), 1, 120, 1, &g_sens_l);
 	g_speed = row_track(P_GYRO, px, y + 154, pw, _("Full stick at:"), 30, 720, 10, &g_speed_l);
 	g_dz = row_track(P_GYRO, px, y + 184, pw, _("Game's dead zone:"), 0, 50, 5, &g_dz_l);
-	g_inv_x = on(P_GYRO, ui_add(uw, UI_CHECK, px + 12, y + 216, 150, 18, _("Invert left and right")));
+	g_inv_x = on(P_GYRO, ui_add(uw, UI_CHECK, px + 12, y + 216, 156, 18, _("Invert left and right")));
 	g_inv_y = on(P_GYRO, ui_add(uw, UI_CHECK, px + 170, y + 216, pw - 182, 18, _("Invert up and down")));
 	g_auto = on(P_GYRO, ui_add(uw, UI_CHECK, px + 12, y + 244, pw - 140, 18, _("Calibrate while it lies still")));
 	Widget *cal = on(P_GYRO, ui_add(uw, UI_BUTTON, px + pw - 122, y + 241, 110, 23, _("Calibrate Now")));

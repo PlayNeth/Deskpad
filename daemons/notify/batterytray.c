@@ -160,11 +160,11 @@ static void tip_show(void *arg)
 	XTranslateCoordinates(dpy, win, root, 0, 0, &rx, &ry, &child);
 	rx = dlx(rx), ry = dlx(ry);   /* (the screen's: logical) */
 	ui_screen_size(&sw, &sh);
-	int x = rx + dlx(ICON) / 2 - W / 2, y = ry - H - 4;
+	int x = rx + ICON / 2 - W / 2, y = ry - H - 4;
 	x = x + W > sw ? sw - W : x < 0 ? 0 : x;
 	const RGB bg = {255, 255, 225};
 	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = pixel(bg)};
-	int ty = y < 0 ? ry + dlx(ICON) + 4 : y;
+	int ty = y < 0 ? ry + ICON + 4 : y;
 	if (ty + H > sh)
 		ty = sh - H;
 	if (ty < 0)

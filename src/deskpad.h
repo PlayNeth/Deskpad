@@ -24,6 +24,10 @@ static inline int wm_px(int v)
 {
 	return v * wm_pct / 100;
 }
+static inline int wm_lx(int p)   /* (a screen pixel: the logical one it's part of, as wm_px lays them) */
+{
+	return wm_pct == 100 ? p : p >= 0 ? (p * 100 + 99) / wm_pct : -1 - ((-p - 1) * 100) / wm_pct;
+}
 static inline int wm_lg(int p)   /* (the screen's pixels to logical ones, rounded up) */
 {
 	return (p * 100 + wm_pct - 1) / wm_pct;

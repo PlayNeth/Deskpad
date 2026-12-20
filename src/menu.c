@@ -611,7 +611,7 @@ static void grab(void)
 
 void menu_open(const MenuItem *list, int n, int x, int y_bottom, void (*on_close)(void))
 {
-	x = x * 100 / wm_pct, y_bottom = y_bottom * 100 / wm_pct;   /* (the screen's: logical, as the menus are laid out) */
+	x = wm_lx(x), y_bottom = wm_lx(y_bottom);   /* (the screen's: logical, as the menus are laid out) */
 	menu_close();
 	closed = on_close;
 	query[0] = 0;
@@ -653,7 +653,7 @@ static void search_now(void)
 
 void menu_popup(const MenuItem *list, int n, int x, int y)
 {
-	x = x * 100 / wm_pct, y = y * 100 / wm_pct;   /* (the screen's: logical, as the menus are laid out) */
+	x = wm_lx(x), y = wm_lx(y);   /* (the screen's: logical, as the menus are laid out) */
 	menu_close();
 	start_items = NULL;   /* (not the Start menu: nothing's searched) */
 	if (!open_level(list, n, x, y, KIND_POPUP, -1))
@@ -781,7 +781,7 @@ int menu_handle(XEvent *e)
 			}
 		return 0;
 	case MotionNotify: {
-		int x = e->xmotion.x_root * 100 / wm_pct, y = e->xmotion.y_root * 100 / wm_pct;   /* (logical) */
+		int x = wm_lx(e->xmotion.x_root), y = wm_lx(e->xmotion.y_root);   /* (logical) */
 		int k = level_at(x, y);
 		if (k < 0)
 			return 1;
@@ -819,11 +819,11 @@ int menu_handle(XEvent *e)
 		return 1;
 	}
 	case ButtonPress:
-		if (level_at(e->xbutton.x_root * 100 / wm_pct, e->xbutton.y_root * 100 / wm_pct) < 0)
+		if (level_at(wm_lx(e->xbutton.x_root), wm_lx(e->xbutton.y_root)) < 0)
 			menu_close();   /* outside: close (and the click on Start doesn't reopen it) */
 		return 1;
 	case ButtonRelease: {
-		int x = e->xbutton.x_root * 100 / wm_pct, y = e->xbutton.y_root * 100 / wm_pct;
+		int x = wm_lx(e->xbutton.x_root), y = wm_lx(e->xbutton.y_root);
 		int k = level_at(x, y);
 		if (k >= 0) {
 			int i = item_at(&lv[k], x - lv[k].x, y - lv[k].y);

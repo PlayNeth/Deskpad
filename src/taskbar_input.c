@@ -41,7 +41,7 @@ static void group_wheel(int g, int down)
 static XButtonEvent logical_button(const XButtonEvent *e)
 {
 	XButtonEvent l = *e;
-	l.x = l.x * 100 / wm_pct, l.y = l.y * 100 / wm_pct;
+	l.x = wm_lx(l.x), l.y = wm_lx(l.y);
 	return l;
 }
 
@@ -289,7 +289,7 @@ void taskbar_release(XButtonEvent *e0)
 void taskbar_motion(XMotionEvent *e0)
 {
 	XMotionEvent ev = *e0, *e = &ev;
-	ev.x = ev.x * 100 / wm_pct, ev.y = ev.y * 100 / wm_pct;
+	ev.x = wm_lx(ev.x), ev.y = wm_lx(ev.y);
 	if (e->window != tb_bar)
 		return;
 	/* a pin held and moved: dragged along to a new place (Quick Launch's, or the pinned programs') */

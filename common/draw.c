@@ -298,6 +298,12 @@ void dcomposite(int op, Picture src, Picture mask, Picture dst, int sx, int sy, 
 		                 (unsigned)dpw(dx, w), (unsigned)dpw(dy, h));
 }
 
+void dfillrender(Picture p, int op, const XRenderColor *c, int x, int y, int w, int h)
+{
+	if (w > 0 && h > 0)
+		XRenderFillRectangle(dpy, op, p, c, dpX(x), dpY(y), (unsigned)dpw(x, w), (unsigned)dpw(y, h));
+}
+
 /* ---------- surfaces and the primitives ---------- */
 
 void surface_ensure(Surface *s, int w, int h)

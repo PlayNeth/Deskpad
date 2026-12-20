@@ -147,7 +147,7 @@ void access_applet_open(void)
 	size_t_->on_change = changed;
 	note(P_DISPLAY, ix + iw - 96, py + 58, 46, 16, _("Large"));
 	size_l = note(P_DISPLAY, ix + iw - 44, py + 58, 44, 16, "");
-	note(P_DISPLAY, ix, py + 88, iw, 26, _("Programs pick the new size up when they're started again; the taskbar "
+	note(P_DISPLAY, ix, py + 86, iw, 30, _("Programs pick the new size up when they're started again; the taskbar "
 	                                        "and title bars when you next log on."));
 	y = py + 130;
 	on(ui_add(uw, UI_GROUP, px, y, pw, 100, _("High Contrast")), P_DISPLAY);
@@ -163,12 +163,12 @@ void access_applet_open(void)
 	mouse = box(P_MOUSE, ix, py + 66, iw, _("Use MouseKeys"), config_bool(c, "accessibility", "mouse_keys", 0));
 	note(P_MOUSE, ix + 18, py + 96, iw - 18, 16, _("Pointer speed:"));
 	note(P_MOUSE, ix + 18, py + 120, 34, 16, _("Slow"));
-	mouse_speed = on(ui_add(uw, UI_TRACKBAR, ix + 52, py + 114, iw - 52 - 40, 28, ""), P_MOUSE);
+	mouse_speed = on(ui_add(uw, UI_TRACKBAR, ix + 52, py + 114, iw - 52 - 44, 28, ""), P_MOUSE);
 	mouse_speed->min = 1, mouse_speed->max = 4, mouse_speed->step = 1;
 	int ms = config_int(c, "accessibility", "mouse_speed", 2);
 	mouse_speed->value = ms < 1 ? 1 : ms > 4 ? 4 : ms;
 	mouse_speed->on_change = changed;
-	note(P_MOUSE, ix + iw - 34, py + 120, 34, 16, _("Fast"));
+	note(P_MOUSE, ix + iw - 40, py + 120, 40, 16, _("Fast"));
 	config_free(c);
 	follow();
 	ui_show(uw);

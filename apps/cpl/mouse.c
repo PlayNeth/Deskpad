@@ -150,7 +150,7 @@ static Widget *speed(int s, int page, int x, int y, int w, double value)
 	int v = (int)((value + 1) * 10 + 0.5);
 	t->value = v < 0 ? 0 : v > 20 ? 20 : v;
 	t->on_change = changed;
-	on(ui_add(sheet->win, UI_LABEL, x + w - 34, y + 6, 34, 16, _("Fast")), page);
+	on(ui_add(sheet->win, UI_LABEL, x + w - 38, y + 6, 38, 16, _("Fast")), page);
 	bind(s, t, 1, NULL, 0);
 	return t;
 }
@@ -248,7 +248,7 @@ static void buttons_page(const Config *c, int px, int py, int pw)
 	on(ui_add(uw, UI_LABEL, px + 12, py + 182, pw - 110, 30, _("Double-click the folder to test the setting.")), P_BUTTONS);
 	on(ui_add(uw, UI_LABEL, px + 12, py + 222, 40, 16, _("Slow")), P_BUTTONS);
 	Widget *t = on(ui_add(uw, UI_TRACKBAR, px + 52, py + 216, pw - 190, 28, ""), P_BUTTONS);
-	on(ui_add(uw, UI_LABEL, px + pw - 134, py + 222, 34, 16, _("Fast")), P_BUTTONS);
+	on(ui_add(uw, UI_LABEL, px + pw - 134, py + 222, 40, 16, _("Fast")), P_BUTTONS);
 	t->min = 0;
 	t->max = 10;
 	t->step = 1;

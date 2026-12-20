@@ -564,7 +564,7 @@ int run_handle(XEvent *e)
 			return 0;   /* the first click on it while it's in the background only brings it forward */
 		if (e->xbutton.button != Button1)
 			return 1;
-		int x = e->xbutton.x * 100 / wm_pct, y = e->xbutton.y * 100 / wm_pct;   /* (logical) */
+		int x = wm_lx(e->xbutton.x), y = wm_lx(e->xbutton.y);   /* (logical) */
 		pressed = btn_at(x, y);
 		pressed_inside = pressed != B_NONE;
 		if (x >= FIELD_X && x < FIELD_X + FIELD_W && y >= FIELD_Y && y < FIELD_Y + FIELD_H) {
@@ -578,7 +578,7 @@ int run_handle(XEvent *e)
 		if (e->xmotion.window != win)
 			return 0;
 		if (pressed) {
-			int in = btn_at(e->xmotion.x * 100 / wm_pct, e->xmotion.y * 100 / wm_pct) == pressed;
+			int in = btn_at(wm_lx(e->xmotion.x), wm_lx(e->xmotion.y)) == pressed;
 			if (in != pressed_inside) {
 				pressed_inside = in;
 				draw();

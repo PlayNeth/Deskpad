@@ -155,7 +155,7 @@ void draw_drag_overlay(UiWindow *uw, Surface *s)
 	if (tw > 0) {
 		int bx = ox + (DRAG_CELL_W - tw) / 2 - 2, bw = tw + 4, bh = dghost.nlines * lh + 2;
 		XRenderColor gpill = {0x0000, 0x0000, 0x8000 / 3, 0x5800};
-		XRenderFillRectangle(d, PictOpOver, s->pic, &gpill, bx, ty, (unsigned)bw, (unsigned)bh);
+		dfillrender(s->pic, PictOpOver, &gpill, bx, ty, bw, bh);
 		for (int k = 0; k < dghost.nlines; k++) {
 			int w = font_width(f, dghost.lines[k], -1);
 			int tx = ox + (DRAG_CELL_W - w) / 2;

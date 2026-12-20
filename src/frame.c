@@ -161,7 +161,7 @@ int frame_hit(Client *c, int px, int py)
 	if (!c->decorated)
 		return HIT_CLIENT;
 	/* (in logical pixels: the caption's buttons are where frame_draw put them) */
-	int fw = wm_lg(c->w + l + r), fh = wm_lg(c->h + t + b), x = px * 100 / wm_pct, y = py * 100 / wm_pct;
+	int fw = wm_lg(c->w + l + r), fh = wm_lg(c->h + t + b), x = wm_lx(px), y = wm_lx(py);
 	int bx[3];
 	enum Hit kind[3];
 	int n = buttons(c, fw, bx, kind);

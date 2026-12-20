@@ -183,7 +183,7 @@ int switcher_handle(XEvent *e)
 		return 1;
 	}
 	if (e->type == ButtonPress && e->xbutton.window == swin) {
-		int lx = e->xbutton.x * 100 / wm_pct, ly = e->xbutton.y * 100 / wm_pct;   /* (logical) */
+		int lx = wm_lx(e->xbutton.x), ly = wm_lx(e->xbutton.y);   /* (logical) */
 		int col = (lx - PAD) / TILE, row = (ly - PAD) / TILE;
 		if (lx >= PAD && ly >= PAD && col >= 0 && col < cols && row >= 0 && row < rows) {
 			int idx = row * cols + col;

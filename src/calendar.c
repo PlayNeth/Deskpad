@@ -295,7 +295,7 @@ int calendar_handle(XEvent *e)
 	case MotionNotify: {
 		if (e->xmotion.window != win)
 			return 0;
-		int x = e->xmotion.x * 100 / wm_pct, y = e->xmotion.y * 100 / wm_pct, h = -1, ax, ay, aw, ah;
+		int x = wm_lx(e->xmotion.x), y = wm_lx(e->xmotion.y), h = -1, ax, ay, aw, ah;
 		for (int k = 0; k < 2; k++) {
 			arrow_rect(k, &ax, &ay, &aw, &ah);
 			if (inside(x, y, ax, ay, aw, ah))
@@ -313,7 +313,7 @@ int calendar_handle(XEvent *e)
 	case ButtonPress: {
 		if (e->xbutton.window != win)
 			return 0;
-		int x = e->xbutton.x * 100 / wm_pct, y = e->xbutton.y * 100 / wm_pct, ax, ay, aw, ah;
+		int x = wm_lx(e->xbutton.x), y = wm_lx(e->xbutton.y), ax, ay, aw, ah;
 		if (!inside(x, y, 0, 0, W, H)) {   /* (outside: it closes, and the click goes no further) */
 			calendar_close();
 			return 1;

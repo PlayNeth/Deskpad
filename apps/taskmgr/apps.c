@@ -459,7 +459,13 @@ void apps_layout(int x, int y, int w, int h)
 	list->x = x, list->y = y, list->w = w, list->h = h - 33;
 	list->col_w[0] = w - 124 > 150 ? w - 124 : 150;   /* (the rest of the width, by the scroll bar) */
 	list->col_w[1] = 100;
-	new_btn->x = x + w - 80, new_btn->y = y + h - 23;
-	switch_btn->x = new_btn->x - 86, switch_btn->y = y + h - 23;
-	end_btn->x = switch_btn->x - 86, end_btn->y = y + h - 23;
+	Widget *b[] = {new_btn, switch_btn, end_btn};   /* (right to left, each as wide as its words need) */
+	int bx = x + w;
+	for (int i = 0; i < 3; i++) {
+		int bw = ui_text_w(b[i]->text, 0) + 20;
+		b[i]->w = bw < 80 ? 80 : bw;
+		bx -= b[i]->w;
+		b[i]->x = bx, b[i]->y = y + h - 23;
+		bx -= 6;
+	}
 }

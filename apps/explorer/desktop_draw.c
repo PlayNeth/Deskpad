@@ -92,7 +92,7 @@ static void draw_item(Surface *s, const Item *it, int dx, int dy, int ghost)
 		}
 		int bx = x + (CELL_W - tw) / 2 - 2, bw = tw + 4, bh = nl * lh + 2;
 		XRenderColor gpill = {0x0000, 0x0000, 0x8000 / 3, 0x5800};
-		XRenderFillRectangle(desk_dpy, PictOpOver, s->pic, &gpill, bx, ty, (unsigned)bw, (unsigned)bh);
+		dfillrender(s->pic, PictOpOver, &gpill, bx, ty, bw, bh);
 		for (int k = 0; k < nl; k++) {
 			int w = font_width(f, lines[k], -1), tx = x + (CELL_W - w) / 2, by = ty + 1 + k * lh + font_ascent(f);
 			font_draw(f, s, tx, by, (RGB){230, 236, 255}, lines[k], -1);
@@ -183,7 +183,7 @@ void desk_draw_canvas(Widget *wd, Surface *s)
 		int x0 = desk_band_x < desk_press_x ? desk_band_x : desk_press_x, y0 = desk_band_y < desk_press_y ? desk_band_y : desk_press_y;
 		int w = abs(desk_band_x - desk_press_x), h = abs(desk_band_y - desk_press_y);
 		XRenderColor fillc = {0x3000 / 2, 0x6000 / 2, 0xc000 / 2, 0x6000};
-		XRenderFillRectangle(desk_dpy, PictOpOver, s->pic, &fillc, x0, y0, (unsigned)w, (unsigned)h);
+		dfillrender(s->pic, PictOpOver, &fillc, x0, y0, w, h);
 		XSetForeground(desk_dpy, draw_gc(), pixel(C_SELECT));
 		drect(s->pm, draw_gc(), x0, y0, w, h);
 	}

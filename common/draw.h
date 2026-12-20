@@ -36,9 +36,9 @@ static inline int dpx(int v)
 {
 	return draw_pct == 100 ? v : (int)(v >= 0 ? (long)v * draw_pct / 100 : -((-(long)v * draw_pct + 99) / 100));
 }
-static inline int dlx(int p)
+static inline int dlx(int p)   /* (the logical pixel whose screen pixels, dpx(v) to dpx(v + 1), hold p) */
 {
-	return draw_pct == 100 ? p : (int)(p >= 0 ? (long)p * 100 / draw_pct : -((-(long)p * 100 + draw_pct - 1) / draw_pct));
+	return draw_pct == 100 ? p : (int)(p >= 0 ? ((long)p * 100 + 99) / draw_pct : -1 - ((-(long)p - 1) * 100) / draw_pct);
 }
 static inline int dpw(int x, int w)   /* (a length at x: its far edge scaled, less its near one) */
 {
@@ -70,6 +70,7 @@ void dfillrect(Drawable d, GC gc, int x, int y, int w, int h);
 void dpoint(Drawable d, GC gc, int x, int y);
 void dpoly(Drawable d, GC gc, const XPoint *pt, int n, int filled);   /* (XFillPolygon or XDrawLines) */
 void darc(Drawable d, GC gc, int x, int y, int w, int h, int a1, int a2, int filled);
+void dfillrender(Picture p, int op, const XRenderColor *c, int x, int y, int w, int h);   /* (XRenderFillRectangle) */
 void dcopy(Drawable src, Drawable dst, GC gc, int sx, int sy, int w, int h, int dx, int dy);
 void dcomposite(int op, Picture src, Picture mask, Picture dst, int sx, int sy, int mx, int my, int dx, int dy, int w,
                 int h);
