@@ -99,7 +99,7 @@ make run
 
 ### Control Panel
 
-- **Unified settings (`deskpad-control`):** Display (resolution, refresh rate, EDID overrides, modelines), Themes and Appearance (including GTK 3/4 theme checks), Taskbar and Start Menu, Power Options, Sounds and Multimedia, Mouse, Keyboard (layouts and hot keys), Date/Time, Regional Options, Users and Passwords, System, Printers, Scheduled Tasks, Game Controllers, 3D Graphics profiles, and X Server settings.
+- **Unified settings (`deskpad-control`):** Display (resolution, refresh rate, EDID overrides, modelines), Themes and Appearance (including GTK 3/4 theme checks, and the fonts of Deskpad's own title bars, menus, icons and windows), Taskbar and Start Menu, Power Options, Sounds and Multimedia, Mouse, Keyboard (layouts and hot keys), Date/Time, Regional Options, Users and Passwords, System, Printers, Scheduled Tasks, Game Controllers, 3D Graphics profiles, and X Server settings.
 
 ### System services and integration
 

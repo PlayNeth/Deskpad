@@ -64,7 +64,7 @@ static void draw_arrow(Drawable d, int x, int y)   /* (a shortcut's: the little 
 
 static void draw_item(Surface *s, const Item *it, int dx, int dy, int ghost)
 {
-	BFont *f = ui_font(0);
+	BFont *f = ui_icon_font();   /* (Appearance > Advanced's Icon) */
 	int x = it->x + dx, y = it->y + dy, ix = x + (CELL_W - ICON) / 2, iy = y + 2;
 	Picture p = icons_lookup(it->icon, ICON);
 	if (ghost) {   /* (being dragged: translucent icon + label where it would go) */

@@ -40,8 +40,14 @@ static void help_topics(void)
 }
 
 
-#define MENU_ROW 19
+#define MENU_ROW menu_row()   /* (as tall as the menus' font asks: 19 for Tahoma 8) */
 #define MENU_SEP 9
+
+static int menu_row(void)
+{
+	int h = font_height(ui_menu_plain) + 6;
+	return h < 19 ? 19 : h;
+}
 
 struct UiPmenu ui_pmenu = {.sub_of = -1};
 
@@ -131,7 +137,7 @@ static void menu_draw(Menu *m)
 			for (int k = 0; k < 4; k++)
 				line(pm, m->w - 13 + k, y + MENU_ROW / 2 - 3 + k, m->w - 13 + k, y + MENU_ROW / 2 + 3 - k,
 				     it->disabled ? C_GRAYTEXT : c);
-		BFont *f = it->bold ? ui_bold : ui_plain;
+		BFont *f = it->bold ? ui_menu_bold : ui_menu_plain;
 		int base = y + (MENU_ROW - font_height(f)) / 2 + font_ascent(f);
 		const char *tab = strchr(m->labels[i], '\t');
 		int len = tab ? (int)(tab - m->labels[i]) : -1;
@@ -194,7 +200,7 @@ static void menu_place(Menu *m, const UiMenuItem *items, int n, int x, int y, in
 		m->items[i].sub = m->subs[i];
 		m->items[i].nsub = m->subs[i] ? ns : 0;
 		if (!items[i].separator) {
-			BFont *f = items[i].bold ? ui_bold : ui_plain;
+			BFont *f = items[i].bold ? ui_menu_bold : ui_menu_plain;
 			const char *tab = strchr(m->labels[i], '\t');
 			int lw = font_width(f, m->labels[i], tab ? (int)(tab - m->labels[i]) : -1);
 			if (lw > left_w)
@@ -403,7 +409,7 @@ void ui_menubar_open(Widget *bar, const UiMenuItem *items, int n, void (*cb)(UiW
 	}
 	int ix = bar->x + 2;
 	for (int i = 0; i < bar->value && i < bar->nitems; i++)
-		ix += font_width(ui_plain, bar->items[i], -1) + 14;
+		ix += font_width(ui_bar_font(bar), bar->items[i], -1) + 14;
 	int rx, ry;
 	ui_root_pos(bar, &rx, &ry);
 	ui_menu(bar->win, items, n, rx + ix - bar->x, ry + bar->h, cb);

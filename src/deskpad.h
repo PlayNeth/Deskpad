@@ -33,7 +33,8 @@ static inline int wm_lg(int p)   /* (the screen's pixels to logical ones, rounde
 	return (p * 100 + wm_pct - 1) / wm_pct;
 }
 #define L_BORDER 4      /* sizing border around a window */
-#define L_TITLE_H 18    /* caption */
+#define L_TITLE_H wm_title_h   /* caption: 18, taller for a bigger title bar font (main.c) */
+#define L_BTN_Y (L_BORDER + (L_TITLE_H - L_BTN_H) / 2)   /* (the caption buttons, in its middle) */
 #define L_TITLE_GAP 1   /* face-colored line between caption and client */
 #define L_BTN_W 16      /* caption buttons */
 #define L_BTN_H 14
@@ -163,7 +164,9 @@ extern Client *active;
 extern Client *stack[];           /* top of the stack first; for Alt+Tab too */
 extern int nstack;
 extern int cur_desktop, num_desktops;
-extern BFont *font, *font_bold;
+extern BFont *font, *font_bold;   /* (Appearance > Advanced's fonts: the windows' text, plain and bold) */
+extern BFont *font_title, *font_menu, *font_menu_bold;   /* (title bars; menus) */
+extern int wm_title_h;
 extern int running;
 extern int scanning;   /* (the windows already there when Deskpad starts: being taken on) */
 

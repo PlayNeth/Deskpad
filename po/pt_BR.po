@@ -228,10 +228,6 @@ msgstr ""
 "Não foi possível salvar as configurações.\n"
 "Verifique se é possível gravar em ~/.config/deskpad."
 
-#: cpl/display.c:396
-msgid "How programs look: GTK programs draw themselves with the theme chosen here, and Qt programs follow GTK's. Deskpad's own windows always look like Windows 2000."
-msgstr "A aparência dos programas: os programas GTK se desenham com o tema escolhido aqui, e os programas Qt seguem o do GTK. As janelas do próprio Deskpad sempre têm a aparência do Windows 2000."
-
 #: cpl/display.c:398
 msgid "Windows and buttons:"
 msgstr "Janelas e botões:"
@@ -13653,3 +13649,39 @@ msgstr "Estuque"
 
 msgid "Waves"
 msgstr "Ondas"
+
+msgid "Active Window"
+msgstr "Janela ativa"
+
+msgid "Advanced Appearance"
+msgstr "Aparência avançada"
+
+msgid "Bold Text"
+msgstr "Texto em negrito"
+
+msgid "Deskpad's title bars and menus change at once; programs use the new fonts when they're next started. For bigger text everywhere, use the text size in Accessibility Options."
+msgstr "As barras de título e os menus do Deskpad mudam na hora; os programas usam as novas fontes quando forem abertos de novo. Para textos maiores em tudo, use o tamanho do texto nas Opções de acessibilidade."
+
+msgid "How programs look: GTK programs draw themselves with the theme chosen here, and Qt programs follow GTK's. Deskpad's own windows look like Windows 2000; their fonts are under Advanced."
+msgstr "A aparência dos programas: os programas GTK usam o tema escolhido aqui, e os Qt seguem o do GTK. As janelas do Deskpad têm a aparência do Windows 2000; as fontes delas ficam em Avançado."
+
+msgid "Icons"
+msgstr "Ícones"
+
+msgid "Inactive Window"
+msgstr "Janela inativa"
+
+msgid "Item:"
+msgstr "Item:"
+
+msgid "Menus"
+msgstr "Menus"
+
+msgid "Selected"
+msgstr "Selecionada"
+
+msgid "Window Text"
+msgstr "Texto da janela"
+
+msgid "Window text"
+msgstr "Texto das janelas"

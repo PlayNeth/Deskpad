@@ -156,6 +156,8 @@ Display *ui_display(void);
    changes it, menus and popups would stop at the old edge) */
 void ui_screen_size(int *w, int *h);
 BFont *ui_font(int bold);
+BFont *ui_menu_font(int bold);   /* (menus' and menu bars' font: Appearance > Advanced's Menu) */
+BFont *ui_icon_font(void);       /* (the names under icons: Appearance > Advanced's Icon) */
 /* how wide text is in the toolkit's font (bold: its bold one): for sizing labels, buttons and boxes to their words
    (a button: + 16 for its edges; a check box or radio button: + 19 for its box) */
 int ui_text_w(const char *text, int bold);

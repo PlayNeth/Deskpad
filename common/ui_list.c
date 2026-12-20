@@ -280,13 +280,13 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 		}
 		if (i == wd->editing)   /* (being renamed: the box over it has the name) */
 			return;
-		/* the label under it, up to two lines */
+		/* the label under it, up to two lines (in the icons' font: Appearance > Advanced's Icon) */
 		char l1[512], l2[512] = "";
 		int maxw = CW - 6;
 		snprintf(l1, sizeof l1, "%s", nm);
-		if (font_width(ui_plain, nm, -1) > maxw) {
+		if (font_width(ui_icon_plain, nm, -1) > maxw) {
 			int cut = 0, last_sp = -1;
-			while (nm[cut] && font_width(ui_plain, nm, cut + 1) <= maxw) {
+			while (nm[cut] && font_width(ui_icon_plain, nm, cut + 1) <= maxw) {
 				if (nm[cut] == ' ')
 					last_sp = cut;
 				cut++;
@@ -296,14 +296,14 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 			snprintf(l1, sizeof l1, "%.*s", cut, nm);
 			snprintf(l2, sizeof l2, "%s", nm[cut] == ' ' ? nm + cut + 1 : nm + cut);
 		}
-		int ty = cy + box + 4, lh = font_height(ui_plain), widest = 0;
+		int ty = cy + box + 4, lh = font_height(ui_icon_plain), widest = 0;
 		if (*l2)   /* (two lines: both laid out as parts of the name) */
 			font_paragraph(nm, -1);
 		for (int k = 0; k < 2; k++) {
 			const char *lt = k ? l2 : l1;
 			if (!*lt)
 				break;
-			int lw = font_width(ui_plain, lt, -1);
+			int lw = font_width(ui_icon_plain, lt, -1);
 			if (lw > maxw)
 				lw = maxw;
 			if (lw > widest)
@@ -311,7 +311,7 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 			int lx = x + (CW - lw) / 2;
 			if (sel)
 				fill(pm, lx - 1, ty + k * lh, lw + 2, lh, hi);
-			font_draw_fit(ui_plain, s, lx, ty + k * lh + font_ascent(ui_plain), maxw, tc, lt);
+			font_draw_fit(ui_icon_plain, s, lx, ty + k * lh + font_ascent(ui_icon_plain), maxw, tc, lt);
 		}
 		font_paragraph(NULL, 0);
 		if (caret)
@@ -565,7 +565,7 @@ int ui_list_item_rect(Widget *wd, int i, int *x, int *y, int *w, int *h)
 	if (!cell_rect(wd, &L, i, &cx, &cy))
 		return 0;
 	if (ui_big_view(wd)) {   /* (the label under the icon) */
-		*x = cx + 2, *y = cy + 4 + big_icon(wd) + 4, *w = big_cell_w(wd) - 4, *h = font_height(ui_plain) + 6;
+		*x = cx + 2, *y = cy + 4 + big_icon(wd) + 4, *w = big_cell_w(wd) - 4, *h = font_height(ui_icon_plain) + 6;
 	} else {
 		int off = 18 + lead_w(wd, i);
 		*x = cx + off, *y = cy, *w = (wd->view == UI_VIEW_DETAILS && wd->ncols ? wd->col_w[0] : L.cell_w) - off, *h = L.cell_h;

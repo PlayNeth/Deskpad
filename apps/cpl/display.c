@@ -481,6 +481,12 @@ static void fonts_clicked(Widget *wd)
 	looks_dialog(sheet->win, NULL);
 }
 
+static void advanced_clicked(Widget *wd)
+{
+	(void)wd;
+	winfonts_dialog(sheet->win);
+}
+
 static void check_clicked(Widget *wd)
 {
 	(void)wd;
@@ -498,7 +504,7 @@ static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
 	int n = 0;
 	w[n++] = ui_add(uw, UI_LABEL, px, py + 4, pw, 44,
 	                _("How programs look: GTK programs draw themselves with the theme chosen here, and Qt programs "
-	                "follow GTK's. Deskpad's own windows always look like Windows 2000."));
+	                "follow GTK's. Deskpad's own windows look like Windows 2000; their fonts are under Advanced."));
 	w[n++] = ui_add(uw, UI_LABEL, px, py + 60, pw, 16, _("Windows and buttons:"));
 	w[n++] = gtk_combo = ui_add(uw, UI_COMBO, px, py + 78, pw, 21, "");
 	themes_fill(gtk_combo, gtk_themes, &ngtk, config_get(c, "appearance", "gtk_theme", "deskpad-gtk"));
@@ -529,6 +535,12 @@ static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
 	w[n++] = b;
 	b = ui_add(uw, UI_BUTTON, px + pw - fw - 6 - cw, py + ph - 24, cw, 23, cl);
 	b->on_change = check_clicked;
+	w[n++] = b;
+	const char *al = _("Advanced...");   /* (Deskpad's own windows' fonts) */
+	int aw = ui_text_w(al, 0) + 20;
+	aw = aw < 75 ? 75 : aw;
+	b = ui_add(uw, UI_BUTTON, px, py + ph - 24, aw, 23, al);
+	b->on_change = advanced_clicked;
 	w[n++] = b;
 	config_free(c);
 	gtk_combo->on_change = icon_combo->on_change = pointer_combo->on_change = adw_check->on_change = appearance_chosen;

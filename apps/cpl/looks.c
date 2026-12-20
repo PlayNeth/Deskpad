@@ -391,6 +391,14 @@ static void load_families(void)
 		qsort(families, (size_t)nfamilies, sizeof *families, by_family);
 }
 
+/* the font families installed, sorted (Advanced Appearance's list too); how many */
+int looks_families(char ***out)
+{
+	load_families();
+	*out = families;
+	return nfamilies;
+}
+
 static const int sizes[] = {7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24};
 #define NSIZES ((int)(sizeof sizes / sizeof *sizes))
 

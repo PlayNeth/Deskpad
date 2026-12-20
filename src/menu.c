@@ -230,20 +230,20 @@ static void draw_item(Level *l, int i)
 			line(pm, cx + k, cy + dy, cx + k, cy + dy + 2, tc);
 		}
 	}
-	BFont *f = it->bold || it->face ? font_bold : font;
+	BFont *f = it->bold || it->face ? font_menu_bold : font_menu;   /* (Appearance > Advanced's Menu) */
 	int baseline = y + (rh - font_height(f)) / 2 + font_ascent(f);
-	int kw = it->keys ? font_width(font, it->keys, -1) : 0;
+	int kw = it->keys ? font_width(font_menu, it->keys, -1) : 0;
 	int aw = !l->panel || it->sub || it->close ? ARROW_W : 6;   /* (the arrow's room, where there's one) */
 	int tx = x + pad, tw = cw - pad - aw - (kw ? kw + 16 : 0);
 	int kx = x + cw - aw - kw;
 	if (it->disabled && !hot) {   /* engraved gray text */
 		font_draw_fit(f, &l->buf, tx + 1, baseline + 1, tw, C_HILIGHT, it->label);
 		if (kw)
-			font_draw(font, &l->buf, kx + 1, baseline + 1, C_HILIGHT, it->keys, -1);
+			font_draw(font_menu, &l->buf, kx + 1, baseline + 1, C_HILIGHT, it->keys, -1);
 	}
 	font_draw_fit(f, &l->buf, tx, baseline, tw, tc, it->label);
 	if (kw)
-		font_draw(font, &l->buf, kx, baseline, tc, it->keys, -1);
+		font_draw(font_menu, &l->buf, kx, baseline, tc, it->keys, -1);
 	if (it->close && !it->disabled && (!it->pin || it->pin == 2 || hot)) {
 		/* its X (or pin), where the arrow would go: a button under the pointer */
 		int bx = x + cw - ARROW_W + 1, by = y + (rh - 14) / 2;
@@ -377,7 +377,7 @@ static void close_from(int k)
  * bottom (the picture and name at the left, Log Off and Shut Down at the right) */
 static int text_w(const MenuItem *it)
 {
-	return it->separator ? 0 : font_width(it->bold || it->face ? font_bold : font, it->label, -1);
+	return it->separator ? 0 : font_width(it->bold || it->face ? font_menu_bold : font_menu, it->label, -1);
 }
 
 static void panel_layout(Level *l)
@@ -494,7 +494,8 @@ static int open_level(const MenuItem *items, int n, int x, int y, int kind, int 
 	l->parent = parent;
 	int is_start = kind == KIND_START;
 	l->banner = is_start;
-	l->item_h = is_start ? START_ITEM_H : ITEM_H;
+	int fh = font_height(font_menu) + (is_start ? 11 : 7);   /* (rows as tall as the menus' font asks, at least these) */
+	l->item_h = is_start ? (fh > START_ITEM_H ? fh : START_ITEM_H) : (fh > ITEM_H ? fh : ITEM_H);
 	l->ix = malloc((size_t)n * sizeof *l->ix);
 	l->iy = malloc((size_t)n * sizeof *l->iy);
 	l->iw = malloc((size_t)n * sizeof *l->iw);
@@ -515,9 +516,9 @@ static int open_level(const MenuItem *items, int n, int x, int y, int kind, int 
 	int textw = 0;
 	for (int i = 0; i < n; i++)
 		if (!items[i].separator) {
-			int w = font_width(items[i].bold ? font_bold : font, items[i].label, -1);
+			int w = font_width(items[i].bold ? font_menu_bold : font_menu, items[i].label, -1);
 			if (items[i].keys)   /* (its shortcut after it, a gap between) */
-				w += 16 + font_width(font, items[i].keys, -1);
+				w += 16 + font_width(font_menu, items[i].keys, -1);
 			if (w > textw)
 				textw = w;
 		}

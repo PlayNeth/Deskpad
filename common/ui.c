@@ -1,6 +1,7 @@
 /* The toolkit's core: the display and the fonts, timers, windows and the widgets put in them, descriptors watched,
  * and the loop that hands every event out (ui.h says what each call is for). */
 #include "ui_internal.h"
+#include "fontpref.h"
 #include "clip.h"
 #include "i18n.h"
 
@@ -16,7 +17,7 @@
 
 Display *ui_dpy;
 int ui_scr;
-BFont *ui_plain, *ui_bold;
+BFont *ui_plain, *ui_bold, *ui_menu_plain, *ui_menu_bold, *ui_icon_plain;   /* (Appearance > Advanced's fonts) */
 static XIM im, im_plain;   /* (im_plain: Xlib's own, for passwords, when im is an input method's server) */
 UiWindow *ui_windows;
 UiWindow *ui_last_focused;   /* (the window last given the focus: message boxes go over it) */
@@ -83,6 +84,8 @@ void ui_screen_size(int *w, int *h)
 	*h = (int)(((long)rh * 100 + draw_pct - 1) / draw_pct);
 }
 BFont *ui_font(int b) { return b ? ui_bold : ui_plain; }
+BFont *ui_menu_font(int b) { return b ? ui_menu_bold : ui_menu_plain; }
+BFont *ui_icon_font(void) { return ui_icon_plain; }
 
 int ui_text_w(const char *text, int b)
 {
@@ -117,11 +120,29 @@ int ui_init(void)
 	/* (Accessibility Options' text size: before the fonts are opened; a program that covers the whole screen in its
 	   own pixels, the lock screen, says DESKPAD_UNSCALED) */
 	draw_set_scale(getenv("DESKPAD_UNSCALED") ? 100 : draw_scale_setting());
+	/* the fonts, as Appearance > Advanced sets them (DESKPAD_FONT: the windows' text, for trying one out) */
 	const char *ui = getenv("DESKPAD_FONT");
-	ui_plain = font_open(ui_dpy, ui && *ui ? ui : "Tahoma,Liberation Sans,DejaVu Sans:pixelsize=11");
-	ui_bold = font_open(ui_dpy, "Tahoma,Liberation Sans,DejaVu Sans:pixelsize=11:bold");
+	char pat[512];
+	FontPref fp;
+	fontpref_get(FP_WINDOW, &fp);
+	fontpref_pattern(&fp, 0, pat, sizeof pat);
+	ui_plain = font_open(ui_dpy, ui && *ui ? ui : pat);
+	fontpref_pattern(&fp, 1, pat, sizeof pat);
+	ui_bold = font_open(ui_dpy, pat);
+	fontpref_get(FP_MENU, &fp);
+	fontpref_pattern(&fp, 0, pat, sizeof pat);
+	ui_menu_plain = font_open(ui_dpy, pat);
+	fontpref_pattern(&fp, 1, pat, sizeof pat);
+	ui_menu_bold = font_open(ui_dpy, pat);
+	fontpref_get(FP_ICON, &fp);
+	fontpref_pattern(&fp, 0, pat, sizeof pat);
+	ui_icon_plain = font_open(ui_dpy, pat);
 	if (!ui_plain || !ui_bold)
 		return -1;
+	if (!ui_menu_plain || !ui_menu_bold)   /* (not to be had: the windows' own) */
+		ui_menu_plain = ui_plain, ui_menu_bold = ui_bold;
+	if (!ui_icon_plain)
+		ui_icon_plain = ui_plain;
 	/* the input method: dead keys and compose (´ + a = á) in text fields */
 	if (XSupportsLocale())
 		XSetLocaleModifiers("");

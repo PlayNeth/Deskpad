@@ -131,6 +131,8 @@ void look_read(Look *l);   /* (what's set: deskpad.conf's, else GTK's settings.i
 void looks_write_files(void);
 int looks_qt_ct(void);   /* (the session's Qt platform theme is qt5ct/qt6ct, and it's installed) */
 void looks_dialog(UiWindow *owner, void (*done)(void));
+int looks_families(char ***out);   /* (the installed font families, sorted: shared, not to be freed) */
+void winfonts_dialog(UiWindow *owner);   /* (Appearance > Advanced: Deskpad's own windows' fonts) */
 /* appcheck.c: a window clicked; why its program doesn't follow the look (changed(): a fix was made) */
 void appcheck_run(UiWindow *owner, void (*changed)(void));
 /* the user's gtk-N.0/gtk.css with more in it than comments and Deskpad's own block (its path into out); out of

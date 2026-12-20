@@ -2,6 +2,7 @@
 #include "deskpad.h"
 #include "image.h"
 #include "mime.h"
+#include "fontpref.h"
 
 
 #include <X11/Xatom.h>
@@ -22,7 +23,49 @@ Settings settings;
 int screen, sw, sh;
 Window root;
 Atom atoms[NATOMS];
-BFont *font, *font_bold;
+BFont *font, *font_bold, *font_title, *font_menu, *font_menu_bold;
+int wm_title_h = 18;
+static char font_pats[5][600];   /* (what each was opened from: opened again only when that changes) */
+
+/* the fonts, as Appearance > Advanced sets them, at the text size; 0 when the windows' text has one (the others,
+   when theirs can't be had, are the windows'). One that changes is opened anew and the old one kept: menus and
+   the calendar may still hold it, and it's a change made rarely. 1 when the title bars' height changed. */
+static int fonts_open(void)
+{
+	const char *env = getenv("DESKPAD_FONT");
+	BFont **slot[5] = {&font, &font_bold, &font_title, &font_menu, &font_menu_bold};
+	char pats[5][600];
+	FontPref w, t, m;
+	fontpref_get(FP_WINDOW, &w);
+	fontpref_get(FP_TITLE, &t);
+	fontpref_get(FP_MENU, &m);
+	fontpref_pattern(&w, 0, pats[0], sizeof pats[0]);
+	if (env && *env)
+		snprintf(pats[0], sizeof pats[0], "%.590s", env);
+	fontpref_pattern(&w, 1, pats[1], sizeof pats[1]);
+	fontpref_pattern(&t, t.bold, pats[2], sizeof pats[2]);
+	fontpref_pattern(&m, 0, pats[3], sizeof pats[3]);
+	fontpref_pattern(&m, 1, pats[4], sizeof pats[4]);
+	draw_set_scale(wm_pct);
+	for (int i = 0; i < 5; i++)
+		if (!*slot[i] || strcmp(pats[i], font_pats[i])) {
+			BFont *f = font_open(dpy, pats[i]);
+			if (f || i < 2) {
+				*slot[i] = f;
+				memcpy(font_pats[i], pats[i], sizeof font_pats[i]);
+			}
+		}
+	draw_set_scale(100);
+	if (!font || !font_bold)
+		return -1;
+	if (!font_title)
+		font_title = font_bold;
+	if (!font_menu || !font_menu_bold)
+		font_menu = font, font_menu_bold = font_bold;
+	int h = font_height(font_title) + 4, was = wm_title_h;
+	wm_title_h = h < 18 ? 18 : h;
+	return wm_title_h != was;
+}
 int running = 1, scanning;
 
 static Window check_win;
@@ -334,6 +377,7 @@ static void settings_load(void)
 static void settings_apply(void)
 {
 	menu_close();
+	fonts_open();   /* (Appearance > Advanced's fonts: title bars of another height are framed again below) */
 	draw_palette_reload();   /* (High Contrast, on or off: every frame drawn again below) */
 	for (Client *c = clients; c; c = c->next)
 		frame_draw(c);
@@ -1219,12 +1263,7 @@ int main(int argc, char **argv)
 	/* (Accessibility Options' text size: Deskpad's own windows drawn bigger; the fonts opened at it, measuring in
 	   logical pixels, as the windows that use them are drawn) */
 	wm_pct = draw_scale_setting();
-	const char *ui = getenv("DESKPAD_FONT");
-	draw_set_scale(wm_pct);
-	font = font_open(dpy, ui && *ui ? ui : "Tahoma,Liberation Sans,DejaVu Sans:pixelsize=11");
-	font_bold = font_open(dpy, "Tahoma,Liberation Sans,DejaVu Sans:pixelsize=11:bold");
-	draw_set_scale(100);
-	if (!font || !font_bold) {
+	if (fonts_open() < 0) {
 		fprintf(stderr, "deskpad: no usable font (fontconfig found none)\n");
 		return 1;
 	}

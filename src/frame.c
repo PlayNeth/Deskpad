@@ -113,15 +113,15 @@ void frame_draw(Client *c)
 	int n = buttons(c, lw, bx, kind);
 	int text_x = L_BORDER + 4;
 	if (has_icon(c)) {   /* (its 16x16 icon at the caption's start, as Windows 2000's) */
-		icons_draw(&c->buf, c->icon ? c->icon : c->theme_icon, L_BORDER + 2, L_BORDER + 1, 16);
+		icons_draw(&c->buf, c->icon ? c->icon : c->theme_icon, L_BORDER + 2, L_BORDER + (L_TITLE_H - 16) / 2, 16);
 		text_x = L_BORDER + 2 + 16 + 3;
 	}
 	int text_end = bx[n - 1] - 4;
-	int baseline = L_BORDER + (L_TITLE_H - font_height(font_bold)) / 2 + font_ascent(font_bold);
-	font_draw_fit(font_bold, &c->buf, text_x, baseline, text_end - text_x, act ? C_CAPTEXT : C_INCAPTEXT, c->title);
+	int baseline = L_BORDER + (L_TITLE_H - font_height(font_title)) / 2 + font_ascent(font_title);
+	font_draw_fit(font_title, &c->buf, text_x, baseline, text_end - text_x, act ? C_CAPTEXT : C_INCAPTEXT, c->title);
 	for (int i = 0; i < n; i++) {
 		int down = c->pressed == (int)kind[i] && c->hover;
-		int by = L_BORDER + 2;
+		int by = L_BTN_Y;
 		fill(pm, bx[i], by, L_BTN_W, L_BTN_H, C_FACE);
 		bevel(pm, bx[i], by, L_BTN_W, L_BTN_H, down ? BEVEL_PRESSED : BEVEL_RAISED);
 		int disabled = kind[i] == HIT_MAX && c->maxw && c->maxw == c->minw && c->maxh == c->minh;
@@ -169,7 +169,7 @@ int frame_hit(Client *c, int px, int py)
 	enum Hit kind[3];
 	int n = buttons(c, fw, bx, kind);
 	for (int i = 0; i < n; i++)
-		if (x >= bx[i] && x < bx[i] + L_BTN_W && y >= L_BORDER + 2 && y < L_BORDER + 2 + L_BTN_H)
+		if (x >= bx[i] && x < bx[i] + L_BTN_W && y >= L_BTN_Y && y < L_BTN_Y + L_BTN_H)
 			return kind[i];
 	if (!c->maximized && !(c->maxw && c->maxw == c->minw && c->maxh == c->minh)) {
 		int edge = 0;

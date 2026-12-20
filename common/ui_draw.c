@@ -445,11 +445,12 @@ static void draw_widget(UiWindow *uw, Widget *wd, Surface *s)
 		break;
 	case UI_MENUBAR: {   /* flat names; the open one sunken */
 		int x = wd->x + 2;
+		BFont *bf = ui_bar_font(wd);
 		for (int i = 0; i < wd->nitems; i++) {
-			int tw = font_width(ui_plain, wd->items[i], -1) + 14;
+			int tw = font_width(bf, wd->items[i], -1) + 14;
 			if (i == wd->anchor)
 				bevel(pm, x, wd->y + 1, tw, wd->h - 2, BEVEL_THIN_IN);
-			text_at(s, ui_plain, x + 7 + (i == wd->anchor), yc + (i == wd->anchor), C_TEXT, wd->items[i]);
+			text_at(s, bf, x + 7 + (i == wd->anchor), yc + (i == wd->anchor), C_TEXT, wd->items[i]);
 			x += tw;
 		}
 		break;
@@ -458,11 +459,17 @@ static void draw_widget(UiWindow *uw, Widget *wd, Surface *s)
 }
 
 
+/* a menu bar's font: the menus' own, when it fits in the bar (a bar's height is its window's: else the windows') */
+BFont *ui_bar_font(const Widget *wd)
+{
+	return font_height(ui_menu_plain) <= wd->h - 4 ? ui_menu_plain : ui_plain;
+}
+
 int ui_menubar_at(const Widget *wd, int x, int *ix, int *iw)
 {
 	int bx = wd->x + 2;
 	for (int i = 0; i < wd->nitems; i++) {
-		int tw = font_width(ui_plain, wd->items[i], -1) + 14;
+		int tw = font_width(ui_bar_font(wd), wd->items[i], -1) + 14;
 		if (x >= bx && x < bx + tw) {
 			*ix = bx, *iw = tw;
 			return i;

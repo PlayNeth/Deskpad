@@ -62,7 +62,8 @@ typedef struct {
 /* (each is described where it's defined) */
 extern Display *ui_dpy;
 extern int ui_scr;
-extern BFont *ui_plain, *ui_bold;
+extern BFont *ui_plain, *ui_bold, *ui_menu_plain, *ui_menu_bold, *ui_icon_plain;
+BFont *ui_bar_font(const Widget *wd);
 extern UiWindow *ui_windows;
 extern UiWindow *ui_last_focused;
 extern struct UiDrop ui_drop;
