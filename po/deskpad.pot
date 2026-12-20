@@ -11,7 +11,7 @@ msgstr ""
 msgid "Games"
 msgstr ""
 
-#: src/apps.c:20 src/taskbar_menus.c:678 apps/cpl/controllers.c:239 apps/cpl/display.c:580 apps/cpl/power.c:543 apps/cpl/sounds.c:821
+#: src/apps.c:20 src/taskbar_menus.c:678 apps/cpl/controllers.c:239 apps/cpl/display.c:586 apps/cpl/power.c:543 apps/cpl/sounds.c:821
 msgid "Settings"
 msgstr ""
 
@@ -77,7 +77,7 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:205 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:400 apps/cpl/desktop_pages.c:655 apps/cpl/edidoverride.c:223 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:534 apps/cpl/padservice.c:327 apps/cpl/sounds.c:696 apps/cpl/system.c:260 apps/cpl/taskbar.c:502 apps/cpl/users.c:349 daemons/polkit/main.c:467 daemons/lock/main.c:547 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:266 apps/media/viewer.c:889 apps/notepad/dialogs.c:486 apps/paint/main.c:776 apps/paint/main.c:1125 apps/archive/extract.c:351 apps/archive/main.c:406 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:473 apps/programs/run.c:263 common/browse.c:371 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:207 common/ui_dialog.c:215
+#: src/run.c:205 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:400 apps/cpl/desktop_pages.c:655 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:534 apps/cpl/padservice.c:327 apps/cpl/sounds.c:696 apps/cpl/system.c:260 apps/cpl/taskbar.c:502 apps/cpl/users.c:349 daemons/polkit/main.c:467 daemons/lock/main.c:547 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:266 apps/media/viewer.c:889 apps/notepad/dialogs.c:486 apps/paint/main.c:776 apps/paint/main.c:1125 apps/archive/extract.c:351 apps/archive/main.c:406 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:473 apps/programs/run.c:263 common/browse.c:371 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:207 common/ui_dialog.c:215
 msgid "OK"
 msgstr ""
 
@@ -314,7 +314,7 @@ msgstr ""
 msgid "Move to the Previous Monitor"
 msgstr ""
 
-#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:420 apps/cpl/main.c:1236 apps/explorer/menus.c:394 apps/explorer/menus.c:399 apps/explorer/menus.c:405 apps/explorer/network.c:450 daemons/connections/bluetooth.c:711 daemons/connections/bluetooth.c:808 daemons/connections/network.c:740 daemons/connections/network.c:1159 daemons/connections/wireless.c:421 daemons/connections/wireless.c:603 apps/media/player.c:1246 apps/shot/editor.c:33 apps/shot/main.c:379 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:579 apps/events/main.c:553 apps/programs/news.c:422 apps/programs/run.c:624 apps/programs/run.c:750 apps/screenrec/main.c:920 apps/fonts/main.c:586
+#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:468 apps/cpl/main.c:1236 apps/explorer/menus.c:394 apps/explorer/menus.c:399 apps/explorer/menus.c:405 apps/explorer/network.c:450 daemons/connections/bluetooth.c:711 daemons/connections/bluetooth.c:808 daemons/connections/network.c:740 daemons/connections/network.c:1159 daemons/connections/wireless.c:421 daemons/connections/wireless.c:603 apps/media/player.c:1246 apps/shot/editor.c:33 apps/shot/main.c:379 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:579 apps/events/main.c:553 apps/programs/news.c:422 apps/programs/run.c:624 apps/programs/run.c:750 apps/screenrec/main.c:920 apps/fonts/main.c:586
 msgid "Close"
 msgstr ""
 
@@ -690,13 +690,13 @@ msgstr ""
 msgid "No more resolutions can be added. Remove one first."
 msgstr ""
 
-#: apps/cpl/advdisplay.c:662 apps/cpl/advdisplay.c:686 apps/cpl/advdisplay.c:811 apps/cpl/controllers.c:216 apps/cpl/desktop_pages.c:353 apps/cpl/desktop_pages.c:476 apps/cpl/desktop_pages.c:802 apps/cpl/desktop_pages.c:892 apps/cpl/display.c:433 apps/cpl/eventsounds.c:243 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:392 apps/cpl/keyboard.c:482 apps/cpl/looks.c:422 apps/cpl/mouse.c:502 apps/cpl/padservice.c:857 apps/cpl/power.c:370 apps/cpl/sounds.c:736 apps/cpl/taskbar.c:365 apps/explorer/desktop.c:96 daemons/connections/main.c:364
+#: apps/cpl/advdisplay.c:662 apps/cpl/advdisplay.c:686 apps/cpl/advdisplay.c:811 apps/cpl/controllers.c:216 apps/cpl/desktop_pages.c:353 apps/cpl/desktop_pages.c:476 apps/cpl/desktop_pages.c:802 apps/cpl/desktop_pages.c:892 apps/cpl/display.c:439 apps/cpl/eventsounds.c:243 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:392 apps/cpl/keyboard.c:482 apps/cpl/looks.c:422 apps/cpl/mouse.c:502 apps/cpl/padservice.c:857 apps/cpl/power.c:370 apps/cpl/sounds.c:736 apps/cpl/taskbar.c:365 apps/explorer/desktop.c:96 daemons/connections/main.c:364
 msgid ""
 "The settings couldn't be saved.\n"
 "Check that ~/.config/deskpad can be written to."
 msgstr ""
 
-#: apps/cpl/advdisplay.c:703 apps/cpl/display.c:603
+#: apps/cpl/advdisplay.c:703 apps/cpl/display.c:609
 msgid "Display:"
 msgstr ""
 
@@ -712,7 +712,7 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:719 apps/cpl/display.c:629 apps/cpl/edidoverride.c:387
+#: apps/cpl/advdisplay.c:719 apps/cpl/display.c:635 apps/cpl/edidoverride.c:435
 msgid "Refresh rate"
 msgstr ""
 
@@ -999,7 +999,7 @@ msgstr ""
 msgid "Renamed, nothing deleted (they end in .deskpad-off now). Start the program again."
 msgstr ""
 
-#: apps/cpl/appcheck.c:344 apps/cpl/display.c:464
+#: apps/cpl/appcheck.c:344 apps/cpl/display.c:470
 msgid "There was nothing to turn off."
 msgstr ""
 
@@ -1375,7 +1375,7 @@ msgstr ""
 msgid "(None)"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:353 apps/cpl/desktop_pages.c:476 apps/cpl/desktop_pages.c:802 apps/cpl/desktop_pages.c:892 apps/cpl/display.c:433 apps/cpl/display.c:437 apps/cpl/display.c:464 apps/cpl/display.c:466 apps/cpl/display.c:554 apps/cpl/display.c:581
+#: apps/cpl/desktop_pages.c:353 apps/cpl/desktop_pages.c:476 apps/cpl/desktop_pages.c:802 apps/cpl/desktop_pages.c:892 apps/cpl/display.c:439 apps/cpl/display.c:443 apps/cpl/display.c:470 apps/cpl/display.c:472 apps/cpl/display.c:560 apps/cpl/display.c:587
 msgid "Display Properties"
 msgstr ""
 
@@ -1479,7 +1479,7 @@ msgstr ""
 msgid "Text:"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:718 apps/cpl/display.c:580
+#: apps/cpl/desktop_pages.c:718 apps/cpl/display.c:586
 msgid "Screen Saver"
 msgstr ""
 
@@ -1577,7 +1577,7 @@ msgstr ""
 msgid "%d by %d pixels"
 msgstr ""
 
-#: apps/cpl/display.c:351
+#: apps/cpl/display.c:357
 #, c-format
 msgid ""
 "Your screen settings have changed. Do you want to keep them?\n"
@@ -1585,122 +1585,122 @@ msgid ""
 "Going back to the old settings in %d seconds."
 msgstr ""
 
-#: apps/cpl/display.c:378
+#: apps/cpl/display.c:384
 msgid "Monitor Settings"
 msgstr ""
 
-#: apps/cpl/display.c:389 apps/cpl/graphics.c:370 apps/cpl/padservice.c:371 apps/cpl/printers.c:212 apps/cpl/taskbar.c:111 apps/cpl/taskbar.c:111 apps/explorer/desktop_ops.c:122 apps/explorer/desktop_ops.c:140 apps/explorer/main.c:716 apps/explorer/ops.c:189 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:396 daemons/connections/bluetooth.c:639 daemons/connections/bluetooth.c:650 daemons/connections/netprops_general.c:221 daemons/connections/network.c:1005 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:718 apps/archive/edit.c:122 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:221 apps/clock/main.c:512 apps/programs/run.c:211 apps/fonts/main.c:533 apps/wordpad/main.c:1035 common/browse_ops.c:209 common/browse_ops.c:329 common/ui_dialog.c:267
+#: apps/cpl/display.c:395 apps/cpl/graphics.c:370 apps/cpl/padservice.c:371 apps/cpl/printers.c:212 apps/cpl/taskbar.c:111 apps/cpl/taskbar.c:111 apps/explorer/desktop_ops.c:122 apps/explorer/desktop_ops.c:140 apps/explorer/main.c:716 apps/explorer/ops.c:189 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:396 daemons/connections/bluetooth.c:639 daemons/connections/bluetooth.c:650 daemons/connections/netprops_general.c:221 daemons/connections/network.c:1005 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:718 apps/archive/edit.c:122 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:221 apps/clock/main.c:512 apps/programs/run.c:211 apps/fonts/main.c:533 apps/wordpad/main.c:1035 common/browse_ops.c:209 common/browse_ops.c:329 common/ui_dialog.c:267
 msgid "Yes"
 msgstr ""
 
-#: apps/cpl/display.c:390 apps/cpl/graphics.c:370 apps/cpl/padservice.c:371 apps/cpl/padservice.c:466 apps/explorer/desktop_ops.c:122 apps/explorer/desktop_ops.c:140 apps/explorer/main.c:716 apps/explorer/ops.c:189 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:399 daemons/connections/bluetooth.c:639 daemons/connections/bluetooth.c:650 daemons/connections/netprops_general.c:221 daemons/connections/network.c:1005 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:721 apps/archive/edit.c:122 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:222 apps/clock/main.c:512 apps/programs/run.c:214 apps/fonts/main.c:533 apps/wordpad/main.c:1035 common/browse_ops.c:209 common/browse_ops.c:329 common/ui_dialog.c:267
+#: apps/cpl/display.c:396 apps/cpl/graphics.c:370 apps/cpl/padservice.c:371 apps/cpl/padservice.c:466 apps/explorer/desktop_ops.c:122 apps/explorer/desktop_ops.c:140 apps/explorer/main.c:716 apps/explorer/ops.c:189 apps/explorer/ops.c:225 daemons/connections/bluetooth.c:399 daemons/connections/bluetooth.c:639 daemons/connections/bluetooth.c:650 daemons/connections/netprops_general.c:221 daemons/connections/network.c:1005 apps/taskmgr/main.c:194 apps/paint/canvas.c:914 apps/paint/main.c:721 apps/archive/edit.c:122 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:222 apps/clock/main.c:512 apps/programs/run.c:214 apps/fonts/main.c:533 apps/wordpad/main.c:1035 common/browse_ops.c:209 common/browse_ops.c:329 common/ui_dialog.c:267
 msgid "No"
 msgstr ""
 
-#: apps/cpl/display.c:437
+#: apps/cpl/display.c:443
 msgid ""
 "libadwaita's colors couldn't be changed.\n"
 "Check that ~/.config/gtk-4.0 can be written to."
 msgstr ""
 
-#: apps/cpl/display.c:453
+#: apps/cpl/display.c:459
 msgid " and "
 msgstr ""
 
-#: apps/cpl/display.c:454
+#: apps/cpl/display.c:460
 #, c-format
 msgid "%s changes the look of every GTK program, whatever theme is chosen here."
 msgstr ""
 
-#: apps/cpl/display.c:466
+#: apps/cpl/display.c:472
 msgid "Renamed, nothing deleted (they end in .deskpad-off now). Programs that are open take it when they're started again."
 msgstr ""
 
-#: apps/cpl/display.c:494
+#: apps/cpl/display.c:500
 msgid "How programs look: GTK programs draw themselves with the theme chosen here, and Qt programs follow GTK's. Deskpad's own windows always look like Windows 2000."
 msgstr ""
 
-#: apps/cpl/display.c:496
+#: apps/cpl/display.c:502
 msgid "Windows and buttons:"
 msgstr ""
 
-#: apps/cpl/display.c:499
+#: apps/cpl/display.c:505
 msgid "Icons:"
 msgstr ""
 
-#: apps/cpl/display.c:502
+#: apps/cpl/display.c:508
 msgid "Mouse pointers:"
 msgstr ""
 
-#: apps/cpl/display.c:506
+#: apps/cpl/display.c:512
 msgid "Use deskpad-gtk's colors in GNOME's libadwaita programs"
 msgstr ""
 
-#: apps/cpl/display.c:510
+#: apps/cpl/display.c:516
 msgid "Programs already open may keep the old look until they are started again."
 msgstr ""
 
-#: apps/cpl/display.c:511
+#: apps/cpl/display.c:517
 msgid "Turn It Off"
 msgstr ""
 
-#: apps/cpl/display.c:518
+#: apps/cpl/display.c:524
 msgid "Fonts and Effects..."
 msgstr ""
 
-#: apps/cpl/display.c:518
+#: apps/cpl/display.c:524
 msgid "Check a Program..."
 msgstr ""
 
-#: apps/cpl/display.c:554
+#: apps/cpl/display.c:560
 msgid "The screen couldn't be changed to that resolution."
 msgstr ""
 
-#: apps/cpl/display.c:580
+#: apps/cpl/display.c:586
 msgid "Background"
 msgstr ""
 
-#: apps/cpl/display.c:580
+#: apps/cpl/display.c:586
 msgid "Appearance"
 msgstr ""
 
-#: apps/cpl/display.c:580
+#: apps/cpl/display.c:586
 msgid "Effects"
 msgstr ""
 
-#: apps/cpl/display.c:608
+#: apps/cpl/display.c:614
 msgid " (main screen)"
 msgstr ""
 
-#: apps/cpl/display.c:617
+#: apps/cpl/display.c:623
 msgid "Screen area"
 msgstr ""
 
-#: apps/cpl/display.c:619 apps/cpl/display.c:624
+#: apps/cpl/display.c:625 apps/cpl/display.c:630
 msgid "Less"
 msgstr ""
 
-#: apps/cpl/display.c:619 apps/cpl/display.c:625
+#: apps/cpl/display.c:625 apps/cpl/display.c:631
 msgid "More"
 msgstr ""
 
-#: apps/cpl/display.c:633
+#: apps/cpl/display.c:639
 msgid "Scaling:"
 msgstr ""
 
-#: apps/cpl/display.c:640
+#: apps/cpl/display.c:646
 msgid "Programs that scale to each display use this one's; the others use the main screen's. Open programs may need restarting."
 msgstr ""
 
-#: apps/cpl/display.c:642
+#: apps/cpl/display.c:648
 msgid "For every display (this X server has no setting for each). Open programs may need restarting."
 msgstr ""
 
-#: apps/cpl/display.c:644 apps/cpl/sounds.c:795 daemons/connections/netprops_ip.c:558
+#: apps/cpl/display.c:650 apps/cpl/sounds.c:795 daemons/connections/netprops_ip.c:558
 msgid "Advanced..."
 msgstr ""
 
-#: apps/cpl/display.c:651
+#: apps/cpl/display.c:657
 msgid "No screen settings could be read (is xrandr installed?)."
 msgstr ""
 
@@ -1800,140 +1800,150 @@ msgstr ""
 msgid "The mode list couldn't be written."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:218
+#: apps/cpl/edidoverride.c:247
+#, c-format
+msgid "Installed %s. To load it at every startup, add this kernel parameter:"
+msgstr ""
+
+#: apps/cpl/edidoverride.c:248
+msgid "GRUB: add it to GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, then run:"
+msgstr ""
+
+#: apps/cpl/edidoverride.c:249
+msgid "systemd-boot: add it to the options line of your entry in /boot/loader/entries."
+msgstr ""
+
+#: apps/cpl/edidoverride.c:250
+msgid "On Arch the graphics driver loads early (the kms hook), so the file has to be in the initramfs too. Add this line to /etc/mkinitcpio.conf (if it has a FILES line already, put the path inside its parentheses), then run:"
+msgstr ""
+
+#: apps/cpl/edidoverride.c:253
+msgid "Restart afterwards. To undo it, take the parameter and the FILES entry out, run \"sudo mkinitcpio -P\" and restart."
+msgstr ""
+
+#: apps/cpl/edidoverride.c:261
 msgid "Mode List"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:243
+#: apps/cpl/edidoverride.c:277 apps/cpl/edidoverride.c:278
+msgid "Copy All"
+msgstr ""
+
+#: apps/cpl/edidoverride.c:300
 msgid "Nothing was changed."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:246 daemons/connections/bluetooth.c:300 daemons/connections/iwd.c:258 daemons/connections/netprops_vpn.c:104 daemons/connections/network.c:864 daemons/connections/wireless.c:33
+#: apps/cpl/edidoverride.c:303 daemons/connections/bluetooth.c:300 daemons/connections/iwd.c:258 daemons/connections/netprops_vpn.c:104 daemons/connections/network.c:864 daemons/connections/wireless.c:33
 #, c-format
 msgid ""
 "It couldn't be done:\n"
 "%s"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:246 apps/cpl/users.c:199
+#: apps/cpl/edidoverride.c:303 apps/cpl/users.c:199
 msgid "(no reason given)"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:249
+#: apps/cpl/edidoverride.c:306
 msgid "Loaded until the next reboot, and the display was detected again: see Display Properties > Settings. Undo Test goes back."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:252
+#: apps/cpl/edidoverride.c:309
 msgid "The display's own EDID is back."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:257
-#, c-format
-msgid ""
-"Installed %s.\n"
-"\n"
-"To load it at every startup, add this kernel parameter:\n"
-"    drm.edid_firmware=%s:edid/deskpad-%s.bin\n"
-"\n"
-"GRUB: add it to GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, then run \"sudo grub-mkconfig -o /boot/grub/grub.cfg\". systemd-boot: add it to the options line of your entry in /boot/loader/entries.\n"
-"\n"
-"Arch loads the graphics driver early (the kms hook), so put the file in the initramfs too: add FILES=(%s) to /etc/mkinitcpio.conf, then run \"sudo mkinitcpio -P\".\n"
-"\n"
-"Restart afterwards. To undo it, take the parameter and the FILES entry out, run \"sudo mkinitcpio -P\" and restart."
-msgstr ""
-
-#: apps/cpl/edidoverride.c:265
+#: apps/cpl/edidoverride.c:313
 msgid "Installed. What's left to do is in the message."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:292
+#: apps/cpl/edidoverride.c:340
 msgid "pkexec (polkit) is needed for this, and it isn't installed."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:296 apps/archive/main.c:327
+#: apps/cpl/edidoverride.c:344 apps/archive/main.c:327
 msgid "Working..."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:334
+#: apps/cpl/edidoverride.c:382
 #, c-format
 msgid "Saved as %s."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:334
+#: apps/cpl/edidoverride.c:382
 #, c-format
 msgid "%s couldn't be written."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:372
+#: apps/cpl/edidoverride.c:420
 #, c-format
 msgid "Mode List for %s"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:379
+#: apps/cpl/edidoverride.c:427
 msgid "Tick the modes this display should offer. The kernel then tells X, games and every other program only these. The display's name, serial number and colors are kept."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:382
+#: apps/cpl/edidoverride.c:430
 msgid "Modes:"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:387
+#: apps/cpl/edidoverride.c:435
 msgid "Mode"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:387 apps/firewall/main.c:612 apps/programs/main.c:299
+#: apps/cpl/edidoverride.c:435 apps/firewall/main.c:612 apps/programs/main.c:299
 msgid "From"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:394
+#: apps/cpl/edidoverride.c:442
 msgid "the display"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:394
+#: apps/cpl/edidoverride.c:442
 msgid "you"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:394
+#: apps/cpl/edidoverride.c:442
 msgid "the kernel"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:394
+#: apps/cpl/edidoverride.c:442
 msgid "the driver (scaled)"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:395
+#: apps/cpl/edidoverride.c:443
 msgid " (in use)"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:404
+#: apps/cpl/edidoverride.c:452
 msgid "The kernel's are standard modes it guessed from the display's range (the new list turns that off); the driver's are another mode with the picture scaled, and the driver adds them again by itself."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:407 apps/cpl/edidoverride.c:408
+#: apps/cpl/edidoverride.c:455 apps/cpl/edidoverride.c:456
 msgid "Native mode:"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:413 apps/shot/editor.c:32 apps/notepad/main.c:596 common/browse.c:371
+#: apps/cpl/edidoverride.c:461 apps/shot/editor.c:32 apps/notepad/main.c:596 common/browse.c:371
 msgid "Save"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:414
+#: apps/cpl/edidoverride.c:462
 msgid "Test Now"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:415
+#: apps/cpl/edidoverride.c:463
 msgid "Undo Test"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:416
+#: apps/cpl/edidoverride.c:464
 msgid "Make Permanent"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:424
+#: apps/cpl/edidoverride.c:472
 msgid "This display has no modes with real timings (a virtual display's), so there's nothing to choose."
 msgstr ""
 
-#: apps/cpl/edidoverride.c:426
+#: apps/cpl/edidoverride.c:474
 msgid "deskpad-edid-helper isn't installed: the mode list can only be saved as a file."
 msgstr ""
 

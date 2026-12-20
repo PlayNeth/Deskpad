@@ -13838,3 +13838,22 @@ msgstr "o kernel"
 
 msgid "you"
 msgstr "você"
+
+msgid "Copy All"
+msgstr "Copiar tudo"
+
+msgid "GRUB: add it to GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, then run:"
+msgstr "GRUB: adicione-o a GRUB_CMDLINE_LINUX_DEFAULT em /etc/default/grub e execute:"
+
+#, c-format
+msgid "Installed %s. To load it at every startup, add this kernel parameter:"
+msgstr "%s foi instalado. Para carregá-lo a cada inicialização, adicione este parâmetro do kernel:"
+
+msgid "Restart afterwards. To undo it, take the parameter and the FILES entry out, run \"sudo mkinitcpio -P\" and restart."
+msgstr "Depois reinicie. Para desfazer, retire o parâmetro e a entrada FILES, execute \"sudo mkinitcpio -P\" e reinicie."
+
+msgid "systemd-boot: add it to the options line of your entry in /boot/loader/entries."
+msgstr "systemd-boot: adicione-o à linha options da sua entrada em /boot/loader/entries."
+
+msgid "On Arch the graphics driver loads early (the kms hook), so the file has to be in the initramfs too. Add this line to /etc/mkinitcpio.conf (if it has a FILES line already, put the path inside its parentheses), then run:"
+msgstr "No Arch o driver gráfico carrega cedo (o hook kms), então o arquivo também precisa estar no initramfs. Adicione esta linha ao /etc/mkinitcpio.conf (se já houver uma linha FILES, coloque o caminho dentro dos parênteses dela) e execute:"

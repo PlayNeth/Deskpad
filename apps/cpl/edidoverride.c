@@ -210,16 +210,73 @@ static void steps_ok(Widget *w)
 	ui_close(steps);
 }
 
-static void show_steps(const char *text)
+static char steps_all[4096];   /* (the whole of it, for Copy All) */
+
+static void steps_copy(Widget *w)
+{
+	(void)w;
+	ui_clip_copy_text(steps_all);
+}
+
+/* a line to copy: an edit, its text selectable (typing in it changes nothing that matters) */
+static int copy_line(UiWindow *uw, int x, int y, int w, const char *text)
+{
+	if (uw)
+		ui_add(uw, UI_EDIT, x + 12, y, w - 12, 21, text);
+	return y + 27;
+}
+
+/* (uw NULL: only how tall it is) */
+static int steps_label(UiWindow *uw, int x, int y, int w, const char *text)
+{
+	int h = ui_text_lines(text, w, 0) * (font_height(ui_font(0)) + 1) + 2;
+	if (uw)
+		ui_add(uw, UI_LABEL, x, y, w, h, text);
+	return y + h + 4;
+}
+
+/* what's left after Make Permanent: the kernel parameter and the initramfs line, each in a box to copy */
+static void show_steps(const char *file)
 {
 	if (steps)
 		ui_close(steps);
-	int W = 470, H = 330;
-	steps = ui_window(_("Mode List"), W, H, 1);
-	if (!steps)
-		return;
-	steps->on_destroy = steps_gone;
-	ui_add(steps, UI_LABEL, 12, 12, W - 24, H - 12 - 48, text);
+	char param[200], files[400], t1[600], t2[600], t3[600], t3b[600], t4[600];
+	snprintf(param, sizeof param, "drm.edid_firmware=%s:edid/deskpad-%s.bin", conn, conn);
+	snprintf(files, sizeof files, "FILES=(%s)", file);
+	const char *grub = "sudo grub-mkconfig -o /boot/grub/grub.cfg", *mkinit = "sudo mkinitcpio -P";
+	snprintf(t1, sizeof t1, _("Installed %s. To load it at every startup, add this kernel parameter:"), file);
+	snprintf(t2, sizeof t2, "%s", _("GRUB: add it to GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, then run:"));
+	snprintf(t3, sizeof t3, "%s", _("systemd-boot: add it to the options line of your entry in /boot/loader/entries."));
+	snprintf(t3b, sizeof t3b, "%s", _("On Arch the graphics driver loads early (the kms hook), so the file has to be in "
+	                                  "the initramfs too. Add this line to /etc/mkinitcpio.conf (if it has a FILES line "
+	                                  "already, put the path inside its parentheses), then run:"));
+	snprintf(t4, sizeof t4, "%s", _("Restart afterwards. To undo it, take the parameter and the FILES entry out, run "
+	                                "\"sudo mkinitcpio -P\" and restart."));
+	snprintf(steps_all, sizeof steps_all, "%s\n    %s\n\n%s\n    %s\n\n%s\n\n%s\n    %s\n    %s\n\n%s\n", t1, param, t2,
+	         grub, t3, t3b, files, mkinit, t4);
+	int W = 500, x = 12, w = W - 24, H = 0;
+	for (int pass = 0; pass < 2; pass++) {   /* (the first works out the height, the second adds them) */
+		UiWindow *uw = NULL;
+		if (pass) {
+			if (!(uw = steps = ui_window(_("Mode List"), W, H, 1)))
+				return;
+			steps->on_destroy = steps_gone;
+		}
+		int y = 12;
+		y = steps_label(uw, x, y, w, t1);
+		y = copy_line(uw, x, y, w, param) + 4;
+		y = steps_label(uw, x, y, w, t2);
+		y = copy_line(uw, x, y, w, grub) + 4;
+		y = steps_label(uw, x, y, w, t3) + 6;
+		y = steps_label(uw, x, y, w, t3b);
+		y = copy_line(uw, x, y, w, files);
+		y = copy_line(uw, x, y, w, mkinit) + 4;
+		y = steps_label(uw, x, y, w, t4) + 8;
+		H = y + 35;
+	}
+	int cw = ui_text_w(_("Copy All"), 0) + 24;
+	Widget *cp = ui_add(steps, UI_BUTTON, x, H - 35, cw < 90 ? 90 : cw, 23, _("Copy All"));
+	cp->on_change = steps_copy;
 	Widget *ok = ui_add(steps, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("OK"));
 	ok->is_default = ok->is_cancel = 1;
 	ok->on_change = steps_ok;
@@ -251,19 +308,10 @@ static void helper_done(int code, const char *out, void *arg)
 	else if (what == DO_UNDO)
 		result(_("The display's own EDID is back."));
 	else {
-		char file[300], t[2000];
+		char file[300];
 		snprintf(file, sizeof file, "/usr/lib/firmware/edid/deskpad-%s.bin", conn);
-		snprintf(t, sizeof t,
-		         _("Installed %s.\n\nTo load it at every startup, add this kernel parameter:\n    "
-		           "drm.edid_firmware=%s:edid/deskpad-%s.bin\n\nGRUB: add it to GRUB_CMDLINE_LINUX_DEFAULT in "
-		           "/etc/default/grub, then run \"sudo grub-mkconfig -o /boot/grub/grub.cfg\". systemd-boot: add it to "
-		           "the options line of your entry in /boot/loader/entries.\n\nArch loads the graphics driver early (the "
-		           "kms hook), so put the file in the initramfs too: add FILES=(%s) to /etc/mkinitcpio.conf, then run "
-		           "\"sudo mkinitcpio -P\".\n\nRestart afterwards. To undo it, take the parameter and the FILES entry "
-		           "out, run \"sudo mkinitcpio -P\" and restart."),
-		         file, conn, conn, file);
 		result(_("Installed. What's left to do is in the message."));
-		show_steps(t);
+		show_steps(file);
 	}
 	show_status();
 	refresh();
