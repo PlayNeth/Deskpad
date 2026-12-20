@@ -11,8 +11,8 @@ typedef struct { unsigned char r, g, b; } RGB;
  * picture for text and gradients; it only grows, so resizing a window doesn't churn it */
 typedef struct { Pixmap pm; Picture pic; int w, h; } Surface;
 
-/* the classic palette (Windows Standard scheme) */
-extern const RGB C_FACE, C_HILIGHT, C_LIGHT, C_SHADOW, C_DKSHADOW, C_TEXT, C_WINDOW, C_DESKTOP,
+/* the classic palette (Windows Standard scheme; High Contrast Black when Accessibility Options says so) */
+extern RGB C_FACE, C_HILIGHT, C_LIGHT, C_SHADOW, C_DKSHADOW, C_TEXT, C_WINDOW, C_DESKTOP,
     C_ACTIVE1, C_ACTIVE2, C_INACTIVE1, C_INACTIVE2, C_CAPTEXT, C_INCAPTEXT, C_GRAYTEXT, C_SELECT,
     C_SELTEXT;
 
@@ -26,6 +26,8 @@ enum Bevel {
 };
 
 void draw_init(Display *dpy, int screen);
+int draw_high_contrast(void);
+void draw_palette_reload(void);   /* (the setting changed: the palette as it says now; redraw everything) */   /* (the palette's High Contrast Black: pictures and fixed colours may want to follow) */
 Display *draw_display(void);
 void surface_ensure(Surface *s, int w, int h);
 void surface_free(Surface *s);

@@ -166,7 +166,9 @@ int power_ending(void);
 /* bell.c: a program's bell plays the Default Beep sound */
 void bell_apply(void);     /* (as the sounds are set now) */
 void bell_restore(void);   /* (the X server's own beep back, when Deskpad ends) */
-int bell_handle(XEvent *e);   /* (the session is ending: windows going are no news) */
+int bell_handle(XEvent *e);
+void access_apply(void);         /* Accessibility Options' keyboard and mouse aids (access.c), as they're set now */
+int access_handle(XEvent *e);    /* (ToggleKeys: a lock key's light) */   /* (the session is ending: windows going are no news) */
 void power_grab_keys(void);
 int power_key(KeySym k);             /* the power button, when it's to ask; 1: taken */
 

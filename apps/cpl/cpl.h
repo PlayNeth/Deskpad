@@ -39,6 +39,7 @@ void event_sounds_page_add(UiSheet *sheet, int tab);
 void event_sounds_apply(void);
 void event_sounds_forget(void);
 void mouse_applet_open(void);
+void access_applet_open(void);
 void keyboard_applet_open(void);
 /* hotkeys_page.c: Keyboard > Hot Keys (on that tab), saved by the sheet's Apply (1: saved) */
 void hotkeys_page_add(UiSheet *sheet, int tab);

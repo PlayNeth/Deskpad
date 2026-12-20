@@ -335,6 +335,9 @@ static void settings_load(void)
 static void settings_apply(void)
 {
 	menu_close();
+	draw_palette_reload();   /* (High Contrast, on or off: every frame drawn again below) */
+	for (Client *c = clients; c; c = c->next)
+		frame_draw(c);
 	if (xsettings_wanted() && !xsettings_active())
 		xsettings_init();
 	else if (!xsettings_wanted() && xsettings_active())
@@ -355,6 +358,7 @@ static void settings_apply(void)
 	bell_apply();
 	grab_keys();   /* (the hot keys, as they're set now; and the power button's) */
 	input_apply(dpy, 0);   /* (the mouse and keyboard settings; the layouts only when they changed) */
+	access_apply();        /* (after them: AccessX's keyboard controls) */
 	pads_apply_saved();
 	night_changed();
 	desktop_background();   /* (Display Properties' background) */
@@ -897,6 +901,7 @@ static int input_tick(void)
 		return (int)left;
 	input_due = 0;
 	input_apply(dpy, 1);
+	access_apply();
 	return -1;
 }
 
@@ -979,7 +984,7 @@ static void handle(XEvent *e)
 	if (shot_through_grab(e))
 		return;
 	if (switcher_handle(e) || menu_handle(e) || calendar_handle(e) || run_handle(e) || tray_handle(e) ||
-	    xsettings_handle(e) || bell_handle(e) || dpi_handle(e))
+	    xsettings_handle(e) || bell_handle(e) || access_handle(e) || dpi_handle(e))
 		return;
 	if (e->type == GenericEvent) {
 		int code = input_typed(dpy, e);
@@ -1274,6 +1279,7 @@ int main(int argc, char **argv)
 	input_watch(dpy);
 	input_watch_keys(dpy);
 	input_apply(dpy, 1);
+	access_apply();
 	pads_watch();
 	pads_apply_saved();
 	monitors_update();

@@ -7,6 +7,7 @@
 
 #define DESKPAD_APPLETS(X) \
     X(N_("3D Graphics"), "graphics", N_("Per-game graphics settings for Mesa drivers: overrides, FreeSync, post-processing and MSAA."), G_GRAPHICS, graphics_applet_open, "video-display") \
+    X(N_("Accessibility Options"), "access", N_("Make the keyboard, the mouse and the screen easier to use: StickyKeys, MouseKeys, text size and High Contrast."), G_THEME, access_applet_open, "preferences-desktop-accessibility") \
     X(N_("Add/Remove Programs"), "programs", N_("Install new programs, remove the ones you don't use, and install updates."), G_THEME, programs_applet_open, "deskpad-programs") \
     X(N_("Administrative Tools"), "admin", N_("Look after the computer: its devices, services, log and disks, and what's running."), G_THEME, admin_applet_open, "deskpad-admin") \
     X(N_("Bluetooth Devices"), "bluetooth", N_("Pair, connect and remove Bluetooth devices: headphones, mice, keyboards, controllers and phones."), G_BLUETOOTH, bluetooth_applet_open, "bluetooth") \

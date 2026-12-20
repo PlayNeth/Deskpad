@@ -102,9 +102,12 @@ static void publish(void)
 		XRRFreeScreenResources(res);
 	if (!has_property)   /* (X.Org: the one setting) */
 		dpi = config_int(c, "display", "dpi", 0);
-	config_free(c);
 	if (dpi < 48 || dpi > 960)
 		dpi = 0;
+	int scale = config_int(c, "accessibility", "text_size", 100);   /* (Accessibility Options' text size: 100-200%) */
+	config_free(c);
+	if (scale > 100 && scale <= 200)
+		dpi = (dpi ? dpi : 96) * scale / 100;
 	/* (96 is what programs take anyway: given only when it's been changed, or something was given before) */
 	if (dpi == 96 && !published)
 		return;
