@@ -40,7 +40,8 @@ static int display_number(void)
 }
 
 /* the newest X*.N.log: a rootless server logs under your home (XLibre from 25.2 in ~/.local/state, X.Org and
-   older XLibre in ~/.local/share), a root one in /var/log */
+   older XLibre in ~/.local/share), a root one in /var/log (one a display manager starts, which XLibre leaves for
+   root alone to read); 0 found, -2 found but not readable (out names it), -1 none */
 static int find_log(char *out, size_t n)
 {
 	const char *env = getenv("DESKPAD_XLOG");
@@ -73,10 +74,10 @@ static int find_log(char *out, size_t n)
 			continue;
 		for (size_t k = 0; k < g.gl_pathc; k++) {
 			struct stat st;
-			if (stat(g.gl_pathv[k], &st) == 0 && (found < 0 || st.st_mtime > best)) {
-				best = st.st_mtime;
+			if (stat(g.gl_pathv[k], &st) == 0 && (found == -1 || st.st_mtime > best)) {
+				best = st.st_mtime;   /* (an older one of yours is an earlier session's: never the one in use) */
 				snprintf(out, n, "%s", g.gl_pathv[k]);
-				found = 0;
+				found = access(g.gl_pathv[k], R_OK) == 0 ? 0 : -2;
 			}
 		}
 		globfree(&g);
@@ -291,11 +292,12 @@ void xlog_parse(const char *text, XLog *log)
 int xlog_read(XLog *log)
 {
 	memset(log, 0, sizeof *log);
-	if (find_log(log->path, sizeof log->path) != 0)
-		return -1;
+	int r = find_log(log->path, sizeof log->path);
+	if (r != 0)
+		return r;
 	char *text = config_read_text(log->path, 64u << 20);
 	if (!text)
-		return -1;
+		return -2;
 	xlog_parse(text, log);
 	free(text);
 	return 0;

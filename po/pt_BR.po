@@ -13784,3 +13784,10 @@ msgid "%d picture was copied to:"
 msgid_plural "%d pictures were copied to:"
 msgstr[0] "%d imagem foi copiada para:"
 msgstr[1] "%d imagens foram copiadas para:"
+
+msgid "X's log can only be read by root, so what X uses now can't be shown. What's set here takes effect the next time X starts."
+msgstr "O log do X só pode ser lido pelo root, então não dá para mostrar o que o X usa agora. O que for definido aqui vale a partir da próxima vez que o X iniciar."
+
+#, c-format
+msgid "X's log (%s) can only be read by root, so its modules can't be shown."
+msgstr "O log do X (%s) só pode ser lido pelo root, então não dá para mostrar os módulos dele."

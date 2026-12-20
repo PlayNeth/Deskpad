@@ -39,7 +39,8 @@ typedef struct {
 
 typedef struct { char name[64], type[32]; char *desc; } XOption;
 
-/* the running server's log (for $DISPLAY); 0 when found and read */
+/* the running server's log (for $DISPLAY); 0 when found and read, -2 when found but not readable (log->path
+   names it), -1 when there's none */
 int xlog_read(XLog *log);
 void xlog_parse(const char *text, XLog *log);
 int xlog_video_in_use(const XLog *log, const XModule **out, int max);

@@ -28,7 +28,7 @@
 
 static UiSheet *sheet;
 static XLog *xlog;
-static int have_log;
+static int have_log, log_locked;   /* (locked: the log is there, for root alone) */
 static XSettings set, was;   /* (as edited, and as read: what changed on Apply) */
 static XGpu gpus[4];
 static int ngpus;
@@ -447,6 +447,9 @@ static void adapter_page(int px, int py, int pw, int ph)
 	if (have_log)
 		snprintf(t, sizeof t, _("%s X Server %s. What's set here takes effect the next time X starts (log out and "
 		                        "back in)."), xlog->server[0] ? xlog->server : "X", xlog->version);
+	else if (log_locked)
+		snprintf(t, sizeof t, "%s", _("X's log can only be read by root, so what X uses now can't be shown. What's "
+		                              "set here takes effect the next time X starts."));   /* (the X Server page names it) */
 	else
 		snprintf(t, sizeof t, "%s", _("No X server log was found for this display, so what X uses now can't be "
 		                              "shown. What's set here takes effect the next time X starts."));
@@ -869,6 +872,8 @@ static void server_page(int px, int py, int pw, int ph)
 	if (have_log)
 		snprintf(t, sizeof t, _("%s X Server %s, from its log: %s"), xlog->server[0] ? xlog->server : "X",
 		         xlog->version, xlog->path);
+	else if (log_locked)
+		snprintf(t, sizeof t, _("X's log (%s) can only be read by root, so its modules can't be shown."), xlog->path);
 	else
 		snprintf(t, sizeof t, "%s", _("No X server log was found for this display."));
 	on(T_SERVER, ui_add(uw, UI_LABEL, px, py, pw, 44, t));
@@ -1012,7 +1017,8 @@ void advdisplay_open(void)
 	}
 	if (!(xlog = calloc(1, sizeof *xlog)))
 		return;
-	have_log = xlog_read(xlog) == 0;
+	int lr = xlog_read(xlog);
+	have_log = lr == 0, log_locked = lr == -2;
 	xsettings_read(&set);
 	was = set;
 	xc_found = set.xcontrol;
