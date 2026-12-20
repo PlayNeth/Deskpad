@@ -310,34 +310,15 @@ const char *image_default_wallpaper(void)
    its edges go jagged. One way, then the other; NULL when there's no memory for it */
 static uint32_t *shrink(const Image *img, int w, int h)
 {
-	float *across = malloc((size_t)w * (size_t)img->h * 4 * sizeof *across), *acc = malloc((size_t)w * 4 * sizeof *acc);
+	/* (a row at a time: the source rows an output row covers, each shrunk across into `row` and added into `acc`;
+	   only two rows' worth of memory, however big the picture) */
+	float *row = malloc((size_t)w * 4 * sizeof *row), *acc = malloc((size_t)w * 4 * sizeof *acc);
 	uint32_t *out = malloc((size_t)w * (size_t)h * 4);
-	if (!across || !acc || !out) {
-		free(across), free(acc), free(out);
+	if (!row || !acc || !out) {
+		free(row), free(acc), free(out);
 		return NULL;
 	}
 	double kx = (double)img->w / w, ky = (double)img->h / h;
-	for (int y = 0; y < img->h; y++) {
-		const uint32_t *row = img->px + (size_t)y * img->w;
-		float *o = across + (size_t)y * w * 4;
-		for (int x = 0; x < w; x++) {
-			double x0 = x * kx, x1 = x0 + kx;
-			int i0 = (int)x0, i1 = (int)x1;
-			if (i1 < x1)
-				i1++;
-			if (i1 > img->w)
-				i1 = img->w;
-			float c[4] = {0, 0, 0, 0};
-			for (int i = i0; i < i1; i++) {   /* (each source pixel by how much of it this one covers) */
-				float wt = (float)((i + 1 < x1 ? i + 1 : x1) - (i > x0 ? i : x0));
-				uint32_t p = row[i];
-				c[0] += wt * (float)(p >> 24), c[1] += wt * (float)(p >> 16 & 255);
-				c[2] += wt * (float)(p >> 8 & 255), c[3] += wt * (float)(p & 255);
-			}
-			for (int k = 0; k < 4; k++)
-				o[x * 4 + k] = c[k] / (float)kx;
-		}
-	}
 	for (int y = 0; y < h; y++) {
 		double y0 = y * ky, y1 = y0 + ky;
 		int j0 = (int)y0, j1 = (int)y1;
@@ -347,10 +328,27 @@ static uint32_t *shrink(const Image *img, int w, int h)
 			j1 = img->h;
 		memset(acc, 0, (size_t)w * 4 * sizeof *acc);
 		for (int j = j0; j < j1; j++) {
+			const uint32_t *src = img->px + (size_t)j * img->w;
+			for (int x = 0; x < w; x++) {
+				double x0 = x * kx, x1 = x0 + kx;
+				int i0 = (int)x0, i1 = (int)x1;
+				if (i1 < x1)
+					i1++;
+				if (i1 > img->w)
+					i1 = img->w;
+				float c[4] = {0, 0, 0, 0};
+				for (int i = i0; i < i1; i++) {   /* (each source pixel by how much of it this one covers) */
+					float wt = (float)((i + 1 < x1 ? i + 1 : x1) - (i > x0 ? i : x0));
+					uint32_t p = src[i];
+					c[0] += wt * (float)(p >> 24), c[1] += wt * (float)(p >> 16 & 255);
+					c[2] += wt * (float)(p >> 8 & 255), c[3] += wt * (float)(p & 255);
+				}
+				for (int k = 0; k < 4; k++)
+					row[x * 4 + k] = c[k] / (float)kx;
+			}
 			float wt = (float)((j + 1 < y1 ? j + 1 : y1) - (j > y0 ? j : y0)) / (float)ky;
-			const float *r = across + (size_t)j * w * 4;
 			for (int i = 0; i < w * 4; i++)
-				acc[i] += wt * r[i];
+				acc[i] += wt * row[i];
 		}
 		uint32_t *o = out + (size_t)y * w;
 		for (int x = 0; x < w; x++) {
@@ -362,7 +360,7 @@ static uint32_t *shrink(const Image *img, int w, int h)
 			o[x] = c[0] << 24 | c[1] << 16 | c[2] << 8 | c[3];
 		}
 	}
-	free(across), free(acc);
+	free(row), free(acc);
 	return out;
 }
 
