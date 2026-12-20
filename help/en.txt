@@ -208,6 +208,7 @@ Deskpad keeps the last things copied. Press Win+V to see them, and choose one to
 = Settings
 @ control-panel | The Control Panel | Control Panel; settings; preferences; configure
 The Control Panel is where the computer is set up. Open it from Settings on the Start menu. Each icon opens the settings for one thing.
+It opens on categories: pick one to see the icons in it, or choose Switch to Classic View in the pane on the left to see them all at once. Type in the box beside the address to find a setting by its name.
 > display
 > sounds
 > mouse-keyboard

@@ -72,7 +72,6 @@ extern int ui_caret_on;
 extern unsigned ui_last_context_mods;
 
 /* ui_draw.c */
-void ui_focus_rect(Drawable d, int x, int y, int w, int h);
 void ui_arrow_down(Drawable d, int cx, int cy, RGB c);
 void ui_arrow_up(Drawable d, int cx, int cy, RGB c);
 int ui_tab_x(const Widget *wd, int i, int *w);

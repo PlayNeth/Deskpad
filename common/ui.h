@@ -120,6 +120,7 @@ struct Widget {
 	unsigned short wrap_len[48];
 	short wrap_n, wrap_w;   /* (labels: line breaks worked out for this text and width) */
 	int clip;                  /* label: cut to its height, "..." where it's cut (else the text runs on below) */
+	int flat;                  /* list: no sunken edge of its own (it sits in a frame its owner draws) */
 	char wrap_ok;
 	Widget *next;
 };
@@ -266,6 +267,9 @@ void ui_bar_clamp(UiBar *b);
 void ui_bar_press(UiBar *b, int rel, int h);
 void ui_bar_motion(UiBar *b, int rel);
 void ui_bar_release(UiBar *b);
+
+/* the dotted rectangle round what has the keyboard (for custom widgets: drawn as the toolkit's own are) */
+void ui_focus_rect(Drawable d, int x, int y, int w, int h);
 
 /* tells Deskpad to re-read its settings (deskpadctl reload, without needing deskpadctl) */
 void ui_deskpad_command(const char *cmd);

@@ -482,7 +482,8 @@ void ui_draw_list(UiWindow *uw, Widget *wd, Surface *s)
 		                   L.iw, ui_h_total(wd, &L));
 	if (L.hbar && L.vbar)
 		fill(pm, wd->x + wd->w - 2 - SCROLL_W, wd->y + wd->h - 2 - SCROLL_W, SCROLL_W, SCROLL_W, C_FACE);
-	bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);   /* (on top: labels may spill) */
+	if (!wd->flat)
+		bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);   /* (on top: labels may spill) */
 }
 
 int ui_item_rect(Widget *wd, int i, XRectangle *r)   /* (on screen now; 0 when scrolled out) */

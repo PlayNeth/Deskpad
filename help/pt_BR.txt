@@ -208,6 +208,7 @@ O Deskpad guarda as últimas coisas copiadas. Pressione Win+V para vê-las e esc
 = Configurações
 @ control-panel | O Painel de Controle | Painel de Controle; configurações; preferências; configurar
 O Painel de Controle é onde o computador é configurado. Abra-o por Configurações, no menu Iniciar. Cada ícone abre as configurações de uma coisa.
+Ele abre nas categorias: escolha uma para ver os ícones dela, ou clique em Alternar para o modo clássico, no painel à esquerda, para ver todos de uma vez. Digite na caixa ao lado do endereço para encontrar uma configuração pelo nome.
 > display
 > sounds
 > mouse-keyboard
