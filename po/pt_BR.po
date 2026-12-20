@@ -2084,7 +2084,7 @@ msgstr "(nenhum programa instalado para estes)"
 
 #: common/folderopts.c:228
 msgid "Automatic ($TERMINAL, or Command Prompt)"
-msgstr "Automático ($TERMINAL, ou Prompt de Comando)"
+msgstr "Automático ($TERMINAL ou Prompt de Comando)"
 
 #: cpl/regional.c:227 common/folderopts.c:241
 #, c-format
@@ -13131,3 +13131,656 @@ msgstr ""
 "\"%s\" é um programa em um disco removível, ou em uma unidade onde qualquer arquivo pode ser executado.\n"
 "\n"
 "Execute-o somente se souber de onde ele veio."
+
+msgid "Lock screen:"
+msgstr "Tela de bloqueio:"
+
+msgid "Same as the desktop"
+msgstr "Igual à área de trabalho"
+
+msgid "Background colour only"
+msgstr "Só a cor de fundo"
+
+msgid "A picture of its own"
+msgstr "Uma imagem própria"
+
+msgid "These settings come from XControl's files. Click Apply to move them into Deskpad's own; XControl's are removed then."
+msgstr "Estas configurações vêm dos arquivos do XControl. Clique em Aplicar para passá-las para os arquivos do próprio Deskpad; os do XControl são removidos então."
+
+msgid "Chinese, simplified (GBK)"
+msgstr "Chinês simplificado (GBK)"
+
+msgid "Chinese, traditional (Big5)"
+msgstr "Chinês tradicional (Big5)"
+
+msgid "Cyrillic (DOS)"
+msgstr "Cirílico (DOS)"
+
+msgid "Filename Encoding"
+msgstr "Codificação dos nomes"
+
+msgid "Japanese (Shift-JIS)"
+msgstr "Japonês (Shift-JIS)"
+
+msgid "Korean"
+msgstr "Coreano"
+
+msgid "This archive's names: %s"
+msgstr "Nomes deste arquivo: %s"
+
+msgid "This archive's names: Unicode"
+msgstr "Nomes deste arquivo: Unicode"
+
+msgid "Unicode (UTF-8)"
+msgstr "Unicode (UTF-8)"
+
+msgid "Western (DOS)"
+msgstr "Ocidental (DOS)"
+
+msgid "Hold Shift for Hibernate"
+msgstr "Segure Shift para hibernar"
+
+msgid "Only Deskpad's own session can be ended from here."
+msgstr "Só a sessão do próprio Deskpad pode ser encerrada daqui."
+
+msgid "Shut Down"
+msgstr "Desligar"
+
+msgid "Stand By"
+msgstr "Em espera"
+
+msgid "Switch User"
+msgstr "Trocar de usuário"
+
+msgid "Switch User keeps your programs open"
+msgstr "Trocar de usuário mantém seus programas abertos"
+
+msgid "This computer can't be shut down from here."
+msgstr "Este computador não pode ser desligado daqui."
+
+msgid "All Programs"
+msgstr "Todos os programas"
+
+msgid "Search programs and files"
+msgstr "Pesquisar programas e arquivos"
+
+msgid "Pinned"
+msgstr "Fixados"
+
+msgid "Recent"
+msgstr "Recentes"
+
+msgid "Customize Notifications"
+msgstr "Personalizar notificações"
+
+msgid "Customize..."
+msgstr "Personalizar..."
+
+msgid "No program has an icon there now."
+msgstr "Nenhum programa tem um ícone lá agora."
+
+msgid "Notification area icons:"
+msgstr "Ícones da área de notificação:"
+
+msgid "Ticked icons show in the notification area; the others wait behind its arrow."
+msgstr "Os ícones marcados aparecem na área de notificação; os outros ficam atrás da seta."
+
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] "%d item"
+msgstr[1] "%d itens"
+
+msgid "%d item selected"
+msgid_plural "%d items selected"
+msgstr[0] "%d item selecionado"
+msgstr[1] "%d itens selecionados"
+
+msgid "Created:"
+msgstr "Criado em:"
+
+msgid "Date deleted:"
+msgstr "Excluído em:"
+
+msgid "Details Pane"
+msgstr "Painel de detalhes"
+
+msgid "In folder:"
+msgstr "Na pasta:"
+
+msgid "Opens with:"
+msgstr "Abre com:"
+
+msgid "Original location:"
+msgstr "Local original:"
+
+msgid "The folders you go to show here."
+msgstr "As pastas que você visitar aparecem aqui."
+
+msgid "Total size:"
+msgstr "Tamanho total:"
+
+msgid "%d result for"
+msgid_plural "%d results for"
+msgstr[0] "%d resultado para"
+msgstr[1] "%d resultados para"
+
+msgid "Encoding:"
+msgstr "Codificação:"
+
+msgid "New folder"
+msgstr "Nova pasta"
+
+msgid "Search everywhere"
+msgstr "Pesquisar em todo lugar"
+
+msgid "everywhere"
+msgstr "em todo lugar"
+
+msgid "in %s and its folders"
+msgstr "em %s e suas pastas"
+
+msgid "0.3 seconds"
+msgstr "0,3 segundo"
+
+msgid "0.5 seconds"
+msgstr "0,5 segundo"
+
+msgid "1 second"
+msgstr "1 segundo"
+
+msgid "Accessibility Options"
+msgstr "Opções de acessibilidade"
+
+msgid "FilterKeys"
+msgstr "Teclas de filtragem"
+
+msgid "Hear a tone when Caps Lock, Num Lock or Scroll Lock is pressed."
+msgstr "Ouça um tom ao pressionar Caps Lock, Num Lock ou Scroll Lock."
+
+msgid "High Contrast"
+msgstr "Alto contraste"
+
+msgid "Ignore keystrokes that bounce or are only brushed, or slow down how quickly a key counts."
+msgstr "Ignore toques repetidos sem querer ou só de raspão, ou faça uma tecla demorar um pouco para valer."
+
+msgid "Ignore quick keystrokes"
+msgstr "Ignorar toques rápidos"
+
+msgid "Ignore repeated keystrokes"
+msgstr "Ignorar toques repetidos"
+
+msgid "Make text and everything around it bigger, in Deskpad's own programs and in the others (GTK and Qt programs, web browsers)."
+msgstr "Aumente o texto e tudo o que há em volta dele, nos programas do Deskpad e nos outros (programas GTK e Qt, navegadores)."
+
+msgid "Make the keyboard, the mouse and the screen easier to use: StickyKeys, MouseKeys, text size and High Contrast."
+msgstr "Facilite o uso do teclado, do mouse e da tela: teclas de aderência, teclas para mouse, tamanho do texto e alto contraste."
+
+msgid "MouseKeys"
+msgstr "Teclas para mouse"
+
+msgid "Move the pointer with the numeric keypad: 5 clicks, + double-clicks, / * and - choose the button, 0 holds it down and . lets it go."
+msgstr "Mova o ponteiro com o teclado numérico: 5 clica, + clica duas vezes, / * e - escolhem o botão, 0 o mantém pressionado e . o solta."
+
+msgid "Open windows change when they're opened again."
+msgstr "As janelas abertas mudam quando forem abertas de novo."
+
+msgid "Pointer speed:"
+msgstr "Velocidade do ponteiro:"
+
+msgid "Press Shift five times for StickyKeys; hold it down for eight seconds for FilterKeys."
+msgstr "Pressione Shift cinco vezes para as teclas de aderência; mantenha-o pressionado por oito segundos para as teclas de filtragem."
+
+msgid "Press Shift, Ctrl, Alt or the Windows key one at a time, instead of holding it down while pressing the next key."
+msgstr "Pressione Shift, Ctrl, Alt ou a tecla Windows uma de cada vez, em vez de mantê-la pressionada enquanto pressiona a próxima."
+
+msgid "Press a key twice to keep it down"
+msgstr "Pressionar uma tecla duas vezes para mantê-la pressionada"
+
+msgid "Programs pick the new size up when they're started again; the taskbar and title bars when you next log on."
+msgstr "Os programas passam a usar o novo tamanho quando forem iniciados de novo; a barra de tarefas e as barras de título, no próximo logon."
+
+msgid "StickyKeys"
+msgstr "Teclas de aderência"
+
+msgid "Text size"
+msgstr "Tamanho do texto"
+
+msgid "ToggleKeys"
+msgstr "Teclas de alternância"
+
+msgid "Turn StickyKeys and FilterKeys on or off with Shift"
+msgstr "Ativar ou desativar as teclas de aderência e de filtragem com Shift"
+
+msgid "Use FilterKeys"
+msgstr "Usar teclas de filtragem"
+
+msgid "Use High Contrast"
+msgstr "Usar alto contraste"
+
+msgid "Use MouseKeys"
+msgstr "Usar teclas para mouse"
+
+msgid "Use StickyKeys"
+msgstr "Usar teclas de aderência"
+
+msgid "Use ToggleKeys"
+msgstr "Usar teclas de alternância"
+
+msgid "Use white on black, with bright colours for what's chosen, to make Deskpad's windows easier to read."
+msgstr "Use branco sobre preto, com cores vivas para o que estiver selecionado, para facilitar a leitura das janelas do Deskpad."
+
+msgid "Add or Remove Programs"
+msgstr "Adicionar ou remover programas"
+
+msgid "Appearance and Themes"
+msgstr "Aparência e temas"
+
+msgid "Category View"
+msgstr "Modo por categorias"
+
+msgid "Classic View"
+msgstr "Modo clássico"
+
+msgid "Date, Time and Regional Options"
+msgstr "Data, hora e opções regionais"
+
+msgid "Help and Support"
+msgstr "Ajuda e suporte"
+
+msgid "Network and Internet"
+msgstr "Rede e Internet"
+
+msgid "Other Control Panel Options"
+msgstr "Outras opções do Painel de controle"
+
+msgid "Performance and Maintenance"
+msgstr "Desempenho e manutenção"
+
+msgid "Pick a Control Panel icon"
+msgstr "Escolha um ícone do Painel de controle"
+
+msgid "Pick a category"
+msgstr "Escolha uma categoria"
+
+msgid "Pick a category to see the items in it, or open an item straight from the list under each one."
+msgstr "Escolha uma categoria para ver os itens dela, ou abra um item direto da lista abaixo de cada uma."
+
+msgid "Printers and Other Hardware"
+msgstr "Impressoras e outros itens de hardware"
+
+msgid "Results for \"%s\""
+msgstr "Resultados para \"%s\""
+
+msgid "Search Control Panel"
+msgstr "Pesquisar no Painel de controle"
+
+msgid "See also"
+msgstr "Consulte também"
+
+msgid "Show the part of the screen around the pointer bigger, in a window of its own."
+msgstr "Amplie a parte da tela ao redor do ponteiro, numa janela própria."
+
+msgid "Sounds and Audio Devices"
+msgstr "Sons e dispositivos de áudio"
+
+msgid "Start menu Quick Launch tray notification area clock"
+msgstr "menu Iniciar Inicialização Rápida bandeja área de notificação relógio"
+
+msgid "StickyKeys FilterKeys ToggleKeys MouseKeys high contrast text size bigger low vision"
+msgstr "teclas de aderência teclas de filtragem teclas de alternância teclas para mouse alto contraste tamanho do texto maior baixa visão StickyKeys MouseKeys"
+
+msgid "Switch to Category View"
+msgstr "Alternar para o modo por categorias"
+
+msgid "Switch to Classic View"
+msgstr "Alternar para o modo clássico"
+
+msgid "Type with the mouse or a touch screen, on a keyboard drawn on the screen."
+msgstr "Digite com o mouse ou numa tela sensível ao toque, num teclado desenhado na tela."
+
+msgid "User Accounts"
+msgstr "Contas de usuário"
+
+msgid "Wi-Fi wireless ethernet internet LAN VPN IP address"
+msgstr "Wi-Fi sem fio ethernet internet LAN VPN endereço IP"
+
+msgid "accounts passwords login picture administrator"
+msgstr "contas senhas login imagem administrador"
+
+msgid "antivirus virus ClamAV scan malware"
+msgstr "antivírus vírus ClamAV verificar malware"
+
+msgid "audio volume speakers microphone PipeWire sound scheme"
+msgstr "áudio volume alto-falantes microfone PipeWire esquema de sons"
+
+msgid "battery sleep suspend hibernate lid screen off energy"
+msgstr "bateria suspender hibernar tampa desligar tela energia"
+
+msgid "clock calendar time zone NTP"
+msgstr "relógio calendário fuso horário NTP"
+
+msgid "computer hardware about X server startup performance"
+msgstr "computador hardware sobre servidor X inicialização desempenho"
+
+msgid "file types associations hidden files extensions open with"
+msgstr "tipos de arquivo associações arquivos ocultos extensões abrir com"
+
+msgid "gamepad joystick DualShock DualSense PlayStation gyro"
+msgstr "gamepad joystick controle DualShock DualSense PlayStation giroscópio"
+
+msgid "games Mesa OpenGL Vulkan FreeSync anti-aliasing video card GPU"
+msgstr "jogos Mesa OpenGL Vulkan FreeSync antisserrilhamento placa de vídeo GPU"
+
+msgid "install uninstall remove software packages updates applications"
+msgstr "instalar desinstalar remover software pacotes atualizações aplicativos"
+
+msgid "language locale currency numbers date format"
+msgstr "idioma localidade moeda números formato de data"
+
+msgid "layout typing repeat hot keys shortcuts language input"
+msgstr "layout digitação repetição teclas de atalho atalhos idioma entrada"
+
+msgid "network security ports block allow"
+msgstr "rede segurança portas bloquear permitir"
+
+msgid "print queue CUPS scanner"
+msgstr "imprimir fila CUPS scanner"
+
+msgid "schedule cron timer automatic startup"
+msgstr "agendar cron temporizador automático inicialização"
+
+msgid "screen monitor resolution wallpaper background screen saver scaling DPI text size colors"
+msgstr "tela monitor resolução papel de parede plano de fundo proteção de tela escala DPI tamanho do texto cores"
+
+msgid "services devices log disks events computer management"
+msgstr "serviços dispositivos log discos eventos gerenciamento do computador"
+
+msgid "touchpad pointer cursor double-click buttons left-handed"
+msgstr "touchpad ponteiro cursor clique duplo botões canhoto"
+
+msgid "typefaces text install font"
+msgstr "tipos de letra texto instalar fonte"
+
+msgid "typing touch screen virtual keyboard"
+msgstr "digitação tela sensível ao toque teclado virtual"
+
+msgid "wireless pair headphones headset"
+msgstr "sem fio parear fones de ouvido headset"
+
+msgid "zoom enlarge low vision"
+msgstr "zoom ampliar baixa visão"
+
+msgid "%d category"
+msgid_plural "%d categories"
+msgstr[0] "%d categoria"
+msgstr[1] "%d categorias"
+
+msgid "%d item found"
+msgid_plural "%d items found"
+msgstr[0] "%d item encontrado"
+msgstr[1] "%d itens encontrados"
+
+msgid "%d item matches your search."
+msgid_plural "%d items match your search."
+msgstr[0] "%d item corresponde à sua pesquisa."
+msgstr[1] "%d itens correspondem à sua pesquisa."
+
+msgid "To begin, click your user name"
+msgstr "Para começar, clique no seu nome de usuário"
+
+msgid "Type your password"
+msgstr "Digite sua senha"
+
+msgid "Caps Lock is on."
+msgstr "O Caps Lock está ativado."
+
+msgid "Session:"
+msgstr "Sessão:"
+
+msgid "Keyboard:"
+msgstr "Teclado:"
+
+msgid "Guest"
+msgstr "Convidado"
+
+msgid "Other User"
+msgstr "Outro usuário"
+
+msgid "After you log on, you can add or change accounts in Control Panel, Users and Passwords."
+msgstr "Depois de fazer logon, você pode adicionar ou alterar contas no Painel de controle, em Usuários e senhas."
+
+msgid "Logging on..."
+msgstr "Fazendo logon..."
+
+msgid "The session couldn't be started."
+msgstr "Não foi possível iniciar a sessão."
+
+msgid "Accessibility"
+msgstr "Acessibilidade"
+
+msgid "1. Type a name for this group of pictures:"
+msgstr "1. Digite um nome para este grupo de imagens:"
+
+msgid "2. Choose a file format for the pictures:"
+msgstr "2. Escolha um formato de arquivo para as imagens:"
+
+msgid "2. Choose a place to save this group of pictures:"
+msgstr "2. Escolha um local para salvar este grupo de imagens:"
+
+msgid "3. Choose a place to save this group of pictures:"
+msgstr "3. Escolha um local para salvar este grupo de imagens:"
+
+msgid "A name can't have a / in it. Type another name."
+msgstr "Um nome não pode conter /. Digite outro nome."
+
+msgid "Black and white picture or text"
+msgstr "Imagem ou texto em preto e branco"
+
+msgid "Choose Pictures to Copy"
+msgstr "Escolher imagens a copiar"
+
+msgid "Choose Scanning Preferences"
+msgstr "Escolher preferências de digitalização"
+
+msgid "Choose a Device"
+msgstr "Escolher um dispositivo"
+
+msgid "Choose a name and a place for this group of pictures."
+msgstr "Escolha um nome e um local para este grupo de imagens."
+
+msgid "Choose the kind of picture, then preview it and drag a frame round the part to scan."
+msgstr "Escolha o tipo de imagem, visualize-a e arraste um quadro em volta da parte a digitalizar."
+
+msgid "Choose the scanner or camera you want to get pictures from."
+msgstr "Escolha o scanner ou a câmera de onde deseja obter imagens."
+
+msgid "Click Preview to see the picture."
+msgstr "Clique em Visualizar para ver a imagem."
+
+msgid "Colour picture"
+msgstr "Imagem colorida"
+
+msgid "Completing the Scanner and Camera Wizard"
+msgstr "Concluindo o Assistente para scanner e câmera"
+
+msgid "Connected to"
+msgstr "Conectado a"
+
+msgid "Copying Pictures"
+msgstr "Copiando imagens"
+
+msgid "Delete the pictures from the camera after copying them"
+msgstr "Excluir as imagens da câmera depois de copiá-las"
+
+msgid "Deleting the pictures from the camera..."
+msgstr "Excluindo as imagens da câmera..."
+
+msgid "Digital Camera"
+msgstr "Câmera digital"
+
+msgid "Digital camera"
+msgstr "Câmera digital"
+
+msgid "Drag a frame round the part you want to scan."
+msgstr "Arraste um quadro em volta da parte que deseja digitalizar."
+
+msgid "Get Pictures"
+msgstr "Obter imagens"
+
+msgid "Greyscale picture"
+msgstr "Imagem em escala de cinza"
+
+msgid "Higher resolutions make sharper pictures, but larger files that take longer to scan."
+msgstr "Resoluções maiores produzem imagens mais nítidas, mas arquivos maiores, que demoram mais para digitalizar."
+
+msgid "JPEG (smaller files)"
+msgstr "JPEG (arquivos menores)"
+
+msgid "Looking for pictures on the camera..."
+msgstr "Procurando imagens na câmera..."
+
+msgid "Looking for scanners and cameras..."
+msgstr "Procurando scanners e câmeras..."
+
+msgid "No scanner or camera was found. Make sure it's plugged in and turned on, then click Refresh."
+msgstr "Nenhum scanner ou câmera foi encontrado. Verifique se o dispositivo está conectado e ligado e clique em Atualizar."
+
+msgid "Open the folder"
+msgstr "Abrir a pasta"
+
+msgid "PNG (no loss of quality)"
+msgstr "PNG (sem perda de qualidade)"
+
+msgid "Picture %d of %d"
+msgstr "Imagem %d de %d"
+
+msgid "Picture Name and Destination"
+msgstr "Nome e destino das imagens"
+
+msgid "Picture location:"
+msgstr "Local da imagem:"
+
+msgid "Pictures with a check mark will be copied. Select a picture to turn it round."
+msgstr "As imagens marcadas serão copiadas. Selecione uma imagem para girá-la."
+
+msgid "Please wait while the wizard copies your pictures."
+msgstr "Aguarde enquanto o assistente copia as imagens."
+
+msgid "Please wait while the wizard scans your picture."
+msgstr "Aguarde enquanto o assistente digitaliza a imagem."
+
+msgid "Previewing..."
+msgstr "Visualizando..."
+
+msgid "Progress:"
+msgstr "Andamento:"
+
+msgid "Resolution (DPI):"
+msgstr "Resolução (DPI):"
+
+msgid "Rotate Right"
+msgstr "Girar à direita"
+
+msgid "Saving the picture..."
+msgstr "Salvando a imagem..."
+
+msgid "Scan"
+msgstr "Digitalizar"
+
+msgid "Scanner"
+msgstr "Scanner"
+
+msgid "Scanner and Camera Wizard"
+msgstr "Assistente para scanner e câmera"
+
+msgid "Scanners and cameras connected to this computer:"
+msgstr "Scanners e câmeras conectados a este computador:"
+
+msgid "Scanning Picture"
+msgstr "Digitalizando imagem"
+
+msgid "Scanning..."
+msgstr "Digitalizando..."
+
+msgid "Some of the pictures couldn't be deleted from the camera."
+msgstr "Algumas imagens não puderam ser excluídas da câmera."
+
+msgid "The camera couldn't be read."
+msgstr "Não foi possível ler a câmera."
+
+msgid "The folder couldn't be made:\n\n%s\n\n%s."
+msgstr "Não foi possível criar a pasta:\n\n%s\n\n%s."
+
+msgid "The picture couldn't be scanned."
+msgstr "Não foi possível digitalizar a imagem."
+
+msgid "The picture was scanned and saved in:"
+msgstr "A imagem foi digitalizada e salva em:"
+
+msgid "The pictures couldn't be copied."
+msgstr "Não foi possível copiar as imagens."
+
+msgid "The preview couldn't be made."
+msgstr "Não foi possível visualizar a imagem."
+
+msgid "The scan couldn't be started."
+msgstr "Não foi possível iniciar a digitalização."
+
+msgid "There are no pictures on the camera."
+msgstr "Não há imagens na câmera."
+
+msgid "They will be named %s, %s and so on."
+msgstr "Elas se chamarão %s, %s e assim por diante."
+
+msgid "This wizard helps you copy pictures from %s to a folder on your computer."
+msgstr "Este assistente ajuda você a copiar imagens de %s para uma pasta do computador."
+
+msgid "This wizard helps you copy pictures from a scanner or a digital camera to a folder on your computer.\n\nScanners are reached through SANE, and cameras through gPhoto2."
+msgstr "Este assistente ajuda você a copiar imagens de um scanner ou de uma câmera digital para uma pasta do computador.\n\nOs scanners são acessados por meio do SANE, e as câmeras, por meio do gPhoto2."
+
+msgid "To close this wizard, click Finish."
+msgstr "Para fechar este assistente, clique em Concluir."
+
+msgid "To continue, click Next."
+msgstr "Para continuar, clique em Avançar."
+
+msgid "To scan another picture, click Back."
+msgstr "Para digitalizar outra imagem, clique em Voltar."
+
+msgid "To stop, click Cancel."
+msgstr "Para parar, clique em Cancelar."
+
+msgid "To use digital cameras, install the gphoto2 package."
+msgstr "Para usar câmeras digitais, instale o pacote gphoto2."
+
+msgid "To use scanners, install the sane package."
+msgstr "Para usar scanners, instale o pacote sane."
+
+msgid "Type a name for the pictures."
+msgstr "Digite um nome para as imagens."
+
+msgid "Welcome to the Scanner and Camera Wizard"
+msgstr "Bem-vindo ao Assistente para scanner e câmera"
+
+msgid "What kind of picture do you want to scan?"
+msgstr "Que tipo de imagem você deseja digitalizar?"
+
+msgid "%d device was found."
+msgid_plural "%d devices were found."
+msgstr[0] "%d dispositivo foi encontrado."
+msgstr[1] "%d dispositivos foram encontrados."
+
+msgid "%d of %d picture selected"
+msgid_plural "%d of %d pictures selected"
+msgstr[0] "%d de %d imagem selecionada"
+msgstr[1] "%d de %d imagens selecionadas"
+
+msgid "%d picture couldn't be copied."
+msgid_plural "%d pictures couldn't be copied."
+msgstr[0] "Não foi possível copiar %d imagem."
+msgstr[1] "Não foi possível copiar %d imagens."
+
+msgid "%d picture was copied to:"
+msgid_plural "%d pictures were copied to:"
+msgstr[0] "%d imagem foi copiada para:"
+msgstr[1] "%d imagens foram copiadas para:"
