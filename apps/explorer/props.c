@@ -522,15 +522,18 @@ void show_properties(void)
 	}
 	ui_add(uw, UI_CUSTOM, px, y - 6, pw, 2, "")->draw = draw_etched;
 	y += 6;
-	for (int i = 0; i < nl; i++) {   /* (a long location takes two lines) */
-		int two = font_width(ui_font(0), values[i], -1) > pw - 70;
+	int lh = font_height(ui_font(0)) + 1;
+	for (int i = 0; i < nl; i++) {   /* (a long location wraps: up to three lines, the rest cut with "...") */
+		int lines = ui_text_lines(values[i], pw - 70, 0);
+		lines = lines < 1 ? 1 : lines > 3 ? 3 : lines;
 		ui_add(uw, UI_LABEL, px, y, 66, 16, labels[i]);
-		Widget *v = ui_add(uw, UI_LABEL, px + 70, y, pw - 70, two ? 30 : 16, values[i]);
+		Widget *v = ui_add(uw, UI_LABEL, px + 70, y, pw - 70, lines > 1 ? lines * lh : 16, values[i]);
+		v->clip = 1;
 		if (i == size_row)
 			size_label = v;
 		else if (i == contains_row)
 			contains_label = v;
-		y += two ? 32 : 20;
+		y += lines > 1 ? lines * lh + 4 : 20;
 	}
 	if (count) {
 		char **paths = calloc((size_t)(n > 1 ? n : 1), sizeof *paths);
@@ -574,11 +577,14 @@ void show_properties(void)
 	if (image_page >= 0) {
 		y = py + 4;
 		for (int i = 0; i < nexif; i++) {
-			int two = font_width(ui_font(0), exif[i].value, -1) > pw - 150;
+			int lines = ui_text_lines(exif[i].value, pw - 150, 0);
+			lines = lines < 1 ? 1 : lines > 3 ? 3 : lines;
 			snprintf(t, sizeof t, _("%s:"), exif[i].label);
 			ui_on_page(ui_add(uw, UI_LABEL, px, y, 146, 16, t), props->tabs, image_page);
-			ui_on_page(ui_add(uw, UI_LABEL, px + 150, y, pw - 150, two ? 30 : 16, exif[i].value), props->tabs, image_page);
-			y += two ? 30 : 17;
+			Widget *v = ui_add(uw, UI_LABEL, px + 150, y, pw - 150, lines > 1 ? lines * lh : 16, exif[i].value);
+			v->clip = 1;
+			ui_on_page(v, props->tabs, image_page);
+			y += lines > 1 ? lines * lh + 2 : 17;
 		}
 	}
 	if (audio_page >= 0) {
