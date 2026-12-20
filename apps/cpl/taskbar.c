@@ -522,7 +522,7 @@ void taskbar_applet_open(void)
 		return;
 	}
 	const char *const tabs[] = {_("General"), _("Advanced"), _("Windows"), _("Window Rules")};
-	sheet = ui_sheet(_("Taskbar and Start Menu Properties"), tabs, 4, 420, 480, apply);
+	sheet = ui_sheet(_("Taskbar and Start Menu Properties"), tabs, 4, 420, 512, apply);
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
