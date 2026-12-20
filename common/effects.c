@@ -218,12 +218,19 @@ static void shadow_paint(Display *d, Picture under, int ux, int uy, Picture p, i
 	int n = right ? w : h;
 	if (n > SHADOW)
 		n = SHADOW;
+	/* (the right strip has the corner below the menu, at its foot: there it fades both ways, else it would end
+	   in a hard dark square) */
+	int corner = right && h > SHADOW ? SHADOW : 0;
 	for (int i = 0; i < n; i++) {
 		XRenderColor black = {0, 0, 0, shadow_alpha[i]};
 		if (right)
-			XRenderFillRectangle(d, PictOpOver, p, &black, i, 0, 1, (unsigned)h);
+			XRenderFillRectangle(d, PictOpOver, p, &black, i, 0, 1, (unsigned)(h - corner));
 		else
 			XRenderFillRectangle(d, PictOpOver, p, &black, 0, i, (unsigned)w, 1);
+		for (int j = 0; j < corner; j++) {
+			XRenderColor c = {0, 0, 0, (unsigned short)((unsigned)shadow_alpha[i] * shadow_alpha[j] / shadow_alpha[0])};
+			XRenderFillRectangle(d, PictOpOver, p, &c, i, h - corner + j, 1, 1);
+		}
 	}
 }
 
@@ -233,7 +240,8 @@ static void shadow_rect(const Fx *f, int i, int *x, int *y, int *w, int *h)
 	if (i == 0)
 		*x = f->x + f->w, *y = f->y + SHADOW, *w = SHADOW, *h = f->h;
 	else
-		*x = f->x + SHADOW, *y = f->y + f->h, *w = f->w, *h = SHADOW;
+		*x = f->x + SHADOW, *y = f->y + f->h, *w = f->w > SHADOW ? f->w - SHADOW : 1, *h = SHADOW;   /* (to the menu's edge: the corner
+		                                                                           is the right strip's) */
 }
 
 static void shadow_strips(Fx *f)
