@@ -156,6 +156,15 @@ int mtp_volumes(Volume *out, int max);
 int mtp_do(const Volume *v, int what, DiskDone done, void *arg);
 int mtp_is_obj(const char *obj);
 
+/* imaging.c: scanners and cameras, for My Computer (SANE's scanimage, gPhoto2), opened in the Scanner and Camera Wizard */
+typedef struct {
+	int camera;
+	char id[256], name[192];          /* (SANE's device, or gPhoto2's port; what it's called) */
+} Imager;
+int imaging_list(const Imager **out);   /* (looked for in the background the first time: My Computer's shown again) */
+void imaging_refresh(void);
+void imaging_open(const Imager *d);
+
 /* open.c: opening files and launchers (.desktop files: their program, or address; an untrusted one asked about
    first); programs started on their own */
 typedef struct {

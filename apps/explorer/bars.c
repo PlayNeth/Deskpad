@@ -112,13 +112,13 @@ void draw_pane(Widget *wd, Surface *s)
 	double used = -1;
 	if (in_computer) {
 		icon = "computer", title = _("My Computer");
-		if (!disks_ready())
-			snprintf(sub, sizeof sub, "%s", _("The disks can't be listed: UDisks isn't running (the udisks2 package)."));
-		else if (n == 1) {
+		if (n == 1) {
 			int i = sel[0];
 			icon = ents[i].icon ? ents[i].icon : "drive-harddisk", title = ents[i].name;
 			snprintf(sub, sizeof sub, "%s", ents[i].desc ? ents[i].desc : "");
-			if (i < MAX_VOLUMES && vol_mounted[i] && vol_total[i]) {
+			if (imager_of(i))   /* (a scanner or a camera: its name and kind, no more) */
+				;
+			else if (i < MAX_VOLUMES && vol_mounted[i] && vol_total[i]) {
 				disk_size_text(vol_free[i], sz, sizeof sz);
 				pair_add(pr, &np, _("Free space:"), sz);
 				disk_size_text(vol_total[i], sz, sizeof sz);
@@ -127,7 +127,9 @@ void draw_pane(Widget *wd, Surface *s)
 			} else
 				pair_add(pr, &np, _("Status:"), i < MAX_VOLUMES && !*vol_obj[i] ? _("No disk in the drive.")
 				                              : _("Not mounted: open it to mount it."));
-		} else
+		} else if (!disks_ready())
+			snprintf(sub, sizeof sub, "%s", _("The disks can't be listed: UDisks isn't running (the udisks2 package)."));
+		else
 			snprintf(sub, sizeof sub, P_("%d item", "%d items", nents), nents);
 	} else if (n == 1) {
 		Entry *e = &ents[sel[0]];

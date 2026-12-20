@@ -17,14 +17,17 @@ void disk_size_text(unsigned long long bytes, char *out, size_t n)
 		snprintf(out, n, _("%s MB"), i18n_number(num, sizeof num, (double)bytes / (1024.0 * 1024), bytes < 10ull << 20));
 }
 
-/* My Computer's entries: the disks (and what's known of them kept beside, by entry) */
+/* My Computer's entries: the disks (and what's known of them kept beside, by entry), then the scanners and cameras */
 int list_volumes(Entry **out)
 {
 	const Volume *v;
-	int n = disks_list(&v);
+	const Imager *im;
+	int n = disks_list(&v), ni = imaging_list(&im);
 	if (n > MAX_VOLUMES)
 		n = MAX_VOLUMES;
-	Entry *e = calloc((size_t)(n ? n : 1), sizeof *e);
+	if (ni > MAX_VOLUMES - n)
+		ni = MAX_VOLUMES - n;
+	Entry *e = calloc((size_t)(n + ni ? n + ni : 1), sizeof *e);
 	if (!e) {
 		errno = ENOMEM;
 		return -1;
@@ -47,8 +50,34 @@ int list_volumes(Entry **out)
 		snprintf(vol_mount[i], sizeof vol_mount[i], "%s", v[i].mount);
 		vol_mounted[i] = disks_space(&v[i], &vol_total[i], &vol_free[i]) == 0;
 	}
+	for (int k = 0; k < ni; k++) {   /* (known by their place in imaging's list: "imaging:<k>") */
+		int i = n + k;
+		if (!(e[i].name = strdup(im[k].name))) {
+			fs_free(e, i);
+			errno = ENOMEM;
+			return -1;
+		}
+		e[i].type = "inode/x-deskpad-imaging";
+		e[i].desc = im[k].camera ? _("Digital Camera") : _("Scanner");
+		snprintf(vol_icon[i], sizeof vol_icon[i], "%s", im[k].camera ? "camera-photo" : "scanner");
+		e[i].icon = vol_icon[i];
+		e[i].kind = K_FILE;
+		snprintf(vol_obj[i], sizeof vol_obj[i], "imaging:%d", k);
+		*vol_mount[i] = 0;
+		vol_mounted[i] = 0, vol_total[i] = vol_free[i] = 0;
+	}
 	*out = e;
-	return n;
+	return n + ni;
+}
+
+const Imager *imager_of(int i)
+{
+	const Imager *im;
+	int n = imaging_list(&im);
+	if (!in_computer || i < 0 || i >= nents || i >= MAX_VOLUMES || strncmp(vol_obj[i], "imaging:", 8) != 0)
+		return NULL;
+	int k = atoi(vol_obj[i] + 8);
+	return k >= 0 && k < n && !strcmp(im[k].name, ents[i].name) ? &im[k] : NULL;
 }
 
 /* ---------- the disks ---------- */
@@ -92,6 +121,11 @@ const Volume *volume_of(int i)   /* (entry i of My Computer, as UDisks has it no
 /* a disk opened: its folder, mounted first if it isn't (UDisks asks for a password if it must) */
 void open_volume(int i)
 {
+	const Imager *im = imager_of(i);
+	if (im) {   /* (a scanner or a camera: the wizard, with it chosen) */
+		imaging_open(im);
+		return;
+	}
 	const Volume *v = volume_of(i);
 	if (!v || v->empty) {
 		ui_message(_("Explorer"), _("There's no disk in the drive. Insert a disk and try again."));

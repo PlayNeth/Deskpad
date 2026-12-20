@@ -278,8 +278,10 @@ void menu_chosen(UiWindow *uw, int id)
 		else if (in_search)
 			search_go();   /* (found again: what's changed since) */
 		else {
-			if (in_computer)
+			if (in_computer) {
 				disks_refresh();
+				imaging_refresh();
+			}
 			load(1);
 		}
 		break;
@@ -384,7 +386,8 @@ void menubar_clicked(Widget *wd)
 		if (in_computer) {
 			int sel[2], one1 = selected(sel, 2) == 1;
 			const Volume *v = one1 ? volume_of(sel[0]) : NULL;
-			UiMenuItem m[] = {MB(_("Open"), M_OPEN, !v || v->empty), MI(_("Open in New Tab"), M_OPENTAB, !v || !*v->mount), SEP,
+			const Imager *im = one1 ? imager_of(sel[0]) : NULL;
+			UiMenuItem m[] = {MB(im ? (im->camera ? _("Get Pictures") : _("Scan")) : _("Open"), M_OPEN, !im && (!v || v->empty)), MI(_("Open in New Tab"), M_OPENTAB, !v || !*v->mount), SEP,
 			                  MI(_("Unmount"), M_UNMOUNT, !v || !*v->mount || v->system),
 			                  MI(_("Eject"), M_EJECT, !v || !v->ejectable),
 			                  MI(_("Safely Remove"), M_POWEROFF, !v || !v->can_poweroff), SEP,
@@ -445,7 +448,11 @@ void list_context(Widget *wd, int item, int x_root, int y_root)
 	int paste = can_paste();
 	if (in_computer) {
 		const Volume *v = item >= 0 ? volume_of(item) : NULL;
-		if (v) {
+		const Imager *im = item >= 0 ? imager_of(item) : NULL;
+		if (im) {   /* (a scanner or a camera: what the wizard does with it, and nothing else) */
+			UiMenuItem m[] = {MB(im->camera ? _("Get Pictures") : _("Scan"), M_OPEN, 0)};
+			ui_menu(wd->win, m, (int)(sizeof m / sizeof *m), x_root, y_root, menu_chosen);
+		} else if (v) {
 			UiMenuItem m[] = {MB(_("Open"), M_OPEN, v->empty), MI(_("Open in New Tab"), M_OPENTAB, !*v->mount), SEP,
 			                  MI(_("Format..."), M_FORMAT, v->system || v->optical || v->empty || v->mtp), SEP,
 			                  MI(_("Unmount"), M_UNMOUNT, !*v->mount || v->system), MI(_("Eject"), M_EJECT, !v->ejectable),

@@ -127,6 +127,7 @@ int list_volumes(Entry **out);
 void disk_opened(int ok, const char *text, void *arg);
 void disk_done(int ok, const char *text, void *arg);
 const Volume *volume_of(int i);
+const Imager *imager_of(int i);   /* (entry i of My Computer, when it's a scanner or a camera) */
 void open_volume(int i);
 void volume_action(int what);
 void disks_changed(void);
