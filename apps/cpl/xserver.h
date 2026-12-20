@@ -73,6 +73,8 @@ typedef struct {
 	char picks[8][2][32];   /* (kernel driver, X driver) */
 	int npicks;
 	char xdriver[32];       /* the X driver the options were chosen for */
+	int xcontrol;           /* XControl's files are there (Deskpad came from it): read when Deskpad's aren't, and
+	                           taken over (removed) at the next save */
 } XSettings;
 void xsettings_read(XSettings *s);
 const char *xsettings_get(const XSettings *s, const char *key, const char *name);

@@ -16,6 +16,8 @@
 
 #define OUR_FILE "30-deskpad.conf"            /* options: read late, so they win over earlier classes */
 #define DRIVER_FILE "00-deskpad-driver.conf"  /* the driver: X uses the first Device section it reads */
+#define XC_FILE "30-xcontrol.conf"            /* XControl's two, as Deskpad's: Deskpad's Advanced came from it */
+#define XC_DRIVER_FILE "00-xcontrol-driver.conf"
 
 static const char *env_or(const char *name, const char *fallback)
 {
@@ -942,14 +944,16 @@ static void pick_section(const char *kind, char *body, void *arg)
 {
 	XSettings *s = arg;
 	char id[64], drv[32], kd[32], bus[24], key[64];
-	if (!strcasecmp(kind, "Device") && quoted(body, "Identifier", id, sizeof id) && !strncmp(id, "Deskpad: ", 9) &&
-	    quoted(body, "Driver", drv, sizeof drv)) {
-		/* ("Deskpad: amdgpu", or a card's own: "Deskpad: amdgpu (PCI:3:0:0)") */
-		int card = sscanf(id + 9, "%31s (%23[^)])", kd, bus) == 2;
+	int pre = 0;
+	if (!strcasecmp(kind, "Device") && quoted(body, "Identifier", id, sizeof id))
+		pre = !strncmp(id, "Deskpad: ", 9) ? 9 : !strncmp(id, "XControl: ", 10) ? 10 : 0;
+	if (pre && quoted(body, "Driver", drv, sizeof drv)) {
+		/* ("Deskpad: amdgpu", or a card's own: "Deskpad: amdgpu (PCI:3:0:0)"; XControl's named the same way) */
+		int card = sscanf(id + pre, "%31s (%23[^)])", kd, bus) == 2;
 		if (card)
 			snprintf(key, sizeof key, "%s@%s", kd, bus);
 		else
-			snprintf(key, sizeof key, "%s", id + 9);
+			snprintf(key, sizeof key, "%s", id + pre);
 		xsettings_set_pick(s, key, drv);
 		for (char *p = body; card && (p = strstr(p, "Option")); p += 6) {   /* (a card's own options) */
 			char name[64], value[128];
@@ -959,12 +963,30 @@ static void pick_section(const char *kind, char *body, void *arg)
 	}
 }
 
+/* one of XControl's files, if it's XControl's (its identifiers say so) */
+static char *xcontrol_text(const char *name)
+{
+	char path[PATH_MAX];
+	snprintf(path, sizeof path, "%s/%s", xconf_dir(), name);
+	char *text = config_read_text(path, 1u << 20);
+	if (text && !strstr(text, "XControl")) {
+		free(text);
+		text = NULL;
+	}
+	return text;
+}
+
 void xsettings_read(XSettings *s)
 {
 	memset(s, 0, sizeof *s);
 	char path[PATH_MAX];
 	snprintf(path, sizeof path, "%s/%s", xconf_dir(), OUR_FILE);
 	char *text = config_read_text(path, 1u << 20);
+	char *xc = xcontrol_text(XC_FILE), *xcd = xcontrol_text(XC_DRIVER_FILE);
+	s->xcontrol = xc || xcd;
+	if (!text && xc)   /* (Deskpad's own first; XControl's settings when there are none yet) */
+		text = xc, xc = NULL;
+	free(xc);
 	if (text) {
 		const char *x = strstr(text, "# for the X driver: ");
 		if (x)
@@ -975,7 +997,10 @@ void xsettings_read(XSettings *s)
 		free(text);
 	}
 	snprintf(path, sizeof path, "%s/%s", xconf_dir(), DRIVER_FILE);
-	if ((text = config_read_text(path, 1u << 20))) {
+	if (!(text = config_read_text(path, 1u << 20)) && xcd)
+		text = xcd, xcd = NULL;
+	free(xcd);
+	if (text) {
 		sections(text, pick_section, s);
 		free(text);
 	}
@@ -1014,6 +1039,10 @@ int xconfig_device_elsewhere(char *file, size_t fn, char *ident, size_t in, char
 			char *text = config_read_text(g.gl_pathv[k], 1u << 20);
 			if (!text)
 				continue;
+			if (i == 1 && (!strcmp(b, XC_FILE) || !strcmp(b, XC_DRIVER_FILE)) && strstr(text, "XControl")) {
+				free(text);   /* (XControl's: Deskpad's own, as it were, taken over at the next save) */
+				continue;
+			}
 			d.path = g.gl_pathv[k];
 			sections(text, device_section, &d);
 			free(text);

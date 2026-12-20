@@ -38,6 +38,7 @@ static Widget *driver_c[4];
 static char choices[4][16][32];
 static int nchoices[4];
 static int blocked;   /* (a Device section of the user's own: Deskpad doesn't add one) */
+static int xc_found;  /* (XControl's files: shown here, and replaced by Deskpad's at Apply) */
 /* whose options the Adapter page shows: a kernel driver's cards (key: the kernel driver), or, for cards sharing
    one, a card alone (key: "amdgpu@PCI:3:0:0"); g: the card whose X driver's manual lists them */
 static struct { char key[48], label[96]; int g; } scopes[12];
@@ -450,7 +451,7 @@ static void adapter_page(int px, int py, int pw, int ph)
 		snprintf(t, sizeof t, "%s", _("No X server log was found for this display, so what X uses now can't be "
 		                              "shown. What's set here takes effect the next time X starts."));
 	on(T_ADAPTER, ui_add(uw, UI_LABEL, px, py, pw, 30, t));
-	int rows = ngpus ? ngpus : 1, gh = 28 + rows * 28 + (blocked ? 44 : 0) + (ngpus > 1 ? 24 : 0);
+	int rows = ngpus ? ngpus : 1, gh = 28 + rows * 28 + (blocked || xc_found ? 44 : 0) + (ngpus > 1 ? 24 : 0);
 	on(T_ADAPTER, ui_add(uw, UI_GROUP, px, py + 36, pw, gh, _("Graphics adapters")));
 	if (!ngpus)
 		on(T_ADAPTER, ui_add(uw, UI_LABEL, px + 12, py + 58, pw - 24, 16, _("No graphics adapter was found.")));
@@ -496,6 +497,10 @@ static void adapter_page(int px, int py, int pw, int ph)
 		snprintf(t, sizeof t, _("%s has a Device section (\"%s\") of its own, so its Driver line decides (now: %s); "
 		                        "Deskpad doesn't add another."), blocked_file, blocked_id, *blocked_driver ? blocked_driver : "?");
 		on(T_ADAPTER, ui_add(uw, UI_LABEL, px + 12, below, pw - 24, 40, t));
+	} else if (xc_found) {
+		on(T_ADAPTER, ui_add(uw, UI_LABEL, px + 12, below, pw - 24, 40,
+		                     _("These settings come from XControl's files. Click Apply to move them into Deskpad's "
+		                       "own; XControl's are removed then.")));
 	}
 	int y = py + 36 + gh + 8;
 	int h = py + ph - y;
@@ -1010,6 +1015,8 @@ void advdisplay_open(void)
 	have_log = xlog_read(xlog) == 0;
 	xsettings_read(&set);
 	was = set;
+	xc_found = set.xcontrol;
+	set.xcontrol = 0;   /* (so Apply has something to save: Deskpad's files in place of XControl's) */
 	ngpus = xgpus(gpus, 4);
 	ninstalled = xdrivers_installed(have_log ? xlog : NULL, installed, 16);
 	blocked = xconfig_device_elsewhere(blocked_file, sizeof blocked_file, blocked_id, sizeof blocked_id,
@@ -1029,6 +1036,8 @@ void advdisplay_open(void)
 	monitor_page(px, py, pw, ph);
 	color_page(px, py, pw, ph);
 	server_page(px, py, pw, ph);
+	if (xc_found)
+		ui_sheet_changed(sheet);   /* (Apply ready: XControl's files to take over) */
 	sheet->win->focus = sheet->tabs;
 	ui_show(sheet->win);
 }

@@ -14,7 +14,9 @@
 #     section it reads for its screen instead of guessing a driver (an OutputClass Driver line
 #     can't do that: the drivers' own classes in /usr/share/X11/xorg.conf.d come first).
 #     Removed when nothing is picked. The X driver must be installed (its *_drv.so in an X
-#     module folder), or it's refused. Only these two files are ever touched.
+#     module folder), or it's refused. Only these two files are ever touched, and XControl's two
+#     (30-xcontrol.conf, 00-xcontrol-driver.conf: Deskpad's Advanced came from it), removed when
+#     they're XControl's: Deskpad has read their settings and saves them in its own.
 #     XDRIVER is the X driver the options were chosen for (a comment, so Deskpad can tell).
 #     fix:modulepath gives each OutputClass an empty ModulePath: XLibre 25.1 crashes on an
 #     OutputClass with neither Driver, Modules nor ModulePath; "" keeps the standard path.
@@ -124,6 +126,13 @@ for a in "$@"; do
 done
 
 mkdir -p "$DIR"
+
+# XControl's files: taken over (what they set is in this call's arguments now)
+for f in "$DIR/30-xcontrol.conf" "$DIR/00-xcontrol-driver.conf"; do
+    if [ -f "$f" ] && [ ! -L "$f" ] && grep -q 'XControl' "$f"; then
+        rm -f "$f"
+    fi
+done
 
 # the driver file
 if [ $npicks -eq 0 ]; then
