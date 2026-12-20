@@ -59,6 +59,8 @@ struct Widget {
 	int sel_on, sel_at;        /* edit: part of it selected, from sel_at to the caret (Shift and the arrows, a drag) */
 	int password;              /* edit: shown as stars, and never copied */
 	const char *hint;          /* edit: shown grayed while it's empty and not being typed in ("Search Documents") */
+	int lead;                  /* edit: room kept before the text (icon_name drawn there, 16 pixels: a search box's
+	                              magnifier) */
 	int wrap;                  /* edit: the text wraps at the box's width, each line centred (icon names renamed
 	                              in place); ui_edit_fit gives the box the text needs */
 	char icon_name[128];

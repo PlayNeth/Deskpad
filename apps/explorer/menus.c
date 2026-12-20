@@ -259,8 +259,7 @@ void menu_chosen(UiWindow *uw, int id)
 	}
 	case M_HIDDEN: hidden_set(!show_hidden); break;
 	case M_PANE:
-		show_pane = show_tree ? 1 : !show_pane;   /* (the pane, or the Folders: one or the other, as in Windows) */
-		show_tree = 0;
+		show_pane = !show_pane;
 		save_prefs();
 		layout(win);
 		ui_redraw(win);
@@ -416,7 +415,7 @@ void menubar_clicked(Widget *wd)
 		UiMenuItem m[] = {VIEW_ITEMS, SEP,
 		                  MR(_("Arrange by Name"), M_S_NAME, sort_by == SORT_NAME), MR(_("Arrange by Size"), M_S_SIZE, sort_by == SORT_SIZE),
 		                  MR(_("Arrange by Type"), M_S_TYPE, sort_by == SORT_TYPE), MR(_("Arrange by Date"), M_S_DATE, sort_by == SORT_DATE),
-		                  SEP, MC(_("Hidden Files"), M_HIDDEN, show_hidden), MC(_("Folders"), M_FOLDERS, show_tree), MC(_("Description Pane"), M_PANE, show_pane && !show_tree),
+		                  SEP, MC(_("Hidden Files"), M_HIDDEN, show_hidden), MC(_("Folders"), M_FOLDERS, show_tree), MC(_("Details Pane"), M_PANE, show_pane),
 		                  SEP, MI(_("Refresh"), M_REFRESH, 0)};
 		OPEN_MENU(m);
 		break;

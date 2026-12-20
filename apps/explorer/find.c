@@ -71,7 +71,7 @@ void search_end(int reload)
 	in_search = 0;
 	if (in_quick) {   /* (the address again: the folder's) */
 		in_quick = 0;
-		ui_set_text(addr, in_computer ? _("My Computer") : cwd);
+		set_address(in_computer ? _("My Computer") : cwd);
 		search_hint_set();
 	}
 	if (sbox && *sbox->text) {
@@ -249,7 +249,7 @@ void quick_show(void)
 	in_search = in_quick = 1;
 	set_columns(3);
 	set_title();
-	ui_set_text(addr, _("Quick access"));
+	set_address(_("Quick access"));
 	ui_set_text(sbox, "");
 	sbox->disabled = 1;
 	ui_damage(sbox);

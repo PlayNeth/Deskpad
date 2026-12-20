@@ -73,6 +73,7 @@ const char *folder_name_of(const char *path);
 void select_names(char **names, int n);
 void load(int keep_selection);
 void set_title(void);
+void set_address(const char *text);
 void set_columns(int mode);
 int navigate(const char *path, int remember);
 void open_location(int i);

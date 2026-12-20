@@ -112,6 +112,7 @@ int tree_pins(const char **paths, int max);   /* (Quick access's folders: their 
 void tree_show_quick(void);                   /* (Quick access chosen: its view is shown) */
 int tree_trash_check(void);   /* (its icon: full or empty, as it is now): 1 when there's something in it */
 void tree_pin(const char *path, int on);
+void tree_visited(const char *path);          /* (gone to: first in History) */
 
 /* options.c: what Folder Options sets for Explorer, and running Windows programs through Wine (or what's set) */
 enum { WIN_EXE = 1, WIN_MSI, WIN_BAT };

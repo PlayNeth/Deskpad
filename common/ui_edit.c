@@ -1,6 +1,7 @@
 /* The toolkit's text boxes: the caret, the selection, lines that wrap, typing and the clipboard. */
 #include "ui_internal.h"
 #include "clip.h"
+#include "icons.h"
 #include "input.h"
 
 #include <X11/keysym.h>
@@ -226,7 +227,12 @@ void ui_draw_edit(UiWindow *uw, Widget *wd, Surface *s)
 	bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);
 	/* the text scrolls with the caret; drawn in a buffer of its own, so it stays inside the box */
 	static Surface field;
-	int fw = wd->w - 4, fh = wd->h - 4;
+	int lead = wd->lead > 0 && wd->lead < wd->w - 12 ? wd->lead : 0, fw = wd->w - 4 - lead, fh = wd->h - 4;
+	if (lead && wd->icon_name[0]) {
+		Picture ip = icons_lookup(wd->icon_name, 16);
+		if (ip)
+			icons_draw(s, ip, wd->x + 2 + (lead - 16) / 2, wd->y + (wd->h - 16) / 2, 16);
+	}
 	surface_ensure(&field, fw, fh);
 	draw_scratch_begin();
 	fill(field.pm, 0, 0, fw, fh, wd->disabled ? C_FACE : C_WINDOW);
@@ -255,7 +261,7 @@ void ui_draw_edit(UiWindow *uw, Widget *wd, Surface *s)
 	} else if (focused && ui_caret_on)
 		fill(field.pm, 2 + cx - wd->scroll, 1, 1, fh - 2, C_TEXT);
 	draw_scratch_end();   /* (the copy into the window's buffer is clipped again) */
-	XCopyArea(ui_dpy, field.pm, pm, draw_gc(), 0, 0, (unsigned)fw, (unsigned)fh, wd->x + 2, wd->y + 2);
+	XCopyArea(ui_dpy, field.pm, pm, draw_gc(), 0, 0, (unsigned)fw, (unsigned)fh, wd->x + 2 + lead, wd->y + 2);
 }
 
 void ui_utf8_put(char *out, int *n, unsigned cp)
@@ -519,7 +525,8 @@ int ui_edit_byte_at(const Widget *wd, int x, int y)
 		int l = (y - wd->y - 3) / font_height(ui_plain);
 		return wrap_byte_at(wd, start, l < 0 ? 0 : l >= n ? n - 1 : l, x);
 	}
-	int target = x - wd->x - 4 + wd->scroll, best = 0, i = 0, len = (int)strlen(wd->text);
+	int lead = wd->lead > 0 && wd->lead < wd->w - 12 ? wd->lead : 0;
+	int target = x - wd->x - 4 - lead + wd->scroll, best = 0, i = 0, len = (int)strlen(wd->text);
 	while (i < len) {
 		int nx = next_char(wd->text, i);
 		if (target < (edit_x(wd, i) + edit_x(wd, nx)) / 2)

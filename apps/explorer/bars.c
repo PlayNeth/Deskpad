@@ -1,9 +1,12 @@
-/* The Explorer window's bars: the status bar, the web view pane describing the selection, and the toolbar. */
+/* The Explorer window's bars: the status bar, the details pane describing the selection, and the toolbar. */
+#define _GNU_SOURCE
 #include "window.h"
 
 #include <limits.h>
 #include <stdio.h>
 #include <string.h>
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <sys/statvfs.h>
 
 /* ---------- the status bar and the pane ---------- */
@@ -45,167 +48,172 @@ void draw_status(Widget *wd, Surface *s)
 	font_draw_fit(f, s, wd->x + wd->w - rw + 4, base, rw - 8, C_TEXT, status_right);
 }
 
-/* word-wrapped text in the pane; returns the y after it */
-static int pane_text(Surface *s, BFont *f, int x, int y, int maxw, RGB c, const char *text)
+/* ---------- the details pane, under the files (as Windows 7's) ---------- */
+
+#define NPAIRS 6
+typedef struct { const char *label; char value[300]; } Pair;
+
+static void pair_add(Pair *p, int *n, const char *label, const char *value)
 {
-	const char *p = text;
-	while (*p) {
-		int take = 0, last_sp = -1;
-		while (p[take] && p[take] != '\n' && font_width(f, p, take + 1) <= maxw) {
-			if (p[take] == ' ')
-				last_sp = take;
-			take++;
+	if (*n < NPAIRS) {
+		p[*n].label = label;
+		snprintf(p[*n].value, sizeof p[*n].value, "%.299s", value);
+		(*n)++;
+	}
+}
+
+/* the pane's pairs, two to a column, the columns as wide as they need (left out where there's no room) */
+static int draw_pairs(Surface *s, int x, int y, int right, const Pair *p, int n, int lh)
+{
+	BFont *f = ui_font(0);
+	for (int c = 0; c < n; c += 2) {
+		int lw = 0, vw = 0;
+		for (int k = c; k < c + 2 && k < n; k++) {
+			int a = font_width(f, p[k].label, -1), b = font_width(f, p[k].value, -1);
+			lw = a > lw ? a : lw, vw = b > vw ? b : vw;
 		}
-		if (p[take] && p[take] != '\n' && last_sp > 0)
-			take = last_sp;
-		else if (!take && p[take] && p[take] != '\n')
-			take = 1;
-		font_draw(f, s, x, y + font_ascent(f), c, p, take);
-		y += font_height(f) + 2;
-		p += take;
-		while (*p == ' ' || *p == '\n')
-			p++;
+		if (vw > 220)
+			vw = 220;
+		if (x + lw + 8 + 40 > right)
+			break;
+		if (x + lw + 8 + vw > right)
+			vw = right - x - lw - 8;
+		for (int k = c; k < c + 2 && k < n; k++) {
+			int base = y + (k - c) * lh + font_ascent(f);
+			font_draw(f, s, x, base, (RGB){0x40, 0x40, 0x40}, p[k].label, -1);
+			font_draw_fit(f, s, x + lw + 8, base, vw, C_TEXT, p[k].value);
+		}
+		x += lw + 8 + vw + 22;
 	}
-	return y;
+	return x;
 }
 
-/* My Computer's pane: the selected disk, with Windows 2000's pie of used and free space */
-static void pie(Surface *s, int x, int y, int d, double used)
+static void usage_bar(Surface *s, int x, int y, int w, double used)
 {
-	Display *dp = draw_display();
-	GC gc = draw_gc();
-	int a = (int)(used * 360 * 64 + 0.5);
-	for (int k = 6; k >= 0; k -= 6) {   /* (the rim below, then the top: a disc with some depth) */
-		XSetForeground(dp, gc, pixel(k ? (RGB){0, 0, 128} : (RGB){0, 0, 255}));
-		XFillArc(dp, s->pm, gc, x, y + k, (unsigned)d, (unsigned)(d / 2), 90 * 64, a);
-		XSetForeground(dp, gc, pixel(k ? (RGB){128, 0, 128} : (RGB){255, 0, 255}));
-		XFillArc(dp, s->pm, gc, x, y + k, (unsigned)d, (unsigned)(d / 2), 90 * 64 + a, 360 * 64 - a);
-		if (k)
-			fill(s->pm, x, y + d / 4, d, k, C_WINDOW), XSetForeground(dp, gc, pixel((RGB){0, 0, 128})),
-			    XFillRectangle(dp, s->pm, gc, x, y + d / 4, (unsigned)d, 6);
-	}
-	XSetForeground(dp, gc, pixel(C_TEXT));
-	XDrawArc(dp, s->pm, gc, x, y, (unsigned)d, (unsigned)(d / 2), 0, 360 * 64);
+	fill(s->pm, x, y, w, 6, (RGB){0xe6, 0xe3, 0xdc});
+	int u = (int)(used * (w - 2) + 0.5);
+	fill(s->pm, x + 1, y + 1, u, 4, used > 0.9 ? (RGB){0xb8, 0x32, 0x2a} : (RGB){0x3a, 0x6e, 0xa5});
+	XSetForeground(draw_display(), draw_gc(), pixel((RGB){0xa0, 0xa0, 0xa0}));
+	XDrawRectangle(draw_display(), s->pm, draw_gc(), x, y, (unsigned)w - 1, 5);
 }
 
-static void draw_computer_pane(Surface *s, int x, int y, int mw)
-{
-	Picture p = icons_lookup("computer", 32);
-	if (p)
-		icons_draw(s, p, x, y, 32);
-	else
-		file_glyph(K_FOLDER, s->pm, x, y, 32);
-	y = pane_text(s, title_font, x, y + 38, mw, C_TEXT, _("My Computer")) + 2;
-	gradient(s, x, y, mw, 2, C_ACTIVE1, C_WINDOW, 0);
-	y += 12;
-	BFont *f = ui_font(0), *b = ui_font(1);
-	int sel[2], n = selected(sel, 2);
-	char t[256], a[64], c[64];
-	if (!disks_ready()) {
-		pane_text(s, f, x, y, mw, C_TEXT, _("The disks can't be listed: UDisks isn't running (the udisks2 package)."));
-		return;
-	}
-	if (n != 1) {
-		pane_text(s, f, x, y, mw, C_TEXT, _("Select an item to view its description. Double-click a disk to open it; "
-		                                  "right-click it to eject it or to remove it safely."));
-		return;
-	}
-	int i = sel[0];
-	y = pane_text(s, b, x, y, mw, C_TEXT, ents[i].name) + 2;
-	y = pane_text(s, f, x, y, mw, C_TEXT, ents[i].desc) + 8;
-	if (!vol_mounted[i]) {
-		const char *note = i < MAX_VOLUMES && *vol_mount[i] ? _("Mounted.")
-		                 : i < MAX_VOLUMES && !*vol_obj[i] ? _("No disk in the drive.")
-		                 : _("Not mounted: open it to mount it.");
-		pane_text(s, f, x, y, mw, C_GRAYTEXT, note);
-		return;
-	}
-	disk_size_text(vol_total[i], a, sizeof a);
-	snprintf(t, sizeof t, _("Capacity: %s"), a);
-	y = pane_text(s, f, x, y, mw, C_TEXT, t);
-	disk_size_text(vol_total[i] - vol_free[i], a, sizeof a);
-	snprintf(t, sizeof t, _("Used: %s"), a);
-	fill(s->pm, x, y + 3, 10, 10, (RGB){0, 0, 255});
-	y = pane_text(s, f, x + 14, y, mw - 14, C_TEXT, t);
-	disk_size_text(vol_free[i], c, sizeof c);
-	snprintf(t, sizeof t, _("Free: %s"), c);
-	fill(s->pm, x, y + 3, 10, 10, (RGB){255, 0, 255});
-	y = pane_text(s, f, x + 14, y, mw - 14, C_TEXT, t) + 10;
-	int d = mw < 120 ? mw : 120;
-	pie(s, x, y, d, vol_total[i] ? (double)(vol_total[i] - vol_free[i]) / (double)vol_total[i] : 0);
-}
-
-/* the web view: the folder's name big, then what's selected (or the free space) */
 void draw_pane(Widget *wd, Surface *s)
 {
-	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_WINDOW);
-	int x = wd->x + 12, y = wd->y + 14, mw = wd->w - 24;
-	if (in_computer) {
-		draw_computer_pane(s, x, y, mw);
-		return;
-	}
-	const Volume *cv = disks_for_path(cwd);
-	const char *pane_ic = (cv && cv->mtp && !strcmp(cv->mount, cwd)) ? "phone" : "folder";
-	Picture p = icons_lookup(pane_ic, 32);
-	if (p)
-		icons_draw(s, p, x, y, 32);
-	else
-		file_glyph(K_FOLDER, s->pm, x, y, 32);
-	y = pane_text(s, title_font, x, y + 38, mw, C_TEXT, folder_name()) + 2;
-	gradient(s, x, y, mw, 2, C_ACTIVE1, C_WINDOW, 0);
-	y += 12;
+	gradient(s, wd->x, wd->y + 1, wd->w, wd->h - 1, (RGB){0xf4, 0xf6, 0xfa}, (RGB){0xe6, 0xec, 0xf5}, 1);
+	line(s->pm, wd->x, wd->y, wd->x + wd->w - 1, wd->y, C_FACE);
 	BFont *f = ui_font(0), *b = ui_font(1);
 	int sel[MAX_SEL], n = selected(sel, MAX_SEL);
-	char t[256], sz[64];
-	if (n == 1) {
+	int x = wd->x + 14, right = wd->x + wd->w - 10, lh = font_height(f) + 3;
+	const char *icon = "folder", *title = folder_name();
+	char sub[256] = "", t[256], sz[64];
+	Pair pr[NPAIRS];
+	int np = 0;
+	double used = -1;
+	if (in_computer) {
+		icon = "computer", title = _("My Computer");
+		if (!disks_ready())
+			snprintf(sub, sizeof sub, "%s", _("The disks can't be listed: UDisks isn't running (the udisks2 package)."));
+		else if (n == 1) {
+			int i = sel[0];
+			icon = ents[i].icon ? ents[i].icon : "drive-harddisk", title = ents[i].name;
+			snprintf(sub, sizeof sub, "%s", ents[i].desc ? ents[i].desc : "");
+			if (i < MAX_VOLUMES && vol_mounted[i] && vol_total[i]) {
+				disk_size_text(vol_free[i], sz, sizeof sz);
+				pair_add(pr, &np, _("Free space:"), sz);
+				disk_size_text(vol_total[i], sz, sizeof sz);
+				pair_add(pr, &np, _("Total size:"), sz);
+				used = (double)(vol_total[i] - vol_free[i]) / (double)vol_total[i];
+			} else
+				pair_add(pr, &np, _("Status:"), i < MAX_VOLUMES && !*vol_obj[i] ? _("No disk in the drive.")
+				                              : _("Not mounted: open it to mount it."));
+		} else
+			snprintf(sub, sizeof sub, P_("%d item", "%d items", nents), nents);
+	} else if (n == 1) {
 		Entry *e = &ents[sel[0]];
-		y = pane_text(s, b, x, y, mw, C_TEXT, e->name) + 2;
-		y = pane_text(s, f, x, y, mw, C_TEXT, e->desc) + 8;
-		char orig[PATH_MAX], when[64], p[PATH_MAX];
+		char p[PATH_MAX];
 		path_of(sel[0], p, sizeof p);
+		icon = e->icon ? e->icon : e->dir ? "folder" : "text-x-generic", title = e->name;
+		snprintf(sub, sizeof sub, "%s", e->desc ? e->desc : "");
+		char orig[PATH_MAX], when[64];
 		if (in_trash && fs_trash_info(p, orig, sizeof orig, when, sizeof when) == 0) {
 			char *sl = strrchr(orig, '/');
 			if (sl)
 				*(sl == orig ? sl + 1 : sl) = 0;
-			snprintf(t, sizeof t, _("Original location: %.200s"), orig);
-			y = pane_text(s, f, x, y, mw, C_TEXT, t);
-			snprintf(t, sizeof t, _("Deleted: %s"), when);
-			y = pane_text(s, f, x, y, mw, C_TEXT, t) + 6;
+			pair_add(pr, &np, _("Original location:"), orig);
+			pair_add(pr, &np, _("Date deleted:"), when);
 		}
 		fs_date_text(e->mtime, sz, sizeof sz);
-		snprintf(t, sizeof t, _("Modified: %s"), sz);
-		y = pane_text(s, f, x, y, mw, C_TEXT, t);
+		pair_add(pr, &np, _("Modified:"), sz);
 		int counting = 0;   /* (a folder's: what's in it, added up) */
 		fs_size_text(selection_size(sel, 1, &counting), sz, sizeof sz);
 		if (counting)
 			strncat(sz, "...", sizeof sz - strlen(sz) - 1);
-		snprintf(t, sizeof t, _("Size: %s"), sz);
-		y = pane_text(s, f, x, y, mw, C_TEXT, t);
+		pair_add(pr, &np, _("Size:"), sz);
+		struct statx sx;
+		if (!in_trash && statx(AT_FDCWD, p, 0, STATX_BTIME, &sx) == 0 && (sx.stx_mask & STATX_BTIME)) {
+			fs_date_text((time_t)sx.stx_btime.tv_sec, sz, sizeof sz);
+			pair_add(pr, &np, _("Created:"), sz);
+		}
+		const MimeApp *app = !e->dir && e->type ? mime_default(e->type) : NULL;
+		if (app && app->name)
+			pair_add(pr, &np, _("Opens with:"), app->name);
+		else if (e->path) {   /* (a search's result: where it is) */
+			char d[PATH_MAX];
+			snprintf(d, sizeof d, "%s", e->path);
+			char *sl = strrchr(d, '/');
+			if (sl)
+				*(sl == d ? sl + 1 : sl) = 0;
+			pair_add(pr, &np, _("In folder:"), d);
+		}
 	} else if (n > 1) {
 		int counting = 0;
 		off_t total = selection_size(sel, n, &counting);
-		snprintf(t, sizeof t, P_("%d item selected.", "%d items selected.", n), n);
-		y = pane_text(s, f, x, y, mw, C_TEXT, t) + 4;
+		icon = "edit-copy";
+		snprintf(t, sizeof t, P_("%d item selected", "%d items selected", n), n);
+		title = t;
 		fs_size_text(total, sz, sizeof sz);
 		if (counting)
 			strncat(sz, "...", sizeof sz - strlen(sz) - 1);
-		snprintf(t, sizeof t, _("Total file size: %s"), sz);
-		y = pane_text(s, f, x, y, mw, C_TEXT, t);
-	} else if (in_trash) {
-		y = pane_text(s, f, x, y, mw, C_TEXT, nents ? _("What you've deleted, until the Trash is emptied. Select an "
-		                                              "item to see where it came from; Restore puts it back.") :
-		                                              _("The Trash is empty.")) + 8;
+		pair_add(pr, &np, _("Total size:"), sz);
 	} else {
-		y = pane_text(s, f, x, y, mw, C_TEXT, _("Select an item to view its description.")) + 8;
+		if (in_trash)
+			icon = nents ? "user-trash-full" : "user-trash";
+		else if (in_quick)
+			icon = "user-bookmarks";
+		if (in_trash && !nents)
+			snprintf(sub, sizeof sub, "%s", _("The Trash is empty."));
+		else
+			snprintf(sub, sizeof sub, P_("%d item", "%d items", nents), nents);
 		struct statvfs vs;
-		if (statvfs(cwd, &vs) == 0) {
-			double gb = (double)vs.f_bavail * vs.f_frsize / (1024.0 * 1024 * 1024);
-			char num[32];
-			snprintf(t, sizeof t, _("Free space: %s GB"), i18n_number(num, sizeof num, gb, 1));
-			y = pane_text(s, f, x, y, mw, C_GRAYTEXT, t);
+		if (!in_trash && !in_quick && statvfs(cwd, &vs) == 0 && vs.f_blocks) {
+			disk_size_text((unsigned long long)vs.f_bavail * vs.f_frsize, sz, sizeof sz);
+			pair_add(pr, &np, _("Free space:"), sz);
+			disk_size_text((unsigned long long)vs.f_blocks * vs.f_frsize, sz, sizeof sz);
+			pair_add(pr, &np, _("Total size:"), sz);
+			used = 1.0 - (double)vs.f_bavail / (double)vs.f_blocks;
 		}
 	}
-	(void)y;
+	int big = wd->h >= 52 ? 32 : 16;
+	Picture ip = icons_lookup(icon, big);
+	if (!ip)
+		ip = icons_lookup("text-x-generic", big);
+	if (ip)
+		icons_draw(s, ip, x, wd->y + (wd->h - big) / 2, big);
+	else
+		file_glyph(K_FILE, s->pm, x, wd->y + (wd->h - big) / 2, big);
+	x += big + 12;
+	int ty = wd->y + (wd->h - 2 * lh) / 2, tw = font_width(b, title, -1), sw = font_width(f, sub, -1);
+	int col = (tw > sw ? tw : sw) + 4, maxc = (right - x) / 2 > 150 ? (right - x) / 2 : right - x;
+	if (col > maxc)
+		col = maxc;
+	if (col < 60)
+		col = 60;
+	font_draw_fit(b, s, x, ty + font_ascent(b), col, C_TEXT, title);
+	font_draw_fit(f, s, x, ty + lh + font_ascent(f), col, (RGB){0x40, 0x40, 0x40}, sub);
+	x += col + 22;
+	x = draw_pairs(s, x, ty, right, pr, np, lh);
+	if (used >= 0 && np && x + 120 <= right)   /* (a disk's, or the folder's disk's: how full it is) */
+		usage_bar(s, x, ty + lh / 2 + 2, 120, used);
 }
 
 /* ---------- the toolbar ---------- */
@@ -215,12 +223,12 @@ static int tb_hover = -1, tb_down = -1;
 static int tb_width(int i)
 {
 	if (i == TB_SEP1 || i == TB_SEP2)
-		return 8;
+		return 12;
 	if (i == TB_BACK)
-		return 24 + font_width(ui_font(0), _("Back"), -1) + 6;
+		return 6 + 20 + 5 + font_width(ui_font(0), _("Back"), -1) + 7;
 	if (i == TB_VIEWS)
-		return 36;
-	return 24;
+		return 6 + 20 + 4 + 7 + 6;
+	return 6 + 20 + 6;
 }
 
 int tb_enabled(int i)
@@ -240,7 +248,7 @@ int tb_enabled(int i)
 
 static int tb_at(Widget *wd, int x)
 {
-	int bx = wd->x + 4;
+	int bx = wd->x + 6;
 	for (int i = 0; i < NTB; i++) {
 		int w = tb_width(i);
 		if (x >= bx && x < bx + w)
@@ -250,97 +258,143 @@ static int tb_at(Widget *wd, int x)
 	return -1;
 }
 
+/* the band's colours (Windows 2000's grey, lit from above as later Windows' bars were) */
+static const RGB band_top = {0xf3, 0xf2, 0xee}, band_bottom = {0xdc, 0xd8, 0xcf}, band_line = {0xa8, 0xa5, 0x9c},
+                 lit_top = {0xff, 0xff, 0xff}, lit_bottom = {0xe3, 0xec, 0xf8}, lit_edge = {0xa6, 0xca, 0xf0},
+                 down_top = {0xd6, 0xe3, 0xf4}, down_bottom = {0xe9, 0xf0, 0xfa}, down_edge = {0x7d, 0xa2, 0xce};
+
+static void poly(Drawable d, const XPoint *pt, int n, RGB in, RGB edge)
+{
+	Display *dp = draw_display();
+	XSetForeground(dp, draw_gc(), pixel(in));
+	XFillPolygon(dp, d, draw_gc(), (XPoint *)pt, n, Nonconvex, CoordModeOrigin);
+	XSetForeground(dp, draw_gc(), pixel(edge));
+	XDrawLines(dp, d, draw_gc(), (XPoint *)pt, n, CoordModeOrigin);
+}
+
+static void thick(Drawable d, int x1, int y1, int x2, int y2, int w, RGB c)
+{
+	Display *dp = draw_display();
+	XSetForeground(dp, draw_gc(), pixel(c));
+	XSetLineAttributes(dp, draw_gc(), (unsigned)w, LineSolid, CapRound, JoinRound);
+	XDrawLine(dp, d, draw_gc(), x1, y1, x2, y2);
+	XSetLineAttributes(dp, draw_gc(), 0, LineSolid, CapButt, JoinMiter);
+}
+
+static void frame(Drawable d, int x, int y, int w, int h, RGB c)
+{
+	Display *dp = draw_display();
+	XSetForeground(dp, draw_gc(), pixel(c));
+	XDrawRectangle(dp, d, draw_gc(), x, y, (unsigned)w - 1, (unsigned)h - 1);
+}
+
+/* the buttons' pictures, 20 pixels square; greyed when they can't be used */
 static void tb_glyph(int i, Drawable d, int x, int y, int on)
 {
-	const RGB green = {0, 150, 60}, dkgreen = {0, 90, 30}, red = {200, 20, 20}, gray = {128, 128, 128};
-	RGB c = on ? green : gray, e = on ? dkgreen : gray;
+	const RGB navy = {0x0a, 0x24, 0x6a}, blue = {0x3a, 0x6e, 0xa5}, pale = {0xa6, 0xca, 0xf0}, gold = {0xf2, 0xd3, 0x6e},
+	          brown = {0x8a, 0x6d, 0x1a}, red = {0xb8, 0x32, 0x2a}, dark = {0x40, 0x40, 0x40}, mid = {0x60, 0x60, 0x60},
+	          gfill = {0xa0, 0xa0, 0xa0}, gedge = {0x70, 0x70, 0x70}, white = {0xff, 0xff, 0xff};
 	switch (i) {
 	case TB_BACK:
-	case TB_FWD: {   /* a fat arrow: the head, then the shaft */
-		int m = i == TB_BACK ? 1 : -1, ox = i == TB_BACK ? x : x + 15;   /* (forward: Back's, mirrored) */
-		XPoint pt[] = {{ox + m * 1, y + 8}, {ox + m * 8, y + 1}, {ox + m * 8, y + 5}, {ox + m * 14, y + 5},
-		               {ox + m * 14, y + 11}, {ox + m * 8, y + 11}, {ox + m * 8, y + 15}, {ox + m * 1, y + 8}};
-		XSetForeground(draw_display(), draw_gc(), pixel(c));
-		XFillPolygon(draw_display(), d, draw_gc(), pt, 8, Nonconvex, CoordModeOrigin);
-		XSetForeground(draw_display(), draw_gc(), pixel(e));
-		XDrawLines(draw_display(), d, draw_gc(), pt, 8, CoordModeOrigin);
+	case TB_FWD: {   /* a block arrow (Forward: Back's, mirrored) */
+		int m = i == TB_BACK ? 1 : -1, ox = i == TB_BACK ? x : x + 19;
+		XPoint pt[] = {{ox + m * 2, y + 10}, {ox + m * 9, y + 3}, {ox + m * 9, y + 7}, {ox + m * 17, y + 7},
+		               {ox + m * 17, y + 13}, {ox + m * 9, y + 13}, {ox + m * 9, y + 17}, {ox + m * 2, y + 10}};
+		poly(d, pt, 8, on ? blue : gfill, on ? navy : gedge);
 		break;
 	}
-	case TB_UP:      /* a folder with an arrow up */
-		file_glyph(K_FOLDER, d, x, y + 2, 16);
-		for (int k = 0; k < 4; k++)
-			line(d, x + 11 - k, y + k, x + 11 + k, y + k, on ? (RGB){0, 0, 0} : gray);
-		fill(d, x + 10, y + 4, 3, 5, on ? (RGB){0, 0, 0} : gray);
+	case TB_UP: {    /* a folder, an arrow up on it */
+		XPoint f[] = {{x + 2, y + 5}, {x + 8, y + 5}, {x + 10, y + 7}, {x + 18, y + 7}, {x + 18, y + 17}, {x + 2, y + 17},
+		              {x + 2, y + 5}};
+		poly(d, f, 7, on ? gold : C_FACE, on ? brown : gedge);
+		RGB a = on ? navy : gedge;
+		thick(d, x + 10, y + 15, x + 10, y + 10, 2, a);
+		thick(d, x + 7, y + 12, x + 10, y + 9, 2, a);
+		thick(d, x + 13, y + 12, x + 10, y + 9, 2, a);
 		break;
+	}
 	case TB_CUT:     /* scissors */
-		line(d, x + 4, y + 2, x + 11, y + 10, on ? (RGB){0, 0, 0} : gray);
-		line(d, x + 11, y + 2, x + 4, y + 10, on ? (RGB){0, 0, 0} : gray);
-		XSetForeground(draw_display(), draw_gc(), pixel(on ? (RGB){0, 0, 160} : gray));
-		XDrawArc(draw_display(), d, draw_gc(), x + 1, y + 10, 5, 5, 0, 360 * 64);
-		XDrawArc(draw_display(), d, draw_gc(), x + 9, y + 10, 5, 5, 0, 360 * 64);
+		line(d, x + 6, y + 3, x + 14, y + 13, on ? dark : gedge);
+		line(d, x + 7, y + 3, x + 15, y + 13, on ? dark : gedge);
+		line(d, x + 14, y + 3, x + 6, y + 13, on ? dark : gedge);
+		line(d, x + 13, y + 3, x + 5, y + 13, on ? dark : gedge);
+		XSetForeground(draw_display(), draw_gc(), pixel(on ? blue : gedge));
+		XSetLineAttributes(draw_display(), draw_gc(), 2, LineSolid, CapButt, JoinMiter);
+		XDrawArc(draw_display(), d, draw_gc(), x + 3, y + 13, 5, 5, 0, 360 * 64);
+		XDrawArc(draw_display(), d, draw_gc(), x + 12, y + 13, 5, 5, 0, 360 * 64);
+		XSetLineAttributes(draw_display(), draw_gc(), 0, LineSolid, CapButt, JoinMiter);
 		break;
 	case TB_COPY:    /* two pages */
-		fill(d, x + 1, y + 1, 9, 11, C_WINDOW);
-		bevel(d, x + 1, y + 1, 9, 11, BEVEL_THIN_OUT);
-		fill(d, x + 6, y + 5, 9, 11, C_WINDOW);
-		line(d, x + 6, y + 5, x + 14, y + 5, on ? (RGB){0, 0, 0} : gray);
-		line(d, x + 6, y + 5, x + 6, y + 15, on ? (RGB){0, 0, 0} : gray);
-		line(d, x + 14, y + 5, x + 14, y + 15, on ? (RGB){0, 0, 0} : gray);
-		line(d, x + 6, y + 15, x + 14, y + 15, on ? (RGB){0, 0, 0} : gray);
+		fill(d, x + 3, y + 2, 8, 11, white);
+		frame(d, x + 3, y + 2, 9, 12, on ? mid : gedge);
+		fill(d, x + 8, y + 6, 9, 12, white);
+		frame(d, x + 8, y + 6, 10, 13, on ? navy : gedge);
+		line(d, x + 10, y + 10, x + 15, y + 10, on ? pale : C_FACE);
+		line(d, x + 10, y + 13, x + 15, y + 13, on ? pale : C_FACE);
 		break;
-	case TB_PASTE:   /* a clipboard */
-		fill(d, x + 2, y + 2, 11, 13, on ? (RGB){170, 120, 50} : C_FACE);
-		line(d, x + 2, y + 2, x + 2, y + 14, gray);
-		fill(d, x + 5, y + 1, 5, 3, gray);
-		fill(d, x + 7, y + 6, 8, 9, C_WINDOW);
-		line(d, x + 7, y + 6, x + 7, y + 14, gray);
+	case TB_PASTE:   /* a clipboard, a page on it */
+		fill(d, x + 3, y + 4, 12, 14, on ? (RGB){0xc8, 0xa4, 0x6a} : C_FACE);
+		frame(d, x + 3, y + 4, 13, 15, on ? (RGB){0x7a, 0x5a, 0x2a} : gedge);
+		fill(d, x + 6, y + 2, 6, 4, C_FACE);
+		frame(d, x + 6, y + 2, 7, 5, on ? mid : gedge);
+		fill(d, x + 9, y + 8, 9, 10, white);
+		frame(d, x + 9, y + 8, 10, 11, on ? navy : gedge);
 		break;
 	case TB_DELETE:  /* a red cross */
-		for (int k = -1; k <= 1; k++) {
-			line(d, x + 3 + k, y + 3, x + 12 + k, y + 12, on ? red : gray);
-			line(d, x + 12 + k, y + 3, x + 3 + k, y + 12, on ? red : gray);
-		}
+		thick(d, x + 5, y + 5, x + 15, y + 15, 3, on ? red : gedge);
+		thick(d, x + 15, y + 5, x + 5, y + 15, 3, on ? red : gedge);
 		break;
-	case TB_VIEWS:   /* four little icons, and the drop-down arrow */
+	case TB_VIEWS:   /* a list, little squares and lines; then the drop-down arrow */
+		for (int k = 0; k < 3; k++) {
+			fill(d, x + 3, y + 4 + k * 5, 4, 4, on ? pale : C_FACE);
+			frame(d, x + 3, y + 4 + k * 5, 4, 4, on ? navy : gedge);
+			line(d, x + 9, y + 5 + k * 5, x + 17, y + 5 + k * 5, on ? navy : gedge);
+		}
 		for (int k = 0; k < 4; k++)
-			fill(d, x + 1 + (k % 2) * 7, y + 2 + (k / 2) * 7, 5, 5, on ? (RGB){0, 90, 200} : gray);
-		for (int k = 0; k < 3; k++)
-			line(d, x + 18 + k, y + 7 + k, x + 22 - k, y + 7 + k, C_TEXT);
+			line(d, x + 24 + k, y + 9 + k, x + 30 - k, y + 9 + k, on ? dark : gedge);
 		break;
 	}
+}
+
+/* a button lit (or pressed): a soft blue face, its corners rounded off */
+static void tb_face(Surface *s, int x, int y, int w, int h, int down)
+{
+	gradient(s, x + 1, y + 1, w - 2, h - 2, down ? down_top : lit_top, down ? down_bottom : lit_bottom, 1);
+	RGB e = down ? down_edge : lit_edge;
+	line(s->pm, x + 2, y, x + w - 3, y, e);
+	line(s->pm, x + 2, y + h - 1, x + w - 3, y + h - 1, e);
+	line(s->pm, x, y + 2, x, y + h - 3, e);
+	line(s->pm, x + w - 1, y + 2, x + w - 1, y + h - 3, e);
+	fill(s->pm, x + 1, y + 1, 1, 1, e);
+	fill(s->pm, x + w - 2, y + 1, 1, 1, e);
+	fill(s->pm, x + 1, y + h - 2, 1, 1, e);
+	fill(s->pm, x + w - 2, y + h - 2, 1, 1, e);
 }
 
 void draw_toolbar(Widget *wd, Surface *s)
 {
 	Pixmap pm = s->pm;
-	fill(pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
-	int bx = wd->x + 4;
+	gradient(s, wd->x, wd->y, wd->w, wd->h - 1, band_top, band_bottom, 1);
+	line(pm, wd->x, wd->y + wd->h - 1, wd->x + wd->w - 1, wd->y + wd->h - 1, band_line);
+	int bx = wd->x + 6, by = wd->y + (wd->h - 1 - 28) / 2;
 	for (int i = 0; i < NTB; i++) {
 		int w = tb_width(i);
 		if (i == TB_SEP1 || i == TB_SEP2) {
-			line(pm, bx + 3, wd->y + 3, bx + 3, wd->y + wd->h - 4, C_SHADOW);
-			line(pm, bx + 4, wd->y + 3, bx + 4, wd->y + wd->h - 4, C_HILIGHT);
+			line(pm, bx + 5, by + 3, bx + 5, by + 24, band_line);
+			line(pm, bx + 6, by + 3, bx + 6, by + 24, C_HILIGHT);
 		} else {
 			int on = tb_enabled(i), down = on && i == tb_down && i == tb_hover;
-			if (down)
-				bevel(pm, bx, wd->y + 1, w, wd->h - 2, BEVEL_THIN_IN);
-			else if (on && i == tb_hover)   /* flat until the pointer is over it */
-				bevel(pm, bx, wd->y + 1, w, wd->h - 2, BEVEL_THIN_OUT);
-			tb_glyph(i, pm, bx + 4 + down, wd->y + (wd->h - 16) / 2 + down, on);
+			if (down || (on && i == tb_hover))   /* (flat until the pointer is over it) */
+				tb_face(s, bx, by, w, 28, down);
+			tb_glyph(i, pm, bx + 6, by + 4, on);
 			if (i == TB_BACK) {
 				BFont *f = ui_font(0);
-				int base = wd->y + (wd->h - font_height(f)) / 2 + font_ascent(f) + down;
-				if (on)
-					font_draw(f, s, bx + 24 + down, base, C_TEXT, _("Back"), -1);
-				else {
-					font_draw(f, s, bx + 25, base + 1, C_HILIGHT, _("Back"), -1);
-					font_draw(f, s, bx + 24, base, C_GRAYTEXT, _("Back"), -1);
-				}
+				int base = by + (28 - font_height(f)) / 2 + font_ascent(f);
+				font_draw(f, s, bx + 31, base, on ? C_TEXT : (RGB){0x90, 0x90, 0x90}, _("Back"), -1);
 			}
 		}
 		bx += w;
 	}
-	line(pm, wd->x, wd->y + wd->h - 1, wd->x + wd->w - 1, wd->y + wd->h - 1, C_SHADOW);
 }
 
 int toolbar_event(Widget *wd, XEvent *e)
@@ -370,7 +424,7 @@ int toolbar_event(Widget *wd, XEvent *e)
 		if (tb_down == TB_VIEWS) {   /* (Views opens its menu at once) */
 			int rx, ry;
 			ui_root_pos(wd, &rx, &ry);
-			int bx = 4;
+			int bx = 6;
 			for (int i = 0; i < TB_VIEWS; i++)
 				bx += tb_width(i);
 			tb_down = tb_hover = -1;

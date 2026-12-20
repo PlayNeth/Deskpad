@@ -19,10 +19,10 @@
 #include <stdint.h>
 #include <unistd.h>
 
-#define PANE_W 190
+#define PANE_H 58        /* the details pane, under the files */
 #define TREE_W 210       /* the Folders bar */
-#define BAND_H 26        /* the toolbar */
-#define ADDR_H 26        /* the address bar */
+#define BAND_H 34        /* the toolbar */
+#define ADDR_H 27        /* the address bar */
 #define TABS_H 24        /* the tabs (only with two or more) */
 #define STATUS_H 20
 
@@ -45,7 +45,7 @@ char vol_obj[MAX_VOLUMES][256], vol_mount[MAX_VOLUMES][4096], vol_icon[MAX_VOLUM
 unsigned long long vol_total[MAX_VOLUMES], vol_free[MAX_VOLUMES];
 int vol_mounted[MAX_VOLUMES];
 char cwd_vol[256], cwd_vol_mount[4096];   /* (a removable disk the folder shown is on: gone, My Computer then) */
-int view = UI_VIEW_ICONS, show_hidden, sort_by = SORT_NAME, sort_desc, show_pane = 1, show_tree;
+int view = UI_VIEW_DETAILS, show_hidden, sort_by = SORT_NAME, sort_desc, show_pane = 1, show_tree;
 char *back_hist[MAX_HISTORY], *fwd_hist[MAX_HISTORY];
 int nback, nfwd;
 static int ino = -1, ino_wd = -1;
@@ -137,7 +137,7 @@ static void load_prefs(void)
 	char path[1024];
 	config_path(path, sizeof path, "explorer.conf");
 	Config *c = config_load(path);
-	const char *v = config_get(c, "view", "mode", "icons"), *s = config_get(c, "view", "sort", "name");
+	const char *v = config_get(c, "view", "mode", "details"), *s = config_get(c, "view", "sort", "name");
 	view = !strcmp(v, "small") ? UI_VIEW_SMALL : !strcmp(v, "list") ? UI_VIEW_LIST : !strcmp(v, "details") ? UI_VIEW_DETAILS
 	     : !strcmp(v, "thumbnails") ? UI_VIEW_THUMBS : UI_VIEW_ICONS;
 	sort_by = !strcmp(s, "size") ? SORT_SIZE : !strcmp(s, "type") ? SORT_TYPE : !strcmp(s, "date") ? SORT_DATE : SORT_NAME;
@@ -158,21 +158,22 @@ void layout(UiWindow *uw)
 	toolbar->x = 0, toolbar->y = 21, toolbar->w = w, toolbar->h = BAND_H;
 	int ay = 21 + BAND_H + 1;
 	addr_label->x = 6, addr_label->y = ay + 6;
-	int sw = w / 4 < 120 ? 120 : w / 4 > 240 ? 240 : w / 4;   /* (the search box: a quarter of the width) */
-	addr->x = 58, addr->y = ay + 2, addr->w = w - 58 - 46 - sw - 6, addr->h = 21;
-	go_btn->x = w - 42 - sw - 6, go_btn->y = ay + 1, go_btn->w = 38, go_btn->h = 23;
-	sbox->x = w - sw - 4, sbox->y = ay + 2, sbox->w = sw, sbox->h = 21;
+	int sw = w / 4 < 140 ? 140 : w / 4 > 240 ? 240 : w / 4;   /* (the search box: a quarter of the width) */
+	int al = font_width(ui_font(0), addr_label->text, -1) + 12;   /* (Enter goes: no Go button, as Windows 7 had it) */
+	addr_label->w = al;
+	addr->x = 6 + al, addr->y = ay + 3, addr->w = w - 6 - al - 6 - sw - 4, addr->h = 21;
+	sbox->x = w - sw - 4, sbox->y = ay + 3, sbox->w = sw, sbox->h = 21;
 	int top = ay + ADDR_H + 1, bottom = h - STATUS_H - 1;
 	tabbar->hidden = ntabs < 2;
 	tabbar->x = 0, tabbar->y = top, tabbar->w = w, tabbar->h = TABS_H;
 	if (ntabs >= 2)
 		top += TABS_H;
-	int pw = (show_tree || show_pane) && w >= 520 ? show_tree ? TREE_W : PANE_W : 0;
-	pane->hidden = !pw || show_tree;
-	tree->hidden = !pw || !show_tree;
-	pane->x = 0, pane->y = top, pane->w = pw, pane->h = bottom - top;
+	int pw = show_tree && w >= 520 ? TREE_W : 0, ph = show_pane && bottom - top >= 3 * PANE_H ? PANE_H : 0;
+	pane->hidden = !ph;
+	tree->hidden = !pw;
 	tree->x = 0, tree->y = top, tree->w = pw - 2, tree->h = bottom - top;
-	list->x = pw, list->y = top, list->w = w - pw, list->h = bottom - top;
+	list->x = pw, list->y = top, list->w = w - pw, list->h = bottom - top - ph;
+	pane->x = pw, pane->y = bottom - ph, pane->w = w - pw, pane->h = ph;
 	status->x = 0, status->y = h - STATUS_H, status->w = w, status->h = STATUS_H;
 	if (!rename_edit->hidden)   /* (a resize ends a rename: the box would be in the wrong place) */
 		rename_edit->hidden = 1, renaming = -1, list->editing = -1;
@@ -422,6 +423,14 @@ static void exe_icons_arrived(void)
 	ui_damage(pane);
 }
 
+/* the address box: where it is, with the place's icon before it */
+void set_address(const char *text)
+{
+	ui_set_text(addr, text);
+	snprintf(addr->icon_name, sizeof addr->icon_name, "%s", in_computer ? "computer" : in_trash ? "user-trash"
+	         : in_quick ? "user-bookmarks" : "folder");
+}
+
 void set_title(void)
 {
 	const char *name = folder_name();
@@ -541,12 +550,14 @@ int navigate(const char *path, int remember)
 			snprintf(cwd_vol_mount, sizeof cwd_vol_mount, "%s", v->mount);
 		}
 	}
-	ui_set_text(addr, in_computer ? _("My Computer") : cwd);
+	set_address(in_computer ? _("My Computer") : cwd);
 	set_title();
 	search_hint_set();
 	if (tabbar)
 		ui_damage(tabbar);
 	watch_dir();
+	if (!in_computer && !in_trash)
+		tree_visited(cwd);
 	if (show_tree)
 		tree_show_path(cwd);
 	list->scroll = list->hscroll = 0;
@@ -834,6 +845,10 @@ void tree_picked(const char *path)
 		quick_show();
 		return;
 	}
+	if (!strcmp(path, "network:")) {
+		menu_chosen(win, M_MAP_DRIVE);
+		return;
+	}
 	if (!strncmp(path, "disk:", 5)) {   /* (a disk not mounted: mounted, then opened) */
 		const Volume *v;
 		int n = disks_list(&v);
@@ -973,9 +988,13 @@ int main(int argc, char **argv)
 	addr = ui_add(win, UI_EDIT, 0, 0, 0, 0, "");
 	addr->on_activate = address_go;
 	addr->on_escape = address_escape;
+	addr->lead = 20;
 	go_btn = ui_add(win, UI_BUTTON, 0, 0, 0, 0, _("Go"));
 	go_btn->on_change = address_go;
+	go_btn->hidden = 1;
 	sbox = ui_add(win, UI_EDIT, 0, 0, 0, 0, "");
+	sbox->lead = 18;
+	snprintf(sbox->icon_name, sizeof sbox->icon_name, "system-search");
 	sbox->on_change = search_typed;
 	sbox->on_activate = search_enter;
 	sbox->on_escape = search_escape;
