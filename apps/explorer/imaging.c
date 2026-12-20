@@ -149,6 +149,8 @@ void imaging_refresh(void)
 		cam_job = job_run(args("gphoto2", "--auto-detect", NULL), NULL, NULL, 1, NULL, cameras_found, NULL);
 		out += cam_job != NULL;
 	}
+	if (!out)   /* (nothing to ask: the tools gone, or no process to be had) */
+		nfound = 0;
 }
 
 int imaging_list(const Imager **list)

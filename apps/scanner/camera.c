@@ -373,13 +373,29 @@ static void all_clicked(Widget *w)
 
 /* ---------- the camera's pictures, and their thumbnails ---------- */
 
+/* the picture a thumbnail's file is of, by its name ("thumb_IMG_0001.jpg": IMG_0001), so one gphoto2 skipped (a
+   film's, a RAW file's) doesn't put the rest a picture out; by its place in the run when the name says nothing */
+static int thumb_owner(const char *file, int k)
+{
+	const char *stem = strncmp(file, "thumb_", 6) ? file : file + 6, *dot = strrchr(stem, '.');
+	size_t sl = dot ? (size_t)(dot - stem) : strlen(stem);
+	for (int i = 0; i < npics; i++) {
+		const char *pd = strrchr(pics[i].name, '.');
+		size_t pl = pd ? (size_t)(pd - pics[i].name) : strlen(pics[i].name);
+		if (!pics[i].thumb.px && pl == sl && !strncasecmp(pics[i].name, stem, sl))
+			return i;
+	}
+	return k >= 0 && k < nthumb ? thumb_of[k] : -1;
+}
+
 static void thumb_in(const char *file, int k)
 {
-	if (k < 0 || k >= nthumb || thumb_of[k] < 0 || thumb_of[k] >= npics)
+	int at = thumb_owner(file, k);
+	if (at < 0 || at >= npics)
 		return;
 	char path[PATH_MAX + 288];
 	snprintf(path, sizeof path, "%s/%s", thumb_dir, file);
-	Pic *p = &pics[thumb_of[k]];
+	Pic *p = &pics[at];
 	Image img = {0};
 	if (image_load(path, &img) == 0) {
 		fit_image(&img, BOX - 4);

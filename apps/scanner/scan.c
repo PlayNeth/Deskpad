@@ -263,11 +263,10 @@ static void preview_draw(Widget *w, Surface *s)
 	sel_rect(&x0, &y0, &x1, &y1);
 	if (prev.px && !whole) {   /* (what's left out, washed pale) */
 		XRenderColor pale = {0xa000, 0xa000, 0xa000, 0xa000};
-		XRectangle r[4] = {{(short)bx, (short)by, (unsigned short)bw, (unsigned short)(y0 - by)},
-		                   {(short)bx, (short)(y1 + 1), (unsigned short)bw, (unsigned short)(by + bh - y1 - 1)},
-		                   {(short)bx, (short)y0, (unsigned short)(x0 - bx), (unsigned short)(y1 - y0 + 1)},
-		                   {(short)(x1 + 1), (short)y0, (unsigned short)(bx + bw - x1 - 1), (unsigned short)(y1 - y0 + 1)}};
-		XRenderFillRectangles(ui_display(), PictOpOver, s->pic, &pale, r, 4);
+		dfillrender(s->pic, PictOpOver, &pale, bx, by, bw, y0 - by);   /* (logical, as the rest is drawn) */
+		dfillrender(s->pic, PictOpOver, &pale, bx, y1 + 1, bw, by + bh - y1 - 1);
+		dfillrender(s->pic, PictOpOver, &pale, bx, y0, x0 - bx, y1 - y0 + 1);
+		dfillrender(s->pic, PictOpOver, &pale, x1 + 1, y0, bx + bw - x1 - 1, y1 - y0 + 1);
 	}
 	dashed(s->pm, x0, y0, x1, y0);
 	dashed(s->pm, x0, y1, x1, y1);
@@ -389,6 +388,7 @@ static void preview_line(const char *line, void *arg)
 static void preview_done(int ok, const char *out, void *arg)
 {
 	(void)arg;
+	int cancelled = job && job_cancelled(job);   /* (stopped for another scanner: nothing went wrong) */
 	job = NULL;
 	kind = K_NONE;
 	if (quitting)
@@ -401,7 +401,7 @@ static void preview_done(int ok, const char *out, void *arg)
 		prev = img;
 		sel[0] = sel[1] = 0, sel[2] = sel[3] = 1;
 		ui_set_text(pstatus, _("Drag a frame round the part you want to scan."));
-	} else if (!strcmp(options_of, device.id)) {
+	} else if (!cancelled && !strcmp(options_of, device.id)) {
 		tool_error(out, err, sizeof err);
 		char t[700];
 		snprintf(t, sizeof t, "%s%s%s", _("The preview couldn't be made."), *err ? " " : "", err);

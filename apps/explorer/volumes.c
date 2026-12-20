@@ -72,10 +72,10 @@ int list_volumes(Entry **out)
 
 const Imager *imager_of(int i)
 {
-	const Imager *im;
-	int n = imaging_list(&im);
 	if (!in_computer || i < 0 || i >= nents || i >= MAX_VOLUMES || strncmp(vol_obj[i], "imaging:", 8) != 0)
 		return NULL;
+	const Imager *im;
+	int n = imaging_list(&im);
 	int k = atoi(vol_obj[i] + 8);
 	return k >= 0 && k < n && !strcmp(im[k].name, ents[i].name) ? &im[k] : NULL;
 }
