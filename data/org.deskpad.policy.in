@@ -76,6 +76,12 @@
     <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
     <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-xorg-helper</annotate>
   </action>
+  <action id="org.deskpad.xlog">
+    <description>Read the X server's log</description>
+    <message>Authentication is required to read the X server's log</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@LIBDIR@/deskpad-xlog-helper</annotate>
+  </action>
   <action id="org.deskpad.edid">
     <description>Change the modes a display reports (EDID override)</description>
     <message>Authentication is required to change the modes a display reports</message>

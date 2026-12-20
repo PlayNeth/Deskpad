@@ -1,0 +1,38 @@
+#!/bin/sh
+# deskpad-xlog-helper: the X server's log, when only root can read it (runs as root via pkexec):
+# Control Panel > Display > Advanced. A display manager starts X as root, and XLibre leaves its log
+# in /var/log for root alone.
+#
+#   read FILE    print FILE: /var/log/X<name>.<display>.log, a regular file (not a link) of
+#                root's; the first 64 MiB of it at most
+#
+# Nothing else is read, and nothing is written.
+set -eu
+case ${LC_ALL:-} in ?*) LANG=$LC_ALL; unset LC_ALL;; esac
+LC_COLLATE=C; export LANG LC_COLLATE
+
+die() { echo "deskpad-xlog-helper: $*" >&2; exit 1; }
+
+DIR=/var/log
+if [ "$(id -u)" != 0 ]; then   # test hook, ignored when running as root
+    DIR=${DESKPAD_XLOG_DIR:-$DIR}
+fi
+
+[ $# -eq 2 ] && [ "$1" = read ] || die "usage: read /var/log/X*.N.log"
+file=$2
+name=${file#"$DIR"/}
+[ "$name" != "$file" ] || die "not a log in $DIR: $file"
+case $name in
+    X*.log) ;;
+    *) die "not an X log: $file";;
+esac
+case $name in */*|*..*|*[!A-Za-z0-9._-]*) die "not an X log: $file";; esac
+num=${name%.log}
+num=${num##*.}
+case $num in ''|*[!0-9]*) die "not an X log: $file";; esac
+[ ${#name} -le 64 ] || die "not an X log: $file"
+[ -f "$file" ] && [ ! -L "$file" ] || die "no such log: $file"
+if [ "$(id -u)" = 0 ]; then
+    [ "$(stat -c %u "$file")" = 0 ] || die "not root's: $file"
+fi
+exec head -c 67108864 -- "$file"

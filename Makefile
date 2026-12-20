@@ -145,7 +145,7 @@ BIN = deskpad deskpadctl deskpad-control deskpad-explorer deskpad-volume deskpad
 HELPERS = deskpad-defrag-helper deskpad-firewall-helper deskpad-smart-helper deskpad-cleanup-helper deskpad-power-helper \
           deskpad-packages-helper deskpad-packages-sudo \
           deskpad-session deskpad-session-helper deskpad-locale-helper deskpad-user-helper deskpad-controller-hide \
-          deskpad-controller-helper deskpad-xorg-helper deskpad-edid-helper
+          deskpad-controller-helper deskpad-xorg-helper deskpad-xlog-helper deskpad-edid-helper
 DESKTOP = $(wildcard apps/*/deskpad-*.desktop daemons/*/deskpad-*.desktop)
 GAMES_LIBS = libdeskpad_gl.so libVkLayer_deskpad.so
 

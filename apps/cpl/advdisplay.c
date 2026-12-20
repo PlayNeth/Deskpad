@@ -8,7 +8,8 @@
  *   Color:     night light (deskpad.conf [night]; Deskpad does it: src/screen.c)
  *   X Server:  which X server runs, the modules it loaded, and its server-wide options (ServerFlags)
  * The X server's settings are saved through deskpad-xorg-helper (it asks for the password); X uses them the
- * next time it starts. (xserver.c reads the log, the manuals and the files.) */
+ * next time it starts. (xserver.c reads the log, the manuals and the files.) A log only root can read (X started
+ * by a display manager) is read through deskpad-xlog-helper, which asks for the password too. */
 #define _GNU_SOURCE
 #include "cpl.h"
 #include "xrandr.h"
@@ -25,6 +26,7 @@
 #define DESKPAD_LIBDIR "/usr/lib/deskpad"
 #endif
 #define HELPER DESKPAD_LIBDIR "/deskpad-xorg-helper"
+#define LOG_HELPER DESKPAD_LIBDIR "/deskpad-xlog-helper"
 
 static UiSheet *sheet;
 static XLog *xlog;
@@ -1009,16 +1011,45 @@ static void forget(UiWindow *uw)
 	drv_group = NULL;
 }
 
+static void build(void);
+static int reading;   /* (the log being read through its helper: the window comes when it's done) */
+
+/* the log, read as root (the password asked for): what X uses now can be shown after all */
+static void log_read(int code, const char *out, void *arg)
+{
+	(void)arg;
+	reading = 0;
+	if (!xlog)
+		return;
+	if (code == 0 && out && *out) {
+		xlog_parse(out, xlog);
+		have_log = 1, log_locked = 0;
+	}
+	build();
+}
+
 void advdisplay_open(void)
 {
 	if (sheet) {
 		XRaiseWindow(ui_display(), sheet->win->xwin);
 		return;
 	}
-	if (!(xlog = calloc(1, sizeof *xlog)))
+	if (reading || !(xlog = calloc(1, sizeof *xlog)))
 		return;
 	int lr = xlog_read(xlog);
 	have_log = lr == 0, log_locked = lr == -2;
+	if (log_locked && !strncmp(xlog->path, "/var/log/", 9)) {   /* (a display manager's X: root's log) */
+		char *argv[] = {"pkexec", LOG_HELPER, "read", xlog->path, NULL};
+		if (sys_run_bg_all(argv, 64u << 20, log_read, NULL) == 0) {
+			reading = 1;
+			return;
+		}
+	}
+	build();
+}
+
+static void build(void)
+{
 	xsettings_read(&set);
 	was = set;
 	xc_found = set.xcontrol;

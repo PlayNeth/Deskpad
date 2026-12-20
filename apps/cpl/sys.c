@@ -8,6 +8,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -347,6 +348,8 @@ typedef struct Job {
 	pid_t pid;
 	char out[2048];
 	size_t len;
+	char *all;          /* (sys_run_bg_all: the whole of its output, up to max) */
+	size_t alen, acap, max;
 	void (*done)(int code, const char *out, void *arg);
 	void *arg;
 } Job;
@@ -354,8 +357,26 @@ typedef struct Job {
 static void job_readable(void *p)
 {
 	Job *j = p;
-	char buf[512];
-	ssize_t r = read(j->fd, buf, sizeof buf);
+	char buf[8192];
+	ssize_t r = read(j->fd, buf, j->max ? sizeof buf : 512);
+	if (r > 0 && j->max) {
+		if (j->alen < j->max) {
+			size_t take = (size_t)r < j->max - j->alen ? (size_t)r : j->max - j->alen;
+			if (j->alen + take + 1 > j->acap) {   /* (doubled: a big log isn't copied over and over) */
+				size_t cap = j->acap ? j->acap : 65536;
+				while (cap < j->alen + take + 1)
+					cap *= 2;
+				char *g = realloc(j->all, cap);
+				if (!g)
+					return;
+				j->all = g, j->acap = cap;
+			}
+			memcpy(j->all + j->alen, buf, take);
+			j->alen += take;
+			j->all[j->alen] = 0;
+		}
+		return;
+	}
 	if (r > 0) {
 		for (ssize_t i = 0; i < r; i++) {   /* (the end of it kept: that's where errors are) */
 			if (j->len + 1 >= sizeof j->out) {
@@ -378,11 +399,13 @@ static void job_readable(void *p)
 	while (j->len && (j->out[j->len - 1] == '\n' || j->out[j->len - 1] == ' '))
 		j->out[--j->len] = 0;
 	if (j->done)
-		j->done(code, j->out, j->arg);
+		j->done(code, j->max ? (j->all ? j->all : "") : j->out, j->arg);
+	free(j->all);
 	free(j);
 }
 
-int sys_run_bg_input(char *const argv[], const char *input, void (*done)(int code, const char *out, void *arg), void *arg)
+static int run_bg(char *const argv[], const char *input, size_t max, void (*done)(int code, const char *out, void *arg),
+                  void *arg)
 {
 	Job *j = calloc(1, sizeof *j);
 	int fds[2], in[2] = {-1, -1};
@@ -404,7 +427,13 @@ int sys_run_bg_input(char *const argv[], const char *input, void (*done)(int cod
 			close(in[1]);
 		}
 		dup2(fds[1], 1);
-		dup2(fds[1], 2);
+		if (!max)
+			dup2(fds[1], 2);
+		else {   /* (its output alone: pkexec's own words aren't part of it) */
+			int nul = open("/dev/null", O_WRONLY);
+			if (nul >= 0)
+				dup2(nul, 2), close(nul);
+		}
 		close(fds[0]);
 		close(fds[1]);
 		execvp(argv[0], argv);
@@ -434,15 +463,33 @@ int sys_run_bg_input(char *const argv[], const char *input, void (*done)(int cod
 	fcntl(fds[0], F_SETFD, FD_CLOEXEC);
 	j->fd = fds[0];
 	j->pid = p;
+	j->max = max;
 	j->done = done;
 	j->arg = arg;
-	ui_watch(j->fd, job_readable, j);
+	if (ui_watch(j->fd, job_readable, j) < 0) {   /* (nothing would hear it end: not left running) */
+		kill(p, SIGTERM);
+		close(j->fd);
+		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
+			;
+		free(j);
+		return -1;
+	}
 	return 0;
+}
+
+int sys_run_bg_input(char *const argv[], const char *input, void (*done)(int code, const char *out, void *arg), void *arg)
+{
+	return run_bg(argv, input, 0, done, arg);
 }
 
 int sys_run_bg(char *const argv[], void (*done)(int code, const char *out, void *arg), void *arg)
 {
-	return sys_run_bg_input(argv, NULL, done, arg);
+	return run_bg(argv, NULL, 0, done, arg);
+}
+
+int sys_run_bg_all(char *const argv[], size_t max, void (*done)(int code, const char *out, void *arg), void *arg)
+{
+	return run_bg(argv, NULL, max ? max : 1, done, arg);
 }
 
 void sys_capture_argv(char *const argv[], char *out, size_t n)

@@ -80,6 +80,8 @@ int sys_write_file(const char *path, const char *text);
 /* a command in the background (pkexec and its password dialog: the windows stay alive); done(its exit code,
    what it printed (the end of it), arg) when it ends; -1 when it couldn't be started (done isn't called) */
 int sys_run_bg(char *const argv[], void (*done)(int code, const char *out, void *arg), void *arg);
+/* the same, done given all it printed on its standard output (up to max bytes; its errors aren't kept) */
+int sys_run_bg_all(char *const argv[], size_t max, void (*done)(int code, const char *out, void *arg), void *arg);
 /* the same, with input on its standard input (a password: never on the command line) */
 int sys_run_bg_input(char *const argv[], const char *input, void (*done)(int code, const char *out, void *arg), void *arg);
 const char *logind_can(const char *what);    /* "Suspend", "Hibernate"...: yes, no, challenge or na */
