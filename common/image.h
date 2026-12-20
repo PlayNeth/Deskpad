@@ -3,8 +3,8 @@
  *
  * A wallpaper can come in more than one shape: beside "Name.jpg", "Name (4x3).jpg" (any "(WxH)", in any of the
  * picture types) laid out for screens of that shape. The settings name only the picture itself; each monitor gets
- * the one nearest its own shape (Deskpad's own pictures ship a 16:9 and a 4:3 one), and lists of pictures leave
- * the others out. */
+ * the one nearest its own shape, and lists of pictures leave the others out. (Deskpad's own pictures ship one shape,
+ * laid out so that Fill's crop to any screen keeps what matters; this is for anyone who wants more.) */
 #ifndef DESKPAD_IMAGE_H
 #define DESKPAD_IMAGE_H
 

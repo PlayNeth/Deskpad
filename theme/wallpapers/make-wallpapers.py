@@ -5,9 +5,9 @@ theme/wallpapers/deskpad; this script makes them again, the same every time.
 The wallpapers are 1920 x 1080 JPEGs in the spirit of the turn of the century's desktops. Azure, Ripples and Waves
 are drawn here; the five landscapes (Aurora, Dunes, Morning Lake, Nebula, Rolling Hills) are pictures, not drawn
 here (see deskpad/CREDITS), and this script leaves them be.
-Deskpad's own (Geometry, its default, Ruled page and Notepad in soft focus) come in two shapes: "Name.jpg" for wide
-screens and "Name (4x3).jpg" (1600 x 1200) for 4:3 ones, which Deskpad picks by the monitor's shape. Those need
-cairocffi too, and Liberation Sans Bold for the name.
+Deskpad's own (Geometry, its default, Ruled page and Notepad in soft focus) are laid out so that Fill, cropping them
+to any screen's shape (5:4 to 21:9), keeps what matters: their name and their shapes stay inside the middle 1350 x
+810. Those need cairocffi too, and Liberation Sans Bold for the name.
 The tiles are small seamless PNGs, as Windows 2000's tiled bitmaps were: textures that repeat across the screen
 without a seam (their noise is periodic, their cells wrap round)."""
 import os
@@ -354,15 +354,16 @@ def stucco():
     return base * shade[..., None]
 
 
-# ---------- Deskpad's own pictures (3.0): drawn from their designs, at 16:9 and at 4:3 ----------
+# ---------- Deskpad's own pictures (3.0): drawn from their designs ----------
 #
-# Each is laid out in a frame 1080 units high: 1920 wide for wide screens, 1440 for 4:3 ones (the design's own
-# coordinates, which move things about a little for the narrower frame rather than cutting them off), then drawn at
-# the file's size. "Name.jpg" is the 16:9 one; "Name (4x3).jpg" beside it is the one Deskpad picks for a monitor
-# nearer 4:3 (Display Properties lists only the first). Shapes are drawn by cairo (antialiased); blurs, shadows
-# and the soft focus are numpy's.
+# Each is laid out in a frame 1920 x 1080 units (the design's own coordinates), then drawn at the file's size.
+# Fill crops it to the screen's shape: a 5:4 screen sees the middle 1350 of its width, 4:3 the middle 1440, 16:10
+# the middle 1728, and a 21:9 one the middle 810 of its height. So what matters (the name, the pad, the squares)
+# stays inside x 285..1635, y 135..945; what's past that is only background running on. Shapes are drawn by
+# cairo (antialiased); blurs, shadows and the soft focus are numpy's.
 
-WIDE, SQUARE = (1920, 1080, 1920), (1600, 1200, 1440)   # (the file's size, the frame's width)
+WIDE = (1920, 1080, 1920)   # (the file's size, the frame's width)
+SAFE_RIGHT, SAFE_BOTTOM = 330, 190   # (the name's room from the frame's corner: inside the safe area, a margin over)
 FONT_BOLD = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"   # (the design's Tahoma, metrically)
 
 
@@ -468,9 +469,9 @@ def logo_layer(c, x, y, k):
 
 
 def brand(img, fw, s):
-    """the mark and "Deskpad" at the bottom right, as the designs place them: right 190, bottom 150 (frame units),
-    the mark 80 x 96 with a soft shadow, a gap of 20, then the name, 72 bold, letters 2 closer, with its own
-    shadow"""
+    """the mark and "Deskpad" at the bottom right, inside what every screen's shape keeps: SAFE_RIGHT and
+    SAFE_BOTTOM from the corner (frame units), the mark 80 x 96 with a soft shadow, a gap of 20, then the name, 72
+    bold, letters 2 closer, with its own shadow"""
     from PIL import ImageDraw, ImageFont
     h, w = img.shape[:2]
     size, spacing = 72 * s, -2 * s
@@ -478,8 +479,8 @@ def brand(img, fw, s):
     text = "Deskpad"
     advance = [font.getlength(text[:i]) + i * spacing for i in range(len(text) + 1)]
     tw = advance[-1] / s                               # (frame units, the last letter's spacing included, as CSS)
-    left = fw - 190 - (80 + 20 + tw)
-    top = 1080 - 150 - 96
+    left = fw - SAFE_RIGHT - (80 + 20 + tw)
+    top = 1080 - SAFE_BOTTOM - 96
     # the mark: whole pixels where its units are (so it's crisp at 1920 x 1080), with drop-shadow(2px 3px 3px)
     mx, my = round((left - 8) * s) / s, round(top * s) / s
     c = Cairo(w, h)
@@ -530,17 +531,13 @@ def ruled(size):
     for i in range(9):
         c.gradient_rect(x0, 150 + 100 * i, x1 - x0, 6, x0, 0, x1, 0,
                         [(0, "#a6caf0", 0), (0.25, "#a6caf0", 0.32), (0.8, "#a6caf0", 0.32), (1, "#a6caf0", 0)])
-    mx = 560 - (1920 - fw) / 2              # (the margin: the 4:3 frame is the 16:9 one's middle)
+    mx = 560                                # (the margin)
     red = [(0, "#e0564a", 0), (0.2, "#e0564a", 0.75), (0.85, "#e0564a", 0.75), (1, "#e0564a", 0)]
     c.gradient_rect(mx, -200, 10, 1480, 0, -200, 0, 1280, red)
     c.gradient_rect(mx + 15, -200, 3, 1480, 0, -200, 0, 1280, [(p, col, a * 0.6) for p, col, a in red])
     cr.restore()
-    if fw == 1920:
-        c.rect(1120, 430, 420, 300, "#2a5684", 0.7)
-        c.frame(1011, 331, 418, 308, 18, "#a6caf0", 0.6)
-    else:   # (the 4:3 design: its squares moved in; its page seen through a narrower window)
-        c.rect(970 - 240, 360, 420, 300, "#2a5684", 0.7)
-        c.frame(861 - 240, 261, 418, 308, 18, "#a6caf0", 0.6)
+    c.rect(1120, 430, 420, 300, "#2a5684", 0.7)
+    c.frame(1011, 331, 418, 308, 18, "#a6caf0", 0.6)
     img = over_pm(img, c.layer())
     return dither(brand(img, fw, s), 9)
 
@@ -548,31 +545,26 @@ def ruled(size):
 def geometry(size):
     """Geometry: flat boxes on the desktop's blue, as Windows 2000's own pictures had them, a yellow pad among them"""
     w, h, fw = size
-    wide = fw == 1920
     img = np.zeros((h, w, 3)) + hexc("#3a6ea5")
     c = Cairo(w, h)
-    # (each box where its design puts it: (16:9 x, 4:3 x), y, ...)
-    X = (lambda a, b: a if wide else b)
-    c.rect(X(330, 120), 120, 420, 150, "#4f83bb")
-    c.frame(X(990, 760), 175, 300, 300, 22, "#8fb4e0", 0.7)
-    px = X(1090, 860)   # (the pad: yellow, its sheet paler, a red margin and four rules)
+    # (each box where its design puts it; cropped to 4:3, the pad sits where the old 4:3 design had it)
+    c.rect(330, 120, 420, 150, "#4f83bb")
+    c.frame(990, 175, 300, 300, 22, "#8fb4e0", 0.7)
+    px = 1090   # (the pad: yellow, its sheet paler, a red margin and four rules)
     c.rect(px, 270, 360, 360, "#f2d36e")
     c.rect(px + 46, 316, 268, 268, "#f8e5a6")
     c.rect(px + 46, 316, 6, 268, "#d8574a")
     for i in range(4):
         c.rect(px + 70, 370 + 50 * i, 220, 5, "#a7bde6")
-    rw = X(400, 260)    # (a red bar fading out to the right)
-    c.gradient_rect(X(1520, 1180), 205, rw, 96, X(1520, 1180), 0, X(1520, 1180) + rw, 0,
+    rw = 400    # (a red bar fading out to the right)
+    c.gradient_rect(1520, 205, rw, 96, 1520, 0, 1520 + rw, 0,
                     [(0, "#d8574a", 1), (0.55, "#d8574a", 1), (1, "#d8574a", 0)])
-    c.rect(X(380, 150), 700, 470, 140, "#4f83bb")
-    lw = X(640, 480)    # (a pale bar coming in from the left)
+    c.rect(380, 700, 470, 140, "#4f83bb")
+    lw = 640    # (a pale bar coming in from the left)
     c.gradient_rect(0, 800, lw, 130, 0, 0, lw, 0, [(0, "#a6caf0", 0), (0.4, "#a6caf0", 1), (1, "#a6caf0", 1)])
-    c.rect(X(560, 350), 760, 420, 110, "#2f5d93", 0.75)
-    if wide:
-        c.rect(1500, 590, 290, 320, "#2f5d93", 0.65)
-    else:
-        c.rect(1130, 660, 290, 280, "#2f5d93", 0.65)
-    c.frame(X(1330, 1000), 740, 330, 230, 22, "#8fb4e0", 0.7)
+    c.rect(560, 760, 420, 110, "#2f5d93", 0.75)
+    c.rect(1500, 590, 290, 320, "#2f5d93", 0.65)
+    c.frame(1330, 740, 330, 230, 22, "#8fb4e0", 0.7)
     return over_pm(img, c.layer())
 
 
@@ -682,17 +674,16 @@ def notepad(size):
     Deskpad's mark and name sharp in front of it"""
     w, h, fw = size
     s = h / 1080
-    wide = fw == 1920
     img = css_gradient(w, h, fw, 160, [(0, "#2f5fb3"), (0.35, "#2a56a6"), (0.7, "#3b6fc2"), (1, "#6f9de0")])
     # (a pale light at the bottom left: an ellipse blurred 40, worked out past the edges so they don't darken it)
     m = int(160 * s)
     y, x = np.mgrid[-m:h + m, -m:w + m].astype(float)
     x, y = (x + 0.5) / s, (y + 0.5) / s
-    cx = 260 if wide else 20
+    cx = 260
     ell = ((((x - cx) / 620) ** 2 + ((y - 980) / 300) ** 2) <= 1).astype(float)
     img = over(img, hexc("#cfe0ff"), blur(ell, 40 * s)[m:m + h, m:m + w] * 0.55)
     m = int(30 * s)   # (and the pad worked out past the edges too, for its blur of 9)
-    pad = pad_layer(w + 2 * m, h + 2 * m, s, (-60 if wide else -200) + m / s, -330 + m / s)
+    pad = pad_layer(w + 2 * m, h + 2 * m, s, -60 + m / s, -330 + m / s)
     img = over_pm(img, blur(pad, 9 * s)[m:m + h, m:m + w])
     return dither(brand(img, fw, s), 10)
 
@@ -704,7 +695,6 @@ def main():
         print(name)
     for name, f in [("Ruled page", ruled), ("Geometry", geometry), ("Notepad in soft focus", notepad)]:
         save_jpg_sharp(f(WIDE), name)
-        save_jpg_sharp(f(SQUARE), name + " (4x3)")
         print(name)
     for name, f in [("Sandstone", sandstone), ("Linen", linen), ("Blue Weave", weave), ("Pebbles", pebbles),
                     ("Bubbles", bubbles), ("Marble", marble), ("Parquet", parquet), ("Stucco", stucco)]:
