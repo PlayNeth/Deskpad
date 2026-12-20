@@ -62,6 +62,7 @@ void pkgdb_yay_cache_dir(char *out, size_t n);
    tray icon's check serves the window opened after it, and the window's the tray's: saved, and read back (1; the
    two texts malloc'd) while it's still good: recent, and no package installed or removed since */
 void pkgdb_updates_save(const char *repo, const char *aur);
+void pkgdb_updates_path(char *out, size_t n);   /* (the file the last check is kept in: the tray watches it) */
 int pkgdb_updates_load(char **repo, char **aur, time_t *when);
 long long pkgdb_dir_size(const char *dir);        /* total bytes in dir, recursively (-1 if missing) */
 int pkgdb_vercmp(const char *a, const char *b);   /* two versions, as pacman orders them (alpm_pkg_vercmp) */

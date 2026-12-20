@@ -11,10 +11,13 @@
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
 #include <errno.h>
+#include <limits.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/inotify.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -124,6 +127,18 @@ static void dock_icon(void)
 	XFlush(dpy);
 }
 
+static void status_text(char *t, size_t n)
+{
+	if (tjob)
+		snprintf(t, n, "%s", _("Checking for updates..."));
+	else if (nupdates > 0)
+		snprintf(t, n, P_("%d update available", "%d updates available", nupdates), nupdates);
+	else if (last_check > 0)
+		snprintf(t, n, "%s", _("Your computer is up to date."));
+	else
+		snprintf(t, n, "%s", _("Updates"));
+}
+
 static void sync_icon(void)
 {
 	int want = tray_mode == TRAY_ALWAYS || (tray_mode == TRAY_ON_UPDATES && nupdates > 0 && !hidden_by_user);
@@ -137,13 +152,17 @@ static void sync_icon(void)
 		XChangeProperty(dpy, tray_win, a_xembed_info, a_xembed_info, 32, PropModeReplace, (unsigned char *)info, 2);
 		XClassHint ch = {"deskpad-updates", "Deskpad"};
 		XSetClassHint(dpy, tray_win, &ch);
-		XStoreName(dpy, tray_win, _("Updates"));
 		dock_icon();
 	} else if (!want && tray_win) {
 		tip_hide();
 		XDestroyWindow(dpy, tray_win);
 		tray_win = None;
 		surface_free(&buf);
+	}
+	if (tray_win) {   /* (its name says what the tip would: for screen readers and the like) */
+		char t[128];
+		status_text(t, sizeof t);
+		XStoreName(dpy, tray_win, t);
 	}
 	draw_icon();
 }
@@ -200,14 +219,7 @@ static void tip_show(void *arg)
 	if (!tray_win || hide_after_tip)
 		return;
 	char t[128];
-	if (tjob)
-		snprintf(t, sizeof t, "%s", _("Checking for updates..."));
-	else if (nupdates > 0)
-		snprintf(t, sizeof t, P_("%d update available", "%d updates available", nupdates), nupdates);
-	else if (last_check > 0)
-		snprintf(t, sizeof t, "%s", _("Your computer is up to date."));
-	else
-		snprintf(t, sizeof t, "%s", _("Updates"));
+	status_text(t, sizeof t);
 	tip_show_text(t, 6000);
 }
 
@@ -222,6 +234,15 @@ static void save_last_check(time_t when)
 }
 
 static char *repo_text;   /* (what the repositories' check said, kept until the AUR's is in) */
+static char *aur_text;    /* (and the AUR's: both kept, to be narrowed when packages are installed) */
+static time_t check_started;
+static void recount(void *arg);
+
+static time_t local_db_time(void)
+{
+	struct stat st;
+	return stat("/var/lib/pacman/local", &st) == 0 ? st.st_mtime : 0;
+}
 
 static void aur_done(int ok, const char *out, void *arg)
 {
@@ -250,6 +271,10 @@ static void aur_done(int ok, const char *out, void *arg)
 		return;
 	}
 	pkgdb_updates_save(repo_text ? repo_text : "", out);   /* (the window, opened soon, needn't check again) */
+	free(aur_text);
+	aur_text = strdup(out ? out : "");
+	if (local_db_time() >= check_started)   /* (something was installed while it checked: narrowed to what's left) */
+		ui_timer(100, recount, NULL);
 	pkgdb_parse_updates(out, &tnext, "aur");
 	pkgs_free(&tpkgs);
 	tpkgs = tnext;
@@ -311,6 +336,7 @@ static void start_check(void)
 {
 	if (tjob)
 		return;
+	check_started = time(NULL);
 	if (!pkgdb_has("pacman")) {
 		if (manual_check && tray_win)
 			tip_show_text(_("Couldn't check for updates."), 5000);
@@ -331,6 +357,122 @@ static void start_check(void)
 		if (manual_check && tray_win)
 			tip_show_text(_("Couldn't check for updates."), 5000);
 		manual_check = 0;
+	}
+}
+
+/* ---------- kept in step: with the window's checks, and with what gets installed, from anywhere ---------- */
+
+/* a check's answer, only the lines whose package is still at the version it was checked at (pacman keeps each
+   installed package in local/NAME-VERSION: there, the update hasn't been made) */
+static char *still_pending(const char *text)
+{
+	size_t n = text ? strlen(text) : 0, o = 0;
+	char *out = malloc(n + 2);
+	if (!out)
+		return NULL;
+	for (const char *ln = text ? text : ""; *ln;) {
+		const char *nl = strchr(ln, '\n');
+		size_t len = nl ? (size_t)(nl - ln) : strlen(ln);
+		char line[512], name[128], from[96], arrow[8], to[96], dir[400];
+		struct stat st;
+		snprintf(line, sizeof line, "%.*s", (int)(len < sizeof line ? len : sizeof line - 1), ln);
+		if (sscanf(line, "%127s %95s %7s %95s", name, from, arrow, to) == 4 && !strcmp(arrow, "->") &&
+		    !strchr(name, '/') && !strchr(from, '/')) {
+			snprintf(dir, sizeof dir, "/var/lib/pacman/local/%s-%s", name, from);
+			if (stat(dir, &st) == 0 && S_ISDIR(st.st_mode)) {
+				memcpy(out + o, ln, len);
+				o += len;
+				out[o++] = '\n';
+			}
+		}
+		ln += len + (nl != NULL);
+	}
+	out[o] = 0;
+	return out;
+}
+
+static void adopt(char *repo, char *aur)   /* (takes them) */
+{
+	free(repo_text), free(aur_text);
+	repo_text = repo, aur_text = aur;
+	pkgs_free(&tpkgs);
+	pkgdb_parse_updates(repo_text, &tpkgs, "");
+	pkgdb_parse_updates(aur_text, &tpkgs, "aur");
+	int prev = nupdates;
+	nupdates = tpkgs.n;
+	if (nupdates > prev)
+		hidden_by_user = 0;
+	if (nupdates != prev)
+		hide_after_tip = 0;
+	sync_icon();
+}
+
+/* packages installed (by the window, a terminal, anything): those updates no longer counted, with no new check */
+static void recount(void *arg)
+{
+	(void)arg;
+	if (!repo_text && !aur_text)
+		return;
+	char *r = still_pending(repo_text), *a = still_pending(aur_text);
+	if (!r || !a) {
+		free(r), free(a);
+		return;
+	}
+	adopt(r, a);
+}
+
+/* a check the window made (or this one): its answer taken, as long as nothing was installed since */
+static void cache_changed(void *arg)
+{
+	(void)arg;
+	char *r, *a;
+	time_t when;
+	if (!pkgdb_updates_load(&r, &a, &when))
+		return;
+	adopt(r, a);
+	if (when > last_check) {
+		last_check = when;
+		save_last_check(last_check);
+	}
+}
+
+static int ino_fd = -1, wd_cache = -1, wd_pacman = -1;
+
+static void ino_ready(void *arg)
+{
+	(void)arg;
+	char buf[4096] __attribute__((aligned(__alignof__(struct inotify_event))));
+	ssize_t n;
+	while ((n = read(ino_fd, buf, sizeof buf)) > 0)
+		for (char *p = buf; p < buf + n;) {
+			const struct inotify_event *ev = (const struct inotify_event *)p;
+			const char *name = ev->len ? ev->name : "";
+			if (ev->wd == wd_cache && !strcmp(name, "updates-check")) {
+				ui_timer_cancel(cache_changed, NULL);
+				ui_timer(300, cache_changed, NULL);
+			} else if (ev->wd == wd_pacman && !strcmp(name, "db.lck")) {   /* (its lock gone: a transaction ended) */
+				ui_timer_cancel(recount, NULL);
+				ui_timer(1500, recount, NULL);
+			}
+			p += sizeof *ev + ev->len;
+		}
+}
+
+static void watch_start(void)
+{
+	char path[PATH_MAX + 32];
+	pkgdb_updates_path(path, sizeof path);   /* (makes its folder too) */
+	char *slash = strrchr(path, '/');
+	if (!slash)
+		return;
+	*slash = 0;
+	if ((ino_fd = inotify_init1(IN_NONBLOCK | IN_CLOEXEC)) < 0)
+		return;
+	wd_cache = inotify_add_watch(ino_fd, path, IN_MOVED_TO | IN_CLOSE_WRITE);
+	wd_pacman = inotify_add_watch(ino_fd, "/var/lib/pacman", IN_DELETE);
+	if ((wd_cache < 0 && wd_pacman < 0) || ui_watch(ino_fd, ino_ready, NULL) < 0) {
+		close(ino_fd);
+		ino_fd = -1;
 	}
 }
 
@@ -382,10 +524,13 @@ static int hook(XEvent *e)
 		long code = e->xclient.data.l[0];
 		if (code == 0)   /* (setting turned off) */
 			ui_quit();
-		else if (code == 1) {   /* (re-check after updates installed) */
+		else if (code == 1) {   /* (updates installed by the window: those no longer counted; its own check follows,
+			                           and its answer is taken from the file it keeps it in, not checked a second time
+			                           alongside it, where one of the two would find pacman's database locked) */
 			hidden_by_user = 0;
 			hide_after_tip = 0;
-			start_check();
+			ui_timer_cancel(recount, NULL);
+			ui_timer(300, recount, NULL);
 		} else if (code == 2) {   /* (tray mode changed in settings) */
 			tray_mode = load_tray_mode();
 			if (tray_mode == TRAY_HIDE) {
@@ -542,6 +687,8 @@ int tray_main(void)
 	owner = ui_window("deskpad-updates", 1, 1, 1);
 	ui_event_hook(hook);
 	sync_icon();   /* (permanent mode docks immediately at session start) */
+	watch_start();
+	cache_changed(NULL);   /* (a check the window made a moment ago: shown at once) */
 
 	const char *now = getenv("DESKPAD_TRAY_NOW");
 	int delay_ms = now && !strcmp(now, "1") ? 100 : 60000;
@@ -550,6 +697,11 @@ int tray_main(void)
 
 	if (tjob)
 		job_cancel(tjob);
+	if (ino_fd >= 0) {
+		ui_unwatch(ino_fd);
+		close(ino_fd);
+	}
+	free(repo_text), free(aur_text);
 	pkgs_free(&tnext);
 	pkgs_free(&tpkgs);
 	tip_hide();

@@ -684,6 +684,8 @@ static void updates_file(char *out, size_t n)
 	snprintf(out, n, "%s/updates-check", dir);
 }
 
+void pkgdb_updates_path(char *out, size_t n) { updates_file(out, n); }
+
 #define AUR_MARK "\n== aur ==\n"
 
 void pkgdb_updates_save(const char *repo, const char *aur)
