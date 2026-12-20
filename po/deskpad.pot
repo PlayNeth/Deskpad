@@ -164,6 +164,9 @@ msgstr ""
 msgid "Open File Location"
 msgstr ""
 
+#: src/taskbar_menus.c:419
+msgid "Change My Picture..."
+msgstr ""
 
 #: src/taskbar_menus.c:442
 msgid "Show the Desktop"

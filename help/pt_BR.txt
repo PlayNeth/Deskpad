@@ -30,6 +30,7 @@ O botão Iniciar, na ponta da barra de tarefas, abre o menu Iniciar. A tecla Win
 - Executar inicia um programa pelo nome, ou abre uma pasta ou um arquivo pelo caminho.
 - Desligar desliga o computador, reinicia ou o coloca em suspensão.
 Digitar com o menu aberto pesquisa os programas e o Painel de Controle.
+Clique com o botão direito em um item para ver mais opções: as Propriedades de Meu computador abrem as Propriedades do Sistema, as de uma pasta abrem as propriedades dela, e um programa pode ser fixado ou enviado para a área de trabalho.
 > taskbar
 > run
 > shutdown

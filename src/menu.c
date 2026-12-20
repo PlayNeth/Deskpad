@@ -829,8 +829,8 @@ int menu_handle(XEvent *e)
 		if (k >= 0) {
 			int i = item_at(&lv[k], x - lv[k].x, y - lv[k].y);
 			if (i >= 0 && e->xbutton.button == Button3) {
-				if (!context || !lv[k].items[i].data)
-					return 1;   /* (nothing to offer for folders and the like: a right-click does nothing) */
+				if (!context || (!lv[k].items[i].data && !lv[k].items[i].ctx))
+					return 1;   /* (nothing to offer for All Programs' folders and the like: a right-click does nothing) */
 				/* a right-click on an item: its owner's context menu (Windows opened it on top; this one
 				 * replaces the Start menu) */
 				MenuItem it = lv[k].items[i];

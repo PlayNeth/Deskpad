@@ -326,6 +326,9 @@ typedef struct MenuItem {
 	 * pressed on it), this runs and the menu stays open. It's for the owner to gray the row (disabled) */
 	void (*close)(const struct MenuItem *it);
 	int pin;                         /* (with close: a pin there instead of the X; 1 shown when lit, 2 always: pinned) */
+	/* a right-click's menu for a place, by the Start menu's owner: "computer", "dir:<path>", "file:<path>", "user"
+	   (NULL: an app's, by its data, or none) */
+	const char *ctx;
 } MenuItem;
 /* frequent.c: the programs used most (desktop file ids), counted as each starts */
 void frequent_count(const char *id);

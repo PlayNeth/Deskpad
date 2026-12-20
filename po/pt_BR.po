@@ -14917,3 +14917,6 @@ msgstr "Quais processadores podem executar \"%s\"?"
 
 msgid "Which processors this process runs on can't be read."
 msgstr "Não é possível ler em quais processadores este processo é executado."
+
+msgid "Change My Picture..."
+msgstr "Alterar minha imagem..."

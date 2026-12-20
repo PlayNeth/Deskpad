@@ -383,9 +383,49 @@ void tb_draw_groups(Pixmap pm, int x, int limit, int by)
 	}
 }
 
+/* the Start menu's places, right-clicked: Open, and their Properties, as Windows had them (My Computer's: System
+   Properties) */
+static void place_context(const MenuItem *it, int x, int y)
+{
+	static MenuItem items[5];
+	static char open[8600], props[8600], where[8600];
+	char q[4200], dq[4200];
+	const char *c = it->ctx;
+	int n = 0;
+	snprintf(open, sizeof open, "%s", it->command ? it->command : "");
+	items[n++] = (MenuItem){.label = _("Open"), .command = open, .action = it->command ? NULL : it->action, .bold = 1};
+	if (!strcmp(c, "computer")) {
+		items[n++] = (MenuItem){.separator = 1};
+		items[n++] = (MenuItem){.label = _("Properties"), .command = "exec deskpad-control system"};
+	} else if (!strncmp(c, "dir:", 4) || !strncmp(c, "file:", 5)) {
+		const char *path = strchr(c, ':') + 1;
+		shell_quote(q, sizeof q, path);
+		if (c[0] == 'f') {   /* (a document: where it is, too) */
+			char dir[4096];
+			snprintf(dir, sizeof dir, "%s", path);
+			char *sl = strrchr(dir, '/');
+			if (sl)
+				*(sl == dir ? sl + 1 : sl) = 0;
+			shell_quote(dq, sizeof dq, dir);
+			snprintf(where, sizeof where,
+			         "if command -v deskpad-explorer >/dev/null; then exec deskpad-explorer %s; else exec xdg-open %s; fi", dq,
+			         dq);
+			items[n++] = (MenuItem){.label = _("Open File Location"), .command = where};
+		}
+		snprintf(props, sizeof props, "exec deskpad-explorer --properties %s", q);
+		items[n++] = (MenuItem){.separator = 1};
+		items[n++] = (MenuItem){.label = _("Properties"), .command = props};
+	} else if (!strcmp(c, "user")) {
+		items[0].label = _("Change My Picture...");   /* (as Windows XP's picture did) */
+	}
+	menu_popup(items, n, x, y);
+}
+
 void tb_menu_context(const MenuItem *it, int x, int y)   /* (from the Start menu's items) */
 {
-	if (it->data && it->command)   /* (apps carry their desktop id; folders and the rest don't) */
+	if (it->ctx)
+		place_context(it, x, y);
+	else if (it->data && it->command)   /* (apps carry their desktop id; folders and the rest don't) */
 		tb_app_context(it->data, it->command, x, y);
 }
 
@@ -411,7 +451,7 @@ void tb_bar_menu(int x, int y)
 
 #define MAX_RECENT 15
 static MenuItem doc_items[MAX_RECENT + 3];
-static char doc_label[MAX_RECENT][128], doc_cmd[MAX_RECENT + 1][8600];
+static char doc_label[MAX_RECENT][128], doc_cmd[MAX_RECENT + 1][8600], doc_ctx[MAX_RECENT + 1][4200];
 
 /* Documents: My Documents, then what was opened lately (recently-used.xbel, newest first) */
 static int build_documents(void)
@@ -422,8 +462,9 @@ static int build_documents(void)
 	snprintf(doc_cmd[MAX_RECENT], sizeof doc_cmd[0],
 	         "if command -v deskpad-explorer >/dev/null; then exec deskpad-explorer %s; else exec xdg-open %s; fi", q, q);
 	int n = 0;
+	snprintf(doc_ctx[MAX_RECENT], sizeof doc_ctx[0], "dir:%.4190s", docs);
 	doc_items[n++] = (MenuItem){.label = _("My Documents"), .command = doc_cmd[MAX_RECENT], .icon = MENU_ICON_FOLDER,
-	                            .icon_name = "folder-documents"};
+	                            .icon_name = "folder-documents", .ctx = doc_ctx[MAX_RECENT]};
 	Recent found[MAX_RECENT];
 	int nf = recent_list(found, MAX_RECENT);
 	if (nf)
@@ -433,8 +474,9 @@ static int build_documents(void)
 		snprintf(doc_label[i], sizeof doc_label[i], "%.120s", base ? base + 1 : found[i].path);
 		shell_quote(q, sizeof q, found[i].path);
 		snprintf(doc_cmd[i], sizeof doc_cmd[i], "exec xdg-open %s", q);
+		snprintf(doc_ctx[i], sizeof doc_ctx[i], "file:%.4190s", found[i].path);
 		doc_items[n++] = (MenuItem){.label = doc_label[i], .command = doc_cmd[i], .icon = MENU_ICON_APP,
-		                            .icon_name = "text-x-generic"};
+		                            .icon_name = "text-x-generic", .ctx = doc_ctx[i]};
 	}
 	return n;
 }
@@ -606,7 +648,7 @@ void taskbar_start_menu(void)
 	}
 	static MenuItem items[32];
 	static char logoff_label[160], user_label[160], browser_id[256], freq_ids[6][128];
-	static char pic_cmd[8600], music_cmd[8600];
+	static char pic_cmd[8600], music_cmd[8600], pic_ctx[2100], music_ctx[2100], docs_ctx[2100], home_ctx[2100];
 	const char *user = getenv("USER");
 	if (!user || !*user) {
 		struct passwd *pw = getpwuid(getuid());
@@ -627,8 +669,14 @@ void taskbar_start_menu(void)
 	char dir[2048];
 	config_user_dir("PICTURES", "Pictures", dir, sizeof dir);
 	open_cmd(pic_cmd, sizeof pic_cmd, dir);
+	snprintf(pic_ctx, sizeof pic_ctx, "dir:%s", dir);
 	config_user_dir("MUSIC", "Music", dir, sizeof dir);
 	open_cmd(music_cmd, sizeof music_cmd, dir);
+	snprintf(music_ctx, sizeof music_ctx, "dir:%s", dir);
+	config_user_dir("DOCUMENTS", "Documents", dir, sizeof dir);
+	snprintf(docs_ctx, sizeof docs_ctx, "dir:%s", dir);
+	const char *home = getenv("HOME");
+	snprintf(home_ctx, sizeof home_ctx, "dir:%s", home && *home ? home : "/");
 	/* the left column: the browser and Files, the programs used most, All Programs at its foot; the right one:
 	 * the places, then Settings, Printers, Help, Run; along the bottom the user, Log Off and Shut Down (Windows
 	 * XP's layout, in Windows 2000's grey) */
@@ -643,7 +691,7 @@ void taskbar_start_menu(void)
 	else
 		browser_id[0] = 0;
 	items[n++] = (MenuItem){.label = _("Files"), .command = "if command -v deskpad-explorer >/dev/null; then exec deskpad-explorer; else exec xdg-open \"$HOME\"; fi",
-	                        .icon = MENU_ICON_FOLDER, .icon_name = "system-file-manager", .bold = 1};
+	                        .icon = MENU_ICON_FOLDER, .icon_name = "system-file-manager", .bold = 1, .ctx = home_ctx};
 	items[n++] = (MenuItem){.separator = 1};
 	/* the programs used most (as they start: frequent.c), else Deskpad's own to begin with */
 	char got[16][128];
@@ -667,13 +715,13 @@ void taskbar_start_menu(void)
 	items[n++] = (MenuItem){.label = _("All Programs"), .sub = prog, .nsub = nprog, .disabled = !nprog,
 	                        .icon = MENU_ICON_FOLDER, .bold = 1};
 	items[n++] = (MenuItem){.label = _("Documents"), .sub = doc_items, .nsub = ndocs, .icon = MENU_ICON_FOLDER,
-	                        .icon_name = "folder-documents", .column = 1};
+	                        .icon_name = "folder-documents", .column = 1, .command = doc_cmd[MAX_RECENT], .ctx = docs_ctx};
 	items[n++] = (MenuItem){.label = _("Pictures"), .command = pic_cmd, .icon = MENU_ICON_FOLDER,
-	                        .icon_name = "folder-pictures", .column = 1};
+	                        .icon_name = "folder-pictures", .column = 1, .ctx = pic_ctx};
 	items[n++] = (MenuItem){.label = _("Music"), .command = music_cmd, .icon = MENU_ICON_FOLDER,
-	                        .icon_name = "folder-music", .column = 1};
+	                        .icon_name = "folder-music", .column = 1, .ctx = music_ctx};
 	items[n++] = (MenuItem){.label = _("My Computer"), .command = "if command -v deskpad-explorer >/dev/null; then exec deskpad-explorer computer:///; else exec xdg-open /; fi",
-	                        .icon = MENU_ICON_APP, .icon_name = "computer", .column = 1};
+	                        .icon = MENU_ICON_APP, .icon_name = "computer", .column = 1, .ctx = "computer"};
 	items[n++] = (MenuItem){.separator = 1, .column = 1};
 	items[n++] = (MenuItem){.label = _("Settings"), .sub = settings_items, .nsub = 3, .icon = MENU_ICON_FOLDER,
 	                        .icon_name = "preferences-system", .column = 1};
@@ -684,7 +732,8 @@ void taskbar_start_menu(void)
 	if (settings.show_run)
 		items[n++] = (MenuItem){.label = _("Run..."), .action = tb_open_run, .icon = MENU_ICON_APP, .icon_name = "system-run",
 		                        .column = 1};
-	items[n++] = (MenuItem){.label = user_label, .face = 1, .column = 2, .command = "exec deskpad-control users"};
+	items[n++] = (MenuItem){.label = user_label, .face = 1, .column = 2, .command = "exec deskpad-control users",
+	                        .ctx = "user"};
 	if (settings.show_log_off)
 		items[n++] = (MenuItem){.label = logoff_label, .action = ask_log_off, .icon = MENU_ICON_APP,
 		                        .icon_name = "system-log-out", .column = 2};

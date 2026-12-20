@@ -30,6 +30,7 @@ The Start button, at the taskbar's end, opens the Start menu. The Windows key op
 - Run starts a program by its name, or opens a folder or a file by its path.
 - Shut Down turns the computer off, restarts it, or puts it to sleep.
 Typing while the menu is open searches the programs and the Control Panel.
+Right-click an item for more: My Computer's Properties open System Properties, a folder's open its properties, and a program can be pinned or sent to the desktop.
 > taskbar
 > run
 > shutdown
