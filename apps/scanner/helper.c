@@ -37,7 +37,8 @@ static void jpeg_gave_up(j_common_ptr c)
 	longjmp(((JpegErr *)c->err)->out, 1);
 }
 
-static int save_jpeg(const char *path, const uint32_t *px, int w, int h, int gray)
+/* (exif: a camera's Exif block (APP1, "Exif" and all) to carry over, or NULL) */
+static int save_jpeg_exif(const char *path, const uint32_t *px, int w, int h, int gray, const uint8_t *exif, size_t exif_len)
 {
 	FILE *f = fopen(path, "wb");
 	uint8_t *row = malloc((size_t)w * 3);
@@ -54,7 +55,11 @@ static int save_jpeg(const char *path, const uint32_t *px, int w, int h, int gra
 			c.input_components = gray ? 1 : 3, c.in_color_space = gray ? JCS_GRAYSCALE : JCS_RGB;
 			jpeg_set_defaults(&c);
 			jpeg_set_quality(&c, 92, TRUE);
+			if (exif)
+				c.write_JFIF_header = FALSE;   /* (Exif's APP1 first, as cameras write it) */
 			jpeg_start_compress(&c, TRUE);
+			if (exif)
+				jpeg_write_marker(&c, JPEG_APP0 + 1, exif, (unsigned)exif_len);
 			for (int y = 0; y < h; y++) {
 				const uint32_t *s = px + (size_t)y * (size_t)w;
 				for (int x = 0; x < w; x++)
@@ -74,6 +79,68 @@ static int save_jpeg(const char *path, const uint32_t *px, int w, int h, int gra
 	if (f && fclose(f) != 0)
 		ok = 0;
 	return ok ? 0 : -1;
+}
+
+static int save_jpeg(const char *path, const uint32_t *px, int w, int h, int gray)
+{
+	return save_jpeg_exif(path, px, w, h, gray, NULL, 0);
+}
+
+/* a JPEG's Exif block (the APP1 segment's contents), with what no longer holds once the pixels are turned taken out:
+   its orientation made "as it is" (the turn is in the pixels now) and its thumbnail (IFD1, not turned) cut off;
+   0 when there's none (or it isn't one we can read safely) */
+static size_t read_exif(const char *path, uint8_t *out, size_t max)
+{
+	FILE *f = fopen(path, "rb");
+	if (!f)
+		return 0;
+	size_t got = 0;
+	uint8_t m[4];
+	if (fread(m, 1, 2, f) == 2 && m[0] == 0xff && m[1] == 0xd8)
+		while (fread(m, 1, 4, f) == 4 && m[0] == 0xff && m[1] != 0xda && m[1] != 0xd9) {
+			size_t len = (size_t)(m[2] << 8 | m[3]);
+			if (len < 2)
+				break;
+			len -= 2;
+			if (m[1] == 0xe1 && len >= 14 && len <= max) {
+				if (fread(out, 1, len, f) != len)
+					break;
+				if (!memcmp(out, "Exif\0\0", 6)) {
+					got = len;
+					break;
+				}
+				continue;
+			}
+			if (fseek(f, (long)len, SEEK_CUR) != 0)
+				break;
+		}
+	fclose(f);
+	if (!got)
+		return 0;
+	uint8_t *t = out + 6;   /* (the TIFF part: its offsets count from here) */
+	size_t tl = got - 6;
+	int le = t[0] == 'I' && t[1] == 'I';
+	if (!le && !(t[0] == 'M' && t[1] == 'M'))
+		return 0;
+#define U16(p) (le ? (unsigned)((p)[0] | (p)[1] << 8) : (unsigned)((p)[0] << 8 | (p)[1]))
+#define U32(p) (le ? ((uint32_t)(p)[0] | (uint32_t)(p)[1] << 8 | (uint32_t)(p)[2] << 16 | (uint32_t)(p)[3] << 24) \
+                   : ((uint32_t)(p)[0] << 24 | (uint32_t)(p)[1] << 16 | (uint32_t)(p)[2] << 8 | (uint32_t)(p)[3]))
+	uint32_t ifd = U32(t + 4);
+	if (ifd < 8 || ifd + 2 > tl)
+		return 0;
+	unsigned n = U16(t + ifd);
+	if (ifd + 2 + (size_t)n * 12 + 4 > tl)
+		return 0;
+	for (unsigned i = 0; i < n; i++) {
+		uint8_t *e = t + ifd + 2 + (size_t)i * 12;
+		if (U16(e) == 0x0112 && U16(e + 2) == 3) {   /* (Orientation, a SHORT: 1, as it is) */
+			e[8] = le ? 1 : 0, e[9] = le ? 0 : 1;
+		}
+	}
+	memset(t + ifd + 2 + (size_t)n * 12, 0, 4);   /* (no IFD1: the thumbnail would be the old way round) */
+#undef U16
+#undef U32
+	return got;
 }
 
 static int save_png(const char *path, const uint32_t *px, int w, int h, int gray)
@@ -162,7 +229,10 @@ static int rotate_file(const char *path, int quarters)
 	snprintf(tmp, sizeof tmp, "%s.turning", path);
 	Image turned = {nw, quarters == 2 ? h : w, o};
 	int gray = all_gray(&turned);
-	int r = is_jpeg_name(path) ? save_jpeg(tmp, o, turned.w, turned.h, gray) : save_png(tmp, o, turned.w, turned.h, gray);
+	static uint8_t exif[65533];   /* (a camera's date, settings and so on, kept) */
+	size_t exif_len = is_jpeg_name(path) ? read_exif(path, exif, sizeof exif) : 0;
+	int r = is_jpeg_name(path) ? save_jpeg_exif(tmp, o, turned.w, turned.h, gray, exif_len ? exif : NULL, exif_len)
+	                           : save_png(tmp, o, turned.w, turned.h, gray);
 	free(o);
 	free(img.px);
 	if (r != 0 || rename(tmp, path) != 0) {

@@ -2,8 +2,10 @@
  * number, which gphoto2 knows it by), then their thumbnails fetched, all in one go, into our temporary folder,
  * and shown as they come, each with a tick box (all ticked to begin with). A picture can be turned round a quarter
  * at a time. Copying is a gphoto2 --get-file for each ticked one, numbered as the name page says; one turned round
- * is turned in its copy (by a child of ours, helper.c) once it's in. Deleting them from the camera afterwards goes
- * from the last number to the first, so the numbers of the ones still to go stay as they were. */
+ * is turned in its copy (by a child of ours, helper.c) once it's in. Deleting them from the camera afterwards: the
+ * camera listed again first, as its numbers may have moved since (a picture taken or deleted meanwhile), each
+ * copied one found by its name and number, then from the last number to the first, so the numbers of the ones still
+ * to go stay as they were. */
 #define _GNU_SOURCE
 #include "scanner.h"
 #include "draw.h"
@@ -41,7 +43,7 @@ static char thumb_dir[PATH_MAX - 32], last_thumb[256];
 /* the copying */
 static char dest_dir[PATH_MAX], group[256], target[PATH_MAX], copy_err[512];
 static int *todo, ntodo, at, copied, failed, stopping, delete_after, next_no, *gone, ngone;
-enum { C_NONE, C_GET, C_ROTATE, C_DELETE };
+enum { C_NONE, C_GET, C_ROTATE, C_RELIST, C_DELETE };
 static int step;
 static int dropping;   /* (the jobs being let go of: what they bring, unwanted) */
 
@@ -603,13 +605,21 @@ static void finished(int cancelled)
 	wizard_work_done(copied, failed, cancelled, copy_err);
 }
 
+static void relisted(int ok, const char *out, void *arg);
+
 static void step_done(int ok, const char *out, void *arg)
 {
 	(void)arg;
 	job = NULL;
-	if (quitting || stopping) {   /* (a picture half copied isn't left behind) */
+	if (quitting || stopping) {   /* (a picture half copied isn't left behind, nor a half-turned copy's leftover) */
 		if (step == C_GET && !ok)
 			unlink(target);
+		if (step == C_ROTATE) {
+			char tmp[PATH_MAX + 16];
+			snprintf(tmp, sizeof tmp, "%s.turning", target);   /* (helper.c's name for it) */
+			unlink(tmp);
+			copied++;   /* (it's in, if not turned round) */
+		}
 		if (quitting)
 			return;
 		finished(1);
@@ -633,11 +643,11 @@ static void step_done(int ok, const char *out, void *arg)
 			if (job)
 				return;
 			copied++;   /* (copied, not turned: better than nothing) */
-			gone[ngone++] = pics[todo[at]].num;
+			gone[ngone++] = todo[at];
 			at++;
 		} else {
 			copied++;
-			gone[ngone++] = pics[todo[at]].num;
+			gone[ngone++] = todo[at];   /* (which picture: its number is looked up again before deleting) */
 			at++;
 		}
 	} else if (step == C_DELETE) {
@@ -673,19 +683,19 @@ static void next_step(void)
 		}
 		return;
 	}
-	if (step != C_DELETE) {   /* (all copied: deleted from the camera now, when asked, the last first) */
+	if (step != C_DELETE) {   /* (all copied: the camera listed again, then deleted from it, when asked) */
 		if (!delete_after || !ngone) {
 			finished(0);
 			return;
 		}
-		for (int i = 0; i < ngone; i++)
-			for (int j = i + 1; j < ngone; j++)
-				if (gone[j] > gone[i]) {
-					int t = gone[i];
-					gone[i] = gone[j], gone[j] = t;
-				}
-		step = C_DELETE, at = 0;
+		step = C_RELIST, at = 0;
 		work_status("", _("Deleting the pictures from the camera..."));
+		job = job_run(tool_args("gphoto2", "--port", device.id, "--list-files", NULL), NULL, NULL, 1, NULL, relisted, NULL);
+		if (!job) {
+			snprintf(copy_err, sizeof copy_err, "%s", _("Some of the pictures couldn't be deleted from the camera."));
+			finished(0);
+		}
+		return;
 	}
 	if (at >= ngone) {
 		finished(0);
@@ -697,6 +707,54 @@ static void next_step(void)
 	job = job_run(tool_args("gphoto2", "--port", device.id, "--delete-file", num, NULL), NULL, NULL, 0, NULL, step_done, NULL);
 	if (!job)
 		finished(0);
+}
+
+/* the camera's list now: each copied picture's number in it (the same name at the same number; else the one file of
+   that name), the last first; one not found isn't deleted (better left on the camera than the wrong one deleted) */
+static void relisted(int ok, const char *out, void *arg)
+{
+	(void)arg;
+	job = NULL;
+	if (quitting)
+		return;
+	if (stopping) {
+		finished(1);
+		return;
+	}
+	int n = 0, missing = 0;
+	for (int g = 0; g < ngone; g++) {
+		const Pic *want = &pics[gone[g]];
+		int same = -1, by_name = -1, names = 0;
+		for (const char *p = ok ? out : ""; *p;) {
+			size_t len = strcspn(p, "\n");
+			char ln[700], num[32], name[256];
+			snprintf(ln, sizeof ln, "%.*s", (int)(len < sizeof ln - 1 ? len : sizeof ln - 1), p);
+			p += len + (p[len] == '\n');
+			if (ln[0] != '#' || !line_field(ln, 0, num, sizeof num) || !line_field(ln, 1, name, sizeof name) ||
+			    strcmp(name, want->name))
+				continue;
+			int k = atoi(num + 1);
+			if (k == want->num)
+				same = k;
+			by_name = k, names++;
+		}
+		int k = same > 0 ? same : names == 1 ? by_name : -1;
+		if (k > 0)
+			gone[n++] = k;
+		else
+			missing++;
+	}
+	ngone = n;
+	for (int i = 0; i < ngone; i++)
+		for (int j = i + 1; j < ngone; j++)
+			if (gone[j] > gone[i]) {
+				int t = gone[i];
+				gone[i] = gone[j], gone[j] = t;
+			}
+	if (missing)
+		snprintf(copy_err, sizeof copy_err, "%s", _("Some of the pictures couldn't be deleted from the camera."));
+	step = C_DELETE, at = 0;
+	next_step();
 }
 
 int camera_start(const char *dir, const char *name, int del)
