@@ -119,7 +119,7 @@ make run
 
 ### Theme and languages
 
-- **Included themes:** `deskpad-gtk` (GTK 3 and GTK 4), the `deskpad` icon theme, pointer theme, wallpapers, and event sound theme.
+- **Included themes:** `deskpad-gtk` (GTK 3 and GTK 4), the `deskpad` icon theme, pointer theme, wallpapers (Ruled page is the default; Deskpad's own come in 16:9 and 4:3 shapes), and event sound theme.
 - **Languages:** English (`en`) and Brazilian Portuguese (`pt_BR`).
 
 ---

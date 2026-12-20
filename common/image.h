@@ -24,6 +24,12 @@ const char *image_variant(const char *path, int w, int h, char *out, size_t n);
 /* 1 when a file is another shape of a picture that's beside it ("Name (4x3).jpg" beside "Name.jpg") */
 int image_is_variant(const char *path);
 
+/* the folder of Deskpad's own wallpapers (share/deskpad/wallpapers; $DESKPAD_WALLPAPERDIR, to run it from its
+   source), and its default one, Ruled page: the desktop's picture when deskpad.conf [desktop] has no wallpaper
+   (an empty one is no picture, as Display Properties' (None) saves it) */
+const char *image_wallpaper_dir(void);
+const char *image_default_wallpaper(void);
+
 enum { FIT_FILL, FIT_FIT, FIT_CENTER, FIT_TILE, FIT_STRETCH };
 extern const char *const image_fits[5];   /* (the settings' words: fill, fit, center, tile, stretch) */
 /* drawn into (x, y, w, h) of a 24-bit drawable, as `fit` says (what's left: the drawable as it was) */

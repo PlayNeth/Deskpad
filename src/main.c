@@ -1123,11 +1123,11 @@ static void handle(XEvent *e)
 }
 
 /* the desktop: its color and wallpaper (Display Properties > Background: deskpad.conf [desktop] color, wallpaper,
- * fit), the same picture on each display (in the shape nearest each one's, when it comes in more than one).
- * Drawn as the root window's background, and published as its picture (_XROOTPMAP_ID, as wallpaper setters do) so
- * compositors such as picom draw it too, instead of black. It's the screen's size (picom doesn't tile it), made
- * again when the screen changes size. A wallpaper set by another program (feh, nitrogen...) is left as it is,
- * unless Deskpad has one of its own. */
+ * fit; none set at all: Deskpad's own, Ruled page), the same picture on each display (in the shape nearest each
+ * one's, when it comes in more than one). Drawn as the root window's background, and published as its picture
+ * (_XROOTPMAP_ID, as wallpaper setters do) so compositors such as picom draw it too, instead of black. It's the
+ * screen's size (picom doesn't tile it), made again when the screen changes size. A wallpaper set by another
+ * program (feh, nitrogen...) is left as it is, unless one was chosen for Deskpad itself. */
 static Pixmap desktop_pm;
 
 static void desktop_background(void)
@@ -1139,12 +1139,13 @@ static void desktop_background(void)
 	unsigned r, g, b;
 	if (sscanf(config_get(c, "desktop", "color", ""), "#%2x%2x%2x", &r, &g, &b) == 3)
 		color = (RGB){(unsigned char)r, (unsigned char)g, (unsigned char)b};
-	snprintf(wall, sizeof wall, "%s", config_get(c, "desktop", "wallpaper", ""));
+	const char *set = config_get(c, "desktop", "wallpaper", NULL);   /* (empty: (None), chosen) */
+	snprintf(wall, sizeof wall, "%s", set ? set : image_default_wallpaper());
 	int fit = FIT_FILL;
 	for (int i = 0; i < 5; i++)
 		if (!strcmp(config_get(c, "desktop", "fit", "fill"), image_fits[i]))
 			fit = i;
-	int ours = config_get(c, "desktop", "color", NULL) || *wall;   /* (set in Display Properties) */
+	int ours = config_get(c, "desktop", "color", NULL) || (set && *set);   /* (set in Display Properties) */
 	config_free(c);
 	Atom xroot = XInternAtom(dpy, "_XROOTPMAP_ID", False), esetroot = XInternAtom(dpy, "ESETROOT_PMAP_ID", False), type;
 	int fmt;

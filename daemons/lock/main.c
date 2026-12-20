@@ -831,7 +831,7 @@ int main(int argc, char **argv)
 	if (!strcmp(bg, "picture")) {   /* (its own picture, filling each monitor) */
 		snprintf(bg_path, sizeof bg_path, "%s", config_get(c, "lockscreen", "picture", ""));
 	} else if (strcmp(bg, "color")) {   /* (the desktop's picture, as the desktop fits it) */
-		snprintf(bg_path, sizeof bg_path, "%s", config_get(c, "desktop", "wallpaper", ""));
+		snprintf(bg_path, sizeof bg_path, "%s", config_get(c, "desktop", "wallpaper", image_default_wallpaper()));
 		for (int i = 0; i < 5; i++)
 			if (!strcmp(config_get(c, "desktop", "fit", "fill"), image_fits[i]))
 				bg_fit = i;

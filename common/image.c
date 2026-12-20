@@ -292,6 +292,19 @@ int image_is_variant(const char *path)
 	return 0;
 }
 
+const char *image_wallpaper_dir(void)
+{
+	const char *e = getenv("DESKPAD_WALLPAPERDIR");
+	return e && *e ? e : DESKPAD_DATADIR "/wallpapers";
+}
+
+const char *image_default_wallpaper(void)
+{
+	static char p[1100];
+	snprintf(p, sizeof p, "%.1000s/Ruled page.jpg", image_wallpaper_dir());
+	return p;
+}
+
 /* a picture shrunk to w x h (no bigger either way than it is), each pixel the average of all it covers: XRender's
    bilinear filter reads only the four pixels nearest each one, so a picture shrunk far loses its thin lines and
    its edges go jagged. One way, then the other; NULL when there's no memory for it */

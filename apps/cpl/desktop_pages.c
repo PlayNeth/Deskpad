@@ -13,6 +13,7 @@
 #include <X11/extensions/Xrender.h>
 #include <errno.h>
 #include <dirent.h>
+#include <limits.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -184,6 +185,9 @@ static void load_pics(const char *current)
 	                                  "/usr/share/deskpad/wallpapers"};
 	for (size_t i = 0; i < sizeof sys / sizeof *sys; i++)
 		scan(sys[i], 4);
+	char ours[PATH_MAX], usr[PATH_MAX];   /* (Deskpad's own, installed somewhere else: /usr/local...) */
+	if (realpath(image_wallpaper_dir(), ours) && (!realpath("/usr/share/deskpad/wallpapers", usr) || strcmp(ours, usr)))
+		scan(image_wallpaper_dir(), 4);
 	qsort(pics + 1, (size_t)npics - 1, sizeof *pics, by_name);
 	if (current && *current) {
 		int found = 0;
@@ -449,7 +453,7 @@ void background_page_add(UiSheet *s, int tab)
 	color_c->on_change = color_chosen;
 	color_e->on_change = color_typed;
 	on_bg(ui_add(uw, UI_LABEL, px, y + 30, pw, 16, _("The color shows around a picture that doesn't fill the screen.")));
-	load_pics(config_get(c, "desktop", "wallpaper", ""));
+	load_pics(config_get(c, "desktop", "wallpaper", image_default_wallpaper()));   /* (none set: Ruled page) */
 	config_free(c);
 	bg_changed = 0;
 }

@@ -24,7 +24,7 @@ endif
 SAN_STAMP := .sanitize
 $(shell [ -f $(SAN_STAMP) ] && [ "$$(cat $(SAN_STAMP))" = "$(SANITIZE)" ] || echo "$(SANITIZE)" > $(SAN_STAMP))
 # the project's own flags, kept apart so CFLAGS from makepkg (or the command line) can't drop them
-DP_CFLAGS = $(SAN_FLAGS) -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter -Icommon -DDESKPAD_LIBDIR='"$(LIBDIR)"' -DLOCALEDIR='"$(PREFIX)/share/locale"' $(shell pkg-config --cflags $(PKGS))
+DP_CFLAGS = $(SAN_FLAGS) -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter -Icommon -DDESKPAD_LIBDIR='"$(LIBDIR)"' -DLOCALEDIR='"$(PREFIX)/share/locale"' -DDESKPAD_DATADIR='"$(PREFIX)/share/deskpad"' $(shell pkg-config --cflags $(PKGS))
 LDLIBS = $(shell pkg-config --libs $(PKGS))
 # the pointers' pictures (Mouse > Pointers): libXcursor
 XCURSOR_LIBS = $(shell pkg-config --libs xcursor)
