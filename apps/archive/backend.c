@@ -3,6 +3,7 @@
 #include "archive.h"
 
 #include <ctype.h>
+#include <langinfo.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -212,6 +213,17 @@ static void sevenz_common(Args *g, const Archive *a, int reading)
 		arg(g, "-p%s", a->password);
 }
 
+/* bsdtar, and for a ZIP in a code page, that code page; the names come out in the locale's, so in UTF-8 when the
+   locale's isn't (a name a C locale can't hold would stop it) */
+static void bsdtar_head(Args *g, const Archive *a, const char *t)
+{
+	if (*a->charset && strcmp(nl_langinfo(CODESET), "UTF-8"))
+		arg(g, "env"), arg(g, "LC_CTYPE=C.UTF-8"), arg(g, "LC_ALL=");
+	arg(g, "%s", t);
+	if (*a->charset)
+		arg(g, "--options"), arg(g, "hdrcharset=%s", a->charset);
+}
+
 char **arc_list_cmd(const Archive *a)
 {
 	Args g = {0};
@@ -228,7 +240,7 @@ char **arc_list_cmd(const Archive *a)
 		arg(&g, "%s", a->file);
 		break;
 	case B_BSDTAR:
-		arg(&g, "%s", t), arg(&g, "--numeric-owner");
+		bsdtar_head(&g, a, t), arg(&g, "--numeric-owner");
 		if (*a->password)
 			arg(&g, "--passphrase"), arg(&g, "%s", a->password);
 		arg(&g, "-tvf"), arg(&g, "%s", a->file);
@@ -261,7 +273,7 @@ char **arc_extract_cmd(const Archive *a, const char *dest, const char *listfile)
 			arg(&g, "--no-wildcards"), arg(&g, "--null"), arg(&g, "-T"), arg(&g, "%s", listfile);
 		break;
 	case B_BSDTAR:
-		arg(&g, "%s", t);
+		bsdtar_head(&g, a, t);
 		if (*a->password)
 			arg(&g, "--passphrase"), arg(&g, "%s", a->password);
 		arg(&g, "-xvf"), arg(&g, "%s", a->file), arg(&g, "-C"), arg(&g, "%s", dest), arg(&g, "--no-same-owner");
@@ -299,7 +311,7 @@ char **arc_test_cmd(const Archive *a)
 		arg(&g, "%s", t), arg(&g, "-tf"), arg(&g, "%s", a->file);
 		break;
 	case B_BSDTAR:
-		arg(&g, "%s", t);
+		bsdtar_head(&g, a, t);
 		if (*a->password)
 			arg(&g, "--passphrase"), arg(&g, "%s", a->password);
 		arg(&g, "-xOf"), arg(&g, "%s", a->file);   /* (every file read, written nowhere) */

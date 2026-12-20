@@ -23,7 +23,10 @@
 #define STATUS_H 20
 
 enum { M_NEW = 1, M_OPEN, M_EXIT, M_ADD_FILE, M_ADD_FOLDER, M_EXTRACT, M_TEST, M_VIEW, M_DELETE, M_SELECT_ALL, M_UP,
-       M_ABOUT };
+       M_ABOUT, M_CS_AUTO, M_CS_UTF8, M_CS_FIRST };
+/* View > Filename Encoding: automatic (-1), Unicode (NZIP_CHARSETS), or one of zip_charsets; for this window's
+   archives until it's changed back */
+static int cs_choice = -1;
 
 UiWindow *win;
 Widget *menubar, *tool[5], *up_btn, *addr, *list, *status;
@@ -530,6 +533,14 @@ void load(const char *file, void (*after)(int ok))
 	}
 	arc.kind = arc_kind(arc.file, &arc.comp);
 	arc.backend = arc_backend(arc.kind);
+	/* a ZIP with names in a code page: bsdtar reads it in that one (the one chosen, else the one they read best in) */
+	if (arc.kind == K_ZIP && arc_tool(B_BSDTAR) && cs_choice != NZIP_CHARSETS) {
+		char cs[16];
+		if (zip_guess_charset(arc.file, cs, sizeof cs)) {
+			snprintf(arc.charset, sizeof arc.charset, "%s", cs_choice >= 0 ? zip_charsets[cs_choice].name : cs);
+			arc.backend = B_BSDTAR;
+		}
+	}
 	if (arc.kind == K_SINGLE) {   /* (one file inside: its name without the ending) */
 		char name[NAME_MAX + 1];
 		arc_strip_ext(base_of(arc.file), name, sizeof name);
@@ -601,6 +612,15 @@ static void menu_chosen(UiWindow *uw, int id)
 		ui_list_select_all(list, 1);
 		update_ui();
 		break;
+	case M_CS_AUTO:
+	case M_CS_UTF8:
+	default:
+		if (id == M_CS_AUTO || id == M_CS_UTF8 || (id >= M_CS_FIRST && id < M_CS_FIRST + NZIP_CHARSETS)) {
+			cs_choice = id == M_CS_AUTO ? -1 : id == M_CS_UTF8 ? NZIP_CHARSETS : id - M_CS_FIRST;
+			if (loaded && arc.kind == K_ZIP)
+				reload();   /* (the names read again, in the code page chosen) */
+		}
+		break;
 	case M_ABOUT: {
 		char t[300];
 		snprintf(t, sizeof t, _("Archives\nDeskpad %s\n\nOpens, extracts and makes archives with 7-Zip, tar and unrar."),
@@ -636,6 +656,25 @@ static void menubar_clicked(Widget *w)
 		                  {.label = _("Up One Level\tBackspace"), .id = M_UP, .disabled = !loaded || !*cur},
 		                  {.label = _("Select All\tCtrl+A"), .id = M_SELECT_ALL, .disabled = !loaded}};
 		ui_menubar_open(w, m, 10, menu_chosen);
+		break;
+	}
+	case 2: {   /* View: the code page an old ZIP's names are in */
+		UiMenuItem cs[NZIP_CHARSETS + 3] = {
+		    {.label = _("Automatic"), .id = M_CS_AUTO, .radio = 1, .checked = cs_choice < 0},
+		    {.separator = 1},
+		    {.label = _("Unicode (UTF-8)"), .id = M_CS_UTF8, .radio = 1, .checked = cs_choice == NZIP_CHARSETS}};
+		for (int i = 0; i < NZIP_CHARSETS; i++)
+			cs[3 + i] = (UiMenuItem){.label = _(zip_charsets[i].label), .id = M_CS_FIRST + i, .radio = 1,
+			                         .checked = cs_choice == i};
+		char now[160] = "";
+		if (loaded && *arc.charset)
+			for (int i = 0; i < NZIP_CHARSETS; i++)
+				if (!strcmp(arc.charset, zip_charsets[i].name))
+					snprintf(now, sizeof now, _("This archive's names: %s"), _(zip_charsets[i].label));
+		UiMenuItem m[] = {{.label = _("Filename Encoding"), .sub = cs, .nsub = NZIP_CHARSETS + 3, .disabled = job != NULL},
+		                  {.separator = 1},
+		                  {.label = *now ? now : _("This archive's names: Unicode"), .disabled = 1}};
+		ui_menubar_open(w, m, loaded && arc.kind == K_ZIP ? 3 : 1, menu_chosen);
 		break;
 	}
 	default: {
@@ -766,8 +805,8 @@ static void make_window(void)
 	win->on_resize = layout;
 	win->on_key = on_key;
 	menubar = ui_add(win, UI_MENUBAR, 0, 0, 0, 0, "");
-	const char *const menus[] = {_("File"), _("Commands"), _("Help")};
-	ui_set_items(menubar, menus, 3);
+	const char *const menus[] = {_("File"), _("Commands"), _("View"), _("Help")};
+	ui_set_items(menubar, menus, 4);
 	menubar->on_change = menubar_clicked;
 	const char *const labels[5] = {_("Add"), _("Extract To"), _("Test"), _("Open"), _("Delete")};
 	for (int i = 0; i < 5; i++) {

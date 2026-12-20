@@ -39,6 +39,7 @@ typedef struct {
 	int n, cap;
 	int has_enc;           /* something in it needs the password */
 	char password[256];
+	char charset[16];      /* a ZIP's names' code page, when they're in one (read by bsdtar then); "": UTF-8 */
 } Archive;
 
 /* ---------- backend.c ---------- */
@@ -68,6 +69,15 @@ int arc_parse(Archive *a, const char *out);
 int arc_wants_password(const char *log);   /* (what the tool said: the password is missing or wrong) */
 /* for a single compressed file: the program, and the name inside */
 const char *arc_single_tool(const char *file);
+
+/* ---------- zipnames.c ---------- */
+/* the code pages old ZIPs' names come in: iconv's name, and what it's called in the View menu */
+typedef struct { const char *name, *label; } ZipCharset;
+#define NZIP_CHARSETS 6
+extern const ZipCharset zip_charsets[NZIP_CHARSETS];
+/* a ZIP whose names (some, unmarked) aren't UTF-8: 1, and the code page they read best in; 0: they're all UTF-8 */
+int zip_guess_charset(const char *file, char *cs, size_t csn);
+int utf8_valid(const unsigned char *s, size_t n);
 
 /* ---------- progress.c ---------- */
 /* the progress window: what's being done, to what; total lines expected (0: unknown, a moving bar) */

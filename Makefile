@@ -66,7 +66,7 @@ SECURITY = apps/security/main.c
 SECURITY_OBJ = $(SECURITY:.c=.o)
 DISKS = apps/disks/main.c apps/disks/ud.c apps/disks/smart.c
 DISKS_OBJ = $(DISKS:.c=.o)
-ARCHIVE = apps/archive/main.c apps/archive/extract.c apps/archive/edit.c apps/archive/newarc.c apps/archive/backend.c apps/archive/progress.c
+ARCHIVE = apps/archive/main.c apps/archive/extract.c apps/archive/edit.c apps/archive/newarc.c apps/archive/backend.c apps/archive/progress.c apps/archive/zipnames.c
 ARCHIVE_OBJ = $(ARCHIVE:.c=.o)
 CALC_OBJ = $(CALC:.c=.o)
 
