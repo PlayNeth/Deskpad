@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sched.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -101,6 +102,18 @@ static int read_proc(pid_t pid, Proc *p)
 	snprintf(path, sizeof path, "/proc/%d", (int)pid);
 	if (stat(path, &sb) == 0)
 		p->uid = sb.st_uid;
+	if (p->uid == getuid()) {   /* (what it's read and written: only one's own can be read) */
+		snprintf(path, sizeof path, "/proc/%d/io", (int)pid);
+		f = fopen(path, "r");
+		if (f) {
+			char l[128];
+			unsigned long long v;
+			while (fgets(l, sizeof l, f))
+				if (sscanf(l, "read_bytes: %llu", &v) == 1 || sscanf(l, "write_bytes: %llu", &v) == 1)
+					p->io += v, p->io_known = 1;
+			fclose(f);
+		}
+	}
 	snprintf(p->user, sizeof p->user, "%s", user_name(p->uid));
 	/* the kernel keeps 15 characters of the name: the program's own, when that was cut */
 	if (strlen(p->name) == 15) {
@@ -148,11 +161,17 @@ void procs_sample(double dt)
 	int ncpu = st.cpu.n ? st.cpu.n : 1;
 	for (int i = 0; i < n; i++) {
 		const Proc *o = proc_find(now[i].pid);
-		if (o && o->start == now[i].start && dt > 0 && now[i].ticks >= o->ticks) {
+		int same = o && o->start == now[i].start && dt > 0;
+		if (same && now[i].ticks >= o->ticks) {
 			now[i].cpu = (double)(now[i].ticks - o->ticks) / (double)hz / dt / ncpu * 100;
 			if (now[i].cpu > 100)
 				now[i].cpu = 100;
 		}
+		if (same && now[i].io_known && o->io_known && now[i].io >= o->io)
+			now[i].disk_bps = (double)(now[i].io - o->io) / dt;
+		uint64_t net;
+		usage_get(now[i].pid, &net, &now[i].gpu);   /* (the descriptors' sample: stats_sample's, just before) */
+		now[i].net_bps = dt > 0 ? (double)net / dt : 0;
 	}
 	free(procs);
 	procs = now;
@@ -350,7 +369,201 @@ static void set_nice(pid_t pid, int nice)
 	}
 }
 
-enum { M_END = 1, M_TREE, M_LOCATION, M_PRIO = 100 };
+void proc_open_location(pid_t p)
+{
+	char path[64], exe[PATH_MAX];
+	snprintf(path, sizeof path, "/proc/%d/exe", (int)p);
+	ssize_t l = p > 0 ? readlink(path, exe, sizeof exe - 1) : -1;
+	if (l <= 0) {
+		ui_message(_("Task Manager"), _("Where this program is can't be found (it may be someone else's)."));
+		return;
+	}
+	exe[l] = 0;
+	char *s = strrchr(exe, '/');
+	if (s)
+		*(s == exe ? s + 1 : s) = 0;
+	char *argv[] = {"deskpad-explorer", exe, NULL};
+	launch(argv);
+}
+
+/* ---------- Set Affinity: the processors a process may run on ---------- */
+
+static UiWindow *aff_win;
+static Widget *aff_all, *aff_ok, **aff_box;
+static int aff_n;
+static pid_t aff_pid;
+static unsigned long long aff_start;
+
+static void aff_closed(UiWindow *uw)
+{
+	(void)uw;
+	aff_win = NULL;
+	free(aff_box);
+	aff_box = NULL;
+}
+
+static int aff_count(void)
+{
+	int n = 0;
+	for (int i = 0; i < aff_n; i++)
+		n += aff_box[i]->value;
+	return n;
+}
+
+static void aff_changed(Widget *w)
+{
+	if (w == aff_all)   /* (<All Processors>: every one ticked, or none) */
+		for (int i = 0; i < aff_n; i++) {
+			aff_box[i]->value = aff_all->value;
+			ui_damage(aff_box[i]);
+		}
+	else {
+		aff_all->value = aff_count() == aff_n;
+		ui_damage(aff_all);
+	}
+	aff_ok->disabled = !aff_count();   /* (it must run somewhere) */
+	ui_damage(aff_ok);
+}
+
+/* the mask on each of its threads (Linux keeps one per thread): 0, or the first error */
+static int set_affinity(pid_t pid, const cpu_set_t *set)
+{
+	char path[64];
+	snprintf(path, sizeof path, "/proc/%d/task", (int)pid);
+	DIR *d = opendir(path);
+	int err = 0;
+	if (d) {
+		struct dirent *de;
+		while ((de = readdir(d)))
+			if (de->d_name[0] >= '1' && de->d_name[0] <= '9' &&
+			    sched_setaffinity((pid_t)atoi(de->d_name), sizeof *set, set) != 0 && !err && errno != ESRCH)
+				err = errno;
+		closedir(d);
+	} else if (sched_setaffinity(pid, sizeof *set, set) != 0)
+		err = errno;
+	return err;
+}
+
+static void aff_as_admin(int yes, void *arg)
+{
+	char *list = arg;
+	if (yes) {
+		char cmd[64];
+		snprintf(cmd, sizeof cmd, "%d", (int)aff_pid);
+		char *argv[] = {"pkexec", "taskset", "-a", "-p", "-c", list, cmd, NULL};
+		launch(argv);
+	}
+	free(list);
+}
+
+static void aff_apply(Widget *w)
+{
+	(void)w;
+	const Proc *p = proc_find(aff_pid);
+	if (!p || p->start != aff_start) {   /* (gone meanwhile, or its number another's now) */
+		ui_close(aff_win);
+		return;
+	}
+	cpu_set_t set;
+	CPU_ZERO(&set);
+	char list[1100] = "";
+	size_t u = 0;
+	for (int i = 0; i < aff_n; i++)
+		if (aff_box[i]->value) {
+			CPU_SET(i, &set);
+			if (u + 6 < sizeof list)
+				u += (size_t)snprintf(list + u, sizeof list - u, "%s%d", u ? "," : "", i);
+		}
+	int err = set_affinity(aff_pid, &set);
+	ui_close(aff_win);
+	if (err == EPERM || err == EACCES) {
+		char *l = strdup(list);
+		if (l)
+			ui_confirm(_("Unable to Change Affinity"),
+			           _("Access is denied: the process belongs to another user, or to the system.\n\nChange it as an "
+			             "administrator?"),
+			           "dialog-warning", _("Change as Administrator"), _("Cancel"), aff_as_admin, l);
+	} else if (err) {
+		char t[300];
+		snprintf(t, sizeof t, "%s\n\n%s", _("The operation could not be completed."), strerror(err));
+		ui_message(_("Unable to Change Affinity"), t);
+	}
+}
+
+static void aff_cancel(Widget *w)
+{
+	(void)w;
+	ui_close(aff_win);
+}
+
+void proc_set_affinity(pid_t pid)
+{
+	const Proc *p = proc_find(pid);
+	if (!p)
+		return;
+	if (aff_win)
+		ui_close(aff_win);
+	cpu_set_t cur;
+	CPU_ZERO(&cur);
+	if (sched_getaffinity(pid, sizeof cur, &cur) != 0) {
+		ui_message(_("Unable to Change Affinity"), _("Which processors this process runs on can't be read."));
+		return;
+	}
+	aff_pid = pid, aff_start = p->start;
+	aff_n = st.cpu.n > 0 ? st.cpu.n : (int)sysconf(_SC_NPROCESSORS_CONF);
+	if (aff_n < 1)
+		aff_n = 1;
+	if (aff_n > CPU_SETSIZE)
+		aff_n = CPU_SETSIZE;
+	aff_box = calloc((size_t)aff_n, sizeof *aff_box);
+	if (!aff_box)
+		return;
+	/* (Windows' Processor Affinity: <All Processors>, then a box for each, in columns of eight) */
+	char label[64];
+	snprintf(label, sizeof label, _("CPU %d"), aff_n - 1);
+	int colw = ui_text_w(label, 0) + 19 + 16, rows_n = aff_n < 8 ? aff_n : 8, cols = (aff_n + 7) / 8;
+	int qw = ui_text_w(_("<All Processors>"), 0) + 19;
+	int w = 24 + cols * colw, h;
+	if (w < 300)
+		w = 300;
+	if (w < qw + 24)
+		w = qw + 24;
+	char q[300];
+	snprintf(q, sizeof q, _("Which processors are allowed to run \"%s\"?"), p->name);
+	int ql = ui_text_lines(q, w - 24, 0);
+	int top = 12 + ql * 14 + 10;
+	h = top + 22 + rows_n * 20 + 16 + 23 + 12;
+	aff_win = ui_window(_("Processor Affinity"), w, h, 1);
+	if (!aff_win) {
+		free(aff_box);
+		aff_box = NULL;
+		return;
+	}
+	XSetTransientForHint(ui_display(), aff_win->xwin, win->xwin);
+	aff_win->on_destroy = aff_closed;
+	ui_add(aff_win, UI_LABEL, 12, 12, w - 24, ql * 14, q);
+	aff_all = ui_add(aff_win, UI_CHECK, 12, top, qw, 16, _("<All Processors>"));
+	aff_all->on_change = aff_changed;
+	int n_on = 0;
+	for (int i = 0; i < aff_n; i++) {
+		snprintf(label, sizeof label, _("CPU %d"), i);
+		aff_box[i] = ui_add(aff_win, UI_CHECK, 12 + (i / 8) * colw, top + 22 + (i % 8) * 20, colw - 8, 16, label);
+		aff_box[i]->value = CPU_ISSET(i, &cur) ? 1 : 0;
+		aff_box[i]->on_change = aff_changed;
+		n_on += aff_box[i]->value;
+	}
+	aff_all->value = n_on == aff_n;
+	aff_ok = ui_add(aff_win, UI_BUTTON, w - 12 - 75 - 6 - 75, h - 12 - 23, 75, 23, _("OK"));
+	Widget *cancel = ui_add(aff_win, UI_BUTTON, w - 12 - 75, h - 12 - 23, 75, 23, _("Cancel"));
+	aff_ok->is_default = 1;
+	cancel->is_cancel = 1;
+	aff_ok->on_change = aff_apply;
+	cancel->on_change = aff_cancel;
+	aff_ok->disabled = !n_on;
+	ui_show(aff_win);
+}
+
+enum { M_END = 1, M_TREE, M_LOCATION, M_AFFINITY, M_PRIO = 100 };
 static const int nices[] = {-10, -5, 0, 5, 19};
 static pid_t menu_pid;
 
@@ -364,21 +577,11 @@ static void menu_chosen(UiWindow *uw, int id)
 		kill_ask(&p, 1, NULL);
 	else if (id == M_TREE)
 		end_tree(p);
-	else if (id == M_LOCATION) {
-		char path[64], exe[PATH_MAX];
-		snprintf(path, sizeof path, "/proc/%d/exe", (int)p);
-		ssize_t l = readlink(path, exe, sizeof exe - 1);
-		if (l <= 0) {
-			ui_message(_("Task Manager"), _("Where this program is can't be found (it may be someone else's)."));
-			return;
-		}
-		exe[l] = 0;
-		char *s = strrchr(exe, '/');
-		if (s)
-			*(s == exe ? s + 1 : s) = 0;
-		char *argv[] = {"deskpad-explorer", exe, NULL};
-		launch(argv);
-	} else if (id >= M_PRIO && id < M_PRIO + 5)
+	else if (id == M_LOCATION)
+		proc_open_location(p);
+	else if (id == M_AFFINITY)
+		proc_set_affinity(p);
+	else if (id >= M_PRIO && id < M_PRIO + 5)
 		set_nice(p, nices[id - M_PRIO]);
 }
 
@@ -398,7 +601,8 @@ static void context(Widget *w, int item, int x, int y)
 	for (int i = 0; i < 5; i++)
 		prio[i] = (UiMenuItem){.label = _(names[i]), .id = M_PRIO + i, .radio = 1, .checked = i == cur};
 	UiMenuItem m[] = {{.label = _("End Process"), .id = M_END, .bold = 1}, {.label = _("End Process Tree"), .id = M_TREE},
-	                  {.separator = 1}, {.label = _("Set Priority"), .sub = prio, .nsub = 5}, {.separator = 1},
+	                  {.separator = 1}, {.label = _("Set Priority"), .sub = prio, .nsub = 5},
+	                  {.label = _("Set Affinity..."), .id = M_AFFINITY}, {.separator = 1},
 	                  {.label = _("Open File Location"), .id = M_LOCATION}};
 	ui_menu(win, m, (int)(sizeof m / sizeof *m), x, y, menu_chosen);
 }

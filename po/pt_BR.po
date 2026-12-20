@@ -14875,3 +14875,45 @@ msgstr "Arquivo menor"
 
 msgid "Render Video"
 msgstr "Renderizar"
+
+msgid "<All Processors>"
+msgstr "<Todos os processadores>"
+
+msgid "Access is denied: the process belongs to another user, or to the system.\n\nChange it as an administrator?"
+msgstr "Acesso negado: o processo pertence a outro usuário ou ao sistema.\n\nAlterá-lo como administrador?"
+
+msgid "Apps (%d)"
+msgstr "Aplicativos (%d)"
+
+msgid "Background processes (%d)"
+msgstr "Processos em segundo plano (%d)"
+
+msgid "CPU %d"
+msgstr "CPU %d"
+
+msgid "Change as Administrator"
+msgstr "Alterar como administrador"
+
+msgid "Collapse"
+msgstr "Recolher"
+
+msgid "Expand"
+msgstr "Expandir"
+
+msgid "Processor Affinity"
+msgstr "Afinidade do processador"
+
+msgid "Set Affinity..."
+msgstr "Definir afinidade..."
+
+msgid "Suspended"
+msgstr "Suspenso"
+
+msgid "Unable to Change Affinity"
+msgstr "Não é possível alterar a afinidade"
+
+msgid "Which processors are allowed to run \"%s\"?"
+msgstr "Quais processadores podem executar \"%s\"?"
+
+msgid "Which processors this process runs on can't be read."
+msgstr "Não é possível ler em quais processadores este processo é executado."

@@ -112,6 +112,14 @@ long long read_ll(const char *path, long long fallback);
 void engines_sample(double dt);
 int engines_kind(const char *driver);
 
+/* ---- each process's network traffic (TCP's: the kernel counts no other) and graphics card share (usage.c) ---- */
+void usage_begin(void);                          /* (before the descriptors are read: the connections' counts) */
+void usage_socket(pid_t pid, unsigned long ino); /* one of its descriptors is that socket */
+void usage_gpu(pid_t pid, double pct);           /* one of its DRM clients was that busy */
+void usage_end(void);
+int usage_net_known(void);                       /* (sock_diag answered) */
+void usage_get(pid_t pid, uint64_t *net, double *gpu);   /* bytes since the last sample; % (-1: not known) */
+
 /* ---- processes (procs.c) ---- */
 typedef struct {
 	pid_t pid, ppid;
@@ -121,6 +129,10 @@ typedef struct {
 	uint64_t ticks;               /* utime + stime */
 	double cpu;                   /* % of all the processors */
 	uint64_t mem;                 /* private (anonymous) memory in use, bytes */
+	uint64_t io;                  /* read from and written to storage, bytes (the user's own: others' can't be read) */
+	double disk_bps, net_bps;     /* bytes a second, since the last sample */
+	double gpu;                   /* % of its card's busiest engine (-1: not known) */
+	int io_known;
 	char name[64], user[32];
 	char state;
 } Proc;
@@ -134,6 +146,8 @@ void procs_layout(int x, int y, int w, int h);
 void procs_refresh(void);
 void procs_select(pid_t pid);       /* (Applications' "Go To Process") */
 void procs_key_delete(void);
+void proc_open_location(pid_t pid); /* its program's folder, in Explorer */
+void proc_set_affinity(pid_t pid);  /* Set Affinity: which processors it may run on, asked */
 
 /* ---- the Applications tab (apps.c) ---- */
 void apps_page(Widget *tabs, int page);

@@ -426,7 +426,7 @@ void ui_button_press(UiWindow *uw, XButtonEvent *e)
 		Lay L;
 		ui_list_layout(wd, &L);
 		int in_bars = (L.vbar && e->x >= wd->x + wd->w - 2 - SCROLL_W) || (L.hbar && e->y >= wd->y + wd->h - 2 - SCROLL_W) ||
-		              (wd->view == UI_VIEW_DETAILS && wd->ncols && e->y < wd->y + 2 + HEAD_H);
+		              (wd->view == UI_VIEW_DETAILS && wd->ncols && e->y < wd->y + 2 + LIST_HEAD_H(wd));
 		if (!in_bars)
 			wd->on_middle(wd, ui_list_index_at(wd, e->x, e->y));
 		return;

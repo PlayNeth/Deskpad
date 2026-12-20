@@ -200,9 +200,12 @@ O Prompt de Comando executa o interpretador de comandos do sistema em uma janela
 - Clique com o botão direito e escolha Propriedades para mudar a fonte, o tamanho da janela, as cores e o cursor.
 ! deskpad-cmd | Abrir o Prompt de Comando
 
-@ task-manager | Gerenciador de Tarefas | Gerenciador de Tarefas; processos; finalizar tarefa; não está respondendo; desempenho; CPU; memória
+@ task-manager | Gerenciador de Tarefas | Gerenciador de Tarefas; processos; finalizar tarefa; não está respondendo; desempenho; CPU; memória; rede; GPU; afinidade
 O Gerenciador de Tarefas mostra os programas e processos em execução e quanto do processador, da memória, dos discos e da rede está em uso. Pressione Ctrl+Shift+Esc para abri-lo.
 - Para fechar um programa que parou de responder, selecione-o na guia Aplicativos e escolha Finalizar tarefa.
+- A guia Aplicativos lista os programas com janelas e depois os seus outros processos. Clique na caixa ao lado de um programa para ver as janelas dele e os processos que ele iniciou. Quanto mais forte o sombreado, mais o programa consome; os números acima dos nomes das colunas são os do computador todo.
+- A coluna Rede conta apenas conexões TCP: o tráfego por UDP (QUIC nos navegadores, chamadas, jogos) não é contado, pois o Linux não guarda essa contagem para cada programa.
+- Para escolher em quais processadores um processo pode ser executado, clique nele com o botão direito na guia Processos e escolha Definir afinidade.
 - A guia Desempenho desenha o uso do computador ao longo do tempo.
 ! deskpad-taskmgr | Abrir o Gerenciador de Tarefas
 

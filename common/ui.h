@@ -107,6 +107,14 @@ struct Widget {
 	void (*on_expand)(Widget *wd, int item);
 	/* list, Details: a column's cell drawn by the owner (1: it did; 0: the text as usual) within w x h */
 	int (*draw_cell)(Widget *wd, Surface *s, int item, int col, int x, int y, int w, int h);
+	/* list, Details: the headings' height (0: one line), and a heading drawn by the owner on its raised button
+	   (1: it did, sort arrow and all; 0: the name as usual) */
+	int head_h;
+	const char *heads;         /* list, Details: items that head a group (bold, no picture, no columns: the owner's,
+	                              nitems long) */
+	int row_select;            /* list, Details: the whole row highlighted when chosen (Task Manager's, as Windows had
+	                              it), not only the name */
+	int (*draw_head)(Widget *wd, Surface *s, int col, int x, int y, int w, int h);
 	void (*draw)(Widget *w, Surface *s);          /* UI_CUSTOM, UI_ICON (optional) */
 	int (*event)(Widget *w, XEvent *e);           /* UI_CUSTOM: 1 when handled (presses of buttons 1-5; the
 	                                                 motion and release only after button 1's) */

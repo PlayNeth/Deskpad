@@ -55,7 +55,7 @@ CONN = daemons/connections/main.c daemons/connections/network.c daemons/connecti
 CONN_OBJ = $(CONN:.c=.o)
 PADSVC = daemons/padsvc/main.c daemons/padsvc/map.c daemons/padsvc/gyro.c daemons/padsvc/touch.c
 PADSVC_OBJ = $(PADSVC:.c=.o)
-TASKMGR = apps/taskmgr/main.c apps/taskmgr/apps.c apps/taskmgr/procs.c apps/taskmgr/perf.c apps/taskmgr/stats.c apps/taskmgr/sensors.c apps/taskmgr/engines.c
+TASKMGR = apps/taskmgr/main.c apps/taskmgr/apps.c apps/taskmgr/procs.c apps/taskmgr/perf.c apps/taskmgr/stats.c apps/taskmgr/sensors.c apps/taskmgr/engines.c apps/taskmgr/usage.c
 TASKMGR_OBJ = $(TASKMGR:.c=.o)
 
 CALC = apps/calc/main.c apps/calc/engine.c

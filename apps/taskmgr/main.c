@@ -667,7 +667,7 @@ int main(int argc, char **argv)
 		XFlush(d);
 		return 0;
 	}
-	win = ui_window(_("Deskpad Task Manager"), 620, 540, 0);
+	win = ui_window(_("Deskpad Task Manager"), 760, 560, 0);
 	if (!win)
 		return 1;
 	ui_main_window(win);

@@ -120,7 +120,7 @@ void ui_list_layout(const Widget *wd, Lay *L)
 	case UI_VIEW_PLAIN: {
 		int cols = 0, iw = L->iw, ih;   /* (Details: its columns, side by side; wider than the list, they scroll) */
 		if (wd->view == UI_VIEW_DETAILS && wd->ncols) {
-			L->iy += HEAD_H, L->ih -= HEAD_H;
+			L->iy += LIST_HEAD_H(wd), L->ih -= LIST_HEAD_H(wd);
 			for (int c = 0; c < wd->ncols; c++)
 				cols += wd->col_w[c];
 		}
@@ -330,12 +330,13 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 	/* the small-icon views: icon, then the name (Details: then the other columns) */
 	int ch = L->cell_h, name_w = wd->view == UI_VIEW_DETAILS && wd->ncols ? wd->col_w[0] : L->cell_w;
 	int ox = x;   /* (a tree's indent and box, a check box, first, when it has them) */
-	if (wd->tint && wd->tint[i]) {   /* (the whole row, under the rest) */
+	int whole = sel && wd->row_select && wd->view == UI_VIEW_DETAILS;   /* (the whole row highlighted) */
+	if ((wd->tint && wd->tint[i]) || whole) {   /* (the whole row, under the rest) */
 		int rw = name_w;
 		if (wd->view == UI_VIEW_DETAILS)
 			for (int c = 1; c < wd->ncols; c++)
 				rw += wd->col_w[c];
-		fill(pm, x, y, rw, ch, (RGB){0xff, 0xf8, 0xdc});
+		fill(pm, x, y, rw, ch, whole ? hi : (RGB){0xff, 0xf8, 0xdc});
 	}
 	if (wd->levels) {
 		x += wd->levels[i] * INDENT, name_w -= wd->levels[i] * INDENT;
@@ -363,6 +364,16 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 			}
 		x += CHECK + 4, name_w -= CHECK + 4;
 	}
+	if (wd->heads && wd->heads[i]) {   /* (a group's heading: its name in bold, no picture, nothing beside it) */
+		int hb = y + (ch - font_height(ui_bold)) / 2 + font_ascent(ui_bold), hw = name_w;
+		if (wd->view == UI_VIEW_DETAILS)   /* (across the columns: they're empty for it) */
+			for (int c = 1; c < wd->ncols; c++)
+				hw += wd->col_w[c];
+		font_draw_fit(ui_bold, s, x + 2, hb, hw - 6, whole ? tc : C_TEXT, nm);
+		if (caret)
+			ui_focus_rect(pm, x, y, hw, ch);
+		return;
+	}
 	item_icon(wd, s, i, x + 2, y + (ch - 16) / 2, 16);
 	if (wd->dim && wd->dim[i])
 		ghost(pm, x + 2, y + (ch - 16) / 2, 16);
@@ -370,7 +381,7 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 	if (tw > room)
 		tw = room;
 	int base = y + (ch - font_height(ui_plain)) / 2 + font_ascent(ui_plain);
-	if (sel)
+	if (sel && !whole)
 		fill(pm, x + 20, y, tw + 4, ch, hi);
 	font_draw_fit(ui_plain, s, x + 22, base, room, tc, nm);
 	if (caret)
@@ -394,7 +405,7 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 			if (wd->draw_cell && cell_w > 8 && wd->draw_cell(wd, s, i, c, cx, y, cell_w, ch))
 				;
 			else if (room_c > 8)
-				font_draw_fit(ui_plain, s, fx, base, room_c, C_TEXT, f);
+				font_draw_fit(ui_plain, s, fx, base, room_c, whole ? tc : C_TEXT, f);
 			cx += cw;
 			t += fl;
 		}
@@ -439,20 +450,25 @@ void ui_draw_list(UiWindow *uw, Widget *wd, Surface *s)
 	ui_list_layout(wd, &L);
 	ui_clamp_scroll(wd, &L);
 	if (wd->view == UI_VIEW_DETAILS && wd->ncols) {   /* the headings: raised buttons, the sort column's arrow */
-		int hx = wd->x + 2 - wd->hscroll, hy = wd->y + 2;   /* (scrolled sideways with the columns) */
-		draw_clip(s, wd->x + 2, hy, wd->w - 4, HEAD_H);
+		int hx = wd->x + 2 - wd->hscroll, hy = wd->y + 2, HH = LIST_HEAD_H(wd);   /* (scrolled sideways with the
+		                                                                            columns) */
+		draw_clip(s, wd->x + 2, hy, wd->w - 4, HH);
 		for (int c = 0; c < wd->ncols && hx < wd->x + wd->w - 2; c++) {
 			int cw = wd->col_w[c];
 			if (hx + cw <= wd->x + 2) {
 				hx += cw;
 				continue;
 			}
-			fill(pm, hx, hy, cw, HEAD_H, C_FACE);
-			bevel(pm, hx, hy, cw, HEAD_H, BEVEL_RAISED);
-			font_draw_fit(ui_plain, s, hx + 6, hy + (HEAD_H - font_height(ui_plain)) / 2 + font_ascent(ui_plain), cw - 22,
+			fill(pm, hx, hy, cw, HH, C_FACE);
+			bevel(pm, hx, hy, cw, HH, BEVEL_RAISED);
+			if (wd->draw_head && wd->draw_head(wd, s, c, hx, hy, cw, HH)) {
+				hx += cw;
+				continue;
+			}
+			font_draw_fit(ui_plain, s, hx + 6, hy + (HH - font_height(ui_plain)) / 2 + font_ascent(ui_plain), cw - 22,
 			              C_TEXT, wd->cols[c] ? wd->cols[c] : "");
 			if (c == wd->sort_col && cw > 24) {
-				int ax = hx + cw - 12, ay = hy + HEAD_H / 2;
+				int ax = hx + cw - 12, ay = hy + HH / 2;
 				for (int k = 0; k < 4; k++) {
 					int yy = wd->sort_desc ? ay - 2 + k : ay + 1 - k;
 					line(pm, ax - 3 + k, yy, ax + 3 - k, yy, C_SHADOW);
@@ -461,8 +477,8 @@ void ui_draw_list(UiWindow *uw, Widget *wd, Surface *s)
 			hx += wd->col_w[c];
 		}
 		if (hx < wd->x + wd->w - 2) {   /* (the rest of the heading row) */
-			fill(pm, hx, hy, wd->x + wd->w - 2 - hx, HEAD_H, C_FACE);
-			bevel(pm, hx, hy, wd->x + wd->w - 2 - hx, HEAD_H, BEVEL_RAISED);
+			fill(pm, hx, hy, wd->x + wd->w - 2 - hx, HH, C_FACE);
+			bevel(pm, hx, hy, wd->x + wd->w - 2 - hx, HH, BEVEL_RAISED);
 		}
 		draw_unclip(s);
 	}
@@ -708,7 +724,7 @@ void ui_list_press(UiWindow *uw, Widget *wd, XButtonEvent *e)
 			ui_list_bar_press(uw, wd, &L, 1, e->x - wd->x - 2);
 		return;
 	}
-	if (wd->view == UI_VIEW_DETAILS && wd->ncols && e->y < wd->y + 2 + HEAD_H) {
+	if (wd->view == UI_VIEW_DETAILS && wd->ncols && e->y < wd->y + 2 + LIST_HEAD_H(wd)) {
 		int hx = wd->x + 2 - wd->hscroll;
 		for (int c = 0; c < wd->ncols; c++) {
 			hx += wd->col_w[c];

@@ -13,6 +13,7 @@
 #define SCROLL_W 16
 #define MENU_MAX 40
 #define HEAD_H 18          /* Details: the headings (none when it has no columns: one name a row, the whole width) */
+#define LIST_HEAD_H(wd) ((wd)->head_h > 0 ? (wd)->head_h : HEAD_H)   /* (a list's own, when it asked for taller) */
 
 /* the drop-down list of a combo box, while open */
 struct UiDrop {

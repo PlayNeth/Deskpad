@@ -35,7 +35,9 @@ static int engine_of(const char *driver, const char *name)
 			return E_DEC;
 		if (!strcmp(name, "enc") || !strncmp(name, "enc_", 4))
 			return E_ENC;
-		return -1;   /* (gfx's busy time is gpu_busy_percent's already) */
+		if (!strcmp(name, "gfx") || !strcmp(name, "compute"))
+			return E_3D;   /* (only each process's: the card's own is gpu_busy_percent's) */
+		return -1;
 	}
 	if (!strcmp(driver, "i915"))
 		return !strcmp(name, "video") ? E_DEC : !strcmp(name, "video-enhance") ? E_ENC : !strcmp(name, "render") ? E_3D : -1;
@@ -72,8 +74,8 @@ static Client *client(const char *pdev, unsigned long id)
 }
 
 /* one DRM file's fdinfo: what's been added since it was last read goes to its card */
-static void read_fdinfo(const char *path, double add_ns[MAX_GPU][NE], double add_cyc[MAX_GPU][NE],
-                        double add_tot[MAX_GPU][NE], int cap[MAX_GPU][NE])
+static void read_fdinfo(const char *path, pid_t pid, double dt, double add_ns[MAX_GPU][NE],
+                        double add_cyc[MAX_GPU][NE], double add_tot[MAX_GPU][NE], int cap[MAX_GPU][NE])
 {
 	FILE *f = fopen(path, "r");
 	if (!f)
@@ -132,19 +134,28 @@ static void read_fdinfo(const char *path, double add_ns[MAX_GPU][NE], double add
 	if (!c || c->seen == 1)
 		return;   /* (the same client through another file: counted once) */
 	int base = c->seen < 0 && first;
+	double busiest = base ? -1 : 0;   /* (its process's share of the card: its busiest engine, as Windows shows it) */
 	for (int e = 0; e < NE; e++) {
 		if (capacity[e] > cap[g][e])
 			cap[g][e] = capacity[e];
 		if (!base) {
-			add_ns[g][e] += ns[e] >= c->ns[e] ? (double)(ns[e] - c->ns[e]) : 0;
-			add_cyc[g][e] += cyc[e] >= c->cyc[e] ? (double)(cyc[e] - c->cyc[e]) : 0;
-			double dt = tot[e] >= c->tot[e] ? (double)(tot[e] - c->tot[e]) : 0;
-			if (dt > add_tot[g][e])
-				add_tot[g][e] = dt;   /* (the engine's clock: the same for every client) */
+			double dns = ns[e] >= c->ns[e] ? (double)(ns[e] - c->ns[e]) : 0;
+			double dcyc = cyc[e] >= c->cyc[e] ? (double)(cyc[e] - c->cyc[e]) : 0;
+			double dtot = tot[e] >= c->tot[e] ? (double)(tot[e] - c->tot[e]) : 0;
+			add_ns[g][e] += dns;
+			add_cyc[g][e] += dcyc;
+			if (dtot > add_tot[g][e])
+				add_tot[g][e] = dtot;   /* (the engine's clock: the same for every client) */
+			int k = capacity[e] > 0 ? capacity[e] : 1;
+			double b = dtot > 0 ? 100 * dcyc / (dtot * k) : dt > 0 ? 100 * dns / (dt * 1e9 * k) : 0;
+			if (b > busiest)
+				busiest = b;
 		}
 		c->ns[e] = ns[e], c->cyc[e] = cyc[e], c->tot[e] = tot[e];
 	}
 	c->seen = 1;
+	if (busiest >= 0)
+		usage_gpu(pid, busiest);
 }
 
 void engines_sample(double dt)
@@ -158,6 +169,7 @@ void engines_sample(double dt)
 	for (int i = 0; i < nclients; i++)
 		clients[i].seen = clients[i].seen < 0 ? -1 : 0;
 	const char *root = proc_root();
+	usage_begin();   /* (the TCP connections' counts, for the descriptors read below) */
 	DIR *pd = opendir(root);
 	struct dirent *pe;
 	while (pd && (pe = readdir(pd))) {
@@ -176,16 +188,22 @@ void engines_sample(double dt)
 			if (k <= 0)
 				continue;
 			target[k] = 0;
+			pid_t pid = (pid_t)atoi(pe->d_name);
+			if (!strncmp(target, "socket:[", 8)) {
+				usage_socket(pid, strtoul(target + 8, NULL, 10));
+				continue;
+			}
 			if (strncmp(target, "/dev/dri/", 9))
 				continue;
 			snprintf(link, sizeof link, "%s/%s/fdinfo/%s", root, pe->d_name, fe->d_name);
-			read_fdinfo(link, add_ns, add_cyc, add_tot, cap);
+			read_fdinfo(link, pid, dt, add_ns, add_cyc, add_tot, cap);
 		}
 		if (fd)
 			closedir(fd);
 	}
 	if (pd)
 		closedir(pd);
+	usage_end();
 	int w = 0;   /* (clients gone: forgotten) */
 	for (int i = 0; i < nclients; i++)
 		if (clients[i].seen)

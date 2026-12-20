@@ -200,9 +200,12 @@ Command Prompt runs the system's command interpreter in a window. Press Ctrl+Alt
 - Right-click and choose Properties to change the font, the size of the window, the colors and the cursor.
 ! deskpad-cmd | Open Command Prompt
 
-@ task-manager | Task Manager | Task Manager; processes; end task; not responding; performance; CPU; memory
+@ task-manager | Task Manager | Task Manager; processes; end task; not responding; performance; CPU; memory; network; GPU; affinity
 Task Manager shows the programs and processes running and how much of the processor, the memory, the disks and the network is in use. Press Ctrl+Shift+Esc to open it.
 - To close a program that has stopped responding, select it on the Applications tab and choose End Task.
+- The Applications tab lists the programs with windows, then your other processes. Click the box beside a program to see its windows and the processes it started. The deeper the shading, the more a program takes; the figures above the column names are the whole computer's.
+- The Network column counts TCP connections only: traffic over UDP (QUIC in web browsers, calls, games) isn't counted, since Linux keeps no count of it for each program.
+- To choose which processors a process may run on, right-click it on the Processes tab and choose Set Affinity.
 - The Performance tab draws the use of the computer as it changes.
 ! deskpad-taskmgr | Open Task Manager
 
