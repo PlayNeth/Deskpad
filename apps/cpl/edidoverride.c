@@ -1,11 +1,13 @@
 /* Display > Advanced > Monitor > Mode List...: an EDID override for the display, from XControl's (see edid.h).
- * The modes it has now, all chosen to start with (Ctrl+click leaves one out), the native one, and then: tried
+ * The modes it has now, by where they come from (the display's, yours, the kernel's, the driver's), the
+ * display's and yours ticked to start with, the native one, and then: tried
  * until the next reboot, undone, saved as a file, or installed for every boot (the kernel parameter and the
  * initramfs line to add are shown, as the kernel can't be told from here). */
 #define _GNU_SOURCE
 #include "cpl.h"
 #include "edid.h"
 
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,7 +20,8 @@
 static UiWindow *dlg, *steps;   /* (the dialog; the steps after Make Permanent) */
 static Widget *status_l, *mode_l, *pref_c, *summary_l, *result_l, *save_b, *test_b, *undo_b, *perm_b;
 static char out_name[64], conn[32], tmp_path[512];
-static int card = -1, olen, nmodes, chosen_idx[MAX_MODES], nchosen, running;
+static int card = -1, olen, nmodes, chosen_idx[MAX_MODES], nchosen, running, origin[MAX_MODES];
+static char ticks[MAX_MODES];
 static unsigned char orig[EDID_MAX];
 static EMode modes[MAX_MODES];
 
@@ -96,7 +99,10 @@ static int build(unsigned char *out, int max, char *err, size_t errn)
 
 static void refresh(void)
 {
-	nchosen = ui_list_selected(mode_l, chosen_idx, MAX_MODES);
+	nchosen = 0;
+	for (int i = 0; i < nmodes; i++)
+		if (ticks[i])
+			chosen_idx[nchosen++] = i;
 	/* the native mode: the one chosen before, if it still is; else the display's own, or the one in use */
 	static char was[80];
 	if (pref_c->value >= 0 && pref_c->value < pref_c->nitems)
@@ -125,7 +131,14 @@ static void refresh(void)
 			double r = emode_refresh(&modes[chosen_idx[i]]);
 			lo = r < lo ? r : lo, hi = r > hi ? r : hi;
 		}
-		snprintf(t, sizeof t, _("%d modes, %d EDID blocks, refresh rates %.0f to %.0f Hz."), nchosen, len / 128, lo, hi);
+		char a[80], b[80], c[120];
+		snprintf(a, sizeof a, P_("%d mode", "%d modes", nchosen), nchosen);
+		snprintf(b, sizeof b, P_("%d EDID block", "%d EDID blocks", len / 128), len / 128);
+		if (lrint(lo) == lrint(hi))
+			snprintf(c, sizeof c, _("refresh rate %.0f Hz"), lo);
+		else
+			snprintf(c, sizeof c, _("refresh rates %.0f to %.0f Hz"), lo, hi);
+		snprintf(t, sizeof t, "%s, %s, %s.", a, b, c);
 	} else
 		snprintf(t, sizeof t, "%s", nchosen ? err : _("Choose at least one mode."));
 	ui_set_text(summary_l, t);
@@ -136,10 +149,14 @@ static void refresh(void)
 	ui_redraw(dlg);
 }
 
-static void picked(Widget *w)
+/* a mode ticked or not: in the list or not */
+static void ticked(Widget *w, int item)
 {
 	(void)w;
-	refresh();
+	if (item >= 0 && item < nmodes) {
+		ticks[item] = !ticks[item];
+		refresh();
+	}
 }
 
 static void pref_chosen(Widget *w)
@@ -337,7 +354,20 @@ void edid_override_open(UiWindow *owner, const char *output)
 	if (olen && !edid_connector(orig, olen, &card, conn, sizeof conn))
 		*conn = 0;
 	nmodes = edid_output_modes(dpy, output, modes, MAX_MODES);
-	int W = 480, H = 500;
+	/* by where they come from, the biggest first in each (edid_output_modes sorted them by size) */
+	int from[MAX_MODES];
+	edid_mode_origins(olen ? orig : NULL, olen, modes, nmodes, from);
+	EMode sorted[MAX_MODES];
+	int k = 0;
+	for (int o = EM_DISPLAY; o <= EM_DRIVER; o++)
+		for (int i = 0; i < nmodes; i++)
+			if (from[i] == o)
+				origin[k] = o, sorted[k++] = modes[i];
+	memcpy(modes, sorted, sizeof *modes * (size_t)k);
+	nmodes = k;
+	for (int i = 0; i < nmodes; i++)   /* (the kernel's and the driver's aren't the display's own) */
+		ticks[i] = origin[i] == EM_DISPLAY || origin[i] == EM_YOURS;
+	int W = 480, H = 590;
 	char title[160];
 	snprintf(title, sizeof title, _("Mode List for %s"), output);
 	dlg = ui_window(title, W, H, 1);
@@ -345,33 +375,35 @@ void edid_override_open(UiWindow *owner, const char *output)
 		return;
 	dlg->on_destroy = gone;
 	int x = 12, w = W - 24, y = 12;
-	ui_add(dlg, UI_LABEL, x, y, w, 44,
-	       _("Makes a corrected EDID for this display that lists only the modes chosen below. The kernel then tells X, "
-	         "games and every other program exactly these. The display's name, serial number and colors are kept."));
-	status_l = ui_add(dlg, UI_LABEL, x, y + 50, w, 58, "");
-	ui_add(dlg, UI_LABEL, x, y + 114, w, 16, _("Modes (Ctrl+click to leave one out):"));
-	mode_l = ui_add(dlg, UI_LIST, x, y + 132, w, 150, "");
+	ui_add(dlg, UI_LABEL, x, y, w, 58,
+	       _("Tick the modes this display should offer. The kernel then tells X, games and every other program only "
+	         "these. The display's name, serial number and colors are kept."));
+	status_l = ui_add(dlg, UI_LABEL, x, y + 62, w, 44, "");
+	ui_add(dlg, UI_LABEL, x, y + 112, w, 16, _("Modes:"));
+	mode_l = ui_add(dlg, UI_LIST, x, y + 130, w, 170, "");
 	mode_l->view = UI_VIEW_DETAILS;
 	mode_l->full_row = 1;
-	mode_l->multi = 1;
 	mode_l->sort_col = -1;
 	const char *const cols[] = {_("Mode"), _("Refresh rate"), _("From")};
-	const int widths[] = {130, 110, w - 20 - 240}, right[] = {0, 0, 0};
+	const int widths[] = {120, 100, w - 20 - 220}, right[] = {0, 0, 0};
 	ui_list_columns(mode_l, cols, widths, right, 3);
 	char rows[MAX_MODES][200];
 	const char *items[MAX_MODES];
 	for (int i = 0; i < nmodes; i++) {
 		char num[24], from[120];
-		snprintf(from, sizeof from, "%s%s", strchr(modes[i].name, '_') ? _("added by you") : _("the display and driver"),
-		         modes[i].current ? _(" (in use)") : "");
+		const char *const whose[] = {N_("the display"), N_("you"), N_("the kernel"), N_("the driver (scaled)")};
+		snprintf(from, sizeof from, "%s%s", _(whose[origin[i]]), modes[i].current ? _(" (in use)") : "");
 		snprintf(rows[i], sizeof rows[i], "%d x %d\t%s Hz\t%s", modes[i].w, modes[i].h,
 		         i18n_number(num, sizeof num, emode_refresh(&modes[i]), 2), from);
 		items[i] = rows[i];
 	}
 	ui_set_items(mode_l, items, nmodes);
-	ui_list_select_all(mode_l, 1);
-	mode_l->on_change = picked;
-	int ly = y + 292;
+	mode_l->checks = ticks;
+	mode_l->on_check = ticked;
+	ui_add(dlg, UI_LABEL, x, y + 306, w, 44,
+	       _("The kernel's are standard modes it guessed from the display's range (the new list turns that off); the "
+	         "driver's are another mode with the picture scaled, and the driver adds them again by itself."));
+	int ly = y + 356;
 	int lw = font_width(ui_font(0), _("Native mode:"), -1) + 8;
 	ui_add(dlg, UI_LABEL, x, ly + 4, lw, 16, _("Native mode:"));
 	pref_c = ui_add(dlg, UI_COMBO, x + lw, ly, w - lw, 21, "");

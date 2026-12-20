@@ -24,6 +24,11 @@ double emode_refresh(const EMode *m);
 int edid_of_output(Display *dpy, const char *output, unsigned char *edid, int max);
 int edid_connector(const unsigned char *edid, int len, int *card, char *conn, size_t n);
 int edid_output_modes(Display *dpy, const char *output, EMode *out, int max);
+/* where each mode comes from: the EDID lists it (or it's the display's preferred one), you made it (a name of
+   your own: cvt's, xrandr --newmode's, a Modeline's), the driver made it from another one by scaling the picture
+   (the same timing, another size), or the kernel added it (a standard mode in the display's range) */
+enum { EM_DISPLAY, EM_YOURS, EM_KERNEL, EM_DRIVER };
+void edid_mode_origins(const unsigned char *edid, int len, const EMode *m, int n, int *origin);
 /* the connector's EDID as the kernel has it now; its length (0: none) */
 int edid_current(int card, const char *conn, unsigned char *out, int max);
 

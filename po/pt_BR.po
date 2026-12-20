@@ -13797,3 +13797,44 @@ msgstr "Ler o log do servidor X"
 
 msgid "Authentication is required to read the X server's log"
 msgstr "É necessária autenticação para ler o log do servidor X"
+
+#, c-format
+msgid "%d mode"
+msgid_plural "%d modes"
+msgstr[0] "%d modo"
+msgstr[1] "%d modos"
+
+#, c-format
+msgid "%d EDID block"
+msgid_plural "%d EDID blocks"
+msgstr[0] "%d bloco de EDID"
+msgstr[1] "%d blocos de EDID"
+
+msgid "Modes:"
+msgstr "Modos:"
+
+msgid "The kernel's are standard modes it guessed from the display's range (the new list turns that off); the driver's are another mode with the picture scaled, and the driver adds them again by itself."
+msgstr "Os do kernel são modos padrão que ele deduziu da faixa da tela (a nova lista desliga isso); os do driver são outro modo com a imagem redimensionada, e o driver os acrescenta de novo sozinho."
+
+msgid "Tick the modes this display should offer. The kernel then tells X, games and every other program only these. The display's name, serial number and colors are kept."
+msgstr "Marque os modos que esta tela deve oferecer. O kernel então informa só esses ao X, aos jogos e a todos os outros programas. O nome, o número de série e as cores da tela são mantidos."
+
+#, c-format
+msgid "refresh rate %.0f Hz"
+msgstr "taxa de atualização de %.0f Hz"
+
+#, c-format
+msgid "refresh rates %.0f to %.0f Hz"
+msgstr "taxas de atualização de %.0f a %.0f Hz"
+
+msgid "the display"
+msgstr "a tela"
+
+msgid "the driver (scaled)"
+msgstr "o driver (redimensionado)"
+
+msgid "the kernel"
+msgstr "o kernel"
+
+msgid "you"
+msgstr "você"

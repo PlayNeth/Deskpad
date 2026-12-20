@@ -200,6 +200,114 @@ static int established_bit(const EMode *m, int *byte, int *bit)
 	return 0;
 }
 
+/* ---------- where a mode comes from ---------- */
+
+/* a detailed timing (18 bytes) as a mode; 0 when it's a text or other descriptor */
+static int decode_dtd(const unsigned char *d, EMode *m)
+{
+	int clock = d[0] | d[1] << 8;
+	if (!clock)
+		return 0;
+	int w = d[2] | (d[4] >> 4) << 8, hbl = d[3] | (d[4] & 0x0f) << 8, h = d[5] | (d[7] >> 4) << 8,
+	    vbl = d[6] | (d[7] & 0x0f) << 8;
+	int hfp = d[8] | (d[11] >> 6) << 8, hsw = d[9] | ((d[11] >> 4) & 3) << 8, vfp = (d[10] >> 4) | ((d[11] >> 2) & 3) << 4,
+	    vsw = (d[10] & 0x0f) | (d[11] & 3) << 4;
+	*m = (EMode){.clock_khz = clock * 10.0, .w = w, .hss = w + hfp, .hse = w + hfp + hsw, .ht = w + hbl, .h = h,
+	             .vss = h + vfp, .vse = h + vfp + vsw, .vt = h + vbl};
+	return w > 0 && h > 0;
+}
+
+/* (the progressive CTA-861 formats a TV's EDID names by number: VIC, width, height, refresh) */
+static const struct { unsigned char vic; short w, h; float hz; } vics[] = {
+    {1, 640, 480, 60}, {2, 720, 480, 60}, {3, 720, 480, 60}, {4, 1280, 720, 60}, {16, 1920, 1080, 60},
+    {17, 720, 576, 50}, {18, 720, 576, 50}, {19, 1280, 720, 50}, {31, 1920, 1080, 50}, {32, 1920, 1080, 24},
+    {33, 1920, 1080, 25}, {34, 1920, 1080, 30}, {41, 1280, 720, 100}, {47, 1280, 720, 120}, {60, 1280, 720, 24},
+    {61, 1280, 720, 25}, {62, 1280, 720, 30}, {63, 1920, 1080, 120}, {64, 1920, 1080, 100}, {93, 3840, 2160, 24},
+    {94, 3840, 2160, 25}, {95, 3840, 2160, 30}, {96, 3840, 2160, 50}, {97, 3840, 2160, 60}, {98, 4096, 2160, 24},
+    {99, 4096, 2160, 25}, {100, 4096, 2160, 30}, {101, 4096, 2160, 50}, {102, 4096, 2160, 60},
+    {117, 3840, 2160, 100}, {118, 3840, 2160, 120}};
+
+static int near_rate(const EMode *m, int w, int h, double hz)
+{
+	return m->w == w && m->h == h && fabs(emode_refresh(m) - hz) < 0.6;   /* (60 is 59.94 too) */
+}
+
+/* is the mode one the EDID lists: a detailed timing, an established or standard one, a TV format */
+static int edid_lists(const unsigned char *e, int len, const EMode *m)
+{
+	if (len < 128)
+		return 0;
+	for (int i = 54; i <= 108; i += 18) {
+		EMode t;
+		if (decode_dtd(e + i, &t) && t.w == m->w && t.h == m->h && t.ht == m->ht && t.vt == m->vt &&
+		    fabs(t.clock_khz - m->clock_khz) <= 10)
+			return 1;
+	}
+	int byte, bit;
+	if (established_bit(m, &byte, &bit) && (e[byte] >> bit & 1))
+		return 1;
+	int v13 = e[18] == 1 && e[19] >= 3;
+	for (int i = 38; i < 54; i += 2) {
+		if (e[i] == 1 && e[i + 1] == 1)
+			continue;   /* (unused) */
+		int w = (e[i] + 31) * 8, a = e[i + 1] >> 6, h = a == 0 ? (v13 ? w * 10 / 16 : w) : a == 1 ? w * 3 / 4 :
+		                                                  a == 2 ? w * 4 / 5 : w * 9 / 16;
+		if (near_rate(m, w, h, (e[i + 1] & 0x3f) + 60))
+			return 1;
+	}
+	for (int b = 128; b + 128 <= len; b += 128) {
+		const unsigned char *x = e + b;
+		if (x[0] != 0x02)
+			continue;
+		int end = x[2] >= 4 && x[2] <= 127 ? x[2] : 4;
+		for (int i = 4; i < end;) {   /* (its video data block: the TV formats, by number) */
+			int tag = x[i] >> 5, n = x[i] & 0x1f;
+			if (i + 1 + n > end)
+				break;
+			for (int k = 1; tag == 2 && k <= n; k++) {
+				int vic = x[i + k] & (x[i + k] >= 129 && x[i + k] <= 192 ? 0x7f : 0xff);
+				for (size_t v = 0; v < sizeof vics / sizeof *vics; v++)
+					if (vics[v].vic == vic && near_rate(m, vics[v].w, vics[v].h, vics[v].hz))
+						return 1;
+			}
+			i += 1 + n;
+		}
+		for (int i = end; i + 18 <= 127; i += 18) {
+			EMode t;
+			if (decode_dtd(x + i, &t) && t.w == m->w && t.h == m->h && t.ht == m->ht && t.vt == m->vt &&
+			    fabs(t.clock_khz - m->clock_khz) <= 10)
+				return 1;
+		}
+	}
+	return 0;
+}
+
+/* a mode named as the kernel and drivers name theirs ("1280x960"); one of yours has a name of your own
+   ("1280x960_85.00", as cvt and gtf make them, or whatever xrandr --newmode or a Modeline was given) */
+static int kernel_name(const char *name)
+{
+	int w, h, used = 0;
+	return sscanf(name, "%dx%d%n", &w, &h, &used) == 2 && (!name[used] || (name[used] == 'i' && !name[used + 1]));
+}
+
+void edid_mode_origins(const unsigned char *edid, int len, const EMode *m, int n, int *origin)
+{
+	for (int i = 0; i < n; i++)
+		origin[i] = edid_lists(edid, len, &m[i]) || (m[i].preferred && kernel_name(m[i].name)) ? EM_DISPLAY : -1;
+	for (int i = 0; i < n; i++) {
+		if (origin[i] >= 0)
+			continue;
+		if (!kernel_name(m[i].name)) {
+			origin[i] = EM_YOURS;
+			continue;
+		}
+		origin[i] = EM_KERNEL;
+		for (int j = 0; j < n; j++)   /* (the driver's: another mode's timing with the picture scaled to it) */
+			if (origin[j] == EM_DISPLAY && fabs(m[j].clock_khz - m[i].clock_khz) < 1 && m[j].ht == m[i].ht)
+				origin[i] = EM_DRIVER;
+	}
+}
+
 /* (the clock in 10 kHz, rounded half to even, as XControl rounds it: the same EDID from both) */
 static int encode_dtd(const EMode *m, int wmm, int hmm, unsigned char *d, char *err, size_t errn)
 {
