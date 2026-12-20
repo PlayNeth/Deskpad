@@ -280,14 +280,6 @@ msgstr "Proteção de tela"
 msgid "Appearance"
 msgstr "Aparência"
 
-#: cpl/display.c:460
-msgid ""
-"This page is still being written: it arrives in a later\n"
-"version of the Control Panel."
-msgstr ""
-"Esta página ainda está sendo escrita: ela chega em uma versão\n"
-"futura do Painel de controle."
-
 #: cpl/display.c:472
 msgid "Display:"
 msgstr "Vídeo:"
@@ -746,34 +738,9 @@ msgstr "Espaço necessário para hibernar:  %ld MB"
 msgid "(less swap than memory: hibernating may fail)"
 msgstr "(menos troca do que memória: hibernar pode falhar)"
 
-#: cpl/shutdown.c:99
-#, c-format
-msgid "Log off %s"
-msgstr "Fazer logoff de %s"
-
-#: cpl/shutdown.c:102
-msgid "Ends your session, leaving the computer running on full power."
-msgstr "Encerra a sua sessão, deixando o computador ligado com energia total."
-
-#: cpl/shutdown.c:105
-msgid "Ends your session and shuts down the computer, so that you can safely turn off power."
-msgstr "Encerra a sua sessão e desliga o computador, para que você possa desligar a energia com segurança."
-
 #: cpl/shutdown.c:107
 msgid "Restart"
 msgstr "Reiniciar"
-
-#: cpl/shutdown.c:107
-msgid "Ends your session, shuts down, and starts the computer again."
-msgstr "Encerra a sua sessão, desliga e inicia o computador novamente."
-
-#: cpl/shutdown.c:110
-msgid "Maintains your session, keeping the computer running on low power with data still in memory."
-msgstr "Mantém a sua sessão, deixando o computador ligado com pouca energia e os dados ainda na memória."
-
-#: cpl/shutdown.c:113
-msgid "Saves your session and turns off the computer. The next time you turn it on, your session is restored."
-msgstr "Salva a sua sessão e desliga o computador. Na próxima vez que você ligá-lo, a sessão será restaurada."
 
 #: cpl/shutdown.c:115
 msgid "Shut Down Deskpad"
@@ -976,10 +943,6 @@ msgstr[1] "%d objetos selecionados"
 msgid "The disks can't be listed: UDisks isn't running (the udisks2 package)."
 msgstr "Não é possível listar os discos: o UDisks não está em execução (o pacote udisks2)."
 
-#: explorer/main.c:272
-msgid "Select an item to view its description. Double-click a disk to open it; right-click it to eject it or to remove it safely."
-msgstr "Selecione um item para ver sua descrição. Clique duas vezes em um disco para abri-lo; clique com o botão direito para ejetá-lo ou removê-lo com segurança."
-
 #: explorer/main.c:280
 msgid "No disk in the drive."
 msgstr "Não há disco na unidade."
@@ -988,69 +951,9 @@ msgstr "Não há disco na unidade."
 msgid "Not mounted: open it to mount it."
 msgstr "Não montado: abra-o para montá-lo."
 
-#: explorer/main.c:285
-#, c-format
-msgid "Capacity: %s"
-msgstr "Capacidade: %s"
-
-#: explorer/main.c:288
-#, c-format
-msgid "Used: %s"
-msgstr "Espaço usado: %s"
-
-#: explorer/main.c:292
-#, c-format
-msgid "Free: %s"
-msgstr "Espaço livre: %s"
-
-#: explorer/main.c:329
-#, c-format
-msgid "Original location: %.200s"
-msgstr "Local original: %.200s"
-
-#: explorer/main.c:331
-#, c-format
-msgid "Deleted: %s"
-msgstr "Excluído em: %s"
-
-#: explorer/main.c:335
-#, c-format
-msgid "Modified: %s"
-msgstr "Modificado em: %s"
-
-#: explorer/main.c:339
-#, c-format
-msgid "Size: %s"
-msgstr "Tamanho: %s"
-
-#: explorer/main.c:346
-#, c-format
-msgid "%d item selected."
-msgid_plural "%d items selected."
-msgstr[0] "%d item selecionado."
-msgstr[1] "%d itens selecionados."
-
-#: explorer/main.c:349
-#, c-format
-msgid "Total file size: %s"
-msgstr "Tamanho total dos arquivos: %s"
-
-#: explorer/main.c:352
-msgid "What you've deleted, until the Trash is emptied. Select an item to see where it came from; Restore puts it back."
-msgstr "O que você excluiu, até a Lixeira ser esvaziada. Selecione um item para ver de onde ele veio; Restaurar o coloca de volta."
-
 #: explorer/main.c:354
 msgid "The Trash is empty."
 msgstr "A Lixeira está vazia."
-
-#: explorer/main.c:356
-msgid "Select an item to view its description."
-msgstr "Selecione um item para ver a sua descrição."
-
-#: explorer/main.c:361
-#, c-format
-msgid "Free space: %s GB"
-msgstr "Espaço livre: %s GB"
 
 #: cpl/padservice.c:38 explorer/main.c:378 explorer/main.c:492 explorer/main.c:494 explorer/main.c:495 explorer/main.c:2769
 msgid "Back"
@@ -1559,10 +1462,6 @@ msgstr "Arquivos ocultos"
 #: explorer/main.c:2763
 msgid "Folders"
 msgstr "Pastas"
-
-#: explorer/main.c:2763
-msgid "Description Pane"
-msgstr "Painel de descrição"
 
 #: cpl/controllers.c:381 explorer/main.c:2764 explorer/main.c:2798 explorer/main.c:2821
 msgid "Refresh"
@@ -3223,10 +3122,6 @@ msgstr "O Deskpad usa as seguintes informações para identificar o computador n
 msgid "To rename this computer, click Change."
 msgstr "Para renomear este computador, clique em Alterar."
 
-#: cpl/system.c:499
-msgid "The hardware installed on your computer, and its drivers:"
-msgstr "O hardware instalado no computador, e os drivers dele:"
-
 #: cpl/system.c:505
 msgid "Device"
 msgstr "Dispositivo"
@@ -4410,14 +4305,6 @@ msgstr "Cor"
 msgid "X Server"
 msgstr "Servidor X"
 
-#: cpl/browse.c:188
-msgid "Browse"
-msgstr "Procurar"
-
-#: cpl/browse.c:193
-msgid "Look in:"
-msgstr "Examinar:"
-
 #: cpl/browse.c:196
 msgid "Up"
 msgstr "Acima"
@@ -4893,11 +4780,6 @@ msgstr "A lista de modos mudou depois que o initramfs foi gerado, então a antig
 msgid "The mode list is installed and set up, but the kernel isn't using it. If you haven't restarted since, restart; otherwise \"sudo dmesg | grep -i edid\" says why."
 msgstr "A lista de modos está instalada e configurada, mas o kernel não a usa. Se você ainda não reiniciou, reinicie; senão, \"sudo dmesg | grep -i edid\" diz o motivo."
 
-#: cpl/edidoverride.c:126
-#, c-format
-msgid "%d modes, %d EDID blocks, refresh rates %.0f to %.0f Hz."
-msgstr "%d modos, %d blocos de EDID, taxas de atualização de %.0f a %.0f Hz."
-
 #: cpl/edidoverride.c:173
 msgid "The mode list couldn't be written."
 msgstr "Não foi possível gravar a lista de modos."
@@ -4920,21 +4802,6 @@ msgstr "Carregada até a próxima reinicialização, e a tela foi detectada de n
 #: cpl/edidoverride.c:201
 msgid "The display's own EDID is back."
 msgstr "O EDID da própria tela voltou."
-
-#: cpl/edidoverride.c:206
-#, c-format
-msgid ""
-"Installed %s.\n"
-"\n"
-"To load it at every startup, add this kernel parameter:\n"
-"    drm.edid_firmware=%s:edid/deskpad-%s.bin\n"
-"\n"
-"GRUB: add it to GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub, then run \"sudo grub-mkconfig -o /boot/grub/grub.cfg\". systemd-boot: add it to the options line of your entry in /boot/loader/entries.\n"
-"\n"
-"Arch loads the graphics driver early (the kms hook), so put the file in the initramfs too: add FILES=(%s) to /etc/mkinitcpio.conf, then run \"sudo mkinitcpio -P\".\n"
-"\n"
-"Restart afterwards. To undo it, take the parameter and the FILES entry out, run \"sudo mkinitcpio -P\" and restart."
-msgstr "%s foi instalado.\n\nPara carregá-lo a cada inicialização, adicione este parâmetro do kernel:\n    drm.edid_firmware=%s:edid/deskpad-%s.bin\n\nGRUB: adicione-o a GRUB_CMDLINE_LINUX_DEFAULT em /etc/default/grub e execute \"sudo grub-mkconfig -o /boot/grub/grub.cfg\". systemd-boot: adicione-o à linha options da sua entrada em /boot/loader/entries.\n\nO Arch carrega o driver gráfico cedo (o hook kms), então coloque o arquivo também no initramfs: adicione FILES=(%s) ao /etc/mkinitcpio.conf e execute \"sudo mkinitcpio -P\".\n\nDepois reinicie. Para desfazer, retire o parâmetro e a entrada FILES, execute \"sudo mkinitcpio -P\" e reinicie."
 
 #: cpl/edidoverride.c:214
 msgid "Installed. What's left to do is in the message."
@@ -4967,14 +4834,6 @@ msgstr "Não foi possível gravar %s."
 msgid "Mode List for %s"
 msgstr "Lista de modos de %s"
 
-#: cpl/edidoverride.c:315
-msgid "Makes a corrected EDID for this display that lists only the modes chosen below. The kernel then tells X, games and every other program exactly these. The display's name, serial number and colors are kept."
-msgstr "Cria um EDID corrigido para esta tela que lista só os modos escolhidos abaixo. O kernel então informa exatamente esses ao X, aos jogos e a todos os outros programas. O nome, o número de série e as cores da tela são mantidos."
-
-#: cpl/edidoverride.c:318
-msgid "Modes (Ctrl+click to leave one out):"
-msgstr "Modos (Ctrl+clique para deixar um de fora):"
-
 #: cpl/edidoverride.c:324
 msgid "Mode"
 msgstr "Modo"
@@ -4982,14 +4841,6 @@ msgstr "Modo"
 #: cpl/edidoverride.c:324
 msgid "From"
 msgstr "Origem"
-
-#: cpl/edidoverride.c:331
-msgid "added by you"
-msgstr "adicionado por você"
-
-#: cpl/edidoverride.c:331
-msgid "the display and driver"
-msgstr "a tela e o driver"
 
 #: cpl/edidoverride.c:332
 msgid " (in use)"
@@ -5331,10 +5182,6 @@ msgstr "Não foi possível conectar a %s. Se ela pede senha, verifique se foi di
 msgid "Wireless Networks"
 msgstr "Redes sem fio"
 
-#: connections/network.c:540
-msgid "A network key is 8 to 63 characters long."
-msgstr "Uma chave de rede tem de 8 a 63 caracteres."
-
 #: connections/network.c:566
 #, c-format
 msgid "The network %s needs a network key (a password). Type it to connect."
@@ -5343,10 +5190,6 @@ msgstr "A rede %s precisa de uma chave de rede (uma senha). Digite-a para conect
 #: connections/network.c:568
 msgid "Network key:"
 msgstr "Chave de rede:"
-
-#: connections/network.c:586
-msgid "This network signs in with a user name and certificates (802.1X). Set it up once with nm-connection-editor or nmcli; then it connects from here."
-msgstr "Esta rede entra com nome de usuário e certificados (802.1X). Configure-a uma vez com o nm-connection-editor ou o nmcli; depois ela conecta por aqui."
 
 #: connections/network.c:671
 msgid "Networks in range. Click one, then Connect; a secured one asks for its network key the first time."
@@ -5383,15 +5226,6 @@ msgstr "Intensidade do sinal: %d%%\n"
 #, c-format
 msgid "Speed: %u Mbps\n"
 msgstr "Velocidade: %u Mbps\n"
-
-#: connections/network.c:742
-#, c-format
-msgid ""
-"\n"
-"IP address: %s\n"
-"Subnet mask: %s\n"
-"Default gateway: %s\n"
-msgstr "\nEndereço IP: %s\nMáscara de sub-rede: %s\nGateway padrão: %s\n"
 
 #: connections/network.c:747
 #, c-format
@@ -8101,9 +7935,6 @@ msgstr "Salvar como tipo:"
 msgid "Save changes to %.400s?"
 msgstr "Salvar as alterações em %.400s?"
 
-msgid "Save in:"
-msgstr "Salvar em:"
-
 msgid "Save\tCtrl+S"
 msgstr "Salvar\tCtrl+S"
 
@@ -8275,9 +8106,6 @@ msgstr[1] "%ld de %ld caracteres"
 
 msgid "Mouse pointers:"
 msgstr "Ponteiros do mouse:"
-
-msgid "Programs already open may keep the old pointers until they are started again."
-msgstr "Os programas já abertos podem manter os ponteiros antigos até serem iniciados de novo."
 
 msgid "This is not a file Notepad can open."
 msgstr "Este não é um arquivo que o Bloco de notas possa abrir."
@@ -10351,54 +10179,6 @@ msgstr "Tem certeza de que deseja excluir esta nota?"
 msgid "Sticky Notes"
 msgstr "Notas Autoadesivas"
 
-msgid "Delete this recording?"
-msgstr "Excluir esta gravação?"
-
-msgid "FLAC (*.flac)"
-msgstr "FLAC (*.flac)"
-
-msgid "MP3 (*.mp3)"
-msgstr "MP3 (*.mp3)"
-
-msgid "Ogg Vorbis (*.ogg)"
-msgstr "Ogg Vorbis (*.ogg)"
-
-msgid "Opus (*.opus)"
-msgstr "Opus (*.opus)"
-
-#, c-format
-msgid "Recording stopped: %s"
-msgstr "A gravação parou: %s"
-
-msgid "Resume Recording"
-msgstr "Continuar gravação"
-
-msgid "Sound Recorder"
-msgstr "Gravador de Som"
-
-msgid "Start Recording"
-msgstr "Iniciar gravação"
-
-msgid "Stop Recording"
-msgstr "Parar gravação"
-
-#, c-format
-msgid "The recording couldn't be saved as %s:\n\n%.400s"
-msgstr "Não foi possível salvar a gravação como %s:\n\n%.400s"
-
-#, c-format
-msgid "The recording couldn't be started: %s"
-msgstr "Não foi possível iniciar a gravação: %s"
-
-msgid "The recording hasn't been saved. Close without saving it?"
-msgstr "A gravação não foi salva. Fechar sem salvá-la?"
-
-msgid "WAV (*.wav)"
-msgstr "WAV (*.wav)"
-
-msgid "ffmpeg isn't installed."
-msgstr "O ffmpeg não está instalado."
-
 msgid "Administrative Tools"
 msgstr "Ferramentas Administrativas"
 
@@ -10538,9 +10318,6 @@ msgstr "Barras"
 
 msgid "Kaleidoscope"
 msgstr "Caleidoscópio"
-
-msgid "Plasma"
-msgstr "Plasma"
 
 msgid "Scope"
 msgstr "Osciloscópio"
@@ -11036,7 +10813,6 @@ msgstr "É um programa GTK 3, e o tema %s não tem versão para GTK 3."
 msgid "It's a GTK 4 program, and the theme %s has no GTK 4 version."
 msgstr "É um programa GTK 4, e o tema %s não tem versão para GTK 4."
 
-
 msgid "It's a Snap program. Snaps only use themes packaged as snaps (gtk-common-themes, for example); the system's themes don't reach them."
 msgstr "É um programa Snap. Os snaps só usam temas empacotados como snaps (gtk-common-themes, por exemplo); os temas do sistema não os alcançam."
 
@@ -11063,7 +10839,6 @@ msgstr "Desligado (cinza; para CRTs, projetores, telas giradas)"
 
 msgid "Prefer dark (programs that have a dark version, libadwaita's too)"
 msgstr "Preferir escuro (programas que têm versão escura, os da libadwaita também)"
-
 
 msgid "RGB (most LCD monitors)"
 msgstr "RGB (a maioria dos monitores LCD)"
@@ -11485,9 +11260,6 @@ msgstr "%d x %d pixels"
 msgid "%s Image"
 msgstr "Imagem %s"
 
-msgid "%s\n\nType: %s\nLocation: %s\nDimensions: %s\nSize: %s\nModified: %s"
-msgstr "%s\n\nTipo: %s\nLocal: %s\nDimensões: %s\nTamanho: %s\nModificado em: %s"
-
 msgid "About Picture Viewer"
 msgstr "Sobre o Visualizador de Imagens"
 
@@ -11550,9 +11322,6 @@ msgstr "Reduzir\t-"
 
 msgid "Make sure the device is unlocked and set to File Transfer (MTP)."
 msgstr "Verifique se o dispositivo está desbloqueado e configurado para Transferência de arquivos (MTP)."
-
-msgid "Mounted."
-msgstr "Montado."
 
 msgid "No MTP mount tool is installed (install android-file-transfer or gvfs-mtp)."
 msgstr "Nenhuma ferramenta de montagem MTP está instalada (instale android-file-transfer ou gvfs-mtp)."
@@ -11619,9 +11388,6 @@ msgstr "Notícias do Arch: %s"
 msgid "Check for manual intervention notices before installing system updates:"
 msgstr "Verifique avisos de intervenção manual antes de instalar atualizações do sistema:"
 
-msgid "Check for updates daily in the system tray"
-msgstr "Verificar atualizações diariamente na bandeja do sistema"
-
 msgid "Checking Arch Linux news..."
 msgstr "Verificando notícias do Arch Linux..."
 
@@ -11630,9 +11396,6 @@ msgstr "Escolher uma opção"
 
 msgid "Clean Cache"
 msgstr "Limpar cache"
-
-msgid "Clean old package files from pacman's cache (keeping the 2 latest versions of each package)?"
-msgstr "Limpar arquivos antigos do cache do pacman (mantendo as 2 versões mais recentes de cada pacote)?"
 
 msgid "Cleaning Package Cache"
 msgstr "Limpando o cache de pacotes"
@@ -11645,9 +11408,6 @@ msgstr "Arquivos de código-fonte e compilação baixados e mantidos pelo yay."
 
 msgid "Hide"
 msgstr "Ocultar"
-
-msgid "Keeps the 2 latest versions of each package."
-msgstr "Mantém as 2 versões mais recentes de cada pacote."
 
 msgid "Maintenance"
 msgstr "Manutenção"
@@ -11664,19 +11424,11 @@ msgstr "Abrir no navegador"
 msgid "Open in Terminal"
 msgstr "Abrir no terminal"
 
-#, c-format
-msgid "Orphans and caches: %s total"
-msgstr "Órfãos e caches: %s no total"
-
 msgid "Package Manager Question"
 msgstr "Pergunta do gerenciador de pacotes"
 
 msgid "Package caches"
 msgstr "Caches de pacotes"
-
-#, c-format
-msgid "Pacman package cache: %s"
-msgstr "Cache de pacotes do pacman: %s"
 
 msgid "Pacman package cache: empty"
 msgstr "Cache de pacotes do pacman: vazio"
@@ -11696,15 +11448,9 @@ msgstr[1] "Remover todas as %d dependências sem uso (%s)?"
 msgid "Remove all downloaded source and build files from yay's cache?"
 msgstr "Remover todos os arquivos de código-fonte e compilação baixados do cache do yay?"
 
-msgid "Remove cached package files for packages that are no longer installed?"
-msgstr "Remover do cache os arquivos de pacotes que não estão mais instalados?"
-
 #, c-format
 msgid "Remove unused dependency %s?"
 msgstr "Remover a dependência sem uso %s?"
-
-msgid "Removes packages that are no longer installed."
-msgstr "Remove pacotes que não estão mais instalados."
 
 msgid "Removing Unused Packages"
 msgstr "Removendo pacotes sem uso"
@@ -12342,7 +12088,6 @@ msgstr "Não foi possível abrir a pasta. Verifique o caminho e tente novamente.
 msgid "The path doesn't exist."
 msgstr "O caminho não existe."
 
-
 msgid "Another application is holding the mouse or keyboard. Use Super+Print to save a screenshot directly, or Ctrl+Print to copy it."
 msgstr "Outro aplicativo está bloqueando o mouse ou o teclado. Use Super+Print para salvar uma captura diretamente ou Ctrl+Print para copiá-la."
 
@@ -12698,9 +12443,6 @@ msgstr "Salvar as gravações em:"
 msgid "Saved %s (%s)."
 msgstr "%s salvo (%s)."
 
-msgid "Screen Recorder"
-msgstr "Gravador de Tela"
-
 msgid "Screen Recording %s"
 msgstr "Gravação de Tela %s"
 
@@ -12778,9 +12520,6 @@ msgstr "Não foi possível fazer a gravação"
 
 msgid "The recording's parts couldn't be joined. They are in the folder, each a file of its own."
 msgstr "Não foi possível unir as partes da gravação. Elas estão na pasta, cada uma em seu próprio arquivo."
-
-msgid "The same hot key, or Screen Recorder's Resume button, goes on with it."
-msgstr "A mesma tecla de atalho, ou o botão Retomar do Gravador de Tela, continua a gravação."
 
 msgid "Aqua"
 msgstr "Azul-piscina"
