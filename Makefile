@@ -86,6 +86,13 @@ MEDIA_OBJ = $(MEDIA:.c=.o)
 LOCK = daemons/lock/main.c daemons/lock/savers.c
 LOCK_OBJ = $(LOCK:.c=.o)
 SYSCONFDIR ?= /etc
+# the login screen, for LightDM: built only when pkg-config finds liblightdm-gobject-1 (quietly left out otherwise)
+GREETER_PKG := $(shell pkg-config --exists liblightdm-gobject-1 2>/dev/null && echo liblightdm-gobject-1)
+GREETER = daemons/greeter/main.c daemons/greeter/backend.c
+GREETER_OBJ = $(GREETER:.c=.o)
+GREETER_BIN = $(if $(GREETER_PKG),deskpad-greeter)
+# (GLib's own calls are made too: its loop, its signals)
+GREETER_PKGS = $(GREETER_PKG) glib-2.0 gobject-2.0
 
 # the smaller programs, each deskpad-<name> from apps/<name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
 # objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
@@ -139,7 +146,7 @@ HELPERS = deskpad-defrag-helper deskpad-firewall-helper deskpad-smart-helper des
 DESKTOP = $(wildcard apps/*/deskpad-*.desktop daemons/*/deskpad-*.desktop)
 GAMES_LIBS = libdeskpad_gl.so libVkLayer_deskpad.so
 
-all: $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad games-libs testwin $(MO)
+all: $(BIN) $(GREETER_BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad games-libs testwin $(MO)
 
 # 3D Graphics: deskpad-run starts games with their settings; the OpenGL shim (LD_PRELOAD) and the Vulkan layer
 # force what Mesa has no knob for (Vulkan's headers needed to build the layer)
@@ -203,6 +210,13 @@ daemons/connections/netprops.o daemons/connections/netprops_ip.o daemons/connect
 deskpad-lock: $(LOCK_OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(LOCK_OBJ) $(COMMON_OBJ) $(LDLIBS) -lpam -lm
 $(LOCK_OBJ): daemons/lock/lock.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
+
+# the login screen (deskpad-greeter): liblightdm-gobject-1, whose GLib loop runs inside the toolkit's
+deskpad-greeter: $(GREETER_OBJ) $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(GREETER_OBJ) $(COMMON_OBJ) $(LDLIBS) $(shell pkg-config --libs $(GREETER_PKGS)) -lm
+daemons/greeter/backend.o: DP_CFLAGS += $(shell pkg-config --cflags $(GREETER_PKGS))
+daemons/greeter/main.o: DP_CFLAGS += -DSYSCONFDIR='"$(SYSCONFDIR)"'
+$(GREETER_OBJ): daemons/greeter/greeter.h common/i18n.h common/ui.h common/draw.h common/font.h common/image.h common/config.h
 
 # Task Manager: /proc and /sys; Wi-Fi's network name from NetworkManager (the system bus); NVIDIA's cards through
 # NVML, opened at run time
@@ -311,7 +325,7 @@ po/%.mo: po/%.po tools/msgfmt.py
 
 # the message template, pulled out of the sources again (then merge it into each po/<language>.po)
 pot:
-	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c $(SMALL:%=apps/%/*.c) common/*.c common/applets.h data/org.deskpad.policy.in
+	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c daemons/greeter/*.c $(SMALL:%=apps/%/*.c) common/*.c common/applets.h data/org.deskpad.policy.in
 
 %.o: %.c $(SAN_STAMP)
 	$(CC) $(CPPFLAGS) $(DP_CFLAGS) $(CFLAGS) -c -o $@ $<
@@ -339,7 +353,7 @@ run: deskpad testwin
 	DISPLAY=:9 ./testwin & DISPLAY=:9 ./testwin --kind grid --title "My Documents" & wait
 
 # the session file goes where display managers (LightDM, SDDM, GDM, ly...) look for X sessions
-install: $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad games-libs $(MO)
+install: $(BIN) $(GREETER_BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad games-libs $(MO)
 	for p in $(BIN); do install -Dm755 $$p $(DESTDIR)$(PREFIX)/bin/$$p; done
 	for f in $(DESKTOP); do install -Dm644 $$f $(DESTDIR)$(PREFIX)/share/applications/$${f##*/}; done
 	install -Dm755 deskpad-fragscan $(DESTDIR)$(LIBDIR)/deskpad-fragscan
@@ -357,6 +371,13 @@ install: $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad gam
 	chmod 644 $(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json
 	install -Dm644 data/deskpad-lock.pam $(DESTDIR)$(SYSCONFDIR)/pam.d/deskpad-lock
 	install -Dm644 data/deskpad.desktop $(DESTDIR)$(PREFIX)/share/xsessions/deskpad.desktop
+	# the login screen, when it was built: where LightDM finds greeters, and its settings (kept when they're there
+	# already and this isn't a package being made)
+	if [ -n "$(GREETER_BIN)" ]; then \
+		install -Dm755 deskpad-greeter $(DESTDIR)$(PREFIX)/bin/deskpad-greeter; \
+		install -Dm644 data/deskpad-greeter.desktop $(DESTDIR)$(PREFIX)/share/xgreeters/deskpad-greeter.desktop; \
+		if [ -n "$(DESTDIR)" ] || [ ! -e $(SYSCONFDIR)/deskpad/greeter.conf ]; then \
+			install -Dm644 data/greeter.conf $(DESTDIR)$(SYSCONFDIR)/deskpad/greeter.conf; fi; fi
 	install -Dm644 apps/media/deskpad-media.thumbnailer $(DESTDIR)$(PREFIX)/share/thumbnailers/deskpad-media.thumbnailer
 	for l in $(LANGS); do install -Dm644 po/$$l.mo $(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/deskpad.mo; done
 	install -Dm644 data/70-deskpad-controllers.rules $(DESTDIR)$(PREFIX)/lib/udev/rules.d/70-deskpad-controllers.rules
@@ -409,13 +430,16 @@ uninstall:
 	rm -f $(DESTDIR)$(LAYERDIR)/VkLayer_deskpad.json $(DESTDIR)$(SYSCONFDIR)/pam.d/deskpad-lock \
 	      $(DESTDIR)$(PREFIX)/share/xsessions/deskpad.desktop $(DESTDIR)$(PREFIX)/share/thumbnailers/deskpad-media.thumbnailer \
 	      $(DESTDIR)$(PREFIX)/lib/udev/rules.d/70-deskpad-controllers.rules $(DESTDIR)$(PREFIX)/share/polkit-1/actions/org.deskpad.policy
+	rm -f $(DESTDIR)$(PREFIX)/bin/deskpad-greeter $(DESTDIR)$(PREFIX)/share/xgreeters/deskpad-greeter.desktop \
+	      $(DESTDIR)$(SYSCONFDIR)/deskpad/greeter.conf
+	rmdir $(DESTDIR)$(SYSCONFDIR)/deskpad 2>/dev/null || true
 	for l in $(LANGS); do rm -f $(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/deskpad.mo; done
 	for f in $(HICOLOR_ICONS); do rm -f $(DESTDIR)$(PREFIX)/share/icons/hicolor/$${f#theme/icons/deskpad/}; done
 	rm -rf $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons/deskpad $(DESTDIR)$(PREFIX)/share/sounds/deskpad \
 	       $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers $(DESTDIR)$(PREFIX)/share/deskpad/help
 
 clean:
-	rm -f $(BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch $(SAN_STAMP) $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
+	rm -f $(BIN) deskpad-greeter $(GREETER_OBJ) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch $(SAN_STAMP) $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
 	      $(NOTIFY_OBJ) $(POLKIT_OBJ) $(PADSVC_OBJ) $(LOCK_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ) $(MEDIA_OBJ) $(CALC_OBJ) $(ARCHIVE_OBJ) \
 	      $(DISKS_OBJ) $(SECURITY_OBJ) $(DEFRAG_OBJ) $(FIREWALL_OBJ) $(CLIPBOARD_OBJ) $(SHOT_OBJ) $(NOTEPAD_OBJ) $(PAINT_OBJ) \
 	      $(PICS_OBJ) daemons/portal/main.o common/bus.o common/thumbs.o common/job.o common/hwinfo.o common/padcfg.o common/sound.o common/games.o daemons/games/run.o

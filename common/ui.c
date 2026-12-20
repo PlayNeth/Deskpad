@@ -466,6 +466,14 @@ void ui_unwatch(int fd)
 			watches[i--] = watches[--nwatch];
 }
 
+/* the wait itself, done by the program (another library's loop run inside ours: the login screen's GLib) */
+static int (*poll_fn)(struct pollfd *fds, int n, int timeout_ms);
+
+void ui_poll_hook(int (*fn)(struct pollfd *fds, int n, int timeout_ms))
+{
+	poll_fn = fn;
+}
+
 void ui_close(UiWindow *uw)
 {
 	if (ui_pmenu.m[0].win && ui_pmenu.owner == uw)
@@ -581,7 +589,9 @@ void ui_run(void)
 			pfd[0] = (struct pollfd){ConnectionNumber(ui_dpy), POLLIN, 0};
 			for (int i = 0; i < nw; i++)
 				pfd[1 + i] = (struct pollfd){watches[i].fd, POLLIN, 0};
-			if (poll(pfd, (nfds_t)(1 + nw), next < 0 ? -1 : (int)next) <= 0)
+			int ready = poll_fn ? poll_fn(pfd, 1 + nw, next < 0 ? -1 : (int)next)
+			                    : poll(pfd, (nfds_t)(1 + nw), next < 0 ? -1 : (int)next);
+			if (ready <= 0 || !ui_windows || quitting)   /* (the hook's callbacks may have ended it) */
 				continue;
 			for (int i = 0; i < nw && i < nwatch; i++)
 				if (pfd[1 + i].revents & (POLLIN | POLLHUP) && watches[i].fd == pfd[1 + i].fd)

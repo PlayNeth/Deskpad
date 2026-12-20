@@ -197,6 +197,8 @@ typedef struct UiMenuItem {
 } UiMenuItem;
 void ui_menu(UiWindow *uw, const UiMenuItem *items, int n, int x_root, int y_root, void (*cb)(UiWindow *uw, int id));
 void ui_menubar_open(Widget *bar, const UiMenuItem *items, int n, void (*cb)(UiWindow *uw, int id));
+/* how tall such a menu is (one to open above a button at the screen's foot: at its top less this) */
+int ui_menu_height(const UiMenuItem *items, int n);
 
 /* a question: Yes / No (the first default); cb(1) for yes */
 void ui_confirm(const char *title, const char *text, const char *icon, const char *yes, const char *no,
@@ -205,6 +207,10 @@ void ui_confirm(const char *title, const char *text, const char *icon, const cha
 /* a file descriptor to watch (inotify, a pipe): cb when it's readable */
 void ui_watch(int fd, void (*cb)(void *arg), void *arg);
 void ui_unwatch(int fd);
+/* the waiting for those, X and the timers done by fn instead of poll() (same arguments and answer): a library with
+   a loop of its own (GLib's) waits on its descriptors too, and runs what's due on them, before it returns */
+struct pollfd;
+void ui_poll_hook(int (*fn)(struct pollfd *fds, int n, int timeout_ms));
 void ui_root_pos(Widget *wd, int *x, int *y);   /* a widget's top-left on the screen */
 void ui_close(UiWindow *uw);
 void ui_run(void);       /* until the last window closes, or ui_quit */

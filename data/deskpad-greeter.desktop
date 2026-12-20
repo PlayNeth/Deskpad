@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Deskpad
+Comment=Deskpad's login screen, for LightDM (greeter-session=deskpad-greeter)
+Comment[pt_BR]=A tela de logon do Deskpad, para o LightDM (greeter-session=deskpad-greeter)
+Exec=deskpad-greeter
+TryExec=deskpad-greeter

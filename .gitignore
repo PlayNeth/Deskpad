@@ -15,6 +15,7 @@ po/*.mo
 /libdeskpad_gl.so
 /libVkLayer_deskpad.so
 /deskpad-lock
+/deskpad-greeter
 theme/sounds/**/*.wav
 /deskpad-connections
 /deskpad-taskmgr

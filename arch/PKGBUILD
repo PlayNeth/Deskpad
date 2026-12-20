@@ -19,6 +19,7 @@ optdepends=('ttf-liberation: the UI font when Tahoma is not installed'
             'xorg-setxkbmap: Control Panel > Keyboard: keyboard layouts'
             'xf86-input-libinput: Control Panel > Mouse: pointer speed, buttons and touchpad settings'
             'vkbasalt: Control Panel > 3D Graphics: edge smoothing and sharpening'
+            "lightdm: Deskpad's own login screen (deskpad-greeter; built when lightdm is installed)"
             'polkit: Power Options, Date/Time, Regional Options, Users and Passwords, System, Game Controllers; mounting disks; the password prompt (deskpad-polkit)'
             'upower: battery alarms for wireless controllers, mice, keyboards and headsets'
             'power-profiles-daemon: Power Options: power schemes'
@@ -76,7 +77,7 @@ optdepends=('ttf-liberation: the UI font when Tahoma is not installed'
             'gvfs-smb: Explorer: mounting Windows/Samba (smb://) network shares'
             'sshfs: Explorer: fallback mounting of SFTP (sftp://) network locations without GVfs'
             'xdg-desktop-portal: native file chooser, screenshot, color picker and theme settings portal for Flatpak and GTK/Qt apps')
-backup=('etc/pam.d/deskpad-lock')
+backup=('etc/pam.d/deskpad-lock' 'etc/deskpad/greeter.conf')
 source=()
 sha256sums=()
 

@@ -376,6 +376,14 @@ void ui_menu(UiWindow *uw, const UiMenuItem *items, int n, int x_root, int y_roo
 	XGrabKeyboard(ui_dpy, ui_pmenu.m[0].win, False, GrabModeAsync, GrabModeAsync, CurrentTime);
 }
 
+int ui_menu_height(const UiMenuItem *items, int n)
+{
+	int h = 6;
+	for (int i = 0; i < n && i < MENU_MAX; i++)
+		h += items[i].separator ? MENU_SEP : MENU_ROW;
+	return h;
+}
+
 void ui_root_pos(Widget *wd, int *x, int *y)
 {
 	Window child;

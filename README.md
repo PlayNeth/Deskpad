@@ -70,6 +70,8 @@ sudo make PREFIX=/usr install
 
 Pick **Deskpad** in your display manager (LightDM, SDDM, GDM, ly, and others), or start it from `~/.xinitrc` with `exec deskpad`.
 
+Deskpad has a login screen of its own for LightDM, `deskpad-greeter` (built when `liblightdm-gobject-1` is installed; on Arch, the `lightdm` package). Installing it changes nothing in LightDM's configuration: to use it, set `greeter-session=deskpad-greeter` under `[Seat:*]` in `/etc/lightdm/lightdm.conf`. Its background, title and keyboard layouts are set in `/etc/deskpad/greeter.conf`, where each key is explained. `deskpad-greeter --test-mode` shows it without LightDM (any user, the password `test`).
+
 To try Deskpad nested inside an existing desktop session using Xephyr:
 
 ```sh
@@ -105,6 +107,7 @@ make run
 - **Audio (`deskpad-volume`):** system tray volume slider and mixer for PipeWire and PulseAudio.
 - **Network and Bluetooth (`deskpad-connections`):** tray icons and configuration for NetworkManager, `iwd`, WireGuard, OpenVPN, mobile broadband and BlueZ.
 - **Polkit agent (`deskpad-polkit`):** native password prompt for privileged actions.
+- **Login screen (`deskpad-greeter`):** a LightDM greeter in Deskpad's look: the users with their pictures, the password and Caps Lock warning, the session and keyboard layout, Shut Down and Accessibility.
 - **Screen lock and screensavers (`deskpad-lock`):** PAM-backed lock screen with classic screensavers (Blank, Starfield, Mystify, Marquee, Deskpad Logo).
 - **Controller service (`deskpad-pads`):** gamepad remapping, gyro-to-mouse/stick, touchpad support, and DualSense adaptive triggers.
 - **3D graphics runner (`deskpad-run`, `libdeskpad_gl.so`, `libVkLayer_deskpad.so`):** per-game OpenGL and Vulkan overrides (anisotropic filtering, MSAA, frame rate limit).
