@@ -233,12 +233,12 @@ static void watermark(Surface *s)
 	GC gc = draw_gc();
 	Display *d = ui_display();
 	XSetForeground(d, gc, pixel((RGB){255, 210, 40}));
-	XFillArc(d, s->pm, gc, px + pw - 34, py + 12, 16, 16, 0, 360 * 64);
+	darc(s->pm, gc, px + pw - 34, py + 12, 16, 16, 0, 360 * 64, 1);
 	XPoint hill[] = {{(short)(px + 5), (short)(py + ph - 17)}, {(short)(px + 32), (short)(py + 34)},
 	                 {(short)(px + 58), (short)(py + 50)}, {(short)(px + 76), (short)(py + 40)},
 	                 {(short)(px + pw - 5), (short)(py + 56)}, {(short)(px + pw - 5), (short)(py + ph - 17)}};
 	XSetForeground(d, gc, pixel((RGB){60, 140, 60}));
-	XFillPolygon(d, s->pm, gc, hill, 6, Nonconvex, CoordModeOrigin);
+	dpoly(s->pm, gc, hill, 6, 1);
 	Picture sc = icons_lookup("scanner", 48), cam = icons_lookup("camera-photo", 48);
 	if (sc)
 		icons_draw(s, sc, 22, 140, 48);

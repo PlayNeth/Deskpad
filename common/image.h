@@ -34,7 +34,7 @@ enum { FIT_FILL, FIT_FIT, FIT_CENTER, FIT_TILE, FIT_STRETCH };
 extern const char *const image_fits[5];   /* (the settings' words: fill, fit, center, tile, stretch) */
 /* drawn into (x, y, w, h) of a 24-bit drawable, as `fit` says (what's left: the drawable as it was) */
 void image_draw(Display *dpy, Drawable d, const Image *img, int fit, int x, int y, int w, int h);
-/* the desktop's picture as Deskpad hangs it on a screen sw x sh: on each monitor, in the shape nearest that
+/* the desktop's picture as Deskpad hangs it on a screen sw x sh (and d: the screen's pixels): on each monitor, in the shape nearest that
    monitor's, as `fit` says; 0 when it could be drawn */
 int image_draw_desktop(Display *dpy, Drawable d, const char *path, int fit, int sw, int sh);
 

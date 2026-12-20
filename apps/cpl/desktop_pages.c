@@ -232,7 +232,7 @@ static void draw_bg_preview(Widget *wd, Surface *s)
 		fill(preview_pm, 0, 0, scr_w, scr_h, c);
 		draw_scratch_end();
 		if (*pic)   /* (on each monitor, in its shape, as Deskpad does) */
-			image_draw_desktop(dpy, preview_pm, pic, fit_c->value, scr_w, scr_h);
+			image_draw_desktop(dpy, preview_pm, pic, fit_c->value, dpx(scr_w), dpx(scr_h));
 		snprintf(preview_key, sizeof preview_key, "%s", key);
 	}
 	XRenderPictFormat *fmt = XRenderFindVisualFormat(dpy, DefaultVisual(dpy, DefaultScreen(dpy)));

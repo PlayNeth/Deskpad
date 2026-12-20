@@ -475,7 +475,7 @@ int image_draw_desktop(Display *dpy, Drawable d, const char *path, int fit, int 
 			}
 			snprintf(loaded, sizeof loaded, "%s", p);
 		}
-		image_draw(dpy, d, &img, fit, m[i].x, m[i].y, m[i].width, m[i].height);
+		draw_phys(dpy, d, &img, fit, m[i].x, m[i].y, m[i].width, m[i].height);   /* (the screen's pixels, as d is) */
 		drawn = 1;
 	}
 	free(img.px);
