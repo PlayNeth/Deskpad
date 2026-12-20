@@ -162,12 +162,96 @@ int image_load(const char *path, Image *img)
 	return -1;
 }
 
+/* a picture shrunk to w x h (no bigger either way than it is), each pixel the average of all it covers: XRender's
+   bilinear filter reads only the four pixels nearest each one, so a picture shrunk far loses its thin lines and
+   its edges go jagged. One way, then the other; NULL when there's no memory for it */
+static uint32_t *shrink(const Image *img, int w, int h)
+{
+	float *across = malloc((size_t)w * (size_t)img->h * 4 * sizeof *across), *acc = malloc((size_t)w * 4 * sizeof *acc);
+	uint32_t *out = malloc((size_t)w * (size_t)h * 4);
+	if (!across || !acc || !out) {
+		free(across), free(acc), free(out);
+		return NULL;
+	}
+	double kx = (double)img->w / w, ky = (double)img->h / h;
+	for (int y = 0; y < img->h; y++) {
+		const uint32_t *row = img->px + (size_t)y * img->w;
+		float *o = across + (size_t)y * w * 4;
+		for (int x = 0; x < w; x++) {
+			double x0 = x * kx, x1 = x0 + kx;
+			int i0 = (int)x0, i1 = (int)x1;
+			if (i1 < x1)
+				i1++;
+			if (i1 > img->w)
+				i1 = img->w;
+			float c[4] = {0, 0, 0, 0};
+			for (int i = i0; i < i1; i++) {   /* (each source pixel by how much of it this one covers) */
+				float wt = (float)((i + 1 < x1 ? i + 1 : x1) - (i > x0 ? i : x0));
+				uint32_t p = row[i];
+				c[0] += wt * (float)(p >> 24), c[1] += wt * (float)(p >> 16 & 255);
+				c[2] += wt * (float)(p >> 8 & 255), c[3] += wt * (float)(p & 255);
+			}
+			for (int k = 0; k < 4; k++)
+				o[x * 4 + k] = c[k] / (float)kx;
+		}
+	}
+	for (int y = 0; y < h; y++) {
+		double y0 = y * ky, y1 = y0 + ky;
+		int j0 = (int)y0, j1 = (int)y1;
+		if (j1 < y1)
+			j1++;
+		if (j1 > img->h)
+			j1 = img->h;
+		memset(acc, 0, (size_t)w * 4 * sizeof *acc);
+		for (int j = j0; j < j1; j++) {
+			float wt = (float)((j + 1 < y1 ? j + 1 : y1) - (j > y0 ? j : y0)) / (float)ky;
+			const float *r = across + (size_t)j * w * 4;
+			for (int i = 0; i < w * 4; i++)
+				acc[i] += wt * r[i];
+		}
+		uint32_t *o = out + (size_t)y * w;
+		for (int x = 0; x < w; x++) {
+			uint32_t c[4];
+			for (int k = 0; k < 4; k++) {
+				float v = acc[x * 4 + k] + 0.5f;
+				c[k] = v >= 255 ? 255 : v <= 0 ? 0 : (uint32_t)v;
+			}
+			o[x] = c[0] << 24 | c[1] << 16 | c[2] << 8 | c[3];
+		}
+	}
+	free(across), free(acc);
+	return out;
+}
+
+static void draw_phys(Display *dpy, Drawable d, const Image *img, int fit, int x, int y, int w, int h);
+
 void image_draw(Display *dpy, Drawable d, const Image *img, int fit, int x, int y, int w, int h)
 {
 	if (!img->px || w < 1 || h < 1)
 		return;
-	w = dpw(x, w), h = dpw(y, h), x = dpX(x), y = dpY(y);   /* (the place, in the screen's pixels; the picture's
-	                                                           own pixels stay its own: centred or tiled, as is) */
+	/* (the place, in the screen's pixels; the picture's own pixels stay its own: centred or tiled, as is) */
+	draw_phys(dpy, d, img, fit, dpX(x), dpY(y), dpw(x, w), dpw(y, h));
+}
+
+static void draw_phys(Display *dpy, Drawable d, const Image *img, int fit, int x, int y, int w, int h)
+{
+	if (w < 1 || h < 1)
+		return;
+	if (fit == FIT_FILL || fit == FIT_FIT || fit == FIT_STRETCH) {
+		/* shrunk well first (then drawn as it is), when it's to be smaller both ways */
+		double sx = (double)w / img->w, sy = (double)h / img->h;
+		if (fit != FIT_STRETCH)
+			sx = sy = fit == FIT_FILL ? (sx > sy ? sx : sy) : (sx < sy ? sx : sy);
+		int dw = (int)(img->w * sx + 0.5), dh = (int)(img->h * sy + 0.5);
+		if (dw >= 1 && dh >= 1 && dw <= img->w && dh <= img->h && (dw < img->w || dh < img->h)) {
+			Image small = {dw, dh, shrink(img, dw, dh)};
+			if (small.px) {
+				draw_phys(dpy, d, &small, FIT_CENTER, x, y, w, h);
+				free(small.px);
+				return;
+			}
+		}
+	}
 	XRenderPictFormat *argb = XRenderFindStandardFormat(dpy, PictStandardARGB32),
 	                  *dfmt = XRenderFindVisualFormat(dpy, DefaultVisual(dpy, DefaultScreen(dpy)));
 	if (!argb || !dfmt)
