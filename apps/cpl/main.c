@@ -1343,6 +1343,21 @@ static void sort_into_categories(void)
 	ncats_shown = other->n ? NCATS : NCATS - 1;
 }
 
+/* the mouse's side buttons, as Explorer's: back (or up, with nowhere to go back to), and forward */
+int cpl_side_buttons(XEvent *e)
+{
+	if (e->type == ButtonPress && win && e->xbutton.window == win->xwin && (e->xbutton.button == 8 || e->xbutton.button == 9)) {
+		if (e->xbutton.button == 9)
+			go_forward();
+		else if (nback || searching())
+			go_back();
+		else if (can_go_up())
+			go_up();
+		return 1;
+	}
+	return (e->type == ButtonRelease && (e->xbutton.button == 8 || e->xbutton.button == 9));
+}
+
 int main(int argc, char **argv)
 {
 	signal(SIGPIPE, SIG_IGN);
@@ -1372,6 +1387,7 @@ int main(int argc, char **argv)
 	win = ui_window(_("Control Panel"), 780, 540, 0);
 	if (!win)
 		return 1;
+	ui_event_hook(cpl_side_buttons);
 	glyph_set_window_icon(win, G_SYSTEM);
 	menubar = ui_add(win, UI_MENUBAR, 0, 0, 0, 0, "");
 	const char *const menus[] = {_("File"), _("View"), _("Go"), _("Help")};

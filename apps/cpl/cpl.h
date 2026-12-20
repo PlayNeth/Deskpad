@@ -64,6 +64,8 @@ void controllers_applet_open(void);
 void padservice_pages(UiSheet *sheet, int first);
 void padservice_apply(void);
 void padservice_forget(void);
+/* main.c: the mouse's side buttons in the main window (back, forward); 0 for any other event */
+int cpl_side_buttons(XEvent *e);
 void shutdown_dialog_open(void);   /* `deskpad-control shutdown`: the Shut Down dialog */
 void logoff_dialog_open(void);     /* `deskpad-control logoff`: are you sure? */
 

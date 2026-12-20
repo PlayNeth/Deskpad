@@ -237,7 +237,7 @@ static Window client_of(Display *d, Window w)
 static int pick_hook(XEvent *e)
 {
 	if (!picking || (e->type != ButtonPress && e->type != KeyPress))
-		return 0;
+		return cpl_side_buttons(e);   /* (the toolkit has one hook: the main window's side buttons go on working) */
 	Display *d = ui_display();
 	picking = 0;
 	XUngrabPointer(d, CurrentTime);
