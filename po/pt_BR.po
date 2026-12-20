@@ -14518,3 +14518,360 @@ msgstr "Ferramenta Zoom (Z)"
 
 msgid "Close \"%.400s\" without saving its changes?"
 msgstr "Fechar \"%.400s\" sem salvar as alterações?"
+
+msgid "%s%% L"
+msgstr "%s%% E"
+
+msgid "%s%% R"
+msgstr "%s%% D"
+
+msgid "1080x1080 (square)"
+msgstr "1080x1080 (quadrado)"
+
+msgid "1080x1920 (vertical)"
+msgstr "1080x1920 (vertical)"
+
+msgid "About Movie Maker"
+msgstr "Sobre o Movie Maker"
+
+msgid "Add Media"
+msgstr "Adicionar mídia"
+
+msgid "Animated GIF"
+msgstr "GIF animado"
+
+msgid "Audio %d"
+msgstr "Áudio %d"
+
+msgid "Audio Only: FLAC"
+msgstr "Só o áudio: FLAC"
+
+msgid "Audio Only: MP3"
+msgstr "Só o áudio: MP3"
+
+msgid "Audio Only: Ogg"
+msgstr "Só o áudio: Ogg"
+
+msgid "Audio Only: WAV"
+msgstr "Só o áudio: WAV"
+
+msgid "Audio Track\tCtrl+Q"
+msgstr "Faixa de áudio\tCtrl+Q"
+
+msgid "Audio: 48,000 Hz, stereo    Length: %s"
+msgstr "Áudio: 48.000 Hz, estéreo    Duração: %s"
+
+msgid "Background:"
+msgstr "Fundo:"
+
+msgid "Crossfade"
+msgstr "Esmaecimento cruzado"
+
+msgid "Dark Blue"
+msgstr "Azul-escuro"
+
+msgid "Deskpad Movie Maker\n\nA video editor: tracks of video, titles and sound, rendered to MP4, WebM and other formats through FFmpeg."
+msgstr "Deskpad Movie Maker\n\nUm editor de vídeo: faixas de vídeo, títulos e som, renderizados em MP4, WebM e outros formatos pelo FFmpeg."
+
+msgid "Dip to Black"
+msgstr "Passar pelo preto"
+
+msgid "Double-click a transition to use it where the selected events overlap."
+msgstr "Clique duas vezes numa transição para usá-la onde os eventos selecionados se sobrepõem."
+
+msgid "Double-click to add at the cursor."
+msgstr "Clique duas vezes para adicionar no cursor."
+
+msgid "Edit Title"
+msgstr "Editar título"
+
+msgid "Enable Snapping"
+msgstr "Ativar ajuste"
+
+msgid "Fade"
+msgstr "Esmaecimento"
+
+msgid "Fade In"
+msgstr "Esmaecer na entrada"
+
+msgid "Fade In (1 Second)"
+msgstr "Esmaecer na entrada (1 segundo)"
+
+msgid "Fade Out"
+msgstr "Esmaecer na saída"
+
+msgid "Fade Out (1 Second)"
+msgstr "Esmaecer na saída (1 segundo)"
+
+msgid "Frame: %s"
+msgstr "Quadro: %s"
+
+msgid "Go to End"
+msgstr "Ir para o fim"
+
+msgid "Go to Start"
+msgstr "Ir para o início"
+
+msgid "Import Media"
+msgstr "Importar mídia"
+
+msgid "Import Media..."
+msgstr "Importar mídia..."
+
+msgid "Import Media...\tCtrl+I"
+msgstr "Importar mídia...\tCtrl+I"
+
+msgid "Insert"
+msgstr "Inserir"
+
+msgid "Insert Audio Track"
+msgstr "Inserir faixa de áudio"
+
+msgid "Insert Marker"
+msgstr "Inserir marcador"
+
+msgid "Insert Video Track"
+msgstr "Inserir faixa de vídeo"
+
+msgid "Iris"
+msgstr "Íris"
+
+msgid "Level:"
+msgstr "Nível:"
+
+msgid "Loop Playback"
+msgstr "Reproduzir em loop"
+
+msgid "MP4 (H.264, AAC)"
+msgstr "MP4 (H.264, AAC)"
+
+msgid "MP4 (HEVC, AAC)"
+msgstr "MP4 (HEVC, AAC)"
+
+msgid "Marker\tM"
+msgstr "Marcador\tM"
+
+msgid "Master"
+msgstr "Mestre"
+
+msgid "Matroska (H.264, FLAC)"
+msgstr "Matroska (H.264, FLAC)"
+
+msgid "Media Generators"
+msgstr "Geradores de mídia"
+
+msgid "Middle"
+msgstr "Centro"
+
+msgid "Movie Maker"
+msgstr "Movie Maker"
+
+msgid "Movie Maker Project (*.dpv)"
+msgstr "Projeto do Movie Maker (*.dpv)"
+
+msgid "Next Frame"
+msgstr "Próximo quadro"
+
+msgid "No Fades"
+msgstr "Sem esmaecimentos"
+
+msgid "PNG Image Sequence"
+msgstr "Sequência de imagens PNG"
+
+msgid "Pan:"
+msgstr "Pan:"
+
+msgid "Picture size:"
+msgstr "Tamanho da imagem:"
+
+msgid "Preview: %dx%d"
+msgstr "Visualização: %dx%d"
+
+msgid "Previous Frame"
+msgstr "Quadro anterior"
+
+msgid "Project Media"
+msgstr "Mídia do projeto"
+
+msgid "Project Properties"
+msgstr "Propriedades do projeto"
+
+msgid "Project's (%dx%d)"
+msgstr "O do projeto (%dx%d)"
+
+msgid "Project: %dx%d, %sp"
+msgstr "Projeto: %dx%d, %sp"
+
+msgid "Properties...\tAlt+Enter"
+msgstr "Propriedades...\tAlt+Enter"
+
+msgid "QuickTime (ProRes 422)"
+msgstr "QuickTime (ProRes 422)"
+
+msgid "Redo %s\tCtrl+Y"
+msgstr "Refazer %s\tCtrl+Y"
+
+msgid "Render As"
+msgstr "Renderizar como"
+
+msgid "Render As...\tCtrl+R"
+msgstr "Renderizar como...\tCtrl+R"
+
+msgid "Render cancelled."
+msgstr "Renderização cancelada."
+
+msgid "Render only the loop region (%s to %s)"
+msgstr "Renderizar só a região do loop (%s a %s)"
+
+msgid "Rendered."
+msgstr "Renderizado."
+
+msgid "Rendering"
+msgstr "Renderizando"
+
+msgid "Rendering %.400s..."
+msgstr "Renderizando %.400s..."
+
+msgid "Save the changes to %s?"
+msgstr "Salvar as alterações em %s?"
+
+msgid "Select the events first."
+msgstr "Selecione os eventos primeiro."
+
+msgid "Slide"
+msgstr "Deslizar"
+
+msgid "Solid Color"
+msgstr "Cor sólida"
+
+msgid "Solo"
+msgstr "Solo"
+
+msgid "Split"
+msgstr "Dividir"
+
+msgid "Split\tS"
+msgstr "Dividir\tS"
+
+msgid "Stop\tSpace"
+msgstr "Parar\tEspaço"
+
+msgid "Stopping..."
+msgstr "Parando..."
+
+msgid "The render failed."
+msgstr "A renderização falhou."
+
+msgid "The sound can't be played."
+msgstr "Não é possível reproduzir o som."
+
+msgid "The video couldn't be written."
+msgstr "Não foi possível gravar o vídeo."
+
+msgid "The video was rendered:\n%.700s"
+msgstr "O vídeo foi renderizado:\n%.700s"
+
+msgid "There isn't enough memory."
+msgstr "Não há memória suficiente."
+
+msgid "There's nothing on the timeline to render."
+msgstr "Não há nada na linha do tempo para renderizar."
+
+msgid "This computer's FFmpeg has none of the encoders needed."
+msgstr "O FFmpeg deste computador não tem nenhum dos codificadores necessários."
+
+msgid "This file can't be opened."
+msgstr "Não é possível abrir este arquivo."
+
+msgid "This file can't be written."
+msgstr "Não é possível gravar este arquivo."
+
+msgid "This format can't be written on this computer."
+msgstr "Este formato não pode ser gravado neste computador."
+
+msgid "This isn't a Movie Maker project."
+msgstr "Isto não é um projeto do Movie Maker."
+
+msgid "Time elapsed: %ld:%02ld"
+msgstr "Tempo decorrido: %ld:%02ld"
+
+msgid "Time elapsed: %ld:%02ld    Time left: about %ld:%02ld"
+msgstr "Tempo decorrido: %ld:%02ld    Tempo restante: cerca de %ld:%02ld"
+
+msgid "Title..."
+msgstr "Título..."
+
+msgid "Track Level"
+msgstr "Nível da faixa"
+
+msgid "Track Pan"
+msgstr "Pan da faixa"
+
+msgid "Track Volume"
+msgstr "Volume da faixa"
+
+msgid "Transition"
+msgstr "Transição"
+
+msgid "Transitions"
+msgstr "Transições"
+
+msgid "Transparent"
+msgstr "Transparente"
+
+msgid "Ungroup"
+msgstr "Desagrupar"
+
+msgid "Untitled.dpv"
+msgstr "Sem título.dpv"
+
+msgid "Use the graphics card's encoder (VA-API) when there is one"
+msgstr "Usar o codificador da placa de vídeo (VA-API) quando houver"
+
+msgid "Video %d"
+msgstr "Vídeo %d"
+
+msgid "Video Preview"
+msgstr "Visualização de vídeo"
+
+msgid "Video Track\tCtrl+Shift+Q"
+msgstr "Faixa de vídeo\tCtrl+Shift+Q"
+
+msgid "Video: %dx%d, %s fps    Length: %s"
+msgstr "Vídeo: %dx%d, %s qps    Duração: %s"
+
+msgid "WebM (AV1, Opus)"
+msgstr "WebM (AV1, Opus)"
+
+msgid "WebM (VP9, Opus)"
+msgstr "WebM (VP9, Opus)"
+
+msgid "Wipe"
+msgstr "Varrer"
+
+msgid "Zoom In\tUp"
+msgstr "Ampliar\tSeta para cima"
+
+msgid "Zoom Out\tDown"
+msgstr "Reduzir\tSeta para baixo"
+
+msgid "frames a second"
+msgstr "quadros por segundo"
+
+msgid "seconds"
+msgstr "segundos"
+
+msgid "Delete Track"
+msgstr "Excluir faixa"
+
+msgid "High Quality"
+msgstr "Alta qualidade"
+
+msgid "Good Quality"
+msgstr "Boa qualidade"
+
+msgid "Smaller File"
+msgstr "Arquivo menor"
+
+msgid "Render Video"
+msgstr "Renderizar"

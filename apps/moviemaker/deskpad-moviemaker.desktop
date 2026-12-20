@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Movie Maker
+Name[pt_BR]=Movie Maker
+Comment=Edit videos: cut, join, titles, transitions and music
+Comment[pt_BR]=Edite vídeos: corte, junte, títulos, transições e música
+Exec=deskpad-moviemaker %F
+Icon=deskpad-moviemaker
+Terminal=false
+StartupWMClass=deskpad-moviemaker
+Categories=AudioVideo;Video;AudioVideoEditing;
+MimeType=application/x-deskpad-video-project;

@@ -85,6 +85,10 @@ PICS_OBJ = common/raster.o common/imgio.o
 
 MEDIA = apps/media/main.c apps/media/engine.c apps/media/common.c apps/media/player.c apps/media/viewer.c apps/media/viz.c apps/media/thumb.c apps/media/mpris.c
 MEDIA_OBJ = $(MEDIA:.c=.o)
+MOVIE = apps/moviemaker/main.c apps/moviemaker/project.c apps/moviemaker/timeline.c apps/moviemaker/render.c \
+        apps/moviemaker/mix.c apps/moviemaker/play.c apps/moviemaker/cache.c apps/moviemaker/titles.c \
+        apps/moviemaker/export.c apps/moviemaker/mmio.c apps/moviemaker/mmexport.c apps/moviemaker/mmaudio.c
+MOVIE_OBJ = $(MOVIE:.c=.o)
 LOCK = daemons/lock/main.c daemons/lock/savers.c
 LOCK_OBJ = $(LOCK:.c=.o)
 SYSCONFDIR ?= /etc
@@ -143,7 +147,7 @@ MO = $(LANGS:%=po/%.mo)
 BIN = deskpad deskpadctl deskpad-control deskpad-explorer deskpad-volume deskpad-notify deskpad-polkit deskpad-pads \
       deskpad-lock deskpad-connections deskpad-taskmgr deskpad-media deskpad-calc deskpad-screenshot deskpad-notepad \
       deskpad-paint deskpad-archive deskpad-disks deskpad-security deskpad-defrag deskpad-firewall deskpad-clipboard \
-      deskpad-run $(SMALL_BIN)
+      deskpad-run deskpad-moviemaker $(SMALL_BIN)
 HELPERS = deskpad-defrag-helper deskpad-firewall-helper deskpad-smart-helper deskpad-cleanup-helper deskpad-power-helper \
           deskpad-packages-helper deskpad-packages-sudo \
           deskpad-session deskpad-session-helper deskpad-locale-helper deskpad-user-helper deskpad-controller-hide \
@@ -235,6 +239,12 @@ FFMPEG_PKGS = libavformat libavcodec libavfilter libavutil libswscale libswresam
 deskpad-media: $(MEDIA_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o common/exif.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(MEDIA_OBJ) $(COMMON_OBJ) common/bus.o common/thumbs.o common/exif.o $(LDLIBS) $(BUS_LIBS) $(shell pkg-config --libs $(FFMPEG_PKGS) libpulse-simple x11-xcb xcb-dri3) -lm
 $(MEDIA_OBJ): DP_CFLAGS += $(shell pkg-config --cflags $(FFMPEG_PKGS) libpulse-simple x11-xcb xcb-dri3) -pthread
+
+# Movie Maker: FFmpeg reads and writes the files, PulseAudio plays the sound
+deskpad-moviemaker: $(MOVIE_OBJ) $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(MOVIE_OBJ) $(COMMON_OBJ) $(LDLIBS) $(shell pkg-config --libs $(FFMPEG_PKGS) libpulse-simple) -lm
+$(MOVIE_OBJ): DP_CFLAGS += $(shell pkg-config --cflags $(FFMPEG_PKGS) libpulse-simple) -pthread
+$(MOVIE_OBJ): apps/moviemaker/mm.h apps/moviemaker/mmio.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/browse.h
 apps/media/mpris.o: DP_CFLAGS += $(BUS_CFLAGS)
 apps/media/mpris.o: common/bus.h common/sdbus.h
 $(MEDIA_OBJ): apps/media/media.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/browse.h common/version.h
@@ -330,7 +340,7 @@ po/%.mo: po/%.po tools/msgfmt.py
 
 # the message template, pulled out of the sources again (then merge it into each po/<language>.po)
 pot:
-	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c daemons/greeter/*.c $(SMALL:%=apps/%/*.c) common/*.c common/applets.h data/org.deskpad.policy.in
+	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/moviemaker/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c daemons/greeter/*.c $(SMALL:%=apps/%/*.c) common/*.c common/applets.h data/org.deskpad.policy.in
 
 %.o: %.c $(SAN_STAMP)
 	$(CC) $(CPPFLAGS) $(DP_CFLAGS) $(CFLAGS) -c -o $@ $<
@@ -446,7 +456,7 @@ uninstall:
 
 clean:
 	rm -f $(BIN) deskpad-greeter $(GREETER_OBJ) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch $(SAN_STAMP) $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
-	      $(NOTIFY_OBJ) $(POLKIT_OBJ) $(PADSVC_OBJ) $(LOCK_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ) $(MEDIA_OBJ) $(CALC_OBJ) $(ARCHIVE_OBJ) \
+	      $(NOTIFY_OBJ) $(POLKIT_OBJ) $(PADSVC_OBJ) $(LOCK_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ) $(MEDIA_OBJ) $(MOVIE_OBJ) $(CALC_OBJ) $(ARCHIVE_OBJ) \
 	      $(DISKS_OBJ) $(SECURITY_OBJ) $(DEFRAG_OBJ) $(FIREWALL_OBJ) $(CLIPBOARD_OBJ) $(SHOT_OBJ) $(NOTEPAD_OBJ) $(PAINT_OBJ) \
 	      $(PICS_OBJ) daemons/portal/main.o common/bus.o common/thumbs.o common/job.o common/hwinfo.o common/padcfg.o common/sound.o common/games.o daemons/games/run.o
 

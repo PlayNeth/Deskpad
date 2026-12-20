@@ -1312,6 +1312,57 @@ def _stop(pen):
     pen.rect(6, 6, 20, 20, NAVY)
 
 
+@icon("actions", "media-skip-backward")
+def _skipback(pen):
+    pen.rect(5, 6, 3, 20, NAVY)
+    pen.poly([(17, 6), (8, 16), (17, 26)], NAVY)
+    pen.poly([(27, 6), (18, 16), (27, 26)], NAVY)
+
+
+@icon("actions", "media-skip-forward")
+def _skipfwd(pen):
+    pen.poly([(5, 6), (14, 16), (5, 26)], NAVY)
+    pen.poly([(15, 6), (24, 16), (15, 26)], NAVY)
+    pen.rect(24, 6, 3, 20, NAVY)
+
+
+@icon("actions", "media-seek-backward")
+def _seekback(pen):
+    pen.poly([(16, 7), (6, 16), (16, 25)], NAVY)
+    pen.poly([(27, 7), (17, 16), (27, 25)], NAVY)
+
+
+@icon("actions", "media-seek-forward")
+def _seekfwd(pen):
+    pen.poly([(5, 7), (15, 16), (5, 25)], NAVY)
+    pen.poly([(16, 7), (26, 16), (16, 25)], NAVY)
+
+
+@icon("actions", "media-playlist-repeat")
+def _repeat(pen):
+    # a loop round, its arrowhead on top going right
+    pen.line([(9, 9), (23, 9), (27, 13), (27, 19), (23, 23), (9, 23), (5, 19), (5, 13), (9, 9)], NAVY, 3)
+    pen.poly([(19, 4), (26, 9), (19, 14)], NAVY)
+
+
+@icon("actions", "media-record")
+def _record(pen):
+    pen.ellipse(6, 6, 20, 20, RED, DKRED)
+    pen.ellipse(10, 9, 6, 5, (240, 120, 120, 255))
+
+
+@icon("apps", "deskpad-moviemaker")
+def _moviemaker(pen):
+    # a clapperboard: its striped arm raised over the slate
+    pen.rect(3, 13, 26, 16, (40, 40, 40, 255), INK)
+    pen.hline(6, 26, 19, GRAY), pen.hline(6, 26, 24, GRAY)
+    pen.poly([(3, 12), (27, 5), (28.5, 10), (4.5, 17)], WHITE, INK)
+    for i in range(3):
+        x = 7 + i * 7
+        pen.poly([(x, 11), (x + 3.5, 10), (x + 5.5, 14.5), (x + 2, 15.5)], INK)
+    pen.poly([(13, 19), (20, 22.5), (13, 26)], (120, 200, 255, 255))
+
+
 @icon("actions", "edit-select-all")
 def _selall(pen):
     page(pen)

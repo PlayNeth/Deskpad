@@ -65,7 +65,7 @@ msgstr ""
 msgid "%A, %x"
 msgstr ""
 
-#: src/client.c:177 apps/notepad/main.c:70 apps/notepad/main.c:72
+#: src/client.c:177 apps/moviemaker/main.c:65 apps/moviemaker/main.c:639 apps/notepad/main.c:70 apps/notepad/main.c:72
 msgid "Untitled"
 msgstr ""
 
@@ -77,15 +77,15 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:205 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:512 apps/cpl/desktop_pages.c:779 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:542 apps/cpl/padservice.c:327 apps/cpl/sounds.c:696 apps/cpl/system.c:260 apps/cpl/taskbar.c:502 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:547 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:266 apps/media/viewer.c:889 apps/notepad/devdlg.c:207 apps/notepad/devdlg.c:625 apps/notepad/devdlg.c:688 apps/notepad/dialogs.c:486 apps/paint/adv.c:1118 apps/paint/adv.c:1303 apps/paint/adv.c:1524 apps/paint/adv.c:1595 apps/paint/main.c:813 apps/paint/main.c:1162 apps/archive/extract.c:351 apps/archive/main.c:406 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:473 apps/programs/run.c:263 common/browse.c:371 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:207 common/ui_dialog.c:215
+#: src/run.c:205 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:512 apps/cpl/desktop_pages.c:779 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:542 apps/cpl/padservice.c:327 apps/cpl/sounds.c:696 apps/cpl/system.c:260 apps/cpl/taskbar.c:502 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:547 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:266 apps/media/viewer.c:889 apps/moviemaker/export.c:491 apps/moviemaker/titles.c:325 apps/notepad/devdlg.c:207 apps/notepad/devdlg.c:625 apps/notepad/devdlg.c:688 apps/notepad/dialogs.c:486 apps/paint/adv.c:1118 apps/paint/adv.c:1303 apps/paint/adv.c:1524 apps/paint/adv.c:1595 apps/paint/main.c:813 apps/paint/main.c:1162 apps/archive/extract.c:351 apps/archive/main.c:406 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:473 apps/programs/run.c:263 common/browse.c:371 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:207 common/ui_dialog.c:215
 msgid "OK"
 msgstr ""
 
-#: src/run.c:206 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:515 apps/cpl/desktop_pages.c:782 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:545 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:519 apps/cpl/shutdown.c:236 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/taskbar.c:503 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:538 apps/explorer/open.c:282 apps/explorer/open.c:404 apps/explorer/progress.c:102 apps/explorer/progress.c:333 daemons/polkit/main.c:470 daemons/lock/main.c:550 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:337 apps/taskmgr/main.c:159 apps/taskmgr/main.c:267 apps/taskmgr/main.c:635 apps/notepad/devdlg.c:210 apps/notepad/devdlg.c:628 apps/notepad/devdlg.c:691 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:489 apps/notepad/main.c:636 apps/paint/adv.c:1120 apps/paint/adv.c:1305 apps/paint/adv.c:1526 apps/paint/adv.c:1597 apps/paint/adv.c:1729 apps/paint/main.c:745 apps/paint/main.c:770 apps/paint/main.c:816 apps/paint/main.c:1165 apps/archive/extract.c:353 apps/archive/main.c:408 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:782 apps/security/main.c:1094 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:476 apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1291 apps/programs/run.c:864 apps/welcome/main.c:329 apps/screenrec/main.c:457 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:773 common/browse.c:394 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58
+#: src/run.c:206 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:515 apps/cpl/desktop_pages.c:782 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:545 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:519 apps/cpl/shutdown.c:236 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/taskbar.c:503 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:538 apps/explorer/open.c:282 apps/explorer/open.c:404 apps/explorer/progress.c:102 apps/explorer/progress.c:333 daemons/polkit/main.c:470 daemons/lock/main.c:550 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:337 apps/taskmgr/main.c:159 apps/taskmgr/main.c:267 apps/taskmgr/main.c:635 apps/moviemaker/export.c:180 apps/moviemaker/export.c:405 apps/moviemaker/export.c:493 apps/moviemaker/titles.c:327 apps/notepad/devdlg.c:210 apps/notepad/devdlg.c:628 apps/notepad/devdlg.c:691 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:489 apps/notepad/main.c:636 apps/paint/adv.c:1120 apps/paint/adv.c:1305 apps/paint/adv.c:1526 apps/paint/adv.c:1597 apps/paint/adv.c:1729 apps/paint/main.c:745 apps/paint/main.c:770 apps/paint/main.c:816 apps/paint/main.c:1165 apps/archive/extract.c:353 apps/archive/main.c:408 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:782 apps/security/main.c:1094 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:476 apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1291 apps/programs/run.c:864 apps/welcome/main.c:329 apps/screenrec/main.c:457 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:773 common/browse.c:394 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58
 msgid "Cancel"
 msgstr ""
 
-#: src/run.c:207 apps/cpl/desktop_pages.c:535 apps/cpl/desktop_pages.c:882 apps/cpl/desktop_pages.c:896 apps/cpl/eventsounds.c:208 apps/cpl/tasks.c:413 apps/cpl/users.c:808 apps/explorer/desktop_ops.c:530 apps/notepad/devdlg.c:607 apps/archive/extract.c:337 apps/archive/newarc.c:306 apps/screenrec/main.c:906 apps/scanner/main.c:403 apps/scanner/main.c:408
+#: src/run.c:207 apps/cpl/desktop_pages.c:535 apps/cpl/desktop_pages.c:882 apps/cpl/desktop_pages.c:896 apps/cpl/eventsounds.c:208 apps/cpl/tasks.c:413 apps/cpl/users.c:808 apps/explorer/desktop_ops.c:530 apps/moviemaker/export.c:352 apps/notepad/devdlg.c:607 apps/archive/extract.c:337 apps/archive/newarc.c:306 apps/screenrec/main.c:906 apps/scanner/main.c:403 apps/scanner/main.c:408
 msgid "Browse..."
 msgstr ""
 
@@ -128,7 +128,7 @@ msgstr ""
 msgid "Desktop (create shortcut)"
 msgstr ""
 
-#: src/taskbar_menus.c:90 apps/cpl/main.c:1234 apps/explorer/desktop_input.c:261 apps/explorer/menus.c:390 apps/explorer/menus.c:403 apps/explorer/menus.c:456 apps/explorer/menus.c:492 apps/explorer/menus.c:557 apps/explorer/menus.c:562 apps/explorer/menus.c:570 daemons/connections/wireless.c:245 apps/notepad/dev.c:2132 apps/archive/main.c:735 apps/archive/main.c:811 apps/disks/main.c:1225 apps/pdf/main.c:805 apps/pdf/main.c:893 apps/fonts/main.c:581 apps/fonts/main.c:605 common/browse.c:371 common/browse.c:529 common/browse_list.c:649 common/browse_ops.c:432 common/browse_ops.c:533
+#: src/taskbar_menus.c:90 apps/cpl/main.c:1234 apps/explorer/desktop_input.c:261 apps/explorer/menus.c:390 apps/explorer/menus.c:403 apps/explorer/menus.c:456 apps/explorer/menus.c:492 apps/explorer/menus.c:557 apps/explorer/menus.c:562 apps/explorer/menus.c:570 daemons/connections/wireless.c:245 apps/moviemaker/main.c:450 apps/notepad/dev.c:2132 apps/archive/main.c:735 apps/archive/main.c:811 apps/disks/main.c:1225 apps/pdf/main.c:805 apps/pdf/main.c:893 apps/fonts/main.c:581 apps/fonts/main.c:605 common/browse.c:371 common/browse.c:529 common/browse_list.c:649 common/browse_ops.c:432 common/browse_ops.c:533
 msgid "Open"
 msgstr ""
 
@@ -229,7 +229,7 @@ msgstr ""
 msgid "Printers"
 msgstr ""
 
-#: src/taskbar_menus.c:682 apps/cpl/main.c:1377 apps/explorer/main.c:981 daemons/volume/mixer.c:296 apps/taskmgr/main.c:683 apps/media/player.c:1543 apps/media/viewer.c:1155 apps/calc/main.c:766 apps/notepad/main.c:1503 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:808 apps/disks/main.c:1348 apps/defrag/main.c:941 apps/devices/main.c:1302 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/help/main.c:620 apps/help/main.c:627 apps/wordpad/main.c:1243 common/ui_menu.c:403
+#: src/taskbar_menus.c:682 apps/cpl/main.c:1377 apps/explorer/main.c:981 daemons/volume/mixer.c:296 apps/taskmgr/main.c:683 apps/media/player.c:1543 apps/media/viewer.c:1155 apps/moviemaker/main.c:902 apps/calc/main.c:766 apps/notepad/main.c:1503 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:808 apps/disks/main.c:1348 apps/defrag/main.c:941 apps/devices/main.c:1302 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/help/main.c:620 apps/help/main.c:627 apps/wordpad/main.c:1243 common/ui_menu.c:403
 msgid "Help"
 msgstr ""
 
@@ -269,7 +269,7 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: src/winmenu.c:161 apps/cpl/mouse.c:281 apps/paint/advview.c:728
+#: src/winmenu.c:161 apps/cpl/mouse.c:281 apps/moviemaker/timeline.c:1246 apps/moviemaker/timeline.c:1336 apps/paint/advview.c:728
 msgid "Move"
 msgstr ""
 
@@ -1065,7 +1065,7 @@ msgstr ""
 msgid "Axis %d"
 msgstr ""
 
-#: apps/cpl/controllers.c:173 apps/notes/main.c:31 apps/cmd/main.c:1079 apps/wordpad/main.c:1267
+#: apps/cpl/controllers.c:173 apps/moviemaker/titles.c:293 apps/notes/main.c:31 apps/cmd/main.c:1079 apps/wordpad/main.c:1267
 msgid "Blue"
 msgstr ""
 
@@ -1073,7 +1073,7 @@ msgstr ""
 msgid "Light blue"
 msgstr ""
 
-#: apps/cpl/controllers.c:173 apps/cmd/main.c:1079 apps/wordpad/main.c:1267
+#: apps/cpl/controllers.c:173 apps/moviemaker/titles.c:293 apps/cmd/main.c:1079 apps/wordpad/main.c:1267
 msgid "Red"
 msgstr ""
 
@@ -1093,11 +1093,11 @@ msgstr ""
 msgid "Orange"
 msgstr ""
 
-#: apps/cpl/controllers.c:174 apps/notes/main.c:30 apps/cmd/main.c:1079 apps/wordpad/main.c:1267
+#: apps/cpl/controllers.c:174 apps/moviemaker/titles.c:293 apps/notes/main.c:30 apps/cmd/main.c:1079 apps/wordpad/main.c:1267
 msgid "Yellow"
 msgstr ""
 
-#: apps/cpl/controllers.c:175 apps/notes/main.c:35 apps/cmd/main.c:1080 apps/wordpad/main.c:1268
+#: apps/cpl/controllers.c:175 apps/moviemaker/titles.c:293 apps/moviemaker/titles.c:294 apps/notes/main.c:35 apps/cmd/main.c:1080 apps/wordpad/main.c:1268
 msgid "White"
 msgstr ""
 
@@ -1134,7 +1134,7 @@ msgstr ""
 msgid "Light bar"
 msgstr ""
 
-#: apps/cpl/controllers.c:275
+#: apps/cpl/controllers.c:275 apps/moviemaker/titles.c:299
 msgid "Color:"
 msgstr ""
 
@@ -1335,7 +1335,7 @@ msgstr ""
 msgid "Windows 95 teal"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:58 apps/cmd/main.c:1078 apps/wordpad/main.c:1266
+#: apps/cpl/desktop_pages.c:58 apps/moviemaker/titles.c:293 apps/moviemaker/titles.c:294 apps/cmd/main.c:1078 apps/wordpad/main.c:1266
 msgid "Black"
 msgstr ""
 
@@ -1551,7 +1551,7 @@ msgstr ""
 msgid "Marquee Setup"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:777
+#: apps/cpl/desktop_pages.c:777 apps/moviemaker/titles.c:277
 msgid "Text:"
 msgstr ""
 
@@ -1999,7 +1999,7 @@ msgstr ""
 msgid "Native mode:"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:461 apps/shot/editor.c:32 apps/notepad/main.c:631 common/browse.c:371
+#: apps/cpl/edidoverride.c:461 apps/moviemaker/main.c:450 apps/moviemaker/main.c:640 apps/shot/editor.c:32 apps/notepad/main.c:631 common/browse.c:371
 msgid "Save"
 msgstr ""
 
@@ -2035,11 +2035,11 @@ msgstr ""
 msgid "Sound"
 msgstr ""
 
-#: apps/cpl/eventsounds.c:202 apps/cpl/graphics.c:341 apps/cpl/graphics.c:473 apps/cpl/padservice.c:303 apps/cpl/sounds.c:683 apps/explorer/network.c:434 daemons/connections/netprops_vpn.c:185 daemons/connections/netprops_vpn.c:195 apps/notepad/dev.c:2089 apps/paint/adv.c:1114 apps/clock/main.c:448
+#: apps/cpl/eventsounds.c:202 apps/cpl/graphics.c:341 apps/cpl/graphics.c:473 apps/cpl/padservice.c:303 apps/cpl/sounds.c:683 apps/explorer/network.c:434 daemons/connections/netprops_vpn.c:185 daemons/connections/netprops_vpn.c:195 apps/moviemaker/export.c:360 apps/notepad/dev.c:2089 apps/paint/adv.c:1114 apps/clock/main.c:448
 msgid "Name:"
 msgstr ""
 
-#: apps/cpl/eventsounds.c:206 apps/media/player.c:1543
+#: apps/cpl/eventsounds.c:206 apps/media/player.c:1543 apps/moviemaker/timeline.c:52
 msgid "Play"
 msgstr ""
 
@@ -2145,7 +2145,7 @@ msgstr ""
 msgid "Add Program..."
 msgstr ""
 
-#: apps/cpl/graphics.c:457 apps/cpl/padservice.c:379 apps/cpl/tasks.c:268 apps/cpl/tasks.c:521 apps/explorer/desktop_input.c:285 apps/explorer/menus.c:397 apps/explorer/menus.c:404 apps/explorer/menus.c:468 apps/explorer/menus.c:516 daemons/connections/network.c:1092 daemons/connections/network.c:1150 apps/notepad/dev.c:2072 apps/archive/edit.c:103 apps/archive/edit.c:105 apps/archive/edit.c:108 apps/archive/edit.c:122 apps/archive/main.c:738 apps/archive/main.c:811 apps/firewall/main.c:621 apps/clipboard/main.c:502 apps/notes/main.c:268 apps/clock/main.c:853 apps/fonts/main.c:584 apps/fonts/main.c:607 common/browse_ops.c:196 common/browse_ops.c:538
+#: apps/cpl/graphics.c:457 apps/cpl/padservice.c:379 apps/cpl/tasks.c:268 apps/cpl/tasks.c:521 apps/explorer/desktop_input.c:285 apps/explorer/menus.c:397 apps/explorer/menus.c:404 apps/explorer/menus.c:468 apps/explorer/menus.c:516 daemons/connections/network.c:1092 daemons/connections/network.c:1150 apps/moviemaker/timeline.c:643 apps/moviemaker/timeline.c:648 apps/notepad/dev.c:2072 apps/archive/edit.c:103 apps/archive/edit.c:105 apps/archive/edit.c:108 apps/archive/edit.c:122 apps/archive/main.c:738 apps/archive/main.c:811 apps/firewall/main.c:621 apps/clipboard/main.c:502 apps/notes/main.c:268 apps/clock/main.c:853 apps/fonts/main.c:584 apps/fonts/main.c:607 common/browse_ops.c:196 common/browse_ops.c:538
 msgid "Delete"
 msgstr ""
 
@@ -2341,7 +2341,7 @@ msgstr ""
 msgid "Volume down"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:21 daemons/volume/main.c:316 daemons/volume/main.c:317 daemons/volume/mixer.c:200 daemons/volume/mixer.c:314 daemons/notify/center.c:484
+#: apps/cpl/hotkeys_page.c:21 daemons/volume/main.c:316 daemons/volume/main.c:317 daemons/volume/mixer.c:200 daemons/volume/mixer.c:314 daemons/notify/center.c:484 apps/moviemaker/timeline.c:1111 apps/moviemaker/timeline.c:1116
 msgid "Mute"
 msgstr ""
 
@@ -2397,7 +2397,7 @@ msgstr ""
 msgid "Play or pause"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:26 apps/notepad/dev.c:1285 apps/notepad/dev.c:1309 apps/notepad/dev.c:1309 apps/defrag/main.c:827 apps/defrag/main.c:959 apps/services/main.c:557 apps/services/main.c:642 apps/services/main.c:769 apps/clock/main.c:684 apps/screenrec/main.c:457 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/camera/main.c:679
+#: apps/cpl/hotkeys_page.c:26 apps/moviemaker/timeline.c:52 apps/notepad/dev.c:1285 apps/notepad/dev.c:1309 apps/notepad/dev.c:1309 apps/defrag/main.c:827 apps/defrag/main.c:959 apps/services/main.c:557 apps/services/main.c:642 apps/services/main.c:769 apps/clock/main.c:684 apps/screenrec/main.c:457 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/camera/main.c:679
 msgid "Stop"
 msgstr ""
 
@@ -3010,11 +3010,11 @@ msgstr ""
 msgid "Help Topics"
 msgstr ""
 
-#: apps/cpl/main.c:1377 apps/explorer/fs.c:225 apps/explorer/fs.c:231 apps/explorer/fs.c:263 apps/explorer/main.c:981 apps/taskmgr/main.c:683 apps/media/player.c:1543 apps/media/viewer.c:1155 apps/notepad/dev.c:2472 apps/notepad/main.c:1503 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:808 apps/security/main.c:662 apps/security/main.c:1195 apps/devices/main.c:1302 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/screenrec/main.c:846 apps/fonts/main.c:664 apps/wordpad/main.c:1243 common/browse_bars.c:106
+#: apps/cpl/main.c:1377 apps/explorer/fs.c:225 apps/explorer/fs.c:231 apps/explorer/fs.c:263 apps/explorer/main.c:981 apps/taskmgr/main.c:683 apps/media/player.c:1543 apps/media/viewer.c:1155 apps/moviemaker/main.c:902 apps/notepad/dev.c:2472 apps/notepad/main.c:1503 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:808 apps/security/main.c:662 apps/security/main.c:1195 apps/devices/main.c:1302 apps/services/main.c:763 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/screenrec/main.c:846 apps/fonts/main.c:664 apps/wordpad/main.c:1243 common/browse_bars.c:106
 msgid "File"
 msgstr ""
 
-#: apps/cpl/main.c:1377 apps/explorer/main.c:981 apps/taskmgr/main.c:683 apps/media/player.c:1543 apps/media/viewer.c:1155 apps/calc/main.c:766 apps/notepad/main.c:1503 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:808 apps/devices/main.c:1302 apps/services/main.c:763 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/fonts/main.c:664 common/browse_ops.c:542 common/folderopts.c:332
+#: apps/cpl/main.c:1377 apps/explorer/main.c:981 apps/taskmgr/main.c:683 apps/media/player.c:1543 apps/media/viewer.c:1155 apps/moviemaker/main.c:902 apps/calc/main.c:766 apps/notepad/main.c:1503 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:808 apps/devices/main.c:1302 apps/services/main.c:763 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/fonts/main.c:664 common/browse_ops.c:542 common/folderopts.c:332
 msgid "View"
 msgstr ""
 
@@ -3118,7 +3118,7 @@ msgstr ""
 msgid "Scheme:"
 msgstr ""
 
-#: apps/cpl/mouse.c:353 apps/cpl/mouse.c:356 apps/cpl/mouse.c:357 apps/cpl/winfonts.c:252 apps/explorer/bars.c:154 apps/explorer/props.c:495 apps/explorer/props.c:509 apps/explorer/props.c:516 apps/media/viewer.c:854 apps/notepad/dialogs.c:470 apps/paint/adv.c:256 apps/paint/adv.c:303 apps/cmd/main.c:1040
+#: apps/cpl/mouse.c:353 apps/cpl/mouse.c:356 apps/cpl/mouse.c:357 apps/cpl/winfonts.c:252 apps/explorer/bars.c:154 apps/explorer/props.c:495 apps/explorer/props.c:509 apps/explorer/props.c:516 apps/media/viewer.c:854 apps/moviemaker/export.c:378 apps/moviemaker/titles.c:295 apps/notepad/dialogs.c:470 apps/paint/adv.c:256 apps/paint/adv.c:303 apps/cmd/main.c:1040
 msgid "Size:"
 msgstr ""
 
@@ -3274,7 +3274,7 @@ msgstr ""
 msgid "Share / Create"
 msgstr ""
 
-#: apps/cpl/padservice.c:33 apps/cpl/power.c:586 daemons/volume/mixer.c:296 daemons/connections/netprops.c:419 apps/taskmgr/main.c:683
+#: apps/cpl/padservice.c:33 apps/cpl/power.c:586 daemons/volume/mixer.c:296 daemons/connections/netprops.c:419 apps/taskmgr/main.c:683 apps/moviemaker/main.c:902
 msgid "Options"
 msgstr ""
 
@@ -4094,7 +4094,7 @@ msgstr ""
 msgid "Resume"
 msgstr ""
 
-#: apps/cpl/printers.c:77 apps/cpl/printers.c:551 apps/clock/main.c:584 apps/screenrec/main.c:459 apps/screenrec/main.c:914 apps/screenrec/overlay.c:45 apps/screenrec/overlay.c:80
+#: apps/cpl/printers.c:77 apps/cpl/printers.c:551 apps/moviemaker/timeline.c:52 apps/clock/main.c:584 apps/screenrec/main.c:459 apps/screenrec/main.c:914 apps/screenrec/overlay.c:45 apps/screenrec/overlay.c:80
 msgid "Pause"
 msgstr ""
 
@@ -4120,7 +4120,7 @@ msgstr ""
 msgid "Printing"
 msgstr ""
 
-#: apps/cpl/printers.c:195 apps/media/player.c:821 apps/pdf/main.c:757
+#: apps/cpl/printers.c:195 apps/media/player.c:821 apps/moviemaker/main.c:837 apps/pdf/main.c:757
 msgid "Ready"
 msgstr ""
 
@@ -5902,7 +5902,7 @@ msgstr ""
 msgid "Line Up Icons"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:241 apps/explorer/menus.c:412 apps/explorer/menus.c:525 apps/clipboard/main.c:500 apps/notes/main.c:267 apps/cmd/main.c:767 apps/wordpad/main.c:1195
+#: apps/explorer/desktop_input.c:241 apps/explorer/menus.c:412 apps/explorer/menus.c:525 apps/moviemaker/main.c:451 apps/moviemaker/timeline.c:752 apps/moviemaker/timeline.c:775 apps/clipboard/main.c:500 apps/notes/main.c:267 apps/cmd/main.c:767 apps/wordpad/main.c:1195
 msgid "Paste"
 msgstr ""
 
@@ -5910,7 +5910,7 @@ msgstr ""
 msgid "Paste Shortcut"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:244 apps/explorer/menus.c:402 apps/explorer/menus.c:526 apps/shot/main.c:376
+#: apps/explorer/desktop_input.c:244 apps/explorer/menus.c:402 apps/explorer/menus.c:526 apps/moviemaker/main.c:450 apps/shot/main.c:376
 msgid "New"
 msgstr ""
 
@@ -5942,11 +5942,11 @@ msgstr ""
 msgid "Scan for Viruses"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:279 apps/explorer/menus.c:412 apps/explorer/menus.c:512 apps/notes/main.c:265 apps/wordpad/main.c:1194
+#: apps/explorer/desktop_input.c:279 apps/explorer/menus.c:412 apps/explorer/menus.c:512 apps/moviemaker/main.c:450 apps/notes/main.c:265 apps/wordpad/main.c:1194
 msgid "Cut"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:280 apps/explorer/menus.c:412 apps/explorer/menus.c:513 apps/notepad/dev.c:609 apps/devices/main.c:924 apps/devices/main.c:1105 apps/events/main.c:544 apps/events/main.c:597 apps/events/main.c:611 apps/charmap/main.c:606 apps/notes/main.c:266 apps/cmd/main.c:766 apps/wordpad/main.c:1194
+#: apps/explorer/desktop_input.c:280 apps/explorer/menus.c:412 apps/explorer/menus.c:513 apps/moviemaker/main.c:451 apps/notepad/dev.c:609 apps/devices/main.c:924 apps/devices/main.c:1105 apps/events/main.c:544 apps/events/main.c:597 apps/events/main.c:611 apps/charmap/main.c:606 apps/notes/main.c:266 apps/cmd/main.c:766 apps/wordpad/main.c:1194
 msgid "Copy"
 msgstr ""
 
@@ -6306,7 +6306,7 @@ msgstr ""
 msgid "All Files (*.*)"
 msgstr ""
 
-#: apps/explorer/main.c:981 apps/calc/main.c:766 apps/notepad/main.c:1503 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/sysinfo/main.c:1340 apps/wordpad/main.c:1243
+#: apps/explorer/main.c:981 apps/moviemaker/main.c:902 apps/calc/main.c:766 apps/notepad/main.c:1503 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/sysinfo/main.c:1340 apps/wordpad/main.c:1243
 msgid "Edit"
 msgstr ""
 
@@ -6382,7 +6382,7 @@ msgstr ""
 msgid "Close Tab"
 msgstr ""
 
-#: apps/explorer/menus.c:411 apps/shot/editor.c:31
+#: apps/explorer/menus.c:411 apps/moviemaker/main.c:451 apps/shot/editor.c:31
 msgid "Undo"
 msgstr ""
 
@@ -6845,7 +6845,7 @@ msgstr ""
 msgid "Comment:"
 msgstr ""
 
-#: apps/explorer/props.c:621
+#: apps/explorer/props.c:621 apps/moviemaker/titles.c:307
 msgid "Length:"
 msgstr ""
 
@@ -7037,7 +7037,7 @@ msgstr ""
 msgid "Play On"
 msgstr ""
 
-#: daemons/volume/mixer.c:252 apps/media/player.c:1061 apps/media/viewer.c:976 apps/notepad/main.c:1039 apps/archive/main.c:643 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1171 apps/services/main.c:655 apps/events/main.c:593 apps/sysinfo/main.c:1238 apps/wordpad/main.c:1165
+#: daemons/volume/mixer.c:252 apps/media/player.c:1061 apps/media/viewer.c:976 apps/moviemaker/main.c:531 apps/notepad/main.c:1039 apps/archive/main.c:643 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1171 apps/services/main.c:655 apps/events/main.c:593 apps/sysinfo/main.c:1238 apps/wordpad/main.c:1165
 msgid "Exit"
 msgstr ""
 
@@ -7045,7 +7045,7 @@ msgstr ""
 msgid "Balance:"
 msgstr ""
 
-#: daemons/volume/mixer.c:307
+#: daemons/volume/mixer.c:307 apps/moviemaker/timeline.c:311
 msgid "Volume:"
 msgstr ""
 
@@ -9758,7 +9758,7 @@ msgstr ""
 msgid "Pause\tSpace"
 msgstr ""
 
-#: apps/media/player.c:1031
+#: apps/media/player.c:1031 apps/moviemaker/main.c:559
 msgid "Play\tSpace"
 msgstr ""
 
@@ -9794,7 +9794,7 @@ msgstr ""
 msgid "Shuffle"
 msgstr ""
 
-#: apps/media/player.c:1055 apps/media/viewer.c:971 apps/notepad/main.c:1031 apps/paint/adv.c:2041 apps/paint/main.c:1391 apps/pdf/main.c:567 apps/wordpad/main.c:1163
+#: apps/media/player.c:1055 apps/media/viewer.c:971 apps/moviemaker/main.c:527 apps/notepad/main.c:1031 apps/paint/adv.c:2041 apps/paint/main.c:1391 apps/pdf/main.c:567 apps/wordpad/main.c:1163
 msgid "Open...\tCtrl+O"
 msgstr ""
 
@@ -9845,7 +9845,7 @@ msgstr ""
 msgid "Playlist"
 msgstr ""
 
-#: apps/media/player.c:1228
+#: apps/media/player.c:1228 apps/moviemaker/main.c:299 apps/moviemaker/titles.c:241 apps/moviemaker/titles.c:253 apps/moviemaker/titles.c:273
 msgid "Title"
 msgstr ""
 
@@ -9988,6 +9988,577 @@ msgstr ""
 msgid "Tunnel"
 msgstr ""
 
+#: apps/moviemaker/export.c:20
+msgid "MP4 (H.264, AAC)"
+msgstr ""
+
+#: apps/moviemaker/export.c:20
+msgid "MP4 (HEVC, AAC)"
+msgstr ""
+
+#: apps/moviemaker/export.c:20
+msgid "WebM (VP9, Opus)"
+msgstr ""
+
+#: apps/moviemaker/export.c:20
+msgid "WebM (AV1, Opus)"
+msgstr ""
+
+#: apps/moviemaker/export.c:20
+msgid "Matroska (H.264, FLAC)"
+msgstr ""
+
+#: apps/moviemaker/export.c:21
+msgid "QuickTime (ProRes 422)"
+msgstr ""
+
+#: apps/moviemaker/export.c:21
+msgid "Animated GIF"
+msgstr ""
+
+#: apps/moviemaker/export.c:21
+msgid "PNG Image Sequence"
+msgstr ""
+
+#: apps/moviemaker/export.c:21
+msgid "Audio Only: FLAC"
+msgstr ""
+
+#: apps/moviemaker/export.c:21
+msgid "Audio Only: MP3"
+msgstr ""
+
+#: apps/moviemaker/export.c:22
+msgid "Audio Only: WAV"
+msgstr ""
+
+#: apps/moviemaker/export.c:22
+msgid "Audio Only: Ogg"
+msgstr ""
+
+#: apps/moviemaker/export.c:90
+msgid "The video couldn't be written."
+msgstr ""
+
+#: apps/moviemaker/export.c:95 apps/moviemaker/main.c:164 apps/moviemaker/mmaudio.c:127 apps/moviemaker/mmaudio.c:145 apps/moviemaker/mmexport.c:345 apps/moviemaker/mmexport.c:381 apps/moviemaker/mmexport.c:463 apps/moviemaker/mmexport.c:470 apps/moviemaker/mmexport.c:505 apps/moviemaker/mmexport.c:544 apps/moviemaker/mmio.c:645 apps/moviemaker/project.c:516 apps/moviemaker/project.c:546 apps/moviemaker/timeline.c:831
+msgid "There isn't enough memory."
+msgstr ""
+
+#: apps/moviemaker/export.c:122
+msgid "Stopping..."
+msgstr ""
+
+#: apps/moviemaker/export.c:139
+#, c-format
+msgid "Time elapsed: %ld:%02ld    Time left: about %ld:%02ld"
+msgstr ""
+
+#: apps/moviemaker/export.c:142
+#, c-format
+msgid "Time elapsed: %ld:%02ld"
+msgstr ""
+
+#: apps/moviemaker/export.c:153
+#, c-format
+msgid ""
+"The video was rendered:\n"
+"%.700s"
+msgstr ""
+
+#: apps/moviemaker/export.c:162 apps/moviemaker/export.c:277 apps/moviemaker/export.c:337 apps/moviemaker/main.c:450
+msgid "Render As"
+msgstr ""
+
+#: apps/moviemaker/export.c:163
+msgid "Rendered."
+msgstr ""
+
+#: apps/moviemaker/export.c:163
+msgid "Render cancelled."
+msgstr ""
+
+#: apps/moviemaker/export.c:163
+msgid "The render failed."
+msgstr ""
+
+#: apps/moviemaker/export.c:168
+msgid "Rendering"
+msgstr ""
+
+#: apps/moviemaker/export.c:174
+#, c-format
+msgid "Rendering %.400s..."
+msgstr ""
+
+#: apps/moviemaker/export.c:223
+#, c-format
+msgid "Video: %dx%d, %s fps    Length: %s"
+msgstr ""
+
+#: apps/moviemaker/export.c:225
+#, c-format
+msgid "Audio: 48,000 Hz, stereo    Length: %s"
+msgstr ""
+
+#: apps/moviemaker/export.c:277
+msgid "There's nothing on the timeline to render."
+msgstr ""
+
+#: apps/moviemaker/export.c:350 common/browse.c:365
+msgid "Folder:"
+msgstr ""
+
+#: apps/moviemaker/export.c:355 apps/moviemaker/main.c:605
+msgid "Untitled.dpv"
+msgstr ""
+
+#: apps/moviemaker/export.c:362 apps/archive/newarc.c:308
+msgid "Format:"
+msgstr ""
+
+#: apps/moviemaker/export.c:381
+#, c-format
+msgid "Project's (%dx%d)"
+msgstr ""
+
+#: apps/moviemaker/export.c:387 apps/moviemaker/export.c:388 apps/screenrec/main.c:854
+msgid "Quality:"
+msgstr ""
+
+#: apps/moviemaker/export.c:390
+msgid "High Quality"
+msgstr ""
+
+#: apps/moviemaker/export.c:390
+msgid "Good Quality"
+msgstr ""
+
+#: apps/moviemaker/export.c:390
+msgid "Smaller File"
+msgstr ""
+
+#: apps/moviemaker/export.c:396
+#, c-format
+msgid "Render only the loop region (%s to %s)"
+msgstr ""
+
+#: apps/moviemaker/export.c:400
+msgid "Use the graphics card's encoder (VA-API) when there is one"
+msgstr ""
+
+#: apps/moviemaker/export.c:403
+msgid "Render Video"
+msgstr ""
+
+#: apps/moviemaker/export.c:408
+msgid "This computer's FFmpeg has none of the encoders needed."
+msgstr ""
+
+#: apps/moviemaker/export.c:421
+msgid "1080x1920 (vertical)"
+msgstr ""
+
+#: apps/moviemaker/export.c:421
+msgid "1080x1080 (square)"
+msgstr ""
+
+#: apps/moviemaker/export.c:437 apps/moviemaker/export.c:439 apps/moviemaker/export.c:460 apps/moviemaker/main.c:450
+msgid "Project Properties"
+msgstr ""
+
+#: apps/moviemaker/export.c:455 apps/moviemaker/export.c:464
+msgid "Picture size:"
+msgstr ""
+
+#: apps/moviemaker/export.c:455 apps/moviemaker/export.c:475 apps/screenrec/main.c:834
+msgid "Frame rate:"
+msgstr ""
+
+#: apps/moviemaker/export.c:455 apps/moviemaker/export.c:490
+msgid "frames a second"
+msgstr ""
+
+#: apps/moviemaker/main.c:66 apps/moviemaker/main.c:165 apps/moviemaker/main.c:583 apps/moviemaker/main.c:640 apps/moviemaker/main.c:668 apps/moviemaker/main.c:895
+msgid "Movie Maker"
+msgstr ""
+
+#: apps/moviemaker/main.c:169 apps/moviemaker/main.c:171 apps/moviemaker/main.c:189 apps/moviemaker/main.c:451
+msgid "Import Media"
+msgstr ""
+
+#: apps/moviemaker/main.c:214
+msgid "Project Media"
+msgstr ""
+
+#: apps/moviemaker/main.c:214
+msgid "Transitions"
+msgstr ""
+
+#: apps/moviemaker/main.c:214
+msgid "Media Generators"
+msgstr ""
+
+#: apps/moviemaker/main.c:215 apps/moviemaker/timeline.c:902
+msgid "Crossfade"
+msgstr ""
+
+#: apps/moviemaker/main.c:215 apps/moviemaker/timeline.c:902
+msgid "Dip to Black"
+msgstr ""
+
+#: apps/moviemaker/main.c:215 apps/moviemaker/timeline.c:902
+msgid "Wipe"
+msgstr ""
+
+#: apps/moviemaker/main.c:215 apps/moviemaker/timeline.c:902
+msgid "Slide"
+msgstr ""
+
+#: apps/moviemaker/main.c:215 apps/moviemaker/timeline.c:902
+msgid "Iris"
+msgstr ""
+
+#: apps/moviemaker/main.c:268 apps/moviemaker/main.c:279
+msgid "Import Media..."
+msgstr ""
+
+#: apps/moviemaker/main.c:271
+msgid "Double-click a transition to use it where the selected events overlap."
+msgstr ""
+
+#: apps/moviemaker/main.c:272
+msgid "Double-click to add at the cursor."
+msgstr ""
+
+#: apps/moviemaker/main.c:299 apps/moviemaker/main.c:336 apps/moviemaker/main.c:340 apps/moviemaker/main.c:554 apps/moviemaker/timeline.c:363
+msgid "Solid Color"
+msgstr ""
+
+#: apps/moviemaker/main.c:319
+msgid "Select the events first."
+msgstr ""
+
+#: apps/moviemaker/main.c:322 apps/moviemaker/main.c:327 apps/moviemaker/timeline.c:912 apps/moviemaker/timeline.c:946 apps/moviemaker/timeline.c:951
+msgid "Transition"
+msgstr ""
+
+#: apps/moviemaker/main.c:349 apps/moviemaker/main.c:377
+msgid "Video Preview"
+msgstr ""
+
+#: apps/moviemaker/main.c:368
+#, c-format
+msgid "Project: %dx%d, %sp"
+msgstr ""
+
+#: apps/moviemaker/main.c:370
+#, c-format
+msgid "Frame: %s"
+msgstr ""
+
+#: apps/moviemaker/main.c:375
+#, c-format
+msgid "Preview: %dx%d"
+msgstr ""
+
+#: apps/moviemaker/main.c:392 apps/moviemaker/main.c:425
+msgid "Master"
+msgstr ""
+
+#: apps/moviemaker/main.c:451 apps/shot/editor.c:31
+msgid "Redo"
+msgstr ""
+
+#: apps/moviemaker/main.c:522 apps/paint/adv.c:2050
+#, c-format
+msgid "Undo %s\tCtrl+Z"
+msgstr ""
+
+#: apps/moviemaker/main.c:522 apps/notepad/main.c:1050 apps/paint/adv.c:2050 apps/paint/main.c:1400 apps/wordpad/main.c:1167
+msgid "Undo\tCtrl+Z"
+msgstr ""
+
+#: apps/moviemaker/main.c:523
+#, c-format
+msgid "Redo %s\tCtrl+Y"
+msgstr ""
+
+#: apps/moviemaker/main.c:523 apps/notepad/main.c:1051 apps/wordpad/main.c:1168
+msgid "Redo\tCtrl+Y"
+msgstr ""
+
+#: apps/moviemaker/main.c:527 apps/paint/main.c:1391 apps/wordpad/main.c:1163
+msgid "New\tCtrl+N"
+msgstr ""
+
+#: apps/moviemaker/main.c:528 apps/notepad/main.c:1033 apps/paint/adv.c:2043 apps/paint/main.c:1392 apps/wordpad/main.c:1164
+msgid "Save\tCtrl+S"
+msgstr ""
+
+#: apps/moviemaker/main.c:528 apps/paint/main.c:1392 apps/wordpad/main.c:1164
+msgid "Save As..."
+msgstr ""
+
+#: apps/moviemaker/main.c:529
+msgid "Import Media...\tCtrl+I"
+msgstr ""
+
+#: apps/moviemaker/main.c:529
+msgid "Render As...\tCtrl+R"
+msgstr ""
+
+#: apps/moviemaker/main.c:530
+msgid "Properties...\tAlt+Enter"
+msgstr ""
+
+#: apps/moviemaker/main.c:537 apps/moviemaker/timeline.c:908 apps/notepad/main.c:1053 apps/paint/main.c:1403 apps/wordpad/main.c:1169
+msgid "Cut\tCtrl+X"
+msgstr ""
+
+#: apps/moviemaker/main.c:538 apps/moviemaker/timeline.c:908 apps/calc/main.c:651 apps/notepad/main.c:1054 apps/paint/main.c:1404 apps/sysinfo/main.c:1241 apps/wordpad/main.c:1169
+msgid "Copy\tCtrl+C"
+msgstr ""
+
+#: apps/moviemaker/main.c:538 apps/moviemaker/timeline.c:909 apps/calc/main.c:651 apps/notepad/main.c:1055 apps/paint/main.c:1405 apps/wordpad/main.c:1170
+msgid "Paste\tCtrl+V"
+msgstr ""
+
+#: apps/moviemaker/main.c:539 apps/moviemaker/timeline.c:907 apps/notepad/dev.c:2138 apps/notepad/main.c:1056 apps/archive/main.c:654
+msgid "Delete\tDel"
+msgstr ""
+
+#: apps/moviemaker/main.c:540 apps/notepad/main.c:1064 apps/paint/main.c:1407 apps/archive/main.c:657 apps/wordpad/main.c:1171
+msgid "Select All\tCtrl+A"
+msgstr ""
+
+#: apps/moviemaker/main.c:540 apps/moviemaker/timeline.c:907
+msgid "Split\tS"
+msgstr ""
+
+#: apps/moviemaker/main.c:541 apps/moviemaker/timeline.c:910
+msgid "Fade In (1 Second)"
+msgstr ""
+
+#: apps/moviemaker/main.c:542 apps/moviemaker/timeline.c:910
+msgid "Fade Out (1 Second)"
+msgstr ""
+
+#: apps/moviemaker/main.c:547
+msgid "Zoom In\tUp"
+msgstr ""
+
+#: apps/moviemaker/main.c:547
+msgid "Zoom Out\tDown"
+msgstr ""
+
+#: apps/moviemaker/main.c:552
+msgid "Video Track\tCtrl+Shift+Q"
+msgstr ""
+
+#: apps/moviemaker/main.c:552
+msgid "Audio Track\tCtrl+Q"
+msgstr ""
+
+#: apps/moviemaker/main.c:553
+msgid "Marker\tM"
+msgstr ""
+
+#: apps/moviemaker/main.c:554
+msgid "Title..."
+msgstr ""
+
+#: apps/moviemaker/main.c:559
+msgid "Stop\tSpace"
+msgstr ""
+
+#: apps/moviemaker/main.c:564 apps/moviemaker/main.c:741
+msgid "About Movie Maker"
+msgstr ""
+
+#: apps/moviemaker/main.c:604
+msgid "Movie Maker Project (*.dpv)"
+msgstr ""
+
+#: apps/moviemaker/main.c:639
+#, c-format
+msgid "Save the changes to %s?"
+msgstr ""
+
+#: apps/moviemaker/main.c:640 apps/notepad/main.c:634
+msgid "Don't Save"
+msgstr ""
+
+#: apps/moviemaker/main.c:741
+msgid ""
+"Deskpad Movie Maker\n"
+"\n"
+"A video editor: tracks of video, titles and sound, rendered to MP4, WebM and other formats through FFmpeg."
+msgstr ""
+
+#: apps/moviemaker/main.c:775 apps/moviemaker/timeline.c:962 apps/moviemaker/timeline.c:975
+msgid "Insert Video Track"
+msgstr ""
+
+#: apps/moviemaker/main.c:775 apps/moviemaker/timeline.c:962 apps/moviemaker/timeline.c:975
+msgid "Insert Audio Track"
+msgstr ""
+
+#: apps/moviemaker/main.c:902
+msgid "Insert"
+msgstr ""
+
+#: apps/moviemaker/mmaudio.c:138
+msgid "The sound can't be played."
+msgstr ""
+
+#: apps/moviemaker/mmexport.c:353 apps/moviemaker/mmexport.c:379
+msgid "This format can't be written on this computer."
+msgstr ""
+
+#: apps/moviemaker/mmexport.c:371 apps/moviemaker/mmexport.c:408 apps/moviemaker/mmexport.c:432 apps/moviemaker/mmexport.c:440 apps/moviemaker/mmexport.c:450 apps/moviemaker/mmexport.c:486 apps/moviemaker/mmexport.c:581 apps/moviemaker/mmexport.c:583 apps/moviemaker/mmexport.c:585
+msgid "This file can't be written."
+msgstr ""
+
+#: apps/moviemaker/mmio.c:653 apps/moviemaker/mmio.c:704 apps/moviemaker/mmio.c:741
+msgid "This file can't be opened."
+msgstr ""
+
+#: apps/moviemaker/project.c:68
+#, c-format
+msgid "Video %d"
+msgstr ""
+
+#: apps/moviemaker/project.c:68
+#, c-format
+msgid "Audio %d"
+msgstr ""
+
+#: apps/moviemaker/project.c:370 apps/moviemaker/project.c:509 apps/moviemaker/project.c:526
+msgid "This isn't a Movie Maker project."
+msgstr ""
+
+#: apps/moviemaker/timeline.c:52
+msgid "Go to Start"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:52
+msgid "Previous Frame"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:53
+msgid "Next Frame"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:53
+msgid "Go to End"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:53
+msgid "Loop Playback"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:53
+msgid "Enable Snapping"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:311
+msgid "Level:"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:316
+msgid "Middle"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:320
+#, c-format
+msgid "%s%% L"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:320
+#, c-format
+msgid "%s%% R"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:322
+msgid "Pan:"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:662 apps/moviemaker/timeline.c:689
+msgid "Split"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:696 apps/moviemaker/timeline.c:1246
+msgid "Fade Out"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:696 apps/moviemaker/timeline.c:1246
+msgid "Fade In"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:708
+msgid "Fade"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:839 apps/moviemaker/timeline.c:855
+msgid "Add Media"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:911 apps/moviemaker/timeline.c:929 apps/moviemaker/timeline.c:934
+msgid "No Fades"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:913 apps/moviemaker/timeline.c:937 apps/moviemaker/timeline.c:942
+msgid "Ungroup"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:966 apps/moviemaker/timeline.c:976
+msgid "Delete Track"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:1111
+msgid "Solo"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:1118 apps/moviemaker/timeline.c:1125 apps/moviemaker/timeline.c:1237
+msgid "Track Level"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:1118
+msgid "Track Volume"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:1118
+msgid "Track Pan"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:1246 apps/moviemaker/timeline.c:1246 apps/defrag/main.c:825
+msgid "Trim"
+msgstr ""
+
+#: apps/moviemaker/timeline.c:1406 apps/moviemaker/timeline.c:1414
+msgid "Insert Marker"
+msgstr ""
+
+#: apps/moviemaker/titles.c:241 apps/moviemaker/titles.c:273
+msgid "Edit Title"
+msgstr ""
+
+#: apps/moviemaker/titles.c:294
+msgid "Transparent"
+msgstr ""
+
+#: apps/moviemaker/titles.c:294
+msgid "Dark Blue"
+msgstr ""
+
+#: apps/moviemaker/titles.c:303
+msgid "Background:"
+msgstr ""
+
+#: apps/moviemaker/titles.c:309
+msgid "seconds"
+msgstr ""
+
 #: apps/calc/engine.c:19
 msgid "Cannot divide by zero."
 msgstr ""
@@ -10029,14 +10600,6 @@ msgstr ""
 
 #: apps/calc/main.c:641 apps/calc/main.c:664
 msgid "About Calculator"
-msgstr ""
-
-#: apps/calc/main.c:651 apps/notepad/main.c:1054 apps/paint/main.c:1404 apps/sysinfo/main.c:1241 apps/wordpad/main.c:1169
-msgid "Copy\tCtrl+C"
-msgstr ""
-
-#: apps/calc/main.c:651 apps/notepad/main.c:1055 apps/paint/main.c:1405 apps/wordpad/main.c:1170
-msgid "Paste\tCtrl+V"
 msgstr ""
 
 #: apps/calc/main.c:656
@@ -10149,10 +10712,6 @@ msgstr ""
 
 #: apps/shot/editor.c:30
 msgid "Color (right-click)"
-msgstr ""
-
-#: apps/shot/editor.c:31
-msgid "Redo"
 msgstr ""
 
 #: apps/shot/editor.c:32
@@ -10409,10 +10968,6 @@ msgstr ""
 
 #: apps/notepad/dev.c:2137
 msgid "Rename...\tF2"
-msgstr ""
-
-#: apps/notepad/dev.c:2138 apps/notepad/main.c:1056 apps/archive/main.c:654
-msgid "Delete\tDel"
 msgstr ""
 
 #: apps/notepad/dev.c:2140
@@ -10704,10 +11259,6 @@ msgstr ""
 msgid "Do you want to save changes to %s?"
 msgstr ""
 
-#: apps/notepad/main.c:634
-msgid "Don't Save"
-msgstr ""
-
 #: apps/notepad/main.c:870
 msgid "Save the file, or undo its changes, before reopening it in another encoding."
 msgstr ""
@@ -10739,10 +11290,6 @@ msgstr ""
 msgid "Open Folder..."
 msgstr ""
 
-#: apps/notepad/main.c:1033 apps/paint/adv.c:2043 apps/paint/main.c:1392 apps/wordpad/main.c:1164
-msgid "Save\tCtrl+S"
-msgstr ""
-
 #: apps/notepad/main.c:1034 apps/paint/adv.c:2043
 msgid "Save As...\tCtrl+Shift+S"
 msgstr ""
@@ -10757,18 +11304,6 @@ msgstr ""
 
 #: apps/notepad/main.c:1038
 msgid "Close window\tCtrl+Shift+W"
-msgstr ""
-
-#: apps/notepad/main.c:1050 apps/paint/adv.c:2050 apps/paint/main.c:1400 apps/wordpad/main.c:1167
-msgid "Undo\tCtrl+Z"
-msgstr ""
-
-#: apps/notepad/main.c:1051 apps/wordpad/main.c:1168
-msgid "Redo\tCtrl+Y"
-msgstr ""
-
-#: apps/notepad/main.c:1053 apps/paint/main.c:1403 apps/wordpad/main.c:1169
-msgid "Cut\tCtrl+X"
 msgstr ""
 
 #: apps/notepad/main.c:1058 apps/wordpad/main.c:1171
@@ -10789,10 +11324,6 @@ msgstr ""
 
 #: apps/notepad/main.c:1062
 msgid "Go To...\tCtrl+G"
-msgstr ""
-
-#: apps/notepad/main.c:1064 apps/paint/main.c:1407 apps/archive/main.c:657 apps/wordpad/main.c:1171
-msgid "Select All\tCtrl+A"
 msgstr ""
 
 #: apps/notepad/main.c:1065
@@ -11398,11 +11929,6 @@ msgstr ""
 msgid "Leave Advanced Mode\tCtrl+Shift+A"
 msgstr ""
 
-#: apps/paint/adv.c:2050
-#, c-format
-msgid "Undo %s\tCtrl+Z"
-msgstr ""
-
 #: apps/paint/adv.c:2051
 #, c-format
 msgid "Redo %s\tCtrl+Shift+Z"
@@ -11772,14 +12298,6 @@ msgid ""
 "Version %s\n"
 "\n"
 "Pictures are read and written by FFmpeg."
-msgstr ""
-
-#: apps/paint/main.c:1391 apps/wordpad/main.c:1163
-msgid "New\tCtrl+N"
-msgstr ""
-
-#: apps/paint/main.c:1392 apps/wordpad/main.c:1164
-msgid "Save As..."
 msgstr ""
 
 #: apps/paint/main.c:1393
@@ -12182,10 +12700,6 @@ msgstr ""
 
 #: apps/archive/newarc.c:304
 msgid "Archive:"
-msgstr ""
-
-#: apps/archive/newarc.c:308
-msgid "Format:"
 msgstr ""
 
 #: apps/archive/newarc.c:316
@@ -13379,10 +13893,6 @@ msgstr ""
 
 #: apps/defrag/main.c:824
 msgid "Defragment"
-msgstr ""
-
-#: apps/defrag/main.c:825
-msgid "Trim"
 msgstr ""
 
 #: apps/defrag/main.c:826
@@ -15866,10 +16376,6 @@ msgstr ""
 msgid "Now"
 msgstr ""
 
-#: apps/screenrec/main.c:834
-msgid "Frame rate:"
-msgstr ""
-
 #: apps/screenrec/main.c:839
 msgid "Show the mouse pointer"
 msgstr ""
@@ -15888,10 +16394,6 @@ msgstr ""
 
 #: apps/screenrec/main.c:851
 msgid "Rate control:"
-msgstr ""
-
-#: apps/screenrec/main.c:854
-msgid "Quality:"
 msgstr ""
 
 #: apps/screenrec/main.c:858 apps/screenrec/main.c:880
@@ -16661,10 +17163,6 @@ msgstr ""
 
 #: apps/scanner/scan.c:625
 msgid "Scanning..."
-msgstr ""
-
-#: common/browse.c:365
-msgid "Folder:"
 msgstr ""
 
 #: common/browse.c:376

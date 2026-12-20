@@ -145,12 +145,13 @@ My Computer lists the disks. A USB drive or a CD appears there when it is put in
 
 = Programs
 @ programs | The programs that come with Deskpad | programs; accessories; applications
-- Notepad: plain text
+- Notepad: plain text, and a developer mode for writing and building programs
 - WordPad: letters and notes with fonts, bold and italic, and lists, saved as Rich Text
 - Camera: what the webcam sees, with pictures and videos of it
-- Paint: pictures
+- Paint: pictures, and an advanced mode with layers, filters and adjustments
 - Calculator: standard and scientific
 - Media Player: music and video, and a viewer for pictures
+- Movie Maker: edits videos, with titles, transitions and music
 - Document Viewer: PDF files
 - Sticky Notes: notes kept on the desktop
 - Character Map: every character of a font, to copy
@@ -159,6 +160,9 @@ My Computer lists the disks. A USB drive or a CD appears there when it is put in
 - Command Prompt: runs commands
 - Magnifier and On-Screen Keyboard: for seeing and typing more easily
 - Task Manager: the programs running, and how busy the computer is
+> notepad-developer
+> paint-advanced
+> movie-maker
 > screenshots
 > screen-recorder
 > command-prompt
@@ -201,6 +205,31 @@ Task Manager shows the programs and processes running and how much of the proces
 - To close a program that has stopped responding, select it on the Applications tab and choose End Task.
 - The Performance tab draws the use of the computer as it changes.
 ! deskpad-taskmgr | Open Task Manager
+
+@ notepad-developer | Notepad's developer mode | Notepad; developer; programming; compile; build; run; code; Markdown; templates
+View > Developer Mode (Ctrl+Shift+D) turns Notepad into a small programming editor.
+- Line numbers, the words coloured for C, C++, Python, shell scripts, Makefiles and Markdown, and new lines indented as the one before.
+- The folder's files on the left (right-click for New, Rename and Delete) and the file's functions and headings under Symbols.
+- Compile (F8), Build (F9) and Run (F5) use the compilers installed. The errors found are marked in the margin; F4 goes to the next one.
+- The commands for each language are in Compile > Build Settings. File > New from Template starts a file from a template.
+
+@ paint-advanced | Paint's advanced mode | Paint; layers; Photoshop; filters; adjustments; masks; blur; PSD; OpenRaster
+View > Advanced Mode (Ctrl+Shift+A) turns Paint into a layered picture editor.
+- Layers have opacity, blend modes, masks and clipping; adjustment layers change the ones under them without changing their pixels.
+- The Filter menu blurs, sharpens, adds noise and more, with a preview before it's applied. Ctrl+F applies the last one again.
+- History goes back 50 steps; click a step to go back to it.
+- Save as OpenRaster (.ora) or Photoshop (.psd) to keep the layers. Other kinds of file are saved flattened.
+
+@ movie-maker | Making a video | Movie Maker; video; edit; film; cut; titles; transitions; music; render; MP4
+Movie Maker puts videos, pictures, music and titles together on a timeline and renders them as one video.
+1. Choose Import Media and pick the files. They appear under Project Media.
+2. Double-click one, or drag it onto a track, to add it to the timeline. A video's sound goes on an audio track below it.
+3. Drag an event to move it, its edge to trim it, and a top corner to fade it in or out. Where two events on a track overlap, one fades into the other; right-click to choose another transition.
+4. Press S to split an event at the cursor and Delete to remove one. Space plays and stops.
+5. Media Generators adds titles and solid colours.
+6. Choose File > Render As and a format (MP4 plays nearly everywhere) to make the video.
+Projects are saved as .dpv files: they keep where the files are, not the files themselves.
+! deskpad-moviemaker | Open Movie Maker
 
 @ clipboard | Clipboard history | clipboard; copy; paste; history
 Deskpad keeps the last things copied. Press Win+V to see them, and choose one to paste it. Items can be pinned so they stay, or cleared.

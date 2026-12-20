@@ -145,12 +145,13 @@ Meu computador lista os discos. Um pen drive ou um CD aparece ali quando é colo
 
 = Programas
 @ programs | Os programas que vêm com o Deskpad | programas; acessórios; aplicativos
-- Bloco de Notas: texto simples
+- Bloco de Notas: texto simples, e um modo desenvolvedor para escrever e compilar programas
 - WordPad: cartas e anotações com fontes, negrito e itálico, e listas, salvas em Rich Text
 - Câmera: o que a webcam vê, com fotos e vídeos
-- Paint: imagens
+- Paint: imagens, e um modo avançado com camadas, filtros e ajustes
 - Calculadora: padrão e científica
 - Media Player: música e vídeo, e um visualizador de imagens
+- Movie Maker: edita vídeos, com títulos, transições e música
 - Visualizador de Documentos: arquivos PDF
 - Notas Autoadesivas: lembretes que ficam na área de trabalho
 - Mapa de Caracteres: todos os caracteres de uma fonte, para copiar
@@ -159,6 +160,9 @@ Meu computador lista os discos. Um pen drive ou um CD aparece ali quando é colo
 - Prompt de Comando: executa comandos
 - Lupa e Teclado Virtual: para ver e digitar com mais facilidade
 - Gerenciador de Tarefas: os programas em execução e o quanto o computador está ocupado
+> notepad-developer
+> paint-advanced
+> movie-maker
 > screenshots
 > screen-recorder
 > command-prompt
@@ -201,6 +205,31 @@ O Gerenciador de Tarefas mostra os programas e processos em execução e quanto 
 - Para fechar um programa que parou de responder, selecione-o na guia Aplicativos e escolha Finalizar tarefa.
 - A guia Desempenho desenha o uso do computador ao longo do tempo.
 ! deskpad-taskmgr | Abrir o Gerenciador de Tarefas
+
+@ notepad-developer | O modo desenvolvedor do Bloco de Notas | Bloco de Notas; desenvolvedor; programação; compilar; construir; executar; código; Markdown; modelos
+Exibir > Modo desenvolvedor (Ctrl+Shift+D) transforma o Bloco de Notas num pequeno editor de programas.
+- Números de linha, as palavras coloridas para C, C++, Python, scripts de shell, Makefiles e Markdown, e as linhas novas recuadas como a anterior.
+- Os arquivos da pasta à esquerda (clique com o botão direito para Novo, Renomear e Excluir) e as funções e títulos do arquivo em Símbolos.
+- Compilar (F8), Construir (F9) e Executar (F5) usam os compiladores instalados. Os erros encontrados são marcados na margem; F4 vai para o próximo.
+- Os comandos de cada linguagem ficam em Compilar > Configurar compilação. Arquivo > Novo a partir de modelo começa um arquivo de um modelo.
+
+@ paint-advanced | O modo avançado do Paint | Paint; camadas; Photoshop; filtros; ajustes; máscaras; desfoque; PSD; OpenRaster
+Exibir > Modo avançado (Ctrl+Shift+A) transforma o Paint num editor de imagens com camadas.
+- As camadas têm opacidade, modos de mesclagem, máscaras e máscaras de corte; as camadas de ajuste mudam as que estão embaixo sem mudar seus pixels.
+- O menu Filtro desfoca, dá nitidez, adiciona ruído e mais, com uma visualização antes de aplicar. Ctrl+F aplica o último de novo.
+- O Histórico volta até 50 passos; clique num passo para voltar a ele.
+- Salve como OpenRaster (.ora) ou Photoshop (.psd) para manter as camadas. Os outros tipos de arquivo são salvos achatados.
+
+@ movie-maker | Fazendo um vídeo | Movie Maker; vídeo; editar; filme; cortar; títulos; transições; música; renderizar; MP4
+O Movie Maker junta vídeos, imagens, músicas e títulos numa linha do tempo e os renderiza num só vídeo.
+1. Escolha Importar mídia e os arquivos. Eles aparecem em Mídia do projeto.
+2. Clique duas vezes num deles, ou arraste-o para uma faixa, para pô-lo na linha do tempo. O som de um vídeo vai para uma faixa de áudio abaixo dele.
+3. Arraste um evento para movê-lo, sua borda para apará-lo e um canto de cima para esmaecê-lo na entrada ou na saída. Onde dois eventos de uma faixa se sobrepõem, um se funde no outro; clique com o botão direito para escolher outra transição.
+4. Pressione S para dividir um evento no cursor e Delete para excluí-lo. A barra de espaço reproduz e para.
+5. Geradores de mídia adiciona títulos e cores sólidas.
+6. Escolha Arquivo > Renderizar como e um formato (o MP4 toca em quase todo lugar) para fazer o vídeo.
+Os projetos são salvos em arquivos .dpv: eles guardam onde os arquivos estão, não os arquivos.
+! deskpad-moviemaker | Abrir o Movie Maker
 
 @ clipboard | Histórico da área de transferência | área de transferência; copiar; colar; histórico
 O Deskpad guarda as últimas coisas copiadas. Pressione Win+V para vê-las e escolha uma para colar. Os itens podem ser fixados, para que permaneçam, ou apagados.
