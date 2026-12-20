@@ -119,7 +119,7 @@ make run
 
 ### Theme and languages
 
-- **Included themes:** `deskpad-gtk` (GTK 3 and GTK 4), the `deskpad` icon theme, pointer theme, wallpapers (Ruled page is the default; Deskpad's own come in 16:9 and 4:3 shapes), and event sound theme.
+- **Included themes:** `deskpad-gtk` (GTK 3 and GTK 4), the `deskpad` icon theme, pointer theme, wallpapers (Ruled page is the default; Deskpad's own and the five landscapes come in 16:9 and 4:3 shapes), and event sound theme.
 - **Languages:** English (`en`) and Brazilian Portuguese (`pt_BR`).
 
 ---
@@ -215,4 +215,4 @@ Deskpad is built with AI assistance for writing a good part of the code and debu
 
 Deskpad is licensed under the **GNU General Public License v3.0 or later** ([`LICENSE`](LICENSE)).
 
-`theme/sounds/deskpad/stereo/trash-empty.oga` is derived from `sound-theme-freedesktop`'s `trash-empty.oga` (Berklee College of Music Sampling Archive, CC-BY-3.0; see [`theme/sounds/deskpad/CREDITS`](theme/sounds/deskpad/CREDITS)).
+`theme/sounds/deskpad/stereo/trash-empty.oga` is derived from `sound-theme-freedesktop`'s `trash-empty.oga` (Berklee College of Music Sampling Archive, CC-BY-3.0; see [`theme/sounds/deskpad/CREDITS`](theme/sounds/deskpad/CREDITS)). Where the wallpapers come from is in [`theme/wallpapers/deskpad/CREDITS`](theme/wallpapers/deskpad/CREDITS).

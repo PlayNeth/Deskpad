@@ -2,9 +2,9 @@
 """Deskpad's wallpapers and tiles, drawn from scratch (numpy and Pillow). The results are shipped in
 theme/wallpapers/deskpad; this script makes them again, the same every time.
 
-The wallpapers are 1920 x 1080 JPEGs: landscapes and abstracts in the spirit of the turn of the century's desktops.
-The landscapes are lit 3D ground (a voxel landscape, drawn slice by slice, two by two samples a pixel) under
-painted skies.
+The wallpapers are 1920 x 1080 JPEGs in the spirit of the turn of the century's desktops. Azure, Ripples and Waves
+are drawn here; the five landscapes (Aurora, Dunes, Morning Lake, Nebula, Rolling Hills) are pictures, not drawn
+here (see deskpad/CREDITS), and this script leaves them be.
 Deskpad's own (Ruled page, its default, Geometry and Notepad in soft focus) come in two shapes: "Name.jpg" for wide
 screens and "Name (4x3).jpg" (1600 x 1200) for 4:3 ones, which Deskpad picks by the monitor's shape. Those need
 cairocffi too, and Liberation Sans Bold for the name.
@@ -122,75 +122,6 @@ class Field:
         return out
 
 
-def terrain(w, h, horizon, cam, focal, near, far, height, shade, sky, slices=2000, ss=2):
-    """a landscape in perspective over `sky` (h x w x 3): ground height(x, d) (x across, d away, z up; the
-    camera at height `cam`, looking level, `focal` pixels), coloured by shade(x, d, z, (nx, ny, nz)) -> rgb, from
-    `near` to `far`. Drawn as slices of the ground from near to far, each showing where it rises above those in
-    front (a voxel landscape), `ss` x `ss` samples a pixel"""
-    W2, H2 = w * ss, h * ss
-    d = np.geomspace(near, far, slices).astype(np.float32)   # (each a step further by the same share)
-    sx = ((np.arange(W2) + 0.5) / ss - w / 2).astype(np.float32)
-    D = np.broadcast_to(d[:, None], (slices, W2))
-    X = sx[None, :] * D / focal
-    Z = height(X, D).astype(np.float32)
-    Y = (horizon + (cam - Z) * focal / D) * ss   # (each slice's top, in samples)
-    # (slopes: across the columns, and from slice to slice)
-    dzx = np.gradient(Z, axis=1) / (D / focal / ss)
-    dzd = np.gradient(Z, d, axis=0)
-    nz = 1 / np.sqrt(1 + dzx * dzx + dzd * dzd)
-    col = shade(X, D, Z, (-dzx * nz, -dzd * nz, nz)).astype(np.float32)
-    m = np.minimum.accumulate(Y, axis=0)
-    rows = np.arange(H2, dtype=np.float32) + 0.5
-    idx = np.empty((H2, W2), np.int32)
-    for c in range(W2):   # (each sample row: the nearest slice that reaches up to it)
-        idx[:, c] = np.searchsorted(-m[:, c], -rows, side="left")
-    ground = idx < slices
-    i = np.minimum(idx, slices - 1)
-    ip = np.maximum(i - 1, 0)
-    cc = np.broadcast_to(np.arange(W2), (H2, W2))
-    y0, y1 = Y[i, cc], Y[ip, cc]
-    f = np.clip((rows[:, None] - y0) / np.maximum(y1 - y0, 1e-3), 0, 1)[..., None]
-    f[idx == 0] = 0
-    g = col[i, cc] * (1 - f) + col[ip, cc] * f
-    big = np.repeat(np.repeat(sky, ss, 0), ss, 1)
-    out = np.where(ground[..., None], g, big)
-    out = out.reshape(h, ss, w, ss, 3).mean((1, 3))
-    return out, ground.reshape(h, ss, w, ss).mean((1, 3))
-
-
-def cumulus(sky, seed, n, top, bottom, scale=1.0):
-    """fair-weather clouds over a sky: each a heap of soft round puffs on a flat base, their edges frayed by noise,
-    lit from above (bright where there's little cloud over them, greyer underneath); smaller and flatter nearer
-    the horizon (top..bottom: the band of the picture, 0..1, they're in)"""
-    r = rng(seed)
-    dens = np.zeros((H, W))
-    fray = Field(256, 1.7, seed, 8)(u * 120, v * 70) + 0.5 * Field(256, 1.5, seed + 1, 24)(u * 240, v * 140)
-    for k in range(n):
-        cy = top + (bottom - top) * r.uniform(0.0, 1) ** 1.5   # (more of them high up, where they're bigger)
-        persp = 1 - 0.7 * (cy - top) / (bottom - top)
-        cw = r.uniform(0.06, 0.13) * persp * scale                # (half its width, of the picture's)
-        cx = r.uniform(0.04, 0.96)
-        flat = 0.55 + 0.45 * persp                                # (further off: flatter)
-        base = cy
-        one = np.zeros((H, W))
-        for _ in range(int(r.integers(9, 16))):
-            off = r.uniform(-1, 1)
-            px = cx + off * cw
-            rad = cw * r.uniform(0.22, 0.42) * (1.15 - abs(off) * 0.55)
-            py = base - rad * W / H * flat * r.uniform(0.2, 1.1)
-            dx, dy = (u - px) * W / H, (v - py) / flat
-            dd = np.sqrt(dx * dx + dy * dy) / (rad * W / H)
-            one = np.maximum(one, smooth(1.0, 0.86, dd + 0.12 * fray))
-        dens = np.maximum(dens, one * smooth(base + 0.01 * persp, base - 0.004, v))
-    dens = np.clip(dens, 0, 1)
-    over = np.roll(blur(dens, 10), 14, 0)                     # (the cloud above each point)
-    lit = np.clip(1.12 - 0.42 * over, 0.62, 1)
-    c = lerp(lerp(sky, (226, 232, 244), 0.85) * 0.78, (255, 255, 255), lit)
-    return lerp(sky, c, dens * 0.97)
-
-
-# ---------- wallpapers ----------
-
 def azure():
     """deep blue, lit from the top left: Deskpad's own"""
     d = np.sqrt((u * 1.25 + 0.05) ** 2 + (v + 0.15) ** 2)
@@ -201,159 +132,6 @@ def azure():
     arc = np.exp(-((v - (0.78 - 0.55 * (u - 0.55) ** 2)) / 0.035) ** 2) * smooth(0.0, 0.6, u)
     img += arc[..., None] * np.array([70, 110, 150]) * 0.55
     return dither(img, 1)
-
-
-def hills():
-    """rolling green hills under a summer sky: a long green rise in front, gentler ones going off into the haze"""
-    horizon = 0.56 * H
-    sky = ramp(v / 0.56, [(0, (38, 98, 192)), (0.55, (92, 152, 224)), (1, (190, 218, 242))])
-    sky = cumulus(sky, 23, 8, 0.08, 0.5)
-    big, mid, small = Field(128, 3.0, 31, 4), Field(128, 3.0, 32, 4), Field(256, 2.0, 33, 8)
-    tone = Field(128, 2.5, 34, 4)
-
-    def height(x, d):
-        crest = 230 + 60 * big(x / 30, 3.0)   # (the rise in front: its crest wanders across, dipping right of middle)
-        top = 30 * (1 + 0.5 * mid(x / 12, 9.0)) * (1 - 0.9 * np.exp(-((x - 120) / 80) ** 2)) \
-            * (1 + 0.5 * np.exp(-((x + 260) / 160) ** 2))
-        rise = top * np.where(d < crest, np.exp(-((d - crest) / 150) ** 2), np.exp(-((d - crest) / 260) ** 2))
-        far = (20 + d * 0.035) * (0.75 + big(x / 25 + 40, d / 25)) * smooth(250, 700, d)
-        return rise + far + mid(x / 6, d / 6) * 2.5 + small(x / 2, d / 2) * 0.3
-
-    L = np.array([-0.6, -0.35, 0.72])
-    L /= np.linalg.norm(L)
-
-    def shade(x, d, z, n):
-        nx, ny, nz = n
-        diff = np.clip(nx * L[0] + ny * L[1] + nz * L[2], 0, 1)
-        t = 0.5 + 0.5 * tone(x / 5, d / 5)
-        grass = lerp((62, 124, 26), (124, 176, 46), t) * (1 + 0.05 * small(x * 3, d * 3)[..., None])
-        c = grass * (0.38 + 0.75 * diff)[..., None]
-        haze = 1 - np.exp(-d / 1400)
-        return lerp(c, (176, 206, 236), haze * 0.9)
-
-    img, _ = terrain(W, H, horizon, 6, 900, 3, 9000, height, shade, sky)
-    return dither(img, 2)
-
-
-def dunes():
-    """sand dunes at sundown: long ridges with sharp crests, their faces to the sun lit gold and the others in
-    violet shadow, rippled by the wind, going off to a hazy horizon under a glowing sky"""
-    horizon = 0.5 * H
-    sx0, sy0 = 0.26, 0.42   # (the sun, low over the dunes)
-    sky = ramp(v / 0.5, [(0, (52, 60, 120)), (0.45, (150, 104, 140)), (0.8, (236, 150, 112)), (1, (252, 204, 140))])
-    dsun = np.sqrt(((u - sx0) * W / H) ** 2 + (v - sy0) ** 2)
-    sky = sky + np.exp(-dsun / 0.12)[..., None] * np.array([90, 60, 30]) \
-        + np.exp(-(dsun / 0.32) ** 2)[..., None] * np.array([40, 26, 10])
-    sky = lerp(sky, (255, 246, 214), smooth(0.034, 0.028, dsun))
-    warp, warp2, swell = Field(128, 3.0, 51, 4), Field(128, 3.0, 52, 4), Field(128, 3.0, 53, 3)
-    fine = Field(256, 2.0, 54, 16)
-
-    def profile(t):
-        """a dune across its ridge, 0..1: a long gentle climb, then a steep slip face (rounded at the foot)"""
-        f = t - np.floor(t)
-        climb = np.sin(np.clip(f / 0.72, 0, 1) * np.pi / 2) ** 1.6
-        fall = (1 - np.clip((f - 0.72) / 0.28, 0, 1)) ** 2
-        return np.where(f < 0.72, climb, fall)
-
-    def phase(x, d, wave, ang, seed_off):
-        a = np.radians(ang)
-        return (x * np.cos(a) + d * np.sin(a)) / wave + 0.9 * warp(x / wave * 3 + seed_off, d / wave * 3) \
-            + 0.3 * warp2(x / wave * 9, d / wave * 9 + seed_off)
-
-    def ridge(x, d, wave, ang, amp, seed_off):
-        # (far off, gentler: finer than the slices there, a sharp crest would only flicker)
-        soft = np.exp(-d / (wave * 9))
-        p = profile(phase(x, d, wave, ang, seed_off))
-        return amp * (p * soft + 0.5 * (1 - soft)) * (0.75 + 0.35 * swell(x / wave * 2 + seed_off, d / wave * 2))
-
-    def height(x, d):
-        return ridge(x, d, 420, 155, 70, 0) + ridge(x, d, 150, 125, 4, 31) + 0.05 * fine(x / 1.5, d / 4)
-
-    L = np.array([-0.8, 0.45, 0.3])   # (toward the sun: to the left, ahead, low)
-    L /= np.linalg.norm(L)
-
-    def shade(x, d, z, n):
-        nx, ny, nz = n
-        # (the wind's ripples: a little tilt to the surface, finer up close)
-        rip = np.sin(phase(x, d, 9, 140, 7) * 6.283) * 0.035 * np.exp(-d / 260)
-        diff = np.clip((nx + rip) * L[0] + ny * L[1] + nz * L[2], 0, 1)
-        lit = ramp(np.clip(diff * 1.7, 0, 1), [(0, (140, 92, 118)), (0.45, (214, 140, 108)), (1, (255, 206, 132))])
-        c = lit * (0.97 + 0.03 * fine(x / 3, d / 3))[..., None]
-        haze = 1 - np.exp(-d / 5000)
-        return lerp(c, (240, 170, 130), haze * 0.85)
-
-    img, _ = terrain(W, H, horizon, 60, 1000, 20, 20000, height, shade, sky)
-    return dither(img, 3)
-
-
-def aurora():
-    """the northern lights over snowy hills at night: green curtains, their rays reaching up into violet, over a
-    dark wooded ridge, the snow below catching their light"""
-    horizon = 0.66 * H
-    sky = ramp(v / 0.66, [(0, (3, 6, 20)), (0.55, (8, 20, 46)), (1, (18, 44, 70))])
-    r = rng(61)
-    # stars: many faint, a few bright with a soft glow
-    n = 1400
-    sx, sy, sb = r.uniform(0, W, n), r.uniform(0, H * 0.66, n), r.uniform(0, 1, n) ** 4
-    stars = np.zeros((H, W))
-    np.add.at(stars, (sy.astype(int), sx.astype(int)), 60 + 195 * sb)
-    stars = stars + blur(stars * (stars > 200), 2.0) * 3
-    img = sky + stars[..., None] * np.array([0.9, 0.95, 1.0])
-    # the curtains: each a ribbon wandering across; bright and sharp along its lower edge, fading upward in rays
-    glow = np.zeros((H, W, 3))
-    for k, (y0, amp, ph, height, bright) in enumerate([(0.36, 0.08, 0.4, 0.22, 1.0), (0.24, 0.06, 2.3, 0.16, 0.65)]):
-        f = Field(256, 2.6, 70 + k, 3)
-        fold = Field(256, 2.0, 80 + k, 12)
-        edge = y0 + amp * np.sin(u * 3.1 + ph) + 0.05 * f(u * 40, k * 9.0)
-        above = edge - v                                   # (how far above the lower edge, of the picture)
-        ray = Field(1024, 1.0, 90 + k, 40)
-        rays = np.clip(0.5 + 0.9 * ray(u * 700 + 40 * fold(u * 6, v * 1.2), v * 6), 0, 1) ** 1.5   # (rays, standing up)
-        rays = 0.35 + 0.65 * rays
-        reach = height * (0.6 + 0.4 * (1 + f(u * 25 + 3, 1.0)))   # (how far up its rays go, here)
-        body = np.where(above > 0, np.exp(-above / reach) * (1 + 1.2 * smooth(0.25, 0.9, above / height)), 0)
-        lower = smooth(-0.012, 0.004, above)              # (its lower edge: soft below, crisp above)
-        inten = (body + 1.4 * np.exp(-np.clip(above, 0, None) / 0.01)) * lower * rays * bright \
-            * (0.3 + 0.9 * smooth(-0.4, 0.3, f(u * 10 + 7, 2.0)))
-        t = np.clip(above / height, 0, 1.6) / 1.6          # (colour: green low, teal, then violet up high)
-        col = ramp(t, [(0, (110, 255, 170)), (0.3, (60, 235, 160)), (0.6, (70, 170, 210)), (1, (190, 90, 230))])
-        glow += col * inten[..., None]
-    img = img + glow * 1.1 + blur(glow, 24) * 0.7
-    # the land: snowy slopes lit faintly by the lights, rising to a ridge
-    base = Field(128, 3.0, 91, 4)
-
-    def height(x, d):
-        return 10 * base(x / 16, d / 16) + smooth(380, 600, d) * (44 + 34 * base(x / 26, d / 26))
-
-    def shade(x, d, z, n):
-        nx, ny, nz = n
-        light = np.clip(0.35 + 0.75 * (-0.25 * nx + 0.45 * ny + 0.85 * nz), 0, 1.2)
-        c = np.array([34, 54, 76.0]) * light[..., None] \
-            + np.array([12, 46, 40.0]) * (light ** 4 * smooth(1200, 100, d))[..., None]   # (the lights' green)
-        return lerp(c, (16, 34, 56), 1 - np.exp(-d / 5000))
-
-    land, cover = terrain(W, H, horizon, 10, 1200, 6, 9000, height, shade, img)
-    # pines along the ridge: dark firs standing on its skyline, drawn as stacked triangles
-    top = np.argmax(cover > 0.5, axis=0).astype(float)
-    c = Cairo(W, H)
-    c.cr.scale(1 / c.k, 1 / c.k)   # (pixels, here)
-    c.cr.set_source_rgba(4 / 255, 9 / 255, 16 / 255, 1)
-    x = 0.0
-    while x < W:
-        th = r.uniform(16, 52)
-        tw = th * r.uniform(0.32, 0.42)
-        by = top[int(min(x, W - 1))] + 4
-        for t in range(4):   # (tiers, smaller up the tree)
-            yb = by - th * t * 0.22
-            ww = tw * (1 - t * 0.2)
-            c.cr.move_to(x - ww / 2, yb)
-            c.cr.line_to(x + ww / 2, yb)
-            c.cr.line_to(x, yb - th * 0.42)
-            c.cr.close_path()
-        c.cr.rectangle(x - 1, by - 2, 2, 6)
-        c.cr.fill()
-        x += r.uniform(2, 9) if r.uniform() < 0.9 else r.uniform(16, 60)
-    land = over_pm(land, c.layer())
-    return dither(land, 4)
 
 
 def ripples():
@@ -382,95 +160,6 @@ def ripples():
     img = img + blur(c, 6)[..., None] * np.array([40, 90, 90]) * 0.6
     vig = 1 - 0.25 * ((u - 0.5) ** 2 + (v - 0.5) ** 2)
     return dither(img * vig[..., None], 5)
-
-
-def nebula():
-    """clouds of gas and stars, far away"""
-    n = noise(H, W, 1.7, 111)
-    m = noise(H, W, 2.2, 112)
-    t = np.clip(n * 1.3 + 0.35, 0, 1)
-    img = ramp(t, [(0, (4, 4, 14)), (0.4, (40, 16, 70)), (0.7, (150, 50, 110)), (0.9, (240, 150, 120)),
-                   (1, (255, 230, 200))])
-    img = img * (0.6 + 0.4 * np.clip(m + 0.6, 0, 1))[..., None]
-    r = rng(113)
-    k = 1800
-    stars = np.zeros((H, W))
-    stars[r.integers(0, H, k), r.integers(0, W, k)] = r.uniform(0.3, 1, k) ** 2
-    img += stars[..., None] * 255
-    return dither(img, 6)
-
-
-def lake():
-    """mountains in the morning, snow on their tops and mist in their valleys, mirrored in a still lake below a
-    dark wooded shore"""
-    horizon = 0.5 * H
-    shore = 900.0                       # (the far shore, this far off; nearer: water)
-    sky = ramp(v / 0.5, [(0, (92, 138, 200)), (0.55, (176, 190, 214)), (0.85, (240, 206, 176)), (1, (252, 226, 190))])
-    sun = np.exp(-(((u - 0.3) * W / H) ** 2 + ((v - 0.47) / 0.6) ** 2) / 0.05)
-    sky = sky + sun[..., None] * np.array([18, 14, 4])
-    rid, rid2, base, tree = Field(256, 2.2, 122, 6), Field(256, 2.0, 123, 20), Field(128, 3.0, 124, 3), \
-        Field(512, 1.4, 125, 60)
-
-    def ridged(x, y):
-        """mountain ridges: noise folded sharp at its zero (three octaves, the finer ones where it's high)"""
-        out, amp, w = 0.0, 1.0, 1.0
-        for f, k in ((rid, 1.0), (rid2, 2.3), (rid, 3.7)):
-            r = 1 - np.abs(f(x * k + 17 * k, y * k))
-            r = r * r
-            out = out + r * amp * w
-            w = np.clip(r * 1.6, 0, 1)
-            amp *= 0.33
-        return out
-
-    def height(x, d):
-        env = np.exp(-((d - 3000) / 1100) ** 2) + 0.6 * np.exp(-((d - 5200) / 1500) ** 2)
-        mass = 0.5 + 0.35 * base(x / 90, 1.0) + 0.5 * np.exp(-((x + 700) / 900) ** 2)   # (highest left of middle)
-        mtn = 470 * ridged(x / 160, d / 160) * env * mass
-        near = smooth(shore, shore + 60, d)
-        hills = (4 + 7 * (0.5 + 0.5 * base(x / 12 + 9, d / 12))) * near * smooth(2200, 1300, d)
-        trees = 6 * np.clip(0.5 + 0.9 * tree(x / 0.8, d / 0.8), 0, 1) ** 2 * near * smooth(1600, 1300, d)
-        return np.where(d < shore, -2.0, hills + trees + mtn)
-
-    L = np.array([-0.6, -0.2, 0.5])
-    L /= np.linalg.norm(L)
-
-    def shade(x, d, z, n):
-        nx, ny, nz = n
-        diff = np.clip(nx * L[0] + ny * L[1] + nz * L[2], 0, 1)
-        snow = smooth(290, 360, z + 80 * rid2(x / 30, d / 30)) * smooth(0.4, 0.7, nz)
-        rock = lerp((62, 70, 92), (92, 92, 100), smooth(0.4, 0.9, nz))
-        forest = np.array([28, 50, 40.0])
-        alb = np.where(((z < 90 + 40 * rid2(x / 20, d / 20)) & (d < 3600))[..., None], forest, rock)
-        alb = lerp(alb, (246, 244, 250), snow)
-        c = alb * (np.array([0.52, 0.58, 0.72]) + diff[..., None] * np.array([0.78, 0.7, 0.56]))
-        mist = smooth(60, 0, z) * 0.18 * (d > 1500)     # (morning mist low down, over the water and in the valleys)
-        haze = 1 - np.exp(-d / 11000)
-        c = lerp(c, (182, 196, 222), np.clip(haze * 0.9 + mist, 0, 1))
-        return np.where((d < shore)[..., None], np.array([28, 50, 40.0]), c)   # (the water: drawn later)
-
-    img, _ = terrain(W, H, horizon, 8, 1300, 20, 9000, height, shade, sky, slices=2600)
-    # the lake: what's above its far shore, upside down, a little darker and bluer, rippled across
-    water_top = horizon + 10 * 1300 / shore
-    wy = int(np.ceil(water_top))
-    rows = np.arange(wy, H)
-    src = np.clip(2 * water_top - rows - 1, 0, H - 1)
-    wob = (np.sin(rows * 0.31) * 0.5 + np.sin(rows * 0.11 + 1) * 0.7) * np.clip((rows - wy) / 120, 0, 1.5)
-    xs = np.clip(np.arange(W)[None, :] + wob[:, None], 0, W - 1)
-    y0 = np.floor(src).astype(int)
-    fy = (src - y0)[:, None, None]
-    x0 = np.floor(xs).astype(int)
-    fx = (xs - x0)[..., None]
-    x1 = np.minimum(x0 + 1, W - 1)
-    y1 = np.minimum(y0 + 1, H - 1)
-    refl = (img[y0[:, None], x0] * (1 - fx) + img[y0[:, None], x1] * fx) * (1 - fy) \
-        + (img[y1[:, None], x0] * (1 - fx) + img[y1[:, None], x1] * fx) * fy
-    t = np.clip((rows - wy) / (H - wy), 0, 1)[:, None, None]
-    water = refl * (0.82 - 0.2 * t) + np.array([8, 22, 34]) * (0.5 + t)
-    # (the breeze: faint lighter streaks across, here and there)
-    breeze = smooth(0.55, 0.9, Field(256, 1.6, 126, 4)(*np.meshgrid(np.arange(W) / 40.0, rows / 3.0)))
-    water = water + (breeze * (1 - t[..., 0]) * 14)[..., None]
-    img[wy:] = water
-    return dither(img, 7)
 
 
 def waves():
@@ -1010,8 +699,7 @@ def notepad(size):
 
 def main():
     os.makedirs(TILES, exist_ok=True)
-    for name, f in [("Azure", azure), ("Rolling Hills", hills), ("Dunes", dunes), ("Aurora", aurora),
-                    ("Ripples", ripples), ("Nebula", nebula), ("Morning Lake", lake), ("Waves", waves)]:
+    for name, f in [("Azure", azure), ("Ripples", ripples), ("Waves", waves)]:
         save_jpg(f(), name)
         print(name)
     for name, f in [("Ruled page", ruled), ("Geometry", geometry), ("Notepad in soft focus", notepad)]:
