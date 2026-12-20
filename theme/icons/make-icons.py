@@ -337,6 +337,15 @@ def _mouse(pen):
     pen.hline(8, 24, 13, OUTLINE)
 
 
+@icon("devices", "input-touchpad", "input-tablet")
+def _touchpad(pen):
+    pen.bevel(3, 5, 26, 23, BEIGE)                      # the palm rest
+    pen.rect(7, 8, 18, 12, BEIGE_LO, OUTLINE)           # the pad, sunk in it
+    pen.hline(8, 24, 9, GRAY)
+    pen.rect(7, 22, 8.5, 3, SILVER, OUTLINE)            # its two buttons
+    pen.rect(16.5, 22, 8.5, 3, SILVER, OUTLINE)
+
+
 @icon("devices", "printer")
 def _printer(pen):
     pen.rect(8, 2, 16, 10, PAPER, OUTLINE)
