@@ -162,10 +162,14 @@ static void pic_stem(const char *p, char *out, size_t n)
 	snprintf(out, n, "%.*s", dot && dot > b ? (int)(dot - b) : (int)strlen(b), b);
 }
 
+static char ours[PATH_MAX];   /* (Deskpad's folder, its real path: found once, not on every comparison) */
+
 static int in_ours(const char *p)
 {
-	char ours[PATH_MAX], real[PATH_MAX];
-	if (!realpath(image_wallpaper_dir(), ours) || !realpath(p, real))
+	char real[PATH_MAX];
+	if (!*ours && !realpath(image_wallpaper_dir(), ours))
+		*ours = 0;
+	if (!*ours || !realpath(p, real))
 		return 0;
 	size_t n = strlen(ours);
 	return !strncmp(real, ours, n) && real[n] == '/';
@@ -281,8 +285,6 @@ static void load_pics(const char *current)
 	for (int i = 0; i < nbrowsed; i++)
 		if (access(browsed[i], R_OK) == 0)
 			add_pic(browsed[i]);
-	if (current && *current && access(current, R_OK) == 0)
-		add_pic(current);   /* (one picked from elsewhere before, from before the list was kept) */
 	qsort(pics + 1, (size_t)npics - 1, sizeof *pics, by_place);
 	fill_pics(current);
 }
@@ -539,7 +541,10 @@ void background_page_add(UiSheet *s, int tab)
 	color_e->on_change = color_typed;
 	on_bg(ui_add(uw, UI_LABEL, px, y + 30, pw, 16, _("The color shows around a picture that doesn't fill the screen.")));
 	browsed_load(c);
-	load_pics(config_get(c, "desktop", "wallpaper", image_default_wallpaper()));   /* (none set: Ruled page) */
+	const char *now = config_get(c, "desktop", "wallpaper", image_default_wallpaper());   /* (none set: Ruled page) */
+	if (access(now, R_OK) == 0)
+		browsed_note(now);   /* (one from elsewhere, from before the list was kept: kept among them) */
+	load_pics(now);
 	config_free(c);
 	bg_changed = 0;
 }
