@@ -6,6 +6,7 @@
  * remembered in deskpad.conf ([control] view = category or classic). The box beside the address looks through
  * the items' names, descriptions and a few more words as it's typed in. */
 #include "cpl.h"
+#include "toolband.h"
 #include "folderopts.h"
 #include "applets.h"
 #include "icons.h"
@@ -20,7 +21,7 @@
 
 #define PANE_W 190     /* the description pane on the left (Windows 2000's "web view") */
 #define MENU_H 20
-#define TBAR_H 32      /* the toolbar: Back, Forward, Up */
+#define TBAR_H BAND_H  /* the toolbar: Back, Forward, Up (Explorer's band) */
 #define ADDR_H 28      /* the address and the search box */
 #define STATUS_H 20
 #define HEAD_H 58      /* over the icons: the category's name (or what was searched for) */
@@ -121,6 +122,7 @@ static const struct {
 	{"system", N_("computer hardware about X server startup performance")},
 	{"taskbar", N_("Start menu Quick Launch tray notification area clock")},
 	{"users", N_("accounts passwords login picture administrator")},
+	{"access", N_("StickyKeys FilterKeys ToggleKeys MouseKeys high contrast text size bigger low vision")},
 	{"magnifier", N_("zoom enlarge low vision")},
 	{"osk", N_("typing touch screen virtual keyboard")},
 };
@@ -141,7 +143,8 @@ static Category cats[] = {
 	{N_("Printers and Other Hardware"), "printer", "printers mouse keyboard controllers graphics", {0}, 0},
 	{N_("User Accounts"), "system-users", "users", {0}, 0},
 	{N_("Date, Time and Regional Options"), "preferences-system-date", "datetime regional", {0}, 0},
-	{N_("Accessibility Options"), "preferences-desktop-accessibility", "magnifier osk display mouse keyboard", {0}, 0},
+	{N_("Accessibility Options"), "preferences-desktop-accessibility", "access magnifier osk display mouse keyboard",
+	 {0}, 0},
 	{N_("Performance and Maintenance"), "utilities-system-monitor", "system power admin", {0}, 0},
 	{N_("Security Center"), "deskpad-security", "security firewall", {0}, 0},
 	{N_("Other Control Panel Options"), "preferences-other", "", {0}, 0},
@@ -408,21 +411,21 @@ static int tb_enabled(int i)
 static int tb_width(int i)
 {
 	if (i == TB_BACK)
-		return 4 + 20 + 4 + font_width(ui_font(0), _("Back"), -1) + 6;
-	return 4 + 20 + 4;
+		return 6 + 20 + 5 + font_width(ui_font(0), _("Back"), -1) + 7;
+	return 6 + 20 + 6;
 }
 
 static int tb_x(const Widget *wd, int i)
 {
-	int x = wd->x + 4;
+	int x = wd->x + 6;
 	for (int k = 0; k < i; k++)
-		x += tb_width(k) + (k == TB_FWD ? 0 : 1);
+		x += tb_width(k);
 	return x;
 }
 
 static int tb_at(const Widget *wd, int x, int y)
 {
-	if (y < wd->y + 3 || y >= wd->y + 3 + 26)
+	if (y < wd->y || y >= wd->y + wd->h)
 		return -1;
 	for (int i = 0; i < NTB; i++)
 		if (x >= tb_x(wd, i) && x < tb_x(wd, i) + tb_width(i))
@@ -430,75 +433,24 @@ static int tb_at(const Widget *wd, int x, int y)
 	return -1;
 }
 
-static void poly(Drawable d, const XPoint *pt, int n, RGB in, RGB edge)
-{
-	Display *dp = draw_display();
-	XSetForeground(dp, draw_gc(), pixel(in));
-	XFillPolygon(dp, d, draw_gc(), (XPoint *)pt, n, Nonconvex, CoordModeOrigin);
-	XSetForeground(dp, draw_gc(), pixel(edge));
-	XDrawLines(dp, d, draw_gc(), (XPoint *)pt, n, CoordModeOrigin);
-}
-
-static void thick(Drawable d, int x1, int y1, int x2, int y2, int w, RGB c)
-{
-	Display *dp = draw_display();
-	XSetForeground(dp, draw_gc(), pixel(c));
-	XSetLineAttributes(dp, draw_gc(), (unsigned)w, LineSolid, CapRound, JoinRound);
-	XDrawLine(dp, d, draw_gc(), x1, y1, x2, y2);
-	XSetLineAttributes(dp, draw_gc(), 0, LineSolid, CapButt, JoinMiter);
-}
-
-/* the buttons' pictures, 20 pixels square (Explorer's), greyed when they can't be used */
-static void tb_glyph(int i, Drawable d, int x, int y, int on)
-{
-	const RGB navy = {0x0a, 0x24, 0x6a}, blue = {0x3a, 0x6e, 0xa5}, gold = {0xf2, 0xd3, 0x6e}, brown = {0x8a, 0x6d, 0x1a},
-	          gfill = {0xa0, 0xa0, 0xa0}, gedge = {0x70, 0x70, 0x70};
-	if (i == TB_BACK || i == TB_FWD) {   /* a block arrow (Forward: Back's, mirrored) */
-		int m = i == TB_BACK ? 1 : -1, ox = i == TB_BACK ? x : x + 19;
-		XPoint pt[] = {{ox + m * 2, y + 10}, {ox + m * 9, y + 3}, {ox + m * 9, y + 7}, {ox + m * 17, y + 7},
-		               {ox + m * 17, y + 13}, {ox + m * 9, y + 13}, {ox + m * 9, y + 17}, {ox + m * 2, y + 10}};
-		poly(d, pt, 8, on ? blue : gfill, on ? navy : gedge);
-		return;
-	}
-	XPoint f[] = {{x + 2, y + 5}, {x + 8, y + 5}, {x + 10, y + 7}, {x + 18, y + 7}, {x + 18, y + 17}, {x + 2, y + 17},
-	              {x + 2, y + 5}};   /* (Up: a folder, an arrow up on it) */
-	poly(d, f, 7, on ? gold : C_FACE, on ? brown : gedge);
-	RGB a = on ? navy : gedge;
-	thick(d, x + 10, y + 15, x + 10, y + 10, 2, a);
-	thick(d, x + 7, y + 12, x + 10, y + 9, 2, a);
-	thick(d, x + 13, y + 12, x + 10, y + 9, 2, a);
-}
-
-/* a groove across: the shadow's line, the highlight's under it (between the menus, the toolbar and the address) */
-static void groove(Pixmap pm, int x, int y, int w)
-{
-	line(pm, x, y, x + w - 1, y, C_SHADOW);
-	line(pm, x, y + 1, x + w - 1, y + 1, C_HILIGHT);
-}
-
+/* Explorer's toolbar band: Back, Forward, Up (common/toolband.c) */
 static void draw_toolbar(Widget *wd, Surface *s)
 {
-	Pixmap pm = s->pm;
-	fill(pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
-	groove(pm, wd->x, wd->y, wd->w);
-	groove(pm, wd->x, wd->y + wd->h - 2, wd->w);
-	int by = wd->y + 3;
+	static const int which[NTB] = {BAND_BACK, BAND_FWD, BAND_UP};
+	band_draw(s, wd->x, wd->y, wd->w, wd->h);
+	int by = wd->y + (wd->h - 1 - BAND_BTN_H) / 2;
 	for (int i = 0; i < NTB; i++) {
 		int bx = tb_x(wd, i), w = tb_width(i), on = tb_enabled(i), down = on && i == tb_down && i == tb_hover;
-		if (down)
-			bevel(pm, bx, by, w, 26, BEVEL_THIN_IN);
-		else if (on && i == tb_hover)   /* (flat until the pointer is over it) */
-			bevel(pm, bx, by, w, 26, BEVEL_THIN_OUT);
-		tb_glyph(i, pm, bx + 4 + down, by + 3 + down, on);
+		if (down || (on && i == tb_hover))   /* (flat until the pointer is over it) */
+			band_button(s, bx, by, w, BAND_BTN_H, down);
+		band_glyph(which[i], s->pm, bx + 6, by + 4, on);
 		if (i == TB_BACK) {
 			BFont *f = ui_font(0);
-			int base = by + (26 - font_height(f)) / 2 + font_ascent(f) + down;
-			font_draw(f, s, bx + 28 + down, base, on ? C_TEXT : C_GRAYTEXT, _("Back"), -1);
+			font_draw(f, s, bx + 31, by + (BAND_BTN_H - font_height(f)) / 2 + font_ascent(f), on ? C_TEXT : band_text_off(),
+			          _("Back"), -1);
 		}
 	}
-	int sx = tb_x(wd, NTB - 1) + tb_width(NTB - 1) + 4;   /* (a separator after Up, as Explorer's) */
-	line(pm, sx, by + 2, sx, by + 23, C_SHADOW);
-	line(pm, sx + 1, by + 2, sx + 1, by + 23, C_HILIGHT);
+	band_sep(s->pm, tb_x(wd, NTB - 1) + tb_width(NTB - 1) + 5, by + 3, 22);   /* (a separator after Up, as Explorer's) */
 }
 
 static int toolbar_event(Widget *wd, XEvent *e)
@@ -581,7 +533,7 @@ static void view_glyph(Surface *s, int classic, int x, int y)
 			int sx = x + 2 + (k & 1) * 7, sy = y + 2 + (k >> 1) * 7;
 			fill(s->pm, sx, sy, 5, 5, tile_edge);
 			XSetForeground(draw_display(), draw_gc(), pixel(link_c));
-			XDrawRectangle(draw_display(), s->pm, draw_gc(), sx, sy, 5, 5);
+			drect(s->pm, draw_gc(), sx, sy, 5, 5);
 		}
 		return;
 	}
@@ -589,7 +541,7 @@ static void view_glyph(Surface *s, int classic, int x, int y)
 		int sy = y + 2 + k * 7;
 		fill(s->pm, x + 1, sy, 5, 5, tile_edge);
 		XSetForeground(draw_display(), draw_gc(), pixel(link_c));
-		XDrawRectangle(draw_display(), s->pm, draw_gc(), x + 1, sy, 5, 5);
+		drect(s->pm, draw_gc(), x + 1, sy, 5, 5);
 		line(s->pm, x + 9, sy + 1, x + 14, sy + 1, link_c);
 		line(s->pm, x + 9, sy + 4, x + 12, sy + 4, C_SHADOW);
 	}
@@ -814,7 +766,7 @@ static int home_walk(Widget *wd, Surface *s, int width)
 		if (hot) {   /* (pointed at: a pale blue face in a blue edge, the web view's) */
 			fill(s->pm, x, ty, t->w, t->h, tile_face);
 			XSetForeground(draw_display(), draw_gc(), pixel(tile_edge));
-			XDrawRectangle(draw_display(), s->pm, draw_gc(), x, ty, (unsigned)t->w - 1, (unsigned)t->h - 1);
+			drect(s->pm, draw_gc(), x, ty, t->w - 1, t->h - 1);
 		}
 		if (c == home_focus && win->focus == wd && home_keys)
 			ui_focus_rect(s->pm, x + 1, ty + 1, t->w - 2, t->h - 2);
