@@ -4,7 +4,8 @@
  *                  [desktop]; Deskpad draws it).
  *   Screen Saver:  which one, after how long, and whether coming back asks for your password (deskpad.conf
  *                  [screensaver]; Deskpad starts deskpad-lock --saver, and the password is the lock screen's),
- *                  with a preview in the monitor (deskpad-lock --preview, in a window of ours). */
+ *                  with a preview in the monitor (deskpad-lock --preview, in a window of ours), and what the
+ *                  lock screen shows behind its box (deskpad.conf [lockscreen]: the desktop's, its colour, a picture). */
 #define _GNU_SOURCE
 #include "cpl.h"
 #include "image.h"
@@ -480,7 +481,9 @@ static const char *const savers[] = {"none", "blank", "starfield", "mystify", "m
 static const char *const saver_names[] = {N_("(None)"), N_("Blank"), N_("Starfield"), N_("Mystify"), N_("Marquee"),
                                           N_("Deskpad Logo")};
 #define NSAVERS 6
-static Widget *ss_preview, *saver_c, *wait_c, *pass_c, *sleep_c, *settings_b, *preview_b;
+static Widget *ss_preview, *saver_c, *wait_c, *pass_c, *sleep_c, *settings_b, *preview_b, *lock_c, *lock_b;
+static char lock_pic[1024];   /* (the lock screen's own picture) */
+static const char *const lock_bgs[] = {"desktop", "color", "picture"};
 static int ss_changed;
 static Window preview_win;
 static pid_t preview_pid, full_pid;   /* (the little one; Preview's, on the whole screen) */
@@ -566,6 +569,8 @@ static void ss_touched(Widget *w)
 	ss_changed = 1;
 	settings_b->disabled = saver_c->value != 4;   /* (the marquee's text) */
 	preview_b->disabled = saver_c->value <= 0;
+	if (lock_b)
+		lock_b->disabled = lock_c->value != 2;
 	pass_c->disabled = wait_c->disabled = saver_c->value <= 0;
 	ui_sheet_changed(sheet);
 	ui_redraw(sheet->win);
@@ -661,6 +666,34 @@ static void power_clicked(Widget *w)
 	power_applet_open();
 }
 
+/* the lock screen's background: the desktop's, its colour alone, or a picture of its own */
+static void lock_picked(const char *path)
+{
+	if (!sheet)
+		return;
+	snprintf(lock_pic, sizeof lock_pic, "%s", path);
+	lock_c->value = 2;
+	ss_touched(lock_c);
+}
+
+static void lock_browse(Widget *w)
+{
+	(void)w;
+	char start[1024] = "";
+	if (*lock_pic)
+		snprintf(start, sizeof start, "%s", lock_pic);
+	else
+		config_user_dir("PICTURES", "Pictures", start, sizeof start);
+	file_browse(sheet->win, start, pic_exts, "image-x-generic", lock_picked);
+}
+
+static void lock_chosen(Widget *w)
+{
+	ss_touched(w);
+	if (lock_c->value == 2 && !*lock_pic)   /* (a picture: which one) */
+		lock_browse(w);
+}
+
 static Widget *on_ss(Widget *w)
 {
 	ui_on_page(w, sheet->tabs, ss_tab);
@@ -679,7 +712,7 @@ void screensaver_page_add(UiSheet *s, int tab)
 	Config *c = cpl_deskpad_config(path, sizeof path);
 	ss_preview = on_ss(ui_add(uw, UI_CUSTOM, px, py + 2, pw, 126, ""));
 	ss_preview->draw = draw_ss_preview;
-	on_ss(ui_add(uw, UI_GROUP, px, py + 136, pw, 116, _("Screen Saver")));
+	on_ss(ui_add(uw, UI_GROUP, px, py + 136, pw, 146, _("Screen Saver")));
 	int sbw = ui_text_w(_("Settings..."), 0) + 16, pbw = ui_text_w(_("Preview"), 0) + 16;
 	sbw = sbw < 86 ? 86 : sbw, pbw = pbw < 86 ? 86 : pbw;
 	saver_c = on_ss(ui_add(uw, UI_COMBO, px + 12, py + 158, pw - 24 - pbw - 6 - sbw - 6, 21, ""));
@@ -719,10 +752,26 @@ void screensaver_page_add(UiSheet *s, int tab)
 	                       _("Lock the computer when it goes to stand by or hibernates")));
 	sleep_c->value = config_bool(c, "screensaver", "lock_on_sleep", 1);
 	sleep_c->on_change = ss_touched;
-	on_ss(ui_add(uw, UI_GROUP, px, py + 262, pw, 64, _("Monitor power")));
-	on_ss(ui_add(uw, UI_LABEL, px + 12, py + 282, pw - 24 - 86 - 8, 36,
+	int llw = font_width(ui_font(0), _("Lock screen:"), -1) + 8, bbw = ui_text_w(_("Browse..."), 0) + 16;
+	bbw = bbw < 86 ? 86 : bbw;
+	on_ss(ui_add(uw, UI_LABEL, px + 12, py + 254, llw, 16, _("Lock screen:")));
+	lock_c = on_ss(ui_add(uw, UI_COMBO, px + 12 + llw, py + 250, pw - 24 - llw - 6 - bbw, 21, ""));
+	const char *ln[3] = {_("Same as the desktop"), _("Background colour only"), _("A picture of its own")};
+	ui_set_items(lock_c, ln, 3);
+	lock_c->value = 0;
+	for (int i = 0; i < 3; i++)
+		if (!strcmp(config_get(c, "lockscreen", "background", "desktop"), lock_bgs[i]))
+			lock_c->value = i;
+	snprintf(lock_pic, sizeof lock_pic, "%s", config_get(c, "lockscreen", "picture", ""));
+	if (lock_c->value == 2 && !*lock_pic)
+		lock_c->value = 0;
+	lock_c->on_change = lock_chosen;
+	lock_b = on_ss(ui_add(uw, UI_BUTTON, px + pw - 12 - bbw, py + 249, bbw, 23, _("Browse...")));
+	lock_b->on_change = lock_browse;
+	on_ss(ui_add(uw, UI_GROUP, px, py + 292, pw, 64, _("Monitor power")));
+	on_ss(ui_add(uw, UI_LABEL, px + 12, py + 312, pw - 24 - 86 - 8, 36,
 	             _("To change when the monitor turns off and the computer stands by, click Power.")));
-	Widget *pb = on_ss(ui_add(uw, UI_BUTTON, px + pw - 12 - 86, py + 287, 86, 23, _("Power...")));
+	Widget *pb = on_ss(ui_add(uw, UI_BUTTON, px + pw - 12 - 86, py + 317, 86, 23, _("Power...")));
 	pb->on_change = power_clicked;
 	snprintf(marquee, sizeof marquee, "%s", config_get(c, "screensaver", "marquee_text", "Deskpad"));
 	config_free(c);
@@ -742,6 +791,8 @@ void screensaver_apply(void)
 	config_set_bool(c, "screensaver", "password", pass_c->value);
 	config_set_bool(c, "screensaver", "lock_on_sleep", sleep_c->value);
 	config_set(c, "screensaver", "marquee_text", marquee);
+	config_set(c, "lockscreen", "background", lock_bgs[lock_c->value >= 0 && lock_c->value < 3 ? lock_c->value : 0]);
+	config_set(c, "lockscreen", "picture", lock_pic);
 	int ok = config_save(c, path) == 0;
 	config_free(c);
 	if (!ok)

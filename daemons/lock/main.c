@@ -16,6 +16,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "ui.h"
+#include "image.h"
 
 #include <X11/Xatom.h>
 #include <X11/extensions/Xrandr.h>
@@ -49,6 +50,12 @@ static int rr_event = -1;
 static long last_input;
 static char user[LOGIN_NAME_MAX], who[160];   /* (user: any login whole: a cut one is another user's) */
 static RGB desk = {58, 110, 165};
+static char bg_path[1024];   /* the picture behind it: the desktop's, or its own (none: the colour alone) */
+static int bg_fit = FIT_FILL;
+static Image bg_img;
+static int bg_loaded;        /* 1 loaded, -1 couldn't be */
+static Pixmap bg_pm;         /* drawn once for the screen's size (each monitor its own copy, as the desktop) */
+static int bg_w, bg_h;
 static BFont *bold;
 /* the password being checked: the child, and the pipe it answers on */
 static pid_t checker;
@@ -322,9 +329,42 @@ static int wrap(BFont *f, const char *t, int w, char *buf, size_t n, const char 
 	return k;
 }
 
+/* the background, drawn once per screen size: the colour, then the picture on each monitor */
+static void draw_background(Surface *s)
+{
+	if (*bg_path && !bg_loaded)
+		bg_loaded = image_load(bg_path, &bg_img) == 0 ? 1 : -1;
+	if (bg_loaded != 1) {
+		fill(s->pm, 0, 0, scr_w, scr_h, desk);
+		return;
+	}
+	if (bg_pm && (bg_w != scr_w || bg_h != scr_h)) {
+		XFreePixmap(dpy, bg_pm);
+		bg_pm = None;
+	}
+	if (!bg_pm) {
+		bg_pm = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)scr_w, (unsigned)scr_h,
+		                      (unsigned)DefaultDepth(dpy, DefaultScreen(dpy)));
+		bg_w = scr_w, bg_h = scr_h;
+		draw_scratch_begin();
+		fill(bg_pm, 0, 0, scr_w, scr_h, desk);
+		draw_scratch_end();
+		int nm = 0;
+		XRRMonitorInfo *mons = XRRGetMonitors(dpy, DefaultRootWindow(dpy), True, &nm);
+		if (mons && nm > 0)
+			for (int i = 0; i < nm; i++)
+				image_draw(dpy, bg_pm, &bg_img, bg_fit, mons[i].x, mons[i].y, mons[i].width, mons[i].height);
+		else
+			image_draw(dpy, bg_pm, &bg_img, bg_fit, 0, 0, scr_w, scr_h);
+		if (mons)
+			XRRFreeMonitors(mons);
+	}
+	XCopyArea(dpy, bg_pm, s->pm, draw_gc(), 0, 0, (unsigned)scr_w, (unsigned)scr_h, 0, 0);
+}
+
 static void draw_locked(Surface *s)
 {
-	fill(s->pm, 0, 0, scr_w, scr_h, desk);
+	draw_background(s);
 	if (mode != M_LOCKED)
 		return;
 	BFont *f = ui_font(0);
@@ -793,6 +833,15 @@ int main(int argc, char **argv)
 	unsigned r, g, b;
 	if (sscanf(config_get(c, "desktop", "color", ""), "#%2x%2x%2x", &r, &g, &b) == 3)
 		desk = (RGB){(unsigned char)r, (unsigned char)g, (unsigned char)b};
+	const char *bg = config_get(c, "lockscreen", "background", "desktop");
+	if (!strcmp(bg, "picture")) {   /* (its own picture, filling each monitor) */
+		snprintf(bg_path, sizeof bg_path, "%s", config_get(c, "lockscreen", "picture", ""));
+	} else if (strcmp(bg, "color")) {   /* (the desktop's picture, as the desktop fits it) */
+		snprintf(bg_path, sizeof bg_path, "%s", config_get(c, "desktop", "wallpaper", ""));
+		for (int i = 0; i < 5; i++)
+			if (!strcmp(config_get(c, "desktop", "fit", "fill"), image_fits[i]))
+				bg_fit = i;
+	}
 	if (!getenv("DESKPAD_MARQUEE"))
 		setenv("DESKPAD_MARQUEE", config_get(c, "screensaver", "marquee_text", "Deskpad"), 1);
 	if (saver_name) {
