@@ -205,7 +205,7 @@ void ui_confirm(const char *title, const char *text, const char *icon, const cha
                 void (*cb)(int yes, void *arg), void *arg);
 
 /* a file descriptor to watch (inotify, a pipe): cb when it's readable */
-void ui_watch(int fd, void (*cb)(void *arg), void *arg);
+int ui_watch(int fd, void (*cb)(void *arg), void *arg);   /* (-1: no room for another: up to 32 at once) */
 void ui_unwatch(int fd);
 /* the waiting for those, X and the timers done by fn instead of poll() (same arguments and answer): a library with
    a loop of its own (GLib's) waits on its descriptors too, and runs what's due on them, before it returns */

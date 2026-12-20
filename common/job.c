@@ -138,7 +138,14 @@ Job *job_run(char **argv, const char *cwd, const char *out_path, int capture,
 	argv_free(argv);
 	fcntl(p[0], F_SETFL, fcntl(p[0], F_GETFL) | O_NONBLOCK);
 	j->fd = p[0], j->capture = capture, j->on_line = on_line, j->done = done, j->arg = arg;
-	ui_watch(j->fd, readable, j);
+	if (ui_watch(j->fd, readable, j) != 0) {   /* (not heard: it'd never be done; stopped instead) */
+		kill(-j->pid, SIGTERM);
+		while (waitpid(j->pid, NULL, 0) < 0 && errno == EINTR)
+			;
+		close(p[0]);
+		free(j);
+		return NULL;
+	}
 	return j;
 fail:
 	if (p[0] >= 0)

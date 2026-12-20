@@ -448,15 +448,17 @@ void ui_show(UiWindow *uw)
 
 /* ---------- descriptors to watch ---------- */
 
-#define MAX_WATCH 8
+#define MAX_WATCH 32
 struct Watch { int fd; void (*cb)(void *); void *arg; };
 static struct Watch watches[MAX_WATCH];
 static int nwatch;
 
-void ui_watch(int fd, void (*cb)(void *arg), void *arg)
+int ui_watch(int fd, void (*cb)(void *arg), void *arg)
 {
-	if (fd >= 0 && nwatch < MAX_WATCH)
-		watches[nwatch++] = (struct Watch){fd, cb, arg};
+	if (fd < 0 || nwatch >= MAX_WATCH)
+		return -1;
+	watches[nwatch++] = (struct Watch){fd, cb, arg};
+	return 0;
 }
 
 void ui_unwatch(int fd)
