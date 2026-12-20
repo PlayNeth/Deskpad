@@ -11319,8 +11319,8 @@ msgstr "Reduzir\t-"
 msgid "Make sure the device is unlocked and set to File Transfer (MTP)."
 msgstr "Verifique se o dispositivo está desbloqueado e configurado para Transferência de arquivos (MTP)."
 
-msgid "No MTP mount tool is installed (install android-file-transfer or gvfs-mtp)."
-msgstr "Nenhuma ferramenta de montagem MTP está instalada (instale android-file-transfer ou gvfs-mtp)."
+msgid "No MTP mount tool is installed (install gvfs-mtp or android-file-transfer)."
+msgstr "Nenhuma ferramenta de montagem MTP está instalada (instale gvfs-mtp ou android-file-transfer)."
 
 msgid "Portable Device"
 msgstr "Dispositivo portátil"

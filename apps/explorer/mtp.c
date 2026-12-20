@@ -1,6 +1,6 @@
 /* Phones and portable media players over MTP: discovered from sysfs and udev (kept up to date over a
- * netlink socket as devices come and go), mounted asynchronously through whichever MTP FUSE or GIO tool is
- * installed (aft-mtp-mount, jmtpfs, simple-mtpfs, or gvfs-mtp via gio). Existing gvfs-mtp mounts are
+ * netlink socket as devices come and go), mounted asynchronously through gvfs-mtp (via gio) when it's installed,
+ * else whichever MTP FUSE tool is (aft-mtp-mount, jmtpfs, simple-mtpfs). Existing gvfs-mtp mounts are
  * recognized too, so Explorer never fights gvfsd-mtp for the USB interface. */
 #define _GNU_SOURCE
 #include "explorer.h"
@@ -32,6 +32,7 @@ typedef struct {
 	char obj[64];         /* "mtp:usb:001,004" */
 	char name[192];
 	char serial[128];
+	char usbid[16];       /* "18d1:4ee1": the USB vendor and product, which aft-mtp-mount can pick by without opening */
 	char mount[PATH_MAX];
 	int backend;          /* (which backend mounted it, when mounted) */
 } MtpDev;
@@ -160,16 +161,18 @@ static int has_gvfs_mtp(void)
 	return access("/usr/lib/gvfsd-mtp", X_OK) == 0 || access("/usr/libexec/gvfsd-mtp", X_OK) == 0;
 }
 
+/* gvfs-mtp first when it's there: a file manager on GIO (Thunar, Nautilus) claims the phone's USB interface through
+   gvfsd-mtp, and then no FUSE tool can open it; through gio the two share the one connection */
 static int pick_backend(void)
 {
+	if (has_gvfs_mtp())
+		return MTP_GIO;
 	if (in_path("aft-mtp-mount"))
 		return MTP_AFT;
 	if (in_path("jmtpfs"))
 		return MTP_JMTPFS;
 	if (in_path("simple-mtpfs"))
 		return MTP_SIMPLE;
-	if (has_gvfs_mtp())
-		return MTP_GIO;
 	return MTP_NONE;
 }
 
@@ -445,6 +448,14 @@ static int scan_all(int allow_notify)
 			read_trimmed(p, prod, sizeof prod);
 			snprintf(p, sizeof p, "%s/%s/serial", usb_root, sn);
 			read_trimmed(p, m->serial, sizeof m->serial);
+			char vid[16] = "", pid[16] = "";
+			snprintf(p, sizeof p, "%s/%s/idVendor", usb_root, sn);
+			read_trimmed(p, vid, sizeof vid);
+			snprintf(p, sizeof p, "%s/%s/idProduct", usb_root, sn);
+			read_trimmed(p, pid, sizeof pid);
+			if (strlen(vid) == 4 && strlen(pid) == 4 && strspn(vid, "0123456789abcdefABCDEF") == 4 &&
+			    strspn(pid, "0123456789abcdefABCDEF") == 4)
+				snprintf(m->usbid, sizeof m->usbid, "%.4s:%.4s", vid, pid);
 			const char *use_mfg = *mfg ? mfg : u_mfg;
 			const char *use_prod = (*prod && !is_generic_name(prod)) ? prod
 			                     : (*u_prod && !is_generic_name(u_prod)) ? u_prod
@@ -914,7 +925,7 @@ int mtp_do(const Volume *v, int what, DiskDone done, void *arg)
 		if (be == MTP_NONE) {
 			free(op);
 			if (done)
-				done(0, _("No MTP mount tool is installed (install android-file-transfer or gvfs-mtp)."), arg);
+				done(0, _("No MTP mount tool is installed (install gvfs-mtp or android-file-transfer)."), arg);
 			return 0;
 		}
 		op->backend = be;
@@ -945,10 +956,21 @@ int mtp_do(const Volume *v, int what, DiskDone done, void *arg)
 		char *argv[6];
 		int k = 0;
 		if (be == MTP_AFT) {
+			/* (a filter only with another phone plugged in: -D makes it reset the device first. By USB id when
+			   that tells them apart; its serial is matched against what the phone says over MTP, which isn't
+			   always the USB one) */
 			argv[k++] = "aft-mtp-mount";
-			if (*d->serial) {
-				argv[k++] = "-D";
-				argv[k++] = d->serial;
+			if (ndevs > 1) {
+				int same = 0;
+				for (int i = 0; i < ndevs; i++)
+					same += &devs[i] != d && *d->usbid && !strcmp(devs[i].usbid, d->usbid);
+				if (*d->usbid && !same) {
+					argv[k++] = "-D";
+					argv[k++] = d->usbid;
+				} else if (*d->serial) {
+					argv[k++] = "-D";
+					argv[k++] = d->serial;
+				}
 			}
 			argv[k++] = op->mp;
 		} else if (be == MTP_JMTPFS) {

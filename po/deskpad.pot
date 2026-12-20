@@ -4773,7 +4773,7 @@ msgstr ""
 msgid "Bluetooth"
 msgstr ""
 
-#: apps/cpl/taskbar.c:393 apps/programs/main.c:146 apps/programs/tray.c:140 apps/programs/tray.c:210
+#: apps/cpl/taskbar.c:393 apps/programs/main.c:146 apps/programs/tray.c:139
 msgid "Updates"
 msgstr ""
 
@@ -6462,28 +6462,28 @@ msgstr ""
 msgid "Open in New Window"
 msgstr ""
 
-#: apps/explorer/menus.c:626 apps/explorer/mtp.c:778 apps/explorer/volumes.c:147
+#: apps/explorer/menus.c:626 apps/explorer/mtp.c:789 apps/explorer/volumes.c:147
 msgid "The device couldn't be reached."
 msgstr ""
 
-#: apps/explorer/mtp.c:228 apps/explorer/mtp.c:237 apps/explorer/mtp.c:661
+#: apps/explorer/mtp.c:231 apps/explorer/mtp.c:240 apps/explorer/mtp.c:672
 msgid "Portable Device"
 msgstr ""
 
-#: apps/explorer/mtp.c:763
+#: apps/explorer/mtp.c:774
 msgid "Make sure the device is unlocked and set to File Transfer (MTP)."
 msgstr ""
 
-#: apps/explorer/mtp.c:822
+#: apps/explorer/mtp.c:833
 msgid "The mount command timed out."
 msgstr ""
 
-#: apps/explorer/mtp.c:822
+#: apps/explorer/mtp.c:833
 msgid "The unmount command timed out."
 msgstr ""
 
-#: apps/explorer/mtp.c:917
-msgid "No MTP mount tool is installed (install android-file-transfer or gvfs-mtp)."
+#: apps/explorer/mtp.c:928
+msgid "No MTP mount tool is installed (install gvfs-mtp or android-file-transfer)."
 msgstr ""
 
 #: apps/explorer/network.c:226
@@ -15060,7 +15060,7 @@ msgstr ""
 msgid "From the AUR"
 msgstr ""
 
-#: apps/programs/main.c:902 apps/programs/tray.c:204 apps/programs/tray.c:361
+#: apps/programs/main.c:902 apps/programs/tray.c:133 apps/programs/tray.c:503
 msgid "Checking for updates..."
 msgstr ""
 
@@ -15068,7 +15068,7 @@ msgstr ""
 msgid "The updates couldn't be checked. Is the computer connected to the Internet?"
 msgstr ""
 
-#: apps/programs/main.c:906 apps/programs/tray.c:208 apps/programs/tray.c:270
+#: apps/programs/main.c:906 apps/programs/tray.c:137 apps/programs/tray.c:295
 msgid "Your computer is up to date."
 msgstr ""
 
@@ -15266,7 +15266,7 @@ msgstr ""
 msgid "Repository"
 msgstr ""
 
-#: apps/programs/main.c:1623 apps/programs/tray.c:442
+#: apps/programs/main.c:1623 apps/programs/tray.c:587
 msgid "Check Now"
 msgstr ""
 
@@ -15286,7 +15286,7 @@ msgstr ""
 msgid "Always show"
 msgstr ""
 
-#: apps/programs/main.c:1637 apps/programs/tray.c:445
+#: apps/programs/main.c:1637 apps/programs/tray.c:590
 msgid "Hide"
 msgstr ""
 
@@ -15444,22 +15444,22 @@ msgstr ""
 msgid "Downloading the build script..."
 msgstr ""
 
-#: apps/programs/tray.c:206
+#: apps/programs/tray.c:135
 #, c-format
 msgid "%d update available"
 msgid_plural "%d updates available"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/programs/tray.c:249 apps/programs/tray.c:316 apps/programs/tray.c:332
+#: apps/programs/tray.c:270 apps/programs/tray.c:342 apps/programs/tray.c:358
 msgid "Couldn't check for updates."
 msgstr ""
 
-#: apps/programs/tray.c:441
+#: apps/programs/tray.c:586
 msgid "Open Updates"
 msgstr ""
 
-#: apps/programs/tray.c:446
+#: apps/programs/tray.c:591
 msgid "Quit"
 msgstr ""
 
