@@ -6,6 +6,7 @@
  *   deskpad-wordpad [FILE]
  */
 #define _GNU_SOURCE
+#include "recent.h"
 #include "browse.h"
 #include "clip.h"
 #include "config.h"
@@ -965,6 +966,7 @@ static void open_path(const char *p)
 	doc = d;
 	snprintf(path, sizeof path, "%s", p);
 	as_text = text;
+	recent_note(p, "WordPad", "deskpad-wordpad %f");
 	fresh();
 }
 
@@ -985,8 +987,8 @@ static int save_to(const char *p, int text)
 
 static void saved_as(const char *p, int type)
 {
-	if (p && *p)
-		save_to(p, type == 1);
+	if (p && *p && save_to(p, type == 1))
+		recent_note(p, "WordPad", "deskpad-wordpad %f");
 }
 
 static void save_as(void)

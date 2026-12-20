@@ -298,6 +298,7 @@ typedef struct MenuItem {
 	/* a small X at the row's end (a window in the taskbar's list): clicked (or the row middle-clicked, or Delete
 	 * pressed on it), this runs and the menu stays open. It's for the owner to gray the row (disabled) */
 	void (*close)(const struct MenuItem *it);
+	int pin;                         /* (with close: a pin there instead of the X; 1 shown when lit, 2 always: pinned) */
 } MenuItem;
 /* frequent.c: the programs used most (desktop file ids), counted as each starts */
 void frequent_count(const char *id);
@@ -329,6 +330,7 @@ int in_path(const char *prog);
 void user_dirs_make(void);   /* userdirs.c: Desktop, Documents, Downloads... made when missing */
 /* an app by desktop file id (as pinned): its name, command and icon name, or 0 when it's gone */
 int apps_find(const char *id, const char **name, const char **command, const char **icon);
+const char *apps_bin(const char *id);   /* the program its Exec runs (its file name), or NULL */
 const char *apps_file(const char *id);   /* its .desktop file (NULL: not known) */
 unsigned apps_generation(void);      /* changes whenever the app list is rebuilt */
 /* the program a window belongs to: its desktop file id (valid until the next rebuild), or NULL */

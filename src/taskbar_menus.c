@@ -196,10 +196,82 @@ Client *tb_group_last_used(const Group *g)
 	return g->win[g->nwin - 1];
 }
 
-/* right-click on a program's button: open another, pin or unpin, end its process, close its windows */
+/* ---- a program's files on its button's menu: pinned ones (~/.config/deskpad/pinned-files, "id<tab>path" a line),
+ * then the ones it opened lately (recently-used.xbel) ---- */
+
+#define MAX_JUMP_PINS 6
+#define MAX_JUMP_RECENT 8
+
+static int jump_pins(const char *id, char paths[][2048], int max)
+{
+	char file[1024], line[2400];
+	config_path(file, sizeof file, "pinned-files");
+	FILE *f = fopen(file, "r");
+	int n = 0;
+	size_t il = strlen(id);
+	while (f && n < max && fgets(line, sizeof line, f)) {
+		line[strcspn(line, "\n")] = 0;
+		if (!strncmp(line, id, il) && line[il] == '\t' && line[il + 1] == '/' && access(line + il + 1, F_OK) == 0)
+			snprintf(paths[n++], 2048, "%.2047s", line + il + 1);
+	}
+	if (f)
+		fclose(f);
+	return n;
+}
+
+/* pinned, or not any more: the file rewritten without it, or with it added */
+static void jump_pin_toggle(const char *id, const char *path)
+{
+	char file[1024], tmp[1100], line[2400], want[2400];
+	config_path(file, sizeof file, "pinned-files");
+	snprintf(want, sizeof want, "%s\t%s", id, path);
+	snprintf(tmp, sizeof tmp, "%s.tmp", file);
+	FILE *in = fopen(file, "r"), *out = fopen(tmp, "w");
+	if (!out) {
+		if (in)
+			fclose(in);
+		return;
+	}
+	int had = 0;
+	while (in && fgets(line, sizeof line, in)) {
+		line[strcspn(line, "\n")] = 0;
+		if (!strcmp(line, want))
+			had = 1;
+		else if (*line)
+			fprintf(out, "%s\n", line);
+	}
+	if (!had)
+		fprintf(out, "%s\n", want);
+	if (in)
+		fclose(in);
+	if (fclose(out) == 0)
+		rename(tmp, file);
+	else
+		unlink(tmp);
+}
+
+static char jump_path[MAX_JUMP_PINS + MAX_JUMP_RECENT][2048], jump_label[MAX_JUMP_PINS + MAX_JUMP_RECENT][256];
+static char jump_cmd[MAX_JUMP_PINS + MAX_JUMP_RECENT][8600];
+static int jump_x;
+static Group jump_group;
+
+static void jump_pin_clicked(const MenuItem *it)
+{
+	const char *path = it->data;
+	if (!path || !*ctx_id)
+		return;
+	jump_pin_toggle(ctx_id, path);
+	menu_close();
+	tb_group_context(&jump_group, jump_x);   /* (the menu again, the file moved where it now belongs) */
+}
+
+/* right-click on a program's button: its files, open another, pin or unpin, end its process, close its windows */
 void tb_group_context(const Group *g, int x)
 {
-	static MenuItem items[7];
+	static MenuItem items[12 + MAX_JUMP_PINS + MAX_JUMP_RECENT];
+	if (g != &jump_group)
+		jump_group = *g;
+	jump_x = x;
 	static char title[300];
 	snprintf(ctx_key, sizeof ctx_key, "%s", g->key);
 	snprintf(ctx_id, sizeof ctx_id, "%s", g->id ? g->id : "");
@@ -207,6 +279,38 @@ void tb_group_context(const Group *g, int x)
 	const char *name, *cmd, *icon = NULL;
 	int installed = g->id && apps_find(g->id, &name, &cmd, &icon);
 	int n = 0;
+	const char *bin = installed ? apps_bin(g->id) : NULL;
+	if (installed && bin && *bin) {   /* its files: pinned, then lately */
+		char pins[MAX_JUMP_PINS][2048];
+		Recent rec[MAX_JUMP_RECENT + MAX_JUMP_PINS];
+		int np = jump_pins(g->id, pins, MAX_JUMP_PINS), nr = recent_list_for(bin, rec, MAX_JUMP_RECENT + np), k = 0;
+		for (int pass = 0; pass < 2; pass++) {
+			int first = 1, shown = 0;
+			for (int i = 0; i < (pass ? nr : np) && k < MAX_JUMP_PINS + MAX_JUMP_RECENT; i++) {
+				const char *p = pass ? rec[i].path : pins[i];
+				int pinned = 0;
+				for (int j = 0; pass && j < np; j++)
+					pinned |= !strcmp(pins[j], p);
+				if (pinned || (pass && shown == MAX_JUMP_RECENT))
+					continue;
+				if (first)
+					items[n++] = (MenuItem){.label = pass ? _("Recent") : _("Pinned"), .disabled = 1, .bold = 1};
+				first = 0, shown++;
+				const char *base = strrchr(p, '/');
+				char q[4200];
+				snprintf(jump_path[k], sizeof jump_path[k], "%.2047s", p);
+				snprintf(jump_label[k], sizeof jump_label[k], "%.250s", base ? base + 1 : p);
+				shell_quote(q, sizeof q, p);
+				snprintf(jump_cmd[k], sizeof jump_cmd[k], "%.4300s %s", cmd, q);
+				items[n++] = (MenuItem){.label = jump_label[k], .command = jump_cmd[k], .icon = MENU_ICON_APP,
+				                        .icon_name = "text-x-generic", .data = jump_path[k], .close = jump_pin_clicked,
+				                        .pin = pass ? 1 : 2};
+				k++;
+			}
+		}
+		if (n)
+			items[n++] = (MenuItem){.separator = 1};
+	}
 	if (installed) {
 		items[n++] = (MenuItem){.label = title, .action = ctx_launch, .icon_name = icon, .icon = MENU_ICON_APP};
 		int pin = quicklaunch_has(g->id);

@@ -242,7 +242,8 @@ static void draw_item(Level *l, int i)
 	font_draw_fit(f, &l->buf, tx, baseline, tw, tc, it->label);
 	if (kw)
 		font_draw(font, &l->buf, kx, baseline, tc, it->keys, -1);
-	if (it->close && !it->disabled) {   /* its X, where the arrow would go: a button under the pointer */
+	if (it->close && !it->disabled && (!it->pin || it->pin == 2 || hot)) {
+		/* its X (or pin), where the arrow would go: a button under the pointer */
 		int bx = x + cw - ARROW_W + 1, by = y + (rh - 14) / 2;
 		RGB c = tc;
 		if (hot && l->on_close) {
@@ -250,10 +251,16 @@ static void draw_item(Level *l, int i)
 			bevel(pm, bx, by, 16, 14, BEVEL_RAISED);
 			c = C_TEXT;
 		}
-		for (int k = 0; k < 7; k++) {   /* (the title bar's X: 8 by 7, two pixels thick) */
-			fill(pm, bx + 4 + k, by + 3 + k, 2, 1, c);
-			fill(pm, bx + 10 - k, by + 3 + k, 2, 1, c);
-		}
+		if (it->pin) {   /* a pushpin: its head, its body, its point */
+			fill(pm, bx + 5, by + 2, 6, 1, c);
+			fill(pm, bx + 6, by + 3, 4, 4, c);
+			fill(pm, bx + 4, by + 7, 8, 1, c);
+			fill(pm, bx + 7, by + 8, 2, 4, c);
+		} else
+			for (int k = 0; k < 7; k++) {   /* (the title bar's X: 8 by 7, two pixels thick) */
+				fill(pm, bx + 4 + k, by + 3 + k, 2, 1, c);
+				fill(pm, bx + 10 - k, by + 3 + k, 2, 1, c);
+			}
 	}
 	if (it->sub) {   /* the submenu arrow: a small solid triangle pointing right */
 		RGB c = hot ? C_SELTEXT : it->disabled ? C_GRAYTEXT : C_TEXT;

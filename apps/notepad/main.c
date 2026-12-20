@@ -5,6 +5,7 @@
  * whether to save each change. Settings: ~/.config/deskpad/notepad.conf; the tabs kept: $XDG_STATE_HOME/deskpad/
  * notepad. */
 #define _GNU_SOURCE
+#include "recent.h"
 #include "notepad.h"
 #include "browse.h"
 #include "clip.h"
@@ -453,6 +454,8 @@ static void open_path(Win *w, const char *path)
 		}
 	}
 	snprintf(d->path, sizeof d->path, "%s", real);
+	if (existed)   /* (the taskbar's and the Start menu's recent files) */
+		recent_note(real, "Notepad", "deskpad-notepad %f");
 	Doc *c = w->cur;
 	if (c && !*c->path && !text_modified(c->text) && !text_len(c->text)) {   /* (the blank Untitled: replaced) */
 		doc_add(w, d, 1);
@@ -492,6 +495,8 @@ static void saved_as(const char *path, int type)
 		ok = write_doc(d) == 0;
 		if (!ok)
 			snprintf(d->path, sizeof d->path, "%s", old);
+		else
+			recent_note(d->path, "Notepad", "deskpad-notepad %f");
 		update(w);
 	}
 	if (cb)

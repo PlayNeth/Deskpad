@@ -440,6 +440,14 @@ int apps_find(const char *id, const char **name, const char **command, const cha
 	return 0;
 }
 
+const char *apps_bin(const char *id)
+{
+	for (int i = 0; i < napps; i++)
+		if (!strcmp(apps[i].id, id))
+			return apps[i].bin;
+	return NULL;
+}
+
 const char *apps_file(const char *id)
 {
 	for (int i = 0; i < napps; i++)

@@ -2,6 +2,7 @@
  * the canvas, the status bar; the menus and their dialogs (Flip and Rotate, Stretch and Skew, Attributes, Custom
  * Zoom, Edit Colors), and the Fonts bar of the text tool. Pictures are opened and saved through FFmpeg. */
 #define _GNU_SOURCE
+#include "recent.h"
 #include "paint.h"
 #include "browse.h"
 #include "clip.h"
@@ -524,6 +525,7 @@ static int open_file(const char *path)
 	char real[PATH_MAX];
 	snprintf(P.path, sizeof P.path, "%s", realpath(path, real) ? real : path);
 	P.modified = 0;
+	recent_note(P.path, "Paint", "deskpad-paint %f");
 	title();
 	return 0;
 }
@@ -553,6 +555,7 @@ static void saved_as(const char *path, int type)
 		return;
 	snprintf(P.path, sizeof P.path, "%s", path);
 	P.modified = 0;
+	recent_note(P.path, "Paint", "deskpad-paint %f");
 	title();
 	void (*then)(void) = after_save;
 	after_save = NULL;
