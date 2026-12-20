@@ -299,8 +299,14 @@ static void draw_monitor(Widget *wd, Surface *s)
 		fill(pm, sx, sy + sh - tb, sw, tb, C_FACE);
 		line(pm, sx, sy + sh - tb, sx + sw - 1, sy + sh - tb, C_HILIGHT);
 		int ww = sw * 420 / (m->w > 0 ? m->w : 1024), wh = sh * 300 / (m->h > 0 ? m->h : 768);
-		fill(pm, sx + 6, sy + 6, ww, wh, C_FACE);
-		fill(pm, sx + 6, sy + 6, ww, wh > 8 ? 3 : 1, C_ACTIVE1);
+		if (ww > sw - 12)   /* (a 420 x 300 window is bigger than a 320 x 200 screen: it fills it, on the screen) */
+			ww = sw - 12;
+		if (wh > sh - tb - 12)
+			wh = sh - tb - 12;
+		if (ww > 0 && wh > 0) {
+			fill(pm, sx + 6, sy + 6, ww, wh, C_FACE);
+			fill(pm, sx + 6, sy + 6, ww, wh > 8 ? 3 : 1, C_ACTIVE1);
+		}
 	}
 	fill(pm, mx + mw - 14, my + mh - 9, 4, 3, (RGB){0, 160, 60});   /* the power light */
 	fill(pm, cx - 15, my + mh, 30, 6, (RGB){236, 228, 204});        /* the stand */
