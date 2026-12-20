@@ -3,7 +3,6 @@
 #include "image.h"
 #include "mime.h"
 
-#include <X11/extensions/Xrandr.h>
 
 #include <X11/Xatom.h>
 #include <X11/Xproto.h>
@@ -1124,10 +1123,11 @@ static void handle(XEvent *e)
 }
 
 /* the desktop: its color and wallpaper (Display Properties > Background: deskpad.conf [desktop] color, wallpaper,
- * fit), the same picture on each display. Drawn as the root window's background, and published as its picture
- * (_XROOTPMAP_ID, as wallpaper setters do) so compositors such as picom draw it too, instead of black. It's the
- * screen's size (picom doesn't tile it), made again when the screen changes size. A wallpaper set by another
- * program (feh, nitrogen...) is left as it is, unless Deskpad has one of its own. */
+ * fit), the same picture on each display (in the shape nearest each one's, when it comes in more than one).
+ * Drawn as the root window's background, and published as its picture (_XROOTPMAP_ID, as wallpaper setters do) so
+ * compositors such as picom draw it too, instead of black. It's the screen's size (picom doesn't tile it), made
+ * again when the screen changes size. A wallpaper set by another program (feh, nitrogen...) is left as it is,
+ * unless Deskpad has one of its own. */
 static Pixmap desktop_pm;
 
 static void desktop_background(void)
@@ -1163,19 +1163,8 @@ static void desktop_background(void)
 		return;   /* (still there: someone's wallpaper) */
 	Pixmap pm = XCreatePixmap(dpy, root, (unsigned)sw, (unsigned)sh, (unsigned)DefaultDepth(dpy, screen));
 	fill(pm, 0, 0, sw, sh, color);
-	Image img;
-	if (*wall && image_load(wall, &img) == 0) {
-		int nmon = 0;
-		XRRMonitorInfo *mons = XRRGetMonitors(dpy, root, True, &nmon);
-		if (mons && nmon > 0)
-			for (int i = 0; i < nmon; i++)
-				image_draw(dpy, pm, &img, fit, mons[i].x, mons[i].y, mons[i].width, mons[i].height);
-		else
-			image_draw(dpy, pm, &img, fit, 0, 0, sw, sh);
-		if (mons)
-			XRRFreeMonitors(mons);
-		free(img.px);
-	}
+	if (*wall)
+		image_draw_desktop(dpy, pm, wall, fit, sw, sh);
 	XSetWindowBackgroundPixmap(dpy, root, pm);
 	XChangeProperty(dpy, root, xroot, XA_PIXMAP, 32, PropModeReplace, (unsigned char *)&pm, 1);
 	XChangeProperty(dpy, root, esetroot, XA_PIXMAP, 32, PropModeReplace, (unsigned char *)&pm, 1);

@@ -121,8 +121,8 @@ static void scan(const char *dir, int depth)
 			continue;
 		if (S_ISDIR(st.st_mode) && depth > 0)
 			scan(p, depth - 1);
-		else if (S_ISREG(st.st_mode) && file_has_ext(de->d_name, pic_exts))
-			add_pic(p);
+		else if (S_ISREG(st.st_mode) && file_has_ext(de->d_name, pic_exts) && !image_is_variant(p))
+			add_pic(p);   /* (a picture's other shapes aren't listed: the desktop picks one for each monitor) */
 	}
 	if (d)
 		closedir(d);
@@ -227,11 +227,8 @@ static void draw_bg_preview(Widget *wd, Surface *s)
 		draw_scratch_begin();   /* (the redraw's clip is in the window's coordinates, not the pixmap's) */
 		fill(preview_pm, 0, 0, scr_w, scr_h, c);
 		draw_scratch_end();
-		Image img;
-		if (*pic && image_load(pic, &img) == 0) {
-			image_draw(dpy, preview_pm, &img, fit_c->value, 0, 0, scr_w, scr_h);
-			free(img.px);
-		}
+		if (*pic)   /* (on each monitor, in its shape, as Deskpad does) */
+			image_draw_desktop(dpy, preview_pm, pic, fit_c->value, scr_w, scr_h);
 		snprintf(preview_key, sizeof preview_key, "%s", key);
 	}
 	XRenderPictFormat *fmt = XRenderFindVisualFormat(dpy, DefaultVisual(dpy, DefaultScreen(dpy)));

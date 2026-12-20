@@ -1,19 +1,35 @@
 /* Pictures from files (PNG through libpng, JPEG through libjpeg), and drawn scaled onto an X drawable: the
- * desktop's wallpaper, and its preview in Display Properties. */
+ * desktop's wallpaper, and its preview in Display Properties.
+ *
+ * A wallpaper can come in more than one shape: beside "Name.jpg", "Name (4x3).jpg" (any "(WxH)", in any of the
+ * picture types) laid out for screens of that shape. The settings name only the picture itself; each monitor gets
+ * the one nearest its own shape (Deskpad's own pictures ship a 16:9 and a 4:3 one), and lists of pictures leave
+ * the others out. */
 #ifndef DESKPAD_IMAGE_H
 #define DESKPAD_IMAGE_H
 
 #include <X11/Xlib.h>
+#include <stddef.h>
 #include <stdint.h>
 
 typedef struct { int w, h; uint32_t *px; } Image;   /* 0xAARRGGBB, premultiplied */
 
 /* 0 when it worked (the caller frees img->px); pictures past 16384 on a side aren't read */
 int image_load(const char *path, Image *img);
+/* a picture's size, from its header alone: 0 when it could be read */
+int image_size(const char *path, int *w, int *h);
+
+/* the shape of a picture nearest a w x h area's: path itself, or one of its others (written into out) */
+const char *image_variant(const char *path, int w, int h, char *out, size_t n);
+/* 1 when a file is another shape of a picture that's beside it ("Name (4x3).jpg" beside "Name.jpg") */
+int image_is_variant(const char *path);
 
 enum { FIT_FILL, FIT_FIT, FIT_CENTER, FIT_TILE, FIT_STRETCH };
 extern const char *const image_fits[5];   /* (the settings' words: fill, fit, center, tile, stretch) */
 /* drawn into (x, y, w, h) of a 24-bit drawable, as `fit` says (what's left: the drawable as it was) */
 void image_draw(Display *dpy, Drawable d, const Image *img, int fit, int x, int y, int w, int h);
+/* the desktop's picture as Deskpad hangs it on a screen sw x sh: on each monitor, in the shape nearest that
+   monitor's, as `fit` says; 0 when it could be drawn */
+int image_draw_desktop(Display *dpy, Drawable d, const char *path, int fit, int sw, int sh);
 
 #endif

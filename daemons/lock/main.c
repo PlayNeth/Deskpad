@@ -52,8 +52,7 @@ static char user[LOGIN_NAME_MAX], who[160];   /* (user: any login whole: a cut o
 static RGB desk = {58, 110, 165};
 static char bg_path[1024];   /* the picture behind it: the desktop's, or its own (none: the colour alone) */
 static int bg_fit = FIT_FILL;
-static Image bg_img;
-static int bg_loaded;        /* 1 loaded, -1 couldn't be */
+static int bg_failed;        /* (the picture couldn't be read: the colour alone) */
 static Pixmap bg_pm;         /* drawn once for the screen's size (each monitor its own copy, as the desktop) */
 static int bg_w, bg_h;
 static BFont *bold;
@@ -332,32 +331,26 @@ static int wrap(BFont *f, const char *t, int w, char *buf, size_t n, const char 
 /* the background, drawn once per screen size: the colour, then the picture on each monitor */
 static void draw_background(Surface *s)
 {
-	if (*bg_path && !bg_loaded)
-		bg_loaded = image_load(bg_path, &bg_img) == 0 ? 1 : -1;
-	if (bg_loaded != 1) {
-		fill(s->pm, 0, 0, scr_w, scr_h, desk);
-		return;
-	}
 	if (bg_pm && (bg_w != scr_w || bg_h != scr_h)) {
 		XFreePixmap(dpy, bg_pm);
 		bg_pm = None;
 	}
-	if (!bg_pm) {
+	if (!bg_pm && *bg_path && !bg_failed) {   /* (each monitor the picture's shape nearest its own) */
 		bg_pm = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)scr_w, (unsigned)scr_h,
 		                      (unsigned)DefaultDepth(dpy, DefaultScreen(dpy)));
 		bg_w = scr_w, bg_h = scr_h;
 		draw_scratch_begin();
 		fill(bg_pm, 0, 0, scr_w, scr_h, desk);
 		draw_scratch_end();
-		int nm = 0;
-		XRRMonitorInfo *mons = XRRGetMonitors(dpy, DefaultRootWindow(dpy), True, &nm);
-		if (mons && nm > 0)
-			for (int i = 0; i < nm; i++)
-				image_draw(dpy, bg_pm, &bg_img, bg_fit, mons[i].x, mons[i].y, mons[i].width, mons[i].height);
-		else
-			image_draw(dpy, bg_pm, &bg_img, bg_fit, 0, 0, scr_w, scr_h);
-		if (mons)
-			XRRFreeMonitors(mons);
+		if (image_draw_desktop(dpy, bg_pm, bg_path, bg_fit, scr_w, scr_h) != 0) {
+			XFreePixmap(dpy, bg_pm);
+			bg_pm = None;
+			bg_failed = 1;
+		}
+	}
+	if (!bg_pm) {
+		fill(s->pm, 0, 0, scr_w, scr_h, desk);
+		return;
 	}
 	XCopyArea(dpy, bg_pm, s->pm, draw_gc(), 0, 0, (unsigned)scr_w, (unsigned)scr_h, 0, 0);
 }

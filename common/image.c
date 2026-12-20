@@ -2,7 +2,9 @@
 #include "image.h"
 #include "draw.h"
 
+#include <X11/extensions/Xrandr.h>
 #include <X11/extensions/Xrender.h>
+#include <dirent.h>
 #include <stdio.h>   /* (before jpeglib.h, which needs FILE) */
 #include <jpeglib.h>
 #include <png.h>
@@ -10,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <unistd.h>
 #ifdef __SSE2__
 #include <emmintrin.h>
 #endif
@@ -162,6 +165,133 @@ int image_load(const char *path, Image *img)
 	return -1;
 }
 
+int image_size(const char *path, int *w, int *h)
+{
+	FILE *f = fopen(path, "rb");
+	unsigned char magic[4] = {0};
+	if (!f)
+		return -1;
+	size_t n = fread(magic, 1, 4, f);
+	if (n == 4 && magic[0] == 0x89 && magic[1] == 'P' && magic[2] == 'N' && magic[3] == 'G') {
+		fclose(f);
+		png_image p;
+		memset(&p, 0, sizeof p);
+		p.version = PNG_IMAGE_VERSION;
+		if (!png_image_begin_read_from_file(&p, path))
+			return -1;
+		*w = (int)p.width, *h = (int)p.height;
+		png_image_free(&p);
+		return *w > 0 && *h > 0 ? 0 : -1;
+	}
+	if (n < 3 || magic[0] != 0xff || magic[1] != 0xd8 || magic[2] != 0xff) {
+		fclose(f);
+		return -1;
+	}
+	rewind(f);
+	struct jpeg_decompress_struct c;
+	struct jerr err;
+	c.err = jpeg_std_error(&err.mgr);
+	err.mgr.error_exit = jpeg_fail;
+	if (setjmp(err.jump)) {
+		jpeg_destroy_decompress(&c);
+		fclose(f);
+		return -1;
+	}
+	jpeg_create_decompress(&c);
+	jpeg_stdio_src(&c, f);
+	jpeg_read_header(&c, TRUE);
+	*w = (int)c.image_width, *h = (int)c.image_height;
+	jpeg_destroy_decompress(&c);
+	fclose(f);
+	return *w > 0 && *h > 0 ? 0 : -1;
+}
+
+/* ---- a picture's other shapes ---- */
+
+static const char *const pic_types[] = {".png", ".jpg", ".jpeg", NULL};
+
+/* "Name (4x3).jpg": the length of "Name", and the shape (4, 3); 0 when it isn't such a name */
+static size_t variant_of(const char *name, int *vw, int *vh)
+{
+	const char *dot = strrchr(name, '.');
+	int type = 0;
+	for (int i = 0; dot && pic_types[i]; i++)
+		type |= !strcasecmp(dot, pic_types[i]);
+	if (!type || dot - name < 7 || dot[-1] != ')')
+		return 0;
+	const char *p = dot - 1;
+	while (p > name && *p != '(')
+		p--;
+	if (p < name + 2 || *p != '(' || p[-1] != ' ')
+		return 0;
+	int a = 0, b = 0, i = 1;
+	for (; p[i] >= '0' && p[i] <= '9' && a < 100000; i++)
+		a = a * 10 + (p[i] - '0');
+	if (p[i] != 'x' && p[i] != 'X')
+		return 0;
+	for (i++; p[i] >= '0' && p[i] <= '9' && b < 100000; i++)
+		b = b * 10 + (p[i] - '0');
+	if (p + i != dot - 1 || a < 1 || b < 1)
+		return 0;
+	*vw = a, *vh = b;
+	return (size_t)(p - 1 - name);
+}
+
+/* how far apart two shapes are (1: the same; it grows either way, so 4:3 and 16:9 are as far from 1.55:1) */
+static double mismatch(double a, double b)
+{
+	return a > b ? a / b : b / a;
+}
+
+const char *image_variant(const char *path, int w, int h, char *out, size_t n)
+{
+	int iw, ih;
+	if (w < 1 || h < 1 || !out || n < 1 || image_size(path, &iw, &ih) != 0)
+		return path;
+	const char *slash = strrchr(path, '/'), *name = slash ? slash + 1 : path, *dot = strrchr(name, '.');
+	size_t stem = dot ? (size_t)(dot - name) : strlen(name);
+	char dir[1024];
+	if (!slash)
+		snprintf(dir, sizeof dir, ".");
+	else if (slash == path)
+		snprintf(dir, sizeof dir, "/");
+	else
+		snprintf(dir, sizeof dir, "%.*s", (int)(slash - path), path);
+	double want = (double)w / h, best = mismatch((double)iw / ih, want);
+	const char *pick = path;
+	DIR *d = opendir(dir);
+	struct dirent *de;
+	while (d && (de = readdir(d))) {
+		int vw, vh;
+		if (variant_of(de->d_name, &vw, &vh) != stem || strncmp(de->d_name, name, stem))
+			continue;
+		double m = mismatch((double)vw / vh, want);
+		char cand[2048];
+		int len = snprintf(cand, sizeof cand, "%s/%s", strcmp(dir, "/") ? dir : "", de->d_name);
+		if (m < best - 1e-9 && len > 0 && (size_t)len < n && (size_t)len < sizeof cand) {
+			memcpy(out, cand, (size_t)len + 1);
+			best = m, pick = out;
+		}
+	}
+	if (d)
+		closedir(d);
+	return pick;
+}
+
+int image_is_variant(const char *path)
+{
+	const char *slash = strrchr(path, '/'), *name = slash ? slash + 1 : path;
+	int vw, vh;
+	size_t stem = variant_of(name, &vw, &vh);
+	for (int i = 0; stem && pic_types[i]; i++) {
+		char p[2048];
+		snprintf(p, sizeof p, "%.*s%s", (int)((size_t)(name - path) + stem), path, pic_types[i]);
+		if (access(p, F_OK) == 0)
+			return 1;
+	}
+	return 0;
+}
+
 /* a picture shrunk to w x h (no bigger either way than it is), each pixel the average of all it covers: XRender's
    bilinear filter reads only the four pixels nearest each one, so a picture shrunk far loses its thin lines and
    its edges go jagged. One way, then the other; NULL when there's no memory for it */
@@ -311,4 +441,32 @@ static void draw_phys(Display *dpy, Drawable d, const Image *img, int fit, int x
 	XRenderFreePicture(dpy, sp);
 	XRenderFreePicture(dpy, dp);
 	XFreePixmap(dpy, src);
+}
+
+int image_draw_desktop(Display *dpy, Drawable d, const char *path, int fit, int sw, int sh)
+{
+	int nmon = 0, drawn = 0;
+	XRRMonitorInfo *mons = XRRGetMonitors(dpy, DefaultRootWindow(dpy), True, &nmon);
+	XRRMonitorInfo whole = {.x = 0, .y = 0, .width = sw, .height = sh};
+	XRRMonitorInfo *m = mons && nmon > 0 ? mons : &whole;
+	int nm = mons && nmon > 0 ? nmon : 1;
+	Image img = {0, 0, NULL};
+	char loaded[2048] = "", buf[2048];
+	for (int i = 0; i < nm; i++) {
+		const char *p = image_variant(path, m[i].width, m[i].height, buf, sizeof buf);
+		if (strcmp(p, loaded)) {   /* (not the shape the monitor before had) */
+			free(img.px);
+			if (image_load(p, &img) != 0) {
+				loaded[0] = 0;
+				continue;
+			}
+			snprintf(loaded, sizeof loaded, "%s", p);
+		}
+		image_draw(dpy, d, &img, fit, m[i].x, m[i].y, m[i].width, m[i].height);
+		drawn = 1;
+	}
+	free(img.px);
+	if (mons)
+		XRRFreeMonitors(mons);
+	return drawn ? 0 : -1;
 }
