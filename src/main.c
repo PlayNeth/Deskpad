@@ -1123,7 +1123,7 @@ static void handle(XEvent *e)
 }
 
 /* the desktop: its color and wallpaper (Display Properties > Background: deskpad.conf [desktop] color, wallpaper,
- * fit; none set at all: Deskpad's own, Ruled page), the same picture on each display (in the shape nearest each
+ * fit; none set at all: Deskpad's own, Geometry), the same picture on each display (in the shape nearest each
  * one's, when it comes in more than one). Drawn as the root window's background, and published as its picture
  * (_XROOTPMAP_ID, as wallpaper setters do) so compositors such as picom draw it too, instead of black. It's the
  * screen's size (picom doesn't tile it), made again when the screen changes size. A wallpaper set by another

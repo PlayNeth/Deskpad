@@ -25,7 +25,7 @@ const char *image_variant(const char *path, int w, int h, char *out, size_t n);
 int image_is_variant(const char *path);
 
 /* the folder of Deskpad's own wallpapers (share/deskpad/wallpapers; $DESKPAD_WALLPAPERDIR, to run it from its
-   source), and its default one, Ruled page: the desktop's picture when deskpad.conf [desktop] has no wallpaper
+   source), and its default one, Geometry: the desktop's picture when deskpad.conf [desktop] has no wallpaper
    (an empty one is no picture, as Display Properties' (None) saves it) */
 const char *image_wallpaper_dir(void);
 const char *image_default_wallpaper(void);

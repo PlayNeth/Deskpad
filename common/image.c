@@ -301,7 +301,7 @@ const char *image_wallpaper_dir(void)
 const char *image_default_wallpaper(void)
 {
 	static char p[1100];
-	snprintf(p, sizeof p, "%.1000s/Ruled page.jpg", image_wallpaper_dir());
+	snprintf(p, sizeof p, "%.1000s/Geometry.jpg", image_wallpaper_dir());
 	return p;
 }
 

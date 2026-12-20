@@ -1,8 +1,8 @@
 /* Display Properties > Background and Screen Saver, as Windows 2000 had them.
- *   Background:    a picture for the desktop (Deskpad's own, by their names in your language: its three, the
- *                  other pictures, the tiles; then the last ones you chose with Browse..., deskpad.conf [desktop]
- *                  browsed), how it fills the screen, and the desktop's color (deskpad.conf [desktop]; Deskpad
- *                  draws it).
+ *   Background:    a picture for the desktop (Deskpad's own, by their names in your language: its three, Geometry
+ *                  (the default) first, the other pictures, the tiles; then the last ones you chose with Browse...,
+ *                  deskpad.conf [desktop] browsed), how it fills the screen, and the desktop's color
+ *                  (deskpad.conf [desktop]; Deskpad draws it).
  *   Screen Saver:  which one, after how long, and whether coming back asks for your password (deskpad.conf
  *                  [screensaver]; Deskpad starts deskpad-lock --saver, and the password is the lock screen's),
  *                  with a preview in the monitor (deskpad-lock --preview, in a window of ours), and what the
@@ -132,7 +132,7 @@ static void scan(const char *dir, int depth)
 
 /* Deskpad's pictures by their files' names, and what the list calls them (in your language) */
 static const struct { const char *file, *label; } our_names[] = {
-    {"Ruled page", N_("Ruled page")}, {"Geometry", N_("Geometry")},
+    {"Geometry", N_("Geometry")}, {"Ruled page", N_("Ruled page")},
     {"Notepad in soft focus", N_("Notepad in soft focus")},   /* (these three first, in this order) */
     {"Aurora", N_("Aurora")}, {"Azure", N_("Azure")}, {"Dunes", N_("Dunes")}, {"Morning Lake", N_("Morning Lake")},
     {"Nebula", N_("Nebula")}, {"Ripples", N_("Ripples")}, {"Rolling Hills", N_("Rolling Hills")}, {"Waves", N_("Waves")},
@@ -541,7 +541,7 @@ void background_page_add(UiSheet *s, int tab)
 	color_e->on_change = color_typed;
 	on_bg(ui_add(uw, UI_LABEL, px, y + 30, pw, 16, _("The color shows around a picture that doesn't fill the screen.")));
 	browsed_load(c);
-	const char *now = config_get(c, "desktop", "wallpaper", image_default_wallpaper());   /* (none set: Ruled page) */
+	const char *now = config_get(c, "desktop", "wallpaper", image_default_wallpaper());   /* (none set: Geometry) */
 	if (access(now, R_OK) == 0)
 		browsed_note(now);   /* (one from elsewhere, from before the list was kept: kept among them) */
 	load_pics(now);

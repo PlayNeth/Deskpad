@@ -5,7 +5,7 @@ theme/wallpapers/deskpad; this script makes them again, the same every time.
 The wallpapers are 1920 x 1080 JPEGs in the spirit of the turn of the century's desktops. Azure, Ripples and Waves
 are drawn here; the five landscapes (Aurora, Dunes, Morning Lake, Nebula, Rolling Hills) are pictures, not drawn
 here (see deskpad/CREDITS), and this script leaves them be.
-Deskpad's own (Ruled page, its default, Geometry and Notepad in soft focus) come in two shapes: "Name.jpg" for wide
+Deskpad's own (Geometry, its default, Ruled page and Notepad in soft focus) come in two shapes: "Name.jpg" for wide
 screens and "Name (4x3).jpg" (1600 x 1200) for 4:3 ones, which Deskpad picks by the monitor's shape. Those need
 cairocffi too, and Liberation Sans Bold for the name.
 The tiles are small seamless PNGs, as Windows 2000's tiled bitmaps were: textures that repeat across the screen
