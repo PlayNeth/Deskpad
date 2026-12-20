@@ -2,6 +2,7 @@
  * pane describing the selection, and the folder in Large Icons, Small Icons, List or Details.
  * `deskpad-explorer [folder or file]`. */
 #include "window.h"
+#include "toolband.h"
 #include "evsound.h"
 #include "browse.h"
 
@@ -21,7 +22,6 @@
 
 #define PANE_H 58        /* the details pane, under the files */
 #define TREE_W 210       /* the Folders bar */
-#define BAND_H 34        /* the toolbar */
 #define ADDR_H 27        /* the address bar */
 #define TABS_H 24        /* the tabs (only with two or more) */
 #define STATUS_H 20

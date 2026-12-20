@@ -253,7 +253,7 @@ void b_open_item(Widget *w)
 	} else if (b_ents[i].dir) {
 		b_navigate_to(p, 1);
 	} else if (b_save) {
-		ui_set_text(b_name, b_ents[i].name);
+		ui_set_text(b_name, b_searching ? p : b_ents[i].name);
 		b_save_clicked(NULL);
 	} else {
 		pick(p);
@@ -274,7 +274,11 @@ void b_item_chosen(Widget *w)
 			ui_redraw(b_win);
 		}
 	} else if (!b_ents[i].dir && b_name) {
-		ui_set_text(b_name, b_ents[i].name);
+		char p[2048];   /* (a search's result: by where it is, since it may not be in the folder shown) */
+		b_entry_full_path(i, p, sizeof p);
+		b_ac_suppress = 1;
+		ui_set_text(b_name, b_searching ? p : b_ents[i].name);
+		b_ac_suppress = 0;
 		ui_redraw(b_win);
 	}
 }

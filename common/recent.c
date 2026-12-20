@@ -310,3 +310,66 @@ int recent_list(Recent *found, int max)
 			}
 	return nf;
 }
+
+/* ---------- the folders gone to lately ---------- */
+
+static void history_path(char *out, size_t n)
+{
+	const char *d = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
+	if (d && *d)
+		snprintf(out, n, "%s/deskpad/explorer-history", d);
+	else
+		snprintf(out, n, "%s/.local/share/deskpad/explorer-history", home ? home : ".");
+}
+
+int folder_history(char **out, int max)
+{
+	char p[4096], line[4200];
+	history_path(p, sizeof p);
+	FILE *f = fopen(p, "r");
+	int n = 0;
+	while (f && n < max && fgets(line, sizeof line, f)) {
+		line[strcspn(line, "\n")] = 0;
+		if (line[0] == '/' && (out[n] = strdup(line)))
+			n++;
+	}
+	if (f)
+		fclose(f);
+	return n;
+}
+
+void folder_history_note(const char *path)
+{
+	if (path[0] != '/' || strchr(path, '\n'))
+		return;
+	char *h[FOLDER_HISTORY_MAX];
+	int n = folder_history(h, FOLDER_HISTORY_MAX);
+	if (n && !strcmp(h[0], path)) {   /* (first already: nothing to write) */
+		for (int i = 0; i < n; i++)
+			free(h[i]);
+		return;
+	}
+	char p[4096], tmp[4200];
+	history_path(p, sizeof p);
+	for (char *c = p + 1; *c; c++)   /* (its folders made as needed) */
+		if (*c == '/') {
+			*c = 0;
+			mkdir(p, 0755);
+			*c = '/';
+		}
+	snprintf(tmp, sizeof tmp, "%s.%d", p, (int)getpid());
+	FILE *f = fopen(tmp, "w");
+	if (f) {
+		int k = 1;
+		fprintf(f, "%s\n", path);
+		for (int i = 0; i < n && k < FOLDER_HISTORY_MAX; i++)
+			if (strcmp(h[i], path))
+				fprintf(f, "%s\n", h[i]), k++;
+		if (fclose(f) == 0)
+			rename(tmp, p);
+		else
+			unlink(tmp);
+	}
+	for (int i = 0; i < n; i++)
+		free(h[i]);
+}

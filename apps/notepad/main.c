@@ -492,6 +492,9 @@ static void saved_as(const char *path, int type)
 		char old[sizeof d->path];
 		snprintf(old, sizeof old, "%s", d->path);
 		snprintf(d->path, sizeof d->path, "%s", path);
+		int enc = file_dialog_choice();   /* (the Encoding chosen under the type) */
+		if (enc >= 0 && enc < 5)
+			d->enc = enc;
 		ok = write_doc(d) == 0;
 		if (!ok)
 			snprintf(d->path, sizeof d->path, "%s", old);
@@ -521,6 +524,10 @@ static void save_as(Win *w, Doc *d, void (*cb)(int ok))
 		snprintf(dir, sizeof dir, "%s", d->path);
 	const char *types[2] = {_(save_types[0]), _(save_types[1])};
 	int type = *d->path && !strstr(name, ".txt") ? 1 : 0;
+	const char *encs[5];
+	for (int i = 0; i < 5; i++)
+		encs[i] = enc_name(i);
+	file_dialog_set_choice(_("Encoding:"), encs, 5, d->enc);
 	file_save_as(w->uw, dir, name, types, save_exts, 2, type, saved_as);
 }
 

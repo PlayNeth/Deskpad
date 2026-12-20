@@ -12,6 +12,8 @@
  * the folders gone to lately, newest first (kept in ~/.local/share/deskpad/explorer-history). */
 #define _GNU_SOURCE
 #include "explorer.h"
+#include "recent.h"
+#include "toolband.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -27,8 +29,8 @@
 #define ROW 22
 #define INDENT 14
 #define GAP 8        /* (before each root but the first: Quick access, Home, My Computer... stand apart) */
-#define TAB_H 24     /* Folders | History */
-#define MAX_HIST 40
+#define TAB_H TREE_TAB_H   /* Folders | History */
+#define MAX_HIST FOLDER_HISTORY_MAX
 
 typedef struct Node {
 	char *path, *name;
@@ -243,59 +245,6 @@ static double disk_used(Node *n)
 	return n->used;
 }
 
-static void arrow(Drawable d, int x, int cy, int open, RGB c)
-{
-	if (open)   /* (pointing down) */
-		for (int k = 0; k < 5; k++)
-			line(d, x + k, cy - 2 + k, x + 8 - k, cy - 2 + k, c);
-	else        /* (pointing right) */
-		for (int k = 0; k < 5; k++)
-			line(d, x + 2 + k, cy - 4 + k, x + 2 + k, cy + 4 - k, c);
-}
-
-static RGB faded(RGB c, RGB bg)   /* (a third of the way from the background to c) */
-{
-	return (RGB){(unsigned char)(bg.r + (c.r - bg.r) * 35 / 100), (unsigned char)(bg.g + (c.g - bg.g) * 35 / 100),
-	             (unsigned char)(bg.b + (c.b - bg.b) * 35 / 100)};
-}
-
-static void draw_tabs(Widget *wd, Surface *s)
-{
-	Pixmap pm = s->pm;
-	fill(pm, wd->x + 2, wd->y + 2, wd->w - 4, TAB_H - 2, C_FACE);
-	BFont *f = ui_font(0), *b = ui_font(1);
-	const char *names[] = {_("Folders"), _("History")};
-	int x = wd->x + 5;
-	for (int k = 0; k < 2; k++) {
-		int on = k == tab, w = font_width(on ? b : f, names[k], -1) + 20, y = wd->y + (on ? 4 : 6), h = wd->y + TAB_H - y;
-		if (on)
-			fill(pm, x, y, w, h + 1, C_WINDOW);
-		line(pm, x, y, x + w - 2, y, C_HILIGHT);
-		line(pm, x, y, x, y + h, C_HILIGHT);
-		line(pm, x + w - 1, y + 1, x + w - 1, y + h, on ? C_DKSHADOW : C_SHADOW);
-		font_draw(on ? b : f, s, x + 10, y + (h - font_height(f)) / 2 + font_ascent(f) + 1,
-		          on ? C_TEXT : (RGB){0x40, 0x40, 0x40}, names[k], -1);
-		x += w - 1;
-	}
-	line(pm, x, wd->y + TAB_H, wd->x + wd->w - 3, wd->y + TAB_H, C_WINDOW);
-}
-
-static int tab_at(Widget *wd, int x, int y)
-{
-	if (y - wd->y >= TAB_H + 1 || y - wd->y < 2)
-		return -1;
-	BFont *f = ui_font(0), *b = ui_font(1);
-	const char *names[] = {_("Folders"), _("History")};
-	int tx = wd->x + 5;
-	for (int k = 0; k < 2; k++) {
-		int w = font_width(k == tab ? b : f, names[k], -1) + 20;
-		if (x >= tx && x < tx + w)
-			return k;
-		tx += w - 1;
-	}
-	return -1;
-}
-
 static void draw_history(Widget *wd, Surface *s)
 {
 	BFont *f = ui_font(0);
@@ -306,10 +255,8 @@ static void draw_history(Widget *wd, Surface *s)
 	}
 	for (int i = hist_first; i < nhist && y + ROW <= wd->y + wd->h - 2; i++, y += ROW) {
 		const char *b = strrchr(hist[i], '/'), *name = b && b[1] ? b + 1 : hist[i];
-		if (i == hist_hover) {
-			XSetForeground(draw_display(), draw_gc(), pixel((RGB){0xa6, 0xca, 0xf0}));
-			XDrawRectangle(draw_display(), s->pm, draw_gc(), wd->x + 3, y, (unsigned)(wd->w - 7), ROW - 1);
-		}
+		if (i == hist_hover)
+			nav_hover(s->pm, wd->x + 3, y, wd->w - 6, ROW);
 		Picture p = icons_lookup("folder", 16);
 		if (p)
 			icons_draw(s, p, wd->x + 8, y + (ROW - 16) / 2, 16);
@@ -333,7 +280,7 @@ static void draw_tree(Widget *wd, Surface *s)
 {
 	Pixmap pm = s->pm;
 	fill(pm, wd->x, wd->y, wd->w, wd->h, C_WINDOW);
-	draw_tabs(wd, s);
+	nav_tabs(s, wd->x + 2, wd->y + 2, wd->w - 4, tab);
 	if (tab == 1) {
 		draw_history(wd, s);
 		bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);
@@ -354,12 +301,10 @@ static void draw_tree(Widget *wd, Surface *s)
 		int sel = n == chosen || n == lit;
 		if (sel)
 			fill(pm, wd->x + 2, y, row_right - wd->x - 2, ROW, C_SELECT);
-		else if (i == hover) {
-			XSetForeground(draw_display(), draw_gc(), pixel((RGB){0xa6, 0xca, 0xf0}));
-			XDrawRectangle(draw_display(), pm, draw_gc(), wd->x + 3, y, (unsigned)(row_right - wd->x - 4), ROW - 1);
-		}
+		else if (i == hover)
+			nav_hover(pm, wd->x + 3, y, row_right - wd->x - 3, ROW);
 		if ((n->kids_unknown || n->nkids) && n != &roots[R_TRASH] && !n->pin)
-			arrow(pm, ax, cy, n->open, sel ? C_SELTEXT : arrow_c);
+			nav_arrow(pm, ax, cy, n->open, sel ? C_SELTEXT : arrow_c);
 		const char *iname = n->icon ? n->icon : n == chosen ? "folder-open" : "folder";
 		Picture p = icons_lookup(iname, 16);
 		if (!p && n->icon)
@@ -370,15 +315,7 @@ static void draw_tree(Widget *wd, Surface *s)
 			file_glyph(K_FOLDER, pm, ix, cy - 8, 16);
 		int right = row_right;
 		if (n->pin && right - 12 > ix + 40) {   /* (a pin, as Windows 10 marks them: faint until it's chosen) */
-			RGB pc = sel ? C_SELTEXT : faded(C_TEXT, C_WINDOW);
-			int px = right - 12, py = cy - 6;
-			line(pm, px + 1, py, px + 6, py, pc);
-			line(pm, px + 2, py, px + 2, py + 4, pc);
-			line(pm, px + 5, py, px + 5, py + 4, pc);
-			line(pm, px, py + 6, px + 7, py + 6, pc);
-			line(pm, px + 1, py + 5, px + 6, py + 5, pc);
-			line(pm, px + 3, py + 7, px + 3, py + 11, pc);
-			line(pm, px + 4, py + 7, px + 4, py + 11, pc);
+			nav_pin(pm, right - 12, cy - 6, sel, sel ? C_SELTEXT : C_TEXT);
 			right -= 16;
 		}
 		BFont *nf = dep ? f : bf;
@@ -390,14 +327,8 @@ static void draw_tree(Widget *wd, Surface *s)
 		if (used >= 0)
 			base = y + 2 + font_ascent(nf);
 		font_draw_fit(nf, s, tx, base, room, sel ? C_SELTEXT : C_TEXT, n->name);
-		if (used >= 0) {   /* (how full it is, under its name) */
-			int bw = room < 120 ? room : 120, by = y + ROW - 7;
-			fill(pm, tx, by, bw, 5, (RGB){0xe6, 0xe3, 0xdc});
-			fill(pm, tx + 1, by + 1, (int)(used * (bw - 2) + 0.5), 3,
-			     used > 0.9 ? (RGB){0xb8, 0x32, 0x2a} : (RGB){0x3a, 0x6e, 0xa5});
-			XSetForeground(draw_display(), draw_gc(), pixel(sel ? C_SELTEXT : (RGB){0xa0, 0xa0, 0xa0}));
-			XDrawRectangle(draw_display(), pm, draw_gc(), tx, by, (unsigned)bw - 1, 4);
-		}
+		if (used >= 0)   /* (how full it is, under its name) */
+			nav_usage(pm, tx, y + ROW - 7, room < 120 ? room : 120, used, sel);
 	}
 	draw_unclip(s);
 	if (need_bar)
@@ -463,7 +394,7 @@ static int history_event(Widget *wd, XEvent *e)
 static int tree_event(Widget *wd, XEvent *e)
 {
 	if (e->type == ButtonPress && e->xbutton.button == Button1) {
-		int t = tab_at(wd, e->xbutton.x, e->xbutton.y);
+		int t = e->xbutton.y - wd->y >= 2 && e->xbutton.y - wd->y < 2 + TAB_H ? nav_tab_at(wd->x + 2, e->xbutton.x, tab) : -1;
 		if (t >= 0) {
 			if (t != tab) {
 				tab = t;
@@ -546,69 +477,18 @@ static int tree_event(Widget *wd, XEvent *e)
 
 /* ---------- History ---------- */
 
-static void hist_path(char *out, size_t n)
-{
-	const char *d = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
-	if (d && *d)
-		snprintf(out, n, "%s/deskpad/explorer-history", d);
-	else
-		snprintf(out, n, "%s/.local/share/deskpad/explorer-history", home ? home : ".");
-}
-
 static void hist_load(void)
 {
-	char p[4200];
-	hist_path(p, sizeof p);
-	int n;
-	char **lines = read_lines(p, &n);
 	for (int i = 0; i < nhist; i++)
 		free(hist[i]);
-	nhist = 0;
-	for (int i = 0; i < n && nhist < MAX_HIST; i++)
-		if (lines[i][0] == '/')
-			hist[nhist++] = strdup(lines[i]);
-	free_lines(lines, n);
+	nhist = folder_history(hist, MAX_HIST);
 }
 
 /* gone to: first in History (kept for next time, other windows' visits taken in too) */
 void tree_visited(const char *path)
 {
-	if (path[0] != '/' || strchr(path, '\n'))
-		return;
+	folder_history_note(path);
 	hist_load();
-	int at = nhist;
-	for (int i = 0; i < nhist; i++)
-		if (!strcmp(hist[i], path))
-			at = i;
-	char *mine = at < nhist ? hist[at] : strdup(path);
-	if (!mine)
-		return;
-	if (at == nhist && nhist == MAX_HIST)
-		free(hist[--nhist]), at = nhist;
-	memmove(hist + 1, hist, (size_t)(at < nhist ? at : nhist) * sizeof *hist);
-	hist[0] = mine;
-	if (at == nhist)
-		nhist++;
-	char p[4200], tmp[4300];
-	hist_path(p, sizeof p);
-	snprintf(tmp, sizeof tmp, "%s.%d", p, (int)getpid());
-	char dir[4200];
-	snprintf(dir, sizeof dir, "%s", p);
-	for (char *c = dir + 1; *c; c++)   /* (its folders made as needed) */
-		if (*c == '/') {
-			*c = 0;
-			mkdir(dir, 0755);
-			*c = '/';
-		}
-	FILE *f = fopen(tmp, "w");
-	if (f) {
-		for (int i = 0; i < nhist; i++)
-			fprintf(f, "%s\n", hist[i]);
-		if (fclose(f) == 0)
-			rename(tmp, p);
-		else
-			unlink(tmp);
-	}
 	if (tw && tab == 1)
 		ui_damage(tw);
 }

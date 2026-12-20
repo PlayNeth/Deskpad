@@ -1,9 +1,11 @@
-/* Open, Save As, and Browse for Folder: a full Windows 2000-style file dialog shared by Deskpad's programs
- * and the XDG Desktop Portal. Features a Places Bar (Desktop, My Documents, Home, Downloads, Pictures, Music,
- * My Computer), navigation history (Back/Forward/Up), New Folder with inline rename, Refresh, View switcher
- * (Large Icons, Small Icons, List, Details with sortable Name/Size/Type/Date columns), Show Hidden Files,
- * right-click context menu (Open, New Folder, Rename, Delete to Trash), keyboard shortcuts, and resizable layout. */
+/* Open, Save As, and Browse for Folder: the file dialog shared by Deskpad's programs and the XDG Desktop Portal,
+ * laid out as Explorer is: its toolbar band (Back, Forward, Up | New folder | Views), the address and a search box
+ * (through the folder's subfolders, or everywhere), the folder tree (Folders | History) beside the files, then the
+ * name (with names already there suggested as it's typed), the type, and Save or Open. Also: New Folder with inline
+ * rename, the views (Large Icons, Small Icons, List, Details with sortable columns), Show Hidden Files, a
+ * right-click menu (Open, New Folder, Rename, Delete to Trash), keyboard shortcuts, and a resizable layout. */
 #include "browse_internal.h"
+#include "toolband.h"
 #include "config.h"
 #include "i18n.h"
 
@@ -15,7 +17,9 @@
 #include <unistd.h>
 
 UiWindow *b_win;
-Widget *b_in_lbl, *b_path, *b_toolbar, *b_places, *b_list;
+Widget *b_in_lbl, *b_path, *b_toolbar, *b_tree, *b_list, *b_search, *b_sbar, *b_enc_lbl, *b_enc;
+int b_searching, b_search_all;
+char b_search_q[256];
 Widget *b_name_lbl, *b_name, *b_type_lbl, *b_type, *b_ok, *b_cancel, *b_rename, *b_ac;
 
 char b_dir[1024];
@@ -48,9 +52,9 @@ static UiWindow *b_owner;
 char b_hist[MAX_HIST][1024];
 int b_hist_n, b_hist_pos;
 
-/* places sidebar */
-Place b_places_list[MAX_PLACES];
-int b_nplaces, b_place_hover = -1, b_place_press = -1;
+/* the caller's own choice under the type (Notepad's Encoding): for the next dialog, and what was chosen in it */
+static char choice_label[64], choice_items[8][64];
+static int choice_n, choice_value;
 
 /* toolbar hover/press state */
 int b_tb_hover = -1, b_tb_press = -1;
@@ -146,96 +150,91 @@ static void browse_gone(UiWindow *uw)
 	b_ac_suppress = 0;
 	b_glob[0] = 0;
 	b_custom_title[0] = 0;
-	b_tb_hover = b_tb_press = b_place_hover = b_place_press = -1;
+	b_tb_hover = b_tb_press = -1;
+	if (b_enc)
+		choice_value = b_enc->value;
+	choice_n = 0;
+	b_searching = b_search_all = 0;
+	b_search_q[0] = 0;
+	b_list = b_search = b_sbar = b_enc = b_enc_lbl = NULL;
+	b_tree_free();
 	b_entries_free();
 }
-#define TB_TOTAL_W (TB_COUNT * TB_BTN_W + (TB_COUNT - 1) * TB_GAP + 6)
+
+void file_dialog_set_choice(const char *label, const char *const *items, int n, int value)
+{
+	snprintf(choice_label, sizeof choice_label, "%s", label ? label : "");
+	choice_n = n < 0 ? 0 : n > 8 ? 8 : n;
+	for (int i = 0; i < choice_n; i++)
+		snprintf(choice_items[i], sizeof choice_items[i], "%s", items[i]);
+	choice_value = value >= 0 && value < choice_n ? value : 0;
+}
+
+int file_dialog_choice(void)
+{
+	return b_enc ? b_enc->value : choice_value;
+}
 
 /* ---------- layout ---------- */
+
+#define SBAR_H 24   /* (the search's line over the results) */
 
 static void browse_layout(UiWindow *uw)
 {
 	b_ac_hide();
 	int W = uw->w, H = uw->h;
-	int in_w = ui_text_w(b_in_lbl->text, 0) + 6;
-	if (in_w < 58)
-		in_w = 58;
-	b_in_lbl->x = 10, b_in_lbl->y = 14, b_in_lbl->w = in_w, b_in_lbl->h = 16;
+	b_toolbar->x = 0, b_toolbar->y = 0, b_toolbar->w = W, b_toolbar->h = BAND_H;
 
-	int tb_w = TB_TOTAL_W;
-	b_toolbar->x = W - 10 - tb_w, b_toolbar->y = 10, b_toolbar->w = tb_w, b_toolbar->h = TB_BTN_H;
+	int ay = BAND_H + 4, in_w = ui_text_w(b_in_lbl->text, 0) + 8;
+	b_in_lbl->x = 8, b_in_lbl->y = ay + 3, b_in_lbl->w = in_w, b_in_lbl->h = 16;
+	int sw = W / 4 < 150 ? 150 : W / 4 > 230 ? 230 : W / 4;
+	b_search->x = W - 8 - sw, b_search->y = ay, b_search->w = sw, b_search->h = 21;
+	b_path->x = 8 + in_w, b_path->y = ay, b_path->w = b_search->x - 6 - b_path->x, b_path->h = 21;
 
-	b_path->x = 10 + in_w + 4;
-	b_path->y = 11;
-	b_path->w = b_toolbar->x - 8 - b_path->x;
-	if (b_path->w < 100)
-		b_path->w = 100;
-	b_path->h = 21;
+	int bottom_h = (b_type ? 60 : 32) + (b_enc ? 27 : 0) + 12, top = ay + 27;
+	int tree_w = W >= 560 ? 190 : 0;
+	b_tree->hidden = !tree_w;
+	b_tree->x = 8, b_tree->y = top, b_tree->w = tree_w - 2, b_tree->h = H - top - bottom_h;
+	int rx = 8 + tree_w, rw = W - rx - 8, sb = b_searching ? SBAR_H : 0;
+	b_sbar->hidden = !b_searching;
+	b_sbar->x = rx, b_sbar->y = top, b_sbar->w = rw, b_sbar->h = SBAR_H;
+	b_list->x = rx, b_list->y = top + sb, b_list->w = rw, b_list->h = H - top - bottom_h - sb;
 
-	int places_w = 96;
-	int bottom_h = b_type ? 76 : 46;
-	int top_y = 40;
-	b_places->x = 10;
-	b_places->y = top_y;
-	b_places->w = places_w;
-	b_places->h = H - top_y - 10;
+	/* the Name column takes what the others leave */
+	int other = 0;
+	for (int c = 1; c < b_list->ncols; c++)
+		other += b_list->col_w[c];
+	int name_w = rw - other - UI_SCROLL_W - 8;
+	b_list->col_w[0] = name_w < 120 ? 120 : name_w;
 
-	int rx = 10 + places_w + 8;
-	int rw = W - rx - 10;
-	b_list->x = rx;
-	b_list->y = top_y;
-	b_list->w = rw;
-	b_list->h = H - top_y - bottom_h - 6;
-
-	/* adjust Name column dynamically so Details view fills nicely */
-	int other_cols = 72 + 114 + 132 + UI_SCROLL_W + 8;
-	int name_w = rw - other_cols;
-	if (name_w < 140)
-		name_w = 140;
-	b_list->col_w[0] = name_w;
-
-	int bw = ui_text_w(b_ok->text, 0) + 22;
-	int cw = ui_text_w(b_cancel->text, 0) + 22;
-	if (cw > bw)
-		bw = cw;
-	if (bw < 80)
-		bw = 80;
-
-	int flw = ui_text_w(b_name_lbl->text, 0) + 8;
-	if (b_type_lbl) {
-		int tlw = ui_text_w(b_type_lbl->text, 0) + 8;
-		if (tlw > flw)
-			flw = tlw;
-		if (flw < 74)
-			flw = 74;
-	} else if (flw < 46)
-		flw = 46;
-
-	int row1_y = b_type ? H - 68 : H - 36;
-	int edit_x = rx + flw;
-	int edit_w = W - 10 - bw - 8 - edit_x;
-	if (edit_w < 100)
-		edit_w = 100;
-
-	b_name_lbl->x = rx, b_name_lbl->y = row1_y + 3, b_name_lbl->w = flw - 4, b_name_lbl->h = 16;
-	b_name->x = edit_x, b_name->y = row1_y, b_name->w = edit_w, b_name->h = 21;
-	b_ok->x = W - 10 - bw, b_ok->y = row1_y - 1, b_ok->w = bw, b_ok->h = 23;
-
+	int bw = ui_text_w(b_ok->text, 0) + 22, cw = ui_text_w(b_cancel->text, 0) + 22;
+	bw = cw > bw ? cw : bw;
+	bw = bw < 84 ? 84 : bw;
+	int flw = ui_text_w(b_name_lbl->text, 0) + 10;
+	if (b_type_lbl && ui_text_w(b_type_lbl->text, 0) + 10 > flw)
+		flw = ui_text_w(b_type_lbl->text, 0) + 10;
+	if (flw < 80)
+		flw = 80;
+	int lx = 14, ex = lx + flw, ew = W - 8 - bw - 8 - ex, y1 = H - bottom_h + 10;
+	b_name_lbl->x = lx, b_name_lbl->y = y1 + 3, b_name_lbl->w = flw - 4, b_name_lbl->h = 16;
+	b_name->x = ex, b_name->y = y1, b_name->w = ew, b_name->h = 21;
+	b_ok->x = W - 8 - bw, b_ok->y = y1 - 1, b_ok->w = bw, b_ok->h = 23;
 	if (b_type && b_type_lbl) {
-		int row2_y = H - 37;
-		b_type_lbl->x = rx, b_type_lbl->y = row2_y + 3, b_type_lbl->w = flw - 4, b_type_lbl->h = 16;
-		b_type->x = edit_x, b_type->y = row2_y, b_type->w = edit_w, b_type->h = 21;
-		b_cancel->x = W - 10 - bw, b_cancel->y = row2_y - 1, b_cancel->w = bw, b_cancel->h = 23;
-	} else {
-		/* Folder mode: single bottom row with Cancel left of OK */
-		b_name->w = W - 10 - bw * 2 - 14 - edit_x;
+		int y2 = y1 + 28;
+		b_type_lbl->x = lx, b_type_lbl->y = y2 + 3, b_type_lbl->w = flw - 4, b_type_lbl->h = 16;
+		b_type->x = ex, b_type->y = y2, b_type->w = ew, b_type->h = 21;
+		b_cancel->x = W - 8 - bw, b_cancel->y = y2 - 1, b_cancel->w = bw, b_cancel->h = 23;
+		if (b_enc && b_enc_lbl) {   /* (under the type, its label beside it, as Notepad's Save As had it) */
+			int y3 = y2 + 27, elw = ui_text_w(b_enc_lbl->text, 0) + 8;
+			b_enc_lbl->x = ex, b_enc_lbl->y = y3 + 3, b_enc_lbl->w = elw, b_enc_lbl->h = 16;
+			b_enc->x = ex + elw, b_enc->y = y3, b_enc->w = ew - elw < 160 ? ew - elw : 160, b_enc->h = 21;
+		}
+	} else {   /* (Browse for Folder: Cancel beside OK) */
+		b_name->w = W - 8 - bw * 2 - 14 - ex;
 		if (b_name->w < 80)
 			b_name->w = 80;
-		b_ok->x = W - 10 - bw * 2 - 6;
-		b_cancel->x = W - 10 - bw;
-		b_cancel->y = row1_y - 1;
-		b_cancel->w = bw;
-		b_cancel->h = 23;
+		b_ok->x = W - 8 - bw * 2 - 6;
+		b_cancel->x = W - 8 - bw, b_cancel->y = y1 - 1, b_cancel->w = bw, b_cancel->h = 23;
 	}
 }
 
@@ -310,46 +309,54 @@ static void start_dir(const char *start)
 static UiWindow *create_dialog(UiWindow *owner, const char *def_title, int save, int folder)
 {
 	const char *title = *b_custom_title ? b_custom_title : def_title;
-	int W = 660, H = 450;
+	int W = 760, H = 520;
 	UiWindow *uw = ui_window(title, W, H, 0);
 	b_custom_title[0] = 0;
 	if (!uw)
 		return NULL;
-	XSizeHints sh = {.flags = PMinSize, .min_width = 500, .min_height = 350};
+	XSizeHints sh = {.flags = PMinSize, .min_width = 520, .min_height = 380};
 	XSetWMNormalHints(ui_display(), uw->xwin, &sh);
 
 	prefs_load();
-	b_init_places();
 	b_hist_n = b_hist_pos = 0;
 	b_sort_col = 0, b_sort_desc = 0;
 	b_glob[0] = 0;
 	b_rename_idx = -1;
-	b_tb_hover = b_tb_press = b_place_hover = b_place_press = -1;
+	b_tb_hover = b_tb_press = -1;
+	b_searching = b_search_all = 0;
+	b_search_q[0] = 0;
 	b_save = save, b_folder = folder, b_owner = owner;
 
 	uw->on_destroy = browse_gone;
 	uw->on_resize = browse_layout;
 	uw->on_key = b_on_key;
 
-	b_in_lbl = ui_add(uw, UI_LABEL, 0, 0, 60, 16, save ? _("Save in:") : _("Look in:"));
-	b_path = ui_add(uw, UI_EDIT, 0, 0, 200, 21, "");
-	b_path->on_activate = b_path_entered;
-
-	b_toolbar = ui_add(uw, UI_CUSTOM, 0, 0, TB_TOTAL_W, TB_BTN_H, "");
+	b_toolbar = ui_add(uw, UI_CUSTOM, 0, 0, W, BAND_H, "");
 	b_toolbar->draw = b_draw_toolbar;
 	b_toolbar->event = b_tb_event;
 
-	b_places = ui_add(uw, UI_CUSTOM, 0, 0, 90, 300, "");
-	b_places->draw = b_draw_places;
-	b_places->event = b_places_event;
+	b_in_lbl = ui_add(uw, UI_LABEL, 0, 0, 60, 16, _("Address"));
+	b_path = ui_add(uw, UI_EDIT, 0, 0, 200, 21, "");
+	b_path->on_activate = b_path_entered;
+	b_path->lead = 20;
+	snprintf(b_path->icon_name, sizeof b_path->icon_name, "folder");
+	b_search = ui_add(uw, UI_EDIT, 0, 0, 200, 21, "");
+	b_search->lead = 18;
+	snprintf(b_search->icon_name, sizeof b_search->icon_name, "system-search");
+	b_search->on_change = b_search_typed;
+	b_search->on_activate = b_search_enter;
+	b_search->on_escape = b_search_escape;
+
+	b_tree = b_tree_create(uw);
+	b_sbar = ui_add(uw, UI_CUSTOM, 0, 0, 200, 24, "");
+	b_sbar->draw = b_draw_sbar;
+	b_sbar->event = b_sbar_event;
+	b_sbar->hidden = 1;
 
 	b_list = ui_add(uw, UI_LIST, 0, 0, 400, 300, "");
 	b_list->view = b_view;
 	b_list->full_row = 1;
-	const char *const cols[] = {_("Name"), _("Size"), _("Type"), _("Date Modified")};
-	const int widths[] = {210, 72, 114, 132};
-	const int right[] = {0, 1, 0, 0};
-	ui_list_columns(b_list, cols, widths, right, 4);
+	b_set_columns(0);
 	b_list->on_activate = b_open_item;
 	b_list->on_change = b_item_chosen;
 	b_list->on_header = b_header_clicked;
@@ -372,6 +379,16 @@ static UiWindow *create_dialog(UiWindow *owner, const char *def_title, int save,
 	} else {
 		b_type_lbl = NULL;
 		b_type = NULL;
+	}
+	b_enc_lbl = b_enc = NULL;
+	if (save && choice_n) {   /* (the caller's choice: Notepad's Encoding) */
+		b_enc_lbl = ui_add(uw, UI_LABEL, 0, 0, 80, 16, choice_label);
+		b_enc = ui_add(uw, UI_COMBO, 0, 0, 160, 21, "");
+		const char *items[8];
+		for (int i = 0; i < choice_n; i++)
+			items[i] = choice_items[i];
+		ui_set_items(b_enc, items, choice_n);
+		b_enc->value = choice_value;
 	}
 
 	b_cancel = ui_add(uw, UI_BUTTON, 0, 0, 80, 23, _("Cancel"));

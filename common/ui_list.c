@@ -330,6 +330,13 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 	/* the small-icon views: icon, then the name (Details: then the other columns) */
 	int ch = L->cell_h, name_w = wd->view == UI_VIEW_DETAILS && wd->ncols ? wd->col_w[0] : L->cell_w;
 	int ox = x;   /* (a tree's indent and box, a check box, first, when it has them) */
+	if (wd->tint && wd->tint[i]) {   /* (the whole row, under the rest) */
+		int rw = name_w;
+		if (wd->view == UI_VIEW_DETAILS)
+			for (int c = 1; c < wd->ncols; c++)
+				rw += wd->col_w[c];
+		fill(pm, x, y, rw, ch, (RGB){0xff, 0xf8, 0xdc});
+	}
 	if (wd->levels) {
 		x += wd->levels[i] * INDENT, name_w -= wd->levels[i] * INDENT;
 	}

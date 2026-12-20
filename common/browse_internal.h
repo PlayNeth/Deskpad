@@ -8,16 +8,11 @@
 #include <time.h>
 
 #define COMPUTER_DIR "::computer"
-#define MAX_PLACES 8
 #define MAX_HIST 64
 #define MAX_EXTS 32
 /* filename autocomplete popup (Save As / Open) */
 #define AC_MAX 8
-/* ---------- Top Toolbar (Back, Forward, Up, New Folder, Refresh, View) ---------- */
-
-#define TB_BTN_W 24
-#define TB_BTN_H 23
-#define TB_GAP 2
+#define MAX_RESULTS 500   /* (a search's, at most) */
 
 typedef struct {
 	char *name;
@@ -31,11 +26,6 @@ typedef struct {
 	char type_desc[64];
 } BrowseEntry;
 
-typedef struct {
-	char label[64];
-	char path[1024];
-	const char *icon;
-} Place;
 
 enum {
 	BM_OPEN = 1,
@@ -54,10 +44,13 @@ enum {
 	BM_SORT_DATE,
 };
 
-enum { TB_BACK, TB_FWD, TB_UP, TB_NEWDIR, TB_REFRESH, TB_VIEW, TB_COUNT };
+/* the toolbar band (Explorer's): Back, Forward, Up | New folder | Views */
+enum { TB_BACK, TB_FWD, TB_UP, TB_SEP1, TB_NEWDIR, TB_SEP2, TB_VIEW, TB_COUNT };
 
 extern UiWindow *b_win;
-extern Widget *b_in_lbl, *b_path, *b_toolbar, *b_places, *b_list;
+extern Widget *b_in_lbl, *b_path, *b_toolbar, *b_tree, *b_list, *b_search, *b_sbar, *b_enc_lbl, *b_enc;
+extern int b_searching, b_search_all;   /* (the list shows a search's results: in b_dir's folders, or everywhere) */
+extern char b_search_q[256];
 extern Widget *b_name_lbl, *b_name, *b_type_lbl, *b_type, *b_ok, *b_cancel, *b_rename, *b_ac;
 extern char b_dir[1024];
 extern BrowseEntry *b_ents;
@@ -78,8 +71,6 @@ extern void (*b_picked)(const char *path);
 extern void (*b_saved)(const char *path, int type);
 extern char b_hist[MAX_HIST][1024];
 extern int b_hist_n, b_hist_pos;
-extern Place b_places_list[MAX_PLACES];
-extern int b_nplaces, b_place_hover, b_place_press;
 extern int b_tb_hover, b_tb_press;
 extern int b_rename_idx;
 extern char b_del_path[2048];
@@ -105,6 +96,15 @@ void b_draw_ac(Widget *w, Surface *s);
 int b_ac_event(Widget *w, XEvent *e);
 void b_browse_fill(const char *select_name);
 void b_navigate_to(const char *dir, int record);
+int b_is_real_fs(const char *fstype, const char *mnt);
+void b_unescape_mount(const char *in, char *out, size_t n);
+void b_search_typed(Widget *w);
+void b_search_enter(Widget *w);
+void b_search_escape(Widget *w);
+void b_search_end(void);
+void b_draw_sbar(Widget *w, Surface *s);
+void b_set_columns(int search);   /* (Details: a folder's, or a search's with its Folder) */
+int b_sbar_event(Widget *w, XEvent *e);
 void b_go_back(void);
 void b_go_forward(void);
 void b_go_up(void);
@@ -117,11 +117,14 @@ int b_cmp_entry(const void *pa, const void *pb);
 void b_expand_tilde(const char *in, char *out, size_t n);
 void b_norm_path(char *p);
 void b_remember_dir(const char *file);   /* (a file was picked or saved: the program's dialogs open in its folder next time) */
-void b_init_places(void);
-void b_draw_places(Widget *wd, Surface *s);
-int b_places_event(Widget *wd, XEvent *e);
+int b_tb_width(void);
 void b_draw_toolbar(Widget *wd, Surface *s);
 int b_tb_event(Widget *wd, XEvent *e);
+
+/* browse_tree.c */
+Widget *b_tree_create(UiWindow *uw);
+void b_tree_show(const char *dir);
+void b_tree_free(void);
 
 /* browse_ops.c */
 void b_end_rename(int commit);

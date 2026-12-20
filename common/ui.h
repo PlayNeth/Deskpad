@@ -80,6 +80,8 @@ struct Widget {
 	int resizing, resize_x;    /* (a heading's edge being dragged: its column + 1) */
 	int cell_w_cache;          /* (List view: the column width the names need; 0 = work it out again) */
 	char *dim;                 /* list: items drawn ghosted (cut, waiting to be pasted) */
+	const char *tint;          /* list, small-icon views: rows tinted pale yellow where tint[i] (the owner's, nitems
+	                              long: a file dialog's names that match what's typed) */
 	unsigned dim_gen;          /* (bumped by ui_list_dim: redraws) */
 	int band, band_x0, band_y0, band_x1, band_y1;   /* (a selection rectangle being dragged, in the content's
 	                                                   coordinates: unscrolled) */

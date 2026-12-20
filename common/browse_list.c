@@ -1,5 +1,5 @@
 /* The file dialog: a folder read into the list, My Computer's disks (mounted when opened), the names offered
- * while typing, and moving from folder to folder. */
+ * while typing (the ones they match tinted in the list), searching, and moving from folder to folder. */
 #define _GNU_SOURCE
 #include "browse_internal.h"
 #include "i18n.h"
@@ -16,7 +16,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define AC_ROW_H 18
+#define AC_ROW_H 32   /* (a suggestion: its name, then where it is, when, how big) */
 
 /* ---------- directory listing & Computer drives ---------- */
 
@@ -33,7 +33,7 @@ static int push_entry(BrowseEntry **arr, int *n, int *cap, const BrowseEntry *e)
 	return 1;
 }
 
-static int is_real_fs(const char *fstype, const char *mnt)
+int b_is_real_fs(const char *fstype, const char *mnt)
 {
 	static const char *const skip_fs[] = {
 	    "proc", "sysfs", "devtmpfs", "devpts", "tmpfs", "cgroup", "cgroup2", "pstore", "bpf",
@@ -53,7 +53,7 @@ static int is_real_fs(const char *fstype, const char *mnt)
 	return 0;
 }
 
-static void unescape_mount(const char *in, char *out, size_t n)
+void b_unescape_mount(const char *in, char *out, size_t n)
 {
 	size_t o = 0;
 	for (size_t i = 0; in[i] && o + 1 < n; i++) {
@@ -289,8 +289,8 @@ static void fill_computer(void)
 			if (sscanf(line, "%255s %1023s %127s", dev, mnt_raw, fs) != 3)
 				continue;
 			char mnt[1024];
-			unescape_mount(mnt_raw, mnt, sizeof mnt);
-			if (!strcmp(mnt, "/") || !is_real_fs(fs, mnt))
+			b_unescape_mount(mnt_raw, mnt, sizeof mnt);
+			if (!strcmp(mnt, "/") || !b_is_real_fs(fs, mnt))
 				continue;
 			int dup = 0;
 			for (int i = 0; i < b_n; i++)
@@ -366,24 +366,52 @@ void b_ac_set_name(const char *s)
 	b_ac_suppress = 0;
 }
 
+/* the rows matching the name typed: tinted (the list's tint, kept here) */
+static char *tint;
+static int tint_n;
+
+static void tint_clear(void)
+{
+	if (tint && b_list) {
+		memset(tint, 0, (size_t)tint_n);
+		ui_damage(b_list);
+	}
+}
+
+static void tint_alloc(int n)
+{
+	free(tint);
+	tint = calloc((size_t)(n > 0 ? n : 1), 1);
+	tint_n = tint ? n : 0;
+	if (b_list)
+		b_list->tint = tint;
+}
+
 static void ac_update(void)
 {
 	if (!b_ac || !b_name || b_ac_suppress || b_folder || !strcmp(b_dir, COMPUTER_DIR)) {
 		b_ac_hide();
 		return;
 	}
-	const char *typed = b_name->text;
-	size_t len = strlen(typed);
-	if (len == 0 || strchr(typed, '/') || strchr(typed, '*') || strchr(typed, '?')) {
+	const char *typed = b_name->text;   /* (what's before the caret: typing over a name, its extension stays after) */
+	size_t len = b_name->caret >= 0 && (size_t)b_name->caret < strlen(typed) ? (size_t)b_name->caret : strlen(typed);
+	if (len == 0 || strchr(typed, '/') || strchr(typed, '*') || strchr(typed, '?') || b_searching) {
+		tint_clear();
 		b_ac_hide();
 		return;
 	}
 	b_ac_n = 0;
-	for (int i = 0; i < b_n && b_ac_n < AC_MAX; i++) {
-		if (b_ents[i].name && strncasecmp(b_ents[i].name, typed, len) == 0)
+	for (int i = 0; i < b_n; i++) {
+		int hit = b_ents[i].name && strncasecmp(b_ents[i].name, typed, len) == 0;
+		if (tint && i < tint_n)
+			tint[i] = (char)hit;
+		if (hit && b_ac_n < AC_MAX)
 			b_ac_idx[b_ac_n++] = i;
 	}
+	ui_damage(b_list);
 	if (b_ac_n == 0 || (b_ac_n == 1 && !strcasecmp(b_ents[b_ac_idx[0]].name, typed))) {
+		if (!b_ac_n)
+			tint_clear();
 		b_ac_hide();
 		return;
 	}
@@ -429,20 +457,35 @@ void b_draw_ac(Widget *w, Surface *s)
 		return;
 	fill(s->pm, w->x, w->y, w->w, w->h, C_DKSHADOW);
 	fill(s->pm, w->x + 1, w->y + 1, w->w - 2, w->h - 2, C_WINDOW);
-	BFont *f = ui_font(0);
-	int ty = (AC_ROW_H - font_height(f)) / 2 + font_ascent(f);
+	BFont *f = ui_font(0), *b = ui_font(1);
+	size_t typed = b_name->caret >= 0 && (size_t)b_name->caret < strlen(b_name->text) ? (size_t)b_name->caret : strlen(b_name->text);
+	const char *sl = strrchr(b_dir, '/'), *folder = sl && sl[1] ? sl + 1 : b_dir;
 	for (int i = 0; i < b_ac_n; i++) {
 		int idx = b_ac_idx[i];
 		if (idx < 0 || idx >= b_n)
 			continue;
-		int ry = w->y + 1 + i * AC_ROW_H;
-		int sel = (i == b_ac_sel);
+		int ry = w->y + 1 + i * AC_ROW_H, sel = i == b_ac_sel;
+		RGB fg = sel ? C_SELTEXT : C_TEXT, dim = sel ? C_SELTEXT : (RGB){0x50, 0x50, 0x50};
 		if (sel)
 			fill(s->pm, w->x + 1, ry, w->w - 2, AC_ROW_H, C_SELECT);
-		Picture p = icons_lookup(b_ents[idx].icon, 16);
+		Picture p = icons_lookup(b_ents[idx].icon, 22);
+		if (!p)
+			p = icons_lookup(b_ents[idx].icon, 16);
 		if (p)
-			icons_draw(s, p, w->x + 4, ry + 1, 16);
-		font_draw_fit(f, s, w->x + 24, ry + ty, w->w - 28, sel ? C_SELTEXT : C_TEXT, b_ents[idx].name);
+			icons_draw(s, p, w->x + 6, ry + (AC_ROW_H - 22) / 2, 22);
+		/* the part typed in bold, then the rest; under it, where it is, when, how big */
+		const char *nm = b_ents[idx].name;
+		size_t hl = typed < strlen(nm) ? typed : strlen(nm);
+		int tx = w->x + 34, room = w->w - 40, base = ry + 3 + font_ascent(f);
+		int bw = font_width(b, nm, (int)hl);
+		font_draw(b, s, tx, base, fg, nm, (int)hl);
+		if (room - bw > 8)
+			font_draw_fit(f, s, tx + bw, base, room - bw, fg, nm + hl);
+		char info[512], when[64], size[32];
+		b_fmt_date(b_ents[idx].mtime, when, sizeof when);
+		b_fmt_size(b_ents[idx].size, size, sizeof size);
+		snprintf(info, sizeof info, *size ? "%s \u00b7 %s \u00b7 %s" : "%s \u00b7 %s", folder, when, size);
+		font_draw_fit(f, s, tx, base + font_height(f) + 1, room, dim, info);
 	}
 }
 
@@ -475,8 +518,14 @@ int b_ac_event(Widget *w, XEvent *e)
 	return 0;
 }
 
+static void search_run(void);
+
 void b_browse_fill(const char *select_name)
 {
+	if (b_searching) {   /* (a search's results: looked for again) */
+		search_run();
+		return;
+	}
 	b_ac_hide();
 	b_end_rename(0);
 	b_entries_free();
@@ -557,6 +606,7 @@ void b_browse_fill(const char *select_name)
 	b_list->view = b_view;
 	b_list->sort_col = b_sort_col;
 	b_list->sort_desc = b_sort_desc;
+	tint_alloc(b_n);
 
 	int sel = -1;
 	if (select_name && *select_name) {
@@ -572,7 +622,15 @@ void b_browse_fill(const char *select_name)
 	if (sel >= 0)
 		ui_list_show(b_list, sel);
 
-	ui_set_text(b_path, in_comp ? _("My Computer") : b_dir);
+	if (!b_searching) {
+		ui_set_text(b_path, in_comp ? _("My Computer") : b_dir);
+		snprintf(b_path->icon_name, sizeof b_path->icon_name, "%s", in_comp ? "computer" : "folder");
+		static char hint[300];   /* ("Search Documents", greyed in the empty box) */
+		const char *sl = strrchr(b_dir, '/');
+		snprintf(hint, sizeof hint, _("Search %s"), in_comp ? _("My Computer") : sl && sl[1] ? sl + 1 : b_dir);
+		b_search->hint = hint;
+		b_search->disabled = in_comp;
+	}
 	ui_redraw(b_win);
 }
 
@@ -607,7 +665,10 @@ void b_navigate_to(const char *dir, int record)
 	}
 	snprintf(b_dir, sizeof b_dir, "%s", target);
 	b_glob[0] = 0;
+	if (b_searching)
+		b_search_end();
 	b_browse_fill(NULL);
+	b_tree_show(b_dir);
 }
 
 void b_go_back(void)
@@ -638,4 +699,280 @@ void b_go_up(void)
 	else
 		snprintf(parent, sizeof parent, "/");
 	b_navigate_to(parent, 1);
+}
+
+/* ---------- the columns ---------- */
+
+void b_set_columns(int search)
+{
+	const char *const cols[] = {_("Name"), _("Size"), _("Type"), _("Date Modified"), _("Folder")};
+	const int widths[] = {210, 72, 114, 132}, swidths[] = {170, 70, 100, 110, 110}, right[] = {0, 1, 0, 0, 0};
+	ui_list_columns(b_list, cols, search ? swidths : widths, right, search ? 5 : 4);
+	if (b_win && b_win->on_resize)
+		b_win->on_resize(b_win);
+}
+
+/* ---------- searching: names with the words typed, in the folder and its folders (or everywhere) ---------- */
+
+static int wanted(const char *name, int is_dir)   /* (what the folder's list would show) */
+{
+	if (is_dir)
+		return 1;
+	if (b_folder)
+		return 0;
+	if (*b_glob)
+		return fnmatch(b_glob, name, FNM_CASEFOLD) == 0;
+	if (b_save)
+		return file_has_ext(name, b_exts);
+	if (b_has_open_exts && !b_open_all)
+		return file_has_ext(name, b_open_exts);
+	return 1;
+}
+
+static void search_run(void)
+{
+	b_ac_hide();
+	b_end_rename(0);
+	b_entries_free();
+	int cap = 0, dirs = 0;
+	char **queue = NULL;
+	int qn = 0, qcap = 0, qi = 0;
+	const char *home = getenv("HOME");
+	/* where to look: the folder; everywhere: home, then the disks mounted */
+	const char *starts[34];
+	int ns = 0;
+	char mounts[32][1024];
+	if (b_search_all) {
+		starts[ns++] = home && *home ? home : "/";
+		FILE *fp = fopen("/proc/mounts", "r");
+		char line[2048];
+		int nm = 0;
+		while (fp && nm < 32 && fgets(line, sizeof line, fp)) {
+			char dev[256], raw[1024], fs[128];
+			if (sscanf(line, "%255s %1023s %127s", dev, raw, fs) != 3)
+				continue;
+			b_unescape_mount(raw, mounts[nm], sizeof mounts[nm]);
+			if (strcmp(mounts[nm], "/") && strcmp(mounts[nm], "/home") && b_is_real_fs(fs, mounts[nm]))
+				starts[ns++] = mounts[nm++];
+		}
+		if (fp)
+			fclose(fp);
+	} else
+		starts[ns++] = b_dir;
+	for (int k = 0; k < ns; k++) {
+		if (qn == qcap) {
+			qcap = qcap ? qcap * 2 : 256;
+			char **nq = realloc(queue, (size_t)qcap * sizeof *nq);
+			if (!nq)
+				break;
+			queue = nq;
+		}
+		if ((queue[qn] = strdup(starts[k])))
+			qn++;
+	}
+	while (qi < qn && dirs < 4000 && b_n < MAX_RESULTS) {   /* (folder by folder, nearest first) */
+		char *dir = queue[qi++];
+		dirs++;
+		DIR *d = opendir(dir);
+		struct dirent *de;
+		while (d && (de = readdir(d)) && b_n < MAX_RESULTS) {
+			if (de->d_name[0] == '.' && (!b_hidden || !strcmp(de->d_name, ".") || !strcmp(de->d_name, "..")))
+				continue;
+			char p[2048];
+			struct stat st;
+			if (snprintf(p, sizeof p, "%s/%s", strcmp(dir, "/") ? dir : "", de->d_name) >= (int)sizeof p ||
+			    lstat(p, &st) != 0)
+				continue;
+			int is_dir = S_ISDIR(st.st_mode);
+			if (is_dir && qn < 20000) {   /* (its folders looked in after) */
+				if (qn == qcap) {
+					qcap *= 2;
+					char **nq = realloc(queue, (size_t)qcap * sizeof *nq);
+					if (nq)
+						queue = nq;
+				}
+				if (qn < qcap && (queue[qn] = strdup(p)))
+					qn++;
+			}
+			if (S_ISLNK(st.st_mode) && stat(p, &st) == 0)
+				is_dir = S_ISDIR(st.st_mode);
+			if (!strcasestr(de->d_name, b_search_q) || !wanted(de->d_name, is_dir))
+				continue;
+			BrowseEntry e = {0};
+			e.name = strdup(de->d_name);
+			e.path = strdup(p);
+			if (!e.name || !e.path) {
+				free(e.name), free(e.path);
+				continue;
+			}
+			e.dir = is_dir;
+			e.hidden = de->d_name[0] == '.';
+			e.size = is_dir ? -1 : st.st_size;
+			e.mtime = st.st_mtime;
+			b_describe_file(de->d_name, is_dir, st.st_mode, &e.icon, e.type_desc, sizeof e.type_desc);
+			if (!push_entry(&b_ents, &b_n, &cap, &e)) {
+				free(e.name), free(e.path);
+				break;
+			}
+		}
+		if (d)
+			closedir(d);
+	}
+	for (int i = 0; i < qn; i++)
+		free(queue[i]);
+	free(queue);
+
+	/* the rows: the folder each is in last, as "Documents › Projects" under the folder searched */
+	char **rows = malloc(sizeof *rows * (size_t)(b_n + 1));
+	const char **icons = malloc(sizeof *icons * (size_t)(b_n + 1));
+	size_t bl = strlen(b_dir);
+	for (int i = 0; rows && icons && i < b_n; i++) {
+		char ssz[32], sdt[64], where[1100], row[2048];
+		b_fmt_size(b_ents[i].size, ssz, sizeof ssz);
+		b_fmt_date(b_ents[i].mtime, sdt, sizeof sdt);
+		char dir[1024];
+		snprintf(dir, sizeof dir, "%s", b_ents[i].path);
+		char *sl = strrchr(dir, '/');
+		if (sl)
+			*(sl == dir ? sl + 1 : sl) = 0;
+		if (!b_search_all && !strncmp(dir, b_dir, bl) && (dir[bl] == '/' || !dir[bl])) {
+			const char *top = strrchr(b_dir, '/');
+			size_t o = (size_t)snprintf(where, sizeof where, "%s", top && top[1] ? top + 1 : b_dir);
+			for (const char *c = dir + bl; *c && o + 4 < sizeof where; c++)
+				if (*c == '/')
+					o += (size_t)snprintf(where + o, sizeof where - o, " \u203a ");
+				else
+					where[o++] = *c, where[o] = 0;
+		} else {   /* (everywhere: where it is, the home folder as ~) */
+			size_t hl = home ? strlen(home) : 0;
+			if (hl > 1 && !strncmp(dir, home, hl) && (dir[hl] == '/' || !dir[hl]))
+				snprintf(where, sizeof where, "~%s", dir + hl);
+			else
+				snprintf(where, sizeof where, "%s", dir);
+		}
+		snprintf(row, sizeof row, "%s\t%s\t%s\t%s\t%s", b_ents[i].name, ssz, b_ents[i].type_desc, sdt, where);
+		rows[i] = strdup(row);
+		icons[i] = b_ents[i].icon;
+	}
+	if (rows && icons) {
+		ui_set_items(b_list, (const char *const *)rows, b_n);
+		ui_set_item_icons(b_list, icons, b_n);
+		for (int i = 0; i < b_n; i++)
+			free(rows[i]);
+	}
+	free(rows);
+	free(icons);
+	tint_alloc(b_n);
+	b_list->value = -1;
+	b_list->scroll = b_list->hscroll = 0;
+	ui_redraw(b_win);
+}
+
+static void search_now(void *arg)
+{
+	(void)arg;
+	if (!b_win || !b_search)
+		return;
+	snprintf(b_search_q, sizeof b_search_q, "%.255s", b_search->text);
+	if (!*b_search_q) {
+		b_search_end();
+		b_browse_fill(NULL);
+		return;
+	}
+	if (!b_searching) {
+		b_searching = 1;
+		b_set_columns(1);
+	}
+	b_ac_hide();
+	search_run();
+}
+
+void b_search_typed(Widget *w)
+{
+	(void)w;
+	ui_timer_cancel(search_now, NULL);
+	ui_timer(350, search_now, NULL);   /* (once the typing stops a moment) */
+}
+
+void b_search_enter(Widget *w)
+{
+	(void)w;
+	ui_timer_cancel(search_now, NULL);
+	search_now(NULL);
+}
+
+void b_search_escape(Widget *w)
+{
+	(void)w;
+	ui_timer_cancel(search_now, NULL);
+	if (!b_searching && !*b_search->text)
+		return;
+	ui_set_text(b_search, "");
+	b_search_end();
+	b_browse_fill(NULL);
+	b_win->focus = b_list;
+}
+
+/* back to the folder (its list read again by the caller) */
+void b_search_end(void)
+{
+	ui_timer_cancel(search_now, NULL);
+	if (!b_searching)
+		return;
+	b_searching = b_search_all = 0;
+	b_search_q[0] = 0;
+	if (b_search)
+		ui_set_text(b_search, "");
+	b_set_columns(0);
+}
+
+/* the line over the results: how many, for what, where; and Search everywhere */
+static int everywhere_x(Widget *w, int *lw)
+{
+	const char *t = _("Search everywhere");
+	*lw = font_width(ui_font(0), t, -1);
+	return w->x + w->w - 10 - *lw;
+}
+
+void b_draw_sbar(Widget *w, Surface *s)
+{
+	fill(s->pm, w->x, w->y, w->w, w->h, (RGB){0xff, 0xf8, 0xdc});
+	line(s->pm, w->x, w->y + w->h - 1, w->x + w->w - 1, w->y + w->h - 1, (RGB){0xe0, 0xd6, 0xa8});
+	BFont *f = ui_font(0), *b = ui_font(1);
+	Picture p = icons_lookup("system-search", 16);
+	if (p)
+		icons_draw(s, p, w->x + 6, w->y + (w->h - 16) / 2, 16);
+	int base = w->y + (w->h - font_height(f)) / 2 + font_ascent(f), lw, lx = everywhere_x(w, &lw);
+	char head[128], tail[600];
+	const char *sl = strrchr(b_dir, '/');
+	snprintf(head, sizeof head, P_("%d result for", "%d results for", b_n), b_n);
+	if (b_search_all)
+		snprintf(tail, sizeof tail, "%s", _("everywhere"));
+	else
+		snprintf(tail, sizeof tail, _("in %s and its folders"), sl && sl[1] ? sl + 1 : b_dir);
+	int x = w->x + 28, room = (b_search_all ? w->x + w->w - 8 : lx - 12);
+	font_draw_fit(f, s, x, base, room - x, C_TEXT, head);
+	x += font_width(f, head, -1) + 4;
+	if (x < room) {
+		font_draw_fit(b, s, x, base, room - x, C_TEXT, b_search_q);
+		x += font_width(b, b_search_q, -1) + 4;
+	}
+	if (x < room)
+		font_draw_fit(f, s, x, base, room - x, C_TEXT, tail);
+	if (!b_search_all) {   /* (a link, as Windows 7's was) */
+		font_draw(f, s, lx, base, C_ACTIVE1, _("Search everywhere"), -1);
+		fill(s->pm, lx, base + 2, lw, 1, C_ACTIVE1);
+	}
+}
+
+int b_sbar_event(Widget *w, XEvent *e)
+{
+	if (e->type != ButtonPress || e->xbutton.button != Button1)
+		return e->type == ButtonRelease;
+	int lw, lx = everywhere_x(w, &lw);
+	if (!b_search_all && e->xbutton.x >= lx && e->xbutton.x < lx + lw) {
+		b_search_all = 1;
+		search_run();
+	}
+	return 1;
 }

@@ -12,4 +12,10 @@ int recent_list_for(const char *bin, Recent *out, int max);
    %u"): in the list, newest */
 void recent_note(const char *path, const char *app, const char *exec);
 
+/* the folders gone to lately (Explorer's, and the file dialogs': their History tabs), newest first, in
+   ~/.local/share/deskpad/explorer-history; out's strings are malloc'd (free each) */
+#define FOLDER_HISTORY_MAX 40
+int folder_history(char **out, int max);
+void folder_history_note(const char *path);   /* (gone to: first) */
+
 #endif

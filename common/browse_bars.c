@@ -1,5 +1,6 @@
-/* The file dialog: files' icons and descriptions, the Places Bar, and the toolbar. */
+/* The file dialog: files' icons and descriptions, and the toolbar band. */
 #include "browse_internal.h"
+#include "toolband.h"
 #include "config.h"
 #include "i18n.h"
 
@@ -173,178 +174,7 @@ void b_norm_path(char *p)
 		p[--n] = 0;
 }
 
-/* ---------- Places Bar ---------- */
-
-static void add_place(const char *label, const char *path, const char *icon)
-{
-	if (b_nplaces >= MAX_PLACES || !path || !*path)
-		return;
-	for (int i = 0; i < b_nplaces; i++)
-		if (!strcmp(b_places_list[i].path, path))
-			return;
-	if (strcmp(path, COMPUTER_DIR) != 0) {
-		struct stat st;
-		if (stat(path, &st) != 0 || !S_ISDIR(st.st_mode))
-			return;
-	}
-	Place *pl = &b_places_list[b_nplaces++];
-	snprintf(pl->label, sizeof pl->label, "%s", label);
-	snprintf(pl->path, sizeof pl->path, "%s", path);
-	pl->icon = icon;
-}
-
-void b_init_places(void)
-{
-	b_nplaces = 0;
-	const char *home = getenv("HOME");
-	char d[1024];
-	if (config_user_dir("DESKTOP", "Desktop", d, sizeof d))
-		add_place(_("Desktop"), d, "user-desktop");
-	if (config_user_dir("DOCUMENTS", "Documents", d, sizeof d))
-		add_place(_("My Documents"), d, "folder-documents");
-	if (home && *home)
-		add_place(_("Home"), home, "user-home");
-	if (config_user_dir("DOWNLOAD", "Downloads", d, sizeof d))
-		add_place(_("Downloads"), d, "folder-download");
-	if (config_user_dir("PICTURES", "Pictures", d, sizeof d))
-		add_place(_("Pictures"), d, "folder-pictures");
-	if (config_user_dir("MUSIC", "Music", d, sizeof d))
-		add_place(_("Music"), d, "folder-music");
-	add_place(_("My Computer"), COMPUTER_DIR, "computer");
-}
-
-static int places_item_h(const Widget *wd)
-{
-	if (b_nplaces <= 0)
-		return 54;
-	int h = (wd->h - 8) / b_nplaces;
-	if (h > 58)
-		h = 58;
-	if (h < 42)
-		h = 42;
-	return h;
-}
-
-static int wrap_place_label(BFont *f, const char *text, int maxw, char lines[2][64])
-{
-	if (font_width(f, text, -1) <= maxw) {
-		snprintf(lines[0], 64, "%.63s", text);
-		return 1;
-	}
-	int len = (int)strlen(text), fit = 0, last_space = -1;
-	for (int k = 1; k <= len; k++) {
-		if (((unsigned char)text[k] & 0xc0) == 0x80)
-			continue;
-		if (font_width(f, text, k) > maxw)
-			break;
-		fit = k;
-		if (text[k - 1] == ' ')
-			last_space = k - 1;
-	}
-	int split = last_space > 0 ? last_space : (fit > 0 ? fit : 1);
-	snprintf(lines[0], 64, "%.*s", split, text);
-	const char *rest = text + split;
-	while (*rest == ' ')
-		rest++;
-	snprintf(lines[1], 64, "%.63s", rest);
-	if (font_width(f, lines[1], -1) > maxw) {
-		int k = (int)strlen(lines[1]), ell = font_width(f, "...", 3);
-		while (k > 0 && font_width(f, lines[1], k) + ell > maxw)
-			k--;
-		while (k > 0 && ((unsigned char)lines[1][k] & 0xc0) == 0x80)
-			k--;
-		snprintf(lines[1] + k, 64 - (size_t)k, "...");
-	}
-	return *lines[1] ? 2 : 1;
-}
-
-void b_draw_places(Widget *wd, Surface *s)
-{
-	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_SHADOW);
-	bevel(s->pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);
-	BFont *f = ui_font(0);
-	int ih = places_item_h(wd);
-	int lh = font_height(f);
-	draw_clip(s, wd->x + 2, wd->y + 2, wd->w - 4, wd->h - 4);
-	for (int i = 0; i < b_nplaces; i++) {
-		int bx = wd->x + 4, by = wd->y + 4 + i * ih, bw = wd->w - 8, bh = ih - 2;
-		int active = !strcmp(b_dir, b_places_list[i].path);
-		int down = (i == b_place_press);
-		int hov = (i == b_place_hover);
-		if (active || down) {
-			if (active && !down)
-				dither(s->pm, bx, by, bw, bh);
-			bevel(s->pm, bx, by, bw, bh, BEVEL_THIN_IN);
-		} else if (hov) {
-			bevel(s->pm, bx, by, bw, bh, BEVEL_THIN_OUT);
-		}
-		int off = down ? 1 : 0;
-		char lines[2][64];
-		int nl = wrap_place_label(f, b_places_list[i].label, bw - 4, lines);
-		int isz = (nl == 1 && bh >= 52) ? 32 : 24;
-		int total_h = isz + 2 + nl * lh;
-		int iy = by + (bh - total_h) / 2 + off;
-		if (iy < by + 2 + off)
-			iy = by + 2 + off;
-		Picture p = icons_lookup(b_places_list[i].icon, isz);
-		int ix = bx + (bw - isz) / 2 + off;
-		if (p)
-			icons_draw(s, p, ix, iy, isz);
-		RGB fg = active && !down ? C_TEXT : C_HILIGHT;
-		for (int k = 0; k < nl; k++) {
-			int tw = font_width(f, lines[k], -1);
-			int tx = bx + (bw - tw) / 2 + off;
-			int ty = iy + isz + 2 + k * lh + font_ascent(f);
-			font_draw(f, s, tx, ty, fg, lines[k], -1);
-		}
-	}
-	draw_unclip(s);
-}
-
-static int places_hit(Widget *wd, int x, int y)
-{
-	if (x < wd->x + 4 || x >= wd->x + wd->w - 4 || y < wd->y + 4)
-		return -1;
-	int ih = places_item_h(wd);
-	int idx = (y - (wd->y + 4)) / ih;
-	return idx >= 0 && idx < b_nplaces ? idx : -1;
-}
-
-int b_places_event(Widget *wd, XEvent *e)
-{
-	if (e->type == MotionNotify) {
-		int h = places_hit(wd, e->xmotion.x, e->xmotion.y);
-		if (h != b_place_hover) {
-			b_place_hover = h;
-			ui_damage(wd);
-		}
-		return 1;
-	}
-	if (e->type == LeaveNotify) {
-		if (b_place_hover >= 0) {
-			b_place_hover = -1;
-			ui_damage(wd);
-		}
-		return 1;
-	}
-	if (e->type == ButtonPress && e->xbutton.button == Button1) {
-		b_place_press = places_hit(wd, e->xbutton.x, e->xbutton.y);
-		ui_damage(wd);
-		return 1;
-	}
-	if (e->type == ButtonRelease && e->xbutton.button == Button1) {
-		int h = places_hit(wd, e->xbutton.x, e->xbutton.y);
-		int p = b_place_press;
-		b_place_press = -1;
-		ui_damage(wd);
-		if (p >= 0 && p == h) {
-			b_end_rename(0);
-			b_navigate_to(b_places_list[p].path, 1);
-		}
-		return 1;
-	}
-	return 0;
-}
+/* ---------- the toolbar band ---------- */
 
 static int tb_disabled(int i)
 {
@@ -360,63 +190,62 @@ static int tb_disabled(int i)
 	return 0;
 }
 
-static int tb_btn_x(const Widget *wd, int i)
-{
-	return wd->x + i * (TB_BTN_W + TB_GAP);
-}
-
 static int tb_btn_w(int i)
 {
-	return i == TB_VIEW ? TB_BTN_W + 6 : TB_BTN_W;
+	if (i == TB_SEP1 || i == TB_SEP2)
+		return 12;
+	if (i == TB_BACK)
+		return 6 + 20 + 5 + font_width(ui_font(0), _("Back"), -1) + 7;
+	if (i == TB_NEWDIR)
+		return 6 + 20 + 5 + font_width(ui_font(0), _("New folder"), -1) + 7;
+	if (i == TB_VIEW)
+		return 6 + 20 + 4 + 7 + 6;
+	return 6 + 20 + 6;
+}
+
+static int tb_btn_x(const Widget *wd, int i)
+{
+	int x = wd->x + 6;
+	for (int k = 0; k < i; k++)
+		x += tb_btn_w(k);
+	return x;
+}
+
+int b_tb_width(void)
+{
+	return tb_btn_x(&(Widget){.x = 0}, TB_COUNT) + 6;
 }
 
 void b_draw_toolbar(Widget *wd, Surface *s)
 {
-	static const char *const icons[TB_COUNT] = {
-	    "go-previous", "go-next", "go-up", "folder-new", "view-refresh", "view-list-details",
-	};
-	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
-	Display *d = ui_display();
+	static const int which[TB_COUNT] = {BAND_BACK, BAND_FWD, BAND_UP, 0, BAND_NEWFOLDER, 0, BAND_VIEWS};
+	band_draw(s, wd->x, wd->y, wd->w, wd->h);
+	int by = wd->y + (wd->h - 1 - BAND_BTN_H) / 2;
+	BFont *f = ui_font(0);
 	for (int i = 0; i < TB_COUNT; i++) {
-		int bx = tb_btn_x(wd, i), bw = tb_btn_w(i), by = wd->y, bh = TB_BTN_H;
-		int dis = tb_disabled(i);
-		int down = !dis && i == b_tb_press;
-		int hov = !dis && i == b_tb_hover;
-		if (down)
-			bevel(s->pm, bx, by, bw, bh, BEVEL_THIN_IN);
-		else if (hov)
-			bevel(s->pm, bx, by, bw, bh, BEVEL_THIN_OUT);
-		int off = down ? 1 : 0;
-		Picture p = icons_lookup(icons[i], 16);
-		int ix = bx + (i == TB_VIEW ? 3 : (bw - 16) / 2) + off;
-		int iy = by + (bh - 16) / 2 + off;
-		if (p) {
-			if (dis) {
-				XRenderColor ga = {0x6000, 0x6000, 0x6000, 0x6000};
-				Picture mask = XRenderCreateSolidFill(d, &ga);
-				XRenderComposite(d, PictOpOver, p, mask, s->pic, 0, 0, 0, 0, ix, iy, 16, 16);
-				XRenderFreePicture(d, mask);
-			} else
-				icons_draw(s, p, ix, iy, 16);
+		int bx = tb_btn_x(wd, i), bw = tb_btn_w(i);
+		if (i == TB_SEP1 || i == TB_SEP2) {
+			band_sep(s->pm, bx + 5, by + 3, 22);
+			continue;
 		}
-		if (i == TB_VIEW) {   /* tiny dropdown triangle */
-			int ax = bx + bw - 9 + off, ay = by + bh / 2 - 1 + off;
-			XSetForeground(d, draw_gc(), pixel(dis ? C_GRAYTEXT : C_TEXT));
-			XDrawLine(d, s->pm, draw_gc(), ax, ay, ax + 4, ay);
-			XDrawLine(d, s->pm, draw_gc(), ax + 1, ay + 1, ax + 3, ay + 1);
-			XDrawPoint(d, s->pm, draw_gc(), ax + 2, ay + 2);
-		}
+		int on = !tb_disabled(i), down = on && i == b_tb_press && i == b_tb_hover;
+		if (down || (on && i == b_tb_hover))
+			band_button(s, bx, by, bw, BAND_BTN_H, down);
+		band_glyph(which[i], s->pm, bx + 6, by + 4, on);
+		if (i == TB_BACK || i == TB_NEWDIR)
+			font_draw(f, s, bx + 31, by + (BAND_BTN_H - font_height(f)) / 2 + font_ascent(f), on ? C_TEXT : band_text_off(),
+			          i == TB_BACK ? _("Back") : _("New folder"), -1);
 	}
 }
 
 static int tb_hit(const Widget *wd, int x, int y)
 {
-	if (y < wd->y || y >= wd->y + TB_BTN_H)
+	if (y < wd->y || y >= wd->y + wd->h)
 		return -1;
 	for (int i = 0; i < TB_COUNT; i++) {
 		int bx = tb_btn_x(wd, i), bw = tb_btn_w(i);
 		if (x >= bx && x < bx + bw)
-			return i;
+			return i == TB_SEP1 || i == TB_SEP2 ? -1 : i;
 	}
 	return -1;
 }
@@ -472,12 +301,10 @@ int b_tb_event(Widget *wd, XEvent *e)
 				b_go_up();
 			else if (p == TB_NEWDIR)
 				b_create_new_folder();
-			else if (p == TB_REFRESH)
-				b_browse_fill(NULL);
 			else if (p == TB_VIEW) {
 				int rx, ry;
 				ui_root_pos(wd, &rx, &ry);
-				open_view_menu(rx + tb_btn_x(wd, TB_VIEW) - wd->x, ry + TB_BTN_H);
+				open_view_menu(rx + tb_btn_x(wd, TB_VIEW) - wd->x, ry + wd->h - 3);
 			}
 		}
 		return 1;
