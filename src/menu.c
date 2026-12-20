@@ -3,8 +3,10 @@
  * pointer events arrive there and are matched against the levels by root position. */
 #include "deskpad.h"
 #include "effects.h"
+#include "image.h"
 
 #include <X11/keysym.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -18,6 +20,8 @@
 #define MAX_COL_W 260    /* longer names end in "..." */
 #define MAX_LEVELS 6
 #define OPEN_DELAY 300   /* ms the pointer rests on an item before its submenu opens (as in Windows) */
+#define FOOT_H 38        /* the Start menu's bottom row: the user's picture, Log Off, Shut Down */
+#define FACE 32          /* the picture's size */
 
 typedef struct {
 	Window win;
@@ -28,6 +32,9 @@ typedef struct {
 	int x, y, w, h;
 	int banner, item_h, col_w;
 	int *ix, *iy;        /* each item's place, menu-relative (columns when it's taller than the screen) */
+	int *iw, *ih;        /* and size */
+	int panel;           /* the Start menu in two columns: the search box over them, the user's row under */
+	int top_y, body_y, body_h, foot_y, split_x, inner_w;   /* (its lines' places) */
 	int parent;          /* the item in the level before that opened this one */
 	Fx fx;               /* (its fade, or unrolling, and its shadow: Display Properties > Effects) */
 } Level;
@@ -75,7 +82,7 @@ static int row_h(const Level *l, int i)
 static int item_at(const Level *l, int x, int y)
 {
 	for (int i = 0; i < l->n; i++)
-		if (x >= l->ix[i] && x < l->ix[i] + l->col_w && y >= l->iy[i] && y < l->iy[i] + row_h(l, i))
+		if (x >= l->ix[i] && x < l->ix[i] + l->iw[i] && y >= l->iy[i] && y < l->iy[i] + l->ih[i])
 			return i;
 	return -1;
 }
@@ -88,7 +95,7 @@ static int selectable(const MenuItem *it)
 /* on row i's X (x: within the menu) */
 static int on_close_at(const Level *l, int i, int x)
 {
-	return i >= 0 && l->items[i].close && selectable(&l->items[i]) && x >= l->ix[i] + l->col_w - ARROW_W;
+	return i >= 0 && l->items[i].close && selectable(&l->items[i]) && x >= l->ix[i] + l->iw[i] - ARROW_W;
 }
 
 /* the deepest level under a root position, or -1 */
@@ -132,20 +139,60 @@ void menu_draw_icon(const MenuItem *it, Drawable d, Surface *s, int x, int y)
 		icon_app(d, x, y);
 }
 
+/* the user's picture (~/.face), for the Start menu's bottom row: read once each time the menu opens */
+static Pixmap face_pm;
+static int face_ok;
+
+static void face_load(void)
+{
+	if (!face_pm)
+		face_pm = XCreatePixmap(dpy, root, FACE, FACE, (unsigned)DefaultDepth(dpy, screen));
+	face_ok = 0;
+	const char *home = getenv("HOME");
+	char path[1024];
+	Image img;
+	for (int k = 0; k < 2 && !face_ok; k++) {
+		snprintf(path, sizeof path, "%s/%s", home ? home : "", k ? ".face.icon" : ".face");
+		if (image_load(path, &img) == 0) {
+			draw_scratch_begin();
+			fill(face_pm, 0, 0, FACE, FACE, C_WINDOW);
+			draw_scratch_end();
+			image_draw(dpy, face_pm, &img, FIT_FILL, 0, 0, FACE, FACE);
+			free(img.px);
+			face_ok = 1;
+		}
+	}
+}
+
+static void draw_face(Level *l, int x, int y)
+{
+	Pixmap pm = l->buf.pm;
+	fill(pm, x, y, FACE + 4, FACE + 4, C_FACE);
+	bevel(pm, x, y, FACE + 4, FACE + 4, BEVEL_SUNKEN);
+	if (face_ok)
+		XCopyArea(dpy, face_pm, pm, draw_gc(), 0, 0, FACE, FACE, x + 2, y + 2);
+	else {
+		fill(pm, x + 2, y + 2, FACE, FACE, (RGB){166, 202, 240});
+		Picture p = icons_lookup("user-info", FACE);
+		if (p)
+			icons_draw(&l->buf, p, x + 2, y + 2, FACE);
+	}
+}
+
 /* one row, into the level's buffer (its background first: it may have been lit before) */
 static void draw_item(Level *l, int i)
 {
 	Pixmap pm = l->buf.pm;
 	const MenuItem *it = &l->items[i];
-	int x = l->ix[i], y = l->iy[i];
+	int x = l->ix[i], y = l->iy[i], cw = l->iw[i], rh = l->ih[i];
 	if (it->separator) {
-		line(pm, x + 1, y + 3, x + l->col_w - 2, y + 3, C_SHADOW);
-		line(pm, x + 1, y + 4, x + l->col_w - 2, y + 4, C_HILIGHT);
+		line(pm, x + 1, y + 3, x + cw - 2, y + 3, C_SHADOW);
+		line(pm, x + 1, y + 4, x + cw - 2, y + 4, C_HILIGHT);
 		return;
 	}
 	if (it->field) {   /* the search box: sunken, white, what's typed and the caret after it */
-		fill(pm, x, y, l->col_w, l->item_h, C_FACE);
-		int bx = x + 4, by = y + 2, bw = l->col_w - 8, bh = l->item_h - 4;
+		fill(pm, x, y, cw, rh, C_FACE);
+		int bx = x + 4, by = y + 2, bw = cw - 8, bh = rh - 4;
 		fill(pm, bx, by, bw, bh, C_WINDOW);
 		bevel(pm, bx, by, bw, bh, BEVEL_SUNKEN);
 		menu_draw_icon(it, pm, &l->buf, bx + 3, by + (bh - 16) / 2);
@@ -158,26 +205,35 @@ static void draw_item(Level *l, int i)
 				t++;
 			tw = font_width(font, t, -1);
 		}
+		if (!*t && it->hint)   /* (nothing typed: what it's for, in gray) */
+			font_draw_fit(font, &l->buf, tx + 2, baseline, room - 2, C_GRAYTEXT, it->hint);
 		font_draw(font, &l->buf, tx, baseline, C_TEXT, t, -1);
 		fill(pm, tx + tw + 1, by + 3, 1, bh - 6, C_TEXT);
 		return;
 	}
 	int hot = i == l->hover && !it->disabled;
-	fill(pm, x, y, l->col_w, l->item_h, hot ? C_SELECT : C_FACE);
-	menu_draw_icon(it, pm, &l->buf, x + 4, y + (l->item_h - 16) / 2);
+	fill(pm, x, y, cw, rh, hot ? C_SELECT : C_FACE);
+	int icon_x = x + 4, pad = ICON_PAD;
+	if (it->face) {   /* the user's picture, the name beside it */
+		draw_face(l, x + 2, y + (rh - FACE - 4) / 2);
+		icon_x = -1, pad = FACE + 4 + 8;
+	}
+	if (icon_x >= 0)
+		menu_draw_icon(it, pm, &l->buf, icon_x, y + (rh - 16) / 2);
 	RGB tc = hot ? C_SELTEXT : it->disabled ? C_GRAYTEXT : C_TEXT;
 	if (it->checked) {   /* Windows' check mark: 7x7, three pixels thick */
-		int cx = x + 8, cy = y + l->item_h / 2 - 3;
+		int cx = x + 8, cy = y + rh / 2 - 3;
 		for (int k = 0; k < 7; k++) {
 			int dy = k < 3 ? k + 2 : 6 - k;   /* (down to the bottom, then up) */
 			line(pm, cx + k, cy + dy, cx + k, cy + dy + 2, tc);
 		}
 	}
-	BFont *f = it->bold ? font_bold : font;
-	int baseline = y + (l->item_h - font_height(f)) / 2 + font_ascent(f);
+	BFont *f = it->bold || it->face ? font_bold : font;
+	int baseline = y + (rh - font_height(f)) / 2 + font_ascent(f);
 	int kw = it->keys ? font_width(font, it->keys, -1) : 0;
-	int tx = x + ICON_PAD, tw = l->col_w - ICON_PAD - ARROW_W - (kw ? kw + 16 : 0);
-	int kx = x + l->col_w - ARROW_W - kw;
+	int aw = !l->panel || it->sub || it->close ? ARROW_W : 6;   /* (the arrow's room, where there's one) */
+	int tx = x + pad, tw = cw - pad - aw - (kw ? kw + 16 : 0);
+	int kx = x + cw - aw - kw;
 	if (it->disabled && !hot) {   /* engraved gray text */
 		font_draw_fit(f, &l->buf, tx + 1, baseline + 1, tw, C_HILIGHT, it->label);
 		if (kw)
@@ -187,7 +243,7 @@ static void draw_item(Level *l, int i)
 	if (kw)
 		font_draw(font, &l->buf, kx, baseline, tc, it->keys, -1);
 	if (it->close && !it->disabled) {   /* its X, where the arrow would go: a button under the pointer */
-		int bx = x + l->col_w - ARROW_W + 1, by = y + (l->item_h - 14) / 2;
+		int bx = x + cw - ARROW_W + 1, by = y + (rh - 14) / 2;
 		RGB c = tc;
 		if (hot && l->on_close) {
 			fill(pm, bx, by, 16, 14, C_FACE);
@@ -201,7 +257,7 @@ static void draw_item(Level *l, int i)
 	}
 	if (it->sub) {   /* the submenu arrow: a small solid triangle pointing right */
 		RGB c = hot ? C_SELTEXT : it->disabled ? C_GRAYTEXT : C_TEXT;
-		int ax = x + l->col_w - 12, ay = y + l->item_h / 2;
+		int ax = x + cw - 12, ay = y + rh / 2;
 		for (int k = 0; k < 4; k++)
 			line(pm, ax + k, ay - 3 + k, ax + k, ay + 3 - k, c);
 	}
@@ -255,6 +311,21 @@ static void draw(Level *l)
 		gradient(&l->buf, 3, 3, BANNER_W, l->h - 6, (RGB){0, 0, 0}, C_ACTIVE1, 1);
 		banner_text(l);
 	}
+	if (l->panel) {   /* etched lines: under the search box, between the columns, over the bottom row */
+		int left = 3 + BANNER_W, right = left + l->inner_w;
+		if (l->top_y) {
+			line(pm, left + 2, l->top_y, right - 3, l->top_y, C_SHADOW);
+			line(pm, left + 2, l->top_y + 1, right - 3, l->top_y + 1, C_HILIGHT);
+		}
+		if (l->split_x) {
+			line(pm, l->split_x, l->body_y + 2, l->split_x, l->body_y + l->body_h - 3, C_SHADOW);
+			line(pm, l->split_x + 1, l->body_y + 2, l->split_x + 1, l->body_y + l->body_h - 3, C_HILIGHT);
+		}
+		if (l->foot_y) {
+			line(pm, left + 2, l->foot_y - 3, right - 3, l->foot_y - 3, C_SHADOW);
+			line(pm, left + 2, l->foot_y - 2, right - 3, l->foot_y - 2, C_HILIGHT);
+		}
+	}
 	for (int i = 0; i < l->n; i++)
 		draw_item(l, i);
 	fx_present(&l->fx, l->win, l->buf.pic, draw_gc(), pm);
@@ -268,7 +339,7 @@ static void redraw_item(Level *l, int i)
 	draw_item(l, i);
 	if (fx_animating(&l->fx))
 		return;   /* (the next frame of its fade shows it) */
-	XCopyArea(dpy, l->buf.pm, l->win, draw_gc(), l->ix[i], l->iy[i], (unsigned)l->col_w, (unsigned)l->item_h, l->ix[i],
+	XCopyArea(dpy, l->buf.pm, l->win, draw_gc(), l->ix[i], l->iy[i], (unsigned)l->iw[i], (unsigned)l->ih[i], l->ix[i],
 	          l->iy[i]);
 }
 
@@ -281,10 +352,118 @@ static void close_from(int k)
 		surface_free(&l->buf);
 		free(l->ix);
 		free(l->iy);
+		free(l->iw);
+		free(l->ih);
 		memset(l, 0, sizeof *l);
 	}
 	if (pending.level >= k)
 		pending.at = -1;
+}
+
+/* the Start menu in two columns (its items say which: MenuItem.column): the search box across the top, the
+ * programs on the left and the places on the right with an etched line between, and the user's row along the
+ * bottom (the picture and name at the left, Log Off and Shut Down at the right) */
+static int text_w(const MenuItem *it)
+{
+	return it->separator ? 0 : font_width(it->bold || it->face ? font_bold : font, it->label, -1);
+}
+
+static void panel_layout(Level *l)
+{
+	const MenuItem *items = l->items;
+	int n = l->n, ih = l->item_h, cw[2] = {196, 168};
+	for (int i = 0; i < n; i++)
+		if (items[i].column == 0 || items[i].column == 1) {
+			int w = ICON_PAD + text_w(&items[i]) + (items[i].sub ? ARROW_W : 6) + 8;
+			if (w > MAX_COL_W)
+				w = MAX_COL_W;
+			if (w > cw[items[i].column])
+				cw[items[i].column] = w;
+		}
+	int has_right = 0, has_top = 0, has_foot = 0, foot_w = 0;
+	for (int i = 0; i < n; i++) {
+		has_right |= items[i].column == 1, has_top |= items[i].column == 3, has_foot |= items[i].column == 2;
+		if (items[i].column == 2)
+			foot_w += (items[i].face ? FACE + 4 + 8 : ICON_PAD) + text_w(&items[i]) + 12;
+	}
+	if (!has_right)
+		cw[1] = 0;
+	int left = 3 + BANNER_W, inner = cw[0] + (has_right ? 6 + cw[1] : 0);
+	if (inner < foot_w + 8)   /* (the bottom row whole) */
+		cw[0] += foot_w + 8 - inner, inner = foot_w + 8;
+	if (start_w > left + inner + 3)   /* (searching: no narrower than the menu was) */
+		cw[0] += start_w - (left + inner + 3), inner = start_w - left - 3;
+	l->inner_w = inner;
+	l->col_w = cw[0];
+	int y = 3;
+	if (has_top) {   /* the search box */
+		for (int i = 0; i < n; i++)
+			if (items[i].column == 3)
+				l->ix[i] = left, l->iy[i] = y + 2, l->iw[i] = inner, l->ih[i] = ih;
+		y += ih + 6;
+		l->top_y = y - 3;
+		y += 1;
+	}
+	l->body_y = y;
+	/* each column: what's at its top, then what's pushed to its foot */
+	int top_h[2] = {0, 0}, foot_h[2] = {0, 0};
+	for (int c = 0; c < 2; c++) {
+		int down = 0;
+		for (int i = 0; i < n; i++)
+			if (items[i].column == c) {
+				down |= items[i].push_down;
+				int h = items[i].separator ? SEP_H : ih;
+				if (down)
+					foot_h[c] += h;
+				else
+					top_h[c] += h;
+			}
+	}
+	int body = top_h[0] + foot_h[0];
+	if (top_h[1] + foot_h[1] > body)
+		body = top_h[1] + foot_h[1];
+	body += 4;
+	int min_h = start_h - (y + (has_foot ? FOOT_H + 4 : 0) + 3);
+	if (body < min_h)   /* (searching: no shorter than the menu was) */
+		body = min_h;
+	l->body_h = body;
+	for (int c = 0; c < 2; c++) {
+		int x = c ? left + cw[0] + 6 : left, ty = y + 2, by = y + body - 2 - foot_h[c], down = 0;
+		for (int i = 0; i < n; i++)
+			if (items[i].column == c) {
+				down |= items[i].push_down;
+				int h = items[i].separator ? SEP_H : ih;
+				l->ix[i] = x, l->iw[i] = cw[c], l->ih[i] = h;
+				if (down)
+					l->iy[i] = by, by += h;
+				else
+					l->iy[i] = ty, ty += h;
+			}
+	}
+	l->split_x = has_right ? left + cw[0] + 2 : 0;
+	y += body;
+	if (has_foot) {   /* the bottom row: the picture first, the rest to the right */
+		y += 4;
+		l->foot_y = y;
+		int fx = left + 2, rx = left + inner - 2;
+		for (int i = n - 1; i >= 0; i--)
+			if (items[i].column == 2 && !items[i].face) {
+				int w = ICON_PAD + text_w(&items[i]) + 12;
+				rx -= w;
+				l->ix[i] = rx, l->iy[i] = y + (FOOT_H - ih) / 2, l->iw[i] = w, l->ih[i] = ih;
+			}
+		for (int i = 0; i < n; i++)
+			if (items[i].column == 2 && items[i].face) {
+				int w = FACE + 4 + 8 + text_w(&items[i]) + 12;
+				if (fx + w > rx - 4)
+					w = rx - 4 - fx;
+				l->ix[i] = fx, l->iy[i] = y + 1, l->iw[i] = w, l->ih[i] = FOOT_H - 2;
+				fx += w;
+			}
+		y += FOOT_H;
+	}
+	l->w = left + inner + 3;
+	l->h = y + 3;
 }
 
 enum { KIND_START, KIND_SUB, KIND_POPUP };
@@ -306,11 +485,21 @@ static int open_level(const MenuItem *items, int n, int x, int y, int kind, int 
 	l->item_h = is_start ? START_ITEM_H : ITEM_H;
 	l->ix = malloc((size_t)n * sizeof *l->ix);
 	l->iy = malloc((size_t)n * sizeof *l->iy);
-	if (!l->ix || !l->iy) {
+	l->iw = malloc((size_t)n * sizeof *l->iw);
+	l->ih = malloc((size_t)n * sizeof *l->ih);
+	if (!l->ix || !l->iy || !l->iw || !l->ih) {
 		free(l->ix);
 		free(l->iy);
+		free(l->iw);
+		free(l->ih);
+		l->ix = l->iy = l->iw = l->ih = NULL;
 		return 0;
 	}
+	for (int i = 0; is_start && i < n && !l->panel; i++)
+		l->panel = items[i].column != 0;
+	if (l->panel)
+		panel_layout(l);
+	else {
 	int textw = 0;
 	for (int i = 0; i < n; i++)
 		if (!items[i].separator) {
@@ -343,11 +532,14 @@ static int open_level(const MenuItem *items, int n, int x, int y, int kind, int 
 	}
 	l->w = left + cols * l->col_w + 3;
 	l->h = tallest + 3;
+	for (int i = 0; i < n; i++)
+		l->iw[i] = l->col_w, l->ih[i] = row_h(l, i);
 	if (is_start && start_h > l->h) {   /* (searching: no shorter either, the banner whole; the rows down by the
 		                                   search box, the room left above them) */
 		for (int i = 0; i < n; i++)
 			l->iy[i] += start_h - l->h;
 		l->h = start_h;
+	}
 	}
 	if (is_start) {
 		l->x = x;
@@ -410,9 +602,10 @@ void menu_open(const MenuItem *list, int n, int x, int y_bottom, void (*on_close
 	closed = on_close;
 	query[0] = 0;
 	start_items = list, start_n = n, start_x = x, start_y = y_bottom, start_w = start_h = 0;
+	face_load();
 	if (!open_level(list, n, x, y_bottom, KIND_START, -1))
 		return;
-	start_w = lv[0].col_w, start_h = lv[0].h;
+	start_w = lv[0].panel ? lv[0].w : lv[0].col_w, start_h = lv[0].h;
 	grab();
 }
 
@@ -669,9 +862,26 @@ int menu_handle(XEvent *e)
 				return 1;
 			}
 		}
+		int i0 = l->hover;
 		if (sym == XK_Super_L || sym == XK_Super_R)
 			menu_close();
-		else if (sym == XK_Escape || sym == XK_Left) {   /* one level back; Escape on the last closes it */
+		else if (nlv == 1 && l->panel && (sym == XK_Left || sym == XK_Right) &&
+		         !(sym == XK_Right && i0 >= 0 && l->items[i0].sub)) {
+			/* the two columns: across to the other one's nearest row */
+			int from = i0 >= 0 ? l->items[i0].column : 0, to = sym == XK_Left ? 0 : 1, best = -1, bd = 1 << 30;
+			if (from == 2)
+				to = from;   /* (along the bottom row: left and right through it) */
+			for (int i = 0; i < l->n; i++) {
+				if (!selectable(&l->items[i]) || l->items[i].column != to || i == i0)
+					continue;
+				int d = from == 2 ? (sym == XK_Left ? l->ix[i0] - l->ix[i] : l->ix[i] - l->ix[i0])
+				                  : abs(l->iy[i] - (i0 >= 0 ? l->iy[i0] : 0));
+				if (d >= 0 && d < bd)
+					bd = d, best = i;
+			}
+			if (best >= 0)
+				set_hover(0, best);
+		} else if (sym == XK_Escape || sym == XK_Left) {   /* one level back; Escape on the last closes it */
 			if (nlv > 1)
 				close_from(nlv - 1);
 			else if (sym == XK_Escape)

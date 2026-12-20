@@ -667,6 +667,13 @@ Client *manage(Window w, const XWindowAttributes *wa)
 	XGrabButton(dpy, AnyButton, AnyModifier, w, False, ButtonPressMask, GrabModeSync, GrabModeAsync, None, None);
 	frame_alt_grab(c);
 
+	if (c->app_id && !c->dialog) {   /* (a program started: its first window, for the Start menu's most used) */
+		int running = 0;
+		for (const Client *o = clients; o && !running; o = o->next)
+			running = o->app_id && !strcmp(o->app_id, c->app_id);
+		if (!running)
+			frequent_count(c->app_id);
+	}
 	Client **tail = &clients;
 	while (*tail)
 		tail = &(*tail)->next;

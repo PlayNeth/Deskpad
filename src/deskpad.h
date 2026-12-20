@@ -290,10 +290,19 @@ typedef struct MenuItem {
 	int bold;                        /* (the default: what double-clicking does, as Windows showed it) */
 	const char *keys;                /* (its shortcut, right-aligned: "Alt+F4") */
 	int field;                       /* (the Start menu's search box: drawn as one, its label what's typed) */
+	/* the Start menu's two columns: 0 the left one (programs), 1 the right one (places), 2 along the bottom (the
+	   user's picture, Log Off, Shut Down), 3 across the top (the search box). push_down: it and what's after it in
+	   its column sit at the column's foot. face: the user's picture drawn before the label */
+	int column, push_down, face;
+	const char *hint;                /* (a field's gray words while nothing's typed) */
 	/* a small X at the row's end (a window in the taskbar's list): clicked (or the row middle-clicked, or Delete
 	 * pressed on it), this runs and the menu stays open. It's for the owner to gray the row (disabled) */
 	void (*close)(const struct MenuItem *it);
 } MenuItem;
+/* frequent.c: the programs used most (desktop file ids), counted as each starts */
+void frequent_count(const char *id);
+int frequent_list(char ids[][128], int max);
+
 /* the Start menu: bottom-left corner at (x, y_bottom); on_close runs once it's gone */
 void menu_open(const MenuItem *items, int n, int x, int y_bottom, void (*on_close)(void));
 /* a context menu at the pointer (top-left at x, y; flipped to stay on screen) */

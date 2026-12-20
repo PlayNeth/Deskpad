@@ -449,11 +449,49 @@ int tb_start_search(const char *query, const MenuItem **out)
 	n = add_section(n, _("Documents"), hits, nh);
 	if (!n)
 		found_items[n++] = (MenuItem){.label = _("No items match your search."), .disabled = 1};
-	found_items[n++] = (MenuItem){.separator = 1};
 	snprintf(shown, sizeof shown, "%s", query);
-	found_items[n++] = (MenuItem){.label = shown, .field = 1, .icon_name = "system-search"};
+	found_items[n++] = (MenuItem){.label = shown, .field = 1, .icon_name = "system-search", .column = 3};
 	*out = found_items;
 	return n;
+}
+
+/* the default web browser's desktop file id (x-scheme-handler/http in mimeapps.list), "" when none is set */
+static void default_browser(char *out, size_t n)
+{
+	out[0] = 0;
+	char paths[4][1024];
+	const char *cfg = getenv("XDG_CONFIG_HOME"), *home = getenv("HOME");
+	if (cfg && *cfg == '/')
+		snprintf(paths[0], sizeof paths[0], "%s/mimeapps.list", cfg);
+	else
+		snprintf(paths[0], sizeof paths[0], "%s/.config/mimeapps.list", home ? home : "");
+	snprintf(paths[1], sizeof paths[1], "%s/.local/share/applications/mimeapps.list", home ? home : "");
+	snprintf(paths[2], sizeof paths[2], "/etc/xdg/mimeapps.list");
+	snprintf(paths[3], sizeof paths[3], "/usr/share/applications/mimeapps.list");
+	for (int k = 0; k < 4 && !*out; k++) {
+		FILE *f = fopen(paths[k], "r");
+		char line[1024];
+		int in_defaults = 0;
+		while (f && !*out && fgets(line, sizeof line, f)) {
+			if (*line == '[')
+				in_defaults = !strncmp(line, "[Default Applications]", 22);
+			else if (in_defaults && !strncmp(line, "x-scheme-handler/http=", 22)) {
+				char *v = line + 22;
+				v[strcspn(v, ";\r\n")] = 0;
+				snprintf(out, n, "%.255s", v);
+			}
+		}
+		if (f)
+			fclose(f);
+	}
+}
+
+static void open_cmd(char *out, size_t n, const char *path)
+{
+	char q[4200];
+	shell_quote(q, sizeof q, path);
+	snprintf(out, n, "if command -v deskpad-explorer >/dev/null; then exec deskpad-explorer %s; else exec xdg-open %s; fi",
+	         q, q);
 }
 
 void taskbar_start_menu(void)
@@ -462,14 +500,16 @@ void taskbar_start_menu(void)
 		menu_close();
 		return;
 	}
-	static MenuItem items[14];
-	static char logoff_label[160];
+	static MenuItem items[32];
+	static char logoff_label[160], user_label[160], browser_id[256], freq_ids[6][128];
+	static char pic_cmd[8600], music_cmd[8600];
 	const char *user = getenv("USER");
 	if (!user || !*user) {
 		struct passwd *pw = getpwuid(getuid());
 		user = pw ? pw->pw_name : "";
 	}
 	snprintf(logoff_label, sizeof logoff_label, _("Log Off %s..."), user && *user ? user : "");
+	snprintf(user_label, sizeof user_label, "%s", user && *user ? user : "");
 	int nprog;
 	const MenuItem *prog = apps_programs(&nprog);   /* (only rebuilt here, while no menu is open) */
 	static MenuItem settings_items[3];
@@ -480,27 +520,72 @@ void taskbar_start_menu(void)
 	settings_items[2] = (MenuItem){.label = _("Taskbar and Start Menu..."), .command = "exec deskpad-control taskbar",
 	                               .icon = MENU_ICON_APP};
 	int ndocs = build_documents();
-	/* as Windows 2000 had it: what's been put on the menu itself at the top, then Programs, Documents,
-	 * Settings, Run, and the ways out */
+	char dir[2048];
+	config_user_dir("PICTURES", "Pictures", dir, sizeof dir);
+	open_cmd(pic_cmd, sizeof pic_cmd, dir);
+	config_user_dir("MUSIC", "Music", dir, sizeof dir);
+	open_cmd(music_cmd, sizeof music_cmd, dir);
+	/* the left column: the browser and Files, the programs used most, All Programs at its foot; the right one:
+	 * the places, then Settings, Printers, Help, Run; along the bottom the user, Log Off and Shut Down (Windows
+	 * XP's layout, in Windows 2000's grey) */
 	int n = 0;
-	items[n++] = (MenuItem){.label = _("Files"), .command = "if command -v deskpad-explorer >/dev/null; then exec deskpad-explorer; else exec xdg-open \"$HOME\"; fi", .icon = MENU_ICON_FOLDER,
-	                        .icon_name = "system-file-manager"};
+	items[n++] = (MenuItem){.label = "", .field = 1, .column = 3, .icon_name = "system-search",
+	                        .hint = _("Search programs and files")};
+	const char *bname, *bcmd, *bicon;
+	default_browser(browser_id, sizeof browser_id);
+	if (*browser_id && apps_find(browser_id, &bname, &bcmd, &bicon))
+		items[n++] = (MenuItem){.label = _("Internet"), .command = bcmd, .icon = MENU_ICON_APP, .bold = 1,
+		                        .icon_name = bicon ? bicon : "web-browser", .data = browser_id};
+	else
+		browser_id[0] = 0;
+	items[n++] = (MenuItem){.label = _("Files"), .command = "if command -v deskpad-explorer >/dev/null; then exec deskpad-explorer; else exec xdg-open \"$HOME\"; fi",
+	                        .icon = MENU_ICON_FOLDER, .icon_name = "system-file-manager", .bold = 1};
 	items[n++] = (MenuItem){.separator = 1};
-	items[n++] = (MenuItem){.label = _("Programs"), .sub = prog, .nsub = nprog, .disabled = !nprog,
-	                        .icon = MENU_ICON_FOLDER};
+	/* the programs used most (as they start: frequent.c), else Deskpad's own to begin with */
+	char got[16][128];
+	int ng = frequent_list(got, 16), nf = 0;
+	static const char *const starters[] = {"deskpad-notepad.desktop", "deskpad-wordpad.desktop", "deskpad-paint.desktop",
+	                                       "deskpad-media.desktop", "deskpad-calc.desktop", "deskpad-cmd.desktop"};
+	for (int pass = 0; pass < 2 && nf < 6; pass++)
+		for (int i = 0; i < (pass ? 6 : ng) && nf < 6; i++) {
+			const char *id = pass ? starters[i] : got[i], *name, *cmd, *icon;
+			int dup = !strcmp(id, browser_id) || !strcmp(id, "deskpad-explorer.desktop");
+			for (int k = 0; k < nf && !dup; k++)
+				dup = !strcmp(freq_ids[k], id);
+			if (dup || !apps_find(id, &name, &cmd, &icon))
+				continue;
+			snprintf(freq_ids[nf], sizeof freq_ids[nf], "%s", id);
+			items[n++] = (MenuItem){.label = name, .command = cmd, .icon = MENU_ICON_APP, .icon_name = icon,
+			                        .data = freq_ids[nf]};
+			nf++;
+		}
+	items[n++] = (MenuItem){.separator = 1, .push_down = 1};
+	items[n++] = (MenuItem){.label = _("All Programs"), .sub = prog, .nsub = nprog, .disabled = !nprog,
+	                        .icon = MENU_ICON_FOLDER, .bold = 1};
 	items[n++] = (MenuItem){.label = _("Documents"), .sub = doc_items, .nsub = ndocs, .icon = MENU_ICON_FOLDER,
-	                        .icon_name = "folder-documents"};
-	items[n++] = (MenuItem){.label = _("Settings"), .sub = settings_items, .nsub = 3, .icon = MENU_ICON_FOLDER};
+	                        .icon_name = "folder-documents", .column = 1};
+	items[n++] = (MenuItem){.label = _("Pictures"), .command = pic_cmd, .icon = MENU_ICON_FOLDER,
+	                        .icon_name = "folder-pictures", .column = 1};
+	items[n++] = (MenuItem){.label = _("Music"), .command = music_cmd, .icon = MENU_ICON_FOLDER,
+	                        .icon_name = "folder-music", .column = 1};
+	items[n++] = (MenuItem){.label = _("My Computer"), .command = "if command -v deskpad-explorer >/dev/null; then exec deskpad-explorer computer:///; else exec xdg-open /; fi",
+	                        .icon = MENU_ICON_APP, .icon_name = "computer", .column = 1};
+	items[n++] = (MenuItem){.separator = 1, .column = 1};
+	items[n++] = (MenuItem){.label = _("Settings"), .sub = settings_items, .nsub = 3, .icon = MENU_ICON_FOLDER,
+	                        .icon_name = "preferences-system", .column = 1};
+	items[n++] = (MenuItem){.label = _("Printers"), .command = "exec deskpad-control printers", .icon = MENU_ICON_APP,
+	                        .icon_name = "printer", .column = 1};
 	items[n++] = (MenuItem){.label = _("Help"), .command = "exec deskpad-help", .icon = MENU_ICON_APP,
-	                        .icon_name = "help-browser"};
+	                        .icon_name = "help-browser", .column = 1};
 	if (settings.show_run)
-		items[n++] = (MenuItem){.label = _("Run..."), .action = tb_open_run, .icon = MENU_ICON_APP, .icon_name = "system-run"};
-	items[n++] = (MenuItem){.separator = 1};
+		items[n++] = (MenuItem){.label = _("Run..."), .action = tb_open_run, .icon = MENU_ICON_APP, .icon_name = "system-run",
+		                        .column = 1};
+	items[n++] = (MenuItem){.label = user_label, .face = 1, .column = 2, .command = "exec deskpad-control users"};
 	if (settings.show_log_off)
 		items[n++] = (MenuItem){.label = logoff_label, .action = ask_log_off, .icon = MENU_ICON_APP,
-		                        .icon_name = "system-log-out"};
+		                        .icon_name = "system-log-out", .column = 2};
 	items[n++] = (MenuItem){.label = _("Shut Down..."), .action = ask_shut_down, .icon = MENU_ICON_APP,
-	                        .icon_name = "system-shutdown"};
+	                        .icon_name = "system-shutdown", .column = 2};
 	tb_start_down = 1;
 	if (settings.auto_hide && tb_hidden) {
 		tb_hidden = 0;
