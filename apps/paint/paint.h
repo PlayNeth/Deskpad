@@ -64,4 +64,7 @@ void canvas_load(Image *im);          /* (a new picture: nothing to undo) */
 void canvas_status(char *pos, size_t pn, char *size, size_t sn);
 void canvas_on_change(void (*cb)(void));   /* (the status bar, the title) */
 void canvas_on_pick(void (*cb)(void));     /* (a colour picked up, or a tool done: the boxes redrawn) */
+
+/* ---------- main.c ---------- */
+void paint_classic_shown(void);   /* (advanced mode turned off: classic Paint's widgets back as they were) */
 #endif

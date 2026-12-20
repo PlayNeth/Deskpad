@@ -10,7 +10,7 @@ pkgdesc="A lightweight, Windows 2000-style X11 desktop environment, applications
 arch=('x86_64')
 url="https://github.com/PlayNeth/Deskpad"
 license=('GPL-3.0-or-later')
-depends=('libx11' 'libxrender' 'libxext' 'libxi' 'libxcursor' 'libxrandr' 'libxtst' 'libxfixes' 'libxcomposite' 'libxdamage' 'fontconfig' 'freetype2' 'harfbuzz' 'fribidi' 'libpng' 'libjpeg-turbo' 'pam' 'systemd-libs' 'libpulse' 'ffmpeg')
+depends=('libx11' 'libxrender' 'libxext' 'libxi' 'libxcursor' 'libxrandr' 'libxtst' 'libxfixes' 'libxcomposite' 'libxdamage' 'fontconfig' 'freetype2' 'harfbuzz' 'fribidi' 'libpng' 'zlib' 'libjpeg-turbo' 'pam' 'systemd-libs' 'libpulse' 'ffmpeg')
 makedepends=('pkgconf' 'python' 'vulkan-headers' 'lightdm')
 optdepends=('ttf-liberation: the UI font when Tahoma is not installed'
             "xdg-user-dirs: the user's folders (Documents, Downloads...) named in their language"

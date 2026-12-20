@@ -4,6 +4,7 @@
 #define _GNU_SOURCE
 #include "recent.h"
 #include "paint.h"
+#include "adv.h"
 #include "browse.h"
 #include "clip.h"
 #include "config.h"
@@ -502,6 +503,9 @@ static void title(void)
 
 static const char *const open_exts[] = {".png", ".jpg", ".jpeg", ".jpe", ".bmp", ".dib", ".gif", ".tif", ".tiff",
                                         ".webp", ".ico", ".tga", ".pcx", ".ppm", ".pgm", ".pbm", ".jxl", ".avif", NULL};
+static const char *const open_exts_layered[] = {".png", ".jpg", ".jpeg", ".jpe", ".bmp", ".dib", ".gif", ".tif", ".tiff",
+                                                ".webp", ".ico", ".tga", ".pcx", ".ppm", ".pgm", ".pbm", ".jxl", ".avif",
+                                                ".ora", ".psd", NULL};   /* (File > Open: layered files go to advanced mode) */
 static const char *const save_types[] = {"PNG (*.png)", "JPEG (*.jpg)", "24-bit Bitmap (*.bmp)", "GIF (*.gif)",
                                          "TIFF (*.tif)", "WebP (*.webp)"};
 static const char *const save_exts[] = {".png", ".jpg", ".bmp", ".gif", ".tif", ".webp"};
@@ -513,8 +517,26 @@ static void error_box(const char *path, const char *why)
 	ui_message(_("Paint"), t);
 }
 
+static void advanced_remember(int turn_on)
+{
+	char path[1024];
+	config_path(path, sizeof path, "paint.conf");
+	Config *c = config_load(path);
+	config_set_bool(c, "paint", "advanced", turn_on);
+	config_save(c, path);
+	config_free(c);
+}
+
 static int open_file(const char *path)
 {
+	if (doc_layered_file(path)) {   /* (layers: advanced mode's, the only one that keeps them) */
+		if (!adv_on()) {
+			canvas_finish();
+			fonts_bar(0);
+			advanced_remember(1);
+		}
+		return adv_open(win, path, P.modified || *P.path);
+	}
 	Image im;
 	char err[256] = "";
 	if (imgio_load(path, &im, err, sizeof err)) {
@@ -619,7 +641,7 @@ static void open_dialog(void)
 		snprintf(dir, sizeof dir, "%s", P.path);
 	else if (!config_user_dir("PICTURES", "Pictures", dir, sizeof dir))
 		snprintf(dir, sizeof dir, "%s", getenv("HOME") ? getenv("HOME") : "/");
-	file_browse(win, dir, open_exts, "image-x-generic", opened);
+	file_browse(win, dir, open_exts_layered, "image-x-generic", opened);
 }
 
 /* Set As Wallpaper: the picture saved where Deskpad keeps it, then the desktop told */
@@ -732,9 +754,24 @@ static void quit_now(void)
 	ui_quit();   /* (every window of it: a dialog left open doesn't keep it running) */
 }
 
+static void adv_close_answered(int yes, void *arg)
+{
+	(void)arg;
+	if (yes)
+		quit_now();
+}
+
 static void closed(UiWindow *uw)
 {
 	(void)uw;
+	if (adv_on()) {   /* (advanced mode's pictures: asked about together) */
+		if (adv_unsaved())
+			ui_confirm(_("Paint"), _("Some pictures have changes that weren't saved. Close Paint anyway?"), "dialog-warning",
+			           _("Close"), _("Cancel"), adv_close_answered, NULL);
+		else
+			quit_now();
+		return;
+	}
 	ask_save_then(quit_now);
 }
 
@@ -1226,7 +1263,7 @@ enum {
 	M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_WALL_TILE, M_WALL_CENTER, M_EXIT,
 	M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_CLEAR_SEL, M_SELECT_ALL, M_COPY_TO, M_PASTE_FROM,
 	M_TOOLS, M_COLORS, M_STATUS, M_ZOOM_1, M_ZOOM_4, M_ZOOM_CUSTOM, M_GRID,
-	M_FLIP, M_STRETCH, M_INVERT, M_ATTRS, M_CLEAR_IMG, M_OPAQUE, M_EDIT_COLORS, M_ABOUT,
+	M_FLIP, M_STRETCH, M_INVERT, M_ATTRS, M_CLEAR_IMG, M_OPAQUE, M_EDIT_COLORS, M_ABOUT, M_ADVANCED,
 };
 
 /* Copy To: the selection as a file of its own */
@@ -1258,6 +1295,30 @@ static void paste_from_picked(const char *path)
 		canvas_paste();
 	}
 	img_free(&im);
+}
+
+/* advanced mode on (the picture goes with it) or off, and remembered */
+static void advanced(int turn_on)
+{
+	advanced_remember(turn_on);
+	if (turn_on) {
+		canvas_finish();
+		fonts_bar(0);
+		adv_enter(win, P.path);
+	} else
+		adv_leave();
+}
+
+void paint_classic_shown(void)
+{
+	menubar->hidden = 0;
+	canvas->hidden = 0;
+	layout(win);
+	title();
+	status_text();
+	win->focus = canvas;
+	ui_redraw(win);
+	advanced_remember(0);
 }
 
 static void command(int id)
@@ -1305,6 +1366,7 @@ static void command(int id)
 	case M_CLEAR_IMG: canvas_clear_image(); break;
 	case M_OPAQUE: P.transparent = !P.transparent; ui_damage(toolbox); break;
 	case M_EDIT_COLORS: editing_swatch = -1; edit_colors(P.fg); break;
+	case M_ADVANCED: advanced(1); break;
 	case M_ABOUT: {
 		char t[256];
 		snprintf(t, sizeof t, _("Deskpad Paint\nVersion %s\n\nPictures are read and written by FFmpeg."), DESKPAD_VERSION);
@@ -1359,8 +1421,10 @@ static void menubar_clicked(Widget *w)
 		                  {.label = _("Status Bar"), .id = M_STATUS, .checked = show_status},
 		                  {.separator = 1},
 		                  {.label = _("Zoom"), .sub = z, .nsub = 3},
-		                  {.label = _("Show Grid\tCtrl+G"), .id = M_GRID, .checked = P.grid, .disabled = P.zoom < 4}};
-		ui_menubar_open(w, m, 6, menu_chosen);
+		                  {.label = _("Show Grid\tCtrl+G"), .id = M_GRID, .checked = P.grid, .disabled = P.zoom < 4},
+		                  {.separator = 1},
+		                  {.label = _("Advanced Mode\tCtrl+Shift+A"), .id = M_ADVANCED}};
+		ui_menubar_open(w, m, 8, menu_chosen);
 		break;
 	}
 	case 3: {
@@ -1387,8 +1451,13 @@ static void menubar_clicked(Widget *w)
 
 static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 {
-	(void)uw;
 	int ctrl = state & ControlMask, shift = state & ShiftMask, id = 0;
+	if (adv_on())
+		return adv_key(uw, sym, state);
+	if (ctrl && shift && (sym == XK_a || sym == XK_A)) {
+		advanced(1);
+		return 1;
+	}
 	if (ctrl) {
 		switch (sym) {
 		case XK_n: case XK_N: id = shift ? M_CLEAR_IMG : M_NEW; break;
@@ -1472,13 +1541,23 @@ int main(int argc, char **argv)
 	canvas_on_change(canvas_changed_cb);
 	canvas_on_pick(picked);
 	layout(win);
-	if (argc > 1 && open_file(argv[1]) == 0)
+	const char *layered = argc > 1 && doc_layered_file(argv[1]) ? argv[1] : NULL;   /* (opened once the window is up) */
+	if (argc > 1 && !layered && open_file(argv[1]) == 0)
 		;
 	else
 		new_picture();
 	win->focus = canvas;
 	ui_show(win);
 	title();
+	char conf[1024];   /* (advanced mode, when it was on last time) */
+	config_path(conf, sizeof conf, "paint.conf");
+	Config *pc = config_load(conf);
+	int adv = config_bool(pc, "paint", "advanced", 0);
+	config_free(pc);
+	if (layered)
+		open_file(layered);
+	else if (adv)
+		adv_enter(win, P.path);
 	ui_run();
 	clip_keep();
 	return 0;

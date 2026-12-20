@@ -13963,3 +13963,558 @@ msgstr "notas"
 
 msgid "untitled.txt"
 msgstr "novo arquivo.txt"
+
+msgid "%s copy"
+msgstr "%s cópia"
+
+msgid "24-bit Bitmap (*.bmp)"
+msgstr "Bitmap de 24 bits (*.bmp)"
+
+msgid "Actual Pixels\tCtrl+1"
+msgstr "Pixels reais\tCtrl+1"
+
+msgid "Add Layer Mask"
+msgstr "Adicionar máscara de camada"
+
+msgid "Add Noise"
+msgstr "Adicionar ruído"
+
+msgid "Add an adjustment"
+msgstr "Adicionar um ajuste"
+
+msgid "Adjustments"
+msgstr "Ajustes"
+
+msgid "Advanced Mode\tCtrl+Shift+A"
+msgstr "Modo avançado\tCtrl+Shift+A"
+
+msgid "All\tCtrl+A"
+msgstr "Tudo\tCtrl+A"
+
+msgid "Amount:"
+msgstr "Quantidade:"
+
+msgid "Angle:"
+msgstr "Ângulo:"
+
+msgid "Auto-Select Layer"
+msgstr "Selecionar camada automaticamente"
+
+msgid "Black & White"
+msgstr "Preto e branco"
+
+msgid "Blending Change"
+msgstr "Alteração de mesclagem"
+
+msgid "Blues:"
+msgstr "Azuis:"
+
+msgid "Blur"
+msgstr "Desfoque"
+
+msgid "Box Blur"
+msgstr "Desfoque de caixa"
+
+msgid "Brightness/Contrast"
+msgstr "Brilho/Contraste"
+
+msgid "Bring Forward"
+msgstr "Trazer para a frente"
+
+msgid "Bring Forward\tCtrl+]"
+msgstr "Trazer para a frente\tCtrl+]"
+
+msgid "Brush Tool"
+msgstr "Ferramenta Pincel"
+
+msgid "Brush Tool (B)"
+msgstr "Ferramenta Pincel (B)"
+
+msgid "Cell Size:"
+msgstr "Tamanho da célula:"
+
+msgid "Channels"
+msgstr "Canais"
+
+msgid "Clear\tDel"
+msgstr "Limpar\tDel"
+
+msgid "Click to pick the foreground colour; Alt+click, the background."
+msgstr "Clique para pegar a cor do primeiro plano; Alt+clique, a do plano de fundo."
+
+msgid "Click to zoom in; Alt+click to zoom out."
+msgstr "Clique para ampliar; Alt+clique para reduzir."
+
+msgid "Clouds"
+msgstr "Nuvens"
+
+msgid "Color Balance"
+msgstr "Equilíbrio de cores"
+
+msgid "Colorize"
+msgstr "Colorir"
+
+msgid "Contiguous"
+msgstr "Contíguo"
+
+msgid "Contrast:"
+msgstr "Contraste:"
+
+msgid "Create Clipping Mask"
+msgstr "Criar máscara de corte"
+
+msgid "Create Clipping Mask\tCtrl+Alt+G"
+msgstr "Criar máscara de corte\tCtrl+Alt+G"
+
+msgid "Crop"
+msgstr "Cortar"
+
+msgid "Crop Tool (C)"
+msgstr "Ferramenta Corte demarcado (C)"
+
+msgid "Curves"
+msgstr "Curvas"
+
+msgid "Cyans:"
+msgstr "Cianos:"
+
+msgid "Delete Layer"
+msgstr "Excluir camada"
+
+msgid "Delete Layer Mask"
+msgstr "Excluir máscara de camada"
+
+msgid "Desaturate"
+msgstr "Dessaturar"
+
+msgid "Deselect"
+msgstr "Desmarcar"
+
+msgid "Deselect\tCtrl+D"
+msgstr "Desmarcar\tCtrl+D"
+
+msgid "Deskpad Paint, advanced mode\n\nLayers are kept in OpenRaster (.ora) and Photoshop (.psd) files."
+msgstr "Deskpad Paint, modo avançado\n\nAs camadas são mantidas em arquivos OpenRaster (.ora) e Photoshop (.psd)."
+
+msgid "Distance:"
+msgstr "Distância:"
+
+msgid "Drag over the part to keep: it's cropped when you let go."
+msgstr "Arraste sobre a parte a manter: o corte é feito quando você soltar."
+
+msgid "Drag to move around the picture."
+msgstr "Arraste para se mover pela imagem."
+
+msgid "Duplicate Layer"
+msgstr "Duplicar camada"
+
+msgid "Duplicate Layer\tCtrl+J"
+msgstr "Duplicar camada\tCtrl+J"
+
+msgid "Elliptical Marquee"
+msgstr "Letreiro elíptico"
+
+msgid "Elliptical Marquee Tool (M)"
+msgstr "Ferramenta Letreiro elíptico (M)"
+
+msgid "Emboss"
+msgstr "Entalhe"
+
+msgid "Eraser"
+msgstr "Borracha"
+
+msgid "Eraser Tool (E)"
+msgstr "Ferramenta Borracha (E)"
+
+msgid "Exposure"
+msgstr "Exposição"
+
+msgid "Exposure:"
+msgstr "Exposição:"
+
+msgid "Eyedropper Tool (I)"
+msgstr "Ferramenta Conta-gotas (I)"
+
+msgid "Fill Opacity Change"
+msgstr "Alteração da opacidade do preenchimento"
+
+msgid "Fill with Background\tCtrl+Backspace"
+msgstr "Preencher com o plano de fundo\tCtrl+Backspace"
+
+msgid "Fill with Foreground\tAlt+Backspace"
+msgstr "Preencher com o primeiro plano\tAlt+Backspace"
+
+msgid "Fill:"
+msgstr "Preenchimento:"
+
+msgid "Filter"
+msgstr "Filtro"
+
+msgid "Find Edges"
+msgstr "Localizar arestas"
+
+msgid "Fit on Screen\tCtrl+0"
+msgstr "Ajustar à tela\tCtrl+0"
+
+msgid "Flatten Image"
+msgstr "Achatar imagem"
+
+msgid "Flip Canvas Horizontal"
+msgstr "Inverter tela de pintura na horizontal"
+
+msgid "Flip Canvas Vertical"
+msgstr "Inverter tela de pintura na vertical"
+
+msgid "Flow:"
+msgstr "Fluxo:"
+
+msgid "Gamma:"
+msgstr "Gama:"
+
+msgid "Gaussian"
+msgstr "Gaussiano"
+
+msgid "Gaussian Blur"
+msgstr "Desfoque gaussiano"
+
+msgid "Gradient"
+msgstr "Degradê"
+
+msgid "Gradient Map"
+msgstr "Mapa de degradê"
+
+msgid "Gradient Tool (G)"
+msgstr "Ferramenta Degradê (G)"
+
+msgid "Greens:"
+msgstr "Verdes:"
+
+msgid "Hand Tool (H)"
+msgstr "Ferramenta Mão (H)"
+
+msgid "Hardness:"
+msgstr "Dureza:"
+
+msgid "Hide Layer"
+msgstr "Ocultar camada"
+
+msgid "Hue/Saturation"
+msgstr "Matiz/Saturação"
+
+msgid "Hue:"
+msgstr "Matiz:"
+
+msgid "Input black:"
+msgstr "Preto de entrada:"
+
+msgid "Input white:"
+msgstr "Branco de entrada:"
+
+msgid "Inverse"
+msgstr "Inverter seleção"
+
+msgid "Inverse\tCtrl+Shift+I"
+msgstr "Inverter seleção\tCtrl+Shift+I"
+
+msgid "Invert"
+msgstr "Inverter"
+
+msgid "Large Document Format (.psb) files can't be opened; save it as a .psd in Photoshop."
+msgstr "Arquivos de documento grande (.psb) não podem ser abertos; salve-o como .psd no Photoshop."
+
+msgid "Lasso"
+msgstr "Laço"
+
+msgid "Lasso Tool (L)"
+msgstr "Ferramenta Laço (L)"
+
+msgid "Last Filter"
+msgstr "Último filtro"
+
+msgid "Layer"
+msgstr "Camada"
+
+msgid "Layer %d"
+msgstr "Camada %d"
+
+msgid "Layer 1"
+msgstr "Camada 1"
+
+msgid "Layer Properties"
+msgstr "Propriedades da camada"
+
+msgid "Layer Properties..."
+msgstr "Propriedades da camada..."
+
+msgid "Layers"
+msgstr "Camadas"
+
+msgid "Leave Advanced Mode\tCtrl+Shift+A"
+msgstr "Sair do modo avançado\tCtrl+Shift+A"
+
+msgid "Levels"
+msgstr "Níveis"
+
+msgid "Levels:"
+msgstr "Níveis:"
+
+msgid "Lightness:"
+msgstr "Luminosidade:"
+
+msgid "Linear"
+msgstr "Linear"
+
+msgid "Lock Transparent Pixels"
+msgstr "Bloquear pixels transparentes"
+
+msgid "Lock transparency"
+msgstr "Bloquear transparência"
+
+msgid "Magentas:"
+msgstr "Magentas:"
+
+msgid "Magic Wand"
+msgstr "Varinha mágica"
+
+msgid "Magic Wand Tool (W)"
+msgstr "Ferramenta Varinha mágica (W)"
+
+msgid "Median"
+msgstr "Mediana"
+
+msgid "Merge Down"
+msgstr "Mesclar para baixo"
+
+msgid "Merge Down\tCtrl+E"
+msgstr "Mesclar para baixo\tCtrl+E"
+
+msgid "Merge Visible"
+msgstr "Mesclar visíveis"
+
+msgid "Merge Visible\tCtrl+Shift+E"
+msgstr "Mesclar visíveis\tCtrl+Shift+E"
+
+msgid "Midtones:"
+msgstr "Meios-tons:"
+
+msgid "Monochromatic"
+msgstr "Monocromático"
+
+msgid "Mosaic"
+msgstr "Mosaico"
+
+msgid "Motion Blur"
+msgstr "Desfoque de movimento"
+
+msgid "Move Tool (V)"
+msgstr "Ferramenta Mover (V)"
+
+msgid "New Layer"
+msgstr "Nova camada"
+
+msgid "New Layer\tCtrl+Shift+N"
+msgstr "Nova camada\tCtrl+Shift+N"
+
+msgid "New...\tCtrl+N"
+msgstr "Novo...\tCtrl+N"
+
+msgid "Noise"
+msgstr "Ruído"
+
+msgid "Offset:"
+msgstr "Deslocamento:"
+
+msgid "Only 8- and 16-bit Photoshop files can be opened."
+msgstr "Só é possível abrir arquivos do Photoshop de 8 e 16 bits."
+
+msgid "Only RGB, grayscale, duotone and indexed-color Photoshop files can be opened."
+msgstr "Só é possível abrir arquivos do Photoshop em RGB, tons de cinza, duotônico e cores indexadas."
+
+msgid "Opacity Change"
+msgstr "Alteração de opacidade"
+
+msgid "Opacity:"
+msgstr "Opacidade:"
+
+msgid "OpenRaster, with layers (*.ora)"
+msgstr "OpenRaster, com camadas (*.ora)"
+
+msgid "Output black:"
+msgstr "Preto de saída:"
+
+msgid "Output white:"
+msgstr "Branco de saída:"
+
+msgid "Paint Bucket"
+msgstr "Lata de tinta"
+
+msgid "Paint Bucket Tool (G)"
+msgstr "Ferramenta Lata de tinta (G)"
+
+msgid "Paths"
+msgstr "Demarcadores"
+
+msgid "Pencil Tool (B)"
+msgstr "Ferramenta Lápis (B)"
+
+msgid "Photo Filter"
+msgstr "Filtro de fotos"
+
+msgid "Photoshop (*.psd)"
+msgstr "Photoshop (*.psd)"
+
+msgid "Photoshop files can't be wider or taller than 30,000 pixels."
+msgstr "Arquivos do Photoshop não podem ter mais de 30.000 pixels de largura ou altura."
+
+msgid "Photoshop files can't have more than 32,767 layers."
+msgstr "Arquivos do Photoshop não podem ter mais de 32.767 camadas."
+
+msgid "Posterize"
+msgstr "Posterizar"
+
+msgid "Radial"
+msgstr "Radial"
+
+msgid "Radial Blur"
+msgstr "Desfoque radial"
+
+msgid "Radius:"
+msgstr "Raio:"
+
+msgid "Rectangular Marquee"
+msgstr "Letreiro retangular"
+
+msgid "Rectangular Marquee Tool (M)"
+msgstr "Ferramenta Letreiro retangular (M)"
+
+msgid "Redo %s\tCtrl+Shift+Z"
+msgstr "Refazer %s\tCtrl+Shift+Z"
+
+msgid "Redo\tCtrl+Shift+Z"
+msgstr "Refazer\tCtrl+Shift+Z"
+
+msgid "Reds:"
+msgstr "Vermelhos:"
+
+msgid "Release Clipping Mask"
+msgstr "Liberar máscara de corte"
+
+msgid "Release Clipping Mask\tCtrl+Alt+G"
+msgstr "Liberar máscara de corte\tCtrl+Alt+G"
+
+msgid "Render"
+msgstr "Acabamento"
+
+msgid "Sample All Layers"
+msgstr "Amostrar todas as camadas"
+
+msgid "Saturation:"
+msgstr "Saturação:"
+
+msgid "Send Backward"
+msgstr "Enviar para trás"
+
+msgid "Send Backward\tCtrl+["
+msgstr "Enviar para trás\tCtrl+["
+
+msgid "Sharpen"
+msgstr "Nitidez"
+
+msgid "Sharpen More"
+msgstr "Mais nitidez"
+
+msgid "Show Layer"
+msgstr "Mostrar camada"
+
+msgid "Some pictures have changes that weren't saved. Close Paint anyway?"
+msgstr "Algumas imagens têm alterações que não foram salvas. Fechar o Paint mesmo assim?"
+
+msgid "Step Backward\tCtrl+Alt+Z"
+msgstr "Voltar um passo\tCtrl+Alt+Z"
+
+msgid "Styles"
+msgstr "Estilos"
+
+msgid "Stylize"
+msgstr "Estilização"
+
+msgid "Swatches"
+msgstr "Amostras"
+
+msgid "Text Tool (T)"
+msgstr "Ferramenta Texto (T)"
+
+msgid "The OpenRaster file is damaged."
+msgstr "O arquivo OpenRaster está danificado."
+
+msgid "The file is damaged or incomplete."
+msgstr "O arquivo está danificado ou incompleto."
+
+msgid "The file is stored in a way Deskpad cannot read."
+msgstr "O arquivo está gravado de um jeito que o Deskpad não consegue ler."
+
+msgid "The file is too large to open."
+msgstr "O arquivo é grande demais para ser aberto."
+
+msgid "The picture is too large to open."
+msgstr "A imagem é grande demais para ser aberta."
+
+msgid "The picture is too large to save as a Photoshop file."
+msgstr "A imagem é grande demais para ser salva como arquivo do Photoshop."
+
+msgid "The picture is too large to save as an OpenRaster file."
+msgstr "A imagem é grande demais para ser salva como arquivo OpenRaster."
+
+msgid "The picture was saved flattened: this kind of file has no layers. Save it as OpenRaster (.ora) or Photoshop (.psd) to keep them."
+msgstr "A imagem foi salva achatada: esse tipo de arquivo não tem camadas. Salve-a como OpenRaster (.ora) ou Photoshop (.psd) para mantê-las."
+
+msgid "There isn't enough memory to open the picture."
+msgstr "Não há memória suficiente para abrir a imagem."
+
+msgid "There isn't enough memory to save the picture."
+msgstr "Não há memória suficiente para salvar a imagem."
+
+msgid "This is not a Photoshop file."
+msgstr "Este não é um arquivo do Photoshop."
+
+msgid "This is not an OpenRaster file."
+msgstr "Este não é um arquivo OpenRaster."
+
+msgid "Threshold Level:"
+msgstr "Nível do limiar:"
+
+msgid "Threshold:"
+msgstr "Limiar:"
+
+msgid "Tolerance:"
+msgstr "Tolerância:"
+
+msgid "Undo %s\tCtrl+Z"
+msgstr "Desfazer %s\tCtrl+Z"
+
+msgid "Unsharp Mask"
+msgstr "Máscara de nitidez"
+
+msgid "Untitled-%d"
+msgstr "Sem título-%d"
+
+msgid "Untitled-1"
+msgstr "Sem título-1"
+
+msgid "Vibrance"
+msgstr "Vibratilidade"
+
+msgid "Vibrance:"
+msgstr "Vibratilidade:"
+
+msgid "Yellows:"
+msgstr "Amarelos:"
+
+msgid "Zoom (else Spin)"
+msgstr "Zoom (senão, giro)"
+
+msgid "Zoom Tool (Z)"
+msgstr "Ferramenta Zoom (Z)"
+
+msgid "Close \"%.400s\" without saving its changes?"
+msgstr "Fechar \"%.400s\" sem salvar as alterações?"
