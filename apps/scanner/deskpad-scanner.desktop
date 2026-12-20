@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Scanner and Camera Wizard
+Name[pt_BR]=Assistente para scanner e câmera
+Comment=Copy pictures from a scanner or a digital camera to your computer
+Comment[pt_BR]=Copie imagens de um scanner ou de uma câmera digital para o computador
+Exec=deskpad-scanner
+Icon=scanner
+Terminal=false
+StartupWMClass=deskpad-scanner
+Categories=Utility;
+Keywords=scan;scanner;camera;photo;pictures;SANE;gphoto2;
+Keywords[pt_BR]=digitalizar;scanner;câmera;foto;imagens;SANE;gphoto2;

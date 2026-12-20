@@ -96,13 +96,15 @@ GREETER_PKGS = $(GREETER_PKG) glib-2.0 gobject-2.0
 
 # the smaller programs, each deskpad-<name> from apps/<name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
 # objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
-SMALL = cleanup devices services events sysinfo charmap notes clock magnifier osk programs pdf welcome screenrec cmd fonts help camera wordpad
+SMALL = cleanup devices services events sysinfo charmap notes clock magnifier osk programs pdf welcome screenrec cmd fonts help camera wordpad scanner
 SMALL_BIN = $(SMALL:%=deskpad-%)
 HICOLOR_ICONS = $(wildcard theme/icons/deskpad/*/apps/deskpad-*.png)
 SMALL_HDR = common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
 EXTRA_cleanup = common/job.o
 EXTRA_programs = common/job.o
 EXTRA_pdf = common/job.o
+# (the Scanner and Camera Wizard: scanimage and gphoto2 run in the background)
+EXTRA_scanner = common/job.o
 EXTRA_devices = common/hwinfo.o
 common/hwinfo.o: common/hwinfo.h
 common/exif.o apps/explorer/props.o apps/media/viewer.o: common/exif.h
@@ -127,6 +129,7 @@ $(foreach p,$(SMALL),$(eval $(call small_program,$(p))))
 SMALL_OBJ = $(foreach p,$(SMALL),$($(p)_OBJ))
 $(services_OBJ) $(clock_OBJ) $(screenrec_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
 $(notes_OBJ): apps/notepad/notepad.h apps/notepad/text.h
+$(scanner_OBJ): common/job.h common/browse.h common/image.h
 
 # the translations: po/<language>.po, compiled to .mo by our own msgfmt (Python 3; no GNU gettext needed)
 LANGS = pt_BR

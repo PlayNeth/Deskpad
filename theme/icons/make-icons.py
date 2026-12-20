@@ -728,6 +728,19 @@ def _camera(pen):
     pen.rect(23, 12, 4, 3, YELLOW)
 
 
+@icon("devices", "scanner", "scanner-photo", "deskpad-scanner")
+def _scanner(pen):
+    """a flatbed scanner, its lid up: the glass, the scanning light under it, a light on the front"""
+    pen.poly([(9, 3), (27, 3), (30, 14), (6, 14)], BEIGE, OUTLINE)
+    pen.poly([(11, 5), (26, 5), (27, 12), (9, 12)], PAPER2)
+    pen.poly([(6, 14), (30, 14), (26, 20), (2, 20)], BEIGE, OUTLINE)
+    pen.poly([(8, 15), (27, 15), (24, 19), (5, 19)], NAVY)
+    pen.line([(13, 15), (10, 19)], SKY, width=max(1, pen.p(2)))
+    pen.poly([(26, 20), (30, 14), (30, 21), (26, 27)], BEIGE_LO, OUTLINE)
+    pen.bevel(2, 20, 25, 8, BEIGE)
+    pen.rect(5, 23, 3, 2, GREEN)
+
+
 @icon("status", "display-brightness", "display-brightness-symbolic", "weather-clear")
 def _sun(pen):
     pen.ellipse(10, 10, 12, 12, YELLOW, OUTLINE)
