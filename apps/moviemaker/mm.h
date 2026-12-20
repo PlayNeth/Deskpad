@@ -146,6 +146,7 @@ void play_free(void);
 void play_start(double from, int loop);
 void play_stop(void);
 int play_running(void);
+const char *play_sound_error(void);   /* (why it plays silent; NULL when it has sound) */
 double play_time(void);
 /* the preview's picture at t (asked for when not playing: scrubbing, a click on the timeline) */
 void preview_request(double t, int w, int h);
@@ -157,6 +158,7 @@ void play_project_changed(void);  /* (the project was edited: what was made ahea
 /* ---------- the timeline (timeline.c) ---------- */
 
 Widget *timeline_new(UiWindow *uw);
+Widget *transport_new(UiWindow *uw);   /* (Play, Pause, Stop and the rest: main.c puts it under the preview) */
 void timeline_layout(int x, int y, int w, int h);
 void timeline_changed(void);      /* (the project changed: redrawn) */
 void timeline_set_cursor(double t, int follow);
@@ -180,6 +182,8 @@ void timeline_fade(int in_out, double secs);
 
 void mm_changed(const char *what);   /* (an edit made: undo kept beforehand by the caller; the title, the preview) */
 void mm_status(const char *s);
+void mm_play(int on);   /* (playing from the cursor, the loop if it's on; or stopped) */
+int timeline_looping(void);
 const char *tc_format(double t, char *buf, size_t n);   /* ("00:00:09;18": hours, minutes, seconds, frames) */
 
 #endif

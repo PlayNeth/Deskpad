@@ -134,8 +134,8 @@ MmOut *mm_out_open(void (*pull)(float *out, int n, void *arg), void *arg, char *
 	                       .prebuf = (uint32_t)-1, .minreq = (uint32_t)-1, .fragsize = (uint32_t)-1};
 	int e;
 	o->pa = pa_simple_new(NULL, "Deskpad Movie Maker", PA_STREAM_PLAYBACK, NULL, "Movie", &ss, NULL, &attr, &e);
-	if (!o->pa) {
-		snprintf(err, errn, "%s", _("The sound can't be played."));
+	if (!o->pa) {   /* (PulseAudio's own words after ours: what to look into) */
+		snprintf(err, errn, "%s (%s)", _("The sound can't be played."), pa_strerror(e));
 		free(o);
 		return NULL;
 	}

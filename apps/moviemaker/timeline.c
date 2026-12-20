@@ -16,7 +16,6 @@
 
 #define HW 250           /* (the headers' width) */
 #define RULER_H 32
-#define BAR_H 30         /* (the transport) */
 #define SB UI_SCROLL_W
 #define EV_HEAD 13       /* (an event's name strip) */
 #define EDGE 5           /* (how near an edge a press trims) */
@@ -46,6 +45,7 @@ static int norig;
 
 enum { T_START, T_PREV, T_PLAY, T_PAUSE, T_STOP, T_NEXT, T_END, T_LOOP, T_SNAP, T_COUNT };
 static int tbtn_x[T_COUNT], tbtn_hover = -1, tbtn_pressed = -1, looping;
+static Widget *tbar;   /* (the transport: under the preview) */
 static const char *const tbtn_icons[T_COUNT] = {"media-skip-backward", "media-seek-backward", "media-playback-start",
                                                 "media-playback-pause", "media-playback-stop", "media-seek-forward",
                                                 "media-skip-forward", "media-playlist-repeat", "view-grid"};
@@ -57,7 +57,7 @@ static const char *const tbtn_tips[T_COUNT] = {N_("Go to Start"), N_("Previous F
 static int lane_x(void) { return tl->x + HW; }
 static int lane_w(void) { return tl->w - HW - SB; }
 static int lane_y(void) { return tl->y + RULER_H; }
-static int lane_h(void) { return tl->h - RULER_H - BAR_H - SB; }
+static int lane_h(void) { return tl->h - RULER_H - SB; }
 static double x_to_t(int x) { return scroll_t + (x - lane_x()) / pps; }
 static int t_to_x(double t) { return lane_x() + (int)lround((t - scroll_t) * pps); }
 
@@ -442,13 +442,11 @@ static void draw_overlaps(Surface *s, int ti, int y, int h)
 	}
 }
 
-static void draw_transport(Surface *s)
+/* the transport, under the preview: its buttons in the middle */
+static void draw_transport(Widget *w, Surface *s)
 {
-	int y = tl->y + tl->h - BAR_H;
-	fill(s->pm, tl->x, y, tl->w, BAR_H, C_FACE);
-	line(s->pm, tl->x, y, tl->x + tl->w, y, C_SHADOW);
-	line(s->pm, tl->x, y + 1, tl->x + tl->w, y + 1, C_HILIGHT);
-	int x = tl->x + 6, by = y + 3;
+	fill(s->pm, w->x, w->y, w->w, w->h, C_FACE);
+	int x = w->x + (w->w - (T_COUNT * 26 + 10)) / 2, by = w->y + (w->h - 23) / 2;
 	for (int i = 0; i < T_COUNT; i++) {
 		if (i == T_LOOP)
 			x += 10;
@@ -460,18 +458,6 @@ static void draw_transport(Surface *s)
 		if (p)
 			icons_draw(s, p, x + 4, by + 3, 16);
 		x += 26;
-	}
-	/* (the cursor and the project's length, in boxes at the right) */
-	char a[32], b[32];
-	tc_format(cursor, a, sizeof a);
-	tc_format(project_length(), b, sizeof b);
-	BFont *f = ui_font(0);
-	int bw = font_width(f, "00:00:00;00", -1) + 12, bx = tl->x + tl->w - 2 * bw - 10;
-	for (int k = 0; k < 2; k++) {
-		int xx = bx + k * (bw + 4);
-		fill(s->pm, xx, by + 1, bw, 20, (RGB){255, 255, 255});
-		bevel(s->pm, xx, by + 1, bw, 20, BEVEL_SUNKEN);
-		font_draw(f, s, xx + 6, by + 1 + (20 - font_height(f)) / 2 + font_ascent(f), C_TEXT, k ? b : a, -1);
 	}
 }
 
@@ -515,7 +501,6 @@ static void draw(Widget *w, Surface *s)
 	ui_scrollbar(s->pm, lx + lw, ly, lh, vbar.first, vbar.vis, vbar.total > vbar.vis ? vbar.total : vbar.vis);
 	fill(s->pm, lx + lw, ly + lh, SB, SB, C_FACE);
 	fill(s->pm, tl->x, ly + lh, HW, SB, C_FACE);
-	draw_transport(s);
 }
 
 /* ---------- snapping ---------- */
@@ -979,8 +964,8 @@ static void header_menu(int ti, int xr, int yr)
 
 static int transport_at(int x, int y)
 {
-	int by = tl->y + tl->h - BAR_H + 3;
-	if (y < by || y >= by + 23)
+	int by = tbar ? tbar->y + (tbar->h - 23) / 2 : -100;
+	if (!tbar || y < by || y >= by + 23)
 		return -1;
 	for (int i = 0; i < T_COUNT; i++)
 		if (x >= tbtn_x[i] && x < tbtn_x[i] + 24)
@@ -996,18 +981,13 @@ static void transport(int i)
 	case T_END: play_stop(); set_cursor(project_length()); ensure_visible(cursor); break;
 	case T_PREV: play_stop(); set_cursor(frame_snap(cursor - f)); break;
 	case T_NEXT: play_stop(); set_cursor(frame_snap(cursor + f)); break;
-	case T_PLAY: if (!play_running()) play_start(cursor, looping); break;
-	case T_PAUSE: play_stop(); break;
-	case T_STOP: {   /* (back to where it started, as Vegas's Stop) */
-		int was = play_running();
-		play_stop();
-		(void)was;
-		break;
-	}
+	case T_PLAY: if (!play_running()) mm_play(1); break;   /* (main.c's: the meters and the preview go with it) */
+	case T_PAUSE: case T_STOP: if (play_running()) mm_play(0); break;
 	case T_LOOP: looping = !looping; break;
 	case T_SNAP: snapping = !snapping; break;
 	}
 	ui_damage(tl);
+	ui_damage(tbar);
 }
 
 static int header_hit(int x, int y, int *ti, int *what)   /* (what: 1 mute, 2 solo, 3 level, 4 pan) */
@@ -1075,12 +1055,6 @@ static int event(Widget *w, XEvent *e)
 			vbar.owner = tl, bar_held = 2;
 			ui_bar_press(&vbar, y - ly, lh);
 			scroll_y = vbar.first;
-			return 1;
-		}
-		int tb = transport_at(x, y);
-		if (tb >= 0 && e->xbutton.button == Button1) {
-			tbtn_pressed = tb;
-			ui_damage(tl);
 			return 1;
 		}
 		/* (the ruler: the cursor; its top strip: the loop region) */
@@ -1206,14 +1180,6 @@ static int event(Widget *w, XEvent *e)
 				scroll_y = vbar.first;
 			}
 			ui_damage(tl);
-			return 1;
-		}
-		if (tbtn_pressed >= 0) {
-			int h = transport_at(x, y);
-			if (h != tbtn_hover) {
-				tbtn_hover = h;
-				ui_damage(tl);
-			}
 			return 1;
 		}
 		switch (drag) {
@@ -1345,14 +1311,6 @@ static int event(Widget *w, XEvent *e)
 			bar_held = 0;
 			return 1;
 		}
-		if (tbtn_pressed >= 0) {
-			int h = transport_at(e->xbutton.x, e->xbutton.y), was = tbtn_pressed;
-			tbtn_pressed = -1;
-			if (h == was)
-				transport(h);
-			ui_damage(tl);
-			return 1;
-		}
 		if (drag == D_LOOP && P.loop_b - P.loop_a < 1 / project_fps())   /* (a click: no region) */
 			P.loop_a = P.loop_b = 0;
 		drag = D_NONE;
@@ -1361,13 +1319,30 @@ static int event(Widget *w, XEvent *e)
 		ui_damage(tl);
 		return 1;
 	}
-	if (e->type == EnterNotify || e->type == LeaveNotify) {
-		if (tbtn_hover >= 0 && tbtn_pressed < 0) {
-			tbtn_hover = -1;
-			ui_damage(tl);
-		}
-	}
 	return 0;
+}
+
+static int transport_event(Widget *w, XEvent *e)
+{
+	(void)w;
+	if (e->type == ButtonPress && e->xbutton.button == Button1) {
+		tbtn_pressed = transport_at(e->xbutton.x, e->xbutton.y);
+		tbtn_hover = tbtn_pressed;
+		ui_damage(tbar);
+	} else if (e->type == MotionNotify && tbtn_pressed >= 0) {
+		int h = transport_at(e->xmotion.x, e->xmotion.y);
+		if (h != tbtn_hover) {
+			tbtn_hover = h;
+			ui_damage(tbar);
+		}
+	} else if (e->type == ButtonRelease && tbtn_pressed >= 0) {
+		int h = transport_at(e->xbutton.x, e->xbutton.y), was = tbtn_pressed;
+		tbtn_pressed = -1;
+		if (h == was)
+			transport(h);
+		ui_damage(tbar);
+	}
+	return 1;
 }
 
 /* the pointer over the timeline (not pressed): the transport's buttons lit, the cursor shape for trims */
@@ -1376,10 +1351,10 @@ int timeline_hover(XEvent *e)
 	if (e->type != MotionNotify || !tl || e->xmotion.window != uw->xwin || drag || tbtn_pressed >= 0 || bar_held)
 		return 0;
 	int x = e->xmotion.x, y = e->xmotion.y;
-	int h = x >= tl->x && x < tl->x + tl->w && y >= tl->y && y < tl->y + tl->h ? transport_at(x, y) : -1;
+	int h = tbar && x >= tbar->x && x < tbar->x + tbar->w ? transport_at(x, y) : -1;
 	if (h != tbtn_hover) {
 		tbtn_hover = h;
-		ui_damage(tl);
+		ui_damage(tbar);
 		if (h >= 0)
 			mm_status(_(tbtn_tips[h]));
 	}
@@ -1415,7 +1390,7 @@ int timeline_key(KeySym sym, unsigned state)
 			return 1;
 		}
 		break;
-	case XK_l: case XK_L: if (!ctrl) { looping = !looping; ui_damage(tl); return 1; } break;
+	case XK_l: case XK_L: if (!ctrl) { looping = !looping; ui_damage(tbar); return 1; } break;
 	}
 	return 0;
 }
@@ -1450,6 +1425,7 @@ void timeline_set_cursor(double t, int follow)
 }
 
 double timeline_cursor(void) { return cursor; }
+int timeline_looping(void) { return looping; }
 void timeline_on_cursor(void (*cb)(double t)) { cursor_cb = cb; }
 void timeline_on_edit(void (*cb)(void)) { edit_cb = cb; }
 
@@ -1465,6 +1441,14 @@ void timeline_layout(int x, int y, int w, int h)
 	int maxy = tracks_h() - lane_h();
 	scroll_y = scroll_y > maxy ? maxy : scroll_y;
 	scroll_y = scroll_y < 0 ? 0 : scroll_y;
+}
+
+Widget *transport_new(UiWindow *w)
+{
+	tbar = ui_add(w, UI_CUSTOM, 0, 0, 10, 28, "");
+	tbar->draw = draw_transport;
+	tbar->event = transport_event;
+	return tbar;
 }
 
 Widget *timeline_new(UiWindow *w)

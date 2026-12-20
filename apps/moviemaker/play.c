@@ -6,6 +6,7 @@
 #include "mm.h"
 
 #include <fcntl.h>
+#include <stdio.h>
 #include <math.h>
 #include <pthread.h>
 #include <stdlib.h>
@@ -33,6 +34,7 @@ static double play_from, mix_pos;  /* (where it started; where the mixer is: the
 static double loop_a, loop_b;
 static struct timespec started;    /* (without a sound card: the clock is the computer's) */
 static float peaks[2];
+static char out_err[300];   /* (why there's no sound, when there isn't) */
 
 /* the preview's pictures */
 static pthread_t thr;
@@ -284,6 +286,7 @@ void play_stop(void)
 }
 
 int play_running(void) { return playing; }
+const char *play_sound_error(void) { return out ? NULL : out_err; }
 
 /* ---------- starting and stopping ---------- */
 
@@ -294,10 +297,11 @@ void play_init(void (*frame_ready)(void), void (*position)(double t))
 		ui_watch(wake[0], woken, NULL);
 	play_project_changed();
 	mixer = mixer_new();
-	char err[256];
-	out = mm_out_open(pull, NULL, err, sizeof err);   /* (none: played silent, on the computer's clock) */
+	out = mm_out_open(pull, NULL, out_err, sizeof out_err);   /* (none: played silent, on the computer's clock) */
 	if (out)
 		mm_out_pause(out, 1);
+	else
+		fprintf(stderr, "deskpad-moviemaker: %s\n", out_err);
 	quitting = 0;
 	thr_running = pthread_create(&thr, NULL, render_main, NULL) == 0;
 }

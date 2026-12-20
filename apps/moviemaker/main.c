@@ -24,9 +24,10 @@
 #define PANEL_BAR 26     /* (a docked panel's toolbar) */
 #define DOCK_TAB 20      /* (its tabs along its foot) */
 #define MASTER_W 96
+#define TRANSPORT_H 30   /* (under the preview's picture) */
 
 static UiWindow *win;
-static Widget *menubar, *band, *mbar, *mlist, *mtabs, *prev, *master, *status, *tlw;
+static Widget *menubar, *band, *mbar, *mlist, *mtabs, *prev, *master, *status, *tlw, *tbar;
 static int panel_page;   /* (0 Project Media, 1 Transitions, 2 Media Generators) */
 static char status_text[512];
 static float meter[2], meter_hold[2];
@@ -74,7 +75,7 @@ static void title(void)
 /* the preview's picture size: the project's shape fitted in its area */
 static void preview_size(int *w, int *h)
 {
-	int aw = prev->w - 8, ah = prev->h - PANEL_BAR - 40 - DOCK_TAB - 4;
+	int aw = prev->w - 8, ah = prev->h - PANEL_BAR - TRANSPORT_H - 40 - DOCK_TAB - 4;
 	aw = aw < 16 ? 16 : aw, ah = ah < 9 ? 9 : ah;
 	double s = fmin((double)aw / P.w, (double)ah / P.h);
 	*w = (int)(P.w * s) & ~1, *h = (int)(P.h * s) & ~1;
@@ -348,7 +349,7 @@ static void draw_prev(Widget *w, Surface *s)
 	fill(s->pm, w->x, w->y, w->w, w->h, C_FACE);
 	BFont *f = ui_font(0);
 	font_draw(f, s, w->x + 6, w->y + (PANEL_BAR - font_height(f)) / 2 + font_ascent(f), C_TEXT, _("Video Preview"), -1);
-	int ax = w->x + 3, ay = w->y + PANEL_BAR, aw = w->w - 6, ah = w->h - PANEL_BAR - 40 - DOCK_TAB;
+	int ax = w->x + 3, ay = w->y + PANEL_BAR, aw = w->w - 6, ah = w->h - PANEL_BAR - TRANSPORT_H - 40 - DOCK_TAB;
 	fill(s->pm, ax, ay, aw, ah, (RGB){0, 0, 0});
 	bevel(s->pm, ax - 1, ay - 1, aw + 2, ah + 2, BEVEL_THIN_IN);
 	int pw, ph;
@@ -369,7 +370,7 @@ static void draw_prev(Widget *w, Surface *s)
 	snprintf(l1, sizeof l1, _("Project: %dx%d, %sp"), P.w, P.h, fps);
 	snprintf(fr, sizeof fr, "%lld", (long long)floor(timeline_cursor() * project_fps() + 1e-6));
 	snprintf(l2, sizeof l2, _("Frame: %s"), fr);
-	int iy = ay + ah + 4;
+	int iy = ay + ah + TRANSPORT_H + 4;
 	font_draw(f, s, w->x + 8, iy + font_ascent(f), C_TEXT, l1, -1);
 	font_draw(f, s, w->x + w->w / 2 + 10, iy + font_ascent(f), C_TEXT, l2, -1);
 	char l3[160];
@@ -713,6 +714,11 @@ static void cursor_moved(double t)
 
 static void play_pos(double t)
 {
+	static int was;
+	if (play_running() != was) {   /* (Play lit, or not, under the preview) */
+		was = play_running();
+		ui_damage(tbar);
+	}
 	timeline_set_cursor(t, 1);
 	int w, h;
 	preview_size(&w, &h);
@@ -724,17 +730,25 @@ static void timeline_edited(void)
 	mm_changed(NULL);
 }
 
-static void toggle_play(void)
+void mm_play(int on)
 {
-	if (play_running()) {
+	if (!on) {
 		play_stop();
 		ask_preview(timeline_cursor());
 	} else {
-		play_start(timeline_cursor(), 0);
+		play_start(timeline_cursor(), timeline_looping());
+		if (play_sound_error())   /* (playing on, silent: said why, in the status bar) */
+			mm_status(play_sound_error());
 		meter_hold[0] = meter_hold[1] = 0;
 		ui_timer(50, meter_tick, NULL);
 	}
 	ui_damage(tlw);
+	ui_damage(tbar);
+}
+
+static void toggle_play(void)
+{
+	mm_play(!play_running());
 }
 
 static void about(void)
@@ -860,6 +874,8 @@ static void layout(UiWindow *uw)
 	mlist->x = mx + 3, mlist->y = y0 + PANEL_BAR, mlist->w = mw - 6, mlist->h = top_h - PANEL_BAR - DOCK_TAB - 3;
 	mtabs->x = mx, mtabs->y = y0 + top_h - DOCK_TAB, mtabs->w = mw, mtabs->h = DOCK_TAB;
 	prev->x = mx + mw + 3, prev->y = y0, prev->w = pw, prev->h = top_h;
+	tbar->x = prev->x + 3, tbar->w = pw - 6, tbar->h = TRANSPORT_H - 2;
+	tbar->y = y0 + top_h - DOCK_TAB - 40 - TRANSPORT_H + 1;
 	master->x = prev->x + pw + 3, master->y = y0, master->w = MASTER_W, master->h = top_h;
 	timeline_layout(3, y0 + top_h + 3, W - 6, th);
 	ui_redraw(uw);
@@ -876,7 +892,7 @@ static int hook(XEvent *e)
 			XUngrabPointer(ui_display(), CurrentTime);
 			int x = e->xbutton.x, y = e->xbutton.y, m = dragging_media;
 			dragging_media = -1;
-			if (x >= tlw->x + 250 && x < tlw->x + tlw->w && y >= tlw->y + 32 && y < tlw->y + tlw->h - 46 && m < P.nmedia)
+			if (x >= tlw->x + 250 && x < tlw->x + tlw->w && y >= tlw->y + 32 && y < tlw->y + tlw->h - 16 && m < P.nmedia)
 				timeline_drop_media(P.media[m], x, y);
 		}
 		return 1;
@@ -920,6 +936,7 @@ int main(int argc, char **argv)
 	master = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	master->draw = draw_master;
 	tlw = timeline_new(win);
+	tbar = transport_new(win);   /* (after the preview: drawn over its foot) */
 	status = ui_add(win, UI_CUSTOM, 0, 0, 10, STATUS_H, "");
 	status->draw = draw_status;
 	timeline_on_cursor(cursor_moved);
