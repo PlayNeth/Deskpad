@@ -446,6 +446,17 @@ def _image(pen):
     picture(pen, 9, 11, 14)
 
 
+@icon("mimetypes", "deskpad-wallpaper-tile")
+def _tile(pen):
+    """a tiled picture (Display Properties' tiles): four squares that repeat, two colours crossed"""
+    page(pen)
+    x, y, s = 9, 11, 14
+    pen.rect(x, y, s, s, BEIGE, OUTLINE)
+    h = s / 2
+    pen.rect(x + 1, y + 1, h - 1, h - 1, SKY)
+    pen.rect(x + h, y + h, h - 1, h - 1, SKY)
+
+
 @icon("mimetypes", "audio-x-generic", "audio-mpeg", "audio-x-wav", "audio-flac", "audio-ogg", "audio-x-vorbis+ogg")
 def _audio(pen):
     page(pen)

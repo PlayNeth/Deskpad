@@ -1,7 +1,8 @@
 /* Display Properties > Background and Screen Saver, as Windows 2000 had them.
- *   Background:    a picture for the desktop (the ones in your Pictures folder and the system's wallpaper
- *                  folders, or any other), how it fills the screen, and the desktop's color (deskpad.conf
- *                  [desktop]; Deskpad draws it).
+ *   Background:    a picture for the desktop (Deskpad's own, by their names in your language: its three, the
+ *                  other pictures, the tiles; then the last ones you chose with Browse..., deskpad.conf [desktop]
+ *                  browsed), how it fills the screen, and the desktop's color (deskpad.conf [desktop]; Deskpad
+ *                  draws it).
  *   Screen Saver:  which one, after how long, and whether coming back asks for your password (deskpad.conf
  *                  [screensaver]; Deskpad starts deskpad-lock --saver, and the password is the lock screen's),
  *                  with a preview in the monitor (deskpad-lock --preview, in a window of ours), and what the
@@ -129,27 +130,102 @@ static void scan(const char *dir, int depth)
 		closedir(d);
 }
 
-/* what the list calls a picture: its file's name; a wallpaper package's own name */
-static const char *pic_label(const char *p)
+/* Deskpad's pictures by their files' names, and what the list calls them (in your language) */
+static const struct { const char *file, *label; } our_names[] = {
+    {"Ruled page", N_("Ruled page")}, {"Geometry", N_("Geometry")},
+    {"Notepad in soft focus", N_("Notepad in soft focus")},   /* (these three first, in this order) */
+    {"Aurora", N_("Aurora")}, {"Azure", N_("Azure")}, {"Dunes", N_("Dunes")}, {"Morning Lake", N_("Morning Lake")},
+    {"Nebula", N_("Nebula")}, {"Ripples", N_("Ripples")}, {"Rolling Hills", N_("Rolling Hills")}, {"Waves", N_("Waves")},
+    {"Blue Weave", N_("Blue Weave")}, {"Bubbles", N_("Bubbles")}, {"Linen", N_("Linen")}, {"Marble", N_("Marble")},
+    {"Parquet", N_("Parquet")}, {"Pebbles", N_("Pebbles")}, {"Sandstone", N_("Sandstone")}, {"Stucco", N_("Stucco")}};
+#define OUR_FIRST 3
+
+enum { G_FIRST, G_PICTURE, G_TILE, G_BROWSED };   /* (the list's order) */
+#define MAX_BROWSED 5
+static char browsed[MAX_BROWSED][1024];   /* (the last pictures chosen with Browse..., the newest first) */
+static int nbrowsed;
+
+/* its name with neither folder nor extension; a wallpaper package's own name */
+static void pic_stem(const char *p, char *out, size_t n)
 {
-	static char out[256];
 	const char *c = strstr(p, "/contents/images/");
 	if (c) {
 		const char *s = c;
 		while (s > p && s[-1] != '/')
 			s--;
-		snprintf(out, sizeof out, "%.*s", (int)(c - s), s);
-		return out;
+		snprintf(out, n, "%.*s", (int)(c - s), s);
+		return;
 	}
 	const char *b = strrchr(p, '/');
-	return b ? b + 1 : p;
+	b = b ? b + 1 : p;
+	const char *dot = strrchr(b, '.');
+	snprintf(out, n, "%.*s", dot && dot > b ? (int)(dot - b) : (int)strlen(b), b);
 }
 
-static int by_name(const void *a, const void *b)
+static int in_ours(const char *p)
 {
-	char x[256];
-	snprintf(x, sizeof x, "%s", pic_label(*(char *const *)a));
-	return strcasecmp(x, pic_label(*(char *const *)b));
+	char ours[PATH_MAX], real[PATH_MAX];
+	if (!realpath(image_wallpaper_dir(), ours) || !realpath(p, real))
+		return 0;
+	size_t n = strlen(ours);
+	return !strncmp(real, ours, n) && real[n] == '/';
+}
+
+/* which of Deskpad's it is (-1: not one of its names, or not in its folder) */
+static int our_index(const char *p)
+{
+	if (!in_ours(p))
+		return -1;
+	char stem[256];
+	pic_stem(p, stem, sizeof stem);
+	for (size_t i = 0; i < sizeof our_names / sizeof *our_names; i++)
+		if (!strcmp(stem, our_names[i].file))
+			return (int)i;
+	return -2;   /* (in Deskpad's folder, a name it doesn't know: listed by its file's name) */
+}
+
+static int pic_group(const char *p)
+{
+	int k = our_index(p);
+	if (k == -1)
+		return G_BROWSED;
+	if (k >= 0 && k < OUR_FIRST)
+		return G_FIRST;
+	return strcasestr(p, "/tiles/") ? G_TILE : G_PICTURE;
+}
+
+/* what the list calls a picture */
+static const char *pic_label(const char *p)
+{
+	static char out[256];
+	int k = our_index(p);
+	if (k >= 0)
+		return _(our_names[k].label);
+	pic_stem(p, out, sizeof out);
+	return out;
+}
+
+static int browsed_rank(const char *p)
+{
+	for (int i = 0; i < nbrowsed; i++)
+		if (!strcmp(browsed[i], p))
+			return i;
+	return MAX_BROWSED;
+}
+
+static int by_place(const void *a, const void *b)
+{
+	const char *x = *(char *const *)a, *y = *(char *const *)b;
+	int gx = pic_group(x), gy = pic_group(y);
+	if (gx != gy)
+		return gx - gy;
+	if (gx == G_FIRST)
+		return our_index(x) - our_index(y);
+	if (gx == G_BROWSED)
+		return browsed_rank(x) - browsed_rank(y);
+	char lx[256];
+	snprintf(lx, sizeof lx, "%s", pic_label(x));
+	return strcoll(lx, pic_label(y));
 }
 
 static void fill_pics(const char *current)
@@ -162,7 +238,7 @@ static void fill_pics(const char *current)
 	for (int i = 1; i < npics; i++) {
 		snprintf(labels[i], sizeof labels[i], "%s", pic_label(pics[i]));
 		items[i] = labels[i];
-		icons[i] = "image-x-generic";
+		icons[i] = pic_group(pics[i]) == G_TILE ? "deskpad-wallpaper-tile" : "image-x-generic";
 		if (current && !strcmp(current, pics[i]))
 			sel = i;
 	}
@@ -172,33 +248,42 @@ static void fill_pics(const char *current)
 	ui_list_show(pic_list, sel);
 }
 
+/* the pictures chosen with Browse... before, from deskpad.conf (paths split by |) */
+static void browsed_load(Config *c)
+{
+	nbrowsed = 0;
+	char list[MAX_BROWSED * 1024];
+	snprintf(list, sizeof list, "%s", config_get(c, "desktop", "browsed", ""));
+	for (char *save = NULL, *t = strtok_r(list, "|", &save); t && nbrowsed < MAX_BROWSED; t = strtok_r(NULL, "|", &save))
+		if (*t == '/')
+			snprintf(browsed[nbrowsed++], sizeof browsed[0], "%s", t);
+}
+
+/* a picture from elsewhere used: first among them (the oldest goes past five) */
+static void browsed_note(const char *p)
+{
+	if (!*p || p[0] != '/' || strchr(p, '|') || strlen(p) >= sizeof browsed[0] || our_index(p) != -1)
+		return;
+	int at = browsed_rank(p);
+	if (at == MAX_BROWSED)
+		at = nbrowsed < MAX_BROWSED ? nbrowsed++ : MAX_BROWSED - 1;
+	memmove(browsed[1], browsed[0], sizeof browsed[0] * (size_t)at);
+	snprintf(browsed[0], sizeof browsed[0], "%s", p);
+}
+
 static void load_pics(const char *current)
 {
 	for (int i = 1; i < npics; i++)
 		free(pics[i]);
 	npics = 1;
 	pics[0] = NULL;
-	char p[1024];
-	if (config_user_dir("PICTURES", "Pictures", p, sizeof p))
-		scan(p, 1);
-	static const char *const sys[] = {"/usr/share/backgrounds", "/usr/share/wallpapers", "/usr/share/pixmaps/backgrounds",
-	                                  "/usr/share/deskpad/wallpapers"};
-	for (size_t i = 0; i < sizeof sys / sizeof *sys; i++)
-		scan(sys[i], 4);
-	char ours[PATH_MAX], usr[PATH_MAX];   /* (Deskpad's own, installed somewhere else: /usr/local...) */
-	if (realpath(image_wallpaper_dir(), ours) && (!realpath("/usr/share/deskpad/wallpapers", usr) || strcmp(ours, usr)))
-		scan(image_wallpaper_dir(), 4);
-	qsort(pics + 1, (size_t)npics - 1, sizeof *pics, by_name);
-	if (current && *current) {
-		int found = 0;
-		for (int i = 1; i < npics; i++)
-			found |= !strcmp(pics[i], current);
-		if (!found && npics < MAX_PICS && access(current, R_OK) == 0) {
-			char *dup = strdup(current);
-			if (dup)
-				pics[npics++] = dup;   /* (one picked from elsewhere before) */
-		}
-	}
+	scan(image_wallpaper_dir(), 1);   /* (Deskpad's own and its Tiles: the rest is one Browse... away) */
+	for (int i = 0; i < nbrowsed; i++)
+		if (access(browsed[i], R_OK) == 0)
+			add_pic(browsed[i]);
+	if (current && *current && access(current, R_OK) == 0)
+		add_pic(current);   /* (one picked from elsewhere before, from before the list was kept) */
+	qsort(pics + 1, (size_t)npics - 1, sizeof *pics, by_place);
 	fill_pics(current);
 }
 
@@ -453,6 +538,7 @@ void background_page_add(UiSheet *s, int tab)
 	color_c->on_change = color_chosen;
 	color_e->on_change = color_typed;
 	on_bg(ui_add(uw, UI_LABEL, px, y + 30, pw, 16, _("The color shows around a picture that doesn't fill the screen.")));
+	browsed_load(c);
 	load_pics(config_get(c, "desktop", "wallpaper", image_default_wallpaper()));   /* (none set: Ruled page) */
 	config_free(c);
 	bg_changed = 0;
@@ -467,7 +553,15 @@ void background_apply(void)
 	RGB c = chosen_color();
 	snprintf(col, sizeof col, "#%02x%02x%02x", c.r, c.g, c.b);
 	Config *cf = cpl_deskpad_config(path, sizeof path);
-	config_set(cf, "desktop", "wallpaper", pic_list->value > 0 && pic_list->value < npics ? pics[pic_list->value] : "");
+	const char *pic = pic_list->value > 0 && pic_list->value < npics ? pics[pic_list->value] : "";
+	config_set(cf, "desktop", "wallpaper", pic);
+	browsed_note(pic);
+	char list[MAX_BROWSED * 1025] = "";
+	for (int i = 0; i < nbrowsed; i++) {
+		size_t len = strlen(list);
+		snprintf(list + len, sizeof list - len, "%s%s", i ? "|" : "", browsed[i]);
+	}
+	config_set(cf, "desktop", "browsed", list);
 	config_set(cf, "desktop", "fit", image_fits[fit_c->value >= 0 && fit_c->value < 5 ? fit_c->value : 0]);
 	config_set(cf, "desktop", "color", col);
 	int ok = config_save(cf, path) == 0;

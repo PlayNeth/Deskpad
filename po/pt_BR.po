@@ -13857,3 +13857,60 @@ msgstr "systemd-boot: adicione-o à linha options da sua entrada em /boot/loader
 
 msgid "On Arch the graphics driver loads early (the kms hook), so the file has to be in the initramfs too. Add this line to /etc/mkinitcpio.conf (if it has a FILES line already, put the path inside its parentheses), then run:"
 msgstr "No Arch o driver gráfico carrega cedo (o hook kms), então o arquivo também precisa estar no initramfs. Adicione esta linha ao /etc/mkinitcpio.conf (se já houver uma linha FILES, coloque o caminho dentro dos parênteses dela) e execute:"
+
+msgid "Aurora"
+msgstr "Aurora"
+
+msgid "Azure"
+msgstr "Azul-celeste"
+
+msgid "Blue Weave"
+msgstr "Trama azul"
+
+msgid "Bubbles"
+msgstr "Bolhas"
+
+msgid "Dunes"
+msgstr "Dunas"
+
+msgid "Geometry"
+msgstr "Geometria"
+
+msgid "Linen"
+msgstr "Linho"
+
+msgid "Marble"
+msgstr "Mármore"
+
+msgid "Morning Lake"
+msgstr "Lago ao amanhecer"
+
+msgid "Nebula"
+msgstr "Nebulosa"
+
+msgid "Notepad in soft focus"
+msgstr "Bloco de notas desfocado"
+
+msgid "Parquet"
+msgstr "Parquê"
+
+msgid "Pebbles"
+msgstr "Seixos"
+
+msgid "Ripples"
+msgstr "Ondulações"
+
+msgid "Rolling Hills"
+msgstr "Colinas"
+
+msgid "Ruled page"
+msgstr "Página pautada"
+
+msgid "Sandstone"
+msgstr "Arenito"
+
+msgid "Stucco"
+msgstr "Estuque"
+
+msgid "Waves"
+msgstr "Ondas"
