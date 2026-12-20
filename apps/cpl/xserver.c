@@ -664,7 +664,7 @@ int xdrivers_installed(const XLog *log, char out[][32], int max)
 	int nd = 0;
 	if (*tag)
 		snprintf(dirs[nd++], PATH_MAX, "%s/%s", base, tag);
-	if (*tag || (log && !strcmp(log->server, "XLibre"))) {
+	if (*tag || !log || !strcmp(log->server, "XLibre")) {   /* (no log: XLibre's folders, where there are any) */
 		char pat[PATH_MAX + 16];
 		glob_t g;
 		snprintf(pat, sizeof pat, "%s/xlibre-*", base);
