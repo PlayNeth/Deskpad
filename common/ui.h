@@ -122,6 +122,8 @@ struct Widget {
 	   n bytes; dead keys composed); 1 when used */
 	int (*on_text)(Widget *w, KeySym sym, const char *chars, int n, unsigned state);
 	int right_drag;            /* UI_CUSTOM: the right button's motion and release heard too (Paint's) */
+	int keep_ltr;              /* (a document, a canvas, a timeline, a picture: its content left to right in a
+	                              window laid out right to left, though the window's other parts are mirrored) */
 	void *data;
 	unsigned sig;              /* (the toolkit's: its look at the last draw, to redraw only what changed) */
 	int sig_value;
@@ -154,6 +156,7 @@ struct UiWindow {
 	void *data;
 	struct UiSheet *sheet;
 	int is_main;                      /* (ui_main_window: closed, the program ends) */
+	Picture xpic;                     /* (the window's own picture: right to left, what buf's flipped into) */
 	UiWindow *next;
 };
 
@@ -222,7 +225,12 @@ void ui_unwatch(int fd);
    a loop of its own (GLib's) waits on its descriptors too, and runs what's due on them, before it returns */
 struct pollfd;
 void ui_poll_hook(int (*fn)(struct pollfd *fds, int n, int timeout_ms));
-void ui_root_pos(Widget *wd, int *x, int *y);   /* a widget's top-left on the screen */
+void ui_root_pos(Widget *wd, int *x, int *y);   /* a widget's top-left on the screen (right to left: its top-right) */
+void ui_root_point(UiWindow *uw, int x, int y, int *rx, int *ry);   /* (a point in a window, on the screen) */
+/* the windows laid out right to left (Arabic, Hebrew, Persian, Urdu; DESKPAD_RTL=1 or 0 says so for any): a
+   window's whole drawing flipped on its way to the screen, its text and pictures the right way round, its pointer
+   flipped coming in, as Windows mirrors its windows for those languages */
+int ui_right_to_left(void);
 void ui_close(UiWindow *uw);
 void ui_run(void);       /* until the last window closes, or ui_quit */
 void ui_quit(void);

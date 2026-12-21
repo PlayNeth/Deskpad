@@ -11,6 +11,7 @@ void ui_drop_draw(void)
 		return;
 	Widget *wd = ui_drop.owner;
 	surface_ensure(&ui_drop.buf, ui_drop.w, ui_drop.h);
+	ui_drop.buf.mirror = ui_rtl;
 	Pixmap pm = ui_drop.buf.pm;
 	fill(pm, 0, 0, ui_drop.w, ui_drop.h, C_WINDOW);
 	int bar = wd->nitems > ui_drop.rows, iw = ui_drop.w - 2 - (bar ? SCROLL_W : 0);
@@ -31,6 +32,13 @@ void ui_drop_draw(void)
 	fill(pm, 0, ui_drop.h - 1, ui_drop.w, 1, C_TEXT);
 	fill(pm, 0, 0, 1, ui_drop.h, C_TEXT);
 	fill(pm, ui_drop.w - 1, 0, 1, ui_drop.h, C_TEXT);
+	if (ui_rtl) {   /* (right to left: flipped, as its combo box's window is) */
+		surface_ensure(&ui_drop.phys, ui_drop.w, ui_drop.h);
+		XRenderColor none = {0, 0, 0, 0};
+		XRenderFillRectangle(ui_dpy, PictOpSrc, ui_drop.phys.pic, &none, 0, 0, (unsigned)dpx(ui_drop.w), (unsigned)dpx(ui_drop.h));
+		draw_flipped(&ui_drop.phys, ui_drop.buf.pic, 0, 0, dpx(ui_drop.w), dpx(ui_drop.h));
+		pm = ui_drop.phys.pm;
+	}
 	dcopy(pm, ui_drop.win, draw_gc(), 0, 0, ui_drop.w, ui_drop.h, 0, 0);
 }
 
@@ -45,6 +53,7 @@ void ui_drop_close(void)
 	XUngrabPointer(ui_dpy, CurrentTime);
 	XDestroyWindow(ui_dpy, ui_drop.win);
 	surface_free(&ui_drop.buf);
+	surface_free(&ui_drop.phys);
 	UiWindow *uw = ui_drop.owner->win;
 	ui_drop.win = None;
 	ui_drop.owner = NULL;
@@ -55,11 +64,8 @@ void ui_drop_open(Widget *wd)
 {
 	if (!wd->nitems)
 		return;
-	Window child;
-	int rx, ry;
-	XTranslateCoordinates(ui_dpy, wd->win->xwin, RootWindow(ui_dpy, ui_scr), dpx(wd->x), dpx(wd->y + wd->h), &rx, &ry,
-	                      &child);
-	rx = dlx(rx), ry = dlx(ry);
+	int rx, ry;   /* (under it, its left edge; right to left, the same: its right end in the window's terms) */
+	ui_root_point(wd->win, wd->win->buf.mirror ? wd->x + wd->w : wd->x, wd->y + wd->h, &rx, &ry);
 	ui_drop.owner = wd;
 	ui_drop.rows = wd->nitems < 12 ? wd->nitems : 12;
 	ui_drop.w = wd->w;
@@ -168,6 +174,8 @@ static void drop_repeat(void *arg)
 void ui_drop_event(XEvent *e)
 {
 	int x = (e->type == MotionNotify ? e->xmotion.x_root : e->xbutton.x_root) - ui_drop.x;
+	if (ui_rtl)   /* (across it from its right) */
+		x = ui_drop.w - 1 - x;
 	int y = (e->type == MotionNotify ? e->xmotion.y_root : e->xbutton.y_root) - ui_drop.y;
 	Widget *wd = ui_drop.owner;
 	int inside = x >= 0 && y >= 0 && x < ui_drop.w && y < ui_drop.h;

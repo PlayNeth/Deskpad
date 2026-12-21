@@ -571,7 +571,9 @@ Picture icons_for_window(Window w, int size)
 
 void icons_draw(Surface *s, Picture icon, int x, int y, int size)
 {
-	if (icon)
+	if (icon && s->mirror)   /* (kept the right way round in a mirrored window, as Windows keeps its icons) */
+		draw_flipped(s, icon, dpX(x), dpY(y), dpx(size), dpx(size));
+	else if (icon)
 		XRenderComposite(draw_display(), PictOpOver, icon, None, s->pic, 0, 0, 0, 0, dpX(x), dpY(y),
 		                 (unsigned)dpx(size), (unsigned)dpx(size));
 }

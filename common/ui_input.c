@@ -6,6 +6,21 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* a custom widget's event: one keeping its content left to right in a mirrored window (keep_ltr) has the pointer's
+   x flipped back across itself, to match what it drew */
+static int custom_event(Widget *wd, XEvent *e)
+{
+	if (!wd->keep_ltr || !wd->win || !wd->win->buf.mirror)
+		return wd->event(wd, e);
+	XEvent c = *e;
+	int *x = c.type == ButtonPress || c.type == ButtonRelease ? &c.xbutton.x
+	       : c.type == MotionNotify ? &c.xmotion.x
+	       : c.type == EnterNotify || c.type == LeaveNotify ? &c.xcrossing.x : NULL;
+	if (x)
+		*x = 2 * wd->x + wd->w - 1 - *x;
+	return wd->event(wd, &c);
+}
+
 static Widget *widget_at(UiWindow *uw, int x, int y)
 {
 	Widget *hit = NULL;
@@ -387,7 +402,7 @@ void ui_button_press(UiWindow *uw, XButtonEvent *e)
 		return;
 	}
 	if (sideways && wd->type == UI_CUSTOM && wd->event) {
-		wd->event(wd, (XEvent *)e);
+		custom_event(wd, (XEvent *)e);
 		return;
 	}
 	if (e->button == 6 || e->button == 7)
@@ -406,7 +421,7 @@ void ui_button_press(UiWindow *uw, XButtonEvent *e)
 		else if (wd->type == UI_COMBO)
 			ui_choose_item(wd, wd->value + d);
 		else if (wd->type == UI_CUSTOM && wd->event)
-			wd->event(wd, (XEvent *)e);
+			custom_event(wd, (XEvent *)e);
 		else if (wd->type == UI_TRACKBAR) {
 			int v = wd->value - d * (wd->step > 0 ? wd->step : 1);
 			if (v >= wd->min && v <= wd->max && v != wd->value) {
@@ -437,7 +452,7 @@ void ui_button_press(UiWindow *uw, XButtonEvent *e)
 			uw->pressed = wd;
 			uw->pressed_inside = 1;
 		}
-		wd->event(wd, (XEvent *)e);
+		custom_event(wd, (XEvent *)e);
 		return;
 	}
 	if (e->button != Button1)
@@ -508,7 +523,7 @@ void ui_button_press(UiWindow *uw, XButtonEvent *e)
 		if (wd->event) {
 			uw->pressed = wd;   /* (it hears the motion and the release too) */
 			uw->pressed_inside = 1;
-			wd->event(wd, (XEvent *)e);
+			custom_event(wd, (XEvent *)e);
 		}
 		break;
 	default:
@@ -526,15 +541,15 @@ void ui_pointer_motion(UiWindow *uw, XMotionEvent *e)
 		if (uw->hover && uw->hover != h && uw->hover->event) {
 			XEvent leave = {0};
 			leave.type = LeaveNotify;
-			uw->hover->event(uw->hover, &leave);
+			custom_event(uw->hover, &leave);
 		}
 		uw->hover = h;
 		if (h && h->event)
-			h->event(h, (XEvent *)e);
+			custom_event(h, (XEvent *)e);
 		return;
 	}
 	if (wd->type == UI_CUSTOM && wd->event) {
-		wd->event(wd, (XEvent *)e);
+		custom_event(wd, (XEvent *)e);
 		return;
 	}
 	if (wd->type == UI_TRACKBAR && uw->dragging) {
@@ -578,7 +593,7 @@ void ui_button_release(UiWindow *uw, XButtonEvent *e)
 	Widget *wd = uw->pressed;
 	if (wd && e->button == Button3 && wd->type == UI_CUSTOM && wd->right_drag && wd->event) {
 		uw->pressed = NULL;
-		wd->event(wd, (XEvent *)e);
+		custom_event(wd, (XEvent *)e);
 		return;
 	}
 	if (e->button != Button1 || !wd)
@@ -609,7 +624,7 @@ void ui_button_release(UiWindow *uw, XButtonEvent *e)
 		}
 	}
 	if (wd->type == UI_CUSTOM && wd->event)
-		wd->event(wd, (XEvent *)e);
+		custom_event(wd, (XEvent *)e);
 	if (go)
 		click(wd);   /* (may close the window: the caller checks) */
 }

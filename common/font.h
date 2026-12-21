@@ -35,5 +35,7 @@ void font_paragraph(const char *s, int len);
    one (「); 0 for anything else, and inside a character's bytes */
 int font_break_before(const char *s, int i);
 int font_break_between(unsigned a, unsigned b);   /* (the same, for two characters' code points: a, then b) */
+/* the text's direction, from its first letter that has one (Unicode's rule for a paragraph): 1 right to left */
+int font_text_rtl(const char *s, int len);
 
 #endif

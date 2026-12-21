@@ -284,6 +284,44 @@ void darc(Drawable d, GC g, int x, int y, int w, int h, int a1, int a2, int fill
 }
 
 
+void draw_flipped_part(const Surface *d, Picture src, int sx, int sy, int dx, int dy, int w, int h)
+{
+	if (w <= 0 || h <= 0 || !src)
+		return;
+	/* (each pixel across, i, from sx + w - 1 - i: the transform's sample at i + 0.5 is -(i + 0.5) + sx + w) */
+	XTransform t = {{{XDoubleToFixed(-1), 0, XDoubleToFixed(sx + w)}, {0, XDoubleToFixed(1), 0}, {0, 0, XDoubleToFixed(1)}}};
+	XTransform id = {{{XDoubleToFixed(1), 0, 0}, {0, XDoubleToFixed(1), 0}, {0, 0, XDoubleToFixed(1)}}};
+	XRenderSetPictureTransform(dpy, src, &t);
+	XRenderComposite(dpy, PictOpOver, src, None, d->pic, 0, sy, 0, 0, dx, dy, (unsigned)w, (unsigned)h);
+	XRenderSetPictureTransform(dpy, src, &id);
+}
+
+void draw_flipped(const Surface *d, Picture src, int dx, int dy, int w, int h)
+{
+	draw_flipped_part(d, src, 0, 0, dx, dy, w, h);
+}
+
+Picture draw_scratch(int w, int h)
+{
+	static Pixmap pm;
+	static Picture pic;
+	static int sw, sh;
+	if (w <= 0 || h <= 0)
+		return None;
+	if (!pm || w > sw || h > sh) {   /* (grown, never shrunk) */
+		if (pic)
+			XRenderFreePicture(dpy, pic);
+		if (pm)
+			XFreePixmap(dpy, pm);
+		sw = w > sw ? w : sw, sh = h > sh ? h : sh;
+		pm = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)sw, (unsigned)sh, 32);
+		pic = XRenderCreatePicture(dpy, pm, XRenderFindStandardFormat(dpy, PictStandardARGB32), 0, NULL);
+	}
+	XRenderColor clear = {0, 0, 0, 0};
+	XRenderFillRectangle(dpy, PictOpSrc, pic, &clear, 0, 0, (unsigned)w, (unsigned)h);
+	return pic;
+}
+
 void dcopy(Drawable src, Drawable dst, GC g, int sx, int sy, int w, int h, int dx, int dy)
 {
 	if (w > 0 && h > 0)

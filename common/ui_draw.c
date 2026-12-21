@@ -246,7 +246,26 @@ int ui_text_lines(const char *text, int w, int b)
 	return wrap_text(b ? ui_bold : ui_plain, text, w, lens, 48);
 }
 
+static void draw_widget_as(UiWindow *uw, Widget *wd, Surface *s);
+
+/* (a widget keeping its content left to right in a mirrored window: drawn the right way round into a surface of
+   its own, then laid in flipped, which the window's flip to the screen undoes) */
 static void draw_widget(UiWindow *uw, Widget *wd, Surface *s)
+{
+	if (!s->mirror || !wd->keep_ltr) {
+		draw_widget_as(uw, wd, s);
+		return;
+	}
+	static Surface ltr;
+	surface_ensure(&ltr, uw->w, uw->h);
+	ltr.mirror = 0;
+	draw_scratch_begin();
+	draw_widget_as(uw, wd, &ltr);
+	draw_scratch_end();
+	draw_flipped_part(s, ltr.pic, dpx(wd->x), dpx(wd->y), dpx(wd->x), dpx(wd->y), dpw(wd->x, wd->w), dpw(wd->y, wd->h));
+}
+
+static void draw_widget_as(UiWindow *uw, Widget *wd, Surface *s)
 {
 	Pixmap pm = s->pm;
 	int focused = uw->focus == wd, yc = wd->y + wd->h / 2;
@@ -528,6 +547,50 @@ static int sel_changed(const Widget *wd)
 	return wd->sel && wd->sel_prev && memcmp(wd->sel, wd->sel_prev, (size_t)wd->nitems) != 0;
 }
 
+/* the window's drawing, x, y, w x h of it, onto the screen: as it is, or flipped left to right for a window laid out
+   right to left (its text and pictures drawn flipped already, so they come out the right way round) */
+void ui_present(UiWindow *uw, int x, int y, int w, int h)
+{
+	if (!uw->buf.mirror) {
+		dcopy(uw->buf.pm, uw->xwin, draw_gc(), x, y, w, h, x, y);
+		return;
+	}
+	if (!uw->xpic) {
+		XWindowAttributes wa;
+		XGetWindowAttributes(ui_dpy, uw->xwin, &wa);
+		uw->xpic = XRenderCreatePicture(ui_dpy, uw->xwin, XRenderFindVisualFormat(ui_dpy, wa.visual), 0, NULL);
+		if (!uw->xpic)
+			return;
+	}
+	int W = dpx(uw->w), dx = dpx(x), dw = dpw(x, w), dy = dpx(y), dh = dpw(y, h);
+	if (dw <= 0 || dh <= 0)
+		return;
+	int px = W - dx - dw;   /* (where it goes: the same distance from the other side) */
+	XTransform t = {{{XDoubleToFixed(-1), 0, XDoubleToFixed(W)}, {0, XDoubleToFixed(1), 0}, {0, 0, XDoubleToFixed(1)}}};
+	XTransform id = {{{XDoubleToFixed(1), 0, 0}, {0, XDoubleToFixed(1), 0}, {0, 0, XDoubleToFixed(1)}}};
+	XRenderSetPictureTransform(ui_dpy, uw->buf.pic, &t);
+	XRenderComposite(ui_dpy, PictOpSrc, uw->buf.pic, None, uw->xpic, px, dy, 0, 0, px, dy, (unsigned)dw, (unsigned)dh);
+	XRenderSetPictureTransform(ui_dpy, uw->buf.pic, &id);
+}
+
+void ui_event_logical(XEvent *e)
+{
+	draw_event(e);
+	if (!ui_rtl)
+		return;
+	int *x = e->type == ButtonPress || e->type == ButtonRelease ? &e->xbutton.x
+	       : e->type == MotionNotify ? &e->xmotion.x
+	       : e->type == EnterNotify || e->type == LeaveNotify ? &e->xcrossing.x : NULL;
+	if (!x)
+		return;
+	for (UiWindow *uw = ui_windows; uw; uw = uw->next)
+		if (uw->xwin == e->xany.window) {
+			if (uw->buf.mirror)
+				*x = uw->w - 1 - *x;
+			return;
+		}
+}
+
 /* redraws what's inside the rectangles (the widgets underneath, clipped) and puts them on screen */
 void ui_redraw_rects(UiWindow *uw, XRectangle *r, int n)
 {
@@ -542,7 +605,7 @@ void ui_redraw_rects(UiWindow *uw, XRectangle *r, int n)
 		if (uw->on_overlay)
 			uw->on_overlay(uw, &uw->buf);
 		draw_unclip(&uw->buf);
-		dcopy(uw->buf.pm, uw->xwin, draw_gc(), r[k].x, r[k].y, r[k].width, r[k].height, r[k].x, r[k].y);
+		ui_present(uw, r[k].x, r[k].y, r[k].width, r[k].height);
 	}
 }
 
@@ -625,6 +688,6 @@ void ui_redraw(UiWindow *uw)
 		ui_check_window(uw);
 	if (uw->on_overlay)
 		uw->on_overlay(uw, &uw->buf);
-	dcopy(uw->buf.pm, uw->xwin, draw_gc(), 0, 0, uw->w, uw->h, 0, 0);
+	ui_present(uw, 0, 0, uw->w, uw->h);
 	snapshot(uw);
 }

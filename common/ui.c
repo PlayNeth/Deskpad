@@ -7,6 +7,7 @@
 
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
+#include <locale.h>
 #include <poll.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -107,10 +108,33 @@ static int x_error(Display *d, XErrorEvent *e)
 }
 
 int ui_checking;   /* (DESKPAD_UI_CHECK: see check_widget) */
+int ui_rtl;
+
+int ui_right_to_left(void)
+{
+	return ui_rtl;
+}
+
+/* the language's writing right to left (its menus' and dialogs' language: LC_MESSAGES) */
+static int rtl_language(void)
+{
+	const char *e = getenv("DESKPAD_RTL");
+	if (e && *e)
+		return atoi(e) != 0;
+	const char *l = setlocale(LC_MESSAGES, NULL);
+	static const char *const rtl[] = {"ar", "he", "iw", "fa", "ur", "ps", "yi", "ckb", "ug", "sd", "dv"};
+	for (size_t i = 0; l && i < sizeof rtl / sizeof *rtl; i++) {
+		size_t n = strlen(rtl[i]);
+		if (!strncmp(l, rtl[i], n) && (!l[n] || l[n] == '_' || l[n] == '.' || l[n] == '@'))
+			return 1;
+	}
+	return 0;
+}
 
 int ui_init(void)
 {
 	i18n_init();
+	ui_rtl = rtl_language();
 	ui_checking = getenv("DESKPAD_UI_CHECK") != NULL;
 	if (!(ui_dpy = XOpenDisplay(NULL)))
 		return -1;
@@ -175,6 +199,7 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 	uw->h = h;
 	uw->dialog = dialog;
 	uw->last_item = -1;
+	uw->buf.mirror = ui_rtl;   /* (right to left: drawn as usual, flipped to the screen) */
 	Window root = RootWindow(ui_dpy, ui_scr);
 	/* (what's in the window stays where it is while it's resized, and only what's new of it is filled: without
 	   that the server wipes all of it at each step, and it blinks until it's drawn again) */
@@ -528,6 +553,8 @@ void ui_close(UiWindow *uw)
 	if (uw->ic_plain)
 		XDestroyIC(uw->ic_plain);
 	surface_free(&uw->buf);
+	if (uw->xpic)
+		XRenderFreePicture(ui_dpy, uw->xpic);
 	XDestroyWindow(ui_dpy, uw->xwin);
 	free(uw->sheet);
 	free(uw);
@@ -625,7 +652,7 @@ void ui_run(void)
 		}
 		XEvent e;
 		XNextEvent(ui_dpy, &e);
-		draw_event(&e);   /* (the screen's pixels to the program's own, from here on) */
+		ui_event_logical(&e);   /* (the screen's pixels to the program's own, from here on) */
 		if (ui_pmenu.m[0].win) {   /* a popup menu holds the pointer and the keys */
 			int consumed = fx_event(&e);
 			ui_pmenu_fx_flush(NULL);
@@ -699,7 +726,7 @@ void ui_run(void)
 		switch (e.type) {
 		case Expose:
 			if (!e.xexpose.count)
-				dcopy(uw->buf.pm, uw->xwin, draw_gc(), 0, 0, uw->w, uw->h, 0, 0);
+				ui_present(uw, 0, 0, uw->w, uw->h);
 			if (!e.xexpose.count && ui_checking)
 				ui_check_window(uw);
 			break;
@@ -734,7 +761,7 @@ void ui_run(void)
 			break;
 		case MotionNotify:
 			while (XCheckTypedWindowEvent(ui_dpy, uw->xwin, MotionNotify, &e))
-				draw_event(&e);
+				ui_event_logical(&e);
 			ui_pointer_motion(uw, &e.xmotion);
 			if (ui_window_alive(uw))
 				ui_refresh(uw);

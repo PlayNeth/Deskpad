@@ -673,7 +673,31 @@ static int layout(BFont *f, const char *s, int len, Placed *out, int max, int *w
 
 /* ---------- drawing ---------- */
 
+static void draw_placed_on(BFont *f, Picture dst, int x, int y, RGB c, const Placed *g, int n);
+
 static void draw_placed(BFont *f, const Surface *d, int x, int y, RGB c, const Placed *g, int n)
+{
+	if (!d->mirror) {
+		draw_placed_on(f, d->pic, x, y, c, g, n);
+		return;
+	}
+	/* (a mirrored window's: drawn first into a picture of its own, then laid on flipped across its own width, so
+	   the window's flip to the screen puts it back; a margin round it for what overhangs the advance) */
+	int right = 0;
+	for (int i = 0; i < n; i++) {
+		const Ent *e = &f->ents[g[i].ent];
+		int r = g[i].x + (e->id ? e->adv : e->bx + e->w);
+		right = r > right ? r : right;
+	}
+	int pad = 2 + f->ascent / 3, w = right + 2 * pad, h = f->ascent + f->descent + 2 * pad;
+	Picture tmp = draw_scratch(w, h);
+	if (!tmp)
+		return;
+	draw_placed_on(f, tmp, pad, pad + f->ascent, c, g, n);
+	draw_flipped(d, tmp, x - pad, y - f->ascent - pad, w, h);
+}
+
+static void draw_placed_on(BFont *f, Picture dst, int x, int y, RGB c, const Placed *g, int n)
 {
 	XGlyphElt32 elts[MAX_TEXT + 3];
 	unsigned ids[MAX_TEXT + 3];
@@ -695,11 +719,11 @@ static void draw_placed(BFont *f, const Surface *d, int x, int y, RGB c, const P
 		ne++;
 	}
 	if (ne)
-		XRenderCompositeText32(f->dpy, PictOpOver, solid_picture(c), d->pic, NULL, 0, 0, x, y, elts, ne);
+		XRenderCompositeText32(f->dpy, PictOpOver, solid_picture(c), dst, NULL, 0, 0, x, y, elts, ne);
 	for (int i = 0; colors && i < n; i++) {   /* (color ones: as they are, over what's there) */
 		const Ent *e = &f->ents[g[i].ent];
 		if (!e->id && e->pic)
-			XRenderComposite(f->dpy, PictOpOver, e->pic, None, d->pic, 0, 0, 0, 0, x + g[i].x + e->bx,
+			XRenderComposite(f->dpy, PictOpOver, e->pic, None, dst, 0, 0, 0, 0, x + g[i].x + e->bx,
 			                 y + g[i].y - e->by, (unsigned)e->w, (unsigned)e->h);
 	}
 }
@@ -770,6 +794,21 @@ int font_break_before(const char *s, int i)
 int font_break_between(unsigned a, unsigned b)
 {
 	return a != ' ' && b != ' ' && (is_cjk(a) || is_cjk(b)) && !no_start(b) && !no_end(a);
+}
+
+int font_text_rtl(const char *s, int len)
+{
+	const unsigned char *u = (const unsigned char *)s;
+	int n = len < 0 ? (int)strlen(s) : len;
+	for (int i = 0; i < n;) {
+		int k;
+		uint32_t c = utf8_at(u + i, &k);
+		FriBidiCharType t = fribidi_get_bidi_type(c);
+		if (FRIBIDI_IS_LETTER(t))
+			return FRIBIDI_IS_RTL(t) != 0;
+		i += k > 0 ? k : 1;
+	}
+	return 0;
 }
 
 /* ---------- the font ---------- */

@@ -18,7 +18,7 @@
 /* the drop-down list of a combo box, while open */
 struct UiDrop {
 	Window win;
-	Surface buf;
+	Surface buf, phys;   /* (phys: right to left, buf flipped, as it's shown) */
 	Widget *owner;
 	int x, y, w, h, hover, rows;
 	int scroll;       /* how far down it's scrolled, in pixels (as the lists are: the thumb moves it smoothly) */
@@ -37,6 +37,7 @@ typedef struct {
 	int n, x, y, w, h, hover;
 	int acc_x;                    /* (where the shortcuts' column starts: a label's text after a tab, "Open...\tCtrl+O") */
 	Fx fx;                        /* (its fade, or unrolling, and its shadow: Display Properties > Effects) */
+	Surface phys;                 /* (right to left: buf flipped, as it goes to the screen) */
 } Menu;
 
 /* the popup menu that's open */
@@ -69,6 +70,9 @@ extern UiWindow *ui_windows;
 extern UiWindow *ui_last_focused;
 extern struct UiDrop ui_drop;
 extern int ui_checking;
+extern int ui_rtl;   /* (the windows laid out right to left: ui.h's ui_right_to_left) */
+void ui_present(UiWindow *uw, int x, int y, int w, int h);   /* (buf's part to the window: flipped, right to left) */
+void ui_event_logical(XEvent *e);   /* (the screen's pixels to the program's; a mirrored window's x flipped) */
 extern struct UiPmenu ui_pmenu;
 extern int ui_caret_on;
 extern unsigned ui_last_context_mods;

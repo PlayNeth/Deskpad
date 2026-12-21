@@ -172,6 +172,32 @@ void ui_edit_fit(const Widget *wd, int min_w, int max_w, int *w, int *h)
 	*h = n * font_height(ui_plain) + 6;
 }
 
+/* an edit's text running right to left (Arabic, Hebrew): laid out from the right, its places counted from there */
+static int edit_rtl(const Widget *wd)
+{
+	return !wd->password && font_text_rtl(wd->text, -1);
+}
+
+/* where byte i falls across the field (fw wide), from the text's start at *tx (the field's coordinates, which it
+   also scrolls so the caret stays in sight): left to right, as far as the text before it is wide; right to left,
+   from the text's right end, which sits at the field's right while it fits */
+static int edit_vis(Widget *wd, int i, int fw, int *tx)
+{
+	int w = edit_x(wd, (int)strlen(wd->text)), x = edit_x(wd, i);
+	int rtl = edit_rtl(wd), v = rtl ? w - x : x, vc = rtl ? w - edit_x(wd, wd->caret) : edit_x(wd, wd->caret);
+	if (rtl && w <= fw - 4) {
+		wd->scroll = 0;
+		*tx = fw - 2 - w;
+		return v;
+	}
+	if (vc - wd->scroll > fw - 4)
+		wd->scroll = vc - (fw - 4);
+	if (vc < wd->scroll)
+		wd->scroll = vc;
+	*tx = 2 - wd->scroll;
+	return v;
+}
+
 static void draw_edit_wrapped(UiWindow *uw, Widget *wd, Surface *s)
 {
 	Pixmap pm = s->pm;
@@ -181,6 +207,9 @@ static void draw_edit_wrapped(UiWindow *uw, Widget *wd, Surface *s)
 	int start[WRAP_MAX + 1], n = wrap_lines(wd->text, wd->w - 2 * WRAP_PAD - 2, start), lh = font_height(ui_plain);
 	int focused = uw->focus == wd && !wd->disabled, sa = 0, sb = 0, sel = focused && edit_sel(wd, &sa, &sb);
 	int cl = wrap_line_of(start, n, wd->caret);
+	/* (a place in a line, from its left: as wide as the text before it, or from its right when the line comes out
+	   the other way: right-to-left text, or left-to-right text in a mirrored window) */
+	int flip = s->mirror != edit_rtl(wd);
 	draw_clip(s, wd->x + 1, wd->y + 1, wd->w - 2, wd->h - 2);
 	for (int l = 0; l < n; l++) {
 		int a = start[l], b = start[l + 1], lw = line_width(wd->text, a, b);
@@ -189,11 +218,15 @@ static void draw_edit_wrapped(UiWindow *uw, Widget *wd, Surface *s)
 		int ra = sa > a ? sa : a, rb = sb < b ? sb : b;
 		if (sel && rb > ra) {   /* (this line's part of the selection, over it) */
 			int rx = x + font_width(ui_plain, wd->text + a, ra - a), rw = font_width(ui_plain, wd->text + ra, rb - ra);
+			if (flip)
+				rx = x + lw - (rx - x) - rw;
 			fill(pm, rx, y, rw, lh, C_SELECT);
 			font_draw(ui_plain, s, rx, y + font_ascent(ui_plain), C_SELTEXT, wd->text + ra, rb - ra);
 		}
 		if (l == cl && focused && !sel && ui_caret_on) {
 			int cx = x + font_width(ui_plain, wd->text + a, wd->caret - a);
+			if (flip)
+				cx = x + lw - (cx - x);
 			fill(pm, cx > wd->x + wd->w - 3 ? wd->x + wd->w - 3 : cx, y, 1, lh, C_TEXT);
 		}
 	}
@@ -207,6 +240,8 @@ static int wrap_byte_at(const Widget *wd, const int *start, int l, int x)
 	if (b > a && wd->text[b - 1] == ' ' && b < (int)strlen(wd->text))   /* (a wrapped line's hanging space: not a place) */
 		b--;
 	int target = x - (wd->x + (wd->w - lw) / 2), best = a;
+	if ((wd->win && wd->win->buf.mirror) != edit_rtl(wd))   /* (the line runs the other way: from its right) */
+		target = lw - target;
 	for (int i = a; i < b;) {
 		int nx = next_char(wd->text, i);
 		if (target < (font_width(ui_plain, wd->text + a, i - a) + font_width(ui_plain, wd->text + a, nx - a)) / 2)
@@ -234,34 +269,39 @@ void ui_draw_edit(UiWindow *uw, Widget *wd, Surface *s)
 			icons_draw(s, ip, wd->x + 2 + (lead - 16) / 2, wd->y + (wd->h - 16) / 2, 16);
 	}
 	surface_ensure(&field, fw, fh);
+	field.mirror = 0;   /* (drawn the right way round; flipped into a mirrored window below, so it comes out so) */
 	draw_scratch_begin();
 	fill(field.pm, 0, 0, fw, fh, wd->disabled ? C_FACE : C_WINDOW);
-	int cx = edit_x(wd, wd->caret), len;
+	int len, tx;
 	const char *shown = edit_shown(wd, &len);
-	if (cx - wd->scroll > fw - 4)
-		wd->scroll = cx - (fw - 4);
-	if (cx < wd->scroll)
-		wd->scroll = cx;
+	int vc = edit_vis(wd, wd->caret, fw, &tx);
 	int base = (fh - font_height(ui_plain)) / 2 + font_ascent(ui_plain);
 	int focused = uw->focus == wd && !wd->disabled;
 	if (!len && !focused && wd->hint)
-		font_draw(ui_plain, &field, 2, base, C_GRAYTEXT, wd->hint, -1);
+		font_draw(ui_plain, &field, edit_rtl(wd) ? fw - 2 - font_width(ui_plain, wd->hint, -1) : 2, base, C_GRAYTEXT, wd->hint, -1);
 	int sa, sb;
-	font_draw(ui_plain, &field, 2 - wd->scroll, base, wd->disabled ? C_GRAYTEXT : C_TEXT, shown, len);
+	font_draw(ui_plain, &field, tx, base, wd->disabled ? C_GRAYTEXT : C_TEXT, shown, len);
 	if (focused && edit_sel(wd, &sa, &sb)) {   /* (the selected part over it; for a password, its stars) */
-		int xa = edit_x(wd, sa), xb = edit_x(wd, sb), ca = sa, cb = sb;
+		int va = edit_vis(wd, sa, fw, &tx), vb = edit_vis(wd, sb, fw, &tx), ca = sa, cb = sb;
+		if (va > vb) {   /* (right to left: the part's left edge is its end) */
+			int t = va;
+			va = vb, vb = t;
+		}
 		if (wd->password) {
 			ca = cb = 0;
 			for (int i = 0; i < sb; i++)
 				if (((unsigned char)wd->text[i] & 0xc0) != 0x80)
 					cb++, ca += i < sa;
 		}
-		fill(field.pm, 2 + xa - wd->scroll, 1, xb - xa, fh - 2, C_SELECT);
-		font_draw(ui_plain, &field, 2 + xa - wd->scroll, base, C_SELTEXT, shown + ca, cb - ca);
+		fill(field.pm, tx + va, 1, vb - va, fh - 2, C_SELECT);
+		font_draw(ui_plain, &field, tx + va, base, C_SELTEXT, shown + ca, cb - ca);
 	} else if (focused && ui_caret_on)
-		fill(field.pm, 2 + cx - wd->scroll, 1, 1, fh - 2, C_TEXT);
+		fill(field.pm, tx + vc, 1, 1, fh - 2, C_TEXT);
 	draw_scratch_end();   /* (the copy into the window's buffer is clipped again) */
-	dcopy(field.pm, pm, draw_gc(), 0, 0, fw, fh, wd->x + 2 + lead, wd->y + 2);
+	if (s->mirror)
+		draw_flipped(s, field.pic, dpX(wd->x + 2 + lead), dpY(wd->y + 2), dpx(fw), dpx(fh));
+	else
+		dcopy(field.pm, pm, draw_gc(), 0, 0, fw, fh, wd->x + 2 + lead, wd->y + 2);
 }
 
 void ui_utf8_put(char *out, int *n, unsigned cp)
@@ -525,13 +565,19 @@ int ui_edit_byte_at(const Widget *wd, int x, int y)
 		int l = (y - wd->y - 3) / font_height(ui_plain);
 		return wrap_byte_at(wd, start, l < 0 ? 0 : l >= n ? n - 1 : l, x);
 	}
-	int lead = wd->lead > 0 && wd->lead < wd->w - 12 ? wd->lead : 0;
-	int target = x - wd->x - 4 - lead + wd->scroll, best = 0, i = 0, len = (int)strlen(wd->text);
-	while (i < len) {
-		int nx = next_char(wd->text, i);
-		if (target < (edit_x(wd, i) + edit_x(wd, nx)) / 2)
+	int lead = wd->lead > 0 && wd->lead < wd->w - 12 ? wd->lead : 0, fw = wd->w - 4 - lead, tx;
+	int fx = x - (wd->x + 2 + lead);   /* (across the field; in a mirrored window it's drawn the right way round) */
+	if (wd->win && wd->win->buf.mirror)
+		fx = fw - 1 - fx;
+	edit_vis((Widget *)wd, 0, fw, &tx);
+	int target = fx - tx, len = (int)strlen(wd->text), best = 0, bd = 1 << 30;
+	for (int i = 0;;) {   /* (the place nearest, whichever way it runs) */
+		int d = abs(edit_vis((Widget *)wd, i, fw, &tx) - target);
+		if (d < bd)
+			bd = d, best = i;
+		if (i >= len)
 			break;
-		best = i = nx;
+		i = next_char(wd->text, i);
 	}
 	return best;
 }

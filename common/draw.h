@@ -9,7 +9,18 @@ typedef struct { unsigned char r, g, b; } RGB;
 
 /* an off-screen buffer kept between redraws (no new pixmap every time), with its XRender
  * picture for text and gradients; it only grows, so resizing a window doesn't churn it */
-typedef struct { Pixmap pm; Picture pic; int w, h; } Surface;
+typedef struct { Pixmap pm; Picture pic; int w, h; int mirror; } Surface;
+/* mirror: the drawing is flipped left to right on its way to the screen (a window laid out right to left, as Arabic
+   Windows has them): text and pictures drawn into it are drawn flipped where they go (draw_flipped), so that flip
+   puts them back the right way round, and everything else (where things are, which side a box is on) comes out
+   mirrored. Set by whoever owns the surface. */
+
+/* src (w x h from its 0, 0) laid over d at dx, dy (screen pixels), flipped left to right; _part: from sx, sy of it */
+void draw_flipped(const Surface *d, Picture src, int dx, int dy, int w, int h);
+void draw_flipped_part(const Surface *d, Picture src, int sx, int sy, int dx, int dy, int w, int h);
+/* a picture of one's own to draw into first (ARGB, cleared to transparent, at least w x h, screen pixels): good until
+   the next call */
+Picture draw_scratch(int w, int h);
 
 /* the classic palette (Windows Standard scheme; High Contrast Black when Accessibility Options says so) */
 extern RGB C_FACE, C_HILIGHT, C_LIGHT, C_SHADOW, C_DKSHADOW, C_TEXT, C_WINDOW, C_DESKTOP,

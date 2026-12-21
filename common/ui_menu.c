@@ -90,7 +90,8 @@ static void menu_fx_tick(void *arg)   /* (a frame of its fade) */
 {
 	Menu *m = arg;
 	if (m->win && fx_animating(&m->fx)) {
-		int t = fx_present(&m->fx, m->win, m->buf.pic, draw_gc(), m->buf.pm);
+		Surface *show = ui_rtl ? &m->phys : &m->buf;
+		int t = fx_present(&m->fx, m->win, show->pic, draw_gc(), show->pm);
 		if (t >= 0)
 			ui_timer(t, menu_fx_tick, m);
 	}
@@ -108,6 +109,7 @@ void ui_pmenu_fx_flush(void *arg)   /* (live shadow updates for open popup menus
 static void menu_draw(Menu *m)
 {
 	surface_ensure(&m->buf, m->w, m->h);
+	m->buf.mirror = ui_rtl;   /* (right to left: drawn as usual, its text flipped, the whole flipped to the screen) */
 	Pixmap pm = m->buf.pm;
 	fill(pm, 0, 0, m->w, m->h, C_FACE);
 	bevel(pm, 0, 0, m->w, m->h, BEVEL_WINDOW);
@@ -152,7 +154,18 @@ static void menu_draw(Menu *m)
 		}
 	}
 	ui_timer_cancel(menu_fx_tick, m);
-	int t = fx_present(&m->fx, m->win, m->buf.pic, draw_gc(), pm);
+	Surface *show = &m->buf;
+	if (ui_rtl) {   /* (flipped into a second picture, the one shown) */
+		surface_ensure(&m->phys, m->w, m->h);
+		int W = dpx(m->w), H = dpx(m->h);
+		XTransform t = {{{XDoubleToFixed(-1), 0, XDoubleToFixed(W)}, {0, XDoubleToFixed(1), 0}, {0, 0, XDoubleToFixed(1)}}};
+		XTransform id = {{{XDoubleToFixed(1), 0, 0}, {0, XDoubleToFixed(1), 0}, {0, 0, XDoubleToFixed(1)}}};
+		XRenderSetPictureTransform(ui_dpy, m->buf.pic, &t);
+		XRenderComposite(ui_dpy, PictOpSrc, m->buf.pic, None, m->phys.pic, 0, 0, 0, 0, 0, 0, (unsigned)W, (unsigned)H);
+		XRenderSetPictureTransform(ui_dpy, m->buf.pic, &id);
+		show = &m->phys;
+	}
+	int t = fx_present(&m->fx, m->win, show->pic, draw_gc(), show->pm);
 	if (t >= 0)
 		ui_timer(t, menu_fx_tick, m);
 }
@@ -167,6 +180,7 @@ static void menu_free(Menu *m)
 	if (!ui_pmenu.m[0].win && !ui_pmenu.m[1].win)
 		ui_timer_cancel(ui_pmenu_fx_flush, NULL);
 	surface_free(&m->buf);
+	surface_free(&m->phys);
 	for (int i = 0; i < m->n; i++) {
 		free(m->labels[i]);
 		if (m->subs[i]) {
@@ -222,7 +236,12 @@ static void menu_place(Menu *m, const UiMenuItem *items, int n, int x, int y, in
 	m->h = h;
 	int sw, sh;
 	ui_screen_size(&sw, &sh);
-	m->x = x + w > sw ? (flip_x ? flip_x : x) - w : x;
+	if (ui_rtl) {   /* (right to left: x is where its right edge goes; it opens leftwards, else rightwards from flip_x) */
+		m->x = x - w;
+		if (m->x < 0)
+			m->x = flip_x ? flip_x : x;
+	} else
+		m->x = x + w > sw ? (flip_x ? flip_x : x) - w : x;
 	m->y = y + h > sh ? (flip_x ? sh - h : y - h) : y;
 	if (m->x < 0)
 		m->x = 0;
@@ -264,7 +283,10 @@ static void sub_open(int i)
 	const UiMenuItem *it = &m->items[i];
 	if (!it->sub || it->disabled || it->nsub <= 0)
 		return;
-	menu_place(&ui_pmenu.m[1], it->sub, it->nsub, m->x + m->w - 3, m->y + pmenu_row_y(m, i) - 3, m->x + 3);
+	if (ui_rtl)   /* (to its left) */
+		menu_place(&ui_pmenu.m[1], it->sub, it->nsub, m->x + 3, m->y + pmenu_row_y(m, i) - 3, m->x + m->w - 3);
+	else
+		menu_place(&ui_pmenu.m[1], it->sub, it->nsub, m->x + m->w - 3, m->y + pmenu_row_y(m, i) - 3, m->x + 3);
 	ui_pmenu.sub_of = i;
 }
 
@@ -313,6 +335,8 @@ void ui_pmenu_event(XEvent *e)
 	Menu *top = &ui_pmenu.m[0], *sub = &ui_pmenu.m[1];
 	if (e->type == KeyPress) {
 		KeySym sym = XLookupKeysym(&e->xkey, 0);
+		if (ui_rtl && (sym == XK_Left || sym == XK_Right))   /* (the submenus open leftwards) */
+			sym = sym == XK_Left ? XK_Right : XK_Left;
 		Menu *m = sub->win ? sub : top;
 		if (sym == XK_Escape || (sym == XK_Left && m == sub)) {
 			if (m == sub) {   /* (back to the menu it came from) */
@@ -348,7 +372,8 @@ void ui_pmenu_event(XEvent *e)
 	int rx = e->type == MotionNotify ? e->xmotion.x_root : e->xbutton.x_root;
 	int ry = e->type == MotionNotify ? e->xmotion.y_root : e->xbutton.y_root;
 	Menu *m = menu_inside(sub, rx, ry) ? sub : top;   /* (the submenu lies over the menu where they meet) */
-	int inside = menu_inside(m, rx, ry), i = inside ? pmenu_at(m, rx - m->x, ry - m->y) : -1;
+	int lx = ui_rtl ? m->w - 1 - (rx - m->x) : rx - m->x;   /* (right to left: across it from its right) */
+	int inside = menu_inside(m, rx, ry), i = inside ? pmenu_at(m, lx, ry - m->y) : -1;
 	if (e->type == MotionNotify) {
 		if (!inside)   /* (off both: what's lit stays, as Windows' did, except in the submenu) */
 			i = -1, m = sub->win ? sub : top;
@@ -390,11 +415,18 @@ int ui_menu_height(const UiMenuItem *items, int n)
 	return h;
 }
 
-void ui_root_pos(Widget *wd, int *x, int *y)
+void ui_root_point(UiWindow *uw, int x, int y, int *rx, int *ry)
 {
 	Window child;
-	XTranslateCoordinates(ui_dpy, wd->win->xwin, RootWindow(ui_dpy, ui_scr), dpx(wd->x), dpx(wd->y), x, y, &child);
-	*x = dlx(*x), *y = dlx(*y);
+	if (uw->buf.mirror)   /* (a mirrored window's point: as far from its right as it is from the left) */
+		x = uw->w - x;
+	XTranslateCoordinates(ui_dpy, uw->xwin, RootWindow(ui_dpy, ui_scr), dpx(x), dpx(y), rx, ry, &child);
+	*rx = dlx(*rx), *ry = dlx(*ry);
+}
+
+void ui_root_pos(Widget *wd, int *x, int *y)
+{
+	ui_root_point(wd->win, wd->x, wd->y, x, y);
 }
 
 void ui_menubar_open(Widget *bar, const UiMenuItem *items, int n, void (*cb)(UiWindow *uw, int id))
@@ -410,9 +442,9 @@ void ui_menubar_open(Widget *bar, const UiMenuItem *items, int n, void (*cb)(UiW
 	int ix = bar->x + 2;
 	for (int i = 0; i < bar->value && i < bar->nitems; i++)
 		ix += font_width(ui_bar_font(bar), bar->items[i], -1) + 14;
-	int rx, ry;
-	ui_root_pos(bar, &rx, &ry);
-	ui_menu(bar->win, items, n, rx + ix - bar->x, ry + bar->h, cb);
+	int rx, ry;   /* (under its item: from its left, or right to left from its right) */
+	ui_root_point(bar->win, ix, bar->y + bar->h, &rx, &ry);
+	ui_menu(bar->win, items, n, rx, ry, cb);
 	ui_pmenu.bar = bar;
 	bar->anchor = bar->value;
 	ui_refresh(bar->win);
