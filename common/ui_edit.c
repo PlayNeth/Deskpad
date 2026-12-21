@@ -143,7 +143,7 @@ static int wrap_lines(const char *t, int w, int *start)
 			break;
 		int last_space = -1;   /* (a word that doesn't fit goes to the next line whole, if a space came before it) */
 		for (int k = fit; k > p && last_space < 0; k--)
-			if (t[k - 1] == ' ')
+			if (t[k - 1] == ' ' || font_break_before(t, k))   /* (or between Chinese/Japanese characters) */
 				last_space = k;
 		int end = last_space > p ? last_space : fit > p ? fit : next_char(t, p);
 		start[n++] = p = end;

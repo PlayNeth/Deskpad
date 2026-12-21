@@ -704,6 +704,74 @@ static void draw_placed(BFont *f, const Surface *d, int x, int y, RGB c, const P
 	}
 }
 
+/* ---------- where Chinese and Japanese lines may break ---------- */
+
+static uint32_t utf8_at(const unsigned char *p, int *len)
+{
+	uint32_t c = p[0];
+	int n = c < 0x80 ? 1 : c >= 0xf0 ? 4 : c >= 0xe0 ? 3 : c >= 0xc0 ? 2 : 1;
+	if (n > 1)
+		c &= 0xff >> (n + 1);
+	for (int k = 1; k < n; k++) {
+		if ((p[k] & 0xc0) != 0x80) {
+			n = k;
+			break;
+		}
+		c = c << 6 | (p[k] & 0x3f);
+	}
+	*len = n;
+	return c;
+}
+
+static int is_cjk(uint32_t c)
+{
+	return (c >= 0x2e80 && c <= 0x33ff) || (c >= 0x3400 && c <= 0x4dbf) || (c >= 0x4e00 && c <= 0x9fff) ||
+	       (c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe30 && c <= 0xfe4f) || (c >= 0xff00 && c <= 0xffef) ||
+	       (c >= 0x20000 && c <= 0x3ffff);
+}
+
+/* (kinsoku: what may not start a line: closing marks, small kana, the long-vowel mark; and what may not end one) */
+static int no_start(uint32_t c)
+{
+	static const uint32_t set[] = {0x3001, 0x3002, 0xff0c, 0xff0e, 0xff1a, 0xff1b, 0xff1f, 0xff01, 0xff09, 0xff3d, 0xff5d,
+	                               0x300d, 0x300f, 0x3011, 0x3015, 0x3009, 0x300b, 0x3019, 0x3017, 0x30fc, 0x30fb, 0x309d,
+	                               0x309e, 0x30fd, 0x30fe, 0x3005, 0x303b, 0x3041, 0x3043, 0x3045, 0x3047, 0x3049, 0x3063,
+	                               0x3083, 0x3085, 0x3087, 0x308e, 0x30a1, 0x30a3, 0x30a5, 0x30a7, 0x30a9, 0x30c3, 0x30e3,
+	                               0x30e5, 0x30e7, 0x30ee, 0x30f5, 0x30f6, 0x2026, 0x2025, 0x201d, 0x2019, ')', ']', '}',
+	                               ',', '.', ':', ';', '?', '!', '%'};
+	for (size_t i = 0; i < sizeof set / sizeof *set; i++)
+		if (set[i] == c)
+			return 1;
+	return 0;
+}
+
+static int no_end(uint32_t c)
+{
+	static const uint32_t set[] = {0xff08, 0xff3b, 0xff5b, 0x300c, 0x300e, 0x3010, 0x3014, 0x3008, 0x300a, 0x3018, 0x3016,
+	                               0x201c, 0x2018, '(', '[', '{'};
+	for (size_t i = 0; i < sizeof set / sizeof *set; i++)
+		if (set[i] == c)
+			return 1;
+	return 0;
+}
+
+int font_break_before(const char *s, int i)
+{
+	const unsigned char *u = (const unsigned char *)s;
+	if (i <= 0 || !u[i] || (u[i] & 0xc0) == 0x80 || u[i] == ' ' || u[i - 1] == ' ')
+		return 0;
+	int j = i - 1, n;
+	while (j > 0 && (u[j] & 0xc0) == 0x80)
+		j--;
+	uint32_t a = utf8_at(u + j, &n), b = utf8_at(u + i, &n);
+	return font_break_between(a, b);
+}
+
+int font_break_between(unsigned a, unsigned b)
+{
+	return a != ' ' && b != ' ' && (is_cjk(a) || is_cjk(b)) && !no_start(b) && !no_end(a);
+}
+
 /* ---------- the font ---------- */
 
 BFont *font_open(Display *dpy, const char *pattern)

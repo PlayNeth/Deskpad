@@ -203,7 +203,7 @@ static int wrapped(Surface *s, BFont *f, int x, int y, int w, int lh, int max, R
 	while (*t && lines < max) {
 		int take = 0, last_sp = -1;
 		while (t[take] && t[take] != '\n' && font_width(f, t, take + 1) <= w) {
-			if (t[take] == ' ')
+			if (t[take] == ' ' || font_break_before(t, take))   /* (or between Chinese/Japanese characters) */
 				last_sp = take;
 			take++;
 		}

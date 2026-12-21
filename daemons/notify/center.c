@@ -528,7 +528,7 @@ static int body_lines(const char *s, int maxw, BFont *f, int max, const char **s
 			if (font_width(f, p, k) > maxw)
 				break;
 			fit = k;
-			if (p[k - 1] == ' ')
+			if (p[k - 1] == ' ' || font_break_before(p, k))   /* (or between Chinese/Japanese characters) */
 				last_sp = k;
 		}
 		if (!fit && len) {   /* (not even one letter fits: it goes alone) */

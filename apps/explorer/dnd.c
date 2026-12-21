@@ -41,6 +41,8 @@ static int drag_wrap_label(BFont *f, const char *s, int maxw, char lines[2][256]
 			fit = k;
 			if (p[k - 1] == ' ')
 				last_space = k - 1;
+			else if (font_break_before(p, k))   /* (between Chinese/Japanese characters) */
+				last_space = k;
 		}
 		if (!fit)
 			fit = 1;

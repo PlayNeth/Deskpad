@@ -287,7 +287,7 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 		if (font_width(ui_icon_plain, nm, -1) > maxw) {
 			int cut = 0, last_sp = -1;
 			while (nm[cut] && font_width(ui_icon_plain, nm, cut + 1) <= maxw) {
-				if (nm[cut] == ' ')
+				if (nm[cut] == ' ' || font_break_before(nm, cut))   /* (or between Chinese/Japanese characters) */
 					last_sp = cut;
 				cut++;
 			}

@@ -218,15 +218,17 @@ static int wrapped(Surface *s, BFont *f, RGB c, int x, int y, int w, const char 
 	const char *line = t;
 	while (*line) {
 		const char *end = line, *fit = NULL;
-		for (;;) {   /* (as many words as fit; one too long for the line goes on it all the same) */
-			const char *sp = strchr(end, ' ');
-			const char *stop = sp ? sp : end + strlen(end);
+		for (;;) {   /* (as many words as fit, Chinese and Japanese broken between their characters; one too long
+		                for the line goes on it all the same) */
+			const char *stop = end;
+			while (*stop && *stop != ' ' && !(stop > end && font_break_before(line, (int)(stop - line))))
+				stop++;
 			if (font_width(f, line, (int)(stop - line)) > w && fit)
 				break;
 			fit = stop;
-			if (!sp)
+			if (!*stop)
 				break;
-			end = sp + 1;
+			end = *stop == ' ' ? stop + 1 : stop;
 		}
 		if (s && y + lh > sight_top && y < sight_bottom)
 			font_draw(f, s, x, y + font_ascent(f), c, line, (int)(fit - line));

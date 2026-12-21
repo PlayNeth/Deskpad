@@ -123,7 +123,7 @@ static int wrap(int x, int y, int maxw, const char *s)
 	while (*s) {
 		int take = 0, last_space = -1;
 		while (s[take] && take < (int)sizeof ln - 1) {
-			if (s[take] == ' ')
+			if (s[take] == ' ' || font_break_before(s, take))   /* (or between Chinese/Japanese characters) */
 				last_space = take;
 			if (font_width(font, s, take + 1) > maxw)
 				break;

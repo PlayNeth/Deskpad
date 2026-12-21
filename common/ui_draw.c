@@ -218,7 +218,7 @@ static int wrap_text(BFont *f, const char *p, int w, unsigned short *lens, int m
 	while (*p && n < max) {
 		int take = 0, last_sp = -1;
 		while (p[take] && p[take] != '\n' && font_width(f, p, take + 1) <= w) {
-			if (p[take] == ' ')
+			if (p[take] == ' ' || font_break_before(p, take))   /* (a space, or between Chinese/Japanese characters) */
 				last_sp = take;
 			take++;
 		}

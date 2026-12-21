@@ -30,5 +30,10 @@ int font_draw_fit(BFont *f, const Surface *d, int x, int y, int maxw, RGB c, con
    direction and levels from the whole of it, as Unicode's bidirectional algorithm has lines); the lines, drawn in
    order, are pieces of it (or copies of them). font_paragraph(NULL, 0) after them: each text its own again. */
 void font_paragraph(const char *s, int len);
+/* a line may break before byte i of s (not at a space: wrapping takes those already), as Chinese and Japanese break
+   between their characters, keeping the rules that no line start with a closing mark (。、」) or end with an opening
+   one (「); 0 for anything else, and inside a character's bytes */
+int font_break_before(const char *s, int i);
+int font_break_between(unsigned a, unsigned b);   /* (the same, for two characters' code points: a, then b) */
 
 #endif

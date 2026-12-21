@@ -23,7 +23,7 @@ static int wrap(BFont *f, const char *s, int maxw, char lines[][256], int max)
 			if (font_width(f, p, k) > maxw)
 				break;
 			fit = k;
-			if (p[k - 1] == ' ')
+			if (p[k - 1] == ' ' || font_break_before(p, k))   /* (or between Chinese/Japanese characters) */
 				last_space = k;
 		}
 		if (!fit)

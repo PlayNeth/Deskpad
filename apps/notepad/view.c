@@ -112,9 +112,13 @@ static int line_rows(View *v, int line, size_t *starts, int max)
 		return 1;
 	int n = 1, x = 0, limit = text_w(v);
 	size_t p = a, row = a, brk = 0;   /* (brk: just after the row's last space, where it may break) */
+	unsigned prev = 0;
 	while (p < e) {
 		size_t np;
 		unsigned cp = text_char(t, p, &np);
+		if (p > row && font_break_between(prev, cp))   /* (between Chinese/Japanese characters too) */
+			brk = p;
+		prev = cp;
 		int cw = width_at(v, cp, x);
 		if (x + cw > limit && p > row) {
 			size_t at = brk > row ? brk : p;
@@ -123,6 +127,7 @@ static int line_rows(View *v, int line, size_t *starts, int max)
 			n++;
 			row = at, brk = 0, x = 0;
 			p = at;
+			prev = 0;
 			continue;
 		}
 		x += cw;

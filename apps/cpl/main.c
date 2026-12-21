@@ -214,7 +214,7 @@ static int wrap_text(Surface *s, BFont *f, int x, int y, int maxw, int lh, RGB c
 				next++;
 			if (font_width(f, p, next) > maxw)
 				break;
-			if (p[take] == ' ')
+			if (p[take] == ' ' || font_break_before(p, take))   /* (or between Chinese/Japanese characters) */
 				last_sp = take;
 			take = next;
 		}
@@ -687,7 +687,7 @@ static int tile_name(Surface *s, int c, int x, int y, int w, RGB col, int under)
 				next++;
 			if (font_width(f, p, next) > w)
 				break;
-			if (p[take] == ' ')
+			if (p[take] == ' ' || font_break_before(p, take))   /* (or between Chinese/Japanese characters) */
 				last_sp = take;
 			take = next;
 		}
