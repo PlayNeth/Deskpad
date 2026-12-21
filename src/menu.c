@@ -37,6 +37,7 @@ typedef struct {
 	int panel;           /* the Start menu in two columns: the search box over them, the user's row under */
 	int top_y, body_y, body_h, foot_y, split_x, inner_w;   /* (its lines' places) */
 	int parent;          /* the item in the level before that opened this one */
+	int over;            /* an item's context menu, on top of the menu it was right-clicked in (as Windows has it) */
 	Fx fx;               /* (its fade, or unrolling, and its shadow: Display Properties > Effects) */
 } Level;
 
@@ -45,6 +46,8 @@ static int nlv;
 static void (*closed)(void);
 static void (*context)(const MenuItem *it, int x, int y);   /* right-click on an item */
 static struct { long at; int level, item; } pending = {-1, 0, 0};
+static int context_from = -1, context_item;   /* (a right-click's: the level and item whose context menu comes next) */
+static int swallow_release;                   /* (the click that closed a context menu: not a choice as well) */
 /* the Start menu's search: what's typed, and the menu as it was to go back to */
 static int (*search)(const char *query, const MenuItem **out);
 static char query[128];
@@ -112,6 +115,15 @@ static int on_close_at(const Level *l, int i, int x)
 }
 
 /* the deepest level under a root position, or -1 */
+/* the context menu open on top (its level, with its own submenus above it), or -1 */
+static int over_level(void)
+{
+	for (int k = nlv - 1; k > 0; k--)
+		if (lv[k].over)
+			return k;
+	return -1;
+}
+
 static int level_at(int x, int y)
 {
 	for (int k = nlv - 1; k >= 0; k--)
@@ -719,6 +731,14 @@ static void search_now(void)
 void menu_popup(const MenuItem *list, int n, int x, int y)
 {
 	x = wm_lx(x), y = wm_lx(y);   /* (the screen's: logical, as the menus are laid out) */
+	if (context_from >= 0 && context_from < nlv) {   /* a right-clicked item's: on top of its menu, which stays */
+		int k = context_from;
+		close_from(k + 1);
+		pending.at = -1;
+		if (open_level(list, n, x, y, KIND_POPUP, context_item))
+			lv[nlv - 1].over = 1;
+		return;
+	}
 	menu_close();
 	start_items = NULL;   /* (not the Start menu: nothing's searched) */
 	if (!open_level(list, n, x, y, KIND_POPUP, -1))
@@ -848,8 +868,8 @@ int menu_handle(XEvent *e)
 	case MotionNotify: {
 		int x = wm_lx(e->xmotion.x_root), y = wm_lx(e->xmotion.y_root);   /* (logical) */
 		int k = level_at(x, y);
-		if (k < 0)
-			return 1;
+		if (k < 0 || k < over_level())
+			return 1;   /* (a context menu open: the menus under it stay as they are) */
 		int i = item_at(&lv[k], across(&lv[k], x), y - lv[k].y);
 		if (i >= 0 && !selectable(&lv[k].items[i]))
 			i = -1;
@@ -883,24 +903,36 @@ int menu_handle(XEvent *e)
 		}
 		return 1;
 	}
-	case ButtonPress:
-		if (level_at(wm_lx(e->xbutton.x_root), wm_lx(e->xbutton.y_root)) < 0)
+	case ButtonPress: {
+		int k = level_at(wm_lx(e->xbutton.x_root), wm_lx(e->xbutton.y_root));
+		swallow_release = 0;
+		if (k < 0)
 			menu_close();   /* outside: close (and the click on Start doesn't reopen it) */
+		else if (k < over_level()) {   /* beside a context menu, on its menu: just the context menu closes */
+			close_from(over_level());
+			swallow_release = 1;
+		}
 		return 1;
+	}
 	case ButtonRelease: {
 		int x = wm_lx(e->xbutton.x_root), y = wm_lx(e->xbutton.y_root);
 		int k = level_at(x, y);
+		if (swallow_release) {
+			swallow_release = 0;
+			return 1;
+		}
 		if (k >= 0) {
 			int i = item_at(&lv[k], across(&lv[k], x), y - lv[k].y);
 			if (i >= 0 && e->xbutton.button == Button3) {
 				if (!context || (!lv[k].items[i].data && !lv[k].items[i].ctx))
 					return 1;   /* (nothing to offer for All Programs' folders and the like: a right-click does nothing) */
-				/* a right-click on an item: its owner's context menu (Windows opened it on top; this one
-				 * replaces the Start menu) */
+				/* a right-click on an item: its owner's context menu, on top of this one (menu_popup, called from f, sees
+				   context_from), as Windows has it; choosing from it closes them all */
 				MenuItem it = lv[k].items[i];
-				void (*f)(const MenuItem *, int, int) = context;
-				menu_close();
-				f(&it, wm_px(x), wm_px(y));   /* (where: the screen's) */
+				set_hover(k, i);
+				context_from = k, context_item = i;
+				context(&it, wm_px(x), wm_px(y));   /* (where: the screen's) */
+				context_from = -1;
 			} else if (i >= 0 && lv[k].items[i].close &&
 			           (on_close_at(&lv[k], i, across(&lv[k], x)) || e->xbutton.button == Button2))
 				close_item(k, i);   /* (its X, or a middle-click as on a browser's tab) */
@@ -912,7 +944,7 @@ int menu_handle(XEvent *e)
 	case KeyPress: {
 		KeySym sym = XLookupKeysym(&e->xkey, 0);
 		Level *l = &lv[nlv - 1];
-		if (search && start_items && lv[0].items && !(e->xkey.state & (ControlMask | Mod1Mask | Mod4Mask))) {
+		if (search && start_items && lv[0].items && over_level() < 0 && !(e->xkey.state & (ControlMask | Mod1Mask | Mod4Mask))) {
 			/* typing with the Start menu open: a search (as Windows has had since Vista) */
 			char text[16];
 			KeySym ks;
