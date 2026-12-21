@@ -2203,8 +2203,8 @@ int dev_event(XEvent *e)
 		if (win != dv->split_v && win != dv->split_h)
 			continue;
 		int vert = win == dv->split_v;
-		int pos = vert ? dlx(e->type == MotionNotify ? e->xmotion.x_root : e->xbutton.x_root) :
-		                 dlx(e->type == MotionNotify ? e->xmotion.y_root : e->xbutton.y_root);
+		int pos = vert ? (e->type == MotionNotify ? e->xmotion.x_root : e->xbutton.x_root) :   /* (logical already) */
+		                 (e->type == MotionNotify ? e->xmotion.y_root : e->xbutton.y_root);
 		if (e->type == ButtonPress && e->xbutton.button == Button1) {
 			dv->drag = vert ? 1 : 2, dv->drag_from = pos, dv->drag_size = vert ? dc.side_w : dc.pane_h;
 		} else if (e->type == MotionNotify && dv->drag) {
