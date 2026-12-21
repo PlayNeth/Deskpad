@@ -222,22 +222,27 @@ static int emoji_face(BFont *f)
 	return f->emoji;
 }
 
-/* a fallback font for a character the main font hasn't: fontconfig's list, the first that has it */
+/* a fallback font for a character the main font hasn't: fontconfig's list, the first that has it (in the list's
+   order, opened or not: a font opened for something else that happens to have it too, a bitmap one with every
+   script unjoined say, isn't the best for it) */
 static int fallback_face(BFont *f, uint32_t c)
 {
-	for (int i = 1; i < f->nfaces; i++)   /* (one opened already) */
-		if (f->fb_of[i] >= 0 && has_char(&f->faces[i], c))
-			return i;
 	FcFontSet *fs = f->fallback;
-	for (int k = 0; fs && k < fs->nfont && f->nfaces < MAX_FACES; k++) {
+	for (int k = 0; fs && k < fs->nfont; k++) {
 		FcCharSet *cs;
 		if (FcPatternGetCharSet(fs->fonts[k], FC_CHARSET, 0, &cs) != FcResultMatch || !FcCharSetHasChar(cs, c))
 			continue;
 		int opened = 0;
-		for (int i = 1; i < f->nfaces; i++)
-			opened |= f->fb_of[i] == k;
-		if (opened)
+		for (int i = 1; i < f->nfaces && !opened; i++)
+			if (f->fb_of[i] == k)
+				opened = i;
+		if (opened) {
+			if (has_char(&f->faces[opened], c))
+				return opened;
 			continue;   /* (opened, and without it after all) */
+		}
+		if (f->nfaces >= MAX_FACES)
+			break;
 		FcChar8 *file;
 		int index = 0;
 		if (FcPatternGetString(fs->fonts[k], FC_FILE, 0, &file) != FcResultMatch)
@@ -251,6 +256,9 @@ static int fallback_face(BFont *f, uint32_t c)
 		if (open_face(f, fa, (const char *)file, index) == 0 && has_char(fa, c))
 			return i;
 	}
+	for (int i = 1; i < f->nfaces; i++)   /* (no list, or it's full: one opened already) */
+		if (f->fb_of[i] >= 0 && has_char(&f->faces[i], c))
+			return i;
 	return 0;   /* (no font has it: the main font's box) */
 }
 
