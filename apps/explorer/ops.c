@@ -211,6 +211,11 @@ void do_delete(int forever)
 		free_pending();
 		return;
 	}
+	int no_trash = 1;   /* (a phone's or a camera's files: no Trash there, so asked about for good straight away) */
+	for (int i = 0; i < npending && no_trash; i++)
+		no_trash = fs_no_trash(pending[i]);
+	if (no_trash)
+		forever = 1;
 	pending_forever = forever;
 	char msg[512];
 	if (n == 1)

@@ -17,6 +17,7 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <sys/vfs.h>
 #include <sys/wait.h>
 #include <signal.h>
 #include <time.h>
@@ -593,8 +594,39 @@ const char *fs_last_trashed(void)
 	return last_trashed;
 }
 
+/* gvfs's own mounts (a phone or camera through gvfs-mtp or gphoto2, under /run/user/N/gvfs): reached through FUSE,
+   which can't be written through the way a disk is (a file made then written to piece by piece isn't what MTP
+   does), and with no Trash of their own; gio talks to gvfs directly instead */
+static int on_gvfs(const char *path)
+{
+	struct statfs sf;
+	return strstr(path, "/gvfs/") && statfs(path, &sf) == 0 && sf.f_type == 0x65735546;   /* (FUSE's) */
+}
+
+static int on_gvfs_dir(const char *path)   /* (what's to be made there: its folder's) */
+{
+	char dir[4096];
+	const char *slash = strrchr(path, '/');
+	if (!slash || slash == path)
+		return 0;
+	snprintf(dir, sizeof dir, "%.*s", (int)(slash - path), path);
+	return on_gvfs(dir);
+}
+
+int fs_no_trash(const char *path)
+{
+	/* (gvfs's, and the phones mounted with aft-mtp-mount, jmtpfs or simple-mtpfs under deskpad-mtp: see mtp.c) */
+	struct statfs sf;
+	return on_gvfs(path) || ((strstr(path, "/deskpad-mtp/") || strstr(path, "/deskpad-mtp-")) && statfs(path, &sf) == 0 &&
+	                         sf.f_type == 0x65735546);
+}
+
 int fs_trash(const char *path)
 {
+	if (fs_no_trash(path)) {   /* (nowhere to keep it: deleted for good only, after asking) */
+		errno = EXDEV;
+		return -1;
+	}
 	const char *dh = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
 	char trash[4096], files[4200], info[4200], top[4096] = "";
 	if (dh && *dh)
@@ -1280,6 +1312,48 @@ static int copy_file(const char *src, const char *dst, const struct stat *st, co
 	return ok ? 0 : -1;
 }
 
+/* through gio (gvfs's mounts: see on_gvfs): `gio copy`, or `gio mkdir` for a folder; 0 when it worked */
+static int gio_run(const char *what, const char *a, const char *b)
+{
+	pid_t p = fork();
+	if (p == 0) {
+		int nul = open("/dev/null", O_RDWR | O_CLOEXEC);
+		if (nul >= 0) {
+			dup2(nul, 0), dup2(nul, 1), dup2(nul, 2);   /* (stdout is the progress pipe: kept clear) */
+		}
+		if (b)
+			execlp("gio", "gio", what, "--", a, b, (char *)NULL);
+		else
+			execlp("gio", "gio", what, "--", a, (char *)NULL);
+		_exit(127);
+	}
+	if (p < 0)
+		return -1;
+	int ws;
+	for (;;) {
+		if (waitpid(p, &ws, 0) == p)
+			break;
+		if (errno != EINTR)
+			return -1;
+		if (cancelled)   /* (stopped: the copy with it) */
+			kill(p, SIGTERM);
+	}
+	return WIFEXITED(ws) && !WEXITSTATUS(ws) ? 0 : -1;
+}
+
+static int gio_copy_file(const char *src, const char *dst, const struct stat *st, const char *name)
+{
+	snprintf(partial, sizeof partial, "%s", dst);
+	report(name, 1);
+	int r = gio_run("copy", src, dst);
+	partial[0] = 0;
+	if (r == 0) {
+		done_bytes += st->st_size;
+		report(name, 0);
+	}
+	return r;
+}
+
 /* src to dst (which mustn't exist), folders and all; links copied as links */
 static int copy_tree(const char *src, const char *dst)
 {
@@ -1290,8 +1364,9 @@ static int copy_tree(const char *src, const char *dst)
 		return -1;
 	const char *name = strrchr(src, '/');
 	name = name ? name + 1 : src;
+	int gvfs = on_gvfs(src) || on_gvfs_dir(dst);
 	if (S_ISREG(st.st_mode))
-		return copy_file(src, dst, &st, name);
+		return gvfs ? gio_copy_file(src, dst, &st, name) : copy_file(src, dst, &st, name);
 	if (S_ISLNK(st.st_mode)) {
 		char to[4096];
 		ssize_t l = readlink(src, to, sizeof to - 1);
@@ -1309,7 +1384,7 @@ static int copy_tree(const char *src, const char *dst)
 		int ws;
 		return p > 0 && waitpid(p, &ws, 0) == p && WIFEXITED(ws) && !WEXITSTATUS(ws) ? 0 : -1;
 	}
-	if (mkdir(dst, (st.st_mode & 07777) | S_IRWXU) != 0)
+	if (mkdir(dst, (st.st_mode & 07777) | S_IRWXU) != 0 && !(gvfs && gio_run("mkdir", dst, NULL) == 0))
 		return -1;
 	report(name, 1);
 	DIR *d = opendir(src);
