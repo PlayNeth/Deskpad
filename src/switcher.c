@@ -4,7 +4,7 @@
  *
  * The previews are snapshots, not live: Deskpad has no compositor (games go straight to the screen), so a window's
  * contents can only be read while they're on the screen, and are taken at the moments they surely are (it's
- * leaving the top, being minimized, or is the active one as the switcher opens): one XRender composite of what's
+ * leaving the top, being minimized, or is the active one as the switcher opens): a few XRender scalings of what's
  * there into a small picture of its own. A window never taken shows its icon. */
 #include "deskpad.h"
 
@@ -86,29 +86,33 @@ void switcher_snap(Client *c)
 	}
 	/* (what's on the screen in its frame, the client's window and its children too, whatever their depth) */
 	XRenderPictureAttributes pa = {.subwindow_mode = IncludeInferiors};
-	Picture src = XRenderCreatePicture(dpy, c->frame, fmt, CPSubwindowMode, &pa);
+	Picture cur = XRenderCreatePicture(dpy, c->frame, fmt, CPSubwindowMode, &pa);
+	Pixmap cur_pm = None;
 	int l, r, t, b;
 	frame_extents(c, &l, &r, &t, &b);
-	XTransform tr = {{{XDoubleToFixed((double)w / pw), 0, XDoubleToFixed(x - c->x + l)},
-	                  {0, XDoubleToFixed((double)h / ph), XDoubleToFixed(y - c->y + t)},
-	                  {0, 0, XDoubleToFixed(1)}}};
-	XRenderSetPictureTransform(dpy, src, &tr);
-	/* each pixel the average of the block of the window's under it (bilinear alone reads 2 x 2 of them, and text
-	   shrunk five times goes to noise), at most 4 x 4 so it stays cheap (about a millisecond on the CPU, whatever
-	   the window's size). A full-screen window, a game likely, gets plain bilinear: GPU-accelerated X servers do
-	   that themselves, where a filter they can't do would have them read the screen back first */
-	int kx = (w + pw - 1) / pw, ky = (h + ph - 1) / ph, k = kx > ky ? kx : ky;
-	k = k > 4 ? 4 : k;
-	if (k > 1 && !c->fullscreen) {
-		XFixed kern[2 + 16];
-		kern[0] = kern[1] = XDoubleToFixed(k);
-		for (int i = 0; i < k * k; i++)
-			kern[2 + i] = XDoubleToFixed(1.0 / (k * k));
-		XRenderSetPictureFilter(dpy, src, FilterConvolution, kern, 2 + k * k);
-	} else
-		XRenderSetPictureFilter(dpy, src, FilterBilinear, NULL, 0);
-	XRenderComposite(dpy, PictOpSrc, src, None, c->thumb, 0, 0, 0, 0, 0, 0, (unsigned)pw, (unsigned)ph);
-	XRenderFreePicture(dpy, src);
+	int sx = x - c->x + l, sy = y - c->y + t, cw = w, ch = h;
+	/* halved while it's more than twice the preview's size, then scaled the rest of the way: bilinear at exactly
+	   half samples between four pixels, so each halving averages them (text shrunk five times doesn't go to noise),
+	   and it's all the X server's plain bilinear scaling, which GPU-accelerated servers do themselves: no reading
+	   the screen back, however big the window */
+	for (;;) {
+		int last = cw <= 2 * pw && ch <= 2 * ph;
+		int nw = last ? pw : (cw + 1) / 2 > pw ? (cw + 1) / 2 : pw, nh = last ? ph : (ch + 1) / 2 > ph ? (ch + 1) / 2 : ph;
+		Pixmap npm = last ? None : XCreatePixmap(dpy, root, (unsigned)nw, (unsigned)nh, (unsigned)DefaultDepth(dpy, screen));
+		Picture dst = last ? c->thumb : XRenderCreatePicture(dpy, npm, fmt, 0, NULL);
+		XTransform tr = {{{XDoubleToFixed((double)cw / nw), 0, XDoubleToFixed(sx)},
+		                  {0, XDoubleToFixed((double)ch / nh), XDoubleToFixed(sy)},
+		                  {0, 0, XDoubleToFixed(1)}}};
+		XRenderSetPictureTransform(dpy, cur, &tr);
+		XRenderSetPictureFilter(dpy, cur, FilterBilinear, NULL, 0);
+		XRenderComposite(dpy, PictOpSrc, cur, None, dst, 0, 0, 0, 0, 0, 0, (unsigned)nw, (unsigned)nh);
+		XRenderFreePicture(dpy, cur);
+		if (cur_pm)
+			XFreePixmap(dpy, cur_pm);
+		if (last)
+			break;
+		cur = dst, cur_pm = npm, sx = sy = 0, cw = nw, ch = nh;
+	}
 	c->thumb_cw = c->w, c->thumb_ch = c->h;
 	c->thumb_at = now;
 }
