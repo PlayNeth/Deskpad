@@ -308,7 +308,9 @@ static void draw_cpu(Surface *s, int x, int y, int w, int gh, int by, int bw)
 {
 	const Cpu *c = &st.cpu;
 	int ncpu = c->n ? c->n : 1;
-	if (cpu_per_core && c->n > 1) {   /* one small graph a processor, in a grid */
+	if (gh <= 0)   /* (no room for graphs: the boxes only) */
+		;
+	else if (cpu_per_core && c->n > 1) {   /* one small graph a processor, in a grid */
 		int cols = (int)ceil(sqrt(ncpu * (double)(w > 0 ? w : 1) / (gh > 0 ? gh : 1)));
 		if (cols < 1)
 			cols = 1;
@@ -375,11 +377,13 @@ static void draw_mem(Surface *s, int x, int y, int w, int gh, int by, int bw)
 	const Mem *m = &st.mem;
 	char top[48];
 	size_text(top, sizeof top, (double)m->total);
-	labelled_graph(s, x, y, w, gh - 34, _("Memory usage"), top, &m->used_h, NULL, 100);
-	text(s, x, y + gh - 32, C_TEXT, _("Memory composition"));
-	const char *legend = _("In use, modified, cached, free");
-	text(s, x + w - text_w(legend), y + gh - 32, C_GRAYTEXT, legend);
-	mem_bar(s, x, y + gh - 16, w, 14);
+	if (gh > 0) {
+		labelled_graph(s, x, y, w, gh - 34, _("Memory usage"), top, &m->used_h, NULL, 100);
+		text(s, x, y + gh - 32, C_TEXT, _("Memory composition"));
+		const char *legend = _("In use, modified, cached, free");
+		text(s, x + w - text_w(legend), y + gh - 32, C_GRAYTEXT, legend);
+		mem_bar(s, x, y + gh - 16, w, 14);
+	}
 	if (by < 0)
 		return;
 	Row a[7] = {{.label = _("Total")}, {.label = _("In use")}, {.label = _("Available")}, {.label = _("Cached")}, {.label = _("Buffers")}, {.label = _("Shared")}, {.label = _("Speed")}};
@@ -414,14 +418,16 @@ static void speed_text(char *out, size_t n, double bps)
 
 static void draw_disk(Surface *s, int x, int y, int w, int gh, int by, int bw, const Disk *d)
 {
-	int h1 = gh / 2;
-	labelled_graph(s, x, y, w, h1 - 4, _("Active time"), "100%", &d->act_h, NULL, 100);
-	float m = hist_max(&d->rd_h), m2 = hist_max(&d->wr_h);
-	float top = nice_top((m > m2 ? m : m2) / 1048576, 1) * 1048576;   /* (in MB/s, as it's shown: 1, 2, 5, 10...) */
-	char tt[48], legend[96];
-	speed_text(tt, sizeof tt, top);
-	snprintf(legend, sizeof legend, "%s  (%s)", _("Disk transfer rate"), _("green: read, yellow: write"));
-	labelled_graph(s, x, y + h1 + 4, w, gh - h1 - 4, legend, tt, &d->rd_h, &d->wr_h, top);
+	if (gh > 0) {
+		int h1 = gh / 2;
+		labelled_graph(s, x, y, w, h1 - 4, _("Active time"), "100%", &d->act_h, NULL, 100);
+		float m = hist_max(&d->rd_h), m2 = hist_max(&d->wr_h);
+		float top = nice_top((m > m2 ? m : m2) / 1048576, 1) * 1048576;   /* (in MB/s, as it's shown: 1, 2, 5, 10...) */
+		char tt[48], legend[96];
+		speed_text(tt, sizeof tt, top);
+		snprintf(legend, sizeof legend, "%s  (%s)", _("Disk transfer rate"), _("green: read, yellow: write"));
+		labelled_graph(s, x, y + h1 + 4, w, gh - h1 - 4, legend, tt, &d->rd_h, &d->wr_h, top);
+	}
 	if (by < 0)
 		return;
 	Row a[4] = {{.label = _("Active time")}, {.label = _("Average response time")}, {.label = _("Read speed")}, {.label = _("Write speed")}};
@@ -442,11 +448,13 @@ static void draw_disk(Surface *s, int x, int y, int w, int gh, int by, int bw, c
 
 static void draw_net(Surface *s, int x, int y, int w, int gh, int by, int bw, const NetIf *t)
 {
-	float m = hist_max(&t->rx_h), m2 = hist_max(&t->tx_h), top = nice_top(m > m2 ? m : m2, 10e3f);
-	char tt[48], legend[96];
-	rate_text(tt, sizeof tt, top);
-	snprintf(legend, sizeof legend, "%s  (%s)", _("Throughput"), _("green: receive, yellow: send"));
-	labelled_graph(s, x, y, w, gh, legend, tt, &t->rx_h, &t->tx_h, top);
+	if (gh > 0) {
+		float m = hist_max(&t->rx_h), m2 = hist_max(&t->tx_h), top = nice_top(m > m2 ? m : m2, 10e3f);
+		char tt[48], legend[96];
+		rate_text(tt, sizeof tt, top);
+		snprintf(legend, sizeof legend, "%s  (%s)", _("Throughput"), _("green: receive, yellow: send"));
+		labelled_graph(s, x, y, w, gh, legend, tt, &t->rx_h, &t->tx_h, top);
+	}
 	if (by < 0)
 		return;
 	Row a[5] = {{.label = _("Send")}, {.label = _("Receive")}, {.label = _("Sent")}, {.label = _("Received")}, {.label = _("Signal strength")}};
@@ -495,10 +503,13 @@ static void draw_gpu(Surface *s, int x, int y, int w, int gh, int by, int bw, co
 {
 	const char *uname = g->util_is_freq ? _("Clock speed, of its fastest") : _("Utilization");
 	/* the utilization on top; the two video engines side by side under it; the memory at the bottom */
-	int parts = 1 + (g->video ? 1 : 0) + (g->vram_total ? 1 : 0), ph = gh / parts, gy = y;
-	labelled_graph(s, x, gy, w, ph - 4, uname, "100%", &g->util_h, NULL, 100);
+	int parts = gh > 0 ? 1 + (g->video ? 1 : 0) + (g->vram_total ? 1 : 0) : 0, ph = parts ? gh / parts : 0, gy = y;
+	if (parts && ph < 44)   /* (each graph too short to read: the utilization's alone) */
+		parts = 1, ph = gh;
+	if (parts)
+		labelled_graph(s, x, gy, w, ph - 4, uname, "100%", &g->util_h, NULL, 100);
 	gy += ph;
-	if (g->video) {
+	if (parts > 1 && g->video) {
 		const char *na, *nb;
 		video_names(g, &na, &nb);
 		int hw = (w - 8) / 2;
@@ -506,7 +517,7 @@ static void draw_gpu(Surface *s, int x, int y, int w, int gh, int by, int bw, co
 		labelled_graph(s, x + hw + 8, gy + 4, w - hw - 8, ph - 8, nb, "100%", &g->venc_h, NULL, 100);
 		gy += ph;
 	}
-	if (g->vram_total) {
+	if (parts > 1 && g->vram_total) {
 		char tt[48];
 		size_text(tt, sizeof tt, (double)g->vram_total);
 		labelled_graph(s, x, gy + 4, w, y + gh - gy - 4, _("Dedicated memory usage"), tt, &g->mem_h, NULL, 100);
@@ -592,8 +603,12 @@ static void draw_detail(Widget *w, Surface *s)
 	         : sc->kind == K_GPU && st.gpu[sc->i].video ? 6 : 4;
 	int bh = box_h(rows), gy = w->y + 28, by = tiny_footprint ? -1 : w->y + w->h - bh;
 	int gh = tiny_footprint ? w->y + w->h - gy : by - 10 - gy, bw = (w->w - 8) / 2;
-	if (gh < 60)   /* (too short for both: the graphs give way) */
-		gh = 60;
+	int least = sc->kind == K_MEM ? 34 + 40 : sc->kind == K_DISK ? 2 * 44 : 44;   /* (graphs shorter: unreadable) */
+	if (gh < least) {   /* (too short for both: the graphs give way, the boxes under the title; still too short, cut) */
+		gh = tiny_footprint ? least : 0;
+		if (!tiny_footprint)
+			by = gy;
+	}
 	switch (sc->kind) {
 	case K_CPU: draw_cpu(s, w->x, gy, w->w, gh, by, bw); break;
 	case K_MEM: draw_mem(s, w->x, gy, w->w, gh, by, bw); break;
