@@ -233,6 +233,8 @@ O Movie Maker junta vídeos, imagens, músicas e títulos numa linha do tempo e 
 5. Geradores de mídia adiciona títulos e cores sólidas.
 6. Escolha Arquivo > Renderizar como e um formato (o MP4 toca em quase todo lugar) para fazer o vídeo.
 Os projetos são salvos em arquivos .dpv: eles guardam onde os arquivos estão, não os arquivos.
+- Mantenha os arquivos de um projeto na pasta dele, ou ao lado dele, e a pasta pode ser movida ou copiada inteira: o Movie Maker os encontra lá.
+- Um arquivo que não é encontrado aparece com uma imagem riscada em Mídia do projeto, e os eventos dele ficam vazios. Clique nele com o botão direito e escolha Localizar arquivo; outros arquivos que faltam na pasta escolhida são encontrados junto.
 ! deskpad-moviemaker | Abrir o Movie Maker
 
 @ clipboard | Histórico da área de transferência | área de transferência; copiar; colar; histórico

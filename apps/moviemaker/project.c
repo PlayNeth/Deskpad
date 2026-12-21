@@ -5,6 +5,7 @@
 #include "mm.h"
 
 #include <errno.h>
+#include <limits.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -130,6 +131,101 @@ void event_remove(int track, int i)
 	event_free_fields(&t->ev[i]);
 	memmove(&t->ev[i], &t->ev[i + 1], sizeof *t->ev * (size_t)(t->nev - i - 1));
 	t->nev--;
+}
+
+/* ---------- where the files are: also kept relative to the project, so a folder moved or copied with it is
+   found ---------- */
+
+static char io_dir[PATH_MAX];   /* (the project file's folder, while it's read or written: "" for none) */
+int project_relinked;           /* (files found somewhere else than the project said, at the last load) */
+
+static void set_io_dir(const char *project)
+{
+	char real[PATH_MAX];
+	const char *p = realpath(project, real) ? real : project;
+	const char *sl = strrchr(p, '/');
+	if (sl && p[0] == '/')
+		snprintf(io_dir, sizeof io_dir, "%.*s", (int)(sl == p ? 1 : sl - p), p);
+	else
+		io_dir[0] = 0;
+}
+
+/* a file's path from the project's folder ("clips/a.mp4", "../music/b.ogg"): 0 when there's none to give */
+static int rel_path(const char *abs, char *out, size_t n)
+{
+	if (!*io_dir || abs[0] != '/')
+		return 0;
+	size_t common = 0, i = 0;   /* (the folders both start with, whole ones only) */
+	const char *d = io_dir;
+	if (!strcmp(d, "/"))
+		common = 1;
+	else {
+		while (d[i] && d[i] == abs[i])
+			i++;
+		if (!d[i] && abs[i] == '/')
+			common = i + 1;
+		else {
+			while (i > 0 && d[i - 1] != '/')
+				i--;
+			common = i;
+		}
+	}
+	size_t u = 0;
+	for (const char *q = d + common; *q;) {   /* (one ../ for each of the project's folders left) */
+		if (u + 4 >= n)
+			return 0;
+		memcpy(out + u, "../", 3), u += 3;
+		const char *sl = strchr(q, '/');
+		q = sl ? sl + 1 : q + strlen(q);
+	}
+	int w = snprintf(out + u, n - u, "%s", abs + common);
+	return w > 0 && (size_t)w < n - u;
+}
+
+/* where a file is now: where the project said, else where it is from the project's folder, else beside the
+   project (a folder moved with its project, or an older project made elsewhere) */
+static const char *locate(const char *abs, const char *rel)
+{
+	static char found[PATH_MAX];
+	char t[PATH_MAX + 512];
+	if (access(abs, F_OK) == 0 || !*io_dir)
+		return abs;
+	const char *base = strrchr(abs, '/');
+	const char *tries[2] = {rel && *rel && rel[0] != '/' ? rel : NULL, base ? base + 1 : NULL};
+	for (int k = 0; k < 2; k++) {
+		if (!tries[k])
+			continue;
+		snprintf(t, sizeof t, "%s/%s", io_dir, tries[k]);
+		if (access(t, F_OK) == 0 && realpath(t, found)) {
+			project_relinked++;
+			return found;
+		}
+	}
+	return abs;
+}
+
+/* a file put somewhere else (Locate File): every use of it follows */
+void media_relink(const char *from, const char *to)
+{
+	char *old = strdup(from);
+	if (!old)
+		return;
+	for (int i = 0; i < P.nmedia; i++)
+		if (!strcmp(P.media[i], old)) {
+			char *n = strdup(to);
+			if (n)
+				free(P.media[i]), P.media[i] = n;
+		}
+	for (int i = 0; i < P.ntr; i++)
+		for (int k = 0; k < P.tr[i].nev; k++) {
+			Event *e = &P.tr[i].ev[k];
+			if (e->kind == EV_MEDIA && e->path && !strcmp(e->path, old)) {
+				char *n = strdup(to);
+				if (n)
+					free(e->path), e->path = n;
+			}
+		}
+	free(old);
 }
 
 int media_find(const char *path)
@@ -264,9 +360,12 @@ static char *serialize(void)
 	put_num(&b, "loop_a", P.loop_a);
 	put_num(&b, "loop_b", P.loop_b);
 	put(&b, "\n");
+	char rel[PATH_MAX];
 	for (int i = 0; i < P.nmedia; i++) {
 		put(&b, "media");
 		put_str(&b, "path", P.media[i]);
+		if (rel_path(P.media[i], rel, sizeof rel))
+			put_str(&b, "rel", rel);
 		put(&b, "\n");
 	}
 	for (int i = 0; i < P.ntr; i++) {
@@ -279,8 +378,11 @@ static char *serialize(void)
 		for (int k = 0; k < t->nev; k++) {
 			Event *e = &t->ev[k];
 			put(&b, "event kind=%s", e->kind == EV_MEDIA ? "media" : e->kind == EV_TITLE ? "title" : "color");
-			if (e->kind == EV_MEDIA)
+			if (e->kind == EV_MEDIA) {
 				put_str(&b, "path", e->path);
+				if (rel_path(e->path, rel, sizeof rel))
+					put_str(&b, "rel", rel);
+			}
 			put_num(&b, "start", e->start);
 			put_num(&b, "length", e->length);
 			put_num(&b, "offset", e->offset);
@@ -398,9 +500,14 @@ static int deserialize(char *text, char *err, size_t errn)
 			if (P.fps_num <= 0 || P.fps_den <= 0 || (double)P.fps_num / P.fps_den > 240)
 				P.fps_num = 30000, P.fps_den = 1001;
 		} else if (!strcmp(line, "media")) {
+			char *path = NULL, *rel = NULL;
 			while (next_kv(&rest, &key, &val))
 				if (!strcmp(key, "path") && *val)
-					media_add(val);
+					path = val;
+				else if (!strcmp(key, "rel"))
+					rel = val;
+			if (path)
+				media_add(locate(path, rel));
 		} else if (!strcmp(line, "track")) {
 			Track *t = track_add(TR_VIDEO, -1);
 			if (!t)
@@ -427,9 +534,11 @@ static int deserialize(char *text, char *err, size_t errn)
 			t->pan = t->pan < -1 ? -1 : t->pan > 1 ? 1 : t->pan;
 		} else if (!strcmp(line, "event") && P.ntr > 0) {
 			Event e = {.level = 1, .size = 96, .color = 0xffffff};
-			char *path = NULL, *text = NULL;
+			char *path = NULL, *text = NULL, *rel = NULL;
 			while (next_kv(&rest, &key, &val)) {
-				if (!strcmp(key, "kind"))
+				if (!strcmp(key, "rel"))
+					rel = val;
+				else if (!strcmp(key, "kind"))
 					e.kind = !strcmp(val, "title") ? EV_TITLE : !strcmp(val, "color") ? EV_COLOR : EV_MEDIA;
 				else if (!strcmp(key, "path"))
 					path = val;
@@ -467,7 +576,7 @@ static int deserialize(char *text, char *err, size_t errn)
 			e.fade_in = e.fade_in < 0 ? 0 : e.fade_in > e.length ? e.length : e.fade_in;
 			e.fade_out = e.fade_out < 0 ? 0 : e.fade_out > e.length ? e.length : e.fade_out;
 			e.size = e.size < 8 ? 8 : e.size > 1000 ? 1000 : e.size;
-			e.path = e.kind == EV_MEDIA ? path : NULL;
+			e.path = e.kind == EV_MEDIA ? (char *)locate(path, rel) : NULL;
 			e.text = e.kind == EV_TITLE ? (text ? text : "") : NULL;
 			if (e.group > maxgroup)
 				maxgroup = e.group;
@@ -528,6 +637,8 @@ int project_load(const char *path, char *err, size_t errn)
 	}
 	text[n] = 0;
 	undo_clear();
+	set_io_dir(path);
+	project_relinked = 0;
 	int r = deserialize(text, err, errn);
 	free(text);
 	if (r)
@@ -541,6 +652,7 @@ int project_load(const char *path, char *err, size_t errn)
 
 int project_save(const char *path, char *err, size_t errn)
 {
+	set_io_dir(path);
 	char *text = serialize();
 	if (!text) {
 		snprintf(err, errn, "%s", _("There isn't enough memory."));

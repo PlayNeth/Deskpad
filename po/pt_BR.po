@@ -14920,3 +14920,30 @@ msgstr "Não é possível ler em quais processadores este processo é executado.
 
 msgid "Change My Picture..."
 msgstr "Alterar minha imagem..."
+
+msgid "%d more file was found in the same folder."
+msgid_plural "%d more files were found in the same folder."
+msgstr[0] "Mais %d arquivo foi encontrado na mesma pasta."
+msgstr[1] "Mais %d arquivos foram encontrados na mesma pasta."
+
+msgid "This file of the project can't be found:"
+msgid_plural "These %d files of the project can't be found:"
+msgstr[0] "Este arquivo do projeto não foi encontrado:"
+msgstr[1] "Estes %d arquivos do projeto não foram encontrados:"
+
+msgid "Its events stay empty until it's found. Right-click it in Project Media and choose Locate File."
+msgid_plural "Their events stay empty until they're found. Right-click each in Project Media and choose Locate File."
+msgstr[0] "Os eventos dele ficam vazios até que ele seja encontrado. Clique nele com o botão direito em Mídia do projeto e escolha Localizar arquivo."
+msgstr[1] "Os eventos deles ficam vazios até que sejam encontrados. Clique em cada um com o botão direito em Mídia do projeto e escolha Localizar arquivo."
+
+msgid "Locate File"
+msgstr "Localizar arquivo"
+
+msgid "Locate File..."
+msgstr "Localizar arquivo..."
+
+msgid "Locate \"%s\""
+msgstr "Localizar \"%s\""
+
+msgid "The project's files were found in its folder: save it to keep where they are now."
+msgstr "Os arquivos do projeto foram encontrados na pasta dele: salve-o para guardar onde estão agora."

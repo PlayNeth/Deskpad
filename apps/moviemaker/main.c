@@ -106,7 +106,9 @@ static void media_refill(void)
 		items[i] = b ? b + 1 : P.media[i];
 		MediaInfo *mi = media_info(P.media[i]);
 		static char names[1024][300];
-		if (i < 1024 && thumb_done[i] && mi && mi->ok && mi->info.has_video) {
+		if (access(P.media[i], F_OK) != 0)   /* (not where the project says: Locate File finds it again) */
+			icons[i] = "image-missing";
+		else if (i < 1024 && thumb_done[i] && mi && mi->ok && mi->info.has_video) {
 			snprintf(names[i], sizeof names[i], "#thumb/%s", P.media[i]);
 			icons[i] = names[i];
 		} else
@@ -190,6 +192,133 @@ static void import_media(void)
 		snprintf(dir, sizeof dir, "%s", getenv("HOME") ? getenv("HOME") : "/");
 	file_dialog_set_title(_("Import Media"));
 	file_browse(win, P.nmedia ? P.media[P.nmedia - 1] : dir, media_exts, "video-x-generic", import_one);
+}
+
+/* ---------- files that aren't there: said when the project opens, found again with Locate File ---------- */
+
+static char locating[PATH_MAX];   /* (the file being looked for) */
+
+static void located(const char *path)
+{
+	int i = media_find(locating);
+	if (i < 0 || !strcmp(path, locating))
+		return;
+	MediaInfo *mi = media_info(path);
+	if (!mi || !mi->ok) {
+		char t[700];
+		snprintf(t, sizeof t, "%.400s\n\n%.250s", path, mi ? mi->err : _("There isn't enough memory."));
+		ui_message(_("Movie Maker"), t);
+		return;
+	}
+	undo_push(_("Locate File"));
+	if (media_find(path) >= 0) {   /* (already in the project: the two become one) */
+		free(P.media[i]);
+		memmove(&P.media[i], &P.media[i + 1], sizeof *P.media * (size_t)(P.nmedia - i - 1));
+		P.nmedia--;
+		memset(thumb_done, 0, sizeof thumb_done);
+	} else if (i < 1024)
+		thumb_done[i] = 0;
+	media_relink(locating, path);
+	/* (the others missing, when they're in the same folder as this one now: found with it, as a folder moved
+	   whole would have them) */
+	const char *sl = strrchr(path, '/');
+	int also = 0;
+	for (int k = 0; sl && k < P.nmedia; k++) {
+		if (access(P.media[k], F_OK) == 0)
+			continue;
+		const char *b = strrchr(P.media[k], '/');
+		char cand[PATH_MAX + 256], was[PATH_MAX];
+		snprintf(cand, sizeof cand, "%.*s/%s", (int)(sl - path), path, b ? b + 1 : P.media[k]);
+		if (access(cand, F_OK) != 0)
+			continue;
+		snprintf(was, sizeof was, "%s", P.media[k]);
+		media_relink(was, cand);   /* (one already in the project: the two become one, below) */
+		also++;
+	}
+	for (int k = 0; k < P.nmedia; k++)
+		for (int j = k + 1; j < P.nmedia; j++)
+			if (!strcmp(P.media[k], P.media[j])) {
+				free(P.media[j]);
+				memmove(&P.media[j], &P.media[j + 1], sizeof *P.media * (size_t)(P.nmedia - j - 1));
+				P.nmedia--, j--;
+			}
+	if (also)
+		memset(thumb_done, 0, sizeof thumb_done);
+	if (also) {
+		char t[200];
+		snprintf(t, sizeof t, P_("%d more file was found in the same folder.", "%d more files were found in the same folder.", also),
+		         also);
+		mm_status(t);
+	}
+	mm_changed(_("Locate File"));
+	media_refill();
+	media_thumbs();
+	timeline_changed();
+	ask_preview(timeline_cursor());
+}
+
+static void locate_file(int i)
+{
+	if (i < 0 || i >= P.nmedia || file_dialog_open())
+		return;
+	snprintf(locating, sizeof locating, "%s", P.media[i]);
+	const char *base = strrchr(locating, '/');
+	char t[300];
+	snprintf(t, sizeof t, _("Locate \"%s\""), base ? base + 1 : locating);
+	file_dialog_set_title(t);
+	char dir[PATH_MAX];   /* (from the project's folder, where it's likeliest to be) */
+	snprintf(dir, sizeof dir, "%s", *P.path ? P.path : getenv("HOME") ? getenv("HOME") : "/");
+	file_browse(win, dir, media_exts, "video-x-generic", located);
+}
+
+enum { MM_LOCATE = 1 };
+static int menu_media;
+
+static void media_menu_chosen(UiWindow *uw, int id)
+{
+	(void)uw;
+	if (id == MM_LOCATE)
+		locate_file(menu_media);
+}
+
+static void media_context(Widget *w, int item, int x, int y)
+{
+	(void)w;
+	if (panel_page != 0 || item < 0 || item >= P.nmedia)
+		return;
+	menu_media = item;
+	UiMenuItem m[] = {{.label = _("Locate File..."), .id = MM_LOCATE, .bold = access(P.media[item], F_OK) != 0}};
+	ui_menu(win, m, 1, x, y, media_menu_chosen);
+}
+
+/* the files the project names that aren't there: said once it's open (and found ones, beside it, said too) */
+static void missing_check(void *arg)
+{
+	(void)arg;
+	char list[1200] = "";
+	size_t u = 0;
+	int n = 0;
+	for (int i = 0; i < P.nmedia; i++)
+		if (access(P.media[i], F_OK) != 0) {
+			if (n < 8 && u + 8 < sizeof list)
+				u += (size_t)snprintf(list + u, sizeof list - u, "%.200s\n", P.media[i]);
+			n++;
+		}
+	if (n > 8 && u + 8 < sizeof list)
+		snprintf(list + u, sizeof list - u, "...\n");
+	if (!n) {
+		if (project_relinked)
+			mm_status(_("The project's files were found in its folder: save it to keep where they are now."));
+		return;
+	}
+	char head[200], t[1800];
+	snprintf(head, sizeof head, P_("This file of the project can't be found:", "These %d files of the project can't be found:", n),
+	         n);
+	snprintf(t, sizeof t, "%s\n\n%s\n%s", head, list,
+	         P_("Its events stay empty until it's found. Right-click it in Project Media and choose Locate File.",
+	            "Their events stay empty until they're found. Right-click each in Project Media and choose Locate File.",
+	            n));
+	ui_message(_("Movie Maker"), t);
 }
 
 static void media_activated(Widget *w)
@@ -670,8 +799,11 @@ static void opened(const char *path)
 		ui_message(_("Movie Maker"), t);
 	}
 	project_reset_view();
-	P.modified = 0;
+	P.modified = project_relinked > 0;   /* (found somewhere else: saving keeps where) */
 	title();
+	memset(thumb_done, 0, sizeof thumb_done);
+	media_refill();
+	ui_timer(300, missing_check, NULL);   /* (once the window's up) */
 }
 
 static void do_open(void)
@@ -929,6 +1061,7 @@ int main(int argc, char **argv)
 	mlist->value = -1;
 	mlist->on_activate = list_activated;
 	mlist->on_drag = media_drag;
+	mlist->on_context = media_context;
 	mtabs = ui_add(win, UI_CUSTOM, 0, 0, 10, DOCK_TAB, "");
 	mtabs->draw = draw_mtabs, mtabs->event = mtabs_event;
 	prev = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
@@ -953,7 +1086,7 @@ int main(int argc, char **argv)
 		else
 			import_one(path);
 	}
-	P.modified = 0;
+	P.modified = project_relinked > 0 && *P.path;
 	layout(win);
 	ui_show(win);
 	title();

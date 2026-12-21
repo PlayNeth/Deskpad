@@ -85,6 +85,8 @@ void event_free_fields(Event *e);
 void track_sort(Track *t);
 void media_add(const char *path);
 int media_find(const char *path);
+void media_relink(const char *from, const char *to);   /* (Locate File: every use of it follows) */
+extern int project_relinked;   /* (files found beside the project, not where it said, at the last load) */
 
 /* undo: the whole project, written as it would be saved, before each change */
 void undo_push(const char *what);
