@@ -151,6 +151,9 @@ static void menu_draw(Menu *m)
 				font_draw(f, &m->buf, tx, base, C_GRAYTEXT, t, tl);
 			} else
 				font_draw(f, &m->buf, tx, base, c, t, tl);
+			int ka = m->key_at[i] - 1;
+			if (!part && !it->disabled && m->cues && ka >= 0 && (tl < 0 || ka < tl))
+				font_underline(f, &m->buf, tx, base, c, t, tl, ka);
 		}
 	}
 	ui_timer_cancel(menu_fx_tick, m);
@@ -222,6 +225,14 @@ static void menu_place(Menu *m, const UiMenuItem *items, int n, int x, int y, in
 		}
 		h += items[i].separator ? MENU_SEP : MENU_ROW;
 	}
+	const char *texts[MENU_MAX] = {0};   /* (the access keys: among the labels, without their shortcuts) */
+	int lens[MENU_MAX] = {0};
+	for (int i = 0; i < n; i++) {
+		const char *tab = strchr(m->labels[i], '\t');
+		texts[i] = items[i].separator ? NULL : m->labels[i];
+		lens[i] = tab ? (int)(tab - m->labels[i]) : (int)strlen(m->labels[i]);
+	}
+	ui_keys_assign(texts, lens, n, m->key_at);
 	if (acc_w && left_w + 44 + 24 + acc_w > w)   /* (shortcuts: a column of their own, a gap from the labels) */
 		w = left_w + 44 + 24 + acc_w;
 	m->acc_x = 20 + left_w + 24;
@@ -278,6 +289,7 @@ static void sub_open(int i)
 	const UiMenuItem *it = &m->items[i];
 	if (!it->sub || it->disabled || it->nsub <= 0)
 		return;
+	ui_pmenu.m[1].cues = m->cues;
 	if (ui_rtl)   /* (to its left) */
 		menu_place(&ui_pmenu.m[1], it->sub, it->nsub, m->x + 3, m->y + pmenu_row_y(m, i) - 3, m->x + m->w - 3);
 	else
@@ -325,6 +337,43 @@ static int menu_inside(const Menu *m, int rx, int ry)
 	return m->win && rx >= m->x && ry >= m->y && rx < m->x + m->w && ry < m->y + m->h;
 }
 
+static void first_lit(Menu *m)
+{
+	for (int k = 0; k < m->n; k++)
+		if (!m->items[k].separator && !m->items[k].disabled) {
+			m->hover = k;
+			break;
+		}
+	menu_draw(m);
+}
+
+/* a letter typed in a menu: the item it's the access key of chosen, as Windows has it (no Alt needed); 1 if one was */
+static int menu_letter(Menu *m, XKeyEvent *e)
+{
+	char latin[16], chars[32];
+	int ln = XLookupString(e, latin, sizeof latin, NULL, NULL), n = 0;
+	for (int i = 0; i < ln && n < 24; i++)
+		ui_utf8_put(chars, &n, (unsigned char)latin[i]);
+	unsigned want[UI_KEYS_CHARS];
+	int nw = ui_keys_event_chars(e, chars, n, want);
+	for (int w = 0; w < nw; w++)
+		for (int i = 0; i < m->n; i++) {
+			const UiMenuItem *it = &m->items[i];
+			if (it->separator || it->disabled || !m->key_at[i] || ui_keys_char(m->labels[i], m->key_at[i]) != want[w])
+				continue;
+			m->hover = i;
+			if (m == &ui_pmenu.m[0] && it->sub) {   /* (its submenu, its first item lit) */
+				menu_draw(m);
+				sub_open(i);
+				if (ui_pmenu.m[1].win)
+					first_lit(&ui_pmenu.m[1]);
+			} else
+				pmenu_choose(m, i);
+			return 1;
+		}
+	return 0;
+}
+
 void ui_pmenu_event(XEvent *e)
 {
 	Menu *top = &ui_pmenu.m[0], *sub = &ui_pmenu.m[1];
@@ -342,14 +391,8 @@ void ui_pmenu_event(XEvent *e)
 		} else if ((sym == XK_Return || sym == XK_KP_Enter || (sym == XK_Right && m == top)) && m->hover >= 0) {
 			if (m == top && top->items[m->hover].sub) {
 				sub_open(m->hover);
-				if (sub->win) {
-					for (int k = 0; k < sub->n; k++)
-						if (!sub->items[k].separator && !sub->items[k].disabled) {
-							sub->hover = k;
-							break;
-						}
-					menu_draw(sub);
-				}
+				if (sub->win)
+					first_lit(sub);
 			} else if (sym != XK_Right)
 				pmenu_choose(m, m->hover);
 		} else if (sym == XK_Up || sym == XK_Down) {
@@ -361,7 +404,14 @@ void ui_pmenu_event(XEvent *e)
 			}
 			m->hover = h;
 			menu_draw(m);
-		}
+		} else if (sym == XK_Alt_L || sym == XK_Alt_R || sym == XK_Meta_L || sym == XK_Meta_R) {
+			for (int k = 0; k < 2; k++)   /* (their access keys' lines shown) */
+				if (ui_pmenu.m[k].win && !ui_pmenu.m[k].cues) {
+					ui_pmenu.m[k].cues = 1;
+					menu_draw(&ui_pmenu.m[k]);
+				}
+		} else if (!(e->xkey.state & (ControlMask | Mod4Mask)))
+			menu_letter(m, &e->xkey);
 		return;
 	}
 	int rx = e->type == MotionNotify ? e->xmotion.x_root : e->xbutton.x_root;
@@ -396,6 +446,8 @@ void ui_menu(UiWindow *uw, const UiMenuItem *items, int n, int x_root, int y_roo
 	ui_pmenu.owner = uw;
 	ui_pmenu.cb = cb;
 	ui_pmenu.sub_of = -1;
+	/* (the letters underlined when it's opened by a key, or from a window where Alt's been used) */
+	ui_pmenu.m[0].cues = !ui_keys_hide || ui_keys_by_key || (uw && uw->cues);
 	menu_place(&ui_pmenu.m[0], items, n, x_root, y_root, 0);
 	XGrabPointer(ui_dpy, ui_pmenu.m[0].win, False, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,
 	             GrabModeAsync, None, None, CurrentTime);
@@ -451,6 +503,8 @@ void ui_menubar_open(Widget *bar, const UiMenuItem *items, int n, void (*cb)(UiW
 	ui_root_off(bar, ix - bar->x, bar->h, &rx, &ry);
 	ui_menu(bar->win, items, n, rx, ry, cb);
 	ui_pmenu.bar = bar;
+	if (ui_keys_by_key && ui_pmenu.m[0].win)   /* (opened by Alt and its letter: its first item lit, as in Windows) */
+		first_lit(&ui_pmenu.m[0]);
 	bar->anchor = bar->value;
 	ui_refresh(bar->win);
 }

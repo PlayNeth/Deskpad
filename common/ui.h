@@ -132,6 +132,10 @@ struct Widget {
 	int clip;                  /* label: cut to its height, "..." where it's cut (else the text runs on below) */
 	int flat;                  /* list: no sunken edge of its own (it sits in a frame its owner draws) */
 	char wrap_ok;
+	/* (access keys, the toolkit's (ui_keys.c): the character underlined, as its byte in the text + 1 (0: none); a
+	   tab strip's and a menu bar's, one for each item; and the letter each had last, to give it the same again) */
+	short key_at, item_key_at[24];
+	unsigned key_was, item_key_was[24];
 	Widget *next;
 };
 
@@ -157,6 +161,11 @@ struct UiWindow {
 	struct UiSheet *sheet;
 	int is_main;                      /* (ui_main_window: closed, the program ends) */
 	Picture xpic;                     /* (the window's own picture: right to left, what buf's flipped into) */
+	/* letters this window's own on_key takes with Alt (Explorer's Alt+D for its address bar): no access key is given
+	   them, so what's underlined is what the key does */
+	const char *alt_keys;
+	int cues;                         /* (access keys' underlines shown: Alt pressed since the last click) */
+	unsigned keys_sig;                /* (what the access keys were worked out for) */
 	UiWindow *next;
 };
 

@@ -24,6 +24,9 @@ void font_set_light(BFont *f, int light);
 int font_width(BFont *f, const char *s, int len);
 /* draw at baseline y */
 void font_draw(BFont *f, const Surface *d, int x, int y, RGB c, const char *s, int len);
+/* a line under the character at byte `byte` of the text, as font_draw puts the text at x, y (its baseline): where
+   that character is drawn, whatever the text's direction (an access key's underline) */
+void font_underline(BFont *f, const Surface *d, int x, int y, RGB c, const char *s, int len, int byte);
 /* draw within maxw pixels, ending in "..." when it doesn't fit; returns the width drawn */
 int font_draw_fit(BFont *f, const Surface *d, int x, int y, int maxw, RGB c, const char *s);
 /* text drawn a line at a time (wrapped): the paragraph the lines come from, so each is laid out as part of it (its

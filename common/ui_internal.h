@@ -38,6 +38,8 @@ typedef struct {
 	int acc_x;                    /* (where the shortcuts' column starts: a label's text after a tab, "Open...\tCtrl+O") */
 	Fx fx;                        /* (its fade, or unrolling, and its shadow: Display Properties > Effects) */
 	Surface phys;                 /* (right to left: buf flipped, as it goes to the screen) */
+	short key_at[MENU_MAX];       /* (each item's access key: its byte + 1, 0 none) */
+	int cues;                     /* (their lines shown: opened by a key, or Alt pressed in it) */
 } Menu;
 
 /* the popup menu that's open */
@@ -121,6 +123,18 @@ int ui_word_char(unsigned char c);
 void ui_edit_move(Widget *wd, int to, int shift);
 void ui_edit_key(Widget *wd, KeySym sym, const char *chars, int n, int ctrl, int shift);
 int ui_edit_byte_at(const Widget *wd, int x, int y);
+
+/* ui_keys.c */
+extern int ui_keys_hide, ui_keys_by_key;
+void ui_keys_init(void);
+int ui_keys_shown(const UiWindow *uw);
+void ui_keys_update(UiWindow *uw);
+void ui_keys_assign(const char *const *texts, const int *lens, int n, short *at);
+unsigned ui_keys_char(const char *t, int at);
+#define UI_KEYS_CHARS 5
+int ui_keys_event_chars(XKeyEvent *e, const char *chars, int n, unsigned out[UI_KEYS_CHARS]);
+Widget *ui_keys_find(UiWindow *uw, const unsigned *want, int nw, int *item);
+Widget *ui_keys_label_control(UiWindow *uw, Widget *lab);
 
 /* ui_menu.c */
 void ui_pmenu_fx_flush(void *arg);

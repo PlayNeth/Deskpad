@@ -532,6 +532,8 @@ static void set_bits(int bits);
 static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 {
 	(void)uw;
+	if ((state & Mod1Mask) && ((sym >= XK_a && sym <= XK_z) || (sym >= XK_A && sym <= XK_Z)))
+		return 0;   /* (Alt and a letter: the menus' access keys, as Windows' Calculator had them) */
 	if ((state & ControlMask) && (sym == XK_c || sym == XK_C || sym == XK_Insert)) {
 		copy();
 		return 1;

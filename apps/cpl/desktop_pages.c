@@ -1004,7 +1004,7 @@ void desktop_pages_forget(void)
 
 /* as Windows 2000's Effects tab: menus fading in or unrolling, and (as Windows XP added) their shadows; no
    compositor needed (common/effects.c) */
-static Widget *fx_anim, *fx_kind, *fx_shadow;
+static Widget *fx_anim, *fx_kind, *fx_shadow, *fx_cues;
 static int fx_changed;
 
 static void fx_touched(Widget *w)
@@ -1026,9 +1026,13 @@ void effects_page_add(UiSheet *s, int tab)
 	Config *c = cpl_deskpad_config(path, sizeof path);
 	char a[16];   /* (a copy: the config's strings go with it) */
 	snprintf(a, sizeof a, "%s", config_get(c, "effects", "menu_animation", "fade"));
-	int shadow = config_bool(c, "effects", "menu_shadow", 1);
+	int shadow = config_bool(c, "effects", "menu_shadow", 1), cues = config_bool(c, "effects", "hide_keyboard_cues", 1);
 	config_free(c);
-	Widget *g = ui_add(uw, UI_GROUP, px, py, pw, 104, _("Visual effects"));
+	/* (Windows 2000's last one: the access keys' underlines hidden until Alt's pressed; programs read it as they
+	   start) */
+	const char *cues_t = _("Hide keyboard navigation indicators until I use the Alt key");
+	int cues_h = ui_check_h(cues_t, pw - 24);
+	Widget *g = ui_add(uw, UI_GROUP, px, py, pw, 104 + 4 + cues_h, _("Visual effects"));
 	fx_anim = ui_add(uw, UI_CHECK, px + 12, py + 22, pw - 24, 18, _("Use transition effects for menus"));
 	fx_anim->value = strcmp(a, "none") != 0;
 	fx_kind = ui_add(uw, UI_COMBO, px + 30, py + 44, 150, 21, "");
@@ -1038,11 +1042,13 @@ void effects_page_add(UiSheet *s, int tab)
 	fx_kind->disabled = !fx_anim->value;
 	fx_shadow = ui_add(uw, UI_CHECK, px + 12, py + 74, pw - 24, 18, _("Show shadows under menus"));
 	fx_shadow->value = shadow;
-	fx_anim->on_change = fx_kind->on_change = fx_shadow->on_change = fx_touched;
-	Widget *note = ui_add(uw, UI_LABEL, px, py + 116, pw, 44,
+	fx_cues = ui_add(uw, UI_CHECK, px + 12, py + 96, pw - 24, cues_h, cues_t);
+	fx_cues->value = cues;
+	fx_anim->on_change = fx_kind->on_change = fx_shadow->on_change = fx_cues->on_change = fx_touched;
+	Widget *note = ui_add(uw, UI_LABEL, px, py + 116 + 4 + cues_h, pw, 44,
 	                      _("Deskpad draws these without a compositor, so full-screen games and videos go straight to "
 	                        "the screen as before."));
-	Widget *page[] = {g, fx_anim, fx_kind, fx_shadow, note};
+	Widget *page[] = {g, fx_anim, fx_kind, fx_shadow, fx_cues, note};
 	for (size_t i = 0; i < sizeof page / sizeof *page; i++)
 		ui_on_page(page[i], s->tabs, tab);
 	fx_changed = 0;
@@ -1057,6 +1063,7 @@ void effects_apply(void)
 	Config *c = cpl_deskpad_config(path, sizeof path);
 	config_set(c, "effects", "menu_animation", !fx_anim->value ? "none" : fx_kind->value == 1 ? "scroll" : "fade");
 	config_set_bool(c, "effects", "menu_shadow", fx_shadow->value);
+	config_set_bool(c, "effects", "hide_keyboard_cues", fx_cues->value);
 	int ok = config_save(c, path) == 0;
 	config_free(c);
 	if (!ok)

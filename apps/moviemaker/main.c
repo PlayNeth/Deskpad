@@ -1175,6 +1175,7 @@ int main(int argc, char **argv)
 	win->on_close = closed;
 	win->on_resize = layout;
 	win->on_key = on_key;
+	win->alt_keys = "lms";   /* (the timeline's S, M and L, which it takes with Alt too: no access key is given them) */
 	menubar = ui_add(win, UI_MENUBAR, 0, 0, 0, 0, "");
 	const char *const menus[] = {_("File"), _("Edit"), _("View"), _("Insert"), _("Options"), _("Help")};
 	ui_set_items(menubar, menus, 6);

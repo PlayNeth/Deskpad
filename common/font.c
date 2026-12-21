@@ -983,6 +983,34 @@ void font_draw(BFont *f, const Surface *d, int x, int y, RGB c, const char *s, i
 	draw_placed(f, d, dpX(x), dpY(y), c, g, n);
 }
 
+void font_underline(BFont *f, const Surface *d, int x, int y, RGB c, const char *s, int len, int byte)
+{
+	Placed g[MAX_TEXT];
+	int w, n = layout(f, s, len, g, MAX_TEXT, &w), at = -1;
+	for (int i = 0; i < n; i++)   /* (the cluster it's in: a ligature's glyph stands for the characters it joins) */
+		if (g[i].cluster <= byte && g[i].cluster > at)
+			at = g[i].cluster;
+	int x0 = 1 << 30, x1 = -(1 << 30), right = 0;
+	for (int i = 0; i < n; i++) {
+		const Ent *e = &f->ents[g[i].ent];
+		int r = g[i].x + (e->id ? e->adv : e->bx + e->w);
+		right = r > right ? r : right;
+		if (g[i].cluster == at) {
+			x0 = g[i].x < x0 ? g[i].x : x0;
+			x1 = g[i].x + g[i].adv > x1 ? g[i].x + g[i].adv : x1;
+		}
+	}
+	if (at < 0 || x1 <= x0)
+		return;
+	if (d->mirror) {   /* (where draw_placed's flip across the text's own width puts it) */
+		int t = right - x1;
+		x1 = right - x0, x0 = t;
+	}
+	int big = f->ascent + f->descent >= 24;   /* (thicker, and a little lower, from about 175%) */
+	XSetForeground(f->dpy, draw_gc(), pixel(c));
+	XFillRectangle(f->dpy, d->pm, draw_gc(), dpX(x) + x0, dpY(y) + 1 + big, (unsigned)(x1 - x0), 1u + (unsigned)big);
+}
+
 int font_draw_fit(BFont *f, const Surface *d, int x, int y, int maxw, RGB c, const char *s)
 {
 	Placed g[MAX_TEXT + 3];

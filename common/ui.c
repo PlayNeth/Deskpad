@@ -133,6 +133,7 @@ int ui_init(void)
 	i18n_init();
 	ui_rtl = ui_language_rtl();
 	ui_checking = getenv("DESKPAD_UI_CHECK") != NULL;
+	ui_keys_init();
 	if (!(ui_dpy = XOpenDisplay(NULL)))
 		return -1;
 	XSetErrorHandler(x_error);
@@ -196,6 +197,7 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 	uw->h = h;
 	uw->dialog = dialog;
 	uw->last_item = -1;
+	uw->cues = ui_keys_by_key;   /* (opened by a key: its access keys shown from the start, as Windows has it) */
 	uw->buf.mirror = ui_rtl;   /* (right to left: drawn as usual, flipped to the screen) */
 	Window root = RootWindow(ui_dpy, ui_scr);
 	/* (what's in the window stays where it is while it's resized, and only what's new of it is filled: without
@@ -664,7 +666,9 @@ void ui_run(void)
 				continue;
 			}
 			if (e.type == ButtonPress || e.type == ButtonRelease || e.type == MotionNotify || e.type == KeyPress) {
+				ui_keys_by_key = e.type == KeyPress;
 				ui_pmenu_event(&e);
+				ui_keys_by_key = 0;
 				continue;
 			}
 		}
@@ -751,7 +755,9 @@ void ui_run(void)
 				XUnsetICFocus(uw->key_ic);
 			break;
 		case KeyPress:
+			ui_keys_by_key = 1;
 			ui_key_event(uw, &e.xkey);
+			ui_keys_by_key = 0;
 			if (ui_window_alive(uw))   /* (only what the event changed is redrawn) */
 				ui_refresh(uw);
 			break;

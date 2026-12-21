@@ -1557,6 +1557,7 @@ int main(int argc, char **argv)
 	ui_window_icon_named(win, "deskpad-programs");
 	win->on_resize = layout;
 	win->on_key = on_key;
+	win->alt_keys = "1234";   /* (Alt and a number: that page) */
 	win->on_close = closed;
 	char path[1024];
 	settings_path(path, sizeof path);

@@ -854,7 +854,7 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 	if (sym == XK_plus || sym == XK_equal || sym == XK_KP_Add) { zoom_by(25); return 1; }
 	if (sym == XK_minus || sym == XK_KP_Subtract) { zoom_by(-25); return 1; }
 	if (sym == XK_0 || sym == XK_KP_0) { fit_mode = 0; zoom_pct = 100; update_chrome(); render_page(); return 1; }
-	if (sym == XK_r || sym == XK_R) { rotation = (rotation + 90) % 360; render_page(); return 1; }
+	if ((sym == XK_r || sym == XK_R) && !(state & Mod1Mask)) { rotation = (rotation + 90) % 360; render_page(); return 1; }
 	return 0;
 }
 

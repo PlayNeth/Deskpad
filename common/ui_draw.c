@@ -23,6 +23,21 @@ static void text_state(Surface *s, BFont *f, int x, int yc, int disabled, const 
 		text_at(s, f, x, yc, C_TEXT, t);
 }
 
+/* an access key's underline, in text drawn at x with its baseline at base (at: its byte + 1; 0: none): while
+   they're shown */
+static void key_line(UiWindow *uw, Surface *s, BFont *f, int x, int base, const char *t, int len, int at)
+{
+	if (len < 0)
+		len = (int)strlen(t);
+	if (at > 0 && at - 1 < len && ui_keys_shown(uw))
+		font_underline(f, s, x, base, C_TEXT, t, len, at - 1);
+}
+
+static int baseline(BFont *f, int y_center)   /* (as text_at puts it) */
+{
+	return y_center - font_height(f) / 2 + font_ascent(f);
+}
+
 /* the dotted focus rectangle */
 void ui_focus_rect(Drawable d, int x, int y, int w, int h)
 {
@@ -87,6 +102,9 @@ static void draw_tabs(UiWindow *uw, Widget *wd, Surface *s)
 		line(pm, tx + tw - 2, ty + 2, tx + tw - 2, ty + th - 1, C_SHADOW);
 		int lw = font_width(ui_plain, wd->items[i], -1);
 		text_at(s, ui_plain, tx + (tw - lw) / 2, ty + TAB_H / 2 - (sel ? 0 : 1), C_TEXT, wd->items[i]);
+		if (i < 24)
+			key_line(uw, s, ui_plain, tx + (tw - lw) / 2, baseline(ui_plain, ty + TAB_H / 2 - (sel ? 0 : 1)), wd->items[i], -1,
+			         wd->item_key_at[i]);
 		if (sel && uw->focus == wd)
 			ui_focus_rect(pm, tx + (tw - lw) / 2 - 2, ty + 3, lw + 4, TAB_H - 5);
 	}
@@ -342,6 +360,9 @@ static void draw_widget_as(UiWindow *uw, Widget *wd, Surface *s)
 				font_draw(f, s, wd->x, y, C_GRAYTEXT, t, len);
 			} else
 				font_draw(f, s, wd->x, y, C_TEXT, t, len);
+			int kb = wd->key_at - 1 - (int)(p - wd->text);   /* (the access key's place in this line) */
+			if (wd->key_at && kb >= 0 && kb < (t == p ? take : len - 3))
+				key_line(uw, s, f, wd->x, y, t, len, kb + 1);
 			y += lh;
 			p += take + skip;
 		}
@@ -369,6 +390,7 @@ static void draw_widget_as(UiWindow *uw, Widget *wd, Surface *s)
 			bevel(pm, x, y, w, h, BEVEL_RAISED);
 		int tw = font_width(ui_plain, wd->text, -1);
 		text_state(s, ui_plain, wd->x + (wd->w - tw) / 2 + down, yc + down, wd->disabled, wd->text);
+		key_line(uw, s, ui_plain, wd->x + (wd->w - tw) / 2 + down, baseline(ui_plain, yc + down), wd->text, -1, wd->key_at);
 		if (focused)
 			ui_focus_rect(pm, wd->x + 4, wd->y + 4, wd->w - 8, wd->h - 8);
 		break;
@@ -404,6 +426,7 @@ static void draw_widget_as(UiWindow *uw, Widget *wd, Surface *s)
 		int tx = bx + (wd->type == UI_CHECK ? CHECK : RADIO) + 5;
 		if (ui_check_lines(wd) == 1) {
 			text_state(s, ui_plain, tx, yc, wd->disabled, wd->text);
+			key_line(uw, s, ui_plain, tx, baseline(ui_plain, yc), wd->text, -1, wd->key_at);
 			if (focused)
 				ui_focus_rect(pm, tx - 2, yc - font_height(ui_plain) / 2 - 1, font_width(ui_plain, wd->text, -1) + 4,
 				              font_height(ui_plain) + 2);
@@ -420,6 +443,9 @@ static void draw_widget_as(UiWindow *uw, Widget *wd, Surface *s)
 				font_draw(ui_plain, s, tx, y, C_GRAYTEXT, p, take);
 			} else
 				font_draw(ui_plain, s, tx, y, C_TEXT, p, take);
+			int kb = wd->key_at - 1 - (int)(p - wd->text);
+			if (wd->key_at && kb >= 0 && kb < take)
+				key_line(uw, s, ui_plain, tx, y, p, take, kb + 1);
 			if (lw > widest)
 				widest = lw;
 			p += take + skip;
@@ -524,6 +550,9 @@ static void draw_widget_as(UiWindow *uw, Widget *wd, Surface *s)
 			if (i == wd->anchor)
 				bevel(pm, x, wd->y + 1, tw, wd->h - 2, BEVEL_THIN_IN);
 			text_at(s, bf, x + 7 + (i == wd->anchor), yc + (i == wd->anchor), C_TEXT, wd->items[i]);
+			if (i < 24)
+				key_line(uw, s, bf, x + 7 + (i == wd->anchor), baseline(bf, yc + (i == wd->anchor)), wd->items[i], -1,
+				         wd->item_key_at[i]);
 			x += tw;
 		}
 		break;
@@ -556,7 +585,7 @@ int ui_menubar_at(const Widget *wd, int x, int *ix, int *iw)
 
 /* what a widget looks like, in one number: any change in it means a redraw. Lists leave out their
  * selection and focus (they repaint just the two items those touch) */
-static unsigned widget_sig(UiWindow *uw, Widget *wd)
+static unsigned widget_sig(UiWindow *uw, Widget *wd, int keys_too)
 {
 	unsigned h = 2166136261u;
 #define MIX(v) (h = (h ^ (unsigned)(v)) * 16777619u)
@@ -575,6 +604,14 @@ static unsigned widget_sig(UiWindow *uw, Widget *wd)
 		MIX(ui_caret_on);
 	if (wd->type == UI_MENUBAR)
 		MIX(wd->anchor);
+	if (keys_too) {   /* (its access keys, and whether their lines show) */
+		int keys = wd->key_at;
+		if (wd->type == UI_TABS || wd->type == UI_MENUBAR)
+			for (int i = 0; i < 24; i++)
+				keys |= wd->item_key_at[i], MIX(wd->item_key_at[i]);
+		MIX(wd->key_at);
+		MIX(keys && ui_keys_shown(uw));
+	}
 	if (wd->type == UI_LIST) {
 		MIX(wd->dim_gen), MIX(wd->highlight), MIX(wd->editing), MIX(wd->band);
 		if (wd->band)
@@ -586,11 +623,19 @@ static unsigned widget_sig(UiWindow *uw, Widget *wd)
 	return h;
 }
 
+/* (lists: the item chosen and the focus; tab strips: their look but for the access keys, a change only in which
+   redraws just the tabs, not their page) */
+static int sig_value(UiWindow *uw, Widget *wd)
+{
+	return wd->type == UI_LIST ? (wd->value + 1) | ((uw->focus == wd) << 30)
+	       : wd->type == UI_TABS ? (int)widget_sig(uw, wd, 0) : 0;
+}
+
 static void snapshot(UiWindow *uw)
 {
 	for (Widget *wd = uw->first; wd; wd = wd->next) {
-		wd->sig = widget_sig(uw, wd);
-		wd->sig_value = wd->type == UI_LIST ? (wd->value + 1) | ((uw->focus == wd) << 30) : 0;
+		wd->sig = widget_sig(uw, wd, 1);
+		wd->sig_value = sig_value(uw, wd);
 		if (wd->sel && wd->sel_prev)
 			memcpy(wd->sel_prev, wd->sel, (size_t)wd->nitems);
 	}
@@ -673,13 +718,18 @@ void ui_redraw_rects(UiWindow *uw, XRectangle *r, int n)
 
 void ui_refresh(UiWindow *uw)
 {
+	ui_keys_update(uw);
 	XRectangle r[32];
 	int n = 0, all = 0;
 	for (Widget *wd = uw->first; wd && !all; wd = wd->next) {
-		unsigned sig = widget_sig(uw, wd);
-		int lv = wd->type == UI_LIST ? (wd->value + 1) | ((uw->focus == wd) << 30) : 0;
+		unsigned sig = widget_sig(uw, wd, 1);
+		int lv = sig_value(uw, wd);
 		if (sig == wd->sig && lv == wd->sig_value && !sel_changed(wd))
 			continue;
+		if (wd->type == UI_TABS && lv == wd->sig_value && !wd->hide_tabs && n <= 28) {
+			r[n++] = (XRectangle){(short)wd->x, (short)wd->y, (unsigned short)wd->w, (unsigned short)(TAB_H + 1)};
+			continue;
+		}
 		if (wd->type == UI_TABS || n > 28) {
 			all = 1;
 			break;
@@ -741,6 +791,7 @@ void ui_damage(Widget *wd)   /* (a custom widget whose look changed outside the 
 
 void ui_redraw(UiWindow *uw)
 {
+	ui_keys_update(uw);
 	surface_ensure(&uw->buf, uw->w, uw->h);
 	fill(uw->buf.pm, 0, 0, uw->w, uw->h, C_FACE);
 	for (Widget *wd = uw->first; wd; wd = wd->next)

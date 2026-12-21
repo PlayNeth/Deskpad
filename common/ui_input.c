@@ -118,6 +118,50 @@ static void focus_move(UiWindow *uw, int dir)   /* Tab / Shift+Tab */
 	focus_to(uw, list[at]);
 }
 
+/* Alt and a widget's access key: what a click on it would do (a label's: the focus to the control it names) */
+static int access_key(UiWindow *uw, XKeyEvent *e, const char *chars, int n)
+{
+	unsigned want[UI_KEYS_CHARS];
+	int nw = ui_keys_event_chars(e, chars, n, want), item = -1;
+	Widget *wd = nw ? ui_keys_find(uw, want, nw, &item) : NULL;
+	if (!wd)
+		return 0;
+	uw->cues = 1;
+	switch (wd->type) {
+	case UI_MENUBAR:   /* (as a click on it: its menu opens, its first item lit, as it's opened by a key) */
+		wd->value = item;
+		if (wd->on_change)
+			wd->on_change(wd);
+		break;
+	case UI_TABS:
+		if (ui_focusable(wd))
+			focus_to(uw, wd);
+		if (wd->value != item) {
+			wd->value = item;
+			if (wd->on_change)
+				wd->on_change(wd);
+		}
+		break;
+	case UI_CHECK:
+	case UI_RADIO:
+		focus_to(uw, wd);
+		click(wd);
+		break;
+	case UI_LABEL: {
+		Widget *to = ui_keys_label_control(uw, wd);
+		if (to)
+			focus_to(uw, to);
+		if (to && to->type == UI_EDIT && !to->password)   /* (its text selected, to type over, as Windows has it) */
+			to->all_selected = 1, to->sel_on = 0;
+		break;
+	}
+	default:   /* (a push button: pressed, the focus left where it was; it may close the window) */
+		click(wd);
+		break;
+	}
+	return 1;
+}
+
 unsigned ui_last_context_mods;
 
 unsigned ui_context_mods(void)
@@ -149,12 +193,20 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 	}
 	int ctrl = e->state & ControlMask, shift = e->state & ShiftMask;
 	Widget *wd = uw->focus;
+	if (sym == XK_Alt_L || sym == XK_Alt_R || sym == XK_Meta_L || sym == XK_Meta_R)
+		uw->cues = 1;   /* (the access keys' lines shown from now until a click) */
 	if (uw->on_key && sym != NoSymbol && uw->on_key(uw, sym, e->state))
 		return;   /* (the window's own shortcuts) */
 	if (uw->buf.mirror && wd && !wd->keep_ltr && wd->type != UI_EDIT)   /* (mirrored: Left goes the way it points, toward the start) */
 		sym = sym == XK_Left ? XK_Right : sym == XK_Right ? XK_Left : sym == XK_KP_Left ? XK_KP_Right : sym == XK_KP_Right ? XK_KP_Left : sym;
 	if (wd && wd->type == UI_CUSTOM && wd->on_text && ui_visible(wd) && wd->on_text(wd, sym, chars, n, e->state))
 		return;   /* (a custom widget typed in: every key it wants, Tab and Enter too) */
+	if ((e->state & (ControlMask | Mod1Mask | Mod4Mask)) == Mod1Mask) {
+		if (access_key(uw, e, chars, n))
+			return;
+		if (n > 0 && (unsigned char)chars[0] > 0x20)
+			return;   /* (Alt and a letter that's nobody's: typed nowhere, found in no list, as in Windows) */
+	}
 	if (sym == XK_Tab || sym == XK_ISO_Left_Tab) {
 		if (ctrl && uw->sheet) {   /* Ctrl+Tab: the next tab page */
 			Widget *t = uw->sheet->tabs;
@@ -383,6 +435,8 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 
 void ui_button_press(UiWindow *uw, XButtonEvent *e)
 {
+	if (ui_keys_hide)
+		uw->cues = 0;   /* (the mouse used: the access keys' lines hidden again, until Alt) */
 	Widget *wd = widget_at(uw, e->x, e->y);
 	if (!wd || wd->disabled)
 		return;

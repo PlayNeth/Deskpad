@@ -977,6 +977,7 @@ int main(int argc, char **argv)
 	win->on_close = closed;
 	win->on_overlay = draw_drag_overlay;
 	win->on_key = on_key;
+	win->alt_keys = "d";   /* (Alt+D: the address bar, as Windows', not an access key) */
 	menubar = ui_add(win, UI_MENUBAR, 0, 0, 0, 0, "");
 	const char *const menus[] = {_("File"), _("Edit"), _("View"), _("Go"), _("Tools"), _("Help")};
 	ui_set_items(menubar, menus, 6);

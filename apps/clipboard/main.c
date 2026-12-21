@@ -509,7 +509,7 @@ static int view_event(Widget *wd, XEvent *e)
 
 static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 {
-	(void)uw, (void)state;
+	(void)uw;
 	int n = nitems;
 	switch (sym) {
 	case XK_Escape: hide_list(); return 1;
@@ -523,7 +523,11 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 	case XK_KP_Enter: choose(item_of(sel)); return 1;
 	case XK_Delete: delete_row(sel); return 1;
 	case XK_p:
-	case XK_P: pin_toggle(sel); return 1;
+	case XK_P:
+		if (state & Mod1Mask)
+			return 0;   /* (Alt+P: an access key's) */
+		pin_toggle(sel);
+		return 1;
 	default: return 0;
 	}
 	keep_in_view();

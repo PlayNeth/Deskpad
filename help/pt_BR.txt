@@ -51,6 +51,7 @@ Cada programa abre em uma janela. A barra de título, na parte de cima, tem os b
 - Win+Esquerda e Win+Direita fazem a janela ocupar aquela metade da tela.
 - Alt+Tab alterna entre as janelas, mostrando cada uma como estava da última vez que ficou na frente. Alt+F4 fecha a janela ativa.
 - Alt+Espaço, ou um clique no ícone da barra de título, abre o menu da janela, onde ela pode ser mantida acima das outras.
+- Pressione Alt para ver as letras sublinhadas nos menus e caixas de diálogo: Alt e uma letra abre aquele menu, ou faz o que um clique naquele botão, caixa ou guia faria. Num menu aberto, basta a letra. Para mostrá-las sempre, desmarque Ocultar indicadores de navegação do teclado em Propriedades de vídeo, Efeitos.
 > hotkeys
 > desktops
 
