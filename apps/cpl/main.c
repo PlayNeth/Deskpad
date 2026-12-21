@@ -723,7 +723,7 @@ static int home_walk(Widget *wd, Surface *s, int width)
 		              _("Pick a category"));
 	y += font_height(title_font) + 12;
 	BFont *f = ui_font(0);
-	int lh = font_height(f) + 3, comma = font_width(f, ", ", -1);
+	int lh = font_height(f) + 3, comma = font_width(f, i18n_list_sep(), -1);
 	for (int r = 0; r * cols < ncats_shown; r++) {
 		int row_h = 0;
 		for (int k = 0; k < cols && r * cols + k < ncats_shown; k++) {
@@ -781,7 +781,7 @@ static int home_walk(Widget *wd, Surface *s, int width)
 			if (on)
 				underline(s, bx, base, w, link_hot);
 			if (i + 1 < t->ntok)
-				font_draw(f, s, bx + w, base, soft_text, ",", -1);
+				font_draw(f, s, bx + w, base, soft_text, i18n_list_sep(), (int)strcspn(i18n_list_sep(), " "));
 		}
 	}
 	return y;

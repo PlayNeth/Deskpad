@@ -247,3 +247,17 @@ void i18n_fold(const char *s, char *out, size_t n)
 	out[k] = 0;
 }
 
+
+const char *i18n_list_sep(void)
+{
+	const char *l = setlocale(LC_MESSAGES, NULL), *e = getenv("LANGUAGE");
+	if (e && *e)   /* (gettext's first choice, when it's set) */
+		l = e;
+	if (!l)
+		return ", ";
+	if (!strncmp(l, "ar", 2) || !strncmp(l, "fa", 2) || !strncmp(l, "ur", 2))
+		return "\u060c ";
+	if (!strncmp(l, "ja", 2) || !strncmp(l, "zh", 2))
+		return "\u3001";
+	return ", ";
+}

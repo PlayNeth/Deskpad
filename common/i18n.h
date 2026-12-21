@@ -22,6 +22,9 @@ char *i18n_number(char *out, int n, double v, int decimals);
 char *i18n_size(char *out, int n, unsigned long long bytes);
 const char *i18n_radix(void);       /* (the decimal separator, for show) */
 const char *i18n_thousands(void);   /* (the digit-group separator, for show) */
+/* what goes between the items of a list run together, in the menus' language: ", ", Arabic's "، ", Chinese and
+   Japanese's "、" */
+const char *i18n_list_sep(void);
 /* the taskbar's clock: "15:07", or Windows' "3:07 PM" (AM/PM in English where the language has no words
    for them, as in Portuguese) */
 void i18n_clock(char *out, size_t n, const struct tm *tm, int h24);
