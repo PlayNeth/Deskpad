@@ -352,14 +352,16 @@ static void draw_pointers(Widget *wd, Surface *s)
 	bevel(s->pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);   /* (a list's frame) */
 	const char *theme = theme_combo->value > 0 ? cursor_themes[theme_combo->value - 1].name : "default";
 	BFont *f = ui_font(0);
-	int row = (wd->h - 4) / NROLES;
+	int row = (wd->h - 4) / NROLES, sz = row - 2 < 32 ? row - 2 : 32;   /* (a pointer as big as its row lets it be) */
+	draw_clip(s, wd->x + 2, wd->y + 2, wd->w - 4, wd->h - 4);
 	for (int i = 0; i < NROLES; i++) {
 		int y = wd->y + 2 + i * row;
 		font_draw(f, s, wd->x + 8, y + (row - font_height(f)) / 2 + font_ascent(f), C_TEXT, _(roles[i].label), -1);
 		Picture p = pointer_picture(theme, i);
-		if (p)
-			icons_draw(s, p, wd->x + wd->w - 40, y + (row - 32) / 2, 32);
+		if (p && sz > 0)
+			icons_draw(s, p, wd->x + wd->w - 8 - sz - (32 - sz) / 2, y + (row - sz) / 2, sz);
 	}
+	draw_unclip(s);
 }
 
 static void pointers_chosen(Widget *wd)
