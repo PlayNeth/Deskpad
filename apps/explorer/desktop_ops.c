@@ -116,8 +116,11 @@ void desk_delete_selected(int forever)
 		snprintf(msg, sizeof msg, forever ? _("Are you sure you want to delete '%s' for good?")
 		                                  : _("Are you sure you want to send '%s' to the Recycle Bin?"), b ? b + 1 : del_paths[0]);
 	} else
-		snprintf(msg, sizeof msg, forever ? _("Are you sure you want to delete these %d items for good?")
-		                                  : _("Are you sure you want to send these %d items to the Recycle Bin?"), del_n);
+		snprintf(msg, sizeof msg, forever ? P_("Are you sure you want to delete these %d items for good?",
+		                                       "Are you sure you want to delete these %d items for good?", del_n)
+		                                  : P_("Are you sure you want to send these %d items to the Recycle Bin?",
+		                                       "Are you sure you want to send these %d items to the Recycle Bin?", del_n),
+		         del_n);   /* (the plural entries, as Explorer's: _() would look up another, untranslated) */
 	ui_confirm(del_n == 1 ? _("Confirm File Delete") : _("Confirm Multiple File Delete"), msg,
 	           forever ? "dialog-warning" : "dialog-question", _("Yes"), _("No"), deleted, NULL);
 }

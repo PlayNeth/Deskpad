@@ -6403,7 +6403,9 @@ msgstr "Tem certeza de que deseja enviar '%s' para a Lixeira?"
 #: explorer/desktop.c:716
 #, c-format
 msgid "Are you sure you want to send these %d items to the Recycle Bin?"
-msgstr "Tem certeza de que deseja enviar estes %d itens para a Lixeira?"
+msgid_plural "Are you sure you want to send these %d items to the Recycle Bin?"
+msgstr[0] "Tem certeza de que deseja enviar este %d item para a Lixeira?"
+msgstr[1] "Tem certeza de que deseja enviar estes %d itens para a Lixeira?"
 
 #: explorer/desktop.c:735
 msgid "Are you sure you want to delete everything in the Recycle Bin for good?"
