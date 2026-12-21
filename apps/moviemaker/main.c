@@ -553,6 +553,7 @@ static void draw_prev(Widget *w, Surface *s)
 		XImage *im = XCreateImage(ui_display(), DefaultVisual(ui_display(), DefaultScreen(ui_display())), 24, ZPixmap, 0,
 		                          (char *)px, (unsigned)pw, (unsigned)ph, 32, pw * 4);
 		if (im) {
+			draw_upright_begin(s, ax + (aw - pw) / 2, ay + (ah - ph) / 2, pw, ph);
 			XPutImage(ui_display(), s->pm, draw_gc(), im, 0, 0, ax + (aw - pw) / 2, ay + (ah - ph) / 2, (unsigned)pw, (unsigned)ph);
 			im->data = NULL;
 			XDestroyImage(im);

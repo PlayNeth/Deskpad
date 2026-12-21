@@ -286,10 +286,16 @@ static void draw_widget(UiWindow *uw, Widget *wd, Surface *s)
 	static Surface ltr;
 	surface_ensure(&ltr, uw->w, uw->h);
 	ltr.mirror = 0;
-	draw_scratch_begin();
+	/* (its place and the few pixels round it a widget may draw on (a sunken edge): what the window has there, turned
+	   back first, so what the widget leaves alone comes back as it was; the clip set aside meanwhile, the widget's
+	   place in the other surface not being where the clip's is) */
+	int mx = wd->x - 3, my = wd->y - 3, mw = wd->w + 6, mh = wd->h + 6;
+	int px = dpX(mx), py = dpY(my), pw = dpw(mx, mw), ph = dpw(my, mh);
+	draw_clip_suspend(&ltr);
+	draw_flipped_part(&ltr, s->pic, px, py, px, py, pw, ph);
 	draw_widget_as(uw, wd, &ltr);
-	draw_scratch_end();
-	draw_flipped_part(s, ltr.pic, dpx(wd->x), dpx(wd->y), dpx(wd->x), dpx(wd->y), dpw(wd->x, wd->w), dpw(wd->y, wd->h));
+	draw_clip_resume(s);
+	draw_flipped_part(s, ltr.pic, px, py, px, py, pw, ph);
 }
 
 static void draw_widget_as(UiWindow *uw, Widget *wd, Surface *s)
@@ -621,14 +627,19 @@ void ui_present(UiWindow *uw, int x, int y, int w, int h)
 	XRenderSetPictureTransform(ui_dpy, uw->buf.pic, &id);
 }
 
+int *ui_event_x(XEvent *e)
+{
+	return e->type == ButtonPress || e->type == ButtonRelease ? &e->xbutton.x
+	       : e->type == MotionNotify ? &e->xmotion.x
+	       : e->type == EnterNotify || e->type == LeaveNotify ? &e->xcrossing.x : NULL;
+}
+
 void ui_event_logical(XEvent *e)
 {
 	draw_event(e);
 	if (!ui_rtl)
 		return;
-	int *x = e->type == ButtonPress || e->type == ButtonRelease ? &e->xbutton.x
-	       : e->type == MotionNotify ? &e->xmotion.x
-	       : e->type == EnterNotify || e->type == LeaveNotify ? &e->xcrossing.x : NULL;
+	int *x = ui_event_x(e);
 	if (x)
 		*x = ui_logical_x(e->xany.window, *x);
 }

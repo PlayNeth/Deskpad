@@ -157,12 +157,7 @@ static void menu_draw(Menu *m)
 	Surface *show = &m->buf;
 	if (ui_rtl) {   /* (flipped into a second picture, the one shown) */
 		surface_ensure(&m->phys, m->w, m->h);
-		int W = dpx(m->w), H = dpx(m->h);
-		XTransform t = {{{XDoubleToFixed(-1), 0, XDoubleToFixed(W)}, {0, XDoubleToFixed(1), 0}, {0, 0, XDoubleToFixed(1)}}};
-		XTransform id = {{{XDoubleToFixed(1), 0, 0}, {0, XDoubleToFixed(1), 0}, {0, 0, XDoubleToFixed(1)}}};
-		XRenderSetPictureTransform(ui_dpy, m->buf.pic, &t);
-		XRenderComposite(ui_dpy, PictOpSrc, m->buf.pic, None, m->phys.pic, 0, 0, 0, 0, 0, 0, (unsigned)W, (unsigned)H);
-		XRenderSetPictureTransform(ui_dpy, m->buf.pic, &id);
+		draw_flipped(&m->phys, m->buf.pic, 0, 0, dpx(m->w), dpx(m->h));   /* (the menu's opaque: all of it replaced) */
 		show = &m->phys;
 	}
 	int t = fx_present(&m->fx, m->win, show->pic, draw_gc(), show->pm);
@@ -429,6 +424,16 @@ void ui_root_pos(Widget *wd, int *x, int *y)
 	ui_root_point(wd->win, wd->x, wd->y, x, y);
 }
 
+void ui_root_off(Widget *wd, int dx, int dy, int *x, int *y)
+{
+	if (wd->win->buf.mirror)
+		ui_root_point(wd->win, wd->x + dx, wd->y + dy, x, y);
+	else {   /* (the widget's corner on the screen, then the offset: as it always was, to the pixel at any text size) */
+		ui_root_pos(wd, x, y);
+		*x += dx, *y += dy;
+	}
+}
+
 void ui_menubar_open(Widget *bar, const UiMenuItem *items, int n, void (*cb)(UiWindow *uw, int id))
 {
 	static UiMenuItem with_help[66];
@@ -443,7 +448,7 @@ void ui_menubar_open(Widget *bar, const UiMenuItem *items, int n, void (*cb)(UiW
 	for (int i = 0; i < bar->value && i < bar->nitems; i++)
 		ix += font_width(ui_bar_font(bar), bar->items[i], -1) + 14;
 	int rx, ry;   /* (under its item: from its left, or right to left from its right) */
-	ui_root_point(bar->win, ix, bar->y + bar->h, &rx, &ry);
+	ui_root_off(bar, ix - bar->x, bar->h, &rx, &ry);
 	ui_menu(bar->win, items, n, rx, ry, cb);
 	ui_pmenu.bar = bar;
 	bar->anchor = bar->value;

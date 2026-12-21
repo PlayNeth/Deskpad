@@ -529,6 +529,7 @@ static void draw_face(Widget *wd, Surface *s)
 		draw_scratch_end();
 		snprintf(p_face_drawn, sizeof p_face_drawn, "%s", p_face);
 	}
+	draw_upright_begin(s, x, y, w, h);
 	dcopy(p_face_pm, s->pm, draw_gc(), 0, 0, w, h, x, y);
 	draw_upright(s, x, y, w, h);   /* (the picture the right way round, in a window laid out right to left) */
 }

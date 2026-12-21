@@ -160,6 +160,7 @@ void graph_draw(Surface *s, int x, int y, int w, int h, const Hist *a, const His
 	int ix = x + 2, iy = y + 2, iw = w - 4, ih = h - 4;
 	if (iw < 4 || ih < 4)
 		return;
+	draw_upright_begin(s, ix, iy, iw, ih);
 	fill(pm, ix, iy, iw, ih, G_BACK);
 	float dx = (float)(iw - 1) / (HIST - 1);
 	if (grid) {   /* (the squares scroll left with the samples, as Windows' did) */

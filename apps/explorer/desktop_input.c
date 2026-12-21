@@ -561,9 +561,10 @@ static int neighbour(int from, int dx, int dy)
 
 int desk_on_key(UiWindow *uw, KeySym sym, unsigned state)
 {
-	(void)uw;
 	if (desk_renaming >= 0)
 		return 0;   /* (the name's box has it) */
+	if (uw->buf.mirror && (sym == XK_Left || sym == XK_Right))   /* (mirrored: Left goes the way it points) */
+		sym = sym == XK_Left ? XK_Right : XK_Left;
 	int ctrl = (state & ControlMask) != 0, shift = (state & ShiftMask) != 0, alt = (state & Mod1Mask) != 0;
 	int to = -1;
 	switch (sym) {
@@ -606,8 +607,8 @@ int desk_on_key(UiWindow *uw, KeySym sym, unsigned state)
 		/* fall through */
 	case XK_Menu: {
 		int x, y, f = desk_focus >= 0 && desk_items[desk_focus].sel;
-		ui_root_point(desk_canvas->win, desk_canvas->x + (f ? desk_items[desk_focus].x + CELL_W / 2 : desk_wa_x + desk_wa_w / 2),
-		              desk_canvas->y + (f ? desk_items[desk_focus].y + CELL_H / 2 : desk_wa_y + desk_wa_h / 2), &x, &y);
+		ui_root_off(desk_canvas, f ? desk_items[desk_focus].x + CELL_W / 2 : desk_wa_x + desk_wa_w / 2,
+		            f ? desk_items[desk_focus].y + CELL_H / 2 : desk_wa_y + desk_wa_h / 2, &x, &y);
 		if (f)
 			item_menu(desk_focus, x, y, 0);
 		else

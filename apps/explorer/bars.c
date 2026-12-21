@@ -315,7 +315,7 @@ int toolbar_event(Widget *wd, XEvent *e)
 			int rx, ry, bx = 6;
 			for (int i = 0; i < TB_VIEWS; i++)
 				bx += tb_width(i);
-			ui_root_point(wd->win, wd->x + bx, wd->y + wd->h, &rx, &ry);
+			ui_root_off(wd, bx, wd->h, &rx, &ry);
 			tb_down = tb_hover = -1;
 			wd->win->pressed = NULL;   /* (the menu takes the pointer; the release goes there) */
 			views_menu(rx, ry);

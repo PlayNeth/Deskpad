@@ -211,6 +211,7 @@ static void grid_draw(Widget *w, Surface *s)
 		int bx = cx + (CW - BOX) / 2, by = cy + 2, on = i == cur;
 		fill(s->pm, bx, by, BOX, BOX, C_WINDOW);
 		if (pics[i].thumb.px) {
+			draw_upright_begin(s, bx + 2, by + 2, BOX - 4, BOX - 4);
 			image_draw(ui_display(), s->pm, &pics[i].thumb, FIT_FIT, bx + 2, by + 2, BOX - 4, BOX - 4);
 			draw_upright(s, bx + 2, by + 2, BOX - 4, BOX - 4);   /* (the photo the right way round) */
 		}

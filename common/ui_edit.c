@@ -214,7 +214,10 @@ static void draw_edit_wrapped(UiWindow *uw, Widget *wd, Surface *s)
 	for (int l = 0; l < n; l++) {
 		int a = start[l], b = start[l + 1], lw = line_width(wd->text, a, b);
 		int x = wd->x + (wd->w - lw) / 2, y = wd->y + 3 + l * lh;
-		font_draw(ui_plain, s, x, y + font_ascent(ui_plain), wd->disabled ? C_GRAYTEXT : C_TEXT, wd->text + a, b - a);
+		int bt = b;   /* (as wide as lw: without the spaces hanging at its end, which a flip would put first) */
+		while (bt > a && wd->text[bt - 1] == ' ')
+			bt--;
+		font_draw(ui_plain, s, x, y + font_ascent(ui_plain), wd->disabled ? C_GRAYTEXT : C_TEXT, wd->text + a, bt - a);
 		int ra = sa > a ? sa : a, rb = sb < b ? sb : b;
 		if (sel && rb > ra) {   /* (this line's part of the selection, over it) */
 			int rx = x + font_width(ui_plain, wd->text + a, ra - a), rw = font_width(ui_plain, wd->text + ra, rb - ra);
@@ -278,7 +281,8 @@ void ui_draw_edit(UiWindow *uw, Widget *wd, Surface *s)
 	int base = (fh - font_height(ui_plain)) / 2 + font_ascent(ui_plain);
 	int focused = uw->focus == wd && !wd->disabled;
 	if (!len && !focused && wd->hint)
-		font_draw(ui_plain, &field, edit_rtl(wd) ? fw - 2 - font_width(ui_plain, wd->hint, -1) : 2, base, C_GRAYTEXT, wd->hint, -1);
+		font_draw(ui_plain, &field, font_text_rtl(wd->hint, -1) ? fw - 2 - font_width(ui_plain, wd->hint, -1) : 2, base,
+		          C_GRAYTEXT, wd->hint, -1);
 	int sa, sb;
 	font_draw(ui_plain, &field, tx, base, wd->disabled ? C_GRAYTEXT : C_TEXT, shown, len);
 	if (focused && edit_sel(wd, &sa, &sb)) {   /* (the selected part over it; for a password, its stars) */
@@ -517,6 +521,8 @@ void ui_edit_key(Widget *wd, KeySym sym, const char *chars, int n, int ctrl, int
 		}
 	} else if (sym == XK_Left || sym == XK_KP_Left || sym == XK_Right || sym == XK_KP_Right) {
 		int left = sym == XK_Left || sym == XK_KP_Left, c = wd->caret > len ? len : wd->caret;
+		if (edit_rtl(wd))   /* (text right to left: Left goes the way it points, toward its end) */
+			left = !left;
 		if (sel && !shift)   /* (the selection goes; the caret to the side it was moved toward) */
 			ui_edit_move(wd, ctrl ? (left ? word_left(wd->text, a) : word_right(wd->text, b)) : left ? a : b, 0);
 		else if (wd->all_selected)
@@ -565,19 +571,21 @@ int ui_edit_byte_at(const Widget *wd, int x, int y)
 		int l = (y - wd->y - 3) / font_height(ui_plain);
 		return wrap_byte_at(wd, start, l < 0 ? 0 : l >= n ? n - 1 : l, x);
 	}
-	int lead = wd->lead > 0 && wd->lead < wd->w - 12 ? wd->lead : 0, fw = wd->w - 4 - lead, tx;
+	int lead = wd->lead > 0 && wd->lead < wd->w - 12 ? wd->lead : 0, fw = wd->w - 4 - lead;
 	int fx = x - (wd->x + 2 + lead);   /* (across the field; in a mirrored window it's drawn the right way round) */
 	if (wd->win && wd->win->buf.mirror)
 		fx = fw - 1 - fx;
-	edit_vis((Widget *)wd, 0, fw, &tx);
-	int target = fx - tx, len = (int)strlen(wd->text), best = 0, bd = 1 << 30;
-	for (int i = 0;;) {   /* (the place nearest, whichever way it runs) */
-		int d = abs(edit_vis((Widget *)wd, i, fw, &tx) - target);
-		if (d < bd)
-			bd = d, best = i;
-		if (i >= len)
+	/* (where the text starts, as edit_vis puts it (without scrolling it), then the place nearest: the middle
+	   between two characters the line between them; right to left, counted from the text's right end) */
+	int len = (int)strlen(wd->text), w = edit_x(wd, len), rtl = edit_rtl(wd);
+	int tx = rtl && w <= fw - 4 ? fw - 2 - w : 2 - wd->scroll, target = fx - tx, best = 0;
+	if (rtl)
+		target = w - target;
+	for (int i = 0; i < len;) {
+		int nx = next_char(wd->text, i);
+		if (target < (edit_x(wd, i) + edit_x(wd, nx)) / 2)
 			break;
-		i = next_char(wd->text, i);
+		best = i = nx;
 	}
 	return best;
 }

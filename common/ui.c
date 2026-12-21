@@ -115,13 +115,13 @@ int ui_right_to_left(void)
 	return ui_rtl;
 }
 
-/* the language's writing right to left (its menus' and dialogs' language: LC_MESSAGES) */
+/* the language's writing right to left (its menus' and dialogs' language, as gettext picks it) */
 int ui_language_rtl(void)
 {
 	const char *e = getenv("DESKPAD_RTL");
 	if (e && *e)
 		return atoi(e) != 0;
-	const char *l = setlocale(LC_MESSAGES, NULL);
+	const char *l = i18n_language();
 	static const char *const rtl[] = {"ar", "he", "iw", "fa", "ur", "ps", "yi", "ckb", "ug", "sd", "dv"};
 	for (size_t i = 0; l && i < sizeof rtl / sizeof *rtl; i++) {
 		size_t n = strlen(rtl[i]);
@@ -203,7 +203,7 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 	Window root = RootWindow(ui_dpy, ui_scr);
 	/* (what's in the window stays where it is while it's resized, and only what's new of it is filled: without
 	   that the server wipes all of it at each step, and it blinks until it's drawn again) */
-	XSetWindowAttributes wa = {.background_pixel = pixel(C_FACE), .bit_gravity = NorthWestGravity};
+	XSetWindowAttributes wa = {.background_pixel = pixel(C_FACE), .bit_gravity = ui_rtl ? NorthEastGravity : NorthWestGravity};
 	uw->xwin = XCreateWindow(ui_dpy, root, 0, 0, (unsigned)dpx(w), (unsigned)dpx(h), 0, CopyFromParent, InputOutput, CopyFromParent,
 	                         CWBackPixel | CWBitGravity, &wa);
 	XSelectInput(ui_dpy, uw->xwin, ExposureMask | KeyPressMask | ButtonPressMask | ButtonReleaseMask |

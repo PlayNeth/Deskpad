@@ -228,6 +228,7 @@ void ui_unwatch(int fd);
 struct pollfd;
 void ui_poll_hook(int (*fn)(struct pollfd *fds, int n, int timeout_ms));
 void ui_root_pos(Widget *wd, int *x, int *y);   /* a widget's top-left on the screen (right to left: its top-right) */
+void ui_root_off(Widget *wd, int dx, int dy, int *rx, int *ry);   /* (a point dx, dy from a widget's corner) */
 void ui_root_point(UiWindow *uw, int x, int y, int *rx, int *ry);   /* (a point in a window, on the screen) */
 /* the windows laid out right to left (Arabic, Hebrew, Persian, Urdu; DESKPAD_RTL=1 or 0 says so for any): a
    window's whole drawing flipped on its way to the screen, its text and pictures the right way round, its pointer

@@ -323,6 +323,7 @@ static void draw_list(Surface *s)
 		fill(pm, bx, by, box, box, C_FACE);
 		bevel(pm, bx, by, box, box, BEVEL_SUNKEN);
 		if (rows[i].has_face) {
+			draw_upright_begin(s, bx + 3, by + 3, box - 6, box - 6);
 			XCopyArea(dpy, rows[i].face[big], pm, draw_gc(), 0, 0, (unsigned)(box - 6), (unsigned)(box - 6), bx + 3, by + 3);
 			draw_upright(s, bx + 3, by + 3, box - 6, box - 6);   /* (the picture the right way round) */
 		} else

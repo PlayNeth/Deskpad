@@ -301,18 +301,43 @@ void draw_flipped(const Surface *d, Picture src, int dx, int dy, int w, int h)
 	draw_flipped_part(d, src, 0, 0, dx, dy, w, h);
 }
 
+static Surface upright_keep, upright_tmp;   /* (what was under the picture; the picture as it was drawn) */
+static GC upright_gc;   /* (unclipped) */
+
+static void upright_copy(Drawable from, Drawable to, int fx, int fy, int w, int h, int tx, int ty)
+{
+	if (!upright_gc)
+		upright_gc = XCreateGC(dpy, from, 0, NULL);
+	XCopyArea(dpy, from, to, upright_gc, fx, fy, (unsigned)w, (unsigned)h, tx, ty);
+}
+
+/* (a picture's place may be only partly inside the clip (a list scrolled, a strip of a redraw): it's drawn whole
+   with only its own place for a clip, what was there kept and put back after, then the picture laid on flipped,
+   clipped as anything else) */
+void draw_upright_begin(Surface *s, int x, int y, int w, int h)
+{
+	if (!s->mirror)
+		return;
+	surface_ensure(&upright_keep, w > 0 ? w : 1, h > 0 ? h : 1);
+	if (w > 0 && h > 0)
+		upright_copy(s->pm, upright_keep.pm, dpX(x), dpY(y), dpw(x, w), dpw(y, h), 0, 0);
+	draw_clip_suspend(s);
+	draw_clip(s, x, y, w, h);
+}
+
 void draw_upright(Surface *s, int x, int y, int w, int h)
 {
-	static Surface tmp;
-	static GC copy_gc;   /* (unclipped: the surface's own clip isn't the picture's) */
-	if (!s->mirror || w <= 0 || h <= 0)
+	if (!s->mirror)
 		return;
-	surface_ensure(&tmp, w, h);
-	if (!copy_gc)
-		copy_gc = XCreateGC(dpy, tmp.pm, 0, NULL);
-	int px = dpx(x), py = dpx(y), pw = dpw(x, w), ph = dpw(y, h);
-	XCopyArea(dpy, s->pm, tmp.pm, copy_gc, px, py, (unsigned)pw, (unsigned)ph, 0, 0);
-	draw_flipped(s, tmp.pic, px, py, pw, ph);
+	draw_unclip(s);
+	draw_clip_resume(s);
+	if (w <= 0 || h <= 0)
+		return;
+	int px = dpX(x), py = dpY(y), pw = dpw(x, w), ph = dpw(y, h);
+	surface_ensure(&upright_tmp, w, h);
+	upright_copy(s->pm, upright_tmp.pm, px, py, pw, ph, 0, 0);
+	upright_copy(upright_keep.pm, s->pm, 0, 0, pw, ph, px, py);
+	draw_flipped(s, upright_tmp.pic, px, py, pw, ph);
 }
 
 void draw_composite_upright(Surface *s, Picture src, Picture mask, int x, int y, int w, int h)
@@ -586,6 +611,28 @@ void draw_unclip(Surface *s)
 		return;
 	clip_r = clip_stack[clip_depth];
 	clipped = clip_was[clip_depth];
+	set_clip(s);
+}
+
+/* the clip set aside (a few deep), for drawing that must reach all of its area: what's then put back */
+#define SUSPEND_DEPTH 4
+static XRectangle suspended_r[SUSPEND_DEPTH];
+static char suspended_was[SUSPEND_DEPTH];
+static int nsuspended;
+
+void draw_clip_suspend(Surface *s)
+{
+	if (nsuspended < SUSPEND_DEPTH)
+		suspended_r[nsuspended] = clip_r, suspended_was[nsuspended] = (char)clipped;
+	nsuspended++;
+	clipped = 0;
+	set_clip(s);
+}
+
+void draw_clip_resume(Surface *s)
+{
+	if (nsuspended > 0 && --nsuspended < SUSPEND_DEPTH)
+		clip_r = suspended_r[nsuspended], clipped = suspended_was[nsuspended];
 	set_clip(s);
 }
 

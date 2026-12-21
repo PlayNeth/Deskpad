@@ -34,8 +34,6 @@ void ui_drop_draw(void)
 	fill(pm, ui_drop.w - 1, 0, 1, ui_drop.h, C_TEXT);
 	if (ui_rtl) {   /* (right to left: flipped, as its combo box's window is) */
 		surface_ensure(&ui_drop.phys, ui_drop.w, ui_drop.h);
-		XRenderColor none = {0, 0, 0, 0};
-		XRenderFillRectangle(ui_dpy, PictOpSrc, ui_drop.phys.pic, &none, 0, 0, (unsigned)dpx(ui_drop.w), (unsigned)dpx(ui_drop.h));
 		draw_flipped(&ui_drop.phys, ui_drop.buf.pic, 0, 0, dpx(ui_drop.w), dpx(ui_drop.h));
 		pm = ui_drop.phys.pm;
 	}

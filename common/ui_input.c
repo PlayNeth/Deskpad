@@ -13,9 +13,7 @@ static int custom_event(Widget *wd, XEvent *e)
 	if (!wd->keep_ltr || !wd->win || !wd->win->buf.mirror)
 		return wd->event(wd, e);
 	XEvent c = *e;
-	int *x = c.type == ButtonPress || c.type == ButtonRelease ? &c.xbutton.x
-	       : c.type == MotionNotify ? &c.xmotion.x
-	       : c.type == EnterNotify || c.type == LeaveNotify ? &c.xcrossing.x : NULL;
+	int *x = ui_event_x(&c);
 	if (x)
 		*x = 2 * wd->x + wd->w - 1 - *x;
 	return wd->event(wd, &c);
@@ -286,7 +284,7 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 			XRectangle r;
 			if (item >= 0 && ui_item_rect(wd, item, &r))
 				cx = r.x + r.width / 2, cy = r.y + r.height / 2;
-			ui_root_point(wd->win, cx, cy, &rx, &ry);   /* (mirrored windows: the point mirrored too) */
+			ui_root_off(wd, cx - wd->x, cy - wd->y, &rx, &ry);   /* (mirrored windows: the point mirrored too) */
 			ui_last_context_mods = 0;
 			wd->on_context(wd, item, rx, ry);
 			changed = 0;

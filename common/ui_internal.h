@@ -72,6 +72,7 @@ extern struct UiDrop ui_drop;
 extern int ui_checking;
 extern int ui_rtl;   /* (the windows laid out right to left: ui.h's ui_right_to_left) */
 void ui_present(UiWindow *uw, int x, int y, int w, int h);   /* (buf's part to the window: flipped, right to left) */
+int *ui_event_x(XEvent *e);   /* (a pointer event's x, window-relative: NULL for other events) */
 void ui_event_logical(XEvent *e);   /* (the screen's pixels to the program's; a mirrored window's x flipped) */
 extern struct UiPmenu ui_pmenu;
 extern int ui_caret_on;
