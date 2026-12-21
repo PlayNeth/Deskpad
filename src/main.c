@@ -1025,6 +1025,8 @@ static void handle(XEvent *e)
 {
 	if (e->type == ButtonPress && winmenu_double_click(&e->xbutton))
 		return;   /* (the window's icon double-clicked, its menu open from the first click: closed) */
+	if (e->type == UnmapNotify && e->xunmap.event == root)
+		switcher_uncovered();   /* (a window gone from over others: a popup, a menu, a frame) */
 	if (frame_key_event(e))
 		return;
 	if (shot_through_grab(e))

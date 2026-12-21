@@ -532,6 +532,7 @@ void client_apply(Client *c)
 	XChangeProperty(dpy, c->win, atoms[NET_FRAME_EXTENTS], XA_CARDINAL, 32, PropModeReplace, (unsigned char *)ext, 4);
 	send_configure(c);
 	frame_draw(c);
+	switcher_uncovered();
 }
 
 /* keeps a window's caption on screen: as much of the window as fits, never off the top or left
@@ -651,6 +652,8 @@ Client *manage(Window w, const XWindowAttributes *wa)
 	if (place_restore(c, supplied && (hints.flags & USPosition), &restore_max))
 		keep_on_screen(&c->x, &c->y, c->w, c->h, c->decorated);
 
+	if (active && !scanning)
+		switcher_snap(active);   /* (before the new one comes up over it) */
 	XSetWindowAttributes fa = {0};
 	fa.background_pixel = pixel(C_FACE);
 	fa.bit_gravity = NorthWestGravity;   /* (resized, the frame keeps its picture until it's drawn again: no blink) */
@@ -762,6 +765,8 @@ void unmanage(Client *c, int how)
 	z_remove(c);
 	frame_forget(c);
 	switcher_forget(c);
+	switcher_drop_snap(c);
+	switcher_uncovered();
 	if (how != UNMANAGE_DESTROYED) {   /* (the click grab and the save set: ours to undo while the window's there) */
 		XUngrabButton(dpy, AnyButton, AnyModifier, c->win);
 		XRemoveFromSaveSet(dpy, c->win);
@@ -858,6 +863,8 @@ void client_focus(Client *c)
 	Client *old = active;
 	if (c && (c->iconic || (!c->accepts_input && !c->can_take_focus)))
 		return;   /* (a window that never takes the keyboard, an on-screen keyboard: the one typed in stays active) */
+	if (old && old != c)
+		switcher_snap(old);
 	if (c)
 		c->attention = 0;
 	active = c;
@@ -907,7 +914,10 @@ void client_raise(Client *c)
 {
 	if (!c)
 		return;
+	if (active && active != c)
+		switcher_snap(active);   /* (the last moment it's surely all on show) */
 	raise_with_dialogs(c);
+	switcher_uncovered();
 	/* the always-on-top ones stay over it, their dialogs over them */
 	if (!stays_above(c))
 		for (Client *a = clients; a; a = a->next)
@@ -938,6 +948,7 @@ void client_activate(Client *c)
 		c->iconic = 0;
 		XMapWindow(dpy, c->win);
 		XMapWindow(dpy, c->frame);
+		switcher_uncovered();
 		set_wm_state(c, NormalState);
 		set_net_state(c);
 	}
@@ -949,11 +960,13 @@ void client_iconify(Client *c)
 {
 	if (!c || c->iconic)
 		return;
+	switcher_snap(c);
 	sound_event("minimize");
 	c->iconic = 1;
 	c->ignore_unmaps++;
 	XUnmapWindow(dpy, c->frame);
 	XUnmapWindow(dpy, c->win);
+	switcher_uncovered();
 	set_wm_state(c, IconicState);
 	set_net_state(c);
 	/* minimized windows go to the end of the Alt+Tab order */
@@ -1145,6 +1158,41 @@ int clients_ping_tick(void)
 int client_covers_screen(const Client *c)
 {
 	return !c->fullscreen && !c->decorated && c->x <= 0 && c->y <= 0 && c->x + c->w >= sw && c->y + c->h >= sh;
+}
+
+/* without a compositor a window's covered parts aren't kept anywhere: reading them gives what covers them. So only
+ * what's on the screen, clear of the taskbar (unless it's full screen, over it), and not under another window
+ * (theirs as the frames stand: any overlap and it's none, as a corner of it would be someone else's) */
+int client_visible_part(const Client *c, int *x, int *y, int *w, int *h)
+{
+	if (c->iconic || !client_on_desktop(c, cur_desktop))
+		return 0;
+	int x0 = c->x > 0 ? c->x : 0, y0 = c->y > 0 ? c->y : 0;
+	int x1 = c->x + c->w < sw ? c->x + c->w : sw, y1 = c->y + c->h < sh ? c->y + c->h : sh;
+	if (!c->fullscreen) {
+		switch (settings.tb_edge) {
+		case EDGE_TOP:   y0 = y0 > TASKBAR_H ? y0 : TASKBAR_H; break;
+		case EDGE_LEFT:  x0 = x0 > TASKBAR_SIDE_W ? x0 : TASKBAR_SIDE_W; break;
+		case EDGE_RIGHT: x1 = x1 < sw - TASKBAR_SIDE_W ? x1 : sw - TASKBAR_SIDE_W; break;
+		default:         y1 = y1 < sh - TASKBAR_H ? y1 : sh - TASKBAR_H; break;
+		}
+	}
+	if (x1 <= x0 || y1 <= y0)
+		return 0;
+	int i = 0;
+	while (i < nz && zorder[i] != c)
+		i++;
+	for (i++; i < nz; i++) {
+		const Client *o = zorder[i];
+		if (o->iconic || !client_on_desktop(o, cur_desktop))
+			continue;
+		int l, r, t, b;
+		frame_extents(o, &l, &r, &t, &b);
+		if (o->x - l < x1 && o->x + o->w + r > x0 && o->y - t < y1 && o->y + o->h + b > y0)
+			return 0;
+	}
+	*x = x0, *y = y0, *w = x1 - x0, *h = y1 - y0;
+	return 1;
 }
 
 /* the stacking after something came up over everything (the Start menu, its taskbar): a full-screen window
@@ -1383,6 +1431,9 @@ void desktop_switch(int d)
 		return;
 	switcher_close(0);
 	menu_close();
+	if (active)
+		switcher_snap(active);
+	switcher_uncovered();
 	int old = cur_desktop;
 	cur_desktop = d;
 	for (Client *c = clients; c; c = c->next) {

@@ -227,6 +227,7 @@ void calendar_close(void)
 	XUngrabKeyboard(dpy, CurrentTime);
 	XDestroyWindow(dpy, win);
 	win = None;
+	switcher_uncovered();
 }
 
 int calendar_is_open(void)

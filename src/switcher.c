@@ -1,21 +1,131 @@
-/* Visual Alt+Tab window switcher: classic Windows 2000 centered icon grid with navy selection frame and
- * sunken title readout below. Holds keyboard grab while open, activates chosen window on Alt release or Return. */
+/* Visual Alt+Tab window switcher: a centred row of tiles (rows, when there are many), each with a preview of its
+ * window and its icon at the corner, the chosen one in a navy frame, and the sunken title readout below, in the
+ * Windows 2000 colours. Holds the keyboard grab while open, activates the chosen window on Alt release or Return.
+ *
+ * The previews are snapshots, not live: Deskpad has no compositor (games go straight to the screen), so a window's
+ * contents can only be read while they're on the screen, and are taken at the moments they surely are (it's
+ * leaving the top, being minimized, or is the active one as the switcher opens): one XRender composite of what's
+ * there into a small picture of its own. A window never taken shows its icon. */
 #include "deskpad.h"
 
 #include <X11/keysym.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
-#define TILE 44
 #define ICON_SZ 32
-#define COLS_MAX 7
 #define PAD 12
+#define TPAD 8           /* (around a tile's preview: room for its frame, and for the icon to stand over its corner) */
+#define THUMB_W 200      /* (the biggest preview, logical: what's kept, and a tile's at most) */
+#define THUMB_H 150
+#define THUMB_MIN 40     /* (the smallest a tile's preview gets, with many windows or a small screen) */
 #define TITLE_BAR_H 24
+#define MARGIN 24        /* (kept clear around it on its monitor) */
+#define SETTLE_MS 300    /* (what's just come to show is left this long to be drawn by its program) */
+#define STALE_MS (15 * 60 * 1000L)   /* (a preview older than this is no picture of the window any more) */
 
 static Window swin;
 static Surface sbuf;
 static Client *items[64];
 static int nitems, sel, cols, rows, win_w, win_h;
+static int tw, th, tile_w, tile_h, ox;   /* (the previews' box, a tile, the grid's left: logical) */
+static long uncovered_at;
+
+static long switcher_ms(void)
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
+}
+
+void switcher_uncovered(void)
+{
+	uncovered_at = switcher_ms();
+}
+
+void switcher_drop_snap(Client *c)
+{
+	if (c->thumb)
+		XRenderFreePicture(dpy, c->thumb);
+	if (c->thumb_pm)
+		XFreePixmap(dpy, c->thumb_pm);
+	c->thumb = 0;
+	c->thumb_pm = 0;
+	c->thumb_w = c->thumb_h = 0;
+}
+
+void switcher_snap(Client *c)
+{
+	/* (our own popups lie over the windows where we don't keep track: none of it taken then) */
+	if (!c || swin || menu_is_open() || calendar_is_open())
+		return;
+	long now = switcher_ms();
+	if (now - uncovered_at < SETTLE_MS)
+		return;
+	if (c->thumb && now - c->thumb_at < SETTLE_MS && c->thumb_cw == c->w && c->thumb_ch == c->h)
+		return;   /* (just taken: losing the focus right after it's raised over) */
+	int x, y, w, h;
+	/* (a window mostly off the screen or under the taskbar isn't worth a picture of its corner) */
+	if (!client_visible_part(c, &x, &y, &w, &h) || w * 2 < c->w || h * 2 < c->h || w < 8 || h < 8)
+		return;
+	int mw = wm_px(THUMB_W), mh = wm_px(THUMB_H), pw = w, ph = h;
+	if (pw > mw)
+		ph = (int)((long)ph * mw / pw), pw = mw;
+	if (ph > mh)
+		pw = (int)((long)pw * mh / ph), ph = mh;
+	pw = pw < 1 ? 1 : pw, ph = ph < 1 ? 1 : ph;
+	XRenderPictFormat *fmt = XRenderFindVisualFormat(dpy, DefaultVisual(dpy, screen));
+	if (!fmt)
+		return;
+	if (!c->thumb || c->thumb_w != pw || c->thumb_h != ph) {
+		switcher_drop_snap(c);
+		c->thumb_pm = XCreatePixmap(dpy, root, (unsigned)pw, (unsigned)ph, (unsigned)DefaultDepth(dpy, screen));
+		XRenderPictureAttributes ra = {.repeat = RepeatPad};   /* (scaled again to its tile: no dark edge) */
+		c->thumb = XRenderCreatePicture(dpy, c->thumb_pm, fmt, CPRepeat, &ra);
+		c->thumb_w = pw, c->thumb_h = ph;
+	}
+	/* (what's on the screen in its frame, the client's window and its children too, whatever their depth) */
+	XRenderPictureAttributes pa = {.subwindow_mode = IncludeInferiors};
+	Picture src = XRenderCreatePicture(dpy, c->frame, fmt, CPSubwindowMode, &pa);
+	int l, r, t, b;
+	frame_extents(c, &l, &r, &t, &b);
+	XTransform tr = {{{XDoubleToFixed((double)w / pw), 0, XDoubleToFixed(x - c->x + l)},
+	                  {0, XDoubleToFixed((double)h / ph), XDoubleToFixed(y - c->y + t)},
+	                  {0, 0, XDoubleToFixed(1)}}};
+	XRenderSetPictureTransform(dpy, src, &tr);
+	/* each pixel the average of the block of the window's under it (bilinear alone reads 2 x 2 of them, and text
+	   shrunk five times goes to noise), at most 4 x 4 so it stays cheap (about a millisecond on the CPU, whatever
+	   the window's size). A full-screen window, a game likely, gets plain bilinear: GPU-accelerated X servers do
+	   that themselves, where a filter they can't do would have them read the screen back first */
+	int kx = (w + pw - 1) / pw, ky = (h + ph - 1) / ph, k = kx > ky ? kx : ky;
+	k = k > 4 ? 4 : k;
+	if (k > 1 && !c->fullscreen) {
+		XFixed kern[2 + 16];
+		kern[0] = kern[1] = XDoubleToFixed(k);
+		for (int i = 0; i < k * k; i++)
+			kern[2 + i] = XDoubleToFixed(1.0 / (k * k));
+		XRenderSetPictureFilter(dpy, src, FilterConvolution, kern, 2 + k * k);
+	} else
+		XRenderSetPictureFilter(dpy, src, FilterBilinear, NULL, 0);
+	XRenderComposite(dpy, PictOpSrc, src, None, c->thumb, 0, 0, 0, 0, 0, 0, (unsigned)pw, (unsigned)ph);
+	XRenderFreePicture(dpy, src);
+	c->thumb_cw = c->w, c->thumb_ch = c->h;
+	c->thumb_at = now;
+}
+
+/* its preview, if it's still a picture of it: not from long ago, and not of a window since sized much */
+static int snap_usable(Client *c)
+{
+	if (!c->thumb)
+		return 0;
+	int dw = c->w - c->thumb_cw, dh = c->h - c->thumb_ch;
+	if (switcher_ms() - c->thumb_at > STALE_MS || (dw < 0 ? -dw : dw) * 4 > c->thumb_cw ||
+	    (dh < 0 ? -dh : dh) * 4 > c->thumb_ch) {
+		switcher_drop_snap(c);
+		return 0;
+	}
+	return 1;
+}
 
 int switcher_is_open(void)
 {
@@ -30,21 +140,58 @@ static int client_alive(const Client *c)
 	return 0;
 }
 
-static void draw_tile_icon(Client *c, int x, int y)
+/* its icon, size 32 or 16 (a 16 one in the middle of 32's place when it has no bigger) */
+static void draw_icon(Client *c, int x, int y, int size)
 {
-	Picture p = c->icon32 ? c->icon32 : c->theme_icon32;
-	if (p) {
-		icons_draw(&sbuf, p, x, y, ICON_SZ);
+	Picture big = c->icon32 ? c->icon32 : c->theme_icon32, small = c->icon ? c->icon : c->theme_icon;
+	if (size == ICON_SZ && big) {
+		icons_draw(&sbuf, big, x, y, ICON_SZ);
 		return;
 	}
-	if (c->icon || c->theme_icon) {
-		icons_draw(&sbuf, c->icon ? c->icon : c->theme_icon, x + 8, y + 8, 16);
+	if (small) {
+		int o = (size - 16) / 2;
+		icons_draw(&sbuf, small, x + o, y + o, 16);
 		return;
 	}
+	if (size < ICON_SZ)
+		return;
 	/* classic mini window fallback icon */
 	fill(sbuf.pm, x + 3, y + 5, 26, 22, C_WINDOW);
 	bevel(sbuf.pm, x + 3, y + 5, 26, 22, BEVEL_THIN_OUT);
 	fill(sbuf.pm, x + 4, y + 6, 24, 5, C_ACTIVE1);
+}
+
+static void draw_tile(Client *c, int x, int y, int selected)
+{
+	Pixmap pm = sbuf.pm;
+	if (selected) {   /* 2px classic navy focus box around the chosen tile */
+		fill(pm, x, y, tile_w, 2, C_ACTIVE1);
+		fill(pm, x, y + tile_h - 2, tile_w, 2, C_ACTIVE1);
+		fill(pm, x, y, 2, tile_h, C_ACTIVE1);
+		fill(pm, x + tile_w - 2, y, 2, tile_h, C_ACTIVE1);
+	}
+	int bx = x + TPAD, by = y + TPAD;
+	if (!snap_usable(c) || tw < ICON_SZ + 8) {
+		draw_icon(c, bx + (tw - ICON_SZ) / 2, by + (th - ICON_SZ) / 2, ICON_SZ);
+		return;
+	}
+	int iw = tw, ih = (int)((long)tw * c->thumb_h / c->thumb_w);   /* (its own shape, as big as the box allows) */
+	if (ih > th)
+		ih = th, iw = (int)((long)th * c->thumb_w / c->thumb_h);
+	iw = iw < 1 ? 1 : iw, ih = ih < 1 ? 1 : ih;
+	int ix = bx + (tw - iw) / 2, iy = by + (th - ih) / 2;
+	bevel(pm, ix - 1, iy - 1, iw + 2, ih + 2, BEVEL_THIN_IN);
+	/* (scaled to its place in the screen's pixels; the right way round in a mirrored switcher) */
+	int pw = dpw(ix, iw), ph = dpw(iy, ih);
+	XTransform tr = {{{XDoubleToFixed((double)c->thumb_w / pw), 0, 0},
+	                  {0, XDoubleToFixed((double)c->thumb_h / ph), 0},
+	                  {0, 0, XDoubleToFixed(1)}}};
+	XRenderSetPictureTransform(dpy, c->thumb, &tr);
+	XRenderSetPictureFilter(dpy, c->thumb, FilterBilinear, NULL, 0);
+	draw_composite_upright(&sbuf, c->thumb, None, ix, iy, iw, ih);
+	/* (over its corner, standing out a little; a small one on a small tile, if it has one) */
+	int isz = tw >= 120 || !(c->icon || c->theme_icon) ? ICON_SZ : 16;
+	draw_icon(c, ix + iw - isz * 3 / 4, iy + ih - isz * 3 / 4, isz);
 }
 
 static void switcher_draw(void)
@@ -58,20 +205,10 @@ static void switcher_draw(void)
 	fill(pm, 0, 0, win_w, win_h, C_FACE);
 	bevel(pm, 0, 0, win_w, win_h, BEVEL_WINDOW);
 
-	for (int i = 0; i < nitems; i++) {
-		int col = i % cols, row = i / cols;
-		int tx = PAD + col * TILE, ty = PAD + row * TILE;
-		if (i == sel) {
-			/* 2px classic navy focus box around the selected icon */
-			fill(pm, tx, ty, TILE, 2, C_ACTIVE1);
-			fill(pm, tx, ty + TILE - 2, TILE, 2, C_ACTIVE1);
-			fill(pm, tx, ty, 2, TILE, C_ACTIVE1);
-			fill(pm, tx + TILE - 2, ty, 2, TILE, C_ACTIVE1);
-		}
-		draw_tile_icon(items[i], tx + (TILE - ICON_SZ) / 2, ty + (TILE - ICON_SZ) / 2);
-	}
+	for (int i = 0; i < nitems; i++)
+		draw_tile(items[i], ox + i % cols * tile_w, PAD + i / cols * tile_h, i == sel);
 
-	int by = PAD + rows * TILE + 8, bw = win_w - 2 * PAD;
+	int by = PAD + rows * tile_h + 8, bw = win_w - 2 * PAD;
 	bevel(pm, PAD, by, bw, TITLE_BAR_H, BEVEL_THIN_IN);
 	if (sel >= 0 && sel < nitems) {
 		const char *title = items[sel]->title;
@@ -83,6 +220,40 @@ static void switcher_draw(void)
 	XFlush(dpy);
 }
 
+/* the window's size and the grid's for the windows there are now, cols and rows fixed */
+static void size_window(void)
+{
+	int grid_w = cols * tile_w;
+	win_w = PAD * 2 + grid_w;
+	if (win_w < 260)
+		win_w = 260;
+	ox = (win_w - grid_w) / 2;
+	win_h = PAD * 2 + rows * tile_h + 8 + TITLE_BAR_H;
+}
+
+/* the biggest tiles that fit aw x ah (logical): all in one row while they can be big enough, then in rows */
+static void lay_out(int aw, int ah)
+{
+	for (int one_row = 1; one_row >= 0; one_row--)
+		for (int w = THUMB_W; w >= THUMB_MIN; w -= 4) {
+			if (one_row && w < 120)
+				break;
+			tw = w, th = w * THUMB_H / THUMB_W;
+			tile_w = tw + 2 * TPAD, tile_h = th + 2 * TPAD;
+			cols = aw / tile_w;
+			if (cols < 1)
+				continue;
+			cols = cols > nitems ? nitems : cols;
+			rows = (nitems + cols - 1) / cols;
+			if ((!one_row || rows == 1) && rows * tile_h <= ah)
+				return;
+		}
+	/* (a screen too small even for the smallest: as many across as fit, the rest as they fall) */
+	cols = aw / tile_w;
+	cols = cols < 1 ? 1 : cols > nitems ? nitems : cols;
+	rows = (nitems + cols - 1) / cols;
+}
+
 void switcher_close(int activate)
 {
 	if (!swin)
@@ -91,6 +262,7 @@ void switcher_close(int activate)
 	XUngrabKeyboard(dpy, CurrentTime);
 	XDestroyWindow(dpy, swin);
 	swin = None;
+	switcher_uncovered();   /* (the windows under it aren't drawn again yet: the one left isn't to be taken now) */
 	surface_free(&sbuf);
 	nitems = 0;
 	sel = 0;
@@ -120,14 +292,23 @@ void switcher_step(int dir)
 		}
 		int top_active = active && items[0] == active;
 		sel = dir > 0 ? (top_active ? 1 : 0) : nitems - 1;
-		cols = nitems < COLS_MAX ? nitems : COLS_MAX;
-		rows = (nitems + cols - 1) / cols;
-		win_w = PAD * 2 + cols * TILE;
-		if (win_w < 260)
-			win_w = 260;
-		win_h = PAD * 2 + rows * TILE + 8 + TITLE_BAR_H;
+		if (active)
+			switcher_snap(active);   /* (as it is now, before the switcher's over it) */
+		/* on the active window's monitor, else the pointer's */
+		int m = 0;
+		if (active)
+			m = monitor_of(active);
+		else {
+			Window rw, cw;
+			int px, py, wx, wy;
+			unsigned mask;
+			if (XQueryPointer(dpy, root, &rw, &cw, &px, &py, &wx, &wy, &mask))
+				m = monitor_at(px, py);
+		}
 		int mx, my, mw, mh;
-		monitor_rect(active ? monitor_of(active) : 0, &mx, &my, &mw, &mh);
+		monitor_rect(m, &mx, &my, &mw, &mh);
+		lay_out(mw * 100 / wm_pct - 2 * (PAD + MARGIN), mh * 100 / wm_pct - 2 * (PAD + MARGIN) - 8 - TITLE_BAR_H);
+		size_window();
 		int x = mx + (mw - wm_px(win_w)) / 2, y = my + (mh - wm_px(win_h)) / 2;
 		XSetWindowAttributes a = {
 		    .override_redirect = True,
@@ -164,8 +345,10 @@ void switcher_forget(Client *c)
 				switcher_close(0);
 				return;
 			}
-			cols = nitems < COLS_MAX ? nitems : COLS_MAX;
+			if (cols > nitems)   /* (the tiles stay as they are, in the same window) */
+				cols = nitems;
 			rows = (nitems + cols - 1) / cols;
+			ox = (win_w - cols * tile_w) / 2;
 			if (sel >= nitems)
 				sel = nitems - 1;
 			switcher_draw();
@@ -185,8 +368,8 @@ int switcher_handle(XEvent *e)
 	}
 	if (e->type == ButtonPress && e->xbutton.window == swin) {
 		int lx = wm_lx(wm_flip(e->xbutton.x, wm_px(win_w))), ly = wm_lx(e->xbutton.y);   /* (logical, as it's drawn) */
-		int col = (lx - PAD) / TILE, row = (ly - PAD) / TILE;
-		if (lx >= PAD && ly >= PAD && col >= 0 && col < cols && row >= 0 && row < rows) {
+		int col = (lx - ox) / tile_w, row = (ly - PAD) / tile_h;
+		if (lx >= ox && ly >= PAD && col >= 0 && col < cols && row >= 0 && row < rows) {
 			int idx = row * cols + col;
 			if (idx >= 0 && idx < nitems) {
 				sel = idx;

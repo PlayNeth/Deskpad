@@ -422,6 +422,7 @@ static void close_from(int k)
 		Level *l = &lv[--nlv];
 		fx_close(&l->fx);
 		XDestroyWindow(dpy, l->win);
+		switcher_uncovered();
 		surface_free(&l->buf);
 		surface_free(&l->phys);
 		free(l->ix);

@@ -49,7 +49,7 @@ Every program opens in a window. The title bar across its top has the buttons th
 - Drag the title bar to move a window; drag an edge or a corner to resize it.
 - Double-click the title bar to maximize the window, or to restore it.
 - Win+Left and Win+Right make the window fill that half of the screen.
-- Alt+Tab switches between windows. Alt+F4 closes the active one.
+- Alt+Tab switches between windows, showing each as it looked when it was last in front. Alt+F4 closes the active one.
 - Alt+Space, or a click on the icon in the title bar, opens the window's menu, where a window can be kept on top of the others.
 > hotkeys
 > desktops

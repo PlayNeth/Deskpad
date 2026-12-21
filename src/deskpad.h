@@ -102,6 +102,12 @@ typedef struct Client {
 	Picture icon32;               /* 32x32 from _NET_WM_ICON (for Alt+Tab switcher, ours to free), or 0 */
 	Picture theme_icon;           /* else the theme's, by its class (the theme cache's), or 0 */
 	Picture theme_icon32;         /* 32x32 theme icon for Alt+Tab switcher */
+	/* Alt+Tab's preview: a small picture of its contents, taken while it was last seen whole (switcher.c; ours to
+	   free), or 0. thumb_w x thumb_h is its size (the screen's pixels), cw x ch the window's then, at when (ms) */
+	Pixmap thumb_pm;
+	Picture thumb;
+	int thumb_w, thumb_h, thumb_cw, thumb_ch;
+	long thumb_at;
 	int desktop;                  /* 0..num_desktops-1, or -1 for all desktops (sticky) */
 	char *app_id;                 /* the program it belongs to (desktop file id), or NULL; see client_app */
 	char *group_key;              /* what groups it on the taskbar: the app id, else "class:<WM_CLASS>" */
@@ -245,6 +251,8 @@ int client_pong(XClientMessageEvent *e);   /* (a ping's answer: 1 when it was on
 int clients_ping_tick(void);         /* the ones that didn't answer: offered to be ended; ms to the next check */
 void client_fullscreen(Client *c, int on);
 int client_covers_screen(const Client *c);   /* (borderless and the whole screen: a game, full screen) */
+/* the part of its client area (root coordinates) that's surely on the screen and not under another window; 0: none */
+int client_visible_part(const Client *c, int *x, int *y, int *w, int *h);
 void clients_restack(void);   /* the Start menu gone: a full-screen window back over the taskbar */
 void client_close(Client *c);
 void client_update_title(Client *c);
@@ -272,6 +280,12 @@ void switcher_close(int activate);
 void switcher_forget(Client *c);
 int switcher_is_open(void);
 int switcher_handle(XEvent *e);
+/* its preview taken now, if what's on the screen there is surely its own (cheap: one small XRender composite) */
+void switcher_snap(Client *c);
+void switcher_drop_snap(Client *c);   /* (it's going: its preview freed) */
+/* (a window shown, raised, sized, or something over the windows gone: what's newly showing may not be drawn yet, so
+   for a moment nothing's taken) */
+void switcher_uncovered(void);
 
 /* rules.c: per-application window rules (rules.conf) */
 void rules_reload(void);
