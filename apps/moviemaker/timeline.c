@@ -181,12 +181,13 @@ static void draw_ruler(Surface *s)
 			break;
 		}
 	double minor = step / 5;
-	double t = floor(scroll_t / minor) * minor;
+	double t = floor((scroll_t - step) / minor) * minor;   /* (from a label before the edge: its end shows) */
 	char buf[32];
+	draw_clip(s, x0, y, w, RULER_H);   /* (nothing past the lanes' width: the last label is cut, not spilt) */
 	for (; t_to_x(t) < x0 + w; t += minor) {
-		int x = t_to_x(t);
-		if (x < x0)
+		if (t < -1e-9)
 			continue;
+		int x = t_to_x(t);
 		int big = fabs(fmod(t + step / 10, step)) < step / 5;
 		line(s->pm, x, y + RULER_H - (big ? 10 : 5), x, y + RULER_H - 1, C_TEXT);
 		if (big) {
@@ -194,6 +195,8 @@ static void draw_ruler(Surface *s)
 			draw_text(s, x + 3, y + 12, C_TEXT, buf, 0);
 		}
 	}
+	draw_unclip(s);
+	fill(s->pm, x0 + w, y, SB, RULER_H, C_FACE);   /* (over the upright bar) */
 	/* (markers) */
 	for (int i = 0; i < P.nmk; i++) {
 		int x = t_to_x(P.mk[i].t);
@@ -214,6 +217,7 @@ static void draw_ruler(Surface *s)
 	/* (the cursor's head) */
 	int cx = t_to_x(cursor);
 	if (cx >= x0 && cx < x0 + w) {
+		draw_clip(s, x0, y, w, RULER_H);
 		XPoint pt[] = {{(short)(cx - 5), (short)(y + RULER_H - 11)}, {(short)(cx + 5), (short)(y + RULER_H - 11)},
 		               {(short)(cx + 5), (short)(y + RULER_H - 6)}, {(short)cx, (short)(y + RULER_H - 1)},
 		               {(short)(cx - 5), (short)(y + RULER_H - 6)}};
@@ -222,6 +226,7 @@ static void draw_ruler(Surface *s)
 		XSetForeground(ui_display(), draw_gc(), pixel(C_TEXT));
 		XDrawLines(ui_display(), s->pm, draw_gc(), pt, 5, CoordModeOrigin);
 		XDrawLine(ui_display(), s->pm, draw_gc(), pt[4].x, pt[4].y, pt[0].x, pt[0].y);
+		draw_unclip(s);
 	}
 	line(s->pm, x0, y + RULER_H - 1, x0 + w, y + RULER_H - 1, C_SHADOW);
 	/* (the time, big, over the headers) */
@@ -464,6 +469,10 @@ static void draw_transport(Widget *w, Surface *s)
 static void draw(Widget *w, Surface *s)
 {
 	(void)w;
+	if (bar_held == 1)   /* (a bar held on its arrow or track moves itself, repeating: the view follows it) */
+		scroll_t = hbar.first / pps;
+	else if (bar_held == 2)
+		scroll_y = vbar.first;
 	fill(s->pm, tl->x, tl->y, tl->w, tl->h, C_FACE);
 	int lx = lane_x(), lw = lane_w(), ly = lane_y(), lh = lane_h();
 	/* (the tracks: headers and lanes, clipped below the ruler and above the bars) */
