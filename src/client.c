@@ -944,6 +944,8 @@ void client_activate(Client *c)
 	if (!client_on_desktop(c, cur_desktop) && c->desktop >= 0)
 		desktop_switch(c->desktop);
 	if (c->iconic) {
+		if (active && active != c)
+			switcher_snap(active);   /* (the last moment it's on show: the restored one comes up over it) */
 		sound_event("restore");
 		c->iconic = 0;
 		XMapWindow(dpy, c->win);
@@ -1161,36 +1163,61 @@ int client_covers_screen(const Client *c)
 }
 
 /* without a compositor a window's covered parts aren't kept anywhere: reading them gives what covers them. So only
- * what's on the screen, clear of the taskbar (unless it's full screen, over it), and not under another window
- * (theirs as the frames stand: any overlap and it's none, as a corner of it would be someone else's) */
-int client_visible_part(const Client *c, int *x, int *y, int *w, int *h)
+ * the part of it on the screen that nothing stacked over it covers: any window over it, managed or not (a
+ * notification, a tooltip, another program's popup), rules it out, except one across a whole edge of what's left
+ * (a taskbar, on any monitor), which just trims that edge off */
+int client_visible_part(const Client *c, int *x, int *y, int *w, int *h, Window skip)
 {
 	if (c->iconic || !client_on_desktop(c, cur_desktop))
 		return 0;
 	int x0 = c->x > 0 ? c->x : 0, y0 = c->y > 0 ? c->y : 0;
 	int x1 = c->x + c->w < sw ? c->x + c->w : sw, y1 = c->y + c->h < sh ? c->y + c->h : sh;
-	if (!c->fullscreen) {
-		switch (settings.tb_edge) {
-		case EDGE_TOP:   y0 = y0 > TASKBAR_H ? y0 : TASKBAR_H; break;
-		case EDGE_LEFT:  x0 = x0 > TASKBAR_SIDE_W ? x0 : TASKBAR_SIDE_W; break;
-		case EDGE_RIGHT: x1 = x1 < sw - TASKBAR_SIDE_W ? x1 : sw - TASKBAR_SIDE_W; break;
-		default:         y1 = y1 < sh - TASKBAR_H ? y1 : sh - TASKBAR_H; break;
-		}
-	}
 	if (x1 <= x0 || y1 <= y0)
 		return 0;
-	int i = 0;
-	while (i < nz && zorder[i] != c)
+	Window r, p, *kids = NULL;
+	unsigned n = 0;
+	if (!XQueryTree(dpy, root, &r, &p, &kids, &n))
+		return 0;
+	unsigned i = 0;
+	while (i < n && kids[i] != c->frame)
 		i++;
-	for (i++; i < nz; i++) {
-		const Client *o = zorder[i];
-		if (o->iconic || !client_on_desktop(o, cur_desktop))
+	int ok = i < n;
+	for (i++; ok && i < n && x1 > x0 && y1 > y0; i++) {   /* (the windows stacked over it, lowest first) */
+		if (kids[i] == skip)
 			continue;
-		int l, r, t, b;
-		frame_extents(o, &l, &r, &t, &b);
-		if (o->x - l < x1 && o->x + o->w + r > x0 && o->y - t < y1 && o->y + o->h + b > y0)
-			return 0;
+		int ox0, oy0, ox1, oy1;
+		Client *o = find_client(kids[i]);
+		if (o && o->frame == kids[i]) {   /* (ours: known without asking the server) */
+			if (o->iconic || !client_on_desktop(o, cur_desktop))
+				continue;
+			int l, rr, t, b;
+			frame_extents(o, &l, &rr, &t, &b);
+			ox0 = o->x - l, oy0 = o->y - t, ox1 = o->x + o->w + rr, oy1 = o->y + o->h + b;
+		} else {
+			XWindowAttributes wa;
+			if (!XGetWindowAttributes(dpy, kids[i], &wa) || wa.map_state != IsViewable || wa.class == InputOnly)
+				continue;
+			ox0 = wa.x, oy0 = wa.y, ox1 = wa.x + wa.width + 2 * wa.border_width, oy1 = wa.y + wa.height + 2 * wa.border_width;
+		}
+		if (ox0 >= x1 || ox1 <= x0 || oy0 >= y1 || oy1 <= y0)
+			continue;   /* (not over it) */
+		if (ox0 <= x0 && ox1 >= x1 && (oy0 <= y0 || oy1 >= y1)) {   /* across it at its top or bottom: trimmed */
+			if (oy0 <= y0)
+				y0 = oy1 < y1 ? oy1 : y1;
+			else
+				y1 = oy0;
+		} else if (oy0 <= y0 && oy1 >= y1 && (ox0 <= x0 || ox1 >= x1)) {   /* down a side of it */
+			if (ox0 <= x0)
+				x0 = ox1 < x1 ? ox1 : x1;
+			else
+				x1 = ox0;
+		} else
+			ok = 0;
 	}
+	if (kids)
+		XFree(kids);
+	if (!ok || x1 <= x0 || y1 <= y0)
+		return 0;
 	*x = x0, *y = y0, *w = x1 - x0, *h = y1 - y0;
 	return 1;
 }

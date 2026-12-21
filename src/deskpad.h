@@ -251,8 +251,8 @@ int client_pong(XClientMessageEvent *e);   /* (a ping's answer: 1 when it was on
 int clients_ping_tick(void);         /* the ones that didn't answer: offered to be ended; ms to the next check */
 void client_fullscreen(Client *c, int on);
 int client_covers_screen(const Client *c);   /* (borderless and the whole screen: a game, full screen) */
-/* the part of its client area (root coordinates) that's surely on the screen and not under another window; 0: none */
-int client_visible_part(const Client *c, int *x, int *y, int *w, int *h);
+/* the part of it (root coordinates) on the screen and not under another window, a taskbar's edge trimmed; 0: none */
+int client_visible_part(const Client *c, int *x, int *y, int *w, int *h, Window skip);   /* (skip: not counted over it) */
 void clients_restack(void);   /* the Start menu gone: a full-screen window back over the taskbar */
 void client_close(Client *c);
 void client_update_title(Client *c);

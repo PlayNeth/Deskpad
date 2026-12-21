@@ -54,6 +54,43 @@ void switcher_drop_snap(Client *c)
 	c->thumb_w = c->thumb_h = 0;
 }
 
+/* src's (sx, sy, sw x sh) scaled onto all of dst (dw x dh), bilinear; src's transform left as it was */
+static void scale_onto(Picture src, int sx, int sy, int sw, int sh, Picture dst, int dw, int dh)
+{
+	XTransform tr = {{{XDoubleToFixed((double)sw / dw), 0, XDoubleToFixed(sx)},
+	                  {0, XDoubleToFixed((double)sh / dh), XDoubleToFixed(sy)},
+	                  {0, 0, XDoubleToFixed(1)}}};
+	XTransform id = {{{XDoubleToFixed(1), 0, 0}, {0, XDoubleToFixed(1), 0}, {0, 0, XDoubleToFixed(1)}}};
+	XRenderSetPictureTransform(dpy, src, &tr);
+	XRenderSetPictureFilter(dpy, src, FilterBilinear, NULL, 0);
+	XRenderComposite(dpy, PictOpSrc, src, None, dst, 0, 0, 0, 0, 0, 0, (unsigned)dw, (unsigned)dh);
+	XRenderSetPictureTransform(dpy, src, &id);
+}
+
+/* src's (sx, sy, cw x ch) halved while it's more than twice pw x ph: bilinear at exactly half samples between four
+   pixels, so each halving averages them (text shrunk five times doesn't go to noise), and it's all the X server's
+   plain bilinear scaling, which GPU-accelerated servers do themselves (no reading the screen back). Returns the
+   picture to scale the rest of the way from (src, or a new one of its own in *pm, to free; sx, sy, cw, ch its) */
+static Picture halve(Picture src, int *sx, int *sy, int *cw, int *ch, int pw, int ph, Pixmap *pm)
+{
+	XRenderPictFormat *fmt = XRenderFindVisualFormat(dpy, DefaultVisual(dpy, screen));
+	Picture cur = src;
+	*pm = None;
+	while (*cw > 2 * pw || *ch > 2 * ph) {
+		int nw = (*cw + 1) / 2 > pw ? (*cw + 1) / 2 : pw, nh = (*ch + 1) / 2 > ph ? (*ch + 1) / 2 : ph;
+		Pixmap npm = XCreatePixmap(dpy, root, (unsigned)nw, (unsigned)nh, (unsigned)DefaultDepth(dpy, screen));
+		XRenderPictureAttributes ra = {.repeat = RepeatPad};   /* (no dark edge when it's scaled again) */
+		Picture dst = XRenderCreatePicture(dpy, npm, fmt, CPRepeat, &ra);
+		scale_onto(cur, *sx, *sy, *cw, *ch, dst, nw, nh);
+		if (cur != src)
+			XRenderFreePicture(dpy, cur);
+		if (*pm)
+			XFreePixmap(dpy, *pm);
+		cur = dst, *pm = npm, *sx = *sy = 0, *cw = nw, *ch = nh;
+	}
+	return cur;
+}
+
 void switcher_snap(Client *c)
 {
 	/* (our own popups lie over the windows where we don't keep track: none of it taken then) */
@@ -66,7 +103,7 @@ void switcher_snap(Client *c)
 		return;   /* (just taken: losing the focus right after it's raised over) */
 	int x, y, w, h;
 	/* (a window mostly off the screen or under the taskbar isn't worth a picture of its corner) */
-	if (!client_visible_part(c, &x, &y, &w, &h) || w * 2 < c->w || h * 2 < c->h || w < 8 || h < 8)
+	if (!client_visible_part(c, &x, &y, &w, &h, swin) || w * 2 < c->w || h * 2 < c->h || w < 8 || h < 8)
 		return;
 	int mw = wm_px(THUMB_W), mh = wm_px(THUMB_H), pw = w, ph = h;
 	if (pw > mw)
@@ -86,33 +123,18 @@ void switcher_snap(Client *c)
 	}
 	/* (what's on the screen in its frame, the client's window and its children too, whatever their depth) */
 	XRenderPictureAttributes pa = {.subwindow_mode = IncludeInferiors};
-	Picture cur = XRenderCreatePicture(dpy, c->frame, fmt, CPSubwindowMode, &pa);
-	Pixmap cur_pm = None;
+	Picture src = XRenderCreatePicture(dpy, c->frame, fmt, CPSubwindowMode, &pa);
 	int l, r, t, b;
 	frame_extents(c, &l, &r, &t, &b);
 	int sx = x - c->x + l, sy = y - c->y + t, cw = w, ch = h;
-	/* halved while it's more than twice the preview's size, then scaled the rest of the way: bilinear at exactly
-	   half samples between four pixels, so each halving averages them (text shrunk five times doesn't go to noise),
-	   and it's all the X server's plain bilinear scaling, which GPU-accelerated servers do themselves: no reading
-	   the screen back, however big the window */
-	for (;;) {
-		int last = cw <= 2 * pw && ch <= 2 * ph;
-		int nw = last ? pw : (cw + 1) / 2 > pw ? (cw + 1) / 2 : pw, nh = last ? ph : (ch + 1) / 2 > ph ? (ch + 1) / 2 : ph;
-		Pixmap npm = last ? None : XCreatePixmap(dpy, root, (unsigned)nw, (unsigned)nh, (unsigned)DefaultDepth(dpy, screen));
-		Picture dst = last ? c->thumb : XRenderCreatePicture(dpy, npm, fmt, 0, NULL);
-		XTransform tr = {{{XDoubleToFixed((double)cw / nw), 0, XDoubleToFixed(sx)},
-		                  {0, XDoubleToFixed((double)ch / nh), XDoubleToFixed(sy)},
-		                  {0, 0, XDoubleToFixed(1)}}};
-		XRenderSetPictureTransform(dpy, cur, &tr);
-		XRenderSetPictureFilter(dpy, cur, FilterBilinear, NULL, 0);
-		XRenderComposite(dpy, PictOpSrc, cur, None, dst, 0, 0, 0, 0, 0, 0, (unsigned)nw, (unsigned)nh);
-		XRenderFreePicture(dpy, cur);
-		if (cur_pm)
-			XFreePixmap(dpy, cur_pm);
-		if (last)
-			break;
-		cur = dst, cur_pm = npm, sx = sy = 0, cw = nw, ch = nh;
-	}
+	Pixmap hpm = None;
+	Picture half = halve(src, &sx, &sy, &cw, &ch, pw, ph, &hpm);
+	scale_onto(half, sx, sy, cw, ch, c->thumb, pw, ph);
+	XRenderFreePicture(dpy, half);
+	if (hpm)
+		XFreePixmap(dpy, hpm);
+	if (half != src)
+		XRenderFreePicture(dpy, src);
 	c->thumb_cw = c->w, c->thumb_ch = c->h;
 	c->thumb_at = now;
 }
@@ -175,7 +197,7 @@ static void draw_tile(Client *c, int x, int y, int selected)
 		fill(pm, x + tile_w - 2, y, 2, tile_h, C_ACTIVE1);
 	}
 	int bx = x + TPAD, by = y + TPAD;
-	if (!snap_usable(c) || tw < ICON_SZ + 8) {
+	if (!snap_usable(c) || tw < THUMB_MIN) {   /* (no picture, or tiles for icons only) */
 		draw_icon(c, bx + (tw - ICON_SZ) / 2, by + (th - ICON_SZ) / 2, ICON_SZ);
 		return;
 	}
@@ -185,14 +207,23 @@ static void draw_tile(Client *c, int x, int y, int selected)
 	iw = iw < 1 ? 1 : iw, ih = ih < 1 ? 1 : ih;
 	int ix = bx + (tw - iw) / 2, iy = by + (th - ih) / 2;
 	bevel(pm, ix - 1, iy - 1, iw + 2, ih + 2, BEVEL_THIN_IN);
-	/* (scaled to its place in the screen's pixels; the right way round in a mirrored switcher) */
-	int pw = dpw(ix, iw), ph = dpw(iy, ih);
-	XTransform tr = {{{XDoubleToFixed((double)c->thumb_w / pw), 0, 0},
-	                  {0, XDoubleToFixed((double)c->thumb_h / ph), 0},
+	/* (scaled to its place in the screen's pixels, halved first on a small tile; the right way round in a mirrored
+	   switcher) */
+	int pw = dpw(ix, iw), ph = dpw(iy, ih), sx = 0, sy = 0, cw = c->thumb_w, ch = c->thumb_h;
+	Pixmap hpm = None;
+	Picture src = halve(c->thumb, &sx, &sy, &cw, &ch, pw, ph, &hpm);
+	XTransform tr = {{{XDoubleToFixed((double)cw / pw), 0, 0},
+	                  {0, XDoubleToFixed((double)ch / ph), 0},
 	                  {0, 0, XDoubleToFixed(1)}}};
-	XRenderSetPictureTransform(dpy, c->thumb, &tr);
-	XRenderSetPictureFilter(dpy, c->thumb, FilterBilinear, NULL, 0);
-	draw_composite_upright(&sbuf, c->thumb, None, ix, iy, iw, ih);
+	XTransform id = {{{XDoubleToFixed(1), 0, 0}, {0, XDoubleToFixed(1), 0}, {0, 0, XDoubleToFixed(1)}}};
+	XRenderSetPictureTransform(dpy, src, &tr);
+	XRenderSetPictureFilter(dpy, src, FilterBilinear, NULL, 0);
+	draw_composite_upright(&sbuf, src, None, ix, iy, iw, ih);
+	XRenderSetPictureTransform(dpy, src, &id);
+	if (src != c->thumb) {
+		XRenderFreePicture(dpy, src);
+		XFreePixmap(dpy, hpm);
+	}
 	/* (over its corner, standing out a little; a small one on a small tile, if it has one) */
 	int isz = tw >= 120 || !(c->icon || c->theme_icon) ? ICON_SZ : 16;
 	draw_icon(c, ix + iw - isz * 3 / 4, iy + ih - isz * 3 / 4, isz);
@@ -252,7 +283,10 @@ static void lay_out(int aw, int ah)
 			if ((!one_row || rows == 1) && rows * tile_h <= ah)
 				return;
 		}
-	/* (a screen too small even for the smallest: as many across as fit, the rest as they fall) */
+	/* (a screen too small even for the smallest previews: icons only, as the classic switcher had, as many across as
+	   fit) */
+	tw = th = ICON_SZ;
+	tile_w = tw + 2 * TPAD, tile_h = th + 2 * TPAD;
 	cols = aw / tile_w;
 	cols = cols < 1 ? 1 : cols > nitems ? nitems : cols;
 	rows = (nitems + cols - 1) / cols;
