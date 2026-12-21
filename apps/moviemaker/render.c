@@ -8,6 +8,10 @@
 
 #include <math.h>
 #include <pthread.h>
+#if defined(__SSE2__) && !defined(FX_PLAIN)
+#include <emmintrin.h>
+#define OVER_SSE2 1
+#endif
 #include <stdlib.h>
 #include <string.h>
 
@@ -82,7 +86,23 @@ typedef struct {
 	double cx, cy;
 } Clip;
 
-/* src (premultiplied, sw x sh) laid over dst (opaque, dw x dh) at (ox, oy), its alpha times a (0..256) */
+#ifdef OVER_SSE2
+/* x / 255 rounded down, for 0 <= x < 65535 (16-bit lanes) */
+static inline __m128i div255_16(__m128i x)
+{
+	return _mm_srli_epi16(_mm_add_epi16(_mm_add_epi16(x, _mm_set1_epi16(1)), _mm_srli_epi16(x, 8)), 8);
+}
+
+/* what's under, (q * inv + 127) / 255 a channel, two pixels' channels in 16-bit lanes (inv: each pixel's, in all
+   four of its lanes) */
+static inline __m128i under16(__m128i q, __m128i inv)
+{
+	return div255_16(_mm_add_epi16(_mm_mullo_epi16(q, inv), _mm_set1_epi16(127)));
+}
+#endif
+
+/* src (premultiplied, sw x sh) laid over dst (opaque, dw x dh) at (ox, oy), its alpha times a (0..256). With SSE2 four
+   pixels at once outside an iris, the same to the bit (the products and sums all under 65535) */
 static void over(uint32_t *dst, int dw, int dh, const uint32_t *src, int sw, int sh, int ox, int oy, int a, const Clip *c)
 {
 	if (a <= 0)
@@ -95,7 +115,31 @@ static void over(uint32_t *dst, int dw, int dh, const uint32_t *src, int sw, int
 		uint32_t *d = dst + (size_t)y * (size_t)dw;
 		const uint32_t *s = src + (size_t)(y - oy) * (size_t)sw - ox;
 		double dy = y + 0.5 - c->cy;
-		for (int x = x0; x < x1; x++) {
+		int x = x0;
+#ifdef OVER_SSE2
+		if (!c->iris && a <= 256) {
+			const __m128i zero = _mm_setzero_si128(), av = _mm_set1_epi16((short)a), ff = _mm_set1_epi32((int)0xff000000u);
+			const __m128i av32 = _mm_set1_epi32(a), c255 = _mm_set1_epi16(255);
+			for (; x + 4 <= x1; x += 4) {
+				__m128i p = _mm_loadu_si128((const __m128i *)(s + x)), q = _mm_loadu_si128((const __m128i *)(d + x));
+				/* (each pixel's alpha times a, the nothing-to-lay ones kept as they are) */
+				__m128i sa32 = _mm_srli_epi32(_mm_mullo_epi16(_mm_srli_epi32(p, 24), av32), 8);
+				__m128i none = _mm_cmpeq_epi32(sa32, zero);
+				__m128i r[2];
+				for (int h = 0; h < 2; h++) {
+					__m128i p16 = h ? _mm_unpackhi_epi8(p, zero) : _mm_unpacklo_epi8(p, zero);
+					__m128i q16 = h ? _mm_unpackhi_epi8(q, zero) : _mm_unpacklo_epi8(q, zero);
+					__m128i top = _mm_srli_epi16(_mm_mullo_epi16(p16, av), 8);   /* (a channel times a: alpha's too) */
+					__m128i sa = _mm_shufflehi_epi16(_mm_shufflelo_epi16(top, _MM_SHUFFLE(3, 3, 3, 3)), _MM_SHUFFLE(3, 3, 3, 3));
+					r[h] = _mm_add_epi16(top, under16(q16, _mm_sub_epi16(c255, sa)));
+				}
+				__m128i out = _mm_or_si128(_mm_packus_epi16(r[0], r[1]), ff);   /* (each channel past 255 kept at it) */
+				out = _mm_or_si128(_mm_and_si128(none, q), _mm_andnot_si128(none, out));
+				_mm_storeu_si128((__m128i *)(d + x), out);
+			}
+		}
+#endif
+		for (; x < x1; x++) {
 			if (c->iris) {
 				double dx = x + 0.5 - c->cx;
 				if (dx * dx + dy * dy > c->iris)
@@ -127,7 +171,21 @@ static void fill_rect(uint32_t *dst, int dw, int dh, uint32_t argb, int a, const
 	for (int y = y0; y < y1; y++) {
 		uint32_t *d = dst + (size_t)y * (size_t)dw;
 		double dy = y + 0.5 - c->cy;
-		for (int x = x0; x < x1; x++) {
+		int x = x0;
+#ifdef OVER_SSE2
+		if (!c->iris && sa <= 255) {   /* (its colour plus what's under, never past 255: no clamp, as below) */
+			const __m128i zero = _mm_setzero_si128(), invv = _mm_set1_epi16((short)inv);
+			const __m128i col = _mm_set_epi16(0, (short)r, (short)g, (short)b, 0, (short)r, (short)g, (short)b);
+			const __m128i ff = _mm_set1_epi32((int)0xff000000u);
+			for (; x + 4 <= x1; x += 4) {
+				__m128i q = _mm_loadu_si128((const __m128i *)(d + x));
+				__m128i lo = _mm_add_epi16(col, under16(_mm_unpacklo_epi8(q, zero), invv));
+				__m128i hi = _mm_add_epi16(col, under16(_mm_unpackhi_epi8(q, zero), invv));
+				_mm_storeu_si128((__m128i *)(d + x), _mm_or_si128(_mm_packus_epi16(lo, hi), ff));
+			}
+		}
+#endif
+		for (; x < x1; x++) {
 			if (c->iris) {
 				double dx = x + 0.5 - c->cx;
 				if (dx * dx + dy * dy > c->iris)
