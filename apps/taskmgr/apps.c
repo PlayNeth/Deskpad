@@ -1044,6 +1044,7 @@ static void header(Widget *w, int col)
 		w->sort_desc = col >= C_CPU;   /* (the figures: biggest first) */
 	}
 	apps_refresh();
+	settings_save();   /* (the column chosen kept: the next run sorts by it too) */
 }
 
 enum { M_SWITCH = 1, M_MIN, M_MAX, M_END, M_PROC, M_OPEN, M_LOCATION, M_AFFINITY };
@@ -1144,6 +1145,11 @@ void apps_page(Widget *t, int page)
 	for (int i = 0; i < 3; i++)
 		ui_on_page(b[i], t, page);
 	end_btn->disabled = switch_btn->disabled = 1;
+}
+
+Widget *apps_list(void)
+{
+	return list;
 }
 
 void apps_layout(int x, int y, int w, int h)

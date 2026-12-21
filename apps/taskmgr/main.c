@@ -275,7 +275,7 @@ void new_task(void)
 
 /* ---------- settings ---------- */
 
-static void save_settings(void)
+void settings_save(void)
 {
 	char path[4096];
 	config_path(path, sizeof path, "deskpad.conf");
@@ -285,6 +285,10 @@ static void save_settings(void)
 	config_set_int(c, "taskmgr", "update_speed", speed);
 	config_set_bool(c, "taskmgr", "cpu_per_core", cpu_per_core);
 	config_set_int(c, "taskmgr", "tab", tabs->value);
+	config_set_int(c, "taskmgr", "apps_sort", apps_list()->sort_col);   /* (-1: none chosen) */
+	config_set_bool(c, "taskmgr", "apps_sort_desc", apps_list()->sort_desc);
+	config_set_int(c, "taskmgr", "procs_sort", procs_list()->sort_col);
+	config_set_bool(c, "taskmgr", "procs_sort_desc", procs_list()->sort_desc);
 	config_save(c, path);
 	config_free(c);
 }
@@ -302,6 +306,14 @@ static void load_settings(void)
 	cpu_per_core = config_bool(c, "taskmgr", "cpu_per_core", 0);
 	int t = config_int(c, "taskmgr", "tab", TAB_APPS);
 	tabs->value = t >= TAB_APPS && t <= TAB_SENSORS ? t : TAB_APPS;
+	Widget *l = apps_list();   /* (each list sorted as it was last) */
+	int sc = config_int(c, "taskmgr", "apps_sort", l->sort_col);
+	l->sort_col = sc >= -1 && sc < l->ncols ? sc : -1;
+	l->sort_desc = config_bool(c, "taskmgr", "apps_sort_desc", l->sort_desc);
+	l = procs_list();
+	sc = config_int(c, "taskmgr", "procs_sort", l->sort_col);
+	l->sort_col = sc >= -1 && sc < l->ncols ? sc : l->sort_col;
+	l->sort_desc = config_bool(c, "taskmgr", "procs_sort_desc", l->sort_desc);
 	config_free(c);
 }
 
@@ -321,7 +333,7 @@ static void set_on_top(int on)
 	e.xclient.data.l[3] = 2;
 	XSendEvent(d, DefaultRootWindow(d), False, SubstructureRedirectMask | SubstructureNotifyMask, &e);
 	XFlush(d);
-	save_settings();
+	settings_save();
 }
 
 /* ---------- sampling ---------- */
@@ -462,13 +474,13 @@ static void menu_chosen(UiWindow *uw, int id)
 	(void)uw;
 	switch (id) {
 	case M_NEW: new_task(); break;
-	case M_EXIT: save_settings(); ui_close(win); break;
+	case M_EXIT: settings_save(); ui_close(win); break;
 	case M_ON_TOP: set_on_top(!on_top); break;
-	case M_MIN_USE: min_on_use = !min_on_use, save_settings(); break;
+	case M_MIN_USE: min_on_use = !min_on_use, settings_save(); break;
 	case M_REFRESH: sample(); break;
 	case M_ONE_GRAPH: case M_PER_CPU:
 		cpu_per_core = id == M_PER_CPU;
-		save_settings();
+		settings_save();
 		perf_refresh();
 		break;
 	case M_ABOUT: {
@@ -480,7 +492,7 @@ static void menu_chosen(UiWindow *uw, int id)
 	default:
 		if (id >= M_SPEED && id < M_SPEED + 4) {
 			speed = id - M_SPEED;
-			save_settings();
+			settings_save();
 			restart_timer();
 		}
 	}
@@ -547,7 +559,7 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 
 static void closed(UiWindow *uw)
 {
-	save_settings();
+	settings_save();
 	ui_close(uw);
 }
 

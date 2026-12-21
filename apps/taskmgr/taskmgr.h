@@ -185,5 +185,8 @@ void graph_draw(Surface *s, int x, int y, int w, int h, const Hist *a, const His
 extern unsigned graph_tick;         /* (the grid scrolls with the samples) */
 void kill_ask(const pid_t *pids, int n, const char *tree);   /* End Process (tree: its name), asked first */
 int minimize_on_use(void);          /* Options > Minimize On Use: Switch To hides Task Manager */
+void settings_save(void);           /* (the window's settings, now: a column sorted by, say) */
+Widget *apps_list(void);            /* (the lists, for their sorting kept between runs) */
+Widget *procs_list(void);
 
 #endif

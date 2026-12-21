@@ -616,6 +616,7 @@ static void header(Widget *w, int col)
 		w->sort_desc = col >= 3;   /* (the numbers: biggest first) */
 	}
 	procs_refresh();
+	settings_save();
 }
 
 static void picked(Widget *w)
@@ -654,6 +655,11 @@ void procs_page(Widget *t, int page)
 	end_btn->on_change = end_process;
 	end_btn->disabled = 1;
 	ui_on_page(end_btn, t, page);
+}
+
+Widget *procs_list(void)
+{
+	return list;
 }
 
 void procs_layout(int x, int y, int w, int h)
