@@ -15021,3 +15021,30 @@ msgstr "Zoom:"
 
 msgid "Editing:"
 msgstr "Editando:"
+
+msgid "Open in Trimmer"
+msgstr "Abrir no Aparador"
+
+msgid "Trimmer"
+msgstr "Aparador"
+
+msgid "Trimmer - %s"
+msgstr "Aparador - %s"
+
+msgid "Set In"
+msgstr "Definir entrada"
+
+msgid "Set Out"
+msgstr "Definir saída"
+
+msgid "Add to Timeline"
+msgstr "Adicionar à linha do tempo"
+
+msgid "In:"
+msgstr "Entrada:"
+
+msgid "Out:"
+msgstr "Saída:"
+
+msgid "The file can't be found."
+msgstr "O arquivo não foi encontrado."

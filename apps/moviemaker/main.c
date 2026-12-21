@@ -158,6 +158,7 @@ static void cache_changed(void)
 {
 	media_thumbs();
 	timeline_changed();
+	trimmer_redraw();
 }
 
 static void import_one(const char *path)
@@ -271,7 +272,7 @@ static void locate_file(int i)
 	file_browse(win, dir, media_exts, "video-x-generic", located);
 }
 
-enum { MM_LOCATE = 1 };
+enum { MM_LOCATE = 1, MM_TRIM };
 static int menu_media;
 
 static void media_menu_chosen(UiWindow *uw, int id)
@@ -279,6 +280,8 @@ static void media_menu_chosen(UiWindow *uw, int id)
 	(void)uw;
 	if (id == MM_LOCATE)
 		locate_file(menu_media);
+	else if (id == MM_TRIM && menu_media < P.nmedia)
+		trimmer_open(P.media[menu_media]);
 }
 
 static void media_context(Widget *w, int item, int x, int y)
@@ -287,8 +290,10 @@ static void media_context(Widget *w, int item, int x, int y)
 	if (panel_page != 0 || item < 0 || item >= P.nmedia)
 		return;
 	menu_media = item;
-	UiMenuItem m[] = {{.label = _("Locate File..."), .id = MM_LOCATE, .bold = access(P.media[item], F_OK) != 0}};
-	ui_menu(win, m, 1, x, y, media_menu_chosen);
+	int gone = access(P.media[item], F_OK) != 0;
+	UiMenuItem m[] = {{.label = _("Open in Trimmer"), .id = MM_TRIM, .disabled = gone}, {.separator = 1},
+	                  {.label = _("Locate File..."), .id = MM_LOCATE, .bold = gone}};
+	ui_menu(win, m, 3, x, y, media_menu_chosen);
 }
 
 /* the files the project names that aren't there: said once it's open (and found ones, beside it, said too) */
@@ -665,7 +670,7 @@ static void command(int id);
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_IMPORT, M_RENDER, M_PROPS, M_QUIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE,
        M_DELETE, M_SELALL, M_SPLIT, M_FADE_IN, M_FADE_OUT, M_ZOOM_IN, M_ZOOM_OUT, M_WAVE_FIT, M_VTRACK, M_ATRACK, M_MARKER, M_TITLE,
-       M_COLOR, M_PLAY, M_ABOUT };
+       M_COLOR, M_PLAY, M_ABOUT, M_TRIMMER };
 
 static int band_at(int x)
 {
@@ -735,9 +740,11 @@ static void menubar_clicked(Widget *w)
 		break;
 	}
 	case 2: {
+		int one = panel_page == 0 && mlist->value >= 0 && mlist->value < P.nmedia;   /* (a file chosen in Project Media) */
 		UiMenuItem m[] = {{.label = _("Zoom In\tUp"), .id = M_ZOOM_IN}, {.label = _("Zoom Out\tDown"), .id = M_ZOOM_OUT},
-		                  {.separator = 1}, {.label = _("Fit Waveforms"), .id = M_WAVE_FIT, .checked = timeline_wave_fit()}};
-		ui_menubar_open(w, m, 4, menu_chosen);
+		                  {.separator = 1}, {.label = _("Fit Waveforms"), .id = M_WAVE_FIT, .checked = timeline_wave_fit()},
+		                  {.separator = 1}, {.label = _("Trimmer"), .id = M_TRIMMER, .disabled = !one}};
+		ui_menubar_open(w, m, (int)(sizeof m / sizeof *m), menu_chosen);
 		break;
 	}
 	case 3: {
@@ -834,6 +841,7 @@ static void ask_save_then(void (*f)(void))
 
 static void project_reset_view(void)
 {
+	trimmer_close();
 	memset(thumb_done, 0, sizeof thumb_done);
 	set_page(panel_page);
 	timeline_set_cursor(0, 1);
@@ -896,6 +904,7 @@ void mm_changed(const char *what)
 	if (prev)
 		ask_preview(timeline_cursor());
 	title();
+	trimmer_check();
 }
 
 static void cursor_moved(double t)
@@ -929,6 +938,7 @@ void mm_play(int on)
 		play_stop();
 		ask_preview(timeline_cursor());
 	} else {
+		trimmer_stop();
 		play_start(timeline_cursor(), timeline_looping());
 		if (play_sound_error())   /* (playing on, silent: said why, in the status bar) */
 			mm_status(play_sound_error());
@@ -1002,6 +1012,10 @@ static void command(int id)
 		break;
 	case M_PLAY: toggle_play(); break;
 	case M_ABOUT: about(); break;
+	case M_TRIMMER:
+		if (panel_page == 0 && mlist->value >= 0 && mlist->value < P.nmedia)
+			trimmer_open(P.media[mlist->value]);
+		break;
 	}
 }
 
@@ -1041,6 +1055,11 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 	if (win->focus == mlist && (sym == XK_Up || sym == XK_Down || sym == XK_Left || sym == XK_Right || sym == XK_Return))
 		return 0;   /* (the list's own keys) */
 	return timeline_key(sym, state);
+}
+
+int mm_shortcut(KeySym sym, unsigned state)
+{
+	return (state & (ControlMask | Mod1Mask)) && on_key(win, sym, state);
 }
 
 /* ---------- the status bar ---------- */
@@ -1173,6 +1192,7 @@ int main(int argc, char **argv)
 	P.modified = 0;
 	title();
 	ui_run();
+	trimmer_free();
 	play_free();
 	cache_free();
 	titles_free();

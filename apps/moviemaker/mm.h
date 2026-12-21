@@ -200,6 +200,7 @@ int timeline_hover(XEvent *e);   /* (the pointer moving over it unpressed: main.
 void timeline_on_cursor(void (*cb)(double t));
 void timeline_on_edit(void (*cb)(void));
 void timeline_drop_media(const char *path, int x, int y);   /* (dragged in from the media panel) */
+void timeline_add_part(const char *path, double offset, double len);   /* (the Trimmer's: at the cursor) */
 int timeline_overlay_track(double t0, double t1);   /* (a video track free then, else a new one on top) */
 void timeline_delete(void);
 void timeline_split(void);
@@ -209,12 +210,22 @@ void timeline_copy(int cut);
 void timeline_paste(void);
 void timeline_fade(int in_out, double secs);
 
+/* ---------- the Trimmer (trimmer.c) ---------- */
+
+void trimmer_open(const char *path);   /* (one window: another file opened replaces what it shows) */
+void trimmer_check(void);    /* (the project changed: closed when its file has left the project) */
+void trimmer_close(void);
+void trimmer_stop(void);     /* (the project plays: the Trimmer stops) */
+void trimmer_redraw(void);   /* (the waveforms came in) */
+void trimmer_free(void);
+
 /* ---------- main.c ---------- */
 
 void mm_changed(const char *what);   /* (an edit made: undo kept beforehand by the caller; the title, the preview) */
 void mm_status(const char *s);
 void mm_play(int on);   /* (playing from the cursor, the loop if it's on; or stopped) */
 int timeline_looping(void);
-const char *tc_format(double t, char *buf, size_t n);   /* ("00:00:09;18": hours, minutes, seconds, frames) */
+const char *tc_format(double t, char *buf, size_t n);
+int mm_shortcut(KeySym sym, unsigned state);   /* (Ctrl's and Alt's keys, from another window: the editor's) */   /* ("00:00:09;18": hours, minutes, seconds, frames) */
 
 #endif

@@ -87,7 +87,8 @@ MEDIA = apps/media/main.c apps/media/engine.c apps/media/common.c apps/media/pla
 MEDIA_OBJ = $(MEDIA:.c=.o)
 MOVIE = apps/moviemaker/main.c apps/moviemaker/project.c apps/moviemaker/timeline.c apps/moviemaker/render.c \
         apps/moviemaker/mix.c apps/moviemaker/play.c apps/moviemaker/cache.c apps/moviemaker/titles.c apps/moviemaker/fxdlg.c \
-        apps/moviemaker/export.c apps/moviemaker/mmio.c apps/moviemaker/mmexport.c apps/moviemaker/mmaudio.c
+        apps/moviemaker/export.c apps/moviemaker/mmio.c apps/moviemaker/mmexport.c apps/moviemaker/mmaudio.c \
+        apps/moviemaker/trimmer.c
 MOVIE_OBJ = $(MOVIE:.c=.o)
 LOCK = daemons/lock/main.c daemons/lock/savers.c
 LOCK_OBJ = $(LOCK:.c=.o)

@@ -851,7 +851,10 @@ int timeline_overlay_track(double t0, double t1)
 	return track_add(TR_VIDEO, top) ? top : -1;
 }
 
-void timeline_drop_media(const char *path, int x, int y)
+static void ensure_visible(double t);
+
+/* a stretch of a file (offset, len: len 0 the whole of it) put in at x, y, or at the cursor (x < 0) */
+static void add_media(const char *path, int x, int y, double offset, double len)
 {
 	MediaInfo *mi = media_info(path);
 	if (!mi || !mi->ok) {
@@ -862,11 +865,13 @@ void timeline_drop_media(const char *path, int x, int y)
 	t = t < 0 ? 0 : t;
 	t = snap(frame_snap(t), NULL);
 	int ti = y >= 0 ? track_at(y) : -1;
-	double len = mi->info.still || mi->info.duration <= 0 ? 5 : mi->info.duration;
+	if (len <= 0)
+		len = mi->info.still || mi->info.duration <= 0 ? 5 : mi->info.duration, offset = 0;
 	undo_push(_("Add Media"));
 	select_none();
 	int group = mi->info.has_video && mi->info.has_audio ? mm_next_group++ : 0;
-	Event e = {.kind = EV_MEDIA, .path = (char *)path, .start = t, .length = len, .level = 1, .group = group, .selected = 1};
+	Event e = {.kind = EV_MEDIA, .path = (char *)path, .start = t, .length = len, .offset = offset, .level = 1, .group = group,
+	           .selected = 1};
 	int vt = -1, at = -1;
 	if (mi->info.has_video && (vt = free_track(TR_VIDEO, ti, 0, t, t + len)) >= 0)
 		event_add(vt, &e);
@@ -880,6 +885,17 @@ void timeline_drop_media(const char *path, int x, int y)
 	if (cursor_cb)
 		cursor_cb(cursor);
 	changed(_("Add Media"));
+}
+
+void timeline_drop_media(const char *path, int x, int y)
+{
+	add_media(path, x, y, 0, 0);
+}
+
+void timeline_add_part(const char *path, double offset, double len)
+{
+	add_media(path, -1, -1, offset, len);
+	ensure_visible(cursor);
 }
 
 /* ---------- the pointer ---------- */

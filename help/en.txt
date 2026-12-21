@@ -237,6 +237,7 @@ Projects are saved as .dpv files: they keep where the files are, not the files t
 - Insert Volume Envelope (audio) or Opacity Envelope (video) from an event's right-click menu: click the line to add a point, drag points to change it, right-click one to delete it.
 - Keep a project's files in its folder, or beside it, and the folder can be moved or copied whole: Movie Maker finds them there.
 - A file that can't be found shows a crossed-out picture under Project Media, and its events stay empty. Right-click it and choose Locate File; other missing files in the folder you pick are found with it.
+- To use only part of a file, right-click it under Project Media and choose Open in Trimmer (or View > Trimmer). Click or drag in the strip under the picture to move and mark; I and O set where the part starts and ends, Space plays it, and Add to Timeline (A or Enter) puts it in at the cursor.
 ! deskpad-moviemaker | Open Movie Maker
 
 @ clipboard | Clipboard history | clipboard; copy; paste; history
