@@ -17,6 +17,7 @@
 
 #include <errno.h>
 #include <math.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,23 +27,27 @@
 typedef struct {
 	const char *mux, *ext;
 	const char *video[3];   /* (the encoders, best first) */
-	const char *hw;         /* (VA-API's, tried first when asked for) */
+	const char *hw[MM_HW_COUNT];   /* (the graphics cards', by MmHw) */
 	const char *audio[4];
 } Format;
 
+#define HW(codec) {NULL, codec "_vaapi", codec "_qsv", codec "_nvenc"}
+#define NO_HW {NULL}
+
+/* (WebM takes AV1 as well as VP9: its AV1 has the cards' encoders too) */
 static const Format formats[MM_FORMAT_COUNT] = {
-	[MM_MP4_H264] = {"mp4", ".mp4", {"libx264"}, "h264_vaapi", {"aac"}},
-	[MM_MP4_HEVC] = {"mp4", ".mp4", {"libx265"}, "hevc_vaapi", {"aac"}},
-	[MM_WEBM_VP9] = {"webm", ".webm", {"libvpx-vp9"}, NULL, {"libopus", "opus"}},
-	[MM_WEBM_AV1] = {"webm", ".webm", {"libsvtav1", "libaom-av1"}, NULL, {"libopus", "opus"}},
-	[MM_MKV_H264_FLAC] = {"matroska", ".mkv", {"libx264"}, "h264_vaapi", {"flac"}},
-	[MM_MOV_PRORES] = {"mov", ".mov", {"prores_ks"}, NULL, {"pcm_s16le"}},
-	[MM_GIF] = {"gif", ".gif", {"gif"}, NULL, {NULL}},
-	[MM_PNG_SEQ] = {"image2", "", {"png"}, NULL, {NULL}},
-	[MM_AUDIO_FLAC] = {"flac", ".flac", {NULL}, NULL, {"flac"}},
-	[MM_AUDIO_MP3] = {"mp3", ".mp3", {NULL}, NULL, {"libmp3lame"}},
-	[MM_AUDIO_WAV] = {"wav", ".wav", {NULL}, NULL, {"pcm_s16le"}},
-	[MM_AUDIO_OGG] = {"ogg", ".ogg", {NULL}, NULL, {"libvorbis", "libopus", "opus"}},
+	[MM_MP4_H264] = {"mp4", ".mp4", {"libx264"}, HW("h264"), {"aac"}},
+	[MM_MP4_HEVC] = {"mp4", ".mp4", {"libx265"}, HW("hevc"), {"aac"}},
+	[MM_WEBM_VP9] = {"webm", ".webm", {"libvpx-vp9"}, NO_HW, {"libopus", "opus"}},
+	[MM_WEBM_AV1] = {"webm", ".webm", {"libsvtav1", "libaom-av1"}, HW("av1"), {"libopus", "opus"}},
+	[MM_MKV_H264_FLAC] = {"matroska", ".mkv", {"libx264"}, HW("h264"), {"flac"}},
+	[MM_MOV_PRORES] = {"mov", ".mov", {"prores_ks"}, NO_HW, {"pcm_s16le"}},
+	[MM_GIF] = {"gif", ".gif", {"gif"}, NO_HW, {NULL}},
+	[MM_PNG_SEQ] = {"image2", "", {"png"}, NO_HW, {NULL}},
+	[MM_AUDIO_FLAC] = {"flac", ".flac", {NULL}, NO_HW, {"flac"}},
+	[MM_AUDIO_MP3] = {"mp3", ".mp3", {NULL}, NO_HW, {"libmp3lame"}},
+	[MM_AUDIO_WAV] = {"wav", ".wav", {NULL}, NO_HW, {"pcm_s16le"}},
+	[MM_AUDIO_OGG] = {"ogg", ".ogg", {NULL}, NO_HW, {"libvorbis", "libopus", "opus"}},
 };
 
 struct MmExport {
@@ -102,12 +107,18 @@ int mm_format_available(MmFormat f)
 	return !fm->audio[0] || first_encoder(fm->audio, 4);
 }
 
+const char *mm_hw_encoder(MmFormat f, MmHw k)
+{
+	return f >= 0 && f < MM_FORMAT_COUNT && k > MM_HW_OFF && k < MM_HW_COUNT ? formats[f].hw[k] : NULL;
+}
+
 /* (what each encoder is given: known here rather than asked of FFmpeg, whose way of saying changes between
    versions) */
 static enum AVPixelFormat video_format(const char *enc)
 {
 	return !strcmp(enc, "prores_ks") ? AV_PIX_FMT_YUV422P10 : !strcmp(enc, "gif") ? AV_PIX_FMT_RGB8
-	       : !strcmp(enc, "png") ? AV_PIX_FMT_RGB24 : strstr(enc, "_vaapi") ? AV_PIX_FMT_NV12 : AV_PIX_FMT_YUV420P;
+	       : !strcmp(enc, "png") ? AV_PIX_FMT_RGB24
+	       : strstr(enc, "_vaapi") || strstr(enc, "_qsv") || strstr(enc, "_nvenc") ? AV_PIX_FMT_NV12 : AV_PIX_FMT_YUV420P;
 }
 
 static enum AVSampleFormat audio_format(const char *enc)
@@ -163,12 +174,28 @@ static void video_options(MmExport *e, AVCodecContext *c, const char *enc)
 		av_opt_set(c->priv_data, "profile", q >= 90 ? "hq" : "standard", 0);
 		c->bit_rate = 0;
 	} else if (strstr(enc, "_vaapi")) {
-		if (q)
+		if (q && !strncmp(enc, "av1", 3))   /* (AV1's quantizer index, 0..255: four times the rate factor above) */
+			c->global_quality = clampi((63 - q * 0.45) * 4, 1, 255);
+		else if (q)
 			c->global_quality = clampi(51 - q * 0.4, 1, 51);   /* (the quantizer: as x264's rate factor) */
+	} else if (strstr(enc, "_nvenc")) {
+		av_opt_set(c->priv_data, "preset", "p5", 0);
+		av_opt_set(c->priv_data, "tune", "hq", 0);
+		av_opt_set(c->priv_data, "rc", "vbr", 0);
+		if (q) {   /* (constant quality, as x264's rate factor; AV1's on its own 0..63, as the processor's AV1) */
+			int av1 = !strncmp(enc, "av1", 3);
+			snprintf(v, sizeof v, "%d", av1 ? clampi(63 - q * 0.45, 1, 63) : clampi(51 - q * 0.4, 1, 51));
+			av_opt_set(c->priv_data, "cq", v, 0);
+		}
+	} else if (strstr(enc, "_qsv")) {
+		if (q)   /* (intelligent constant quality: 1..51, as x264's rate factor, AV1's too) */
+			c->global_quality = clampi(51 - q * 0.4, 1, 51);
+		av_opt_set(c->priv_data, "look_ahead", "0", 0);   /* (H.264's only: the others haven't the option) */
 	} else
 		c->bit_rate = 0;
 }
 
+/* hw: the MmHw it's one of (VA-API's takes the card's own frames; Quick Sync's and NVENC's take NV12 as it is) */
 static int open_video_encoder(MmExport *e, const char *enc, int hw)
 {
 	const AVCodec *codec = avcodec_find_encoder_by_name(enc);
@@ -189,9 +216,9 @@ static int open_video_encoder(MmExport *e, const char *enc, int hw)
 		c->color_range = AVCOL_RANGE_MPEG;
 	}
 	video_options(e, c, enc);
-	if (e->oc->oformat->flags & AVFMT_GLOBALHEADER)
+	if (!e->oc || e->oc->oformat->flags & AVFMT_GLOBALHEADER)   /* (no file: a trial, as an MP4's) */
 		c->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
-	if (hw) {   /* (VA-API: frames uploaded to the card's surfaces) */
+	if (hw == MM_HW_VAAPI) {   /* (frames uploaded to the card's surfaces) */
 		AVBufferRef *frames = NULL;
 		if (av_hwdevice_ctx_create(&e->hw_dev, AV_HWDEVICE_TYPE_VAAPI, NULL, NULL, 0) < 0 ||
 		    !(frames = av_hwframe_ctx_alloc(e->hw_dev))) {
@@ -222,6 +249,47 @@ static int open_video_encoder(MmExport *e, const char *enc, int hw)
 	e->vc = c;
 	snprintf(e->encoder, sizeof e->encoder, "%s", enc);
 	return 0;
+}
+
+/* (the answers: by encoder, as two formats can share one) */
+static struct { char name[16]; int ok; } tried[16];
+static int ntried;
+static pthread_mutex_t tried_lock = PTHREAD_MUTEX_INITIALIZER;
+
+int mm_hw_usable(MmFormat f, MmHw k)
+{
+	const char *enc = mm_hw_encoder(f, k);
+	if (!enc || !avcodec_find_encoder_by_name(enc))
+		return 0;
+	pthread_mutex_lock(&tried_lock);
+	for (int i = 0; i < ntried; i++)
+		if (!strcmp(tried[i].name, enc)) {
+			int ok = tried[i].ok;
+			pthread_mutex_unlock(&tried_lock);
+			return ok;
+		}
+	/* (a small picture, as a render's would be set up but with no file; FFmpeg's complaints about a card that isn't
+	   there kept quiet) */
+	MmExport *e = calloc(1, sizeof *e);
+	int ok = 0;
+	if (e) {
+		e->s.quality = 75;
+		e->s.fps_num = 30, e->s.fps_den = 1;
+		e->w = 256, e->h = 144;
+		int level = av_log_get_level();
+		av_log_set_level(AV_LOG_QUIET);
+		ok = open_video_encoder(e, enc, k) == 0;
+		av_log_set_level(level);
+		avcodec_free_context(&e->vc);
+		av_buffer_unref(&e->hw_dev);
+		free(e);
+	}
+	if (ntried < (int)(sizeof tried / sizeof *tried)) {
+		snprintf(tried[ntried].name, sizeof tried[ntried].name, "%s", enc);
+		tried[ntried++].ok = ok;
+	}
+	pthread_mutex_unlock(&tried_lock);
+	return ok;
 }
 
 static int open_audio_encoder(MmExport *e, const char *enc)
@@ -381,9 +449,10 @@ MmExport *mm_export_open(const char *path, const MmExportSettings *s, char *err,
 		msg = _("There isn't enough memory.");
 		goto failed;
 	}
-	/* the encoders: VA-API's first when asked for, falling back to the processor's */
+	/* the encoders: the graphics card's first when asked for, falling back to the processor's when it won't open */
 	if (fm->video[0]) {
-		int ok = s->hw && fm->hw && avcodec_find_encoder_by_name(fm->hw) && open_video_encoder(e, fm->hw, 1) == 0;
+		const char *hwe = mm_hw_encoder(s->format, (MmHw)s->hw);
+		int ok = hwe && avcodec_find_encoder_by_name(hwe) && open_video_encoder(e, hwe, s->hw) == 0;
 		for (int i = 0; !ok && i < 3 && fm->video[i]; i++)
 			ok = open_video_encoder(e, fm->video[i], 0) == 0;
 		if (!ok || !(e->vst = add_stream(e, e->vc)))

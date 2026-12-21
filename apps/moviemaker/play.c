@@ -44,6 +44,7 @@ static int want_w, want_h, want_serial, made_serial;
 static uint32_t *made_px, *show_px;
 static int made_w, made_h, show_w, show_h;
 static double made_t, show_t;
+static int hw_decode = 1;          /* (the graphics card decoding the files: Options) */
 
 /* ---------- the snapshot ---------- */
 
@@ -146,7 +147,10 @@ void play_peaks(float peak[2])
 static void *render_main(void *arg)
 {
 	(void)arg;
-	Renderer *r = renderer_new(1);
+	pthread_mutex_lock(&lock);
+	int hw = hw_decode;
+	pthread_mutex_unlock(&lock);
+	Renderer *r = renderer_new(hw);
 	pthread_mutex_lock(&lock);
 	while (!quitting) {
 		if (want_t < 0 || want_serial == made_serial || want_w <= 0 || want_h <= 0) {
@@ -156,7 +160,12 @@ static void *render_main(void *arg)
 		double t = want_t;
 		int w = want_w, h = want_h, serial = want_serial;
 		Project *p = snap_take();
+		int hw_now = hw_decode;
 		pthread_mutex_unlock(&lock);
+		if (hw_now != hw) {   /* (the setting changed: the files opened again, decoded the other way) */
+			renderer_free(r);
+			r = renderer_new(hw = hw_now);
+		}
 		uint32_t *px = p && r ? malloc(sizeof *px * (size_t)w * (size_t)h) : NULL;
 		if (px)
 			render_frame(r, p, t, px, w, h);
@@ -177,6 +186,13 @@ static void *render_main(void *arg)
 	pthread_mutex_unlock(&lock);
 	renderer_free(r);
 	return NULL;
+}
+
+void play_set_hw_decode(int on)
+{
+	pthread_mutex_lock(&lock);
+	hw_decode = on;
+	pthread_mutex_unlock(&lock);
 }
 
 void preview_request(double t, int w, int h)

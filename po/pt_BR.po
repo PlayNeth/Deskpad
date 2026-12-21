@@ -14827,8 +14827,6 @@ msgstr "Desagrupar"
 msgid "Untitled.dpv"
 msgstr "Sem título.dpv"
 
-msgid "Use the graphics card's encoder (VA-API) when there is one"
-msgstr "Usar o codificador da placa de vídeo (VA-API) quando houver"
 
 msgid "Video %d"
 msgstr "Vídeo %d"
@@ -15048,3 +15046,21 @@ msgstr "Saída:"
 
 msgid "The file can't be found."
 msgstr "O arquivo não foi encontrado."
+
+msgid "Off (processor only)"
+msgstr "Desligada (só o processador)"
+
+msgid "Graphics card (VA-API)"
+msgstr "Placa de vídeo (VA-API)"
+
+msgid "Hardware encoding:"
+msgstr "Codificação por hardware:"
+
+msgid "\n\nEncoded by %s."
+msgstr "\n\nCodificado com %s."
+
+msgid "The graphics card's encoder couldn't be used, so the processor's was."
+msgstr "Não foi possível usar o codificador da placa de vídeo; foi usado o do processador."
+
+msgid "Use Hardware Decoding"
+msgstr "Usar decodificação por hardware"

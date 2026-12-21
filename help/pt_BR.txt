@@ -238,6 +238,8 @@ Os projetos são salvos em arquivos .dpv: eles guardam onde os arquivos estão, 
 - Mantenha os arquivos de um projeto na pasta dele, ou ao lado dele, e a pasta pode ser movida ou copiada inteira: o Movie Maker os encontra lá.
 - Um arquivo que não é encontrado aparece com uma imagem riscada em Mídia do projeto, e os eventos dele ficam vazios. Clique nele com o botão direito e escolha Localizar arquivo; outros arquivos que faltam na pasta escolhida são encontrados junto.
 - Para usar só uma parte de um arquivo, clique nele com o botão direito em Mídia do projeto e escolha Abrir no Aparador (ou Exibir > Aparador). Clique ou arraste na barra sob a imagem para mover e marcar; I e O definem onde a parte começa e termina, a barra de espaço a reproduz e Adicionar à linha do tempo (A ou Enter) a põe no cursor.
+- Em Renderizar como, Codificação por hardware deixa a placa de vídeo fazer um MP4, um Matroska ou um WebM AV1 (Intel Quick Sync Video, NVIDIA NVENC ou VA-API): só aparecem os que funcionam neste computador. Se não for possível usá-la quando a renderização começa, o processador faz o vídeo.
+- Opções > Usar decodificação por hardware deixa a placa de vídeo ler os vídeos quando ela pode, o que alivia o processador ao reproduzir e renderizar.
 ! deskpad-moviemaker | Abrir o Movie Maker
 
 @ clipboard | Histórico da área de transferência | área de transferência; copiar; colar; histórico

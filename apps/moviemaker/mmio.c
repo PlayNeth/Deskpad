@@ -46,6 +46,7 @@ struct MmMedia {
 	/* pictures */
 	AVCodecContext *vc;
 	AVBufferRef *hw_dev;
+	enum AVPixelFormat hw_fmt;   /* (the card's frames, when it's decoding: AV_PIX_FMT_NONE otherwise) */
 	AVPacket *pkt;
 	AVFrame *dec, *still;
 	Cached cache[CACHE];    /* (in order of time) */
@@ -110,43 +111,73 @@ static AVCodecContext *open_decoder(AVStream *st, int threads)
 
 static enum AVPixelFormat get_format(AVCodecContext *c, const enum AVPixelFormat *fmts)
 {
-	(void)c;
+	const MmMedia *m = c->opaque;
 	for (const enum AVPixelFormat *p = fmts; *p != AV_PIX_FMT_NONE; p++)
-		if (*p == AV_PIX_FMT_VAAPI)
+		if (*p == m->hw_fmt)
 			return *p;
-	for (const enum AVPixelFormat *p = fmts; *p != AV_PIX_FMT_NONE; p++)   /* (no VA-API for this one: software) */
+	for (const enum AVPixelFormat *p = fmts; *p != AV_PIX_FMT_NONE; p++)   /* (not on the card for this one: software) */
 		if (!(av_pix_fmt_desc_get(*p)->flags & AV_PIX_FMT_FLAG_HWACCEL))
 			return *p;
 	return fmts[0];
 }
 
-static int hw_capable(const AVCodec *codec)
+/* the card's frames a decoder gives when it's handed a device of that type (AV_PIX_FMT_NONE: it can't) */
+static enum AVPixelFormat hw_format(const AVCodec *codec, enum AVHWDeviceType type)
 {
 	for (int i = 0;; i++) {
 		const AVCodecHWConfig *cfg = avcodec_get_hw_config(codec, i);
 		if (!cfg)
-			return 0;
-		if (cfg->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX && cfg->device_type == AV_HWDEVICE_TYPE_VAAPI)
-			return 1;
+			return AV_PIX_FMT_NONE;
+		if (cfg->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX && cfg->device_type == type)
+			return cfg->pix_fmt;
 	}
 }
 
-/* the picture decoder: VA-API's when asked for and there's a device that can, the processor's otherwise */
+/* Quick Sync's decoder for a codec ("h264_qsv"): its own, beside FFmpeg's (which go to Intel's cards by VA-API) */
+static const AVCodec *qsv_decoder(enum AVCodecID id)
+{
+	void *it = NULL;
+	for (const AVCodec *c; (c = av_codec_iterate(&it));) {
+		size_t n = strlen(c->name);
+		if (c->id == id && av_codec_is_decoder(c) && n > 4 && !strcmp(c->name + n - 4, "_qsv"))
+			return c;
+	}
+	return NULL;
+}
+
+/* (a kind of card found missing isn't looked for again: each file would wait on it otherwise) */
+static const enum AVHWDeviceType hw_types[] = {AV_HWDEVICE_TYPE_VAAPI, AV_HWDEVICE_TYPE_CUDA, AV_HWDEVICE_TYPE_QSV};
+static _Atomic int hw_missing[3];
+
+/* the picture decoder: the graphics card's when asked for (VA-API, then NVDEC, then Quick Sync: the first that
+   opens), the processor's otherwise. One that opens but can't do this file's profile falls back by itself, in
+   get_format */
 static AVCodecContext *open_video(MmMedia *m, AVStream *st, int hw)
 {
 	const AVCodec *codec = avcodec_find_decoder(st->codecpar->codec_id);
 	if (!codec)
 		return NULL;
-	if (hw && hw_capable(codec) && av_hwdevice_ctx_create(&m->hw_dev, AV_HWDEVICE_TYPE_VAAPI, NULL, NULL, 0) == 0) {
-		AVCodecContext *c = avcodec_alloc_context3(codec);
+	for (int k = 0; hw && k < 3; k++) {
+		const AVCodec *dec = hw_types[k] == AV_HWDEVICE_TYPE_QSV ? qsv_decoder(st->codecpar->codec_id) : codec;
+		enum AVPixelFormat pf = dec ? hw_format(dec, hw_types[k]) : AV_PIX_FMT_NONE;
+		if (pf == AV_PIX_FMT_NONE || hw_missing[k])
+			continue;
+		if (av_hwdevice_ctx_create(&m->hw_dev, hw_types[k], NULL, NULL, 0) < 0) {
+			hw_missing[k] = 1;
+			continue;
+		}
+		AVCodecContext *c = avcodec_alloc_context3(dec);
 		if (c && avcodec_parameters_to_context(c, st->codecpar) >= 0) {
 			c->pkt_timebase = st->time_base;
 			c->hw_device_ctx = av_buffer_ref(m->hw_dev);
+			c->opaque = m;
 			c->get_format = get_format;
 			c->extra_hw_frames = CACHE;   /* (the decoder's own surfaces aren't held: frames are copied out) */
-			if (c->hw_device_ctx && avcodec_open2(c, codec, NULL) >= 0)
+			m->hw_fmt = pf;
+			if (c->hw_device_ctx && avcodec_open2(c, dec, NULL) >= 0)
 				return c;
 		}
+		m->hw_fmt = AV_PIX_FMT_NONE;
 		avcodec_free_context(&c);
 		av_buffer_unref(&m->hw_dev);
 	}
@@ -260,7 +291,7 @@ static int video_keep(MmMedia *m)
 		av_frame_unref(f);
 		return -1;
 	}
-	if (f->format == AV_PIX_FMT_VAAPI) {
+	if (av_pix_fmt_desc_get(f->format)->flags & AV_PIX_FMT_FLAG_HWACCEL) {   /* (the card's: copied out to the computer's memory) */
 		int r = av_hwframe_transfer_data(keep, f, 0);
 		if (r >= 0)
 			r = av_frame_copy_props(keep, f);
@@ -647,6 +678,7 @@ MmMedia *mm_open(const char *path, int hw, MmInfo *info, char *err, size_t errn)
 		return NULL;
 	}
 	m->vidx = m->aidx = -1;
+	m->hw_fmt = AV_PIX_FMT_NONE;
 	m->sws_cs = -1;
 	m->orient = 1;
 	if (avformat_open_input(&m->fmt, path, NULL, NULL) < 0 || avformat_find_stream_info(m->fmt, NULL) < 0) {

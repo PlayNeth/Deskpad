@@ -30,7 +30,8 @@ typedef struct {
 	char vcodec[32], acodec[32], container[32];
 } MmInfo;
 
-/* the file opened (VA-API decoding when hw and there is a device); NULL, with err said in the user's language */
+/* the file opened (hw: decoded by the graphics card when it can, VA-API's, NVDEC's or Quick Sync's, whichever opens
+   first; the processor otherwise); NULL, with err said in the user's language */
 MmMedia *mm_open(const char *path, int hw, MmInfo *info, char *err, size_t errn);
 void mm_close(MmMedia *m);
 
@@ -65,6 +66,9 @@ typedef enum {
 	MM_FORMAT_COUNT
 } MmFormat;
 
+/* the graphics card's encoders, beside the processor's */
+typedef enum { MM_HW_OFF, MM_HW_VAAPI, MM_HW_QSV, MM_HW_NVENC, MM_HW_COUNT } MmHw;
+
 typedef struct {
 	MmFormat format;
 	int w, h;               /* (even sizes for the video codecs that need them: mm_export_open rounds down) */
@@ -72,7 +76,7 @@ typedef struct {
 	int quality;            /* (0..100: the encoder's CRF / quantizer from it; 0: from video_kbps instead) */
 	int video_kbps;         /* (used when quality is 0) */
 	int audio_kbps;         /* (lossy sound) */
-	int hw;                 /* (try VA-API's encoder for H.264/HEVC; the processor's when there is none) */
+	int hw;                 /* (an MmHw: that encoder tried first; the processor's when it won't open) */
 } MmExportSettings;
 
 typedef struct MmExport MmExport;
@@ -83,6 +87,12 @@ int mm_format_has_video(MmFormat f);
 int mm_format_has_audio(MmFormat f);
 /* can this computer's FFmpeg write it (its encoders built in)? */
 int mm_format_available(MmFormat f);
+
+/* a format's encoder of that kind ("hevc_nvenc"), NULL when it has none */
+const char *mm_hw_encoder(MmFormat f, MmHw k);
+/* can it be used on this computer: opened once, small, to see; the answer kept (the first ask for each encoder
+   takes a moment) */
+int mm_hw_usable(MmFormat f, MmHw k);
 
 /* path: the file (PNG sequence: a folder, made if need be, frames named 000001.png ...). NULL with err */
 MmExport *mm_export_open(const char *path, const MmExportSettings *s, char *err, size_t errn);
@@ -95,7 +105,7 @@ int mm_export_audio(MmExport *e, const float *pcm, int n);
 int mm_export_close(MmExport *e, char *err, size_t errn);
 /* given up: the unfinished file removed */
 void mm_export_abort(MmExport *e);
-/* which encoder it's using ("h264_vaapi", "libx264") */
+/* which encoder it's using ("h264_nvenc", "libx264") */
 const char *mm_export_encoder(const MmExport *e);
 
 /* ---------- playing the sound (mmaudio.c) ---------- */

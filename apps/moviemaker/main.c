@@ -670,7 +670,9 @@ static void command(int id);
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_IMPORT, M_RENDER, M_PROPS, M_QUIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE,
        M_DELETE, M_SELALL, M_SPLIT, M_FADE_IN, M_FADE_OUT, M_ZOOM_IN, M_ZOOM_OUT, M_WAVE_FIT, M_VTRACK, M_ATRACK, M_MARKER, M_TITLE,
-       M_COLOR, M_PLAY, M_ABOUT, M_TRIMMER };
+       M_COLOR, M_PLAY, M_HW_DECODE, M_ABOUT, M_TRIMMER };
+
+static int hw_decode = 1;   /* (the graphics card decoding the files, when it can: moviemaker.conf's [options]) */
 
 static int band_at(int x)
 {
@@ -755,8 +757,9 @@ static void menubar_clicked(Widget *w)
 		break;
 	}
 	case 4: {
-		UiMenuItem m[] = {{.label = play_running() ? _("Stop\tSpace") : _("Play\tSpace"), .id = M_PLAY}};
-		ui_menubar_open(w, m, 1, menu_chosen);
+		UiMenuItem m[] = {{.label = play_running() ? _("Stop\tSpace") : _("Play\tSpace"), .id = M_PLAY}, {.separator = 1},
+		                  {.label = _("Use Hardware Decoding"), .id = M_HW_DECODE, .checked = hw_decode}};
+		ui_menubar_open(w, m, (int)(sizeof m / sizeof *m), menu_chosen);
 		break;
 	}
 	default: {
@@ -954,6 +957,35 @@ static void toggle_play(void)
 	mm_play(!play_running());
 }
 
+/* ---------- options ---------- */
+
+int mm_hw_decoding(void)
+{
+	return hw_decode;
+}
+
+static void hw_decode_load(void)
+{
+	char cfg[1024];
+	config_path(cfg, sizeof cfg, "moviemaker.conf");
+	Config *c = config_load(cfg);
+	hw_decode = config_bool(c, "options", "hw_decode", 1);
+	config_free(c);
+	play_set_hw_decode(hw_decode);
+}
+
+static void hw_decode_toggle(void)
+{
+	hw_decode = !hw_decode;
+	play_set_hw_decode(hw_decode);
+	char cfg[1024];
+	config_path(cfg, sizeof cfg, "moviemaker.conf");
+	Config *c = config_load(cfg);
+	config_set_bool(c, "options", "hw_decode", hw_decode);
+	config_save(c, cfg);
+	config_free(c);
+}
+
 static void about(void)
 {
 	ui_message(_("About Movie Maker"), _("Deskpad Movie Maker\n\nA video editor: tracks of video, titles and sound, "
@@ -1011,6 +1043,7 @@ static void command(int id)
 		list_activated(mlist);
 		break;
 	case M_PLAY: toggle_play(); break;
+	case M_HW_DECODE: hw_decode_toggle(); break;
 	case M_ABOUT: about(); break;
 	case M_TRIMMER:
 		if (panel_page == 0 && mlist->value >= 0 && mlist->value < P.nmedia)
@@ -1173,6 +1206,7 @@ int main(int argc, char **argv)
 		timeline_set_wave_fit(config_bool(c, "view", "fit_waveforms", 1));
 		config_free(c);
 	}
+	hw_decode_load();   /* (before the preview's thread starts) */
 	play_init(frame_ready, play_pos);
 	for (int i = 1; i < argc; i++) {   /* (a project, or files to import) */
 		size_t n = strlen(argv[i]);

@@ -23,6 +23,10 @@ static const char *const fmt_names[MM_FORMAT_COUNT] = {
 
 static const struct { int w, h; } sizes[] = {{0, 0}, {3840, 2160}, {2560, 1440}, {1920, 1080}, {1280, 720}, {854, 480}};
 static const int qualities[] = {90, 75, 55};
+/* (the cards' encoders by MmHw, as moviemaker.conf has them and as the menu says them: the makers' own names) */
+static const char *const hw_keys[MM_HW_COUNT] = {"off", "vaapi", "qsv", "nvenc"};
+static const char *const hw_names[MM_HW_COUNT] = {N_("Off (processor only)"), N_("Graphics card (VA-API)"),
+                                                  "Intel Quick Sync Video", "NVIDIA NVENC"};
 
 /* ---------- the render ---------- */
 
@@ -36,6 +40,7 @@ typedef struct {
 	volatile int finished, ok;
 	char err[256];
 	char encoder[64];
+	int hw_decode;
 	pthread_t thr;
 } Job;
 
@@ -44,7 +49,7 @@ static Job *job;
 static void *render_main(void *arg)
 {
 	Job *j = arg;
-	Renderer *r = renderer_new(j->s.hw);
+	Renderer *r = renderer_new(j->hw_decode);
 	Mixer *m = mixer_new();
 	MmExport *e = r && m ? mm_export_open(j->path, &j->s, j->err, sizeof j->err) : NULL;
 	int video = mm_format_has_video(j->s.format), audio = mm_format_has_audio(j->s.format);
@@ -149,9 +154,17 @@ static void job_poll(void *arg)
 	pthread_join(job->thr, NULL);
 	int ok = job->ok, cancelled = job->cancel;
 	char msg[900];
-	if (ok)
+	if (ok) {
 		snprintf(msg, sizeof msg, _("The video was rendered:\n%.700s"), job->path);
-	else
+		const char *hwe = mm_hw_encoder(job->s.format, (MmHw)job->s.hw);
+		if (hwe) {   /* (the card's encoder chosen: whether it was the one used, it having fallen back if not) */
+			size_t n = strlen(msg);
+			if (!strcmp(job->encoder, hwe))
+				snprintf(msg + n, sizeof msg - n, _("\n\nEncoded by %s."), _(hw_names[job->s.hw]));
+			else
+				snprintf(msg + n, sizeof msg - n, "\n\n%s", _("The graphics card's encoder couldn't be used, so the processor's was."));
+		}
+	} else
 		snprintf(msg, sizeof msg, "%.500s\n\n%.300s", job->path, job->err);
 	project_snapshot_free(job->p);
 	free(job);
@@ -188,6 +201,8 @@ static void progress_window(UiWindow *owner, const char *path)
 static UiWindow *dlg, *owner_win;
 static Widget *d_folder, *d_name, *d_list, *d_size, *d_quality, *d_info, *d_loop, *d_hw;
 static int fmt_of_row[MM_FORMAT_COUNT], nrows;
+static MmHw hw_of_row[MM_HW_COUNT];
+static int want_hw;   /* (the encoder chosen, kept while formats without it are looked at; -1: none chosen yet) */
 
 static int chosen_format(void)
 {
@@ -205,6 +220,37 @@ static void out_size(int *w, int *h)
 	*h = P.w >= P.h ? sizes[k].h : sizes[k].w;
 	*w = (int)lround((double)*h * P.w / P.h);
 	*w &= ~1, *h &= ~1;
+}
+
+/* the hardware encoders offered: those this format has that open on this computer (tried the first time a format
+   is chosen, then known), the one chosen kept if it's there; none chosen yet: the first there, NVENC's before Quick
+   Sync's before VA-API's */
+static void hw_items(int f)
+{
+	const char *items[MM_HW_COUNT];
+	int n = 0, sel = 0;
+	for (int k = 0; k < MM_HW_COUNT; k++)
+		if (k == MM_HW_OFF || (f >= 0 && mm_hw_usable((MmFormat)f, (MmHw)k))) {
+			if (k == want_hw)
+				sel = n;
+			hw_of_row[n] = (MmHw)k;
+			items[n++] = _(hw_names[k]);
+		}
+	if (want_hw < 0)
+		for (int k = MM_HW_COUNT - 1; k > MM_HW_OFF && !sel; k--)
+			for (int i = 1; i < n; i++)
+				if (hw_of_row[i] == (MmHw)k)
+					sel = i;
+	ui_set_items(d_hw, items, n);
+	d_hw->value = sel;
+	d_hw->disabled = n < 2;
+}
+
+static void hw_changed(Widget *w)
+{
+	(void)w;
+	if (d_hw->value >= 0 && d_hw->value < MM_HW_COUNT)
+		want_hw = hw_of_row[d_hw->value];
 }
 
 static void update_info(void)
@@ -238,7 +284,7 @@ static void update_info(void)
 	}
 	ui_set_text(d_info, t);
 	d_size->disabled = d_quality->disabled = f < 0 || !mm_format_has_video((MmFormat)f);
-	d_hw->disabled = !(f == MM_MP4_H264 || f == MM_MP4_HEVC);
+	hw_items(f);
 	ui_redraw(dlg);
 }
 
@@ -286,7 +332,8 @@ static void render_clicked(Widget *w)
 	j->s.fps_num = P.fps_num, j->s.fps_den = P.fps_den;
 	j->s.quality = qualities[d_quality->value >= 0 && d_quality->value < 3 ? d_quality->value : 1];
 	j->s.audio_kbps = 192;
-	j->s.hw = d_hw->value && !d_hw->disabled;
+	j->s.hw = !d_hw->disabled && d_hw->value > 0 && d_hw->value < MM_HW_COUNT ? hw_of_row[d_hw->value] : MM_HW_OFF;
+	j->hw_decode = mm_hw_decoding();
 	j->t0 = d_loop->value && P.loop_b > P.loop_a ? P.loop_a : 0;
 	j->t1 = d_loop->value && P.loop_b > P.loop_a ? P.loop_b : project_length();
 	titles_prepare(j->s.w & ~1, j->s.h & ~1);   /* (drawn now, here: the thread only looks them up) */
@@ -301,7 +348,8 @@ static void render_clicked(Widget *w)
 	config_set_int(c, "render", "format", f);
 	config_set_int(c, "render", "size", d_size->value);
 	config_set_int(c, "render", "quality", d_quality->value);
-	config_set_bool(c, "render", "hw", d_hw->value);
+	if (want_hw >= 0)
+		config_set(c, "render", "hw_encoder", hw_keys[want_hw]);
 	config_set(c, "render", "folder", d_folder->text);
 	config_save(c, cfg);
 	config_free(c);
@@ -397,16 +445,33 @@ void export_dialog(UiWindow *owner)
 	d_loop = ui_add(dlg, UI_CHECK, 12, 342, W - 24, 18, loop);
 	d_loop->disabled = !(P.loop_b > P.loop_a);
 	d_loop->on_change = list_changed;
-	d_hw = ui_add(dlg, UI_CHECK, 12, 364, W - 24, 18, _("Use the graphics card's encoder (VA-API) when there is one"));
-	d_hw->value = config_bool(c, "render", "hw", 1);
+	/* (the label as long as its words, the box as long as the longest name) */
+	int hw_lw = ui_text_w(_("Hardware encoding:"), 0), hw_bw = 0;
+	for (int k = 0; k < MM_HW_COUNT; k++) {
+		int tw = ui_text_w(_(hw_names[k]), 0);
+		hw_bw = tw > hw_bw ? tw : hw_bw;
+	}
+	hw_bw += 32;   /* (the margins and the arrow's button) */
+	hw_bw = hw_bw < 190 ? 190 : hw_bw > W - 24 - hw_lw - 8 ? W - 24 - hw_lw - 8 : hw_bw;
+	ui_add(dlg, UI_LABEL, 12, 371, hw_lw, 16, _("Hardware encoding:"));
+	d_hw = ui_add(dlg, UI_COMBO, 12 + hw_lw + 8, 368, hw_bw, 21, "");
+	d_hw->on_change = hw_changed;
+	const char *hk = config_get(c, "render", "hw_encoder", NULL);
+	want_hw = -1;
+	for (int k = 0; hk && k < MM_HW_COUNT; k++)
+		if (!strcmp(hk, hw_keys[k]))
+			want_hw = k;
+	if (!hk && !config_bool(c, "render", "hw", 1))   /* (3.0's check box, turned off) */
+		want_hw = MM_HW_OFF;
 	config_free(c);
 	Widget *r = ui_add(dlg, UI_BUTTON, W - 12 - 84 - 6 - 84, H - 35, 84, 23, _("Render Video"));   /* ("Render" alone is Paint's filters') */
 	r->is_default = 1, r->on_change = render_clicked;
 	Widget *x = ui_add(dlg, UI_BUTTON, W - 12 - 84, H - 35, 84, 23, _("Cancel"));
 	x->is_cancel = 1, x->on_change = cancel_clicked;
-	if (!nrows)
+	if (!nrows) {
 		ui_set_text(d_info, _("This computer's FFmpeg has none of the encoders needed."));
-	else
+		hw_items(-1);
+	} else
 		update_info();
 	XSetTransientForHint(ui_display(), dlg->xwin, owner->xwin);
 	ui_show(dlg);

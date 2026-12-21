@@ -183,6 +183,7 @@ void preview_request(double t, int w, int h);
 const uint32_t *preview_pixels(int *w, int *h, double *t);
 void play_peaks(float peak[2]);   /* (the master's, lately) */
 void play_project_changed(void);  /* (the project was edited: what was made ahead is redone) */
+void play_set_hw_decode(int on);  /* (the preview's files decoded by the graphics card when it can) */
 
 /* ---------- the timeline (timeline.c) ---------- */
 
@@ -223,7 +224,8 @@ void trimmer_free(void);
 
 void mm_changed(const char *what);   /* (an edit made: undo kept beforehand by the caller; the title, the preview) */
 void mm_status(const char *s);
-void mm_play(int on);   /* (playing from the cursor, the loop if it's on; or stopped) */
+void mm_play(int on);
+int mm_hw_decoding(void);   /* (Options > Use Hardware Decoding: for renders too) */   /* (playing from the cursor, the loop if it's on; or stopped) */
 int timeline_looping(void);
 const char *tc_format(double t, char *buf, size_t n);
 int mm_shortcut(KeySym sym, unsigned state);   /* (Ctrl's and Alt's keys, from another window: the editor's) */   /* ("00:00:09;18": hours, minutes, seconds, frames) */
