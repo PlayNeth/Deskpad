@@ -1329,15 +1329,22 @@ static int gio_run(const char *what, const char *a, const char *b)
 	}
 	if (p < 0)
 		return -1;
-	int ws;
+	/* (looked in on every 50 ms, not waited on outright: a stop that comes in just before the wait isn't missed) */
+	int ws, killed = 0;
 	for (;;) {
-		if (waitpid(p, &ws, 0) == p)
-			break;
-		if (errno != EINTR)
-			return -1;
-		if (cancelled)   /* (stopped: the copy with it) */
+		if (cancelled && !killed) {   /* (stopped: the copy with it) */
 			kill(p, SIGTERM);
+			killed = 1;
+		}
+		pid_t r = waitpid(p, &ws, WNOHANG);
+		if (r == p)
+			break;
+		if (r < 0 && errno != EINTR)
+			return -1;
+		nanosleep(&(struct timespec){0, 50000000}, NULL);
 	}
+	if (WIFEXITED(ws) && WEXITSTATUS(ws) == 127)
+		return -2;   /* (no gio to run) */
 	return WIFEXITED(ws) && !WEXITSTATUS(ws) ? 0 : -1;
 }
 
@@ -1347,11 +1354,15 @@ static int gio_copy_file(const char *src, const char *dst, const struct stat *st
 	report(name, 1);
 	int r = gio_run("copy", src, dst);
 	partial[0] = 0;
-	if (r == 0) {
-		done_bytes += st->st_size;
-		report(name, 0);
+	if (r == -2)   /* (without gio: the ordinary way, which may still work) */
+		return copy_file(src, dst, st, name);
+	if (r != 0) {   /* (what was half written, gone: as copy_file leaves nothing behind) */
+		unlink(dst);
+		return -1;
 	}
-	return r;
+	done_bytes += st->st_size;
+	report(name, 0);
+	return 0;
 }
 
 /* src to dst (which mustn't exist), folders and all; links copied as links */
@@ -1364,7 +1375,7 @@ static int copy_tree(const char *src, const char *dst)
 		return -1;
 	const char *name = strrchr(src, '/');
 	name = name ? name + 1 : src;
-	int gvfs = on_gvfs(src) || on_gvfs_dir(dst);
+	int gvfs = on_gvfs_dir(dst);   /* (only writing there needs gio: reading through FUSE works) */
 	if (S_ISREG(st.st_mode))
 		return gvfs ? gio_copy_file(src, dst, &st, name) : copy_file(src, dst, &st, name);
 	if (S_ISLNK(st.st_mode)) {
