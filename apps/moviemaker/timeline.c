@@ -1642,5 +1642,6 @@ Widget *timeline_new(UiWindow *w)
 	tl->draw = draw;
 	tl->event = event;
 	tl->on_text = typed;   /* (a click on it gives it the keyboard: the arrows step the cursor, not the media list) */
+	tl->keep_ltr = 1;   /* (time runs left to right, as in Vegas, in a window laid out right to left too) */
 	return tl;
 }

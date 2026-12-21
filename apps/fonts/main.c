@@ -423,6 +423,7 @@ static UiWindow *view_font(const char *file, int index)
 	v->view->draw = viewer_draw;
 	v->view->event = viewer_event;
 	v->view->on_text = viewer_key;
+	v->view->keep_ltr = 1;   /* (the font's specimen, as it prints, in a window laid out right to left) */
 	v->bar.owner = v->view;
 	viewer_layout(uw);
 	uw->focus = v->view;

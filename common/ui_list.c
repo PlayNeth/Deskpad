@@ -221,7 +221,7 @@ static void tint_icon(Widget *wd, Surface *s, int i, int x, int y, int size)
 	XRenderColor c = {(unsigned short)(C_SELECT.r * 257 / 2), (unsigned short)(C_SELECT.g * 257 / 2),
 	                  (unsigned short)(C_SELECT.b * 257 / 2), 0x8000};   /* (premultiplied) */
 	Picture veil = XRenderCreateSolidFill(ui_dpy, &c);
-	dcomposite(PictOpOver, veil, p, s->pic, 0, 0, 0, 0, x, y, size, size);
+	draw_composite_upright(s, veil, p, x, y, size, size);   /* (over the icon as it's drawn: upright, mirrored or not) */
 	XRenderFreePicture(ui_dpy, veil);
 }
 

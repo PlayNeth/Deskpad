@@ -965,6 +965,7 @@ Widget *view_new(UiWindow *uw)
 	cw = ui_add(uw, UI_CUSTOM, 0, 0, 10, 10, "");
 	cw->draw = draw;
 	cw->event = event;
+	cw->keep_ltr = 1;   /* (the picture as it is, in a window laid out right to left) */
 	ui_timer(220, tick, NULL);
 	return cw;
 }

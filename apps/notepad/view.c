@@ -1265,6 +1265,7 @@ View *view_new(UiWindow *uw)
 	v->w->draw = draw_synced;
 	v->w->event = event;
 	v->w->on_text = on_text;
+	v->w->keep_ltr = 1;   /* (the page reads left to right, as it was typed, in a window laid out right to left) */
 	v->lh = 14;
 	return v;
 }

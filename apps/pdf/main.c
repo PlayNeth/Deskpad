@@ -911,6 +911,7 @@ int main(int argc, char **argv)
 	canvas = ui_add(win, UI_CUSTOM, 0, 50, 10, 10, "");
 	canvas->draw = draw_canvas;
 	canvas->event = canvas_event;
+	canvas->keep_ltr = 1;   /* (the pages as they print, in a window laid out right to left) */
 
 	status_bar = ui_add(win, UI_CUSTOM, 0, 0, 10, 18, "");
 	status_bar->draw = draw_status;

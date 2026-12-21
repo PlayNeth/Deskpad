@@ -1757,5 +1757,6 @@ Widget *canvas_new(UiWindow *uw)
 	cw->event = event;
 	cw->on_text = on_text;
 	cw->right_drag = 1;
+	cw->keep_ltr = 1;   /* (the picture, and its pixels' left and right, as they are, in a window laid out right to left) */
 	return cw;
 }

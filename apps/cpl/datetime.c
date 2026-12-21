@@ -494,6 +494,7 @@ void datetime_applet_open(void)
 	on(ui_add(uw, UI_GROUP, px + gw + 8, py, pw - gw - 8, 200, _("Time")), P_DATE);
 	clock_w = on(ui_add(uw, UI_CUSTOM, px + gw + 18, py + 20, pw - gw - 28, 140, ""), P_DATE);
 	clock_w->draw = draw_clock;
+	clock_w->keep_ltr = 1;   /* (its hands go round clockwise, in a window laid out right to left too) */
 	time_e = on(ui_add(uw, UI_EDIT, px + gw + 28, py + 168, pw - gw - 48, 21, ""), P_DATE);
 	time_e->on_change = time_edited;
 	date_note = on(ui_add(uw, UI_LABEL, px, py + 208, pw, 30, ""), P_DATE);

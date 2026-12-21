@@ -100,7 +100,7 @@ void draw_drag_overlay(UiWindow *uw, Surface *s)
 	int ix = ox + (DRAG_CELL_W - DRAG_ICON) / 2, iy = oy + 2;
 	Picture p = icons_lookup(dghost.icon, DRAG_ICON);
 	if (p && dghost.alpha_pic) {
-		dcomposite(PictOpOver, p, dghost.alpha_pic, s->pic, 0, 0, 0, 0, ix, iy, DRAG_ICON, DRAG_ICON);
+		draw_composite_upright(s, p, dghost.alpha_pic, ix, iy, DRAG_ICON, DRAG_ICON);
 	} else {
 		Surface tmp = {0};
 		surface_ensure(&tmp, DRAG_ICON, DRAG_ICON);

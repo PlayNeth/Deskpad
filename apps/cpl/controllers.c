@@ -118,7 +118,9 @@ static void draw_axes(Widget *wd, Surface *s)
 	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
 	if (js_fd < 0) {
 		BFont *f = ui_font(0);
-		font_draw(f, s, wd->x, wd->y + font_ascent(f), C_TEXT, _("The controller isn't connected."), -1);
+		const char *t = _("The controller isn't connected.");
+		int tx = wd->win->buf.mirror ? wd->x + wd->w - font_width(f, t, -1) : wd->x;   /* (where a label would be) */
+		font_draw(f, s, tx, wd->y + font_ascent(f), C_TEXT, t, -1);
 		return;
 	}
 	int side = 90;
@@ -261,6 +263,8 @@ static void open_props(Widget *wd)
 	ui_on_page(ui_add(w, UI_GROUP, px, py + 30, pw, 140, _("Axes")), props->tabs, 0);
 	axes_w = ui_add(w, UI_CUSTOM, px + 12, py + 50, pw - 24, 112, "");
 	axes_w->draw = draw_axes;
+	axes_w->keep_ltr = 1;   /* (the sticks where they are on the controller, moving the way they're pushed, in a window
+	                           laid out right to left too) */
 	ui_on_page(axes_w, props->tabs, 0);
 	ui_on_page(ui_add(w, UI_GROUP, px, py + 178, pw, ph - 178, _("Buttons")), props->tabs, 0);
 	buttons_w = ui_add(w, UI_CUSTOM, px + 12, py + 198, pw - 24, ph - 206, "");

@@ -24,6 +24,9 @@ Picture draw_scratch(int w, int h);
 /* a picture (a photo, a preview) already drawn into a mirrored surface, at x, y, w x h (its own units): flipped in place,
    so it's seen the right way round (nothing, unmirrored) */
 void draw_upright(Surface *s, int x, int y, int w, int h);
+/* src over s at x, y, w x h (its own units), through mask (None: none), as dcomposite does, but kept the right way round in
+   a mirrored surface, as icons_draw keeps an icon (a translucent icon, an icon's shape tinted) */
+void draw_composite_upright(Surface *s, Picture src, Picture mask, int x, int y, int w, int h);
 
 /* the classic palette (Windows Standard scheme; High Contrast Black when Accessibility Options says so) */
 extern RGB C_FACE, C_HILIGHT, C_LIGHT, C_SHADOW, C_DKSHADOW, C_TEXT, C_WINDOW, C_DESKTOP,

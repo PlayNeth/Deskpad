@@ -352,7 +352,18 @@ static void draw_background(Surface *s)
 		fill(s->pm, 0, 0, scr_w, scr_h, desk);
 		return;
 	}
-	XCopyArea(dpy, bg_pm, s->pm, draw_gc(), 0, 0, (unsigned)scr_w, (unsigned)scr_h, 0, 0);
+	if (s->mirror) {   /* (laid out right to left: flipped in, so the picture's on the screen as it is) */
+		static Picture pic;
+		static Pixmap pic_of;
+		if (pic_of != bg_pm) {
+			if (pic)
+				XRenderFreePicture(dpy, pic);
+			pic = XRenderCreatePicture(dpy, bg_pm, XRenderFindVisualFormat(dpy, DefaultVisual(dpy, DefaultScreen(dpy))), 0, NULL);
+			pic_of = bg_pm;
+		}
+		draw_flipped(s, pic, 0, 0, scr_w, scr_h);
+	} else
+		XCopyArea(dpy, bg_pm, s->pm, draw_gc(), 0, 0, (unsigned)scr_w, (unsigned)scr_h, 0, 0);
 }
 
 static void draw_locked(Surface *s)
@@ -370,6 +381,8 @@ static void draw_locked(Surface *s)
 	const char *lines[12];
 	int w = DW, n = wrap(f, text, w - 70, buf, sizeof buf, lines, 12), lh = font_height(f);
 	int h = 34 + (n * lh > 32 ? n * lh : 32) + 22, x = mon_x + (mon_w - w) / 2, y = mon_y + (mon_h - h) / 2;
+	if (s->mirror)   /* (laid out right to left: the main monitor's middle, from the screen's right) */
+		x = scr_w - mon_x - mon_w + (mon_w - w) / 2;
 	frame(s, x, y, w, h, _("Computer Locked"));
 	padlock(s->pm, x + 14, y + 34);
 	for (int i = 0; i < n; i++)
@@ -379,7 +392,15 @@ static void draw_locked(Surface *s)
 static void draw_canvas(Widget *wd, Surface *s)
 {
 	(void)wd;
-	if (mode == M_SAVER)
+	if (mode == M_SAVER && s->mirror) {   /* (laid out right to left: the saver drawn as it is, then flipped in) */
+		static Surface plain;
+		surface_ensure(&plain, scr_w, scr_h);
+		plain.mirror = 0;
+		draw_scratch_begin();
+		saver_frame(&plain);
+		draw_scratch_end();
+		draw_flipped(s, plain.pic, 0, 0, scr_w, scr_h);
+	} else if (mode == M_SAVER)
 		saver_frame(s);
 	else
 		draw_locked(s);

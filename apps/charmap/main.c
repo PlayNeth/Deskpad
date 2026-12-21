@@ -598,6 +598,7 @@ int main(int argc, char **argv)
 	grid->draw = draw_grid;
 	grid->event = grid_event;
 	grid->on_text = grid_key;
+	grid->keep_ltr = 1;   /* (the characters in their code's order, left to right, as Windows' Character Map keeps them) */
 	int y = 44 + GRID_H + 12;
 	ui_add(win, UI_LABEL, 12, y + 4, 120, 16, _("Characters to copy:"));
 	copy_e = ui_add(win, UI_EDIT, 134, y, W - 134 - 12 - 80 - 6 - 80 - 6, 21, "");

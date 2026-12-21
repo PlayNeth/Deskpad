@@ -556,6 +556,7 @@ static void draw_prev(Widget *w, Surface *s)
 			XPutImage(ui_display(), s->pm, draw_gc(), im, 0, 0, ax + (aw - pw) / 2, ay + (ah - ph) / 2, (unsigned)pw, (unsigned)ph);
 			im->data = NULL;
 			XDestroyImage(im);
+			draw_upright(s, ax + (aw - pw) / 2, ay + (ah - ph) / 2, pw, ph);   /* (the frame the right way round) */
 		}
 	}
 	/* (the details under it, as Vegas's) */
@@ -1146,6 +1147,8 @@ static int hook(XEvent *e)
 		if (e->type == ButtonRelease) {
 			XUngrabPointer(ui_display(), CurrentTime);
 			int x = e->xbutton.x, y = e->xbutton.y, m = dragging_media;
+			if (win->buf.mirror)   /* (the timeline keeps its left to right in a window laid out right to left) */
+				x = 2 * tlw->x + tlw->w - 1 - x;
 			dragging_media = -1;
 			if (x >= tlw->x + 250 && x < tlw->x + tlw->w && y >= tlw->y + 32 && y < tlw->y + tlw->h - 16 && m < P.nmedia)
 				timeline_drop_media(P.media[m], x, y);

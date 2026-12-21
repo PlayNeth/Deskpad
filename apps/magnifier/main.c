@@ -252,6 +252,7 @@ int main(void)
 	follow_c->on_change = follow_changed;
 	view = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	view->draw = draw_view;
+	view->keep_ltr = 1;   /* (the screen as it is, only bigger, in a window laid out right to left) */
 	layout(win);
 	XMoveWindow(dpy, win->xwin, (sw - win->w) / 2, 0);
 	ui_show(win);

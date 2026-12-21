@@ -190,6 +190,8 @@ void graph_draw(Surface *s, int x, int y, int w, int h, const Hist *a, const His
 		else
 			dpoly(pm, draw_gc(), pts, hs->n, 0);
 	}
+	draw_upright(s, ix, iy, iw, ih);   /* (time runs left to right, the newest at the right, in a window laid out
+	                                      right to left too) */
 }
 
 static int text_w(const char *t)

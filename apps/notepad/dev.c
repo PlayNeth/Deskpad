@@ -676,6 +676,7 @@ static void out_init(Dev *dv, Out *o, Widget *tabs, int page)
 	o->w->draw = draw_out;
 	o->w->event = out_event;
 	o->w->on_text = out_key;
+	o->w->keep_ltr = 1;   /* (a compiler's or a program's output, as a terminal shows it) */
 	o->sel = -1;
 	o->bar.owner = o->w;
 	ui_on_page(o->w, tabs, page);
@@ -2180,13 +2181,15 @@ static Window split_win(UiWindow *uw, unsigned shape)
 	return XCreateWindow(dpy, uw->xwin, 0, 0, 1, 1, 0, 0, InputOnly, CopyFromParent, CWCursor | CWEventMask, &a);
 }
 
-static void split_place(Window win, int on, int x, int y, int w, int h)
+static void split_place(UiWindow *uw, Window win, int on, int x, int y, int w, int h)
 {
 	Display *dpy = ui_display();
 	if (!on || w <= 0 || h <= 0) {
 		XUnmapWindow(dpy, win);
 		return;
 	}
+	if (uw->buf.mirror)   /* (a window laid out right to left: where the divider's drawn, from the other side) */
+		x = uw->w - x - w;
 	XMoveResizeWindow(dpy, win, dpx(x), dpx(y), (unsigned)dpw(x, w), (unsigned)dpw(y, h));
 	XMapRaised(dpy, win);
 }
@@ -2205,7 +2208,10 @@ int dev_event(XEvent *e)
 		if (e->type == ButtonPress && e->xbutton.button == Button1) {
 			dv->drag = vert ? 1 : 2, dv->drag_from = pos, dv->drag_size = vert ? dc.side_w : dc.pane_h;
 		} else if (e->type == MotionNotify && dv->drag) {
-			int sz = dv->drag_size + (vert ? pos - dv->drag_from : dv->drag_from - pos);
+			int moved = vert ? pos - dv->drag_from : dv->drag_from - pos;
+			if (vert && dv->uw->buf.mirror)   /* (the side on the right: dragged left, it widens) */
+				moved = -moved;
+			int sz = dv->drag_size + moved;
 			int lim = vert ? dv->uw->w - 200 : dv->uw->h - 160;
 			sz = sz < (vert ? 120 : 80) ? (vert ? 120 : 80) : sz > lim ? lim : sz;
 			if (vert)
@@ -2234,8 +2240,8 @@ void dev_layout(Dev *dv, int x, int y, int w, int h, int *ex, int *ey, int *ew, 
 	dv->bottom->hidden = !on || !dc.pane;
 	if (!on) {
 		dv->lang_c->hidden = dv->enc_c->hidden = dv->eol_c->hidden = 1;
-		split_place(dv->split_v, 0, 0, 0, 0, 0);
-		split_place(dv->split_h, 0, 0, 0, 0, 0);
+		split_place(dv->uw, dv->split_v, 0, 0, 0, 0, 0);
+		split_place(dv->uw, dv->split_h, 0, 0, 0, 0, 0);
 		*ex = x, *ey = y, *ew = w, *eh = h;
 		return;
 	}
@@ -2258,7 +2264,7 @@ void dev_layout(Dev *dv, int x, int y, int w, int h, int *ex, int *ey, int *ew, 
 		dv->tree.w->x = px, dv->tree.w->y = py + HEAD_H + 2, dv->tree.w->w = pw, dv->tree.w->h = ph - HEAD_H - 2;
 		dv->syms.w->x = px, dv->syms.w->y = py, dv->syms.w->w = pw, dv->syms.w->h = ph;
 	}
-	split_place(dv->split_v, dc.side, x + side_w, top, SPLIT, ed_bottom - top);
+	split_place(dv->uw, dv->split_v, dc.side, x + side_w, top, SPLIT, ed_bottom - top);
 	if (dc.pane) {
 		Widget *b = dv->bottom;
 		b->x = x + 2, b->y = pane_y, b->w = w - 4, b->h = pane_h - 2;
@@ -2275,7 +2281,7 @@ void dev_layout(Dev *dv, int x, int y, int w, int h, int *ex, int *ey, int *ew, 
 		dv->tool_w->hidden = dv->tool_w->w < 40;
 	} else
 		dv->tool_w->hidden = 1;
-	split_place(dv->split_h, dc.pane, x, pane_y - SPLIT, w, SPLIT);
+	split_place(dv->uw, dv->split_h, dc.pane, x, pane_y - SPLIT, w, SPLIT);
 	*ex = x + side_w + (dc.side ? SPLIT : 2), *ey = top;
 	*ew = x + w - 2 - *ex, *eh = ed_bottom - top;
 }

@@ -851,6 +851,7 @@ int main(void)
 	config_free(c);
 	view = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	view->draw = view_draw;
+	view->keep_ltr = 1;   /* (what the camera sees, the right way round, in a window laid out right to left) */
 	photo_b = ui_add(win, UI_BUTTON, PAD, 0, 110, 23, _("Take Picture"));
 	photo_b->on_change = take_picture;
 	photo_b->is_default = 1;

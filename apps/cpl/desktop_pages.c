@@ -354,7 +354,10 @@ static void draw_bg_preview(Widget *wd, Surface *s)
 	}
 	XRenderPictFormat *fmt = XRenderFindVisualFormat(dpy, DefaultVisual(dpy, DefaultScreen(dpy)));
 	Picture src = XRenderCreatePicture(dpy, preview_pm, fmt, 0, NULL);
-	XRenderComposite(dpy, PictOpSrc, src, None, s->pic, 0, 0, 0, 0, dpx(sx), dpx(sy), (unsigned)pw, (unsigned)ph);
+	if (s->mirror)   /* (a window laid out right to left: the desktop the right way round, as it will be) */
+		draw_flipped(s, src, dpx(sx), dpx(sy), pw, ph);
+	else
+		XRenderComposite(dpy, PictOpSrc, src, None, s->pic, 0, 0, 0, 0, dpx(sx), dpx(sy), (unsigned)pw, (unsigned)ph);
 	XRenderFreePicture(dpy, src);
 }
 
@@ -683,7 +686,10 @@ static void draw_ss_preview(Widget *wd, Surface *s)
 	if (!preview_win) {
 		Display *dpy = ui_display();
 		XSetWindowAttributes a = {.background_pixel = BlackPixel(dpy, DefaultScreen(dpy))};
-		preview_win = XCreateWindow(dpy, wd->win->xwin, dpx(sx), dpx(sy), (unsigned)dpw(sx, sw), (unsigned)dpw(sy, sh), 0,
+		int px = dpx(sx);   /* (a window laid out right to left: as far from its right) */
+		if (wd->win->buf.mirror)
+			px = dpx(wd->win->w) - px - dpw(sx, sw);
+		preview_win = XCreateWindow(dpy, wd->win->xwin, px, dpx(sy), (unsigned)dpw(sx, sw), (unsigned)dpw(sy, sh), 0,
 		                            CopyFromParent,
 		                            InputOutput, CopyFromParent, CWBackPixel, &a);
 	}

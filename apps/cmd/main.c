@@ -1147,6 +1147,7 @@ int main(int argc, char **argv)
 	view->draw = draw;
 	view->event = event;
 	view->on_text = on_text;
+	view->keep_ltr = 1;   /* (a terminal's columns, left to right, in a window laid out right to left) */
 	bar.owner = view;
 	win->focus = view;
 	win->on_resize = resized;

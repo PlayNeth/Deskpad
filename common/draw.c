@@ -315,6 +315,22 @@ void draw_upright(Surface *s, int x, int y, int w, int h)
 	draw_flipped(s, tmp.pic, px, py, pw, ph);
 }
 
+void draw_composite_upright(Surface *s, Picture src, Picture mask, int x, int y, int w, int h)
+{
+	if (w <= 0 || h <= 0)
+		return;
+	if (!s->mirror) {
+		dcomposite(PictOpOver, src, mask, s->pic, 0, 0, 0, 0, x, y, w, h);
+		return;
+	}
+	int pw = dpw(x, w), ph = dpw(y, h);   /* (put together the right way round first, then laid on flipped) */
+	Picture t = draw_scratch(pw, ph);
+	if (!t)
+		return;
+	XRenderComposite(dpy, PictOpOver, src, mask, t, 0, 0, 0, 0, 0, 0, (unsigned)pw, (unsigned)ph);
+	draw_flipped(s, t, dpX(x), dpY(y), pw, ph);
+}
+
 Picture draw_scratch(int w, int h)
 {
 	static Pixmap pm;

@@ -298,6 +298,7 @@ void event_fx_dialog(UiWindow *owner, int id, int which)
 	dlg->on_destroy = gone;
 	pv = ui_add(dlg, UI_CUSTOM, 12, 12, PV_W, PV_H, "");
 	pv->draw = draw_pv, pv->event = pv_event;
+	pv->keep_ltr = 1;   /* (the picture, and where on it the box is, as they are in a window laid out right to left) */
 	int y = PV_H + 24;
 	if (kind == 0) {
 		w_end = ui_add(dlg, UI_CHECK, 12, y, PV_W, 16, _("Move to another part by the event's end"));

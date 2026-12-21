@@ -845,14 +845,17 @@ static void strip_draw(Widget *w, Surface *s)
 			font_draw(f, s, tx, y + 3 + font_ascent(f), C_TEXT, letter[i], 1);
 			if (i == T_UNDER)
 				line(s->pm, tx, y + 5 + font_ascent(f), tx + tw - 1, y + 5 + font_ascent(f), C_TEXT);
-		} else if (i == T_BULLET) {
+		} else if (i == T_BULLET) {   /* (a window laid out right to left: drawn the other way round, as the page
+			                                 keeps its left to right) */
+			int m = s->mirror;
 			for (int r = 0; r < 3; r++) {
-				fill(s->pm, x + 5, y + 6 + r * 4, 2, 2, C_TEXT);
-				line(s->pm, x + 9, y + 7 + r * 4, x + 17, y + 7 + r * 4, C_TEXT);
+				fill(s->pm, x + (m ? 16 : 5), y + 6 + r * 4, 2, 2, C_TEXT);
+				line(s->pm, x + (m ? 5 : 9), y + 7 + r * 4, x + (m ? 13 : 17), y + 7 + r * 4, C_TEXT);
 			}
-		} else   /* (lines of unequal length, to the side they're set) */
+		} else   /* (lines of unequal length, to the side they're set: the page's side, mirrored or not) */
 			for (int r = 0; r < 5; r++) {
-				int len = r & 1 ? 8 : 13, lx = i == T_LEFT ? x + 5 : i == T_RIGHT ? x + 18 - len : x + 5 + (13 - len) / 2;
+				int side = s->mirror ? (i == T_LEFT ? T_RIGHT : i == T_RIGHT ? T_LEFT : i) : i;
+				int len = r & 1 ? 8 : 13, lx = side == T_LEFT ? x + 5 : side == T_RIGHT ? x + 18 - len : x + 5 + (13 - len) / 2;
 				line(s->pm, lx, y + 5 + r * 3, lx + len - 1, y + 5 + r * 3, C_TEXT);
 			}
 	}
@@ -1272,6 +1275,7 @@ int main(int argc, char **argv)
 	view->draw = draw;
 	view->event = event;
 	view->on_text = on_text;
+	view->keep_ltr = 1;   /* (the page and its ruler as they print, in a window laid out right to left) */
 	bar.owner = view;
 	status = ui_add(win, UI_LABEL, 0, 0, 10, 10, "");
 	layout(win);

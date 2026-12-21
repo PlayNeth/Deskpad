@@ -249,7 +249,18 @@ static void draw_background(Surface *s)
 		if (mons)
 			XRRFreeMonitors(mons);
 	}
-	XCopyArea(dpy, bg_pm, s->pm, draw_gc(), 0, 0, (unsigned)scr_w, (unsigned)scr_h, 0, 0);
+	if (s->mirror) {   /* (laid out right to left: flipped in, so the picture's on the screen as it is) */
+		static Picture pic;
+		static Pixmap pic_of;
+		if (pic_of != bg_pm) {
+			if (pic)
+				XRenderFreePicture(dpy, pic);
+			pic = XRenderCreatePicture(dpy, bg_pm, XRenderFindVisualFormat(dpy, DefaultVisual(dpy, DefaultScreen(dpy))), 0, NULL);
+			pic_of = bg_pm;
+		}
+		draw_flipped(s, pic, 0, 0, scr_w, scr_h);
+	} else
+		XCopyArea(dpy, bg_pm, s->pm, draw_gc(), 0, 0, (unsigned)scr_w, (unsigned)scr_h, 0, 0);
 }
 
 static int fields_shown(void)   /* (the chosen one is asked something: not the guest, who needs no password) */
@@ -311,9 +322,10 @@ static void draw_list(Surface *s)
 			fade(s, list_x, ry, list_w - barw, rh);
 		fill(pm, bx, by, box, box, C_FACE);
 		bevel(pm, bx, by, box, box, BEVEL_SUNKEN);
-		if (rows[i].has_face)
+		if (rows[i].has_face) {
 			XCopyArea(dpy, rows[i].face[big], pm, draw_gc(), 0, 0, (unsigned)(box - 6), (unsigned)(box - 6), bx + 3, by + 3);
-		else
+			draw_upright(s, bx + 3, by + 3, box - 6, box - 6);   /* (the picture the right way round) */
+		} else
 			draw_nobody(pm, bx + (box - 32) / 2, by + (box - 32) / 2);
 		if (!big) {
 			font_draw_fit(f_big, s, tx, by + box / 2 - font_height(f_big) / 2 + font_ascent(f_big), list_w - barw - (tx - list_x),
@@ -981,6 +993,8 @@ static void measure(void)
 			mx = mons[i].x, my = mons[i].y, mw = mons[i].width, mh = mons[i].height;
 	if (mons)
 		XRRFreeMonitors(mons);
+	if (ui_right_to_left())   /* (the screen laid out right to left: the main monitor's place from its right) */
+		mx = scr_w - mx - mw;
 }
 
 static int hook(XEvent *e)

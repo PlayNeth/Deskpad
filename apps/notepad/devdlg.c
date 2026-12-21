@@ -595,6 +595,7 @@ void templates_dialog(UiWindow *owner, const char *folder)
 	ui_add(tp_win, UI_LABEL, 294, 10, 200, 16, _("Preview:"));
 	tp_preview = ui_add(tp_win, UI_CUSTOM, 294, 28, W - 306, 230, "");
 	tp_preview->draw = draw_preview;
+	tp_preview->keep_ltr = 1;   /* (code, as the page will show it) */
 	int y = 270;
 	ui_add(tp_win, UI_LABEL, 12, y + 3, 110, 16, _("File name:"));
 	tp_name = ui_add(tp_win, UI_EDIT, 126, y, 220, 21, "");

@@ -694,8 +694,10 @@ static void make_window(void)
 	tw->on_key = on_key;
 	pic = ui_add(tw, UI_CUSTOM, 0, 0, 10, 10, "");
 	pic->draw = draw_pic;
+	pic->keep_ltr = 1;   /* (the frame, or a sound's wave, as it runs: left to right in a window laid out right to left) */
 	strip = ui_add(tw, UI_CUSTOM, 0, 0, 10, 10, "");
 	strip->draw = draw_strip, strip->event = strip_event;
+	strip->keep_ltr = 1;   /* (its time too) */
 	info = ui_add(tw, UI_CUSTOM, 0, 0, 10, INFO_H, "");
 	info->draw = draw_info;
 	b_play = ui_add(tw, UI_BUTTON, 0, 0, 75, BTN_H, _("Play"));

@@ -298,10 +298,16 @@ static void show_now(void)
 	if (!video || video->hidden || video->w <= 0 || video->h <= 0)
 		return;
 	compose();
-	XCopyArea(dpy, stage.pm, win->xwin, plain_gc(), 0, 0, (unsigned)video->w, (unsigned)video->h, video->x, video->y);
+	/* (a window laid out right to left: the picture goes the same distance from its right, as it is, and into the
+	   window's copy flipped, as everything there is until it's shown) */
+	int sx = win->buf.mirror ? win->w - video->x - video->w : video->x;
+	XCopyArea(dpy, stage.pm, win->xwin, plain_gc(), 0, 0, (unsigned)video->w, (unsigned)video->h, sx, video->y);
 	/* (and into the window's own copy: what goes back up when a menu closes over it, not a frame from long ago) */
-	XCopyArea(dpy, stage.pm, win->buf.pm, plain_gc(), 0, 0, (unsigned)video->w, (unsigned)video->h, video->x, video->y);
-	ui_drawn_under_menus(win, stage.pm, 0, 0, video->w, video->h, video->x, video->y);
+	if (win->buf.mirror)
+		draw_flipped(&win->buf, stage.pic, video->x, video->y, video->w, video->h);
+	else
+		XCopyArea(dpy, stage.pm, win->buf.pm, plain_gc(), 0, 0, (unsigned)video->w, (unsigned)video->h, video->x, video->y);
+	ui_drawn_under_menus(win, stage.pm, 0, 0, video->w, video->h, sx, video->y);
 	XFlush(dpy);
 }
 
@@ -1546,6 +1552,7 @@ int player_main(int argc, char **argv)
 	video = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	video->draw = draw_video;
 	video->event = video_event;
+	video->keep_ltr = 1;   /* (the film, its subtitles and the visualizations as they are, in a window laid out right to left) */
 	seekbar = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	seekbar->draw = draw_seek;
 	seekbar->event = seek_event;

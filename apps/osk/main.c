@@ -333,6 +333,7 @@ int main(void)
 	board = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	board->draw = draw_board;
 	board->event = board_event;
+	board->keep_ltr = 1;   /* (a keyboard's keys where they are on the keyboard, in a window laid out right to left) */
 	layout_win(win);
 	ui_event_hook(hook);
 	XMoveWindow(dpy, win->xwin, dpx((sw - win->w) / 2), dpx(sh - win->h - 60));

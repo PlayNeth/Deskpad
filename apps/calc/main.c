@@ -109,16 +109,23 @@ static void button_rect(int view, const Spec *s, int *x, int *y, int *w, int *h)
 		return;
 	}
 	*w = BW;
+	int col = s->col;
+	if (ui_right_to_left()) {   /* (laid out right to left, the digits still read 7 8 9, as a keypad's do: their
+	                               columns put the other way round, which the window's mirroring undoes) */
+		int a = view ? 5 : 1, b = view ? (s->row == 4 ? 10 : 7) : 3;
+		if (col >= a && col <= b)
+			col = a + b - col;
+	}
 	if (!view) {
-		*x = 10 + s->col * PITCH_X + (s->col ? 7 : 0);   /* (the memory's column apart) */
+		*x = 10 + col * PITCH_X + (col ? 7 : 0);   /* (the memory's column apart) */
 		*y = MENU_H + 72 + s->row * PITCH_Y;
 		return;
 	}
 	/* Scientific: statistics | functions | memory | digits and operators, with gaps between */
-	int gap = s->col >= 1 ? 8 : 0;
-	gap += s->col >= 4 ? 8 : 0;
-	gap += s->col >= 5 ? 8 : 0;
-	*x = 7 + s->col * PITCH_X + gap;
+	int gap = col >= 1 ? 8 : 0;
+	gap += col >= 4 ? 8 : 0;
+	gap += col >= 5 ? 8 : 0;
+	*x = 7 + col * PITCH_X + gap;
 	*y = MENU_H + 108 + s->row * PITCH_Y;
 }
 
@@ -768,6 +775,7 @@ int main(void)
 	menubar->on_change = menubar_clicked;
 	display = ui_add(win, UI_CUSTOM, 6, MENU_H + 6, STD_W - 12, 23, "");
 	display->draw = draw_readout;
+	display->keep_ltr = 1;   /* (the number at the right, as a calculator's is, in a window laid out right to left too) */
 	mem_box = ui_add(win, UI_CUSTOM, 12, MENU_H + 36, 27, 26, "");
 	mem_box->draw = draw_box;
 	paren_box = ui_add(win, UI_CUSTOM, 158, MENU_H + 72, 34, 26, "");

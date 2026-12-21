@@ -222,7 +222,9 @@ static void big_dialog(const char *title, int glyph, const char *question, const
 		return;
 	dlg->on_destroy = dlg_gone;
 	glyph_set_window_icon(dlg, glyph);
-	ui_add(dlg, UI_CUSTOM, 0, 0, W, BANNER_H, "")->draw = draw_banner;
+	Widget *banner = ui_add(dlg, UI_CUSTOM, 0, 0, W, BANNER_H, "");
+	banner->draw = draw_banner;
+	banner->keep_ltr = 1;   /* (Deskpad's mark and name, as they always are: a picture, not the dialog's layout) */
 	ui_add(dlg, UI_LABEL, 18, BANNER_H + 14, W - 36, 16, question);
 	int gap = 14, row = nbigs * BIG_W + (nbigs - 1) * gap, x = (W - row) / 2, y = BANNER_H + 38;
 	for (int i = 0; i < nbigs; i++) {

@@ -510,6 +510,7 @@ void scan_page(void)
 	preview = ui_add(win, UI_CUSTOM, px, y, pw, 226, "");
 	preview->draw = preview_draw;
 	preview->event = preview_event;
+	preview->keep_ltr = 1;   /* (the glass, the picture on it and the part chosen, as the scanner has them) */
 	int bw = ui_text_w(_("Preview"), 0) + 24;
 	if (bw < 75)
 		bw = 75;

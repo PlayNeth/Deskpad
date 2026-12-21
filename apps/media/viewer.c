@@ -1162,6 +1162,7 @@ int viewer_main(int argc, char **argv)
 	view = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	view->draw = draw_view;
 	view->event = view_event;
+	view->keep_ltr = 1;   /* (the photo as it was taken, and dragged the way it's dragged, in a window laid out right to left) */
 	bar = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	bar->draw = draw_bar;
 	bar->event = bar_event;

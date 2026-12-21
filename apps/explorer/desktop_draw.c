@@ -69,7 +69,7 @@ static void draw_item(Surface *s, const Item *it, int dx, int dy, int ghost)
 	Picture p = icons_lookup(it->icon, ICON);
 	if (ghost) {   /* (being dragged: translucent icon + label where it would go) */
 		if (p && desk_ghost_alpha)
-			dcomposite(PictOpOver, p, desk_ghost_alpha, s->pic, 0, 0, 0, 0, ix, iy, ICON, ICON);
+			draw_composite_upright(s, p, desk_ghost_alpha, ix, iy, ICON, ICON);
 		else {
 			Surface tmp = {0};
 			surface_ensure(&tmp, ICON, ICON);
@@ -104,7 +104,7 @@ static void draw_item(Surface *s, const Item *it, int dx, int dy, int ghost)
 	if (p) {
 		icons_draw(s, p, ix, iy, ICON);
 		if (lit)   /* (selected or drop target: tinted with the selection's blue, as Windows did) */
-			dcomposite(PictOpOver, desk_tint, p, s->pic, 0, 0, 0, 0, ix, iy, ICON, ICON);
+			draw_composite_upright(s, desk_tint, p, ix, iy, ICON, ICON);
 	} else
 		file_glyph(it->glyph, s->pm, ix, iy, ICON);
 	if (it->shortcut)
@@ -139,6 +139,10 @@ static void draw_item(Surface *s, const Item *it, int dx, int dy, int ghost)
 	}
 }
 
+/* (the wallpaper as a picture, for a desktop laid out right to left: made again for each new one) */
+static Picture root_pic;
+static Pixmap root_pic_of;
+
 /* the wallpaper: the picture Deskpad hangs on the root (else the desktop's color) */
 void desk_read_rootpm(void)
 {
@@ -147,6 +151,7 @@ void desk_read_rootpm(void)
 	unsigned long n, after;
 	unsigned char *data = NULL;
 	desk_rootpm = None;
+	root_pic_of = None;
 	if (XGetWindowProperty(desk_dpy, desk_root, desk_a_rootpm, 0, 1, False, XA_PIXMAP, &type, &fmt, &n, &after,
 	                       &data) == Success &&
 	    data && fmt == 32 && n) {
@@ -164,7 +169,19 @@ void desk_read_rootpm(void)
 
 void desk_draw_canvas(Widget *wd, Surface *s)
 {
-	if (desk_rootpm)
+	if (desk_rootpm && s->mirror) {   /* (laid out right to left: flipped in, so it's on the screen as it is) */
+		if (root_pic_of != desk_rootpm) {
+			if (root_pic)
+				XRenderFreePicture(desk_dpy, root_pic);
+			root_pic = XRenderCreatePicture(desk_dpy, desk_rootpm,
+			                                XRenderFindVisualFormat(desk_dpy, DefaultVisual(desk_dpy, DefaultScreen(desk_dpy))), 0,
+			                                NULL);
+			root_pic_of = desk_rootpm;
+		}
+		int pw = dpw(wd->x, wd->w);
+		draw_flipped_part(s, root_pic, dpx(desk_win->w) - dpx(wd->x) - pw, dpx(wd->y), dpx(wd->x), dpx(wd->y), pw,
+		                  dpw(wd->y, wd->h));
+	} else if (desk_rootpm)
 		dcopy(desk_rootpm, s->pm, draw_gc(), wd->x, wd->y, wd->w, wd->h, wd->x, wd->y);
 	else
 		fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_DESKTOP);
