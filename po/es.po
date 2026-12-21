@@ -3476,7 +3476,7 @@ msgstr "Botón:"
 
 #: apps/cpl/padservice.c:558
 msgid "Around the way you face, however you hold it"
-msgstr "En torno a la dirección a la que mira, lo sostenga como lo sostenga"
+msgstr "Hacia donde mira, como sea que lo sostenga"
 
 #: apps/cpl/padservice.c:558
 msgid "Turning it flat (yaw)"
@@ -3664,7 +3664,7 @@ msgstr "USB (todos los gamepads):"
 
 #: apps/cpl/padservice.c:778
 msgid "The controller's own (250 Hz)"
-msgstr "La del propio mando (250 Hz)"
+msgstr "La del mando (250 Hz)"
 
 #: apps/cpl/padservice.c:791
 msgid "Set..."
@@ -3948,7 +3948,7 @@ msgstr "Cuando presione el botón de suspensión del equipo:"
 
 #: apps/cpl/power.c:641
 msgid "There's no login manager (logind or elogind) on this computer: only\nDeskpad hears the power button, and nothing hears the others."
-msgstr "No hay administrador de inicio de sesión (logind o elogind) en este equipo: solo\nDeskpad oye el botón de encendido y nada oye los demás."
+msgstr "No hay administrador de inicio de sesión (logind o elogind) en este equipo:\nsolo Deskpad oye el botón de encendido y nada oye los demás."
 
 #: apps/cpl/power.c:643
 msgid "Changing the buttons asks for an administrator's password\n(they're the system's settings, kept by logind)."
@@ -4788,7 +4788,7 @@ msgstr "Dar a los programas GTK una barra de título de Windows"
 
 #: apps/cpl/taskbar.c:635
 msgid "GTK programs leave out their own minimize, maximize\nand close buttons, and get Deskpad's title bar instead.\nTakes effect for programs started afterwards."
-msgstr "Los programas GTK omiten sus propios botones de minimizar, maximizar\ny cerrar, y usan en su lugar la barra de título de Deskpad.\nSurte efecto en los programas que se inicien después."
+msgstr "Los programas GTK omiten sus propios botones de minimizar,\nmaximizar y cerrar, y usan en su lugar la barra de título de Deskpad.\nSurte efecto en los programas que se inicien después."
 
 #: apps/cpl/taskbar.c:638
 msgid "Programs that keep their own title bar"

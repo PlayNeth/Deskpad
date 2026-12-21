@@ -3868,7 +3868,7 @@ msgstr "Modes de gestion de l'alimentation"
 
 #: apps/cpl/power.c:537
 msgid "(Not available: power-profiles-daemon isn't running)"
-msgstr "(Non disponible : power-profiles-daemon n'est pas en cours d'exécution)"
+msgstr "(Non disponible : power-profiles-daemon n'est pas lancé)"
 
 #: apps/cpl/power.c:544
 msgid "Turn off monitor:"
@@ -4788,7 +4788,7 @@ msgstr "Donner aux programmes GTK une barre de titre Windows"
 
 #: apps/cpl/taskbar.c:635
 msgid "GTK programs leave out their own minimize, maximize\nand close buttons, and get Deskpad's title bar instead.\nTakes effect for programs started afterwards."
-msgstr "Les programmes GTK n'affichent plus leurs propres boutons Réduire, Agrandir\net Fermer, et reçoivent la barre de titre de Deskpad à la place.\nS'applique aux programmes démarrés ensuite."
+msgstr "Les programmes GTK n'affichent plus leurs propres boutons Réduire,\nAgrandir et Fermer, et reçoivent la barre de titre de Deskpad à la place.\nS'applique aux programmes démarrés ensuite."
 
 #: apps/cpl/taskbar.c:638
 msgid "Programs that keep their own title bar"

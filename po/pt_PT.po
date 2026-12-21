@@ -1556,7 +1556,7 @@ msgstr "Ecrã de bloqueio:"
 
 #: apps/cpl/desktop_pages.c:886
 msgid "Same as the desktop"
-msgstr "Igual ao ambiente de trabalho"
+msgstr "Como o ambiente de trabalho"
 
 #: apps/cpl/desktop_pages.c:886
 msgid "Background colour only"
@@ -3476,7 +3476,7 @@ msgstr "Botão:"
 
 #: apps/cpl/padservice.c:558
 msgid "Around the way you face, however you hold it"
-msgstr "Em torno da direção para onde está virado, seja como for que o segure"
+msgstr "Para onde olha, seja como for que o segure"
 
 #: apps/cpl/padservice.c:558
 msgid "Turning it flat (yaw)"
@@ -4788,7 +4788,7 @@ msgstr "Dar aos programas GTK uma barra de título do Windows"
 
 #: apps/cpl/taskbar.c:635
 msgid "GTK programs leave out their own minimize, maximize\nand close buttons, and get Deskpad's title bar instead.\nTakes effect for programs started afterwards."
-msgstr "Os programas GTK deixam de mostrar os seus botões de minimizar, maximizar\ne fechar, e recebem a barra de título do Deskpad.\nTem efeito nos programas iniciados depois disso."
+msgstr "Os programas GTK deixam de mostrar os seus botões de minimizar,\nmaximizar e fechar, e recebem a barra de título do Deskpad.\nTem efeito nos programas iniciados depois disso."
 
 #: apps/cpl/taskbar.c:638
 msgid "Programs that keep their own title bar"

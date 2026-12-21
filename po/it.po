@@ -3476,7 +3476,7 @@ msgstr "Pulsante:"
 
 #: apps/cpl/padservice.c:558
 msgid "Around the way you face, however you hold it"
-msgstr "Intorno alla direzione in cui si guarda, comunque lo si tenga"
+msgstr "Intorno a dove si guarda, comunque lo si tenga"
 
 #: apps/cpl/padservice.c:558
 msgid "Turning it flat (yaw)"
@@ -15708,7 +15708,7 @@ msgstr "Microfono"
 
 #: apps/screenrec/main.c:139
 msgid "%d to %d: lower is better"
-msgstr "Da %d a %d: un valore più basso è migliore"
+msgstr "Da %d a %d: più basso è meglio"
 
 #: apps/screenrec/main.c:151
 msgid "CRF (constant quality)"

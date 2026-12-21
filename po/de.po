@@ -3948,7 +3948,7 @@ msgstr "Beim Drücken des Standbyschalters am Computer:"
 
 #: apps/cpl/power.c:641
 msgid "There's no login manager (logind or elogind) on this computer: only\nDeskpad hears the power button, and nothing hears the others."
-msgstr "Auf diesem Computer gibt es keinen Anmeldemanager (logind oder elogind): Nur\nDeskpad reagiert auf den Netzschalter, auf die anderen reagiert nichts."
+msgstr "Auf diesem Computer gibt es keinen Anmeldemanager (logind oder elogind):\nNur Deskpad reagiert auf den Netzschalter, auf die anderen reagiert nichts."
 
 #: apps/cpl/power.c:643
 msgid "Changing the buttons asks for an administrator's password\n(they're the system's settings, kept by logind)."

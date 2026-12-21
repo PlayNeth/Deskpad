@@ -3487,7 +3487,7 @@ msgstr "マウスの速度:"
 
 #: apps/cpl/padservice.c:562
 msgid "Full stick at:"
-msgstr "スティック最大となる角速度:"
+msgstr "スティック最大の速度:"
 
 #: apps/cpl/padservice.c:563
 msgid "Game's dead zone:"
@@ -3503,7 +3503,7 @@ msgstr "上下を反転する"
 
 #: apps/cpl/padservice.c:566
 msgid "Calibrate while it lies still"
-msgstr "静止しているときにキャリブレーションする"
+msgstr "静止中にキャリブレーションする"
 
 #: apps/cpl/padservice.c:567
 msgid "Calibrate Now"
@@ -3651,7 +3651,7 @@ msgstr "Bluetooth (DualShock 4):"
 
 #: apps/cpl/padservice.c:772
 msgid "USB (every gamepad):"
-msgstr "USB (すべてのゲームパッド):"
+msgstr "USB (全ゲームパッド):"
 
 #: apps/cpl/padservice.c:778
 msgid "The controller's own (250 Hz)"
@@ -3939,7 +3939,7 @@ msgstr "コンピュータのスリープ ボタンを押したとき:"
 
 #: apps/cpl/power.c:641
 msgid "There's no login manager (logind or elogind) on this computer: only\nDeskpad hears the power button, and nothing hears the others."
-msgstr "このコンピュータにはログイン マネージャ (logind または elogind) がありません: 電源ボタンは\nDeskpad だけが認識し、ほかのボタンは何も認識しません。"
+msgstr "ログイン マネージャ (logind または elogind) がありません:\n電源ボタンは Deskpad だけが認識し、ほかのボタンは何も認識しません。"
 
 #: apps/cpl/power.c:643
 msgid "Changing the buttons asks for an administrator's password\n(they're the system's settings, kept by logind)."

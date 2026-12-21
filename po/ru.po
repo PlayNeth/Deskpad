@@ -3485,7 +3485,7 @@ msgstr "Кнопка:"
 
 #: apps/cpl/padservice.c:558
 msgid "Around the way you face, however you hold it"
-msgstr "Вокруг направления взгляда, как бы его ни держать"
+msgstr "Вокруг направления взгляда, как ни держи"
 
 #: apps/cpl/padservice.c:558
 msgid "Turning it flat (yaw)"
@@ -3505,7 +3505,7 @@ msgstr "Скорость мыши:"
 
 #: apps/cpl/padservice.c:562
 msgid "Full stick at:"
-msgstr "Полное отклонение стика при:"
+msgstr "Стик до упора при:"
 
 #: apps/cpl/padservice.c:563
 msgid "Game's dead zone:"
@@ -3673,7 +3673,7 @@ msgstr "USB (все геймпады):"
 
 #: apps/cpl/padservice.c:778
 msgid "The controller's own (250 Hz)"
-msgstr "Значение контроллера (250 Гц)"
+msgstr "Как у контроллера (250 Гц)"
 
 #: apps/cpl/padservice.c:791
 msgid "Set..."
@@ -4799,7 +4799,7 @@ msgstr "Заголовок окна в стиле Windows для програм�
 
 #: apps/cpl/taskbar.c:635
 msgid "GTK programs leave out their own minimize, maximize\nand close buttons, and get Deskpad's title bar instead.\nTakes effect for programs started afterwards."
-msgstr "Программы GTK не выводят свои кнопки свертывания, развертывания\nи закрытия, а используют заголовок Deskpad.\nДействует для программ, запущенных после изменения."
+msgstr "Программы GTK не выводят свои кнопки свертывания,\nразвертывания и закрытия, а используют заголовок Deskpad.\nДействует для программ, запущенных после изменения."
 
 #: apps/cpl/taskbar.c:638
 msgid "Programs that keep their own title bar"

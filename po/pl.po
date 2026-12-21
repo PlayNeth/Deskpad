@@ -3485,7 +3485,7 @@ msgstr "Przycisk:"
 
 #: apps/cpl/padservice.c:558
 msgid "Around the way you face, however you hold it"
-msgstr "Wokół kierunku patrzenia, niezależnie od trzymania"
+msgstr "Wokół kierunku patrzenia, jakkolwiek trzymany"
 
 #: apps/cpl/padservice.c:558
 msgid "Turning it flat (yaw)"
