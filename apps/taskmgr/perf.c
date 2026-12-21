@@ -309,9 +309,7 @@ static void draw_cpu(Surface *s, int x, int y, int w, int gh, int by, int bw)
 {
 	const Cpu *c = &st.cpu;
 	int ncpu = c->n ? c->n : 1;
-	if (gh <= 0)   /* (no room for graphs: the boxes only) */
-		;
-	else if (cpu_per_core && c->n > 1) {   /* one small graph a processor, in a grid */
+	if (gh > 0 && cpu_per_core && c->n > 1) {   /* one small graph a processor, in a grid (no room: the boxes only) */
 		int cols = (int)ceil(sqrt(ncpu * (double)(w > 0 ? w : 1) / (gh > 0 ? gh : 1)));
 		if (cols < 1)
 			cols = 1;
@@ -322,7 +320,7 @@ static void draw_cpu(Surface *s, int x, int y, int w, int gh, int by, int bw)
 		text(s, x + w - text_w("100%"), y, C_TEXT, "100%");
 		for (int i = 0; i < ncpu; i++)
 			graph_draw(s, x + (i % cols) * cw, y + 16 + (i / cols) * ch, cw - 4, ch - 4, &c->core_h[i], NULL, 100, 1);
-	} else
+	} else if (gh > 0)
 		labelled_graph(s, x, y, w, gh, _("% Utilization"), "100%", &c->total_h, NULL, 100);
 	if (by < 0)
 		return;

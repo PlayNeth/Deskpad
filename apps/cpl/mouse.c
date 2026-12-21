@@ -378,16 +378,15 @@ static void pointers_page(const Config *c, int px, int py, int pw, int ph)
 	ncursors = themes_scan(THEME_CURSORS, cursor_themes, MAX_THEMES);
 	int scw = ui_text_w(_("Scheme:"), 0) + 4, zw = 66;   /* (the size's box as wide as its choices) */
 	scw = scw < 60 ? 60 : scw;
-	const char *const zs[] = {_("Normal"), _("Large"), _("Extra large"), _("Huge")};
+	const char *const sizes[] = {_("Normal"), _("Large"), _("Extra large"), _("Huge")};
 	for (int i = 0; i < 4; i++)
-		zw = ui_text_w(zs[i], 0) + 24 > zw ? ui_text_w(zs[i], 0) + 24 : zw;
+		zw = ui_text_w(sizes[i], 0) + 24 > zw ? ui_text_w(sizes[i], 0) + 24 : zw;
 	on(ui_add(uw, UI_LABEL, px, py + 4, scw, 16, _("Scheme:")), P_POINTERS);
 	theme_combo = on(ui_add(uw, UI_COMBO, px + scw + 4, py, pw - scw - 4 - zw - 2 - (ui_text_w(_("Size:"), 0) + 4) - 8, 21, ""),
 	                 P_POINTERS);
 	themes_fill(theme_combo, cursor_themes, &ncursors, config_get(c, "appearance", "cursor_theme", "deskpad"));
 	int szw = ui_text_w(_("Size:"), 0) + 4;
 	on(ui_add(uw, UI_LABEL, px + pw - zw - 2 - szw, py + 4, szw, 16, _("Size:")), P_POINTERS);
-	const char *const sizes[] = {_("Normal"), _("Large"), _("Extra large"), _("Huge")};
 	size_combo = on(ui_add(uw, UI_COMBO, px + pw - zw, py, zw, 21, ""), P_POINTERS);
 	ui_set_items(size_combo, sizes, 4);
 	int cs = config_int(c, "appearance", "cursor_size", 24);

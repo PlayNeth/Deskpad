@@ -1,6 +1,6 @@
 /* Video FX on an event's picture: brightness and contrast, saturation, sepia and a blur (three box blurs each way,
  * close to a Gaussian). Premultiplied ARGB, as the renderer composes. With SSE2 four pixels go at once, and the blur
- * divides by multiplying; the plain code below gives the same pixels, to the bit (fxtest compares them). */
+ * divides by multiplying; the plain code below gives the same pixels, to the bit. */
 #include "mm.h"
 
 #include <math.h>
