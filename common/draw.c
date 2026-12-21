@@ -301,6 +301,20 @@ void draw_flipped(const Surface *d, Picture src, int dx, int dy, int w, int h)
 	draw_flipped_part(d, src, 0, 0, dx, dy, w, h);
 }
 
+void draw_upright(Surface *s, int x, int y, int w, int h)
+{
+	static Surface tmp;
+	static GC copy_gc;   /* (unclipped: the surface's own clip isn't the picture's) */
+	if (!s->mirror || w <= 0 || h <= 0)
+		return;
+	surface_ensure(&tmp, w, h);
+	if (!copy_gc)
+		copy_gc = XCreateGC(dpy, tmp.pm, 0, NULL);
+	int px = dpx(x), py = dpx(y), pw = dpw(x, w), ph = dpw(y, h);
+	XCopyArea(dpy, s->pm, tmp.pm, copy_gc, px, py, (unsigned)pw, (unsigned)ph, 0, 0);
+	draw_flipped(s, tmp.pic, px, py, pw, ph);
+}
+
 Picture draw_scratch(int w, int h)
 {
 	static Pixmap pm;

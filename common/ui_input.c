@@ -153,6 +153,8 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 	Widget *wd = uw->focus;
 	if (uw->on_key && sym != NoSymbol && uw->on_key(uw, sym, e->state))
 		return;   /* (the window's own shortcuts) */
+	if (uw->buf.mirror && wd && !wd->keep_ltr && wd->type != UI_EDIT)   /* (mirrored: Left goes the way it points, toward the start) */
+		sym = sym == XK_Left ? XK_Right : sym == XK_Right ? XK_Left : sym == XK_KP_Left ? XK_KP_Right : sym == XK_KP_Right ? XK_KP_Left : sym;
 	if (wd && wd->type == UI_CUSTOM && wd->on_text && ui_visible(wd) && wd->on_text(wd, sym, chars, n, e->state))
 		return;   /* (a custom widget typed in: every key it wants, Tab and Enter too) */
 	if (sym == XK_Tab || sym == XK_ISO_Left_Tab) {
@@ -280,14 +282,13 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 	case UI_LIST: {
 		if ((sym == XK_Menu || (sym == XK_F10 && shift)) && wd->on_context) {
 			int item = wd->value >= 0 && wd->value < wd->nitems ? wd->value : -1;
-			int rx, ry;
-			ui_root_pos(wd, &rx, &ry);
-			int cx = wd->w / 2, cy = wd->h / 2;
+			int cx = wd->x + wd->w / 2, cy = wd->y + wd->h / 2, rx, ry;
 			XRectangle r;
 			if (item >= 0 && ui_item_rect(wd, item, &r))
-				cx = r.x - wd->x + r.width / 2, cy = r.y - wd->y + r.height / 2;
+				cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+			ui_root_point(wd->win, cx, cy, &rx, &ry);   /* (mirrored windows: the point mirrored too) */
 			ui_last_context_mods = 0;
-			wd->on_context(wd, item, rx + cx, ry + cy);
+			wd->on_context(wd, item, rx, ry);
 			changed = 0;
 			break;
 		}

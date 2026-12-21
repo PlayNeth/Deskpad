@@ -1124,7 +1124,7 @@ static void client_message(XClientMessageEvent *m)
 		Window child;
 		XTranslateCoordinates(dpy, DefaultRootWindow(dpy), me, xr, yr, &x, &y, &child);
 		Atom want = (Atom)m->data.l[4];
-		x = dlx(x), y = dlx(y);   /* (the window's own pixels) */
+		x = ui_logical_x(me, dlx(x)), y = dlx(y);   /* (the window's own pixels) */
 		int accept = tgt.ok && hooks && hooks->over && hooks->over(x, y, tgt.dir, sizeof tgt.dir);
 		if (accept) {
 			if (want == A_MOVE)

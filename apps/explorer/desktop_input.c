@@ -605,12 +605,13 @@ int desk_on_key(UiWindow *uw, KeySym sym, unsigned state)
 			return 0;
 		/* fall through */
 	case XK_Menu: {
-		int x, y;
-		ui_root_pos(desk_canvas, &x, &y);
-		if (desk_focus >= 0 && desk_items[desk_focus].sel)
-			item_menu(desk_focus, x + desk_items[desk_focus].x + CELL_W / 2, y + desk_items[desk_focus].y + CELL_H / 2, 0);
+		int x, y, f = desk_focus >= 0 && desk_items[desk_focus].sel;
+		ui_root_point(desk_canvas->win, desk_canvas->x + (f ? desk_items[desk_focus].x + CELL_W / 2 : desk_wa_x + desk_wa_w / 2),
+		              desk_canvas->y + (f ? desk_items[desk_focus].y + CELL_H / 2 : desk_wa_y + desk_wa_h / 2), &x, &y);
+		if (f)
+			item_menu(desk_focus, x, y, 0);
 		else
-			desktop_menu(x + desk_wa_x + desk_wa_w / 2, y + desk_wa_y + desk_wa_h / 2);
+			desktop_menu(x, y);
 		return 1;
 	}
 	default:

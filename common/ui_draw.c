@@ -581,14 +581,17 @@ void ui_event_logical(XEvent *e)
 	int *x = e->type == ButtonPress || e->type == ButtonRelease ? &e->xbutton.x
 	       : e->type == MotionNotify ? &e->xmotion.x
 	       : e->type == EnterNotify || e->type == LeaveNotify ? &e->xcrossing.x : NULL;
-	if (!x)
-		return;
-	for (UiWindow *uw = ui_windows; uw; uw = uw->next)
-		if (uw->xwin == e->xany.window) {
-			if (uw->buf.mirror)
-				*x = uw->w - 1 - *x;
-			return;
-		}
+	if (x)
+		*x = ui_logical_x(e->xany.window, *x);
+}
+
+int ui_logical_x(Window xwin, int x)
+{
+	if (ui_rtl)
+		for (UiWindow *uw = ui_windows; uw; uw = uw->next)
+			if (uw->xwin == xwin)
+				return uw->buf.mirror ? uw->w - 1 - x : x;
+	return x;
 }
 
 /* redraws what's inside the rectangles (the widgets underneath, clipped) and puts them on screen */

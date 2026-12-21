@@ -231,6 +231,7 @@ void ui_root_point(UiWindow *uw, int x, int y, int *rx, int *ry);   /* (a point 
    window's whole drawing flipped on its way to the screen, its text and pictures the right way round, its pointer
    flipped coming in, as Windows mirrors its windows for those languages */
 int ui_right_to_left(void);
+int ui_logical_x(Window xwin, int x);   /* (a point across one of our windows, in its own terms: mirrored ones' from the right) */
 void ui_close(UiWindow *uw);
 void ui_run(void);       /* until the last window closes, or ui_quit */
 void ui_quit(void);

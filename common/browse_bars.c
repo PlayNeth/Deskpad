@@ -303,8 +303,8 @@ int b_tb_event(Widget *wd, XEvent *e)
 				b_create_new_folder();
 			else if (p == TB_VIEW) {
 				int rx, ry;
-				ui_root_pos(wd, &rx, &ry);
-				open_view_menu(rx + tb_btn_x(wd, TB_VIEW) - wd->x, ry + wd->h - 3);
+				ui_root_point(wd->win, tb_btn_x(wd, TB_VIEW), wd->y + wd->h - 3, &rx, &ry);
+				open_view_menu(rx, ry);
 			}
 		}
 		return 1;
