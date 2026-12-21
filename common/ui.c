@@ -121,13 +121,10 @@ int ui_language_rtl(void)
 	const char *e = getenv("DESKPAD_RTL");
 	if (e && *e)
 		return atoi(e) != 0;
-	const char *l = i18n_language();
 	static const char *const rtl[] = {"ar", "he", "iw", "fa", "ur", "ps", "yi", "ckb", "ug", "sd", "dv"};
-	for (size_t i = 0; l && i < sizeof rtl / sizeof *rtl; i++) {
-		size_t n = strlen(rtl[i]);
-		if (!strncmp(l, rtl[i], n) && (!l[n] || l[n] == '_' || l[n] == '.' || l[n] == '@'))
+	for (size_t i = 0; i < sizeof rtl / sizeof *rtl; i++)
+		if (i18n_language_is(rtl[i]))
 			return 1;
-	}
 	return 0;
 }
 

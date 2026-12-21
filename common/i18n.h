@@ -27,6 +27,7 @@ const char *i18n_thousands(void);   /* (the digit-group separator, for show) */
 const char *i18n_list_sep(void);
 /* the menus' language, as gettext picks it: "ar_EG.UTF-8", "pt_BR", "C" */
 const char *i18n_language(void);
+int i18n_language_is(const char *code);   /* (that language, "ar", in any of its countries) */
 /* the taskbar's clock: "15:07", or Windows' "3:07 PM" (AM/PM in English where the language has no words
    for them, as in Portuguese) */
 void i18n_clock(char *out, size_t n, const struct tm *tm, int h24);

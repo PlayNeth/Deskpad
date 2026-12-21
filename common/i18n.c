@@ -253,19 +253,25 @@ const char *i18n_language(void)
 	static char first[32];
 	const char *l = setlocale(LC_MESSAGES, NULL), *e = getenv("LANGUAGE");
 	/* (gettext's first choice, LANGUAGE's first, when it's set: except in the C locale, where gettext ignores it) */
-	if (e && *e && l && strcmp(l, "C") && strcmp(l, "POSIX")) {
+	if (e && *e && l && strcmp(l, "C") && strncmp(l, "C.", 2) && strcmp(l, "POSIX")) {
 		snprintf(first, sizeof first, "%.*s", (int)strcspn(e, ":"), e);
 		return first;
 	}
 	return l ? l : "C";
 }
 
-const char *i18n_list_sep(void)
+int i18n_language_is(const char *code)
 {
 	const char *l = i18n_language();
-	if (!strncmp(l, "ar", 2) || !strncmp(l, "fa", 2) || !strncmp(l, "ur", 2))
+	size_t n = strlen(code);
+	return !strncmp(l, code, n) && (!l[n] || l[n] == '_' || l[n] == '.' || l[n] == '@');
+}
+
+const char *i18n_list_sep(void)
+{
+	if (i18n_language_is("ar") || i18n_language_is("fa") || i18n_language_is("ur"))
 		return "\u060c ";
-	if (!strncmp(l, "ja", 2) || !strncmp(l, "zh", 2))
+	if (i18n_language_is("ja") || i18n_language_is("zh"))
 		return "\u3001";
 	return ", ";
 }
