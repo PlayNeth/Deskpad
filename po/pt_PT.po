@@ -6748,7 +6748,7 @@ msgstr "Controlo de volume"
 
 #: daemons/volume/mixer.c:200
 msgid "Mute all"
-msgstr "Sem som em tudo"
+msgstr "Silenciar tudo"
 
 #: daemons/volume/mixer.c:217
 msgid "Waiting for the sound server (PulseAudio or PipeWire)..."
