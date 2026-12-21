@@ -193,7 +193,7 @@ static void draw_vertical(void)
 	draw_at_end();
 	wm_present(&tb_buf, tb_bar, TASKBAR_SIDE_W, sh);
 	if (wm_rtl)   /* (the tray's icons, placed mirrored for the bar along the bottom, would land on this one's buttons) */
-		tray_place(-1, 0, -1);
+		tray_hide();
 	draw_sub_bars();
 }
 

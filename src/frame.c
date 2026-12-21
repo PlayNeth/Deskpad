@@ -40,7 +40,8 @@ void frame_extents(const Client *c, int *l, int *r, int *t, int *b)
 	*t = BORDER + TITLE_H + TITLE_GAP;
 }
 
-/* caption button rectangles, frame-relative and logical (lw: the frame's width, logical); returns how many (close, max,
+/* caption button rectangles, frame-relative and logical, as the caption is drawn (mirrored, right to left: see
+ * frame_hit) (lw: the frame's width, logical); returns how many (close, max,
  * min) */
 static int buttons(const Client *c, int lw, int bx[3], enum Hit kind[3])
 {

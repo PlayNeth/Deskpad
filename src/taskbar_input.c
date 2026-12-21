@@ -205,8 +205,8 @@ static void group_release(XButtonEvent *e)
 		else
 			client_activate(c);
 	} else
-		tb_window_list(gr, wm_rtl ? sw - wm_px(gr->x) : gr->x);   /* (x: its bar-relative left is its screen left: the
-		                                                              bar starts at 0; right to left, its right) */
+		tb_window_list(gr, wm_rtl ? sw - wm_px(gr->x) : wm_px(gr->x));   /* (the screen's pixels: its left, the bar
+		                                                                    starting at 0; right to left, its right) */
 	taskbar_draw();
 }
 

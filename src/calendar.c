@@ -355,8 +355,7 @@ int calendar_handle(XEvent *e)
 		if (e->xkey.window != win)
 			return 0;
 		KeySym k = XLookupKeysym(&e->xkey, 0);
-		if (wm_rtl && (k == XK_Left || k == XK_Right))   /* (mirrored: the next month's arrow is at the left) */
-			k = k == XK_Left ? XK_Right : XK_Left;
+		k = wm_arrow(k);   /* (mirrored: the next month's arrow is at the left) */
 		if (k == XK_Escape || k == XK_Return)
 			calendar_close();
 		else if (k == XK_Prior || k == XK_Left)

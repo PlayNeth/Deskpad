@@ -1,9 +1,10 @@
 /* The system tray (freedesktop System Tray protocol, over XEmbed): apps' status icons, 16x16, in the
  * notification area beside the clock. Apps that speak only StatusNotifierItem (D-Bus) fall back to this
  * when no D-Bus tray is around, which is the case in a Deskpad session.
- * Deskpad's own icons keep their places, as Windows' did: from the clock leftwards the volume, the network, the
- * battery and Bluetooth (whichever are there); other programs' icons come to the left of them, in the order
- * they arrived. The Action Center's sits apart, after the clock, as Windows 10's does.
+ * Deskpad's own icons keep their places, as Windows' did: from the clock outwards the volume, the network, the
+ * battery and Bluetooth (whichever are there); other programs' icons come after them, in the order they arrived.
+ * The Action Center's sits apart, past the clock, as Windows 10's does. (Left to right, outwards is leftwards; in a
+ * mirrored bar, rightwards, the whole area mirrored with the bar.)
  * Icons named in [tray] hidden (Taskbar and Start Menu > Customize...) are tucked behind an arrow at the area's start:
  * a click on it shows them in a little panel above, with Customize... at its foot (as Windows XP and 7 had it). */
 #include "deskpad.h"
@@ -148,8 +149,8 @@ static int bar_x(int x, int w)
 	return wm_rtl ? sw - wm_px(x + w) : wm_px(x);
 }
 
-/* one window's shown icons, left to right, at (x, y) bar-relative (in the array's order: see dock; right to left,
-   right to left) */
+/* one window's shown icons at (x, y) bar-relative, in the array's order (see dock): left to right, or right to left
+   when the bar is mirrored */
 static void place(Window parent, int in_tail, int x, int y)
 {
 	int w = shown_width(in_tail);
@@ -176,6 +177,16 @@ static void place(Window parent, int in_tail, int x, int y)
 	XMapWindow(dpy, parent);
 }
 
+/* a bar down the side has no notification area (right to left, its windows would land on the bar's buttons) */
+void tray_hide(void)
+{
+	XUnmapWindow(dpy, tray);
+	XUnmapWindow(dpy, tail);
+	if (arrow)
+		XUnmapWindow(dpy, arrow);
+	dirty = 1;   /* (placed again, all of it, when it's back) */
+}
+
 /* the icons from (x, y), the Action Center's from (tx, y); bar-relative */
 void tray_place(int x, int y, int tx)
 {
@@ -183,13 +194,6 @@ void tray_place(int x, int y, int tx)
 		return;
 	dirty = 0;
 	placed_x = x, placed_y = y, placed_tx = tx;
-	if (x < 0) {   /* (none: a bar down the side has no notification area) */
-		XUnmapWindow(dpy, tray);
-		XUnmapWindow(dpy, tail);
-		if (arrow)
-			XUnmapWindow(dpy, arrow);
-		return;
-	}
 	if (nhidden() && arrow) {
 		XMoveResizeWindow(dpy, arrow, bar_x(x - 2, ARROW_W), wm_px(y - 1), (unsigned)wm_px(ARROW_W), (unsigned)wm_px(L_ICON + 2));
 		XMapWindow(dpy, arrow);

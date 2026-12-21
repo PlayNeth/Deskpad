@@ -615,24 +615,20 @@ static int open_level(const MenuItem *items, int n, int x, int y, int kind, int 
 		} else
 			l->x = x + l->w > wm_lg(sw) ? x - l->w : x;
 		l->y = y + l->h > wm_lg(sh) ? y - l->h : y;
-	} else if (wm_rtl) {   /* right to left: to the left of its parent; to the right when there's no room */
+	} else {   /* a submenu: beside its parent (left to right, at its right; mirrored, at its left), the other side
+		      when there's no room, and kept above the taskbar when it fits */
 		const Level *p = &lv[nlv - 1];
-		l->x = p->x - l->w + 3;
-		if (l->x < 0)
-			l->x = p->x + p->w - 3;
-		if (l->x + l->w > wm_lg(sw))
-			l->x = wm_lg(sw) - l->w;
-		l->y = y - 3;
-		int bottom = wm_lg(sh) - L_TASKBAR_H;
-		if (l->h > bottom)
-			bottom = wm_lg(sh);
-		if (l->y + l->h > bottom)
-			l->y = bottom - l->h;
-	} else {   /* to the right of its parent; to the left when there's no room */
-		const Level *p = &lv[nlv - 1];
-		l->x = p->x + p->w - 3;
-		if (l->x + l->w > wm_lg(sw))
+		if (wm_rtl) {
 			l->x = p->x - l->w + 3;
+			if (l->x < 0)
+				l->x = p->x + p->w - 3;
+			if (l->x + l->w > wm_lg(sw))
+				l->x = wm_lg(sw) - l->w;
+		} else {
+			l->x = p->x + p->w - 3;
+			if (l->x + l->w > wm_lg(sw))
+				l->x = p->x - l->w + 3;
+		}
 		l->y = y - 3;
 		int bottom = wm_lg(sh) - L_TASKBAR_H;
 		if (l->h > bottom)
@@ -947,8 +943,7 @@ int menu_handle(XEvent *e)
 			}
 		}
 		int i0 = l->hover;
-		if (wm_rtl && (sym == XK_Left || sym == XK_Right))   /* (mirrored: the submenus open leftwards) */
-			sym = sym == XK_Left ? XK_Right : XK_Left;
+		sym = wm_arrow(sym);   /* (mirrored: the submenus open leftwards) */
 		if (sym == XK_Super_L || sym == XK_Super_R)
 			menu_close();
 		else if (nlv == 1 && l->panel && (sym == XK_Left || sym == XK_Right) &&

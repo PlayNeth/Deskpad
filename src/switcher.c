@@ -199,8 +199,7 @@ int switcher_handle(XEvent *e)
 	}
 	if (e->type == KeyPress) {
 		KeySym sym = XLookupKeysym(&e->xkey, 0);
-		if (wm_rtl && (sym == XK_Left || sym == XK_Right))   /* (mirrored: the next one is to the left) */
-			sym = sym == XK_Left ? XK_Right : XK_Left;
+		sym = wm_arrow(sym);   /* (mirrored: the next one is to the left) */
 		if (sym == XK_Escape) {
 			switcher_close(0);
 			return 1;

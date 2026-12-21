@@ -4,6 +4,7 @@
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
+#include <X11/keysym.h>
 #include "draw.h"
 #include "font.h"
 #include "icons.h"
@@ -38,6 +39,10 @@ static inline int wm_lg(int p)   /* (the screen's pixels to logical ones, rounde
  * flipped on its way to the screen (wm_present); the pointer's x is flipped coming in (wm_flip) */
 extern int wm_rtl;
 void wm_present(const Surface *s, Window win, int w, int h);   /* (s's top-left w x h onto win: screen pixels) */
+static inline KeySym wm_arrow(KeySym k)   /* (Left and Right as they point on a mirrored screen) */
+{
+	return !wm_rtl ? k : k == XK_Left ? XK_Right : k == XK_Right ? XK_Left : k;
+}
 static inline int wm_flip(int px, int pw)   /* (a point px across a window pw wide (screen pixels), as it's drawn) */
 {
 	return wm_rtl ? pw - 1 - px : px;
@@ -400,7 +405,8 @@ void tray_init(void);
 int tray_handle(XEvent *e);
 int tray_width(void);                /* the icons' share of the notification area */
 int tray_tail_width(void);           /* the Action Center's icon, after the clock */
-void tray_place(int x, int y, int tx);   /* bar-relative: the icons, the Action Center's (x < 0: hidden) */
+void tray_place(int x, int y, int tx);   /* bar-relative: the icons, the Action Center's */
+void tray_hide(void);
 void tray_shutdown(void);
 void tray_reload(void);              /* (the hidden icons' list changed) */
 int tray_tick(void);                 /* the hidden icons' panel: closes once the pointer's left it a while */
