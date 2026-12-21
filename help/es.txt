@@ -51,7 +51,7 @@ Cada programa se abre en una ventana. La barra de título de la parte superior t
 - Win+Izquierda y Win+Derecha hacen que la ventana ocupe esa mitad de la pantalla.
 - Alt+Tab cambia de ventana y muestra cada una como se veía la última vez que estuvo delante. Alt+F4 cierra la ventana activa.
 - Alt+Barra espaciadora, o un clic en el icono de la barra de título, abre el menú de la ventana, donde se puede mantener una ventana encima de las demás.
-- Pulse Alt para ver las letras subrayadas en menús y cuadros de diálogo: Alt y una letra abre ese menú, o hace lo que haría un clic en ese botón, casilla o ficha. En un menú abierto basta la letra. Para verlas siempre, desactive Ocultar los indicadores de navegación del teclado en Propiedades de Pantalla, Efectos.
+- Mantenga pulsada Alt para ver las letras subrayadas en menús y cuadros de diálogo: Alt y una letra abre ese menú, o hace lo que haría un clic en ese botón, casilla o ficha. En un menú abierto basta la letra. Para verlas siempre, desactive Ocultar los indicadores de navegación del teclado en Propiedades de Pantalla, Efectos.
 > hotkeys
 > desktops
 

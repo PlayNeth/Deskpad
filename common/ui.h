@@ -164,7 +164,7 @@ struct UiWindow {
 	/* letters this window's own on_key takes with Alt (Explorer's Alt+D for its address bar): no access key is given
 	   them, so what's underlined is what the key does */
 	const char *alt_keys;
-	int cues;                         /* (access keys' underlines shown: Alt pressed since the last click) */
+	int cues;                         /* (access keys' underlines shown: Alt held, and no click since) */
 	unsigned keys_sig;                /* (what the access keys were worked out for) */
 	unsigned keys_quick;              /* (and the widgets as they stood then: unchanged, nothing's looked at again) */
 	UiWindow *next;

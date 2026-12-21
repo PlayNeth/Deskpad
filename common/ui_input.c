@@ -196,7 +196,7 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 	if (uw->on_key && sym != NoSymbol && uw->on_key(uw, sym, e->state))
 		return;   /* (the window's own shortcuts: one that takes Alt itself (a hotkey being set) shows no access keys) */
 	if (sym == XK_Alt_L || sym == XK_Alt_R || sym == XK_Meta_L || sym == XK_Meta_R)
-		uw->cues = 1;   /* (the access keys' lines shown from now until a click) */
+		uw->cues = 1;   /* (the access keys' lines shown until it's let go, or a click) */
 	if (uw->buf.mirror && wd && !wd->keep_ltr && wd->type != UI_EDIT)   /* (mirrored: Left goes the way it points, toward the start) */
 		sym = sym == XK_Left ? XK_Right : sym == XK_Right ? XK_Left : sym == XK_KP_Left ? XK_KP_Right : sym == XK_KP_Right ? XK_KP_Left : sym;
 	if (wd && wd->type == UI_CUSTOM && wd->on_text && ui_visible(wd) && wd->on_text(wd, sym, chars, n, e->state))

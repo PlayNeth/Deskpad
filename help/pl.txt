@@ -51,7 +51,7 @@ Każdy program otwiera się w oknie. Pasek tytułu u góry ma przyciski, które 
 - Win+Strzałka w lewo i Win+Strzałka w prawo sprawiają, że okno wypełnia daną połowę ekranu.
 - Alt+Tab przełącza między oknami, pokazując każde tak, jak wyglądało, gdy ostatnio było na wierzchu. Alt+F4 zamyka aktywne okno.
 - Alt+Spacja lub kliknięcie ikony na pasku tytułu otwiera menu okna, w którym okno można utrzymywać na wierzchu innych.
-- Naciśnij Alt, aby zobaczyć podkreślone litery w menu i oknach dialogowych: Alt i litera otwiera to menu albo działa jak kliknięcie przycisku, pola wyboru lub karty. W otwartym menu wystarczy sama litera. Aby były widoczne zawsze, wyczyść Ukryj wskaźniki nawigacji klawiaturą w oknie Właściwości: Ekran, Efekty.
+- Przytrzymaj Alt, aby zobaczyć podkreślone litery w menu i oknach dialogowych: Alt i litera otwiera to menu albo działa jak kliknięcie przycisku, pola wyboru lub karty. W otwartym menu wystarczy sama litera. Aby były widoczne zawsze, wyczyść Ukryj wskaźniki nawigacji klawiaturą w oknie Właściwości: Ekran, Efekty.
 > hotkeys
 > desktops
 

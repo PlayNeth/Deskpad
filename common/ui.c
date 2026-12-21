@@ -197,7 +197,7 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 	uw->h = h;
 	uw->dialog = dialog;
 	uw->last_item = -1;
-	uw->cues = ui_keys_by_key;   /* (opened by a key: its access keys shown from the start, as Windows has it) */
+	uw->cues = ui_keys_by_key && ui_keys_alt;   /* (opened by Alt and a letter: its access keys shown while Alt's held) */
 	uw->buf.mirror = ui_rtl;   /* (right to left: drawn as usual, flipped to the screen) */
 	Window root = RootWindow(ui_dpy, ui_scr);
 	/* (what's in the window stays where it is while it's resized, and only what's new of it is filled: without
@@ -205,7 +205,7 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 	XSetWindowAttributes wa = {.background_pixel = pixel(C_FACE), .bit_gravity = ui_rtl ? NorthEastGravity : NorthWestGravity};
 	uw->xwin = XCreateWindow(ui_dpy, root, 0, 0, (unsigned)dpx(w), (unsigned)dpx(h), 0, CopyFromParent, InputOutput, CopyFromParent,
 	                         CWBackPixel | CWBitGravity, &wa);
-	XSelectInput(ui_dpy, uw->xwin, ExposureMask | KeyPressMask | ButtonPressMask | ButtonReleaseMask |
+	XSelectInput(ui_dpy, uw->xwin, ExposureMask | KeyPressMask | KeyReleaseMask | ButtonPressMask | ButtonReleaseMask |
 	                                PointerMotionMask | StructureNotifyMask | FocusChangeMask);
 	XStoreName(ui_dpy, uw->xwin, title);
 	XChangeProperty(ui_dpy, uw->xwin, a_net_name, a_utf8, 8, PropModeReplace, (const unsigned char *)title,
@@ -250,7 +250,7 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 	if (uw->ic) {   /* (the input method may need more events than ours) */
 		long mask = 0;
 		XGetICValues(uw->ic, XNFilterEvents, &mask, NULL);
-		XSelectInput(ui_dpy, uw->xwin, ExposureMask | KeyPressMask | ButtonPressMask | ButtonReleaseMask |
+		XSelectInput(ui_dpy, uw->xwin, ExposureMask | KeyPressMask | KeyReleaseMask | ButtonPressMask | ButtonReleaseMask |
 		                                PointerMotionMask | StructureNotifyMask | FocusChangeMask | mask);
 	}
 	uw->next = ui_windows;
@@ -656,6 +656,8 @@ void ui_run(void)
 		XEvent e;
 		XNextEvent(ui_dpy, &e);
 		ui_event_logical(&e);   /* (the screen's pixels to the program's own, from here on) */
+		if (e.type == KeyPress || e.type == KeyRelease)
+			ui_keys_alt_event(&e.xkey);
 		if (ui_pmenu.m[0].win) {   /* a popup menu holds the pointer and the keys */
 			int consumed = fx_event(&e);
 			ui_pmenu_fx_flush(NULL);
@@ -749,10 +751,13 @@ void ui_run(void)
 			if (uw->key_ic)
 				XSetICFocus(uw->key_ic);
 			ui_last_focused = uw;
+			ui_keys_focused(uw);
 			break;
 		case FocusOut:
 			if (uw->key_ic)
 				XUnsetICFocus(uw->key_ic);
+			if (!ui_pmenu.m[0].win)   /* (Alt+Tab: Alt's release goes elsewhere; not a menu of ours taking the keys) */
+				ui_keys_unshow(uw);
 			break;
 		case KeyPress:
 			ui_keys_by_key = 1;

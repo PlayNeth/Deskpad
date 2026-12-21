@@ -12,6 +12,7 @@
 #include <string.h>
 
 int ui_keys_hide = 1;   /* (Effects' "Hide keyboard navigation indicators until I use the Alt key") */
+int ui_keys_alt;        /* (Alt held, as of the last key) */
 int ui_keys_by_key;     /* (a key being handled: a menu it opens shows its letters, its first item lit) */
 
 void ui_keys_init(void)
@@ -21,6 +22,47 @@ void ui_keys_init(void)
 	Config *c = config_load(path);
 	ui_keys_hide = config_bool(c, "effects", "hide_keyboard_cues", 1);
 	config_free(c);
+}
+
+/* the lines gone from a window (Alt let go, or the window left with it held) */
+void ui_keys_unshow(UiWindow *uw)
+{
+	if (!uw->cues)
+		return;
+	uw->cues = 0;
+	if (ui_keys_hide)
+		ui_refresh(uw);
+}
+
+/* a window given the keyboard: whether Alt's down now, its press (or its release) having gone to another */
+void ui_keys_focused(UiWindow *uw)
+{
+	XkbStateRec st;
+	if (XkbGetState(ui_dpy, XkbUseCoreKbd, &st) != Success)
+		return;
+	ui_keys_alt = !!(st.mods & Mod1Mask);
+	if (!ui_keys_alt)
+		ui_keys_unshow(uw);
+	else if (!uw->cues) {
+		uw->cues = 1;
+		if (ui_keys_hide)
+			ui_refresh(uw);
+	}
+}
+
+/* whether Alt's held, from each key's event; let go, the lines go too, from every window (one opened by Alt and a
+   letter may not have the keyboard yet). A menu keeps its own: its letters are typed without Alt */
+void ui_keys_alt_event(XKeyEvent *e)
+{
+	KeySym sym = XLookupKeysym(e, 0);
+	int alt = sym == XK_Alt_L || sym == XK_Alt_R || sym == XK_Meta_L || sym == XK_Meta_R;
+	if (e->type == KeyPress)
+		ui_keys_alt = alt || (e->state & Mod1Mask);
+	else if (alt) {
+		ui_keys_alt = 0;
+		for (UiWindow *uw = ui_windows; uw; uw = uw->next)
+			ui_keys_unshow(uw);
+	}
 }
 
 int ui_keys_shown(const UiWindow *uw)

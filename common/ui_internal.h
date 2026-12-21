@@ -125,7 +125,10 @@ void ui_edit_key(Widget *wd, KeySym sym, const char *chars, int n, int ctrl, int
 int ui_edit_byte_at(const Widget *wd, int x, int y);
 
 /* ui_keys.c */
-extern int ui_keys_hide, ui_keys_by_key;
+extern int ui_keys_hide, ui_keys_by_key, ui_keys_alt;
+void ui_keys_alt_event(XKeyEvent *e);
+void ui_keys_unshow(UiWindow *uw);
+void ui_keys_focused(UiWindow *uw);
 void ui_keys_init(void);
 int ui_keys_shown(const UiWindow *uw);
 void ui_keys_update(UiWindow *uw);
