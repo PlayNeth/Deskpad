@@ -233,6 +233,8 @@ O Movie Maker junta vídeos, imagens, músicas e títulos numa linha do tempo e 
 5. Geradores de mídia adiciona títulos e cores sólidas.
 6. Escolha Arquivo > Renderizar como e um formato (o MP4 toca em quase todo lugar) para fazer o vídeo.
 Os projetos são salvos em arquivos .dpv: eles guardam onde os arquivos estão, não os arquivos.
+- Clique com o botão direito em um evento de vídeo para Panorâmica/corte do evento de vídeo (aproximar uma parte da imagem, ou ir de uma parte a outra ao longo do evento, como uma panorâmica lenta sobre uma foto) e Efeitos do evento de vídeo (brilho, contraste, saturação, desfoque, sépia).
+- Escolha Inserir envelope de volume (áudio) ou de opacidade (vídeo) no menu do evento: clique na linha para adicionar um ponto, arraste os pontos para mudá-la e clique com o botão direito em um para excluí-lo.
 - Mantenha os arquivos de um projeto na pasta dele, ou ao lado dele, e a pasta pode ser movida ou copiada inteira: o Movie Maker os encontra lá.
 - Um arquivo que não é encontrado aparece com uma imagem riscada em Mídia do projeto, e os eventos dele ficam vazios. Clique nele com o botão direito e escolha Localizar arquivo; outros arquivos que faltam na pasta escolhida são encontrados junto.
 ! deskpad-moviemaker | Abrir o Movie Maker

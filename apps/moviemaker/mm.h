@@ -17,6 +17,12 @@ typedef enum { EV_MEDIA, EV_TITLE, EV_COLOR } EvKind;
 typedef enum { TR_VIDEO, TR_AUDIO } TrackKind;
 typedef enum { TX_CROSSFADE, TX_DIP, TX_WIPE, TX_SLIDE, TX_IRIS, TX_COUNT } TransKind;   /* (where two overlap) */
 
+#define ENV_MAX 32   /* (an envelope's points, at most) */
+
+typedef struct {
+	double t, v;         /* (seconds from the event's start; 0..1) */
+} EnvPoint;
+
 typedef struct {
 	EvKind kind;
 	char *path;            /* (EV_MEDIA: the file) */
@@ -31,8 +37,26 @@ typedef struct {
 	uint32_t color;        /* (EV_TITLE: the text's; EV_COLOR: the colour; 0xRRGGBB) */
 	uint32_t back;         /* (EV_TITLE: behind the text, 0xAARRGGBB: 0 transparent) */
 	int size;              /* (EV_TITLE: the text's height, in the project's pixels) */
+	/* (a picture's Pan/Crop, Vegas's: how far it's zoomed in (0 not, 1 twice as big...) and where the middle shown
+	   is, off the picture's own middle (-0.5..0.5 of its size); [0] at the start, [1] at the end when pan_end:
+	   moved from one to the other across the event) */
+	double zoom[2], pan_x[2], pan_y[2];
+	int pan_end;
+	/* (a picture's Video FX: brightness, contrast and saturation -1..1, a blur 0..20 pixels at 1080 lines high,
+	   sepia; all 0: none) */
+	double fx_bright, fx_contrast, fx_sat, fx_blur;
+	int fx_sepia;
+	/* (its envelope: volume on an audio track, opacity on a video track; n_env 0: none, in time order) */
+	int n_env;
+	EnvPoint env[ENV_MAX];
 	int id;                /* (while running: which one it is, wherever sorting puts it; not saved) */
 } Event;
+
+double env_value(const Event *e, double t);   /* (its envelope at t seconds from its start: 1 without one) */
+void pan_at(const Event *e, double t, double *zoom, double *px, double *py);   /* (its Pan/Crop at t from its start) */
+int fx_any(const Event *e);
+/* render.c: an event's Video FX on a picture (w x h, premultiplied ARGB), at `scale` of the project's lines */
+void fx_apply(const Event *e, uint32_t *px, int w, int h, double scale);
 
 typedef struct {
 	TrackKind kind;
@@ -105,6 +129,7 @@ typedef struct {
 	char err[256];
 	float *peaks;          /* (PEAKS_PER_SEC a second; NULL until worked out) */
 	int npeaks;
+	float peak_max;        /* (the loudest of them: quiet files' waveforms drawn bigger by it) */
 	int peaks_busy;
 } MediaInfo;
 
@@ -132,6 +157,8 @@ void titles_free(void);
 const uint32_t *title_get(const Event *e, int w, int h);   /* (any thread: NULL until prepared; let go with title_put) */
 void title_put(const uint32_t *px);
 int title_dialog(UiWindow *owner, int track, double at, int edit_id);   /* (edit_id: an existing title's id, else 0) */
+/* fxdlg.c: a video event's Pan/Crop (which 0) or Video FX (which 1) */
+void event_fx_dialog(UiWindow *owner, int id, int which);
 
 /* ---------- the sound of the project (mix.c) ---------- */
 
@@ -163,6 +190,8 @@ Widget *timeline_new(UiWindow *uw);
 Widget *transport_new(UiWindow *uw);   /* (Play, Pause, Stop and the rest: main.c puts it under the preview) */
 void timeline_layout(int x, int y, int w, int h);
 void timeline_changed(void);      /* (the project changed: redrawn) */
+void timeline_set_wave_fit(int on);   /* (View > Fit Waveforms: each file's drawn to its loudest, up to 8 times) */
+int timeline_wave_fit(void);
 void timeline_set_cursor(double t, int follow);
 double timeline_cursor(void);
 void timeline_zoom(double factor);

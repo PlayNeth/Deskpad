@@ -86,7 +86,7 @@ PICS_OBJ = common/raster.o common/imgio.o
 MEDIA = apps/media/main.c apps/media/engine.c apps/media/common.c apps/media/player.c apps/media/viewer.c apps/media/viz.c apps/media/thumb.c apps/media/mpris.c
 MEDIA_OBJ = $(MEDIA:.c=.o)
 MOVIE = apps/moviemaker/main.c apps/moviemaker/project.c apps/moviemaker/timeline.c apps/moviemaker/render.c \
-        apps/moviemaker/mix.c apps/moviemaker/play.c apps/moviemaker/cache.c apps/moviemaker/titles.c \
+        apps/moviemaker/mix.c apps/moviemaker/play.c apps/moviemaker/cache.c apps/moviemaker/titles.c apps/moviemaker/fxdlg.c \
         apps/moviemaker/export.c apps/moviemaker/mmio.c apps/moviemaker/mmexport.c apps/moviemaker/mmaudio.c
 MOVIE_OBJ = $(MOVIE:.c=.o)
 LOCK = daemons/lock/main.c daemons/lock/savers.c

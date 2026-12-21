@@ -139,6 +139,8 @@ static void mix_chunk(Mixer *mx, const Project *p, double t, float *out, int n)
 					if (o1 > next->start)
 						g = e->level * cos((ts - next->start) / (o1 - next->start) * M_PI / 2);
 				}
+				if (e->n_env)   /* (its volume envelope, on top of the rest) */
+					g *= env_value(e, ts - e0);
 				out[(s0 + s) * 2] += (float)(mx->buf[s * 2] * g * lg);
 				out[(s0 + s) * 2 + 1] += (float)(mx->buf[s * 2 + 1] * g * rg);
 			}

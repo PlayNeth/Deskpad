@@ -140,6 +140,77 @@ static void fill_rect(uint32_t *dst, int dw, int dh, uint32_t argb, int a, const
 	}
 }
 
+/* ---------- Video FX ---------- */
+
+/* a box blur, one way (a row or a column: n values `step` apart), r each side, in place */
+static void box(uint32_t *p, int n, int step, int r, uint32_t *tmp)
+{
+	if (r <= 0 || n < 2)
+		return;
+	uint32_t s[4] = {0};
+	for (int i = -r; i <= r; i++) {   /* (the edges held: the first and last repeated outwards) */
+		uint32_t v = p[(size_t)(i < 0 ? 0 : i >= n ? n - 1 : i) * (size_t)step];
+		for (int c = 0; c < 4; c++)
+			s[c] += v >> (c * 8) & 255;
+	}
+	uint32_t div = (uint32_t)(2 * r + 1);
+	for (int i = 0; i < n; i++) {
+		tmp[i] = (s[0] + div / 2) / div | (s[1] + div / 2) / div << 8 | (s[2] + div / 2) / div << 16 | (s[3] + div / 2) / div << 24;
+		uint32_t out = p[(size_t)(i - r < 0 ? 0 : i - r) * (size_t)step], in = p[(size_t)(i + r + 1 >= n ? n - 1 : i + r + 1) * (size_t)step];
+		for (int c = 0; c < 4; c++)
+			s[c] += (in >> (c * 8) & 255) - (out >> (c * 8) & 255);
+	}
+	for (int i = 0; i < n; i++)
+		p[(size_t)i * (size_t)step] = tmp[i];
+}
+
+void fx_apply(const Event *e, uint32_t *px, int w, int h, double scale)
+{
+	if (!fx_any(e) || w <= 0 || h <= 0)
+		return;
+	/* (brightness and contrast: one table for every channel; saturation and sepia from each pixel's lightness) */
+	uint8_t lut[256];
+	double c = 1 + e->fx_contrast, b = e->fx_bright;
+	c = c < 0 ? 0 : c;
+	for (int i = 0; i < 256; i++) {
+		double v = ((i / 255.0 - 0.5) * c + 0.5 + b) * 255;
+		lut[i] = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v + 0.5);
+	}
+	int sat = (int)lround((1 + e->fx_sat) * 256), sepia = e->fx_sepia;
+	int tone = e->fx_bright != 0 || e->fx_contrast != 0;
+	for (size_t i = 0; i < (size_t)w * (size_t)h; i++) {
+		uint32_t p = px[i], a = p >> 24;
+		int r = p >> 16 & 255, g = p >> 8 & 255, bl = p & 255;
+		if (tone && a == 255)   /* (premultiplied: only the opaque, as video is; titles keep their edges) */
+			r = lut[r], g = lut[g], bl = lut[bl];
+		if (sat != 256 || sepia) {
+			int y = (r * 77 + g * 150 + bl * 29) >> 8;
+			r = y + ((r - y) * sat >> 8), g = y + ((g - y) * sat >> 8), bl = y + ((bl - y) * sat >> 8);
+			if (sepia) {   /* (the classic brown: from the lightness, then a little of the colour) */
+				int sr = y * 240 / 255 + 16, sg = y * 200 / 255 + 8, sb = y * 145 / 255;
+				r = (r + 3 * sr) / 4, g = (g + 3 * sg) / 4, bl = (bl + 3 * sb) / 4;
+			}
+			r = r < 0 ? 0 : r > (int)a ? (int)a : r;
+			g = g < 0 ? 0 : g > (int)a ? (int)a : g;
+			bl = bl < 0 ? 0 : bl > (int)a ? (int)a : bl;
+		}
+		px[i] = a << 24 | (uint32_t)r << 16 | (uint32_t)g << 8 | (uint32_t)bl;
+	}
+	int rad = (int)lround(e->fx_blur * scale);
+	if (rad > 0) {   /* (three box blurs each way: close to a Gaussian) */
+		uint32_t *tmp = malloc(sizeof *tmp * (size_t)(w > h ? w : h));
+		if (!tmp)
+			return;
+		for (int pass = 0; pass < 3; pass++) {
+			for (int y = 0; y < h; y++)
+				box(px + (size_t)y * (size_t)w, w, 1, rad, tmp);
+			for (int x = 0; x < w; x++)
+				box(px + x, h, w, rad, tmp);
+		}
+		free(tmp);
+	}
+}
+
 /* ---------- an event's look at a moment ---------- */
 
 /* its opacity from its fades and level (0..1); the transition's part is the caller's */
@@ -151,6 +222,7 @@ static double ev_alpha(const Event *e, double t)
 		a *= in / e->fade_in;
 	if (e->fade_out > 0 && out < e->fade_out)
 		a *= out / e->fade_out;
+	a *= env_value(e, in);   /* (its opacity envelope, if it has one) */
 	return a < 0 ? 0 : a > 1 ? 1 : a;
 }
 
@@ -178,11 +250,36 @@ static void paint_event(Renderer *r, const Event *e, double t, double track_leve
 	Open *o = get(r, e->path);
 	if (!o || !o->info.has_video)
 		return;
-	MmFrame *f = mm_frame(o->m, e->offset + (t - e->start), w, h);
+	double z, pxo, pyo;
+	pan_at(e, t - e->start, &z, &pxo, &pyo);
+	if (z <= 1.0001 && !fx_any(e)) {
+		MmFrame *f = mm_frame(o->m, e->offset + (t - e->start), w, h);
+		if (!f)
+			return;
+		int ox = (w - f->w) / 2 + shift_x, oy = (h - f->h) / 2;   /* (fitted, keeping its shape: bars where it doesn't fill) */
+		over(out, w, h, f->px, f->w, f->h, ox, oy, a, clip);
+		mm_frame_free(f);
+		return;
+	}
+	/* (Pan/Crop: the picture asked for z times as big, and the part around its middle that's the size it would have
+	   fitted at cut out, so it's as sharp as the file allows; then its effects) */
+	int zw = (int)lround(w * z), zh = (int)lround(h * z);
+	zw = zw > 8192 ? 8192 : zw, zh = zh > 8192 ? 8192 : zh;
+	MmFrame *f = mm_frame(o->m, e->offset + (t - e->start), zw, zh);
 	if (!f)
 		return;
-	int ox = (w - f->w) / 2 + shift_x, oy = (h - f->h) / 2;   /* (fitted, keeping its shape: bars where it doesn't fill) */
-	over(out, w, h, f->px, f->w, f->h, ox, oy, a, clip);
+	int vw = (int)lround(f->w / z), vh = (int)lround(f->h / z);
+	vw = vw < 1 ? 1 : vw > f->w ? f->w : vw, vh = vh < 1 ? 1 : vh > f->h ? f->h : vh;
+	int x0 = (int)lround(f->w * (0.5 + pxo) - vw / 2.0), y0 = (int)lround(f->h * (0.5 + pyo) - vh / 2.0);
+	x0 = x0 < 0 ? 0 : x0 > f->w - vw ? f->w - vw : x0, y0 = y0 < 0 ? 0 : y0 > f->h - vh ? f->h - vh : y0;
+	uint32_t *part = malloc(sizeof *part * (size_t)vw * (size_t)vh);
+	if (part) {
+		for (int y = 0; y < vh; y++)
+			memcpy(part + (size_t)y * (size_t)vw, f->px + (size_t)(y0 + y) * (size_t)f->w + x0, sizeof *part * (size_t)vw);
+		fx_apply(e, part, vw, vh, h / 1080.0);
+		over(out, w, h, part, vw, vh, (w - vw) / 2 + shift_x, (h - vh) / 2, a, clip);
+		free(part);
+	}
 	mm_frame_free(f);
 }
 

@@ -116,11 +116,14 @@ static void *peak_main(void *arg)
 		MmMedia *m = path ? mm_open(path, 0, &info, err, sizeof err) : NULL;
 		if (m && mm_peaks(m, PEAKS_PER_SEC, &pk, &n, &peak_cancel) < 0)
 			pk = NULL, n = 0;
+		float top = 0;
+		for (int i = 0; i < n; i++)
+			top = pk[i] > top ? pk[i] : top;
 		mm_close(m);
 		free(path);
 		pthread_mutex_lock(&lock);
 		if (pk) {
-			todo->peaks = pk, todo->npeaks = n;
+			todo->peaks = pk, todo->npeaks = n, todo->peak_max = top;
 			poke();
 		} else
 			todo->peaks = calloc(1, sizeof *todo->peaks), todo->npeaks = 0;   /* (none to be had: not tried again) */

@@ -93,6 +93,44 @@ void track_sort(Track *t)
 		qsort(t->ev, (size_t)t->nev, sizeof *t->ev, ev_cmp);
 }
 
+/* ---------- an event's envelope, Pan/Crop and effects at a moment ---------- */
+
+double env_value(const Event *e, double t)
+{
+	int n = e->n_env;
+	if (n <= 0)
+		return 1;
+	if (t <= e->env[0].t)
+		return e->env[0].v;
+	for (int i = 1; i < n; i++)
+		if (t < e->env[i].t) {   /* (straight from one point to the next) */
+			double span = e->env[i].t - e->env[i - 1].t;
+			double u = span > 0 ? (t - e->env[i - 1].t) / span : 1;
+			return e->env[i - 1].v + (e->env[i].v - e->env[i - 1].v) * u;
+		}
+	return e->env[n - 1].v;
+}
+
+void pan_at(const Event *e, double t, double *zoom, double *px, double *py)
+{
+	double u = 0;
+	if (e->pan_end && e->length > 0) {   /* (eased in and out, as Vegas's smooth keyframes) */
+		u = t / e->length;
+		u = u < 0 ? 0 : u > 1 ? 1 : u;
+		u = u * u * (3 - 2 * u);
+	}
+	*zoom = 1 + e->zoom[0] + (e->zoom[1] - e->zoom[0]) * u;
+	*px = e->pan_x[0] + (e->pan_x[1] - e->pan_x[0]) * u;
+	*py = e->pan_y[0] + (e->pan_y[1] - e->pan_y[0]) * u;
+	if (!e->pan_end)
+		*zoom = 1 + e->zoom[0], *px = e->pan_x[0], *py = e->pan_y[0];
+}
+
+int fx_any(const Event *e)
+{
+	return e->fx_bright != 0 || e->fx_contrast != 0 || e->fx_sat != 0 || e->fx_blur > 0 || e->fx_sepia;
+}
+
 Event *event_add(int track, const Event *e)
 {
 	if (track < 0 || track >= P.ntr)
@@ -396,6 +434,36 @@ static char *serialize(void)
 			}
 			if (e->kind != EV_MEDIA)
 				put(&b, " color=%06x", e->color & 0xffffff);
+			for (int k = 0; k < 2; k++)   /* (Pan/Crop: the end only when it pans) */
+				if (k == 0 || e->pan_end) {
+					char key[24];
+					if (e->zoom[k] != 0 || e->pan_x[k] != 0 || e->pan_y[k] != 0 || k) {
+						snprintf(key, sizeof key, "zoom%d", k), put_num(&b, key, e->zoom[k]);
+						snprintf(key, sizeof key, "pan_x%d", k), put_num(&b, key, e->pan_x[k]);
+						snprintf(key, sizeof key, "pan_y%d", k), put_num(&b, key, e->pan_y[k]);
+					}
+				}
+			if (e->pan_end)
+				put(&b, " pan_end=1");
+			if (fx_any(e)) {
+				put_num(&b, "bright", e->fx_bright);
+				put_num(&b, "contrast", e->fx_contrast);
+				put_num(&b, "sat", e->fx_sat);
+				put_num(&b, "blur", e->fx_blur);
+				put(&b, " sepia=%d", e->fx_sepia != 0);
+			}
+			if (e->n_env > 0) {   /* ("t:v t:v ...", the C way) */
+				char env[ENV_MAX * 32] = "";
+				size_t u = 0;
+				for (int k = 0; k < e->n_env && u + 32 < sizeof env; k++) {
+					int w = snprintf(env + u, sizeof env - u, "%s%.4f:%.4f", k ? " " : "", e->env[k].t, e->env[k].v);
+					u += w > 0 ? (size_t)w : 0;
+				}
+				for (char *q = env; *q; q++)
+					if (*q == ',')
+						*q = '.';
+				put_str(&b, "env", env);
+			}
 			put(&b, "\n");
 		}
 	}
@@ -568,6 +636,40 @@ static int deserialize(char *text, char *err, size_t errn)
 					e.color = (uint32_t)strtoul(val, NULL, 16) & 0xffffff;
 				else if (!strcmp(key, "back"))
 					e.back = (uint32_t)strtoul(val, NULL, 16);
+				else if (!strncmp(key, "zoom", 4) && (key[4] == '0' || key[4] == '1') && !key[5])
+					e.zoom[key[4] - '0'] = num(val);
+				else if (!strncmp(key, "pan_x", 5) && (key[5] == '0' || key[5] == '1') && !key[6])
+					e.pan_x[key[5] - '0'] = num(val);
+				else if (!strncmp(key, "pan_y", 5) && (key[5] == '0' || key[5] == '1') && !key[6])
+					e.pan_y[key[5] - '0'] = num(val);
+				else if (!strcmp(key, "pan_end"))
+					e.pan_end = atoi(val) != 0;
+				else if (!strcmp(key, "bright"))
+					e.fx_bright = num(val);
+				else if (!strcmp(key, "contrast"))
+					e.fx_contrast = num(val);
+				else if (!strcmp(key, "sat"))
+					e.fx_sat = num(val);
+				else if (!strcmp(key, "blur"))
+					e.fx_blur = num(val);
+				else if (!strcmp(key, "sepia"))
+					e.fx_sepia = atoi(val) != 0;
+				else if (!strcmp(key, "env")) {
+					for (char *q = val; *q && e.n_env < ENV_MAX;) {
+						char *colon = strchr(q, ':');
+						if (!colon)
+							break;
+						*colon = 0;
+						char *sp = strchr(colon + 1, ' ');
+						if (sp)
+							*sp = 0;
+						e.env[e.n_env].t = num(q), e.env[e.n_env].v = num(colon + 1);
+						e.n_env++;
+						if (!sp)
+							break;
+						q = sp + 1;
+					}
+				}
 			}
 			if (e.kind == EV_MEDIA && (!path || !*path))
 				continue;
@@ -576,6 +678,22 @@ static int deserialize(char *text, char *err, size_t errn)
 			e.fade_in = e.fade_in < 0 ? 0 : e.fade_in > e.length ? e.length : e.fade_in;
 			e.fade_out = e.fade_out < 0 ? 0 : e.fade_out > e.length ? e.length : e.fade_out;
 			e.size = e.size < 8 ? 8 : e.size > 1000 ? 1000 : e.size;
+			for (int k = 0; k < 2; k++) {   /* (what a file can say, kept to what makes sense) */
+				e.zoom[k] = e.zoom[k] < 0 ? 0 : e.zoom[k] > 3 ? 3 : e.zoom[k];
+				e.pan_x[k] = e.pan_x[k] < -0.5 ? -0.5 : e.pan_x[k] > 0.5 ? 0.5 : e.pan_x[k];
+				e.pan_y[k] = e.pan_y[k] < -0.5 ? -0.5 : e.pan_y[k] > 0.5 ? 0.5 : e.pan_y[k];
+			}
+			e.fx_bright = e.fx_bright < -1 ? -1 : e.fx_bright > 1 ? 1 : e.fx_bright;
+			e.fx_contrast = e.fx_contrast < -1 ? -1 : e.fx_contrast > 1 ? 1 : e.fx_contrast;
+			e.fx_sat = e.fx_sat < -1 ? -1 : e.fx_sat > 1 ? 1 : e.fx_sat;
+			e.fx_blur = e.fx_blur < 0 ? 0 : e.fx_blur > 20 ? 20 : e.fx_blur;
+			for (int k = 0; k < e.n_env; k++) {   /* (in time order, inside the event, 0..1) */
+				EnvPoint *q = &e.env[k];
+				q->v = q->v < 0 ? 0 : q->v > 1 ? 1 : q->v;
+				q->t = q->t < 0 ? 0 : q->t > e.length ? e.length : q->t;
+				if (k && q->t < e.env[k - 1].t)
+					q->t = e.env[k - 1].t;
+			}
 			e.path = e.kind == EV_MEDIA ? (char *)locate(path, rel) : NULL;
 			e.text = e.kind == EV_TITLE ? (text ? text : "") : NULL;
 			if (e.group > maxgroup)

@@ -233,6 +233,8 @@ Movie Maker puts videos, pictures, music and titles together on a timeline and r
 5. Media Generators adds titles and solid colours.
 6. Choose File > Render As and a format (MP4 plays nearly everywhere) to make the video.
 Projects are saved as .dpv files: they keep where the files are, not the files themselves.
+- Right-click a video event for Video Event Pan/Crop (zoom into part of the picture, or move from one part to another across the event, as a slow pan over a photo) and Video Event FX (brightness, contrast, saturation, blur, sepia).
+- Insert Volume Envelope (audio) or Opacity Envelope (video) from an event's right-click menu: click the line to add a point, drag points to change it, right-click one to delete it.
 - Keep a project's files in its folder, or beside it, and the folder can be moved or copied whole: Movie Maker finds them there.
 - A file that can't be found shows a crossed-out picture under Project Media, and its events stay empty. Right-click it and choose Locate File; other missing files in the folder you pick are found with it.
 ! deskpad-moviemaker | Open Movie Maker

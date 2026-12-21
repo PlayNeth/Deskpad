@@ -33,8 +33,8 @@ static void (*cursor_cb)(double), (*edit_cb)(void);
 static UiBar hbar, vbar;
 static int bar_held;             /* (1: the bottom bar, 2: the side one) */
 
-enum { D_NONE, D_CURSOR, D_MOVE, D_TRIM_L, D_TRIM_R, D_FADE_IN, D_FADE_OUT, D_LOOP, D_LEVEL, D_PAN };
-static int drag, drag_moved, drag_track, drag_id, drag_x0, drag_y0;
+enum { D_NONE, D_CURSOR, D_MOVE, D_TRIM_L, D_TRIM_R, D_FADE_IN, D_FADE_OUT, D_LOOP, D_LEVEL, D_PAN, D_ENV };
+static int drag, drag_moved, drag_track, drag_id, drag_x0, drag_y0, drag_env;
 static double drag_t0, drag_loop_a;
 typedef struct {
 	int id, track;
@@ -330,6 +330,10 @@ static void draw_header(Surface *s, int i, int y)
 	line(s->pm, tl->x + HW - 1, y, tl->x + HW - 1, y + h, C_SHADOW);
 }
 
+static int wave_fit = 1;
+void timeline_set_wave_fit(int on) { wave_fit = on; if (tl) ui_damage(tl); }
+int timeline_wave_fit(void) { return wave_fit; }
+
 static void draw_wave(Surface *s, const Event *e, int x, int y, int w, int h, int cx0, int cx1)
 {
 	MediaInfo *mi = e->path ? media_info(e->path) : NULL;
@@ -345,10 +349,24 @@ static void draw_wave(Surface *s, const Event *e, int x, int y, int w, int h, in
 		float pk = 0;
 		for (int i = i0 < 0 ? 0 : i0; i < i1 && i < mi->npeaks; i++)
 			pk = mi->peaks[i] > pk ? mi->peaks[i] : pk;
-		int hh = (int)(pk * e->level * (h / 2 - 1));
+		double fit = wave_fit && mi->peak_max > 0.001 ? fmin(1 / mi->peak_max, 8) : 1;   /* (quiet ones drawn bigger) */
+		int hh = (int)(pk * e->level * fit * (h / 2 - 1));
+		hh = hh > h / 2 - 1 ? h / 2 - 1 : hh;
 		if (hh > 0)
 			XDrawLine(ui_display(), s->pm, draw_gc(), px, mid - hh, px, mid + hh);
 	}
+}
+
+/* an envelope's value at a height in an event's body (by, bh), and back */
+static int env_y(double v, int by, int bh)
+{
+	return by + 2 + (int)lround((1 - v) * (bh - 5));
+}
+
+static double env_v(int y, int by, int bh)
+{
+	double v = 1 - (double)(y - by - 2) / (bh - 5 > 1 ? bh - 5 : 1);
+	return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
 static void paint_event(Surface *s, int ti, const Event *e, int y, int h)
@@ -419,6 +437,21 @@ static void paint_event(Surface *s, int ti, const Event *e, int y, int h)
 			pts[k].x = (short)(x + w - fo + u * fo), pts[k].y = (short)(by + bh - cos(u * M_PI / 2) * bh);
 		}
 		XDrawLines(ui_display(), s->pm, draw_gc(), pts, 32, CoordModeOrigin);
+	}
+	if (e->n_env > 0) {   /* (its envelope: a line across it, a handle at each point) */
+		XPoint pts[ENV_MAX + 2];
+		int n = 0;
+		pts[n++] = (XPoint){(short)x, (short)env_y(e->env[0].v, by, bh)};
+		for (int k = 0; k < e->n_env; k++)
+			pts[n++] = (XPoint){(short)t_to_x(e->start + e->env[k].t), (short)env_y(e->env[k].v, by, bh)};
+		pts[n++] = (XPoint){(short)(x + w), (short)env_y(e->env[e->n_env - 1].v, by, bh)};
+		XSetForeground(ui_display(), draw_gc(), pixel((RGB){232, 120, 0}));
+		XDrawLines(ui_display(), s->pm, draw_gc(), pts, n, CoordModeOrigin);
+		for (int k = 1; k < n - 1; k++) {
+			fill(s->pm, pts[k].x - 2, pts[k].y - 2, 5, 5, (RGB){255, 255, 255});
+			XSetForeground(ui_display(), draw_gc(), pixel((RGB){232, 120, 0}));
+			XDrawRectangle(ui_display(), s->pm, draw_gc(), pts[k].x - 3, pts[k].y - 3, 6, 6);
+		}
 	}
 	draw_unclip(s);
 	XSetForeground(ui_display(), draw_gc(), pixel(C_TEXT));
@@ -851,6 +884,50 @@ void timeline_drop_media(const char *path, int x, int y)
 
 /* ---------- the pointer ---------- */
 
+/* an envelope under the pointer: a point's index, or -2 near its line, -1 neither */
+static int env_hit(const Event *e, int ti, int x, int y)
+{
+	if (e->n_env <= 0)
+		return -1;
+	int ty = track_y(ti), by = ty + 1 + EV_HEAD, bh = P.tr[ti].height - 3 - EV_HEAD;
+	for (int k = 0; k < e->n_env; k++)
+		if (abs(x - t_to_x(e->start + e->env[k].t)) <= 4 && abs(y - env_y(e->env[k].v, by, bh)) <= 4)
+			return k;
+	return abs(y - env_y(env_value(e, x_to_t(x) - e->start), by, bh)) <= 3 ? -2 : -1;
+}
+
+static int env_menu_id, env_menu_pt;
+
+static void env_menu_chosen(UiWindow *w, int id)
+{
+	(void)w;
+	int ti, ei;
+	Event *e = find_id(env_menu_id, &ti, &ei);
+	if (!e)
+		return;
+	undo_push(_("Envelope"));
+	e = find_id(env_menu_id, &ti, &ei);
+	if (!e)
+		return;
+	if (id == 1 && env_menu_pt >= 0 && env_menu_pt < e->n_env) {   /* (a point gone) */
+		memmove(&e->env[env_menu_pt], &e->env[env_menu_pt + 1], sizeof *e->env * (size_t)(e->n_env - env_menu_pt - 1));
+		e->n_env--;
+	} else if (id == 2)   /* (all of it back to full) */
+		for (int k = 0; k < e->n_env; k++)
+			e->env[k].v = 1;
+	else if (id == 3)
+		e->n_env = 0;
+	changed(_("Envelope"));
+}
+
+static void env_menu(const Event *e, int pt, int xr, int yr)
+{
+	env_menu_id = e->id, env_menu_pt = pt;
+	UiMenuItem m[] = {{.label = _("Delete Point"), .id = 1, .disabled = pt < 0 || e->n_env <= 2},
+	                  {.label = _("Reset All"), .id = 2}, {.separator = 1}, {.label = _("Remove Envelope"), .id = 3}};
+	ui_menu(uw, m, 4, xr, yr, env_menu_chosen);
+}
+
 static const Event *event_at(int x, int y, int *ti, int *ei)
 {
 	int i = track_at(y);
@@ -889,6 +966,7 @@ static void ensure_visible(double t)
 }
 
 static void context_chosen(UiWindow *w, int id);
+static int ctx_id, ctx_track;   /* (the event right-clicked: 0 none) */
 
 static void context_menu(int x_root, int y_root)
 {
@@ -897,7 +975,16 @@ static void context_menu(int x_root, int y_root)
 	for (int i = 0; i < TX_COUNT; i++)
 		tx[i] = (UiMenuItem){.label = _(tx_names[i]), .id = 100 + i};
 	int sel = timeline_has_selection();
+	int ti;
+	const Event *ce = ctx_id ? find_id(ctx_id, &ti, NULL) : NULL;
+	int video = ce && P.tr[ti].kind == TR_VIDEO, media = ce && ce->kind == EV_MEDIA;
 	UiMenuItem m[] = {
+	    {.label = _("Video Event Pan/Crop..."), .id = 20, .disabled = !(video && media)},
+	    {.label = _("Video Event FX..."), .id = 21, .disabled = !(video && media)},
+	    {.label = ce && ce->n_env ? (video ? _("Remove Opacity Envelope") : _("Remove Volume Envelope"))
+	                              : (video ? _("Insert Opacity Envelope") : _("Insert Volume Envelope")),
+	     .id = 22, .disabled = !ce},
+	    {.separator = 1},
 	    {.label = _("Split\tS"), .id = 1}, {.label = _("Delete\tDel"), .id = 2, .disabled = !sel}, {.separator = 1},
 	    {.label = _("Cut\tCtrl+X"), .id = 3, .disabled = !sel}, {.label = _("Copy\tCtrl+C"), .id = 4, .disabled = !sel},
 	    {.label = _("Paste\tCtrl+V"), .id = 5, .disabled = !nclip}, {.separator = 1},
@@ -912,6 +999,26 @@ static void context_chosen(UiWindow *w, int id)
 {
 	(void)w;
 	switch (id) {
+	case 20: case 21: event_fx_dialog(uw, ctx_id, id - 20); break;
+	case 22: {   /* (an envelope: in, flat at full across the event; or out) */
+		int ti, ei;
+		Event *ev = find_id(ctx_id, &ti, &ei);
+		if (!ev)
+			break;
+		const char *what = P.tr[ti].kind == TR_VIDEO ? _("Opacity Envelope") : _("Volume Envelope");
+		undo_push(what);
+		ev = find_id(ctx_id, &ti, &ei);
+		if (!ev)
+			break;
+		if (ev->n_env)
+			ev->n_env = 0;
+		else {
+			ev->env[0] = (EnvPoint){0, 1}, ev->env[1] = (EnvPoint){ev->length, 1};
+			ev->n_env = 2;
+		}
+		changed(what);
+		break;
+	}
 	case 1: timeline_split(); break;
 	case 2: timeline_delete(); break;
 	case 3: timeline_copy(1); break;
@@ -1114,7 +1221,13 @@ static int event(Widget *w, XEvent *e)
 			return 1;
 		int ei;
 		const Event *ev = event_at(x, y, &ti, &ei);
+		if (e->xbutton.button == Button3 && ev && env_hit(ev, ti, x, y) != -1) {
+			int h = env_hit(ev, ti, x, y);
+			env_menu(ev, h >= 0 ? h : -1, e->xbutton.x_root, e->xbutton.y_root);
+			return 1;
+		}
 		if (e->xbutton.button == Button3) {
+			ctx_id = ev ? ev->id : 0, ctx_track = ev ? ti : -1;
 			if (ev && !ev->selected) {
 				select_none();
 				P.tr[ti].ev[ei].selected = 1;
@@ -1156,6 +1269,29 @@ static int event(Widget *w, XEvent *e)
 		}
 		int ex = t_to_x(me->start), ew = (int)lround(me->length * pps), ty = track_y(ti);
 		drag_id = me->id, drag_track = ti, drag_x0 = x, drag_y0 = y, drag_moved = 0;
+		int eh = env_hit(me, ti, x, y);
+		if (eh != -1 && x > ex + EDGE && x < ex + ew - EDGE && y >= ty + EV_HEAD + 2) {
+			if (eh == -2) {   /* (on the line: a point added there, and held) */
+				if (me->n_env >= ENV_MAX)
+					return 1;
+				undo_push(_("Envelope"));
+				me = find_id(drag_id, &ti, &ei);
+				if (!me)
+					return 1;
+				double t = x_to_t(x) - me->start;
+				int k = 0;
+				while (k < me->n_env && me->env[k].t <= t)
+					k++;
+				memmove(&me->env[k + 1], &me->env[k], sizeof *me->env * (size_t)(me->n_env - k));
+				me->env[k] = (EnvPoint){t, env_value(me, t)};
+				me->n_env++;
+				eh = k;
+				drag_moved = 1;   /* (its undo step taken) */
+				changed(_("Envelope"));
+			}
+			drag = D_ENV, drag_env = eh;
+			return 1;
+		}
 		drag_t0 = x_to_t(x);
 		if (y < ty + EV_HEAD + 2 && x < ex + FADE_ZONE && x >= ex)
 			drag = D_FADE_IN;
@@ -1210,6 +1346,29 @@ static int event(Widget *w, XEvent *e)
 			else
 				t->pan = fabs(p * 2 - 1) < 0.03 ? 0 : p * 2 - 1;
 			changed(_("Track Level"));
+			return 1;
+		}
+		case D_ENV: {   /* (a point dragged: between its neighbours, within the event) */
+			int ti2, ei2;
+			Event *ev = find_id(drag_id, &ti2, &ei2);
+			if (!ev || drag_env < 0 || drag_env >= ev->n_env)
+				return 1;
+			if (!drag_moved) {
+				if (abs(x - drag_x0) < 2 && abs(y - drag_y0) < 2)
+					return 1;
+				undo_push(_("Envelope"));
+				ev = find_id(drag_id, &ti2, &ei2);
+				if (!ev)
+					return 1;
+				drag_moved = 1;
+			}
+			double lo = drag_env > 0 ? ev->env[drag_env - 1].t : 0;
+			double hi = drag_env + 1 < ev->n_env ? ev->env[drag_env + 1].t : ev->length;
+			double t = x_to_t(x) - ev->start;
+			int by = track_y(ti2) + 1 + EV_HEAD, bh = P.tr[ti2].height - 3 - EV_HEAD;
+			ev->env[drag_env].t = t < lo ? lo : t > hi ? hi : t;
+			ev->env[drag_env].v = env_v(y, by, bh);
+			changed(_("Envelope"));
 			return 1;
 		}
 		case D_NONE:

@@ -412,6 +412,62 @@ static int mbar_event(Widget *w, XEvent *e)
 	return 1;
 }
 
+/* the Transitions tab's pictures: each transition halfway through, from a blue picture to an orange one (drawn
+   once, 96 square, the picture 16:9 in its middle) */
+static void tx_thumbs(void)
+{
+	static int done;
+	if (done)
+		return;
+	done = 1;
+	enum { W = 96, H = 54, OY = (96 - 54) / 2 };
+	uint32_t a[W * H], b[W * H];
+	for (int y = 0; y < H; y++)
+		for (int x = 0; x < W; x++) {   /* (A: a blue sky over a hill; B: an orange evening with a sun) */
+			double u = (double)y / H;
+			int hill = y > H * 0.62 + 6 * sin(x * 0.07);
+			uint32_t ca = hill ? 0x2a6a3a : (uint32_t)(40 + 60 * u) << 16 | (uint32_t)(90 + 60 * u) << 8 | (uint32_t)(170 + 50 * u);
+			double dx = x - W * 0.68, dy = y - H * 0.42;
+			int sun = dx * dx + dy * dy < 90;
+			uint32_t cb = sun ? 0xfff0b0 : (uint32_t)(250 - 40 * u) << 16 | (uint32_t)(150 - 70 * u) << 8 | (uint32_t)(60 - 30 * u);
+			a[y * W + x] = ca | 0xff000000u, b[y * W + x] = cb | 0xff000000u;
+		}
+	for (int k = 0; k < TX_COUNT; k++) {
+		uint32_t sq[96 * 96] = {0};
+		double q = k == TX_DIP ? 0.3 : 0.5;
+		for (int y = 0; y < H; y++)
+			for (int x = 0; x < W; x++) {
+				uint32_t pa = a[y * W + x], pb = b[y * W + x], p = pa;
+				switch (k) {
+				case TX_CROSSFADE: {
+					uint32_t r = ((pa >> 16 & 255) + (pb >> 16 & 255)) / 2, g = ((pa >> 8 & 255) + (pb >> 8 & 255)) / 2;
+					p = 0xff000000u | r << 16 | g << 8 | ((pa & 255) + (pb & 255)) / 2;
+					break;
+				}
+				case TX_DIP:   /* (on its way to black) */
+					p = 0xff000000u | ((pa >> 16 & 255) * 2 / 5) << 16 | ((pa >> 8 & 255) * 2 / 5) << 8 | (pa & 255) * 2 / 5;
+					break;
+				case TX_WIPE:
+					p = x < W * q ? pb : pa;
+					break;
+				case TX_SLIDE: {   /* (B coming in from the right, over A) */
+					int sx = x - (int)(W * (1 - q));
+					p = sx >= 0 ? b[y * W + sx] : pa;
+					break;
+				}
+				default: {   /* (the iris: B in a circle growing from the middle) */
+					double dx = x + 0.5 - W / 2.0, dy = y + 0.5 - H / 2.0;
+					p = dx * dx + dy * dy < 22 * 22 ? pb : pa;
+				}
+				}
+				sq[(OY + y) * 96 + x] = p;
+			}
+		char name[24];
+		snprintf(name, sizeof name, "#thumb/tx/%d", k);
+		icons_register(name, 96, sq, 96, 96);
+	}
+}
+
 static void set_page(int p)
 {
 	panel_page = p;
@@ -421,9 +477,13 @@ static void set_page(int p)
 		media_refill();
 	} else if (p == 1) {
 		const char *items[TX_COUNT], *icons[TX_COUNT];
-		for (int i = 0; i < TX_COUNT; i++)
-			items[i] = _(trans_names[i]), icons[i] = "video-x-generic";
-		mlist->view = UI_VIEW_ICONS;
+		static char names[TX_COUNT][24];
+		tx_thumbs();
+		for (int i = 0; i < TX_COUNT; i++) {
+			snprintf(names[i], sizeof names[i], "#thumb/tx/%d", i);
+			items[i] = _(trans_names[i]), icons[i] = names[i];
+		}
+		mlist->view = UI_VIEW_THUMBS;
 		ui_set_items(mlist, items, TX_COUNT);
 		ui_set_item_icons(mlist, icons, TX_COUNT);
 	} else {
@@ -604,7 +664,7 @@ static void draw_band(Widget *w, Surface *s)
 static void command(int id);
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_IMPORT, M_RENDER, M_PROPS, M_QUIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE,
-       M_DELETE, M_SELALL, M_SPLIT, M_FADE_IN, M_FADE_OUT, M_ZOOM_IN, M_ZOOM_OUT, M_VTRACK, M_ATRACK, M_MARKER, M_TITLE,
+       M_DELETE, M_SELALL, M_SPLIT, M_FADE_IN, M_FADE_OUT, M_ZOOM_IN, M_ZOOM_OUT, M_WAVE_FIT, M_VTRACK, M_ATRACK, M_MARKER, M_TITLE,
        M_COLOR, M_PLAY, M_ABOUT };
 
 static int band_at(int x)
@@ -675,8 +735,9 @@ static void menubar_clicked(Widget *w)
 		break;
 	}
 	case 2: {
-		UiMenuItem m[] = {{.label = _("Zoom In\tUp"), .id = M_ZOOM_IN}, {.label = _("Zoom Out\tDown"), .id = M_ZOOM_OUT}};
-		ui_menubar_open(w, m, 2, menu_chosen);
+		UiMenuItem m[] = {{.label = _("Zoom In\tUp"), .id = M_ZOOM_IN}, {.label = _("Zoom Out\tDown"), .id = M_ZOOM_OUT},
+		                  {.separator = 1}, {.label = _("Fit Waveforms"), .id = M_WAVE_FIT, .checked = timeline_wave_fit()}};
+		ui_menubar_open(w, m, 4, menu_chosen);
 		break;
 	}
 	case 3: {
@@ -918,6 +979,16 @@ static void command(int id)
 	case M_FADE_OUT: timeline_fade(1, 1); break;
 	case M_ZOOM_IN: timeline_zoom(1.25); break;
 	case M_ZOOM_OUT: timeline_zoom(0.8); break;
+	case M_WAVE_FIT: {   /* (kept for next time) */
+		timeline_set_wave_fit(!timeline_wave_fit());
+		char cfg[PATH_MAX];
+		config_path(cfg, sizeof cfg, "moviemaker.conf");
+		Config *c = config_load(cfg);
+		config_set_bool(c, "view", "fit_waveforms", timeline_wave_fit());
+		config_save(c, cfg);
+		config_free(c);
+		break;
+	}
 	case M_VTRACK: case M_ATRACK:
 		undo_push(id == M_VTRACK ? _("Insert Video Track") : _("Insert Audio Track"));
 		track_add(id == M_VTRACK ? TR_VIDEO : TR_AUDIO, -1);
@@ -1076,6 +1147,13 @@ int main(int argc, char **argv)
 	timeline_on_edit(timeline_edited);
 	ui_event_hook(hook);
 	cache_init(cache_changed);
+	{   /* (View > Fit Waveforms, as it was left) */
+		char cfg[PATH_MAX];
+		config_path(cfg, sizeof cfg, "moviemaker.conf");
+		Config *c = config_load(cfg);
+		timeline_set_wave_fit(config_bool(c, "view", "fit_waveforms", 1));
+		config_free(c);
+	}
 	play_init(frame_ready, play_pos);
 	for (int i = 1; i < argc; i++) {   /* (a project, or files to import) */
 		size_t n = strlen(argv[i]);

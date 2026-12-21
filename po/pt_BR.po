@@ -14949,3 +14949,75 @@ msgstr "Localizar \"%s\""
 
 msgid "The project's files were found in its folder: save it to keep where they are now."
 msgstr "Os arquivos do projeto foram encontrados na pasta dele: salve-o para guardar onde estão agora."
+
+msgid "Move to another part by the event's end"
+msgstr "Mover para outra parte até o fim do evento"
+
+msgid "At the End"
+msgstr "No fim"
+
+msgid "At the Start"
+msgstr "No início"
+
+msgid "Blur:"
+msgstr "Desfoque:"
+
+msgid "Delete Point"
+msgstr "Excluir ponto"
+
+msgid "Drag on the picture to choose the part shown."
+msgstr "Arraste na imagem para escolher a parte mostrada."
+
+msgid "Envelope"
+msgstr "Envelope"
+
+msgid "Fit Waveforms"
+msgstr "Ajustar formas de onda"
+
+msgid "Insert Opacity Envelope"
+msgstr "Inserir envelope de opacidade"
+
+msgid "Insert Volume Envelope"
+msgstr "Inserir envelope de volume"
+
+msgid "Loading..."
+msgstr "Carregando..."
+
+msgid "Opacity Envelope"
+msgstr "Envelope de opacidade"
+
+msgid "Pan/Crop"
+msgstr "Panorâmica/corte"
+
+msgid "Remove Envelope"
+msgstr "Remover envelope"
+
+msgid "Remove Opacity Envelope"
+msgstr "Remover envelope de opacidade"
+
+msgid "Remove Volume Envelope"
+msgstr "Remover envelope de volume"
+
+msgid "Reset All"
+msgstr "Redefinir tudo"
+
+msgid "Sepia"
+msgstr "Sépia"
+
+msgid "Video Event FX..."
+msgstr "Efeitos do evento de vídeo..."
+
+msgid "Video Event Pan/Crop..."
+msgstr "Panorâmica/corte do evento de vídeo..."
+
+msgid "Video FX"
+msgstr "Efeitos de vídeo"
+
+msgid "Volume Envelope"
+msgstr "Envelope de volume"
+
+msgid "Zoom:"
+msgstr "Zoom:"
+
+msgid "Editing:"
+msgstr "Editando:"
