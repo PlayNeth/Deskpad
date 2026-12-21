@@ -17314,3 +17314,6 @@ msgstr "ディスプレイが報告するモードの変更 (EDID の上書き)"
 #: data/org.deskpad.policy.in:87
 msgid "Authentication is required to change the modes a display reports"
 msgstr "ディスプレイが報告するモードを変更するには認証が必要です"
+
+msgid "Scaling (all displays):"
+msgstr "拡大率 (すべてのディスプレイ):"

@@ -17381,3 +17381,6 @@ msgstr "Modifica le modalità segnalate da uno schermo (sostituzione EDID)"
 #: data/org.deskpad.policy.in:87
 msgid "Authentication is required to change the modes a display reports"
 msgstr "È necessaria l'autenticazione per modificare le modalità segnalate da uno schermo"
+
+msgid "Scaling (all displays):"
+msgstr "Ridimensionamento (tutti gli schermi):"

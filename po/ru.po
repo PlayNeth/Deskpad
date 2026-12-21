@@ -17448,3 +17448,6 @@ msgstr "Изменение режимов, сообщаемых экраном (
 #: data/org.deskpad.policy.in:87
 msgid "Authentication is required to change the modes a display reports"
 msgstr "Для изменения режимов, сообщаемых экраном, требуется проверка подлинности"
+
+msgid "Scaling (all displays):"
+msgstr "Масштаб (все экраны):"

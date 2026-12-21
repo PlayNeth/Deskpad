@@ -670,10 +670,12 @@ void display_applet_open(void)
 	rate_combo = ui_add(uw, UI_COMBO, px + gw + 18, py + 212, gw - 20, 21, "");
 	rate_combo->on_change = rate_chosen;
 	read_dpis();
-	const char *sl = _("Scaling:");
-	int slw = font_width(ui_font(0), sl, -1) + 8;
+	/* (X.Org with more than one display: the one setting for them all, said where it's chosen, the display picked
+	   above being no matter to it) */
+	const char *sl = !per_display && nouts > 1 ? _("Scaling (all displays):") : _("Scaling:");
+	int slw = font_width(ui_font(0), sl, -1) + 8, cw = pw - slw < 170 ? pw - slw : 170;
 	Widget *dpi_l = ui_add(uw, UI_LABEL, px, py + 289, slw, 16, sl);
-	dpi_combo = ui_add(uw, UI_COMBO, px + slw, py + 286, 170, 21, "");
+	dpi_combo = ui_add(uw, UI_COMBO, px + slw, py + 286, cw, 21, "");
 	dpi_combo->on_change = dpi_chosen;
 	/* (beside the Advanced button, not under it: as many lines as the language needs) */
 	int aw = button_w(_("Advanced..."), 80);

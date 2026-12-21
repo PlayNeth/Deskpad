@@ -237,7 +237,7 @@ msgstr ""
 msgid "Printers"
 msgstr ""
 
-#: src/taskbar_menus.c:730 apps/cpl/main.c:1393 apps/explorer/main.c:981 daemons/volume/mixer.c:296 apps/taskmgr/main.c:695 apps/media/player.c:1549 apps/media/viewer.c:1155 apps/moviemaker/main.c:1179 apps/calc/main.c:773 apps/notepad/main.c:1503 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:810 apps/disks/main.c:1348 apps/defrag/main.c:945 apps/devices/main.c:1302 apps/services/main.c:767 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/help/main.c:622 apps/help/main.c:629 apps/wordpad/main.c:1246 common/ui_menu.c:440
+#: src/taskbar_menus.c:730 apps/cpl/main.c:1393 apps/explorer/main.c:981 daemons/volume/mixer.c:306 apps/taskmgr/main.c:695 apps/media/player.c:1549 apps/media/viewer.c:1155 apps/moviemaker/main.c:1179 apps/calc/main.c:773 apps/notepad/main.c:1503 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:810 apps/disks/main.c:1348 apps/defrag/main.c:945 apps/devices/main.c:1302 apps/services/main.c:767 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/help/main.c:622 apps/help/main.c:629 apps/wordpad/main.c:1246 common/ui_menu.c:440
 msgid "Help"
 msgstr ""
 
@@ -1736,7 +1736,7 @@ msgstr ""
 msgid "Check a Program..."
 msgstr ""
 
-#: apps/cpl/display.c:556 apps/cpl/display.c:616 apps/cpl/display.c:679 apps/cpl/display.c:685 apps/cpl/sounds.c:793 apps/cpl/sounds.c:798 daemons/connections/netprops_ip.c:558
+#: apps/cpl/display.c:556 apps/cpl/display.c:616 apps/cpl/display.c:681 apps/cpl/display.c:687 apps/cpl/sounds.c:793 apps/cpl/sounds.c:798 daemons/connections/netprops_ip.c:558
 msgid "Advanced..."
 msgstr ""
 
@@ -1772,19 +1772,23 @@ msgstr ""
 msgid "More"
 msgstr ""
 
-#: apps/cpl/display.c:673
+#: apps/cpl/display.c:675
+msgid "Scaling (all displays):"
+msgstr ""
+
+#: apps/cpl/display.c:675
 msgid "Scaling:"
 msgstr ""
 
-#: apps/cpl/display.c:681
+#: apps/cpl/display.c:683
 msgid "Programs that scale to each display use this one's; the others use the main screen's. Open programs may need restarting."
 msgstr ""
 
-#: apps/cpl/display.c:683
+#: apps/cpl/display.c:685
 msgid "For every display (this X server has no setting for each). Open programs may need restarting."
 msgstr ""
 
-#: apps/cpl/display.c:692
+#: apps/cpl/display.c:694
 msgid "No screen settings could be read (is xrandr installed?)."
 msgstr ""
 
@@ -2349,7 +2353,7 @@ msgstr ""
 msgid "Volume down"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:21 daemons/volume/main.c:316 daemons/volume/main.c:317 daemons/volume/mixer.c:200 daemons/volume/mixer.c:314 daemons/notify/center.c:484 apps/moviemaker/timeline.c:1217 apps/moviemaker/timeline.c:1222
+#: apps/cpl/hotkeys_page.c:21 daemons/volume/main.c:316 daemons/volume/main.c:317 daemons/volume/mixer.c:210 daemons/volume/mixer.c:324 daemons/notify/center.c:484 apps/moviemaker/timeline.c:1217 apps/moviemaker/timeline.c:1222
 msgid "Mute"
 msgstr ""
 
@@ -3282,7 +3286,7 @@ msgstr ""
 msgid "Share / Create"
 msgstr ""
 
-#: apps/cpl/padservice.c:33 apps/cpl/power.c:599 daemons/volume/mixer.c:296 daemons/connections/netprops.c:419 apps/taskmgr/main.c:695 apps/moviemaker/main.c:1179
+#: apps/cpl/padservice.c:33 apps/cpl/power.c:599 daemons/volume/mixer.c:306 daemons/connections/netprops.c:419 apps/taskmgr/main.c:695 apps/moviemaker/main.c:1179
 msgid "Options"
 msgstr ""
 
@@ -7007,46 +7011,46 @@ msgstr ""
 msgid "Adjust Audio Properties"
 msgstr ""
 
-#: daemons/volume/mixer.c:199 daemons/volume/mixer.c:289
-msgid "Volume Control"
-msgstr ""
-
-#: daemons/volume/mixer.c:200
+#: daemons/volume/mixer.c:18 daemons/volume/mixer.c:210
 msgid "Mute all"
 msgstr ""
 
-#: daemons/volume/mixer.c:217
+#: daemons/volume/mixer.c:209 daemons/volume/mixer.c:299
+msgid "Volume Control"
+msgstr ""
+
+#: daemons/volume/mixer.c:227
 msgid "Waiting for the sound server (PulseAudio or PipeWire)..."
 msgstr ""
 
-#: daemons/volume/mixer.c:221
+#: daemons/volume/mixer.c:231
 msgid "No sound devices were found."
 msgstr ""
 
-#: daemons/volume/mixer.c:239 daemons/volume/mixer.c:255
+#: daemons/volume/mixer.c:249 daemons/volume/mixer.c:265
 msgid "About Volume Control"
 msgstr ""
 
-#: daemons/volume/mixer.c:239
+#: daemons/volume/mixer.c:249
 msgid ""
 "Volume Control\n"
 "\n"
 "Part of Deskpad, the Windows 2000-style desktop."
 msgstr ""
 
-#: daemons/volume/mixer.c:251
+#: daemons/volume/mixer.c:261
 msgid "Play On"
 msgstr ""
 
-#: daemons/volume/mixer.c:252 apps/media/player.c:1067 apps/media/viewer.c:976 apps/moviemaker/main.c:731 apps/notepad/main.c:1039 apps/archive/main.c:643 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1171 apps/services/main.c:655 apps/events/main.c:593 apps/sysinfo/main.c:1238 apps/wordpad/main.c:1168
+#: daemons/volume/mixer.c:262 apps/media/player.c:1067 apps/media/viewer.c:976 apps/moviemaker/main.c:731 apps/notepad/main.c:1039 apps/archive/main.c:643 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1171 apps/services/main.c:655 apps/events/main.c:593 apps/sysinfo/main.c:1238 apps/wordpad/main.c:1168
 msgid "Exit"
 msgstr ""
 
-#: daemons/volume/mixer.c:303
+#: daemons/volume/mixer.c:313
 msgid "Balance:"
 msgstr ""
 
-#: daemons/volume/mixer.c:307 apps/moviemaker/timeline.c:316
+#: daemons/volume/mixer.c:317 apps/moviemaker/timeline.c:316
 msgid "Volume:"
 msgstr ""
 

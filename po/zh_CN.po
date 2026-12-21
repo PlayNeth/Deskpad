@@ -17314,3 +17314,6 @@ msgstr "更改显示器报告的模式（EDID 覆盖）"
 #: data/org.deskpad.policy.in:87
 msgid "Authentication is required to change the modes a display reports"
 msgstr "更改显示器报告的模式需要身份验证"
+
+msgid "Scaling (all displays):"
+msgstr "缩放（所有显示器）："

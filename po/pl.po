@@ -17448,3 +17448,6 @@ msgstr "Zmień tryby zgłaszane przez ekran (zastąpienie EDID)"
 #: data/org.deskpad.policy.in:87
 msgid "Authentication is required to change the modes a display reports"
 msgstr "Wymagane jest uwierzytelnienie, aby zmienić tryby zgłaszane przez ekran"
+
+msgid "Scaling (all displays):"
+msgstr "Skalowanie (wszystkie ekrany):"

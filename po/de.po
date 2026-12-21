@@ -17381,3 +17381,6 @@ msgstr "Von einer Anzeige gemeldete Modi ändern (EDID-Überschreibung)"
 #: data/org.deskpad.policy.in:87
 msgid "Authentication is required to change the modes a display reports"
 msgstr "Zum Ändern der von einer Anzeige gemeldeten Modi ist eine Authentifizierung erforderlich"
+
+msgid "Scaling (all displays):"
+msgstr "Skalierung (alle Anzeigen):"

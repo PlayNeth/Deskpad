@@ -17649,3 +17649,6 @@ msgstr "تغيير الأوضاع التي تُبلغ عنها شاشة (تجا�
 #: data/org.deskpad.policy.in:87
 msgid "Authentication is required to change the modes a display reports"
 msgstr "المصادقة مطلوبة لتغيير الأوضاع التي تُبلغ عنها شاشة"
+
+msgid "Scaling (all displays):"
+msgstr "تغيير الحجم (كل الشاشات):"

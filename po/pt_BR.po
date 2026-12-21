@@ -15064,3 +15064,6 @@ msgstr "Não foi possível usar o codificador da placa de vídeo; foi usado o do
 
 msgid "Use Hardware Decoding"
 msgstr "Usar decodificação por hardware"
+
+msgid "Scaling (all displays):"
+msgstr "Escala (todos os vídeos):"

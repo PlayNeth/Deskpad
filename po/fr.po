@@ -17381,3 +17381,6 @@ msgstr "Modifier les modes qu'un écran annonce (remplacement de l'EDID)"
 #: data/org.deskpad.policy.in:87
 msgid "Authentication is required to change the modes a display reports"
 msgstr "Une authentification est nécessaire pour modifier les modes qu'un écran annonce"
+
+msgid "Scaling (all displays):"
+msgstr "Mise à l'échelle (tous les écrans) :"
