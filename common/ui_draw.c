@@ -240,6 +240,33 @@ static int wrap_text(BFont *f, const char *p, int w, unsigned short *lens, int m
 	return n;
 }
 
+/* a check box's or radio button's lines: one, unless it's given the height of two and its words want them */
+int ui_check_lines(Widget *wd)
+{
+	int lh = font_height(ui_plain) + 1, tw = wd->w - (wd->type == UI_CHECK ? CHECK : RADIO) - 6;
+	if (wd->h < 2 * lh - 1 || font_width(ui_plain, wd->text, -1) <= tw)
+		return wd->wrap_n = 1;
+	if (!wd->wrap_ok || wd->wrap_w != wd->w) {
+		wd->wrap_w = (short)wd->w;
+		wd->wrap_n = wrap_text(ui_plain, wd->text, tw, wd->wrap_len, 48);
+		wd->wrap_ok = 1;
+	}
+	return wd->wrap_n;
+}
+
+int ui_label_h(const char *text, int w)
+{
+	unsigned short lens[48];
+	return wrap_text(ui_plain, text, w, lens, 48) * (font_height(ui_plain) + 1) + 2;
+}
+
+int ui_check_h(const char *text, int w)
+{
+	unsigned short lens[48];
+	int n = font_width(ui_plain, text, -1) + 19 <= w ? 1 : wrap_text(ui_plain, text, w - 19, lens, 48);
+	return n < 2 ? 18 : n * (font_height(ui_plain) + 1) + 2;
+}
+
 int ui_text_lines(const char *text, int w, int b)
 {
 	unsigned short lens[48];
@@ -369,10 +396,31 @@ static void draw_widget_as(UiWindow *uw, Widget *wd, Surface *s)
 			}
 		}
 		int tx = bx + (wd->type == UI_CHECK ? CHECK : RADIO) + 5;
-		text_state(s, ui_plain, tx, yc, wd->disabled, wd->text);
+		if (ui_check_lines(wd) == 1) {
+			text_state(s, ui_plain, tx, yc, wd->disabled, wd->text);
+			if (focused)
+				ui_focus_rect(pm, tx - 2, yc - font_height(ui_plain) / 2 - 1, font_width(ui_plain, wd->text, -1) + 4,
+				              font_height(ui_plain) + 2);
+			break;
+		}
+		/* (one given the height of two lines wraps, as a BS_MULTILINE one does: its lines centred on the box) */
+		int lh = font_height(ui_plain) + 1, top = yc - (wd->wrap_n * lh - 1) / 2, y = top + font_ascent(ui_plain), widest = 0;
+		const char *p = wd->text;
+		font_paragraph(p, (int)strlen(p));
+		for (int k = 0; k < wd->wrap_n; k++, y += lh) {
+			int take = wd->wrap_len[k] & 0xfff, skip = wd->wrap_len[k] >> 12, lw = font_width(ui_plain, p, take);
+			if (wd->disabled) {
+				font_draw(ui_plain, s, tx + 1, y + 1, C_HILIGHT, p, take);
+				font_draw(ui_plain, s, tx, y, C_GRAYTEXT, p, take);
+			} else
+				font_draw(ui_plain, s, tx, y, C_TEXT, p, take);
+			if (lw > widest)
+				widest = lw;
+			p += take + skip;
+		}
+		font_paragraph(NULL, 0);
 		if (focused)
-			ui_focus_rect(pm, tx - 2, yc - font_height(ui_plain) / 2 - 1, font_width(ui_plain, wd->text, -1) + 4,
-			              font_height(ui_plain) + 2);
+			ui_focus_rect(pm, tx - 2, top - 1, widest + 4, wd->wrap_n * lh + 1);
 		break;
 	}
 	case UI_PROGRESS: {   /* (Windows 2000's: blocks; going round when how much isn't known) */

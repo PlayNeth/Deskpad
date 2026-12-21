@@ -1165,12 +1165,14 @@ int main(int argc, char **argv)
 	const char *const kinds[3] = {_("Quick: the Downloads folder, the desktop, and what starts by itself"),
 	                              _("Full: every file on this computer (it takes a long time)"),
 	                              _("Custom: a folder you choose")};
-	for (int i = 0; i < 3; i++) {
-		r_kind[i] = on(ui_add(win, UI_RADIO, px + 14, py + 98 + i * 22, pw - 130, 18, kinds[i]), P_HOME);
+	int sw = ui_text_w(_("Scan Now"), 0) + 20;
+	sw = sw < 90 ? 90 : sw;
+	for (int i = 0; i < 3; i++) {   /* (the first two the box's width: the button is beside the last only) */
+		r_kind[i] = on(ui_add(win, UI_RADIO, px + 14, py + 98 + i * 22, i < 2 ? pw - 28 : pw - 40 - sw, 18, kinds[i]), P_HOME);
 		r_kind[i]->group = 1;
 	}
 	r_kind[0]->value = 1;
-	scan_btn = on(ui_add(win, UI_BUTTON, px + pw - 104, py + 152, 90, 26, _("Scan Now")), P_HOME);
+	scan_btn = on(ui_add(win, UI_BUTTON, px + pw - 14 - sw, py + 152, sw, 26, _("Scan Now")), P_HOME);
 	scan_btn->on_change = scan_clicked;
 	on(ui_add(win, UI_GROUP, px, py + 200, pw, 150, _("Status")), P_HOME);
 	l_defs = on(ui_add(win, UI_LABEL, px + 14, py + 222, pw - 28, 32, ""), P_HOME);

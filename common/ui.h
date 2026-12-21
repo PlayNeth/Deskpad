@@ -174,6 +174,8 @@ BFont *ui_icon_font(void);       /* (the names under icons: Appearance > Advance
    (a button: + 16 for its edges; a check box or radio button: + 19 for its box) */
 int ui_text_w(const char *text, int bold);
 int ui_text_lines(const char *text, int w, int bold);   /* (as a label that wide wraps it) */
+int ui_label_h(const char *text, int w);   /* (a label that wide: 16 for a line, 30 for two...) */
+int ui_check_h(const char *text, int w);   /* (a check box that wide: 18, or as tall as its wrapped lines need) */
 
 /* a top-level window: a dialog (fixed size, close button only) or a resizable window */
 UiWindow *ui_window(const char *title, int w, int h, int dialog);

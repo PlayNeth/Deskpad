@@ -789,10 +789,13 @@ void sounds_applet_open(void)
 	out_combo = ui_add(uw, UI_COMBO, px + 56, py + 38, pw - 68, 21, "");
 	out_combo->on_change = out_changed;
 	ui_on_page(out_combo, sheet->tabs, P_AUDIO);
-	w = ui_add(uw, UI_BUTTON, px + pw - 12 - 90 * 2 - 6, py + 64, 90, 23, _("Volume..."));
+	/* (each as wide as its words need, no narrower than 90) */
+	int vw = ui_text_w(_("Volume..."), 0) + 16, aw = ui_text_w(_("Advanced..."), 0) + 16;
+	vw = vw < 90 ? 90 : vw, aw = aw < 90 ? 90 : aw;
+	w = ui_add(uw, UI_BUTTON, px + pw - 12 - aw - 6 - vw, py + 64, vw, 23, _("Volume..."));
 	w->on_change = open_volume;
 	ui_on_page(w, sheet->tabs, P_AUDIO);
-	w = ui_add(uw, UI_BUTTON, px + pw - 12 - 90, py + 64, 90, 23, _("Advanced..."));
+	w = ui_add(uw, UI_BUTTON, px + pw - 12 - aw, py + 64, aw, 23, _("Advanced..."));
 	w->on_change = open_advanced;
 	ui_on_page(w, sheet->tabs, P_AUDIO);
 	ui_on_page(ui_add(uw, UI_GROUP, px, py + 102, pw, 66, _("Sound recording")), sheet->tabs, P_AUDIO);
@@ -824,8 +827,10 @@ void sounds_applet_open(void)
 	hw_list->on_change = hw_picked;
 	hw_list->on_activate = open_props;
 	ui_on_page(hw_list, sheet->tabs, P_HW);
-	profile_label = ui_add(uw, UI_LABEL, px, py + 224, 60, 16, _("Profile:"));
-	profile_combo = ui_add(uw, UI_COMBO, px + 64, py + 220, pw - 64, 21, "");
+	int plw = ui_text_w(_("Profile:"), 0) + 4;
+	plw = plw < 60 ? 60 : plw;
+	profile_label = ui_add(uw, UI_LABEL, px, py + 224, plw, 16, _("Profile:"));
+	profile_combo = ui_add(uw, UI_COMBO, px + plw + 4, py + 220, pw - plw - 4, 21, "");
 	profile_combo->on_change = profile_chosen;
 	ui_on_page(profile_label, sheet->tabs, P_HW);
 	ui_on_page(profile_combo, sheet->tabs, P_HW);

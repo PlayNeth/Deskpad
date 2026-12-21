@@ -671,7 +671,7 @@ static void layout(UiWindow *uw)
 	Widget *lab[4] = {l_log, l_boot, l_level, l_find}, *ctl[4] = {log_c, boot_c, level_c, find_e};
 	const int cw[4] = {150, 230, 170, 0};
 	for (int i = 0; i < 4; i++) {
-		int lw = font_width(f, lab[i]->text, -1) + 2;
+		int lw = font_width(f, lab[i]->text, -1) + 6;   /* (a little over: a shaped word can measure wider cut short) */
 		lab[i]->x = x, lab[i]->y = y + 3, lab[i]->w = lw, lab[i]->h = 16;
 		x += lw + 4;
 		int w = cw[i] ? cw[i] : W - 8 - x;

@@ -585,8 +585,10 @@ int main(int argc, char **argv)
 	if (!win)
 		return 1;
 	ui_window_icon_named(win, "deskpad-charmap");
-	ui_add(win, UI_LABEL, 12, 15, 40, 16, _("Font:"));
-	font_c = ui_add(win, UI_COMBO, 56, 12, W - 56 - 12, 21, "");
+	int fw = ui_text_w(_("Font:"), 0) + 4;   /* (the boxes after their labels, however long) */
+	fw = fw < 40 ? 40 : fw;
+	ui_add(win, UI_LABEL, 12, 15, fw, 16, _("Font:"));
+	font_c = ui_add(win, UI_COMBO, 16 + fw, 12, W - 28 - fw, 21, "");
 	ui_set_items(font_c, (const char *const *)families, nfamilies);
 	font_c->value = 0;
 	const char *want = argc > 1 ? argv[1] : "DejaVu Sans";   /* (a font asked for, else a common one with a lot) */
@@ -600,14 +602,17 @@ int main(int argc, char **argv)
 	grid->on_text = grid_key;
 	grid->keep_ltr = 1;   /* (the characters in their code's order, left to right, as Windows' Character Map keeps them) */
 	int y = 44 + GRID_H + 12;
-	ui_add(win, UI_LABEL, 12, y + 4, 120, 16, _("Characters to copy:"));
-	copy_e = ui_add(win, UI_EDIT, 134, y, W - 134 - 12 - 80 - 6 - 80 - 6, 21, "");
+	int cw = ui_text_w(_("Characters to copy:"), 0) + 4;
+	cw = cw < 120 ? 120 : cw;
+	ui_add(win, UI_LABEL, 12, y + 4, cw, 16, _("Characters to copy:"));
+	copy_e = ui_add(win, UI_EDIT, 14 + cw, y, W - 14 - cw - 12 - 80 - 6 - 80 - 6, 21, "");
 	Widget *s = ui_add(win, UI_BUTTON, W - 12 - 80 - 6 - 80, y - 1, 80, 23, _("Select"));
 	s->on_change = select_clicked;
 	Widget *c = ui_add(win, UI_BUTTON, W - 12 - 80, y - 1, 80, 23, _("Copy"));
 	c->on_change = copy_clicked;
 	y += 32;
-	adv = ui_add(win, UI_CHECK, 12, y, 200, 18, _("Advanced view"));
+	int aw = ui_text_w(_("Advanced view"), 0) + 19;
+	adv = ui_add(win, UI_CHECK, 12, y, aw < 200 ? 200 : aw, 18, _("Advanced view"));
 	adv->on_change = adv_toggled;
 	y += 28;
 	l_group = ui_add(win, UI_LABEL, 12, y + 4, 90, 16, _("Group by:"));

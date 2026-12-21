@@ -81,6 +81,7 @@ extern unsigned ui_last_context_mods;
 void ui_arrow_down(Drawable d, int cx, int cy, RGB c);
 void ui_arrow_up(Drawable d, int cx, int cy, RGB c);
 int ui_tab_x(const Widget *wd, int i, int *w);
+int ui_check_lines(Widget *wd);   /* (a check box or radio button given two lines' height wraps) */
 int ui_menubar_at(const Widget *wd, int x, int *ix, int *iw);
 void ui_redraw_rects(UiWindow *uw, XRectangle *r, int n);
 void ui_refresh(UiWindow *uw);

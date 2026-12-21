@@ -458,15 +458,17 @@ static void alarm_toggled(Widget *wd)
 	ui_sheet_changed(sheet);
 }
 
-static void alarm_group(UiWindow *uw, int px, int py, int pw, const char *title, const char *check, int on, int pct,
-                        Widget **on_w, Widget **track, Widget **label)
+/* (its height: its check box takes two lines where the words need them) */
+static int alarm_group(UiWindow *uw, int px, int py, int pw, const char *title, const char *check, int on, int pct,
+                       Widget **on_w, Widget **track, Widget **label)
 {
-	page_add(uw, P_ALARMS, ui_add(uw, UI_GROUP, px, py, pw, 86, title));
-	*on_w = page_add(uw, P_ALARMS, ui_add(uw, UI_CHECK, px + 12, py + 20, pw - 24, 18, check));
-	*track = page_add(uw, P_ALARMS, ui_add(uw, UI_TRACKBAR, px + 12, py + 46, pw - 80, 28, ""));
+	int more = ui_check_h(check, pw - 24) - 18;
+	page_add(uw, P_ALARMS, ui_add(uw, UI_GROUP, px, py, pw, 86 + more, title));
+	*on_w = page_add(uw, P_ALARMS, ui_add(uw, UI_CHECK, px + 12, py + 20, pw - 24, 18 + more, check));
+	*track = page_add(uw, P_ALARMS, ui_add(uw, UI_TRACKBAR, px + 12, py + 46 + more, pw - 80, 28, ""));
 	char t[16];
 	snprintf(t, sizeof t, "%d%%", pct < 0 ? 0 : pct > 100 ? 100 : pct);
-	*label = page_add(uw, P_ALARMS, ui_add(uw, UI_LABEL, px + pw - 60, py + 52, 48, 16, t));
+	*label = page_add(uw, P_ALARMS, ui_add(uw, UI_LABEL, px + pw - 60, py + 52 + more, 48, 16, t));
 	(*track)->min = 0, (*track)->max = 100, (*track)->step = 5;
 	(*track)->value = pct < 0 ? 0 : pct > 100 ? 100 : pct;
 	(*track)->data = *label;
@@ -475,6 +477,7 @@ static void alarm_group(UiWindow *uw, int px, int py, int pw, const char *title,
 	(*on_w)->value = on;
 	(*on_w)->data = *track;
 	(*on_w)->on_change = alarm_toggled;
+	return 86 + more;
 }
 
 void power_applet_open(void)
@@ -541,12 +544,15 @@ void power_applet_open(void)
 	}
 	scheme->on_change = scheme_changed;
 	page_add(uw, P_SCHEMES, ui_add(uw, UI_GROUP, px, py + 126, pw, 116, _("Settings")));
-	page_add(uw, P_SCHEMES, ui_add(uw, UI_LABEL, px + 12, py + 152, 130, 16, _("Turn off monitor:")));
-	page_add(uw, P_SCHEMES, ui_add(uw, UI_LABEL, px + 12, py + 180, 130, 16, _("System standby:")));
-	page_add(uw, P_SCHEMES, ui_add(uw, UI_LABEL, px + 12, py + 208, 130, 16, _("System hibernates:")));
-	monitor_c = page_add(uw, P_SCHEMES, ui_add(uw, UI_COMBO, px + 150, py + 148, pw - 162, 21, ""));
-	standby_c = page_add(uw, P_SCHEMES, ui_add(uw, UI_COMBO, px + 150, py + 176, pw - 162, 21, ""));
-	hibernate_c = page_add(uw, P_SCHEMES, ui_add(uw, UI_COMBO, px + 150, py + 204, pw - 162, 21, ""));
+	const char *tl[3] = {_("Turn off monitor:"), _("System standby:"), _("System hibernates:")};
+	int tw = 130;   /* (the combo boxes after the longest label, in this language) */
+	for (int i = 0; i < 3; i++)
+		tw = ui_text_w(tl[i], 0) + 4 > tw ? ui_text_w(tl[i], 0) + 4 : tw;
+	for (int i = 0; i < 3; i++)
+		page_add(uw, P_SCHEMES, ui_add(uw, UI_LABEL, px + 12, py + 152 + i * 28, tw, 16, tl[i]));
+	monitor_c = page_add(uw, P_SCHEMES, ui_add(uw, UI_COMBO, px + 20 + tw, py + 148, pw - 32 - tw, 21, ""));
+	standby_c = page_add(uw, P_SCHEMES, ui_add(uw, UI_COMBO, px + 20 + tw, py + 176, pw - 32 - tw, 21, ""));
+	hibernate_c = page_add(uw, P_SCHEMES, ui_add(uw, UI_COMBO, px + 20 + tw, py + 204, pw - 32 - tw, 21, ""));
 	Widget *times[3] = {monitor_c, standby_c, hibernate_c};
 	static const char *const keys[3] = {"monitor_minutes", "standby_minutes", "hibernate_minutes"};
 	const char *names[NTIMES];
@@ -565,33 +571,40 @@ void power_applet_open(void)
 		hibernate_c->value = NTIMES - 1;
 
 	/* Alarms */
-	alarm_group(uw, px, py, pw, _("Low battery alarm"), _("Activate low battery alarm when power level reaches:"),
-	            config_bool(c, "power", "low_alarm", 1), config_int(c, "power", "low_percent", 20), &low_on, &low_t, &low_l);
-	alarm_group(uw, px, py + 96, pw, _("Critical battery alarm"),
-	            _("Activate critical battery alarm when power level reaches:"), config_bool(c, "power", "critical_alarm", 1),
-	            config_int(c, "power", "critical_percent", 10), &crit_on, &crit_t, &crit_l);
-	page_add(uw, P_ALARMS, ui_add(uw, UI_GROUP, px, py + 192, pw, 70, _("Wireless devices")));
-	dev_on = page_add(uw, P_ALARMS, ui_add(uw, UI_CHECK, px + 12, py + 212, pw - 24, 18,
-	                                       _("Warn me when a controller, mouse, keyboard or headset runs low")));
-	charged_on = page_add(uw, P_ALARMS, ui_add(uw, UI_CHECK, px + 12, py + 234, pw - 24, 18,
-	                                           _("Tell me when a controller has finished charging")));
+	int y = py + 10 + alarm_group(uw, px, py, pw, _("Low battery alarm"), _("Activate low battery alarm when power level reaches:"),
+	                          config_bool(c, "power", "low_alarm", 1), config_int(c, "power", "low_percent", 20), &low_on,
+	                          &low_t, &low_l);
+	y += 10 + alarm_group(uw, px, y, pw, _("Critical battery alarm"),
+	                      _("Activate critical battery alarm when power level reaches:"),
+	                      config_bool(c, "power", "critical_alarm", 1), config_int(c, "power", "critical_percent", 10),
+	                      &crit_on, &crit_t, &crit_l);
+	const char *warn = _("Warn me when a controller, mouse, keyboard or headset runs low"),
+	           *charged = _("Tell me when a controller has finished charging");
+	int wh = ui_check_h(warn, pw - 24), ch = ui_check_h(charged, pw - 24);
+	page_add(uw, P_ALARMS, ui_add(uw, UI_GROUP, px, y, pw, 34 + wh + ch, _("Wireless devices")));
+	dev_on = page_add(uw, P_ALARMS, ui_add(uw, UI_CHECK, px + 12, y + 20, pw - 24, wh, warn));
+	charged_on = page_add(uw, P_ALARMS, ui_add(uw, UI_CHECK, px + 12, y + 24 + wh, pw - 24, ch, charged));
+	y += 34 + wh + ch;
 	dev_on->value = config_bool(c, "power", "device_alarms", 1);
 	charged_on->value = config_bool(c, "power", "charged_notice", 1);
 	dev_on->on_change = charged_on->on_change = changed;
-	page_add(uw, P_ALARMS, ui_add(uw, UI_LABEL, px, py + 274, pw, 30,
+	page_add(uw, P_ALARMS, ui_add(uw, UI_LABEL, px, y + 12, pw, 30,
 	                              _("The alarms come up as balloons by the clock, for the computer's battery and for "
 	                                "the wireless devices above.")));
 
 	/* Advanced */
-	page_add(uw, P_ADVANCED, ui_add(uw, UI_GROUP, px, py, pw, 114, _("Options")));
-	tray_icon = page_add(uw, P_ADVANCED, ui_add(uw, UI_CHECK, px + 12, py + 20, pw - 24, 18,
-	                                   _("Always show icon on the taskbar")));
-	resume_pw = page_add(uw, P_ADVANCED, ui_add(uw, UI_CHECK, px + 12, py + 42, pw - 24, 18,
-	                                   _("Prompt for password when computer resumes from standby")));
-	no_sound = page_add(uw, P_ADVANCED, ui_add(uw, UI_CHECK, px + 12, py + 64, pw - 24, 18,
-	                                  _("Don't go to standby while sound is playing")));
-	no_full = page_add(uw, P_ADVANCED, ui_add(uw, UI_CHECK, px + 12, py + 86, pw - 24, 18,
-	                                 _("Don't go to standby while a full-screen program is in front")));
+	const char *opts[4] = {_("Always show icon on the taskbar"), _("Prompt for password when computer resumes from standby"),
+	                       _("Don't go to standby while sound is playing"),
+	                       _("Don't go to standby while a full-screen program is in front")};
+	Widget *opt[4], *og = page_add(uw, P_ADVANCED, ui_add(uw, UI_GROUP, px, py, pw, 114, _("Options")));
+	y = py + 20;
+	for (int i = 0; i < 4; i++) {   /* (each a line, or two where its words need them) */
+		int h = ui_check_h(opts[i], pw - 24);
+		opt[i] = page_add(uw, P_ADVANCED, ui_add(uw, UI_CHECK, px + 12, y, pw - 24, h, opts[i]));
+		y += h + 4;
+	}
+	og->h = y - py + 6;
+	tray_icon = opt[0], resume_pw = opt[1], no_sound = opt[2], no_full = opt[3];
 	/* (the same setting as Display Properties > Screen Saver's: locked before it sleeps, asked for on waking) */
 	resume_pw->value = config_bool(c, "screensaver", "lock_on_sleep", 1);
 	resume_pw->on_change = changed;
@@ -600,9 +613,9 @@ void power_applet_open(void)
 	no_sound->value = config_bool(c, "power", "not_while_sound", 1);
 	no_full->value = config_bool(c, "power", "not_while_fullscreen", 1);
 	tray_icon->on_change = no_sound->on_change = no_full->on_change = changed;
-	int gy = py + 126, gh = have_lid ? 168 : 120;
-	page_add(uw, P_ADVANCED, ui_add(uw, UI_GROUP, px, gy, pw, gh, _("Power buttons")));
-	int y = gy + 20;
+	int gy = y + 18;
+	Widget *bg = page_add(uw, P_ADVANCED, ui_add(uw, UI_GROUP, px, gy, pw, 120, _("Power buttons")));
+	y = gy + 20;
 	if (logind_get("HandlePowerKey", was_power, sizeof was_power) != 0)
 		snprintf(was_power, sizeof was_power, "poweroff");
 	if (logind_get("HandleSuspendKey", was_sleep, sizeof was_sleep) != 0)
@@ -616,8 +629,15 @@ void power_applet_open(void)
 		snprintf(was_lid, sizeof was_lid, "ignore");
 	}
 	was_ask = config_bool(c, "power", "power_button_ask", 0) && !strcmp(was_power, "ignore");
+	/* (each label a line, or two where its words need them) */
+	const char *lid_t = _("When I close the lid of my portable computer:"),
+	           *power_t = _("When I press the power button on my computer:"),
+	           *sleep_t = _("When I press the sleep button on my computer:");
+	int lh;
 	if (have_lid) {
-		page_add(uw, P_ADVANCED, ui_add(uw, UI_LABEL, px + 12, y, pw - 24, 16, _("When I close the lid of my portable computer:")));
+		lh = ui_label_h(lid_t, pw - 24);
+		page_add(uw, P_ADVANCED, ui_add(uw, UI_LABEL, px + 12, y, pw - 24, lh, lid_t));
+		y += lh - 16;
 		lid_c = page_add(uw, P_ADVANCED, ui_add(uw, UI_COMBO, px + 12, y + 18, pw - 24, 21, ""));
 		actions_for(lid_actions, &nlid, 0);
 		fill_combo(lid_c, lid_actions, &nlid, was_lid);
@@ -625,23 +645,28 @@ void power_applet_open(void)
 		lid_c->disabled = no_logind;
 		y += 48;
 	}
-	page_add(uw, P_ADVANCED, ui_add(uw, UI_LABEL, px + 12, y, pw - 24, 16, _("When I press the power button on my computer:")));
+	lh = ui_label_h(power_t, pw - 24);
+	page_add(uw, P_ADVANCED, ui_add(uw, UI_LABEL, px + 12, y, pw - 24, lh, power_t));
+	y += lh - 16;
 	power_c = page_add(uw, P_ADVANCED, ui_add(uw, UI_COMBO, px + 12, y + 18, pw - 24, 21, ""));
 	actions_for(power_actions, &npower, deskpad_running());
 	fill_combo(power_c, power_actions, &npower, was_ask ? "ask" : was_power);
 	power_c->on_change = buttons_changed;
 	y += 48;
-	page_add(uw, P_ADVANCED, ui_add(uw, UI_LABEL, px + 12, y, pw - 24, 16, _("When I press the sleep button on my computer:")));
+	lh = ui_label_h(sleep_t, pw - 24);
+	page_add(uw, P_ADVANCED, ui_add(uw, UI_LABEL, px + 12, y, pw - 24, lh, sleep_t));
+	y += lh - 16;
 	sleep_c = page_add(uw, P_ADVANCED, ui_add(uw, UI_COMBO, px + 12, y + 18, pw - 24, 21, ""));
 	actions_for(sleep_actions, &nsleep, 0);
 	fill_combo(sleep_c, sleep_actions, &nsleep, was_sleep);
 	sleep_c->on_change = buttons_changed;
 	sleep_c->disabled = no_logind;
-	page_add(uw, P_ADVANCED, ui_add(uw, UI_LABEL, px, gy + gh + 8, pw, 30,
-	                       no_logind ? _("There's no login manager (logind or elogind) on this computer: only\n"
-	                                     "Deskpad hears the power button, and nothing hears the others.")
-	                                 : _("Changing the buttons asks for an administrator's password\n(they're the system's "
-	                                     "settings, kept by logind).")));
+	bg->h = y + 52 - gy;
+	const char *note = no_logind ? _("There's no login manager (logind or elogind) on this computer: only\n"
+	                                 "Deskpad hears the power button, and nothing hears the others.")
+	                             : _("Changing the buttons asks for an administrator's password\n(they're the system's "
+	                                 "settings, kept by logind).");
+	page_add(uw, P_ADVANCED, ui_add(uw, UI_LABEL, px, bg->y + bg->h + 8, pw, ui_label_h(note, pw), note));
 
 	/* Hibernate */
 	page_add(uw, P_HIBERNATE, ui_add(uw, UI_CUSTOM, px, py, 32, 32, ""))->draw = draw_glyph;
@@ -649,21 +674,26 @@ void power_applet_open(void)
 	                       _("When your computer hibernates, it stores whatever it has in memory on the hard disk "
 	                       "and then shuts down. When it comes out of hibernation, it returns to its previous "
 	                       "state.")));
-	page_add(uw, P_HIBERNATE, ui_add(uw, UI_GROUP, px, py + 70, pw, 60, _("Hibernate")));
-	page_add(uw, P_HIBERNATE, ui_add(uw, UI_LABEL, px + 12, py + 90, pw - 24, 34,
-	                       can_hibernate ? _("Hibernate support is set up on this computer.")
-	                                     : _("Hibernate isn't set up: it needs swap space at least as big as the "
-	                                       "memory, and the kernel told where to resume from.")));
-	page_add(uw, P_HIBERNATE, ui_add(uw, UI_GROUP, px, py + 142, pw, 84, _("Disk space for hibernation")));
+	const char *state = can_hibernate ? _("Hibernate support is set up on this computer.")
+	                                  : _("Hibernate isn't set up: it needs swap space at least as big as the "
+	                                      "memory, and the kernel told where to resume from.");
+	int sh = ui_label_h(state, pw - 24) > 34 ? ui_label_h(state, pw - 24) : 34;   /* (taller where it takes three lines) */
+	page_add(uw, P_HIBERNATE, ui_add(uw, UI_GROUP, px, py + 70, pw, 26 + sh, _("Hibernate")));
+	page_add(uw, P_HIBERNATE, ui_add(uw, UI_LABEL, px + 12, py + 90, pw - 24, sh, state));
+	y = py + 108 + sh;
+	Widget *dg = page_add(uw, P_HIBERNATE, ui_add(uw, UI_GROUP, px, y, pw, 84, _("Disk space for hibernation")));
 	char t[128];
 	long mem = meminfo_mb("MemTotal"), swap = meminfo_mb("SwapTotal");
 	snprintf(t, sizeof t, _("Swap space:  %ld MB"), swap);
-	page_add(uw, P_HIBERNATE, ui_add(uw, UI_LABEL, px + 12, py + 164, pw - 24, 16, t));
+	page_add(uw, P_HIBERNATE, ui_add(uw, UI_LABEL, px + 12, y + 22, pw - 24, 16, t));
 	snprintf(t, sizeof t, _("Space required to hibernate:  %ld MB"), mem);
-	page_add(uw, P_HIBERNATE, ui_add(uw, UI_LABEL, px + 12, py + 184, pw - 24, 16, t));
-	if (swap >= 0 && mem > 0 && swap < mem)
-		page_add(uw, P_HIBERNATE, ui_add(uw, UI_LABEL, px + 12, py + 204, pw - 24, 16,
-		                       _("(less swap than memory: hibernating may fail)")));
+	page_add(uw, P_HIBERNATE, ui_add(uw, UI_LABEL, px + 12, y + 42, pw - 24, 16, t));
+	if (swap >= 0 && mem > 0 && swap < mem) {
+		const char *less = _("(less swap than memory: hibernating may fail)");
+		int h = ui_label_h(less, pw - 24);
+		page_add(uw, P_HIBERNATE, ui_add(uw, UI_LABEL, px + 12, y + 62, pw - 24, h, less));
+		dg->h += h - 16;
+	}
 
 	/* Power Meter */
 	if (has_battery) {

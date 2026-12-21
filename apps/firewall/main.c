@@ -578,7 +578,8 @@ int main(void)
 	ui_set_items(tabs, names, 3);
 	Widget *cl = ui_add(win, UI_BUTTON, W - 8 - 75, H - 8 - 23, 75, 23, _("Close"));
 	cl->on_change = close_clicked;
-	Widget *again = ui_add(win, UI_BUTTON, 8, H - 8 - 23, 90, 23, _("Refresh"));
+	int fw = ui_text_w(_("Refresh"), 0) + 16;
+	Widget *again = ui_add(win, UI_BUTTON, 8, H - 8 - 23, fw < 90 ? 90 : fw, 23, _("Refresh"));
 	again->on_change = retry_clicked;
 	int px = 22, py = 42, pw = W - 44;
 	/* General */
@@ -624,15 +625,19 @@ int main(void)
 	on(ui_add(win, UI_GROUP, px, py, pw, 96, _("Security logging")), P_ADVANCED);
 	on(ui_add(win, UI_LABEL, px + 14, py + 22, pw - 28, 32,
 	          _("What the firewall blocks can be written to the system's log:")), P_ADVANCED);
-	on(ui_add(win, UI_LABEL, px + 14, py + 62, 80, 16, _("Logging:")), P_ADVANCED);
-	a_log = on(ui_add(win, UI_COMBO, px + 100, py + 58, 180, 21, ""), P_ADVANCED);
+	int lw = ui_text_w(_("Logging:"), 0) + 4;
+	lw = lw < 80 ? 80 : lw;
+	on(ui_add(win, UI_LABEL, px + 14, py + 62, lw, 16, _("Logging:")), P_ADVANCED);
+	a_log = on(ui_add(win, UI_COMBO, px + 20 + lw, py + 58, 180, 21, ""), P_ADVANCED);
 	const char *const logs[] = {_("Off"), _("Low"), _("Medium"), _("High")};
 	ui_set_items(a_log, logs, 4);
 	a_log->on_change = log_changed;
 	on(ui_add(win, UI_GROUP, px, py + 110, pw, 96, _("Default settings")), P_ADVANCED);
-	on(ui_add(win, UI_LABEL, px + 14, py + 132, pw - 28 - 150, 60,
+	int rw = ui_text_w(_("Restore Defaults"), 0) + 16;
+	rw = rw < 130 ? 130 : rw;
+	on(ui_add(win, UI_LABEL, px + 14, py + 132, pw - 48 - rw, 60,
 	          _("Deletes every exception and turns the firewall off, as it was when it was installed.")), P_ADVANCED);
-	a_reset = on(ui_add(win, UI_BUTTON, px + pw - 144, py + 142, 130, 23, _("Restore Defaults")), P_ADVANCED);
+	a_reset = on(ui_add(win, UI_BUTTON, px + pw - 14 - rw, py + 142, rw, 23, _("Restore Defaults")), P_ADVANCED);
 	a_reset->on_change = reset_clicked;
 	ui_show(win);
 	read_state();

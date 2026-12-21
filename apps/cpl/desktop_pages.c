@@ -531,15 +531,19 @@ void background_page_add(UiSheet *s, int tab)
 	Config *c = cpl_deskpad_config(path, sizeof path);
 	bg_preview = on_bg(ui_add(uw, UI_CUSTOM, px, py + 2, pw, 126, ""));
 	bg_preview->draw = draw_bg_preview;
+	const char *const fits[] = {_("Fill"), _("Fit"), _("Center"), _("Tile"), _("Stretch")};
+	int rc = ui_text_w(_("Browse..."), 0) + 16;   /* (the column beside the list: as wide as its words need) */
+	for (int i = 0; i < 5; i++)
+		rc = ui_text_w(fits[i], 0) + 24 > rc ? ui_text_w(fits[i], 0) + 24 : rc;
+	rc = rc < 86 ? 86 : rc;
 	on_bg(ui_add(uw, UI_LABEL, px, py + 136, pw, 16, _("Select a background picture:")));
-	pic_list = on_bg(ui_add(uw, UI_LIST, px, py + 154, pw - 96, ph - 154 - 62 - 32, ""));
+	pic_list = on_bg(ui_add(uw, UI_LIST, px, py + 154, pw - rc - 10, ph - 154 - 62 - 32, ""));
 	pic_list->view = UI_VIEW_LIST;
 	pic_list->on_change = pic_picked;
-	Widget *b = on_bg(ui_add(uw, UI_BUTTON, px + pw - 86, py + 154, 86, 23, _("Browse...")));
+	Widget *b = on_bg(ui_add(uw, UI_BUTTON, px + pw - rc, py + 154, rc, 23, _("Browse...")));
 	b->on_change = browse_clicked;
-	on_bg(ui_add(uw, UI_LABEL, px + pw - 86, py + 188, 86, 16, _("Picture:")));
-	fit_c = on_bg(ui_add(uw, UI_COMBO, px + pw - 86, py + 206, 86, 21, ""));
-	const char *const fits[] = {_("Fill"), _("Fit"), _("Center"), _("Tile"), _("Stretch")};
+	on_bg(ui_add(uw, UI_LABEL, px + pw - rc, py + 188, rc, 16, _("Picture:")));
+	fit_c = on_bg(ui_add(uw, UI_COMBO, px + pw - rc, py + 206, rc, 21, ""));
 	ui_set_items(fit_c, fits, 5);
 	fit_c->value = 0;
 	for (int i = 0; i < 5; i++)
@@ -551,14 +555,19 @@ void background_page_add(UiSheet *s, int tab)
 	cust->on_change = customize_clicked;
 	int lw = font_width(ui_font(0), _("Desktop color:"), -1) + 8;   /* (as long as the language makes it) */
 	on_bg(ui_add(uw, UI_LABEL, px, y + 4, lw, 16, _("Desktop color:")));
-	color_c = on_bg(ui_add(uw, UI_COMBO, px + lw, y, pw - lw - 96, 21, ""));
 	const char *names[NCOLORS + 1];
 	for (int i = 0; i < NCOLORS; i++)
 		names[i] = _(colors[i].name);
 	names[NCOLORS] = _("Other (type it)");
+	int ew = 86, cw = 0;   /* (the typed colour's box narrower where the names need the room) */
+	for (int i = 0; i <= NCOLORS; i++)
+		cw = ui_text_w(names[i], 0) + 24 > cw ? ui_text_w(names[i], 0) + 24 : cw;
+	if (cw > pw - lw - 10 - ew)
+		ew = pw - lw - 10 - cw < 60 ? 60 : pw - lw - 10 - cw;
+	color_c = on_bg(ui_add(uw, UI_COMBO, px + lw, y, pw - lw - 10 - ew, 21, ""));
 	ui_set_items(color_c, names, NCOLORS + 1);
 	const char *col = config_get(c, "desktop", "color", "#3a6ea5");
-	color_e = on_bg(ui_add(uw, UI_EDIT, px + pw - 86, y, 86, 21, col));
+	color_e = on_bg(ui_add(uw, UI_EDIT, px + pw - ew, y, ew, 21, col));
 	color_c->value = NCOLORS;
 	unsigned r, g, bb;
 	if (sscanf(col, "#%2x%2x%2x", &r, &g, &bb) == 3)
@@ -833,6 +842,24 @@ static Widget *on_ss(Widget *w)
 	return w;
 }
 
+/* (what the page's wrapped lines add to its height in languages whose words need them) */
+static void ss_heights(int pw, int *lock_h, int *note_h, int *power_w)
+{
+	*power_w = ui_text_w(_("Power..."), 0) + 16;
+	*power_w = *power_w < 86 ? 86 : *power_w;
+	*lock_h = ui_check_h(_("Lock the computer when it goes to stand by or hibernates"), pw - 24);
+	*note_h = ui_label_h(_("To change when the monitor turns off and the computer stands by, click Power."),
+	                     pw - 24 - *power_w - 8);
+	*note_h = *note_h < 36 ? 36 : *note_h;
+}
+
+int screensaver_page_more(int pw)
+{
+	int lh, nh, bw;
+	ss_heights(pw, &lh, &nh, &bw);
+	return lh - 18 + nh - 36;
+}
+
 void screensaver_page_add(UiSheet *s, int tab)
 {
 	sheet = s, ss_tab = tab;
@@ -845,7 +872,10 @@ void screensaver_page_add(UiSheet *s, int tab)
 	Config *c = cpl_deskpad_config(path, sizeof path);
 	ss_preview = on_ss(ui_add(uw, UI_CUSTOM, px, py + 2, pw, 126, ""));
 	ss_preview->draw = draw_ss_preview;
-	on_ss(ui_add(uw, UI_GROUP, px, py + 136, pw, 146, _("Screen Saver")));
+	int lock_h, note_h, power_w;
+	ss_heights(pw, &lock_h, &note_h, &power_w);
+	int dy = lock_h - 18;
+	on_ss(ui_add(uw, UI_GROUP, px, py + 136, pw, 146 + dy, _("Screen Saver")));
 	int sbw = ui_text_w(_("Settings..."), 0) + 16, pbw = ui_text_w(_("Preview"), 0) + 16;
 	sbw = sbw < 86 ? 86 : sbw, pbw = pbw < 86 ? 86 : pbw;
 	saver_c = on_ss(ui_add(uw, UI_COMBO, px + 12, py + 158, pw - 24 - pbw - 6 - sbw - 6, 21, ""));
@@ -878,18 +908,28 @@ void screensaver_page_add(UiSheet *s, int tab)
 		if (waits[i] == wait)
 			wait_c->value = i;
 	wait_c->on_change = ss_touched;
-	pass_c = on_ss(ui_add(uw, UI_CHECK, px + 12 + lw + 136, py + 192, pw - 24 - lw - 136, 18, _("Password protected")));
+	/* (nearer the box where the words need it) */
+	const char *pass_t = _("Password protected");
+	int gap = 16, short_by = ui_text_w(pass_t, 0) + 19 - (pw - 24 - lw - 120 - gap);
+	gap -= short_by > 0 ? (short_by < 8 ? short_by : 8) : 0;
+	pass_c = on_ss(ui_add(uw, UI_CHECK, px + 12 + lw + 120 + gap, py + 192, pw - 24 - lw - 120 - gap, 18, pass_t));
 	pass_c->value = config_bool(c, "screensaver", "password", 0);
 	pass_c->on_change = ss_touched;
-	sleep_c = on_ss(ui_add(uw, UI_CHECK, px + 12, py + 222, pw - 24, 18,
+	sleep_c = on_ss(ui_add(uw, UI_CHECK, px + 12, py + 222, pw - 24, lock_h,
 	                       _("Lock the computer when it goes to stand by or hibernates")));
 	sleep_c->value = config_bool(c, "screensaver", "lock_on_sleep", 1);
 	sleep_c->on_change = ss_touched;
 	int llw = font_width(ui_font(0), _("Lock screen:"), -1) + 8, bbw = ui_text_w(_("Browse..."), 0) + 16;
 	bbw = bbw < 86 ? 86 : bbw;
-	on_ss(ui_add(uw, UI_LABEL, px + 12, py + 254, llw, 16, _("Lock screen:")));
-	lock_c = on_ss(ui_add(uw, UI_COMBO, px + 12 + llw, py + 250, pw - 24 - llw - 6 - bbw, 21, ""));
 	const char *ln[3] = {_("Same as the desktop"), _("Background colour only"), _("A picture of its own")};
+	int need = 0;   /* (Browse... narrower, down to its words, where the choices need the room) */
+	for (int i = 0; i < 3; i++)
+		need = ui_text_w(ln[i], 0) + 24 > need ? ui_text_w(ln[i], 0) + 24 : need;
+	int lock_short = need - (pw - 24 - llw - 6 - bbw), least = ui_text_w(_("Browse..."), 0) + 16;
+	if (lock_short > 0)
+		bbw = bbw - lock_short > least ? bbw - lock_short : least;
+	on_ss(ui_add(uw, UI_LABEL, px + 12, py + 254 + dy, llw, 16, _("Lock screen:")));
+	lock_c = on_ss(ui_add(uw, UI_COMBO, px + 12 + llw, py + 250 + dy, pw - 24 - llw - 6 - bbw, 21, ""));
 	ui_set_items(lock_c, ln, 3);
 	lock_c->value = 0;
 	for (int i = 0; i < 3; i++)
@@ -899,12 +939,13 @@ void screensaver_page_add(UiSheet *s, int tab)
 	if (lock_c->value == 2 && !*lock_pic)
 		lock_c->value = 0;
 	lock_c->on_change = lock_chosen;
-	lock_b = on_ss(ui_add(uw, UI_BUTTON, px + pw - 12 - bbw, py + 249, bbw, 23, _("Browse...")));
+	lock_b = on_ss(ui_add(uw, UI_BUTTON, px + pw - 12 - bbw, py + 249 + dy, bbw, 23, _("Browse...")));
 	lock_b->on_change = lock_browse;
-	on_ss(ui_add(uw, UI_GROUP, px, py + 292, pw, 64, _("Monitor power")));
-	on_ss(ui_add(uw, UI_LABEL, px + 12, py + 312, pw - 24 - 86 - 8, 36,
+	on_ss(ui_add(uw, UI_GROUP, px, py + 292 + dy, pw, 64 + note_h - 36, _("Monitor power")));
+	on_ss(ui_add(uw, UI_LABEL, px + 12, py + 312 + dy, pw - 24 - power_w - 8, note_h,
 	             _("To change when the monitor turns off and the computer stands by, click Power.")));
-	Widget *pb = on_ss(ui_add(uw, UI_BUTTON, px + pw - 12 - 86, py + 317, 86, 23, _("Power...")));
+	Widget *pb = on_ss(ui_add(uw, UI_BUTTON, px + pw - 12 - power_w, py + 317 + dy + (note_h - 36) / 2, power_w, 23,
+	                          _("Power...")));
 	pb->on_change = power_clicked;
 	snprintf(marquee, sizeof marquee, "%s", config_get(c, "screensaver", "marquee_text", "Deskpad"));
 	config_free(c);

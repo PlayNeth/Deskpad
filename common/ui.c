@@ -411,7 +411,7 @@ static void check_say(UiWindow *uw, const Widget *wd, const char *what, int have
 		XFree(title);
 }
 
-static void check_widget(UiWindow *uw, const Widget *wd)
+static void check_widget(UiWindow *uw, Widget *wd)
 {
 	int tw = font_width(ui_plain, wd->text, -1);
 	switch (wd->type) {
@@ -420,10 +420,14 @@ static void check_widget(UiWindow *uw, const Widget *wd)
 			check_say(uw, wd, "button too narrow", wd->w, tw + 8);
 		break;
 	case UI_CHECK:
-	case UI_RADIO:
-		if (tw + 19 > wd->w)
+	case UI_RADIO: {
+		int lh = font_height(ui_plain) + 1, n = ui_check_lines(wd);
+		if (n > 1 && n * lh - 1 > wd->h + 2)
+			check_say(uw, wd, "check box runs past its height", wd->h, n * lh - 1);
+		else if (n == 1 && tw + 19 > wd->w)
 			check_say(uw, wd, "check box too narrow", wd->w, tw + 19);
 		break;
+	}
 	case UI_LABEL: {
 		int lh = font_height(wd->value ? ui_bold : ui_plain) + 1, need = wd->wrap_n * lh - 1;
 		if (!wd->clip && wd->wrap_n > 1 && need > wd->h + 2)

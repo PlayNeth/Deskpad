@@ -897,8 +897,12 @@ static void layout(UiWindow *uw)
 		maps[i]->x = 8, maps[i]->y = y + 16, maps[i]->w = W - 16, maps[i]->h = 44;
 		y += 16 + 44 + 8;
 	}
-	for (int i = 0; i < 4; i++)
-		btn[i]->x = 8 + i * 106, btn[i]->y = y + 2, btn[i]->w = 100, btn[i]->h = 23;
+	for (int i = 0, x = 8; i < 4; i++) {   /* (each as wide as its words, no narrower than 100) */
+		int w = ui_text_w(btn[i]->text, 0) + 16;
+		w = w < 100 ? 100 : w;
+		btn[i]->x = x, btn[i]->y = y + 2, btn[i]->w = w, btn[i]->h = 23;
+		x += w + 6;
+	}
 	y += 23 + 10;
 	sched->x = 8, sched->y = y, sched->w = W - 16, sched->h = 20;
 	status->x = 0, status->y = H - STATUS_H, status->w = W, status->h = STATUS_H;

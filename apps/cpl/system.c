@@ -364,19 +364,21 @@ void system_applet_open(void)
 	                                  "its software, and saves it all as a report."), N_("System Information"),
 	     "deskpad-sysinfo", open_sysinfo},
 	};
-	for (int i = 0; i < 2; i++) {
-		int gy = py + i * 128;
-		ui_on_page(ui_add(uw, UI_GROUP, px, gy, pw, 116, _(hw[i].title)), sheet->tabs, P_HARDWARE);
+	for (int i = 0, gy = py; i < 2; i++) {
+		/* (each text as many lines as its words take, its button and the next box lower by as much) */
+		int th = ui_label_h(_(hw[i].text), pw - 68) > 48 ? ui_label_h(_(hw[i].text), pw - 68) : 48;
+		ui_on_page(ui_add(uw, UI_GROUP, px, gy, pw, 116 + th - 48, _(hw[i].title)), sheet->tabs, P_HARDWARE);
 		Widget *ic = ui_add(uw, UI_ICON, px + 12, gy + 24, 32, 32, "");
 		snprintf(ic->icon_name, sizeof ic->icon_name, "%s", hw[i].icon);
 		ic->icon_size = 32;
 		ui_on_page(ic, sheet->tabs, P_HARDWARE);
-		ui_on_page(ui_add(uw, UI_LABEL, px + 56, gy + 24, pw - 68, 48, _(hw[i].text)), sheet->tabs, P_HARDWARE);
+		ui_on_page(ui_add(uw, UI_LABEL, px + 56, gy + 24, pw - 68, th, _(hw[i].text)), sheet->tabs, P_HARDWARE);
 		int bw = font_width(ui_font(0), _(hw[i].button), -1) + 24;
-		Widget *b = ui_add(uw, UI_BUTTON, px + pw - 12 - (bw > 120 ? bw : 120), gy + 80, bw > 120 ? bw : 120, 23,
+		Widget *b = ui_add(uw, UI_BUTTON, px + pw - 12 - (bw > 120 ? bw : 120), gy + 80 + th - 48, bw > 120 ? bw : 120, 23,
 		                   _(hw[i].button));
 		b->on_change = hw[i].open;
 		ui_on_page(b, sheet->tabs, P_HARDWARE);
+		gy += 128 + th - 48;
 	}
 
 	ui_on_page(ui_add(uw, UI_LABEL, px, py, pw, 30, _("The programs started when you log in. Select one and click "

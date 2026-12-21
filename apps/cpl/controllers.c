@@ -382,9 +382,11 @@ void controllers_applet_open(void)
 	const int widths[] = {170, 80, 120}, right[] = {0, 0, 0};
 	ui_list_columns(list, cols, widths, right, 3);
 	list->on_activate = open_props;
-	Widget *b = general(ui_add(uw, UI_BUTTON, px + pw - 86 * 2 - 6, py + 262, 86, 23, _("Refresh")));
+	int rw = ui_text_w(_("Refresh"), 0) + 16, pbw = ui_text_w(_("Properties"), 0) + 16;   /* (no narrower than 86) */
+	rw = rw < 86 ? 86 : rw, pbw = pbw < 86 ? 86 : pbw;
+	Widget *b = general(ui_add(uw, UI_BUTTON, px + pw - pbw - 6 - rw, py + 262, rw, 23, _("Refresh")));
 	b->on_change = refresh;
-	props_btn = general(ui_add(uw, UI_BUTTON, px + pw - 86, py + 262, 86, 23, _("Properties")));
+	props_btn = general(ui_add(uw, UI_BUTTON, px + pw - pbw, py + 262, pbw, 23, _("Properties")));
 	props_btn->on_change = open_props;
 	general(ui_add(uw, UI_LABEL, px, py + 296, pw, 30, _("Connect a controller by USB, or pair it in your Bluetooth settings.")));
 	padservice_pages(sheet, 1);

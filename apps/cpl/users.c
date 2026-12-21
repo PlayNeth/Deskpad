@@ -872,7 +872,9 @@ void users_applet_open(void)
 	props_btn->on_change = open_props;
 	pw_group = ui_add(uw, UI_GROUP, px, py + 262, pw, 84, "");
 	pw_label = ui_add(uw, UI_LABEL, px + 12, py + 282, pw - 24, 30, "");
-	pw_btn = ui_add(uw, UI_BUTTON, px + pw - 12 - 110, py + 314, 110, 23, _("Set Password..."));
+	int sw = ui_text_w(_("Set Password..."), 0) + 16;
+	sw = sw < 110 ? 110 : sw;
+	pw_btn = ui_add(uw, UI_BUTTON, px + pw - 12 - sw, py + 314, sw, 23, _("Set Password..."));
 	pw_btn->on_change = open_password;
 	load_users();
 	reselect[0] = 0;

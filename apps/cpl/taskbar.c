@@ -522,7 +522,16 @@ void taskbar_applet_open(void)
 		return;
 	}
 	const char *const tabs[] = {_("General"), _("Advanced"), _("Windows"), _("Window Rules")};
-	sheet = ui_sheet(_("Taskbar and Start Menu Properties"), tabs, 4, 420, 512, apply);
+	/* (General's location and desktops side by side, or one under the other where their words don't fit; its
+	   radio buttons two lines where theirs need them: the window taller by as much) */
+	const char *modern = _("A button per program, with pinned programs (modern)"),
+	           *classic = _("A button per window, with Quick Launch (classic)");
+	int elw = ui_text_w(_("Taskbar location:"), 0) + 4, dlw = ui_text_w(_("Desktops:"), 0) + 4;
+	elw = elw < 110 ? 110 : elw;
+	int one_row = elw + 4 + 92 + 10 + dlw + 4 + 52 <= 420 - 30;
+	int r1 = ui_check_h(modern, 420 - 30 - 12), r2 = ui_check_h(classic, 420 - 30 - 12);
+	sheet = ui_sheet(_("Taskbar and Start Menu Properties"), tabs, 4, 420, 512 + (one_row ? 0 : 28) + r1 - 18 + r2 - 18,
+	                 apply);
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
@@ -540,19 +549,27 @@ void taskbar_applet_open(void)
 	int y = py + 132;
 	Widget *bl = ui_add(uw, UI_LABEL, px, y, pw, 16, _("Taskbar buttons:"));
 	ui_on_page(bl, sheet->tabs, 0);
-	style_icons = ui_add(uw, UI_RADIO, px + 12, y + 18, pw - 12, 18, _("A button per program, with pinned programs (modern)"));
-	style_labels = ui_add(uw, UI_RADIO, px + 12, y + 38, pw - 12, 18, _("A button per window, with Quick Launch (classic)"));
+	style_icons = ui_add(uw, UI_RADIO, px + 12, y + 18, pw - 12, r1, modern);
+	style_labels = ui_add(uw, UI_RADIO, px + 12, y + 20 + r1, pw - 12, r2, classic);
 	style_icons->value = strcmp(config_get(c, "taskbar", "buttons", "icons"), "labels") != 0;
 	style_labels->value = !style_icons->value;
-	y += 62;
-	Widget *el = ui_add(uw, UI_LABEL, px, y + 3, 110, 16, _("Taskbar location:"));
-	edge_c = ui_add(uw, UI_COMBO, px + 114, y, 92, 21, "");
+	y += 62 + r1 - 18 + r2 - 18;
+	Widget *el = ui_add(uw, UI_LABEL, px, y + 3, elw, 16, _("Taskbar location:"));
+	edge_c = ui_add(uw, UI_COMBO, px + elw + 4, y, 92, 21, "");
 	const char *const enames[] = {_("Bottom"), _("Top"), _("Left"), _("Right")};
 	ui_set_items(edge_c, enames, 4);
 	const char *ev = config_get(c, "taskbar", "edge", "bottom");
 	edge_c->value = !strcmp(ev, "top") ? 1 : !strcmp(ev, "left") ? 2 : !strcmp(ev, "right") ? 3 : 0;
-	Widget *dl = ui_add(uw, UI_LABEL, px + 216, y + 3, 108, 16, _("Desktops:"));
-	desk_c = ui_add(uw, UI_COMBO, px + pw - 52, y, 52, 21, "");
+	Widget *dl;
+	if (one_row) {
+		int dx = elw + 4 + 92 + 10;
+		dl = ui_add(uw, UI_LABEL, px + dx, y + 3, pw - 56 - dx, 16, _("Desktops:"));
+		desk_c = ui_add(uw, UI_COMBO, px + pw - 52, y, 52, 21, "");
+	} else {
+		y += 28;
+		dl = ui_add(uw, UI_LABEL, px, y + 3, elw, 16, _("Desktops:"));
+		desk_c = ui_add(uw, UI_COMBO, px + elw + 4, y, 52, 21, "");
+	}
 	const char *const dnames[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
 	ui_set_items(desk_c, dnames, 9);
 	int nd = config_int(c, "desktops", "count", 1);
@@ -610,13 +627,22 @@ void taskbar_applet_open(void)
 	ui_on_page(kl, sheet->tabs, 1);
 	Widget *gw = ui_add(uw, UI_GROUP, px, py + 214, pw, 96, _("Moving windows"));
 	ui_on_page(gw, sheet->tabs, 1);
-	snap = ui_add(uw, UI_CHECK, px + 12, py + 236, pw - 24, 18, _("Snap windows dragged to the edge of the screen"));
-	alt_drag = ui_add(uw, UI_CHECK, px + 12, py + 260, pw - 24, 18, _("Alt+drag moves a window, Alt+right-drag sizes it"));
-	remember = ui_add(uw, UI_CHECK, px + 12, py + 284, pw - 24, 18, _("Open programs where they were last time"));
+	const char *mt[3] = {_("Snap windows dragged to the edge of the screen"),
+	                     _("Alt+drag moves a window, Alt+right-drag sizes it"), _("Open programs where they were last time")};
+	Widget *mw[3];
+	y = py + 236;
+	for (int i = 0; i < 3; i++) {   /* (each a line, or two where its words need them) */
+		int h = ui_check_h(mt[i], pw - 24);
+		mw[i] = ui_add(uw, UI_CHECK, px + 12, y, pw - 24, h, mt[i]);
+		y += h + 6;
+	}
+	gw->h = y + 2 - gw->y;
+	snap = mw[0], alt_drag = mw[1], remember = mw[2];
 	snap->value = config_bool(c, "windows", "snap", 1);
 	alt_drag->value = config_bool(c, "windows", "alt_drag", 1);
 	remember->value = config_bool(c, "windows", "remember_places", 1);
-	mid_close = ui_add(uw, UI_CHECK, px, py + 322, pw, 18, _("A middle-click on a taskbar button closes the window"));
+	const char *mc = _("A middle-click on a taskbar button closes the window");
+	mid_close = ui_add(uw, UI_CHECK, px, gw->y + gw->h + 12, pw, ui_check_h(mc, pw), mc);
 	mid_close->value = config_bool(c, "taskbar", "middle_click_closes", 0);
 	Widget *mv[] = {snap, alt_drag, remember, mid_close};
 	for (int i = 0; i < 4; i++) {
@@ -625,27 +651,28 @@ void taskbar_applet_open(void)
 	}
 
 	/* Windows: title bars */
-	Widget *g2 = ui_add(uw, UI_GROUP, px, py, pw, 96, _("Title bars"));
+	const char *gtk_note = _("GTK programs leave out their own minimize, maximize\nand close buttons, and get "
+	                         "Deskpad's title bar instead.\nTakes effect for programs started afterwards.");
+	int nh = ui_label_h(gtk_note, pw - 42) > 46 ? ui_label_h(gtk_note, pw - 42) : 46, dy = nh - 46;
+	Widget *g2 = ui_add(uw, UI_GROUP, px, py, pw, 96 + dy, _("Title bars"));
 	ui_on_page(g2, sheet->tabs, 2);
 	frame_gtk = ui_add(uw, UI_CHECK, px + 12, py + 22, pw - 24, 18, _("Give GTK programs a Windows title bar"));
 	frame_gtk->value = config_bool(c, "windows", "frame_gtk_apps", 1);
 	frame_gtk->on_change = changed;
 	ui_on_page(frame_gtk, sheet->tabs, 2);
-	Widget *l2 = ui_add(uw, UI_LABEL, px + 30, py + 44, pw - 42, 46,
-	                    _("GTK programs leave out their own minimize, maximize\nand close buttons, and get "
-	                    "Deskpad's title bar instead.\nTakes effect for programs started afterwards."));
+	Widget *l2 = ui_add(uw, UI_LABEL, px + 30, py + 44, pw - 42, nh, gtk_note);
 	ui_on_page(l2, sheet->tabs, 2);
-	Widget *g3 = ui_add(uw, UI_GROUP, px, py + 108, pw, ph - 108, _("Programs that keep their own title bar"));
+	Widget *g3 = ui_add(uw, UI_GROUP, px, py + 108 + dy, pw, ph - 108 - dy, _("Programs that keep their own title bar"));
 	ui_on_page(g3, sheet->tabs, 2);
-	Widget *l3 = ui_add(uw, UI_LABEL, px + 12, py + 128, pw - 24, 30,
+	Widget *l3 = ui_add(uw, UI_LABEL, px + 12, py + 128 + dy, pw - 24, 30,
 	                    _("For programs that draw their own buttons (some Electron\napps). Their window class, e.g. discord."));
 	ui_on_page(l3, sheet->tabs, 2);
-	nf_list = ui_add(uw, UI_LIST, px + 12, py + 162, pw - 24 - 87, ph - 162 - 12, "");
+	nf_list = ui_add(uw, UI_LIST, px + 12, py + 162 + dy, pw - 24 - 87, ph - 162 - 12 - dy, "");
 	nf_list->view = UI_VIEW_LIST;
 	nf_list->on_change = nf_selected;
-	nf_edit = ui_add(uw, UI_EDIT, px + pw - 12 - 80, py + 162, 80, 21, "");
-	nf_add = ui_add(uw, UI_BUTTON, px + pw - 12 - 80, py + 189, 80, 23, _("Add"));
-	nf_remove = ui_add(uw, UI_BUTTON, px + pw - 12 - 80, py + 217, 80, 23, _("Remove"));
+	nf_edit = ui_add(uw, UI_EDIT, px + pw - 12 - 80, py + 162 + dy, 80, 21, "");
+	nf_add = ui_add(uw, UI_BUTTON, px + pw - 12 - 80, py + 189 + dy, 80, 23, _("Add"));
+	nf_remove = ui_add(uw, UI_BUTTON, px + pw - 12 - 80, py + 217 + dy, 80, 23, _("Remove"));
 	nf_add->on_change = nf_do_add;
 	nf_remove->on_change = nf_do_remove;
 	Widget *w3[] = {nf_list, nf_edit, nf_add, nf_remove};
@@ -666,12 +693,15 @@ void taskbar_applet_open(void)
 	ui_list_columns(rule_list, rcols, rwidths, rright, 4);
 	rule_list->on_change = rule_selected;
 	int ry = py + ph - 126;
-	Widget *cl = ui_add(uw, UI_LABEL, px, ry + 3, 90, 16, _("Window class:"));
-	rule_cls = ui_add(uw, UI_EDIT, px + 94, ry, pw - 94, 21, "");
+	int clw = ui_text_w(_("Window class:"), 0) + 4, rdw = ui_text_w(_("Desktop:"), 0) + 4;   /* (beside the longer) */
+	clw = clw > rdw ? clw : rdw;
+	clw = clw < 90 ? 90 : clw;
+	Widget *cl = ui_add(uw, UI_LABEL, px, ry + 3, clw, 16, _("Window class:"));
+	rule_cls = ui_add(uw, UI_EDIT, px + clw + 4, ry, pw - clw - 4, 21, "");
 	rule_nf = ui_add(uw, UI_CHECK, px, ry + 28, pw / 2, 18, _("No title bar"));
 	rule_above = ui_add(uw, UI_CHECK, px + pw / 2, ry + 28, pw / 2, 18, _("Always on top"));
-	Widget *rdl = ui_add(uw, UI_LABEL, px, ry + 55, 90, 16, _("Desktop:"));
-	rule_desk = ui_add(uw, UI_COMBO, px + 94, ry + 52, 110, 21, "");
+	Widget *rdl = ui_add(uw, UI_LABEL, px, ry + 55, clw, 16, _("Desktop:"));
+	rule_desk = ui_add(uw, UI_COMBO, px + clw + 4, ry + 52, 110, 21, "");
 	const char *const rdnames[] = {_("Current"), _("All"), "1", "2", "3", "4", "5", "6", "7", "8", "9"};
 	ui_set_items(rule_desk, rdnames, 11);
 	rule_desk->value = 0;

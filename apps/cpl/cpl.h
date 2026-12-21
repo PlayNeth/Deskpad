@@ -26,6 +26,7 @@ void edid_override_open(UiWindow *owner, const char *output);   /* edidoverride.
 void background_page_add(UiSheet *sheet, int tab);
 void background_apply(void);
 void screensaver_page_add(UiSheet *sheet, int tab);
+int screensaver_page_more(int pw);   /* (the height its wrapped lines add) */
 void screensaver_apply(void);
 void effects_page_add(UiSheet *sheet, int tab);   /* Display > Effects: menus' transitions and shadows */
 void effects_apply(void);

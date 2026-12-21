@@ -388,16 +388,23 @@ void folderopts_open(int page, void (*on_applied)(void))
 	/* Default Programs */
 	on(ui_add(uw, UI_LABEL, px, py, pw, 30, _("The program that opens each kind of file, in Explorer and in every other "
 	                                          "program that asks (saved in ~/.config/mimeapps.list).")), 2);
-	int y = py + 38;
+	int y = py + 38, col = 150;
+	if (ui_text_w(_("Automatic ($TERMINAL, or Command Prompt)"), 0) + 24 > pw - 154) {
+		/* (the combo boxes nearer their labels where the terminal's first choice needs the room) */
+		col = ui_text_w(_("Terminal"), 0) + 8;
+		for (int k = 0; k < NKINDS; k++)
+			col = ui_text_w(_(kinds[k].label), 0) + 8 > col ? ui_text_w(_(kinds[k].label), 0) + 8 : col;
+		col = col < 150 ? col : 150;
+	}
 	for (int k = 0; k < NKINDS; k++, y += 26) {
-		Widget *l = on(ui_add(uw, UI_LABEL, px, y + 3, 150, 16, _(kinds[k].label)), 2);
+		Widget *l = on(ui_add(uw, UI_LABEL, px, y + 3, col, 16, _(kinds[k].label)), 2);
 		(void)l;
-		kind_combo[k] = on(ui_add(uw, UI_COMBO, px + 154, y, pw - 154, 21, ""), 2);
+		kind_combo[k] = on(ui_add(uw, UI_COMBO, px + col + 4, y, pw - col - 4, 21, ""), 2);
 		kind_combo[k]->on_change = changed;
 		fill_kind(k);
 	}
-	on(ui_add(uw, UI_LABEL, px, y + 3, 150, 16, _("Terminal")), 2);
-	term_combo = on(ui_add(uw, UI_COMBO, px + 154, y, pw - 154, 21, ""), 2);
+	on(ui_add(uw, UI_LABEL, px, y + 3, col, 16, _("Terminal")), 2);
+	term_combo = on(ui_add(uw, UI_COMBO, px + col + 4, y, pw - col - 4, 21, ""), 2);
 	term_combo->on_change = changed;
 	fill_terminal();
 
@@ -415,7 +422,9 @@ void folderopts_open(int page, void (*on_applied)(void))
 	prefix_edit = on(ui_add(uw, UI_EDIT, px + 12, py + 174, pw - 24, 21, config_get(c, "windows", "prefix", "")), 3);
 	prefix_edit->on_change = changed;
 	on(ui_add(uw, UI_LABEL, px + 12, py + 198, pw - 24, 16, _("Empty: Wine's own (~/.wine).")), 3);
-	Widget *def = on(ui_add(uw, UI_BUTTON, px + pw - 12 - 110, py + 220, 110, 23, _("Restore Defaults")), 3);
+	int dw = ui_text_w(_("Restore Defaults"), 0) + 16;
+	dw = dw < 110 ? 110 : dw;
+	Widget *def = on(ui_add(uw, UI_BUTTON, px + pw - 12 - dw, py + 220, dw, 23, _("Restore Defaults")), 3);
 	def->on_change = use_default;
 	config_free(c);
 

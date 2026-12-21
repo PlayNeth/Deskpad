@@ -315,11 +315,12 @@ void hotkeys_page_add(UiSheet *s, int t)
 	UiWindow *uw = sheet->win;
 	int px, py, pw, ph;
 	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
-	Widget *l = ui_add(uw, UI_LABEL, px, py, pw, 30,
-	                   _("Keys that work everywhere: Deskpad's own, and your own shortcuts that run a program. The "
-	                     "Windows key alone always opens the Start menu."));
+	const char *intro = _("Keys that work everywhere: Deskpad's own, and your own shortcuts that run a program. The "
+	                      "Windows key alone always opens the Start menu.");
+	int ih = ui_label_h(intro, pw) > 30 ? ui_label_h(intro, pw) : 30;   /* (the list shorter where it takes three lines) */
+	Widget *l = ui_add(uw, UI_LABEL, px, py, pw, ih, intro);
 	ui_on_page(l, sheet->tabs, tab);
-	list = ui_add(uw, UI_LIST, px, py + 36, pw, ph - 36 - 64, "");
+	list = ui_add(uw, UI_LIST, px, py + ih + 6, pw, ph - ih - 6 - 64, "");
 	ui_on_page(list, sheet->tabs, tab);
 	list->view = UI_VIEW_DETAILS;
 	list->full_row = 1;
@@ -349,7 +350,9 @@ void hotkeys_page_add(UiSheet *s, int t)
 	none_b = ui_add(uw, UI_BUTTON, px, y + 30, 80, 23, _("None"));
 	Widget *add_b = ui_add(uw, UI_BUTTON, px, y, 80, 23, _("Add..."));
 	remove_b = ui_add(uw, UI_BUTTON, px + 86, y, 80, 23, _("Remove"));
-	Widget *def = ui_add(uw, UI_BUTTON, px + pw - 140, y + 30, 140, 23, _("Restore Defaults"));
+	int dw = ui_text_w(_("Restore Defaults"), 0) + 16;
+	dw = dw < 140 ? 140 : dw;
+	Widget *def = ui_add(uw, UI_BUTTON, px + pw - dw, y + 30, dw, 23, _("Restore Defaults"));
 	Widget *all[] = {change_b, none_b, add_b, remove_b, def};
 	for (size_t i = 0; i < sizeof all / sizeof *all; i++)
 		ui_on_page(all[i], sheet->tabs, tab);

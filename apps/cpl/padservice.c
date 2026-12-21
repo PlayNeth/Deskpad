@@ -523,18 +523,20 @@ static void calibrate_now(Widget *wd)
 		                                    "and click Apply."));
 }
 
+static int row_col = 110;   /* (the labels' column: wider where a page's labels need it) */
+
 static Widget *row_combo(int page, int px, int y, int pw, const char *label, const char *const *items, int n)
 {
-	on(page, ui_add(sheet->win, UI_LABEL, px + 12, y + 4, 110, 16, label));
-	Widget *c = on(page, ui_add(sheet->win, UI_COMBO, px + 124, y, pw - 136, 21, ""));
+	on(page, ui_add(sheet->win, UI_LABEL, px + 12, y + 4, row_col, 16, label));
+	Widget *c = on(page, ui_add(sheet->win, UI_COMBO, px + 14 + row_col, y, pw - 26 - row_col, 21, ""));
 	ui_set_items(c, items, n);
 	return c;
 }
 
 static Widget *row_track(int page, int px, int y, int pw, const char *label, int lo, int hi, int step, Widget **value_l)
 {
-	on(page, ui_add(sheet->win, UI_LABEL, px + 12, y + 6, 110, 16, label));
-	Widget *t = on(page, ui_add(sheet->win, UI_TRACKBAR, px + 124, y, pw - 230, 28, ""));
+	on(page, ui_add(sheet->win, UI_LABEL, px + 12, y + 6, row_col, 16, label));
+	Widget *t = on(page, ui_add(sheet->win, UI_TRACKBAR, px + 14 + row_col, y, pw - 120 - row_col, 28, ""));
 	t->min = lo, t->max = hi, t->step = step;
 	*value_l = on(page, ui_add(sheet->win, UI_LABEL, px + pw - 102, y + 6, 92, 16, ""));
 	return t;
@@ -546,6 +548,11 @@ static void gyro_page(int px, int py, int pw)
 	chooser_row(P_GYRO, px, py, pw);
 	int y = py + 58;
 	on(P_GYRO, ui_add(uw, UI_GROUP, px, y, pw, 278, _("Gyro aiming")));
+	const char *rl[7] = {_("Aim with it:"), _("When:"), _("Button:"), _("Turning:"), _("Mouse speed:"), _("Full stick at:"),
+	                     _("Game's dead zone:")};
+	row_col = 110;
+	for (int i = 0; i < 7; i++)
+		row_col = ui_text_w(rl[i], 0) + 2 > row_col ? ui_text_w(rl[i], 0) + 2 : row_col;
 	const char *const outs[] = {_("Off"), _("As a mouse (the most precise)"), _("As the right stick (works in every game)")};
 	g_out = row_combo(P_GYRO, px, y + 20, pw, _("Aim with it:"), outs, 3);
 	const char *const modes[] = {_("Always"), _("While holding"), _("Press to switch on and off"), _("Off while holding")};
@@ -561,10 +568,12 @@ static void gyro_page(int px, int py, int pw)
 	g_sens = row_track(P_GYRO, px, y + 124, pw, _("Mouse speed:"), 1, 120, 1, &g_sens_l);
 	g_speed = row_track(P_GYRO, px, y + 154, pw, _("Full stick at:"), 30, 720, 10, &g_speed_l);
 	g_dz = row_track(P_GYRO, px, y + 184, pw, _("Game's dead zone:"), 0, 50, 5, &g_dz_l);
-	g_inv_x = on(P_GYRO, ui_add(uw, UI_CHECK, px + 12, y + 216, 156, 18, _("Invert left and right")));
-	g_inv_y = on(P_GYRO, ui_add(uw, UI_CHECK, px + 170, y + 216, pw - 182, 18, _("Invert up and down")));
-	g_auto = on(P_GYRO, ui_add(uw, UI_CHECK, px + 12, y + 244, pw - 140, 18, _("Calibrate while it lies still")));
-	Widget *cal = on(P_GYRO, ui_add(uw, UI_BUTTON, px + pw - 122, y + 241, 110, 23, _("Calibrate Now")));
+	int iw = ui_text_w(_("Invert left and right"), 0) + 19, cw = ui_text_w(_("Calibrate Now"), 0) + 16;
+	iw = iw < 156 ? 156 : iw, cw = cw < 110 ? 110 : cw;
+	g_inv_x = on(P_GYRO, ui_add(uw, UI_CHECK, px + 12, y + 216, iw, 18, _("Invert left and right")));
+	g_inv_y = on(P_GYRO, ui_add(uw, UI_CHECK, px + 14 + iw, y + 216, pw - 26 - iw, 18, _("Invert up and down")));
+	g_auto = on(P_GYRO, ui_add(uw, UI_CHECK, px + 12, y + 244, pw - 30 - cw, 18, _("Calibrate while it lies still")));
+	Widget *cal = on(P_GYRO, ui_add(uw, UI_BUTTON, px + pw - 12 - cw, y + 241, cw, 23, _("Calibrate Now")));
 	cal->on_change = calibrate_now;
 	Widget *all[] = {g_out, g_mode, g_button, g_space, g_sens, g_speed, g_dz, g_inv_x, g_inv_y, g_auto};
 	for (size_t i = 0; i < sizeof all / sizeof *all; i++)
@@ -603,6 +612,7 @@ static void triggers_page(int px, int py, int pw)
 {
 	UiWindow *uw = sheet->win;
 	chooser_row(P_TRIGGERS, px, py, pw);
+	row_col = 110;
 	const char *const modes[] = {_("Normal"), _("Resistance"), _("Click (like a gun)"), _("Shaking")};
 	const char *const titles[2] = {_("L2 trigger"), _("R2 trigger")};
 	int half = (pw - 24) / 2;
@@ -756,13 +766,19 @@ static void advanced_page(int px, int py, int pw)
 {
 	UiWindow *uw = sheet->win;
 	int page = P_TRIGGERS + 1;
-	on(page, ui_add(uw, UI_GROUP, px, py, pw, 120, _("Controller service")));
+	Widget *sg = on(page, ui_add(uw, UI_GROUP, px, py, pw, 120, _("Controller service")));
 	s_on = on(page, ui_add(uw, UI_CHECK, px + 12, py + 20, pw - 24, 18,
 	                       _("Use Deskpad for DualShock 4 and DualSense controllers")));
 	int gw = ui_text_w(_("Games see:"), 0) + 6;
-	on(page, ui_add(uw, UI_LABEL, px + 30, py + 46, gw, 16, _("Games see:")));
-	s_emulate = on(page, ui_add(uw, UI_COMBO, px + 30 + gw, py + 42, pw - 42 - gw, 21, ""));
 	const char *const em[] = {_("An Xbox 360 controller (works in almost every game)"), _("The controller as it is")};
+	on(page, ui_add(uw, UI_LABEL, px + 30, py + 46, gw, 16, _("Games see:")));
+	if (ui_text_w(em[0], 0) + 24 <= pw - 42 - gw)
+		s_emulate = on(page, ui_add(uw, UI_COMBO, px + 30 + gw, py + 42, pw - 42 - gw, 21, ""));
+	else {   /* (under its label, the whole row's width, where its choice is too long beside it) */
+		s_emulate = on(page, ui_add(uw, UI_COMBO, px + 30, py + 64, pw - 42, 21, ""));
+		sg->h += 24;
+		py += 24;
+	}
 	ui_set_items(s_emulate, em, 2);
 	s_hide = on(page, ui_add(uw, UI_CHECK, px + 30, py + 70, pw - 42, 18, _("Hide the real controller, so games don't see two")));
 	s_tmouse = on(page, ui_add(uw, UI_CHECK, px + 30, py + 92, pw - 42, 18, _("The touchpad moves the mouse pointer")));

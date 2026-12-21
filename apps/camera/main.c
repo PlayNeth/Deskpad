@@ -838,10 +838,12 @@ int main(void)
 	char path[1024];
 	config_path(path, sizeof path, "deskpad.conf");
 	Config *c = config_load(path);
-	ui_add(win, UI_LABEL, PAD, 13, 60, 16, _("Camera:"));
-	cam_c = ui_add(win, UI_COMBO, PAD + 62, 10, 200, 21, "");
+	int clw = ui_text_w(_("Camera:"), 0) + 4;   /* (the boxes after the label, however long) */
+	clw = clw < 60 ? 60 : clw;
+	ui_add(win, UI_LABEL, PAD, 13, clw, 16, _("Camera:"));
+	cam_c = ui_add(win, UI_COMBO, PAD + clw + 2, 10, 200, 21, "");
 	cam_c->on_change = camera_chosen;
-	size_c = ui_add(win, UI_COMBO, PAD + 270, 10, 110, 21, "");
+	size_c = ui_add(win, UI_COMBO, PAD + clw + 210, 10, 110, 21, "");
 	size_c->on_change = restart;
 	sound_k = ui_add(win, UI_CHECK, 0, 12, ui_text_w(_("Record sound"), 0) + 22, 18, _("Record sound"));
 	sound_k->value = config_bool(c, "camera", "sound", 1);

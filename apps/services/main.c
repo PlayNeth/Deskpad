@@ -726,8 +726,12 @@ static void layout(UiWindow *uw)
 	int top = MENU_H + 2, bottom = H - STATUS_H;
 	p_name->x = 10, p_name->y = top + 10, p_name->w = PANE_W - 20, p_name->h = 34;
 	Widget *b[3] = {p_start, p_stop, p_restart};
+	int bw = 100;   /* (as wide as the longest word needs, within the pane) */
 	for (int i = 0; i < 3; i++)
-		b[i]->x = 10, b[i]->y = top + 52 + i * 28, b[i]->w = 100, b[i]->h = 23;
+		bw = ui_text_w(b[i]->text, 0) + 16 > bw ? ui_text_w(b[i]->text, 0) + 16 : bw;
+	bw = bw < PANE_W - 20 ? bw : PANE_W - 20;
+	for (int i = 0; i < 3; i++)
+		b[i]->x = 10, b[i]->y = top + 52 + i * 28, b[i]->w = bw, b[i]->h = 23;
 	p_desc->x = 10, p_desc->y = top + 52 + 3 * 28 + 10, p_desc->w = PANE_W - 20, p_desc->h = bottom - p_desc->y - 6;
 	list->x = PANE_W, list->y = top, list->w = W - PANE_W, list->h = bottom - top;
 	status->x = 0, status->y = bottom, status->w = W, status->h = STATUS_H;

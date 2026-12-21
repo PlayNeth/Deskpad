@@ -506,24 +506,29 @@ void graphics_applet_open(void)
 	on(ui_add(uw, UI_GROUP, px, py + 22, pw, 170, _("Anti-aliasing")), P_AA);
 	msaa_app = on(ui_add(uw, UI_CHECK, px + 10, py + 42, pw - 20, 18, _("Use application settings")), P_AA);
 	msaa_app->on_change = read_controls;
-	on(ui_add(uw, UI_LABEL, px + 10, py + 72, 90, 16, _("Multisampling:")), P_AA);
-	msaa_t = slider(P_AA, px + 104, py + 66, pw - 124, 3);
-	ticks(P_AA, px + 104, py + 94, pw - 124, f4, 4);
+	/* (the controls after the widest label, in this language) */
+	const char *al[] = {_("Multisampling:"), _("Transparency:"), _("Direct3D 8/9:")};
+	int ac = 94;
+	for (int i = 0; i < 3; i++)
+		ac = ui_text_w(al[i], 0) + 4 > ac ? ui_text_w(al[i], 0) + 4 : ac;
+	on(ui_add(uw, UI_LABEL, px + 10, py + 72, ac, 16, al[0]), P_AA);
+	msaa_t = slider(P_AA, px + 10 + ac, py + 66, pw - 30 - ac, 3);
+	ticks(P_AA, px + 10 + ac, py + 94, pw - 30 - ac, f4, 4);
 	static const char *const traa[] = {N_("Off"), N_("Multisample (alpha-to-coverage)"), N_("Supersample (best quality)")};
-	on(ui_add(uw, UI_LABEL, px + 10, py + 128, 90, 16, _("Transparency:")), P_AA);
-	traa_c = combo(P_AA, px + 104, py + 124, pw - 114, traa, 3);
+	on(ui_add(uw, UI_LABEL, px + 10, py + 128, ac, 16, al[1]), P_AA);
+	traa_c = combo(P_AA, px + 10 + ac, py + 124, pw - 20 - ac, traa, 3);
 	static const char *const d3d[] = {N_("DXVK (default)"), N_("WineD3D (needed for forced multisampling)")};
-	on(ui_add(uw, UI_LABEL, px + 10, py + 158, 94, 16, _("Direct3D 8/9:")), P_AA);
-	d3d_c = combo(P_AA, px + 104, py + 154, pw - 114, d3d, 2);
+	on(ui_add(uw, UI_LABEL, px + 10, py + 158, ac, 16, al[2]), P_AA);
+	d3d_c = combo(P_AA, px + 10 + ac, py + 154, pw - 20 - ac, d3d, 2);
 	on(ui_add(uw, UI_GROUP, px, py + 202, pw, 96, _("Anisotropic filtering")), P_AA);
 	af_app = on(ui_add(uw, UI_CHECK, px + 10, py + 222, pw - 20, 18, _("Use application settings")), P_AA);
 	af_app->on_change = read_controls;
-	af_t = slider(P_AA, px + 104, py + 242, pw - 124, 4);
-	ticks(P_AA, px + 104, py + 270, pw - 124, f5, 5);
-	on(ui_add(uw, UI_LABEL, px, py + 306, pw, 76,
-	          _("Forced multisampling works in OpenGL games, and with WineD3D in Direct3D 8/9 games that draw straight "
-	            "to the screen; games with their own post-processing ignore it (use theirs). Anisotropic filtering "
-	            "works in OpenGL, Vulkan and Proton games.")), P_AA);
+	af_t = slider(P_AA, px + 10 + ac, py + 242, pw - 30 - ac, 4);
+	ticks(P_AA, px + 10 + ac, py + 270, pw - 30 - ac, f5, 5);
+	const char *t = _("Forced multisampling works in OpenGL games, and with WineD3D in Direct3D 8/9 games that draw "
+	                  "straight to the screen; games with their own post-processing ignore it (use theirs). Anisotropic "
+	                  "filtering works in OpenGL, Vulkan and Proton games.");
+	on(ui_add(uw, UI_LABEL, px, py + 306, pw, ui_label_h(t, pw) > 76 ? ui_label_h(t, pw) : 76, t), P_AA);
 
 	/* Frame Rate */
 	heads[1] = on(ui_add(uw, UI_LABEL, px, py, pw, 16, ""), P_RATE);
@@ -537,18 +542,20 @@ void graphics_applet_open(void)
 			lw = ui_text_w(ll[i], 0) + 6;
 	on(ui_add(uw, UI_LABEL, px, py + 32, lw, 16, ll[0]), P_RATE);
 	vsync_c = combo(P_RATE, px + lw + 4, py + 28, pw - lw - 4, vs, 5);
-	fps_check = on(ui_add(uw, UI_CHECK, px, py + 64, 170, 18, _("Limit the frame rate to")), P_RATE);
+	int fw = ui_text_w(_("Limit the frame rate to"), 0) + 19;   /* (the box after its words, however long) */
+	fw = fw < 170 ? 170 : fw;
+	fps_check = on(ui_add(uw, UI_CHECK, px, py + 64, fw, 18, _("Limit the frame rate to")), P_RATE);
 	fps_check->on_change = read_controls;
-	fps_e = on(ui_add(uw, UI_EDIT, px + 174, py + 62, 60, 21, "60"), P_RATE);
+	fps_e = on(ui_add(uw, UI_EDIT, px + fw + 4, py + 62, 60, 21, "60"), P_RATE);
 	fps_e->on_change = read_controls;
-	on(ui_add(uw, UI_LABEL, px + 240, py + 66, 60, 16, _("FPS")), P_RATE);
+	on(ui_add(uw, UI_LABEL, px + fw + 70, py + 66, 60, 16, _("FPS")), P_RATE);
 	static const char *const fs[] = {N_("Application decides"), N_("Always off"), N_("On for full-screen games")};
 	on(ui_add(uw, UI_LABEL, px, py + 100, lw, 16, ll[1]), P_RATE);
 	freesync_c = combo(P_RATE, px + lw + 4, py + 96, pw - lw - 4, fs, 3);
-	on(ui_add(uw, UI_LABEL, px, py + 132, pw, 76,
-	          _("FreeSync works in full-screen OpenGL, Vulkan and Proton games on a FreeSync display, while the frame "
-	            "rate is in its range; with a frame limit, set it a few FPS under the display's highest refresh rate. "
-	            "X has to allow it too: Option \"VariableRefresh\" \"true\" in its Device section.")), P_RATE);
+	t = _("FreeSync works in full-screen OpenGL, Vulkan and Proton games on a FreeSync display, while the frame rate is "
+	      "in its range; with a frame limit, set it a few FPS under the display's highest refresh rate. X has to allow "
+	      "it too: Option \"VariableRefresh\" \"true\" in its Device section.");
+	on(ui_add(uw, UI_LABEL, px, py + 132, pw, ui_label_h(t, pw) > 76 ? ui_label_h(t, pw) : 76, t), P_RATE);
 
 	/* Post-Processing */
 	heads[2] = on(ui_add(uw, UI_LABEL, px, py, pw, 16, ""), P_POST);
@@ -560,12 +567,12 @@ void graphics_applet_open(void)
 	sharpen_c = combo(P_POST, px + lw + 4, py + 58, pw - lw - 4, sh, 4);
 	int vb = has_vkbasalt();
 	post_c->disabled = sharpen_c->disabled = !vb;
-	on(ui_add(uw, UI_LABEL, px, py + 96, pw, 76,
-	          vb ? _("Applied by vkBasalt after the game draws each frame, so it works where forced multisampling "
-	                 "can't: Vulkan games, and Windows games through DXVK or VKD3D-Proton (not OpenGL). Press Home in the "
-	                 "game to compare.") :
-	               _("Needs vkBasalt, which isn't installed. It smooths edges and sharpens the picture in Vulkan games, "
-	                 "and in Windows games through DXVK or VKD3D-Proton.")), P_POST);
+	t = vb ? _("Applied by vkBasalt after the game draws each frame, so it works where forced multisampling can't: "
+	           "Vulkan games, and Windows games through DXVK or VKD3D-Proton (not OpenGL). Press Home in the game to "
+	           "compare.")
+	       : _("Needs vkBasalt, which isn't installed. It smooths edges and sharpens the picture in Vulkan games, and "
+	           "in Windows games through DXVK or VKD3D-Proton.");
+	on(ui_add(uw, UI_LABEL, px, py + 96, pw, ui_label_h(t, pw) > 76 ? ui_label_h(t, pw) : 76, t), P_POST);
 
 	fill_profiles(-1);
 	uw->focus = sheet->tabs;

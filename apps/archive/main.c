@@ -771,8 +771,10 @@ static void layout(UiWindow *uw)
 	int W = uw->w, H = uw->h;
 	menubar->x = 0, menubar->y = 0, menubar->w = W, menubar->h = MENU_H;
 	int y = MENU_H + TOOL_H;
-	up_btn->x = 4, up_btn->y = y + 1, up_btn->w = 44, up_btn->h = 23;
-	addr->x = 52, addr->y = y + 1, addr->w = W - 56, addr->h = 23;
+	int uw2 = ui_text_w(up_btn->text, 0) + 16;   /* (wider where the word needs it) */
+	uw2 = uw2 < 44 ? 44 : uw2;
+	up_btn->x = 4, up_btn->y = y + 1, up_btn->w = uw2, up_btn->h = 23;
+	addr->x = 8 + uw2, addr->y = y + 1, addr->w = W - 12 - uw2, addr->h = 23;
 	y += ADDR_H + 2;
 	list->x = 0, list->y = y, list->w = W, list->h = H - y - STATUS_H;
 	status->x = 0, status->y = H - STATUS_H, status->w = W, status->h = STATUS_H;
@@ -809,9 +811,12 @@ static void make_window(void)
 	ui_set_items(menubar, menus, 4);
 	menubar->on_change = menubar_clicked;
 	const char *const labels[5] = {_("Add"), _("Extract To"), _("Test"), _("Open"), _("Delete")};
-	for (int i = 0; i < 5; i++) {
-		tool[i] = ui_add(win, UI_BUTTON, 4 + i * 84, MENU_H + 4, 80, 23, labels[i]);
+	for (int i = 0, x = 4; i < 5; i++) {   /* (each as wide as its word, no narrower than 80) */
+		int w = ui_text_w(labels[i], 0) + 16;
+		w = w < 80 ? 80 : w;
+		tool[i] = ui_add(win, UI_BUTTON, x, MENU_H + 4, w, 23, labels[i]);
 		tool[i]->on_change = tool_clicked;
+		x += w + 4;
 	}
 	up_btn = ui_add(win, UI_BUTTON, 0, 0, 10, 10, _("Up"));
 	up_btn->on_change = up_clicked;

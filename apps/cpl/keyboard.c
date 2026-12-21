@@ -539,14 +539,21 @@ void keyboard_applet_open(void)
 	on(ui_add(uw, UI_GROUP, px, py, pw, 190, _("Character repeat")), P_SPEED);
 	Widget *pic = on(ui_add(uw, UI_CUSTOM, px + 12, py + 24, 32, 32, ""), P_SPEED);
 	pic->draw = draw_keyboard;
+	/* (the sliders between their words, however long they are in the user's language) */
+	int lw = 40, rw = 40;
+	const char *lefts[] = {_("Long"), _("Slow")}, *rights[] = {_("Short"), _("Fast")};
+	for (int i = 0; i < 2; i++) {
+		int l = ui_text_w(lefts[i], 0) + 2, r = ui_text_w(rights[i], 0) + 2;
+		lw = l > lw ? l : lw, rw = r > rw ? r : rw;
+	}
 	on(ui_add(uw, UI_LABEL, px + 56, py + 20, pw - 68, 16, _("Repeat delay:")), P_SPEED);
-	on(ui_add(uw, UI_LABEL, px + 56, py + 44, 40, 16, _("Long")), P_SPEED);
-	delay_t = on(ui_add(uw, UI_TRACKBAR, px + 96, py + 38, pw - 150, 28, ""), P_SPEED);
-	on(ui_add(uw, UI_LABEL, px + pw - 50, py + 44, 40, 16, _("Short")), P_SPEED);
+	on(ui_add(uw, UI_LABEL, px + 56, py + 44, lw, 16, lefts[0]), P_SPEED);
+	delay_t = on(ui_add(uw, UI_TRACKBAR, px + 56 + lw, py + 38, pw - 70 - lw - rw, 28, ""), P_SPEED);
+	on(ui_add(uw, UI_LABEL, px + pw - 10 - rw, py + 44, rw, 16, rights[0]), P_SPEED);
 	on(ui_add(uw, UI_LABEL, px + 56, py + 74, pw - 68, 16, _("Repeat rate:")), P_SPEED);
-	on(ui_add(uw, UI_LABEL, px + 56, py + 98, 40, 16, _("Slow")), P_SPEED);
-	rate_t = on(ui_add(uw, UI_TRACKBAR, px + 96, py + 92, pw - 150, 28, ""), P_SPEED);
-	on(ui_add(uw, UI_LABEL, px + pw - 50, py + 98, 40, 16, _("Fast")), P_SPEED);
+	on(ui_add(uw, UI_LABEL, px + 56, py + 98, lw, 16, lefts[1]), P_SPEED);
+	rate_t = on(ui_add(uw, UI_TRACKBAR, px + 56 + lw, py + 92, pw - 70 - lw - rw, 28, ""), P_SPEED);
+	on(ui_add(uw, UI_LABEL, px + pw - 10 - rw, py + 98, rw, 16, rights[1]), P_SPEED);
 	delay_t->min = rate_t->min = 0;
 	delay_t->max = rate_t->max = 10;
 	delay_t->step = rate_t->step = 1;
@@ -560,8 +567,8 @@ void keyboard_applet_open(void)
 	blink_view = on(ui_add(uw, UI_CUSTOM, px + 16, py + 226, 12, 24, ""), P_SPEED);
 	blink_view->draw = draw_blink;
 	on(ui_add(uw, UI_LABEL, px + 44, py + 232, 58, 16, _("None")), P_SPEED);
-	blink_t = on(ui_add(uw, UI_TRACKBAR, px + 104, py + 226, pw - 158, 28, ""), P_SPEED);
-	on(ui_add(uw, UI_LABEL, px + pw - 50, py + 232, 40, 16, _("Fast")), P_SPEED);
+	blink_t = on(ui_add(uw, UI_TRACKBAR, px + 104, py + 226, pw - 118 - rw, 28, ""), P_SPEED);
+	on(ui_add(uw, UI_LABEL, px + pw - 10 - rw, py + 232, rw, 16, rights[1]), P_SPEED);
 	blink_t->min = 0;
 	blink_t->max = 10;
 	blink_t->step = 1;
@@ -593,12 +600,17 @@ void keyboard_applet_open(void)
 	remove_btn->on_change = remove_layout;
 	props_btn->on_change = layout_props;
 	on(ui_add(uw, UI_GROUP, px, py + 192, pw, 104, _("Keys")), P_LOCALES);
-	on(ui_add(uw, UI_LABEL, px + 10, py + 216, 120, 16, _("Switch layouts with:")), P_LOCALES);
-	switch_c = on(ui_add(uw, UI_COMBO, px + 134, py + 212, pw - 144, 21, ""), P_LOCALES);
-	on(ui_add(uw, UI_LABEL, px + 10, py + 242, 120, 16, _("Caps Lock key:")), P_LOCALES);
-	caps_c = on(ui_add(uw, UI_COMBO, px + 134, py + 238, pw - 144, 21, ""), P_LOCALES);
-	on(ui_add(uw, UI_LABEL, px + 10, py + 268, 120, 16, _("Compose key:")), P_LOCALES);
-	compose_c = on(ui_add(uw, UI_COMBO, px + 134, py + 264, pw - 144, 21, ""), P_LOCALES);
+	/* (the combos moved over where a label needs more room) */
+	const char *kl[3] = {_("Switch layouts with:"), _("Caps Lock key:"), _("Compose key:")};
+	int klw = 120;
+	for (int i = 0; i < 3; i++)
+		klw = ui_text_w(kl[i], 0) + 4 > klw ? ui_text_w(kl[i], 0) + 4 : klw;
+	on(ui_add(uw, UI_LABEL, px + 10, py + 216, klw, 16, kl[0]), P_LOCALES);
+	switch_c = on(ui_add(uw, UI_COMBO, px + 14 + klw, py + 212, pw - 24 - klw, 21, ""), P_LOCALES);
+	on(ui_add(uw, UI_LABEL, px + 10, py + 242, klw, 16, kl[1]), P_LOCALES);
+	caps_c = on(ui_add(uw, UI_COMBO, px + 14 + klw, py + 238, pw - 24 - klw, 21, ""), P_LOCALES);
+	on(ui_add(uw, UI_LABEL, px + 10, py + 268, klw, 16, kl[2]), P_LOCALES);
+	compose_c = on(ui_add(uw, UI_COMBO, px + 14 + klw, py + 264, pw - 24 - klw, 21, ""), P_LOCALES);
 	fill_option(switch_c, &opt_switch, _("(none)"), current_opts);
 	fill_option(caps_c, &opt_caps, _("Caps Lock (as usual)"), current_opts);
 	fill_option(compose_c, &opt_compose, _("(none)"), current_opts);

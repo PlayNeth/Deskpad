@@ -808,8 +808,22 @@ int main(int argc, char **argv)
 
 	/* what's recorded */
 	ui_add(win, UI_GROUP, PAD, 6, W - 2 * PAD, 104, _("Record"));
-	ui_add(win, UI_LABEL, PAD + 12, 27, 70, 16, _("Area:"));
-	area_c = ui_add(win, UI_COMBO, PAD + 84, 24, 190, 21, "");
+	/* (the boxes after their labels, in a column where the words leave room for one; the delay's box as wide as
+	   its longest choice, at the right) */
+	const char *delays[] = {_("Now"), _("3 seconds"), _("5 seconds"), _("10 seconds")};
+	int alw = ui_text_w(_("Area:"), 0) + 4, flw = ui_text_w(_("Frame rate:"), 0) + 4, slw = ui_text_w(_("Start in:"), 0) + 4;
+	int dw = 70;
+	for (int i = 0; i < 4; i++)
+		dw = ui_text_w(delays[i], 0) + 24 > dw ? ui_text_w(delays[i], 0) + 24 : dw;
+	int col = alw > flw ? alw : flw, dx = PAD + 420 - dw, sx = dx - 4 - slw;
+	col = col < 70 ? 70 : col;
+	if (PAD + 14 + col + 160 + 12 > sx)
+		alw = alw < 70 ? 70 : alw, flw = flw < 70 ? 70 : flw;
+	else
+		alw = flw = col;
+	int aw = sx - 12 - (PAD + 14 + alw);
+	ui_add(win, UI_LABEL, PAD + 12, 27, alw, 16, _("Area:"));
+	area_c = ui_add(win, UI_COMBO, PAD + 14 + alw, 24, aw < 190 ? aw : 190, 21, "");
 	static char mon_names[16][64];
 	const char *areas[4 + 16] = {_("The whole screen"), _("A window"), _("An area drawn with the mouse"),
 	                             _("Nothing: the sound only")};
@@ -826,17 +840,17 @@ int main(int argc, char **argv)
 	ui_set_items(area_c, areas, nareas);
 	area_c->value = 0;
 	area_c->on_change = area_changed;
-	ui_add(win, UI_LABEL, PAD + 286, 27, 60, 16, _("Start in:"));
-	delay_c = ui_add(win, UI_COMBO, PAD + 350, 24, 70, 21, "");
-	const char *delays[] = {_("Now"), _("3 seconds"), _("5 seconds"), _("10 seconds")};
+	ui_add(win, UI_LABEL, sx, 27, slw, 16, _("Start in:"));
+	delay_c = ui_add(win, UI_COMBO, dx, 24, dw, 21, "");
 	ui_set_items(delay_c, delays, 4);
 	delay_c->value = pick_value(delay_values, 4, config_int(c, "screenrec", "delay", 0), 0);
-	ui_add(win, UI_LABEL, PAD + 12, 55, 70, 16, _("Frame rate:"));
-	fps_c = ui_add(win, UI_COMBO, PAD + 84, 52, 70, 21, "");
+	ui_add(win, UI_LABEL, PAD + 12, 55, flw, 16, _("Frame rate:"));
+	fps_c = ui_add(win, UI_COMBO, PAD + 14 + flw, 52, 70, 21, "");
 	const char *rates[8] = {"15", "24", "25", "30", "50", "60", "120", "144"};
 	ui_set_items(fps_c, rates, 8);
 	fps_c->value = pick_value(fps_values, 8, config_int(c, "screenrec", "fps", 30), 3);
-	pointer_k = ui_add(win, UI_CHECK, PAD + 170, 54, 250, 18, _("Show the mouse pointer"));
+	int pk = PAD + 14 + flw + 70 + 16 > PAD + 170 ? PAD + 14 + flw + 70 + 16 : PAD + 170;
+	pointer_k = ui_add(win, UI_CHECK, pk, 54, PAD + 420 - pk, 18, _("Show the mouse pointer"));
 	pointer_k->value = config_bool(c, "screenrec", "pointer", 1);
 	minimize_k = ui_add(win, UI_CHECK, PAD + 12, 82, 400, 18, _("Minimize this window while recording"));
 	minimize_k->value = config_bool(c, "screenrec", "minimize", 1);
@@ -908,13 +922,17 @@ int main(int argc, char **argv)
 	ui_on_page(br, tabs, 2);
 
 	status_l = ui_add(win, UI_LABEL, PAD, 390, W - 2 * PAD, 16, "");
-	record_b = ui_add(win, UI_BUTTON, PAD, H - 33, 90, 23, _("Record"));
+	/* (each as wide as its words: Pause's for Resume too, which it becomes) */
+	int rbw = ui_text_w(_("Record"), 0) + 16, pbw = ui_text_w(_("Pause"), 0) + 16, sbw = ui_text_w(_("Show in Folder"), 0) + 16;
+	pbw = ui_text_w(_("Resume"), 0) + 16 > pbw ? ui_text_w(_("Resume"), 0) + 16 : pbw;
+	rbw = rbw < 90 ? 90 : rbw, pbw = pbw < 90 ? 90 : pbw, sbw = sbw < 130 ? 130 : sbw;
+	record_b = ui_add(win, UI_BUTTON, PAD, H - 33, rbw, 23, _("Record"));
 	record_b->is_default = 1;
 	record_b->on_change = record_clicked;
-	pause_b = ui_add(win, UI_BUTTON, PAD + 96, H - 33, 90, 23, _("Pause"));
+	pause_b = ui_add(win, UI_BUTTON, PAD + rbw + 6, H - 33, pbw, 23, _("Pause"));
 	pause_b->on_change = pause_clicked;
 	pause_b->disabled = 1;
-	show_b = ui_add(win, UI_BUTTON, PAD + 192, H - 33, 130, 23, _("Show in Folder"));
+	show_b = ui_add(win, UI_BUTTON, PAD + rbw + 6 + pbw + 6, H - 33, sbw, 23, _("Show in Folder"));
 	show_b->on_change = show_clicked;
 	show_b->disabled = 1;
 	Widget *cl = ui_add(win, UI_BUTTON, W - PAD - 75, H - 33, 75, 23, _("Close"));

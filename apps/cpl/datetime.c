@@ -520,9 +520,10 @@ void datetime_applet_open(void)
 	                                              "by itself.")), P_ZONE);
 	rtc_check = on(ui_add(uw, UI_CHECK, px, py + 80, pw, 18, _("The hardware clock keeps local time")), P_ZONE);
 	rtc_check->on_change = rtc_toggled;
-	on(ui_add(uw, UI_LABEL, px + 20, py + 100, pw - 20, 46,
-	          _("Turn this on if this computer also starts Windows, which keeps its hardware clock in local time; "
-	            "otherwise the clock is off by the zone's hours after starting the other system.")), P_ZONE);
+	const char *rtc_t = _("Turn this on if this computer also starts Windows, which keeps its hardware clock in local "
+	                      "time; otherwise the clock is off by the zone's hours after starting the other system.");
+	on(ui_add(uw, UI_LABEL, px + 20, py + 100, pw - 20, ui_label_h(rtc_t, pw - 20) > 46 ? ui_label_h(rtc_t, pw - 20) : 46,
+	          rtc_t), P_ZONE);
 
 	/* Internet Time */
 	ntp_check = on(ui_add(uw, UI_CHECK, px, py + 4, pw, 18, _("Automatically synchronize with an Internet time server")),

@@ -493,6 +493,22 @@ static void check_clicked(Widget *wd)
 	appcheck_run(sheet->win, css_check);   /* (a fix there may turn one off) */
 }
 
+static int button_w(const char *t, int min)   /* (its words and a margin, but no narrower than Windows made it) */
+{
+	int w = ui_text_w(t, 0) + 20;
+	return w < min ? min : w;
+}
+
+#define APPEARANCE_INTRO _("How programs look: GTK programs draw themselves with the theme chosen here, and Qt programs " \
+                           "follow GTK's. Deskpad's own windows look like Windows 2000; their fonts are under Advanced.")
+#define APPEARANCE_ADW _("Use deskpad-gtk's colors in GNOME's libadwaita programs")
+
+static int appearance_more(int pw)   /* (what its wrapped lines add to the page's height) */
+{
+	int ih = ui_label_h(APPEARANCE_INTRO, pw);
+	return (ih > 44 ? ih - 44 : 0) + ui_check_h(APPEARANCE_ADW, pw) - 18;
+}
+
 static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
 {
 	ngtk = themes_scan(THEME_GTK, gtk_themes, MAX_THEMES);
@@ -502,9 +518,10 @@ static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
 	Config *c = cpl_deskpad_config(path, sizeof path);
 	Widget *w[16];
 	int n = 0;
-	w[n++] = ui_add(uw, UI_LABEL, px, py + 4, pw, 44,
-	                _("How programs look: GTK programs draw themselves with the theme chosen here, and Qt programs "
-	                "follow GTK's. Deskpad's own windows look like Windows 2000; their fonts are under Advanced."));
+	int ih = ui_label_h(APPEARANCE_INTRO, pw), ch = ui_check_h(APPEARANCE_ADW, pw);
+	ih = ih < 44 ? 44 : ih;
+	w[n++] = ui_add(uw, UI_LABEL, px, py + 4, pw, ih, APPEARANCE_INTRO);
+	py += ih - 44;   /* (the rest below it, however many lines it took) */
 	w[n++] = ui_add(uw, UI_LABEL, px, py + 60, pw, 16, _("Windows and buttons:"));
 	w[n++] = gtk_combo = ui_add(uw, UI_COMBO, px, py + 78, pw, 21, "");
 	themes_fill(gtk_combo, gtk_themes, &ngtk, config_get(c, "appearance", "gtk_theme", "deskpad-gtk"));
@@ -514,8 +531,8 @@ static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
 	w[n++] = ui_add(uw, UI_LABEL, px, py + 160, pw, 16, _("Mouse pointers:"));
 	w[n++] = pointer_combo = ui_add(uw, UI_COMBO, px, py + 178, pw, 21, "");
 	themes_fill(pointer_combo, pointer_themes, &npointers, config_get(c, "appearance", "cursor_theme", "deskpad"));
-	w[n++] = adw_check = ui_add(uw, UI_CHECK, px, py + 210, pw, 18,
-	                            _("Use deskpad-gtk's colors in GNOME's libadwaita programs"));
+	w[n++] = adw_check = ui_add(uw, UI_CHECK, px, py + 210, pw, ch, APPEARANCE_ADW);
+	py += ch - 18;
 	adw_check->value = adwaita_colours_on();
 	adw_check->disabled = !adw_check->value && !adwaita_colours_available();
 	w[n++] = ui_add(uw, UI_LABEL, px, py + 236, pw, 30,
@@ -527,9 +544,9 @@ static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
 	css_note->clip = 1;
 	w[n++] = css_off = ui_add(uw, UI_BUTTON, px + pw - ow, py + 274, ow, 23, off);
 	css_off->on_change = css_off_clicked;
+	py -= appearance_more(pw);   /* (the buttons at the page's foot, which grew as much) */
 	const char *fl = _("Fonts and Effects..."), *cl = _("Check a Program...");
-	int fw = ui_text_w(fl, 0) + 20, cw = ui_text_w(cl, 0) + 20;
-	fw = fw < 100 ? 100 : fw, cw = cw < 100 ? 100 : cw;
+	int fw = button_w(fl, 100), cw = button_w(cl, 100);
 	Widget *b = ui_add(uw, UI_BUTTON, px + pw - fw, py + ph - 24, fw, 23, fl);
 	b->on_change = fonts_clicked;
 	w[n++] = b;
@@ -537,8 +554,7 @@ static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
 	b->on_change = check_clicked;
 	w[n++] = b;
 	const char *al = _("Advanced...");   /* (Deskpad's own windows' fonts) */
-	int aw = ui_text_w(al, 0) + 20;
-	aw = aw < 75 ? 75 : aw;
+	int aw = button_w(al, 75);
 	b = ui_add(uw, UI_BUTTON, px, py + ph - 24, aw, 23, al);
 	b->on_change = advanced_clicked;
 	w[n++] = b;
@@ -596,7 +612,13 @@ void display_applet_open(void)
 		return;
 	}
 	const char *const tabs[] = {_("Background"), _("Screen Saver"), _("Appearance"), _("Effects"), _("Settings")};
-	sheet = ui_sheet(_("Display Properties"), tabs, 5, 400, 440, apply);
+	/* (wider where Appearance's three buttons need it, taller where Appearance's or Screen Saver's lines wrap) */
+	int sw = 30 + button_w(_("Advanced..."), 75) + 6 + button_w(_("Check a Program..."), 100) + 6 +
+	         button_w(_("Fonts and Effects..."), 100);
+	sw = sw < 400 ? 400 : sw;
+	int grow = appearance_more(sw - 30), ss_more = screensaver_page_more(sw - 30);
+	grow = grow > ss_more ? grow : ss_more;
+	sheet = ui_sheet(_("Display Properties"), tabs, 5, sw, 440 + grow, apply);
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
@@ -618,7 +640,7 @@ void display_applet_open(void)
 			sel_out = i;
 	monitor_pic = ui_add(uw, UI_CUSTOM, px, py + 4, pw, 126, "");
 	monitor_pic->draw = draw_monitor;
-	Widget *dl = ui_add(uw, UI_LABEL, px, py + 142, 50, 16, _("Display:"));
+	Widget *dl = ui_add(uw, UI_LABEL, px, py + 142, ui_text_w(_("Display:"), 0) + 8, 16, _("Display:"));
 	out_combo = ui_add(uw, UI_COMBO, px, py + 158, pw, 21, "");
 	const char *names[MAX_OUTPUTS];
 	char labels[MAX_OUTPUTS][64];
@@ -654,12 +676,13 @@ void display_applet_open(void)
 	dpi_combo = ui_add(uw, UI_COMBO, px + slw, py + 286, 170, 21, "");
 	dpi_combo->on_change = dpi_chosen;
 	/* (beside the Advanced button, not under it: as many lines as the language needs) */
-	dpi_note = ui_add(uw, UI_LABEL, px, py + 314, pw - 90, ph - 314,
+	int aw = button_w(_("Advanced..."), 80);
+	dpi_note = ui_add(uw, UI_LABEL, px, py + 314, pw - aw - 10, ph - 314,
 	                  per_display ? _("Programs that scale to each display use this one's; the others use the main "
 	                                  "screen's. Open programs may need restarting.")
 	                              : _("For every display (this X server has no setting for each). Open programs may "
 	                                  "need restarting."));
-	Widget *adv = ui_add(uw, UI_BUTTON, px + pw - 80, py + ph - 24, 80, 23, _("Advanced..."));
+	Widget *adv = ui_add(uw, UI_BUTTON, px + pw - aw, py + ph - 24, aw, 23, _("Advanced..."));
 	adv->on_change = advanced;
 	Widget *page3[] = {monitor_pic, dl, out_combo, g1, less, more, res_slider, res_label, g2, rate_combo, dpi_l, dpi_combo,
 	                   dpi_note, adv};

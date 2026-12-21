@@ -541,7 +541,10 @@ void regional_applet_open(void)
 		return;
 	}
 	const char *const tabs[] = {_("General")};
-	sheet = ui_sheet(_("Regional Options"), tabs, 1, 400, 470, apply);
+	/* (taller by as much as the locale's label takes a second line) */
+	const char *loc_t = _("Your locale (numbers, currency, dates and times):");
+	int dy = ui_label_h(loc_t, 400 - 30 - 24) - 16;
+	sheet = ui_sheet(_("Regional Options"), tabs, 1, 400, 470 + dy, apply);
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
@@ -550,25 +553,32 @@ void regional_applet_open(void)
 	int px, py, pw, ph;
 	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
 	load_installed();
-	ui_add(uw, UI_GROUP, px, py, pw, 152, _("Language and formats"));
+	ui_add(uw, UI_GROUP, px, py, pw, 152 + dy, _("Language and formats"));
 	ui_add(uw, UI_LABEL, px + 12, py + 20, pw - 24, 16, _("Language for menus and dialogs:"));
 	lang_c = ui_add(uw, UI_COMBO, px + 12, py + 38, pw - 24, 21, "");
-	ui_add(uw, UI_LABEL, px + 12, py + 68, pw - 24, 16, _("Your locale (numbers, currency, dates and times):"));
+	ui_add(uw, UI_LABEL, px + 12, py + 68, pw - 24, 16 + dy, loc_t);
+	py += dy;
 	fmt_c = ui_add(uw, UI_COMBO, px + 12, py + 86, pw - 24, 21, "");
 	lang_c->on_change = fmt_c->on_change = picked;
-	ui_add(uw, UI_LABEL, px + 12, py + 122, 90, 16, _("Change it for:"));
-	me_r = ui_add(uw, UI_RADIO, px + 104, py + 120, 100, 18, _("Just me"));
-	all_r = ui_add(uw, UI_RADIO, px + 204, py + 120, pw - 216, 18, _("Everyone"));
+	int cw = ui_text_w(_("Change it for:"), 0) + 4, mw = ui_text_w(_("Just me"), 0) + 19;   /* (as long as their words) */
+	cw = cw < 90 ? 90 : cw, mw = mw < 100 ? 100 : mw;
+	ui_add(uw, UI_LABEL, px + 12, py + 122, cw, 16, _("Change it for:"));
+	me_r = ui_add(uw, UI_RADIO, px + 14 + cw, py + 120, mw, 18, _("Just me"));
+	all_r = ui_add(uw, UI_RADIO, px + 14 + cw + mw, py + 120, pw - 26 - cw - mw, 18, _("Everyone"));
 	me_r->group = all_r->group = 1;
 	me_r->value = 1;
 	me_r->on_change = all_r->on_change = scope_chosen;
 	ui_add(uw, UI_GROUP, px, py + 162, pw, 130, _("Samples"));
 	static const char *const labels[] = {N_("Number:"), N_("Currency:"), N_("Time:"), N_("Short date:"), N_("Long date:")};
+	int sw = 90;
+	for (int i = 0; i < 5; i++)
+		sw = ui_text_w(_(labels[i]), 0) + 4 > sw ? ui_text_w(_(labels[i]), 0) + 4 : sw;
 	for (int i = 0; i < 5; i++) {
-		ui_add(uw, UI_LABEL, px + 12, py + 182 + i * 21, 90, 16, _(labels[i]));
-		samples[i] = ui_add(uw, UI_LABEL, px + 104, py + 182 + i * 21, pw - 116, 16, "");
+		ui_add(uw, UI_LABEL, px + 12, py + 182 + i * 21, sw, 16, _(labels[i]));
+		samples[i] = ui_add(uw, UI_LABEL, px + 14 + sw, py + 182 + i * 21, pw - 26 - sw, 16, "");
 	}
 	note = ui_add(uw, UI_LABEL, px, py + 302, pw, 46, "");
+	py -= dy;   /* (the button at the page's foot, which grew as much) */
 	more_btn = ui_add(uw, UI_BUTTON, px + pw - 170, py + ph - 24, 170, 23, _("Set Up More Languages..."));
 	more_btn->on_change = open_more;
 	load_scope();

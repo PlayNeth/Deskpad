@@ -140,17 +140,40 @@ static Widget *check(int s, int page, int x, int y, int w, const char *label, in
 	return c;
 }
 
+static int check_wrapped(int s, int page, int x, int y, int w, const char *label, int value)   /* (its height) */
+{
+	int h = ui_check_h(label, w);
+	Widget *c = on(ui_add(sheet->win, UI_CHECK, x, y, w, h, label), page);
+	c->value = value;
+	c->on_change = changed;
+	bind(s, c, 0, NULL, 0);
+	return h;
+}
+
+static int slow_w(void)   /* (the slider between its words, however long they are in the user's language) */
+{
+	int w = ui_text_w(_("Slow"), 0) + 2;
+	return w < 40 ? 40 : w;
+}
+
+static int fast_w(void)
+{
+	int w = ui_text_w(_("Fast"), 0) + 2;
+	return w < 38 ? 38 : w;
+}
+
 static Widget *speed(int s, int page, int x, int y, int w, double value)
 {
-	on(ui_add(sheet->win, UI_LABEL, x, y + 6, 40, 16, _("Slow")), page);
-	Widget *t = on(ui_add(sheet->win, UI_TRACKBAR, x + 40, y, w - 80, 28, ""), page);
+	int lw = slow_w(), rw = fast_w();
+	on(ui_add(sheet->win, UI_LABEL, x, y + 6, lw, 16, _("Slow")), page);
+	Widget *t = on(ui_add(sheet->win, UI_TRACKBAR, x + lw, y, w - lw - rw - 2, 28, ""), page);
 	t->min = 0;
 	t->max = 20;
 	t->step = 2;
 	int v = (int)((value + 1) * 10 + 0.5);
 	t->value = v < 0 ? 0 : v > 20 ? 20 : v;
 	t->on_change = changed;
-	on(ui_add(sheet->win, UI_LABEL, x + w - 38, y + 6, 38, 16, _("Fast")), page);
+	on(ui_add(sheet->win, UI_LABEL, x + w - rw, y + 6, rw, 16, _("Fast")), page);
 	bind(s, t, 1, NULL, 0);
 	return t;
 }
@@ -229,7 +252,7 @@ static void buttons_page(const Config *c, int px, int py, int pw)
 {
 	UiWindow *uw = sheet->win;
 	int left = bool_now(c, S_LEFT, mouse_dev, "libinput Left Handed Enabled", 0);
-	on(ui_add(uw, UI_GROUP, px, py, pw, 150, _("Button configuration")), P_BUTTONS);
+	Widget *g = on(ui_add(uw, UI_GROUP, px, py, pw, 150, _("Button configuration")), P_BUTTONS);
 	right_radio = on(ui_add(uw, UI_RADIO, px + 12, py + 24, 140, 18, _("Right-handed")), P_BUTTONS);
 	left_radio = on(ui_add(uw, UI_RADIO, px + 12, py + 46, 140, 18, _("Left-handed")), P_BUTTONS);
 	right_radio->group = left_radio->group = 1;
@@ -241,14 +264,16 @@ static void buttons_page(const Config *c, int px, int py, int pw)
 	pic->draw = draw_mouse;
 	buttons_text = on(ui_add(uw, UI_LABEL, px + 12, py + 74, pw - 24, 30, ""), P_BUTTONS);
 	buttons_explained();
-	check(S_MIDDLE, P_BUTTONS, px + 12, py + 118, pw - 24,
-	      _("Middle-click by pressing left and right together"),
-	      bool_now(c, S_MIDDLE, mouse_dev, "libinput Middle Emulation Enabled", 0));
+	g->h += check_wrapped(S_MIDDLE, P_BUTTONS, px + 12, py + 118, pw - 24,
+	                      _("Middle-click by pressing left and right together"),
+	                      bool_now(c, S_MIDDLE, mouse_dev, "libinput Middle Emulation Enabled", 0)) - 18;
+	py += g->h - 150;   /* (the rest below it, as much lower as it grew) */
 	on(ui_add(uw, UI_GROUP, px, py + 162, pw, 104, _("Double-click speed")), P_BUTTONS);
 	on(ui_add(uw, UI_LABEL, px + 12, py + 182, pw - 110, 30, _("Double-click the folder to test the setting.")), P_BUTTONS);
-	on(ui_add(uw, UI_LABEL, px + 12, py + 222, 40, 16, _("Slow")), P_BUTTONS);
-	Widget *t = on(ui_add(uw, UI_TRACKBAR, px + 52, py + 216, pw - 190, 28, ""), P_BUTTONS);
-	on(ui_add(uw, UI_LABEL, px + pw - 134, py + 222, 40, 16, _("Fast")), P_BUTTONS);
+	int lw = slow_w(), rw = fast_w() + 2;
+	on(ui_add(uw, UI_LABEL, px + 12, py + 222, lw, 16, _("Slow")), P_BUTTONS);
+	Widget *t = on(ui_add(uw, UI_TRACKBAR, px + 12 + lw, py + 216, pw - 110 - lw - rw, 28, ""), P_BUTTONS);
+	on(ui_add(uw, UI_LABEL, px + pw - 94 - rw, py + 222, rw, 16, _("Fast")), P_BUTTONS);
 	t->min = 0;
 	t->max = 10;
 	t->step = 1;
@@ -349,14 +374,19 @@ static void pointers_page(const Config *c, int px, int py, int pw, int ph)
 {
 	UiWindow *uw = sheet->win;
 	ncursors = themes_scan(THEME_CURSORS, cursor_themes, MAX_THEMES);
-	on(ui_add(uw, UI_LABEL, px, py + 4, 60, 16, _("Scheme:")), P_POINTERS);
-	theme_combo = on(ui_add(uw, UI_COMBO, px + 64, py, pw - 64 - 66 - 2 - (ui_text_w(_("Size:"), 0) + 4) - 8, 21, ""),
+	int scw = ui_text_w(_("Scheme:"), 0) + 4, zw = 66;   /* (the size's box as wide as its choices) */
+	scw = scw < 60 ? 60 : scw;
+	const char *const zs[] = {_("Normal"), _("Large"), _("Extra large"), _("Huge")};
+	for (int i = 0; i < 4; i++)
+		zw = ui_text_w(zs[i], 0) + 24 > zw ? ui_text_w(zs[i], 0) + 24 : zw;
+	on(ui_add(uw, UI_LABEL, px, py + 4, scw, 16, _("Scheme:")), P_POINTERS);
+	theme_combo = on(ui_add(uw, UI_COMBO, px + scw + 4, py, pw - scw - 4 - zw - 2 - (ui_text_w(_("Size:"), 0) + 4) - 8, 21, ""),
 	                 P_POINTERS);
 	themes_fill(theme_combo, cursor_themes, &ncursors, config_get(c, "appearance", "cursor_theme", "deskpad"));
 	int szw = ui_text_w(_("Size:"), 0) + 4;
-	on(ui_add(uw, UI_LABEL, px + pw - 66 - 2 - szw, py + 4, szw, 16, _("Size:")), P_POINTERS);
-	size_combo = on(ui_add(uw, UI_COMBO, px + pw - 66, py, 66, 21, ""), P_POINTERS);
+	on(ui_add(uw, UI_LABEL, px + pw - zw - 2 - szw, py + 4, szw, 16, _("Size:")), P_POINTERS);
 	const char *const sizes[] = {_("Normal"), _("Large"), _("Extra large"), _("Huge")};
+	size_combo = on(ui_add(uw, UI_COMBO, px + pw - zw, py, zw, 21, ""), P_POINTERS);
 	ui_set_items(size_combo, sizes, 4);
 	int cs = config_int(c, "appearance", "cursor_size", 24);
 	size_combo->value = cs >= 64 ? 3 : cs >= 48 ? 2 : cs >= 32 ? 1 : 0;
@@ -381,10 +411,12 @@ static void motion_page(const Config *c, int px, int py, int pw)
 	const char *labels[2] = {_(accel_labels[0]), _(accel_labels[1])};
 	choice(S_ACCEL, P_MOTION, px + 12, py + 106, pw - 24, accel_names, labels, 2,
 	       choice_now(c, S_ACCEL, mouse_dev, "libinput Accel Profile Enabled", input_profiles, 3));
-	on(ui_add(uw, UI_GROUP, px, py + 156, pw, 54, _("Wheel")), P_MOTION);
-	check(S_NATURAL, P_MOTION, px + 12, py + 180, pw - 24,
-	      _("Natural scrolling (the page moves the way the wheel turns)"),
-	      bool_now(c, S_NATURAL, mouse_dev, "libinput Natural Scrolling Enabled", 0));
+	Widget *g = on(ui_add(uw, UI_GROUP, px, py + 156, pw, 54, _("Wheel")), P_MOTION);
+	int more = check_wrapped(S_NATURAL, P_MOTION, px + 12, py + 180, pw - 24,
+	                         _("Natural scrolling (the page moves the way the wheel turns)"),
+	                         bool_now(c, S_NATURAL, mouse_dev, "libinput Natural Scrolling Enabled", 0)) - 18;
+	g->h += more;
+	py += more;
 	speed_label = on(ui_add(uw, UI_LABEL, px, py + 222, pw, 46, ""), P_MOTION);
 	if (mouse_dev < 0)
 		ui_set_text(speed_label, _("No mouse using the libinput driver is connected: these are saved, and used when "

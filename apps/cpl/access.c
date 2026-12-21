@@ -74,6 +74,18 @@ static Widget *note(int page, int x, int y, int w, int h, const char *text)
 	return on(ui_add(sheet->win, UI_LABEL, x, y, w, h, text), page);
 }
 
+static int lines_h(const char *text, int w, int h)   /* (h, or more where its words take more lines) */
+{
+	int need = ui_label_h(text, w);
+	return need > h ? need : h;
+}
+
+static int words_w(const char *text, int w)   /* (w, or wider where its words need it) */
+{
+	int need = ui_text_w(text, 0) + 2;
+	return need > w ? need : w;
+}
+
 static Widget *box(int page, int x, int y, int w, const char *label, int value)
 {
 	Widget *b = on(ui_add(sheet->win, UI_CHECK, x, y, w, 18, label), page);
@@ -102,54 +114,70 @@ void access_applet_open(void)
 	int ix = px + 12, iw = pw - 24;
 
 	/* Keyboard */
-	on(ui_add(uw, UI_GROUP, px, py, pw, 92, _("StickyKeys")), P_KEYBOARD);
-	note(P_KEYBOARD, ix, py + 18, iw, 30, _("Press Shift, Ctrl, Alt or the Windows key one at a time, instead of "
-	                                         "holding it down while pressing the next key."));
-	sticky = box(P_KEYBOARD, ix, py + 50, iw, _("Use StickyKeys"), config_bool(c, "accessibility", "sticky_keys", 0));
-	sticky_lock = box(P_KEYBOARD, ix + 18, py + 70, iw - 18, _("Press a key twice to keep it down"),
+	/* (each note as many lines as its words take, what's below it lower by as much) */
+	const char *t = _("Press Shift, Ctrl, Alt or the Windows key one at a time, instead of holding it down while "
+	                  "pressing the next key.");
+	int h = lines_h(t, iw, 30), y = py + h - 30;
+	on(ui_add(uw, UI_GROUP, px, py, pw, 92 + h - 30, _("StickyKeys")), P_KEYBOARD);
+	note(P_KEYBOARD, ix, py + 18, iw, h, t);
+	sticky = box(P_KEYBOARD, ix, y + 50, iw, _("Use StickyKeys"), config_bool(c, "accessibility", "sticky_keys", 0));
+	sticky_lock = box(P_KEYBOARD, ix + 18, y + 70, iw - 18, _("Press a key twice to keep it down"),
 	                  config_bool(c, "accessibility", "sticky_lock", 1));
-	int y = py + 100;
-	on(ui_add(uw, UI_GROUP, px, y, pw, 104, _("FilterKeys")), P_KEYBOARD);
-	note(P_KEYBOARD, ix, y + 18, iw, 30, _("Ignore keystrokes that bounce or are only brushed, or slow down how "
-	                                        "quickly a key counts."));
+	y += 100;
+	t = _("Ignore keystrokes that bounce or are only brushed, or slow down how quickly a key counts.");
+	h = lines_h(t, iw, 30);
+	on(ui_add(uw, UI_GROUP, px, y, pw, 104 + h - 30, _("FilterKeys")), P_KEYBOARD);
+	note(P_KEYBOARD, ix, y + 18, iw, h, t);
+	y += h - 30;
 	filter = box(P_KEYBOARD, ix, y + 50, iw, _("Use FilterKeys"), config_bool(c, "accessibility", "filter_keys", 0));
-	filter_mode = on(ui_add(uw, UI_COMBO, ix + 18, y + 72, iw - 18 - 96, 21, ""), P_KEYBOARD);
+	const char *const dn[] = {_("0.3 seconds"), _("0.5 seconds"), _("1 second")};
+	int dw = 88;   /* (as wide as its longest choice) */
+	for (int i = 0; i < 3; i++)
+		dw = ui_text_w(dn[i], 0) + 24 > dw ? ui_text_w(dn[i], 0) + 24 : dw;
+	filter_mode = on(ui_add(uw, UI_COMBO, ix + 18, y + 72, iw - 26 - dw, 21, ""), P_KEYBOARD);
 	const char *const modes[] = {_("Ignore repeated keystrokes"), _("Ignore quick keystrokes")};
 	ui_set_items(filter_mode, modes, 2);
 	filter_mode->value = !strcmp(config_get(c, "accessibility", "filter_mode", "bounce"), "slow");
 	filter_mode->on_change = changed;
-	filter_delay = on(ui_add(uw, UI_COMBO, ix + iw - 88, y + 72, 88, 21, ""), P_KEYBOARD);
-	const char *const dn[] = {_("0.3 seconds"), _("0.5 seconds"), _("1 second")};
+	filter_delay = on(ui_add(uw, UI_COMBO, ix + iw - dw, y + 72, dw, 21, ""), P_KEYBOARD);
 	ui_set_items(filter_delay, dn, 3);
 	int d = config_int(c, "accessibility", "filter_delay", 300);
 	filter_delay->value = d >= 1000 ? 2 : d >= 500 ? 1 : 0;
 	filter_delay->on_change = changed;
 	y += 112;
-	on(ui_add(uw, UI_GROUP, px, y, pw, 70, _("ToggleKeys")), P_KEYBOARD);
-	note(P_KEYBOARD, ix, y + 18, iw, 16, _("Hear a tone when Caps Lock, Num Lock or Scroll Lock is pressed."));
+	t = _("Hear a tone when Caps Lock, Num Lock or Scroll Lock is pressed.");
+	h = lines_h(t, iw, 16);
+	on(ui_add(uw, UI_GROUP, px, y, pw, 70 + h - 16, _("ToggleKeys")), P_KEYBOARD);
+	note(P_KEYBOARD, ix, y + 18, iw, h, t);
+	y += h - 16;
 	toggle = box(P_KEYBOARD, ix, y + 40, iw, _("Use ToggleKeys"), config_bool(c, "accessibility", "toggle_keys", 0));
 	y += 80;
 	shortcuts = box(P_KEYBOARD, px, y, pw, _("Turn StickyKeys and FilterKeys on or off with Shift"),
 	                config_bool(c, "accessibility", "shortcuts", 1));
-	note(P_KEYBOARD, px + 18, y + 20, pw - 18, 30, _("Press Shift five times for StickyKeys; hold it down for eight "
-	                                                  "seconds for FilterKeys."));
+	t = _("Press Shift five times for StickyKeys; hold it down for eight seconds for FilterKeys.");
+	note(P_KEYBOARD, px + 18, y + 20, pw - 18, lines_h(t, pw - 18, 30), t);
 
 	/* Display */
-	on(ui_add(uw, UI_GROUP, px, py, pw, 120, _("Text size")), P_DISPLAY);
-	note(P_DISPLAY, ix, py + 18, iw, 30, _("Make text and everything around it bigger, in Deskpad's own programs "
-	                                        "and in the others (GTK and Qt programs, web browsers)."));
-	note(P_DISPLAY, ix, py + 58, 50, 16, _("Normal"));
-	size_t_ = on(ui_add(uw, UI_TRACKBAR, ix + 50, py + 52, iw - 150, 28, ""), P_DISPLAY);
+	t = _("Make text and everything around it bigger, in Deskpad's own programs and in the others (GTK and Qt "
+	      "programs, web browsers).");
+	h = lines_h(t, iw, 30);
+	const char *t2 = _("Programs pick the new size up when they're started again; the taskbar and title bars when you "
+	                   "next log on.");
+	int h2 = lines_h(t2, iw, 30), nw = words_w(_("Normal"), 50), lw = words_w(_("Large"), 46);
+	on(ui_add(uw, UI_GROUP, px, py, pw, 120 + h - 30 + h2 - 30, _("Text size")), P_DISPLAY);
+	note(P_DISPLAY, ix, py + 18, iw, h, t);
+	y = py + h - 30;
+	note(P_DISPLAY, ix, y + 58, nw, 16, _("Normal"));
+	size_t_ = on(ui_add(uw, UI_TRACKBAR, ix + nw, y + 52, iw - 54 - nw - lw, 28, ""), P_DISPLAY);
 	size_t_->min = 100, size_t_->max = 200, size_t_->step = 25;
 	int ts = config_int(c, "accessibility", "text_size", 100);
 	ts = (ts + 12) / 25 * 25;
 	size_t_->value = ts < 100 ? 100 : ts > 200 ? 200 : ts;
 	size_t_->on_change = changed;
-	note(P_DISPLAY, ix + iw - 96, py + 58, 46, 16, _("Large"));
-	size_l = note(P_DISPLAY, ix + iw - 44, py + 58, 44, 16, "");
-	note(P_DISPLAY, ix, py + 86, iw, 30, _("Programs pick the new size up when they're started again; the taskbar "
-	                                        "and title bars when you next log on."));
-	y = py + 130;
+	note(P_DISPLAY, ix + iw - 50 - lw, y + 58, lw, 16, _("Large"));
+	size_l = note(P_DISPLAY, ix + iw - 44, y + 58, 44, 16, "");
+	note(P_DISPLAY, ix, y + 86, iw, h2, t2);
+	y += 130 + h2 - 30;
 	on(ui_add(uw, UI_GROUP, px, y, pw, 100, _("High Contrast")), P_DISPLAY);
 	note(P_DISPLAY, ix, y + 18, iw, 30, _("Use white on black, with bright colours for what's chosen, to make "
 	                                       "Deskpad's windows easier to read."));
@@ -162,13 +190,14 @@ void access_applet_open(void)
 	                                      "and - choose the button, 0 holds it down and . lets it go."));
 	mouse = box(P_MOUSE, ix, py + 66, iw, _("Use MouseKeys"), config_bool(c, "accessibility", "mouse_keys", 0));
 	note(P_MOUSE, ix + 18, py + 96, iw - 18, 16, _("Pointer speed:"));
-	note(P_MOUSE, ix + 18, py + 120, 34, 16, _("Slow"));
-	mouse_speed = on(ui_add(uw, UI_TRACKBAR, ix + 52, py + 114, iw - 52 - 44, 28, ""), P_MOUSE);
+	int sw = words_w(_("Slow"), 34), fw = words_w(_("Fast"), 40);
+	note(P_MOUSE, ix + 18, py + 120, sw, 16, _("Slow"));
+	mouse_speed = on(ui_add(uw, UI_TRACKBAR, ix + 18 + sw, py + 114, iw - 22 - sw - fw, 28, ""), P_MOUSE);
 	mouse_speed->min = 1, mouse_speed->max = 4, mouse_speed->step = 1;
 	int ms = config_int(c, "accessibility", "mouse_speed", 2);
 	mouse_speed->value = ms < 1 ? 1 : ms > 4 ? 4 : ms;
 	mouse_speed->on_change = changed;
-	note(P_MOUSE, ix + iw - 40, py + 120, 40, 16, _("Fast"));
+	note(P_MOUSE, ix + iw - fw, py + 120, fw, 16, _("Fast"));
 	config_free(c);
 	follow();
 	ui_show(uw);
