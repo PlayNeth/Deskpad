@@ -1,7 +1,25 @@
 [Desktop Entry]
 Type=Application
 Name=Deskpad
+Name[es]=Deskpad
+Name[fr]=Deskpad
+Name[de]=Deskpad
+Name[it]=Deskpad
+Name[pt_PT]=Deskpad
+Name[ru]=Deskpad
+Name[pl]=Deskpad
+Name[ja]=Deskpad
+Name[zh_CN]=Deskpad
 Comment=Deskpad's login screen, for LightDM (greeter-session=deskpad-greeter)
 Comment[pt_BR]=A tela de logon do Deskpad, para o LightDM (greeter-session=deskpad-greeter)
+Comment[es]=La pantalla de inicio de sesión de Deskpad, para LightDM (greeter-session=deskpad-greeter)
+Comment[fr]=L'écran d'ouverture de session de Deskpad, pour LightDM (greeter-session=deskpad-greeter)
+Comment[de]=Der Anmeldebildschirm von Deskpad für LightDM (greeter-session=deskpad-greeter)
+Comment[it]=Schermata di accesso di Deskpad, per LightDM (greeter-session=deskpad-greeter)
+Comment[pt_PT]=O ecrã de início de sessão do Deskpad, para o LightDM (greeter-session=deskpad-greeter)
+Comment[ru]=Экран входа Deskpad для LightDM (greeter-session=deskpad-greeter)
+Comment[pl]=Ekran logowania Deskpad dla LightDM (greeter-session=deskpad-greeter)
+Comment[ja]=LightDM 用の Deskpad のログオン画面 (greeter-session=deskpad-greeter)
+Comment[zh_CN]=Deskpad 的登录屏幕，用于 LightDM (greeter-session=deskpad-greeter)
 Exec=deskpad-greeter
 TryExec=deskpad-greeter

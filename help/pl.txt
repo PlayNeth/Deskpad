@@ -1,0 +1,341 @@
+= Wprowadzenie
+@ welcome | Witamy w Deskpad | powitanie; wprowadzenie; Deskpad; start
+Deskpad to pulpit dla systemu Linux, który wygląda i działa jak Windows 2000: pasek zadań z przyciskiem Start, okna z paskami tytułu, pulpit z ikonami i własne programy do codziennej pracy.
+
+Ta Pomoc opisuje pulpit i dostarczane z nim programy. Wybierz książkę na karcie Spis treści, odszukaj słowo na karcie Indeks lub przeszukaj wszystkie tematy na karcie Wyszukaj.
+# Od czego zacząć
+> desktop
+> start-menu
+> windows
+> hotkeys
+> programs
+
+@ desktop | Pulpit | pulpit; ikony; tapeta; Mój komputer; Moje dokumenty; Kosz
+Pulpit to ekran za wszystkimi oknami. Jego ikony otwierają najczęściej używane miejsca: Moje dokumenty, Mój komputer i Kosz. Można na nim także przechowywać pliki i foldery.
+- Kliknij dwukrotnie ikonę, aby ją otworzyć.
+- Kliknij prawym przyciskiem myszy puste miejsce pulpitu, aby wyświetlić jego menu: rozmieść ikony, utwórz nowy folder lub plik, wklej albo otwórz Właściwości: Ekran.
+- Przeciągnij plik do Kosza, aby go usunąć.
+# Aby zmienić tło
+1. Kliknij prawym przyciskiem myszy pulpit i wybierz polecenie Właściwości.
+2. Na karcie Tło wybierz obraz lub kolor.
+3. Kliknij przycisk OK.
+> display
+> trash
+
+@ start-menu | Menu Start | menu Start; przycisk Start; Programy; Dokumenty; Uruchom; Zamknij system; Wyloguj
+Przycisk Start na końcu paska zadań otwiera menu Start. Otwiera je także klawisz Windows oraz Ctrl+Esc.
+- Programy zawiera wszystkie zainstalowane programy w folderach według rodzaju.
+- Dokumenty wyświetla ostatnio otwierane pliki.
+- Ustawienia otwiera Panel sterowania i ustawienia paska zadań.
+- Uruchom uruchamia program według nazwy albo otwiera folder lub plik według ścieżki.
+- Zamknij system wyłącza komputer, uruchamia go ponownie lub go usypia.
+Pisanie przy otwartym menu przeszukuje programy i Panel sterowania.
+Kliknij element prawym przyciskiem myszy, aby uzyskać więcej opcji: Właściwości elementu Mój komputer otwierają Właściwości systemu, Właściwości folderu otwierają jego właściwości, a program można przypiąć lub wysłać na pulpit.
+> taskbar
+> run
+> shutdown
+
+@ taskbar | Pasek zadań | pasek zadań; zasobnik; zegar; Szybkie uruchamianie; obszar powiadomień; przyciski okien
+Pasek zadań biegnie wzdłuż krawędzi ekranu. Zawiera przycisk Start, ikony paska Szybkie uruchamianie, przycisk każdego otwartego okna oraz obszar powiadomień z zegarem.
+- Kliknij przycisk okna, aby przenieść je na wierzch; kliknij go ponownie, aby je zminimalizować.
+- Kliknij przycisk prawym przyciskiem myszy, aby wyświetlić menu okna.
+- Kliknij prawym przyciskiem myszy puste miejsce paska zadań, aby otworzyć Menedżera zadań i właściwości paska zadań.
+- Kliknij zegar, aby wyświetlić kalendarz.
+- We właściwościach paska zadań można wybrać krawędź ekranu, przy której się znajduje, oraz to, czy ma się ukrywać.
+! deskpad-control taskbar | Otwórz Właściwości paska zadań i menu Start
+
+@ windows | Praca z oknami | okna; minimalizuj; maksymalizuj; przywróć; zamknij; przenieś; zmień rozmiar; przyciąganie; pasek tytułu; zawsze na wierzchu
+Każdy program otwiera się w oknie. Pasek tytułu u góry ma przyciski, które minimalizują, maksymalizują i zamykają okno.
+- Przeciągnij pasek tytułu, aby przenieść okno; przeciągnij krawędź lub róg, aby zmienić jego rozmiar.
+- Kliknij dwukrotnie pasek tytułu, aby zmaksymalizować lub przywrócić okno.
+- Win+Strzałka w lewo i Win+Strzałka w prawo sprawiają, że okno wypełnia daną połowę ekranu.
+- Alt+Tab przełącza między oknami. Alt+F4 zamyka aktywne okno.
+- Alt+Spacja lub kliknięcie ikony na pasku tytułu otwiera menu okna, w którym okno można utrzymywać na wierzchu innych.
+> hotkeys
+> desktops
+
+@ desktops | Kilka pulpitów | pulpity wirtualne; obszary robocze; pulpity
+Okna można rozmieścić na kilku pulpitach, z których w danej chwili widoczny jest jeden.
+- Ctrl+Win+D tworzy nowy pulpit i przechodzi do niego.
+- Ctrl+Win+Strzałka w lewo i Ctrl+Win+Strzałka w prawo przechodzą do poprzedniego i następnego.
+- Ctrl+Win+F4 zamyka bieżący pulpit; jego okna przechodzą na sąsiedni.
+
+@ hotkeys | Skróty klawiaturowe | skróty klawiaturowe; klawisze skrótów; skróty; klawisze; klawisz Windows
+Oto skróty wbudowane w Deskpad. Każdy z nich można zmienić lub wyłączyć w Panelu sterowania, w obszarze Klawiatura, Klawisze skrótów, gdzie można także dodać własne skróty uruchamiające polecenia.
+- Klawisz Windows lub Ctrl+Esc: menu Start
+- Win+R: Uruchom
+- Win+E: Eksplorator
+- Win+D: pokaż pulpit
+- Win+M: minimalizuj wszystkie okna
+- Win+L: zablokuj komputer
+- Win+V: historia Schowka
+- Win+G: Rejestrator
+- Win+Strzałka w górę, Win+Strzałka w dół: maksymalizuj, minimalizuj okno
+- Win+Strzałka w lewo, Win+Strzałka w prawo: przyciągnij okno do danej połowy ekranu
+- Alt+Tab: przełącz między oknami
+- Alt+F4: zamknij okno
+- Ctrl+Shift+Esc: Menedżer zadań
+- Ctrl+Alt+T: Wiersz polecenia
+- Print Screen: zrzut obszaru; Alt+Print Screen: okna; Shift+Print Screen: ekranu
+- Alt+Win+R: rozpocznij lub zatrzymaj nagrywanie ekranu; Alt+Win+P: wstrzymaj lub wznów
+! deskpad-control keyboard | Otwórz Właściwości: Klawiatura
+
+@ run | Uruchamianie programu poleceniem Uruchom | Uruchom; polecenie; otwórz
+1. Otwórz menu Start i wybierz polecenie Uruchom lub naciśnij Win+R.
+2. Wpisz nazwę programu albo ścieżkę folderu lub pliku.
+3. Kliknij przycisk OK.
+Wpisane wcześniej nazwy są zachowywane na liście.
+
+@ shutdown | Zamykanie systemu, ponowne uruchamianie i blokowanie | zamknij system; uruchom ponownie; uśpienie; wyloguj; zablokuj; zasilanie
+- Aby wyłączyć komputer, otwórz menu Start, wybierz polecenie Zamknij system, wybierz, co ma się stać, i kliknij przycisk OK.
+- Aby zakończyć sesję i pozwolić zalogować się komuś innemu, wybierz polecenie Wyloguj z menu Start.
+- Aby zablokować komputer na czas nieobecności, naciśnij Win+L. Odblokujesz go swoim hasłem.
+> power
+
+= Pliki i foldery
+@ explorer | Eksplorator | Eksplorator; pliki; foldery; Mój komputer; przeglądanie; pasek adresu; karty
+Eksplorator pokazuje zawartość komputera: dyski, foldery i znajdujące się w nich pliki. Otwórz go z ikony Mój komputer lub Moje dokumenty na pulpicie albo naciśnij Win+E.
+- Kliknij dwukrotnie folder, aby go otworzyć; przyciski Wstecz i W górę służą do powrotu.
+- Menu Widok zmienia sposób wyświetlania plików: duże ikony, małe ikony, lista, szczegóły lub miniatury.
+- Wpisz ścieżkę na pasku Adres, aby od razu do niej przejść.
+- Foldery można otwierać na kartach, każdą z własną lokalizacją.
+> copy-move
+> find
+> properties
+> trash
+! deskpad-explorer | Otwórz Eksploratora
+
+@ copy-move | Kopiowanie, przenoszenie i zmienianie nazw plików | kopiuj; przenieś; wytnij; wklej; zmień nazwę; przeciągnij i upuść; nowy folder; zaznacz
+- Aby zaznaczyć kilka plików, przytrzymaj Ctrl i kliknij każdy z nich, przytrzymaj Shift i kliknij ostatni z ciągu lub przeciągnij wokół nich prostokąt.
+- Aby skopiować, zaznacz pliki, wybierz polecenie Kopiuj z menu Edycja (Ctrl+C), otwórz folder docelowy i wybierz polecenie Wklej (Ctrl+V).
+- Aby przenieść, użyj polecenia Wytnij (Ctrl+X) zamiast Kopiuj lub przeciągnij pliki do folderu.
+- Aby zmienić nazwę, zaznacz plik i naciśnij F2, wpisz nową nazwę i naciśnij Enter.
+- Aby utworzyć folder, wybierz z menu Plik polecenie Nowy, a następnie Folder.
+Polecenie Edycja, Cofnij (Ctrl+Z) cofa ostatnią zmianę nazwy, przeniesienie, kopiowanie, usunięcie lub utworzenie folderu.
+
+@ trash | Usuwanie plików i Kosz | usuń; Kosz; śmieci; przywróć; opróżnij
+Usunięty plik trafia do Kosza, gdzie pozostaje do czasu jego opróżnienia.
+- Aby usunąć, zaznacz plik i naciśnij Delete.
+- Aby odzyskać plik, otwórz Kosz, zaznacz go i wybierz polecenie Przywróć.
+- Aby zwolnić miejsce, kliknij prawym przyciskiem myszy Kosz i wybierz polecenie Opróżnij Kosz.
+- Shift+Delete usuwa plik od razu, z pominięciem Kosza. Tej operacji nie można cofnąć.
+
+@ find | Wyszukiwanie plików | znajdź; wyszukaj; pliki
+1. W Eksploratorze otwórz folder do przeszukania i naciśnij Ctrl+F lub F3.
+2. Wpisz całą nazwę pliku lub jej część i naciśnij Enter.
+Kliknij dwukrotnie wynik, aby go otworzyć.
+
+@ properties | Właściwości pliku | właściwości; rozmiar; uprawnienia; tagi; EXIF; otwórz za pomocą
+Kliknij plik prawym przyciskiem myszy i wybierz polecenie Właściwości, aby zobaczyć jego rozmiar, daty i program, który go otwiera.
+- Obrazy mają kartę Obraz z danymi aparatu.
+- Muzyka ma kartę Audio, na której można zmienić tytuł, wykonawcę i album.
+- Otwórz za pomocą wybiera program, w którym otwiera się dany rodzaj pliku.
+! deskpad-control folders | Otwórz Opcje folderów
+
+@ archives | Pliki skompresowane | zip; archiwum; kompresuj; wyodrębnij; tar; 7z
+Archiwum zawiera kilka plików spakowanych w jeden. Kliknij je dwukrotnie, aby otworzyć je w programie Archiwa, gdzie można przeglądać jego pliki, wyodrębniać je lub dodawać nowe.
+- Aby wyodrębnić, otwórz archiwum i wybierz polecenie Wyodrębnij, a następnie folder docelowy.
+- Aby utworzyć archiwum, otwórz program Archiwa i wybierz utworzenie nowego archiwum, a następnie dodaj do niego pliki.
+
+@ disks | Dyski i dyski wymienne | dysk; stacja; USB; zainstaluj; wysuń; formatuj; partycja
+Mój komputer wyświetla listę dysków. Dysk USB lub płyta CD pojawia się tam po włożeniu.
+- Kliknij dwukrotnie dysk, aby go otworzyć.
+- Przed odłączeniem dysku kliknij go prawym przyciskiem myszy i wybierz polecenie Wysuń.
+- Zarządzanie dyskami w Narzędziach administracyjnych formatuje dyski i dzieli je na partycje.
+> admin-tools
+
+= Programy
+@ programs | Programy dostarczane z Deskpad | programy; akcesoria; aplikacje
+- Notatnik: zwykły tekst oraz tryb programisty do pisania i budowania programów
+- WordPad: listy i notatki z czcionkami, pogrubieniem, kursywą i wypunktowaniem, zapisywane w formacie RTF
+- Kamera: obraz z kamery internetowej, ze zdjęciami i filmami
+- Paint: obrazy oraz tryb zaawansowany z warstwami, filtrami i dopasowaniami
+- Kalkulator: standardowy i naukowy
+- Media Player: muzyka i wideo oraz podgląd obrazów
+- Movie Maker: edycja filmów z napisami, przejściami i muzyką
+- Przeglądarka dokumentów: pliki PDF
+- Karteczki samoprzylepne: notatki przechowywane na pulpicie
+- Tablica znaków: wszystkie znaki czcionki do skopiowania
+- Zrzut ekranu: wykonuje zdjęcia ekranu
+- Rejestrator: nagrywa ekran jako wideo lub sam dźwięk
+- Wiersz polecenia: wykonuje polecenia
+- Lupa i Klawiatura ekranowa: ułatwiają widzenie i pisanie
+- Menedżer zadań: uruchomione programy i obciążenie komputera
+> notepad-developer
+> paint-advanced
+> movie-maker
+> screenshots
+> screen-recorder
+> command-prompt
+> install-programs
+
+@ install-programs | Instalowanie i usuwanie programów | instaluj; usuń; odinstaluj; aktualizacje; pakiety; Dodaj/Usuń programy
+Dodaj/Usuń programy w Panelu sterowania wyświetla listę zainstalowanych programów oraz tych, które można zainstalować.
+1. Otwórz Panel sterowania i kliknij dwukrotnie ikonę Dodaj/Usuń programy.
+2. Aby usunąć program, zaznacz go i kliknij przycisk Usuń.
+3. Aby zainstalować program, wyszukaj go według nazwy i kliknij przycisk Zainstaluj.
+Są tam też oferowane aktualizacje wszystkiego, co zainstalowano. Przed wprowadzeniem jakichkolwiek zmian pojawi się żądanie hasła.
+! deskpad-programs | Otwórz Dodaj/Usuń programy
+
+@ screenshots | Wykonywanie zrzutu ekranu | zrzut ekranu; Print Screen; przechwytywanie; zdjęcie ekranu
+- Print Screen: przeciągnij po części ekranu do przechwycenia.
+- Alt+Print Screen: aktywne okno.
+- Shift+Print Screen: cały ekran.
+- Win+Print Screen od razu zapisuje cały ekran w folderze Obrazy i go kopiuje; Ctrl+Print Screen tylko go kopiuje.
+Obraz otwiera się w edytorze, w którym przed zapisaniem lub skopiowaniem można go przyciąć i dodać oznaczenia.
+
+@ screen-recorder | Nagrywanie ekranu i dźwięku | nagrywanie; wideo; dźwięk; audio; mikrofon; Rejestrator; rejestrator ekranu; rejestrator dźwięku; gra; przechwytywanie; wstrzymaj
+Rejestrator nagrywa cały ekran, jeden monitor, okno lub obszar jako wideo, wraz z dźwiękiem komputera i mikrofonem, albo sam dźwięk.
+- Win+G otwiera go. Nad grą lub innym programem pełnoekranowym zamiast tego wyświetla mały pasek.
+- Alt+Win+R rozpoczyna i zatrzymuje nagrywanie; Alt+Win+P wstrzymuje je i wznawia.
+- Podczas nagrywania w obszarze powiadomień widoczna jest czerwona kropka. Kliknij ją, aby zatrzymać.
+- Aby nagrać sam dźwięk, bez obrazu, wybierz jako obszar "Nic: tylko dźwięk". Plik jest wtedy plikiem dźwiękowym w formacie kodera (Opus, M4A, MP3, Ogg, FLAC lub WAV).
+- Karta Wideo wybiera koder i jego jakość; karta Audio – nagrywany dźwięk; karta Plik – rodzaj pliku i miejsce zapisu.
+Nagrania trafiają do folderu Wideo, chyba że wybrano inny.
+! deskpad-screenrec | Otwórz Rejestrator
+
+@ command-prompt | Wiersz polecenia | Wiersz polecenia; terminal; powłoka; konsola; polecenia
+Wiersz polecenia uruchamia w oknie systemowy interpreter poleceń. Naciśnij Ctrl+Alt+T, aby go otworzyć.
+- Przeciągnij myszą, aby zaznaczyć tekst. Kliknij prawym przyciskiem myszy, aby użyć poleceń Kopiuj i Wklej; Ctrl+Shift+C i Ctrl+Shift+V działają tak samo.
+- Shift+Page Up i kółko myszy pozwalają wrócić do tekstu, który przewinął się poza okno.
+- Kliknij prawym przyciskiem myszy i wybierz polecenie Właściwości, aby zmienić czcionkę, rozmiar okna, kolory i kursor.
+! deskpad-cmd | Otwórz Wiersz polecenia
+
+@ task-manager | Menedżer zadań | Menedżer zadań; procesy; zakończ zadanie; nie odpowiada; wydajność; procesor; pamięć; sieć; GPU; koligacja
+Menedżer zadań pokazuje uruchomione programy i procesy oraz stopień wykorzystania procesora, pamięci, dysków i sieci. Naciśnij Ctrl+Shift+Esc, aby go otworzyć.
+- Aby zamknąć program, który przestał odpowiadać, zaznacz go na karcie Aplikacje i kliknij przycisk Zakończ zadanie.
+- Karta Aplikacje wyświetla programy z oknami, a następnie Twoje pozostałe procesy. Kliknij pole obok programu, aby zobaczyć jego okna i uruchomione przez niego procesy. Im ciemniejsze cieniowanie, tym więcej zasobów zajmuje program; liczby nad nazwami kolumn dotyczą całego komputera.
+- Kolumna Sieć liczy tylko połączenia TCP: ruch UDP (QUIC w przeglądarkach internetowych, rozmowy, gry) nie jest liczony, ponieważ Linux nie prowadzi jego licznika dla poszczególnych programów.
+- Aby wybrać procesory, na których może działać proces, kliknij go prawym przyciskiem myszy na karcie Procesy i wybierz polecenie Ustaw koligację.
+- Karta Wydajność rysuje zmieniające się wykorzystanie komputera.
+! deskpad-taskmgr | Otwórz Menedżera zadań
+
+@ notepad-developer | Tryb programisty Notatnika | Notatnik; programista; programowanie; kompiluj; buduj; uruchom; kod; Markdown; szablony
+Polecenie Widok > Tryb programisty (Ctrl+Shift+D) zmienia Notatnik w mały edytor programisty.
+- Numery wierszy, kolorowanie składni C, C++, Python, skryptów powłoki, plików Makefile i Markdown oraz wcięcia nowych wierszy takie jak w poprzednim.
+- Pliki folderu po lewej (kliknij prawym przyciskiem myszy, aby użyć poleceń Nowy, Zmień nazwę i Usuń) oraz funkcje i nagłówki pliku w obszarze Symbole.
+- Kompiluj (F8), Buduj (F9) i Uruchom (F5) używają zainstalowanych kompilatorów. Znalezione błędy są oznaczane na marginesie; F4 przechodzi do następnego.
+- Polecenia dla każdego języka znajdują się w menu Kompiluj > Ustawienia budowania. Plik > Nowy z szablonu tworzy plik na podstawie szablonu.
+
+@ paint-advanced | Tryb zaawansowany programu Paint | Paint; warstwy; Photoshop; filtry; dopasowania; maski; rozmycie; PSD; OpenRaster
+Polecenie Widok > Tryb zaawansowany (Ctrl+Shift+A) zmienia program Paint w edytor obrazów z warstwami.
+- Warstwy mają krycie, tryby mieszania, maski i maski przycinające; warstwy dopasowania zmieniają warstwy pod nimi bez zmiany ich pikseli.
+- Menu Filtr rozmywa, wyostrza, dodaje szum i nie tylko, z podglądem przed zastosowaniem. Ctrl+F ponownie stosuje ostatni filtr.
+- Historia pozwala cofnąć się o 50 kroków; kliknij krok, aby do niego wrócić.
+- Zapisz jako OpenRaster (.ora) lub Photoshop (.psd), aby zachować warstwy. Inne rodzaje plików są zapisywane po spłaszczeniu.
+
+@ movie-maker | Tworzenie filmu | Movie Maker; wideo; edycja; film; cięcie; napisy; przejścia; muzyka; renderowanie; MP4
+Movie Maker łączy filmy, obrazy, muzykę i napisy na osi czasu i renderuje je jako jeden film.
+1. Wybierz polecenie Importuj multimedia i wskaż pliki. Pojawią się w obszarze Multimedia projektu.
+2. Kliknij plik dwukrotnie lub przeciągnij go na ścieżkę, aby dodać go do osi czasu. Dźwięk filmu trafia na ścieżkę audio pod nim.
+3. Przeciągnij zdarzenie, aby je przenieść, jego krawędź, aby je przyciąć, a górny róg, aby dodać pojawianie się lub zanikanie. Tam, gdzie dwa zdarzenia na ścieżce się nakładają, jedno przenika w drugie; kliknij prawym przyciskiem myszy, aby wybrać inne przejście.
+4. Naciśnij S, aby podzielić zdarzenie w miejscu kursora, i Delete, aby je usunąć. Spacja odtwarza i zatrzymuje.
+5. Generatory multimediów dodają napisy i jednolite kolory.
+6. Wybierz polecenie Plik > Renderuj jako i format (MP4 odtwarza się prawie wszędzie), aby utworzyć film.
+Projekty są zapisywane jako pliki .dpv: przechowują lokalizacje plików, a nie same pliki.
+- Kliknij zdarzenie wideo prawym przyciskiem myszy, aby użyć poleceń Panoramowanie/kadrowanie zdarzenia wideo (powiększenie części obrazu lub przejście od jednej części do innej w trakcie zdarzenia, jak powolna panorama po zdjęciu) i Efekty zdarzenia wideo (jasność, kontrast, nasycenie, rozmycie, sepia).
+- Wstaw obwiednię głośności (audio) lub obwiednię krycia (wideo) z menu kontekstowego zdarzenia: kliknij linię, aby dodać punkt, przeciągaj punkty, aby ją zmienić, kliknij punkt prawym przyciskiem myszy, aby go usunąć.
+- Przechowuj pliki projektu w jego folderze lub obok niego, a cały folder będzie można przenieść lub skopiować: Movie Maker je tam znajdzie.
+- Plik, którego nie można odnaleźć, ma przekreślony obraz w obszarze Multimedia projektu, a jego zdarzenia pozostają puste. Kliknij go prawym przyciskiem myszy i wybierz polecenie Znajdź plik; inne brakujące pliki w wybranym folderze zostaną znalezione razem z nim.
+- Aby użyć tylko części pliku, kliknij go prawym przyciskiem myszy w obszarze Multimedia projektu i wybierz polecenie Otwórz w trymerze (lub Widok > Trymer). Klikaj lub przeciągaj na pasku pod obrazem, aby przesuwać i zaznaczać; I i O ustawiają początek i koniec części, Spacja ją odtwarza, a Dodaj do osi czasu (A lub Enter) wstawia ją w miejscu kursora.
+- W oknie Renderuj jako opcja Kodowanie sprzętowe pozwala karcie graficznej utworzyć plik MP4, Matroska lub WebM AV1 (Intel Quick Sync Video, NVIDIA NVENC lub VA-API): oferowane są tylko kodery działające na tym komputerze. Jeśli nie można go użyć w chwili rozpoczęcia renderowania, film utworzy procesor.
+- Polecenie Opcje > Używaj dekodowania sprzętowego pozwala karcie graficznej odczytywać filmy, gdy to możliwe, co odciąża procesor podczas odtwarzania i renderowania.
+! deskpad-moviemaker | Otwórz Movie Maker
+
+@ clipboard | Historia Schowka | Schowek; kopiuj; wklej; historia
+Deskpad zachowuje ostatnio skopiowane elementy. Naciśnij Win+V, aby je zobaczyć, i wybierz jeden, aby go wkleić. Elementy można przypiąć, aby pozostały, lub wyczyścić.
+
+= Ustawienia
+@ control-panel | Panel sterowania | Panel sterowania; ustawienia; preferencje; konfiguracja
+W Panelu sterowania konfiguruje się komputer. Otwórz go z menu Ustawienia w menu Start. Każda ikona otwiera ustawienia jednej rzeczy.
+Otwiera się w widoku kategorii: wybierz kategorię, aby zobaczyć jej ikony, lub wybierz polecenie Przełącz do widoku klasycznego w okienku po lewej, aby zobaczyć wszystkie naraz. Wpisz tekst w polu obok adresu, aby znaleźć ustawienie według nazwy.
+> display
+> sounds
+> mouse-keyboard
+> date-time
+> network
+> printers
+> users
+> fonts
+> power
+> admin-tools
+! deskpad-control | Otwórz Panel sterowania
+
+@ display | Ekran: tło, wygląd i rozdzielczość | ekran; tapeta; tło; wygaszacz ekranu; wygląd; kolory; motyw; rozdzielczość; monitor; częstotliwość odświeżania
+Właściwości: Ekran zmieniają wygląd pulpitu. Kliknij prawym przyciskiem myszy pulpit i wybierz polecenie Właściwości lub otwórz ikonę Ekran w Panelu sterowania.
+- Tło: obraz lub kolor pulpitu.
+- Wygaszacz ekranu: co jest wyświetlane, gdy komputer nie jest używany, i po jakim czasie.
+- Wygląd: kolory i czcionki okien oraz motywy używane przez inne programy.
+- Ustawienia: rozdzielczość i częstotliwość odświeżania ekranu oraz rozmieszczenie kilku monitorów.
+! deskpad-control display | Otwórz Właściwości: Ekran
+
+@ sounds | Dźwięk i głośność | dźwięk; głośność; wycisz; głośniki; mikrofon; audio
+Ikona głośnika w obszarze powiadomień ustawia głośność: kliknij ją, aby wyświetlić suwak, a kliknij dwukrotnie, aby ustawić głośność poszczególnych programów. Działają też klawisze głośności na klawiaturze.
+Dźwięki i multimedia w Panelu sterowania wybierają urządzenia odtwarzające i nagrywające oraz dźwięki odtwarzane przy zdarzeniach, takich jak uruchomienie.
+! deskpad-control sounds | Otwórz Dźwięki i multimedia
+
+@ mouse-keyboard | Mysz i klawiatura | mysz; wskaźnik; dwukrotne kliknięcie; klawiatura; układ; język; powtarzanie; klawisze skrótów
+- Mysz w Panelu sterowania ustawia szybkość wskaźnika, szybkość dwukrotnego kliknięcia, przyciski dla osób leworęcznych i wygląd wskaźników.
+- Klawiatura ustawia szybkość powtarzania klawiszy, układy do pisania i klawisze skrótów.
+> hotkeys
+! deskpad-control mouse | Otwórz Właściwości: Mysz
+! deskpad-control keyboard | Otwórz Właściwości: Klawiatura
+
+@ date-time | Data, godzina i region | data; godzina; zegar; strefa czasowa; ustawienia regionalne; język; format
+Otwórz ikonę Data/godzina w Panelu sterowania, aby ustawić datę, godzinę i strefę czasową oraz określić, czy czas ma być synchronizowany z Internetem.
+Opcje regionalne ustawiają język oraz sposób zapisu liczb, kwot pieniężnych, dat i godzin.
+! deskpad-control datetime | Otwórz Właściwości: Data i godzina
+
+@ network | Sieci i Bluetooth | sieć; Wi-Fi; bezprzewodowa; Ethernet; Internet; VPN; Bluetooth; parowanie; połącz
+Ikona sieci w obszarze powiadomień pokazuje połączenie. Kliknij ją, aby zobaczyć sieci bezprzewodowe w zasięgu i połączyć się z jedną z nich.
+- Połączenia sieciowe wyświetlają listę połączeń i ich ustawienia: adresy, DNS, sieci VPN.
+- Urządzenia Bluetooth parują i łączą klawiatury, myszy, słuchawki i kontrolery gier.
+- Zapora wybiera, które połączenia z zewnątrz są przepuszczane.
+! deskpad-connections network | Otwórz Połączenia sieciowe
+! deskpad-connections bluetooth | Otwórz Urządzenia Bluetooth
+
+@ printers | Drukarki | drukarka; drukuj; dodaj drukarkę; kolejka
+Drukarki w Panelu sterowania wyświetlają listę skonfigurowanych drukarek i dodają nowe. Kliknij dwukrotnie drukarkę, aby zobaczyć, co czeka na wydruk, oraz wstrzymać lub anulować drukowanie.
+! deskpad-control printers | Otwórz Drukarki
+
+@ users | Użytkownicy i hasła | użytkownicy; hasło; konto; logowanie; obraz
+Użytkownicy i hasła w Panelu sterowania dodają i usuwają osoby korzystające z komputera, zmieniają hasła i obrazy oraz określają, kto może wprowadzać zmiany w systemie.
+! deskpad-control users | Otwórz Użytkownicy i hasła
+
+@ fonts | Czcionki | czcionki; krój pisma; zainstaluj czcionkę; TrueType
+Folder Czcionki w Panelu sterowania pokazuje wszystkie zainstalowane czcionki.
+- Kliknij dwukrotnie czcionkę, aby zobaczyć jej litery i zdanie w kilku rozmiarach.
+- Aby dodać czcionkę, wybierz z menu Plik polecenie Zainstaluj nową czcionkę i wskaż plik czcionki.
+- Zainstalowane przez Ciebie czcionki można usuwać. Czcionki systemowe pochodzą z pakietów systemu i pozostają.
+! deskpad-fonts | Otwórz folder Czcionki
+
+@ power | Opcje zasilania | zasilanie; uśpienie; stan wstrzymania; hibernacja; bateria; wyłączanie ekranu; pokrywa
+Opcje zasilania w Panelu sterowania ustawiają, kiedy ekran się wyłącza, a komputer przechodzi w stan uśpienia, co robią przycisk zasilania i zamknięcie pokrywy, oraz pokazują poziom naładowania baterii.
+! deskpad-control power | Otwórz Opcje zasilania
+
+@ admin-tools | Narzędzia administracyjne | Narzędzia administracyjne; Menedżer urządzeń; Usługi; Podgląd zdarzeń; Informacje o systemie; Zarządzanie dyskami; Oczyszczanie dysku
+Narzędzia administracyjne w Panelu sterowania zawierają programy służące do dbania o komputer.
+- Menedżer urządzeń: sprzęt i używane przez niego sterowniki
+- Usługi: programy działające w tle, do uruchamiania, zatrzymywania lub wyłączania
+- Podgląd zdarzeń: to, co system zapisał w dzienniku
+- Informacje o systemie: procesor, pamięć, dyski i wszystko inne w komputerze
+- Zarządzanie dyskami: dyski i ich partycje
+- Oczyszczanie dysku: zwalnia miejsce zajmowane przez niepotrzebne pliki
+! deskpad-control admin | Otwórz Narzędzia administracyjne
+
+= Rozwiązywanie problemów
+@ trouble-program | Program przestał odpowiadać | nie odpowiada; zawieszony; zawieszenie; awaria; zakończ zadanie
+1. Naciśnij Ctrl+Shift+Esc, aby otworzyć Menedżera zadań.
+2. Na karcie Aplikacje zaznacz program.
+3. Kliknij przycisk Zakończ zadanie.
+Niezapisane dane w tym programie zostaną utracone.
+> task-manager
+
+@ trouble-titlebar | Program rysuje własny pasek tytułu | pasek tytułu; podwójny pasek tytułu; ramka; dekoracje; Electron
+Niektóre programy rysują własny pasek tytułu wewnątrz paska Deskpad. Aby zachować tylko ich pasek, otwórz menu okna (Alt+Spacja) i wybierz polecenie Użyj własnego paska tytułu programu. Deskpad zapamięta ten wybór dla tego programu.
+
+@ trouble-sound | Brak dźwięku | brak dźwięku; wycisz; głośność; głośniki
+- Kliknij ikonę głośnika w obszarze powiadomień i sprawdź, czy głośność jest zwiększona, a opcja Wycisz nie jest zaznaczona.
+- Kliknij ikonę dwukrotnie i sprawdź, czy głośność samego programu jest zwiększona.
+- W oknie Dźwięki i multimedia na karcie Audio sprawdź, czy dźwięk odtwarza właściwe urządzenie.
+> sounds

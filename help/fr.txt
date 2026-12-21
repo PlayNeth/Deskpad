@@ -1,0 +1,341 @@
+= Mise en route
+@ welcome | Bienvenue dans Deskpad | bienvenue; introduction; Deskpad; démarrer
+Deskpad est un Bureau pour Linux qui ressemble à Windows 2000 et fonctionne comme lui : une barre des tâches avec un bouton Démarrer, des fenêtres avec des barres de titre, un Bureau avec des icônes, et ses propres programmes pour le travail de tous les jours.
+
+Cette Aide décrit le Bureau et les programmes qui l'accompagnent. Choisissez un livre dans l'onglet Sommaire, cherchez un mot dans l'onglet Index, ou recherchez dans toutes les rubriques avec l'onglet Rechercher.
+# Par où commencer
+> desktop
+> start-menu
+> windows
+> hotkeys
+> programs
+
+@ desktop | Le Bureau | Bureau; icônes; papier peint; Poste de travail; Mes documents; Corbeille
+Le Bureau est l'écran situé derrière toutes les fenêtres. Ses icônes ouvrent les emplacements les plus utilisés : Mes documents, le Poste de travail et la Corbeille. Vous pouvez aussi y conserver des fichiers et des dossiers.
+- Double-cliquez sur une icône pour l'ouvrir.
+- Cliquez avec le bouton droit sur une partie vide du Bureau pour afficher son menu : réorganiser les icônes, créer un dossier ou un fichier, coller, ou ouvrir les Propriétés d'affichage.
+- Faites glisser un fichier sur la Corbeille pour le supprimer.
+# Pour modifier l'arrière-plan
+1. Cliquez avec le bouton droit sur le Bureau et choisissez Propriétés.
+2. Dans l'onglet Arrière-plan, choisissez une image ou une couleur.
+3. Cliquez sur OK.
+> display
+> trash
+
+@ start-menu | Le menu Démarrer | menu Démarrer; bouton Démarrer; Programmes; Documents; Exécuter; Arrêter; Fermer la session
+Le bouton Démarrer, à l'extrémité de la barre des tâches, ouvre le menu Démarrer. La touche Windows l'ouvre aussi, de même que Ctrl+Échap.
+- Programmes contient tous les programmes installés, rangés par catégorie dans des dossiers.
+- Documents affiche les fichiers ouverts récemment.
+- Paramètres ouvre le Panneau de configuration et les paramètres de la barre des tâches.
+- Exécuter démarre un programme d'après son nom, ou ouvre un dossier ou un fichier d'après son chemin.
+- Arrêter éteint l'ordinateur, le redémarre ou le met en veille.
+Taper du texte lorsque le menu est ouvert lance une recherche dans les programmes et le Panneau de configuration.
+Cliquez avec le bouton droit sur un élément pour plus d'options : les Propriétés du Poste de travail ouvrent les Propriétés système, celles d'un dossier ses propriétés, et un programme peut être épinglé ou envoyé sur le Bureau.
+> taskbar
+> run
+> shutdown
+
+@ taskbar | La barre des tâches | barre des tâches; zone de notification; horloge; Lancement rapide; systray; boutons des fenêtres
+La barre des tâches longe un bord de l'écran. Elle contient le bouton Démarrer, les icônes de Lancement rapide, un bouton pour chaque fenêtre ouverte et la zone de notification avec l'horloge.
+- Cliquez sur le bouton d'une fenêtre pour l'amener au premier plan ; cliquez à nouveau pour la réduire.
+- Cliquez avec le bouton droit sur un bouton pour afficher le menu de la fenêtre.
+- Cliquez avec le bouton droit sur une partie vide de la barre des tâches pour accéder au Gestionnaire des tâches et aux propriétés de la barre des tâches.
+- Cliquez sur l'horloge pour afficher un calendrier.
+- Les propriétés de la barre des tâches permettent de choisir le bord de l'écran où elle se trouve, et si elle se masque automatiquement.
+! deskpad-control taskbar | Ouvrir les Propriétés de la Barre des tâches et du menu Démarrer
+
+@ windows | Utilisation des fenêtres | fenêtres; réduire; agrandir; restaurer; fermer; déplacer; redimensionner; ancrer; barre de titre; toujours visible
+Chaque programme s'ouvre dans une fenêtre. La barre de titre, en haut, contient les boutons qui la réduisent, l'agrandissent et la ferment.
+- Faites glisser la barre de titre pour déplacer une fenêtre ; faites glisser un bord ou un coin pour la redimensionner.
+- Double-cliquez sur la barre de titre pour agrandir la fenêtre, ou pour la restaurer.
+- Win+Gauche et Win+Droite font occuper à la fenêtre la moitié correspondante de l'écran.
+- Alt+Tab bascule entre les fenêtres. Alt+F4 ferme la fenêtre active.
+- Alt+Espace, ou un clic sur l'icône de la barre de titre, ouvre le menu de la fenêtre, où elle peut être gardée au-dessus des autres.
+> hotkeys
+> desktops
+
+@ desktops | Plusieurs bureaux | bureaux virtuels; espaces de travail; bureaux
+Les fenêtres peuvent être réparties sur plusieurs bureaux, un seul étant affiché à la fois.
+- Ctrl+Win+D crée un nouveau bureau et y bascule.
+- Ctrl+Win+Gauche et Ctrl+Win+Droite passent au bureau précédent et au suivant.
+- Ctrl+Win+F4 ferme le bureau actuel ; ses fenêtres passent sur le bureau voisin.
+
+@ hotkeys | Raccourcis clavier | raccourcis clavier; touches d'accès rapide; raccourcis; touches; touche Windows
+Voici les raccourcis propres à Deskpad. Chacun peut être modifié ou désactivé dans Panneau de configuration, Clavier, Touches d'accès rapide, où vous pouvez aussi ajouter vos propres raccourcis qui exécutent une commande.
+- Touche Windows, ou Ctrl+Échap : le menu Démarrer
+- Win+R : Exécuter
+- Win+E : l'Explorateur
+- Win+D : afficher le Bureau
+- Win+M : réduire toutes les fenêtres
+- Win+L : verrouiller l'ordinateur
+- Win+V : historique du Presse-papiers
+- Win+G : l'Enregistreur
+- Win+Haut, Win+Bas : agrandir, réduire la fenêtre
+- Win+Gauche, Win+Droite : ancrer la fenêtre sur cette moitié de l'écran
+- Alt+Tab : basculer entre les fenêtres
+- Alt+F4 : fermer la fenêtre
+- Ctrl+Maj+Échap : le Gestionnaire des tâches
+- Ctrl+Alt+T : l'Invite de commandes
+- Impr écran : capture d'une zone ; Alt+Impr écran : de la fenêtre ; Maj+Impr écran : de l'écran
+- Alt+Win+R : démarrer ou arrêter l'enregistrement de l'écran ; Alt+Win+P : suspendre ou reprendre
+! deskpad-control keyboard | Ouvrir les Propriétés de Clavier
+
+@ run | Démarrer un programme avec Exécuter | Exécuter; commande; ouvrir
+1. Ouvrez le menu Démarrer et choisissez Exécuter, ou appuyez sur Win+R.
+2. Tapez le nom d'un programme, ou le chemin d'un dossier ou d'un fichier.
+3. Cliquez sur OK.
+Les noms tapés précédemment sont conservés dans la liste.
+
+@ shutdown | Arrêter, redémarrer et verrouiller | arrêter; redémarrer; veille; fermer la session; verrouiller; alimentation
+- Pour éteindre l'ordinateur, ouvrez le menu Démarrer, choisissez Arrêter, sélectionnez l'action voulue et cliquez sur OK.
+- Pour fermer votre session et laisser quelqu'un d'autre ouvrir la sienne, choisissez Fermer la session dans le menu Démarrer.
+- Pour verrouiller l'ordinateur pendant votre absence, appuyez sur Win+L. Votre mot de passe le déverrouille.
+> power
+
+= Fichiers et dossiers
+@ explorer | L'Explorateur | Explorateur; fichiers; dossiers; Poste de travail; parcourir; barre d'adresses; onglets
+L'Explorateur affiche le contenu de l'ordinateur : ses disques, ses dossiers et les fichiers qu'ils contiennent. Ouvrez-le depuis le Poste de travail ou Mes documents sur le Bureau, ou appuyez sur Win+E.
+- Double-cliquez sur un dossier pour l'ouvrir ; les boutons Précédente et Dossier parent permettent de revenir en arrière.
+- Le menu Affichage modifie la présentation des fichiers : grandes icônes, petites icônes, liste, détails ou miniatures.
+- Tapez un chemin dans la barre Adresse pour y aller directement.
+- Les dossiers peuvent être ouverts dans des onglets, chacun avec son propre emplacement.
+> copy-move
+> find
+> properties
+> trash
+! deskpad-explorer | Ouvrir l'Explorateur
+
+@ copy-move | Copier, déplacer et renommer des fichiers | copier; déplacer; couper; coller; renommer; glisser-déplacer; nouveau dossier; sélectionner
+- Pour sélectionner plusieurs fichiers, maintenez la touche Ctrl enfoncée et cliquez sur chacun d'eux, maintenez la touche Maj enfoncée et cliquez sur le dernier d'une série, ou tracez un rectangle autour d'eux.
+- Pour copier, sélectionnez les fichiers, choisissez Copier dans le menu Edition (Ctrl+C), ouvrez le dossier de destination et choisissez Coller (Ctrl+V).
+- Pour déplacer, utilisez Couper (Ctrl+X) au lieu de Copier, ou faites glisser les fichiers vers le dossier.
+- Pour renommer, sélectionnez un fichier et appuyez sur F2, tapez le nouveau nom et appuyez sur Entrée.
+- Pour créer un dossier, choisissez Nouveau, puis Dossier, dans le menu Fichier.
+Edition, Annuler (Ctrl+Z) annule le dernier changement de nom, déplacement, copie, suppression ou nouveau dossier.
+
+@ trash | Supprimer des fichiers et la Corbeille | supprimer; Corbeille; poubelle; restaurer; vider
+Un fichier supprimé va dans la Corbeille, où il reste jusqu'à ce qu'elle soit vidée.
+- Pour supprimer, sélectionnez le fichier et appuyez sur Suppr.
+- Pour récupérer un fichier, ouvrez la Corbeille, sélectionnez-le et choisissez Restaurer.
+- Pour libérer l'espace, cliquez avec le bouton droit sur la Corbeille et choisissez Vider la Corbeille.
+- Maj+Suppr supprime un fichier immédiatement, sans passer par la Corbeille. Cette opération est irréversible.
+
+@ find | Rechercher des fichiers | rechercher; recherche; fichiers
+1. Dans l'Explorateur, ouvrez le dossier où chercher et appuyez sur Ctrl+F ou F3.
+2. Tapez tout ou partie du nom du fichier et appuyez sur Entrée.
+Double-cliquez sur un résultat pour l'ouvrir.
+
+@ properties | Propriétés d'un fichier | propriétés; taille; autorisations; balises; EXIF; ouvrir avec
+Cliquez avec le bouton droit sur un fichier et choisissez Propriétés pour voir sa taille, ses dates et le programme qui l'ouvre.
+- Les images ont un onglet Image avec les informations de l'appareil photo.
+- La musique a un onglet Audio, où le titre, l'artiste et l'album peuvent être modifiés.
+- Ouvrir avec choisit le programme dans lequel s'ouvre un type de fichier.
+! deskpad-control folders | Ouvrir les Options des dossiers
+
+@ archives | Fichiers compressés | zip; archive; compresser; extraire; tar; 7z
+Une archive contient plusieurs fichiers réunis en un seul. Double-cliquez sur une archive pour l'ouvrir dans le programme Archives, où ses fichiers peuvent être affichés, extraits ou complétés.
+- Pour extraire, ouvrez l'archive et choisissez Extraire, puis le dossier où placer les fichiers.
+- Pour en créer une, ouvrez le programme Archives et choisissez de créer une nouvelle archive, puis ajoutez-y les fichiers.
+
+@ disks | Disques et lecteurs amovibles | disque; lecteur; USB; monter; éjecter; formater; partition
+Le Poste de travail affiche la liste des disques. Une clé USB ou un CD y apparaît dès qu'il est inséré.
+- Double-cliquez sur un lecteur pour l'ouvrir.
+- Avant de débrancher un lecteur, cliquez dessus avec le bouton droit et choisissez Éjecter.
+- Gestion des disques, dans les Outils d'administration, formate et partitionne les disques.
+> admin-tools
+
+= Programmes
+@ programs | Les programmes fournis avec Deskpad | programmes; accessoires; applications
+- Bloc-notes : texte brut, et un mode développeur pour écrire et générer des programmes
+- WordPad : lettres et notes avec polices, gras et italique, et listes, enregistrées au format RTF
+- Caméra : ce que voit la webcam, avec photos et vidéos
+- Paint : images, et un mode avancé avec calques, filtres et réglages
+- Calculatrice : standard et scientifique
+- Lecteur multimédia : musique et vidéo, et une visionneuse d'images
+- Movie Maker : montage vidéo, avec titres, transitions et musique
+- Visionneuse de documents : fichiers PDF
+- Pense-bêtes : notes conservées sur le Bureau
+- Table des caractères : tous les caractères d'une police, à copier
+- Capture d'écran : prend des images de l'écran
+- Enregistreur : enregistre l'écran en vidéo, ou le son seul
+- Invite de commandes : exécute des commandes
+- Loupe et Clavier visuel : pour voir et taper plus facilement
+- Gestionnaire des tâches : les programmes en cours d'exécution, et l'activité de l'ordinateur
+> notepad-developer
+> paint-advanced
+> movie-maker
+> screenshots
+> screen-recorder
+> command-prompt
+> install-programs
+
+@ install-programs | Installer et supprimer des programmes | installer; supprimer; désinstaller; mises à jour; paquets; Ajout/Suppression de programmes
+Ajout/Suppression de programmes, dans le Panneau de configuration, affiche les programmes installés et ceux qui peuvent l'être.
+1. Ouvrez le Panneau de configuration et double-cliquez sur Ajout/Suppression de programmes.
+2. Pour supprimer un programme, sélectionnez-le et choisissez Supprimer.
+3. Pour en installer un, recherchez-le par son nom et choisissez Installer.
+Les mises à jour de tout ce qui est installé y sont aussi proposées. Votre mot de passe vous est demandé avant toute modification.
+! deskpad-programs | Ouvrir Ajout/Suppression de programmes
+
+@ screenshots | Faire une capture d'écran | capture d'écran; Impr écran; capture; image de l'écran
+- Impr écran : faites glisser sur la partie de l'écran à capturer.
+- Alt+Impr écran : la fenêtre active.
+- Maj+Impr écran : tout l'écran.
+- Win+Impr écran enregistre immédiatement tout l'écran dans le dossier Images et le copie ; Ctrl+Impr écran se contente de le copier.
+L'image s'ouvre dans un éditeur où elle peut être recadrée et annotée avant d'être enregistrée ou copiée.
+
+@ screen-recorder | Enregistrer l'écran et le son | enregistrer; vidéo; son; audio; microphone; Enregistreur; enregistreur d'écran; Magnétophone; jeu; capture; pause
+L'Enregistreur enregistre tout l'écran, un moniteur, une fenêtre ou une zone sous forme de vidéo, avec le son de l'ordinateur et le microphone, ou le son seul.
+- Win+G l'ouvre. Au-dessus d'un jeu ou de tout autre programme en plein écran, il affiche plutôt une petite barre.
+- Alt+Win+R démarre et arrête un enregistrement ; Alt+Win+P le suspend et le reprend.
+- Pendant l'enregistrement, un point rouge apparaît dans la zone de notification. Cliquez dessus pour arrêter.
+- Pour enregistrer le son seul, sans image, choisissez "Rien : le son seulement" comme zone. Le fichier est alors un fichier audio du type de l'encodeur (Opus, M4A, MP3, Ogg, FLAC ou WAV).
+- L'onglet Vidéo choisit l'encodeur et sa qualité ; l'onglet Audio, le son enregistré ; l'onglet Fichier, le type de fichier et son emplacement.
+Les enregistrements vont dans le dossier Vidéos, sauf si un autre est choisi.
+! deskpad-screenrec | Ouvrir l'Enregistreur
+
+@ command-prompt | Invite de commandes | Invite de commandes; terminal; shell; console; commandes
+L'Invite de commandes exécute l'interpréteur de commandes du système dans une fenêtre. Appuyez sur Ctrl+Alt+T pour l'ouvrir.
+- Faites glisser la souris pour sélectionner du texte. Cliquez avec le bouton droit pour Copier et Coller ; Ctrl+Maj+C et Ctrl+Maj+V font de même.
+- Maj+Pg.préc et la roulette de la souris permettent de revoir ce qui a défilé.
+- Cliquez avec le bouton droit et choisissez Propriétés pour modifier la police, la taille de la fenêtre, les couleurs et le curseur.
+! deskpad-cmd | Ouvrir l'Invite de commandes
+
+@ task-manager | Gestionnaire des tâches | Gestionnaire des tâches; processus; fin de tâche; ne répond pas; performances; UC; processeur; mémoire; réseau; GPU; affinité
+Le Gestionnaire des tâches affiche les programmes et processus en cours d'exécution et l'utilisation du processeur, de la mémoire, des disques et du réseau. Appuyez sur Ctrl+Maj+Échap pour l'ouvrir.
+- Pour fermer un programme qui ne répond plus, sélectionnez-le dans l'onglet Applications et choisissez Fin de tâche.
+- L'onglet Applications affiche les programmes qui ont des fenêtres, puis vos autres processus. Cliquez sur la case à côté d'un programme pour voir ses fenêtres et les processus qu'il a démarrés. Plus l'ombrage est foncé, plus un programme consomme ; les chiffres au-dessus des noms de colonnes concernent tout l'ordinateur.
+- La colonne Réseau ne compte que les connexions TCP : le trafic UDP (QUIC dans les navigateurs Web, appels, jeux) n'est pas compté, car Linux n'en tient pas le compte par programme.
+- Pour choisir sur quels processeurs un processus peut s'exécuter, cliquez dessus avec le bouton droit dans l'onglet Processus et choisissez Définir l'affinité.
+- L'onglet Performances trace l'utilisation de l'ordinateur au fil du temps.
+! deskpad-taskmgr | Ouvrir le Gestionnaire des tâches
+
+@ notepad-developer | Mode développeur du Bloc-notes | Bloc-notes; développeur; programmation; compiler; générer; exécuter; code; Markdown; modèles
+Affichage > Mode développeur (Ctrl+Maj+D) transforme le Bloc-notes en petit éditeur de programmation.
+- Numéros de ligne, coloration des mots pour C, C++, Python, scripts shell, Makefiles et Markdown, et nouvelles lignes indentées comme la précédente.
+- Les fichiers du dossier à gauche (clic droit pour Nouveau, Renommer et Supprimer) et les fonctions et titres du fichier sous Symboles.
+- Compiler (F8), Générer (F9) et Exécuter (F5) utilisent les compilateurs installés. Les erreurs trouvées sont signalées dans la marge ; F4 passe à la suivante.
+- Les commandes de chaque langage se trouvent dans Compiler > Paramètres de génération. Fichier > Nouveau à partir d'un modèle crée un fichier à partir d'un modèle.
+
+@ paint-advanced | Mode avancé de Paint | Paint; calques; Photoshop; filtres; réglages; masques; flou; PSD; OpenRaster
+Affichage > Mode avancé (Ctrl+Maj+A) transforme Paint en éditeur d'images à calques.
+- Les calques ont une opacité, des modes de fusion, des masques et un écrêtage ; les calques de réglage modifient ceux du dessous sans changer leurs pixels.
+- Le menu Filtre rend flou, plus net, ajoute du bruit et plus encore, avec un aperçu avant l'application. Ctrl+F applique à nouveau le dernier filtre.
+- L'Historique remonte jusqu'à 50 étapes ; cliquez sur une étape pour y revenir.
+- Enregistrez en OpenRaster (.ora) ou Photoshop (.psd) pour conserver les calques. Les autres types de fichiers sont enregistrés aplatis.
+
+@ movie-maker | Créer une vidéo | Movie Maker; vidéo; montage; film; couper; titres; transitions; musique; rendu; MP4
+Movie Maker assemble des vidéos, des images, de la musique et des titres sur une timeline et en effectue le rendu en une seule vidéo.
+1. Choisissez Importer un média et sélectionnez les fichiers. Ils apparaissent sous Média du projet.
+2. Double-cliquez sur l'un d'eux, ou faites-le glisser sur une piste, pour l'ajouter à la timeline. Le son d'une vidéo va sur une piste audio située en dessous.
+3. Faites glisser un événement pour le déplacer, son bord pour le découper, et un coin supérieur pour créer un fondu d'entrée ou de sortie. Là où deux événements d'une piste se chevauchent, l'un se fond dans l'autre ; cliquez avec le bouton droit pour choisir une autre transition.
+4. Appuyez sur S pour fractionner un événement au niveau du curseur et sur Suppr pour en supprimer un. Espace lance et arrête la lecture.
+5. Générateurs de médias ajoute des titres et des couleurs unies.
+6. Choisissez Fichier > Rendre en tant que et un format (MP4 se lit presque partout) pour créer la vidéo.
+Les projets sont enregistrés en fichiers .dpv : ils retiennent l'emplacement des fichiers, pas les fichiers eux-mêmes.
+- Cliquez avec le bouton droit sur un événement vidéo pour Panoramique/Recadrage de l'événement vidéo (zoomer sur une partie de l'image, ou passer d'une partie à une autre au fil de l'événement, comme un lent panoramique sur une photo) et Effets de l'événement vidéo (luminosité, contraste, saturation, flou, sépia).
+- Insérez une enveloppe de volume (audio) ou d'opacité (vidéo) depuis le menu contextuel d'un événement : cliquez sur la ligne pour ajouter un point, faites glisser les points pour la modifier, cliquez sur un point avec le bouton droit pour le supprimer.
+- Gardez les fichiers d'un projet dans son dossier, ou à côté, et le dossier peut être déplacé ou copié en entier : Movie Maker les y retrouve.
+- Un fichier introuvable apparaît barré sous Média du projet, et ses événements restent vides. Cliquez dessus avec le bouton droit et choisissez Localiser le fichier ; les autres fichiers manquants du dossier choisi sont retrouvés en même temps.
+- Pour n'utiliser qu'une partie d'un fichier, cliquez dessus avec le bouton droit sous Média du projet et choisissez Ouvrir dans le Découpeur (ou Affichage > Découpeur). Cliquez ou faites glisser dans la bande sous l'image pour vous déplacer et marquer ; I et O définissent le début et la fin de la partie, Espace la lit, et Ajouter à la timeline (A ou Entrée) l'insère au niveau du curseur.
+- Dans Rendre en tant que, Encodage matériel permet à la carte graphique de créer un fichier MP4, Matroska ou WebM AV1 (Intel Quick Sync Video, NVIDIA NVENC ou VA-API) : seuls ceux qui fonctionnent sur cet ordinateur sont proposés. S'il ne peut pas être utilisé au début du rendu, le processeur crée la vidéo à la place.
+- Options > Utiliser le décodage matériel permet à la carte graphique de lire les vidéos quand elle le peut, ce qui allège le processeur pendant la lecture et le rendu.
+! deskpad-moviemaker | Ouvrir Movie Maker
+
+@ clipboard | Historique du Presse-papiers | Presse-papiers; copier; coller; historique
+Deskpad conserve les derniers éléments copiés. Appuyez sur Win+V pour les afficher, et choisissez-en un pour le coller. Les éléments peuvent être épinglés pour être conservés, ou effacés.
+
+= Paramètres
+@ control-panel | Le Panneau de configuration | Panneau de configuration; paramètres; préférences; configurer
+Le Panneau de configuration permet de configurer l'ordinateur. Ouvrez-le depuis Paramètres dans le menu Démarrer. Chaque icône ouvre les paramètres d'un élément.
+Il s'ouvre sur les catégories : choisissez-en une pour voir ses icônes, ou choisissez Basculer vers l'affichage classique dans le volet de gauche pour les voir toutes à la fois. Tapez dans la zone située à côté de l'adresse pour trouver un paramètre par son nom.
+> display
+> sounds
+> mouse-keyboard
+> date-time
+> network
+> printers
+> users
+> fonts
+> power
+> admin-tools
+! deskpad-control | Ouvrir le Panneau de configuration
+
+@ display | Affichage : arrière-plan, apparence et résolution | affichage; papier peint; arrière-plan; écran de veille; apparence; couleurs; thème; résolution; moniteur; fréquence d'actualisation
+Les Propriétés d'affichage modifient l'aspect du Bureau. Cliquez avec le bouton droit sur le Bureau et choisissez Propriétés, ou ouvrez Affichage dans le Panneau de configuration.
+- Arrière-plan : l'image ou la couleur du Bureau.
+- Écran de veille : ce qui s'affiche lorsque l'ordinateur reste inactif, et au bout de combien de temps.
+- Apparence : les couleurs et les polices des fenêtres, et les thèmes utilisés par les autres programmes.
+- Paramètres : la résolution et la fréquence d'actualisation de l'écran, et la disposition de plusieurs moniteurs.
+! deskpad-control display | Ouvrir les Propriétés d'affichage
+
+@ sounds | Son et volume | son; volume; muet; haut-parleurs; microphone; audio
+L'icône du haut-parleur dans la zone de notification règle le volume : cliquez dessus pour le curseur, double-cliquez pour le volume de chaque programme. Les touches de volume du clavier fonctionnent aussi.
+Sons et multimédia, dans le Panneau de configuration, choisit les périphériques de lecture et d'enregistrement, et les sons joués lors d'événements comme le démarrage.
+! deskpad-control sounds | Ouvrir Sons et multimédia
+
+@ mouse-keyboard | Souris et clavier | souris; pointeur; double-clic; clavier; disposition; langue; répétition; touches d'accès rapide
+- Souris, dans le Panneau de configuration, règle la vitesse du pointeur, la vitesse du double-clic, les boutons pour gaucher et l'aspect des pointeurs.
+- Clavier règle la vitesse de répétition des touches, les dispositions de saisie et les touches d'accès rapide.
+> hotkeys
+! deskpad-control mouse | Ouvrir les Propriétés de Souris
+! deskpad-control keyboard | Ouvrir les Propriétés de Clavier
+
+@ date-time | Date, heure et options régionales | date; heure; horloge; fuseau horaire; options régionales; langue; format
+Ouvrez Date/Heure dans le Panneau de configuration pour régler la date, l'heure et le fuseau horaire, et choisir si l'heure est tenue à jour depuis Internet.
+Options régionales définit la langue et la façon d'écrire les nombres, la monnaie, les dates et les heures.
+! deskpad-control datetime | Ouvrir les Propriétés de Date/Heure
+
+@ network | Réseaux et Bluetooth | réseau; Wi-Fi; sans fil; Ethernet; Internet; VPN; Bluetooth; associer; connecter
+L'icône réseau dans la zone de notification indique la connexion. Cliquez dessus pour voir les réseaux sans fil à portée et vous connecter à l'un d'eux.
+- Connexions réseau affiche les connexions et leurs paramètres : adresses, DNS, VPN.
+- Périphériques Bluetooth associe et connecte claviers, souris, casques et manettes de jeu.
+- Pare-feu choisit les connexions venant de l'extérieur qui sont autorisées.
+! deskpad-connections network | Ouvrir les Connexions réseau
+! deskpad-connections bluetooth | Ouvrir les Périphériques Bluetooth
+
+@ printers | Imprimantes | imprimante; imprimer; ajouter une imprimante; file d'attente
+Imprimantes, dans le Panneau de configuration, affiche les imprimantes configurées et en ajoute de nouvelles. Double-cliquez sur une imprimante pour voir ce qui attend d'être imprimé, et le suspendre ou l'annuler.
+! deskpad-control printers | Ouvrir Imprimantes
+
+@ users | Utilisateurs et mots de passe | utilisateurs; mot de passe; compte; ouverture de session; image
+Utilisateurs et mots de passe, dans le Panneau de configuration, ajoute et supprime les personnes qui utilisent l'ordinateur, modifie les mots de passe et les images, et choisit qui peut modifier le système.
+! deskpad-control users | Ouvrir Utilisateurs et mots de passe
+
+@ fonts | Polices | polices; caractères; installer une police; TrueType
+Le dossier Polices, dans le Panneau de configuration, affiche toutes les polices installées.
+- Double-cliquez sur une police pour voir ses lettres et une phrase en plusieurs tailles.
+- Pour en ajouter une, choisissez Installer une nouvelle police dans le menu Fichier et sélectionnez le fichier de la police.
+- Les polices que vous avez installées peuvent être supprimées. Les polices du système sont fournies par ses paquets et restent.
+! deskpad-fonts | Ouvrir le dossier Polices
+
+@ power | Options d'alimentation | alimentation; veille; mise en veille; veille prolongée; batterie; extinction de l'écran; capot
+Options d'alimentation, dans le Panneau de configuration, règle le moment où l'écran s'éteint et où l'ordinateur se met en veille, l'action du bouton d'alimentation et de la fermeture du capot, et affiche la charge de la batterie.
+! deskpad-control power | Ouvrir les Options d'alimentation
+
+@ admin-tools | Outils d'administration | Outils d'administration; Gestionnaire de périphériques; Services; Observateur d'événements; Informations système; Gestion des disques; Nettoyage de disque
+Outils d'administration, dans le Panneau de configuration, contient les programmes qui entretiennent l'ordinateur.
+- Gestionnaire de périphériques : le matériel et les pilotes qu'il utilise
+- Services : les programmes qui s'exécutent en arrière-plan, à démarrer, arrêter ou désactiver
+- Observateur d'événements : ce que le système a consigné dans son journal
+- Informations système : le processeur, la mémoire, les disques et tout le reste de l'ordinateur
+- Gestion des disques : les disques et leurs partitions
+- Nettoyage de disque : libère l'espace occupé par les fichiers devenus inutiles
+! deskpad-control admin | Ouvrir les Outils d'administration
+
+= Dépannage
+@ trouble-program | Un programme ne répond plus | ne répond pas; bloqué; figé; plantage; fin de tâche
+1. Appuyez sur Ctrl+Maj+Échap pour ouvrir le Gestionnaire des tâches.
+2. Dans l'onglet Applications, sélectionnez le programme.
+3. Choisissez Fin de tâche.
+Ce qui n'avait pas été enregistré dans ce programme est perdu.
+> task-manager
+
+@ trouble-titlebar | Un programme dessine sa propre barre de titre | barre de titre; double barre de titre; cadre; décorations; Electron
+Certains programmes dessinent leur propre barre de titre à l'intérieur de celle de Deskpad. Pour ne garder que la leur, ouvrez le menu de la fenêtre (Alt+Espace) et choisissez Utiliser la barre de titre du programme. Deskpad mémorise ce choix pour ce programme.
+
+@ trouble-sound | Il n'y a pas de son | pas de son; muet; volume; haut-parleurs
+- Cliquez sur l'icône du haut-parleur dans la zone de notification et vérifiez que le volume est monté et que Muet n'est pas coché.
+- Double-cliquez sur l'icône et vérifiez que le volume propre au programme est monté.
+- Dans Sons et multimédia, onglet Audio, vérifiez que le bon périphérique lit le son.
+> sounds

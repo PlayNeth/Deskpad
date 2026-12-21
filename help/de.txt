@@ -1,0 +1,341 @@
+= Erste Schritte
+@ welcome | Willkommen bei Deskpad | Willkommen; Einführung; Deskpad; Start
+Deskpad ist ein Desktop für Linux, der aussieht und funktioniert wie Windows 2000: eine Taskleiste mit Startschaltfläche, Fenster mit Titelleisten, ein Desktop mit Symbolen und eigene Programme für die tägliche Arbeit.
+
+Diese Hilfe beschreibt den Desktop und die mitgelieferten Programme. Wählen Sie auf der Registerkarte "Inhalt" ein Buch, schlagen Sie auf der Registerkarte "Index" ein Wort nach, oder durchsuchen Sie auf der Registerkarte "Suchen" alle Themen.
+# Hier beginnen
+> desktop
+> start-menu
+> windows
+> hotkeys
+> programs
+
+@ desktop | Der Desktop | Desktop; Symbole; Hintergrundbild; Arbeitsplatz; Eigene Dateien; Papierkorb
+Der Desktop ist der Bildschirm hinter allen Fenstern. Seine Symbole öffnen die meistgenutzten Orte: Eigene Dateien, Arbeitsplatz und den Papierkorb. Auch Dateien und Ordner können darauf abgelegt werden.
+- Doppelklicken Sie auf ein Symbol, um es zu öffnen.
+- Klicken Sie mit der rechten Maustaste auf eine freie Stelle des Desktops, um sein Menü zu öffnen: Symbole anordnen, einen neuen Ordner oder eine neue Datei erstellen, einfügen oder die Eigenschaften von Anzeige öffnen.
+- Ziehen Sie eine Datei auf den Papierkorb, um sie zu löschen.
+# So ändern Sie den Hintergrund
+1. Klicken Sie mit der rechten Maustaste auf den Desktop, und wählen Sie "Eigenschaften".
+2. Wählen Sie auf der Registerkarte "Hintergrund" ein Bild oder eine Farbe.
+3. Klicken Sie auf "OK".
+> display
+> trash
+
+@ start-menu | Das Startmenü | Startmenü; Startschaltfläche; Programme; Dokumente; Ausführen; Herunterfahren; Abmelden
+Die Schaltfläche "Start" am Ende der Taskleiste öffnet das Startmenü. Auch die Windows-Taste und Strg+Esc öffnen es.
+- "Programme" enthält alle installierten Programme, nach Art in Ordnern sortiert.
+- "Dokumente" listet die zuletzt geöffneten Dateien auf.
+- "Einstellungen" öffnet die Systemsteuerung und die Einstellungen der Taskleiste.
+- "Ausführen" startet ein Programm über seinen Namen oder öffnet einen Ordner oder eine Datei über den Pfad.
+- "Herunterfahren" schaltet den Computer aus, startet ihn neu oder versetzt ihn in den Energiesparmodus.
+Wenn Sie bei geöffnetem Menü tippen, werden die Programme und die Systemsteuerung durchsucht.
+Klicken Sie mit der rechten Maustaste auf ein Element für weitere Befehle: "Eigenschaften" von Arbeitsplatz öffnet die Systemeigenschaften, die eines Ordners dessen Eigenschaften, und ein Programm kann angeheftet oder an den Desktop gesendet werden.
+> taskbar
+> run
+> shutdown
+
+@ taskbar | Die Taskleiste | Taskleiste; Infobereich; Uhr; Schnellstartleiste; Benachrichtigungsbereich; Fensterschaltflächen
+Die Taskleiste verläuft an einem Bildschirmrand. Sie enthält die Startschaltfläche, die Symbole der Schnellstartleiste, eine Schaltfläche für jedes geöffnete Fenster und den Infobereich mit der Uhr.
+- Klicken Sie auf die Schaltfläche eines Fensters, um es in den Vordergrund zu holen; klicken Sie erneut, um es zu minimieren.
+- Klicken Sie mit der rechten Maustaste auf eine Schaltfläche, um das Fenstermenü zu öffnen.
+- Klicken Sie mit der rechten Maustaste auf eine freie Stelle der Taskleiste, um den Task-Manager und die Eigenschaften der Taskleiste aufzurufen.
+- Klicken Sie auf die Uhr, um einen Kalender anzuzeigen.
+- In den Eigenschaften der Taskleiste legen Sie fest, an welchem Bildschirmrand sie liegt und ob sie automatisch ausgeblendet wird.
+! deskpad-control taskbar | Eigenschaften von Taskleiste und Startmenü öffnen
+
+@ windows | Arbeiten mit Fenstern | Fenster; minimieren; maximieren; wiederherstellen; schließen; verschieben; Größe ändern; andocken; Titelleiste; immer im Vordergrund
+Jedes Programm wird in einem Fenster geöffnet. Die Titelleiste oben enthält die Schaltflächen zum Minimieren, Maximieren und Schließen.
+- Ziehen Sie die Titelleiste, um ein Fenster zu verschieben; ziehen Sie einen Rand oder eine Ecke, um die Größe zu ändern.
+- Doppelklicken Sie auf die Titelleiste, um das Fenster zu maximieren oder wiederherzustellen.
+- Win+Links und Win+Rechts lassen das Fenster die jeweilige Bildschirmhälfte ausfüllen.
+- Alt+Tab wechselt zwischen Fenstern. Alt+F4 schließt das aktive Fenster.
+- Alt+Leertaste oder ein Klick auf das Symbol in der Titelleiste öffnet das Fenstermenü, in dem ein Fenster immer im Vordergrund gehalten werden kann.
+> hotkeys
+> desktops
+
+@ desktops | Mehrere Desktops | virtuelle Desktops; Arbeitsbereiche; Desktops
+Fenster können auf mehrere Desktops verteilt werden, von denen jeweils einer angezeigt wird.
+- Strg+Win+D erstellt einen neuen Desktop und wechselt dorthin.
+- Strg+Win+Links und Strg+Win+Rechts wechseln zum vorherigen bzw. nächsten Desktop.
+- Strg+Win+F4 schließt den aktuellen Desktop; seine Fenster werden auf den benachbarten verschoben.
+
+@ hotkeys | Tastenkombinationen | Tastenkombinationen; Shortcuts; Tastenkürzel; Tasten; Windows-Taste
+Dies sind die Tastenkombinationen von Deskpad. Jede kann in der Systemsteuerung unter "Tastatur", "Tastenkombinationen" geändert oder deaktiviert werden; dort lassen sich auch eigene Tastenkombinationen hinzufügen, die einen Befehl ausführen.
+- Windows-Taste oder Strg+Esc: Startmenü
+- Win+R: Ausführen
+- Win+E: Explorer
+- Win+D: Desktop anzeigen
+- Win+M: alle Fenster minimieren
+- Win+L: Computer sperren
+- Win+V: Zwischenablageverlauf
+- Win+G: Rekorder
+- Win+Nach-oben, Win+Nach-unten: Fenster maximieren, minimieren
+- Win+Links, Win+Rechts: Fenster an diese Bildschirmhälfte andocken
+- Alt+Tab: zwischen Fenstern wechseln
+- Alt+F4: Fenster schließen
+- Strg+Umschalt+Esc: Task-Manager
+- Strg+Alt+T: Eingabeaufforderung
+- Druck: Bildschirmfoto eines Bereichs; Alt+Druck: des Fensters; Umschalt+Druck: des ganzen Bildschirms
+- Alt+Win+R: Bildschirmaufnahme starten oder beenden; Alt+Win+P: anhalten oder fortsetzen
+! deskpad-control keyboard | Eigenschaften von Tastatur öffnen
+
+@ run | Programme mit "Ausführen" starten | Ausführen; Befehl; öffnen
+1. Öffnen Sie das Startmenü, und wählen Sie "Ausführen", oder drücken Sie Win+R.
+2. Geben Sie den Namen eines Programms oder den Pfad eines Ordners oder einer Datei ein.
+3. Klicken Sie auf "OK".
+Zuvor eingegebene Namen bleiben in der Liste erhalten.
+
+@ shutdown | Herunterfahren, Neustarten und Sperren | Herunterfahren; Neu starten; Energiesparmodus; Abmelden; Sperren; Energie
+- Um den Computer auszuschalten, öffnen Sie das Startmenü, wählen "Herunterfahren", wählen die gewünschte Aktion und klicken auf "OK".
+- Um Ihre Sitzung zu beenden und einen anderen Benutzer anmelden zu lassen, wählen Sie im Startmenü "Abmelden".
+- Um den Computer zu sperren, während Sie nicht da sind, drücken Sie Win+L. Mit Ihrem Kennwort entsperren Sie ihn.
+> power
+
+= Dateien und Ordner
+@ explorer | Explorer | Explorer; Dateien; Ordner; Arbeitsplatz; durchsuchen; Adressleiste; Registerkarten
+Der Explorer zeigt, was sich auf dem Computer befindet: Datenträger, Ordner und die darin enthaltenen Dateien. Öffnen Sie ihn über "Arbeitsplatz" oder "Eigene Dateien" auf dem Desktop, oder drücken Sie Win+E.
+- Doppelklicken Sie auf einen Ordner, um ihn zu öffnen; die Schaltflächen "Zurück" und "Aufwärts" führen zurück.
+- Das Menü "Ansicht" ändert die Darstellung der Dateien: große Symbole, kleine Symbole, Liste, Details oder Miniaturansicht.
+- Geben Sie einen Pfad in die Adressleiste ein, um direkt dorthin zu gelangen.
+- Ordner können in Registerkarten geöffnet werden, jede mit eigenem Ort.
+> copy-move
+> find
+> properties
+> trash
+! deskpad-explorer | Explorer öffnen
+
+@ copy-move | Dateien kopieren, verschieben und umbenennen | kopieren; verschieben; ausschneiden; einfügen; umbenennen; Drag & Drop; neuer Ordner; markieren
+- Um mehrere Dateien zu markieren, halten Sie Strg gedrückt und klicken auf jede, halten Umschalt gedrückt und klicken auf die letzte einer Reihe, oder ziehen ein Rechteck um sie.
+- Zum Kopieren markieren Sie die Dateien, wählen im Menü "Bearbeiten" den Befehl "Kopieren" (Strg+C), öffnen den Zielordner und wählen "Einfügen" (Strg+V).
+- Zum Verschieben verwenden Sie "Ausschneiden" (Strg+X) statt "Kopieren", oder ziehen die Dateien in den Ordner.
+- Zum Umbenennen markieren Sie eine Datei, drücken F2, geben den neuen Namen ein und drücken die Eingabetaste.
+- Um einen Ordner zu erstellen, wählen Sie im Menü "Datei" die Befehle "Neu" und "Ordner".
+"Bearbeiten", "Rückgängig" (Strg+Z) macht das letzte Umbenennen, Verschieben, Kopieren, Löschen oder Erstellen eines Ordners rückgängig.
+
+@ trash | Dateien löschen und der Papierkorb | löschen; Papierkorb; wiederherstellen; leeren
+Eine gelöschte Datei wird in den Papierkorb verschoben und bleibt dort, bis er geleert wird.
+- Zum Löschen markieren Sie die Datei und drücken Entf.
+- Um eine Datei zurückzuholen, öffnen Sie den Papierkorb, markieren sie und wählen "Wiederherstellen".
+- Um den Speicherplatz freizugeben, klicken Sie mit der rechten Maustaste auf den Papierkorb und wählen "Papierkorb leeren".
+- Umschalt+Entf entfernt eine Datei sofort, ohne Papierkorb. Das kann nicht rückgängig gemacht werden.
+
+@ find | Dateien suchen | suchen; finden; Dateien
+1. Öffnen Sie im Explorer den zu durchsuchenden Ordner, und drücken Sie Strg+F oder F3.
+2. Geben Sie den Dateinamen ganz oder teilweise ein, und drücken Sie die Eingabetaste.
+Doppelklicken Sie auf ein Ergebnis, um es zu öffnen.
+
+@ properties | Eigenschaften einer Datei | Eigenschaften; Größe; Berechtigungen; Tags; EXIF; öffnen mit
+Klicken Sie mit der rechten Maustaste auf eine Datei, und wählen Sie "Eigenschaften", um Größe, Datumsangaben und das Programm zu sehen, mit dem sie geöffnet wird.
+- Bilder haben eine Registerkarte "Bild" mit den Angaben der Kamera.
+- Musik hat eine Registerkarte "Audio", auf der Titel, Interpret und Album geändert werden können.
+- "Öffnen mit" legt fest, in welchem Programm ein Dateityp geöffnet wird.
+! deskpad-control folders | Ordneroptionen öffnen
+
+@ archives | Komprimierte Dateien | ZIP; Archiv; komprimieren; extrahieren; tar; 7z
+Ein Archiv enthält mehrere in eine Datei gepackte Dateien. Doppelklicken Sie auf ein Archiv, um es im Archivprogramm zu öffnen, wo seine Dateien angezeigt, extrahiert oder ergänzt werden können.
+- Zum Extrahieren öffnen Sie das Archiv, wählen "Extrahieren" und dann den Zielordner für die Dateien.
+- Um ein Archiv zu erstellen, öffnen Sie das Archivprogramm, wählen das Erstellen eines neuen Archivs und fügen die Dateien hinzu.
+
+@ disks | Datenträger und Wechseldatenträger | Datenträger; Laufwerk; USB; einhängen; auswerfen; formatieren; Partition
+Der Arbeitsplatz listet die Datenträger auf. Ein USB-Laufwerk oder eine CD erscheint dort, sobald sie eingelegt wird.
+- Doppelklicken Sie auf ein Laufwerk, um es zu öffnen.
+- Bevor Sie ein Laufwerk abziehen, klicken Sie mit der rechten Maustaste darauf und wählen "Auswerfen".
+- Die Datenträgerverwaltung unter "Verwaltung" formatiert und partitioniert Datenträger.
+> admin-tools
+
+= Programme
+@ programs | Die mitgelieferten Programme | Programme; Zubehör; Anwendungen
+- Editor: Nur-Text und ein Entwicklermodus zum Schreiben und Erstellen von Programmen
+- WordPad: Briefe und Notizen mit Schriftarten, Fett und Kursiv sowie Listen, gespeichert als Rich Text
+- Kamera: was die Webcam sieht, mit Fotos und Videos davon
+- Paint: Bilder und ein erweiterter Modus mit Ebenen, Filtern und Korrekturen
+- Rechner: Standard und wissenschaftlich
+- Media Player: Musik und Video sowie eine Bildanzeige
+- Movie Maker: bearbeitet Videos mit Titeln, Übergängen und Musik
+- Dokumentanzeige: PDF-Dateien
+- Kurznotizen: Notizen auf dem Desktop
+- Zeichentabelle: alle Zeichen einer Schriftart, zum Kopieren
+- Bildschirmfoto: nimmt Bilder des Bildschirms auf
+- Rekorder: nimmt den Bildschirm als Video oder nur den Ton auf
+- Eingabeaufforderung: führt Befehle aus
+- Bildschirmlupe und Bildschirmtastatur: für leichteres Sehen und Tippen
+- Task-Manager: die laufenden Programme und die Auslastung des Computers
+> notepad-developer
+> paint-advanced
+> movie-maker
+> screenshots
+> screen-recorder
+> command-prompt
+> install-programs
+
+@ install-programs | Programme installieren und entfernen | installieren; entfernen; deinstallieren; Updates; Pakete; Software
+"Software" in der Systemsteuerung listet die installierten und die installierbaren Programme auf.
+1. Öffnen Sie die Systemsteuerung, und doppelklicken Sie auf "Software".
+2. Um ein Programm zu entfernen, markieren Sie es und wählen "Entfernen".
+3. Um eines zu installieren, suchen Sie es nach Namen und wählen "Installieren".
+Dort werden auch Updates für alles Installierte angeboten. Bevor etwas geändert wird, wird Ihr Kennwort abgefragt.
+! deskpad-programs | Software öffnen
+
+@ screenshots | Bildschirmfoto aufnehmen | Bildschirmfoto; Screenshot; Druck; Aufnahme; Bild des Bildschirms
+- Druck: Ziehen Sie über den aufzunehmenden Bildschirmbereich.
+- Alt+Druck: das aktive Fenster.
+- Umschalt+Druck: der ganze Bildschirm.
+- Win+Druck speichert den ganzen Bildschirm sofort im Ordner "Bilder" und kopiert ihn; Strg+Druck kopiert ihn nur.
+Das Bild wird in einem Editor geöffnet, wo es zugeschnitten und markiert werden kann, bevor es gespeichert oder kopiert wird.
+
+@ screen-recorder | Bildschirm und Ton aufnehmen | aufnehmen; Video; Ton; Audio; Mikrofon; Rekorder; Bildschirmaufnahme; Tonaufnahme; Spiel; Aufnahme; anhalten
+Der Rekorder nimmt den ganzen Bildschirm, einen Monitor, ein Fenster oder einen Bereich als Video auf, mit dem Ton des Computers und dem Mikrofon, oder nur den Ton.
+- Win+G öffnet ihn. Über einem Spiel oder etwas anderem im Vollbild zeigt er stattdessen eine kleine Leiste.
+- Alt+Win+R startet und beendet eine Aufnahme; Alt+Win+P hält sie an und setzt sie fort.
+- Während der Aufnahme erscheint ein roter Punkt im Infobereich. Klicken Sie darauf, um sie zu beenden.
+- Um nur den Ton ohne Bild aufzunehmen, wählen Sie als Bereich "Nichts: nur der Ton". Die Datei ist dann eine Audiodatei im Format des Encoders (Opus, M4A, MP3, Ogg, FLAC oder WAV).
+- Auf der Registerkarte "Video" wählen Sie Encoder und Qualität, auf "Audio" den aufzunehmenden Ton, auf "Datei" den Dateityp und den Speicherort.
+Aufnahmen werden im Ordner "Videos" gespeichert, sofern kein anderer gewählt wird.
+! deskpad-screenrec | Rekorder öffnen
+
+@ command-prompt | Eingabeaufforderung | Eingabeaufforderung; Terminal; Shell; Konsole; Befehle
+Die Eingabeaufforderung führt den Befehlsinterpreter des Systems in einem Fenster aus. Drücken Sie Strg+Alt+T, um sie zu öffnen.
+- Ziehen Sie mit der Maus, um Text zu markieren. Ein Rechtsklick bietet "Kopieren" und "Einfügen"; Strg+Umschalt+C und Strg+Umschalt+V bewirken dasselbe.
+- Umschalt+Bild auf und das Mausrad blättern zurück zu dem, was hinausgescrollt ist.
+- Klicken Sie mit der rechten Maustaste, und wählen Sie "Eigenschaften", um Schriftart, Fenstergröße, Farben und Cursor zu ändern.
+! deskpad-cmd | Eingabeaufforderung öffnen
+
+@ task-manager | Task-Manager | Task-Manager; Prozesse; Task beenden; keine Rückmeldung; Leistung; CPU; Arbeitsspeicher; Netzwerk; GPU; Zugehörigkeit
+Der Task-Manager zeigt die laufenden Programme und Prozesse und wie stark Prozessor, Arbeitsspeicher, Datenträger und Netzwerk ausgelastet sind. Drücken Sie Strg+Umschalt+Esc, um ihn zu öffnen.
+- Um ein Programm zu schließen, das nicht mehr reagiert, markieren Sie es auf der Registerkarte "Anwendungen" und wählen "Task beenden".
+- Die Registerkarte "Anwendungen" listet die Programme mit Fenstern und danach Ihre anderen Prozesse auf. Klicken Sie auf das Kästchen neben einem Programm, um seine Fenster und die von ihm gestarteten Prozesse zu sehen. Je dunkler die Schattierung, desto mehr beansprucht ein Programm; die Werte über den Spaltennamen gelten für den ganzen Computer.
+- Die Spalte "Netzwerk" zählt nur TCP-Verbindungen: Datenverkehr über UDP (QUIC in Webbrowsern, Anrufe, Spiele) wird nicht gezählt, da Linux dafür keine Zählung pro Programm führt.
+- Um festzulegen, auf welchen Prozessoren ein Prozess laufen darf, klicken Sie auf der Registerkarte "Prozesse" mit der rechten Maustaste darauf und wählen "Zugehörigkeit festlegen".
+- Die Registerkarte "Leistung" zeichnet die Auslastung des Computers im Zeitverlauf auf.
+! deskpad-taskmgr | Task-Manager öffnen
+
+@ notepad-developer | Entwicklermodus des Editors | Editor; Entwickler; Programmierung; kompilieren; erstellen; ausführen; Code; Markdown; Vorlagen
+"Ansicht" > "Entwicklermodus" (Strg+Umschalt+D) macht den Editor zu einem kleinen Programmiereditor.
+- Zeilennummern, farbige Hervorhebung für C, C++, Python, Shellskripts, Makefiles und Markdown sowie Einrückung neuer Zeilen wie die vorherige.
+- Links die Dateien des Ordners (Rechtsklick für Neu, Umbenennen und Löschen), unter "Symbole" die Funktionen und Überschriften der Datei.
+- Kompilieren (F8), Erstellen (F9) und Ausführen (F5) verwenden die installierten Compiler. Gefundene Fehler werden am Rand markiert; F4 springt zum nächsten.
+- Die Befehle für jede Sprache stehen unter "Kompilieren" > "Build-Einstellungen". "Datei" > "Neu aus Vorlage" beginnt eine Datei aus einer Vorlage.
+
+@ paint-advanced | Erweiterter Modus von Paint | Paint; Ebenen; Photoshop; Filter; Korrekturen; Masken; Weichzeichner; PSD; OpenRaster
+"Ansicht" > "Erweiterter Modus" (Strg+Umschalt+A) macht Paint zu einem Bildeditor mit Ebenen.
+- Ebenen haben Deckkraft, Füllmethoden, Masken und Schnittmasken; Einstellungsebenen ändern die darunterliegenden Ebenen, ohne deren Pixel zu verändern.
+- Das Menü "Filter" zeichnet weich oder scharf, fügt Rauschen hinzu und mehr, mit einer Vorschau vor dem Anwenden. Strg+F wendet den letzten Filter erneut an.
+- Das Protokoll reicht 50 Schritte zurück; klicken Sie auf einen Schritt, um zu ihm zurückzukehren.
+- Speichern Sie als OpenRaster (.ora) oder Photoshop (.psd), um die Ebenen zu erhalten. Andere Dateitypen werden auf die Hintergrundebene reduziert gespeichert.
+
+@ movie-maker | Ein Video erstellen | Movie Maker; Video; bearbeiten; Film; schneiden; Titel; Übergänge; Musik; rendern; MP4
+Movie Maker fügt Videos, Bilder, Musik und Titel auf einer Zeitleiste zusammen und rendert sie als ein Video.
+1. Wählen Sie "Medien importieren", und wählen Sie die Dateien aus. Sie erscheinen unter "Projektmedien".
+2. Doppelklicken Sie auf eine Datei oder ziehen Sie sie auf eine Spur, um sie zur Zeitleiste hinzuzufügen. Der Ton eines Videos kommt auf eine Audiospur darunter.
+3. Ziehen Sie ein Event, um es zu verschieben, seinen Rand, um es zu trimmen, und eine obere Ecke, um es ein- oder auszublenden. Wo sich zwei Events auf einer Spur überlappen, wird eines in das andere übergeblendet; mit einem Rechtsklick wählen Sie einen anderen Übergang.
+4. Drücken Sie S, um ein Event am Cursor zu teilen, und Entf, um eines zu entfernen. Die Leertaste startet und stoppt die Wiedergabe.
+5. "Medien-Generatoren" fügt Titel und Volltonfarben hinzu.
+6. Wählen Sie "Datei" > "Rendern als" und ein Format (MP4 läuft fast überall), um das Video zu erstellen.
+Projekte werden als .dpv-Dateien gespeichert: Sie merken sich, wo die Dateien liegen, nicht die Dateien selbst.
+- Klicken Sie mit der rechten Maustaste auf ein Video-Event für "Video-Event schwenken/zuschneiden" (in einen Teil des Bildes zoomen oder im Verlauf des Events von einem Teil zum anderen wandern, wie ein langsamer Schwenk über ein Foto) und "Video-Event-FX" (Helligkeit, Kontrast, Sättigung, Weichzeichnen, Sepia).
+- Fügen Sie über das Kontextmenü eines Events eine Lautstärke-Hüllkurve (Audio) oder Deckkraft-Hüllkurve (Video) ein: Klicken Sie auf die Linie, um einen Punkt hinzuzufügen, ziehen Sie Punkte, um sie zu ändern, und klicken Sie mit der rechten Maustaste auf einen Punkt, um ihn zu löschen.
+- Bewahren Sie die Dateien eines Projekts in seinem Ordner oder daneben auf, dann kann der Ordner als Ganzes verschoben oder kopiert werden: Movie Maker findet sie dort.
+- Eine nicht gefundene Datei zeigt unter "Projektmedien" ein durchgestrichenes Bild, und ihre Events bleiben leer. Klicken Sie mit der rechten Maustaste darauf, und wählen Sie "Datei suchen"; andere fehlende Dateien im gewählten Ordner werden dabei mitgefunden.
+- Um nur einen Teil einer Datei zu verwenden, klicken Sie unter "Projektmedien" mit der rechten Maustaste darauf und wählen "Im Trimmer öffnen" (oder "Ansicht" > "Trimmer"). Klicken oder ziehen Sie im Streifen unter dem Bild, um sich zu bewegen und zu markieren; I und O legen Anfang und Ende des Teils fest, die Leertaste spielt ihn ab, und "Zur Zeitleiste hinzufügen" (A oder Eingabetaste) fügt ihn am Cursor ein.
+- Unter "Rendern als" lässt "Hardwarecodierung" die Grafikkarte eine MP4-, Matroska- oder AV1-WebM-Datei erstellen (Intel Quick Sync Video, NVIDIA NVENC oder VA-API): Nur die Verfahren, die auf diesem Computer funktionieren, werden angeboten. Kann sie beim Start des Renderns nicht verwendet werden, erstellt der Prozessor das Video.
+- "Optionen" > "Hardwaredecodierung verwenden" lässt die Grafikkarte die Videos lesen, wenn sie kann, was Wiedergabe und Rendern für den Prozessor erleichtert.
+! deskpad-moviemaker | Movie Maker öffnen
+
+@ clipboard | Zwischenablageverlauf | Zwischenablage; kopieren; einfügen; Verlauf
+Deskpad merkt sich die zuletzt kopierten Inhalte. Drücken Sie Win+V, um sie anzuzeigen, und wählen Sie einen zum Einfügen aus. Elemente können angeheftet werden, damit sie erhalten bleiben, oder gelöscht werden.
+
+= Einstellungen
+@ control-panel | Die Systemsteuerung | Systemsteuerung; Einstellungen; Optionen; konfigurieren
+In der Systemsteuerung wird der Computer eingerichtet. Öffnen Sie sie über "Einstellungen" im Startmenü. Jedes Symbol öffnet die Einstellungen für einen Bereich.
+Sie öffnet sich mit Kategorien: Wählen Sie eine aus, um ihre Symbole zu sehen, oder wählen Sie im linken Bereich "Zur klassischen Ansicht wechseln", um alle auf einmal zu sehen. Geben Sie in das Feld neben der Adresse ein, um eine Einstellung nach ihrem Namen zu suchen.
+> display
+> sounds
+> mouse-keyboard
+> date-time
+> network
+> printers
+> users
+> fonts
+> power
+> admin-tools
+! deskpad-control | Systemsteuerung öffnen
+
+@ display | Anzeige: Hintergrund, Darstellung und Auflösung | Anzeige; Hintergrundbild; Hintergrund; Bildschirmschoner; Darstellung; Farben; Design; Auflösung; Monitor; Bildwiederholfrequenz
+"Eigenschaften von Anzeige" ändert das Aussehen des Desktops. Klicken Sie mit der rechten Maustaste auf den Desktop, und wählen Sie "Eigenschaften", oder öffnen Sie "Anzeige" in der Systemsteuerung.
+- Hintergrund: das Bild oder die Farbe des Desktops.
+- Bildschirmschoner: was angezeigt wird, wenn der Computer nicht benutzt wird, und nach welcher Zeit.
+- Darstellung: Farben und Schriftarten der Fenster sowie die Designs, die andere Programme verwenden.
+- Einstellungen: Auflösung und Bildwiederholfrequenz des Bildschirms und die Anordnung mehrerer Monitore.
+! deskpad-control display | Eigenschaften von Anzeige öffnen
+
+@ sounds | Sound und Lautstärke | Sound; Ton; Lautstärke; Ton aus; Lautsprecher; Mikrofon; Audio
+Das Lautsprechersymbol im Infobereich regelt die Lautstärke: Klicken Sie darauf für den Schieberegler, doppelklicken Sie für die Lautstärke jedes Programms. Auch die Lautstärketasten der Tastatur funktionieren.
+"Sounds und Multimedia" in der Systemsteuerung legt die Wiedergabe- und Aufnahmegeräte fest sowie die Sounds, die bei Ereignissen wie dem Start abgespielt werden.
+! deskpad-control sounds | Sounds und Multimedia öffnen
+
+@ mouse-keyboard | Maus und Tastatur | Maus; Zeiger; Doppelklick; Tastatur; Layout; Sprache; Wiederholung; Tastenkombinationen
+- "Maus" in der Systemsteuerung legt Zeigergeschwindigkeit, Doppelklickgeschwindigkeit, die Tasten für Linkshänder und das Aussehen der Zeiger fest.
+- "Tastatur" legt fest, wie schnell Tasten wiederholt werden, die Tastaturlayouts und die Tastenkombinationen.
+> hotkeys
+! deskpad-control mouse | Eigenschaften von Maus öffnen
+! deskpad-control keyboard | Eigenschaften von Tastatur öffnen
+
+@ date-time | Datum, Uhrzeit und Region | Datum; Uhrzeit; Uhr; Zeitzone; Regionale Einstellungen; Sprache; Format
+Öffnen Sie "Datum/Uhrzeit" in der Systemsteuerung, um Datum, Uhrzeit und Zeitzone festzulegen und ob die Uhrzeit über das Internet genau gehalten wird.
+"Regionale Einstellungen" legt die Sprache fest und wie Zahlen, Währung, Datum und Uhrzeit geschrieben werden.
+! deskpad-control datetime | Eigenschaften von Datum/Uhrzeit öffnen
+
+@ network | Netzwerke und Bluetooth | Netzwerk; WLAN; drahtlos; Ethernet; Internet; VPN; Bluetooth; koppeln; verbinden
+Das Netzwerksymbol im Infobereich zeigt die Verbindung an. Klicken Sie darauf, um die Drahtlosnetzwerke in Reichweite zu sehen und eine Verbindung herzustellen.
+- "Netzwerkverbindungen" listet die Verbindungen und ihre Einstellungen auf: Adressen, DNS, VPNs.
+- "Bluetooth-Geräte" koppelt und verbindet Tastaturen, Mäuse, Kopfhörer und Gamecontroller.
+- "Firewall" legt fest, welche Verbindungen von außen durchgelassen werden.
+! deskpad-connections network | Netzwerkverbindungen öffnen
+! deskpad-connections bluetooth | Bluetooth-Geräte öffnen
+
+@ printers | Drucker | Drucker; drucken; Drucker hinzufügen; Warteschlange
+"Drucker" in der Systemsteuerung listet die eingerichteten Drucker auf und fügt neue hinzu. Doppelklicken Sie auf einen Drucker, um zu sehen, was auf den Druck wartet, und um es anzuhalten oder abzubrechen.
+! deskpad-control printers | Drucker öffnen
+
+@ users | Benutzer und Kennwörter | Benutzer; Kennwort; Passwort; Konto; Anmeldung; Bild
+"Benutzer und Kennwörter" in der Systemsteuerung fügt die Personen hinzu, die den Computer verwenden, oder entfernt sie, ändert Kennwörter und Bilder und legt fest, wer Änderungen am System vornehmen darf.
+! deskpad-control users | Benutzer und Kennwörter öffnen
+
+@ fonts | Schriftarten | Schriftarten; Schrift; Schriftart installieren; TrueType
+Der Ordner "Schriftarten" in der Systemsteuerung zeigt alle installierten Schriftarten an.
+- Doppelklicken Sie auf eine Schriftart, um ihre Zeichen und einen Satz in mehreren Größen zu sehen.
+- Um eine hinzuzufügen, wählen Sie im Menü "Datei" den Befehl "Neue Schriftart installieren" und wählen die Schriftartdatei.
+- Von Ihnen installierte Schriftarten können gelöscht werden. Die Schriftarten des Systems stammen aus seinen Paketen und bleiben.
+! deskpad-fonts | Ordner "Schriftarten" öffnen
+
+@ power | Energieoptionen | Energie; Energiesparmodus; Standby; Ruhezustand; Akku; Bildschirm aus; Deckel
+"Energieoptionen" in der Systemsteuerung legt fest, wann der Bildschirm ausgeschaltet wird und der Computer in den Energiesparmodus wechselt, was der Netzschalter und das Zuklappen bewirken, und zeigt den Akkuladestand an.
+! deskpad-control power | Energieoptionen öffnen
+
+@ admin-tools | Verwaltung | Verwaltung; Geräte-Manager; Dienste; Ereignisanzeige; Systeminformationen; Datenträgerverwaltung; Datenträgerbereinigung
+"Verwaltung" in der Systemsteuerung enthält die Programme, die sich um den Computer kümmern.
+- Geräte-Manager: die Hardware und die verwendeten Treiber
+- Dienste: die im Hintergrund laufenden Programme, zum Starten, Beenden oder Deaktivieren
+- Ereignisanzeige: was das System protokolliert hat
+- Systeminformationen: Prozessor, Arbeitsspeicher, Datenträger und alles andere im Computer
+- Datenträgerverwaltung: Datenträger und ihre Partitionen
+- Datenträgerbereinigung: gibt Speicherplatz frei, den nicht mehr benötigte Dateien belegen
+! deskpad-control admin | Verwaltung öffnen
+
+= Problembehandlung
+@ trouble-program | Ein Programm reagiert nicht mehr | keine Rückmeldung; reagiert nicht; hängt; eingefroren; Absturz; Task beenden
+1. Drücken Sie Strg+Umschalt+Esc, um den Task-Manager zu öffnen.
+2. Markieren Sie das Programm auf der Registerkarte "Anwendungen".
+3. Wählen Sie "Task beenden".
+Was in diesem Programm nicht gespeichert war, geht verloren.
+> task-manager
+
+@ trouble-titlebar | Ein Programm zeichnet eine eigene Titelleiste | Titelleiste; doppelte Titelleiste; Rahmen; Dekorationen; Electron
+Manche Programme zeichnen innerhalb der Titelleiste von Deskpad eine eigene. Um nur deren Titelleiste zu behalten, öffnen Sie das Fenstermenü (Alt+Leertaste) und wählen "Titelleiste des Programms verwenden". Deskpad merkt sich die Auswahl für dieses Programm.
+
+@ trouble-sound | Es ist kein Ton zu hören | kein Ton; Ton aus; stumm; Lautstärke; Lautsprecher
+- Klicken Sie auf das Lautsprechersymbol im Infobereich, und prüfen Sie, ob die Lautstärke aufgedreht und "Ton aus" nicht aktiviert ist.
+- Doppelklicken Sie auf das Symbol, und prüfen Sie, ob die Lautstärke des Programms selbst aufgedreht ist.
+- Prüfen Sie in "Sounds und Multimedia" auf der Registerkarte "Audio", ob das richtige Gerät den Ton wiedergibt.
+> sounds
