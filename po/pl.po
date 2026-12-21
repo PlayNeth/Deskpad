@@ -17451,3 +17451,6 @@ msgstr "Wymagane jest uwierzytelnienie, aby zmienić tryby zgłaszane przez ekra
 
 msgid "Scaling (all displays):"
 msgstr "Skalowanie (wszystkie ekrany):"
+
+msgid "Hide keyboard navigation indicators until I use the Alt key"
+msgstr "Ukryj wskaźniki nawigacji klawiaturą do czasu użycia klawisza Alt"

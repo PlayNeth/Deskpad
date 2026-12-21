@@ -17652,3 +17652,6 @@ msgstr "المصادقة مطلوبة لتغيير الأوضاع التي تُ�
 
 msgid "Scaling (all displays):"
 msgstr "تغيير الحجم (كل الشاشات):"
+
+msgid "Hide keyboard navigation indicators until I use the Alt key"
+msgstr "إخفاء مؤشرات التنقل بلوحة المفاتيح حتى استخدام المفتاح Alt"

@@ -51,6 +51,7 @@ Chaque programme s'ouvre dans une fenêtre. La barre de titre, en haut, contient
 - Win+Gauche et Win+Droite font occuper à la fenêtre la moitié correspondante de l'écran.
 - Alt+Tab bascule entre les fenêtres, en montrant chacune telle qu'elle était la dernière fois qu'elle était au premier plan. Alt+F4 ferme la fenêtre active.
 - Alt+Espace, ou un clic sur l'icône de la barre de titre, ouvre le menu de la fenêtre, où elle peut être gardée au-dessus des autres.
+- Appuyez sur Alt pour voir les lettres soulignées dans les menus et les boîtes de dialogue : Alt et une lettre ouvre ce menu, ou fait ce que ferait un clic sur ce bouton, cette case ou cet onglet. Dans un menu ouvert, la lettre seule suffit. Pour les afficher toujours, décochez Masquer les indicateurs de navigation clavier dans Propriétés d'affichage, Effets.
 > hotkeys
 > desktops
 

@@ -17317,3 +17317,6 @@ msgstr "ディスプレイが報告するモードを変更するには認証が
 
 msgid "Scaling (all displays):"
 msgstr "拡大率 (すべてのディスプレイ):"
+
+msgid "Hide keyboard navigation indicators until I use the Alt key"
+msgstr "Alt キーが押されるまでキーボード ナビゲーション インジケータを表示しない"

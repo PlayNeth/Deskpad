@@ -17317,3 +17317,6 @@ msgstr "更改显示器报告的模式需要身份验证"
 
 msgid "Scaling (all displays):"
 msgstr "缩放（所有显示器）："
+
+msgid "Hide keyboard navigation indicators until I use the Alt key"
+msgstr "直到按 Alt 键后才显示键盘导航指示器"

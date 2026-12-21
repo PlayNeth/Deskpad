@@ -51,6 +51,7 @@ Jedes Programm wird in einem Fenster geöffnet. Die Titelleiste oben enthält di
 - Win+Links und Win+Rechts lassen das Fenster die jeweilige Bildschirmhälfte ausfüllen.
 - Alt+Tab wechselt zwischen Fenstern und zeigt jedes so, wie es zuletzt im Vordergrund aussah. Alt+F4 schließt das aktive Fenster.
 - Alt+Leertaste oder ein Klick auf das Symbol in der Titelleiste öffnet das Fenstermenü, in dem ein Fenster immer im Vordergrund gehalten werden kann.
+- Drücken Sie Alt, um die unterstrichenen Buchstaben in Menüs und Dialogfeldern zu sehen: Alt und ein Buchstabe öffnet das Menü oder wirkt wie ein Klick auf die Schaltfläche, das Kontrollkästchen oder die Registerkarte. In einem geöffneten Menü genügt der Buchstabe. Um sie immer zu zeigen, deaktivieren Sie Unterstrichene Buchstaben für Tastaturnavigation ausblenden unter Eigenschaften von Anzeige, Effekte.
 > hotkeys
 > desktops
 

@@ -51,6 +51,7 @@ Ogni programma si apre in una finestra. La barra del titolo nella parte superior
 - Win+Freccia sinistra e Win+Freccia destra fanno occupare alla finestra quella metà dello schermo.
 - ALT+TAB passa da una finestra all'altra, mostrando ciascuna com'era l'ultima volta che era in primo piano. ALT+F4 chiude quella attiva.
 - ALT+BARRA SPAZIATRICE, o un clic sull'icona nella barra del titolo, apre il menu della finestra, dove una finestra può essere mantenuta in primo piano rispetto alle altre.
+- Premere ALT per vedere le lettere sottolineate nei menu e nelle finestre di dialogo: ALT e una lettera apre quel menu, o fa ciò che farebbe un clic su quel pulsante, casella o scheda. In un menu aperto basta la lettera. Per mostrarle sempre, deselezionare Nascondi gli indicatori di spostamento da tastiera in Proprietà - Schermo, Effetti.
 > hotkeys
 > desktops
 

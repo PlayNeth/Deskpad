@@ -17384,3 +17384,6 @@ msgstr "Une authentification est nécessaire pour modifier les modes qu'un écra
 
 msgid "Scaling (all displays):"
 msgstr "Mise à l'échelle (tous les écrans) :"
+
+msgid "Hide keyboard navigation indicators until I use the Alt key"
+msgstr "Masquer les indicateurs de navigation clavier jusqu'à ce que j'utilise la touche Alt"
