@@ -166,6 +166,7 @@ struct UiWindow {
 	const char *alt_keys;
 	int cues;                         /* (access keys' underlines shown: Alt pressed since the last click) */
 	unsigned keys_sig;                /* (what the access keys were worked out for) */
+	unsigned keys_quick;              /* (and the widgets as they stood then: unchanged, nothing's looked at again) */
 	UiWindow *next;
 };
 

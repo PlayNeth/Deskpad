@@ -6,6 +6,7 @@
 #include "config.h"
 #include "i18n.h"
 
+#include <X11/XKBlib.h>
 #include <X11/keysym.h>
 #include <stdint.h>
 #include <string.h>
@@ -266,6 +267,26 @@ static int collect(UiWindow *uw, Cand *c)
 void ui_keys_update(UiWindow *uw)
 {
 	static Cand c[MAX_CAND], sorted[MAX_CAND];
+	/* (first a quick look at the widgets as they stand, as this runs at each refresh: what can bear a letter, where,
+	   shown, enabled and saying what; the same as last time and there's nothing to work out) */
+	unsigned q = 2166136261u;
+#define QMIX(v) (q = (q ^ (unsigned)(v)) * 16777619u)
+	for (Widget *wd = uw->first; wd; wd = wd->next) {
+		QMIX((uintptr_t)wd), QMIX(ui_visible(wd)), QMIX(wd->disabled), QMIX(wd->nitems), QMIX(wd->hide_tabs);
+		QMIX(wd->x), QMIX(wd->y), QMIX(wd->w), QMIX(wd->h);
+		for (const char *t = wd->text; *t; t++)
+			QMIX(*t);
+		if (wd->type == UI_MENUBAR || wd->type == UI_TABS)
+			for (int i = 0; i < wd->nitems && i < 24; i++)
+				for (const char *t = wd->items[i]; t && *t; t++)
+					QMIX(*t);
+	}
+	for (const char *p = uw->alt_keys; p && *p; p++)
+		QMIX(*p);
+#undef QMIX
+	if (q == uw->keys_quick && uw->keys_sig)
+		return;
+	uw->keys_quick = q;
 	int n = collect(uw, c);
 	unsigned h = 2166136261u;
 #define MIX(v) (h = (h ^ (unsigned)(v)) * 16777619u)
@@ -358,8 +379,19 @@ static unsigned sym_char(KeySym s)
 		int i = (int)((s - 0x6c0) & 31) * 2;
 		return lower(decode(koi, (int)sizeof koi - 1, &i));
 	}
-	if (s == 0x6a3 || s == 0x6b3)
-		return 0x451;   /* (ё) */
+	if ((s >= 0x6a1 && s <= 0x6af) || (s >= 0x6b1 && s <= 0x6bf)) {   /* (Serbian, Macedonian, Ukrainian, Belarusian) */
+		static const unsigned short cyr[15] = {0x452, 0x453, 0x451, 0x454, 0x455, 0x456, 0x457, 0x458,
+		                                       0x459, 0x45a, 0x45b, 0x45c, 0x491, 0x45e, 0x45f};
+		return cyr[(s & 0xf) - 1];
+	}
+	if (s == 0x7d2 || s == 0x7f2 || s == 0x7f3)   /* (Greek sigma: its keysyms out of Unicode's order) */
+		return 0x3c3;
+	if (s >= 0x7c1 && s <= 0x7d9)   /* (Greek, capital and small: Unicode's order otherwise) */
+		return (unsigned)(0x3b1 + (s - 0x7c1));
+	if (s >= 0x7e1 && s <= 0x7f9)
+		return (unsigned)(0x3b1 + (s - 0x7e1));
+	if (s >= 0xce0 && s <= 0xcfa)   /* (Hebrew) */
+		return (unsigned)(0x5d0 + (s - 0xce0));
 	return 0;
 }
 
@@ -373,18 +405,16 @@ int ui_keys_event_chars(XKeyEvent *e, const char *chars, int n, unsigned out[UI_
 		c = sym_char(XLookupKeysym(e, 0));
 	if (c >= 0x20)
 		out[k++] = lower(c);
-	int per = 0;   /* (the core map's: two a group, unshifted first) */
-	KeySym *syms = XGetKeyboardMapping(e->display, (KeyCode)e->keycode, 1, &per);
-	for (int g = 0; syms && g < 4 && 2 * g < per && k < UI_KEYS_CHARS; g++) {
-		unsigned gc = lower(sym_char(syms[2 * g]));
+	/* (what the key types unshifted in each layout installed, as XKB keeps them: its client-side copy, no asking the
+	   server; NoSymbol past the layouts there are) */
+	for (int g = 0; g < 4 && k < UI_KEYS_CHARS; g++) {
+		unsigned gc = lower(sym_char(XkbKeycodeToKeysym(e->display, (KeyCode)e->keycode, (unsigned)g, 0)));
 		int dup = gc < 0x20;
 		for (int j = 0; j < k && !dup; j++)
 			dup = out[j] == gc;
 		if (!dup)
 			out[k++] = gc;
 	}
-	if (syms)
-		XFree(syms);
 	return k;
 }
 
