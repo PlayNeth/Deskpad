@@ -55,7 +55,7 @@ typedef struct {
 double env_value(const Event *e, double t);   /* (its envelope at t seconds from its start: 1 without one) */
 void pan_at(const Event *e, double t, double *zoom, double *px, double *py);   /* (its Pan/Crop at t from its start) */
 int fx_any(const Event *e);
-/* render.c: an event's Video FX on a picture (w x h, premultiplied ARGB), at `scale` of the project's lines */
+/* fx.c: an event's Video FX on a picture (w x h, premultiplied ARGB), at `scale` of the project's lines */
 void fx_apply(const Event *e, uint32_t *px, int w, int h, double scale);
 
 typedef struct {
