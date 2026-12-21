@@ -6,18 +6,24 @@
 
 #define TASK_MAX_W 160
 
-/* Deskpad's mark: a yellow legal pad, ruled, with its binding and a red margin */
+/* Deskpad's mark: a yellow legal pad, ruled, with its binding and a red margin (15 pixels across; right to left drawn
+   mirrored, so the taskbar's flip shows it the right way round, as a picture) */
 static void logo(Drawable d, int x, int y)
 {
 	const RGB paper = {255, 230, 110}, rule = {110, 140, 200}, margin = {200, 40, 40}, edge = {150, 120, 30};
-	fill(d, x + 1, y + 2, 13, 13, paper);
-	line(d, x + 14, y + 3, x + 14, y + 15, edge);
-	line(d, x + 2, y + 15, x + 14, y + 15, edge);
+	int m = tb_buf.mirror;
+#define AT(a) (m ? x + 14 - (a) : x + (a))         /* (a pixel across it) */
+#define FROM(a, w) (m ? x + 15 - (a) - (w) : x + (a))   /* (where a run w wide starts) */
+	fill(d, FROM(1, 13), y + 2, 13, 13, paper);
+	line(d, AT(14), y + 3, AT(14), y + 15, edge);
+	line(d, AT(2), y + 15, AT(14), y + 15, edge);
 	for (int i = 0; i < 4; i++)
-		line(d, x + 2, y + 6 + i * 2 + i, x + 13, y + 6 + i * 2 + i, rule);
-	line(d, x + 4, y + 3, x + 4, y + 14, margin);
-	fill(d, x, y, 15, 3, C_DKSHADOW);   /* the binding */
-	line(d, x + 1, y, x + 13, y, C_SHADOW);
+		line(d, AT(2), y + 6 + i * 2 + i, AT(13), y + 6 + i * 2 + i, rule);
+	line(d, AT(4), y + 3, AT(4), y + 14, margin);
+	fill(d, FROM(0, 15), y, 15, 3, C_DKSHADOW);   /* the binding */
+	line(d, AT(1), y, AT(13), y, C_SHADOW);
+#undef AT
+#undef FROM
 }
 
 void tb_clock_text(char *out, size_t n)
@@ -59,6 +65,7 @@ static void draw_sub_bars(void)
 		draw_at(0, 0, wm_pct);   /* (drawn in logical pixels: the text size's) */
 		int lbw = wm_lg(sb->bw), lbh = wm_lg(sb->bh);
 		surface_ensure(&sb->buf, lbw, lbh);
+		sb->buf.mirror = wm_rtl;   /* (right to left: its buttons from the right) */
 		Pixmap pm = sb->buf.pm;
 		fill(pm, 0, 0, lbw, lbh, C_FACE);
 		line(pm, 0, 0, lbw - 1, 0, C_LIGHT);
@@ -96,7 +103,7 @@ static void draw_sub_bars(void)
 			x += bw;
 		}
 		draw_at_end();
-		XCopyArea(dpy, pm, sb->w, draw_gc(), 0, 0, (unsigned)sb->bw, (unsigned)sb->bh, 0, 0);
+		wm_present(&sb->buf, sb->w, sb->bw, sb->bh);
 	}
 }
 
@@ -105,9 +112,10 @@ static void draw_vertical(void)
 	draw_at(0, 0, wm_pct);   /* (drawn in logical pixels: the text size's) */
 	int bw = L_TASKBAR_SIDE_W, bh = wm_lg(sh);
 	surface_ensure(&tb_buf, bw, bh);
+	tb_buf.mirror = wm_rtl;
 	Pixmap pm = tb_buf.pm;
 	fill(pm, 0, 0, bw, bh, C_FACE);
-	if (settings.tb_edge == EDGE_LEFT) {
+	if ((settings.tb_edge == EDGE_LEFT) != wm_rtl) {   /* (its edge toward the desktop, on whichever side it's drawn) */
 		line(pm, bw - 2, 0, bw - 2, bh - 1, C_SHADOW);
 		line(pm, bw - 1, 0, bw - 1, bh - 1, C_DKSHADOW);
 	} else {
@@ -183,7 +191,9 @@ static void draw_vertical(void)
 		y += TASK_H + 3;
 	}
 	draw_at_end();
-	XCopyArea(dpy, pm, tb_bar, draw_gc(), 0, 0, (unsigned)TASKBAR_SIDE_W, (unsigned)sh, 0, 0);
+	wm_present(&tb_buf, tb_bar, TASKBAR_SIDE_W, sh);
+	if (wm_rtl)   /* (the tray's icons, placed mirrored for the bar along the bottom, would land on this one's buttons) */
+		tray_place(-1, 0, -1);
 	draw_sub_bars();
 }
 
@@ -209,13 +219,14 @@ void taskbar_draw(void)
 	draw_at(0, 0, wm_pct);   /* (drawn in logical pixels: the text size's) */
 	draw_horizontal(wm_lg(sw));
 	draw_at_end();
-	XCopyArea(dpy, tb_buf.pm, tb_bar, draw_gc(), 0, 0, (unsigned)sw, (unsigned)TASKBAR_H, 0, 0);
+	wm_present(&tb_buf, tb_bar, sw, TASKBAR_H);
 	draw_sub_bars();
 }
 
 static void draw_horizontal(int lsw)
 {
 	surface_ensure(&tb_buf, lsw, L_TASKBAR_H);
+	tb_buf.mirror = wm_rtl;   /* (right to left: Start at the right end, the clock at the left, as Arabic Windows has it) */
 	Pixmap pm = tb_buf.pm;
 	fill(pm, 0, 0, lsw, L_TASKBAR_H, C_FACE);
 	if (settings.tb_edge == EDGE_TOP) {

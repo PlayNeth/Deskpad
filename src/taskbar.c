@@ -208,6 +208,8 @@ static void tip_show(void)
 	tip_due = -1;
 	int w = font_width(font, tip_text, -1) + 8, h = font_height(font) + 6;   /* (logical: the text size's) */
 	int pw = wm_px(w), ph = wm_px(h), x = tip_x;   /* (where it goes: the screen's) */
+	if (wm_rtl)   /* (right to left: its right edge at the pointer) */
+		x -= pw;
 	int y = settings.tb_edge == EDGE_TOP ? TASKBAR_H + 2 : sh - TASKBAR_H - ph - 2;
 	if (x + pw > sw)
 		x = sw - pw;
@@ -221,6 +223,7 @@ static void tip_show(void)
 	XMapRaised(dpy, tb_tip);
 	draw_at(0, 0, wm_pct);
 	surface_ensure(&tip_buf, w, h);
+	tip_buf.mirror = wm_rtl;
 	const RGB info = {255, 255, 225};
 	fill(tip_buf.pm, 0, 0, w, h, info);
 	fill(tip_buf.pm, 0, 0, w, 1, C_TEXT);
@@ -229,7 +232,7 @@ static void tip_show(void)
 	fill(tip_buf.pm, w - 1, 0, 1, h, C_TEXT);
 	font_draw(font, &tip_buf, 4, 3 + font_ascent(font), C_TEXT, tip_text, -1);
 	draw_at_end();
-	XCopyArea(dpy, tip_buf.pm, tb_tip, draw_gc(), 0, 0, (unsigned)pw, (unsigned)ph, 0, 0);
+	wm_present(&tip_buf, tb_tip, pw, ph);
 }
 
 /* ---- drawing ---- */

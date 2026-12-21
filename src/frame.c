@@ -101,6 +101,7 @@ void frame_draw(Client *c)
 	int lw = wm_lg(fw), lh = wm_lg(fh), lt = L_BORDER + L_TITLE_H + L_TITLE_GAP;
 	draw_at(0, 0, wm_pct);
 	surface_ensure(&c->buf, lw, lt);
+	c->buf.mirror = wm_rtl;   /* (right to left: the icon and title at the right, the buttons at the left) */
 	Pixmap pm = c->buf.pm;
 	int act = c == active;
 
@@ -135,24 +136,25 @@ void frame_draw(Client *c)
 	/* the whole frame's outer bevel, top part from the pixmap */
 	bevel(pm, 0, 0, lw, lh, BEVEL_WINDOW);
 	draw_at_end();
-	XCopyArea(dpy, pm, c->frame, draw_gc(), 0, 0, (unsigned)fw, (unsigned)t, 0, 0);
+	wm_present(&c->buf, c->frame, fw, t);
 	/* sides and bottom straight on the frame (only the strips: the client covers the rest) */
 	fill(c->frame, 0, t, l, fh - t, C_FACE);
 	fill(c->frame, fw - r, t, r, fh - t, C_FACE);
 	fill(c->frame, l, fh - b, fw - l - r, b, C_FACE);
-	if (wm_pct == 100)
+	if (wm_pct == 100 && !wm_rtl)
 		bevel(c->frame, 0, 0, fw, fh, BEVEL_WINDOW);
 	else {   /* (its edges where the frame's are, all the way round: the top part's picture is a little wider than
 		    the frame, rounded up, so its own bevel's right side would fall past the edge; each ring as thick as a
-		    logical pixel is, light first, dark over it at the corners as a bevel has them) */
+		    logical pixel is, light first, dark over it at the corners as a bevel has them. Right to left, mirrored
+		    as the caption is: the light side on the right) */
 		int k = wm_pct / 100, k2 = wm_px(2) - k;
 		const RGB tl[2] = {C_LIGHT, C_HILIGHT}, br[2] = {C_DKSHADOW, C_SHADOW};
 		for (int ring = 0; ring < 2; ring++) {
-			int o = ring ? k : 0, th = ring ? k2 : k;
+			int o = ring ? k : 0, th = ring ? k2 : k, near = o, far = fw - o - th;
 			fill(c->frame, o, o, fw - 2 * o, th, tl[ring]);
-			fill(c->frame, o, o, th, fh - 2 * o, tl[ring]);
+			fill(c->frame, wm_rtl ? far : near, o, th, fh - 2 * o, tl[ring]);
 			fill(c->frame, o, fh - o - th, fw - 2 * o, th, br[ring]);
-			fill(c->frame, fw - o - th, o, th, fh - 2 * o, br[ring]);
+			fill(c->frame, wm_rtl ? near : far, o, th, fh - 2 * o, br[ring]);
 		}
 	}
 }
@@ -163,13 +165,15 @@ int frame_hit(Client *c, int px, int py)
 	frame_extents(c, &l, &r, &t, &b);
 	if (!c->decorated)
 		return HIT_CLIENT;
-	/* (in logical pixels: the caption's buttons are where frame_draw put them) */
+	/* (in logical pixels: the caption's buttons are where frame_draw put them; cx across the caption as it's drawn,
+	   mirrored right to left, while the edges stay where they are) */
 	int fw = wm_lg(c->w + l + r), fh = wm_lg(c->h + t + b), x = wm_lx(px), y = wm_lx(py);
+	int cx = wm_lx(wm_flip(px, c->w + l + r));
 	int bx[3];
 	enum Hit kind[3];
 	int n = buttons(c, fw, bx, kind);
 	for (int i = 0; i < n; i++)
-		if (x >= bx[i] && x < bx[i] + L_BTN_W && y >= L_BTN_Y && y < L_BTN_Y + L_BTN_H)
+		if (cx >= bx[i] && cx < bx[i] + L_BTN_W && y >= L_BTN_Y && y < L_BTN_Y + L_BTN_H)
 			return kind[i];
 	if (!c->maximized && !(c->maxw && c->maxw == c->minw && c->maxh == c->minh)) {
 		int edge = 0;
@@ -198,7 +202,7 @@ int frame_hit(Client *c, int px, int py)
 			return edge;
 	}
 	if (py < t)
-		return has_icon(c) && x >= L_BORDER && x < L_BORDER + 2 + 16 + 2 && y >= L_BORDER ? HIT_ICON : HIT_TITLE;
+		return has_icon(c) && cx >= L_BORDER && cx < L_BORDER + 2 + 16 + 2 && y >= L_BORDER ? HIT_ICON : HIT_TITLE;
 	return HIT_CLIENT;
 }
 

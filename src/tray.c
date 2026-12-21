@@ -140,7 +140,16 @@ int tray_tail_width(void)
 	return shown_width(1);
 }
 
-/* one window's shown icons, left to right, at (x, y) bar-relative (in the array's order: see dock) */
+/* where a part of the notification area lies on the bar, x and w logical as the taskbar lays it out: right to left,
+   as far from the right as it's laid out from the left (the icons are windows of their own, not drawn, so they're
+   placed where the taskbar's flip puts their place) */
+static int bar_x(int x, int w)
+{
+	return wm_rtl ? sw - wm_px(x + w) : wm_px(x);
+}
+
+/* one window's shown icons, left to right, at (x, y) bar-relative (in the array's order: see dock; right to left,
+   right to left) */
 static void place(Window parent, int in_tail, int x, int y)
 {
 	int w = shown_width(in_tail);
@@ -148,7 +157,8 @@ static void place(Window parent, int in_tail, int x, int y)
 		XUnmapWindow(dpy, parent);
 		return;
 	}
-	XMoveResizeWindow(dpy, parent, wm_px(x), wm_px(y), (unsigned)wm_px(w), (unsigned)ICON);
+	XMoveResizeWindow(dpy, parent, bar_x(x, w), wm_px(y), (unsigned)wm_px(w), (unsigned)ICON);
+	int n = w / L_STEP;
 	int k = 0;
 	for (int i = 0; i < nicons; i++) {
 		if (!icons[i].shown || (icons[i].rank == 0) != in_tail)
@@ -158,7 +168,8 @@ static void place(Window parent, int in_tail, int x, int y)
 				XUnmapWindow(dpy, icons[i].w);
 			continue;
 		}
-		XMoveResizeWindow(dpy, icons[i].w, k * STEP + (STEP - ICON) / 2, 0, (unsigned)ICON, (unsigned)ICON);
+		XMoveResizeWindow(dpy, icons[i].w, (wm_rtl ? n - 1 - k : k) * STEP + (STEP - ICON) / 2, 0, (unsigned)ICON,
+		                  (unsigned)ICON);
 		XMapWindow(dpy, icons[i].w);
 		k++;
 	}
@@ -172,8 +183,15 @@ void tray_place(int x, int y, int tx)
 		return;
 	dirty = 0;
 	placed_x = x, placed_y = y, placed_tx = tx;
+	if (x < 0) {   /* (none: a bar down the side has no notification area) */
+		XUnmapWindow(dpy, tray);
+		XUnmapWindow(dpy, tail);
+		if (arrow)
+			XUnmapWindow(dpy, arrow);
+		return;
+	}
 	if (nhidden() && arrow) {
-		XMoveResizeWindow(dpy, arrow, wm_px(x - 2), wm_px(y - 1), (unsigned)wm_px(ARROW_W), (unsigned)wm_px(L_ICON + 2));
+		XMoveResizeWindow(dpy, arrow, bar_x(x - 2, ARROW_W), wm_px(y - 1), (unsigned)wm_px(ARROW_W), (unsigned)wm_px(L_ICON + 2));
 		XMapWindow(dpy, arrow);
 		XClearArea(dpy, arrow, 0, 0, 0, 0, True);
 		x += ARROW_W;
@@ -277,6 +295,7 @@ static void draw_panel(void)
 		return;
 	draw_at(0, 0, wm_pct);   /* (logical: the text size's) */
 	surface_ensure(&panel_buf, panel_w, panel_h);
+	panel_buf.mirror = wm_rtl;
 	fill(panel_buf.pm, 0, 0, panel_w, panel_h, C_FACE);
 	bevel(panel_buf.pm, 0, 0, panel_w, panel_h, BEVEL_WINDOW);
 	line(panel_buf.pm, 6, link_y - 6, panel_w - 7, link_y - 6, C_SHADOW);
@@ -286,7 +305,7 @@ static void draw_panel(void)
 	font_draw(font, &panel_buf, 8, base, C_ACTIVE1, t, -1);
 	fill(panel_buf.pm, 8, base + 2, font_width(font, t, -1), 1, C_ACTIVE1);
 	draw_at_end();
-	XCopyArea(dpy, panel_buf.pm, panel, draw_gc(), 0, 0, (unsigned)wm_px(panel_w), (unsigned)wm_px(panel_h), 0, 0);
+	wm_present(&panel_buf, panel, wm_px(panel_w), wm_px(panel_h));
 }
 
 static void panel_close(void)
@@ -335,7 +354,8 @@ static void panel_open(void)
 	int k = 0;
 	for (int i = 0; i < nicons; i++)
 		if (icons[i].shown && icons[i].hidden) {
-			int cx = wm_px(6 + (k % cols) * CELL + (CELL - L_ICON) / 2), cy = wm_px(6 + (k / cols) * CELL + (CELL - L_ICON) / 2);
+			int lx = 6 + (k % cols) * CELL + (CELL - L_ICON) / 2;   /* (right to left, from the right, as it's drawn) */
+			int cx = wm_rtl ? pw - wm_px(lx + L_ICON) : wm_px(lx), cy = wm_px(6 + (k / cols) * CELL + (CELL - L_ICON) / 2);
 			XReparentWindow(dpy, icons[i].w, panel, cx, cy);
 			XMapWindow(dpy, icons[i].w);
 			k++;

@@ -26,6 +26,7 @@
 typedef struct {
 	Window win;
 	Surface buf;
+	Surface phys;        /* (right to left: buf flipped, as it's shown) */
 	const MenuItem *items;
 	int n, hover;
 	int on_close;        /* (the pointer's on the lit row's X) */
@@ -51,6 +52,18 @@ static const MenuItem *start_items;
 static int start_n, start_x, start_y, start_w, start_h;
 
 static void set_hover(int k, int i);
+
+/* x (logical, the screen's) across level l as its items are laid out: from its right, right to left */
+static int across(const Level *l, int x)
+{
+	return wm_rtl ? l->w - 1 - (x - l->x) : x - l->x;
+}
+
+/* what's shown of a level: its buffer, or right to left that flipped (phys, made when it's drawn) */
+static const Surface *shown(const Level *l)
+{
+	return wm_rtl ? &l->phys : &l->buf;
+}
 
 void menu_set_search(int (*f)(const char *query, const MenuItem **out))
 {
@@ -141,12 +154,15 @@ void menu_draw_icon(const MenuItem *it, Drawable d, Surface *s, int x, int y)
 
 /* the user's picture (~/.face), for the Start menu's bottom row: read once each time the menu opens */
 static Pixmap face_pm;
+static Picture face_pic;   /* (right to left: laid in flipped, so it comes out the right way round) */
 static int face_ok;
 
 static void face_load(void)
 {
-	if (!face_pm)
+	if (!face_pm) {
 		face_pm = XCreatePixmap(dpy, root, (unsigned)wm_px(FACE), (unsigned)wm_px(FACE), (unsigned)DefaultDepth(dpy, screen));
+		face_pic = XRenderCreatePicture(dpy, face_pm, XRenderFindVisualFormat(dpy, DefaultVisual(dpy, screen)), 0, NULL);
+	}
 	face_ok = 0;
 	draw_at(0, 0, wm_pct);   /* (logical, as the menu is drawn) */
 	const char *home = getenv("HOME");
@@ -171,7 +187,9 @@ static void draw_face(Level *l, int x, int y)
 	Pixmap pm = l->buf.pm;
 	fill(pm, x, y, FACE + 4, FACE + 4, C_FACE);
 	bevel(pm, x, y, FACE + 4, FACE + 4, BEVEL_SUNKEN);
-	if (face_ok)
+	if (face_ok && l->buf.mirror)
+		draw_flipped(&l->buf, face_pic, dpX(x + 2), dpY(y + 2), dpx(FACE), dpx(FACE));
+	else if (face_ok)
 		dcopy(face_pm, pm, draw_gc(), 0, 0, FACE, FACE, x + 2, y + 2);
 	else {
 		fill(pm, x + 2, y + 2, FACE, FACE, (RGB){166, 202, 240});
@@ -206,6 +224,25 @@ static void draw_item(Level *l, int i)
 			while ((*t & 0xc0) == 0x80)
 				t++;
 			tw = font_width(font, t, -1);
+		}
+		if (l->buf.mirror) {   /* (right to left: what's typed drawn the right way round, then laid in flipped, as
+			                      the toolkit's edit boxes are; from the right when it's typed right to left) */
+			static Surface field;
+			int fw = room + 4, fh = bh - 4, rtl = font_text_rtl(*t ? t : it->hint ? it->hint : "", -1);
+			surface_ensure(&field, fw, fh);
+			field.mirror = 0;
+			draw_scratch_begin();
+			fill(field.pm, 0, 0, fw, fh, C_WINDOW);
+			int fb = baseline - by - 2, at = rtl ? fw - 2 - tw : 0;
+			if (!*t && it->hint) {
+				int hw = font_width(font, it->hint, -1);
+				font_draw_fit(font, &field, rtl && hw < room - 2 ? fw - 4 - hw : 2, fb, room - 2, C_GRAYTEXT, it->hint);
+			}
+			font_draw(font, &field, at, fb, C_TEXT, t, -1);
+			fill(field.pm, rtl ? at - 1 : tw + 1, 1, 1, bh - 6, C_TEXT);
+			draw_scratch_end();
+			draw_flipped(&l->buf, field.pic, dpX(tx), dpY(by + 2), dpx(fw), dpx(fh));
+			return;
 		}
 		if (!*t && it->hint)   /* (nothing typed: what it's for, in gray) */
 			font_draw_fit(font, &l->buf, tx + 2, baseline, room - 2, C_GRAYTEXT, it->hint);
@@ -296,9 +333,10 @@ static void banner_text(Level *l)
 		XRenderPictureAttributes pa = {.component_alpha = True};
 		banner_mask = XRenderCreatePicture(dpy, banner_txt.pm,
 		                                   XRenderFindVisualFormat(dpy, DefaultVisual(dpy, screen)), CPComponentAlpha, &pa);
-		/* (the destination's (u, v) reads the words at (w - v, u): a quarter turn, reading upwards) */
+		/* (the destination's (u, v) reads the words at (w - v, u): a quarter turn, reading upwards; right to left at
+		   (w - v, h - u), turned and flipped across, so the menu's flip to the screen leaves them readable) */
 		XTransform m = {{{XDoubleToFixed(0), XDoubleToFixed(-1), XDoubleToFixed(dpx(banner_w))},
-		                 {XDoubleToFixed(1), XDoubleToFixed(0), XDoubleToFixed(0)},
+		                 {XDoubleToFixed(wm_rtl ? -1 : 1), XDoubleToFixed(0), XDoubleToFixed(wm_rtl ? dpx(banner_h) : 0)},
 		                 {XDoubleToFixed(0), XDoubleToFixed(0), XDoubleToFixed(1)}}};
 		XRenderSetPictureTransform(dpy, banner_mask, &m);
 		if (f != font_bold)
@@ -314,6 +352,7 @@ static void draw(Level *l)
 {
 	draw_at(0, 0, wm_pct);   /* (the menus are drawn and laid out in logical pixels: the text size's) */
 	surface_ensure(&l->buf, l->w, l->h);
+	l->buf.mirror = wm_rtl;   /* (right to left: drawn as usual, its text flipped, the whole flipped to the screen) */
 	Pixmap pm = l->buf.pm;
 	fill(pm, 0, 0, l->w, l->h, C_FACE);
 	bevel(pm, 0, 0, l->w, l->h, BEVEL_WINDOW);
@@ -339,8 +378,12 @@ static void draw(Level *l)
 	}
 	for (int i = 0; i < l->n; i++)
 		draw_item(l, i);
+	if (wm_rtl) {   /* (flipped into a second picture, the one shown) */
+		surface_ensure(&l->phys, l->w, l->h);
+		draw_flipped(&l->phys, l->buf.pic, 0, 0, wm_px(l->w), wm_px(l->h));
+	}
 	draw_at_end();
-	fx_present(&l->fx, l->win, l->buf.pic, draw_gc(), pm);
+	fx_present(&l->fx, l->win, shown(l)->pic, draw_gc(), shown(l)->pm);
 }
 
 /* only that row, onto the screen */
@@ -350,7 +393,13 @@ static void redraw_item(Level *l, int i)
 		return;
 	draw_at(0, 0, wm_pct);
 	draw_item(l, i);
-	if (!fx_animating(&l->fx))   /* (else the next frame of its fade shows it) */
+	if (wm_rtl) {   /* (its row flipped into what's shown, as far from the right as it's drawn from the left) */
+		int sx = dpx(l->ix[i]), w = dpw(l->ix[i], l->iw[i]), y = dpx(l->iy[i]), h = dpw(l->iy[i], l->ih[i]);
+		int px = wm_px(l->w) - sx - w;
+		draw_flipped_part(&l->phys, l->buf.pic, sx, y, px, y, w, h);
+		if (!fx_animating(&l->fx))
+			XCopyArea(dpy, l->phys.pm, l->win, draw_gc(), px, y, (unsigned)w, (unsigned)h, px, y);
+	} else if (!fx_animating(&l->fx))   /* (else the next frame of its fade shows it) */
 		dcopy(l->buf.pm, l->win, draw_gc(), l->ix[i], l->iy[i], l->iw[i], l->ih[i], l->ix[i], l->iy[i]);
 	draw_at_end();
 }
@@ -362,6 +411,7 @@ static void close_from(int k)
 		fx_close(&l->fx);
 		XDestroyWindow(dpy, l->win);
 		surface_free(&l->buf);
+		surface_free(&l->phys);
 		free(l->ix);
 		free(l->iy);
 		free(l->iw);
@@ -555,11 +605,29 @@ static int open_level(const MenuItem *items, int n, int x, int y, int kind, int 
 	}
 	}
 	if (is_start) {
-		l->x = x;
+		l->x = wm_rtl ? x - l->w : x;   /* (right to left: x is its bottom-right corner) */
 		l->y = y - l->h;
 	} else if (kind == KIND_POPUP) {   /* down and right of the pointer; up or left when that's off screen */
-		l->x = x + l->w > wm_lg(sw) ? x - l->w : x;
+		if (wm_rtl) {   /* (right to left: down and left of it, x where its right edge goes; right when that's off) */
+			l->x = x - l->w < 0 ? x : x - l->w;
+			if (l->x + l->w > wm_lg(sw))
+				l->x = wm_lg(sw) - l->w;
+		} else
+			l->x = x + l->w > wm_lg(sw) ? x - l->w : x;
 		l->y = y + l->h > wm_lg(sh) ? y - l->h : y;
+	} else if (wm_rtl) {   /* right to left: to the left of its parent; to the right when there's no room */
+		const Level *p = &lv[nlv - 1];
+		l->x = p->x - l->w + 3;
+		if (l->x < 0)
+			l->x = p->x + p->w - 3;
+		if (l->x + l->w > wm_lg(sw))
+			l->x = wm_lg(sw) - l->w;
+		l->y = y - 3;
+		int bottom = wm_lg(sh) - L_TASKBAR_H;
+		if (l->h > bottom)
+			bottom = wm_lg(sh);
+		if (l->y + l->h > bottom)
+			l->y = bottom - l->h;
 	} else {   /* to the right of its parent; to the left when there's no room */
 		const Level *p = &lv[nlv - 1];
 		l->x = p->x + p->w - 3;
@@ -751,7 +819,7 @@ int menu_tick(void)
 	int next = fx_tick();
 	for (int k = 0; k < nlv; k++)   /* (the levels fading in: their next frame) */
 		if (fx_animating(&lv[k].fx)) {
-			int t = fx_present(&lv[k].fx, lv[k].win, lv[k].buf.pic, draw_gc(), lv[k].buf.pm);
+			int t = fx_present(&lv[k].fx, lv[k].win, shown(&lv[k])->pic, draw_gc(), shown(&lv[k])->pm);
 			if (t >= 0 && (next < 0 || t < next))
 				next = t;
 		}
@@ -786,7 +854,7 @@ int menu_handle(XEvent *e)
 		int k = level_at(x, y);
 		if (k < 0)
 			return 1;
-		int i = item_at(&lv[k], x - lv[k].x, y - lv[k].y);
+		int i = item_at(&lv[k], across(&lv[k], x), y - lv[k].y);
 		if (i >= 0 && !selectable(&lv[k].items[i]))
 			i = -1;
 		int open_child = nlv > k + 1 ? lv[k + 1].parent : -1;
@@ -798,7 +866,7 @@ int menu_handle(XEvent *e)
 		   on the way to its submenu, or the one the pointer moved on to), not back to the open submenu's item */
 		int waiting = pending.at >= 0 && pending.level == k;
 		int keep = open_child < 0 && !waiting ? -1 : lv[k].hover >= 0 ? lv[k].hover : waiting ? pending.item : open_child;
-		int over = on_close_at(&lv[k], i, x - lv[k].x), same = lv[k].hover == (i >= 0 ? i : keep);
+		int over = on_close_at(&lv[k], i, across(&lv[k], x)), same = lv[k].hover == (i >= 0 ? i : keep);
 		if (over != lv[k].on_close) {
 			lv[k].on_close = over;
 			if (same)
@@ -827,7 +895,7 @@ int menu_handle(XEvent *e)
 		int x = wm_lx(e->xbutton.x_root), y = wm_lx(e->xbutton.y_root);
 		int k = level_at(x, y);
 		if (k >= 0) {
-			int i = item_at(&lv[k], x - lv[k].x, y - lv[k].y);
+			int i = item_at(&lv[k], across(&lv[k], x), y - lv[k].y);
 			if (i >= 0 && e->xbutton.button == Button3) {
 				if (!context || (!lv[k].items[i].data && !lv[k].items[i].ctx))
 					return 1;   /* (nothing to offer for All Programs' folders and the like: a right-click does nothing) */
@@ -838,7 +906,7 @@ int menu_handle(XEvent *e)
 				menu_close();
 				f(&it, wm_px(x), wm_px(y));   /* (where: the screen's) */
 			} else if (i >= 0 && lv[k].items[i].close &&
-			           (on_close_at(&lv[k], i, x - lv[k].x) || e->xbutton.button == Button2))
+			           (on_close_at(&lv[k], i, across(&lv[k], x)) || e->xbutton.button == Button2))
 				close_item(k, i);   /* (its X, or a middle-click as on a browser's tab) */
 			else if (i >= 0)
 				choose(k, i);
@@ -879,6 +947,8 @@ int menu_handle(XEvent *e)
 			}
 		}
 		int i0 = l->hover;
+		if (wm_rtl && (sym == XK_Left || sym == XK_Right))   /* (mirrored: the submenus open leftwards) */
+			sym = sym == XK_Left ? XK_Right : XK_Left;
 		if (sym == XK_Super_L || sym == XK_Super_R)
 			menu_close();
 		else if (nlv == 1 && l->panel && (sym == XK_Left || sym == XK_Right) &&

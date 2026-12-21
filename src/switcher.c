@@ -53,6 +53,7 @@ static void switcher_draw(void)
 		return;
 	draw_at(0, 0, wm_pct);   /* (logical pixels: the text size's) */
 	surface_ensure(&sbuf, win_w, win_h);
+	sbuf.mirror = wm_rtl;   /* (right to left: the windows from the right, the title at the right) */
 	Pixmap pm = sbuf.pm;
 	fill(pm, 0, 0, win_w, win_h, C_FACE);
 	bevel(pm, 0, 0, win_w, win_h, BEVEL_WINDOW);
@@ -78,7 +79,7 @@ static void switcher_draw(void)
 		font_draw_fit(font_bold, &sbuf, PAD + 6, ty, bw - 12, C_TEXT, title);
 	}
 	draw_at_end();
-	XCopyArea(dpy, pm, swin, draw_gc(), 0, 0, (unsigned)wm_px(win_w), (unsigned)wm_px(win_h), 0, 0);
+	wm_present(&sbuf, swin, wm_px(win_w), wm_px(win_h));
 	XFlush(dpy);
 }
 
@@ -183,7 +184,7 @@ int switcher_handle(XEvent *e)
 		return 1;
 	}
 	if (e->type == ButtonPress && e->xbutton.window == swin) {
-		int lx = wm_lx(e->xbutton.x), ly = wm_lx(e->xbutton.y);   /* (logical) */
+		int lx = wm_lx(wm_flip(e->xbutton.x, wm_px(win_w))), ly = wm_lx(e->xbutton.y);   /* (logical, as it's drawn) */
 		int col = (lx - PAD) / TILE, row = (ly - PAD) / TILE;
 		if (lx >= PAD && ly >= PAD && col >= 0 && col < cols && row >= 0 && row < rows) {
 			int idx = row * cols + col;
@@ -198,6 +199,8 @@ int switcher_handle(XEvent *e)
 	}
 	if (e->type == KeyPress) {
 		KeySym sym = XLookupKeysym(&e->xkey, 0);
+		if (wm_rtl && (sym == XK_Left || sym == XK_Right))   /* (mirrored: the next one is to the left) */
+			sym = sym == XK_Left ? XK_Right : XK_Left;
 		if (sym == XK_Escape) {
 			switcher_close(0);
 			return 1;

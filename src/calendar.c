@@ -85,6 +85,9 @@ static void hand(Pixmap pm, int cx, int cy, double angle, int len, int width, RG
 
 static void draw_clock(Pixmap pm, int cx, int cy, const struct tm *tm)
 {
+	/* (right to left it's drawn turning the other way, its shadows to the other side, so the flip to the screen shows
+	   it going clockwise, as a clock does) */
+	int m = buf.mirror ? -1 : 1;
 	for (int i = 0; i < 60; i++) {   /* (a dot each minute; raised squares at the hours, bigger at the quarters) */
 		double a = i * M_PI / 30;
 		int x = cx + (int)lround(sin(a) * (CLOCK_R - 4)), y = cy - (int)lround(cos(a) * (CLOCK_R - 4));
@@ -98,11 +101,11 @@ static void draw_clock(Pixmap pm, int cx, int cy, const struct tm *tm)
 			fill(pm, x, y, 1, 1, C_SHADOW);
 	}
 	double sec = tm->tm_sec, min = tm->tm_min + sec / 60, hr = tm->tm_hour % 12 + min / 60;
-	hand(pm, cx + 1, cy + 1, hr * M_PI / 6, CLOCK_R * 52 / 100, 4, C_SHADOW);   /* (their shadows first) */
-	hand(pm, cx + 1, cy + 1, min * M_PI / 30, CLOCK_R * 78 / 100, 3, C_SHADOW);
-	hand(pm, cx, cy, hr * M_PI / 6, CLOCK_R * 52 / 100, 4, (RGB){0, 64, 64});
-	hand(pm, cx, cy, min * M_PI / 30, CLOCK_R * 78 / 100, 3, (RGB){0, 64, 64});
-	double a = sec * M_PI / 30;
+	hand(pm, cx + m, cy + 1, m * hr * M_PI / 6, CLOCK_R * 52 / 100, 4, C_SHADOW);   /* (their shadows first) */
+	hand(pm, cx + m, cy + 1, m * min * M_PI / 30, CLOCK_R * 78 / 100, 3, C_SHADOW);
+	hand(pm, cx, cy, m * hr * M_PI / 6, CLOCK_R * 52 / 100, 4, (RGB){0, 64, 64});
+	hand(pm, cx, cy, m * min * M_PI / 30, CLOCK_R * 78 / 100, 3, (RGB){0, 64, 64});
+	double a = m * sec * M_PI / 30;
 	line(pm, cx, cy, cx + (int)lround(sin(a) * (CLOCK_R - 10)), cy - (int)lround(cos(a) * (CLOCK_R - 10)), C_TEXT);
 	fill(pm, cx - 2, cy - 2, 5, 5, C_TEXT);
 }
@@ -117,6 +120,7 @@ static void draw(void)
 	if (!time_font)
 		time_font = font_open(dpy, "Tahoma,Liberation Sans,DejaVu Sans:bold:pixelsize=20");
 	surface_ensure(&buf, W, H);
+	buf.mirror = wm_rtl;   /* (right to left: the days running from the right, the clock at the left) */
 	Pixmap pm = buf.pm;
 	fill(pm, 0, 0, W, H, C_FACE);
 	bevel(pm, 0, 0, W, H, BEVEL_WINDOW);
@@ -212,7 +216,7 @@ static void draw(void)
 	font_draw(font, &buf, lx + 4, ly + 13, lc, lt, -1);
 	line(pm, lx + 4, ly + 15, lx + lw - 4, ly + 15, lc);
 	draw_at_end();
-	XCopyArea(dpy, pm, win, draw_gc(), 0, 0, (unsigned)wm_px(W), (unsigned)wm_px(H), 0, 0);
+	wm_present(&buf, win, wm_px(W), wm_px(H));
 }
 
 void calendar_close(void)
@@ -238,7 +242,8 @@ static void this_month(void)
 	month = tm.tm_mon, year = tm.tm_year + 1900;
 }
 
-/* opened over the taskbar, its right edge at x (the clock's), its bottom at y (the taskbar's top) */
+/* opened over the taskbar, its right edge at x (the clock's; right to left its left edge), its bottom at y (the
+   taskbar's top) */
 void calendar_toggle(int x, int y)
 {
 	if (win) {
@@ -248,7 +253,8 @@ void calendar_toggle(int x, int y)
 	menu_close();
 	this_month();
 	hot = -1;
-	int wx = x - wm_px(W), wy = y - wm_px(H);
+	int wx = wm_rtl ? x : x - wm_px(W), wy = y - wm_px(H);
+	wx = wm_rtl && wx + wm_px(W) > sw ? sw - wm_px(W) : wx;
 	wx = wx < 0 ? 0 : wx;
 	wy = wy < 0 ? 0 : wy;
 	XSetWindowAttributes a = {0};
@@ -295,7 +301,7 @@ int calendar_handle(XEvent *e)
 	case MotionNotify: {
 		if (e->xmotion.window != win)
 			return 0;
-		int x = wm_lx(e->xmotion.x), y = wm_lx(e->xmotion.y), h = -1, ax, ay, aw, ah;
+		int x = wm_lx(wm_flip(e->xmotion.x, wm_px(W))), y = wm_lx(e->xmotion.y), h = -1, ax, ay, aw, ah;
 		for (int k = 0; k < 2; k++) {
 			arrow_rect(k, &ax, &ay, &aw, &ah);
 			if (inside(x, y, ax, ay, aw, ah))
@@ -313,7 +319,7 @@ int calendar_handle(XEvent *e)
 	case ButtonPress: {
 		if (e->xbutton.window != win)
 			return 0;
-		int x = wm_lx(e->xbutton.x), y = wm_lx(e->xbutton.y), ax, ay, aw, ah;
+		int x = wm_lx(wm_flip(e->xbutton.x, wm_px(W))), y = wm_lx(e->xbutton.y), ax, ay, aw, ah;
 		if (!inside(x, y, 0, 0, W, H)) {   /* (outside: it closes, and the click goes no further) */
 			calendar_close();
 			return 1;
@@ -349,6 +355,8 @@ int calendar_handle(XEvent *e)
 		if (e->xkey.window != win)
 			return 0;
 		KeySym k = XLookupKeysym(&e->xkey, 0);
+		if (wm_rtl && (k == XK_Left || k == XK_Right))   /* (mirrored: the next month's arrow is at the left) */
+			k = k == XK_Left ? XK_Right : XK_Left;
 		if (k == XK_Escape || k == XK_Return)
 			calendar_close();
 		else if (k == XK_Prior || k == XK_Left)

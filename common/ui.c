@@ -116,7 +116,7 @@ int ui_right_to_left(void)
 }
 
 /* the language's writing right to left (its menus' and dialogs' language: LC_MESSAGES) */
-static int rtl_language(void)
+int ui_language_rtl(void)
 {
 	const char *e = getenv("DESKPAD_RTL");
 	if (e && *e)
@@ -134,7 +134,7 @@ static int rtl_language(void)
 int ui_init(void)
 {
 	i18n_init();
-	ui_rtl = rtl_language();
+	ui_rtl = ui_language_rtl();
 	ui_checking = getenv("DESKPAD_UI_CHECK") != NULL;
 	if (!(ui_dpy = XOpenDisplay(NULL)))
 		return -1;

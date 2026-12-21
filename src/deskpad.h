@@ -32,6 +32,16 @@ static inline int wm_lg(int p)   /* (the screen's pixels to logical ones, rounde
 {
 	return (p * 100 + wm_pct - 1) / wm_pct;
 }
+/* right to left (Arabic, Hebrew, Persian...: the toolkit's rule, ui_language_rtl): Deskpad's own windows (the frames'
+ * captions, the taskbar, the menus, Alt+Tab, the calendar, Run) mirrored as Arabic Windows mirrors its shell. Each is
+ * drawn as usual, left to right, into a Surface marked mirror (its text and icons drawn flipped where they go), and
+ * flipped on its way to the screen (wm_present); the pointer's x is flipped coming in (wm_flip) */
+extern int wm_rtl;
+void wm_present(const Surface *s, Window win, int w, int h);   /* (s's top-left w x h onto win: screen pixels) */
+static inline int wm_flip(int px, int pw)   /* (a point px across a window pw wide (screen pixels), as it's drawn) */
+{
+	return wm_rtl ? pw - 1 - px : px;
+}
 #define L_BORDER 4      /* sizing border around a window */
 #define L_TITLE_H wm_title_h   /* caption: 18, taller for a bigger title bar font (main.c) */
 #define L_BTN_Y (L_BORDER + (L_TITLE_H - L_BTN_H) / 2)   /* (the caption buttons, in its middle) */
@@ -334,9 +344,9 @@ typedef struct MenuItem {
 void frequent_count(const char *id);
 int frequent_list(char ids[][128], int max);
 
-/* the Start menu: bottom-left corner at (x, y_bottom); on_close runs once it's gone */
+/* the Start menu: bottom-left corner at (x, y_bottom) (right to left: its bottom-right); on_close runs once it's gone */
 void menu_open(const MenuItem *items, int n, int x, int y_bottom, void (*on_close)(void));
-/* a context menu at the pointer (top-left at x, y; flipped to stay on screen) */
+/* a context menu at the pointer (top-left at x, y; right to left, top-right; flipped to stay on screen) */
 void menu_popup(const MenuItem *items, int n, int x, int y);
 void menu_set_context(void (*f)(const MenuItem *it, int x, int y));   /* right-click handler for items */
 /* what's typed with the Start menu open: the items to show for it (its own), how many */
@@ -347,7 +357,8 @@ int menu_handle(XEvent *e);          /* 1 when the event was the menu's */
 int menu_is_open(void);
 int menu_tick(void);                 /* a submenu that waited its delay; ms to the next, or -1 */
 
-/* calendar.c: the clock's calendar, opened over the taskbar (its right edge at x, its bottom at y) */
+/* calendar.c: the clock's calendar, opened over the taskbar (its right edge at x, right to left its left edge; its
+   bottom at y) */
 void calendar_toggle(int x, int y);
 void calendar_close(void);
 int calendar_is_open(void);
@@ -389,7 +400,7 @@ void tray_init(void);
 int tray_handle(XEvent *e);
 int tray_width(void);                /* the icons' share of the notification area */
 int tray_tail_width(void);           /* the Action Center's icon, after the clock */
-void tray_place(int x, int y, int tx);   /* bar-relative: the icons, the Action Center's */
+void tray_place(int x, int y, int tx);   /* bar-relative: the icons, the Action Center's (x < 0: hidden) */
 void tray_shutdown(void);
 void tray_reload(void);              /* (the hidden icons' list changed) */
 int tray_tick(void);                 /* the hidden icons' panel: closes once the pointer's left it a while */

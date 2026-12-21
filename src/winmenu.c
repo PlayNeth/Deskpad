@@ -197,7 +197,8 @@ void winmenu_icon(Client *c, Time t)
 	int l, r, tp, b;
 	frame_extents(c, &l, &r, &tp, &b);
 	icon_click.c = c, icon_click.at = t;
-	winmenu_open(c, c->x - l + BORDER, c->y - tp + BORDER + TITLE_H, 0);
+	/* (right to left the icon's at the caption's right end, and x is where the menu's right edge goes) */
+	winmenu_open(c, wm_rtl ? c->x + c->w + r - BORDER : c->x - l + BORDER, c->y - tp + BORDER + TITLE_H, 0);
 }
 
 int winmenu_double_click(XButtonEvent *e)

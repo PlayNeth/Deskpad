@@ -232,6 +232,7 @@ void ui_root_point(UiWindow *uw, int x, int y, int *rx, int *ry);   /* (a point 
    flipped coming in, as Windows mirrors its windows for those languages */
 int ui_right_to_left(void);
 int ui_logical_x(Window xwin, int x);   /* (a point across one of our windows, in its own terms: mirrored ones' from the right) */
+int ui_language_rtl(void);   /* (the same rule, before ui_init or without it: the window manager's) */
 void ui_close(UiWindow *uw);
 void ui_run(void);       /* until the last window closes, or ui_quit */
 void ui_quit(void);

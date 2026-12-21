@@ -748,12 +748,14 @@ void taskbar_start_menu(void)
 	XRaiseWindow(dpy, tb_bar);   /* (a taskbar windows may cover comes up with its Start menu) */
 	taskbar_draw();
 	int mx = 2, my = sh - TASKBAR_H + 2;
+	if (wm_rtl)   /* (right to left: from Start at the right end, its right edge there) */
+		mx = sw - 2;
 	if (settings.tb_edge == EDGE_TOP)
-		menu_popup(items, n, 2, TASKBAR_H);
+		menu_popup(items, n, mx, TASKBAR_H);
 	else if (settings.tb_edge == EDGE_LEFT)
 		menu_popup(items, n, TASKBAR_SIDE_W, 2);
 	else if (settings.tb_edge == EDGE_RIGHT)
-		menu_open(items, n, sw - TASKBAR_SIDE_W - 220, sh - 4, tb_start_closed);
+		menu_open(items, n, wm_rtl ? sw - TASKBAR_SIDE_W : sw - TASKBAR_SIDE_W - 220, sh - 4, tb_start_closed);
 	else
 		menu_open(items, n, mx, my, tb_start_closed);
 	if (settings.tb_edge == EDGE_TOP || settings.tb_edge == EDGE_LEFT) {

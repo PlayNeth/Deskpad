@@ -3,6 +3,7 @@
 #include "image.h"
 #include "mime.h"
 #include "fontpref.h"
+#include "ui.h"
 
 
 #include <X11/Xatom.h>
@@ -607,7 +608,9 @@ static void hotkey_do(const HotKey *h, unsigned mods)
 		if (active) {
 			int l, r, t, b;
 			frame_extents(active, &l, &r, &t, &b);
-			winmenu_open(active, active->x - l + BORDER, active->y - t + BORDER + TITLE_H, 0);
+			/* (under its icon: right to left, x is where the menu's right edge goes) */
+			winmenu_open(active, wm_rtl ? active->x + active->w + r - BORDER : active->x - l + BORDER,
+			             active->y - t + BORDER + TITLE_H, 0);
 		}
 		break;
 	case HK_ON_TOP:
@@ -1220,6 +1223,19 @@ static void desktop_background(void)
 }
 
 int wm_pct = 100;
+int wm_rtl;
+
+void wm_present(const Surface *s, Window win, int w, int h)
+{
+	if (!s->mirror) {
+		XCopyArea(dpy, s->pm, win, draw_gc(), 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+		return;
+	}
+	/* (flipped across its width into a picture of the window: Deskpad's windows all have the screen's visual) */
+	Surface to = {.pic = XRenderCreatePicture(dpy, win, XRenderFindVisualFormat(dpy, DefaultVisual(dpy, screen)), 0, NULL)};
+	draw_flipped_part(&to, s->pic, 0, 0, 0, 0, w, h);
+	XRenderFreePicture(dpy, to.pic);
+}
 
 int main(int argc, char **argv)
 {
@@ -1229,6 +1245,7 @@ int main(int argc, char **argv)
 	}
 	i18n_session_locale();   /* (Regional Options' language: for Deskpad and all it starts) */
 	i18n_init();
+	wm_rtl = ui_language_rtl();
 	if (!(dpy = XOpenDisplay(NULL))) {
 		fprintf(stderr, "deskpad: can't open the display\n");
 		return 1;

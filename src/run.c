@@ -141,27 +141,46 @@ static int wrap(int x, int y, int maxw, const char *s)
 	return y;
 }
 
+/* where byte i of what's typed falls across the field (fw wide), from the text's start at *tx, which it scrolls so the
+   caret stays in view: as far as the text before it is wide; for text typed right to left (Arabic, Hebrew), from its
+   right end, which sits at the field's right while it fits (as the toolkit's edit boxes place it) */
+static int vis(int i, int fw, int *tx)
+{
+	int rtl = font_text_rtl(text, len), w = rtl ? font_width(font, text, len) : 0;
+	int x = font_width(font, text, i), c = font_width(font, text, caret), v = rtl ? w - x : x, vc = rtl ? w - c : c;
+	if (rtl && w <= fw - 4) {
+		scroll = 0;
+		*tx = fw - 2 - w;
+		return v;
+	}
+	if (vc - scroll > fw - 3)   /* keep the caret in view */
+		scroll = vc - (fw - 3);
+	if (vc < scroll)
+		scroll = vc;
+	*tx = 2 - scroll;
+	return v;
+}
+
 static void draw_field(void)
 {
-	int fw = FIELD_W - 4, fh = FIELD_H - 4;
+	int fw = FIELD_W - 4, fh = FIELD_H - 4, tx;
 	surface_ensure(&field, fw, fh);
+	field.mirror = 0;   /* (drawn the right way round; flipped into the mirrored dialog below, so it comes out so) */
 	fill(field.pm, 0, 0, fw, fh, C_WINDOW);
-	/* keep the caret in view */
-	int cx = font_width(font, text, caret);
-	if (cx - scroll > fw - 3)
-		scroll = cx - (fw - 3);
-	if (cx < scroll)
-		scroll = cx;
+	int cx = vis(caret, fw, &tx);
 	int base = (fh - font_height(font)) / 2 + font_ascent(font);
 	if (all_selected && len) {
 		int tw = font_width(font, text, len);
-		fill(field.pm, 2 - scroll, 1, tw, fh - 2, C_SELECT);
-		font_draw(font, &field, 2 - scroll, base, C_SELTEXT, text, len);
+		fill(field.pm, tx, 1, tw, fh - 2, C_SELECT);
+		font_draw(font, &field, tx, base, C_SELTEXT, text, len);
 	} else {
-		font_draw(font, &field, 2 - scroll, base, C_TEXT, text, len);
-		fill(field.pm, 2 + cx - scroll, 1, 1, fh - 2, C_TEXT);   /* the caret */
+		font_draw(font, &field, tx, base, C_TEXT, text, len);
+		fill(field.pm, tx + cx, 1, 1, fh - 2, C_TEXT);   /* the caret */
 	}
-	dcopy(field.pm, buf.pm, draw_gc(), 0, 0, fw, fh, FIELD_X + 2, FIELD_Y + 2);
+	if (buf.mirror)
+		draw_flipped(&buf, field.pic, dpX(FIELD_X + 2), dpY(FIELD_Y + 2), dpx(fw), dpx(fh));
+	else
+		dcopy(field.pm, buf.pm, draw_gc(), 0, 0, fw, fh, FIELD_X + 2, FIELD_Y + 2);
 }
 
 static void button(int b, const char *label, int is_default, int disabled)
@@ -195,6 +214,7 @@ static void draw(void)
 		return;
 	draw_at(0, 0, wm_pct);   /* (logical pixels: the text size's) */
 	surface_ensure(&buf, W, H);
+	buf.mirror = wm_rtl;   /* (right to left: mirrored, as Arabic Windows' dialogs are) */
 	fill(buf.pm, 0, 0, W, H, C_FACE);
 	icon(buf.pm, 12, 14);
 	wrap(FIELD_X, 26, W - FIELD_X - 12,
@@ -206,7 +226,7 @@ static void draw(void)
 	button(B_CANCEL, _("Cancel"), 0, 0);
 	button(B_BROWSE, _("Browse..."), 0, 0);
 	draw_at_end();
-	XCopyArea(dpy, buf.pm, win, draw_gc(), 0, 0, (unsigned)wm_px(W), (unsigned)wm_px(H), 0, 0);
+	wm_present(&buf, win, wm_px(W), wm_px(H));
 }
 
 static int browse_fd = -1;
@@ -387,8 +407,8 @@ void run_open(void)
 	set_text(nhistory ? history[0] : "");
 	all_selected = 1;   /* (the last command, selected: Enter runs it again, typing replaces it) */
 	hpos = nhistory ? 0 : -1;
-	/* bottom left, just above Start, as in Windows */
-	int x = BORDER + 4, y = sh - TASKBAR_H - 4 - BORDER - wm_px(H);
+	/* bottom left, just above Start, as in Windows (right to left, bottom right, where Start is) */
+	int x = wm_rtl ? sw - BORDER - 4 - wm_px(W) : BORDER + 4, y = sh - TASKBAR_H - 4 - BORDER - wm_px(H);
 	win = XCreateSimpleWindow(dpy, root, x, y, (unsigned)wm_px(W), (unsigned)wm_px(H), 0, 0, pixel(C_FACE));
 	const char *title = _("Run");
 	XStoreName(dpy, win, title);
@@ -532,6 +552,22 @@ static void key(XKeyEvent *e)
 /* the byte offset nearest a click in the field */
 static int offset_at(int x)
 {
+	int fw = FIELD_W - 4, tx;
+	if (wm_rtl || font_text_rtl(text, len)) {   /* (the field's drawn the right way round in a mirrored dialog, its
+		                                          text maybe from the right: the place nearest, whichever way) */
+		int fx = x - (FIELD_X + 2), best = 0, bd = 1 << 30;
+		if (wm_rtl)
+			fx = fw - 1 - fx;
+		for (int i = 0;;) {
+			int v = vis(i, fw, &tx), d = abs(tx + v - fx);
+			if (d < bd)
+				bd = d, best = i;
+			if (i >= len)
+				break;
+			i = next_char(i);
+		}
+		return best;
+	}
 	int target = x - FIELD_X - 4 + scroll, best = 0, i = 0;
 	while (i < len) {
 		int nx = next_char(i);
@@ -564,7 +600,7 @@ int run_handle(XEvent *e)
 			return 0;   /* the first click on it while it's in the background only brings it forward */
 		if (e->xbutton.button != Button1)
 			return 1;
-		int x = wm_lx(e->xbutton.x), y = wm_lx(e->xbutton.y);   /* (logical) */
+		int x = wm_lx(wm_flip(e->xbutton.x, wm_px(W))), y = wm_lx(e->xbutton.y);   /* (logical, as it's drawn) */
 		pressed = btn_at(x, y);
 		pressed_inside = pressed != B_NONE;
 		if (x >= FIELD_X && x < FIELD_X + FIELD_W && y >= FIELD_Y && y < FIELD_Y + FIELD_H) {
@@ -578,7 +614,7 @@ int run_handle(XEvent *e)
 		if (e->xmotion.window != win)
 			return 0;
 		if (pressed) {
-			int in = btn_at(wm_lx(e->xmotion.x), wm_lx(e->xmotion.y)) == pressed;
+			int in = btn_at(wm_lx(wm_flip(e->xmotion.x, wm_px(W))), wm_lx(e->xmotion.y)) == pressed;
 			if (in != pressed_inside) {
 				pressed_inside = in;
 				draw();
