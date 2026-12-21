@@ -49,7 +49,7 @@ Każdy program otwiera się w oknie. Pasek tytułu u góry ma przyciski, które 
 - Przeciągnij pasek tytułu, aby przenieść okno; przeciągnij krawędź lub róg, aby zmienić jego rozmiar.
 - Kliknij dwukrotnie pasek tytułu, aby zmaksymalizować lub przywrócić okno.
 - Win+Strzałka w lewo i Win+Strzałka w prawo sprawiają, że okno wypełnia daną połowę ekranu.
-- Alt+Tab przełącza między oknami. Alt+F4 zamyka aktywne okno.
+- Alt+Tab przełącza między oknami, pokazując każde tak, jak wyglądało, gdy ostatnio było na wierzchu. Alt+F4 zamyka aktywne okno.
 - Alt+Spacja lub kliknięcie ikony na pasku tytułu otwiera menu okna, w którym okno można utrzymywać na wierzchu innych.
 > hotkeys
 > desktops

@@ -49,7 +49,7 @@ Jedes Programm wird in einem Fenster geöffnet. Die Titelleiste oben enthält di
 - Ziehen Sie die Titelleiste, um ein Fenster zu verschieben; ziehen Sie einen Rand oder eine Ecke, um die Größe zu ändern.
 - Doppelklicken Sie auf die Titelleiste, um das Fenster zu maximieren oder wiederherzustellen.
 - Win+Links und Win+Rechts lassen das Fenster die jeweilige Bildschirmhälfte ausfüllen.
-- Alt+Tab wechselt zwischen Fenstern. Alt+F4 schließt das aktive Fenster.
+- Alt+Tab wechselt zwischen Fenstern und zeigt jedes so, wie es zuletzt im Vordergrund aussah. Alt+F4 schließt das aktive Fenster.
 - Alt+Leertaste oder ein Klick auf das Symbol in der Titelleiste öffnet das Fenstermenü, in dem ein Fenster immer im Vordergrund gehalten werden kann.
 > hotkeys
 > desktops

@@ -49,7 +49,7 @@ Cada programa se abre en una ventana. La barra de título de la parte superior t
 - Arrastre la barra de título para mover una ventana; arrastre un borde o una esquina para cambiar su tamaño.
 - Haga doble clic en la barra de título para maximizar la ventana o para restaurarla.
 - Win+Izquierda y Win+Derecha hacen que la ventana ocupe esa mitad de la pantalla.
-- Alt+Tab cambia de ventana. Alt+F4 cierra la ventana activa.
+- Alt+Tab cambia de ventana y muestra cada una como se veía la última vez que estuvo delante. Alt+F4 cierra la ventana activa.
 - Alt+Barra espaciadora, o un clic en el icono de la barra de título, abre el menú de la ventana, donde se puede mantener una ventana encima de las demás.
 > hotkeys
 > desktops

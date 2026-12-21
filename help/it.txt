@@ -49,7 +49,7 @@ Ogni programma si apre in una finestra. La barra del titolo nella parte superior
 - Trascinare la barra del titolo per spostare una finestra; trascinare un bordo o un angolo per ridimensionarla.
 - Fare doppio clic sulla barra del titolo per ingrandire la finestra o per ripristinarla.
 - Win+Freccia sinistra e Win+Freccia destra fanno occupare alla finestra quella metà dello schermo.
-- ALT+TAB passa da una finestra all'altra. ALT+F4 chiude quella attiva.
+- ALT+TAB passa da una finestra all'altra, mostrando ciascuna com'era l'ultima volta che era in primo piano. ALT+F4 chiude quella attiva.
 - ALT+BARRA SPAZIATRICE, o un clic sull'icona nella barra del titolo, apre il menu della finestra, dove una finestra può essere mantenuta in primo piano rispetto alle altre.
 > hotkeys
 > desktops

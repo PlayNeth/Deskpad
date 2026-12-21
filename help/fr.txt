@@ -49,7 +49,7 @@ Chaque programme s'ouvre dans une fenêtre. La barre de titre, en haut, contient
 - Faites glisser la barre de titre pour déplacer une fenêtre ; faites glisser un bord ou un coin pour la redimensionner.
 - Double-cliquez sur la barre de titre pour agrandir la fenêtre, ou pour la restaurer.
 - Win+Gauche et Win+Droite font occuper à la fenêtre la moitié correspondante de l'écran.
-- Alt+Tab bascule entre les fenêtres. Alt+F4 ferme la fenêtre active.
+- Alt+Tab bascule entre les fenêtres, en montrant chacune telle qu'elle était la dernière fois qu'elle était au premier plan. Alt+F4 ferme la fenêtre active.
 - Alt+Espace, ou un clic sur l'icône de la barre de titre, ouvre le menu de la fenêtre, où elle peut être gardée au-dessus des autres.
 > hotkeys
 > desktops

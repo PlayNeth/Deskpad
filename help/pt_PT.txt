@@ -49,7 +49,7 @@ Cada programa abre numa janela. A barra de título, na parte superior, tem os bo
 - Arraste a barra de título para mover uma janela; arraste uma margem ou um canto para a redimensionar.
 - Faça duplo clique na barra de título para maximizar a janela ou para a restaurar.
 - Win+Esquerda e Win+Direita fazem a janela ocupar essa metade do ecrã.
-- Alt+Tab alterna entre janelas. Alt+F4 fecha a janela ativa.
+- Alt+Tab alterna entre janelas, mostrando cada uma como estava da última vez que esteve à frente. Alt+F4 fecha a janela ativa.
 - Alt+Espaço, ou um clique no ícone da barra de título, abre o menu da janela, onde é possível mantê-la sempre visível sobre as outras.
 > hotkeys
 > desktops
