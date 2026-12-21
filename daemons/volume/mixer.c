@@ -10,7 +10,17 @@
 #include <string.h>
 
 #define MAX_COLS (MAX_SINKS + MAX_INPUTS)
-#define COL_W 112
+/* a column's width: 112, wider when Mute all needs it (its check box, 12 short of the column) */
+static int col_w(void)
+{
+	static int w;
+	if (!w) {
+		int need = ui_text_w(_("Mute all"), 0) + 19 + 12;
+		w = need > 112 ? need : 112;
+	}
+	return w;
+}
+#define COL_W col_w()
 #define WIN_H 352
 #define STEP 5
 
