@@ -376,6 +376,295 @@ static void draw_props_icon(Widget *wd, Surface *s)
 		file_glyph(props_kind, s->pm, wd->x, wd->y, 32);
 }
 
+/* what the window is about (several things: nothing's filled in), and its path into props_path */
+static void props_target(const int *sel, int n, Entry *e)
+{
+	if (n == 1) {
+		path_of(sel[0], props_path, sizeof props_path);
+		*e = ents[sel[0]];
+	} else if (n == 0) {   /* nothing selected: the folder itself */
+		snprintf(props_path, sizeof props_path, "%s", cwd);
+		fs_describe(cwd, 1, e);
+		const char *b = strrchr(cwd, '/');
+		e->name = (char *)(b && b[1] ? b + 1 : cwd);
+		e->dir = 1;
+	}
+}
+
+/* another file's tags, beside those of the ones before it */
+static void tags_agree(const Tags *t)
+{
+	if (strcmp(t->title, tags_were.title))   /* (what they don't agree on: blank) */
+		*tags_were.title = 0;
+	if (strcmp(t->artist, tags_were.artist))
+		*tags_were.artist = 0;
+	if (strcmp(t->album, tags_were.album))
+		*tags_were.album = 0;
+	if (strcmp(t->genre, tags_were.genre))
+		*tags_were.genre = 0;
+	if (strcmp(t->comment, tags_were.comment))
+		*tags_were.comment = 0;
+	if (t->year != tags_were.year)
+		tags_were.year = 0;
+	if (t->track != tags_were.track)
+		tags_were.track = 0;
+}
+
+/* several, all of them music: their tags changed together (1: they are, and tags_were is what they agree on) */
+static int tags_of_all(const int *sel, int n)
+{
+	tag_paths = calloc((size_t)n, sizeof *tag_paths);
+	int all = tag_paths != NULL, seconds = 0;
+	for (int i = 0; all && i < n; i++) {
+		const Entry *s = &ents[sel[i]];
+		char p[PATH_MAX];
+		Tags t;
+		path_of(sel[i], p, sizeof p);
+		all = !s->dir && s->type && (!strncmp(s->type, "audio/", 6) || !strcmp(s->type, "application/ogg")) && *p &&
+		      tags_read(p, &t) && (tag_paths[ntag_paths] = strdup(p));
+		if (!all)
+			break;
+		seconds += t.seconds;
+		if (!ntag_paths++) {
+			tags_were = t;
+			continue;
+		}
+		tags_agree(&t);
+	}
+	if (all) {
+		tags_were.seconds = seconds;
+		tags_were.kbps = tags_were.hz = tags_were.channels = 0;
+	} else
+		tag_paths_free();
+	return all;
+}
+
+/* the General page's lines: "Type:", "Location:"... */
+typedef struct {
+	const char *labels[8];
+	char values[8][PATH_MAX + 64];
+	int n, size_row, contains_row, count;   /* count: sizes to add up in the background */
+} Facts;
+
+static void facts_of_many(Facts *r, const int *sel, int n)
+{
+	int files = 0, dirs = 0;
+	for (int i = 0; i < n; i++) {
+		files += !ents[sel[i]].dir;
+		dirs += ents[sel[i]].dir;
+	}
+	r->labels[r->n] = _("Type:"), snprintf(r->values[r->n++], sizeof r->values[0], "%d files, %d folders", files, dirs);
+	r->labels[r->n] = _("Location:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", cwd);
+	r->size_row = r->n;
+	r->labels[r->n] = _("Size:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", _("Calculating..."));
+	r->contains_row = r->n;
+	r->labels[r->n] = _("Contains:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", _("Calculating..."));
+	r->count = 1;
+}
+
+static void facts_of_one(Facts *r, const Entry *e, const struct stat *st)
+{
+	char sz[64], sz2[64];
+	r->labels[r->n] = _("Type:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", e->desc);
+	char loc[PATH_MAX];
+	snprintf(loc, sizeof loc, "%s", props_path);
+	char *slash = strrchr(loc, '/');
+	if (slash)
+		*(slash == loc ? slash + 1 : slash) = 0;
+	r->labels[r->n] = _("Location:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", loc);
+	r->size_row = r->n;
+	if (S_ISDIR(st->st_mode)) {   /* a folder: what's in it, added up (in the background) */
+		r->labels[r->n] = _("Size:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", _("Calculating..."));
+		r->contains_row = r->n;
+		r->labels[r->n] = _("Contains:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", _("Calculating..."));
+		r->count = 1;
+	} else {
+		fs_size_text(st->st_size, sz, sizeof sz);
+		snprintf(sz2, sizeof sz2, "%lld", (long long)st->st_size);
+		r->labels[r->n] = _("Size:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s (%s bytes)", sz, sz2);
+	}
+	fs_date_text(st->st_mtime, sz, sizeof sz);
+	r->labels[r->n] = _("Modified:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", sz);
+	fs_date_text(st->st_atime, sz, sizeof sz);
+	r->labels[r->n] = _("Accessed:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", sz);
+}
+
+/* (the y below them) */
+static int facts_show(UiWindow *uw, int px, int y, int pw, const Facts *r)
+{
+	int lh = font_height(ui_font(0)) + 1;
+	for (int i = 0; i < r->n; i++) {   /* (a long location wraps: up to three lines, the rest cut with "...") */
+		int lines = ui_text_lines(r->values[i], pw - 70, 0);
+		lines = lines < 1 ? 1 : lines > 3 ? 3 : lines;
+		ui_add(uw, UI_LABEL, px, y, 66, 16, r->labels[i]);
+		Widget *v = ui_add(uw, UI_LABEL, px + 70, y, pw - 70, lines > 1 ? lines * lh : 16, r->values[i]);
+		v->clip = 1;
+		if (i == r->size_row)
+			size_label = v;
+		else if (i == r->contains_row)
+			contains_label = v;
+		y += lines > 1 ? lines * lh + 4 : 20;
+	}
+	return y;
+}
+
+/* what's in the folder (or in all that's selected), added up in the background */
+static void props_count(const int *sel, int n)
+{
+	char **paths = calloc((size_t)(n > 1 ? n : 1), sizeof *paths);
+	int np = 0;
+	for (int i = 0; paths && i < (n > 1 ? n : 1); i++) {
+		char p[PATH_MAX];
+		if (n > 1)
+			path_of(sel[i], p, sizeof p);
+		else
+			snprintf(p, sizeof p, "%s", props_path);
+		if (*p && (paths[np] = strdup(p)))
+			np++;
+	}
+	if (np)
+		du_start(&props_du, paths, np);
+	for (int i = 0; i < np; i++)
+		free(paths[i]);
+	free(paths);
+}
+
+static void attributes_show(UiWindow *uw, int px, int y, int pw, const Entry *e, const struct stat *st)
+{
+	ui_add(uw, UI_CUSTOM, px, y + 2, pw, 2, "")->draw = draw_etched;
+	y += 14;
+	ui_add(uw, UI_LABEL, px, y + 2, 66, 16, _("Attributes:"));
+	ro_check = ui_add(uw, UI_CHECK, px + 70, y, 100, 18, _("Read-only"));
+	ro_check->value = ro_was = access(props_path, W_OK) != 0;
+	ro_check->on_change = props_changed;
+	Widget *hid = ui_add(uw, UI_CHECK, px + 180, y, 80, 18, _("Hidden"));
+	hid->value = e->hidden;
+	hid->disabled = 1;   /* (on Linux, hidden is a name starting with '.': rename it to change) */
+	if (S_ISREG(st->st_mode)) {   /* (a script, an AppImage, a program: allowed to run, or not) */
+		exec_check = ui_add(uw, UI_CHECK, px + 70, y + 22, pw - 70, 18, _("Allow running as a program"));
+		exec_check->value = exec_was = (st->st_mode & S_IXUSR) != 0;
+		exec_check->disabled = st->st_uid != geteuid();   /* (only its owner can change it) */
+		exec_check->on_change = props_changed;
+	}
+}
+
+static void add_general_page(UiWindow *uw, int px, int py, int pw, const int *sel, int n, const Entry *e)
+{
+	char t[PATH_MAX + 64];
+	Widget *ic = ui_add(uw, UI_CUSTOM, px, py, 32, 32, "");
+	ic->draw = draw_props_icon;
+	props_kind = n > 1 ? K_FILE : e->kind;
+	snprintf(props_icon, sizeof props_icon, "%s", n > 1 ? "" : (e->icon ? e->icon : ""));
+	if (n > 1)
+		snprintf(t, sizeof t, "%d items", n);
+	else
+		snprintf(t, sizeof t, "%s", e->name ? e->name : "");
+	name_edit = ui_add(uw, UI_EDIT, px + 70, py + 6, pw - 70, 21, t);
+	name_edit->disabled = n != 1;   /* (several, or the folder we're in: not renamed from here) */
+	name_edit->on_change = props_changed;
+	int y = py + 46;
+	struct stat st;
+	int have = n <= 1 && stat(props_path, &st) == 0;
+	Facts r;
+	r.n = r.count = 0;
+	r.size_row = r.contains_row = -1;
+	if (n > 1)
+		facts_of_many(&r, sel, n);
+	else if (have)
+		facts_of_one(&r, e, &st);
+	ui_add(uw, UI_CUSTOM, px, y - 6, pw, 2, "")->draw = draw_etched;
+	y += 6;
+	y = facts_show(uw, px, y, pw, &r);
+	if (r.count)
+		props_count(sel, n);
+	if (have)
+		attributes_show(uw, px, y, pw, e, &st);
+}
+
+/* what a picture's camera wrote in it */
+static void add_image_page(UiWindow *uw, int px, int py, int pw, int page, const ExifRow *exif, int nexif)
+{
+	char t[PATH_MAX + 64];
+	int y = py + 4, lh = font_height(ui_font(0)) + 1;
+	for (int i = 0; i < nexif; i++) {
+		int lines = ui_text_lines(exif[i].value, pw - 150, 0);
+		lines = lines < 1 ? 1 : lines > 3 ? 3 : lines;
+		snprintf(t, sizeof t, _("%s:"), exif[i].label);
+		ui_on_page(ui_add(uw, UI_LABEL, px, y, 146, 16, t), props->tabs, page);
+		Widget *v = ui_add(uw, UI_LABEL, px + 150, y, pw - 150, lines > 1 ? lines * lh : 16, exif[i].value);
+		v->clip = 1;
+		ui_on_page(v, props->tabs, page);
+		y += lines > 1 ? lines * lh + 2 : 17;
+	}
+}
+
+/* a music file's length and how it was recorded: not for changing */
+static void audio_facts(UiWindow *uw, int px, int y, int pw, int page)
+{
+	const Tags *g = &tags_were;
+	char v[4][64] = {"", "", "", ""};
+	const char *const names[4] = {_("Length:"), _("Bit rate:"), _("Sample rate:"), _("Channels:")};
+	if (g->seconds >= 3600)
+		snprintf(v[0], sizeof v[0], "%d:%02d:%02d", g->seconds / 3600, g->seconds / 60 % 60, g->seconds % 60);
+	else if (g->seconds > 0)
+		snprintf(v[0], sizeof v[0], "%d:%02d", g->seconds / 60, g->seconds % 60);
+	if (g->kbps > 0)
+		snprintf(v[1], sizeof v[1], _("%d kbps"), g->kbps);
+	if (g->hz > 0)
+		snprintf(v[2], sizeof v[2], _("%d Hz"), g->hz);
+	if (g->channels > 0)
+		snprintf(v[3], sizeof v[3], "%s", g->channels == 1 ? _("Mono") : g->channels == 2 ? _("Stereo") : "");
+	if (g->channels > 2)
+		snprintf(v[3], sizeof v[3], "%d", g->channels);
+	for (int i = 0; i < 4; i++) {
+		if (!*v[i])
+			continue;
+		ui_on_page(ui_add(uw, UI_LABEL, px, y, 126, 16, names[i]), props->tabs, page);
+		ui_on_page(ui_add(uw, UI_LABEL, px + 130, y, pw - 130, 16, v[i]), props->tabs, page);
+		y += 18;
+	}
+}
+
+static void add_audio_page(UiWindow *uw, int px, int py, int pw, int page)
+{
+	const Tags *g = &tags_were;
+	const struct { const char *label, *text; int w; } f[NTG] = {
+		[TG_TITLE] = {_("Title:"), g->title, 0},     [TG_ARTIST] = {_("Artist:"), g->artist, 0},
+		[TG_ALBUM] = {_("Album:"), g->album, 0},     [TG_YEAR] = {_("Year:"), NULL, 60},
+		[TG_TRACK] = {_("Track:"), NULL, 60},        [TG_GENRE] = {_("Genre:"), g->genre, 0},
+		[TG_COMMENT] = {_("Comment:"), g->comment, 0},
+	};
+	char num[16];
+	int writable = ntag_paths || access(props_path, W_OK) == 0;
+	int y = py + 6;
+	for (int i = 0; i < NTG; i++) {
+		const char *text = f[i].text;
+		if (!text) {
+			unsigned v = i == TG_YEAR ? g->year : g->track;
+			snprintf(num, sizeof num, "%u", v);
+			text = v ? num : "";
+		}
+		ui_on_page(ui_add(uw, UI_LABEL, px, y + 3, 76, 16, f[i].label), props->tabs, page);
+		tag_edit[i] = ui_add(uw, UI_EDIT, px + 80, y, f[i].w ? f[i].w : pw - 80, 21, text);
+		tag_edit[i]->on_change = f[i].text ? props_changed : digits_only;
+		/* (several files: not one title and one track number for them all) */
+		tag_edit[i]->disabled = !writable || (ntag_paths && (i == TG_TITLE || i == TG_TRACK));
+		ui_on_page(tag_edit[i], props->tabs, page);
+		y += 27;
+	}
+	Widget *sep = ui_add(uw, UI_CUSTOM, px, y + 4, pw, 2, "");
+	sep->draw = draw_etched;
+	ui_on_page(sep, props->tabs, page);
+	y += 16;
+	if (ntag_paths) {
+		Widget *hint = ui_add(uw, UI_LABEL, px, y, pw, 30,
+		                      _("A box left as it is keeps what each file has. What's typed in one goes to all of them."));
+		ui_on_page(hint, props->tabs, page);
+		y += 36;
+	}
+	audio_facts(uw, px, y, pw, page);
+}
+
 void show_properties(void)
 {
 	int sel[MAX_SEL], n = selected(sel, MAX_SEL);
@@ -395,16 +684,7 @@ void show_properties(void)
 	memset(tag_edit, 0, sizeof tag_edit);
 	tag_paths_free();
 	Entry e = {0};
-	if (n == 1) {
-		path_of(sel[0], props_path, sizeof props_path);
-		e = ents[sel[0]];
-	} else if (n == 0) {   /* nothing selected: the folder itself */
-		snprintf(props_path, sizeof props_path, "%s", cwd);
-		fs_describe(cwd, 1, &e);
-		const char *b = strrchr(cwd, '/');
-		e.name = (char *)(b && b[1] ? b + 1 : cwd);
-		e.dir = 1;
-	}
+	props_target(sel, n, &e);
 	/* a picture with something from its camera in it has an Image page, a music file an Audio page */
 	const char *tabs[3] = {_("General")};
 	static ExifRow exif[20];
@@ -414,45 +694,8 @@ void show_properties(void)
 	if (n == 1 && !e.dir && e.type && (!strncmp(e.type, "audio/", 6) || !strcmp(e.type, "application/ogg")) &&
 	    tags_read(props_path, &tags_were))
 		tabs[audio_page = ntabs++] = _("Audio");
-	if (n > 1 && n <= 500 && tags_available()) {   /* several, all of them music: their tags changed together */
-		tag_paths = calloc((size_t)n, sizeof *tag_paths);
-		int all = tag_paths != NULL, seconds = 0;
-		for (int i = 0; all && i < n; i++) {
-			const Entry *s = &ents[sel[i]];
-			char p[PATH_MAX];
-			Tags t;
-			path_of(sel[i], p, sizeof p);
-			all = !s->dir && s->type && (!strncmp(s->type, "audio/", 6) || !strcmp(s->type, "application/ogg")) && *p &&
-			      tags_read(p, &t) && (tag_paths[ntag_paths] = strdup(p));
-			if (!all)
-				break;
-			seconds += t.seconds;
-			if (!ntag_paths++) {
-				tags_were = t;
-				continue;
-			}
-			if (strcmp(t.title, tags_were.title))   /* (what they don't agree on: blank) */
-				*tags_were.title = 0;
-			if (strcmp(t.artist, tags_were.artist))
-				*tags_were.artist = 0;
-			if (strcmp(t.album, tags_were.album))
-				*tags_were.album = 0;
-			if (strcmp(t.genre, tags_were.genre))
-				*tags_were.genre = 0;
-			if (strcmp(t.comment, tags_were.comment))
-				*tags_were.comment = 0;
-			if (t.year != tags_were.year)
-				tags_were.year = 0;
-			if (t.track != tags_were.track)
-				tags_were.track = 0;
-		}
-		if (all) {
-			tags_were.seconds = seconds;
-			tags_were.kbps = tags_were.hz = tags_were.channels = 0;
-			tabs[audio_page = ntabs++] = _("Audio");
-		} else
-			tag_paths_free();
-	}
+	if (n > 1 && n <= 500 && tags_available() && tags_of_all(sel, n))
+		tabs[audio_page = ntabs++] = _("Audio");
 	char title[NAME_MAX + 64];
 	const char *tnm = n > 1 ? _("Multiple Items") : (e.name ? e.name : "");
 	snprintf(title, sizeof title, _("%s Properties"), tnm);
@@ -465,186 +708,15 @@ void show_properties(void)
 	uw->on_destroy = props_gone;
 	int px, py, pw, ph;
 	ui_sheet_page_rect(props, &px, &py, &pw, &ph);
-	char t[PATH_MAX + 64], sz[64], sz2[64];
-	Widget *ic = ui_add(uw, UI_CUSTOM, px, py, 32, 32, "");
-	ic->draw = draw_props_icon;
-	props_kind = n > 1 ? K_FILE : e.kind;
-	snprintf(props_icon, sizeof props_icon, "%s", n > 1 ? "" : (e.icon ? e.icon : ""));
-	if (n > 1)
-		snprintf(t, sizeof t, "%d items", n);
-	else
-		snprintf(t, sizeof t, "%s", e.name ? e.name : "");
-	name_edit = ui_add(uw, UI_EDIT, px + 70, py + 6, pw - 70, 21, t);
-	name_edit->disabled = n != 1;   /* (several, or the folder we're in: not renamed from here) */
-	name_edit->on_change = props_changed;
-	int y = py + 46;
-	struct stat st;
-	int have = n <= 1 && stat(props_path, &st) == 0;
-	const char *labels[8];
-	char values[8][PATH_MAX + 64];
-	int nl = 0, size_row = -1, contains_row = -1, count = 0;   /* count: sizes to add up in the background */
-	if (n > 1) {
-		int files = 0, dirs = 0;
-		for (int i = 0; i < n; i++) {
-			files += !ents[sel[i]].dir;
-			dirs += ents[sel[i]].dir;
-		}
-		labels[nl] = _("Type:"), snprintf(values[nl++], sizeof values[0], "%d files, %d folders", files, dirs);
-		labels[nl] = _("Location:"), snprintf(values[nl++], sizeof values[0], "%s", cwd);
-		size_row = nl;
-		labels[nl] = _("Size:"), snprintf(values[nl++], sizeof values[0], "%s", _("Calculating..."));
-		contains_row = nl;
-		labels[nl] = _("Contains:"), snprintf(values[nl++], sizeof values[0], "%s", _("Calculating..."));
-		count = 1;
-	} else if (have) {
-		labels[nl] = _("Type:"), snprintf(values[nl++], sizeof values[0], "%s", e.desc);
-		char loc[PATH_MAX];
-		snprintf(loc, sizeof loc, "%s", props_path);
-		char *slash = strrchr(loc, '/');
-		if (slash)
-			*(slash == loc ? slash + 1 : slash) = 0;
-		labels[nl] = _("Location:"), snprintf(values[nl++], sizeof values[0], "%s", loc);
-		size_row = nl;
-		if (S_ISDIR(st.st_mode)) {   /* a folder: what's in it, added up (in the background) */
-			labels[nl] = _("Size:"), snprintf(values[nl++], sizeof values[0], "%s", _("Calculating..."));
-			contains_row = nl;
-			labels[nl] = _("Contains:"), snprintf(values[nl++], sizeof values[0], "%s", _("Calculating..."));
-			count = 1;
-		} else {
-			fs_size_text(st.st_size, sz, sizeof sz);
-			snprintf(sz2, sizeof sz2, "%lld", (long long)st.st_size);
-			labels[nl] = _("Size:"), snprintf(values[nl++], sizeof values[0], "%s (%s bytes)", sz, sz2);
-		}
-		fs_date_text(st.st_mtime, sz, sizeof sz);
-		labels[nl] = _("Modified:"), snprintf(values[nl++], sizeof values[0], "%s", sz);
-		fs_date_text(st.st_atime, sz, sizeof sz);
-		labels[nl] = _("Accessed:"), snprintf(values[nl++], sizeof values[0], "%s", sz);
-	}
-	ui_add(uw, UI_CUSTOM, px, y - 6, pw, 2, "")->draw = draw_etched;
-	y += 6;
-	int lh = font_height(ui_font(0)) + 1;
-	for (int i = 0; i < nl; i++) {   /* (a long location wraps: up to three lines, the rest cut with "...") */
-		int lines = ui_text_lines(values[i], pw - 70, 0);
-		lines = lines < 1 ? 1 : lines > 3 ? 3 : lines;
-		ui_add(uw, UI_LABEL, px, y, 66, 16, labels[i]);
-		Widget *v = ui_add(uw, UI_LABEL, px + 70, y, pw - 70, lines > 1 ? lines * lh : 16, values[i]);
-		v->clip = 1;
-		if (i == size_row)
-			size_label = v;
-		else if (i == contains_row)
-			contains_label = v;
-		y += lines > 1 ? lines * lh + 4 : 20;
-	}
-	if (count) {
-		char **paths = calloc((size_t)(n > 1 ? n : 1), sizeof *paths);
-		int np = 0;
-		for (int i = 0; paths && i < (n > 1 ? n : 1); i++) {
-			char p[PATH_MAX];
-			if (n > 1)
-				path_of(sel[i], p, sizeof p);
-			else
-				snprintf(p, sizeof p, "%s", props_path);
-			if (*p && (paths[np] = strdup(p)))
-				np++;
-		}
-		if (np)
-			du_start(&props_du, paths, np);
-		for (int i = 0; i < np; i++)
-			free(paths[i]);
-		free(paths);
-	}
-	if (have) {
-		ui_add(uw, UI_CUSTOM, px, y + 2, pw, 2, "")->draw = draw_etched;
-		y += 14;
-		ui_add(uw, UI_LABEL, px, y + 2, 66, 16, _("Attributes:"));
-		ro_check = ui_add(uw, UI_CHECK, px + 70, y, 100, 18, _("Read-only"));
-		ro_check->value = ro_was = access(props_path, W_OK) != 0;
-		ro_check->on_change = props_changed;
-		Widget *hid = ui_add(uw, UI_CHECK, px + 180, y, 80, 18, _("Hidden"));
-		hid->value = e.hidden;
-		hid->disabled = 1;   /* (on Linux, hidden is a name starting with '.': rename it to change) */
-		if (S_ISREG(st.st_mode)) {   /* (a script, an AppImage, a program: allowed to run, or not) */
-			exec_check = ui_add(uw, UI_CHECK, px + 70, y + 22, pw - 70, 18, _("Allow running as a program"));
-			exec_check->value = exec_was = (st.st_mode & S_IXUSR) != 0;
-			exec_check->disabled = st.st_uid != geteuid();   /* (only its owner can change it) */
-			exec_check->on_change = props_changed;
-		}
-	}
+	add_general_page(uw, px, py, pw, sel, n, &e);
 	if (ntabs > 1)   /* (all of that is the General page's) */
 		for (Widget *w = uw->first; w; w = w->next)
 			if (w != props->tabs && w != props->ok && w != props->cancel && w != props->apply)
 				ui_on_page(w, props->tabs, 0);
-	if (image_page >= 0) {
-		y = py + 4;
-		for (int i = 0; i < nexif; i++) {
-			int lines = ui_text_lines(exif[i].value, pw - 150, 0);
-			lines = lines < 1 ? 1 : lines > 3 ? 3 : lines;
-			snprintf(t, sizeof t, _("%s:"), exif[i].label);
-			ui_on_page(ui_add(uw, UI_LABEL, px, y, 146, 16, t), props->tabs, image_page);
-			Widget *v = ui_add(uw, UI_LABEL, px + 150, y, pw - 150, lines > 1 ? lines * lh : 16, exif[i].value);
-			v->clip = 1;
-			ui_on_page(v, props->tabs, image_page);
-			y += lines > 1 ? lines * lh + 2 : 17;
-		}
-	}
-	if (audio_page >= 0) {
-		const Tags *g = &tags_were;
-		const struct { const char *label, *text; int w; } f[NTG] = {
-			[TG_TITLE] = {_("Title:"), g->title, 0},     [TG_ARTIST] = {_("Artist:"), g->artist, 0},
-			[TG_ALBUM] = {_("Album:"), g->album, 0},     [TG_YEAR] = {_("Year:"), NULL, 60},
-			[TG_TRACK] = {_("Track:"), NULL, 60},        [TG_GENRE] = {_("Genre:"), g->genre, 0},
-			[TG_COMMENT] = {_("Comment:"), g->comment, 0},
-		};
-		char num[16];
-		int writable = ntag_paths || access(props_path, W_OK) == 0;
-		y = py + 6;
-		for (int i = 0; i < NTG; i++) {
-			const char *text = f[i].text;
-			if (!text) {
-				unsigned v = i == TG_YEAR ? g->year : g->track;
-				snprintf(num, sizeof num, "%u", v);
-				text = v ? num : "";
-			}
-			ui_on_page(ui_add(uw, UI_LABEL, px, y + 3, 76, 16, f[i].label), props->tabs, audio_page);
-			tag_edit[i] = ui_add(uw, UI_EDIT, px + 80, y, f[i].w ? f[i].w : pw - 80, 21, text);
-			tag_edit[i]->on_change = f[i].text ? props_changed : digits_only;
-			/* (several files: not one title and one track number for them all) */
-			tag_edit[i]->disabled = !writable || (ntag_paths && (i == TG_TITLE || i == TG_TRACK));
-			ui_on_page(tag_edit[i], props->tabs, audio_page);
-			y += 27;
-		}
-		Widget *sep = ui_add(uw, UI_CUSTOM, px, y + 4, pw, 2, "");
-		sep->draw = draw_etched;
-		ui_on_page(sep, props->tabs, audio_page);
-		y += 16;
-		char v[4][64] = {"", "", "", ""};
-		const char *const names[4] = {_("Length:"), _("Bit rate:"), _("Sample rate:"), _("Channels:")};
-		if (ntag_paths) {
-			Widget *hint = ui_add(uw, UI_LABEL, px, y, pw, 30,
-			                      _("A box left as it is keeps what each file has. What's typed in one goes to all of them."));
-			ui_on_page(hint, props->tabs, audio_page);
-			y += 36;
-		}
-		if (g->seconds >= 3600)
-			snprintf(v[0], sizeof v[0], "%d:%02d:%02d", g->seconds / 3600, g->seconds / 60 % 60, g->seconds % 60);
-		else if (g->seconds > 0)
-			snprintf(v[0], sizeof v[0], "%d:%02d", g->seconds / 60, g->seconds % 60);
-		if (g->kbps > 0)
-			snprintf(v[1], sizeof v[1], _("%d kbps"), g->kbps);
-		if (g->hz > 0)
-			snprintf(v[2], sizeof v[2], _("%d Hz"), g->hz);
-		if (g->channels > 0)
-			snprintf(v[3], sizeof v[3], "%s", g->channels == 1 ? _("Mono") : g->channels == 2 ? _("Stereo") : "");
-		if (g->channels > 2)
-			snprintf(v[3], sizeof v[3], "%d", g->channels);
-		for (int i = 0; i < 4; i++) {
-			if (!*v[i])
-				continue;
-			ui_on_page(ui_add(uw, UI_LABEL, px, y, 126, 16, names[i]), props->tabs, audio_page);
-			ui_on_page(ui_add(uw, UI_LABEL, px + 130, y, pw - 130, 16, v[i]), props->tabs, audio_page);
-			y += 18;
-		}
-	}
+	if (image_page >= 0)
+		add_image_page(uw, px, py, pw, image_page, exif, nexif);
+	if (audio_page >= 0)
+		add_audio_page(uw, px, py, pw, audio_page);
 	uw->focus = props->ok;
 	ui_show(uw);
 }

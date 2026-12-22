@@ -169,28 +169,250 @@ unsigned ui_context_mods(void)
 	return ui_last_context_mods;
 }
 
-void ui_key_event(UiWindow *uw, XKeyEvent *e)
+/* what a key press means: its keysym, and the characters it types (in UTF-8, not ended by a 0); how many bytes */
+static int key_lookup(UiWindow *uw, XKeyEvent *e, char *chars, int size, KeySym *sym)
 {
-	char chars[2048];   /* (an input method gives a whole sentence at once) */
-	KeySym sym = NoSymbol;
 	int n;
 	if (uw->key_ic) {   /* through the input method: dead keys and compose give finished characters, in UTF-8 */
 		Status st;
-		n = Xutf8LookupString(uw->key_ic, e, chars, sizeof chars - 1, &sym, &st);
+		n = Xutf8LookupString(uw->key_ic, e, chars, size - 1, sym, &st);
 		if (st == XLookupNone || st == XBufferOverflow) {   /* (a dead key on its own: nothing yet) */
 			n = 0;
-			sym = NoSymbol;
+			*sym = NoSymbol;
 		} else if (st == XLookupKeySym)
 			n = 0;
 		else if (st == XLookupChars)
-			sym = NoSymbol;
+			*sym = NoSymbol;
 	} else {
 		char latin[16];
-		int ln = XLookupString(e, latin, sizeof latin, &sym, NULL);
+		int ln = XLookupString(e, latin, sizeof latin, sym, NULL);
 		n = 0;
 		for (int i = 0; i < ln; i++)
 			ui_utf8_put(chars, &n, (unsigned char)latin[i]);
 	}
+	return n;
+}
+
+static void tab_key(UiWindow *uw, KeySym sym, int ctrl, int shift)
+{
+	if (ctrl && uw->sheet) {   /* Ctrl+Tab: the next tab page */
+		Widget *t = uw->sheet->tabs;
+		if (t->nitems > 0) {
+			t->value = (t->value + (shift ? t->nitems - 1 : 1)) % t->nitems;
+			if (t->on_change)
+				t->on_change(t);
+		}
+	} else
+		focus_move(uw, shift || sym == XK_ISO_Left_Tab ? -1 : 1);
+}
+
+/* Escape: the Cancel button, or a dialog closed */
+static void escape_key(UiWindow *uw)
+{
+	Widget *b = find_button(uw, 1);
+	if (b)
+		click(b);
+	else if (!uw->dialog)   /* (a program's main window: Escape isn't a way to close it) */
+		;
+	else if (uw->on_close)
+		uw->on_close(uw);
+	else
+		ui_close(uw);
+}
+
+/* Enter: a list's chosen item, the button with the focus, or the default one */
+static void enter_key(UiWindow *uw, Widget *wd)
+{
+	if (wd && wd->type == UI_LIST && wd->value >= 0 && wd->on_activate) {
+		wd->on_activate(wd);
+		return;
+	}
+	Widget *b = wd && wd->type == UI_BUTTON ? wd : find_button(uw, 0);
+	if (b && !b->disabled)
+		click(b);
+}
+
+/* the arrows, within its group */
+static void radio_key(UiWindow *uw, Widget *wd, KeySym sym)
+{
+	if (sym != XK_Up && sym != XK_Down && sym != XK_Left && sym != XK_Right)
+		return;
+	Widget *grp[64];
+	int gn = 0, at = 0;
+	for (Widget *o = uw->first; o && gn < 64; o = o->next)
+		if (o->type == UI_RADIO && o->group == wd->group && ui_visible(o) && !o->disabled) {
+			if (o == wd)
+				at = gn;
+			grp[gn++] = o;
+		}
+	if (!gn)
+		return;
+	int d = sym == XK_Up || sym == XK_Left ? -1 : 1;
+	Widget *to = grp[(at + d + gn) % gn];
+	radio_set(to);
+	uw->focus = to;
+}
+
+static void tabs_key(Widget *wd, KeySym sym)
+{
+	if ((sym == XK_Left || sym == XK_Right) && wd->nitems > 0) {
+		wd->value = (wd->value + (sym == XK_Left ? wd->nitems - 1 : 1)) % wd->nitems;
+		if (wd->on_change)
+			wd->on_change(wd);
+	}
+}
+
+static void trackbar_key(Widget *wd, KeySym sym)
+{
+	int v = wd->value, step = wd->step > 0 ? wd->step : 1;
+	if (sym == XK_Left || sym == XK_Down)
+		v -= step;
+	else if (sym == XK_Right || sym == XK_Up)
+		v += step;
+	else if (sym == XK_Home)
+		v = wd->min;
+	else if (sym == XK_End)
+		v = wd->max;
+	else
+		return;
+	if (v < wd->min)
+		v = wd->min;
+	if (v > wd->max)
+		v = wd->max;
+	if (v != wd->value) {
+		wd->value = v;
+		if (wd->on_change)
+			wd->on_change(wd);
+	}
+}
+
+static void combo_key(Widget *wd, XKeyEvent *e, KeySym sym, const char *chars, int n, int ctrl)
+{
+	int found;
+	if ((sym == XK_Down && (e->state & Mod1Mask)) || sym == XK_F4)
+		ui_drop_open(wd);
+	else if (sym == XK_Up || sym == XK_Down)
+		ui_choose_item(wd, wd->value + (sym == XK_Up ? -1 : 1));
+	else if (!ctrl && (found = ui_type_ahead(wd, chars, n, e->time, wd->value)) >= 0)
+		ui_choose_item(wd, found);
+}
+
+/* the menu key, or Shift+F10: the chosen item's menu, at its middle (or the list's, none being chosen) */
+static void list_menu_key(Widget *wd)
+{
+	int item = wd->value >= 0 && wd->value < wd->nitems ? wd->value : -1;
+	int cx = wd->x + wd->w / 2, cy = wd->y + wd->h / 2, rx, ry;
+	XRectangle r;
+	if (item >= 0 && ui_item_rect(wd, item, &r))
+		cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+	ui_root_off(wd, cx - wd->x, cy - wd->y, &rx, &ry);   /* (mirrored windows: the point mirrored too) */
+	ui_last_context_mods = 0;
+	wd->on_context(wd, item, rx, ry);
+}
+
+/* a tree's Left and Right: open, close, up to the parent */
+static void list_tree_key(Widget *wd, KeySym sym)
+{
+	int i = wd->value, st = wd->expand[i];
+	if ((sym == XK_Right && st == 1) || (sym == XK_Left && st == 2))
+		wd->on_expand(wd, i);
+	else if (sym == XK_Left && wd->levels && wd->levels[i] > 0) {
+		int p = i;
+		while (p > 0 && wd->levels[p] >= wd->levels[i])
+			p--;
+		wd->value = wd->anchor = p;
+		if (wd->multi && wd->sel) {
+			memset(wd->sel, 0, (size_t)wd->nitems);
+			wd->sel[p] = 1;
+		}
+		ui_list_show(wd, p);
+		if (wd->on_change)
+			wd->on_change(wd);
+	}
+}
+
+/* the arrows, Page Up and the like, or an item's first letters typed: another item chosen */
+static void list_move_key(Widget *wd, XKeyEvent *e, KeySym sym, const char *chars, int n, int ctrl)
+{
+	Lay L;
+	ui_list_layout(wd, &L);
+	/* the step for each arrow in this view (grids: rows; List view: columns sideways) */
+	int across = wd->view == UI_VIEW_LIST ? L.rows_vis : 1, down = wd->view == UI_VIEW_LIST ? 1 : L.per_row;
+	int page = wd->view == UI_VIEW_LIST ? L.rows_vis * L.cols_vis : L.per_row * L.rows_vis;
+	int v = wd->value < 0 ? 0 : wd->value;
+	if (sym == XK_Left && wd->view != UI_VIEW_DETAILS)
+		v -= across;
+	else if (sym == XK_Right && wd->view != UI_VIEW_DETAILS)
+		v += across;
+	else if (sym == XK_Up)
+		v -= down;
+	else if (sym == XK_Down)
+		v += down;
+	else if (sym == XK_Page_Up)
+		v -= page;
+	else if (sym == XK_Page_Down)
+		v += page;
+	else if (sym == XK_Home)
+		v = 0;
+	else if (sym == XK_End)
+		v = wd->nitems - 1;
+	else if (!ctrl && (v = ui_type_ahead(wd, chars, n, e->time, wd->value)) >= 0)
+		e->state &= ~ShiftMask;   /* (found by typing: that one alone) */
+	else
+		return;
+	if (v < 0)
+		v = sym == XK_Page_Up ? 0 : wd->value < 0 ? 0 : wd->value;
+	if (v >= wd->nitems)   /* (past the end: Page Down to the last; else it stays, or the first when none was) */
+		v = sym == XK_Page_Down ? wd->nitems - 1 : wd->value < 0 ? 0 : wd->value;
+	if (v >= wd->nitems)
+		v = wd->nitems - 1;
+	if (wd->anchor >= wd->nitems)
+		wd->anchor = -1;
+	if (wd->multi && wd->sel) {   /* Shift: from the anchor to here; else just this one */
+		if (!(e->state & ShiftMask) || wd->anchor < 0)
+			wd->anchor = v;
+		memset(wd->sel, 0, (size_t)wd->nitems);
+		int a = wd->anchor < v ? wd->anchor : v, b = wd->anchor < v ? v : wd->anchor;
+		for (int k = a; k <= b; k++)
+			wd->sel[k] = 1;
+	}
+	wd->value = v;
+	ui_list_show(wd, v);
+	if (wd->on_change)
+		wd->on_change(wd);
+}
+
+static void list_key(Widget *wd, XKeyEvent *e, KeySym sym, const char *chars, int n, int ctrl, int shift)
+{
+	if ((sym == XK_Menu || (sym == XK_F10 && shift)) && wd->on_context) {
+		list_menu_key(wd);
+		return;
+	}
+	if (!wd->nitems)
+		return;
+	if (ctrl && (sym == XK_a || sym == XK_A) && wd->multi) {
+		ui_list_select_all(wd, 1);
+		if (wd->on_change)
+			wd->on_change(wd);
+		return;
+	}
+	if (sym == XK_space && wd->checks && wd->on_check && wd->value >= 0 && wd->value < wd->nitems) {
+		wd->on_check(wd, wd->value);
+		return;
+	}
+	if ((sym == XK_Left || sym == XK_Right) && wd->expand && wd->on_expand && wd->value >= 0 &&
+	    wd->value < wd->nitems && wd->view == UI_VIEW_DETAILS) {
+		list_tree_key(wd, sym);
+		return;
+	}
+	list_move_key(wd, e, sym, chars, n, ctrl);
+}
+
+void ui_key_event(UiWindow *uw, XKeyEvent *e)
+{
+	char chars[2048];   /* (an input method gives a whole sentence at once) */
+	KeySym sym = NoSymbol;
+	int n = key_lookup(uw, e, chars, sizeof chars, &sym);
 	int ctrl = e->state & ControlMask, shift = e->state & ShiftMask;
 	Widget *wd = uw->focus;
 	if (uw->on_key && sym != NoSymbol && uw->on_key(uw, sym, e->state))
@@ -208,15 +430,7 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 			return;   /* (Alt and a letter that's nobody's: typed nowhere, found in no list, as in Windows) */
 	}
 	if (sym == XK_Tab || sym == XK_ISO_Left_Tab) {
-		if (ctrl && uw->sheet) {   /* Ctrl+Tab: the next tab page */
-			Widget *t = uw->sheet->tabs;
-			if (t->nitems > 0) {
-				t->value = (t->value + (shift ? t->nitems - 1 : 1)) % t->nitems;
-				if (t->on_change)
-					t->on_change(t);
-			}
-		} else
-			focus_move(uw, shift || sym == XK_ISO_Left_Tab ? -1 : 1);
+		tab_key(uw, sym, ctrl, shift);
 		return;   /* (redrawn after the event: what changed) */
 	}
 	if (wd && wd->type == UI_EDIT && (sym == XK_Return || sym == XK_KP_Enter) && wd->on_activate) {
@@ -228,15 +442,7 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 		return;
 	}
 	if (sym == XK_Escape) {
-		Widget *b = find_button(uw, 1);
-		if (b)
-			click(b);
-		else if (!uw->dialog)   /* (a program's main window: Escape isn't a way to close it) */
-			;
-		else if (uw->on_close)
-			uw->on_close(uw);
-		else
-			ui_close(uw);
+		escape_key(uw);
 		return;
 	}
 	if (wd && wd->type == UI_EDIT && !wd->disabled && sym != XK_Return && sym != XK_KP_Enter) {
@@ -245,192 +451,35 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 		return;
 	}
 	if (sym == XK_Return || sym == XK_KP_Enter) {
-		if (wd && wd->type == UI_LIST && wd->value >= 0 && wd->on_activate) {
-			wd->on_activate(wd);
-			return;
-		}
-		Widget *b = wd && wd->type == UI_BUTTON ? wd : find_button(uw, 0);
-		if (b && !b->disabled)
-			click(b);
+		enter_key(uw, wd);
 		return;
 	}
 	if (!wd)
 		return;
-	int changed = 1;
 	switch (wd->type) {
 	case UI_BUTTON:
 	case UI_CHECK:
 		if (sym == XK_space)
 			click(wd);
-		else
-			changed = 0;
 		break;
 	case UI_RADIO:
-		if (sym == XK_Up || sym == XK_Down || sym == XK_Left || sym == XK_Right) {   /* within its group */
-			Widget *grp[64];
-			int gn = 0, at = 0;
-			for (Widget *o = uw->first; o && gn < 64; o = o->next)
-				if (o->type == UI_RADIO && o->group == wd->group && ui_visible(o) && !o->disabled) {
-					if (o == wd)
-						at = gn;
-					grp[gn++] = o;
-				}
-			if (!gn)
-				break;
-			int d = sym == XK_Up || sym == XK_Left ? -1 : 1;
-			Widget *to = grp[(at + d + gn) % gn];
-			radio_set(to);
-			uw->focus = to;
-		} else
-			changed = 0;
+		radio_key(uw, wd, sym);
 		break;
 	case UI_TABS:
-		if ((sym == XK_Left || sym == XK_Right) && wd->nitems > 0) {
-			wd->value = (wd->value + (sym == XK_Left ? wd->nitems - 1 : 1)) % wd->nitems;
-			if (wd->on_change)
-				wd->on_change(wd);
-		} else
-			changed = 0;
+		tabs_key(wd, sym);
 		break;
-	case UI_TRACKBAR: {
-		int v = wd->value, step = wd->step > 0 ? wd->step : 1;
-		if (sym == XK_Left || sym == XK_Down)
-			v -= step;
-		else if (sym == XK_Right || sym == XK_Up)
-			v += step;
-		else if (sym == XK_Home)
-			v = wd->min;
-		else if (sym == XK_End)
-			v = wd->max;
-		else {
-			changed = 0;
-			break;
-		}
-		if (v < wd->min)
-			v = wd->min;
-		if (v > wd->max)
-			v = wd->max;
-		if (v != wd->value) {
-			wd->value = v;
-			if (wd->on_change)
-				wd->on_change(wd);
-		}
+	case UI_TRACKBAR:
+		trackbar_key(wd, sym);
 		break;
-	}
-	case UI_COMBO: {
-		int found;
-		if ((sym == XK_Down && (e->state & Mod1Mask)) || sym == XK_F4)
-			ui_drop_open(wd);
-		else if (sym == XK_Up || sym == XK_Down)
-			ui_choose_item(wd, wd->value + (sym == XK_Up ? -1 : 1));
-		else if (!ctrl && (found = ui_type_ahead(wd, chars, n, e->time, wd->value)) >= 0)
-			ui_choose_item(wd, found);
-		else
-			changed = 0;
+	case UI_COMBO:
+		combo_key(wd, e, sym, chars, n, ctrl);
 		break;
-	}
-	case UI_LIST: {
-		if ((sym == XK_Menu || (sym == XK_F10 && shift)) && wd->on_context) {
-			int item = wd->value >= 0 && wd->value < wd->nitems ? wd->value : -1;
-			int cx = wd->x + wd->w / 2, cy = wd->y + wd->h / 2, rx, ry;
-			XRectangle r;
-			if (item >= 0 && ui_item_rect(wd, item, &r))
-				cx = r.x + r.width / 2, cy = r.y + r.height / 2;
-			ui_root_off(wd, cx - wd->x, cy - wd->y, &rx, &ry);   /* (mirrored windows: the point mirrored too) */
-			ui_last_context_mods = 0;
-			wd->on_context(wd, item, rx, ry);
-			changed = 0;
-			break;
-		}
-		if (!wd->nitems) {
-			changed = 0;
-			break;
-		}
-		if (ctrl && (sym == XK_a || sym == XK_A) && wd->multi) {
-			ui_list_select_all(wd, 1);
-			if (wd->on_change)
-				wd->on_change(wd);
-			break;
-		}
-		if (sym == XK_space && wd->checks && wd->on_check && wd->value >= 0 && wd->value < wd->nitems) {
-			wd->on_check(wd, wd->value);
-			break;
-		}
-		if ((sym == XK_Left || sym == XK_Right) && wd->expand && wd->on_expand && wd->value >= 0 &&
-		    wd->value < wd->nitems && wd->view == UI_VIEW_DETAILS) {   /* (a tree's: open, close, up to the parent) */
-			int i = wd->value, st = wd->expand[i];
-			if ((sym == XK_Right && st == 1) || (sym == XK_Left && st == 2))
-				wd->on_expand(wd, i);
-			else if (sym == XK_Left && wd->levels && wd->levels[i] > 0) {
-				int p = i;
-				while (p > 0 && wd->levels[p] >= wd->levels[i])
-					p--;
-				wd->value = wd->anchor = p;
-				if (wd->multi && wd->sel) {
-					memset(wd->sel, 0, (size_t)wd->nitems);
-					wd->sel[p] = 1;
-				}
-				ui_list_show(wd, p);
-				if (wd->on_change)
-					wd->on_change(wd);
-			} else
-				changed = 0;
-			break;
-		}
-		Lay L;
-		ui_list_layout(wd, &L);
-		/* the step for each arrow in this view (grids: rows; List view: columns sideways) */
-		int across = wd->view == UI_VIEW_LIST ? L.rows_vis : 1, down = wd->view == UI_VIEW_LIST ? 1 : L.per_row;
-		int page = wd->view == UI_VIEW_LIST ? L.rows_vis * L.cols_vis : L.per_row * L.rows_vis;
-		int v = wd->value < 0 ? 0 : wd->value;
-		if (sym == XK_Left && wd->view != UI_VIEW_DETAILS)
-			v -= across;
-		else if (sym == XK_Right && wd->view != UI_VIEW_DETAILS)
-			v += across;
-		else if (sym == XK_Up)
-			v -= down;
-		else if (sym == XK_Down)
-			v += down;
-		else if (sym == XK_Page_Up)
-			v -= page;
-		else if (sym == XK_Page_Down)
-			v += page;
-		else if (sym == XK_Home)
-			v = 0;
-		else if (sym == XK_End)
-			v = wd->nitems - 1;
-		else if (!ctrl && (v = ui_type_ahead(wd, chars, n, e->time, wd->value)) >= 0)
-			e->state &= ~ShiftMask;   /* (found by typing: that one alone) */
-		else {
-			changed = 0;
-			break;
-		}
-		if (v < 0)
-			v = sym == XK_Page_Up ? 0 : wd->value < 0 ? 0 : wd->value;
-		if (v >= wd->nitems)   /* (past the end: Page Down to the last; else it stays, or the first when none was) */
-			v = sym == XK_Page_Down ? wd->nitems - 1 : wd->value < 0 ? 0 : wd->value;
-		if (v >= wd->nitems)
-			v = wd->nitems - 1;
-		if (wd->anchor >= wd->nitems)
-			wd->anchor = -1;
-		if (wd->multi && wd->sel) {   /* Shift: from the anchor to here; else just this one */
-			if (!(e->state & ShiftMask) || wd->anchor < 0)
-				wd->anchor = v;
-			memset(wd->sel, 0, (size_t)wd->nitems);
-			int a = wd->anchor < v ? wd->anchor : v, b = wd->anchor < v ? v : wd->anchor;
-			for (int k = a; k <= b; k++)
-				wd->sel[k] = 1;
-		}
-		wd->value = v;
-		ui_list_show(wd, v);
-		if (wd->on_change)
-			wd->on_change(wd);
+	case UI_LIST:
+		list_key(wd, e, sym, chars, n, ctrl, shift);
 		break;
-	}
 	default:
-		changed = 0;
+		break;
 	}
-	(void)changed;
 }
 
 void ui_button_press(UiWindow *uw, XButtonEvent *e)

@@ -1150,358 +1150,422 @@ static double slider_pos(int x)
 	return p < 0 ? 0 : p > 1 ? 1 : p;
 }
 
+/* the track's level or pan, whichever is held, where the pointer is */
+static void drag_slider(int x)
+{
+	Track *t = &P.tr[drag_track];
+	double p = slider_pos(x);
+	if (drag == D_LEVEL)
+		t->level = t->kind == TR_VIDEO ? p : pos_to_vol(p);
+	else
+		t->pan = fabs(p * 2 - 1) < 0.03 ? 0 : p * 2 - 1;
+	changed(_("Track Level"));
+}
+
+static void press_wheel(XEvent *e)
+{
+	int x = e->xbutton.x;
+	unsigned st = e->xbutton.state;
+	int up = e->xbutton.button == Button4;
+	if (st & ControlMask) {   /* (zoom about the pointer) */
+		double at = x >= lane_x() ? x_to_t(x) : cursor;
+		timeline_zoom(up ? 1.25 : 0.8);
+		scroll_t = at - (x - lane_x()) / pps;
+		scroll_t = scroll_t < 0 ? 0 : scroll_t;
+	} else if (st & ShiftMask || x >= lane_x()) {
+		scroll_t += (up ? -60 : 60) / pps;
+		scroll_t = scroll_t < 0 ? 0 : scroll_t;
+	} else {
+		scroll_y += up ? -30 : 30;
+	}
+	int maxy = tracks_h() - lane_h();
+	scroll_y = scroll_y > maxy ? maxy : scroll_y;
+	scroll_y = scroll_y < 0 ? 0 : scroll_y;
+	ui_damage(tl);
+}
+
+static int press_bar(XEvent *e)   /* (1: on one of the bars, and taken) */
+{
+	int x = e->xbutton.x, y = e->xbutton.y;
+	int lx = lane_x(), ly = lane_y(), lw = lane_w(), lh = lane_h();
+	if (e->xbutton.button == Button1 && y >= ly + lh && y < ly + lh + SB && x >= lx && x < lx + lw) {
+		hbar.owner = tl, bar_held = 1;
+		ui_bar_press(&hbar, x - lx, lw);
+		scroll_t = hbar.first / pps;
+		return 1;
+	}
+	if (e->xbutton.button == Button1 && x >= lx + lw && x < lx + lw + SB && y >= ly && y < ly + lh) {
+		vbar.owner = tl, bar_held = 2;
+		ui_bar_press(&vbar, y - ly, lh);
+		scroll_y = vbar.first;
+		return 1;
+	}
+	return 0;
+}
+
+/* the ruler: the cursor; its top strip: the loop region */
+static void press_ruler(XEvent *e)
+{
+	int x = e->xbutton.x, y = e->xbutton.y;
+	if (e->xbutton.button != Button1)
+		return;
+	if (y < tl->y + 8) {
+		drag = D_LOOP, drag_t0 = snap(frame_snap(x_to_t(x)), NULL);
+		drag_loop_a = drag_t0;
+		return;
+	}
+	play_stop();
+	drag = D_CURSOR;
+	set_cursor(snap(x_to_t(x), NULL));
+}
+
+static void press_header(XEvent *e, int ti, int what)
+{
+	int x = e->xbutton.x;
+	if (e->xbutton.button == Button3) {
+		header_menu(ti, e->xbutton.x_root, e->xbutton.y_root);
+		return;
+	}
+	if (e->xbutton.button != Button1)
+		return;
+	Track *t = &P.tr[ti];
+	if (what == 1 || what == 2) {
+		undo_push(what == 1 ? _("Mute") : _("Solo"));
+		if (what == 1)
+			t->mute = !t->mute;
+		else
+			t->solo = !t->solo;
+		changed(_("Mute"));
+	} else if (what == 3 || what == 4) {
+		undo_push(what == 3 ? (t->kind == TR_VIDEO ? _("Track Level") : _("Track Volume")) : _("Track Pan"));
+		drag = what == 3 ? D_LEVEL : D_PAN, drag_track = ti;
+		drag_slider(x);
+	}
+}
+
+/* a point added to an event's envelope at x, on its line: which it is, -1 none */
+static int env_point_add(Event *me, int x)
+{
+	int ti, ei;
+	if (me->n_env >= ENV_MAX)
+		return -1;
+	undo_push(_("Envelope"));
+	me = find_id(drag_id, &ti, &ei);
+	if (!me)
+		return -1;
+	double t = x_to_t(x) - me->start;
+	int k = 0;
+	while (k < me->n_env && me->env[k].t <= t)
+		k++;
+	memmove(&me->env[k + 1], &me->env[k], sizeof *me->env * (size_t)(me->n_env - k));
+	me->env[k] = (EnvPoint){t, env_value(me, t)};
+	me->n_env++;
+	drag_moved = 1;   /* (its undo step taken) */
+	changed(_("Envelope"));
+	return k;
+}
+
+static void press_event(XEvent *e, int ti, int ei)
+{
+	int x = e->xbutton.x, y = e->xbutton.y;
+	Event *me = &P.tr[ti].ev[ei];
+	static Time last_click;
+	static int last_id;
+	if (me->id == last_id && e->xbutton.time - last_click < 400 && me->kind == EV_TITLE) {   /* (a title: changed) */
+		last_id = 0;
+		title_dialog(uw, ti, me->start, me->id);
+		return;
+	}
+	last_click = e->xbutton.time, last_id = me->id;
+	if (e->xbutton.state & ControlMask) {
+		int on = !me->selected;
+		me->selected = on;
+		select_group(me->group, on);
+		ui_damage(tl);
+		return;
+	}
+	if (!me->selected) {
+		select_none();
+		me->selected = 1;
+		select_group(me->group, 1);
+	}
+	int ex = t_to_x(me->start), ew = (int)lround(me->length * pps), ty = track_y(ti);
+	drag_id = me->id, drag_track = ti, drag_x0 = x, drag_y0 = y, drag_moved = 0;
+	int eh = env_hit(me, ti, x, y);
+	if (eh != -1 && x > ex + EDGE && x < ex + ew - EDGE && y >= ty + EV_HEAD + 2) {
+		if (eh == -2 && (eh = env_point_add(me, x)) < 0)   /* (on the line: a point added there, and held) */
+			return;
+		drag = D_ENV, drag_env = eh;
+		return;
+	}
+	drag_t0 = x_to_t(x);
+	if (y < ty + EV_HEAD + 2 && x < ex + FADE_ZONE && x >= ex)
+		drag = D_FADE_IN;
+	else if (y < ty + EV_HEAD + 2 && x > ex + ew - FADE_ZONE && x <= ex + ew)
+		drag = D_FADE_OUT;
+	else if (x < ex + EDGE)
+		drag = D_TRIM_L;
+	else if (x > ex + ew - EDGE)
+		drag = D_TRIM_R;
+	else
+		drag = D_MOVE;
+	if (drag != D_FADE_IN && drag != D_FADE_OUT)
+		select_group(me->group, 1);
+	else {   /* (a fade: this event and its group's, alone) */
+		select_none();
+		me->selected = 1;
+		select_group(me->group, 1);
+	}
+	orig_take();
+	ui_damage(tl);
+}
+
+static void press_lane(XEvent *e)
+{
+	int x = e->xbutton.x, y = e->xbutton.y, ti, ei;
+	const Event *ev = event_at(x, y, &ti, &ei);
+	if (e->xbutton.button == Button3 && ev && env_hit(ev, ti, x, y) != -1) {
+		int h = env_hit(ev, ti, x, y);
+		env_menu(ev, h >= 0 ? h : -1, e->xbutton.x_root, e->xbutton.y_root);
+		return;
+	}
+	if (e->xbutton.button == Button3) {
+		ctx_id = ev ? ev->id : 0, ctx_track = ev ? ti : -1;
+		if (ev && !ev->selected) {
+			select_none();
+			P.tr[ti].ev[ei].selected = 1;
+			select_group(ev->group, 1);
+		}
+		ui_damage(tl);
+		context_menu(e->xbutton.x_root, e->xbutton.y_root);
+		return;
+	}
+	if (e->xbutton.button != Button1)
+		return;
+	if (!ev) {   /* (empty: the cursor here, nothing selected) */
+		select_none();
+		play_stop();
+		drag = D_CURSOR;
+		set_cursor(snap(x_to_t(x), NULL));
+		return;
+	}
+	press_event(e, ti, ei);
+}
+
+static void press(XEvent *e)
+{
+	int x = e->xbutton.x, y = e->xbutton.y, ti, what;
+	int lx = lane_x(), ly = lane_y();
+	if (e->xbutton.button == Button4 || e->xbutton.button == Button5)
+		press_wheel(e);
+	else if (press_bar(e))
+		return;
+	else if (y >= tl->y && y < ly && x >= lx)
+		press_ruler(e);
+	else if (header_hit(x, y, &ti, &what))
+		press_header(e, ti, what);
+	else if (x >= lx && x < lx + lane_w() && y >= ly && y < ly + lane_h())
+		press_lane(e);
+}
+
+static void motion_bar(int x, int y)
+{
+	if (bar_held == 1) {
+		ui_bar_motion(&hbar, x - lane_x());
+		scroll_t = hbar.first / pps;
+	} else {
+		ui_bar_motion(&vbar, y - lane_y());
+		scroll_y = vbar.first;
+	}
+	ui_damage(tl);
+}
+
+static void motion_loop(int x)
+{
+	double t = snap(frame_snap(x_to_t(x)), NULL);
+	P.loop_a = t < drag_loop_a ? t : drag_loop_a;
+	P.loop_b = t < drag_loop_a ? drag_loop_a : t;
+	ui_damage(tl);
+}
+
+/* an envelope's point dragged: between its neighbours, within the event */
+static void motion_env(int x, int y)
+{
+	int ti2, ei2;
+	Event *ev = find_id(drag_id, &ti2, &ei2);
+	if (!ev || drag_env < 0 || drag_env >= ev->n_env)
+		return;
+	if (!drag_moved) {
+		if (abs(x - drag_x0) < 2 && abs(y - drag_y0) < 2)
+			return;
+		undo_push(_("Envelope"));
+		ev = find_id(drag_id, &ti2, &ei2);
+		if (!ev)
+			return;
+		drag_moved = 1;
+	}
+	double lo = drag_env > 0 ? ev->env[drag_env - 1].t : 0;
+	double hi = drag_env + 1 < ev->n_env ? ev->env[drag_env + 1].t : ev->length;
+	double t = x_to_t(x) - ev->start;
+	int by = track_y(ti2) + 1 + EV_HEAD, bh = P.tr[ti2].height - 3 - EV_HEAD;
+	ev->env[drag_env].t = t < lo ? lo : t > hi ? hi : t;
+	ev->env[drag_env].v = env_v(y, by, bh);
+	changed(_("Envelope"));
+}
+
+/* the events held moved by dt, od the dragged one as it was; y: the pointer's, for the track */
+static void move_events(const Orig *od, double dt, int y)
+{
+	/* (its start or its end snapped, whichever is nearer something; else on a frame) */
+	double ns = od->start + dt, d1, d2;
+	double s1 = snap(ns, &d1), s2 = snap(ns + od->length, &d2) - od->length;
+	if (isfinite(d1) || isfinite(d2))
+		dt = (d1 <= d2 ? s1 : s2) - od->start;
+	else
+		dt = frame_snap(ns) - od->start;
+	/* (none before 0) */
+	for (int i = 0; i < norig; i++)
+		if (orig[i].start + dt < 0)
+			dt = -orig[i].start;
+	/* (across tracks: as far as the pointer went, kinds kept, for all of them) */
+	int pt = track_at(y), dtr = pt >= 0 ? pt - od->track : 0;
+	for (int i = 0; i < norig && dtr; i++) {
+		int nt = orig[i].track + dtr;
+		if (nt < 0 || nt >= P.ntr || P.tr[nt].kind != P.tr[orig[i].track].kind)
+			dtr = 0;
+	}
+	for (int i = 0; i < norig; i++) {
+		int ti, ei;
+		Event *ev = find_id(orig[i].id, &ti, &ei);
+		if (!ev)
+			continue;
+		ev->start = orig[i].start + dt;
+		int nt = orig[i].track + dtr;
+		if (nt != ti)
+			move_to_track(ti, ei, nt);
+		else
+			track_sort(&P.tr[ti]);
+	}
+}
+
+/* the dragged edge snapped first: the others, its group's, trimmed by the same amount */
+static void trim_events(const Orig *od, double dt)
+{
+	double edge = drag == D_TRIM_L ? od->start : od->start + od->length, d;
+	double sn = snap(edge + dt, &d);
+	dt = (isfinite(d) ? sn : frame_snap(edge + dt)) - edge;
+	for (int i = 0; i < norig; i++) {
+		int ti, ei;
+		Event *ev = find_id(orig[i].id, &ti, &ei);
+		if (!ev)
+			continue;
+		double dur = media_dur(ev), fr = 1 / project_fps();
+		if (drag == D_TRIM_L) {
+			/* (not before the file's start, nor the timeline's; a frame left at least) */
+			double lo = ev->kind == EV_MEDIA && isfinite(dur) ? orig[i].start - orig[i].offset : 0;
+			lo = lo < 0 ? 0 : lo;
+			double hi = orig[i].start + orig[i].length - fr, ns = orig[i].start + dt;
+			ns = ns < lo ? lo : ns > hi ? hi : ns;
+			double moved = ns - orig[i].start;
+			ev->start = ns, ev->length = orig[i].length - moved;
+			if (ev->kind == EV_MEDIA && isfinite(dur))
+				ev->offset = orig[i].offset + moved;
+			track_sort(&P.tr[ti]);
+		} else {
+			/* (not past the file's end; a frame left at least) */
+			double hi = isfinite(dur) ? orig[i].start + (dur - orig[i].offset) : INFINITY, lo = orig[i].start + fr;
+			double ne = orig[i].start + orig[i].length + dt;
+			ne = ne > hi ? hi : ne < lo ? lo : ne;
+			ev->length = ne - orig[i].start;
+		}
+		ev->fade_in = ev->fade_in > ev->length ? ev->length : ev->fade_in;
+		ev->fade_out = ev->fade_out > ev->length ? ev->length : ev->fade_out;
+	}
+}
+
+static void fade_events(double dt)
+{
+	for (int i = 0; i < norig; i++) {
+		Event *ev = find_id(orig[i].id, NULL, NULL);
+		if (!ev)
+			continue;
+		double v = drag == D_FADE_IN ? orig[i].fade_in + dt : orig[i].fade_out - dt;
+		v = v < 0 ? 0 : v > ev->length ? ev->length : v;
+		if (drag == D_FADE_IN)
+			ev->fade_in = v;
+		else
+			ev->fade_out = v;
+	}
+}
+
+/* events dragged: moved, trimmed by an edge, or faded */
+static void motion_events(int x, int y)
+{
+	if (!drag_moved && abs(x - drag_x0) < 3 && abs(y - drag_y0) < 3)
+		return;
+	if (!drag_moved) {
+		const char *names[] = {"", "", _("Move"), _("Trim"), _("Trim"), _("Fade In"), _("Fade Out")};
+		undo_push(names[drag]);
+		drag_moved = 1;
+	}
+	double dt = x_to_t(x) - drag_t0;
+	/* (the dragged one's edge snapped; the others go the same way) */
+	int dti, dei;
+	Event *de = find_id(drag_id, &dti, &dei);
+	Orig *od = NULL;
+	for (int i = 0; i < norig; i++)
+		if (orig[i].id == drag_id)
+			od = &orig[i];
+	if (!de || !od)
+		return;
+	if (drag == D_MOVE)
+		move_events(od, dt, y);
+	else if (drag == D_TRIM_L || drag == D_TRIM_R)
+		trim_events(od, dt);
+	else
+		fade_events(dt);
+	changed(_("Move"));
+}
+
+static void motion(XEvent *e)
+{
+	int x = e->xmotion.x, y = e->xmotion.y;
+	if (bar_held) {
+		motion_bar(x, y);
+		return;
+	}
+	switch (drag) {
+	case D_NONE: break;
+	case D_CURSOR: set_cursor(snap(x_to_t(x), NULL)); break;
+	case D_LOOP: motion_loop(x); break;
+	case D_LEVEL: case D_PAN: drag_slider(x); break;
+	case D_ENV: motion_env(x, y); break;
+	default: motion_events(x, y); break;
+	}
+}
+
+static void release(void)
+{
+	if (bar_held) {
+		ui_bar_release(bar_held == 1 ? &hbar : &vbar);
+		bar_held = 0;
+		return;
+	}
+	if (drag == D_LOOP && P.loop_b - P.loop_a < 1 / project_fps())   /* (a click: no region) */
+		P.loop_a = P.loop_b = 0;
+	drag = D_NONE;
+	free(orig);
+	orig = NULL, norig = 0;
+	ui_damage(tl);
+}
+
 static int event(Widget *w, XEvent *e)
 {
 	(void)w;
-	if (e->type == ButtonPress) {
-		int x = e->xbutton.x, y = e->xbutton.y;
-		unsigned st = e->xbutton.state;
-		if (e->xbutton.button == Button4 || e->xbutton.button == Button5) {
-			int up = e->xbutton.button == Button4;
-			if (st & ControlMask) {   /* (zoom about the pointer) */
-				double at = x >= lane_x() ? x_to_t(x) : cursor;
-				timeline_zoom(up ? 1.25 : 0.8);
-				scroll_t = at - (x - lane_x()) / pps;
-				scroll_t = scroll_t < 0 ? 0 : scroll_t;
-			} else if (st & ShiftMask || x >= lane_x()) {
-				scroll_t += (up ? -60 : 60) / pps;
-				scroll_t = scroll_t < 0 ? 0 : scroll_t;
-			} else {
-				scroll_y += up ? -30 : 30;
-			}
-			int maxy = tracks_h() - lane_h();
-			scroll_y = scroll_y > maxy ? maxy : scroll_y;
-			scroll_y = scroll_y < 0 ? 0 : scroll_y;
-			ui_damage(tl);
-			return 1;
-		}
-		/* (the bars) */
-		int lx = lane_x(), ly = lane_y(), lw = lane_w(), lh = lane_h();
-		if (e->xbutton.button == Button1 && y >= ly + lh && y < ly + lh + SB && x >= lx && x < lx + lw) {
-			hbar.owner = tl, bar_held = 1;
-			ui_bar_press(&hbar, x - lx, lw);
-			scroll_t = hbar.first / pps;
-			return 1;
-		}
-		if (e->xbutton.button == Button1 && x >= lx + lw && x < lx + lw + SB && y >= ly && y < ly + lh) {
-			vbar.owner = tl, bar_held = 2;
-			ui_bar_press(&vbar, y - ly, lh);
-			scroll_y = vbar.first;
-			return 1;
-		}
-		/* (the ruler: the cursor; its top strip: the loop region) */
-		if (y >= tl->y && y < ly && x >= lx) {
-			if (e->xbutton.button != Button1)
-				return 1;
-			if (y < tl->y + 8) {
-				drag = D_LOOP, drag_t0 = snap(frame_snap(x_to_t(x)), NULL);
-				drag_loop_a = drag_t0;
-				return 1;
-			}
-			play_stop();
-			drag = D_CURSOR;
-			set_cursor(snap(x_to_t(x), NULL));
-			return 1;
-		}
-		/* (the headers) */
-		int ti, what;
-		if (header_hit(x, y, &ti, &what)) {
-			if (e->xbutton.button == Button3) {
-				header_menu(ti, e->xbutton.x_root, e->xbutton.y_root);
-				return 1;
-			}
-			if (e->xbutton.button != Button1)
-				return 1;
-			Track *t = &P.tr[ti];
-			if (what == 1 || what == 2) {
-				undo_push(what == 1 ? _("Mute") : _("Solo"));
-				if (what == 1)
-					t->mute = !t->mute;
-				else
-					t->solo = !t->solo;
-				changed(_("Mute"));
-			} else if (what == 3 || what == 4) {
-				undo_push(what == 3 ? (t->kind == TR_VIDEO ? _("Track Level") : _("Track Volume")) : _("Track Pan"));
-				drag = what == 3 ? D_LEVEL : D_PAN, drag_track = ti;
-				double p = slider_pos(x);
-				if (what == 3)
-					t->level = t->kind == TR_VIDEO ? p : pos_to_vol(p);
-				else
-					t->pan = fabs(p * 2 - 1) < 0.03 ? 0 : p * 2 - 1;
-				changed(_("Track Level"));
-			}
-			return 1;
-		}
-		/* (the lanes) */
-		if (x < lx || x >= lx + lw || y < ly || y >= ly + lh)
-			return 1;
-		int ei;
-		const Event *ev = event_at(x, y, &ti, &ei);
-		if (e->xbutton.button == Button3 && ev && env_hit(ev, ti, x, y) != -1) {
-			int h = env_hit(ev, ti, x, y);
-			env_menu(ev, h >= 0 ? h : -1, e->xbutton.x_root, e->xbutton.y_root);
-			return 1;
-		}
-		if (e->xbutton.button == Button3) {
-			ctx_id = ev ? ev->id : 0, ctx_track = ev ? ti : -1;
-			if (ev && !ev->selected) {
-				select_none();
-				P.tr[ti].ev[ei].selected = 1;
-				select_group(ev->group, 1);
-			}
-			ui_damage(tl);
-			context_menu(e->xbutton.x_root, e->xbutton.y_root);
-			return 1;
-		}
-		if (e->xbutton.button != Button1)
-			return 1;
-		if (!ev) {   /* (empty: the cursor here, nothing selected) */
-			select_none();
-			play_stop();
-			drag = D_CURSOR;
-			set_cursor(snap(x_to_t(x), NULL));
-			return 1;
-		}
-		Event *me = &P.tr[ti].ev[ei];
-		static Time last_click;
-		static int last_id;
-		if (me->id == last_id && e->xbutton.time - last_click < 400 && me->kind == EV_TITLE) {   /* (a title: changed) */
-			last_id = 0;
-			title_dialog(uw, ti, me->start, me->id);
-			return 1;
-		}
-		last_click = e->xbutton.time, last_id = me->id;
-		if (st & ControlMask) {
-			int on = !me->selected;
-			me->selected = on;
-			select_group(me->group, on);
-			ui_damage(tl);
-			return 1;
-		}
-		if (!me->selected) {
-			select_none();
-			me->selected = 1;
-			select_group(me->group, 1);
-		}
-		int ex = t_to_x(me->start), ew = (int)lround(me->length * pps), ty = track_y(ti);
-		drag_id = me->id, drag_track = ti, drag_x0 = x, drag_y0 = y, drag_moved = 0;
-		int eh = env_hit(me, ti, x, y);
-		if (eh != -1 && x > ex + EDGE && x < ex + ew - EDGE && y >= ty + EV_HEAD + 2) {
-			if (eh == -2) {   /* (on the line: a point added there, and held) */
-				if (me->n_env >= ENV_MAX)
-					return 1;
-				undo_push(_("Envelope"));
-				me = find_id(drag_id, &ti, &ei);
-				if (!me)
-					return 1;
-				double t = x_to_t(x) - me->start;
-				int k = 0;
-				while (k < me->n_env && me->env[k].t <= t)
-					k++;
-				memmove(&me->env[k + 1], &me->env[k], sizeof *me->env * (size_t)(me->n_env - k));
-				me->env[k] = (EnvPoint){t, env_value(me, t)};
-				me->n_env++;
-				eh = k;
-				drag_moved = 1;   /* (its undo step taken) */
-				changed(_("Envelope"));
-			}
-			drag = D_ENV, drag_env = eh;
-			return 1;
-		}
-		drag_t0 = x_to_t(x);
-		if (y < ty + EV_HEAD + 2 && x < ex + FADE_ZONE && x >= ex)
-			drag = D_FADE_IN;
-		else if (y < ty + EV_HEAD + 2 && x > ex + ew - FADE_ZONE && x <= ex + ew)
-			drag = D_FADE_OUT;
-		else if (x < ex + EDGE)
-			drag = D_TRIM_L;
-		else if (x > ex + ew - EDGE)
-			drag = D_TRIM_R;
-		else
-			drag = D_MOVE;
-		if (drag != D_FADE_IN && drag != D_FADE_OUT)
-			select_group(me->group, 1);
-		else {   /* (a fade: this event and its group's, alone) */
-			select_none();
-			me->selected = 1;
-			select_group(me->group, 1);
-		}
-		orig_take();
-		ui_damage(tl);
-		return 1;
-	}
-	if (e->type == MotionNotify) {
-		int x = e->xmotion.x, y = e->xmotion.y;
-		if (bar_held) {
-			if (bar_held == 1) {
-				ui_bar_motion(&hbar, x - lane_x());
-				scroll_t = hbar.first / pps;
-			} else {
-				ui_bar_motion(&vbar, y - lane_y());
-				scroll_y = vbar.first;
-			}
-			ui_damage(tl);
-			return 1;
-		}
-		switch (drag) {
-		case D_CURSOR:
-			set_cursor(snap(x_to_t(x), NULL));
-			return 1;
-		case D_LOOP: {
-			double t = snap(frame_snap(x_to_t(x)), NULL);
-			P.loop_a = t < drag_loop_a ? t : drag_loop_a;
-			P.loop_b = t < drag_loop_a ? drag_loop_a : t;
-			ui_damage(tl);
-			return 1;
-		}
-		case D_LEVEL: case D_PAN: {
-			Track *t = &P.tr[drag_track];
-			double p = slider_pos(x);
-			if (drag == D_LEVEL)
-				t->level = t->kind == TR_VIDEO ? p : pos_to_vol(p);
-			else
-				t->pan = fabs(p * 2 - 1) < 0.03 ? 0 : p * 2 - 1;
-			changed(_("Track Level"));
-			return 1;
-		}
-		case D_ENV: {   /* (a point dragged: between its neighbours, within the event) */
-			int ti2, ei2;
-			Event *ev = find_id(drag_id, &ti2, &ei2);
-			if (!ev || drag_env < 0 || drag_env >= ev->n_env)
-				return 1;
-			if (!drag_moved) {
-				if (abs(x - drag_x0) < 2 && abs(y - drag_y0) < 2)
-					return 1;
-				undo_push(_("Envelope"));
-				ev = find_id(drag_id, &ti2, &ei2);
-				if (!ev)
-					return 1;
-				drag_moved = 1;
-			}
-			double lo = drag_env > 0 ? ev->env[drag_env - 1].t : 0;
-			double hi = drag_env + 1 < ev->n_env ? ev->env[drag_env + 1].t : ev->length;
-			double t = x_to_t(x) - ev->start;
-			int by = track_y(ti2) + 1 + EV_HEAD, bh = P.tr[ti2].height - 3 - EV_HEAD;
-			ev->env[drag_env].t = t < lo ? lo : t > hi ? hi : t;
-			ev->env[drag_env].v = env_v(y, by, bh);
-			changed(_("Envelope"));
-			return 1;
-		}
-		case D_NONE:
-			break;
-		default: {
-			if (!drag_moved && abs(x - drag_x0) < 3 && abs(y - drag_y0) < 3)
-				return 1;
-			if (!drag_moved) {
-				const char *names[] = {"", "", _("Move"), _("Trim"), _("Trim"), _("Fade In"), _("Fade Out")};
-				undo_push(names[drag]);
-				drag_moved = 1;
-			}
-			double dt = x_to_t(x) - drag_t0;
-			/* (the dragged one's edge snapped; the others go the same way) */
-			int dti, dei;
-			Event *de = find_id(drag_id, &dti, &dei);
-			Orig *od = NULL;
-			for (int i = 0; i < norig; i++)
-				if (orig[i].id == drag_id)
-					od = &orig[i];
-			if (!de || !od)
-				return 1;
-			if (drag == D_MOVE) {
-				/* (its start or its end snapped, whichever is nearer something; else on a frame) */
-				double ns = od->start + dt, d1, d2;
-				double s1 = snap(ns, &d1), s2 = snap(ns + od->length, &d2) - od->length;
-				if (isfinite(d1) || isfinite(d2))
-					dt = (d1 <= d2 ? s1 : s2) - od->start;
-				else
-					dt = frame_snap(ns) - od->start;
-				/* (none before 0) */
-				for (int i = 0; i < norig; i++)
-					if (orig[i].start + dt < 0)
-						dt = -orig[i].start;
-				/* (across tracks: as far as the pointer went, kinds kept, for all of them) */
-				int pt = track_at(y), dtr = pt >= 0 ? pt - od->track : 0;
-				for (int i = 0; i < norig && dtr; i++) {
-					int nt = orig[i].track + dtr;
-					if (nt < 0 || nt >= P.ntr || P.tr[nt].kind != P.tr[orig[i].track].kind)
-						dtr = 0;
-				}
-				for (int i = 0; i < norig; i++) {
-					int ti, ei;
-					Event *ev = find_id(orig[i].id, &ti, &ei);
-					if (!ev)
-						continue;
-					ev->start = orig[i].start + dt;
-					int nt = orig[i].track + dtr;
-					if (nt != ti)
-						move_to_track(ti, ei, nt);
-					else
-						track_sort(&P.tr[ti]);
-				}
-			} else if (drag == D_TRIM_L || drag == D_TRIM_R) {
-				/* (the dragged edge snapped first: the others, its group's, trimmed by the same amount) */
-				double edge = drag == D_TRIM_L ? od->start : od->start + od->length, d;
-				double sn = snap(edge + dt, &d);
-				dt = (isfinite(d) ? sn : frame_snap(edge + dt)) - edge;
-				for (int i = 0; i < norig; i++) {
-					int ti, ei;
-					Event *ev = find_id(orig[i].id, &ti, &ei);
-					if (!ev)
-						continue;
-					double dur = media_dur(ev), fr = 1 / project_fps();
-					if (drag == D_TRIM_L) {
-						/* (not before the file's start, nor the timeline's; a frame left at least) */
-						double lo = ev->kind == EV_MEDIA && isfinite(dur) ? orig[i].start - orig[i].offset : 0;
-						lo = lo < 0 ? 0 : lo;
-						double hi = orig[i].start + orig[i].length - fr, ns = orig[i].start + dt;
-						ns = ns < lo ? lo : ns > hi ? hi : ns;
-						double moved = ns - orig[i].start;
-						ev->start = ns, ev->length = orig[i].length - moved;
-						if (ev->kind == EV_MEDIA && isfinite(dur))
-							ev->offset = orig[i].offset + moved;
-						track_sort(&P.tr[ti]);
-					} else {
-						/* (not past the file's end; a frame left at least) */
-						double hi = isfinite(dur) ? orig[i].start + (dur - orig[i].offset) : INFINITY, lo = orig[i].start + fr;
-						double ne = orig[i].start + orig[i].length + dt;
-						ne = ne > hi ? hi : ne < lo ? lo : ne;
-						ev->length = ne - orig[i].start;
-					}
-					ev->fade_in = ev->fade_in > ev->length ? ev->length : ev->fade_in;
-					ev->fade_out = ev->fade_out > ev->length ? ev->length : ev->fade_out;
-				}
-			} else {   /* (fades) */
-				for (int i = 0; i < norig; i++) {
-					Event *ev = find_id(orig[i].id, NULL, NULL);
-					if (!ev)
-						continue;
-					double v = drag == D_FADE_IN ? orig[i].fade_in + dt : orig[i].fade_out - dt;
-					v = v < 0 ? 0 : v > ev->length ? ev->length : v;
-					if (drag == D_FADE_IN)
-						ev->fade_in = v;
-					else
-						ev->fade_out = v;
-				}
-			}
-			changed(_("Move"));
-			return 1;
-		}
-		}
-		return 1;
-	}
-	if (e->type == ButtonRelease) {
-		if (bar_held) {
-			ui_bar_release(bar_held == 1 ? &hbar : &vbar);
-			bar_held = 0;
-			return 1;
-		}
-		if (drag == D_LOOP && P.loop_b - P.loop_a < 1 / project_fps())   /* (a click: no region) */
-			P.loop_a = P.loop_b = 0;
-		drag = D_NONE;
-		free(orig);
-		orig = NULL, norig = 0;
-		ui_damage(tl);
-		return 1;
+	switch (e->type) {
+	case ButtonPress: press(e); return 1;
+	case MotionNotify: motion(e); return 1;
+	case ButtonRelease: release(); return 1;
 	}
 	return 0;
 }

@@ -316,247 +316,299 @@ static void draw_widget(UiWindow *uw, Widget *wd, Surface *s)
 	draw_flipped_part(s, ltr.pic, px, py, px, py, pw, ph);
 }
 
-static void draw_widget_as(UiWindow *uw, Widget *wd, Surface *s)
+static void draw_label(UiWindow *uw, Widget *wd, Surface *s)
+{
+	/* word-wrapped to its width; '\n' breaks a line, "\n\n" leaves a blank one. The breaks are worked
+	 * out once per text and width (wrap_len: each line's bytes, its skipped break counted in) */
+	BFont *f = wd->value ? ui_bold : ui_plain;
+	if (!wd->wrap_ok || wd->wrap_w != wd->w) {
+		wd->wrap_w = (short)wd->w;
+		wd->wrap_n = wrap_text(f, wd->text, wd->w, wd->wrap_len, 48);
+		wd->wrap_ok = 1;
+	}
+	int y = wd->y + font_ascent(f), lh = font_height(f) + 1, n = wd->wrap_n;
+	int cut = wd->clip && n > (wd->h + 1) / lh;   /* (more than fits: the last line that does ends in "...") */
+	if (cut)
+		n = (wd->h + 1) / lh > 0 ? (wd->h + 1) / lh : 1;
+	const char *p = wd->text;
+	for (int k = 0; k < n; k++) {
+		int take = wd->wrap_len[k] & 0xfff, skip = wd->wrap_len[k] >> 12;
+		/* (each line laid out as part of its paragraph: the text from the last line break to the next) */
+		if (p == wd->text || p[-1] == '\n')
+			font_paragraph(p, (int)strcspn(p, "\n"));
+		char line[600];
+		const char *t = p;
+		int len = take;
+		if (cut && k == n - 1) {   /* (whole characters dropped until it fits with the dots) */
+			int dots = font_width(f, "...", 3);
+			if (len > 590)
+				len = 590;
+			while (len > 0 && font_width(f, p, len) + dots > wd->w)
+				while (--len > 0 && ((unsigned char)p[len] & 0xc0) == 0x80)
+					;
+			while (len > 0 && p[len - 1] == ' ')
+				len--;
+			snprintf(line, sizeof line, "%.*s...", len, p);
+			t = line, len += 3;
+		}
+		if (wd->disabled) {
+			font_draw(f, s, wd->x + 1, y + 1, C_HILIGHT, t, len);
+			font_draw(f, s, wd->x, y, C_GRAYTEXT, t, len);
+		} else
+			font_draw(f, s, wd->x, y, C_TEXT, t, len);
+		int kb = wd->key_at - 1 - (int)(p - wd->text);   /* (the access key's place in this line) */
+		if (wd->key_at && kb >= 0 && kb < (t == p ? take : len - 3))
+			key_line(uw, s, f, wd->x, y, t, len, kb + 1);
+		y += lh;
+		p += take + skip;
+	}
+	font_paragraph(NULL, 0);
+}
+
+static void draw_button(UiWindow *uw, Widget *wd, Surface *s)
 {
 	Pixmap pm = s->pm;
 	int focused = uw->focus == wd, yc = wd->y + wd->h / 2;
-	switch (wd->type) {
-	case UI_LABEL: {
-		/* word-wrapped to its width; '\n' breaks a line, "\n\n" leaves a blank one. The breaks are worked
-		 * out once per text and width (wrap_len: each line's bytes, its skipped break counted in) */
-		BFont *f = wd->value ? ui_bold : ui_plain;
-		if (!wd->wrap_ok || wd->wrap_w != wd->w) {
-			wd->wrap_w = (short)wd->w;
-			wd->wrap_n = wrap_text(f, wd->text, wd->w, wd->wrap_len, 48);
-			wd->wrap_ok = 1;
-		}
-		int y = wd->y + font_ascent(f), lh = font_height(f) + 1, n = wd->wrap_n;
-		int cut = wd->clip && n > (wd->h + 1) / lh;   /* (more than fits: the last line that does ends in "...") */
-		if (cut)
-			n = (wd->h + 1) / lh > 0 ? (wd->h + 1) / lh : 1;
-		const char *p = wd->text;
-		for (int k = 0; k < n; k++) {
-			int take = wd->wrap_len[k] & 0xfff, skip = wd->wrap_len[k] >> 12;
-			/* (each line laid out as part of its paragraph: the text from the last line break to the next) */
-			if (p == wd->text || p[-1] == '\n')
-				font_paragraph(p, (int)strcspn(p, "\n"));
-			char line[600];
-			const char *t = p;
-			int len = take;
-			if (cut && k == n - 1) {   /* (whole characters dropped until it fits with the dots) */
-				int dots = font_width(f, "...", 3);
-				if (len > 590)
-					len = 590;
-				while (len > 0 && font_width(f, p, len) + dots > wd->w)
-					while (--len > 0 && ((unsigned char)p[len] & 0xc0) == 0x80)
-						;
-				while (len > 0 && p[len - 1] == ' ')
-					len--;
-				snprintf(line, sizeof line, "%.*s...", len, p);
-				t = line, len += 3;
-			}
-			if (wd->disabled) {
-				font_draw(f, s, wd->x + 1, y + 1, C_HILIGHT, t, len);
-				font_draw(f, s, wd->x, y, C_GRAYTEXT, t, len);
-			} else
-				font_draw(f, s, wd->x, y, C_TEXT, t, len);
-			int kb = wd->key_at - 1 - (int)(p - wd->text);   /* (the access key's place in this line) */
-			if (wd->key_at && kb >= 0 && kb < (t == p ? take : len - 3))
-				key_line(uw, s, f, wd->x, y, t, len, kb + 1);
-			y += lh;
-			p += take + skip;
-		}
-		font_paragraph(NULL, 0);
-		break;
+	int down = uw->pressed == wd && uw->pressed_inside;
+	int x = wd->x, y = wd->y, w = wd->w, h = wd->h;
+	fill(pm, x, y, w, h, C_FACE);
+	int outline = (wd->is_default && !(focused == 0 && uw->focus && uw->focus->type == UI_BUTTON)) || focused;
+	if (outline) {   /* the default (or focused) button: a black outline round it */
+		fill(pm, x, y, w, 1, C_TEXT);
+		fill(pm, x, y + h - 1, w, 1, C_TEXT);
+		fill(pm, x, y, 1, h, C_TEXT);
+		fill(pm, x + w - 1, y, 1, h, C_TEXT);
+		x++, y++, w -= 2, h -= 2;
 	}
-	case UI_BUTTON: {
-		int down = uw->pressed == wd && uw->pressed_inside;
-		int x = wd->x, y = wd->y, w = wd->w, h = wd->h;
-		fill(pm, x, y, w, h, C_FACE);
-		int outline = (wd->is_default && !(focused == 0 && uw->focus && uw->focus->type == UI_BUTTON)) || focused;
-		if (outline) {   /* the default (or focused) button: a black outline round it */
-			fill(pm, x, y, w, 1, C_TEXT);
-			fill(pm, x, y + h - 1, w, 1, C_TEXT);
-			fill(pm, x, y, 1, h, C_TEXT);
-			fill(pm, x + w - 1, y, 1, h, C_TEXT);
-			x++, y++, w -= 2, h -= 2;
+	if (down) {   /* pressed: flat, a shadow line inside */
+		fill(pm, x, y, w, 1, C_SHADOW);
+		fill(pm, x, y + h - 1, w, 1, C_SHADOW);
+		fill(pm, x, y, 1, h, C_SHADOW);
+		fill(pm, x + w - 1, y, 1, h, C_SHADOW);
+	} else
+		bevel(pm, x, y, w, h, BEVEL_RAISED);
+	int tw = font_width(ui_plain, wd->text, -1);
+	text_state(s, ui_plain, wd->x + (wd->w - tw) / 2 + down, yc + down, wd->disabled, wd->text);
+	key_line(uw, s, ui_plain, wd->x + (wd->w - tw) / 2 + down, baseline(ui_plain, yc + down), wd->text, -1, wd->key_at);
+	if (focused)
+		ui_focus_rect(pm, wd->x + 4, wd->y + 4, wd->w - 8, wd->h - 8);
+}
+
+/* a check box's square or a radio button's circle, with its mark */
+static void draw_check_box(UiWindow *uw, Widget *wd, Pixmap pm, int bx, int by)
+{
+	int down = uw->pressed == wd && uw->pressed_inside;
+	RGB inside = wd->disabled || down ? C_FACE : C_WINDOW, mark = wd->disabled ? C_GRAYTEXT : C_TEXT;
+	if (wd->type == UI_CHECK) {
+		fill(pm, bx, by, CHECK, CHECK, inside);
+		bevel(pm, bx, by, CHECK, CHECK, BEVEL_SUNKEN);
+		if (wd->value)
+			for (int k = 0; k < 3; k++) {
+				line(pm, bx + 3, by + 5 + k, bx + 5, by + 7 + k, mark);
+				line(pm, bx + 5, by + 7 + k, bx + 9, by + 3 + k, mark);
+			}
+	} else {
+		GC gc = draw_gc();
+		XSetForeground(ui_dpy, gc, pixel(inside));
+		darc(pm, gc, bx + 1, by + 1, RADIO - 2, RADIO - 2, 0, 360 * 64, 1);
+		XSetForeground(ui_dpy, gc, pixel(C_SHADOW));
+		darc(pm, gc, bx, by, RADIO - 1, RADIO - 1, 45 * 64, 180 * 64, 0);
+		XSetForeground(ui_dpy, gc, pixel(C_HILIGHT));
+		darc(pm, gc, bx, by, RADIO - 1, RADIO - 1, 225 * 64, 180 * 64, 0);
+		XSetForeground(ui_dpy, gc, pixel(C_DKSHADOW));
+		darc(pm, gc, bx + 1, by + 1, RADIO - 3, RADIO - 3, 45 * 64, 180 * 64, 0);
+		if (wd->value) {
+			XSetForeground(ui_dpy, gc, pixel(mark));
+			darc(pm, gc, bx + 4, by + 4, 4, 4, 0, 360 * 64, 1);
 		}
-		if (down) {   /* pressed: flat, a shadow line inside */
-			fill(pm, x, y, w, 1, C_SHADOW);
-			fill(pm, x, y + h - 1, w, 1, C_SHADOW);
-			fill(pm, x, y, 1, h, C_SHADOW);
-			fill(pm, x + w - 1, y, 1, h, C_SHADOW);
+	}
+}
+
+/* (one given the height of two lines wraps, as a BS_MULTILINE one does: its lines centred on the box) */
+static void draw_check_lines(UiWindow *uw, Widget *wd, Surface *s, int tx, int yc)
+{
+	int lh = font_height(ui_plain) + 1, top = yc - (wd->wrap_n * lh - 1) / 2, y = top + font_ascent(ui_plain), widest = 0;
+	const char *p = wd->text;
+	font_paragraph(p, (int)strlen(p));
+	for (int k = 0; k < wd->wrap_n; k++, y += lh) {
+		int take = wd->wrap_len[k] & 0xfff, skip = wd->wrap_len[k] >> 12, lw = font_width(ui_plain, p, take);
+		if (wd->disabled) {
+			font_draw(ui_plain, s, tx + 1, y + 1, C_HILIGHT, p, take);
+			font_draw(ui_plain, s, tx, y, C_GRAYTEXT, p, take);
 		} else
-			bevel(pm, x, y, w, h, BEVEL_RAISED);
+			font_draw(ui_plain, s, tx, y, C_TEXT, p, take);
+		int kb = wd->key_at - 1 - (int)(p - wd->text);
+		if (wd->key_at && kb >= 0 && kb < take)
+			key_line(uw, s, ui_plain, tx, y, p, take, kb + 1);
+		if (lw > widest)
+			widest = lw;
+		p += take + skip;
+	}
+	font_paragraph(NULL, 0);
+	if (uw->focus == wd)
+		ui_focus_rect(s->pm, tx - 2, top - 1, widest + 4, wd->wrap_n * lh + 1);
+}
+
+/* a check box or a radio button, with its words */
+static void draw_check(UiWindow *uw, Widget *wd, Surface *s)
+{
+	int yc = wd->y + wd->h / 2;
+	int bx = wd->x, by = yc - (wd->type == UI_CHECK ? CHECK : RADIO) / 2;
+	draw_check_box(uw, wd, s->pm, bx, by);
+	int tx = bx + (wd->type == UI_CHECK ? CHECK : RADIO) + 5;
+	if (ui_check_lines(wd) == 1) {
+		text_state(s, ui_plain, tx, yc, wd->disabled, wd->text);
+		key_line(uw, s, ui_plain, tx, baseline(ui_plain, yc), wd->text, -1, wd->key_at);
+		if (uw->focus == wd)
+			ui_focus_rect(s->pm, tx - 2, yc - font_height(ui_plain) / 2 - 1, font_width(ui_plain, wd->text, -1) + 4,
+			              font_height(ui_plain) + 2);
+		return;
+	}
+	draw_check_lines(uw, wd, s, tx, yc);
+}
+
+/* (Windows 2000's: blocks; going round when how much isn't known) */
+static void draw_progress(Widget *wd, Surface *s)
+{
+	Pixmap pm = s->pm;
+	fill(pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
+	bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_THIN_IN);
+	/* (as many blocks as begin inside it: the last one is cut where the bar ends, as Windows cuts it, so a full
+	   bar is full to its edge whatever its width) */
+	int step = 10, inside = wd->w - 4, n = inside > 0 ? (inside + step - 1) / step : 0;
+	if (wd->max > 0) {
+		int v = wd->value < 0 ? 0 : wd->value > wd->max ? wd->max : wd->value;
+		for (int i = 0, lit = (int)((long long)n * v / wd->max); i < lit; i++) {
+			int bw = inside - i * step < 8 ? inside - i * step : 8;
+			fill(pm, wd->x + 2 + i * step, wd->y + 2, bw, wd->h - 4, C_SELECT);
+		}
+	} else
+		for (int i = 0; i < 5 && n; i++) {
+			int at = (wd->value + i) % n * step, bw = inside - at < 8 ? inside - at : 8;
+			fill(pm, wd->x + 2 + at, wd->y + 2, bw, wd->h - 4, C_SELECT);
+		}
+}
+
+static void draw_group(Widget *wd, Surface *s)
+{
+	Pixmap pm = s->pm;
+	int ty = wd->y + font_height(ui_plain) / 2;
+	line(pm, wd->x, ty, wd->x + wd->w - 2, ty, C_SHADOW);
+	line(pm, wd->x, ty, wd->x, wd->y + wd->h - 2, C_SHADOW);
+	line(pm, wd->x, wd->y + wd->h - 2, wd->x + wd->w - 2, wd->y + wd->h - 2, C_SHADOW);
+	line(pm, wd->x + wd->w - 2, ty, wd->x + wd->w - 2, wd->y + wd->h - 2, C_SHADOW);
+	line(pm, wd->x + 1, ty + 1, wd->x + wd->w - 3, ty + 1, C_HILIGHT);
+	line(pm, wd->x + 1, ty + 1, wd->x + 1, wd->y + wd->h - 3, C_HILIGHT);
+	line(pm, wd->x, wd->y + wd->h - 1, wd->x + wd->w - 1, wd->y + wd->h - 1, C_HILIGHT);
+	line(pm, wd->x + wd->w - 1, ty, wd->x + wd->w - 1, wd->y + wd->h - 1, C_HILIGHT);
+	if (*wd->text) {
 		int tw = font_width(ui_plain, wd->text, -1);
-		text_state(s, ui_plain, wd->x + (wd->w - tw) / 2 + down, yc + down, wd->disabled, wd->text);
-		key_line(uw, s, ui_plain, wd->x + (wd->w - tw) / 2 + down, baseline(ui_plain, yc + down), wd->text, -1, wd->key_at);
-		if (focused)
-			ui_focus_rect(pm, wd->x + 4, wd->y + 4, wd->w - 8, wd->h - 8);
-		break;
+		fill(pm, wd->x + 6, wd->y, tw + 4, font_height(ui_plain), C_FACE);
+		text_state(s, ui_plain, wd->x + 8, ty, wd->disabled, wd->text);
 	}
+}
+
+static void draw_combo(UiWindow *uw, Widget *wd, Surface *s)
+{
+	Pixmap pm = s->pm;
+	int focused = uw->focus == wd, yc = wd->y + wd->h / 2;
+	fill(pm, wd->x, wd->y, wd->w, wd->h, wd->disabled ? C_FACE : C_WINDOW);
+	bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);
+	int bx = wd->x + wd->w - 2 - COMBO_BTN, by = wd->y + 2, bh = wd->h - 4;
+	int open = ui_drop.owner == wd;
+	fill(pm, bx, by, COMBO_BTN, bh, C_FACE);
+	if (open) {
+		fill(pm, bx, by, COMBO_BTN, 1, C_SHADOW);
+		fill(pm, bx, by, 1, bh, C_SHADOW);
+		fill(pm, bx + COMBO_BTN - 1, by, 1, bh, C_SHADOW);
+		fill(pm, bx, by + bh - 1, COMBO_BTN, 1, C_SHADOW);
+	} else
+		bevel(pm, bx, by, COMBO_BTN, bh, BEVEL_RAISED);
+	ui_arrow_down(pm, bx + COMBO_BTN / 2 + open, by + bh / 2 - 1 + open, wd->disabled ? C_GRAYTEXT : C_TEXT);
+	const char *t = wd->value >= 0 && wd->value < wd->nitems ? wd->items[wd->value] : "";
+	int tw = wd->w - COMBO_BTN - 8;
+	if (focused && !wd->disabled) {
+		fill(pm, wd->x + 3, wd->y + 3, tw + 1, wd->h - 6, C_SELECT);
+		font_draw_fit(ui_plain, s, wd->x + 4, yc - font_height(ui_plain) / 2 + font_ascent(ui_plain), tw - 2, C_SELTEXT, t);
+		ui_focus_rect(pm, wd->x + 3, wd->y + 3, tw + 1, wd->h - 6);
+	} else
+		font_draw_fit(ui_plain, s, wd->x + 4, yc - font_height(ui_plain) / 2 + font_ascent(ui_plain), tw - 2,
+		              wd->disabled ? C_GRAYTEXT : C_TEXT, t);
+}
+
+static void draw_icon(Widget *wd, Surface *s)
+{
+	Picture p = icons_lookup(wd->icon_name, wd->icon_size);
+	if (p)
+		icons_draw(s, p, wd->x, wd->y, wd->icon_size);
+	else if (wd->draw)
+		wd->draw(wd, s);
+	else if (!strncmp(wd->icon_name, "dialog-", 7))
+		message_icon(s->pm, s, wd->x, wd->y, wd->icon_name + 7);
+}
+
+/* flat names; the open one sunken */
+static void draw_menubar(UiWindow *uw, Widget *wd, Surface *s)
+{
+	int yc = wd->y + wd->h / 2;
+	int x = wd->x + 2;
+	BFont *bf = ui_bar_font(wd);
+	for (int i = 0; i < wd->nitems; i++) {
+		int tw = font_width(bf, wd->items[i], -1) + 14;
+		if (i == wd->anchor)
+			bevel(s->pm, x, wd->y + 1, tw, wd->h - 2, BEVEL_THIN_IN);
+		text_at(s, bf, x + 7 + (i == wd->anchor), yc + (i == wd->anchor), C_TEXT, wd->items[i]);
+		if (i < 24)
+			key_line(uw, s, bf, x + 7 + (i == wd->anchor), baseline(bf, yc + (i == wd->anchor)), wd->items[i], -1,
+			         wd->item_key_at[i]);
+		x += tw;
+	}
+}
+
+static void draw_widget_as(UiWindow *uw, Widget *wd, Surface *s)
+{
+	switch (wd->type) {
+	case UI_LABEL:
+		draw_label(uw, wd, s);
+		break;
+	case UI_BUTTON:
+		draw_button(uw, wd, s);
+		break;
 	case UI_CHECK:
-	case UI_RADIO: {
-		int bx = wd->x, by = yc - (wd->type == UI_CHECK ? CHECK : RADIO) / 2;
-		int down = uw->pressed == wd && uw->pressed_inside;
-		RGB inside = wd->disabled || down ? C_FACE : C_WINDOW, mark = wd->disabled ? C_GRAYTEXT : C_TEXT;
-		if (wd->type == UI_CHECK) {
-			fill(pm, bx, by, CHECK, CHECK, inside);
-			bevel(pm, bx, by, CHECK, CHECK, BEVEL_SUNKEN);
-			if (wd->value)
-				for (int k = 0; k < 3; k++) {
-					line(pm, bx + 3, by + 5 + k, bx + 5, by + 7 + k, mark);
-					line(pm, bx + 5, by + 7 + k, bx + 9, by + 3 + k, mark);
-				}
-		} else {
-			GC gc = draw_gc();
-			XSetForeground(ui_dpy, gc, pixel(inside));
-			darc(pm, gc, bx + 1, by + 1, RADIO - 2, RADIO - 2, 0, 360 * 64, 1);
-			XSetForeground(ui_dpy, gc, pixel(C_SHADOW));
-			darc(pm, gc, bx, by, RADIO - 1, RADIO - 1, 45 * 64, 180 * 64, 0);
-			XSetForeground(ui_dpy, gc, pixel(C_HILIGHT));
-			darc(pm, gc, bx, by, RADIO - 1, RADIO - 1, 225 * 64, 180 * 64, 0);
-			XSetForeground(ui_dpy, gc, pixel(C_DKSHADOW));
-			darc(pm, gc, bx + 1, by + 1, RADIO - 3, RADIO - 3, 45 * 64, 180 * 64, 0);
-			if (wd->value) {
-				XSetForeground(ui_dpy, gc, pixel(mark));
-				darc(pm, gc, bx + 4, by + 4, 4, 4, 0, 360 * 64, 1);
-			}
-		}
-		int tx = bx + (wd->type == UI_CHECK ? CHECK : RADIO) + 5;
-		if (ui_check_lines(wd) == 1) {
-			text_state(s, ui_plain, tx, yc, wd->disabled, wd->text);
-			key_line(uw, s, ui_plain, tx, baseline(ui_plain, yc), wd->text, -1, wd->key_at);
-			if (focused)
-				ui_focus_rect(pm, tx - 2, yc - font_height(ui_plain) / 2 - 1, font_width(ui_plain, wd->text, -1) + 4,
-				              font_height(ui_plain) + 2);
-			break;
-		}
-		/* (one given the height of two lines wraps, as a BS_MULTILINE one does: its lines centred on the box) */
-		int lh = font_height(ui_plain) + 1, top = yc - (wd->wrap_n * lh - 1) / 2, y = top + font_ascent(ui_plain), widest = 0;
-		const char *p = wd->text;
-		font_paragraph(p, (int)strlen(p));
-		for (int k = 0; k < wd->wrap_n; k++, y += lh) {
-			int take = wd->wrap_len[k] & 0xfff, skip = wd->wrap_len[k] >> 12, lw = font_width(ui_plain, p, take);
-			if (wd->disabled) {
-				font_draw(ui_plain, s, tx + 1, y + 1, C_HILIGHT, p, take);
-				font_draw(ui_plain, s, tx, y, C_GRAYTEXT, p, take);
-			} else
-				font_draw(ui_plain, s, tx, y, C_TEXT, p, take);
-			int kb = wd->key_at - 1 - (int)(p - wd->text);
-			if (wd->key_at && kb >= 0 && kb < take)
-				key_line(uw, s, ui_plain, tx, y, p, take, kb + 1);
-			if (lw > widest)
-				widest = lw;
-			p += take + skip;
-		}
-		font_paragraph(NULL, 0);
-		if (focused)
-			ui_focus_rect(pm, tx - 2, top - 1, widest + 4, wd->wrap_n * lh + 1);
+	case UI_RADIO:
+		draw_check(uw, wd, s);
 		break;
-	}
-	case UI_PROGRESS: {   /* (Windows 2000's: blocks; going round when how much isn't known) */
-		fill(pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
-		bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_THIN_IN);
-		/* (as many blocks as begin inside it: the last one is cut where the bar ends, as Windows cuts it, so a full
-		   bar is full to its edge whatever its width) */
-		int step = 10, inside = wd->w - 4, n = inside > 0 ? (inside + step - 1) / step : 0;
-		if (wd->max > 0) {
-			int v = wd->value < 0 ? 0 : wd->value > wd->max ? wd->max : wd->value;
-			for (int i = 0, lit = (int)((long long)n * v / wd->max); i < lit; i++) {
-				int bw = inside - i * step < 8 ? inside - i * step : 8;
-				fill(pm, wd->x + 2 + i * step, wd->y + 2, bw, wd->h - 4, C_SELECT);
-			}
-		} else
-			for (int i = 0; i < 5 && n; i++) {
-				int at = (wd->value + i) % n * step, bw = inside - at < 8 ? inside - at : 8;
-				fill(pm, wd->x + 2 + at, wd->y + 2, bw, wd->h - 4, C_SELECT);
-			}
+	case UI_PROGRESS:
+		draw_progress(wd, s);
 		break;
-	}
-	case UI_GROUP: {
-		int ty = wd->y + font_height(ui_plain) / 2;
-		line(pm, wd->x, ty, wd->x + wd->w - 2, ty, C_SHADOW);
-		line(pm, wd->x, ty, wd->x, wd->y + wd->h - 2, C_SHADOW);
-		line(pm, wd->x, wd->y + wd->h - 2, wd->x + wd->w - 2, wd->y + wd->h - 2, C_SHADOW);
-		line(pm, wd->x + wd->w - 2, ty, wd->x + wd->w - 2, wd->y + wd->h - 2, C_SHADOW);
-		line(pm, wd->x + 1, ty + 1, wd->x + wd->w - 3, ty + 1, C_HILIGHT);
-		line(pm, wd->x + 1, ty + 1, wd->x + 1, wd->y + wd->h - 3, C_HILIGHT);
-		line(pm, wd->x, wd->y + wd->h - 1, wd->x + wd->w - 1, wd->y + wd->h - 1, C_HILIGHT);
-		line(pm, wd->x + wd->w - 1, ty, wd->x + wd->w - 1, wd->y + wd->h - 1, C_HILIGHT);
-		if (*wd->text) {
-			int tw = font_width(ui_plain, wd->text, -1);
-			fill(pm, wd->x + 6, wd->y, tw + 4, font_height(ui_plain), C_FACE);
-			text_state(s, ui_plain, wd->x + 8, ty, wd->disabled, wd->text);
-		}
+	case UI_GROUP:
+		draw_group(wd, s);
 		break;
-	}
 	case UI_TABS:
 		draw_tabs(uw, wd, s);
 		break;
 	case UI_TRACKBAR:
 		draw_trackbar(uw, wd, s);
 		break;
-	case UI_COMBO: {
-		fill(pm, wd->x, wd->y, wd->w, wd->h, wd->disabled ? C_FACE : C_WINDOW);
-		bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);
-		int bx = wd->x + wd->w - 2 - COMBO_BTN, by = wd->y + 2, bh = wd->h - 4;
-		int open = ui_drop.owner == wd;
-		fill(pm, bx, by, COMBO_BTN, bh, C_FACE);
-		if (open) {
-			fill(pm, bx, by, COMBO_BTN, 1, C_SHADOW);
-			fill(pm, bx, by, 1, bh, C_SHADOW);
-			fill(pm, bx + COMBO_BTN - 1, by, 1, bh, C_SHADOW);
-			fill(pm, bx, by + bh - 1, COMBO_BTN, 1, C_SHADOW);
-		} else
-			bevel(pm, bx, by, COMBO_BTN, bh, BEVEL_RAISED);
-		ui_arrow_down(pm, bx + COMBO_BTN / 2 + open, by + bh / 2 - 1 + open, wd->disabled ? C_GRAYTEXT : C_TEXT);
-		const char *t = wd->value >= 0 && wd->value < wd->nitems ? wd->items[wd->value] : "";
-		int tw = wd->w - COMBO_BTN - 8;
-		if (focused && !wd->disabled) {
-			fill(pm, wd->x + 3, wd->y + 3, tw + 1, wd->h - 6, C_SELECT);
-			font_draw_fit(ui_plain, s, wd->x + 4, yc - font_height(ui_plain) / 2 + font_ascent(ui_plain), tw - 2, C_SELTEXT, t);
-			ui_focus_rect(pm, wd->x + 3, wd->y + 3, tw + 1, wd->h - 6);
-		} else
-			font_draw_fit(ui_plain, s, wd->x + 4, yc - font_height(ui_plain) / 2 + font_ascent(ui_plain), tw - 2,
-			              wd->disabled ? C_GRAYTEXT : C_TEXT, t);
+	case UI_COMBO:
+		draw_combo(uw, wd, s);
 		break;
-	}
 	case UI_EDIT:
 		ui_draw_edit(uw, wd, s);
 		break;
 	case UI_LIST:
 		ui_draw_list(uw, wd, s);
 		break;
-	case UI_ICON: {
-		Picture p = icons_lookup(wd->icon_name, wd->icon_size);
-		if (p)
-			icons_draw(s, p, wd->x, wd->y, wd->icon_size);
-		else if (wd->draw)
-			wd->draw(wd, s);
-		else if (!strncmp(wd->icon_name, "dialog-", 7))
-			message_icon(pm, s, wd->x, wd->y, wd->icon_name + 7);
+	case UI_ICON:
+		draw_icon(wd, s);
 		break;
-	}
 	case UI_CUSTOM:
 		if (wd->draw)
 			wd->draw(wd, s);
 		break;
-	case UI_MENUBAR: {   /* flat names; the open one sunken */
-		int x = wd->x + 2;
-		BFont *bf = ui_bar_font(wd);
-		for (int i = 0; i < wd->nitems; i++) {
-			int tw = font_width(bf, wd->items[i], -1) + 14;
-			if (i == wd->anchor)
-				bevel(pm, x, wd->y + 1, tw, wd->h - 2, BEVEL_THIN_IN);
-			text_at(s, bf, x + 7 + (i == wd->anchor), yc + (i == wd->anchor), C_TEXT, wd->items[i]);
-			if (i < 24)
-				key_line(uw, s, bf, x + 7 + (i == wd->anchor), baseline(bf, yc + (i == wd->anchor)), wd->items[i], -1,
-				         wd->item_key_at[i]);
-			x += tw;
-		}
+	case UI_MENUBAR:
+		draw_menubar(uw, wd, s);
 		break;
-	}
 	}
 }
 

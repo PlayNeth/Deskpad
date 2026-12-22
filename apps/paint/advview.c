@@ -656,233 +656,296 @@ static int sel_mode_of(unsigned state)
 	return shift && alt ? 3 : shift ? 1 : alt ? 2 : AT.sel_mode;
 }
 
+static void press_wheel(Widget *w, const XButtonEvent *b, int x, int y)
+{
+	if (b->state & (ControlMask | Mod1Mask))
+		view_zoom(D->zoom * (b->button == Button4 ? 1.25 : 0.8), x, y);
+	else if (b->state & ShiftMask)
+		D->sx += (b->button == Button4 ? -48 : 48) / D->zoom;
+	else
+		D->sy += (b->button == Button4 ? -48 : 48) / D->zoom;
+	ui_damage(w);
+}
+
+static int press_bar(Widget *w, const XButtonEvent *b)   /* (1: on one of the bars, and taken) */
+{
+	if (b->x >= w->x + w->w - 2 - SB && b->button == Button1) {
+		bar_held = 1;
+		ui_bar_press(&vb, b->y - w->y - 2, w->h - 4 - SB);
+		return 1;
+	}
+	if (b->y >= w->y + w->h - 2 - SB && b->button == Button1) {
+		bar_held = 2;
+		ui_bar_press(&hb, b->x - w->x - 2, w->w - 4 - SB);
+		return 1;
+	}
+	return 0;
+}
+
+/* the move tool pressed: the layer and the selection kept as they are, to be shifted from there */
+static void move_start(CompLayer *l)
+{
+	if (!l || l->kind != CL_PIXELS) {
+		drag = 0;
+		return;
+	}
+	int W = comp_width(D->ci), H = comp_height(D->ci);
+	mv_px = malloc(sizeof *mv_px * (size_t)W * (size_t)H);
+	mv_sel = D->sel ? malloc((size_t)W * (size_t)H) : NULL;
+	if (!mv_px || (D->sel && !mv_sel)) {
+		free(mv_px);
+		free(mv_sel);
+		mv_px = NULL, mv_sel = NULL, drag = 0;
+		return;
+	}
+	for (int yy = 0; yy < H; yy++)
+		for (int xx = 0; xx < W; xx++)
+			mv_px[(size_t)yy * (size_t)W + (size_t)xx] = comp_get(D->ci, l, xx, yy);
+	if (mv_sel)
+		memcpy(mv_sel, D->sel, (size_t)W * (size_t)H);
+	hist_begin(D, _("Move"));
+	if (mv_sel)
+		hist_selection(D);
+	mv_dx = mv_dy = 0;
+}
+
+/* the tool in hand pressed at (x, y); drag cleared where nothing's to be dragged */
+static void press_tool(const XButtonEvent *b, int x, int y)
+{
+	int tool = btn == Button2 ? AT_HAND : AT.tool;
+	CompLayer *l = comp_layer(D->ci, D->active);
+	switch (tool) {
+	case AT_BRUSH: case AT_PENCIL: case AT_ERASER:
+		if (!l || l->kind != CL_PIXELS || !l->visible || stroke_start()) {
+			drag = 0;
+			break;
+		}
+		hist_begin(D, tool == AT_ERASER ? _("Eraser") : tool == AT_PENCIL ? _("Pencil") : _("Brush Tool"));
+		ilast_x = ix0, ilast_y = iy0, dab_left = 0;
+		dab(ix0, iy0);
+		dab_left = AT.size * 0.25;
+		break;
+	case AT_LASSO:
+		nlasso = 0;
+		break;
+	case AT_MOVE:
+		move_start(l);
+		break;
+	case AT_WAND:
+		hist_begin(D, _("Magic Wand"));
+		hist_selection(D);
+		sel_wand(D, (int)ix0, (int)iy0, AT.tolerance, AT.contiguous, AT.sample_all, sel_mode_of(b->state));
+		hist_end(D);
+		drag = 0;
+		break;
+	case AT_PICK:
+		pick_color((int)ix0, (int)iy0, b->state & Mod1Mask);
+		drag = 1;
+		break;
+	case AT_BUCKET:
+		bucket((int)ix0, (int)iy0);
+		drag = 0;
+		break;
+	case AT_ZOOM:
+		view_zoom(D->zoom * ((b->state & Mod1Mask) ? 0.5 : 2), x, y);
+		drag = 0;
+		break;
+	}
+}
+
+static void press(Widget *w, const XButtonEvent *b)
+{
+	int x = dpx(b->x) - cw_x(), y = dpx(b->y) - cw_y();
+	if (drag)   /* (another button during a drag: the drag's buffers were sized for it alone) */
+		return;
+	if (b->button == Button4 || b->button == Button5) {
+		press_wheel(w, b, x, y);
+		return;
+	}
+	if (press_bar(w, b))
+		return;
+	if (b->button != Button1 && b->button != Button2)
+		return;
+	drag = 1, btn = b->button, mods = (int)b->state;
+	sx0 = sx1 = x, sy0 = sy1 = y;
+	ix0 = to_img_x(x), iy0 = to_img_y(y);
+	press_tool(b, x, y);
+	if (on_change)
+		on_change();
+	ui_damage(w);
+}
+
+static void motion_bar(Widget *w, XEvent *e)
+{
+	if (bar_held == 1) {
+		ui_bar_motion(&vb, e->xmotion.y - w->y - 2);
+		D->sy = vb.first;
+	} else {
+		ui_bar_motion(&hb, e->xmotion.x - w->x - 2);
+		D->sx = hb.first;
+	}
+	ui_damage(w);
+}
+
+static void lasso_add(double ix, double iy)
+{
+	if (nlasso == classo) {
+		classo = classo ? classo * 2 : 256;
+		int *nl = realloc(lasso, sizeof *nl * 2 * (size_t)classo);
+		if (!nl)
+			return;
+		lasso = nl;
+	}
+	lasso[2 * nlasso] = (int)lround(ix), lasso[2 * nlasso + 1] = (int)lround(iy);
+	nlasso++;
+}
+
+static void motion_tool(int x, int y)
+{
+	int tool = btn == Button2 ? AT_HAND : AT.tool;
+	double ix = to_img_x(x), iy = to_img_y(y);
+	switch (tool) {
+	case AT_BRUSH: case AT_PENCIL: case AT_ERASER:
+		if (mods & ShiftMask)   /* (a straight line from where it began) */
+			ix = (fabs(ix - ix0) > fabs(iy - iy0)) ? ix : ix0, iy = (fabs(ix - ix0) > fabs(iy - iy0)) ? iy0 : iy;
+		stroke_to(ix, iy);
+		break;
+	case AT_HAND:
+		D->sx = ix0 - x / D->zoom, D->sy = iy0 - y / D->zoom;
+		break;
+	case AT_LASSO:
+		lasso_add(ix, iy);
+		break;
+	case AT_MOVE:
+		if ((int)lround(ix - ix0) != mv_dx || (int)lround(iy - iy0) != mv_dy)
+			move_to((int)lround(ix - ix0), (int)lround(iy - iy0));
+		break;
+	case AT_PICK:
+		pick_color((int)ix, (int)iy, mods & Mod1Mask);
+		if (on_change)
+			on_change();
+		break;
+	}
+}
+
+static void motion(Widget *w, XEvent *e)
+{
+	int x = dpx(e->xmotion.x) - cw_x(), y = dpx(e->xmotion.y) - cw_y();
+	if (bar_held) {
+		motion_bar(w, e);
+		return;
+	}
+	int moved = x != mouse_x || y != mouse_y;
+	mouse_x = x, mouse_y = y;
+	if (!drag) {
+		if (moved && (AT.tool == AT_BRUSH || AT.tool == AT_PENCIL || AT.tool == AT_ERASER))
+			ui_damage(w);
+		if (on_change)
+			on_change();   /* (the status bar: where the pointer is) */
+		return;
+	}
+	sx1 = x, sy1 = y;
+	motion_tool(x, y);
+	ui_damage(w);
+}
+
+static void release_marquee(int ellipse, int click, double ix1, double iy1)
+{
+	hist_begin(D, click ? _("Deselect") : ellipse ? _("Elliptical Marquee") : _("Rectangular Marquee"));
+	hist_selection(D);
+	if (click && sel_mode_of((unsigned)mods) == 0)
+		sel_none(D);
+	else if (!click) {
+		int a = (int)lround(fmin(ix0, ix1)), b = (int)lround(fmin(iy0, iy1));
+		int c = (int)lround(fmax(ix0, ix1)), dd = (int)lround(fmax(iy0, iy1));
+		if (mods & ShiftMask && sel_mode_of((unsigned)mods) == 0) {   /* (a square, a circle) */
+			int s = c - a > dd - b ? c - a : dd - b;
+			c = a + s, dd = b + s;
+		}
+		sel_rect(D, a, b, c - a, dd - b, ellipse, sel_mode_of((unsigned)mods));
+	}
+	hist_end(D);
+}
+
+static void release_lasso(void)
+{
+	hist_begin(D, _("Lasso"));
+	hist_selection(D);
+	if (nlasso >= 3)
+		sel_poly(D, lasso, nlasso, sel_mode_of((unsigned)mods));
+	else if (sel_mode_of((unsigned)mods) == 0)
+		sel_none(D);
+	hist_end(D);
+	nlasso = 0;
+}
+
+static void release_crop(double ix1, double iy1)
+{
+	int a = (int)lround(fmax(0, fmin(ix0, ix1))), b = (int)lround(fmax(0, fmin(iy0, iy1)));
+	int c = (int)lround(fmin(comp_width(D->ci), fmax(ix0, ix1))), dd = (int)lround(fmin(comp_height(D->ci), fmax(iy0, iy1)));
+	crop_to(a, b, c - a, dd - b);
+}
+
+static void release_tool(void)
+{
+	int tool = btn == Button2 ? AT_HAND : AT.tool;
+	double ix1 = to_img_x(sx1), iy1 = to_img_y(sy1);
+	int click = abs(sx1 - sx0) < 3 && abs(sy1 - sy0) < 3;
+	switch (tool) {
+	case AT_BRUSH: case AT_PENCIL: case AT_ERASER:
+		if (D->ci && comp_layer(D->ci, D->active))
+			comp_trim(D->ci, comp_layer(D->ci, D->active));
+		stroke_free();
+		hist_end(D);
+		break;
+	case AT_MARQUEE: case AT_ELLIPSE:
+		release_marquee(tool == AT_ELLIPSE, click, ix1, iy1);
+		break;
+	case AT_LASSO:
+		release_lasso();
+		break;
+	case AT_MOVE:
+		free(mv_px);
+		free(mv_sel);
+		mv_px = NULL, mv_sel = NULL;
+		comp_trim(D->ci, comp_layer(D->ci, D->active));
+		hist_end(D);
+		break;
+	case AT_GRADIENT:
+		if (!click)
+			fill_gradient(ix0, iy0, ix1, iy1);
+		break;
+	case AT_CROP:
+		if (!click)
+			release_crop(ix1, iy1);
+		break;
+	}
+}
+
+static void release(Widget *w)
+{
+	if (bar_held) {
+		ui_bar_release(bar_held == 1 ? &vb : &hb);
+		bar_held = 0;
+		return;
+	}
+	if (!drag)
+		return;
+	drag = 0;
+	release_tool();
+	if (on_change)
+		on_change();
+	ui_damage(w);
+}
+
 static int event(Widget *w, XEvent *e)
 {
 	if (!D)
 		return 1;
-	if (e->type == ButtonPress) {
-		XButtonEvent *b = &e->xbutton;
-		int x = dpx(b->x) - cw_x(), y = dpx(b->y) - cw_y();
-		if (drag)   /* (another button during a drag: the drag's buffers were sized for it alone) */
-			return 1;
-		if (b->button == Button4 || b->button == Button5) {
-			if (b->state & (ControlMask | Mod1Mask))
-				view_zoom(D->zoom * (b->button == Button4 ? 1.25 : 0.8), x, y);
-			else if (b->state & ShiftMask)
-				D->sx += (b->button == Button4 ? -48 : 48) / D->zoom;
-			else
-				D->sy += (b->button == Button4 ? -48 : 48) / D->zoom;
-			ui_damage(w);
-			return 1;
-		}
-		if (b->x >= w->x + w->w - 2 - SB && b->button == Button1) {
-			bar_held = 1;
-			ui_bar_press(&vb, b->y - w->y - 2, w->h - 4 - SB);
-			return 1;
-		}
-		if (b->y >= w->y + w->h - 2 - SB && b->button == Button1) {
-			bar_held = 2;
-			ui_bar_press(&hb, b->x - w->x - 2, w->w - 4 - SB);
-			return 1;
-		}
-		if (b->button != Button1 && b->button != Button2)
-			return 1;
-		drag = 1, btn = b->button, mods = (int)b->state;
-		sx0 = sx1 = x, sy0 = sy1 = y;
-		ix0 = to_img_x(x), iy0 = to_img_y(y);
-		int tool = btn == Button2 ? AT_HAND : AT.tool;
-		CompLayer *l = comp_layer(D->ci, D->active);
-		switch (tool) {
-		case AT_BRUSH: case AT_PENCIL: case AT_ERASER:
-			if (!l || l->kind != CL_PIXELS || !l->visible || stroke_start()) {
-				drag = 0;
-				break;
-			}
-			hist_begin(D, tool == AT_ERASER ? _("Eraser") : tool == AT_PENCIL ? _("Pencil") : _("Brush Tool"));
-			ilast_x = ix0, ilast_y = iy0, dab_left = 0;
-			dab(ix0, iy0);
-			dab_left = AT.size * 0.25;
-			break;
-		case AT_LASSO:
-			nlasso = 0;
-			break;
-		case AT_MOVE: {
-			if (!l || l->kind != CL_PIXELS) {
-				drag = 0;
-				break;
-			}
-			int W = comp_width(D->ci), H = comp_height(D->ci);
-			mv_px = malloc(sizeof *mv_px * (size_t)W * (size_t)H);
-			mv_sel = D->sel ? malloc((size_t)W * (size_t)H) : NULL;
-			if (!mv_px || (D->sel && !mv_sel)) {
-				free(mv_px);
-				free(mv_sel);
-				mv_px = NULL, mv_sel = NULL, drag = 0;
-				break;
-			}
-			for (int yy = 0; yy < H; yy++)
-				for (int xx = 0; xx < W; xx++)
-					mv_px[(size_t)yy * (size_t)W + (size_t)xx] = comp_get(D->ci, l, xx, yy);
-			if (mv_sel)
-				memcpy(mv_sel, D->sel, (size_t)W * (size_t)H);
-			hist_begin(D, _("Move"));
-			if (mv_sel)
-				hist_selection(D);
-			mv_dx = mv_dy = 0;
-			break;
-		}
-		case AT_WAND:
-			hist_begin(D, _("Magic Wand"));
-			hist_selection(D);
-			sel_wand(D, (int)ix0, (int)iy0, AT.tolerance, AT.contiguous, AT.sample_all, sel_mode_of(b->state));
-			hist_end(D);
-			drag = 0;
-			break;
-		case AT_PICK:
-			pick_color((int)ix0, (int)iy0, b->state & Mod1Mask);
-			drag = 1;
-			break;
-		case AT_BUCKET:
-			bucket((int)ix0, (int)iy0);
-			drag = 0;
-			break;
-		case AT_ZOOM:
-			view_zoom(D->zoom * ((b->state & Mod1Mask) ? 0.5 : 2), x, y);
-			drag = 0;
-			break;
-		}
-		if (on_change)
-			on_change();
-		ui_damage(w);
-		return 1;
-	}
-	if (e->type == MotionNotify) {
-		int x = dpx(e->xmotion.x) - cw_x(), y = dpx(e->xmotion.y) - cw_y();
-		if (bar_held) {
-			if (bar_held == 1) {
-				ui_bar_motion(&vb, e->xmotion.y - w->y - 2);
-				D->sy = vb.first;
-			} else {
-				ui_bar_motion(&hb, e->xmotion.x - w->x - 2);
-				D->sx = hb.first;
-			}
-			ui_damage(w);
-			return 1;
-		}
-		int moved = x != mouse_x || y != mouse_y;
-		mouse_x = x, mouse_y = y;
-		if (!drag) {
-			if (moved && (AT.tool == AT_BRUSH || AT.tool == AT_PENCIL || AT.tool == AT_ERASER))
-				ui_damage(w);
-			if (on_change)
-				on_change();   /* (the status bar: where the pointer is) */
-			return 1;
-		}
-		sx1 = x, sy1 = y;
-		int tool = btn == Button2 ? AT_HAND : AT.tool;
-		double ix = to_img_x(x), iy = to_img_y(y);
-		switch (tool) {
-		case AT_BRUSH: case AT_PENCIL: case AT_ERASER:
-			if (mods & ShiftMask)   /* (a straight line from where it began) */
-				ix = (fabs(ix - ix0) > fabs(iy - iy0)) ? ix : ix0, iy = (fabs(ix - ix0) > fabs(iy - iy0)) ? iy0 : iy;
-			stroke_to(ix, iy);
-			break;
-		case AT_HAND:
-			D->sx = ix0 - x / D->zoom, D->sy = iy0 - y / D->zoom;
-			break;
-		case AT_LASSO:
-			if (nlasso == classo) {
-				classo = classo ? classo * 2 : 256;
-				int *nl = realloc(lasso, sizeof *nl * 2 * (size_t)classo);
-				if (!nl)
-					break;
-				lasso = nl;
-			}
-			lasso[2 * nlasso] = (int)lround(ix), lasso[2 * nlasso + 1] = (int)lround(iy);
-			nlasso++;
-			break;
-		case AT_MOVE:
-			if ((int)lround(ix - ix0) != mv_dx || (int)lround(iy - iy0) != mv_dy)
-				move_to((int)lround(ix - ix0), (int)lround(iy - iy0));
-			break;
-		case AT_PICK:
-			pick_color((int)ix, (int)iy, mods & Mod1Mask);
-			if (on_change)
-				on_change();
-			break;
-		}
-		ui_damage(w);
-		return 1;
-	}
-	if (e->type == ButtonRelease) {
-		if (bar_held) {
-			ui_bar_release(bar_held == 1 ? &vb : &hb);
-			bar_held = 0;
-			return 1;
-		}
-		if (!drag)
-			return 1;
-		drag = 0;
-		int tool = btn == Button2 ? AT_HAND : AT.tool;
-		double ix1 = to_img_x(sx1), iy1 = to_img_y(sy1);
-		int click = abs(sx1 - sx0) < 3 && abs(sy1 - sy0) < 3;
-		switch (tool) {
-		case AT_BRUSH: case AT_PENCIL: case AT_ERASER:
-			if (D->ci && comp_layer(D->ci, D->active))
-				comp_trim(D->ci, comp_layer(D->ci, D->active));
-			stroke_free();
-			hist_end(D);
-			break;
-		case AT_MARQUEE: case AT_ELLIPSE: {
-			hist_begin(D, click ? _("Deselect") : tool == AT_ELLIPSE ? _("Elliptical Marquee") : _("Rectangular Marquee"));
-			hist_selection(D);
-			if (click && sel_mode_of((unsigned)mods) == 0)
-				sel_none(D);
-			else if (!click) {
-				int a = (int)lround(fmin(ix0, ix1)), b = (int)lround(fmin(iy0, iy1));
-				int c = (int)lround(fmax(ix0, ix1)), dd = (int)lround(fmax(iy0, iy1));
-				if (mods & ShiftMask && sel_mode_of((unsigned)mods) == 0) {   /* (a square, a circle) */
-					int s = c - a > dd - b ? c - a : dd - b;
-					c = a + s, dd = b + s;
-				}
-				sel_rect(D, a, b, c - a, dd - b, tool == AT_ELLIPSE, sel_mode_of((unsigned)mods));
-			}
-			hist_end(D);
-			break;
-		}
-		case AT_LASSO:
-			hist_begin(D, _("Lasso"));
-			hist_selection(D);
-			if (nlasso >= 3)
-				sel_poly(D, lasso, nlasso, sel_mode_of((unsigned)mods));
-			else if (sel_mode_of((unsigned)mods) == 0)
-				sel_none(D);
-			hist_end(D);
-			nlasso = 0;
-			break;
-		case AT_MOVE:
-			free(mv_px);
-			free(mv_sel);
-			mv_px = NULL, mv_sel = NULL;
-			comp_trim(D->ci, comp_layer(D->ci, D->active));
-			hist_end(D);
-			break;
-		case AT_GRADIENT:
-			if (!click)
-				fill_gradient(ix0, iy0, ix1, iy1);
-			break;
-		case AT_CROP:
-			if (!click) {
-				int a = (int)lround(fmax(0, fmin(ix0, ix1))), b = (int)lround(fmax(0, fmin(iy0, iy1)));
-				int c = (int)lround(fmin(comp_width(D->ci), fmax(ix0, ix1))), dd = (int)lround(fmin(comp_height(D->ci), fmax(iy0, iy1)));
-				crop_to(a, b, c - a, dd - b);
-			}
-			break;
-		}
-		if (on_change)
-			on_change();
-		ui_damage(w);
-		return 1;
+	switch (e->type) {
+	case ButtonPress: press(w, &e->xbutton); break;
+	case MotionNotify: motion(w, e); break;
+	case ButtonRelease: release(w); break;
 	}
 	return 1;
 }

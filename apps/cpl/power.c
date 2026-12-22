@@ -480,12 +480,9 @@ static int alarm_group(UiWindow *uw, int px, int py, int pw, const char *title, 
 	return 86 + more;
 }
 
-void power_applet_open(void)
+/* what this computer can do and has: asked again each time the window opens */
+static void look_at_computer(void)
 {
-	if (sheet) {
-		XRaiseWindow(ui_display(), sheet->win->xwin);
-		return;
-	}
 	can_suspend = power_can("Suspend");
 	can_hibernate = power_can("Hibernate");
 	have_lid = access("/proc/acpi/button/lid", F_OK) == 0;
@@ -499,27 +496,26 @@ void power_applet_open(void)
 	int ac;
 	has_battery = batteries(b, 1, &ac) > 0;
 	nprofiles = ppd_get(active_profile, sizeof active_profile, profiles, 8);
+}
 
+/* the tabs' names, and in tab_of which page has which (how many there are) */
+static int name_tabs(const char **tabs)
+{
 	const char *const page_names[NPAGES] = {_("Power Schemes"), _("Alarms"), _("Power Meter"), _("Advanced"), _("Hibernate")};
-	const char *tabs[NPAGES];
 	int ntabs = 0;
 	for (int i = 0; i < NPAGES; i++) {
 		tab_of[i] = i == P_METER && !has_battery ? -1 : ntabs;
 		if (tab_of[i] >= 0)
 			tabs[ntabs++] = page_names[i];
 	}
-	sheet = ui_sheet(_("Power Options Properties"), tabs, ntabs, 400, 430, apply);
-	if (!sheet)
-		return;
-	UiWindow *uw = sheet->win;
-	glyph_set_window_icon(uw, G_POWER);
-	uw->on_destroy = forget;
-	int px, py, pw, ph;
-	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
-	char path[1024];
-	Config *c = cpl_deskpad_config(path, sizeof path);
+	return ntabs;
+}
 
-	/* Power Schemes */
+/* ---------- the pages ---------- */
+
+/* Power Schemes */
+static void schemes_page(UiWindow *uw, const Config *c, int px, int py, int pw)
+{
 	Widget *g = page_add(uw, P_SCHEMES, ui_add(uw, UI_CUSTOM, px, py, 32, 32, ""));
 	g->draw = draw_glyph;
 	page_add(uw, P_SCHEMES, ui_add(uw, UI_LABEL, px + 46, py, pw - 46, 44,
@@ -569,8 +565,11 @@ void power_applet_open(void)
 		standby_c->value = NTIMES - 1;
 	if (hibernate_c->disabled)
 		hibernate_c->value = NTIMES - 1;
+}
 
-	/* Alarms */
+/* Alarms */
+static void alarms_page(UiWindow *uw, const Config *c, int px, int py, int pw)
+{
 	int y = py + 10 + alarm_group(uw, px, py, pw, _("Low battery alarm"), _("Activate low battery alarm when power level reaches:"),
 	                          config_bool(c, "power", "low_alarm", 1), config_int(c, "power", "low_percent", 20), &low_on,
 	                          &low_t, &low_l);
@@ -591,13 +590,16 @@ void power_applet_open(void)
 	page_add(uw, P_ALARMS, ui_add(uw, UI_LABEL, px, y + 12, pw, 30,
 	                              _("The alarms come up as balloons by the clock, for the computer's battery and for "
 	                                "the wireless devices above.")));
+}
 
-	/* Advanced */
+/* Advanced: what keeps the computer awake (the y below them) */
+static int advanced_options(UiWindow *uw, const Config *c, int px, int py, int pw)
+{
 	const char *opts[4] = {_("Always show icon on the taskbar"), _("Prompt for password when computer resumes from standby"),
 	                       _("Don't go to standby while sound is playing"),
 	                       _("Don't go to standby while a full-screen program is in front")};
 	Widget *opt[4], *og = page_add(uw, P_ADVANCED, ui_add(uw, UI_GROUP, px, py, pw, 114, _("Options")));
-	y = py + 20;
+	int y = py + 20;
 	for (int i = 0; i < 4; i++) {   /* (each a line, or two where its words need them) */
 		int h = ui_check_h(opts[i], pw - 24);
 		opt[i] = page_add(uw, P_ADVANCED, ui_add(uw, UI_CHECK, px + 12, y, pw - 24, h, opts[i]));
@@ -613,9 +615,12 @@ void power_applet_open(void)
 	no_sound->value = config_bool(c, "power", "not_while_sound", 1);
 	no_full->value = config_bool(c, "power", "not_while_fullscreen", 1);
 	tray_icon->on_change = no_sound->on_change = no_full->on_change = changed;
-	int gy = y + 18;
-	Widget *bg = page_add(uw, P_ADVANCED, ui_add(uw, UI_GROUP, px, gy, pw, 120, _("Power buttons")));
-	y = gy + 20;
+	return y;
+}
+
+/* what the buttons do now, as logind has it */
+static void read_buttons(const Config *c)
+{
 	if (logind_get("HandlePowerKey", was_power, sizeof was_power) != 0)
 		snprintf(was_power, sizeof was_power, "poweroff");
 	if (logind_get("HandleSuspendKey", was_sleep, sizeof was_sleep) != 0)
@@ -629,6 +634,14 @@ void power_applet_open(void)
 		snprintf(was_lid, sizeof was_lid, "ignore");
 	}
 	was_ask = config_bool(c, "power", "power_button_ask", 0) && !strcmp(was_power, "ignore");
+}
+
+/* Advanced: the lid, the power button and the sleep button */
+static void advanced_buttons(UiWindow *uw, const Config *c, int px, int gy, int pw)
+{
+	Widget *bg = page_add(uw, P_ADVANCED, ui_add(uw, UI_GROUP, px, gy, pw, 120, _("Power buttons")));
+	int y = gy + 20;
+	read_buttons(c);
 	/* (each label a line, or two where its words need them) */
 	const char *lid_t = _("When I close the lid of my portable computer:"),
 	           *power_t = _("When I press the power button on my computer:"),
@@ -667,8 +680,11 @@ void power_applet_open(void)
 	                             : _("Changing the buttons asks for an administrator's password\n(they're the system's "
 	                                 "settings, kept by logind).");
 	page_add(uw, P_ADVANCED, ui_add(uw, UI_LABEL, px, bg->y + bg->h + 8, pw, ui_label_h(note, pw), note));
+}
 
-	/* Hibernate */
+/* Hibernate */
+static void hibernate_page(UiWindow *uw, int px, int py, int pw)
+{
 	page_add(uw, P_HIBERNATE, ui_add(uw, UI_CUSTOM, px, py, 32, 32, ""))->draw = draw_glyph;
 	page_add(uw, P_HIBERNATE, ui_add(uw, UI_LABEL, px + 46, py, pw - 46, 60,
 	                       _("When your computer hibernates, it stores whatever it has in memory on the hard disk "
@@ -680,7 +696,7 @@ void power_applet_open(void)
 	int sh = ui_label_h(state, pw - 24) > 34 ? ui_label_h(state, pw - 24) : 34;   /* (taller where it takes three lines) */
 	page_add(uw, P_HIBERNATE, ui_add(uw, UI_GROUP, px, py + 70, pw, 26 + sh, _("Hibernate")));
 	page_add(uw, P_HIBERNATE, ui_add(uw, UI_LABEL, px + 12, py + 90, pw - 24, sh, state));
-	y = py + 108 + sh;
+	int y = py + 108 + sh;
 	Widget *dg = page_add(uw, P_HIBERNATE, ui_add(uw, UI_GROUP, px, y, pw, 84, _("Disk space for hibernation")));
 	char t[128];
 	long mem = meminfo_mb("MemTotal"), swap = meminfo_mb("SwapTotal");
@@ -694,9 +710,33 @@ void power_applet_open(void)
 		page_add(uw, P_HIBERNATE, ui_add(uw, UI_LABEL, px + 12, y + 62, pw - 24, h, less));
 		dg->h += h - 16;
 	}
+}
 
-	/* Power Meter */
-	if (has_battery) {
+void power_applet_open(void)
+{
+	if (sheet) {
+		XRaiseWindow(ui_display(), sheet->win->xwin);
+		return;
+	}
+	look_at_computer();
+	const char *tabs[NPAGES];
+	int ntabs = name_tabs(tabs);
+	sheet = ui_sheet(_("Power Options Properties"), tabs, ntabs, 400, 430, apply);
+	if (!sheet)
+		return;
+	UiWindow *uw = sheet->win;
+	glyph_set_window_icon(uw, G_POWER);
+	uw->on_destroy = forget;
+	int px, py, pw, ph;
+	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
+	char path[1024];
+	Config *c = cpl_deskpad_config(path, sizeof path);
+	schemes_page(uw, c, px, py, pw);
+	alarms_page(uw, c, px, py, pw);
+	int y = advanced_options(uw, c, px, py, pw);
+	advanced_buttons(uw, c, px, y + 18, pw);
+	hibernate_page(uw, px, py, pw);
+	if (has_battery) {   /* Power Meter */
 		meter = page_add(uw, P_METER, ui_add(uw, UI_CUSTOM, px, py, pw, ph, ""));
 		meter->draw = draw_meter;
 	}
