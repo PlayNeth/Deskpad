@@ -213,7 +213,8 @@ Task Manager shows the programs and processes running and how much of the proces
 
 @ notepad-developer | Notepad's developer mode | Notepad; developer; programming; compile; build; run; code; Markdown; templates
 View > Developer Mode (Ctrl+Shift+D) turns Notepad into a small programming editor.
-- Line numbers, the words coloured for C, C++, Python, shell scripts, Makefiles and Markdown, and new lines indented as the one before.
+- Line numbers, the words coloured for C, C++, Python, shell scripts, Makefiles, Markdown and INI files, and new lines indented as the one before.
+- Format > Color Scheme changes the text's colors: Dark, Classic Blue, Sepia, or your own with Customize... It works without developer mode too.
 - The folder's files on the left (right-click for New, Rename and Delete) and the file's functions and headings under Symbols.
 - Compile (F8), Build (F9) and Run (F5) use the compilers installed. The errors found are marked in the margin; F4 goes to the next one.
 - The commands for each language are in Compile > Build Settings. File > New from Template starts a file from a template.

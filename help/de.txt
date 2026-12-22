@@ -213,7 +213,8 @@ Der Task-Manager zeigt die laufenden Programme und Prozesse und wie stark Prozes
 
 @ notepad-developer | Entwicklermodus des Editors | Editor; Entwickler; Programmierung; kompilieren; erstellen; ausführen; Code; Markdown; Vorlagen
 "Ansicht" > "Entwicklermodus" (Strg+Umschalt+D) macht den Editor zu einem kleinen Programmiereditor.
-- Zeilennummern, farbige Hervorhebung für C, C++, Python, Shellskripts, Makefiles und Markdown sowie Einrückung neuer Zeilen wie die vorherige.
+- Zeilennummern, farbige Hervorhebung für C, C++, Python, Shellskripts, Makefiles, Markdown und INI-Dateien sowie Einrückung neuer Zeilen wie die vorherige.
+- Format > Farbschema ändert die Farben des Textes: Dunkel, Klassisches Blau, Sepia oder eigene über Anpassen... Das geht auch ohne den Entwicklermodus.
 - Links die Dateien des Ordners (Rechtsklick für Neu, Umbenennen und Löschen), unter "Symbole" die Funktionen und Überschriften der Datei.
 - Kompilieren (F8), Erstellen (F9) und Ausführen (F5) verwenden die installierten Compiler. Gefundene Fehler werden am Rand markiert; F4 springt zum nächsten.
 - Die Befehle für jede Sprache stehen unter "Kompilieren" > "Build-Einstellungen". "Datei" > "Neu aus Vorlage" beginnt eine Datei aus einer Vorlage.

@@ -14,9 +14,9 @@ enum { ENC_UTF8, ENC_UTF8_BOM, ENC_UTF16LE, ENC_UTF16BE, ENC_ANSI, ENC_LATIN1, E
 
 /* ---------- syntax.c: developer mode's languages ---------- */
 enum { LANG_TEXT, LANG_C, LANG_CPP, LANG_PYTHON, LANG_SHELL, LANG_MAKE, LANG_MARKDOWN, LANG_HTML, LANG_RUST, LANG_GO,
-       NLANG };
+       LANG_INI, NLANG };
 enum { SY_TEXT, SY_KEYWORD, SY_TYPE, SY_STRING, SY_COMMENT, SY_PREPROC, SY_NUMBER, SY_VAR, SY_TARGET, SY_HEADING,
-       SY_STRONG, SY_EMPH, SY_CODE, SY_LINK, SY_URL, SY_QUOTE, NSY };
+       SY_STRONG, SY_EMPH, SY_CODE, SY_LINK, SY_URL, SY_QUOTE, SY_OFF /* commented out: greyed */, NSY };
 typedef struct { int at; unsigned char style; } SynRun;   /* (a style from byte `at` of the line on) */
 enum { SYM_FUNCTION, SYM_TYPE, SYM_MACRO, SYM_TARGET, SYM_HEADING };
 typedef struct { int line, kind, level; char name[96]; } Sym;
@@ -26,10 +26,29 @@ int lang_by_id(const char *id);    /* (-1: none such) */
 int syn_has(int lang);             /* (its words are coloured) */
 /* a line's runs of styles (up to max), given the state the line before left; returns the state it leaves */
 int syn_line(int lang, const char *s, int n, int state, SynRun *runs, int max, int *nruns);
-void syn_style(int style, RGB *c, int *bold, int *italic);
 /* the functions, types, targets or headings in it (malloc'd; how many) */
 struct Text;
 int syn_symbols(int lang, const struct Text *t, Sym **out);
+
+/* ---------- colors.c: the text's colours, a scheme of them ---------- */
+enum { TC_TEXT, TC_BACK, TC_CURLINE, TC_SELTEXT, TC_SELECT, TC_MARGIN, TC_LINENO, TC_KEYWORD, TC_TYPE, TC_STRING,
+       TC_COMMENT, TC_PREPROC, TC_NUMBER, TC_VAR, TC_LINK, TC_OFF, NTC };
+enum { THEME_DEFAULT, THEME_DARK, THEME_BLUE, THEME_SEPIA, THEME_CUSTOM, NTHEME };
+struct Config;
+void theme_load(const struct Config *c);
+void theme_save(struct Config *c);
+int theme_current(void);
+int theme_has(int theme);   /* (Custom: only once one's been made) */
+void theme_set(int theme);
+void theme_set_custom(const RGB t[NTC]);
+void theme_get(int theme, RGB out[NTC]);
+const char *theme_name(int theme);
+const char *theme_part(int what);   /* (as the dialog lists them) */
+int theme_dark(const RGB t[NTC]);
+RGB theme_select_away(const RGB t[NTC]);   /* (the selection's back without the keyboard) */
+RGB theme_edge(const RGB t[NTC]);          /* (the line beside the margin) */
+void syn_style(const RGB t[NTC], int style, RGB *c, int *bold, int *italic);
+int color_parse(const char *s, RGB *c);    /* ("#1e1e1e"; 0: not a colour) */
 
 /* a compiler's message about a line, shown in its margin (line from 0; col from 1, 0: none) */
 enum { MARK_ERROR, MARK_WARNING, MARK_NOTE };
@@ -98,6 +117,10 @@ void dialogs_forget(View *v);   /* (its window closing) */
 /* the font chosen: its family, bold, italic and size in points */
 void font_dialog(UiWindow *owner, const char *family, int bold, int italic, int size,
                  void (*chosen)(const char *family, int bold, int italic, int size));
+
+/* ---------- colordlg.c ---------- */
+void colors_dialog(UiWindow *owner, void (*applied)(void));
+void colors_forget(UiWindow *owner);   /* (its window closing) */
 
 /* ---------- dev.c: developer mode (a toolbar; the folder's files and the file's symbols at the left; the compiler's
    output, the program run and the problems found at the bottom) ---------- */

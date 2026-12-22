@@ -17454,3 +17454,57 @@ msgstr "Skalowanie (wszystkie ekrany):"
 
 msgid "Hide keyboard navigation indicators until I use the Alt key"
 msgstr "Ukryj wskaźniki nawigacji klawiaturą do czasu użycia klawisza Alt"
+
+msgid "Color Scheme"
+msgstr "Schemat kolorów"
+
+msgid "Dark"
+msgstr "Ciemny"
+
+msgid "Classic Blue"
+msgstr "Klasyczny niebieski"
+
+msgid "Custom"
+msgstr "Niestandardowy"
+
+msgid "Current line"
+msgstr "Bieżący wiersz"
+
+msgid "Selected text"
+msgstr "Zaznaczony tekst"
+
+msgid "Selection"
+msgstr "Zaznaczenie"
+
+msgid "Margin"
+msgstr "Margines"
+
+msgid "Line numbers"
+msgstr "Numery wierszy"
+
+msgid "Keywords and headings"
+msgstr "Słowa kluczowe i nagłówki"
+
+msgid "Types and settings"
+msgstr "Typy i ustawienia"
+
+msgid "Strings"
+msgstr "Ciągi znaków"
+
+msgid "Comments"
+msgstr "Komentarze"
+
+msgid "Preprocessor and code"
+msgstr "Preprocesor i kod"
+
+msgid "Numbers"
+msgstr "Liczby"
+
+msgid "Variables and addresses"
+msgstr "Zmienne i adresy"
+
+msgid "Links"
+msgstr "Łącza"
+
+msgid "Lines commented out (INI, Markdown)"
+msgstr "Wiersze w komentarzu (INI, Markdown)"

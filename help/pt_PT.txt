@@ -213,7 +213,8 @@ O Gestor de tarefas mostra os programas e processos em execução e quanto do pr
 
 @ notepad-developer | Modo de programador do Bloco de notas | Bloco de notas; programador; programação; compilar; construir; executar; código; Markdown; modelos
 Ver > Modo de programador (Ctrl+Shift+D) transforma o Bloco de notas num pequeno editor de programação.
-- Números de linha, palavras coloridas para C, C++, Python, scripts de shell, Makefiles e Markdown, e novas linhas avançadas como a anterior.
+- Números de linha, palavras coloridas para C, C++, Python, scripts de shell, Makefiles, Markdown e ficheiros INI, e novas linhas avançadas como a anterior.
+- Formatar > Esquema de cores muda as cores do texto: Escuro, Azul clássico, Sépia ou as suas, em Personalizar... Também funciona sem o modo de programador.
 - Os ficheiros da pasta à esquerda (clique com o botão direito do rato para Novo, Mudar o nome e Eliminar) e as funções e títulos do ficheiro em Símbolos.
 - Compilar (F8), Construir (F9) e Executar (F5) usam os compiladores instalados. Os erros encontrados são marcados na margem; F4 vai para o seguinte.
 - Os comandos de cada linguagem estão em Compilar > Definições de compilação. Ficheiro > Novo a partir de modelo inicia um ficheiro a partir de um modelo.

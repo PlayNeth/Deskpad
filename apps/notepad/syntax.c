@@ -1,7 +1,7 @@
 /* Developer mode's languages: which one a file is in (its name, else its #! line), its words coloured a line at a
- * time (C, C++, Python, shell scripts, Makefiles and Markdown: what's carried from one line to the next, a comment
- * or a string still open, is the line's state), and the functions, types and headings listed in the side panel's
- * Symbols, found by reading the file the same way. */
+ * time (C, C++, Python, shell scripts, Makefiles, Markdown and INI files: what's carried from one line to the next, a
+ * comment or a string still open, is the line's state), and the functions, types and headings listed in the side
+ * panel's Symbols, found by reading the file the same way. */
 #define _GNU_SOURCE
 #include "notepad.h"
 #include "i18n.h"
@@ -13,9 +13,9 @@
 #include <strings.h>
 
 static const char *const lang_names[NLANG] = {N_("Plain text"), "C", "C++", "Python", N_("Shell script"), "Makefile",
-                                              "Markdown", "HTML", "Rust", "Go"};
+                                              "Markdown", "HTML", "Rust", "Go", "INI"};
 static const char *const lang_ids[NLANG] = {"text", "c", "cpp", "python", "shell", "make", "markdown", "html", "rust",
-                                            "go"};
+                                            "go", "ini"};
 
 /* (only the two with words of their own translated: "Go" isn't the verb) */
 const char *lang_name(int lang)
@@ -37,7 +37,7 @@ int lang_by_id(const char *id)
 int syn_has(int lang)
 {
 	return lang == LANG_C || lang == LANG_CPP || lang == LANG_PYTHON || lang == LANG_SHELL || lang == LANG_MAKE ||
-	       lang == LANG_MARKDOWN;
+	       lang == LANG_MARKDOWN || lang == LANG_INI;
 }
 
 int lang_detect(const char *path, const Text *t)
@@ -47,13 +47,18 @@ int lang_detect(const char *path, const Text *t)
 	if (!strcmp(base, "Makefile") || !strcmp(base, "makefile") || !strcmp(base, "GNUmakefile"))
 		return LANG_MAKE;
 	const char *dot = strrchr(base, '.');
-	if (dot && dot != base) {
+	if (dot && (dot != base || !strcmp(dot, ".editorconfig") || !strcmp(dot, ".gitconfig"))) {
 		static const struct { const char *ext; int lang; } ext[] = {
 		    {"c", LANG_C}, {"h", LANG_C}, {"cc", LANG_CPP}, {"cpp", LANG_CPP}, {"cxx", LANG_CPP}, {"hpp", LANG_CPP},
 		    {"hh", LANG_CPP}, {"hxx", LANG_CPP}, {"C", LANG_CPP}, {"py", LANG_PYTHON}, {"pyw", LANG_PYTHON},
 		    {"sh", LANG_SHELL}, {"bash", LANG_SHELL}, {"zsh", LANG_SHELL}, {"mk", LANG_MAKE}, {"mak", LANG_MAKE},
 		    {"md", LANG_MARKDOWN}, {"markdown", LANG_MARKDOWN}, {"mdown", LANG_MARKDOWN}, {"html", LANG_HTML},
-		    {"htm", LANG_HTML}, {"rs", LANG_RUST}, {"go", LANG_GO}, {"txt", LANG_TEXT}};
+		    {"htm", LANG_HTML}, {"rs", LANG_RUST}, {"go", LANG_GO}, {"txt", LANG_TEXT},
+		    /* (and what's written the same way: settings files, Windows' .inf, menu entries, systemd's units) */
+		    {"ini", LANG_INI}, {"conf", LANG_INI}, {"cfg", LANG_INI}, {"inf", LANG_INI}, {"desktop", LANG_INI},
+		    {"theme", LANG_INI}, {"directory", LANG_INI}, {"service", LANG_INI}, {"socket", LANG_INI},
+		    {"timer", LANG_INI}, {"mount", LANG_INI}, {"target", LANG_INI}, {"properties", LANG_INI},
+		    {"editorconfig", LANG_INI}, {"gitconfig", LANG_INI}};
 		for (size_t i = 0; i < sizeof ext / sizeof *ext; i++)
 			if (!strcmp(dot + 1, ext[i].ext) || (ext[i].ext[0] != 'C' && !strcasecmp(dot + 1, ext[i].ext)))
 				return ext[i].lang;
@@ -487,8 +492,22 @@ static int lex_make(const char *s, int n, Out *o)
 	return 0;
 }
 
-/* Markdown, inline: `code`, **strong**, *emphasis*, [links](where), <http://...> */
-static void md_inline(const char *s, int n, int i, int base, Out *o)
+/* an address typed as it is: how long (0: none), the full stop or bracket after it left out */
+static int bare_url(const char *s, int n)
+{
+	int p = n > 7 && !strncmp(s, "http://", 7) ? 7 : n > 8 && !strncmp(s, "https://", 8) ? 8 : 0, e = p;
+	if (!p)
+		return 0;
+	while (e < n && !strchr(" \t<>\"`|", s[e]))
+		e++;
+	while (e > p && strchr(".,;:!?)*_'", s[e - 1]))
+		e--;
+	return e > p ? e : 0;
+}
+
+/* Markdown, inline: `code`, **strong**, *emphasis*, ***both***, ~~struck out~~, [links](where), ![pictures](where),
+   addresses, <tags>, a table's bars. 1: a comment opened and not closed on the line */
+static int md_inline(const char *s, int n, int i, int base, int table, Out *o)
 {
 	emit(o, i, base);
 	while (i < n) {
@@ -520,29 +539,43 @@ static void md_inline(const char *s, int n, int i, int base, Out *o)
 			i += ticks;
 			continue;
 		}
-		if ((c == '*' || c == '_') && i + 1 < n) {
-			int two = s[i + 1] == c;
-			int k = i + 1 + two;
-			if (k < n && s[k] != ' ' && (c == '*' || i == 0 || !word_in((unsigned char)s[i - 1]))) {
+		if ((c == '*' || c == '_' || c == '~') && i + 1 < n) {
+			int run = 0;
+			while (i + run < n && s[i + run] == c)
+				run++;
+			int k = i + run;
+			if (k < n && (c == '~' ? run == 2 : run <= 3) && s[k] != ' ' &&
+			    (c != '_' || i == 0 || !word_in((unsigned char)s[i - 1]))) {
+				int end = 0;
 				for (; k < n; k++) {
 					if (s[k] == '\\') {
 						k++;
 						continue;
 					}
-					if (s[k] == c && (!two || (k + 1 < n && s[k + 1] == c)) && s[k - 1] != ' ' &&
-					    (c == '*' || k + 1 + two >= n || !word_in((unsigned char)s[k + 1 + two])))
+					if (s[k] != c)
+						continue;
+					int r = 0;   /* (as many as opened it; three close either, one inside it too: *a **b*** ) */
+					while (k + r < n && s[k + r] == c)
+						r++;
+					if ((r == run || (r == 3 && c != '~')) && s[k - 1] != ' ' &&
+					    (c != '_' || k + r >= n || !word_in((unsigned char)s[k + r]))) {
+						end = k + r;
 						break;
+					}
+					k += r - 1;
 				}
-				if (k < n) {
-					emit(o, i, two ? SY_STRONG : SY_EMPH);
-					i = k + 1 + two;
+				if (end) {
+					emit(o, i, c == '~' ? SY_OFF : run > 1 ? SY_STRONG : SY_EMPH);
+					i = end;
 					emit(o, i, base);
 					continue;
 				}
 			}
+			i += run;
+			continue;
 		}
-		if (c == '[') {
-			int k = i + 1, depth = 1;
+		if (c == '[' || (c == '!' && i + 1 < n && s[i + 1] == '[')) {
+			int k = i + 1 + (c == '!'), depth = 1;
 			for (; k < n && depth; k++)
 				depth += s[k] == '[' ? 1 : s[k] == ']' ? -1 : 0;
 			if (!depth && k < n && (s[k] == '(' || s[k] == '[')) {
@@ -559,7 +592,8 @@ static void md_inline(const char *s, int n, int i, int base, Out *o)
 				}
 			}
 		}
-		if (c == '<' && i + 1 < n && (!strncmp(s + i + 1, "http", 4) || !strncmp(s + i + 1, "mailto:", 7))) {
+		if (c == '<' && ((n - i > 5 && !strncmp(s + i + 1, "http", 4)) ||
+		                 (n - i > 8 && !strncmp(s + i + 1, "mailto:", 7)))) {
 			int e = i + 1;
 			while (e < n && s[e] != '>' && s[e] != ' ')
 				e++;
@@ -571,41 +605,93 @@ static void md_inline(const char *s, int n, int i, int base, Out *o)
 			}
 		}
 		if (c == '<' && i + 3 < n && !strncmp(s + i, "<!--", 4)) {
-			emit(o, i, SY_COMMENT);
+			emit(o, i, SY_OFF);
 			const char *e = memmem(s + i + 4, (size_t)(n - i - 4), "-->", 3);
 			if (!e)
-				return;   /* (the caller sees the comment open) */
+				return 1;
 			i = (int)(e - s) + 3;
 			emit(o, i, base);
 			continue;
 		}
+		if (c == '<' && i + 2 < n && isalpha((unsigned char)s[i + 1 + (s[i + 1] == '/')])) {
+			const char *e = memchr(s + i, '>', (size_t)(n - i));   /* (HTML in it: <br>, </details>) */
+			if (e) {
+				emit(o, i, SY_PREPROC);
+				i = (int)(e - s) + 1;
+				emit(o, i, base);
+				continue;
+			}
+		}
+		if (c == 'h' && (i == 0 || !word_in((unsigned char)s[i - 1]))) {
+			int l = bare_url(s + i, n - i);
+			if (l) {
+				emit(o, i, SY_URL);
+				i += l;
+				emit(o, i, base);
+				continue;
+			}
+		}
+		if (c == '|' && table) {
+			emit(o, i, SY_NUMBER);
+			emit(o, ++i, base);
+			continue;
+		}
 		i++;
 	}
+	return 0;
 }
 
-/* Markdown. states: 1 in a fenced code block (```), 2 in an HTML comment */
+/* a code block's fence: three or more ` or ~ (indented as far as the list it's in); its character and length, 0 none.
+   *info: something after it (what the code's in), so it can't be one that closes a block */
+static int md_fence(const char *s, int n, char *ch, int *info)
+{
+	int k = 0, l = 0;
+	while (k < n && (s[k] == ' ' || s[k] == '\t'))
+		k++;
+	if (k >= n || (s[k] != '`' && s[k] != '~'))
+		return 0;
+	*ch = s[k];
+	while (k + l < n && s[k + l] == *ch)
+		l++;
+	if (l < 3 || (*ch == '`' && memchr(s + k + l, '`', (size_t)(n - k - l))))   /* (```code``` on one line) */
+		return 0;
+	*info = 0;
+	for (int j = k + l; j < n; j++)
+		*info |= s[j] != ' ' && s[j] != '\t' && s[j] != '\r';
+	return l;
+}
+
+/* what a fence makes of the block it's met in (0: none open): the block open after it. A block's: 1, 4 when ~ fences
+   it, and 8 times its length */
+static int md_block(int block, char ch, int len, int info)
+{
+	if (!block)
+		return 1 | (ch == '~' ? 4 : 0) | len << 3;
+	return !info && (ch == '~') == !!(block & 4) && len >= block >> 3 ? 0 : block;
+}
+
+/* Markdown. states: 2 in an HTML comment, odd in a fenced code block (md_block) */
 static int lex_md(const char *s, int n, int state, Out *o)
 {
 	int k = 0;
 	while (k < n && k < 4 && s[k] == ' ')
 		k++;
-	int fence = k < 4 && k + 2 < n && ((s[k] == '`' && s[k + 1] == '`' && s[k + 2] == '`') ||
-	                                   (s[k] == '~' && s[k + 1] == '~' && s[k + 2] == '~'));
-	if (state == 1) {
+	char ch = 0;
+	int info = 0, fence = md_fence(s, n, &ch, &info);
+	if (state & 1) {
 		emit(o, 0, SY_CODE);
-		return fence ? 0 : 1;
+		return fence ? md_block(state, ch, fence, info) : state;
 	}
 	if (state == 2) {
-		emit(o, 0, SY_COMMENT);
+		emit(o, 0, SY_OFF);
 		const char *e = memmem(s, (size_t)n, "-->", 3);
 		if (!e)
 			return 2;
-		md_inline(s, n, (int)(e - s) + 3, SY_TEXT, o);
-		goto comment_open;
+		return md_inline(s, n, (int)(e - s) + 3, SY_TEXT, 0, o) ? 2 : 0;
 	}
 	if (fence) {
 		emit(o, 0, SY_CODE);
-		return 1;
+		return md_block(0, ch, fence, info);
 	}
 	if (k < n && s[k] == '#') {   /* (a heading: # to ######, then a space) */
 		int h = k;
@@ -616,9 +702,18 @@ static int lex_md(const char *s, int n, int state, Out *o)
 			return 0;
 		}
 	}
-	if (k < n && s[k] == '>') {
-		md_inline(s, n, 0, SY_QUOTE, o);
-		goto comment_open;
+	if (k < n && s[k] == '>')
+		return md_inline(s, n, 0, SY_QUOTE, 0, o) ? 2 : 0;
+	if (k < n && s[k] == '=') {   /* (=== under a line: a heading's) */
+		int e = k;
+		while (e < n && s[e] == '=')
+			e++;
+		while (e < n && s[e] == ' ')
+			e++;
+		if (e == n) {
+			emit(o, 0, SY_HEADING);
+			return 0;
+		}
 	}
 	{   /* (a rule: three or more of - * _, nothing else but spaces) */
 		int cnt = 0, other = 0;
@@ -653,12 +748,146 @@ static int lex_md(const char *s, int n, int state, Out *o)
 		emit(o, j, SY_NUMBER);
 		emit(o, m, SY_TEXT);
 	}
-	md_inline(s, n, m, SY_TEXT, o);
-comment_open:
-	/* (a comment opened and not closed on this line: the next goes on in it) */
-	if (o->n && o->runs[o->n - 1].style == SY_COMMENT && !memmem(s + o->runs[o->n - 1].at, (size_t)(n - o->runs[o->n - 1].at), "-->", 3))
-		return 2;
-	return 0;
+	if (m > j && m + 3 < n && s[m + 1] == '[' && strchr(" xX", s[m + 2]) && s[m + 3] == ']') {   /* (a task: its box) */
+		emit(o, m + 1, SY_KEYWORD);
+		m += 4;
+		emit(o, m, SY_TEXT);
+	} else if (m == j && k < n && s[k] == '[') {   /* ([name]: where the links called so go) */
+		const char *e = memchr(s + k, ']', (size_t)(n - k));
+		if (e && e + 1 < s + n && e[1] == ':') {
+			emit(o, k, SY_LINK);
+			emit(o, (int)(e - s) + 1, SY_TEXT);
+			emit(o, (int)(e - s) + 2, SY_URL);
+			return 0;
+		}
+	}
+	return md_inline(s, n, m, SY_TEXT, k < n && s[k] == '|', o) ? 2 : 0;   /* (a comment left open: the next goes on in it) */
+}
+
+/* a setting's value from i on: "strings", $VARIABLES and %(names)s in it; a number, a colour or a yes or no when
+   that's all it is; a comment after a space, its ; or # with a space after it too. 1: it goes on in the next line
+   (a \ at its end, after a space: C:\ isn't that) */
+static int ini_value(const char *s, int n, int i, Out *o)
+{
+	static const char *const consts[] = {"true", "false", "yes", "no", "on", "off", "none", "null", NULL};
+	while (i < n && (s[i] == ' ' || s[i] == '\t'))
+		i++;
+	int e = n;
+	for (int k = i; k + 1 < n; k++) {
+		if (s[k] == '"' && (k == i || s[k - 1] == ' ' || s[k - 1] == '=')) {   /* (not one inside a string) */
+			const char *q = memchr(s + k + 1, '"', (size_t)(n - k - 1));
+			if (q)
+				k = (int)(q - s);
+		} else if ((s[k] == ';' || s[k] == '#') && (k == i ? s[k] == ';' : s[k - 1] == ' ' || s[k - 1] == '\t') &&
+		           (s[k + 1] == ' ' || s[k + 1] == '\t')) {
+			e = k;
+			break;
+		}
+	}
+	int t = e;
+	while (t > i && (s[t - 1] == ' ' || s[t - 1] == '\t' || s[t - 1] == '\r'))
+		t--;
+	int num = t > i, hex = t - i > 3 && s[i] == '#', w = 0;
+	for (int k = i; k < t; k++) {
+		num &= isdigit((unsigned char)s[k]) || strchr(".,-+:%", s[k]) != NULL;
+		hex &= k == i || isxdigit((unsigned char)s[k]);
+	}
+	num = num && (isdigit((unsigned char)s[i]) || (t - i > 1 && isdigit((unsigned char)s[i + 1])));
+	if (t - i > 2 && s[i] == '0' && (s[i + 1] == 'x' || s[i + 1] == 'X'))
+		num = (int)strspn(s + i + 2, "0123456789abcdefABCDEF") >= t - i - 2;
+	for (int c = 0; consts[c]; c++)
+		w |= (int)strlen(consts[c]) == t - i && !strncasecmp(s + i, consts[c], (size_t)(t - i));
+	if (num || hex || w)
+		emit(o, i, SY_NUMBER);
+	else
+		for (int k = i; k < t;) {
+			int a = k;
+			if (s[k] == '"' || (s[k] == '\'' && (k == i || !word_in((unsigned char)s[k - 1])))) {   /* (don't: no string) */
+				const char *q = memchr(s + k + 1, s[k], (size_t)(t - k - 1));
+				if (q) {
+					k = (int)(q - s) + 1;
+					emit(o, a, SY_STRING);
+					emit(o, k, SY_TEXT);
+					continue;
+				}
+			} else if ((s[k] == '$' || s[k] == '%') && k + 1 < t && (s[k + 1] == '{' || s[k + 1] == '(')) {
+				const char *q = memchr(s + k + 1, s[k + 1] == '{' ? '}' : ')', (size_t)(t - k - 1));
+				if (q) {
+					k = (int)(q - s) + 1;
+					k += s[a] == '%' && k < t && s[k] == 's';
+					emit(o, a, SY_VAR);
+					emit(o, k, SY_TEXT);
+					continue;
+				}
+			} else if (s[k] == '$' && k + 1 < t && word_start((unsigned char)s[k + 1])) {
+				for (k++; k < t && word_in((unsigned char)s[k]); k++)
+					;
+				emit(o, a, SY_VAR);
+				emit(o, k, SY_TEXT);
+				continue;
+			}
+			k++;
+		}
+	if (e < n) {
+		emit(o, t, SY_TEXT);
+		emit(o, e, SY_OFF);
+		return 0;
+	}
+	return t > i && s[t - 1] == '\\' && (t - 1 == i || s[t - 2] == ' ' || s[t - 2] == '\t');
+}
+
+/* INI files: [sections], settings and their values, the lines commented out (; or #) greyed. state: 1 a value going
+   on from the line before */
+static int lex_ini(const char *s, int n, int state, Out *o)
+{
+	int k = 0;
+	while (k < n && (s[k] == ' ' || s[k] == '\t'))
+		k++;
+	emit(o, 0, SY_TEXT);
+	if (k == n)
+		return 0;
+	if (s[k] == ';' || s[k] == '#') {
+		emit(o, 0, SY_OFF);
+		return state;   /* (one among a value's lines doesn't end it, as systemd has it) */
+	}
+	if (state)
+		return ini_value(s, n, k, o);
+	if (s[k] == '[') {
+		const char *e = memrchr(s + k, ']', (size_t)(n - k));
+		const char *c = e;   /* (a ] in a comment after it isn't its own) */
+		for (const char *p = s + k; c && p + 1 < c; p++)
+			if (*p == ']' && (p[1] == ' ' || p[1] == '\t')) {
+				c = p;
+				break;
+			}
+		if (c) {
+			int x = (int)(c - s) + 1;
+			emit(o, k, SY_HEADING);
+			emit(o, x, SY_TEXT);
+			while (x < n && (s[x] == ' ' || s[x] == '\t'))
+				x++;
+			if (x < n && (s[x] == ';' || s[x] == '#'))
+				emit(o, x, SY_OFF);
+			return 0;
+		}
+	}
+	/* name = value; name: value when there's no = */
+	const char *eq = memchr(s + k, '=', (size_t)(n - k));
+	if (!eq) {
+		eq = memchr(s + k, ':', (size_t)(n - k));
+		if (eq && eq + 1 < s + n && eq[1] != ' ' && eq[1] != '\t')
+			eq = NULL;
+	}
+	if (!eq)
+		return 0;
+	int q = (int)(eq - s), br = k;
+	while (br < q && s[br] != '[')
+		br++;
+	emit(o, k, SY_TYPE);
+	if (br > k && br < q)   /* (Name[pt_BR]: whose it is) */
+		emit(o, br, SY_VAR);
+	emit(o, q, SY_TEXT);
+	return ini_value(s, n, q + 1, o);
 }
 
 int syn_line(int lang, const char *s, int n, int state, SynRun *runs, int max, int *nruns)
@@ -672,36 +901,13 @@ int syn_line(int lang, const char *s, int n, int state, SynRun *runs, int max, i
 	case LANG_SHELL: end = lex_sh(s, n, state, &o); break;
 	case LANG_MAKE: end = lex_make(s, n, &o); break;
 	case LANG_MARKDOWN: end = lex_md(s, n, state, &o); break;
+	case LANG_INI: end = lex_ini(s, n, state, &o); break;
 	default: emit(&o, 0, SY_TEXT);
 	}
 	if (!o.n && max > 0)
 		runs[o.n++] = (SynRun){0, SY_TEXT};
 	*nruns = o.n;
 	return end;
-}
-
-/* the colours: Geany's and Scintilla's own, in Windows 2000's darker shades */
-void syn_style(int style, RGB *c, int *bold, int *italic)
-{
-	*bold = *italic = 0;
-	switch (style) {
-	case SY_KEYWORD: *c = (RGB){0, 0, 127}; *bold = 1; break;
-	case SY_TYPE: *c = (RGB){0, 0, 127}; break;
-	case SY_STRING: *c = (RGB){127, 0, 0}; break;
-	case SY_COMMENT: *c = (RGB){0, 127, 0}; *italic = 1; break;
-	case SY_PREPROC: *c = (RGB){127, 0, 127}; break;
-	case SY_NUMBER: *c = (RGB){127, 79, 0}; break;
-	case SY_VAR: *c = (RGB){0, 112, 112}; break;
-	case SY_TARGET: *c = (RGB){0, 0, 0}; *bold = 1; break;
-	case SY_HEADING: *c = (RGB){0, 0, 127}; *bold = 1; break;
-	case SY_STRONG: *c = (RGB){0, 0, 0}; *bold = 1; break;
-	case SY_EMPH: *c = (RGB){0, 0, 0}; *italic = 1; break;
-	case SY_CODE: *c = (RGB){127, 0, 127}; break;
-	case SY_LINK: *c = (RGB){0, 0, 192}; break;
-	case SY_URL: *c = (RGB){0, 112, 112}; break;
-	case SY_QUOTE: *c = (RGB){0, 127, 0}; *italic = 1; break;
-	default: *c = (RGB){0, 0, 0};
-	}
 }
 
 /* ---------- symbols ---------- */
@@ -831,7 +1037,7 @@ static void syms_c(const char *s, size_t n, int cpp, Sym **out, int *cnt, int *c
 }
 
 /* a line at a time: Python's def and class (indented ones under their class), shell functions, Makefile targets,
-   Markdown's headings */
+   Markdown's headings, INI files' sections */
 static void syms_lines(int lang, const char *s, size_t n, Sym **out, int *cnt, int *cap)
 {
 	int line = 0, in_block = 0, py_state = 0;
@@ -893,8 +1099,10 @@ static void syms_lines(int lang, const char *s, size_t n, Sym **out, int *cnt, i
 				}
 			}
 		} else if (lang == LANG_MARKDOWN) {
-			if (k < 4 && len - k >= 3 && (!strncmp(l + k, "```", 3) || !strncmp(l + k, "~~~", 3)))
-				in_block = !in_block;
+			char ch;
+			int info, fence = md_fence(l, len, &ch, &info);
+			if (fence)
+				in_block = md_block(in_block, ch, fence, info);
 			else if (!in_block && k < 4 && k < len && l[k] == '#') {
 				int h = k;
 				while (h < len && l[h] == '#')
@@ -910,6 +1118,17 @@ static void syms_lines(int lang, const char *s, size_t n, Sym **out, int *cnt, i
 						sym_add(out, cnt, cap, line, SYM_HEADING, h - k - 1, l + p, q - p);
 				}
 			}
+		} else if (lang == LANG_INI && k < len && l[k] == '[') {
+			SynRun r[8];   /* (its name: as it's coloured) */
+			int nr;
+			syn_line(LANG_INI, l, len, 0, r, 8, &nr);
+			for (int i = 0; i < nr; i++)
+				if (r[i].style == SY_HEADING) {
+					int q = (i + 1 < nr ? r[i + 1].at : len) - 1;
+					if (q > r[i].at + 1)
+						sym_add(out, cnt, cap, line, SYM_HEADING, 0, l + r[i].at + 1, q - r[i].at - 1);
+					break;
+				}
 		}
 		a = e + 1;
 	}
@@ -927,7 +1146,8 @@ int syn_symbols(int lang, const Text *t, Sym **out)
 		return 0;
 	if (lang == LANG_C || lang == LANG_CPP)
 		syms_c(s, len, lang == LANG_CPP, out, &n, &cap);
-	else if (lang == LANG_PYTHON || lang == LANG_SHELL || lang == LANG_MAKE || lang == LANG_MARKDOWN)
+	else if (lang == LANG_PYTHON || lang == LANG_SHELL || lang == LANG_MAKE || lang == LANG_MARKDOWN ||
+	         lang == LANG_INI)
 		syms_lines(lang, s, len, out, &n, &cap);
 	free(s);
 	return n;

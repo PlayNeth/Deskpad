@@ -17454,3 +17454,57 @@ msgstr "Масштаб (все экраны):"
 
 msgid "Hide keyboard navigation indicators until I use the Alt key"
 msgstr "Скрывать указатели вызова с клавиатуры до нажатия Alt"
+
+msgid "Color Scheme"
+msgstr "Цветовая схема"
+
+msgid "Dark"
+msgstr "Тёмная"
+
+msgid "Classic Blue"
+msgstr "Классическая синяя"
+
+msgid "Custom"
+msgstr "Своя"
+
+msgid "Current line"
+msgstr "Текущая строка"
+
+msgid "Selected text"
+msgstr "Выделенный текст"
+
+msgid "Selection"
+msgstr "Выделение"
+
+msgid "Margin"
+msgstr "Поле"
+
+msgid "Line numbers"
+msgstr "Номера строк"
+
+msgid "Keywords and headings"
+msgstr "Ключевые слова и заголовки"
+
+msgid "Types and settings"
+msgstr "Типы и параметры"
+
+msgid "Strings"
+msgstr "Строковые значения"
+
+msgid "Comments"
+msgstr "Комментарии"
+
+msgid "Preprocessor and code"
+msgstr "Препроцессор и код"
+
+msgid "Numbers"
+msgstr "Числа"
+
+msgid "Variables and addresses"
+msgstr "Переменные и адреса"
+
+msgid "Links"
+msgstr "Ссылки"
+
+msgid "Lines commented out (INI, Markdown)"
+msgstr "Закомментировано (INI, Markdown)"

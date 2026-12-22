@@ -17320,3 +17320,57 @@ msgstr "拡大率 (すべてのディスプレイ):"
 
 msgid "Hide keyboard navigation indicators until I use the Alt key"
 msgstr "Alt キーが押されるまでキーボード ナビゲーション インジケータを表示しない"
+
+msgid "Color Scheme"
+msgstr "配色"
+
+msgid "Dark"
+msgstr "ダーク"
+
+msgid "Classic Blue"
+msgstr "クラシック ブルー"
+
+msgid "Custom"
+msgstr "カスタム"
+
+msgid "Current line"
+msgstr "現在の行"
+
+msgid "Selected text"
+msgstr "選択した文字"
+
+msgid "Selection"
+msgstr "選択範囲"
+
+msgid "Margin"
+msgstr "余白"
+
+msgid "Line numbers"
+msgstr "行番号"
+
+msgid "Keywords and headings"
+msgstr "キーワードと見出し"
+
+msgid "Types and settings"
+msgstr "型と設定"
+
+msgid "Strings"
+msgstr "文字列"
+
+msgid "Comments"
+msgstr "コメント"
+
+msgid "Preprocessor and code"
+msgstr "プリプロセッサとコード"
+
+msgid "Numbers"
+msgstr "数値"
+
+msgid "Variables and addresses"
+msgstr "変数とアドレス"
+
+msgid "Links"
+msgstr "リンク"
+
+msgid "Lines commented out (INI, Markdown)"
+msgstr "コメント化した行 (INI、Markdown)"

@@ -213,7 +213,8 @@ Task Manager mostra i programmi e i processi in esecuzione e quanto del processo
 
 @ notepad-developer | La modalità sviluppatore di Blocco note | Blocco note; sviluppatore; programmazione; compila; build; esegui; codice; Markdown; modelli
 Visualizza > Modalità sviluppatore (CTRL+MAIUSC+D) trasforma Blocco note in un piccolo editor per la programmazione.
-- Numeri di riga, parole colorate per C, C++, Python, script di shell, Makefile e Markdown, e nuove righe rientrate come la precedente.
+- Numeri di riga, parole colorate per C, C++, Python, script di shell, Makefile, Markdown e file INI, e nuove righe rientrate come la precedente.
+- Formato > Combinazione colori cambia i colori del testo: Scuro, Blu classico, Seppia o i propri con Personalizza... Funziona anche senza la modalità sviluppatore.
 - I file della cartella a sinistra (clic con il pulsante destro per Nuovo, Rinomina ed Elimina) e le funzioni e i titoli del file in Simboli.
 - Compila (F8), Build (F9) ed Esegui (F5) usano i compilatori installati. Gli errori trovati vengono segnalati nel margine; F4 passa al successivo.
 - I comandi per ogni linguaggio si trovano in Compila > Impostazioni build. File > Nuovo da modello crea un file da un modello.

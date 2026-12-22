@@ -354,7 +354,7 @@ static const char *doc_cmd(Doc *d, int what)
 	static char buf[1024];
 	if (!d)
 		return "";
-	if (what == DEV_BUILD && *d->path && d->lang != LANG_MARKDOWN && d->lang != LANG_HTML) {
+	if (what == DEV_BUILD && *d->path && d->lang != LANG_MARKDOWN && d->lang != LANG_HTML && d->lang != LANG_INI) {
 		char dir[PATH_MAX];
 		dir_of(d->path, dir, sizeof dir);
 		if (d->lang == LANG_MAKE || (dc.use_make && (d->lang == LANG_C || d->lang == LANG_CPP) && has_makefile(dir)))
@@ -1564,7 +1564,8 @@ static void tree_expand(Tree *t, int at, const char *dir, int level)
 			n++;
 	}
 	closedir(d);
-	qsort(e, (size_t)n, sizeof *e, ent_cmp);
+	if (n)   /* (none: no list at all) */
+		qsort(e, (size_t)n, sizeof *e, ent_cmp);
 	for (int i = 0; i < n; i++) {
 		char p[PATH_MAX];
 		snprintf(p, sizeof p, "%s/%s", strcmp(dir, "/") ? dir : "", e[i].name);

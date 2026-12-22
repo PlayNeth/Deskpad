@@ -30,6 +30,7 @@ static const char *const defaults[NLANG][3] = {
     [LANG_MARKDOWN] = {"", "pandoc -s \"%f\" -o \"%e.html\"", "xdg-open \"%e.html\""},
     [LANG_HTML] = {"", "", "xdg-open \"%f\""},
     [LANG_RUST] = {"rustc --emit=metadata \"%f\"", "rustc -O \"%f\"", "\"./%e\""},
+    [LANG_INI] = {"", "", ""},
     [LANG_GO] = {"go vet \"%f\"", "go build \"%f\"", "go run \"%f\""},
 };
 static const char *const which_keys[3] = {"compile", "build", "run"};
@@ -389,7 +390,9 @@ static void tp_name_default(void)
 static void draw_preview(Widget *w, Surface *s)
 {
 	Pixmap pm = s->pm;
-	fill(pm, w->x, w->y, w->w, w->h, C_WINDOW);
+	RGB tc[NTC];
+	theme_get(theme_current(), tc);
+	fill(pm, w->x, w->y, w->w, w->h, tc[TC_BACK]);
 	bevel(pm, w->x, w->y, w->w, w->h, BEVEL_SUNKEN);
 	int i = tp_list ? tp_list->value : -1;
 	if (i < 0 || i >= ntmpls)
@@ -415,7 +418,7 @@ static void draw_preview(Widget *w, Surface *s)
 			int a = runs[k].at, b = k + 1 < nr ? runs[k + 1].at : len;
 			RGB c;
 			int bold, italic;
-			syn_style(runs[k].style, &c, &bold, &italic);
+			syn_style(tc, runs[k].style, &c, &bold, &italic);
 			for (int p = a; p < b; p++) {   /* (a tab: to the next stop; the rest as it is, a run at a time) */
 				if (line[p] == '\t') {
 					x = w->x + 6 + ((x - w->x - 6) / tabw + 1) * tabw;

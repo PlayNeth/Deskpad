@@ -213,7 +213,8 @@ O Gerenciador de Tarefas mostra os programas e processos em execução e quanto 
 
 @ notepad-developer | O modo desenvolvedor do Bloco de Notas | Bloco de Notas; desenvolvedor; programação; compilar; construir; executar; código; Markdown; modelos
 Exibir > Modo desenvolvedor (Ctrl+Shift+D) transforma o Bloco de Notas num pequeno editor de programas.
-- Números de linha, as palavras coloridas para C, C++, Python, scripts de shell, Makefiles e Markdown, e as linhas novas recuadas como a anterior.
+- Números de linha, as palavras coloridas para C, C++, Python, scripts de shell, Makefiles, Markdown e arquivos INI, e as linhas novas recuadas como a anterior.
+- Formatar > Esquema de cores muda as cores do texto: Escuro, Azul clássico, Sépia ou as suas, em Personalizar... Também funciona sem o modo desenvolvedor.
 - Os arquivos da pasta à esquerda (clique com o botão direito para Novo, Renomear e Excluir) e as funções e títulos do arquivo em Símbolos.
 - Compilar (F8), Construir (F9) e Executar (F5) usam os compiladores instalados. Os erros encontrados são marcados na margem; F4 vai para o próximo.
 - Os comandos de cada linguagem ficam em Compilar > Configurar compilação. Arquivo > Novo a partir de modelo começa um arquivo de um modelo.

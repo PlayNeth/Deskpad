@@ -213,7 +213,8 @@ Menedżer zadań pokazuje uruchomione programy i procesy oraz stopień wykorzyst
 
 @ notepad-developer | Tryb programisty Notatnika | Notatnik; programista; programowanie; kompiluj; buduj; uruchom; kod; Markdown; szablony
 Polecenie Widok > Tryb programisty (Ctrl+Shift+D) zmienia Notatnik w mały edytor programisty.
-- Numery wierszy, kolorowanie składni C, C++, Python, skryptów powłoki, plików Makefile i Markdown oraz wcięcia nowych wierszy takie jak w poprzednim.
+- Numery wierszy, kolorowanie składni C, C++, Python, skryptów powłoki, plików Makefile, Markdown i INI oraz wcięcia nowych wierszy takie jak w poprzednim.
+- Format > Schemat kolorów zmienia kolory tekstu: Ciemny, Klasyczny niebieski, Sepia lub własny (Dostosuj...). Działa też bez trybu programisty.
 - Pliki folderu po lewej (kliknij prawym przyciskiem myszy, aby użyć poleceń Nowy, Zmień nazwę i Usuń) oraz funkcje i nagłówki pliku w obszarze Symbole.
 - Kompiluj (F8), Buduj (F9) i Uruchom (F5) używają zainstalowanych kompilatorów. Znalezione błędy są oznaczane na marginesie; F4 przechodzi do następnego.
 - Polecenia dla każdego języka znajdują się w menu Kompiluj > Ustawienia budowania. Plik > Nowy z szablonu tworzy plik na podstawie szablonu.

@@ -717,6 +717,7 @@ static void win_close(UiWindow *uw);
 static void win_destroy(Win *w)
 {
 	dialogs_forget(w->view);
+	colors_forget(w->uw);
 	dev_free(w->dev);   /* (its program stopped, its dialogs closed) */
 	w->dev = NULL;
 	file_browse_close(w->uw);
@@ -814,7 +815,7 @@ enum {
 	M_WRAP, M_FONT, M_EOL, M_ENC = M_EOL + 3,
 	M_ZOOM_IN = M_ENC + NENC, M_ZOOM_OUT, M_ZOOM_RESET, M_STATUS, M_RESTORE, M_ABOUT,
 	M_REOPEN, M_DEV = M_REOPEN + NENC, M_TEMPLATE, M_OPEN_FOLDER, M_SIDE, M_PANE, M_COMPILE, M_BUILD, M_RUN, M_STOP,
-	M_NEXT_ERR, M_PREV_ERR, M_BUILD_SETTINGS, M_LANG,
+	M_NEXT_ERR, M_PREV_ERR, M_BUILD_SETTINGS, M_COLORS, M_THEME, M_LANG = M_THEME + NTHEME,
 };
 
 
@@ -994,6 +995,13 @@ static void command(Win *w, int id)
 	}
 }
 
+static void colors_changed(void)
+{
+	for (Win *w = wins; w; w = w->next)
+		view_redraw(w->view);
+	save_settings();
+}
+
 static void font_picked(const char *family, int bold, int italic, int size)
 {
 	snprintf(cfg.family, sizeof cfg.family, "%s", family);
@@ -1009,6 +1017,15 @@ static void menu_chosen(UiWindow *uw, int id)
 		return;
 	if (id == M_FONT) {
 		font_dialog(uw, cfg.family, cfg.bold, cfg.italic, cfg.size, font_picked);
+		return;
+	}
+	if (id == M_COLORS) {
+		colors_dialog(uw, colors_changed);
+		return;
+	}
+	if (id >= M_THEME && id < M_THEME + NTHEME) {
+		theme_set(id - M_THEME);
+		colors_changed();
 		return;
 	}
 	command(w, id);
@@ -1068,7 +1085,7 @@ static void menubar_clicked(Widget *wd)
 		break;
 	}
 	case 2: {
-		static UiMenuItem eol[3], enc[NENC], reo[NENC], lang[NLANG];
+		static UiMenuItem eol[3], enc[NENC], reo[NENC], lang[NLANG], col[NTHEME + 2];
 		for (int i = 0; i < 3; i++)
 			eol[i] = (UiMenuItem){.label = eol_name(i), .id = M_EOL + i, .radio = 1, .checked = d->eol == i};
 		for (int i = 0; i < NENC; i++) {
@@ -1077,16 +1094,23 @@ static void menubar_clicked(Widget *wd)
 		}
 		for (int i = 0; i < NLANG; i++)
 			lang[i] = (UiMenuItem){.label = lang_name(i), .id = M_LANG + i, .radio = 1, .checked = d->lang == i};
+		int nc = 0;
+		for (int i = 0; i < NTHEME; i++)
+			if (theme_has(i))
+				col[nc++] = (UiMenuItem){.label = theme_name(i), .id = M_THEME + i, .radio = 1, .checked = theme_current() == i};
+		col[nc++] = (UiMenuItem){.separator = 1};
+		col[nc++] = (UiMenuItem){.label = _("Customize..."), .id = M_COLORS};
 		UiMenuItem m[] = {
 			{.label = _("Word Wrap"), .id = M_WRAP, .checked = cfg.wrap},
 			{.label = _("Font..."), .id = M_FONT},
+			{.label = _("Color Scheme"), .sub = col, .nsub = nc},
 			{.separator = 1},
 			{.label = _("Line Endings"), .sub = eol, .nsub = 3},
 			{.label = _("Encoding"), .sub = enc, .nsub = NENC},
 			{.label = _("Reopen with Encoding"), .sub = reo, .nsub = NENC, .disabled = !*d->path},
 			{.label = _("Programming Language"), .sub = lang, .nsub = NLANG},
 		};
-		ui_menubar_open(wd, m, dev ? 7 : 6, menu_chosen);
+		ui_menubar_open(wd, m, dev ? 8 : 7, menu_chosen);
 		break;
 	}
 	case 3: {
@@ -1222,6 +1246,7 @@ static void load_settings(void)
 		cfg.size = 11;
 	if (cfg.zoom < 10 || cfg.zoom > 500)
 		cfg.zoom = 100;
+	theme_load(c);
 	config_free(c);
 }
 
@@ -1238,6 +1263,7 @@ static void save_settings(void)
 	config_set_bool(c, "notepad", "word_wrap", cfg.wrap);
 	config_set_bool(c, "notepad", "status_bar", cfg.status);
 	config_set_bool(c, "notepad", "reopen_tabs", cfg.restore);
+	theme_save(c);
 	config_save(c, path);
 	config_free(c);
 }

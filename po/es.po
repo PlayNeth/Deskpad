@@ -17387,3 +17387,57 @@ msgstr "Escala (todas las pantallas):"
 
 msgid "Hide keyboard navigation indicators until I use the Alt key"
 msgstr "Ocultar los indicadores de navegación del teclado hasta que use la tecla Alt"
+
+msgid "Color Scheme"
+msgstr "Combinación de colores"
+
+msgid "Dark"
+msgstr "Oscuro"
+
+msgid "Classic Blue"
+msgstr "Azul clásico"
+
+msgid "Custom"
+msgstr "Personalizado"
+
+msgid "Current line"
+msgstr "Línea actual"
+
+msgid "Selected text"
+msgstr "Texto seleccionado"
+
+msgid "Selection"
+msgstr "Selección"
+
+msgid "Margin"
+msgstr "Margen"
+
+msgid "Line numbers"
+msgstr "Números de línea"
+
+msgid "Keywords and headings"
+msgstr "Palabras clave y títulos"
+
+msgid "Types and settings"
+msgstr "Tipos y opciones"
+
+msgid "Strings"
+msgstr "Cadenas"
+
+msgid "Comments"
+msgstr "Comentarios"
+
+msgid "Preprocessor and code"
+msgstr "Preprocesador y código"
+
+msgid "Numbers"
+msgstr "Números"
+
+msgid "Variables and addresses"
+msgstr "Variables y direcciones"
+
+msgid "Links"
+msgstr "Vínculos"
+
+msgid "Lines commented out (INI, Markdown)"
+msgstr "Líneas comentadas (INI, Markdown)"

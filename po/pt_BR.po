@@ -15070,3 +15070,57 @@ msgstr "Escala (todos os vídeos):"
 
 msgid "Hide keyboard navigation indicators until I use the Alt key"
 msgstr "Ocultar indicadores de navegação do teclado até que eu use a tecla Alt"
+
+msgid "Color Scheme"
+msgstr "Esquema de cores"
+
+msgid "Dark"
+msgstr "Escuro"
+
+msgid "Classic Blue"
+msgstr "Azul clássico"
+
+msgid "Custom"
+msgstr "Personalizado"
+
+msgid "Current line"
+msgstr "Linha atual"
+
+msgid "Selected text"
+msgstr "Texto selecionado"
+
+msgid "Selection"
+msgstr "Seleção"
+
+msgid "Margin"
+msgstr "Margem"
+
+msgid "Line numbers"
+msgstr "Números de linha"
+
+msgid "Keywords and headings"
+msgstr "Palavras-chave e títulos"
+
+msgid "Types and settings"
+msgstr "Tipos e configurações"
+
+msgid "Strings"
+msgstr "Cadeias de texto"
+
+msgid "Comments"
+msgstr "Comentários"
+
+msgid "Preprocessor and code"
+msgstr "Pré-processador e código"
+
+msgid "Numbers"
+msgstr "Números"
+
+msgid "Variables and addresses"
+msgstr "Variáveis e endereços"
+
+msgid "Links"
+msgstr "Links"
+
+msgid "Lines commented out (INI, Markdown)"
+msgstr "Linhas comentadas (INI, Markdown)"

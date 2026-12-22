@@ -17387,3 +17387,57 @@ msgstr "Ridimensionamento (tutti gli schermi):"
 
 msgid "Hide keyboard navigation indicators until I use the Alt key"
 msgstr "Nascondi gli indicatori di spostamento da tastiera fino alla pressione del tasto ALT"
+
+msgid "Color Scheme"
+msgstr "Combinazione colori"
+
+msgid "Dark"
+msgstr "Scuro"
+
+msgid "Classic Blue"
+msgstr "Blu classico"
+
+msgid "Custom"
+msgstr "Personalizzato"
+
+msgid "Current line"
+msgstr "Riga corrente"
+
+msgid "Selected text"
+msgstr "Testo selezionato"
+
+msgid "Selection"
+msgstr "Selezione"
+
+msgid "Margin"
+msgstr "Margine"
+
+msgid "Line numbers"
+msgstr "Numeri di riga"
+
+msgid "Keywords and headings"
+msgstr "Parole chiave e titoli"
+
+msgid "Types and settings"
+msgstr "Tipi e impostazioni"
+
+msgid "Strings"
+msgstr "Stringhe"
+
+msgid "Comments"
+msgstr "Commenti"
+
+msgid "Preprocessor and code"
+msgstr "Preprocessore e codice"
+
+msgid "Numbers"
+msgstr "Numeri"
+
+msgid "Variables and addresses"
+msgstr "Variabili e indirizzi"
+
+msgid "Links"
+msgstr "Collegamenti"
+
+msgid "Lines commented out (INI, Markdown)"
+msgstr "Righe commentate (INI, Markdown)"

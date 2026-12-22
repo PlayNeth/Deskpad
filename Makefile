@@ -71,7 +71,7 @@ ARCHIVE_OBJ = $(ARCHIVE:.c=.o)
 CALC_OBJ = $(CALC:.c=.o)
 
 NOTEPAD = apps/notepad/main.c apps/notepad/text.c apps/notepad/view.c apps/notepad/file.c apps/notepad/dialogs.c \
-          apps/notepad/syntax.c apps/notepad/dev.c apps/notepad/devdlg.c
+          apps/notepad/syntax.c apps/notepad/dev.c apps/notepad/devdlg.c apps/notepad/colors.c apps/notepad/colordlg.c
 NOTEPAD_OBJ = $(NOTEPAD:.c=.o)
 
 PAINT = apps/paint/main.c apps/paint/canvas.c apps/paint/adv.c apps/paint/advview.c apps/paint/advdoc.c \
@@ -120,7 +120,7 @@ LIBS_services = $(BUS_LIBS)
 EXTRA_events = common/job.o
 EXTRA_sysinfo = common/hwinfo.o common/spd.o
 common/spd.o apps/sysinfo/main.o: common/spd.h
-EXTRA_notes = apps/notepad/view.o apps/notepad/text.o apps/notepad/syntax.o
+EXTRA_notes = apps/notepad/view.o apps/notepad/text.o apps/notepad/syntax.o apps/notepad/colors.o
 LIBS_clock = $(BUS_LIBS)
 LIBS_screenrec = $(BUS_LIBS)
 LIBS_cmd = -lutil

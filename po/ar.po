@@ -17655,3 +17655,57 @@ msgstr "تغيير الحجم (كل الشاشات):"
 
 msgid "Hide keyboard navigation indicators until I use the Alt key"
 msgstr "إخفاء مؤشرات التنقل بلوحة المفاتيح حتى استخدام المفتاح Alt"
+
+msgid "Color Scheme"
+msgstr "نظام الألوان"
+
+msgid "Dark"
+msgstr "داكن"
+
+msgid "Classic Blue"
+msgstr "أزرق كلاسيكي"
+
+msgid "Custom"
+msgstr "مخصص"
+
+msgid "Current line"
+msgstr "السطر الحالي"
+
+msgid "Selected text"
+msgstr "النص المحدد"
+
+msgid "Selection"
+msgstr "التحديد"
+
+msgid "Margin"
+msgstr "الهامش"
+
+msgid "Line numbers"
+msgstr "أرقام الأسطر"
+
+msgid "Keywords and headings"
+msgstr "الكلمات الأساسية والعناوين"
+
+msgid "Types and settings"
+msgstr "الأنواع والإعدادات"
+
+msgid "Strings"
+msgstr "السلاسل النصية"
+
+msgid "Comments"
+msgstr "التعليقات"
+
+msgid "Preprocessor and code"
+msgstr "المعالج الأولي والتعليمات البرمجية"
+
+msgid "Numbers"
+msgstr "الأرقام"
+
+msgid "Variables and addresses"
+msgstr "المتغيرات والعناوين"
+
+msgid "Links"
+msgstr "الارتباطات"
+
+msgid "Lines commented out (INI, Markdown)"
+msgstr "الأسطر المعلقة (INI، Markdown)"

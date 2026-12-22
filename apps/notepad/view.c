@@ -497,8 +497,10 @@ static size_t col_pos(View *v, int line, int col)
 	return p;
 }
 
-static RGB mark_colour(int kind)
+static RGB mark_colour(int kind, int dark)
 {
+	if (dark)
+		return kind == MARK_ERROR ? (RGB){255, 96, 96} : kind == MARK_WARNING ? (RGB){240, 180, 32} : (RGB){96, 176, 255};
 	return kind == MARK_ERROR ? (RGB){208, 0, 0} : kind == MARK_WARNING ? (RGB){224, 160, 0} : (RGB){0, 96, 192};
 }
 
@@ -524,7 +526,12 @@ static void draw(Widget *w, Surface *s)
 	View *v = w->data;
 	Doc *d = v->doc;
 	Pixmap pm = s->pm;
-	fill(pm, w->x, w->y, w->w, w->h, v->flat ? v->paper : C_WINDOW);
+	RGB colours[NTC];   /* (the scheme's; a sticky note's, the desktop's on its own paper) */
+	theme_get(v->flat ? THEME_DEFAULT : theme_current(), colours);
+	const RGB *tc = colours;
+	RGB away = v->flat ? C_FACE : theme_select_away(tc);
+	int dark = theme_dark(tc);
+	fill(pm, w->x, w->y, w->w, w->h, v->flat ? v->paper : tc[TC_BACK]);
 	if (!v->flat)
 		bevel(pm, w->x, w->y, w->w, w->h, BEVEL_SUNKEN);
 	if (!d || !v->f)
@@ -538,8 +545,8 @@ static void draw(Widget *w, Surface *s)
 	int asc = font_ascent(v->f), col = coloured(v);
 	int caret_line = text_line_of(t, d->caret);
 	if (v->gw) {   /* the numbers' margin: not scrolled sideways */
-		fill(pm, ix, iy, v->gw - 1, ih, (RGB){236, 236, 236});
-		fill(pm, ix + v->gw - 1, iy, 1, ih, (RGB){192, 192, 192});
+		fill(pm, ix, iy, v->gw - 1, ih, tc[TC_MARGIN]);
+		fill(pm, ix + v->gw - 1, iy, 1, ih, theme_edge(tc));
 	}
 	draw_clip(s, ix + v->gw, iy, iw - v->gw, ih);
 	for (int r = 0; r < vis; r++) {
@@ -551,7 +558,7 @@ static void draw(Widget *w, Surface *s)
 		row_span(v, line, sub, &a, &b);
 		int x0 = ix + LEFT(v) - d->hscroll, y = iy + r * v->lh;
 		if (v->dev && line == caret_line)   /* (the caret's line, lit) */
-			fill(pm, ix + v->gw, y, iw - v->gw, v->lh, (RGB){255, 251, 224});
+			fill(pm, ix + v->gw, y, iw - v->gw, v->lh, tc[TC_CURLINE]);
 		/* the selection's part of this row: drawn behind */
 		size_t sa = s0 > a ? s0 : a, sb = s1 < b ? s1 : b;
 		int row_end_selected = s0 <= b && s1 > b;   /* (its line break selected: a little more) */
@@ -559,7 +566,7 @@ static void draw(Widget *w, Surface *s)
 			int xa = x_in_row(v, a, sa < sb ? sa : b), xb = x_in_row(v, a, sa < sb ? sb : b);
 			if (row_end_selected && b == text_line_end(t, line))
 				xb += char_w(v, ' ') / 2 + 2;
-			fill(pm, x0 + xa, y, xb - xa, v->lh, focused ? C_SELECT : C_FACE);
+			fill(pm, x0 + xa, y, xb - xa, v->lh, focused ? tc[TC_SELECT] : away);
 		}
 		/* the text: before, in, after the selection, each run of a style in its colour */
 		int ty = y + asc;
@@ -579,18 +586,18 @@ static void draw(Widget *w, Surface *s)
 					q = sb;
 				RGB c;
 				int bold, italic;
-				syn_style(runs[k].style, &c, &bold, &italic);
+				syn_style(tc, runs[k].style, &c, &bold, &italic);
 				if (in_sel && focused)
-					c = C_SELTEXT;
+					c = tc[TC_SELTEXT];
 				x = draw_run(v, s, style_font(v, bold, italic), p, q, x0, x, ty, c, v0, v1);
 				p = q;
 			}
 		} else if (sa < sb) {
-			draw_run(v, s, v->f, a, sa, x0, 0, ty, C_TEXT, v0, v1);
-			draw_run(v, s, v->f, sa, sb, x0, x_in_row(v, a, sa), ty, focused ? C_SELTEXT : C_TEXT, v0, v1);
-			draw_run(v, s, v->f, sb, b, x0, x_in_row(v, a, sb), ty, C_TEXT, v0, v1);
+			draw_run(v, s, v->f, a, sa, x0, 0, ty, tc[TC_TEXT], v0, v1);
+			draw_run(v, s, v->f, sa, sb, x0, x_in_row(v, a, sa), ty, focused ? tc[TC_SELTEXT] : tc[TC_TEXT], v0, v1);
+			draw_run(v, s, v->f, sb, b, x0, x_in_row(v, a, sb), ty, tc[TC_TEXT], v0, v1);
 		} else
-			draw_run(v, s, v->f, a, b, x0, 0, ty, C_TEXT, v0, v1);
+			draw_run(v, s, v->f, a, b, x0, 0, ty, tc[TC_TEXT], v0, v1);
 		/* the compiler's marks: a wavy line under the word it pointed at */
 		for (int m = 0; v->dev && m < d->nmarks; m++) {
 			if (d->marks[m].line != line || d->marks[m].col <= 0 || d->marks[m].kind == MARK_NOTE)
@@ -613,7 +620,7 @@ static void draw(Widget *w, Surface *s)
 			if (mb > b)
 				mb = b;
 			int xa = x_in_row(v, a, ma), xb = x_in_row(v, a, mb);
-			wavy(pm, x0 + xa, x0 + (xb > xa ? xb : xa + char_w(v, ' ')), y + v->lh - 2, mark_colour(d->marks[m].kind));
+			wavy(pm, x0 + xa, x0 + (xb > xa ? xb : xa + char_w(v, ' ')), y + v->lh - 2, mark_colour(d->marks[m].kind, dark));
 		}
 		if (!v->wrap) {   /* (the widest line seen: the sideways bar's range) */
 			int lw = x_in_row(v, a, b);
@@ -624,7 +631,7 @@ static void draw(Widget *w, Surface *s)
 	if (focused && v->caret_on && s0 == s1) {
 		int cx, crow = pos_row(v, d->caret, &cx);
 		if (crow >= d->top && crow < d->top + vis)
-			fill(pm, ix + LEFT(v) - d->hscroll + cx, iy + (crow - d->top) * v->lh, 1, v->lh, C_TEXT);
+			fill(pm, ix + LEFT(v) - d->hscroll + cx, iy + (crow - d->top) * v->lh, 1, v->lh, tc[TC_TEXT]);
 	}
 	draw_unclip(s);
 	if (v->gw) {   /* the numbers, and the marks beside them */
@@ -640,13 +647,13 @@ static void draw(Widget *w, Surface *s)
 			int y = iy + r * v->lh;
 			char num[16];
 			int n = snprintf(num, sizeof num, "%d", line + 1), nw = font_width(f, num, n);
-			font_draw(f, s, ix + v->gw - 7 - nw, y + asc, line == caret_line ? C_TEXT : C_GRAYTEXT, num, n);
+			font_draw(f, s, ix + v->gw - 7 - nw, y + asc, line == caret_line ? tc[TC_TEXT] : tc[TC_LINENO], num, n);
 			int worst = -1;
 			for (int m = 0; m < d->nmarks; m++)
 				if (d->marks[m].line == line && (worst < 0 || d->marks[m].kind < worst))
 					worst = d->marks[m].kind;
 			if (worst >= 0)
-				mark_dot(pm, ix + 3, y + (v->lh - 7) / 2, mark_colour(worst));
+				mark_dot(pm, ix + 3, y + (v->lh - 7) / 2, mark_colour(worst, dark));
 		}
 		draw_unclip(s);
 	}
@@ -897,7 +904,7 @@ static void newline_indented(View *v)
 		k--;
 	char last = k > ls ? text_at(t, k - 1) : 0;
 	int lang = d->lang;
-	if ((last == '{' && lang != LANG_PYTHON && lang != LANG_MARKDOWN && lang != LANG_TEXT) || (last == ':' && lang == LANG_PYTHON)) {
+	if ((last == '{' && lang != LANG_PYTHON && lang != LANG_MARKDOWN && lang != LANG_INI && lang != LANG_TEXT) || (last == ':' && lang == LANG_PYTHON)) {
 		if ((spaces && !tabs) || (lang == LANG_PYTHON && !tabs)) {   /* (Python's four spaces, as PEP 8 has them) */
 			memcpy(buf + n, "    ", 4);
 			n += 4;

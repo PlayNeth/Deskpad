@@ -17387,3 +17387,57 @@ msgstr "Skalierung (alle Anzeigen):"
 
 msgid "Hide keyboard navigation indicators until I use the Alt key"
 msgstr "Unterstrichene Buchstaben für Tastaturnavigation ausblenden (mit Alt-Taste einblenden)"
+
+msgid "Color Scheme"
+msgstr "Farbschema"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Classic Blue"
+msgstr "Klassisches Blau"
+
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+msgid "Current line"
+msgstr "Aktuelle Zeile"
+
+msgid "Selected text"
+msgstr "Markierter Text"
+
+msgid "Selection"
+msgstr "Markierung"
+
+msgid "Margin"
+msgstr "Rand"
+
+msgid "Line numbers"
+msgstr "Zeilennummern"
+
+msgid "Keywords and headings"
+msgstr "Schlüsselwörter und Überschriften"
+
+msgid "Types and settings"
+msgstr "Typen und Einstellungen"
+
+msgid "Strings"
+msgstr "Zeichenfolgen"
+
+msgid "Comments"
+msgstr "Kommentare"
+
+msgid "Preprocessor and code"
+msgstr "Präprozessor und Code"
+
+msgid "Numbers"
+msgstr "Zahlen"
+
+msgid "Variables and addresses"
+msgstr "Variablen und Adressen"
+
+msgid "Links"
+msgstr "Links"
+
+msgid "Lines commented out (INI, Markdown)"
+msgstr "Auskommentiert (INI, Markdown)"

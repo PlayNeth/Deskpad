@@ -213,7 +213,8 @@ Le Gestionnaire des tâches affiche les programmes et processus en cours d'exéc
 
 @ notepad-developer | Mode développeur du Bloc-notes | Bloc-notes; développeur; programmation; compiler; générer; exécuter; code; Markdown; modèles
 Affichage > Mode développeur (Ctrl+Maj+D) transforme le Bloc-notes en petit éditeur de programmation.
-- Numéros de ligne, coloration des mots pour C, C++, Python, scripts shell, Makefiles et Markdown, et nouvelles lignes indentées comme la précédente.
+- Numéros de ligne, coloration des mots pour C, C++, Python, scripts shell, Makefiles, Markdown et fichiers INI, et nouvelles lignes indentées comme la précédente.
+- Format > Jeu de couleurs change les couleurs du texte : Sombre, Bleu classique, Sépia ou les vôtres avec Personnaliser... Cela fonctionne aussi sans le mode développeur.
 - Les fichiers du dossier à gauche (clic droit pour Nouveau, Renommer et Supprimer) et les fonctions et titres du fichier sous Symboles.
 - Compiler (F8), Générer (F9) et Exécuter (F5) utilisent les compilateurs installés. Les erreurs trouvées sont signalées dans la marge ; F4 passe à la suivante.
 - Les commandes de chaque langage se trouvent dans Compiler > Paramètres de génération. Fichier > Nouveau à partir d'un modèle crée un fichier à partir d'un modèle.

@@ -17320,3 +17320,57 @@ msgstr "缩放（所有显示器）："
 
 msgid "Hide keyboard navigation indicators until I use the Alt key"
 msgstr "直到按 Alt 键后才显示键盘导航指示器"
+
+msgid "Color Scheme"
+msgstr "配色方案"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Classic Blue"
+msgstr "经典蓝"
+
+msgid "Custom"
+msgstr "自定义"
+
+msgid "Current line"
+msgstr "当前行"
+
+msgid "Selected text"
+msgstr "选定的文字"
+
+msgid "Selection"
+msgstr "选定区域"
+
+msgid "Margin"
+msgstr "边距"
+
+msgid "Line numbers"
+msgstr "行号"
+
+msgid "Keywords and headings"
+msgstr "关键字和标题"
+
+msgid "Types and settings"
+msgstr "类型和设置"
+
+msgid "Strings"
+msgstr "字符串"
+
+msgid "Comments"
+msgstr "注释"
+
+msgid "Preprocessor and code"
+msgstr "预处理器和代码"
+
+msgid "Numbers"
+msgstr "数字"
+
+msgid "Variables and addresses"
+msgstr "变量和地址"
+
+msgid "Links"
+msgstr "链接"
+
+msgid "Lines commented out (INI, Markdown)"
+msgstr "已注释掉的行 (INI、Markdown)"
