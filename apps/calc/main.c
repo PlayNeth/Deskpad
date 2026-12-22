@@ -38,7 +38,8 @@ typedef struct {
 typedef struct {
 	const Spec *spec;
 	Widget *w;
-	int flash;             /* (shown pressed for a moment: its key was typed) */
+	int flash;             /* (shown pressed: its key was typed, and may be held still) */
+	unsigned code;         /* (that key) */
 } Button;
 
 static Calc calc;
@@ -47,6 +48,7 @@ static Widget *menubar, *display, *mem_box, *paren_box, *backdrop[2], *stat_list
 static Widget *base_radio[4], *angle_radio[3], *word_radio[4], *inv_check, *hyp_check;
 static Button buttons[2][64];
 static int nbuttons[2], sci;
+static unsigned typed;      /* (the key pressed last, as the keyboard numbers it) */
 
 /* ---------- the two views ---------- */
 
@@ -290,10 +292,17 @@ static void press(int key)
 	refresh();
 }
 
-/* the button that key has, shown pressed for a moment (as Windows did) */
+/* the button that key has, shown pressed while it's held, and for a moment at least. (The keyboard's asked, not its
+   release waited for: that goes elsewhere when a menu's opened or the window's left meanwhile) */
 static void unflash(void *arg)
 {
 	Button *b = arg;
+	char down[32];
+	XQueryKeymap(ui_display(), down);
+	if (b->code && b->code < 256 && down[b->code / 8] >> (b->code % 8) & 1) {
+		ui_timer(30, unflash, b);
+		return;
+	}
 	b->flash = 0;
 	ui_damage(b->w);
 }
@@ -304,7 +313,7 @@ static void flash(int key)
 		Button *b = &buttons[sci][i];
 		if (b->spec->key == key && !b->w->disabled) {
 			ui_timer_cancel(unflash, b);
-			b->flash = 1;
+			b->flash = 1, b->code = typed;
 			ui_damage(b->w);
 			ui_timer(100, unflash, b);
 			return;
@@ -741,6 +750,8 @@ static void closed(UiWindow *uw)
 
 static int hook(XEvent *e)
 {
+	if (e->type == KeyPress)
+		typed = e->xkey.keycode;
 	return clip_event(e);
 }
 
