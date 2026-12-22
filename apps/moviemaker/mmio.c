@@ -57,6 +57,7 @@ struct MmMedia {
 	int v_first_known;
 	struct SwsContext *sws;
 	int sws_cs, sws_full;
+	int sws_for[5];   /* (what it converts: from which size and format, to which size) */
 	uint32_t *tmp;          /* (a converted frame before it's turned, or when its rows need padding) */
 	size_t tmp_size;
 	uint32_t *still_px;     /* (a still's last conversion, and its size) */
@@ -539,23 +540,25 @@ static int convert_into(MmMedia *m, const AVFrame *f, int w, int h, uint32_t *px
 	if (!desc)
 		return -1;
 	int rgb = desc->flags & (AV_PIX_FMT_FLAG_RGB | AV_PIX_FMT_FLAG_PAL) || desc->nb_components < 3;
-	struct SwsContext *old = m->sws;
+	/* (a converter made again can sit where the last one did: told by what it's for, not by its address) */
+	int want[5] = {f->width, f->height, f->format, cw, ch}, made = !m->sws || memcmp(want, m->sws_for, sizeof want) != 0;
 	m->sws = sws_getCachedContext(m->sws, f->width, f->height, f->format, cw, ch, AV_PIX_FMT_BGRA,
 	                              cw == f->width && ch == f->height ? SWS_BILINEAR : SWS_BICUBIC, NULL, NULL, NULL);
 	if (!m->sws)
 		return -1;
+	memcpy(m->sws_for, want, sizeof want);
 	if (!rgb) {   /* (the frame's own colours: BT.709 for HD, BT.601 otherwise; limited or full range) */
 		int cs = f->colorspace == AVCOL_SPC_BT709 ? SWS_CS_ITU709
 		         : f->colorspace == AVCOL_SPC_BT2020_NCL || f->colorspace == AVCOL_SPC_BT2020_CL ? SWS_CS_BT2020
 		         : f->colorspace == AVCOL_SPC_UNSPECIFIED && f->height >= 720 ? SWS_CS_ITU709 : SWS_CS_ITU601;
 		int full = f->color_range == AVCOL_RANGE_JPEG || f->format == AV_PIX_FMT_YUVJ420P ||
 		           f->format == AV_PIX_FMT_YUVJ422P || f->format == AV_PIX_FMT_YUVJ444P;
-		if (m->sws != old || cs != m->sws_cs || full != m->sws_full) {
+		if (made || cs != m->sws_cs || full != m->sws_full) {
 			sws_setColorspaceDetails(m->sws, sws_getCoefficients(cs), full, sws_getCoefficients(SWS_CS_DEFAULT), 1, 0,
 			                         1 << 16, 1 << 16);
 			m->sws_cs = cs, m->sws_full = full;
 		}
-	} else if (m->sws != old)
+	} else if (made)
 		m->sws_cs = -1;
 	/* (straight into the frame when it needn't be turned and its rows line up as swscale likes; else by way of tmp,
 	   rows padded to 16 bytes) */
