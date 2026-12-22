@@ -2758,10 +2758,6 @@ msgstr "batteria standby sospensione ibernazione coperchio spegnimento schermo e
 msgid "print queue CUPS scanner"
 msgstr "stampa coda CUPS scanner"
 
-#: apps/cpl/main.c:118
-msgid "language locale currency numbers date format"
-msgstr "lingua impostazioni internazionali valuta numeri formato data"
-
 #: apps/cpl/main.c:119
 msgid "schedule cron timer automatic startup"
 msgstr "pianifica cron timer automatico avvio"
@@ -17441,3 +17437,87 @@ msgstr "Collegamenti"
 
 msgid "Lines commented out (INI, Markdown)"
 msgstr "Righe commentate (INI, Markdown)"
+
+msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr "Una parola è corretta quando una qualsiasi di queste lingue la contiene. WordPad, Blocco note e Sticky Notes controllano l'ortografia quando è attivata nei loro menu."
+
+msgid "The word couldn't be saved in your dictionary."
+msgstr "Impossibile salvare la parola nel dizionario personale."
+
+msgid "(no suggestions)"
+msgstr "(nessun suggerimento)"
+
+msgid "Add to Dictionary"
+msgstr "Aggiungi al dizionario"
+
+msgid "Change All"
+msgstr "Cambia tutto"
+
+msgid "Change to:"
+msgstr "Cambia in:"
+
+msgid "Change"
+msgstr "Cambia"
+
+msgid "Check Grammar as You Type"
+msgstr "Controlla grammatica durante la digitazione"
+
+msgid "Check Spelling as You Type"
+msgstr "Controlla ortografia durante la digitazione"
+
+msgid "Check grammar"
+msgstr "Controlla grammatica"
+
+msgid "Check spelling in"
+msgstr "Controlla l'ortografia in"
+
+msgid "Checking grammar needs LanguageTool (the languagetool package).\nIt runs on this computer: nothing you write is sent anywhere."
+msgstr "Il controllo grammaticale richiede LanguageTool (il pacchetto languagetool).\nViene eseguito su questo computer: nulla di ciò che si scrive viene inviato altrove."
+
+msgid "Checking spelling needs Enchant (the enchant package)\nand a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr "Il controllo ortografico richiede Enchant (il pacchetto enchant)\ne un dizionario per la propria lingua, come hunspell-en_us o aspell-pt."
+
+msgid "Ignore All"
+msgstr "Ignora tutto"
+
+msgid "Ignore"
+msgstr "Ignora"
+
+msgid "Languages and Dictionary..."
+msgstr "Lingue e dizionario..."
+
+msgid "No dictionaries are installed. Checking spelling needs Enchant (the enchant package) and a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr "Nessun dizionario installato. Il controllo ortografico richiede Enchant (il pacchetto enchant) e un dizionario per la propria lingua, come hunspell-en_us o aspell-pt."
+
+msgid "Not in the dictionary:"
+msgstr "Non nel dizionario:"
+
+msgid "Spelling and Grammar"
+msgstr "Ortografia e grammatica"
+
+msgid "Spelling and Grammar..."
+msgstr "Ortografia e grammatica..."
+
+msgid "Spelling and Grammar...\tF7"
+msgstr "Ortografia e grammatica...\tF7"
+
+msgid "Spelling"
+msgstr "Ortografia"
+
+msgid "Starting LanguageTool..."
+msgstr "Avvio di LanguageTool..."
+
+msgid "Suggestions:"
+msgstr "Suggerimenti:"
+
+msgid "The check is complete."
+msgstr "Il controllo è stato completato."
+
+msgid "The check is complete: no mistakes were found."
+msgstr "Il controllo è stato completato: nessun errore trovato."
+
+msgid "Your dictionary"
+msgstr "Dizionario personale"
+
+msgid "language locale currency numbers date format spelling dictionary"
+msgstr "lingua impostazioni internazionali valuta numeri formato data ortografia dizionario"

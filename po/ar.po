@@ -2778,10 +2778,6 @@ msgstr "بطارية سكون تعليق إسبات غطاء إيقاف الشا
 msgid "print queue CUPS scanner"
 msgstr "طباعة قائمة انتظار CUPS ماسح ضوئي"
 
-#: apps/cpl/main.c:118
-msgid "language locale currency numbers date format"
-msgstr "لغة إعدادات محلية عملة أرقام تنسيق التاريخ"
-
 #: apps/cpl/main.c:119
 msgid "schedule cron timer automatic startup"
 msgstr "جدولة cron مؤقت تلقائي بدء التشغيل"
@@ -17709,3 +17705,87 @@ msgstr "الارتباطات"
 
 msgid "Lines commented out (INI, Markdown)"
 msgstr "الأسطر المعلقة (INI، Markdown)"
+
+msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr "تكون الكلمة صحيحة إذا وُجدت في أيٍّ من هذه اللغات. يتحقق WordPad والمفكرة والملاحظات اللاصقة من الإملاء عند تشغيل ذلك من قوائمها."
+
+msgid "The word couldn't be saved in your dictionary."
+msgstr "تعذّر حفظ الكلمة في قاموسك."
+
+msgid "(no suggestions)"
+msgstr "(لا توجد اقتراحات)"
+
+msgid "Add to Dictionary"
+msgstr "إضافة إلى القاموس"
+
+msgid "Change All"
+msgstr "تغيير الكل"
+
+msgid "Change to:"
+msgstr "تغيير إلى:"
+
+msgid "Change"
+msgstr "تغيير"
+
+msgid "Check Grammar as You Type"
+msgstr "التدقيق النحوي أثناء الكتابة"
+
+msgid "Check Spelling as You Type"
+msgstr "التدقيق الإملائي أثناء الكتابة"
+
+msgid "Check grammar"
+msgstr "التدقيق النحوي"
+
+msgid "Check spelling in"
+msgstr "التدقيق الإملائي في"
+
+msgid "Checking grammar needs LanguageTool (the languagetool package).\nIt runs on this computer: nothing you write is sent anywhere."
+msgstr "يحتاج التدقيق النحوي إلى LanguageTool (الحزمة languagetool).\nوهو يعمل على هذا الكمبيوتر: لا يُرسل شيء مما تكتبه إلى أي مكان."
+
+msgid "Checking spelling needs Enchant (the enchant package)\nand a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr "يحتاج التدقيق الإملائي إلى Enchant (الحزمة enchant)\nوإلى قاموس للغتك، مثل hunspell-en_us أو aspell-pt."
+
+msgid "Ignore All"
+msgstr "تجاهل الكل"
+
+msgid "Ignore"
+msgstr "تجاهل"
+
+msgid "Languages and Dictionary..."
+msgstr "اللغات والقاموس..."
+
+msgid "No dictionaries are installed. Checking spelling needs Enchant (the enchant package) and a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr "لا توجد قواميس مثبّتة. يحتاج التدقيق الإملائي إلى Enchant (الحزمة enchant) وإلى قاموس للغتك، مثل hunspell-en_us أو aspell-pt."
+
+msgid "Not in the dictionary:"
+msgstr "ليست في القاموس:"
+
+msgid "Spelling and Grammar"
+msgstr "التدقيق الإملائي والنحوي"
+
+msgid "Spelling and Grammar..."
+msgstr "التدقيق الإملائي والنحوي..."
+
+msgid "Spelling and Grammar...\tF7"
+msgstr "التدقيق الإملائي والنحوي...\tF7"
+
+msgid "Spelling"
+msgstr "التدقيق الإملائي"
+
+msgid "Starting LanguageTool..."
+msgstr "جارٍ بدء LanguageTool..."
+
+msgid "Suggestions:"
+msgstr "الاقتراحات:"
+
+msgid "The check is complete."
+msgstr "اكتمل التدقيق."
+
+msgid "The check is complete: no mistakes were found."
+msgstr "اكتمل التدقيق: لم يُعثر على أخطاء."
+
+msgid "Your dictionary"
+msgstr "قاموسك"
+
+msgid "language locale currency numbers date format spelling dictionary"
+msgstr "لغة إعدادات محلية عملة أرقام تنسيق التاريخ إملاء قاموس"

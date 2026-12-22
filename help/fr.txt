@@ -219,6 +219,16 @@ Affichage > Mode développeur (Ctrl+Maj+D) transforme le Bloc-notes en petit éd
 - Compiler (F8), Générer (F9) et Exécuter (F5) utilisent les compilateurs installés. Les erreurs trouvées sont signalées dans la marge ; F4 passe à la suivante.
 - Les commandes de chaque langage se trouvent dans Compiler > Paramètres de génération. Fichier > Nouveau à partir d'un modèle crée un fichier à partir d'un modèle.
 
+@ spelling | Vérifier l'orthographe et la grammaire | orthographe; correcteur; grammaire; dictionnaire; vérification; Enchant; LanguageTool; F7
+WordPad, le Bloc-notes et les Pense-bêtes peuvent souligner en rouge les mots mal orthographiés pendant la frappe. C'est désactivé tant que vous ne l'activez pas.
+- Dans WordPad, choisissez Outils > Vérifier l'orthographe en cours de frappe ; dans le Bloc-notes, Edition > Grammaire et orthographe ; sur une note, clic droit > Orthographe.
+- Cliquez avec le bouton droit sur un mot souligné pour le corriger, l'ignorer ou l'ajouter à votre dictionnaire.
+- Appuyez sur F7 dans WordPad ou le Bloc-notes pour parcourir tout le texte, une faute à la fois.
+- En mode développeur du Bloc-notes, seuls les commentaires et le texte Markdown sont vérifiés, jamais le code.
+- L'orthographe nécessite le paquet enchant et un dictionnaire de votre langue, comme hunspell-en_us ou aspell-pt. Plusieurs langues peuvent être vérifiées à la fois : choisissez-les dans Options régionales, page Orthographe.
+- Vérifier la grammaire en cours de frappe souligne les fautes de grammaire en vert. Il faut le paquet languagetool, qui s'exécute sur cet ordinateur : rien de ce que vous écrivez n'est envoyé ailleurs.
+! deskpad-control regional spelling | Choisir les langues et modifier votre dictionnaire
+
 @ paint-advanced | Mode avancé de Paint | Paint; calques; Photoshop; filtres; réglages; masques; flou; PSD; OpenRaster
 Affichage > Mode avancé (Ctrl+Maj+A) transforme Paint en éditeur d'images à calques.
 - Les calques ont une opacité, des modes de fusion, des masques et un écrêtage ; les calques de réglage modifient ceux du dessous sans changer leurs pixels.

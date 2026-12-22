@@ -2763,10 +2763,6 @@ msgstr "батарея сон ждущий спящий режим крышка 
 msgid "print queue CUPS scanner"
 msgstr "печать очередь CUPS сканер"
 
-#: apps/cpl/main.c:118
-msgid "language locale currency numbers date format"
-msgstr "язык региональные стандарты валюта числа формат даты"
-
 #: apps/cpl/main.c:119
 msgid "schedule cron timer automatic startup"
 msgstr "расписание cron таймер автоматически автозагрузка"
@@ -17508,3 +17504,87 @@ msgstr "Ссылки"
 
 msgid "Lines commented out (INI, Markdown)"
 msgstr "Закомментировано (INI, Markdown)"
+
+msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr "Слово считается верным, если оно есть в любом из этих языков. WordPad, Блокнот и Записки проверяют правописание, когда это включено в их меню."
+
+msgid "The word couldn't be saved in your dictionary."
+msgstr "Не удалось сохранить слово в вашем словаре."
+
+msgid "(no suggestions)"
+msgstr "(нет вариантов)"
+
+msgid "Add to Dictionary"
+msgstr "Добавить в словарь"
+
+msgid "Change All"
+msgstr "Заменить все"
+
+msgid "Change to:"
+msgstr "Заменить на:"
+
+msgid "Change"
+msgstr "Заменить"
+
+msgid "Check Grammar as You Type"
+msgstr "Проверять грамматику при вводе"
+
+msgid "Check Spelling as You Type"
+msgstr "Проверять орфографию при вводе"
+
+msgid "Check grammar"
+msgstr "Проверять грамматику"
+
+msgid "Check spelling in"
+msgstr "Проверять орфографию на языках"
+
+msgid "Checking grammar needs LanguageTool (the languagetool package).\nIt runs on this computer: nothing you write is sent anywhere."
+msgstr "Для проверки грамматики нужен LanguageTool (пакет languagetool).\nОн работает на этом компьютере: написанное вами никуда не отправляется."
+
+msgid "Checking spelling needs Enchant (the enchant package)\nand a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr "Для проверки орфографии нужны Enchant (пакет enchant)\nи словарь вашего языка, например hunspell-en_us или aspell-pt."
+
+msgid "Ignore All"
+msgstr "Пропустить все"
+
+msgid "Ignore"
+msgstr "Пропустить"
+
+msgid "Languages and Dictionary..."
+msgstr "Языки и словарь..."
+
+msgid "No dictionaries are installed. Checking spelling needs Enchant (the enchant package) and a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr "Словари не установлены. Для проверки орфографии нужны Enchant (пакет enchant) и словарь вашего языка, например hunspell-en_us или aspell-pt."
+
+msgid "Not in the dictionary:"
+msgstr "Нет в словаре:"
+
+msgid "Spelling and Grammar"
+msgstr "Правописание"
+
+msgid "Spelling and Grammar..."
+msgstr "Правописание..."
+
+msgid "Spelling and Grammar...\tF7"
+msgstr "Правописание...\tF7"
+
+msgid "Spelling"
+msgstr "Орфография"
+
+msgid "Starting LanguageTool..."
+msgstr "Запуск LanguageTool..."
+
+msgid "Suggestions:"
+msgstr "Варианты:"
+
+msgid "The check is complete."
+msgstr "Проверка завершена."
+
+msgid "The check is complete: no mistakes were found."
+msgstr "Проверка завершена: ошибок не найдено."
+
+msgid "Your dictionary"
+msgstr "Ваш словарь"
+
+msgid "language locale currency numbers date format spelling dictionary"
+msgstr "язык региональные стандарты валюта числа формат даты орфография словарь"

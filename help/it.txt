@@ -219,6 +219,16 @@ Visualizza > Modalità sviluppatore (CTRL+MAIUSC+D) trasforma Blocco note in un 
 - Compila (F8), Build (F9) ed Esegui (F5) usano i compilatori installati. Gli errori trovati vengono segnalati nel margine; F4 passa al successivo.
 - I comandi per ogni linguaggio si trovano in Compila > Impostazioni build. File > Nuovo da modello crea un file da un modello.
 
+@ spelling | Controllare ortografia e grammatica | ortografia; correttore; grammatica; dizionario; revisione; Enchant; LanguageTool; F7
+WordPad, Blocco note e Sticky Notes possono sottolineare in rosso le parole errate durante la digitazione. La funzione è disattivata finché non la si attiva.
+- In WordPad scegliere Strumenti > Controlla ortografia durante la digitazione; in Blocco note, Modifica > Ortografia e grammatica; su una nota, clic destro > Ortografia.
+- Fare clic con il pulsante destro su una parola sottolineata per correggerla, ignorarla o aggiungerla al dizionario personale.
+- Premere F7 in WordPad o in Blocco note per scorrere tutto il testo, un errore alla volta.
+- Nella modalità sviluppatore di Blocco note vengono controllati solo i commenti e il testo Markdown, mai il codice.
+- L'ortografia richiede il pacchetto enchant e un dizionario per la propria lingua, come hunspell-en_us o aspell-pt. È possibile controllare più lingue insieme: sceglierle in Opzioni internazionali, nella pagina Ortografia.
+- Controlla grammatica durante la digitazione sottolinea in verde gli errori grammaticali. Richiede il pacchetto languagetool, che viene eseguito su questo computer: nulla di ciò che si scrive viene inviato altrove.
+! deskpad-control regional spelling | Scegliere le lingue e modificare il dizionario personale
+
 @ paint-advanced | La modalità avanzata di Paint | Paint; livelli; Photoshop; filtri; regolazioni; maschere; sfocatura; PSD; OpenRaster
 Visualizza > Modalità avanzata (CTRL+MAIUSC+A) trasforma Paint in un editor di immagini a livelli.
 - I livelli hanno opacità, metodi di fusione, maschere e maschere di ritaglio; i livelli di regolazione modificano quelli sottostanti senza modificarne i pixel.

@@ -219,6 +219,16 @@ Der Task-Manager zeigt die laufenden Programme und Prozesse und wie stark Prozes
 - Kompilieren (F8), Erstellen (F9) und Ausführen (F5) verwenden die installierten Compiler. Gefundene Fehler werden am Rand markiert; F4 springt zum nächsten.
 - Die Befehle für jede Sprache stehen unter "Kompilieren" > "Build-Einstellungen". "Datei" > "Neu aus Vorlage" beginnt eine Datei aus einer Vorlage.
 
+@ spelling | Rechtschreibung und Grammatik prüfen | Rechtschreibung; Rechtschreibprüfung; Grammatik; Wörterbuch; Korrektur; Enchant; LanguageTool; F7
+WordPad, Editor und Kurznotizen können falsch geschriebene Wörter während der Eingabe rot unterstreichen. Das ist ausgeschaltet, bis Sie es einschalten.
+- Wählen Sie in WordPad Extras > Rechtschreibung während der Eingabe prüfen, im Editor Bearbeiten > Rechtschreibung und Grammatik und auf einer Notiz Rechtsklick > Rechtschreibung.
+- Klicken Sie mit der rechten Maustaste auf ein unterstrichenes Wort, um es zu korrigieren, zu ignorieren oder in Ihr Wörterbuch aufzunehmen.
+- Drücken Sie in WordPad oder im Editor F7, um den ganzen Text Fehler für Fehler durchzugehen.
+- Im Entwicklermodus des Editors werden nur Kommentare und Markdown-Text geprüft, nie der Code.
+- Die Rechtschreibprüfung benötigt das Paket enchant und ein Wörterbuch für Ihre Sprache, z. B. hunspell-en_us oder aspell-pt. Mehrere Sprachen können zugleich geprüft werden: Wählen Sie sie unter Regionale Einstellungen auf der Seite Rechtschreibung.
+- Grammatik während der Eingabe prüfen unterstreicht Grammatikfehler grün. Dafür wird das Paket languagetool benötigt, das auf diesem Computer läuft: Nichts, was Sie schreiben, wird irgendwohin gesendet.
+! deskpad-control regional spelling | Sprachen wählen und Ihr Wörterbuch bearbeiten
+
 @ paint-advanced | Erweiterter Modus von Paint | Paint; Ebenen; Photoshop; Filter; Korrekturen; Masken; Weichzeichner; PSD; OpenRaster
 "Ansicht" > "Erweiterter Modus" (Strg+Umschalt+A) macht Paint zu einem Bildeditor mit Ebenen.
 - Ebenen haben Deckkraft, Füllmethoden, Masken und Schnittmasken; Einstellungsebenen ändern die darunterliegenden Ebenen, ohne deren Pixel zu verändern.

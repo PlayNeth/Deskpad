@@ -2758,10 +2758,6 @@ msgstr "batería suspender espera hibernar tapa apagar pantalla energía"
 msgid "print queue CUPS scanner"
 msgstr "imprimir cola CUPS escáner"
 
-#: apps/cpl/main.c:118
-msgid "language locale currency numbers date format"
-msgstr "idioma configuración regional moneda números formato de fecha"
-
 #: apps/cpl/main.c:119
 msgid "schedule cron timer automatic startup"
 msgstr "programar cron temporizador automático inicio"
@@ -17441,3 +17437,87 @@ msgstr "Vínculos"
 
 msgid "Lines commented out (INI, Markdown)"
 msgstr "Líneas comentadas (INI, Markdown)"
+
+msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr "Una palabra es correcta cuando la tiene cualquiera de estos idiomas. WordPad, el Bloc de notas y las Notas rápidas revisan la ortografía cuando se activa en sus menús."
+
+msgid "The word couldn't be saved in your dictionary."
+msgstr "No se pudo guardar la palabra en su diccionario."
+
+msgid "(no suggestions)"
+msgstr "(sin sugerencias)"
+
+msgid "Add to Dictionary"
+msgstr "Agregar al diccionario"
+
+msgid "Change All"
+msgstr "Cambiar todas"
+
+msgid "Change to:"
+msgstr "Cambiar por:"
+
+msgid "Change"
+msgstr "Cambiar"
+
+msgid "Check Grammar as You Type"
+msgstr "Revisar gramática al escribir"
+
+msgid "Check Spelling as You Type"
+msgstr "Revisar ortografía al escribir"
+
+msgid "Check grammar"
+msgstr "Revisar gramática"
+
+msgid "Check spelling in"
+msgstr "Revisar la ortografía en"
+
+msgid "Checking grammar needs LanguageTool (the languagetool package).\nIt runs on this computer: nothing you write is sent anywhere."
+msgstr "La revisión gramatical necesita LanguageTool (el paquete languagetool).\nSe ejecuta en este equipo: nada de lo que escribe se envía a ninguna parte."
+
+msgid "Checking spelling needs Enchant (the enchant package)\nand a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr "La revisión ortográfica necesita Enchant (el paquete enchant)\ny un diccionario de su idioma, como hunspell-en_us o aspell-pt."
+
+msgid "Ignore All"
+msgstr "Omitir todas"
+
+msgid "Ignore"
+msgstr "Omitir"
+
+msgid "Languages and Dictionary..."
+msgstr "Idiomas y diccionario..."
+
+msgid "No dictionaries are installed. Checking spelling needs Enchant (the enchant package) and a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr "No hay diccionarios instalados. La revisión ortográfica necesita Enchant (el paquete enchant) y un diccionario de su idioma, como hunspell-en_us o aspell-pt."
+
+msgid "Not in the dictionary:"
+msgstr "No está en el diccionario:"
+
+msgid "Spelling and Grammar"
+msgstr "Ortografía y gramática"
+
+msgid "Spelling and Grammar..."
+msgstr "Ortografía y gramática..."
+
+msgid "Spelling and Grammar...\tF7"
+msgstr "Ortografía y gramática...\tF7"
+
+msgid "Spelling"
+msgstr "Ortografía"
+
+msgid "Starting LanguageTool..."
+msgstr "Iniciando LanguageTool..."
+
+msgid "Suggestions:"
+msgstr "Sugerencias:"
+
+msgid "The check is complete."
+msgstr "La revisión ha finalizado."
+
+msgid "The check is complete: no mistakes were found."
+msgstr "La revisión ha finalizado: no se encontraron errores."
+
+msgid "Your dictionary"
+msgstr "Su diccionario"
+
+msgid "language locale currency numbers date format spelling dictionary"
+msgstr "idioma configuración regional moneda números formato de fecha ortografía diccionario"

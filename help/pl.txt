@@ -219,6 +219,16 @@ Polecenie Widok > Tryb programisty (Ctrl+Shift+D) zmienia Notatnik w mały edyto
 - Kompiluj (F8), Buduj (F9) i Uruchom (F5) używają zainstalowanych kompilatorów. Znalezione błędy są oznaczane na marginesie; F4 przechodzi do następnego.
 - Polecenia dla każdego języka znajdują się w menu Kompiluj > Ustawienia budowania. Plik > Nowy z szablonu tworzy plik na podstawie szablonu.
 
+@ spelling | Sprawdzanie pisowni i gramatyki | pisownia; ortografia; gramatyka; słownik; korekta; Enchant; LanguageTool; F7
+WordPad, Notatnik i Karteczki samoprzylepne mogą podczas pisania podkreślać na czerwono błędnie napisane słowa. Funkcja jest wyłączona, dopóki jej nie włączysz.
+- W programie WordPad wybierz Narzędzia > Sprawdzaj pisownię podczas pisania, w Notatniku Edycja > Pisownia i gramatyka, a na karteczce kliknij prawym przyciskiem > Pisownia.
+- Kliknij podkreślone słowo prawym przyciskiem, aby je poprawić, zignorować lub dodać do swojego słownika.
+- Naciśnij F7 w programie WordPad lub Notatniku, aby przejść przez cały tekst, błąd po błędzie.
+- W trybie programisty Notatnika sprawdzane są tylko komentarze i tekst Markdown, nigdy kod.
+- Pisownia wymaga pakietu enchant i słownika danego języka, np. hunspell-en_us lub aspell-pt. Można sprawdzać kilka języków naraz: wybierz je w Opcjach regionalnych, na stronie Pisownia.
+- Sprawdzaj gramatykę podczas pisania podkreśla błędy gramatyczne na zielono. Wymaga pakietu languagetool, który działa na tym komputerze: nic z tego, co piszesz, nie jest nigdzie wysyłane.
+! deskpad-control regional spelling | Wybierz języki i edytuj swój słownik
+
 @ paint-advanced | Tryb zaawansowany programu Paint | Paint; warstwy; Photoshop; filtry; dopasowania; maski; rozmycie; PSD; OpenRaster
 Polecenie Widok > Tryb zaawansowany (Ctrl+Shift+A) zmienia program Paint w edytor obrazów z warstwami.
 - Warstwy mają krycie, tryby mieszania, maski i maski przycinające; warstwy dopasowania zmieniają warstwy pod nimi bez zmiany ich pikseli.

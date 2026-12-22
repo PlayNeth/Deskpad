@@ -219,6 +219,16 @@ View > Developer Mode (Ctrl+Shift+D) turns Notepad into a small programming edit
 - Compile (F8), Build (F9) and Run (F5) use the compilers installed. The errors found are marked in the margin; F4 goes to the next one.
 - The commands for each language are in Compile > Build Settings. File > New from Template starts a file from a template.
 
+@ spelling | Checking spelling and grammar | spelling; spell check; grammar; dictionary; proofing; Enchant; LanguageTool; F7
+WordPad, Notepad and Sticky Notes can underline misspelled words in red as you type. It's off until you turn it on.
+- In WordPad, choose Tools > Check Spelling as You Type; in Notepad, Edit > Spelling and Grammar; on a note, right-click > Spelling.
+- Right-click an underlined word to correct it, ignore it or add it to your dictionary.
+- Press F7 in WordPad or Notepad to go through the whole text one mistake at a time.
+- In Notepad's developer mode, only comments and Markdown text are checked, never the code.
+- Spelling needs the enchant package and a dictionary for your language, such as hunspell-en_us or aspell-pt. Several languages can be checked at once: choose them in Regional Options, on the Spelling page.
+- Check Grammar as You Type underlines grammar mistakes in green. It needs the languagetool package, which runs on this computer: nothing you write is sent anywhere.
+! deskpad-control regional spelling | Choose the languages and edit your dictionary
+
 @ paint-advanced | Paint's advanced mode | Paint; layers; Photoshop; filters; adjustments; masks; blur; PSD; OpenRaster
 View > Advanced Mode (Ctrl+Shift+A) turns Paint into a layered picture editor.
 - Layers have opacity, blend modes, masks and clipping; adjustment layers change the ones under them without changing their pixels.

@@ -65,7 +65,7 @@ msgstr ""
 msgid "%A, %x"
 msgstr ""
 
-#: src/client.c:177 apps/moviemaker/main.c:67 apps/moviemaker/main.c:843 apps/notepad/main.c:70 apps/notepad/main.c:72
+#: src/client.c:177 apps/moviemaker/main.c:67 apps/moviemaker/main.c:843 apps/notepad/main.c:71 apps/notepad/main.c:73
 msgid "Untitled"
 msgstr ""
 
@@ -81,7 +81,7 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: src/run.c:226 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:518 apps/cpl/desktop_pages.c:797 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:545 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:519 apps/cpl/shutdown.c:238 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/taskbar.c:503 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:541 apps/explorer/open.c:282 apps/explorer/open.c:404 apps/explorer/progress.c:102 apps/explorer/progress.c:333 daemons/polkit/main.c:470 daemons/lock/main.c:571 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:927 apps/taskmgr/main.c:159 apps/taskmgr/main.c:267 apps/taskmgr/main.c:647 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:245 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:632 apps/notepad/devdlg.c:695 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:489 apps/notepad/main.c:636 apps/paint/adv.c:1120 apps/paint/adv.c:1305 apps/paint/adv.c:1526 apps/paint/adv.c:1597 apps/paint/adv.c:1729 apps/paint/main.c:745 apps/paint/main.c:770 apps/paint/main.c:816 apps/paint/main.c:1165 apps/archive/extract.c:353 apps/archive/main.c:408 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:782 apps/security/main.c:1094 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:476 apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1291 apps/programs/run.c:864 apps/welcome/main.c:329 apps/screenrec/main.c:457 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:773 common/browse.c:394 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
+#: src/run.c:226 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:518 apps/cpl/desktop_pages.c:797 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:545 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:238 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/taskbar.c:503 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:541 apps/explorer/open.c:282 apps/explorer/open.c:404 apps/explorer/progress.c:102 apps/explorer/progress.c:333 daemons/polkit/main.c:470 daemons/lock/main.c:571 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:927 apps/taskmgr/main.c:159 apps/taskmgr/main.c:267 apps/taskmgr/main.c:647 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:245 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:632 apps/notepad/devdlg.c:695 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:489 apps/notepad/main.c:637 apps/paint/adv.c:1120 apps/paint/adv.c:1305 apps/paint/adv.c:1526 apps/paint/adv.c:1597 apps/paint/adv.c:1729 apps/paint/main.c:745 apps/paint/main.c:770 apps/paint/main.c:816 apps/paint/main.c:1165 apps/archive/extract.c:353 apps/archive/main.c:408 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:782 apps/security/main.c:1094 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:476 apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1291 apps/programs/run.c:864 apps/welcome/main.c:329 apps/screenrec/main.c:457 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:773 common/browse.c:394 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
 msgid "Cancel"
 msgstr ""
 
@@ -89,7 +89,7 @@ msgstr ""
 msgid "Browse..."
 msgstr ""
 
-#: src/run.c:413 apps/explorer/open.c:404 apps/notepad/dev.c:882 apps/notepad/dev.c:1286 apps/notepad/dev.c:1310 apps/notepad/dev.c:1310 apps/notepad/dev.c:2466
+#: src/run.c:413 apps/explorer/open.c:404 apps/notepad/dev.c:882 apps/notepad/dev.c:1286 apps/notepad/dev.c:1310 apps/notepad/dev.c:1310 apps/notepad/dev.c:2467
 msgid "Run"
 msgstr ""
 
@@ -128,7 +128,7 @@ msgstr ""
 msgid "Desktop (create shortcut)"
 msgstr ""
 
-#: src/taskbar_menus.c:90 src/taskbar_menus.c:396 apps/cpl/main.c:1234 apps/explorer/desktop_input.c:261 apps/explorer/menus.c:390 apps/explorer/menus.c:403 apps/explorer/menus.c:456 apps/explorer/menus.c:492 apps/explorer/menus.c:557 apps/explorer/menus.c:562 apps/explorer/menus.c:570 daemons/connections/wireless.c:245 apps/moviemaker/main.c:648 apps/notepad/dev.c:2133 apps/archive/main.c:735 apps/archive/main.c:813 apps/disks/main.c:1225 apps/pdf/main.c:805 apps/pdf/main.c:893 apps/fonts/main.c:582 apps/fonts/main.c:606 common/browse.c:371 common/browse.c:529 common/browse_list.c:649 common/browse_ops.c:432 common/browse_ops.c:533
+#: src/taskbar_menus.c:90 src/taskbar_menus.c:396 apps/cpl/main.c:1234 apps/explorer/desktop_input.c:261 apps/explorer/menus.c:390 apps/explorer/menus.c:403 apps/explorer/menus.c:456 apps/explorer/menus.c:492 apps/explorer/menus.c:557 apps/explorer/menus.c:562 apps/explorer/menus.c:570 daemons/connections/wireless.c:245 apps/moviemaker/main.c:648 apps/notepad/dev.c:2134 apps/archive/main.c:735 apps/archive/main.c:813 apps/disks/main.c:1225 apps/pdf/main.c:805 apps/pdf/main.c:893 apps/fonts/main.c:582 apps/fonts/main.c:606 common/browse.c:371 common/browse.c:529 common/browse_list.c:649 common/browse_ops.c:432 common/browse_ops.c:533
 msgid "Open"
 msgstr ""
 
@@ -184,7 +184,7 @@ msgstr ""
 msgid "Programs"
 msgstr ""
 
-#: src/taskbar_menus.c:585 src/taskbar_menus.c:662 apps/cpl/main.c:507 apps/cpl/main.c:557 apps/cpl/main.c:1251 apps/cpl/main.c:1387
+#: src/taskbar_menus.c:585 src/taskbar_menus.c:662 apps/cpl/main.c:507 apps/cpl/main.c:557 apps/cpl/main.c:1251 apps/cpl/main.c:1389
 msgid "Control Panel"
 msgstr ""
 
@@ -213,7 +213,7 @@ msgstr ""
 msgid "Search programs and files"
 msgstr ""
 
-#: src/taskbar_menus.c:693 apps/notepad/dev.c:2452
+#: src/taskbar_menus.c:693 apps/notepad/dev.c:2453
 msgid "Files"
 msgstr ""
 
@@ -237,7 +237,7 @@ msgstr ""
 msgid "Printers"
 msgstr ""
 
-#: src/taskbar_menus.c:730 apps/cpl/main.c:1393 apps/explorer/main.c:982 daemons/volume/mixer.c:306 apps/taskmgr/main.c:695 apps/media/player.c:1549 apps/media/viewer.c:1155 apps/moviemaker/main.c:1180 apps/calc/main.c:775 apps/notepad/main.c:1529 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:810 apps/disks/main.c:1348 apps/defrag/main.c:945 apps/devices/main.c:1302 apps/services/main.c:767 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/help/main.c:622 apps/help/main.c:629 apps/wordpad/main.c:1246 common/ui_menu.c:492
+#: src/taskbar_menus.c:730 apps/cpl/main.c:1395 apps/explorer/main.c:982 daemons/volume/mixer.c:306 apps/taskmgr/main.c:695 apps/media/player.c:1549 apps/media/viewer.c:1155 apps/moviemaker/main.c:1180 apps/calc/main.c:775 apps/notepad/main.c:1584 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:810 apps/disks/main.c:1348 apps/defrag/main.c:945 apps/devices/main.c:1302 apps/services/main.c:767 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/help/main.c:622 apps/help/main.c:629 apps/wordpad/main.c:1387 common/ui_menu.c:492
 msgid "Help"
 msgstr ""
 
@@ -249,7 +249,7 @@ msgstr ""
 msgid "Shut Down..."
 msgstr ""
 
-#: src/tray.c:307 src/tray.c:337 apps/cpl/taskbar.c:599 apps/cpl/taskbar.c:602 apps/notepad/main.c:1102
+#: src/tray.c:307 src/tray.c:337 apps/cpl/taskbar.c:599 apps/cpl/taskbar.c:602 apps/notepad/main.c:1148
 msgid "Customize..."
 msgstr ""
 
@@ -322,7 +322,7 @@ msgstr ""
 msgid "Move to the Previous Monitor"
 msgstr ""
 
-#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:468 apps/cpl/main.c:1236 apps/explorer/menus.c:394 apps/explorer/menus.c:399 apps/explorer/menus.c:405 apps/explorer/network.c:450 daemons/connections/bluetooth.c:711 daemons/connections/bluetooth.c:808 daemons/connections/network.c:740 daemons/connections/network.c:1159 daemons/connections/wireless.c:421 daemons/connections/wireless.c:603 apps/media/player.c:1252 apps/shot/editor.c:33 apps/shot/main.c:379 apps/paint/adv.c:1729 apps/paint/main.c:770 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:579 apps/events/main.c:553 apps/programs/news.c:422 apps/programs/run.c:624 apps/programs/run.c:750 apps/screenrec/main.c:938 apps/fonts/main.c:587
+#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:468 apps/cpl/main.c:1236 apps/explorer/menus.c:394 apps/explorer/menus.c:399 apps/explorer/menus.c:405 apps/explorer/network.c:450 daemons/connections/bluetooth.c:711 daemons/connections/bluetooth.c:808 daemons/connections/network.c:740 daemons/connections/network.c:1159 daemons/connections/wireless.c:421 daemons/connections/wireless.c:603 apps/media/player.c:1252 apps/shot/editor.c:33 apps/shot/main.c:379 apps/paint/adv.c:1729 apps/paint/main.c:770 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:579 apps/events/main.c:553 apps/programs/news.c:422 apps/programs/run.c:624 apps/programs/run.c:750 apps/screenrec/main.c:938 apps/fonts/main.c:587 common/proof.c:602
 msgid "Close"
 msgstr ""
 
@@ -724,7 +724,7 @@ msgstr ""
 msgid "Refresh rate"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:722 apps/cpl/hotkeys_page.c:352 apps/cpl/keyboard.c:597 apps/cpl/printers.c:318 apps/cpl/printers.c:555 apps/cpl/taskbar.c:675 apps/cpl/taskbar.c:709 apps/cpl/users.c:869 apps/explorer/network.c:447 daemons/connections/bluetooth.c:702 daemons/connections/form.c:300 daemons/connections/wireless.c:599 apps/media/player.c:1241 apps/media/player.c:1245 apps/archive/newarc.c:336 apps/security/main.c:668 apps/security/main.c:1204 apps/programs/main.c:316 apps/programs/main.c:364 apps/programs/main.c:1196 apps/programs/main.c:1223 apps/programs/main.c:1249
+#: apps/cpl/advdisplay.c:722 apps/cpl/hotkeys_page.c:352 apps/cpl/keyboard.c:597 apps/cpl/printers.c:318 apps/cpl/printers.c:555 apps/cpl/spelling.c:168 apps/cpl/spelling.c:199 apps/cpl/taskbar.c:675 apps/cpl/taskbar.c:709 apps/cpl/users.c:869 apps/explorer/network.c:447 daemons/connections/bluetooth.c:702 daemons/connections/form.c:300 daemons/connections/wireless.c:599 apps/media/player.c:1241 apps/media/player.c:1245 apps/archive/newarc.c:336 apps/security/main.c:668 apps/security/main.c:1204 apps/programs/main.c:316 apps/programs/main.c:364 apps/programs/main.c:1196 apps/programs/main.c:1223 apps/programs/main.c:1249
 msgid "Remove"
 msgstr ""
 
@@ -772,7 +772,7 @@ msgstr ""
 msgid "Modeline:"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:749 apps/cpl/graphics.c:294 apps/cpl/graphics.c:343 apps/cpl/printers.c:459 apps/cpl/regional.c:516 apps/cpl/taskbar.c:674 apps/cpl/taskbar.c:708 apps/archive/edit.c:146 apps/archive/edit.c:156 apps/archive/edit.c:158 apps/archive/edit.c:161 apps/archive/main.c:813
+#: apps/cpl/advdisplay.c:749 apps/cpl/graphics.c:294 apps/cpl/graphics.c:343 apps/cpl/printers.c:459 apps/cpl/regional.c:518 apps/cpl/spelling.c:169 apps/cpl/spelling.c:170 apps/cpl/spelling.c:194 apps/cpl/taskbar.c:674 apps/cpl/taskbar.c:708 apps/archive/edit.c:146 apps/archive/edit.c:156 apps/archive/edit.c:158 apps/archive/edit.c:161 apps/archive/main.c:813
 msgid "Add"
 msgstr ""
 
@@ -1073,7 +1073,7 @@ msgstr ""
 msgid "Axis %d"
 msgstr ""
 
-#: apps/cpl/controllers.c:175 apps/moviemaker/titles.c:293 apps/notes/main.c:31 apps/cmd/main.c:1079 apps/wordpad/main.c:1270
+#: apps/cpl/controllers.c:175 apps/moviemaker/titles.c:293 apps/notes/main.c:32 apps/cmd/main.c:1079 apps/wordpad/main.c:1411
 msgid "Blue"
 msgstr ""
 
@@ -1081,19 +1081,19 @@ msgstr ""
 msgid "Light blue"
 msgstr ""
 
-#: apps/cpl/controllers.c:175 apps/moviemaker/titles.c:293 apps/cmd/main.c:1079 apps/wordpad/main.c:1270
+#: apps/cpl/controllers.c:175 apps/moviemaker/titles.c:293 apps/cmd/main.c:1079 apps/wordpad/main.c:1411
 msgid "Red"
 msgstr ""
 
-#: apps/cpl/controllers.c:175 apps/notes/main.c:32 apps/cmd/main.c:1078 apps/wordpad/main.c:1269
+#: apps/cpl/controllers.c:175 apps/notes/main.c:33 apps/cmd/main.c:1078 apps/wordpad/main.c:1410
 msgid "Green"
 msgstr ""
 
-#: apps/cpl/controllers.c:176 apps/notes/main.c:33
+#: apps/cpl/controllers.c:176 apps/notes/main.c:34
 msgid "Pink"
 msgstr ""
 
-#: apps/cpl/controllers.c:176 apps/cpl/desktop_pages.c:60 apps/notes/main.c:34 apps/cmd/main.c:1078 apps/wordpad/main.c:1269
+#: apps/cpl/controllers.c:176 apps/cpl/desktop_pages.c:60 apps/notes/main.c:35 apps/cmd/main.c:1078 apps/wordpad/main.c:1410
 msgid "Purple"
 msgstr ""
 
@@ -1101,11 +1101,11 @@ msgstr ""
 msgid "Orange"
 msgstr ""
 
-#: apps/cpl/controllers.c:176 apps/moviemaker/titles.c:293 apps/notes/main.c:30 apps/cmd/main.c:1079 apps/wordpad/main.c:1270
+#: apps/cpl/controllers.c:176 apps/moviemaker/titles.c:293 apps/notes/main.c:31 apps/cmd/main.c:1079 apps/wordpad/main.c:1411
 msgid "Yellow"
 msgstr ""
 
-#: apps/cpl/controllers.c:177 apps/moviemaker/titles.c:293 apps/moviemaker/titles.c:294 apps/notes/main.c:35 apps/cmd/main.c:1080 apps/wordpad/main.c:1271
+#: apps/cpl/controllers.c:177 apps/moviemaker/titles.c:293 apps/moviemaker/titles.c:294 apps/notes/main.c:36 apps/cmd/main.c:1080 apps/wordpad/main.c:1412
 msgid "White"
 msgstr ""
 
@@ -1203,7 +1203,7 @@ msgstr ""
 msgid "These are used for every DualShock 4 and DualSense, and put back whenever one connects."
 msgstr ""
 
-#: apps/cpl/controllers.c:365 apps/cpl/regional.c:543 apps/cpl/system.c:335 apps/cpl/taskbar.c:524 apps/cpl/users.c:702 apps/explorer/driveprops.c:171 apps/explorer/props.c:409 daemons/connections/netprops.c:413 apps/firewall/main.c:577 apps/devices/main.c:1022 apps/services/main.c:508
+#: apps/cpl/controllers.c:365 apps/cpl/regional.c:556 apps/cpl/system.c:335 apps/cpl/taskbar.c:524 apps/cpl/users.c:702 apps/explorer/driveprops.c:171 apps/explorer/props.c:409 daemons/connections/netprops.c:413 apps/firewall/main.c:577 apps/devices/main.c:1022 apps/services/main.c:508
 msgid "General"
 msgstr ""
 
@@ -1239,7 +1239,7 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: apps/cpl/controllers.c:385 apps/cpl/controllers.c:387 apps/cpl/printers.c:559 apps/cpl/tasks.c:523 apps/explorer/desktop_input.c:237 apps/explorer/menus.c:422 apps/explorer/menus.c:462 apps/explorer/menus.c:522 apps/explorer/menus.c:525 daemons/connections/wireless.c:412 apps/notepad/dev.c:2142 apps/disks/smart.c:567 apps/firewall/main.c:581 apps/firewall/main.c:582 apps/fonts/main.c:594 apps/fonts/main.c:612 apps/scanner/devices.c:289 apps/scanner/devices.c:292 common/browse_ops.c:549
+#: apps/cpl/controllers.c:385 apps/cpl/controllers.c:387 apps/cpl/printers.c:559 apps/cpl/tasks.c:523 apps/explorer/desktop_input.c:237 apps/explorer/menus.c:422 apps/explorer/menus.c:462 apps/explorer/menus.c:522 apps/explorer/menus.c:525 daemons/connections/wireless.c:412 apps/notepad/dev.c:2143 apps/disks/smart.c:567 apps/firewall/main.c:581 apps/firewall/main.c:582 apps/fonts/main.c:594 apps/fonts/main.c:612 apps/scanner/devices.c:289 apps/scanner/devices.c:292 common/browse_ops.c:549
 msgid "Refresh"
 msgstr ""
 
@@ -1343,7 +1343,7 @@ msgstr ""
 msgid "Windows 95 teal"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:58 apps/moviemaker/titles.c:293 apps/moviemaker/titles.c:294 apps/cmd/main.c:1078 apps/wordpad/main.c:1269
+#: apps/cpl/desktop_pages.c:58 apps/moviemaker/titles.c:293 apps/moviemaker/titles.c:294 apps/cmd/main.c:1078 apps/wordpad/main.c:1410
 msgid "Black"
 msgstr ""
 
@@ -1351,11 +1351,11 @@ msgstr ""
 msgid "Dark gray"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:59 apps/cmd/main.c:1079 apps/wordpad/main.c:1270
+#: apps/cpl/desktop_pages.c:59 apps/cmd/main.c:1079 apps/wordpad/main.c:1411
 msgid "Gray"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:59 apps/cmd/main.c:1078 apps/wordpad/main.c:1269
+#: apps/cpl/desktop_pages.c:59 apps/cmd/main.c:1078 apps/wordpad/main.c:1410
 msgid "Navy"
 msgstr ""
 
@@ -1363,7 +1363,7 @@ msgstr ""
 msgid "Dark green"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:60 apps/cmd/main.c:1078 apps/wordpad/main.c:1269
+#: apps/cpl/desktop_pages.c:60 apps/cmd/main.c:1078 apps/wordpad/main.c:1410
 msgid "Maroon"
 msgstr ""
 
@@ -1371,7 +1371,7 @@ msgstr ""
 msgid "Slate"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:61 apps/cmd/main.c:1078 apps/wordpad/main.c:1269
+#: apps/cpl/desktop_pages.c:61 apps/cmd/main.c:1078 apps/wordpad/main.c:1410
 msgid "Olive"
 msgstr ""
 
@@ -1677,11 +1677,11 @@ msgstr ""
 msgid "Monitor Settings"
 msgstr ""
 
-#: apps/cpl/display.c:395 apps/cpl/graphics.c:370 apps/cpl/padservice.c:371 apps/cpl/printers.c:212 apps/cpl/taskbar.c:111 apps/cpl/taskbar.c:111 apps/explorer/desktop_ops.c:125 apps/explorer/desktop_ops.c:143 apps/explorer/main.c:716 apps/explorer/ops.c:189 apps/explorer/ops.c:230 daemons/connections/bluetooth.c:396 daemons/connections/bluetooth.c:639 daemons/connections/bluetooth.c:650 daemons/connections/netprops_general.c:221 daemons/connections/network.c:1005 apps/taskmgr/main.c:194 apps/notepad/dev.c:2100 apps/paint/canvas.c:914 apps/paint/main.c:740 apps/archive/edit.c:122 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:221 apps/clock/main.c:512 apps/programs/run.c:211 apps/fonts/main.c:534 apps/wordpad/main.c:1038 common/browse_ops.c:209 common/browse_ops.c:329 common/ui_dialog.c:267
+#: apps/cpl/display.c:395 apps/cpl/graphics.c:370 apps/cpl/padservice.c:371 apps/cpl/printers.c:212 apps/cpl/taskbar.c:111 apps/cpl/taskbar.c:111 apps/explorer/desktop_ops.c:125 apps/explorer/desktop_ops.c:143 apps/explorer/main.c:716 apps/explorer/ops.c:189 apps/explorer/ops.c:230 daemons/connections/bluetooth.c:396 daemons/connections/bluetooth.c:639 daemons/connections/bluetooth.c:650 daemons/connections/netprops_general.c:221 daemons/connections/network.c:1005 apps/taskmgr/main.c:194 apps/notepad/dev.c:2101 apps/paint/canvas.c:914 apps/paint/main.c:740 apps/archive/edit.c:122 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:222 apps/clock/main.c:512 apps/programs/run.c:211 apps/fonts/main.c:534 apps/wordpad/main.c:1103 common/browse_ops.c:209 common/browse_ops.c:329 common/ui_dialog.c:267
 msgid "Yes"
 msgstr ""
 
-#: apps/cpl/display.c:396 apps/cpl/graphics.c:370 apps/cpl/padservice.c:371 apps/cpl/padservice.c:466 apps/explorer/desktop_ops.c:125 apps/explorer/desktop_ops.c:143 apps/explorer/main.c:716 apps/explorer/ops.c:189 apps/explorer/ops.c:230 daemons/connections/bluetooth.c:399 daemons/connections/bluetooth.c:639 daemons/connections/bluetooth.c:650 daemons/connections/netprops_general.c:221 daemons/connections/network.c:1005 apps/taskmgr/main.c:194 apps/notepad/dev.c:2100 apps/paint/canvas.c:914 apps/paint/main.c:743 apps/archive/edit.c:122 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:222 apps/clock/main.c:512 apps/programs/run.c:214 apps/fonts/main.c:534 apps/wordpad/main.c:1038 common/browse_ops.c:209 common/browse_ops.c:329 common/ui_dialog.c:267
+#: apps/cpl/display.c:396 apps/cpl/graphics.c:370 apps/cpl/padservice.c:371 apps/cpl/padservice.c:466 apps/explorer/desktop_ops.c:125 apps/explorer/desktop_ops.c:143 apps/explorer/main.c:716 apps/explorer/ops.c:189 apps/explorer/ops.c:230 daemons/connections/bluetooth.c:399 daemons/connections/bluetooth.c:639 daemons/connections/bluetooth.c:650 daemons/connections/netprops_general.c:221 daemons/connections/network.c:1005 apps/taskmgr/main.c:194 apps/notepad/dev.c:2101 apps/paint/canvas.c:914 apps/paint/main.c:743 apps/archive/edit.c:122 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:811 apps/security/main.c:1034 apps/security/main.c:1043 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:223 apps/clock/main.c:512 apps/programs/run.c:214 apps/fonts/main.c:534 apps/wordpad/main.c:1103 common/browse_ops.c:209 common/browse_ops.c:329 common/ui_dialog.c:267
 msgid "No"
 msgstr ""
 
@@ -2015,7 +2015,7 @@ msgstr ""
 msgid "Native mode:"
 msgstr ""
 
-#: apps/cpl/edidoverride.c:461 apps/moviemaker/main.c:648 apps/moviemaker/main.c:844 apps/shot/editor.c:32 apps/notepad/main.c:631 common/browse.c:371
+#: apps/cpl/edidoverride.c:461 apps/moviemaker/main.c:648 apps/moviemaker/main.c:844 apps/shot/editor.c:32 apps/notepad/main.c:632 common/browse.c:371
 msgid "Save"
 msgstr ""
 
@@ -2051,7 +2051,7 @@ msgstr ""
 msgid "Sound"
 msgstr ""
 
-#: apps/cpl/eventsounds.c:202 apps/cpl/graphics.c:341 apps/cpl/graphics.c:473 apps/cpl/padservice.c:303 apps/cpl/sounds.c:683 apps/explorer/network.c:434 daemons/connections/netprops_vpn.c:185 daemons/connections/netprops_vpn.c:195 apps/moviemaker/export.c:408 apps/notepad/dev.c:2090 apps/paint/adv.c:1114 apps/clock/main.c:448
+#: apps/cpl/eventsounds.c:202 apps/cpl/graphics.c:341 apps/cpl/graphics.c:473 apps/cpl/padservice.c:303 apps/cpl/sounds.c:683 apps/explorer/network.c:434 daemons/connections/netprops_vpn.c:185 daemons/connections/netprops_vpn.c:195 apps/moviemaker/export.c:408 apps/notepad/dev.c:2091 apps/paint/adv.c:1114 apps/clock/main.c:448
 msgid "Name:"
 msgstr ""
 
@@ -2161,7 +2161,7 @@ msgstr ""
 msgid "Add Program..."
 msgstr ""
 
-#: apps/cpl/graphics.c:457 apps/cpl/padservice.c:379 apps/cpl/tasks.c:268 apps/cpl/tasks.c:521 apps/explorer/desktop_input.c:285 apps/explorer/menus.c:397 apps/explorer/menus.c:404 apps/explorer/menus.c:468 apps/explorer/menus.c:516 daemons/connections/network.c:1092 daemons/connections/network.c:1150 apps/moviemaker/timeline.c:670 apps/moviemaker/timeline.c:675 apps/notepad/dev.c:2073 apps/archive/edit.c:103 apps/archive/edit.c:105 apps/archive/edit.c:108 apps/archive/edit.c:122 apps/archive/main.c:738 apps/archive/main.c:813 apps/firewall/main.c:622 apps/clipboard/main.c:502 apps/notes/main.c:268 apps/clock/main.c:853 apps/fonts/main.c:585 apps/fonts/main.c:608 common/browse_ops.c:196 common/browse_ops.c:538
+#: apps/cpl/graphics.c:457 apps/cpl/padservice.c:379 apps/cpl/tasks.c:268 apps/cpl/tasks.c:521 apps/explorer/desktop_input.c:285 apps/explorer/menus.c:397 apps/explorer/menus.c:404 apps/explorer/menus.c:468 apps/explorer/menus.c:516 daemons/connections/network.c:1092 daemons/connections/network.c:1150 apps/moviemaker/timeline.c:670 apps/moviemaker/timeline.c:675 apps/notepad/dev.c:2074 apps/notepad/main.c:1068 apps/archive/edit.c:103 apps/archive/edit.c:105 apps/archive/edit.c:108 apps/archive/edit.c:122 apps/archive/main.c:738 apps/archive/main.c:813 apps/firewall/main.c:622 apps/clipboard/main.c:502 apps/notes/main.c:278 apps/clock/main.c:853 apps/fonts/main.c:585 apps/fonts/main.c:608 common/browse_ops.c:196 common/browse_ops.c:538
 msgid "Delete"
 msgstr ""
 
@@ -2845,7 +2845,7 @@ msgid "print queue CUPS scanner"
 msgstr ""
 
 #: apps/cpl/main.c:118
-msgid "language locale currency numbers date format"
+msgid "language locale currency numbers date format spelling dictionary"
 msgstr ""
 
 #: apps/cpl/main.c:119
@@ -3026,23 +3026,23 @@ msgstr ""
 msgid "Help Topics"
 msgstr ""
 
-#: apps/cpl/main.c:1393 apps/explorer/fs.c:226 apps/explorer/fs.c:232 apps/explorer/fs.c:264 apps/explorer/main.c:982 apps/taskmgr/main.c:695 apps/media/player.c:1549 apps/media/viewer.c:1155 apps/moviemaker/main.c:1180 apps/notepad/dev.c:2478 apps/notepad/main.c:1529 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:810 apps/security/main.c:662 apps/security/main.c:1197 apps/devices/main.c:1302 apps/services/main.c:767 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/screenrec/main.c:860 apps/fonts/main.c:665 apps/wordpad/main.c:1246 common/browse_bars.c:106
+#: apps/cpl/main.c:1395 apps/explorer/fs.c:226 apps/explorer/fs.c:232 apps/explorer/fs.c:264 apps/explorer/main.c:982 apps/taskmgr/main.c:695 apps/media/player.c:1549 apps/media/viewer.c:1155 apps/moviemaker/main.c:1180 apps/notepad/dev.c:2479 apps/notepad/main.c:1584 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:810 apps/security/main.c:662 apps/security/main.c:1197 apps/devices/main.c:1302 apps/services/main.c:767 apps/events/main.c:725 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/screenrec/main.c:860 apps/fonts/main.c:665 apps/wordpad/main.c:1387 common/browse_bars.c:106
 msgid "File"
 msgstr ""
 
-#: apps/cpl/main.c:1393 apps/explorer/main.c:982 apps/taskmgr/main.c:695 apps/media/player.c:1549 apps/media/viewer.c:1155 apps/moviemaker/main.c:1180 apps/calc/main.c:775 apps/notepad/main.c:1529 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:810 apps/devices/main.c:1302 apps/services/main.c:767 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/fonts/main.c:665 common/browse_ops.c:542 common/folderopts.c:332
+#: apps/cpl/main.c:1395 apps/explorer/main.c:982 apps/taskmgr/main.c:695 apps/media/player.c:1549 apps/media/viewer.c:1155 apps/moviemaker/main.c:1180 apps/calc/main.c:775 apps/notepad/main.c:1584 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/archive/main.c:810 apps/devices/main.c:1302 apps/services/main.c:767 apps/sysinfo/main.c:1340 apps/pdf/main.c:886 apps/fonts/main.c:665 common/browse_ops.c:542 common/folderopts.c:332
 msgid "View"
 msgstr ""
 
-#: apps/cpl/main.c:1393 apps/explorer/main.c:982 apps/explorer/main.c:993 apps/media/viewer.c:1155 apps/pdf/main.c:886
+#: apps/cpl/main.c:1395 apps/explorer/main.c:982 apps/explorer/main.c:993 apps/media/viewer.c:1155 apps/pdf/main.c:886
 msgid "Go"
 msgstr ""
 
-#: apps/cpl/main.c:1399 apps/explorer/main.c:988 apps/explorer/network.c:442 common/browse.c:338
+#: apps/cpl/main.c:1401 apps/explorer/main.c:988 apps/explorer/network.c:442 common/browse.c:338
 msgid "Address"
 msgstr ""
 
-#: apps/cpl/main.c:1405
+#: apps/cpl/main.c:1407
 msgid "Search Control Panel"
 msgstr ""
 
@@ -4276,66 +4276,66 @@ msgstr ""
 msgid "Cancel Job"
 msgstr ""
 
-#: apps/cpl/regional.c:227 common/folderopts.c:241
+#: apps/cpl/regional.c:228 common/folderopts.c:241
 #, c-format
 msgid "%s (not installed)"
 msgstr ""
 
-#: apps/cpl/regional.c:234
+#: apps/cpl/regional.c:235
 msgid "(none installed)"
 msgstr ""
 
-#: apps/cpl/regional.c:237
+#: apps/cpl/regional.c:238
 msgid "Same as the language"
 msgstr ""
 
-#: apps/cpl/regional.c:272
+#: apps/cpl/regional.c:273
 msgid "(this language isn't installed)"
 msgstr ""
 
-#: apps/cpl/regional.c:282
+#: apps/cpl/regional.c:283
 msgid "Changes take effect for everyone the next time they log in."
 msgstr ""
 
-#: apps/cpl/regional.c:283
+#: apps/cpl/regional.c:284
 msgid "Changes take effect the next time you log in."
 msgstr ""
 
-#: apps/cpl/regional.c:287
+#: apps/cpl/regional.c:288
 #, c-format
 msgid "This session runs in %s."
 msgstr ""
 
-#: apps/cpl/regional.c:294
+#: apps/cpl/regional.c:295
 msgid "Your own settings win over these for you."
 msgstr ""
 
-#: apps/cpl/regional.c:341
+#: apps/cpl/regional.c:342
 #, c-format
 msgid ""
 "The language couldn't be changed for everyone:\n"
 "%s"
 msgstr ""
 
-#: apps/cpl/regional.c:342 apps/cpl/regional.c:372 apps/cpl/regional.c:386 apps/cpl/regional.c:419 apps/cpl/regional.c:468 apps/cpl/regional.c:473 apps/cpl/regional.c:547 common/applets.h:25
+#: apps/cpl/regional.c:343 apps/cpl/regional.c:374 apps/cpl/regional.c:388 apps/cpl/regional.c:421 apps/cpl/regional.c:470 apps/cpl/regional.c:475 apps/cpl/regional.c:560 apps/cpl/spelling.c:143 common/applets.h:25
 msgid "Regional Options"
 msgstr ""
 
-#: apps/cpl/regional.c:372
+#: apps/cpl/regional.c:374
 msgid "The language can't be changed for everyone: localed (systemd) isn't answering."
 msgstr ""
 
-#: apps/cpl/regional.c:386 apps/cpl/sounds.c:416 apps/cpl/sounds.c:639
+#: apps/cpl/regional.c:388 apps/cpl/sounds.c:416 apps/cpl/sounds.c:639 apps/cpl/spelling.c:143
 msgid ""
 "The settings couldn't be saved.\n"
 "Check that ~/.config can be written to."
 msgstr ""
 
-#: apps/cpl/regional.c:412 apps/cpl/regional.c:582
+#: apps/cpl/regional.c:414 apps/cpl/regional.c:596
 msgid "Set Up More Languages..."
 msgstr ""
 
-#: apps/cpl/regional.c:418
+#: apps/cpl/regional.c:420
 #, c-format
 msgid ""
 "The languages couldn't be added.\n"
@@ -4343,79 +4343,83 @@ msgid ""
 "%s"
 msgstr ""
 
-#: apps/cpl/regional.c:448
+#: apps/cpl/regional.c:450
 msgid "Adding languages..."
 msgstr ""
 
-#: apps/cpl/regional.c:468
+#: apps/cpl/regional.c:470
 msgid "Adding languages needs deskpad-locale-helper, which isn't installed."
 msgstr ""
 
-#: apps/cpl/regional.c:473
+#: apps/cpl/regional.c:475
 msgid "This system has no list of languages to add (/usr/share/i18n/SUPPORTED)."
 msgstr ""
 
-#: apps/cpl/regional.c:490
+#: apps/cpl/regional.c:492
 msgid "Set Up More Languages"
 msgstr ""
 
-#: apps/cpl/regional.c:494
+#: apps/cpl/regional.c:496
 msgid "Choose the languages to make available (Ctrl+click for several). They're made for the whole computer, which can take a few minutes."
 msgstr ""
 
-#: apps/cpl/regional.c:501
+#: apps/cpl/regional.c:503 apps/cpl/spelling.c:178
 msgid "Language"
 msgstr ""
 
-#: apps/cpl/regional.c:501
+#: apps/cpl/regional.c:503 apps/cpl/spelling.c:178
 msgid "Code"
 msgstr ""
 
-#: apps/cpl/regional.c:545
+#: apps/cpl/regional.c:556 apps/notes/main.c:281
+msgid "Spelling"
+msgstr ""
+
+#: apps/cpl/regional.c:558
 msgid "Your locale (numbers, currency, dates and times):"
 msgstr ""
 
-#: apps/cpl/regional.c:556
+#: apps/cpl/regional.c:570
 msgid "Language and formats"
 msgstr ""
 
-#: apps/cpl/regional.c:557
+#: apps/cpl/regional.c:571
 msgid "Language for menus and dialogs:"
 msgstr ""
 
-#: apps/cpl/regional.c:563 apps/cpl/regional.c:565
+#: apps/cpl/regional.c:577 apps/cpl/regional.c:579
 msgid "Change it for:"
 msgstr ""
 
-#: apps/cpl/regional.c:563 apps/cpl/regional.c:566
+#: apps/cpl/regional.c:577 apps/cpl/regional.c:580
 msgid "Just me"
 msgstr ""
 
-#: apps/cpl/regional.c:567
+#: apps/cpl/regional.c:581
 msgid "Everyone"
 msgstr ""
 
-#: apps/cpl/regional.c:571
+#: apps/cpl/regional.c:585
 msgid "Samples"
 msgstr ""
 
-#: apps/cpl/regional.c:572
+#: apps/cpl/regional.c:586
 msgid "Number:"
 msgstr ""
 
-#: apps/cpl/regional.c:572
+#: apps/cpl/regional.c:586
 msgid "Currency:"
 msgstr ""
 
-#: apps/cpl/regional.c:572 apps/events/main.c:538 apps/clock/main.c:434
+#: apps/cpl/regional.c:586 apps/events/main.c:538 apps/clock/main.c:434
 msgid "Time:"
 msgstr ""
 
-#: apps/cpl/regional.c:572
+#: apps/cpl/regional.c:586
 msgid "Short date:"
 msgstr ""
 
-#: apps/cpl/regional.c:572
+#: apps/cpl/regional.c:586
 msgid "Long date:"
 msgstr ""
 
@@ -4639,6 +4643,22 @@ msgstr ""
 
 #: apps/cpl/sounds.c:841
 msgid "What the mixer can't do: give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
+msgstr ""
+
+#: apps/cpl/spelling.c:164
+msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr ""
+
+#: apps/cpl/spelling.c:166
+msgid "No dictionaries are installed. Checking spelling needs Enchant (the enchant package) and a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr ""
+
+#: apps/cpl/spelling.c:173
+msgid "Check spelling in"
+msgstr ""
+
+#: apps/cpl/spelling.c:191
+msgid "Your dictionary"
 msgstr ""
 
 #: apps/cpl/system.c:155
@@ -5918,7 +5938,7 @@ msgstr ""
 msgid "Line Up Icons"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:241 apps/explorer/menus.c:412 apps/explorer/menus.c:525 apps/moviemaker/main.c:649 apps/moviemaker/timeline.c:779 apps/moviemaker/timeline.c:802 apps/clipboard/main.c:500 apps/notes/main.c:267 apps/cmd/main.c:767 apps/wordpad/main.c:1198
+#: apps/explorer/desktop_input.c:241 apps/explorer/menus.c:412 apps/explorer/menus.c:525 apps/moviemaker/main.c:649 apps/moviemaker/timeline.c:779 apps/moviemaker/timeline.c:802 apps/notepad/main.c:1067 apps/clipboard/main.c:500 apps/notes/main.c:277 apps/cmd/main.c:767 apps/wordpad/main.c:1332
 msgid "Paste"
 msgstr ""
 
@@ -5958,11 +5978,11 @@ msgstr ""
 msgid "Scan for Viruses"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:279 apps/explorer/menus.c:412 apps/explorer/menus.c:512 apps/moviemaker/main.c:648 apps/notes/main.c:265 apps/wordpad/main.c:1197
+#: apps/explorer/desktop_input.c:279 apps/explorer/menus.c:412 apps/explorer/menus.c:512 apps/moviemaker/main.c:648 apps/notepad/main.c:1065 apps/notes/main.c:275 apps/wordpad/main.c:1331
 msgid "Cut"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:280 apps/explorer/menus.c:412 apps/explorer/menus.c:513 apps/moviemaker/main.c:649 apps/notepad/dev.c:609 apps/devices/main.c:924 apps/devices/main.c:1105 apps/events/main.c:544 apps/events/main.c:597 apps/events/main.c:611 apps/charmap/main.c:611 apps/notes/main.c:266 apps/cmd/main.c:766 apps/wordpad/main.c:1197
+#: apps/explorer/desktop_input.c:280 apps/explorer/menus.c:412 apps/explorer/menus.c:513 apps/moviemaker/main.c:649 apps/notepad/dev.c:609 apps/notepad/main.c:1066 apps/devices/main.c:924 apps/devices/main.c:1105 apps/events/main.c:544 apps/events/main.c:597 apps/events/main.c:611 apps/charmap/main.c:611 apps/notes/main.c:276 apps/cmd/main.c:766 apps/wordpad/main.c:1331
 msgid "Copy"
 msgstr ""
 
@@ -5974,7 +5994,7 @@ msgstr ""
 msgid "Create Shortcut"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:287 apps/explorer/desktop_ops.c:304 apps/explorer/desktop_ops.c:306 apps/explorer/desktop_ops.c:308 apps/explorer/desktop_ops.c:310 apps/explorer/menus.c:404 apps/explorer/menus.c:517 apps/explorer/ops.c:362 apps/explorer/ops.c:364 apps/explorer/ops.c:368 apps/explorer/ops.c:372 apps/explorer/progress.c:333 apps/notepad/dev.c:2094 common/browse_ops.c:42 common/browse_ops.c:537
+#: apps/explorer/desktop_input.c:287 apps/explorer/desktop_ops.c:304 apps/explorer/desktop_ops.c:306 apps/explorer/desktop_ops.c:308 apps/explorer/desktop_ops.c:310 apps/explorer/menus.c:404 apps/explorer/menus.c:517 apps/explorer/ops.c:362 apps/explorer/ops.c:364 apps/explorer/ops.c:368 apps/explorer/ops.c:372 apps/explorer/progress.c:333 apps/notepad/dev.c:2095 common/browse_ops.c:42 common/browse_ops.c:537
 msgid "Rename"
 msgstr ""
 
@@ -6063,7 +6083,7 @@ msgstr ""
 msgid "The file couldn't be renamed."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:399 apps/explorer/ops.c:254 apps/notepad/dev.c:2090 apps/notepad/dev.c:2091 common/browse_ops.c:108 common/browse_ops.c:118 common/browse_ops.c:536 common/browse_ops.c:547
+#: apps/explorer/desktop_ops.c:399 apps/explorer/ops.c:254 apps/notepad/dev.c:2091 apps/notepad/dev.c:2092 common/browse_ops.c:108 common/browse_ops.c:118 common/browse_ops.c:536 common/browse_ops.c:547
 msgid "New Folder"
 msgstr ""
 
@@ -6152,7 +6172,7 @@ msgstr ""
 msgid "File System"
 msgstr ""
 
-#: apps/explorer/driveprops.c:171 apps/explorer/main.c:982
+#: apps/explorer/driveprops.c:171 apps/explorer/main.c:982 apps/wordpad/main.c:1387
 msgid "Tools"
 msgstr ""
 
@@ -6322,11 +6342,11 @@ msgstr ""
 msgid "The disk couldn't be opened."
 msgstr ""
 
-#: apps/explorer/main.c:930 apps/notepad/main.c:544 common/browse.c:506 common/browse.c:510
+#: apps/explorer/main.c:930 apps/notepad/main.c:545 common/browse.c:506 common/browse.c:510
 msgid "All Files (*.*)"
 msgstr ""
 
-#: apps/explorer/main.c:982 apps/moviemaker/main.c:1180 apps/calc/main.c:775 apps/notepad/main.c:1529 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/sysinfo/main.c:1340 apps/wordpad/main.c:1246
+#: apps/explorer/main.c:982 apps/moviemaker/main.c:1180 apps/calc/main.c:775 apps/notepad/main.c:1584 apps/paint/adv.c:2296 apps/paint/main.c:1529 apps/sysinfo/main.c:1340 apps/wordpad/main.c:1387
 msgid "Edit"
 msgstr ""
 
@@ -6402,11 +6422,11 @@ msgstr ""
 msgid "Close Tab"
 msgstr ""
 
-#: apps/explorer/menus.c:411 apps/moviemaker/main.c:649 apps/shot/editor.c:31
+#: apps/explorer/menus.c:411 apps/moviemaker/main.c:649 apps/shot/editor.c:31 apps/notepad/main.c:1063
 msgid "Undo"
 msgstr ""
 
-#: apps/explorer/menus.c:413 apps/paint/adv.c:1977 apps/archive/main.c:740 apps/notes/main.c:270 apps/cmd/main.c:768 apps/wordpad/main.c:1198 apps/scanner/camera.c:571
+#: apps/explorer/menus.c:413 apps/notepad/main.c:1070 apps/paint/adv.c:1977 apps/archive/main.c:740 apps/notes/main.c:280 apps/cmd/main.c:768 apps/wordpad/main.c:1332 apps/scanner/camera.c:571
 msgid "Select All"
 msgstr ""
 
@@ -7046,7 +7066,7 @@ msgstr ""
 msgid "Play On"
 msgstr ""
 
-#: daemons/volume/mixer.c:262 apps/media/player.c:1067 apps/media/viewer.c:976 apps/moviemaker/main.c:731 apps/notepad/main.c:1056 apps/archive/main.c:643 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1171 apps/services/main.c:655 apps/events/main.c:593 apps/sysinfo/main.c:1238 apps/wordpad/main.c:1168
+#: daemons/volume/mixer.c:262 apps/media/player.c:1067 apps/media/viewer.c:976 apps/moviemaker/main.c:731 apps/notepad/main.c:1096 apps/archive/main.c:643 apps/disks/main.c:1270 apps/defrag/main.c:833 apps/cleanup/main.c:758 apps/devices/main.c:1171 apps/services/main.c:655 apps/events/main.c:593 apps/sysinfo/main.c:1238 apps/wordpad/main.c:1297
 msgid "Exit"
 msgstr ""
 
@@ -7186,7 +7206,7 @@ msgstr ""
 msgid "That password didn't work. Try again."
 msgstr ""
 
-#: daemons/polkit/main.c:319 apps/programs/main.c:932
+#: daemons/polkit/main.c:319 apps/programs/main.c:932 common/proof.c:415 common/proof.c:616
 msgid "Checking..."
 msgstr ""
 
@@ -9862,7 +9882,7 @@ msgstr ""
 msgid "Shuffle"
 msgstr ""
 
-#: apps/media/player.c:1061 apps/media/viewer.c:971 apps/moviemaker/main.c:727 apps/notepad/main.c:1048 apps/paint/adv.c:2041 apps/paint/main.c:1391 apps/pdf/main.c:567 apps/wordpad/main.c:1166
+#: apps/media/player.c:1061 apps/media/viewer.c:971 apps/moviemaker/main.c:727 apps/notepad/main.c:1088 apps/paint/adv.c:2041 apps/paint/main.c:1391 apps/pdf/main.c:567 apps/wordpad/main.c:1295
 msgid "Open...\tCtrl+O"
 msgstr ""
 
@@ -9901,7 +9921,7 @@ msgstr ""
 msgid "Playlist\tCtrl+L"
 msgstr ""
 
-#: apps/media/player.c:1084 apps/notepad/main.c:1123 apps/paint/main.c:1421
+#: apps/media/player.c:1084 apps/notepad/main.c:1169 apps/paint/main.c:1421
 msgid "Status Bar"
 msgstr ""
 
@@ -10458,7 +10478,7 @@ msgstr ""
 msgid "Undo %s\tCtrl+Z"
 msgstr ""
 
-#: apps/moviemaker/main.c:722 apps/notepad/main.c:1067 apps/paint/adv.c:2050 apps/paint/main.c:1400 apps/wordpad/main.c:1170
+#: apps/moviemaker/main.c:722 apps/notepad/main.c:1111 apps/paint/adv.c:2050 apps/paint/main.c:1400 apps/wordpad/main.c:1299
 msgid "Undo\tCtrl+Z"
 msgstr ""
 
@@ -10467,19 +10487,19 @@ msgstr ""
 msgid "Redo %s\tCtrl+Y"
 msgstr ""
 
-#: apps/moviemaker/main.c:723 apps/notepad/main.c:1068 apps/wordpad/main.c:1171
+#: apps/moviemaker/main.c:723 apps/notepad/main.c:1112 apps/wordpad/main.c:1300
 msgid "Redo\tCtrl+Y"
 msgstr ""
 
-#: apps/moviemaker/main.c:727 apps/paint/main.c:1391 apps/wordpad/main.c:1166
+#: apps/moviemaker/main.c:727 apps/paint/main.c:1391 apps/wordpad/main.c:1295
 msgid "New\tCtrl+N"
 msgstr ""
 
-#: apps/moviemaker/main.c:728 apps/notepad/main.c:1050 apps/paint/adv.c:2043 apps/paint/main.c:1392 apps/wordpad/main.c:1167
+#: apps/moviemaker/main.c:728 apps/notepad/main.c:1090 apps/paint/adv.c:2043 apps/paint/main.c:1392 apps/wordpad/main.c:1296
 msgid "Save\tCtrl+S"
 msgstr ""
 
-#: apps/moviemaker/main.c:728 apps/paint/main.c:1392 apps/wordpad/main.c:1167
+#: apps/moviemaker/main.c:728 apps/paint/main.c:1392 apps/wordpad/main.c:1296
 msgid "Save As..."
 msgstr ""
 
@@ -10495,23 +10515,23 @@ msgstr ""
 msgid "Properties...\tAlt+Enter"
 msgstr ""
 
-#: apps/moviemaker/main.c:737 apps/moviemaker/timeline.c:1005 apps/notepad/main.c:1070 apps/paint/main.c:1403 apps/wordpad/main.c:1172
+#: apps/moviemaker/main.c:737 apps/moviemaker/timeline.c:1005 apps/notepad/main.c:1114 apps/paint/main.c:1403 apps/wordpad/main.c:1301
 msgid "Cut\tCtrl+X"
 msgstr ""
 
-#: apps/moviemaker/main.c:738 apps/moviemaker/timeline.c:1005 apps/calc/main.c:660 apps/notepad/main.c:1071 apps/paint/main.c:1404 apps/sysinfo/main.c:1241 apps/wordpad/main.c:1172
+#: apps/moviemaker/main.c:738 apps/moviemaker/timeline.c:1005 apps/calc/main.c:660 apps/notepad/main.c:1115 apps/paint/main.c:1404 apps/sysinfo/main.c:1241 apps/wordpad/main.c:1301
 msgid "Copy\tCtrl+C"
 msgstr ""
 
-#: apps/moviemaker/main.c:738 apps/moviemaker/timeline.c:1006 apps/calc/main.c:660 apps/notepad/main.c:1072 apps/paint/main.c:1405 apps/wordpad/main.c:1173
+#: apps/moviemaker/main.c:738 apps/moviemaker/timeline.c:1006 apps/calc/main.c:660 apps/notepad/main.c:1116 apps/paint/main.c:1405 apps/wordpad/main.c:1302
 msgid "Paste\tCtrl+V"
 msgstr ""
 
-#: apps/moviemaker/main.c:739 apps/moviemaker/timeline.c:1004 apps/notepad/dev.c:2139 apps/notepad/main.c:1073 apps/archive/main.c:654
+#: apps/moviemaker/main.c:739 apps/moviemaker/timeline.c:1004 apps/notepad/dev.c:2140 apps/notepad/main.c:1117 apps/archive/main.c:654
 msgid "Delete\tDel"
 msgstr ""
 
-#: apps/moviemaker/main.c:740 apps/notepad/main.c:1081 apps/paint/main.c:1407 apps/archive/main.c:657 apps/wordpad/main.c:1174
+#: apps/moviemaker/main.c:740 apps/notepad/main.c:1125 apps/paint/main.c:1407 apps/archive/main.c:657 apps/wordpad/main.c:1303
 msgid "Select All\tCtrl+A"
 msgstr ""
 
@@ -10580,7 +10600,7 @@ msgstr ""
 msgid "Save the changes to %s?"
 msgstr ""
 
-#: apps/moviemaker/main.c:844 apps/notepad/main.c:634
+#: apps/moviemaker/main.c:844 apps/notepad/main.c:635
 msgid "Don't Save"
 msgstr ""
 
@@ -10951,7 +10971,7 @@ msgstr ""
 msgid "Pencil"
 msgstr ""
 
-#: apps/shot/editor.c:27 apps/notepad/dev.c:2478
+#: apps/shot/editor.c:27 apps/notepad/dev.c:2479
 msgid "Line"
 msgstr ""
 
@@ -11073,7 +11093,7 @@ msgstr ""
 msgid "10 seconds"
 msgstr ""
 
-#: apps/notepad/colordlg.c:210 apps/notepad/main.c:1106
+#: apps/notepad/colordlg.c:210 apps/notepad/main.c:1152
 msgid "Color Scheme"
 msgstr ""
 
@@ -11161,11 +11181,11 @@ msgstr ""
 msgid "Traceback"
 msgstr ""
 
-#: apps/notepad/dev.c:879 apps/notepad/dev.c:881 apps/notepad/dev.c:2466
+#: apps/notepad/dev.c:879 apps/notepad/dev.c:881 apps/notepad/dev.c:2467
 msgid "Problems"
 msgstr ""
 
-#: apps/notepad/dev.c:882 apps/notepad/dev.c:2466
+#: apps/notepad/dev.c:882 apps/notepad/dev.c:2467
 msgid "Compiler"
 msgstr ""
 
@@ -11244,7 +11264,7 @@ msgstr ""
 msgid "Compiling..."
 msgstr ""
 
-#: apps/notepad/dev.c:1266 apps/notepad/dev.c:2041 apps/notepad/dev.c:2058 apps/notepad/dialogs.c:24 apps/notepad/main.c:385 apps/notepad/main.c:429 apps/notepad/main.c:624 apps/notepad/main.c:871 apps/notepad/main.c:1543
+#: apps/notepad/dev.c:1266 apps/notepad/dev.c:2042 apps/notepad/dev.c:2059 apps/notepad/dialogs.c:24 apps/notepad/main.c:386 apps/notepad/main.c:430 apps/notepad/main.c:625 apps/notepad/main.c:873 apps/notepad/main.c:1598
 msgid "Notepad"
 msgstr ""
 
@@ -11252,7 +11272,7 @@ msgstr ""
 msgid "Save the file first: its commands run in its folder."
 msgstr ""
 
-#: apps/notepad/dev.c:1284 apps/notepad/main.c:1529
+#: apps/notepad/dev.c:1284 apps/notepad/main.c:1584
 msgid "Compile"
 msgstr ""
 
@@ -11264,7 +11284,7 @@ msgstr ""
 msgid "Language:"
 msgstr ""
 
-#: apps/notepad/dev.c:1316 apps/notepad/dev.c:1354 apps/notepad/devdlg.c:620 apps/notepad/main.c:565
+#: apps/notepad/dev.c:1316 apps/notepad/dev.c:1354 apps/notepad/devdlg.c:620 apps/notepad/main.c:566
 msgid "Encoding:"
 msgstr ""
 
@@ -11277,65 +11297,65 @@ msgstr ""
 msgid "%s isn't installed: install it to build %s files"
 msgstr ""
 
-#: apps/notepad/dev.c:2041
+#: apps/notepad/dev.c:2042
 msgid "There's already a file or folder with that name here."
 msgstr ""
 
-#: apps/notepad/dev.c:2073 common/browse_ops.c:196
+#: apps/notepad/dev.c:2074 common/browse_ops.c:196
 msgid "Couldn't delete the selected item."
 msgstr ""
 
-#: apps/notepad/dev.c:2090
+#: apps/notepad/dev.c:2091
 msgid "New File"
 msgstr ""
 
-#: apps/notepad/dev.c:2091
+#: apps/notepad/dev.c:2092
 msgid "untitled.txt"
 msgstr ""
 
-#: apps/notepad/dev.c:2094
+#: apps/notepad/dev.c:2095
 msgid "New name:"
-msgstr ""
-
-#: apps/notepad/dev.c:2098
-#, c-format
-msgid "Are you sure you want to send the folder \"%s\" and all its contents to the Recycle Bin?"
 msgstr ""
 
 #: apps/notepad/dev.c:2099
 #, c-format
+msgid "Are you sure you want to send the folder \"%s\" and all its contents to the Recycle Bin?"
+msgstr ""
+
+#: apps/notepad/dev.c:2100
+#, c-format
 msgid "Are you sure you want to send \"%s\" to the Recycle Bin?"
 msgstr ""
 
-#: apps/notepad/dev.c:2100 common/browse_ops.c:209
+#: apps/notepad/dev.c:2101 common/browse_ops.c:209
 msgid "Confirm Delete"
 msgstr ""
 
-#: apps/notepad/dev.c:2135
+#: apps/notepad/dev.c:2136
 msgid "New File..."
 msgstr ""
 
-#: apps/notepad/dev.c:2136
+#: apps/notepad/dev.c:2137
 msgid "New Folder..."
 msgstr ""
 
-#: apps/notepad/dev.c:2138
+#: apps/notepad/dev.c:2139
 msgid "Rename...\tF2"
 msgstr ""
 
-#: apps/notepad/dev.c:2141
+#: apps/notepad/dev.c:2142
 msgid "Open in Explorer"
 msgstr ""
 
-#: apps/notepad/dev.c:2452
+#: apps/notepad/dev.c:2453
 msgid "Symbols"
 msgstr ""
 
-#: apps/notepad/dev.c:2471
+#: apps/notepad/dev.c:2472
 msgid "Type here and press Enter to send it to the program"
 msgstr ""
 
-#: apps/notepad/dev.c:2478 apps/events/main.c:750
+#: apps/notepad/dev.c:2479 apps/events/main.c:750
 msgid "Message"
 msgstr ""
 
@@ -11481,7 +11501,7 @@ msgstr ""
 msgid "Cannot find \"%s\""
 msgstr ""
 
-#: apps/notepad/dialogs.c:178 apps/sysinfo/main.c:1355 apps/wordpad/main.c:1118
+#: apps/notepad/dialogs.c:178 apps/sysinfo/main.c:1355 apps/wordpad/main.c:1183
 msgid "Find what:"
 msgstr ""
 
@@ -11505,7 +11525,7 @@ msgstr ""
 msgid "Direction"
 msgstr ""
 
-#: apps/notepad/dialogs.c:181 apps/sysinfo/main.c:1360 apps/wordpad/main.c:1121
+#: apps/notepad/dialogs.c:181 apps/sysinfo/main.c:1360 apps/wordpad/main.c:1186
 msgid "Find Next"
 msgstr ""
 
@@ -11513,7 +11533,7 @@ msgstr ""
 msgid "Replace All"
 msgstr ""
 
-#: apps/notepad/dialogs.c:203 apps/wordpad/main.c:1114
+#: apps/notepad/dialogs.c:203 apps/wordpad/main.c:1179
 msgid "Find"
 msgstr ""
 
@@ -11573,201 +11593,205 @@ msgstr ""
 msgid "The file isn't valid UTF-8."
 msgstr ""
 
-#: apps/notepad/main.c:322
+#: apps/notepad/main.c:323
 #, c-format
 msgid "Ln %d, Col %d"
 msgstr ""
 
-#: apps/notepad/main.c:323
+#: apps/notepad/main.c:324
 #, c-format
 msgid "%d line"
 msgid_plural "%d lines"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/notepad/main.c:327
+#: apps/notepad/main.c:328
 #, c-format
 msgid "%ld of %ld character"
 msgid_plural "%ld of %ld characters"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/notepad/main.c:330
+#: apps/notepad/main.c:331
 #, c-format
 msgid "%ld character"
 msgid_plural "%ld characters"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/notepad/main.c:544
+#: apps/notepad/main.c:545
 msgid "Text Documents (*.txt)"
 msgstr ""
 
-#: apps/notepad/main.c:618
+#: apps/notepad/main.c:619
 #, c-format
 msgid "Do you want to save changes to %s?"
 msgstr ""
 
-#: apps/notepad/main.c:871
+#: apps/notepad/main.c:873
 msgid "Save the file, or undo its changes, before reopening it in another encoding."
 msgstr ""
 
-#: apps/notepad/main.c:971
+#: apps/notepad/main.c:973
 #, c-format
 msgid ""
 "Deskpad Notepad\n"
 "Version %s"
 msgstr ""
 
-#: apps/notepad/main.c:972 apps/notepad/main.c:1151
+#: apps/notepad/main.c:974 apps/notepad/main.c:1197
 msgid "About Notepad"
 msgstr ""
 
-#: apps/notepad/main.c:1045
+#: apps/notepad/main.c:1085
 msgid "New tab\tCtrl+N"
 msgstr ""
 
-#: apps/notepad/main.c:1046
+#: apps/notepad/main.c:1086
 msgid "New window\tCtrl+Shift+N"
 msgstr ""
 
-#: apps/notepad/main.c:1047
+#: apps/notepad/main.c:1087
 msgid "New from Template...\tCtrl+Shift+T"
 msgstr ""
 
-#: apps/notepad/main.c:1049
+#: apps/notepad/main.c:1089
 msgid "Open Folder..."
 msgstr ""
 
-#: apps/notepad/main.c:1051 apps/paint/adv.c:2043
+#: apps/notepad/main.c:1091 apps/paint/adv.c:2043
 msgid "Save As...\tCtrl+Shift+S"
 msgstr ""
 
-#: apps/notepad/main.c:1052
+#: apps/notepad/main.c:1092
 msgid "Save all\tCtrl+Alt+S"
 msgstr ""
 
-#: apps/notepad/main.c:1054
+#: apps/notepad/main.c:1094
 msgid "Close tab\tCtrl+W"
 msgstr ""
 
-#: apps/notepad/main.c:1055
+#: apps/notepad/main.c:1095
 msgid "Close window\tCtrl+Shift+W"
 msgstr ""
 
-#: apps/notepad/main.c:1075 apps/wordpad/main.c:1174
+#: apps/notepad/main.c:1119 apps/wordpad/main.c:1303
 msgid "Find...\tCtrl+F"
 msgstr ""
 
-#: apps/notepad/main.c:1076
+#: apps/notepad/main.c:1120
 msgid "Find Next\tF3"
 msgstr ""
 
-#: apps/notepad/main.c:1077
+#: apps/notepad/main.c:1121
 msgid "Find Previous\tShift+F3"
 msgstr ""
 
-#: apps/notepad/main.c:1078
+#: apps/notepad/main.c:1122
 msgid "Replace...\tCtrl+H"
 msgstr ""
 
-#: apps/notepad/main.c:1079
+#: apps/notepad/main.c:1123
 msgid "Go To...\tCtrl+G"
 msgstr ""
 
-#: apps/notepad/main.c:1082
+#: apps/notepad/main.c:1126
 msgid "Time/Date"
 msgstr ""
 
-#: apps/notepad/main.c:1082
+#: apps/notepad/main.c:1126
 msgid "Time/Date\tF5"
 msgstr ""
 
-#: apps/notepad/main.c:1104
+#: apps/notepad/main.c:1128 common/proof.c:170 common/proof.c:179 common/proof.c:226 common/proof.c:334 common/proof.c:508 common/proof.c:574
+msgid "Spelling and Grammar"
+msgstr ""
+
+#: apps/notepad/main.c:1150
 msgid "Word Wrap"
 msgstr ""
 
-#: apps/notepad/main.c:1105
+#: apps/notepad/main.c:1151
 msgid "Font..."
 msgstr ""
 
-#: apps/notepad/main.c:1108
+#: apps/notepad/main.c:1154
 msgid "Line Endings"
 msgstr ""
 
-#: apps/notepad/main.c:1109
+#: apps/notepad/main.c:1155
 msgid "Encoding"
 msgstr ""
 
-#: apps/notepad/main.c:1110
+#: apps/notepad/main.c:1156
 msgid "Reopen with Encoding"
 msgstr ""
 
-#: apps/notepad/main.c:1111
+#: apps/notepad/main.c:1157
 msgid "Programming Language"
 msgstr ""
 
-#: apps/notepad/main.c:1118 apps/paint/adv.c:2135
+#: apps/notepad/main.c:1164 apps/paint/adv.c:2135
 msgid "Zoom In\tCtrl+Plus"
 msgstr ""
 
-#: apps/notepad/main.c:1119 apps/paint/adv.c:2135
+#: apps/notepad/main.c:1165 apps/paint/adv.c:2135
 msgid "Zoom Out\tCtrl+Minus"
 msgstr ""
 
-#: apps/notepad/main.c:1120
+#: apps/notepad/main.c:1166
 msgid "Restore Default Zoom\tCtrl+0"
 msgstr ""
 
-#: apps/notepad/main.c:1122 apps/paint/main.c:1423
+#: apps/notepad/main.c:1168 apps/paint/main.c:1423
 msgid "Zoom"
 msgstr ""
 
-#: apps/notepad/main.c:1125
+#: apps/notepad/main.c:1171
 msgid "Reopen Tabs at Start"
 msgstr ""
 
-#: apps/notepad/main.c:1127
+#: apps/notepad/main.c:1173
 msgid "Developer Mode\tCtrl+Shift+D"
 msgstr ""
 
-#: apps/notepad/main.c:1128
+#: apps/notepad/main.c:1174
 msgid "Side Panel"
 msgstr ""
 
-#: apps/notepad/main.c:1129
+#: apps/notepad/main.c:1175
 msgid "Message Pane"
 msgstr ""
 
-#: apps/notepad/main.c:1137
+#: apps/notepad/main.c:1183
 msgid "Compile\tF8"
 msgstr ""
 
-#: apps/notepad/main.c:1138
+#: apps/notepad/main.c:1184
 msgid "Build\tF9"
 msgstr ""
 
-#: apps/notepad/main.c:1139
+#: apps/notepad/main.c:1185
 msgid "Run\tF5"
 msgstr ""
 
-#: apps/notepad/main.c:1140
+#: apps/notepad/main.c:1186
 msgid "Stop\tCtrl+Break"
 msgstr ""
 
-#: apps/notepad/main.c:1142
+#: apps/notepad/main.c:1188
 msgid "Next Problem\tF4"
 msgstr ""
 
-#: apps/notepad/main.c:1143
+#: apps/notepad/main.c:1189
 msgid "Previous Problem\tShift+F4"
 msgstr ""
 
-#: apps/notepad/main.c:1145
+#: apps/notepad/main.c:1191
 msgid "Build Settings..."
 msgstr ""
 
-#: apps/notepad/main.c:1529 apps/disks/main.c:744 apps/disks/main.c:753 apps/disks/main.c:757 apps/disks/main.c:764 apps/disks/main.c:781 apps/wordpad/main.c:1246
+#: apps/notepad/main.c:1584 apps/disks/main.c:744 apps/disks/main.c:753 apps/disks/main.c:757 apps/disks/main.c:764 apps/disks/main.c:781 apps/wordpad/main.c:1387
 msgid "Format"
 msgstr ""
 
@@ -15610,11 +15634,11 @@ msgstr ""
 msgid "Search for:"
 msgstr ""
 
-#: apps/notes/main.c:221 apps/notes/main.c:366
+#: apps/notes/main.c:222 apps/notes/main.c:378
 msgid "Sticky Notes"
 msgstr ""
 
-#: apps/notes/main.c:221
+#: apps/notes/main.c:222
 msgid "Are you sure you want to delete this note?"
 msgstr ""
 
@@ -16905,23 +16929,23 @@ msgstr ""
 msgid "Lines kept:"
 msgstr ""
 
-#: apps/cmd/main.c:1078 apps/wordpad/main.c:1269
+#: apps/cmd/main.c:1078 apps/wordpad/main.c:1410
 msgid "Teal"
 msgstr ""
 
-#: apps/cmd/main.c:1079 apps/wordpad/main.c:1270
+#: apps/cmd/main.c:1079 apps/wordpad/main.c:1411
 msgid "Silver"
 msgstr ""
 
-#: apps/cmd/main.c:1079 apps/wordpad/main.c:1270
+#: apps/cmd/main.c:1079 apps/wordpad/main.c:1411
 msgid "Lime"
 msgstr ""
 
-#: apps/cmd/main.c:1079 apps/wordpad/main.c:1270
+#: apps/cmd/main.c:1079 apps/wordpad/main.c:1411
 msgid "Fuchsia"
 msgstr ""
 
-#: apps/cmd/main.c:1080 apps/wordpad/main.c:1271
+#: apps/cmd/main.c:1080 apps/wordpad/main.c:1412
 msgid "Aqua"
 msgstr ""
 
@@ -17124,81 +17148,81 @@ msgstr ""
 msgid "Take Picture"
 msgstr ""
 
-#: apps/wordpad/main.c:397 apps/wordpad/main.c:1007
+#: apps/wordpad/main.c:468 apps/wordpad/main.c:1072
 msgid "Document"
 msgstr ""
 
-#: apps/wordpad/main.c:397 apps/wordpad/main.c:964 apps/wordpad/main.c:980 apps/wordpad/main.c:1037 apps/wordpad/main.c:1099 apps/wordpad/main.c:1237
+#: apps/wordpad/main.c:468 apps/wordpad/main.c:1029 apps/wordpad/main.c:1045 apps/wordpad/main.c:1102 apps/wordpad/main.c:1164 apps/wordpad/main.c:1378
 msgid "WordPad"
 msgstr ""
 
-#: apps/wordpad/main.c:420
+#: apps/wordpad/main.c:491
 #, c-format
 msgid "Line %d, Column %d"
 msgstr ""
 
-#: apps/wordpad/main.c:962
+#: apps/wordpad/main.c:1027
 #, c-format
 msgid "%s couldn't be opened."
 msgstr ""
 
-#: apps/wordpad/main.c:979
+#: apps/wordpad/main.c:1044
 #, c-format
 msgid "%s couldn't be saved."
 msgstr ""
 
-#: apps/wordpad/main.c:999
+#: apps/wordpad/main.c:1064
 msgid "Rich Text Format (*.rtf)"
 msgstr ""
 
-#: apps/wordpad/main.c:999
+#: apps/wordpad/main.c:1064
 msgid "Text Document (*.txt)"
 msgstr ""
 
-#: apps/wordpad/main.c:1037
+#: apps/wordpad/main.c:1102
 msgid "The document has changes that haven't been saved. Go on without saving them?"
 msgstr ""
 
-#: apps/wordpad/main.c:1099
+#: apps/wordpad/main.c:1164
 msgid "The text wasn't found."
 msgstr ""
 
-#: apps/wordpad/main.c:1155 apps/wordpad/main.c:1183
+#: apps/wordpad/main.c:1284 apps/wordpad/main.c:1312
 msgid "About WordPad"
 msgstr ""
 
-#: apps/wordpad/main.c:1155
+#: apps/wordpad/main.c:1284
 msgid ""
 "WordPad\n"
 "\n"
 "A word processor for letters and notes, part of Deskpad."
 msgstr ""
 
-#: apps/wordpad/main.c:1176
+#: apps/wordpad/main.c:1305
 msgid "Bold\tCtrl+B"
 msgstr ""
 
-#: apps/wordpad/main.c:1177
+#: apps/wordpad/main.c:1306
 msgid "Italic\tCtrl+I"
 msgstr ""
 
-#: apps/wordpad/main.c:1178
+#: apps/wordpad/main.c:1307
 msgid "Underline\tCtrl+U"
 msgstr ""
 
-#: apps/wordpad/main.c:1179
+#: apps/wordpad/main.c:1308
 msgid "Align Left\tCtrl+L"
 msgstr ""
 
-#: apps/wordpad/main.c:1180
+#: apps/wordpad/main.c:1309
 msgid "Center\tCtrl+E"
 msgstr ""
 
-#: apps/wordpad/main.c:1181
+#: apps/wordpad/main.c:1310
 msgid "Align Right\tCtrl+R"
 msgstr ""
 
-#: apps/wordpad/main.c:1182
+#: apps/wordpad/main.c:1311
 msgid "Bullet Style"
 msgstr ""
 
@@ -18077,6 +18101,94 @@ msgstr ""
 
 #: common/ora.c:1273
 msgid "The OpenRaster file is damaged."
+msgstr ""
+
+#: common/proof.c:139
+msgid "(no suggestions)"
+msgstr ""
+
+#: common/proof.c:141 common/proof.c:569
+msgid "Ignore All"
+msgstr ""
+
+#: common/proof.c:143 common/proof.c:569
+msgid "Add to Dictionary"
+msgstr ""
+
+#: common/proof.c:145
+msgid "Spelling and Grammar..."
+msgstr ""
+
+#: common/proof.c:155
+msgid "Spelling and Grammar...\tF7"
+msgstr ""
+
+#: common/proof.c:158
+msgid "Check Spelling as You Type"
+msgstr ""
+
+#: common/proof.c:160
+msgid "Check Grammar as You Type"
+msgstr ""
+
+#: common/proof.c:161
+msgid "Languages and Dictionary..."
+msgstr ""
+
+#: common/proof.c:170
+msgid ""
+"Checking spelling needs Enchant (the enchant package)\n"
+"and a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr ""
+
+#: common/proof.c:179
+msgid ""
+"Checking grammar needs LanguageTool (the languagetool package).\n"
+"It runs on this computer: nothing you write is sent anywhere."
+msgstr ""
+
+#: common/proof.c:226 common/proof.c:508
+msgid "The word couldn't be saved in your dictionary."
+msgstr ""
+
+#: common/proof.c:316
+msgid "Not in the dictionary:"
+msgstr ""
+
+#: common/proof.c:332
+msgid "The check is complete."
+msgstr ""
+
+#: common/proof.c:332
+msgid "The check is complete: no mistakes were found."
+msgstr ""
+
+#: common/proof.c:415
+msgid "Starting LanguageTool..."
+msgstr ""
+
+#: common/proof.c:569
+msgid "Ignore"
+msgstr ""
+
+#: common/proof.c:569
+msgid "Change"
+msgstr ""
+
+#: common/proof.c:569
+msgid "Change All"
+msgstr ""
+
+#: common/proof.c:585
+msgid "Change to:"
+msgstr ""
+
+#: common/proof.c:588
+msgid "Suggestions:"
+msgstr ""
+
+#: common/proof.c:599
+msgid "Check grammar"
 msgstr ""
 
 #: common/psd.c:62 common/psd.c:886

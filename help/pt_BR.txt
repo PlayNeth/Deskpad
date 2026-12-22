@@ -219,6 +219,16 @@ Exibir > Modo desenvolvedor (Ctrl+Shift+D) transforma o Bloco de Notas num peque
 - Compilar (F8), Construir (F9) e Executar (F5) usam os compiladores instalados. Os erros encontrados são marcados na margem; F4 vai para o próximo.
 - Os comandos de cada linguagem ficam em Compilar > Configurar compilação. Arquivo > Novo a partir de modelo começa um arquivo de um modelo.
 
+@ spelling | Verificar a ortografia e a gramática | ortografia; corretor; gramática; dicionário; revisão; Enchant; LanguageTool; F7
+O WordPad, o Bloco de Notas e as Notas Autoadesivas podem sublinhar em vermelho as palavras erradas enquanto você digita. Isso fica desativado até você ativar.
+- No WordPad, escolha Ferramentas > Verificar ortografia ao digitar; no Bloco de Notas, Editar > Ortografia e gramática; em uma nota, clique com o botão direito > Ortografia.
+- Clique com o botão direito em uma palavra sublinhada para corrigi-la, ignorá-la ou adicioná-la ao seu dicionário.
+- Pressione F7 no WordPad ou no Bloco de Notas para percorrer o texto inteiro, um erro por vez.
+- No modo desenvolvedor do Bloco de Notas, só os comentários e o texto em Markdown são verificados, nunca o código.
+- A ortografia precisa do pacote enchant e de um dicionário do seu idioma, como hunspell-en_us ou aspell-pt. Vários idiomas podem ser verificados ao mesmo tempo: escolha-os em Opções regionais, na página Ortografia.
+- Verificar gramática ao digitar sublinha os erros de gramática em verde. Precisa do pacote languagetool, que é executado neste computador: nada do que você escreve é enviado para lugar nenhum.
+! deskpad-control regional spelling | Escolher os idiomas e editar o seu dicionário
+
 @ paint-advanced | O modo avançado do Paint | Paint; camadas; Photoshop; filtros; ajustes; máscaras; desfoque; PSD; OpenRaster
 Exibir > Modo avançado (Ctrl+Shift+A) transforma o Paint num editor de imagens com camadas.
 - As camadas têm opacidade, modos de mesclagem, máscaras e máscaras de corte; as camadas de ajuste mudam as que estão embaixo sem mudar seus pixels.

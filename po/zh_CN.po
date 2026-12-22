@@ -2753,10 +2753,6 @@ msgstr "电池 睡眠 待机 休眠 盖子 关闭屏幕 节能"
 msgid "print queue CUPS scanner"
 msgstr "打印 队列 CUPS 扫描仪"
 
-#: apps/cpl/main.c:118
-msgid "language locale currency numbers date format"
-msgstr "语言 区域 货币 数字 日期格式"
-
 #: apps/cpl/main.c:119
 msgid "schedule cron timer automatic startup"
 msgstr "计划 cron 定时器 自动 启动"
@@ -17374,3 +17370,87 @@ msgstr "链接"
 
 msgid "Lines commented out (INI, Markdown)"
 msgstr "已注释掉的行 (INI、Markdown)"
+
+msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr "只要其中任何一种语言有某个单词，该单词就是正确的。在写字板、记事本和便笺的菜单中启用后，它们会检查拼写。"
+
+msgid "The word couldn't be saved in your dictionary."
+msgstr "无法将该单词保存到您的词典。"
+
+msgid "(no suggestions)"
+msgstr "(无建议)"
+
+msgid "Add to Dictionary"
+msgstr "添加到词典"
+
+msgid "Change All"
+msgstr "全部更改"
+
+msgid "Change to:"
+msgstr "更改为:"
+
+msgid "Change"
+msgstr "更改"
+
+msgid "Check Grammar as You Type"
+msgstr "键入时检查语法"
+
+msgid "Check Spelling as You Type"
+msgstr "键入时检查拼写"
+
+msgid "Check grammar"
+msgstr "检查语法"
+
+msgid "Check spelling in"
+msgstr "检查以下语言的拼写"
+
+msgid "Checking grammar needs LanguageTool (the languagetool package).\nIt runs on this computer: nothing you write is sent anywhere."
+msgstr "检查语法需要 LanguageTool (languagetool 软件包)。\n它在本计算机上运行: 您写的内容不会发送到任何地方。"
+
+msgid "Checking spelling needs Enchant (the enchant package)\nand a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr "检查拼写需要 Enchant (enchant 软件包)\n和您所用语言的词典，例如 hunspell-en_us 或 aspell-pt。"
+
+msgid "Ignore All"
+msgstr "全部忽略"
+
+msgid "Ignore"
+msgstr "忽略"
+
+msgid "Languages and Dictionary..."
+msgstr "语言和词典..."
+
+msgid "No dictionaries are installed. Checking spelling needs Enchant (the enchant package) and a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr "未安装任何词典。检查拼写需要 Enchant (enchant 软件包) 和您所用语言的词典，例如 hunspell-en_us 或 aspell-pt。"
+
+msgid "Not in the dictionary:"
+msgstr "不在词典中:"
+
+msgid "Spelling and Grammar"
+msgstr "拼写和语法"
+
+msgid "Spelling and Grammar..."
+msgstr "拼写和语法..."
+
+msgid "Spelling and Grammar...\tF7"
+msgstr "拼写和语法...\tF7"
+
+msgid "Spelling"
+msgstr "拼写"
+
+msgid "Starting LanguageTool..."
+msgstr "正在启动 LanguageTool..."
+
+msgid "Suggestions:"
+msgstr "建议:"
+
+msgid "The check is complete."
+msgstr "检查已完成。"
+
+msgid "The check is complete: no mistakes were found."
+msgstr "检查已完成: 未发现错误。"
+
+msgid "Your dictionary"
+msgstr "您的词典"
+
+msgid "language locale currency numbers date format spelling dictionary"
+msgstr "语言 区域 货币 数字 日期格式 拼写 词典"

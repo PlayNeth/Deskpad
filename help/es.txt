@@ -219,6 +219,16 @@ Ver > Modo de programador (Ctrl+Mayús+D) convierte el Bloc de notas en un peque
 - Compilar (F8), Generar (F9) y Ejecutar (F5) usan los compiladores instalados. Los errores encontrados se marcan en el margen; F4 va al siguiente.
 - Los comandos de cada lenguaje están en Compilar > Configuración de generación. Archivo > Nuevo a partir de plantilla crea un archivo a partir de una plantilla.
 
+@ spelling | Revisar la ortografía y la gramática | ortografía; corrector; gramática; diccionario; revisión; Enchant; LanguageTool; F7
+WordPad, el Bloc de notas y las Notas rápidas pueden subrayar en rojo las palabras mal escritas mientras escribe. Está desactivado hasta que lo active.
+- En WordPad, elija Herramientas > Revisar ortografía al escribir; en el Bloc de notas, Edición > Ortografía y gramática; en una nota, haga clic con el botón derecho > Ortografía.
+- Haga clic con el botón derecho en una palabra subrayada para corregirla, omitirla o agregarla a su diccionario.
+- Presione F7 en WordPad o en el Bloc de notas para recorrer todo el texto, error por error.
+- En el modo de programador del Bloc de notas solo se revisan los comentarios y el texto Markdown, nunca el código.
+- La ortografía necesita el paquete enchant y un diccionario de su idioma, como hunspell-en_us o aspell-pt. Se pueden revisar varios idiomas a la vez: elíjalos en Opciones regionales, en la página Ortografía.
+- Revisar gramática al escribir subraya en verde los errores gramaticales. Necesita el paquete languagetool, que se ejecuta en este equipo: nada de lo que escribe se envía a ninguna parte.
+! deskpad-control regional spelling | Elegir los idiomas y editar su diccionario
+
 @ paint-advanced | El modo avanzado de Paint | Paint; capas; Photoshop; filtros; ajustes; máscaras; desenfoque; PSD; OpenRaster
 Ver > Modo avanzado (Ctrl+Mayús+A) convierte Paint en un editor de imágenes con capas.
 - Las capas tienen opacidad, modos de fusión, máscaras y recorte; las capas de ajuste cambian las que tienen debajo sin cambiar sus píxeles.

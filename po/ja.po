@@ -2753,10 +2753,6 @@ msgstr "バッテリ スリープ スタンバイ 休止状態 ふた 画面オ�
 msgid "print queue CUPS scanner"
 msgstr "印刷 キュー CUPS スキャナ"
 
-#: apps/cpl/main.c:118
-msgid "language locale currency numbers date format"
-msgstr "言語 ロケール 通貨 数値 日付 形式"
-
 #: apps/cpl/main.c:119
 msgid "schedule cron timer automatic startup"
 msgstr "スケジュール cron タイマー 自動 スタートアップ"
@@ -17374,3 +17370,87 @@ msgstr "リンク"
 
 msgid "Lines commented out (INI, Markdown)"
 msgstr "コメント化した行 (INI、Markdown)"
+
+msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr "これらの言語のいずれかにある単語は正しいとみなされます。ワードパッド、メモ帳、付箋は、それぞれのメニューでオンにするとスペルをチェックします。"
+
+msgid "The word couldn't be saved in your dictionary."
+msgstr "単語をユーザー辞書に保存できませんでした。"
+
+msgid "(no suggestions)"
+msgstr "(修正候補なし)"
+
+msgid "Add to Dictionary"
+msgstr "辞書に追加"
+
+msgid "Change All"
+msgstr "すべて変更"
+
+msgid "Change to:"
+msgstr "変更後:"
+
+msgid "Change"
+msgstr "変更"
+
+msgid "Check Grammar as You Type"
+msgstr "入力中に文法をチェック"
+
+msgid "Check Spelling as You Type"
+msgstr "入力中にスペルをチェック"
+
+msgid "Check grammar"
+msgstr "文法をチェック"
+
+msgid "Check spelling in"
+msgstr "スペルをチェックする言語"
+
+msgid "Checking grammar needs LanguageTool (the languagetool package).\nIt runs on this computer: nothing you write is sent anywhere."
+msgstr "文法のチェックには LanguageTool (languagetool パッケージ) が必要です。\nこのコンピューター上で動作し、入力した内容がどこかに送信されることはありません。"
+
+msgid "Checking spelling needs Enchant (the enchant package)\nand a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr "スペルのチェックには Enchant (enchant パッケージ)\nと、hunspell-en_us や aspell-pt などの言語の辞書が必要です。"
+
+msgid "Ignore All"
+msgstr "すべて無視"
+
+msgid "Ignore"
+msgstr "無視"
+
+msgid "Languages and Dictionary..."
+msgstr "言語と辞書..."
+
+msgid "No dictionaries are installed. Checking spelling needs Enchant (the enchant package) and a dictionary for your language, such as hunspell-en_us or aspell-pt."
+msgstr "辞書がインストールされていません。スペルのチェックには Enchant (enchant パッケージ) と、hunspell-en_us や aspell-pt などの言語の辞書が必要です。"
+
+msgid "Not in the dictionary:"
+msgstr "辞書にない単語:"
+
+msgid "Spelling and Grammar"
+msgstr "スペルと文法"
+
+msgid "Spelling and Grammar..."
+msgstr "スペルと文法..."
+
+msgid "Spelling and Grammar...\tF7"
+msgstr "スペルと文法...\tF7"
+
+msgid "Spelling"
+msgstr "スペル"
+
+msgid "Starting LanguageTool..."
+msgstr "LanguageTool を起動しています..."
+
+msgid "Suggestions:"
+msgstr "修正候補:"
+
+msgid "The check is complete."
+msgstr "チェックが完了しました。"
+
+msgid "The check is complete: no mistakes were found."
+msgstr "チェックが完了しました。間違いは見つかりませんでした。"
+
+msgid "Your dictionary"
+msgstr "ユーザー辞書"
+
+msgid "language locale currency numbers date format spelling dictionary"
+msgstr "言語 ロケール 通貨 数値 日付 形式 スペル 辞書"

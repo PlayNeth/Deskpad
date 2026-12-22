@@ -219,6 +219,16 @@ Ver > Modo de programador (Ctrl+Shift+D) transforma o Bloco de notas num pequeno
 - Compilar (F8), Construir (F9) e Executar (F5) usam os compiladores instalados. Os erros encontrados são marcados na margem; F4 vai para o seguinte.
 - Os comandos de cada linguagem estão em Compilar > Definições de compilação. Ficheiro > Novo a partir de modelo inicia um ficheiro a partir de um modelo.
 
+@ spelling | Verificar a ortografia e a gramática | ortografia; corretor; gramática; dicionário; revisão; Enchant; LanguageTool; F7
+O WordPad, o Bloco de notas e as Notas autocolantes podem sublinhar a vermelho as palavras erradas enquanto escreve. Está desativado até o ativar.
+- No WordPad, escolha Ferramentas > Verificar ortografia ao escrever; no Bloco de notas, Editar > Ortografia e gramática; numa nota, clique com o botão direito > Ortografia.
+- Clique com o botão direito numa palavra sublinhada para a corrigir, ignorar ou adicionar ao seu dicionário.
+- Prima F7 no WordPad ou no Bloco de notas para percorrer o texto todo, um erro de cada vez.
+- No modo de programador do Bloco de notas, só os comentários e o texto em Markdown são verificados, nunca o código.
+- A ortografia precisa do pacote enchant e de um dicionário do seu idioma, como hunspell-en_us ou aspell-pt. É possível verificar vários idiomas ao mesmo tempo: escolha-os em Opções regionais, na página Ortografia.
+- Verificar gramática ao escrever sublinha os erros de gramática a verde. Precisa do pacote languagetool, que é executado neste computador: nada do que escreve é enviado para lado nenhum.
+! deskpad-control regional spelling | Escolher os idiomas e editar o seu dicionário
+
 @ paint-advanced | Modo avançado do Paint | Paint; camadas; Photoshop; filtros; ajustes; máscaras; desfoque; PSD; OpenRaster
 Ver > Modo avançado (Ctrl+Shift+A) transforma o Paint num editor de imagens com camadas.
 - As camadas têm opacidade, modos de mistura, máscaras e máscaras de corte; as camadas de ajuste alteram as que estão por baixo sem alterar os píxeis delas.
