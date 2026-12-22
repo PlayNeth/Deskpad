@@ -8,6 +8,7 @@
 #define _GNU_SOURCE
 #include "recent.h"
 #include "notepad.h"
+#include "proof.h"
 #include "browse.h"
 #include "clip.h"
 #include "config.h"
@@ -44,8 +45,8 @@ typedef struct Win {
 static Win *wins, *last_used, *menu_win;
 static struct {
 	char family[128];
-	int bold, italic, size, zoom, wrap, status, restore;
-} cfg = {"DejaVu Sans Mono", 0, 0, 11, 100, 0, 1, 1};
+	int bold, italic, size, zoom, wrap, status, restore, proof;
+} cfg = {"DejaVu Sans Mono", 0, 0, 11, 100, 0, 1, 1, 0};
 static BFont *text_font, *text_bold, *text_italic;
 #define DEV_ON() dev_panel_on(-1)
 static Atom a_open;
@@ -718,6 +719,7 @@ static void win_destroy(Win *w)
 {
 	dialogs_forget(w->view);
 	colors_forget(w->uw);
+	proof_forget(w->uw);
 	dev_free(w->dev);   /* (its program stopped, its dialogs closed) */
 	w->dev = NULL;
 	file_browse_close(w->uw);
@@ -995,6 +997,18 @@ static void command(Win *w, int id)
 	}
 }
 
+static void proof_news(void)
+{
+	for (Win *w = wins; w; w = w->next)
+		view_redraw(w->view);
+}
+
+static void proof_kept(int kinds)
+{
+	cfg.proof = kinds;
+	save_settings();
+}
+
 static void colors_changed(void)
 {
 	for (Win *w = wins; w; w = w->next)
@@ -1028,7 +1042,33 @@ static void menu_chosen(UiWindow *uw, int id)
 		colors_changed();
 		return;
 	}
+	ProofHost h;
+	view_proof(w->view, &h);
+	if (proof_chosen(&h, id))
+		return;
 	command(w, id);
+}
+
+/* the right button's: what's wrong with the word there first, then Windows' own */
+static void context_menu(View *v, int x_root, int y_root)
+{
+	Win *w = win_of(view_widget(v)->win);
+	Doc *d = view_doc(v);
+	if (!w || !d)
+		return;
+	ProofHost h;
+	view_proof(v, &h);
+	UiMenuItem m[PROOF_ITEMS + 9];
+	int k = proof_menu(&h, (long)d->caret, m), sel = d->anchor != d->caret;
+	m[k++] = (UiMenuItem){.label = _("Undo"), .id = M_UNDO, .disabled = !text_can_undo(d->text)};
+	m[k++] = (UiMenuItem){.separator = 1};
+	m[k++] = (UiMenuItem){.label = _("Cut"), .id = M_CUT, .disabled = !sel};
+	m[k++] = (UiMenuItem){.label = _("Copy"), .id = M_COPY, .disabled = !sel};
+	m[k++] = (UiMenuItem){.label = _("Paste"), .id = M_PASTE};
+	m[k++] = (UiMenuItem){.label = _("Delete"), .id = M_DELETE, .disabled = !sel};
+	m[k++] = (UiMenuItem){.separator = 1};
+	m[k++] = (UiMenuItem){.label = _("Select All"), .id = M_SELECT_ALL};
+	ui_menu(w->uw, m, k, x_root, y_root, menu_chosen);
 }
 
 static void menubar_clicked(Widget *wd)
@@ -1063,6 +1103,10 @@ static void menubar_clicked(Widget *wd)
 		break;
 	}
 	case 1: {
+		static UiMenuItem tools[PROOF_TOOLS];
+		ProofHost h;
+		view_proof(w->view, &h);
+		int nt = proof_tools(&h, tools);
 		UiMenuItem m[] = {
 			{.label = _("Undo\tCtrl+Z"), .id = M_UNDO, .disabled = !text_can_undo(d->text)},
 			{.label = _("Redo\tCtrl+Y"), .id = M_REDO, .disabled = !text_can_redo(d->text)},
@@ -1080,8 +1124,10 @@ static void menubar_clicked(Widget *wd)
 			{.separator = 1},
 			{.label = _("Select All\tCtrl+A"), .id = M_SELECT_ALL},
 			{.label = dev ? _("Time/Date") : _("Time/Date\tF5"), .id = M_TIME},   /* (F5 runs, in developer mode) */
+			{.separator = 1},
+			{.label = _("Spelling and Grammar"), .sub = tools, .nsub = nt},
 		};
-		ui_menubar_open(wd, m, 16, menu_chosen);
+		ui_menubar_open(wd, m, 18, menu_chosen);
 		break;
 	}
 	case 2: {
@@ -1215,7 +1261,12 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		id = shift ? M_FIND_PREV : M_FIND_NEXT;
 	else if (sym == XK_F5)
 		id = DEV_ON() ? M_RUN : M_TIME;
-	else if (DEV_ON() && sym == XK_F8)
+	else if (sym == XK_F7) {
+		ProofHost h;
+		view_proof(w->view, &h);
+		proof_dialog(&h);
+		return 1;
+	} else if (DEV_ON() && sym == XK_F8)
 		id = M_COMPILE;
 	else if (DEV_ON() && sym == XK_F9)
 		id = M_BUILD;
@@ -1247,6 +1298,8 @@ static void load_settings(void)
 	if (cfg.zoom < 10 || cfg.zoom > 500)
 		cfg.zoom = 100;
 	theme_load(c);
+	cfg.proof = (config_bool(c, "notepad", "check_spelling", 0) ? PROOF_SPELL : 0) |
+	            (config_bool(c, "notepad", "check_grammar", 0) ? PROOF_GRAMMAR : 0);
 	config_free(c);
 }
 
@@ -1264,6 +1317,8 @@ static void save_settings(void)
 	config_set_bool(c, "notepad", "status_bar", cfg.status);
 	config_set_bool(c, "notepad", "reopen_tabs", cfg.restore);
 	theme_save(c);
+	config_set_bool(c, "notepad", "check_spelling", (cfg.proof & PROOF_SPELL) != 0);
+	config_set_bool(c, "notepad", "check_grammar", (cfg.proof & PROOF_GRAMMAR) != 0);
 	config_save(c, path);
 	config_free(c);
 }
@@ -1562,6 +1617,7 @@ static Win *win_new(void)
 	w->tabs->event = tabs_event;
 	w->tabs->data = w;
 	w->view = view_new(w->uw);
+	view_on_menu(w->view, context_menu);
 	view_on_change(w->view, view_changed);
 	view_on_zoom(w->view, on_zoom);
 	if (text_font) {
@@ -1601,6 +1657,7 @@ int main(int argc, char **argv)
 	if (send_to_running(argc, argv) == 0)
 		return 0;
 	load_settings();
+	proof_start(cfg.proof, proof_news, proof_kept);
 	dev_load_settings();
 	clip_init(ui_display());
 	ui_event_hook(ipc_event);

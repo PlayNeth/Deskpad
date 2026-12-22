@@ -70,6 +70,7 @@ typedef struct Doc {
 
 /* ---------- view.c: the text shown and edited (a custom widget) ---------- */
 typedef struct View View;
+struct ProofHost;
 View *view_new(UiWindow *uw);
 void view_free(View *v);   /* (before its window is closed) */
 Widget *view_widget(View *v);
@@ -99,6 +100,10 @@ void view_set_styles(View *v, BFont *bold, BFont *italic);   /* (keywords', comm
 void view_recolor(View *v);   /* (its document's language changed) */
 void view_goto_line_col(View *v, int line, int col);   /* (a compiler's: line from 0, col from 1 as GCC counts) */
 void view_redraw(View *v);
+/* spelling and grammar (common/proof.c): how it reads and changes this view's text */
+void view_proof(View *v, struct ProofHost *h);
+void view_on_menu(View *v, void (*cb)(View *v, int x_root, int y_root));   /* (the right button) */
+void view_point(View *v, int x, int y);   /* the caret put there, unless that's in the selection (a menu's to act on) */
 
 /* ---------- file.c ---------- */
 /* a file's bytes made UTF-8 with '\n' lines; its encoding and line endings found. 0 on success; err says why */

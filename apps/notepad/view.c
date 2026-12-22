@@ -9,6 +9,7 @@
 #define _GNU_SOURCE
 #include "notepad.h"
 #include "clip.h"
+#include "proof.h"
 
 #include <X11/keysym.h>
 #include <stdint.h>
@@ -48,6 +49,7 @@ struct View {
 	int caret_on;
 	void (*on_change)(View *v);
 	void (*on_zoom)(View *v, int steps);
+	void (*on_menu)(View *v, int x_root, int y_root);
 	int flat;                  /* (Sticky Notes': its own paper, no sunken edge) */
 	RGB paper;
 	/* developer mode */
@@ -515,10 +517,108 @@ static void mark_dot(Pixmap pm, int x, int y, RGB c)
 		fill(pm, x + (7 - w[i]) / 2 + 1, y + i, w[i] - 2, 1, c);
 }
 
-static void wavy(Pixmap pm, int x0, int x1, int y, RGB c)
+/* ---------- spelling and grammar ---------- */
+
+/* the words checked in developer mode: Markdown's, but not its code, addresses and tags; the other languages' comments,
+   for spelling alone (a comment's lines aren't whole sentences) */
+static int proof_wanted(View *v, int line, size_t at, int kind)
 {
-	for (int x = x0; x < x1; x += 2)
-		fill(pm, x, y + ((x - x0) / 2 % 2), 2, 1, c);
+	if (!v->dev || v->doc->lang == LANG_TEXT)
+		return 1;
+	const SynRun *r;
+	if (!syn_has(v->doc->lang) || v->doc->lang == LANG_INI)
+		return 0;
+	int n = line_runs(v, line, &r), style = SY_TEXT, off = (int)(at - text_line_start(v->doc->text, line));
+	for (int i = 0; i < n && r[i].at <= off; i++)
+		style = r[i].style;
+	if (v->doc->lang == LANG_MARKDOWN)
+		return style == SY_TEXT || style == SY_HEADING || style == SY_STRONG || style == SY_EMPH || style == SY_LINK || style == SY_QUOTE;
+	return style == SY_COMMENT && kind == PROOF_SPELL;
+}
+
+/* the paragraph a line's in: the lines round it with none empty between (text wrapped by hand is read whole), or the
+   line itself when that's very long */
+#define MAX_PARA 8000
+static void paragraph(View *v, int line, size_t *a, size_t *b)
+{
+	Text *t = v->doc->text;
+	int l0 = line, l1 = line, n = text_lines(t);
+	*a = text_line_start(t, line), *b = text_line_end(t, line);
+	if (*a == *b || (v->dev && v->doc->lang != LANG_TEXT && v->doc->lang != LANG_MARKDOWN))
+		return;
+	while (l0 > 0 && text_line_end(t, l0 - 1) > text_line_start(t, l0 - 1) && *b - text_line_start(t, l0 - 1) < MAX_PARA)
+		*a = text_line_start(t, --l0);
+	while (l1 + 1 < n && text_line_end(t, l1 + 1) > text_line_start(t, l1 + 1) && text_line_end(t, l1 + 1) - *a < MAX_PARA)
+		*b = text_line_end(t, ++l1);
+}
+
+/* the wavy lines under a row, a to b of its line, its text at x0 */
+static void draw_proof(View *v, Pixmap pm, int line, size_t a, size_t b, int x0, int y, int dark, int focused, int again)
+{
+	static struct { size_t a, b; int n; ProofSpan sp[PROOF_MAX]; } p;   /* (the paragraph the row before was in) */
+	Doc *d = v->doc;
+	size_t pa, pb;
+	if (a == b)
+		return;
+	paragraph(v, line, &pa, &pb);
+	if (pb - pa > MAX_LEX)
+		return;
+	if (again || p.a != pa || p.b != pb) {
+		char *s = text_get(d->text, pa, pb);
+		p.a = pa, p.b = pb, p.n = s ? proof_spans(s, (int)(pb - pa), proof_kinds(), p.sp, PROOF_MAX) : 0;
+		free(s);
+	}
+	const ProofSpan *sp = p.sp;
+	for (int i = 0; i < p.n; i++) {
+		size_t from = pa + (size_t)sp[i].at, to = from + (size_t)sp[i].len;
+		if (to <= a || from >= b || !proof_wanted(v, line, from > a ? from : a, sp[i].kind) ||
+		    (sp[i].kind == PROOF_SPELL && focused && d->caret == to && d->anchor == to))   /* (still being typed) */
+			continue;
+		proof_wave(pm, x0 + x_in_row(v, a, from > a ? from : a), x0 + x_in_row(v, a, to < b ? to : b), y + v->lh - 2,
+		           proof_colour(sp[i].kind, dark));
+	}
+}
+
+static char *host_text(void *arg, long pos, long *start, int *at, long *next, int *n)
+{
+	View *v = arg;
+	Text *t = v->doc->text;
+	size_t a, b, p = pos < 0 ? 0 : (size_t)pos > text_len(t) ? text_len(t) : (size_t)pos;
+	paragraph(v, text_line_of(t, p), &a, &b);
+	*start = (long)a, *at = (int)(p - a), *next = b < text_len(t) ? (long)b + 1 : -1;
+	*n = b - a > MAX_LEX ? 0 : (int)(b - a);   /* (too long a line to check) */
+	return text_get(t, a, a + (size_t)*n);
+}
+
+static int host_wanted(void *arg, long start, const ProofSpan *s)
+{
+	View *v = arg;
+	size_t at = (size_t)start + (size_t)s->at;
+	return proof_wanted(v, text_line_of(v->doc->text, at), at, s->kind);
+}
+
+static void host_show(void *arg, long start, int at, int len)
+{
+	view_select(arg, (size_t)(start + at), (size_t)(start + at + len));
+}
+
+static long host_replace(void *arg, long start, int at, int len, const char *with)
+{
+	host_show(arg, start, at, len);
+	view_replace(arg, with, strlen(with));
+	return (long)strlen(with) - len;
+}
+
+static long host_caret(void *arg)
+{
+	View *v = arg;
+	return (long)(v->doc->anchor < v->doc->caret ? v->doc->anchor : v->doc->caret);
+}
+
+void view_proof(View *v, ProofHost *h)
+{
+	*h = (ProofHost){.owner = v->w->win, .arg = v, .text = host_text, .wanted = host_wanted, .show = host_show,
+	                 .replace = host_replace, .caret = host_caret};
 }
 
 static void draw(Widget *w, Surface *s)
@@ -548,6 +648,7 @@ static void draw(Widget *w, Surface *s)
 		fill(pm, ix, iy, v->gw - 1, ih, tc[TC_MARGIN]);
 		fill(pm, ix + v->gw - 1, iy, 1, ih, theme_edge(tc));
 	}
+	int proofed = 0;
 	draw_clip(s, ix + v->gw, iy, iw - v->gw, ih);
 	for (int r = 0; r < vis; r++) {
 		int row = d->top + r;
@@ -620,8 +721,10 @@ static void draw(Widget *w, Surface *s)
 			if (mb > b)
 				mb = b;
 			int xa = x_in_row(v, a, ma), xb = x_in_row(v, a, mb);
-			wavy(pm, x0 + xa, x0 + (xb > xa ? xb : xa + char_w(v, ' ')), y + v->lh - 2, mark_colour(d->marks[m].kind, dark));
+			proof_wave(pm, x0 + xa, x0 + (xb > xa ? xb : xa + char_w(v, ' ')), y + v->lh - 2, mark_colour(d->marks[m].kind, dark));
 		}
+		if (proof_kinds())
+			draw_proof(v, pm, line, a, b, x0, y, dark, focused, !proofed++);
 		if (!v->wrap) {   /* (the widest line seen: the sideways bar's range) */
 			int lw = x_in_row(v, a, b);
 			if (lw > v->max_w)
@@ -1131,6 +1234,16 @@ static void drag_to(View *v, int mx, int my)
 	changed(v, 1);
 }
 
+void view_point(View *v, int x, int y)
+{
+	Doc *d = v->doc;
+	size_t p = pos_at(v, x, y), a = d->anchor < d->caret ? d->anchor : d->caret, b = d->anchor < d->caret ? d->caret : d->anchor;
+	if (a == b || p < a || p > b)
+		view_select(v, p, p);
+}
+
+void view_on_menu(View *v, void (*cb)(View *v, int x_root, int y_root)) { v->on_menu = cb; }
+
 static void autoscroll(void *arg)
 {
 	View *v = arg;
@@ -1174,6 +1287,10 @@ static int event(Widget *w, XEvent *e)
 				d->top += dir * 3;
 			ui_damage(w);
 			return 1;
+		}
+		if (b->button == Button3 && v->on_menu && b->x < w->x + w->w - VSB(v)) {
+			view_point(v, b->x, b->y);
+			v->on_menu(v, b->x_root, b->y_root);
 		}
 		if (b->button != Button1)
 			return 1;

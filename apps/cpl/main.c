@@ -115,7 +115,7 @@ static const struct {
 	{"network", N_("Wi-Fi wireless ethernet internet LAN VPN IP address")},
 	{"power", N_("battery sleep suspend hibernate lid screen off energy")},
 	{"printers", N_("print queue CUPS scanner")},
-	{"regional", N_("language locale currency numbers date format")},
+	{"regional", N_("language locale currency numbers date format spelling dictionary")},
 	{"tasks", N_("schedule cron timer automatic startup")},
 	{"security", N_("antivirus virus ClamAV scan malware")},
 	{"sounds", N_("audio volume speakers microphone PipeWire sound scheme")},
@@ -1366,7 +1366,9 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	if (argc > 1) {   /* one applet on its own: the program ends when it closes */
-		if (!open_by_id(argv[1])) {
+		if (argc > 2 && !strcmp(argv[1], "regional") && !strcmp(argv[2], "spelling"))
+			regional_spelling_open();
+		else if (!open_by_id(argv[1])) {
 			fprintf(stderr, "deskpad-control: no applet called %s\n", argv[1]);
 			return 2;
 		}

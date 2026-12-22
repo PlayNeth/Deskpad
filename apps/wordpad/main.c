@@ -13,6 +13,7 @@
 #include "draw.h"
 #include "font.h"
 #include "i18n.h"
+#include "proof.h"
 #include "ui.h"
 #include "wordpad.h"
 
@@ -310,6 +311,68 @@ static int pos_at(const Line *l, int x)
 	return i;
 }
 
+/* ----- spelling and grammar (common/proof.c): the document's paragraphs as it reads them, in UTF-8 ----- */
+
+static ProofHost proof;
+
+static int para_start(int pos)
+{
+	while (pos > 0 && doc.ch[pos - 1].cp != '\n')
+		pos--;
+	return pos;
+}
+
+/* the characters from a to b as UTF-8, malloc'd (a tab as it is); *n its bytes */
+static char *para_text(int a, int b, int *n)
+{
+	char *t = malloc((size_t)(b - a) * 4 + 1);
+	size_t o = 0;
+	for (int i = a; t && i < b; i++)
+		o += (size_t)utf8_put(doc.ch[i].cp, t + o);
+	if (t)
+		t[o] = 0;
+	*n = (int)o;
+	return t;
+}
+
+/* how many characters `bytes` of a paragraph's UTF-8 are, from pos on */
+static int chars_in(int pos, int bytes)
+{
+	char t[4];
+	int k = 0;
+	while (bytes > 0 && pos + k < doc.n)
+		bytes -= utf8_put(doc.ch[pos + k].cp, t), k++;
+	return k;
+}
+
+/* the mistakes of the paragraph line k is in, as the document's characters; kept while the next lines are its too */
+typedef struct { int a, b, kind; } Wrong;
+static int wrong_in(int k, const Wrong **out, int again)
+{
+	static Wrong w[PROOF_MAX];
+	static ProofSpan sp[PROOF_MAX];
+	static int n, of = -1;
+	int ps = para_start(lines[k].start);
+	*out = w;
+	if (ps == of && !again)
+		return n;
+	of = ps, n = 0;
+	int bytes, pe = para_end(ps), at = ps, was = 0, kind = 0;
+	char *t = para_text(ps, pe, &bytes);
+	int c = t ? proof_spans(t, bytes, proof_kinds(), sp, PROOF_MAX) : 0;
+	for (int i = 0; i < c; i++) {
+		if (sp[i].at < was || sp[i].kind != kind)   /* (the grammar's: from the beginning again) */
+			at = ps, was = 0, kind = sp[i].kind;
+		at += chars_in(at, sp[i].at - was);
+		int e = at + chars_in(at, sp[i].len);
+		if (sp[i].kind != PROOF_SPELL || caret != e || anchor != e || win->focus != view)   /* (one still being typed) */
+			w[n++] = (Wrong){at, e, sp[i].kind};
+		was = sp[i].at;
+	}
+	free(t);
+	return n;
+}
+
 /* ----- drawing ----- */
 
 static RGB rgb(uint32_t c)
@@ -333,7 +396,7 @@ static void draw(Widget *w, Surface *s)
 	fill(s->pm, w->x, w->y, w->w, w->h, C_WINDOW);
 	bevel(s->pm, w->x, w->y, w->w, w->h, BEVEL_SUNKEN);
 	draw_clip(s, w->x + 2, w->y + 2, vw, w->h - 4);
-	int ox = w->x + 2, oy = w->y + 2 - bar.first;
+	int ox = w->x + 2, oy = w->y + 2 - bar.first, proofing = proof_kinds(), seen = 0;
 	for (int k = 0; k < nlines; k++) {
 		const Line *l = &lines[k];
 		if (l->y + l->h < bar.first)
@@ -366,6 +429,14 @@ static void draw(Widget *w, Surface *s)
 			if (sy->flags & S_UNDER)
 				line(s->pm, ox + x, oy + l->y + l->asc + 1, ox + x + tw - 1, oy + l->y + l->asc + 1, c);
 			x += tw, i += n;
+		}
+		if (proofing && l->end > l->start) {
+			const Wrong *bad;
+			int c = wrong_in(k, &bad, !seen++);
+			for (int i = 0; i < c; i++)
+				if (bad[i].a < l->end && bad[i].b > l->start)
+					proof_wave(s->pm, ox + x_of(l, bad[i].a), ox + x_of(l, bad[i].b), oy + l->y + l->asc + 2,
+					           proof_colour(bad[i].kind, C_WINDOW.g < 128));
 		}
 	}
 	if (blink && a == b && win->focus == view) {
@@ -564,17 +635,6 @@ static int nkept, nkept_styles;
 static char *kept_text;
 static Style *kept_styles;   /* (the document's styles as they were then: what the kept characters' numbers mean) */
 
-static char *plain(int a, int b)
-{
-	char *t = malloc((size_t)(b - a) * 4 + 1);
-	size_t o = 0;
-	for (int i = a; t && i < b; i++)
-		o += (size_t)utf8_put(doc.ch[i].cp, t + o);
-	if (t)
-		t[o] = 0;
-	return t;
-}
-
 static void copy(void)
 {
 	int a = caret < anchor ? caret : anchor, b = caret < anchor ? anchor : caret;
@@ -583,7 +643,8 @@ static void copy(void)
 	free(kept), free(kept_text), free(kept_styles);
 	kept = malloc((size_t)(b - a) * sizeof *kept);
 	kept_styles = malloc((size_t)doc.nstyles * sizeof *kept_styles);   /* (another document numbers them otherwise) */
-	kept_text = plain(a, b);
+	int bytes;
+	kept_text = para_text(a, b, &bytes);
 	nkept = kept && kept_styles && kept_text ? b - a : 0;
 	nkept_styles = nkept ? doc.nstyles : 0;
 	if (nkept) {
@@ -774,8 +835,12 @@ static int event(Widget *w, XEvent *e)
 				dragging = 1;
 			}
 			last = b->time;
-		} else if (b->button == Button3)
+		} else if (b->button == Button3 && b->x < w->x + w->w - UI_SCROLL_W - 2) {
+			int p = pos_of_point(b->x, b->y), lo = caret < anchor ? caret : anchor, hi = caret < anchor ? anchor : caret;
+			if (lo == hi || p < lo || p > hi)   /* (the caret goes there, unless it's in what's selected) */
+				move_to(p, 0, 0);
 			context_menu(b->x_root, b->y_root);
+		}
 		return 1;
 	}
 	if (e->type == MotionNotify) {
@@ -1125,6 +1190,68 @@ static void find_dialog(void)
 	ui_show(find_win);
 }
 
+/* ----- what Spelling and Grammar asks of the document ----- */
+
+static char *host_text(void *arg, long pos, long *start, int *at, long *next, int *n)
+{
+	(void)arg;
+	int p = pos < 0 ? 0 : pos > doc.n - 1 ? doc.n - 1 : (int)pos, a = para_start(p), e = para_end(p);
+	free(para_text(a, p, at));
+	*start = a, *next = e + 1 < doc.n ? e + 1 : -1;
+	return para_text(a, e, n);
+}
+
+static void host_show(void *arg, long start, int at, int len)
+{
+	(void)arg;
+	anchor = (int)start + chars_in((int)start, at);
+	caret = anchor + chars_in(anchor, len);
+	moved(0);
+}
+
+/* (the words put in keep the look of the ones they replace) */
+static long host_replace(void *arg, long start, int at, int len, const char *with)
+{
+	host_show(arg, start, at, len);
+	int was = doc.n;
+	cur_style = doc.ch[anchor].style;
+	doc_group(&doc);
+	insert_text(with, strlen(with));
+	doc_group(&doc);
+	typing_at = -1;
+	return doc.n - was;
+}
+
+static long host_caret(void *arg)
+{
+	(void)arg;
+	return caret < anchor ? caret : anchor;
+}
+
+static void proof_news(void) { ui_damage(view); }
+
+static void proof_kept(int kinds)
+{
+	char p[PATH_MAX];
+	config_path(p, sizeof p, "wordpad.conf");
+	Config *c = config_load(p);
+	config_set_bool(c, "wordpad", "check_spelling", (kinds & PROOF_SPELL) != 0);
+	config_set_bool(c, "wordpad", "check_grammar", (kinds & PROOF_GRAMMAR) != 0);
+	config_save(c, p);
+	config_free(c);
+}
+
+static void proof_load(void)
+{
+	char p[PATH_MAX];
+	proof = (ProofHost){.owner = win, .text = host_text, .show = host_show, .replace = host_replace, .caret = host_caret};
+	config_path(p, sizeof p, "wordpad.conf");
+	Config *c = config_load(p);
+	proof_start((config_bool(c, "wordpad", "check_spelling", 0) ? PROOF_SPELL : 0) |
+	            (config_bool(c, "wordpad", "check_grammar", 0) ? PROOF_GRAMMAR : 0), proof_news, proof_kept);
+	config_free(c);
+}
+
 /* ----- the menus ----- */
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_ALL, M_FIND, M_BOLD,
@@ -1133,6 +1260,8 @@ enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_EXIT, M_UNDO, M_REDO, M_CUT, M_CO
 static void menu_chosen(UiWindow *uw, int id)
 {
 	(void)uw;
+	if (proof_chosen(&proof, id))
+		return;
 	switch (id) {
 	case M_NEW: unless_unsaved(new_doc); break;
 	case M_OPEN: unless_unsaved(open_dialog); break;
@@ -1187,21 +1316,33 @@ static void menubar_clicked(Widget *w)
 		ui_menubar_open(w, edit, sizeof edit / sizeof *edit, menu_chosen);
 	else if (w->value == 2)
 		ui_menubar_open(w, format, sizeof format / sizeof *format, menu_chosen);
-	else
+	else if (w->value == 3) {
+		UiMenuItem tools[PROOF_TOOLS];
+		int n = proof_tools(&proof, tools);
+		ui_menubar_open(w, tools, n, menu_chosen);
+	} else
 		ui_menubar_open(w, help, 1, menu_chosen);
 }
 
+/* (what's wrong with the word there first) */
 static void context_menu(int x_root, int y_root)
 {
 	int sel = caret != anchor;
-	const UiMenuItem m[] = {{.label = _("Cut"), .id = M_CUT, .disabled = !sel}, {.label = _("Copy"), .id = M_COPY, .disabled = !sel},
-	                        {.label = _("Paste"), .id = M_PASTE}, {.separator = 1}, {.label = _("Select All"), .id = M_ALL}};
-	ui_menu(win, m, 5, x_root, y_root, menu_chosen);
+	const UiMenuItem own[] = {{.label = _("Cut"), .id = M_CUT, .disabled = !sel}, {.label = _("Copy"), .id = M_COPY, .disabled = !sel},
+	                          {.label = _("Paste"), .id = M_PASTE}, {.separator = 1}, {.label = _("Select All"), .id = M_ALL}};
+	UiMenuItem m[PROOF_ITEMS + 5];
+	int k = proof_menu(&proof, caret, m);
+	memcpy(m + k, own, sizeof own);
+	ui_menu(win, m, k + 5, x_root, y_root, menu_chosen);
 }
 
 static int key(UiWindow *uw, KeySym sym, unsigned state)
 {
 	(void)uw;
+	if (sym == XK_F7 && !(state & (ControlMask | Mod1Mask | ShiftMask))) {
+		proof_dialog(&proof);
+		return 1;
+	}
 	if (!(state & ControlMask) || (state & Mod1Mask))
 		return 0;
 	int id = sym == XK_n || sym == XK_N ? M_NEW : sym == XK_o || sym == XK_O ? M_OPEN : sym == XK_s || sym == XK_S ? M_SAVE
@@ -1243,8 +1384,8 @@ int main(int argc, char **argv)
 	win->on_close = closing;
 	win->on_key = key;
 	menubar = ui_add(win, UI_MENUBAR, 0, 0, 10, 10, "");
-	const char *const menus[] = {_("File"), _("Edit"), _("Format"), _("Help")};
-	ui_set_items(menubar, menus, 4);
+	const char *const menus[] = {_("File"), _("Edit"), _("Format"), _("Tools"), _("Help")};
+	ui_set_items(menubar, menus, 5);
 	menubar->on_change = menubar_clicked;
 	list_families();
 	const char *names[400];
@@ -1287,6 +1428,7 @@ int main(int argc, char **argv)
 		fresh();
 	win->focus = view;
 	ui_show(win);
+	proof_load();
 	ui_timer(530, blink_tick, NULL);
 	ui_run();
 	return 0;

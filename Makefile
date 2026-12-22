@@ -36,10 +36,13 @@ BUS_LIBS = $(shell pkg-config --libs $(BUS_PKG))
 
 COMMON = common/draw.c common/font.c common/icons.c common/config.c common/ui.c common/ui_draw.c common/ui_list.c common/ui_edit.c common/ui_scroll.c common/ui_drop.c common/ui_menu.c common/ui_keys.c common/ui_input.c common/ui_dialog.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/evsound.c common/browse.c common/browse_bars.c common/browse_list.c common/browse_ops.c common/browse_tree.c common/toolband.c common/effects.c common/clip.c common/recent.c common/fontpref.c
 COMMON_OBJ = $(COMMON:.c=.o)
+# (spelling and grammar: only in what checks them)
+PROOF_OBJ = common/spell.o common/grammar.o common/proof.o
+$(PROOF_OBJ): common/spell.h common/grammar.h common/proof.h common/ui.h common/config.h common/i18n.h
 SRC = src/main.c src/client.c src/frame.c src/taskbar.c src/taskbar_groups.c src/taskbar_menus.c src/taskbar_draw.c src/taskbar_input.c src/menu.c src/apps.c src/run.c src/tray.c src/xsettings.c src/power.c src/screen.c src/dpi.c src/bell.c src/userdirs.c src/calendar.c src/pointers.c src/place.c src/winmenu.c src/switcher.c src/rules.c src/frequent.c src/access.c
 OBJ = $(SRC:.c=.o)
 
-CPL = apps/cpl/main.c apps/cpl/access.c apps/cpl/admin.c apps/cpl/glyphs.c apps/cpl/taskbar.c apps/cpl/display.c apps/cpl/power.c apps/cpl/printers.c apps/cpl/tasks.c apps/cpl/shutdown.c apps/cpl/sys.c apps/cpl/sounds.c apps/cpl/themes.c apps/cpl/mouse.c apps/cpl/keyboard.c apps/cpl/datetime.c apps/cpl/regional.c apps/cpl/users.c apps/cpl/system.c apps/cpl/graphics.c apps/cpl/controllers.c apps/cpl/padservice.c apps/cpl/xserver.c apps/cpl/advdisplay.c apps/cpl/modelines.c apps/cpl/hotkeys_page.c apps/cpl/desktop_pages.c apps/cpl/eventsounds.c apps/cpl/userpics.c apps/cpl/edid.c apps/cpl/edidoverride.c apps/cpl/xrandr.c apps/cpl/xoptdesc.c apps/cpl/looks.c apps/cpl/appcheck.c apps/cpl/winfonts.c
+CPL = apps/cpl/main.c apps/cpl/access.c apps/cpl/admin.c apps/cpl/glyphs.c apps/cpl/taskbar.c apps/cpl/display.c apps/cpl/power.c apps/cpl/printers.c apps/cpl/tasks.c apps/cpl/shutdown.c apps/cpl/sys.c apps/cpl/sounds.c apps/cpl/themes.c apps/cpl/mouse.c apps/cpl/keyboard.c apps/cpl/datetime.c apps/cpl/regional.c apps/cpl/spelling.c apps/cpl/users.c apps/cpl/system.c apps/cpl/graphics.c apps/cpl/controllers.c apps/cpl/padservice.c apps/cpl/xserver.c apps/cpl/advdisplay.c apps/cpl/modelines.c apps/cpl/hotkeys_page.c apps/cpl/desktop_pages.c apps/cpl/eventsounds.c apps/cpl/userpics.c apps/cpl/edid.c apps/cpl/edidoverride.c apps/cpl/xrandr.c apps/cpl/xoptdesc.c apps/cpl/looks.c apps/cpl/appcheck.c apps/cpl/winfonts.c
 CPL_OBJ = $(CPL:.c=.o)
 
 EXP = apps/explorer/main.c apps/explorer/bars.c apps/explorer/volumes.c apps/explorer/find.c apps/explorer/tabs.c apps/explorer/ops.c apps/explorer/undo.c apps/explorer/views.c apps/explorer/dnd.c apps/explorer/props.c apps/explorer/menus.c apps/explorer/tags.c apps/explorer/open.c apps/explorer/progress.c apps/explorer/desktop.c apps/explorer/desktop_draw.c apps/explorer/desktop_ops.c apps/explorer/desktop_input.c apps/explorer/fs.c apps/explorer/icons.c apps/explorer/xsel.c apps/explorer/tree.c apps/explorer/options.c apps/explorer/exeicon.c apps/explorer/disks.c apps/explorer/mtp.c apps/explorer/fm1.c apps/explorer/driveprops.c apps/explorer/search.c apps/explorer/network.c apps/explorer/imaging.c
@@ -120,7 +123,10 @@ LIBS_services = $(BUS_LIBS)
 EXTRA_events = common/job.o
 EXTRA_sysinfo = common/hwinfo.o common/spd.o
 common/spd.o apps/sysinfo/main.o: common/spd.h
-EXTRA_notes = apps/notepad/view.o apps/notepad/text.o apps/notepad/syntax.o apps/notepad/colors.o
+EXTRA_notes = apps/notepad/view.o apps/notepad/text.o apps/notepad/syntax.o apps/notepad/colors.o $(PROOF_OBJ)
+LIBS_notes = -pthread -ldl
+EXTRA_wordpad = $(PROOF_OBJ)
+LIBS_wordpad = -pthread -ldl
 LIBS_clock = $(BUS_LIBS)
 LIBS_screenrec = $(BUS_LIBS)
 LIBS_cmd = -lutil
@@ -135,7 +141,7 @@ endef
 $(foreach p,$(SMALL),$(eval $(call small_program,$(p))))
 SMALL_OBJ = $(foreach p,$(SMALL),$($(p)_OBJ))
 $(services_OBJ) $(clock_OBJ) $(screenrec_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
-$(notes_OBJ): apps/notepad/notepad.h apps/notepad/text.h
+$(notes_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/proof.h
 $(scanner_OBJ): common/job.h common/browse.h common/image.h
 
 # the translations: po/<language>.po, compiled to .mo by our own msgfmt (Python 3; no GNU gettext needed)
@@ -191,8 +197,8 @@ common/sound.o: common/sound.h common/ui.h
 deskpad-volume: $(VOL_OBJ) $(COMMON_OBJ) common/sound.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(VOL_OBJ) $(COMMON_OBJ) common/sound.o $(LDLIBS) $(PULSE_LIBS) -lm
 
-deskpad-control: $(CPL_OBJ) $(COMMON_OBJ) common/bus.o common/sound.o common/games.o common/padcfg.o common/hwinfo.o
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(CPL_OBJ) $(COMMON_OBJ) common/bus.o common/sound.o common/games.o common/padcfg.o common/hwinfo.o $(LDLIBS) $(BUS_LIBS) $(PULSE_LIBS) $(XCURSOR_LIBS) -lm
+deskpad-control: $(CPL_OBJ) $(COMMON_OBJ) common/bus.o common/sound.o common/games.o common/padcfg.o common/hwinfo.o common/spell.o
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(CPL_OBJ) $(COMMON_OBJ) common/bus.o common/sound.o common/games.o common/padcfg.o common/hwinfo.o common/spell.o $(LDLIBS) $(BUS_LIBS) $(PULSE_LIBS) $(XCURSOR_LIBS) -ldl -lm
 
 # the notifications and the battery alarms: the session bus and the system bus (UPower)
 deskpad-notify: $(NOTIFY_OBJ) $(COMMON_OBJ) common/bus.o
@@ -264,9 +270,9 @@ deskpad-paint: $(PAINT_OBJ) $(PICS_OBJ) $(COMMON_OBJ)
 $(PAINT_OBJ): apps/paint/paint.h apps/paint/adv.h common/comp.h common/raster.h common/imgio.h common/clip.h common/browse.h common/image.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 
 # Notepad
-deskpad-notepad: $(NOTEPAD_OBJ) $(COMMON_OBJ)
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(NOTEPAD_OBJ) $(COMMON_OBJ) $(LDLIBS)
-$(NOTEPAD_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/clip.h common/browse.h common/toolband.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+deskpad-notepad: $(NOTEPAD_OBJ) $(PROOF_OBJ) $(COMMON_OBJ)
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(NOTEPAD_OBJ) $(PROOF_OBJ) $(COMMON_OBJ) $(LDLIBS) -ldl
+$(NOTEPAD_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/proof.h common/clip.h common/browse.h common/toolband.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 
 # Archives
 deskpad-archive: $(ARCHIVE_OBJ) apps/explorer/fs.o apps/explorer/xsel.o common/job.o $(COMMON_OBJ)
@@ -361,7 +367,7 @@ apps/explorer/imaging.o: common/job.h
 $(EXP_OBJ): apps/explorer/explorer.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
 apps/explorer/desktop.o apps/explorer/desktop_draw.o apps/explorer/desktop_ops.o apps/explorer/desktop_input.o: apps/explorer/desktop_internal.h
 apps/explorer/main.o apps/explorer/bars.o apps/explorer/volumes.o apps/explorer/find.o apps/explorer/tabs.o apps/explorer/ops.o apps/explorer/dnd.o apps/explorer/props.o apps/explorer/menus.o: apps/explorer/window.h
-$(CPL_OBJ): common/hwinfo.h common/games.h common/padcfg.h apps/cpl/cpl.h apps/cpl/xrandr.h apps/cpl/xserver.h apps/cpl/modelines.h apps/cpl/edid.h common/evsound.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
+$(CPL_OBJ): common/spell.h common/hwinfo.h common/games.h common/padcfg.h apps/cpl/cpl.h apps/cpl/xrandr.h apps/cpl/xserver.h apps/cpl/modelines.h apps/cpl/edid.h common/evsound.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h
 
 # try it in a window of its own: Xephyr on your desktop, Deskpad inside
 run: deskpad testwin

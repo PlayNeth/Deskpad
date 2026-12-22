@@ -5,6 +5,7 @@
 #define _GNU_SOURCE
 #include "clip.h"
 #include "config.h"
+#include "proof.h"
 #include "i18n.h"
 #include "ui.h"
 #include "../notepad/notepad.h"
@@ -246,7 +247,11 @@ static void menu_chosen(UiWindow *uw, int id)
 	case M_PASTE: view_paste(n->view); break;
 	case M_DELETE: view_delete(n->view); break;
 	case M_ALL: view_select_all(n->view); break;
-	default:
+	default: {
+		ProofHost h;
+		view_proof(n->view, &h), h.menu_only = 1;
+		if (proof_chosen(&h, id))
+			break;
 		if (id >= M_COLOR && id < M_COLOR + NCOLORS) {
 			n->color = id - M_COLOR;
 			view_set_paper(n->view, colors[n->color].paper);
@@ -254,20 +259,26 @@ static void menu_chosen(UiWindow *uw, int id)
 			save(n);
 		}
 	}
+	}
 }
 
 static int text_event(Widget *w, XEvent *e)
 {
 	Note *n = note_of(w->win);
 	if (n && e->type == ButtonPress && e->xbutton.button == Button3) {   /* (the edit commands, then the colours) */
-		UiMenuItem m[6 + 1 + NCOLORS];
-		int k = 0;
+		static UiMenuItem tools[PROOF_TOOLS];
+		UiMenuItem m[PROOF_ITEMS + 9 + NCOLORS];
+		ProofHost h;
+		view_proof(n->view, &h), h.menu_only = 1;
+		view_point(n->view, e->xbutton.x, e->xbutton.y);
+		int k = proof_menu(&h, (long)n->doc.caret, m), nt = proof_tools(&h, tools);
 		m[k++] = (UiMenuItem){.label = _("Cut"), .id = M_CUT};
 		m[k++] = (UiMenuItem){.label = _("Copy"), .id = M_COPY};
 		m[k++] = (UiMenuItem){.label = _("Paste"), .id = M_PASTE};
 		m[k++] = (UiMenuItem){.label = _("Delete"), .id = M_DELETE};
 		m[k++] = (UiMenuItem){.separator = 1};
 		m[k++] = (UiMenuItem){.label = _("Select All"), .id = M_ALL};
+		m[k++] = (UiMenuItem){.label = _("Spelling"), .sub = tools, .nsub = nt};
 		m[k++] = (UiMenuItem){.separator = 1};
 		for (int i = 0; i < NCOLORS; i++)
 			m[k++] = (UiMenuItem){.label = _(colors[i].name), .id = M_COLOR + i, .radio = 1, .checked = i == n->color};
@@ -299,6 +310,7 @@ static void note_gone(UiWindow *uw)
 			ui_timer_cancel(save_later, n);
 			if (n->dirty)
 				save(n);
+			proof_forget(uw);
 			view_free(n->view);
 			text_free(n->doc.text);
 			free(n);
@@ -468,6 +480,33 @@ static void restore(void)
 		closedir(d);
 }
 
+/* spelling, checked in every note or in none */
+static void proof_news(void)
+{
+	for (int i = 0; i < MAX_NOTES; i++)
+		if (notes[i])
+			view_redraw(notes[i]->view);
+}
+
+static void proof_kept(int kinds)
+{
+	char path[PATH_MAX];
+	config_path(path, sizeof path, "notes.conf");
+	Config *c = config_load(path);
+	config_set_bool(c, "notes", "check_spelling", (kinds & PROOF_SPELL) != 0);
+	config_save(c, path);
+	config_free(c);
+}
+
+static void proof_load(void)
+{
+	char path[PATH_MAX];
+	config_path(path, sizeof path, "notes.conf");
+	Config *c = config_load(path);
+	proof_start(config_bool(c, "notes", "check_spelling", 0) ? PROOF_SPELL : 0, proof_news, proof_kept);
+	config_free(c);
+}
+
 /* another deskpad-notes started: a new note here */
 static int hook(XEvent *e)
 {
@@ -528,6 +567,7 @@ int main(int argc, char **argv)
 	font = font_open(dpy, "Comic Neue,Comic Sans MS,Segoe Print,sans:pixelsize=15");
 	if (!font)
 		font = font_open(dpy, "sans:pixelsize=15");
+	proof_load();
 	restore();
 	if (!count() && !restoring)
 		new_note(-1, -1, 200, 180, 0, "", 0);

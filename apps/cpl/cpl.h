@@ -48,6 +48,10 @@ int hotkeys_page_apply(void);
 void hotkeys_page_forget(void);
 void datetime_applet_open(void);
 void regional_applet_open(void);
+void regional_spelling_open(void);
+void spelling_page(UiSheet *s, int page);   /* spelling.c: Regional Options' second page */
+void spelling_page_apply(void);
+void spelling_page_gone(void);
 void users_applet_open(void);
 /* userpics.c: account pictures (AccountsService, and ~/.face for your own) */
 int userpic_service(void);   /* AccountsService is there */

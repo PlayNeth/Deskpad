@@ -2,6 +2,7 @@
  *   General:  the language of menus and dialogs, and the locale numbers, money, dates and times are shown in
  *             (with samples of each); for you alone, or for everyone on this computer; and Set Up More
  *             Languages (locale-gen, through deskpad-locale-helper and pkexec).
+ *   Spelling: spelling.c's: the languages words are checked in, and your dictionary.
  * Yours: ~/.config/locale.conf (Deskpad reads it when the session starts, so every program it starts has it)
  * and ~/.config/environment.d (programs systemd starts for you). Everyone's: localed (org.freedesktop.locale1),
  * polkit asking for the password. Either takes effect when you log in again. */
@@ -346,6 +347,7 @@ static void system_done(const char *error, void *arg)
 static void apply(UiWindow *uw)
 {
 	(void)uw;
+	spelling_page_apply();
 	if (!dirty)
 		return;
 	const char *lang = chosen_lang(), *fmt = chosen_fmt();
@@ -532,6 +534,17 @@ static void forget(UiWindow *uw)
 		ui_close(more);
 	sheet = NULL;
 	more_btn = NULL;
+	spelling_page_gone();
+}
+
+/* (its Spelling page shown: Languages and Dictionary..., from the programs that check) */
+void regional_spelling_open(void)
+{
+	regional_applet_open();
+	if (sheet) {
+		sheet->tabs->value = 1;
+		ui_redraw(sheet->win);
+	}
 }
 
 void regional_applet_open(void)
@@ -540,11 +553,11 @@ void regional_applet_open(void)
 		XRaiseWindow(ui_display(), sheet->win->xwin);
 		return;
 	}
-	const char *const tabs[] = {_("General")};
+	const char *const tabs[] = {_("General"), _("Spelling")};
 	/* (taller by as much as the locale's label takes a second line) */
 	const char *loc_t = _("Your locale (numbers, currency, dates and times):");
 	int dy = ui_label_h(loc_t, 400 - 30 - 24) - 16;
-	sheet = ui_sheet(_("Regional Options"), tabs, 1, 400, 470 + dy, apply);
+	sheet = ui_sheet(_("Regional Options"), tabs, 2, 400, 470 + dy, apply);
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
@@ -552,6 +565,7 @@ void regional_applet_open(void)
 	uw->on_destroy = forget;
 	int px, py, pw, ph;
 	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
+	Widget *before = uw->last;
 	load_installed();
 	ui_add(uw, UI_GROUP, px, py, pw, 152 + dy, _("Language and formats"));
 	ui_add(uw, UI_LABEL, px + 12, py + 20, pw - 24, 16, _("Language for menus and dialogs:"));
@@ -581,6 +595,9 @@ void regional_applet_open(void)
 	py -= dy;   /* (the button at the page's foot, which grew as much) */
 	more_btn = ui_add(uw, UI_BUTTON, px + pw - 170, py + ph - 24, 170, 23, _("Set Up More Languages..."));
 	more_btn->on_change = open_more;
+	for (Widget *w = before->next; w; w = w->next)
+		ui_on_page(w, sheet->tabs, 0);
+	spelling_page(sheet, 1);
 	load_scope();
 	uw->focus = sheet->tabs;
 	ui_show(uw);
