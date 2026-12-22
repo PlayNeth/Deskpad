@@ -940,7 +940,7 @@ void center_start(int (*invoke)(uint32_t id))
 	load();
 	XSetWindowAttributes a = {0};
 	a.background_pixel = pixel(C_FACE);
-	a.event_mask = ExposureMask | ButtonPressMask;
+	a.event_mask = ExposureMask | ButtonPressMask | StructureNotifyMask;
 	tray_win = XCreateWindow(dpy, root, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, CopyFromParent, InputOutput, CopyFromParent,
 	                         CWBackPixel | CWEventMask, &a);
 	long info[2] = {0, 1};   /* (XEmbed version 0, mapped) */
@@ -1018,6 +1018,8 @@ int center_event(XEvent *e)
 		return 0;
 	if (e->type == Expose && !e->xexpose.count)
 		tray_draw();
+	else if (e->type == ReparentNotify && e->xreparent.parent == root)   /* (the tray went away: hidden until another) */
+		XUnmapWindow(dpy, tray_win);
 	else if (e->type == ButtonPress && (e->xbutton.button == 1 || e->xbutton.button == 3)) {
 		if (panel)
 			panel_close();
