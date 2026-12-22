@@ -278,7 +278,6 @@ void clients_screen_resized(void);   /* maximized and full-screen windows refit;
 void switcher_step(int dir);
 void switcher_close(int activate);
 void switcher_forget(Client *c);
-int switcher_is_open(void);
 int switcher_handle(XEvent *e);
 /* its preview taken now, if what's on the screen there is surely its own (cheap: a few XRender scalings) */
 void switcher_snap(Client *c);

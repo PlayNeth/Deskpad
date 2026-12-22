@@ -15,6 +15,9 @@ int clip_event(XEvent *e);
 int clip_paste_text(void (*cb)(const char *s, size_t len));
 /* the same for a picture on the clipboard, as a PNG */
 int clip_paste_png(void (*cb)(const char *data, size_t len));
+/* a process of its own, for keeping the clipboard after the program's gone (xfd: the X connection's, closed there: it
+   opens another). 1 in it; 0 in the program, which goes on */
+int clip_detach(int xfd);
 /* before the program exits: what's on the clipboard stays there */
 void clip_keep(void);
 #endif

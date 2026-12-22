@@ -9,6 +9,7 @@
 #include "i18n.h"
 #include "spd.h"
 #include "ui.h"
+#include "util.h"
 #include "version.h"
 
 #include <X11/keysym.h>
@@ -24,7 +25,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/stat.h>
 #include <sys/sysinfo.h>
 #include <sys/utsname.h>
 #include <time.h>
@@ -65,15 +65,6 @@ static char tree_levels[NCATS], tree_expand[NCATS];
 static int tree_cat[NCATS], ntree, open_[NCATS] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 static int cur_cat;
 static int find_shown, find_at_cat, find_at_row = -1;
-
-static void setf(char *out, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
-static void setf(char *out, size_t n, const char *fmt, ...)
-{
-	va_list ap;
-	va_start(ap, fmt);
-	vsnprintf(out, n, fmt, ap);
-	va_end(ap);
-}
 
 static void row(int c, const char *item, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 static void row(int c, const char *item, const char *fmt, ...)

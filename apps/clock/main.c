@@ -9,6 +9,7 @@
 #include "i18n.h"
 #include "sdbus.h"
 #include "ui.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <limits.h>
@@ -18,7 +19,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -54,22 +54,6 @@ static BFont *big;
 static Display *dpy;
 static Atom a_me, a_show;
 
-static void setf(char *out, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
-static void setf(char *out, size_t n, const char *fmt, ...)
-{
-	va_list ap;
-	va_start(ap, fmt);
-	vsnprintf(out, n, fmt, ap);
-	va_end(ap);
-}
-
-static double now_mono(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return (double)ts.tv_sec + ts.tv_nsec / 1e9;
-}
-
 static Widget *on(Widget *w, int page)
 {
 	ui_on_page(w, tabs, page);
@@ -102,7 +86,7 @@ static void ring_sound(void *arg)
 	if (sound_find("alarm-clock-elapsed", f, sizeof f) || sound_find("complete", f, sizeof f) ||
 	    sound_find("bell", f, sizeof f))
 		sound_play_file(f);
-	if (now_mono() - r->since < 5 * 60)   /* (five minutes of it, at most: then it's missed, and stops) */
+	if (now_s() - r->since < 5 * 60)   /* (five minutes of it, at most: then it's missed, and stops) */
 		ui_timer(3200, ring_sound, r);
 }
 
@@ -161,7 +145,7 @@ static void ring(int alarm, const char *title, const char *text)
 	if (!r->uw)
 		return;
 	r->alarm = alarm;
-	r->since = now_mono();
+	r->since = now_s();
 	ui_window_icon_named(r->uw, "deskpad-clock");
 	r->uw->on_destroy = ring_gone;
 	Widget *ic = ui_add(r->uw, UI_ICON, 14, 16, 48, 48, "");
@@ -249,16 +233,7 @@ static void autostart(int want)
 		unlink(path);
 		return;
 	}
-	char d[PATH_MAX];
-	setf(d, sizeof d, "%s", path);
-	*strrchr(d, '/') = 0;
-	for (char *s = d + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			mkdir(d, 0755);
-			*s = '/';
-		}
-	mkdir(d, 0755);
+	config_make_dirs_for(path, 0755);
 	FILE *f = fopen(path, "w");
 	if (f) {
 		fprintf(f, "[Desktop Entry]\nType=Application\nName=Alarms & Clock\nExec=deskpad-clock --background\n"
@@ -541,7 +516,7 @@ static void check_alarms(void *arg)
 		save_alarms();
 		fill_alarms();
 	}
-	int ms_mod = (int)((long long)(now_mono() * 1000.0) % 1000);
+	int ms_mod = (int)((long long)(now_s() * 1000.0) % 1000);
 	ui_timer(1000 - ms_mod + 5, check_alarms, NULL);
 }
 
@@ -561,7 +536,7 @@ static void draw_digits(Widget *w, Surface *s, const char *text)
 
 static double t_remaining(void)
 {
-	double r = t_running ? t_end - now_mono() : t_left;
+	double r = t_running ? t_end - now_s() : t_left;
 	return r < 0 ? 0 : r;
 }
 
@@ -618,7 +593,7 @@ static void t_start_clicked(Widget *w)
 			t_left = t_set();
 		if (t_left <= 0)
 			return;
-		t_end = now_mono() + t_left;
+		t_end = now_s() + t_left;
 		t_running = 1;
 		ui_timer_cancel(t_tick, NULL);
 		ui_timer(200, t_tick, NULL);
@@ -653,7 +628,7 @@ static double s_last_lap;
 
 static double s_elapsed(void)
 {
-	return s_before + (s_running ? now_mono() - s_start_at : 0);
+	return s_before + (s_running ? now_s() - s_start_at : 0);
 }
 
 static void time_text(double t, char *out, size_t n)
@@ -695,7 +670,7 @@ static void s_start_clicked(Widget *w)
 		s_running = 0;
 		ui_timer_cancel(s_tick, NULL);
 	} else {
-		s_start_at = now_mono();
+		s_start_at = now_s();
 		s_running = 1;
 		ui_timer_cancel(s_tick, NULL);
 		ui_timer(40, s_tick, NULL);

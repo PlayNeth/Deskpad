@@ -5,6 +5,7 @@
  * Also ending the session as Windows did: every window asked to close first; only when they've all
  * gone does Deskpad log off, shut down or restart (a window still asking to save stops it). */
 #include "deskpad.h"
+#include "util.h"
 
 #include <X11/XF86keysym.h>
 #include <X11/extensions/dpms.h>
@@ -13,19 +14,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 static XSyncCounter idle_counter;
 static int have_sync = -1, have_dpms = -1;
 static long next_check, woke, sound_checked;
 static int sound;
-
-static long now_ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
 
 /* how long since the last key press or pointer move, anywhere (the X server's IDLETIME counter) */
 static long idle_ms(void)

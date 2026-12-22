@@ -35,4 +35,8 @@ const char *fontpref_key(FontItem it);           /* "window", "title"...: font_<
 /* a fontconfig pattern for the item: its family, then the fallbacks, at its size; bold or not */
 void fontpref_pattern(const FontPref *p, int bold, char *out, size_t n);
 
+/* the font families there are, each once, in the language's order, for a list to choose from (not the hidden ones, whose
+   names begin with a dot): how many; the caller's to keep or free */
+int fontpref_families(char ***out);
+
 #endif

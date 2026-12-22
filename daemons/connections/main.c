@@ -337,11 +337,6 @@ void tray_changed(int which)
 		ui_quit();   /* (both turned off: nothing for us to do) */
 }
 
-UiWindow *menu_owner(void)
-{
-	return owner;
-}
-
 int tray_icon_on(int which)
 {
 	char path[1024];

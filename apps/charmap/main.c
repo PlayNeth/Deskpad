@@ -4,8 +4,10 @@
  * (UnicodeData.txt, Blocks.txt: unicode-character-database); without them, the code points are shown alone. */
 #define _GNU_SOURCE
 #include "clip.h"
+#include "fontpref.h"
 #include "i18n.h"
 #include "ui.h"
+#include "util.h"
 
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
@@ -46,15 +48,6 @@ typedef struct { const char *p; size_t len; } Map;
 static Map udata;
 static struct { uint32_t lo, hi; char name[64]; } blocks[MAX_BLOCKS];
 static int nblocks;
-
-static void setf(char *out, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
-static void setf(char *out, size_t n, const char *fmt, ...)
-{
-	va_list ap;
-	va_start(ap, fmt);
-	vsnprintf(out, n, fmt, ap);
-	va_end(ap);
-}
 
 static FILE *ucd_open(const char *name, char *path, size_t n)
 {
@@ -152,38 +145,6 @@ static int char_name(uint32_t c, char *out, size_t n)
 }
 
 /* ---------- the font ---------- */
-
-static void load_families(void)
-{
-	FcPattern *p = FcPatternCreate();
-	FcObjectSet *os = FcObjectSetBuild(FC_FAMILY, NULL);
-	FcFontSet *fs = FcFontList(NULL, p, os);
-	for (int i = 0; fs && i < fs->nfont; i++) {
-		FcChar8 *fam;
-		if (FcPatternGetString(fs->fonts[i], FC_FAMILY, 0, &fam) != FcResultMatch)
-			continue;
-		int dup = 0;
-		for (int k = 0; k < nfamilies && !dup; k++)
-			dup = !strcmp(families[k], (const char *)fam);
-		if (dup)
-			continue;
-		char **nf = realloc(families, (size_t)(nfamilies + 1) * sizeof *nf);
-		if (!nf)
-			break;
-		families = nf;
-		if ((families[nfamilies] = strdup((const char *)fam)))
-			nfamilies++;
-	}
-	if (fs)
-		FcFontSetDestroy(fs);
-	FcObjectSetDestroy(os);
-	FcPatternDestroy(p);
-	for (int i = 1; i < nfamilies; i++)   /* (alphabetical, as the user's language has it) */
-		for (int k = i; k > 0 && i18n_collate(families[k - 1], families[k]) > 0; k--) {
-			char *t = families[k];
-			families[k] = families[k - 1], families[k - 1] = t;
-		}
-}
 
 static void fill_chars(void);
 
@@ -580,7 +541,8 @@ int main(int argc, char **argv)
 	clip_init(ui_display());
 	ui_event_hook(hook);
 	load_ucd();
-	load_families();
+	if (!families)
+		nfamilies = fontpref_families(&families);
 	win = ui_window(_("Character Map"), W, 430, 1);
 	if (!win)
 		return 1;

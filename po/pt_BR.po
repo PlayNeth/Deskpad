@@ -14047,9 +14047,6 @@ msgstr "Clique para ampliar; Alt+clique para reduzir."
 msgid "Clouds"
 msgstr "Nuvens"
 
-msgid "Color Balance"
-msgstr "Equilíbrio de cores"
-
 msgid "Colorize"
 msgstr "Colorir"
 
@@ -14178,9 +14175,6 @@ msgstr "Desfoque gaussiano"
 
 msgid "Gradient"
 msgstr "Degradê"
-
-msgid "Gradient Map"
-msgstr "Mapa de degradê"
 
 msgid "Gradient Tool (G)"
 msgstr "Ferramenta Degradê (G)"
@@ -14355,9 +14349,6 @@ msgstr "Demarcadores"
 
 msgid "Pencil Tool (B)"
 msgstr "Ferramenta Lápis (B)"
-
-msgid "Photo Filter"
-msgstr "Filtro de fotos"
 
 msgid "Photoshop (*.psd)"
 msgstr "Photoshop (*.psd)"

@@ -56,6 +56,5 @@ void sound_set_default(const char *sink_name);
 void sound_set_default_source(const char *source_name);
 void sound_set_profile(uint32_t card, const char *profile);
 const Node *sound_default(const Sound *s);          /* the default output (NULL: none) */
-const Node *sound_default_source(const Sound *s);   /* the default recording device (NULL: none) */
 
 #endif

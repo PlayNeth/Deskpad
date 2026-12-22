@@ -8,11 +8,11 @@
  * Icons named in [tray] hidden (Taskbar and Start Menu > Customize...) are tucked behind an arrow at the area's start:
  * a click on it shows them in a little panel above, with Customize... at its foot (as Windows XP and 7 had it). */
 #include "deskpad.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
 
 #define L_ICON 16
 #define L_STEP 20             /* an icon and its spacing, as in Windows (logical, as the taskbar's drawn) */
@@ -269,13 +269,6 @@ static void undock(int i, int give_back)
 }
 
 /* ---- the hidden icons' panel ---- */
-
-static long now_ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
 
 static void draw_arrow(void)
 {

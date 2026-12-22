@@ -24,8 +24,9 @@ endif
 SAN_STAMP := .sanitize
 $(shell [ -f $(SAN_STAMP) ] && [ "$$(cat $(SAN_STAMP))" = "$(SANITIZE)" ] || echo "$(SANITIZE)" > $(SAN_STAMP))
 # the project's own flags, kept apart so CFLAGS from makepkg (or the command line) can't drop them
-DP_CFLAGS = $(SAN_FLAGS) -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter -Icommon -DDESKPAD_LIBDIR='"$(LIBDIR)"' -DLOCALEDIR='"$(PREFIX)/share/locale"' -DDESKPAD_DATADIR='"$(PREFIX)/share/deskpad"' $(shell pkg-config --cflags $(PKGS))
-LDLIBS = $(shell pkg-config --libs $(PKGS))
+DP_CFLAGS = $(SAN_FLAGS) -ffunction-sections -fdata-sections -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter -Icommon -DDESKPAD_LIBDIR='"$(LIBDIR)"' -DLOCALEDIR='"$(PREFIX)/share/locale"' -DDESKPAD_DATADIR='"$(PREFIX)/share/deskpad"' $(shell pkg-config --cflags $(PKGS))
+# (each program links all of common/: what it doesn't use is left out, a third of their size)
+LDLIBS = -Wl,--gc-sections $(shell pkg-config --libs $(PKGS))
 # the pointers' pictures (Mouse > Pointers): libXcursor
 XCURSOR_LIBS = $(shell pkg-config --libs xcursor)
 # D-Bus (sd-bus): the Control Panel and Explorer; Deskpad itself doesn't use it. libsystemd, else libelogind, else
@@ -349,7 +350,7 @@ po/%.mo: po/%.po tools/msgfmt.py
 pot:
 	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/moviemaker/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c daemons/greeter/*.c $(SMALL:%=apps/%/*.c) common/*.c common/applets.h data/org.deskpad.policy.in
 
-%.o: %.c $(SAN_STAMP)
+%.o: %.c common/util.h $(SAN_STAMP)
 	$(CC) $(CPPFLAGS) $(DP_CFLAGS) $(CFLAGS) -c -o $@ $<
 
 common/bus.o $(CPL_OBJ) $(EXP_OBJ) $(NOTIFY_OBJ) $(POLKIT_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ): DP_CFLAGS += $(BUS_CFLAGS)

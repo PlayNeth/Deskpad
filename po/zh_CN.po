@@ -16577,18 +16577,6 @@ msgstr "文件夹不存在。请检查名称后重试。"
 msgid "The path doesn't exist."
 msgstr "路径不存在。"
 
-#: common/compfx.c:38
-msgid "Color Balance"
-msgstr "色彩平衡"
-
-#: common/compfx.c:38
-msgid "Photo Filter"
-msgstr "照片滤镜"
-
-#: common/compfx.c:38
-msgid "Gradient Map"
-msgstr "渐变映射"
-
 #: common/evsound.c:18
 msgid "Start Deskpad"
 msgstr "启动 Deskpad"

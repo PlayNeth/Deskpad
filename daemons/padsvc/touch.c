@@ -1,6 +1,7 @@
 /* The touchpad: its click in halves or corners, swipes, and the touchpad as a stick. Swipes are short
  * presses: the release comes a moment later (gestures_tick), so games that look once a frame see them. */
 #include "svc.h"
+#include "util.h"
 
 #include <math.h>
 #include <string.h>

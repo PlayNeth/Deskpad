@@ -1,6 +1,7 @@
 /* Programs: the installed applications, from their .desktop files (the XDG desktop entry spec),
  * in Windows-style folders by category. */
 #include "deskpad.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -10,7 +11,6 @@
 #include <strings.h>
 #include <sys/inotify.h>
 #include <sys/stat.h>
-#include <time.h>
 #include <unistd.h>
 
 /* the folders, and which desktop categories go in each (the first match wins, so Settings before
@@ -49,13 +49,6 @@ static int scanned, dirty;            /* dirty: something changed in the folders
 static unsigned generation;          /* bumped by every rescan (for whoever caches what apps_find said) */
 static int watch_fd = -1;            /* inotify on every applications folder (and where a missing one would go) */
 static long rescan_at = -1;          /* a change seen: rescan then (ms), once installs settle */
-
-static long now_ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
 
 static char *xstrdup(const char *s)
 {

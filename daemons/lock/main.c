@@ -15,8 +15,9 @@
 #include "lock.h"
 #include "config.h"
 #include "i18n.h"
-#include "ui.h"
 #include "image.h"
+#include "ui.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/extensions/Xrandr.h>
@@ -59,13 +60,6 @@ static BFont *bold;
 /* the password being checked: the child, and the pipe it answers on */
 static pid_t checker;
 static int check_fd = -1;
-
-static long now_ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
 
 /* ---- the password, through PAM ---- */
 

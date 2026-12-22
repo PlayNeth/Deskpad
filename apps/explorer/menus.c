@@ -169,37 +169,37 @@ static void send_to_desktop(void)
 		ui_message(_("Explorer"), _("The shortcut couldn't be made."));
 }
 
-static void do_copy_path(void)
+void copy_quoted(char *const *v, int n)
 {
-	int sel[MAX_SEL], n = selected(sel, MAX_SEL);
-	if (!n)
-		return;
-	size_t cap = (size_t)n * 128 + 64, len = 0;
+	size_t cap = 1, len = 0;
+	for (int i = 0; i < n; i++)
+		cap += strlen(v[i]) + 3;   /* (the quotes, and the line's end) */
 	char *buf = malloc(cap);
 	if (!buf)
+		return;
+	for (int i = 0; i < n; i++)
+		len += (size_t)snprintf(buf + len, cap - len, "%s\"%s\"", i ? "\n" : "", v[i]);
+	if (len)
+		ui_clip_copy_text(buf);
+	free(buf);
+}
+
+static void do_copy_path(void)
+{
+	int sel[MAX_SEL], n = selected(sel, MAX_SEL), k = 0;
+	char **v = n ? calloc((size_t)n, sizeof *v) : NULL;
+	if (!v)
 		return;
 	for (int i = 0; i < n; i++) {
 		char p[PATH_MAX];
 		path_of(sel[i], p, sizeof p);
-		size_t pl = strlen(p);
-		if (len + pl + 4 >= cap) {
-			size_t ncap = (cap + pl + 64) * 2;
-			char *nb = realloc(buf, ncap);
-			if (!nb)
-				break;
-			buf = nb, cap = ncap;
-		}
-		if (len)
-			buf[len++] = '\n';
-		buf[len++] = '"';
-		memcpy(buf + len, p, pl);
-		len += pl;
-		buf[len++] = '"';
+		if ((v[k] = strdup(p)))
+			k++;
 	}
-	buf[len] = 0;
-	if (len)
-		ui_clip_copy_text(buf);
-	free(buf);
+	copy_quoted(v, k);
+	while (k)
+		free(v[--k]);
+	free(v);
 }
 
 static void net_mounted(const char *path)

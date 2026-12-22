@@ -12,6 +12,7 @@
 #define _GNU_SOURCE
 #include "effects.h"
 #include "config.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/extensions/Xcomposite.h>
@@ -61,13 +62,6 @@ static int quiet_xerr(Display *d, XErrorEvent *e)
 	(void)e;
 	fx_xerr = 1;
 	return 0;
-}
-
-static long now_ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
 }
 
 static int ext_init(Display *d)
@@ -590,13 +584,6 @@ void fx_open(Fx *f, Display *d, Window win, int x, int y, int w, int h, int up)
 	}
 	if (f->anim)
 		f->start = now_ms();
-}
-
-void fx_raise(Fx *f)
-{
-	for (int i = 0; i < 2; i++)
-		if (f->shadow[i])
-			XRaiseWindow(f->d, f->shadow[i]);
 }
 
 int fx_event(XEvent *e)

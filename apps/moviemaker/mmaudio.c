@@ -5,6 +5,7 @@
 #define _GNU_SOURCE
 #include "mmio.h"
 #include "i18n.h"
+#include "util.h"
 
 #include <pulse/error.h>
 #include <pulse/simple.h>
@@ -32,13 +33,6 @@ struct MmOut {
 	int64_t last;           /* (the last answer: never goes back) */
 	int running;            /* (sound is going out: the clock carries on between measures) */
 };
-
-static double now_s(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec + ts.tv_nsec / 1e9;
-}
 
 /* (under the lock) what's been heard by now: the last measure, carried on by the clock for at most two writes'
    worth, and never more than has been written */

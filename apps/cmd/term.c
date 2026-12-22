@@ -141,17 +141,6 @@ Term *term_new(int cols, int rows, int history, void (*out)(const char *s, size_
 	return t;
 }
 
-void term_free(Term *t)
-{
-	if (!t)
-		return;
-	for (int y = 0; y < t->rows; y++)
-		free(t->line[y]), free(t->other[y]);
-	for (int i = 0; i < t->hist_n; i++)
-		free(t->hist[(t->hist_at + i) % t->hist_max]);
-	free(t->line), free(t->other), free(t->hist), free(t->hist_len), free(t->tab), free(t);
-}
-
 /* another size. The lines keep what they have (cut or filled out at their ends); with fewer rows the top ones
  * scroll off into what's kept, enough to keep the cursor on the screen. */
 void term_resize(Term *t, int cols, int rows)
@@ -209,7 +198,6 @@ int term_rows(const Term *t) { return t->rows; }
 long term_first(const Term *t) { return t->first; }
 long term_top(const Term *t) { return t->first + t->hist_n; }
 int term_app_cursor(const Term *t) { return (t->mode & M_APP_CURSOR) != 0; }
-int term_app_keypad(const Term *t) { return (t->mode & M_APP_KEYPAD) != 0; }
 int term_bracketed(const Term *t) { return (t->mode & M_BRACKET) != 0; }
 int term_mouse(const Term *t) { return t->mouse; }
 int term_mouse_sgr(const Term *t) { return (t->mode & M_SGR) != 0; }

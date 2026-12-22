@@ -5,6 +5,7 @@
  *     (RandR), following the sun at the time zone's city (or a place of your own), or fixed hours, with a
  *     gradual change. */
 #include "deskpad.h"
+#include "util.h"
 
 #include <X11/extensions/Xrandr.h>
 #include <ctype.h>
@@ -270,13 +271,10 @@ static double night_amount(const Config *c, time_t now)
 
 int night_tick(void)
 {
-	long now_ms;
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	now_ms = ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-	if (now_ms < night_next)
-		return (int)(night_next - now_ms);
-	night_next = now_ms + 30000;
+	long now = now_ms();
+	if (now < night_next)
+		return (int)(night_next - now);
+	night_next = now + 30000;
 	char path[1024];
 	config_path(path, sizeof path, "deskpad.conf");
 	Config *c = config_load(path);

@@ -16577,18 +16577,6 @@ msgstr "フォルダが存在しません。名前を確認してから、やり
 msgid "The path doesn't exist."
 msgstr "パスが存在しません。"
 
-#: common/compfx.c:38
-msgid "Color Balance"
-msgstr "カラーバランス"
-
-#: common/compfx.c:38
-msgid "Photo Filter"
-msgstr "レンズフィルター"
-
-#: common/compfx.c:38
-msgid "Gradient Map"
-msgstr "グラデーションマップ"
-
 #: common/evsound.c:18
 msgid "Start Deskpad"
 msgstr "Deskpad の起動"

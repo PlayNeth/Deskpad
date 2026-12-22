@@ -211,11 +211,6 @@ static int tb_btn_x(const Widget *wd, int i)
 	return x;
 }
 
-int b_tb_width(void)
-{
-	return tb_btn_x(&(Widget){.x = 0}, TB_COUNT) + 6;
-}
-
 void b_draw_toolbar(Widget *wd, Surface *s)
 {
 	static const int which[TB_COUNT] = {BAND_BACK, BAND_FWD, BAND_UP, 0, BAND_NEWFOLDER, 0, BAND_VIEWS};

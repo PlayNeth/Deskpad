@@ -30,7 +30,6 @@ extern UiWindow *nd;
 
 /* main.c */
 const char *base_of(const char *path);
-int mkdirs(const char *path);
 void rm_rf(const char *path);
 const char *cache_dir(void);
 void quit(void);

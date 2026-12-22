@@ -7,6 +7,7 @@
 #include "i18n.h"
 #include "job.h"
 #include "ui.h"
+#include "util.h"
 #include "version.h"
 
 #include <X11/keysym.h>
@@ -43,15 +44,6 @@ static char problem[400];
 
 static UiWindow *win;
 static Widget *menubar, *log_c, *boot_c, *level_c, *find_e, *list, *status;
-
-static void setf(char *out, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
-static void setf(char *out, size_t n, const char *fmt, ...)
-{
-	va_list ap;
-	va_start(ap, fmt);
-	vsnprintf(out, n, fmt, ap);
-	va_end(ap);
-}
 
 /* ---------- journalctl's JSON: one flat object a line ---------- */
 

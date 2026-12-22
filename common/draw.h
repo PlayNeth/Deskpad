@@ -100,7 +100,6 @@ void dcomposite(int op, Picture src, Picture mask, Picture dst, int sx, int sy, 
                 int h);
 
 void draw_init(Display *dpy, int screen);
-int draw_high_contrast(void);
 void draw_palette_reload(void);   /* (the setting changed: the palette as it says now; redraw everything) */   /* (the palette's High Contrast Black: pictures and fixed colours may want to follow) */
 Display *draw_display(void);
 void surface_ensure(Surface *s, int w, int h);

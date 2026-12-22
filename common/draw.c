@@ -69,11 +69,6 @@ void draw_palette_reload(void)
 	high_contrast();
 }
 
-int draw_high_contrast(void)
-{
-	return C_FACE.r == 0 && C_FACE.g == 0 && C_FACE.b == 0;
-}
-
 void draw_init(Display *d, int screen)
 {
 	high_contrast();

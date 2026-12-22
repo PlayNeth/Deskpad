@@ -49,7 +49,6 @@ void open_folder(const char *dir);
 void devices_page(void);      /* the page's controls */
 void devices_find(void);       /* (again: Refresh) */
 void devices_entered(void);
-int devices_busy(void);
 int devices_chosen(void);      /* (one is chosen on the page: Next can go on) */
 void devices_preselect(const Device *d);   /* (from the command line: chosen, and kept in the list) */
 void devices_cancel(void);
@@ -81,7 +80,6 @@ void work_progress(int value, int max);
 /* helper.c: what runs in a child of ours, not on the window's time: the stand-ins for scanimage and gphoto2
    (fake), and pictures turned to JPEG or turned round. -1: argv isn't one of these. */
 int helper_main(int argc, char **argv);
-int picture_save(const char *path, const uint32_t *px, int w, int h, int gray);   /* by its extension; 0 ok */
 void fake_camera_ready(void);   /* (its pictures made, where there are none) */
 
 #endif

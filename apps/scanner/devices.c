@@ -37,11 +37,6 @@ const char *line_field(const char *line, int n, char *out, size_t size)
 	return NULL;
 }
 
-int devices_busy(void)
-{
-	return looking > 0;
-}
-
 int devices_chosen(void)
 {
 	return list->value >= 0 && list->value < list->nitems && !looking;

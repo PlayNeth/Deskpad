@@ -33,7 +33,6 @@ int fx_shadows(void);       /* [effects] menu_shadow */
 /* a popup about to be mapped at (x, y, w, h): the screen under it copied, its shadow put up (up: it opens upward,
    as the Start menu does: it unrolls from the bottom) */
 void fx_open(Fx *f, Display *d, Window win, int x, int y, int w, int h, int up);
-void fx_raise(Fx *f);       /* (its shadow over what was raised meanwhile; then raise the popup) */
 /* the popup's picture (content: w x h, its pixmap content_pm) onto its window: blended in while it animates;
    the ms until the next frame should be drawn, or -1 when it's done */
 int fx_present(Fx *f, Window win, Picture content, GC gc, Drawable content_pm);

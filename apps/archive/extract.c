@@ -1,8 +1,9 @@
 /* deskpad-archive: extracting, Extract To's question of where, and a file looked at from inside the archive. */
 #include "window.h"
-#include "browse.h"
-#include "openwith.h"
 #include "../explorer/explorer.h"
+#include "browse.h"
+#include "config.h"
+#include "openwith.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -179,7 +180,7 @@ static void ex_run(void)
 {
 	char text[PATH_MAX + 100];
 	snprintf(text, sizeof text, _("Extracting %s..."), base_of(arc.file));
-	if (mkdirs(ex.dest) != 0 || snprintf(ex.tmp, sizeof ex.tmp, "%s/.extract-XXXXXX", ex.dest) >= (int)sizeof ex.tmp ||
+	if (config_make_dirs(ex.dest, 0777, 0777) != 0 || snprintf(ex.tmp, sizeof ex.tmp, "%s/.extract-XXXXXX", ex.dest) >= (int)sizeof ex.tmp ||
 	    !mkdtemp(ex.tmp)) {
 		ex.tmp[0] = 0;
 		ui_message(_("Extract"), _("The folder to extract to couldn't be made or written to."));

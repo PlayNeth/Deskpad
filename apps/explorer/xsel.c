@@ -3,6 +3,8 @@
  * as a source and as a target. Files travel as text/uri-list. */
 #define _GNU_SOURCE
 #include "explorer.h"
+#include "clip.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -228,16 +230,9 @@ int xsel_clip_mine(char ***paths, int *cut)
 }
 
 
-static long ms_now(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
-
 int xsel_clip_has_owner(void)
 {
-	long now = ms_now();
+	long now = now_ms();
 	if (owner_checked < 0 || now - owner_checked >= 1000) {
 		owner_known = XGetSelectionOwner(dpy, A_CLIPBOARD) != None;
 		owner_checked = now;
@@ -256,7 +251,7 @@ static long clip_asked_at;
 
 int xsel_clip_get(void (*cb)(char **paths, int n, int cut))
 {
-	if (clip_asking && ms_now() - clip_asked_at > 5000) {   /* (an answer that never came: given up on) */
+	if (clip_asking && now_ms() - clip_asked_at > 5000) {   /* (an answer that never came: given up on) */
 		clip_asking = 0;
 		incr.on = 0;
 		free(incr.buf);
@@ -265,7 +260,7 @@ int xsel_clip_get(void (*cb)(char **paths, int n, int cut))
 	}
 	if (XGetSelectionOwner(dpy, A_CLIPBOARD) == None || clip_asking)
 		return -1;
-	clip_asked_at = ms_now();
+	clip_asked_at = now_ms();
 	clip_cb = cb;
 	clip_asking = 1;
 	XConvertSelection(dpy, A_CLIPBOARD, A_GNOME, A_DATA, me, CurrentTime);
@@ -427,26 +422,9 @@ void xsel_handoff(void)
 		}
 		return;
 	}
-	pid_t p = fork();
-	if (p != 0) {
-		if (p > 0)
-			waitpid(p, NULL, 0);   /* (it leaves at once, its child carrying on) */
-		return;
-	}
 	/* the keeper: its own connection, its own window; gone when another program takes the clipboard */
-	if (fork() != 0)
-		_exit(0);   /* (the grandchild lives on, belonging to no one) */
-	setsid();
-	close(ConnectionNumber(dpy));
-	/* (it belongs to no terminal and no folder: nothing waits on its output, no disk is kept from unmounting) */
-	int nul = open("/dev/null", O_RDWR);
-	if (nul >= 0) {
-		dup2(nul, 0), dup2(nul, 1), dup2(nul, 2);
-		if (nul > 2)
-			close(nul);
-	}
-	if (chdir("/") != 0)
-		_exit(1);
+	if (!clip_detach(ConnectionNumber(dpy)))
+		return;
 	Display *d = XOpenDisplay(NULL);
 	if (!d)
 		_exit(1);
@@ -572,7 +550,8 @@ static void ghost_load_alpha(const char *icon_name)
 	XFreePixmap(dpy, pm);
 }
 
-static int ghost_wrap_label(BFont *f, const char *s, int maxw, char lines[2][256])
+/* a name in at most two lines, for the picture under the pointer while dragging; how many it took */
+int xsel_wrap_label(BFont *f, const char *s, int maxw, char lines[2][256])
 {
 	int n = 0;
 	const char *p = s;
@@ -591,6 +570,8 @@ static int ghost_wrap_label(BFont *f, const char *s, int maxw, char lines[2][256
 			fit = k;
 			if (p[k - 1] == ' ')
 				last_space = k - 1;
+			else if (font_break_before(p, k))   /* (between Chinese/Japanese characters) */
+				last_space = k;
 		}
 		if (!fit)
 			fit = 1;
@@ -802,7 +783,7 @@ static void ghost_show(const char *path0, int n)
 	ghost.count = cnt > 0 ? cnt : 1;
 
 	BFont *f = ui_font(0);
-	ghost.nlines = ghost_wrap_label(f, lb, GHOST_LABEL_W, ghost.lines);
+	ghost.nlines = xsel_wrap_label(f, lb, GHOST_LABEL_W, ghost.lines);
 	int lh = font_height(f), tw = 0;
 	for (int k = 0; k < ghost.nlines; k++) {
 		int w = font_width(f, ghost.lines[k], -1);

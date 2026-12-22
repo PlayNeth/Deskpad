@@ -2,6 +2,7 @@
  * the ones gone since left out. */
 #define _GNU_SOURCE
 #include "recent.h"
+#include "config.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -351,12 +352,7 @@ void folder_history_note(const char *path)
 	}
 	char p[4096], tmp[4200];
 	history_path(p, sizeof p);
-	for (char *c = p + 1; *c; c++)   /* (its folders made as needed) */
-		if (*c == '/') {
-			*c = 0;
-			mkdir(p, 0755);
-			*c = '/';
-		}
+	config_make_dirs_for(p, 0755);
 	snprintf(tmp, sizeof tmp, "%s.%d", p, (int)getpid());
 	FILE *f = fopen(tmp, "w");
 	if (f) {

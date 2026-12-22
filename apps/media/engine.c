@@ -5,6 +5,7 @@
  * the wall's. A seek bumps the serial: whatever was queued before it is dropped wherever it is. */
 #define _GNU_SOURCE
 #include "media.h"
+#include "util.h"
 
 #include <libavcodec/avcodec.h>
 #include <libavfilter/avfilter.h>
@@ -100,13 +101,6 @@ struct Media {
 	AVCodecContext *sub_ctx[MEDIA_TRACKS];
 	int sub_track;
 };
-
-static double now_s(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec + ts.tv_nsec / 1e9;
-}
 
 static void wake(Media *m)
 {

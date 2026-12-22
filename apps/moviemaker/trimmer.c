@@ -7,6 +7,7 @@
 #define _GNU_SOURCE
 #include "mm.h"
 #include "config.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -47,7 +48,7 @@ static MmMedia *am;
 static char am_path[PATH_MAX];
 static int playing, play_gen;
 static double play_from, apos;
-static struct timespec started;
+static double started;
 
 /* the pictures */
 static pthread_cond_t want_cond = PTHREAD_COND_INITIALIZER;
@@ -177,9 +178,7 @@ static double clock_now(void)
 {
 	if (out)
 		return play_from + (double)mm_out_played(out) / MM_RATE;
-	struct timespec now;
-	clock_gettime(CLOCK_MONOTONIC, &now);
-	return play_from + (now.tv_sec - started.tv_sec) + (now.tv_nsec - started.tv_nsec) / 1e9;
+	return play_from + now_s() - started;
 }
 
 static void redraw_all(void)
@@ -263,7 +262,7 @@ static void trim_play(void)
 		mm_out_reset(out);
 		mm_out_pause(out, 0);
 	}
-	clock_gettime(CLOCK_MONOTONIC, &started);
+	started = now_s();
 	ui_timer(TICK_MS, tick, NULL);
 	ui_set_text(b_play, _("Pause"));
 	ui_damage(b_play);

@@ -50,8 +50,6 @@ int adv_unsaved(void)
 			return 1;
 	return 0;
 }
-Doc *adv_doc(void) { return cur; }
-
 /* ---------- small pictures: the tools' ---------- */
 
 static void glyph(Pixmap pm, int t, int x, int y)

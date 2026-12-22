@@ -16642,18 +16642,6 @@ msgstr "Der Ordner ist nicht vorhanden. Überprüfen Sie den Namen, und versuche
 msgid "The path doesn't exist."
 msgstr "Der Pfad ist nicht vorhanden."
 
-#: common/compfx.c:38
-msgid "Color Balance"
-msgstr "Farbbalance"
-
-#: common/compfx.c:38
-msgid "Photo Filter"
-msgstr "Fotofilter"
-
-#: common/compfx.c:38
-msgid "Gradient Map"
-msgstr "Verlaufsumsetzung"
-
 #: common/evsound.c:18
 msgid "Start Deskpad"
 msgstr "Deskpad starten"

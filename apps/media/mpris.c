@@ -3,13 +3,13 @@
  * it, and see what's playing. player.c says how things are (player_mpris_state) and does what's asked. */
 #include "media.h"
 #include "bus.h"
+#include "util.h"
 
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <unistd.h>
 
 #define PATH "/org/mpris/MediaPlayer2"
@@ -21,13 +21,6 @@ static sd_bus *bus;
 static MprisState last;      /* (what was said last; its path copied) */
 static char last_path[4096];
 static double last_at;       /* (when last.position was read: seconds, monotonic) */
-
-static double now_s(void)
-{
-	struct timespec t;
-	clock_gettime(CLOCK_MONOTONIC, &t);
-	return t.tv_sec + t.tv_nsec / 1e9;
-}
 
 static int64_t usec(double s)
 {

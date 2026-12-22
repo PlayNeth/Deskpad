@@ -2,9 +2,10 @@
  * New Archive, and what Explorer's menu starts without a window: --extract-here, --extract-to, --add. */
 #define _GNU_SOURCE
 #include "window.h"
-#include "browse.h"
-#include "version.h"
 #include "../explorer/explorer.h"
+#include "browse.h"
+#include "config.h"
+#include "version.h"
 
 #include <X11/keysym.h>
 #include <errno.h>
@@ -49,20 +50,6 @@ const char *base_of(const char *path)
 	return s ? s + 1 : path;
 }
 
-int mkdirs(const char *path)
-{
-	char p[PATH_MAX];
-	snprintf(p, sizeof p, "%s", path);
-	for (char *s = p + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			if (mkdir(p, 0777) != 0 && errno != EEXIST)
-				return -1;
-			*s = '/';
-		}
-	return mkdir(p, 0777) != 0 && errno != EEXIST ? -1 : 0;
-}
-
 static int rm_open(const char *p, const struct stat *st, int flag, struct FTW *f)
 {
 	(void)st, (void)f;
@@ -95,7 +82,7 @@ const char *cache_dir(void)
 			snprintf(dir, sizeof dir, "%s/deskpad", c);
 		else
 			snprintf(dir, sizeof dir, "%s/.cache/deskpad", home ? home : "/tmp");
-		mkdirs(dir);
+		config_make_dirs(dir, 0777, 0777);
 		snprintf(cache, sizeof cache, "%s/archive-XXXXXX", dir);
 		if (!mkdtemp(cache))
 			snprintf(cache, sizeof cache, "/tmp");

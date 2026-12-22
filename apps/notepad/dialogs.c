@@ -2,10 +2,10 @@
  * open beside the text (one of them at a time); what was looked for is kept for F3. */
 #define _GNU_SOURCE
 #include "notepad.h"
+#include "fontpref.h"
 #include "i18n.h"
 
 #include <X11/Xutil.h>
-#include <fontconfig/fontconfig.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -321,41 +321,6 @@ static int font_size_was;   /* (the size it came with: kept when none in the lis
 static const int sizes[] = {8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72};
 #define NSIZES ((int)(sizeof sizes / sizeof *sizes))
 
-static int by_name(const void *a, const void *b)
-{
-	return strcasecmp(*(char *const *)a, *(char *const *)b);
-}
-
-static void list_families(void)
-{
-	if (families)
-		return;
-	FcPattern *p = FcPatternCreate();
-	FcObjectSet *os = FcObjectSetBuild(FC_FAMILY, NULL);
-	FcFontSet *fs = FcFontList(NULL, p, os);
-	if (fs) {
-		families = calloc((size_t)fs->nfont + 1, sizeof *families);
-		for (int i = 0; families && i < fs->nfont; i++) {
-			FcChar8 *f;
-			if (FcPatternGetString(fs->fonts[i], FC_FAMILY, 0, &f) == FcResultMatch &&
-			    (families[nfamilies] = strdup((const char *)f)))
-				nfamilies++;
-		}
-		if (nfamilies)
-			qsort(families, (size_t)nfamilies, sizeof *families, by_name);
-		int k = 0;   /* (each once) */
-		for (int i = 0; i < nfamilies; i++)
-			if (!k || strcmp(families[k - 1], families[i]))
-				families[k++] = families[i];
-			else
-				free(families[i]);
-		nfamilies = k;
-		FcFontSetDestroy(fs);
-	}
-	FcObjectSetDestroy(os);
-	FcPatternDestroy(p);
-}
-
 static void sample_update(void)
 {
 	if (sample_font)
@@ -442,7 +407,8 @@ void font_dialog(UiWindow *owner, const char *family, int bold, int italic, int 
 		XRaiseWindow(ui_display(), font_win->xwin);
 		return;
 	}
-	list_families();
+	if (!families)
+		nfamilies = fontpref_families(&families);
 	font_chosen = chosen;
 	font_size_was = size;
 	int W = 430, H = 300;

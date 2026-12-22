@@ -1334,25 +1334,12 @@ static void state_dir(char *out, size_t n)
 		snprintf(out, n, "%s/.local/state/deskpad/notepad", getenv("HOME") ? getenv("HOME") : "/tmp");
 }
 
-static int mkdirs(const char *path)
-{
-	char p[PATH_MAX];
-	snprintf(p, sizeof p, "%s", path);
-	for (char *s = p + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			mkdir(p, 0700);
-			*s = '/';
-		}
-	return mkdir(p, 0700) && errno != EEXIST ? -1 : 0;
-}
-
 static void session_save(void)
 {
 	session_dirty = 0;
 	char dir[PATH_MAX], path[PATH_MAX + 32];
 	state_dir(dir, sizeof dir);
-	if (mkdirs(dir))
+	if (config_make_dirs(dir, 0700, 0700))
 		return;
 	/* (what was there goes: the tabs as they are now) */
 	for (int i = 0; i < 1000; i++) {

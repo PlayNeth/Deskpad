@@ -5,6 +5,7 @@
  * Switch To and New Task, as Windows 2000 had them. */
 #define _GNU_SOURCE
 #include "taskmgr.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -354,12 +355,12 @@ static void ping(AppWin *a)
 	e.xclient.data.l[1] = CurrentTime;
 	e.xclient.data.l[2] = (long)a->w;
 	XSendEvent(d, a->w, False, NoEventMask, &e);
-	a->ping_sent = now_sec();
+	a->ping_sent = now_s();
 }
 
 static int hung(const AppWin *a)
 {
-	return a->ping_sent && now_sec() - a->ping_sent > PING_LATE;
+	return a->ping_sent && now_s() - a->ping_sent > PING_LATE;
 }
 
 /* the answers come to the root window (every program's: the window manager's own pings' too) */
@@ -371,7 +372,7 @@ int apps_event(XEvent *e)
 	for (int i = 0; i < nwins; i++)
 		if (wins[i].w == (Window)e->xclient.data.l[2]) {
 			wins[i].ping_sent = 0;
-			wins[i].pong = now_sec();
+			wins[i].pong = now_s();
 		}
 	return 0;
 }

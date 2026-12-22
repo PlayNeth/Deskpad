@@ -26,7 +26,6 @@ typedef struct Term Term;
 
 /* out: what the terminal answers a program that asks it something (written to the program) */
 Term *term_new(int cols, int rows, int history, void (*out)(const char *s, size_t n));
-void term_free(Term *t);
 void term_resize(Term *t, int cols, int rows);
 void term_feed(Term *t, const char *s, size_t n);
 int term_cols(const Term *t);
@@ -41,7 +40,6 @@ void term_cursor(const Term *t, int *x, int *y, int *visible);
 void term_clear_history(Term *t);
 /* what programs have asked of the keyboard and the mouse */
 int term_app_cursor(const Term *t);      /* the arrows send SS3 */
-int term_app_keypad(const Term *t);
 int term_bracketed(const Term *t);       /* a paste is wrapped in ESC [200~ ... ESC [201~ */
 int term_mouse(const Term *t);           /* 0 none, 1000 presses, 1002 and drags, 1003 and all motion */
 int term_mouse_sgr(const Term *t);

@@ -1,5 +1,6 @@
 /* Windows: taking them on (a frame around each), focus, stacking, minimize, maximize, close. */
 #include "deskpad.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <ctype.h>
@@ -7,7 +8,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
-#include <time.h>
 #include <X11/XKBlib.h>
 #include <unistd.h>
 
@@ -805,13 +805,6 @@ void unmanage(Client *c, int how)
 /* ---- typing isn't interrupted ---- */
 
 
-static long focus_now_ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
-
 /* (something was started from Deskpad itself, the Start menu or a hot key: what opens next was asked for) */
 void client_typing_over(void)
 {
@@ -828,7 +821,7 @@ void client_typed(int keycode)
 		typed_at = 0;
 		return;
 	}
-	typed_at = focus_now_ms();
+	typed_at = now_ms();
 	typed_in = active;
 	typed_ends = sym == XK_Return || sym == XK_KP_Enter || sym == XK_Escape;
 }
@@ -838,7 +831,7 @@ void client_typed(int keycode)
  * and c isn't that window's own (its dialog, or another window of the same program) */
 int client_would_steal(const Client *c)
 {
-	if (!active || active == c || typed_in != active || typed_ends || focus_now_ms() - typed_at > 1000)
+	if (!active || active == c || typed_in != active || typed_ends || now_ms() - typed_at > 1000)
 		return 0;
 	if (c->transient_for == active->win || active->transient_for == c->win)
 		return 0;
@@ -1091,13 +1084,6 @@ void client_to_monitor(Client *c, int dir)
 }
 
 /* ---- windows that stopped answering ---- */
-
-static long now_ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
 
 /* _NET_WM_PING: a program that's working answers at once (its toolkit does); one that's hung doesn't */
 void client_ping(Client *c)

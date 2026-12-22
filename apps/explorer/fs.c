@@ -2,6 +2,8 @@
  * Trash spec), deleting, and copying or moving in the background. */
 #define _GNU_SOURCE   /* (FNM_CASEFOLD; nftw) */
 #include "explorer.h"
+#include "config.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -487,20 +489,6 @@ int fs_new_file(const char *dir, const char *name, const char *tmpl, char *out, 
 
 /* ---- the Trash: ~/.local/share/Trash/{files,info} ---- */
 
-static int mkdirs(const char *path)
-{
-	char p[4096];
-	snprintf(p, sizeof p, "%s", path);
-	for (char *s = p + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			if (mkdir(p, 0700) != 0 && errno != EEXIST)
-				return -1;
-			*s = '/';
-		}
-	return mkdir(p, 0700) != 0 && errno != EEXIST ? -1 : 0;
-}
-
 static void url_escape(const char *in, char *out, size_t n)   /* (the .trashinfo Path= is %-escaped) */
 {
 	size_t o = 0;
@@ -637,14 +625,14 @@ int fs_trash(const char *path)
 	struct stat fst, hst;
 	if (lstat(path, &fst) != 0)
 		return -1;
-	if (mkdirs(trash) == 0 && stat(trash, &hst) == 0 && hst.st_dev != fst.st_dev &&
+	if (config_make_dirs(trash, 0700, 0700) == 0 && stat(trash, &hst) == 0 && hst.st_dev != fst.st_dev &&
 	    disk_trash(path, fst.st_dev, trash, sizeof trash, top, sizeof top) != 0) {
 		errno = EXDEV;
 		return -1;
 	}
 	snprintf(files, sizeof files, "%s/files", trash);
 	snprintf(info, sizeof info, "%s/info", trash);
-	if (mkdirs(files) || mkdirs(info))
+	if (config_make_dirs(files, 0700, 0700) || config_make_dirs(info, 0700, 0700))
 		return -1;
 	const char *base = strrchr(path, '/');
 	base = base ? base + 1 : path;
@@ -724,9 +712,9 @@ void fs_trash_make(void)
 	char t[4096], d[4200];
 	fs_trash_dir(t, sizeof t);
 	snprintf(d, sizeof d, "%.4095s/files", t);
-	mkdirs(d);
+	config_make_dirs(d, 0700, 0700);
 	snprintf(d, sizeof d, "%.4095s/info", t);
-	mkdirs(d);
+	config_make_dirs(d, 0700, 0700);
 }
 
 /* where a trashed file (its path in Trash/files) came from, and when it was deleted (as text); 0 ok */
@@ -898,19 +886,7 @@ int fs_restore(const char *trashed)
 		errno = EEXIST;
 		return -1;
 	}
-	char parent[4096];
-	snprintf(parent, sizeof parent, "%s", orig);
-	char *sl = strrchr(parent, '/');
-	if (sl && sl != parent) {
-		*sl = 0;
-		for (char *c = parent + 1; *c; c++)
-			if (*c == '/') {
-				*c = 0;
-				mkdir(parent, 0755);
-				*c = '/';
-			}
-		mkdir(parent, 0755);
-	}
+	config_make_dirs_for(orig, 0755);   /* (its folder may have gone meanwhile) */
 	if (rename(trashed, orig) != 0)
 		return -1;
 	char info[4400];
@@ -1217,16 +1193,9 @@ static void on_term(int sig)
 	cancelled = 1;
 }
 
-static long ms_now(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
-
 static void report(const char *name, int force)
 {
-	long t = ms_now();
+	long t = now_ms();
 	if (!force && t - now_ms_fs < 150)
 		return;
 	now_ms_fs = t;

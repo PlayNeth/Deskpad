@@ -175,19 +175,10 @@ void tool_error(const char *out, char *err, size_t n)
 
 static int make_dirs(const char *path)
 {
-	char p[PATH_MAX];
-	snprintf(p, sizeof p, "%s", path);
-	for (char *s = p + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			if (mkdir(p, 0755) != 0 && errno != EEXIST)
-				return -1;
-			*s = '/';
-		}
-	if (mkdir(p, 0755) != 0 && errno != EEXIST)
+	if (config_make_dirs(path, 0755, 0755) != 0)
 		return -1;
 	struct stat st;
-	if (stat(p, &st) != 0 || !S_ISDIR(st.st_mode)) {
+	if (stat(path, &st) != 0 || !S_ISDIR(st.st_mode)) {
 		errno = ENOTDIR;
 		return -1;
 	}

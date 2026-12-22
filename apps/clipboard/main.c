@@ -9,6 +9,7 @@
 #include "i18n.h"
 #include "image.h"
 #include "ui.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -23,7 +24,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <time.h>
 #include <unistd.h>
 
 #define W 360
@@ -251,21 +251,14 @@ static void got_text(const char *s, size_t len)
 		fetched();
 }
 
-static long ms_now(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
-
 static void fetch(void)
 {
-	if (fetching && ms_now() - fetch_at < 6000) {   /* (one at a time; an answer that never came is given up) */
+	if (fetching && now_ms() - fetch_at < 6000) {   /* (one at a time; an answer that never came is given up) */
 		again = 1;
 		return;
 	}
 	fetching = 1, again = 0;
-	fetch_at = ms_now();
+	fetch_at = now_ms();
 	if (clip_paste_text(got_text) != 0)
 		fetching = 0;
 }
@@ -669,15 +662,7 @@ int main(int argc, char **argv)
 		snprintf(state_dir, sizeof state_dir, "%s/deskpad/clipboard", st);
 	else
 		snprintf(state_dir, sizeof state_dir, "%s/.local/state/deskpad/clipboard", home ? home : "");
-	char p[PATH_MAX];
-	snprintf(p, sizeof p, "%s", state_dir);
-	for (char *s = p + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			mkdir(p, 0755);
-			*s = '/';
-		}
-	mkdir(state_dir, 0700);
+	config_make_dirs(state_dir, 0755, 0700);
 
 	win = ui_window(_("Clipboard"), W, H, 1);
 	if (!win)

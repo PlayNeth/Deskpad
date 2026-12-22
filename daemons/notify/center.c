@@ -105,14 +105,7 @@ static void save(void)
 {
 	char path[PATH_MAX], tmp[PATH_MAX + 8];
 	state_path(path, sizeof path);
-	char dir[PATH_MAX];
-	snprintf(dir, sizeof dir, "%s", path);
-	for (char *s = dir + 1; *s; s++)   /* (its folders made, as far as they aren't) */
-		if (*s == '/') {
-			*s = 0;
-			mkdir(dir, 0700);
-			*s = '/';
-		}
+	config_make_dirs_for(path, 0700);
 	snprintf(tmp, sizeof tmp, "%s.tmp", path);
 	FILE *f = fopen(tmp, "w");
 	if (!f)

@@ -477,15 +477,7 @@ static void tp_open_dir(Widget *w)
 	(void)w;
 	char dir[PATH_MAX];
 	user_templates_dir(dir, sizeof dir);
-	char p[PATH_MAX];   /* (made, with the folders above it) */
-	snprintf(p, sizeof p, "%s", dir);
-	for (char *s = p + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			mkdir(p, 0755);
-			*s = '/';
-		}
-	mkdir(p, 0755);
+	config_make_dirs(dir, 0755, 0755);
 	if (fork() == 0) {
 		setsid();
 		execlp("deskpad-explorer", "deskpad-explorer", dir, (char *)NULL);

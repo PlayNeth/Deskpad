@@ -2,11 +2,11 @@
  * desktop file), its count goes up. Kept in ~/.local/share/deskpad/frequent, one "count id" a line; when a count
  * passes 1000 they're all halved, so what's used lately weighs more than what was used long ago. */
 #include "deskpad.h"
+#include "config.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 #define MAX_FREQ 64
@@ -72,20 +72,7 @@ void frequent_count(const char *id)
 	qsort(f, (size_t)n, sizeof *f, by_count);
 	char path[1024], tmp[1100];
 	freq_path(path, sizeof path);
-	char *slash = strrchr(path, '/');
-	if (slash) {   /* (its folder made, the first time) */
-		*slash = 0;
-		char mk[1100];
-		snprintf(mk, sizeof mk, "%s", path);
-		for (char *p = mk + 1; *p; p++)
-			if (*p == '/') {
-				*p = 0;
-				mkdir(mk, 0700);
-				*p = '/';
-			}
-		mkdir(mk, 0700);
-		*slash = '/';
-	}
+	config_make_dirs_for(path, 0700);   /* (the first time) */
 	snprintf(tmp, sizeof tmp, "%s.tmp", path);
 	FILE *fp = fopen(tmp, "w");
 	if (!fp)

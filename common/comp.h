@@ -90,4 +90,25 @@ void comp_threads(int n);
 uint32_t comp_blend_px(uint32_t b, uint32_t s, CompBlend mode, int opacity);
 const char *comp_blend_name(CompBlend mode);   /* (English, for N_(): "Multiply") */
 
+/* a pixel with its alpha multiplied into its colours, and taken out of them again */
+static inline uint32_t comp_premul(uint32_t p)
+{
+	uint32_t a = p >> 24;
+	if (a == 255)
+		return p;
+	if (!a)
+		return 0;
+	uint32_t r = ((p >> 16 & 255) * a + 127) / 255, g = ((p >> 8 & 255) * a + 127) / 255, b = ((p & 255) * a + 127) / 255;
+	return a << 24 | r << 16 | g << 8 | b;
+}
+
+static inline uint32_t comp_unpremul(uint32_t p)
+{
+	uint32_t a = p >> 24;
+	if (a == 255 || !a)
+		return a ? p : 0;
+	uint32_t r = ((p >> 16 & 255) * 255 + a / 2) / a, g = ((p >> 8 & 255) * 255 + a / 2) / a, b = ((p & 255) * 255 + a / 2) / a;
+	return a << 24 | (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (b > 255 ? 255 : b);
+}
+
 #endif

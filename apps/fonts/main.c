@@ -440,14 +440,7 @@ static int install(const char *path, char *why, size_t n)
 	const char *base = strrchr(path, '/');
 	base = base ? base + 1 : path;
 	user_fonts_dir(dir, sizeof dir);
-	snprintf(to, sizeof to, "%s", dir);
-	for (char *p = to + 1; *p; p++)   /* (the folder, and the ones it's in) */
-		if (*p == '/') {
-			*p = 0;
-			mkdir(to, 0755);
-			*p = '/';
-		}
-	mkdir(dir, 0755);
+	config_make_dirs(dir, 0755, 0755);
 	snprintf(to, sizeof to, "%s/%s", dir, base);
 	if (access(to, F_OK) == 0) {
 		snprintf(why, n, _("%s is already installed."), base);

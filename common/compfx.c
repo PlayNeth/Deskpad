@@ -31,16 +31,6 @@
 #define SW 8              /* (columns blurred together going down) */
 #define MAX_MARGIN 65536  /* (a filter that may reach anywhere) */
 
-static const char *const filter_names[FX_COUNT] = {
-    N_("Gaussian Blur"), N_("Box Blur"), N_("Motion Blur"), N_("Radial Blur"), N_("Unsharp Mask"), N_("Sharpen"),
-    N_("Sharpen More"), N_("Add Noise"), N_("Median"), N_("Mosaic"), N_("Emboss"), N_("Find Edges"), N_("Clouds")};
-static const char *const adjust_names[FA_COUNT] = {N_("Hue/Saturation"), N_("Black & White"), N_("Vibrance"),
-                                                   N_("Color Balance"), N_("Photo Filter"), N_("Gradient Map"),
-                                                   N_("Threshold")};
-
-const char *fx_filter_name(FxFilter f) { return f >= 0 && f < FX_COUNT ? filter_names[f] : ""; }
-const char *fx_adjust_name(FxAdjustKind k) { return k >= 0 && k < FA_COUNT ? adjust_names[k] : ""; }
-
 /* ---------- pixels ---------- */
 
 static inline int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -49,27 +39,6 @@ static inline int imax(int a, int b) { return a > b ? a : b; }
 static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 static inline int to8(float v) { return v <= 0 ? 0 : v >= 255 ? 255 : (int)(v + 0.5f); }
 static inline int to8d(double v) { return v <= 0 ? 0 : v >= 255 ? 255 : (int)(v + 0.5); }
-
-/* (as comp.c rounds them) */
-static inline uint32_t premul(uint32_t p)
-{
-	uint32_t a = p >> 24;
-	if (a == 255)
-		return p;
-	if (!a)
-		return 0;
-	uint32_t r = ((p >> 16 & 255) * a + 127) / 255, g = ((p >> 8 & 255) * a + 127) / 255, b = ((p & 255) * a + 127) / 255;
-	return a << 24 | r << 16 | g << 8 | b;
-}
-
-static inline uint32_t unpremul(uint32_t p)
-{
-	uint32_t a = p >> 24;
-	if (a == 255 || !a)
-		return a ? p : 0;
-	uint32_t r = ((p >> 16 & 255) * 255 + a / 2) / a, g = ((p >> 8 & 255) * 255 + a / 2) / a, b = ((p & 255) * 255 + a / 2) / a;
-	return a << 24 | (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (b > 255 ? 255 : b);
-}
 
 /* a premultiplied pixel from its four channels in byte order (blue, green, red, alpha): colours kept within alpha */
 static inline uint32_t pack_pm(int b, int g, int r, int a)
@@ -83,7 +52,7 @@ static inline uint32_t relock(uint32_t p, uint32_t a)
 {
 	if (!a)
 		return 0;
-	return premul((unpremul(p) & 0xffffffu) | a << 24);
+	return comp_premul((comp_unpremul(p) & 0xffffffu) | a << 24);
 }
 
 static inline uint32_t hash3(uint32_t x, uint32_t y, uint32_t z)
@@ -277,28 +246,12 @@ void fx_lut_exposure(uint8_t lut[3][256], int ch, float exposure, float offset, 
 	lut_through(lut, ch, f);
 }
 
-void fx_lut_invert(uint8_t lut[3][256], int ch)
-{
-	uint8_t f[256];
-	for (int v = 0; v < 256; v++)
-		f[v] = (uint8_t)(255 - v);
-	lut_through(lut, ch, f);
-}
-
 void fx_lut_posterize(uint8_t lut[3][256], int ch, int levels)
 {
 	uint8_t f[256];
 	int n = clampi(levels, 2, 255);
 	for (int v = 0; v < 256; v++)
 		f[v] = (uint8_t)to8d(v * n / 256 * 255.0 / (n - 1));
-	lut_through(lut, ch, f);
-}
-
-void fx_lut_threshold(uint8_t lut[3][256], int ch, int level)
-{
-	uint8_t f[256];
-	for (int v = 0; v < 256; v++)
-		f[v] = v >= level ? 255 : 0;
 	lut_through(lut, ch, f);
 }
 
@@ -311,14 +264,14 @@ void fx_lut_apply(uint8_t lut[3][256], uint32_t *px, int w, int h, int stride, c
 			uint32_t s = srow ? srow[x] : 255;
 			if (!s || !(row[x] >> 24))
 				continue;
-			uint32_t u = unpremul(row[x]), r = u >> 16 & 255, g = u >> 8 & 255, b = u & 255;
+			uint32_t u = comp_unpremul(row[x]), r = u >> 16 & 255, g = u >> 8 & 255, b = u & 255;
 			uint32_t nr = lut[0][r], ng = lut[1][g], nb = lut[2][b];
 			if (s < 255) {
 				nr = (r * (255 - s) + nr * s + 127) / 255;
 				ng = (g * (255 - s) + ng * s + 127) / 255;
 				nb = (b * (255 - s) + nb * s + 127) / 255;
 			}
-			row[x] = premul((u & 0xff000000u) | nr << 16 | ng << 8 | nb);
+			row[x] = comp_premul((u & 0xff000000u) | nr << 16 | ng << 8 | nb);
 		}
 	}
 }
@@ -342,16 +295,6 @@ static int each_tile(CompImage *ci, CompLayer *l, const uint8_t *sel, TileFn fn,
 		}
 	comp_damage_all(ci);
 	return 0;
-}
-
-static void lut_tile(const void *arg, uint32_t *px, int w, int h, int stride, const uint8_t *sel, int sel_stride)
-{
-	fx_lut_apply((uint8_t (*)[256])arg, px, w, h, stride, sel, sel_stride);
-}
-
-int fx_lut_layer(CompImage *ci, CompLayer *l, uint8_t lut[3][256], const uint8_t *sel)
-{
-	return each_tile(ci, l, sel, lut_tile, lut);
 }
 
 /* ---------- adjustments a pixel at a time ---------- */
@@ -577,13 +520,13 @@ int fx_adjust_buf(const FxAdjust *a, uint32_t *px, int w, int h, int stride, con
 			int s = srow ? srow[x] : 255;
 			if (!s || !(row[x] >> 24))
 				continue;
-			uint32_t u = unpremul(row[x]);
+			uint32_t u = comp_unpremul(row[x]);
 			int o[3] = {u >> 16 & 255, u >> 8 & 255, u & 255}, c[3] = {o[0], o[1], o[2]};
 			adj_one(&ap, c);
 			if (s < 255)
 				for (int i = 0; i < 3; i++)
 					c[i] = (o[i] * (255 - s) + c[i] * s + 127) / 255;
-			row[x] = premul((u & 0xff000000u) | (uint32_t)c[0] << 16 | (uint32_t)c[1] << 8 | (uint32_t)c[2]);
+			row[x] = comp_premul((u & 0xff000000u) | (uint32_t)c[0] << 16 | (uint32_t)c[1] << 8 | (uint32_t)c[2]);
 		}
 	}
 	return 0;
@@ -837,7 +780,7 @@ static uint32_t *pad_copy(const uint32_t *px, int w, int h, int stride, int m, i
 		uint32_t *d = p + (size_t)y * pw;
 		for (int x = 0; x < w + 2 * m; x++) {
 			uint32_t v = s[clampi(x - m, 0, w - 1)];
-			d[x] = plain ? unpremul(v) : v;
+			d[x] = plain ? comp_unpremul(v) : v;
 		}
 	}
 	return p;
@@ -913,7 +856,7 @@ static void tap_rows(void *ctx, int y0, int y1)
 				int o[3];
 				for (int q = 0; q < 3; q++)
 					o[q] = to8(128 + acc[q] * j->k);
-				row[x] = premul(a << 24 | (uint32_t)o[2] << 16 | (uint32_t)o[1] << 8 | (uint32_t)o[0]);
+				row[x] = comp_premul(a << 24 | (uint32_t)o[2] << 16 | (uint32_t)o[1] << 8 | (uint32_t)o[0]);
 			} else
 				row[x] = pack_pm(to8(acc[0]), to8(acc[1]), to8(acc[2]), to8(acc[3]));
 		}
@@ -1023,7 +966,7 @@ static void edge_rows(void *ctx, int y0, int y1)
 #undef V
 				o[q] = 255 - to8(sqrtf((float)(gx * gx + gy * gy)) / 4);
 			}
-			row[x] = premul(a << 24 | (uint32_t)o[2] << 16 | (uint32_t)o[1] << 8 | (uint32_t)o[0]);
+			row[x] = comp_premul(a << 24 | (uint32_t)o[2] << 16 | (uint32_t)o[1] << 8 | (uint32_t)o[0]);
 		}
 	}
 }
@@ -1195,7 +1138,7 @@ static void add_noise(uint32_t *px, int w, int h, int stride, int ox, int oy, fl
 			uint32_t *p = px + (size_t)y * (size_t)stride + x;
 			if (!(*p >> 24))
 				continue;
-			uint32_t u = unpremul(*p), gx = (uint32_t)(x + ox), gy = (uint32_t)(y + oy), o = u & 0xff000000u;
+			uint32_t u = comp_unpremul(*p), gx = (uint32_t)(x + ox), gy = (uint32_t)(y + oy), o = u & 0xff000000u;
 			float nz = 0;
 			for (int q = 0; q < 3; q++) {
 				if (!q || !mono) {
@@ -1209,7 +1152,7 @@ static void add_noise(uint32_t *px, int w, int h, int stride, int ox, int oy, fl
 				int v = (int)(u >> (8 * q) & 255);
 				o |= (uint32_t)clampi((int)lroundf(v + nz), 0, 255) << (8 * q);
 			}
-			*p = premul(o);
+			*p = comp_premul(o);
 		}
 }
 
@@ -1498,102 +1441,3 @@ int fx_filter(CompImage *ci, CompLayer *l, const FxParams *p, const uint8_t *sel
 	return r;
 }
 
-int fx_preview(CompImage *ci, CompLayer *l, const FxParams *p, int x, int y, int w, int h, uint32_t *out, int stride,
-               const uint8_t *sel)
-{
-	if (!ci || !l || !p || !out || l->kind != CL_PIXELS || p->kind < 0 || p->kind >= FX_COUNT)
-		return -1;
-	int W = comp_width(ci), H = comp_height(ci), m = imin(fx_margin(p), imax(W, H));
-	int ob[4] = {imax(x, 0), imax(y, 0), imin(x + w, W), imin(y + h, H)};
-	if (ob[2] <= ob[0] || ob[3] <= ob[1])
-		return 0;
-	int rb[4] = {ob[0], ob[1], ob[2], ob[3]};
-	grow(rb, m, W, H);
-	int rw = rb[2] - rb[0], rh = rb[3] - rb[1];
-	uint32_t *buf = malloc(sizeof *buf * (size_t)rw * (size_t)rh);
-	if (!buf)
-		return -1;
-	fx_read(ci, l, rb[0], rb[1], rw, rh, buf, rw);
-	int r = fx_filter_buf(p, buf, rw, rh, rw, rb[0], rb[1], sel ? sel + (size_t)rb[1] * (size_t)W + (size_t)rb[0] : NULL, W);
-	if (!r)
-		for (int yy = ob[1]; yy < ob[3]; yy++)
-			for (int xx = ob[0]; xx < ob[2]; xx++) {
-				uint32_t v = buf[(size_t)(yy - rb[1]) * (size_t)rw + (size_t)(xx - rb[0])];
-				if (l->lock_alpha)
-					v = relock(v, comp_get(ci, l, xx, yy) >> 24);
-				out[(size_t)(yy - y) * (size_t)stride + (size_t)(xx - x)] = v;
-			}
-	free(buf);
-	return r;
-}
-
-/* ---------- each by name ---------- */
-
-int fx_gaussian(CompImage *ci, CompLayer *l, float radius, const uint8_t *sel)
-{
-	return fx_filter(ci, l, &(FxParams){.kind = FX_GAUSSIAN, .radius = radius}, sel);
-}
-
-int fx_gaussian_buf(uint32_t *px, int w, int h, int stride, float radius, const uint8_t *sel, int sel_stride)
-{
-	return fx_filter_buf(&(FxParams){.kind = FX_GAUSSIAN, .radius = radius}, px, w, h, stride, 0, 0, sel, sel_stride);
-}
-
-int fx_box_blur(CompImage *ci, CompLayer *l, int radius, const uint8_t *sel)
-{
-	return fx_filter(ci, l, &(FxParams){.kind = FX_BOX, .radius = (float)radius}, sel);
-}
-
-int fx_motion_blur(CompImage *ci, CompLayer *l, float angle, float distance, const uint8_t *sel)
-{
-	return fx_filter(ci, l, &(FxParams){.kind = FX_MOTION, .angle = angle, .distance = distance}, sel);
-}
-
-int fx_radial_blur(CompImage *ci, CompLayer *l, int zoom, float amount, float cx, float cy, const uint8_t *sel)
-{
-	return fx_filter(ci, l, &(FxParams){.kind = FX_RADIAL, .zoom = zoom, .amount = amount, .cx = cx, .cy = cy}, sel);
-}
-
-int fx_unsharp(CompImage *ci, CompLayer *l, float amount, float radius, int threshold, const uint8_t *sel)
-{
-	return fx_filter(ci, l, &(FxParams){.kind = FX_UNSHARP, .amount = amount, .radius = radius, .threshold = threshold},
-	                 sel);
-}
-
-int fx_sharpen(CompImage *ci, CompLayer *l, int more, const uint8_t *sel)
-{
-	return fx_filter(ci, l, &(FxParams){.kind = more ? FX_SHARPEN_MORE : FX_SHARPEN}, sel);
-}
-
-int fx_add_noise(CompImage *ci, CompLayer *l, float amount, int gaussian, int mono, uint32_t seed, const uint8_t *sel)
-{
-	return fx_filter(ci, l,
-	                 &(FxParams){.kind = FX_NOISE, .amount = amount, .gaussian = gaussian, .mono = mono, .seed = seed},
-	                 sel);
-}
-
-int fx_median(CompImage *ci, CompLayer *l, int radius, const uint8_t *sel)
-{
-	return fx_filter(ci, l, &(FxParams){.kind = FX_MEDIAN, .radius = (float)radius}, sel);
-}
-
-int fx_pixelate(CompImage *ci, CompLayer *l, int cell, const uint8_t *sel)
-{
-	return fx_filter(ci, l, &(FxParams){.kind = FX_PIXELATE, .cell = cell}, sel);
-}
-
-int fx_emboss(CompImage *ci, CompLayer *l, float angle, int height, float amount, const uint8_t *sel)
-{
-	return fx_filter(ci, l, &(FxParams){.kind = FX_EMBOSS, .angle = angle, .distance = (float)height, .amount = amount},
-	                 sel);
-}
-
-int fx_find_edges(CompImage *ci, CompLayer *l, const uint8_t *sel)
-{
-	return fx_filter(ci, l, &(FxParams){.kind = FX_FIND_EDGES}, sel);
-}
-
-int fx_clouds(CompImage *ci, CompLayer *l, uint32_t fg, uint32_t bg, uint32_t seed, const uint8_t *sel)
-{
-	return fx_filter(ci, l, &(FxParams){.kind = FX_CLOUDS, .fg = fg, .bg = bg, .seed = seed}, sel);
-}

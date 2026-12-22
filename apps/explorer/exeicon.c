@@ -13,6 +13,7 @@
 #include <emmintrin.h>
 #endif
 #include "explorer.h"
+#include "config.h"
 #include "icons.h"
 
 #include <errno.h>
@@ -393,13 +394,7 @@ static void cache_write(const char *key, Image img[2])
 	char p[4200], tmp[4300];
 	if (!*cache_dir)
 		return;
-	for (char *s = cache_dir + 1; *s; s++)   /* (made as needed) */
-		if (*s == '/') {
-			*s = 0;
-			mkdir(cache_dir, 0700);
-			*s = '/';
-		}
-	mkdir(cache_dir, 0700);
+	config_make_dirs(cache_dir, 0700, 0700);   /* (as needed) */
 	if (!img[0].px || !img[1].px) {   /* (no icon: remembered too, so the program isn't read again) */
 		snprintf(p, sizeof p, "%s/%s.none", cache_dir, key + 5);
 		int fd = open(p, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);

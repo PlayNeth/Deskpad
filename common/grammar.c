@@ -3,6 +3,7 @@
 #include "config.h"
 #include "spell.h"
 #include "ui.h"
+#include "util.h"
 
 #include <arpa/inet.h>
 #include <errno.h>
@@ -18,7 +19,6 @@
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <sys/wait.h>
-#include <time.h>
 #include <unistd.h>
 
 #define PORT 8081   /* (LanguageTool's own) */
@@ -27,13 +27,6 @@
 
 static void (*on_change)(void);
 static int state = GRAMMAR_OFF;
-
-static long long now_ms(void)
-{
-	struct timespec t;
-	clock_gettime(CLOCK_MONOTONIC, &t);
-	return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000;
-}
 
 static uint64_t hash(uint64_t h, const char *s, size_t n)
 {

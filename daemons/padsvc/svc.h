@@ -11,7 +11,6 @@
 typedef struct { int type, code, value; } Ev;
 #define EV_MAX_OUT 128
 
-double now_s(void);   /* (monotonic) */
 
 /* ---------- the buttons: the controller's events in, the Xbox pad's out ---------- */
 typedef struct {

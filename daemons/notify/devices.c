@@ -6,24 +6,17 @@
 #include "notify.h"
 #include "evsound.h"
 #include "ui.h"
+#include "util.h"
 
 #include <linux/netlink.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>
-#include <time.h>
 #include <unistd.h>
 
 #define QUIET_MS 400   /* (one sound for events this close together) */
 
 static int fd = -1;
-
-static long long now_ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
-}
 
 /* "add@/devices/...\0ACTION=add\0SUBSYSTEM=usb\0DEVTYPE=usb_device\0...": a key's value, or NULL */
 static const char *field(const char *buf, size_t n, const char *key)

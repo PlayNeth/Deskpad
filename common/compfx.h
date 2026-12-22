@@ -28,14 +28,9 @@ int fx_lut_curves(uint8_t lut[3][256], int ch, const int *xy, int n);
 void fx_lut_brightness_contrast(uint8_t lut[3][256], int ch, int brightness, int contrast);
 /* Exposure, worked out in linear light: exposure in stops (-20..20), offset (-0.5..0.5), gamma (0.01..9.99) */
 void fx_lut_exposure(uint8_t lut[3][256], int ch, float exposure, float offset, float gamma);
-void fx_lut_invert(uint8_t lut[3][256], int ch);
 void fx_lut_posterize(uint8_t lut[3][256], int ch, int levels);   /* (2..255) */
-/* each channel by itself (FA_THRESHOLD goes by the pixel's lightness, as Photoshop's) */
-void fx_lut_threshold(uint8_t lut[3][256], int ch, int level);
 /* the tables on a picture (premultiplied), w x h, stride pixels a row; sel_stride bytes a row of sel */
 void fx_lut_apply(uint8_t lut[3][256], uint32_t *px, int w, int h, int stride, const uint8_t *sel, int sel_stride);
-/* ...and on a layer's pixels (sel: a byte for each pixel of the picture, comp_width() a row) */
-int fx_lut_layer(CompImage *ci, CompLayer *l, uint8_t lut[3][256], const uint8_t *sel);
 
 /* ---------- adjustments a pixel at a time ---------- */
 
@@ -122,31 +117,8 @@ int fx_filter_buf(const FxParams *p, uint32_t *px, int w, int h, int stride, int
 int fx_margin(const FxParams *p);
 /* a layer's pixels (premultiplied) at x, y, w, h; the edge pixels carried on past the picture */
 void fx_read(CompImage *ci, CompLayer *l, int x, int y, int w, int h, uint32_t *out, int stride);
-/* a preview: x, y, w, h of the layer as fx_filter() would make it, without changing the layer (what's outside the
-   picture left as it was in out) */
-int fx_preview(CompImage *ci, CompLayer *l, const FxParams *p, int x, int y, int w, int h, uint32_t *out, int stride,
-               const uint8_t *sel);
 
-/* each filter by name */
-int fx_gaussian(CompImage *ci, CompLayer *l, float radius, const uint8_t *sel);
-int fx_gaussian_buf(uint32_t *px, int w, int h, int stride, float radius, const uint8_t *sel, int sel_stride);
-int fx_box_blur(CompImage *ci, CompLayer *l, int radius, const uint8_t *sel);
-int fx_motion_blur(CompImage *ci, CompLayer *l, float angle, float distance, const uint8_t *sel);
-int fx_radial_blur(CompImage *ci, CompLayer *l, int zoom, float amount, float cx, float cy, const uint8_t *sel);
-int fx_unsharp(CompImage *ci, CompLayer *l, float amount, float radius, int threshold, const uint8_t *sel);
-int fx_sharpen(CompImage *ci, CompLayer *l, int more, const uint8_t *sel);
-int fx_add_noise(CompImage *ci, CompLayer *l, float amount, int gaussian, int mono, uint32_t seed, const uint8_t *sel);
-int fx_median(CompImage *ci, CompLayer *l, int radius, const uint8_t *sel);
-int fx_pixelate(CompImage *ci, CompLayer *l, int cell, const uint8_t *sel);
-int fx_emboss(CompImage *ci, CompLayer *l, float angle, int height, float amount, const uint8_t *sel);
-int fx_find_edges(CompImage *ci, CompLayer *l, const uint8_t *sel);
-int fx_clouds(CompImage *ci, CompLayer *l, uint32_t fg, uint32_t bg, uint32_t seed, const uint8_t *sel);
-
-/* threads the big filters are shared between (0: as many as the processor has, at most 16; 1: none) */
+/* threads the big filters are shared between (0: as many as the processor has, at most 16; 1: none): for measuring and testing */
 void fx_threads(int n);
-
-/* names for the menus (English, for _()) */
-const char *fx_filter_name(FxFilter f);
-const char *fx_adjust_name(FxAdjustKind k);
 
 #endif

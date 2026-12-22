@@ -1,5 +1,6 @@
 /* The taskbar: the pointer on it (pressing, releasing, moving, leaving) and the number keys. */
 #include "taskbar_internal.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -397,5 +398,5 @@ void taskbar_leave(void)
 	}
 	tb_tip_hide();
 	if (settings.auto_hide && !tb_hidden && !menu_is_open() && !calendar_is_open())
-		tb_hide_due = tb_now_ms() + 450;
+		tb_hide_due = now_ms() + 450;
 }

@@ -3,6 +3,7 @@
  * power profiles service. */
 #define _GNU_SOURCE
 #include "cpl.h"
+#include "config.h"
 
 #include <X11/Xatom.h>
 #include <errno.h>
@@ -50,12 +51,6 @@ const char *logind_can(const char *what)
 int logind_get(const char *prop, char *out, size_t n)
 {
 	return bus_get_string(LOGIN1, prop, out, n);
-}
-
-int logind_available(const char *what)
-{
-	const char *a = logind_can(what);
-	return !strcmp(a, "yes") || !strcmp(a, "challenge");
 }
 
 /* is there a login manager (systemd-logind, elogind) on the bus? (asked once: it doesn't come and go) */
@@ -321,14 +316,8 @@ int sys_write_file(const char *path, const char *text)
 		return had ? (unlink(path) == 0 ? 1 : -1) : 0;
 	if (had && !strcmp(old, text))
 		return 0;
-	char dir[PATH_MAX + 16], tmp[PATH_MAX + 16];
-	snprintf(dir, sizeof dir, "%s", path);
-	for (char *s = dir + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			mkdir(dir, 0755);
-			*s = '/';
-		}
+	config_make_dirs_for(path, 0755);
+	char tmp[PATH_MAX + 16];
 	snprintf(tmp, sizeof tmp, "%s.tmp", path);
 	if (!(f = fopen(tmp, "w")))
 		return -1;

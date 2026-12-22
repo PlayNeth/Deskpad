@@ -3,6 +3,7 @@
  * one before. */
 #define _GNU_SOURCE
 #include "clip.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <fcntl.h>
@@ -32,13 +33,6 @@ static Xfer xfer[MAX_XFERS];
 /* a paste being received */
 static void (*paste_cb)(const char *s, size_t len);
 static struct { int on, tried_string, png; unsigned char *buf; size_t len, cap; long at; } in;
-
-static long ms_now(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
 
 static void atoms(void)
 {
@@ -148,10 +142,10 @@ static void serve(XSelectionRequestEvent *r)
 						oldest = k;
 					k++;
 				}
-				if (k == MAX_XFERS && ms_now() - xfer[oldest].at > 30000)
+				if (k == MAX_XFERS && now_ms() - xfer[oldest].at > 30000)
 					k = oldest;   /* (an asker that stopped taking its pieces long ago: its place) */
 				if (k < MAX_XFERS) {
-					xfer[k] = (Xfer){r->requestor, prop, type, 0, 1, ms_now()};
+					xfer[k] = (Xfer){r->requestor, prop, type, 0, 1, now_ms()};
 					XSelectInput(dpy, r->requestor, PropertyChangeMask);
 					long size = (long)data_len;
 					XChangeProperty(dpy, r->requestor, prop, A_INCR, 32, PropModeReplace, (unsigned char *)&size, 1);
@@ -175,7 +169,7 @@ static void xfer_next(XPropertyEvent *p)
 		                (int)n);
 		if (n)
 			xfer[k].off += n;
-		xfer[k].at = ms_now();
+		xfer[k].at = now_ms();
 		if (!n) {   /* (the empty piece: the end) */
 			xfer[k].on = 0;
 			XSelectInput(dpy, p->window, NoEventMask);
@@ -231,7 +225,7 @@ static unsigned char *take(Atom *type, size_t *len)
 
 static int paste(int png, void (*cb)(const char *s, size_t len))
 {
-	if (in.on && ms_now() - in.at > 5000)   /* (an answer that never came: given up) */
+	if (in.on && now_ms() - in.at > 5000)   /* (an answer that never came: given up) */
 		paste_done(NULL, 0);
 	if (in.on)
 		return -1;
@@ -245,7 +239,7 @@ static int paste(int png, void (*cb)(const char *s, size_t len))
 		return 0;
 	}
 	paste_cb = cb;
-	in.on = 1, in.tried_string = png, in.png = png, in.at = ms_now();
+	in.on = 1, in.tried_string = png, in.png = png, in.at = now_ms();
 	XConvertSelection(dpy, A_CLIPBOARD, png ? A_PNG : A_UTF8, A_DATA, me, CurrentTime);
 	return 0;
 }
@@ -344,6 +338,30 @@ static int keeper_error(Display *d, XErrorEvent *e)
 	return 0;
 }
 
+int clip_detach(int xfd)
+{
+	pid_t p = fork();
+	if (p != 0) {
+		if (p > 0)
+			waitpid(p, NULL, 0);   /* (it leaves at once, its child carrying on) */
+		return 0;
+	}
+	if (fork() != 0)
+		_exit(0);   /* (the grandchild lives on, belonging to no one) */
+	setsid();
+	close(xfd);
+	/* (it belongs to no terminal and no folder: nothing waits on its output, no disk is kept from unmounting) */
+	int nul = open("/dev/null", O_RDWR);
+	if (nul >= 0) {
+		dup2(nul, 0), dup2(nul, 1), dup2(nul, 2);
+		if (nul > 2)
+			close(nul);
+	}
+	if (chdir("/") != 0)
+		_exit(1);
+	return 1;
+}
+
 void clip_keep(void)
 {
 	static int kept;   /* (once: the program's own call, then the toolkit's at exit) */
@@ -353,7 +371,7 @@ void clip_keep(void)
 	if (XGetSelectionOwner(dpy, A_MANAGER) != None) {   /* (a clipboard manager: it takes a copy) */
 		XConvertSelection(dpy, A_MANAGER, A_SAVE, None, me, CurrentTime);
 		XFlush(dpy);
-		for (long until = ms_now() + 3000; ms_now() < until;) {   /* (it asks for our targets meanwhile) */
+		for (long until = now_ms() + 3000; now_ms() < until;) {   /* (it asks for our targets meanwhile) */
 			while (XPending(dpy)) {
 				XEvent e;
 				XNextEvent(dpy, &e);
@@ -366,26 +384,9 @@ void clip_keep(void)
 		}
 		return;
 	}
-	pid_t p = fork();
-	if (p != 0) {
-		if (p > 0)
-			waitpid(p, NULL, 0);   /* (it leaves at once, its child carrying on) */
-		return;
-	}
 	/* the keeper: its own connection and window; gone when another program takes the clipboard */
-	if (fork() != 0)
-		_exit(0);
-	setsid();
-	close(ConnectionNumber(dpy));
-	/* (it belongs to no terminal and no folder: nothing waits on its output, no disk is kept from unmounting) */
-	int nul = open("/dev/null", O_RDWR);
-	if (nul >= 0) {
-		dup2(nul, 0), dup2(nul, 1), dup2(nul, 2);
-		if (nul > 2)
-			close(nul);
-	}
-	if (chdir("/") != 0)
-		_exit(1);
+	if (!clip_detach(ConnectionNumber(dpy)))
+		return;
 	dpy = XOpenDisplay(NULL);
 	if (!dpy)
 		_exit(1);

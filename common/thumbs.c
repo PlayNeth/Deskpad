@@ -5,6 +5,7 @@
  * can't do is remembered in thumbnails/fail/deskpad, so it isn't tried again until it changes. */
 #define _GNU_SOURCE
 #include "thumbs.h"
+#include "config.h"
 #include "icons.h"
 #include "ui.h"
 
@@ -107,19 +108,6 @@ static void path_uri(const char *path, char *out, size_t n)
 /* ---------- the cache ---------- */
 
 static char cache_dir[4096];   /* (~/.cache/thumbnails) */
-
-static void mkdirs(const char *dir)
-{
-	char p[4200];
-	snprintf(p, sizeof p, "%s", dir);
-	for (char *s = p + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			mkdir(p, 0700);
-			*s = '/';
-		}
-	mkdir(p, 0700);
-}
 
 /* a cached thumbnail, if it's this file's as it is now: straight ARGB (w x h) */
 static uint32_t *read_thumb(const char *file, const char *uri, long long mtime, int *w, int *h)
@@ -399,7 +387,7 @@ static void work(Job *j)
 			return;
 		char dir[4200], tmp[4300];
 		snprintf(dir, sizeof dir, "%s/normal", cache_dir);
-		mkdirs(dir);
+		config_make_dirs(dir, 0700, 0700);
 		snprintf(tmp, sizeof tmp, "%s.%ld.%lx.tmp", file, (long)getpid(), (unsigned long)pthread_self());
 		int r = make_thumb(j->path, tmp);
 		if (r == 0 && (rename(tmp, file) == 0))
@@ -408,7 +396,7 @@ static void work(Job *j)
 			unlink(tmp);
 		if (!px && r == 1) {   /* (it ran and couldn't: remembered; not when it couldn't be run at all) */
 			snprintf(dir, sizeof dir, "%s/fail/deskpad", cache_dir);
-			mkdirs(dir);
+			config_make_dirs(dir, 0700, 0700);
 			write_failure(fail, uri, j->mtime);
 		}
 	}

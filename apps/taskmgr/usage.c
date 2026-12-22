@@ -201,11 +201,6 @@ void usage_end(void)
 		socks[i].was = socks[i].bytes;
 }
 
-int usage_net_known(void)
-{
-	return net_ok;
-}
-
 void usage_get(pid_t pid, uint64_t *net, double *gpu)
 {
 	*net = 0, *gpu = -1;

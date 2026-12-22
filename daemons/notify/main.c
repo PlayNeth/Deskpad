@@ -6,10 +6,11 @@
  * meanwhile its battery alarms go to that daemon. */
 #define _GNU_SOURCE
 #include "evsound.h"
-#include "notify.h"
 #include "bus.h"
 #include "i18n.h"
+#include "notify.h"
 #include "ui.h"
+#include "util.h"
 #include "version.h"
 
 #include <X11/Xatom.h>
@@ -25,7 +26,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <time.h>
 
 #define NAME "org.freedesktop.Notifications"
 #define PATH "/org/freedesktop/Notifications"
@@ -850,9 +850,7 @@ static int m_notify(sd_bus_message *m, void *ud, sd_bus_error *err)
 	char file[1024];
 	quiet |= center_dnd() && urgency != URGENCY_CRITICAL;   /* (Do Not Disturb: no sound either) */
 	static long long last_sound;
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	long long now = (long long)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+	long long now = now_ms();
 	quiet |= now - last_sound < QUIET_MS;
 	int played = 1;
 	if (!quiet && snd_file && *snd_file && snd_file[0] == '/')

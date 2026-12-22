@@ -6,6 +6,7 @@
 #include "media.h"
 #include "browse.h"
 #include "config.h"
+#include "util.h"
 #include "version.h"
 
 #include <X11/Xatom.h>
@@ -622,9 +623,7 @@ static int seek_event(Widget *wd, XEvent *e)
 	}
 	if (e->type == MotionNotify && dragging) {
 		drag_frac = frac_at(wd, e->xmotion.x);
-		struct timespec ts;
-		clock_gettime(CLOCK_MONOTONIC, &ts);
-		double now = ts.tv_sec + ts.tv_nsec / 1e9;
+		double now = now_s();
 		if (now - last_scrub > 0.15) {   /* (the picture follows, a few times a second) */
 			media_seek(m, drag_frac * d);
 			present_after(1);

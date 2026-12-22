@@ -443,10 +443,3 @@ void sound_set_profile(uint32_t card, const char *profile)
 	pa_threaded_mainloop_unlock(loop);
 }
 
-const Node *sound_default_source(const Sound *s)
-{
-	for (int i = 0; i < s->nsources; i++)
-		if (!strcmp(s->sources[i].name, s->default_source))
-			return &s->sources[i];
-	return s->nsources ? &s->sources[0] : NULL;
-}

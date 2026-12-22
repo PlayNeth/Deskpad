@@ -91,6 +91,7 @@ int xsel_drag_is_copy(void);                                  /* (1 while Ctrl/c
 void xsel_drag_ready(void (*fn)(void));   /* (called before the dragged paths are handed over) */
 int xsel_dragging(char ***paths);                             /* ours being dragged: how many */
 void xsel_free_paths(char **v, int n);
+int xsel_wrap_label(BFont *f, const char *s, int maxw, char lines[2][256]);
 void xsel_handoff(void);   /* closing: what's on the clipboard stays there */
 
 /* tree.c: the Folders bar */
@@ -218,5 +219,16 @@ void undo_transfer_done(void);
 const char *undo_label(void);
 extern void (*undo_reload)(void);
 void undo_do(void);
+
+/* ---- the window's and the desktop's (ops.c, menus.c) ---- */
+
+/* the New menu's: a folder, a text document, or one of the files in the Templates folder (copied); read again each
+   time the menu opens */
+#define MAX_TEMPLATES 30
+extern char *tmpl_path[MAX_TEMPLATES], *tmpl_label[MAX_TEMPLATES];
+extern int ntmpl;
+void templates_read(void);
+/* "Copy as path": each in quotes, on its own line */
+void copy_quoted(char *const *v, int n);
 
 #endif

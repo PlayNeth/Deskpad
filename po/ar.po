@@ -16902,18 +16902,6 @@ msgstr "المجلد غير موجود. تحقق من الاسم وحاول مر
 msgid "The path doesn't exist."
 msgstr "المسار غير موجود."
 
-#: common/compfx.c:38
-msgid "Color Balance"
-msgstr "توازن الألوان"
-
-#: common/compfx.c:38
-msgid "Photo Filter"
-msgstr "عامل تصفية الصور"
-
-#: common/compfx.c:38
-msgid "Gradient Map"
-msgstr "خريطة التدرج"
-
 #: common/evsound.c:18
 msgid "Start Deskpad"
 msgstr "بدء تشغيل Deskpad"

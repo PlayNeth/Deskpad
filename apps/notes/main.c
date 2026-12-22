@@ -20,7 +20,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <time.h>
 #include <unistd.h>
 
 #define STRIP_H 20
@@ -111,14 +110,7 @@ static void autostart(int on)
 	struct stat st;
 	if (stat(path, &st) == 0)
 		return;
-	char d[PATH_MAX];
-	snprintf(d, sizeof d, "%s", path);
-	for (char *s = d + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			mkdir(d, 0755);
-			*s = '/';
-		}
+	config_make_dirs_for(path, 0755);
 	FILE *f = fopen(path, "w");
 	if (f) {
 		fprintf(f, "[Desktop Entry]\nType=Application\nName=Sticky Notes\nExec=deskpad-notes --restore\n"
@@ -555,15 +547,7 @@ int main(int argc, char **argv)
 		snprintf(dir, sizeof dir, "%s/deskpad/notes", data);
 	else
 		snprintf(dir, sizeof dir, "%s/.local/share/deskpad/notes", home ? home : "");
-	char p[PATH_MAX];
-	snprintf(p, sizeof p, "%s", dir);
-	for (char *s = p + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			mkdir(p, 0755);
-			*s = '/';
-		}
-	mkdir(dir, 0700);
+	config_make_dirs(dir, 0755, 0700);
 	font = font_open(dpy, "Comic Neue,Comic Sans MS,Segoe Print,sans:pixelsize=15");
 	if (!font)
 		font = font_open(dpy, "sans:pixelsize=15");

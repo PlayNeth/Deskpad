@@ -3,19 +3,19 @@
  * Zoom, Edit Colors), and the Fonts bar of the text tool. Pictures are opened and saved through FFmpeg. */
 #define _GNU_SOURCE
 #include "recent.h"
-#include "paint.h"
 #include "adv.h"
 #include "browse.h"
 #include "clip.h"
 #include "config.h"
+#include "fontpref.h"
 #include "i18n.h"
 #include "image.h"
 #include "imgio.h"
+#include "paint.h"
 #include "version.h"
 
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
-#include <fontconfig/fontconfig.h>
 #include <limits.h>
 #include <signal.h>
 #include <stdio.h>
@@ -654,15 +654,7 @@ static void wallpaper(int tiled)
 		snprintf(dir, sizeof dir, "%s/deskpad", x);
 	else
 		snprintf(dir, sizeof dir, "%s/.local/share/deskpad", getenv("HOME") ? getenv("HOME") : "/tmp");
-	char p2[PATH_MAX];
-	snprintf(p2, sizeof p2, "%s", dir);
-	for (char *s = p2 + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			mkdir(p2, 0755);
-			*s = '/';
-		}
-	mkdir(p2, 0755);
+	config_make_dirs(dir, 0755, 0755);
 	snprintf(path, sizeof path, "%s/Paint Wallpaper.png", dir);
 	if (write_file(path))
 		return;
@@ -1176,38 +1168,6 @@ static Widget *fn_family, *fn_size, *fn_bold, *fn_italic;
 static char **families;
 static int nfamilies;
 
-static int by_name(const void *a, const void *b) { return strcasecmp(*(char *const *)a, *(char *const *)b); }
-
-static void list_families(void)
-{
-	if (families)
-		return;
-	FcPattern *p = FcPatternCreate();
-	FcObjectSet *os = FcObjectSetBuild(FC_FAMILY, NULL);
-	FcFontSet *fs = FcFontList(NULL, p, os);
-	if (fs) {
-		families = calloc((size_t)fs->nfont + 1, sizeof *families);
-		for (int i = 0; families && i < fs->nfont; i++) {
-			FcChar8 *f;
-			if (FcPatternGetString(fs->fonts[i], FC_FAMILY, 0, &f) == FcResultMatch &&
-			    (families[nfamilies] = strdup((const char *)f)))
-				nfamilies++;
-		}
-		if (nfamilies)
-			qsort(families, (size_t)nfamilies, sizeof *families, by_name);
-		int k = 0;
-		for (int i = 0; i < nfamilies; i++)
-			if (!k || strcmp(families[k - 1], families[i]))
-				families[k++] = families[i];
-			else
-				free(families[i]);
-		nfamilies = k;
-		FcFontSetDestroy(fs);
-	}
-	FcObjectSetDestroy(os);
-	FcPatternDestroy(p);
-}
-
 static const int font_sizes[] = {8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72};
 
 static void fonts_changed(Widget *w)
@@ -1229,7 +1189,8 @@ static void fonts_bar(int show)
 		return;
 	fonts_shown = show;
 	if (!fn_family) {
-		list_families();
+		if (!families)
+			nfamilies = fontpref_families(&families);
 		fn_family = ui_add(win, UI_COMBO, 64, MENU_H + 4, 180, 21, "");
 		ui_set_items(fn_family, (const char *const *)families, nfamilies);
 		for (int i = 0; i < nfamilies; i++)

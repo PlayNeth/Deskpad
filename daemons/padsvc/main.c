@@ -12,6 +12,7 @@
 #define _GNU_SOURCE
 #include "svc.h"
 #include "config.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
@@ -33,7 +34,6 @@
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
-#include <time.h>
 #include <unistd.h>
 
 #ifndef DESKPAD_LIBDIR
@@ -42,13 +42,6 @@
 #define HIDE_HELPER DESKPAD_LIBDIR "/deskpad-controller-hide"
 #define MAX_FF 16
 #define MAX_FDS 64
-
-double now_s(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
-}
 
 static int debug;
 #define LOG(...) do { if (debug) { fprintf(stderr, "deskpad-pads: " __VA_ARGS__); fputc('\n', stderr); } } while (0)

@@ -53,20 +53,6 @@ static void error(const char *what)
 
 /* ---------- where it goes ---------- */
 
-static int mkdirs(const char *path)
-{
-	char p[1024];
-	snprintf(p, sizeof p, "%s", path);
-	for (char *s = p + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			if (mkdir(p, 0755) && errno != EEXIST)
-				return -1;
-			*s = '/';
-		}
-	return mkdir(p, 0755) && errno != EEXIST ? -1 : 0;
-}
-
 static void shots_dir(char *out, size_t n)
 {
 	char pics[1024];
@@ -80,7 +66,7 @@ static int save_new(const Image *im, char *path, size_t n)
 {
 	char dir[1024], stamp[64];
 	shots_dir(dir, sizeof dir);
-	if (mkdirs(dir)) {
+	if (config_make_dirs(dir, 0755, 0755)) {
 		error(_("The Screenshots folder couldn't be made."));
 		return -1;
 	}
@@ -137,7 +123,7 @@ static void save_as(void)
 {
 	char dir[1024], name[256], stamp[64];
 	shots_dir(dir, sizeof dir);
-	mkdirs(dir);
+	config_make_dirs(dir, 0755, 0755);
 	time_t t = time(NULL);
 	struct tm tm;
 	localtime_r(&t, &tm);

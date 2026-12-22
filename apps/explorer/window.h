@@ -8,8 +8,6 @@
 
 #define MAX_HISTORY 64
 #define MAX_SEL 4096
-/* File > New: a folder, a text document, or one of the files in the Templates folder (copied) */
-#define MAX_TEMPLATES 30
 
 enum { TB_BACK, TB_FWD, TB_UP, TB_SEP1, TB_CUT, TB_COPY, TB_PASTE, TB_DELETE, TB_SEP2, TB_VIEWS, NTB };
 
@@ -53,8 +51,6 @@ extern int cur;
 extern int tab_lit;
 extern const XselHooks xsel_hooks;
 extern char pin_target[PATH_MAX];
-extern char *tmpl_path[MAX_TEMPLATES], *tmpl_label[MAX_TEMPLATES];
-extern int ntmpl;
 extern UiMenuItem new_items[3 + MAX_TEMPLATES];
 extern UiSheet *props;
 extern int props_only;

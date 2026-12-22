@@ -4,6 +4,7 @@
  * threads read a snapshot of the project, swapped for a new one after each edit. */
 #define _GNU_SOURCE
 #include "mm.h"
+#include "util.h"
 
 #include <fcntl.h>
 #include <stdio.h>
@@ -11,7 +12,6 @@
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <unistd.h>
 
 #define TICK_MS 15
@@ -32,7 +32,7 @@ static Mixer *mixer;
 static int playing, looping;
 static double play_from, mix_pos;  /* (where it started; where the mixer is: the sound thread's) */
 static double loop_a, loop_b;
-static struct timespec started;    /* (without a sound card: the clock is the computer's) */
+static double started;             /* (without a sound card: the clock is the computer's) */
 static float peaks[2];
 static char out_err[300];   /* (why there's no sound, when there isn't) */
 
@@ -240,11 +240,8 @@ double play_time(void)
 	double t;
 	if (out)
 		t = play_from + (double)mm_out_played(out) / MM_RATE;
-	else {
-		struct timespec now;
-		clock_gettime(CLOCK_MONOTONIC, &now);
-		t = play_from + (now.tv_sec - started.tv_sec) + (now.tv_nsec - started.tv_nsec) / 1e9;
-	}
+	else
+		t = play_from + now_s() - started;
 	if (looping && loop_b > loop_a && t >= loop_b)
 		t = loop_a + fmod(t - loop_b, loop_b - loop_a);
 	return t;
@@ -285,7 +282,7 @@ void play_start(double from, int loop)
 		mm_out_reset(out);
 		mm_out_pause(out, 0);
 	}
-	clock_gettime(CLOCK_MONOTONIC, &started);
+	started = now_s();
 	ui_timer(TICK_MS, tick, NULL);
 }
 

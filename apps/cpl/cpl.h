@@ -92,7 +92,6 @@ int sys_run_bg_all(char *const argv[], size_t max, void (*done)(int code, const 
 /* the same, with input on its standard input (a password: never on the command line) */
 int sys_run_bg_input(char *const argv[], const char *input, void (*done)(int code, const char *out, void *arg), void *arg);
 const char *logind_can(const char *what);    /* "Suspend", "Hibernate"...: yes, no, challenge or na */
-int logind_available(const char *what);
 int logind_present(void);                   /* a login manager (systemd-logind, elogind) on the bus */
 int power_can(const char *what);            /* "PowerOff", "Reboot", "Suspend", "Hibernate": with logind or without */
 int logind_get(const char *prop, char *out, size_t n);       /* a string property (HandlePowerKey...) */

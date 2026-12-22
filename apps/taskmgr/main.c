@@ -6,6 +6,7 @@
 #include "taskmgr.h"
 #include "config.h"
 #include "input.h"
+#include "util.h"
 #include "version.h"
 
 #include <X11/Xatom.h>
@@ -352,7 +353,7 @@ static void refresh_tab(void)
 static void sample(void)
 {
 	static double last;
-	double t = now_sec();
+	double t = now_s();
 	stats_sample();
 	procs_sample(last ? t - last : 0);
 	last = t;

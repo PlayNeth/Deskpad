@@ -2,9 +2,9 @@
  * Beep sound instead of the X server's buzz, as Windows did. With no sound for it ("none"), the X server's own
  * beep is left on. */
 #include "deskpad.h"
+#include "util.h"
 
 #include <X11/XKBlib.h>
-#include <time.h>
 
 static int xkb_event = -1;   /* (the XKB extension's event number; -1: none) */
 static int quieted;          /* (the server's own beep turned off by us) */
@@ -43,9 +43,7 @@ int bell_handle(XEvent *e)
 	if (xkb_event < 0 || e->type != xkb_event || ((XkbEvent *)e)->any.xkb_type != XkbBellNotify)
 		return 0;
 	static long last;
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	long now = ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
+	long now = now_ms();
 	if (quieted && now - last > 150) {   /* (a burst of bells: one sound) */
 		last = now;
 		sound_event("beep");

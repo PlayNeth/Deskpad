@@ -16642,18 +16642,6 @@ msgstr "La carpeta no existe. Compruebe el nombre e inténtelo de nuevo."
 msgid "The path doesn't exist."
 msgstr "La ruta de acceso no existe."
 
-#: common/compfx.c:38
-msgid "Color Balance"
-msgstr "Equilibrio de color"
-
-#: common/compfx.c:38
-msgid "Photo Filter"
-msgstr "Filtro de fotografía"
-
-#: common/compfx.c:38
-msgid "Gradient Map"
-msgstr "Mapa de degradado"
-
 #: common/evsound.c:18
 msgid "Start Deskpad"
 msgstr "Iniciar Deskpad"

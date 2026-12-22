@@ -1,8 +1,9 @@
 /* deskpad-archive: testing an archive, deleting from it and adding to it, and drag and drop both ways. */
 #define _GNU_SOURCE
 #include "window.h"
-#include "browse.h"
 #include "../explorer/explorer.h"
+#include "browse.h"
+#include "config.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -134,7 +135,7 @@ static void add_paths(char **paths, int n)
 		char in[PATH_MAX * 2], top[PATH_MAX];
 		snprintf(stage, sizeof stage, "%s/stage-%d", cache_dir(), serial++);
 		snprintf(in, sizeof in, "%s/%s", stage, cur);
-		int ok = strlen(in) < PATH_MAX && mkdirs(in) == 0;
+		int ok = strlen(in) < PATH_MAX && config_make_dirs(in, 0777, 0777) == 0;
 		for (int i = 0; ok && i < n; i++) {
 			char link[PATH_MAX * 3];
 			snprintf(link, sizeof link, "%s/%s", in, base_of(paths[i]));

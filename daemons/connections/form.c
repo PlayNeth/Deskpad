@@ -178,11 +178,6 @@ static void le_fill(ListEd *le)
 	ui_redraw(le->list->win);
 }
 
-void listed_refresh(ListEd *le)
-{
-	le_fill(le);
-}
-
 static int le_done(char (*v)[256], int checked, void *arg)
 {
 	ListEd *le = arg;

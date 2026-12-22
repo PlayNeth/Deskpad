@@ -25,7 +25,6 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
-#include <time.h>
 #include <unistd.h>
 
 /* ---------- writing pictures ---------- */
@@ -169,11 +168,6 @@ static int is_jpeg_name(const char *path)
 {
 	const char *dot = strrchr(path, '.');
 	return dot && (!strcasecmp(dot, ".jpg") || !strcasecmp(dot, ".jpeg"));
-}
-
-int picture_save(const char *path, const uint32_t *px, int w, int h, int gray)
-{
-	return is_jpeg_name(path) ? save_jpeg(path, px, w, h, gray) : save_png(path, px, w, h, gray);
 }
 
 static int all_gray(const Image *img)

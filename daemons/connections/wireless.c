@@ -610,12 +610,3 @@ void wifi_prefs_open(void)
 	ui_show(prefs);
 }
 
-void wifi_close_all(void)
-{
-	if (pw_dlg)
-		ui_close(pw_dlg);
-	if (prefs)
-		ui_close(prefs);
-	if (wifi)
-		ui_close(wifi);
-}

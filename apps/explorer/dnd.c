@@ -22,48 +22,6 @@ static struct {
 	Picture alpha_pic;
 } dghost;
 
-static int drag_wrap_label(BFont *f, const char *s, int maxw, char lines[2][256])
-{
-	int n = 0;
-	const char *p = s;
-	while (*p && n < 2) {
-		int len = (int)strlen(p);
-		if (font_width(f, p, len) <= maxw) {
-			snprintf(lines[n++], 256, "%s", p);
-			return n;
-		}
-		int fit = 0, last_space = -1;
-		for (int k = 1; k <= len; k++) {
-			if (((unsigned char)p[k] & 0xc0) == 0x80)
-				continue;
-			if (font_width(f, p, k) > maxw)
-				break;
-			fit = k;
-			if (p[k - 1] == ' ')
-				last_space = k - 1;
-			else if (font_break_before(p, k))   /* (between Chinese/Japanese characters) */
-				last_space = k;
-		}
-		if (!fit)
-			fit = 1;
-		if (n == 1) {
-			int k = fit, ell = font_width(f, "...", 3);
-			while (k > 0 && font_width(f, p, k) + ell > maxw)
-				k--;
-			while (k > 0 && ((unsigned char)p[k] & 0xc0) == 0x80)
-				k--;
-			snprintf(lines[n++], 256, "%.*s...", k, p);
-			return n;
-		}
-		int take = last_space > 0 ? last_space : fit;
-		snprintf(lines[n++], 256, "%.*s", take, p);
-		p += take;
-		while (*p == ' ')
-			p++;
-	}
-	return n;
-}
-
 static void drag_ghost_rect(int px, int py, int *ox, int *oy, int *ow, int *oh)
 {
 	BFont *f = ui_font(0);
@@ -211,7 +169,7 @@ void start_drag(Widget *wd, int x_root, int y_root)
 			                     ? list->item_icons[primary]
 			                     : ents[primary].icon;
 			snprintf(dghost.icon, sizeof dghost.icon, "%s", ic ? ic : "");
-			dghost.nlines = drag_wrap_label(ui_font(0), ents[primary].name, DRAG_LABEL_W, dghost.lines);
+			dghost.nlines = xsel_wrap_label(ui_font(0), ents[primary].name, DRAG_LABEL_W, dghost.lines);
 			dghost.count = n;
 			dghost.kind = ents[primary].kind;
 			dghost.on = 1;

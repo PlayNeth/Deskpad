@@ -335,26 +335,6 @@ uint32_t comp_get(const CompImage *ci, const CompLayer *l, int x, int y)
 	return t ? t[(y % TS) * TS + x % TS] : 0;
 }
 
-static inline uint32_t premultiply(uint32_t p)
-{
-	uint32_t a = p >> 24;
-	if (a == 255)
-		return p;
-	if (!a)
-		return 0;
-	uint32_t r = ((p >> 16 & 255) * a + 127) / 255, g = ((p >> 8 & 255) * a + 127) / 255, b = ((p & 255) * a + 127) / 255;
-	return a << 24 | r << 16 | g << 8 | b;
-}
-
-static inline uint32_t unpremultiply(uint32_t p)
-{
-	uint32_t a = p >> 24;
-	if (a == 255 || !a)
-		return a ? p : 0;
-	uint32_t r = ((p >> 16 & 255) * 255 + a / 2) / a, g = ((p >> 8 & 255) * 255 + a / 2) / a, b = ((p & 255) * 255 + a / 2) / a;
-	return a << 24 | (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (b > 255 ? 255 : b);
-}
-
 int comp_put(CompImage *ci, CompLayer *l, const uint32_t *px, int w, int h, int stride, int x, int y)
 {
 	for (int ty = (y < 0 ? 0 : y) / TS; ty < ci->ty && ty * TS < y + h; ty++)
@@ -379,7 +359,7 @@ int comp_put(CompImage *ci, CompLayer *l, const uint32_t *px, int w, int h, int 
 				return -1;
 			for (int yy = y0; yy < y1; yy++)
 				for (int xx = x0; xx < x1; xx++)
-					t[(yy % TS) * TS + xx % TS] = premultiply(px[(size_t)(yy - y) * (size_t)stride + (size_t)(xx - x)]);
+					t[(yy % TS) * TS + xx % TS] = comp_premul(px[(size_t)(yy - y) * (size_t)stride + (size_t)(xx - x)]);
 		}
 	comp_damage(ci, x, y, w, h);
 	return 0;
@@ -561,7 +541,7 @@ static inline uint32_t blend_one(uint32_t b, uint32_t s, CompBlend m, int a, int
 	if (m == CB_DISSOLVE) {
 		if (noise(x, y) >= sa * (uint32_t)a / 255)
 			return b;
-		s = unpremultiply(s) | 0xff000000u;
+		s = comp_unpremul(s) | 0xff000000u;
 		sa = 255, a = 255, m = CB_NORMAL;
 	}
 	float as = sa / 255.0f * a / 255.0f, ab = (b >> 24) / 255.0f;
@@ -684,12 +664,12 @@ static void compose_tile(CompImage *ci, int tx, int ty, uint32_t *dst)
 				uint32_t p = dst[k];
 				if (!a || !(p >> 24))
 					continue;
-				uint32_t u = unpremultiply(p), r = u >> 16 & 255, g = u >> 8 & 255, b = u & 255;
+				uint32_t u = comp_unpremul(p), r = u >> 16 & 255, g = u >> 8 & 255, b = u & 255;
 				uint32_t nr = l->lut[0][r], ng = l->lut[1][g], nb = l->lut[2][b];
 				r = (r * (255 - (uint32_t)a) + nr * (uint32_t)a + 127) / 255;
 				g = (g * (255 - (uint32_t)a) + ng * (uint32_t)a + 127) / 255;
 				b = (b * (255 - (uint32_t)a) + nb * (uint32_t)a + 127) / 255;
-				dst[k] = premultiply((u & 0xff000000u) | r << 16 | g << 8 | b);
+				dst[k] = comp_premul((u & 0xff000000u) | r << 16 | g << 8 | b);
 			}
 			continue;
 		}
@@ -883,7 +863,7 @@ void comp_flatten(CompImage *ci, int x, int y, int w, int h, uint32_t *out, int 
 		uint32_t *o = out + (size_t)yy * (size_t)stride;
 		if (opaque < 0) {
 			for (int xx = 0; xx < w; xx++)
-				o[xx] = unpremultiply(o[xx]);
+				o[xx] = comp_unpremul(o[xx]);
 			continue;
 		}
 		for (int xx = 0; xx < w; xx++)

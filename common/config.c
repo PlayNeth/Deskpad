@@ -2,6 +2,7 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -316,19 +317,37 @@ void config_set_int(Config *c, const char *section, const char *key, int value)
 	config_set(c, section, key, v);
 }
 
+static int make_dirs(const char *path, unsigned above, int last, unsigned mode)
+{
+	char p[PATH_MAX];
+	int why = 0;
+	if (snprintf(p, sizeof p, "%s", path) >= (int)sizeof p) {
+		errno = ENAMETOOLONG;
+		return -1;
+	}
+	for (char *s = p + 1; *p && *s; s++)
+		if (*s == '/') {
+			*s = 0;
+			if (mkdir(p, (mode_t)above) != 0 && errno != EEXIST && !why)
+				why = errno;
+			*s = '/';
+		}
+	if (!last || mkdir(p, (mode_t)mode) == 0 || errno == EEXIST)
+		return 0;
+	if (errno == ENOENT && why)   /* (the reason's the one above that couldn't be made) */
+		errno = why;
+	return -1;
+}
+
+int config_make_dirs(const char *path, unsigned above, unsigned mode) { return make_dirs(path, above, 1, mode); }
+
+void config_make_dirs_for(const char *file, unsigned mode) { make_dirs(file, mode, 0, mode); }
+
 /* a file written whole: beside it, then renamed over it (a crash mid-save never leaves half a file); the folders
    it's in made as needed */
 static FILE *save_open(const char *path, char *tmp, size_t n)
 {
-	char dir[1024];
-	snprintf(dir, sizeof dir, "%s", path);
-	for (char *s = dir + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			if (mkdir(dir, 0755) != 0 && errno != EEXIST)
-				return NULL;
-			*s = '/';
-		}
+	config_make_dirs_for(path, 0755);
 	snprintf(tmp, n, "%s.new", path);
 	return fopen(tmp, "w");
 }

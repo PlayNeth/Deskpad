@@ -293,8 +293,8 @@ void new_file(const char *tmpl)
 	select_and_rename(name);
 }
 
-/* the New menu's items, the templates read again each time it opens; how many */
-int new_menu(void)
+/* the user's templates (their Templates folder's files), read again each time a New menu opens */
+void templates_read(void)
 {
 	for (int i = 0; i < ntmpl; i++) {
 		free(tmpl_path[i]);
@@ -331,6 +331,12 @@ int new_menu(void)
 		}
 		ntmpl++;
 	}
+}
+
+/* the New menu's items; how many */
+int new_menu(void)
+{
+	templates_read();
 	int n = 0;
 	new_items[n++] = (UiMenuItem){.label = _("Folder"), .id = M_NEWFOLDER};
 	new_items[n++] = (UiMenuItem){.separator = 1};

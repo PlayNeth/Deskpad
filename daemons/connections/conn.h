@@ -14,7 +14,6 @@
 /* ---- main.c: the tray icons ---- */
 enum { TRAY_NET, TRAY_BT };
 void tray_changed(int which);   /* (its picture or its tooltip changed: drawn again) */
-UiWindow *menu_owner(void);     /* (a hidden window for popup menus) */
 int tray_icon_on(int which);    /* deskpad.conf [connections] network_icon / bluetooth_icon */
 void tray_icon_set(int which, int on);   /* (saved; Deskpad starts or stops the tray as asked) */
 void icon_network(Drawable d, int x, int y, int kind, int strength, int offline);   /* 16 x 16 */
@@ -120,7 +119,6 @@ typedef struct ListEd {
 	void *data;
 } ListEd;
 void listed_add(ListEd *le, UiWindow *uw, Widget *tabs, int page, int x, int y, int w, int h, int updown);
-void listed_refresh(ListEd *le);   /* (its items changed) */
 
 /* ---- agent.c: NetworkManager's secret agent (asks for the passwords it needs when connecting) ---- */
 void agent_start(void);

@@ -2,6 +2,7 @@
 #include "desktop_internal.h"
 #include "evsound.h"
 #include "openwith.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <ctype.h>
@@ -12,66 +13,16 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
-#include <time.h>
 
 #define DRAG_START 4
 
 /* ---------- the menus ---------- */
-
-#define MAX_TEMPLATES 30
-static char *tmpl_path[MAX_TEMPLATES];
-static char *tmpl_label[MAX_TEMPLATES];
-static int ntmpl;
 
 enum {
 	M_OPEN = 1, M_EXPLORE, M_OPENWITH, M_CUT, M_COPY, M_COPY_PATH, M_LINK, M_DELETE, M_RENAME, M_PROPS, M_EMPTY,
 	M_BY_NAME, M_BY_TYPE, M_BY_SIZE, M_BY_DATE, M_AUTO, M_GRID, M_LINEUP, M_SHOW, M_REFRESH, M_PASTE, M_PASTE_LINK, M_UNDO_LAST,
 	M_NEW_FOLDER, M_NEW_SHORTCUT, M_NEW_TEXT, M_DESK_PROPS, M_EXTRACT_HERE, M_EXTRACT_TO, M_ARCHIVE, M_SCAN, M_TEMPLATE = 100
 };
-
-static int cmp_coll(const void *a, const void *b)
-{
-	return i18n_collate(*(char *const *)a, *(char *const *)b);
-}
-
-static void read_templates(void)
-{
-	for (int i = 0; i < ntmpl; i++) {
-		free(tmpl_path[i]);
-		free(tmpl_label[i]);
-	}
-	ntmpl = 0;
-	char dir[PATH_MAX], *names[MAX_TEMPLATES];
-	int nn = 0;
-	DIR *d = config_user_dir("TEMPLATES", "Templates", dir, sizeof dir) ? opendir(dir) : NULL;
-	struct dirent *de;
-	while (d && nn < MAX_TEMPLATES && (de = readdir(d))) {
-		char p[PATH_MAX + NAME_MAX + 2];
-		struct stat st;
-		if (de->d_name[0] == '.' || snprintf(p, sizeof p, "%s/%s", dir, de->d_name) >= (int)sizeof p ||
-		    stat(p, &st) != 0 || !S_ISREG(st.st_mode))
-			continue;
-		if ((names[nn] = strdup(de->d_name)))
-			nn++;
-	}
-	if (d)
-		closedir(d);
-	qsort(names, (size_t)nn, sizeof *names, cmp_coll);
-	for (int i = 0; i < nn; i++) {
-		char p[PATH_MAX + NAME_MAX + 2];
-		snprintf(p, sizeof p, "%s/%s", dir, names[i]);
-		const char *dot = strrchr(names[i], '.');
-		tmpl_path[ntmpl] = strdup(p);
-		tmpl_label[ntmpl] = strndup(names[i], dot && dot != names[i] ? (size_t)(dot - names[i]) : strlen(names[i]));
-		free(names[i]);
-		if (tmpl_path[ntmpl] && tmpl_label[ntmpl])
-			ntmpl++;
-		else {
-			free(tmpl_path[ntmpl]);
-			free(tmpl_label[ntmpl]);
-		}
-	}
-}
 
 static int menu_item = -1;   /* (the icon the menu's for; -1: the desktop's) */
 
@@ -125,32 +76,8 @@ static void chosen(UiWindow *uw, int id)
 	case M_COPY_PATH: {
 		char **v;
 		int n = desk_selected_paths(&v);
-		if (n > 0) {
-			size_t cap = (size_t)n * 128 + 64, len = 0;
-			char *buf = malloc(cap);
-			if (buf) {
-				for (int k = 0; k < n; k++) {
-					size_t pl = strlen(v[k]);
-					if (len + pl + 4 >= cap) {
-						size_t ncap = (cap + pl + 64) * 2;
-						char *nb = realloc(buf, ncap);
-						if (!nb)
-							break;
-						buf = nb, cap = ncap;
-					}
-					if (len)
-						buf[len++] = '\n';
-					buf[len++] = '"';
-					memcpy(buf + len, v[k], pl);
-					len += pl;
-					buf[len++] = '"';
-				}
-				buf[len] = 0;
-				if (len)
-					ui_clip_copy_text(buf);
-				free(buf);
-			}
-		}
+		if (n > 0)
+			copy_quoted(v, n);
 		xsel_free_paths(v, n);
 		break;
 	}
@@ -223,7 +150,7 @@ static void desktop_menu(int x_root, int y_root)
 	arr[na++] = (UiMenuItem){.label = _("Auto Arrange"), .id = M_AUTO, .checked = desk_cfg.auto_arrange};
 	arr[na++] = (UiMenuItem){.label = _("Align to Grid"), .id = M_GRID, .checked = desk_cfg.grid};
 	arr[na++] = (UiMenuItem){.label = _("Show Desktop Icons"), .id = M_SHOW, .checked = desk_cfg.icons};
-	read_templates();
+	templates_read();
 	nw[nn++] = (UiMenuItem){.label = _("Folder"), .id = M_NEW_FOLDER};
 	nw[nn++] = (UiMenuItem){.label = _("Shortcut"), .id = M_NEW_SHORTCUT};
 	nw[nn++] = (UiMenuItem){.separator = 1};
@@ -636,9 +563,7 @@ int desk_on_key(UiWindow *uw, KeySym sym, unsigned state)
 		}
 		/* (a letter: the next icon whose name starts with what's been typed in the last second) */
 		if (!ctrl && !alt && sym > 0x20 && sym < 0x7f) {
-			struct timespec ts;
-			clock_gettime(CLOCK_MONOTONIC, &ts);
-			long now = ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
+			long now = now_ms();
 			size_t l = now - desk_typed_at > 1000 ? 0 : strlen(desk_typed);
 			desk_typed_at = now;
 			if (l + 1 < sizeof desk_typed)

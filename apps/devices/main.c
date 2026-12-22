@@ -7,6 +7,7 @@
 #include "hwinfo.h"
 #include "i18n.h"
 #include "ui.h"
+#include "util.h"
 #include "version.h"
 
 #include <X11/keysym.h>
@@ -78,16 +79,6 @@ static Widget *menubar, *tree, *status;
 
 #define MENU_H 20
 #define STATUS_H 20
-
-/* snprintf, for names and paths that are cut short when they're too long (as they're meant to be) */
-static void setf(char *out, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
-static void setf(char *out, size_t n, const char *fmt, ...)
-{
-	va_list ap;
-	va_start(ap, fmt);
-	vsnprintf(out, n, fmt, ap);
-	va_end(ap);
-}
 
 static Dev *add_dev(int kind)
 {

@@ -82,7 +82,6 @@ void wifi_fill(void);                      /* Wireless Networks, filled again */
 void wifi_prefs_open(void);                /* the wireless adapter's Properties: the preferred networks */
 void wifi_prefs_fill(void);
 int wifi_open(void);                       /* (Wireless Networks is open: every network's read) */
-void wifi_close_all(void);
 
 /* newconn.c */
 void newconn_open(UiWindow *owner);        /* New Connection: a VPN (imported, or made), PPPoE, a hotspot... */

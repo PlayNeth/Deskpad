@@ -4,6 +4,7 @@
 #define _GNU_SOURCE
 #include "taskmgr.h"
 #include "bus.h"
+#include "util.h"
 
 #include <dirent.h>
 #include <dlfcn.h>
@@ -37,11 +38,6 @@ float hist_at(const Hist *h, int i)
 	return h->v[(h->head - h->n + i + HIST) % HIST];
 }
 
-float hist_last(const Hist *h)
-{
-	return h->n ? h->v[(h->head + HIST - 1) % HIST] : 0;
-}
-
 /* (the kept samples are v[0..n) whether or not the ring has wrapped: it fills from 0) */
 float hist_max(const Hist *h)
 {
@@ -56,13 +52,6 @@ float hist_max(const Hist *h)
 		if (h->v[i] > r)
 			r = h->v[i];
 	return r;
-}
-
-double now_sec(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return (double)ts.tv_sec + ts.tv_nsec / 1e9;
 }
 
 const char *sys_path(char *out, size_t n, const char *fmt, ...)
@@ -912,7 +901,7 @@ static void gpu_sample(double dt)
 void stats_sample(void)
 {
 	static int started, ticks;
-	double t = now_sec(), dt = st.last_t ? t - st.last_t : 0;
+	double t = now_s(), dt = st.last_t ? t - st.last_t : 0;
 	if (!started) {
 		started = 1;
 		cpu_static();

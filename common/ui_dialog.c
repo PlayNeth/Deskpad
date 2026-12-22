@@ -82,11 +82,6 @@ void ui_sheet_changed(UiSheet *s)
 	}
 }
 
-UiSheet *ui_sheet_of(UiWindow *uw)
-{
-	return uw->sheet;
-}
-
 /* ---------- small things ---------- */
 
 static void message_ok(Widget *wd)

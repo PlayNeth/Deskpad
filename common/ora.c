@@ -78,26 +78,6 @@ static void set_err(char *err, size_t errn, const char *msg)
 		snprintf(err, errn, "%s", msg);
 }
 
-static inline uint32_t premultiply(uint32_t p)
-{
-	uint32_t a = p >> 24;
-	if (a == 255)
-		return p;
-	if (!a)
-		return 0;
-	uint32_t r = ((p >> 16 & 255) * a + 127) / 255, g = ((p >> 8 & 255) * a + 127) / 255, b = ((p & 255) * a + 127) / 255;
-	return a << 24 | r << 16 | g << 8 | b;
-}
-
-static inline uint32_t unpremultiply(uint32_t p)
-{
-	uint32_t a = p >> 24;
-	if (a == 255 || !a)
-		return a ? p : 0;
-	uint32_t r = ((p >> 16 & 255) * 255 + a / 2) / a, g = ((p >> 8 & 255) * 255 + a / 2) / a, b = ((p & 255) * 255 + a / 2) / a;
-	return a << 24 | (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (b > 255 ? 255 : b);
-}
-
 /* ======================================== writing ======================================== */
 
 /* ---------- the zip ---------- */
@@ -320,7 +300,7 @@ static void layer_row(void *c, int y, unsigned char *row)
 {
 	const Crop *k = c;
 	for (int x = 0; x < k->w; x++)
-		put_rgba(row + 4 * x, unpremultiply(comp_get(k->ci, k->l, k->x + x, k->y + y)));
+		put_rgba(row + 4 * x, comp_unpremul(comp_get(k->ci, k->l, k->x + x, k->y + y)));
 }
 
 static void mask_row(void *c, int y, unsigned char *row)
@@ -354,7 +334,7 @@ static void merged_row(void *c, int y, unsigned char *row)
 	uint64_t *a = m->acc + (size_t)((uint64_t)y * (uint64_t)m->th / (uint64_t)m->h) * (size_t)m->tw * 5;
 	for (int x = 0; x < m->w; x++) {
 		uint32_t p = s[x];
-		put_rgba(row + 4 * x, unpremultiply(p));
+		put_rgba(row + 4 * x, comp_unpremul(p));
 		uint64_t *t = a + (size_t)((uint64_t)x * (uint64_t)m->tw / (uint64_t)m->w) * 5;
 		t[0] += p >> 24, t[1] += p >> 16 & 255, t[2] += p >> 8 & 255, t[3] += p & 255, t[4]++;
 	}
@@ -369,7 +349,7 @@ static void thumb_row(void *c, int y, unsigned char *row)
 		uint32_t p = 0;
 		for (int i = 0; i < 4; i++)
 			p |= (uint32_t)((a[i] + n / 2) / n) << (24 - 8 * i);
-		put_rgba(row + 4 * x, unpremultiply(p));
+		put_rgba(row + 4 * x, comp_unpremul(p));
 	}
 }
 
@@ -1182,7 +1162,7 @@ static int load_pixels(Reader *r, CompImage *ci, CompLayer *l, const LayerRec *r
 				free(px);
 				return LD_NOMEM;
 			}
-			t[(cy % TS) * TS + cx % TS] = premultiply((uint32_t)s[3] << 24 | (uint32_t)s[0] << 16 | (uint32_t)s[1] << 8 | s[2]);
+			t[(cy % TS) * TS + cx % TS] = comp_premul((uint32_t)s[3] << 24 | (uint32_t)s[0] << 16 | (uint32_t)s[1] << 8 | s[2]);
 		}
 	}
 	free(px);

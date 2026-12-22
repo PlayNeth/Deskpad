@@ -4,12 +4,12 @@
  * Characters typed one after another are one step, up to the end of a word. */
 #define _GNU_SOURCE
 #include "text.h"
+#include "util.h"
 
 #include <emmintrin.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <wctype.h>
 
 typedef struct {
@@ -34,13 +34,6 @@ struct Text {
 	void (*watch)(void *arg, int line, int removed, int added);
 	void *watch_arg;
 };
-
-static long ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
 
 Text *text_new(void)
 {
@@ -348,7 +341,7 @@ void text_replace(Text *t, size_t from, size_t to, const char *s, size_t n, int 
 		from = to;
 	if (from == to && !n)
 		return;
-	long now = ms();
+	long now = now_ms();
 	Step *last = t->nundo ? &t->undo[t->nundo - 1] : NULL;
 	/* (one more character typed: the same step, until a space follows a word, or a pause) */
 	if (typing && last && last->typing && !t->broken && from == to && last->pos + last->nins == from &&

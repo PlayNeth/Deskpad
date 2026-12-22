@@ -1279,13 +1279,7 @@ int mime_add_command(const char *type, const char *command, char *id, size_t n)
 	char dirs[1][1024], dir[1100], path[1400];
 	data_dirs(dirs, 1);
 	snprintf(dir, sizeof dir, "%s/applications", dirs[0]);
-	for (char *s = dir + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			mkdir(dir, 0755);
-			*s = '/';
-		}
-	mkdir(dir, 0755);
+	config_make_dirs(dir, 0755, 0755);
 	for (int i = 1; i < 1000; i++) {   /* (a name not taken yet) */
 		snprintf(id, n, i == 1 ? "deskpad-%s.desktop" : "deskpad-%s-%d.desktop", slug, i);
 		snprintf(path, sizeof path, "%s/%s", dir, id);

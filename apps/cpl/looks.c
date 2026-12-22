@@ -13,8 +13,8 @@
  *   - Qt through qt5ct/qt6ct, when the session uses them: their qt5ct.conf, qt6ct.conf.
  * Settings in deskpad.conf that were never set fall back to what GTK's settings.ini has, then GTK's defaults. */
 #include "cpl.h"
+#include "fontpref.h"
 
-#include <fontconfig/fontconfig.h>
 #include <glob.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -357,44 +357,11 @@ static char **families;
 static int nfamilies;
 static void (*on_done)(void);
 
-static int by_family(const void *a, const void *b)
-{
-	return i18n_collate(*(char *const *)a, *(char *const *)b);
-}
-
-static void load_families(void)
-{
-	if (families)
-		return;
-	FcPattern *p = FcPatternCreate();
-	FcObjectSet *os = FcObjectSetBuild(FC_FAMILY, NULL);
-	FcFontSet *fs = FcFontList(NULL, p, os);
-	for (int i = 0; fs && i < fs->nfont; i++) {
-		FcChar8 *fam;
-		if (FcPatternGetString(fs->fonts[i], FC_FAMILY, 0, &fam) != FcResultMatch || *fam == '.')
-			continue;
-		int dup = 0;
-		for (int k = 0; k < nfamilies && !dup; k++)
-			dup = !strcmp(families[k], (const char *)fam);
-		char **nf = dup ? NULL : realloc(families, (size_t)(nfamilies + 2) * sizeof *nf);
-		if (!nf)
-			continue;
-		families = nf;
-		if ((families[nfamilies] = strdup((const char *)fam)))
-			nfamilies++;
-	}
-	if (fs)
-		FcFontSetDestroy(fs);
-	FcObjectSetDestroy(os);
-	FcPatternDestroy(p);
-	if (nfamilies > 1)   /* (no fonts listed: no array to sort) */
-		qsort(families, (size_t)nfamilies, sizeof *families, by_family);
-}
-
 /* the font families installed, sorted (Advanced Appearance's list too); how many */
 int looks_families(char ***out)
 {
-	load_families();
+	if (!families)
+		nfamilies = fontpref_families(&families);
 	*out = families;
 	return nfamilies;
 }
@@ -449,7 +416,8 @@ void looks_dialog(UiWindow *owner, void (*done)(void))
 		return;
 	}
 	on_done = done;
-	load_families();
+	if (!families)
+		nfamilies = fontpref_families(&families);
 	Look l;
 	look_read(&l);
 	int qt = looks_qt_ct(), W = 480, H = qt ? 388 : 402;

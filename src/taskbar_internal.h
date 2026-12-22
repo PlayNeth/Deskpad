@@ -63,7 +63,6 @@ void tb_task_icon(Client *c, int x, int y);
 
 /* taskbar.c */
 int tb_start_width(void);
-long tb_now_ms(void);
 int tb_is_vertical(void);
 void tb_bar_rect(int *x, int *y, int *w, int *h);
 void tb_bar_place(void);

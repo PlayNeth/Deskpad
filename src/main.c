@@ -1,9 +1,10 @@
 /* Deskpad: setup, the event loop, keys, and commands from deskpadctl. */
 #include "deskpad.h"
+#include "fontpref.h"
 #include "image.h"
 #include "mime.h"
-#include "fontpref.h"
 #include "ui.h"
+#include "util.h"
 
 
 #include <X11/Xatom.h>
@@ -482,8 +483,6 @@ static void grab_keys(void)
 
 /* the volume keys: 5% up or down, then the Volume Change sound (after it: heard at the new volume; not again for a
    key held down) */
-static long long now_ms(void);
-
 static void volume_key(int up)
 {
 	char cmd[2400], v[512], file[1024];
@@ -930,13 +929,6 @@ static void on_key(XKeyEvent *e, int press)
 /* a device plugged in: its settings put on it a moment later (once the driver has it set up; one plug
  * brings several events, and one apply does for them all) */
 static long long input_due;   /* (ms on the monotonic clock; 0: nothing pending) */
-
-static long long now_ms(void)
-{
-	struct timespec t;
-	clock_gettime(CLOCK_MONOTONIC, &t);
-	return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000;
-}
 
 static int input_tick(void)
 {

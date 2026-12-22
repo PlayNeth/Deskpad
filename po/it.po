@@ -16642,18 +16642,6 @@ msgstr "La cartella non esiste. Verificare il nome e riprovare."
 msgid "The path doesn't exist."
 msgstr "Il percorso non esiste."
 
-#: common/compfx.c:38
-msgid "Color Balance"
-msgstr "Bilanciamento colore"
-
-#: common/compfx.c:38
-msgid "Photo Filter"
-msgstr "Filtro fotografico"
-
-#: common/compfx.c:38
-msgid "Gradient Map"
-msgstr "Mappa sfumatura"
-
 #: common/evsound.c:18
 msgid "Start Deskpad"
 msgstr "Avvio di Deskpad"

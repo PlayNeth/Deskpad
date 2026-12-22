@@ -117,7 +117,6 @@ int adv_unsaved(void);   /* (a picture with changes not saved) */
 void adv_enter(UiWindow *uw, const char *path);
 int adv_open(UiWindow *uw, const char *path, int keep_classic);   /* (0 when it opened) */
 void adv_leave(void);
-Doc *adv_doc(void);
 int view_dragging(void);                 /* (a stroke, a move or a selection under way) */
 void adv_colors_changed(void);          /* (the colours picked from the picture: the sliders follow) */
 void adv_changed(void);                 /* (the document's layers or history changed: the panels, the title) */

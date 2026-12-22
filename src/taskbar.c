@@ -1,6 +1,7 @@
 /* The taskbar: Start, Quick Launch (pinned programs), a button per window, and the notification area
  * with the tray icons and the clock. */
 #include "taskbar_internal.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -49,13 +50,6 @@ int tb_start_width(void)
 			w = 54;
 	}
 	return w;
-}
-
-long tb_now_ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
 }
 
 Window taskbar_window(void)
@@ -200,7 +194,7 @@ void tb_tip_want(const void *owner, const char *text, int x)
 	tip_owner = owner;
 	snprintf(tip_text, sizeof tip_text, "%s", text);
 	tip_x = x;
-	tip_due = showing ? 0 : tb_now_ms() + TIP_DELAY;
+	tip_due = showing ? 0 : now_ms() + TIP_DELAY;
 }
 
 static void tip_show(void)
@@ -284,7 +278,7 @@ int taskbar_tick(void)
 	time_t t = time(NULL);
 	int next = (int)(60 - t % 60) * 1000 + 50;
 	if (tb_hide_due >= 0) {
-		long left = tb_hide_due - tb_now_ms();
+		long left = tb_hide_due - now_ms();
 		if (left <= 0) {
 			tb_hide_due = -1;
 			if (settings.auto_hide && !menu_is_open() && !calendar_is_open()) {
@@ -296,7 +290,7 @@ int taskbar_tick(void)
 			next = (int)left;
 	}
 	if (tip_due >= 0) {
-		long left = tip_due - tb_now_ms();
+		long left = tip_due - now_ms();
 		if (left <= 0)
 			tip_show();
 		else if (left < next)

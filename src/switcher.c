@@ -7,11 +7,11 @@
  * leaving the top, being minimized, or is the active one as the switcher opens): a few XRender scalings of what's
  * there into a small picture of its own. A window never taken shows its icon. */
 #include "deskpad.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
 
 #define ICON_SZ 32
 #define PAD 12
@@ -31,16 +31,9 @@ static int nitems, sel, cols, rows, win_w, win_h;
 static int tw, th, tile_w, tile_h, ox;   /* (the previews' box, a tile, the grid's left: logical) */
 static long uncovered_at;
 
-static long switcher_ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
-
 void switcher_uncovered(void)
 {
-	uncovered_at = switcher_ms();
+	uncovered_at = now_ms();
 }
 
 void switcher_drop_snap(Client *c)
@@ -96,7 +89,7 @@ void switcher_snap(Client *c)
 	/* (our own popups lie over the windows where we don't keep track: none of it taken then) */
 	if (!c || swin || menu_is_open() || calendar_is_open())
 		return;
-	long now = switcher_ms();
+	long now = now_ms();
 	if (now - uncovered_at < SETTLE_MS)
 		return;
 	if (c->thumb && now - c->thumb_at < SETTLE_MS && c->thumb_cw == c->w && c->thumb_ch == c->h)
@@ -145,17 +138,12 @@ static int snap_usable(Client *c)
 	if (!c->thumb)
 		return 0;
 	int dw = c->w - c->thumb_cw, dh = c->h - c->thumb_ch;
-	if (switcher_ms() - c->thumb_at > STALE_MS || (dw < 0 ? -dw : dw) * 4 > c->thumb_cw ||
+	if (now_ms() - c->thumb_at > STALE_MS || (dw < 0 ? -dw : dw) * 4 > c->thumb_cw ||
 	    (dh < 0 ? -dh : dh) * 4 > c->thumb_ch) {
 		switcher_drop_snap(c);
 		return 0;
 	}
 	return 1;
-}
-
-int switcher_is_open(void)
-{
-	return swin != None;
 }
 
 static int client_alive(const Client *c)

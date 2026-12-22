@@ -4,12 +4,12 @@
 #include "deskpad.h"
 #include "effects.h"
 #include "image.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 #define START_ITEM_H 24  /* Start menu rows */
 #define ITEM_H 20        /* submenu rows */
@@ -71,13 +71,6 @@ static const Surface *shown(const Level *l)
 void menu_set_search(int (*f)(const char *query, const MenuItem **out))
 {
 	search = f;
-}
-
-static long now_ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
 }
 
 void menu_set_context(void (*f)(const MenuItem *it, int x, int y))

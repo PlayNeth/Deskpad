@@ -19,7 +19,6 @@ typedef struct {
 
 void hist_push(Hist *h, float v);
 float hist_at(const Hist *h, int i);   /* i: 0 the oldest kept .. n - 1 the newest */
-float hist_last(const Hist *h);
 float hist_max(const Hist *h);         /* (SSE2: four at a time) */
 
 /* ---- what's sampled (stats.c) ---- */
@@ -102,7 +101,6 @@ typedef struct {
 
 extern Stats st;
 void stats_sample(void);
-double now_sec(void);
 /* /sys, or another root for trying it out on other hardware ($DESKPAD_SYSFS: a copy of one) */
 const char *sys_path(char *out, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 int read_text(const char *path, char *out, size_t n);   /* the first line, trimmed; 0 when read */
@@ -117,7 +115,6 @@ void usage_begin(void);                          /* (before the descriptors are 
 void usage_socket(pid_t pid, unsigned long ino); /* one of its descriptors is that socket */
 void usage_gpu(pid_t pid, double pct);           /* one of its DRM clients was that busy */
 void usage_end(void);
-int usage_net_known(void);                       /* (sock_diag answered) */
 void usage_get(pid_t pid, uint64_t *net, double *gpu);   /* bytes since the last sample; % (-1: not known) */
 
 /* ---- processes (procs.c) ---- */

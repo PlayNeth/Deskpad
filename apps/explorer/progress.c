@@ -2,13 +2,13 @@
  * Explorer's windows and the desktop: shown when a copy takes more than a moment. */
 #define _GNU_SOURCE
 #include "explorer.h"
+#include "util.h"
 
 #include <limits.h>
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
 
 
 static UiWindow *prog;
@@ -18,13 +18,6 @@ static long long prog_done, prog_total;
 static long prog_started;
 static char prog_title[64];
 static void (*prog_after)(int ok);
-
-static long mono_ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
 
 /* the animation: a page flying from one folder to the other, as Windows' did */
 static void draw_prog_anim(Widget *wd, Surface *s)
@@ -118,7 +111,7 @@ static void transfer_progress(void *arg, long long done, long long total, const 
 		return;
 	ui_set_text(prog_name, name);
 	ui_set_text(prog_from, prog_from_text);
-	long el = mono_ms() - prog_started;
+	long el = now_ms() - prog_started;
 	char t[96] = "";
 	if (done > 0 && total > done && el > 1500) {
 		long long left = (long long)((double)(total - done) * el / (double)done / 1000.0) + 1;
@@ -155,7 +148,7 @@ static int xfer_go(char **paths, int n, const char *dir, int move, int was_cut, 
 	prog_was_cut = was_cut;
 	prog_cancelled = 0;
 	prog_done = prog_total = 0;
-	prog_started = mono_ms();
+	prog_started = now_ms();
 	prog_after = after;
 	snprintf(prog_title, sizeof prog_title, move ? _("Moving...") : _("Copying..."));
 	const char *from = strrchr(paths[0], '/'), *to = strrchr(dir, '/');

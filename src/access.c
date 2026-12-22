@@ -6,6 +6,7 @@
  * and when the Control Panel applies. Shift pressed five times (or held for eight seconds) turns StickyKeys (or
  * SlowKeys) on or off, as Windows' shortcut did, when "use shortcut" is on. */
 #include "deskpad.h"
+#include "config.h"
 
 #include <X11/XKBlib.h>
 #include <math.h>
@@ -32,13 +33,7 @@ static void tone_file(int high, char *out, size_t n)
 	struct stat st;
 	if (stat(out, &st) == 0)
 		return;
-	for (char *c = dir + 1; *c; c++)
-		if (*c == '/') {
-			*c = 0;
-			mkdir(dir, 0755);
-			*c = '/';
-		}
-	mkdir(dir, 0755);
+	config_make_dirs(dir, 0755, 0755);
 	FILE *f = fopen(out, "wb");
 	if (!f)
 		return;

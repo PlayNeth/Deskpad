@@ -86,20 +86,6 @@ static int in_path(const char *prog)
 	return 0;
 }
 
-static int mkdirs(const char *path, mode_t mode)
-{
-	char p[PATH_MAX];
-	snprintf(p, sizeof p, "%s", path);
-	for (char *s = p + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			if (mkdir(p, 0755) != 0 && errno != EEXIST)
-				return -1;
-			*s = '/';
-		}
-	return mkdir(p, mode) != 0 && errno != EEXIST ? -1 : 0;
-}
-
 static void when_text(time_t t, char *out, size_t n)
 {
 	struct tm tm;
@@ -325,7 +311,7 @@ static int move_file(const char *from, const char *to, mode_t mode)
 static int quarantine(const Threat *t)
 {
 	struct stat st;
-	if (lstat(t->path, &st) != 0 || !S_ISREG(st.st_mode) || mkdirs(q_dir, 0700) != 0)
+	if (lstat(t->path, &st) != 0 || !S_ISREG(st.st_mode) || config_make_dirs(q_dir, 0755, 0700) != 0)
 		return -1;
 	static unsigned serial;
 	Held h = {.when = time(NULL), .mode = (unsigned)(st.st_mode & 07777)};
@@ -920,10 +906,10 @@ static void update_clicked(Widget *w)
 		snprintf(dir, sizeof dir, "%s/deskpad", cache);
 	else
 		snprintf(dir, sizeof dir, "%s/.cache/deskpad", home ? home : "/tmp");
-	mkdirs(dir, 0755);
+	config_make_dirs(dir, 0755, 0755);
 	snprintf(update_conf, sizeof update_conf, "%s/freshclam-%d.conf", dir, (int)getpid());
 	struct passwd *pw = getpwuid(getuid());
-	FILE *f = mkdirs(user_db, 0755) == 0 ? fopen(update_conf, "w") : NULL;
+	FILE *f = config_make_dirs(user_db, 0755, 0755) == 0 ? fopen(update_conf, "w") : NULL;
 	if (!f) {
 		ui_message(_("Security Center"), _("The folder for the virus definitions couldn't be made."));
 		return;

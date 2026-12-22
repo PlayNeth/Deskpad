@@ -20,6 +20,11 @@ int config_user_dir(const char *key, const char *fallback, char *out, size_t n);
 /* a program found in $PATH (or, given with a '/', that one): 1 */
 int config_in_path(const char *prog);
 
+/* a folder made, with those above it that aren't there yet (theirs: `above`): 0 when it's there afterwards */
+int config_make_dirs(const char *path, unsigned above, unsigned mode);
+/* the folders a file is to go in */
+void config_make_dirs_for(const char *file, unsigned mode);
+
 /* a whole (text) file, up to max bytes of it, with a 0 after: malloc'd; NULL when it can't be read */
 char *config_read_text(const char *path, size_t max);
 

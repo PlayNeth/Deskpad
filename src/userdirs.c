@@ -4,6 +4,7 @@
  * without it, Deskpad does the same: the names user-dirs.dirs gives, or the usual ones in the user's language
  * (those already there by their English names kept), written there for the others. */
 #include "deskpad.h"
+#include "config.h"
 
 #include <errno.h>
 #include <signal.h>
@@ -21,18 +22,10 @@ static const struct { const char *key, *name; } dirs[] = {
 };
 #define NDIRS (sizeof dirs / sizeof *dirs)
 
-static void mkdirs(const char *path)
+static void make(const char *path)
 {
-	char p[4096];
-	snprintf(p, sizeof p, "%s", path);
-	for (char *s = p + 1; *s; s++)
-		if (*s == '/') {
-			*s = 0;
-			mkdir(p, 0755);
-			*s = '/';
-		}
-	if (mkdir(p, 0755) != 0 && errno != EEXIST)
-		fprintf(stderr, "deskpad: can't make %s: %s\n", p, strerror(errno));
+	if (config_make_dirs(path, 0755, 0755) != 0)
+		fprintf(stderr, "deskpad: can't make %s: %s\n", path, strerror(errno));
 }
 
 /* xdg-user-dirs-update, waited for (it's quick): 0 when it ran */
@@ -73,7 +66,7 @@ void user_dirs_make(void)
 		char *slash = strrchr(dir, '/');
 		if (slash) {
 			*slash = 0;
-			mkdirs(dir);
+			make(dir);
 		}
 		FILE *f = fopen(file, "w");
 		if (f) {
@@ -92,6 +85,6 @@ void user_dirs_make(void)
 	for (size_t i = 0; i < NDIRS; i++) {
 		char p[4096];
 		if (config_user_dir(dirs[i].key, _(dirs[i].name), p, sizeof p))   /* (one set to the home folder: off) */
-			mkdirs(p);
+			make(p);
 	}
 }

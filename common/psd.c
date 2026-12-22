@@ -1095,15 +1095,6 @@ static void put_channel(Wb *o, const uint8_t *plane, int w, int h)
 	}
 }
 
-static inline uint32_t unpremultiply(uint32_t p)
-{
-	uint32_t a = p >> 24;
-	if (a == 255 || !a)
-		return a ? p : 0;
-	uint32_t r = ((p >> 16 & 255) * 255 + a / 2) / a, g = ((p >> 8 & 255) * 255 + a / 2) / a, b = ((p & 255) * 255 + a / 2) / a;
-	return a << 24 | (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (b > 255 ? 255 : b);
-}
-
 typedef struct {
 	int top, left, bottom, right;          /* (where it has pixels) */
 	int mtop, mleft, mbottom, mright;      /* (where its mask isn't its default) */
@@ -1139,7 +1130,7 @@ static int encode_layer(CompImage *ci, CompLayer *l, SLayer *s)
 		return -1;
 	for (int y = 0; y < h; y++)
 		for (int x = 0; x < w; x++) {
-			uint32_t p = unpremultiply(comp_get(ci, l, x0 + x, y0 + y));
+			uint32_t p = comp_unpremul(comp_get(ci, l, x0 + x, y0 + y));
 			size_t k = (size_t)y * (size_t)w + (size_t)x;
 			pl[k] = (uint8_t)(p >> 24), pl[np + k] = (uint8_t)(p >> 16), pl[2 * np + k] = (uint8_t)(p >> 8);
 			pl[3 * np + k] = (uint8_t)p;
