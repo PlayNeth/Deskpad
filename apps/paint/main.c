@@ -1082,8 +1082,8 @@ static void draw_prev(Widget *w, Surface *s)
 static int spec_event(Widget *w, XEvent *e)
 {
 	int x = e->type == MotionNotify ? e->xmotion.x : e->xbutton.x, y = e->type == MotionNotify ? e->xmotion.y : e->xbutton.y;
-	if (e->type == ButtonRelease)
-		return 1;
+	if (e->type == MotionNotify ? !(e->xmotion.state & Button1Mask) : e->type != ButtonPress || e->xbutton.button != Button1)
+		return 1;   /* (the pointer only passing over it picks nothing) */
 	if (w == ec_spec) {
 		ec_h = (double)(x - w->x) / (w->w - 2), ec_s = 1 - (double)(y - w->y) / (w->h - 2);
 		ec_h = ec_h < 0 ? 0 : ec_h > 1 ? 1 : ec_h;
@@ -1139,7 +1139,7 @@ static void edit_colors(uint32_t start)
 {
 	if (ec_win)
 		ui_close(ec_win);
-	ec_win = ui_window(_("Edit Colors"), 330, 250, 1);
+	ec_win = ui_window(_("Edit Colors"), 353, 250, 1);
 	if (!ec_win)
 		return;
 	ec_win->on_destroy = ec_gone;
@@ -1155,14 +1155,14 @@ static void edit_colors(uint32_t start)
 	const char *n[3] = {_("Red:"), _("Green:"), _("Blue:")};
 	Widget **f[3] = {&ec_r, &ec_g, &ec_b};
 	for (int i = 0; i < 3; i++) {
-		ui_add(ec_win, UI_LABEL, 84 + i * 82, 196, 40, 16, n[i]);
+		ui_add(ec_win, UI_LABEL, 84 + i * 82, 196, 80, 16, n[i]);
 		*f[i] = ui_add(ec_win, UI_EDIT, 84 + i * 82, 214, 40, 21, "");
 		(*f[i])->on_change = ec_typed;
 	}
-	Widget *ok = ui_add(ec_win, UI_BUTTON, 330 - 10 - 52, 12, 52, 23, _("OK"));
+	Widget *ok = ui_add(ec_win, UI_BUTTON, 353 - 10 - 75, 12, 75, 23, _("OK"));
 	ok->is_default = 1;
 	ok->on_change = ec_ok;
-	Widget *c = ui_add(ec_win, UI_BUTTON, 330 - 10 - 52, 40, 52, 23, _("Cancel"));
+	Widget *c = ui_add(ec_win, UI_BUTTON, 353 - 10 - 75, 40, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
 	c->on_change = ec_cancel;
 	ec_fields();

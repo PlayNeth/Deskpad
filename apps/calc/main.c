@@ -181,6 +181,8 @@ static int button_event(Widget *w, XEvent *e)
 	if (e->type == ButtonPress && e->xbutton.button == Button1)
 		w->value = 1;
 	else if (e->type == MotionNotify) {
+		if (!(e->xmotion.state & Button1Mask))   /* (only passing over it: held, it goes in and out with the pointer) */
+			return 1;
 		int v = e->xmotion.x >= w->x && e->xmotion.y >= w->y && e->xmotion.x < w->x + w->w && e->xmotion.y < w->y + w->h;
 		if (v == w->value)
 			return 1;

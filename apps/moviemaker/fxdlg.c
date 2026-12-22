@@ -126,8 +126,8 @@ static int pv_event(Widget *w, XEvent *e)
 {
 	if (kind != 0 || (e->type != ButtonPress && e->type != MotionNotify))
 		return 0;
-	if (e->type == ButtonPress && e->xbutton.button != Button1)
-		return 0;
+	if (e->type == ButtonPress ? e->xbutton.button != Button1 : !(e->xmotion.state & Button1Mask))
+		return 0;   /* (the pointer only passing over it moves nothing) */
 	const MmFrame *f = frame_for(editing);
 	if (!f)
 		return 1;
