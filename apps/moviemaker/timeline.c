@@ -1210,7 +1210,7 @@ static void press_ruler(XEvent *e)
 	if (e->xbutton.button != Button1)
 		return;
 	if (y < tl->y + 8) {
-		drag = D_LOOP, drag_t0 = snap(frame_snap(x_to_t(x)), NULL);
+		drag = D_LOOP, drag_moved = 0, drag_t0 = snap(frame_snap(x_to_t(x)), NULL);
 		drag_loop_a = drag_t0;
 		return;
 	}
@@ -1358,6 +1358,8 @@ static void press(XEvent *e)
 	int lx = lane_x(), ly = lane_y();
 	if (e->xbutton.button == Button4 || e->xbutton.button == Button5)
 		press_wheel(e);
+	else if ((drag || bar_held) && e->xbutton.button != Button1)   /* (another button during a drag: not heard) */
+		return;
 	else if (press_bar(e))
 		return;
 	else if (y >= tl->y && y < ly && x >= lx)
@@ -1385,6 +1387,7 @@ static void motion_loop(int x)
 	double t = snap(frame_snap(x_to_t(x)), NULL);
 	P.loop_a = t < drag_loop_a ? t : drag_loop_a;
 	P.loop_b = t < drag_loop_a ? drag_loop_a : t;
+	drag_moved = 1;
 	ui_damage(tl);
 }
 
@@ -1551,7 +1554,7 @@ static void release(void)
 		bar_held = 0;
 		return;
 	}
-	if (drag == D_LOOP && P.loop_b - P.loop_a < 1 / project_fps())   /* (a click: no region) */
+	if (drag == D_LOOP && (!drag_moved || P.loop_b - P.loop_a < 1 / project_fps()))   /* (a click: no region) */
 		P.loop_a = P.loop_b = 0;
 	drag = D_NONE;
 	free(orig);
