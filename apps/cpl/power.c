@@ -87,12 +87,13 @@ static void fill_combo(Widget *c, Action *a, int *np, const char *current)
 	for (int i = 0; i < n; i++)
 		found |= !strcmp(a[i].action, current);
 	if (!found && n < 8) {
-		static char labels[3][64];
+		static char labels[3][64], own[3][32];   /* (three boxes, filled together) */
 		static int next;
-		char *l = labels[next];
+		char *l = labels[next], *o = own[next];
 		next = (next + 1) % 3;
 		snprintf(l, sizeof labels[0], _("As it is now (%s)"), current);
-		a[n++] = (Action){current, l};
+		snprintf(o, sizeof own[0], "%s", current);   /* (its own copy: current's buffer changes with what's applied) */
+		a[n++] = (Action){o, l};
 		*np = n;
 	}
 	const char *names[8] = {0};
