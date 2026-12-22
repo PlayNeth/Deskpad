@@ -18,35 +18,51 @@ void ui_edit_select(Widget *wd, int from, int to)
 	wd->caret = to;
 }
 
-/* the caret blinks (Control Panel > Keyboard: [keyboard] cursor_blink, a whole blink in ms; 0: steady), while
- * a text box has the focus; it shows at once after each key */
-int ui_caret_on = 1;
-static int blink_ms, blinking;
+/* the caret blinks (Control Panel > Keyboard: [keyboard] cursor_blink, a whole blink in ms; 0: steady) in the text
+ * box, or the widget with a caret of its own, that has the focus in the window with the keyboard: none in the others,
+ * and nothing wakes for them. It shows at once after each key */
+static int caret_on = 1, blink_ms, blinking;
+
+static int takes_caret(const UiWindow *w)
+{
+	const Widget *f = w->focus;
+	return f && (f->type == UI_EDIT || f->has_caret) && !f->disabled && ui_visible(f);
+}
+
+int ui_caret_shown(const Widget *wd) { return caret_on && wd->win->focused && wd->win->focus == wd; }
 
 static void caret_tick(void *arg)
 {
 	(void)arg;
 	blinking = 0;
-	int any = 0;
+	caret_on = !caret_on;
 	for (UiWindow *w = ui_windows; w; w = w->next)
-		if (w->focus && w->focus->type == UI_EDIT && !w->focus->disabled && ui_visible(w->focus))
-			any = 1;
-	if (!any) {
-		ui_caret_on = 1;
-		return;
-	}
-	ui_caret_on = !ui_caret_on;
-	for (UiWindow *w = ui_windows; w; w = w->next)
-		if (w->focus && w->focus->type == UI_EDIT && !w->focus->disabled && ui_visible(w->focus))
+		if (w->focused && takes_caret(w)) {
 			ui_damage(w->focus);
-	blinking = 1;
-	ui_timer(blink_ms / 2, caret_tick, NULL);
+			blinking = 1;
+		}
+	if (blinking)
+		ui_timer(blink_ms / 2, caret_tick, NULL);
+	else
+		caret_on = 1;
+}
+
+void ui_caret_focus(UiWindow *uw, int in)
+{
+	if (uw->focused == in)
+		return;
+	uw->focused = in;
+	if (!takes_caret(uw))
+		return;
+	if (in)
+		ui_caret_restart();
+	ui_damage(uw->focus);
 }
 
 void ui_caret_restart(void)   /* (a key, or the focus moved: shown, and blinking from now) */
 {
 	blink_ms = input_cursor_blink();
-	ui_caret_on = 1;
+	caret_on = 1;
 	if (blinking)
 		ui_timer_cancel(caret_tick, NULL);
 	blinking = 0;
@@ -228,7 +244,7 @@ static void draw_edit_wrapped(UiWindow *uw, Widget *wd, Surface *s)
 			fill(pm, rx, y, rw, lh, C_SELECT);
 			font_draw(ui_plain, s, rx, y + font_ascent(ui_plain), C_SELTEXT, wd->text + ra, rb - ra);
 		}
-		if (l == cl && focused && !sel && ui_caret_on) {
+		if (l == cl && !sel && ui_caret_shown(wd)) {
 			int cx = x + font_width(ui_plain, wd->text + a, wd->caret - a);
 			if (flip)
 				cx = x + lw - (cx - x);
@@ -301,7 +317,7 @@ void ui_draw_edit(UiWindow *uw, Widget *wd, Surface *s)
 		}
 		fill(field.pm, tx + va, 1, vb - va, fh - 2, C_SELECT);
 		font_draw(ui_plain, &field, tx + va, base, C_SELTEXT, shown + ca, cb - ca);
-	} else if (focused && ui_caret_on)
+	} else if (ui_caret_shown(wd))
 		fill(field.pm, tx + vc, 1, 1, fh - 2, C_TEXT);
 	draw_scratch_end();   /* (the copy into the window's buffer is clipped again) */
 	if (s->mirror)

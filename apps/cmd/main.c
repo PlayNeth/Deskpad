@@ -17,6 +17,7 @@
 #include "i18n.h"
 #include "term.h"
 #include "ui.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -35,7 +36,6 @@
 #include <strings.h>
 #include <sys/ioctl.h>
 #include <sys/wait.h>
-#include <time.h>
 #include <unistd.h>
 
 enum { PAD = 2 };
@@ -50,7 +50,7 @@ static pid_t child;
 static UiBar bar;                  /* (its `first`: how far down what's kept the window begins) */
 static int follow = 1;             /* the window stays at the bottom as lines come */
 static int bar_held;               /* (the scroll bar has the mouse: where it's put is where it stays) */
-static int blink_on = 1, redraw_due, focused = 1;
+static int redraw_due;
 static char base_title[128];
 
 /* what's selected: from where the button went down to where it is, as line numbers (term.h) and columns */
@@ -252,18 +252,11 @@ static void show_bottom(void)
 
 static long long shown_at;   /* when the terminal was last drawn for what a program wrote (ms) */
 
-static long long ms_now(void)
-{
-	struct timespec t;
-	clock_gettime(CLOCK_MONOTONIC, &t);
-	return t.tv_sec * 1000LL + t.tv_nsec / 1000000;
-}
-
 static void redraw_now(void *arg)
 {
 	(void)arg;
 	redraw_due = 0;
-	shown_at = ms_now();
+	shown_at = now_ms();
 	ui_damage(view);
 }
 
@@ -271,7 +264,7 @@ static void redraw_now(void *arg)
  * it's seen); in a burst of output, once every 12 ms, not for each piece. */
 static void redraw_soon(void)
 {
-	long long since = ms_now() - shown_at;
+	long long since = now_ms() - shown_at;
 	if (redraw_due)
 		return;
 	if (since >= 12)
@@ -544,11 +537,11 @@ static void draw(Widget *w, Surface *s)
 	int cx, cy, visible;
 	term_cursor(term, &cx, &cy, &visible);
 	long cl = term_top(term) + cy;
-	if (visible && cl >= first && cl < first + rows && (blink_on || !focused)) {
+	if (visible && cl >= first && cl < first + rows && (!win->focused || ui_caret_shown(view))) {
 		int hgt = cfg.cursor == 2 ? ch : cfg.cursor == 1 ? ch / 2 : ch / 5 < 2 ? 2 : ch / 5;
 		int x = w->x + PAD + cx * cw, y = w->y + PAD + (int)(cl - first) * ch + ch - hgt;
 		RGB fg = base16[cfg.text & 15];
-		if (focused)
+		if (win->focused)
 			fill(s->pm, x, y, cw, hgt, fg);
 		else {
 			line(s->pm, x, y, x + cw - 1, y, fg), line(s->pm, x, y + hgt - 1, x + cw - 1, y + hgt - 1, fg);
@@ -557,18 +550,6 @@ static void draw(Widget *w, Surface *s)
 	}
 	draw_unclip(s);
 	ui_scrollbar(s->pm, w->x + w->w - UI_SCROLL_W, w->y, w->h, bar.first, rows, total);
-}
-
-static void blink(void *arg)
-{
-	(void)arg;
-	blink_on = !blink_on;
-	Window f;
-	int revert;
-	XGetInputFocus(ui_display(), &f, &revert);
-	focused = f == win->xwin;
-	ui_damage(view);
-	ui_timer(530, blink, NULL);
 }
 
 /* ----- selecting, copying, pasting ----- */
@@ -873,7 +854,7 @@ static int on_text(Widget *w, KeySym sym, const char *chars, int n, unsigned sta
 		return 1;
 	}
 	show_bottom();
-	blink_on = 1;
+	ui_caret_restart();
 	if (sel.on && !sel.dragging)
 		sel.on = 0;
 	redraw_soon();
@@ -1147,6 +1128,7 @@ int main(int argc, char **argv)
 	view->draw = draw;
 	view->event = event;
 	view->on_text = on_text;
+	view->has_caret = 1;
 	view->keep_ltr = 1;   /* (a terminal's columns, left to right, in a window laid out right to left) */
 	bar.owner = view;
 	win->focus = view;
@@ -1158,7 +1140,6 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	ui_show(win);
-	ui_timer(530, blink, NULL);
 	ui_run();
 	clip_keep();
 	if (master >= 0)

@@ -15,7 +15,6 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include <ctype.h>
 #include <stdio.h>
 #include <wctype.h>
@@ -46,7 +45,6 @@ struct View {
 	Time last_click;
 	int last_cx, last_cy;
 	size_t word_a, word_b;     /* (a double-click's word: dragging selects whole words from it) */
-	int caret_on;
 	void (*on_change)(View *v);
 	void (*on_zoom)(View *v, int steps);
 	void (*on_menu)(View *v, int x_root, int y_root);
@@ -731,7 +729,7 @@ static void draw(Widget *w, Surface *s)
 				v->max_w = lw;
 		}
 	}
-	if (focused && v->caret_on && s0 == s1) {
+	if (ui_caret_shown(w) && s0 == s1) {
 		int cx, crow = pos_row(v, d->caret, &cx);
 		if (crow >= d->top && crow < d->top + vis)
 			fill(pm, ix + LEFT(v) - d->hscroll + cx, iy + (crow - d->top) * v->lh, 1, v->lh, tc[TC_TEXT]);
@@ -769,34 +767,13 @@ static void draw(Widget *w, Surface *s)
 		fill(pm, w->x + w->w - 2 - SB, w->y + w->h - 2 - SB, SB, SB, C_FACE);
 }
 
-/* ---------- the caret blinking ---------- */
-
-static void blink(void *arg)
-{
-	View *v = arg;
-	if (v->w->win->focus != v->w) {
-		v->caret_on = 0;
-		return;
-	}
-	v->caret_on = !v->caret_on;
-	ui_damage(v->w);
-	ui_timer(530, blink, v);
-}
-
-static void caret_restart(View *v)
-{
-	v->caret_on = 1;
-	ui_timer_cancel(blink, v);
-	ui_timer(530, blink, v);
-}
-
 static void changed(View *v, int moved_only)
 {
 	if (moved_only)
 		text_break_typing(v->doc->text);
 	v->doc->goal_x = -1;
 	show_caret(v);
-	caret_restart(v);
+	ui_caret_restart();
 	ui_damage(v->w);
 	if (v->on_change)
 		v->on_change(v);
@@ -1389,6 +1366,7 @@ View *view_new(UiWindow *uw)
 	v->w->draw = draw_synced;
 	v->w->event = event;
 	v->w->on_text = on_text;
+	v->w->has_caret = 1;
 	v->w->keep_ltr = 1;   /* (the page reads left to right, as it was typed, in a window laid out right to left) */
 	v->lh = 14;
 	return v;
@@ -1406,7 +1384,6 @@ void view_free(View *v)
 {
 	if (!v)
 		return;
-	ui_timer_cancel(blink, v);
 	ui_timer_cancel(autoscroll, v);
 	if (pasting == v)
 		pasting = NULL;

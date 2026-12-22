@@ -33,7 +33,7 @@ static void focus_to(UiWindow *uw, Widget *wd)
 {
 	Widget *old = uw->focus;
 	uw->focus = wd;
-	if (wd && wd->type == UI_EDIT)
+	if (wd && (wd->type == UI_EDIT || wd->has_caret))
 		ui_caret_restart();
 	if (old && old != wd && old->type == UI_EDIT)
 		old->sel_on = 0;   /* (a part selected goes with the focus: the text may be changed meanwhile) */
@@ -249,8 +249,8 @@ static void radio_key(UiWindow *uw, Widget *wd, KeySym sym)
 		return;
 	int d = sym == XK_Up || sym == XK_Left ? -1 : 1;
 	Widget *to = grp[(at + d + gn) % gn];
-	radio_set(to);
 	uw->focus = to;
+	radio_set(to);   /* (last: its on_change may close the window) */
 }
 
 static void tabs_key(Widget *wd, KeySym sym)
@@ -414,9 +414,11 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 	KeySym sym = NoSymbol;
 	int n = key_lookup(uw, e, chars, sizeof chars, &sym);
 	int ctrl = e->state & ControlMask, shift = e->state & ShiftMask;
-	Widget *wd = uw->focus;
 	if (uw->on_key && sym != NoSymbol && uw->on_key(uw, sym, e->state))
 		return;   /* (the window's own shortcuts: one that takes Alt itself (a hotkey being set) shows no access keys) */
+	if (!ui_window_alive(uw))
+		return;
+	Widget *wd = uw->focus;   /* (asked for only now: the shortcut may have moved it) */
 	if (sym == XK_Alt_L || sym == XK_Alt_R || sym == XK_Meta_L || sym == XK_Meta_R)
 		uw->cues = 1;   /* (the access keys' lines shown until it's let go, or a click) */
 	if (uw->buf.mirror && wd && !wd->keep_ltr && wd->type != UI_EDIT)   /* (mirrored: Left goes the way it points, toward the start) */
@@ -549,7 +551,7 @@ void ui_button_press(UiWindow *uw, XButtonEvent *e)
 		return;
 	}
 	if ((e->button == Button2 || e->button == Button3) && wd->type == UI_CUSTOM && wd->event) {
-		if (e->button == Button3 && wd->right_drag) {   /* (it hears this button's motion and release too) */
+		if (e->button == Button3 ? wd->right_drag : wd->mid_drag) {   /* (it hears this button's motion and release too) */
 			set_focus(uw, wd);
 			uw->pressed = wd;
 			uw->pressed_inside = 1;
@@ -693,7 +695,8 @@ void ui_pointer_motion(UiWindow *uw, XMotionEvent *e)
 void ui_button_release(UiWindow *uw, XButtonEvent *e)
 {
 	Widget *wd = uw->pressed;
-	if (wd && e->button == Button3 && wd->type == UI_CUSTOM && wd->right_drag && wd->event) {
+	if (wd && wd->type == UI_CUSTOM && wd->event &&
+	    ((e->button == Button3 && wd->right_drag) || (e->button == Button2 && wd->mid_drag))) {
 		uw->pressed = NULL;
 		custom_event(wd, (XEvent *)e);
 		return;

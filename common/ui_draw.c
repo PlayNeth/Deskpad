@@ -262,8 +262,10 @@ static int wrap_text(BFont *f, const char *p, int w, unsigned short *lens, int m
 int ui_check_lines(Widget *wd)
 {
 	int lh = font_height(ui_plain) + 1, tw = wd->w - (wd->type == UI_CHECK ? CHECK : RADIO) - 6;
-	if (wd->h < 2 * lh - 1 || font_width(ui_plain, wd->text, -1) <= tw)
+	if (wd->h < 2 * lh - 1 || font_width(ui_plain, wd->text, -1) <= tw) {
+		wd->wrap_ok = 0;
 		return wd->wrap_n = 1;
+	}
 	if (!wd->wrap_ok || wd->wrap_w != wd->w) {
 		wd->wrap_w = (short)wd->w;
 		wd->wrap_n = wrap_text(ui_plain, wd->text, tw, wd->wrap_len, 48);
@@ -653,7 +655,7 @@ static unsigned widget_sig(UiWindow *uw, Widget *wd, int keys_too)
 	MIX(wd->min), MIX(wd->max), MIX(wd->caret), MIX(wd->all_selected), MIX(wd->hscroll);
 	MIX(wd->sel_on), MIX(wd->sel_at);
 	if (wd->type == UI_EDIT && uw->focus == wd)
-		MIX(ui_caret_on);
+		MIX(ui_caret_shown(wd));
 	if (wd->type == UI_MENUBAR)
 		MIX(wd->anchor);
 	if (keys_too) {   /* (its access keys, and whether their lines show) */

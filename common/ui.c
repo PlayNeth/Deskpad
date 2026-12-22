@@ -1,9 +1,10 @@
 /* The toolkit's core: the display and the fonts, timers, windows and the widgets put in them, descriptors watched,
  * and the loop that hands every event out (ui.h says what each call is for). */
 #include "ui_internal.h"
-#include "fontpref.h"
 #include "clip.h"
+#include "fontpref.h"
 #include "i18n.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
@@ -11,7 +12,6 @@
 #include <poll.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <time.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -39,13 +39,6 @@ const char *ui_class(void)
 /* timers: one-shot, by due time */
 static struct { long at; void (*fn)(void *); void *arg; } timers[32];
 static int ntimers;
-
-static long now_ms(void)
-{
-	struct timespec ts;
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
-}
 
 void ui_timer(int ms, void (*fn)(void *arg), void *arg)
 {
@@ -85,7 +78,6 @@ void ui_screen_size(int *w, int *h)
 	*h = (int)(((long)rh * 100 + draw_pct - 1) / draw_pct);
 }
 BFont *ui_font(int b) { return b ? ui_bold : ui_plain; }
-BFont *ui_menu_font(int b) { return b ? ui_menu_bold : ui_menu_plain; }
 BFont *ui_icon_font(void) { return ui_icon_plain; }
 
 int ui_text_w(const char *text, int b)
@@ -833,9 +825,13 @@ void ui_run(void)
 			if (uw->key_ic)
 				XSetICFocus(uw->key_ic);
 			ui_last_focused = uw;
+			ui_caret_focus(uw, 1);
 			ui_keys_focused(uw);
 			break;
 		case FocusOut:
+			/* (not for a grab, a menu's say, which gives it back; nor for a window inside this one) */
+			if (e.xfocus.mode != NotifyGrab && e.xfocus.detail != NotifyInferior)
+				ui_caret_focus(uw, 0);
 			if (uw->key_ic)
 				XUnsetICFocus(uw->key_ic);
 			if (!ui_pmenu.m[0].win)   /* (Alt+Tab: Alt's release goes elsewhere; not a menu of ours taking the keys) */

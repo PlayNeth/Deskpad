@@ -77,7 +77,6 @@ void ui_present(UiWindow *uw, int x, int y, int w, int h);   /* (buf's part to t
 int *ui_event_x(XEvent *e);   /* (a pointer event's x, window-relative: NULL for other events) */
 void ui_event_logical(XEvent *e);   /* (the screen's pixels to the program's; a mirrored window's x flipped) */
 extern struct UiPmenu ui_pmenu;
-extern int ui_caret_on;
 extern unsigned ui_last_context_mods;
 
 /* ui_draw.c */
@@ -115,7 +114,7 @@ int ui_type_ahead(Widget *wd, const char *chars, int n, Time t, int from);
 void ui_drop_event(XEvent *e);
 
 /* ui_edit.c */
-void ui_caret_restart(void);
+void ui_caret_focus(UiWindow *uw, int in);   /* (the keyboard came to a window, or left it) */
 void ui_draw_edit(UiWindow *uw, Widget *wd, Surface *s);
 void ui_utf8_put(char *out, int *n, unsigned cp);
 void ui_edit_unselect(Widget *wd);

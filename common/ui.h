@@ -121,7 +121,9 @@ struct Widget {
 	/* UI_CUSTOM: typed in when it has the focus (it takes the focus then): each key, with the text it makes (UTF-8,
 	   n bytes; dead keys composed); 1 when used */
 	int (*on_text)(Widget *w, KeySym sym, const char *chars, int n, unsigned state);
-	int right_drag;            /* UI_CUSTOM: the right button's motion and release heard too (Paint's) */
+	int right_drag, mid_drag;  /* UI_CUSTOM: the right or the middle button's motion and release heard too (Paint's) */
+	int has_caret;             /* UI_CUSTOM: drawn with a caret where it's typed in (ui_caret_shown): redrawn as it
+	                              blinks, and as the window gains and loses the keyboard */
 	int keep_ltr;              /* (a document, a canvas, a timeline, a picture: its content left to right in a
 	                              window laid out right to left, though the window's other parts are mirrored) */
 	void *data;
@@ -148,6 +150,7 @@ struct UiWindow {
 	int dialog;   /* (made as a dialog: Escape with no Cancel button closes it; a program's own window it doesn't) */
 	Widget *first, *last;
 	Widget *focus, *pressed;
+	int focused;                      /* (the keyboard's this window's now) */
 	int pressed_inside, dragging;
 	Time last_click;
 	int last_item;
@@ -178,8 +181,11 @@ Display *ui_display(void);
    changes it, menus and popups would stop at the old edge) */
 void ui_screen_size(int *w, int *h);
 BFont *ui_font(int bold);
-BFont *ui_menu_font(int bold);   /* (menus' and menu bars' font: Appearance > Advanced's Menu) */
 BFont *ui_icon_font(void);       /* (the names under icons: Appearance > Advanced's Icon) */
+/* whether a widget's caret is to be drawn now: it has the focus, its window the keyboard, and it isn't in the dark half
+   of its blink. Restarted (shown, and blinking from now) at each key and wherever it moves */
+int ui_caret_shown(const Widget *wd);
+void ui_caret_restart(void);
 /* how wide text is in the toolkit's font (bold: its bold one): for sizing labels, buttons and boxes to their words
    (a button: + 16 for its edges; a check box or radio button: + 19 for its box) */
 int ui_text_w(const char *text, int bold);
@@ -266,7 +272,6 @@ UiSheet *ui_sheet(const char *title, const char *const *tabs, int ntabs, int w, 
                   void (*on_apply)(UiWindow *uw));
 void ui_sheet_page_rect(const UiSheet *s, int *x, int *y, int *w, int *h);
 void ui_sheet_changed(UiSheet *s);
-UiSheet *ui_sheet_of(UiWindow *uw);
 
 /* a modal-looking message box (OK only); returns at once, the box closes itself */
 void ui_message(const char *title, const char *text);

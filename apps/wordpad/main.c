@@ -38,7 +38,7 @@ static int caret, anchor;            /* the selection runs between them */
 static int cur_style;                /* what's typed next is in */
 static int goal_x = -1;              /* (the column Up and Down keep to) */
 static int typing_at = -1;           /* (where the last typed character went: the next joins its undo) */
-static int blink = 1, dragging;
+static int dragging;
 static UiBar bar;
 
 /* a line of the layout: its characters (the new line that ends a paragraph isn't among them), where it is */
@@ -439,7 +439,7 @@ static void draw(Widget *w, Surface *s)
 					           proof_colour(bad[i].kind, C_WINDOW.g < 128));
 		}
 	}
-	if (blink && a == b && win->focus == view) {
+	if (a == b && ui_caret_shown(view)) {
 		const Line *l = &lines[line_of(caret)];
 		int x = x_of(l, caret);
 		fill(s->pm, ox + x, oy + l->y, 1, l->h - 1, C_TEXT);
@@ -505,7 +505,7 @@ static void moved(int keep_goal)
 	if (!keep_goal)
 		goal_x = -1;
 	typing_at = -1;
-	blink = 1;
+	ui_caret_restart();
 	show_caret();
 	sync_bar();
 }
@@ -513,7 +513,7 @@ static void moved(int keep_goal)
 static void changed(void)
 {
 	lay_out_changed(view_w());
-	blink = 1;
+	ui_caret_restart();
 	show_caret();
 	sync_bar();
 }
@@ -859,15 +859,6 @@ static int event(Widget *w, XEvent *e)
 		dragging = 0;
 	}
 	return e->type == ButtonRelease;
-}
-
-static void blink_tick(void *arg)
-{
-	(void)arg;
-	blink = !blink;
-	if (caret == anchor)
-		ui_damage(view);
-	ui_timer(530, blink_tick, NULL);
 }
 
 /* ----- the strip of buttons: B I U, left centre right, bullets ----- */
@@ -1416,6 +1407,7 @@ int main(int argc, char **argv)
 	view->draw = draw;
 	view->event = event;
 	view->on_text = on_text;
+	view->has_caret = 1;
 	view->keep_ltr = 1;   /* (the page and its ruler as they print, in a window laid out right to left) */
 	bar.owner = view;
 	status = ui_add(win, UI_LABEL, 0, 0, 10, 10, "");
@@ -1429,7 +1421,6 @@ int main(int argc, char **argv)
 	win->focus = view;
 	ui_show(win);
 	proof_load();
-	ui_timer(530, blink_tick, NULL);
 	ui_run();
 	return 0;
 }

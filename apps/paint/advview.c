@@ -790,11 +790,11 @@ static void motion_bar(Widget *w, XEvent *e)
 static void lasso_add(double ix, double iy)
 {
 	if (nlasso == classo) {
-		classo = classo ? classo * 2 : 256;
-		int *nl = realloc(lasso, sizeof *nl * 2 * (size_t)classo);
+		int more = classo ? classo * 2 : 256;
+		int *nl = realloc(lasso, sizeof *nl * 2 * (size_t)more);
 		if (!nl)
 			return;
-		lasso = nl;
+		lasso = nl, classo = more;
 	}
 	lasso[2 * nlasso] = (int)lround(ix), lasso[2 * nlasso + 1] = (int)lround(iy);
 	nlasso++;
@@ -1026,6 +1026,7 @@ void view_layout(int x, int y, int w, int h)
 Widget *view_new(UiWindow *uw)
 {
 	cw = ui_add(uw, UI_CUSTOM, 0, 0, 10, 10, "");
+	cw->mid_drag = 1;   /* (panning) */
 	cw->draw = draw;
 	cw->event = event;
 	cw->keep_ltr = 1;   /* (the picture as it is, in a window laid out right to left) */
