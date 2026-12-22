@@ -169,7 +169,7 @@ void start_drag(Widget *wd, int x_root, int y_root)
 			                     ? list->item_icons[primary]
 			                     : ents[primary].icon;
 			snprintf(dghost.icon, sizeof dghost.icon, "%s", ic ? ic : "");
-			dghost.nlines = xsel_wrap_label(ui_font(0), ents[primary].name, DRAG_LABEL_W, dghost.lines);
+			dghost.nlines = xsel_wrap_label(ui_font(0), ents[primary].name, DRAG_LABEL_W, dghost.lines, 2);
 			dghost.count = n;
 			dghost.kind = ents[primary].kind;
 			dghost.on = 1;

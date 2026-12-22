@@ -285,14 +285,7 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 		int maxw = CW - 6;
 		snprintf(l1, sizeof l1, "%s", nm);
 		if (font_width(ui_icon_plain, nm, -1) > maxw) {
-			int cut = 0, last_sp = -1;
-			while (nm[cut] && font_width(ui_icon_plain, nm, cut + 1) <= maxw) {
-				if (nm[cut] == ' ' || font_break_before(nm, cut))   /* (or between Chinese/Japanese characters) */
-					last_sp = cut;
-				cut++;
-			}
-			if (last_sp > 0 && nm[cut])
-				cut = last_sp;
+			int cut = font_line(ui_icon_plain, nm, -1, maxw);
 			snprintf(l1, sizeof l1, "%.*s", cut, nm);
 			snprintf(l2, sizeof l2, "%s", nm[cut] == ' ' ? nm + cut + 1 : nm + cut);
 		}

@@ -799,6 +799,23 @@ int font_break_before(const char *s, int i)
 	return font_break_between(a, b);
 }
 
+int font_line(BFont *f, const char *s, int len, int maxw)
+{
+	int fit = 0, brk = 0;
+	len = len < 0 ? (int)strlen(s) : len;
+	while (fit < len && s[fit] != '\n') {
+		int next = fit + 1;   /* (whole characters only) */
+		while (next < len && (s[next] & 0xc0) == 0x80)
+			next++;
+		if (font_width(f, s, next) > maxw)
+			return brk ? brk : fit ? fit : next;
+		if (s[fit] == ' ' || font_break_before(s, fit))
+			brk = fit;
+		fit = next;
+	}
+	return fit;
+}
+
 int font_break_between(unsigned a, unsigned b)
 {
 	return a != ' ' && b != ' ' && (is_cjk(a) || is_cjk(b)) && !no_start(b) && !no_end(a);

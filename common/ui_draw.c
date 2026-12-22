@@ -234,16 +234,7 @@ static int wrap_text(BFont *f, const char *p, int w, unsigned short *lens, int m
 {
 	int n = 0;
 	while (*p && n < max) {
-		int take = 0, last_sp = -1;
-		while (p[take] && p[take] != '\n' && font_width(f, p, take + 1) <= w) {
-			if (p[take] == ' ' || font_break_before(p, take))   /* (a space, or between Chinese/Japanese characters) */
-				last_sp = take;
-			take++;
-		}
-		if (p[take] && p[take] != '\n' && last_sp > 0)
-			take = last_sp;
-		else if (!take && p[take] && p[take] != '\n')
-			take = 1;   /* (a word wider than the label: cut it rather than stall) */
+		int take = font_line(f, p, -1, w);
 		if (take > 0xfff)
 			take = 0xfff;
 		int skip = 0;

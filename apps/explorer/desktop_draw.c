@@ -9,47 +9,6 @@
 
 /* ---------- drawing ---------- */
 
-/* a label's lines: up to `max`, the last cut with "..." when there's more */
-static int wrap(BFont *f, const char *s, int maxw, char lines[][256], int max)
-{
-	int n = 0;
-	const char *p = s;
-	while (*p && n < max) {
-		/* the most that fits: up to the last space that fits, else as many characters as fit */
-		int len = (int)strlen(p), fit = 0, last_space = -1;
-		for (int k = 1; k <= len; k++) {
-			if ((p[k - 1] & 0xc0) == 0x80 && k < len)   /* (not inside a character) */
-				continue;
-			if (font_width(f, p, k) > maxw)
-				break;
-			fit = k;
-			if (p[k - 1] == ' ' || font_break_before(p, k))   /* (or between Chinese/Japanese characters) */
-				last_space = k;
-		}
-		if (!fit)
-			fit = 1;
-		int take = fit < len && last_space > 0 ? last_space : fit;
-		if (n == max - 1 && take < len) {   /* (the last line: cut, with "...") */
-			int k = fit;
-			while (k > 0 && font_width(f, p, k) + font_width(f, "...", 3) > maxw)
-				k--;
-			while (k > 0 && (p[k] & 0xc0) == 0x80)
-				k--;
-			snprintf(lines[n++], 256, "%.*s...", k, p);
-			return n;
-		}
-		snprintf(lines[n], 256, "%.*s", take, p);
-		size_t l = strlen(lines[n]);
-		while (l && lines[n][l - 1] == ' ')
-			lines[n][--l] = 0;
-		n++;
-		p += take;
-		while (*p == ' ')
-			p++;
-	}
-	return n;
-}
-
 static void draw_arrow(Drawable d, int x, int y)   /* (a shortcut's: the little box with the bent arrow) */
 {
 	fill(d, x, y, 11, 11, C_WINDOW);
@@ -82,7 +41,7 @@ static void draw_item(Surface *s, const Item *it, int dx, int dy, int ghost)
 			surface_free(&tmp);
 		}
 		char lines[2][256];
-		int nl = wrap(f, it->label, LABEL_W, lines, 2);
+		int nl = xsel_wrap_label(f, it->label, LABEL_W, lines, 2);
 		int lh = font_height(f), ty = iy + ICON + 3, tw = 0;
 		if (nl > 1)
 			font_paragraph(it->label, -1);
@@ -113,7 +72,7 @@ static void draw_item(Surface *s, const Item *it, int dx, int dy, int ghost)
 		return;
 	int focused = desk_focus >= 0 && it == &desk_items[desk_focus] && desk_renaming < 0;
 	char lines[6][256];
-	int nl = wrap(f, it->label, LABEL_W, lines, it->sel && focused ? 6 : 2);
+	int nl = xsel_wrap_label(f, it->label, LABEL_W, lines, it->sel && focused ? 6 : 2);
 	int lh = font_height(f), ty = iy + ICON + 3, tw = 0;
 	if (nl > 1)   /* (its lines: laid out as parts of the name) */
 		font_paragraph(it->label, -1);

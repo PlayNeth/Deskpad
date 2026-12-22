@@ -192,16 +192,7 @@ static int wrapped(Surface *s, BFont *f, int x, int y, int w, int lh, int max, R
 {
 	int lines = 0;
 	while (*t && lines < max) {
-		int take = 0, last_sp = -1;
-		while (t[take] && t[take] != '\n' && font_width(f, t, take + 1) <= w) {
-			if (t[take] == ' ' || font_break_before(t, take))   /* (or between Chinese/Japanese characters) */
-				last_sp = take;
-			take++;
-		}
-		if (t[take] && t[take] != '\n' && last_sp > 0)
-			take = last_sp;
-		else if (!take && t[take] && t[take] != '\n')
-			take = 1;
+		int take = font_line(f, t, -1, w);
 		if (s)
 			font_draw(f, s, x, y + font_ascent(f), c, t, take);
 		y += lh, lines++;

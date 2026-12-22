@@ -121,21 +121,12 @@ static int wrap(int x, int y, int maxw, const char *s)
 {
 	char ln[256];
 	while (*s) {
-		int take = 0, last_space = -1;
-		while (s[take] && take < (int)sizeof ln - 1) {
-			if (s[take] == ' ' || font_break_before(s, take))   /* (or between Chinese/Japanese characters) */
-				last_space = take;
-			if (font_width(font, s, take + 1) > maxw)
-				break;
-			take++;
-		}
-		if (s[take] && last_space > 0)
-			take = last_space;
+		int take = font_line(font, s, -1, maxw);
 		snprintf(ln, sizeof ln, "%.*s", take, s);
 		font_draw(font, &buf, x, y, C_TEXT, ln, -1);
 		y += font_height(font) + 2;
 		s += take;
-		while (*s == ' ')
+		while (*s == ' ' || *s == '\n')
 			s++;
 	}
 	return y;

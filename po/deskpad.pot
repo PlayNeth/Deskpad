@@ -69,27 +69,27 @@ msgstr ""
 msgid "Untitled"
 msgstr ""
 
-#: src/run.c:221
+#: src/run.c:212
 msgid "Type the name of a program, folder, document, or Internet address, and Deskpad will open it for you."
 msgstr ""
 
-#: src/run.c:222 apps/taskmgr/main.c:264
+#: src/run.c:213 apps/taskmgr/main.c:264
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:225 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:515 apps/cpl/desktop_pages.c:794 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:510 apps/cpl/padservice.c:327 apps/cpl/sounds.c:696 apps/cpl/system.c:260 apps/cpl/taskbar.c:502 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:562 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:267 apps/taskmgr/procs.c:556 apps/media/viewer.c:889 apps/moviemaker/export.c:556 apps/moviemaker/fxdlg.c:331 apps/moviemaker/titles.c:325 apps/notepad/colordlg.c:243 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:621 apps/notepad/devdlg.c:684 apps/notepad/dialogs.c:452 apps/paint/adv.c:1116 apps/paint/adv.c:1301 apps/paint/adv.c:1522 apps/paint/adv.c:1593 apps/paint/main.c:805 apps/paint/main.c:1154 apps/archive/extract.c:352 apps/archive/main.c:393 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:448 apps/programs/run.c:263 common/browse.c:371 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:202 common/ui_dialog.c:210 common/ui_keys.c:269
+#: src/run.c:216 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:515 apps/cpl/desktop_pages.c:794 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:510 apps/cpl/padservice.c:327 apps/cpl/sounds.c:696 apps/cpl/system.c:260 apps/cpl/taskbar.c:502 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:562 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:267 apps/taskmgr/procs.c:556 apps/media/viewer.c:889 apps/moviemaker/export.c:556 apps/moviemaker/fxdlg.c:331 apps/moviemaker/titles.c:325 apps/notepad/colordlg.c:243 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:621 apps/notepad/devdlg.c:684 apps/notepad/dialogs.c:452 apps/paint/adv.c:1116 apps/paint/adv.c:1301 apps/paint/adv.c:1522 apps/paint/adv.c:1593 apps/paint/main.c:805 apps/paint/main.c:1154 apps/archive/extract.c:352 apps/archive/main.c:393 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:448 apps/programs/run.c:263 common/browse.c:371 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:202 common/ui_dialog.c:210 common/ui_keys.c:269
 msgid "OK"
 msgstr ""
 
-#: src/run.c:226 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:518 apps/cpl/desktop_pages.c:797 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:513 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:238 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/taskbar.c:503 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:541 apps/explorer/open.c:282 apps/explorer/open.c:404 apps/explorer/progress.c:95 apps/explorer/progress.c:326 daemons/polkit/main.c:470 daemons/lock/main.c:565 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:928 apps/taskmgr/main.c:160 apps/taskmgr/main.c:268 apps/taskmgr/main.c:648 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:245 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:1118 apps/paint/adv.c:1303 apps/paint/adv.c:1524 apps/paint/adv.c:1595 apps/paint/adv.c:1727 apps/paint/main.c:737 apps/paint/main.c:762 apps/paint/main.c:808 apps/paint/main.c:1157 apps/archive/extract.c:354 apps/archive/main.c:395 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:768 apps/security/main.c:1080 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:451 apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1291 apps/programs/run.c:864 apps/welcome/main.c:329 apps/screenrec/main.c:457 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:764 common/browse.c:394 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
+#: src/run.c:217 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:518 apps/cpl/desktop_pages.c:797 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:513 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:238 apps/cpl/sounds.c:697 apps/cpl/system.c:263 apps/cpl/taskbar.c:503 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:541 apps/explorer/open.c:282 apps/explorer/open.c:404 apps/explorer/progress.c:95 apps/explorer/progress.c:326 daemons/polkit/main.c:470 daemons/lock/main.c:565 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:928 apps/taskmgr/main.c:160 apps/taskmgr/main.c:268 apps/taskmgr/main.c:648 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:245 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:1118 apps/paint/adv.c:1303 apps/paint/adv.c:1524 apps/paint/adv.c:1595 apps/paint/adv.c:1727 apps/paint/main.c:737 apps/paint/main.c:762 apps/paint/main.c:808 apps/paint/main.c:1157 apps/archive/extract.c:354 apps/archive/main.c:395 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:768 apps/security/main.c:1080 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:451 apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1291 apps/programs/run.c:864 apps/welcome/main.c:329 apps/screenrec/main.c:457 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:755 common/browse.c:394 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
 msgid "Cancel"
 msgstr ""
 
-#: src/run.c:227 apps/cpl/desktop_pages.c:535 apps/cpl/desktop_pages.c:543 apps/cpl/desktop_pages.c:922 apps/cpl/desktop_pages.c:928 apps/cpl/desktop_pages.c:942 apps/cpl/eventsounds.c:203 apps/cpl/eventsounds.c:209 apps/cpl/tasks.c:413 apps/cpl/users.c:810 apps/explorer/desktop_ops.c:533 apps/moviemaker/export.c:400 apps/notepad/devdlg.c:603 apps/archive/extract.c:338 apps/archive/newarc.c:306 apps/screenrec/main.c:920 apps/scanner/main.c:394 apps/scanner/main.c:399
+#: src/run.c:218 apps/cpl/desktop_pages.c:535 apps/cpl/desktop_pages.c:543 apps/cpl/desktop_pages.c:922 apps/cpl/desktop_pages.c:928 apps/cpl/desktop_pages.c:942 apps/cpl/eventsounds.c:203 apps/cpl/eventsounds.c:209 apps/cpl/tasks.c:413 apps/cpl/users.c:810 apps/explorer/desktop_ops.c:533 apps/moviemaker/export.c:400 apps/notepad/devdlg.c:603 apps/archive/extract.c:338 apps/archive/newarc.c:306 apps/screenrec/main.c:920 apps/scanner/main.c:385 apps/scanner/main.c:390
 msgid "Browse..."
 msgstr ""
 
-#: src/run.c:413 apps/explorer/open.c:404 apps/notepad/dev.c:882 apps/notepad/dev.c:1286 apps/notepad/dev.c:1310 apps/notepad/dev.c:1310 apps/notepad/dev.c:2467
+#: src/run.c:404 apps/explorer/open.c:404 apps/notepad/dev.c:882 apps/notepad/dev.c:1286 apps/notepad/dev.c:1310 apps/notepad/dev.c:1310 apps/notepad/dev.c:2467
 msgid "Run"
 msgstr ""
 
@@ -5313,7 +5313,7 @@ msgstr ""
 msgid "Group Membership"
 msgstr ""
 
-#: apps/cpl/users.c:702 apps/scanner/main.c:385
+#: apps/cpl/users.c:702 apps/scanner/main.c:376
 msgid "Picture"
 msgstr ""
 
@@ -6127,7 +6127,7 @@ msgstr ""
 msgid "Type a name for this shortcut:"
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:538 apps/welcome/main.c:89 apps/scanner/main.c:591
+#: apps/explorer/desktop_ops.c:538 apps/welcome/main.c:89 apps/scanner/main.c:582
 msgid "Finish"
 msgstr ""
 
@@ -8936,7 +8936,7 @@ msgstr ""
 msgid "(no VPN plugins installed)"
 msgstr ""
 
-#: daemons/connections/newconn.c:479 apps/welcome/main.c:89 apps/welcome/main.c:332 apps/scanner/main.c:591 apps/scanner/main.c:767
+#: daemons/connections/newconn.c:479 apps/welcome/main.c:89 apps/welcome/main.c:332 apps/scanner/main.c:582 apps/scanner/main.c:758
 msgid "Next >"
 msgstr ""
 
@@ -10136,7 +10136,7 @@ msgstr ""
 msgid "The video couldn't be written."
 msgstr ""
 
-#: apps/moviemaker/export.c:100 apps/moviemaker/main.c:169 apps/moviemaker/main.c:210 apps/moviemaker/mmaudio.c:121 apps/moviemaker/mmaudio.c:139 apps/moviemaker/mmexport.c:413 apps/moviemaker/mmexport.c:449 apps/moviemaker/mmexport.c:532 apps/moviemaker/mmexport.c:539 apps/moviemaker/mmexport.c:574 apps/moviemaker/mmexport.c:613 apps/moviemaker/mmio.c:676 apps/moviemaker/project.c:743 apps/moviemaker/project.c:776 apps/moviemaker/timeline.c:861
+#: apps/moviemaker/export.c:100 apps/moviemaker/main.c:169 apps/moviemaker/main.c:210 apps/moviemaker/mmaudio.c:121 apps/moviemaker/mmaudio.c:139 apps/moviemaker/mmexport.c:413 apps/moviemaker/mmexport.c:449 apps/moviemaker/mmexport.c:532 apps/moviemaker/mmexport.c:539 apps/moviemaker/mmexport.c:574 apps/moviemaker/mmexport.c:613 apps/moviemaker/mmio.c:679 apps/moviemaker/project.c:743 apps/moviemaker/project.c:776 apps/moviemaker/timeline.c:861
 msgid "There isn't enough memory."
 msgstr ""
 
@@ -10635,7 +10635,7 @@ msgstr ""
 msgid "This file can't be written."
 msgstr ""
 
-#: apps/moviemaker/mmio.c:685 apps/moviemaker/mmio.c:736 apps/moviemaker/mmio.c:773 apps/moviemaker/trimmer.c:375
+#: apps/moviemaker/mmio.c:688 apps/moviemaker/mmio.c:739 apps/moviemaker/mmio.c:776 apps/moviemaker/trimmer.c:375
 msgid "This file can't be opened."
 msgstr ""
 
@@ -11484,7 +11484,7 @@ msgstr ""
 msgid "Preview:"
 msgstr ""
 
-#: apps/notepad/devdlg.c:595 apps/scanner/main.c:460 common/browse.c:365
+#: apps/notepad/devdlg.c:595 apps/scanner/main.c:451 common/browse.c:365
 msgid "File name:"
 msgstr ""
 
@@ -16602,7 +16602,7 @@ msgstr ""
 msgid "Click Finish to save your settings and apply them immediately."
 msgstr ""
 
-#: apps/welcome/main.c:335 apps/scanner/main.c:770
+#: apps/welcome/main.c:335 apps/scanner/main.c:761
 msgid "< Back"
 msgstr ""
 
@@ -17297,112 +17297,112 @@ msgstr ""
 msgid "Connected to"
 msgstr ""
 
-#: apps/scanner/main.c:244
+#: apps/scanner/main.c:235
 msgid "Choose a Device"
 msgstr ""
 
-#: apps/scanner/main.c:245
+#: apps/scanner/main.c:236
 msgid "Choose Scanning Preferences"
 msgstr ""
 
-#: apps/scanner/main.c:246
+#: apps/scanner/main.c:237
 msgid "Choose Pictures to Copy"
 msgstr ""
 
-#: apps/scanner/main.c:247
+#: apps/scanner/main.c:238
 msgid "Picture Name and Destination"
 msgstr ""
 
-#: apps/scanner/main.c:248
+#: apps/scanner/main.c:239
 msgid "Copying Pictures"
 msgstr ""
 
-#: apps/scanner/main.c:248
+#: apps/scanner/main.c:239
 msgid "Scanning Picture"
 msgstr ""
 
-#: apps/scanner/main.c:256
+#: apps/scanner/main.c:247
 msgid "Choose the scanner or camera you want to get pictures from."
 msgstr ""
 
-#: apps/scanner/main.c:257
+#: apps/scanner/main.c:248
 msgid "Choose the kind of picture, then preview it and drag a frame round the part to scan."
 msgstr ""
 
-#: apps/scanner/main.c:258
+#: apps/scanner/main.c:249
 msgid "Pictures with a check mark will be copied. Select a picture to turn it round."
 msgstr ""
 
-#: apps/scanner/main.c:259
+#: apps/scanner/main.c:250
 msgid "Choose a name and a place for this group of pictures."
 msgstr ""
 
-#: apps/scanner/main.c:260
+#: apps/scanner/main.c:251
 msgid "Please wait while the wizard copies your pictures."
 msgstr ""
 
-#: apps/scanner/main.c:261
+#: apps/scanner/main.c:252
 msgid "Please wait while the wizard scans your picture."
 msgstr ""
 
-#: apps/scanner/main.c:274 apps/scanner/main.c:742
+#: apps/scanner/main.c:265 apps/scanner/main.c:733
 msgid "Welcome to the Scanner and Camera Wizard"
 msgstr ""
 
-#: apps/scanner/main.c:275 apps/scanner/main.c:758
+#: apps/scanner/main.c:266 apps/scanner/main.c:749
 msgid "Completing the Scanner and Camera Wizard"
 msgstr ""
 
-#: apps/scanner/main.c:311
+#: apps/scanner/main.c:302
 msgid "Type a name for the pictures."
 msgstr ""
 
-#: apps/scanner/main.c:320
+#: apps/scanner/main.c:311
 #, c-format
 msgid "They will be named %s, %s and so on."
 msgstr ""
 
-#: apps/scanner/main.c:377 common/browse.c:534
+#: apps/scanner/main.c:368 common/browse.c:534
 msgid "Browse for Folder"
 msgstr ""
 
-#: apps/scanner/main.c:384
+#: apps/scanner/main.c:375
 msgid "1. Type a name for this group of pictures:"
 msgstr ""
 
-#: apps/scanner/main.c:387
+#: apps/scanner/main.c:378
 msgid "2. Choose a file format for the pictures:"
 msgstr ""
 
-#: apps/scanner/main.c:389
+#: apps/scanner/main.c:380
 msgid "PNG (no loss of quality)"
 msgstr ""
 
-#: apps/scanner/main.c:389
+#: apps/scanner/main.c:380
 msgid "JPEG (smaller files)"
 msgstr ""
 
-#: apps/scanner/main.c:393 apps/scanner/main.c:417
+#: apps/scanner/main.c:384 apps/scanner/main.c:408
 msgid "3. Choose a place to save this group of pictures:"
 msgstr ""
 
-#: apps/scanner/main.c:403
+#: apps/scanner/main.c:394
 msgid "Delete the pictures from the camera after copying them"
 msgstr ""
 
-#: apps/scanner/main.c:416
+#: apps/scanner/main.c:407
 msgid "2. Choose a place to save this group of pictures:"
 msgstr ""
 
-#: apps/scanner/main.c:434 apps/scanner/main.c:439 apps/scanner/main.c:519 apps/scanner/main.c:731 apps/scanner/scan.c:620
+#: apps/scanner/main.c:425 apps/scanner/main.c:430 apps/scanner/main.c:510 apps/scanner/main.c:722 apps/scanner/scan.c:620
 msgid "Scanner and Camera Wizard"
 msgstr ""
 
-#: apps/scanner/main.c:434
+#: apps/scanner/main.c:425
 msgid "A name can't have a / in it. Type another name."
 msgstr ""
 
-#: apps/scanner/main.c:438
+#: apps/scanner/main.c:429
 #, c-format
 msgid ""
 "The folder couldn't be made:\n"
@@ -17412,68 +17412,68 @@ msgid ""
 "%s."
 msgstr ""
 
-#: apps/scanner/main.c:457
+#: apps/scanner/main.c:448
 msgid "Picture location:"
 msgstr ""
 
-#: apps/scanner/main.c:463
+#: apps/scanner/main.c:454
 msgid "Progress:"
 msgstr ""
 
-#: apps/scanner/main.c:466
+#: apps/scanner/main.c:457
 msgid "To stop, click Cancel."
 msgstr ""
 
-#: apps/scanner/main.c:500
+#: apps/scanner/main.c:491
 msgid "Open the folder"
 msgstr ""
 
-#: apps/scanner/main.c:502
+#: apps/scanner/main.c:493
 msgid "To close this wizard, click Finish."
 msgstr ""
 
-#: apps/scanner/main.c:516
+#: apps/scanner/main.c:507
 msgid "The pictures couldn't be copied."
 msgstr ""
 
-#: apps/scanner/main.c:516
+#: apps/scanner/main.c:507
 msgid "The picture couldn't be scanned."
 msgstr ""
 
-#: apps/scanner/main.c:524
+#: apps/scanner/main.c:515
 #, c-format
 msgid "%d picture was copied to:"
 msgid_plural "%d pictures were copied to:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/scanner/main.c:526
+#: apps/scanner/main.c:517
 msgid "The picture was scanned and saved in:"
 msgstr ""
 
-#: apps/scanner/main.c:530
+#: apps/scanner/main.c:521
 #, c-format
 msgid "%d picture couldn't be copied."
 msgid_plural "%d pictures couldn't be copied."
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/scanner/main.c:537
+#: apps/scanner/main.c:528
 msgid "To scan another picture, click Back."
 msgstr ""
 
-#: apps/scanner/main.c:745
+#: apps/scanner/main.c:736
 msgid ""
 "This wizard helps you copy pictures from a scanner or a digital camera to a folder on your computer.\n"
 "\n"
 "Scanners are reached through SANE, and cameras through gPhoto2."
 msgstr ""
 
-#: apps/scanner/main.c:748
+#: apps/scanner/main.c:739
 msgid "To continue, click Next."
 msgstr ""
 
-#: apps/scanner/main.c:779
+#: apps/scanner/main.c:770
 #, c-format
 msgid "This wizard helps you copy pictures from %s to a folder on your computer."
 msgstr ""

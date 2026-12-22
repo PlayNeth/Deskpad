@@ -37,6 +37,10 @@ void font_paragraph(const char *s, int len);
    between their characters, keeping the rules that no line start with a closing mark (。、」) or end with an opening
    one (「); 0 for anything else, and inside a character's bytes */
 int font_break_before(const char *s, int i);
+/* how much of s (len bytes; -1: to its end) goes on a line maxw wide: to its end or its line break if that fits; else to
+   the last space, or place between Chinese/Japanese characters, that does; else as many whole characters as do (one at
+   least). The spaces after it are the caller's to skip */
+int font_line(BFont *f, const char *s, int len, int maxw);
 int font_break_between(unsigned a, unsigned b);   /* (the same, for two characters' code points: a, then b) */
 /* the text's direction, from its first letter that has one (Unicode's rule for a paragraph): 1 right to left */
 int font_text_rtl(const char *s, int len);

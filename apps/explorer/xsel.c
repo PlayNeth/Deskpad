@@ -550,45 +550,26 @@ static void ghost_load_alpha(const char *icon_name)
 	XFreePixmap(dpy, pm);
 }
 
-/* a name in at most two lines, for the picture under the pointer while dragging; how many it took */
-int xsel_wrap_label(BFont *f, const char *s, int maxw, char lines[2][256])
+/* a name's lines, maxw wide and at most max of them, the last ending in "..." when there's more; how many it took */
+int xsel_wrap_label(BFont *f, const char *s, int maxw, char lines[][256], int max)
 {
 	int n = 0;
-	const char *p = s;
-	while (*p && n < 2) {
-		int len = (int)strlen(p);
-		if (font_width(f, p, len) <= maxw) {
-			snprintf(lines[n++], 256, "%s", p);
-			return n;
+	while (*s && n < max) {
+		int len = (int)strlen(s), take = font_line(f, s, len, maxw);
+		if (n == max - 1 && take < len) {
+			int k = 0, next = 0, room = maxw - font_width(f, "...", 3);
+			do {   /* (whole characters) */
+				k = next++;
+				while (next < len && (s[next] & 0xc0) == 0x80)
+					next++;
+			} while (next <= len && font_width(f, s, next) <= room);
+			snprintf(lines[n++], 256, "%.*s...", k, s);
+			break;
 		}
-		int fit = 0, last_space = -1;
-		for (int k = 1; k <= len; k++) {
-			if (((unsigned char)p[k] & 0xc0) == 0x80)
-				continue;
-			if (font_width(f, p, k) > maxw)
-				break;
-			fit = k;
-			if (p[k - 1] == ' ')
-				last_space = k - 1;
-			else if (font_break_before(p, k))   /* (between Chinese/Japanese characters) */
-				last_space = k;
-		}
-		if (!fit)
-			fit = 1;
-		if (n == 1) {
-			int k = fit, ell = font_width(f, "...", 3);
-			while (k > 0 && font_width(f, p, k) + ell > maxw)
-				k--;
-			while (k > 0 && ((unsigned char)p[k] & 0xc0) == 0x80)
-				k--;
-			snprintf(lines[n++], 256, "%.*s...", k, p);
-			return n;
-		}
-		int take = last_space > 0 ? last_space : fit;
-		snprintf(lines[n++], 256, "%.*s", take, p);
-		p += take;
-		while (*p == ' ')
-			p++;
+		snprintf(lines[n++], 256, "%.*s", take, s);
+		s += take;
+		while (*s == ' ' || *s == '\n')
+			s++;
 	}
 	return n;
 }
@@ -783,7 +764,7 @@ static void ghost_show(const char *path0, int n)
 	ghost.count = cnt > 0 ? cnt : 1;
 
 	BFont *f = ui_font(0);
-	ghost.nlines = xsel_wrap_label(f, lb, GHOST_LABEL_W, ghost.lines);
+	ghost.nlines = xsel_wrap_label(f, lb, GHOST_LABEL_W, ghost.lines, 2);
 	int lh = font_height(f), tw = 0;
 	for (int k = 0; k < ghost.nlines; k++) {
 		int w = font_width(f, ghost.lines[k], -1);

@@ -91,7 +91,7 @@ int xsel_drag_is_copy(void);                                  /* (1 while Ctrl/c
 void xsel_drag_ready(void (*fn)(void));   /* (called before the dragged paths are handed over) */
 int xsel_dragging(char ***paths);                             /* ours being dragged: how many */
 void xsel_free_paths(char **v, int n);
-int xsel_wrap_label(BFont *f, const char *s, int maxw, char lines[2][256]);
+int xsel_wrap_label(BFont *f, const char *s, int maxw, char lines[][256], int max);
 void xsel_handoff(void);   /* closing: what's on the clipboard stays there */
 
 /* tree.c: the Folders bar */
