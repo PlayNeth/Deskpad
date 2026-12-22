@@ -84,6 +84,13 @@ static int typing;          /* (a text being typed: cur is it) */
 static int show_size, size_x, size_y;
 static Time last_click;
 static XIC ic;
+
+/* (the input method's server gone, and its contexts with it: the keys as they are from then on) */
+static void im_lost(XIM x, XPointer client, XPointer call)
+{
+	(void)x, (void)client, (void)call;
+	ic = NULL;
+}
 static Cursor cursors[8];
 static BFont *fonts[2][64];   /* (by size, in steps of two pixels; plain and bold) */
 
@@ -929,7 +936,7 @@ static void text_key(XKeyEvent *e, KeySym sym)
 		cur.text[n] = 0;
 		return;
 	}
-	char t[64];
+	char t[512];
 	int n;
 	if (ic) {
 		Status st;
@@ -1133,6 +1140,9 @@ int editor_run(Image *screen, int mode, int sx, int sy, int sw, int sh, Image *o
 		cursors[i] = XCreateFontCursor(dpy, shapes[i]);
 	XDefineCursor(dpy, ov, cursors[0]);
 	XIM im = XOpenIM(dpy, NULL, NULL, NULL);
+	XIMCallback gone = {NULL, im_lost};
+	if (im)
+		XSetIMValues(im, XNDestroyCallback, &gone, NULL);
 	if (im)
 		ic = XCreateIC(im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing, XNClientWindow, ov, XNFocusWindow, ov,
 		               NULL);

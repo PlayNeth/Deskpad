@@ -128,6 +128,98 @@ int ui_language_rtl(void)
 	return 0;
 }
 
+/* ---------- the input method ---------- */
+
+/* a window's context with it, and the events it needs besides ours */
+static void ic_open(UiWindow *uw)
+{
+	if (im)
+		uw->ic = XCreateIC(im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing, XNClientWindow, uw->xwin,
+		                   XNFocusWindow, uw->xwin, NULL);
+	uw->key_ic = uw->ic;
+	if (uw->ic) {
+		long mask = 0;
+		XGetICValues(uw->ic, XNFilterEvents, &mask, NULL);
+		XSelectInput(ui_dpy, uw->xwin, ExposureMask | KeyPressMask | KeyReleaseMask | ButtonPressMask | ButtonReleaseMask |
+		                                PointerMotionMask | StructureNotifyMask | FocusChangeMask | mask);
+	}
+}
+
+static void im_again(void *arg);
+
+/* its server went away (fcitx or ibus restarted, or crashed): Xlib has let go of it and of every context made with
+   it, so nothing here may use them any more. Xlib's own takes its place until it's back */
+static void im_lost(XIM x, XPointer client, XPointer call)
+{
+	(void)x, (void)client, (void)call;
+	im = NULL;
+	for (UiWindow *uw = ui_windows; uw; uw = uw->next) {
+		if (uw->key_ic == uw->ic)
+			uw->key_ic = NULL;
+		uw->ic = NULL;
+	}
+	ui_timer_cancel(im_again, NULL);
+	ui_timer(1, im_again, NULL);   /* (not from inside Xlib's callback) */
+}
+
+static void im_open(void)
+{
+	if (XSupportsLocale())
+		XSetLocaleModifiers("");
+	im = XOpenIM(ui_dpy, NULL, NULL, NULL);
+	XIMCallback gone = {NULL, im_lost};
+	if (im)
+		XSetIMValues(im, XNDestroyCallback, &gone, NULL);
+}
+
+static int im_waiting;
+
+static void im_came(Display *d, XPointer client, XPointer call)
+{
+	(void)d, (void)client, (void)call;
+	ui_timer_cancel(im_again, NULL);
+	ui_timer(1, im_again, NULL);
+}
+
+/* the server the user asked for isn't running (yet): Xlib tells when it is */
+static void im_await(void)
+{
+	const char *mods = getenv("XMODIFIERS"), *name = mods ? strstr(mods, "@im=") : NULL;
+	char atom[80];
+	if (!name || !name[4] || !strncmp(name + 4, "none", 4) || im_waiting)
+		return;
+	snprintf(atom, sizeof atom, "@server=%.*s", (int)strcspn(name + 4, "@"), name + 4);
+	if (im && XGetSelectionOwner(ui_dpy, XInternAtom(ui_dpy, atom, False)) != None)
+		return;
+	if (XSupportsLocale())
+		XSetLocaleModifiers("");
+	im_waiting = XRegisterIMInstantiateCallback(ui_dpy, NULL, NULL, NULL, im_came, NULL);
+}
+
+static void im_again(void *arg)
+{
+	(void)arg;
+	if (im_waiting) {
+		XUnregisterIMInstantiateCallback(ui_dpy, NULL, NULL, NULL, im_came, NULL);
+		im_waiting = 0;
+	}
+	for (UiWindow *uw = ui_windows; uw; uw = uw->next) {
+		if (uw->key_ic == uw->ic)
+			uw->key_ic = NULL;
+		if (uw->ic)
+			XDestroyIC(uw->ic);
+		uw->ic = NULL;
+	}
+	if (im)   /* (Xlib's own, which stood in for it) */
+		XCloseIM(im);
+	im_open();
+	for (UiWindow *uw = ui_windows; uw; uw = uw->next)
+		ic_open(uw);
+	if (ui_last_focused && ui_last_focused->key_ic)
+		XSetICFocus(ui_last_focused->key_ic);
+	im_await();
+}
+
 int ui_init(void)
 {
 	i18n_init();
@@ -166,14 +258,13 @@ int ui_init(void)
 	if (!ui_icon_plain)
 		ui_icon_plain = ui_plain;
 	/* the input method: dead keys and compose (´ + a = á) in text fields */
-	if (XSupportsLocale())
-		XSetLocaleModifiers("");
-	im = XOpenIM(ui_dpy, NULL, NULL, NULL);
+	im_open();
 	/* passwords never go to an input method's server (ibus, fcitx: they may keep what's typed, to predict it);
 	   Xlib's own still composes their dead keys */
 	const char *mods = getenv("XMODIFIERS");
 	if (im && mods && strstr(mods, "@im=") && !strstr(mods, "@im=none") && XSetLocaleModifiers("@im=none"))
 		im_plain = XOpenIM(ui_dpy, NULL, NULL, NULL);
+	im_await();
 	a_protocols = XInternAtom(ui_dpy, "WM_PROTOCOLS", False);
 	a_delete = XInternAtom(ui_dpy, "WM_DELETE_WINDOW", False);
 	a_ping = XInternAtom(ui_dpy, "_NET_WM_PING", False);
@@ -243,16 +334,7 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 	}
 	if (dialog)
 		XChangeProperty(ui_dpy, uw->xwin, a_type, XA_ATOM, 32, PropModeReplace, (unsigned char *)&a_type_dialog, 1);
-	if (im)
-		uw->ic = XCreateIC(im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing, XNClientWindow, uw->xwin,
-		                   XNFocusWindow, uw->xwin, NULL);
-	uw->key_ic = uw->ic;
-	if (uw->ic) {   /* (the input method may need more events than ours) */
-		long mask = 0;
-		XGetICValues(uw->ic, XNFilterEvents, &mask, NULL);
-		XSelectInput(ui_dpy, uw->xwin, ExposureMask | KeyPressMask | KeyReleaseMask | ButtonPressMask | ButtonReleaseMask |
-		                                PointerMotionMask | StructureNotifyMask | FocusChangeMask | mask);
-	}
+	ic_open(uw);
 	uw->next = ui_windows;
 	ui_windows = uw;
 	return uw;

@@ -171,7 +171,7 @@ unsigned ui_context_mods(void)
 
 void ui_key_event(UiWindow *uw, XKeyEvent *e)
 {
-	char chars[64];
+	char chars[2048];   /* (an input method gives a whole sentence at once) */
 	KeySym sym = NoSymbol;
 	int n;
 	if (uw->key_ic) {   /* through the input method: dead keys and compose give finished characters, in UTF-8 */

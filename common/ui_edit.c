@@ -194,6 +194,8 @@ static int edit_vis(Widget *wd, int i, int fw, int *tx)
 		wd->scroll = vc - (fw - 4);
 	if (vc < wd->scroll)
 		wd->scroll = vc;
+	if (wd->scroll > 0 && w - wd->scroll < fw - 4)   /* (shorter than it was: no empty field after its end) */
+		wd->scroll = w > fw - 4 ? w - (fw - 4) : 0;
 	*tx = 2 - wd->scroll;
 	return v;
 }
@@ -549,9 +551,9 @@ void ui_edit_key(Widget *wd, KeySym sym, const char *chars, int n, int ctrl, int
 		ui_edit_move(wd, sym == XK_Home || sym == XK_KP_Home ? 0 : len, shift);
 		return;
 	} else if (n > 0 && !ctrl) {
-		char clean[64];
+		char clean[sizeof wd->text];
 		int k = 0;
-		for (int i = 0; i < n && k < 60; i++)
+		for (int i = 0; i < n && k < (int)sizeof clean; i++)
 			if ((unsigned char)chars[i] >= 0x20 && chars[i] != 0x7f)
 				clean[k++] = chars[i];
 		if (!k)
