@@ -108,7 +108,8 @@ static void du_start(Du *d, char **paths, int n)
 	if (pipe2(fds, O_CLOEXEC) == 0 && (p = fork()) < 0)
 		close(fds[0]), close(fds[1]);
 	if (p < 0) {
-		d->done = 1;   /* (it can't be counted: what's known stands) */
+		d->done = 1;   /* (it can't be counted: said to be nothing, not "Calculating..." for good) */
+		d->show(d);
 		return;
 	}
 	if (p == 0) {
@@ -132,6 +133,15 @@ static void du_start(Du *d, char **paths, int n)
 /* Properties' count: its Size and Contains lines */
 static Widget *size_label, *contains_label;
 
+/* "3 Files, 1 Folder" */
+static void facts_counts(char *out, size_t n, long files, long dirs, const char *more)
+{
+	char fl[48], dl[48];
+	snprintf(fl, sizeof fl, P_("%ld File", "%ld Files", files), files);
+	snprintf(dl, sizeof dl, P_("%ld Folder", "%ld Folders", dirs), dirs);
+	snprintf(out, n, _("%s, %s%s"), fl, dl, more);
+}
+
 static void props_du_show(Du *d)
 {
 	char sz[64], t[160];
@@ -142,10 +152,7 @@ static void props_du_show(Du *d)
 		ui_damage(size_label);
 	}
 	if (contains_label) {
-		char fl[48], dl[48];
-		snprintf(fl, sizeof fl, P_("%ld File", "%ld Files", d->files), d->files);
-		snprintf(dl, sizeof dl, P_("%ld Folder", "%ld Folders", d->dirs), d->dirs);
-		snprintf(t, sizeof t, _("%s, %s%s"), fl, dl, d->done ? "" : "...");
+		facts_counts(t, sizeof t, d->files, d->dirs, d->done ? "" : "...");
 		ui_set_text(contains_label, t);
 		ui_damage(contains_label);
 	}
@@ -453,7 +460,8 @@ static void facts_of_many(Facts *r, const int *sel, int n)
 		files += !ents[sel[i]].dir;
 		dirs += ents[sel[i]].dir;
 	}
-	r->labels[r->n] = _("Type:"), snprintf(r->values[r->n++], sizeof r->values[0], "%d files, %d folders", files, dirs);
+	r->labels[r->n] = _("Type:"), r->n++;
+	facts_counts(r->values[0], sizeof r->values[0], files, dirs, "");
 	r->labels[r->n] = _("Location:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", cwd);
 	r->size_row = r->n;
 	r->labels[r->n] = _("Size:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", _("Calculating..."));
@@ -464,7 +472,7 @@ static void facts_of_many(Facts *r, const int *sel, int n)
 
 static void facts_of_one(Facts *r, const Entry *e, const struct stat *st)
 {
-	char sz[64], sz2[64];
+	char sz[64];
 	r->labels[r->n] = _("Type:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", e->desc);
 	char loc[PATH_MAX];
 	snprintf(loc, sizeof loc, "%s", props_path);
@@ -480,8 +488,8 @@ static void facts_of_one(Facts *r, const Entry *e, const struct stat *st)
 		r->count = 1;
 	} else {
 		fs_size_text(st->st_size, sz, sizeof sz);
-		snprintf(sz2, sizeof sz2, "%lld", (long long)st->st_size);
-		r->labels[r->n] = _("Size:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s (%s bytes)", sz, sz2);
+		r->labels[r->n] = _("Size:"), snprintf(r->values[r->n++], sizeof r->values[0], _("%s (%lld bytes)%s"), sz,
+		                                        (long long)st->st_size, "");
 	}
 	fs_date_text(st->st_mtime, sz, sizeof sz);
 	r->labels[r->n] = _("Modified:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", sz);
@@ -556,7 +564,7 @@ static void add_general_page(UiWindow *uw, int px, int py, int pw, const int *se
 	props_kind = n > 1 ? K_FILE : e->kind;
 	snprintf(props_icon, sizeof props_icon, "%s", n > 1 ? "" : (e->icon ? e->icon : ""));
 	if (n > 1)
-		snprintf(t, sizeof t, "%d items", n);
+		snprintf(t, sizeof t, P_("%d item", "%d items", n), n);
 	else
 		snprintf(t, sizeof t, "%s", e->name ? e->name : "");
 	name_edit = ui_add(uw, UI_EDIT, px + 70, py + 6, pw - 70, 21, t);
