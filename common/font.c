@@ -15,11 +15,14 @@
 #include <fontconfig/fontconfig.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
+#include FT_OUTLINE_H
 #include <X11/extensions/Xrender.h>
 #include <fribidi.h>
 #include <hb-ft.h>
 #include <hb.h>
+#include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #ifdef __SSE2__
@@ -33,6 +36,8 @@
 typedef struct {
 	FT_Face face;
 	hb_font_t *hb;
+	char *file;
+	int index;
 	double scale;              /* (a bitmap font's strike to the text's size; 1 for the others) */
 	int tried, ok;
 } Face;
@@ -49,6 +54,9 @@ struct BFont {
 	FT_Library ft;
 	GlyphSet glyphs;
 	int ascent, descent, line; /* (line: from one baseline to the next, as the font would have it) */
+	int exact;                 /* (only measured: see font_open_exact) */
+	struct Seen *seen;         /* (what font_draw_exact has drawn: by glyph, size and part of a pixel) */
+	int nseen, cseen;
 	int light;                 /* (hinted lightly: see font_set_light) */
 	int pct;                   /* (the drawing's scale when it was opened: its pixels are the screen's, its
 	                              measurements given back in logical ones) */
@@ -168,14 +176,17 @@ static int open_face(BFont *f, Face *fa, const char *file, int index)
 			return -1;
 		}
 	}
+	fa->file = strdup(file), fa->index = index;
 	fa->ok = 1;
 	return 0;
 }
 
-static hb_font_t *hb_of(Face *fa)
+static hb_font_t *hb_of(Face *fa, int exact)
 {
 	if (!fa->hb && fa->face)
 		fa->hb = hb_ft_font_create_referenced(fa->face);
+	if (fa->hb && exact)
+		hb_ft_font_set_load_flags(fa->hb, FT_LOAD_NO_HINTING);
 	return fa->hb;
 }
 
@@ -422,6 +433,11 @@ static int glyph(BFont *f, int face, uint32_t gid)
 	memset(en, 0, sizeof *en);
 	en->key = key;
 	Face *fa = &f->faces[face];
+	if (f->exact) {
+		if (FT_Load_Glyph(fa->face, gid, FT_LOAD_NO_HINTING | (FT_HAS_COLOR(fa->face) ? FT_LOAD_COLOR : FT_LOAD_NO_BITMAP)) == 0)
+			en->adv = (int16_t)(fa->face->glyph->advance.x * fa->scale / 64 + 0.5);
+		return tab_add(f, f->nents) != 0 ? -1 : f->nents++;
+	}
 	FT_Int32 flags = FT_HAS_COLOR(fa->face) ? FT_LOAD_COLOR | FT_LOAD_RENDER
 	                 : FT_LOAD_RENDER | (f->light ? FT_LOAD_TARGET_LIGHT : FT_LOAD_TARGET_NORMAL);
 	if (FT_Load_Glyph(fa->face, gid, flags) == 0) {
@@ -550,7 +566,7 @@ static int layout(BFont *f, const char *s, int len, Placed *out, int max, int *w
 		cps[n] = (uint32_t)decode(&p, end);
 		n++;
 	}
-	int simple = !para.on || !para.dir;   /* (in a right-to-left paragraph even plain text has an order to work out) */
+	int simple = !f->exact && (!para.on || !para.dir);   /* (in a right-to-left paragraph even plain text has an order to work out) */
 	for (int i = 0; i < n && simple; i++)
 		simple = cps[i] < 0x300 ? prim(f, cps[i]) >= 0 : 0;
 	if (simple) {
@@ -642,7 +658,7 @@ static int layout(BFont *f, const char *s, int len, Placed *out, int max, int *w
 	for (int o = 0; o < nr && k < max; o++) {
 		int i = runs[order[o]].i, j = runs[order[o]].j, dir = runs[order[o]].level & 1, fi = faces[i];
 		Face *fa = &f->faces[fi];
-		int plain = fi == 0 && !dir;   /* (the main font's plain text: the fast way) */
+		int plain = fi == 0 && !dir && !f->exact;   /* (the main font's plain text: the fast way) */
 		for (int q = i; q < j && plain; q++)
 			plain = !joins(cps[q]) && prim(f, cps[q]) >= 0 && !(cps[q] >= 0x590 && cps[q] < 0x2000);
 		if (plain) {
@@ -651,7 +667,7 @@ static int layout(BFont *f, const char *s, int len, Placed *out, int max, int *w
 				out[k++] = (Placed){e, pen, 0, f->ents[e].adv, at[q]};
 				pen += f->ents[e].adv;
 			}
-		} else if (hb_of(fa)) {   /* (the rest: shaped) */
+		} else if (hb_of(fa, f->exact)) {   /* (the rest: shaped) */
 			hb_buffer_t *b = hb_buffer_create();
 			for (int q = i; q < j; q++)
 				hb_buffer_add(b, cps[q], (unsigned)q);
@@ -886,6 +902,19 @@ BFont *font_open(Display *dpy, const char *pattern)
 	return f;
 }
 
+BFont *font_open_exact(Display *dpy, const char *pattern)
+{
+	char p[512];
+	int pct = draw_pct;
+	snprintf(p, sizeof p, "%.480s:pixelsize=%d", pattern, FONT_EM);
+	draw_pct = 100;   /* (measured on its own, whatever the screen's scale) */
+	BFont *f = font_open(dpy, p);
+	draw_pct = pct;
+	if (f)
+		f->exact = 1;
+	return f;
+}
+
 /* a font file itself, whether or not it's installed (the Fonts folder's samples) */
 BFont *font_open_file(Display *dpy, const char *file, int index, int px)
 {
@@ -924,10 +953,13 @@ BFont *font_open_file(Display *dpy, const char *file, int index, int px)
 	return f;
 }
 
+static void seen_clear(BFont *f);
+
 void font_close(BFont *f)
 {
 	if (!f)
 		return;
+	seen_clear(f);
 	XRenderFreeGlyphSet(f->dpy, f->glyphs);
 	for (int i = 0; i < f->nents; i++)
 		if (f->ents[i].pic)
@@ -937,6 +969,7 @@ void font_close(BFont *f)
 			hb_font_destroy(f->faces[i].hb);
 		if (f->faces[i].face)
 			FT_Done_Face(f->faces[i].face);
+		free(f->faces[i].file);
 	}
 	if (f->fallback)
 		FcFontSetDestroy(f->fallback);
@@ -973,13 +1006,32 @@ void font_set_light(BFont *f, int light)
 	f->light = light;
 }
 
+int font_glyphs(BFont *f, const char *s, int len, FontGlyph *out, int max, int *width)
+{
+	Placed g[MAX_TEXT];
+	int n = layout(f, s, len, g, max < MAX_TEXT ? max : MAX_TEXT, width);
+	for (int i = 0; i < n; i++) {
+		uint32_t k = f->ents[g[i].ent].key;
+		out[i] = (FontGlyph){(int)(k >> 24), g[i].x, -g[i].y, g[i].adv, g[i].cluster, k & 0xffffff};
+	}
+	return n;
+}
+
+const char *font_face_file(const BFont *f, int face, int *index)
+{
+	*index = f->faces[face].index;
+	return f->faces[face].file;
+}
+
+void *font_face_ft(const BFont *f, int face) { return f->faces[face].face; }
+
 int font_width(BFont *f, const char *s, int len)
 {
 	const char *end = s + (len < 0 ? (int)strlen(s) : len);
 	int w = 0;
 	/* (plain ASCII, the usual case: straight from the cache, without laying out) */
 	const unsigned char *u = (const unsigned char *)s;
-	while ((const char *)u < end && *u < 0x80) {
+	while (!f->exact && (const char *)u < end && *u < 0x80) {
 		int e = prim(f, *u);
 		if (e < 0)
 			break;
@@ -998,6 +1050,125 @@ void font_draw(BFont *f, const Surface *d, int x, int y, RGB c, const char *s, i
 	Placed g[MAX_TEXT];
 	int w, n = layout(f, s, len, g, MAX_TEXT, &w);
 	draw_placed(f, d, dpX(x), dpY(y), c, g, n);
+}
+
+/* ---------- exactly where it is ---------- */
+
+typedef struct Seen { uint64_t key; uint32_t id; Picture pic; int16_t w, h, bx, by; } Seen;   /* (key 0: none here) */
+
+static void seen_clear(BFont *f)
+{
+	for (int i = 0; i < f->cseen; i++)
+		if (f->seen[i].key && f->seen[i].pic)
+			XRenderFreePicture(f->dpy, f->seen[i].pic);
+	free(f->seen);
+	f->seen = NULL, f->nseen = f->cseen = 0;
+}
+
+static Seen *seen_at(Seen *t, int cap, uint64_t key)
+{
+	uint64_t h = key * 0x9e3779b97f4a7c15ull >> 20;
+	while (t[h & (uint64_t)(cap - 1)].key && t[h & (uint64_t)(cap - 1)].key != key)
+		h++;
+	return &t[h & (uint64_t)(cap - 1)];
+}
+
+/* a glyph at a size (64ths of a pixel) and a quarter of one along */
+static Seen *seen_glyph(BFont *f, int face, uint32_t gid, int size, int part)
+{
+	uint64_t key = 1ull << 63 | (uint64_t)face << 50 | (uint64_t)size << 26 | (uint64_t)part << 24 | (gid & 0xffffff);
+	Seen *e = f->cseen ? seen_at(f->seen, f->cseen, key) : NULL;
+	if (e && e->key)
+		return e;
+	if (f->nseen * 2 >= f->cseen) {
+		int cap = f->cseen ? f->cseen * 2 : 512;
+		Seen *t = calloc((size_t)cap, sizeof *t);
+		if (!t)
+			return NULL;
+		for (int i = 0; i < f->cseen; i++)
+			if (f->seen[i].key)
+				*seen_at(t, cap, f->seen[i].key) = f->seen[i];
+		free(f->seen);
+		f->seen = t, f->cseen = cap;
+	}
+	e = seen_at(f->seen, f->cseen, key);
+	*e = (Seen){.key = key};
+	f->nseen++;
+	Face *fa = &f->faces[face];
+	FT_GlyphSlot g = fa->face->glyph;
+	if (!FT_IS_SCALABLE(fa->face)) {   /* (a coloured strike, made the size) */
+		if (FT_Load_Glyph(fa->face, gid, FT_LOAD_COLOR | FT_LOAD_RENDER) == 0 && g->bitmap.pixel_mode == FT_PIXEL_MODE_BGRA) {
+			double k = size / 64.0 / fa->face->size->metrics.y_ppem;
+			int w = 0, h = 0;
+			e->pic = color_picture(f, &g->bitmap, k, &w, &h);
+			e->w = (int16_t)w, e->h = (int16_t)h, e->bx = (int16_t)(g->bitmap_left * k + 0.5), e->by = (int16_t)(g->bitmap_top * k + 0.5);
+		}
+		return e;
+	}
+	FT_Set_Char_Size(fa->face, 0, size, 72, 72);
+	if (FT_Load_Glyph(fa->face, gid, FT_LOAD_NO_BITMAP | FT_LOAD_TARGET_LIGHT) == 0) {   /* (fitted up and down only) */
+		if (g->format == FT_GLYPH_FORMAT_OUTLINE)
+			FT_Outline_Translate(&g->outline, part * 16, 0);
+		if (FT_Render_Glyph(g, FT_RENDER_MODE_NORMAL) == 0 && g->bitmap.pixel_mode == FT_PIXEL_MODE_GRAY && g->bitmap.width) {
+			const FT_Bitmap *bm = &g->bitmap;
+			int stride = ((int)bm->width + 3) & ~3;
+			unsigned char *buf = calloc(bm->rows, (size_t)stride);
+			for (unsigned r = 0; buf && r < bm->rows; r++)
+				memcpy(buf + r * (unsigned)stride, bm->buffer + (long)r * bm->pitch, bm->width);
+			XGlyphInfo info = {.width = (unsigned short)bm->width, .height = (unsigned short)bm->rows, .x = (short)-g->bitmap_left, .y = (short)g->bitmap_top};
+			Glyph id = ++f->next_id;
+			if (buf)
+				XRenderAddGlyphs(f->dpy, f->glyphs, &id, &info, 1, (const char *)buf, stride * (int)bm->rows), e->id = (uint32_t)id;
+			free(buf);
+		}
+	}
+	FT_Set_Char_Size(fa->face, 0, (FT_F26Dot6)(f->px * 64 + 0.5), 72, 72);   /* (as it's measured) */
+	return e;
+}
+
+static void draw_exact_on(BFont *f, Picture dst, double x, double y, int size, RGB c, const Placed *g, int n)
+{
+	XGlyphElt32 elts[MAX_TEXT];
+	unsigned ids[MAX_TEXT];
+	int ne = 0, px = 0, py = 0, by = (int)floor(y + 0.5);
+	double k = size / 64.0 / FONT_EM;
+	if (f->nseen + n > 20000) {   /* (many sizes: from the start again) */
+		seen_clear(f);
+		XRenderFreeGlyphSet(f->dpy, f->glyphs);
+		f->glyphs = XRenderCreateGlyphSet(f->dpy, XRenderFindStandardFormat(f->dpy, PictStandardA8));
+	}
+	for (int i = 0; i < n; i++) {
+		uint32_t key = f->ents[g[i].ent].key;
+		int q = (int)floor((x + g[i].x * k) * 4 + 0.5), at = q >> 2, row = by + (int)floor(g[i].y * k + 0.5);
+		const Seen *e = seen_glyph(f, (int)(key >> 24), key & 0xffffff, size, q & 3);
+		if (e && e->pic)
+			XRenderComposite(f->dpy, PictOpOver, e->pic, None, dst, 0, 0, 0, 0, at + e->bx, row - e->by, (unsigned)e->w, (unsigned)e->h);
+		if (!e || !e->id)
+			continue;
+		ids[ne] = e->id;
+		elts[ne] = (XGlyphElt32){f->glyphs, &ids[ne], 1, at - px, row - py};
+		px = at, py = row, ne++;
+	}
+	if (ne)
+		XRenderCompositeText32(f->dpy, PictOpOver, solid_picture(c), dst, NULL, 0, 0, 0, 0, elts, ne);
+}
+
+void font_draw_exact(BFont *f, const Surface *d, double x, double y, double px, RGB c, const char *s, int len)
+{
+	Placed g[MAX_TEXT];
+	int w, n = layout(f, s, len, g, MAX_TEXT, &w), size = (int)(px * draw_pct * 64 / 100 + 0.5);
+	size = size < 64 ? 64 : size > 1000 * 64 ? 1000 * 64 : size;
+	double sx = draw_ox + x * draw_pct / 100, sy = draw_oy + y * draw_pct / 100;
+	if (!d->mirror) {
+		draw_exact_on(f, d->pic, sx, sy, size, c, g, n);
+		return;
+	}
+	int pad = size / 64 / 2 + 2, W = (int)(w * (size / 64.0) / FONT_EM) + 2 * pad, H = (int)((f->ascent + f->descent) * (size / 64.0) / FONT_EM) + 2 * pad, up = (int)(f->ascent * (size / 64.0) / FONT_EM);
+	Picture t = draw_scratch(W, H);
+	if (!t)
+		return;
+	draw_exact_on(f, t, pad, pad + up, size, c, g, n);
+	draw_flipped(d, t, (int)floor(sx + 0.5) - pad, (int)floor(sy + 0.5) - up - pad, W, H);
 }
 
 void font_underline(BFont *f, const Surface *d, int x, int y, RGB c, const char *s, int len, int byte)

@@ -8,6 +8,17 @@
 #include <stdlib.h>
 #include <string.h>
 
+void works_pattern(char *out, size_t n, const char *family, int bold, int italic)
+{
+	char *o = out;
+	for (const char *s = family; *s && o < out + n - 100; s++) {   /* (fontconfig's own marks, not the name's) */
+		if (strchr("-:,\\", *s))
+			*o++ = '\\';
+		*o++ = *s;
+	}
+	snprintf(o, n - (size_t)(o - out), "%sLiberation Sans%s%s", *family ? "," : "", bold ? ":bold" : "", italic ? ":italic" : "");
+}
+
 BFont *works_font(const char *family, int px, int bold, int italic)
 {
 	static struct { char f[64]; int px, look; BFont *font; long used; } kept[96];
@@ -25,13 +36,9 @@ BFont *works_font(const char *family, int px, int bold, int italic)
 			font_close(kept[i].font);
 		} else
 			n++;
-		char p[256], *o = p;
-		for (const char *s = family; *s && o < p + 150; s++) {   /* (fontconfig's own marks, not the name's) */
-			if (strchr("-:,\\", *s))
-				*o++ = '\\';
-			*o++ = *s;
-		}
-		snprintf(o, sizeof p - (size_t)(o - p), "%sLiberation Sans:pixelsize=%d%s%s", *family ? "," : "", px, bold ? ":bold" : "", italic ? ":italic" : "");
+		char p[256];
+		works_pattern(p, sizeof p, family, bold, italic);
+		snprintf(p + strlen(p), sizeof p - strlen(p), ":pixelsize=%d", px);
 		snprintf(kept[i].f, sizeof kept[i].f, "%s", family);
 		kept[i].px = px, kept[i].look = look, kept[i].font = font_open(ui_display(), p);
 	}

@@ -11,6 +11,19 @@ typedef struct BFont BFont;
 BFont *font_open(Display *dpy, const char *pattern);
 /* a font file itself (index: which face of a collection), that many pixels tall */
 BFont *font_open_file(Display *dpy, const char *file, int index, int px);
+/* a font only to be measured, and for its letters' outlines (a page being laid out, a PDF): FONT_EM pixels tall, its
+   letters as they were designed (no hinting, kerned), nothing of it on the screen */
+#define FONT_EM 1000
+BFont *font_open_exact(Display *dpy, const char *pattern);
+/* how text is set in one: each glyph, of which face, where (in FONT_EM parts of its size, y upwards), and the byte its
+   character is at; returns how many (512 at most) */
+typedef struct { int face, x, y, adv, cluster; unsigned gid; } FontGlyph;
+int font_glyphs(BFont *f, const char *s, int len, FontGlyph *out, int max, int *width);
+/* drawn at its true size and places (px: how tall, logical pixels, and parts of one; x, y its baseline's start): each
+   letter to a quarter of a pixel, so words are as far apart on the screen as on paper */
+void font_draw_exact(BFont *f, const Surface *d, double x, double y, double px, RGB c, const char *s, int len);
+const char *font_face_file(const BFont *f, int face, int *index);   /* (index: fontconfig's: a variable font's kind above 16 bits) */
+void *font_face_ft(const BFont *f, int face);                       /* (its FT_Face) */
 void font_close(BFont *f);
 int font_ascent(const BFont *f);
 int font_height(const BFont *f);

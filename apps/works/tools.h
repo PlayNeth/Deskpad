@@ -29,5 +29,6 @@ void palette_draw(UiWindow *win, Surface *s);        /* (over everything else) *
 int palette_shown(void);
 
 /* a font by its family and size in the screen's pixels, kept open (family "": the interface's own fallback) */
+void works_pattern(char *out, size_t n, const char *family, int bold, int italic);   /* (fontconfig's words for it) */
 BFont *works_font(const char *family, int px, int bold, int italic);
 #endif
