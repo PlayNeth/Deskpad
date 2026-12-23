@@ -947,7 +947,7 @@ headerbar separator.titlebutton, .titlebar separator.titlebutton {
 /* (a program's own buttons on the blue: ordinary raised ones, readable there) */
 .csd headerbar.titlebar button:not(.titlebutton), .solid-csd headerbar.titlebar button:not(.titlebutton) {
 	min-height: 14px;
-	padding: 0 6px;
+	padding: 0 6px 1px;   /* (the pixel under its words is the one over them when it's pressed: no taller then) */
 	color: @text;
 	background-color: @face;
 	border-color: @hilight @dkshadow @dkshadow @hilight;

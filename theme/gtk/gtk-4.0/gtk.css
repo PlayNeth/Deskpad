@@ -896,7 +896,7 @@ window.csd > .titlebar button:not(.close):not(.minimize):not(.maximize),
 window.solid-csd > .titlebar button:not(.close):not(.minimize):not(.maximize),
 window.csd > .titlebar dropdown > button, window.csd > .titlebar menubutton > button {
 	min-height: 14px;
-	padding: 0 6px;
+	padding: 0 6px 1px;   /* (the pixel under its words is the one over them when it's pressed: no taller then) */
 	color: @text;
 	background-color: @face;
 	border-color: @hilight @dkshadow @dkshadow @hilight;
