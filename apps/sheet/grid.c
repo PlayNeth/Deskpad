@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { HY = 19, TAB_H = 22, NAV = 68 };
+enum { HY = USUAL_H, TAB_H = 22, NAV = 68 };
 enum { AT_NONE, AT_CELL, AT_COLS, AT_ROWS, AT_CORNER, AT_COL_EDGE, AT_ROW_EDGE, AT_HANDLE, AT_VBAR, AT_HBAR, AT_NAV, AT_TAB, AT_NEW_TAB, AT_SPLIT, AT_FILTER };
 static const RGB LINEC = {208, 206, 200}, NAVY = {10, 36, 106}, LIT = {182, 200, 230}, PICKED = {190, 208, 238};
 
@@ -36,7 +36,7 @@ const Style *style_at(int r, int c) { return &book->style[book_get(book, gcol(c)
 int col_width(int c)
 {
 	const Tab *t = cur();
-	int w = c < t->ncw && t->cw[c] ? t->cw[c] : t->defw ? t->defw : 84;
+	int w = c < t->ncw && t->cw[c] ? t->cw[c] : t->defw ? t->defw : USUAL_W;
 	return w == 1 ? 0 : px(w) < 2 ? 2 : px(w);
 }
 
@@ -211,6 +211,71 @@ void cell_rect(Rect q, int *x, int *y, int *w, int *h)
 	*x = *y = -1000, *w = *h = 1;
 	if (seen(q, x, y, w, h))
 		*x += grid->x, *y += grid->y;
+}
+
+static int first_at(const Vis *v, int n, int from, int none)   /* (where those that scroll begin) */
+{
+	for (int i = 0; i < n; i++)
+		if (v[i].i >= from)
+			return v[i].at;
+	return none;
+}
+
+int cell_corner(int r, int c, int far, int *x, int *y)
+{
+	const Tab *t = cur();
+	const Vis *v = vis_c(c), *u = vis_r(r);
+	int d = 0;
+	if (v)
+		*x = v->at;
+	else if (c >= t->left)
+		return 0;
+	else {
+		for (int i = c; i < t->left; i++)
+			if ((d += col_width(i)) > far)
+				return 0;
+		*x = first_at(vc, nvc, t->left, side()) - d;
+	}
+	if (u)
+		*y = u->at;
+	else if (r >= t->top)
+		return 0;
+	else {
+		d = 0;
+		for (int i = r; i < t->top; i++)
+			if ((d += row_height(i)) > far)
+				return 0;
+		*y = first_at(vr, nvr, t->top, foot()) - d;
+	}
+	*x += grid->x, *y += grid->y;
+	return 1;
+}
+
+void cell_under(int x, int y, int *r, int *c, int *dx, int *dy)
+{
+	const Tab *t = cur();
+	x -= grid->x, y -= grid->y;
+	int fx = first_at(vc, nvc, t->left, hx), fy = first_at(vr, nvr, t->top, HY), i;
+	for (i = nvc - 1; i > 0 && vc[i].at > x; i--)
+		;
+	*c = nvc ? vc[i].i : 0, *dx = nvc ? x - vc[i].at : 0;
+	if (x < fx && !t->fcol)   /* (out of sight to the left: back from there) */
+		for (*c = t->left, *dx = x - fx; *dx < 0 && *c > 0;)
+			*dx += col_width(--*c);
+	for (i = nvr - 1; i > 0 && vr[i].at > y; i--)
+		;
+	*r = nvr ? vr[i].i : 0, *dy = nvr ? y - vr[i].at : 0;
+	if (y < fy && !t->frow)
+		for (*r = t->top, *dy = y - fy; *dy < 0 && *r > 0;)
+			*dy += row_height(--*r);
+	*dx = *dx < 0 ? 0 : *dx * 100 / zoom, *dy = *dy < 0 ? 0 : *dy * 100 / zoom;
+}
+
+void cells_area(int r, int c, int *x, int *y, int *w, int *h)
+{
+	const Tab *t = cur();
+	int x0 = c >= t->fcol && t->fcol ? first_at(vc, nvc, t->left, side()) : hx, y0 = r >= t->frow && t->frow ? first_at(vr, nvr, t->top, foot()) : HY;
+	*x = grid->x + x0, *y = grid->y + y0, *w = side() - x0, *h = foot() - y0;
 }
 
 /* ---------- drawing ---------- */
@@ -620,7 +685,7 @@ void grid_draw(Widget *w, Surface *s)
 	if (hbar.held && hbar.first != t->left - t->fcol)
 		t->left = hbar.first + t->fcol;
 	lay_out();
-	draw_cells(s), draw_heads(s), draw_tabs(s);
+	draw_cells(s), charts_draw(s), draw_heads(s), draw_tabs(s);
 }
 
 /* ---------- going about ---------- */
@@ -937,6 +1002,8 @@ int grid_event(Widget *w, XEvent *e)
 	int r, c, at;
 	if (e->type == ButtonPress && e->xbutton.button >= Button4)
 		return wheel(&e->xbutton);
+	if (!held.what && charts_event(e))
+		return 1;
 	if (e->type == ButtonPress) {
 		const XButtonEvent *b = &e->xbutton;
 		static Time last;

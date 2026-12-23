@@ -44,7 +44,7 @@ static ToolHost host = {tool_state, tool_run, tool_tip, {255, 255, 0}, {190, 0, 
 
 static const Tool row1[] = {{W_NEW, 0, N_("New")}, {W_OPEN, 0, N_("Open")}, {W_SAVE, 0, N_("Save")}, {W_SEP, 0, NULL}, {W_PRINT, 0, N_("Print")}, {W_PREVIEW, 0, N_("Print Preview")}, {W_SEP, 0, NULL}, {W_FIND, 0, N_("Find")}, {W_SEP, 0, NULL}, {W_CUT, 0, N_("Cut")},
 	{W_COPY, 0, N_("Copy")}, {W_PASTE, 0, N_("Paste")}, {W_PAINTER, 0, N_("Format Painter (double-click to keep it)")}, {W_SEP, 0, NULL}, {W_UNDO, 0, N_("Undo")}, {W_REDO, 0, N_("Redo")}, {W_SEP, 0, NULL},
-	{W_SUM, 0, N_("Sum")}, {W_SORT_UP, 0, N_("Sort Ascending")}, {W_SORT_DOWN, 0, N_("Sort Descending")}, {W_FILTER, 0, N_("Filter")}, {W_SEP, 0, NULL}, {W_FREEZE, 0, N_("Freeze Panes")}};
+	{W_SUM, 0, N_("Sum")}, {W_SORT_UP, 0, N_("Sort Ascending")}, {W_SORT_DOWN, 0, N_("Sort Descending")}, {W_FILTER, 0, N_("Filter")}, {W_SEP, 0, NULL}, {W_FREEZE, 0, N_("Freeze Panes")}, {W_CHART, 0, N_("Chart")}};
 static const Tool row2[] = {{W_ROOM, 150, NULL}, {W_ROOM, 54, NULL}, {W_BOLD, 0, N_("Bold")}, {W_ITALIC, 0, N_("Italic")}, {W_UNDER, 0, N_("Underline")}, {W_SEP, 0, NULL}, {W_LEFT, 0, N_("Align Left")},
 	{W_CENTER, 0, N_("Center")}, {W_RIGHT, 0, N_("Align Right")}, {W_VALIGN, 0, N_("Vertical Alignment")}, {W_SEP, 0, NULL}, {W_WRAP, 0, N_("Wrap Text")}, {W_MERGE, 0, N_("Merge Cells")}, {W_SEP, 0, NULL},
 	{W_ROOM, 118, NULL}, {W_MONEY, 0, N_("Currency")}, {W_PERCENT, 0, N_("Percent")}, {W_THOUSANDS, 0, N_("Thousands Separator")}, {W_MORE_DEC, 0, N_("More Decimal Places")},
@@ -167,7 +167,7 @@ static void undo(int redo, int times)
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_PASTE_VALUES, M_PASTE_LOOKS, M_PASTE_TURNED, M_FILL_DOWN, M_FILL_RIGHT, M_CLEAR, M_CLEAR_LOOKS,
        M_DEL_ROWS, M_DEL_COLS, M_ALL, M_FIND, M_REPLACE, M_GRID, M_FREEZE, M_INS_ROWS, M_INS_COLS, M_SHEET, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_LEFT, M_CENTER, M_RIGHT, M_TOP, M_MIDDLE, M_BOTTOM,
-       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_ABOUT, M_FILTER, M_REFILTER, M_SHOW_ALL, M_HIDE_ROWS, M_SHOW_ROWS, M_HIDE_COLS, M_SHOW_COLS, M_PRINT, M_PREVIEW, M_PAGE, M_PDF, M_AREA, M_NO_AREA, M_CELLS, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
+       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_ABOUT, M_FILTER, M_REFILTER, M_SHOW_ALL, M_HIDE_ROWS, M_SHOW_ROWS, M_HIDE_COLS, M_SHOW_COLS, M_PRINT, M_PREVIEW, M_PAGE, M_PDF, M_AREA, M_NO_AREA, M_CELLS, M_CHART, M_CHART_EDIT, M_CHART_DEL, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
 
 static const char *const sum_fn[] = {"SUM", "AVERAGE", "COUNT", "MAX", "MIN"};
 static const char *const sum_name[] = {N_("Sum"), N_("Average"), N_("Count"), N_("Maximum"), N_("Minimum")};
@@ -202,7 +202,7 @@ static void tool_menu(int id, int x, int y)
 static void tool_run(int id, int arrow, int times, int x, int y)
 {
 	static const struct { int tool, menu; } as[] = {{W_NEW, M_NEW}, {W_OPEN, M_OPEN}, {W_SAVE, M_SAVE}, {W_PRINT, M_PRINT}, {W_PREVIEW, M_PREVIEW}, {W_FIND, M_FIND}, {W_CUT, M_CUT}, {W_COPY, M_COPY}, {W_PASTE, M_PASTE}, {W_UNDO, M_UNDO},
-		{W_REDO, M_REDO}, {W_SORT_UP, M_SORT_UP}, {W_SORT_DOWN, M_SORT_DOWN}, {W_FREEZE, M_FREEZE}, {W_FILTER, M_FILTER}, {W_BOLD, M_BOLD}, {W_ITALIC, M_ITALIC}, {W_UNDER, M_UNDER}, {W_LEFT, M_LEFT}, {W_CENTER, M_CENTER},
+		{W_REDO, M_REDO}, {W_SORT_UP, M_SORT_UP}, {W_SORT_DOWN, M_SORT_DOWN}, {W_FREEZE, M_FREEZE}, {W_FILTER, M_FILTER}, {W_CHART, M_CHART}, {W_BOLD, M_BOLD}, {W_ITALIC, M_ITALIC}, {W_UNDER, M_UNDER}, {W_LEFT, M_LEFT}, {W_CENTER, M_CENTER},
 		{W_RIGHT, M_RIGHT}, {W_WRAP, M_WRAP}, {W_MERGE, M_MERGE}, {W_MONEY, M_FORMAT + F_MONEY}, {W_PERCENT, M_FORMAT + F_PERCENT}, {W_THOUSANDS, M_FORMAT + F_NUMBER}, {W_SUM, M_FN}};
 	win->focus = grid;
 	if (arrow && id != W_FILL && id != W_COLOR) {
@@ -468,7 +468,7 @@ static void named(Widget *w)   /* (gone to: B7, B2:D9, C:C, a name, another shee
 
 static void opened(Book *b)
 {
-	cmds_closed(), format_closed(), page_setup_closed(), print_closed();
+	cmds_closed(), charts_closed(), format_closed(), page_setup_closed(), print_closed();
 	ed.mode = ED_NONE;
 	book_free(book);
 	book = b, accepted = 0;
@@ -738,6 +738,9 @@ static void run(UiWindow *uw, int id)
 	case M_SORT_UP: cmd_sort(0); break;
 	case M_SORT_DOWN: cmd_sort(1); break;
 	case M_CELLS: format_cells(0); break;
+	case M_CHART: chart_insert(); break;
+	case M_CHART_EDIT: chart_edit(); break;
+	case M_CHART_DEL: charts_key(XK_Delete); break;
 	case M_FILTER: cmd_filter(); break;
 	case M_REFILTER: filter_again(0); break;
 	case M_SHOW_ALL: filter_again(1); break;
@@ -772,7 +775,7 @@ static void menubar_clicked(Widget *w)
 	UiMenuItem fns[5];
 	for (int i = 0; i < 5; i++)
 		fns[i] = (UiMenuItem){.label = _(sum_name[i]), .id = M_FN + i};
-	const UiMenuItem insert[] = {{.label = _("Rows"), .id = M_INS_ROWS}, {.label = _("Columns"), .id = M_INS_COLS}, {.label = _("Sheet"), .id = M_SHEET}, {.separator = 1}, {.label = _("Function"), .sub = fns, .nsub = 5}};
+	const UiMenuItem insert[] = {{.label = _("Rows"), .id = M_INS_ROWS}, {.label = _("Columns"), .id = M_INS_COLS}, {.label = _("Sheet"), .id = M_SHEET}, {.separator = 1}, {.label = _("Chart..."), .id = M_CHART}, {.label = _("Function"), .sub = fns, .nsub = 5}};
 	static const char *const kinds[F_KINDS] = {N_("General"), N_("Number"), N_("Currency"), N_("Percentage"), N_("Date"), N_("Time"), N_("Date and Time"), N_("Scientific"), N_("Fraction"), N_("Text")};
 	UiMenuItem num[F_KINDS];
 	for (int i = 0; i < F_KINDS; i++)
@@ -798,6 +801,11 @@ static void menubar_clicked(Widget *w)
 
 void context_menu(int what, int x, int y)
 {
+	if (what == 3) {   /* (a chart's) */
+		const UiMenuItem c[] = {{.label = _("Edit Chart..."), .id = M_CHART_EDIT, .bold = 1}, {.separator = 1}, {.label = _("Delete"), .id = M_CHART_DEL}};
+		ui_menu(win, c, LEN(c), x, y, run);
+		return;
+	}
 	const UiMenuItem m[] = {{.label = _("Cut"), .id = M_CUT}, {.label = _("Copy"), .id = M_COPY}, {.label = _("Paste"), .id = M_PASTE}, {.label = _("Paste Values"), .id = M_PASTE_VALUES}, {.separator = 1},
 		{.label = _("Insert Rows"), .id = M_INS_ROWS}, {.label = _("Insert Columns"), .id = M_INS_COLS}, {.label = _("Delete Rows"), .id = M_DEL_ROWS}, {.label = _("Delete Columns"), .id = M_DEL_COLS}, {.separator = 1},
 		{.label = _("Clear"), .id = M_CLEAR}, {.label = _("Clear Formats"), .id = M_CLEAR_LOOKS}, {.label = _("Format Cells..."), .id = M_CELLS}, {.label = _("Hide Rows"), .id = M_HIDE_ROWS}, {.label = _("Show Hidden Rows"), .id = M_SHOW_ROWS}, {.label = _("Hide Columns"), .id = M_HIDE_COLS},
@@ -861,6 +869,8 @@ static int typed(Widget *w, KeySym k, const char *s, int n, unsigned st)
 	int ctrl = (st & ControlMask) != 0, sh = (st & ShiftMask) != 0, r, c;
 	if (ed.mode)
 		return edit_key(k, s, n, st);
+	if (chart_on >= 0 && charts_key(k))
+		return 1;
 	int pad = k >= XK_KP_Space && k <= XK_KP_9 && n > 0 && (unsigned char)*s >= 32;
 	if (!pad)
 		switch (k) {

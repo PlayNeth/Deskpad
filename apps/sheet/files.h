@@ -38,6 +38,19 @@ void formula_later(Book *b, Later *l, int dialect);
 void file_want(Book *b, char *out, size_t n, const char *op, const char *v);
 void file_wanted(const Book *b, char *out, size_t n, const char *v);
 
+/* charts, in either (chartfile.c). The readers: -1 there's none there, 1 one that's shown as another kind */
+#define USUAL_W 84   /* (a column's width, a row's height, when nothing says) */
+#define USUAL_H 19
+int px_across(const Tab *t, int c);
+int px_down(const Tab *t, int r);
+uint32_t chart_color(const Series *s, int i);
+void drawing_in_xlsx(Book *b, const Zip *z, const char *path, int slot, const uint32_t *theme);
+void drawing_out_xlsx(ZipOut *z, const Tab *t);
+void chart_out_xlsx(const Book *b, ZipOut *z, const Chart *c);
+int chart_in_ods(Book *b, const Zip *z, const char *dir, int slot, Chart *c);
+void chart_out_ods(const Book *b, ZipOut *z, const Chart *c, const char *ns);
+void chart_ranges_ods(const Book *b, ZipOut *z, const Chart *c);
+
 /* one of a sheet's rows: is there anything in the 256 it's in */
 int rows_used(const Tab *t, int block);
 #endif

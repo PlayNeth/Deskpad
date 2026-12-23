@@ -108,10 +108,17 @@ static int layout(void)
 	area = p->area;
 	if (area.r1 < area.r0) {
 		area = (Rect){0, 0, t->maxrow, t->maxcol};
+		for (int i = 0; i < t->nchart; i++) {   /* (as far as they reach) */
+			const Chart *c = &t->chart[i];
+			int r = c->r, q = c->c, h = c->y + c->h, w = c->x + c->w;
+			while (h > row_height(r) && r < ROWS - 1) h -= row_height(r++);
+			while (w > col_width(q) && q < COLS - 1) w -= col_width(q++);
+			area.r1 = r > area.r1 ? r : area.r1, area.c1 = q > area.c1 ? q : area.c1;
+		}
 		for (int i = 0; i < t->nmerge; i++)
 			area.r1 = t->merge[i].r1 > area.r1 ? t->merge[i].r1 : area.r1, area.c1 = t->merge[i].c1 > area.c1 ? t->merge[i].c1 : area.c1;
 		if (area.r1 >= 0 && area.c1 >= 0)
-			area.c1 = run_on(area.c1);
+			area.c1 = area.c1 == t->maxcol ? run_on(area.c1) : area.c1;
 	}
 	laid = book->active;
 	if (area.r1 < area.r0 || area.c1 < area.c0) {
@@ -366,6 +373,36 @@ static void heads(Paper *p, int page)
 	}
 }
 
+static void chart_on_page(Paper *p, const Chart *c)   /* (what's of it on this page) */
+{
+	double x = pc[0].at, y = pr[0].at;
+	if (!npc || !npr)
+		return;
+	int i = 0, j = 0;
+	while (i < npc && pc[i].i < c->c) i++;
+	while (j < npr && pr[j].i < c->r) j++;
+	i < npc && pc[i].i == c->c ? (x = pc[i].at) : 0, j < npr && pr[j].i == c->r ? (y = pr[j].at) : 0;
+	if (i >= npc || j >= npr)
+		return;
+	if (pc[i].i != c->c) {   /* (it began on a page before) */
+		x = pc[i].at;
+		for (int q = c->c; q < pc[i].i; q++)
+			x -= cw(q);
+	}
+	if (pr[j].i != c->r) {
+		y = pr[j].at;
+		for (int q = c->r; q < pr[j].i; q++)
+			y -= rh(q);
+	}
+	x += c->x * PT * k, y += c->y * PT * k;
+	double w = c->w * PT * k, h = c->h * PT * k;
+	if (x >= cells_x + cells_w || y >= cells_y + cells_h || x + w <= cells_x || y + h <= cells_y)
+		return;
+	paper_clip(p, cells_x, cells_y, cells_w, cells_h);
+	chart_draw(p, c, x, y, w, h, k);
+	paper_unclip(p);
+}
+
 static void page_draw(Paper *p, int page)
 {
 	const Tab *t = cur();
@@ -488,6 +525,8 @@ static void page_draw(Paper *p, int page)
 		paper_lines(p, r, 4, 1, 0.4 * k, line);
 		paper_line(p, x, y - hy, x, y + H, 0.4 * k, LINE_SOLID, line), paper_line(p, x - headw, y, x + W, y, 0.4 * k, LINE_SOLID, line);
 	}
+	for (int i = 0; i < t->nchart; i++)
+		chart_on_page(p, &t->chart[i]);
 	heads(p, page);
 	zoom = was;
 }

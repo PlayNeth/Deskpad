@@ -584,6 +584,13 @@ static void name_in(Book *b, const char *name, const char *place, const char *de
 	b->name[b->nname++].def = formula_text(b, (uint32_t)f, 0, GC(slot < 0 ? 0 : slot, 0), D_XLSX);
 }
 
+static void frame_in(const Xml *x, double *v)   /* (a drawing's place and size, pixels) */
+{
+	static const char *const at[] = {"svg:x", "svg:y", "svg:width", "svg:height"};
+	for (int i = 0; i < 4; i++)
+		v[i] = length(xml_attr(x, at[i]));
+}
+
 static void content(In *in, Zip *z)
 {
 	Book *b = in->b;
@@ -597,6 +604,9 @@ static void content(In *in, Zip *z)
 	Val v = {0};
 	int texty = 0, hid = 0, ands = 0, nrows_hid = 0, head_row = -1, head_col = -1;
 	Tab *tab = NULL, *ft = NULL;
+	struct { char dir[64]; double box[4]; int slot, r, c; } *charts = NULL;   /* (read when all the sheets are there) */
+	double box[4] = {0};
+	int ncharts = 0, object = 0;
 	FilterCol *fc = NULL;
 	if (zip_entry(z, "content.xml", &f) != 0) {
 		in->bad = 1;
@@ -613,9 +623,17 @@ static void content(In *in, Zip *z)
 		if (skip) {   /* (a note, a drawing: not the cell's text) */
 			if (!strcmp(n, "office:annotation") || !strcmp(n, "draw:frame") || !strcmp(n, "table:shapes"))
 				skip += k == XML_START ? 1 : -1;
-			else if (k == XML_START && (!strcmp(n, "draw:object")))
-				b->lost |= LOST_CHART;
-			else if (k == XML_START && !strcmp(n, "draw:image") && !(b->lost & LOST_CHART))
+			if (k == XML_START && !strcmp(n, "draw:frame"))
+				frame_in(&x, box), object = 0;
+			else if (k == XML_START && !strcmp(n, "draw:object") && (a = xml_attr(&x, "xlink:href")) && slot >= 0) {
+				if (!(charts = realloc(charts, (size_t)(ncharts + 1) * sizeof *charts)))
+					abort();
+				snprintf(charts[ncharts].dir, sizeof charts->dir, "%s", !strncmp(a, "./", 2) ? a + 2 : a);
+				memcpy(charts[ncharts].box, box, sizeof box);
+				charts[ncharts].slot = slot, charts[ncharts].r = in_cell ? r : -1, charts[ncharts++].c = in_cell ? c : -1, object = 1;
+			} else if (k == XML_START && !strcmp(n, "draw:image") && !object)
+				b->lost |= LOST_PICTURE;
+			else if (k == XML_START && (!strcmp(n, "draw:custom-shape") || !strcmp(n, "draw:line") || !strcmp(n, "draw:rect") || !strcmp(n, "draw:ellipse")))
 				b->lost |= LOST_PICTURE;
 			continue;
 		}
@@ -661,8 +679,11 @@ static void content(In *in, Zip *z)
 				text_add(&t, n[5] == 't' ? "\t" : "\n", 1);
 			else if (!strcmp(n, "office:annotation"))
 				skip = 1, b->lost |= LOST_NOTE;
-			else if (!strcmp(n, "draw:frame") || !strcmp(n, "table:shapes"))
-				skip = 1;
+			else if (!strcmp(n, "draw:frame") || !strcmp(n, "table:shapes")) {
+				skip = 1, object = 0;
+				if (*n == 'd')
+					frame_in(&x, box);
+			}
 			else if (!strcmp(n, "table:table-row")) {
 				rows = (int)attr_num(&x, "table:number-rows-repeated", 1), rows = rows < 1 ? 1 : rows > ROWS ? ROWS : rows;
 				let_go(held, &nheld), c = 0;
@@ -830,6 +851,26 @@ static void content(In *in, Zip *z)
 	if (k < 0 || f.bad)
 		in->bad = 1;
 	let_go(held, &nheld);   /* (a file cut short, in the middle of a row) */
+	for (int i = 0; i < ncharts; i++) {
+		Tab *o = b->tab[charts[i].slot];
+		Chart *q = chart_add(o);
+		int odd = chart_in_ods(b, z, charts[i].dir, charts[i].slot, q);
+		if (odd < 0 || !q->n) {
+			chart_drop(o, o->nchart - 1);
+			b->lost |= LOST_CHART;
+			continue;
+		}
+		b->lost |= odd ? LOST_CHART : 0;
+		double *v = charts[i].box, *w = &v[0], *h = &v[1];
+		q->r = charts[i].r < 0 ? 0 : charts[i].r, q->c = charts[i].c < 0 ? 0 : charts[i].c;
+		for (; *w > 0 && *w >= px_across(o, q->c) && q->c < COLS - 1; q->c++)   /* (from the sheet's corner, or its cell's) */
+			*w -= px_across(o, q->c);
+		for (; *h > 0 && *h >= px_down(o, q->r) && q->r < ROWS - 1; q->r++)
+			*h -= px_down(o, q->r);
+		q->x = *w < 0 ? 0 : (int)(*w + 0.5), q->y = *h < 0 ? 0 : (int)(*h + 0.5);
+		q->w = v[2] < 40 ? 40 : v[2] > 6000 ? 6000 : (int)(v[2] + 0.5), q->h = v[3] < 40 ? 40 : v[3] > 6000 ? 6000 : (int)(v[3] + 0.5);
+	}
+	free(charts);
 	xml_close(&x), zip_end(&f), free(held), free(t.p), free(formula);
 }
 
@@ -1231,7 +1272,7 @@ static void corner_out(ZipOut *z, const Tab *t, int r, int c)   /* ('A sheet'.B7
 	zip_printf(z, "'.%s", n);
 }
 
-static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *cols, int ncols, const int *rows, int nrows)
+static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *cols, int ncols, const int *rows, int nrows, int first)   /* (first: its first chart's number) */
 {
 	const Tab *t = b->tab[slot];
 	const Page *p = &t->page;
@@ -1241,6 +1282,20 @@ static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *col
 		zip_put(z, "\"");
 	}
 	zip_put(z, ">");
+	for (int i = 0; i < t->nchart; i++) {
+		const Chart *c = &t->chart[i];
+		double x = c->x, y = c->y;
+		for (int k = 0; k < c->c; k++)
+			x += px_across(t, k);
+		for (int k = 0; k < c->r; k++)
+			y += px_down(t, k);
+		zip_printf(z, "%s<draw:frame draw:z-index=\"%d\" draw:name=\"Chart %d\" svg:width=\"%.4fin\" svg:height=\"%.4fin\" svg:x=\"%.4fin\" svg:y=\"%.4fin\"><draw:object xlink:href=\"./Object %d\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\" draw:notify-on-update-of-ranges=\"",
+		           i ? "" : "<table:shapes>", i, i + 1, c->w / 96.0, c->h / 96.0, x / 96, y / 96, first + i);
+		chart_ranges_ods(b, z, c);
+		zip_put(z, "\"/></draw:frame>");
+	}
+	if (t->nchart)
+		zip_put(z, "</table:shapes>");
 	int maxc = t->maxcol, maxr = t->maxrow;
 	for (int i = 0; i < t->nmerge; i++)
 		maxc = t->merge[i].c1 > maxc ? t->merge[i].c1 : maxc, maxr = t->merge[i].r1 > maxr ? t->merge[i].r1 : maxr;
@@ -1484,6 +1539,11 @@ int ods_save(Book *b, const char *path)
 	static const char *const parts[] = {"content.xml", "styles.xml", "settings.xml"};
 	for (int i = 0; i < 3; i++)
 		zip_printf(z, "<manifest:file-entry manifest:full-path=\"%s\" manifest:media-type=\"text/xml\"/>", parts[i]);
+	for (int i = 0, n = 0; i < b->ntab; i++)
+		for (int k = 0; k < b->tab[b->order[i]]->nchart; k++) {
+			n++;
+			zip_printf(z, "<manifest:file-entry manifest:full-path=\"Object %d/\" manifest:version=\"1.3\" manifest:media-type=\"application/vnd.oasis.opendocument.chart\"/><manifest:file-entry manifest:full-path=\"Object %d/content.xml\" manifest:media-type=\"text/xml\"/>", n, n);
+		}
 	zip_put(z, "</manifest:manifest>");
 
 	zip_begin(z, "styles.xml", 1);
@@ -1498,7 +1558,7 @@ int ods_save(Book *b, const char *path)
 	zip_put(z, "</office:master-styles></office:document-styles>");
 
 	zip_begin(z, "content.xml", 1);
-	zip_printf(z, "%s<office:document-content " NS "><office:automatic-styles>", decl);
+	zip_printf(z, "%s<office:document-content " NS " xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><office:automatic-styles>", decl);
 	int cap = 16, nc = 0, nr = 0, *cols, *rows;
 	for (int i = 0; i < b->ntab; i++)
 		cap += b->tab[b->order[i]]->ncw + 2 + b->tab[b->order[i]]->nrh;
@@ -1515,7 +1575,7 @@ int ods_save(Book *b, const char *path)
 	}
 	nc = distinct(cols, nc), nr = distinct(rows, nr);
 	for (int i = 0; i < nc; i++)
-		zip_printf(z, "<style:style style:name=\"co%d\" style:family=\"table-column\"><style:table-column-properties style:column-width=\"%.4fin\"/></style:style>", i, (cols[i] ? cols[i] : 80) / 96.0);
+		zip_printf(z, "<style:style style:name=\"co%d\" style:family=\"table-column\"><style:table-column-properties style:column-width=\"%.4fin\"/></style:style>", i, (cols[i] ? cols[i] : USUAL_W) / 96.0);
 	for (int i = 0; i < nr; i++)
 		if (rows[i])
 			zip_printf(z, "<style:style style:name=\"ro%d\" style:family=\"table-row\"><style:table-row-properties style:row-height=\"%.4fin\" style:use-optimal-row-height=\"false\"/></style:style>", i, rows[i] / 96.0);
@@ -1559,8 +1619,8 @@ int ods_save(Book *b, const char *path)
 	zip_put(z, "</office:automatic-styles><office:body><office:spreadsheet>");
 	zip_printf(z, "<table:calculation-settings table:case-sensitive=\"false\" table:use-regular-expressions=\"false\" table:use-wildcards=\"true\">%s</table:calculation-settings>",
 	           b->date1904 != 0 ? "<table:null-date table:date-value=\"1904-01-01\"/>" : "");   /* (* and ? in what's looked for, as Excel has them) */
-	for (int i = 0; cols && rows && i < b->ntab; i++)
-		write_tab(b, z, b->order[i], i, cols, nc, rows, nr);
+	for (int i = 0, first = 1; cols && rows && i < b->ntab; first += b->tab[b->order[i++]]->nchart)
+		write_tab(b, z, b->order[i], i, cols, nc, rows, nr, first);
 	int some = 0;
 	for (int i = 0; i < b->nname; i++) {
 		int at = b->name[i].tab >= 0 && b->name[i].tab < b->nslot && b->tab[b->name[i].tab] ? b->name[i].tab : b->order[0];
@@ -1594,6 +1654,13 @@ int ods_save(Book *b, const char *path)
 	int bad = !cols || !rows;
 	free(cols), free(rows);
 
+	for (int i = 0, n = 0; i < b->ntab; i++)
+		for (int k = 0; k < b->tab[b->order[i]]->nchart; k++) {
+			char name[40];
+			snprintf(name, sizeof name, "Object %d/content.xml", ++n);
+			zip_begin(z, name, 1);
+			chart_out_ods(b, z, &b->tab[b->order[i]]->chart[k], NS);
+		}
 	zip_begin(z, "settings.xml", 1);
 	zip_printf(z, "%s<office:document-settings " NS "><office:settings><config:config-item-set config:name=\"ooo:view-settings\"><config:config-item-map-indexed config:name=\"Views\">"
 	              "<config:config-item-map-entry><config:config-item config:name=\"ViewId\" config:type=\"string\">view1</config:config-item><config:config-item-map-named config:name=\"Tables\">", decl);

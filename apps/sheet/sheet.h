@@ -2,6 +2,7 @@
  * menus and buttons do to them (cmds.c); the window itself, its menus and files (main.c). */
 #ifndef SHEET_H
 #define SHEET_H
+#include "../works/paper.h"
 #include "../works/tools.h"
 #include "book.h"
 #include "files.h"
@@ -31,6 +32,10 @@ void grid_draw(Widget *w, Surface *s);
 int grid_event(Widget *w, XEvent *e);
 void grid_start(void);
 void cell_rect(Rect q, int *x, int *y, int *w, int *h);
+/* a cell's corner in the window, though it be out of sight up or to the left (0: by more than `far`, or beyond the other way) */
+int cell_corner(int r, int c, int far, int *x, int *y);
+void cell_under(int x, int y, int *r, int *c, int *dx, int *dy);   /* (the cell there, and how far into it, at 100%) */
+void cells_area(int r, int c, int *x, int *y, int *w, int *h);     /* (where the cells are that scroll as that one does) */
 const Style *style_at(int r, int c);
 
 /* ---- edit.c ---- */
@@ -108,6 +113,19 @@ void cmd_hide(int rows, int show);
 void format_cells(int page);            /* (0 number, 1 alignment, 2 font, 3 border, 4 fill) */
 void format_closed(void);
 
+/* ---- chart.c ---- */
+void chart_draw(Paper *p, const Chart *c, double x, double y, double w, double h, double k);   /* (k: how large its letters are, 1 as designed) */
+void series_name(const Series *s, int i, char *out, size_t n);
+
+/* ---- chartui.c ---- */
+extern int chart_on;                    /* (the chart chosen, -1: none) */
+void charts_draw(Surface *s);           /* (those in sight, over the cells) */
+int charts_event(XEvent *e);            /* (first look at what's done over the cells: 1: it was a chart's) */
+int charts_key(KeySym k);
+void chart_insert(void);
+void chart_edit(void);
+void charts_closed(void);
+
 /* ---- print.c ---- */
 void page_setup(void);
 void page_setup_closed(void);
@@ -116,5 +134,5 @@ void page_setup_closed(void);
 extern char path[];                     /* (the file; "": none yet) */
 void state_changed(void);               /* (the title, the boxes and buttons, the status bar) */
 void set_zoom(int pct);
-void context_menu(int what, int x_root, int y_root);   /* (0 cells, 1 columns, 2 rows) */
+void context_menu(int what, int x_root, int y_root);   /* (0 cells, 1 columns, 2 rows, 3 a chart) */
 #endif

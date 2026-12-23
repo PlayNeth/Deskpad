@@ -31,6 +31,7 @@ typedef struct {
 	int nxf;
 	Later later;
 	int bad;
+	char (*drawing)[64];       /* (each sheet's, by its slot: its relation's name) */
 } In;
 
 static double tinted(double v, double t) { return t < 0 ? v * (1 + t) : v + (1 - v) * t; }
@@ -285,6 +286,7 @@ static void sheet(In *in, const char *path, int slot)
 	char type = 'n';
 	FilterCol *fc = NULL;
 	int fit = 0;
+	char drawing[64] = "";
 	if (zip_entry(&in->z, path, &f) != 0)
 		return;
 	xml_open(&x, zip_read, &f);
@@ -436,7 +438,9 @@ static void sheet(In *in, const char *path, int slot)
 			else if (!strcmp(n, "legacyDrawing"))
 				b->lost |= LOST_NOTE;
 			else if (!strcmp(n, "drawing"))
-				b->lost |= LOST_PICTURE;
+				for (int i = 0; i < x.nat; i++)
+					if (!strcmp(xml_local(x.at[i].k), "id"))
+						snprintf(drawing, sizeof drawing, "%s", x.at[i].v);
 			continue;
 		}
 		if (!strcmp(n, "f"))
@@ -498,6 +502,8 @@ static void sheet(In *in, const char *path, int slot)
 		tab->defw = (int)((256 * wide + 18) / 256 * 7);
 	filter_loaded(b, slot);
 	xml_close(&x), zip_end(&f), free(ft.p), free(v.p), free(sh);
+	if (*drawing)
+		snprintf(in->drawing[slot], sizeof *in->drawing, "%s", drawing);
 }
 
 static int there(const Zip *z, const char *name)
@@ -507,6 +513,28 @@ static int there(const Zip *z, const char *name)
 		return 0;
 	zip_end(&f);
 	return 1;
+}
+
+/* a sheet's drawing, by the name it has there */
+static void drawing_of(In *in, const char *sheet_path, int slot)
+{
+	char rels[300], to[300] = "";
+	const char *base = strrchr(sheet_path, '/');
+	ZipIn f;
+	Xml x;
+	int k;
+	snprintf(rels, sizeof rels, "%.*s/_rels/%.120s.rels", base ? (int)(base - sheet_path) : 0, sheet_path, base ? base + 1 : sheet_path);
+	if (zip_entry(&in->z, rels, &f) != 0)
+		return;
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		const char *id = k == XML_START ? xml_attr(&x, "Id") : NULL, *g = id ? xml_attr(&x, "Target") : NULL;
+		if (g && !strcmp(id, in->drawing[slot]))
+			snprintf(to, sizeof to, "%s%s", *g == '/' ? "" : !strncmp(g, "../", 3) ? "xl/" : "xl/worksheets/", *g == '/' ? g + 1 : !strncmp(g, "../", 3) ? g + 3 : g);
+	}
+	xml_close(&x), zip_end(&f);
+	if (*to)
+		drawing_in_xlsx(in->b, &in->z, to, slot, in->theme);
 }
 
 int xlsx_load(Book *b, const char *path)
@@ -535,6 +563,9 @@ int xlsx_load(Book *b, const char *path)
 		return -1;
 	}
 	char (*file)[256] = calloc(TABS_MAX, sizeof *file);
+	in.drawing = calloc(TABS_MAX, sizeof *in.drawing);
+	if (!file || !in.drawing)
+		abort();
 	xml_open(&x, zip_read, &f);
 	while ((k = xml_next(&x)) > 0) {
 		if (k == XML_TEXT) {
@@ -581,6 +612,9 @@ int xlsx_load(Book *b, const char *path)
 		if (*file[i])
 			sheet(&in, file[i], i);
 	formula_later(b, &in.later, D_XLSX);
+	for (int i = 0; i < b->nslot; i++)   /* (their charts: when every sheet they read is there) */
+		if (*in.drawing[i] && *file[i])
+			drawing_of(&in, file[i], i);
 	for (int i = 0; i < b->nname; i++) {   /* (what's printed, and what's on every page) */
 		int area = !strcmp(b->name[i].name, "_xlnm.Print_Area"), at = b->name[i].tab;
 		if ((!area && strcmp(b->name[i].name, "_xlnm.Print_Titles")) || at < 0 || at >= b->ntab || !b->name[i].def)
@@ -604,18 +638,18 @@ int xlsx_load(Book *b, const char *path)
 	}
 	b->loading--;
 	b->active = active >= 0 && active < b->ntab ? active : 0;
-	if (there(&in.z, "xl/charts/chart1.xml"))
-		b->lost |= LOST_CHART, b->lost &= there(&in.z, "xl/media/image1.png") || there(&in.z, "xl/media/image1.jpeg") ? ~0u : ~(unsigned)LOST_PICTURE;
 	if (there(&in.z, "xl/pivotTables/pivotTable1.xml"))
 		b->lost |= LOST_PIVOT;
 	if (there(&in.z, "xl/vbaProject.bin"))
 		b->lost |= LOST_MACRO;
-	zip_close(&in.z), free(file), free(in.str), free(in.xf);
+	zip_close(&in.z), free(file), free(in.str), free(in.xf), free(in.drawing);
 	return bad || in.bad ? -1 : 0;
 }
 
 /* ---------- writing ---------- */
 
+#define REL "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+#define PREL "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
 static const char decl[] = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
 #define NS "xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\""
 
@@ -722,7 +756,7 @@ static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *c
 {
 	const Tab *t = b->tab[slot];
 	char n[40], m[40];
-	zip_printf(z, "%s<worksheet " NS ">", decl);
+	zip_printf(z, "%s<worksheet " NS " xmlns:r=\"" REL "\">", decl);
 	const Page *p = &t->page;
 	int fit = p->wide || p->tall;
 	if (t->color || fit) {
@@ -861,7 +895,8 @@ static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *c
 				zip_put(z, i == 0 ? "&amp;L" : i == 1 ? "&amp;C" : "&amp;R"), zip_text(z, p->text[f * 3 + i], strlen(p->text[f * 3 + i]));
 		zip_put(z, f ? "</oddFooter>" : "</oddHeader>");
 	}
-	zip_put(z, texts ? "</headerFooter></worksheet>" : "</worksheet>");
+	zip_put(z, texts ? "</headerFooter>" : "");
+	zip_put(z, t->nchart ? "<drawing r:id=\"rId1\"/></worksheet>" : "</worksheet>");
 }
 
 /* a filter's place (0), what's printed (1), or what's on every page (2), "$A$1:$D$9" (two of them, maybe); 0: it has none */
@@ -905,9 +940,14 @@ int xlsx_save(Book *b, const char *path)
 	           "<Override PartName=\"/xl/sharedStrings.xml\" ContentType=\"" TYPE "sharedStrings+xml\"/>");
 	for (int i = 0; i < b->ntab; i++)
 		zip_printf(z, "<Override PartName=\"/xl/worksheets/sheet%d.xml\" ContentType=\"" TYPE "worksheet+xml\"/>", i + 1);
+	for (int i = 0, n = 0; i < b->ntab; i++) {
+		const Tab *t = b->tab[b->order[i]];
+		if (t->nchart)
+			zip_printf(z, "<Override PartName=\"/xl/drawings/drawing%d.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawing+xml\"/>", i + 1);
+		for (int k = 0; k < t->nchart; k++)
+			zip_printf(z, "<Override PartName=\"/xl/charts/chart%d.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawingml.chart+xml\"/>", ++n);
+	}
 	zip_put(z, "</Types>");
-#define REL "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
-#define PREL "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
 	zip_begin(z, "_rels/.rels", 1);
 	zip_printf(z, "%s" PREL "<Relationship Id=\"rId1\" Type=\"" REL "/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>", decl);
 	zip_begin(z, "xl/_rels/workbook.xml.rels", 1);
@@ -966,6 +1006,25 @@ int xlsx_save(Book *b, const char *path)
 		snprintf(n, sizeof n, "xl/worksheets/sheet%d.xml", i + 1);
 		zip_begin(z, n, 1);
 		write_sheet(b, z, b->order[i], num, &count, order, &uses);
+	}
+	for (int i = 0, n = 0; i < b->ntab; i++) {
+		const Tab *t = b->tab[b->order[i]];
+		char name[64];
+		if (!t->nchart)
+			continue;
+		snprintf(name, sizeof name, "xl/worksheets/_rels/sheet%d.xml.rels", i + 1), zip_begin(z, name, 1);
+		zip_printf(z, "%s" PREL "<Relationship Id=\"rId1\" Type=\"" REL "/drawing\" Target=\"../drawings/drawing%d.xml\"/></Relationships>", decl, i + 1);
+		snprintf(name, sizeof name, "xl/drawings/drawing%d.xml", i + 1), zip_begin(z, name, 1);
+		drawing_out_xlsx(z, t);
+		snprintf(name, sizeof name, "xl/drawings/_rels/drawing%d.xml.rels", i + 1), zip_begin(z, name, 1);
+		zip_printf(z, "%s" PREL, decl);
+		for (int k = 0; k < t->nchart; k++)
+			zip_printf(z, "<Relationship Id=\"rId%d\" Type=\"" REL "/chart\" Target=\"../charts/chart%d.xml\"/>", k + 1, n + k + 1);
+		zip_put(z, "</Relationships>");
+		for (int k = 0; k < t->nchart; k++) {
+			snprintf(name, sizeof name, "xl/charts/chart%d.xml", ++n), zip_begin(z, name, 1);
+			chart_out_xlsx(b, z, &t->chart[k]);
+		}
 	}
 	zip_begin(z, "xl/sharedStrings.xml", 1);
 	zip_printf(z, "%s<sst " NS " count=\"%u\" uniqueCount=\"%u\">", decl, uses, count);

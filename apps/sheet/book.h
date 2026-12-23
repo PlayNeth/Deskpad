@@ -85,6 +85,20 @@ typedef struct {
 	int set;                   /* (its file said, or the user) */
 } Page;
 
+/* a chart: over the cells, its corner in one of them (so many pixels in, at 100%), so it goes where they go */
+enum { CH_COLUMN, CH_BAR, CH_LINE, CH_AREA, CH_PIE, CH_RING, CH_SCATTER, CH_KINDS };
+enum { CH_NO_LEGEND, CH_RIGHT, CH_BELOW, CH_ABOVE };
+enum { CH_SIDE, CH_STACKED, CH_FULL };                         /* (each beside the other; on it; as parts of 100%) */
+typedef struct { int slot; Rect q; } Place;                    /* (slot -1: nowhere) */
+typedef struct { Place name, cats, vals; char *text; uint32_t color; } Series;   /* (text: its name, when no cell has it; color: 0xff000000 | it, 0: the usual) */
+typedef struct {
+	int kind, stack, legend, points, labels, grid;         /* (points: a line's marked; labels: the values written; grid: lines across) */
+	int r, c, x, y, w, h;
+	char *title, *xname, *yname;
+	Series *s;
+	int n;
+} Chart;
+
 typedef struct Tab {
 	char *name;
 	Col *col;
@@ -104,6 +118,8 @@ typedef struct Tab {
 	int filtered, nfc;
 	FilterCol *fc;             /* (the columns that leave something out) */
 	Page page;
+	Chart *chart;
+	int nchart;
 	int frow, fcol;            /* rows and columns kept in sight */
 	uint32_t color;            /* the tab's (0: none; else 0xff000000 | it) */
 	int hidden, nogrid;
@@ -184,6 +200,12 @@ void filter_col_value(FilterCol *k, const char *text, size_t n);
 void filter_loaded(Book *b, int slot);                  /* (what's odd in it, as the values it left) */
 void hide_row(Tab *t, int r, int why, int on);
 static inline int row_hidden(const Tab *t, int r) { return r < t->nhid ? t->hid[r] : 0; }
+void edit_charts(Book *b, int slot); /* (its charts, about to be changed) */
+Chart *chart_add(Tab *t);            /* (an empty one, on top) */
+void chart_drop(Tab *t, int i);
+Series *series_add(Chart *c);
+void chart_free(Chart *c);           /* (what it has, not itself) */
+Chart chart_copy(const Chart *c);
 void edit_page(Book *b, int slot);   /* (how it's printed, about to be changed) */
 void page_text(Page *p, int i, const char *t, size_t n);
 void page_head(Page *p, int foot, const char *t);        /* (all of one, "&L...&C...&R...") */

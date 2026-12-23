@@ -155,6 +155,48 @@ static void filter_free(FilterCol *k)
 	free(k->v), free(k->want[0]), free(k->want[1]);
 }
 
+void chart_free(Chart *c)
+{
+	for (int i = 0; i < c->n; i++)
+		free(c->s[i].text);
+	free(c->s), free(c->title), free(c->xname), free(c->yname);
+	*c = (Chart){0};
+}
+
+static char *again_(const char *s) { return s ? strdup(s) : NULL; }
+
+Chart chart_copy(const Chart *c)
+{
+	Chart n = *c;
+	n.title = again_(c->title), n.xname = again_(c->xname), n.yname = again_(c->yname);
+	n.s = c->n ? memcpy(grow(NULL, (size_t)c->n, 0, sizeof *n.s), c->s, (size_t)c->n * sizeof *n.s) : NULL;
+	for (int i = 0; i < n.n; i++)
+		n.s[i].text = again_(n.s[i].text);
+	return n;
+}
+
+Chart *chart_add(Tab *t)
+{
+	t->chart = grow(t->chart, (size_t)t->nchart + 1, (size_t)t->nchart, sizeof *t->chart);
+	Chart *c = &t->chart[t->nchart++];
+	c->legend = CH_RIGHT, c->grid = 1, c->w = 480, c->h = 288;
+	return c;
+}
+
+void chart_drop(Tab *t, int i)
+{
+	chart_free(&t->chart[i]);
+	memmove(&t->chart[i], &t->chart[i + 1], (size_t)(--t->nchart - i) * sizeof *t->chart);
+}
+
+Series *series_add(Chart *c)
+{
+	c->s = grow(c->s, (size_t)c->n + 1, (size_t)c->n, sizeof *c->s);
+	Series *s = &c->s[c->n++];
+	s->name.slot = s->cats.slot = s->vals.slot = -1;
+	return s;
+}
+
 static void tab_free(Tab *t)
 {
 	if (!t)
@@ -163,7 +205,9 @@ static void tab_free(Tab *t)
 		filter_free(&t->fc[i]);
 	for (int i = 0; i < 6; i++)
 		free(t->page.text[i]);
-	free(t->fc), free(t->hid);
+	for (int i = 0; i < t->nchart; i++)
+		chart_free(&t->chart[i]);
+	free(t->chart), free(t->fc), free(t->hid);
 	for (int c = 0; c < t->ncol; c++) {
 		for (int i = 0; i < t->col[c].nb; i++)
 			if (t->col[c].b[i])
@@ -202,10 +246,17 @@ static void page_copy(Tab *n, const Tab *t)
 		n->page.text[i] = t->page.text[i] ? strdup(t->page.text[i]) : NULL;
 }
 
+static void charts_copy(Tab *n, const Tab *t)
+{
+	n->nchart = t->nchart, n->chart = t->nchart ? grow(NULL, (size_t)t->nchart, 0, sizeof *n->chart) : NULL;
+	for (int i = 0; i < t->nchart; i++)
+		n->chart[i] = chart_copy(&t->chart[i]);
+}
+
 static Tab *tab_copy(const Tab *t)
 {
 	Tab *n = dup(t, sizeof *t);
-	shown_copy(n, t), page_copy(n, t);
+	shown_copy(n, t), page_copy(n, t), charts_copy(n, t);
 	n->name = strdup(t->name);
 	n->cw = dup(t->cw, (size_t)t->ncw * 2), n->rh = dup(t->rh, (size_t)t->nrh * 2), n->cst = dup(t->cst, (size_t)t->ncst * 2);
 	n->merge = dup(t->merge, (size_t)t->nmerge * sizeof *t->merge);
@@ -701,7 +752,7 @@ void book_recalc_all(Book *s)
 
 /* ---------- what was done, and undoing it ---------- */
 
-enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_SHOWN, C_PAGE, C_TAB, C_LOOKS, C_THERE, C_ORDER, C_NAME };
+enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_SHOWN, C_PAGE, C_CHARTS, C_TAB, C_LOOKS, C_THERE, C_ORDER, C_NAME };
 typedef struct { int kind, gc, r; Cell was; int size; Tab *tab; int *order, ntab; char *def; } Change;
 struct Undo { Undo *next; char what[80]; Change *c; int n, cap; };
 
@@ -861,6 +912,13 @@ void edit_page(Book *b, int slot)
 	page_copy(c->tab, b->tab[slot]);
 }
 
+void edit_charts(Book *b, int slot)
+{
+	Change *c = note(b, C_CHARTS);
+	c->gc = GC(slot, 0), c->tab = grow(NULL, 1, 0, sizeof *c->tab);
+	charts_copy(c->tab, b->tab[slot]);
+}
+
 void edit_tab(Book *b, int slot)
 {
 	Change *c = note(b, C_TAB);
@@ -948,6 +1006,12 @@ static void back(Book *b, Change *c)
 	case C_PAGE: {
 		Page was = t->page;
 		t->page = c->tab->page, c->tab->page = was;
+		break;
+	}
+	case C_CHARTS: {
+		Chart *v = t->chart;
+		int n = t->nchart;
+		t->chart = c->tab->chart, t->nchart = c->tab->nchart, c->tab->chart = v, c->tab->nchart = n;
 		break;
 	}
 	case C_TAB: {
@@ -1219,6 +1283,31 @@ void edit_insert(Book *b, int slot, int rows, int at, int n)
 		free(d);
 	}
 	int k = 0;
+	for (int s = 0; s < b->nslot; s++) {   /* (what charts show, wherever they are) */
+		Tab *o = b->tab[s];
+		int noted = s == slot;
+		for (int i = 0; o && i < o->nchart; i++)
+			for (int j = 0; j < o->chart[i].n; j++)
+				for (int k = 0; k < 3; k++) {
+					Series *e = &o->chart[i].s[j];
+					Place *p = k == 0 ? &e->name : k == 1 ? &e->cats : &e->vals;
+					if (p->slot != slot)
+						continue;
+					if (!noted)
+						edit_charts(b, s), noted = 1, e = &o->chart[i].s[j], p = k == 0 ? &e->name : k == 1 ? &e->cats : &e->vals;
+					int *a = rows ? &p->q.r0 : &p->q.c0, *z = rows ? &p->q.r1 : &p->q.c1, na = moved(*a, at, n), nz = moved(*z, at, n);
+					if (na < 0 && nz < 0)
+						p->slot = -1;
+					else
+						*a = na < 0 ? at : na, *z = nz < 0 ? at - 1 : nz;
+				}
+	}
+	for (int i = 0; i < t->nchart; i++) {
+		int *v = rows ? &t->chart[i].r : &t->chart[i].c, to = moved(*v, at, n);
+		if (to < 0)
+			*(rows ? &t->chart[i].y : &t->chart[i].x) = 0;
+		*v = to < 0 ? at : to;
+	}
 	Page *pg = &t->page;
 	int *pa = rows ? &pg->r0 : &pg->c0, *pz = rows ? &pg->r1 : &pg->c1, *aa = rows ? &pg->area.r0 : &pg->area.c0, *az = rows ? &pg->area.r1 : &pg->area.c1;
 	for (int i = 0; i < 2; i++, pa = aa, pz = az) {   /* (what's on every page, and what's printed) */
