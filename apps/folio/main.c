@@ -1217,7 +1217,9 @@ static void zoom_shown(void)   /* (what it is now, first; then the usual ones) *
 	static char now[8], t[LEN(zooms)][8];
 	const char *l[LEN(zooms) + 1] = {now};
 	char z[8];
-	setf(z, sizeof z, src ? "%.0f%%" : "", zoom);
+	*z = 0;
+	if (src)
+		setf(z, sizeof z, "%.0f%%", zoom);
 	if (!strcmp(z, now) && zoom_c->nitems && zoom_c->value == 0)
 		return;
 	setf(now, sizeof now, "%s", z);
@@ -1324,11 +1326,15 @@ void refresh(void)
 		XChangeProperty(ui_display(), win->xwin, XInternAtom(ui_display(), "_NET_WM_NAME", False), XInternAtom(ui_display(), "UTF8_STRING", False), 8, PropModeReplace, (unsigned char *)t, (int)strlen(t));
 	}
 	if (win->focus != page_e) {
-		setf(t, sizeof t, src ? "%d" : "", here + 1);
+		*t = 0;
+		if (src)
+			setf(t, sizeof t, "%d", here + 1);
 		if (strcmp(t, page_e->text))
 			ui_set_text(page_e, t);
 	}
-	setf(t, sizeof t, src ? _("of %d") : "", n_pages());
+	*t = 0;
+	if (src)
+		setf(t, sizeof t, _("of %d"), n_pages());
 	if (strcmp(t, of_l->text))
 		ui_set_text(of_l, t);
 	zoom_shown();

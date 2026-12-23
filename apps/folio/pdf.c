@@ -1330,6 +1330,7 @@ Obj pdf_copy(Pdf *p, const Obj *o)
 
 /* ---------- written ---------- */
 
+static int went(const Pdf *p, const Obj *v) { return p->gone && v->t == P_REF && v->ref.num > 0 && v->ref.num < p->nx && p->gone[v->ref.num]; }
 static void spelled(Pdf *p, Out *o, const Obj *v, int num, int gen)   /* (num: whose strings: encrypted when it is; 0 not) */
 {
 	char t[64];
@@ -1394,15 +1395,23 @@ static void spelled(Pdf *p, Out *o, const Obj *v, int num, int gen)   /* (num: w
 		for (int i = 0; i < v->n; i++) {
 			if (v->t == P_STREAM && !strcmp(v->v[2 * i].s, "Length"))
 				continue;
-			spelled(p, o, &v->v[2 * i], 0, 0);
-			put(o, " ", 1), spelled(p, o, &v->v[2 * i + 1], num, gen);
+			spelled(p, o, &v->v[2 * i], 0, 0), put(o, " ", 1);
+			const Obj *q = &v->v[2 * i + 1];
+			if (p->gone && q->t == P_ARR && (!strcmp(v->v[2 * i].s, "Fields") || !strcmp(v->v[2 * i].s, "Kids"))) {   /* (without those that went with their page) */
+				put(o, "[", 1);
+				for (int k = 0; k < q->n; k++)
+					if (!went(p, &q->v[k]))
+						spelled(p, o, &q->v[k], num, gen), put(o, " ", 1);
+				put(o, "]", 1);
+			} else
+				spelled(p, o, q, num, gen);
 		}
 		if (v->t == P_STREAM)
 			snprintf(t, sizeof t, "/Length %zu", v->len), puts_(o, t);
 		put(o, ">>", 2);
 		break;
 	case P_REF:
-		if (p->gone && v->ref.num > 0 && v->ref.num < p->nx && p->gone[v->ref.num])
+		if (went(p, v))
 			puts_(o, "null");
 		else
 			snprintf(t, sizeof t, "%d %d R", v->ref.num, v->ref.gen), puts_(o, t);
@@ -1501,6 +1510,20 @@ static void reached(Pdf *p, const Obj *o, uint8_t *in, int **todo, int *n)
 		reached(p, &o->v[i], in, todo, n);
 }
 
+static void box_went(Pdf *p, const Obj *r)   /* (and the field above it, when that was its last box) */
+{
+	for (int deep = 0; deep < 20 && r && r->t == P_REF && r->ref.num > 0 && r->ref.num < p->nx && !p->gone[r->ref.num]; deep++) {
+		int num = r->ref.num, left = 0;
+		Obj *k = deep ? pdf_at(p, pdf_obj(p, num), "Kids") : NULL;
+		for (int i = 0; k && k->t == P_ARR && i < k->n; i++)
+			left |= !went(p, &k->v[i]);
+		if (left || pdf_name_is(pdf_at(p, pdf_obj(p, num), "Type"), "Page"))
+			return;
+		p->gone[num] = 1;
+		r = pdf_raw(p, pdf_obj(p, num), "Parent");
+	}
+}
+
 uint8_t *pdf_whole(Pdf *p, size_t *size)
 {
 	uint8_t *in = calloc((size_t)p->nx + 1, 1);
@@ -1514,6 +1537,12 @@ uint8_t *pdf_whole(Pdf *p, size_t *size)
 		p->gone[i] = pdf_name_is(pdf_at(p, pdf_obj(p, i), "Type"), "Page");
 	for (int i = 0; i < pdf_pages(p); i++)
 		p->gone[p->page[i].num] = 0;
+	for (int i = 1; i < nx; i++)   /* (a page's boxes go with it, and what was typed in them) */
+		if (p->gone[i] && pdf_name_is(pdf_at(p, pdf_obj(p, i), "Type"), "Page")) {
+			Obj *l = pdf_at(p, pdf_obj(p, i), "Annots");
+			for (int k = 0; l && l->t == P_ARR && k < l->n; k++)
+				box_went(p, &l->v[k]);
+		}
 	static const char *const keep[] = {"Root", "Info", "Encrypt"};
 	for (int i = 0; i < 3; i++) {
 		Obj *r = pdf_raw(p, &p->trailer, keep[i]);
