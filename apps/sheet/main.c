@@ -7,6 +7,7 @@
 #include "../../common/i18n.h"
 #include "../../common/recent.h"
 #include "../works/print.h"
+#include "../works/recover.h"
 #include "sheet.h"
 #include "util.h"
 
@@ -14,9 +15,11 @@
 #include <limits.h>
 #include <locale.h>
 #include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 Book *book;
 UiWindow *win;
@@ -471,6 +474,7 @@ static void opened(Book *b)
 	cmds_closed(), charts_closed(), format_closed(), page_setup_closed(), print_closed();
 	ed.mode = ED_NONE;
 	book_free(book);
+	recover_done();
 	book = b, accepted = 0;
 	if (!book->tab[book->active] || book->tab[book->active]->hidden)
 		book->active = book->order[0];
@@ -525,6 +529,7 @@ static void save_now(int yes, void *arg)
 	accepted |= file_loses(book, save_kind);
 	snprintf(path, sizeof path, "%s", save_to);
 	kind = save_kind, book->changed = 0;
+	recover_done();
 	recent_note(path, "Deskpad Sheet", "deskpad-sheet %f");
 	refresh();
 }
@@ -622,8 +627,50 @@ static void open_dialog(void)
 	file_browse(win, dir, exts, "x-office-spreadsheet", picked);
 }
 
+/* ---- a copy of what's unsaved, for if we're cut off ---- */
+
+static int keep_copy(const char *to) { return file_save(book, to, FILE_ODS); }
+static unsigned lost_now;
+static long unsaved(void)
+{
+	lost_now = book->lost;
+	return book->changed ? (long)((uintptr_t)book->undo ^ (uintptr_t)book->changed) | 1 : 0;
+}
+static char left[PATH_MAX], left_of[PATH_MAX];
+static unsigned left_lost;
+static void look_left(void);
+
+static void left_answer(int yes, void *arg)
+{
+	int k;
+	Book *b = yes ? file_load(left, &k) : NULL;
+	(void)arg;
+	recover_drop(left);
+	if (!b) {
+		look_left();   /* (another, perhaps) */
+		return;
+	}
+	snprintf(path, sizeof path, "%s", left_of);
+	const char *e = strrchr(path, '.');
+	kind = !e ? FILE_ODS : !strcasecmp(e, ".xlsx") || !strcasecmp(e, ".xlsm") ? FILE_XLSX : !strcasecmp(e, ".csv") || !strcasecmp(e, ".tsv") ? FILE_CSV : FILE_ODS;
+	b->lost |= left_lost, b->changed = 1;
+	opened(b);
+}
+
+static void look_left(void)
+{
+	char t[PATH_MAX + 200];
+	const char *b;
+	if (!recover_look(left, sizeof left, left_of, sizeof left_of, &left_lost))
+		return;
+	b = strrchr(left_of, '/');
+	snprintf(t, sizeof t, _("Deskpad Sheet was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"), *left_of ? b ? b + 1 : left_of : _("Untitled"));
+	ui_confirm(_("Deskpad Sheet"), t, "dialog-question", _("Yes"), _("No"), left_answer, NULL);
+}
+
 static void quit(void)
 {
+	recover_done();
 	clip_keep();
 	ui_close(win);
 }
@@ -999,6 +1046,9 @@ int main(int argc, char **argv)
 		char real[PATH_MAX];
 		open_path(realpath(argv[1], real) ? real : argv[1]);
 	}
+	recover_start("sheet", ".ods", keep_copy, unsaved, path, &lost_now);
+	if (argc < 2)
+		look_left();
 	ui_run();
 	cmds_closed();
 	book_free(book);
