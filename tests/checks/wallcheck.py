@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deskpad's wallpapers and tiles, checked without a screen:
   - every picture opens, and is big enough (16:9 ones 1920x1080 or more, their "(4x3)" shapes 4:3)
-  - each picture that has a 4:3 shape has its 16:9 one too, and the other way round
+  - each picture that has a 4:3 shape has its 16:9 one too
   - each tile is square and joins itself without a seam (the colour jump across its wrap edge is no worse than
     the jumps inside it)
   - the Control Panel names every picture (our_names in desktop_pages.c) and every name has its file

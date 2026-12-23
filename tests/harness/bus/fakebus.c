@@ -46,9 +46,6 @@ static int suspend(sd_bus_message *m, void *u, sd_bus_error *e)
 
 static char active[32] = "balanced", power_key[32] = "poweroff";
 
-static int can(sd_bus_message *m, void *u, sd_bus_error *e) { return sd_bus_reply_method_return(m, "s", (const char *)u); }
-static int prop_str(sd_bus *b, const char *path, const char *iface, const char *prop, sd_bus_message *reply, void *u, sd_bus_error *e)
-{ return sd_bus_message_append(reply, "s", (const char *)u); }
 static int set_active(sd_bus *b, const char *path, const char *iface, const char *prop, sd_bus_message *v, void *u, sd_bus_error *e)
 {
 	const char *s; int r = sd_bus_message_read(v, "s", &s); if (r < 0) return r;
@@ -64,18 +61,6 @@ static int profiles(sd_bus *b, const char *path, const char *iface, const char *
 		sd_bus_message_append(reply, "a{sv}", 2, "Profile", "s", names[i], "Driver", "s", "placeholder");
 	return sd_bus_message_close_container(reply);
 }
-static const sd_bus_vtable login_vt[] = {
-	SD_BUS_VTABLE_START(0),
-	SD_BUS_METHOD_WITH_OFFSET("CanSuspend", "", "s", can, 0, 0),
-	SD_BUS_PROPERTY("HandlePowerKey", "s", prop_str, 0, SD_BUS_VTABLE_PROPERTY_CONST),
-	SD_BUS_VTABLE_END};
-static const sd_bus_vtable ppd_vt[] = {
-	SD_BUS_VTABLE_START(0),
-	SD_BUS_WRITABLE_PROPERTY("ActiveProfile", "s", prop_str, set_active, 0, SD_BUS_VTABLE_PROPERTY_EMITS_CHANGE),
-	SD_BUS_PROPERTY("Profiles", "aa{sv}", profiles, 0, SD_BUS_VTABLE_PROPERTY_CONST),
-	SD_BUS_VTABLE_END};
-
-/* userdata trick: property getters get the string through userdata */
 static int g_suspend(sd_bus_message *m, void *u, sd_bus_error *e) { return sd_bus_reply_method_return(m, "s", "yes"); }
 static int g_hib(sd_bus_message *m, void *u, sd_bus_error *e) { return sd_bus_reply_method_return(m, "s", "na"); }
 static int g_str(sd_bus *b, const char *path, const char *iface, const char *prop, sd_bus_message *reply, void *u, sd_bus_error *e)
@@ -89,7 +74,7 @@ static int g_str(sd_bus *b, const char *path, const char *iface, const char *pro
 	if (!strcmp(prop, "ActiveProfile")) return sd_bus_message_append(reply, "s", active);
 	return sd_bus_message_append(reply, "s", "suspend");
 }
-static const sd_bus_vtable login2[] = {
+static const sd_bus_vtable login_vt[] = {
 	SD_BUS_VTABLE_START(0),
 	SD_BUS_METHOD("CanSuspend", "", "s", g_suspend, 0),
 	SD_BUS_METHOD("CanHibernate", "", "s", g_hib, 0),
@@ -100,7 +85,7 @@ static const sd_bus_vtable login2[] = {
 	SD_BUS_PROPERTY("HandleSuspendKey", "s", g_str, 0, 0),
 	SD_BUS_PROPERTY("HandleLidSwitch", "s", g_str, 0, 0),
 	SD_BUS_VTABLE_END};
-static const sd_bus_vtable ppd2[] = {
+static const sd_bus_vtable ppd_vt[] = {
 	SD_BUS_VTABLE_START(0),
 	SD_BUS_WRITABLE_PROPERTY("ActiveProfile", "s", g_str, set_active, 0, SD_BUS_VTABLE_PROPERTY_EMITS_CHANGE),
 	SD_BUS_PROPERTY("Profiles", "aa{sv}", profiles, 0, SD_BUS_VTABLE_PROPERTY_CONST),
@@ -108,13 +93,12 @@ static const sd_bus_vtable ppd2[] = {
 
 int main(int argc, char **argv)
 {
-	(void)login_vt; (void)ppd_vt;
 	sd_bus *b;
 	if (sd_bus_open_system(&b) < 0) { fprintf(stderr, "no bus\n"); return 1; }
-	sd_bus_add_object_vtable(b, NULL, "/org/freedesktop/login1", "org.freedesktop.login1.Manager", login2, NULL);
+	sd_bus_add_object_vtable(b, NULL, "/org/freedesktop/login1", "org.freedesktop.login1.Manager", login_vt, NULL);
 	sd_bus_request_name(b, "org.freedesktop.login1", 0);
 	if (argc < 2 || strcmp(argv[1], "noppd")) {
-		sd_bus_add_object_vtable(b, NULL, "/net/hadess/PowerProfiles", "net.hadess.PowerProfiles", ppd2, NULL);
+		sd_bus_add_object_vtable(b, NULL, "/net/hadess/PowerProfiles", "net.hadess.PowerProfiles", ppd_vt, NULL);
 		sd_bus_request_name(b, "net.hadess.PowerProfiles", 0);
 	}
 	fprintf(stderr, "fakebus: ready\n");

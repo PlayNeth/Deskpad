@@ -26,7 +26,7 @@ ICONY = re.compile(r"icon|Icon|ICON")
 made = set()
 asked = {}
 for root, _, files in os.walk(repo):
-    if "/.git" in root or "/theme/" in root + "/" or "/tests/" in root + "/":   # (the tests' own programs aren't Deskpad's)
+    if os.path.relpath(root, repo).split(os.sep)[0] in (".git", "theme", "tests"):   # (the tests' own programs aren't Deskpad's)
         continue
     for f in files:
         if not f.endswith(".c"):
