@@ -58,7 +58,7 @@ missing() {   # missing PROGRAM...: the first that isn't installed, printed (fal
 }
 pymissing() {   # pymissing MODULE...: the same for Python's modules
 	local m
-	for m; do python3 -c "import $m" >/dev/null 2>&1 || { echo "python's $m"; return 0; }; done
+	for m; do python3 -P -c "import $m" >/dev/null 2>&1 || { echo "python's $m"; return 0; }; done
 	return 1
 }
 pcmissing() {   # pcmissing PACKAGE...: and for libraries, by pkg-config
@@ -226,7 +226,11 @@ desk_up() {   # desk_up NAME: the plain build's desktop running (1024x768) for t
 	line "$name: 1 (the session didn't start)"; bad
 	return 1
 }
-dict_there() { [ -n "$(ls /usr/share/hunspell/$1.dic /usr/share/myspell/dicts/$1.dic /usr/share/myspell/$1.dic 2>/dev/null)" ]; }
+# (a dictionary Enchant can use: hunspell's by its file, or whatever Enchant itself lists, aspell's too)
+dict_there() {
+	[ -n "$(ls /usr/share/hunspell/$1.dic /usr/share/myspell/dicts/$1.dic /usr/share/myspell/$1.dic 2>/dev/null)" ] ||
+		enchant-lsmod-2 -list-dicts 2>/dev/null | grep -q "^$1 "
+}
 step() {
 	local m n f
 	case $1 in
@@ -259,7 +263,7 @@ step() {
 	syntest) simple syntest problems bash "$T/syntest/run.sh" "$R";;
 	proof)
 		ldconfig -p 2>/dev/null | grep -q 'libenchant-2\.so\.2' || { skip "proof tests" "Enchant (libenchant-2.so.2)"; return; }
-		dict_there pt_BR && dict_there en_US || { skip "proof tests" "the pt_BR and en_US hunspell dictionaries"; return; }
+		dict_there pt_BR && dict_there en_US || { skip "proof tests" "pt_BR and en_US dictionaries for Enchant"; return; }
 		has_locale || { skip "proof tests" "the pt_BR.UTF-8 locale"; return; }
 		desk_up "proof tests" || return
 		simple "proof tests" problems sess bash "$T/syntest/proof.sh" "$WORK/plain"

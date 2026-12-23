@@ -30,7 +30,7 @@ if [ "$(cat $D/.stamp 2>/dev/null)" != "$STAMP" ]; then
 	ff() { ffmpeg -hide_banner -loglevel error -nostdin -y "$@" || echo "ffmpeg failed making ${@: -1}"; }
 	BITS="255*mod(floor(N/pow(2,floor(X*10/W))),2)"
 	PAT="format=gbrp,geq=r='if(lt(Y,H/2),$BITS,if(lt(X,W/2),255,0))':g='if(lt(Y,H/2),$BITS,0)':b='if(lt(Y,H/2),$BITS,if(lt(X,W/2),0,255))'"
-	python3 -I - $D <<'E'
+	python3 -P - $D <<'E'
 import math, struct, sys, wave
 d = sys.argv[1]
 def wav(name, rate, chans, samples):   # samples: per channel, -1..1
@@ -146,7 +146,7 @@ grep -q "Sanitizer\|runtime error" $LOG/run.err && { echo "sanitizer report (see
 mutate() {   # mutate NAME FILE SECTION OLD NEW
 	local name=$1 file=$2 section=$3 dir=$W/mmtest-mut/$1
 	rm -rf $dir && mkdir -p $dir && cp $R/apps/moviemaker/*.c $R/apps/moviemaker/*.h $dir/
-	python3 -I - "$dir/$file" "$4" "$5" <<'E' || { echo "mutation $name doesn't apply to $file"; status=1; return; }
+	python3 -P - "$dir/$file" "$4" "$5" <<'E' || { echo "mutation $name doesn't apply to $file"; status=1; return; }
 import sys
 p, old, new = sys.argv[1:4]
 s = open(p).read()

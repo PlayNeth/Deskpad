@@ -21,9 +21,8 @@ DESKPAD_USB_SYS=$T/sys DESKPAD_UDEV_DATA=$T/none DESKPAD_MTP_DIR=$T/mnt DESKPAD_
 E=$!
 sleep 3; win "Meu computador" >/dev/null || { echo "no window"; kill $E 2>/dev/null; exit 1; }
 xdotool windowsize $WID 760 500; sleep 0.8; win "Meu computador" >/dev/null
-echo "$X $Y" > $T/pos
-OX=$((X-4)); OY=$((Y-46))
-xdotool mousemove $((OX+270)) $((OY+134)) click --repeat 2 --delay 80 1; sleep 3
+# (the phone's row, from the window's own corner: where xdotool says the window is differs between its versions)
+xdotool mousemove --window $WID 266 108 click --repeat 2 --delay 80 1; sleep 3
 win "Explorer" >/dev/null && { xdotool key Return; sleep 0.5; }   # (the failure message: dismissed)
 cat $T/log 2>/dev/null || echo "(nothing run)"
 kill $E 2>/dev/null; wait $E 2>/dev/null; sleep 0.3

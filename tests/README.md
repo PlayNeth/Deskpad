@@ -95,8 +95,8 @@ For the tests:
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
 | `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `barcheck` | skipped |
 | `python-scipy` | `fxtest` | skipped |
-| `psd-tools` (Python; from the AUR or `pip`) | `psdtest` | skipped |
-| `enchant`, `hunspell`, `hunspell-en_us`, a `pt_BR` hunspell dictionary | `proof` | skipped |
+| `psd-tools` (Python; not in Arch's own repositories: from the AUR, or `pip install --user`) | `psdtest` | skipped |
+| `enchant`, and `pt_BR` and `en_US` dictionaries it can use (`hunspell` with `hunspell-en_us` and a `pt_BR` hunspell dictionary; `aspell-pt` and `aspell-en` are taken too, untried) | `proof` | skipped |
 | `ffmpeg` (the program and its libraries, with x264, AAC, MP3), `libpulse` | `mmtest` | skipped |
 | `pulseaudio` (optional) | `mmtest`: the sound output is played into a null sink of a private server | that part is left out, silently |
 | `dbus`, `systemd-libs` | only `BUS=1` | those sweeps are skipped |

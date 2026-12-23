@@ -19,7 +19,7 @@ status=0
 $EXE make $D > $W/oratest-make.log 2>&1 || status=1
 [ -s $W/oratest-make.log ] && { cat $W/oratest-make.log; status=1; }
 
-python3 -I - "$D" <<'E' || status=1
+python3 -P - "$D" <<'E' || status=1
 import io, os, sys, struct, zipfile, xml.etree.ElementTree as ET
 d = sys.argv[1]
 bad = 0
@@ -104,7 +104,7 @@ E
 
 # files as other programs write them: groups, offsets past the picture's edges, palette and 16-bit PNGs, ops we
 # haven't. Loaded, and each layer's settings and pixels compared with what Python expects
-python3 -I - "$D" "$EXE" <<'E' || status=1
+python3 -P - "$D" "$EXE" <<'E' || status=1
 import io, os, random, struct, subprocess, sys, zipfile
 from PIL import Image
 d, exe = sys.argv[1], sys.argv[2]
@@ -178,7 +178,7 @@ sys.exit(bad)
 E
 
 # the damaged and made-up files
-python3 -I - "$D" <<'E' || status=1
+python3 -P - "$D" <<'E' || status=1
 import os, random, struct, sys, zipfile, zlib, io
 d = sys.argv[1]; out = os.path.join(d, "fuzz")
 random.seed(7)

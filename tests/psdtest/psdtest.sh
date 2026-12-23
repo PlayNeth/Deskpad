@@ -32,7 +32,7 @@ run() {   # (a run of psdtest: its own problems printed; a sanitizer's report, o
 }
 run roundtrip $D
 run bad
-python3 -I - "$D" "$EXE" <<'E' || fail=1
+python3 -P - "$D" "$EXE" <<'E' || fail=1
 import os, struct, subprocess, sys, zlib, warnings
 import numpy as np
 from PIL import Image
