@@ -17,7 +17,7 @@ enum { DEEP = 100, MOST = 8000000 };         /* (things within things; objects i
 #define UNPACK_MAX ((size_t)400 << 20)
 
 typedef struct { uint8_t kind; int gen; size_t off; } Entry;   /* (kind: 0 not there, 1 at off, 2 the gen-th in the stream object off, 3 free) */
-typedef struct { size_t n; char what[64]; } Mark;
+typedef struct { size_t n; char what[64]; unsigned id; } Mark;
 typedef struct Chunk { struct Chunk *next; size_t n, cap; } Chunk;
 enum { CR_NONE, CR_RC4, CR_AES, CR_AES256 };
 
@@ -30,20 +30,13 @@ struct Pdf {
 	int table, rebuilt, version;     /* (table: 1 the newest one's in words, 0 a stream) */
 	Chunk *mem;
 	PdfPage *page; int npage;
-	Mark *mark; int nmark, at;
+	Mark *mark; int nmark, at; unsigned ids;
 	char *password;
 	int on, nkey, owner, perms, streams, strings, meta, rev;   /* (encrypted: how the streams and the strings are) */
 	uint8_t key[32]; int cryptobj;
 	uint8_t *gone;                   /* (while it's written anew: pages that aren't in it any more) */
 	Pdf *from; int *map, nmap, (*todo)[2], ntodo, ctodo;
 };
-
-static void *grown(void *p, size_t n)
-{
-	if (!(p = realloc(p, n ? n : 1)))
-		abort();
-	return p;
-}
 
 static void *room(Pdf *p, size_t n)
 {
@@ -1636,7 +1629,7 @@ Pdf *pdf_open(const uint8_t *data, size_t n, const char *password, int *why)
 		abort();
 	p->buf = grown(NULL, p->cap = n + 1), p->n = n, memcpy(p->buf, data, n);
 	p->password = strdup(password ? password : "");
-	p->mark = grown(NULL, sizeof *p->mark), p->nmark = 1, p->mark[0] = (Mark){n, ""};
+	p->mark = grown(NULL, sizeof *p->mark), p->nmark = 1, p->mark[0] = (Mark){n, "", 0};
 	int r = found(p->buf, n < 4096 ? n : 4096, "%PDF-") ? load(p) : PDF_BAD;
 	if (why)
 		*why = r;
@@ -1655,7 +1648,7 @@ Pdf *pdf_blank(void)
 		abort();
 	p->n = sizeof t - 1, p->buf = grown(NULL, p->cap = p->n + 1), memcpy(p->buf, t, p->n);
 	p->password = strdup("");
-	p->mark = grown(NULL, sizeof *p->mark), p->nmark = 1, p->mark[0] = (Mark){p->n, ""};
+	p->mark = grown(NULL, sizeof *p->mark), p->nmark = 1, p->mark[0] = (Mark){p->n, "", 0};
 	let_go(p);
 	(void)read_tables(p);
 	return p;
@@ -1670,6 +1663,7 @@ void pdf_free(Pdf *p)
 }
 
 const uint8_t *pdf_bytes(const Pdf *p, size_t *n) { return *n = p->n, p->buf; }
+unsigned pdf_state(const Pdf *p) { return p->mark[p->at].id; }
 int pdf_encrypted(const Pdf *p) { return p->on; }
 int pdf_may_change(const Pdf *p) { return !p->on || p->owner || (p->perms & 8) != 0; }
 int pdf_signed(Pdf *p) { return (pdf_int(pdf_at(p, pdf_at(p, pdf_root(p), "AcroForm"), "SigFlags"), 0) & 1) != 0; }
@@ -1693,8 +1687,6 @@ Obj *pdf_touch(Pdf *p, int num)
 		p->dirty[num] = 1;
 	return o;
 }
-
-void pdf_drop_changes(Pdf *p) { (void)load(p); }
 
 int pdf_commit(Pdf *p, const char *what)
 {
@@ -1729,7 +1721,7 @@ int pdf_commit(Pdf *p, const char *what)
 	}
 	p->mark = grown(p->mark, (size_t)(p->at + 2) * sizeof *p->mark);
 	p->nmark = ++p->at + 1;
-	p->mark[p->at].n = p->n;
+	p->mark[p->at].n = p->n, p->mark[p->at].id = ++p->ids;
 	snprintf(p->mark[p->at].what, sizeof p->mark[p->at].what, "%.60s", what);
 	return load(p) == PDF_OK;
 }

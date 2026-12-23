@@ -4,6 +4,14 @@
 #define FOLIO_PDF_H
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
+
+static inline void *grown(void *p, size_t n)
+{
+	if (!(p = realloc(p, n ? n : 1)))
+		abort();
+	return p;
+}
 
 enum { P_NULL, P_BOOL, P_INT, P_REAL, P_STR, P_NAME, P_ARR, P_DICT, P_STREAM, P_REF };
 typedef struct Obj Obj;
@@ -72,8 +80,8 @@ Obj pdf_copy(Pdf *p, const Obj *o);      /* (all of it, not what it refers to) *
 /* ---- changed: any number of these, and pdf_commit writes them ---- */
 int pdf_new(Pdf *p, Obj o);              /* (its number) */
 Obj *pdf_touch(Pdf *p, int num);         /* (to be changed) */
-void pdf_drop_changes(Pdf *p);
 int pdf_commit(Pdf *p, const char *what);
+unsigned pdf_state(const Pdf *p);        /* (a number for what it is now: the same after an undo that goes back to it) */
 int pdf_undo(Pdf *p, int redo);          /* (1: it was) */
 const char *pdf_undo_name(const Pdf *p, int redo);      /* (NULL: nothing to) */
 void pdf_pages_changed(Pdf *p);

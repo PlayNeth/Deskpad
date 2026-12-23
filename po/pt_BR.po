@@ -18486,16 +18486,6 @@ msgstr "Feito com:"
 msgid "Pages:"
 msgstr "Páginas:"
 
-#: apps/folio/boxes.c:141
-#, c-format
-msgid "%d (this one: %.1f x %.1f in)"
-msgstr "%d (esta: %.1f x %.1f pol)"
-
-#: apps/folio/boxes.c:141
-#, c-format
-msgid "%d (this one: %.0f x %.0f mm)"
-msgstr "%d (esta: %.0f x %.0f mm)"
-
 #: apps/folio/boxes.c:143
 msgid "Protection:"
 msgstr "Proteção:"
@@ -18783,3 +18773,22 @@ msgid "%d found"
 msgid_plural "%d found"
 msgstr[0] "%d resultado"
 msgstr[1] "%d resultados"
+
+#: apps/folio/boxes.c:143
+#, c-format
+msgid "%d (this one: %s)"
+msgstr "%d (esta: %s)"
+
+#: apps/folio/main.c:447
+msgid "Another program has changed this file since it was opened. Save over what's there now?"
+msgstr "Outro programa alterou este arquivo depois que ele foi aberto. Salvar por cima do que está lá agora?"
+
+#: apps/folio/main.c:1243
+#, c-format
+msgid "%s x %s in"
+msgstr "%s x %s pol"
+
+#: apps/folio/main.c:1243
+#, c-format
+msgid "%s x %s mm"
+msgstr "%s x %s mm"

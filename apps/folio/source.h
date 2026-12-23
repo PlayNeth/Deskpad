@@ -67,7 +67,7 @@ void work_start(void (*done)(Work *w));  /* (done: here, in the toolkit's loop; 
 void work_source(const Source *s);       /* (waits for what's being done; the rest is dropped. NULL: none) */
 void work_ask(Work w);
 void work_drop(int what, int tag);       /* (those not begun) */
-int work_gen(void);
+void work_hold(int hold);                /* (1: nothing's being made, nor will be till 0: the source can be used here) */
 void work_stop(void);
 void tinted(uint32_t *px, size_t n, int mode);
 #endif

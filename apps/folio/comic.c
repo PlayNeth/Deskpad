@@ -22,13 +22,6 @@ static size_t nwhole;
 static Image shown;                      /* (the worker's: the last page unpacked) */
 static int shown_page = -1;
 
-static void *grown(void *p, size_t n)
-{
-	if (!(p = realloc(p, n ? n : 1)))
-		abort();
-	return p;
-}
-
 static int pages(void) { return nleaf; }
 static void size(int i, double *w, double *h)
 {

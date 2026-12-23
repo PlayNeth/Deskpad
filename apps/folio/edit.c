@@ -15,13 +15,6 @@
 #define FACE "Liberation Sans"
 static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
 
-static void *grown(void *p, size_t n)
-{
-	if (!(p = realloc(p, n ? n : 1)))
-		abort();
-	return p;
-}
-
 /* ---------- a run of drawing, in the file's own words ---------- */
 
 typedef struct { char *p; size_t n, cap; } Ops_;
@@ -751,7 +744,7 @@ Field *fields_on(Pdf *p, int page, int *n)
 			f->lines = (ff & 1 << 12) != 0, f->password = (ff & 1 << 13) != 0, f->comb = (ff & 1 << 24) != 0, f->most = pdf_int(inherited(p, o, "MaxLen", NULL), 0);
 		if (f->kind == F_CHOICE) {
 			Obj *op_ = inherited(p, o, "Opt", NULL);
-			f->multi = (ff & 1 << 21) != 0, f->typed = (ff & 1 << 18) != 0;
+			f->typed = (ff & 1 << 18) != 0;
 			for (int k = 0; op_->t == P_ARR && k < op_->n && k < 5000; k++) {
 				Obj *e = pdf_nth(p, op_, k);
 				f->option = grown(f->option, (size_t)(k + 1) * sizeof *f->option), f->means = grown(f->means, (size_t)(k + 1) * sizeof *f->means);
@@ -1105,6 +1098,7 @@ int pages_order(Pdf *p, const int *order, int n, const char *what)
 static void put_in(Pdf *p, int root, int at, const int *add, int n)
 {
 	int had = pdf_pages(p), *num = grown(NULL, (size_t)(had + n) * sizeof *num);
+	at = at < 0 ? 0 : at > had ? had : at;
 	for (int i = 0; i < had; i++)
 		num[i < at ? i : i + n] = pdf_page(p, i)->num;
 	memcpy(num + at, add, (size_t)n * sizeof *num);

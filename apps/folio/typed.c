@@ -22,6 +22,7 @@ typedef struct { int from, to; double x; } Row;
 static Row *row; static int nrow;
 
 int typed_on(void) { return e.on; }
+int typed_changed(void) { return e.on && strcmp(e.t, e.was) != 0; }
 int typed_page(void) { return e.page; }
 Area typed_at(void) { return e.a; }
 
@@ -90,10 +91,7 @@ static double place_x(int r, int at)
 			k++;
 		return k * e.a.w / e.as.most + 1;
 	}
-	double x = row[r].x + width(row[r].from, at < row[r].from ? row[r].from : at);
-	if (!e.as.lines && x > e.a.w - 2)   /* (longer than its box: its end in sight) */
-		return x;
-	return x;
+	return row[r].x + width(row[r].from, at < row[r].from ? row[r].from : at);
 }
 static double slid(void)   /* (how far a line too long for its box has gone to the left) */
 {
@@ -214,6 +212,8 @@ void typed_draw(Surface *s)
 
 void typed_press(double x, double y, int more, int times)
 {
+	if (!e.on)
+		return;
 	e.at = at_place(x, y), e.goal = -1;
 	if (!more)
 		e.from = e.at;
@@ -225,11 +225,10 @@ void typed_press(double x, double y, int more, int times)
 	ui_caret_restart();
 }
 
-int typed_can_copy(void) { return e.on && e.at != e.from && !e.as.password; }
 static void copied(void)
 {
 	int a = e.at < e.from ? e.at : e.from, b = e.at < e.from ? e.from : e.at;
-	char *s = typed_can_copy() ? strndup(e.t + a, (size_t)(b - a)) : NULL;
+	char *s = e.on && a != b && !e.as.password ? strndup(e.t + a, (size_t)(b - a)) : NULL;
 	if (s)
 		clip_set_text(s);
 	free(s);

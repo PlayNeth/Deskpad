@@ -38,7 +38,7 @@ typedef struct {
 	Area at;
 	char *name, *value, *on;         /* (on: what a check box's or radio button's value is when it's this one) */
 	char **option, **means; int noptions;
-	int ticked, fixed, lines, password, most, comb, multi, typed;   /* (typed: a choice that isn't in the list can be) */
+	int ticked, fixed, lines, password, most, comb, typed;   /* (typed: a choice that isn't in the list can be) */
 	double size;
 } Field;
 Field *fields_on(Pdf *p, int page, int *n);

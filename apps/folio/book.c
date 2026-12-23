@@ -27,13 +27,6 @@ static char *toc;                        /* (the old kind's contents) */
 typedef struct { char *key; int para; } Anchor;
 static Anchor *anchor_; static int nanchor;
 
-static void *grown(void *p, size_t n)
-{
-	if (!(p = realloc(p, n ? n : 1)))
-		abort();
-	return p;
-}
-
 /* ---------- tags and text, one at a time ---------- */
 
 enum { H_END, H_TEXT, H_OPEN, H_CLOSE };
@@ -389,7 +382,7 @@ static void sheet(const char *s, const char *e)
 
 /* ---------- a page of the web, into the document ---------- */
 
-typedef struct { char tag[16]; Look l; Set s; int block, pre, hide, list, count, shut; } Level;
+typedef struct { char tag[16]; Look l; Set s; int block, pre, hide, list; } Level;
 static Level st[128];
 static int nst, cur, space_, breaks;
 static TableIn *tab;
@@ -457,7 +450,7 @@ static void said(const char *s, size_t n)
 		if (c == '\r')
 			continue;
 		if (!v->pre && (c == ' ' || c == '\n' || c == '\t')) {
-			if (!space_ || (cur < 0 && 0))
+			if (!space_)
 				buf_add(&t, " ", 1);
 			space_ = 1;
 		} else {
@@ -573,7 +566,7 @@ static void opened(Html *h)
 		return;
 	Level v = *up;
 	double em;
-	v.block = block, v.list = v.count = 0, v.shut = 0;
+	v.block = block, v.list = 0;
 	setf(v.tag, sizeof v.tag, "%s", t);
 	if (block && !one_of(t, " p div section h1 h2 h3 h4 h5 h6 "))
 		v.s.list = 0;

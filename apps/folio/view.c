@@ -22,13 +22,6 @@ static int npages, *px_, *py_, sx, sy, tw, th;   /* (each page's corner, as if n
 static UiBar vbar, hbar;
 static const RGB desk = {128, 128, 128}, shade = {80, 80, 80}, black = {0, 0, 0};
 
-static void *grown(void *p, size_t n)
-{
-	if (!(p = realloc(p, n ? n : 1)))
-		abort();
-	return p;
-}
-
 /* ---------- where they are ---------- */
 
 double page_w(int i) { double w, h; src->size(i, &w, &h); return w; }
@@ -269,7 +262,7 @@ static void tile_filled(Tile *t, uint32_t *px)
 	}
 }
 
-static void tile_drawn(Tile *t, double k)   /* (a book's: here, as Write draws a page; k: the screen's pixels, a point) */
+static void tile_drawn(Surface *out, Tile *t, double k)   /* (a book's: here, as Write draws a page; k: the screen's pixels, a point) */
 {
 	Surface s;
 	Display *d = ui_display();
@@ -280,7 +273,7 @@ static void tile_drawn(Tile *t, double k)   /* (a book's: here, as Write draws a
 	fill(s.pm, 0, 0, dlw(t->w), dlw(t->h), (RGB){255, 255, 255});
 	Paper *p = paper_screen(&s, -t->tx * PIECE * 100.0 / draw_pct, -t->ty * PIECE * 100.0 / draw_pct, k * 100 / draw_pct);
 	src->draw(p, t->page);
-	paper_free(p);
+	paper_free(p), draw_clip_resume(out);
 	XSync(d, False);
 	GC g = XCreateGC(d, t->pm, 0, NULL);
 	if (mode == LIGHT)
@@ -325,7 +318,7 @@ static int page_put(Surface *s, int i, int x, int y, int w, int h, int cx, int c
 				continue;
 			Tile *t = tile_of(i, W, tx, ty);
 			if (!t && src->draw)
-				tile_drawn(t = tile_new(i, W, tx, ty, p, q), k);
+				tile_drawn(s, t = tile_new(i, W, tx, ty, p, q), k);
 			if (t && t->pm) {
 				t->used = clock_;
 				XRenderComposite(ui_display(), PictOpSrc, t->pic, None, s->pic, 0, 0, 0, 0, ox + a, oy + b, (unsigned)t->w, (unsigned)t->h);
@@ -394,8 +387,18 @@ PageText *text_of(int page)
 	if (src->draw)
 		words[old].t = src->text(page);
 	else
-		words[old].asked = 1, work_ask((Work){.what = JOB_TEXT, .page = page, .rank = 0, .tag = TAG_TEXT});
+		words[old].asked = 1, work_ask((Work){.what = JOB_TEXT, .page = page, .rank = 0, .tag = TAG_TEXT, .stamp = epoch});
 	return words[old].t;
+}
+static PageText *text_now(int page)   /* (waited for: a copy of many pages has them all) */
+{
+	PageText *t = text_of(page);
+	for (int i = 0; !t && i < LEN(words); i++)
+		if (words[i].page == page && words[i].asked) {
+			work_hold(1), t = words[i].t = src->text(page), work_hold(0);
+			words[i].asked = 0;
+		}
+	return t;
 }
 
 typedef struct { int known; Link *link; int nlink; Note *note; int nnote; Field *field; int nfield; } On;
@@ -455,9 +458,11 @@ static void counted(void)
 		gens[i] = 0;
 }
 
+static void drag_let_go(void);
 void view_closed(void)
 {
 	all_forgotten();
+	drag_let_go();
 	epoch++, npages = 0, some = 0, note_on = 0, ntrail = trail_at = 0, here = 0, tw = th = sx = sy = 0;
 	free(stamp), stamp = NULL;
 }
@@ -521,6 +526,7 @@ void view_all_changed(void)   /* (pages come, gone, turned) */
 	view_place(&p, &y);
 	epoch++, all_forgotten();
 	counted();
+	drag_let_go(), ntrail = trail_at = 0;   /* (its page numbers are those of before) */
 	some = 0, note_on = 0;
 	here = keep >= npages ? npages - 1 : keep, here = here < 0 ? 0 : here;
 	keep = here;
@@ -596,7 +602,7 @@ static void zoomed(double pct, int fit, int mx, int my)   /* (what's at mx, my s
 	double x, y, vx, vy;
 	within(i, mx, my, &x, &y);
 	zoom = fmin(fmax(pct, 5), 1600), fit_ = fit;
-	not_asked(TAG_VIEW), not_asked(TAG_NEAR);
+	not_asked(TAG_VIEW);
 	arrange();
 	if (fit)
 		sy = py_[keep] - EDGE, sx = 0, middle(), clamp();
@@ -612,7 +618,7 @@ void view_worked(Work *w)
 {
 	if (w->what == JOB_TEXT) {
 		for (int i = 0; i < LEN(words); i++)
-			if (words[i].page == w->page && words[i].asked)
+			if (words[i].page == w->page && words[i].asked && w->stamp == epoch)
 				words[i].t = w->text, w->text = NULL, words[i].asked = 0;
 		ui_damage(view);
 		return;
@@ -623,10 +629,8 @@ void view_worked(Work *w)
 		Tile *t = &tile[i];
 		if (!t->asked || t->page != w->page || t->gen != w->stamp % 4096 || t->tx * PIECE != w->x || t->ty * PIECE != w->y || t->w != w->w || t->h != w->h || t->mode != w->mode || t->turn != w->turn || t->tag != w->tag)
 			continue;
-		if (w->px)
+		if (w->px)   /* (when it couldn't be made it stays asked for: not again and again) */
 			tile_filled(t, w->px);
-		else
-			tile_gone(i);
 		break;
 	}
 	if (w->tag == TAG_THUMB)
@@ -644,7 +648,6 @@ static void ends(int *p, int *a, int *q, int *b)
 	*p = k ? to_.page : from_.page, *a = k ? to_.a : from_.a, *q = k ? from_.page : to_.page, *b = k ? from_.a : to_.a;
 }
 int words_chosen(void) { return some && (from_.page != to_.page || from_.a != to_.a); }
-void words_none(void) { some = 0; }
 
 static int spaceish(const PageText *t, int i) { unsigned char c = (unsigned char)t->t[t->g[i].from]; return c == ' ' || c == '\n' || c == '\t' || c == '\r'; }
 
@@ -702,8 +705,8 @@ char *words_taken(void)
 		return s;
 	ends(&p, &a, &q, &b);
 	for (int i = p; i <= q; i++) {
-		PageText *t = text_of(i);
-		if (!t)   /* (one that was never in sight) */
+		PageText *t = text_now(i);
+		if (!t)
 			continue;
 		int x = i == p ? a : 0, z = i == q ? b : t->n;
 		x = x > t->n ? t->n : x, z = z > t->n ? t->n : z;
@@ -754,8 +757,8 @@ void mark_words(int kind)
 	if (!may_change() || !words_chosen())
 		return;
 	ends(&p, &a, &q, &b);
-	for (int i = p; i <= q && i - p < 50; i++) {
-		PageText *t = text_of(i);
+	for (int i = p; i <= q; i++) {
+		PageText *t = text_now(i);
 		Area *l = NULL;
 		if (!t)
 			continue;
@@ -788,7 +791,8 @@ static struct {
 	double x, y, x1, y1, *xy;
 	Area at;
 } drag;
-enum { D_NONE, D_WORDS, D_PAN, D_INK, D_BAND, D_NOTE, D_SIZE, D_VBAR, D_HBAR, D_TYPED, D_PLACE };
+enum { D_NONE, D_WORDS, D_PAN, D_INK, D_BAND, D_NOTE, D_SIZE, D_VBAR, D_HBAR, D_TYPED };
+static void drag_let_go(void) { drag.how = D_NONE, drag.moved = 0; }
 
 static void over(Surface *s, int x, int y, int w, int h, uint32_t c, int alpha)
 {
@@ -1061,7 +1065,7 @@ static void words_to(int mx, int my)
 		return;
 	within(p, mx, my, &x, &y);
 	PageText *t = text_of(p);
-	to_.page = p, to_.a = t ? letter_at(t, x, y, &it) : p < from_.page ? 0 : 0;
+	to_.page = p, to_.a = t ? letter_at(t, x, y, &it) : 0;
 	if (t && drag.times == 2) {   /* (whole words) */
 		int back = before(to_.page, to_.a, from_.page, from_.a);
 		while (!back && to_.a < t->n && !spaceish(t, to_.a)) to_.a++;
@@ -1107,7 +1111,7 @@ static void word_at(PageText *t, int a, int line)
 	from_.a = a, to_.a = b;
 }
 
-enum { M_CUT_ = 1, M_COPY_, M_HL, M_UL, M_ST, M_FIND_, M_EDIT_, M_DEL, M_COLOR_, M_ALL, M_LINKC };
+enum { M_COPY_ = 1, M_HL, M_UL, M_ST, M_FIND_, M_EDIT_, M_DEL, M_COLOR_, M_ALL, M_LINKC };
 static double menu_x, menu_y;
 static char menu_uri[1000];
 static void recolored(int c) { if (c >= 0 && note_now()) { if (note_color(pdf, note_page, note_on, (uint32_t)c)) changed(note_page); } }
@@ -1122,7 +1126,7 @@ static void menu_chose(UiWindow *u, int id)
 	case M_UL: mark_words(N_UNDERLINE); break;
 	case M_ST: mark_words(N_STRIKE); break;
 	case M_EDIT_: note_edit(); break;
-	case M_DEL: if (n && note_delete(pdf, note_page, note_on)) note_on = 0, changed(note_page); break;
+	case M_DEL: if (n && note_delete(pdf, note_page, note_on)) note_on = 0, taken_out(), changed(note_page); break;
 	case M_COLOR_: if (n) palette_open(win, (int)menu_x, (int)menu_y, _("Automatic"), (int)n->color, recolored); break;
 	case M_ALL: words_all(); break;
 	case M_LINKC: clip_set_text(menu_uri); break;
@@ -1130,7 +1134,7 @@ static void menu_chose(UiWindow *u, int id)
 		char *s = words_taken();
 		s[strcspn(s, "\n")] = 0;
 		if (*s)
-			find_start(s, 0, 0);
+			find_start(s, 0, 0, 1);
 		free(s);
 		break;
 	}
@@ -1140,6 +1144,7 @@ static void menu_chose(UiWindow *u, int id)
 
 static void menu(int mx, int my)
 {
+	typed_end(1);
 	double x, y;
 	int page = from_view(mx, my, &x, &y), rx, ry, n = 0;
 	UiMenuItem m[12];
@@ -1180,6 +1185,8 @@ static void text_typed(const char *t, Area at)
 	if (!t)
 		return;
 	if (edited_num) {
+		if (!*t)
+			taken_out();
 		if (!*t ? note_delete(pdf, edited_page, edited_num) : note_words(pdf, edited_num, t))
 			changed(edited_page);
 	} else if (*t) {
@@ -1191,6 +1198,7 @@ static void text_typed(const char *t, Area at)
 }
 static void note_edit(void)
 {
+	typed_end(1);
 	const Note *n = note_now();
 	if (!n)
 		return;
@@ -1227,8 +1235,7 @@ static void pressed(XButtonEvent *e)
 		page = from_view(mx, my, &x, &y);
 	}
 	if (tool == T_HAND || (page < 0 && tool != T_SELECT)) {
-		const Link *k = page >= 0 ? link_at(page, x, y) : NULL;
-		drag.how = D_PAN, drag.grip = k != NULL;
+		drag.how = D_PAN;
 		return;
 	}
 	if (tool == T_PEN && page >= 0) {
@@ -1316,7 +1323,7 @@ static void moved(int mx, int my, unsigned st)
 		if (drag.moved && (drag.times == 1 || drag.times == 2))
 			words_to(mx, my);
 		break;
-	case D_TYPED: within(typed_page(), mx, my, &x, &y), typed_press(x, y, 1, 1); break;
+	case D_TYPED: if (!typed_on()) break; within(typed_page(), mx, my, &x, &y), typed_press(x, y, 1, 1); break;
 	case D_INK:
 		within(drag.page, mx, my, &x, &y);
 		if (hypot(x - drag.xy[2 * drag.n - 2], y - drag.xy[2 * drag.n - 1]) * view_scale() < 1.5)
@@ -1488,7 +1495,7 @@ int view_key(Widget *w, KeySym k, const char *c, int n, unsigned st)
 	int page = tall() - 40;
 	(void)w;
 	if (typed_on()) {
-		typed_key(k, c, n, st), ui_damage(view);
+		typed_key(k, c, n, st), refresh(), ui_damage(view);
 		return 1;
 	}
 	if (st & (ControlMask | Mod1Mask) || !npages)

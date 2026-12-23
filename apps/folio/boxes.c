@@ -7,6 +7,7 @@
 #include "../../common/util.h"
 #include "folio.h"
 
+#include <errno.h>
 #include <math.h>
 #include <stdlib.h>
 #include <sys/stat.h>
@@ -119,6 +120,7 @@ void props_box(void)
 	const char *lab[10];
 	int n = 0, lw = 0;
 	struct stat st;
+	char z[80];
 #define ROW_(l, ...) (lab[n] = l, setf(v[n], sizeof v[0], __VA_ARGS__), n += *v[n] != 0)
 	if (!src)
 		return;
@@ -136,9 +138,9 @@ void props_box(void)
 		ROW_(_("Author:"), "%s", book_author());
 	}
 	if (stat(path, &st) == 0)
-		ROW_(_("Size:"), st.st_size < 1 << 20 ? "%.0f KB" : "%.1f MB", st.st_size < 1 << 20 ? ceil((double)st.st_size / 1024) : (double)st.st_size / 1048576);
-	double w = page_w(here), h = page_h(here), u = works_inches() ? 72 : 72 / 25.4;
-	ROW_(_("Pages:"), works_inches() ? _("%d (this one: %.1f x %.1f in)") : _("%d (this one: %.0f x %.0f mm)"), src->pages(), w / u, h / u);
+		ROW_(_("Size:"), "%s", i18n_size(z, sizeof z, (unsigned long long)st.st_size));
+	page_says(z, sizeof z);
+	ROW_(_("Pages:"), _("%d (this one: %s)"), src->pages(), z);
 	if (pdf && pdf_encrypted(pdf))
 		ROW_(_("Protection:"), "%s", pdf_may_change(pdf) ? _("a password") : _("it can be read, but not changed"));
 #undef ROW_
@@ -226,14 +228,14 @@ static int ink_event(Widget *w, XEvent *e)
 
 static void ink_clear(Widget *w) { (void)w, sig_new(), ui_damage(ink); }
 
-static void sig_from(const char *p, int thin)   /* (paper's white made nothing, when it's a photo of one) */
+static int sig_from(const char *p, int thin)   /* (paper's white made nothing, when it's a photo of one) */
 {
 	Image im = {0};
 	char err[200];
 	if (!p || !*p || image_load(p, &im) != 0) {
 		im.px = NULL;
 		if (!p || !*p || imgio_load(p, &im, err, sizeof err) != 0)
-			return;
+			return 0;
 	}
 	size_t n = (size_t)im.w * (size_t)im.h, clear = 0;
 	for (size_t i = 0; i < n; i++)
@@ -249,11 +251,15 @@ static void sig_from(const char *p, int thin)   /* (paper's white made nothing, 
 		}
 	}
 	free(sig), sig = im.px, sig_w = im.w, sig_h = im.h, from_picture = 1;
+	return 1;
 }
 static void sig_picked(const char *p)
 {
-	if (small && p && *p)
-		sig_from(p, 1), ui_damage(ink);
+	if (!ink || !p || !*p)
+		return;
+	if (!sig_from(p, 1))
+		ui_message(_("Signature"), _("That isn't a picture that can be put in a document. PNG and JPEG are."));
+	ui_damage(ink);
 }
 static void ink_browse(Widget *w)
 {
@@ -281,24 +287,30 @@ static void sign_ok(Widget *w)
 	for (int y = 0; y < H; y++)
 		memcpy(p + (size_t)y * (size_t)W, sig + (size_t)(y + y0) * (size_t)sig_w + x0, (size_t)W * 4);
 	char t[PATH_MAX];
+	const char *why = NULL;
 	sig_path(t, sizeof t);
 	if (keep) {
 		unsigned char *d = NULL;
 		size_t n = 0;
 		Image im = {W, H, p};
-		if (imgio_png(&im, &d, &n) == 0) {
-			FILE *f = fopen(t, "we");
-			if (f)
-				(void)fchmod(fileno(f), 0600), fwrite(d, 1, n, f), fclose(f);
-		}
+		FILE *f = imgio_png(&im, &d, &n) == 0 ? fopen(t, "we") : NULL;
+		int ok = f && fchmod(fileno(f), 0600) == 0 && fwrite(d, 1, n, f) == n;
+		ok = f && fclose(f) == 0 && ok;
+		if (!ok)
+			why = strerror(errno);
 		free(d);
 	} else
 		unlink(t);
 	ui_close(w->win);
 	stamp_arm(p, W, H);
 	status_say(_("Click where the signature goes, or drag to say how big it is."));
+	if (why) {
+		char m[PATH_MAX + 300];
+		setf(m, sizeof m, _("%s couldn't be saved."), t), setf(m + strlen(m), sizeof m - strlen(m), "\n\n%s", why);
+		ui_message(_("Signature"), m);
+	}
 }
-static void sign_gone(UiWindow *u) { small_gone(u), free(sig), sig = NULL, drawing = 0; }
+static void sign_gone(UiWindow *u) { file_browse_close(u), small_gone(u), free(sig), sig = NULL, ink = NULL, drawing = 0; }
 
 void sign_box(void)
 {

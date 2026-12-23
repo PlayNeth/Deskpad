@@ -5,6 +5,7 @@
 #include "../../common/i18n.h"
 #include "../../common/image.h"
 #include "../../common/recent.h"
+#include "../../common/ui_internal.h"
 #include "../../common/util.h"
 #include "../../common/version.h"
 #include "../works/print.h"
@@ -17,6 +18,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 UiWindow *win;
@@ -25,12 +27,14 @@ const Source *src;
 Pdf *pdf;
 char path[PATH_MAX];
 
-static Widget *menubar, *bar1, *bar2, *split, *page_e, *of_l, *zoom_c, *find_l, *find_e, *find_b[3], *find_c[2];
+static Widget *menubar, *bar1, *bar2, *split, *page_e, *of_l, *zoom_c, *find_l, *find_e, *find_b[3], *find_c[2], *choice_c;
 static int sides = 1, marks = 1, side_w = 190, finds;
-static size_t saved_n;                   /* (the PDF's bytes when it was last saved) */
+static unsigned saved_is;                /* (what the PDF was when it was last saved) */
 static int tidy;                         /* (something was taken out: what's saved is written anew, without it) */
 static struct stat seen_st;
 static char say_[300];
+static int was_fit;                      /* (before the full screen) */
+static double was_zoom;
 
 int may_change(void) { return pdf && pdf_may_change(pdf); }
 const char *base_name(void)
@@ -40,11 +44,9 @@ const char *base_name(void)
 }
 static int unsaved(void)
 {
-	size_t n = 0;
-	if (pdf)
-		pdf_bytes(pdf, &n);
-	return pdf && n != saved_n;
+	return pdf && (pdf_state(pdf) != saved_is || typed_changed());
 }
+void taken_out(void) { tidy = 1; }
 
 /* ---------- a PDF's pages, as Poppler has them ---------- */
 
@@ -69,10 +71,10 @@ void changed(int page)
 {
 	pdf_shown();
 	if (page < 0)
-		view_all_changed();
+		find_stop(), view_all_changed();
 	else
 		view_page_changed(page);
-	side_changed(), refresh();
+	side_changed(page < 0), refresh();
 	ui_damage(view), ui_damage(panel);
 }
 
@@ -102,10 +104,10 @@ static void place_keep(void)
 	FILE *in = fopen(f, "re"), *out = fopen(g, "we");
 	if (out) {
 		int n = 0;
-		fprintf(out, "%d %d %d %d %d %d %d\t%s\n", src->kind == SRC_BOOK ? book_at(page) : page, src->kind == SRC_BOOK ? 0 : (int)y, (int)(zoom * 10), fit_, spread, (int)(book_size * 10), book_sans, path);
+		fprintf(out, "%d %d %d %d %d\t%s\n", src->kind == SRC_BOOK ? book_at(page) : page, src->kind == SRC_BOOK ? 0 : (int)y, (int)((full_on ? was_zoom : zoom) * 10), full_on ? was_fit : fit_, spread, path);
 		while (in && fgets(line, sizeof line, in) && n < 400) {
 			char *t = strchr(line, '\t');
-			if (t && strncmp(t + 1, path, strlen(path)) + (t[1 + strlen(path)] != '\n') != 0)
+			if (t && (strncmp(t + 1, path, strlen(path)) != 0 || t[1 + strlen(path)] != '\n'))
 				fputs(line, out), n++;
 		}
 		if (fclose(out) == 0)
@@ -115,7 +117,7 @@ static void place_keep(void)
 		fclose(in);
 }
 
-static int place_known(int v[7])
+static int place_known(int v[5])
 {
 	char f[PATH_MAX], line[PATH_MAX + 200];
 	int ok = 0;
@@ -124,7 +126,7 @@ static int place_known(int v[7])
 	while (in && !ok && fgets(line, sizeof line, in)) {
 		char *t = strchr(line, '\t');
 		line[strcspn(line, "\n")] = 0;
-		ok = t && !strcmp(t + 1, path) && sscanf(line, "%d %d %d %d %d %d %d", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6]) == 7;
+		ok = t && !strcmp(t + 1, path) && sscanf(line, "%d %d %d %d %d", &v[0], &v[1], &v[2], &v[3], &v[4]) == 5;
 	}
 	if (in)
 		fclose(in);
@@ -138,7 +140,7 @@ static void settings_save(void)
 	FILE *o = fopen(f, "we");
 	if (!o)
 		return;
-	fprintf(o, "side=%d\nside_width=%d\nmarks=%d\nmode=%d\nmark=%06x\npen=%06x\npen_width=%d\ntext=%06x\ntext_size=%d\nbook_size=%d\nbook_sans=%d\nfit=%d\n", sides, side_w, marks, mode, mark_color, pen_color, (int)(pen_width * 10), text_color, (int)(text_size * 10), (int)(book_size * 10), book_sans, fit_);
+	fprintf(o, "side=%d\nside_width=%d\nmarks=%d\nmode=%d\nmark=%06x\npen=%06x\npen_width=%d\ntext=%06x\ntext_size=%d\nbook_size=%d\nbook_sans=%d\nfit=%d\n", sides, side_w, marks, mode, mark_color, pen_color, (int)(pen_width * 10), text_color, (int)(text_size * 10), (int)(book_size * 10), book_sans, full_on ? was_fit : fit_);
 	fclose(o);
 }
 static void settings_load(void)
@@ -182,21 +184,21 @@ static void closed(void)
 	if (was)
 		was->close();
 	pdf_free(pdf), pdf = NULL;
-	*path = 0, saved_n = 0, tidy = 0;
+	*path = 0, saved_is = 0, tidy = 0;
 	explicit_bzero(password, sizeof password);
 	ui_timer_cancel(looked, NULL);
 }
 
 static void opened(const Source *s, const char *p, int again)   /* (again: it's the same one, changed on the disk) */
 {
-	int v[7];
+	int v[5];
 	src = s;
 	setf(path, sizeof path, "%s", p);
 	memset(&seen_st, 0, sizeof seen_st);
 	(void)stat(path, &seen_st);
 	work_source(src);
 	if (pdf) {
-		pdf_bytes(pdf, &saved_n);
+		saved_is = pdf_state(pdf);
 		pdf_shown();
 	}
 	int page = 0;
@@ -208,6 +210,8 @@ static void opened(const Source *s, const char *p, int again)   /* (again: it's 
 			zoom = fmin(fmax(v[2] / 10.0, 5), 1600);
 	} else if (!again)
 		spread = 0, fit_ = fit_ == FIT_NONE_ ? FIT_WIDE : fit_;
+	if (full_on)
+		was_fit = fit_, was_zoom = zoom, fit_ = FIT_WHOLE;
 	tool = T_SELECT;
 	view_opened(page, y);
 	side_opened(), settings_save();
@@ -219,17 +223,17 @@ static void opened(const Source *s, const char *p, int again)   /* (again: it's 
 	refresh(), ui_redraw(win);
 }
 
-static char wants[PATH_MAX];
+static char wants[PATH_MAX], trying[256];   /* (one that's being opened, and its password: the one that's open has its own) */
 static int tried;
 static void open_path(const char *p);
 static void pass_got(const char *t)
 {
-	setf(password, sizeof password, "%s", t);
+	setf(trying, sizeof trying, "%s", t);
 	tried++;
 	char q[PATH_MAX];
 	setf(q, sizeof q, "%s", wants);
 	open_path(q);
-	explicit_bzero(password, *path ? 0 : sizeof password);
+	explicit_bzero(trying, sizeof trying);
 }
 
 static uint8_t *slurp(const char *p, size_t *n)
@@ -244,9 +248,18 @@ static uint8_t *slurp(const char *p, size_t *n)
 	return d;
 }
 
-static void open_path(const char *p)
+static void not_opened(const char *p, const char *why)
 {
-	char t[PATH_MAX + 600], err[400] = "", pw[256];
+	char t[PATH_MAX + 600];
+	win->on_resize(win), refresh(), ui_redraw(win);
+	setf(t, sizeof t, _("%s couldn't be opened."), p);
+	setf(t + strlen(t), sizeof t - strlen(t), "\n\n%s", why);
+	ui_message(_("Deskpad Folio"), t);
+}
+
+static void open_path(const char *p)   /* (what's open stays, when this can't be) */
+{
+	char err[400] = "", pw[256], old[PATH_MAX] = "";
 	uint8_t head[1024];
 	size_t n = 0;
 	const Source *s = NULL;
@@ -254,7 +267,7 @@ static void open_path(const char *p)
 	FILE *f = fopen(p, "re");
 	if (f)
 		n = fread(head, 1, sizeof head, f), fclose(f);
-	setf(pw, sizeof pw, "%s", strcmp(p, wants) ? "" : password);
+	setf(pw, sizeof pw, "%s", strcmp(p, wants) ? "" : trying);
 	if (strcmp(p, wants))
 		tried = 0;
 	setf(wants, sizeof wants, "%s", p);
@@ -276,9 +289,13 @@ static void open_path(const char *p)
 			setf(err, sizeof err, "%s", why == PDF_LOCKED ? _("It's protected in a way that isn't known here.") : _("The file is damaged, or isn't what its name says."));
 	} else if (!n)
 		setf(err, sizeof err, "%s", f ? _("The file is empty.") : strerror(errno));
-	closed();
-	pdf = q;
-	if (n && !s && !*err) {
+	if (*err) {
+		not_opened(p, err);
+		return;
+	}
+	if (src && !pdf)   /* (a book or pictures: only one at a time of those) */
+		setf(old, sizeof old, "%s", path), closed();
+	if (!s) {
 		if (!memcmp(head, "AT&TFORM", 8))
 			s = djvu_open(p, err, sizeof err);
 		else if (!memcmp(head, "PK\3\4", 4)) {
@@ -295,12 +312,14 @@ static void open_path(const char *p)
 			s = comic_open(p, err, sizeof err);
 	}
 	if (!s) {
-		win->on_resize(win), refresh(), ui_redraw(win);
-		setf(t, sizeof t, _("%s couldn't be opened."), p);
-		setf(t + strlen(t), sizeof t - strlen(t), "\n\n%s", err);
-		ui_message(_("Deskpad Folio"), t);
+		if (*old && strcmp(old, p))
+			open_path(old);
+		not_opened(p, err);
 		return;
 	}
+	if (src)
+		closed();
+	pdf = q;
 	setf(password, sizeof password, "%s", pw);
 	opened(s, p, 0);
 }
@@ -343,11 +362,13 @@ static int written(const char *p, const uint8_t *d, size_t n)   /* (whole, or no
 	struct stat st;
 	const char *to = realpath(p, real) ? real : p;
 	snprintf(t, sizeof t, "%s.XXXXXX", to);
+	if (access(to, F_OK) == 0 && access(to, W_OK) != 0)   /* (it's kept from being changed) */
+		return -1;
 	int fd = mkstemp(t), ok = 1;
 	if (fd < 0)
 		return -1;
 	if (stat(to, &st) == 0)
-		(void)fchmod(fd, st.st_mode & 0777);
+		(void)!fchown(fd, st.st_uid, st.st_gid), (void)fchmod(fd, st.st_mode & 0777);
 	else {
 		mode_t m = umask(022);
 		umask(m), (void)fchmod(fd, 0666 & ~m);
@@ -382,7 +403,7 @@ static int save_to(const char *p)
 		ui_message(_("Deskpad Folio"), t);
 		return -1;
 	}
-	pdf_bytes(pdf, &saved_n);
+	saved_is = pdf_state(pdf);
 	setf(path, sizeof path, "%s", p);
 	(void)stat(path, &seen_st);
 	recent_note(path, "Deskpad Folio", "deskpad-folio %f");
@@ -408,12 +429,25 @@ static void save_as(void)
 		typed_end(1);
 	file_save_as(win, path, base_name(), types, exts, 1, 0, saved_as);
 }
+static void over_it(int yes, void *arg)
+{
+	(void)arg;
+	if (yes && pdf)
+		(void)save_to(path);
+}
 static void save(void)
 {
 	if (typed_on())
 		typed_end(1);
-	if (pdf && unsaved())
-		(void)save_to(path);
+	if (!pdf || !unsaved())
+		return;
+	struct stat st;
+	if (stat(path, &st) == 0 && (st.st_mtim.tv_sec != seen_st.st_mtim.tv_sec || st.st_mtim.tv_nsec != seen_st.st_mtim.tv_nsec || st.st_size != seen_st.st_size)) {
+		after = NULL;
+		ui_confirm(_("Deskpad Folio"), _("Another program has changed this file since it was opened. Save over what's there now?"), "dialog-warning", _("Yes"), _("No"), over_it, NULL);
+		return;
+	}
+	(void)save_to(path);
 }
 
 static void answered(int yes, void *arg)
@@ -468,7 +502,9 @@ static void draw(Paper *p, int i)
 	src->size(i, &w, &h);
 	double k = fmin(200.0 / 72, sqrt(12e6 / (w * h)));
 	int W = (int)(w * k + 0.5), H = (int)(h * k + 0.5);
+	work_hold(1);
 	uint32_t *px = src->render(i, k, 0, 0, W, H);
+	work_hold(0);
 	if (px)
 		paper_image(p, 0, 0, w, h, px, W, H);
 	free(px);
@@ -484,14 +520,11 @@ static int make(const char *to, const char *which)
 	for (int i = 0; i < n_pages(); i++)
 		if (!which || which[i])
 			l[k++] = i;
-	uint8_t *d = !which && !pdf_encrypted(pdf) ? NULL : pages_extract(pdf, l, k, &n);
+	uint8_t *d = which || pdf_encrypted(pdf) ? pages_extract(pdf, l, k, &n) : tidy && !pdf_signed(pdf) ? pdf_whole(pdf, &n) : NULL;
 	const uint8_t *b = d ? d : pdf_bytes(pdf, &n);
-	FILE *f = fopen(to, "we");
-	int ok = f && fwrite(b, 1, n, f) == n;
-	if (f && fclose(f) != 0)
-		ok = 0;
+	int bad = written(to, b, n);
 	free(l), free(d);
-	return ok ? 0 : -1;
+	return bad;
 }
 static Prints job(void) { return (Prints){.title = base_name(), .program = _("Deskpad Folio"), .pages = n_pages, .size = sz, .draw = draw, .here = here_, .setup = no_setup, .make = pdf ? make : NULL}; }
 static Prints jobs;
@@ -502,8 +535,6 @@ static void printing(int what)
 	if (typed_on())
 		typed_end(1);
 	jobs = job();
-	if (!src->draw && !pdf)
-		work_source(src);   /* (its pages are made here for once: the worker's not to be at them) */
 	if (what == 0)
 		print_dialog(win, &jobs);
 	else
@@ -532,18 +563,33 @@ static void field_take(int page, int num)
 		}
 	fields_free(l, n);
 }
+static void field_changed(void)   /* (it can have boxes on other pages) */
+{
+	changed(now_f.page);
+	for (int i = 0; i < pdf_pages(pdf); i++) {
+		int n, same = 0;
+		Field *l = i == now_f.page ? NULL : fields_on(pdf, i, &n);
+		for (int j = 0; l && j < n; j++)
+			same |= l[j].field == now_f.field;
+		if (l)
+			fields_free(l, n);
+		if (same)
+			view_page_changed(i);
+	}
+}
 static void field_typed(const char *t, Area at)
 {
 	(void)at;
 	if (t && now_f.num && field_set(pdf, &now_f, t))
-		changed(now_f.page);
+		field_changed();
 }
 static void option_chose(UiWindow *u, int id)
 {
 	(void)u;
 	if (id > 0 && id <= now_f.noptions && field_set(pdf, &now_f, now_f.means[id - 1]))
-		changed(now_f.page);
+		field_changed();
 }
+static void choice_made(Widget *w) { option_chose(win, w->value + 1); }
 
 static void field_edit(void)
 {
@@ -564,9 +610,20 @@ void field_clicked(int page, const Field *f, int x, int y)
 		field_edit();
 	else if (f->kind == F_CHECK || f->kind == F_RADIO) {
 		if ((f->kind == F_CHECK || !f->ticked) && field_set(pdf, f, f->ticked ? "" : f->on))
-			changed(page);
+			field_changed();
 	} else if (f->kind == F_CHOICE && f->noptions) {
-		int n = f->noptions > 60 ? 60 : f->noptions;
+		int n = f->noptions;
+		if (n > 16) {   /* (many: a list that scrolls, under its box) */
+			double vx, vy;
+			int now = -1;
+			to_view(f->page, f->at.x, f->at.y, &vx, &vy);
+			for (int i = 0; i < n; i++)
+				now = !strcmp(f->means[i], f->value) || !strcmp(f->option[i], f->value) ? i : now;
+			choice_c->x = (int)vx, choice_c->y = (int)vy, choice_c->w = (int)fmax(f->at.w * view_scale(), 120), choice_c->h = (int)(f->at.h * view_scale());
+			ui_set_items(choice_c, (const char *const *)f->option, n), choice_c->value = now;
+			ui_drop_open(choice_c);
+			return;
+		}
 		UiMenuItem *m = calloc((size_t)n, sizeof *m);
 		for (int i = 0; m && i < n; i++)
 			m[i] = (UiMenuItem){.label = f->option[i], .id = i + 1, .radio = 1, .checked = !strcmp(f->means[i], f->value) || !strcmp(f->option[i], f->value)};
@@ -611,7 +668,7 @@ void field_go(int page, int num, int by)   /* (num -1: from the one that was fil
 
 /* ---------- pages ---------- */
 
-static int insert_at;
+static int insert_at;                    /* (the document may have changed by the time a file's picked) */
 static void insert_picked(const char *p)
 {
 	char t[PATH_MAX + 200];
@@ -619,7 +676,9 @@ static void insert_picked(const char *p)
 	int had, why = PDF_BAD, ok = 0;
 	if (!p || !*p || !may_change())
 		return;
-	had = pdf_pages(pdf);
+	if (typed_on())
+		typed_end(1);
+	had = pdf_pages(pdf), insert_at = insert_at > had ? had : insert_at;
 	uint8_t *d = slurp(p, &n);
 	if (d && n > 5 && memmem(d, n < 1024 ? n : 1024, "%PDF-", 5)) {
 		Pdf *q = pdf_open(d, n, "", &why);
@@ -690,8 +749,6 @@ void pages_do(int what)
 	case P_LEFT: case P_RIGHT:
 		if (pages_turn(pdf, l, n, what == P_LEFT ? -90 : 90)) {
 			changed(-1);
-			for (int i = 0, *m = pages_chosen(&i); m; free(m), m = NULL)
-				;
 		}
 		break;
 	case P_DELETE:
@@ -742,6 +799,9 @@ void pages_do(int what)
 
 void pages_moved(int to)
 {
+	if (typed_on())
+		typed_end(1);
+	to = to < 0 ? 0 : to > pdf_pages(pdf) ? pdf_pages(pdf) : to;
 	int n, *l = pages_chosen(&n), count = pdf_pages(pdf), *o = malloc((size_t)count * sizeof *o), k = 0, at = 0, same = 1;
 	char *in = calloc((size_t)count + 1, 1);
 	if (!o || !in)
@@ -800,6 +860,8 @@ void go_uri(const char *u)
 				setsid(), execlp("xdg-open", "xdg-open", u, (char *)NULL), _exit(127);
 			_exit(0);
 		}
+		if (p > 0)
+			(void)waitpid(p, NULL, 0);
 	} else
 		status_say(u);
 }
@@ -809,15 +871,13 @@ void go_uri(const char *u)
 enum {
 	M_OPEN = 1, M_SAVE, M_SAVE_AS, M_PDF, M_PRINT, M_PROPS, M_EXIT, M_UNDO, M_REDO, M_COPY, M_ALL, M_FIND, M_NEXT, M_PREV,
 	M_IN, M_OUT, M_100, M_WIDE, M_WHOLE, M_TWO, M_TURN_R, M_TURN_L, M_LIGHT, M_DARK, M_SEPIA, M_BIGGER, M_SMALLER, M_SERIF, M_SANS, M_SIDE, M_MARKS, M_FULL,
-	M_PAGE_NEXT, M_PAGE_PREV, M_FIRST, M_LAST, M_GOTO, M_BACK, M_FORTH, M_ABOUT, M_PICTURE, M_SIGN, M_TOOL = 60, M_WIDTH = 80, M_SIZE = 90, M_ZOOM = 1000
+	M_PAGE_NEXT, M_PAGE_PREV, M_FIRST, M_LAST, M_GOTO, M_BACK, M_FORTH, M_ABOUT, M_PICTURE, M_SIGN, M_TOOL = 60, M_WIDTH = 80, M_SIZE = 90
 };
 
 static void full_set(int on)
 {
 	Display *d = ui_display();
 	XClientMessageEvent m = {.type = ClientMessage, .window = win->xwin, .message_type = XInternAtom(d, "_NET_WM_STATE", False), .format = 32};
-	static int was_fit;
-	static double was_zoom;
 	if (on == full_on)
 		return;
 	m.data.l[0] = on, m.data.l[1] = (long)XInternAtom(d, "_NET_WM_STATE_FULLSCREEN", False);
@@ -864,11 +924,11 @@ static void find_open(int on)
 }
 static void find_go(Widget *w)
 {
-	find_start(find_e->text, find_c[0]->value, find_c[1]->value);
+	find_start(find_e->text, find_c[0]->value, find_c[1]->value, 1);
 	(void)w;
 }
-static void find_next(Widget *w) { (void)w; if (nfound) find_step(1); else find_go(w); }
-static void find_prev(Widget *w) { (void)w; if (nfound) find_step(-1); else find_go(w); }
+static void find_next(Widget *w) { if (finds) find_go(w); else find_step(1); }
+static void find_prev(Widget *w) { (void)w; if (finds) find_start(find_e->text, find_c[0]->value, find_c[1]->value, -1); else find_step(-1); }
 static void find_shut(Widget *w) { (void)w, find_open(0); }
 
 static void undone(int redo, int times)
@@ -880,6 +940,14 @@ static void undone(int redo, int times)
 		some = 1;
 	if (some)
 		changed(-1);
+}
+
+static const double widths[6] = {0.8, 1.5, 2, 3.5, 6, 10};   /* (the pen's) */
+static void pen_widths(UiMenuItem *b)
+{
+	static char t[6][16];
+	for (int i = 0; i < 6; i++)
+		setf(t[i], 16, "%d%s%d pt", (int)widths[i], i18n_radix(), (int)(widths[i] * 10) % 10), b[i] = (UiMenuItem){.label = t[i], .id = M_WIDTH + i, .radio = 1, .checked = fabs(pen_width - widths[i]) < 0.05};
 }
 
 static void run(int id)
@@ -905,7 +973,7 @@ static void run(int id)
 	case M_WIDE: view_zoom(zoom, FIT_WIDE); settings_save(); break;
 	case M_WHOLE: view_zoom(zoom, FIT_WHOLE); settings_save(); break;
 	case M_TWO: spread = !spread, view_layout(); break;
-	case M_TURN_R: case M_TURN_L: if (src && src->kind != SRC_BOOK) turn = (turn + (id == M_TURN_R ? 1 : 3)) % 4, view_layout(), ui_damage(panel); break;
+	case M_TURN_R: case M_TURN_L: if (src && src->kind != SRC_BOOK) typed_end(1), turn = (turn + (id == M_TURN_R ? 1 : 3)) % 4, view_layout(), ui_damage(panel); break;
 	case M_LIGHT: case M_DARK: case M_SEPIA: mode = id - M_LIGHT, settings_save(), ui_redraw(win); break;
 	case M_BIGGER: book_sized(book_size + 1); break;
 	case M_SMALLER: book_sized(book_size - 1); break;
@@ -938,13 +1006,11 @@ static void run(int id)
 					tool_set(tool == t && t > T_HAND ? T_SELECT : t);
 			}
 		} else if (id >= M_WIDTH && id < M_SIZE)
-			pen_width = (const double[]){0.8, 1.5, 2, 3.5, 6, 10}[id - M_WIDTH], tool_set(T_PEN), settings_save();
+			pen_width = widths[id - M_WIDTH], tool_set(T_PEN), settings_save();
 		else if (id >= M_SIZE && id < 200)
 			text_size = id - M_SIZE, settings_save(), refresh();
-		else if (id >= P_LEFT && id <= P_COPY)
+		else if (id >= P_LEFT && id <= P_INSERT)
 			pages_do(id);
-		else if (id >= M_ZOOM)
-			view_zoom(id - M_ZOOM, FIT_NONE_);
 	}
 	refresh();
 }
@@ -954,6 +1020,8 @@ static void menu_run(UiWindow *u, int id) { (void)u, run(id); }
 
 static void menubar_clicked(Widget *w)
 {
+	if (typed_on())
+		typed_end(1);
 	int no = !src, ed = may_change(), n = 0, book = src && src->kind == SRC_BOOK, np = n_pages();
 	UiMenuItem m[20], a[4], b[8], c[12];
 	char un[100], re[100];
@@ -1010,8 +1078,6 @@ static void menubar_clicked(Widget *w)
 		break;
 	case 4: {
 		static const char *const t[] = {N_("Select"), N_("Hand"), N_("Highlight"), N_("Underline"), N_("Strikethrough"), N_("Draw"), N_("Note"), N_("Text")};
-		static const double pw[] = {0.8, 1.5, 2, 3.5, 6, 10};
-		static char wn[6][16];
 		static const int sz_[] = {8, 9, 10, 11, 12, 14, 16, 18, 24, 36, 48, 72};
 		static char sn[12][8];
 		for (int i = 0; i < 8; i++) {
@@ -1021,8 +1087,7 @@ static void menubar_clicked(Widget *w)
 		}
 		IT(.label = _("Picture..."), .id = M_PICTURE, .disabled = !ed), IT(.label = _("Signature..."), .id = M_SIGN, .disabled = !ed);
 		LINE();
-		for (int i = 0; i < 6; i++)
-			setf(wn[i], 16, "%d%s%d pt", (int)pw[i], i18n_radix(), (int)(pw[i] * 10) % 10), b[i] = (UiMenuItem){.label = wn[i], .id = M_WIDTH + i, .radio = 1, .checked = fabs(pen_width - pw[i]) < 0.05};
+		pen_widths(b);
 		for (int i = 0; i < 12; i++)
 			setf(sn[i], 8, "%d", sz_[i]), c[i] = (UiMenuItem){.label = sn[i], .id = M_SIZE + sz_[i], .radio = 1, .checked = fabs(text_size - sz_[i]) < 0.05};
 		IT(.label = _("Pen Width"), .sub = b, .nsub = 6, .disabled = !ed), IT(.label = _("Text Size"), .sub = c, .nsub = 12, .disabled = !ed);
@@ -1044,8 +1109,6 @@ static void menubar_clicked(Widget *w)
 	}
 #undef IT
 #undef LINE
-	if (typed_on())
-		typed_end(1);
 	ui_menubar_open(w, m, n, menu_run);
 }
 
@@ -1110,11 +1173,8 @@ static void tool_run(int id, int arrow, int times, int x, int y)
 		return;
 	}
 	if (id == W_WEIGHT) {
-		static char wn[6][16];
-		static const double pw[] = {0.8, 1.5, 2, 3.5, 6, 10};
 		UiMenuItem b[6];
-		for (int i = 0; i < 6; i++)
-			setf(wn[i], 16, "%d%s%d pt", (int)pw[i], i18n_radix(), (int)(pw[i] * 10) % 10), b[i] = (UiMenuItem){.label = wn[i], .id = M_WIDTH + i, .radio = 1, .checked = fabs(pen_width - pw[i]) < 0.05};
+		pen_widths(b);
 		ui_menu(win, b, 6, x, y, menu_run);
 		return;
 	}
@@ -1175,17 +1235,21 @@ void status_say(const char *t)
 		ui_damage(status);
 }
 
+void page_says(char *t, size_t n)   /* (how big the page here is) */
+{
+	char a[24], b[24];
+	int in = works_inches();
+	double k = in ? 1 / 72.0 : 25.4 / 72;
+	setf(t, n, in ? _("%s x %s in") : _("%s x %s mm"), i18n_number(a, sizeof a, page_w(here) * k, in), i18n_number(b, sizeof b, page_h(here) * k, in));
+}
+
 static void status_draw(Widget *w, Surface *s)
 {
 	char t[3][120] = {"", "", ""};
 	int wd[3] = {0, 150, 70}, x = w->x + 2, all = w->w - 4;
 	fill(s->pm, w->x, w->y, w->w, w->h, C_FACE);
 	if (src) {
-		double W = page_w(here), H = page_h(here);
-		if (works_inches())
-			setf(t[1], sizeof t[1], "%.1f x %.1f in", W / 72, H / 72);
-		else
-			setf(t[1], sizeof t[1], "%.0f x %.0f mm", W / 72 * 25.4, H / 72 * 25.4);
+		page_says(t[1], sizeof t[1]);
 		setf(t[2], sizeof t[2], "%.0f%%", zoom);
 	}
 	wd[0] = all - wd[1] - wd[2] - 4;
@@ -1326,7 +1390,7 @@ static int key(UiWindow *u, KeySym k, unsigned st)
 				find_open(0);
 			return 1;
 		}
-		if (tool != T_SELECT || note_on || words_chosen())
+		if (tool > T_HAND || note_on || words_chosen())
 			return 0;
 		if (full_on) {
 			full_set(0);
@@ -1341,7 +1405,7 @@ static int key(UiWindow *u, KeySym k, unsigned st)
 	}
 }
 
-static void quit_(void) { ui_close(win); }
+static void quit_(void) { clip_keep(), ui_close(win); }
 static void closing(UiWindow *u) { (void)u, unless_unsaved(quit_); }
 static int hook(XEvent *e) { return palette_event(e) || clip_event(e); }
 static void overlay(UiWindow *u, Surface *s) { palette_draw(u, s); }
@@ -1390,6 +1454,7 @@ int main(int argc, char **argv)
 	find_c[0] = ui_add(win, UI_CHECK, 0, 0, 10, 18, _("Match case")), find_c[1] = ui_add(win, UI_CHECK, 0, 0, 10, 18, _("Whole words"));
 	find_b[2] = ui_add(win, UI_BUTTON, 0, 0, 10, 22, _("Close")), find_b[2]->on_change = find_shut;
 	panel = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, ""), panel->draw = side_draw, panel->event = side_event, panel->on_text = side_key, panel->keep_ltr = 1;
+	choice_c = ui_add(win, UI_COMBO, 0, 0, 10, 10, ""), choice_c->hidden = 1, choice_c->on_change = choice_made;
 	view = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	view->draw = view_draw, view->event = view_event, view->on_text = view_key, view->has_caret = 1, view->keep_ltr = 1;
 	status = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, ""), status->draw = status_draw;

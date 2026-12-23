@@ -14,7 +14,7 @@ static pthread_cond_t more = PTHREAD_COND_INITIALIZER, idle = PTHREAD_COND_INITI
 static pthread_t thread;
 static Work *todo, *ready, **ready_end = &ready;
 static const Source *src;
-static int busy, stop, on, gen, pipe_[2] = {-1, -1};
+static int busy, stop, on, gen, held, pipe_[2] = {-1, -1};
 static void (*done_)(Work *w);
 
 void pagetext_free(PageText *t)
@@ -98,7 +98,7 @@ static void *run(void *arg)
 		for (Work **p = &todo; *p; p = &(*p)->next)   /* (a new document first; then by rank, the last asked for before the others) */
 			if (!best || (*p)->rank <= (*best)->rank)
 				best = p;
-		if (!best) {
+		if (!best || held) {
 			pthread_cond_wait(&more, &lock);
 			continue;
 		}
@@ -170,7 +170,22 @@ void work_source(const Source *s)
 	pthread_mutex_unlock(&lock);
 }
 
-int work_gen(void) { return gen; }
+void work_hold(int hold)
+{
+	pthread_mutex_lock(&lock);
+	if (hold)
+		for (;;) {   /* (a document that's waiting to be read first) */
+			int load = 0;
+			for (const Work *w = todo; w; w = w->next)
+				load |= w->what == JOB_LOAD;
+			if (!busy && (!load || !on))
+				break;
+			pthread_cond_wait(&idle, &lock);
+		}
+	held = hold;
+	pthread_cond_signal(&more);
+	pthread_mutex_unlock(&lock);
+}
 
 void work_ask(Work w)
 {

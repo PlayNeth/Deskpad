@@ -17,15 +17,6 @@ static Entry_ *toc; static int ntoc, at_toc = -1; static char *shut_;
 static Note *all; static int nall, known, at_note = -1;
 static struct { int on, y, moved, to, held; } drag;
 
-static void *grown(void *p, size_t n)
-{
-	if (!(p = realloc(p, n ? n : 1)))
-		abort();
-	return p;
-}
-
-int side_has_contents(void) { return ntoc > 0; }
-
 /* ---------- opened, changed ---------- */
 
 static void notes_gone(void)
@@ -49,8 +40,10 @@ static void notes_known(void)
 
 static void contents_got(void)
 {
+	char *was = shut_;
+	int had = ntoc;
 	contents_free(toc, ntoc), toc = NULL, ntoc = 0;
-	free(shut_), shut_ = NULL, at_toc = -1;
+	shut_ = NULL, at_toc = -1;
 	if (pdf)
 		toc = contents_of(pdf, &ntoc);
 	else if (src && src->kind == SRC_BOOK)
@@ -60,6 +53,9 @@ static void contents_got(void)
 	shut_ = calloc((size_t)ntoc + 1, 1);
 	for (int i = 0; shut_ && ntoc > 40 && i + 1 < ntoc; i++)   /* (a long one: what's within closed, to begin with) */
 		shut_[i] = toc[i + 1].level > toc[i].level && toc[i].level > 0;
+	if (shut_ && was && had == ntoc)   /* (the same one, read again) */
+		memcpy(shut_, was, (size_t)ntoc);
+	free(was);
 }
 
 static void counted(void)
@@ -71,7 +67,8 @@ static void counted(void)
 
 void side_opened(void)
 {
-	memset(py, 0, sizeof py);
+	memset(py, 0, sizeof py), memset(&drag, 0, sizeof drag);
+	free(shut_), shut_ = NULL;
 	notes_gone(), counted(), contents_got();
 	if (side_shows == SIDE_FOUND || (side_shows == SIDE_CONTENTS && !ntoc) || (side_shows == SIDE_NOTES && !pdf))
 		side_shows = SIDE_PAGES;
@@ -79,12 +76,14 @@ void side_opened(void)
 		side_shows = SIDE_CONTENTS;
 	side_follow();
 }
-void side_changed(void)
+void side_changed(int pages)
 {
 	notes_gone();
 	if (npicked != (src ? src->pages() : 0))
-		counted();
-	contents_got(), side_follow();
+		counted(), memset(&drag, 0, sizeof drag);
+	if (pages)
+		contents_got();
+	side_follow();
 }
 
 static int tw(void) { int w = panel->w - NUM - UI_SCROLL_W - 14; return w < 40 ? 40 : w; }
@@ -433,8 +432,10 @@ int side_event(Widget *w, XEvent *e)
 	if (e->type == ButtonRelease) {
 		if (drag.held)
 			ui_bar_release(&bar);
-		else if (drag.on && drag.moved)
-			drag.on = 0, pages_moved(drag.to);
+		else if (drag.on && drag.moved) {
+			int to = drag.to;
+			drag.on = 0, pages_moved(to);
+		}
 		drag.on = drag.held = drag.moved = 0;
 		ui_damage(w);
 		return 1;

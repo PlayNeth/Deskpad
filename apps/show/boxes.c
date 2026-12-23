@@ -115,7 +115,7 @@ static void d_draw(Widget *w, Surface *s)
 			draw_clip_suspend(&dpic[i]);
 			Paper *p = paper_screen(&dpic[i], 0, 0, DW / deck->w);
 			slide_draw(p, deck, o, 0, 0);
-			paper_free(p), slide_drop(o);
+			paper_free(p), draw_clip_resume(s), slide_drop(o);
 		}
 		if (i == dpick)
 			fill(s->pm, x - 4, y - 4, DW + 8, H + 24, C_SELECT);

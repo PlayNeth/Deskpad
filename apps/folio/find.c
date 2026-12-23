@@ -12,14 +12,8 @@ int nfound, found_at = -1, finding;
 static uint32_t *want; static int nwant, same, whole_;
 static int from_, seen, asked;
 static char last_[256];
+static int times;                        /* (which search it is: what comes for an earlier one is let go of) */
 enum { MOST = 20000 };
-
-static void *grown(void *p, size_t n)
-{
-	if (!(p = realloc(p, n ? n : 1)))
-		abort();
-	return p;
-}
 
 static uint32_t code(const char *s, int *n)
 {
@@ -121,7 +115,7 @@ static void ask(void)   /* (a few at a time: what's on the screen comes first) *
 {
 	int n = src->pages();
 	while (finding && asked < n && asked - seen < 4) {
-		work_ask((Work){.what = JOB_TEXT, .page = (from_ + asked) % n, .rank = 4, .tag = TAG_FIND});
+		work_ask((Work){.what = JOB_TEXT, .page = (from_ + asked) % n, .rank = 4, .tag = TAG_FIND, .stamp = times});
 		asked++;
 	}
 }
@@ -167,9 +161,9 @@ static void came(int page, const PageText *t)
 void find_worked(Work *w)
 {
 	int n = src->pages();
-	seen++;
-	if (!finding)
+	if (!finding || w->stamp != times)   /* (one that an earlier search asked for) */
 		return;
+	seen++;
 	came(w->page, w->text);
 	if (seen >= n)
 		finding = 0, side_follow();
@@ -181,15 +175,15 @@ void find_worked(Work *w)
 		ui_damage(view);
 }
 
-void find_start(const char *what, int same_case, int whole)
+void find_start(const char *what, int same_case, int whole, int by)
 {
 	char key[256];
 	setf(key, sizeof key, "%d%d%s", same_case, whole, what);
-	if (nwant && !strcmp(key, last_) && (nfound || finding)) {   /* (the same again: the next one) */
-		find_step(1);
+	if (nwant && !strcmp(key, last_) && (nfound || finding)) {   /* (the same again) */
+		find_step(by);
 		return;
 	}
-	find_stop();
+	find_stop(), times++;
 	setf(last_, sizeof last_, "%s", key);
 	free(want), want = grown(NULL, (strlen(what) + 1) * sizeof *want), nwant = 0;
 	same = same_case, whole_ = whole;

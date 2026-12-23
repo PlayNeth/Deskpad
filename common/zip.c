@@ -20,13 +20,28 @@ int zip_open(Zip *z, const char *path)
 	memset(z, 0, sizeof *z);
 	if ((z->fd = open(path, O_RDONLY | O_CLOEXEC)) < 0)
 		return -1;
-	if (fstat(z->fd, &st) != 0 || st.st_size < 22 ||
-	    (z->map = mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, z->fd, 0)) == MAP_FAILED) {
-		close(z->fd);
+	int ok = fstat(z->fd, &st) == 0 && st.st_size >= 22;
+	z->size = ok ? (size_t)st.st_size : 0;
+	if (ok && z->size <= (size_t)256 << 20) {   /* (read, so that another program cutting the file short does no harm; only one that's huge is mapped) */
+		uint8_t *d = malloc(z->size);
+		size_t n = 0;
+		for (ssize_t k; d && n < z->size && (k = read(z->fd, d + n, z->size - n)) > 0;)
+			n += (size_t)k;
+		if (n == z->size)
+			z->map = d;
+		else
+			free(d), ok = 0;
+		close(z->fd), z->fd = -1;
+	} else if (ok) {
+		void *d = mmap(NULL, z->size, PROT_READ, MAP_PRIVATE, z->fd, 0);
+		z->map = d, ok = d != MAP_FAILED;
+	}
+	if (!ok) {
+		if (z->fd >= 0)
+			close(z->fd);
 		z->map = NULL;
 		return -1;
 	}
-	z->size = (size_t)st.st_size;
 	/* (the directory's end, looked for from the back: a comment may follow it) */
 	for (size_t i = z->size - 22, k = 0; k <= 65535; i--, k++) {
 		if (le32(z->map + i) == 0x06054b50) {
@@ -46,8 +61,10 @@ int zip_open(Zip *z, const char *path)
 void zip_close(Zip *z)
 {
 	if (z->map) {
-		munmap((void *)z->map, z->size);
-		close(z->fd);
+		if (z->fd < 0)
+			free((void *)(uintptr_t)z->map);
+		else
+			munmap((void *)(uintptr_t)z->map, z->size), close(z->fd);
 	}
 	z->map = NULL;
 }

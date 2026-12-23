@@ -27,7 +27,7 @@ void panel_forget(void)
 	thumbs = NULL, nthumbs = 0;
 }
 
-static Surface *thumb(int i, int w, int h)
+static Surface *thumb(Surface *out, int i, int w, int h)
 {
 	const Slide *o = deck->slide[i];
 	int old = 0;
@@ -51,7 +51,7 @@ static Surface *thumb(int i, int w, int h)
 	Paper *p = paper_screen(&t->s, 0, 0, w / deck->w);
 	fill(t->s.pm, 0, 0, w, h, (RGB){255, 255, 255});
 	slide_draw(p, deck, o, i, 0);
-	paper_free(p);
+	paper_free(p), draw_clip_resume(out);
 	return &t->s;
 }
 
@@ -127,7 +127,7 @@ void panel_draw(Widget *w, Surface *s)
 		if (y + H + GAP < w->y || y > w->y + w->h)
 			continue;
 		const Slide *o = deck->slide[i];
-		Surface *p = thumb(i, W, H);
+		Surface *p = thumb(s, i, W, H);
 		if (chosen_slides[i])
 			fill(s->pm, w->x + 2, y - GAP / 2, w->w - UI_SCROLL_W - 4, step(), i == deck->at || win->focus == panel ? C_SELECT : C_SHADOW);
 		snprintf(t, sizeof t, "%d", i + 1);

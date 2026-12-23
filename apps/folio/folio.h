@@ -51,7 +51,7 @@ double page_w(int i), page_h(int i);     /* (points) */
 /* ---- what's chosen ---- */
 int words_chosen(void);
 char *words_taken(void);                 /* (to be freed) */
-void words_all(void), words_none(void), words_copy(void);
+void words_all(void), words_copy(void);
 void words_show(int page, int from, int to);   /* (chosen, and brought into sight) */
 int areas_of(const PageText *t, int a, int b, Area **out);   /* (letters a to b: a box for each line) */
 void mark_words(int kind);
@@ -70,7 +70,7 @@ void stamp_arm(uint32_t *px, int w, int h);      /* (a picture to be put where i
 /* ---- typed on a page ---- */
 typedef struct { int lines, comb, most, password, align, grows, note; } TypedAs;   /* (grows: as tall as its lines; note: a slip of paper beside the page's own) */
 void typed_begin(int page, Area at, const char *text, double size, uint32_t color, TypedAs as, void (*done)(const char *text, Area at));   /* (done: NULL, it's let go of) */
-int typed_on(void);
+int typed_on(void), typed_changed(void);
 int typed_page(void);
 Area typed_at(void);
 void typed_draw(Surface *s);
@@ -78,10 +78,11 @@ void typed_press(double x, double y, int more, int times);
 void typed_key(KeySym k, const char *c, int n, unsigned st);
 void typed_end(int keep);
 void typed_paste(const char *s, size_t n);
-int typed_can_copy(void);
 
 /* ---- the document changed (main.c) ---- */
 void changed(int page);                  /* (after an edit that's done: page -1: all of them) */
+void page_says(char *t, size_t n);
+void taken_out(void);                    /* (words that mustn't stay in the file: it'll be written anew) */
 void refresh(void);
 void go_uri(const char *uri);
 void status_say(const char *t);          /* ("": as usual) */
@@ -92,13 +93,12 @@ void field_clicked(int page, const Field *f, int x_root, int y_root);
 enum { SIDE_PAGES, SIDE_CONTENTS, SIDE_NOTES, SIDE_FOUND };
 extern int side_shows;
 void side_opened(void);
-void side_changed(void);                 /* (the pages or the notes) */
+void side_changed(int pages);            /* (the notes; and the pages) */
 void side_follow(void);                  /* (the page one's at) */
 void side_draw(Widget *w, Surface *s);
 int side_event(Widget *w, XEvent *e);
 int side_key(Widget *w, KeySym k, const char *c, int n, unsigned st);
-int side_has_contents(void);
-enum { P_LEFT = 700, P_RIGHT, P_DELETE, P_EXTRACT, P_BLANK, P_INSERT, P_COPY };
+enum { P_LEFT = 700, P_RIGHT, P_DELETE, P_EXTRACT, P_BLANK, P_INSERT };
 void pages_do(int what);                 /* (to those chosen) */
 void pages_moved(int to);                /* (those chosen, to before that one) */
 void side_choose(int from, int n);
@@ -107,7 +107,7 @@ int *pages_chosen(int *n);               /* (to be freed; the one one's at when 
 /* ---- finding ---- */
 typedef struct { int page, from, to; char *around; int at, len; } Found;   /* (around: some of the text it's in, and where it is in that) */
 extern Found *found; extern int nfound, found_at, finding;
-void find_start(const char *what, int same_case, int whole);
+void find_start(const char *what, int same_case, int whole, int by);   /* (what's found already: the next one, or the one before) */
 void find_step(int by);
 void find_stop(void);
 void find_worked(Work *w);
@@ -120,5 +120,5 @@ void props_box(void);
 void sign_box(void);
 void boxes_closed(void);
 
-enum { TAG_VIEW, TAG_THUMB, TAG_NEAR, TAG_TEXT, TAG_FIND };
+enum { TAG_VIEW, TAG_THUMB, TAG_TEXT, TAG_FIND };
 #endif
