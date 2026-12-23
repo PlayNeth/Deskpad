@@ -176,6 +176,10 @@ spinbutton:not(.vertical) {
 	background-color: @window;
 }
 
+spinbutton:not(.vertical):disabled {   /* (the entry inside has no background of its own: the field's goes gray here) */
+	background-color: @face;
+}
+
 spinbutton:not(.vertical) entry {
 	border: none;
 	box-shadow: none;
@@ -598,6 +602,11 @@ combobox box.linked > button.combo {
 combobox box.linked > button.combo:checked, combobox box.linked > button.combo:active {
 	background-image: -gtk-scaled(url("assets/combo-button-pressed.png"), url("assets/combo-button-pressed@2.png"));
 	padding: 0;
+}
+
+combobox box.linked > button.combo:disabled {   /* (the one you can type in, when it can't be used: gray, as its field is) */
+	background-color: @face;
+	background-image: -gtk-scaled(url("assets/combo-button-disabled.png"), url("assets/combo-button-disabled@2.png"));
 }
 
 combobox window menu, combobox menu {
