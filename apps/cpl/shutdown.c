@@ -210,7 +210,7 @@ static void fonts(void)
 }
 
 /* the dialog: banner, question, the big buttons (in focus: `focus`), a hint and Cancel at the bottom */
-static void big_dialog(const char *title, int glyph, const char *question, const char *hint, int focus)
+static void big_dialog(const char *title, const char *icon, const char *question, const char *hint, int focus)
 {
 	fonts();
 	shifted = 0, armed = -1;
@@ -221,7 +221,7 @@ static void big_dialog(const char *title, int glyph, const char *question, const
 	if (!dlg)
 		return;
 	dlg->on_destroy = dlg_gone;
-	glyph_set_window_icon(dlg, glyph);
+	ui_window_icon_named(dlg, icon);
 	Widget *banner = ui_add(dlg, UI_CUSTOM, 0, 0, W, BANNER_H, "");
 	banner->draw = draw_banner;
 	banner->keep_ltr = 1;   /* (Deskpad's mark and name, as they always are: a picture, not the dialog's layout) */
@@ -266,7 +266,7 @@ void shutdown_dialog_open(void)
 		if (!strcmp(bigs[i].id, last))
 			focus = i;
 	config_free(c);
-	big_dialog(_("Shut Down Deskpad"), G_SHUTDOWN,
+	big_dialog(_("Shut Down Deskpad"), "system-shutdown",
 	           nbigs ? _("What do you want the computer to do?") : _("This computer can't be shut down from here."),
 	           stand && hib ? _("Hold Shift for Hibernate") : NULL, focus);
 }
@@ -281,7 +281,7 @@ void logoff_dialog_open(void)
 		bigs[nbigs++] = (Big){"switchuser", "system-users", _("Switch User"), NULL, NULL};
 	if (deskpad_running())   /* (only Deskpad's own session ends from here) */
 		bigs[nbigs++] = (Big){"logoff", "system-log-out", _("Log Off"), NULL, NULL};
-	big_dialog(_("Log Off Deskpad"), G_LOGOFF,
+	big_dialog(_("Log Off Deskpad"), "system-log-out",
 	           nbigs ? _("Are you sure you want to log off?") : _("Only Deskpad's own session can be ended from here."),
 	           can_switch ? _("Switch User keeps your programs open") : NULL, nbigs - 1);
 }

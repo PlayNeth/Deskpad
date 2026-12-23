@@ -549,17 +549,6 @@ static void retry_clicked(Widget *w)
 	read_state();
 }
 
-static void draw_icon(Drawable d, int x, int y, int arg)   /* a brick wall */
-{
-	(void)arg;
-	fill(d, x + 2, y + 4, 28, 24, (RGB){190, 70, 40});
-	for (int r = 0; r <= 4; r++) {
-		line(d, x + 2, y + 4 + r * 6, x + 29, y + 4 + r * 6, (RGB){230, 220, 200});
-		for (int k = r % 2 ? 7 : 0; k < 28 && r < 4; k += 14)
-			line(d, x + 2 + k, y + 4 + r * 6, x + 2 + k, y + 10 + r * 6, (RGB){230, 220, 200});
-	}
-}
-
 int main(void)
 {
 	signal(SIGPIPE, SIG_IGN);
@@ -571,7 +560,7 @@ int main(void)
 	win = ui_window(_("Firewall"), W, H, 1);
 	if (!win)
 		return 1;
-	ui_window_icon(win, draw_icon, 0);
+	ui_window_icon_named(win, "deskpad-firewall");
 	win->on_close = closed;
 	tabs = ui_add(win, UI_TABS, 8, 8, W - 16, H - 16 - 34, "");
 	const char *const names[] = {_("General"), _("Exceptions"), _("Advanced")};

@@ -759,7 +759,7 @@ static void forget(UiWindow *uw)
 
 static void draw_glyph(Widget *wd, Surface *s)
 {
-	glyph_draw(G_SOUNDS, s->pm, wd->x, wd->y);
+	icons_show(s, "preferences-desktop-sound", wd->x, wd->y, 32);
 }
 
 void sounds_applet_open(void)
@@ -773,7 +773,7 @@ void sounds_applet_open(void)
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
-	glyph_set_window_icon(uw, G_SOUNDS);
+	ui_window_icon_named(uw, "preferences-desktop-sound");
 	uw->on_destroy = forget;
 	int px, py, pw, ph;
 	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);

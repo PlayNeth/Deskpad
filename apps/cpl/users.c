@@ -822,7 +822,7 @@ static void open_props(Widget *wd)
 
 static void draw_users(Widget *wd, Surface *s)
 {
-	glyph_draw(G_USERS, s->pm, wd->x, wd->y);
+	icons_show(s, "system-users", wd->x, wd->y, 32);
 }
 
 static void forget(UiWindow *uw)
@@ -846,7 +846,7 @@ void users_applet_open(void)
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
-	glyph_set_window_icon(uw, G_USERS);
+	ui_window_icon_named(uw, "system-users");
 	uw->on_destroy = forget;
 	sheet->apply->hidden = 1;   /* (everything here is done at once: nothing waits for Apply) */
 	int px, py, pw, ph;

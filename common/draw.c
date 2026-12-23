@@ -13,7 +13,6 @@ RGB C_FACE = {212, 208, 200}, C_HILIGHT = {255, 255, 255}, C_LIGHT = {212, 208, 
 
 int draw_pct = 100, draw_ox, draw_oy;
 #define PLAIN (draw_pct == 100 && !draw_ox && !draw_oy)   /* (nothing to change: Xlib's calls as they are) */
-static int saved_pct;
 static Display *dpy;
 static GC gc, tile_gc;
 static Pixmap dither_tile;
@@ -126,18 +125,6 @@ void draw_at_end(void)
 		draw_ox = at_stack[at_depth].ox, draw_oy = at_stack[at_depth].oy, draw_pct = at_stack[at_depth].pct;
 	else
 		draw_ox = draw_oy = 0, draw_pct = 100;
-}
-
-void draw_unscaled(void)
-{
-	if (draw_pct != 100)
-		saved_pct = draw_pct, draw_pct = 100;
-}
-
-void draw_rescaled(void)
-{
-	if (saved_pct)
-		draw_pct = saved_pct, saved_pct = 0;
 }
 
 void draw_event(XEvent *e)

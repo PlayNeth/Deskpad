@@ -1555,16 +1555,6 @@ static int send_to_running(int argc, char **argv)
 
 /* ---------- a window ---------- */
 
-static void draw_icon(Drawable d, int x, int y, int arg)
-{
-	(void)arg;
-	fill(d, x + 6, y + 3, 20, 26, C_WINDOW);
-	bevel(d, x + 5, y + 2, 22, 28, BEVEL_THIN_IN);
-	for (int i = 0; i < 6; i++)
-		line(d, x + 9, y + 9 + i * 3, x + 22, y + 9 + i * 3, (RGB){80, 80, 160});
-	fill(d, x + 6, y + 3, 20, 4, (RGB){0, 128, 192});
-}
-
 /* the menu bar: developer mode's has Compile before Help */
 static void menus_set(Win *w)
 {
@@ -1591,7 +1581,7 @@ static Win *win_new(void)
 	w->next = wins;
 	wins = w;
 	last_used = w;
-	ui_window_icon(w->uw, draw_icon, 0);
+	ui_window_icon_named(w->uw, "accessories-text-editor");
 	w->uw->on_close = win_close;
 	w->uw->on_resize = layout;
 	w->uw->on_key = on_key;

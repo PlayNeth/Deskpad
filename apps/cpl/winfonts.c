@@ -259,7 +259,7 @@ void winfonts_dialog(UiWindow *owner)
 		return;
 	dlg->on_destroy = dlg_gone;
 	XSetTransientForHint(ui_display(), dlg->xwin, owner->xwin);
-	glyph_set_window_icon(dlg, G_DISPLAY);
+	ui_window_icon_named(dlg, "preferences-desktop-display");
 	int y = 12;
 	preview = ui_add(dlg, UI_CUSTOM, x, y, w, 150, "");
 	preview->draw = draw_preview;

@@ -673,7 +673,7 @@ static void make_window(void)
 	tw = ui_window(_("Trimmer"), w, h, 0);
 	if (!tw)
 		return;
-	ui_window_icon_named(tw, "applications-multimedia");
+	ui_window_icon_named(tw, "deskpad-moviemaker");
 	XSizeHints *hints = XAllocSizeHints();
 	if (hints) {
 		hints->flags = PMinSize;

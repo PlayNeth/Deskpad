@@ -11,6 +11,7 @@ Picture icons_lookup(const char *name, int size);
 /* size x size from _NET_WM_ICON (the caller frees it), or 0 */
 Picture icons_for_window(Window w, int size);
 void icons_draw(Surface *s, Picture icon, int x, int y, int size);
+int icons_show(Surface *s, const char *name, int x, int y, int size);   /* (both: looked up and drawn; 0 when there is none) */
 /* the theme's picture itself: size x size straight-alpha ARGB into out (size * size words); 0 when there is none */
 int icons_pixels(const char *name, int size, uint32_t *out);
 /* a picture of one's own, w x h straight-alpha ARGB (0xAARRGGBB), scaled to size and kept under `name` for

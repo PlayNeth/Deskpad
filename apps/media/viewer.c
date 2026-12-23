@@ -1117,21 +1117,6 @@ static void closed(UiWindow *uw)
 	ui_quit();
 }
 
-static void draw_icon(Drawable d, int x, int y, int arg)
-{
-	(void)arg;
-	fill(d, x + 3, y + 5, 26, 22, (RGB){255, 255, 255});
-	bevel(d, x + 3, y + 5, 26, 22, BEVEL_SUNKEN);
-	fill(d, x + 5, y + 7, 22, 18, (RGB){120, 180, 240});
-	for (int k = 0; k < 2; k++)   /* (two hills, down to the picture's bottom and no further than its sides) */
-		for (int i = 0; i < (k ? 10 : 8); i++) {
-			int l = k ? 19 - i : 9 - i, r = l + 2 * i + 3;
-			l = l < 5 ? 5 : l, r = r > 27 ? 27 : r;
-			fill(d, x + l, y + (k ? 15 : 17) + i, r - l, 1, k ? (RGB){30, 110, 30} : (RGB){40, 140, 40});
-		}
-	fill(d, x + 20, y + 9, 4, 4, (RGB){255, 220, 0});
-}
-
 int viewer_main(int argc, char **argv)
 {
 	ui_set_class("deskpad-pictures");
@@ -1153,7 +1138,7 @@ int viewer_main(int argc, char **argv)
 	win = ui_window(_("Picture Viewer"), sw * 2 / 3, sh * 2 / 3, 0);
 	if (!win)
 		return 1;
-	ui_window_icon(win, draw_icon, 0);
+	ui_window_icon_named(win, "image-viewer");
 	win->on_close = closed;
 	win->on_resize = layout;
 	win->on_key = on_key;

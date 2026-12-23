@@ -49,8 +49,7 @@ enum Bevel {
  * program does is in its own, logical, pixels (a widget at 10, 20, 75 x 23, Tahoma at 11 pixels...); the drawing
  * here, the fonts, icons and pictures, and the toolkit's windows and events turn them into the screen's at the
  * edge with X. dpx: a logical coordinate to the screen's (rounded down, so neighbours tile without a gap); dlg:
- * back. draw_unscaled: what follows is in the screen's pixels already (a screenshot, a video frame), until
- * draw_rescaled. A program drawing with Xlib itself goes through the d* calls below, which scale the same. */
+ * back. A program drawing with Xlib itself goes through the d* calls below, which scale the same. */
 extern int draw_pct;
 static inline int dpx(int v)
 {
@@ -83,8 +82,6 @@ void draw_at(int ox, int oy, int pct);   /* (from here, logical pixels at that s
 void draw_at_end(void);                  /* (back to how it was before draw_at: they nest) */
 void draw_set_scale(int pct);
 int draw_scale_setting(void);   /* (the text size set, 100-200: what ui_init gives draw_set_scale) */
-void draw_unscaled(void);
-void draw_rescaled(void);
 void draw_event(XEvent *e);     /* an event's coordinates, the screen's, to logical ones (the toolkit's loop) */
 /* Xlib's drawing, in logical pixels (the GC's colour; its line width, set as usual with XSetLineAttributes, logical
    too: 0 or 1 is one logical pixel) */

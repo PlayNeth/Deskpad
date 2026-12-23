@@ -1065,7 +1065,7 @@ static void build(void)
 		xlog = NULL;
 		return;
 	}
-	glyph_set_window_icon(sheet->win, G_DISPLAY);
+	ui_window_icon_named(sheet->win, "preferences-desktop-display");
 	sheet->win->on_destroy = forget;
 	int px, py, pw, ph;
 	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);

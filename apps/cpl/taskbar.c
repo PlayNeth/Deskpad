@@ -488,7 +488,7 @@ void tray_customize_open(void)
 	if (!tc_win)
 		return;
 	tc_win->on_destroy = tc_gone;
-	glyph_set_window_icon(tc_win, G_TASKBAR);
+	ui_window_icon_named(tc_win, "deskpad-taskbar");
 	ui_add(tc_win, UI_LABEL, 12, 12, W - 24, 30,
 	       _("Ticked icons show in the notification area; the others wait behind its arrow."));
 	tc_list = ui_add(tc_win, UI_LIST, 12, 48, W - 24, H - 48 - 46, "");
@@ -535,7 +535,7 @@ void taskbar_applet_open(void)
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
-	glyph_set_window_icon(uw, G_TASKBAR);
+	ui_window_icon_named(uw, "deskpad-taskbar");
 	uw->on_destroy = forget;
 	int px, py, pw, ph;
 	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);

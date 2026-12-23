@@ -916,16 +916,6 @@ static void closed(UiWindow *uw)
 	ui_quit();
 }
 
-static void draw_icon(Drawable d, int x, int y, int arg)   /* a drive with its cells over it */
-{
-	(void)arg;
-	fill(d, x + 3, y + 16, 26, 11, (RGB){192, 192, 192});
-	bevel(d, x + 3, y + 16, 26, 11, BEVEL_RAISED);
-	static const int k[8] = {1, 2, 1, 1, 2, 0, 1, 2};
-	for (int i = 0; i < 8; i++)
-		fill(d, x + 4 + i * 3, y + 5, 3, 8, cell_rgb[k[i]]);
-}
-
 int main(int argc, char **argv)
 {
 	signal(SIGPIPE, SIG_IGN);
@@ -937,7 +927,7 @@ int main(int argc, char **argv)
 	win = ui_window(_("Disk Defragmenter"), 800, 500, 0);
 	if (!win)
 		return 1;
-	ui_window_icon(win, draw_icon, 0);
+	ui_window_icon_named(win, "deskpad-defrag");
 	win->on_resize = layout;
 	win->on_close = closed;
 	win->on_key = on_key;

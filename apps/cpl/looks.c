@@ -426,7 +426,7 @@ void looks_dialog(UiWindow *owner, void (*done)(void))
 		return;
 	dlg->on_destroy = dlg_gone;
 	XSetTransientForHint(ui_display(), dlg->xwin, owner->xwin);
-	glyph_set_window_icon(dlg, G_DISPLAY);
+	ui_window_icon_named(dlg, "preferences-desktop-display");
 	/* (the labels as wide as the longest, the boxes after them) */
 	const char *fl = _("Interface font:"), *hl = _("Hinting:"), *rl = _("Subpixel order:");
 	int lw = ui_text_w(fl, 0), t;

@@ -889,50 +889,14 @@ void ui_set_size_hints(UiWindow *uw, XSizeHints *h)
 	XSetWMNormalHints(ui_dpy, uw->xwin, &c);
 }
 
-/* draws the picture on a key colour, reads it back, and makes the key transparent: a _NET_WM_ICON */
-void ui_window_icon(UiWindow *uw, void (*draw)(Drawable d, int x, int y, int arg), int arg)
-{
-	Display *dp = draw_display();
-	const RGB key = {255, 0, 255};
-	Pixmap pm = XCreatePixmap(dp, DefaultRootWindow(dp), 32, 32, (unsigned)DefaultDepth(dp, DefaultScreen(dp)));
-	draw_unscaled();   /* (the window manager's 32 pixels, as they are) */
-	fill(pm, 0, 0, 32, 32, key);
-	draw(pm, 0, 0, arg);
-	draw_rescaled();
-	XImage *img = XGetImage(dp, pm, 0, 0, 32, 32, AllPlanes, ZPixmap);
-	XFreePixmap(dp, pm);
-	if (!img)
-		return;
-	long *data = malloc((2 + 32 * 32) * sizeof *data);
-	if (data) {
-		data[0] = data[1] = 32;
-		unsigned long kp = pixel(key);
-		Visual *v = DefaultVisual(dp, DefaultScreen(dp));
-		/* the visual's masks to 8-bit channels (TrueColor: a run of bits each) */
-		int rs = __builtin_ctzl(v->red_mask), gs = __builtin_ctzl(v->green_mask), bs = __builtin_ctzl(v->blue_mask);
-		int rb = __builtin_popcountl(v->red_mask), gb = __builtin_popcountl(v->green_mask),
-		    bb = __builtin_popcountl(v->blue_mask);
-		for (int yy = 0; yy < 32; yy++)
-			for (int xx = 0; xx < 32; xx++) {
-				unsigned long p = XGetPixel(img, xx, yy);
-				unsigned long r8 = ((p & v->red_mask) >> rs) * 255 / ((1UL << rb) - 1);
-				unsigned long g8 = ((p & v->green_mask) >> gs) * 255 / ((1UL << gb) - 1);
-				unsigned long b8 = ((p & v->blue_mask) >> bs) * 255 / ((1UL << bb) - 1);
-				data[2 + yy * 32 + xx] = p == kp ? 0 : (long)(0xff000000UL | r8 << 16 | g8 << 8 | b8);
-			}
-		XChangeProperty(dp, uw->xwin, XInternAtom(dp, "_NET_WM_ICON", False), XA_CARDINAL, 32, PropModeReplace,
-		                (unsigned char *)data, 2 + 32 * 32);
-		free(data);
-	}
-	XDestroyImage(img);
-}
-
 void ui_window_icon_named(UiWindow *uw, const char *name)
 {
-	long data[2 + 2 * 2 + 16 * 16 + 32 * 32];   /* (16 and 32: the taskbar's and Alt+Tab's) */
-	uint32_t px[32 * 32];
+	static const int sizes[] = {16, 24, 32, 48, 64};   /* (the title bar's and Alt+Tab's, at 100, 150 and 200%) */
+	static long data[5 * 2 + 16 * 16 + 24 * 24 + 32 * 32 + 48 * 48 + 64 * 64];
+	uint32_t px[64 * 64];
 	int k = 0;
-	for (int size = 16; size <= 32; size += 16) {
+	for (size_t j = 0; j < sizeof sizes / sizeof *sizes; j++) {
+		const int size = sizes[j];
 		if (!icons_pixels(name, size, px))
 			continue;
 		data[k++] = size, data[k++] = size;

@@ -569,7 +569,7 @@ int tb_start_search(const char *query, const MenuItem **out)
 	/* Control Panel's applets, by their names (in the user's language) */
 	static MenuItem applet_items[32];
 	struct { const char *name, *id, *icon; } applets[] = {
-#define APPLET(name, id, desc, glyph, open, icon) {name, id, icon},
+#define APPLET(name, id, desc, open, icon) {name, id, icon},
 	    DESKPAD_APPLETS(APPLET)
 #undef APPLET
 	};

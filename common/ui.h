@@ -276,10 +276,8 @@ void ui_sheet_changed(UiSheet *s);
 /* a modal-looking message box (OK only); returns at once, the box closes itself */
 void ui_message(const char *title, const char *text);
 
-/* the window's taskbar icon, from a 32x32 drawing (draw(d, x, y, arg)) */
 void ui_set_size_hints(UiWindow *uw, XSizeHints *h);   /* (XSetWMNormalHints, its sizes logical; x, y the screen's) */
-void ui_window_icon(UiWindow *uw, void (*draw)(Drawable d, int x, int y, int arg), int arg);
-void ui_window_icon_named(UiWindow *uw, const char *name);   /* ...or the icon theme's picture of that name */
+void ui_window_icon_named(UiWindow *uw, const char *name);   /* (its icon in the title bar and the taskbar: the icon theme's) */
 
 /* a one-shot timer (and cancelling one by its callback and argument) */
 void ui_timer(int ms, void (*fn)(void *arg), void *arg);

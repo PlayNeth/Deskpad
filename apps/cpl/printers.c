@@ -397,7 +397,7 @@ static void on_add_open(Widget *wd)
 	add_win = ui_window(_("Add Printer"), 430, 260, 1);
 	if (!add_win) return;
 	add_win->on_destroy = on_add_gone;
-	glyph_set_window_icon(add_win, G_PRINTERS);
+	ui_window_icon_named(add_win, "printer");
 
 	ndevs = 0;
 	char out[8192];
@@ -519,7 +519,7 @@ void printers_applet_open(void)
 	}
 	win = ui_window(_("Printers"), 620, 410, 0);
 	if (!win) return;
-	glyph_set_window_icon(win, G_PRINTERS);
+	ui_window_icon_named(win, "printer");
 	win->on_destroy = gone;
 	win->on_resize = layout;
 

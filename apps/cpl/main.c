@@ -29,7 +29,6 @@
 
 typedef struct {
 	const char *name, *id, *description;
-	int glyph;   /* (G_THEME: the icon's picture instead) */
 	void (*open)(void);
 	const char *icon;
 } Applet;
@@ -83,13 +82,13 @@ static void osk_open(void)
 }
 
 /* (common/applets.h: the list the Start menu's search shares) */
-#define APPLET(name, id, desc, glyph, open, icon) {name, id, desc, glyph, open, icon},
+#define APPLET(name, id, desc, open, icon) {name, id, desc, open, icon},
 static const Applet items[] = {
 	DESKPAD_APPLETS(APPLET)
 	{N_("Magnifier"), "magnifier", N_("Show the part of the screen around the pointer bigger, in a window of its own."),
-	 G_THEME, magnifier_open, "deskpad-magnifier"},
+	 magnifier_open, "deskpad-magnifier"},
 	{N_("On-Screen Keyboard"), "osk", N_("Type with the mouse or a touch screen, on a keyboard drawn on the screen."),
-	 G_THEME, osk_open, "deskpad-osk"},
+	 osk_open, "deskpad-osk"},
 };
 #undef APPLET
 #define NITEMS ((int)(sizeof items / sizeof *items))
@@ -238,25 +237,6 @@ static int wrap_text(Surface *s, BFont *f, int x, int y, int maxw, int lh, RGB c
 			p++;
 	}
 	return y;
-}
-
-/* an item's icon at 32 (or 16): the drawn glyph, or the icon theme's */
-static void item_icon(Surface *s, const Applet *a, int x, int y, int size)
-{
-	Picture p = a->glyph == G_THEME || size != 32 ? icons_lookup(a->icon, size) : 0;
-	if (p)
-		icons_draw(s, p, x, y, size);
-	else if (a->glyph != G_THEME && size == 32)
-		glyph_draw(a->glyph, s->pm, x, y);
-}
-
-static void cat_icon(Surface *s, int c, int x, int y, int size)
-{
-	Picture p = icons_lookup(cats[c].icon, size);
-	if (p)
-		icons_draw(s, p, x, y, size);
-	else if (size == 32)
-		glyph_draw(G_SYSTEM, s->pm, x, y);
 }
 
 static void set_hand(int on)
@@ -506,7 +486,7 @@ static void draw_addr(Widget *wd, Surface *s)
 	int ix = wd->x + 4, iy = wd->y + (wd->h - 16) / 2;
 	const char *text = _("Control Panel");
 	if (here.view == V_CATEGORY) {
-		cat_icon(s, here.cat, ix, iy, 16);
+		icons_show(s, cats[here.cat].icon, ix, iy, 16);
 		text = _(cats[here.cat].name);
 	} else {
 		Picture p = icons_lookup("deskpad-control", 16);
@@ -553,7 +533,7 @@ static void draw_pane(Widget *wd, Surface *s)
 	line(s->pm, wd->x + wd->w - 1, wd->y, wd->x + wd->w - 1, wd->y + wd->h - 1, C_FACE);
 	draw_clip(s, wd->x, wd->y, wd->w - 1, wd->h);
 	int x = wd->x + 12, y = wd->y + 16, maxw = wd->w - 25;
-	glyph_draw(G_SYSTEM, s->pm, x, y);   /* (Windows showed the folder's icon here) */
+	icons_show(s, "deskpad-control", x, y, 32);   /* (Windows showed the folder's icon here) */
 	font_draw(title_font, s, x, y + 32 + 6 + font_ascent(title_font), C_TEXT, _("Control Panel"), -1);
 	y += 32 + 12 + font_height(title_font);
 	gradient(s, x, y, maxw, 2, C_ACTIVE1, C_WINDOW, 0);   /* (the rule fades out, as in the web view) */
@@ -770,7 +750,7 @@ static int home_walk(Widget *wd, Surface *s, int width)
 		}
 		if (c == home_focus && win->focus == wd && home_keys)
 			ui_focus_rect(s->pm, x + 1, ty + 1, t->w - 2, t->h - 2);
-		cat_icon(s, c, x + 8, ty + 8, 32);
+		icons_show(s, cats[c].icon, x + 8, ty + 8, 32);
 		int tx = x + 8 + 32 + 10;
 		tile_name(s, c, tx, ty + 8, t->w - 8 - 32 - 10 - 8, hot && home_hover_tok < 0 ? link_hot : link_c,
 		          hot && home_hover_tok < 0);
@@ -957,7 +937,7 @@ static void draw_head(Widget *wd, Surface *s)
 		else
 			snprintf(sub, sizeof sub, "%s", _("No items match your search."));
 	} else {
-		cat_icon(s, here.cat, x, y, 32);
+		icons_show(s, cats[here.cat].icon, x, y, 32);
 		snprintf(title, sizeof title, "%s", _(cats[here.cat].name));
 		snprintf(sub, sizeof sub, "%s", _("Pick a Control Panel icon"));
 	}
@@ -971,7 +951,7 @@ static void draw_head(Widget *wd, Surface *s)
 static void draw_list_icon(Widget *wd, Surface *s)
 {
 	if (wd->value >= 0 && wd->value < nshown)
-		item_icon(s, shown[wd->value], wd->x, wd->y, 32);
+		icons_show(s, shown[wd->value]->icon, wd->x, wd->y, 32);
 }
 
 static void update_status(void)
@@ -1390,7 +1370,7 @@ int main(int argc, char **argv)
 	if (!win)
 		return 1;
 	ui_event_hook(cpl_side_buttons);
-	glyph_set_window_icon(win, G_SYSTEM);
+	ui_window_icon_named(win, "deskpad-control");
 	menubar = ui_add(win, UI_MENUBAR, 0, 0, 0, 0, "");
 	const char *const menus[] = {_("File"), _("View"), _("Go"), _("Help")};
 	ui_set_items(menubar, menus, 4);

@@ -1320,15 +1320,6 @@ static void layout(UiWindow *uw)
 	status->x = 0, status->y = H - STATUS_H, status->w = W, status->h = STATUS_H;
 }
 
-static void draw_icon(Drawable d, int x, int y, int arg)   /* a disk drive, its light on */
-{
-	(void)arg;
-	fill(d, x + 3, y + 9, 26, 15, (RGB){192, 192, 192});
-	bevel(d, x + 3, y + 9, 26, 15, BEVEL_RAISED);
-	fill(d, x + 6, y + 18, 14, 2, (RGB){64, 64, 64});
-	fill(d, x + 23, y + 17, 3, 3, (RGB){0, 200, 0});
-}
-
 int main(int argc, char **argv)
 {
 	signal(SIGPIPE, SIG_IGN);
@@ -1341,7 +1332,7 @@ int main(int argc, char **argv)
 	if (!win)
 		return 1;
 	ui_main_window(win);
-	ui_window_icon(win, draw_icon, 0);
+	ui_window_icon_named(win, "drive-harddisk");
 	win->on_resize = layout;
 	win->on_key = on_key;
 	menubar = ui_add(win, UI_MENUBAR, 0, 0, 0, 0, "");

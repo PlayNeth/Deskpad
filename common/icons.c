@@ -59,10 +59,40 @@ static Picture make_picture(const uint32_t *px, int size)
 	return p;
 }
 
+/* the same when a pixel's edges fall inside the source's (32 to 20): each counts by how much of it is covered, in whole
+   numbers (a source pixel is size wide, a pixel of the result w: size x h in the other direction) */
+static void scale_uneven(const uint32_t *src, int w, int h, uint32_t *dst, int size)
+{
+	const uint64_t all = (uint64_t)w * (uint64_t)h;
+	for (int y = 0; y < size; y++)
+		for (int x = 0; x < size; x++) {
+			const int top = y * h, left = x * w;
+			uint64_t a = 0, r = 0, g = 0, b = 0;
+			for (int sy = top / size; sy * size < top + h; sy++) {
+				int t = sy * size > top ? sy * size : top, u = (sy + 1) * size < top + h ? (sy + 1) * size : top + h;
+				for (int sx = left / size; sx * size < left + w; sx++) {
+					int l = sx * size > left ? sx * size : left, m = (sx + 1) * size < left + w ? (sx + 1) * size : left + w;
+					uint32_t p = src[(size_t)sy * (size_t)w + (size_t)sx];
+					uint64_t pa = (uint64_t)(p >> 24) * (uint64_t)(u - t) * (uint64_t)(m - l);
+					a += pa;
+					r += ((p >> 16) & 0xff) * pa;
+					g += ((p >> 8) & 0xff) * pa;
+					b += (p & 0xff) * pa;
+				}
+			}
+			dst[y * size + x] = (uint32_t)(a / all) << 24 | (uint32_t)(r / (all * 255)) << 16 |
+			                    (uint32_t)(g / (all * 255)) << 8 | (uint32_t)(b / (all * 255));
+		}
+}
+
 /* straight-alpha ARGB of any size down (or up) to size x size, premultiplied: each output pixel is the
  * average of the source pixels it covers, so big icons shrink cleanly */
 static void scale(const uint32_t *src, int w, int h, uint32_t *dst, int size)
 {
+	if (w % size || h % size) {
+		scale_uneven(src, w, h, dst, size);
+		return;
+	}
 	for (int y = 0; y < size; y++) {
 		int y0 = y * h / size, y1 = (y + 1) * h / size;
 		if (y1 <= y0)
@@ -356,7 +386,8 @@ static void build_index(void)
 		}
 }
 
-/* how well a size shrinks to the one wanted: itself best, then double, then bigger, then smaller */
+/* how well a size shrinks to the one wanted: itself best, then double, then one a good deal bigger (the nearest: from one
+   just a little bigger it'd blur), then any bigger, then smaller */
 static int size_rank(int have, int want)
 {
 	if (have == want)
@@ -364,8 +395,8 @@ static int size_rank(int have, int want)
 	if (have == want * 2)
 		return 1;
 	if (have > want)
-		return 2 + have / want;   /* (the nearest bigger one next) */
-	return 1000 + (want - have);  /* (smaller ones blur when grown: last) */
+		return (2 * have >= 3 * want ? 2 : 2000) + have - want;
+	return 4000 + (want - have);
 }
 
 /* an icon name to a PNG file: the user's theme before what it inherits, the best size within it */
@@ -576,4 +607,12 @@ void icons_draw(Surface *s, Picture icon, int x, int y, int size)
 	else if (icon)
 		XRenderComposite(draw_display(), PictOpOver, icon, None, s->pic, 0, 0, 0, 0, dpX(x), dpY(y),
 		                 (unsigned)dpx(size), (unsigned)dpx(size));
+}
+
+int icons_show(Surface *s, const char *name, int x, int y, int size)
+{
+	Picture p = icons_lookup(name, size);
+	if (p)
+		icons_draw(s, p, x, y, size);
+	return p != 0;
 }

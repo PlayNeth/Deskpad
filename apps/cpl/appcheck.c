@@ -376,7 +376,7 @@ static void show(const Report *r, UiWindow *owner)
 		return;
 	rep->on_destroy = rep_gone;
 	XSetTransientForHint(ui_display(), rep->xwin, owner->xwin);
-	glyph_set_window_icon(rep, G_DISPLAY);
+	ui_window_icon_named(rep, "preferences-desktop-display");
 	char kits[160] = "";
 	static const char *const names[] = {"GTK 2", "GTK 3", "GTK 4", "libadwaita", "Qt 5", "Qt 6"};
 	for (int i = 0; i < 6; i++)

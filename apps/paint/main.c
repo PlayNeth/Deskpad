@@ -1443,23 +1443,6 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 	return 1;
 }
 
-static void draw_icon(Drawable d, int x, int y, int arg)
-{
-	(void)arg;
-	XSetForeground(ui_display(), draw_gc(), pixel((RGB){120, 80, 30}));   /* (the palette: its edge, then what's inside) */
-	darc(d, draw_gc(), x + 2, y + 6, 27, 21, 0, 360 * 64, 1);
-	XSetForeground(ui_display(), draw_gc(), pixel((RGB){200, 170, 110}));
-	darc(d, draw_gc(), x + 3, y + 7, 25, 19, 0, 360 * 64, 1);
-	fill(d, x + 7, y + 10, 5, 5, (RGB){255, 0, 0});
-	fill(d, x + 14, y + 9, 5, 5, (RGB){0, 0, 255});
-	fill(d, x + 20, y + 12, 5, 5, (RGB){0, 160, 0});
-	fill(d, x + 9, y + 17, 5, 5, (RGB){255, 220, 0});
-	XSetForeground(ui_display(), draw_gc(), pixel((RGB){120, 80, 30}));   /* (the brush) */
-	XSetLineAttributes(ui_display(), draw_gc(), 3, LineSolid, CapRound, JoinRound);
-	XDrawLine(ui_display(), d, draw_gc(), x + 29, y + 2, x + 17, y + 20);
-	XSetLineAttributes(ui_display(), draw_gc(), 0, LineSolid, CapButt, JoinMiter);
-}
-
 static int hook(XEvent *e)
 {
 	return clip_event(e);
@@ -1479,7 +1462,7 @@ int main(int argc, char **argv)
 	win = ui_window(_("Paint"), 760, 560, 0);
 	if (!win)
 		return 1;
-	ui_window_icon(win, draw_icon, 0);
+	ui_window_icon_named(win, "applications-graphics");
 	win->on_close = closed;
 	win->on_resize = layout;
 	win->on_key = on_key;

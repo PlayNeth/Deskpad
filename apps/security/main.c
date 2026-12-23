@@ -442,12 +442,6 @@ static void draw_banner(Widget *wd, Surface *s)
 	}
 }
 
-static void draw_icon(Drawable d, int x, int y, int arg)
-{
-	(void)arg;
-	draw_shield(d, x, y, (RGB){0, 110, 200});
-}
-
 /* ---------- scanning ---------- */
 
 static void threats_free(void)
@@ -1138,7 +1132,7 @@ int main(int argc, char **argv)
 	win = ui_window(_("Security Center"), W, H, 1);
 	if (!win)
 		return 1;
-	ui_window_icon(win, draw_icon, 0);
+	ui_window_icon_named(win, "deskpad-security");
 	win->on_close = closed;
 	tabs = ui_add(win, UI_TABS, 8, 8, W - 16, H - 16, "");
 	const char *const names[] = {_("Overview"), _("Update"), _("History")};

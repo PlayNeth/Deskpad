@@ -445,7 +445,7 @@ void graphics_applet_open(void)
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
-	glyph_set_window_icon(uw, G_GRAPHICS);
+	ui_window_icon_named(uw, "video-card");
 	uw->on_destroy = forget;
 	int px, py, pw, ph;
 	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);

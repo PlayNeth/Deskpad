@@ -287,16 +287,6 @@ static void close_clicked(Widget *w)
 	ui_close(win);
 }
 
-static void draw_icon(Drawable d, int x, int y, int arg)
-{
-	(void)arg;
-	fill(d, x + 2, y + 9, 28, 19, (RGB){64, 64, 64});
-	fill(d, x + 11, y + 5, 10, 5, (RGB){64, 64, 64});
-	fill(d, x + 9, y + 12, 14, 14, (RGB){200, 200, 200});
-	fill(d, x + 11, y + 14, 10, 10, (RGB){40, 80, 160});
-	fill(d, x + 24, y + 11, 4, 3, (RGB){255, 200, 0});
-}
-
 static int hook(XEvent *e)
 {
 	return clip_event(e);
@@ -346,7 +336,7 @@ int main(int argc, char **argv)
 	win = ui_window(_("Screenshot"), 300, 150, 1);
 	if (!win)
 		return 1;
-	ui_window_icon(win, draw_icon, 0);
+	ui_window_icon_named(win, "applets-screenshooter");
 	ui_add(win, UI_GROUP, 10, 6, 280, 92, _("Take"));
 	static const char *const names[3] = {N_("A rectangular area"), N_("A window"), N_("The whole screen")};
 	for (int i = 0; i < 3; i++) {

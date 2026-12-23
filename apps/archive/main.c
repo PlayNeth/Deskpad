@@ -773,23 +773,12 @@ static void closed(UiWindow *uw)
 	quit();
 }
 
-static void draw_icon(Drawable d, int x, int y, int arg)   /* a box with a strap round it */
-{
-	(void)arg;
-	fill(d, x + 4, y + 8, 24, 19, (RGB){214, 170, 92});
-	bevel(d, x + 4, y + 8, 24, 19, BEVEL_RAISED);
-	fill(d, x + 3, y + 5, 26, 5, (RGB){190, 142, 64});
-	bevel(d, x + 3, y + 5, 26, 5, BEVEL_RAISED);
-	fill(d, x + 14, y + 5, 4, 22, (RGB){128, 128, 128});
-	fill(d, x + 13, y + 14, 6, 5, (RGB){64, 64, 64});
-}
-
 static void make_window(void)
 {
 	win = ui_window(_("Archives"), 660, 440, 0);
 	if (!win)
 		exit(1);
-	ui_window_icon(win, draw_icon, 0);
+	ui_window_icon_named(win, "accessories-archiver");
 	win->on_close = closed;
 	win->on_resize = layout;
 	win->on_key = on_key;

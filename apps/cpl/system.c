@@ -110,11 +110,7 @@ static void open_sysinfo(Widget *w)
 
 static void draw_logo(Widget *wd, Surface *s)   /* (Windows 2000's picture: the computer, big) */
 {
-	Picture p = icons_lookup("computer", 64);
-	if (p)
-		icons_draw(s, p, wd->x + (wd->w - 64) / 2, wd->y, 64);
-	else
-		glyph_draw(G_SYSTEM, s->pm, wd->x + (wd->w - 32) / 2, wd->y);
+	icons_show(s, "computer", wd->x + (wd->w - 64) / 2, wd->y, 64);
 }
 
 static void general_page(int px, int py, int pw)
@@ -337,7 +333,7 @@ void system_applet_open(void)
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
-	glyph_set_window_icon(uw, G_SYSTEM);
+	ui_window_icon_named(uw, "computer");
 	uw->on_destroy = forget;
 	sheet->apply->hidden = 1;
 	int px, py, pw, ph;

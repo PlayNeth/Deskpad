@@ -564,22 +564,6 @@ static void closed(UiWindow *uw)
 	ui_close(uw);
 }
 
-/* the window's icon: a little monitor showing a green graph */
-static void draw_icon(Drawable d, int x, int y, int arg)
-{
-	(void)arg;
-	fill(d, x + 2, y + 3, 28, 21, C_FACE);
-	bevel(d, x + 2, y + 3, 28, 21, BEVEL_RAISED);
-	fill(d, x + 5, y + 6, 22, 15, (RGB){0, 0, 0});
-	for (int gx = x + 9; gx < x + 27; gx += 6)
-		line(d, gx, y + 6, gx, y + 20, (RGB){0, 128, 64});
-	static const int pts[] = {18, 14, 16, 9, 12, 13, 8, 10};
-	for (int i = 0; i + 1 < 8; i++)
-		line(d, x + 5 + i * 3, y + pts[i], x + 8 + i * 3, y + pts[i + 1], (RGB){0, 255, 0});
-	fill(d, x + 12, y + 24, 8, 3, C_SHADOW);
-	fill(d, x + 8, y + 27, 16, 2, C_SHADOW);
-}
-
 static int quiet_error(Display *d, XErrorEvent *e)
 {
 	(void)d, (void)e;   /* (a window gone while it was looked at: nothing to do) */
@@ -688,7 +672,7 @@ int main(int argc, char **argv)
 	XGetWindowAttributes(d, win->xwin, &wa);
 	XSelectInput(d, win->xwin, wa.your_event_mask | KeyReleaseMask);
 	XSetSelectionOwner(d, me, win->xwin, CurrentTime);
-	ui_window_icon(win, draw_icon, 0);
+	ui_window_icon_named(win, "utilities-system-monitor");
 	win->on_close = closed;
 	win->on_resize = layout;
 	win->on_key = on_key;

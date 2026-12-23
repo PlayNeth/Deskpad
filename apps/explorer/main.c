@@ -867,11 +867,6 @@ static void closed(UiWindow *uw)
 	ui_quit();
 }
 
-static void draw_window_icon(Drawable d, int x, int y, int arg)
-{
-	file_glyph(arg, d, x, y, 32);
-}
-
 /* My Computer in Details: the free space as a bar (what's used filled), then the number */
 static int draw_cell(Widget *wd, Surface *s, int i, int col, int x, int y, int w, int h)
 {
@@ -972,7 +967,7 @@ int main(int argc, char **argv)
 	if (!title_font)
 		title_font = ui_font(1);
 	win = ui_window(_("Explorer"), 640, 460, 0);
-	ui_window_icon(win, draw_window_icon, K_FOLDER);
+	ui_window_icon_named(win, "folder");
 	win->on_resize = layout;
 	win->on_close = closed;
 	win->on_overlay = draw_drag_overlay;

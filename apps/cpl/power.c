@@ -411,7 +411,7 @@ static void forget(UiWindow *uw)
 
 static void draw_glyph(Widget *wd, Surface *s)
 {
-	glyph_draw(G_POWER, s->pm, wd->x, wd->y);
+	icons_show(s, "preferences-system-power", wd->x, wd->y, 32);
 }
 
 static const char *profile_name(const char *p)
@@ -726,7 +726,7 @@ void power_applet_open(void)
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
-	glyph_set_window_icon(uw, G_POWER);
+	ui_window_icon_named(uw, "preferences-system-power");
 	uw->on_destroy = forget;
 	int px, py, pw, ph;
 	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);

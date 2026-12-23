@@ -7,15 +7,6 @@
 #include "i18n.h"
 #include "bus.h"
 
-/* the applets' own 32x32 pictures, drawn (no icon theme needed) */
-enum Glyph {
-	G_GRAPHICS, G_DATETIME, G_DISPLAY, G_FOLDER, G_CONTROLLER, G_KEYBOARD, G_MOUSE, G_POWER, G_REGIONAL,
-	G_SOUNDS, G_SYSTEM, G_TASKBAR, G_USERS, G_SHUTDOWN, G_LOGOFF, G_NETWORK, G_BLUETOOTH, G_PRINTERS, G_TASKS, NGLYPHS,
-	G_THEME = -1   /* (none drawn: the icon theme's picture) */
-};
-void glyph_draw(int g, Drawable d, int x, int y);
-void glyph_set_window_icon(UiWindow *uw, int g);   /* _NET_WM_ICON from the glyph, for the taskbar */
-
 /* applets: each opens its Properties sheet */
 void tray_customize_open(void);   /* (Taskbar and Start Menu's Customize Notifications) */
 void taskbar_applet_open(void);

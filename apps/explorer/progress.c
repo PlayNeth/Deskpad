@@ -23,11 +23,11 @@ static void (*prog_after)(int ok);
 static void draw_prog_anim(Widget *wd, Surface *s)
 {
 	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
-	file_glyph(K_FOLDER, s->pm, wd->x, wd->y + 4, 32);
-	file_glyph(K_FOLDER, s->pm, wd->x + wd->w - 32, wd->y + 4, 32);
+	icons_show(s, "folder", wd->x, wd->y + 4, 32);
+	icons_show(s, "folder", wd->x + wd->w - 32, wd->y + 4, 32);
 	int span = wd->w - 64, t = prog_anim % 12, px = wd->x + 24 + span * t / 11;
 	int arc = (t - 6) * (t - 6) - 36, py = wd->y + 12 + arc / 3;   /* (up and over) */
-	file_glyph(prog_move ? K_FILE : K_TEXT, s->pm, px, py, 16);
+	icons_show(s, prog_move ? "application-octet-stream" : "text-x-generic", px, py, 16);
 }
 
 static void draw_prog_bar(Widget *wd, Surface *s)
@@ -231,7 +231,7 @@ static void ask_closed(UiWindow *uw)
 static void draw_kind(Widget *wd, Surface *s, const struct stat *st)
 {
 	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
-	file_glyph(S_ISDIR(st->st_mode) ? K_FOLDER : K_FILE, s->pm, wd->x, wd->y, 32);
+	icons_show(s, S_ISDIR(st->st_mode) ? "folder" : "application-octet-stream", wd->x, wd->y, 32);
 }
 
 static void draw_old(Widget *wd, Surface *s) { draw_kind(wd, s, &ask_old); }

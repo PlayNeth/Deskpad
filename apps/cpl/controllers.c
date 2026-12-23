@@ -367,7 +367,7 @@ void controllers_applet_open(void)
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
-	glyph_set_window_icon(uw, G_CONTROLLER);
+	ui_window_icon_named(uw, "input-gaming");
 	uw->on_destroy = forget;
 	int px, py, pw, ph;
 	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);

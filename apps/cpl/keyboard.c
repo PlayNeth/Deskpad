@@ -446,7 +446,7 @@ static Widget *on(Widget *w, int page)
 
 static void draw_keyboard(Widget *wd, Surface *s)
 {
-	glyph_draw(G_KEYBOARD, s->pm, wd->x, wd->y);
+	icons_show(s, "preferences-desktop-keyboard", wd->x, wd->y, 32);
 }
 
 static void apply(UiWindow *uw)
@@ -524,7 +524,7 @@ void keyboard_applet_open(void)
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
-	glyph_set_window_icon(uw, G_KEYBOARD);
+	ui_window_icon_named(uw, "preferences-desktop-keyboard");
 	uw->on_destroy = forget;
 	int px, py, pw, ph;
 	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);

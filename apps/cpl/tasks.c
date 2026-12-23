@@ -399,7 +399,7 @@ static void on_new_open(Widget *wd)
 	new_win = ui_window(_("New Scheduled Task"), 450, 270, 1);
 	if (!new_win) return;
 	new_win->on_destroy = on_new_gone;
-	glyph_set_window_icon(new_win, G_TASKS);
+	ui_window_icon_named(new_win, "appointment-soon");
 
 	int lx = 12, ex = 136, ew = 300, y = 12;
 	ui_add(new_win, UI_LABEL, lx, y + 3, 120, 18, _("Task name:"));
@@ -499,7 +499,7 @@ void tasks_applet_open(void)
 	}
 	win = ui_window(_("Scheduled Tasks"), 720, 400, 0);
 	if (!win) return;
-	glyph_set_window_icon(win, G_TASKS);
+	ui_window_icon_named(win, "appointment-soon");
 	win->on_destroy = gone;
 	win->on_resize = layout;
 

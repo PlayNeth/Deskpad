@@ -727,20 +727,6 @@ static void check_changed(Widget *w)
 
 /* ---------- the window ---------- */
 
-static void draw_icon(Drawable d, int x, int y, int arg)
-{
-	(void)arg;
-	fill(d, x + 6, y + 2, 20, 28, C_FACE);
-	bevel(d, x + 6, y + 2, 20, 28, BEVEL_RAISED);
-	fill(d, x + 9, y + 5, 14, 6, (RGB){192, 220, 192});
-	bevel(d, x + 9, y + 5, 14, 6, BEVEL_THIN_IN);
-	for (int r = 0; r < 4; r++)
-		for (int c = 0; c < 3; c++) {
-			RGB k = c == 2 ? RED : BLUE;
-			fill(d, x + 9 + c * 5, y + 13 + r * 4, 4, 3, k);
-		}
-}
-
 static void closed(UiWindow *uw)
 {
 	(void)uw;
@@ -774,7 +760,7 @@ int main(void)
 	win = ui_window(_("Calculator"), STD_W, STD_H, 1);
 	if (!win)
 		return 1;
-	ui_window_icon(win, draw_icon, 0);
+	ui_window_icon_named(win, "accessories-calculator");
 	win->on_close = closed;
 	win->on_key = on_key;
 	clip_init(ui_display());

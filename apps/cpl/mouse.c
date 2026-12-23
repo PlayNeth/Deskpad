@@ -212,7 +212,7 @@ static void hand_chosen(Widget *wd)
 
 static void draw_mouse(Widget *wd, Surface *s)
 {
-	glyph_draw(G_MOUSE, s->pm, wd->x, wd->y);
+	icons_show(s, "preferences-desktop-peripherals", wd->x, wd->y, 32);
 }
 
 /* the double-click test: a folder that opens and closes on a double-click as fast as the slider says */
@@ -227,12 +227,7 @@ static Time test_last;
 static void draw_test(Widget *wd, Surface *s)
 {
 	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
-	Picture p = icons_lookup(folder_open ? "folder-open" : "folder", 32);
-	int x = wd->x + (wd->w - 32) / 2, y = wd->y + (wd->h - 32) / 2;
-	if (p)
-		icons_draw(s, p, x, y, 32);
-	else
-		glyph_draw(G_FOLDER, s->pm, x, y);
+	icons_show(s, folder_open ? "folder-open" : "folder", wd->x + (wd->w - 32) / 2, wd->y + (wd->h - 32) / 2, 32);
 }
 
 static int test_event(Widget *wd, XEvent *e)
@@ -574,7 +569,7 @@ void mouse_applet_open(void)
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
-	glyph_set_window_icon(uw, G_MOUSE);
+	ui_window_icon_named(uw, "preferences-desktop-peripherals");
 	uw->on_destroy = forget;
 	memset(set, 0, sizeof set);
 	int px, py, pw, ph;

@@ -386,7 +386,7 @@ static void ask_keep(void)
 		undo(NULL);
 		return;
 	}
-	glyph_set_window_icon(confirm, G_DISPLAY);
+	ui_window_icon_named(confirm, "preferences-desktop-display");
 	confirm->on_close = confirm_closed;
 	Widget *ic = ui_add(confirm, UI_ICON, 14, 14, 32, 32, "");
 	ic->draw = NULL;
@@ -622,7 +622,7 @@ void display_applet_open(void)
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
-	glyph_set_window_icon(uw, G_DISPLAY);
+	ui_window_icon_named(uw, "preferences-desktop-display");
 	uw->on_destroy = forget;
 	int px, py, pw, ph;
 	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);

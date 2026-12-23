@@ -1508,16 +1508,6 @@ void player_mpris_volume(double v)
 	save_settings();
 }
 
-static void draw_icon(Drawable d, int x, int y, int arg)
-{
-	(void)arg;
-	fill(d, x + 3, y + 5, 26, 20, C_FACE);
-	bevel(d, x + 3, y + 5, 26, 20, BEVEL_RAISED);
-	fill(d, x + 6, y + 8, 20, 12, (RGB){0, 0, 0});
-	tri(d, x + 13, y + 9, 9, 1, (RGB){0, 200, 0});
-	fill(d, x + 6, y + 22, 20, 1, C_SHADOW);
-}
-
 int player_main(int argc, char **argv)
 {
 	srand((unsigned)time(NULL));
@@ -1539,7 +1529,7 @@ int player_main(int argc, char **argv)
 	win = ui_window(_("Media Player"), 380, MENU_H + 200 + SEEK_H + CTRL_H + STATUS_H, 0);
 	if (!win)
 		return 1;
-	ui_window_icon(win, draw_icon, 0);
+	ui_window_icon_named(win, "multimedia-video-player");
 	win->on_close = closed;
 	win->on_resize = layout;
 	win->on_key = on_key;

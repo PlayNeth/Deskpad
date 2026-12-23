@@ -1171,7 +1171,7 @@ int main(int argc, char **argv)
 	project_new();
 	win = ui_window(_("Movie Maker"), 1260, 780, 0);
 	ui_main_window(win);
-	ui_window_icon_named(win, "applications-multimedia");
+	ui_window_icon_named(win, "deskpad-moviemaker");
 	win->on_close = closed;
 	win->on_resize = layout;
 	win->on_key = on_key;

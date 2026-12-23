@@ -275,22 +275,6 @@ static void gone(UiWindow *uw)
 	shown_cols = -1;
 }
 
-static void draw_icon(Drawable d, int x, int y, int arg)
-{
-	(void)arg;
-	/* (a speaker, Windows' yellow one, 32x32) */
-	const RGB body = {255, 255, 0};
-	x -= 2, y--;   /* (in the middle, its wave counted) */
-	fill(d, x + 6, y + 12, 8, 10, body);
-	XPoint cone[] = {{x + 14, y + 12}, {x + 22, y + 4}, {x + 22, y + 30}, {x + 14, y + 22}};
-	XSetForeground(draw_display(), draw_gc(), pixel(body));
-	dpoly(d, draw_gc(), cone, 4, 1);
-	XSetForeground(draw_display(), draw_gc(), pixel(C_TEXT));
-	drect(d, draw_gc(), x + 6, y + 12, 8, 10);
-	dpoly(d, draw_gc(), cone, 4, 0);
-	darc(d, draw_gc(), x + 20, y + 10, 10, 14, -60 * 64, 120 * 64, 0);
-}
-
 void mixer_open(void)
 {
 	if (win) {
@@ -302,7 +286,7 @@ void mixer_open(void)
 		return;
 	win->on_destroy = gone;
 	win->on_resize = layout;
-	ui_window_icon(win, draw_icon, 0);
+	ui_window_icon_named(win, "multimedia-volume-control");
 	menubar = ui_add(win, UI_MENUBAR, 0, 0, 0, 0, "");
 	const char *const menus[] = {_("Options"), _("Help")};
 	ui_set_items(menubar, menus, 2);
