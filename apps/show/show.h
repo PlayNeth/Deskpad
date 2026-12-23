@@ -41,6 +41,8 @@ int is_picked(int i);
 void picked_box(double *x, double *y, double *w, double *h);   /* (round all that's chosen) */
 void leave_text(void);
 void enter_text(int i, int all);         /* (all: its text chosen) */
+const char *link_here(void);             /* (the one the caret's in, or the pointer's on: "", none) */
+const char *link_shown(int i, double x, double y);   /* (the one the show has there, on that slide) */
 void thing_new(int kind, const char *geom, int arrow, double x, double y, double w, double h);
 
 /* ---- words.c ---- */
@@ -148,6 +150,7 @@ void play_stop(void);
 
 /* ---- main.c ---- */
 extern char path[];
+void status_tip(const char *t);          /* (said in the status bar) */
 void refresh(void);                      /* (everything that shows the slide) */
 void context_menu(int x_root, int y_root);
 void slide_menu(int x_root, int y_root);

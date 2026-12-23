@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 void works_pattern(char *out, size_t n, const char *family, int bold, int italic)
 {
@@ -642,4 +644,20 @@ void palette_draw(UiWindow *win, Surface *s)
 	const char *more = _("More Colors...");
 	font_draw_fit(ui_font(0), s, x + 4 + (160 - font_width(ui_font(0), more, -1)) / 2, y + 147, 156, C_TEXT, more);
 	swatches(s, x + 4, y + 30, pal.now, pal.lit);
+}
+
+void follow_link(const char *to)
+{
+	if (!*to || *to == '#' || *to == '-')
+		return;
+	pid_t p = fork();
+	if (p == 0) {
+		if (fork() == 0) {
+			setsid();
+			execlp("xdg-open", "xdg-open", to, (char *)NULL);
+		}
+		_exit(0);
+	}
+	if (p > 0)
+		waitpid(p, NULL, 0);
 }

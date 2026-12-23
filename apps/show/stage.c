@@ -6,6 +6,7 @@
 #include <X11/cursorfont.h>
 #include <X11/keysym.h>
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -131,6 +132,7 @@ int caret_shown_at(int *cx, int *cy, int *ch)   /* (in the window, for a shape t
 	return 1;
 }
 
+static void link_tip(const char *to);
 static void drag_end(void);
 static int drag_opened(void);
 
@@ -139,6 +141,7 @@ int stage_dragging(void) { return drag.what != D_NONE; }
 /* what's being dragged stays where it is: its place in the slide, or the slide itself, is about to be another */
 void stage_let_go(void)
 {
+	link_tip("");
 	if (drag_opened())
 		deck_end(deck);
 	drag_end();
@@ -520,6 +523,76 @@ static void text_point(int i, double x, double y, double *u, double *v)
 	*u = (*u - t.x) / t.k, *v = (*v - t.y) / t.k;
 }
 
+/* ---------- links ---------- */
+
+/* the link of a shape's letter there, "" when none: only on the letter itself, not in what's empty beside the line. (One
+   to another place in the presentation, "#...", isn't followed, so it's none.) */
+static const char *link_at(const Shape *s, int page, double x, double y)
+{
+	static TextLay t;
+	double u, v;
+	if (!s->text.n)
+		return "";
+	local(s, x, y, &u, &v), text_lay(deck, s, page, &t);
+	for (int i = 0; i < t.n; i++) {
+		const Laid *l = s->text.p[t.l[i].p].laid;
+		const Line *q = &l->line[t.l[i].line];
+		double a = (u - t.x) / t.k - t.l[i].x, b = (v - t.y) / t.k - t.l[i].y;
+		for (int k = 0; b >= 0 && b < q->h && k < q->npiece; k++) {
+			const Piece *f = &l->piece[q->piece + k];
+			const char *to = deck->pool->look[f->look].link ? deck->pool->word[deck->pool->look[f->look].link] : "";
+			if (*to && *to != '#' && a >= f->x && a < f->x + f->w)
+				return to;
+		}
+	}
+	return "";
+}
+
+/* the topmost of so many shapes with one there; *over: 1 when what's there is under something */
+static const char *link_among(const Shape *s, int n, int page, double x, double y, int *over)
+{
+	for (int i = n - 1; i >= 0 && !*over; i--) {
+		const char *to = link_at(&s[i], page, x, y);
+		if (*to)
+			return to;
+		*over = (s[i].kind == SH_PIC || (s[i].fill.kind != PAINT_NONE && !geom_open(s[i].geom))) && on_shape(&s[i], x, y) != ON_NONE;
+	}
+	return "";
+}
+
+const char *link_shown(int i, double x, double y)
+{
+	const Slide *s = deck->slide[i];
+	const Design *g = s->design < deck->ndesign && !s->plain ? &deck->design[s->design] : NULL;
+	int over = 0;
+	const char *to = link_among(s->s, s->n, i, x, y, &over);
+	return *to || !g ? to : link_among(g->s, g->n, i, x, y, &over);
+}
+
+static char *pointed;                    /* (the link under the pointer; NULL: none) */
+
+static void link_tip(const char *to)     /* (and its address in the status bar) */
+{
+	char t[640] = "";
+	if (!strcmp(pointed ? pointed : "", to))
+		return;
+	free(pointed);
+	if (!(pointed = strdup(to)))
+		abort();
+	if (*pointed)
+		snprintf(t, sizeof t, _("Ctrl+click to open %s"), pointed);
+	status_tip(t);
+}
+
+const char *link_here(void)
+{
+	if (in_text == IN_NONE)
+		return pointed ? pointed : "";
+	const Para *p = &words()->p[caret.p];
+	int k = p->n ? (int)deck->pool->look[para_look_at(p, caret.at < p->n ? caret.at : p->n - 1)].link : 0;
+	return k ? deck->pool->word[k] : "";
+}
+
 /* ---------- dragged ---------- */
 
 static void drag_begin(int what, int i, int handle, double x, double y)
@@ -803,6 +876,11 @@ static void pressed(XButtonEvent *e)
 		refresh();
 		return;
 	}
+	const char *to = clicks == 1 && e->state & ControlMask ? link_at(shape_at(i), deck->at, x, y) : "";
+	if (*to) {
+		link_tip(to), follow_link(to);
+		return;
+	}
 	int typing = in_text == i, dbl = clicks > 1 && !add && (shape_at(i)->kind == SH_SHAPE || shape_at(i)->kind == SH_TABLE);
 	int text = !add && (how == ON_TEXT || (typing && how == ON_BODY) || dbl);
 	if (text) {
@@ -847,28 +925,33 @@ static void pressed(XButtonEvent *e)
 	refresh();
 }
 
-static void hover(int px, int py, unsigned st)
+static int cursor_for(int px, int py, const char **to)   /* (to: the link there) */
 {
 	double k = stage_scale(), x = (px - slide_x()) / k, y = (py - slide_y()) / k;
 	int i, how = 0, h;
-	(void)st;
-	if (armed >= 0) {
-		cursor(7);
-		return;
-	}
+	*to = "";
+	if (armed >= 0)
+		return 7;
 	if ((h = handle_at(px, py, &i)) >= 0) {
 		const Shape *s = shape_at(i);
 		int side = (int)floor(s->turn / 45 + 0.5) % 4;   /* (which way it goes, as it's turned) */
 		static const int dir[9] = {0, 1, 2, 3, -1, 3, 2, 1, 0}, cur[4] = {4, 3, 5, 2};
-		cursor(h >= 10 ? 9 : h == 4 ? 8 : is_line(s) ? 7 : cur[(dir[h] + side) % 4]);
-		return;
+		return h >= 10 ? 9 : h == 4 ? 8 : is_line(s) ? 7 : cur[(dir[h] + side) % 4];
 	}
-	if (column_at(x, y, &i) >= 0) {
-		cursor(2);
-		return;
-	}
-	i = under(x, y, &how);
-	cursor(i < 0 ? 0 : how == ON_TEXT || (i == in_text && how == ON_BODY) ? 1 : 6);
+	if (column_at(x, y, &i) >= 0)
+		return 2;
+	if ((i = under(x, y, &how)) < 0)
+		return 0;
+	if (*(*to = link_at(shape_at(i), deck->at, x, y)))
+		return 9;
+	return how == ON_TEXT || (i == in_text && how == ON_BODY) ? 1 : 6;
+}
+
+static void hover(int px, int py)
+{
+	const char *to;
+	int c = cursor_for(px, py, &to);
+	cursor(c), link_tip(to);
 }
 
 int stage_event(Widget *w, XEvent *e)
@@ -933,6 +1016,7 @@ int stage_event(Widget *w, XEvent *e)
 				nsel = 0;
 			else if (!is_picked(i))
 				picked_only(i);
+			link_tip(i < 0 ? "" : link_at(shape_at(i), deck->at, x, y));   /* (for the menu) */
 		}
 		refresh();
 		context_menu(e->xbutton.x_root, e->xbutton.y_root);
@@ -942,7 +1026,7 @@ int stage_event(Widget *w, XEvent *e)
 		if (drag.what)
 			drag_to(e->xmotion.x, e->xmotion.y, e->xmotion.state);
 		else
-			hover(e->xmotion.x, e->xmotion.y, e->xmotion.state);
+			hover(e->xmotion.x, e->xmotion.y);
 		return 1;
 	}
 	if (e->type == ButtonRelease && e->xbutton.button == Button1 && drag.what) {
@@ -950,7 +1034,7 @@ int stage_event(Widget *w, XEvent *e)
 		return 1;
 	}
 	if (e->type == LeaveNotify && !drag.what)
-		cursor(0);
+		cursor(0), link_tip("");
 	return 0;
 }
 

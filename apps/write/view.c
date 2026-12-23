@@ -10,7 +10,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
 
 enum { GAP = 14, EDGE = 12 };            /* (between pages, beside them) */
 static int sx, sy;                       /* (how far it's scrolled, pixels) */
@@ -605,22 +604,6 @@ static void link_tip(const char *to)
 	char t[640];
 	snprintf(t, sizeof t, _("Ctrl+click to open %s"), now);
 	status_tip(*now ? t : "");
-}
-
-void follow_link(const char *to)
-{
-	if (!*to || *to == '#' || *to == '-')
-		return;
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execlp("xdg-open", "xdg-open", to, (char *)NULL);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		waitpid(p, NULL, 0);
 }
 
 int view_event(Widget *w, XEvent *e)

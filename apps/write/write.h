@@ -41,7 +41,6 @@ void view_page(int by);
 void view_reset(void);
 void margin_on(int page);                /* (the header or footer that's typed in is that page's) */
 const char *link_here(void);
-void follow_link(const char *to);        /* (opened, as the desktop opens what's of its kind) */
 int pic_chosen(void);                    /* (a picture, alone: 1) */
 
 /* ---- edit.c ---- */

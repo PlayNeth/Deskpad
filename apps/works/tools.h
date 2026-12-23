@@ -38,6 +38,8 @@ int swatches_at(int x, int y);                           /* (the colour there, o
 
 void works_aside(UiWindow *box, UiWindow *owner, int x, int y, int w, int h);   /* (a box off what was found, there in its owner) */
 
+void follow_link(const char *to);                     /* (opened, as the desktop opens what's of its kind) */
+
 int works_inches(void);                              /* (the country measures in them) */
 
 /* a font by its family and size in the screen's pixels, kept open (family "": the interface's own fallback) */

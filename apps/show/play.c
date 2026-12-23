@@ -3,6 +3,7 @@
 #include "show.h"
 
 #include <X11/Xatom.h>
+#include <X11/cursorfont.h>
 #include <X11/keysym.h>
 #include <math.h>
 #include <stdio.h>
@@ -13,7 +14,7 @@
 static UiWindow *full;
 static Widget *scene;
 static Surface now, was;                 /* (the slide as it is; the one before it, while this comes in) */
-static int here, ended, blank, typed, hidden_ptr;   /* (blank: 1 black, 2 white; typed: a slide's number) */
+static int here, ended, blank, typed, hidden_ptr, on_link;   /* (blank: 1 black, 2 white; typed: a slide's number; on_link: the pointer is) */
 static double begun, takes;              /* (coming in since then, for so long; 0: it's in) */
 static int how;
 
@@ -35,36 +36,64 @@ static void keep_awake(void *arg)
 	ui_timer(30000, keep_awake, NULL);
 }
 
-static void ptr_show(int on)
+static void ptr_put(void)   /* (none, a hand over a link, or the usual) */
 {
-	static Cursor none;
-	if (!full || hidden_ptr == !on)
-		return;
-	hidden_ptr = !on;
-	if (on) {
-		XUndefineCursor(ui_display(), full->xwin);
-		return;
-	}
+	static Cursor none, hand;
 	if (!none) {
 		static const char bits[1] = {0};
 		XColor c = {0};
 		Pixmap p = XCreateBitmapFromData(ui_display(), full->xwin, bits, 1, 1);
-		none = XCreatePixmapCursor(ui_display(), p, p, &c, &c, 0, 0);
+		none = XCreatePixmapCursor(ui_display(), p, p, &c, &c, 0, 0), hand = XCreateFontCursor(ui_display(), XC_hand2);
 		XFreePixmap(ui_display(), p);
 	}
-	XDefineCursor(ui_display(), full->xwin, none);
+	if (hidden_ptr || on_link)
+		XDefineCursor(ui_display(), full->xwin, hidden_ptr ? none : hand);
+	else
+		XUndefineCursor(ui_display(), full->xwin);
+}
+
+static void ptr_show(int on)
+{
+	if (!full || hidden_ptr == !on)
+		return;
+	hidden_ptr = !on, ptr_put();
 }
 static void pointer_off(void *arg) { (void)arg, ptr_show(0); }
 
-static void render(void)   /* (the slide there is, as big as it goes, black beside it) */
+static double placed(int *x, int *y, int *w, int *h)   /* (the slide on the screen: as big as it goes; its scale) */
+{
+	double k = fmin(full->w / deck->w, full->h / deck->h);
+	*w = (int)(deck->w * k + 0.5), *h = (int)(deck->h * k + 0.5), *x = (full->w - *w) / 2, *y = (full->h - *h) / 2;
+	return k;
+}
+
+static int px, py;                       /* (where the pointer was last) */
+
+static const char *link_now(void)        /* (the link under it, "" none: only on a slide that's in, and seen) */
+{
+	int x, y, w, h;
+	if (blank || ended || how || here >= deck->n)
+		return "";
+	double k = placed(&x, &y, &w, &h);
+	return link_shown(here, (px - x) / k, (py - y) / k);
+}
+
+static void link_look(void)
+{
+	int is = *link_now() != 0;
+	if (is != on_link)
+		on_link = is, ptr_put();
+}
+
+static void render(void)   /* (the slide there is, black beside it) */
 {
 	int w = full->w, h = full->h;
 	surface_ensure(&now, w, h);
 	fill(now.pm, 0, 0, w, h, (RGB){0, 0, 0});
 	if (ended || here >= deck->n)
 		return;
-	double k = fmin(w / deck->w, h / deck->h);
-	int W = (int)(deck->w * k + 0.5), H = (int)(deck->h * k + 0.5), x = (w - W) / 2, y = (h - H) / 2;
+	int x, y, W, H;
+	double k = placed(&x, &y, &W, &H);
 	draw_clip(&now, x, y, W, H);
 	Paper *p = paper_screen(&now, x, y, k);
 	slide_draw(p, deck, deck->slide[here], here, 0);
@@ -86,7 +115,7 @@ static void show(int i, int come)   /* (come: as it's told to; else at once) */
 		ui_timer(10, tick, NULL);
 	if (s && s->stay > 0)
 		ui_timer((int)((s->stay + takes) * 1000), onward, NULL);
-	ui_damage(scene);
+	link_look(), ui_damage(scene);
 }
 
 static void tick(void *arg)
@@ -95,7 +124,7 @@ static void tick(void *arg)
 	if (!full)
 		return;
 	if (seconds() - begun >= takes)
-		takes = 0, how = TRANS_NONE;
+		takes = 0, how = TRANS_NONE, link_look();
 	else
 		ui_timer(14, tick, NULL);
 	ui_damage(scene);
@@ -114,7 +143,7 @@ static void blanked(int how_)   /* (black or white, or the slide again: its time
 	blank = blank == how_ ? 0 : how_;
 	if (!blank && !ended && here < deck->n && deck->slide[here]->stay > 0)
 		ui_timer_cancel(onward, NULL), ui_timer((int)(deck->slide[here]->stay * 1000), onward, NULL);
-	ui_damage(scene);
+	link_look(), ui_damage(scene);
 }
 
 static void go(int by)
@@ -124,7 +153,7 @@ static void go(int by)
 		return;
 	}
 	if (by > 0 && how) {   /* (still coming in: there at once) */
-		how = TRANS_NONE, takes = 0, ui_timer_cancel(tick, NULL), ui_damage(scene);
+		how = TRANS_NONE, takes = 0, ui_timer_cancel(tick, NULL), link_look(), ui_damage(scene);
 		return;
 	}
 	if (ended) {
@@ -214,7 +243,9 @@ static int scene_event(Widget *w, XEvent *e)
 	static int lx, ly;
 	(void)w;
 	if (e->type == MotionNotify) {
-		if (abs(e->xmotion.x_root - lx) + abs(e->xmotion.y_root - ly) > 6)
+		int was_on = on_link;
+		px = e->xmotion.x, py = e->xmotion.y, link_look();
+		if ((on_link && !was_on) || abs(e->xmotion.x_root - lx) + abs(e->xmotion.y_root - ly) > 6)
 			ptr_show(1), ui_timer_cancel(pointer_off, NULL), ui_timer(2500, pointer_off, NULL);
 		lx = e->xmotion.x_root, ly = e->xmotion.y_root;
 		return 1;
@@ -222,7 +253,14 @@ static int scene_event(Widget *w, XEvent *e)
 	if (e->type != ButtonPress)
 		return e->type == ButtonRelease;
 	switch (e->xbutton.button) {
-	case Button1: case Button5: go(1); break;
+	case Button1:   /* (a pointer that's hidden was left where it is, not put on the link) */
+		px = e->xbutton.x, py = e->xbutton.y;
+		if (!hidden_ptr && *link_now())
+			follow_link(link_now());
+		else
+			go(1);
+		break;
+	case Button5: go(1); break;
 	case Button4: go(-1); break;
 	case Button3: ptr_show(1), menu(e->xbutton.x_root, e->xbutton.y_root); break;
 	case 8: go(-1); break;
@@ -267,7 +305,7 @@ static void sized(UiWindow *u)
 {
 	scene->x = scene->y = 0, scene->w = u->w, scene->h = u->h;
 	how = TRANS_NONE, takes = 0;
-	render();
+	render(), link_look();
 }
 
 static void gone(UiWindow *u)
@@ -300,7 +338,7 @@ void play(int from)
 	/* (full screen from its first moment) */
 	Atom one = XInternAtom(ui_display(), "_NET_WM_STATE_FULLSCREEN", False);
 	XChangeProperty(ui_display(), full->xwin, XInternAtom(ui_display(), "_NET_WM_STATE", False), XA_ATOM, 32, PropModeReplace, (unsigned char *)&one, 1);
-	ended = blank = typed = 0, how = TRANS_NONE, takes = 0, hidden_ptr = 0, here = 0;
+	ended = blank = typed = 0, how = TRANS_NONE, takes = 0, hidden_ptr = on_link = 0, here = 0, px = py = -1;
 	int first_ = deck->slide[from]->hidden && from == 0 ? beside(-1, 1) : from;
 	show(first_ >= deck->n ? 0 : first_, 0);
 	ui_show(full);

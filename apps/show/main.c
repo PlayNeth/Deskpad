@@ -44,8 +44,7 @@ static void spelling(void);
 
 static unsigned tool_state(int id);
 static void tool_run(int id, int arrow, int times, int x, int y);
-static void tool_tip(const char *t);
-static ToolHost host = {tool_state, tool_run, tool_tip, {58, 110, 165}, {190, 0, 0}, {10, 36, 106}, ""};
+static ToolHost host = {tool_state, tool_run, status_tip, {58, 110, 165}, {190, 0, 0}, {10, 36, 106}, ""};
 
 static const Tool row1[] = {{W_NEW, 0, N_("New")}, {W_OPEN, 0, N_("Open")}, {W_SAVE, 0, N_("Save")}, {W_SEP, 0, NULL}, {W_PRINT, 0, N_("Print")}, {W_PREVIEW, 0, N_("Print Preview")}, {W_SPELL, 0, N_("Spelling and Grammar")}, {W_FIND, 0, N_("Find")}, {W_SEP, 0, NULL},
 	{W_CUT, 0, N_("Cut")}, {W_COPY, 0, N_("Copy")}, {W_PASTE, 0, N_("Paste")}, {W_SEP, 0, NULL}, {W_UNDO, 0, N_("Undo")}, {W_REDO, 0, N_("Redo")}, {W_SEP, 0, NULL},
@@ -90,7 +89,7 @@ static unsigned tool_state(int id)
 }
 
 static char tip_text[128];
-static void tool_tip(const char *t)
+void status_tip(const char *t)
 {
 	setf(tip_text, sizeof tip_text, "%s", t ? t : "");
 	ui_damage(status);
@@ -120,7 +119,7 @@ static void penned(int c)
 }
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_PDF, M_PAGE, M_PREVIEW, M_PRINT, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_PASTE_TEXT, M_DELETE, M_DUP, M_ALL, M_FIND, M_REPLACE, M_PANELS, M_FIT,
-       M_TEXTBOX, M_PICTURE, M_TABLE, M_LINK, M_NUMBER, M_DATE, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_SUP, M_SUB, M_GROW, M_SHRINK, M_LEFT, M_CENTER, M_RIGHT, M_JUSTIFY, M_BULLETS, M_NUMBERS, M_LETTERS, M_ROMANS, M_NO_LIST, M_IN, M_OUT,
+       M_TEXTBOX, M_PICTURE, M_TABLE, M_LINK, M_OPEN_LINK, M_NUMBER, M_DATE, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_SUP, M_SUB, M_GROW, M_SHRINK, M_LEFT, M_CENTER, M_RIGHT, M_JUSTIFY, M_BULLETS, M_NUMBERS, M_LETTERS, M_ROMANS, M_NO_LIST, M_IN, M_OUT,
        M_TOP, M_MIDDLE, M_BOTTOM, M_FIT_NONE, M_FIT_SHRINK, M_FIT_GROW, M_WRAP, M_FRONT, M_FORWARD, M_BACKWARD, M_BACK, M_AL_LEFT, M_AL_MID, M_AL_RIGHT, M_AL_TOP, M_AL_VMID, M_AL_BOTTOM, M_AL_ACROSS, M_AL_DOWN, M_FLIPX, M_FLIPY, M_PLACE,
        M_S_NEW, M_S_DUP, M_S_DEL, M_S_HIDE, M_S_CUT, M_S_COPY, M_S_PASTE, M_DESIGN, M_BACKGROUND, M_TURN, M_PLAY, M_PLAY_HERE, M_ABOUT,
        M_ROW_UP, M_ROW_DOWN, M_COL_LEFT, M_COL_RIGHT, M_ROW_OUT, M_COL_OUT, M_MERGE, M_SPLIT,
@@ -996,6 +995,8 @@ static void tipped(Shape *s, const void *arg)
 }
 static void flipped(Shape *s, const void *arg) { if (!s->table && !s->chart) *(*(const int *)arg ? &s->flipy : &s->flipx) ^= 1; }
 
+static char *menu_link;                  /* (the link the open menu's for: the pointer's off it by the time it's chosen) */
+
 static void run(UiWindow *uw, int id)
 {
 	static const int spaces[] = {216, 240, 288, 360, 480};
@@ -1061,6 +1062,7 @@ static void run(UiWindow *uw, int id)
 	}
 	case M_TABLE: table_box(); break;
 	case M_LINK: link_box(); break;
+	case M_OPEN_LINK: follow_link(menu_link); break;
 	case M_NUMBER: field_put(FIELD_PAGE); break;
 	case M_DATE: field_put(FIELD_DATE); break;
 	case M_BOLD: toggle(L_BOLD, _("Bold")); break;
@@ -1207,6 +1209,11 @@ void context_menu(int x, int y)
 		n += table_items(m + n);
 		m[n++].separator = 1;
 	}
+	free(menu_link);
+	if (!(menu_link = strdup(link_here())))
+		abort();
+	if (*menu_link && *menu_link != '#')
+		m[n++] = (UiMenuItem){.label = _("Open Link"), .id = M_OPEN_LINK};
 	if (in_text != IN_NONE)
 		m[n++] = (UiMenuItem){.label = _("Link...\tCtrl+K"), .id = M_LINK};
 	if (nsel) {
