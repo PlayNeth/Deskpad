@@ -231,6 +231,64 @@ Deskpad Write, Notepad and Sticky Notes can underline misspelled words in red as
 - Check Grammar as You Type underlines grammar mistakes in green. It needs the languagetool package, which runs on this computer: nothing you write is sent anywhere.
 ! deskpad-control regional spelling | Choose the languages and edit your dictionary
 
+@ write | Writing a document with Deskpad Write | Write; document; letter; report; word processor; Word; docx; odt; rtf; styles; table; header; footer; WordPad
+Deskpad Write makes letters, reports and other documents. It opens and saves OpenDocument (.odt), Word (.docx) and rich text (.rtf), and saves as PDF.
+- Choose a style, such as Heading 1, from the first box of the toolbar. Format > Styles changes how a style looks wherever it's used.
+- Type - or 1. and a space to begin a list. Tab and Shift+Tab move an item in and out.
+- Insert > Table puts in a table. Tab goes to the next cell, and at the last one adds a row. Drag the lines between columns to change their width.
+- Double-click the top or the bottom of a page to write its header or footer. Insert > Field puts in the page number, the date and others.
+- Insert > Table of Contents lists the headings. Bring it up to date from the same menu after changing them.
+- Drag a picture's corners to change its size.
+- Ctrl+Space takes away bold, colours and other formats from what's selected. Ctrl+Shift+V pastes text without its own.
+- Footnotes, text in columns and tables inside tables aren't kept. Write says so before saving over a document that has them.
+- If Write is cut off before you save, it offers a copy of the document the next time it opens.
+! deskpad-write | Open Deskpad Write
+> spelling
+> sheet
+
+@ sheet | Tables and sums with Deskpad Sheet | Sheet; spreadsheet; table; formula; sum; chart; filter; sort; Excel; xlsx; ods; csv; cell
+Deskpad Sheet keeps tables, does sums and draws charts. It opens and saves OpenDocument (.ods), Excel (.xlsx) and text tables (.csv), and saves as PDF.
+- To work something out, type = in a cell, then the sum, such as =B2*C2 or =SUM(B2:B10). Click cells while you type to put them in.
+- Insert > Function lists the functions, with what each one does. Their names are the usual ones in other spreadsheets.
+- Drag the small square at the corner of what's selected to go on with a series, or to copy a formula to the cells beside it.
+- F4 changes a reference in a formula to one that stays the same when it's copied, such as $B$2.
+- Format > Cells sets how numbers and dates are shown, borders, colours and alignment.
+- Data > Filter puts an arrow on each heading, to show only the rows you choose. Copying leaves out the hidden ones.
+- View > Freeze Panes keeps the rows above and the columns to the left of the chosen cell in sight.
+- Select a table and choose Insert > Chart to draw it. The chart changes with the numbers.
+- Page Setup, on the File menu, fits a wide sheet to the width of a page and can repeat rows, such as the headings, on every page.
+! deskpad-sheet | Open Deskpad Sheet
+> write
+
+@ show | Making a presentation with Deskpad Show | Show; presentation; slides; slide show; PowerPoint; pptx; odp; projector; notes; transition; design
+Deskpad Show makes presentations. It opens and saves OpenDocument (.odp) and PowerPoint (.pptx), and saves as PDF.
+1. Ctrl+M adds a slide. Choose how it's laid out in Slides > Layout.
+2. Click a box and type. Tab and Shift+Tab move a line in and out.
+3. Choose a look for all the slides in Slides > Design.
+4. Press F5 to start from the first slide, or Shift+F5 from the one you're on.
+During the show, Space, a click or the right arrow goes on, and the left arrow goes back. B makes the screen black and W white, a number and Enter goes to that slide, and Esc ends the show.
+- Drag the slides at the left to put them in another order. Right-click one to duplicate it, or to hide it in the show.
+- Draw shapes, lines and text boxes from the toolbar. Lines appear while you drag, to line things up with each other.
+- Slide Show > Transition chooses how a slide comes in, and whether it goes on by itself.
+- Write what you mean to say in the notes, under the slide.
+- Animations, charts, sound and video from other programs aren't kept. Show says so when it opens a presentation that has them.
+! deskpad-show | Open Deskpad Show
+
+@ folio | Reading PDFs and books with Deskpad Folio | Folio; PDF; EPUB; e-book; comic; CBZ; DjVu; TIFF; form; sign; highlight; pages; merge; Document Viewer
+Deskpad Folio opens PDF documents, EPUB books, comics (.cbz), pictures with several pages and DjVu. It opens each one where you left it.
+- The panel at the left (F9) shows the pages, the contents, the notes and what was found. Ctrl+F searches the whole document.
+- F11 fills the screen, and Esc goes back.
+- View > Colors has dark and sepia, easier on the eyes. In a book, View > Letters makes the text larger or smaller.
+In a PDF you can also:
+- Select words and choose Highlight, Underline or Strikethrough.
+- Draw, or add notes, text and pictures from the toolbar. Click one to move it, and press Delete to take it away.
+- Fill in a form: click a box and type. Tab goes to the next one.
+- Sign: choose Signature, draw it or take a picture of it, then click where it goes.
+- Right-click a page in the panel to turn, delete or save it as a file of its own, or to add blank pages or those of another PDF. Drag pages to put them in another order.
+Folio doesn't change the words a PDF already has. Pages, notes and form boxes that you delete are taken out of the file for good when you save.
+- PDF documents need the poppler-glib package, and DjVu needs djvulibre.
+! deskpad-folio | Open Deskpad Folio
+
 @ paint-advanced | Paint's advanced mode | Paint; layers; Photoshop; filters; adjustments; masks; blur; PSD; OpenRaster
 View > Advanced Mode (Ctrl+Shift+A) turns Paint into a layered picture editor.
 - Layers have opacity, blend modes, masks and clipping; adjustment layers change the ones under them without changing their pixels.

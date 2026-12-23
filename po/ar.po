@@ -15702,61 +15702,13 @@ msgstr "فتح التحديثات"
 msgid "Quit"
 msgstr "إنهاء"
 
-#: apps/pdf/main.c:132 apps/pdf/main.c:134 apps/pdf/main.c:420 apps/pdf/main.c:448 apps/pdf/main.c:878
-msgid "Document Viewer"
-msgstr "عارض المستندات"
-
-#: apps/pdf/main.c:282
-msgid "Could not render page"
-msgstr "تعذر تصيير الصفحة"
-
-#: apps/pdf/main.c:299
-msgid "Could not load rendered page."
-msgstr "تعذر تحميل الصفحة المصيّرة."
-
-#: apps/pdf/main.c:341
-msgid "Rendering page %d..."
-msgstr "جارٍ تصيير الصفحة %d..."
-
-#: apps/pdf/main.c:346
-msgid "Failed to launch pdftoppm."
-msgstr "فشل تشغيل pdftoppm."
-
-#: apps/pdf/main.c:419
-msgid "Could not open \"%s\".\nMake sure it is a valid PDF document."
-msgstr "تعذر فتح \"%s\".\nتأكد من أنه مستند PDF صالح."
-
-#: apps/pdf/main.c:449
-msgid "Poppler tools (pdftoppm and pdfinfo) are not installed.\nInstall the poppler package to view PDF files."
-msgstr "أدوات Poppler (pdftoppm وpdfinfo) غير مثبتة.\nقم بتثبيت الحزمة poppler لعرض ملفات PDF."
-
 #: apps/pdf/main.c:489
 msgid "Print"
 msgstr "طباعة"
 
-#: apps/pdf/main.c:489
-msgid "CUPS (lp) is not installed. Install cups to print documents."
-msgstr "CUPS (lp) غير مثبت. قم بتثبيت cups لطباعة المستندات."
-
-#: apps/pdf/main.c:504
-msgid "Sent document to the default printer."
-msgstr "تم إرسال المستند إلى الطابعة الافتراضية."
-
-#: apps/pdf/main.c:513
-msgid "File: %s\nTitle: %s\nAuthor: %s\nPages: %d\nPage size: %.0f x %.0f pt"
-msgstr "الملف: %s\nالعنوان: %s\nالمؤلف: %s\nالصفحات: %d\nحجم الصفحة: %.0f x %.0f نقطة"
-
 #: apps/pdf/main.c:518
 msgid "Document Properties"
 msgstr "خصائص المستند"
-
-#: apps/pdf/main.c:553
-msgid "Deskpad Document Viewer %s\n\nLightweight PDF viewer powered by Poppler."
-msgstr "عارض المستندات في Deskpad %s\n\nعارض PDF خفيف يعمل بواسطة Poppler."
-
-#: apps/pdf/main.c:555
-msgid "About Document Viewer"
-msgstr "حول عارض المستندات"
 
 #: apps/pdf/main.c:568
 msgid "Print..."
@@ -15766,10 +15718,6 @@ msgstr "طباعة..."
 msgid "Exit\tCtrl+Q"
 msgstr "إنهاء\tCtrl+Q"
 
-#: apps/pdf/main.c:580
-msgid "Actual Size (100%)\t0"
-msgstr "الحجم الفعلي (100%)\t0"
-
 #: apps/pdf/main.c:581
 msgid "Fit Width"
 msgstr "ملاءمة العرض"
@@ -15777,10 +15725,6 @@ msgstr "ملاءمة العرض"
 #: apps/pdf/main.c:582
 msgid "Fit Page"
 msgstr "ملاءمة الصفحة"
-
-#: apps/pdf/main.c:584
-msgid "Rotate Right\tR"
-msgstr "تدوير لليمين\tR"
 
 #: apps/pdf/main.c:585 apps/scanner/camera.c:568
 msgid "Rotate Left"
@@ -15790,57 +15734,13 @@ msgstr "تدوير لليسار"
 msgid "First Page\tHome"
 msgstr "الصفحة الأولى\tHome"
 
-#: apps/pdf/main.c:593
-msgid "Previous Page\tPgUp"
-msgstr "الصفحة السابقة\tPgUp"
-
-#: apps/pdf/main.c:594
-msgid "Next Page\tPgDn"
-msgstr "الصفحة التالية\tPgDn"
-
 #: apps/pdf/main.c:595
 msgid "Last Page\tEnd"
 msgstr "الصفحة الأخيرة\tEnd"
 
-#: apps/pdf/main.c:602
-msgid "About Document Viewer..."
-msgstr "حول عارض المستندات..."
-
-#: apps/pdf/main.c:654
-msgid "Open a PDF document (File > Open, or Ctrl+O)."
-msgstr "افتح مستند PDF (ملف > فتح، أو Ctrl+O)."
-
-#: apps/pdf/main.c:655
-msgid "Install poppler (pdftoppm and pdfinfo) to view PDF files."
-msgstr "قم بتثبيت poppler (pdftoppm وpdfinfo) لعرض ملفات PDF."
-
-#: apps/pdf/main.c:665
-msgid "Rendering page..."
-msgstr "جارٍ تصيير الصفحة..."
-
-#: apps/pdf/main.c:665
-msgid "Unable to display page."
-msgstr "تعذر عرض الصفحة."
-
 #: apps/pdf/main.c:764
 msgid "Page %d of %d"
 msgstr "الصفحة %d من %d"
-
-#: apps/pdf/main.c:766
-msgid "No document"
-msgstr "لا يوجد مستند"
-
-#: apps/pdf/main.c:775
-msgid "Fit Width (%d%%)"
-msgstr "ملاءمة العرض (%d%%)"
-
-#: apps/pdf/main.c:777
-msgid "Fit Page (%d%%)"
-msgstr "ملاءمة الصفحة (%d%%)"
-
-#: apps/pdf/main.c:806 apps/pdf/main.c:895
-msgid "Prev"
-msgstr "السابق"
 
 #: apps/pdf/main.c:809 apps/pdf/main.c:908
 msgid "Rotate"
@@ -17058,65 +16958,21 @@ msgstr "%s م"
 msgid "Web browser"
 msgstr "مستعرض ويب"
 
-#: common/folderopts.c:25
-msgid "Links in other programs, and web pages"
-msgstr "الارتباطات في البرامج الأخرى، وصفحات ويب"
-
 #: common/folderopts.c:28
 msgid "Email"
 msgstr "البريد الإلكتروني"
-
-#: common/folderopts.c:28
-msgid "Email links (mailto:)"
-msgstr "ارتباطات البريد الإلكتروني (mailto:)"
 
 #: common/folderopts.c:29
 msgid "Files and folders"
 msgstr "الملفات والمجلدات"
 
-#: common/folderopts.c:29
-msgid "Opening a folder"
-msgstr "فتح مجلد"
-
 #: common/folderopts.c:30
 msgid "Text files"
 msgstr "الملفات النصية"
 
-#: common/folderopts.c:30
-msgid "Plain text, code, logs, settings files"
-msgstr "نص عادي، تعليمات برمجية، سجلات، ملفات إعدادات"
-
-#: common/folderopts.c:33
-msgid "PNG, JPEG, WebP, GIF, SVG..."
-msgstr "PNG، JPEG، WebP، GIF، SVG..."
-
-#: common/folderopts.c:36
-msgid "MP4, MKV, WebM..."
-msgstr "MP4، MKV، WebM..."
-
-#: common/folderopts.c:39
-msgid "MP3, FLAC, Ogg, playlists..."
-msgstr "MP3، FLAC، Ogg، قوائم التشغيل..."
-
 #: common/folderopts.c:42
 msgid "PDF documents"
 msgstr "مستندات PDF"
-
-#: common/folderopts.c:42
-msgid "PDF, EPUB, DjVu, PostScript"
-msgstr "PDF، EPUB، DjVu، PostScript"
-
-#: common/folderopts.c:44
-msgid "ZIP, tar, 7z, RAR..."
-msgstr "ZIP، tar، 7z، RAR..."
-
-#: common/folderopts.c:48
-msgid "Office documents"
-msgstr "مستندات Office"
-
-#: common/folderopts.c:48
-msgid "Writer, Word, spreadsheets, presentations"
-msgstr "Writer، Word، جداول البيانات، العروض التقديمية"
 
 #: common/folderopts.c:127
 msgid "Select a file type to see which program opens it."

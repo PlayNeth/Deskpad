@@ -15407,61 +15407,13 @@ msgstr "打开更新"
 msgid "Quit"
 msgstr "退出"
 
-#: apps/pdf/main.c:132 apps/pdf/main.c:134 apps/pdf/main.c:420 apps/pdf/main.c:448 apps/pdf/main.c:878
-msgid "Document Viewer"
-msgstr "文档查看器"
-
-#: apps/pdf/main.c:282
-msgid "Could not render page"
-msgstr "无法渲染页面"
-
-#: apps/pdf/main.c:299
-msgid "Could not load rendered page."
-msgstr "无法加载渲染后的页面。"
-
-#: apps/pdf/main.c:341
-msgid "Rendering page %d..."
-msgstr "正在渲染第 %d 页..."
-
-#: apps/pdf/main.c:346
-msgid "Failed to launch pdftoppm."
-msgstr "无法启动 pdftoppm。"
-
-#: apps/pdf/main.c:419
-msgid "Could not open \"%s\".\nMake sure it is a valid PDF document."
-msgstr "无法打开“%s”。\n请确保它是有效的 PDF 文档。"
-
-#: apps/pdf/main.c:449
-msgid "Poppler tools (pdftoppm and pdfinfo) are not installed.\nInstall the poppler package to view PDF files."
-msgstr "未安装 Poppler 工具（pdftoppm 和 pdfinfo）。\n请安装 poppler 软件包以查看 PDF 文件。"
-
 #: apps/pdf/main.c:489
 msgid "Print"
 msgstr "打印"
 
-#: apps/pdf/main.c:489
-msgid "CUPS (lp) is not installed. Install cups to print documents."
-msgstr "未安装 CUPS (lp)。请安装 cups 以打印文档。"
-
-#: apps/pdf/main.c:504
-msgid "Sent document to the default printer."
-msgstr "已将文档发送到默认打印机。"
-
-#: apps/pdf/main.c:513
-msgid "File: %s\nTitle: %s\nAuthor: %s\nPages: %d\nPage size: %.0f x %.0f pt"
-msgstr "文件：%s\n标题：%s\n作者：%s\n页数：%d\n页面大小：%.0f x %.0f pt"
-
 #: apps/pdf/main.c:518
 msgid "Document Properties"
 msgstr "文档属性"
-
-#: apps/pdf/main.c:553
-msgid "Deskpad Document Viewer %s\n\nLightweight PDF viewer powered by Poppler."
-msgstr "Deskpad 文档查看器 %s\n\n基于 Poppler 的轻量级 PDF 查看器。"
-
-#: apps/pdf/main.c:555
-msgid "About Document Viewer"
-msgstr "关于文档查看器"
 
 #: apps/pdf/main.c:568
 msgid "Print..."
@@ -15471,10 +15423,6 @@ msgstr "打印..."
 msgid "Exit\tCtrl+Q"
 msgstr "退出\tCtrl+Q"
 
-#: apps/pdf/main.c:580
-msgid "Actual Size (100%)\t0"
-msgstr "实际大小 (100%)\t0"
-
 #: apps/pdf/main.c:581
 msgid "Fit Width"
 msgstr "适合宽度"
@@ -15482,10 +15430,6 @@ msgstr "适合宽度"
 #: apps/pdf/main.c:582
 msgid "Fit Page"
 msgstr "适合页面"
-
-#: apps/pdf/main.c:584
-msgid "Rotate Right\tR"
-msgstr "向右旋转\tR"
 
 #: apps/pdf/main.c:585 apps/scanner/camera.c:568
 msgid "Rotate Left"
@@ -15495,57 +15439,13 @@ msgstr "向左旋转"
 msgid "First Page\tHome"
 msgstr "第一页\tHome"
 
-#: apps/pdf/main.c:593
-msgid "Previous Page\tPgUp"
-msgstr "上一页\tPgUp"
-
-#: apps/pdf/main.c:594
-msgid "Next Page\tPgDn"
-msgstr "下一页\tPgDn"
-
 #: apps/pdf/main.c:595
 msgid "Last Page\tEnd"
 msgstr "最后一页\tEnd"
 
-#: apps/pdf/main.c:602
-msgid "About Document Viewer..."
-msgstr "关于文档查看器..."
-
-#: apps/pdf/main.c:654
-msgid "Open a PDF document (File > Open, or Ctrl+O)."
-msgstr "请打开 PDF 文档（“文件”>“打开”，或按 Ctrl+O）。"
-
-#: apps/pdf/main.c:655
-msgid "Install poppler (pdftoppm and pdfinfo) to view PDF files."
-msgstr "请安装 poppler（pdftoppm 和 pdfinfo）以查看 PDF 文件。"
-
-#: apps/pdf/main.c:665
-msgid "Rendering page..."
-msgstr "正在渲染页面..."
-
-#: apps/pdf/main.c:665
-msgid "Unable to display page."
-msgstr "无法显示页面。"
-
 #: apps/pdf/main.c:764
 msgid "Page %d of %d"
 msgstr "第 %d 页，共 %d 页"
-
-#: apps/pdf/main.c:766
-msgid "No document"
-msgstr "无文档"
-
-#: apps/pdf/main.c:775
-msgid "Fit Width (%d%%)"
-msgstr "适合宽度（%d%%）"
-
-#: apps/pdf/main.c:777
-msgid "Fit Page (%d%%)"
-msgstr "适合页面（%d%%）"
-
-#: apps/pdf/main.c:806 apps/pdf/main.c:895
-msgid "Prev"
-msgstr "上一页"
 
 #: apps/pdf/main.c:809 apps/pdf/main.c:908
 msgid "Rotate"
@@ -16733,65 +16633,21 @@ msgstr "%s 米"
 msgid "Web browser"
 msgstr "Web 浏览器"
 
-#: common/folderopts.c:25
-msgid "Links in other programs, and web pages"
-msgstr "其他程序中的链接，以及网页"
-
 #: common/folderopts.c:28
 msgid "Email"
 msgstr "电子邮件"
-
-#: common/folderopts.c:28
-msgid "Email links (mailto:)"
-msgstr "电子邮件链接 (mailto:)"
 
 #: common/folderopts.c:29
 msgid "Files and folders"
 msgstr "文件和文件夹"
 
-#: common/folderopts.c:29
-msgid "Opening a folder"
-msgstr "打开文件夹"
-
 #: common/folderopts.c:30
 msgid "Text files"
 msgstr "文本文件"
 
-#: common/folderopts.c:30
-msgid "Plain text, code, logs, settings files"
-msgstr "纯文本、代码、日志、设置文件"
-
-#: common/folderopts.c:33
-msgid "PNG, JPEG, WebP, GIF, SVG..."
-msgstr "PNG、JPEG、WebP、GIF、SVG..."
-
-#: common/folderopts.c:36
-msgid "MP4, MKV, WebM..."
-msgstr "MP4、MKV、WebM..."
-
-#: common/folderopts.c:39
-msgid "MP3, FLAC, Ogg, playlists..."
-msgstr "MP3、FLAC、Ogg、播放列表..."
-
 #: common/folderopts.c:42
 msgid "PDF documents"
 msgstr "PDF 文档"
-
-#: common/folderopts.c:42
-msgid "PDF, EPUB, DjVu, PostScript"
-msgstr "PDF、EPUB、DjVu、PostScript"
-
-#: common/folderopts.c:44
-msgid "ZIP, tar, 7z, RAR..."
-msgstr "ZIP、tar、7z、RAR..."
-
-#: common/folderopts.c:48
-msgid "Office documents"
-msgstr "Office 文档"
-
-#: common/folderopts.c:48
-msgid "Writer, Word, spreadsheets, presentations"
-msgstr "Writer、Word、电子表格、演示文稿"
 
 #: common/folderopts.c:127
 msgid "Select a file type to see which program opens it."

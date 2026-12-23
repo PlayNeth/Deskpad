@@ -15407,61 +15407,13 @@ msgstr "更新を開く"
 msgid "Quit"
 msgstr "終了"
 
-#: apps/pdf/main.c:132 apps/pdf/main.c:134 apps/pdf/main.c:420 apps/pdf/main.c:448 apps/pdf/main.c:878
-msgid "Document Viewer"
-msgstr "ドキュメント ビューア"
-
-#: apps/pdf/main.c:282
-msgid "Could not render page"
-msgstr "ページを描画できませんでした"
-
-#: apps/pdf/main.c:299
-msgid "Could not load rendered page."
-msgstr "描画したページを読み込めませんでした。"
-
-#: apps/pdf/main.c:341
-msgid "Rendering page %d..."
-msgstr "ページ %d を描画しています..."
-
-#: apps/pdf/main.c:346
-msgid "Failed to launch pdftoppm."
-msgstr "pdftoppm を起動できませんでした。"
-
-#: apps/pdf/main.c:419
-msgid "Could not open \"%s\".\nMake sure it is a valid PDF document."
-msgstr "\"%s\" を開けませんでした。\n有効な PDF ドキュメントであることを確認してください。"
-
-#: apps/pdf/main.c:449
-msgid "Poppler tools (pdftoppm and pdfinfo) are not installed.\nInstall the poppler package to view PDF files."
-msgstr "Poppler ツール (pdftoppm と pdfinfo) がインストールされていません。\nPDF ファイルを表示するには poppler パッケージをインストールしてください。"
-
 #: apps/pdf/main.c:489
 msgid "Print"
 msgstr "印刷"
 
-#: apps/pdf/main.c:489
-msgid "CUPS (lp) is not installed. Install cups to print documents."
-msgstr "CUPS (lp) がインストールされていません。ドキュメントを印刷するには cups をインストールしてください。"
-
-#: apps/pdf/main.c:504
-msgid "Sent document to the default printer."
-msgstr "ドキュメントを通常使うプリンタに送信しました。"
-
-#: apps/pdf/main.c:513
-msgid "File: %s\nTitle: %s\nAuthor: %s\nPages: %d\nPage size: %.0f x %.0f pt"
-msgstr "ファイル: %s\nタイトル: %s\n作成者: %s\nページ数: %d\nページ サイズ: %.0f x %.0f pt"
-
 #: apps/pdf/main.c:518
 msgid "Document Properties"
 msgstr "ドキュメントのプロパティ"
-
-#: apps/pdf/main.c:553
-msgid "Deskpad Document Viewer %s\n\nLightweight PDF viewer powered by Poppler."
-msgstr "Deskpad ドキュメント ビューア %s\n\nPoppler を使った軽量の PDF ビューアです。"
-
-#: apps/pdf/main.c:555
-msgid "About Document Viewer"
-msgstr "バージョン情報"
 
 #: apps/pdf/main.c:568
 msgid "Print..."
@@ -15471,10 +15423,6 @@ msgstr "印刷..."
 msgid "Exit\tCtrl+Q"
 msgstr "終了\tCtrl+Q"
 
-#: apps/pdf/main.c:580
-msgid "Actual Size (100%)\t0"
-msgstr "実際のサイズ (100%)\t0"
-
 #: apps/pdf/main.c:581
 msgid "Fit Width"
 msgstr "幅に合わせる"
@@ -15482,10 +15430,6 @@ msgstr "幅に合わせる"
 #: apps/pdf/main.c:582
 msgid "Fit Page"
 msgstr "ページに合わせる"
-
-#: apps/pdf/main.c:584
-msgid "Rotate Right\tR"
-msgstr "右へ回転\tR"
 
 #: apps/pdf/main.c:585 apps/scanner/camera.c:568
 msgid "Rotate Left"
@@ -15495,57 +15439,13 @@ msgstr "左へ回転"
 msgid "First Page\tHome"
 msgstr "最初のページ\tHome"
 
-#: apps/pdf/main.c:593
-msgid "Previous Page\tPgUp"
-msgstr "前のページ\tPgUp"
-
-#: apps/pdf/main.c:594
-msgid "Next Page\tPgDn"
-msgstr "次のページ\tPgDn"
-
 #: apps/pdf/main.c:595
 msgid "Last Page\tEnd"
 msgstr "最後のページ\tEnd"
 
-#: apps/pdf/main.c:602
-msgid "About Document Viewer..."
-msgstr "バージョン情報..."
-
-#: apps/pdf/main.c:654
-msgid "Open a PDF document (File > Open, or Ctrl+O)."
-msgstr "PDF ドキュメントを開いてください ([ファイル] の [開く]、または Ctrl+O)。"
-
-#: apps/pdf/main.c:655
-msgid "Install poppler (pdftoppm and pdfinfo) to view PDF files."
-msgstr "PDF ファイルを表示するには poppler (pdftoppm と pdfinfo) をインストールしてください。"
-
-#: apps/pdf/main.c:665
-msgid "Rendering page..."
-msgstr "ページを描画しています..."
-
-#: apps/pdf/main.c:665
-msgid "Unable to display page."
-msgstr "ページを表示できません。"
-
 #: apps/pdf/main.c:764
 msgid "Page %d of %d"
 msgstr "%d / %d ページ"
-
-#: apps/pdf/main.c:766
-msgid "No document"
-msgstr "ドキュメントなし"
-
-#: apps/pdf/main.c:775
-msgid "Fit Width (%d%%)"
-msgstr "幅に合わせる (%d%%)"
-
-#: apps/pdf/main.c:777
-msgid "Fit Page (%d%%)"
-msgstr "ページに合わせる (%d%%)"
-
-#: apps/pdf/main.c:806 apps/pdf/main.c:895
-msgid "Prev"
-msgstr "前へ"
 
 #: apps/pdf/main.c:809 apps/pdf/main.c:908
 msgid "Rotate"
@@ -16733,65 +16633,21 @@ msgstr "%s m"
 msgid "Web browser"
 msgstr "Web ブラウザ"
 
-#: common/folderopts.c:25
-msgid "Links in other programs, and web pages"
-msgstr "ほかのプログラム内のリンクと Web ページ"
-
 #: common/folderopts.c:28
 msgid "Email"
 msgstr "電子メール"
-
-#: common/folderopts.c:28
-msgid "Email links (mailto:)"
-msgstr "電子メールのリンク (mailto:)"
 
 #: common/folderopts.c:29
 msgid "Files and folders"
 msgstr "ファイルとフォルダ"
 
-#: common/folderopts.c:29
-msgid "Opening a folder"
-msgstr "フォルダを開く"
-
 #: common/folderopts.c:30
 msgid "Text files"
 msgstr "テキスト ファイル"
 
-#: common/folderopts.c:30
-msgid "Plain text, code, logs, settings files"
-msgstr "プレーン テキスト、コード、ログ、設定ファイル"
-
-#: common/folderopts.c:33
-msgid "PNG, JPEG, WebP, GIF, SVG..."
-msgstr "PNG、JPEG、WebP、GIF、SVG..."
-
-#: common/folderopts.c:36
-msgid "MP4, MKV, WebM..."
-msgstr "MP4、MKV、WebM..."
-
-#: common/folderopts.c:39
-msgid "MP3, FLAC, Ogg, playlists..."
-msgstr "MP3、FLAC、Ogg、プレイリスト..."
-
 #: common/folderopts.c:42
 msgid "PDF documents"
 msgstr "PDF ドキュメント"
-
-#: common/folderopts.c:42
-msgid "PDF, EPUB, DjVu, PostScript"
-msgstr "PDF、EPUB、DjVu、PostScript"
-
-#: common/folderopts.c:44
-msgid "ZIP, tar, 7z, RAR..."
-msgstr "ZIP、tar、7z、RAR..."
-
-#: common/folderopts.c:48
-msgid "Office documents"
-msgstr "Office ドキュメント"
-
-#: common/folderopts.c:48
-msgid "Writer, Word, spreadsheets, presentations"
-msgstr "Writer、Word、スプレッドシート、プレゼンテーション"
 
 #: common/folderopts.c:127
 msgid "Select a file type to see which program opens it."

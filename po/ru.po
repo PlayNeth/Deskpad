@@ -15525,61 +15525,13 @@ msgstr "Открыть обновления"
 msgid "Quit"
 msgstr "Выход"
 
-#: apps/pdf/main.c:132 apps/pdf/main.c:134 apps/pdf/main.c:420 apps/pdf/main.c:448 apps/pdf/main.c:878
-msgid "Document Viewer"
-msgstr "Просмотр документов"
-
-#: apps/pdf/main.c:282
-msgid "Could not render page"
-msgstr "Не удалось отрисовать страницу"
-
-#: apps/pdf/main.c:299
-msgid "Could not load rendered page."
-msgstr "Не удалось загрузить отрисованную страницу."
-
-#: apps/pdf/main.c:341
-msgid "Rendering page %d..."
-msgstr "Отрисовка страницы %d..."
-
-#: apps/pdf/main.c:346
-msgid "Failed to launch pdftoppm."
-msgstr "Не удалось запустить pdftoppm."
-
-#: apps/pdf/main.c:419
-msgid "Could not open \"%s\".\nMake sure it is a valid PDF document."
-msgstr "Не удалось открыть «%s».\nУбедитесь, что это правильный документ PDF."
-
-#: apps/pdf/main.c:449
-msgid "Poppler tools (pdftoppm and pdfinfo) are not installed.\nInstall the poppler package to view PDF files."
-msgstr "Средства Poppler (pdftoppm и pdfinfo) не установлены.\nУстановите пакет poppler для просмотра файлов PDF."
-
 #: apps/pdf/main.c:489
 msgid "Print"
 msgstr "Печать"
 
-#: apps/pdf/main.c:489
-msgid "CUPS (lp) is not installed. Install cups to print documents."
-msgstr "CUPS (lp) не установлен. Установите cups для печати документов."
-
-#: apps/pdf/main.c:504
-msgid "Sent document to the default printer."
-msgstr "Документ отправлен на принтер по умолчанию."
-
-#: apps/pdf/main.c:513
-msgid "File: %s\nTitle: %s\nAuthor: %s\nPages: %d\nPage size: %.0f x %.0f pt"
-msgstr "Файл: %s\nНазвание: %s\nАвтор: %s\nСтраниц: %d\nРазмер страницы: %.0f x %.0f пт"
-
 #: apps/pdf/main.c:518
 msgid "Document Properties"
 msgstr "Свойства документа"
-
-#: apps/pdf/main.c:553
-msgid "Deskpad Document Viewer %s\n\nLightweight PDF viewer powered by Poppler."
-msgstr "Просмотр документов Deskpad %s\n\nЛегкая программа просмотра PDF на основе Poppler."
-
-#: apps/pdf/main.c:555
-msgid "About Document Viewer"
-msgstr "О программе «Просмотр документов»"
 
 #: apps/pdf/main.c:568
 msgid "Print..."
@@ -15589,10 +15541,6 @@ msgstr "Печать..."
 msgid "Exit\tCtrl+Q"
 msgstr "Выход\tCtrl+Q"
 
-#: apps/pdf/main.c:580
-msgid "Actual Size (100%)\t0"
-msgstr "Реальный размер (100%)\t0"
-
 #: apps/pdf/main.c:581
 msgid "Fit Width"
 msgstr "По ширине"
@@ -15600,10 +15548,6 @@ msgstr "По ширине"
 #: apps/pdf/main.c:582
 msgid "Fit Page"
 msgstr "Страница целиком"
-
-#: apps/pdf/main.c:584
-msgid "Rotate Right\tR"
-msgstr "Повернуть вправо\tR"
 
 #: apps/pdf/main.c:585 apps/scanner/camera.c:568
 msgid "Rotate Left"
@@ -15613,57 +15557,13 @@ msgstr "Повернуть влево"
 msgid "First Page\tHome"
 msgstr "Первая страница\tHome"
 
-#: apps/pdf/main.c:593
-msgid "Previous Page\tPgUp"
-msgstr "Предыдущая страница\tPgUp"
-
-#: apps/pdf/main.c:594
-msgid "Next Page\tPgDn"
-msgstr "Следующая страница\tPgDn"
-
 #: apps/pdf/main.c:595
 msgid "Last Page\tEnd"
 msgstr "Последняя страница\tEnd"
 
-#: apps/pdf/main.c:602
-msgid "About Document Viewer..."
-msgstr "О программе «Просмотр документов»..."
-
-#: apps/pdf/main.c:654
-msgid "Open a PDF document (File > Open, or Ctrl+O)."
-msgstr "Откройте документ PDF (Файл > Открыть или Ctrl+O)."
-
-#: apps/pdf/main.c:655
-msgid "Install poppler (pdftoppm and pdfinfo) to view PDF files."
-msgstr "Установите poppler (pdftoppm и pdfinfo) для просмотра файлов PDF."
-
-#: apps/pdf/main.c:665
-msgid "Rendering page..."
-msgstr "Отрисовка страницы..."
-
-#: apps/pdf/main.c:665
-msgid "Unable to display page."
-msgstr "Не удается отобразить страницу."
-
 #: apps/pdf/main.c:764
 msgid "Page %d of %d"
 msgstr "Страница %d из %d"
-
-#: apps/pdf/main.c:766
-msgid "No document"
-msgstr "Нет документа"
-
-#: apps/pdf/main.c:775
-msgid "Fit Width (%d%%)"
-msgstr "По ширине (%d%%)"
-
-#: apps/pdf/main.c:777
-msgid "Fit Page (%d%%)"
-msgstr "Страница (%d%%)"
-
-#: apps/pdf/main.c:806 apps/pdf/main.c:895
-msgid "Prev"
-msgstr "Назад"
 
 #: apps/pdf/main.c:809 apps/pdf/main.c:908
 msgid "Rotate"
@@ -16863,65 +16763,21 @@ msgstr "%s м"
 msgid "Web browser"
 msgstr "Веб-браузер"
 
-#: common/folderopts.c:25
-msgid "Links in other programs, and web pages"
-msgstr "Ссылки в других программах и веб-страницы"
-
 #: common/folderopts.c:28
 msgid "Email"
 msgstr "Электронная почта"
-
-#: common/folderopts.c:28
-msgid "Email links (mailto:)"
-msgstr "Ссылки электронной почты (mailto:)"
 
 #: common/folderopts.c:29
 msgid "Files and folders"
 msgstr "Файлы и папки"
 
-#: common/folderopts.c:29
-msgid "Opening a folder"
-msgstr "Открытие папки"
-
 #: common/folderopts.c:30
 msgid "Text files"
 msgstr "Текстовые файлы"
 
-#: common/folderopts.c:30
-msgid "Plain text, code, logs, settings files"
-msgstr "Обычный текст, код, журналы, файлы параметров"
-
-#: common/folderopts.c:33
-msgid "PNG, JPEG, WebP, GIF, SVG..."
-msgstr "PNG, JPEG, WebP, GIF, SVG..."
-
-#: common/folderopts.c:36
-msgid "MP4, MKV, WebM..."
-msgstr "MP4, MKV, WebM..."
-
-#: common/folderopts.c:39
-msgid "MP3, FLAC, Ogg, playlists..."
-msgstr "MP3, FLAC, Ogg, списки воспроизведения..."
-
 #: common/folderopts.c:42
 msgid "PDF documents"
 msgstr "Документы PDF"
-
-#: common/folderopts.c:42
-msgid "PDF, EPUB, DjVu, PostScript"
-msgstr "PDF, EPUB, DjVu, PostScript"
-
-#: common/folderopts.c:44
-msgid "ZIP, tar, 7z, RAR..."
-msgstr "ZIP, tar, 7z, RAR..."
-
-#: common/folderopts.c:48
-msgid "Office documents"
-msgstr "Офисные документы"
-
-#: common/folderopts.c:48
-msgid "Writer, Word, spreadsheets, presentations"
-msgstr "Writer, Word, электронные таблицы, презентации"
 
 #: common/folderopts.c:127
 msgid "Select a file type to see which program opens it."

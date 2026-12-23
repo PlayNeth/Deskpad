@@ -15466,61 +15466,13 @@ msgstr "Ouvrir les mises à jour"
 msgid "Quit"
 msgstr "Quitter"
 
-#: apps/pdf/main.c:132 apps/pdf/main.c:134 apps/pdf/main.c:420 apps/pdf/main.c:448 apps/pdf/main.c:878
-msgid "Document Viewer"
-msgstr "Visionneuse de documents"
-
-#: apps/pdf/main.c:282
-msgid "Could not render page"
-msgstr "Impossible d'effectuer le rendu de la page"
-
-#: apps/pdf/main.c:299
-msgid "Could not load rendered page."
-msgstr "Impossible de charger la page rendue."
-
-#: apps/pdf/main.c:341
-msgid "Rendering page %d..."
-msgstr "Rendu de la page %d..."
-
-#: apps/pdf/main.c:346
-msgid "Failed to launch pdftoppm."
-msgstr "Échec du lancement de pdftoppm."
-
-#: apps/pdf/main.c:419
-msgid "Could not open \"%s\".\nMake sure it is a valid PDF document."
-msgstr "Impossible d'ouvrir \"%s\".\nVérifiez qu'il s'agit d'un document PDF valide."
-
-#: apps/pdf/main.c:449
-msgid "Poppler tools (pdftoppm and pdfinfo) are not installed.\nInstall the poppler package to view PDF files."
-msgstr "Les outils Poppler (pdftoppm et pdfinfo) ne sont pas installés.\nInstallez le paquet poppler pour afficher les fichiers PDF."
-
 #: apps/pdf/main.c:489
 msgid "Print"
 msgstr "Imprimer"
 
-#: apps/pdf/main.c:489
-msgid "CUPS (lp) is not installed. Install cups to print documents."
-msgstr "CUPS (lp) n'est pas installé. Installez cups pour imprimer des documents."
-
-#: apps/pdf/main.c:504
-msgid "Sent document to the default printer."
-msgstr "Document envoyé à l'imprimante par défaut."
-
-#: apps/pdf/main.c:513
-msgid "File: %s\nTitle: %s\nAuthor: %s\nPages: %d\nPage size: %.0f x %.0f pt"
-msgstr "Fichier : %s\nTitre : %s\nAuteur : %s\nPages : %d\nTaille de la page : %.0f x %.0f pt"
-
 #: apps/pdf/main.c:518
 msgid "Document Properties"
 msgstr "Propriétés du document"
-
-#: apps/pdf/main.c:553
-msgid "Deskpad Document Viewer %s\n\nLightweight PDF viewer powered by Poppler."
-msgstr "Visionneuse de documents Deskpad %s\n\nVisionneuse PDF légère reposant sur Poppler."
-
-#: apps/pdf/main.c:555
-msgid "About Document Viewer"
-msgstr "À propos de la Visionneuse de documents"
 
 #: apps/pdf/main.c:568
 msgid "Print..."
@@ -15530,10 +15482,6 @@ msgstr "Imprimer..."
 msgid "Exit\tCtrl+Q"
 msgstr "Quitter\tCtrl+Q"
 
-#: apps/pdf/main.c:580
-msgid "Actual Size (100%)\t0"
-msgstr "Taille réelle (100 %)\t0"
-
 #: apps/pdf/main.c:581
 msgid "Fit Width"
 msgstr "Ajuster à la largeur"
@@ -15541,10 +15489,6 @@ msgstr "Ajuster à la largeur"
 #: apps/pdf/main.c:582
 msgid "Fit Page"
 msgstr "Ajuster à la page"
-
-#: apps/pdf/main.c:584
-msgid "Rotate Right\tR"
-msgstr "Rotation à droite\tR"
 
 #: apps/pdf/main.c:585 apps/scanner/camera.c:568
 msgid "Rotate Left"
@@ -15554,57 +15498,13 @@ msgstr "Rotation à gauche"
 msgid "First Page\tHome"
 msgstr "Première page\tOrigine"
 
-#: apps/pdf/main.c:593
-msgid "Previous Page\tPgUp"
-msgstr "Page précédente\tPg.préc"
-
-#: apps/pdf/main.c:594
-msgid "Next Page\tPgDn"
-msgstr "Page suivante\tPg.suiv"
-
 #: apps/pdf/main.c:595
 msgid "Last Page\tEnd"
 msgstr "Dernière page\tFin"
 
-#: apps/pdf/main.c:602
-msgid "About Document Viewer..."
-msgstr "À propos de la Visionneuse de documents..."
-
-#: apps/pdf/main.c:654
-msgid "Open a PDF document (File > Open, or Ctrl+O)."
-msgstr "Ouvrez un document PDF (Fichier > Ouvrir, ou Ctrl+O)."
-
-#: apps/pdf/main.c:655
-msgid "Install poppler (pdftoppm and pdfinfo) to view PDF files."
-msgstr "Installez poppler (pdftoppm et pdfinfo) pour afficher les fichiers PDF."
-
-#: apps/pdf/main.c:665
-msgid "Rendering page..."
-msgstr "Rendu de la page..."
-
-#: apps/pdf/main.c:665
-msgid "Unable to display page."
-msgstr "Impossible d'afficher la page."
-
 #: apps/pdf/main.c:764
 msgid "Page %d of %d"
 msgstr "Page %d sur %d"
-
-#: apps/pdf/main.c:766
-msgid "No document"
-msgstr "Aucun document"
-
-#: apps/pdf/main.c:775
-msgid "Fit Width (%d%%)"
-msgstr "Largeur (%d%%)"
-
-#: apps/pdf/main.c:777
-msgid "Fit Page (%d%%)"
-msgstr "Page (%d%%)"
-
-#: apps/pdf/main.c:806 apps/pdf/main.c:895
-msgid "Prev"
-msgstr "Préc."
 
 #: apps/pdf/main.c:809 apps/pdf/main.c:908
 msgid "Rotate"
@@ -16798,65 +16698,21 @@ msgstr "%s m"
 msgid "Web browser"
 msgstr "Navigateur Web"
 
-#: common/folderopts.c:25
-msgid "Links in other programs, and web pages"
-msgstr "Liens dans les autres programmes, et pages Web"
-
 #: common/folderopts.c:28
 msgid "Email"
 msgstr "Messagerie"
-
-#: common/folderopts.c:28
-msgid "Email links (mailto:)"
-msgstr "Liens de messagerie (mailto:)"
 
 #: common/folderopts.c:29
 msgid "Files and folders"
 msgstr "Fichiers et dossiers"
 
-#: common/folderopts.c:29
-msgid "Opening a folder"
-msgstr "Ouverture d'un dossier"
-
 #: common/folderopts.c:30
 msgid "Text files"
 msgstr "Fichiers texte"
 
-#: common/folderopts.c:30
-msgid "Plain text, code, logs, settings files"
-msgstr "Texte brut, code, journaux, fichiers de configuration"
-
-#: common/folderopts.c:33
-msgid "PNG, JPEG, WebP, GIF, SVG..."
-msgstr "PNG, JPEG, WebP, GIF, SVG..."
-
-#: common/folderopts.c:36
-msgid "MP4, MKV, WebM..."
-msgstr "MP4, MKV, WebM..."
-
-#: common/folderopts.c:39
-msgid "MP3, FLAC, Ogg, playlists..."
-msgstr "MP3, FLAC, Ogg, sélections..."
-
 #: common/folderopts.c:42
 msgid "PDF documents"
 msgstr "Documents PDF"
-
-#: common/folderopts.c:42
-msgid "PDF, EPUB, DjVu, PostScript"
-msgstr "PDF, EPUB, DjVu, PostScript"
-
-#: common/folderopts.c:44
-msgid "ZIP, tar, 7z, RAR..."
-msgstr "ZIP, tar, 7z, RAR..."
-
-#: common/folderopts.c:48
-msgid "Office documents"
-msgstr "Documents Office"
-
-#: common/folderopts.c:48
-msgid "Writer, Word, spreadsheets, presentations"
-msgstr "Writer, Word, feuilles de calcul, présentations"
 
 #: common/folderopts.c:127
 msgid "Select a file type to see which program opens it."
