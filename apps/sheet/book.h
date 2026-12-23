@@ -1,0 +1,200 @@
+/* A workbook: its sheets' cells in blocks of 256 down each column (an empty block isn't there), its formulas compiled
+ * once for all the cells they were copied to, how cells look, what's to be worked out again when one changes, and what
+ * was done, to be undone.
+ *
+ * A column is known by one number over all the sheets: the sheet's place (its slot, which never changes) << 14 | the
+ * column. So a formula reading another sheet is no different from any other. */
+#ifndef SHEET_BOOK_H
+#define SHEET_BOOK_H
+#include <stddef.h>
+#include <stdint.h>
+
+#define ROWS 1048576
+#define COLS 16384
+#define BLOCK 256
+#define TABS_MAX 1024
+#define GC(slot, col) ((slot) << 14 | (col))
+#define SLOT(gc) ((gc) >> 14)
+#define COL(gc) ((gc) & 16383)
+
+enum { T_EMPTY, T_NUM, T_STR, T_BOOL, T_ERR };
+enum { E_NULL = 1, E_DIV0, E_VALUE, E_REF, E_NAME, E_NUM, E_NA, E_CIRC, E_COUNT };
+
+typedef struct { uint8_t t; uint32_t s; double d; } Val;       /* (s: a text's number in the pool, true or false, or which error) */
+typedef struct { Val v; uint32_t f; uint16_t st; } Cell;       /* (f: its formula's number + 1; st: how it looks) */
+
+typedef struct {
+	double v[BLOCK];           /* (0 for all but numbers: a sum needs no other look) */
+	uint8_t t[BLOCK];
+	uint32_t *s;               /* (texts' numbers and errors, where there's any) */
+	uint32_t *f;               /* (formulas' numbers + 1, where there's any) */
+	uint16_t *st;              /* (how they look, where any isn't plain) */
+	uint64_t dirty[4], wait[4];
+	int nnum, nerr;
+} Block;
+
+/* how a cell looks */
+enum { S_BOLD = 1, S_ITALIC = 2, S_UNDER = 4, S_STRIKE = 8, S_WRAP = 16, S_COLOR = 32, S_FILL = 64 };
+enum { H_AUTO, H_LEFT, H_CENTER, H_RIGHT, H_JUSTIFY };
+enum { V_BOTTOM, V_MIDDLE, V_TOP };
+enum { B_LEFT, B_TOP, B_RIGHT, B_BOTTOM };
+enum { L_NONE, L_THIN, L_MEDIUM, L_THICK, L_DASHED, L_DOTTED, L_DOUBLE };
+typedef struct {
+	char font[48];             /* ("": the workbook's own) */
+	uint16_t size;             /* (half points; 0: the workbook's own) */
+	uint16_t flags, fmt;       /* (fmt: its number format's number) */
+	uint8_t h, v, border[4];
+	uint32_t color, fill, bcolor[4];
+} Style;
+
+/* ---- formulas ---- */
+
+typedef struct { uint8_t op, fl; uint16_t n; int32_t a, b; double d; } Op;
+/* text: what was typed, its references, functions, numbers and separators marked for writing in any language or place;
+   opaque: one we don't know how to work out, kept as it was in its file, with the value it had */
+typedef struct { Op *code; int n; char *text; uint64_t hash; uint8_t opaque, always, array; } Formula;
+
+enum { O_NUM, O_STR, O_REF, O_RANGE, O_RANGE2, O_NEG, O_PCT, O_ADD, O_SUB, O_MUL, O_DIV, O_POW, O_CAT, O_EQ, O_NE, O_LT, O_LE,
+       O_GT, O_GE, O_CALL, O_JFALSE, O_JMP, O_BOOL, O_MISSING, O_POS, O_ERR };
+/* (Op.fl: a row or column that stays when it's copied; all of a column, A:A, or of a row; Op.n: another sheet's slot + 1) */
+enum { ABS_R = 1, ABS_C = 2, ALL_R = 4, ALL_C = 8, DEAD = 16 };   /* (DEAD: what it read is gone, #REF!) */
+
+typedef struct { int col, r0, r1; uint32_t f; } Run;           /* the same formula down a column */
+typedef struct { int lo, hi, max, run, kind, a, b; } Dep;      /* (rows read in this column; by which run, how) */
+typedef struct { int c0, c1, lo, hi, run; } Wide;              /* (many columns at once: kept apart) */
+typedef struct { Block **b; int nb; Dep *dep; int ndep, cdep; } Col;
+typedef struct { int col, lo, hi; } Seg;
+typedef struct { int r0, c0, r1, c1; } Rect;
+
+typedef struct Tab {
+	char *name;
+	Col *col;
+	int ncol;
+	int maxrow, maxcol;        /* (as far as anything's been put: -1 none) */
+	uint16_t *cw;              /* columns' widths in pixels at 100% (0: the usual), ncw of them */
+	int ncw;
+	uint16_t *rh;              /* rows' heights */
+	int nrh;
+	uint16_t *cst;             /* (how a column's empty cells look, ncst of them) */
+	int ncst;
+	Rect *merge;
+	int nmerge;
+	int frow, fcol;            /* rows and columns kept in sight */
+	uint32_t color;            /* the tab's (0: none; else 0xff000000 | it) */
+	int hidden, nogrid;
+	int defw, defh;            /* (the usual width and height, pixels; 0: ours) */
+	/* (where one was in it: not part of the document) */
+	int r, c, ar, ac, top, left;
+} Tab;
+
+typedef struct Undo Undo;
+
+typedef struct Book {
+	Tab *tab[TABS_MAX];        /* (by slot; NULL: gone) */
+	int nslot, order[TABS_MAX], ntab;
+	Formula *f; uint32_t nf, cf, *fslot, nfslot;
+	char **str; uint32_t *slen, ns, cs, *sslot, nsslot;
+	Style *style; int nstyle, cstyle;
+	char **fmt; int nfmt, cfmt;
+	char font[48]; int size;   /* (its own: half points) */
+	struct { char *name, *def; int tab; } *name;
+	int nname;                 /* (tab: the only sheet it's for, or -1) */
+	Run *run; int nrun, crun;
+	Wide *wide; int nwide, cwide;
+	Seg *seg; int nseg, cseg;
+	uint64_t *stack, circle; size_t nstack, cstack;   /* (circle: the cell found waiting for itself) */
+	int stale, loading;        /* (formulas put in since what reads what was worked out; a file being read) */
+	long worked;
+	Undo *undo, *redo, *now;
+	int nundo, changed, depth;
+	double date1904;           /* (days to add to its dates: 1462 where they count from 1904) */
+	unsigned lost;             /* (what its file had that we don't keep: LOST_...) */
+	uint64_t seed;
+	int active;                /* (the sheet in sight: its slot) */
+	char csv_sep; uint8_t csv_bom;   /* (how its .csv was) */
+} Book;
+enum { LOST_CHART = 1, LOST_COND = 2, LOST_VALID = 4, LOST_NOTE = 8, LOST_PICTURE = 16, LOST_PIVOT = 32, LOST_FORMULA = 64, LOST_MACRO = 128 };
+
+Book *book_new(void);          /* (one empty sheet) */
+void book_free(Book *b);
+int book_add_tab(Book *b, const char *name, int at);   /* its slot; -1: no room */
+int book_find_tab(const Book *b, const char *name, size_t n);   /* its slot, or -1 (case not counting) */
+void book_recalc(Book *b);     /* what changes since the last time touch */
+void book_recalc_all(Book *b);
+
+uint32_t book_intern(Book *b, const char *t, size_t n);
+uint16_t book_style(Book *b, const Style *s);
+uint16_t book_fmt(Book *b, const char *code);
+Cell book_get(const Book *b, int gc, int r);
+Val book_val(const Book *b, int gc, int r);
+/* put there straight: for files being read (no undo) */
+void book_put_val(Book *b, int gc, int r, Val v);
+void book_put_formula(Book *b, int gc, int r, uint32_t f);
+void book_put_style(Book *b, int gc, int r, uint16_t st);
+Val val_str(Book *b, const char *t, size_t n);
+Val val_num(double d);
+Val val_err(uint32_t e);
+Val val_bool(int v);
+
+/* ---- changes that can be undone: between edit_begin and edit_end ---- */
+void edit_begin(Book *b, const char *what);
+void edit_end(Book *b);
+void edit_cell(Book *b, int gc, int r, Cell c);
+void edit_value(Book *b, int gc, int r, Val v);          /* (its look kept) */
+void edit_style(Book *b, int gc, int r, uint16_t st);
+void edit_width(Book *b, int slot, int col, int w);
+void edit_height(Book *b, int slot, int row, int h);
+void edit_column_style(Book *b, int slot, int col, uint16_t st);   /* (its empty cells': those with something, each by edit_style) */
+void edit_name(Book *b, int i, const char *def);
+void edit_tab(Book *b, int slot);    /* (a sheet as a whole about to be changed: kept as it is) */
+void edit_order(Book *b);            /* (the sheets' order, and which there are) */
+/* rows or columns put in or taken out, everything that reads them following */
+void edit_insert(Book *b, int slot, int rows, int at, int n);   /* (n < 0: taken out) */
+int book_undo(Book *b, int redo, int *slot, Rect *where);       /* (1: something was; where, to be shown) */
+const char *book_undo_name(const Book *b, int redo, int back);  /* (NULL: there aren't that many) */
+
+/* ---- formula.c ---- */
+enum { D_LOCAL, D_XLSX, D_ODF, D_ARRAY = 8 };     /* how it's written: as the user does; as .xlsx and .ods files do */
+int64_t formula_compile(Book *b, const char *text, int r, int gc, int dialect);   /* (without its =; -1: it isn't one) */
+int64_t formula_opaque(Book *b, const char *text, int dialect);
+char *formula_text(const Book *b, uint32_t f, int r, int gc, int dialect);        /* (malloc'd, without its =) */
+int64_t formula_shift(Book *b, uint32_t f, int r, int gc, int nr, int ngc, int slot, int rows, int at, int n);
+Val formula_eval(Book *b, const Formula *f, int r, int gc, int *need);   /* (need: it waits for others, put on the stack) */
+int formula_error_at(void);          /* (where the last one that didn't compile went wrong: bytes in) */
+void book_need(Book *b, int r, int gc);
+int cell_name(char *out, size_t n, int r, int c);        /* "B7" */
+int cell_parse(const char *s, int *r, int *c);           /* (how many bytes it took; 0: it isn't one) */
+const char *error_text(uint32_t e, int local);           /* ("#N/A"; local: as the user's language has it) */
+const char *bool_text(int v, int local);
+typedef struct { const char *name, *pt, *sig; int id; uint8_t lo, group, flags; int hi; } Fn;
+extern const Fn functions[];
+extern const int nfunctions;
+const char *fn_name(int i, int dialect);
+int fn_find(const char *name, size_t n);                 /* (in either language, accents or not; -1) */
+int fn_folded(const char *s, size_t n, char *out, size_t max);   /* (capitals, no accents: for finding one as it's typed) */
+/* cells moved (cut and pasted): what reads them goes on reading them */
+int64_t formula_move(Book *b, uint32_t f, int r, int gc, int nr, int ngc, int slot, Rect from, int dr, int dc, int to);
+
+/* ---- numfmt.c ---- */
+/* a value as a format has it, for show; color: 0xff000000 | the format's own, else 0. How many bytes */
+int fmt_value(const Book *b, Val v, const char *fmt, char *out, size_t n, uint32_t *color);
+int fmt_general(double d, char *out, size_t n, char dec, int digits);
+int fmt_is_date(const char *fmt);    /* 1: a date, 2: a time, 3: both */
+/* what's typed, as a value: a number, a date, a percentage, TRUE; fmt: the format it asks for, "" none. 0: it's text */
+int parse_typed(Book *b, const char *s, Val *v, char *fmt, size_t n);
+void date_parts(double d, int *y, int *m, int *day, int *hh, int *mm, int *ss);
+double date_make(int y, int m, int d);
+char loc_dec(void);
+void loc_use(const char *dec);        /* (numbers with this instead for a while; NULL: the user's again) */
+int loc_pt(void);
+char loc_sep(void);                  /* (between a function's arguments) */
+const char *loc_date(void);          /* ("dd/mm/yyyy") */
+const char *loc_money(void);         /* (the user's currency, as a format: "[$R$-416] #,##0.00") */
+
+static inline Block *block_at(const Book *b, int r, int gc)
+{
+	const Tab *t = gc >= 0 && SLOT(gc) < b->nslot ? b->tab[SLOT(gc)] : NULL;
+	int c = COL(gc);
+	return t && c < t->ncol && r >= 0 && (r >> 8) < t->col[c].nb ? t->col[c].b[r >> 8] : NULL;
+}
+#endif

@@ -1,0 +1,788 @@
+/* .xlsx, read a piece at a time straight into the cells, and written the same way. */
+#include "files.h"
+
+#include <ctype.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+/* ---------- reading ---------- */
+
+static const char *const builtin[50] = {[1] = "0", [2] = "0.00", [3] = "#,##0", [4] = "#,##0.00", [5] = "#,##0;-#,##0", [6] = "#,##0;[Red]-#,##0", [7] = "#,##0.00;-#,##0.00",
+	[8] = "#,##0.00;[Red]-#,##0.00", [9] = "0%", [10] = "0.00%", [11] = "0.00E+00", [12] = "# ?/?", [13] = "# ?\?/?\?", [15] = "d-mmm-yy", [16] = "d-mmm", [17] = "mmm-yy",
+	[18] = "h:mm AM/PM", [19] = "h:mm:ss AM/PM", [20] = "h:mm", [21] = "h:mm:ss", [37] = "#,##0;-#,##0", [38] = "#,##0;[Red]-#,##0", [39] = "#,##0.00;-#,##0.00",
+	[40] = "#,##0.00;[Red]-#,##0.00", [45] = "mm:ss", [46] = "[h]:mm:ss", [47] = "mm:ss.0", [48] = "##0.0E+0", [49] = "@"};
+
+static const uint32_t palette[56] = {0x000000, 0xffffff, 0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff, 0x800000, 0x008000, 0x000080, 0x808000, 0x800080, 0x008080,
+	0xc0c0c0, 0x808080, 0x9999ff, 0x993366, 0xffffcc, 0xccffff, 0x660066, 0xff8080, 0x0066cc, 0xccccff, 0x000080, 0xff00ff, 0xffff00, 0x00ffff, 0x800080, 0x800000, 0x008080,
+	0x0000ff, 0x00ccff, 0xccffff, 0xccffcc, 0xffff99, 0x99ccff, 0xff99cc, 0xcc99ff, 0xffcc99, 0x3366ff, 0x33cccc, 0x99cc00, 0xffcc00, 0xff9900, 0xff6600, 0x666699, 0x969696,
+	0x003366, 0x339966, 0x003300, 0x333300, 0x993300, 0x993366, 0x333399, 0x333333};
+
+typedef struct { char font[48]; uint16_t size, flags; uint32_t color; } Font;
+typedef struct { uint8_t line[4]; uint32_t color[4]; } Edges;
+typedef struct {
+	Book *b;
+	Zip z;
+	uint32_t theme[12];
+	uint32_t *str, nstr;
+	uint16_t *xf;
+	int nxf;
+	Later later;
+	int bad;
+} In;
+
+static double tinted(double v, double t) { return t < 0 ? v * (1 + t) : v + (1 - v) * t; }
+
+static uint32_t tint(uint32_t c, double t)   /* (its lightness, as Excel changes it) */
+{
+	if (t == 0)
+		return c;
+	double r = (c >> 16) / 255.0, g = (c >> 8 & 255) / 255.0, b = (c & 255) / 255.0, hi = fmax(r, fmax(g, b)), lo = fmin(r, fmin(g, b)), l = (hi + lo) / 2, h = 0, s = 0, d = hi - lo;
+	if (d > 0) {
+		s = l > 0.5 ? d / (2 - hi - lo) : d / (hi + lo);
+		h = hi == r ? (g - b) / d + (g < b ? 6 : 0) : hi == g ? (b - r) / d + 2 : (r - g) / d + 4;
+	}
+	l = tinted(l, t);
+	double q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+	uint32_t o = 0;
+	for (int i = 0; i < 3; i++) {
+		double k = h / 6 + (1 - i) / 3.0;
+		k -= floor(k);
+		double v = k < 1 / 6.0 ? p + (q - p) * 6 * k : k < 0.5 ? q : k < 2 / 3.0 ? p + (q - p) * (2 / 3.0 - k) * 6 : p;
+		o = o << 8 | (uint32_t)(v * 255 + 0.5);
+	}
+	return o;
+}
+
+static int color_of(const In *in, const Xml *x, uint32_t *c)   /* (0: whatever's usual) */
+{
+	const char *a;
+	double t = attr_num(x, "tint", 0);
+	if ((a = xml_attr(x, "rgb")))
+		*c = (uint32_t)strtoul(strlen(a) > 6 ? a + strlen(a) - 6 : a, NULL, 16);
+	else if ((a = xml_attr(x, "theme"))) {
+		static const int as[4] = {1, 0, 3, 2};   /* (light and dark change places) */
+		int i = atoi(a);
+		if (i < 0 || i > 11)
+			return 0;
+		*c = in->theme[i < 4 ? as[i] : i];
+	} else if ((a = xml_attr(x, "indexed"))) {
+		int i = atoi(a);
+		if (i < 0 || i > 63)
+			return 0;
+		*c = palette[i < 8 ? i : i - 8];
+	} else
+		return 0;
+	*c = tint(*c, t < -1 ? -1 : t > 1 ? 1 : t);
+	return 1;
+}
+
+static void theme(In *in)
+{
+	static const uint32_t usual[12] = {0x000000, 0xffffff, 0x1f497d, 0xeeece1, 0x4f81bd, 0xc0504d, 0x9bbb59, 0x8064a2, 0x4bacc6, 0xf79646, 0x0000ff, 0x800080};
+	static const char *const names[12] = {"dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"};
+	ZipIn f;
+	Xml x;
+	int k, i = -1;
+	memcpy(in->theme, usual, sizeof usual);
+	if (zip_entry(&in->z, "xl/theme/theme1.xml", &f) != 0)
+		return;
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		if (k == XML_TEXT)
+			continue;
+		const char *n = xml_local(x.name), *a;
+		if (k == XML_END) {
+			if (!strcmp(n, "clrScheme"))
+				break;
+			continue;
+		}
+		for (int j = 0; j < 12; j++)
+			if (!strcmp(n, names[j]))
+				i = j;
+		if (i >= 0 && ((!strcmp(n, "srgbClr") && (a = xml_attr(&x, "val"))) || (!strcmp(n, "sysClr") && (a = xml_attr(&x, "lastClr")))))
+			in->theme[i] = (uint32_t)strtoul(a, NULL, 16) & 0xffffff;
+	}
+	xml_close(&x), zip_end(&f);
+}
+
+static int line_of(const char *s)
+{
+	return !s || !strcmp(s, "none") ? L_NONE : !strcmp(s, "medium") ? L_MEDIUM : !strcmp(s, "thick") ? L_THICK : !strcmp(s, "double") ? L_DOUBLE
+	       : !strncmp(s, "mediumDash", 10) || !strcmp(s, "slantDashDot") || !strncmp(s, "dash", 4) ? L_DASHED : !strcmp(s, "dotted") || !strcmp(s, "hair") ? L_DOTTED : L_THIN;
+}
+
+#define PUSH(v, n, c) do { if ((n) == (c) && !((v) = realloc((v), (size_t)((c) = (c) ? (c) * 2 : 32) * sizeof *(v)))) abort(); } while (0)
+
+static void styles(In *in)
+{
+	Font *font = NULL;
+	uint32_t *fill = NULL;
+	Edges *edge = NULL;
+	struct { int id; uint16_t fmt; } *fmt = NULL;
+	int nfont = 0, cfont = 0, nfill = 0, cfill = 0, nedge = 0, cedge = 0, nfmt = 0, cfmt = 0, cxf = 0, k, side = -1, diff = 0;
+	enum { NOT, FONTS, FILLS, BORDERS, XFS } at = NOT;
+	Style s = {0};
+	ZipIn f;
+	Xml x;
+	if (zip_entry(&in->z, "xl/styles.xml", &f) != 0)
+		return;
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		if (k == XML_TEXT)
+			continue;
+		const char *n = xml_local(x.name), *a;
+		int on = k == XML_START;
+		if (!strcmp(n, "fonts")) at = on ? FONTS : NOT;
+		else if (!strcmp(n, "fills")) at = on ? FILLS : NOT;
+		else if (!strcmp(n, "borders")) at = on ? BORDERS : NOT;
+		else if (!strcmp(n, "cellXfs")) at = on ? XFS : NOT;
+		else if (!strcmp(n, "dxfs")) diff = on;
+		else if (diff) ;
+		else if (on && !strcmp(n, "numFmt") && (a = xml_attr(&x, "formatCode"))) {
+			PUSH(fmt, nfmt, cfmt);
+			fmt[nfmt].fmt = book_fmt(in->b, a), fmt[nfmt++].id = (int)attr_num(&x, "numFmtId", -1);
+		} else if (at == FONTS && on) {
+			Font *o = nfont ? &font[nfont - 1] : NULL;
+			int yes = !(a = xml_attr(&x, "val")) || (strcmp(a, "0") && strcmp(a, "false") && strcmp(a, "none"));
+			if (!strcmp(n, "font")) {
+				PUSH(font, nfont, cfont);
+				font[nfont++] = (Font){.size = 22};
+			} else if (!o) ;
+			else if (!strcmp(n, "b")) o->flags |= yes ? S_BOLD : 0;
+			else if (!strcmp(n, "i")) o->flags |= yes ? S_ITALIC : 0;
+			else if (!strcmp(n, "u")) o->flags |= yes ? S_UNDER : 0;
+			else if (!strcmp(n, "strike")) o->flags |= yes ? S_STRIKE : 0;
+			else if (!strcmp(n, "sz")) o->size = (uint16_t)(fmin(fmax(attr_num(&x, "val", 11), 1), 400) * 2 + 0.5);
+			else if (!strcmp(n, "name") && a) snprintf(o->font, sizeof o->font, "%.47s", a);
+			else if (!strcmp(n, "color") && color_of(in, &x, &o->color) && o->color) o->flags |= S_COLOR;
+		} else if (at == FILLS && on) {
+			if (!strcmp(n, "fill")) {
+				PUSH(fill, nfill, cfill);
+				fill[nfill++] = 0;
+			} else if (!nfill) ;
+			else if (!strcmp(n, "patternFill") && (a = xml_attr(&x, "patternType")) && strcmp(a, "none"))
+				fill[nfill - 1] = 0xffffffffu;
+			else if (!strcmp(n, "fgColor") && fill[nfill - 1]) {
+				uint32_t c;
+				fill[nfill - 1] = color_of(in, &x, &c) ? 0xff000000u | c : 0;
+			}
+		} else if (at == BORDERS && on) {
+			if (!strcmp(n, "border")) {
+				PUSH(edge, nedge, cedge);
+				edge[nedge++] = (Edges){0}, side = -1;
+			} else if (!strcmp(n, "color") && side >= 0 && nedge)
+				(void)color_of(in, &x, &edge[nedge - 1].color[side]);
+			else if (nedge) {
+				side = !strcmp(n, "left") || !strcmp(n, "start") ? B_LEFT : !strcmp(n, "right") || !strcmp(n, "end") ? B_RIGHT : !strcmp(n, "top") ? B_TOP : !strcmp(n, "bottom") ? B_BOTTOM : -1;
+				if (side >= 0)
+					edge[nedge - 1].line[side] = (uint8_t)line_of(xml_attr(&x, "style"));
+			}
+		} else if (at == XFS && !strcmp(n, "xf")) {
+			if (on) {
+				int fo = (int)attr_num(&x, "fontId", 0), fi = (int)attr_num(&x, "fillId", 0), bo = (int)attr_num(&x, "borderId", 0), nf = (int)attr_num(&x, "numFmtId", 0);
+				s = (Style){0};
+				if (fo >= 0 && fo < nfont) {
+					if (!in->nxf) {   /* (the first is what the workbook's in) */
+						snprintf(in->b->font, sizeof in->b->font, "%s", *font[fo].font ? font[fo].font : "Calibri");
+						in->b->size = font[fo].size;
+					}
+					if (strcmp(font[fo].font, in->b->font))
+						snprintf(s.font, sizeof s.font, "%s", font[fo].font);
+					s.size = font[fo].size == in->b->size ? 0 : font[fo].size, s.flags = font[fo].flags, s.color = font[fo].color;
+				}
+				if (fi > 1 && fi < nfill && fill[fi] >> 24 && fill[fi] != 0xffffffffu)
+					s.flags |= S_FILL, s.fill = fill[fi] & 0xffffff;
+				else if (fi > 1 && fi < nfill && fill[fi] == 0xffffffffu)
+					s.flags |= S_FILL, s.fill = 0xffffff;
+				if (bo >= 0 && bo < nedge)
+					memcpy(s.border, edge[bo].line, 4), memcpy(s.bcolor, edge[bo].color, sizeof s.bcolor);
+				for (int i = 0; i < nfmt; i++)
+					if (fmt[i].id == nf)
+						s.fmt = fmt[i].fmt, nf = 0;
+				char d[40];
+				snprintf(d, sizeof d, "%s hh:mm", loc_date());
+				if (nf == 14 || nf == 22)
+					s.fmt = book_fmt(in->b, nf == 14 ? loc_date() : d);
+				else if (nf > 0 && nf < 50 && builtin[nf])
+					s.fmt = book_fmt(in->b, builtin[nf]);
+			} else {
+				PUSH(in->xf, in->nxf, cxf);
+				in->xf[in->nxf++] = book_style(in->b, &s);
+			}
+		} else if (at == XFS && on && !strcmp(n, "alignment")) {
+			if ((a = xml_attr(&x, "horizontal")))
+				s.h = !strcmp(a, "left") ? H_LEFT : !strncmp(a, "center", 6) ? H_CENTER : !strcmp(a, "right") ? H_RIGHT : !strcmp(a, "justify") ? H_JUSTIFY : H_AUTO;
+			if ((a = xml_attr(&x, "vertical")))
+				s.v = !strcmp(a, "top") ? V_TOP : !strcmp(a, "center") ? V_MIDDLE : V_BOTTOM;
+			if (attr_num(&x, "wrapText", 0) == 1 || ((a = xml_attr(&x, "wrapText")) && !strcmp(a, "true")))
+				s.flags |= S_WRAP;
+		}
+	}
+	xml_close(&x), zip_end(&f);
+	free(font), free(fill), free(edge), free(fmt);
+}
+
+static void shared_strings(In *in)
+{
+	ZipIn f;
+	Xml x;
+	Text t = {0};
+	uint32_t cap = 0;
+	int k, on = 0, skip = 0;
+	if (zip_entry(&in->z, "xl/sharedStrings.xml", &f) != 0)
+		return;
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		if (k == XML_TEXT) {
+			if (on && !skip)
+				text_add(&t, x.text, x.ntext);
+			continue;
+		}
+		const char *n = xml_local(x.name);
+		if (!strcmp(n, "t"))
+			on = k == XML_START;
+		else if (!strcmp(n, "rPh"))   /* (how it's read, in Japanese: not the text) */
+			skip = k == XML_START;
+		else if (!strcmp(n, "si")) {
+			if (k == XML_START)
+				t.n = 0;
+			else {
+				PUSH(in->str, in->nstr, cap);
+				in->str[in->nstr++] = book_intern(in->b, text_of(&t), t.n);
+			}
+		}
+	}
+	xml_close(&x), zip_end(&f), free(t.p);
+}
+
+static int range_in(const char *a, Rect *q)
+{
+	int n = cell_parse(a, &q->r0, &q->c0);
+	if (!n)
+		return 0;
+	q->r1 = q->r0, q->c1 = q->c0;
+	return a[n] != ':' || cell_parse(a + n + 1, &q->r1, &q->c1);
+}
+
+static void sheet(In *in, const char *path, int slot)
+{
+	typedef struct { int64_t f; } Shared;
+	Book *b = in->b;
+	Tab *tab = b->tab[slot];
+	ZipIn f;
+	Xml x;
+	Shared *sh = NULL;
+	Text ft = {0}, v = {0};
+	int nsh = 0, k, r = -1, c = -1, in_f = 0, in_v = 0, si = -1, has_f = 0, array = 0, odd = 0, rich = 0;
+	uint16_t st = 0;
+	double wide = 0;
+	char type = 'n';
+	if (zip_entry(&in->z, path, &f) != 0)
+		return;
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		if (k == XML_TEXT) {
+			if (in_f)
+				text_add(&ft, x.text, x.ntext);
+			else if (in_v && !rich)
+				text_add(&v, x.text, x.ntext);
+			continue;
+		}
+		const char *n = xml_local(x.name), *a;
+		if (k == XML_START) {
+			if (!strcmp(n, "c")) {
+				ft.n = v.n = 0, has_f = array = odd = 0, si = -1, type = 'n';
+				if (!(a = xml_attr(&x, "r")) || !cell_parse(a, &r, &c))
+					c++;
+				if ((a = xml_attr(&x, "t")))
+					type = !strcmp(a, "s") ? 's' : !strcmp(a, "b") ? 'b' : !strcmp(a, "e") ? 'e' : !strcmp(a, "n") ? 'n' : !strcmp(a, "d") ? 'd' : 't';
+				int s = (int)attr_num(&x, "s", 0);
+				st = s >= 0 && s < in->nxf ? in->xf[s] : 0;
+			} else if (!strcmp(n, "row")) {
+				r = (a = xml_attr(&x, "r")) ? atoi(a) - 1 : r + 1, c = -1;
+				double h = attr_num(&x, "ht", 0);
+				if (h > 0 && h < 500 && r >= 0 && r < ROWS && (attr_num(&x, "customHeight", 0) || ((a = xml_attr(&x, "customHeight")) && *a == 't'))) {
+					if (r >= tab->nrh) {
+						int to = r * 2 + 64 > ROWS ? ROWS : r * 2 + 64;
+						tab->rh = realloc(tab->rh, (size_t)to * 2);
+						memset(tab->rh + tab->nrh, 0, (size_t)(to - tab->nrh) * 2), tab->nrh = to;
+					}
+					tab->rh[r] = (uint16_t)(h * 4 / 3 + 0.5);
+				}
+			} else if (!strcmp(n, "f")) {
+				in_f = has_f = 1;
+				if ((a = xml_attr(&x, "t"))) {
+					if (!strcmp(a, "shared") && (a = xml_attr(&x, "si")))
+						si = atoi(a);
+					else if (!strcmp(a, "array")) {
+						Rect q;
+						array = 1;
+						if ((a = xml_attr(&x, "ref")) && range_in(a, &q) && (q.r1 != q.r0 || q.c1 != q.c0))
+							odd = 1;   /* (over several cells: kept as it was) */
+					} else if (!strcmp(a, "dataTable"))
+						odd = 1;
+				}
+			} else if (!strcmp(n, "v") || !strcmp(n, "t"))
+				in_v = 1;
+			else if (!strcmp(n, "rPh"))
+				rich = 1;
+			else if (!strcmp(n, "col")) {
+				int c0 = (int)attr_num(&x, "min", 1) - 1, c1 = (int)attr_num(&x, "max", 1) - 1, s = (int)attr_num(&x, "style", 0);
+				double w = attr_num(&x, "width", 0);
+				int px = (int)((256 * w + 18) / 256 * 7);
+				if ((a = xml_attr(&x, "hidden")) && (*a == '1' || *a == 't'))
+					px = 1;
+				uint16_t cs = s > 0 && s < in->nxf ? in->xf[s] : 0;
+				if (c1 >= COLS - 1 && c0 < COLS && !cs && c1 - c0 > 200) {   /* (all the rest alike: what's usual, then) */
+					wide = w;
+					continue;
+				}
+				c1 = c1 >= COLS ? COLS - 1 : c1;
+				if (c0 < 0 || c0 > c1)
+					continue;
+				if (c1 >= tab->ncw) {
+					tab->cw = realloc(tab->cw, (size_t)(c1 + 1) * 2);
+					memset(tab->cw + tab->ncw, 0, (size_t)(c1 + 1 - tab->ncw) * 2), tab->ncw = c1 + 1;
+				}
+				if (cs && c1 >= tab->ncst) {
+					tab->cst = realloc(tab->cst, (size_t)(c1 + 1) * 2);
+					memset(tab->cst + tab->ncst, 0, (size_t)(c1 + 1 - tab->ncst) * 2), tab->ncst = c1 + 1;
+				}
+				for (int i = c0; i <= c1; i++) {
+					tab->cw[i] = (uint16_t)(px > 2000 ? 2000 : px);
+					if (cs)
+						tab->cst[i] = cs;
+				}
+			} else if (!strcmp(n, "sheetFormatPr")) {
+				double w = attr_num(&x, "defaultColWidth", 0), h = attr_num(&x, "defaultRowHeight", 0);
+				wide = w;
+				if (h > 0 && h < 500)
+					tab->defh = (int)(h * 4 / 3 + 0.5);
+			} else if (!strcmp(n, "pane")) {
+				if ((a = xml_attr(&x, "state")) && !strncmp(a, "frozen", 6))
+					tab->fcol = (int)attr_num(&x, "xSplit", 0), tab->frow = (int)attr_num(&x, "ySplit", 0);
+				tab->fcol = tab->fcol < 0 || tab->fcol > 200 ? 0 : tab->fcol, tab->frow = tab->frow < 0 || tab->frow > 1000 ? 0 : tab->frow;
+			} else if (!strcmp(n, "sheetView"))
+				tab->nogrid = (a = xml_attr(&x, "showGridLines")) && (*a == '0' || *a == 'f');
+			else if (!strcmp(n, "selection")) {
+				if ((a = xml_attr(&x, "activeCell")) && cell_parse(a, &tab->r, &tab->c))
+					tab->ar = tab->r, tab->ac = tab->c;
+			} else if (!strcmp(n, "tabColor")) {
+				uint32_t co;
+				if (color_of(in, &x, &co))
+					tab->color = 0xff000000u | co;
+			} else if (!strcmp(n, "mergeCell") && (a = xml_attr(&x, "ref"))) {
+				Rect q;
+				if (range_in(a, &q) && q.r1 >= q.r0 && q.c1 >= q.c0 && (q.r1 > q.r0 || q.c1 > q.c0)) {
+					if (!(tab->nmerge & (tab->nmerge - 1)))
+						tab->merge = realloc(tab->merge, (size_t)(tab->nmerge ? tab->nmerge * 2 : 1) * sizeof q);
+					tab->merge[tab->nmerge++] = q;
+				}
+			} else if (!strcmp(n, "conditionalFormatting"))
+				b->lost |= LOST_COND;
+			else if (!strcmp(n, "dataValidation"))
+				b->lost |= LOST_VALID;
+			else if (!strcmp(n, "legacyDrawing"))
+				b->lost |= LOST_NOTE;
+			else if (!strcmp(n, "drawing"))
+				b->lost |= LOST_PICTURE;
+			continue;
+		}
+		if (!strcmp(n, "f"))
+			in_f = 0;
+		else if (!strcmp(n, "v") || !strcmp(n, "t"))
+			in_v = 0;
+		else if (!strcmp(n, "rPh"))
+			rich = 0;
+		else if (!strcmp(n, "c") && r >= 0 && r < ROWS && c >= 0 && c < COLS) {
+			int gc = GC(slot, c);
+			if (v.n) {
+				if (type == 's') {
+					unsigned long i = strtoul(v.p, NULL, 10);
+					if (i < in->nstr)
+						book_put_val(b, gc, r, (Val){T_STR, in->str[i], 0});
+				} else if (type == 't')
+					book_put_val(b, gc, r, val_str(b, v.p, v.n));
+				else if (type == 'b')
+					book_put_val(b, gc, r, val_bool(*v.p == '1'));
+				else if (type == 'e') {
+					uint32_t e = 1;
+					while (e < E_COUNT && strcmp(error_text(e, 0), v.p))
+						e++;
+					book_put_val(b, gc, r, val_err(e == E_COUNT ? E_VALUE : e));
+				} else if (type == 'd') {   /* (2026-12-22T10:00:00) */
+					int y, m, d, hh = 0, mm = 0, ss = 0;
+					if (sscanf(v.p, "%d-%d-%dT%d:%d:%d", &y, &m, &d, &hh, &mm, &ss) >= 3)
+						book_put_val(b, gc, r, val_num(date_make(y, m, d) + (hh * 3600 + mm * 60 + ss) / 86400.0 - b->date1904));
+				} else
+					book_put_val(b, gc, r, val_num(strtod(v.p, NULL)));
+			} else if (type == 't' && !has_f)
+				book_put_val(b, gc, r, val_str(b, "", 0));
+			book_put_style(b, gc, r, st);
+			if (!has_f)
+				continue;
+			if (odd)
+				book_put_formula(b, gc, r, (uint32_t)formula_opaque(b, text_of(&ft), D_XLSX));
+			else if (ft.n) {
+				formula_in(b, &in->later, ft.p, gc, r, D_XLSX, array);
+				if (si >= 0 && si < 1 << 20) {
+					if (si >= nsh) {
+						int to = si * 2 + 16;
+						if (!(sh = realloc(sh, (size_t)to * sizeof *sh)))
+							abort();
+						for (; nsh < to; nsh++)
+							sh[nsh].f = -1;
+					}
+					sh[si].f = formula_compile(b, ft.p, r, gc, D_XLSX);   /* (as compiled it's how far each is: the same for all of them) */
+				}
+			} else if (si >= 0 && si < nsh && sh[si].f >= 0)
+				book_put_formula(b, gc, r, (uint32_t)sh[si].f);
+		}
+	}
+	if (k < 0 || f.bad)
+		in->bad = 1;
+	if (wide > 0)
+		tab->defw = (int)((256 * wide + 18) / 256 * 7);
+	xml_close(&x), zip_end(&f), free(ft.p), free(v.p), free(sh);
+}
+
+static int there(const Zip *z, const char *name)
+{
+	ZipIn f;
+	if (zip_entry(z, name, &f) != 0)
+		return 0;
+	zip_end(&f);
+	return 1;
+}
+
+int xlsx_load(Book *b, const char *path)
+{
+	In in = {.b = b};
+	struct { char id[64], to[256]; } *rel = NULL;
+	int nrel = 0, crel = 0, k, active = 0, name = -1;
+	ZipIn f;
+	Xml x;
+	Text def = {0};
+	if (zip_open(&in.z, path) != 0)
+		return -1;
+	if (zip_entry(&in.z, "xl/_rels/workbook.xml.rels", &f) == 0) {
+		xml_open(&x, zip_read, &f);
+		while ((k = xml_next(&x)) > 0)
+			if (k == XML_START && !strcmp(xml_local(x.name), "Relationship") && xml_attr(&x, "Id") && xml_attr(&x, "Target")) {
+				const char *t = xml_attr(&x, "Target");
+				PUSH(rel, nrel, crel);
+				snprintf(rel[nrel].id, sizeof rel->id, "%s", xml_attr(&x, "Id"));
+				snprintf(rel[nrel++].to, sizeof rel->to, "%s%s", *t == '/' ? "" : "xl/", *t == '/' ? t + 1 : t);
+			}
+		xml_close(&x), zip_end(&f);
+	}
+	if (zip_entry(&in.z, "xl/workbook.xml", &f) != 0) {
+		free(rel), zip_close(&in.z);
+		return -1;
+	}
+	char (*file)[256] = calloc(TABS_MAX, sizeof *file);
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		if (k == XML_TEXT) {
+			if (name >= 0)
+				text_add(&def, x.text, x.ntext);
+			continue;
+		}
+		const char *n = xml_local(x.name), *a;
+		if (k == XML_END) {
+			if (!strcmp(n, "definedName") && name >= 0) {
+				b->name[name].def = strdup(text_of(&def)), b->nname++;
+				name = -1;
+			}
+			continue;
+		}
+		if (!strcmp(n, "sheet") && (a = xml_attr(&x, "name"))) {
+			int s = book_add_tab(b, a, -1);
+			if (s < 0)
+				break;
+			if ((a = xml_attr(&x, "state")) && strcmp(a, "visible"))
+				b->tab[s]->hidden = 1;
+			for (int i = 0; i < x.nat; i++)
+				if (!strcmp(xml_local(x.at[i].k), "id") && strchr(x.at[i].k, ':'))
+					for (int j = 0; j < nrel; j++)
+						if (!strcmp(rel[j].id, x.at[i].v))
+							memcpy(file[s], rel[j].to, sizeof rel->to);
+		} else if (!strcmp(n, "workbookPr")) {
+			if ((a = xml_attr(&x, "date1904")) && (*a == '1' || *a == 't'))
+				b->date1904 = 1462;
+		} else if (!strcmp(n, "workbookView"))
+			active = (int)attr_num(&x, "activeTab", 0);
+		else if (!strcmp(n, "definedName") && (a = xml_attr(&x, "name"))) {
+			b->name = realloc(b->name, (size_t)(b->nname + 1) * sizeof *b->name);
+			name = b->nname, b->name[name].name = strdup(a), b->name[name].tab = (int)attr_num(&x, "localSheetId", -1), def.n = 0;
+		}
+	}
+	int bad = k < 0 || f.bad;
+	if (name >= 0)
+		free(b->name[name].name);
+	xml_close(&x), zip_end(&f), free(def.p), free(rel);
+	b->loading++;
+	theme(&in), styles(&in), shared_strings(&in);
+	for (int i = 0; i < b->nslot; i++)
+		if (*file[i])
+			sheet(&in, file[i], i);
+	formula_later(b, &in.later, D_XLSX);
+	b->loading--;
+	b->active = active >= 0 && active < b->ntab ? active : 0;
+	if (there(&in.z, "xl/charts/chart1.xml"))
+		b->lost |= LOST_CHART, b->lost &= there(&in.z, "xl/media/image1.png") || there(&in.z, "xl/media/image1.jpeg") ? ~0u : ~(unsigned)LOST_PICTURE;
+	if (there(&in.z, "xl/pivotTables/pivotTable1.xml"))
+		b->lost |= LOST_PIVOT;
+	if (there(&in.z, "xl/vbaProject.bin"))
+		b->lost |= LOST_MACRO;
+	zip_close(&in.z), free(file), free(in.str), free(in.xf);
+	return bad || in.bad ? -1 : 0;
+}
+
+/* ---------- writing ---------- */
+
+static const char decl[] = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
+#define NS "xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\""
+
+static void write_styles(const Book *b, ZipOut *z)
+{
+	static const char *const line[] = {"", "thin", "medium", "thick", "dashed", "dotted", "double"}, *const side[] = {"left", "right", "top", "bottom"};
+	static const int as[4] = {B_LEFT, B_RIGHT, B_TOP, B_BOTTOM};
+	zip_begin(z, "xl/styles.xml", 1);
+	zip_printf(z, "%s<styleSheet " NS "><numFmts count=\"%d\">", decl, b->nfmt);
+	for (int i = 0; i < b->nfmt; i++) {
+		zip_printf(z, "<numFmt numFmtId=\"%d\" formatCode=\"", 164 + i);
+		zip_text(z, *b->fmt[i] ? b->fmt[i] : "General", strlen(*b->fmt[i] ? b->fmt[i] : "General"));
+		zip_put(z, "\"/>");
+	}
+	zip_printf(z, "</numFmts><fonts count=\"%d\">", b->nstyle);
+	for (int i = 0; i < b->nstyle; i++) {
+		const Style *s = &b->style[i];
+		const char *f = *s->font ? s->font : b->font;
+		zip_printf(z, "<font>%s%s%s%s<sz val=\"%g\"/>", s->flags & S_BOLD ? "<b/>" : "", s->flags & S_ITALIC ? "<i/>" : "", s->flags & S_STRIKE ? "<strike/>" : "",
+		           s->flags & S_UNDER ? "<u/>" : "", (s->size ? s->size : b->size) / 2.0);
+		if (s->flags & S_COLOR)
+			zip_printf(z, "<color rgb=\"FF%06X\"/>", s->color);
+		zip_put(z, "<name val=\""), zip_text(z, f, strlen(f)), zip_put(z, "\"/></font>");
+	}
+	zip_printf(z, "</fonts><fills count=\"%d\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>", b->nstyle + 2);
+	for (int i = 0; i < b->nstyle; i++)
+		if (b->style[i].flags & S_FILL)
+			zip_printf(z, "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF%06X\"/><bgColor indexed=\"64\"/></patternFill></fill>", b->style[i].fill);
+		else
+			zip_put(z, "<fill><patternFill patternType=\"none\"/></fill>");
+	zip_printf(z, "</fills><borders count=\"%d\">", b->nstyle);
+	for (int i = 0; i < b->nstyle; i++) {
+		zip_put(z, "<border>");
+		for (int k = 0; k < 4; k++) {
+			int l = b->style[i].border[as[k]];
+			if (l)
+				zip_printf(z, "<%s style=\"%s\"><color rgb=\"FF%06X\"/></%s>", side[k], line[l], b->style[i].bcolor[as[k]], side[k]);
+			else
+				zip_printf(z, "<%s/>", side[k]);
+		}
+		zip_put(z, "<diagonal/></border>");
+	}
+	zip_printf(z, "</borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"%d\">", b->nstyle);
+	for (int i = 0; i < b->nstyle; i++) {
+		static const char *const h[] = {"", "left", "center", "right", "justify"}, *const v[] = {"bottom", "center", "top"};
+		const Style *s = &b->style[i];
+		const char *f = b->fmt[s->fmt];
+		int id = !*f ? 0 : !strcmp(f, loc_date()) ? 14 : 164 + s->fmt, edges = s->border[0] | s->border[1] | s->border[2] | s->border[3];
+		for (int k = 1; k < 50 && id > 163; k++)
+			if (builtin[k] && k != 5 && k != 6 && k != 7 && k != 8 && !strcmp(builtin[k], f))
+				id = k;
+		zip_printf(z, "<xf numFmtId=\"%d\" fontId=\"%d\" fillId=\"%d\" borderId=\"%d\" xfId=\"0\"%s%s%s%s", id, i, s->flags & S_FILL ? i + 2 : 0, i, id ? " applyNumberFormat=\"1\"" : "",
+		           i ? " applyFont=\"1\"" : "", s->flags & S_FILL ? " applyFill=\"1\"" : "", edges ? " applyBorder=\"1\"" : "");
+		if (s->h || s->v || s->flags & S_WRAP) {
+			zip_put(z, " applyAlignment=\"1\"><alignment");
+			if (s->h)
+				zip_printf(z, " horizontal=\"%s\"", h[s->h]);
+			if (s->v)
+				zip_printf(z, " vertical=\"%s\"", v[s->v]);
+			zip_put(z, s->flags & S_WRAP ? " wrapText=\"1\"/></xf>" : "/></xf>");
+		} else
+			zip_put(z, "/>");
+	}
+	zip_put(z, "</cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>");
+}
+
+static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *count, uint32_t *order, uint32_t *uses)
+{
+	const Tab *t = b->tab[slot];
+	char n[40], m[40];
+	zip_printf(z, "%s<worksheet " NS ">", decl);
+	if (t->color)
+		zip_printf(z, "<sheetPr><tabColor rgb=\"FF%06X\"/></sheetPr>", t->color & 0xffffff);
+	zip_printf(z, "<sheetViews><sheetView%s workbookViewId=\"0\"%s>", t->nogrid ? " showGridLines=\"0\"" : "", slot == b->active ? " tabSelected=\"1\"" : "");
+	if (t->frow || t->fcol) {
+		cell_name(n, sizeof n, t->frow, t->fcol);
+		zip_put(z, "<pane");
+		if (t->fcol)
+			zip_printf(z, " xSplit=\"%d\"", t->fcol);
+		if (t->frow)
+			zip_printf(z, " ySplit=\"%d\"", t->frow);
+		const char *p = !t->frow ? "topRight" : !t->fcol ? "bottomLeft" : "bottomRight";
+		zip_printf(z, " topLeftCell=\"%s\" activePane=\"%s\" state=\"frozen\"/><selection pane=\"%s\"", n, p, p);
+	} else
+		zip_put(z, "<selection");
+	cell_name(n, sizeof n, t->r, t->c);
+	zip_printf(z, " activeCell=\"%s\" sqref=\"%s\"/></sheetView></sheetViews><sheetFormatPr", n, n);
+	if (t->defw)
+		zip_printf(z, " defaultColWidth=\"%.6g\"", t->defw / 7.0);
+	zip_printf(z, " defaultRowHeight=\"%g\"/>", (t->defh ? t->defh : 20) * 0.75);
+	int cols = t->ncw > t->ncst ? t->ncw : t->ncst, open = 0;
+	for (int c = 0; c < cols;) {
+		int w = c < t->ncw ? t->cw[c] : 0, s = c < t->ncst ? t->cst[c] : 0, e = c + 1;
+		while (e < cols && (e < t->ncw ? t->cw[e] : 0) == w && (e < t->ncst ? t->cst[e] : 0) == s)
+			e++;
+		if (w || s) {
+			if (!open++)
+				zip_put(z, "<cols>");
+			zip_printf(z, "<col min=\"%d\" max=\"%d\" width=\"%.8g\"%s", c + 1, e, (w ? w : t->defw ? t->defw : 64) / 7.0, w ? " customWidth=\"1\"" : "");
+			if (s)
+				zip_printf(z, " style=\"%d\"", s);
+			zip_put(z, "/>");
+		}
+		c = e;
+	}
+	zip_put(z, open ? "</cols><sheetData>" : "<sheetData>");
+	int last = t->maxrow > t->nrh - 1 ? t->maxrow : t->nrh - 1;
+	for (int r = 0; r <= last; r++) {
+		int h = r < t->nrh ? t->rh[r] : 0, begun = 0;
+		if (!(r & 255) && !rows_used(t, r >> 8) && r >= t->nrh) {
+			r += 255;
+			continue;
+		}
+		if (h) {
+			zip_printf(z, "<row r=\"%d\" ht=\"%g\" customHeight=\"1\">", r + 1, h * 0.75);
+			begun = 1;
+		}
+		for (int c = 0; c < t->ncol; c++) {
+			const Block *k = block_at(b, r, GC(slot, c));
+			int i = r & 255;
+			if (!k || (!k->t[i] && !(k->f && k->f[i]) && !(k->st && k->st[i])))
+				continue;
+			if (!begun++)
+				zip_printf(z, "<row r=\"%d\">", r + 1);
+			cell_name(n, sizeof n, r, c);
+			Cell q = book_get(b, GC(slot, c), r);
+			zip_printf(z, "<c r=\"%s\"", n);
+			if (q.st)
+				zip_printf(z, " s=\"%d\"", q.st);
+			if (!q.v.t && !q.f) {
+				zip_put(z, "/>");
+				continue;
+			}
+			zip_put(z, q.v.t == T_STR ? q.f ? " t=\"str\">" : " t=\"s\">" : q.v.t == T_BOOL ? " t=\"b\">" : q.v.t == T_ERR ? " t=\"e\">" : ">");
+			if (q.f && !(b->f[q.f - 1].opaque && !b->f[q.f - 1].n && *b->f[q.f - 1].text != 'x')) {
+				char *f = formula_text(b, q.f - 1, r, GC(slot, c), D_XLSX);
+				if (b->f[q.f - 1].array)
+					zip_printf(z, "<f t=\"array\" ref=\"%s\">", n);
+				else
+					zip_put(z, "<f>");
+				zip_text(z, f, strlen(f)), zip_put(z, "</f>");
+				free(f);
+			}
+			if (q.v.t == T_NUM)
+				zip_printf(z, "<v>%s</v>", num_text(q.v.d, m, sizeof m));
+			else if (q.v.t == T_BOOL)
+				zip_printf(z, "<v>%u</v>", q.v.s);
+			else if (q.v.t == T_ERR)
+				zip_printf(z, "<v>%s</v>", error_text(q.v.s == E_CIRC ? E_NUM : q.v.s, 0));
+			else if (q.v.t == T_STR && q.f)
+				zip_put(z, "<v>"), zip_text(z, b->str[q.v.s], b->slen[q.v.s]), zip_put(z, "</v>");
+			else if (q.v.t == T_STR) {
+				if (!num[q.v.s])
+					order[*count] = q.v.s, num[q.v.s] = ++*count;
+				++*uses;
+				zip_printf(z, "<v>%u</v>", num[q.v.s] - 1);
+			}
+			zip_put(z, "</c>");
+		}
+		if (begun)
+			zip_put(z, "</row>");
+	}
+	zip_put(z, "</sheetData>");
+	if (t->nmerge) {
+		zip_printf(z, "<mergeCells count=\"%d\">", t->nmerge);
+		for (int i = 0; i < t->nmerge; i++) {
+			cell_name(n, sizeof n, t->merge[i].r0, t->merge[i].c0), cell_name(m, sizeof m, t->merge[i].r1, t->merge[i].c1);
+			zip_printf(z, "<mergeCell ref=\"%s:%s\"/>", n, m);
+		}
+		zip_put(z, "</mergeCells>");
+	}
+	zip_put(z, "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/></worksheet>");
+}
+
+int xlsx_save(Book *b, const char *path)
+{
+	ZipOut *z = zip_make(path);
+	if (!z)
+		return -1;
+	zip_begin(z, "[Content_Types].xml", 1);
+	zip_printf(z, "%s<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+	              "<Default Extension=\"xml\" ContentType=\"application/xml\"/>", decl);
+#define TYPE "application/vnd.openxmlformats-officedocument.spreadsheetml."
+	zip_put(z, "<Override PartName=\"/xl/workbook.xml\" ContentType=\"" TYPE "sheet.main+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"" TYPE "styles+xml\"/>"
+	           "<Override PartName=\"/xl/sharedStrings.xml\" ContentType=\"" TYPE "sharedStrings+xml\"/>");
+	for (int i = 0; i < b->ntab; i++)
+		zip_printf(z, "<Override PartName=\"/xl/worksheets/sheet%d.xml\" ContentType=\"" TYPE "worksheet+xml\"/>", i + 1);
+	zip_put(z, "</Types>");
+#define REL "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+#define PREL "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+	zip_begin(z, "_rels/.rels", 1);
+	zip_printf(z, "%s" PREL "<Relationship Id=\"rId1\" Type=\"" REL "/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>", decl);
+	zip_begin(z, "xl/_rels/workbook.xml.rels", 1);
+	zip_printf(z, "%s" PREL, decl);
+	for (int i = 0; i < b->ntab; i++)
+		zip_printf(z, "<Relationship Id=\"rId%d\" Type=\"" REL "/worksheet\" Target=\"worksheets/sheet%d.xml\"/>", i + 1, i + 1);
+	zip_printf(z, "<Relationship Id=\"rId%d\" Type=\"" REL "/styles\" Target=\"styles.xml\"/><Relationship Id=\"rId%d\" Type=\"" REL "/sharedStrings\" Target=\"sharedStrings.xml\"/></Relationships>",
+	           b->ntab + 1, b->ntab + 2);
+	zip_begin(z, "xl/workbook.xml", 1);
+	int active = 0, names = 0;
+	for (int i = 0; i < b->ntab; i++)
+		active = b->order[i] == b->active ? i : active;
+	zip_printf(z, "%s<workbook " NS " xmlns:r=\"" REL "\"><workbookPr%s/><bookViews><workbookView activeTab=\"%d\"/></bookViews><sheets>", decl, b->date1904 != 0 ? " date1904=\"1\"" : "", active);
+	for (int i = 0; i < b->ntab; i++) {
+		const Tab *t = b->tab[b->order[i]];
+		zip_put(z, "<sheet name=\""), zip_text(z, t->name, strlen(t->name));
+		zip_printf(z, "\" sheetId=\"%d\"%s r:id=\"rId%d\"/>", i + 1, t->hidden ? " state=\"hidden\"" : "", i + 1);
+	}
+	zip_put(z, "</sheets>");
+	for (int i = 0; i < b->nname; i++) {
+		if (!names++)
+			zip_put(z, "<definedNames>");
+		zip_put(z, "<definedName name=\""), zip_text(z, b->name[i].name, strlen(b->name[i].name));
+		int at = -1;
+		for (int k = 0; k < b->ntab; k++)
+			at = b->order[k] == b->name[i].tab ? k : at;
+		if (at >= 0)
+			zip_printf(z, "\" localSheetId=\"%d", at);
+		zip_put(z, "\">"), zip_text(z, b->name[i].def, strlen(b->name[i].def)), zip_put(z, "</definedName>");
+	}
+	zip_put(z, names ? "</definedNames><calcPr calcId=\"191029\"/></workbook>" : "<calcPr calcId=\"191029\"/></workbook>");
+	write_styles(b, z);
+	uint32_t *num = calloc(b->ns + 1, 4), *order = calloc(b->ns + 1, 4), count = 0, uses = 0;
+	for (int i = 0; num && order && i < b->ntab; i++) {
+		char n[64];
+		snprintf(n, sizeof n, "xl/worksheets/sheet%d.xml", i + 1);
+		zip_begin(z, n, 1);
+		write_sheet(b, z, b->order[i], num, &count, order, &uses);
+	}
+	zip_begin(z, "xl/sharedStrings.xml", 1);
+	zip_printf(z, "%s<sst " NS " count=\"%u\" uniqueCount=\"%u\">", decl, uses, count);
+	for (uint32_t i = 0; i < count; i++) {
+		const char *s = b->str[order[i]];
+		size_t l = b->slen[order[i]];
+		int sp = l && (isspace((unsigned char)*s) || isspace((unsigned char)s[l - 1]) || memchr(s, '\n', l));
+		zip_put(z, sp ? "<si><t xml:space=\"preserve\">" : "<si><t>"), zip_text(z, s, l), zip_put(z, "</t></si>");
+	}
+	zip_put(z, "</sst>");
+	int bad = !num || !order;
+	free(num), free(order);
+	return zip_make_end(z) != 0 || bad ? -1 : 0;
+}

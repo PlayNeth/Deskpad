@@ -1,0 +1,1246 @@
+/* .ods: its cells, looks and number formats, which it keeps as a tree of pieces instead of a code: made one from the
+ * other, both ways. */
+#include "files.h"
+
+#include <ctype.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+#define PUSH(v, n, c) do { if ((n) == (c) && !((v) = realloc((v), (size_t)((c) = (c) ? (c) * 2 : 32) * sizeof *(v)))) abort(); } while (0)
+
+/* ---------- reading ---------- */
+
+enum { FAM_CELL, FAM_COL, FAM_ROW, FAM_TABLE, FAM_NUM };
+/* words among a number's figures (000.000-00): how many figures from the end, and what */
+typedef struct { int at; char t[16]; } Among;
+
+typedef struct { char *name; int fam; Style s; uint16_t st; int made, size, hidden; uint32_t color; char *code; } Named;
+typedef struct {
+	Book *b;
+	Named *v;
+	int n, cap;
+	uint32_t *slot, nslot;
+	Later later;
+	int bad;
+} In;
+
+static uint32_t key(const char *name, int fam)
+{
+	uint32_t h = 2166136261u + (uint32_t)fam;
+	while (*name)
+		h = (h ^ (unsigned char)*name++) * 16777619u;
+	return h;
+}
+
+static Named *named(In *in, const char *name, int fam)
+{
+	if (!name || !in->nslot)
+		return NULL;
+	for (uint32_t i = key(name, fam) & (in->nslot - 1); in->slot[i]; i = (i + 1) & (in->nslot - 1)) {
+		Named *k = &in->v[in->slot[i] - 1];
+		if (k->fam == fam && !strcmp(k->name, name))
+			return k;
+	}
+	return NULL;
+}
+
+static Named *add_named(In *in, const char *name, int fam)
+{
+	if ((uint32_t)in->n * 2 >= in->nslot) {
+		in->nslot = in->nslot ? in->nslot * 2 : 256;
+		free(in->slot);
+		if (!(in->slot = calloc(in->nslot, 4)))
+			abort();
+		for (int k = 0; k < in->n; k++) {
+			uint32_t i = key(in->v[k].name, in->v[k].fam) & (in->nslot - 1);
+			while (in->slot[i])
+				i = (i + 1) & (in->nslot - 1);
+			in->slot[i] = (uint32_t)k + 1;
+		}
+	}
+	PUSH(in->v, in->n, in->cap);
+	in->v[in->n] = (Named){.name = strdup(name), .fam = fam};
+	uint32_t i = key(name, fam) & (in->nslot - 1);
+	while (in->slot[i])
+		i = (i + 1) & (in->nslot - 1);
+	in->slot[i] = (uint32_t)++in->n;
+	return &in->v[in->n - 1];
+}
+
+static double length(const char *s)   /* ("2.5cm", in pixels) */
+{
+	char *e;
+	double d = s ? strtod(s, &e) : 0;
+	return !s ? 0 : d * (!strncmp(e, "cm", 2) ? 96 / 2.54 : !strncmp(e, "mm", 2) ? 96 / 25.4 : !strncmp(e, "in", 2) ? 96 : !strncmp(e, "pt", 2) ? 4 / 3.0 : !strncmp(e, "pc", 2) ? 16 : 1);
+}
+
+static int hex(const char *s, uint32_t *c)
+{
+	if (!s || *s != '#' || strlen(s) != 7)
+		return 0;
+	*c = (uint32_t)strtoul(s + 1, NULL, 16);
+	return 1;
+}
+
+static void edge(Style *s, int i, const char *a)   /* ("0.74pt solid #000000") */
+{
+	const char *h = strchr(a, '#');
+	double w = length(a);
+	uint32_t c = 0;
+	(void)hex(h, &c);
+	s->border[i] = !strncmp(a, "none", 4) || w <= 0 ? L_NONE : strstr(a, "double") ? L_DOUBLE : strstr(a, "dash") ? L_DASHED : strstr(a, "dotted") ? L_DOTTED : w > 2.9 ? L_THICK : w > 1.6 ? L_MEDIUM : L_THIN;
+	s->bcolor[i] = c;
+}
+
+static void quoted(Text *t, const char *s, size_t n)   /* (a format's own words, set apart from its letters) */
+{
+	size_t plain = strspn(s, " -/:()+$");
+	if (plain >= n) {
+		text_add(t, s, n);
+		return;
+	}
+	text_add(t, "\"", 1);
+	for (size_t i = 0; i < n; i++)
+		if (s[i] != '"')
+			text_add(t, s + i, 1);
+	text_add(t, "\"", 1);
+}
+
+static void among(Text *t, size_t from, int whole, const Among *a, int n)
+{
+	int left = whole;
+	Text o = {0};
+	size_t i = from;
+	for (; i < t->n && left > 0; i++) {
+		text_add(&o, t->p + i, 1);
+		if (!strchr("0#?", t->p[i]))
+			continue;
+		left--;
+		for (int k = 0; k < n; k++)
+			if (a[k].at == left && left)
+				quoted(&o, a[k].t, strlen(a[k].t));
+	}
+	text_add(&o, t->p + i, t->n - i);
+	t->n = from;
+	text_add(t, text_of(&o), o.n);
+	free(o.p);
+}
+
+static int digits(Text *t, const Xml *x)
+{
+	int whole = (int)attr_num(x, "number:min-integer-digits", 1), dec = (int)attr_num(x, "number:decimal-places", -1), min = (int)attr_num(x, "number:min-decimal-places", dec), group = 0;
+	double f = attr_num(x, "number:display-factor", 1);
+	const char *a = xml_attr(x, "number:grouping");
+	group = a && *a == 't';
+	whole = whole < 0 ? 0 : whole > 30 ? 30 : whole, dec = dec > 30 ? 30 : dec, min = min > dec ? dec : min;
+	if ((a = xml_attr(x, "number:decimal-replacement")))
+		min = 0;
+	if (dec < 0 && whole == 1 && !group) {
+		text_printf(t, "General");
+		return 0;
+	}
+	int places = group && whole < 4 ? 4 : whole ? whole : 1;
+	for (int i = places; i > 0; i--) {
+		text_add(t, i <= whole ? "0" : "#", 1);
+		if (group && i > 1 && (i - 1) % 3 == 0)
+			text_add(t, ",", 1);
+	}
+	for (int i = 0; i < dec; i++)
+		text_printf(t, "%s%s", i ? "" : ".", i < min ? "0" : "#");
+	for (; f >= 1000; f /= 1000)
+		text_add(t, ",", 1);
+	return places;
+}
+
+/* a number style's pieces, until its end: as a code */
+static void number_style(In *in, Xml *x)
+{
+	char kind[32], end[64];
+	const char *nm = xml_attr(x, "style:name");
+	Text t = {0}, w = {0};
+	struct { char cond[40], to[64]; } map[4];
+	Among in_it[8];
+	int nmap = 0, k, in_text = 0, elapsed, places = 0, nin = 0;
+	size_t figures = 0;
+	snprintf(end, sizeof end, "%s", x->name), snprintf(kind, sizeof kind, "%s", xml_local(x->name));
+	char name[128];
+	snprintf(name, sizeof name, "%s", nm ? nm : "");
+	const char *a = xml_attr(x, "number:truncate-on-overflow");
+	elapsed = a && *a == 'f';
+	while ((k = xml_next(x)) > 0) {
+		if (k == XML_TEXT) {
+			if (in_text)
+				text_add(&w, x->text, x->ntext);
+			continue;
+		}
+		if (k == XML_END) {
+			if (!strcmp(x->name, end))
+				break;
+			if (in_text == 3 && nin < 8)
+				snprintf(in_it[nin++].t, sizeof in_it->t, "%s", text_of(&w)), in_text = 0;
+			else if (!strcmp(xml_local(x->name), "number") && nin)
+				among(&t, figures, places, in_it, nin), nin = 0;
+			if (in_text && (!strcmp(xml_local(x->name), "text") || !strcmp(xml_local(x->name), "currency-symbol"))) {
+				if (in_text == 2)
+					text_printf(&t, "[$%s]", text_of(&w));
+				else if (w.n)
+					strcmp(text_of(&w), "%") ? quoted(&t, w.p, w.n) : text_add(&t, "%", 1);
+				in_text = 0;
+			}
+			continue;
+		}
+		const char *n = xml_local(x->name);
+		int lng = (a = xml_attr(x, "number:style")) && !strcmp(a, "long");
+		if (!strcmp(n, "text") || !strcmp(n, "currency-symbol"))
+			in_text = *n == 't' ? 1 : 2, w.n = 0;
+		else if (!strcmp(n, "embedded-text") && nin < 8)
+			in_text = 3, w.n = 0, in_it[nin].at = (int)attr_num(x, "number:position", 0);
+		else if (!strcmp(n, "number"))
+			figures = t.n, places = digits(&t, x), nin = 0;
+		else if (!strcmp(n, "scientific-number")) {
+			int dec = (int)attr_num(x, "number:decimal-places", 2), ex = (int)attr_num(x, "number:min-exponent-digits", 2);
+			text_printf(&t, "0");
+			for (int i = 0; i < dec && i < 30; i++)
+				text_printf(&t, i ? "0" : ".0");
+			text_printf(&t, "E+");
+			for (int i = 0; i < ex && i < 9; i++)
+				text_add(&t, "0", 1);
+		} else if (!strcmp(n, "fraction")) {
+			int d = (int)attr_num(x, "number:min-denominator-digits", 1), fixed = (int)attr_num(x, "number:denominator-value", 0);
+			text_printf(&t, "# ?/");
+			if (fixed)
+				text_printf(&t, "%d", fixed);
+			for (int i = 0; i < d && !fixed && i < 3; i++)
+				text_add(&t, "?", 1);
+		} else if (!strcmp(n, "day")) text_printf(&t, lng ? "dd" : "d");
+		else if (!strcmp(n, "month")) {
+			int word = (a = xml_attr(x, "number:textual")) && *a == 't';
+			text_printf(&t, word ? lng ? "mmmm" : "mmm" : lng ? "mm" : "m");
+		} else if (!strcmp(n, "year")) text_printf(&t, lng ? "yyyy" : "yy");
+		else if (!strcmp(n, "day-of-week")) text_printf(&t, lng ? "dddd" : "ddd");
+		else if (!strcmp(n, "hours")) text_printf(&t, elapsed ? "[h]" : lng ? "hh" : "h"), elapsed = 0;
+		else if (!strcmp(n, "minutes")) text_printf(&t, elapsed ? "[mm]" : lng ? "mm" : "m"), elapsed = 0;
+		else if (!strcmp(n, "seconds")) {
+			int dec = (int)attr_num(x, "number:decimal-places", 0);
+			text_printf(&t, elapsed ? "[ss]" : lng ? "ss" : "s"), elapsed = 0;
+			for (int i = 0; i < dec && i < 3; i++)
+				text_printf(&t, i ? "0" : ".0");
+		} else if (!strcmp(n, "am-pm")) text_printf(&t, "AM/PM");
+		else if (!strcmp(n, "text-content")) text_printf(&t, "@");
+		else if (!strcmp(n, "boolean")) text_printf(&t, "General");
+		else if (!strcmp(n, "text-properties")) {
+			uint32_t c;
+			static const struct { uint32_t c; const char *n; } known[] = {{0xff0000, "[Red]"}, {0x0000ff, "[Blue]"}, {0x00ff00, "[Green]"}, {0x000000, "[Black]"}, {0xffff00, "[Yellow]"}, {0xff00ff, "[Magenta]"}, {0x00ffff, "[Cyan]"}, {0xffffff, "[White]"}};
+			for (size_t i = 0; hex(xml_attr(x, "fo:color"), &c) && i < sizeof known / sizeof *known; i++)
+				if (known[i].c == c)
+					text_printf(&t, "%s", known[i].n);
+		} else if (!strcmp(n, "map") && nmap < 4 && (a = xml_attr(x, "style:condition")) && xml_attr(x, "style:apply-style-name")) {
+			snprintf(map[nmap].cond, sizeof map->cond, "%s", strncmp(a, "value()", 7) ? a : a + 7);
+			snprintf(map[nmap++].to, sizeof map->to, "%s", xml_attr(x, "style:apply-style-name"));
+		}
+	}
+	Text o = {0};
+	int usual = (nmap == 1 && !strcmp(map[0].cond, ">=0")) || (nmap >= 2 && !strcmp(map[0].cond, ">0") && !strcmp(map[1].cond, "<0"));
+	for (int i = 0; i < nmap; i++) {
+		const Named *m = named(in, map[i].to, FAM_NUM);
+		if (!usual)
+			text_printf(&o, "[%s]", map[i].cond);
+		text_printf(&o, "%s;", m && m->code ? *m->code ? m->code : "General" : "General");
+	}
+	text_add(&o, text_of(&t), t.n);
+	if (*name) {
+		Named *me = add_named(in, name, FAM_NUM);
+		me->code = strdup(!strcmp(text_of(&o), "General") ? "" : text_of(&o));
+	}
+	free(t.p), free(w.p), free(o.p);
+}
+
+static void styles(In *in, const char *path, Zip *z)
+{
+	ZipIn f;
+	Xml x;
+	int k, cur = -1;
+	if (zip_entry(z, path, &f) != 0)
+		return;
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		if (k == XML_TEXT)
+			continue;
+		const char *n = x.name, *a;
+		if (k == XML_END) {
+			if (!strcmp(n, "style:style") || !strcmp(n, "style:default-style"))
+				cur = -1;
+			continue;
+		}
+		if (!strcmp(n, "office:body"))
+			break;
+		if (!strncmp(n, "number:", 7) && strstr(n, "-style")) {
+			number_style(in, &x);
+			continue;
+		}
+		if (!strcmp(n, "style:style") || !strcmp(n, "style:default-style")) {
+			const char *fam = xml_attr(&x, "style:family");
+			int ff = !fam ? -1 : !strcmp(fam, "table-cell") ? FAM_CELL : !strcmp(fam, "table-column") ? FAM_COL : !strcmp(fam, "table-row") ? FAM_ROW : !strcmp(fam, "table") ? FAM_TABLE : -1;
+			a = xml_attr(&x, "style:name");
+			if (ff < 0)
+				continue;
+			const char *up = xml_attr(&x, "style:parent-style-name");
+			Named *p = ff != FAM_CELL ? NULL : named(in, up ? up : "\1default", FAM_CELL);
+			Style from = p ? p->s : (Style){0};
+			Named *me = add_named(in, a ? a : "\1default", ff);
+			cur = in->n - 1;
+			me->s = from;
+			const Named *d = named(in, xml_attr(&x, "style:data-style-name"), FAM_NUM);
+			if (d)
+				me->s.fmt = book_fmt(in->b, d->code);
+			continue;
+		}
+		if (cur < 0)
+			continue;
+		Named *me = &in->v[cur];
+		Style *s = &me->s;
+		uint32_t c;
+		if (!strcmp(n, "style:text-properties")) {
+			if ((a = xml_attr(&x, "style:font-name")) || (a = xml_attr(&x, "fo:font-family"))) {
+				size_t l = strlen(a);
+				if (*a == '\'' && l > 2)
+					a++, l -= 2;
+				snprintf(s->font, sizeof s->font, "%.*s", (int)(l > 47 ? 47 : l), a);
+			}
+			if ((a = xml_attr(&x, "fo:font-size")) && strstr(a, "pt"))
+				s->size = (uint16_t)(fmin(fmax(strtod(a, NULL), 1), 400) * 2 + 0.5);
+			if ((a = xml_attr(&x, "fo:font-weight")))
+				s->flags = (uint16_t)((s->flags & ~S_BOLD) | (!strcmp(a, "bold") || atoi(a) >= 600 ? S_BOLD : 0));
+			if ((a = xml_attr(&x, "fo:font-style")))
+				s->flags = (uint16_t)((s->flags & ~S_ITALIC) | (strcmp(a, "normal") ? S_ITALIC : 0));
+			if ((a = xml_attr(&x, "style:text-underline-style")))
+				s->flags = (uint16_t)((s->flags & ~S_UNDER) | (strcmp(a, "none") ? S_UNDER : 0));
+			if ((a = xml_attr(&x, "style:text-line-through-style")))
+				s->flags = (uint16_t)((s->flags & ~S_STRIKE) | (strcmp(a, "none") ? S_STRIKE : 0));
+			if (hex(xml_attr(&x, "fo:color"), &c))
+				s->flags = (uint16_t)((s->flags & ~S_COLOR) | (c ? S_COLOR : 0)), s->color = c;
+		} else if (!strcmp(n, "style:table-cell-properties")) {
+			if ((a = xml_attr(&x, "fo:background-color"))) {
+				s->flags &= (uint16_t)~S_FILL;
+				if (hex(a, &c))
+					s->flags |= S_FILL, s->fill = c;
+			}
+			if ((a = xml_attr(&x, "fo:border")))
+				for (int i = 0; i < 4; i++)
+					edge(s, i, a);
+			if ((a = xml_attr(&x, "fo:border-left"))) edge(s, B_LEFT, a);
+			if ((a = xml_attr(&x, "fo:border-right"))) edge(s, B_RIGHT, a);
+			if ((a = xml_attr(&x, "fo:border-top"))) edge(s, B_TOP, a);
+			if ((a = xml_attr(&x, "fo:border-bottom"))) edge(s, B_BOTTOM, a);
+			if ((a = xml_attr(&x, "style:vertical-align")))
+				s->v = !strcmp(a, "top") ? V_TOP : !strcmp(a, "middle") ? V_MIDDLE : V_BOTTOM;
+			if ((a = xml_attr(&x, "fo:wrap-option")))
+				s->flags = (uint16_t)((s->flags & ~S_WRAP) | (!strcmp(a, "wrap") ? S_WRAP : 0));
+			if ((a = xml_attr(&x, "style:text-align-source")) && !strcmp(a, "value-type"))
+				s->h = H_AUTO;
+		} else if (!strcmp(n, "style:paragraph-properties") && (a = xml_attr(&x, "fo:text-align")))
+			s->h = !strcmp(a, "center") ? H_CENTER : !strcmp(a, "end") || !strcmp(a, "right") ? H_RIGHT : !strcmp(a, "justify") ? H_JUSTIFY : H_LEFT;
+		else if (!strcmp(n, "style:table-column-properties"))
+			me->size = (int)(length(xml_attr(&x, "style:column-width")) + 0.5);
+		else if (!strcmp(n, "style:table-row-properties")) {
+			if (!(a = xml_attr(&x, "style:use-optimal-row-height")) || *a != 't')
+				me->size = (int)(length(xml_attr(&x, "style:row-height")) + 0.5);
+		} else if (!strcmp(n, "style:table-properties")) {
+			me->hidden = (a = xml_attr(&x, "table:display")) && *a == 'f';
+			if (hex(xml_attr(&x, "tableooo:tab-color"), &c) || hex(xml_attr(&x, "table:tab-color"), &c))
+				me->color = 0xff000000u | c;
+		}
+	}
+	if (k < 0 || f.bad)
+		in->bad = 1;
+	xml_close(&x), zip_end(&f);
+}
+
+static uint16_t look_of(In *in, const char *name)
+{
+	Named *k = named(in, name, FAM_CELL);
+	if (!k)
+		return 0;
+	if (!k->made) {
+		Style s = k->s;
+		if (!strcmp(s.font, in->b->font))
+			*s.font = 0;
+		if (s.size == in->b->size)
+			s.size = 0;
+		k->st = book_style(in->b, &s), k->made = 1;
+	}
+	return k->st;
+}
+
+typedef struct { Val v; char *f; uint16_t st; int col, n; } Held;
+
+static double date_of(const char *a)
+{
+	int y, m, d, hh = 0, mm = 0, k = 0;
+	double ss = 0;
+	if (sscanf(a, "%d-%d-%d%n", &y, &m, &d, &k) < 3 || m < 1 || m > 12)
+		return 0;
+	if (a[k] == 'T' && sscanf(a + k + 1, "%d:%d:%lf", &hh, &mm, &ss) < 2)
+		hh = mm = 0;
+	return date_make(y, m, d) + (hh * 3600 + mm * 60 + ss) / 86400;
+}
+
+static double time_of(const char *a)   /* (PT12H30M00S) */
+{
+	double t = 0;
+	int neg = *a == '-', secs = 0;
+	for (a = strchr(a, 'P'); a && *a;) {
+		if (*a == 'T' || *a == 'P') {
+			secs |= *a++ == 'T';
+			continue;
+		}
+		char *e;
+		double v = strtod(a, &e);
+		if (e == a)
+			break;
+		t += *e == 'D' ? v * 86400 : *e == 'H' ? v * 3600 : *e == 'M' && secs ? v * 60 : *e == 'S' ? v : 0;
+		a = *e ? e + 1 : e;
+	}
+	return (neg ? -t : t) / 86400;
+}
+
+static void let_go(Held *h, int *n)
+{
+	while (*n)
+		free(h[--*n].f);
+}
+
+static void sizes(uint16_t **p, int *n, int from, int many, int v, int max)
+{
+	int to = from + many > max ? max : from + many;
+	if (!v || from >= to || from < 0)
+		return;
+	if (to > *n) {
+		if (!(*p = realloc(*p, (size_t)to * 2)))
+			abort();
+		memset(*p + *n, 0, (size_t)(to - *n) * 2), *n = to;
+	}
+	for (int i = from; i < to; i++)
+		(*p)[i] = (uint16_t)v;
+}
+
+static void place(In *in, int slot, int r, const Held *h, int k)
+{
+	Book *b = in->b;
+	for (int i = 0; i < k; i++)
+		for (int c = h[i].col; c < h[i].col + h[i].n; c++) {
+			int gc = GC(slot, c);
+			if (h[i].v.t)
+				book_put_val(b, gc, r, h[i].v);
+			if (h[i].st)
+				book_put_style(b, gc, r, h[i].st);
+			if (h[i].f)
+				formula_in(b, &in->later, h[i].f, gc, r, D_ODF, 0);
+		}
+}
+
+static void name_in(Book *b, const char *name, const char *place, const char *def, int slot)
+{
+	int64_t f = -1;
+	char t[600];
+	if (!name)
+		return;
+	if (place) {
+		snprintf(t, sizeof t, "[%.590s]", place);
+		f = formula_compile(b, t, 0, GC(slot < 0 ? 0 : slot, 0), D_ODF);
+	} else if (def)
+		f = formula_compile(b, strncmp(def, "of:=", 4) ? *def == '=' ? def + 1 : def : def + 4, 0, GC(slot < 0 ? 0 : slot, 0), D_ODF);
+	if (f < 0)
+		return;
+	b->name = realloc(b->name, (size_t)(b->nname + 1) * sizeof *b->name);
+	b->name[b->nname].name = strdup(name), b->name[b->nname].tab = slot;
+	b->name[b->nname++].def = formula_text(b, (uint32_t)f, 0, GC(slot < 0 ? 0 : slot, 0), D_XLSX);
+}
+
+static void content(In *in, Zip *z)
+{
+	Book *b = in->b;
+	ZipIn f;
+	Xml x;
+	Held *held = NULL;
+	Text t = {0};
+	int k, slot = -1, r = 0, c = 0, nheld = 0, cheld = 0, rows = 1, cols = 1, paras = 0, in_p = 0, skip = 0, height = 0, array = 0, col = 0, spans[2] = {1, 1}, in_cell = 0;
+	char *formula = NULL;
+	uint16_t row_st = 0;
+	Val v = {0};
+	int texty = 0;
+	Tab *tab = NULL;
+	if (zip_entry(z, "content.xml", &f) != 0) {
+		in->bad = 1;
+		return;
+	}
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		const char *n = x.name, *a;
+		if (k == XML_TEXT) {
+			if (in_p && !skip && texty)
+				text_add(&t, x.text, x.ntext);
+			continue;
+		}
+		if (skip) {   /* (a note, a drawing: not the cell's text) */
+			if (!strcmp(n, "office:annotation") || !strcmp(n, "draw:frame") || !strcmp(n, "table:shapes"))
+				skip += k == XML_START ? 1 : -1;
+			else if (k == XML_START && (!strcmp(n, "draw:object")))
+				b->lost |= LOST_CHART;
+			else if (k == XML_START && !strcmp(n, "draw:image") && !(b->lost & LOST_CHART))
+				b->lost |= LOST_PICTURE;
+			continue;
+		}
+		if (k == XML_START) {
+			if (!strcmp(n, "table:table-cell") || !strcmp(n, "table:covered-table-cell")) {
+				cols = (int)attr_num(&x, "table:number-columns-repeated", 1), cols = cols < 1 ? 1 : cols > COLS ? COLS : cols;
+				spans[0] = (int)attr_num(&x, "table:number-rows-spanned", 1), spans[1] = (int)attr_num(&x, "table:number-columns-spanned", 1);
+				v = (Val){0}, t.n = 0, paras = 0, texty = 0, in_cell = 1;
+				free(formula), formula = NULL;
+				array = xml_attr(&x, "table:number-matrix-rows-spanned") != NULL;
+				if ((a = xml_attr(&x, "table:formula")))
+					formula = strdup(a);
+				const char *ty = xml_attr(&x, "office:value-type");
+				if (!ty) ;
+				else if (!strcmp(ty, "string")) {
+					if ((a = xml_attr(&x, "office:string-value")))
+						v = val_str(b, a, strlen(a));
+					else
+						texty = 1;
+				} else if (!strcmp(ty, "date"))
+					v = (a = xml_attr(&x, "office:date-value")) ? val_num(date_of(a) - b->date1904) : v;
+				else if (!strcmp(ty, "time"))
+					v = (a = xml_attr(&x, "office:time-value")) ? val_num(time_of(a)) : v;
+				else if (!strcmp(ty, "boolean"))
+					v = val_bool((a = xml_attr(&x, "office:boolean-value")) && *a == 't');
+				else
+					v = val_num(attr_num(&x, "office:value", 0));
+				if ((a = xml_attr(&x, "calcext:value-type")) && !strcmp(a, "error"))
+					texty = 2;
+				a = xml_attr(&x, "table:style-name");
+				row_st = a ? look_of(in, a) : row_st;
+				if (nheld == cheld && !(held = realloc(held, (size_t)(cheld = cheld ? cheld * 2 : 64) * sizeof *held)))
+					abort();
+				held[nheld] = (Held){.st = a ? row_st ? row_st : 1 : 0, .col = c, .n = cols};
+			} else if (!strcmp(n, "text:p") || !strcmp(n, "text:h")) {
+				if (paras++)
+					text_add(&t, "\n", 1);
+				in_p = in_cell;
+			} else if (!strcmp(n, "text:s") && in_p) {
+				for (int i = (int)attr_num(&x, "text:c", 1); i > 0 && texty; i--)
+					text_add(&t, " ", 1);
+			} else if ((!strcmp(n, "text:tab") || !strcmp(n, "text:line-break")) && in_p)
+				text_add(&t, n[5] == 't' ? "\t" : "\n", 1);
+			else if (!strcmp(n, "office:annotation"))
+				skip = 1, b->lost |= LOST_NOTE;
+			else if (!strcmp(n, "draw:frame") || !strcmp(n, "table:shapes"))
+				skip = 1;
+			else if (!strcmp(n, "table:table-row")) {
+				rows = (int)attr_num(&x, "table:number-rows-repeated", 1), rows = rows < 1 ? 1 : rows > ROWS ? ROWS : rows;
+				let_go(held, &nheld), c = 0;
+				const Named *s = named(in, xml_attr(&x, "table:style-name"), FAM_ROW);
+				height = s ? s->size : 0;
+			} else if (!strcmp(n, "table:table-column") && tab) {
+				int many = (int)attr_num(&x, "table:number-columns-repeated", 1);
+				many = many < 1 ? 1 : many > COLS ? COLS : many;
+				const Named *s = named(in, xml_attr(&x, "table:style-name"), FAM_COL);
+				uint16_t st = look_of(in, xml_attr(&x, "table:default-cell-style-name"));
+				if (many > 200 && !st)   /* (the rest of them) */
+					tab->defw = s && s->size ? s->size : tab->defw;
+				else {
+					sizes(&tab->cw, &tab->ncw, col, many, s ? s->size : 0, COLS);
+					sizes(&tab->cst, &tab->ncst, col, many, st, COLS);
+				}
+				col += many;
+			} else if (!strcmp(n, "table:table") && (a = xml_attr(&x, "table:name"))) {
+				if ((slot = book_add_tab(b, a, -1)) < 0)
+					break;
+				tab = b->tab[slot], r = 0, col = 0;
+				const Named *s = named(in, xml_attr(&x, "table:style-name"), FAM_TABLE);
+				if (s)
+					tab->hidden = s->hidden, tab->color = s->color;
+			} else if (!strcmp(n, "table:named-range"))
+				name_in(b, xml_attr(&x, "table:name"), xml_attr(&x, "table:cell-range-address"), NULL, tab ? slot : -1);
+			else if (!strcmp(n, "table:named-expression"))
+				name_in(b, xml_attr(&x, "table:name"), NULL, xml_attr(&x, "table:expression"), tab ? slot : -1);
+			else if (!strcmp(n, "calcext:conditional-format"))
+				b->lost |= LOST_COND;
+			else if (!strcmp(n, "table:content-validation"))
+				b->lost |= LOST_VALID;
+			else if (!strcmp(n, "table:data-pilot-table"))
+				b->lost |= LOST_PIVOT;
+			else if (!strcmp(n, "table:null-date") && (a = xml_attr(&x, "table:date-value")) && !strncmp(a, "1904", 4))
+				b->date1904 = 1462;
+			continue;
+		}
+		if (!strcmp(n, "text:p") || !strcmp(n, "text:h"))
+			in_p = 0;
+		else if ((!strcmp(n, "table:table-cell") || !strcmp(n, "table:covered-table-cell")) && in_cell) {
+			in_cell = 0;
+			Held *h = &held[nheld];
+			if (texty == 2) {   /* (an error: its words are in the text) */
+				uint32_t e = 1;
+				v = val_err(E_VALUE);
+				for (; e < E_COUNT; e++)
+					if (!strcmp(text_of(&t), error_text(e, 0)) || !strcmp(text_of(&t), error_text(e, 1)))
+						v = val_err(e);
+			} else if (texty)
+				v = val_str(b, text_of(&t), t.n);
+			h->v = v, h->f = NULL;
+			if (formula) {
+				const char *p = strchr(formula, '=');
+				h->f = strdup(p ? p + 1 : formula);
+				if (array) {
+					formula_in(b, &in->later, h->f, GC(slot, c), r, D_ODF, 1);
+					if (v.t)
+						book_put_val(b, GC(slot, c), r, v);
+					formula_in(b, &in->later, h->f, GC(slot, c), r, D_ODF, 1);
+					if (h->st)
+						book_put_style(b, GC(slot, c), r, h->st);
+					free(h->f), h->f = NULL, h->v = (Val){0};
+				}
+			}
+			if (tab && (spans[0] > 1 || spans[1] > 1) && r + spans[0] <= ROWS && c + spans[1] <= COLS && spans[0] > 0 && spans[1] > 0) {
+				if (!(tab->nmerge & (tab->nmerge - 1)))
+					tab->merge = realloc(tab->merge, (size_t)(tab->nmerge ? tab->nmerge * 2 : 1) * sizeof *tab->merge);
+				tab->merge[tab->nmerge++] = (Rect){r, c, r + spans[0] - 1, c + spans[1] - 1};
+			}
+			if (c + h->n > COLS)
+				h->n = COLS - c;
+			if (h->n > 0 && (h->v.t || h->f || (h->st > 1 && h->n < 2000) || (h->st == 1 && c < (tab ? tab->ncst : 0))))
+				nheld++;
+			else
+				free(h->f);
+			c += cols;
+		} else if (!strcmp(n, "table:table-row") && tab) {
+			int full = 0;
+			for (int i = 0; i < nheld; i++)
+				full |= held[i].v.t || held[i].f;
+			int many = nheld && (full || rows <= 4096) ? rows : 0;   /* (a look alone, down to the sheet's end: nothing to keep) */
+			if (r + many > ROWS)
+				many = ROWS - r;
+			for (int i = 0; i < many; i++)
+				place(in, slot, r + i, held, nheld);
+			let_go(held, &nheld);
+			if (height && rows < 4096)
+				sizes(&tab->rh, &tab->nrh, r, rows, height, ROWS);
+			r += rows;
+			r = r > ROWS ? ROWS : r;
+		} else if (!strcmp(n, "table:table"))
+			tab = NULL;
+	}
+	if (k < 0 || f.bad)
+		in->bad = 1;
+	let_go(held, &nheld);   /* (a file cut short, in the middle of a row) */
+	xml_close(&x), zip_end(&f), free(held), free(t.p), free(formula);
+}
+
+/* where one was in it, and what's kept in sight */
+static void settings(In *in, Zip *z)
+{
+	Book *b = in->b;
+	ZipIn f;
+	Xml x;
+	int k, slot = -1, hm = 0, vm = 0;
+	char item[64] = "";
+	if (zip_entry(z, "settings.xml", &f) != 0)
+		return;
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		if (k == XML_START) {
+			const char *a = xml_attr(&x, "config:name");
+			if (a && !strcmp(x.name, "config:config-item-map-entry"))
+				slot = book_find_tab(b, a, strlen(a)), hm = vm = 0;
+			snprintf(item, sizeof item, "%s", a && !strcmp(x.name, "config:config-item") ? a : "");
+		} else if (k == XML_END)
+			*item = 0;
+		else if (*item) {
+			char v[256];
+			snprintf(v, sizeof v, "%.*s", (int)(x.ntext > 255 ? 255 : x.ntext), x.text);
+			int i = atoi(v);
+			Tab *t = slot >= 0 ? b->tab[slot] : NULL;
+			if (!strcmp(item, "ActiveTable") && (i = book_find_tab(b, v, strlen(v))) >= 0)
+				b->active = i;
+			else if (!t) ;
+			else if (!strcmp(item, "HorizontalSplitMode")) hm = i;
+			else if (!strcmp(item, "VerticalSplitMode")) vm = i;
+			else if (!strcmp(item, "HorizontalSplitPosition")) t->fcol = hm == 2 && i > 0 && i < 200 ? i : 0;
+			else if (!strcmp(item, "VerticalSplitPosition")) t->frow = vm == 2 && i > 0 && i < 1000 ? i : 0;
+			else if (!strcmp(item, "CursorPositionX") && i >= 0 && i < COLS) t->c = t->ac = i;
+			else if (!strcmp(item, "CursorPositionY") && i >= 0 && i < ROWS) t->r = t->ar = i;
+			else if (!strcmp(item, "ShowGrid")) t->nogrid = *v == 'f';
+		}
+	}
+	xml_close(&x), zip_end(&f);
+}
+
+int ods_load(Book *b, const char *path)
+{
+	In in = {.b = b};
+	Zip z;
+	if (zip_open(&z, path) != 0)
+		return -1;
+	b->loading++;
+	styles(&in, "styles.xml", &z);
+	const Named *d = named(&in, "Default", FAM_CELL);
+	if (!d)
+		d = named(&in, "\1default", FAM_CELL);
+	if (d && *d->s.font)
+		snprintf(b->font, sizeof b->font, "%s", d->s.font);
+	if (d && d->s.size)
+		b->size = d->s.size;
+	styles(&in, "content.xml", &z);
+	content(&in, &z);
+	formula_later(b, &in.later, D_ODF);
+	settings(&in, &z);
+	b->loading--;
+	zip_close(&z);
+	for (int i = 0; i < in.n; i++)
+		free(in.v[i].name), free(in.v[i].code);
+	free(in.v), free(in.slot);
+	return in.bad ? -1 : 0;
+}
+
+/* ---------- writing ---------- */
+
+#define NS "xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " \
+	"xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" " \
+	"xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" " \
+	"xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" xmlns:of=\"urn:oasis:names:tc:opendocument:xmlns:of:1.2\" " \
+	"xmlns:config=\"urn:oasis:names:tc:opendocument:xmlns:config:1.0\" xmlns:tableooo=\"http://openoffice.org/2009/table\" " \
+	"xmlns:calcext=\"urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0\" office:version=\"1.3\""
+static const char decl[] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+
+static const char *section(const char *p)   /* (where a code's part ends) */
+{
+	int q = 0;
+	for (; *p && (q || *p != ';'); p++)
+		if (*p == '"')
+			q = !q;
+		else if (*p == '\\' && p[1])
+			p++;
+	return p;
+}
+
+static void words(ZipOut *z, Text *w)
+{
+	if (w->n)
+		zip_put(z, "<number:text>"), zip_text(z, w->p, w->n), zip_put(z, "</number:text>");
+	w->n = 0;
+}
+
+/* one part of a code, as a style of its own (maps: the parts before it) */
+static void number_part(ZipOut *z, const char *p, const char *end, const char *name, int hidden, const char *maps)
+{
+	char one[256];
+	snprintf(one, sizeof one, "%.*s", (int)(end - p > 255 ? 255 : end - p), p);
+	int date = fmt_is_date(one), pct = 0, money = strstr(one, "[$") != NULL, at = 0, num = 0, elapsed = 0;
+	for (const char *q = one; *q; q++) {
+		if (*q == '"')
+			for (q++; *q && *q != '"'; q++)
+				;
+		else if (*q == '\\' && q[1]) q++;
+		else if (*q == '[') {
+			elapsed |= strchr("hmsHMS", q[1]) && q[1];
+			while (*q && *q != ']') q++;
+		} else pct |= *q == '%', at |= *q == '@', num |= *q == '0' || *q == '#' || *q == '?';
+		if (!*q) break;
+	}
+	const char *kind = date & 1 ? "date" : date ? "time" : at && !num ? "text" : pct ? "percentage" : money ? "currency" : "number";
+	zip_printf(z, "<number:%s-style style:name=\"%s\"%s%s>", kind, name, hidden ? " style:volatile=\"true\"" : "", date && elapsed ? " number:truncate-on-overflow=\"false\"" : "");
+	Text w = {0};
+	int was_h = 0, done = 0;
+	for (const char *q = one; *q;) {
+		if (*q == '[') {
+			static const struct { const char *n; uint32_t c; } known[] = {{"[Red]", 0xff0000}, {"[Blue]", 0x0000ff}, {"[Green]", 0x00ff00}, {"[Black]", 0}, {"[Yellow]", 0xffff00}, {"[Magenta]", 0xff00ff}, {"[Cyan]", 0x00ffff}, {"[White]", 0xffffff}};
+			const char *e = strchr(q, ']');
+			if (!e)
+				break;
+			for (size_t i = 0; i < sizeof known / sizeof *known; i++)
+				if (!strncasecmp(q, known[i].n, strlen(known[i].n)))
+					zip_printf(z, "<style:text-properties fo:color=\"#%06x\"/>", known[i].c);
+			if (q[1] == '$') {
+				const char *d = memchr(q + 2, '-', (size_t)(e - q - 2));
+				words(z, &w);
+				zip_put(z, "<number:currency-symbol>"), zip_text(z, q + 2, (size_t)((d ? d : e) - q - 2)), zip_put(z, "</number:currency-symbol>");
+			} else if (date && strchr("hmsHMS", q[1])) {
+				int c = tolower((unsigned char)q[1]);
+				words(z, &w);
+				zip_printf(z, "<number:%s number:style=\"long\"/>", c == 'h' ? "hours" : c == 'm' ? "minutes" : "seconds"), was_h = c == 'h';
+			}
+			q = e + 1;
+			continue;
+		}
+		if (*q == '"') {
+			const char *e = strchr(q + 1, '"');
+			text_add(&w, q + 1, e ? (size_t)(e - q - 1) : strlen(q + 1));
+			if (!e)
+				break;
+			q = e + 1;
+			continue;
+		}
+		if (*q == '\\' && q[1]) {
+			int l = 1;
+			while (((unsigned char)q[1 + l] & 0xc0) == 0x80)
+				l++;
+			text_add(&w, q + 1, (size_t)l), q += 1 + l;
+			continue;
+		}
+		if ((*q == '_' || *q == '*') && q[1]) {
+			if (*q == '_')
+				text_add(&w, " ", 1);
+			q += 2;
+			continue;
+		}
+		if (date && isalpha((unsigned char)*q)) {
+			int c = tolower((unsigned char)*q), n = 1;
+			if (!strncasecmp(q, "AM/PM", 5) || !strncasecmp(q, "A/P", 3)) {
+				words(z, &w), zip_put(z, "<number:am-pm/>");
+				q += tolower((unsigned char)q[1]) == 'm' ? 5 : 3;
+				continue;
+			}
+			while (tolower((unsigned char)q[n]) == c)
+				n++;
+			const char *l = n > 1 ? " number:style=\"long\"" : "", *r = q + n;
+			while (*r && !isalpha((unsigned char)*r))
+				r++;
+			words(z, &w);
+			if (c == 'y' || c == 'e') zip_printf(z, "<number:year%s/>", n > 2 || c == 'e' ? " number:style=\"long\"" : "");
+			else if (c == 'd' && n < 3) zip_printf(z, "<number:day%s/>", l);
+			else if (c == 'd') zip_printf(z, "<number:day-of-week%s/>", n > 3 ? " number:style=\"long\"" : "");
+			else if (c == 'h') zip_printf(z, "<number:hours%s/>", l);
+			else if (c == 'm' && n < 3 && (was_h || tolower((unsigned char)*r) == 's')) zip_printf(z, "<number:minutes%s/>", l);
+			else if (c == 'm') zip_printf(z, "<number:month%s%s/>", n == 2 || n > 3 ? " number:style=\"long\"" : "", n > 2 ? " number:textual=\"true\"" : "");
+			else if (c == 's') {
+				int dec = 0;
+				if (q[n] == '.' && q[n + 1] == '0')
+					while (q[n + 1 + dec] == '0')
+						dec++;
+				zip_printf(z, "<number:seconds%s", l);
+				if (dec)
+					zip_printf(z, " number:decimal-places=\"%d\"", dec), n += dec + 1;
+				zip_put(z, "/>");
+			}
+			was_h = c == 'h';
+			q += n;
+			continue;
+		}
+		if (!strncasecmp(q, "General", 7)) {
+			words(z, &w), zip_put(z, "<number:number number:min-integer-digits=\"1\"/>"), q += 7, done = 1;
+			continue;
+		}
+		if (!date && !done && (*q == '0' || *q == '#' || *q == '?' || (*q == '.' && strchr("0#?", q[1]) && q[1]))) {
+			int whole = 0, min = 0, dec = 0, mindec = 0, point = 0, group = 0, scale = 0, ex = 0, slash = 0, den = 0;
+			const char *e = q;
+			struct { int at; char t[16]; } in_it[8];
+			int nin = 0;
+			for (; *e; e++) {
+				if (!point && !ex && !slash && whole && nin < 8 && !strchr(e, '/')) {   /* (000-00, (00) 0000: figures go on after the words) */
+					const char *g = e;
+					size_t k = 0;
+					while (*g == '"' || *g == '\\' || (*g && strchr("-()$:+ ", *g))) {
+						if (*g == '"') {
+							for (g++; *g && *g != '"'; g++)
+								if (k < 15) in_it[nin].t[k++] = *g;
+							g += *g == '"';
+						} else {
+							g += *g == '\\' && g[1];
+							if (k < 15) in_it[nin].t[k++] = *g;
+							g++;
+						}
+					}
+					in_it[nin].t[k] = 0;
+					if (g > e && *g && strchr("0#?", *g)) {
+						in_it[nin++].at = whole, e = g - 1;
+						continue;
+					}
+				}
+				if (*e == '0' || *e == '#' || *e == '?') {
+					if (slash) den++;
+					else if (ex) ex++;
+					else if (point) dec++, mindec = *e == '0' ? dec : mindec;
+					else whole++, min += *e == '0' || min;
+				} else if (*e == '.') point = 1;
+				else if (*e == ',') {
+					if (e[1] && strchr("0#?,", e[1]) && !point && e[1] != ',') group = 1;
+					else scale++;
+				} else if ((*e == 'E' || *e == 'e') && (e[1] == '+' || e[1] == '-')) ex = 1, e++;
+				else if (*e == ' ' && strchr(e, '/') && !slash) ;
+				else if (*e == '/') slash = 1;
+				else if (slash && isdigit((unsigned char)*e)) den = -atoi(e), e += strspn(e, "0123456789") - 1;
+				else break;
+			}
+			words(z, &w);
+			done = 1, q = e;
+			if (slash && den < 0)
+				zip_printf(z, "<number:fraction number:min-integer-digits=\"0\" number:min-numerator-digits=\"1\" number:denominator-value=\"%d\"/>", -den);
+			else if (slash)
+				zip_printf(z, "<number:fraction number:min-integer-digits=\"0\" number:min-numerator-digits=\"%d\" number:min-denominator-digits=\"%d\"/>", den, den);
+			else if (ex)
+				zip_printf(z, "<number:scientific-number number:decimal-places=\"%d\" number:min-integer-digits=\"%d\" number:min-exponent-digits=\"%d\"/>", dec, min ? min : 1, ex - 1);
+			else {
+				zip_printf(z, "<number:number number:decimal-places=\"%d\" number:min-decimal-places=\"%d\" number:min-integer-digits=\"%d\"%s", dec, mindec, min, group ? " number:grouping=\"true\"" : "");
+				if (scale)
+					zip_printf(z, " number:display-factor=\"%.0f\"", pow(1000, scale));
+				zip_put(z, nin ? ">" : "/>");
+				for (int k = nin - 1; k >= 0; k--)
+					zip_printf(z, "<number:embedded-text number:position=\"%d\">", whole - in_it[k].at), zip_text(z, in_it[k].t, strlen(in_it[k].t)), zip_put(z, "</number:embedded-text>");
+				if (nin)
+					zip_put(z, "</number:number>");
+			}
+			continue;
+		}
+		if (*q == '@') {
+			words(z, &w), zip_put(z, "<number:text-content/>"), q++;
+			continue;
+		}
+		text_add(&w, q++, 1);
+	}
+	words(z, &w);
+	free(w.p);
+	zip_put(z, maps);
+	zip_printf(z, "</number:%s-style>", kind);
+}
+
+static void number_format(ZipOut *z, const char *code, int i)
+{
+	const char *p[4], *e[4];
+	int n = 0;
+	for (const char *q = code; n < 4; q++) {
+		p[n] = q, q = e[n] = section(q), n++;
+		if (!*q)
+			break;
+	}
+	Text maps = {0};
+	char name[32];
+	for (int k = 0; k + 1 < n; k++) {
+		static const char *const two[1] = {">=0"}, *const more[3] = {">0", "<0", "=0"};
+		char cond[40];
+		snprintf(cond, sizeof cond, "%s", n == 2 ? two[0] : more[k]);
+		for (const char *q = p[k]; q < e[k] && *q == '['; q = strchr(q, ']') ? strchr(q, ']') + 1 : e[k])
+			if (strchr("<>=", q[1]) && q[1])
+				snprintf(cond, sizeof cond, "%.*s", (int)strcspn(q + 1, "]") > 38 ? 38 : (int)strcspn(q + 1, "]"), q + 1);
+		snprintf(name, sizeof name, "N%dP%d", i, k);
+		number_part(z, p[k], e[k], name, 1, "");
+		text_printf(&maps, "<style:map style:condition=\"value()");
+		for (const char *q = cond; *q; q++)
+			*q == '<' ? text_printf(&maps, "&lt;") : *q == '>' ? text_printf(&maps, "&gt;") : text_add(&maps, q, 1);
+		text_printf(&maps, "\" style:apply-style-name=\"%s\"/>", name);
+	}
+	snprintf(name, sizeof name, "N%d", i);
+	number_part(z, p[n - 1], e[n - 1], name, 0, text_of(&maps));
+	free(maps.p);
+}
+
+static void cell_text(ZipOut *z, const char *s, size_t n)   /* (a paragraph a line; spaces in a row counted) */
+{
+	zip_put(z, "<text:p>");
+	for (size_t i = 0, from = 0; i <= n; i++) {
+		size_t sp = 0;
+		while (i + sp < n && s[i + sp] == ' ')
+			sp++;
+		if (i < n && s[i] != '\n' && s[i] != '\t' && !(sp && (sp > 1 || i == from || i + 1 == n)))
+			continue;
+		zip_text(z, s + from, i - from);
+		if (i == n)
+			break;
+		if (s[i] == '\n')
+			zip_put(z, "</text:p><text:p>");
+		else if (s[i] == '\t')
+			zip_put(z, "<text:tab/>");
+		else
+			zip_printf(z, "<text:s text:c=\"%d\"/>", (int)sp), i += sp - 1;
+		from = i + 1;
+	}
+	zip_put(z, "</text:p>");
+}
+
+static void cell_out(const Book *b, ZipOut *z, int slot, int r, int c, Cell q, int many, const Rect *m)
+{
+	char n[64], big[1024];
+	const char *fm = b->fmt[b->style[q.st].fmt];
+	zip_put(z, "<table:table-cell");
+	if (q.st)
+		zip_printf(z, " table:style-name=\"ce%d\"", q.st);
+	if (m && (m->r1 > m->r0 || m->c1 > m->c0))
+		zip_printf(z, " table:number-columns-spanned=\"%d\" table:number-rows-spanned=\"%d\"", m->c1 - m->c0 + 1, m->r1 - m->r0 + 1);
+	if (many > 1)
+		zip_printf(z, " table:number-columns-repeated=\"%d\"", many);
+	if (q.f && !(b->f[q.f - 1].opaque && !b->f[q.f - 1].n && *b->f[q.f - 1].text != 'o')) {
+		char *f = formula_text(b, q.f - 1, r, GC(slot, c), D_ODF);
+		if (b->f[q.f - 1].array)
+			zip_put(z, " table:number-matrix-columns-spanned=\"1\" table:number-matrix-rows-spanned=\"1\"");
+		zip_put(z, " table:formula=\"of:="), zip_text(z, f, strlen(f)), zip_put(z, "\"");
+		free(f);
+	}
+	if (!q.v.t) {
+		zip_put(z, "/>");
+		return;
+	}
+	const char *s = big;
+	size_t l = (size_t)fmt_value(b, q.v, fm, big, sizeof big, NULL);
+	if (q.v.t == T_STR) {
+		s = b->str[q.v.s], l = b->slen[q.v.s];
+		zip_put(z, " office:value-type=\"string\" calcext:value-type=\"string\"");
+	} else if (q.v.t == T_BOOL)
+		zip_printf(z, " office:value-type=\"boolean\" office:boolean-value=\"%s\" calcext:value-type=\"boolean\"", q.v.s ? "true" : "false");
+	else if (q.v.t == T_ERR) {
+		s = error_text(q.v.s, 0), l = strlen(s);
+		zip_put(z, " office:value-type=\"string\" office:string-value=\"\" calcext:value-type=\"error\"");
+	} else {
+		int k = fmt_is_date(fm), y, mo, d, hh, mm, ss;
+		double v = q.v.d + b->date1904;
+		if (k & 1 && v > 0 && v < 2958466) {
+			date_parts(v, &y, &mo, &d, &hh, &mm, &ss);
+			zip_printf(z, " office:value-type=\"date\" office:date-value=\"%04d-%02d-%02d", y, mo, d);
+			double sec = (v - floor(v)) * 86400, fr = sec - floor(sec + 1e-5);
+			if (fr > 1e-5)   /* (parts of a second: all of what it has) */
+				zip_printf(z, "T%02d:%02d:%012.9f", (int)sec / 3600, (int)sec / 60 % 60, fmod(sec, 60));
+			else if (hh || mm || ss)
+				zip_printf(z, "T%02d:%02d:%02d", hh, mm, ss);
+			zip_put(z, "\" calcext:value-type=\"date\"");
+		} else if (k == 2 && q.v.d >= 0 && q.v.d < 1e5) {
+			double t = q.v.d * 86400, whole = floor(t + 1e-6), fr = t - whole;
+			fr = fr < 1e-6 ? 0 : fr;
+			zip_printf(z, " office:value-type=\"time\" office:time-value=\"PT%02.0fH%02.0fM%.*fS\" calcext:value-type=\"time\"", floor(whole / 3600), fmod(floor(whole / 60), 60), fr != 0 ? 7 : 0, fmod(whole, 60) + fr);
+		} else
+			zip_printf(z, " office:value-type=\"%s\" office:value=\"%s\" calcext:value-type=\"float\"", strchr(fm, '%') ? "percentage" : "float", num_text(q.v.d, n, sizeof n));
+	}
+	zip_put(z, ">"), cell_text(z, s, l), zip_put(z, "</table:table-cell>");
+}
+
+static int same_empty(Cell a, Cell b) { return !a.v.t && !b.v.t && !a.f && !b.f && a.st == b.st; }
+
+static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *cols, int ncols, const int *rows, int nrows)
+{
+	const Tab *t = b->tab[slot];
+	zip_put(z, "<table:table table:name=\""), zip_text(z, t->name, strlen(t->name)), zip_printf(z, "\" table:style-name=\"ta%d\">", ta);
+	int maxc = t->maxcol, maxr = t->maxrow;
+	for (int i = 0; i < t->nmerge; i++)
+		maxc = t->merge[i].c1 > maxc ? t->merge[i].c1 : maxc, maxr = t->merge[i].r1 > maxr ? t->merge[i].r1 : maxr;
+	int nc = t->ncw > t->ncst ? t->ncw : t->ncst;
+	nc = nc > maxc + 1 ? nc : maxc + 1, nc = nc < 1 ? 1 : nc;
+	for (int c = 0; c < nc;) {
+		int w = c < t->ncw && t->cw[c] ? t->cw[c] : t->defw, s = c < t->ncst ? t->cst[c] : 0, e = c + 1, i = 0;
+		while (e < nc && (e < t->ncw && t->cw[e] ? t->cw[e] : t->defw) == w && (e < t->ncst ? t->cst[e] : 0) == s)
+			e++;
+		while (i < ncols && cols[i] != w)
+			i++;
+		zip_printf(z, "<table:table-column table:style-name=\"co%d\"", i);
+		if (e - c > 1)
+			zip_printf(z, " table:number-columns-repeated=\"%d\"", e - c);
+		zip_printf(z, " table:default-cell-style-name=\"%s", s ? "ce" : "Default");
+		zip_printf(z, s ? "%d\"/>" : "\"/>", s);
+		c = e;
+	}
+	int last = maxr > t->nrh - 1 ? maxr : t->nrh - 1;
+	for (int r = 0; r <= last || !r; r++) {
+		int h = r < t->nrh ? t->rh[r] : 0, i = 0, end = -1, over = 0;
+		for (int k = 0; k < t->nmerge; k++)
+			over |= r >= t->merge[k].r0 && r <= t->merge[k].r1;
+		for (int c = 0; c < t->ncol; c++) {
+			const Block *k = block_at(b, r, GC(slot, c));
+			if (k && (k->t[r & 255] || (k->f && k->f[r & 255]) || (k->st && k->st[r & 255])))
+				end = c;
+		}
+		while (i < nrows && rows[i] != h)
+			i++;
+		if (end < 0 && !over) {   /* (rows with nothing, together) */
+			int e = r + 1;
+			for (; e <= last && (e < t->nrh ? t->rh[e] : 0) == h; e++) {
+				int any = 0;
+				if (!(e & 255) && e + 255 <= last && e >= t->nrh && !rows_used(t, e >> 8)) {
+					for (int k = 0; k < t->nmerge; k++)
+						any |= t->merge[k].r1 >= e && t->merge[k].r0 <= e + 255;
+					if (!any) {
+						e += 255;
+						continue;
+					}
+				}
+				for (int k = 0; k < t->nmerge && !any; k++)
+					any = e >= t->merge[k].r0 && e <= t->merge[k].r1;
+				for (int c = 0; c < t->ncol && !any; c++) {
+					const Block *k = block_at(b, e, GC(slot, c));
+					any = k && (k->t[e & 255] || (k->f && k->f[e & 255]) || (k->st && k->st[e & 255]));
+				}
+				if (any)
+					break;
+			}
+			e = e > last + 1 ? last + 1 : e, e = e < r + 1 ? r + 1 : e;
+			zip_printf(z, "<table:table-row table:style-name=\"ro%d\"", i);
+			if (e - r > 1)
+				zip_printf(z, " table:number-rows-repeated=\"%d\"", e - r);
+			zip_printf(z, "><table:table-cell table:number-columns-repeated=\"%d\"/></table:table-row>", nc);
+			r = e - 1;
+			continue;
+		}
+		zip_printf(z, "<table:table-row table:style-name=\"ro%d\">", i);
+		int stop = over ? nc - 1 : end;
+		for (int c = 0; c <= stop;) {
+			Cell q = book_get(b, GC(slot, c), r);
+			if (c < t->ncst && t->cst[c] && !q.st)
+				q.st = 1;
+			const Rect *m = NULL;
+			for (int k = 0; over && k < t->nmerge; k++)
+				if (r >= t->merge[k].r0 && r <= t->merge[k].r1 && c >= t->merge[k].c0 && c <= t->merge[k].c1)
+					m = &t->merge[k];
+			if (m && (r != m->r0 || c != m->c0)) {
+				zip_put(z, "<table:covered-table-cell/>"), c++;
+				continue;
+			}
+			int e = c + 1;
+			while (!m && !over && e <= stop && same_empty(q, book_get(b, GC(slot, e), r)) && !(e < t->ncst && t->cst[e]))
+				e++;
+			cell_out(b, z, slot, r, c, q, e - c, m);
+			c = e;
+		}
+		if (stop < nc - 1)
+			zip_printf(z, "<table:table-cell table:number-columns-repeated=\"%d\"/>", nc - 1 - stop);
+		zip_put(z, "</table:table-row>");
+	}
+	zip_put(z, "</table:table>");
+}
+
+static int by_int(const void *a, const void *b) { return *(const int *)a - *(const int *)b; }
+static int distinct(int *v, int n)
+{
+	int k = 0;
+	qsort(v, (size_t)n, sizeof *v, by_int);
+	for (int i = 0; i < n; i++)
+		if (!i || v[i] != v[i - 1])
+			v[k++] = v[i];
+	return k;
+}
+
+int ods_save(Book *b, const char *path)
+{
+	ZipOut *z = zip_make(path);
+	if (!z)
+		return -1;
+	zip_begin(z, "mimetype", 0);
+	zip_put(z, "application/vnd.oasis.opendocument.spreadsheet");
+	zip_begin(z, "META-INF/manifest.xml", 1);
+	zip_printf(z, "%s<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.3\">"
+	              "<manifest:file-entry manifest:full-path=\"/\" manifest:version=\"1.3\" manifest:media-type=\"application/vnd.oasis.opendocument.spreadsheet\"/>", decl);
+	static const char *const parts[] = {"content.xml", "styles.xml", "settings.xml"};
+	for (int i = 0; i < 3; i++)
+		zip_printf(z, "<manifest:file-entry manifest:full-path=\"%s\" manifest:media-type=\"text/xml\"/>", parts[i]);
+	zip_put(z, "</manifest:manifest>");
+
+	zip_begin(z, "styles.xml", 1);
+	zip_printf(z, "%s<office:document-styles " NS "><office:styles><style:default-style style:family=\"table-cell\"><style:text-properties fo:font-family=\"", decl);
+	zip_text(z, b->font, strlen(b->font));
+	zip_printf(z, "\" fo:font-size=\"%gpt\"/></style:default-style><style:style style:name=\"Default\" style:family=\"table-cell\"/></office:styles></office:document-styles>", b->size / 2.0);
+
+	zip_begin(z, "content.xml", 1);
+	zip_printf(z, "%s<office:document-content " NS "><office:automatic-styles>", decl);
+	int cap = 16, nc = 0, nr = 0, *cols, *rows;
+	for (int i = 0; i < b->ntab; i++)
+		cap += b->tab[b->order[i]]->ncw + 2 + b->tab[b->order[i]]->nrh;
+	cols = calloc((size_t)cap, sizeof *cols), rows = calloc((size_t)cap, sizeof *rows);
+	for (int i = 0; cols && rows && i < b->ntab; i++) {
+		const Tab *t = b->tab[b->order[i]];
+		cols[nc++] = t->defw, rows[nr++] = 0;
+		for (int c = 0; c < t->ncw; c++)
+			if (t->cw[c] && t->cw[c] != cols[nc - 1])
+				cols[nc++] = t->cw[c];
+		for (int r = 0; r < t->nrh; r++)
+			if (t->rh[r] && t->rh[r] != rows[nr - 1])
+				rows[nr++] = t->rh[r];
+	}
+	nc = distinct(cols, nc), nr = distinct(rows, nr);
+	for (int i = 0; i < nc; i++)
+		zip_printf(z, "<style:style style:name=\"co%d\" style:family=\"table-column\"><style:table-column-properties style:column-width=\"%.4fin\"/></style:style>", i, (cols[i] ? cols[i] : 80) / 96.0);
+	for (int i = 0; i < nr; i++)
+		if (rows[i])
+			zip_printf(z, "<style:style style:name=\"ro%d\" style:family=\"table-row\"><style:table-row-properties style:row-height=\"%.4fin\" style:use-optimal-row-height=\"false\"/></style:style>", i, rows[i] / 96.0);
+		else
+			zip_printf(z, "<style:style style:name=\"ro%d\" style:family=\"table-row\"><style:table-row-properties style:use-optimal-row-height=\"true\"/></style:style>", i);
+	for (int i = 0; i < b->ntab; i++) {
+		const Tab *t = b->tab[b->order[i]];
+		zip_printf(z, "<style:style style:name=\"ta%d\" style:family=\"table\"><style:table-properties table:display=\"%s\"", i, t->hidden ? "false" : "true");
+		if (t->color)
+			zip_printf(z, " tableooo:tab-color=\"#%06x\"", t->color & 0xffffff);
+		zip_put(z, "/></style:style>");
+	}
+	for (int i = 1; i < b->nfmt; i++)
+		number_format(z, b->fmt[i], i);
+	for (int i = 1; i < b->nstyle; i++) {
+		static const char *const v[] = {"bottom", "middle", "top"}, *const h[] = {"", "start", "center", "end", "justify"}, *const side[] = {"left", "top", "right", "bottom"};
+		static const struct { const char *w, *k; } line[] = {{"", ""}, {"0.74pt", "solid"}, {"1.76pt", "solid"}, {"3pt", "solid"}, {"0.74pt", "dashed"}, {"0.74pt", "dotted"}, {"2.25pt", "double"}};
+		const Style *s = &b->style[i];
+		zip_printf(z, "<style:style style:name=\"ce%d\" style:family=\"table-cell\" style:parent-style-name=\"Default\"", i);
+		if (s->fmt)
+			zip_printf(z, " style:data-style-name=\"N%d\"", s->fmt);
+		zip_printf(z, "><style:table-cell-properties style:vertical-align=\"%s\"%s%s", v[s->v], s->flags & S_WRAP ? " fo:wrap-option=\"wrap\"" : "", s->h ? " style:text-align-source=\"fix\"" : "");
+		if (s->flags & S_FILL)
+			zip_printf(z, " fo:background-color=\"#%06x\"", s->fill);
+		for (int k = 0; k < 4; k++)
+			if (s->border[k])
+				zip_printf(z, " fo:border-%s=\"%s %s #%06x\"", side[k], line[s->border[k]].w, line[s->border[k]].k, s->bcolor[k]);
+		zip_put(z, "/>");
+		if (s->h)
+			zip_printf(z, "<style:paragraph-properties fo:text-align=\"%s\"/>", h[s->h]);
+		zip_put(z, "<style:text-properties");
+		if (*s->font)
+			zip_put(z, " fo:font-family=\""), zip_text(z, s->font, strlen(s->font)), zip_put(z, "\"");
+		if (s->size)
+			zip_printf(z, " fo:font-size=\"%gpt\"", s->size / 2.0);
+		if (s->flags & S_COLOR)
+			zip_printf(z, " fo:color=\"#%06x\"", s->color);
+		zip_printf(z, "%s%s%s%s/></style:style>", s->flags & S_BOLD ? " fo:font-weight=\"bold\"" : "", s->flags & S_ITALIC ? " fo:font-style=\"italic\"" : "",
+		           s->flags & S_UNDER ? " style:text-underline-style=\"solid\"" : "", s->flags & S_STRIKE ? " style:text-line-through-style=\"solid\"" : "");
+	}
+	zip_put(z, "</office:automatic-styles><office:body><office:spreadsheet>");
+	zip_printf(z, "<table:calculation-settings table:case-sensitive=\"false\" table:use-regular-expressions=\"false\" table:use-wildcards=\"true\">%s</table:calculation-settings>",
+	           b->date1904 != 0 ? "<table:null-date table:date-value=\"1904-01-01\"/>" : "");   /* (* and ? in what's looked for, as Excel has them) */
+	for (int i = 0; cols && rows && i < b->ntab; i++)
+		write_tab(b, z, b->order[i], i, cols, nc, rows, nr);
+	int some = 0;
+	for (int i = 0; i < b->nname; i++) {
+		int at = b->name[i].tab >= 0 && b->name[i].tab < b->nslot && b->tab[b->name[i].tab] ? b->name[i].tab : b->order[0];
+		int64_t f = formula_compile(b, b->name[i].def, 0, GC(at, 0), D_XLSX);
+		if (f < 0 || !strncmp(b->name[i].name, "_xlnm", 5))
+			continue;
+		char *t = formula_text(b, (uint32_t)f, 0, GC(at, 0), D_ODF);
+		if (!some++)
+			zip_put(z, "<table:named-expressions>");
+		const Formula *g = &b->f[f];
+		int range = (g->n == 1 && g->code[0].op == O_REF) || (g->n == 2 && g->code[0].op == O_RANGE);
+		if (range && strlen(t) > 2)
+			t[strlen(t) - 1] = 0;
+		zip_printf(z, "<table:named-%s table:name=\"", range ? "range" : "expression"), zip_text(z, b->name[i].name, strlen(b->name[i].name));
+		zip_put(z, "\" table:base-cell-address=\"$"), zip_put(z, "'");
+		for (const char *q = b->tab[at]->name; *q; q++)
+			zip_text(z, *q == '\'' ? "''" : q, *q == '\'' ? 2 : 1);
+		zip_printf(z, "'.$A$1\" table:%s=\"", range ? "cell-range-address" : "expression"), zip_text(z, range ? t + 1 : t, strlen(range ? t + 1 : t)), zip_put(z, "\"/>");
+		free(t);
+	}
+	zip_put(z, some ? "</table:named-expressions></office:spreadsheet></office:body></office:document-content>" : "</office:spreadsheet></office:body></office:document-content>");
+	int bad = !cols || !rows;
+	free(cols), free(rows);
+
+	zip_begin(z, "settings.xml", 1);
+	zip_printf(z, "%s<office:document-settings " NS "><office:settings><config:config-item-set config:name=\"ooo:view-settings\"><config:config-item-map-indexed config:name=\"Views\">"
+	              "<config:config-item-map-entry><config:config-item config:name=\"ViewId\" config:type=\"string\">view1</config:config-item><config:config-item-map-named config:name=\"Tables\">", decl);
+	for (int i = 0; i < b->ntab; i++) {
+		const Tab *t = b->tab[b->order[i]];
+		zip_put(z, "<config:config-item-map-entry config:name=\""), zip_text(z, t->name, strlen(t->name)), zip_put(z, "\">");
+#define ITEM(name, v) zip_printf(z, "<config:config-item config:name=\"" name "\" config:type=\"int\">%d</config:config-item>", v)
+		ITEM("CursorPositionX", t->c), ITEM("CursorPositionY", t->r);
+		if (t->fcol)
+			zip_put(z, "<config:config-item config:name=\"HorizontalSplitMode\" config:type=\"short\">2</config:config-item>"), ITEM("HorizontalSplitPosition", t->fcol), ITEM("PositionRight", t->fcol);
+		if (t->frow)
+			zip_put(z, "<config:config-item config:name=\"VerticalSplitMode\" config:type=\"short\">2</config:config-item>"), ITEM("VerticalSplitPosition", t->frow), ITEM("PositionBottom", t->frow);
+		if (t->frow || t->fcol)
+			zip_printf(z, "<config:config-item config:name=\"ActiveSplitRange\" config:type=\"short\">%d</config:config-item>", t->frow && t->fcol ? 3 : t->fcol ? 3 : 2);
+		zip_printf(z, "<config:config-item config:name=\"ShowGrid\" config:type=\"boolean\">%s</config:config-item></config:config-item-map-entry>", t->nogrid ? "false" : "true");
+	}
+	const char *an = b->active < b->nslot && b->tab[b->active] ? b->tab[b->active]->name : b->tab[b->order[0]]->name;
+	zip_put(z, "</config:config-item-map-named><config:config-item config:name=\"ActiveTable\" config:type=\"string\">"), zip_text(z, an, strlen(an));
+	zip_put(z, "</config:config-item></config:config-item-map-entry></config:config-item-map-indexed></config:config-item-set></office:settings></office:document-settings>");
+	return zip_make_end(z) != 0 || bad ? -1 : 0;
+}

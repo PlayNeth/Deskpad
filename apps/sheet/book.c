@@ -1,0 +1,981 @@
+/* A workbook's cells, what reads what, working it out, and what was done to it (see book.h). */
+#include "book.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+static void *grow(void *p, size_t want, size_t have, size_t size)
+{
+	void *n = realloc(p, want * size);
+	if (!n) {
+		fprintf(stderr, "deskpad-sheet: out of memory\n");
+		abort();
+	}
+	memset((char *)n + have * size, 0, (want - have) * size);
+	return n;
+}
+#define ROOM(p, n, c) do { if ((n) == (c)) { size_t k_ = (c) ? (size_t)(c) * 2 : 64; p = grow(p, k_, (size_t)(c), sizeof *p); c = k_; } } while (0)
+
+/* ---------- the pools: texts, looks, number formats ---------- */
+
+static uint64_t hash(const void *p, size_t n)
+{
+	const uint8_t *b = p;
+	uint64_t h = 1469598103934665603ull;
+	while (n--)
+		h = (h ^ *b++) * 1099511628211ull;
+	return h ^ h >> 32;
+}
+
+uint32_t book_intern(Book *s, const char *t, size_t n)
+{
+	uint32_t i = (uint32_t)hash(t, n) & (s->nsslot - 1);
+	for (; s->sslot[i]; i = (i + 1) & (s->nsslot - 1)) {
+		uint32_t k = s->sslot[i] - 1;
+		if (s->slen[k] == n && !memcmp(s->str[k], t, n))
+			return k;
+	}
+	if (s->ns == s->cs) {
+		uint32_t k = s->cs ? s->cs * 2 : 256;
+		s->str = grow(s->str, k, s->cs, sizeof *s->str), s->slen = grow(s->slen, k, s->cs, 4), s->cs = k;
+	}
+	s->str[s->ns] = grow(NULL, n + 1, 0, 1);
+	memcpy(s->str[s->ns], t, n);
+	s->slen[s->ns] = (uint32_t)n;
+	s->sslot[i] = ++s->ns;
+	if (s->ns * 2 > s->nsslot) {
+		s->nsslot *= 2;
+		free(s->sslot);
+		s->sslot = grow(NULL, s->nsslot, 0, 4);
+		for (uint32_t k = 0; k < s->ns; k++) {
+			for (i = (uint32_t)hash(s->str[k], s->slen[k]) & (s->nsslot - 1); s->sslot[i]; i = (i + 1) & (s->nsslot - 1))
+				;
+			s->sslot[i] = k + 1;
+		}
+	}
+	return s->ns - 1;
+}
+
+uint16_t book_style(Book *b, const Style *want)
+{
+	Style s;
+	memset(&s, 0, sizeof s);   /* (compared byte for byte: nothing left over in it) */
+	snprintf(s.font, sizeof s.font, "%s", want->font);
+	s.size = want->size, s.flags = want->flags, s.fmt = want->fmt, s.h = want->h, s.v = want->v;
+	s.color = s.flags & S_COLOR ? want->color & 0xffffff : 0, s.fill = s.flags & S_FILL ? want->fill & 0xffffff : 0;
+	for (int i = 0; i < 4; i++)
+		s.border[i] = want->border[i], s.bcolor[i] = s.border[i] ? want->bcolor[i] & 0xffffff : 0;
+	static int last;
+	if (last < b->nstyle && !memcmp(&b->style[last], &s, sizeof s))
+		return (uint16_t)last;
+	for (int i = 0; i < b->nstyle; i++)
+		if (!memcmp(&b->style[i], &s, sizeof s))
+			return (uint16_t)(last = i);
+	if (b->nstyle == 65535)
+		return 0;
+	ROOM(b->style, b->nstyle, b->cstyle);
+	b->style[b->nstyle] = s;
+	return (uint16_t)(last = b->nstyle++);
+}
+
+uint16_t book_fmt(Book *b, const char *code)
+{
+	if (!strcasecmp(code, "General"))
+		code = "";
+	for (int i = 0; i < b->nfmt; i++)
+		if (!strcmp(b->fmt[i], code))
+			return (uint16_t)i;
+	if (b->nfmt == 65535)
+		return 0;
+	ROOM(b->fmt, b->nfmt, b->cfmt);
+	b->fmt[b->nfmt] = strdup(code);
+	return (uint16_t)b->nfmt++;
+}
+
+Val val_str(Book *b, const char *t, size_t n) { return (Val){T_STR, book_intern(b, t, n), 0}; }
+Val val_num(double d) { return __builtin_isfinite(d) ? (Val){T_NUM, 0, d == 0 ? 0 : d} : val_err(E_NUM); }
+Val val_err(uint32_t e) { return (Val){T_ERR, e, 0}; }
+Val val_bool(int v) { return (Val){T_BOOL, v != 0, 0}; }
+
+/* ---------- the sheets ---------- */
+
+static Tab *tab_new(const char *name)
+{
+	Tab *t = grow(NULL, 1, 0, sizeof *t);
+	t->name = strdup(name);
+	t->maxrow = t->maxcol = -1;
+	return t;
+}
+
+static void tab_free(Tab *t)
+{
+	if (!t)
+		return;
+	for (int c = 0; c < t->ncol; c++) {
+		for (int i = 0; i < t->col[c].nb; i++)
+			if (t->col[c].b[i])
+				free(t->col[c].b[i]->s), free(t->col[c].b[i]->f), free(t->col[c].b[i]->st), free(t->col[c].b[i]);
+		free(t->col[c].b), free(t->col[c].dep);
+	}
+	free(t->col), free(t->cw), free(t->rh), free(t->cst), free(t->merge), free(t->name), free(t);
+}
+
+static void *dup(const void *p, size_t n)
+{
+	if (!p || !n)
+		return NULL;
+	return memcpy(grow(NULL, n, 0, 1), p, n);
+}
+
+static Tab *tab_copy(const Tab *t)
+{
+	Tab *n = dup(t, sizeof *t);
+	n->name = strdup(t->name);
+	n->cw = dup(t->cw, (size_t)t->ncw * 2), n->rh = dup(t->rh, (size_t)t->nrh * 2), n->cst = dup(t->cst, (size_t)t->ncst * 2);
+	n->merge = dup(t->merge, (size_t)t->nmerge * sizeof *t->merge);
+	n->col = dup(t->col, (size_t)t->ncol * sizeof *t->col);
+	for (int c = 0; c < n->ncol; c++) {
+		Col *k = &n->col[c];
+		k->dep = NULL, k->ndep = k->cdep = 0;
+		k->b = dup(k->b, (size_t)k->nb * sizeof *k->b);
+		for (int i = 0; i < k->nb; i++)
+			if (k->b[i]) {
+				Block *b = k->b[i] = dup(k->b[i], sizeof *b);
+				b->s = dup(b->s, BLOCK * 4), b->f = dup(b->f, BLOCK * 4), b->st = dup(b->st, BLOCK * 2);
+			}
+	}
+	return n;
+}
+
+int book_add_tab(Book *b, const char *name, int at)
+{
+	if (b->nslot == TABS_MAX)
+		return -1;
+	b->tab[b->nslot] = tab_new(name);
+	at = at < 0 || at > b->ntab ? b->ntab : at;
+	memmove(b->order + at + 1, b->order + at, (size_t)(b->ntab - at) * sizeof *b->order);
+	b->order[at] = b->nslot, b->ntab++;
+	return b->nslot++;
+}
+
+int book_find_tab(const Book *b, const char *name, size_t n)
+{
+	for (int i = 0; i < b->nslot; i++)
+		if (b->tab[i] && strlen(b->tab[i]->name) == n && !strncasecmp(b->tab[i]->name, name, n))
+			return i;
+	return -1;
+}
+
+Book *book_new(void)
+{
+	Book *b = grow(NULL, 1, 0, sizeof *b);
+	b->nsslot = b->nfslot = 1024;
+	b->sslot = grow(NULL, b->nsslot, 0, 4), b->fslot = grow(NULL, b->nfslot, 0, 4);
+	b->seed = 88172645463325252ull;
+	snprintf(b->font, sizeof b->font, "Liberation Sans");
+	b->size = 20;
+	book_fmt(b, "");
+	ROOM(b->style, b->nstyle, b->cstyle);
+	b->style[0] = b->style[1] = (Style){0}, b->nstyle = 2;   /* (1 is plain too: a cell that's plain in a column that isn't) */
+	return b;
+}
+
+static void undo_free(Undo *u);
+
+void book_free(Book *b)
+{
+	if (!b)
+		return;
+	undo_free(b->undo), undo_free(b->redo), undo_free(b->now);
+	for (int i = 0; i < b->nslot; i++)
+		tab_free(b->tab[i]);
+	for (uint32_t i = 0; i < b->nf; i++)
+		free(b->f[i].code), free(b->f[i].text);
+	for (uint32_t i = 0; i < b->ns; i++)
+		free(b->str[i]);
+	for (int i = 0; i < b->nfmt; i++)
+		free(b->fmt[i]);
+	for (int i = 0; i < b->nname; i++)
+		free(b->name[i].name), free(b->name[i].def);
+	free(b->f), free(b->fslot), free(b->str), free(b->slen), free(b->sslot), free(b->style), free(b->fmt), free(b->name);
+	free(b->run), free(b->wide), free(b->seg), free(b->stack), free(b);
+}
+
+/* ---------- cells ---------- */
+
+static Block *make(Book *b, int r, int gc)
+{
+	Tab *t = b->tab[SLOT(gc)];
+	int c = COL(gc), i = r >> 8;
+	if (c >= t->ncol)
+		t->col = grow(t->col, (size_t)c + 1, (size_t)t->ncol, sizeof *t->col), t->ncol = c + 1;
+	Col *k = &t->col[c];
+	if (i >= k->nb) {
+		int n = i + 1 > k->nb * 2 ? i + 1 : k->nb * 2;
+		k->b = grow(k->b, (size_t)n, (size_t)k->nb, sizeof *k->b), k->nb = n;
+	}
+	if (!k->b[i])
+		k->b[i] = grow(NULL, 1, 0, sizeof(Block));
+	if (r > t->maxrow)
+		t->maxrow = r;
+	if (c > t->maxcol)
+		t->maxcol = c;
+	return k->b[i];
+}
+
+static void store(Block *b, int i, Val v)
+{
+	b->nnum += (v.t == T_NUM) - (b->t[i] == T_NUM);
+	b->nerr += (v.t == T_ERR) - (b->t[i] == T_ERR);
+	b->t[i] = v.t;
+	b->v[i] = v.t == T_NUM ? v.d : 0;
+	if (v.t > T_NUM && !b->s)
+		b->s = grow(NULL, BLOCK, 0, 4);
+	if (b->s)
+		b->s[i] = v.t > T_NUM ? v.s : 0;
+}
+
+Val book_val(const Book *b, int gc, int r)
+{
+	const Block *k = block_at(b, r, gc);
+	int i = r & 255;
+	return !k ? (Val){0} : (Val){k->t[i], k->s ? k->s[i] : 0, k->v[i]};
+}
+
+Cell book_get(const Book *b, int gc, int r)
+{
+	const Block *k = block_at(b, r, gc);
+	int i = r & 255;
+	const Tab *t = gc < 0 ? NULL : b->tab[SLOT(gc)];
+	uint16_t st = t && COL(gc) < t->ncst ? t->cst[COL(gc)] : 0;   /* (a column's look, where a cell hasn't its own) */
+	return !k ? (Cell){{0}, 0, st} : (Cell){{k->t[i], k->s ? k->s[i] : 0, k->v[i]}, k->f ? k->f[i] : 0, k->st && k->st[i] ? k->st[i] : st};
+}
+
+static void touch(Book *s, int c, int lo, int hi);
+
+static void segment(Book *s, int c, int lo, int hi)
+{
+	if (s->nseg && s->seg[s->nseg - 1].col == c && s->seg[s->nseg - 1].hi + 1 == lo) {
+		s->seg[s->nseg - 1].hi = hi;
+		return;
+	}
+	ROOM(s->seg, s->nseg, s->cseg);
+	s->seg[s->nseg++] = (Seg){c, lo, hi};
+}
+
+void book_put_val(Book *b, int gc, int r, Val v)
+{
+	if (v.t == T_EMPTY && !block_at(b, r, gc))
+		return;
+	Block *k = make(b, r, gc);
+	if (k->f && k->f[r & 255])
+		k->f[r & 255] = 0, k->dirty[(r & 255) >> 6] &= ~(1ull << (r & 63)), b->stale = 1;
+	store(k, r & 255, v);
+	touch(b, gc, r, r);
+}
+
+void book_put_formula(Book *b, int gc, int r, uint32_t f)
+{
+	Block *k = make(b, r, gc);
+	if (!k->f)
+		k->f = grow(NULL, BLOCK, 0, 4);
+	k->f[r & 255] = f + 1;
+	if (!b->f[f].opaque)
+		k->dirty[(r & 255) >> 6] |= 1ull << (r & 63);
+	b->stale = 1;
+	touch(b, gc, r, r);
+}
+
+void book_put_style(Book *b, int gc, int r, uint16_t st)
+{
+	const Tab *t = b->tab[SLOT(gc)];
+	uint16_t under = COL(gc) < t->ncst ? t->cst[COL(gc)] : 0;
+	Block *k = block_at(b, r, gc);
+	if (st == under && (!k || !k->st || !k->st[r & 255]))
+		return;
+	if (!st && under)
+		st = 1;
+	k = make(b, r, gc);
+	if (!k->st)
+		k->st = grow(NULL, BLOCK, 0, 2);
+	k->st[r & 255] = st;
+}
+
+/* ---------- what reads what ---------- */
+
+static int by_lo(const void *a, const void *b)
+{
+	const Dep *x = a, *y = b;
+	return (x->lo > y->lo) - (x->lo < y->lo);
+}
+
+/* (sorted by where they begin, each middle one knowing how far down its half reaches: what covers a row is found
+   without looking at the rest) */
+static int reach(Dep *d, int lo, int hi)
+{
+	if (lo > hi)
+		return -1;
+	int m = (lo + hi) / 2, l = reach(d, lo, m - 1), r = reach(d, m + 1, hi);
+	d[m].max = d[m].hi;
+	if (l > d[m].max)
+		d[m].max = l;
+	if (r > d[m].max)
+		d[m].max = r;
+	return d[m].max;
+}
+
+static int clampr(int64_t r) { return r < 0 ? 0 : r >= ROWS ? ROWS - 1 : (int)r; }
+
+static Col *col_make(Book *b, int gc)
+{
+	Tab *t = b->tab[SLOT(gc)];
+	int c = COL(gc);
+	if (c >= t->ncol)
+		t->col = grow(t->col, (size_t)c + 1, (size_t)t->ncol, sizeof *t->col), t->ncol = c + 1;
+	return &t->col[c];
+}
+
+enum { D_ALL, D_REL };   /* (the whole run reads it; or each row its own, from a to b rows away) */
+
+/* one of a run's references: which cells all of it reads there */
+static void dep_of(Book *s, int run, const Op *o, const Op *p)
+{
+	Run u = s->run[run];
+	int slot = o->n ? o->n - 1 : SLOT(u.col), here = COL(u.col);
+	if (slot >= s->nslot || !s->tab[slot])
+		return;
+	int c0 = o->fl & ABS_C ? o->b : here + o->b, c1 = p->fl & ABS_C ? p->b : here + p->b;
+	if (c0 > c1) {
+		int t = c0;
+		c0 = c1, c1 = t;
+	}
+	if (c0 < 0 || c1 >= COLS)
+		return;
+	int kind = D_ALL, a = o->a, b = p->a;
+	int64_t lo = o->fl & ABS_R ? o->a : (int64_t)u.r0 + o->a, hi = o->fl & ABS_R ? o->a : (int64_t)u.r1 + o->a;
+	int64_t lo2 = p->fl & ABS_R ? p->a : (int64_t)u.r0 + p->a, hi2 = p->fl & ABS_R ? p->a : (int64_t)u.r1 + p->a;
+	if (!((o->fl | p->fl) & ABS_R)) {
+		kind = D_REL;
+		if (a > b) {
+			int t = a;
+			a = b, b = t;
+		}
+	}
+	lo = lo < lo2 ? lo : lo2, hi = hi > hi2 ? hi : hi2;
+	if (hi < 0 || lo >= ROWS)
+		return;
+	if (c1 - c0 > 64) {
+		ROOM(s->wide, s->nwide, s->cwide);
+		s->wide[s->nwide++] = (Wide){GC(slot, c0), GC(slot, c1), clampr(lo), clampr(hi), run};
+		return;
+	}
+	for (int c = c0; c <= c1; c++) {
+		Col *k = col_make(s, GC(slot, c));
+		ROOM(k->dep, k->ndep, k->cdep);
+		k->dep[k->ndep++] = (Dep){clampr(lo), clampr(hi), 0, run, kind, a, b};
+	}
+}
+
+static void runs_of(Book *s, int gc, const Col *k)
+{
+	int open = -1;
+	for (int i = 0; i < k->nb; i++) {
+		const Block *b = k->b[i];
+		if (!b || !b->f) {
+			open = -1;
+			continue;
+		}
+		for (int j = 0; j < BLOCK; j++) {
+			if (!b->f[j]) {
+				open = -1;
+				continue;
+			}
+			uint32_t f = b->f[j] - 1;
+			if (open >= 0 && s->run[open].f == f) {
+				s->run[open].r1 = i * BLOCK + j;
+				continue;
+			}
+			ROOM(s->run, s->nrun, s->crun);
+			open = s->nrun;
+			s->run[s->nrun++] = (Run){gc, i * BLOCK + j, i * BLOCK + j, f};
+		}
+	}
+}
+
+static void deps_build(Book *s)
+{
+	s->nrun = s->nwide = 0;
+	for (int t = 0; t < s->nslot; t++)
+		for (int c = 0; s->tab[t] && c < s->tab[t]->ncol; c++) {
+			s->tab[t]->col[c].ndep = 0;
+			runs_of(s, GC(t, c), &s->tab[t]->col[c]);
+		}
+	for (int n = 0; n < s->nrun; n++) {
+		const Formula *f = &s->f[s->run[n].f];
+		for (int i = 0; i < f->n && !f->opaque; i++) {
+			const Op *o = &f->code[i];
+			if (o->op == O_RANGE)
+				dep_of(s, n, o, &f->code[++i]);
+			else if (o->op == O_REF)
+				dep_of(s, n, o, o);
+		}
+	}
+	for (int t = 0; t < s->nslot; t++)
+		for (int c = 0; s->tab[t] && c < s->tab[t]->ncol; c++) {
+			Col *k = &s->tab[t]->col[c];
+			if (k->ndep) {
+				qsort(k->dep, (size_t)k->ndep, sizeof(Dep), by_lo);
+				reach(k->dep, 0, k->ndep - 1);
+			}
+		}
+	s->stale = 0;
+}
+
+/* rows lo to hi of a formula's column to be worked out again: those that weren't already, noted (and what reads them) */
+static void dirty_rows(Book *s, int c, int lo, int hi)
+{
+	int a = -1, z = -1;
+	for (int r = lo; r <= hi; r++) {
+		Block *b = block_at(s, r, c);
+		uint64_t *w = &b->dirty[(r & 255) >> 6], bit = 1ull << (r & 63);
+		if (!(r & 63) && r + 63 <= hi && !*w) {   /* (64 at once) */
+			*w = ~0ull;
+			if (a < 0)
+				a = r;
+			r += 63, z = r;
+			continue;
+		}
+		if (*w & bit)
+			continue;
+		*w |= bit;
+		if (a < 0)
+			a = r;
+		z = r;
+	}
+	if (a >= 0) {
+		ROOM(s->seg, s->nseg, s->cseg);
+		s->seg[s->nseg++] = (Seg){c, a, z};
+	}
+}
+
+static void readers_in(Book *s, int c, const Dep *dep, int lo, int hi, int i0, int i1)
+{
+	while (i0 <= i1) {
+		int m = (i0 + i1) / 2;
+		const Dep *d = &dep[m];
+		if (d->max < lo)
+			return;
+		if (i0 < m)
+			readers_in(s, c, dep, lo, hi, i0, m - 1);
+		if (d->lo > hi)
+			return;
+		if (d->hi >= lo) {
+			const Run *u = &s->run[d->run];
+			int r0 = u->r0, r1 = u->r1;
+			if (d->kind == D_REL) {
+				int64_t f = (int64_t)lo - d->b, t = (int64_t)hi - d->a;
+				r0 = f > r0 ? (int)f : r0, r1 = t < r1 ? (int)t : r1;
+				if (u->col == c && d->a < 0 && r1 >= r0)   /* (each reads the one before it: all from here down) */
+					r1 = u->r1;
+			}
+			if (r0 <= r1)
+				dirty_rows(s, u->col, r0, r1);
+		}
+		i0 = m + 1;
+	}
+}
+
+static void readers(Book *s, int c, int lo, int hi)
+{
+	const Tab *t = s->tab[SLOT(c)];
+	if (t && COL(c) < t->ncol && t->col[COL(c)].ndep)
+		readers_in(s, c, t->col[COL(c)].dep, lo, hi, 0, t->col[COL(c)].ndep - 1);
+	for (int i = 0; i < s->nwide; i++) {
+		const Wide *w = &s->wide[i];
+		if (c >= w->c0 && c <= w->c1 && lo <= w->hi && hi >= w->lo)
+			dirty_rows(s, s->run[w->run].col, s->run[w->run].r0, s->run[w->run].r1);
+	}
+}
+
+static void touch(Book *s, int c, int lo, int hi)
+{
+	if (s->loading)
+		return;
+	if (s->stale) {   /* (what reads it isn't known yet: looked for when it's next worked out) */
+		segment(s, c, lo, hi);
+		return;
+	}
+	int from = s->nseg;
+	readers(s, c, lo, hi);
+	for (; from < s->nseg; from++) {
+		Seg g = s->seg[from];
+		readers(s, g.col, g.lo, g.hi);
+	}
+}
+
+/* ---------- working it out ---------- */
+
+void book_need(Book *s, int r, int gc)
+{
+	ROOM(s->stack, s->nstack, s->cstack);
+	s->stack[s->nstack++] = (uint64_t)gc << 32 | (uint32_t)r;
+}
+
+static void work(Book *s, int r, int c)
+{
+	size_t base = s->nstack;
+	book_need(s, r, c);
+	while (s->nstack > base) {
+		uint64_t at = s->stack[s->nstack - 1];
+		int rr = (int)(uint32_t)at, cc = (int)(at >> 32), i = rr & 255;
+		Block *b = block_at(s, rr, cc);
+		uint64_t bit = 1ull << (i & 63);
+		if (!b || !(b->dirty[i >> 6] & bit)) {
+			s->nstack--;
+			continue;
+		}
+		size_t here = s->nstack;
+		int need = 0;
+		b->wait[i >> 6] |= bit;
+		Val v = formula_eval(s, &s->f[b->f[i] - 1], rr, cc, &need);
+		if (need == 1 && s->nstack > here)
+			continue;   /* (those it reads first, then it again) */
+		if (need == 2) {   /* (all those waiting for it, round to it again) */
+			for (s->nstack = here; s->nstack > base;) {
+				uint64_t w = s->stack[--s->nstack];
+				int wr = (int)(uint32_t)w, k = wr & 255;
+				Block *q = block_at(s, wr, (int)(w >> 32));
+				if (q && q->wait[k >> 6] >> (k & 63) & 1) {
+					q->wait[k >> 6] &= ~(1ull << (k & 63)), q->dirty[k >> 6] &= ~(1ull << (k & 63));
+					store(q, k, val_err(E_CIRC));
+				}
+				if (w == s->circle)
+					break;
+			}
+			continue;
+		}
+		s->nstack = here - 1;
+		b->wait[i >> 6] &= ~bit, b->dirty[i >> 6] &= ~bit;
+		store(b, i, v);
+		s->worked++;
+	}
+}
+
+static void always(Book *s)   /* (NOW, RAND: each time) */
+{
+	for (int k = 0; k < s->nrun; k++)
+		if (s->f[s->run[k].f].always) {
+			int from = s->nseg;
+			dirty_rows(s, s->run[k].col, s->run[k].r0, s->run[k].r1);
+			for (; from < s->nseg; from++) {
+				Seg g = s->seg[from];
+				readers(s, g.col, g.lo, g.hi);
+			}
+		}
+}
+
+void book_recalc(Book *s)
+{
+	s->worked = 0;
+	if (s->stale) {
+		deps_build(s);
+		for (int k = 0; k < s->nrun; k++) {   /* (what's to be done, and what reads that) */
+			const Run u = s->run[k];
+			for (int r = u.r0; r <= u.r1; r++) {
+				const Block *b = block_at(s, r, u.col);
+				if (b->dirty[(r & 255) >> 6] >> (r & 63) & 1)
+					segment(s, u.col, r, r);
+			}
+		}
+		for (int i = 0; i < s->nseg; i++) {   /* (the changed ones too: this grows as it goes) */
+			Seg g = s->seg[i];
+			readers(s, g.col, g.lo, g.hi);
+		}
+	}
+	always(s);
+	for (int i = 0; i < s->nseg; i++)
+		for (int r = s->seg[i].lo; r <= s->seg[i].hi; r++) {
+			const Block *b = block_at(s, r, s->seg[i].col);
+			if (b && b->dirty[(r & 255) >> 6] >> (r & 63) & 1)
+				work(s, r, s->seg[i].col);
+		}
+	s->nseg = 0;
+}
+
+static void all_dirty(Book *s)
+{
+	for (int t = 0; t < s->nslot; t++)
+		for (int c = 0; s->tab[t] && c < s->tab[t]->ncol; c++)
+			for (int i = 0; i < s->tab[t]->col[c].nb; i++) {
+				Block *b = s->tab[t]->col[c].b[i];
+				for (int k = 0; b && b->f && k < BLOCK; k++)
+					if (b->f[k] && !s->f[b->f[k] - 1].opaque)
+						b->dirty[k >> 6] |= 1ull << (k & 63);
+			}
+	s->stale = 1;
+}
+
+void book_recalc_all(Book *s)
+{
+	all_dirty(s);
+	book_recalc(s);
+}
+
+/* ---------- what was done, and undoing it ---------- */
+
+enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_TAB, C_ORDER, C_NAME };
+typedef struct { int kind, gc, r; Cell was; int size; Tab *tab; int *order, ntab; char *def; } Change;
+struct Undo { Undo *next; char what[80]; Change *c; int n, cap; };
+
+static void undo_free(Undo *u)
+{
+	while (u) {
+		Undo *n = u->next;
+		for (int i = 0; i < u->n; i++)
+			tab_free(u->c[i].tab), free(u->c[i].order), free(u->c[i].def);
+		free(u->c), free(u);
+		u = n;
+	}
+}
+
+void edit_begin(Book *b, const char *what)
+{
+	if (b->depth++)
+		return;
+	b->now = grow(NULL, 1, 0, sizeof *b->now);
+	snprintf(b->now->what, sizeof b->now->what, "%s", what);
+}
+
+void edit_end(Book *b)
+{
+	if (--b->depth)
+		return;
+	Undo *u = b->now;
+	b->now = NULL;
+	if (!u->n) {
+		undo_free(u);
+		return;
+	}
+	undo_free(b->redo), b->redo = NULL;
+	u->next = b->undo, b->undo = u, b->changed++;
+	if (++b->nundo > 200) {   /* (the oldest forgotten) */
+		Undo **p = &b->undo;
+		for (int i = 0; i < 150; i++)
+			p = &(*p)->next;
+		undo_free(*p);
+		*p = NULL, b->nundo = 150;
+	}
+	book_recalc(b);
+}
+
+static Change *note(Book *b, int kind)
+{
+	ROOM(b->now->c, b->now->n, b->now->cap);
+	Change *c = &b->now->c[b->now->n++];
+	c->kind = kind;
+	return c;
+}
+
+static Cell raw(const Book *b, int gc, int r)   /* (as it is itself: its column's look not showing through) */
+{
+	const Block *k = block_at(b, r, gc);
+	int i = r & 255;
+	return !k ? (Cell){0} : (Cell){{k->t[i], k->s ? k->s[i] : 0, k->v[i]}, k->f ? k->f[i] : 0, k->st ? k->st[i] : 0};
+}
+
+static void put(Book *b, int gc, int r, Cell c)
+{
+	if (c.f) {
+		book_put_val(b, gc, r, c.v);
+		book_put_formula(b, gc, r, c.f - 1);
+	} else
+		book_put_val(b, gc, r, c.v);
+	Block *k = block_at(b, r, gc);
+	if (c.st && !k)
+		k = make(b, r, gc);
+	if (k && (k->st || c.st)) {
+		if (!k->st)
+			k->st = grow(NULL, BLOCK, 0, 2);
+		k->st[r & 255] = c.st;
+	}
+}
+
+void edit_cell(Book *b, int gc, int r, Cell c)
+{
+	Cell was = raw(b, gc, r);
+	if (was.f == c.f && was.st == c.st && was.v.t == c.v.t && was.v.s == c.v.s && was.v.d == c.v.d)
+		return;
+	Change *n = note(b, C_CELL);
+	n->gc = gc, n->r = r, n->was = was;
+	put(b, gc, r, c);
+}
+
+void edit_value(Book *b, int gc, int r, Val v)
+{
+	edit_cell(b, gc, r, (Cell){v, 0, raw(b, gc, r).st});
+}
+
+void edit_style(Book *b, int gc, int r, uint16_t st)
+{
+	Cell c = raw(b, gc, r);
+	const Tab *t = b->tab[SLOT(gc)];
+	uint16_t under = COL(gc) < t->ncst ? t->cst[COL(gc)] : 0;
+	if (!c.st && st == under)
+		return;
+	c.st = !st && under ? 1 : st;
+	edit_cell(b, gc, r, c);
+}
+
+static void size_put(uint16_t **p, int *n, int at, int v)
+{
+	if (at >= *n) {
+		if (!v)
+			return;
+		int k = at + 1 > *n * 2 ? at + 1 : *n * 2;
+		*p = grow(*p, (size_t)k, (size_t)*n, sizeof **p), *n = k;
+	}
+	(*p)[at] = (uint16_t)v;
+}
+
+void edit_width(Book *b, int slot, int col, int w)
+{
+	Tab *t = b->tab[slot];
+	Change *c = note(b, C_WIDTH);
+	c->gc = GC(slot, col), c->size = col < t->ncw ? t->cw[col] : 0;
+	size_put(&t->cw, &t->ncw, col, w);
+}
+
+void edit_height(Book *b, int slot, int row, int h)
+{
+	Tab *t = b->tab[slot];
+	Change *c = note(b, C_HEIGHT);
+	c->gc = GC(slot, 0), c->r = row, c->size = row < t->nrh ? t->rh[row] : 0;
+	size_put(&t->rh, &t->nrh, row, h);
+}
+
+void edit_column_style(Book *b, int slot, int col, uint16_t st)
+{
+	Tab *t = b->tab[slot];
+	Change *c = note(b, C_COLUMN);
+	c->gc = GC(slot, col), c->size = col < t->ncst ? t->cst[col] : 0;
+	size_put(&t->cst, &t->ncst, col, st);
+}
+
+void edit_name(Book *b, int i, const char *def)
+{
+	Change *c = note(b, C_NAME);
+	c->r = i, c->def = b->name[i].def;
+	b->name[i].def = strdup(def);
+}
+
+void edit_tab(Book *b, int slot)
+{
+	Change *c = note(b, C_TAB);
+	c->gc = GC(slot, 0), c->tab = tab_copy(b->tab[slot]);
+	b->stale = 1;
+}
+
+void edit_order(Book *b)
+{
+	Change *c = note(b, C_ORDER);
+	c->order = dup(b->order, sizeof b->order), c->ntab = b->ntab;
+	b->stale = 1;
+}
+
+/* one change taken back: it's then how to do it again */
+static void back(Book *b, Change *c)
+{
+	Tab *t = b->tab[SLOT(c->gc)];
+	switch (c->kind) {
+	case C_CELL: {
+		Cell now = raw(b, c->gc, c->r);
+		put(b, c->gc, c->r, c->was);
+		c->was = now;
+		break;
+	}
+	case C_WIDTH: case C_HEIGHT: case C_COLUMN: {
+		int at = c->kind == C_HEIGHT ? c->r : COL(c->gc), *n = c->kind == C_WIDTH ? &t->ncw : c->kind == C_HEIGHT ? &t->nrh : &t->ncst;
+		uint16_t **p = c->kind == C_WIDTH ? &t->cw : c->kind == C_HEIGHT ? &t->rh : &t->cst;
+		int now = at < *n ? (*p)[at] : 0;
+		size_put(p, n, at, c->size);
+		c->size = now;
+		break;
+	}
+	case C_TAB: {
+		c->tab->r = t->r, c->tab->c = t->c, c->tab->ar = t->ar, c->tab->ac = t->ac, c->tab->top = t->top, c->tab->left = t->left;
+		b->tab[SLOT(c->gc)] = c->tab, c->tab = t;
+		all_dirty(b);
+		break;
+	}
+	case C_ORDER: {
+		int *now = dup(b->order, sizeof b->order), n = b->ntab;
+		memcpy(b->order, c->order, sizeof b->order), b->ntab = c->ntab;
+		free(c->order);
+		c->order = now, c->ntab = n;
+		all_dirty(b);
+		break;
+	}
+	default: {
+		char *now = b->name[c->r].def;
+		b->name[c->r].def = c->def, c->def = now;
+	}
+	}
+}
+
+int book_undo(Book *b, int redo, int *slot, Rect *w)
+{
+	Undo **from = redo ? &b->redo : &b->undo, **to = redo ? &b->undo : &b->redo, *u = *from;
+	if (!u)
+		return 0;
+	*from = u->next;
+	*slot = -1, *w = (Rect){ROWS, COLS, -1, -1};
+	for (int i = u->n - 1; i >= 0; i--) {
+		Change *c = &u->c[i];
+		back(b, c);
+		if (c->kind < C_ORDER && (*slot < 0 || c->kind == C_CELL))
+			*slot = SLOT(c->gc);
+		if (c->kind == C_CELL) {
+			int k = COL(c->gc);
+			w->r0 = c->r < w->r0 ? c->r : w->r0, w->r1 = c->r > w->r1 ? c->r : w->r1;
+			w->c0 = k < w->c0 ? k : w->c0, w->c1 = k > w->c1 ? k : w->c1;
+		}
+	}
+	for (int i = 0, j = u->n - 1; i < j; i++, j--) {   /* (done again in the order it was done) */
+		Change t = u->c[i];
+		u->c[i] = u->c[j], u->c[j] = t;
+	}
+	u->next = *to, *to = u;
+	b->nundo += redo ? 1 : -1, b->changed += redo ? 1 : -1;
+	book_recalc(b);
+	return 1;
+}
+
+const char *book_undo_name(const Book *b, int redo, int n)
+{
+	const Undo *u = redo ? b->redo : b->undo;
+	while (u && n--)
+		u = u->next;
+	return u ? u->what : NULL;
+}
+
+/* ---------- rows and columns put in, or taken out ---------- */
+
+static void sizes_shift(uint16_t **p, int *n, int at, int by, int max)
+{
+	if (at >= *n)
+		return;
+	int len = by > 0 ? (*n + by > max ? max : *n + by) : *n;
+	uint16_t *q = grow(NULL, (size_t)len, 0, 2);
+	for (int i = 0; i < *n; i++) {
+		int to = i < at ? i : i + by;
+		if ((i < at || by > 0 || i >= at - by) && to < len)
+			q[to] = (*p)[i];
+	}
+	free(*p);
+	*p = q, *n = len;
+}
+
+static int moved(int x, int at, int n) { return x < at ? x : n < 0 && x < at - n ? -1 : x + n; }
+
+void edit_insert(Book *b, int slot, int rows, int at, int n)
+{
+	Tab *t = b->tab[slot];
+	edit_tab(b, slot);
+	b->loading++;   /* (nothing's looked for until it's all moved) */
+	/* the formulas that read it: rewritten where they are (those in it as they'll be once moved) */
+	for (int s = 0; s < b->nslot; s++)
+		for (int c = 0; b->tab[s] && c < b->tab[s]->ncol; c++)
+			for (int i = 0; i < b->tab[s]->col[c].nb; i++) {
+				Block *k = b->tab[s]->col[c].b[i];
+				for (int j = 0; k && k->f && j < BLOCK; j++) {
+					if (!k->f[j])
+						continue;
+					int r = i * BLOCK + j, nr = r, nc = c;
+					if (s == slot) {
+						if (rows)
+							nr = moved(r, at, n);
+						else
+							nc = moved(c, at, n);
+						if (nr < 0 || nc < 0 || nr >= ROWS || nc >= COLS)
+							continue;
+					}
+					int64_t f = formula_shift(b, k->f[j] - 1, r, GC(s, c), nr, GC(s, nc), slot, rows, at, n);
+					if (f < 0 || (uint32_t)f + 1 == k->f[j])
+						continue;
+					if (s == slot)
+						k->f[j] = (uint32_t)f + 1;
+					else {
+						Cell q = raw(b, GC(s, c), r);
+						q.f = (uint32_t)f + 1;
+						edit_cell(b, GC(s, c), r, q);
+					}
+				}
+			}
+	if (rows) {
+		int last = t->maxrow;
+		for (int c = 0; c < t->ncol; c++) {
+			if (!t->col[c].nb)
+				continue;
+			Col old = t->col[c];
+			t->col[c].b = NULL, t->col[c].nb = 0;
+			for (int i = 0; i < old.nb; i++) {
+				const Block *k = old.b[i];
+				for (int j = 0; k && j < BLOCK; j++) {
+					int r = i * BLOCK + j, to = moved(r, at, n);
+					Cell q = {{k->t[j], k->s ? k->s[j] : 0, k->v[j]}, k->f ? k->f[j] : 0, k->st ? k->st[j] : 0};
+					if (to >= 0 && to < ROWS && (q.v.t || q.f || q.st))
+						put(b, GC(slot, c), to, q);
+				}
+				if (old.b[i])
+					free(old.b[i]->s), free(old.b[i]->f), free(old.b[i]->st), free(old.b[i]);
+			}
+			free(old.b);
+		}
+		t->maxrow = last + n < -1 ? -1 : last + n >= ROWS ? ROWS - 1 : last + n;
+		sizes_shift(&t->rh, &t->nrh, at, n, ROWS);
+	} else if (at < t->ncol) {
+		int len = t->ncol + n > COLS ? COLS : n > 0 ? t->ncol + n : t->ncol;
+		Col *q = grow(NULL, (size_t)len, 0, sizeof *q);
+		Tab gone = {.col = grow(NULL, (size_t)t->ncol, 0, sizeof *q), .ncol = t->ncol};
+		for (int c = 0; c < t->ncol; c++) {
+			int to = moved(c, at, n);
+			if (to >= 0 && to < COLS)
+				q[to] = t->col[c];
+			else
+				gone.col[c] = t->col[c];
+		}
+		for (int c = 0; c < gone.ncol; c++) {
+			for (int i = 0; i < gone.col[c].nb; i++)
+				if (gone.col[c].b[i])
+					free(gone.col[c].b[i]->s), free(gone.col[c].b[i]->f), free(gone.col[c].b[i]->st), free(gone.col[c].b[i]);
+			free(gone.col[c].b), free(gone.col[c].dep);
+		}
+		free(gone.col), free(t->col);
+		t->col = q, t->ncol = len, t->maxcol = t->maxcol + n < -1 ? -1 : t->maxcol + n >= COLS ? COLS - 1 : t->maxcol + n;
+		sizes_shift(&t->cw, &t->ncw, at, n, COLS), sizes_shift(&t->cst, &t->ncst, at, n, COLS);
+	}
+	for (int i = 0; i < b->nname; i++) {   /* (names for places: they follow too) */
+		int64_t f = formula_compile(b, b->name[i].def, 0, GC(slot, 0), D_XLSX), g = f < 0 ? -1 : formula_shift(b, (uint32_t)f, 0, GC(slot, 0), 0, GC(slot, 0), slot, rows, at, n);
+		if (g < 0 || g == f)
+			continue;
+		char *d = formula_text(b, (uint32_t)g, 0, GC(slot, 0), D_XLSX);
+		edit_name(b, i, d);
+		free(d);
+	}
+	int k = 0;
+	for (int i = 0; i < t->nmerge; i++) {
+		Rect m = t->merge[i];
+		int *a = rows ? &m.r0 : &m.c0, *z = rows ? &m.r1 : &m.c1;
+		int na = moved(*a, at, n), nz = moved(*z, at, n);
+		if (na < 0 && nz < 0)
+			continue;
+		*a = na < 0 ? at : na, *z = nz < 0 ? at - 1 : nz;
+		if (*z < (rows ? ROWS : COLS) && (m.r1 > m.r0 || m.c1 > m.c0))
+			t->merge[k++] = m;
+	}
+	t->nmerge = k;
+	b->loading--;
+	all_dirty(b);
+}

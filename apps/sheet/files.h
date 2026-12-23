@@ -1,0 +1,39 @@
+/* Workbooks read and written: .ods, .xlsx and .csv. Each 0 when it went well. A file being saved is written whole beside
+ * the old one and only then takes its place. */
+#ifndef SHEET_FILES_H
+#define SHEET_FILES_H
+#include "book.h"
+#include "../../common/xml.h"
+#include "../../common/zip.h"
+
+enum { FILE_ODS, FILE_XLSX, FILE_CSV, FILE_KINDS };
+int file_kind(const char *path);                          /* (by what's in it, else its name) */
+Book *file_load(const char *path, int *kind);             /* (NULL: it couldn't be) */
+int file_save(Book *b, const char *path, int kind);
+unsigned file_loses(const Book *b, int kind);             /* what saving it so would leave out: LOST_..., and LOSE_... */
+enum { LOSE_SHEETS = 256, LOSE_LOOK = 512, LOSE_FORMULAS = 1024 };
+
+int xlsx_load(Book *b, const char *path);
+int xlsx_save(Book *b, const char *path);
+int ods_load(Book *b, const char *path);
+int ods_save(Book *b, const char *path);
+int csv_load(Book *b, const char *path);
+int csv_save(Book *b, const char *path, int slot);
+
+/* text gathered */
+typedef struct { char *p; size_t n, cap; } Text;
+void text_add(Text *t, const char *s, size_t n);
+void text_printf(Text *t, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+const char *text_of(const Text *t);                       /* ("" when there's none yet) */
+const char *xml_local(const char *name);                  /* (a tag's name without its prefix) */
+char *num_text(double d, char *out, size_t n);            /* (as short as says it exactly) */
+double attr_num(const Xml *x, const char *k, double none);
+
+/* formulas that couldn't be made yet (a sheet or a name further on in the file): tried again at its end */
+typedef struct { struct { char *t; int gc, r, array; } *v; int n, cap; } Later;
+void formula_in(Book *b, Later *l, const char *t, int gc, int r, int dialect, int array);
+void formula_later(Book *b, Later *l, int dialect);
+
+/* one of a sheet's rows: is there anything in the 256 it's in */
+int rows_used(const Tab *t, int block);
+#endif

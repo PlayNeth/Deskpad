@@ -1,0 +1,25 @@
+/* XML read a piece at a time (a start tag, an end tag, some text), straight from the zip: no tree is made of it. */
+#ifndef DESKPAD_XML_H
+#define DESKPAD_XML_H
+#include <stddef.h>
+
+enum { XML_BAD = -1, XML_DONE, XML_START, XML_END, XML_TEXT };
+#define XML_ATTRS 48
+typedef struct {
+	size_t (*read)(void *arg, char *buf, size_t n);
+	void *arg;
+	char *buf;
+	size_t cap, pos, len;
+	int eof, closing;
+	char *name;                 /* (a tag's, with its prefix) */
+	struct { char *k, *v; } at[XML_ATTRS];
+	int nat;
+	char *text;                 /* (XML_TEXT: ntext bytes; long text may come in several) */
+	size_t ntext;
+} Xml;
+
+int xml_open(Xml *x, size_t (*read)(void *, char *, size_t), void *arg);
+int xml_next(Xml *x);
+const char *xml_attr(const Xml *x, const char *k);   /* (NULL: not there) */
+void xml_close(Xml *x);
+#endif
