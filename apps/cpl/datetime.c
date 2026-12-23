@@ -5,10 +5,10 @@
  *   Internet Time:  setting the clock from the Internet (systemd-timesyncd, chrony...)
  * All through timedated (org.freedesktop.timedate1, on D-Bus); polkit asks for a password when it wants one. */
 #define _GNU_SOURCE
+#include "clockface.h"
 #include "cpl.h"
 
 #include <langinfo.h>
-#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -181,35 +181,13 @@ static void month_chosen(Widget *wd)
 	ui_sheet_changed(sheet);
 }
 
-/* the clock face: twelve marks, and the hands of the time shown (the one being set, once it's edited) */
+/* the clock's time (the one being set, once it's edited) */
 static int shown_h, shown_m, shown_s;
-
-static void hand(Drawable d, int cx, int cy, double frac, int len, int thick, RGB c)
-{
-	double a = frac * 2 * M_PI;
-	int x = cx + (int)lround(sin(a) * len), y = cy - (int)lround(cos(a) * len);
-	for (int t = -thick / 2; t <= thick / 2; t++)
-		for (int u = -thick / 2; u <= thick / 2; u++)
-			line(d, cx + t, cy + u, x + t, y + u, c);
-}
 
 static void draw_clock(Widget *wd, Surface *s)
 {
 	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
-	int cx = wd->x + wd->w / 2, cy = wd->y + wd->h / 2, r = (wd->w < wd->h ? wd->w : wd->h) / 2 - 6;
-	for (int i = 0; i < 60; i++) {   /* (the hours: raised squares; the minutes: dots) */
-		double a = i * M_PI / 30;
-		int x = cx + (int)lround(sin(a) * r), y = cy - (int)lround(cos(a) * r);
-		if (i % 5 == 0) {
-			fill(s->pm, x - 2, y - 2, 4, 4, C_ACTIVE1);
-			line(s->pm, x - 2, y - 2, x + 1, y - 2, C_HILIGHT);
-			line(s->pm, x - 2, y - 2, x - 2, y + 1, C_HILIGHT);
-		} else
-			fill(s->pm, x, y, 1, 1, C_SHADOW);
-	}
-	hand(s->pm, cx, cy, (shown_h % 12 + shown_m / 60.0) / 12, r * 5 / 10, 3, C_TEXT);
-	hand(s->pm, cx, cy, (shown_m + shown_s / 60.0) / 60, r * 8 / 10, 3, C_TEXT);
-	hand(s->pm, cx, cy, shown_s / 60.0, r * 85 / 100, 1, C_SHADOW);
+	clockface_draw(s, wd->x + wd->w / 2, wd->y + wd->h / 2, (wd->w < wd->h ? wd->w : wd->h) / 2 - 2, shown_h, shown_m, shown_s);
 }
 
 /* what the time box says, read back ("14:05:00", "2:05:00 PM", "14:05") */

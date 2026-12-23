@@ -1,13 +1,13 @@
-/* The clock's flyout: a click on the taskbar's clock opens a month's calendar beside an analog clock (as Windows
- * 2000's Date/Time Properties drew them), the time and the date under it, and a way into Date/Time Properties.
+/* The clock's flyout: a click on the taskbar's clock opens a month's calendar beside an analog clock (as in
+ * Windows 2000's Date/Time Properties), the time and the date under it, and a way into Date/Time Properties.
  * It holds the pointer and the keyboard as the menus do: a click anywhere else, or Escape, closes it; the arrows
  * (or Page Up and Page Down, or the wheel) go through the months, Home back to this one. */
 #define _GNU_SOURCE
 #include "deskpad.h"
+#include "clockface.h"
 
 #include <X11/keysym.h>
 #include <langinfo.h>
-#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -70,46 +70,6 @@ static void link_rect(int *x, int *y, int *w, int *h)
 static int inside(int px, int py, int x, int y, int w, int h)
 {
 	return px >= x && px < x + w && py >= y && py < y + h;
-}
-
-static void hand(Pixmap pm, int cx, int cy, double angle, int len, int width, RGB c)
-{
-	double s = sin(angle), co = -cos(angle);   /* (0 at twelve, clockwise) */
-	XPoint p[4] = {{(short)(cx - s * len * 0.15 - co * width), (short)(cy - co * len * 0.15 + s * width)},
-	               {(short)(cx + s * len), (short)(cy + co * len)},
-	               {(short)(cx - s * len * 0.15 + co * width), (short)(cy - co * len * 0.15 - s * width)},
-	               {(short)(cx - s * len * 0.25), (short)(cy - co * len * 0.25)}};
-	XSetForeground(dpy, draw_gc(), pixel(c));
-	dpoly(pm, draw_gc(), p, 4, 1);
-	XPoint edge[5] = {p[0], p[1], p[2], p[3], p[0]};   /* (and its edge: filled alone, it's thinner on one side) */
-	dpoly(pm, draw_gc(), edge, 5, 0);
-}
-
-static void draw_clock(Pixmap pm, int cx, int cy, const struct tm *tm)
-{
-	/* (right to left it's drawn turning the other way, its shadows to the other side, so the flip to the screen shows
-	   it going clockwise, as a clock does) */
-	int m = buf.mirror ? -1 : 1;
-	for (int i = 0; i < 60; i++) {   /* (a dot each minute; raised squares at the hours, bigger at the quarters) */
-		double a = i * M_PI / 30;
-		int x = cx + (int)lround(sin(a) * (CLOCK_R - 4)), y = cy - (int)lround(cos(a) * (CLOCK_R - 4));
-		if (i % 15 == 0) {
-			fill(pm, x - 3, y - 3, 7, 7, (RGB){0, 128, 128});
-			bevel(pm, x - 3, y - 3, 7, 7, BEVEL_THIN_OUT);
-		} else if (i % 5 == 0) {
-			fill(pm, x - 2, y - 2, 5, 5, (RGB){0, 128, 128});
-			bevel(pm, x - 2, y - 2, 5, 5, BEVEL_THIN_OUT);
-		} else
-			fill(pm, x, y, 1, 1, C_SHADOW);
-	}
-	double sec = tm->tm_sec, min = tm->tm_min + sec / 60, hr = tm->tm_hour % 12 + min / 60;
-	hand(pm, cx + m, cy + 1, m * hr * M_PI / 6, CLOCK_R * 52 / 100, 4, C_SHADOW);   /* (their shadows first) */
-	hand(pm, cx + m, cy + 1, m * min * M_PI / 30, CLOCK_R * 78 / 100, 3, C_SHADOW);
-	hand(pm, cx, cy, m * hr * M_PI / 6, CLOCK_R * 52 / 100, 4, (RGB){0, 64, 64});
-	hand(pm, cx, cy, m * min * M_PI / 30, CLOCK_R * 78 / 100, 3, (RGB){0, 64, 64});
-	double a = m * sec * M_PI / 30;
-	line(pm, cx, cy, cx + (int)lround(sin(a) * (CLOCK_R - 10)), cy - (int)lround(cos(a) * (CLOCK_R - 10)), C_TEXT);
-	fill(pm, cx - 2, cy - 2, 5, 5, C_TEXT);
 }
 
 static void draw(void)
@@ -193,7 +153,7 @@ static void draw(void)
 
 	/* the clock, the time and the date */
 	int cx = CAL_X + gw + (W - CAL_X - gw) / 2, cy = CAL_Y + CLOCK_R + 4;
-	draw_clock(pm, cx, cy, &tm);
+	clockface_draw(&buf, cx, cy, CLOCK_R + 4, tm.tm_hour, tm.tm_min, tm.tm_sec);
 	char tt[32], dt[128];
 	if (settings.clock_24h)
 		strftime(tt, sizeof tt, "%H:%M:%S", &tm);

@@ -32,7 +32,7 @@ static char themes[5][128];   /* the user's theme, what it inherits, Deskpad's, 
 static int nthemes = -1;
 
 /* premultiplied ARGB, size x size, into a picture */
-static Picture make_picture(const uint32_t *px, int size)
+Picture icons_picture(const uint32_t *px, int size)
 {
 	Display *dpy = draw_display();
 	if (!argb) {
@@ -198,7 +198,7 @@ static int read_png(const char *path, int size, uint32_t *out)
 static Picture load_png(const char *path, int size)
 {
 	uint32_t out[MAX_SIZE * MAX_SIZE];
-	return read_png(path, size, out) ? make_picture(out, size) : 0;
+	return read_png(path, size, out) ? icons_picture(out, size) : 0;
 }
 
 static int has(const char *path)
@@ -489,7 +489,7 @@ void icons_register(const char *name, int size, const uint32_t *argb, int w, int
 		size = MAX_SIZE;
 	uint32_t out[MAX_SIZE * MAX_SIZE];
 	scale(argb, w, h, out, size);
-	Picture p = make_picture(out, size);
+	Picture p = icons_picture(out, size);
 	for (int i = 0; i < ncache; i++)
 		if (cache[i].size == size && !strcmp(cache[i].name, name)) {
 			if (cache[i].pic)
@@ -593,7 +593,7 @@ Picture icons_for_window(Window w, int size)
 			uint32_t out[MAX_SIZE * MAX_SIZE];
 			scale(px, iw, ih, out, size);
 			free(px);
-			p = make_picture(out, size);
+			p = icons_picture(out, size);
 		}
 	}
 	XFree(data);
