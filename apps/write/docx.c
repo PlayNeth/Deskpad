@@ -8,7 +8,10 @@
 #include <string.h>
 #include <strings.h>
 
-typedef struct { char id[64], name[64], base[64]; int kind; Ops ops, head; int line; uint32_t color, head_fill, band_fill; int mine; } WStyle;   /* (kind: p, c, t; mine: the document's, -1) */
+/* the parts of a table that its style can give looks of their own: each over those before it */
+enum { P_ALL, P_VBAND1, P_VBAND2, P_BAND1, P_BAND2, P_LAST_COL, P_FIRST_COL, P_LAST_ROW, P_FIRST_ROW, PARTS };
+typedef struct { Ops ops; uint32_t fill; } Part;   /* (P_ALL's ops are the style's) */
+typedef struct { char id[64], name[64], base[64]; int kind; Ops ops; Part part[PARTS]; int bands[2]; int line; uint32_t color; int mine; } WStyle;   /* (kind: p, c, t; bands: how many rows, columns in one; mine: the document's, -1) */
 typedef struct { char id[32], to[600]; int out; } Rel;
 typedef struct { ListLevel lv[9]; int nlv, id; char style[9][64]; } Abstract;
 typedef struct { int id, abs, from[9], list; } Num;
@@ -20,6 +23,7 @@ typedef struct {
 	Abstract *ab; int nab;
 	Num *num; int nnum;
 	Ops defaults;
+	Look base;                       /* (what they come to) */
 	char major[48], minor[48];
 	uint32_t theme[12];
 	char head[2][64], other[4][64];  /* (the header's and footer's relation; the first page's, and the even ones') */
@@ -159,6 +163,29 @@ static void style_on(In *in, const WStyle *s, Look *l, Set *set, int deep)
 	ops_on(&s->ops, l, set, NULL);
 }
 
+/* what a table's style gives some of its parts (which: 1 << P_...), over what it gives all of it */
+static void parts_on(In *in, const WStyle *s, unsigned which, Look *l, Set *set)
+{
+	const WStyle *up[24];
+	int n = 0;
+	for (; s && n < 24; s = *s->base ? style_by(in, s->base, 't') : NULL)
+		up[n++] = s;
+	for (int k = P_ALL + 1; k < PARTS; k++)
+		for (int i = n - 1; which >> k & 1 && i >= 0; i--)
+			ops_on(&up[i]->part[k].ops, l, set, NULL);
+}
+
+static uint32_t parts_fill(In *in, const WStyle *s, unsigned which)
+{
+	for (int k = PARTS - 1; k >= 0; k--) {
+		int deep = 0;
+		for (const WStyle *w = which >> k & 1 ? s : NULL; w && deep++ < 24; w = *w->base ? style_by(in, w->base, 't') : NULL)
+			if (w->part[k].fill != AUTO_COLOR)
+				return w->part[k].fill;
+	}
+	return AUTO_COLOR;
+}
+
 /* ---------- the parts beside the text ---------- */
 
 static void rels_in(In *in, const char *name)
@@ -230,7 +257,7 @@ static void styles_in(In *in)
 {
 	XmlPart f;
 	Xml x;
-	int k, defaults = 0, part = 0, bord = 0, letters = 0;   /* (part: 1 a table's first row, 2 its bands, 3 another; bord: within its borders) */
+	int k, defaults = 0, part = 0, bord = 0, letters = 0, box = 0;   /* (part: which of a table's; PARTS: one we haven't; bord: within its borders; box: within what it, a row or a cell is like) */
 	WStyle *s = NULL;
 	if (!part_open(&in->z, "word/styles.xml", &f, &x))
 		return;
@@ -248,11 +275,18 @@ static void styles_in(In *in)
 					abort();
 				s = &in->st[in->nst++];
 				memset(s, 0, sizeof *s);
-				s->kind = *t == 'p' ? 'p' : *t == 'c' ? 'c' : *t == 't' ? 't' : 'n', s->mine = -1, s->head_fill = s->band_fill = AUTO_COLOR;
+				s->kind = *t == 'p' ? 'p' : *t == 'c' ? 'c' : *t == 't' ? 't' : 'n', s->mine = -1;
+				for (int i = 0; i < PARTS; i++)
+					s->part[i].fill = AUTO_COLOR;
 				snprintf(s->id, sizeof s->id, "%s", xml_at(&x, "styleId"));
 			}
-		} else if (!strcmp(n, "tblStylePr"))
-			part = k == XML_START ? (v = xml_at(&x, "type")) && !strcmp(v, "firstRow") ? 1 : v && !strcmp(v, "band1Horz") ? 2 : 3 : 0;
+		} else if (!strcmp(n, "tblStylePr")) {
+			static const char *const names[PARTS] = {"", "band1Vert", "band2Vert", "band1Horz", "band2Horz", "lastCol", "firstCol", "lastRow", "firstRow"};
+			v = k == XML_START ? xml_at(&x, "type") : NULL, part = k == XML_START ? PARTS : P_ALL;
+			for (int i = 1; v && i < PARTS; i++)
+				part = strcmp(names[i], v) ? part : i;
+		} else if (!strcmp(n, "tblPr") || !strcmp(n, "trPr") || !strcmp(n, "tcPr"))
+			box = k == XML_START;
 		else if (!strcmp(n, "tblBorders") || !strcmp(n, "tcBorders") || !strcmp(n, "pBdr"))
 			bord = k == XML_START ? *n == 'p' ? 2 : 1 : 0;
 		else if (!strcmp(n, "rPr"))
@@ -271,12 +305,14 @@ static void styles_in(In *in)
 			if (!strcmp(n, "bottom") && border(&x, &c))
 				op_add(&s->ops, O_UNDERLINE, (int32_t)c, 0, NULL);
 		} else if (k == XML_START && s && !strcmp(n, "shd")) {
-			if (s->kind == 't')
-				*(part == 1 ? &s->head_fill : &s->band_fill) = part && part < 3 ? shade(&x) : part == 1 ? s->head_fill : s->band_fill;
-			else
-				op_add(&s->ops, letters ? O_BACK : O_FILL, (int32_t)shade(&x), 0, NULL);
-		} else if (k == XML_START && (s || defaults) && part < 2)
-			setting(in, &x, n, defaults ? &in->defaults : part == 1 ? &s->head : &s->ops);
+			if (box && part < PARTS)
+				s->part[part].fill = shade(&x);
+			else if (!box && part < PARTS)
+				op_add(part ? &s->part[part].ops : &s->ops, letters ? O_BACK : O_FILL, (int32_t)shade(&x), 0, NULL);
+		} else if (k == XML_START && s && box && (!strcmp(n, "tblStyleRowBandSize") || !strcmp(n, "tblStyleColBandSize")))
+			s->bands[n[8] == 'C'] = num_at(&x, "val", 0);
+		else if (k == XML_START && (s || defaults) && !box && part < PARTS)
+			setting(in, &x, n, defaults ? &in->defaults : part ? &s->part[part].ops : &s->ops);
 	}
 	part_shut(in->d, &f, &x, k);
 }
@@ -389,6 +425,7 @@ static void styles_mine(In *in)
 	Set s = {.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR};
 	look_font(&l, "Times New Roman");
 	ops_on(&in->defaults, &l, &s, NULL);
+	in->base = l;
 	Look nl = l;
 	Set ns = s;
 	for (int i = 0; i < in->nst; i++)
@@ -428,16 +465,76 @@ static void styles_mine(In *in)
 
 typedef struct { int kind, keep; char what[300]; } Fld;   /* (kind: 0 its instructions are being read, 1 its result; keep: the result's shown) */
 
-static void look_now(In *in, const char *pstyle, const char *rstyle, const WStyle *tab, const Ops *direct, Look *l, int *hide)
+/* what the letters are like where we are; tab: the table's style, which: the parts of it (what the paragraph's own style says is over
+   both) */
+static void look_now(In *in, const char *pstyle, const char *rstyle, const WStyle *tab, unsigned which, const WStyle *normal, const Ops *direct, Look *l, int *hide)
 {
 	const WStyle *w = style_by(in, pstyle, 'p');
-	*l = in->d->style[w && w->mine >= 0 ? w->mine : ST_NORMAL].look;
-	if (tab)
-		ops_on(&tab->head, l, NULL, hide);
+	if (tab) {
+		*l = in->base;
+		style_on(in, tab, l, NULL, 0), parts_on(in, tab, which, l, NULL), style_on(in, w ? w : normal, l, NULL, 0);
+	} else
+		*l = in->d->style[w && w->mine >= 0 ? w->mine : ST_NORMAL].look;
 	if (rstyle)
 		style_on(in, style_by(in, rstyle, 'c'), l, NULL, 0);
 	*hide = 0;
 	ops_on(direct, l, NULL, hide);
+}
+
+/* a table being read, as its style sees it: what it goes by (w:tblLook), and how many rows it has (0: not known) */
+typedef struct { const WStyle *style; int look, rows, bands[2]; } Styled;
+enum { BY_FIRST_ROW = 0x20, BY_LAST_ROW = 0x40, BY_FIRST_COL = 0x80, BY_LAST_COL = 0x100, NO_BANDS = 0x200, NO_VBANDS = 0x400 };
+
+static unsigned parts_at(const Styled *s, const TableIn *t, int across)
+{
+	int first = (s->look & BY_FIRST_ROW) != 0, side = (s->look & BY_FIRST_COL) != 0;
+	int top = first && t->r <= 0, foot = s->look & BY_LAST_ROW && s->rows > 1 && t->r == s->rows - 1, left = side && !t->c, right = s->look & BY_LAST_COL && t->nwidth > 1 && t->c + across >= t->nwidth;
+	unsigned which = 1u << P_ALL | (unsigned)top << P_FIRST_ROW | (unsigned)foot << P_LAST_ROW | (unsigned)left << P_FIRST_COL | (unsigned)right << P_LAST_COL;
+	if (!(s->look & NO_BANDS) && !top && !foot && t->r >= first)
+		which |= 1u << ((t->r - first) / s->bands[0] % 2 ? P_BAND2 : P_BAND1);
+	if (!(s->look & NO_VBANDS) && !left && !right)
+		which |= 1u << ((t->c - side) / s->bands[1] % 2 ? P_VBAND2 : P_VBAND1);
+	return which;
+}
+
+/* what's in the text but isn't read: what stands in for something else, what's gone, what it was before */
+static int left_out(const char *n)
+{
+	static const char *const names[] = {"Fallback", "txbxContent", "del", "moveFrom", "pPrChange", "rPrChange", "tblPrChange", "tcPrChange", "sectPrChange", "tblPrEx"};
+	for (size_t i = 0; i < sizeof names / sizeof *names; i++)
+		if (!strcmp(n, names[i]))
+			return 1;
+	return 0;
+}
+
+/* how many rows each of a part's tables has (a last row's looks are its own from its beginning): made when one asks */
+static int *rows_in(In *in, const char *name, int *n)
+{
+	XmlPart f;
+	Xml x;
+	int k, skip = 0, deep = 0, *rows = NULL;
+	*n = 0;
+	if (!part_open(&in->z, name, &f, &x))
+		return NULL;
+	while ((k = xml_next(&x)) > 0) {
+		if (k == XML_TEXT)
+			continue;
+		const char *t = xml_local(x.name);
+		int go = k == XML_START;
+		if (skip || (go && left_out(t)))
+			skip += go ? 1 : -1;
+		else if (!strcmp(t, "tbl")) {
+			if (go && !deep++) {
+				if (!(rows = realloc(rows, (size_t)(*n + 1) * sizeof *rows)))
+					abort();
+				rows[(*n)++] = 0;
+			} else if (!go && deep)
+				deep--;
+		} else if (go && deep == 1 && !strcmp(t, "tr"))
+			rows[*n - 1]++;
+	}
+	part_shut(in->d, &f, &x, k);
+	return rows;
 }
 
 static int picture(In *in, const char *id, double cx, double cy, Look *l)
@@ -480,12 +577,13 @@ static void text_in(In *in, const char *name, int text)
 	Text *b = &d->text[text];
 	Ops pp = {0}, rp = {0}, mark = {0};
 	char pstyle[64] = "", rstyle[64] = "", field_link[600] = "";
-	int k, skip = 0, inp = 0, inr = 0, ppr = 0, rpr = 0, t = 0, instr = 0, nested = 0, hide = 0, breaks = 0, bord = 0, sect = 0, tabs = 0, tcell = 0, row_head = 0, tcb = 0;
+	int k, skip = 0, inp = 0, inr = 0, ppr = 0, rpr = 0, t = 0, instr = 0, nested = 0, hide = 0, breaks = 0, bord = 0, sect = 0, tabs = 0, tcell = 0, tcb = 0, shaded = 0, ntab = 0, nrows = -1, *rows = NULL;   /* (nrows -1: not counted yet) */
 	uint32_t link = 0;
 	Fld fld[8];
 	int nfld = 0;
 	TableIn *tab = NULL;
-	const WStyle *tstyle = NULL, *normal = NULL;
+	const WStyle *normal = NULL;
+	Styled ts = {0};
 	CellLook cell = {1, 1, 0, 0, AUTO_COLOR};
 	double cx = 0, cy = 0;
 	Look now = {0};
@@ -496,7 +594,7 @@ static void text_in(In *in, const char *name, int text)
 	for (int i = 0; i < in->nst; i++)
 		normal = in->st[i].kind == 'p' && !strcasecmp(in->st[i].name, "normal") ? &in->st[i] : normal;
 #define SKIPPED (nfld > 0 && !(fld[nfld - 1].kind == 1 && fld[nfld - 1].keep))
-#define LOOK() look_now(in, pstyle, *rstyle ? rstyle : NULL, tab && !nested && row_head && tstyle ? tstyle : NULL, &rp, &now, &hide), now.link = link ? link : *field_link ? doc_word(d, field_link) : 0
+#define LOOK() look_now(in, pstyle, *rstyle ? rstyle : NULL, tab && !nested ? ts.style : NULL, tab && ts.style ? parts_at(&ts, tab, cell.across) : 0, normal, &rp, &now, &hide), now.link = link ? link : *field_link ? doc_word(d, field_link) : 0
 	while ((k = xml_next(&x)) > 0) {
 		if (k == XML_TEXT) {
 			if (instr && nfld) {
@@ -514,7 +612,7 @@ static void text_in(In *in, const char *name, int text)
 			skip += go ? 1 : -1;
 			continue;
 		}
-		if (go && (!strcmp(n, "Fallback") || !strcmp(n, "txbxContent") || !strcmp(n, "del") || !strcmp(n, "moveFrom") || !strcmp(n, "pPrChange") || !strcmp(n, "rPrChange") || !strcmp(n, "tblPrChange") || !strcmp(n, "tcPrChange") || !strcmp(n, "sectPrChange") || !strcmp(n, "tblPrEx"))) {
+		if (go && left_out(n)) {
 			d->lost |= *n == 't' && n[1] == 'x' ? LOST_SHAPES : *n == 'F' ? 0 : LOST_CHANGES;
 			skip = 1;
 			continue;
@@ -525,7 +623,7 @@ static void text_in(In *in, const char *name, int text)
 			if (go && tab)
 				nested++, d->lost |= LOST_TABLES;
 			else if (go) {
-				tab = tablein_new(b->n), tstyle = NULL;
+				tab = tablein_new(b->n), ts = (Styled){.look = BY_FIRST_ROW, .bands = {1, 1}}, ntab++;
 			} else if (nested)
 				nested--;
 			else if (tab) {
@@ -533,18 +631,32 @@ static void text_in(In *in, const char *name, int text)
 				tab = NULL;
 			}
 		} else if (tab && !nested && !strcmp(n, "tblStyle") && go) {
-			tstyle = style_by(in, xml_at(&x, "val"), 't');
-			int deep = 0;
-			for (const WStyle *w = tstyle; w && deep++ < 24; w = *w->base ? style_by(in, w->base, 't') : NULL)
-				if (w->line) {
-					tab->line = w->line, tab->color = w->color;
-					break;
-				}
+			ts.style = style_by(in, xml_at(&x, "val"), 't');
+			int deep = 0, line = 0, bands[2] = {0, 0};
+			for (const WStyle *w = ts.style; w && deep++ < 24; w = *w->base ? style_by(in, w->base, 't') : NULL) {   /* (the nearest that says) */
+				if (w->line && !line)
+					line = tab->line = w->line, tab->color = w->color;
+				for (int i = 0; i < 2; i++)
+					if (!bands[i] && w->bands[i] > 0)
+						bands[i] = ts.bands[i] = w->bands[i];
+			}
+		} else if (tab && !nested && go && !strcmp(n, "tblLook")) {
+			static const char *const by[] = {"firstRow", "lastRow", "firstColumn", "lastColumn", "noHBand", "noVBand"};
+			if ((v = xml_at(&x, "val")))
+				ts.look = (int)strtoul(v, NULL, 16);
+			for (int i = 0; i < 6; i++)
+				if ((v = xml_at(&x, by[i])))
+					ts.look = *v == '1' || *v == 't' || !strcmp(v, "on") ? ts.look | BY_FIRST_ROW << i : ts.look & ~(BY_FIRST_ROW << i);
+			if (ts.style && ts.look & BY_LAST_ROW) {
+				if (nrows < 0)
+					rows = rows_in(in, name, &nrows);
+				ts.rows = ntab <= nrows ? rows[ntab - 1] : 0;
+			}
 		} else if (tab && !nested && go && !strcmp(n, "gridCol")) {
 			if (tab->nwidth < 63)
 				tab->width[tab->nwidth++] = num_at(&x, "w", 0);
 		} else if (tab && !nested && go && !strcmp(n, "tr")) {
-			tab->r++, tab->c = 0, tcell = 0, row_head = tab->r == 0;
+			tab->r++, tab->c = 0, tcell = 0;
 		} else if (tab && !nested && go && !strcmp(n, "gridBefore"))
 			tab->c = num_at(&x, "val", 0) > 0 && num_at(&x, "val", 0) < 60 ? num_at(&x, "val", 0) : 0;
 		else if (tab && !nested && go && !strcmp(n, "trHeight")) {
@@ -555,9 +667,11 @@ static void text_in(In *in, const char *name, int text)
 		else if (tab && !nested && !strcmp(n, "tc")) {
 			if (go) {
 				tab->r = tab->r < 0 ? 0 : tab->r;
-				cell = (CellLook){1, 1, 0, 0, tab->r == 0 && tstyle ? tstyle->head_fill : tab->r % 2 == 1 && tstyle ? tstyle->band_fill : AUTO_COLOR};
-				tcell = 1;
+				cell = (CellLook){1, 1, 0, 0, AUTO_COLOR};
+				tcell = 1, shaded = 0;
 			} else {
+				if (!shaded && ts.style)
+					cell.fill = parts_fill(in, ts.style, parts_at(&ts, tab, cell.across));
 				tablein_cell(tab, cell), tab->c += cell.across, tcell = 0;
 			}
 		} else if (tab && !nested && go && tcell && !inp && !strcmp(n, "gridSpan"))
@@ -568,7 +682,7 @@ static void text_in(In *in, const char *name, int text)
 			cell.valign = (v = xml_at(&x, "val")) && !strcmp(v, "center") ? 1 : v && !strcmp(v, "bottom") ? 2 : 0;
 		else if (tab && !nested && go && !inp && !strcmp(n, "shd")) {
 			if (tcell)
-				cell.fill = shade(&x);
+				cell.fill = shade(&x), shaded = 1;
 		} else if (tab && !nested && !inp && (!strcmp(n, "tblBorders") || !strcmp(n, "tcBorders")))
 			tcb = go ? *(n + 1) == 'b' ? 1 : 2 : 0;
 		else if (tab && !nested && go && tcb) {
@@ -590,9 +704,9 @@ static void text_in(In *in, const char *name, int text)
 				WStyle *w = style_by(in, pstyle, 'p');
 				int m = w && w->mine >= 0 ? w->mine : ST_NORMAL, was = breaks;
 				Set s = d->style[m].set;
-				if (tab && tstyle) {   /* (in a table: what the table's style sets, under what its own does) */
+				if (tab && ts.style) {   /* (in a table: what the table's style sets, under what its own does) */
 					s = (Set){.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR};
-					ops_on(&in->defaults, NULL, &s, NULL), style_on(in, tstyle, NULL, &s, 0), style_on(in, w ? w : normal, NULL, &s, 0);
+					ops_on(&in->defaults, NULL, &s, NULL), style_on(in, ts.style, NULL, &s, 0), parts_on(in, ts.style, nested ? 0 : parts_at(&ts, tab, cell.across), NULL, &s), style_on(in, w ? w : normal, NULL, &s, 0);
 				}
 				int numbered = 0;
 				for (int i = 0; i < pp.n; i++)
@@ -801,7 +915,7 @@ static void text_in(In *in, const char *name, int text)
 #undef SKIPPED
 	if (tab)   /* (a file cut short) */
 		tablein_end(d, b, tab, 9000);
-	part_shut(d, &f, &x, k), free(pp.o), free(rp.o), free(mark.o);
+	part_shut(d, &f, &x, k), free(pp.o), free(rp.o), free(mark.o), free(rows);
 }
 
 /* whether a header that isn't kept has anything in it (many are there only to leave a page without one) */
@@ -884,8 +998,11 @@ int docx_load(Doc *d, const char *path)
 			d->lost |= LOST_SECTIONS;
 	if (zip_entry(&in.z, "word/vbaProject.bin", &macros) == 0)
 		d->lost |= LOST_MACROS, zip_end(&macros);
-	for (int i = 0; i < in.nst; i++)
-		free(in.st[i].ops.o), free(in.st[i].head.o);
+	for (int i = 0; i < in.nst; i++) {
+		free(in.st[i].ops.o);
+		for (int k = 0; k < PARTS; k++)
+			free(in.st[i].part[k].ops.o);
+	}
 	free(in.st), free(in.rel), free(in.ab), free(in.num), free(in.defaults.o);
 	zip_close(&in.z);
 	return bad ? -1 : 0;

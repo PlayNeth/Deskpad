@@ -890,6 +890,14 @@ static RGB rgb(uint32_t c, float pale)
 
 extern const uint32_t *pic_pixels(Pic *p);
 
+/* what's behind the words being drawn (a cell's fill, a paragraph's): those with no colour of their own are white on a dark one */
+static uint32_t ground = AUTO_COLOR;
+static int dark(uint32_t c) { return c != AUTO_COLOR && (c >> 16 & 255) * 77 + (c >> 8 & 255) * 151 + (c & 255) * 28 < 60 * 256; }
+static uint32_t ink(const Look *l)
+{
+	return l->color != AUTO_COLOR ? l->color : l->link ? 0x0563c1 : dark(l->back != AUTO_COLOR ? l->back : ground) ? 0xffffff : AUTO_COLOR;
+}
+
 void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, float x, float y, int page, float pale)
 {
 	const Line *n = &l->line[line];
@@ -910,7 +918,7 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 		double size, rise;
 		k.flags &= (uint16_t)~(L_UNDER | L_STRIKE | L_SUP | L_SUB);
 		look_face(&k, &f, &size, &rise);
-		paper_text(pp, f, size, x + l->label_x, base, rgb(k.color, pale), l->label, (int)strlen(l->label));
+		paper_text(pp, f, size, x + l->label_x, base, rgb(ink(&k), pale), l->label, (int)strlen(l->label));
 	}
 	for (int i = 0; i < n->npiece; i++) {
 		const Piece *q = &l->piece[n->piece + i];
@@ -920,7 +928,7 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 		int len = q->to - q->from, u;
 		Face *f;
 		double size, rise;
-		RGB c = rgb(k->link && k->color == AUTO_COLOR ? 0x0563c1 : k->color, pale);
+		RGB c = rgb(ink(k), pale);
 		if (q->kind == P_TAB) {
 			if (q->dots) {
 				look_face(k, &f, &size, &rise);
@@ -1016,7 +1024,10 @@ void lay_draw(Paper *pp, Doc *d, int page, int only)
 		const Set *set = &d->set[p->set];
 		if (set->fill != AUTO_COLOR || set->rule != AUTO_COLOR)
 			behind(pp, d, set, s->x, s->y, l->width, l->line[s->line].h, s->line == l->nline - 1, body);
+		const CellLook *c = p->table ? cell_of(d->table[p->table - 1], p->row, p->col) : NULL;
+		ground = set->fill != AUTO_COLOR ? set->fill : c ? c->fill : AUTO_COLOR;
 		lay_line_draw(pp, d, p, l, s->line, s->x, s->y, page, body);
+		ground = AUTO_COLOR;
 	}
 	for (int i = 0; i < lay.nbox; i++) {   /* (the tables' lines, over all of it) */
 		const Box *b = &lay.box[i];
