@@ -20,11 +20,16 @@ void monitors_update(void)
 	int n = 0;
 	XRRMonitorInfo *m = XRRGetMonitors(dpy, root, True, &n);
 	nmons = 0;
-	for (int i = 0; m && i < n && nmons < MAX_MONS; i++)
-		if (m[i].width > 0 && m[i].height > 0) {
-			mons[nmons].x = m[i].x, mons[nmons].y = m[i].y, mons[nmons].w = m[i].width, mons[nmons].h = m[i].height;
+	for (int i = 0; m && i < n && nmons < MAX_MONS; i++) {
+		/* (only what's on the screen of it: a server can say a monitor is larger than its screen, as XLibre's Xvfb
+		   does, and a maximized window would be as large) */
+		int x0 = m[i].x > 0 ? m[i].x : 0, y0 = m[i].y > 0 ? m[i].y : 0;
+		int x1 = m[i].x + m[i].width < sw ? m[i].x + m[i].width : sw, y1 = m[i].y + m[i].height < sh ? m[i].y + m[i].height : sh;
+		if (x1 > x0 && y1 > y0) {
+			mons[nmons].x = x0, mons[nmons].y = y0, mons[nmons].w = x1 - x0, mons[nmons].h = y1 - y0;
 			nmons++;
 		}
+	}
 	if (m)
 		XRRFreeMonitors(m);
 	if (!nmons)   /* (no RandR monitors: the screen is one) */

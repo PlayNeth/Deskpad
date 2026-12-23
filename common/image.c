@@ -466,6 +466,13 @@ int image_draw_desktop(Display *dpy, Drawable d, const char *path, int fit, int 
 	Image img = {0, 0, NULL};
 	char loaded[2048] = "", buf[2048];
 	for (int i = 0; i < nm; i++) {
+		/* (only what's on the screen of it: a server can say a monitor is larger than its screen, XLibre's Xvfb does,
+		   and the picture would be sized for all of it and cut off) */
+		int x0 = m[i].x > 0 ? m[i].x : 0, y0 = m[i].y > 0 ? m[i].y : 0;
+		int x1 = m[i].x + m[i].width < sw ? m[i].x + m[i].width : sw, y1 = m[i].y + m[i].height < sh ? m[i].y + m[i].height : sh;
+		if (x1 <= x0 || y1 <= y0)
+			continue;
+		m[i].x = x0, m[i].y = y0, m[i].width = x1 - x0, m[i].height = y1 - y0;
 		const char *p = image_variant(path, m[i].width, m[i].height, buf, sizeof buf);
 		if (strcmp(p, loaded)) {   /* (not the shape the monitor before had) */
 			free(img.px);
