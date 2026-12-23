@@ -752,10 +752,10 @@ def person(p):
 
 
 def network(p):
-    p.curve([(16, 33), (16, 51), (34, 51)], "26324e", 4.5)
-    p.curve([(16, 33), (16, 51), (34, 51)], "7ab0ec", 2)
-    monitor(p, 3, 2, 28, 23)   # (the two as wide as each other at every size, and neither on the picture's last column or row)
-    monitor(p, 33, 26, 28, 23)
+    p.curve([(16, 34), (16, 51), (34, 51)], "26324e", 4.5)
+    p.curve([(16, 34), (16, 51), (34, 51)], "7ab0ec", 2)
+    monitor(p, 3, 3, 28, 25)   # (the two as wide and as tall as each other at every size, a screen's shape in each, and neither
+    monitor(p, 33, 24, 28, 25)   # on the picture's last column or row)
 
 
 def camera(p):
