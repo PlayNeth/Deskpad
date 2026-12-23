@@ -510,7 +510,7 @@ static void settings_load(void)
 static void opened(Doc *d)
 {
 	boxes_closed(), print_closed(), recover_done();
-	doc_free(doc);
+	doc_free(doc), lay_free();
 	doc = d, accepted = 0, text = BODY, caret = anchor = (Pos){0, 0}, at_end = 0;
 	edit_closed(), view_reset();
 	lay_fields(*path ? base_name() : "", base_name());

@@ -55,6 +55,13 @@ static void fitted(void)
 	int n = here / (spread ? 2 : 1) * (spread ? 2 : 1), edge = full_on ? 0 : EDGE;
 	for (int i = n; i < npages && i < n + (spread ? 2 : 1); i++)
 		seen_size(i, &a, &b), wide_ += a, h = b > h ? b : h;
+	for (int i = 0; fit_ == FIT_WIDE && i < npages; i += spread ? 2 : 1) {   /* (the widest there is, so going from page to page doesn't change it) */
+		seen_size(i, &a, &b);
+		double r = a;
+		if (spread && i + 1 < npages)
+			seen_size(i + 1, &a, &b), r += a;
+		wide_ = r > wide_ ? r : wide_;
+	}
 	w = wide_ > w ? wide_ : w;
 	double kw = (wide() - 2 * edge - (spread ? GAP : 0)) / w, kh = (view->h - 2 * edge) / h, k = fit_ == FIT_WIDE ? kw : kw < kh ? kw : kh;
 	zoom = fmin(fmax(k * 75, 5), 1600);
@@ -93,6 +100,7 @@ static void clamp(void)
 	ui_bar_clamp(&vbar), ui_bar_clamp(&hbar);
 	sy = vbar.first, sx = hbar.first;
 }
+static void middle(void) { if (fit_ != FIT_NONE_ && tw > wide()) sx = (tw - wide()) / 2; }   /* (a wide page elsewhere doesn't push this one aside) */
 
 static int X(int i) { return view->x + px_[i] - sx; }
 static int Y(int i) { return view->y + py_[i] - sy; }
@@ -461,7 +469,7 @@ void view_opened(int page, double y)
 	here = page < 0 ? 0 : page >= npages ? npages - 1 : page, turn = 0;
 	arrange();
 	if (npages)
-		sy = py_[here] + (int)(y * view_scale()) - (y > 0 || full_on ? 0 : EDGE);
+		middle(), sy = py_[here] + (int)(y * view_scale()) - (y > 0 || full_on ? 0 : EDGE);
 	clamp(), where();
 }
 
@@ -481,24 +489,21 @@ void view_layout(void)
 	double y = 0;
 	if (!src || !view)
 		return;
-	static int was_w, was_h;
-	if (npages && px_) {   /* (what's at its middle stays there) */
-		p = page_near(sy + tall() / 2), y = (sy + tall() / 2.0 - py_[p]) / (was_h > 0 ? was_h : 1);
-		(void)was_w;
-	}
-	double had = npages ? view_scale() : 1;
-	y = npages ? y * (was_h > 0 ? was_h : 1) : 0;
-	arrange();
+	double had = view_scale();
+	if (npages && px_)   /* (what's at its middle stays there) */
+		p = page_near(sy + tall() / 2), y = sy + tall() / 2.0 - py_[p];
+	arrange(), middle();
 	if (npages) {
 		if (full_on || fit_ == FIT_WHOLE)
 			sy = py_[keep] - (full_on && PH(keep) < view->h ? (view->h - PH(keep)) / 2 : full_on ? 0 : EDGE);
 		else
 			sy = py_[p] + (int)(y * view_scale() / had) - tall() / 2;
 	}
-	was_w = view->w, was_h = view->h;
-	clamp(), where();
+	clamp(), where(), refresh();
 	ui_damage(view);
 }
+
+void view_let_go(void) { note_on = 0, some = 0; }
 
 void view_page_changed(int page)
 {
@@ -541,12 +546,14 @@ static void trail_note(void)
 static void put_at(int page, double y)
 {
 	double a, b;
+	int was = here;
 	if (page < 0 || page >= npages)
 		return;
+	if (fit_ == FIT_WHOLE)
+		here = page, arrange(), middle();
 	turned_to(page, 0, y, &a, &b);
 	sy = py_[page] + (int)((turn ? 0 : b) * view_scale()) - (y > 0 ? 8 : full_on ? (PH(page) < view->h ? (view->h - PH(page)) / 2 : 0) : EDGE);
 	clamp();
-	int was = here;
 	here = page, where();
 	if (here != page && !(spread && here == page / 2 * 2) && py_[page] < sy + tall())   /* (near the end, where it can't come to the top) */
 		here = page;
@@ -592,7 +599,7 @@ static void zoomed(double pct, int fit, int mx, int my)   /* (what's at mx, my s
 	not_asked(TAG_VIEW), not_asked(TAG_NEAR);
 	arrange();
 	if (fit)
-		sy = py_[keep] - EDGE, sx = 0, clamp();
+		sy = py_[keep] - EDGE, sx = 0, middle(), clamp();
 	else {
 		to_view(i, x, y, &vx, &vy);
 		sx += (int)(vx - mx), sy += (int)(vy - my), clamp();
@@ -806,22 +813,23 @@ static void page_over(Surface *s, int i)   /* (what's on a page that isn't part 
 			continue;
 		area_view(i, f->at, &x, &y, &w, &h), over(s, x, y, w, h, 0x4a90e8, 44);
 	}
+	int p = 0, a = 0, q = -1, b = 0;
+	if (words_chosen())
+		ends(&p, &a, &q, &b);
 	if (finding || nfound) {
 		PageText *t = text_of(i);
 		int (*l)[2], n = t ? find_on(i, t, &l) : 0;
 		for (int k = 0; k < n; k++) {
-			Area *a;
-			int m = areas_of(t, l[k][0], l[k][1], &a);
+			Area *at;
+			int m = areas_of(t, l[k][0], l[k][1], &at), now = p == i && q == i && a == l[k][0] && b == l[k][1];
 			for (int j = 0; j < m; j++)
-				area_view(i, a[j], &x, &y, &w, &h), over(s, x, y, w, h, 0xffb400, 96);
-			free(a);
+				area_view(i, at[j], &x, &y, &w, &h), over(s, x, y, w, h, now ? 0xff7a00 : 0xffd000, now ? 150 : 96);
+			free(at), q = now ? -1 : q;
 		}
 		if (n)
 			free(l);
 	}
-	if (words_chosen()) {
-		int p, a, q, b;
-		ends(&p, &a, &q, &b);
+	if (q >= 0) {
 		PageText *t = i >= p && i <= q ? text_of(i) : NULL;
 		if (t) {
 			Area *l;
@@ -1167,6 +1175,8 @@ static void menu(int mx, int my)
 static int edited_num, edited_page;
 static void text_typed(const char *t, Area at)
 {
+	if (tool == T_TEXT && !tool_stays)
+		tool = T_SELECT;
 	if (!t)
 		return;
 	if (edited_num) {
@@ -1229,8 +1239,8 @@ static void pressed(XButtonEvent *e)
 		return;
 	}
 	if (tool == T_NOTE) {
-		note_box(page, 0, x, y);
 		tool_used();
+		note_box(page, 0, x, y);
 		return;
 	}
 	if (tool == T_TEXT) {

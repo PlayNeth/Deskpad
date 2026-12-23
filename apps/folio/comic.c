@@ -97,7 +97,7 @@ static void close_(void)
 	leaf = NULL, whole_ = NULL, nleaf = zipped = 0, shown_page = -1;
 }
 
-static int by_name(const void *a, const void *b) { return i18n_collate(((const Leaf *)a)->name, ((const Leaf *)b)->name); }
+static int by_name(const void *a, const void *b) { return i18n_natural(((const Leaf *)a)->name, ((const Leaf *)b)->name); }
 
 static void sized(Leaf *f, double dpi)
 {

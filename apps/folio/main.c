@@ -823,7 +823,7 @@ static void full_set(int on)
 	m.data.l[0] = on, m.data.l[1] = (long)XInternAtom(d, "_NET_WM_STATE_FULLSCREEN", False);
 	XSendEvent(d, DefaultRootWindow(d), False, SubstructureRedirectMask | SubstructureNotifyMask, (XEvent *)&m);
 	if (on)
-		was_fit = fit_, was_zoom = zoom, fit_ = FIT_WHOLE;
+		was_fit = fit_, was_zoom = zoom, fit_ = FIT_WHOLE, view_let_go();
 	else
 		fit_ = was_fit, zoom = was_zoom;
 	full_on = on;
@@ -983,7 +983,7 @@ static void menubar_clicked(Widget *w)
 	}
 	case 2:
 		a[0] = (UiMenuItem){.label = _("As It Is"), .id = M_LIGHT, .radio = 1, .checked = mode == LIGHT}, a[1] = (UiMenuItem){.label = _("Dark"), .id = M_DARK, .radio = 1, .checked = mode == DARK}, a[2] = (UiMenuItem){.label = _("Sepia"), .id = M_SEPIA, .radio = 1, .checked = mode == SEPIA};
-		b[0] = (UiMenuItem){.label = _("Larger\tCtrl+Shift++"), .id = M_BIGGER}, b[1] = (UiMenuItem){.label = _("Smaller\tCtrl+Shift+-"), .id = M_SMALLER}, b[2] = (UiMenuItem){.separator = 1};
+		b[0] = (UiMenuItem){.label = _("Larger\tCtrl+]"), .id = M_BIGGER}, b[1] = (UiMenuItem){.label = _("Smaller\tCtrl+["), .id = M_SMALLER}, b[2] = (UiMenuItem){.separator = 1};
 		b[3] = (UiMenuItem){.label = _("With Serifs"), .id = M_SERIF, .radio = 1, .checked = !book_sans}, b[4] = (UiMenuItem){.label = _("Without Serifs"), .id = M_SANS, .radio = 1, .checked = book_sans};
 		IT(.label = _("Zoom In\tCtrl++"), .id = M_IN, .disabled = no), IT(.label = _("Zoom Out\tCtrl+-"), .id = M_OUT, .disabled = no), IT(.label = _("Actual Size\tCtrl+1"), .id = M_100, .disabled = no);
 		IT(.label = _("Fit Width\tCtrl+2"), .id = M_WIDE, .disabled = no, .radio = 1, .checked = fit_ == FIT_WIDE), IT(.label = _("Fit Page\tCtrl+0"), .id = M_WHOLE, .disabled = no, .radio = 1, .checked = fit_ == FIT_WHOLE);
@@ -1296,8 +1296,9 @@ static int key(UiWindow *u, KeySym k, unsigned st)
 		case XK_f: id = M_FIND; break;
 		case XK_g: id = M_GOTO; break;
 		case XK_r: id = sh ? M_TURN_L : M_TURN_R; break;
-		case XK_plus: case XK_equal: case XK_KP_Add: id = sh && src && src->kind == SRC_BOOK ? M_BIGGER : M_IN; break;
-		case XK_minus: case XK_underscore: case XK_KP_Subtract: id = sh && src && src->kind == SRC_BOOK ? M_SMALLER : M_OUT; break;
+		case XK_plus: case XK_equal: case XK_KP_Add: id = M_IN; break;
+		case XK_minus: case XK_underscore: case XK_KP_Subtract: id = M_OUT; break;
+		case XK_bracketright: case XK_bracketleft: if (!src || src->kind != SRC_BOOK) return 0; id = k == XK_bracketright ? M_BIGGER : M_SMALLER; break;
 		case XK_1: case XK_KP_1: id = M_100; break;
 		case XK_2: case XK_KP_2: id = M_WIDE; break;
 		case XK_0: case XK_KP_0: id = M_WHOLE; break;

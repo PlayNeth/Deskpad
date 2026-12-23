@@ -126,15 +126,9 @@ static void ask(void)   /* (a few at a time: what's on the screen comes first) *
 	}
 }
 
-static int by_place(const void *a, const void *b)
-{
-	const Found *x = a, *y = b;
-	return x->page != y->page ? (x->page < y->page ? -1 : 1) : x->from < y->from ? -1 : x->from > y->from;
-}
-
 static void came(int page, const PageText *t)
 {
-	int (*l)[2], n = t ? find_on(page, t, &l) : 0, first = !nfound && n;
+	int (*l)[2], n = t ? find_on(page, t, &l) : 0, first = !nfound && n, had = nfound, to = 0;
 	for (int i = 0; i < n && nfound < MOST; i++) {
 		int a = l[i][0], z = l[i][1], p = a, q = z;
 		while (p > 0 && a - p < 18) p--;
@@ -150,12 +144,20 @@ static void came(int page, const PageText *t)
 	}
 	if (n)
 		free(l);
-	Found at = found_at >= 0 ? found[found_at] : (Found){0};
-	if (n)
-		qsort(found, (size_t)nfound, sizeof *found, by_place);
-	for (int i = 0; found_at >= 0 && i < nfound; i++)   /* (the one that's shown, wherever it is now) */
-		if (found[i].page == at.page && found[i].from == at.from)
-			found_at = i;
+	n = nfound - had;
+	for (int z = had; to < z;) {   /* (in their place among the pages) */
+		int m = (to + z) / 2;
+		if (found[m].page < page) to = m + 1;
+		else z = m;
+	}
+	if (n && to < had) {
+		Found *k = grown(NULL, (size_t)n * sizeof *k);
+		memcpy(k, found + had, (size_t)n * sizeof *k);
+		memmove(found + to + n, found + to, (size_t)(had - to) * sizeof *k);
+		memcpy(found + to, k, (size_t)n * sizeof *k), free(k);
+		if (found_at >= to)
+			found_at += n;
+	}
 	if (first) {
 		found_at = 0;
 		words_show(found[0].page, found[0].from, found[0].to);
@@ -207,7 +209,9 @@ void find_start(const char *what, int same_case, int whole)
 	if (src->draw) {   /* (a book's are here) */
 		int n = src->pages();
 		for (int i = 0; i < n; i++) {
+			book_words_only = 1;
 			PageText *t = src->text((from_ + i) % n);
+			book_words_only = 0;
 			came((from_ + i) % n, t), pagetext_free(t);
 		}
 		finding = 0;

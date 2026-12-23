@@ -27,6 +27,7 @@ extern double zoom;                      /* (per cent: 100 as big as on paper) *
 extern int full_on;                      /* (the whole screen) */
 void view_opened(int page, double y);
 void view_closed(void);
+void view_let_go(void);
 void view_layout(void);                  /* (its size, or the pages' changed: the same place stays in sight) */
 void view_go(int page, double y);        /* (y: points from its top; it's remembered where one was, for Back) */
 void view_back(int on);

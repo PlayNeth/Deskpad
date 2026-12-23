@@ -238,9 +238,9 @@ static int para_of(const char *key)
 
 /* ---------- styles ---------- */
 
-enum { S_BOLD = 1, S_ITALIC = 2, S_ALIGN = 4, S_INDENT = 8, S_LEFT = 16, S_RIGHT = 32, S_BEFORE = 64, S_AFTER = 128, S_SIZE = 256, S_UNDER = 512, S_HIDE = 1024, S_BREAK = 2048, S_VERT = 4096, S_COLOR = 8192, S_CAPS = 16384 };
+enum { S_BOLD = 1, S_ITALIC = 2, S_ALIGN = 4, S_INDENT = 8, S_LEFT = 16, S_RIGHT = 32, S_BEFORE = 64, S_AFTER = 128, S_SIZE = 256, S_UNDER = 512, S_HIDE = 1024, S_BREAK = 2048, S_VERT = 4096, S_COLOR = 8192, S_CAPS = 16384, S_LIST = 32768 };
 typedef struct { float v; char u; } Len;   /* (u: 'e' ems, 'p' points, '%' ) */
-typedef struct { unsigned has; int bold, italic, align, under, strike, hide, breaks, vert, caps; uint32_t color; Len indent, left, right, before, after, size; } Style_;
+typedef struct { unsigned has; int bold, italic, align, under, strike, hide, breaks, vert, caps, plain; uint32_t color; Len indent, left, right, before, after, size; } Style_;
 typedef struct { char tag[16], cls[48]; Style_ s; } Rule;
 static Rule *rule; static int nrule;
 
@@ -329,6 +329,7 @@ static void declared(Style_ *s, const char *p, const char *e)   /* ("font-weight
 			else if (!strcmp(k, "page-break-before") || !strcmp(k, "break-before")) s->has |= S_BREAK, s->breaks = IS("always") || IS("page") || IS("left") || IS("right");
 			else if (!strcmp(k, "vertical-align")) s->has |= S_VERT, s->vert = IS("super") ? 1 : IS("sub") ? 2 : 0;
 			else if (!strcmp(k, "color")) s->has |= S_COLOR, s->color = css_color(v);
+			else if (!strcmp(k, "list-style") || !strcmp(k, "list-style-type")) s->has |= S_LIST, s->plain = strstr(v, "none") != NULL;
 			else if (!strcmp(k, "font-variant")) s->has |= S_CAPS, s->caps = IS("small-caps");
 #undef IS
 		}
@@ -421,6 +422,7 @@ static void applied(Level *v, const Style_ *s)
 		if (s->has & S_BREAK && s->breaks) breaks = 1;
 	}
 	if (s->has & S_HIDE && s->hide) v->hide = 1;
+	if (s->has & S_LIST && s->plain) v->list = v->s.list = 0;
 }
 
 static void para_new(void)
@@ -431,6 +433,12 @@ static void para_new(void)
 	Level *v = &st[nst - 1];
 	Para *p = text_push(b);
 	Set s = v->s;
+	if (s.list) {   /* (its bullet or number hangs, and is the first paragraph's alone) */
+		s.first = -TW(18);
+		for (int i = 0; i < nst; i++)
+			if (st[i].s.list)
+				st[i].s.list = 0, st[i].s.first = 0;
+	}
 	s.breaks = (uint8_t)(breaks && !tab), breaks = 0;
 	p->set = doc_set(doc, &s), p->look = doc_look(doc, &v->l);
 	if (tab)
@@ -567,11 +575,12 @@ static void opened(Html *h)
 	double em;
 	v.block = block, v.list = v.count = 0, v.shut = 0;
 	setf(v.tag, sizeof v.tag, "%s", t);
-	if (block)
+	if (block && !one_of(t, " p div section h1 h2 h3 h4 h5 h6 "))
 		v.s.list = 0;
 	if (one_of(t, " head script style title svg math audio video template "))
 		v.hide = !one_of(t, " svg ");
-	if (one_of(t, " b strong th dt ")) v.l.flags |= L_BOLD;
+	if (!strcmp(t, "th")) v.l.flags |= L_BOLD;
+	if (one_of(t, " b strong dt ")) v.l.flags |= L_BOLD;
 	else if (one_of(t, " i em cite dfn var ")) v.l.flags |= L_ITALIC;
 	else if (one_of(t, " u ins ")) v.l.flags |= L_UNDER;
 	else if (one_of(t, " s strike del ")) v.l.flags |= L_STRIKE;
@@ -600,10 +609,16 @@ static void opened(Html *h)
 		list_usual(&l, *t == 'u' ? N_BULLET : N_DECIMAL);
 		v.list = doc_list(doc, &l), v.s.first = 0, v.s.level = (uint8_t)(up->s.level + (one_of(up->tag, " li ") ? 1 : 0)), v.s.level = v.s.level > 8 ? 8 : v.s.level;
 		if (*t == 'o') {   /* (each counts from one) */
+			const char *as = attr(h, "type"), *from = attr(h, "start");
+			ListLevel *lv = &l.lv[v.s.level];
+			lv->kind = !as || *as == '1' ? N_DECIMAL : *as == 'a' ? N_LOWER : *as == 'A' ? N_UPPER : *as == 'i' ? N_ROMAN : N_BIG_ROMAN;
+			setf(lv->text, sizeof lv->text, "%%%d.", v.s.level + 1);
+			if (from)
+				lv->from = atoi(from);
 			l.lv[8].from = nanchor + 1000 + doc->nlist, v.list = doc_list(doc, &l);
 		}
-	} else if (!strcmp(t, "li") && up->list) {
-		v.s.list = (uint16_t)up->list, v.s.before = v.s.after = TW(book_size * 0.15);
+	} else if (!strcmp(t, "li")) {
+		v.s.list = (uint16_t)up->list, v.s.left += TW(18), v.s.first = 0, v.s.before = v.s.after = TW(book_size * 0.15);
 	} else if (!strcmp(t, "a")) {
 		const char *to = attr(h, "href");
 		if (to && *to) {
@@ -788,7 +803,7 @@ static void let_go(void)
 		free(anchor_[i].key);
 	free(anchor_), anchor_ = NULL, nanchor = 0;
 	if (doc)
-		doc_free(doc);
+		doc_free(doc), lay_free();
 	doc = NULL;
 }
 
@@ -836,6 +851,7 @@ int book_page(int at)
 	return doc && at >= 0 && at < doc->text[BODY].n ? lay.spot[lay.first[at]].page : 0;
 }
 
+int book_words_only;   /* (the letters, but not where they are: a hundred times quicker) */
 static PageText *text(int page)
 {
 	PageText *t = calloc(1, sizeof *t);
@@ -855,7 +871,7 @@ static PageText *text(int page)
 			while (z < q->to && ((unsigned char)p->t[z] & 0xc0) == 0x80)
 				z++;
 			if (strncmp(p->t + a, OBJECT, 3)) {
-				float x = line_x(doc, p, l, s->line, a), e = z < q->to ? line_x(doc, p, l, s->line, z) : q->w > x ? q->w : x;
+				float x = book_words_only ? 0 : line_x(doc, p, l, s->line, a), e = book_words_only ? 0 : z < q->to ? line_x(doc, p, l, s->line, z) : q->w > x ? q->w : x;
 				if (t->n + 2 > cg)
 					t->g = grown(t->g, (size_t)(cg = cg * 2 + 512) * sizeof *t->g);
 				t->g[t->n++] = (Letter){(int)b.n, s->x + (x < e ? x : e), s->y, fabsf(e - x), q->h};

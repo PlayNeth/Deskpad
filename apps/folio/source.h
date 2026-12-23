@@ -41,6 +41,7 @@ void pop_close(void);
 extern double book_size;                 /* (its letters: points) */
 extern int book_sans;
 void book_again(void);                   /* (laid out once more, by those) */
+extern int book_words_only;
 int book_at(int page);                   /* (what's at a page's top, as a number that stays the same however it's laid out) */
 int book_page(int at);
 Link *book_links(int page, int *n);
