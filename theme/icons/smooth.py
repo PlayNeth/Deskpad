@@ -81,9 +81,13 @@ class Pen:
     @contextlib.contextmanager
     def at(self, x, y, s):
         was = self.ox, self.oy, self.k
-        # (put on a whole pixel, and a whole number of them wide)
-        s = max(1, round(s * self.k))
-        self.ox, self.oy, self.k = round(self.ox + x * self.k), round(self.oy + y * self.k), s / 64.0
+        # (put on a whole pixel, and a whole number of them wide: as many as leave its middle exactly where it's asked to be
+        # across, so what's in the middle of a page is, at every size)
+        mid, wide = round(2 * (self.ox + (x + s / 2) * self.k)), max(1, round(s * self.k))
+        if (mid - wide) % 2:
+            wide += 1 if s * self.k > wide or wide == 1 else -1
+        top = self.oy + (y + s / 2) * self.k - wide / 2
+        self.ox, self.oy, self.k = (mid - wide) // 2, math.floor(top + 0.5), wide / 64.0
         yield
         self.ox, self.oy, self.k = was
 
@@ -477,11 +481,13 @@ def lens(p, sign=None):
             p.box(24.5 - t / 2, 24.5 - r, t, 2 * r, flat("20305c"), None)
 
 
-def cross(p, c=RED, edge=DKRED, r=22, t=5):
-    """an X in the middle"""
+def cross(p, c=RED, edge=DKRED, r=22, t=5, level=False):
+    """an X in the middle (level: when it can't be both ways, up and down)"""
     wide = round(2 * r * p.k)
     if wide < 14:   # (small: two strokes a pixel a row, sharp and the same on both sides)
         n = 2 if wide < 11 else 3
+        mid = round(2 * (p.oy + 32 * p.k)) + n - 1 if level else round(2 * (p.ox + 32 * p.k))
+        wide += (mid - wide) % 2   # (as many pixels on either side)
         rows = [[" "] * wide for _ in range(wide - n + 1)]
         for j in range(len(rows)):
             for i in range(n):
@@ -570,7 +576,7 @@ def speaker(p, waves=2, muted=False):
     for i in range(waves):
         p.arc(34, 32, 11 + i * 8.5, -42, 42, "2f6fd8" if p.px < 20 else mix("2f6fd8", "9cc4f5", i * 0.22), max(3, 1.2 / p.k), False)
     if muted:
-        put(p, cross, 38, 20, 24, t=8, r=30)
+        put(p, cross, 38, 20, 24, t=8, r=30, level=True)
 
 
 def gear(p, c=STEEL):
@@ -650,7 +656,7 @@ def keyboard(p):
     p.shadow(32, 49, 30, 4)
     p.box(2, 17, 60, 31, D("f6f2e6", "ddd5c0", "aea58a"), OUT, 3)
     if p.px < 20:   # (two rows and the space bar)
-        p.cells(32, 33, ("k k k k k k ", "            ", " k k k k k k", "            ", "  kkkkkkkk  "), {"k": "6c727c"})
+        p.cells(32, 33, ("k kk kk kk k", "            ", "k kk kk kk k", "            ", "  kkkkkkkk  "), {"k": "6c727c"})
         return
     if p.tiny:
         for r in range(3):   # (a pixel or two each, a pixel between them)
@@ -659,8 +665,8 @@ def keyboard(p):
         return
     for r in range(3):
         for i in range(8):
-            key(p, 6 + i * 6.6, 21 + r * 6, 5.4, 4.8)
-    key(p, 6, 39, 5.4, 4.8), key(p, 12.6, 39, 38.6, 4.8), key(p, 52.2, 39, 5.4, 4.8)
+            key(p, 6.2 + i * 6.6, 21 + r * 6, 5.4, 4.8)
+    key(p, 6.2, 39, 5.4, 4.8), key(p, 12.8, 39, 38.4, 4.8), key(p, 52.4, 39, 5.4, 4.8)
 
 
 def mouse(p):
@@ -1567,9 +1573,9 @@ pic("bluetooth-disabled")(lambda p: bluetooth(p, ("e4e7ea", "a4abb4", "6c747e"),
 @pic("bluetooth")
 def bluetooth(p, c=("9cc8ff", "2f6fd8", "12377c"), edge="14306a"):
     p.shadow(32, 62, 16, 3)
-    p.box(12, 2, 40, 60, D(*c), edge, 20)
-    if p.px < 20:
-        p.cells(33, 32, ("  o  ", "  oo ", "o o o", " ooo ", "  o  ", " ooo ", "o o o", "  oo ", "  o  "), {"o": "ffffff"})
+    p.box(12, 2, 40 if p.px > 18 else 44, 60, D(*c), edge, 20)
+    if p.px < 19:   # (11 pixels across, not 10: its stem is one, in the middle)
+        p.cells(34, 32, ("  o  ", "  oo ", "o o o", " ooo ", "  o  ", " ooo ", "o o o", "  oo ", "  o  "), {"o": "ffffff"})
         return
     p.line([(21.5, 22), (42.5, 42), (32, 52), (32, 12), (42.5, 22), (21.5, 42)], "ffffff", 4)
 
@@ -1837,8 +1843,8 @@ def view_list(p):
     n = 4
     for i in range(n):
         y = 11 + i * 14
-        p.box(6, y - 4, 9, 9, D("a8d0ff", "2f6fd8", "1c4690"), "14306a", 1, 1)
-        p.line([(21, y + 0.5), (58, y + 0.5)], "4a5568", 2.4)
+        p.box(6, y - 4.5, 9, 9, D("a8d0ff", "2f6fd8", "1c4690"), "14306a", 1, 1)
+        p.line([(21, y), (58, y)], "4a5568", 2.4)
 
 
 @pic("view-grid")
@@ -1853,22 +1859,23 @@ PEN = "2f62c8"                        # (their lines: seen on a light bar and, i
 WASH = D("e4efff", "bcd6ff", "8cb4f4")
 
 
-def dashes(p, pts, w=2.4):
-    """a dotted line round them, its dashes a pixel or more"""
-    c, k = p.c, p.k
-    c.save()
-    d = max(2, round(6 * k))
-    c.set_dash([d, d if d > 2 else 1.5])
-    c.set_line_cap(cairo.LINE_CAP_BUTT)
-    c.new_path()
-    for i, (x, y) in enumerate(pts):
-        q = [math.floor(o + v * k) + 0.5 for o, v in ((p.ox, x), (p.oy, y))]
-        (c.line_to if i else c.move_to)(*q)
-    c.close_path()
+def dashes(p, x, y, w, h):
+    """a dotted box: each side starts and ends with a dash, the ones between as far apart"""
+    t = p.thick(2.4)
+    _, (x0, y0, x1, y1) = p.mapper(x, y, x + w, y + h, t)
+    p.c.save()
+    p.c.set_line_cap(cairo.LINE_CAP_BUTT)
+    p.c.set_line_width(t)
     p.ink(PEN)
-    c.set_line_width(p.thick(w))
-    c.stroke()
-    c.restore()
+    for a, b, c, d in ((x0, y0, x1, y0), (x0, y1, x1, y1), (x0, y0, x0, y1), (x1, y0, x1, y1)):
+        long = max(c - a, d - b) + t
+        n = 2 * round(long / (6 * p.k) / 2) + 1
+        p.c.set_dash([long / n])
+        e, f = (t / 2, 0) if c > a else (0, t / 2)
+        p.c.move_to(a - e, b - f)
+        p.c.line_to(c + e, d + f)
+        p.c.stroke()
+    p.c.restore()
 
 
 @pic("deskpad-tool-select")
@@ -1889,7 +1896,7 @@ def tool_select(p):
         p.c.fill()
         return
     p.box(7, 11, 50, 42, D("e4efff88", "bcd6ff88"), None)
-    dashes(p, [(6, 10), (57, 10), (57, 53), (6, 53)])
+    dashes(p, 6, 10, 52, 44)
 
 
 @pic("deskpad-tool-freeselect")
@@ -1907,7 +1914,9 @@ def tool_free(p):
 def tool_select_oval(p):
     p.c.save()
     p.oval(32, 32, 27, 20, D("e4efff88", "bcd6ff88"), None)
-    p.c.set_dash([max(2, 5 * p.k), max(1.6, 4 * p.k)])
+    n = 16 if p.px < 40 else 20   # (as many in each quarter, one across each end)
+    long = math.pi * (3 * 47 - math.sqrt((3 * 27 + 20) * (27 + 3 * 20))) * p.k / n / 2
+    p.c.set_dash([long, long], long / 2)
     p.c.set_line_cap(cairo.LINE_CAP_BUTT)
     p.oval(32, 32, 27, 20, None, PEN, 2.6)
     p.c.restore()
@@ -2057,9 +2066,9 @@ def tool_pixelate(p):
 def tool_counter(p):
     p.ball(32, 32, 27, RED, DKRED)
     if p.px < 24:
-        p.cells(32, 32, (" oo", "ooo", " oo", " oo", " oo", " oo", " oo", " oo"), {"o": "ffffff"})
+        p.cells(32, 32, (" oo ", "ooo ", " oo ", " oo ", " oo ", " oo ", " oo ", " oo "), {"o": "ffffff"})
     else:
-        p.poly([(23, 24), (32, 15), (38, 15), (38, 49), (30, 49), (30, 27), (26, 30)], flat("ffffff"), None)
+        p.poly([(21, 24), (30, 15), (36, 15), (36, 49), (28, 49), (28, 27), (24, 30)], flat("ffffff"), None)
 
 
 @pic("deskpad-tool-painter")
@@ -2067,8 +2076,8 @@ def tool_painter(p):
     """Works' Format Painter: a wide brush"""
     p.box(27, 1, 10, 24, H("e4b070", "a86c30", "6a4018"), "4a2c12", 4)
     p.box(9, 23, 46, 11, H("f6f8fa", "b4bcc5", "6c757f"), OUT, 2)
-    p.poly([(11, 34), (53, 34), (53, 58), (44, 62, 40, 54, 32, 58), (24, 62, 20, 54, 11, 60)], H("ffe890", "f4bc34", "b87c10"), "7a5208")
-    for x in (19, 27, 36, 45)[p.tiny::1 + p.tiny]:
+    p.poly([(11, 34), (53, 34), (53, 59), (46, 63, 40, 55, 32, 59), (24, 55, 18, 63, 11, 59)], H("ffe890", "f4bc34", "b87c10"), "7a5208")
+    for x in (18, 27.3, 36.7, 46) if not p.tiny else (25, 39):
         p.line([(x, 37), (x, 52)], "a87010", 1.4)
 
 

@@ -13,8 +13,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "deskpad")
 SIZES = (16, 20, 22, 24, 32, 48, 64, 96, 128)
 
-# a folder of the theme's -> its pictures (as smooth.py names them) and the other names each has. A program's own name is
-# here only when its icon is Deskpad's to give (a browser, say, keeps its own)
+# a folder of the theme's -> its pictures (as smooth.py names them) and the other names each has. No other program's
+# own name is here: each keeps its icon (and common/icons.c says which of these stands in for one that has none)
 NAMES = {
     "places": {
         "folder": "inode-directory folder-remote",
@@ -69,18 +69,22 @@ NAMES = {
             "application-x-zstd-compressed-tar",
         "text-x-script": "application-x-shellscript text-x-python application-x-perl",
         "text-x-csrc":
-            "text-x-chdr text-x-c++src text-x-c++hdr text-x-source text-x-java text-x-makefile application-javascript text-css application-json text-x-rust",
+            "text-x-chdr text-x-c++src text-x-c++hdr text-x-source text-x-java text-x-makefile "
+            "application-javascript text-css application-json text-x-rust",
         "deskpad-wallpaper-tile": "",
         "application-x-executable":
             "application-x-sharedlib application-x-object application-x-msi application-x-ms-dos-executable "
             "application-x-appimage",
         "application-pdf": "application-postscript",
         "x-office-document":
-            "application-msword application-vnd.oasis.opendocument.text application-rtf application-vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application-msword application-vnd.oasis.opendocument.text application-rtf "
+            "application-vnd.openxmlformats-officedocument.wordprocessingml.document",
         "x-office-spreadsheet":
-            "application-vnd.ms-excel application-vnd.oasis.opendocument.spreadsheet text-csv application-vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "application-vnd.ms-excel application-vnd.oasis.opendocument.spreadsheet text-csv "
+            "application-vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "x-office-presentation":
-            "application-vnd.ms-powerpoint application-vnd.oasis.opendocument.presentation application-vnd.openxmlformats-officedocument.presentationml.presentation",
+            "application-vnd.ms-powerpoint application-vnd.oasis.opendocument.presentation "
+            "application-vnd.openxmlformats-officedocument.presentationml.presentation",
         "application-x-desktop": "application-x-theme",
         "application-x-bittorrent": "application-x-addon application-x-firmware",
     },
@@ -89,29 +93,29 @@ NAMES = {
         "preferences-desktop-keyboard": "preferences-desktop-keyboard-shortcuts",
         "preferences-desktop-mouse": "preferences-desktop-peripherals",
         "preferences-system-network": "network-transmit-receive preferences-system-network-proxy",
-        "applications-games": "steam",
-        "accessories-archiver": "file-roller org.gnome.FileRoller xarchiver ark",
-        "utilities-terminal": "deskpad-cmd terminal org.gnome.Terminal xterm Alacritty kitty konsole",
-        "system-file-manager": "deskpad-explorer org.gnome.Nautilus thunar pcmanfm nemo",
-        "preferences-system": "preferences-desktop deskpad-control systemsettings gnome-control-center xcontrol",
+        "applications-games": "",
+        "accessories-archiver": "",
+        "utilities-terminal": "deskpad-cmd terminal",
+        "system-file-manager": "deskpad-explorer",
+        "preferences-system": "preferences-desktop deskpad-control",
         "preferences-desktop-theme": "preferences-desktop-color applications-graphics",
         "system-run": "application-x-executable-run",
         "system-search": "edit-find search",
         "deskpad-magnifier": "zoom accessories-magnifier",
         "web-browser": "internet-web-browser",
-        "image-viewer": "eog gpicview org.gnome.eog ristretto",
+        "image-viewer": "",
         "help-browser": "help-contents help-about system-help",
-        "accessories-text-editor": "text-editor gedit org.gnome.TextEditor mousepad leafpad",
-        "accessories-calculator": "galculator org.gnome.Calculator",
-        "multimedia-video-player": "vlc mpv totem celluloid",
-        "multimedia-audio-player": "rhythmbox audacious deadbeef",
+        "accessories-text-editor": "text-editor",
+        "accessories-calculator": "",
+        "multimedia-video-player": "",
+        "multimedia-audio-player": "",
         "applications-other":
             "application-default-icon applications-utilities applications-system applications-accessories "
             "applications-internet applications-office applications-development applications-multimedia "
             "applications-science applications-education",
         "system-software-install": "system-software-update software-update-available",
-        "utilities-system-monitor": "gnome-system-monitor htop",
-        "preferences-system-power": "preferences-system-power-management gnome-power-manager",
+        "utilities-system-monitor": "",
+        "preferences-system-power": "preferences-system-power-management",
         "preferences-desktop-sound": "multimedia-volume-control",
         "preferences-system-time": "preferences-system-date x-office-calendar clock",
         "system-users": "preferences-desktop-user user-info avatar-default system-users-symbolic",
@@ -125,20 +129,20 @@ NAMES = {
         "deskpad-programs-update": "",
         "deskpad-devices": "",
         "deskpad-services": "preferences-system-services",
-        "deskpad-events": "logviewer org.gnome.Logs",
-        "deskpad-sysinfo": "hwinfo hardinfo",
-        "deskpad-charmap": "accessories-character-map gucharmap org.gnome.Characters",
-        "deskpad-notes": "accessories-notes xpad knotes",
-        "deskpad-recorder": "audio-recorder gnome-sound-recorder",
+        "deskpad-events": "",
+        "deskpad-sysinfo": "",
+        "deskpad-charmap": "accessories-character-map",
+        "deskpad-notes": "accessories-notes",
+        "deskpad-recorder": "audio-recorder",
         "deskpad-wordpad": "accessories-word-processor wordpad",
         "deskpad-sheet": "accessories-spreadsheet",
-        "deskpad-camera": "camera-web cheese webcam",
+        "deskpad-camera": "camera-web webcam",
         "deskpad-fonts": "preferences-desktop-font",
-        "deskpad-screenrec": "screen-recorder simplescreenrecorder",
-        "deskpad-clock": "alarm-clock org.gnome.clocks",
-        "deskpad-osk": "onboard preferences-desktop-accessibility",
+        "deskpad-screenrec": "screen-recorder",
+        "deskpad-clock": "alarm-clock",
+        "deskpad-osk": "preferences-desktop-accessibility",
         "deskpad-admin": "preferences-system-administration",
-        "deskpad-firewall": "firewall-config",
+        "deskpad-firewall": "",
         "deskpad-security": "",
         "deskpad-defrag": "",
         "deskpad-moviemaker": "",
