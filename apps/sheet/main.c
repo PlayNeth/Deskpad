@@ -6,6 +6,7 @@
 #include "../../common/fontpref.h"
 #include "../../common/i18n.h"
 #include "../../common/recent.h"
+#include "../works/print.h"
 #include "sheet.h"
 #include "util.h"
 
@@ -23,7 +24,7 @@ Widget *grid, *fbar, *status, *namebox;
 int zoom = 100;
 
 static Widget *menubar, *bar1, *bar2, *font_c, *size_c, *fmt_c;
-static char path[PATH_MAX];
+char path[PATH_MAX];
 static int kind = FILE_ODS;
 static unsigned accepted;   /* (what's been said to be lost, and saved all the same) */
 static void (*after_ask)(void);
@@ -32,6 +33,7 @@ static int nfamilies;
 enum { BAR_H = 20, FBAR_H = 27, STATUS_H = 21 };
 
 static void run(UiWindow *uw, int id);
+const Prints *sheet_prints(void);
 
 /* ---------- the buttons and boxes ---------- */
 
@@ -40,7 +42,7 @@ static void tool_run(int id, int arrow, int times, int x, int y);
 static void tool_tip(const char *t);
 static ToolHost host = {tool_state, tool_run, tool_tip, {255, 255, 0}, {190, 0, 0}, "$"};
 
-static const Tool row1[] = {{W_NEW, 0, N_("New")}, {W_OPEN, 0, N_("Open")}, {W_SAVE, 0, N_("Save")}, {W_SEP, 0, NULL}, {W_FIND, 0, N_("Find")}, {W_SEP, 0, NULL}, {W_CUT, 0, N_("Cut")},
+static const Tool row1[] = {{W_NEW, 0, N_("New")}, {W_OPEN, 0, N_("Open")}, {W_SAVE, 0, N_("Save")}, {W_SEP, 0, NULL}, {W_PRINT, 0, N_("Print")}, {W_PREVIEW, 0, N_("Print Preview")}, {W_SEP, 0, NULL}, {W_FIND, 0, N_("Find")}, {W_SEP, 0, NULL}, {W_CUT, 0, N_("Cut")},
 	{W_COPY, 0, N_("Copy")}, {W_PASTE, 0, N_("Paste")}, {W_PAINTER, 0, N_("Format Painter (double-click to keep it)")}, {W_SEP, 0, NULL}, {W_UNDO, 0, N_("Undo")}, {W_REDO, 0, N_("Redo")}, {W_SEP, 0, NULL},
 	{W_SUM, 0, N_("Sum")}, {W_SORT_UP, 0, N_("Sort Ascending")}, {W_SORT_DOWN, 0, N_("Sort Descending")}, {W_FILTER, 0, N_("Filter")}, {W_SEP, 0, NULL}, {W_FREEZE, 0, N_("Freeze Panes")}};
 static const Tool row2[] = {{W_ROOM, 150, NULL}, {W_ROOM, 54, NULL}, {W_BOLD, 0, N_("Bold")}, {W_ITALIC, 0, N_("Italic")}, {W_UNDER, 0, N_("Underline")}, {W_SEP, 0, NULL}, {W_LEFT, 0, N_("Align Left")},
@@ -165,7 +167,7 @@ static void undo(int redo, int times)
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_PASTE_VALUES, M_PASTE_LOOKS, M_PASTE_TURNED, M_FILL_DOWN, M_FILL_RIGHT, M_CLEAR, M_CLEAR_LOOKS,
        M_DEL_ROWS, M_DEL_COLS, M_ALL, M_FIND, M_REPLACE, M_GRID, M_FREEZE, M_INS_ROWS, M_INS_COLS, M_SHEET, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_LEFT, M_CENTER, M_RIGHT, M_TOP, M_MIDDLE, M_BOTTOM,
-       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_ABOUT, M_FILTER, M_REFILTER, M_SHOW_ALL, M_HIDE_ROWS, M_SHOW_ROWS, M_HIDE_COLS, M_SHOW_COLS, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
+       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_ABOUT, M_FILTER, M_REFILTER, M_SHOW_ALL, M_HIDE_ROWS, M_SHOW_ROWS, M_HIDE_COLS, M_SHOW_COLS, M_PRINT, M_PREVIEW, M_PAGE, M_PDF, M_AREA, M_NO_AREA, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
 
 static const char *const sum_fn[] = {"SUM", "AVERAGE", "COUNT", "MAX", "MIN"};
 static const char *const sum_name[] = {N_("Sum"), N_("Average"), N_("Count"), N_("Maximum"), N_("Minimum")};
@@ -199,7 +201,7 @@ static void tool_menu(int id, int x, int y)
 
 static void tool_run(int id, int arrow, int times, int x, int y)
 {
-	static const struct { int tool, menu; } as[] = {{W_NEW, M_NEW}, {W_OPEN, M_OPEN}, {W_SAVE, M_SAVE}, {W_FIND, M_FIND}, {W_CUT, M_CUT}, {W_COPY, M_COPY}, {W_PASTE, M_PASTE}, {W_UNDO, M_UNDO},
+	static const struct { int tool, menu; } as[] = {{W_NEW, M_NEW}, {W_OPEN, M_OPEN}, {W_SAVE, M_SAVE}, {W_PRINT, M_PRINT}, {W_PREVIEW, M_PREVIEW}, {W_FIND, M_FIND}, {W_CUT, M_CUT}, {W_COPY, M_COPY}, {W_PASTE, M_PASTE}, {W_UNDO, M_UNDO},
 		{W_REDO, M_REDO}, {W_SORT_UP, M_SORT_UP}, {W_SORT_DOWN, M_SORT_DOWN}, {W_FREEZE, M_FREEZE}, {W_FILTER, M_FILTER}, {W_BOLD, M_BOLD}, {W_ITALIC, M_ITALIC}, {W_UNDER, M_UNDER}, {W_LEFT, M_LEFT}, {W_CENTER, M_CENTER},
 		{W_RIGHT, M_RIGHT}, {W_WRAP, M_WRAP}, {W_MERGE, M_MERGE}, {W_MONEY, M_FORMAT + F_MONEY}, {W_PERCENT, M_FORMAT + F_PERCENT}, {W_THOUSANDS, M_FORMAT + F_NUMBER}, {W_SUM, M_FN}};
 	win->focus = grid;
@@ -418,6 +420,9 @@ void state_changed(void)
 		snprintf(b, sizeof b, "%s:%s", a, z);
 	if (win->focus != namebox && strcmp(namebox->text, b))
 		ui_set_text(namebox, b);
+	static int seen_changed;
+	if (seen_changed != book->changed)   /* (a preview that's open follows) */
+		seen_changed = book->changed, print_preview_again();
 	update_title();
 	ui_damage(bar1), ui_damage(bar2), ui_damage(status);
 	ui_damage(font_c), ui_damage(size_c), ui_damage(fmt_c);
@@ -463,7 +468,7 @@ static void named(Widget *w)   /* (gone to: B7, B2:D9, C:C, a name, another shee
 
 static void opened(Book *b)
 {
-	cmds_closed();
+	cmds_closed(), page_setup_closed(), print_closed();
 	ed.mode = ED_NONE;
 	book_free(book);
 	book = b, accepted = 0;
@@ -651,6 +656,29 @@ static void run(UiWindow *uw, int id)
 	case M_OPEN: unless_unsaved(open_dialog); break;
 	case M_SAVE: save(); break;
 	case M_SAVE_AS: if (edit_commit()) save_as(); break;
+	case M_PRINT: if (edit_commit()) print_dialog(win, sheet_prints()); break;
+	case M_PREVIEW: if (edit_commit()) print_preview(win, sheet_prints()); break;
+	case M_PAGE: page_setup(); break;
+	case M_PDF:
+		if (edit_commit()) {
+			char dir[PATH_MAX];
+			place(dir, sizeof dir);
+			print_pdf(win, sheet_prints(), dir, NULL);
+		}
+		break;
+	case M_AREA: case M_NO_AREA:
+		if (!edit_commit())
+			break;
+		edit_begin(book, _("Print Area"));
+		edit_page(book, book->active);
+		cur()->page.area = id == M_AREA ? chosen() : (Rect){0, 0, -1, -1};
+		if (cur()->page.area.r1 == ROWS - 1)
+			cur()->page.area.r1 = cur()->maxrow < 0 ? 0 : cur()->maxrow;
+		if (cur()->page.area.c1 == COLS - 1)
+			cur()->page.area.c1 = cur()->maxcol < 0 ? 0 : cur()->maxcol;
+		edit_end(book);
+		refresh(), print_preview_again();
+		break;
 	case M_EXIT: closing(win); break;
 	case M_UNDO: undo(0, 1); break;
 	case M_REDO: undo(1, 1); break;
@@ -726,8 +754,10 @@ static void menubar_clicked(Widget *w)
 	const Style *s = now_style();
 	Rect q = chosen(), m = merged(q.r0, q.c0);
 	int joined = m.r1 > m.r0 || m.c1 > m.c0, k = format_kind(book->fmt[s->fmt]);
+	const UiMenuItem area[] = {{.label = _("Print Only What's Chosen"), .id = M_AREA}, {.label = _("Print Everything"), .id = M_NO_AREA, .disabled = cur()->page.area.r1 < cur()->page.area.r0}};
 	const UiMenuItem file[] = {{.label = _("New\tCtrl+N"), .id = M_NEW}, {.label = _("Open...\tCtrl+O"), .id = M_OPEN}, {.label = _("Save\tCtrl+S"), .id = M_SAVE}, {.label = _("Save As..."), .id = M_SAVE_AS},
-		{.separator = 1}, {.label = _("Exit"), .id = M_EXIT}};
+		{.label = _("Save as PDF..."), .id = M_PDF}, {.separator = 1}, {.label = _("Page Setup..."), .id = M_PAGE}, {.label = _("Print Area"), .sub = area, .nsub = LEN(area)},
+		{.label = _("Print Preview"), .id = M_PREVIEW}, {.label = _("Print...\tCtrl+P"), .id = M_PRINT}, {.separator = 1}, {.label = _("Exit"), .id = M_EXIT}};
 	const UiMenuItem special[] = {{.label = _("Paste Values"), .id = M_PASTE_VALUES}, {.label = _("Paste Formats"), .id = M_PASTE_LOOKS}, {.label = _("Paste Transposed"), .id = M_PASTE_TURNED}};
 	const UiMenuItem edit[] = {{.label = _("Undo\tCtrl+Z"), .id = M_UNDO, .disabled = !book->undo && !ed.mode}, {.label = _("Redo\tCtrl+Y"), .id = M_REDO, .disabled = !book->redo || ed.mode}, {.separator = 1},
 		{.label = _("Cut\tCtrl+X"), .id = M_CUT}, {.label = _("Copy\tCtrl+C"), .id = M_COPY}, {.label = _("Paste\tCtrl+V"), .id = M_PASTE}, {.label = _("Paste Special"), .sub = special, .nsub = LEN(special)}, {.separator = 1},
@@ -799,7 +829,7 @@ static int key(UiWindow *uw, KeySym k, unsigned st)
 	}
 	if (!(st & ControlMask) || (st & Mod1Mask))
 		return 0;
-	static const struct { KeySym k; int id; } keys[] = {{XK_n, M_NEW}, {XK_o, M_OPEN}, {XK_s, M_SAVE}, {XK_f, M_FIND}, {XK_h, M_REPLACE}, {XK_z, M_UNDO}, {XK_y, M_REDO}, {XK_x, M_CUT}, {XK_c, M_COPY},
+	static const struct { KeySym k; int id; } keys[] = {{XK_n, M_NEW}, {XK_o, M_OPEN}, {XK_s, M_SAVE}, {XK_p, M_PRINT}, {XK_f, M_FIND}, {XK_h, M_REPLACE}, {XK_z, M_UNDO}, {XK_y, M_REDO}, {XK_x, M_CUT}, {XK_c, M_COPY},
 		{XK_v, M_PASTE}, {XK_b, M_BOLD}, {XK_i, M_ITALIC}, {XK_u, M_UNDER}, {XK_d, M_FILL_DOWN}, {XK_r, M_FILL_RIGHT}, {XK_l, M_LEFT}, {XK_e, M_CENTER}, {XK_Insert, M_COPY}};
 	if (k >= XK_A && k <= XK_Z)
 		k += XK_a - XK_A;

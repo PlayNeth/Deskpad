@@ -24,7 +24,8 @@ typedef struct {
 	int n, cap;
 	uint32_t *slot, nslot;
 	Later later;
-	int bad;
+	struct Master { char *name; Page p; } *master;   /* (how its pages are, by the name a sheet's style has) */
+	int nmaster, bad;
 } In;
 
 static uint32_t key(const char *name, int fam)
@@ -293,6 +294,8 @@ static void styles(In *in, const char *path, Zip *z)
 			Named *me = add_named(in, a ? a : "\1default", ff);
 			cur = in->n - 1;
 			me->s = from;
+			if (ff == FAM_TABLE && (a = xml_attr(&x, "style:master-page-name")))
+				me->code = strdup(a);
 			const Named *d = named(in, xml_attr(&x, "style:data-style-name"), FAM_NUM);
 			if (d)
 				me->s.fmt = book_fmt(in->b, d->code);
@@ -357,6 +360,112 @@ static void styles(In *in, const char *path, Zip *z)
 	if (k < 0 || f.bad)
 		in->bad = 1;
 	xml_close(&x), zip_end(&f);
+}
+
+/* the pages: their sizes and margins, and what's at their head and foot */
+static void masters(In *in, Zip *z)
+{
+	struct { char *name; Page p; double headh, footh; } *lay = NULL;
+	ZipIn f;
+	Xml x;
+	Text t = {0};
+	int k, nlay = 0, part = -1, side = 0, foot = 0, field = 0;
+	Page *p = NULL;
+	if (zip_entry(z, "styles.xml", &f) != 0)
+		return;
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		const char *n = x.name, *a;
+		if (k == XML_TEXT) {
+			for (size_t i = 0; p && part >= 0 && !field && i < x.ntext; i++)
+				text_add(&t, x.text[i] == '&' ? "&&" : x.text + i, x.text[i] == '&' ? 2 : 1);
+			continue;
+		}
+		if (k == XML_START) {
+			if (!strcmp(n, "style:page-layout") && (a = xml_attr(&x, "style:name"))) {
+				if (!(lay = realloc(lay, (size_t)(nlay + 1) * sizeof *lay)))
+					abort();
+				Tab *u = in->b->tab[0];   /* (the usual, for what it doesn't say) */
+				lay[nlay].name = strdup(a), lay[nlay].headh = lay[nlay].footh = 0;
+				lay[nlay].p = u ? u->page : (Page){.w = 595.3, .h = 841.9, .left = 56.7, .right = 56.7, .top = 56.7, .bottom = 56.7, .scale = 100, .r0 = -1, .r1 = -1, .c0 = -1, .c1 = -1, .area = {0, 0, -1, -1}};
+				if (!u)
+					page_usual(&lay[nlay].p.w, &lay[nlay].p.h);
+				nlay++;
+			} else if (!strcmp(n, "style:page-layout-properties") && nlay) {
+				Page *q = &lay[nlay - 1].p;
+				double w = length(xml_attr(&x, "fo:page-width")) * 0.75, h = length(xml_attr(&x, "fo:page-height")) * 0.75;
+				if (w > 30 && h > 30)
+					q->across = w > h, q->w = w > h ? h : w, q->h = w > h ? w : h;
+				static const char *const m[] = {"fo:margin-left", "fo:margin-right", "fo:margin-top", "fo:margin-bottom"};
+				double *const to[] = {&q->left, &q->right, &q->top, &q->bottom};
+				for (int i = 0; i < 4; i++)
+					if ((a = xml_attr(&x, m[i])) || (a = xml_attr(&x, "fo:margin")))
+						*to[i] = length(a) * 0.75;
+				q->head = q->top, q->foot = q->bottom;
+				if ((a = xml_attr(&x, "style:scale-to")))
+					q->scale = atoi(a) < 10 ? 10 : atoi(a) > 400 ? 400 : atoi(a);
+				q->wide = (int)attr_num(&x, "style:scale-to-X", 0), q->tall = (int)attr_num(&x, "style:scale-to-Y", 0);
+				if (attr_num(&x, "style:scale-to-pages", 0) > 0)
+					q->tall = (int)attr_num(&x, "style:scale-to-pages", 0);
+				if ((a = xml_attr(&x, "style:print")))
+					q->grid = strstr(a, "grid") != NULL, q->heads = strstr(a, "headers") != NULL;
+				if ((a = xml_attr(&x, "style:table-centering")))
+					q->midh = !strcmp(a, "both") || !strcmp(a, "horizontal"), q->midv = !strcmp(a, "both") || !strcmp(a, "vertical");
+				q->over = (a = xml_attr(&x, "style:print-page-order")) && !strcmp(a, "ltr");
+			} else if (!strcmp(n, "style:header-style") || !strcmp(n, "style:footer-style"))
+				foot = n[6] == 'f';
+			else if (!strcmp(n, "style:header-footer-properties") && nlay) {
+				double h = length(xml_attr(&x, "fo:min-height")) * 0.75;
+				h = h > 0 ? h : length(xml_attr(&x, "svg:height")) * 0.75;
+				*(foot ? &lay[nlay - 1].footh : &lay[nlay - 1].headh) = h;
+			} else if (!strcmp(n, "style:master-page") && (a = xml_attr(&x, "style:name"))) {
+				const char *l = xml_attr(&x, "style:page-layout-name");
+				if (!(in->master = realloc(in->master, (size_t)(in->nmaster + 1) * sizeof *in->master)))
+					abort();
+				struct Master *m = &in->master[in->nmaster];
+				p = NULL;
+				for (int i = 0; l && i < nlay; i++)
+					if (!strcmp(lay[i].name, l)) {
+						m->name = strdup(a), m->p = lay[i].p, p = &m->p, in->nmaster++;
+						memset(p->text, 0, sizeof p->text);
+						p->set = i + 1;   /* (whose heads' heights, for now) */
+						break;
+					}
+			} else if (p && (!strcmp(n, "style:header") || !strcmp(n, "style:footer"))) {
+				part = (a = xml_attr(&x, "style:display")) && *a == 'f' ? -1 : n[6] == 'f', side = 1, t.n = 0;
+				if (part >= 0) {   /* (its own height is beside the margin) */
+					double h = part ? lay[p->set - 1].footh : lay[p->set - 1].headh;
+					*(part ? &p->bottom : &p->top) += h;
+				}
+			} else if (part >= 0 && (!strcmp(n, "style:region-left") || !strcmp(n, "style:region-center") || !strcmp(n, "style:region-right")))
+				side = n[13] == 'l' ? 0 : n[13] == 'c' ? 1 : 2, t.n = 0;
+			else if (part >= 0) {
+				static const struct { const char *n, *is; } fields[] = {{"text:page-number", "&P"}, {"text:page-count", "&N"}, {"text:date", "&D"}, {"text:time", "&T"}, {"text:sheet-name", "&A"}, {"text:file-name", "&F"}, {"text:title", "&F"}};
+				for (size_t i = 0; i < sizeof fields / sizeof *fields; i++)
+					if (!strcmp(n, fields[i].n))
+						text_add(&t, fields[i].is, 2), field = 1;
+				if (!strcmp(n, "text:p") && t.n)
+					text_add(&t, "\n", 1);
+				else if (!strcmp(n, "text:s"))
+					text_add(&t, " ", 1);
+			}
+			continue;
+		}
+		if (field && !strncmp(n, "text:", 5) && strcmp(n, "text:p") && strcmp(n, "text:span"))
+			field = 0;
+		else if (part >= 0 && p && (!strncmp(n, "style:region-", 13) || !strcmp(n, "style:header") || !strcmp(n, "style:footer"))) {
+			if (t.n)
+				page_text(p, part * 3 + side, t.p, t.n);
+			t.n = 0;
+			if (n[6] != 'r')
+				part = -1;
+		} else if (!strcmp(n, "style:master-page"))
+			p = NULL;
+	}
+	xml_close(&x), zip_end(&f), free(t.p);
+	for (int i = 0; i < nlay; i++)
+		free(lay[i].name);
+	free(lay);
 }
 
 static uint16_t look_of(In *in, const char *name)
@@ -486,7 +595,7 @@ static void content(In *in, Zip *z)
 	char *formula = NULL;
 	uint16_t row_st = 0;
 	Val v = {0};
-	int texty = 0, hid = 0, ands = 0, nrows_hid = 0;
+	int texty = 0, hid = 0, ands = 0, nrows_hid = 0, head_row = -1, head_col = -1;
 	Tab *tab = NULL, *ft = NULL;
 	FilterCol *fc = NULL;
 	if (zip_entry(z, "content.xml", &f) != 0) {
@@ -579,6 +688,29 @@ static void content(In *in, Zip *z)
 				const Named *s = named(in, xml_attr(&x, "table:style-name"), FAM_TABLE);
 				if (s)
 					tab->hidden = s->hidden, tab->color = s->color;
+				head_row = head_col = -1;
+				for (int i = 0; s && s->code && i < in->nmaster; i++)
+					if (!strcmp(in->master[i].name, s->code)) {
+						tab->page = in->master[i].p;
+						for (int j = 0; j < 6; j++)
+							tab->page.text[j] = tab->page.text[j] ? strdup(tab->page.text[j]) : NULL;
+					}
+				Rect q;
+				int at;
+				if ((a = xml_attr(&x, "table:print-ranges")) && *a) {   /* (the first of them: a space, outside quotes, ends it) */
+					char one[600];
+					size_t l = 0;
+					for (int quoted = 0; a[l] && (quoted || a[l] != ' ') && l < sizeof one - 1; l++)
+						quoted ^= (one[l] = a[l]) == '\'';
+					one[l] = 0;
+					if (place_of(b, one, &at, &q))
+						tab->page.area = q;
+				}
+			} else if (!strcmp(n, "table:table-header-rows") && tab)
+				head_row = r;
+			else if (!strcmp(n, "table:table-header-columns") && tab)
+				head_col = col;
+			else if (0) {
 			} else if (!strcmp(n, "table:named-range"))
 				name_in(b, xml_attr(&x, "table:name"), xml_attr(&x, "table:cell-range-address"), NULL, tab ? slot : -1);
 			else if (!strcmp(n, "table:named-expression"))
@@ -684,6 +816,10 @@ static void content(In *in, Zip *z)
 			r = r > ROWS ? ROWS : r;
 		} else if (!strcmp(n, "table:table"))
 			tab = NULL;
+		else if (!strcmp(n, "table:table-header-rows") && tab && head_row >= 0 && r > head_row)
+			tab->page.r0 = head_row, tab->page.r1 = r - 1;
+		else if (!strcmp(n, "table:table-header-columns") && tab && head_col >= 0 && col > head_col)
+			tab->page.c0 = head_col, tab->page.c1 = col - 1;
 		else if (!strcmp(n, "table:filter-condition"))
 			fc = NULL;
 		else if (!strcmp(n, "table:filter-and"))
@@ -752,6 +888,7 @@ int ods_load(Book *b, const char *path)
 	if (d && d->s.size)
 		b->size = d->s.size;
 	styles(&in, "content.xml", &z);
+	masters(&in, &z);
 	content(&in, &z);
 	formula_later(b, &in.later, D_ODF);
 	settings(&in, &z);
@@ -765,7 +902,12 @@ int ods_load(Book *b, const char *path)
 	zip_close(&z);
 	for (int i = 0; i < in.n; i++)
 		free(in.v[i].name), free(in.v[i].code);
-	free(in.v), free(in.slot);
+	for (int i = 0; i < in.nmaster; i++) {
+		free(in.master[i].name);
+		for (int j = 0; j < 6; j++)
+			free(in.master[i].p.text[j]);
+	}
+	free(in.v), free(in.slot), free(in.master);
 	return in.bad ? -1 : 0;
 }
 
@@ -1079,18 +1221,37 @@ static void cell_out(const Book *b, ZipOut *z, int slot, int r, int c, Cell q, i
 
 static int same_empty(Cell a, Cell b) { return !a.v.t && !b.v.t && !a.f && !b.f && a.st == b.st; }
 
+static void corner_out(ZipOut *z, const Tab *t, int r, int c)   /* ('A sheet'.B7) */
+{
+	char n[24];
+	zip_put(z, "'");
+	for (const char *q = t->name; *q; q++)
+		zip_text(z, *q == '\'' ? "''" : q, *q == '\'' ? 2 : 1);
+	cell_name(n, sizeof n, r, c);
+	zip_printf(z, "'.%s", n);
+}
+
 static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *cols, int ncols, const int *rows, int nrows)
 {
 	const Tab *t = b->tab[slot];
-	zip_put(z, "<table:table table:name=\""), zip_text(z, t->name, strlen(t->name)), zip_printf(z, "\" table:style-name=\"ta%d\">", ta);
+	const Page *p = &t->page;
+	zip_put(z, "<table:table table:name=\""), zip_text(z, t->name, strlen(t->name)), zip_printf(z, "\" table:style-name=\"ta%d\"", ta);
+	if (p->area.r1 >= p->area.r0) {
+		zip_put(z, " table:print-ranges=\""), corner_out(z, t, p->area.r0, p->area.c0), zip_put(z, ":"), corner_out(z, t, p->area.r1, p->area.c1);
+		zip_put(z, "\"");
+	}
+	zip_put(z, ">");
 	int maxc = t->maxcol, maxr = t->maxrow;
 	for (int i = 0; i < t->nmerge; i++)
 		maxc = t->merge[i].c1 > maxc ? t->merge[i].c1 : maxc, maxr = t->merge[i].r1 > maxr ? t->merge[i].r1 : maxr;
 	int nc = t->ncw > t->ncst ? t->ncw : t->ncst;
 	nc = nc > maxc + 1 ? nc : maxc + 1, nc = nc < 1 ? 1 : nc;
+	nc = p->c1 + 1 > nc ? p->c1 + 1 : nc;
 	for (int c = 0; c < nc;) {
+		if (c == p->c0)
+			zip_put(z, "<table:table-header-columns>");
 		int w = c < t->ncw && t->cw[c] ? t->cw[c] : t->defw, s = c < t->ncst ? t->cst[c] : 0, e = c + 1, i = 0;
-		while (e < nc && (e < t->ncw && t->cw[e] ? t->cw[e] : t->defw) == w && (e < t->ncst ? t->cst[e] : 0) == s)
+		while (e < nc && (e < t->ncw && t->cw[e] ? t->cw[e] : t->defw) == w && (e < t->ncst ? t->cst[e] : 0) == s && e != p->c0 && !(p->c0 >= 0 && e == p->c1 + 1))
 			e++;
 		while (i < ncols && cols[i] != w)
 			i++;
@@ -1100,10 +1261,14 @@ static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *col
 		zip_printf(z, " table:default-cell-style-name=\"%s", s ? "ce" : "Default");
 		zip_printf(z, s ? "%d\"/>" : "\"/>", s);
 		c = e;
+		if (p->c0 >= 0 && c == p->c1 + 1)
+			zip_put(z, "</table:table-header-columns>");
 	}
 	int last = maxr > t->nrh - 1 ? maxr : t->nrh - 1;
-	last = t->nhid - 1 > last ? t->nhid - 1 : last;
+	last = t->nhid - 1 > last ? t->nhid - 1 : last, last = p->r1 > last ? p->r1 : last;
 	for (int r = 0; r <= last || !r; r++) {
+		if (r == p->r0)
+			zip_put(z, "<table:table-header-rows>");
 		int h = r < t->nrh ? t->rh[r] : 0, i = 0, end = -1, over = 0, hid = row_hidden(t, r);
 		const char *vis = !hid ? "" : hid & HID_FILTER ? " table:visibility=\"filter\"" : " table:visibility=\"collapse\"";
 		for (int k = 0; k < t->nmerge; k++)
@@ -1117,9 +1282,9 @@ static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *col
 			i++;
 		if (end < 0 && !over) {   /* (rows with nothing, together) */
 			int e = r + 1;
-			for (; e <= last && (e < t->nrh ? t->rh[e] : 0) == h && row_hidden(t, e) == hid; e++) {
+			for (; e <= last && (e < t->nrh ? t->rh[e] : 0) == h && row_hidden(t, e) == hid && e != p->r0 && !(p->r0 >= 0 && e == p->r1 + 1); e++) {
 				int any = 0;
-				if (!(e & 255) && e + 255 <= last && e >= t->nrh && e >= t->nhid && !rows_used(t, e >> 8)) {
+				if (!(e & 255) && e + 255 <= last && e >= t->nrh && e >= t->nhid && e > p->r1 && !rows_used(t, e >> 8)) {
 					for (int k = 0; k < t->nmerge; k++)
 						any |= t->merge[k].r1 >= e && t->merge[k].r0 <= e + 255;
 					if (!any) {
@@ -1142,6 +1307,8 @@ static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *col
 				zip_printf(z, " table:number-rows-repeated=\"%d\"", e - r);
 			zip_printf(z, "><table:table-cell table:number-columns-repeated=\"%d\"/></table:table-row>", nc);
 			r = e - 1;
+			if (p->r0 >= 0 && r == p->r1)
+				zip_put(z, "</table:table-header-rows>");
 			continue;
 		}
 		zip_printf(z, "<table:table-row table:style-name=\"ro%d\"%s>", i, vis);
@@ -1167,18 +1334,10 @@ static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *col
 		if (stop < nc - 1)
 			zip_printf(z, "<table:table-cell table:number-columns-repeated=\"%d\"/>", nc - 1 - stop);
 		zip_put(z, "</table:table-row>");
+		if (p->r0 >= 0 && r == p->r1)
+			zip_put(z, "</table:table-header-rows>");
 	}
 	zip_put(z, "</table:table>");
-}
-
-static void corner_out(ZipOut *z, const Tab *t, int r, int c)   /* ('A sheet'.B7) */
-{
-	char n[24];
-	zip_put(z, "'");
-	for (const char *q = t->name; *q; q++)
-		zip_text(z, *q == '\'' ? "''" : q, *q == '\'' ? 2 : 1);
-	cell_name(n, sizeof n, r, c);
-	zip_printf(z, "'.%s", n);
 }
 
 static void write_filter(const Book *b, ZipOut *z, int slot, int i)
@@ -1241,6 +1400,77 @@ static int distinct(int *v, int n)
 	return k;
 }
 
+/* .ods measures its margins to the head, which has a height of its own; .xlsx (and we) to the cells */
+static void write_layout(ZipOut *z, const Page *p, int i)
+{
+	int head = p->text[0] || p->text[1] || p->text[2], foot = p->text[3] || p->text[4] || p->text[5];
+	double hh = head && p->top > p->head ? p->top - p->head : 0, fh = foot && p->bottom > p->foot ? p->bottom - p->foot : 0;
+	zip_printf(z, "<style:page-layout style:name=\"pm%d\"><style:page-layout-properties fo:page-width=\"%.2fpt\" fo:page-height=\"%.2fpt\" style:print-orientation=\"%s\"", i + 1, p->across ? p->h : p->w,
+	           p->across ? p->w : p->h, p->across ? "landscape" : "portrait");
+	zip_printf(z, " fo:margin-left=\"%.2fpt\" fo:margin-right=\"%.2fpt\" fo:margin-top=\"%.2fpt\" fo:margin-bottom=\"%.2fpt\"", p->left, p->right, p->top - hh, p->bottom - fh);
+	if (p->wide || p->tall) {
+		if (p->wide)
+			zip_printf(z, " style:scale-to-X=\"%d\"", p->wide);
+		if (p->tall)
+			zip_printf(z, " style:scale-to-Y=\"%d\"", p->tall);
+	} else
+		zip_printf(z, " style:scale-to=\"%d%%\"", p->scale);
+	if (p->midh || p->midv)
+		zip_printf(z, " style:table-centering=\"%s\"", p->midh && p->midv ? "both" : p->midh ? "horizontal" : "vertical");
+	zip_printf(z, " style:print-page-order=\"%s\" style:print=\"%s%sobjects charts drawings\"/>", p->over ? "ltr" : "ttb", p->grid ? "grid " : "", p->heads ? "headers " : "");
+	zip_put(z, "<style:header-style>");
+	if (hh > 0)
+		zip_printf(z, "<style:header-footer-properties svg:height=\"%.2fpt\" fo:margin-bottom=\"0pt\"/>", hh);
+	zip_put(z, "</style:header-style><style:footer-style>");
+	if (fh > 0)
+		zip_printf(z, "<style:header-footer-properties svg:height=\"%.2fpt\" fo:margin-top=\"0pt\"/>", fh);
+	zip_put(z, "</style:footer-style></style:page-layout>");
+}
+
+static void head_text(ZipOut *z, const char *t)
+{
+	static const struct { char c; const char *x; } fields[] = {{'P', "<text:page-number>1</text:page-number>"}, {'N', "<text:page-count>1</text:page-count>"}, {'D', "<text:date>1</text:date>"},
+		{'T', "<text:time>1</text:time>"}, {'A', "<text:sheet-name>?</text:sheet-name>"}, {'F', "<text:title>?</text:title>"}};
+	zip_put(z, "<text:p>");
+	for (; *t; t++) {
+		if (*t == '\n')
+			zip_put(z, "</text:p><text:p>");
+		else if (*t != '&' || !t[1])
+			zip_text(z, t, 1);
+		else {
+			t++;
+			if (*t == '"') {   /* (a font, for some of it: only in .xlsx) */
+				while (t[1] && *++t != '"')
+					;
+				continue;
+			}
+			if (*t == '&')
+				zip_text(z, "&", 1);
+			for (size_t i = 0; i < sizeof fields / sizeof *fields; i++)
+				if (toupper((unsigned char)*t) == fields[i].c)
+					zip_put(z, fields[i].x);
+			while (isdigit((unsigned char)*t) && isdigit((unsigned char)t[1]))   /* (a size) */
+				t++;
+		}
+	}
+	zip_put(z, "</text:p>");
+}
+
+static void write_master(ZipOut *z, const Book *b, int i)
+{
+	const Page *p = &b->tab[b->order[i]]->page;
+	zip_printf(z, "<style:master-page style:name=\"Page%d\" style:page-layout-name=\"pm%d\">", i + 1, i + 1);
+	for (int f = 0; f < 2; f++) {
+		static const char *const side[] = {"left", "center", "right"}, *const part[] = {"header", "footer"};
+		int any = p->text[f * 3] || p->text[f * 3 + 1] || p->text[f * 3 + 2];
+		zip_printf(z, "<style:%s%s>", part[f], any ? "" : " style:display=\"false\"");
+		for (int k = 0; any && k < 3; k++)
+			zip_printf(z, "<style:region-%s>", side[k]), head_text(z, p->text[f * 3 + k] ? p->text[f * 3 + k] : ""), zip_printf(z, "</style:region-%s>", side[k]);
+		zip_printf(z, "</style:%s>", part[f]);
+	}
+	zip_put(z, "</style:master-page>");
+}
+
 int ods_save(Book *b, const char *path)
 {
 	ZipOut *z = zip_make(path);
@@ -1259,7 +1489,13 @@ int ods_save(Book *b, const char *path)
 	zip_begin(z, "styles.xml", 1);
 	zip_printf(z, "%s<office:document-styles " NS "><office:styles><style:default-style style:family=\"table-cell\"><style:text-properties fo:font-family=\"", decl);
 	zip_text(z, b->font, strlen(b->font));
-	zip_printf(z, "\" fo:font-size=\"%gpt\"/></style:default-style><style:style style:name=\"Default\" style:family=\"table-cell\"/></office:styles></office:document-styles>", b->size / 2.0);
+	zip_printf(z, "\" fo:font-size=\"%gpt\"/></style:default-style><style:style style:name=\"Default\" style:family=\"table-cell\"/></office:styles><office:automatic-styles>", b->size / 2.0);
+	for (int i = 0; i < b->ntab; i++)
+		write_layout(z, &b->tab[b->order[i]]->page, i);
+	zip_put(z, "</office:automatic-styles><office:master-styles>");
+	for (int i = 0; i < b->ntab; i++)
+		write_master(z, b, i);
+	zip_put(z, "</office:master-styles></office:document-styles>");
 
 	zip_begin(z, "content.xml", 1);
 	zip_printf(z, "%s<office:document-content " NS "><office:automatic-styles>", decl);
@@ -1287,7 +1523,7 @@ int ods_save(Book *b, const char *path)
 			zip_printf(z, "<style:style style:name=\"ro%d\" style:family=\"table-row\"><style:table-row-properties style:use-optimal-row-height=\"true\"/></style:style>", i);
 	for (int i = 0; i < b->ntab; i++) {
 		const Tab *t = b->tab[b->order[i]];
-		zip_printf(z, "<style:style style:name=\"ta%d\" style:family=\"table\"><style:table-properties table:display=\"%s\"", i, t->hidden ? "false" : "true");
+		zip_printf(z, "<style:style style:name=\"ta%d\" style:family=\"table\" style:master-page-name=\"Page%d\"><style:table-properties table:display=\"%s\"", i, i + 1, t->hidden ? "false" : "true");
 		if (t->color)
 			zip_printf(z, " tableooo:tab-color=\"#%06x\"", t->color & 0xffffff);
 		zip_put(z, "/></style:style>");

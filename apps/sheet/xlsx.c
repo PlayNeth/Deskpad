@@ -267,6 +267,9 @@ static int range_in(const char *a, Rect *q)
 	return a[n] != ':' || cell_parse(a + n + 1, &q->r1, &q->c1);
 }
 
+/* the papers' numbers (millimetres) */
+static const struct { int id; double w, h; } papers[] = {{1, 215.9, 279.4}, {3, 279.4, 431.8}, {5, 215.9, 355.6}, {7, 184.2, 266.7}, {8, 297, 420}, {9, 210, 297}, {11, 148, 210}, {12, 250, 353}, {13, 176, 250}, {70, 105, 148}};
+
 static void sheet(In *in, const char *path, int slot)
 {
 	typedef struct { int64_t f; } Shared;
@@ -281,6 +284,7 @@ static void sheet(In *in, const char *path, int slot)
 	double wide = 0;
 	char type = 'n';
 	FilterCol *fc = NULL;
+	int fit = 0;
 	if (zip_entry(&in->z, path, &f) != 0)
 		return;
 	xml_open(&x, zip_read, &f);
@@ -384,7 +388,27 @@ static void sheet(In *in, const char *path, int slot)
 						tab->merge = realloc(tab->merge, (size_t)(tab->nmerge ? tab->nmerge * 2 : 1) * sizeof q);
 					tab->merge[tab->nmerge++] = q;
 				}
-			} else if (!strcmp(n, "autoFilter") && (a = xml_attr(&x, "ref")))
+			} else if (!strcmp(n, "pageMargins"))
+				tab->page.left = attr_num(&x, "left", 0.7) * 72, tab->page.right = attr_num(&x, "right", 0.7) * 72, tab->page.top = attr_num(&x, "top", 0.75) * 72,
+				tab->page.bottom = attr_num(&x, "bottom", 0.75) * 72, tab->page.head = attr_num(&x, "header", 0.3) * 72, tab->page.foot = attr_num(&x, "footer", 0.3) * 72;
+			else if (!strcmp(n, "pageSetup")) {
+				int id = (int)attr_num(&x, "paperSize", 0);
+				for (size_t i = 0; i < sizeof papers / sizeof *papers; i++)
+					if (papers[i].id == id)
+						tab->page.w = papers[i].w * 72 / 25.4, tab->page.h = papers[i].h * 72 / 25.4;
+				tab->page.across = (a = xml_attr(&x, "orientation")) && !strcmp(a, "landscape");
+				tab->page.scale = (int)fmin(fmax(attr_num(&x, "scale", 100), 10), 400);
+				if (fit)
+					tab->page.wide = (int)attr_num(&x, "fitToWidth", 1), tab->page.tall = (int)attr_num(&x, "fitToHeight", 1);
+				tab->page.over = (a = xml_attr(&x, "pageOrder")) && !strcmp(a, "overThenDown");
+			} else if (!strcmp(n, "pageSetUpPr"))
+				fit = (a = xml_attr(&x, "fitToPage")) && (*a == '1' || *a == 't');
+			else if (!strcmp(n, "printOptions")) {
+				tab->page.grid = (a = xml_attr(&x, "gridLines")) && (*a == '1' || *a == 't'), tab->page.heads = (a = xml_attr(&x, "headings")) && (*a == '1' || *a == 't');
+				tab->page.midh = (a = xml_attr(&x, "horizontalCentered")) && (*a == '1' || *a == 't'), tab->page.midv = (a = xml_attr(&x, "verticalCentered")) && (*a == '1' || *a == 't');
+			} else if (!strcmp(n, "oddHeader") || !strcmp(n, "oddFooter"))
+				in_v = 1, v.n = 0;
+			else if (!strcmp(n, "autoFilter") && (a = xml_attr(&x, "ref")))
 				tab->filtered = range_in(a, &tab->filter) && tab->filter.r1 >= tab->filter.r0 && tab->filter.c1 >= tab->filter.c0;
 			else if (!strcmp(n, "filterColumn") && tab->filtered) {
 				int at = (int)attr_num(&x, "colId", -1);
@@ -419,6 +443,8 @@ static void sheet(In *in, const char *path, int slot)
 			in_f = 0;
 		else if (!strcmp(n, "v") || !strcmp(n, "t"))
 			in_v = 0;
+		else if (!strcmp(n, "oddHeader") || !strcmp(n, "oddFooter"))
+			page_head(&tab->page, n[3] == 'F', text_of(&v)), in_v = 0, v.n = 0;
 		else if (!strcmp(n, "rPh"))
 			rich = 0;
 		else if (!strcmp(n, "c") && r >= 0 && r < ROWS && c >= 0 && c < COLS) {
@@ -555,6 +581,27 @@ int xlsx_load(Book *b, const char *path)
 		if (*file[i])
 			sheet(&in, file[i], i);
 	formula_later(b, &in.later, D_XLSX);
+	for (int i = 0; i < b->nname; i++) {   /* (what's printed, and what's on every page) */
+		int area = !strcmp(b->name[i].name, "_xlnm.Print_Area"), at = b->name[i].tab;
+		if ((!area && strcmp(b->name[i].name, "_xlnm.Print_Titles")) || at < 0 || at >= b->ntab || !b->name[i].def)
+			continue;
+		Page *p = &b->tab[b->order[at]]->page;
+		char *d = strdup(b->name[i].def);
+		for (char *q = strtok(d, ","); q; q = strtok(NULL, ",")) {
+			int64_t f = formula_compile(b, q, 0, GC(b->order[at], 0), D_XLSX);
+			const Formula *g = f < 0 ? NULL : &b->f[f];
+			if (!g || g->n < 1 || g->n > 2 || (g->code[0].op != O_REF && g->code[0].op != O_RANGE) || g->code[0].fl & DEAD)
+				continue;
+			const Op *o = &g->code[0], *e = &g->code[g->n - 1];
+			if (area && p->area.r1 < p->area.r0)
+				p->area = (Rect){o->a, o->b, e->a, e->b};
+			else if (!area && o->fl & ALL_C)
+				p->r0 = o->a, p->r1 = e->a;
+			else if (!area && o->fl & ALL_R)
+				p->c0 = o->b, p->c1 = e->b;
+		}
+		free(d);
+	}
 	b->loading--;
 	b->active = active >= 0 && active < b->ntab ? active : 0;
 	if (there(&in.z, "xl/charts/chart1.xml"))
@@ -676,8 +723,14 @@ static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *c
 	const Tab *t = b->tab[slot];
 	char n[40], m[40];
 	zip_printf(z, "%s<worksheet " NS ">", decl);
-	if (t->color)
-		zip_printf(z, "<sheetPr><tabColor rgb=\"FF%06X\"/></sheetPr>", t->color & 0xffffff);
+	const Page *p = &t->page;
+	int fit = p->wide || p->tall;
+	if (t->color || fit) {
+		zip_put(z, "<sheetPr>");
+		if (t->color)
+			zip_printf(z, "<tabColor rgb=\"FF%06X\"/>", t->color & 0xffffff);
+		zip_put(z, fit ? "<pageSetUpPr fitToPage=\"1\"/></sheetPr>" : "</sheetPr>");
+	}
 	zip_printf(z, "<sheetViews><sheetView%s workbookViewId=\"0\"%s>", t->nogrid ? " showGridLines=\"0\"" : "", slot == b->active ? " tabSelected=\"1\"" : "");
 	if (t->frow || t->fcol) {
 		cell_name(n, sizeof n, t->frow, t->fcol);
@@ -780,7 +833,63 @@ static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *c
 		}
 		zip_put(z, "</mergeCells>");
 	}
-	zip_put(z, "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/></worksheet>");
+	if (p->grid | p->heads | p->midh | p->midv)
+		zip_printf(z, "<printOptions%s%s%s%s/>", p->midh ? " horizontalCentered=\"1\"" : "", p->midv ? " verticalCentered=\"1\"" : "", p->heads ? " headings=\"1\"" : "",
+		           p->grid ? " gridLines=\"1\" gridLinesSet=\"1\"" : "");
+	zip_printf(z, "<pageMargins left=\"%.4g\" right=\"%.4g\" top=\"%.4g\" bottom=\"%.4g\" header=\"%.4g\" footer=\"%.4g\"/><pageSetup", p->left / 72, p->right / 72, p->top / 72, p->bottom / 72, p->head / 72, p->foot / 72);
+	for (size_t i = 0; i < sizeof papers / sizeof *papers; i++)
+		if (fabs(papers[i].w * 72 / 25.4 - p->w) < 3 && fabs(papers[i].h * 72 / 25.4 - p->h) < 3) {
+			zip_printf(z, " paperSize=\"%d\"", papers[i].id);
+			break;
+		}
+	if (fit)
+		zip_printf(z, " fitToWidth=\"%d\" fitToHeight=\"%d\"", p->wide, p->tall);
+	else if (p->scale != 100)
+		zip_printf(z, " scale=\"%d\"", p->scale);
+	zip_printf(z, "%s orientation=\"%s\"/>", p->over ? " pageOrder=\"overThenDown\"" : "", p->across ? "landscape" : "portrait");
+	int texts = 0;
+	for (int i = 0; i < 6; i++)
+		texts |= p->text[i] ? i < 3 ? 1 : 2 : 0;
+	if (texts)
+		zip_put(z, "<headerFooter>");
+	for (int f = 0; f < 2; f++) {
+		if (!(texts & 1 << f))
+			continue;
+		zip_put(z, f ? "<oddFooter>" : "<oddHeader>");
+		for (int i = 0; i < 3; i++)
+			if (p->text[f * 3 + i])
+				zip_put(z, i == 0 ? "&amp;L" : i == 1 ? "&amp;C" : "&amp;R"), zip_text(z, p->text[f * 3 + i], strlen(p->text[f * 3 + i]));
+		zip_put(z, f ? "</oddFooter>" : "</oddHeader>");
+	}
+	zip_put(z, texts ? "</headerFooter></worksheet>" : "</worksheet>");
+}
+
+/* a filter's place (0), what's printed (1), or what's on every page (2), "$A$1:$D$9" (two of them, maybe); 0: it has none */
+static int name_place(const Tab *t, int k, char *out, size_t n)
+{
+	const Page *p = &t->page;
+	Rect q = k ? p->area : t->filter;
+	if (k == 2) {
+		int l = 0;
+		char a[16], z[16];
+		if (p->c0 >= 0) {
+			cell_name(a, sizeof a, 0, p->c0), cell_name(z, sizeof z, 0, p->c1);
+			l = snprintf(out, n, "$%.*s:$%.*s%s", (int)strlen(a) - 1, a, (int)strlen(z) - 1, z, p->r0 >= 0 ? "," : "");
+		}
+		if (p->r0 >= 0)
+			snprintf(out + l, n - (size_t)l, "$%d:$%d", p->r0 + 1, p->r1 + 1);
+		return p->c0 >= 0 || p->r0 >= 0;
+	}
+	if (k ? q.r1 < q.r0 : !t->filtered)
+		return 0;
+	int l = 0;
+	for (int i = 0; i < 2; i++) {
+		char c[16];
+		cell_name(c, sizeof c, i ? q.r1 : q.r0, i ? q.c1 : q.c0);
+		size_t w = strcspn(c, "0123456789");
+		l += snprintf(out + l, n - (size_t)l, "%s$%.*s$%s", i ? ":" : "", (int)w, c, c + w);
+	}
+	return 1;
 }
 
 int xlsx_save(Book *b, const char *path)
@@ -818,26 +927,26 @@ int xlsx_save(Book *b, const char *path)
 		zip_printf(z, "\" sheetId=\"%d\"%s r:id=\"rId%d\"/>", i + 1, t->hidden ? " state=\"hidden\"" : "", i + 1);
 	}
 	zip_put(z, "</sheets>");
-	for (int i = 0; i < b->ntab; i++) {   /* (a filter's place: Excel wants it named too) */
-		const Tab *t = b->tab[b->order[i]];
-		char m[2][40];
-		if (!t->filtered)
-			continue;
-		if (!names++)
-			zip_put(z, "<definedNames>");
-		for (int k = 0; k < 2; k++) {
-			char c[16];
-			cell_name(c, sizeof c, k ? t->filter.r1 : t->filter.r0, k ? t->filter.c1 : t->filter.c0);
-			size_t l = strcspn(c, "0123456789");
-			snprintf(m[k], sizeof m[k], "$%.*s$%s", (int)l, c, c + l);
+	for (int i = 0; i < b->ntab; i++)   /* (what's filtered, printed, and on every page: Excel has them as names) */
+		for (int k = 0; k < 3; k++) {
+			const Tab *t = b->tab[b->order[i]];
+			static const char *const as[] = {"_FilterDatabase\" hidden=\"1", "Print_Area", "Print_Titles"};
+			char w[200];
+			if (!name_place(t, k, w, sizeof w))
+				continue;
+			if (!names++)
+				zip_put(z, "<definedNames>");
+			zip_printf(z, "<definedName name=\"_xlnm.%s\" localSheetId=\"%d\">", as[k], i);
+			for (char *q = strtok(w, ","); q; q = strtok(NULL, ",")) {
+				zip_put(z, q == w ? "'" : ",'");
+				for (const char *u = t->name; *u; u++)
+					zip_text(z, *u == '\'' ? "''" : u, *u == '\'' ? 2 : 1);
+				zip_printf(z, "'!%s", q);
+			}
+			zip_put(z, "</definedName>");
 		}
-		zip_printf(z, "<definedName name=\"_xlnm._FilterDatabase\" localSheetId=\"%d\" hidden=\"1\">'", i);
-		for (const char *q = t->name; *q; q++)
-			zip_text(z, *q == '\'' ? "''" : q, *q == '\'' ? 2 : 1);
-		zip_printf(z, "'!%s:%s</definedName>", m[0], m[1]);
-	}
 	for (int i = 0; i < b->nname; i++) {
-		if (!strcmp(b->name[i].name, "_xlnm._FilterDatabase"))
+		if (!strcmp(b->name[i].name, "_xlnm._FilterDatabase") || !strcmp(b->name[i].name, "_xlnm.Print_Area") || !strcmp(b->name[i].name, "_xlnm.Print_Titles"))
 			continue;
 		if (!names++)
 			zip_put(z, "<definedNames>");

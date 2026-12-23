@@ -1,6 +1,7 @@
 /* A workbook's cells, what reads what, working it out, and what was done to it (see book.h). */
 #include "book.h"
 
+#include <langinfo.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -101,11 +102,49 @@ Val val_bool(int v) { return (Val){T_BOOL, v != 0, 0}; }
 
 /* ---------- the sheets ---------- */
 
+void page_usual(double *w, double *h)
+{
+	*w = 595.3, *h = 841.9;
+#ifdef _NL_PAPER_WIDTH
+	union { char *s; unsigned v; } a = {.s = nl_langinfo(_NL_PAPER_WIDTH)};   /* (a number where the others have text) */
+	if (a.v == 216)
+		*w = 612, *h = 792;
+#endif
+}
+
+void page_text(Page *p, int i, const char *t, size_t n)
+{
+	free(p->text[i]);
+	p->text[i] = n ? strndup(t, n) : NULL;
+}
+
+void page_head(Page *p, int foot, const char *t)
+{
+	int at = 1;   /* (the middle, until it says) */
+	const char *from = t;
+	for (int i = 0; i < 3; i++)
+		page_text(p, foot * 3 + i, NULL, 0);
+	for (;; t++) {
+		int turn = *t == '&' && t[1] && strchr("LCRlcr", t[1]);
+		if (*t && !turn) {
+			t += *t == '&' && t[1];
+			continue;
+		}
+		if (t > from)
+			page_text(p, foot * 3 + at, from, (size_t)(t - from));
+		if (!*t)
+			break;
+		at = strchr("Ll", t[1]) ? 0 : strchr("Cc", t[1]) ? 1 : 2, from = t + 2, t++;
+	}
+}
+
 static Tab *tab_new(const char *name)
 {
 	Tab *t = grow(NULL, 1, 0, sizeof *t);
 	t->name = strdup(name);
 	t->maxrow = t->maxcol = -1;
+	t->page = (Page){.left = 50.4, .right = 50.4, .top = 54, .bottom = 54, .head = 21.6, .foot = 21.6, .scale = 100, .r0 = -1, .r1 = -1, .c0 = -1, .c1 = -1, .area = {0, 0, -1, -1}};
+	page_usual(&t->page.w, &t->page.h);
 	return t;
 }
 
@@ -122,6 +161,8 @@ static void tab_free(Tab *t)
 		return;
 	for (int i = 0; i < t->nfc; i++)
 		filter_free(&t->fc[i]);
+	for (int i = 0; i < 6; i++)
+		free(t->page.text[i]);
 	free(t->fc), free(t->hid);
 	for (int c = 0; c < t->ncol; c++) {
 		for (int i = 0; i < t->col[c].nb; i++)
@@ -154,10 +195,17 @@ static void shown_copy(Tab *n, const Tab *t)   /* (which rows are shown, and the
 	}
 }
 
+static void page_copy(Tab *n, const Tab *t)
+{
+	n->page = t->page;
+	for (int i = 0; i < 6; i++)
+		n->page.text[i] = t->page.text[i] ? strdup(t->page.text[i]) : NULL;
+}
+
 static Tab *tab_copy(const Tab *t)
 {
 	Tab *n = dup(t, sizeof *t);
-	shown_copy(n, t);
+	shown_copy(n, t), page_copy(n, t);
 	n->name = strdup(t->name);
 	n->cw = dup(t->cw, (size_t)t->ncw * 2), n->rh = dup(t->rh, (size_t)t->nrh * 2), n->cst = dup(t->cst, (size_t)t->ncst * 2);
 	n->merge = dup(t->merge, (size_t)t->nmerge * sizeof *t->merge);
@@ -653,7 +701,7 @@ void book_recalc_all(Book *s)
 
 /* ---------- what was done, and undoing it ---------- */
 
-enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_SHOWN, C_TAB, C_LOOKS, C_THERE, C_ORDER, C_NAME };
+enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_SHOWN, C_PAGE, C_TAB, C_LOOKS, C_THERE, C_ORDER, C_NAME };
 typedef struct { int kind, gc, r; Cell was; int size; Tab *tab; int *order, ntab; char *def; } Change;
 struct Undo { Undo *next; char what[80]; Change *c; int n, cap; };
 
@@ -806,6 +854,13 @@ void edit_hidden(Book *b, int slot)
 	b->hid_changed = 1;
 }
 
+void edit_page(Book *b, int slot)
+{
+	Change *c = note(b, C_PAGE);
+	c->gc = GC(slot, 0), c->tab = grow(NULL, 1, 0, sizeof *c->tab);
+	page_copy(c->tab, b->tab[slot]);
+}
+
 void edit_tab(Book *b, int slot)
 {
 	Change *c = note(b, C_TAB);
@@ -888,6 +943,11 @@ static void back(Book *b, Change *c)
 		o->hid = t->hid, o->nhid = t->nhid, o->filter = t->filter, o->filtered = t->filtered, o->fc = t->fc, o->nfc = t->nfc;
 		t->hid = was.hid, t->nhid = was.nhid, t->filter = was.filter, t->filtered = was.filtered, t->fc = was.fc, t->nfc = was.nfc;
 		b->hid_changed = 1;
+		break;
+	}
+	case C_PAGE: {
+		Page was = t->page;
+		t->page = c->tab->page, c->tab->page = was;
 		break;
 	}
 	case C_TAB: {
@@ -1159,6 +1219,17 @@ void edit_insert(Book *b, int slot, int rows, int at, int n)
 		free(d);
 	}
 	int k = 0;
+	Page *pg = &t->page;
+	int *pa = rows ? &pg->r0 : &pg->c0, *pz = rows ? &pg->r1 : &pg->c1, *aa = rows ? &pg->area.r0 : &pg->area.c0, *az = rows ? &pg->area.r1 : &pg->area.c1;
+	for (int i = 0; i < 2; i++, pa = aa, pz = az) {   /* (what's on every page, and what's printed) */
+		if (*pa < 0 || *pz < *pa)
+			continue;
+		int na = moved(*pa, at, n), nz = moved(*pz, at, n);
+		if (na < 0 && nz < 0)
+			*pa = i ? 0 : -1, *pz = -1;
+		else
+			*pa = na < 0 ? at : na, *pz = nz < 0 ? at - 1 : nz;
+	}
 	if (t->filtered) {   /* (its headings, or all of its columns, taken out: it goes) */
 		Rect *q = &t->filter;
 		int *a = rows ? &q->r0 : &q->c0, *z = rows ? &q->r1 : &q->c1, was = q->c0, na = moved(*a, at, n), nz = moved(*z, at, n), kept = 0;

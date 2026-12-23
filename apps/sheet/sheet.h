@@ -102,7 +102,12 @@ void filter_again(int all);
 void filter_closed(void);
 void cmd_hide(int rows, int show);
 
+/* ---- print.c ---- */
+void page_setup(void);
+void page_setup_closed(void);
+
 /* ---- main.c ---- */
+extern char path[];                     /* (the file; "": none yet) */
 void state_changed(void);               /* (the title, the boxes and buttons, the status bar) */
 void set_zoom(int pct);
 void context_menu(int what, int x_root, int y_root);   /* (0 cells, 1 columns, 2 rows) */

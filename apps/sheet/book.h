@@ -71,6 +71,20 @@ typedef struct { int r0, c0, r1, c1; } Rect;
 typedef struct { int c; char **v; int n, blanks; char *want[2]; int either, odd; } FilterCol;   /* (odd: a kind only its file knows) */
 enum { HID_HAND = 1, HID_FILTER = 2 };                         /* (why a row isn't shown) */
 
+/* how a sheet's printed: points; the heads and feet as .xlsx has them (&P the page, &N how many, &D the date, &T the time,
+   &F the file, &A the sheet) */
+typedef struct {
+	double w, h;               /* (upright, whichever way it's printed) */
+	double left, right, top, bottom, head, foot;
+	int across;                /* (landscape) */
+	int scale, wide, tall;     /* (per cent; or as many pages at most, 0: as many as it takes) */
+	int grid, heads, midh, midv, over;   /* (over: across first, then down) */
+	int r0, r1, c0, c1;        /* (rows on top of every page, columns at its left: -1 none) */
+	Rect area;                 /* (only these cells: r1 < r0, all of them) */
+	char *text[6];             /* (left, middle and right of the head, then of the foot; NULL: nothing) */
+	int set;                   /* (its file said, or the user) */
+} Page;
+
 typedef struct Tab {
 	char *name;
 	Col *col;
@@ -89,6 +103,7 @@ typedef struct Tab {
 	Rect filter;               /* what's filtered, its headings on top (filtered: there's one) */
 	int filtered, nfc;
 	FilterCol *fc;             /* (the columns that leave something out) */
+	Page page;
 	int frow, fcol;            /* rows and columns kept in sight */
 	uint32_t color;            /* the tab's (0: none; else 0xff000000 | it) */
 	int hidden, nogrid;
@@ -169,6 +184,10 @@ void filter_col_value(FilterCol *k, const char *text, size_t n);
 void filter_loaded(Book *b, int slot);                  /* (what's odd in it, as the values it left) */
 void hide_row(Tab *t, int r, int why, int on);
 static inline int row_hidden(const Tab *t, int r) { return r < t->nhid ? t->hid[r] : 0; }
+void edit_page(Book *b, int slot);   /* (how it's printed, about to be changed) */
+void page_text(Page *p, int i, const char *t, size_t n);
+void page_head(Page *p, int foot, const char *t);        /* (all of one, "&L...&C...&R...") */
+void page_usual(double *w, double *h);                   /* (the country's paper) */
 void edit_order(Book *b);            /* (the sheets' order, and which there are) */
 /* rows or columns put in or taken out, everything that reads them following */
 void edit_insert(Book *b, int slot, int rows, int at, int n);   /* (n < 0: taken out) */

@@ -130,11 +130,12 @@ LIBS_notes = -pthread -ldl
 EXTRA_wordpad = $(PROOF_OBJ)
 LIBS_wordpad = -pthread -ldl
 # (Deskpad Works' programs share apps/works, and the readers of zipped XML their files are)
-WORKS_OBJ = apps/works/tools.o apps/works/paper.o common/zip.o common/xml.o
+WORKS_OBJ = apps/works/tools.o apps/works/paper.o apps/works/print.o common/job.o common/zip.o common/xml.o
 EXTRA_sheet = $(WORKS_OBJ)
 LIBS_sheet = -lz $(shell pkg-config --libs harfbuzz-subset)
 apps/works/tools.o: apps/works/tools.h common/toolband.h
 apps/works/paper.o: apps/works/paper.h apps/works/tools.h
+apps/works/print.o: apps/works/print.h apps/works/paper.h common/job.h
 common/zip.o: common/zip.h
 common/xml.o: common/xml.h
 LIBS_clock = $(BUS_LIBS)
