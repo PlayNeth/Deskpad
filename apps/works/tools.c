@@ -5,6 +5,7 @@
 #include "toolband.h"
 #include "util.h"
 
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -178,12 +179,59 @@ int tools_x(const Widget *w, int i)
 	return x;
 }
 
+/* how many of them there's room for: the rest are in the menu of a ">>" at the end */
+enum { MORE_W = 15 };
+static int fitting(const Widget *w)
+{
+	const Bar *b = w->data;
+	int x = 6, room = w->w - 2 < tools_x(w, b->n) - w->x ? w->w - MORE_W - 4 : INT_MAX, i = 0;
+	while (i < b->n && (x += wide(&b->t[i])) <= room)
+		i++;
+	return i;
+}
+
+int tools_shown(const Widget *w, int i) { return i < fitting(w); }
+
+static Bar *more_of;   /* (whose menu that is, and where) */
+static int more_x, more_y;
+static void more_chosen(UiWindow *win, int id)
+{
+	int t = more_of->t[id - 1].id;
+	(void)win;
+	more_of->h->run(t, t == W_VALIGN || t == W_BORDERS || t == W_FILL || t == W_COLOR, 1, more_x, more_y);   /* (those: their own menu or colours) */
+}
+
+static void more_menu(Widget *w)
+{
+	UiMenuItem m[48] = {{0}};
+	Bar *b = w->data;
+	int n = 0;
+	for (int i = fitting(w); i < b->n && n < 48; i++)
+		if (b->t[i].id >= W_NEW) {
+			unsigned st = b->h->state(b->t[i].id);
+			m[n++] = (UiMenuItem){.label = _(b->t[i].tip), .id = i + 1, .disabled = (st & TOOL_OFF) != 0, .checked = (st & TOOL_ON) != 0};
+		} else if (b->t[i].id == W_SEP && n && !m[n - 1].separator)
+			m[n++].separator = 1;
+	more_of = b;
+	ui_root_off(w, w->w - MORE_W - 2, w->h - 2, &more_x, &more_y);
+	ui_menu(w->win, m, n, more_x, more_y, more_chosen);
+}
+
 static void bar_draw(Widget *w, Surface *s)
 {
 	const Bar *b = w->data;
+	int shown = fitting(w);
 	band_draw(s, w->x, w->y, w->w, w->h);
 	int x = w->x + 6, y = w->y + 2;
-	for (int i = 0; i < b->n; x += wide(&b->t[i++])) {
+	if (shown < b->n) {
+		int mx = w->x + w->w - MORE_W - 2;
+		if (b->lit == b->n)
+			band_button(s, mx, y, MORE_W, 26, 0);
+		for (int k = 0; k < 2; k++)
+			for (int j = 0; j < 5; j++)
+				fill(s->pm, mx + 3 + k * 4 + (j < 3 ? j : 4 - j), y + 6 + j, 2, 1, C_TEXT);
+	}
+	for (int i = 0; i < shown; x += wide(&b->t[i++])) {
 		const Tool *t = &b->t[i];
 		if (t->id == W_SEP)
 			band_sep(s->pm, x + 3, y + 2, 22);
@@ -209,13 +257,20 @@ static void bar_draw(Widget *w, Surface *s)
 static int bar_event(Widget *w, XEvent *e)
 {
 	Bar *b = w->data;
-	int ex = e->type == MotionNotify ? e->xmotion.x : e->xbutton.x, ey = e->type == MotionNotify ? e->xmotion.y : e->xbutton.y, x = w->x + 6, hit = -1;
+	int ex = e->type == MotionNotify ? e->xmotion.x : e->xbutton.x, ey = e->type == MotionNotify ? e->xmotion.y : e->xbutton.y, x = w->x + 6, hit = -1, shown = fitting(w);
 	if (e->type == MotionNotify || e->type == ButtonPress || e->type == ButtonRelease)
-		for (int i = 0; i < b->n && ey >= w->y && ey < w->y + w->h; x += wide(&b->t[i++]))
+		for (int i = 0; i < shown && ey >= w->y && ey < w->y + w->h; x += wide(&b->t[i++]))
 			if (b->t[i].id >= W_NEW && ex >= x && ex < x + wide(&b->t[i])) {
 				hit = i;
 				break;
 			}
+	if (shown < b->n && b->held < 0 && ex >= w->x + w->w - MORE_W - 2 && ey >= w->y && ey < w->y + w->h && e->type != LeaveNotify) {
+		if (b->lit != b->n)
+			b->lit = b->n, b->h->tip(NULL), ui_damage(w);
+		if (e->type == ButtonPress && e->xbutton.button == Button1)
+			more_menu(w);
+		return 1;
+	}
 	int gone = hit >= 0 && b->h->state(b->t[hit].id) & TOOL_OFF, over = hit;
 	if (hit >= 0 && b->held < 0)
 		b->arrow = arrowed(b->t[hit].id) && ex >= x + wide(&b->t[hit]) - 11;

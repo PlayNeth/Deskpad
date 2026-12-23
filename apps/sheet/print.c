@@ -656,13 +656,17 @@ void page_setup(void)
 	ON(0, ui_add(u, UI_LABEL, x + 60 + lw, sy + 21, 20, 16, "%"));
 	lw = ui_text_w(_("Fit on"), 0) + 24;
 	ON(0, fit_r = ui_add(u, UI_RADIO, x + 12, sy + 45, lw, 18, _("Fit on")));
-	snprintf(t, sizeof t, p->wide || !p->tall ? "%d" : "", p->wide ? p->wide : 1);
+	*t = 0;
+	if (p->wide || !p->tall)
+		snprintf(t, sizeof t, "%d", p->wide ? p->wide : 1);
 	int cx = x + 14 + lw;
 	ON(0, wide_e = ui_add(u, UI_EDIT, cx, sy + 44, 34, 21, t));
 	const char *a = _("page(s) across and"), *b = _("down (empty: as many as it takes)");
 	ON(0, ui_add(u, UI_LABEL, cx + 40, sy + 47, ui_text_w(a, 0) + 2, 16, a));
 	cx += 46 + ui_text_w(a, 0);
-	snprintf(t, sizeof t, p->tall ? "%d" : "", p->tall);
+	*t = 0;
+	if (p->tall)
+		snprintf(t, sizeof t, "%d", p->tall);
 	ON(0, tall_e = ui_add(u, UI_EDIT, cx, sy + 44, 34, 21, t));
 	Widget *bl = ui_add(u, UI_LABEL, cx + 40, sy + 40, x + w - cx - 44, 30, b);
 	ON(0, bl);

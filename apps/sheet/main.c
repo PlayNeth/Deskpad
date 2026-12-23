@@ -439,6 +439,7 @@ static void layout(UiWindow *uw)
 	y += 2 * TOOLS_H;
 	font_c->x = bar2->x + 6, size_c->x = font_c->x + 150, fmt_c->x = tools_x(bar2, 14);
 	font_c->y = size_c->y = fmt_c->y = bar2->y + 4;
+	fmt_c->hidden = !tools_shown(bar2, 14), size_c->hidden = !tools_shown(bar2, 1);
 	fbar->x = 0, fbar->y = y, fbar->w = uw->w, fbar->h = FBAR_H;
 	namebox->x = 4, namebox->y = y + 3;
 	y += FBAR_H;

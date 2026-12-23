@@ -23,6 +23,8 @@ typedef struct {
 Widget *tools_add(UiWindow *win, int y, const Tool *t, int n, ToolHost *host);
 int tools_x(const Widget *bar, int i);               /* (where the i-th is: for what goes in a W_ROOM) */
 
+int tools_shown(const Widget *bar, int i);           /* (0: there's no room for it: it's in the menu at the bar's end) */
+
 /* a palette dropped down from a button: chosen(c), or -1 for the usual; nothing when it's let go */
 void palette_open(UiWindow *win, int x, int y, const char *usual, int now, void (*chosen)(int c));
 void color_dialog(UiWindow *owner, int now, void (*chosen)(int c));   /* (any colour at all) */
