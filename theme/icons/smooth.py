@@ -221,8 +221,9 @@ class Pen:
             self.oval_path(*b)
             self.paint(b, None, line, t)
 
-    def line(self, pts, colour, w=1.3, butt=False):
-        """a line through them: one that goes straight across or down is put on whole pixels"""
+    def line(self, pts, colour, w=1.3, butt=False, middle=False):
+        """a line through them: one that goes straight across or down is put on whole pixels (middle: down the middle
+        of what's the same on both sides, there exactly, rather soft than half a pixel off)"""
         t = self.thick(w)
         q = [(self.ox + x * self.k, self.oy + y * self.k) for x, y in pts]
         if self.snap and len(q) == 2:
@@ -232,7 +233,8 @@ class Pen:
                 b = f = put(b)
                 a, e, butt = round(a), round(e), butt or t < 3
             elif pts[0][0] == pts[1][0]:
-                a = e = put(a)
+                if not middle:
+                    a = e = put(a)
                 b, f, butt = round(b), round(f), butt or t < 3
             q = [(a, b), (e, f)]
         c = self.c
@@ -675,7 +677,7 @@ def mouse(p):
     p.poly([(32, 11), (45, 11, 49, 20, 49, 34), (49, 52, 42, 60, 32, 60), (22, 60, 15, 52, 15, 34), (15, 20, 19, 11, 32, 11)],
            D("ffffff", "e9e4d6", "aca48e"))
     p.curve([(15.5, 31), (24, 34.5, 40, 34.5, 48.5, 31)], "5e5849", 1.3)
-    p.line([(32, 12), (32, 33)], "5e5849", 1.3)
+    p.line([(32, 12), (32, 33)], "5e5849", 1.3, middle=True)
     p.box(29.4, 17, 5.2, 10, H("8f969e", "e4e8ec", "7a828b"), OUT, 2.5, 1)
 
 
@@ -954,7 +956,7 @@ def usb_plug(p):
     for x in (24.5, 34.5):
         p.box(x, 8, 5, 6, flat("3a3f47"), None, 0.6)
     p.box(15, 21, 34, 25, D("7a7f8c", "454954", "24262d"), "17181d", 4)
-    p.line([(32, 41), (32, 26)], "ffffff", 1.6)
+    p.line([(32, 41), (32, 26)], "ffffff", 1.6, middle=True)
     p.poly([(29, 28), (35, 28), (32, 23.5)], flat("ffffff"), None)
     p.line([(32, 37), (26.5, 33.5)], "ffffff", 1.4), p.line([(32, 35), (37.5, 31.5)], "ffffff", 1.4)
     p.oval(26.5, 32.5, 1.9, 1.9, flat("ffffff"), None), p.box(35.8, 28.8, 3.4, 3.4, flat("ffffff"), None)
