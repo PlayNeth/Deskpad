@@ -2738,8 +2738,8 @@ msgid "layout typing repeat hot keys shortcuts language input"
 msgstr "布局 键入 重复 热键 快捷键 语言 输入法"
 
 #: apps/cpl/main.c:114
-msgid "touchpad pointer cursor double-click buttons left-handed"
-msgstr "触摸板 指针 光标 双击 按钮 左手"
+msgid "touchpad pointer cursor double-click buttons left-handed DPI polling rate RGB lights"
+msgstr "触摸板 指针 光标 双击 按钮 左手 DPI 回报率 RGB 灯光"
 
 #: apps/cpl/main.c:115
 msgid "Wi-Fi wireless ethernet internet LAN VPN IP address"
@@ -17442,3 +17442,266 @@ msgstr "您的词典"
 
 msgid "language locale currency numbers date format spelling dictionary"
 msgstr "语言 区域 货币 数字 日期格式 拼写 词典"
+
+#: apps/cpl/mousedev.c
+msgid "All of these settings are kept in the mouse itself: they stay the same on any computer it's plugged into."
+msgstr "这些设置都保存在鼠标本身中：连接到任何计算机都保持不变。"
+
+#: apps/cpl/mousedev.c
+msgid "Show the battery's charge"
+msgstr "显示电池电量"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "The mouse didn't take every setting.\n%s"
+msgstr "鼠标未接受全部设置。\n%s"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "The mouse's own settings can't be read: %s"
+msgstr "无法读取鼠标自身的设置：%s"
+
+#: apps/cpl/mousedev.c
+msgid "The mouse's own settings"
+msgstr "鼠标自身的设置"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "%s keeps settings of its own: its DPI, polling rate, buttons and lights, as far as it has them."
+msgstr "%s 自身保存设置：DPI、回报率、按键和灯光（视其具备的功能而定）。"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "%u Hz (every %s ms)"
+msgstr "%u Hz（每 %s 毫秒）"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "%u ms"
+msgstr "%u 毫秒"
+
+#: apps/cpl/mousedev.c
+msgid "(nothing yet)"
+msgstr "（尚无）"
+
+#: apps/cpl/mousedev.c
+msgid "A steady light has no brightness of its own on this mouse: a darker color makes it dimmer."
+msgstr "此鼠标的常亮灯没有单独的亮度：选择较深的颜色可使其变暗。"
+
+#: apps/cpl/mousedev.c
+msgid "Breathing"
+msgstr "呼吸"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Button %d"
+msgstr "按键 %d"
+
+#: apps/cpl/mousedev.c
+msgid "Button debounce:"
+msgstr "按键防抖："
+
+#: apps/cpl/mousedev.c
+msgid "Change it to:"
+msgstr "更改为："
+
+#: apps/cpl/mousedev.c
+msgid "DPI"
+msgstr "DPI"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: another one while held"
+msgstr "DPI：按住时使用另一值"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: higher"
+msgstr "DPI：提高"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: lower"
+msgstr "DPI：降低"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: next, going round"
+msgstr "DPI：下一个（循环）"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: previous, going round"
+msgstr "DPI：上一个（循环）"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: the one when turned on"
+msgstr "DPI：开机时的值"
+
+#: apps/cpl/mousedev.c
+msgid "Double-click"
+msgstr "双击"
+
+#: apps/cpl/mousedev.c
+msgid "Each round takes:"
+msgstr "每轮用时："
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Each stage can be from %u to %u DPI. A button set to change the DPI goes through the stages turned on; saving puts the mouse in the one in use."
+msgstr "每一档可为 %u 到 %u DPI。设为更改 DPI 的按键会在已启用的各档之间切换；保存后鼠标会切换到正在使用的那一档。"
+
+#: apps/cpl/mousedev.c
+msgid "Free or notched wheel"
+msgstr "滚轮自由或分段滚动"
+
+#: apps/cpl/mousedev.c
+msgid "Going through the colors"
+msgstr "循环变换颜色"
+
+#: apps/cpl/mousedev.c
+msgid "Install libratbag to change the DPI, polling rate, buttons and lights of the mice that have them."
+msgstr "请安装 libratbag，以更改鼠标的 DPI、回报率、按键和灯光（如果鼠标具备）。"
+
+#: apps/cpl/mousedev.c
+msgid "Keys..."
+msgstr "键..."
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Keys: %s"
+msgstr "键：%s"
+
+#: apps/cpl/mousedev.c
+msgid "Left click"
+msgstr "左键单击"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Light %d"
+msgstr "灯 %d"
+
+#: apps/cpl/mousedev.c
+msgid "Light:"
+msgstr "灯："
+
+#: apps/cpl/mousedev.c
+msgid "Lighting"
+msgstr "灯光"
+
+#: apps/cpl/mousedev.c
+msgid "Looking for them..."
+msgstr "正在查找..."
+
+#: apps/cpl/mousedev.c
+msgid "Middle click"
+msgstr "中键单击"
+
+#: apps/cpl/mousedev.c
+msgid "Mouse Settings"
+msgstr "鼠标设置"
+
+#: apps/cpl/mousedev.c
+msgid "No mouse with settings of its own (DPI, buttons, lights) that libratbag knows is connected."
+msgstr "没有连接 libratbag 所支持的、自身带有设置（DPI、按键、灯光）的鼠标。"
+
+#: apps/cpl/mousedev.c
+msgid "One of the buttons has to be the left click: give it to another one first."
+msgstr "必须有一个按键是左键单击：请先将它分配给另一个按键。"
+
+#: apps/cpl/mousedev.c
+msgid "Polling rate:"
+msgstr "回报率："
+
+#: apps/cpl/mousedev.c
+msgid "Press the key, or the keys together, that this button is to press."
+msgstr "请按下此按键要按的键或组合键。"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Profile %d"
+msgstr "配置文件 %d"
+
+#: apps/cpl/mousedev.c
+msgid "Profile: next"
+msgstr "配置文件：下一个"
+
+#: apps/cpl/mousedev.c
+msgid "Profile: next, going round"
+msgstr "配置文件：下一个（循环）"
+
+#: apps/cpl/mousedev.c
+msgid "Profile: previous"
+msgstr "配置文件：上一个"
+
+#: apps/cpl/mousedev.c
+msgid "Profile: previous, going round"
+msgstr "配置文件：上一个（循环）"
+
+#: apps/cpl/mousedev.c
+msgid "Right click"
+msgstr "右键单击"
+
+#: apps/cpl/mousedev.c
+msgid "Saved in the mouse."
+msgstr "已保存到鼠标。"
+
+#: apps/cpl/mousedev.c
+msgid "Saving in the mouse..."
+msgstr "正在保存到鼠标..."
+
+#: apps/cpl/mousedev.c
+msgid "Second set of buttons while held"
+msgstr "按住时使用第二组按键"
+
+#: apps/cpl/mousedev.c
+msgid "Sensitivity"
+msgstr "灵敏度"
+
+#: apps/cpl/mousedev.c
+msgid "Something else"
+msgstr "其他"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Stage %d"
+msgstr "第 %d 档"
+
+#: apps/cpl/mousedev.c
+msgid "Steady"
+msgstr "常亮"
+
+#: apps/cpl/mousedev.c
+msgid "Straighten lines that are nearly straight (angle snapping)"
+msgstr "拉直接近直线的线条（直线修正）"
+
+#: apps/cpl/mousedev.c
+msgid "The same for every light"
+msgstr "所有灯相同"
+
+#: apps/cpl/mousedev.c
+msgid "This mouse has no lights that can be changed."
+msgstr "此鼠标没有可更改的灯光。"
+
+#: apps/cpl/mousedev.c
+msgid "What it does"
+msgstr "作用"
+
+#: apps/cpl/mousedev.c
+msgid "Wheel down"
+msgstr "滚轮向下"
+
+#: apps/cpl/mousedev.c
+msgid "Wheel left"
+msgstr "滚轮向左"
+
+#: apps/cpl/mousedev.c
+msgid "Wheel right"
+msgstr "滚轮向右"
+
+#: apps/cpl/mousedev.c
+msgid "Wheel up"
+msgstr "滚轮向上"
+
+#: apps/cpl/mousedev.c
+msgid "When turned on"
+msgstr "开机时"
+
+#: apps/cpl/display.c
+msgid "Classic icons"
+msgstr "经典图标"

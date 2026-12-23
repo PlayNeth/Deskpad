@@ -277,7 +277,7 @@ Sie öffnet sich mit Kategorien: Wählen Sie eine aus, um ihre Symbole zu sehen,
 "Eigenschaften von Anzeige" ändert das Aussehen des Desktops. Klicken Sie mit der rechten Maustaste auf den Desktop, und wählen Sie "Eigenschaften", oder öffnen Sie "Anzeige" in der Systemsteuerung.
 - Hintergrund: das Bild oder die Farbe des Desktops.
 - Bildschirmschoner: was angezeigt wird, wenn der Computer nicht benutzt wird, und nach welcher Zeit.
-- Darstellung: Farben und Schriftarten der Fenster sowie die Designs, die andere Programme verwenden.
+- Darstellung: Farben und Schriftarten der Fenster sowie die Designs, die andere Programme verwenden. Klassische Symbole, neben der Symbolliste, bringt die Pixel für Pixel gezeichneten zurück, wie in Windows 2000.
 - Einstellungen: Auflösung und Bildwiederholfrequenz des Bildschirms und die Anordnung mehrerer Monitore.
 ! deskpad-control display | Eigenschaften von Anzeige öffnen
 
@@ -286,8 +286,9 @@ Das Lautsprechersymbol im Infobereich regelt die Lautstärke: Klicken Sie darauf
 "Sounds und Multimedia" in der Systemsteuerung legt die Wiedergabe- und Aufnahmegeräte fest sowie die Sounds, die bei Ereignissen wie dem Start abgespielt werden.
 ! deskpad-control sounds | Sounds und Multimedia öffnen
 
-@ mouse-keyboard | Maus und Tastatur | Maus; Zeiger; Doppelklick; Tastatur; Layout; Sprache; Wiederholung; Tastenkombinationen
+@ mouse-keyboard | Maus und Tastatur | Maus; Zeiger; Doppelklick; Tastatur; Layout; Sprache; Wiederholung; Tastenkombinationen; DPI; RGB; libratbag
 - "Maus" in der Systemsteuerung legt Zeigergeschwindigkeit, Doppelklickgeschwindigkeit, die Tasten für Linkshänder und das Aussehen der Zeiger fest.
+- Mäuse mit eigenen Einstellungen (DPI, Abfragerate, Funktion jeder Taste, Beleuchtung) haben sie unter Maus > Hardware > Einstellungen, wenn libratbag installiert ist. Sie werden in der Maus gespeichert und gelten so auch an anderen Computern.
 - "Tastatur" legt fest, wie schnell Tasten wiederholt werden, die Tastaturlayouts und die Tastenkombinationen.
 > hotkeys
 ! deskpad-control mouse | Eigenschaften von Maus öffnen

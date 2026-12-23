@@ -293,6 +293,8 @@ static void combo_key(Widget *wd, XKeyEvent *e, KeySym sym, const char *chars, i
 		ui_drop_open(wd);
 	else if (sym == XK_Up || sym == XK_Down)
 		ui_choose_item(wd, wd->value + (sym == XK_Up ? -1 : 1));
+	else if (sym == XK_Home || sym == XK_End)
+		ui_choose_item(wd, sym == XK_Home ? 0 : wd->nitems - 1);
 	else if (!ctrl && (found = ui_type_ahead(wd, chars, n, e->time, wd->value)) >= 0)
 		ui_choose_item(wd, found);
 }

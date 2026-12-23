@@ -277,7 +277,7 @@ Il s'ouvre sur les catégories : choisissez-en une pour voir ses icônes, ou cho
 Les Propriétés d'affichage modifient l'aspect du Bureau. Cliquez avec le bouton droit sur le Bureau et choisissez Propriétés, ou ouvrez Affichage dans le Panneau de configuration.
 - Arrière-plan : l'image ou la couleur du Bureau.
 - Écran de veille : ce qui s'affiche lorsque l'ordinateur reste inactif, et au bout de combien de temps.
-- Apparence : les couleurs et les polices des fenêtres, et les thèmes utilisés par les autres programmes.
+- Apparence : les couleurs et les polices des fenêtres, et les thèmes utilisés par les autres programmes. Icônes classiques, à côté de la liste des icônes, rétablit celles dessinées pixel par pixel, comme dans Windows 2000.
 - Paramètres : la résolution et la fréquence d'actualisation de l'écran, et la disposition de plusieurs moniteurs.
 ! deskpad-control display | Ouvrir les Propriétés d'affichage
 
@@ -286,8 +286,9 @@ L'icône du haut-parleur dans la zone de notification règle le volume : cliquez
 Sons et multimédia, dans le Panneau de configuration, choisit les périphériques de lecture et d'enregistrement, et les sons joués lors d'événements comme le démarrage.
 ! deskpad-control sounds | Ouvrir Sons et multimédia
 
-@ mouse-keyboard | Souris et clavier | souris; pointeur; double-clic; clavier; disposition; langue; répétition; touches d'accès rapide
+@ mouse-keyboard | Souris et clavier | souris; pointeur; double-clic; clavier; disposition; langue; répétition; touches d'accès rapide; DPI; RGB; libratbag
 - Souris, dans le Panneau de configuration, règle la vitesse du pointeur, la vitesse du double-clic, les boutons pour gaucher et l'aspect des pointeurs.
+- Les souris qui ont leurs propres paramètres (DPI, fréquence d'interrogation, rôle de chaque bouton, éclairage) les ont dans Souris > Matériel > Paramètres, avec libratbag installé. Ils sont conservés dans la souris et la suivent sur d'autres ordinateurs.
 - Clavier règle la vitesse de répétition des touches, les dispositions de saisie et les touches d'accès rapide.
 > hotkeys
 ! deskpad-control mouse | Ouvrir les Propriétés de Souris

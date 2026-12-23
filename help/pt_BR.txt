@@ -277,7 +277,7 @@ Ele abre nas categorias: escolha uma para ver os ícones dela, ou clique em Alte
 As Propriedades de Vídeo mudam a aparência da área de trabalho. Clique com o botão direito na área de trabalho e escolha Propriedades, ou abra Vídeo no Painel de Controle.
 - Plano de fundo: a imagem ou a cor da área de trabalho.
 - Proteção de tela: o que aparece quando o computador fica parado, e depois de quanto tempo.
-- Aparência: as cores e as fontes das janelas, e os temas usados pelos outros programas.
+- Aparência: as cores e as fontes das janelas, e os temas usados pelos outros programas. Ícones clássicos, ao lado da lista de ícones, traz de volta os desenhados pixel a pixel, como no Windows 2000.
 - Configurações: a resolução e a taxa de atualização da tela, e a disposição de vários monitores.
 ! deskpad-control display | Abrir as Propriedades de Vídeo
 
@@ -286,8 +286,9 @@ O ícone do alto-falante, na área de notificação, ajusta o volume: clique nel
 Sons e multimídia, no Painel de Controle, escolhe os dispositivos que reproduzem e gravam, e os sons tocados em eventos como a inicialização.
 ! deskpad-control sounds | Abrir Sons e multimídia
 
-@ mouse-keyboard | Mouse e teclado | mouse; ponteiro; clique duplo; teclado; layout; idioma; repetição; teclas de atalho
+@ mouse-keyboard | Mouse e teclado | mouse; ponteiro; clique duplo; teclado; layout; idioma; repetição; teclas de atalho; DPI; RGB; libratbag
 - Mouse, no Painel de Controle, ajusta a velocidade do ponteiro, a velocidade do clique duplo, os botões para canhotos e a aparência dos ponteiros.
+- Mouses com configurações próprias (DPI, taxa de atualização, o que cada botão faz, luzes) as têm em Mouse > Hardware > Configurações, com o libratbag instalado. Elas ficam guardadas no mouse e vão com ele para outros computadores.
 - Teclado ajusta a velocidade de repetição das teclas, os layouts de digitação e as teclas de atalho.
 > hotkeys
 ! deskpad-control mouse | Abrir as Propriedades de Mouse

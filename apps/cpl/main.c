@@ -110,7 +110,7 @@ static const struct {
 	{"fonts", N_("typefaces text install font")},
 	{"controllers", N_("gamepad joystick DualShock DualSense PlayStation gyro")},
 	{"keyboard", N_("layout typing repeat hot keys shortcuts language input")},
-	{"mouse", N_("touchpad pointer cursor double-click buttons left-handed")},
+	{"mouse", N_("touchpad pointer cursor double-click buttons left-handed DPI polling rate RGB lights")},
 	{"network", N_("Wi-Fi wireless ethernet internet LAN VPN IP address")},
 	{"power", N_("battery sleep suspend hibernate lid screen off energy")},
 	{"printers", N_("print queue CUPS scanner")},

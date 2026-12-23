@@ -277,7 +277,7 @@ Otwiera się w widoku kategorii: wybierz kategorię, aby zobaczyć jej ikony, lu
 Właściwości: Ekran zmieniają wygląd pulpitu. Kliknij prawym przyciskiem myszy pulpit i wybierz polecenie Właściwości lub otwórz ikonę Ekran w Panelu sterowania.
 - Tło: obraz lub kolor pulpitu.
 - Wygaszacz ekranu: co jest wyświetlane, gdy komputer nie jest używany, i po jakim czasie.
-- Wygląd: kolory i czcionki okien oraz motywy używane przez inne programy.
+- Wygląd: kolory i czcionki okien oraz motywy używane przez inne programy. Klasyczne ikony, obok listy ikon, przywraca ikony rysowane piksel po pikselu, jak w Windows 2000.
 - Ustawienia: rozdzielczość i częstotliwość odświeżania ekranu oraz rozmieszczenie kilku monitorów.
 ! deskpad-control display | Otwórz Właściwości: Ekran
 
@@ -286,8 +286,9 @@ Ikona głośnika w obszarze powiadomień ustawia głośność: kliknij ją, aby 
 Dźwięki i multimedia w Panelu sterowania wybierają urządzenia odtwarzające i nagrywające oraz dźwięki odtwarzane przy zdarzeniach, takich jak uruchomienie.
 ! deskpad-control sounds | Otwórz Dźwięki i multimedia
 
-@ mouse-keyboard | Mysz i klawiatura | mysz; wskaźnik; dwukrotne kliknięcie; klawiatura; układ; język; powtarzanie; klawisze skrótów
+@ mouse-keyboard | Mysz i klawiatura | mysz; wskaźnik; dwukrotne kliknięcie; klawiatura; układ; język; powtarzanie; klawisze skrótów; DPI; RGB; libratbag
 - Mysz w Panelu sterowania ustawia szybkość wskaźnika, szybkość dwukrotnego kliknięcia, przyciski dla osób leworęcznych i wygląd wskaźników.
+- Myszy z własnymi ustawieniami (DPI, częstotliwość odpytywania, działanie każdego przycisku, oświetlenie) mają je w Mysz > Sprzęt > Ustawienia, gdy zainstalowano libratbag. Są przechowywane w myszy, więc działają też na innych komputerach.
 - Klawiatura ustawia szybkość powtarzania klawiszy, układy do pisania i klawisze skrótów.
 > hotkeys
 ! deskpad-control mouse | Otwórz Właściwości: Mysz

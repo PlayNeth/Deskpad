@@ -3,7 +3,7 @@
  *   Pointers:  the pointer theme and size, with a look at its pointers
  *   Motion:    the pointer's speed and acceleration, and natural scrolling
  *   Touchpad:  (when there's one) its own speed, tapping, scrolling and right click
- *   Hardware:  the mice and touchpads, and their driver
+ *   Hardware:  the mice and touchpads, and their driver; and a mouse's own settings (mousedev.c)
  * libinput's settings (the X libinput driver) through XInput 2. Saved in deskpad.conf ([mouse], [touchpad]:
  * only what's changed here), and put on the devices by Deskpad: at once, at login, and when one is plugged
  * in (see common/input.c). The pointers: [appearance] cursor_theme and cursor_size. */
@@ -11,6 +11,7 @@
 #include "cpl.h"
 #include "icons.h"
 #include "input.h"
+#include "ratbag.h"
 
 #include <X11/Xcursor/Xcursor.h>
 #include <stdio.h>
@@ -456,11 +457,58 @@ static void touchpad_page(const Config *c, int px, int py, int pw)
 
 /* ---------- Hardware ---------- */
 
+/* the mice with settings of their own: looked for each time the page is made, and again for the window */
+static RbMice *own;
+static Widget *own_text, *own_button;
+static unsigned own_ask;   /* (which search is the page's: another's, late, is left) */
+
+static void own_found(RbMice *m, const char *error, void *arg)
+{
+	if (!sheet || (unsigned)(uintptr_t)arg != own_ask) {
+		ratbag_free(m);
+		return;
+	}
+	ratbag_free(own);
+	own = m;
+	char t[512];
+	if (m && m->n)
+		snprintf(t, sizeof t, _("%s keeps settings of its own: its DPI, polling rate, buttons and lights, as far as it has them."),
+		         m->dev[0].name);
+	else if (m)
+		snprintf(t, sizeof t, "%s", _("No mouse with settings of its own (DPI, buttons, lights) that libratbag knows is connected."));
+	else if (!*error)
+		snprintf(t, sizeof t, "%s", _("Install libratbag to change the DPI, polling rate, buttons and lights of the mice that have "
+		                              "them."));
+	else
+		snprintf(t, sizeof t, _("The mouse's own settings can't be read: %s"), error);
+	ui_set_text(own_text, t);
+	own_button->disabled = !m || !m->n;
+	ui_redraw(sheet->win);
+}
+
+static void own_look(void)
+{
+	ratbag_find(own_found, (void *)(uintptr_t)++own_ask);
+}
+
+static void own_open(Widget *w)
+{
+	(void)w;
+	if (!own || !own->n)
+		return;
+	RbMice *m = own;   /* (the window's now; the page gets them read again for the next time) */
+	own = NULL;
+	own_button->disabled = 1;
+	ui_damage(own_button);
+	mousedev_open(m);
+	own_look();
+}
+
 static void hardware_page(int px, int py, int pw, int ph)
 {
 	UiWindow *uw = sheet->win;
 	on(ui_add(uw, UI_LABEL, px, py, pw, 16, _("Devices:")), page_hw);
-	Widget *l = on(ui_add(uw, UI_LIST, px, py + 20, pw, 170, ""), page_hw);
+	Widget *l = on(ui_add(uw, UI_LIST, px, py + 20, pw, 130, ""), page_hw);
 	l->view = UI_VIEW_DETAILS;
 	l->full_row = 1;
 	l->sort_col = -1;
@@ -485,8 +533,16 @@ static void hardware_page(int px, int py, int pw, int ph)
 	                   other ? _("Devices with another driver (evdev, synaptics) keep their own settings: these need "
 	                             "xf86-input-libinput.") :
 	                   _("Settings are kept, and put back whenever a mouse or touchpad is plugged in.");
-	on(ui_add(uw, UI_LABEL, px, py + 200, pw, 46, note), page_hw);
+	on(ui_add(uw, UI_LABEL, px, py + 160, pw, 46, note), page_hw);
+	on(ui_add(uw, UI_GROUP, px, py + 214, pw, 118, _("The mouse's own settings")), page_hw);
+	own_text = on(ui_add(uw, UI_LABEL, px + 12, py + 234, pw - 24, 58, _("Looking for them...")), page_hw);
+	int bw = ui_text_w(_("Settings..."), 0) + 24;
+	bw = bw < 90 ? 90 : bw;
+	own_button = on(ui_add(uw, UI_BUTTON, px + pw - 12 - bw, py + 298, bw, 23, _("Settings...")), page_hw);
+	own_button->disabled = 1;
+	own_button->on_change = own_open;
 	(void)ph;
+	own_look();
 }
 
 /* ---------- the sheet ---------- */
@@ -541,6 +597,8 @@ static void forget(UiWindow *uw)
 {
 	(void)uw;
 	sheet = NULL;
+	ratbag_free(own);
+	own = NULL;
 }
 
 void mouse_applet_open(void)

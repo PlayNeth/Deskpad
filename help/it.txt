@@ -277,7 +277,7 @@ Si apre sulle categorie: sceglierne una per vederne le icone, oppure scegliere P
 Proprietà - Schermo modifica l'aspetto del desktop. Fare clic con il pulsante destro sul desktop e scegliere Proprietà, oppure aprire Schermo nel Pannello di controllo.
 - Sfondo: l'immagine o il colore del desktop.
 - Screen saver: ciò che viene visualizzato quando il computer non viene utilizzato e dopo quanto tempo.
-- Aspetto: i colori e i caratteri delle finestre e i temi utilizzati dagli altri programmi.
+- Aspetto: i colori e i caratteri delle finestre e i temi utilizzati dagli altri programmi. Icone classiche, accanto all'elenco delle icone, riporta quelle disegnate pixel per pixel, come in Windows 2000.
 - Impostazioni: la risoluzione e la frequenza di aggiornamento dello schermo e la disposizione di più monitor.
 ! deskpad-control display | Apri Proprietà - Schermo
 
@@ -286,8 +286,9 @@ L'icona dell'altoparlante nell'area di notifica imposta il volume: fare clic su 
 Suoni e multimedia, nel Pannello di controllo, sceglie le periferiche di riproduzione e registrazione e i suoni riprodotti per eventi come l'avvio.
 ! deskpad-control sounds | Apri Suoni e multimedia
 
-@ mouse-keyboard | Mouse e tastiera | mouse; puntatore; doppio clic; tastiera; layout; lingua; ripetizione; tasti di scelta rapida
+@ mouse-keyboard | Mouse e tastiera | mouse; puntatore; doppio clic; tastiera; layout; lingua; ripetizione; tasti di scelta rapida; DPI; RGB; libratbag
 - Mouse, nel Pannello di controllo, imposta la velocità del puntatore, la velocità del doppio clic, i pulsanti per i mancini e l'aspetto dei puntatori.
+- I mouse con impostazioni proprie (DPI, frequenza di polling, funzione di ogni pulsante, luci) le hanno in Mouse > Hardware > Impostazioni, con libratbag installato. Sono conservate nel mouse e lo seguono su altri computer.
 - Tastiera imposta la velocità di ripetizione dei tasti, i layout di digitazione e i tasti di scelta rapida.
 > hotkeys
 ! deskpad-control mouse | Apri Proprietà - Mouse

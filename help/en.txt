@@ -277,7 +277,7 @@ It opens on categories: pick one to see the icons in it, or choose Switch to Cla
 Display Properties changes how the desktop looks. Right-click the desktop and choose Properties, or open Display in the Control Panel.
 - Background: the desktop's picture or color.
 - Screen Saver: what is shown when the computer is left alone, and after how long.
-- Appearance: the colors and fonts of windows, and the themes that other programs use.
+- Appearance: the colors and fonts of windows, and the themes that other programs use. Classic icons, beside the icons' list, brings back the ones drawn pixel by pixel, as in Windows 2000.
 - Settings: the screen's resolution and refresh rate, and how several monitors are arranged.
 ! deskpad-control display | Open Display Properties
 
@@ -286,8 +286,9 @@ The speaker icon in the notification area sets the volume: click it for the slid
 Sounds and Multimedia, in the Control Panel, chooses the devices that play and record, and the sounds played for events such as starting up.
 ! deskpad-control sounds | Open Sounds and Multimedia
 
-@ mouse-keyboard | Mouse and keyboard | mouse; pointer; double-click; keyboard; layout; language; repeat; hot keys
+@ mouse-keyboard | Mouse and keyboard | mouse; pointer; double-click; keyboard; layout; language; repeat; hot keys; DPI; RGB; libratbag
 - Mouse, in the Control Panel, sets the pointer's speed, the double-click speed, the buttons for left-handed use and the pointers' look.
+- Mice with settings of their own (DPI, polling rate, what each button does, lights) have them in Mouse > Hardware > Settings, with libratbag installed. They're kept in the mouse, so they go with it to other computers.
 - Keyboard sets how fast keys repeat, the layouts to type in, and the hot keys.
 > hotkeys
 ! deskpad-control mouse | Open Mouse Properties

@@ -2738,8 +2738,8 @@ msgid "layout typing repeat hot keys shortcuts language input"
 msgstr "レイアウト 入力 リピート ショートカット キー 言語 IME"
 
 #: apps/cpl/main.c:114
-msgid "touchpad pointer cursor double-click buttons left-handed"
-msgstr "タッチパッド ポインタ カーソル ダブルクリック ボタン 左利き"
+msgid "touchpad pointer cursor double-click buttons left-handed DPI polling rate RGB lights"
+msgstr "タッチパッド ポインタ カーソル ダブルクリック ボタン 左利き DPI ポーリングレート RGB ライト"
 
 #: apps/cpl/main.c:115
 msgid "Wi-Fi wireless ethernet internet LAN VPN IP address"
@@ -17442,3 +17442,266 @@ msgstr "ユーザー辞書"
 
 msgid "language locale currency numbers date format spelling dictionary"
 msgstr "言語 ロケール 通貨 数値 日付 形式 スペル 辞書"
+
+#: apps/cpl/mousedev.c
+msgid "All of these settings are kept in the mouse itself: they stay the same on any computer it's plugged into."
+msgstr "これらの設定はすべてマウス本体に保存されるため、どのコンピューターに接続しても同じです。"
+
+#: apps/cpl/mousedev.c
+msgid "Show the battery's charge"
+msgstr "バッテリー残量を表示"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "The mouse didn't take every setting.\n%s"
+msgstr "マウスが受け付けなかった設定があります。\n%s"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "The mouse's own settings can't be read: %s"
+msgstr "マウス本体の設定を読み取れません: %s"
+
+#: apps/cpl/mousedev.c
+msgid "The mouse's own settings"
+msgstr "マウス本体の設定"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "%s keeps settings of its own: its DPI, polling rate, buttons and lights, as far as it has them."
+msgstr "%s は本体に設定を保存します: DPI、ポーリングレート、ボタン、ライト (備えているもの)。"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "%u Hz (every %s ms)"
+msgstr "%u Hz (%s ms ごと)"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "%u ms"
+msgstr "%u ms"
+
+#: apps/cpl/mousedev.c
+msgid "(nothing yet)"
+msgstr "(まだありません)"
+
+#: apps/cpl/mousedev.c
+msgid "A steady light has no brightness of its own on this mouse: a darker color makes it dimmer."
+msgstr "このマウスでは点灯に明るさの設定がありません。暗い色を選ぶと暗くなります。"
+
+#: apps/cpl/mousedev.c
+msgid "Breathing"
+msgstr "明滅"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Button %d"
+msgstr "ボタン %d"
+
+#: apps/cpl/mousedev.c
+msgid "Button debounce:"
+msgstr "ボタンのデバウンス:"
+
+#: apps/cpl/mousedev.c
+msgid "Change it to:"
+msgstr "変更後:"
+
+#: apps/cpl/mousedev.c
+msgid "DPI"
+msgstr "DPI"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: another one while held"
+msgstr "DPI: 押している間だけ別の値"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: higher"
+msgstr "DPI: 上げる"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: lower"
+msgstr "DPI: 下げる"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: next, going round"
+msgstr "DPI: 次へ (循環)"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: previous, going round"
+msgstr "DPI: 前へ (循環)"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: the one when turned on"
+msgstr "DPI: 電源投入時の値"
+
+#: apps/cpl/mousedev.c
+msgid "Double-click"
+msgstr "ダブルクリック"
+
+#: apps/cpl/mousedev.c
+msgid "Each round takes:"
+msgstr "1 周の時間:"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Each stage can be from %u to %u DPI. A button set to change the DPI goes through the stages turned on; saving puts the mouse in the one in use."
+msgstr "各段階は %u ～ %u DPI に設定できます。DPI を変えるボタンは、オンの段階を順に切り替えます。保存すると、マウスは使用中の段階に切り替わります。"
+
+#: apps/cpl/mousedev.c
+msgid "Free or notched wheel"
+msgstr "ホイールの回転方式の切り替え"
+
+#: apps/cpl/mousedev.c
+msgid "Going through the colors"
+msgstr "色の移り変わり"
+
+#: apps/cpl/mousedev.c
+msgid "Install libratbag to change the DPI, polling rate, buttons and lights of the mice that have them."
+msgstr "DPI、ポーリングレート、ボタン、ライトを備えたマウスの設定を変更するには、libratbag をインストールしてください。"
+
+#: apps/cpl/mousedev.c
+msgid "Keys..."
+msgstr "キー..."
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Keys: %s"
+msgstr "キー: %s"
+
+#: apps/cpl/mousedev.c
+msgid "Left click"
+msgstr "左クリック"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Light %d"
+msgstr "ライト %d"
+
+#: apps/cpl/mousedev.c
+msgid "Light:"
+msgstr "ライト:"
+
+#: apps/cpl/mousedev.c
+msgid "Lighting"
+msgstr "ライト"
+
+#: apps/cpl/mousedev.c
+msgid "Looking for them..."
+msgstr "検索しています..."
+
+#: apps/cpl/mousedev.c
+msgid "Middle click"
+msgstr "中クリック"
+
+#: apps/cpl/mousedev.c
+msgid "Mouse Settings"
+msgstr "マウスの設定"
+
+#: apps/cpl/mousedev.c
+msgid "No mouse with settings of its own (DPI, buttons, lights) that libratbag knows is connected."
+msgstr "libratbag が対応する、本体に設定 (DPI、ボタン、ライト) を持つマウスは接続されていません。"
+
+#: apps/cpl/mousedev.c
+msgid "One of the buttons has to be the left click: give it to another one first."
+msgstr "いずれかのボタンは左クリックである必要があります。先に別のボタンに割り当ててください。"
+
+#: apps/cpl/mousedev.c
+msgid "Polling rate:"
+msgstr "ポーリングレート:"
+
+#: apps/cpl/mousedev.c
+msgid "Press the key, or the keys together, that this button is to press."
+msgstr "このボタンに押させるキー、またはキーの組み合わせを押してください。"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Profile %d"
+msgstr "プロファイル %d"
+
+#: apps/cpl/mousedev.c
+msgid "Profile: next"
+msgstr "プロファイル: 次へ"
+
+#: apps/cpl/mousedev.c
+msgid "Profile: next, going round"
+msgstr "プロファイル: 次へ (循環)"
+
+#: apps/cpl/mousedev.c
+msgid "Profile: previous"
+msgstr "プロファイル: 前へ"
+
+#: apps/cpl/mousedev.c
+msgid "Profile: previous, going round"
+msgstr "プロファイル: 前へ (循環)"
+
+#: apps/cpl/mousedev.c
+msgid "Right click"
+msgstr "右クリック"
+
+#: apps/cpl/mousedev.c
+msgid "Saved in the mouse."
+msgstr "マウスに保存しました。"
+
+#: apps/cpl/mousedev.c
+msgid "Saving in the mouse..."
+msgstr "マウスに保存しています..."
+
+#: apps/cpl/mousedev.c
+msgid "Second set of buttons while held"
+msgstr "押している間は 2 組目のボタン"
+
+#: apps/cpl/mousedev.c
+msgid "Sensitivity"
+msgstr "感度"
+
+#: apps/cpl/mousedev.c
+msgid "Something else"
+msgstr "その他"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Stage %d"
+msgstr "段階 %d"
+
+#: apps/cpl/mousedev.c
+msgid "Steady"
+msgstr "点灯"
+
+#: apps/cpl/mousedev.c
+msgid "Straighten lines that are nearly straight (angle snapping)"
+msgstr "ほぼまっすぐな線を補正する (アングルスナップ)"
+
+#: apps/cpl/mousedev.c
+msgid "The same for every light"
+msgstr "すべてのライトで同じにする"
+
+#: apps/cpl/mousedev.c
+msgid "This mouse has no lights that can be changed."
+msgstr "このマウスには変更できるライトがありません。"
+
+#: apps/cpl/mousedev.c
+msgid "What it does"
+msgstr "動作"
+
+#: apps/cpl/mousedev.c
+msgid "Wheel down"
+msgstr "ホイールを下へ"
+
+#: apps/cpl/mousedev.c
+msgid "Wheel left"
+msgstr "ホイールを左へ"
+
+#: apps/cpl/mousedev.c
+msgid "Wheel right"
+msgstr "ホイールを右へ"
+
+#: apps/cpl/mousedev.c
+msgid "Wheel up"
+msgstr "ホイールを上へ"
+
+#: apps/cpl/mousedev.c
+msgid "When turned on"
+msgstr "電源投入時"
+
+#: apps/cpl/display.c
+msgid "Classic icons"
+msgstr "クラシック アイコン"

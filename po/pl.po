@@ -2748,8 +2748,8 @@ msgid "layout typing repeat hot keys shortcuts language input"
 msgstr "układ pisanie powtarzanie klawisze skrótów skróty język wprowadzanie"
 
 #: apps/cpl/main.c:114
-msgid "touchpad pointer cursor double-click buttons left-handed"
-msgstr "touchpad wskaźnik kursor dwukrotne kliknięcie przyciski leworęczny"
+msgid "touchpad pointer cursor double-click buttons left-handed DPI polling rate RGB lights"
+msgstr "touchpad wskaźnik kursor dwukrotne kliknięcie przyciski leworęczny DPI częstotliwość odpytywania RGB oświetlenie"
 
 #: apps/cpl/main.c:115
 msgid "Wi-Fi wireless ethernet internet LAN VPN IP address"
@@ -17576,3 +17576,266 @@ msgstr "Słownik użytkownika"
 
 msgid "language locale currency numbers date format spelling dictionary"
 msgstr "język ustawienia regionalne waluta liczby format daty pisownia słownik"
+
+#: apps/cpl/mousedev.c
+msgid "All of these settings are kept in the mouse itself: they stay the same on any computer it's plugged into."
+msgstr "Wszystkie te ustawienia są przechowywane w samej myszy: pozostają takie same na każdym komputerze."
+
+#: apps/cpl/mousedev.c
+msgid "Show the battery's charge"
+msgstr "Pokaż stan baterii"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "The mouse didn't take every setting.\n%s"
+msgstr "Mysz nie przyjęła wszystkich ustawień.\n%s"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "The mouse's own settings can't be read: %s"
+msgstr "Nie można odczytać własnych ustawień myszy: %s"
+
+#: apps/cpl/mousedev.c
+msgid "The mouse's own settings"
+msgstr "Własne ustawienia myszy"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "%s keeps settings of its own: its DPI, polling rate, buttons and lights, as far as it has them."
+msgstr "%s przechowuje własne ustawienia: DPI, częstotliwość odpytywania, przyciski i oświetlenie, o ile je ma."
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "%u Hz (every %s ms)"
+msgstr "%u Hz (co %s ms)"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "%u ms"
+msgstr "%u ms"
+
+#: apps/cpl/mousedev.c
+msgid "(nothing yet)"
+msgstr "(jeszcze nic)"
+
+#: apps/cpl/mousedev.c
+msgid "A steady light has no brightness of its own on this mouse: a darker color makes it dimmer."
+msgstr "Światło stałe w tej myszy nie ma własnej jasności: ciemniejszy kolor je przyciemnia."
+
+#: apps/cpl/mousedev.c
+msgid "Breathing"
+msgstr "Pulsowanie"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Button %d"
+msgstr "Przycisk %d"
+
+#: apps/cpl/mousedev.c
+msgid "Button debounce:"
+msgstr "Eliminacja drgań przycisków:"
+
+#: apps/cpl/mousedev.c
+msgid "Change it to:"
+msgstr "Zmień na:"
+
+#: apps/cpl/mousedev.c
+msgid "DPI"
+msgstr "DPI"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: another one while held"
+msgstr "DPI: inne podczas przytrzymania"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: higher"
+msgstr "DPI: wyższe"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: lower"
+msgstr "DPI: niższe"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: next, going round"
+msgstr "DPI: następne, w kółko"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: previous, going round"
+msgstr "DPI: poprzednie, w kółko"
+
+#: apps/cpl/mousedev.c
+msgid "DPI: the one when turned on"
+msgstr "DPI: jak przy włączeniu"
+
+#: apps/cpl/mousedev.c
+msgid "Double-click"
+msgstr "Dwukrotne kliknięcie"
+
+#: apps/cpl/mousedev.c
+msgid "Each round takes:"
+msgstr "Jeden cykl trwa:"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Each stage can be from %u to %u DPI. A button set to change the DPI goes through the stages turned on; saving puts the mouse in the one in use."
+msgstr "Każdy stopień może mieć od %u do %u DPI. Przycisk zmiany DPI przechodzi przez włączone stopnie; zapisanie przełącza mysz na używany."
+
+#: apps/cpl/mousedev.c
+msgid "Free or notched wheel"
+msgstr "Kółko swobodne lub skokowe"
+
+#: apps/cpl/mousedev.c
+msgid "Going through the colors"
+msgstr "Zmiana kolorów"
+
+#: apps/cpl/mousedev.c
+msgid "Install libratbag to change the DPI, polling rate, buttons and lights of the mice that have them."
+msgstr "Zainstaluj libratbag, aby zmieniać DPI, częstotliwość odpytywania, przyciski i oświetlenie myszy, które je mają."
+
+#: apps/cpl/mousedev.c
+msgid "Keys..."
+msgstr "Klawisze..."
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Keys: %s"
+msgstr "Klawisze: %s"
+
+#: apps/cpl/mousedev.c
+msgid "Left click"
+msgstr "Kliknięcie lewym"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Light %d"
+msgstr "Światło %d"
+
+#: apps/cpl/mousedev.c
+msgid "Light:"
+msgstr "Światło:"
+
+#: apps/cpl/mousedev.c
+msgid "Lighting"
+msgstr "Oświetlenie"
+
+#: apps/cpl/mousedev.c
+msgid "Looking for them..."
+msgstr "Wyszukiwanie..."
+
+#: apps/cpl/mousedev.c
+msgid "Middle click"
+msgstr "Kliknięcie środkowym"
+
+#: apps/cpl/mousedev.c
+msgid "Mouse Settings"
+msgstr "Ustawienia myszy"
+
+#: apps/cpl/mousedev.c
+msgid "No mouse with settings of its own (DPI, buttons, lights) that libratbag knows is connected."
+msgstr "Nie podłączono żadnej myszy z własnymi ustawieniami (DPI, przyciski, oświetlenie), którą zna libratbag."
+
+#: apps/cpl/mousedev.c
+msgid "One of the buttons has to be the left click: give it to another one first."
+msgstr "Jeden z przycisków musi być lewym kliknięciem: najpierw przypisz je innemu."
+
+#: apps/cpl/mousedev.c
+msgid "Polling rate:"
+msgstr "Częstotliwość odpytywania:"
+
+#: apps/cpl/mousedev.c
+msgid "Press the key, or the keys together, that this button is to press."
+msgstr "Naciśnij klawisz lub kombinację klawiszy, którą ma naciskać ten przycisk."
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Profile %d"
+msgstr "Profil %d"
+
+#: apps/cpl/mousedev.c
+msgid "Profile: next"
+msgstr "Profil: następny"
+
+#: apps/cpl/mousedev.c
+msgid "Profile: next, going round"
+msgstr "Profil: następny, w kółko"
+
+#: apps/cpl/mousedev.c
+msgid "Profile: previous"
+msgstr "Profil: poprzedni"
+
+#: apps/cpl/mousedev.c
+msgid "Profile: previous, going round"
+msgstr "Profil: poprzedni, w kółko"
+
+#: apps/cpl/mousedev.c
+msgid "Right click"
+msgstr "Kliknięcie prawym"
+
+#: apps/cpl/mousedev.c
+msgid "Saved in the mouse."
+msgstr "Zapisano w myszy."
+
+#: apps/cpl/mousedev.c
+msgid "Saving in the mouse..."
+msgstr "Zapisywanie w myszy..."
+
+#: apps/cpl/mousedev.c
+msgid "Second set of buttons while held"
+msgstr "Drugi zestaw przycisków podczas przytrzymania"
+
+#: apps/cpl/mousedev.c
+msgid "Sensitivity"
+msgstr "Czułość"
+
+#: apps/cpl/mousedev.c
+msgid "Something else"
+msgstr "Coś innego"
+
+#: apps/cpl/mousedev.c
+#, c-format
+msgid "Stage %d"
+msgstr "Stopień %d"
+
+#: apps/cpl/mousedev.c
+msgid "Steady"
+msgstr "Stałe"
+
+#: apps/cpl/mousedev.c
+msgid "Straighten lines that are nearly straight (angle snapping)"
+msgstr "Prostuj prawie proste linie (angle snapping)"
+
+#: apps/cpl/mousedev.c
+msgid "The same for every light"
+msgstr "Tak samo dla wszystkich świateł"
+
+#: apps/cpl/mousedev.c
+msgid "This mouse has no lights that can be changed."
+msgstr "Ta mysz nie ma oświetlenia, które można zmienić."
+
+#: apps/cpl/mousedev.c
+msgid "What it does"
+msgstr "Działanie"
+
+#: apps/cpl/mousedev.c
+msgid "Wheel down"
+msgstr "Kółko w dół"
+
+#: apps/cpl/mousedev.c
+msgid "Wheel left"
+msgstr "Kółko w lewo"
+
+#: apps/cpl/mousedev.c
+msgid "Wheel right"
+msgstr "Kółko w prawo"
+
+#: apps/cpl/mousedev.c
+msgid "Wheel up"
+msgstr "Kółko w górę"
+
+#: apps/cpl/mousedev.c
+msgid "When turned on"
+msgstr "Przy włączeniu"
+
+#: apps/cpl/display.c
+msgid "Classic icons"
+msgstr "Klasyczne ikony"

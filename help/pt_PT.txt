@@ -277,7 +277,7 @@ Abre com categorias: escolha uma para ver os ícones que contém, ou escolha Mud
 As Propriedades de visualização alteram o aspeto do ambiente de trabalho. Clique com o botão direito do rato no ambiente de trabalho e escolha Propriedades, ou abra Visualização no Painel de controlo.
 - Fundo: a imagem ou a cor do ambiente de trabalho.
 - Proteção de ecrã: o que é mostrado quando o computador fica sem utilização e ao fim de quanto tempo.
-- Aspeto: as cores e os tipos de letra das janelas e os temas que os outros programas utilizam.
+- Aspeto: as cores e os tipos de letra das janelas e os temas que os outros programas utilizam. Ícones clássicos, ao lado da lista de ícones, traz de volta os desenhados píxel a píxel, como no Windows 2000.
 - Definições: a resolução e a taxa de atualização do ecrã e a disposição de vários monitores.
 ! deskpad-control display | Abrir Propriedades de visualização
 
@@ -286,8 +286,9 @@ O ícone do altifalante na área de notificação define o volume: clique nele p
 Sons e multimédia, no Painel de controlo, escolhe os dispositivos que reproduzem e gravam, e os sons reproduzidos em eventos como o arranque.
 ! deskpad-control sounds | Abrir Sons e multimédia
 
-@ mouse-keyboard | Rato e teclado | rato; ponteiro; duplo clique; teclado; esquema; idioma; repetição; teclas de atalho
+@ mouse-keyboard | Rato e teclado | rato; ponteiro; duplo clique; teclado; esquema; idioma; repetição; teclas de atalho; DPI; RGB; libratbag
 - Rato, no Painel de controlo, define a velocidade do ponteiro, a velocidade do duplo clique, os botões para canhotos e o aspeto dos ponteiros.
+- Os ratos com definições próprias (DPI, taxa de atualização, o que cada botão faz, luzes) têm-nas em Rato > Hardware > Definições, com o libratbag instalado. Ficam guardadas no rato e vão com ele para outros computadores.
 - Teclado define a rapidez com que as teclas se repetem, os esquemas de teclado para escrever e as teclas de atalho.
 > hotkeys
 ! deskpad-control mouse | Abrir Propriedades do rato

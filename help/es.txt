@@ -277,7 +277,7 @@ Se abre en categorías: elija una para ver sus iconos, o elija Cambiar a Vista c
 Propiedades de Pantalla cambia el aspecto del escritorio. Haga clic con el botón secundario en el escritorio y elija Propiedades, o abra Pantalla en el Panel de control.
 - Fondo: la imagen o el color del escritorio.
 - Protector de pantalla: lo que se muestra cuando el equipo se deja sin usar, y al cabo de cuánto tiempo.
-- Apariencia: los colores y las fuentes de las ventanas, y los temas que usan los demás programas.
+- Apariencia: los colores y las fuentes de las ventanas, y los temas que usan los demás programas. Iconos clásicos, junto a la lista de iconos, recupera los dibujados píxel a píxel, como en Windows 2000.
 - Configuración: la resolución y la frecuencia de actualización de la pantalla, y cómo se organizan varios monitores.
 ! deskpad-control display | Abrir Propiedades de Pantalla
 
@@ -286,8 +286,9 @@ El icono del altavoz del área de notificación ajusta el volumen: haga clic en 
 Sonidos y multimedia, en el Panel de control, elige los dispositivos que reproducen y graban, y los sonidos que se reproducen para sucesos como el inicio.
 ! deskpad-control sounds | Abrir Sonidos y multimedia
 
-@ mouse-keyboard | Mouse y teclado | mouse; puntero; doble clic; teclado; distribución; idioma; repetición; teclas de acceso
+@ mouse-keyboard | Mouse y teclado | mouse; puntero; doble clic; teclado; distribución; idioma; repetición; teclas de acceso; DPI; RGB; libratbag
 - Mouse, en el Panel de control, establece la velocidad del puntero, la velocidad de doble clic, los botones para zurdos y el aspecto de los punteros.
+- Los mouse con ajustes propios (DPI, tasa de sondeo, qué hace cada botón, luces) los tienen en Mouse > Hardware > Configuración, con libratbag instalado. Se guardan en el mouse y van con él a otros equipos.
 - Teclado establece la velocidad de repetición de las teclas, las distribuciones de teclado y las teclas de acceso.
 > hotkeys
 ! deskpad-control mouse | Abrir Propiedades de Mouse
