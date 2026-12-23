@@ -74,7 +74,8 @@
 /* ---------- everything ---------- */
 
 /* (GTK 4 draws an outline round anything that has one: only round what has the keyboard, and only once it's
-   been used, as Windows) */
+   been used, as Windows. :focus as well: the window itself is :focus-visible all the while the keyboard is in
+   use, and would get a dotted rectangle of its own) */
 * {
 	padding: 0;
 	outline: 0 none transparent;
@@ -83,7 +84,7 @@
 	transition: none;
 }
 
-*:focus-visible {
+*:focus:focus-visible {
 	outline: 1px dotted @text;
 }
 
@@ -516,6 +517,32 @@ radio:disabled {
 
 radio:checked:disabled {
 	-gtk-icon-source: -gtk-scaled(url("assets/radio-on-disabled.png"), url("assets/radio-on-disabled@2.png"));
+}
+
+/* (GTK 4: the box is a widget of its own inside the check button. It's the button that's pressed, not the box,
+   and the dotted rectangle goes round the button and its label, not inside the box as well) */
+checkbutton:active > check:not(:disabled) {
+	-gtk-icon-source: -gtk-scaled(url("assets/check-unchecked-active.png"), url("assets/check-unchecked-active@2.png"));
+}
+
+checkbutton:active > check:checked:not(:disabled) {
+	-gtk-icon-source: -gtk-scaled(url("assets/check-checked-active.png"), url("assets/check-checked-active@2.png"));
+}
+
+checkbutton:active > check:indeterminate:not(:disabled) {
+	-gtk-icon-source: -gtk-scaled(url("assets/check-mixed-active.png"), url("assets/check-mixed-active@2.png"));
+}
+
+checkbutton:active > radio:not(:disabled) {
+	-gtk-icon-source: -gtk-scaled(url("assets/radio-off-active.png"), url("assets/radio-off-active@2.png"));
+}
+
+checkbutton:active > radio:checked:not(:disabled) {
+	-gtk-icon-source: -gtk-scaled(url("assets/radio-on-active.png"), url("assets/radio-on-active@2.png"));
+}
+
+check:focus:focus-visible, radio:focus:focus-visible {
+	outline: none;
 }
 
 /* in menus: just the tick or the dot, no box, in the gutter left of the words (where every item's words
@@ -1610,7 +1637,7 @@ scale.vertical > trough > slider {
 	background-image: -gtk-scaled(url("assets/trackbar-vertical-normal.png"), url("assets/trackbar-vertical-normal@2.png"));
 }
 
-scale:focus-visible > trough > slider {
+scale:focus:focus-visible > trough > slider {
 	outline: 1px dotted @text;
 }
 
