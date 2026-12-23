@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """deskpad-gtk's pictures: check boxes, radio buttons, arrows, the scroll bar's checkerboard, the
 trackbar's pointer, the title bar buttons. Drawn pixel by pixel in the Windows 2000 manner (each at 1x,
-and at 2x by doubling the pixels, for HiDPI), into gtk-3.0/assets.  Needs Pillow.
+and at 2x by doubling the pixels, for HiDPI), into gtk-3.0/assets (GTK 4's is a link to it): what's there before is cleared, so the folder holds what this makes and
+nothing else.  Needs Pillow.
 
     python3 make-assets.py            (run from anywhere; writes next to itself)
 """
@@ -97,8 +98,8 @@ def check(state, enabled, hot=False):
     if state == "checked":
         for (x, y) in TICK:
             px(img, x, y, mark)
-    elif state == "mixed":   # the tick in gray, as Windows showed the third state (here: a bar, clearer)
-        rect(img, 3, 5, 7, 3, mark if not enabled else SHADOW)
+    elif state == "mixed":   # the tick in gray, as Windows showed the third state (here: a bar, clearer); black
+        rect(img, 3, 5, 7, 3, BLACK if enabled and hot else SHADOW)   # while it's held down, or it'd be the disabled one
     return img
 
 
@@ -164,7 +165,8 @@ def arrow_box(direction, w, h, size, enabled=True):
     """an arrow centered in a transparent w x h box (so it sits where GTK puts an icon)"""
     img = canvas(w, h)
     t = triangle(direction, size, BLACK if enabled else SHADOW, emboss=not enabled)
-    img.alpha_composite(t, ((w - t.width) // 2, (h - t.height) // 2))
+    e = 0 if enabled else 1   # (the white one's pixel isn't counted: disabled, the arrow stays where it was)
+    img.alpha_composite(t, ((w - t.width + e) // 2, (h - t.height + e) // 2))
     return img
 
 
@@ -216,9 +218,9 @@ def trackbar(state, vertical=False):
 
 # ---- the checkerboard of a scroll bar's trough ----
 
-def dither(dark=False):
+def dither():
     img = canvas(2, 2)
-    a, b = (WHITE, FACE) if not dark else (DARK, SHADOW)
+    a, b = WHITE, FACE
     px(img, 0, 0, a), px(img, 1, 1, a), px(img, 1, 0, b), px(img, 0, 1, b)
     return img
 
@@ -239,8 +241,16 @@ def tab_close():
 def title_button(kind, state):
     img = canvas(16, 14)
     (pressed if state == "pressed" else raised)(img, 0, 0, 16, 14)
-    o = 1 if state == "pressed" else 0
-    c = BLACK if state != "backdrop-disabled" else SHADOW
+    if state == "disabled":   # (gray, with a white one a pixel down and right, as Windows drew what can't be used)
+        title_glyph(img, kind, 1, WHITE)
+        title_glyph(img, kind, 0, SHADOW)
+    else:
+        title_glyph(img, kind, 1 if state == "pressed" else 0, BLACK)
+    return img
+
+
+def title_glyph(img, kind, o, c):
+    """the same ones Deskpad draws on its own title bars (src/frame.c), pixel for pixel"""
     if kind == "close":
         for i in range(7):   # (8 by 7, as Windows' was: with six rows its halves differed)
             for d in (0, 1):
@@ -254,15 +264,14 @@ def title_button(kind, state):
         vline(img, 11 + o, 2 + o, 10 + o, c)
         hline(img, 3 + o, 11 + o, 10 + o, c)
     elif kind == "restore":
-        rect(img, 5 + o, 1 + o, 6, 2, c)
-        vline(img, 5 + o, 1 + o, 4 + o, c)
-        vline(img, 10 + o, 1 + o, 7 + o, c)
-        hline(img, 9 + o, 10 + o, 7 + o, c)
-        rect(img, 2 + o, 4 + o, 6, 2, c)
-        vline(img, 2 + o, 4 + o, 10 + o, c)
-        vline(img, 7 + o, 4 + o, 10 + o, c)
-        hline(img, 2 + o, 7 + o, 10 + o, c)
-    return img
+        rect(img, 6 + o, 2 + o, 6, 2, c)
+        vline(img, 11 + o, 2 + o, 7 + o, c)
+        vline(img, 6 + o, 2 + o, 4 + o, c)
+        hline(img, 10 + o, 11 + o, 7 + o, c)
+        rect(img, 3 + o, 5 + o, 6, 2, c)
+        vline(img, 3 + o, 5 + o, 10 + o, c)
+        vline(img, 8 + o, 5 + o, 10 + o, c)
+        hline(img, 3 + o, 8 + o, 10 + o, c)
 
 
 # ---- tree expanders: Windows 2000's boxed + and - ----
@@ -280,24 +289,28 @@ def expander(open_, color=BLACK):
 
 # ---- a menu's tick and dot (no box), 9x9: black, white on the selection, gray when disabled ----
 
-def menu_mark(kind, color):
+def menu_mark(kind, color, emboss=False):
     img = canvas(9, 9)
-    if kind == "check":
-        for (x, y) in TICK:
-            px(img, x - 2, y - 2, color)
-    else:
-        for y in range(2, 7):
-            for x in range(2, 7):
-                if (x, y) not in ((2, 2), (6, 2), (2, 6), (6, 6)):
-                    px(img, x, y, color)
+    for o, c in ((1, WHITE), (0, color)) if emboss else ((0, color),):   # (disabled: embossed, as a menu's words are)
+        if kind == "check":
+            for (x, y) in TICK:
+                px(img, x - 2 + o, y - 2 + o, c)
+        else:
+            for y in range(2, 7):
+                for x in range(2, 7):
+                    if (x, y) not in ((2, 2), (6, 2), (2, 6), (6, 6)):
+                        px(img, x + o, y + o, c)
     return img
 
 
 def main():
+    for f in os.listdir(OUT) if os.path.isdir(OUT) else ():
+        if f.endswith(".png"):
+            os.remove(os.path.join(OUT, f))
     for kind in ("check", "radio"):
         save(menu_mark(kind, BLACK), f"menu-{kind}")
         save(menu_mark(kind, SELTEXT), f"menu-{kind}-selected")
-        save(menu_mark(kind, SHADOW), f"menu-{kind}-disabled")
+        save(menu_mark(kind, SHADOW, emboss=True), f"menu-{kind}-disabled")
     for state in ("unchecked", "checked", "mixed"):
         save(check(state, True), f"check-{state}")
         save(check(state, True, hot=True), f"check-{state}-active")
@@ -307,10 +320,10 @@ def main():
         save(radio(on, True, hot=True), f"radio-{name}-active")
         save(radio(on, False), f"radio-{name}-disabled")
     for d in ("up", "down", "left", "right"):
-        save(arrow_box(d, 16, 16, 7), f"arrow-{d}")
-        save(arrow_box(d, 16, 16, 7, enabled=False), f"arrow-{d}-disabled")
         save(arrow_box(d, 9, 9, 7, enabled=True), f"arrow-small-{d}")
         save(arrow_box(d, 9, 9, 7, enabled=False), f"arrow-small-{d}-disabled")
+        if d in ("up", "down"):   # (only a menu's own arrows, which point sideways, are ever on the selection)
+            continue
         img = arrow_box(d, 9, 9, 7)   # (white: on a selected menu item)
         white = canvas(9, 9)
         for y in range(9):
@@ -324,12 +337,11 @@ def main():
         save(trackbar(st), f"trackbar-{st}")
         save(trackbar(st, vertical=True), f"trackbar-vertical-{st}")
     save(dither(), "dither")
-    save(dither(dark=True), "dither-dark")
     save(tab_close(), "tab-close")
     for k in ("close", "minimize", "maximize", "restore"):
         save(title_button(k, "normal"), f"title-{k}")
         save(title_button(k, "pressed"), f"title-{k}-pressed")
-        save(title_button(k, "backdrop-disabled"), f"title-{k}-disabled")
+        save(title_button(k, "disabled"), f"title-{k}-disabled")
     save(expander(False), "expander-closed")
     save(expander(True), "expander-open")
 

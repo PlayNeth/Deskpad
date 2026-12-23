@@ -23,6 +23,7 @@
 @define-color tooltip #ffffe1;
 @define-color link #0000ff;
 @define-color visited #800080;
+@define-color destructive #800000;
 
 /* (names other themes' CSS and some programs look for) */
 @define-color theme_bg_color @face;
@@ -336,7 +337,7 @@ button.default:active, button.suggested-action:active {
 }
 
 button.destructive-action {
-	color: #800000;
+	color: @destructive;
 }
 
 /* flat buttons (toolbars, the path bar, headerbars...): Windows 2000's toolbars: flat until the pointer is
@@ -350,15 +351,17 @@ button.flat, toolbar button, .toolbar button, .inline-toolbar button, headerbar 
 }
 
 button.flat:hover, toolbar button:hover, .toolbar button:hover, .inline-toolbar button:hover,
-headerbar button:not(.titlebutton):hover, .path-bar button:hover,
+headerbar button:not(.titlebutton):hover, .titlebar:not(.csd) button:not(.titlebutton):hover, .path-bar button:hover,
 notebook > header > tabs > tab button.flat:hover {
 	border-color: @hilight @shadow @shadow @hilight;
 	box-shadow: none;
 }
 
 button.flat:active, button.flat:checked, toolbar button:active, toolbar button:checked,
-.toolbar button:active, .toolbar button:checked, headerbar button:not(.titlebutton):active,
-headerbar button:not(.titlebutton):checked, .path-bar button:checked, .path-bar button:active {
+.toolbar button:active, .toolbar button:checked, .inline-toolbar button:active, .inline-toolbar button:checked,
+headerbar button:not(.titlebutton):active, headerbar button:not(.titlebutton):checked,
+.titlebar:not(.csd) button:not(.titlebutton):active, .titlebar:not(.csd) button:not(.titlebutton):checked,
+.path-bar button:checked, .path-bar button:active {
 	border-color: @shadow @hilight @hilight @shadow;
 	box-shadow: none;
 	padding-top: 3px;
@@ -788,6 +791,18 @@ modelbutton:hover arrow {
 	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-right-selected.png"), url("assets/arrow-small-right-selected@2.png"));
 }
 
+modelbutton:hover arrow.left {   /* (the way back out of a submenu: still pointing left under the pointer) */
+	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-left-selected.png"), url("assets/arrow-small-left-selected@2.png"));
+}
+
+modelbutton:disabled arrow {
+	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-right-disabled.png"), url("assets/arrow-small-right-disabled@2.png"));
+}
+
+modelbutton:disabled arrow.left {
+	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-left-disabled.png"), url("assets/arrow-small-left-disabled@2.png"));
+}
+
 popover separator {
 	margin: 3px 0;
 	min-height: 0;
@@ -991,6 +1006,23 @@ button.titlebutton.maximize:active {
 	background-image: -gtk-scaled(url("assets/title-restore-pressed.png"), url("assets/title-restore-pressed@2.png"));
 }
 
+/* one that can't be used (a window that can't be closed, or made larger): gray, embossed */
+button.titlebutton.close:disabled {
+	background-image: -gtk-scaled(url("assets/title-close-disabled.png"), url("assets/title-close-disabled@2.png"));
+}
+
+button.titlebutton.minimize:disabled {
+	background-image: -gtk-scaled(url("assets/title-minimize-disabled.png"), url("assets/title-minimize-disabled@2.png"));
+}
+
+button.titlebutton.maximize:disabled {
+	background-image: -gtk-scaled(url("assets/title-maximize-disabled.png"), url("assets/title-maximize-disabled@2.png"));
+}
+
+.maximized button.titlebutton.maximize:disabled {
+	background-image: -gtk-scaled(url("assets/title-restore-disabled.png"), url("assets/title-restore-disabled@2.png"));
+}
+
 /* the frame round a window that draws its own: Windows 2000's 4px raised edge */
 window.csd decoration, window.solid-csd decoration {
 	border-radius: 0;
@@ -1126,6 +1158,7 @@ notebook > header > tabs > tab button.flat:hover {
 
 notebook > header > tabs > tab button.flat:active {
 	border-color: @shadow @hilight @hilight @shadow;
+	background-position: 1px 1px;   /* (pressed in, its X goes with it, as a title bar's does) */
 }
 
 notebook > header > tabs > tab button.flat image {

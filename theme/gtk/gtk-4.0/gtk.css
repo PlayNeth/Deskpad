@@ -29,6 +29,7 @@
 @define-color tooltip #ffffe1;
 @define-color link #0000ff;
 @define-color visited #800080;
+@define-color destructive #800000;
 
 /* (names other themes' CSS and some programs look for) */
 @define-color theme_bg_color @face;
@@ -367,7 +368,7 @@ button.default:active, button.suggested-action:active {
 }
 
 button.destructive-action {
-	color: #800000;
+	color: @destructive;
 }
 
 /* flat buttons (toolbars, the path bar, headerbars...): Windows 2000's toolbars: flat until the pointer is
@@ -763,6 +764,10 @@ modelbutton:disabled > arrow {
 	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-right-disabled.png"), url("assets/arrow-small-right-disabled@2.png"));
 }
 
+modelbutton:disabled > arrow.left {
+	-gtk-icon-source: -gtk-scaled(url("assets/arrow-small-left-disabled.png"), url("assets/arrow-small-left-disabled@2.png"));
+}
+
 popover separator, popover.menu separator {
 	margin: 3px 1px;
 	min-height: 0;
@@ -911,7 +916,8 @@ windowcontrols {
 	border-spacing: 0;
 }
 
-windowcontrols > button {
+/* (pressed too: an ordinary button's pressed padding and edge would otherwise win, and the button grow) */
+windowcontrols > button, windowcontrols > button:hover, windowcontrols > button:active, windowcontrols > button:checked {
 	min-width: 16px;
 	min-height: 14px;
 	margin: 0;
@@ -958,6 +964,23 @@ window.maximized windowcontrols > button.maximize {
 
 window.maximized windowcontrols > button.maximize:active {
 	background-image: -gtk-scaled(url("assets/title-restore-pressed.png"), url("assets/title-restore-pressed@2.png"));
+}
+
+/* one that can't be used (a window that can't be closed, or made larger): gray, embossed */
+windowcontrols > button.close:disabled {
+	background-image: -gtk-scaled(url("assets/title-close-disabled.png"), url("assets/title-close-disabled@2.png"));
+}
+
+windowcontrols > button.minimize:disabled {
+	background-image: -gtk-scaled(url("assets/title-minimize-disabled.png"), url("assets/title-minimize-disabled@2.png"));
+}
+
+windowcontrols > button.maximize:disabled {
+	background-image: -gtk-scaled(url("assets/title-maximize-disabled.png"), url("assets/title-maximize-disabled@2.png"));
+}
+
+window.maximized windowcontrols > button.maximize:disabled {
+	background-image: -gtk-scaled(url("assets/title-restore-disabled.png"), url("assets/title-restore-disabled@2.png"));
 }
 
 /* the frame round a window that draws its own: Windows 2000's 4px raised edge. Without a compositor (solid-csd)
@@ -1116,6 +1139,7 @@ notebook > header > tabs > tab button.flat:hover {
 
 notebook > header > tabs > tab button.flat:active {
 	border-color: @shadow @hilight @hilight @shadow;
+	background-position: 1px 1px;   /* (pressed in, its X goes with it, as a title bar's does) */
 }
 
 notebook > header > tabs > tab button.flat image {
