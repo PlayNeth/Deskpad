@@ -8,6 +8,7 @@
 #include <string.h>
 
 int in_table(void) { return text == BODY ? para_at(caret.p)->table : 0; }
+int at_table(void) { return text == BODY && (para_at(caret.p)->table || para_at(anchor.p)->table); }
 
 int cells_chosen(void)
 {
@@ -38,6 +39,15 @@ void cell_range(int *r0, int *c0, int *r1, int *c1)
 			}
 	}
 }
+
+Range range_now(void)
+{
+	Range r = {.a = first(), .b = last(), .cells = cells_chosen()};
+	if (r.cells)
+		cell_range(&r.r0, &r.c0, &r.r1, &r.c1);
+	return r;
+}
+int in_range(const Range *r, const Para *p) { return !r->cells || (p->row >= r->r0 && p->row <= r->r1 && p->col >= r->c0 && p->col <= r->c1); }
 
 static void span_of(int id, int *from, int *to)   /* (its paragraphs) */
 {
@@ -92,33 +102,43 @@ static void rebuild(int id, Table *n, const int *src, int all_r0, int all_c0, in
 	int from, to, m = 0;
 	const Table *o = doc->table[id - 1];
 	Text *b = &doc->text[BODY];
-	Pos at = caret;
-	int row = 0, col = 0, deep = 0;
+	int row = 0, col = 0, deep = 0, cells = o->rows * o->cols;
 	covers(n);
 	span_of(id, &from, &to);
 	Para *put = calloc((size_t)(to - from + n->rows * n->cols + 1), sizeof *put);
-	if (!put)
+	int *at = malloc((size_t)(cells + 1) * sizeof *at);   /* (where each of its cells begins, in order) */
+	if (!put || !at)
 		abort();
-	(void)at;
+	for (int k = 0, i = from; k <= cells; k++) {
+		while (i < to && b->p[i].row * o->cols + b->p[i].col < k)
+			i++;
+		at[k] = i;
+	}
 	for (int r = 0; r < n->rows; r++)
 		for (int c = 0; c < n->cols; c++) {
 			if (cell_of(n, r, c)->gone)
 				continue;
 			int s = src[r * n->cols + c], had = 0, joins = s >= 0 && all_r1 >= all_r0 && s == all_r0 * o->cols + all_c0;
-			const Para *like = NULL;
-			for (int i = from; i < to; i++) {
-				const Para *p = &b->p[i];
-				int here = joins ? p->row >= all_r0 && p->row <= all_r1 && p->col >= all_c0 && p->col <= all_c1 : s >= 0 && p->row == s / o->cols && p->col == s % o->cols;
-				like = !like || (p->row <= r && p->col <= c) ? p : like;
-				if (!here || (joins && !p->n && had))
-					continue;
-				if (i == caret.p)
-					row = r, col = c, deep = had;
-				put[m] = para_copy(p), put[m].row = (int16_t)r, put[m].col = (int16_t)c, m++, had++;
-			}
-			if (!had) {
-				Para p = {.look = like ? like->look : 0, .set = like ? like->set : 0, .table = id, .row = (int16_t)r, .col = (int16_t)c};
-				if (like && (doc->set[p.set].list || doc->set[p.set].breaks)) {
+			for (int y = joins ? all_r0 : 0; s >= 0 && y <= (joins ? all_r1 : 0); y++)
+				for (int k = joins ? y * o->cols + all_c0 : s, z = joins ? y * o->cols + all_c1 : s; k <= z; k++)
+					for (int i = at[k]; i < at[k + 1]; i++) {
+						const Para *p = &b->p[i];
+						if (joins && !p->n && had)
+							continue;
+						if (i == caret.p)
+							row = r, col = c, deep = had;
+						put[m] = para_copy(p), put[m].row = r, put[m].col = c, m++, had++;
+					}
+			if (!had) {   /* (as the nearest over it or before it is) */
+				const Para *like = &b->p[from];
+				int y = r < o->rows ? r : o->rows - 1, x = c < o->cols ? c : o->cols - 1;
+				for (int k = y * o->cols + x, i = at[k]; k >= 0; k--, i = k < 0 ? i : at[k])
+					if (k % o->cols <= x && i < at[k + 1]) {
+						like = &b->p[i];
+						break;
+					}
+				Para p = {.look = like->look, .set = like->set, .table = id, .row = r, .col = c};
+				if (doc->set[p.set].list || doc->set[p.set].breaks) {
 					Set k = doc->set[p.set];
 					k.list = 0, k.left = k.first = 0, k.breaks = 0;
 					p.set = doc_set(doc, &k);
@@ -128,7 +148,7 @@ static void rebuild(int id, Table *n, const int *src, int all_r0, int all_c0, in
 		}
 	edit_table(doc, id, n);
 	edit_swap(doc, BODY, from, to - from, put, m);
-	free(put);
+	free(put), free(at);
 	caret = anchor = (Pos){from, 0}, at_end = 0;
 	for (int i = from; i < from + m; i++)
 		if (b->p[i].row == row && b->p[i].col == col) {
@@ -140,7 +160,7 @@ static void rebuild(int id, Table *n, const int *src, int all_r0, int all_c0, in
 
 void table_insert(int rows, int cols)
 {
-	if (text != BODY || in_table())
+	if (text != BODY || at_table())
 		return;
 	Table *t = table_new(rows, cols, (int)((doc->page.w - doc->page.left - doc->page.right) * 20));
 	int id, at = caret.p, m = 0;
@@ -162,7 +182,7 @@ void table_insert(int rows, int cols)
 	if (!put)
 		abort();
 	for (int i = 0; i < rows * cols; i++) {
-		Para p = {.look = k, .set = set, .table = id, .row = (int16_t)(i / cols), .col = (int16_t)(i % cols)};
+		Para p = {.look = k, .set = set, .table = id, .row = i / cols, .col = i % cols};
 		put[m++] = para_copy(&p);
 	}
 	if (at >= cur()->n) {   /* (a line after it, always) */
@@ -351,6 +371,8 @@ void table_look(int what, uint32_t v)
 
 void table_width(int id, int col, int by, int more)
 {
+	if (id > doc->ntable || col >= doc->table[id - 1]->cols)   /* (undone while it was held) */
+		return;
 	Table *t = table_copy(doc->table[id - 1]);
 	int least = 2 * t->pad + 120, next = col + 1 < t->cols;
 	if (by < 0 && t->width[col] + by < least)

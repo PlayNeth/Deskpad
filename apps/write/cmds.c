@@ -27,23 +27,15 @@ static void looked(Look *l, const Change *c)
 }
 
 /* each paragraph that's chosen, and how much of it */
-static int part_of(int i, int *f, int *e)
+static int part_of(const Range *r, int i, int *f, int *e)
 {
-	Pos a = first(), b = last();
 	const Para *p = para_at(i);
-	if (cells_chosen()) {
-		int r0, c0, r1, c1;
-		cell_range(&r0, &c0, &r1, &c1);
-		*f = 0, *e = p->n;
-		return p->row >= r0 && p->row <= r1 && p->col >= c0 && p->col <= c1;
-	}
-	*f = i == a.p ? a.at : 0, *e = i == b.p ? b.at : p->n;
-	return 1;
+	*f = !r->cells && i == r->a.p ? r->a.at : 0, *e = !r->cells && i == r->b.p ? r->b.at : p->n;
+	return in_range(r, p);
 }
 
 void change_look(Change c, const char *what)
 {
-	Pos a = first(), b = last();
 	if (!chosen()) {   /* (what's typed next; or the word it's in, when it's in the middle of one) */
 		const Para *p = para_at(caret.p);
 		int inside = caret.at > 0 && caret.at < p->n && !strchr(" \t\n", p->t[caret.at]) && !strchr(" \t\n", p->t[caret.at - 1]);
@@ -73,9 +65,10 @@ void change_look(Change c, const char *what)
 		return;
 	}
 	edit_begin(doc, what);
-	for (int i = a.p; i <= b.p; i++) {
+	const Range g = range_now();
+	for (int i = g.a.p; i <= g.b.p; i++) {
 		int f, e;
-		if (!part_of(i, &f, &e))
+		if (!part_of(&g, i, &f, &e))
 			continue;
 		edit_keep(doc, text, i, 1);
 		Para *p = para_at(i);
@@ -104,14 +97,14 @@ void change_look(Change c, const char *what)
 
 static int all_have(unsigned flag)
 {
-	Pos a = first(), b = last();
+	const Range g = range_now();
 	int some = 0;
 	if (!chosen())
 		return (doc->look[pen()].flags & flag) != 0;
-	for (int i = a.p; i <= b.p; i++) {
+	for (int i = g.a.p; i <= g.b.p; i++) {
 		const Para *p = para_at(i);
 		int f, e;
-		if (!part_of(i, &f, &e))
+		if (!part_of(&g, i, &f, &e))
 			continue;
 		for (int r = 0, from = 0; r < p->nrun; from = p->run[r++].end)
 			if (p->run[r].end > f && from < e) {
@@ -132,15 +125,11 @@ void toggle(unsigned flag, const char *what)
 void grow(int by)
 {
 	static const uint16_t sizes[] = {8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72};
-	int s = doc->look[pen()].size, i = 0, n = (int)(sizeof sizes / sizeof *sizes);
-	if (by > 0) {
-		while (i < n - 1 && sizes[i] * 2 <= s)
-			i++;
-	} else {
-		i = n - 1;
-		while (i > 0 && sizes[i] * 2 >= s)
-			i--;
-	}
+	int s = doc->look[pen()].size, n = (int)(sizeof sizes / sizeof *sizes), i = by > 0 ? 0 : n - 1;
+	while (i >= 0 && i < n && (by > 0 ? sizes[i] * 2 <= s : sizes[i] * 2 >= s))
+		i += by;
+	if (i < 0 || i == n)   /* (none larger, or smaller) */
+		return;
 	change_look((Change){.what = CH_SIZE, .l = {.size = (uint16_t)(sizes[i] * 2)}}, _("Font Size"));
 }
 
@@ -148,11 +137,11 @@ void grow(int by)
 
 void change_set(SetChange f, const void *arg, const char *what)
 {
-	Pos a = first(), b = last();
+	const Range g = range_now();
 	edit_begin(doc, what);
-	for (int i = a.p; i <= b.p; i++) {
+	for (int i = g.a.p; i <= g.b.p; i++) {
 		int x, y;
-		if (!part_of(i, &x, &y))
+		if (!part_of(&g, i, &x, &y))
 			continue;
 		edit_keep(doc, text, i, 1);
 		Set s = *set_of(i);
@@ -160,7 +149,6 @@ void change_set(SetChange f, const void *arg, const char *what)
 		para_at(i)->set = doc_set(doc, &s);
 	}
 	edit_end(doc);
-	lay_out(doc);
 	refresh();
 }
 
@@ -254,12 +242,12 @@ void list_begin(int kind, int from)   /* (what was typed for it goes) */
 
 void style_apply(int st)
 {
-	Pos a = first(), b = last();
+	const Range g = range_now();
 	uint16_t k = doc_look(doc, &doc->style[st].look);
 	edit_begin(doc, _("Style"));
-	for (int i = a.p; i <= b.p; i++) {
+	for (int i = g.a.p; i <= g.b.p; i++) {
 		int x, y;
-		if (!part_of(i, &x, &y))
+		if (!part_of(&g, i, &x, &y))
 			continue;
 		edit_keep(doc, text, i, 1);
 		Para *p = para_at(i);
@@ -334,10 +322,9 @@ void style_from(int st)
 
 /* ---------- put in ---------- */
 
-void insert_break(int page)
+void insert_break(void)
 {
-	(void)page;
-	if (text != BODY || in_table())
+	if (text != BODY || at_table())
 		return;
 	edit_begin(doc, _("Page Break"));
 	if (chosen())
@@ -422,21 +409,20 @@ static int contents_style(int lv)
 	for (int i = 0; i < doc->nstyle; i++)
 		if (!strcmp(doc->style[i].id, id))
 			return i;
-	if (!(doc->style = realloc(doc->style, (size_t)(doc->nstyle + 1) * sizeof *doc->style)))
-		abort();
-	Style *s = &doc->style[doc->nstyle];
-	*s = doc->style[ST_NORMAL];
-	snprintf(s->id, sizeof s->id, "%s", id), snprintf(s->name, sizeof s->name, "toc %d", lv);
-	s->set.left = 240 * (lv - 1), s->set.after = 60, s->set.line = 240, s->set.style = (uint16_t)doc->nstyle;
+	char name[32];
+	snprintf(name, sizeof name, "toc %d", lv);
+	Style *s = doc_style(doc, name, id);
+	s->look = doc->style[ST_NORMAL].look, s->set = doc->style[ST_NORMAL].set;
+	s->set.left = 240 * (lv - 1), s->set.after = 60, s->set.line = 240, s->set.style = (uint16_t)(doc->nstyle - 1);
 	s->set.ntab = 1, s->set.tab[0] = (TabStop){(int32_t)((doc->page.w - doc->page.left - doc->page.right) * 20), TAB_RIGHT, 1};
-	return doc->nstyle++;
+	return doc->nstyle - 1;
 }
 
 static int is_contents(int i)
 {
 	const Set *s = &doc->set[doc->text[BODY].p[i].set];
 	const char *id = doc->style[s->style].id;
-	return !strncmp(id, "TOC", 3) || !strncmp(id, "Contents_20_", 12);
+	return !doc->text[BODY].p[i].table && (!strncmp(id, "TOC", 3) || !strncmp(id, "Contents_20_", 12));
 }
 
 int contents_there(void)
@@ -452,12 +438,12 @@ void insert_contents(void)
 	Text *b = &doc->text[BODY];
 	int at = contents_there() - 1, gone = 0, n = 0;
 	if (text != BODY)
-		text_go(BODY);
+		text_go(BODY, -1);
 	if (at >= 0)
 		while (at + gone < b->n && is_contents(at + gone))
 			gone++;
 	else {
-		if (in_table())
+		if (at_table())
 			return;
 		at = caret.p + (caret.at > 0);
 	}
@@ -531,9 +517,9 @@ static void brushed(Set *s, const void *arg)
 
 void painter_used(void)
 {
-	const Look l = doc->look[brush.look];
 	if (!brush.on)
 		return;
+	const Look l = doc->look[brush.look];
 	if (!chosen())
 		choose_word(caret);
 	const Set s = doc->set[brush.set];

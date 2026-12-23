@@ -37,13 +37,14 @@ Pos line_step(int by, double *goal);     /* (a line up or down, keeping to one c
 void line_ends(Pos p, Pos *from, Pos *to);
 void view_page(int by);
 void view_reset(void);
+void margin_on(int page);                /* (the header or footer that's typed in is that page's) */
 int pic_chosen(void);                    /* (a picture, alone: 1) */
 
 /* ---- edit.c ---- */
 void refresh(void);                      /* (everything that shows the text) */
 void moved(void);                        /* (the caret is: into sight, and what shows how text there looks) */
 void go(Pos p, int extend);
-void text_go(int which);                 /* (into the header, the footer, or back) */
+void text_go(int which, int page);       /* (into the header, the footer, or back; page: whose, -1 the caret's) */
 uint16_t pen(void);                      /* (how what's typed looks) */
 void pen_set(uint16_t look);
 void type_text(const char *s, int n);
@@ -72,7 +73,7 @@ void list_toggle(int kind);
 void list_begin(int kind, int from);     /* (typed as one: "1. ", "- ") */
 void style_apply(int i);
 void style_from(int i);                  /* (the style made as what's chosen is) */
-void insert_break(int page);
+void insert_break(void);
 void insert_field(int kind);
 void insert_picture_file(const char *path);
 void insert_picture(const void *data, size_t n);
@@ -84,6 +85,7 @@ void painter_used(void);
 
 /* ---- tables.c ---- */
 int in_table(void);                      /* (the caret's table, + 1; 0) */
+int at_table(void);                      /* (what's chosen begins or ends in one: another can't go there) */
 void table_insert(int rows, int cols);
 void table_rows(int how);                /* (-1 above, 1 below, 0 out) */
 void table_cols(int how);
@@ -97,6 +99,9 @@ void table_width(int table, int col, int by, int only);   /* (its edge after col
 int cell_step(int by);                   /* (Tab: to the next cell; past the last, another row) */
 void cell_range(int *r0, int *c0, int *r1, int *c1);   /* (those chosen) */
 int cells_chosen(void);                  /* (what's chosen is in more than one cell of one table) */
+typedef struct { Pos a, b; int cells, r0, c0, r1, c1; } Range;   /* (what's chosen: from a to b, or those cells of it) */
+Range range_now(void);
+int in_range(const Range *r, const Para *p);           /* (a paragraph from a to b: its cell's one of those) */
 
 /* ---- boxes.c ---- */
 void font_box(void);
@@ -109,6 +114,8 @@ void page_box(void);
 void count_box(void);
 void style_box(void);
 void symbol_box(void);
+void count(const Para *p, int a, int b, long *words, long *letters, long *plain);   /* (added to them; plain: without spaces) */
+extern const char *const font_sizes[15];
 void boxes_closed(void);
 
 /* ---- main.c ---- */

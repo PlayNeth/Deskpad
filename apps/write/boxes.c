@@ -17,13 +17,15 @@ static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned ch
 
 static double len_unit(void) { return works_inches() ? 1440 : 566.929; }   /* (twips) */
 
+const char *const font_sizes[15] = {"8", "9", "10", "11", "12", "14", "16", "18", "20", "22", "24", "28", "36", "48", "72"};
+
 /* ---------- the font ---------- */
 
 static UiSheet *fbox;
 static Widget *fam_li, *size_li, *size_e, *flag_c[8], *col_b, *back_b, *sample;
 static char **families;
 static int nfamilies, filling;
-static Look now, had;
+static Look now;
 static unsigned touched, flags_touched;
 static const unsigned flag_of[8] = {L_BOLD, L_ITALIC, L_UNDER, L_STRIKE, L_SUP, L_SUB, L_CAPS, L_SMALL};
 
@@ -119,7 +121,6 @@ static void font_over(UiWindow *u, Surface *s) { palette_draw(u, s); }
 
 void font_box(void)
 {
-	static const char *const sizes[] = {"8", "9", "10", "11", "12", "14", "16", "18", "20", "22", "24", "28", "36", "48", "72"};
 	const char *const tab[] = {_("Font")}, *const flag[8] = {_("Bold"), _("Italic"), _("Underline"), _("Strikethrough"), _("Superscript"), _("Subscript"), _("Capitals"), _("Small capitals")};
 	int x, y, w, h;
 	char t[32];
@@ -132,7 +133,7 @@ void font_box(void)
 	UiWindow *u = fbox->win;
 	u->on_destroy = font_gone, u->on_overlay = font_over;
 	ui_window_icon_named(u, "preferences-desktop-font");
-	now = had = doc->look[pen()], touched = flags_touched = 0, filling = 1;
+	now = doc->look[pen()], touched = flags_touched = 0, filling = 1;
 	if (!nfamilies)
 		nfamilies = fontpref_families(&families);
 	ui_sheet_page_rect(fbox, &x, &y, &w, &h);
@@ -147,9 +148,9 @@ void font_box(void)
 	snprintf(t, sizeof t, "%g", now.size / 2.0);
 	size_e = ui_add(u, UI_EDIT, x + 224, y + 18, 64, 21, t);
 	size_li = ui_add(u, UI_LIST, x + 224, y + 41, 64, 127, "");
-	size_li->view = UI_VIEW_PLAIN, ui_set_items(size_li, sizes, 15), size_li->value = -1;
+	size_li->view = UI_VIEW_PLAIN, ui_set_items(size_li, font_sizes, 15), size_li->value = -1;
 	for (int i = 0; i < 15; i++)
-		if (!strcmp(sizes[i], t))
+		if (!strcmp(font_sizes[i], t))
 			size_li->value = i;
 	size_li->on_change = size_chosen, size_e->on_change = size_typed;
 	for (int i = 0; i < 8; i++) {
@@ -173,7 +174,7 @@ void font_box(void)
 static UiSheet *pbox;
 static Widget *al_c, *dir_c, *ind_e[3], *first_c, *sp_e[2], *line_c, *line_e, *keep_c[4], *tab_li, *tab_e, *tab_k, *tab_d;
 static unsigned ptouched;
-enum { PA = 1, PD = 2, PL = 4, PR = 8, PF = 16, PB = 32, PE = 64, PS = 128, PK = 256, PT = 512 };
+enum { PA = 1, PD = 2, PL = 4, PR = 8, PF = 16, PB = 32, PE = 64, PS = 128, PT = 256, PK = 512 };   /* (PK: the first of the four of Lines and Pages) */
 static Set pset;
 
 static void p_touch(unsigned w)
@@ -186,7 +187,10 @@ static void p_touch(unsigned w)
 
 static void para_changed(Widget *w)
 {
-	unsigned t = w == al_c ? PA : w == dir_c ? PD : w == ind_e[0] ? PL | PF : w == ind_e[1] ? PR : w == ind_e[2] || w == first_c ? PF : w == sp_e[0] ? PB : w == sp_e[1] ? PE : w == line_c || w == line_e ? PS : PK;
+	unsigned t = 0;
+	for (int i = 0; i < 4; i++)
+		t = w == keep_c[i] ? (unsigned)PK << i : t;
+	t = t ? t : w == al_c ? PA : w == dir_c ? PD : w == ind_e[0] ? PL : w == ind_e[1] ? PR : w == ind_e[2] || w == first_c ? PF : w == sp_e[0] ? PB : w == sp_e[1] ? PE : PS;
 	if (w == first_c)
 		ind_e[2]->disabled = !first_c->value, ui_damage(ind_e[2]);
 	if (w == line_c && !filling)
@@ -205,7 +209,10 @@ static void para_put_in(Set *s, const void *arg)
 	if (ptouched & PB) s->before = n->before;
 	if (ptouched & PE) s->after = n->after;
 	if (ptouched & PS) s->line = n->line, s->spacing = n->spacing;
-	if (ptouched & PK) s->keep = n->keep, s->whole = n->whole, s->breaks = n->breaks, s->tight = n->tight;
+	if (ptouched & PK) s->keep = n->keep;
+	if (ptouched & PK << 1) s->whole = n->whole;
+	if (ptouched & PK << 2) s->breaks = n->breaks;
+	if (ptouched & PK << 3) s->tight = n->tight;
 	if (ptouched & PT) s->ntab = n->ntab, memcpy(s->tab, n->tab, sizeof s->tab);
 }
 
@@ -366,7 +373,7 @@ void table_box(void)
 	int lw = widest(lab, 2) + 10, w = lw + 80 + 24;
 	w = ui_text_w(hd, 0) + 48 > w ? ui_text_w(hd, 0) + 48 : w;
 	w = w < 200 ? 200 : w;
-	if (in_table() || text != BODY || !small_open(win, _("Insert Table"), w, 134))
+	if (at_table() || text != BODY || !small_open(win, _("Insert Table"), w, 134))
 		return;
 	ui_add(small, UI_LABEL, 12, 15, lw, 16, lab[0]), a_e = ui_add(small, UI_EDIT, 12 + lw, 12, 54, 21, "3");
 	ui_add(small, UI_LABEL, 12, 42, lw, 16, lab[1]), b_e = ui_add(small, UI_EDIT, 12 + lw, 39, 54, 21, "3");
@@ -661,7 +668,7 @@ void page_box(void)
 
 /* ---------- words counted ---------- */
 
-static void count(const Para *p, int a, int b, long *w, long *c, long *plain)
+void count(const Para *p, int a, int b, long *w, long *c, long *plain)
 {
 	int in = 0, l;
 	for (int i = a; i < b; i += l) {
@@ -729,15 +736,13 @@ static void st_add(Widget *w)
 			ui_message(_("Styles"), _("There's a style with that name already."));
 			return;
 		}
-	if (!(doc->style = realloc(doc->style, (size_t)(doc->nstyle + 1) * sizeof *doc->style)))
-		abort();
-	int i = doc->nstyle++;
-	doc->style[i] = doc->style[set_of(caret.p)->style];
-	snprintf(doc->style[i].name, sizeof doc->style->name, "%.63s", st_new->text), snprintf(doc->style[i].id, sizeof doc->style->id, "Own%d", i);
-	doc->style[i].outline = 0, doc->style[i].used = 1, doc->style[i].set.style = (uint16_t)i;
-	Set was = *set_of(caret.p);
+	int i = doc->nstyle;
+	char id[16];
+	snprintf(id, sizeof id, "Own%d", i);
+	Style *n = doc_style(doc, st_new->text, id);
+	const Style *of = &doc->style[set_of(caret.p)->style];
+	n->look = of->look, n->set = of->set, n->used = 1, n->set.style = (uint16_t)i;
 	style_from(i);
-	(void)was;
 	style_apply(i);
 	ui_set_text(st_new, ""), styles_fill();
 }

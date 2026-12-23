@@ -59,10 +59,11 @@ void go(Pos p, int extend)
 	moved();
 }
 
-void text_go(int which)
+void text_go(int which, int page)
 {
 	if (which == text)
 		return;
+	margin_on(page < 0 ? page_now() : page);
 	text = which, caret = anchor = (Pos){0, 0}, at_end = 0;
 	pen_now = 0xffff, typed_to.p = -1;
 	doc->edits++;   /* (how tall it is shows where the body begins) */
@@ -172,9 +173,6 @@ static void enter(void)
 		n.style = ST_NORMAL;
 		p = para_at(caret.p);
 		p->set = doc_set(doc, &n), p->look = k = doc_look(doc, &doc->style[ST_NORMAL].look);
-	} else if (s.breaks) {
-		s.breaks = 0;
-		para_at(caret.p)->set = doc_set(doc, &s);
 	}
 	edit_end(doc);
 	at_end = 0, typed_to.p = -1, pen_now = k;
@@ -191,7 +189,7 @@ static void soft_line(void)
 		take_out();
 	edit_keep(doc, text, caret.p, 1);
 	para_put(para_at(caret.p), caret.at, "\n", 1, k);
-	caret.at++, anchor = caret;
+	caret.at++, anchor = caret, at_end = 0;
 	edit_end(doc);
 	moved();
 }
@@ -381,7 +379,7 @@ int typed(Widget *w, KeySym k, const char *s, int n, unsigned st)
 			return 1;
 		case XK_Return: case XK_KP_Enter:
 			if (ctrl)
-				insert_break(1);
+				insert_break();
 			else if (sh)
 				soft_line();
 			else
@@ -411,7 +409,7 @@ int typed(Widget *w, KeySym k, const char *s, int n, unsigned st)
 			else if (chosen())
 				go(caret, 0);
 			else if (text != BODY)
-				text_go(BODY);
+				text_go(BODY, -1);
 			return 1;
 		default: break;
 		}
@@ -438,12 +436,11 @@ char *chosen_text(size_t *len)
 	Pos a = first(), b = last();
 	Buf o = {0};
 	buf_add(&o, "", 0);
-	int cells = cells_chosen(), r0 = 0, c0 = 0, r1 = 0, c1 = 0, was = -1;
-	if (cells)
-		cell_range(&r0, &c0, &r1, &c1);
+	const Range g = range_now();
+	int cells = g.cells, was = -1;
 	for (int i = a.p; i <= b.p; i++) {
 		const Para *p = para_at(i);
-		if (cells && (p->row < r0 || p->row > r1 || p->col < c0 || p->col > c1))
+		if (!in_range(&g, p))
 			continue;
 		if (was >= 0) {
 			const Para *q = para_at(was);
@@ -518,7 +515,7 @@ static Doc *chosen_doc(void)
 			}
 			q.table = map;
 			if (cells)
-				q.row = (int16_t)(q.row - r0), q.col = (int16_t)(q.col - c0);
+				q.row -= r0, q.col -= c0;
 		} else
 			q.table = 0, q.row = q.col = 0;
 		Para *to = text_push(t);
@@ -603,6 +600,8 @@ void insert_doc(Doc *from)
 	/* the paragraph it goes into is cut in two round it: its first half takes the first one's text, its second goes after the last's */
 	Para a = para_copy(here), b = para_copy(here);
 	para_cut(&a, caret.at, a.n), para_cut(&b, 0, caret.at);
+	Set second = doc->set[b.set];
+	second.breaks = 0, b.set = doc_set(doc, &second);
 	int m = 0;
 	Para *put = calloc((size_t)n + 3, sizeof *put);
 	if (!put)
@@ -715,13 +714,13 @@ void paste(int plain)
 
 void undo(int redo, int times)
 {
-	int t = text, some = 0;
+	int t = text, some = 0, page = page_now();
 	Pos at = caret;
 	while (times-- > 0 && doc_undo(doc, redo, &t, &at))
 		some = 1;
 	if (!some)
 		return;
-	text = t;
+	text_go(t, page);
 	at.p = at.p >= cur()->n ? cur()->n - 1 : at.p;
 	const Para *p = para_at(at.p);
 	at.at = at.p == caret.p && caret.at <= p->n ? caret.at : p->n;

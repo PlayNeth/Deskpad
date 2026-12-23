@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
 
 enum { GAP = 14, EDGE = 12 };            /* (between pages, beside them) */
 static int sx, sy;                       /* (how far it's scrolled, pixels) */
@@ -49,37 +50,44 @@ static void bars(void)
 	sx = hbar.first, sy = vbar.first;
 }
 
-void view_reset(void) { sx = sy = 0; }
-
 /* ---------- places ---------- */
 
 static float margin_top(int which, int p)   /* (where a header's or footer's paragraph is on its page) */
 {
 	float w, h, y = lay_margin(doc, which, &w, &h);
-	for (int i = 0; i < p; i++) {
-		float a, b;
-		y += lay_para(doc, which, i, w, 0)->height;
-		(void)a, (void)b;
-		const Set *x = &doc->set[doc->text[which].p[i].set], *n = &doc->set[doc->text[which].p[i + 1].set];
-		y += x->tight && n->tight && x->style == n->style ? 0 : (float)(doc->adds ? x->after + n->before : x->after > n->before ? x->after : n->before) / 20;
-	}
+	for (int i = 0; i < p; i++)
+		y += lay_para(doc, which, i, w, 0)->height + lay_gap(doc, &doc->text[which].p[i], &doc->text[which].p[i + 1]);
 	return y;
 }
 
 static int margin_page;                  /* (the page whose header or footer is being typed in) */
+void margin_on(int page)
+{
+	page = page >= lay.pages ? lay.pages - 1 : page;
+	margin_page = page < 1 ? doc->page.other_first && lay.pages > 1 : page;   /* (the first page may have none) */
+}
+
+/* a paragraph in its lines, as they are on its page. (margin_top lays a header out again, for the first page: it goes before this) */
+static const Laid *lines_of(int p)
+{
+	const Laid *l = para_at(p)->laid;
+	return text == BODY && l ? l : lay_para(doc, text, p, lay_width(doc, text, p), margin_page);
+}
 
 int place_of(Pos p, int end, double *x, double *y, double *h, int *page)
 {
 	const Para *q = para_at(p.p);
 	lay_out(doc);
-	const Laid *l = lay_para(doc, text, p.p, lay_width(doc, text, p.p), text == BODY && q->laid ? ((Laid *)q->laid)->page : margin_page);
+	double t = 0;
+	if (text != BODY)
+		margin_on(margin_page), t = margin_top(text, p.p);
+	const Laid *l = lines_of(p.p);
 	int n = line_of(l, p.at, end);
 	const Line *k = &l->line[n];
 	if (text == BODY) {
 		const Spot *s = &lay.spot[spot_of(p.p, n)];
 		*page = s->page, *x = s->x + line_x(doc, q, l, n, p.at), *y = s->y;
 	} else {
-		double t = margin_top(text, p.p);
 		for (int i = 0; i < n; i++)
 			t += l->line[i].h;
 		*page = margin_page, *x = doc->page.left + line_x(doc, q, l, n, p.at), *y = t;
@@ -106,8 +114,8 @@ Pos pos_at(int page, double x, double y, int *end)
 		int i = 0, n = 0;
 		while (i < t->n - 1 && y >= margin_top(text, i + 1))
 			i++;
-		const Laid *l = lay_para(doc, text, i, lay_width(doc, text, i), page);
 		double at = margin_top(text, i);
+		const Laid *l = lay_para(doc, text, i, lay_width(doc, text, i), page);
 		while (n < l->nline - 1 && y >= at + l->line[n].h)
 			at += l->line[n++].h;
 		int a = line_at(doc, &t->p[i], l, n, (float)(x - doc->page.left));
@@ -147,7 +155,7 @@ Pos pos_at(int page, double x, double y, int *end)
 
 void line_ends(Pos p, Pos *from, Pos *to)
 {
-	const Laid *l = lay_para(doc, text, p.p, lay_width(doc, text, p.p), margin_page);
+	const Laid *l = lines_of(p.p);
 	const Para *q = para_at(p.p);
 	int n = line_of(l, p.at, at_end), e = l->line[n].to;
 	if (n < l->nline - 1 && e > l->line[n].from && (q->t[e - 1] == ' ' || q->t[e - 1] == '\n'))
@@ -162,7 +170,7 @@ Pos line_step(int by, double *goal)
 	place_of(caret, at_end, &x, &y, &h, &page);
 	if (*goal < 0)
 		*goal = x;
-	const Laid *l = lay_para(doc, text, caret.p, lay_width(doc, text, caret.p), margin_page);
+	const Laid *l = lines_of(caret.p);
 	int n = line_of(l, caret.at, at_end), p = caret.p;
 	const Para *q = para_at(p);
 	/* within a cell, a line in it; else the paragraph before or after, a table's row there taken from its nearest cell */
@@ -207,7 +215,7 @@ Pos line_step(int by, double *goal)
 		if (to < 0 || to >= cur()->n)
 			return by < 0 ? (Pos){caret.p, 0} : (Pos){caret.p, q->n};
 		p = to, q = para_at(p);
-		l = lay_para(doc, text, p, lay_width(doc, text, p), margin_page);
+		l = lines_of(p);
 		n = by < 0 ? l->nline - 1 : 0;
 	}
 	double left = text == BODY ? lay.spot[spot_of(p, n)].x : doc->page.left;
@@ -301,7 +309,7 @@ static int pic_rect(int *x, int *y, int *w, int *h)
 	at_end = 0;
 	place_of(a, 0, &px, &py, &ph, &page);
 	at_end = was;
-	const Laid *q = lay_para(doc, text, a.p, lay_width(doc, text, a.p), margin_page);
+	const Laid *q = lines_of(a.p);
 	double base = py + q->line[line_of(q, a.at, 0)].asc;
 	*w = (int)(l->pw / 20.0 * k + 0.5), *h = (int)(l->ph / 20.0 * k + 0.5);
 	*x = page_x() + (int)(px * k), *y = page_y(page) + (int)((base - l->ph / 20.0) * k);
@@ -309,16 +317,15 @@ static int pic_rect(int *x, int *y, int *w, int *h)
 }
 
 /* the lines of one paragraph on a page, with what's chosen over them, its mistakes and its marks */
-static void over_line(Surface *s, int i, const Laid *l, int n, double x, double y, int px, int py, double k)
+static struct { int of, n; ProofSpan at[PROOF_MAX]; } wrong;   /* (the mistakes of the paragraph whose lines are being drawn) */
+static void over_line(Surface *s, const Range *g, int i, const Laid *l, int n, double x, double y, int px, int py, double k)
 {
 	const Para *p = para_at(i);
 	const Line *q = &l->line[n];
-	Pos a = first(), b = last();
+	Pos a = g->a, b = g->b;
 	int from = q->from, to = q->to;
-	int cells = cells_chosen(), r0, c0, r1, c1;
-	if (cells) {
-		cell_range(&r0, &c0, &r1, &c1);
-		if (p->table != in_table() || p->row < r0 || p->row > r1 || p->col < c0 || p->col > c1)
+	if (g->cells) {
+		if (p->table != in_table() || !in_range(g, p))
 			goto rest;
 		wash(s, px + (int)(x * k), py + (int)(y * k), (int)(l->width * k), (int)(q->h * k + 1));
 		goto rest;
@@ -351,9 +358,10 @@ static void over_line(Surface *s, int i, const Laid *l, int n, double x, double 
 	}
 rest:
 	if (proof_kinds() && text == BODY && p->n) {
-		static ProofSpan w[PROOF_MAX];
-		int nw = proof_spans(p->t, p->n, proof_kinds(), w, PROOF_MAX);
-		for (int c = 0; c < nw; c++) {
+		const ProofSpan *w = wrong.at;
+		if (wrong.of != i)
+			wrong.of = i, wrong.n = proof_spans(p->t, p->n, proof_kinds(), wrong.at, PROOF_MAX);
+		for (int c = 0; c < wrong.n; c++) {
 			int f = w[c].at > from ? w[c].at : from, t = w[c].at + w[c].len < to ? w[c].at + w[c].len : to;
 			if (f >= t || (i == caret.p && caret.at == w[c].at + w[c].len && !chosen()))   /* (not while it's being typed) */
 				continue;
@@ -389,6 +397,8 @@ void view_draw(Widget *w, Surface *s)
 {
 	lay_out(doc);
 	bars();
+	const Range g = range_now();
+	wrong.of = -1, margin_on(margin_page);
 	double k = scale();
 	int pw = page_w(), ph = page_h(), px = page_x();
 	draw_clip(s, w->x, w->y, side(), foot());
@@ -406,7 +416,7 @@ void view_draw(Widget *w, Surface *s)
 			for (int i = 0; i < lay.nspot; i++) {
 				const Spot *t = &lay.spot[i];
 				if (t->page == p && !t->copy && py + (int)(t->y * k) < w->y + foot() && py + (int)((t->y + 60) * k) > w->y - 400)
-					over_line(s, t->p, para_at(t->p)->laid, t->line, t->x, t->y, px, py, k);
+					over_line(s, &g, t->p, para_at(t->p)->laid, t->line, t->x, t->y, px, py, k);
 			}
 		} else {
 			float mw, mh, my = lay_margin(doc, text, &mw, &mh);
@@ -417,10 +427,10 @@ void view_draw(Widget *w, Surface *s)
 			int tw = font_width(ui_font(0), t, -1) + 10, tx = px + (int)(doc->page.left * k) - 8, ty = text == HEADER ? y0 + 1 : y0 - 16;
 			fill(s->pm, tx, ty, tw, 16, C_SELECT), font_draw(ui_font(0), s, tx + 5, ty + 12, (RGB){255, 255, 255}, t, -1);
 			for (int i = 0; p == margin_page && i < cur()->n; i++) {
-				const Laid *l = lay_para(doc, text, i, mw, p);
 				double y = margin_top(text, i);
+				const Laid *l = lay_para(doc, text, i, mw, p);
 				for (int n = 0; n < l->nline; y += l->line[n++].h)
-					over_line(s, i, l, n, doc->page.left, y, px, py, k);
+					over_line(s, &g, i, l, n, doc->page.left, y, px, py, k);
 			}
 		}
 	}
@@ -434,7 +444,7 @@ void view_draw(Widget *w, Surface *s)
 		double cx, cy, ch;
 		int page;
 		place_of(caret, at_end, &cx, &cy, &ch, &page);
-		const Laid *l = lay_para(doc, text, caret.p, lay_width(doc, text, caret.p), page);
+		const Laid *l = lines_of(caret.p);
 		const Line *n = &l->line[line_of(l, caret.at, at_end)];
 		Face *f;
 		double size, rise;
@@ -458,9 +468,9 @@ static struct { int what, x, y, mode, table, col, start, size, moved; Pos from, 
 
 static void cursor(int which)
 {
-	static Cursor c[8];
+	static Cursor c[6];
 	static int now = -1;
-	static const unsigned shape[] = {XC_left_ptr, XC_xterm, XC_sb_h_double_arrow, XC_sb_v_double_arrow, XC_bottom_right_corner, XC_bottom_left_corner, XC_hand2, XC_right_ptr};
+	static const unsigned shape[] = {XC_left_ptr, XC_xterm, XC_sb_h_double_arrow, XC_sb_v_double_arrow, XC_bottom_right_corner, XC_bottom_left_corner};
 	if (which == now)
 		return;
 	now = which;
@@ -508,7 +518,7 @@ static Pos under(int x, int y, int *end)
 	double py;
 	int p = page_under(y, &py);
 	if (text != BODY)
-		margin_page = p;
+		margin_on(p);
 	return pos_at(p, (x - page_x()) / scale(), py, end);
 }
 
@@ -551,13 +561,16 @@ static void follow_link(const char *to)
 {
 	if (*to == '#')
 		return;
-	if (fork() == 0) {
+	pid_t p = fork();
+	if (p == 0) {
 		if (fork() == 0) {
 			setsid();
 			execlp("xdg-open", "xdg-open", to, (char *)NULL);
 		}
 		_exit(0);
 	}
+	if (p > 0)
+		waitpid(p, NULL, 0);
 }
 
 int view_event(Widget *w, XEvent *e)
@@ -604,8 +617,7 @@ int view_event(Widget *w, XEvent *e)
 		if (times == 2) {   /* (into the header or the footer, and back out of them) */
 			int to = py < doc->page.top - 4 && lay.nspot ? HEADER : py > doc->page.h - doc->page.bottom + 4 ? FOOTER : BODY;
 			if (to != text) {
-				margin_page = p;
-				text_go(to);
+				text_go(to, p);
 				caret = anchor = under(x, y, &end), at_end = end;
 				moved();
 				return 1;
@@ -675,7 +687,10 @@ int view_event(Widget *w, XEvent *e)
 			ui_bar_motion(&hbar, x - w->x), sx = hbar.first, ui_damage(view), ui_damage(ruler);
 		else if (held.what == AT_HANDLE) {
 			int px, py, pw, ph, i = held.size - 1, c = i % 3, r = i / 3;
-			pic_rect(&px, &py, &pw, &ph);
+			if (!pic_rect(&px, &py, &pw, &ph)) {   /* (let go of, by Escape or an undo) */
+				hold.on = 0, held.what = AT_NONE;
+				return 1;
+			}
 			int nw = c == 0 ? px + pw - x : c == 2 ? x - px : pw, nh = r == 0 ? py + ph - y : r == 2 ? y - py : ph;
 			nw = nw < 8 ? 8 : nw, nh = nh < 8 ? 8 : nh;
 			if (c != 1 && r != 1 && !(e->xmotion.state & ShiftMask)) {   /* (a corner: as it was, larger or smaller) */
@@ -708,7 +723,7 @@ int view_event(Widget *w, XEvent *e)
 			sx = hbar.first, ui_bar_release(&hbar), sx = hbar.first;
 		else if (what == AT_HANDLE) {
 			hold.on = 0;
-			if (held.moved) {
+			if (held.moved && pic_chosen()) {
 				Pos a = first();
 				Look l = doc->look[para_look_at(para_at(a.p), a.at)];
 				l.pw = (int32_t)(hold.w / scale() * 20), l.ph = (int32_t)(hold.h / scale() * 20);
@@ -800,7 +815,7 @@ void ruler_draw(Widget *w, Surface *s)
 	draw_unclip(s);
 }
 
-typedef struct { int what, tab; int32_t v; } Drag;
+typedef struct { int what; int32_t was, v; } Drag;   /* (was: where the stop that's moved is) */
 static void ruled(Set *s, const void *arg)
 {
 	const Drag *g = arg;
@@ -812,9 +827,13 @@ static void ruled(Set *s, const void *arg)
 	case 6: case 4: {   /* (a stop: at a place of its own among them; 4: out of where it was) */
 		TabStop t = {g->v, (uint8_t)new_tab, 0};
 		int n = 0;
-		if (g->what == 4 && g->tab < s->ntab) {
-			t = s->tab[g->tab], t.at = g->v;
-			memmove(&s->tab[g->tab], &s->tab[g->tab + 1], (size_t)(--s->ntab - g->tab) * sizeof *s->tab);
+		if (g->what == 4) {
+			while (n < s->ntab && s->tab[n].at != g->was)
+				n++;
+			if (n == s->ntab)   /* (this paragraph has no such stop) */
+				break;
+			t = s->tab[n], t.at = g->v;
+			memmove(&s->tab[n], &s->tab[n + 1], (size_t)(--s->ntab - n) * sizeof *s->tab), n = 0;
 		}
 		if (g->v < 0 || s->ntab == MAX_TABS)   /* (dragged off: gone) */
 			break;
@@ -864,11 +883,16 @@ int ruler_event(Widget *w, XEvent *e)
 		}
 	} else if (e->type == MotionNotify && rheld.what) {
 		int off = rheld.what == 4 && (y < -12 || y > w->h + 16);
-		Drag g = {rheld.what, rheld.tab, rheld.what == 3 ? vr : rheld.what == 4 ? off ? -1 : vt : v};
+		Drag g = {rheld.what, 0, rheld.what == 3 ? vr : rheld.what == 4 ? off ? -1 : vt : v};
 		const Set *q = set_of(caret.p);
 		int32_t now = rheld.what == 1 ? q->left + q->first : rheld.what == 3 ? q->right : rheld.what == 4 ? rheld.tab < q->ntab ? q->tab[rheld.tab].at : -1 : q->left;
 		if (g.v == now || (rheld.what != 4 && (g.v < -1440 || g.v > (int32_t)(width * 20) - 360)) || (rheld.what == 4 && !off && g.v <= 0))
 			return 1;
+		if (rheld.what == 4) {
+			if (rheld.tab >= q->ntab)   /* (undone while it was held) */
+				return rheld.what = 0, 1;
+			g.was = q->tab[rheld.tab].at;
+		}
 		if (rheld.moved)   /* (all of the drag undone at once) */
 			edit_join(doc);
 		change_set(ruled, &g, rheld.what == 4 ? _("Tab Stop") : _("Indent"));
@@ -883,4 +907,10 @@ int ruler_event(Widget *w, XEvent *e)
 	} else if (e->type == ButtonRelease)
 		rheld.what = 0;
 	return 1;
+}
+
+void view_reset(void)   /* (another document) */
+{
+	sx = sy = margin_page = 0;
+	hold.on = held.what = rheld.what = 0;
 }

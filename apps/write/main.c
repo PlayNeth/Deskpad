@@ -31,7 +31,7 @@ char path[PATH_MAX];
 static Widget *menubar, *bar1, *bar2, *style_c, *font_c, *size_c;
 static int kind = FILE_ODT, rulers = 1;
 static unsigned accepted;
-static void (*after_ask)(void);
+static int which;                        /* (goes up as each document is opened: a question about one isn't another's to answer) */
 static char **families;
 static int nfamilies, style_map[512], nstyles;
 enum { BAR_H = 20, RULER_H = 22, STATUS_H = 21 };
@@ -177,7 +177,7 @@ static void tool_run(int id, int arrow, int times, int x, int y)
 	case W_PAINTER: painter(times > 1); return;
 	case W_SPELL: spelling(); return;
 	case W_TABLE:
-		if (in_table()) {
+		if (at_table()) {
 			ui_message(_("Deskpad Write"), _("A table can't go inside another."));
 			return;
 		}
@@ -258,20 +258,9 @@ static long words;                       /* (counted a moment after the typing s
 static void count_words(void *arg)
 {
 	(void)arg;
-	long n = 0;
-	for (int i = 0; i < doc->text[BODY].n; i++) {
-		const Para *p = &doc->text[BODY].p[i];
-		int in = 0, l;
-		for (int k = 0; k < p->n; k += l) {
-			uint32_t c = utf8_get(p->t + k, p->n - k, &l);
-			if ((c >= 0x3040 && c < 0x3100) || (c >= 0x3400 && c < 0xa000))
-				n++, in = 0;
-			else if (c == ' ' || c == '\t' || c == '\n' || c == 0xa0 || c == 0xfffc)
-				in = 0;
-			else if (!in)
-				n++, in = 1;
-		}
-	}
+	long n = 0, letters = 0, plain = 0;
+	for (int i = 0; i < doc->text[BODY].n; i++)
+		count(&doc->text[BODY].p[i], 0, doc->text[BODY].p[i].n, &n, &letters, &plain);
 	if (n != words)
 		words = n, ui_damage(status);
 }
@@ -420,7 +409,7 @@ static void host_show(void *arg, long start, int at, int len)
 {
 	(void)arg;
 	if (text != BODY)
-		text_go(BODY);
+		text_go(BODY, -1);
 	int i = (int)(start >> 32);
 	anchor = (Pos){i, at}, caret = (Pos){i, at + len}, at_end = 0;
 	edit_closed(), moved();
@@ -484,7 +473,8 @@ static void settings_load(void)
 
 static void opened(Doc *d)
 {
-	boxes_closed(), print_closed(), recover_done();
+	painter(-1), boxes_closed(), print_closed(), file_browse_close(win), recover_done();
+	sweep.on = 0, which++;
 	doc_free(doc), lay_free();
 	doc = d, accepted = 0, text = BODY, caret = anchor = (Pos){0, 0}, at_end = 0;
 	edit_closed(), view_reset();
@@ -521,54 +511,70 @@ static void open_path(const char *p)
 		ui_message(_("Deskpad Write"), t);
 		return;
 	}
-	snprintf(path, sizeof path, "%s", p);
+	snprintf(path, sizeof path, "%s", d->broken ? "" : p);
 	kind = k;
-	recent_note(p, "Deskpad Write", "deskpad-write %f");
+	if (!d->broken)
+		recent_note(p, "Deskpad Write", "deskpad-write %f");
 	opened(d);
+	if (d->broken)   /* (not to be saved over what might still be mended) */
+		ui_message(_("Deskpad Write"), _("The file is damaged: only what could be read of it is here. Saving asks for a new name, and the file stays as it is."));
 }
 
-static char save_to[PATH_MAX];
-static int save_kind;
-
-static void save_now(int yes, void *arg)
+/* a question that's waiting: which document it's about, and what a yes does */
+typedef struct { int of, kind; void (*then)(void); char to[PATH_MAX]; } Asked;
+static void ask(const char *t, Asked a, void (*answered)(int yes, void *arg))
 {
-	(void)arg;
-	if (!yes)
-		return;
-	if (file_save(doc, save_to, save_kind) != 0) {
+	Asked *q = malloc(sizeof *q);
+	if (!q)
+		abort();
+	*q = a, q->of = which;
+	ui_confirm(_("Deskpad Write"), t, "dialog-warning", _("Yes"), _("No"), answered, q);
+}
+
+static void save_now(const char *to, int k)
+{
+	if (file_save(doc, to, k) != 0) {
 		char t[PATH_MAX + 64];
-		snprintf(t, sizeof t, _("%s couldn't be saved."), save_to);
+		snprintf(t, sizeof t, _("%s couldn't be saved."), to);
 		ui_message(_("Deskpad Write"), t);
 		return;
 	}
-	accepted |= file_loses(doc, save_kind);
-	snprintf(path, sizeof path, "%s", save_to);
-	kind = save_kind, doc_saved(doc, 1);
+	accepted |= file_loses(doc, k);
+	snprintf(path, sizeof path, "%s", to);
+	kind = k, doc_saved(doc, 1);
 	recover_done();
 	lay_fields(base_name(), base_name());
 	recent_note(path, "Deskpad Write", "deskpad-write %f");
 	refresh();
 }
+static void save_answered(int yes, void *arg)
+{
+	Asked *q = arg;
+	if (yes && q->of == which)
+		save_now(q->to, q->kind);
+	free(q);
+}
 
 static void save_as_kind(const char *p, int k)
 {
 	static const struct { unsigned bit; const char *name; } what[] = {{LOST_LOOKS, N_("fonts, colors, pictures and how the text is set")}, {LOST_NOTES, N_("footnotes and endnotes")}, {LOST_COMMENTS, N_("comments")}, {LOST_SECTIONS, N_("columns, and parts with another page or header")},
-		{LOST_SHAPES, N_("drawings, text boxes, charts and equations")}, {LOST_CHANGES, N_("the record of changes (they're taken as made)")}, {LOST_MACROS, N_("macros")}, {LOST_TABLES, N_("tables inside tables (their text is kept)")}};
-	snprintf(save_to, sizeof save_to, "%s", p), save_kind = k;
+		{LOST_SHAPES, N_("drawings, text boxes, charts and equations")}, {LOST_CHANGES, N_("the record of changes (they're taken as made)")}, {LOST_MACROS, N_("macros")}, {LOST_TABLES, N_("tables inside tables (their text is kept)")},
+		{LOST_FIELDS, N_("links to other places in it, and what works itself out, as cross-references do (their text is kept)")}, {LOST_PICS, N_("pictures that aren't PNG or JPEG")}};
+	Asked q = {.kind = k};
+	snprintf(q.to, sizeof q.to, "%s", p);
 	unsigned lost = file_loses(doc, k) & ~accepted;
-	int n = 0;
-	char t[1500];
-	n = snprintf(t, sizeof t, "%s\n", _("Some of what's in this file can't be saved with it:"));
+	char t[2000];
+	int n = snprintf(t, sizeof t, "%s\n", _("Some of what's in this file can't be saved with it:"));
 	int some = 0;
 	for (int i = 0; i < LEN(what); i++)
 		if (lost & what[i].bit)
 			n += snprintf(t + n, sizeof t - (size_t)n, "\n    %s", _(what[i].name)), some = 1;
 	if (!some) {
-		save_now(1, NULL);
+		save_now(q.to, k);
 		return;
 	}
 	snprintf(t + n, sizeof t - (size_t)n, "\n\n%s", _("Save it without them?"));
-	ui_confirm(_("Deskpad Write"), t, "dialog-warning", _("Yes"), _("No"), save_now, NULL);
+	ask(t, q, save_answered);
 }
 
 static void saved_as(const char *p, int k)
@@ -585,30 +591,34 @@ static void place(char *dir, size_t n)
 		snprintf(dir, n, "%s", getenv("HOME") ? getenv("HOME") : "/");
 }
 
+static const char *const exts[FILE_KINDS] = {".odt", ".docx", ".rtf", ".txt"};
+static int ends(const char *p, const char *e) { size_t n = strlen(p), l = strlen(e); return n >= l && !strcasecmp(p + n - l, e); }
+
 static void save_as(void)
 {
 	char dir[PATH_MAX], name[NAME_MAX + 8];
 	const char *types[FILE_KINDS] = {_("OpenDocument Text (*.odt)"), _("Word Document (*.docx)"), _("Rich Text (*.rtf)"), _("Plain Text (*.txt)")};
-	static const char *const exts[FILE_KINDS] = {".odt", ".docx", ".rtf", ".txt"};
 	place(dir, sizeof dir);
-	if (*path)
-		snprintf(name, sizeof name, "%.255s", base_name());
-	else {   /* (named after its first line) */
+	if (*path) {
+		const char *b = base_name(), *dot = strrchr(b, '.');
+		int own = kind == FILE_DOCX && !ends(b, exts[kind]) && dot && dot != b;   /* (a template, or one with macros: what's saved isn't) */
+		snprintf(name, sizeof name, "%.*s%s", own ? (int)(dot - b) : 255, b, own ? exts[kind] : "");
+	} else {   /* (named after its first line) */
 		const Para *p = &doc->text[BODY].p[0];
 		int k = 0;
-		for (int i = 0; i < p->n && k < 60; i++)
+		for (int i = 0, e; i < p->n && k + (e = on_char(p->t, p->n, i, 0)) - i <= 60; i = e)
 			if ((unsigned char)p->t[i] >= 32 && !strchr("/\\:*?\"<>|", p->t[i]) && strncmp(p->t + i, OBJECT, 3))
-				name[k++] = p->t[i];
-		while (k && ((unsigned char)name[k - 1] == ' ' || ((unsigned char)name[k - 1] >= 0x80 && k == 60)))
+				memcpy(name + k, p->t + i, (size_t)(e - i)), k += e - i;
+		while (k && name[k - 1] == ' ')
 			k--;
-		snprintf(name + k, sizeof name - (size_t)k, "%s.odt", k ? "" : _("Document"));
+		snprintf(name + k, sizeof name - (size_t)k, "%s%s", k ? "" : _("Document"), exts[kind]);
 	}
 	file_save_as(win, dir, name, types, exts, FILE_KINDS, kind, saved_as);
 }
 
 static void save(void)
 {
-	if (*path)
+	if (*path && (kind != FILE_DOCX || !(ends(path, ".docm") || ends(path, ".dotm") || ends(path, ".dotx"))))
 		save_as_kind(path, kind);
 	else
 		save_as();
@@ -616,21 +626,18 @@ static void save(void)
 
 static void answered(int yes, void *arg)
 {
-	(void)arg;
-	void (*then)(void) = after_ask;
-	after_ask = NULL;
-	if (yes && then)
-		then();
+	Asked *q = arg;
+	if (yes && q->of == which)
+		q->then();
+	free(q);
 }
 
 static void unless_unsaved(void (*then)(void))
 {
-	if (!doc_changed(doc)) {
+	if (doc_changed(doc))
+		ask(_("The document has changes that haven't been saved. Go on without saving them?"), (Asked){.then = then}, answered);
+	else
 		then();
-		return;
-	}
-	after_ask = then;
-	ui_confirm(_("Deskpad Write"), _("The document has changes that haven't been saved. Go on without saving them?"), "dialog-warning", _("Yes"), _("No"), answered, NULL);
 }
 
 static void picked(const char *p) { if (p && *p) open_path(p); }
@@ -655,21 +662,30 @@ static long unsaved(void)
 static char left[PATH_MAX], left_of[PATH_MAX];
 static unsigned left_lost;
 static void look_left(void);
-static void left_answer(int yes, void *arg)
+static void left_open(void)
 {
 	int k;
-	Doc *d = yes ? file_load(left, &k) : NULL;
-	(void)arg;
-	recover_drop(left);
-	if (!d) {
-		look_left();   /* (another, perhaps) */
+	Doc *d = file_load(left, &k);
+	if (!d) {   /* (it stays: another go may do better) */
+		char t[PATH_MAX + 64];
+		snprintf(t, sizeof t, _("%s couldn't be opened."), left);
+		ui_message(_("Deskpad Write"), t);
 		return;
 	}
-	snprintf(path, sizeof path, "%s", left_of);
-	const char *e = strrchr(path, '.');
+	recover_drop(left);
+	snprintf(path, sizeof path, "%s", d->broken ? "" : left_of);
+	const char *e = strrchr(left_of, '.');
 	kind = !e ? FILE_ODT : !strcasecmp(e, ".docx") || !strcasecmp(e, ".docm") ? FILE_DOCX : !strcasecmp(e, ".rtf") ? FILE_RTF : !strcasecmp(e, ".txt") ? FILE_TXT : FILE_ODT;
 	d->lost |= left_lost, doc_saved(d, 0);
 	opened(d);
+}
+static void left_answer(int yes, void *arg)
+{
+	(void)arg;
+	if (yes)
+		unless_unsaved(left_open);
+	else
+		recover_drop(left), look_left();   /* (another, perhaps) */
 }
 static void look_left(void)
 {
@@ -736,10 +752,10 @@ static void run(UiWindow *uw, int id)
 	case M_REPLACE: find_box(1); break;
 	case M_RULER: rulers = !rulers, layout(win), ui_redraw(win); break;
 	case M_MARKS: marks = !marks, refresh(); break;
-	case M_HEADER: text_go(HEADER); break;
-	case M_FOOTER: text_go(FOOTER); break;
-	case M_BODY: text_go(BODY); break;
-	case M_BREAK: insert_break(1); break;
+	case M_HEADER: text_go(HEADER, -1); break;
+	case M_FOOTER: text_go(FOOTER, -1); break;
+	case M_BODY: text_go(BODY, -1); break;
+	case M_BREAK: insert_break(); break;
 	case M_PICTURE: {
 		static const char *const exts[] = {".png", ".jpg", ".jpeg", NULL};
 		char dir[PATH_MAX];
@@ -823,7 +839,7 @@ static int table_items(UiMenuItem *m, int all)
 		li[i] = (UiMenuItem){.label = ll[i], .id = M_LINE + lw[i], .radio = 1, .checked = o && o->line == lw[i]};
 	li[4] = (UiMenuItem){.label = ll[4], .id = M_LINE_COLOR};
 	if (all)
-		m[n++] = (UiMenuItem){.label = _("Insert Table..."), .id = M_TABLE, .disabled = t || text != BODY}, m[n++].separator = 1;
+		m[n++] = (UiMenuItem){.label = _("Insert Table..."), .id = M_TABLE, .disabled = at_table() || text != BODY}, m[n++].separator = 1;
 	m[n++] = (UiMenuItem){.label = _("Insert"), .sub = ins, .nsub = 4, .disabled = !t}, m[n++] = (UiMenuItem){.label = _("Delete"), .sub = del, .nsub = 3, .disabled = !t};
 	m[n++].separator = 1;
 	m[n++] = (UiMenuItem){.label = _("Merge Cells"), .id = M_MERGE, .disabled = !table_can_merge()}, m[n++] = (UiMenuItem){.label = _("Split Cells"), .id = M_SPLIT, .disabled = !k || (k->across < 2 && k->down < 2)};
@@ -851,7 +867,7 @@ static void menubar_clicked(Widget *w)
 		{.label = _("Page"), .id = M_BODY, .radio = 1, .checked = text == BODY}, {.label = _("Header"), .id = M_HEADER, .radio = 1, .checked = text == HEADER}, {.label = _("Footer"), .id = M_FOOTER, .radio = 1, .checked = text == FOOTER}, {.separator = 1}, {.label = _("Zoom"), .sub = zm, .nsub = nz}};
 	const UiMenuItem fld[] = {{.label = _("Page Number"), .id = M_FIELD + FIELD_PAGE}, {.label = _("Number of Pages"), .id = M_FIELD + FIELD_PAGES}, {.label = _("Date"), .id = M_FIELD + FIELD_DATE}, {.label = _("Time"), .id = M_FIELD + FIELD_TIME},
 		{.label = _("File Name"), .id = M_FIELD + FIELD_FILE}, {.label = _("Title"), .id = M_FIELD + FIELD_TITLE}};
-	const UiMenuItem insert[] = {{.label = _("Page Break\tCtrl+Enter"), .id = M_BREAK, .disabled = text != BODY || in_table()}, {.separator = 1}, {.label = _("Picture..."), .id = M_PICTURE}, {.label = _("Table..."), .id = M_TABLE, .disabled = in_table() || text != BODY},
+	const UiMenuItem insert[] = {{.label = _("Page Break\tCtrl+Enter"), .id = M_BREAK, .disabled = text != BODY || at_table()}, {.separator = 1}, {.label = _("Picture..."), .id = M_PICTURE}, {.label = _("Table..."), .id = M_TABLE, .disabled = at_table() || text != BODY},
 		{.label = _("Link...\tCtrl+K"), .id = M_LINK}, {.label = _("Symbol..."), .id = M_SYMBOL}, {.label = _("Field"), .sub = fld, .nsub = LEN(fld)}, {.separator = 1},
 		{.label = contents_there() ? _("Bring the Table of Contents Up to Date") : _("Table of Contents"), .id = M_CONTENTS}};
 	const UiMenuItem more[] = {{.label = _("Bold\tCtrl+B"), .id = M_BOLD, .checked = (l->flags & L_BOLD) != 0}, {.label = _("Italic\tCtrl+I"), .id = M_ITALIC, .checked = (l->flags & L_ITALIC) != 0}, {.label = _("Underline\tCtrl+U"), .id = M_UNDER, .checked = (l->flags & L_UNDER) != 0},
@@ -963,8 +979,7 @@ int main(int argc, char **argv)
 	nfamilies = fontpref_families(&families);
 	ui_set_items(font_c, (const char *const *)families, nfamilies), font_c->on_change = font_chosen;
 	size_c = ui_add(win, UI_COMBO, 0, 0, 46, 21, "");
-	static const char *const sizes[] = {"8", "9", "10", "11", "12", "14", "16", "18", "20", "22", "24", "28", "36", "48", "72"};
-	ui_set_items(size_c, sizes, LEN(sizes)), size_c->on_change = size_chosen;
+	ui_set_items(size_c, font_sizes, LEN(font_sizes)), size_c->on_change = size_chosen;
 	ruler = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, ""), ruler->draw = ruler_draw, ruler->event = ruler_event, ruler->keep_ltr = 1;
 	view = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	view->draw = view_draw, view->event = view_event, view->on_text = typed, view->has_caret = 1, view->keep_ltr = 1;
