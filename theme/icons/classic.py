@@ -622,14 +622,20 @@ def _script(pen):
       "text-x-makefile", "application-javascript", "text-css", "application-json", "text-x-rust")
 def _source(pen):
     page(pen)
-    with pen.mirror(6, 20):
-        if pen.p(1.5) < 2:   # (a pixel thick: straight on, or it comes out in pieces)
-            pen.line([(13, 12), (9, 17), (13, 22)], BLUE)
-        else:
-            with pen.clean(BLUE) as (d, u):
-                w = pen.p(1.5) * 8
-                d.line([(13 * u, 12 * u), (9 * u, 17 * u), (13 * u, 22 * u)], fill=255, width=w)
-                d.ellipse((9 * u - w / 2, 17 * u - w / 2, 9 * u + w / 2, 17 * u + w / 2), fill=255)
+    # its two angle brackets, pixel by pixel: each a pixel further out every row from its point (a slope of one in one,
+    # the same rows above the point as below), the pair mirrored about the page's middle. (A slanted line drawn straight
+    # leaves a ragged one.)
+    a, _, b, _ = pen.box(*pen.mid(6, 0, 20, 1))   # (the page's own edges)
+    t, m, gap = max(1, pen.p(1.5)), max(1, pen.p(3.5)), max(2, pen.p(3))
+    if (b - a - 1) - (2 * (m + t) + gap) < 2:   # (no room left beside them: a row shorter)
+        m -= 1
+    gap += (b - a - 1 - gap) % 2   # (odd or even as the page is inside, so the pair is in its middle)
+    cy = pen.p(17)
+    for row in range(-m, m + 1):
+        for i in range(t):
+            x = (a + b - gap - 1) // 2 - m - t + 1 + abs(row) + i   # (the left one: its point furthest left)
+            pen.d.point((x, cy + row), fill=BLUE)
+            pen.d.point((a + b - x, cy + row), fill=BLUE)
 
 
 @icon("mimetypes", "text-html", "application-xhtml+xml", "text-xml", "application-xml")
@@ -1148,9 +1154,9 @@ def _programs_update(pen):
     pen.ellipse(2, 2, 28, 28, BLUE, NAVY)
     w = max(1, pen.p(3))
     top = Pen(pen.n)
-    with top.clean(WHITE) as (d, u):
+    with top.clean(WHITE) as (d, u):   # (the curve and its head as one shape: no pixel sticks out where they meet)
         d.arc((8 * u, 8 * u, 24 * u, 24 * u), 200, 340, fill=255, width=w * 8)
-    top.poly([(23, 8), (26, 15), (19, 13)], WHITE)    # the arrow's head
+        d.polygon([(23 * u, 8 * u), (26 * u, 15 * u), (19 * u, 13 * u)], fill=255)
     pen.img.alpha_composite(top.img)
     pen.img.alpha_composite(top.img.rotate(180))      # (and the other one: this one turned round)
 
