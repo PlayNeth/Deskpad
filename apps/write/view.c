@@ -1,0 +1,878 @@
+/* The pages on the screen: drawn, scrolled, pointed at; and the ruler over them. */
+#include "../../common/i18n.h"
+#include "../../common/proof.h"
+#include "write.h"
+#include "util.h"
+
+#include <X11/cursorfont.h>
+#include <X11/extensions/Xrender.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { GAP = 14, EDGE = 12 };            /* (between pages, beside them) */
+static int sx, sy;                       /* (how far it's scrolled, pixels) */
+static UiBar vbar, hbar;
+static const RGB desk = {128, 128, 128}, shade = {80, 80, 80};
+
+static int side(void) { return view->w - UI_SCROLL_W; }
+static int wide(void) { return hbar.total > hbar.vis; }
+static int foot(void) { return view->h - (wide() ? UI_SCROLL_W : 0); }
+
+double scale(void)
+{
+	double k = 96.0 / 72;
+	if (!zoom) {
+		double w = (side() - 2 * EDGE) / doc->page.w;
+		return w < 0.3 ? 0.3 : w;
+	}
+	return k * zoom / 100;
+}
+
+static int page_h(void) { return (int)(doc->page.h * scale() + 0.5); }
+static int page_w(void) { return (int)(doc->page.w * scale() + 0.5); }
+static int page_x(void)
+{
+	int x = (side() - page_w()) / 2;
+	return view->x + (x < EDGE ? EDGE : x) - sx;
+}
+static int page_y(int p) { return view->y + GAP + p * (page_h() + GAP) - sy; }
+
+static void bars(void)
+{
+	int tw = page_w() + 2 * EDGE;
+	hbar = (UiBar){.first = sx, .vis = side(), .total = tw > side() ? tw : side(), .line = 40, .owner = view, .win = hbar.win, .held = hbar.held, .grab = hbar.grab, .step = hbar.step, .ptr = hbar.ptr, .page = hbar.page, .h = hbar.h};
+	int th = GAP + lay.pages * (page_h() + GAP);
+	vbar = (UiBar){.first = sy, .vis = foot(), .total = th > foot() ? th : foot(), .line = 40, .owner = view, .win = vbar.win, .held = vbar.held, .grab = vbar.grab, .step = vbar.step, .ptr = vbar.ptr, .page = vbar.page, .h = vbar.h};
+	ui_bar_clamp(&vbar), ui_bar_clamp(&hbar);
+	sx = hbar.first, sy = vbar.first;
+}
+
+void view_reset(void) { sx = sy = 0; }
+
+/* ---------- places ---------- */
+
+static float margin_top(int which, int p)   /* (where a header's or footer's paragraph is on its page) */
+{
+	float w, h, y = lay_margin(doc, which, &w, &h);
+	for (int i = 0; i < p; i++) {
+		float a, b;
+		y += lay_para(doc, which, i, w, 0)->height;
+		(void)a, (void)b;
+		const Set *x = &doc->set[doc->text[which].p[i].set], *n = &doc->set[doc->text[which].p[i + 1].set];
+		y += x->tight && n->tight && x->style == n->style ? 0 : (float)(doc->adds ? x->after + n->before : x->after > n->before ? x->after : n->before) / 20;
+	}
+	return y;
+}
+
+static int margin_page;                  /* (the page whose header or footer is being typed in) */
+
+int place_of(Pos p, int end, double *x, double *y, double *h, int *page)
+{
+	const Para *q = para_at(p.p);
+	lay_out(doc);
+	const Laid *l = lay_para(doc, text, p.p, lay_width(doc, text, p.p), text == BODY && q->laid ? ((Laid *)q->laid)->page : margin_page);
+	int n = line_of(l, p.at, end);
+	const Line *k = &l->line[n];
+	if (text == BODY) {
+		const Spot *s = &lay.spot[spot_of(p.p, n)];
+		*page = s->page, *x = s->x + line_x(doc, q, l, n, p.at), *y = s->y;
+	} else {
+		double t = margin_top(text, p.p);
+		for (int i = 0; i < n; i++)
+			t += l->line[i].h;
+		*page = margin_page, *x = doc->page.left + line_x(doc, q, l, n, p.at), *y = t;
+	}
+	*h = k->h;
+	return 1;
+}
+
+int page_now(void)
+{
+	double x, y, h;
+	int p;
+	place_of(caret, at_end, &x, &y, &h, &p);
+	return p;
+}
+
+/* the place in the text nearest a point of a page */
+Pos pos_at(int page, double x, double y, int *end)
+{
+	*end = 0;
+	lay_out(doc);
+	if (text != BODY) {
+		const Text *t = cur();
+		int i = 0, n = 0;
+		while (i < t->n - 1 && y >= margin_top(text, i + 1))
+			i++;
+		const Laid *l = lay_para(doc, text, i, lay_width(doc, text, i), page);
+		double at = margin_top(text, i);
+		while (n < l->nline - 1 && y >= at + l->line[n].h)
+			at += l->line[n++].h;
+		int a = line_at(doc, &t->p[i], l, n, (float)(x - doc->page.left));
+		*end = n < l->nline - 1 && a == l->line[n].to;
+		return (Pos){i, a};
+	}
+	const Box *in = NULL;   /* (a cell it's in, or beside) */
+	for (int i = 0; i < lay.nbox; i++) {
+		const Box *b = &lay.box[i];
+		if (b->page == page && y >= b->y && y < b->y + b->h && (!in || (x >= b->x ? b->x >= in->x : 0)))
+			in = b;
+	}
+	const Spot *best = NULL;
+	double near = 1e18;
+	for (int i = 0; i < lay.nspot; i++) {
+		const Spot *s = &lay.spot[i];
+		if (s->copy || s->page != page)
+			continue;
+		const Para *p = para_at(s->p);
+		if (in ? p->table != in->table || p->row != in->r || p->col != in->c : 0)
+			continue;
+		const Laid *l = p->laid;
+		double top = s->y, bot = top + l->line[s->line].h, d = y < top ? top - y : y >= bot ? y - bot + 0.01 : 0;
+		if (!in && p->table)   /* (beside a table's row: that's its cell's) */
+			d += 2;
+		if (d < near)
+			near = d, best = s;
+	}
+	if (!best)   /* (nothing on it) */
+		return page <= 0 ? (Pos){0, 0} : (Pos){cur()->n - 1, para_at(cur()->n - 1)->n};
+	const Para *p = para_at(best->p);
+	const Laid *l = p->laid;
+	int a = line_at(doc, p, l, best->line, (float)(x - best->x));
+	*end = best->line < l->nline - 1 && a == l->line[best->line].to;
+	return (Pos){best->p, a};
+}
+
+void line_ends(Pos p, Pos *from, Pos *to)
+{
+	const Laid *l = lay_para(doc, text, p.p, lay_width(doc, text, p.p), margin_page);
+	const Para *q = para_at(p.p);
+	int n = line_of(l, p.at, at_end), e = l->line[n].to;
+	if (n < l->nline - 1 && e > l->line[n].from && (q->t[e - 1] == ' ' || q->t[e - 1] == '\n'))
+		e--;
+	*from = (Pos){p.p, l->line[n].from}, *to = (Pos){p.p, e};
+}
+
+Pos line_step(int by, double *goal)
+{
+	double x, y, h;
+	int page, end;
+	place_of(caret, at_end, &x, &y, &h, &page);
+	if (*goal < 0)
+		*goal = x;
+	const Laid *l = lay_para(doc, text, caret.p, lay_width(doc, text, caret.p), margin_page);
+	int n = line_of(l, caret.at, at_end), p = caret.p;
+	const Para *q = para_at(p);
+	/* within a cell, a line in it; else the paragraph before or after, a table's row there taken from its nearest cell */
+	if (n + by >= 0 && n + by < l->nline)
+		n += by;
+	else {
+		int to = p + by;
+		if (q->table && text == BODY) {
+			const Para *o = to >= 0 && to < cur()->n ? para_at(to) : NULL;
+			if (!o || o->table != q->table || o->row != q->row || o->col != q->col) {   /* (out of the cell: the one above or below it, or out of the table) */
+				int id = q->table, r = q->row, best = -1;
+				double near = 1e18;
+				for (to = p; to >= 0 && to < cur()->n && para_at(to)->table == id && para_at(to)->row == r; to += by)
+					;
+				if (to < 0 || to >= cur()->n)
+					return by < 0 ? (Pos){caret.p, 0} : (Pos){caret.p, q->n};
+				if (para_at(to)->table == id) {
+					int r2 = para_at(to)->row;
+					for (int k = to; k >= 0 && k < cur()->n && para_at(k)->table == id && para_at(k)->row == r2; k += by) {
+						const Spot *s = &lay.spot[lay.first[k]];
+						double a = s->x, z = a + lay_width(doc, text, k), d = *goal < a ? a - *goal : *goal > z ? *goal - z : 0;
+						if (d < near)
+							near = d, best = k;
+					}
+					/* (the cell's first or last paragraph, the way it came) */
+					to = best;
+					while (to - by >= 0 && to - by < cur()->n && para_at(to - by)->table == id && para_at(to - by)->row == r2 && para_at(to - by)->col == para_at(best)->col)
+						to -= by;
+				}
+			}
+		} else if (to >= 0 && to < cur()->n && para_at(to)->table && text == BODY) {   /* (into a table: the cell under or over it) */
+			int id = para_at(to)->table, r = para_at(to)->row, best = to;
+			double near = 1e18;
+			for (int k = to; k >= 0 && k < cur()->n && para_at(k)->table == id && para_at(k)->row == r; k += by) {
+				const Spot *s = &lay.spot[lay.first[k]];
+				double a = s->x, z = a + lay_width(doc, text, k), d = *goal < a ? a - *goal : *goal > z ? *goal - z : 0;
+				if (d < near - 0.01)
+					near = d, best = k;
+			}
+			to = best;
+		}
+		if (to < 0 || to >= cur()->n)
+			return by < 0 ? (Pos){caret.p, 0} : (Pos){caret.p, q->n};
+		p = to, q = para_at(p);
+		l = lay_para(doc, text, p, lay_width(doc, text, p), margin_page);
+		n = by < 0 ? l->nline - 1 : 0;
+	}
+	double left = text == BODY ? lay.spot[spot_of(p, n)].x : doc->page.left;
+	int a = line_at(doc, q, l, n, (float)(*goal - left));
+	end = n < l->nline - 1 && a == l->line[n].to;
+	at_end = end;
+	return (Pos){p, a};
+}
+
+void in_sight(void)
+{
+	double x, y, h, k = scale();
+	int page;
+	place_of(caret, at_end, &x, &y, &h, &page);
+	bars();
+	int top = GAP + page * (page_h() + GAP) + (int)(y * k), bot = top + (int)(h * k) + 1, at = (int)(x * k) + (page_x() - view->x + sx);
+	if (top - 8 < sy)
+		sy = top - 8;
+	else if (bot + 12 > sy + foot())
+		sy = bot + 12 - foot();
+	if (at - 20 < sx)
+		sx = at - 20 < EDGE + (int)(doc->page.left * k) && sx > 0 && at < side() ? 0 : at - 20;
+	else if (at + 20 > sx + side())
+		sx = at + 20 - side();
+	sx = sx < 0 ? 0 : sx, sy = sy < 0 ? 0 : sy;
+	bars();
+}
+
+void view_page(int by)
+{
+	static double goal;
+	double x, y, h, k = scale();
+	int page, end;
+	place_of(caret, at_end, &x, &y, &h, &page);
+	goal = x;
+	int to = GAP + page * (page_h() + GAP) + (int)(y * k) + by * (foot() - 40), p = (to - GAP) / (page_h() + GAP);
+	if (to < 0)
+		p = 0, to = GAP;
+	p = p >= lay.pages ? lay.pages - 1 : p;
+	sy += by * (foot() - 40), sy = sy < 0 ? 0 : sy;
+	Pos n = pos_at(p, goal, (to - GAP - p * (page_h() + GAP)) / k, &end);
+	at_end = end, caret = n;
+}
+
+int pic_chosen(void)
+{
+	Pos a = first(), b = last();
+	if (a.p != b.p || b.at - a.at != 3)
+		return 0;
+	const Look *l = &doc->look[para_look_at(para_at(a.p), a.at)];
+	return l->pic && !strncmp(para_at(a.p)->t + a.at, OBJECT, 3);
+}
+
+/* ---------- drawn ---------- */
+
+static void wash(Surface *s, int x, int y, int w, int h)   /* (what's chosen: seen through) */
+{
+	XRenderColor c = {0x1200, 0x3000, 0x7000, 0x5400};
+	dfillrender(s->pic, PictOpOver, &c, x, y, w, h);
+}
+
+static struct { int on, size, x, y, w, h; } hold;   /* (a picture being sized: how, and as it is now, pixels) */
+
+static void handles(Surface *s, int x, int y, int w, int h)
+{
+	for (int i = 0; i < 9; i++) {
+		if (i == 4)
+			continue;
+		int hx = x + i % 3 * w / 2 - 3, hy = y + i / 3 * h / 2 - 3;
+		fill(s->pm, hx, hy, 7, 7, (RGB){0, 0, 0}), fill(s->pm, hx + 1, hy + 1, 5, 5, (RGB){255, 255, 255});
+	}
+}
+
+static int pic_rect(int *x, int *y, int *w, int *h)
+{
+	if (!pic_chosen())
+		return 0;
+	Pos a = first();
+	const Look *l = &doc->look[para_look_at(para_at(a.p), a.at)];
+	double px, py, ph, k = scale();
+	int page;
+	int was = at_end;
+	at_end = 0;
+	place_of(a, 0, &px, &py, &ph, &page);
+	at_end = was;
+	const Laid *q = lay_para(doc, text, a.p, lay_width(doc, text, a.p), margin_page);
+	double base = py + q->line[line_of(q, a.at, 0)].asc;
+	*w = (int)(l->pw / 20.0 * k + 0.5), *h = (int)(l->ph / 20.0 * k + 0.5);
+	*x = page_x() + (int)(px * k), *y = page_y(page) + (int)((base - l->ph / 20.0) * k);
+	return 1;
+}
+
+/* the lines of one paragraph on a page, with what's chosen over them, its mistakes and its marks */
+static void over_line(Surface *s, int i, const Laid *l, int n, double x, double y, int px, int py, double k)
+{
+	const Para *p = para_at(i);
+	const Line *q = &l->line[n];
+	Pos a = first(), b = last();
+	int from = q->from, to = q->to;
+	int cells = cells_chosen(), r0, c0, r1, c1;
+	if (cells) {
+		cell_range(&r0, &c0, &r1, &c1);
+		if (p->table != in_table() || p->row < r0 || p->row > r1 || p->col < c0 || p->col > c1)
+			goto rest;
+		wash(s, px + (int)(x * k), py + (int)(y * k), (int)(l->width * k), (int)(q->h * k + 1));
+		goto rest;
+	}
+	if (chosen() && i >= a.p && i <= b.p && !pic_chosen()) {
+		int f = i == a.p && a.at > from ? a.at : from, t = i == b.p && b.at < to ? b.at : to;
+		int y0 = py + (int)(y * k), h = (int)((y + q->h) * k) - (int)(y * k);
+		if (f < t || (i < b.p && n == l->nline - 1 && (i > a.p || a.at <= to))) {
+			for (int c = 0; c < q->npiece; c++) {   /* (piece by piece: they may not be in order) */
+				const Piece *e = &l->piece[q->piece + c];
+				int g = e->from > f ? e->from : f, z = e->to < t ? e->to : t;
+				if (g >= z)
+					continue;
+				Laid one = *l;
+				Line only = *q;
+				one.line = &only, only.piece = q->piece + c, only.npiece = 1, only.from = e->from, only.to = e->to;
+				float xa = line_x(doc, p, &one, 0, g), xb = z == e->to ? e->level & 1 ? e->x : e->x + e->w : line_x(doc, p, &one, 0, z);
+				if (xb < xa) {
+					float w = xa;
+					xa = xb, xb = w;
+				}
+				int x0 = px + (int)((x + xa) * k), x1 = px + (int)((x + xb) * k);
+				wash(s, x0, y0, x1 - x0, h);
+			}
+			if (i < b.p && n == l->nline - 1) {   /* (its end) */
+				float e = line_x(doc, p, l, n, q->to);
+				wash(s, px + (int)((x + e) * k) - (l->rtl ? 5 : 0), y0, 5, h);
+			}
+		}
+	}
+rest:
+	if (proof_kinds() && text == BODY && p->n) {
+		static ProofSpan w[PROOF_MAX];
+		int nw = proof_spans(p->t, p->n, proof_kinds(), w, PROOF_MAX);
+		for (int c = 0; c < nw; c++) {
+			int f = w[c].at > from ? w[c].at : from, t = w[c].at + w[c].len < to ? w[c].at + w[c].len : to;
+			if (f >= t || (i == caret.p && caret.at == w[c].at + w[c].len && !chosen()))   /* (not while it's being typed) */
+				continue;
+			float xa = line_x(doc, p, l, n, f), xb = line_x(doc, p, l, n, t);
+			int x0 = px + (int)((x + (xa < xb ? xa : xb)) * k), x1 = px + (int)((x + (xa < xb ? xb : xa)) * k);
+			proof_wave(s->pm, x0, x1, py + (int)((y + q->asc) * k) + 2, proof_colour(w[c].kind, 0));
+		}
+	}
+	if (marks) {
+		RGB g = {110, 140, 190};
+		int base = py + (int)((y + q->asc) * k);
+		for (int c = from; c < to; c++)
+			if (p->t[c] == ' ' || p->t[c] == '\t') {
+				float xa = line_x(doc, p, l, n, c), xb = c + 1 < to || n == l->nline - 1 ? line_x(doc, p, l, n, c + 1) : xa + 3;
+				int m = px + (int)((x + (xa + xb) / 2) * k), a0 = px + (int)((x + (xa < xb ? xa : xb)) * k);
+				if (p->t[c] == ' ')
+					fill(s->pm, m, base - (int)(3 * k), 2, 2, g);
+				else {
+					int e = a0 + (int)(fabsf(xb - xa) * k) - 3;
+					fill(s->pm, a0 + 2, base - (int)(3 * k), e - a0 - 2, 1, g);
+					for (int j = 0; j < 3; j++)
+						fill(s->pm, e - 1 - j, base - (int)(3 * k) - j, 1, 2 * j + 1, g);
+				}
+			}
+		if (n == l->nline - 1) {
+			BFont *f = works_font("Liberation Sans", (int)(10 * k), 0, 0);
+			font_draw(f, s, px + (int)((x + line_x(doc, p, l, n, q->to)) * k) + 1, base, g, "\xc2\xb6", -1);
+		}
+	}
+}
+
+void view_draw(Widget *w, Surface *s)
+{
+	lay_out(doc);
+	bars();
+	double k = scale();
+	int pw = page_w(), ph = page_h(), px = page_x();
+	draw_clip(s, w->x, w->y, side(), foot());
+	fill(s->pm, w->x, w->y, side(), foot(), desk);
+	for (int p = 0; p < lay.pages; p++) {
+		int py = page_y(p);
+		if (py + ph + 4 < w->y || py > w->y + foot())
+			continue;
+		fill(s->pm, px + 3, py + ph, pw, 3, shade), fill(s->pm, px + pw, py + 3, 3, ph, shade);
+		fill(s->pm, px - 1, py - 1, pw + 2, ph + 2, (RGB){0, 0, 0}), fill(s->pm, px, py, pw, ph, (RGB){255, 255, 255});
+		Paper *pp = paper_screen(s, px, py, k);
+		lay_draw(pp, doc, p, text);
+		paper_free(pp);
+		if (text == BODY) {
+			for (int i = 0; i < lay.nspot; i++) {
+				const Spot *t = &lay.spot[i];
+				if (t->page == p && !t->copy && py + (int)(t->y * k) < w->y + foot() && py + (int)((t->y + 60) * k) > w->y - 400)
+					over_line(s, t->p, para_at(t->p)->laid, t->line, t->x, t->y, px, py, k);
+			}
+		} else {
+			float mw, mh, my = lay_margin(doc, text, &mw, &mh);
+			int y0 = py + (int)((text == HEADER ? my + mh + 3 : my - 3) * k);
+			for (int x = px + (int)(doc->page.left * k) - 8; x < px + pw - (int)(doc->page.right * k) + 8; x += 6)
+				fill(s->pm, x, y0, 3, 1, C_SELECT);
+			const char *t = text == HEADER ? _("Header") : _("Footer");
+			int tw = font_width(ui_font(0), t, -1) + 10, tx = px + (int)(doc->page.left * k) - 8, ty = text == HEADER ? y0 + 1 : y0 - 16;
+			fill(s->pm, tx, ty, tw, 16, C_SELECT), font_draw(ui_font(0), s, tx + 5, ty + 12, (RGB){255, 255, 255}, t, -1);
+			for (int i = 0; p == margin_page && i < cur()->n; i++) {
+				const Laid *l = lay_para(doc, text, i, mw, p);
+				double y = margin_top(text, i);
+				for (int n = 0; n < l->nline; y += l->line[n++].h)
+					over_line(s, i, l, n, doc->page.left, y, px, py, k);
+			}
+		}
+	}
+	int x, y, pcw, pch;
+	if (pic_rect(&x, &y, &pcw, &pch)) {
+		if (hold.on)
+			x = hold.x, y = hold.y, pcw = hold.w, pch = hold.h;
+		fill(s->pm, x - 1, y - 1, pcw + 2, 1, shade), fill(s->pm, x - 1, y + pch, pcw + 2, 1, shade), fill(s->pm, x - 1, y, 1, pch, shade), fill(s->pm, x + pcw, y, 1, pch, shade);
+		handles(s, x, y, pcw, pch);
+	} else if (!chosen() && ui_caret_shown(view)) {
+		double cx, cy, ch;
+		int page;
+		place_of(caret, at_end, &cx, &cy, &ch, &page);
+		const Laid *l = lay_para(doc, text, caret.p, lay_width(doc, text, caret.p), page);
+		const Line *n = &l->line[line_of(l, caret.at, at_end)];
+		Face *f;
+		double size, rise;
+		look_face(&doc->look[pen()], &f, &size, &rise);
+		double a = face_ascent(f, size), t = cy + n->asc - rise - a, h = face_height(f, size);
+		int tall = (int)(h * k + 0.5);
+		fill(s->pm, px + (int)(cx * k), page_y(page) + (int)(t * k + 0.5), k > 2 ? 2 : 1, tall < 6 ? 6 : tall, (RGB){0, 0, 0});
+	}
+	draw_unclip(s);
+	ui_scrollbar(s->pm, w->x + side(), w->y, foot(), vbar.first, vbar.vis, vbar.total);
+	if (wide()) {
+		ui_hscrollbar(s->pm, w->x, w->y + foot(), side(), hbar.first, hbar.vis, hbar.total);
+		fill(s->pm, w->x + side(), w->y + foot(), UI_SCROLL_W, UI_SCROLL_W, C_FACE);
+	}
+}
+
+/* ---------- pointed at ---------- */
+
+enum { AT_NONE, AT_TEXT, AT_VBAR, AT_HBAR, AT_HANDLE, AT_COL, AT_LEFT };
+static struct { int what, x, y, mode, table, col, start, size, moved; Pos from, to; } held;   /* (mode: 1 letters, 2 words, 3 paragraphs) */
+
+static void cursor(int which)
+{
+	static Cursor c[8];
+	static int now = -1;
+	static const unsigned shape[] = {XC_left_ptr, XC_xterm, XC_sb_h_double_arrow, XC_sb_v_double_arrow, XC_bottom_right_corner, XC_bottom_left_corner, XC_hand2, XC_right_ptr};
+	if (which == now)
+		return;
+	now = which;
+	if (!c[which])
+		c[which] = XCreateFontCursor(ui_display(), shape[which]);
+	XDefineCursor(ui_display(), win->xwin, c[which]);
+}
+
+static int page_under(int y, double *py)
+{
+	int p = (y - view->y + sy - GAP / 2) / (page_h() + GAP);
+	p = p < 0 ? 0 : p >= lay.pages ? lay.pages - 1 : p;
+	*py = (y - page_y(p)) / scale();
+	return p;
+}
+
+static int column_at(int x, int y, int *table, int *col)   /* (a table's line between two columns) */
+{
+	double py, k = scale();
+	int p = page_under(y, &py);
+	double px = (x - page_x()) / k;
+	for (int i = 0; text == BODY && i < lay.nbox; i++) {
+		const Box *b = &lay.box[i];
+		if (b->page == p && py >= b->y && py < b->y + b->h && fabs(px - (b->x + b->w)) * k < 3.5) {
+			*table = b->table, *col = b->c + cell_of(doc->table[b->table - 1], b->r, b->c)->across - 1;
+			return 1;
+		}
+	}
+	return 0;
+}
+
+static int handle_at(int x, int y)   /* (1 to 9, 5 none; 0: not on one) */
+{
+	int px, py, w, h;
+	if (!pic_rect(&px, &py, &w, &h))
+		return 0;
+	for (int i = 0; i < 9; i++)
+		if (i != 4 && abs(x - (px + i % 3 * w / 2)) < 6 && abs(y - (py + i / 3 * h / 2)) < 6)
+			return i + 1;
+	return 0;
+}
+
+static Pos under(int x, int y, int *end)
+{
+	double py;
+	int p = page_under(y, &py);
+	if (text != BODY)
+		margin_page = p;
+	return pos_at(p, (x - page_x()) / scale(), py, end);
+}
+
+static void drag_to(int x, int y)
+{
+	int end;
+	Pos p = under(x, y, &end);
+	if (held.mode == 1) {
+		caret = p, at_end = end;
+	} else {
+		Pos a = p, b = p;
+		if (held.mode == 2) {
+			Pos ca = caret, an = anchor;
+			choose_word(p);
+			a = anchor, b = caret, caret = ca, anchor = an;
+		} else
+			a.at = 0, b.at = para_at(p.p)->n;
+		if (pos_cmp(p, held.from) < 0)
+			anchor = held.to, caret = a;
+		else
+			anchor = held.from, caret = pos_cmp(b, held.to) > 0 ? b : held.to;
+		at_end = 0;
+	}
+	state_changed();
+	ui_damage(view), ui_damage(ruler);
+}
+
+static void drag_on(void *arg)
+{
+	int d = held.y < view->y ? held.y - view->y : held.y > view->y + foot() ? held.y - view->y - foot() : 0;
+	(void)arg;
+	if (held.what != AT_TEXT || !d)
+		return;
+	sy += d < -60 ? -60 : d > 60 ? 60 : d, bars();
+	drag_to(held.x, held.y);
+	ui_timer(50, drag_on, NULL);
+}
+
+static void follow_link(const char *to)
+{
+	if (*to == '#')
+		return;
+	if (fork() == 0) {
+		if (fork() == 0) {
+			setsid();
+			execlp("xdg-open", "xdg-open", to, (char *)NULL);
+		}
+		_exit(0);
+	}
+}
+
+int view_event(Widget *w, XEvent *e)
+{
+	int x = e->type == MotionNotify ? e->xmotion.x : e->xbutton.x, y = e->type == MotionNotify ? e->xmotion.y : e->xbutton.y, end, table, col;
+	if (e->type == ButtonPress && (e->xbutton.button == Button4 || e->xbutton.button == Button5)) {
+		int up = e->xbutton.button == Button4;
+		if (e->xbutton.state & ControlMask)
+			set_zoom((zoom ? zoom : (int)(scale() * 75)) + (up ? 10 : -10));
+		else if (e->xbutton.state & ShiftMask)
+			sx += up ? -60 : 60, sx = sx < 0 ? 0 : sx, bars(), ui_damage(view), ui_damage(ruler);
+		else
+			sy += up ? -72 : 72, sy = sy < 0 ? 0 : sy, bars(), ui_damage(view);
+		return 1;
+	}
+	if (e->type == ButtonPress && e->xbutton.button == Button1) {
+		win->focus = view;
+		if (x >= w->x + side()) {
+			held.what = AT_VBAR, ui_bar_press(&vbar, y - w->y, foot()), sy = vbar.first;
+			return 1;
+		}
+		if (y >= w->y + foot()) {
+			held.what = AT_HBAR, ui_bar_press(&hbar, x - w->x, side()), sx = hbar.first;
+			return 1;
+		}
+		lay_out(doc);
+		held.x = x, held.y = y, held.moved = 0;
+		if ((held.size = handle_at(x, y))) {
+			held.what = AT_HANDLE;
+			pic_rect(&hold.x, &hold.y, &hold.w, &hold.h), hold.on = 1;
+			return 1;
+		}
+		if (column_at(x, y, &table, &col) && !(e->xbutton.state & ShiftMask)) {
+			held.what = AT_COL, held.table = table, held.col = col, held.start = x;
+			return 1;
+		}
+		/* twice in a row, three times: a word, a paragraph */
+		static Time was;
+		static int times, lx, ly;
+		times = e->xbutton.time - was < 400 && abs(x - lx) < 5 && abs(y - ly) < 5 ? times % 3 + 1 : 1;
+		was = e->xbutton.time, lx = x, ly = y;
+		double py;
+		int p = page_under(y, &py);
+		if (times == 2) {   /* (into the header or the footer, and back out of them) */
+			int to = py < doc->page.top - 4 && lay.nspot ? HEADER : py > doc->page.h - doc->page.bottom + 4 ? FOOTER : BODY;
+			if (to != text) {
+				margin_page = p;
+				text_go(to);
+				caret = anchor = under(x, y, &end), at_end = end;
+				moved();
+				return 1;
+			}
+		}
+		Pos q = under(x, y, &end);
+		const Para *pa = para_at(q.p);
+		if (times == 1 && e->xbutton.state & ControlMask && pa->n) {
+			const Look *l = &doc->look[para_look_at(pa, q.at < pa->n ? q.at : pa->n - 1)];
+			if (l->link) {
+				follow_link(doc->word[l->link]);
+				return 1;
+			}
+		}
+		held.what = AT_TEXT, held.mode = times;
+		if (e->xbutton.state & ShiftMask && times == 1) {
+			held.mode = 1, caret = q, at_end = end;
+		} else if (times == 1) {
+			caret = anchor = q, at_end = end;
+			for (int back = 0; back < 2; back++) {   /* (a picture under the pointer: it's chosen) */
+				int at = back ? q.at - 3 : q.at, rx, ry, rw, rh;
+				if (at < 0 || at + 3 > pa->n || strncmp(pa->t + at, OBJECT, 3) || !doc->look[para_look_at(pa, at)].pic)
+					continue;
+				anchor = (Pos){q.p, at}, caret = (Pos){q.p, at + 3}, at_end = 0;
+				if (pic_rect(&rx, &ry, &rw, &rh) && x >= rx && x < rx + rw && y >= ry && y < ry + rh) {
+					held.what = AT_NONE;
+					break;
+				}
+				caret = anchor = q, at_end = end;
+			}
+		} else {
+			if (times == 2)
+				choose_word(q);
+			else
+				anchor = (Pos){q.p, 0}, caret = (Pos){q.p, pa->n};
+			held.from = anchor, held.to = caret, at_end = 0;
+		}
+		pen_set(0xffff);
+		moved();
+		return 1;
+	}
+	if (e->type == ButtonPress && e->xbutton.button == Button3 && x < w->x + side() && y < w->y + foot()) {
+		win->focus = view;
+		Pos q = under(x, y, &end);
+		if (!chosen() || pos_cmp(q, first()) < 0 || pos_cmp(q, last()) > 0)
+			caret = anchor = q, at_end = end, pen_set(0xffff), moved();
+		context_menu(e->xbutton.x_root, e->xbutton.y_root);
+		return 1;
+	}
+	if (e->type == MotionNotify) {
+		if (!held.what) {
+			int h = 0;
+			if (x >= w->x + side() || y >= w->y + foot())
+				cursor(0);
+			else if ((h = handle_at(x, y)))
+				cursor(h == 1 || h == 9 ? 4 : h == 3 || h == 7 ? 5 : h == 4 || h == 6 ? 2 : 3);
+			else if (column_at(x, y, &table, &col))
+				cursor(2);
+			else
+				cursor(x < page_x() || x > page_x() + page_w() ? 0 : 1);
+			return 1;
+		}
+		held.x = x, held.y = y;
+		if (held.what == AT_VBAR)
+			ui_bar_motion(&vbar, y - w->y), sy = vbar.first, ui_damage(view);
+		else if (held.what == AT_HBAR)
+			ui_bar_motion(&hbar, x - w->x), sx = hbar.first, ui_damage(view), ui_damage(ruler);
+		else if (held.what == AT_HANDLE) {
+			int px, py, pw, ph, i = held.size - 1, c = i % 3, r = i / 3;
+			pic_rect(&px, &py, &pw, &ph);
+			int nw = c == 0 ? px + pw - x : c == 2 ? x - px : pw, nh = r == 0 ? py + ph - y : r == 2 ? y - py : ph;
+			nw = nw < 8 ? 8 : nw, nh = nh < 8 ? 8 : nh;
+			if (c != 1 && r != 1 && !(e->xmotion.state & ShiftMask)) {   /* (a corner: as it was, larger or smaller) */
+				double f = (double)nw / pw > (double)nh / ph ? (double)nw / pw : (double)nh / ph;
+				nw = (int)(pw * f), nh = (int)(ph * f);
+			}
+			hold.w = nw, hold.h = nh, hold.x = c == 0 ? px + pw - nw : px, hold.y = r == 0 ? py + ph - nh : py, held.moved = 1;
+			ui_damage(view);
+		} else if (held.what == AT_COL) {
+			int by = (int)((x - held.start) / scale() * 20);
+			if (by && abs(x - held.start) > 0) {
+				table_width(held.table, held.col, by, held.moved);
+				held.start = x, held.moved = 1;
+			}
+		} else if (held.what == AT_TEXT) {
+			drag_to(x, y);
+			ui_timer_cancel(drag_on, NULL);
+			if (y < view->y || y > view->y + foot())
+				ui_timer(50, drag_on, NULL);
+		}
+		return 1;
+	}
+	if (e->type == ButtonRelease && held.what) {
+		int what = held.what;
+		held.what = AT_NONE;
+		ui_timer_cancel(drag_on, NULL);
+		if (what == AT_VBAR)
+			sy = vbar.first, ui_bar_release(&vbar), sy = vbar.first;
+		else if (what == AT_HBAR)
+			sx = hbar.first, ui_bar_release(&hbar), sx = hbar.first;
+		else if (what == AT_HANDLE) {
+			hold.on = 0;
+			if (held.moved) {
+				Pos a = first();
+				Look l = doc->look[para_look_at(para_at(a.p), a.at)];
+				l.pw = (int32_t)(hold.w / scale() * 20), l.ph = (int32_t)(hold.h / scale() * 20);
+				edit_begin(doc, _("Size Picture"));
+				edit_keep(doc, text, a.p, 1);
+				para_look(para_at(a.p), a.at, a.at + 3, doc_look(doc, &l));
+				edit_end(doc);
+			}
+			refresh();
+		} else if (what == AT_TEXT && painter_on())
+			painter_used();
+		return 1;
+	}
+	if (e->type == LeaveNotify)
+		cursor(0);
+	return 1;
+}
+
+/* ---------- the ruler ---------- */
+
+static struct { int what, tab, moved; } rheld;   /* (1 first line, 2 left, 3 right, 4 a tab stop; the left's box takes the first line with it: 5) */
+static int new_tab;                      /* (the kind a click puts down) */
+
+static double unit(void)   /* (points a mark: centimetres where they're used) */
+{
+	return works_inches() ? 72 : 72 / 2.54;
+}
+
+static int rx(double pt) { return page_x() + (int)(pt * scale() + 0.5); }
+
+static double column_x(void)   /* (where the caret's column begins, points) */
+{
+	if (text != BODY || !para_at(caret.p)->table)
+		return doc->page.left;
+	return lay.spot[lay.first[caret.p]].x;
+}
+
+static void arrow(Drawable d, int x, int y, int up)   /* (an indent's mark: 9 wide) */
+{
+	for (int j = 0; j < 8; j++) {
+		int r = up ? j : 7 - j, n = r > 4 ? 4 : r;
+		fill(d, x - n - 1, y + j, 2 * n + 3, 1, (RGB){60, 60, 60});
+		if (r > 0 && r < 7)
+			fill(d, x - n, y + j, 2 * n + 1, 1, C_FACE);
+	}
+}
+
+static void tab_mark(Drawable d, int x, int y, int kind, RGB c)
+{
+	fill(d, x, y, 2, 6, c), fill(d, kind == TAB_RIGHT ? x - 4 : kind == TAB_LEFT ? x : x - 3, y + 4, kind == TAB_LEFT || kind == TAB_RIGHT ? 6 : 8, 2, c);
+	if (kind == TAB_DECIMAL)
+		fill(d, x + 4, y, 2, 2, c);
+}
+
+void ruler_draw(Widget *w, Surface *s)
+{
+	Pixmap d = s->pm;
+	double k = scale(), left = column_x(), wide_ = lay_width(doc, text, caret.p), right = left + wide_;
+	int y = w->y + 5, h = 12, x0 = rx(0), x1 = rx(doc->page.w), a = rx(left), b = rx(right);
+	fill(d, w->x, w->y, w->w, w->h, C_FACE);
+	bevel(d, 3, w->y + 3, 16, 16, BEVEL_THIN_OUT), tab_mark(d, new_tab == TAB_LEFT ? 8 : new_tab == TAB_RIGHT ? 12 : 10, w->y + 8, new_tab, C_TEXT);
+	draw_clip(s, 22, w->y, w->w - 22, w->h);
+	fill(d, x0, y, x1 - x0, h, C_SHADOW), fill(d, a, y, b - a, h, C_WINDOW);
+	double u = unit();
+	BFont *f = works_font("Liberation Sans", 9, 0, 0);
+	for (int i = -(int)(left / u) - 1; i * u < doc->page.w - left; i++)
+		for (int q = 0; q < 4; q++) {
+			int x = rx(left + i * u + q * u / 4);
+			RGB c = x < a || x >= b ? C_FACE : C_TEXT;
+			if (x <= x0 || x >= x1 - 2)
+				continue;
+			if (q)
+				fill(d, x, y + (q == 2 ? 4 : 5), 1, q == 2 ? 4 : 2, c);
+			else if (i) {
+				char t[8];
+				snprintf(t, sizeof t, "%d", abs(i) % 1000);
+				if (u * k > 14 || i % 2 == 0)
+					font_draw(f, s, x - font_width(f, t, -1) / 2, y + 9, c, t, -1);
+			}
+		}
+	const Set *p = set_of(caret.p);
+	for (int i = 0; i < p->ntab; i++)
+		tab_mark(d, rx(left + p->tab[i].at / 20.0), y + 6, p->tab[i].kind, (RGB){0, 0, 0});
+	double l = p->left / 20.0, r = p->right / 20.0, fi = p->first / 20.0;
+	if (p->rtl)
+		arrow(d, rx(right - l - fi), w->y + 1, 0), arrow(d, rx(right - l), w->y + 13, 1), arrow(d, rx(left + r), w->y + 13, 1);
+	else
+		arrow(d, rx(left + l + fi), w->y + 1, 0), arrow(d, rx(left + l), w->y + 13, 1), arrow(d, rx(right - r), w->y + 13, 1);
+	draw_unclip(s);
+}
+
+typedef struct { int what, tab; int32_t v; } Drag;
+static void ruled(Set *s, const void *arg)
+{
+	const Drag *g = arg;
+	switch (g->what) {
+	case 1: s->first = g->v - s->left; break;
+	case 2: s->first += s->left - g->v, s->left = g->v; break;
+	case 5: s->left = g->v; break;
+	case 3: s->right = g->v; break;
+	case 6: case 4: {   /* (a stop: at a place of its own among them; 4: out of where it was) */
+		TabStop t = {g->v, (uint8_t)new_tab, 0};
+		int n = 0;
+		if (g->what == 4 && g->tab < s->ntab) {
+			t = s->tab[g->tab], t.at = g->v;
+			memmove(&s->tab[g->tab], &s->tab[g->tab + 1], (size_t)(--s->ntab - g->tab) * sizeof *s->tab);
+		}
+		if (g->v < 0 || s->ntab == MAX_TABS)   /* (dragged off: gone) */
+			break;
+		while (n < s->ntab && s->tab[n].at < t.at)
+			n++;
+		if (n < s->ntab && s->tab[n].at == t.at) {
+			s->tab[n] = t;
+			break;
+		}
+		memmove(&s->tab[n + 1], &s->tab[n], (size_t)(s->ntab++ - n) * sizeof *s->tab);
+		s->tab[n] = t;
+		break;
+	}
+	default: break;
+	}
+}
+
+int ruler_event(Widget *w, XEvent *e)
+{
+	const Set *p = set_of(caret.p);
+	double k = scale(), left = column_x(), width = lay_width(doc, text, caret.p), right = left + width;
+	int x = e->type == MotionNotify ? e->xmotion.x : e->xbutton.x, y = (e->type == MotionNotify ? e->xmotion.y : e->xbutton.y) - w->y;
+	double at = (x - page_x()) / k;
+	double step = works_inches() ? 90 : 142;   /* (a sixteenth of an inch; a quarter of a centimetre: twips) */
+	int32_t v = (int32_t)(floor((p->rtl ? right - at : at - left) * 20 / step + 0.5) * step), vr = (int32_t)(floor((p->rtl ? at - left : right - at) * 20 / step + 0.5) * step), vt = (int32_t)(floor((at - left) * 20 / step + 0.5) * step);
+	if (e->type == ButtonPress && e->xbutton.button == Button1) {
+		win->focus = view;
+		if (x < 22) {
+			new_tab = (new_tab + 1) % 4;
+			ui_damage(w);
+			return 1;
+		}
+		int fx = p->rtl ? rx(right - (p->left + p->first) / 20.0) : rx(left + (p->left + p->first) / 20.0), lx = p->rtl ? rx(right - p->left / 20.0) : rx(left + p->left / 20.0), qx = p->rtl ? rx(left + p->right / 20.0) : rx(right - p->right / 20.0);
+		rheld.moved = 0, rheld.what = y < 9 && abs(x - fx) < 6 ? 1 : y >= 12 && abs(x - lx) < 6 ? (e->xbutton.state & ShiftMask ? 5 : 2) : y >= 12 && abs(x - qx) < 6 ? 3 : 0;
+		if (rheld.what)
+			return 1;
+		for (int i = 0; i < p->ntab; i++)
+			if (abs(x - rx(left + p->tab[i].at / 20.0)) < 5) {
+				rheld.what = 4, rheld.tab = i;
+				return 1;
+			}
+		if (at > left && at < right && y >= 5) {
+			change_set(ruled, &(Drag){6, 0, vt}, _("Tab Stop"));
+			for (int i = 0; i < set_of(caret.p)->ntab; i++)
+				if (set_of(caret.p)->tab[i].at == vt)
+					rheld.what = 4, rheld.tab = i, rheld.moved = 1;
+		}
+	} else if (e->type == MotionNotify && rheld.what) {
+		int off = rheld.what == 4 && (y < -12 || y > w->h + 16);
+		Drag g = {rheld.what, rheld.tab, rheld.what == 3 ? vr : rheld.what == 4 ? off ? -1 : vt : v};
+		const Set *q = set_of(caret.p);
+		int32_t now = rheld.what == 1 ? q->left + q->first : rheld.what == 3 ? q->right : rheld.what == 4 ? rheld.tab < q->ntab ? q->tab[rheld.tab].at : -1 : q->left;
+		if (g.v == now || (rheld.what != 4 && (g.v < -1440 || g.v > (int32_t)(width * 20) - 360)) || (rheld.what == 4 && !off && g.v <= 0))
+			return 1;
+		if (rheld.moved)   /* (all of the drag undone at once) */
+			edit_join(doc);
+		change_set(ruled, &g, rheld.what == 4 ? _("Tab Stop") : _("Indent"));
+		rheld.moved = 1;
+		if (rheld.what == 4) {
+			if (off)
+				rheld.what = 0;
+			for (int i = 0; i < set_of(caret.p)->ntab; i++)
+				if (set_of(caret.p)->tab[i].at == g.v)
+					rheld.tab = i;
+		}
+	} else if (e->type == ButtonRelease)
+		rheld.what = 0;
+	return 1;
+}

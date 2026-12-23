@@ -996,7 +996,7 @@ int odt_save(Doc *d, const char *path)
 	zip_begin(z, "settings.xml", 1);   /* (between paragraphs, what each asks for added, or the larger: its name says less) */
 	zip_printf(z, "%s<office:document-settings " NS " xmlns:config=\"urn:oasis:names:tc:opendocument:xmlns:config:1.0\"><office:settings><config:config-item-set config:name=\"ooo:configuration-settings\">"
 	              "<config:config-item config:name=\"AddParaTableSpacing\" config:type=\"boolean\">%s</config:config-item><config:config-item config:name=\"AddParaTableSpacingAtStart\" config:type=\"boolean\">true</config:config-item>"
-	              "<config:config-item config:name=\"AddParaSpacingToTableCells\" config:type=\"boolean\">false</config:config-item></config:config-item-set></office:settings></office:document-settings>", decl, d->adds ? "true" : "false");
+	              "<config:config-item config:name=\"AddParaSpacingToTableCells\" config:type=\"boolean\">true</config:config-item></config:config-item-set></office:settings></office:document-settings>", decl, d->adds ? "true" : "false");
 	zip_begin(z, "meta.xml", 1);
 	zip_printf(z, "%s<office:document-meta " NS "><office:meta><dc:title>", decl), zip_text(z, d->title, strlen(d->title)), zip_put(z, "</dc:title></office:meta></office:document-meta>");
 	/* the styles by name, the page, its header and footer */

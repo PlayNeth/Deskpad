@@ -1,6 +1,7 @@
 /* Printing (see print.h): the Print box, Print Preview, PDFs, and Page Setup's page. The printers are CUPS', asked and
  * told with its own commands (lpstat, lp); what's sent to them is the same PDF that can be kept. */
 #include "print.h"
+#include "tools.h"
 #include "../../common/browse.h"
 #include "../../common/config.h"
 #include "../../common/i18n.h"
@@ -570,8 +571,7 @@ void shape_page(UiSheet *s, int tab, const PageShape *p, int heads)
 {
 	int px, py, pw, ph, y;
 	shape = *p, shape_sheet = s;
-	const char *m = nl_langinfo(_NL_MEASUREMENT_MEASUREMENT);   /* (1 metric, 2 inches) */
-	inches = m && *m == 2;
+	inches = works_inches();
 	ui_sheet_page_rect(s, &px, &py, &pw, &ph);
 	UiWindow *w = s->win;
 	const char *names[20];

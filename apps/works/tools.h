@@ -8,7 +8,8 @@
 enum { W_SEP, W_ROOM,   /* a groove; room for a box of the program's own (its width in w) */
        W_NEW, W_OPEN, W_SAVE, W_PRINT, W_PREVIEW, W_FIND, W_CUT, W_COPY, W_PASTE, W_PAINTER, W_UNDO, W_REDO, W_SUM, W_SORT_UP, W_SORT_DOWN,
        W_FILTER, W_FREEZE, W_CHART, W_BOLD, W_ITALIC, W_UNDER, W_LEFT, W_CENTER, W_RIGHT, W_VALIGN, W_WRAP, W_MERGE, W_MONEY, W_PERCENT, W_THOUSANDS,
-       W_MORE_DEC, W_LESS_DEC, W_BORDERS, W_FILL, W_COLOR, W_COUNT };
+       W_MORE_DEC, W_LESS_DEC, W_BORDERS, W_FILL, W_COLOR,
+       W_JUSTIFY, W_BULLETS, W_NUMBERS, W_OUTDENT, W_INDENT, W_TABLE, W_PICTURE, W_LINK, W_MARKER, W_SPELL, W_MARKS, W_COUNT };
 enum { TOOL_ON = 1, TOOL_OFF = 2 };
 
 typedef struct { int id, w; const char *tip; } Tool;   /* (w: only for W_ROOM; tip: N_("...")) */
@@ -33,6 +34,8 @@ void palette_draw(UiWindow *win, Surface *s);        /* (over everything else) *
 int palette_shown(void);
 void swatches_show(Surface *s, int x, int y, int now);   /* (its colours alone, 160 x 100; now: marked) */
 int swatches_at(int x, int y);                           /* (the colour there, or -1) */
+
+int works_inches(void);                              /* (the country measures in them) */
 
 /* a font by its family and size in the screen's pixels, kept open (family "": the interface's own fallback) */
 void works_pattern(char *out, size_t n, const char *family, int bold, int italic);   /* (fontconfig's words for it) */

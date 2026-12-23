@@ -5,6 +5,7 @@
 #include "toolband.h"
 #include "util.h"
 
+#include <langinfo.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -111,6 +112,48 @@ static void picture(Surface *s, int id, int x, int y, const ToolHost *h)
 			fill(d, id == W_LEFT ? x + 6 : id == W_RIGHT ? x + 19 - n : x + 6 + (13 - n) / 2, y + 6 + r * 3, n, 1, K);
 		}
 		break;
+	case W_JUSTIFY:
+		for (int r = 0; r < 5; r++)
+			fill(d, x + 6, y + 6 + r * 3, 13, 1, K);
+		break;
+	case W_BULLETS: case W_NUMBERS:
+		for (int r = 0; r < 3; r++) {
+			char n[2] = {(char)('1' + r), 0};
+			if (id == W_BULLETS)
+				fill(d, x + 6, y + 7 + r * 6, 3, 2, ink(0, 0, 170)), fill(d, x + 7, y + 6 + r * 6, 1, 4, ink(0, 0, 170));
+			else
+				letters(s, works_font("Liberation Sans", 8, 1, 0), x + 4, y + 10 + r * 6, ink(0, 0, 170), n);
+			fill(d, x + 11, y + 7 + r * 6, 10, 1, K);
+		}
+		break;
+	case W_OUTDENT: case W_INDENT:
+		for (int r = 0; r < 5; r++)
+			fill(d, r % 4 ? x + 12 : x + 5, y + 6 + r * 3, r % 4 ? 8 : 15, 1, K);
+		for (int j = 0; j < 4; j++)
+			fill(d, id == W_INDENT ? x + 6 + j : x + 9 - j, y + 9 + j, 1, 7 - 2 * j, ink(0, 0, 190));
+		break;
+	case W_TABLE:
+		fill(d, x + 5, y + 6, 17, 14, off ? C_FACE : C_WINDOW), fill(d, x + 5, y + 6, 17, 4, ink(10, 36, 106));
+		box(d, x + 5, y + 6, 17, 14, K);
+		for (int j = 1; j < 3; j++)
+			fill(d, x + 5 + j * 16 / 3, y + 10, 1, 10, C_SHADOW), fill(d, x + 6, y + 10 + j * 3 + (j > 1), 15, 1, C_SHADOW);
+		break;
+	case W_PICTURE: theme_icon(s, "image-x-generic", x, y); break;
+	case W_LINK: theme_icon(s, "internet-web-browser", x, y); break;
+	case W_MARKER: y--, letters(s, bold, x + 6, y + 15, K, "ab"), fill(d, x + 5, y + 18, 15, 4, off ? K : h->fill); break;
+	case W_SPELL: {
+		letters(s, small, x + 4, y + 12, K, "ABC");
+		for (int j = 0; j < 3; j++)
+			fill(d, x + 9 + j, y + 16 + j, 2, 3, ink(0, 0, 190));
+		for (int j = 0; j < 6; j++)
+			fill(d, x + 12 + j, y + 18 - j, 2, 3, ink(0, 0, 190));
+		break;
+	}
+	case W_MARKS: {
+		BFont *f = works_font("Liberation Serif", 17, 0, 0);
+		letters(s, f, x + 13 - font_width(f, "\xc2\xb6", -1) / 2, y + 18, K, "\xc2\xb6");
+		break;
+	}
 	case W_VALIGN:
 		x--;
 		fill(d, x + 5, y + 5, 14, 1, K), fill(d, x + 5, y + 21, 14, 1, K);
@@ -162,12 +205,12 @@ typedef struct { const Tool *t; int n, lit, held, arrow; ToolHost *h; Time last;
 
 static int arrowed(int id)
 {
-	return id == W_UNDO || id == W_REDO || id == W_SUM || id == W_VALIGN || id == W_BORDERS || id == W_FILL || id == W_COLOR || id == W_PASTE;
+	return id == W_UNDO || id == W_REDO || id == W_SUM || id == W_VALIGN || id == W_BORDERS || id == W_FILL || id == W_COLOR || id == W_PASTE || id == W_MARKER || id == W_TABLE;
 }
 
 static int wide(const Tool *t)
 {
-	return t->id == W_SEP ? 9 : t->id == W_ROOM ? t->w : (t->id >= W_BOLD && t->id <= W_RIGHT ? 24 : t->id == W_VALIGN ? 24 : 27) + (arrowed(t->id) ? 9 : 0);
+	return t->id == W_SEP ? 9 : t->id == W_ROOM ? t->w : ((t->id >= W_BOLD && t->id <= W_VALIGN) || (t->id >= W_JUSTIFY && t->id <= W_INDENT) ? 24 : 27) + (arrowed(t->id) ? 9 : 0);
 }
 
 int tools_x(const Widget *w, int i)
@@ -198,7 +241,7 @@ static void more_chosen(UiWindow *win, int id)
 {
 	int t = more_of->t[id - 1].id;
 	(void)win;
-	more_of->h->run(t, t == W_VALIGN || t == W_BORDERS || t == W_FILL || t == W_COLOR, 1, more_x, more_y);   /* (those: their own menu or colours) */
+	more_of->h->run(t, t == W_VALIGN || t == W_BORDERS || t == W_FILL || t == W_COLOR || t == W_MARKER || t == W_TABLE, 1, more_x, more_y);   /* (those: their own menu or colours) */
 }
 
 static void more_menu(Widget *w)
@@ -309,6 +352,12 @@ Widget *tools_add(UiWindow *win, int y, const Tool *t, int n, ToolHost *host)
 	*b = (Bar){t, n, -1, -1, 0, host, 0, -1};
 	w->data = b, w->draw = bar_draw, w->event = bar_event;
 	return w;
+}
+
+int works_inches(void)
+{
+	const char *m = nl_langinfo(_NL_MEASUREMENT_MEASUREMENT);   /* (1 metric, 2 inches) */
+	return m && *m == 2;
 }
 
 /* ---------- any colour ---------- */
