@@ -11,10 +11,11 @@
 #define EMU 12700.0
 
 typedef struct { char part[160]; Node *root, *rels; } Part;
+enum { MOST_PARTS = 4000 };
 typedef struct {
 	Deck *d;
 	const Zip *z;
-	Part part[400]; int npart;
+	Part part[MOST_PARTS]; int npart;
 	uint32_t color[C_COLORS];
 	char major[48], minor[48], theme[64];
 	double lines[3];
@@ -22,6 +23,7 @@ typedef struct {
 	char map[12][12];                     /* (what bg1, tx1... are, as the master says) */
 	Part *slide, *layout, *master;        /* (where we are) */
 	Part *here;                           /* (whose relations its ids are) */
+	int drawing;                          /* (in a diagram's: it has none within it) */
 	const Node *other;                    /* (presentation.xml's defaultTextStyle) */
 	struct { char key[160]; int design; } made[200]; int nmade;
 	struct { char part[160]; int pic; } pics[1000]; int npics;
@@ -37,7 +39,7 @@ static Part *part_of(In *in, const char *name)
 	for (int i = 0; i < in->npart; i++)
 		if (!strcmp(in->part[i].part, name))
 			return &in->part[i];
-	if (in->npart == 400)
+	if (in->npart == MOST_PARTS)
 		return NULL;
 	Node *root = tree_read(in->z, name);
 	if (!root)
@@ -355,14 +357,6 @@ static void guides_in(Guides *g, const Node *l)
 	}
 }
 
-static void path_to(Shape *s, double x, double y, int op)
-{
-	if (s->npath % 64 == 0 && !(s->path = realloc(s->path, (size_t)(s->npath + 64) * sizeof *s->path)))
-		abort();
-	if (s->npath < 60000)
-		s->path[s->npath++] = (PathPoint){(float)x, (float)y, op};
-}
-
 static void outline_in(const Node *pr, Shape *s)
 {
 	const Node *pg = kid(pr, "prstGeom"), *cg = kid(pr, "custGeom");
@@ -400,18 +394,15 @@ static void outline_in(const Node *pr, Shape *s)
 				if (is(t, "pt"))
 					q[n++] = guide(&g, at(t, "x")), q[n++] = guide(&g, at(t, "y"));
 			if (is(c, "close"))
-				path_to(s, 0, 0, P_CLOSE);
+				path_point(s, 0, 0, P_CLOSE);
 			else if (is(c, "moveTo") && n == 2)
-				path_to(s, (x = q[0]) / w, (y = q[1]) / h, P_MOVE);
+				path_point(s, (x = q[0]) / w, (y = q[1]) / h, P_MOVE);
 			else if (is(c, "lnTo") && n == 2)
-				path_to(s, (x = q[0]) / w, (y = q[1]) / h, P_LINE);
+				path_point(s, (x = q[0]) / w, (y = q[1]) / h, P_LINE);
 			else if ((is(c, "cubicBezTo") && n == 6) || (is(c, "quadBezTo") && n == 4)) {
 				if (n == 4)   /* (the same curve, with two handles) */
 					q[6] = q[2], q[7] = q[3], q[4] = q[6], q[5] = q[7], q[2] = q[6] + 2.0 / 3 * (q[0] - q[6]), q[3] = q[7] + 2.0 / 3 * (q[1] - q[7]), q[0] = x + 2.0 / 3 * (q[0] - x), q[1] = y + 2.0 / 3 * (q[1] - y);
-				for (int i = 1; i <= 12; i++) {
-					double t = i / 12.0, u = 1 - t, a = u * u * u, b = 3 * u * u * t, e = 3 * u * t * t, f = t * t * t;
-					path_to(s, (a * x + b * q[0] + e * q[2] + f * q[4]) / w, (a * y + b * q[1] + e * q[3] + f * q[5]) / h, P_LINE);
-				}
+				path_curve(s, x / w, y / h, (const double[]){q[0] / w, q[1] / h, q[2] / w, q[3] / h, q[4] / w, q[5] / h});
 				x = q[4], y = q[5];
 			} else if (is(c, "arcTo")) {
 				double rx = guide(&g, at(c, "wR")), ry = guide(&g, at(c, "hR")), st = guide(&g, at(c, "stAng")) / 60000 * M_PI / 180, sw = guide(&g, at(c, "swAng")) / 60000 * M_PI / 180;
@@ -419,7 +410,7 @@ static void outline_in(const Node *pr, Shape *s)
 				int k = 4 + (int)(fabs(sw) * 8);
 				k = k > 200 ? 200 : k;
 				for (int i = 1; i <= k; i++)
-					path_to(s, (x = cx + rx * cos(st + sw * i / k)) / w, (y = cy + ry * sin(st + sw * i / k)) / h, P_LINE);
+					path_point(s, (x = cx + rx * cos(st + sw * i / k)) / w, (y = cy + ry * sin(st + sw * i / k)) / h, P_LINE);
 			}
 		}
 	}
@@ -462,7 +453,10 @@ static void look_in(In *in, const Node *r, Look *l)
 	const Node *h = kid(r, "hlinkClick");
 	char to[1024];
 	int out = 0;
-	if (h && at(h, "r:id") && target(in->here, at(h, "r:id"), NULL, to, sizeof to, &out) && out)
+	int leads = h && at(h, "r:id") && target(in->here, at(h, "r:id"), NULL, to, sizeof to, &out);
+	if (h && !out && (leads || at(h, "action")))   /* (to a slide) */
+		in->d->lost |= LOST_LINKS;
+	else if (leads)
 		l->link = doc_word(in->d->pool, to), l->color = in->color[C_LINK];
 }
 
@@ -540,6 +534,8 @@ static void level_in(In *in, const Node *p, Level *v)
 static void set_done(In *in, Level *v, int level, Set *s)
 {
 	*s = v->s;
+	if (s->rtl && (s->align == A_START || s->align == A_END))   /* (its left's the left; ours is where the text starts) */
+		s->align = s->align == A_START ? A_END : A_START;
 	s->level = (uint8_t)level;
 	double size = v->l.size * 10;   /* (twips) */
 	if (v->before > 0)
@@ -558,15 +554,10 @@ static void set_done(In *in, Level *v, int level, Set *s)
 		else
 			l.lv[i].kind = (uint8_t)v->kind, l.lv[i].from = v->from > 0 ? v->from : 1, snprintf(l.lv[i].text, sizeof l.lv[i].text, "%%%d%.4s", i + 1, v->dot);
 	}
-	Doc *d = in->d->pool;
-	for (int i = 0; i < d->nlist && !s->list; i++)
-		if (!memcmp(&d->list[i], &l, sizeof l))
-			s->list = (uint16_t)(i + 1);
-	if (!s->list)
-		s->list = (uint16_t)doc_list(d, &l);
+	s->list = deck_list(in->d, &l);
 }
 
-/* a text's paragraphs; from: the list styles it goes by, those farthest off first */
+/* a text's paragraphs; from: the list styles it goes by, those farthest off first (none: the notes, as they begin here) */
 static void text_in(In *in, const Node *body, const Node *const *from, int nfrom, uint32_t color, int bold, Text *out, int row, int col)
 {
 	Doc *d = in->d->pool;
@@ -578,8 +569,8 @@ static void text_in(In *in, const Node *body, const Node *const *from, int nfrom
 		char key[16];
 		lv = lv < 0 ? 0 : lv > 8 ? 8 : lv;
 		snprintf(key, sizeof key, "lvl%dpPr", lv + 1);
-		Level v = {.l = {.size = 36, .color = color, .back = AUTO_COLOR}, .s = {.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR}, .kind = -1, .from = 1};
-		look_font(&v.l, in->minor);
+		Level v = {.l = {.size = nfrom ? 36 : 24, .color = color, .back = AUTO_COLOR}, .s = {.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR}, .kind = -1, .from = 1};
+		look_font(&v.l, nfrom ? in->minor : "Liberation Sans");
 		snprintf(v.dot, sizeof v.dot, "\xe2\x80\xa2");
 		for (int i = 0; i < nfrom; i++)
 			level_in(in, kid(from[i], "defPPr"), &v), level_in(in, kid(from[i], key), &v);
@@ -610,7 +601,7 @@ static void text_in(In *in, const Node *body, const Node *const *from, int nfrom
 				l.field = t && !strcmp(t, "slidenum") ? FIELD_PAGE : t && !strncmp(t, "datetime", 8) ? FIELD_DATE : 0;
 				if (l.field)
 					para_add(q, OBJECT, 3, doc_look(d, &l));
-				else if (kid(r, "t") && kid(r, "t")->kid)
+				else if (kid(r, "t") && kid(r, "t")->kid && kid(r, "t")->kid->text)
 					para_add(q, kid(r, "t")->kid->text, (int)strlen(kid(r, "t")->kid->text), doc_look(d, &l));
 			} else if (is(r, "m"))
 				in->d->lost |= LOST_OTHER;
@@ -692,7 +683,7 @@ static void group_on(const Group *g, Shape *s)   /* (where it is, out of the gro
 		}
 		s->x = cx - s->w / 2, s->y = cy - s->h / 2;
 	}
-	s->turn = fmod(s->turn + 720, 360);
+	s->turn = fmod(fmod(s->turn, 360) + 360, 360);
 }
 
 static void table_in(In *in, const Node *t, Shape *s)
@@ -706,8 +697,10 @@ static void table_in(In *in, const Node *t, Shape *s)
 		cols += is(n, "gridCol");
 	for (const Node *n = t->kid; n; n = n->next)
 		rows += is(n, "tr");
-	if (rows < 1 || cols < 1 || cols > 100 || (long)rows * cols > 20000)
+	if (rows < 1 || cols < 1 || cols > 100 || (long)rows * cols > 20000) {
+		in->d->lost |= LOST_CELLS;
 		return;
+	}
 	for (size_t i = 0; i < sizeof styles / sizeof *styles; i++)
 		accent = !strcmp(styles[i].id, id) ? styles[i].accent : accent;
 	uint32_t main = accent == 7 ? in->color[C_DARK1] : accent ? in->color[C_ACCENT1 + accent - 1] : 0;
@@ -718,7 +711,8 @@ static void table_in(In *in, const Node *t, Shape *s)
 	for (const Node *n = g->kid; n; n = n->next)
 		if (is(n, "gridCol"))
 			o->width[c++] = (int32_t)(at_num(n, "w", 914400) / 635);
-	int found = 0;
+	int found = 0, said = 0, was = 0;
+	uint32_t was_c = 0;
 	for (const Node *n = t->kid; n; n = n->next) {
 		if (!is(n, "tr"))
 			continue;
@@ -735,11 +729,19 @@ static void table_in(In *in, const Node *t, Shape *s)
 			l->fill = says ? f.kind ? f.c : AUTO_COLOR : !accent ? AUTO_COLOR : top ? main : light(main, bands && !((r - head) & 1) ? 0.4 : 0.2, 1);
 			l->valign = (v = at(tp, "anchor")) ? !strcmp(v, "ctr") ? 1 : !strcmp(v, "b") ? 2 : 0 : 0;
 			static const char *const side[] = {"lnL", "lnR", "lnT", "lnB"};
-			for (int i = 0; i < 4 && !found; i++) {
+			for (int i = 0; i < 4; i++) {
 				const Node *ln = kid(tp, side[i]);
-				uint32_t q;
-				if (ln && kid(ln, "solidFill") && color_of(in, kid(ln, "solidFill"), 0, &q, NULL))
-					o->color = q, o->line = (int16_t)(at_num(ln, "w", 12700) / EMU * 8), found = 1;
+				uint32_t q = 0;
+				int wide = 0, some = ln && kid(ln, "solidFill") && color_of(in, kid(ln, "solidFill"), 0, &q, NULL);
+				if (some)
+					wide = (int)fmin(fmax(at_num(ln, "w", 12700) / EMU * 8, 0), 800);
+				if (some && !found)
+					o->color = q, o->line = (int16_t)wide, found = 1;
+				if (!ln || (!some && !kid(ln, "noFill")))
+					continue;
+				if (said++ && (wide != was || (wide && q != was_c)))   /* (ours has one kind for all of them) */
+					in->d->lost |= LOST_CELLS;
+				was = wide, was_c = q;
 			}
 			if (!gone) {
 				const Node *from[2] = {in->other, kid_at(k, "txBody/lstStyle")};
@@ -805,13 +807,15 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 	for (const Node *n = tree ? tree->kid : NULL; n; n = n->next) {
 		if (!n->name)
 			continue;
+		if (deep >= 40)
+			continue;
 		if (is(n, "AlternateContent")) {
 			const Node *c = kid(n, "Choice"), *f = kid(n, "Fallback");
 			int ours = c && (kid(c, "sp") || kid(c, "cxnSp") || kid(c, "grpSp") || kid(c, "pic"));
 			shapes_in(in, ours || !f ? c : f, g, how, take, arg, deep + 1);
 			continue;
 		}
-		if (is(n, "grpSp") && deep < 40) {
+		if (is(n, "grpSp")) {
 			const Node *x = kid_at(n, "grpSpPr/xfrm");
 			Shape at0 = shape_new(SH_SHAPE, 0, 0, 0, 0);
 			Group k = {.up = g, .sx = 1, .sy = 1};
@@ -833,11 +837,17 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 		const char *v, *type = ph ? at(ph, "type") ? at(ph, "type") : "obj" : NULL;
 		if (ph && how & ONLY_PLAIN)
 			continue;
-		if ((v = at(kid(nv, "cNvPr"), "hidden")) && *v == '1')
+		if ((v = at(kid(nv, "cNvPr"), "hidden")) && (*v == '1' || *v == 't')) {
+			in->d->lost |= LOST_HIDDEN;
 			continue;
+		}
+		if (kid_at(nv, "cNvPr/hlinkClick") || kid_at(nv, "cNvPr/hlinkHover"))
+			in->d->lost |= LOST_LINKS;
 		Shape s = shape_new(line ? SH_LINE : pic ? SH_PIC : SH_SHAPE, 0, 0, 0, 0);
 		if ((v = at(kid(nv, "cNvPr"), "name")))
 			snprintf(s.name, sizeof s.name, "%.63s", v);
+		if ((v = at(kid(nv, "cNvPr"), "descr")) && *v && !(s.alt = strdup(v)))
+			abort();
 		if (ph) {
 			const char *idx = at(ph, "idx") ? at(ph, "idx") : "0", *mt = !strcmp(type, "ctrTitle") ? "title" : !strcmp(type, "subTitle") || !strcmp(type, "obj") || !strcmp(type, "tbl") || !strcmp(type, "chart") || !strcmp(type, "pic") || !strcmp(type, "dgm") || !strcmp(type, "media") ? "body" : type;
 			lay_ph = holder_in(in->layout, type, idx, 1);
@@ -909,14 +919,14 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 			if (t)
 				table_in(in, t, &s);
 			if (!s.table) {
-				if (kid(gd, "relIds") && target(in->here, NULL, "/diagramDrawing", part, sizeof part, NULL)) {   /* (SmartArt: the shapes it was last drawn as) */
+				if (kid(gd, "relIds") && !in->drawing && target(in->here, NULL, "/diagramDrawing", part, sizeof part, NULL)) {   /* (SmartArt: the shapes it was last drawn as) */
 					Part *dg = part_of(in, part);
 					Group k = {.up = g, .ox = s.x, .oy = s.y, .w = s.w, .h = s.h, .sx = 1, .sy = 1};
 					Part *had = in->here;
-					in->here = dg ? dg : had;
+					in->here = dg ? dg : had, in->drawing = 1;
 					if (dg)
 						shapes_in(in, kid(dg->root, "spTree"), &k, how, take, arg, deep + 1);
-					in->here = had;
+					in->here = had, in->drawing = 0;
 				} else {
 					const char *u = at(gd, "uri");
 					in->d->lost |= u && strstr(u, "chart") ? LOST_CHARTS : u && strstr(u, "diagram") ? LOST_SMART : LOST_OTHER;
@@ -1110,7 +1120,7 @@ static void turns_in(const Node *root, Slide *s, Deck *d)
 	s->secs = v && !strcmp(v, "slow") ? 1.5f : v && !strcmp(v, "med") ? 0.8f : 0.5f;
 	if (at(t, "dur"))
 		s->secs = (float)fmin(fmax(at_num(t, "dur", 700) / 1000, 0.1), 10);
-	s->stay = a ? (float)(strtod(a, NULL) / 1000) : 0;
+	s->stay = a ? (float)fmin(fmax(at_num(t, "advTm", 0) / 1000, 0), 86400) : 0;
 }
 
 static void slide_in(In *in, const char *part)
@@ -1120,8 +1130,10 @@ static void slide_in(In *in, const char *part)
 	Deck *d = in->d;
 	Part *p = part_of(in, part);
 	const char *v;
-	if (!p)
+	if (!p) {
+		deckfile_broken();
 		return;
+	}
 	/* (looked up before the slide's own tree goes, which must be the last one read) */
 	in->layout = target(p, NULL, "/slideLayout", to, sizeof to, NULL) ? part_of(in, to) : NULL;
 	Part *m = in->layout && target(in->layout, NULL, "/slideMaster", to, sizeof to, NULL) ? part_of(in, to) : NULL;
@@ -1153,12 +1165,10 @@ static void slide_in(In *in, const char *part)
 			if (!v || strcmp(v, "body") || !kid(q, "txBody"))
 				continue;
 			Text got = {0};
-			uint16_t lk = s->notes.p[0].look, st = s->notes.p[0].set;
-			text_in(in, kid(q, "txBody"), NULL, 0, 0, 0, &got, -1, 0);
-			for (int i = 0; i < got.n; i++) {
-				if (got.p[i].n)
-					para_look(&got.p[i], 0, got.p[i].n, lk);
-				got.p[i].look = lk, got.p[i].set = st;
+			text_in(in, kid(q, "txBody"), NULL, 0, AUTO_COLOR, 0, &got, -1, 0);
+			for (int i = 0; i < got.n; i++) {   /* (no lists there) */
+				Set q = d->pool->set[got.p[i].set];
+				q.list = 0, got.p[i].set = doc_set(d->pool, &q);
 			}
 			if (got.n)
 				text_clear(&s->notes), s->notes = got;
@@ -1212,7 +1222,8 @@ int pptx_load(Deck *d, const Zip *z)
 				}
 				tree_free(had);
 				slide_in(in, to);
-			}
+			} else if (is(s, "sldId"))
+				deckfile_broken();
 		}
 		if (zip_entry(z, "ppt/vbaProject.bin", &f) == 0)
 			zip_end(&f), d->lost |= LOST_CODE;

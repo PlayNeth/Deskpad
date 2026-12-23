@@ -8,7 +8,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <time.h>
 
 typedef struct { char *key; char name[16]; } Made;
@@ -119,9 +118,9 @@ static void look(Buf *b, const Look *l)
 
 static void setting(Buf *b, const Set *s)
 {
-	static const char *const al[] = {"start", "center", "end", "justify"}, *const tk[] = {"left", "center", "right", "char"};
+	static const char *const al[] = {"left", "center", "right", "justify"}, *const from_right[] = {"right", "center", "left", "justify"}, *const tk[] = {"left", "center", "right", "char"};
 	putf(b, "<style:paragraph-properties fo:margin-left=\"%.4fcm\" fo:margin-right=\"%.4fcm\" fo:text-indent=\"%.4fcm\" fo:margin-top=\"%.4fcm\" fo:margin-bottom=\"%.4fcm\" fo:text-align=\"%s\" style:writing-mode=\"%s\"", s->list ? 0 : CM(s->left / 20.0), CM(s->right / 20.0), s->list ? 0 : CM(s->first / 20.0),
-	     CM(s->before / 20.0), CM(s->after / 20.0), al[s->align & 3], s->rtl ? "rl-tb" : "lr-tb");
+	     CM(s->before / 20.0), CM(s->after / 20.0), s->rtl ? from_right[s->align & 3] : al[s->align & 3], s->rtl ? "rl-tb" : "lr-tb");
 	if (s->spacing == SP_TIMES)
 		putf(b, " fo:line-height=\"%ld%%\"", lround(s->line / 2.4));
 	else
@@ -303,6 +302,12 @@ static void named(Buf *b, const Shape *s)
 		put(b, " draw:name=\""), esc(b, s->name, strlen(s->name)), put(b, "\"");
 }
 
+static void said(Buf *b, const Shape *s)   /* (what it shows, in words) */
+{
+	if (s->alt)
+		put(b, "<svg:desc>"), esc(b, s->alt, strlen(s->alt)), put(b, "</svg:desc>");
+}
+
 static void table(Out *o, const Shape *s)
 {
 	static const char *const va[] = {"top", "middle", "bottom"};
@@ -346,7 +351,15 @@ static void table(Out *o, const Shape *s)
 		put(b, "</table:table-row>");
 	}
 	free(row);
-	put(b, "</table:table></draw:frame>");
+	put(b, "</table:table>"), said(b, s), put(b, "</draw:frame>");
+}
+
+static void adjusted(Buf *b, const Shape *s)   /* (where its yellow handles are) */
+{
+	put(b, " deskpad:adjusted=\"");
+	for (int i = 0; i < s->nadj; i++)
+		putf(b, "%s%d", i ? " " : "", s->adj[i]);
+	put(b, "\"");
 }
 
 static void outline(Out *o, const Shape *s)   /* (its geometry: the path itself, for any program) */
@@ -362,12 +375,8 @@ static void outline(Out *o, const Shape *s)   /* (its geometry: the path itself,
 	put(b, s->npath ? "non-primitive\"" : !strcmp(s->geom, "rect") ? "rectangle\"" : !strcmp(s->geom, "ellipse") ? "ellipse\"" : "non-primitive\"");
 	if (!s->npath)
 		put(b, " deskpad:shape=\""), esc(b, s->geom, strlen(s->geom)), put(b, "\"");
-	if (s->nadj) {
-		put(b, " deskpad:adjusted=\"");
-		for (int i = 0; i < s->nadj; i++)
-			putf(b, "%s%d", i ? " " : "", s->adj[i]);
-		put(b, "\"");
-	}
+	if (s->nadj)
+		adjusted(b, s);
 	if (s->flipx)
 		put(b, " draw:mirror-horizontal=\"true\"");
 	if (s->flipy)
@@ -400,13 +409,15 @@ static void shape(Out *o, const Shape *s, const char *master)
 			return;
 		o->pic[s->pic] = 1;
 		putf(b, "<draw:frame draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), place(o, s);
-		putf(b, "><draw:image xlink:href=\"Pictures/%d.%s\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"><text:p/></draw:image></draw:frame>", s->pic, o->d->pool->pic[s->pic - 1].kind);
+		putf(b, "><draw:image xlink:href=\"Pictures/%d.%s\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"><text:p/></draw:image>", s->pic, o->d->pool->pic[s->pic - 1].kind), said(b, s), put(b, "</draw:frame>");
 		return;
 	}
 	if (s->kind == SH_LINE && !s->turn && !s->npath) {
 		double x0 = s->flipx ? s->x + s->w : s->x, x1 = s->flipx ? s->x : s->x + s->w, y0 = s->flipy ? s->y + s->h : s->y, y1 = s->flipy ? s->y : s->y + s->h;
 		int bent = strstr(s->geom, "bentConnector") != NULL, curved = strstr(s->geom, "curvedConnector") != NULL;
 		putf(b, "<draw:%s draw:style-name=\"%s\" draw:layer=\"layout\"", bent || curved ? "connector" : "line", graphic(o, s, "standard")), named(b, s);
+		if ((bent || curved) && s->nadj)
+			adjusted(b, s);
 		putf(b, "%s svg:x1=\"%.4fcm\" svg:y1=\"%.4fcm\" svg:x2=\"%.4fcm\" svg:y2=\"%.4fcm\"", curved ? " draw:type=\"curve\"" : "", CM(x0), CM(y0), CM(x1), CM(y1));
 		if (bent || curved) {   /* (the line itself, so that it's where it was) */
 			Path g = {0};
@@ -417,26 +428,26 @@ static void shape(Out *o, const Shape *s, const char *master)
 			put(b, "\"");
 			free(g.xy);
 		}
-		putf(b, "><text:p/></draw:%s>", bent || curved ? "connector" : "line");
+		put(b, ">"), said(b, s), putf(b, "<text:p/></draw:%s>", bent || curved ? "connector" : "line");
 		return;
 	}
 	if (s->hold && s->hold <= HOLD_BODY && master) {
 		snprintf(parent, sizeof parent, "%s-%s", master, up[s->hold]);
 		putf(b, "<draw:frame presentation:style-name=\"%s\" draw:layer=\"layout\" presentation:class=\"%s\"", graphic(o, s, parent), cls[s->hold]), named(b, s), place(o, s);
 		if (shape_blank(s)) {
-			put(b, " presentation:placeholder=\"true\"><draw:text-box/></draw:frame>");
+			put(b, " presentation:placeholder=\"true\"><draw:text-box/>"), said(b, s), put(b, "</draw:frame>");
 			return;
 		}
 		put(b, " presentation:user-transformed=\"true\"><draw:text-box>");
-		paragraphs(o, &s->text, 0, s->text.n), put(b, "</draw:text-box></draw:frame>");
+		paragraphs(o, &s->text, 0, s->text.n), put(b, "</draw:text-box>"), said(b, s), put(b, "</draw:frame>");
 		return;
 	}
 	if (s->kind == SH_SHAPE && !strcmp(s->geom, "rect") && !s->fill.kind && s->line == AUTO_COLOR && !s->flipx && !s->flipy) {   /* (only text) */
 		putf(b, "<draw:frame draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), place(o, s), put(b, "><draw:text-box>");
-		paragraphs(o, &s->text, 0, s->text.n), put(b, "</draw:text-box></draw:frame>");
+		paragraphs(o, &s->text, 0, s->text.n), put(b, "</draw:text-box>"), said(b, s), put(b, "</draw:frame>");
 		return;
 	}
-	putf(b, "<draw:custom-shape draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), place(o, s), put(b, ">");
+	putf(b, "<draw:custom-shape draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), place(o, s), put(b, ">"), said(b, s);
 	paragraphs(o, &s->text, 0, s->text.n), outline(o, s), put(b, "</draw:custom-shape>");
 }
 
@@ -462,7 +473,6 @@ static void master_styles(Out *o, Buf *b, int g)
 	const Doc *d = o->d->pool;
 	char m[32];
 	master_name(g, m);
-	static const int part_[] = {100, 86, 72, 64, 64};
 	for (int hold = HOLD_TITLE; hold <= HOLD_BODY; hold++) {
 		Para p = hold_para(o->d, k, hold, 0);
 		Look l = d->look[p.look];
@@ -477,7 +487,7 @@ static void master_styles(Out *o, Buf *b, int g)
 		for (int i = 0; i < 9; i++) {
 			level_set(o->d, &s, i, N_BULLET), left[i] = s.left, first[i] = s.first;
 			Look v = l;
-			v.size = (uint16_t)(l.size * part_[i > 4 ? 4 : i] / 100);
+			v.size = (uint16_t)(l.size * level_part[i] / 100);
 			if (!i) {
 				putf(b, "<style:style style:name=\"%s-outline1\" style:family=\"presentation\"><style:graphic-properties draw:stroke=\"none\" draw:fill=\"none\">", m);
 				for (int q = 1; q < 9; q++)
@@ -496,13 +506,11 @@ int odp_save(Deck *d, const char *path)
 {
 	static const char *const smil[][2] = {{"", ""}, {"fade", "crossfade"}, {"pushWipe", "fromRight"}, {"barWipe", "leftToRight"}, {"slideWipe", "fromRight"}, {"barnDoorWipe", "vertical"}};
 	Out o = {.d = d, .pic = calloc((size_t)d->pool->npic + 2, 1)};
-	char tmp[4200], t[64], m[32];
-	struct stat st;
+	char t[64], m[32];
 	char *used = calloc((size_t)d->ndesign + 1, 1);
 	if (!o.pic || !used)
 		abort();
-	snprintf(tmp, sizeof tmp, "%.4096s.new~", path);
-	ZipOut *z = zip_make(tmp);
+	ZipOut *z = zip_make(path);
 	if (!z) {
 		free(o.pic), free(used);
 		return -1;
@@ -530,15 +538,7 @@ int odp_save(Deck *d, const char *path)
 			putf(&o.body, "<anim:par presentation:node-type=\"timing-root\"><anim:par smil:begin=\"page%d.begin\"><anim:transitionFilter smil:dur=\"%.2fs\" smil:type=\"%s\" smil:subtype=\"%s\"/></anim:par></anim:par>", i + 1, s->secs, smil[s->trans][0], smil[s->trans][1]);
 		put(&o.body, "<presentation:notes><draw:page-thumbnail draw:layer=\"layout\" svg:width=\"14.8cm\" svg:height=\"8.3cm\" svg:x=\"3.1cm\" svg:y=\"2.3cm\" presentation:class=\"page\"");
 		putf(&o.body, " draw:page-number=\"%d\"/><draw:frame presentation:style-name=\"%s-notes\" draw:layer=\"layout\" svg:width=\"16.8cm\" svg:height=\"13.4cm\" svg:x=\"2.1cm\" svg:y=\"14.1cm\" presentation:class=\"notes\"><draw:text-box>", i + 1, m);
-		for (int j = 0; j < s->notes.n; j++) {
-			const Para *p = &s->notes.p[j];
-			Para plain = para_copy(p);   /* (in the notes' own style) */
-			put(&o.body, "<text:p>");
-			for (int q = 0, a = 0; q <= plain.n; q++)
-				if (q == plain.n || plain.t[q] == '\t' || plain.t[q] == '\n')
-					esc(&o.body, plain.t + a, (size_t)(q - a)), put(&o.body, q == plain.n ? "" : plain.t[q] == '\t' ? "<text:tab/>" : "<text:line-break/>"), a = q + 1;
-			put(&o.body, "</text:p>"), para_free(&plain);
-		}
+		paragraphs(&o, &s->notes, 0, s->notes.n);
 		put(&o.body, "</draw:text-box></draw:frame></presentation:notes></draw:page>");
 	}
 	Buf slides = o.body, c = {0};
@@ -600,13 +600,5 @@ int odp_save(Deck *d, const char *path)
 	for (int i = 0; i < o.nmade; i++)
 		free(o.made[i].key);
 	free(o.made), free(o.pic), free(used), free(o.body.p), free(slides.p), free(c.p), free(sty.p), free(common.p), free(pages.p), free(o.auto_.p), free(o.master_auto.p), free(o.drawn.p), free(me.p), free(mf.p);
-	if (zip_make_end(z) != 0)
-		return -1;
-	if (stat(path, &st) == 0)
-		(void)chmod(tmp, st.st_mode & 0777);
-	if (rename(tmp, path) != 0) {
-		remove(tmp);
-		return -1;
-	}
-	return 0;
+	return zip_make_end(z);
 }

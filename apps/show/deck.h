@@ -37,6 +37,8 @@ typedef struct {
 	Text text;
 	float in[4];                     /* (between the text and the edges) */
 	Table *table;                    /* (its text's paragraphs say which cell they're in) */
+	char *alt;                       /* (what a picture shows, said for who can't see it; NULL) */
+	struct { float w, room, k; int n; } fits;   /* (how much smaller its text was found to go in, till it changes) */
 } Shape;
 
 enum { TRANS_NONE, TRANS_FADE, TRANS_PUSH, TRANS_WIPE, TRANS_COVER, TRANS_SPLIT, TRANS_KINDS };
@@ -64,7 +66,7 @@ typedef struct {
 } Design;
 
 typedef struct { Slide **slide; int n, at; double w, h; char what[64]; } State;
-enum { LOST_MOTION = 1, LOST_CHARTS = 2, LOST_MEDIA = 4, LOST_SMART = 8, LOST_NOTE = 16, LOST_CODE = 32, LOST_OTHER = 64 };
+enum { LOST_MOTION = 1, LOST_CHARTS = 2, LOST_MEDIA = 4, LOST_SMART = 8, LOST_NOTE = 16, LOST_CODE = 32, LOST_OTHER = 64, LOST_HIDDEN = 128, LOST_LINKS = 256, LOST_CELLS = 512, LOST_DAMAGED = 1024 };
 typedef struct {
 	Doc *pool;                       /* (looks, settings, lists, pictures, addresses) */
 	double w, h;
@@ -84,7 +86,6 @@ Slide *slide_copy(Deck *d, const Slide *s);
 void slide_drop(Slide *s);
 void deck_put(Deck *d, int i, Slide *s);      /* (in before i; its one reference is the deck's) */
 void deck_take(Deck *d, int i);
-void deck_move(Deck *d, int from, int to);
 Slide *deck_own(Deck *d, int i);              /* (to be changed: a copy of its own if another state has it) */
 int deck_design(Deck *d, const Design *g);    /* (its shapes are the deck's from then) */
 
@@ -114,6 +115,8 @@ const char *design_name(int which);           /* (N_) */
 Para hold_para(Deck *d, const Design *g, int hold, int first);   /* (an empty paragraph, as text there begins; first: on a title slide) */
 void slide_lay(Deck *d, Slide *s, int layout);   /* (its title and texts put where that layout has them; what's missing added) */
 void slide_design(Deck *d, Slide *s, int design);
+uint16_t deck_list(Deck *d, const List *l);     /* (its number + 1: one like it that's there, or a new one) */
+extern const int level_part[9];              /* (how big each level's letters are: per cent of the first's) */
 void level_set(Deck *d, Set *s, int level, int kind);   /* (a list's paragraph that deep: N_BULLET..., or -1) */
 uint16_t plain_look(Deck *d, const Design *g, int size);
 const char *shape_words(const Shape *s, char *out, size_t n);    /* (its text, in a line) */
@@ -123,6 +126,9 @@ int shape_blank(const Shape *s);
 typedef struct { double *xy; int n, cap; struct { int from, closed; } sub[64]; int nsub; } Path;
 void geom_path(const Shape *s, Path *p);      /* (0, 0 to w, h, flipped as it's flipped) */
 void geom_text(const Shape *s, double r[4]);  /* (x, y, w, h: where text goes in it) */
+/* a path's points, one more; and a curve from x0, y0 by two handles to its end (q) */
+void path_point(Shape *s, double x, double y, int op);
+void path_curve(Shape *s, double x0, double y0, const double *q);
 int geom_known(const char *g);
 int geom_open(const char *g);                 /* (a line, a bracket: nothing to fill) */
 int geom_adj(const char *g, int *adj);        /* (how many, and what they are to begin with) */
@@ -136,8 +142,9 @@ void text_lay(Deck *d, const Shape *s, int page, TextLay *out);
 double table_heights(Deck *d, const Shape *s, int page, double *row);   /* (points; the whole) */
 void cell_rect(const Shape *s, const double *row, int r, int c, double q[4]);
 void shape_settle(Deck *d, Shape *s);         /* (as tall as its text, when it's one that grows; a table as its rows are) */
-enum { DRAW_EDIT = 1, DRAW_NO_BACK = 2 };
+enum { DRAW_EDIT = 1 };
 void slide_draw(Paper *p, Deck *d, const Slide *s, int page, int how);
 void shape_draw(Paper *p, Deck *d, const Shape *s, int page, int how);
+void pictures_forget(void);                   /* (those made to be drawn: a presentation's go with it) */
 void paint_rect(Paper *p, Deck *d, const Paint *f, double x, double y, double w, double h);
 #endif

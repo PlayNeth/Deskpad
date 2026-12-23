@@ -1,6 +1,8 @@
 /* XML as a tree, and which kind of file it is (deckfile.h). */
 #include "deckfile.h"
+#include "../works/put.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -44,12 +46,15 @@ static Node *add(Node *up)
 	return n;
 }
 
+static int broken;                       /* (something of the file being read couldn't be) */
+void deckfile_broken(void) { broken = 1; }
+
 Node *tree_read(const Zip *z, const char *part)
 {
 	ZipIn f;
 	Xml x;
 	Node *root = NULL, *in = NULL;
-	int k, deep = 0;
+	int k;
 	long all = 0;
 	if (zip_entry(z, part, &f) != 0)
 		return NULL;
@@ -72,9 +77,10 @@ Node *tree_read(const Zip *z, const char *part)
 					continue;
 				n->at[n->nat].k = got(strdup(!strncmp(a, "r:", 2) ? a : xml_local(a))), n->at[n->nat++].v = got(strdup(x.at[i].v));
 			}
-			in = n, deep++;
+			in = n;
 		} else if (k == XML_END) {
-			in = in ? in->up : NULL, deep--;
+			broken |= !in || strcmp(in->name, xml_local(x.name));
+			in = in ? in->up : NULL;
 		} else if (k == XML_TEXT && in && x.ntext) {
 			Node *n = in->last && !in->last->name ? in->last : add(in);   /* (one that came in pieces) */
 			size_t had = n->text ? strlen(n->text) : 0;
@@ -83,7 +89,7 @@ Node *tree_read(const Zip *z, const char *part)
 			all++;
 		}
 	}
-	(void)deep;
+	broken |= k < 0 || f.bad || in;   /* (cut short: some of it is better than none, but it's said) */
 	xml_close(&x), zip_end(&f);
 	for (Node *n = root; n; n = n->next)
 		n->up = NULL;
@@ -123,7 +129,8 @@ const char *at(const Node *n, const char *k)
 double at_num(const Node *n, const char *k, double other)
 {
 	const char *v = at(n, k);
-	return v && *v ? strtod(v, NULL) : other;
+	double r = v && *v ? strtod(v, NULL) : other;
+	return isfinite(r) ? r : other;
 }
 
 /* ---------- any of them ---------- */
@@ -152,6 +159,7 @@ Deck *deckfile_load(const char *path, int *kind)
 		return NULL;
 	Deck *d = deck_new();
 	int bad;
+	broken = 0;
 	if (zip_entry(&z, "ppt/presentation.xml", &in) == 0)
 		zip_end(&in), *kind = DECK_PPTX, bad = pptx_load(d, &z);
 	else
@@ -161,8 +169,16 @@ Deck *deckfile_load(const char *path, int *kind)
 		deck_free(d);
 		return NULL;
 	}
+	d->lost |= broken ? LOST_DAMAGED : 0;
 	deckfile_ends(d);
 	return d;
 }
 
-int deckfile_save(Deck *d, const char *path, int kind) { return kind == DECK_PPTX ? pptx_save(d, path) : odp_save(d, path); }
+typedef struct { Deck *d; int kind; } Saved;
+static int made(const char *tmp, void *arg)
+{
+	const Saved *s = arg;
+	lay.pages = s->d->n;
+	return s->kind == DECK_PPTX ? pptx_save(s->d, tmp) : odp_save(s->d, tmp);
+}
+int deckfile_save(Deck *d, const char *path, int kind) { return put_file(path, made, &(Saved){d, kind}); }

@@ -58,14 +58,16 @@ Shape shape_copy(const Shape *s)
 	if (s->npath)
 		n.path = memcpy(grown(NULL, (size_t)s->npath * sizeof *n.path), s->path, (size_t)s->npath * sizeof *n.path);
 	n.table = s->table ? table_copy(s->table) : NULL;
+	if (s->alt)
+		n.alt = strcpy(grown(NULL, strlen(s->alt) + 1), s->alt);
 	return n;
 }
 
 void shape_free(Shape *s)
 {
 	text_clear(&s->text);
-	free(s->path), table_free(s->table);
-	s->path = NULL, s->table = NULL, s->npath = 0;
+	free(s->path), table_free(s->table), free(s->alt);
+	s->path = NULL, s->alt = NULL, s->table = NULL, s->npath = 0;
 }
 
 Shape *slide_add(Slide *s, Shape in)
@@ -178,15 +180,6 @@ void deck_take(Deck *d, int i)
 	d->serial++;
 }
 
-void deck_move(Deck *d, int from, int to)
-{
-	Slide *s = d->slide[from];
-	memmove(&d->slide[from], &d->slide[from + 1], (size_t)(d->n - 1 - from) * sizeof s);
-	memmove(&d->slide[to + 1], &d->slide[to], (size_t)(d->n - 1 - to) * sizeof s);
-	d->slide[to] = s;
-	d->serial++;
-}
-
 Slide *deck_own(Deck *d, int i)
 {
 	if (d->slide[i]->ref > 1) {
@@ -278,7 +271,7 @@ static void text_brought(Deck *d, const Deck *o, Text *t)
 	for (int i = 0; i < t->n; i++) {
 		Para *p = &t->p[i];
 		Set s = o->pool->set[p->set];
-		s.list = s.list ? (uint16_t)doc_list(d->pool, &o->pool->list[s.list - 1]) : 0;
+		s.list = s.list ? deck_list(d, &o->pool->list[s.list - 1]) : 0;
 		p->set = doc_set(d->pool, &s), p->look = look_brought(d, o, p->look);
 		for (int r = 0; r < p->nrun; r++)
 			p->run[r].look = look_brought(d, o, p->run[r].look);
@@ -376,6 +369,7 @@ void deck_free(Deck *d)
 			shape_free(&d->design[i].s[k]);
 		free(d->design[i].s);
 	}
+	pictures_forget();
 	free(d->slide), free(d->design), doc_free(d->pool), free(d);
 }
 
@@ -499,6 +493,16 @@ int deck_usual(Deck *d, int k)
 
 /* ---------- text as it begins ---------- */
 
+const int level_part[9] = {100, 86, 72, 64, 64, 64, 64, 64, 64};
+
+uint16_t deck_list(Deck *d, const List *l)
+{
+	for (int i = 0; i < d->pool->nlist; i++)
+		if (!memcmp(&d->pool->list[i], l, sizeof *l))
+			return (uint16_t)(i + 1);
+	return (uint16_t)doc_list(d->pool, l);
+}
+
 void level_set(Deck *d, Set *s, int level, int kind)
 {
 	static const char *const dot[] = {"\xe2\x80\xa2", "\xe2\x80\x93", "\xe2\x80\xa2", "\xe2\x80\x93", "\xc2\xbb"};
@@ -515,10 +519,7 @@ void level_set(Deck *d, Set *s, int level, int kind)
 		if (kind == N_BULLET)
 			snprintf(l.lv[i].text, sizeof l.lv[i].text, "%s", dot[i > 4 ? 4 : i]);
 	}
-	int at = 0;
-	for (int i = 0; i < d->pool->nlist && !at; i++)
-		at = !memcmp(&d->pool->list[i], &l, sizeof l) ? i + 1 : 0;
-	s->list = (uint16_t)(at ? at : doc_list(d->pool, &l));
+	s->list = deck_list(d, &l);
 	s->left = 450 + level * 540, s->first = -450;
 }
 

@@ -10,6 +10,7 @@ enum { DECK_ODP, DECK_PPTX, DECK_KINDS };
 Deck *deckfile_load(const char *path, int *kind);
 int deckfile_save(Deck *d, const char *path, int kind);
 
+/* (each kind's own: deckfile_load and deckfile_save go by them) */
 int pptx_load(Deck *d, const Zip *z);
 int pptx_save(Deck *d, const char *path);
 int odp_load(Deck *d, const Zip *z);
@@ -24,7 +25,8 @@ struct Node {
 	struct { char *k, *v; } *at; int nat; /* (without their prefixes, but r:id and the like: "r:id") */
 	Node *kid, *last, *next, *up;
 };
-Node *tree_read(const Zip *z, const char *part);
+Node *tree_read(const Zip *z, const char *part);          /* (NULL: there's none) */
+void deckfile_broken(void);                              /* (a part that should be there isn't) */
 void tree_free(Node *n);
 Node *kid(const Node *n, const char *name);              /* (the first such, or NULL; n may be) */
 Node *kid_at(const Node *n, const char *path);           /* ("spPr/xfrm/off") */

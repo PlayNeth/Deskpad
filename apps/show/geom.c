@@ -12,6 +12,22 @@ static void to(Path *p, double x, double y)
 	p->xy[2 * p->n] = x, p->xy[2 * p->n++ + 1] = y;
 }
 
+void path_point(Shape *s, double x, double y, int op)
+{
+	if (s->npath % 64 == 0 && !(s->path = realloc(s->path, (size_t)(s->npath + 64) * sizeof *s->path)))
+		abort();
+	if (s->npath < 60000)
+		s->path[s->npath++] = (PathPoint){(float)x, (float)y, op};
+}
+
+void path_curve(Shape *s, double x0, double y0, const double *q)
+{
+	for (int i = 1; i <= 12; i++) {
+		double t = i / 12.0, u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, e = t * t * t;
+		path_point(s, a * x0 + b * q[0] + c * q[2] + e * q[4], a * y0 + b * q[1] + c * q[3] + e * q[5], P_LINE);
+	}
+}
+
 static void part(Path *p, int closed)   /* (another piece from here) */
 {
 	if (p->nsub < 64)

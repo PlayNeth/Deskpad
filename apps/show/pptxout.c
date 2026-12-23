@@ -8,7 +8,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <time.h>
 
 #define E(v) lround((v) * 12700)
@@ -146,9 +145,9 @@ static void spaces(Out *o, const Set *s)
 
 static void setting(Out *o, const Set *s, const char *tag, const Look *defaults)
 {
-	static const char *const al[] = {"l", "ctr", "r", "just"}, *const nums[] = {"", "arabic", "alphaLc", "alphaUc", "romanLc", "romanUc"}, *const tk[] = {"l", "ctr", "r", "dec"};
+	static const char *const al[] = {"l", "ctr", "r", "just"}, *const from_right[] = {"r", "ctr", "l", "just"}, *const nums[] = {"", "arabic", "alphaLc", "alphaUc", "romanLc", "romanUc"}, *const tk[] = {"l", "ctr", "r", "dec"};
 	ZipOut *z = o->z;
-	zip_printf(z, "<a:%s marL=\"%ld\" marR=\"%ld\" indent=\"%ld\" algn=\"%s\" rtl=\"%d\"", tag, lround(s->left * 635.0), lround(s->right * 635.0), lround(s->first * 635.0), al[s->align & 3], s->rtl != 0);
+	zip_printf(z, "<a:%s marL=\"%ld\" marR=\"%ld\" indent=\"%ld\" algn=\"%s\" rtl=\"%d\"", tag, lround(s->left * 635.0), lround(s->right * 635.0), lround(s->first * 635.0), s->rtl ? from_right[s->align & 3] : al[s->align & 3], s->rtl != 0);
 	if (!strcmp(tag, "pPr"))
 		zip_printf(z, " lvl=\"%d\"", s->level);
 	zip_put(z, ">"), spaces(o, s);
@@ -190,7 +189,14 @@ static void paragraph(Out *o, const Para *p)
 				continue;
 			}
 			if (l->field && !strncmp(p->t + a, OBJECT, 3)) {
-				char t[64];
+				char t[256];
+				if (l->field != FIELD_PAGE && l->field != FIELD_DATE) {   /* (it has none of the others: what it says now) */
+					field_text(d, l->field, 0, t, sizeof t);
+					if (*t)
+						zip_put(z, "<a:r>"), look(o, l, "rPr"), zip_put(z, "<a:t>"), zip_text(z, t, strlen(t)), zip_put(z, "</a:t></a:r>");
+					a += 3;
+					continue;
+				}
 				static const char *const id[] = {"{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}", "{5BCAD085-E8A6-8845-BD4E-CB4CCA059FC4}"};
 				int page = l->field == FIELD_PAGE;
 				field_text(d, l->field, 0, t, sizeof t);
@@ -291,7 +297,10 @@ static void named(Out *o, const Shape *s, const char *other)
 		snprintf(t, sizeof t, "%s", s->name);
 	else
 		snprintf(t, sizeof t, "%s %d", other, id);
-	zip_printf(o->z, "<p:cNvPr id=\"%d\" name=\"", id), zip_text(o->z, t, strlen(t)), zip_put(o->z, "\"/>");
+	zip_printf(o->z, "<p:cNvPr id=\"%d\" name=\"", id), zip_text(o->z, t, strlen(t));
+	if (s->alt)
+		zip_put(o->z, "\" descr=\""), zip_text(o->z, s->alt, strlen(s->alt));
+	zip_put(o->z, "\"/>");
 }
 
 static void table(Out *o, const Shape *s)
@@ -476,10 +485,9 @@ static void master(Out *o, int g, int num)
 	Set s = o->d->pool->set[q.set];
 	para_free(&q);
 	for (int i = 0; i < 9; i++) {
-		static const int part[] = {100, 86, 72, 64, 64};
 		Look v = l;
 		char tag[24];
-		v.size = (uint16_t)(l.size * part[i > 4 ? 4 : i] / 100), level_set(o->d, &s, i, N_BULLET), snprintf(tag, sizeof tag, "lvl%dpPr", i + 1);
+		v.size = (uint16_t)(l.size * level_part[i] / 100), level_set(o->d, &s, i, N_BULLET), snprintf(tag, sizeof tag, "lvl%dpPr", i + 1);
 		setting(o, &s, tag, &v);
 	}
 	zip_put(z, "</p:bodyStyle><p:otherStyle/></p:txStyles></p:sldMaster>");
@@ -528,15 +536,13 @@ static int has_notes(const Slide *s)
 
 int pptx_save(Deck *d, const char *path)
 {
-	char tmp[4200], t[160], now[32];
-	struct stat st;
+	char t[160], now[32];
 	time_t clock = time(NULL);
 	int *num = calloc((size_t)d->ndesign + 1, sizeof *num), masters = 0, notes = 0;
 	Out o = {.d = d, .pic = calloc((size_t)d->pool->npic + 1, sizeof *o.pic)};
-	snprintf(tmp, sizeof tmp, "%.4096s.new~", path);
 	if (!num || !o.pic)
 		abort();
-	if (!(o.z = zip_make(tmp))) {
+	if (!(o.z = zip_make(path))) {
 		free(num), free(o.pic);
 		return -1;
 	}
@@ -633,13 +639,8 @@ int pptx_save(Deck *d, const char *path)
 		rel_begin(&o), rel_add(&o, "notesMaster", "../notesMasters/notesMaster1.xml", 0), snprintf(t, sizeof t, "../slides/slide%d.xml", i + 1), rel_add(&o, "slide", t, 0);
 		snprintf(t, sizeof t, "ppt/notesSlides/notesSlide%d.xml", i + 1), zip_begin(z, t, 1);
 		zip_put(z, HEAD "<p:notes " NS "><p:cSld><p:spTree>" EMPTY_TREE "<p:sp><p:nvSpPr><p:cNvPr id=\"2\" name=\"Slide\"/><p:cNvSpPr><a:spLocks noGrp=\"1\" noRot=\"1\" noChangeAspect=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"sldImg\"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp><p:sp><p:nvSpPr><p:cNvPr id=\"3\" name=\"Notes\"/><p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"body\" idx=\"1\"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>");
-		for (int k = 0; k < s->notes.n; k++) {
-			const Para *p = &s->notes.p[k];
-			zip_put(z, "<a:p>");
-			if (p->n)
-				zip_put(z, "<a:r><a:rPr lang=\"en-US\"/><a:t>"), zip_text(z, p->t, (size_t)p->n), zip_put(z, "</a:t></a:r>");
-			zip_put(z, "</a:p>");
-		}
+		for (int k = 0; k < s->notes.n; k++)
+			paragraph(&o, &s->notes.p[k]);
 		zip_put(z, "</p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>");
 		snprintf(t, sizeof t, "ppt/notesSlides/_rels/notesSlide%d.xml.rels", i + 1), rel_end(&o, t);
 	}
@@ -661,13 +662,5 @@ int pptx_save(Deck *d, const char *path)
 		zip_write(z, d->pool->pic[i].data, d->pool->pic[i].n);
 	}
 	free(num), free(o.pic), free(o.rel);
-	if (zip_make_end(z) != 0)
-		return -1;
-	if (stat(path, &st) == 0)
-		(void)chmod(tmp, st.st_mode & 0777);
-	if (rename(tmp, path) != 0) {
-		remove(tmp);
-		return -1;
-	}
-	return 0;
+	return zip_make_end(z);
 }

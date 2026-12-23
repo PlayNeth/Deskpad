@@ -239,46 +239,51 @@ static void faces(Paper *p, const Shape *s)
 		}
 }
 
-static void picture(Paper *p, Deck *d, const Shape *s)
+/* a part of a picture, turned over, or cut to an outline: made once, and kept while it's drawn again and again */
+static struct { const uint32_t *from; Shape as; uint32_t *px; int w, h; } made[8];
+static int made_at;
+
+void pictures_forget(void)
 {
-	Pic *im = s->pic > 0 && s->pic <= d->pool->npic ? &d->pool->pic[s->pic - 1] : NULL;
-	const uint32_t *px = im ? pic_pixels(im) : NULL;
-	if (!px) {
-		const double q[] = {0, 0, s->w, 0, s->w, s->h, 0, s->h};
-		paper_lines(p, q, 4, 1, 0.75, rgb(0xa0a0a0)), paper_line(p, 0, 0, s->w, s->h, 0.75, LINE_SOLID, rgb(0xa0a0a0)), paper_line(p, s->w, 0, 0, s->h, 0.75, LINE_SOLID, rgb(0xa0a0a0));
-		return;
-	}
-	int x0 = (int)(s->crop[0] * (float)im->w), y0 = (int)(s->crop[1] * (float)im->h), x1 = im->w - (int)(s->crop[2] * (float)im->w), y1 = im->h - (int)(s->crop[3] * (float)im->h);
-	int round_it = !s->npath && strcmp(s->geom, "rect") && *s->geom;
-	if (x0 <= 0 && y0 <= 0 && x1 >= im->w && y1 >= im->h && !s->flipx && !s->flipy && !round_it) {
-		paper_image(p, 0, 0, s->w, s->h, px, im->w, im->h);
-		return;
-	}
-	/* (a part of it, turned over, or in a shape: made first) */
-	int W = x1 - x0, H = y1 - y0;
+	for (int i = 0; i < 8; i++)
+		free(made[i].px), made[i].px = NULL;
+}
+
+static const uint32_t *picture_made(const uint32_t *px, const Pic *im, const Shape *s, int cut_, int *w, int *h)
+{
+	int x0 = (int)(s->crop[0] * (float)im->w), y0 = (int)(s->crop[1] * (float)im->h), W = im->w - (int)(s->crop[2] * (float)im->w) - x0, H = im->h - (int)(s->crop[3] * (float)im->h) - y0;
 	if (W < 1 || H < 1 || (long)W * H > 100000000)
-		return;
+		return NULL;
+	*w = W, *h = H;
+	Shape k = shape_new(SH_PIC, 0, 0, cut_ ? s->w : 1, cut_ ? s->h : 1);   /* (what it goes by) */
+	memcpy(k.crop, s->crop, sizeof k.crop), k.flipx = s->flipx, k.flipy = s->flipy, k.pic = s->kind == SH_PIC;
+	if (cut_)
+		memset(k.geom, 0, sizeof k.geom), strcpy(k.geom, s->geom), k.nadj = s->nadj, memcpy(k.adj, s->adj, sizeof k.adj);
+	for (int i = 0; i < 8 && !s->npath; i++)
+		if (made[i].px && made[i].from == px && !memcmp(&made[i].as, &k, sizeof k))
+			return made[i].px;
 	uint32_t *o = malloc((size_t)W * (size_t)H * 4);
 	if (!o)
-		return;
+		return NULL;
+	int overx = s->flipx && s->kind == SH_PIC, overy = s->flipy && s->kind == SH_PIC;
 	for (int y = 0; y < H; y++)
 		for (int x = 0; x < W; x++) {
-			int u = x0 + (s->flipx ? W - 1 - x : x), v = y0 + (s->flipy ? H - 1 - y : y);
+			int u = x0 + (overx ? W - 1 - x : x), v = y0 + (overy ? H - 1 - y : y);
 			o[(size_t)y * (size_t)W + (size_t)x] = u >= 0 && v >= 0 && u < im->w && v < im->h ? px[(size_t)v * (size_t)im->w + (size_t)u] : 0;
 		}
-	if (round_it) {   /* (what's outside the outline: gone) */
+	if (cut_) {   /* (what's outside the outline: gone) */
 		Path g = {0};
-		Shape k = *s;
-		k.flipx = k.flipy = 0;
-		geom_path(&k, &g);
-		int n = g.nsub > 1 ? g.sub[1].from : g.n;
+		geom_path(s, &g);
 		for (int y = 0; y < H; y++) {
 			double at = (y + 0.5) * s->h / H, xs[64];
 			int nx = 0;
-			for (int i = 0; i < n && nx < 64; i++) {
-				const double *a = &g.xy[2 * i], *b = &g.xy[2 * ((i + 1) % n)];
-				if ((a[1] <= at) != (b[1] <= at))
-					xs[nx++] = (a[0] + (at - a[1]) / (b[1] - a[1]) * (b[0] - a[0])) * W / s->w;
+			for (int q = 0; q < g.nsub; q++) {
+				int f = g.sub[q].from, n = (q + 1 < g.nsub ? g.sub[q + 1].from : g.n) - f;
+				for (int i = 0; i < n && nx < 64 && (g.sub[q].closed || !q || s->npath); i++) {
+					const double *a = &g.xy[2 * (f + i)], *b = &g.xy[2 * (f + (i + 1) % n)];
+					if ((a[1] <= at) != (b[1] <= at))
+						xs[nx++] = (a[0] + (at - a[1]) / (b[1] - a[1]) * (b[0] - a[0])) * W / s->w;
+				}
 			}
 			for (int x = 0; x < W; x++) {
 				int in = 0;
@@ -290,8 +295,31 @@ static void picture(Paper *p, Deck *d, const Shape *s)
 		}
 		free(g.xy);
 	}
-	paper_image(p, 0, 0, s->w, s->h, o, W, H);
-	free(o);
+	made_at = (made_at + 1) % 8;
+	long all = (long)W * H;
+	for (int i = 0; i < 8; i++)   /* (few big ones, or many small) */
+		if (made[i].px && (i == made_at || (all += (long)made[i].w * made[i].h) > 50000000))
+			free(made[i].px), made[i].px = NULL;
+	made[made_at].px = o, made[made_at].from = s->npath ? NULL : px, made[made_at].w = W, made[made_at].h = H;
+	memcpy(&made[made_at].as, &k, sizeof k);
+	return o;
+}
+
+static void picture(Paper *p, Deck *d, const Shape *s, int pic)   /* (one in its box; as the shape's outline has it) */
+{
+	Pic *im = pic > 0 && pic <= d->pool->npic ? &d->pool->pic[pic - 1] : NULL;
+	const uint32_t *px = im ? pic_pixels(im) : NULL;
+	int cut_ = s->npath || (*s->geom && strcmp(s->geom, "rect")), w, h;
+	if (!px) {
+		const double q[] = {0, 0, s->w, 0, s->w, s->h, 0, s->h};
+		paper_lines(p, q, 4, 1, 0.75, rgb(0xa0a0a0)), paper_line(p, 0, 0, s->w, s->h, 0.75, LINE_SOLID, rgb(0xa0a0a0)), paper_line(p, s->w, 0, 0, s->h, 0.75, LINE_SOLID, rgb(0xa0a0a0));
+		return;
+	}
+	w = im->w, h = im->h;
+	if (cut_ || s->crop[0] != 0 || s->crop[1] != 0 || s->crop[2] != 0 || s->crop[3] != 0 || (s->kind == SH_PIC && (s->flipx || s->flipy)))
+		px = picture_made(px, im, s, cut_, &w, &h);
+	if (px)
+		paper_image(p, 0, 0, s->w, s->h, px, w, h);
 }
 
 /* ---------- text ---------- */
@@ -323,9 +351,26 @@ static double column(Deck *d, const Shape *s, int a, int z, double x, double y, 
 	return y - from;
 }
 
+static int side_of(const Set *s)   /* (which edge: at the left A_START) */
+{
+	return !s->rtl ? s->align : s->align == A_END ? A_START : s->align == A_CENTER ? A_CENTER : A_END;
+}
+
 static int shut(const Deck *d, const Shape *s)   /* (all its paragraphs' side, for text that isn't wrapped) */
 {
-	return s->text.n ? d->pool->set[s->text.p[0].set].align : A_START;
+	return s->text.n ? side_of(&d->pool->set[s->text.p[0].set]) : A_START;
+}
+
+static int fitted(const Shape *s, double w, double room)   /* (nothing's changed since: each paragraph has its lines still) */
+{
+	if (s->fits.k <= 0 || s->fits.n != s->text.n || fabs(s->fits.w - w) > 0.01 || fabs(s->fits.room - room) > 0.01)
+		return 0;
+	for (int i = 0; i < s->text.n; i++) {
+		const Laid *l = s->text.p[i].laid;
+		if (!l || fabs(l->width - w / s->fits.k) > 0.02)
+			return 0;
+	}
+	return 1;
 }
 
 void text_lay(Deck *d, const Shape *s, int page, TextLay *t)
@@ -369,13 +414,17 @@ void text_lay(Deck *d, const Shape *s, int page, TextLay *t)
 		x += a == A_CENTER ? (w - most) / 2 : a == A_END ? w - most : 0;
 		w = most;
 	}
-	h = column(d, s, 0, s->text.n, 0, 0, w, page, NULL);
-	if (s->fit == FIT_SHRINK && h > room + 1 && room > 4) {   /* (smaller, a step at a time, till it goes in) */
-		while (t->k > 0.26 && h * t->k > room + 1)
-			t->k -= 0.04, h = column(d, s, 0, s->text.n, 0, 0, w / t->k, page, NULL);
+	if (s->fit == FIT_SHRINK && fitted(s, w, room))   /* (as it was found last time: finding it lays it all out again and again) */
+		t->k = s->fits.k;
+	else {
+		h = column(d, s, 0, s->text.n, 0, 0, w, page, NULL);
+		if (s->fit == FIT_SHRINK && h > room + 1 && room > 4)   /* (smaller, a step at a time, till it goes in) */
+			while (t->k > 0.26 && h * t->k > room + 1)
+				t->k -= 0.04, h = column(d, s, 0, s->text.n, 0, 0, w / t->k, page, NULL);
 	}
-	t->n = 0;
-	column(d, s, 0, s->text.n, 0, 0, w / t->k, page, t);
+	h = column(d, s, 0, s->text.n, 0, 0, w / t->k, page, t);
+	if (s->fit == FIT_SHRINK)   /* (kept with it, as its paragraphs' lines are) */
+		((Shape *)s)->fits.w = (float)w, ((Shape *)s)->fits.room = (float)room, ((Shape *)s)->fits.k = (float)t->k, ((Shape *)s)->fits.n = s->text.n;
 	t->x = x, t->y = r[1] + s->in[1] + (s->valign ? (room - h * t->k) / (s->valign == 1 ? 2 : 1) : 0);
 	t->w = w / t->k, t->h = h;
 }
@@ -383,9 +432,7 @@ void text_lay(Deck *d, const Shape *s, int page, TextLay *t)
 double table_heights(Deck *d, const Shape *s, int page, double *row)
 {
 	const Table *t = s->table;
-	double sum = 0, wide = 0;
-	for (int c = 0; c < t->cols; c++)
-		wide += t->width[c];
+	double sum = 0;
 	for (int r = 0; r < t->rows; r++)
 		row[r] = fmax(t->height[r] / 20.0, 8);
 	for (int i = 0; i < s->text.n;) {
@@ -408,7 +455,6 @@ double table_heights(Deck *d, const Shape *s, int page, double *row)
 	}
 	for (int r = 0; r < t->rows; r++)
 		sum += row[r];
-	(void)wide;
 	return sum;
 }
 
@@ -470,7 +516,8 @@ static void prompt(Paper *p, Deck *d, const Shape *s)   /* (what an empty one's 
 	double size = l->size / 2.0, w = face_width(f, size, t, -1 + (int)strlen(t) + 1), room = s->w - s->in[0] - s->in[2], h = face_height(f, size);
 	if (w > room)
 		size *= room / w, w = room, h = face_height(f, size);
-	double x = st->align == A_CENTER ? (s->w - w) / 2 : st->align == A_END ? s->w - s->in[2] - w : s->in[0] + (st->list ? st->left / 20.0 : 0);
+	int side = side_of(st);
+	double x = side == A_CENTER ? (s->w - w) / 2 : side == A_END ? s->w - s->in[2] - w : s->in[0] + (st->list ? st->left / 20.0 : 0);
 	double y = s->valign == 1 ? (s->h - h) / 2 : s->valign ? s->h - s->in[3] - h : s->in[1];
 	paper_text(p, f, size, x, y + face_ascent(f, size), c, t, (int)strlen(t));
 }
@@ -514,9 +561,9 @@ void shape_draw(Paper *p, Deck *d, const Shape *s, int page, int how)
 			inside(p, d, s, &g, &k, 3, 3);
 		}
 		if (s->kind == SH_PIC)
-			picture(p, d, s);
-		else if (s->fill.kind == PAINT_PIC)
-			paint_rect(p, d, &s->fill, 0, 0, s->w, s->h);
+			picture(p, d, s, s->pic);
+		else if (s->fill.kind == PAINT_PIC && !geom_open(s->geom))
+			picture(p, d, s, s->fill.pic);
 		else if (s->fill.kind && !geom_open(s->geom))
 			inside(p, d, s, &g, &s->fill, 0, 0);
 		faces(p, s);
@@ -543,11 +590,8 @@ void slide_draw(Paper *p, Deck *d, const Slide *s, int page, int how)
 {
 	const Design *g = s->design < d->ndesign ? &d->design[s->design] : NULL;
 	lay.pages = d->n;
-	if (!(how & DRAW_NO_BACK)) {
-		Paint white = paint_solid(0xffffff);
-		const Paint *b = s->back.kind ? &s->back : g && g->back.kind ? &g->back : &white;
-		paint_rect(p, d, b, 0, 0, d->w, d->h);
-	}
+	Paint white = paint_solid(0xffffff);
+	paint_rect(p, d, s->back.kind ? &s->back : g && g->back.kind ? &g->back : &white, 0, 0, d->w, d->h);
 	for (int i = 0; g && i < g->n && !s->plain; i++)
 		shape_draw(p, d, &g->s[i], page, 0);
 	for (int i = 0; i < s->n; i++)
