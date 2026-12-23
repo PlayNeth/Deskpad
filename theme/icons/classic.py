@@ -1669,13 +1669,15 @@ def _suspend(pen):
 
 @icon("actions", "media-playback-start")
 def _play(pen):
-    # pixel by pixel: three across every two rows down to its point, the same below. (Drawn as a shape its slope came
-    # out uneven, with a pixel alone at each corner and its point a block of four.)
-    x, top, end = pen.p(8), pen.p(4), pen.p(28)
-    rows = {}
+    # pixel by pixel: two across every row down to its point, the same below, and one alone into the point itself (as
+    # high as the pause bars, an even number of rows, so the point is two pixels one above the other and not a block
+    # of four). Drawn as a shape its slope came out uneven, with a pixel alone at each corner.
+    top, end = pen.p(4), pen.p(28)
     half = (end - top) // 2
-    for i in range(half):   # (counted from the point, so the last step to it is the one of a single pixel)
-        rows[top + i] = rows[end - 1 - i] = 2 + (half - 1) * 3 // 2 - (half - 1 - i) * 3 // 2
+    x = (pen.n - (2 * half - 1) + 1) // 2
+    rows = {}
+    for i in range(half):
+        rows[top + i] = rows[end - 1 - i] = min(2 + 2 * i, 2 * half - 1)
     inside = lambda i, j: j in rows and x <= i < x + rows[j]
     for j, w in rows.items():
         for i in range(x, x + w):
