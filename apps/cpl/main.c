@@ -1166,7 +1166,7 @@ static void apply_view(void)
 	home->hidden = !on_home;
 	list->hidden = on_home;
 	head->hidden = on_home || (!search && here.view == V_CLASSIC);
-	const char *names[NITEMS];
+	const char *names[NITEMS] = {0};
 	for (int i = 0; i < nshown; i++)
 		names[i] = _(shown[i]->name);
 	ui_set_items(list, names, nshown);
