@@ -1,0 +1,147 @@
+/* Deskpad Write's document: paragraphs one after another, a table's too (each says which cell it's in), with how their
+ * letters look and how they're set kept in pools. Three texts: the body, the header and the footer. No window here. */
+#ifndef WRITE_TEXT_H
+#define WRITE_TEXT_H
+#include <stddef.h>
+#include <stdint.h>
+
+/* ---- how letters look ---- */
+enum { L_BOLD = 1, L_ITALIC = 2, L_UNDER = 4, L_STRIKE = 8, L_SUP = 16, L_SUB = 32, L_CAPS = 64, L_SMALL = 128 };
+enum { FIELD_NONE, FIELD_PAGE, FIELD_PAGES, FIELD_DATE, FIELD_TIME, FIELD_FILE, FIELD_TITLE, FIELD_KINDS };
+#define AUTO_COLOR 0xff000000u           /* (the text's own colour; a background: none) */
+typedef struct {
+	char font[48];
+	uint16_t size;                   /* (half points) */
+	uint16_t flags;
+	uint32_t color, back;            /* (0xRRGGBB, or AUTO_COLOR) */
+	uint32_t link;                   /* (an address: doc->word, 0: none) */
+	uint16_t pic, field;             /* (this character is a picture: doc->pic + 1; or something worked out: FIELD_) */
+	int32_t pw, ph;                  /* (the picture's size: twips) */
+} Look;
+#define OBJECT "\xef\xbf\xbc"            /* (U+FFFC: what stands for a picture or a field) */
+
+/* ---- how paragraphs are set (twips: 1440 an inch) ---- */
+enum { A_START, A_CENTER, A_END, A_JUSTIFY };
+enum { TAB_LEFT, TAB_CENTER, TAB_RIGHT, TAB_DECIMAL };
+enum { SP_TIMES, SP_EXACT, SP_LEAST };
+#define MAX_TABS 12
+typedef struct { int32_t at; uint8_t kind, dots; } TabStop;   /* (dots: filled with them up to it) */
+typedef struct {
+	int32_t left, right, first, before, after;
+	int32_t line;                    /* (between lines: 240 a line for SP_TIMES, else twips) */
+	uint8_t spacing, align, rtl, keep, whole, breaks, tight;   /* (tight: no room between it and another of its style; rtl: right to left; keep: with the next; whole: its lines together; breaks: a page before) */
+	uint8_t level, ntab;
+	uint16_t list, style;            /* (doc->list + 1; doc->style) */
+	uint32_t fill, rule;             /* (behind it; a line under it: colours, or AUTO_COLOR) */
+	TabStop tab[MAX_TABS];
+} Set;
+
+typedef struct { char name[64], id[64]; Look look; Set set; int outline, used; } Style;   /* (outline: 1 for a heading of the first level...; 0) */
+enum { ST_NORMAL, ST_TITLE, ST_SUBTITLE, ST_H1, ST_H2, ST_H3, ST_H4, ST_QUOTE, ST_OWN };
+
+enum { N_BULLET, N_DECIMAL, N_LOWER, N_UPPER, N_ROMAN, N_BIG_ROMAN, N_NOTHING };
+typedef struct { uint8_t kind; char text[24]; int32_t left, hang; int from; } ListLevel;   /* (text: "%1.", "%1.%2", or the bullet) */
+typedef struct { ListLevel lv[9]; } List;
+
+/* ---- paragraphs ---- */
+typedef struct { int end; uint16_t look; } Run;
+typedef struct Para {
+	char *t;                         /* (UTF-8; '\t' a tab, '\n' a line begun within it) */
+	int n, cap;
+	Run *run;
+	int nrun;
+	uint16_t set, look;              /* (look: what's typed into it when it's empty has) */
+	int table;                       /* (doc->table + 1; 0: it's in none) */
+	int16_t row, col;
+	void *laid;                      /* (the layout's; freed with it) */
+} Para;
+
+typedef struct { uint8_t across, down, gone, valign; uint32_t fill; } CellLook;   /* (joined over so many; gone: covered by one that is) */
+typedef struct {
+	int rows, cols;
+	int32_t *width;                  /* (each column's) */
+	int32_t *height;                 /* (each row's least; 0: as it needs) */
+	CellLook *cell;                  /* (rows * cols) */
+	uint8_t align, head;             /* (A_; the first row on every page) */
+	int16_t line;                    /* (its lines: eighths of a point; 0: none) */
+	uint32_t color;
+	int32_t pad;                     /* (beside the text in a cell) */
+} Table;
+
+typedef struct { uint8_t *data; size_t n; char kind[8]; int w, h; uint32_t *px; } Pic;   /* (as its file has it: "png"; px: unpacked when it's drawn) */
+
+typedef struct { Para *p; int n, cap; } Text;
+enum { BODY, HEADER, FOOTER, TEXTS };
+
+typedef struct { double w, h, left, right, top, bottom, head, foot; int across, other_first; } Sheet;   /* (points; other_first: no header or footer on the first) */
+
+typedef struct Step Step;
+enum { LOST_NOTES = 1, LOST_COMMENTS = 2, LOST_SECTIONS = 4, LOST_SHAPES = 8, LOST_FIELDS = 16, LOST_CHANGES = 32, LOST_MACROS = 64, LOST_LOOKS = 128, LOST_TABLES = 256 };
+typedef struct {
+	Text text[TEXTS];
+	Look *look; int nlook, clook;
+	Set *set; int nset, cset;
+	Style *style; int nstyle;
+	List *list; int nlist;
+	Table **table; int ntable;       /* (never changed once it's there: another is made and put in its place, so undoing has the old one) */
+	Table **every; int nevery;       /* (all there have been) */
+	Pic *pic; int npic;
+	char **word; int nword;          /* (addresses; [0] "") */
+	Sheet page;
+	char title[256];
+	Step *undo, *redo;
+	int depth, changed, edits;       /* (edits: goes up at every change) */
+	const char *doing;
+	unsigned lost;
+	int adds;                        /* (the room after a paragraph and that before the next are added, not the larger taken) */
+} Doc;
+
+typedef struct { int p, at; } Pos;       /* (a paragraph, a byte in it) */
+static inline int pos_cmp(Pos a, Pos b) { return a.p != b.p ? (a.p < b.p ? -1 : 1) : a.at < b.at ? -1 : a.at > b.at; }
+
+Doc *doc_new(void);                      /* (one empty paragraph in each text; the usual styles) */
+void doc_free(Doc *d);
+void doc_styles(Doc *d, const char *font);
+uint16_t doc_look(Doc *d, const Look *l);
+uint16_t doc_set(Doc *d, const Set *s);
+uint32_t doc_word(Doc *d, const char *s);
+int doc_pic(Doc *d, const void *data, size_t n, const char *kind, int w, int h);   /* (its number + 1) */
+int doc_list(Doc *d, const List *l);     /* (its number + 1) */
+void list_usual(List *l, int kind);      /* (all levels: bullets, or numbers) */
+int doc_table(Doc *d, const Table *t);   /* (a copy of it kept; its number + 1) */
+Table *table_new(int rows, int cols, int width);
+Table *table_copy(const Table *t);
+void table_free(Table *t);
+static inline CellLook *cell_of(const Table *t, int r, int c) { return &t->cell[r * t->cols + c]; }
+
+/* paragraphs by hand (a file being read, something to be put in) */
+void para_free(Para *p);
+Para para_copy(const Para *p);
+void para_add(Para *p, const char *s, int n, uint16_t look);         /* (at its end) */
+void para_put(Para *p, int at, const char *s, int n, uint16_t look);
+void para_cut(Para *p, int from, int to);
+void para_look(Para *p, int from, int to, uint16_t look);
+uint16_t para_look_at(const Para *p, int at);                        /* (of the character there; at the end: the last's) */
+Para *text_push(Text *t);                                            /* (an empty one more) */
+void text_clear(Text *t);
+
+/* ---- changes, kept so they can be undone: everything between begin and end is one ---- */
+void edit_begin(Doc *d, const char *what);
+void edit_end(Doc *d);
+void edit_keep(Doc *d, int text, int from, int n);                   /* (these paragraphs are about to change) */
+void edit_swap(Doc *d, int text, int from, int gone, Para *in, int nin);   /* (that many out, these in: they're the text's now) */
+void edit_table(Doc *d, int table, Table *t);                        /* (t in the place of table - 1; t is the document's now) */
+void edit_page(Doc *d);                                              /* (the page's settings are about to change) */
+void edit_style(Doc *d, int style);                                  /* (one of the styles is) */
+int doc_undo(Doc *d, int redo, int *text, Pos *at);                  /* (0: nothing to; where it was) */
+const char *doc_undo_name(const Doc *d, int redo, int i);
+void doc_forget(Doc *d);                                             /* (nothing to undo) */
+void edit_join(Doc *d);                                              /* (the next change goes with the last: typing) */
+
+/* what most changes are */
+Pos text_insert(Doc *d, int text, Pos at, const char *s, int n, uint16_t look);   /* ('\n' begins a paragraph) */
+Pos text_delete(Doc *d, int text, Pos a, Pos b);
+int on_char(const char *t, int n, int at, int back);                 /* (the next character's place, or the one before's: marks go with their letter) */
+int utf8_put(uint32_t c, char *out);
+uint32_t utf8_get(const char *s, int n, int *len);
+#endif

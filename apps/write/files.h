@@ -1,0 +1,46 @@
+/* The files Write opens and saves: .odt, .docx, .rtf and plain text. */
+#ifndef WRITE_FILES_H
+#define WRITE_FILES_H
+#include "../../common/xml.h"
+#include "../../common/zip.h"
+#include "text.h"
+
+enum { FILE_ODT, FILE_DOCX, FILE_RTF, FILE_TXT, FILE_KINDS };
+Doc *file_load(const char *path, int *kind);   /* (NULL: it couldn't be; kind by what's in it) */
+int file_save(Doc *d, const char *path, int kind);
+unsigned file_loses(const Doc *d, int kind);   /* (LOST_..., and what that kind can't keep: LOST_LOOKS) */
+
+int docx_load(Doc *d, const char *path);
+int docx_save(Doc *d, const char *path);
+int odt_load(Doc *d, const char *path);
+int odt_save(Doc *d, const char *path);
+int rtf_load(Doc *d, const char *data, size_t n);
+char *rtf_make(Doc *d, int from, int to, size_t *n);   /* (the body's paragraphs so far: the whole of it, or for the clipboard) */
+int txt_load(Doc *d, const char *data, size_t n);
+
+/* text gathered from XML's pieces */
+typedef struct { char *p; size_t n, cap; } Buf;
+void buf_add(Buf *b, const void *s, size_t n);
+static inline const char *buf_str(const Buf *b) { return b->p ? b->p : ""; }
+const char *xml_local(const char *name);
+const char *xml_at(const Xml *x, const char *local);   /* (an attribute whatever its prefix) */
+void *zip_whole(const Zip *z, const char *name, size_t *n);
+int pic_kind(const void *data, size_t n, const char **kind, int *w, int *h);   /* (a picture's kind and size, from its start; 0: not one that can be shown) */
+void look_font(Look *l, const char *name);
+
+/* a table as it's read: its cells come one by one, and how many there are is known at its end */
+typedef struct { CellLook c; int r, col; } CellIn;
+typedef struct { CellIn *cell; int ncell, ccell, r, c, rows, cols, from; int32_t width[64], height[2048]; int nwidth, head, line, align, pad; uint32_t color; } TableIn;
+TableIn *tablein_new(int from);
+void tablein_cell(TableIn *t, CellLook c);
+void tablein_end(Doc *d, Text *b, TableIn *t, int room);   /* (its paragraphs from t->from on are its cells'; room: the page's width, twips) */
+void body_ends(Doc *d);                                    /* (a paragraph after a last table; every cell with one) */
+
+/* what a style sets, and nothing of what it doesn't: a list of it, so that one made from another is the other's and then its own */
+enum { O_FONT, O_SIZE, O_FLAG, O_COLOR, O_BACK, O_VERT, O_HIDE, O_LETTERS,   /* (these are the letters'; what follows, the paragraph's) */
+       O_LEFT, O_RIGHT, O_FIRST, O_BEFORE, O_AFTER, O_LINE, O_RULE, O_ALIGN, O_RTL, O_KEEP, O_WHOLE, O_BREAKS, O_TIGHT, O_NUM, O_LEVEL, O_FILL, O_UNDERLINE, O_TAB, O_OUTLINE, O_END };
+typedef struct { uint8_t op; int32_t v, w; char s[48]; } Op;
+typedef struct { Op *o; int n, cap; } Ops;
+void op_add(Ops *l, int op, int32_t v, int32_t w, const char *s);
+void ops_on(const Ops *o, Look *l, Set *s, int *hide);   /* (either may be NULL) */
+#endif
