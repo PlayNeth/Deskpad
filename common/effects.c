@@ -3,9 +3,12 @@
  * screen just before the menu's mapped; each frame of the fade is that copy with the menu over it, more opaque each
  * time, drawn by XRender. The shadow is two thin windows of their own, right and below, showing the copy darkened;
  * the menu itself stays as it was (where clicks go doesn't change).
- * While a menu is open, the visible top-level windows under it are watched with XComposite (automatic redirection:
- * the server still paints them normally) and XDamage so anything that updates behind the shadow (videos, scrolling
- * pages, animations, other programs) refreshes the shadow strips live instead of freezing stale pixels.
+ * While a menu is open, the visible top-level windows under it are watched with XDamage. One that changes behind the
+ * shadow now and then is redirected with XComposite (automatically: the server still paints it normally), so what the
+ * shadow covers can be read, and the strips are refreshed instead of freezing stale pixels. That isn't done before it's
+ * needed, and never to a window whose picture keeps moving (a video, a game): being redirected, and being put back,
+ * gives it another buffer to draw in, and its picture stops for a moment each time. A menu over one of those has no
+ * shadow. What's learnt of a window, and its redirection, last until every menu is closed, not one submenu.
  * A menu that's just gone leaves its picture (and its shadow's) on the screen briefly until the program under it
  * redraws, which a menu opened in the same moment (submenu switch, Start search) would copy: so what was under
  * each, kept a brief moment after it closes, is put back into the next one's copy where they overlap. */
@@ -28,6 +31,8 @@
 #define FADE_MS 180
 #define SCROLL_MS 140
 #define REFRESH_MS 16      /* live shadow refresh cap (~60 Hz) */
+#define SETTLE_MS 300      /* how long a window that has changed behind the shadow is looked at before it's redirected */
+#define MOVING 4           /* changes in that time that make it a moving picture */
 #define WATCH_MAX 64
 #define ACTIVE_MAX 16
 
@@ -47,6 +52,10 @@ typedef struct {
 	Damage dmg;
 	int refs;
 	int dirty;
+	int redirected;
+	int moving;            /* (its picture keeps changing: never redirected) */
+	int beats;             /* (its changes since the first: at most one a refresh) */
+	long since;            /* (when that was, ms; 0: none yet) */
 } Watch;
 
 static Watch watches[WATCH_MAX];
@@ -169,37 +178,47 @@ static int watch_add(Display *d, Window w)
 		return 0;
 	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
 	fx_xerr = 0;
-	XCompositeRedirectWindow(d, w, CompositeRedirectAutomatic);
 	Damage dmg = XDamageCreate(d, w, XDamageReportNonEmpty);
+	if (dmg)   /* (it begins with all of the window as changed) */
+		XDamageSubtract(d, dmg, None, None);
 	XSync(d, False);
-	if (fx_xerr || !dmg) {
-		if (dmg)
-			XDamageDestroy(d, dmg);
-		XCompositeUnredirectWindow(d, w, CompositeRedirectAutomatic);
-		XSync(d, False);
-		XSetErrorHandler(prev);
-		return 0;
-	}
 	XSetErrorHandler(prev);
-	watches[nwatches++] = (Watch){.d = d, .win = w, .dmg = dmg, .refs = 1, .dirty = 0};
+	if (fx_xerr || !dmg)
+		return 0;
+	watches[nwatches++] = (Watch){.d = d, .win = w, .dmg = dmg, .refs = 1};
 	return 1;
 }
 
-static void watch_release(Display *d, Window w)
+static int watch_redirect(Watch *w)
 {
-	int idx = watch_find(d, w);
-	if (idx < 0)
-		return;
-	if (--watches[idx].refs > 0)
-		return;
+	if (w->redirected)
+		return 1;
 	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
 	fx_xerr = 0;
-	if (watches[idx].dmg)
-		XDamageDestroy(d, watches[idx].dmg);
-	XCompositeUnredirectWindow(d, watches[idx].win, CompositeRedirectAutomatic);
-	XSync(d, False);
+	XCompositeRedirectWindow(w->d, w->win, CompositeRedirectAutomatic);
+	XSync(w->d, False);
 	XSetErrorHandler(prev);
-	watches[idx] = watches[--nwatches];
+	return w->redirected = !fx_xerr;
+}
+
+static void watch_release(Display *d, Window w)   /* (let go of in watches_free, once no menu's open) */
+{
+	int idx = watch_find(d, w);
+	if (idx >= 0 && watches[idx].refs > 0)
+		watches[idx].refs--;
+}
+
+static void watches_free(void)
+{
+	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
+	for (int i = 0; i < nwatches; i++) {
+		XDamageDestroy(watches[i].d, watches[i].dmg);
+		if (watches[i].redirected)
+			XCompositeUnredirectWindow(watches[i].d, watches[i].win, CompositeRedirectAutomatic);
+		XSync(watches[i].d, False);
+	}
+	XSetErrorHandler(prev);
+	nwatches = 0;
 }
 
 /* quadratic falloff matching 0x5000 * (1 - i / 5)^2, darkest next to the menu */
@@ -271,12 +290,50 @@ static void fx_repaint_shadows(Fx *f)
 	}
 }
 
+static void shadow_drop(Fx *f)
+{
+	for (int i = 0; i < 2; i++) {
+		if (f->shadow[i])
+			XDestroyWindow(f->d, f->shadow[i]);
+		if (f->shadow_pic[i])
+			XRenderFreePicture(f->d, f->shadow_pic[i]);
+		if (f->shadow_pm[i])
+			XFreePixmap(f->d, f->shadow_pm[i]);
+		f->shadow[i] = None, f->shadow_pic[i] = 0, f->shadow_pm[i] = None;
+	}
+}
+
+/* one of the windows under it has a moving picture */
+static int over_moving(const Fx *f)
+{
+	for (int i = 0; i < f->nwatch; i++) {
+		int k = watch_find(f->d, f->watch[i]);
+		if (k >= 0 && watches[k].moving)
+			return 1;
+	}
+	return 0;
+}
+
+/* all that's under it redirected, so that it can be read; 0 when it can't be */
+static int go_live(Fx *f)
+{
+	if (over_moving(f))
+		return f->live = 0;
+	f->live = f->nwatch > 0;
+	for (int i = 0; i < f->nwatch; i++) {
+		int k = watch_find(f->d, f->watch[i]);
+		if (k < 0 || !watch_redirect(&watches[k]))
+			f->live = 0;
+	}
+	return f->live;
+}
+
 /* find the top-level windows visible under f (top-to-bottom occlusion cull via XFixes so hidden windows behind
  * maximized ones aren't redirected); stored bottom-to-top in f->watch[] */
-static void watch_scan(Fx *f)
+static int watch_scan(Fx *f)   /* (1 when they aren't the ones there were) */
 {
 	if (!ext.ok || !f->d)
-		return;
+		return 0;
 	Display *d = f->d;
 	Window root = DefaultRootWindow(d), rt, par, *kids = NULL;
 	unsigned nkids = 0;
@@ -358,8 +415,12 @@ static void watch_scan(Fx *f)
 			next_watch[nnext++] = found[i];
 	for (int i = 0; i < f->nwatch; i++)
 		watch_release(d, f->watch[i]);
+	int other = nnext != f->nwatch || memcmp(f->watch, next_watch, (size_t)nnext * sizeof *next_watch);
 	memcpy(f->watch, next_watch, (size_t)nnext * sizeof *next_watch);
 	f->nwatch = nnext;
+	if (f->live)   /* (one that's come under it since: as the others are) */
+		go_live(f);
+	return other;
 }
 
 /* composite the live contents of watched windows into f->under over the rectangle (rx, ry, rw, rh) */
@@ -375,8 +436,6 @@ static void fx_composite_rect(Fx *f, int rx, int ry, int rw, int rh)
 	Display *d = f->d;
 	XRenderComposite(d, PictOpSrc, f->base_pic, None, f->under_pic, x0 - f->x, y0 - f->y, 0, 0, x0 - f->x, y0 - f->y,
 	                 (unsigned)(x1 - x0), (unsigned)(y1 - y0));
-	if (f->nwatch == 0)
-		return;
 	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
 	for (int k = 0; k < f->nwatch; k++) {
 		Window w = f->watch[k];
@@ -425,26 +484,52 @@ static void fx_composite_under(Fx *f, int full)
 	}
 }
 
-static void subtract_watched_damage(Fx *f)
+/* a window's changes taken note of: how many there have been, and 1 when one's beside a menu's shadow (what the shadow
+   covers of a window that isn't redirected isn't drawn, so isn't reported) */
+static int watch_beat(Watch *w, long now)
 {
-	if (!ext.ok || !f->d || f->nwatch == 0)
-		return;
-	Display *d = f->d;
+	Display *d = w->d;
+	int near = 0, n = 0, wx, wy, own = is_own_win(w->win);   /* (a menu's own rows, lit and put out: nothing to do with it) */
+	unsigned ww, wh, bw, dep;
+	Window rt;
 	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
-	for (int k = 0; k < f->nwatch; k++) {
-		int idx = watch_find(d, f->watch[k]);
-		if (idx >= 0 && watches[idx].dirty && watches[idx].dmg) {
-			XDamageSubtract(d, watches[idx].dmg, None, None);
-			watches[idx].dirty = 0;
-		}
-	}
+	fx_xerr = 0;
+	XserverRegion part = XFixesCreateRegion(d, NULL, 0);
+	XDamageSubtract(d, w->dmg, None, part);
+	XRectangle *q = XFixesFetchRegion(d, part, &n);
+	XFixesDestroyRegion(d, part);
+	int there = XGetGeometry(d, w->win, &rt, &wx, &wy, &ww, &wh, &bw, &dep) && !fx_xerr;
 	XSync(d, False);
 	XSetErrorHandler(prev);
+	for (int i = 0; there && !near && i < nactives; i++) {
+		Fx *f = actives[i];
+		for (int j = 0; f->d == d && !near && j < 2; j++) {
+			int x, y, sw, sh;
+			if (!f->shadow[j])
+				continue;
+			shadow_rect(f, j, &x, &y, &sw, &sh);
+			x -= wx + (int)bw + SHADOW, y -= wy + (int)bw + SHADOW, sw += 2 * SHADOW, sh += 2 * SHADOW;
+			for (int k = 0; q && !near && k < n; k++)
+				near = q[k].x < x + sw && q[k].x + q[k].width > x && q[k].y < y + sh && q[k].y + q[k].height > y;
+		}
+	}
+	if (q)
+		XFree(q);
+	w->dirty = 0;
+	if (own || n <= 0)
+		return 0;
+	if (!w->redirected && now - w->since > SETTLE_MS)   /* (too long ago to be one movement with it) */
+		w->beats = 0;
+	if (!w->beats)
+		w->since = now;
+	if (++w->beats >= MOVING && !w->redirected)
+		w->moving = 1;
+	return near;
 }
 
 void fx_under_changed(Fx *f, Drawable src, int sx, int sy, int w, int h, int rx, int ry)
 {
-	if (!f->d || !f->under || f->nwatch > 0)
+	if (!f->d || !f->under || f->live)
 		return;
 	int x0 = rx > f->x ? rx : f->x, y0 = ry > f->y ? ry : f->y;
 	int x1 = rx + w < f->x + f->uw ? rx + w : f->x + f->uw, y1 = ry + h < f->y + f->uh ? ry + h : f->y + f->uh;
@@ -469,7 +554,7 @@ void fx_under_changed(Fx *f, Drawable src, int sx, int sy, int w, int h, int rx,
 /* the menus just closed: what was under each (and its shadow), kept briefly for instant menu switches */
 #define RECENT 4
 #define RECENT_MS 40
-static struct { Display *d; Pixmap under; int x, y, w, h; long opened, closed; } recent[RECENT];
+static struct { Display *d; Pixmap under; int x, y, w, h, old; long opened, closed; } recent[RECENT];   /* (old: what it's of has changed since) */
 
 static void recent_free(int i)
 {
@@ -479,7 +564,8 @@ static void recent_free(int i)
 }
 
 /* their pictures in a new copy (at x, y, w x h on the screen) where they overlap it: the latest opened first, so
-   the earliest's (what was there before any of them) ends on top; returns 1 if any area was restored */
+   the earliest's (what was there before any of them) ends on top; returns 1 if any area was restored, 2 if any
+   isn't what's there now */
 static int recent_restore(Display *d, Pixmap to, int x, int y, int w, int h)
 {
 	long now = now_ms();
@@ -505,7 +591,7 @@ static int recent_restore(Display *d, Pixmap to, int x, int y, int w, int h)
 		if (x1 > x0 && y1 > y0) {
 			XCopyArea(d, recent[i].under, to, gc, x0 - recent[i].x, y0 - recent[i].y, (unsigned)(x1 - x0),
 			          (unsigned)(y1 - y0), x0 - x, y0 - y);
-			restored = 1;
+			restored = recent[i].old || restored == 2 ? 2 : 1;
 		}
 	}
 	if (gc)
@@ -574,10 +660,17 @@ void fx_open(Fx *f, Display *d, Window win, int x, int y, int w, int h, int up)
 	f->fresh = !restored;
 	if (ext_init(d)) {
 		watch_scan(f);
-		if (!restored && f->nwatch > 0)
+		int all = f->nwatch > 0;   /* (redirected already, for a menu before: read as they are now) */
+		for (int i = 0; i < f->nwatch; i++) {
+			int k = watch_find(d, f->watch[i]);
+			all = all && k >= 0 && watches[k].redirected;
+		}
+		if (restored == 2 && over_moving(f))   /* (what it'd fade in over is long gone: shown at once) */
+			f->anim = FX_NONE;
+		if ((all || restored == 2) && go_live(f) && restored != 1)
 			fx_composite_under(f, 1);
 	}
-	if (shadow) {
+	if (shadow && !over_moving(f)) {
 		shadow_strips(f);
 		XMapRaised(d, f->shadow[0]);
 		XMapRaised(d, f->shadow[1]);
@@ -595,16 +688,6 @@ int fx_event(XEvent *e)
 		for (int i = 0; i < nwatches; i++)
 			if (watches[i].dmg == de->damage || (watches[i].d == de->display && watches[i].win == de->drawable)) {
 				watches[i].dirty = 1;
-				for (int j = 0; j < nactives; j++) {
-					Fx *f = actives[j];
-					if (f->d != watches[i].d)
-						continue;
-					for (int k = 0; k < f->nwatch; k++)
-						if (f->watch[k] == watches[i].win) {
-							f->dirty = 1;
-							break;
-						}
-				}
 				break;
 			}
 		return 1;
@@ -619,7 +702,7 @@ int fx_event(XEvent *e)
 		if (!is_own_win(w))
 			for (int i = 0; i < nactives; i++)
 				if (actives[i]->d == e->xany.display)
-					actives[i]->rescan = actives[i]->dirty = 1;
+					actives[i]->rescan = 1;
 	}
 	return 0;
 }
@@ -630,21 +713,56 @@ int fx_tick(void)
 		return -1;
 	long now = now_ms();
 	int next = -1;
+	/* what's changed under them, once a refresh */
+	static long looked;
+	int dirty = 0;
+	for (int i = 0; i < nwatches; i++)
+		dirty |= watches[i].dirty;
+	if (dirty && now - looked < REFRESH_MS)
+		next = (int)(REFRESH_MS - (now - looked));
+	else if (dirty) {
+		looked = now;
+		for (int i = 0; i < nwatches; i++) {
+			if (!watches[i].dirty)
+				continue;
+			int near = watch_beat(&watches[i], now);
+			for (int j = 0; j < nactives; j++)
+				for (int k = 0; k < actives[j]->nwatch; k++)
+					if (actives[j]->d == watches[i].d && actives[j]->watch[k] == watches[i].win) {
+						actives[j]->changed |= !actives[j]->live && watches[i].beats;
+						if (actives[j]->live)
+							actives[j]->dirty = 1;
+						else if (near && !actives[j]->stale)
+							actives[j]->stale = now;
+					}
+		}
+	}
 	for (int i = 0; i < nactives; i++) {
 		Fx *f = actives[i];
-		if (!f->dirty && !f->rescan)
-			continue;
-		long left = REFRESH_MS - (now - f->last_refresh);
-		if (f->last_refresh && left > 0) {
-			if (next < 0 || (int)left < next)
-				next = (int)left;
-			continue;
-		}
-		if (f->rescan) {
+		if (f->rescan && (!f->last_refresh || now - f->last_refresh >= REFRESH_MS)) {
 			f->rescan = 0;
-			watch_scan(f);
+			f->last_refresh = now;
+			if (watch_scan(f) && !f->live && !f->stale)   /* (something's come or gone: what's under the shadow isn't what it was) */
+				f->stale = now;
+		} else if (f->rescan && (next < 0 || next > REFRESH_MS))
+			next = REFRESH_MS;
+		if (over_moving(f)) {
+			f->live = 0, f->stale = 0, f->dirty = 0;
+			shadow_drop(f);
+			continue;
 		}
-		subtract_watched_damage(f);
+		if (f->stale && !f->live) {
+			int left = (int)(SETTLE_MS - (now - f->stale));
+			if (left > 0) {
+				next = next < 0 || left < next ? left : next;
+				continue;
+			}
+			f->stale = 0;
+			if (f->shadow[0] && go_live(f))
+				f->dirty = 1;
+		}
+		if (!f->dirty || !f->live)
+			continue;
 		fx_composite_under(f, fx_animating(f));
 		fx_repaint_shadows(f);
 		f->dirty = 0;
@@ -700,21 +818,17 @@ void fx_close(Fx *f)
 {
 	if (!f->d)
 		return;
-	if (ext.ok && f->nwatch > 0 && f->under_pic && (f->fresh || f->dirty)) {
-		subtract_watched_damage(f);
+	if (ext.ok && f->live && f->under_pic && (f->fresh || f->dirty))
 		fx_composite_under(f, 1);
-	}
-	for (int i = 0; i < f->nwatch; i++)
+	for (int i = 0; i < f->nwatch; i++) {
+		int k = watch_find(f->d, f->watch[i]);
+		f->changed |= k >= 0 && watches[k].dirty && !is_own_win(f->watch[i]);
 		watch_release(f->d, f->watch[i]);
-	active_del(f);
-	for (int i = 0; i < 2; i++) {
-		if (f->shadow[i])
-			XDestroyWindow(f->d, f->shadow[i]);
-		if (f->shadow_pic[i])
-			XRenderFreePicture(f->d, f->shadow_pic[i]);
-		if (f->shadow_pm[i])
-			XFreePixmap(f->d, f->shadow_pm[i]);
 	}
+	active_del(f);
+	if (!nactives)
+		watches_free();
+	shadow_drop(f);
 	if (f->frame_pic)
 		XRenderFreePicture(f->d, f->frame_pic);
 	if (f->frame)
@@ -734,6 +848,7 @@ void fx_close(Fx *f)
 		recent[slot].d = f->d, recent[slot].under = f->under;
 		recent[slot].x = f->x, recent[slot].y = f->y, recent[slot].w = f->uw, recent[slot].h = f->uh;
 		recent[slot].opened = f->opened, recent[slot].closed = now_ms();
+		recent[slot].old = f->changed && !f->live;
 	}
 	memset(f, 0, sizeof *f);
 }

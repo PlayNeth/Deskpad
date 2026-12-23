@@ -389,6 +389,7 @@ src/taskbar.o src/taskbar_groups.o src/taskbar_menus.o src/taskbar_draw.o src/ta
 $(COMMON_OBJ) src/calendar.o apps/cpl/datetime.o: common/clockface.h
 common/ratbag.o apps/cpl/mouse.o apps/cpl/mousedev.o: common/ratbag.h common/bus.h common/sdbus.h
 $(COMMON_OBJ): common/draw.h common/font.h common/icons.h common/config.h common/ui.h common/i18n.h common/mime.h common/folderopts.h common/openwith.h common/input.h common/autostart.h common/version.h common/pads.h common/hotkeys.h common/image.h common/evsound.h
+src/menu.o: common/ui_internal.h common/effects.h
 common/browse.o common/browse_bars.o common/browse_list.o common/browse_ops.o common/browse_tree.o: common/browse_internal.h
 common/ui.o common/ui_draw.o common/ui_list.o common/ui_edit.o common/ui_scroll.o common/ui_drop.o common/ui_menu.o common/ui_keys.o common/ui_input.o common/ui_dialog.o: common/ui_internal.h common/effects.h
 apps/explorer/imaging.o: common/job.h

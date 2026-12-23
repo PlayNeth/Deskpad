@@ -24,6 +24,9 @@ typedef struct {
 	Picture shadow_pic[2];
 	Window watch[FX_WATCH_MAX];   /* visible top-level windows under it, bottom to top */
 	int nwatch;
+	int live;               /* (they're redirected: what's under it is read from them as it is now) */
+	long stale;             /* (when something under its shadow changed that can't be read yet, ms; 0: nothing has) */
+	int changed;            /* (one of them has drawn since it was opened) */
 	int dirty, rescan, fresh;
 	long last_refresh;
 } Fx;
