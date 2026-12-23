@@ -870,14 +870,13 @@ static void find_shut(Widget *w) { (void)w, find_open(0); }
 
 static void undone(int redo, int times)
 {
-	int n = pdf ? pdf_pages(pdf) : 0, some = 0;
+	int some = 0;
 	if (typed_on())
 		typed_end(1);
 	while (pdf && times-- > 0 && pdf_undo(pdf, redo))
 		some = 1;
 	if (some)
 		changed(-1);
-	(void)n;
 }
 
 static void run(int id)
@@ -939,6 +938,8 @@ static void run(int id)
 			pen_width = (const double[]){0.8, 1.5, 2, 3.5, 6, 10}[id - M_WIDTH], tool_set(T_PEN), settings_save();
 		else if (id >= M_SIZE && id < 200)
 			text_size = id - M_SIZE, settings_save(), refresh();
+		else if (id >= P_LEFT && id <= P_COPY)
+			pages_do(id);
 		else if (id >= M_ZOOM)
 			view_zoom(id - M_ZOOM, FIT_NONE_);
 	}

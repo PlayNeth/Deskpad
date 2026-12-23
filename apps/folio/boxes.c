@@ -136,7 +136,7 @@ void props_box(void)
 		ROW_(_("Author:"), "%s", book_author());
 	}
 	if (stat(path, &st) == 0)
-		ROW_(_("Size:"), st.st_size > 10 << 20 ? "%.0f MB" : "%.2f MB", st.st_size / 1048576.0);
+		ROW_(_("Size:"), st.st_size < 1 << 20 ? "%.0f KB" : "%.1f MB", st.st_size < 1 << 20 ? ceil((double)st.st_size / 1024) : (double)st.st_size / 1048576);
 	double w = page_w(here), h = page_h(here), u = works_inches() ? 72 : 72 / 25.4;
 	ROW_(_("Pages:"), works_inches() ? _("%d (this one: %.1f x %.1f in)") : _("%d (this one: %.0f x %.0f mm)"), src->pages(), w / u, h / u);
 	if (pdf && pdf_encrypted(pdf))
