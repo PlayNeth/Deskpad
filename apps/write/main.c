@@ -347,7 +347,7 @@ static void update_title(void)
 {
 	static char was[PATH_MAX + 64];
 	char t[PATH_MAX + 64];
-	snprintf(t, sizeof t, "%s%s - Deskpad Write", doc->changed ? "*" : "", base_name());
+	snprintf(t, sizeof t, "%s%s - Deskpad Write", doc_changed(doc) ? "*" : "", base_name());
 	if (strcmp(t, was)) {
 		snprintf(was, sizeof was, "%s", t);
 		XStoreName(ui_display(), win->xwin, t);
@@ -543,7 +543,7 @@ static void save_now(int yes, void *arg)
 	}
 	accepted |= file_loses(doc, save_kind);
 	snprintf(path, sizeof path, "%s", save_to);
-	kind = save_kind, doc->changed = 0;
+	kind = save_kind, doc_saved(doc, 1);
 	recover_done();
 	lay_fields(base_name(), base_name());
 	recent_note(path, "Deskpad Write", "deskpad-write %f");
@@ -625,7 +625,7 @@ static void answered(int yes, void *arg)
 
 static void unless_unsaved(void (*then)(void))
 {
-	if (!doc->changed) {
+	if (!doc_changed(doc)) {
 		then();
 		return;
 	}
@@ -650,7 +650,7 @@ static unsigned lost_now;
 static long unsaved(void)
 {
 	lost_now = doc->lost;
-	return doc->changed ? (long)doc->edits * 2 + 1 : 0;
+	return doc_changed(doc) ? (long)doc->edits * 2 + 1 : 0;
 }
 static char left[PATH_MAX], left_of[PATH_MAX];
 static unsigned left_lost;
@@ -668,7 +668,7 @@ static void left_answer(int yes, void *arg)
 	snprintf(path, sizeof path, "%s", left_of);
 	const char *e = strrchr(path, '.');
 	kind = !e ? FILE_ODT : !strcasecmp(e, ".docx") || !strcasecmp(e, ".docm") ? FILE_DOCX : !strcasecmp(e, ".rtf") ? FILE_RTF : !strcasecmp(e, ".txt") ? FILE_TXT : FILE_ODT;
-	d->lost |= left_lost, d->changed = 1;
+	d->lost |= left_lost, doc_saved(d, 0);
 	opened(d);
 }
 static void look_left(void)

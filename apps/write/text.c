@@ -2,6 +2,7 @@
 #include "../../common/i18n.h"
 #include "text.h"
 
+#include <fribidi.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -287,7 +288,7 @@ void text_clear(Text *t)
 
 /* ---------- the document ---------- */
 
-static Style *style_add(Doc *d, const char *name, const char *id)
+Style *doc_style(Doc *d, const char *name, const char *id)
 {
 	d->style = grown(d->style, (size_t)(d->nstyle + 1) * sizeof *d->style);
 	Style *s = &d->style[d->nstyle++];
@@ -306,7 +307,7 @@ void doc_styles(Doc *d, const char *font)
 		{N_("Heading 4"), "Heading4", 22, 160, 40, 4, L_BOLD | L_ITALIC, 0x2f5496}, {N_("Quote"), "Quote", 22, 160, 160, 0, L_ITALIC, 0x404040}};
 	d->nstyle = 0;
 	for (size_t i = 0; i < sizeof usual / sizeof *usual; i++) {
-		Style *s = style_add(d, usual[i].name, usual[i].id);
+		Style *s = doc_style(d, usual[i].name, usual[i].id);
 		snprintf(s->look.font, sizeof s->look.font, "%s", font);
 		s->look.size = (uint16_t)usual[i].size, s->look.flags = (uint16_t)usual[i].flags, s->look.color = usual[i].color;
 		s->set.before = usual[i].before, s->set.after = usual[i].after, s->set.keep = usual[i].outline > 0, s->outline = usual[i].outline;
@@ -334,6 +335,8 @@ Doc *doc_new(void)
 	return d;
 }
 
+int text_filled(const Doc *d, int text) { return d->text[text].n > 1 || d->text[text].p[0].n; }
+
 void doc_free(Doc *d)
 {
 	if (!d)
@@ -355,7 +358,8 @@ void doc_free(Doc *d)
 /* one part of a step: paragraphs as they were, and how many are there in their place now; or a table, the page, a style */
 enum { K_TEXT, K_TABLE, K_PAGE, K_STYLE };
 typedef struct Part { struct Part *next; int kind, text, from, now, n; Para *p; Table *t; Sheet page; Style *style; } Part;
-struct Step { Step *next; Part *part; const char *what; int text; Pos at; };
+struct Step { Step *next; Part *part; const char *what; int text; Pos at; long id; };   /* (id: no two the same, and another when more is joined to it) */
+static long ids;
 
 static void part_free(Part *q)
 {
@@ -384,26 +388,27 @@ void edit_begin(Doc *d, const char *what)
 {
 	if (d->depth++)
 		return;
-	steps_free(&d->redo);
-	d->changed++, d->edits++;
+	d->edits++;
 	if (joining && d->undo && d->undo->what == what) {
-		joining = 0;
+		joining = 0, d->undo->id = ++ids;
+		steps_free(&d->redo);
 		return;
 	}
 	joining = 0;
 	Step *s = calloc(1, sizeof *s);
 	if (!s)
 		abort();
-	s->what = what, s->text = -1, s->next = d->undo, d->undo = s;
+	s->what = what, s->text = -1, s->id = ++ids, s->next = d->undo, d->undo = s;
 }
 
 void edit_end(Doc *d)
 {
 	if (--d->depth)
 		return;
+	d->edits++;   /* (it may have been laid out in the middle of it) */
 	if (d->undo && !d->undo->part) {   /* (nothing came of it) */
 		Step *s = d->undo;
-		d->undo = s->next, d->changed--;
+		d->undo = s->next;
 		free(s);
 	}
 }
@@ -413,6 +418,7 @@ static Part *part(Doc *d, int kind)
 	Part *q = calloc(1, sizeof *q);
 	if (!q)
 		abort();
+	steps_free(&d->redo);
 	q->kind = kind, q->next = d->undo->part, d->undo->part = q;
 	return q;
 }
@@ -504,7 +510,7 @@ int doc_undo(Doc *d, int redo, int *text, Pos *at)
 		}
 	}
 	s->part = back;
-	d->changed += redo ? 1 : -1, d->edits++;
+	d->edits++;
 	joining = 0;
 	*text = s->text < 0 ? BODY : s->text, *at = s->text < 0 ? (Pos){0, 0} : s->at;
 	if (at->p >= d->text[*text].n)
@@ -520,6 +526,9 @@ const char *doc_undo_name(const Doc *d, int redo, int i)
 	return s ? s->what : NULL;
 }
 
+int doc_changed(const Doc *d) { return d->saved != (d->undo ? d->undo->id : 0); }
+void doc_saved(Doc *d, int yes) { d->saved = !yes ? -1 : d->undo ? d->undo->id : 0; }
+
 /* ---------- typing and deleting ---------- */
 
 Pos text_insert(Doc *d, int text, Pos at, const char *s, int n, uint16_t look)
@@ -533,6 +542,8 @@ Pos text_insert(Doc *d, int text, Pos at, const char *s, int n, uint16_t look)
 		return (Pos){at.p, at.at + n};
 	}
 	int k = 1, m = 0;
+	Set rest = d->set[p->set];   /* (only the first of them begins a page) */
+	rest.breaks = 0;
 	for (const char *q = s; (q = memchr(q, '\n', (size_t)(s + n - q))); q++)
 		k++;
 	Para *in = calloc((size_t)k, sizeof *in);
@@ -546,7 +557,7 @@ Pos text_insert(Doc *d, int text, Pos at, const char *s, int n, uint16_t look)
 		if (m || e)
 			para_cut(&in[m], m ? 0 : at.at, m && !e ? 0 : in[m].n);
 		if (m)
-			in[m].look = look;
+			in[m].look = look, in[m].set = doc_set(d, &rest);
 		para_put(&in[m], m ? 0 : at.at, q, (int)((e ? e : s + n) - q), look);
 		m++;
 		if (!e) {
@@ -573,7 +584,7 @@ Pos text_delete(Doc *d, int text, Pos a, Pos b)
 	Para *in = calloc((size_t)(b.p - a.p + 2), sizeof *in);
 	if (!in)
 		abort();
-	int m = 0, joined = 0;
+	int m = 0;
 	const Para *pa = &t->p[a.p], *pb = &t->p[b.p];
 	int same = pa->table == pb->table && pa->row == pb->row && pa->col == pb->col;
 	in[m] = para_copy(pa), para_cut(&in[m], a.at, in[m].n), m++;
@@ -593,13 +604,12 @@ Pos text_delete(Doc *d, int text, Pos a, Pos b)
 					in[0].look = r.look;
 				for (int k = 0; k < r.nrun; from = r.run[k++].end)
 					para_add(&in[0], r.t + from, r.run[k].end - from, r.run[k].look);
-				para_free(&r), joined = 1;
+				para_free(&r);
 			} else
 				in[m++] = r;
 		} else if (begins && !whole)
 			in[m] = para_copy(q), para_cut(&in[m], 0, in[m].n), m++;
 	}
-	(void)joined;
 	edit_swap(d, text, a.p, b.p - a.p + 1, in, m);
 	free(in);
 	return a;
@@ -633,19 +643,38 @@ uint32_t utf8_get(const char *s, int n, int *len)
 
 static int mark(uint32_t c)   /* (it goes with the letter before it) */
 {
-	return (c >= 0x300 && c < 0x370) || (c >= 0x64b && c < 0x660) || (c >= 0x591 && c < 0x5c8) || (c >= 0x1ab0 && c < 0x1b00) || (c >= 0x20d0 && c < 0x2100) || (c >= 0xfe00 && c < 0xfe10) || c == 0x200d || (c >= 0x1f3fb && c <= 0x1f3ff);
+	if (c < 0x300)
+		return 0;
+	int o = c >= 0x900 && c < 0xe00 ? (int)c & 0x7f : -1;   /* (India's vowel signs, in the same places of each of its scripts; Sinhala's in its own) */
+	return c == 0x200d || (c >= 0x1f3fb && c <= 0x1f3ff) || (o >= 0x3e && o < 0x4e) || o == 2 || o == 3 || o == 0x57 || (c >= 0xdcf && c < 0xde0) || fribidi_get_bidi_type(c) == FRIBIDI_TYPE_NSM;
+}
+
+static int flag_half(uint32_t c) { return c >= 0x1f1e6 && c < 0x1f200; }
+
+/* where the character before `at` begins, by itself */
+static int char_before(const char *t, int at)
+{
+	do
+		at--;
+	while (at > 0 && ((unsigned char)t[at] & 0xc0) == 0x80);
+	return at;
 }
 
 int on_char(const char *t, int n, int at, int back)
 {
 	int l;
 	if (back) {
+		uint32_t c = 0;
 		while (at > 0) {
-			do
-				at--;
-			while (at > 0 && ((unsigned char)t[at] & 0xc0) == 0x80);
-			if (!mark(utf8_get(t + at, n - at, &l)))
+			at = char_before(t, at);
+			if (!mark(c = utf8_get(t + at, n - at, &l)) && !(at > 2 && !memcmp(t + at - 3, "\xe2\x80\x8d", 3)))   /* (one joined to it: with it) */
 				break;
+		}
+		if (flag_half(c)) {   /* (a flag is two of them: which of its two this is, by how many come before) */
+			int before = 0;
+			for (int q = at; q > 0 && flag_half(utf8_get(t + (q = char_before(t, q)), n, &l));)
+				before++;
+			at = before & 1 ? char_before(t, at) : at;
 		}
 		return at;
 	}
@@ -653,6 +682,8 @@ int on_char(const char *t, int n, int at, int back)
 		return n;
 	uint32_t c = utf8_get(t + at, n - at, &l), joined;
 	at += l;
+	if (flag_half(c) && at < n && flag_half(utf8_get(t + at, n - at, &l)))
+		at += l;
 	while (at < n && (joined = c, mark(c = utf8_get(t + at, n - at, &l)) || joined == 0x200d))
 		at += l;
 	return at;

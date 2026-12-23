@@ -22,7 +22,8 @@ typedef struct {
 	Ops defaults;
 	char major[48], minor[48];
 	uint32_t theme[12];
-	char head[2][64];                /* (the header's and footer's relation) */
+	char head[2][64], other[4][64];  /* (the header's and footer's relation; the first page's, and the even ones') */
+	int evens;
 } In;
 
 static uint32_t hex(const char *s, uint32_t none) { return s && strlen(s) == 6 && isxdigit((unsigned char)*s) ? (uint32_t)strtoul(s, NULL, 16) : none; }
@@ -160,21 +161,13 @@ static void style_on(In *in, const WStyle *s, Look *l, Set *set, int deep)
 
 /* ---------- the parts beside the text ---------- */
 
-static int part_open(In *in, const char *name, ZipIn *f, Xml *x)
-{
-	if (zip_entry(&in->z, name, f) != 0)
-		return 0;
-	xml_open(x, zip_read, f);
-	return 1;
-}
-
 static void rels_in(In *in, const char *name)
 {
-	ZipIn f;
+	XmlPart f;
 	Xml x;
 	int k;
 	in->nrel = 0;
-	if (!part_open(in, name, &f, &x))
+	if (!part_open(&in->z, name, &f, &x))
 		return;
 	while ((k = xml_next(&x)) > 0)
 		if (k == XML_START && !strcmp(xml_local(x.name), "Relationship") && xml_at(&x, "Id") && xml_at(&x, "Target")) {
@@ -186,7 +179,7 @@ static void rels_in(In *in, const char *name)
 			snprintf(r->id, sizeof r->id, "%s", xml_at(&x, "Id"));
 			snprintf(r->to, sizeof r->to, "%s%s", r->out || *g == '/' ? "" : "word/", *g == '/' && !r->out ? g + 1 : g);
 		}
-	xml_close(&x), zip_end(&f);
+	part_shut(in->d, &f, &x, k);
 }
 
 static const Rel *rel_by(const In *in, const char *id)
@@ -199,11 +192,11 @@ static const Rel *rel_by(const In *in, const char *id)
 
 static void theme_in(In *in)
 {
-	ZipIn f;
+	XmlPart f;
 	Xml x;
 	int k, which = 0;
 	snprintf(in->minor, sizeof in->minor, "Calibri"), snprintf(in->major, sizeof in->major, "Calibri Light");
-	if (!part_open(in, "word/theme/theme1.xml", &f, &x))
+	if (!part_open(&in->z, "word/theme/theme1.xml", &f, &x))
 		return;
 	while ((k = xml_next(&x)) > 0) {
 		const char *n = k == XML_TEXT ? "" : xml_local(x.name), *t;
@@ -214,7 +207,7 @@ static void theme_in(In *in)
 		else if (which && k == XML_START && !strcmp(n, "latin") && (t = xml_at(&x, "typeface")) && *t)
 			snprintf(which == 1 ? in->major : in->minor, sizeof in->major, "%s", t);
 	}
-	xml_close(&x), zip_end(&f);
+	part_shut(in->d, &f, &x, k);
 }
 
 static uint32_t shade(const Xml *x)
@@ -235,11 +228,11 @@ static int border(const Xml *x, uint32_t *c)   /* (its width, eighths of a point
 
 static void styles_in(In *in)
 {
-	ZipIn f;
+	XmlPart f;
 	Xml x;
 	int k, defaults = 0, part = 0, bord = 0, letters = 0;   /* (part: 1 a table's first row, 2 its bands, 3 another; bord: within its borders) */
 	WStyle *s = NULL;
-	if (!part_open(in, "word/styles.xml", &f, &x))
+	if (!part_open(&in->z, "word/styles.xml", &f, &x))
 		return;
 	while ((k = xml_next(&x)) > 0) {
 		if (k == XML_TEXT)
@@ -285,7 +278,7 @@ static void styles_in(In *in)
 		} else if (k == XML_START && (s || defaults) && part < 2)
 			setting(in, &x, n, defaults ? &in->defaults : part == 1 ? &s->head : &s->ops);
 	}
-	xml_close(&x), zip_end(&f);
+	part_shut(in->d, &f, &x, k);
 }
 
 static int symbol_of(uint32_t c)   /* (the bullets that Word takes from Symbol and Wingdings) */
@@ -304,13 +297,13 @@ static int symbol_of(uint32_t c)   /* (the bullets that Word takes from Symbol a
 
 static void numbering_in(In *in)
 {
-	ZipIn f;
+	XmlPart f;
 	Xml x;
 	int k, over = -1;
 	Abstract *a = NULL;
 	Num *m = NULL;
 	ListLevel *v = NULL;
-	if (!part_open(in, "word/numbering.xml", &f, &x))
+	if (!part_open(&in->z, "word/numbering.xml", &f, &x))
 		return;
 	while ((k = xml_next(&x)) > 0) {
 		if (k == XML_TEXT)
@@ -367,7 +360,7 @@ static void numbering_in(In *in)
 			v->hang = num_at(&x, "hanging", -num_at(&x, "firstLine", 0));
 		}
 	}
-	xml_close(&x), zip_end(&f);
+	part_shut(in->d, &f, &x, k);
 	for (int i = 0; i < in->nnum; i++)
 		for (int q = 0; q < in->nab; q++)
 			if (in->ab[q].id == in->num[i].abs) {
@@ -414,23 +407,18 @@ static void styles_mine(In *in)
 		if (m < 0) {
 			if (d->nstyle >= 400)
 				continue;
-			if (!(d->style = realloc(d->style, (size_t)(d->nstyle + 1) * sizeof *d->style)))
-				abort();
-			m = d->nstyle++;
-			memset(&d->style[m], 0, sizeof *d->style);
-			snprintf(d->style[m].name, sizeof d->style->name, "%s", *w->name ? w->name : w->id);
+			(void)doc_style(d, *w->name ? w->name : w->id, w->id);
+			m = d->nstyle - 1;
 		}
 		Style *t = &d->style[m];
 		snprintf(t->id, sizeof t->id, "%s", w->id);
 		t->look = l, t->set = s, t->outline = 0;
 		style_on(in, w, &t->look, &t->set, 0);
-		for (const WStyle *b = w; b && !t->outline; b = *b->base ? style_by(in, b->base, 'p') : NULL) {
+		int deep = 0;
+		for (const WStyle *b = w; b && !t->outline && deep++ < 24; b = *b->base ? style_by(in, b->base, 'p') : NULL)
 			for (int q = 0; q < b->ops.n; q++)
 				if (b->ops.o[q].op == O_OUTLINE)
 					t->outline = b->ops.o[q].v;
-			if (!strcmp(b->base, b->id))
-				break;
-		}
 		t->set.style = (uint16_t)m;
 		w->mine = m;
 	}
@@ -440,10 +428,9 @@ static void styles_mine(In *in)
 
 typedef struct { int kind, keep; char what[300]; } Fld;   /* (kind: 0 its instructions are being read, 1 its result; keep: the result's shown) */
 
-static void look_now(In *in, const Set *base, const char *pstyle, const char *rstyle, const WStyle *tab, const Ops *direct, Look *l, int *hide)
+static void look_now(In *in, const char *pstyle, const char *rstyle, const WStyle *tab, const Ops *direct, Look *l, int *hide)
 {
 	const WStyle *w = style_by(in, pstyle, 'p');
-	(void)base;
 	*l = in->d->style[w && w->mine >= 0 ? w->mine : ST_NORMAL].look;
 	if (tab)
 		ops_on(&tab->head, l, NULL, hide);
@@ -487,7 +474,7 @@ static int field_kind(const char *w)
 
 static void text_in(In *in, const char *name, int text)
 {
-	ZipIn f;
+	XmlPart f;
 	Xml x;
 	Doc *d = in->d;
 	Text *b = &d->text[text];
@@ -503,13 +490,13 @@ static void text_in(In *in, const char *name, int text)
 	double cx = 0, cy = 0;
 	Look now = {0};
 	Para *p = NULL;
-	if (!part_open(in, name, &f, &x))
+	if (!part_open(&in->z, name, &f, &x))
 		return;
 	text_clear(b);
 	for (int i = 0; i < in->nst; i++)
 		normal = in->st[i].kind == 'p' && !strcasecmp(in->st[i].name, "normal") ? &in->st[i] : normal;
 #define SKIPPED (nfld > 0 && !(fld[nfld - 1].kind == 1 && fld[nfld - 1].keep))
-#define LOOK() look_now(in, NULL, pstyle, *rstyle ? rstyle : NULL, tab && !nested && row_head && tstyle ? tstyle : NULL, &rp, &now, &hide), now.link = link ? link : *field_link ? doc_word(d, field_link) : 0
+#define LOOK() look_now(in, pstyle, *rstyle ? rstyle : NULL, tab && !nested && row_head && tstyle ? tstyle : NULL, &rp, &now, &hide), now.link = link ? link : *field_link ? doc_word(d, field_link) : 0
 	while ((k = xml_next(&x)) > 0) {
 		if (k == XML_TEXT) {
 			if (instr && nfld) {
@@ -547,7 +534,8 @@ static void text_in(In *in, const char *name, int text)
 			}
 		} else if (tab && !nested && !strcmp(n, "tblStyle") && go) {
 			tstyle = style_by(in, xml_at(&x, "val"), 't');
-			for (const WStyle *w = tstyle; w; w = *w->base && strcmp(w->base, w->id) ? style_by(in, w->base, 't') : NULL)
+			int deep = 0;
+			for (const WStyle *w = tstyle; w && deep++ < 24; w = *w->base ? style_by(in, w->base, 't') : NULL)
 				if (w->line) {
 					tab->line = w->line, tab->color = w->color;
 					break;
@@ -558,7 +546,7 @@ static void text_in(In *in, const char *name, int text)
 		} else if (tab && !nested && go && !strcmp(n, "tr")) {
 			tab->r++, tab->c = 0, tcell = 0, row_head = tab->r == 0;
 		} else if (tab && !nested && go && !strcmp(n, "gridBefore"))
-			tab->c = num_at(&x, "val", 0) < 60 ? num_at(&x, "val", 0) : 0;
+			tab->c = num_at(&x, "val", 0) > 0 && num_at(&x, "val", 0) < 60 ? num_at(&x, "val", 0) : 0;
 		else if (tab && !nested && go && !strcmp(n, "trHeight")) {
 			if (tab->r < 2048)
 				tab->height[tab->r] = num_at(&x, "val", 0);
@@ -566,6 +554,7 @@ static void text_in(In *in, const char *name, int text)
 			tab->head |= tab->r == 0;
 		else if (tab && !nested && !strcmp(n, "tc")) {
 			if (go) {
+				tab->r = tab->r < 0 ? 0 : tab->r;
 				cell = (CellLook){1, 1, 0, 0, tab->r == 0 && tstyle ? tstyle->head_fill : tab->r % 2 == 1 && tstyle ? tstyle->band_fill : AUTO_COLOR};
 				tcell = 1;
 			} else {
@@ -595,7 +584,7 @@ static void text_in(In *in, const char *name, int text)
 			if (go) {
 				p = text_push(b), inp = 1, inr = 0, link = 0;
 				if (tab)
-					p->row = (int16_t)(tab->r < 0 ? 0 : tab->r), p->col = (int16_t)tab->c;
+					p->row = tab->r < 0 ? 0 : tab->r, p->col = tab->c;
 				pp.n = rp.n = mark.n = 0, *pstyle = *rstyle = 0;
 			} else if (p) {
 				WStyle *w = style_by(in, pstyle, 'p');
@@ -671,8 +660,8 @@ static void text_in(In *in, const char *name, int text)
 				d->page.other_first = on(&x);
 			else if ((!strcmp(n, "headerReference") || !strcmp(n, "footerReference")) && xml_at(&x, "id")) {
 				v = xml_at(&x, "type");
-				if (!v || !strcmp(v, "default"))
-					snprintf(in->head[*n == 'f'], sizeof *in->head, "%.63s", xml_at(&x, "id"));
+				int which = !v || !strcmp(v, "default") ? -1 : *v == 'e' ? 2 : 0;
+				snprintf(which < 0 ? in->head[*n == 'f'] : in->other[which + (*n == 'f')], sizeof *in->head, "%.63s", xml_at(&x, "id"));
 			} else if (!strcmp(n, "cols") && num_at(&x, "num", 1) > 1)
 				d->lost |= LOST_SECTIONS;
 		} else if (!strcmp(n, "rPr"))
@@ -710,7 +699,7 @@ static void text_in(In *in, const char *name, int text)
 			if (go) {
 				v = xml_at(&x, "anchor");
 				snprintf(to, sizeof to, "%s%s%.60s", r ? r->to : "", v ? "#" : "", v ? v : "");
-				link = *to ? doc_word(d, to) : 0;
+				link = *to ? doc_word(d, to) : 0, d->lost |= *to == '#' ? LOST_FIELDS : 0;
 			}
 		} else if (!strcmp(n, "fldSimple")) {
 			if (go && nfld < 8) {
@@ -718,7 +707,7 @@ static void text_in(In *in, const char *name, int text)
 				*q = (Fld){.kind = 1};
 				snprintf(q->what, sizeof q->what, "%s", xml_at(&x, "instr") ? xml_at(&x, "instr") : "");
 				int fk = field_kind(q->what);
-				q->keep = !fk;
+				q->keep = !fk, d->lost |= fk || strstr(q->what, "HYPERLINK") ? 0 : LOST_FIELDS;
 				if (fk && p) {
 					LOOK();
 					now.field = (uint16_t)fk, para_add(p, OBJECT, 3, doc_look(d, &now));
@@ -733,7 +722,7 @@ static void text_in(In *in, const char *name, int text)
 				Fld *q = &fld[nfld - 1];
 				int fk = field_kind(q->what);
 				const char *h = strstr(q->what, "HYPERLINK");
-				q->kind = 1, q->keep = !fk && !(nfld > 1 && !fld[nfld - 2].keep);
+				q->kind = 1, q->keep = !fk && !(nfld > 1 && !fld[nfld - 2].keep), d->lost |= fk || h ? 0 : LOST_FIELDS;
 				if (h && (h = strchr(h, '"')))
 					snprintf(field_link, sizeof field_link, "%.*s", (int)strcspn(h + 1, "\""), h + 1);
 				if (fk && p) {
@@ -781,8 +770,12 @@ static void text_in(In *in, const char *name, int text)
 			para_add(p, "\xe2\x80\x91", 3, doc_look(d, &now));
 		} else if (inr && go && p && !hide && !SKIPPED && !strcmp(n, "sym") && (v = xml_at(&x, "char"))) {
 			char o[5];
+			const char *font = xml_at(&x, "font");
+			int c = (int)(strtoul(v, NULL, 16) & 0xffff), is = symbol_char(c, font ? font : "");
 			LOOK();
-			para_add(p, o, utf8_put((uint32_t)symbol_of((uint32_t)strtoul(v, NULL, 16)), o), doc_look(d, &now));
+			if (is == c && font)   /* (one of that font's own) */
+				look_font(&now, font);
+			para_add(p, o, utf8_put((uint32_t)is, o), doc_look(d, &now));
 		} else if (go && (!strcmp(n, "footnoteReference") || !strcmp(n, "endnoteReference")))
 			d->lost |= LOST_NOTES;
 		else if (go && !strcmp(n, "commentReference"))
@@ -808,13 +801,34 @@ static void text_in(In *in, const char *name, int text)
 #undef SKIPPED
 	if (tab)   /* (a file cut short) */
 		tablein_end(d, b, tab, 9000);
-	xml_close(&x), zip_end(&f), free(pp.o), free(rp.o), free(mark.o);
+	part_shut(d, &f, &x, k), free(pp.o), free(rp.o), free(mark.o);
+}
+
+/* whether a header that isn't kept has anything in it (many are there only to leave a page without one) */
+static int says(In *in, const char *id)
+{
+	const Rel *r = *id ? rel_by(in, id) : NULL;
+	XmlPart f;
+	Xml x;
+	int k, t = 0, some = 0;
+	if (!r || !part_open(&in->z, r->to, &f, &x))
+		return 0;
+	while ((k = xml_next(&x)) > 0)
+		if (k == XML_TEXT)
+			some |= t;
+		else {
+			const char *n = xml_local(x.name);
+			t = k == XML_START && !strcmp(n, "t"), some |= !strcmp(n, "drawing") || !strcmp(n, "pict") || !strcmp(n, "fldChar") || !strcmp(n, "fldSimple");
+		}
+	part_shut(in->d, &f, &x, k);
+	return some;
 }
 
 int docx_load(Doc *d, const char *path)
 {
 	In in = {.d = d};
-	ZipIn f;
+	XmlPart f;
+	ZipIn macros;
 	Xml x;
 	int k, t = 0;
 	if (zip_open(&in.z, path) != 0)
@@ -847,22 +861,29 @@ int docx_load(Doc *d, const char *path)
 			s.after = 0, s.line = 240, s.spacing = SP_TIMES;
 			p->look = doc_look(d, &d->style[ST_NORMAL].look), p->set = doc_set(d, &s);
 		}
-	if (part_open(&in, "docProps/core.xml", &f, &x)) {
+	if (part_open(&in.z, "docProps/core.xml", &f, &x)) {
 		while ((k = xml_next(&x)) > 0)
-			if (k == XML_TEXT && t)
-				snprintf(d->title, sizeof d->title, "%.*s", (int)(x.ntext > 250 ? 250 : x.ntext), x.text);
-			else if (k != XML_TEXT && !strcmp(xml_local(x.name), "title"))
-				t = k == XML_START;
-		xml_close(&x), zip_end(&f);
+			if (k != XML_TEXT)
+				t = k == XML_START ? *xml_local(x.name) == 't' ? 1 : !strcmp(xml_local(x.name), "creator") ? 2 : !strcmp(xml_local(x.name), "created") ? 3 : 0 : 0;
+			else if (t == 1)
+				text_whole(d->title, 250, x.text, x.ntext);
+			else if (t)
+				text_whole(t == 2 ? d->author : d->made, t == 2 ? sizeof d->author : sizeof d->made, x.text, x.ntext);
+		part_shut(d, &f, &x, k);
 	}
-	if (part_open(&in, "word/settings.xml", &f, &x)) {
+	if (part_open(&in.z, "word/settings.xml", &f, &x)) {
 		while ((k = xml_next(&x)) > 0)
 			if (k == XML_START && !strcmp(xml_local(x.name), "doNotUseHTMLParagraphAutoSpacing"))
 				d->adds = on(&x);
-		xml_close(&x), zip_end(&f);
+			else if (k == XML_START && !strcmp(xml_local(x.name), "evenAndOddHeaders"))
+				in.evens = on(&x);
+		part_shut(d, &f, &x, k);
 	}
-	if (zip_entry(&in.z, "word/vbaProject.bin", &f) == 0)
-		d->lost |= LOST_MACROS, zip_end(&f);
+	for (int i = 0; i < 4; i++)
+		if ((i < 2 ? d->page.other_first : in.evens) && says(&in, in.other[i]))
+			d->lost |= LOST_SECTIONS;
+	if (zip_entry(&in.z, "word/vbaProject.bin", &macros) == 0)
+		d->lost |= LOST_MACROS, zip_end(&macros);
 	for (int i = 0; i < in.nst; i++)
 		free(in.st[i].ops.o), free(in.st[i].head.o);
 	free(in.st), free(in.rel), free(in.ab), free(in.num), free(in.defaults.o);
@@ -875,8 +896,6 @@ int docx_load(Doc *d, const char *path)
 #define W "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 #define R "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 static const char decl[] = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
-
-static void attr(ZipOut *z, const char *k, const char *v) { zip_printf(z, " %s=\"", k), zip_text(z, v, strlen(v)), zip_put(z, "\""); }
 
 static void onoff(ZipOut *z, unsigned now, unsigned was, unsigned bit, const char *n)
 {
@@ -891,7 +910,7 @@ static void look_out(ZipOut *z, const Look *l, const Look *was)
 	int all = !was;
 	was = was ? was : &none;
 	if (all || strcmp(l->font, was->font)) {
-		zip_put(z, "<w:rFonts"), attr(z, "w:ascii", l->font), attr(z, "w:hAnsi", l->font), attr(z, "w:cs", l->font), attr(z, "w:eastAsia", l->font), zip_put(z, "/>");
+		zip_put(z, "<w:rFonts"), zip_attr(z, "w:ascii", l->font), zip_attr(z, "w:hAnsi", l->font), zip_attr(z, "w:cs", l->font), zip_attr(z, "w:eastAsia", l->font), zip_put(z, "/>");
 	}
 	if ((l->flags ^ was->flags) & L_BOLD)
 		onoff(z, l->flags, was->flags, L_BOLD, "b"), onoff(z, l->flags, was->flags, L_BOLD, "bCs");
@@ -914,13 +933,12 @@ static void look_out(ZipOut *z, const Look *l, const Look *was)
 		zip_printf(z, "<w:vertAlign w:val=\"%s\"/>", l->flags & L_SUP ? "superscript" : l->flags & L_SUB ? "subscript" : "baseline");
 }
 
-static void set_out(ZipOut *z, const Doc *d, const Set *s, const Set *was, int outline)
+static void set_out(ZipOut *z, const Set *s, const Set *was, int outline)
 {
 	static const Set none = {.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR};
 	static const char *const al[] = {"start", "center", "end", "both"}, *const rule[] = {"auto", "exact", "atLeast"}, *const kind[] = {"left", "center", "right", "decimal"};
 	int style = !was;
 	was = was ? was : &none;
-	(void)d;
 	if (s->keep != was->keep)
 		zip_printf(z, "<w:keepNext w:val=\"%d\"/>", s->keep);
 	if (s->whole != was->whole)
@@ -965,12 +983,12 @@ static void styles_out(ZipOut *z, const Doc *d)
 	zip_put(z, "</w:rPr></w:rPrDefault><w:pPrDefault/></w:docDefaults>");
 	for (int i = 0; i < d->nstyle; i++) {
 		const Style *s = &d->style[i];
-		zip_printf(z, "<w:style w:type=\"paragraph\"%s%s", i ? "" : " w:default=\"1\"", i >= ST_OWN ? " w:customStyle=\"1\"" : ""), attr(z, "w:styleId", s->id), zip_put(z, "><w:name");
-		attr(z, "w:val", i < ST_OWN ? style_word[i] : s->name), zip_put(z, "/>");
+		zip_printf(z, "<w:style w:type=\"paragraph\"%s%s", i ? "" : " w:default=\"1\"", i >= ST_OWN ? " w:customStyle=\"1\"" : ""), zip_attr(z, "w:styleId", s->id), zip_put(z, "><w:name");
+		zip_attr(z, "w:val", i < ST_OWN ? style_word[i] : s->name), zip_put(z, "/>");
 		if (i)
-			zip_put(z, "<w:basedOn"), attr(z, "w:val", d->style[ST_NORMAL].id), zip_put(z, "/><w:next"), attr(z, "w:val", d->style[s->outline || i <= ST_SUBTITLE ? ST_NORMAL : i].id), zip_put(z, "/>");
+			zip_put(z, "<w:basedOn"), zip_attr(z, "w:val", d->style[ST_NORMAL].id), zip_put(z, "/><w:next"), zip_attr(z, "w:val", d->style[s->outline || i <= ST_SUBTITLE ? ST_NORMAL : i].id), zip_put(z, "/>");
 		zip_put(z, "<w:qFormat/><w:pPr>");
-		set_out(z, d, &s->set, i ? &d->style[ST_NORMAL].set : NULL, i ? 0 : s->outline);
+		set_out(z, &s->set, i ? &d->style[ST_NORMAL].set : NULL, i ? 0 : s->outline);
 		if (i && s->outline)
 			zip_printf(z, "<w:outlineLvl w:val=\"%d\"/>", s->outline - 1);
 		zip_put(z, "</w:pPr><w:rPr>");
@@ -990,7 +1008,7 @@ static void numbering_out(ZipOut *z, const Doc *d)
 		zip_printf(z, "<w:abstractNum w:abstractNumId=\"%d\"><w:multiLevelType w:val=\"multilevel\"/>", i);
 		for (int k = 0; k < 9; k++) {
 			const ListLevel *v = &d->list[i].lv[k];
-			zip_printf(z, "<w:lvl w:ilvl=\"%d\"><w:start w:val=\"%d\"/><w:numFmt w:val=\"%s\"/><w:lvlText", k, v->from, fmt[v->kind]), attr(z, "w:val", v->text);
+			zip_printf(z, "<w:lvl w:ilvl=\"%d\"><w:start w:val=\"%d\"/><w:numFmt w:val=\"%s\"/><w:lvlText", k, v->from, fmt[v->kind]), zip_attr(z, "w:val", v->text);
 			zip_printf(z, "/><w:lvlJc w:val=\"left\"/><w:pPr><w:ind w:left=\"%d\" w:hanging=\"%d\"/></w:pPr></w:lvl>", v->left, v->hang);
 		}
 		zip_put(z, "</w:abstractNum>");
@@ -1014,8 +1032,8 @@ static void para_out(ZipOut *z, const Doc *d, const Para *p)
 	uint32_t link = 0;
 	zip_put(z, "<w:p><w:pPr>");
 	if (s->style)
-		zip_put(z, "<w:pStyle"), attr(z, "w:val", st->id), zip_put(z, "/>");
-	set_out(z, d, s, &st->set, 0);
+		zip_put(z, "<w:pStyle"), zip_attr(z, "w:val", st->id), zip_put(z, "/>");
+	set_out(z, s, &st->set, 0);
 	zip_put(z, "<w:rPr>"), look_out(z, &d->look[p->look], &st->look), zip_put(z, "</w:rPr></w:pPr>");
 	for (int r = 0, a = 0; r < p->nrun; a = p->run[r++].end) {
 		const Look *l = &d->look[p->run[r].look];
@@ -1025,7 +1043,7 @@ static void para_out(ZipOut *z, const Doc *d, const Para *p)
 				zip_put(z, "</w:hyperlink>");
 			link = l->link;
 			if (link && *d->word[link] == '#')
-				zip_put(z, "<w:hyperlink"), attr(z, "w:anchor", d->word[link] + 1), zip_put(z, ">");
+				zip_put(z, "<w:hyperlink"), zip_attr(z, "w:anchor", d->word[link] + 1), zip_put(z, ">");
 			else if (link)
 				zip_printf(z, "<w:hyperlink r:id=\"link%u\">", link);
 		}
@@ -1123,24 +1141,23 @@ static void text_out(ZipOut *z, const Doc *d, int text)
 	}
 }
 
-static int filled(const Doc *d, int text) { return d->text[text].n > 1 || d->text[text].p[0].n; }
-
-static void rels_out(ZipOut *z, const Doc *d, const char *name, int body)
+static void rels_out(ZipOut *z, const Doc *d, const char *name, int body, const uint8_t *pic, const uint8_t *word)
 {
 	zip_begin(z, name, 1);
 	zip_printf(z, "%s<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">", decl);
 	if (body) {
 		zip_put(z, "<Relationship Id=\"s1\" Type=\"" R "/styles\" Target=\"styles.xml\"/><Relationship Id=\"s2\" Type=\"" R "/numbering\" Target=\"numbering.xml\"/><Relationship Id=\"s3\" Type=\"" R "/settings\" Target=\"settings.xml\"/>");
-		if (filled(d, HEADER))
+		if (text_filled(d, HEADER))
 			zip_put(z, "<Relationship Id=\"h1\" Type=\"" R "/header\" Target=\"header1.xml\"/>");
-		if (filled(d, FOOTER))
+		if (text_filled(d, FOOTER))
 			zip_put(z, "<Relationship Id=\"f1\" Type=\"" R "/footer\" Target=\"footer1.xml\"/>");
 	}
 	for (int i = 0; i < d->npic; i++)
-		zip_printf(z, "<Relationship Id=\"pic%d\" Type=\"" R "/image\" Target=\"media/image%d.%s\"/>", i + 1, i + 1, d->pic[i].kind);
+		if (pic[i])
+			zip_printf(z, "<Relationship Id=\"pic%d\" Type=\"" R "/image\" Target=\"media/image%d.%s\"/>", i + 1, i + 1, d->pic[i].kind);
 	for (int i = 1; i < d->nword; i++)
-		if (*d->word[i] != '#')
-			zip_printf(z, "<Relationship Id=\"link%d\" Type=\"" R "/hyperlink\" TargetMode=\"External\"", i), attr(z, "Target", d->word[i]), zip_put(z, "/>");
+		if (word[i] && *d->word[i] != '#')
+			zip_printf(z, "<Relationship Id=\"link%d\" Type=\"" R "/hyperlink\" TargetMode=\"External\"", i), zip_attr(z, "Target", d->word[i]), zip_put(z, "/>");
 	zip_put(z, "</Relationships>");
 }
 
@@ -1151,36 +1168,45 @@ int docx_save(Doc *d, const char *path)
 	if (!z)
 		return -1;
 	npicture = 0;
+	uint8_t *pic = calloc((size_t)d->npic + 1, 1), *word = calloc((size_t)d->nword + 1, 1);
+	if (!pic || !word)
+		abort();
+	used_in(d, pic, word);
 	zip_begin(z, "[Content_Types].xml", 1);
 	zip_printf(z, "%s<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>"
 	              "<Default Extension=\"png\" ContentType=\"image/png\"/><Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/><Default Extension=\"gif\" ContentType=\"image/gif\"/><Default Extension=\"bmp\" ContentType=\"image/bmp\"/>", decl);
 	static const char wm[] = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
 	zip_printf(z, "<Override PartName=\"/word/document.xml\" ContentType=\"%sdocument.main+xml\"/><Override PartName=\"/word/styles.xml\" ContentType=\"%sstyles+xml\"/><Override PartName=\"/word/numbering.xml\" ContentType=\"%snumbering+xml\"/>"
 	              "<Override PartName=\"/word/settings.xml\" ContentType=\"%ssettings+xml\"/>", wm, wm, wm, wm);
-	if (filled(d, HEADER))
+	if (text_filled(d, HEADER))
 		zip_printf(z, "<Override PartName=\"/word/header1.xml\" ContentType=\"%sheader+xml\"/>", wm);
-	if (filled(d, FOOTER))
+	if (text_filled(d, FOOTER))
 		zip_printf(z, "<Override PartName=\"/word/footer1.xml\" ContentType=\"%sfooter+xml\"/>", wm);
 	zip_put(z, "<Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/></Types>");
 	zip_begin(z, "_rels/.rels", 1);
 	zip_printf(z, "%s<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"r1\" Type=\"" R "/officeDocument\" Target=\"word/document.xml\"/>"
 	              "<Relationship Id=\"r2\" Type=\"http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties\" Target=\"docProps/core.xml\"/></Relationships>", decl);
 	zip_begin(z, "docProps/core.xml", 1);
-	zip_printf(z, "%s<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>", decl);
-	zip_text(z, d->title, strlen(d->title)), zip_put(z, "</dc:title></cp:coreProperties>");
+	zip_printf(z, "%s<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:dcterms=\"http://purl.org/dc/terms/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><dc:title>", decl);
+	zip_text(z, d->title, strlen(d->title)), zip_put(z, "</dc:title>");
+	if (*d->author)
+		zip_put(z, "<dc:creator>"), zip_text(z, d->author, strlen(d->author)), zip_put(z, "</dc:creator>");
+	if (time_said(d->made))
+		zip_printf(z, "<dcterms:created xsi:type=\"dcterms:W3CDTF\">%.19sZ</dcterms:created>", d->made);
+	zip_put(z, "</cp:coreProperties>");
 	for (int i = 0; i < TEXTS; i++) {
-		if (i && !filled(d, i))
+		if (i && !text_filled(d, i))
 			continue;
-		rels_out(z, d, rels[i], i == BODY);
+		rels_out(z, d, rels[i], i == BODY, pic, word);
 		zip_begin(z, file[i], 1);
 		zip_printf(z, "%s<w:%s xmlns:w=\"" W "\" xmlns:r=\"" R "\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\">%s", decl, part[i], i ? "" : "<w:body>");
 		text_out(z, d, i);
 		if (i == BODY) {
 			const Sheet *g = &d->page;
 			zip_put(z, "<w:sectPr>");
-			if (filled(d, HEADER))
+			if (text_filled(d, HEADER))
 				zip_put(z, "<w:headerReference w:type=\"default\" r:id=\"h1\"/>");
-			if (filled(d, FOOTER))
+			if (text_filled(d, FOOTER))
 				zip_put(z, "<w:footerReference w:type=\"default\" r:id=\"f1\"/>");
 			zip_printf(z, "<w:pgSz w:w=\"%.0f\" w:h=\"%.0f\"%s/><w:pgMar w:top=\"%.0f\" w:right=\"%.0f\" w:bottom=\"%.0f\" w:left=\"%.0f\" w:header=\"%.0f\" w:footer=\"%.0f\" w:gutter=\"0\"/>%s</w:sectPr></w:body>", g->w * 20, g->h * 20,
 			           g->w > g->h ? " w:orient=\"landscape\"" : "", g->top * 20, g->right * 20, g->bottom * 20, g->left * 20, g->head * 20, g->foot * 20, g->other_first ? "<w:titlePg/>" : "");
@@ -1192,8 +1218,11 @@ int docx_save(Doc *d, const char *path)
 	zip_printf(z, "%s<w:settings xmlns:w=\"" W "\"><w:defaultTabStop w:val=\"720\"/><w:compat>%s<w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:settings>", decl, d->adds ? "<w:doNotUseHTMLParagraphAutoSpacing/>" : "");
 	for (int i = 0; i < d->npic; i++) {
 		char name[64];
+		if (!pic[i])
+			continue;
 		snprintf(name, sizeof name, "word/media/image%d.%s", i + 1, d->pic[i].kind);
 		zip_begin(z, name, 0), zip_write(z, d->pic[i].data, d->pic[i].n);
 	}
+	free(pic), free(word);
 	return zip_make_end(z);
 }

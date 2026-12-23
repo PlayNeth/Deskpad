@@ -52,7 +52,7 @@ typedef struct Para {
 	int nrun;
 	uint16_t set, look;              /* (look: what's typed into it when it's empty has) */
 	int table;                       /* (doc->table + 1; 0: it's in none) */
-	int16_t row, col;
+	int row, col;
 	void *laid;                      /* (the layout's; freed with it) */
 } Para;
 
@@ -76,7 +76,8 @@ enum { BODY, HEADER, FOOTER, TEXTS };
 typedef struct { double w, h, left, right, top, bottom, head, foot; int across, other_first; } Sheet;   /* (points; other_first: no header or footer on the first) */
 
 typedef struct Step Step;
-enum { LOST_NOTES = 1, LOST_COMMENTS = 2, LOST_SECTIONS = 4, LOST_SHAPES = 8, LOST_FIELDS = 16, LOST_CHANGES = 32, LOST_MACROS = 64, LOST_LOOKS = 128, LOST_TABLES = 256 };
+enum { PLAIN_UTF8, PLAIN_BOM, PLAIN_LITTLE, PLAIN_BIG, PLAIN_LATIN };   /* (BOM: UTF-8 with its mark; LITTLE, BIG: UTF-16) */
+enum { LOST_NOTES = 1, LOST_COMMENTS = 2, LOST_SECTIONS = 4, LOST_SHAPES = 8, LOST_FIELDS = 16, LOST_CHANGES = 32, LOST_MACROS = 64, LOST_LOOKS = 128, LOST_TABLES = 256, LOST_PICS = 512 };
 typedef struct {
 	Text text[TEXTS];
 	Look *look; int nlook, clook;
@@ -90,9 +91,12 @@ typedef struct {
 	Sheet page;
 	char title[256];
 	Step *undo, *redo;
-	int depth, changed, edits;       /* (edits: goes up at every change) */
-	const char *doing;
+	int depth, edits;                /* (edits: goes up at every change) */
+	long saved;                      /* (the step its file has: 0 none, -1 no file has it) */
 	unsigned lost;
+	int broken;                      /* (its file was damaged: this is only what could be read) */
+	char author[128], made[24];      /* (who began it and when, as its file said) */
+	struct { uint8_t code, crlf, open; } plain;   /* (a text file's: PLAIN_, its line ends, none after the last) */
 	int adds;                        /* (the room after a paragraph and that before the next are added, not the larger taken) */
 } Doc;
 
@@ -102,6 +106,8 @@ static inline int pos_cmp(Pos a, Pos b) { return a.p != b.p ? (a.p < b.p ? -1 : 
 Doc *doc_new(void);                      /* (one empty paragraph in each text; the usual styles) */
 void doc_free(Doc *d);
 void doc_styles(Doc *d, const char *font);
+Style *doc_style(Doc *d, const char *name, const char *id);          /* (another one, plain) */
+int text_filled(const Doc *d, int text);                             /* (there's something in it) */
 uint16_t doc_look(Doc *d, const Look *l);
 uint16_t doc_set(Doc *d, const Set *s);
 uint32_t doc_word(Doc *d, const char *s);
@@ -136,6 +142,8 @@ void edit_style(Doc *d, int style);                                  /* (one of 
 int doc_undo(Doc *d, int redo, int *text, Pos *at);                  /* (0: nothing to; where it was) */
 const char *doc_undo_name(const Doc *d, int redo, int i);
 void doc_forget(Doc *d);                                             /* (nothing to undo) */
+int doc_changed(const Doc *d);                                       /* (since it was saved) */
+void doc_saved(Doc *d, int yes);                                     /* (it is as its file has it; 0: no file has it) */
 void edit_join(Doc *d);                                              /* (the next change goes with the last: typing) */
 
 /* what most changes are */

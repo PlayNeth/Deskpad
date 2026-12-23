@@ -9,16 +9,16 @@
 
 /* ---------- read ---------- */
 
-typedef struct { char name[96], show[96], parent[96], list[96]; int family; Ops ops; int outline, mine; int32_t width, height; CellLook cell; int line, align, breaks; uint32_t color; int own; } OStyle;   /* (own: one a paragraph has for itself, not one with a name; family: p, t, T a table's, c its columns', r rows', e cells', g pictures') */
-typedef struct { char name[96]; int list; } OList;
+typedef struct { char name[96], show[96], parent[96], list[96], page[96]; int family; Ops ops; int outline, mine; int32_t width, height; CellLook cell; int line, align, breaks; uint32_t color; int own; } OStyle;   /* (own: one a paragraph has for itself, not one with a name; family: p, t, T a table's, c its columns', r rows', e cells', g pictures') */
+typedef struct { char name[96]; int list, now; } OList;   /* (now: the one its last list was, 0 none yet) */
 typedef struct {
 	Zip z;
 	Doc *d;
 	OStyle *st; int nst;
-	OList *ls; int nls;
+	OList *ls; int nls, last;        /* (last: the one looked for last) */
 	struct { char name[64], file[64]; } font[256]; int nfont;
-	char layout[96];
-	int own;
+	char master[96];                 /* (the first page style: the one there is here) */
+	int own, laid;
 } In;
 
 static int32_t tw(const char *v)   /* (a length, as twips) */
@@ -183,6 +183,8 @@ static void style_part(In *in, Xml *x, int k, OStyle **s, int *list, int *lvl)
 			*lvl = -1;
 		return;
 	}
+	if (!strcmp(n, "style:columns") && (v = xml_attr(x, "fo:column-count")) && atoi(v) > 1)
+		in->d->lost |= LOST_SECTIONS;
 	if (!strcmp(n, "style:font-face") && in->nfont < 256 && (v = xml_attr(x, "style:name"))) {
 		const char *f = xml_attr(x, "svg:font-family");
 		snprintf(in->font[in->nfont].name, sizeof in->font->name, "%s", v);
@@ -203,7 +205,7 @@ static void style_part(In *in, Xml *x, int k, OStyle **s, int *list, int *lvl)
 		snprintf(q->list, sizeof q->list, "%s", (v = xml_attr(x, "style:list-style-name")) ? v : "");
 		q->outline = (v = xml_attr(x, "style:default-outline-level")) ? atoi(v) : 0;
 		if ((v = xml_attr(x, "style:master-page-name")) && *v && f == 'p')
-			q->breaks = 1;
+			q->breaks = 1, snprintf(q->page, sizeof q->page, "%s", v);
 	} else if (*s && !strcmp(n, "style:text-properties"))
 		letters_in(in, x, &(*s)->ops);
 	else if (*s && !strcmp(n, "style:paragraph-properties"))
@@ -232,7 +234,7 @@ static void style_part(In *in, Xml *x, int k, OStyle **s, int *list, int *lvl)
 		if (!(in->ls = realloc(in->ls, (size_t)(in->nls + 1) * sizeof *in->ls)))
 			abort();
 		snprintf(in->ls[in->nls].name, sizeof in->ls->name, "%s", v);
-		*list = in->ls[in->nls++].list = doc_list(in->d, &l);
+		in->ls[in->nls].now = 0, *list = in->ls[in->nls++].list = doc_list(in->d, &l);
 	} else if (*list > 0 && !strncmp(n, "text:list-level-style-", 22) && (v = xml_attr(x, "text:level"))) {
 		*lvl = atoi(v) - 1;
 		if (*lvl < 0 || *lvl > 8) {
@@ -267,12 +269,21 @@ static void style_part(In *in, Xml *x, int k, OStyle **s, int *list, int *lvl)
 	}
 }
 
-static int list_by(const In *in, const char *n)
+/* the list of that name that a text:list is: a new one of its own, when its numbers don't go on from those of the last */
+static int list_by(In *in, const char *n, int anew)
 {
-	for (int i = in->nls - 1; n && i >= 0; i--)
-		if (!strcmp(in->ls[i].name, n))
-			return in->ls[i].list;
-	return 0;
+	int i = in->nls - 1, counts = 0;
+	while (n && i >= 0 && strcmp(in->ls[i].name, n))
+		i--;
+	if (!n || i < 0)
+		return 0;
+	OList *o = &in->ls[in->last = i];
+	const List l = in->d->list[o->list - 1];
+	for (int k = 0; k < 9; k++)
+		counts |= l.lv[k].kind != N_BULLET && l.lv[k].kind != N_NOTHING;
+	if (!o->now || !anew || !counts)
+		return o->now = o->now ? o->now : o->list;
+	return o->now = doc_list(in->d, &l);
 }
 
 /* ODF's names have what isn't a letter as _20_ */
@@ -312,12 +323,10 @@ static void styles_mine(In *in)
 		if (m < 0) {
 			if (d->nstyle >= 400)
 				continue;
-			if (!(d->style = realloc(d->style, (size_t)(d->nstyle + 1) * sizeof *d->style)))
-				abort();
-			m = d->nstyle++;
-			memset(&d->style[m], 0, sizeof *d->style);
-			unnamed(d->style[m].name, sizeof d->style->name, o->show);
-			snprintf(d->style[m].id, sizeof d->style->id, "%.63s", o->name);
+			char name[64];
+			unnamed(name, sizeof name, o->show);
+			(void)doc_style(d, name, o->name);
+			m = d->nstyle - 1;
 		}
 		Style *t = &d->style[m];
 		t->look = l, t->set = s, t->outline = m >= ST_H1 && m <= ST_H4 ? m - ST_H1 + 1 : o->outline;
@@ -328,11 +337,11 @@ static void styles_mine(In *in)
 
 typedef struct { int style; uint32_t link; } Mark;   /* (a span: its style, or -1; the link it's in) */
 
-static void body_in(In *in, Xml *x, Text *b, const char *until)
+static int body_in(In *in, Xml *x, Text *b, const char *until)
 {
 	Doc *d = in->d;
 	Mark span[64] = {{-1, 0}};
-	int ns = 0, k, skip = 0, inp = 0, lists[10] = {0}, deep = 0, item = 0, in_item = 0, sp = 0, ncols = 0, heading = 0, pic_w = 0, pic_h = 0, hdr = 0, nested = 0, gone = 0;
+	int ns = 0, k, skip = 0, inp = 0, lists[10] = {0}, deep = 0, item = 0, in_item = 0, sp = 0, ncols = 0, heading = 0, pic_w = 0, pic_h = 0, nested = 0, gone = 0, anew = 0;
 	Para *p = NULL;
 	const OStyle *ps = NULL, *ts = NULL;
 	TableIn *tab = NULL;
@@ -364,7 +373,7 @@ static void body_in(In *in, Xml *x, Text *b, const char *until)
 		const char *n = x->name;
 		int go = k == XML_START;
 		if (skip) {
-			skip += go ? 1 : -1;
+			skip += go ? 1 : -1, d->lost |= go && !strcmp(n, "form:form") ? LOST_SHAPES : 0;
 			continue;
 		}
 		if (!go && !strcmp(n, until))
@@ -379,7 +388,7 @@ static void body_in(In *in, Xml *x, Text *b, const char *until)
 			if (go) {
 				p = text_push(b), inp = 1, sp = 1, ns = 0, heading = n[5] == 'h' ? (v = xml_attr(x, "text:outline-level")) ? atoi(v) : 1 : 0;
 				if (tab)
-					p->row = (int16_t)tab->r, p->col = (int16_t)tab->c;
+					p->row = tab->r < 0 ? 0 : tab->r, p->col = tab->c;
 				ps = style_by(in, xml_attr(x, "text:style-name"), 'p');
 				int m = ps ? ps->mine : heading && heading <= 4 ? ST_H1 + heading - 1 : ST_NORMAL;
 				const OStyle *up = ps;
@@ -393,7 +402,8 @@ static void body_in(In *in, Xml *x, Text *b, const char *until)
 					const char *own = NULL;
 					for (const OStyle *q = ps; q && !own && far++ < 24; q = parent_of(in, q))
 						own = *q->list ? q->list : NULL;
-					int l = lists[deep] ? lists[deep] : list_by(in, own);
+					int l = lists[deep] ? lists[deep] : list_by(in, own, anew);
+					lists[deep] = l, anew = 0;
 					if (l) {
 						const ListLevel *lv = &d->list[l - 1].lv[deep > 9 ? 8 : deep - 1];
 						s.left = lv->left, s.first = -lv->hang;
@@ -423,6 +433,8 @@ static void body_in(In *in, Xml *x, Text *b, const char *until)
 				}
 				if (ps && ps->breaks && b->n > 1)
 					s.breaks = 1;
+				if (ps && *ps->page && strcmp(ps->page, in->master))   /* (pages of another kind) */
+					d->lost |= LOST_SECTIONS;
 				s.style = (uint16_t)m;
 				p->set = doc_set(d, &s), p->look = doc_look(d, &base);
 				d->style[m].used = 1;
@@ -447,7 +459,7 @@ static void body_in(In *in, Xml *x, Text *b, const char *until)
 		} else if (!strcmp(n, "text:a")) {
 			if (go && ns < 63) {
 				v = xml_attr(x, "xlink:href");
-				ns++, span[ns] = (Mark){span[ns - 1].style, v ? doc_word(d, v) : 0};
+				ns++, span[ns] = (Mark){span[ns - 1].style, v ? doc_word(d, v) : 0}, d->lost |= v && *v == '#' ? LOST_FIELDS : 0;
 			} else if (!go && ns)
 				ns--;
 		} else if (go && p && !strcmp(n, "text:s")) {
@@ -470,13 +482,23 @@ static void body_in(In *in, Xml *x, Text *b, const char *until)
 		} else if (!strcmp(n, "text:list")) {
 			if (go && deep < 9) {
 				v = xml_attr(x, "text:style-name");
-				deep++, lists[deep] = v ? list_by(in, v) : deep > 1 ? lists[deep - 1] : 0;
+				const char *on = xml_attr(x, "text:continue-numbering");
+				if (!deep++)
+					anew = !xml_attr(x, "text:continue-list") && !(on && *on == 't');
+				lists[deep] = v ? list_by(in, v, anew) : deep > 1 ? lists[deep - 1] : 0;
+				anew = v ? 0 : anew;
 			} else if (!go && deep)
 				deep--;
 			item = in_item = 0;
-		} else if (!strcmp(n, "text:list-item") || !strcmp(n, "text:list-header"))
+		} else if (!strcmp(n, "text:list-item") || !strcmp(n, "text:list-header")) {
 			item = go && n[10] == 'i', in_item = !go;
-		else if (!strcmp(n, "table:table")) {
+			if (go && deep && lists[deep] && (v = xml_attr(x, "text:start-value"))) {   /* (its numbers from there: a list of its own) */
+				List l = d->list[lists[deep] - 1];
+				l.lv[deep - 1].from = atoi(v), lists[deep] = doc_list(d, &l);
+				if (deep == 1)   /* (and what goes on from it) */
+					in->ls[in->last].now = lists[deep];
+			}
+		} else if (!strcmp(n, "table:table")) {
 			if (go && tab)
 				nested++, d->lost |= LOST_TABLES;
 			else if (go) {
@@ -496,7 +518,7 @@ static void body_in(In *in, Xml *x, Text *b, const char *until)
 				tab->width[ncols++] = q ? q->width : 0;
 			tab->nwidth = ncols;
 		} else if (tab && !nested && !strcmp(n, "table:table-header-rows"))
-			hdr = go, tab->head |= go;
+			tab->head |= go;
 		else if (tab && !nested && !strcmp(n, "table:table-row")) {
 			if (go) {
 				OStyle *q = style_by(in, xml_attr(x, "table:style-name"), 'r');
@@ -512,6 +534,7 @@ static void body_in(In *in, Xml *x, Text *b, const char *until)
 		} else if (tab && !nested && (!strcmp(n, "table:table-cell") || !strcmp(n, "table:covered-table-cell"))) {
 			int over = n[6] == 'c';
 			if (go) {
+				tab->r = tab->r < 0 ? 0 : tab->r;
 				OStyle *q = style_by(in, xml_attr(x, "table:style-name"), 'e');
 				int rep = (v = xml_attr(x, "table:number-columns-repeated")) ? atoi(v) : 1;
 				cell = q ? q->cell : (CellLook){1, 1, 0, 0, AUTO_COLOR};
@@ -563,20 +586,23 @@ static void body_in(In *in, Xml *x, Text *b, const char *until)
 			free(data);
 		} else if (go && (!strcmp(n, "draw:custom-shape") || !strcmp(n, "draw:line") || !strcmp(n, "draw:rect")))
 			d->lost |= LOST_SHAPES;
+		else if (go && (!strcmp(n, "text:bookmark-ref") || !strcmp(n, "text:reference-ref") || !strcmp(n, "text:sequence") || !strcmp(n, "text:sequence-ref") || !strcmp(n, "text:table-of-content") ||
+		                !strcmp(n, "text:expression") || !strcmp(n, "text:variable-get") || !strcmp(n, "text:user-field-get") || !strcmp(n, "text:database-display")))
+			d->lost |= LOST_FIELDS;
 	}
-	(void)hdr;
 #undef NOW
 	if (tab)
 		tablein_end(d, b, tab, 9000);
+	return k;
 }
 
 int odt_load(Doc *d, const char *path)
 {
 	In *in = calloc(1, sizeof *in);
 	static const char *const files[] = {"styles.xml", "content.xml"};
-	ZipIn f;
+	XmlPart f;
 	Xml x;
-	int k, bad = -1, master = 0, t = 0, nlay = 0, side = 0;
+	int k, bad = -1, master = 0, t = 0, nlay = 0, side = 0, first = 0;
 	if (!in)
 		abort();
 	in->d = d;
@@ -588,9 +614,8 @@ int odt_load(Doc *d, const char *path)
 	for (int pass = 0; pass < 2; pass++) {
 		OStyle *s = NULL;
 		int list = -1, lvl = -1;
-		if (zip_entry(&in->z, files[pass], &f) != 0)
+		if (!part_open(&in->z, files[pass], &f, &x))
 			continue;
-		xml_open(&x, zip_read, &f);
 		while ((k = xml_next(&x)) > 0) {
 			if (k == XML_TEXT)
 				continue;
@@ -599,7 +624,7 @@ int odt_load(Doc *d, const char *path)
 			const char *v;
 			if (!pass && !strcmp(x.name, "style:page-layout"))
 				nlay += k == XML_START;
-			if (k == XML_START && !strcmp(x.name, "style:page-layout-properties") && !pass && nlay == 1 && !*in->layout) {
+			if (k == XML_START && !strcmp(x.name, "style:page-layout-properties") && !pass && nlay == 1 && !in->laid) {
 				Sheet *g = &d->page;
 				if ((v = xml_attr(&x, "fo:page-width")))
 					g->w = tw(v) / 20.0, g->h = tw(xml_attr(&x, "fo:page-height")) / 20.0;
@@ -613,7 +638,7 @@ int odt_load(Doc *d, const char *path)
 				if (g->top < 0 || g->bottom < 0 || g->top + g->bottom > g->h - 72)
 					g->top = g->bottom = g->head = g->foot = 36;
 				g->across = g->w > g->h;
-				snprintf(in->layout, sizeof in->layout, "x");
+				in->laid = 1;
 			}
 			if (!pass && k == XML_START && nlay == 1 && (!strcmp(x.name, "style:header-style") || !strcmp(x.name, "style:footer-style")))
 				side = x.name[6] == 'h' ? 1 : 2;
@@ -625,62 +650,70 @@ int odt_load(Doc *d, const char *path)
 			}
 			style_part(in, &x, k, &s, &list, &lvl);
 		}
-		xml_close(&x), zip_end(&f);
-	}
-	for (int i = 0; i < in->nst; i++) {   /* (a style's list, that it's in without a text:list round it: headings') */
-		int l = *in->st[i].list && in->st[i].family == 'p' ? list_by(in, in->st[i].list) : 0;
-		(void)l;
+		part_shut(d, &f, &x, k);
 	}
 	styles_mine(in);
 	for (int pass = 0; pass < 2; pass++) {
-		if (zip_entry(&in->z, files[pass], &f) != 0)
+		if (!part_open(&in->z, files[pass], &f, &x))
 			continue;
-		xml_open(&x, zip_read, &f);
 		while ((k = xml_next(&x)) > 0) {
+			const char *v;
+			if (!pass && k != XML_TEXT && (!strcmp(x.name, "style:header-first") || !strcmp(x.name, "style:footer-first") || !strcmp(x.name, "style:header-left") || !strcmp(x.name, "style:footer-left")))
+				first = k == XML_START && master == 1 && !((v = xml_attr(&x, "style:display")) && !strcmp(v, "false"));
+			int some = k == XML_START && !strcmp(x.name, "draw:frame");
+			for (size_t i = 0; k == XML_TEXT && i < x.ntext; i++)
+				some |= (unsigned char)x.text[i] > ' ';
+			d->lost |= first && some ? LOST_SECTIONS : 0;
 			if (k != XML_START)
 				continue;
-			if (!pass && !strcmp(x.name, "style:master-page"))
-				master++;
+			if (!pass && !strcmp(x.name, "style:master-page") && !master++)
+				snprintf(in->master, sizeof in->master, "%s", (v = xml_attr(&x, "style:name")) ? v : "");
 			else if (!pass && master == 1 && (!strcmp(x.name, "style:header") || !strcmp(x.name, "style:footer"))) {
 				int which = x.name[6] == 'h' ? HEADER : FOOTER;
-				const char *v = xml_attr(&x, "style:display");
+				v = xml_attr(&x, "style:display");
 				char end[16];
 				if (v && !strcmp(v, "false"))
 					continue;
 				snprintf(end, sizeof end, "%s", x.name);
 				text_clear(&d->text[which]);
-				body_in(in, &x, &d->text[which], end);
+				if (body_in(in, &x, &d->text[which], end) <= 0) {   /* (cut short) */
+					k = XML_BAD;
+					break;
+				}
 			} else if (!pass && master == 1 && !strcmp(x.name, "style:header-first"))
 				d->page.other_first = 1;
 			else if (pass && !strcmp(x.name, "office:text")) {
 				text_clear(&d->text[BODY]);
-				body_in(in, &x, &d->text[BODY], "office:text");
 				bad = 0;
+				if (body_in(in, &x, &d->text[BODY], "office:text") <= 0) {
+					k = XML_BAD;
+					break;
+				}
 			}
 		}
 		if (pass && k < 0 && !d->text[BODY].n)
 			bad = -1;
-		xml_close(&x), zip_end(&f);
+		part_shut(d, &f, &x, k);
 	}
 	d->adds = 1;
-	if (zip_entry(&in->z, "settings.xml", &f) == 0) {
+	if (part_open(&in->z, "settings.xml", &f, &x)) {
 		int it = 0;
-		xml_open(&x, zip_read, &f);
 		while ((k = xml_next(&x)) > 0)
 			if (k == XML_TEXT && it)
 				d->adds = x.ntext < 5 || strncmp(x.text, "false", 5);
 			else if (k != XML_TEXT)
 				it = k == XML_START && xml_attr(&x, "config:name") && !strcmp(xml_attr(&x, "config:name"), "AddParaTableSpacing");
-		xml_close(&x), zip_end(&f);
+		part_shut(d, &f, &x, k);
 	}
-	if (zip_entry(&in->z, "meta.xml", &f) == 0) {
-		xml_open(&x, zip_read, &f);
+	if (part_open(&in->z, "meta.xml", &f, &x)) {
 		while ((k = xml_next(&x)) > 0)
-			if (k == XML_TEXT && t)
-				snprintf(d->title, sizeof d->title, "%.*s", (int)(x.ntext > 250 ? 250 : x.ntext), x.text);
-			else if (k != XML_TEXT && !strcmp(x.name, "dc:title"))
-				t = k == XML_START;
-		xml_close(&x), zip_end(&f);
+			if (k != XML_TEXT)
+				t = k != XML_START ? 0 : !strcmp(x.name, "dc:title") ? 1 : !strcmp(x.name, "meta:initial-creator") ? 2 : !strcmp(x.name, "meta:creation-date") ? 3 : 0;
+			else if (t == 1)
+				text_whole(d->title, 250, x.text, x.ntext);
+			else if (t)
+				text_whole(t == 2 ? d->author : d->made, t == 2 ? sizeof d->author : sizeof d->made, x.text, x.ntext);
+		part_shut(d, &f, &x, k);
 	}
 	for (int i = 0; i < in->nst; i++)
 		free(in->st[i].ops.o);
@@ -696,13 +729,11 @@ int odt_load(Doc *d, const char *path)
            "xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:meta=\"urn:oasis:names:tc:opendocument:xmlns:meta:1.0\" office:version=\"1.3\""
 static const char decl[] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
 
-static void attr(ZipOut *z, const char *k, const char *v) { zip_printf(z, " %s=\"", k), zip_text(z, v, strlen(v)), zip_put(z, "\""); }
-
 static void inch(ZipOut *z, const char *k, int32_t t) { zip_printf(z, " %s=\"%s%d.%04din\"", k, t < 0 ? "-" : "", abs(t) / 1440, (int)((long long)(abs(t) % 1440) * 10000 / 1440)); }
 
 static void look_out(ZipOut *z, const Look *l)
 {
-	zip_put(z, "<style:text-properties"), attr(z, "style:font-name", l->font), attr(z, "fo:font-family", l->font), attr(z, "style:font-name-asian", l->font), attr(z, "style:font-name-complex", l->font);
+	zip_put(z, "<style:text-properties"), zip_attr(z, "style:font-name", l->font), zip_attr(z, "fo:font-family", l->font), zip_attr(z, "style:font-name-asian", l->font), zip_attr(z, "style:font-name-complex", l->font);
 	const char *w = l->flags & L_BOLD ? "bold" : "normal", *i = l->flags & L_ITALIC ? "italic" : "normal";
 	zip_printf(z, " fo:font-size=\"%d%spt\" style:font-size-asian=\"%d%spt\" style:font-size-complex=\"%d%spt\"", l->size / 2, l->size & 1 ? ".5" : "", l->size / 2, l->size & 1 ? ".5" : "", l->size / 2, l->size & 1 ? ".5" : "");
 	zip_printf(z, " fo:font-weight=\"%s\" style:font-weight-asian=\"%s\" style:font-weight-complex=\"%s\" fo:font-style=\"%s\" style:font-style-asian=\"%s\" style:font-style-complex=\"%s\"", w, w, w, i, i, i);
@@ -836,7 +867,7 @@ static void para_out(ZipOut *z, const Doc *d, const Para *p, Used *u, const char
 		const Look *l = &d->look[p->run[r].look];
 		int e = p->run[r].end;
 		if (l->link)
-			zip_put(z, "<text:a xlink:type=\"simple\""), attr(z, "xlink:href", d->word[l->link]), zip_put(z, ">");
+			zip_put(z, "<text:a xlink:type=\"simple\""), zip_attr(z, "xlink:href", d->word[l->link]), zip_put(z, ">");
 		zip_printf(z, "<text:span text:style-name=\"%sT%d\">", pre, p->run[r].look);
 		if ((l->pic || l->field) && !strncmp(p->t + a, OBJECT, 3))
 			for (int i = a; i < e; i += 3) {
@@ -940,7 +971,7 @@ static void lists_out(ZipOut *z, const Doc *d)
 		for (int k = 0; k < 9; k++) {
 			const ListLevel *v = &d->list[i].lv[k];
 			if (v->kind == N_BULLET)
-				zip_printf(z, "<text:list-level-style-bullet text:level=\"%d\"", k + 1), attr(z, "text:bullet-char", *v->text ? v->text : "\xe2\x80\xa2");
+				zip_printf(z, "<text:list-level-style-bullet text:level=\"%d\"", k + 1), zip_attr(z, "text:bullet-char", *v->text ? v->text : "\xe2\x80\xa2");
 			else {
 				char pre[24] = "", suf[24] = "";
 				const char *a = strchr(v->text, '%'), *e = strrchr(v->text, '%');
@@ -950,7 +981,7 @@ static void lists_out(ZipOut *z, const Doc *d)
 				if (a)
 					snprintf(pre, sizeof pre, "%.*s", (int)(a - v->text), v->text), snprintf(suf, sizeof suf, "%s", strlen(e) > 2 ? e + 2 : "");
 				zip_printf(z, "<text:list-level-style-number text:level=\"%d\" style:num-format=\"%s\" text:start-value=\"%d\"", k + 1, fmt[v->kind], v->from);
-				attr(z, "style:num-prefix", pre), attr(z, "style:num-suffix", suf);
+				zip_attr(z, "style:num-prefix", pre), zip_attr(z, "style:num-suffix", suf);
 				if (deep > 1)
 					zip_printf(z, " text:display-levels=\"%d\"", deep);
 			}
@@ -970,88 +1001,26 @@ static void fonts_out(ZipOut *z, const Doc *d)
 		while (k < i && strcmp(d->look[k].font, d->look[i].font))
 			k++;
 		if (k == i)
-			zip_put(z, "<style:font-face"), attr(z, "style:name", d->look[i].font), zip_put(z, " svg:font-family=\"'"), zip_text(z, d->look[i].font, strlen(d->look[i].font)), zip_put(z, "'\"/>");
+			zip_put(z, "<style:font-face"), zip_attr(z, "style:name", d->look[i].font), zip_put(z, " svg:font-family=\"'"), zip_text(z, d->look[i].font, strlen(d->look[i].font)), zip_put(z, "'\"/>");
 	}
 	zip_put(z, "</office:font-face-decls>");
 }
 
-static int filled(const Doc *d, int text) { return d->text[text].n > 1 || d->text[text].p[0].n; }
-
-int odt_save(Doc *d, const char *path)
+/* the styles of the tables those texts have */
+static void tables_out(ZipOut *z, const Doc *d, int first, int last)
 {
-	static const char mime[] = "application/vnd.oasis.opendocument.text";
-	ZipOut *z = zip_make(path);
-	Used u;
-	const Sheet *g = &d->page;
-	if (!z)
-		return -1;
-	npicture = 0;
-	zip_begin(z, "mimetype", 0), zip_put(z, mime);
-	zip_begin(z, "META-INF/manifest.xml", 1);
-	zip_printf(z, "%s<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.3\"><manifest:file-entry manifest:full-path=\"/\" manifest:version=\"1.3\" manifest:media-type=\"%s\"/>", decl, mime);
-	zip_put(z, "<manifest:file-entry manifest:full-path=\"content.xml\" manifest:media-type=\"text/xml\"/><manifest:file-entry manifest:full-path=\"styles.xml\" manifest:media-type=\"text/xml\"/><manifest:file-entry manifest:full-path=\"meta.xml\" manifest:media-type=\"text/xml\"/><manifest:file-entry manifest:full-path=\"settings.xml\" manifest:media-type=\"text/xml\"/>");
-	for (int i = 0; i < d->npic; i++)
-		zip_printf(z, "<manifest:file-entry manifest:full-path=\"Pictures/image%d.%s\" manifest:media-type=\"image/%s\"/>", i + 1, d->pic[i].kind, d->pic[i].kind);
-	zip_put(z, "</manifest:manifest>");
-	zip_begin(z, "settings.xml", 1);   /* (between paragraphs, what each asks for added, or the larger: its name says less) */
-	zip_printf(z, "%s<office:document-settings " NS " xmlns:config=\"urn:oasis:names:tc:opendocument:xmlns:config:1.0\"><office:settings><config:config-item-set config:name=\"ooo:configuration-settings\">"
-	              "<config:config-item config:name=\"AddParaTableSpacing\" config:type=\"boolean\">%s</config:config-item><config:config-item config:name=\"AddParaTableSpacingAtStart\" config:type=\"boolean\">true</config:config-item>"
-	              "<config:config-item config:name=\"AddParaSpacingToTableCells\" config:type=\"boolean\">true</config:config-item></config:config-item-set></office:settings></office:document-settings>", decl, d->adds ? "true" : "false");
-	zip_begin(z, "meta.xml", 1);
-	zip_printf(z, "%s<office:document-meta " NS "><office:meta><dc:title>", decl), zip_text(z, d->title, strlen(d->title)), zip_put(z, "</dc:title></office:meta></office:document-meta>");
-	/* the styles by name, the page, its header and footer */
-	zip_begin(z, "styles.xml", 1);
-	zip_printf(z, "%s<office:document-styles " NS ">", decl), fonts_out(z, d);
-	zip_put(z, "<office:styles><style:default-style style:family=\"paragraph\"><style:paragraph-properties style:tab-stop-distance=\"0.5in\"/>"), look_out(z, &d->style[ST_NORMAL].look), zip_put(z, "</style:default-style>");
-	for (int i = 0; i < d->nstyle; i++) {
-		const Style *s = &d->style[i];
-		zip_put(z, "<style:style style:name=\""), style_name(z, d, i), zip_put(z, "\""), attr(z, "style:display-name", i < ST_OWN ? i == ST_NORMAL ? "Standard" : i == ST_QUOTE ? "Quotations" : s->name : s->name);
-		zip_put(z, " style:family=\"paragraph\"");
-		if (i)
-			zip_put(z, " style:parent-style-name=\"Standard\"");
-		if (s->outline)
-			zip_printf(z, " style:default-outline-level=\"%d\" style:next-style-name=\"Standard\"", s->outline);
-		zip_put(z, " style:class=\"text\">"), set_out(z, &s->set), look_out(z, &s->look), zip_put(z, "</style:style>");
-	}
-	lists_out(z, d);
-	zip_put(z, "</office:styles><office:automatic-styles>");
-	auto_styles(z, d, HEADER, FOOTER, &u, "M");
-	int hd = filled(d, HEADER), ft = filled(d, FOOTER);
-	zip_put(z, "<style:page-layout style:name=\"pm\"><style:page-layout-properties");
-	inch(z, "fo:page-width", (int32_t)(g->w * 20)), inch(z, "fo:page-height", (int32_t)(g->h * 20)), inch(z, "fo:margin-left", (int32_t)(g->left * 20)), inch(z, "fo:margin-right", (int32_t)(g->right * 20));
-	inch(z, "fo:margin-top", (int32_t)((hd ? g->head : g->top) * 20)), inch(z, "fo:margin-bottom", (int32_t)((ft ? g->foot : g->bottom) * 20));
-	zip_printf(z, " style:print-orientation=\"%s\"/><style:header-style>", g->w > g->h ? "landscape" : "portrait");
-	if (hd)   /* (from its top to where the body begins) */
-		zip_put(z, "<style:header-footer-properties"), inch(z, "fo:min-height", (int32_t)((g->top - g->head > 8 ? g->top - g->head : 8) * 20)), zip_put(z, " fo:margin-bottom=\"0in\" style:dynamic-spacing=\"false\"/>");
-	zip_put(z, "</style:header-style><style:footer-style>");
-	if (ft)
-		zip_put(z, "<style:header-footer-properties"), inch(z, "fo:min-height", (int32_t)((g->bottom - g->foot > 8 ? g->bottom - g->foot : 8) * 20)), zip_put(z, " fo:margin-top=\"0in\" style:dynamic-spacing=\"false\"/>");
-	zip_put(z, "</style:footer-style></style:page-layout></office:automatic-styles><office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"pm\">");
-	if (hd) {
-		zip_put(z, "<style:header>"), text_out(z, d, HEADER, &u, "M"), zip_put(z, "</style:header>");
-		if (g->other_first)
-			zip_put(z, "<style:header-first><text:p/></style:header-first>");
-	}
-	if (ft) {
-		zip_put(z, "<style:footer>"), text_out(z, d, FOOTER, &u, "M"), zip_put(z, "</style:footer>");
-		if (g->other_first)
-			zip_put(z, "<style:footer-first><text:p/></style:footer-first>");
-	}
-	zip_put(z, "</style:master-page></office:master-styles></office:document-styles>");
-	free(u.look), free(u.p);
-	/* what's written */
-	zip_begin(z, "content.xml", 1);
-	zip_printf(z, "%s<office:document-content " NS ">", decl), fonts_out(z, d), zip_put(z, "<office:automatic-styles>");
-	auto_styles(z, d, BODY, BODY, &u, "");
-	zip_put(z, "<style:style style:name=\"fr\" style:family=\"graphic\"><style:graphic-properties style:vertical-pos=\"top\" style:vertical-rel=\"baseline\" fo:padding=\"0in\" fo:border=\"none\"/></style:style>");
+	uint8_t *used = calloc((size_t)d->ntable + 1, 1);
+	if (!used)
+		abort();
+	for (int k = first; k <= last; k++)
+		for (int i = 0; i < d->text[k].n; i++)
+			if (d->text[k].p[i].table)
+				used[d->text[k].p[i].table - 1] = 1;
 	for (int i = 0; i < d->ntable; i++) {
 		static const char *const va[] = {"top", "middle", "bottom"}, *const al[] = {"left", "center", "right", "left"};
 		const Table *t = d->table[i];
 		int32_t w = 0;
-		int used = 0;
-		for (int k = 0; k < d->text[BODY].n && !used; k++)
-			used = d->text[BODY].p[k].table == i + 1;
-		if (!used)
+		if (!used[i])
 			continue;
 		for (int c = 0; c < t->cols; c++)
 			w += t->width[c];
@@ -1081,14 +1050,98 @@ int odt_save(Doc *d, const char *path)
 			inch(z, "fo:padding-left", t->pad), inch(z, "fo:padding-right", t->pad), zip_put(z, " fo:padding-top=\"0in\" fo:padding-bottom=\"0in\"/></style:style>");
 		}
 	}
+	free(used);
+}
+
+int odt_save(Doc *d, const char *path)
+{
+	static const char mime[] = "application/vnd.oasis.opendocument.text";
+	ZipOut *z = zip_make(path);
+	Used u;
+	const Sheet *g = &d->page;
+	if (!z)
+		return -1;
+	npicture = 0;
+	uint8_t *pic = calloc((size_t)d->npic + 1, 1), *word = calloc((size_t)d->nword + 1, 1);
+	if (!pic || !word)
+		abort();
+	used_in(d, pic, word), free(word);
+	zip_begin(z, "mimetype", 0), zip_put(z, mime);
+	zip_begin(z, "META-INF/manifest.xml", 1);
+	zip_printf(z, "%s<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.3\"><manifest:file-entry manifest:full-path=\"/\" manifest:version=\"1.3\" manifest:media-type=\"%s\"/>", decl, mime);
+	zip_put(z, "<manifest:file-entry manifest:full-path=\"content.xml\" manifest:media-type=\"text/xml\"/><manifest:file-entry manifest:full-path=\"styles.xml\" manifest:media-type=\"text/xml\"/><manifest:file-entry manifest:full-path=\"meta.xml\" manifest:media-type=\"text/xml\"/><manifest:file-entry manifest:full-path=\"settings.xml\" manifest:media-type=\"text/xml\"/>");
+	for (int i = 0; i < d->npic; i++)
+		if (pic[i])
+			zip_printf(z, "<manifest:file-entry manifest:full-path=\"Pictures/image%d.%s\" manifest:media-type=\"image/%s\"/>", i + 1, d->pic[i].kind, d->pic[i].kind);
+	zip_put(z, "</manifest:manifest>");
+	zip_begin(z, "settings.xml", 1);   /* (between paragraphs, what each asks for added, or the larger: its name says less) */
+	zip_printf(z, "%s<office:document-settings " NS " xmlns:config=\"urn:oasis:names:tc:opendocument:xmlns:config:1.0\"><office:settings><config:config-item-set config:name=\"ooo:configuration-settings\">"
+	              "<config:config-item config:name=\"AddParaTableSpacing\" config:type=\"boolean\">%s</config:config-item><config:config-item config:name=\"AddParaTableSpacingAtStart\" config:type=\"boolean\">true</config:config-item>"
+	              "<config:config-item config:name=\"AddParaSpacingToTableCells\" config:type=\"boolean\">true</config:config-item></config:config-item-set></office:settings></office:document-settings>", decl, d->adds ? "true" : "false");
+	zip_begin(z, "meta.xml", 1);
+	zip_printf(z, "%s<office:document-meta " NS "><office:meta><dc:title>", decl), zip_text(z, d->title, strlen(d->title)), zip_put(z, "</dc:title>");
+	if (*d->author)
+		zip_put(z, "<meta:initial-creator>"), zip_text(z, d->author, strlen(d->author)), zip_put(z, "</meta:initial-creator>");
+	if (time_said(d->made))
+		zip_printf(z, "<meta:creation-date>%.19s</meta:creation-date>", d->made);
+	zip_put(z, "</office:meta></office:document-meta>");
+	/* the styles by name, the page, its header and footer */
+	zip_begin(z, "styles.xml", 1);
+	zip_printf(z, "%s<office:document-styles " NS ">", decl), fonts_out(z, d);
+	zip_put(z, "<office:styles><style:default-style style:family=\"paragraph\"><style:paragraph-properties style:tab-stop-distance=\"0.5in\"/>"), look_out(z, &d->style[ST_NORMAL].look), zip_put(z, "</style:default-style>");
+	for (int i = 0; i < d->nstyle; i++) {
+		const Style *s = &d->style[i];
+		zip_put(z, "<style:style style:name=\""), style_name(z, d, i), zip_put(z, "\""), zip_attr(z, "style:display-name", i < ST_OWN ? i == ST_NORMAL ? "Standard" : i == ST_QUOTE ? "Quotations" : s->name : s->name);
+		zip_put(z, " style:family=\"paragraph\"");
+		if (i)
+			zip_put(z, " style:parent-style-name=\"Standard\"");
+		if (s->outline)
+			zip_printf(z, " style:default-outline-level=\"%d\" style:next-style-name=\"Standard\"", s->outline);
+		zip_put(z, " style:class=\"text\">"), set_out(z, &s->set), look_out(z, &s->look), zip_put(z, "</style:style>");
+	}
+	lists_out(z, d);
+	zip_put(z, "</office:styles><office:automatic-styles>");
+	auto_styles(z, d, HEADER, FOOTER, &u, "M"), tables_out(z, d, HEADER, FOOTER);
+	int hd = text_filled(d, HEADER), ft = text_filled(d, FOOTER);
+	zip_put(z, "<style:page-layout style:name=\"pm\"><style:page-layout-properties");
+	inch(z, "fo:page-width", (int32_t)(g->w * 20)), inch(z, "fo:page-height", (int32_t)(g->h * 20)), inch(z, "fo:margin-left", (int32_t)(g->left * 20)), inch(z, "fo:margin-right", (int32_t)(g->right * 20));
+	inch(z, "fo:margin-top", (int32_t)((hd ? g->head : g->top) * 20)), inch(z, "fo:margin-bottom", (int32_t)((ft ? g->foot : g->bottom) * 20));
+	zip_printf(z, " style:print-orientation=\"%s\"/><style:header-style>", g->w > g->h ? "landscape" : "portrait");
+	if (hd)   /* (from its top to where the body begins) */
+		zip_put(z, "<style:header-footer-properties"), inch(z, "fo:min-height", (int32_t)((g->top - g->head > 8 ? g->top - g->head : 8) * 20)), zip_put(z, " fo:margin-bottom=\"0in\" style:dynamic-spacing=\"false\"/>");
+	zip_put(z, "</style:header-style><style:footer-style>");
+	if (ft)
+		zip_put(z, "<style:header-footer-properties"), inch(z, "fo:min-height", (int32_t)((g->bottom - g->foot > 8 ? g->bottom - g->foot : 8) * 20)), zip_put(z, " fo:margin-top=\"0in\" style:dynamic-spacing=\"false\"/>");
+	zip_put(z, "</style:footer-style></style:page-layout></office:automatic-styles><office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"pm\">");
+	if (hd) {
+		zip_put(z, "<style:header>"), text_out(z, d, HEADER, &u, "M"), zip_put(z, "</style:header>");
+		if (g->other_first)
+			zip_put(z, "<style:header-first><text:p/></style:header-first>");
+	}
+	if (ft) {
+		zip_put(z, "<style:footer>"), text_out(z, d, FOOTER, &u, "M"), zip_put(z, "</style:footer>");
+		if (g->other_first)
+			zip_put(z, "<style:footer-first><text:p/></style:footer-first>");
+	}
+	zip_put(z, "</style:master-page></office:master-styles></office:document-styles>");
+	free(u.look), free(u.p);
+	/* what's written */
+	zip_begin(z, "content.xml", 1);
+	zip_printf(z, "%s<office:document-content " NS ">", decl), fonts_out(z, d), zip_put(z, "<office:automatic-styles>");
+	auto_styles(z, d, BODY, BODY, &u, "");
+	zip_put(z, "<style:style style:name=\"fr\" style:family=\"graphic\"><style:graphic-properties style:vertical-pos=\"top\" style:vertical-rel=\"baseline\" fo:padding=\"0in\" fo:border=\"none\"/></style:style>");
+	tables_out(z, d, BODY, BODY);
 	zip_put(z, "</office:automatic-styles><office:body><office:text>");
 	text_out(z, d, BODY, &u, "");
 	zip_put(z, "</office:text></office:body></office:document-content>");
 	free(u.look), free(u.p);
 	for (int i = 0; i < d->npic; i++) {
 		char name[64];
+		if (!pic[i])
+			continue;
 		snprintf(name, sizeof name, "Pictures/image%d.%s", i + 1, d->pic[i].kind);
 		zip_begin(z, name, 0), zip_write(z, d->pic[i].data, d->pic[i].n);
 	}
+	free(pic);
 	return zip_make_end(z);
 }

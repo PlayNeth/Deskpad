@@ -23,8 +23,17 @@ typedef struct { char *p; size_t n, cap; } Buf;
 void buf_add(Buf *b, const void *s, size_t n);
 static inline const char *buf_str(const Buf *b) { return b->p ? b->p : ""; }
 const char *xml_local(const char *name);
+void text_whole(char *out, size_t room, const char *s, size_t n);   /* (what goes in it, no character cut) */
+int time_said(const char *s);                          /* ("2026-01-31T12:00:00", and more perhaps) */
 const char *xml_at(const Xml *x, const char *local);   /* (an attribute whatever its prefix) */
 void *zip_whole(const Zip *z, const char *name, size_t *n);
+/* a part of a zipped document, read as XML; shut, it says whether it was all there and sound (last: what xml_next said last) */
+typedef struct { ZipIn f; uint32_t sum, told; } XmlPart;
+int part_open(const Zip *z, const char *name, XmlPart *p, Xml *x);
+void part_shut(Doc *d, XmlPart *p, Xml *x, int last);
+int symbol_char(int c, const char *font);                  /* (a letter of Symbol's or Wingdings' as what it shows; as it was, not known) */
+void used_in(const Doc *d, uint8_t *pic, uint8_t *word);   /* (its pictures and addresses that are in its text: a mark for each) */
+void zip_attr(ZipOut *z, const char *k, const char *v);
 int pic_kind(const void *data, size_t n, const char **kind, int *w, int *h);   /* (a picture's kind and size, from its start; 0: not one that can be shown) */
 void look_font(Look *l, const char *name);
 
