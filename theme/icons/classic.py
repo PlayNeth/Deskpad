@@ -119,6 +119,20 @@ class Pen:
                     a, b = b + (cx - cy) // 2, a - (cx - cy) // 2
                 out[i, j] = get(a, b)
 
+    @contextlib.contextmanager
+    def clean(self, color):
+        """a thick line or arc with no pixels sticking out where it bends or ends: what's drawn inside goes on a sheet eight
+        times the size (white on it; gives its ImageDraw and how many of its pixels a unit is), and each pixel that's more
+        than half covered is taken"""
+        z = 8
+        big = Image.new("L", (self.n * z, self.n * z), 0)
+        yield ImageDraw.Draw(big), z * self.k
+        small = big.resize((self.n, self.n), Image.BOX).load()
+        for j in range(self.n):
+            for i in range(self.n):
+                if small[i, j] > 127:
+                    self.d.point((i, j), fill=color)
+
     def turn_round(self):
         """left for right, all of it (one of a pair: the other's the same, facing it)"""
         self.img = ImageOps.mirror(self.img)
@@ -609,7 +623,13 @@ def _script(pen):
 def _source(pen):
     page(pen)
     with pen.mirror(6, 20):
-        pen.line([(13, 12), (9, 17), (13, 22)], BLUE, width=max(1, pen.p(1.5)))
+        if pen.p(1.5) < 2:   # (a pixel thick: straight on, or it comes out in pieces)
+            pen.line([(13, 12), (9, 17), (13, 22)], BLUE)
+        else:
+            with pen.clean(BLUE) as (d, u):
+                w = pen.p(1.5) * 8
+                d.line([(13 * u, 12 * u), (9 * u, 17 * u), (13 * u, 22 * u)], fill=255, width=w)
+                d.ellipse((9 * u - w / 2, 17 * u - w / 2, 9 * u + w / 2, 17 * u + w / 2), fill=255)
 
 
 @icon("mimetypes", "text-html", "application-xhtml+xml", "text-xml", "application-xml")
@@ -1128,7 +1148,8 @@ def _programs_update(pen):
     pen.ellipse(2, 2, 28, 28, BLUE, NAVY)
     w = max(1, pen.p(3))
     top = Pen(pen.n)
-    top.d.arc(top.box(8, 8, 16, 16), 200, 340, fill=WHITE, width=w)
+    with top.clean(WHITE) as (d, u):
+        d.arc((8 * u, 8 * u, 24 * u, 24 * u), 200, 340, fill=255, width=w * 8)
     top.poly([(23, 8), (26, 15), (19, 13)], WHITE)    # the arrow's head
     pen.img.alpha_composite(top.img)
     pen.img.alpha_composite(top.img.rotate(180))      # (and the other one: this one turned round)
