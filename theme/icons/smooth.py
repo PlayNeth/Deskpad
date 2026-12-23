@@ -1608,21 +1608,22 @@ def quiet(p):
 pic("bluetooth-disabled")(lambda p: bluetooth(p, ("e4e7ea", "a4abb4", "6c747e"), "4a5058"))
 
 
-RUNE = {wide: half + half[::-1] for wide, half in {   # (pixel by pixel where a pixel shows; its upper half, and the lower one is the same turned over)
-    11: ("  o  ", "  oo ", "o o o", " ooo ", "  o  "),   # (on an oval as odd or even across as it is, and even in height as every icon is: in the middle both ways)
-    13: ("   o   ", "   oo  ", "   o o ", "o  o  o", " o o o ", "  ooo  ", "   o   "),
-    16: ("    oo    ", "    ooo   ", "    oooo  ", "    oo oo ", "oo  oo  oo", " oo oo oo ", "  oooooo  ", "   oooo   ")}.items()}
+def rune(arm):
+    """Bluetooth's rune in lines a pixel wide, its arms going out `arm` pixels: the same drawing at every size that's drawn
+    pixel by pixel, on an oval odd across and even in height as every icon is, so in its middle both ways"""
+    half = [{0, i} for i in range(arm)] + [{-i, 0, i} for i in range(arm, -1, -1)]
+    return ["".join("o" if i in row else " " for i in range(-arm, arm + 1)) for row in half + half[::-1]]
 
 
 @pic("bluetooth")
 def bluetooth(p, c=("9cc8ff", "2f6fd8", "12377c"), edge="14306a"):
     p.shadow(32, 62, 16, 3)
     px = round(p.px)
-    wide = 11 if px < 19 else 13 if px < 23 else 16 if px < 28 else 0
+    wide = 11 if px < 19 else 13 if px < 23 else 15 if px < 28 else 0
     if wide:
         left = (px - wide) // 2 + wide % 2
         p.box(left * 64 / px, 2, wide * 64 / px, 60, D(*c), edge, 20)
-        p.cells((left + wide / 2) * 64 / px, 32, RUNE[wide], {"o": "ffffff"})
+        p.cells((left + wide / 2) * 64 / px, 32, rune(3 if px < 23 else 4), {"o": "ffffff"})
         return
     p.box(12, 2, 40, 60, D(*c), edge, 20)
     p.line([(21.5, 22), (42.5, 42), (32, 52), (32, 12), (42.5, 22), (21.5, 42)], "ffffff", 4)

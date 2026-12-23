@@ -7,6 +7,8 @@ import contextlib
 import math
 from PIL import Image, ImageDraw, ImageOps
 
+from smooth import rune
+
 
 # ---- colors ----
 INK = (0, 0, 0, 255)
@@ -865,6 +867,16 @@ def _wireless(pen):
 @icon("status", "bluetooth", "bluetooth-active", "preferences-bluetooth")
 def _bluetooth(pen):
     """Bluetooth's rune on its blue oval"""
+    if pen.n < 28:   # (pixel by pixel, as the others' is: smooth.py's rune)
+        wide, foot = {16: 11, 20: 13, 22: 13}.get(pen.n, 15), pen.n - 1
+        left = (pen.n - wide) // 2 + 1
+        pen.d.ellipse((left, 0, left + wide - 1, foot), fill=BLUE, outline=OUTLINE)
+        rows = rune(3 if pen.n < 23 else 4)
+        for y, row in enumerate(rows, (pen.n - len(rows)) // 2):
+            for x, dot in enumerate(row, left + (wide - len(row)) // 2):
+                if dot != " ":
+                    pen.d.point((x, y), fill=WHITE)
+        return
     pen.ellipse(7, 2, 18, 28, BLUE, OUTLINE)
     left, top, right, foot = pen.img.getbbox()
     wide = right - left
