@@ -1416,6 +1416,21 @@ def show(p):   # a screen on its stand, a slide on it: a title, a pie cut and wh
     lines(p, 38, 25, 14, 3, 6)
 
 
+@pic("deskpad-folio")
+def folio(p):   # a leaf with a ribbon in it and a line marked, another behind it
+    p.shadow(33, 60, 24, 3)
+    p.poly([(22, 5), (55, 9), (51, 57), (18, 53)], D("e9edf3", "cdd5e0", "aab4c2"), OUT, 2)
+    p.box(8, 6, 38, 52, D("ffffff", "f6f8fb", "e2e7ef"), OUT, 2, 1.5)
+    if p.px > 20:
+        for y in (30, 36, 48):
+            p.line([(14, y), (40 if y != 48 else 31, y)], "8f9bad", 2.4)
+        p.line([(13, 42), (39, 42)], "ffd84a", 6), p.line([(14, 42), (37, 42)], "5f6b7d", 2.4)
+        p.line([(14, 13), (27, 13)], "3a5fb0", 3.4), p.line([(14, 19), (24, 19)], "8f9bad", 2.4)
+    else:
+        p.line([(14, 40), (40, 40)], "ffc928", 9), p.line([(14, 26), (28, 26)], "5f7cb8", 5)
+    p.poly([(31, 6), (41, 6), (41, 27), (36, 22), (31, 27)], V("f0563f", "a81e10"), None if p.tiny else OUT, 1)
+
+
 @pic("deskpad-camera")
 def webcam(p):
     p.shadow(32, 61, 22, 3)

@@ -1179,6 +1179,20 @@ def _show(pen):   # a screen on its stand: a title, a pie, and lines
         pen.hline(18, 26, 12 + i * 3, GRAY)
 
 
+@icon("apps", "deskpad-folio", "accessories-document-viewer")
+def _folio(pen):   # a leaf with a ribbon in it and a line marked, another behind it
+    pen.rect(9, 1, 18, 26, SILVER, OUTLINE)
+    pen.rect(5, 4, 18, 26, WHITE, OUTLINE)
+    pen.rect(16, 4, 5, 9, RED, OUTLINE)
+    pen.hline(8, 14, 8, NAVY)
+    pen.hline(8, 20, 16, GRAY)
+    x0, y0, x1, y1 = pen.box(7, 19, 13, 3)
+    pen.d.rectangle((x0, y0, x1, y1), fill=YELLOW)
+    pen.hline(8, 18, 20, OUTLINE)
+    pen.hline(8, 20, 24, GRAY)
+    pen.hline(8, 15, 27, GRAY)
+
+
 @icon("apps", "deskpad-camera", "camera-web", "cheese", "webcam")
 def _webcam(pen):
     with pen.mirror(5, 22):

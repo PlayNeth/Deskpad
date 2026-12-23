@@ -36,8 +36,15 @@ static UiWindow *owner_win;
 
 static int make_pdf(const Prints *j, const char *path, const char *which, int *made)   /* (which: a mark for each page, NULL: all) */
 {
-	Paper *p = paper_pdf(path, j->title, j->program);
 	int n = j->pages(), k = 0;
+	if (j->make) {
+		for (int i = 0; i < n; i++)
+			k += !which || which[i];
+		if (made)
+			*made = k;
+		return j->make(path, which);
+	}
+	Paper *p = paper_pdf(path, j->title, j->program);
 	if (!p)
 		return -1;
 	for (int i = 0; i < n; i++) {

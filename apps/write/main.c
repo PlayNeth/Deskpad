@@ -422,7 +422,7 @@ static void print_page(Paper *p, int page) { lay_out(doc), lay_draw(p, doc, page
 static const Prints *prints(void)
 {
 	static char t[256];
-	static Prints p = {t, "Deskpad Write", print_pages, print_size, print_page, page_now, page_box};
+	static Prints p = {t, "Deskpad Write", print_pages, print_size, print_page, page_now, page_box, NULL};
 	snprintf(t, sizeof t, "%.250s", *doc->title ? doc->title : base_name());
 	return &p;
 }

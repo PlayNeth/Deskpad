@@ -259,6 +259,67 @@ static void picture(Surface *s, int id, int x, int y, const ToolHost *h)
 		break;
 	}
 	case W_COLOR: y--, letters(s, bold, x + 9, y + 15, K, "A"), fill(d, x + 5, y + 18, 15, 4, off ? K : h->color); break;
+	case W_SIDE:
+		fill(d, x + 4, y + 6, 18, 14, off ? C_FACE : C_WINDOW), fill(d, x + 4, y + 6, 18, 3, ink(10, 36, 106)), box(d, x + 4, y + 6, 18, 14, K), fill(d, x + 10, y + 9, 1, 11, K);
+		for (int j = 0; j < 3; j++)
+			fill(d, x + 6, y + 11 + j * 3, 3, 1, K);
+		break;
+	case W_PREV: case W_NEXT:
+		for (int j = 0; j < 6; j++)
+			fill(d, x + 13 - j, id == W_PREV ? y + 7 + j : y + 18 - j, 1 + 2 * j, 1, ink(0, 0, 170));
+		fill(d, x + 11, id == W_PREV ? y + 13 : y + 6, 5, 7, ink(0, 0, 170));
+		break;
+	case W_ZOOM_IN: case W_ZOOM_OUT:
+		for (int j = 0; j < 5; j++)
+			fill(d, x + 15 + j, y + 15 + j, 3, 2, K);
+		darc(d, draw_gc(), x + 5, y + 5, 12, 12, 0, 360 * 64, 0), fill(d, x + 8, y + 11, 7, 1, ink(0, 0, 170));
+		if (id == W_ZOOM_IN)
+			fill(d, x + 11, y + 8, 1, 7, ink(0, 0, 170));
+		break;
+	case W_FIT_WIDE: case W_FIT_PAGE:
+		fill(d, x + 6, y + 5, 14, 16, off ? C_FACE : C_WINDOW), box(d, x + 6, y + 5, 14, 16, K);
+		for (int j = 0; j < 3; j++) {
+			fill(d, x + 8 + j, y + 13 - j, 1, 1 + 2 * j, ink(0, 0, 170)), fill(d, x + 17 - j, y + 13 - j, 1, 1 + 2 * j, ink(0, 0, 170));
+			if (id == W_FIT_PAGE)
+				fill(d, x + 13 - j, y + 7 + j, 1 + 2 * j, 1, ink(0, 0, 170)), fill(d, x + 13 - j, y + 18 - j, 1 + 2 * j, 1, ink(0, 0, 170));
+		}
+		if (id == W_FIT_WIDE)
+			fill(d, x + 10, y + 13, 6, 1, ink(0, 0, 170));
+		break;
+	case W_HAND: {
+		static const char *const p[] = {"     XX", "  XXX..XX", " X..X..X.X", " X..X..X.XX", "  X..X.X.X.X", "  X..X...X.X", "XX X.......X", "X..X.......X", " X.........X", "  X.......X", "   X......X", "    X....X", "    XXXXXX"};
+		for (int r = 0; r < 13; r++)
+			for (int c = 0; p[r][c]; c++)
+				if (p[r][c] != ' ')
+					fill(d, x + 6 + c, y + 6 + r, 1, 1, p[r][c] == 'X' ? K : C_WINDOW);
+		break;
+	}
+	case W_STRIKE: {
+		BFont *f = works_font("Liberation Serif", 15, 0, 0);
+		int tw = font_width(f, "S", -1);
+		letters(s, f, x + 12 - tw / 2, y + 17, K, "S"), fill(d, x + 7, y + 12, 11, 1, ink(200, 0, 0));
+		break;
+	}
+	case W_INK:
+		for (int j = 0; j < 9; j++)
+			fill(d, x + 9 + j, y + 13 - j, 3, 3, K);
+		for (int j = 0; j < 8; j++)
+			fill(d, x + 10 + j, y + 13 - j, 1, 1, ink(240, 190, 60));
+		fill(d, x + 7, y + 15, 2, 2, K), y--, fill(d, x + 5, y + 18, 15, 4, off ? K : h->pen);
+		break;
+	case W_NOTE:
+		fill(d, x + 6, y + 6, 15, 14, K), fill(d, x + 7, y + 7, 13, 12, off ? C_FACE : (RGB){255, 216, 74}), fill(d, x + 15, y + 14, 6, 6, K), fill(d, x + 15, y + 14, 4, 4, C_WINDOW);
+		fill(d, x + 9, y + 9, 9, 1, K), fill(d, x + 9, y + 12, 5, 1, K);
+		break;
+	case W_SIGN: {
+		static const signed char at[][2] = {{4, 14}, {6, 9}, {8, 7}, {9, 10}, {8, 15}, {9, 17}, {11, 13}, {13, 11}, {14, 15}, {16, 12}, {18, 14}, {21, 12}};
+		XPoint pt[12];
+		for (int j = 0; j < 12; j++)
+			pt[j].x = (short)(x + at[j][0]), pt[j].y = (short)(y + at[j][1]);
+		XSetForeground(draw_display(), draw_gc(), pixel(ink(20, 40, 170))), dpoly(d, draw_gc(), pt, 12, 0);
+		fill(d, x + 5, y + 20, 16, 1, K);
+		break;
+	}
 	default: break;
 	}
 }
@@ -269,12 +330,12 @@ typedef struct { const Tool *t; int n, lit, held, arrow; ToolHost *h; Time last;
 
 static int arrowed(int id)
 {
-	return id == W_UNDO || id == W_REDO || id == W_SUM || id == W_VALIGN || id == W_BORDERS || id == W_FILL || id == W_COLOR || id == W_PASTE || id == W_MARKER || id == W_TABLE || id == W_SLIDE || id == W_SHAPES || id == W_PEN || id == W_WEIGHT;
+	return id == W_UNDO || id == W_REDO || id == W_SUM || id == W_VALIGN || id == W_BORDERS || id == W_FILL || id == W_COLOR || id == W_PASTE || id == W_MARKER || id == W_TABLE || id == W_SLIDE || id == W_SHAPES || id == W_PEN || id == W_WEIGHT || id == W_INK;
 }
 
 static int wide(const Tool *t)
 {
-	return t->id == W_SEP ? 9 : t->id == W_ROOM ? t->w : ((t->id >= W_BOLD && t->id <= W_VALIGN) || (t->id >= W_JUSTIFY && t->id <= W_INDENT) || (t->id >= W_POINTER && t->id <= W_TEXTBOX) || t->id == W_GROW || t->id == W_SHRINK ? 24 : 27) + (arrowed(t->id) ? 9 : 0);
+	return t->id == W_SEP ? 9 : t->id == W_ROOM ? t->w : ((t->id >= W_BOLD && t->id <= W_VALIGN) || (t->id >= W_JUSTIFY && t->id <= W_INDENT) || (t->id >= W_POINTER && t->id <= W_TEXTBOX) || t->id == W_GROW || t->id == W_SHRINK || t->id == W_PREV || t->id == W_NEXT || t->id == W_HAND || t->id == W_STRIKE ? 24 : 27) + (arrowed(t->id) ? 9 : 0);
 }
 
 int tools_x(const Widget *w, int i)

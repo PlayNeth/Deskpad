@@ -623,7 +623,7 @@ static void pdf_page(Paper *p, int page) { slide_draw(p, deck, deck->slide[page]
 static const Prints *prints(int pdf)
 {
 	static char t[256];
-	static Prints paper_ = {t, "Deskpad Show", print_pages, print_size, print_page, print_here, page_box}, file = {t, "Deskpad Show", pdf_pages, pdf_size, pdf_page, print_here, page_box};
+	static Prints paper_ = {t, "Deskpad Show", print_pages, print_size, print_page, print_here, page_box, NULL}, file = {t, "Deskpad Show", pdf_pages, pdf_size, pdf_page, print_here, page_box, NULL};
 	leave_text();
 	snprintf(t, sizeof t, "%.250s", *deck->title ? deck->title : base_name());
 	return pdf ? &file : &paper_;

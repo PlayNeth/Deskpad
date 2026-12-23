@@ -11,6 +11,7 @@ typedef struct {
 	void (*draw)(Paper *p, int page);
 	int (*here)(void);                        /* (the page one's at, from 0) */
 	void (*setup)(void);                      /* (its Page Setup) */
+	int (*make)(const char *path, const char *which);   /* (NULL, or it writes the PDF itself: a mark for each page wanted, NULL all; 0 when it did) */
 } Prints;
 
 void print_dialog(UiWindow *owner, const Prints *j);

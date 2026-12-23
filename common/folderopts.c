@@ -40,7 +40,7 @@ static const struct { const char *label; int all; const char *types[16]; } kinds
      {"audio/mpeg", "audio/flac", "audio/x-flac", "audio/ogg", "audio/x-vorbis+ogg", "audio/opus", "audio/x-wav",
       "audio/wav", "audio/aac", "audio/mp4", "audio/x-m4a", "audio/x-ms-wma", "audio/x-mpegurl", "audio/x-scpls"}},
     {N_("PDF documents"), 0,
-     {"application/pdf", "application/epub+zip", "image/vnd.djvu", "application/postscript"}},
+     {"application/pdf", "application/epub+zip", "image/vnd.djvu", "application/vnd.comicbook+zip"}},
     {N_("Archives"), 0,
      {"application/zip", "application/x-tar", "application/x-compressed-tar", "application/x-xz-compressed-tar",
       "application/x-zstd-compressed-tar", "application/x-bzip2-compressed-tar", "application/gzip",

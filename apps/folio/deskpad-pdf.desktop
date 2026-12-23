@@ -1,0 +1,10 @@
+# Document Viewer's name, for the files it was chosen to open: Deskpad Folio opens them now
+[Desktop Entry]
+Type=Application
+Name=Deskpad Folio
+Exec=deskpad-folio %f
+Icon=deskpad-folio
+Terminal=false
+StartupWMClass=deskpad-folio
+NoDisplay=true
+Categories=Office;Viewer;

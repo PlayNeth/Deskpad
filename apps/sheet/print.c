@@ -735,7 +735,7 @@ void page_setup_closed(void)
 const Prints *sheet_prints(void)
 {
 	static char title[300];
-	static const Prints j = {title, "Deskpad Sheet", layout, page_size, page_draw, here, page_setup};
+	static const Prints j = {title, "Deskpad Sheet", layout, page_size, page_draw, here, page_setup, NULL};
 	const char *b = strrchr(path, '/');
 	snprintf(title, sizeof title, "%.250s", *path ? b ? b + 1 : path : _("Untitled"));
 	return &j;

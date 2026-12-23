@@ -107,14 +107,13 @@ GREETER_PKGS = $(GREETER_PKG) glib-2.0 gobject-2.0
 
 # the smaller programs, each deskpad-<name> from apps/<name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
 # objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
-SMALL = cleanup devices services events sysinfo charmap notes clock magnifier osk programs pdf welcome screenrec cmd fonts help camera scanner sheet write show
+SMALL = cleanup devices services events sysinfo charmap notes clock magnifier osk programs folio welcome screenrec cmd fonts help camera scanner sheet write show
 SMALL_BIN = $(SMALL:%=deskpad-%)
 # (hicolor has no folder for 20 pixels)
 HICOLOR_ICONS = $(filter-out theme/icons/deskpad/20x20/%,$(wildcard theme/icons/deskpad/*/apps/deskpad-*.png))
 SMALL_HDR = common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
 EXTRA_cleanup = common/job.o
 EXTRA_programs = common/job.o
-EXTRA_pdf = common/job.o
 # (the Scanner and Camera Wizard: scanimage and gphoto2 run in the background)
 EXTRA_scanner = common/job.o
 EXTRA_devices = common/hwinfo.o
@@ -134,6 +133,9 @@ EXTRA_write = $(WORKS_OBJ) $(PROOF_OBJ)
 # (Show's text is Write's: its paragraphs, its lines, its rich text)
 EXTRA_show = $(WORKS_OBJ) $(PROOF_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/pics.o
 LIBS_show = $(LIBS_write)
+# (Folio's books are laid out as Write's documents are; its pictures are FFmpeg's to read)
+EXTRA_folio = $(WORKS_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/pics.o common/raster.o common/imgio.o
+LIBS_folio = $(LIBS_write) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale)
 LIBS_write = -lz -pthread -ldl $(shell pkg-config --libs harfbuzz-subset)
 LIBS_sheet = -lz $(shell pkg-config --libs harfbuzz-subset)
 apps/works/tools.o: apps/works/tools.h common/toolband.h
@@ -177,7 +179,7 @@ HELPERS = deskpad-defrag-helper deskpad-firewall-helper deskpad-smart-helper des
           deskpad-session deskpad-session-helper deskpad-locale-helper deskpad-user-helper deskpad-controller-hide \
           deskpad-controller-helper deskpad-xorg-helper deskpad-xlog-helper deskpad-edid-helper
 # programs that have had another name: the old one still starts them (old:new)
-RENAMED = deskpad-wordpad:deskpad-write
+RENAMED = deskpad-wordpad:deskpad-write deskpad-pdf:deskpad-folio
 DESKTOP = $(wildcard apps/*/deskpad-*.desktop daemons/*/deskpad-*.desktop)
 GAMES_LIBS = libdeskpad_gl.so libVkLayer_deskpad.so
 

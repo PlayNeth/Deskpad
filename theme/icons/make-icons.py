@@ -142,6 +142,7 @@ NAMES = {
         "deskpad-write": "accessories-word-processor wordpad deskpad-wordpad",
         "deskpad-sheet": "accessories-spreadsheet",
         "deskpad-show": "accessories-presentation",
+        "deskpad-folio": "accessories-document-viewer evince deskpad-pdf",
         "deskpad-camera": "camera-web webcam",
         "deskpad-fonts": "preferences-desktop-font",
         "deskpad-screenrec": "screen-recorder",
