@@ -170,6 +170,7 @@ def text_lines(pen, x=9, y=10, w=14, n=6, step=3, color=GRAY):
 
 def folder(pen, x=1, y=6, w=30, h=22, open_=False, fill=FOLDER):
     """a manila folder, its tab on the left"""
+    x, y, w, h = pen.mid(x, y, w, h)
     tab = w * 0.4
     pen.poly([(x, y + 2), (x + 2, y), (x + tab, y), (x + tab + 2, y + 3), (x + w, y + 3), (x + w, y + h), (x, y + h)],
              FOLDER_LO, FOLDER_INK, (x + w / 2, y + h / 2))
@@ -376,12 +377,13 @@ ICONS["user-bookmarks"] = ("places", folder_with(lambda pen: ribbon(pen, 14, 12,
 
 def trash(pen, full=False):
     # a wire waste basket: wider at the top
-    with pen.mirror(4, 24):
+    x, _, w, _ = pen.mid(4, 5, 24, 3)   # (its rim in the middle of the picture, and the basket under the rim's middle)
+    with pen.mirror(x, w):
         pen.poly([(6, 7), (26, 7), (23, 30), (9, 30)], SILVER, OUTLINE)
         for i in range(1, 3):   # the wires
             x0 = 6 + i * 4
             pen.line([(x0, 8), (x0 - (x0 - 16) * 0.15, 28.5)], GRAY)
-    pen.rect(4, 5, 24, 3, FACE, OUTLINE)
+    pen.rect(x, 5, w, 3, FACE, OUTLINE)
     if full:
         pen.poly([(8, 5), (12, 1), (16, 4), (21, 0), (25, 5)], PAPER, OUTLINE)
         pen.poly([(10, 5), (14, 2), (18, 5)], (220, 220, 140, 255), OUTLINE)
