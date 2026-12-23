@@ -21280,3 +21280,63 @@ msgstr "Линейчатая"
 #: apps/sheet/chartui.c
 msgid "Line Chart"
 msgstr "График"
+
+#: apps
+msgid "tables (their cells are kept)"
+msgstr "таблицы (их ячейки сохраняются)"
+
+#: apps
+msgid "links"
+msgstr "ссылки"
+
+#: apps
+msgid "fonts and colors of only part of a cell"
+msgstr "шрифты и цвета только части ячейки"
+
+#: apps
+msgid "groups of rows and columns"
+msgstr "группы строк и столбцов"
+
+#: apps
+msgid "protection"
+msgstr "защита"
+
+#: apps
+msgid "rows or columns past what a sheet can hold"
+msgstr "строки или столбцы, которые не помещаются на лист"
+
+#: apps
+msgid "This file has more rows or columns than a sheet can hold. What's past them isn't shown, and it's lost if the file is saved."
+msgstr "В этом файле больше строк или столбцов, чем помещается на лист. Лишние не показаны и будут потеряны, если сохранить файл."
+
+#: apps
+msgid "There's more in the columns beside these. Sort it with them, so that each row stays together?"
+msgstr "В соседних столбцах есть другие данные. Сортировать вместе с ними, чтобы каждая строка осталась целой?"
+
+#: apps
+msgid "hidden shapes"
+msgstr "скрытые фигуры"
+
+#: apps
+msgid "links on shapes, or to other slides"
+msgstr "ссылки на фигурах или на другие слайды"
+
+#: apps
+msgid "tables that are too big, or whose lines aren't all alike"
+msgstr "таблицы, которые слишком велики или имеют разные линии"
+
+#: apps
+msgid "parts of the file that are damaged"
+msgstr "поврежденные части файла"
+
+#: apps
+msgid "The file is damaged: only what could be read of it is here. Saving asks for a new name, and the file stays as it is."
+msgstr "Файл поврежден: здесь только то, что удалось прочитать. При сохранении будет запрошено новое имя, а сам файл останется как есть."
+
+#: apps
+msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
+msgstr "ссылки на другие места документа и вычисляемые поля, например перекрестные ссылки (их текст сохраняется)"
+
+#: apps
+msgid "pictures that aren't PNG or JPEG"
+msgstr "рисунки не в формате PNG или JPEG"

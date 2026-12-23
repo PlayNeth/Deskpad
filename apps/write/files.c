@@ -64,37 +64,19 @@ void *zip_whole(const Zip *z, const char *name, size_t *n)
 	return b.p;
 }
 
-static size_t part_read(void *arg, char *b, size_t n)
-{
-	XmlPart *p = arg;
-	size_t k = zip_read(&p->f, b, n);
-	p->sum = (uint32_t)crc32(p->sum, (const Bytef *)b, (uInt)k);
-	return k;
-}
-
-static uint32_t le(const uint8_t *p, int n) { return n ? le(p + 1, n - 1) << 8 | *p : 0; }
 int part_open(const Zip *z, const char *name, XmlPart *p, Xml *x)
 {
 	*p = (XmlPart){0};
 	if (zip_entry(z, name, &p->f) != 0)
 		return 0;
-	size_t l = strlen(name);
-	for (size_t at = z->dir, i = 0; i < z->n && at + 46 + l <= z->size; i++) {   /* (the sum its zip gives for it) */
-		const uint8_t *e = z->map + at;
-		if (le(e + 28, 2) == l && !memcmp(e + 46, name, l)) {
-			p->told = le(e + 16, 4);
-			break;
-		}
-		at += 46 + le(e + 28, 2) + le(e + 30, 2) + le(e + 32, 2);
-	}
-	if (xml_open(x, part_read, p) != 0)
+	if (xml_open(x, zip_read, &p->f) != 0)
 		abort();
 	return 1;
 }
 
 void part_shut(Doc *d, XmlPart *p, Xml *x, int last)
 {
-	d->broken |= last < 0 || p->f.bad || (last == XML_DONE && p->sum != p->told);
+	d->broken |= last < 0 || p->f.bad;
 	xml_close(x), zip_end(&p->f);
 }
 

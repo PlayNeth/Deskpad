@@ -83,7 +83,7 @@ int zip_entry(const Zip *z, const char *name, ZipIn *in)
 			at += 30 + le16(z->map + at + 26) + (size_t)le16(z->map + at + 28);
 			if (at > z->size || packed > z->size - at)
 				return -1;
-			in->method = (int)le16(e + 10), in->in = z->map + at, in->left = packed, in->max = MAX_OUT;
+			in->method = (int)le16(e + 10), in->in = z->map + at, in->left = packed, in->max = MAX_OUT, in->told = le32(e + 16);
 			if (in->method == 8 && inflateInit2(&in->z, -15) == Z_OK)
 				in->on = 1;
 			return in->method == 0 || in->on ? 0 : -1;
@@ -102,6 +102,9 @@ size_t zip_read(void *arg, char *buf, size_t n)
 		n = n < in->left ? n : in->left;
 		memcpy(buf, in->in, n);
 		in->in += n, in->left -= n;
+		in->sum = (uint32_t)crc32(in->sum, (const Bytef *)buf, (uInt)n);
+		if (!in->left)
+			in->done = 1, in->bad = in->sum != in->told;
 		return n;
 	}
 	in->z.next_out = (Bytef *)buf, in->z.avail_out = (uInt)n;
@@ -120,7 +123,8 @@ size_t zip_read(void *arg, char *buf, size_t n)
 		}
 	}
 	size_t got = n - in->z.avail_out;
-	if ((in->out += got) > in->max)
+	in->sum = (uint32_t)crc32(in->sum, (const Bytef *)buf, (uInt)got);
+	if ((in->out += got) > in->max || (in->done && in->sum != in->told))
 		in->bad = 1;
 	return got;
 }

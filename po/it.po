@@ -21209,3 +21209,63 @@ msgstr "Barre"
 #: apps/sheet/chartui.c
 msgid "Line Chart"
 msgstr "Linee"
+
+#: apps
+msgid "tables (their cells are kept)"
+msgstr "tabelle (le loro celle vengono mantenute)"
+
+#: apps
+msgid "links"
+msgstr "collegamenti"
+
+#: apps
+msgid "fonts and colors of only part of a cell"
+msgstr "tipi di carattere e colori di una sola parte di una cella"
+
+#: apps
+msgid "groups of rows and columns"
+msgstr "gruppi di righe e colonne"
+
+#: apps
+msgid "protection"
+msgstr "protezione"
+
+#: apps
+msgid "rows or columns past what a sheet can hold"
+msgstr "righe o colonne oltre quelle che un foglio può contenere"
+
+#: apps
+msgid "This file has more rows or columns than a sheet can hold. What's past them isn't shown, and it's lost if the file is saved."
+msgstr "Questo file ha più righe o colonne di quante un foglio possa contenerne. Quelle in eccesso non vengono mostrate e andranno perse se il file viene salvato."
+
+#: apps
+msgid "There's more in the columns beside these. Sort it with them, so that each row stays together?"
+msgstr "Ci sono altri dati nelle colonne accanto. Ordinarli insieme, in modo che ogni riga resti intera?"
+
+#: apps
+msgid "hidden shapes"
+msgstr "forme nascoste"
+
+#: apps
+msgid "links on shapes, or to other slides"
+msgstr "collegamenti su forme o ad altre diapositive"
+
+#: apps
+msgid "tables that are too big, or whose lines aren't all alike"
+msgstr "tabelle troppo grandi o con linee diverse tra loro"
+
+#: apps
+msgid "parts of the file that are damaged"
+msgstr "parti danneggiate del file"
+
+#: apps
+msgid "The file is damaged: only what could be read of it is here. Saving asks for a new name, and the file stays as it is."
+msgstr "Il file è danneggiato: qui c'è solo ciò che è stato possibile leggere. Al salvataggio verrà chiesto un nuovo nome e il file resterà com'è."
+
+#: apps
+msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
+msgstr "collegamenti ad altri punti del documento e ciò che si calcola da sé, come i riferimenti incrociati (il testo viene mantenuto)"
+
+#: apps
+msgid "pictures that aren't PNG or JPEG"
+msgstr "immagini che non sono PNG né JPEG"

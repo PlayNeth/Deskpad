@@ -7,7 +7,7 @@
 #include <zlib.h>
 
 typedef struct { const uint8_t *map; size_t size; size_t dir; unsigned n; int fd; } Zip;
-typedef struct { z_stream z; const uint8_t *in; size_t left; uint64_t out, max; int method, on, done, bad; } ZipIn;
+typedef struct { z_stream z; const uint8_t *in; size_t left; uint64_t out, max; int method, on, done, bad; uint32_t sum, told; } ZipIn;   /* (sum: what's been read so far; told: what the zip says it all comes to) */
 
 int zip_open(Zip *z, const char *path);   /* 0 ok */
 void zip_close(Zip *z);

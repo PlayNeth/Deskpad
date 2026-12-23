@@ -21493,3 +21493,63 @@ msgstr "أشرطة"
 #: apps/sheet/chartui.c
 msgid "Line Chart"
 msgstr "خطوط"
+
+#: apps
+msgid "tables (their cells are kept)"
+msgstr "الجداول (يتم الاحتفاظ بخلاياها)"
+
+#: apps
+msgid "links"
+msgstr "الارتباطات"
+
+#: apps
+msgid "fonts and colors of only part of a cell"
+msgstr "خطوط وألوان جزء فقط من الخلية"
+
+#: apps
+msgid "groups of rows and columns"
+msgstr "مجموعات الصفوف والأعمدة"
+
+#: apps
+msgid "protection"
+msgstr "الحماية"
+
+#: apps
+msgid "rows or columns past what a sheet can hold"
+msgstr "الصفوف أو الأعمدة التي لا تتسع لها الورقة"
+
+#: apps
+msgid "This file has more rows or columns than a sheet can hold. What's past them isn't shown, and it's lost if the file is saved."
+msgstr "يحتوي هذا الملف على صفوف أو أعمدة أكثر مما تتسع له الورقة. لا يتم عرض الزائد منها، وسيُفقد إذا تم حفظ الملف."
+
+#: apps
+msgid "There's more in the columns beside these. Sort it with them, so that each row stays together?"
+msgstr "توجد بيانات أخرى في الأعمدة المجاورة. هل تريد فرزها معًا لتبقى كل الصفوف كاملة؟"
+
+#: apps
+msgid "hidden shapes"
+msgstr "الأشكال المخفية"
+
+#: apps
+msgid "links on shapes, or to other slides"
+msgstr "الارتباطات على الأشكال أو إلى شرائح أخرى"
+
+#: apps
+msgid "tables that are too big, or whose lines aren't all alike"
+msgstr "الجداول الكبيرة جدًا أو ذات الخطوط المختلفة"
+
+#: apps
+msgid "parts of the file that are damaged"
+msgstr "الأجزاء التالفة من الملف"
+
+#: apps
+msgid "The file is damaged: only what could be read of it is here. Saving asks for a new name, and the file stays as it is."
+msgstr "الملف تالف: لا يظهر هنا إلا ما أمكنت قراءته منه. سيُطلب اسم جديد عند الحفظ، وسيبقى الملف كما هو."
+
+#: apps
+msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
+msgstr "الارتباطات إلى مواضع أخرى في المستند وما يُحسب تلقائيًا مثل الإسنادات الترافقية (يتم الاحتفاظ بنصها)"
+
+#: apps
+msgid "pictures that aren't PNG or JPEG"
+msgstr "الصور التي ليست بتنسيق PNG أو JPEG"

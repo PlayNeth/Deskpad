@@ -28,7 +28,7 @@ int time_said(const char *s);                          /* ("2026-01-31T12:00:00"
 const char *xml_at(const Xml *x, const char *local);   /* (an attribute whatever its prefix) */
 void *zip_whole(const Zip *z, const char *name, size_t *n);
 /* a part of a zipped document, read as XML; shut, it says whether it was all there and sound (last: what xml_next said last) */
-typedef struct { ZipIn f; uint32_t sum, told; } XmlPart;
+typedef struct { ZipIn f; } XmlPart;
 int part_open(const Zip *z, const char *name, XmlPart *p, Xml *x);
 void part_shut(Doc *d, XmlPart *p, Xml *x, int last);
 int symbol_char(int c, const char *font);                  /* (a letter of Symbol's or Wingdings' as what it shows; as it was, not known) */

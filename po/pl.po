@@ -21280,3 +21280,63 @@ msgstr "Słupkowy"
 #: apps/sheet/chartui.c
 msgid "Line Chart"
 msgstr "Liniowy"
+
+#: apps
+msgid "tables (their cells are kept)"
+msgstr "tabele (ich komórki zostają zachowane)"
+
+#: apps
+msgid "links"
+msgstr "łącza"
+
+#: apps
+msgid "fonts and colors of only part of a cell"
+msgstr "czcionki i kolory tylko części komórki"
+
+#: apps
+msgid "groups of rows and columns"
+msgstr "grupy wierszy i kolumn"
+
+#: apps
+msgid "protection"
+msgstr "ochrona"
+
+#: apps
+msgid "rows or columns past what a sheet can hold"
+msgstr "wiersze lub kolumny, które nie mieszczą się w arkuszu"
+
+#: apps
+msgid "This file has more rows or columns than a sheet can hold. What's past them isn't shown, and it's lost if the file is saved."
+msgstr "Ten plik ma więcej wierszy lub kolumn, niż mieści arkusz. Nadmiarowe nie są wyświetlane i zostaną utracone po zapisaniu pliku."
+
+#: apps
+msgid "There's more in the columns beside these. Sort it with them, so that each row stays together?"
+msgstr "W sąsiednich kolumnach są inne dane. Posortować je razem, aby każdy wiersz pozostał w całości?"
+
+#: apps
+msgid "hidden shapes"
+msgstr "ukryte kształty"
+
+#: apps
+msgid "links on shapes, or to other slides"
+msgstr "łącza na kształtach lub do innych slajdów"
+
+#: apps
+msgid "tables that are too big, or whose lines aren't all alike"
+msgstr "tabele zbyt duże lub o różnych liniach"
+
+#: apps
+msgid "parts of the file that are damaged"
+msgstr "uszkodzone części pliku"
+
+#: apps
+msgid "The file is damaged: only what could be read of it is here. Saving asks for a new name, and the file stays as it is."
+msgstr "Plik jest uszkodzony: widać tylko to, co udało się odczytać. Przy zapisywaniu trzeba będzie podać nową nazwę, a plik pozostanie bez zmian."
+
+#: apps
+msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
+msgstr "łącza do innych miejsc dokumentu i elementy obliczane automatycznie, takie jak odsyłacze (ich tekst zostaje zachowany)"
+
+#: apps
+msgid "pictures that aren't PNG or JPEG"
+msgstr "obrazy inne niż PNG i JPEG"

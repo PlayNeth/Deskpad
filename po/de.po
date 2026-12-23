@@ -21209,3 +21209,63 @@ msgstr "Balken"
 #: apps/sheet/chartui.c
 msgid "Line Chart"
 msgstr "Linien"
+
+#: apps
+msgid "tables (their cells are kept)"
+msgstr "Tabellen (ihre Zellen bleiben erhalten)"
+
+#: apps
+msgid "links"
+msgstr "Links"
+
+#: apps
+msgid "fonts and colors of only part of a cell"
+msgstr "Schriften und Farben nur eines Teils einer Zelle"
+
+#: apps
+msgid "groups of rows and columns"
+msgstr "Gruppen von Zeilen und Spalten"
+
+#: apps
+msgid "protection"
+msgstr "Schutz"
+
+#: apps
+msgid "rows or columns past what a sheet can hold"
+msgstr "Zeilen oder Spalten, die nicht auf ein Blatt passen"
+
+#: apps
+msgid "This file has more rows or columns than a sheet can hold. What's past them isn't shown, and it's lost if the file is saved."
+msgstr "Diese Datei hat mehr Zeilen oder Spalten, als auf ein Blatt passen. Was darüber hinausgeht, wird nicht angezeigt und geht beim Speichern verloren."
+
+#: apps
+msgid "There's more in the columns beside these. Sort it with them, so that each row stays together?"
+msgstr "In den Spalten daneben stehen weitere Daten. Zusammen sortieren, damit jede Zeile erhalten bleibt?"
+
+#: apps
+msgid "hidden shapes"
+msgstr "ausgeblendete Formen"
+
+#: apps
+msgid "links on shapes, or to other slides"
+msgstr "Links auf Formen oder zu anderen Folien"
+
+#: apps
+msgid "tables that are too big, or whose lines aren't all alike"
+msgstr "Tabellen, die zu groß sind oder unterschiedliche Linien haben"
+
+#: apps
+msgid "parts of the file that are damaged"
+msgstr "beschädigte Teile der Datei"
+
+#: apps
+msgid "The file is damaged: only what could be read of it is here. Saving asks for a new name, and the file stays as it is."
+msgstr "Die Datei ist beschädigt: Hier steht nur, was gelesen werden konnte. Beim Speichern wird nach einem neuen Namen gefragt, und die Datei bleibt, wie sie ist."
+
+#: apps
+msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
+msgstr "Links zu anderen Stellen im Dokument und selbst berechnete Angaben wie Querverweise (ihr Text bleibt erhalten)"
+
+#: apps
+msgid "pictures that aren't PNG or JPEG"
+msgstr "Bilder, die weder PNG noch JPEG sind"

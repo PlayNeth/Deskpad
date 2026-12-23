@@ -18804,3 +18804,63 @@ msgstr "Barras"
 #: apps/sheet/chartui.c
 msgid "Line Chart"
 msgstr "Linhas"
+
+#: apps/sheet/cmds.c:833
+msgid "There's more in the columns beside these. Sort it with them, so that each row stays together?"
+msgstr "Há mais dados nas colunas ao lado destas. Classificar tudo junto, para que cada linha continue inteira?"
+
+#: apps/sheet/main.c:487
+msgid "This file has more rows or columns than a sheet can hold. What's past them isn't shown, and it's lost if the file is saved."
+msgstr "Este arquivo tem mais linhas ou colunas do que cabe em uma planilha. O que passa delas não é mostrado e se perde se o arquivo for salvo."
+
+#: apps/sheet/main.c:515
+msgid "tables (their cells are kept)"
+msgstr "tabelas (as células delas são mantidas)"
+
+#: apps/sheet/main.c:515
+msgid "links"
+msgstr "links"
+
+#: apps/sheet/main.c:515
+msgid "fonts and colors of only part of a cell"
+msgstr "fontes e cores de só uma parte de uma célula"
+
+#: apps/sheet/main.c:516
+msgid "groups of rows and columns"
+msgstr "grupos de linhas e colunas"
+
+#: apps/sheet/main.c:516
+msgid "protection"
+msgstr "proteção"
+
+#: apps/sheet/main.c:516
+msgid "rows or columns past what a sheet can hold"
+msgstr "linhas ou colunas além do que cabe em uma planilha"
+
+#: apps/write/main.c:520
+msgid "The file is damaged: only what could be read of it is here. Saving asks for a new name, and the file stays as it is."
+msgstr "O arquivo está danificado: aqui está só o que deu para ler dele. Ao salvar, será pedido um novo nome, e o arquivo fica como está."
+
+#: apps/write/main.c:562
+msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
+msgstr "links para outros lugares dele e o que se calcula sozinho, como referências cruzadas (o texto deles é mantido)"
+
+#: apps/write/main.c:562
+msgid "pictures that aren't PNG or JPEG"
+msgstr "imagens que não sejam PNG nem JPEG"
+
+#: apps/show/main.c:748
+msgid "hidden shapes"
+msgstr "formas ocultas"
+
+#: apps/show/main.c:748
+msgid "links on shapes, or to other slides"
+msgstr "links em formas ou para outros slides"
+
+#: apps/show/main.c:748
+msgid "tables that are too big, or whose lines aren't all alike"
+msgstr "tabelas grandes demais ou com linhas de tipos diferentes"
+
+#: apps/show/main.c:748
+msgid "parts of the file that are damaged"
+msgstr "partes do arquivo que estão danificadas"

@@ -21138,3 +21138,63 @@ msgstr "条形图"
 #: apps/sheet/chartui.c
 msgid "Line Chart"
 msgstr "折线图"
+
+#: apps
+msgid "tables (their cells are kept)"
+msgstr "表格（其单元格会保留）"
+
+#: apps
+msgid "links"
+msgstr "链接"
+
+#: apps
+msgid "fonts and colors of only part of a cell"
+msgstr "单元格中部分文字的字体和颜色"
+
+#: apps
+msgid "groups of rows and columns"
+msgstr "行和列的分组"
+
+#: apps
+msgid "protection"
+msgstr "保护"
+
+#: apps
+msgid "rows or columns past what a sheet can hold"
+msgstr "超出工作表容量的行或列"
+
+#: apps
+msgid "This file has more rows or columns than a sheet can hold. What's past them isn't shown, and it's lost if the file is saved."
+msgstr "此文件的行或列超出了工作表的容量。超出的部分不会显示，保存文件后将会丢失。"
+
+#: apps
+msgid "There's more in the columns beside these. Sort it with them, so that each row stays together?"
+msgstr "旁边的列中还有数据。要一起排序，使每一行保持完整吗？"
+
+#: apps
+msgid "hidden shapes"
+msgstr "隐藏的形状"
+
+#: apps
+msgid "links on shapes, or to other slides"
+msgstr "形状上的链接或指向其他幻灯片的链接"
+
+#: apps
+msgid "tables that are too big, or whose lines aren't all alike"
+msgstr "过大或线条不一致的表格"
+
+#: apps
+msgid "parts of the file that are damaged"
+msgstr "文件中损坏的部分"
+
+#: apps
+msgid "The file is damaged: only what could be read of it is here. Saving asks for a new name, and the file stays as it is."
+msgstr "文件已损坏：此处只有能够读取的内容。保存时会要求输入新名称，原文件保持不变。"
+
+#: apps
+msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
+msgstr "指向文档中其他位置的链接，以及交叉引用等自动计算的内容（其文字会保留）"
+
+#: apps
+msgid "pictures that aren't PNG or JPEG"
+msgstr "非 PNG 或 JPEG 的图片"

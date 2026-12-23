@@ -21209,3 +21209,63 @@ msgstr "Barras"
 #: apps/sheet/chartui.c
 msgid "Line Chart"
 msgstr "Linhas"
+
+#: apps
+msgid "tables (their cells are kept)"
+msgstr "tabelas (as células são mantidas)"
+
+#: apps
+msgid "links"
+msgstr "ligações"
+
+#: apps
+msgid "fonts and colors of only part of a cell"
+msgstr "tipos de letra e cores de apenas parte de uma célula"
+
+#: apps
+msgid "groups of rows and columns"
+msgstr "grupos de linhas e colunas"
+
+#: apps
+msgid "protection"
+msgstr "proteção"
+
+#: apps
+msgid "rows or columns past what a sheet can hold"
+msgstr "linhas ou colunas para além do que cabe numa folha"
+
+#: apps
+msgid "This file has more rows or columns than a sheet can hold. What's past them isn't shown, and it's lost if the file is saved."
+msgstr "Este ficheiro tem mais linhas ou colunas do que cabe numa folha. As que passam não são mostradas e perdem-se se o ficheiro for guardado."
+
+#: apps
+msgid "There's more in the columns beside these. Sort it with them, so that each row stays together?"
+msgstr "Há mais dados nas colunas ao lado. Ordenar tudo em conjunto, para que cada linha se mantenha inteira?"
+
+#: apps
+msgid "hidden shapes"
+msgstr "formas ocultas"
+
+#: apps
+msgid "links on shapes, or to other slides"
+msgstr "ligações em formas ou para outros diapositivos"
+
+#: apps
+msgid "tables that are too big, or whose lines aren't all alike"
+msgstr "tabelas demasiado grandes ou com linhas diferentes entre si"
+
+#: apps
+msgid "parts of the file that are damaged"
+msgstr "partes danificadas do ficheiro"
+
+#: apps
+msgid "The file is damaged: only what could be read of it is here. Saving asks for a new name, and the file stays as it is."
+msgstr "O ficheiro está danificado: aqui está apenas o que foi possível ler. Ao guardar, será pedido um novo nome, e o ficheiro fica como está."
+
+#: apps
+msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
+msgstr "ligações para outros locais do documento e o que se calcula sozinho, como as referências cruzadas (o texto é mantido)"
+
+#: apps
+msgid "pictures that aren't PNG or JPEG"
+msgstr "imagens que não sejam PNG nem JPEG"

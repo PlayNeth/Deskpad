@@ -21209,3 +21209,63 @@ msgstr "Barres"
 #: apps/sheet/chartui.c
 msgid "Line Chart"
 msgstr "Courbes"
+
+#: apps
+msgid "tables (their cells are kept)"
+msgstr "tableaux (leurs cellules sont conservées)"
+
+#: apps
+msgid "links"
+msgstr "liens"
+
+#: apps
+msgid "fonts and colors of only part of a cell"
+msgstr "polices et couleurs d'une partie seulement d'une cellule"
+
+#: apps
+msgid "groups of rows and columns"
+msgstr "groupes de lignes et de colonnes"
+
+#: apps
+msgid "protection"
+msgstr "protection"
+
+#: apps
+msgid "rows or columns past what a sheet can hold"
+msgstr "lignes ou colonnes au-delà de ce qu'une feuille peut contenir"
+
+#: apps
+msgid "This file has more rows or columns than a sheet can hold. What's past them isn't shown, and it's lost if the file is saved."
+msgstr "Ce fichier a plus de lignes ou de colonnes qu'une feuille ne peut en contenir. Celles qui dépassent ne sont pas affichées et seront perdues si le fichier est enregistré."
+
+#: apps
+msgid "There's more in the columns beside these. Sort it with them, so that each row stays together?"
+msgstr "Il y a d'autres données dans les colonnes voisines. Les trier ensemble, pour que chaque ligne reste entière ?"
+
+#: apps
+msgid "hidden shapes"
+msgstr "formes masquées"
+
+#: apps
+msgid "links on shapes, or to other slides"
+msgstr "liens sur des formes ou vers d'autres diapositives"
+
+#: apps
+msgid "tables that are too big, or whose lines aren't all alike"
+msgstr "tableaux trop grands ou dont les traits diffèrent"
+
+#: apps
+msgid "parts of the file that are damaged"
+msgstr "parties endommagées du fichier"
+
+#: apps
+msgid "The file is damaged: only what could be read of it is here. Saving asks for a new name, and the file stays as it is."
+msgstr "Le fichier est endommagé : seul ce qui a pu être lu est affiché ici. L'enregistrement demandera un nouveau nom, et le fichier restera tel quel."
+
+#: apps
+msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
+msgstr "liens vers d'autres endroits du document et éléments calculés, comme les renvois (leur texte est conservé)"
+
+#: apps
+msgid "pictures that aren't PNG or JPEG"
+msgstr "images qui ne sont ni PNG ni JPEG"

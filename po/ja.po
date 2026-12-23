@@ -21138,3 +21138,63 @@ msgstr "横棒"
 #: apps/sheet/chartui.c
 msgid "Line Chart"
 msgstr "折れ線"
+
+#: apps
+msgid "tables (their cells are kept)"
+msgstr "テーブル (セルは残ります)"
+
+#: apps
+msgid "links"
+msgstr "リンク"
+
+#: apps
+msgid "fonts and colors of only part of a cell"
+msgstr "セルの一部だけのフォントと色"
+
+#: apps
+msgid "groups of rows and columns"
+msgstr "行と列のグループ"
+
+#: apps
+msgid "protection"
+msgstr "保護"
+
+#: apps
+msgid "rows or columns past what a sheet can hold"
+msgstr "シートに入りきらない行または列"
+
+#: apps
+msgid "This file has more rows or columns than a sheet can hold. What's past them isn't shown, and it's lost if the file is saved."
+msgstr "このファイルには、シートに入りきらない行または列があります。はみ出した部分は表示されず、ファイルを保存すると失われます。"
+
+#: apps
+msgid "There's more in the columns beside these. Sort it with them, so that each row stays together?"
+msgstr "隣の列にもデータがあります。各行がそろったままになるように、一緒に並べ替えますか?"
+
+#: apps
+msgid "hidden shapes"
+msgstr "非表示の図形"
+
+#: apps
+msgid "links on shapes, or to other slides"
+msgstr "図形のリンクと他のスライドへのリンク"
+
+#: apps
+msgid "tables that are too big, or whose lines aren't all alike"
+msgstr "大きすぎる表、または線がそろっていない表"
+
+#: apps
+msgid "parts of the file that are damaged"
+msgstr "ファイルの破損した部分"
+
+#: apps
+msgid "The file is damaged: only what could be read of it is here. Saving asks for a new name, and the file stays as it is."
+msgstr "ファイルが破損しています。読み取れた部分だけが表示されています。保存するときに新しい名前を指定し、元のファイルはそのまま残ります。"
+
+#: apps
+msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
+msgstr "文書内の他の場所へのリンクと、相互参照などの自動計算される項目 (テキストは残ります)"
+
+#: apps
+msgid "pictures that aren't PNG or JPEG"
+msgstr "PNG でも JPEG でもない画像"
