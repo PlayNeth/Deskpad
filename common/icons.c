@@ -168,6 +168,7 @@ static int read_png(const char *path, int size, uint32_t *out)
 		fclose(f);
 		return 0;
 	}
+	img.flags |= PNG_IMAGE_FLAG_16BIT_sRGB;
 	img.format = PNG_FORMAT_BGRA;   /* = 0xAARRGGBB as little-endian uint32 */
 	if (img.width == 0 || img.height == 0 || img.width > 1024 || img.height > 1024) {
 		png_image_free(&img);

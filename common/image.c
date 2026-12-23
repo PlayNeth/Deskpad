@@ -66,6 +66,7 @@ static int load_png(const char *path, Image *img)
 		png_image_free(&p);
 		return -1;
 	}
+	p.flags |= PNG_IMAGE_FLAG_16BIT_sRGB;   /* (one of 16 bits that doesn't say: as any other, not linear, which showed it washed out) */
 	p.format = PNG_FORMAT_BGRA;   /* (0xAARRGGBB as little-endian words) */
 	img->px = malloc(PNG_IMAGE_SIZE(p));
 	if (!img->px) {

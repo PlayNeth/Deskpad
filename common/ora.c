@@ -775,6 +775,7 @@ static int read_png(Reader *r, const char *name, int gray, unsigned char **px, i
 		    r->pixels + bytes > MAX_PIXELS)
 			res = LD_TOOBIG;
 		else {
+			im.flags |= PNG_IMAGE_FLAG_16BIT_sRGB;
 			im.format = gray ? PNG_FORMAT_GRAY : PNG_FORMAT_RGBA;
 			unsigned char *buf = calloc(1, (size_t)bytes);   /* (cleared: what transparency is laid on, made gray) */
 			if (!buf)
