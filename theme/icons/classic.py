@@ -1650,10 +1650,27 @@ def _shutdown(pen):
 
 @icon("actions", "system-log-out", "gnome-logout")
 def _logout(pen):
-    pen.ellipse(2, 3, 13, 13, YELLOW, OUTLINE)
-    pen.ellipse(6, 7, 5, 5, CLEAR, OUTLINE)
-    pen.poly([(12, 14), (29, 28), (27, 30), (10, 16)], YELLOW, OUTLINE)
-    pen.rect(22, 23, 3, 5, YELLOW, OUTLINE)
+    """the key: smooth.py's shape, so the two sets' are one key at every size, flat yellow with a dark edge. The hole in
+    its bow is cut out where there's room for an edge round it; smaller, it's a dark dot of four pixels. (Drawn here
+    as a ring and a thin stick it was more outline than key at 16.)"""
+    n = pen.n
+    other = smooth.Pen(n)
+    other.shadow = other.hole = lambda *a, **k: None
+    smooth.PICTURES["system-log-out"](other)
+    solid = other.image().getchannel("A").point(lambda v: 255 if v > 127 else 0).load()
+    k = n / 64
+    cx, cy, r = 14.5 * k, 14.5 * k, 5.5 * k                      # (the hole, as smooth.py has it)
+    cut = r >= 2.2
+    hole = lambda x, y: cut and (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 < r * r
+    inside = lambda x, y: 0 <= x < n and 0 <= y < n and solid[x, y] and not hole(x, y)
+    for y in range(n):
+        for x in range(n):
+            if inside(x, y):
+                edge = not (inside(x - 1, y) and inside(x + 1, y) and inside(x, y - 1) and inside(x, y + 1))
+                pen.d.point((x, y), fill=OUTLINE if edge else YELLOW)
+    if not cut:
+        x, y = round(cx - 1), round(cy - 1)
+        pen.d.rectangle((x, y, x + 1, y + 1), fill=OUTLINE)
 
 
 @icon("actions", "system-reboot", "system-restart")
