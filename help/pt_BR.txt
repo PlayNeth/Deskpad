@@ -151,12 +151,12 @@ Meu computador lista os discos. Um pen drive ou um CD aparece ali quando é colo
 - Deskpad Write: cartas, relatórios e outros documentos, com estilos, tabelas e imagens, em OpenDocument (.odt), Word (.docx) e rich text
 - Deskpad Sheet: tabelas, somas, fórmulas e gráficos, em OpenDocument (.ods) e Excel (.xlsx)
 - Deskpad Show: apresentações, com designs, formas, tabelas, imagens e transições, em OpenDocument (.odp) e PowerPoint (.pptx); F5 inicia a apresentação
+- Deskpad Folio: leitura de PDF, livros EPUB, quadrinhos (CBZ), imagens de várias páginas e DjVu; nos PDFs, realce, notas, texto, assinaturas, formulários e mover, girar, incluir e excluir páginas
 - Câmera: o que a webcam vê, com fotos e vídeos
 - Paint: imagens, e um modo avançado com camadas, filtros e ajustes
 - Calculadora: padrão e científica
 - Media Player: música e vídeo, e um visualizador de imagens
 - Movie Maker: edita vídeos, com títulos, transições e música
-- Visualizador de Documentos: arquivos PDF
 - Notas Autoadesivas: lembretes que ficam na área de trabalho
 - Mapa de Caracteres: todos os caracteres de uma fonte, para copiar
 - Captura de Tela: tira imagens da tela

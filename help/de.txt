@@ -151,12 +151,12 @@ Der Arbeitsplatz listet die Datenträger auf. Ein USB-Laufwerk oder eine CD ersc
 - Deskpad Write: Briefe, Berichte und andere Dokumente mit Formatvorlagen, Tabellen und Bildern, als OpenDocument (.odt), Word (.docx) und Rich Text
 - Deskpad Sheet: Tabellen, Summen, Formeln und Diagramme, als OpenDocument (.ods) und Excel (.xlsx)
 - Deskpad Show: Präsentationen mit Designs, Formen, Tabellen, Bildern und Übergängen, als OpenDocument (.odp) und PowerPoint (.pptx); F5 startet die Vorführung
+- Deskpad Folio: liest PDF, EPUB-Bücher, Comics (CBZ), mehrseitige Bilder und DjVu; in PDFs Hervorheben, Notizen, Text, Unterschriften, Formulare sowie Seiten verschieben, drehen, einfügen und löschen
 - Kamera: was die Webcam sieht, mit Fotos und Videos davon
 - Paint: Bilder und ein erweiterter Modus mit Ebenen, Filtern und Korrekturen
 - Rechner: Standard und wissenschaftlich
 - Media Player: Musik und Video sowie eine Bildanzeige
 - Movie Maker: bearbeitet Videos mit Titeln, Übergängen und Musik
-- Dokumentanzeige: PDF-Dateien
 - Kurznotizen: Notizen auf dem Desktop
 - Zeichentabelle: alle Zeichen einer Schriftart, zum Kopieren
 - Bildschirmfoto: nimmt Bilder des Bildschirms auf

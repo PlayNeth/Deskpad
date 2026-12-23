@@ -87,7 +87,7 @@ slow_path() {
 pages="graphics admin datetime display folders controllers keyboard mouse power regional sounds system taskbar users"
 programs="explorer taskmgr media calc screenshot notepad paint archive disks security defrag firewall cleanup devices
 services events sysinfo charmap notes clock magnifier osk volume screenrec cmd fonts help camera write sheet show
-programs pdf welcome control"
+programs folio welcome control"
 ticks() { awk '{print $14+$15}' /proc/$1/stat 2>/dev/null; }
 window_of() {   # the program's window, waited for up to $2 tenths of a second
 	local w= i

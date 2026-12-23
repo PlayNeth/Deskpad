@@ -1859,81 +1859,37 @@ msgstr "O que o mixer não faz: dar a um dispositivo um nome seu, deixar de usá
 msgid "Web browser"
 msgstr "Navegador da Web"
 
-#: common/folderopts.c:25
-msgid "Links in other programs, and web pages"
-msgstr "Links em outros programas, e páginas da Web"
-
 #: common/folderopts.c:28
 msgid "Email"
 msgstr "Email"
-
-#: common/folderopts.c:28
-msgid "Email links (mailto:)"
-msgstr "Links de email (mailto:)"
 
 #: common/folderopts.c:29
 msgid "Files and folders"
 msgstr "Arquivos e pastas"
 
-#: common/folderopts.c:29
-msgid "Opening a folder"
-msgstr "Abrir uma pasta"
-
 #: common/folderopts.c:30
 msgid "Text files"
 msgstr "Arquivos de texto"
-
-#: common/folderopts.c:30
-msgid "Plain text, code, logs, settings files"
-msgstr "Texto simples, código, logs, arquivos de configuração"
 
 #: common/folderopts.c:33
 msgid "Pictures"
 msgstr "Imagens"
 
-#: common/folderopts.c:33
-msgid "PNG, JPEG, WebP, GIF, SVG..."
-msgstr "PNG, JPEG, WebP, GIF, SVG..."
-
 #: common/folderopts.c:36
 msgid "Videos"
 msgstr "Vídeos"
-
-#: common/folderopts.c:36
-msgid "MP4, MKV, WebM..."
-msgstr "MP4, MKV, WebM..."
 
 #: common/folderopts.c:39
 msgid "Music"
 msgstr "Música"
 
-#: common/folderopts.c:39
-msgid "MP3, FLAC, Ogg, playlists..."
-msgstr "MP3, FLAC, Ogg, listas de reprodução..."
-
 #: common/folderopts.c:42
 msgid "PDF documents"
 msgstr "Documentos PDF"
 
-#: common/folderopts.c:42
-msgid "PDF, EPUB, DjVu, PostScript"
-msgstr "PDF, EPUB, DjVu, PostScript"
-
 #: common/folderopts.c:44
 msgid "Archives"
 msgstr "Arquivos compactados"
-
-#: common/folderopts.c:44
-msgid "ZIP, tar, 7z, RAR..."
-msgstr "ZIP, tar, 7z, RAR..."
-
-#: common/folderopts.c:48
-msgid "Office documents"
-msgstr "Documentos do Office"
-
-#: common/folderopts.c:48
-msgid "Writer, Word, spreadsheets, presentations"
-msgstr "Writer, Word, planilhas, apresentações"
 
 #: common/folderopts.c:127
 msgid "Select a file type to see which program opens it."
@@ -11543,15 +11499,6 @@ msgstr ", todos os monitores"
 msgid "< Back"
 msgstr "< Voltar"
 
-msgid "About Document Viewer"
-msgstr "Sobre o Visualizador de Documentos"
-
-msgid "About Document Viewer..."
-msgstr "Sobre o Visualizador de Documentos..."
-
-msgid "Actual Size (100%)\t0"
-msgstr "Tamanho real (100%)\t0"
-
 msgid "Add Printer"
 msgstr "Adicionar impressora"
 
@@ -11578,9 +11525,6 @@ msgstr "Ocultar automaticamente a barra de tarefas"
 
 msgid "Bottom"
 msgstr "Inferior"
-
-msgid "CUPS (lp) is not installed. Install cups to print documents."
-msgstr "O CUPS (lp) não está instalado. Instale o pacote cups para imprimir documentos."
 
 msgid "CUPS is not installed. Install cups to manage printers."
 msgstr "O CUPS não está instalado. Instale o pacote cups para gerenciar impressoras."
@@ -11618,23 +11562,14 @@ msgstr "Não foi possível alterar o estado da impressora."
 msgid "Could not connect to the network location."
 msgstr "Não foi possível conectar ao local de rede."
 
-msgid "Could not load rendered page."
-msgstr "Não foi possível carregar a página renderizada."
-
 msgid "Could not mount the network share."
 msgstr "Não foi possível montar o compartilhamento de rede."
-
-msgid "Could not open \"%s\".\nMake sure it is a valid PDF document."
-msgstr "Não foi possível abrir \"%s\".\nVerifique se é um documento PDF válido."
 
 msgid "Could not reload systemd user units."
 msgstr "Não foi possível recarregar as unidades de usuário do systemd."
 
 msgid "Could not remove the printer."
 msgstr "Não foi possível remover a impressora."
-
-msgid "Could not render page"
-msgstr "Não foi possível renderizar a página"
 
 msgid "Could not run the task."
 msgstr "Não foi possível executar a tarefa."
@@ -11672,9 +11607,6 @@ msgstr "Excluir tarefa"
 msgid "Delete scheduled task \"%s\"?"
 msgstr "Excluir a tarefa agendada \"%s\"?"
 
-msgid "Deskpad Document Viewer %s\n\nLightweight PDF viewer powered by Poppler."
-msgstr "Visualizador de Documentos do Deskpad %s\n\nVisualizador de PDF leve baseado no Poppler."
-
 msgid "Deskpad Setup Wizard"
 msgstr "Assistente de Configuração do Deskpad"
 
@@ -11705,9 +11637,6 @@ msgstr "Escala de vídeo:"
 msgid "Document Properties"
 msgstr "Propriedades do documento"
 
-msgid "Document Viewer"
-msgstr "Visualizador de Documentos"
-
 msgid "Don't show this wizard again"
 msgstr "Não mostrar este assistente novamente"
 
@@ -11735,26 +11664,14 @@ msgstr "A cada 15 minutos"
 msgid "Exit\tCtrl+Q"
 msgstr "Sair\tCtrl+Q"
 
-msgid "Failed to launch pdftoppm."
-msgstr "Falha ao iniciar o pdftoppm."
-
-msgid "File: %s\nTitle: %s\nAuthor: %s\nPages: %d\nPage size: %.0f x %.0f pt"
-msgstr "Arquivo: %s\nTítulo: %s\nAutor: %s\nPáginas: %d\nTamanho da página: %.0f x %.0f pt"
-
 msgid "First Page\tHome"
 msgstr "Primeira página\tHome"
 
 msgid "Fit Page"
 msgstr "Ajustar à página"
 
-msgid "Fit Page (%d%%)"
-msgstr "Página (%d%%)"
-
 msgid "Fit Width"
 msgstr "Ajustar à largura"
-
-msgid "Fit Width (%d%%)"
-msgstr "Largura (%d%%)"
 
 msgid "Snap windows to screen edges and corners"
 msgstr "Encaixar janelas nas bordas e cantos da tela"
@@ -11773,9 +11690,6 @@ msgstr "Instale gvfs ou sshfs para conectar a locais SFTP."
 
 msgid "Install gvfs-smb to connect to Windows/SMB shares."
 msgstr "Instale gvfs-smb para conectar a compartilhamentos Windows/SMB."
-
-msgid "Install poppler (pdftoppm and pdfinfo) to view PDF files."
-msgstr "Instale o poppler (pdftoppm e pdfinfo) para visualizar arquivos PDF."
 
 msgid "Job ID"
 msgstr "ID"
@@ -11819,9 +11733,6 @@ msgstr "Nova tarefa agendada"
 msgid "New desktop"
 msgstr "Nova área de trabalho"
 
-msgid "Next Page\tPgDn"
-msgstr "Próxima página\tPgDn"
-
 msgid "Next Run"
 msgstr "Próxima execução"
 
@@ -11830,9 +11741,6 @@ msgstr "Próxima área de trabalho"
 
 msgid "No Frame"
 msgstr "Sem moldura"
-
-msgid "No document"
-msgstr "Sem documento"
 
 msgid "No printers configured. Click Add Printer to set one up."
 msgstr "Nenhuma impressora configurada. Clique em Adicionar impressora para configurar uma."
@@ -11849,23 +11757,11 @@ msgstr "Em todas as áreas"
 msgid "On Top"
 msgstr "No topo"
 
-msgid "Open a PDF document (File > Open, or Ctrl+O)."
-msgstr "Abra um documento PDF (Arquivo > Abrir ou Ctrl+O)."
-
 msgid "Owner"
 msgstr "Dono"
 
 msgid "Page %d of %d"
 msgstr "Página %d de %d"
-
-msgid "Poppler tools (pdftoppm and pdfinfo) are not installed.\nInstall the poppler package to view PDF files."
-msgstr "As ferramentas do Poppler (pdftoppm e pdfinfo) não estão instaladas.\nInstale o pacote poppler para visualizar arquivos PDF."
-
-msgid "Prev"
-msgstr "Ant."
-
-msgid "Previous Page\tPgUp"
-msgstr "Página anterior\tPgUp"
 
 msgid "Previous desktop"
 msgstr "Área de trabalho anterior"
@@ -11906,12 +11802,6 @@ msgstr "Remover impressora"
 msgid "Remove printer \"%s\"?"
 msgstr "Remover a impressora \"%s\"?"
 
-msgid "Rendering page %d..."
-msgstr "Renderizando página %d..."
-
-msgid "Rendering page..."
-msgstr "Renderizando página..."
-
 msgid "Resume"
 msgstr "Retomar"
 
@@ -11923,9 +11813,6 @@ msgstr "Girar"
 
 msgid "Rotate Left"
 msgstr "Girar à esquerda"
-
-msgid "Rotate Right\tR"
-msgstr "Girar à direita\tR"
 
 msgid "Run Now"
 msgstr "Executar agora"
@@ -11953,9 +11840,6 @@ msgstr "Agenda:"
 
 msgid "Scheduled Tasks"
 msgstr "Tarefas agendadas"
-
-msgid "Sent document to the default printer."
-msgstr "Documento enviado para a impressora padrão."
 
 msgid "Set as Default"
 msgstr "Definir padrão"
@@ -12022,9 +11906,6 @@ msgstr "Superior"
 
 msgid "Tuesday"
 msgstr "Terça-feira"
-
-msgid "Unable to display page."
-msgstr "Não foi possível exibir a página."
 
 msgid "Virtual desktops:"
 msgstr "Áreas virtuais:"
@@ -14787,7 +14668,6 @@ msgstr "Desagrupar"
 
 msgid "Untitled.dpv"
 msgstr "Sem título.dpv"
-
 
 msgid "Video %d"
 msgstr "Vídeo %d"
@@ -18563,3 +18443,343 @@ msgstr "Planilhas"
 #: common/folderopts.c:54
 msgid "Presentations"
 msgstr "Apresentações"
+
+#: apps/folio/book.c:762 apps/folio/book.c:796 apps/folio/book.c:1007 apps/folio/comic.c:462 apps/folio/main.c:276
+msgid "The file is damaged, or isn't what its name says."
+msgstr "O arquivo está danificado ou não é o que o nome diz."
+
+#: apps/folio/book.c:794
+msgid "This book is copy-protected: only its shop's own programs can open it."
+msgstr "Este livro tem proteção contra cópia: só os programas da própria loja conseguem abri-lo."
+
+#: apps/folio/boxes.c:39 apps/folio/edit.c:422 apps/folio/edit.c:587 apps/folio/main.c:1009 apps/folio/main.c:1054 apps/folio/side.c:311
+msgid "Note"
+msgstr "Nota"
+
+#: apps/folio/boxes.c:88
+#, c-format
+msgid "That isn't the password of \"%.200s\"."
+msgstr "Essa não é a senha de \"%.200s\"."
+
+#: apps/folio/boxes.c:88
+#, c-format
+msgid "\"%.200s\" is protected by a password."
+msgstr "\"%.200s\" é protegido por senha."
+
+#: apps/folio/boxes.c:125
+msgid "File:"
+msgstr "Arquivo:"
+
+#: apps/folio/boxes.c:129 apps/folio/boxes.c:136
+msgid "Author:"
+msgstr "Autor:"
+
+#: apps/folio/boxes.c:129
+msgid "Subject:"
+msgstr "Assunto:"
+
+#: apps/folio/boxes.c:129
+msgid "Made with:"
+msgstr "Feito com:"
+
+#: apps/folio/boxes.c:141
+msgid "Pages:"
+msgstr "Páginas:"
+
+#: apps/folio/boxes.c:141
+#, c-format
+msgid "%d (this one: %.1f x %.1f in)"
+msgstr "%d (esta: %.1f x %.1f pol)"
+
+#: apps/folio/boxes.c:141
+#, c-format
+msgid "%d (this one: %.0f x %.0f mm)"
+msgstr "%d (esta: %.0f x %.0f mm)"
+
+#: apps/folio/boxes.c:143
+msgid "Protection:"
+msgstr "Proteção:"
+
+#: apps/folio/boxes.c:143
+msgid "a password"
+msgstr "uma senha"
+
+#: apps/folio/boxes.c:143
+msgid "it can be read, but not changed"
+msgstr "pode ser lido, mas não alterado"
+
+#: apps/folio/boxes.c:299
+msgid "Click where the signature goes, or drag to say how big it is."
+msgstr "Clique onde a assinatura vai ficar ou arraste para dar o tamanho."
+
+#: apps/folio/boxes.c:307 apps/folio/main.c:1054
+msgid "Signature"
+msgstr "Assinatura"
+
+#: apps/folio/boxes.c:315
+msgid "Sign here with the mouse or a pen, or take a picture of your signature:"
+msgstr "Assine aqui com o mouse ou uma caneta, ou use uma imagem da sua assinatura:"
+
+#: apps/folio/boxes.c:317
+msgid "Keep it for the next time, on this computer"
+msgstr "Guardar neste computador para a próxima vez"
+
+#: apps/folio/boxes.c:318 apps/folio/boxes.c:321
+msgid "From a Picture..."
+msgstr "De uma imagem..."
+
+#: apps/folio/comic.c:238
+msgid "There are no pictures in this file."
+msgstr "Não há imagens neste arquivo."
+
+#: apps/folio/comic.c:238
+msgid "This kind of file can't be opened here."
+msgstr "Este tipo de arquivo não pode ser aberto aqui."
+
+#: apps/folio/comic.c:444
+msgid "To open DjVu documents, install djvulibre."
+msgstr "Para abrir documentos DjVu, instale o djvulibre."
+
+#: apps/folio/edit.c:397 apps/folio/side.c:311
+msgid "Drawing"
+msgstr "Desenho"
+
+#: apps/folio/edit.c:903
+msgid "Form"
+msgstr "Formulário"
+
+#: apps/folio/edit.c:1188 apps/folio/edit.c:1199
+msgid "Insert Pages"
+msgstr "Inserir páginas"
+
+#: apps/folio/main.c:266
+msgid "To open PDF documents, install poppler-glib."
+msgstr "Para abrir documentos PDF, instale o poppler-glib."
+
+#: apps/folio/main.c:276
+msgid "It's protected in a way that isn't known here."
+msgstr "O arquivo é protegido de um jeito que este programa não conhece."
+
+#: apps/folio/main.c:278
+msgid "The file is empty."
+msgstr "O arquivo está vazio."
+
+#: apps/folio/main.c:301 apps/folio/main.c:382 apps/folio/main.c:436 apps/folio/main.c:496 apps/folio/main.c:655 apps/folio/main.c:672 apps/folio/main.c:774 apps/folio/main.c:1251 apps/folio/main.c:1253
+msgid "Deskpad Folio"
+msgstr "Deskpad Folio"
+
+#: apps/folio/main.c:389 apps/folio/main.c:674
+msgid "Saved."
+msgstr "Salvo."
+
+#: apps/folio/main.c:654
+msgid "It's protected by a password."
+msgstr "O arquivo é protegido por senha."
+
+#: apps/folio/main.c:705
+msgid "Delete Pages"
+msgstr "Excluir páginas"
+
+#: apps/folio/main.c:762
+msgid "Move Pages"
+msgstr "Mover páginas"
+
+#: apps/folio/main.c:783
+msgid "Click where the picture goes, or drag to say how big it is."
+msgstr "Clique onde a imagem vai ficar ou arraste para dar o tamanho."
+
+#: apps/folio/main.c:924
+#, c-format
+msgid "Deskpad Folio\n\nDocuments to read (PDF, EPUB, comics, pictures and DjVu), and PDFs to mark, fill in and put in order. Part of Deskpad Works, %s."
+msgstr "Deskpad Folio\n\nDocumentos para ler (PDF, EPUB, quadrinhos, imagens e DjVu) e PDFs para marcar, preencher e organizar. Parte do Deskpad Works, %s."
+
+#: apps/folio/main.c:925 apps/folio/main.c:1040
+msgid "About Deskpad Folio"
+msgstr "Sobre o Deskpad Folio"
+
+#: apps/folio/main.c:978 apps/folio/view.c:1159
+msgid "Select Page\tCtrl+A"
+msgstr "Selecionar página\tCtrl+A"
+
+#: apps/folio/main.c:986
+msgid "As It Is"
+msgstr "Como é"
+
+#: apps/folio/main.c:988
+msgid "With Serifs"
+msgstr "Com serifa"
+
+#: apps/folio/main.c:988
+msgid "Without Serifs"
+msgstr "Sem serifa"
+
+#: apps/folio/main.c:989
+msgid "Zoom In\tCtrl++"
+msgstr "Ampliar\tCtrl++"
+
+#: apps/folio/main.c:989
+msgid "Zoom Out\tCtrl+-"
+msgstr "Reduzir\tCtrl+-"
+
+#: apps/folio/main.c:989
+msgid "Actual Size\tCtrl+1"
+msgstr "Tamanho real\tCtrl+1"
+
+#: apps/folio/main.c:990
+msgid "Fit Width\tCtrl+2"
+msgstr "Largura da página\tCtrl+2"
+
+#: apps/folio/main.c:990
+msgid "Fit Page\tCtrl+0"
+msgstr "Página inteira\tCtrl+0"
+
+#: apps/folio/main.c:992
+msgid "Two Pages Side by Side"
+msgstr "Duas páginas lado a lado"
+
+#: apps/folio/main.c:994
+msgid "Letters"
+msgstr "Letras"
+
+#: apps/folio/main.c:996
+msgid "Turn the View Right\tCtrl+R"
+msgstr "Girar a exibição à direita\tCtrl+R"
+
+#: apps/folio/main.c:996
+msgid "Turn the View Left"
+msgstr "Girar a exibição à esquerda"
+
+#: apps/folio/main.c:999
+msgid "Side Panel\tF9"
+msgstr "Painel lateral\tF9"
+
+#: apps/folio/main.c:999
+msgid "Marking Toolbar"
+msgstr "Barra de marcação"
+
+#: apps/folio/main.c:1002 apps/folio/main.c:1052
+msgid "Next Page"
+msgstr "Próxima página"
+
+#: apps/folio/main.c:1002 apps/folio/main.c:1052
+msgid "Previous Page"
+msgstr "Página anterior"
+
+#: apps/folio/main.c:1004
+msgid "Page...\tCtrl+G"
+msgstr "Página...\tCtrl+G"
+
+#: apps/folio/main.c:1006
+msgid "Back\tAlt+Left"
+msgstr "Voltar\tAlt+Esquerda"
+
+#: apps/folio/main.c:1006
+msgid "Forward\tAlt+Right"
+msgstr "Avançar\tAlt+Direita"
+
+#: apps/folio/main.c:1009 apps/folio/main.c:1053
+msgid "Hand"
+msgstr "Mão"
+
+#: apps/folio/main.c:1009 apps/folio/main.c:1054
+msgid "Draw"
+msgstr "Desenhar"
+
+#: apps/folio/main.c:1019
+msgid "Signature..."
+msgstr "Assinatura..."
+
+#: apps/folio/main.c:1025 apps/folio/main.c:1054
+msgid "Pen Width"
+msgstr "Espessura da caneta"
+
+#: apps/folio/main.c:1025
+msgid "Text Size"
+msgstr "Tamanho do texto"
+
+#: apps/folio/main.c:1033 apps/folio/side.c:383
+msgid "Insert Pages from a File..."
+msgstr "Inserir páginas de um arquivo..."
+
+#: apps/folio/main.c:1033 apps/folio/side.c:383
+msgid "Insert Blank Page"
+msgstr "Inserir página em branco"
+
+#: apps/folio/main.c:1033 apps/folio/side.c:383
+msgid "Save Pages as a New File..."
+msgstr "Salvar páginas em outro arquivo..."
+
+#: apps/folio/main.c:1052
+msgid "Zoom Out"
+msgstr "Reduzir"
+
+#: apps/folio/main.c:1052
+msgid "Zoom In"
+msgstr "Ampliar"
+
+#: apps/folio/main.c:1191
+msgid "This document can be read, but its owner doesn't allow it to be changed."
+msgstr "Este documento pode ser lido, mas o dono não permite alterações."
+
+#: apps/folio/main.c:1264
+#, c-format
+msgid "of %d"
+msgstr "de %d"
+
+#: apps/folio/main.c:1374 apps/folio/side.c:311
+msgid "Mark"
+msgstr "Marcar"
+
+#: apps/folio/main.c:1387
+msgid "Whole words"
+msgstr "Palavras inteiras"
+
+#: apps/folio/side.c:234
+msgid "Found"
+msgstr "Resultados"
+
+#: apps/folio/side.c:319
+#, c-format
+msgid "%s, page %d"
+msgstr "%s, página %d"
+
+#: apps/folio/side.c:325
+msgid "There are no notes."
+msgstr "Não há notas."
+
+#: apps/folio/side.c:327
+msgid "Looking..."
+msgstr "Procurando..."
+
+#: apps/folio/side.c:336
+#, c-format
+msgid "Page %d"
+msgstr "Página %d"
+
+#: apps/folio/view.c:1152
+msgid "Edit Text..."
+msgstr "Editar texto..."
+
+#: apps/folio/view.c:1152
+msgid "Comment..."
+msgstr "Comentário..."
+
+#: apps/folio/view.c:1161
+msgid "Copy Address"
+msgstr "Copiar endereço"
+
+#: apps/folio/view.c:1163
+msgid "Find These Words"
+msgstr "Localizar estas palavras"
+
+#: apps/folio/main.c apps/folio/side.c
+msgid "Delete Page"
+msgid_plural "Delete %d Pages"
+msgstr[0] "Excluir página"
+msgstr[1] "Excluir %d páginas"
+
+#: apps/folio/side.c
+msgid "%d found"
+msgid_plural "%d found"
+msgstr[0] "%d resultado"
+msgstr[1] "%d resultados"

@@ -151,12 +151,12 @@ Deskpad 是一个 Linux 桌面，外观和使用方式都与 Windows 2000 相同
 - Deskpad Write：带样式、表格和图片的信件、报告和其他文档，支持 OpenDocument (.odt)、Word (.docx) 和 RTF
 - Deskpad Sheet：表格、求和、公式和图表，支持 OpenDocument (.ods) 和 Excel (.xlsx)
 - Deskpad Show：带设计、形状、表格、图片和切换效果的演示文稿，支持 OpenDocument (.odp) 和 PowerPoint (.pptx)；按 F5 开始放映
+- Deskpad Folio：阅读 PDF、EPUB 图书、漫画（CBZ）、多页图像和 DjVu；在 PDF 中可突出显示、添加便笺、文字和签名、填写表单，以及移动、旋转、插入和删除页面
 - 相机：网络摄像头拍到的画面，可拍照和录像
 - 画图：图片，以及带图层、滤镜和调整的高级模式
 - 计算器：标准型和科学型
 - 媒体播放器：音乐和视频，以及图片查看器
 - Movie Maker：编辑视频，可添加标题、转场和音乐
-- 文档查看器：PDF 文件
 - 便笺：保留在桌面上的便笺
 - 字符映射表：字体中的所有字符，可供复制
 - 屏幕截图：截取屏幕的图片

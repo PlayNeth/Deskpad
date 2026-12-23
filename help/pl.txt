@@ -151,12 +151,12 @@ Mój komputer wyświetla listę dysków. Dysk USB lub płyta CD pojawia się tam
 - Deskpad Write: listy, raporty i inne dokumenty ze stylami, tabelami i obrazami, w formatach OpenDocument (.odt), Word (.docx) i RTF
 - Deskpad Sheet: tabele, sumy, formuły i wykresy, w formatach OpenDocument (.ods) i Excel (.xlsx)
 - Deskpad Show: prezentacje z motywami, kształtami, tabelami, obrazami i przejściami, w formatach OpenDocument (.odp) i PowerPoint (.pptx); F5 uruchamia pokaz
+- Deskpad Folio: czytanie plików PDF, książek EPUB, komiksów (CBZ), obrazów wielostronicowych i DjVu; w plikach PDF wyróżnianie, notatki, tekst, podpisy, formularze oraz przenoszenie, obracanie, dodawanie i usuwanie stron
 - Kamera: obraz z kamery internetowej, ze zdjęciami i filmami
 - Paint: obrazy oraz tryb zaawansowany z warstwami, filtrami i dopasowaniami
 - Kalkulator: standardowy i naukowy
 - Media Player: muzyka i wideo oraz podgląd obrazów
 - Movie Maker: edycja filmów z napisami, przejściami i muzyką
-- Przeglądarka dokumentów: pliki PDF
 - Karteczki samoprzylepne: notatki przechowywane na pulpicie
 - Tablica znaków: wszystkie znaki czcionki do skopiowania
 - Zrzut ekranu: wykonuje zdjęcia ekranu

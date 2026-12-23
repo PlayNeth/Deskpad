@@ -151,12 +151,12 @@ My Computer lists the disks. A USB drive or a CD appears there when it is put in
 - Deskpad Write: letters, reports and other documents, with styles, tables and pictures, in OpenDocument (.odt), Word (.docx) and rich text
 - Deskpad Sheet: tables, sums, formulas and charts, in OpenDocument (.ods) and Excel (.xlsx)
 - Deskpad Show: presentations, with designs, shapes, tables, pictures and transitions, in OpenDocument (.odp) and PowerPoint (.pptx); F5 starts the show
+- Deskpad Folio: reading PDF, EPUB books, comics (CBZ), pictures of several pages and DjVu; in PDFs, highlighting, notes, text, signatures, forms, and moving, turning, adding and deleting pages
 - Camera: what the webcam sees, with pictures and videos of it
 - Paint: pictures, and an advanced mode with layers, filters and adjustments
 - Calculator: standard and scientific
 - Media Player: music and video, and a viewer for pictures
 - Movie Maker: edits videos, with titles, transitions and music
-- Document Viewer: PDF files
 - Sticky Notes: notes kept on the desktop
 - Character Map: every character of a font, to copy
 - Screenshot: takes pictures of the screen

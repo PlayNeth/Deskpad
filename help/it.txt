@@ -151,12 +151,12 @@ Risorse del computer elenca i dischi. Un'unità USB o un CD vi compare quando vi
 - Deskpad Write: lettere, relazioni e altri documenti, con stili, tabelle e immagini, in OpenDocument (.odt), Word (.docx) e Rich Text
 - Deskpad Sheet: tabelle, somme, formule e grafici, in OpenDocument (.ods) ed Excel (.xlsx)
 - Deskpad Show: presentazioni con temi, forme, tabelle, immagini e transizioni, in OpenDocument (.odp) e PowerPoint (.pptx); F5 avvia la presentazione
+- Deskpad Folio: lettura di PDF, libri EPUB, fumetti (CBZ), immagini di più pagine e DjVu; nei PDF, evidenziazione, note, testo, firme, moduli e spostamento, rotazione, aggiunta ed eliminazione di pagine
 - Fotocamera: ciò che vede la webcam, con foto e video
 - Paint: immagini e una modalità avanzata con livelli, filtri e regolazioni
 - Calcolatrice: standard e scientifica
 - Media Player: musica e video, e un visualizzatore di immagini
 - Movie Maker: modifica video, con titoli, transizioni e musica
-- Visualizzatore documenti: file PDF
 - Sticky Notes: note conservate sul desktop
 - Mappa caratteri: tutti i caratteri di un tipo di carattere, da copiare
 - Screenshot: cattura immagini dello schermo
