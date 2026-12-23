@@ -14,7 +14,7 @@
 #include <wctype.h>
 
 enum { K_VAL, K_REF, K_RANGE, K_ARR };   /* one value; one cell (and its value); a range, as it is; values worked out for each */
-typedef struct { Val v; int k, slot, r0, c0, r1, c1; Val *a; } Item;
+typedef struct { Val v; int k, slot, r0, c0, r1, c1; Val *a; int all; } Item;   /* (all: worked out for whole columns (1) or rows (2), as far as there's anything) */
 typedef struct { Book *b; int r, gc, *need; } Ctx;
 
 static Item value(Val v) { return (Item){.v = v}; }
@@ -44,6 +44,8 @@ static void let_go(void)
 static int high(const Item *q) { return q->r1 - q->r0 + 1; }
 static int wide(const Item *q) { return q->c1 - q->c0 + 1; }
 static int many(const Item *q) { return q->k >= K_RANGE; }
+static int full_h(const Item *q) { return q->all & 1 ? ROWS : high(q); }
+static int full_w(const Item *q) { return q->all & 2 ? COLS : wide(q); }
 
 static Val at(const Book *b, const Item *q, int i, int j)
 {
@@ -52,7 +54,7 @@ static Val at(const Book *b, const Item *q, int i, int j)
 	int h = high(q), w = wide(q);
 	i = h == 1 ? 0 : i, j = w == 1 ? 0 : j;   /* (one row or column goes with each of the other's) */
 	if (i >= h || j >= w)
-		return val_err(E_NA);
+		return (i >= h && !(q->all & 1)) || (j >= w && !(q->all & 2)) ? val_err(E_NA) : (Val){0};
 	return q->k == K_ARR ? q->a[(size_t)i * (size_t)w + (size_t)j] : book_val(b, GC(q->slot, q->c0 + j), q->r0 + i);
 }
 
@@ -162,6 +164,45 @@ static int compare(const Book *b, Val x, Val y)   /* (numbers before texts befor
 	return (x.s > y.s) - (x.s < y.s);
 }
 
+/* texts looked at over and over (a COUNTIF for each of a column's rows): what's found out about one is kept */
+static void known(Book *b)
+{
+	if (b->nfold == b->cs)
+		return;
+	if (!(b->fold = realloc(b->fold, b->cs * sizeof *b->fold)) || !(b->read = realloc(b->read, b->cs * sizeof *b->read)))
+		abort();
+	for (; b->nfold < b->cs; b->nfold++)
+		b->fold[b->nfold] = 0, b->read[b->nfold] = INFINITY;
+}
+
+static uint32_t folded(Book *b, uint32_t s)   /* (the same for texts that only their capitals tell apart) */
+{
+	if (s < b->nfold && b->fold[s])
+		return b->fold[s];
+	const char *t = b->str[s], *end = t + b->slen[s];
+	char *o = malloc((size_t)b->slen[s] * 4 + 4);   /* (a byte that's no letter is made one: up to four) */
+	size_t n = 0;
+	int c;
+	if (!o)
+		abort();
+	while (t < end)
+		t += utf8(t, end, &c), n += (size_t)put_utf8(c < 128 ? tolower(c) : (int)towlower((wint_t)c), o + n);
+	uint32_t f = book_intern(b, o, n) + 1;
+	free(o), known(b);
+	return b->fold[s] = b->fold[f - 1] = f;
+}
+
+static double read_as(Book *b, uint32_t s)   /* (the number a text would be, typed: NAN when it's none) */
+{
+	known(b);
+	if (isinf(b->read[s])) {
+		char f[80];
+		Val v;
+		b->read[s] = parse_typed(b, b->str[s], &v, f, sizeof f) && v.t == T_NUM ? v.d : NAN;
+	}
+	return b->read[s];
+}
+
 static double plus(double a, double b)   /* (0.3 - 0.1 - 0.2 is nothing, not a hair) */
 {
 	double s = a + b;
@@ -176,7 +217,7 @@ static double rounded(double x, int digits)   /* (2.675 is a hair under in binar
 	if (f >= 4503599627370496.0)
 		return x;
 	double r = floor(f), d = f - r;
-	r += d > 0.5 || fabs(d - 0.5) < 1e-12 * (f > 1 ? f : 1);
+	r += d > 0.5 || fabs(d - 0.5) < 3.6e-15 * (f > 1 ? f : 1);
 	r = t < 0 ? -r : r;
 	return digits >= 0 ? r / p : r * p;
 }
@@ -186,7 +227,7 @@ static double cut(double x, int digits, int up)
 	if (digits > 20 || digits < -300)
 		return digits > 0 ? x : 0;
 	double p = pow(10, abs(digits)), t = digits >= 0 ? x * p : x / p, f = fabs(t), n = round(f);
-	f = fabs(f - n) < 1e-12 * (f > 1 ? f : 1) ? n : up ? ceil(f) : floor(f);
+	f = fabs(f - n) < 3.6e-15 * (f > 1 ? f : 1) ? n : up ? ceil(f) : floor(f);
 	f = t < 0 ? -f : f;
 	return digits >= 0 ? f / p : f * p;
 }
@@ -479,11 +520,11 @@ static Val statistic(Book *b, int f, const Item *q, int n)
 	} else {
 		qsort(o.v, (size_t)o.n, sizeof *o.v, by_size);
 		if (f == F_LARGE || f == F_SMALL) {
-			int i = (int)ceil(k);
-			if (k < 1 || i > o.n)
+			k = ceil(k);
+			if (k < 1 || k > o.n)
 				e = val_err(E_NUM);
 			else
-				r = o.v[f == F_LARGE ? o.n - i : i - 1];
+				r = o.v[f == F_LARGE ? o.n - (int)k : (int)k - 1];
 		} else {
 			k = f == F_MEDIAN ? 0.5 : f == F_QUARTILE ? trunc(k) / 4 : k;
 			if (k < 0 || k > 1)
@@ -563,10 +604,11 @@ static int wild_is(const Book *b, Val p, Val v)
 }
 
 /* the row of a column with this in it, looked for from the top; -1 */
-static int find_down(const Book *s, Val k, int gc, int r0, int r1)
+static int find_down(Book *s, Val k, int gc, int r0, int r1)
 {
 	const Tab *t = s->tab[SLOT(gc)];
 	int c = COL(gc);
+	uint32_t want = k.t == T_STR ? folded(s, k.s) : 0;
 	for (int i = r0 >> 8; c < t->ncol && i <= r1 >> 8 && i < t->col[c].nb; i++) {
 		const Block *b = t->col[c].b[i];
 		if (!b)
@@ -587,7 +629,7 @@ static int find_down(const Book *s, Val k, int gc, int r0, int r1)
 			}
 		} else
 			for (; a <= z; a++)
-				if (b->t[a] == k.t && b->s && !compare(s, k, (Val){b->t[a], b->s[a], 0}))
+				if (b->t[a] == k.t && b->s && (want ? folded(s, b->s[a]) == want : b->s[a] == k.s))
 					return i * BLOCK + a;
 	}
 	return -1;
@@ -595,7 +637,7 @@ static int find_down(const Book *s, Val k, int gc, int r0, int r1)
 
 /* where in a row or column k is: mode 0 the same, 1 the last no more than it (in order), -1 the last no less (in order the
    other way); -1 when it isn't. rev: from the end */
-static int look(const Book *b, Val k, const Item *q, int down, int mode, int rev)
+static int look(Book *b, Val k, const Item *q, int down, int mode, int rev)
 {
 	int n = down ? high(q) : wide(q), h, w, got = -1;
 	used(b, q, &h, &w);
@@ -639,10 +681,10 @@ static int look(const Book *b, Val k, const Item *q, int down, int mode, int rev
 }
 
 /* SUMIF's and COUNTIF's: ">5", "<>x", "text*" */
-typedef struct { int op, wc; Val v; } Crit;
+typedef struct { int op, wc; Val v; uint32_t fold; } Crit;   /* (fold: a text to be the same as) */
 static Crit criterion(Book *b, Val v)
 {
-	Crit k = {O_EQ, 0, v};
+	Crit k = {O_EQ, 0, v, 0};
 	if (v.t == T_EMPTY)
 		k.v = val_num(0);
 	if (v.t != T_STR)
@@ -661,16 +703,24 @@ static Crit criterion(Book *b, Val v)
 	else if (!parse_typed(b, p, &k.v, f, sizeof f)) {
 		k.v = val_str(b, p, strlen(p));
 		k.wc = (k.op == O_EQ || k.op == O_NE) && has_wild(b, k.v);
+		if (!k.wc && (k.op == O_EQ || k.op == O_NE))
+			k.fold = folded(b, k.v.s);
 	}
 	return k;
 }
 
-static int meets(const Book *b, const Crit *k, Val v)
+static int meets(Book *b, const Crit *k, Val v)
 {
 	if (k->v.t == T_EMPTY)
 		return k->op == O_NE ? v.t != T_EMPTY : v.t == T_EMPTY || (k->wc == 2 && v.t == T_STR && !b->slen[v.s]);
 	if (k->wc)
 		return wild_is(b, k->v, v) == (k->op == O_EQ);
+	if (k->fold)
+		return (v.t == T_STR && folded(b, v.s) == k->fold) == (k->op == O_EQ);
+	if (v.t == T_STR && k->v.t == T_NUM && (k->op == O_EQ || k->op == O_NE)) {   /* (007 kept as a text is found by 7, and by itself) */
+		double d = read_as(b, v.s);
+		return (!isnan(d) && near_same(d, k->v.d)) == (k->op == O_EQ);
+	}
 	if (v.t != k->v.t)
 		return k->op == O_NE;
 	int c = compare(b, v, k->v);
@@ -710,6 +760,17 @@ static Val conditional(Book *b, int f, const Item *of, const Item *q, int n)
 	uh = uh > h ? h : uh, uw = uw > w ? w : uw;
 	double sum = 0, lo = INFINITY, hi = -INFINITY;
 	int64_t cnt = 0, num = 0;
+	int quick = !of && n == 1 && k[0].fold && k[0].op == O_EQ && q[0].k == K_RANGE;   /* (how many are this text: a column straight down) */
+	for (int c = 0; quick && c < uw; c++)
+		for (int r = q[0].r0; r < q[0].r0 + uh;) {
+			const Block *a = block_at(b, r, GC(q[0].slot, q[0].c0 + c));
+			int end = (r | 255) + 1 < q[0].r0 + uh ? (r | 255) + 1 : q[0].r0 + uh;
+			for (; a && a->s && r < end; r++)
+				cnt += a->t[r & 255] == T_STR && folded(b, a->s[r & 255]) == k[0].fold;
+			r = end;
+		}
+	if (quick)
+		return val_num((double)cnt);
 	for (int c = 0; c < uw; c++)
 		for (int r = 0; r < uh; r++) {
 			int i = 0;
@@ -998,18 +1059,10 @@ static Val dates(Book *b, int f, const double *a, int n)
 	case F_DAYS360: {
 		int y2, m2, d2, x;
 		date_parts(floor(a[1] + off), &y2, &m2, &d2, &x, &x, &x);
-		if (n > 2 && a[2] != 0)
-			d = d > 30 ? 30 : d, d2 = d2 > 30 ? 30 : d2;
-		else {
-			if (d == days_in(y, m))
-				d = 30;
-			if (d2 == days_in(y2, m2)) {
-				if (d < 30)
-					d2 = 1, m2++;
-				else
-					d2 = 30;
-			}
-		}
+		int two = n > 2 && a[2] != 0;   /* (Europe's way: both ends the same) */
+		d = d > 30 || (!two && m == 2 && d == days_in(y, m)) ? 30 : d;
+		if (d2 == 31)
+			two || d == 30 ? (d2 = 30) : (d2 = 1, m2++);
 		return val_num((y2 - y) * 360 + (m2 - m) * 30 + d2 - d);
 	}
 	default: return val_err(E_VALUE);
@@ -1040,7 +1093,7 @@ static Val workdays(Book *b, int f, const Item *q, int n)
 		return e;
 	from = floor(from);
 	Nums hol = n > 2 ? numbers(b, &q[2], 1) : (Nums){0};
-	if (hol.e.t == T_ERR || from < 0 || fabs(to) > 3e6) {
+	if (hol.e.t == T_ERR || from < 0 || from > 3e6 || fabs(to) > 3e6) {
 		free(hol.v);
 		return hol.e.t == T_ERR ? hol.e : val_err(E_NUM);
 	}
@@ -1378,7 +1431,7 @@ static Item whole(const Ctx *x, int f, Item *q, int n)
 		int h = 1, w = 1;
 		for (int i = 0; i < n; i++) {
 			int u, z;
-			if (i && (high(&q[i]) != high(&q[0]) || wide(&q[i]) != wide(&q[0])))
+			if (i && (full_h(&q[i]) != full_h(&q[0]) || full_w(&q[i]) != full_w(&q[0])))
 				return ERR(E_VALUE);
 			used(b, &q[i], &u, &z);
 			h = u > h ? u : h, w = z > w ? z : w;
@@ -1674,12 +1727,13 @@ static Item each(const Ctx *x, int op, int f, const char *sig, const Item *q, in
 	for (int i = 0; i < n; i++)
 		if (many(&q[i]) && (op >= 0 || wants(sig, i) == 's' || f == F_IF)) {
 			int a, z;
-			h = high(&q[i]) > h ? high(&q[i]) : h, w = wide(&q[i]) > w ? wide(&q[i]) : w;
+			h = full_h(&q[i]) > h ? full_h(&q[i]) : h, w = full_w(&q[i]) > w ? full_w(&q[i]) : w;
 			used(x->b, &q[i], &a, &z);
 			hh = a > hh ? a : hh, ww = z > ww ? z : ww;
 		}
-	h = h == ROWS ? hh : h, w = w == COLS ? ww : w;   /* (all of a column: as far as there's anything) */
-	Item o = {.k = K_ARR, .r1 = h - 1, .c1 = w - 1};
+	int all = (h == ROWS) | (w == COLS) << 1;
+	h = h == ROWS ? hh : h, w = w == COLS ? ww : w;
+	Item o = {.k = K_ARR, .r1 = h - 1, .c1 = w - 1, .all = all};
 	if (!(o.a = hold((size_t)h * (size_t)w)))
 		return ERR(E_VALUE);
 	Item *t = calloc((size_t)n, sizeof *t);

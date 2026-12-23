@@ -82,7 +82,6 @@ typedef struct {
 	int r0, r1, c0, c1;        /* (rows on top of every page, columns at its left: -1 none) */
 	Rect area;                 /* (only these cells: r1 < r0, all of them) */
 	char *text[6];             /* (left, middle and right of the head, then of the foot; NULL: nothing) */
-	int set;                   /* (its file said, or the user) */
 } Page;
 
 /* a chart: over the cells, its corner in one of them (so many pixels in, at 100%), so it goes where they go */
@@ -104,7 +103,7 @@ typedef struct Tab {
 	Col *col;
 	int ncol;
 	int maxrow, maxcol;        /* (as far as anything's been put: -1 none) */
-	uint16_t *cw;              /* columns' widths in pixels at 100% (0: the usual), ncw of them */
+	uint16_t *cw;              /* columns' widths in pixels at 100% (0: the usual), and COL_HID when it isn't shown; ncw of them */
 	int ncw;
 	uint16_t *rh;              /* rows' heights */
 	int nrh;
@@ -135,6 +134,7 @@ typedef struct Book {
 	int nslot, order[TABS_MAX], ntab;
 	Formula *f; uint32_t nf, cf, *fslot, nfslot;
 	char **str; uint32_t *slen, ns, cs, *sslot, nsslot;
+	uint32_t *fold; double *read; uint32_t nfold;   /* (of each text, once it's asked: its small letters' number + 1; the number it can be read as, NAN none, INFINITY not looked at) */
 	Style *style; int nstyle, cstyle;
 	char **fmt; int nfmt, cfmt;
 	char font[48]; int size;   /* (its own: half points) */
@@ -148,17 +148,23 @@ typedef struct Book {
 	int hid_changed;           /* (rows hidden or shown since: SUBTOTAL's to be worked out) */
 	long worked;
 	Undo *undo, *redo, *now;
-	int nundo, changed, depth;
+	int nundo, depth;
+	long id, serial, saved, base;   /* (which book this is; another with every change; the change last saved, and the one its undoing goes back to) */
+	int other;                 /* (changed too by what isn't undone) */
 	double date1904;           /* (days to add to its dates: 1462 where they count from 1904) */
 	unsigned lost;             /* (what its file had that we don't keep: LOST_...) */
 	uint64_t seed;
 	int active;                /* (the sheet in sight: its slot) */
 	char csv_sep; uint8_t csv_bom;   /* (how its .csv was) */
 } Book;
-enum { LOST_CHART = 1, LOST_COND = 2, LOST_VALID = 4, LOST_NOTE = 8, LOST_PICTURE = 16, LOST_PIVOT = 32, LOST_FORMULA = 64, LOST_MACRO = 128 };
+enum { LOST_CHART = 1, LOST_COND = 2, LOST_VALID = 4, LOST_NOTE = 8, LOST_PICTURE = 16, LOST_PIVOT = 32, LOST_FORMULA = 64, LOST_MACRO = 128,
+       LOST_LINK = 4096, LOST_TABLE = 8192, LOST_PROTECT = 16384, LOST_GROUP = 32768, LOST_LETTERS = 65536, LOST_ROWS = 131072 };
 
-Book *book_new(void);          /* (one empty sheet) */
+Book *book_new(void);          /* (no sheets yet) */
 void book_free(Book *b);
+int book_changed(const Book *b);   /* (since it was saved) */
+void book_saved(Book *b);
+void book_touched(Book *b);    /* (changed in a way that can't be undone) */
 int book_add_tab(Book *b, const char *name, int at);   /* its slot; -1: no room */
 int book_find_tab(const Book *b, const char *name, size_t n);   /* its slot, or -1 (case not counting) */
 void book_recalc(Book *b);     /* what changes since the last time touch */
@@ -188,6 +194,8 @@ void edit_width(Book *b, int slot, int col, int w);
 void edit_height(Book *b, int slot, int row, int h);
 void edit_column_style(Book *b, int slot, int col, uint16_t st);   /* (its empty cells': those with something, each by edit_style) */
 void edit_name(Book *b, int i, const char *def);
+int name_at(const Book *b, int i);                       /* (the column a name's places are counted from) */
+int64_t *names_read(Book *b);                            /* (each of them as a formula; malloc'd) */
 void edit_hidden(Book *b, int slot);   /* (the rows shown, or the filter, about to be changed: kept as they are) */
 void edit_tab(Book *b, int slot);    /* (a sheet as a whole about to be changed: kept as it is) */
 void edit_tab_looks(Book *b, int slot, const char *name, uint32_t color, int hidden);
@@ -200,6 +208,9 @@ void filter_col_value(FilterCol *k, const char *text, size_t n);
 void filter_loaded(Book *b, int slot);                  /* (what's odd in it, as the values it left) */
 void hide_row(Tab *t, int r, int why, int on);
 static inline int row_hidden(const Tab *t, int r) { return r < t->nhid ? t->hid[r] : 0; }
+enum { COL_HID = 0x8000 };
+static inline int col_hidden(const Tab *t, int c) { return c < t->ncw && t->cw[c] & COL_HID; }
+static inline int col_own(const Tab *t, int c) { return c < t->ncw ? t->cw[c] & ~COL_HID : 0; }   /* (its width, shown or not; 0: the usual) */
 void edit_charts(Book *b, int slot); /* (its charts, about to be changed) */
 Chart *chart_add(Tab *t);            /* (an empty one, on top) */
 void chart_drop(Tab *t, int i);
@@ -212,7 +223,12 @@ void page_head(Page *p, int foot, const char *t);        /* (all of one, "&L...&
 void page_usual(double *w, double *h);                   /* (the country's paper) */
 void edit_order(Book *b);            /* (the sheets' order, and which there are) */
 /* rows or columns put in or taken out, everything that reads them following */
+typedef struct { int at, n, before; } Cut;             /* (n of them out from at on, so many out before those) */
+typedef struct { int rows, at, n; Cut *cut; int ncut; } Moves;   /* (n put in at at; or the cuts, in order) */
+enum { AS_ONE, AS_FIRST, AS_LAST };
+int moved(const Moves *m, int x, int as);              /* (where x goes. It's out: -1; or, a range's first or last, the next that's left within it) */
 void edit_insert(Book *b, int slot, int rows, int at, int n);   /* (n < 0: taken out) */
+void edit_remove(Book *b, int slot, int rows, Cut *cut, int ncut);
 int book_undo(Book *b, int redo, int *slot, Rect *where);       /* (1: something was; where, to be shown) */
 const char *book_undo_name(const Book *b, int redo, int back);  /* (NULL: there aren't that many) */
 
@@ -221,10 +237,11 @@ enum { D_LOCAL, D_XLSX, D_ODF, D_ARRAY = 8 };     /* how it's written: as the us
 int64_t formula_compile(Book *b, const char *text, int r, int gc, int dialect);   /* (without its =; -1: it isn't one) */
 int64_t formula_opaque(Book *b, const char *text, int dialect);
 char *formula_text(const Book *b, uint32_t f, int r, int gc, int dialect);        /* (malloc'd, without its =) */
-int64_t formula_shift(Book *b, uint32_t f, int r, int gc, int nr, int ngc, int slot, int rows, int at, int n);
+int64_t formula_shift(Book *b, uint32_t f, int r, int gc, int nr, int ngc, int slot, const Moves *m);
 Val formula_eval(Book *b, const Formula *f, int r, int gc, int *need);   /* (need: it waits for others, put on the stack) */
 int val_meets(Book *b, Val v, const char *want);         /* (">5", "<>x", "text*": as SUMIF has it) */
 int formula_subtotals(const Formula *f);                 /* (it has SUBTOTAL: what's hidden counts) */
+int place_parse(Book *b, const char *t, int gc, int dialect, int *slot, Rect *q);   /* ("A1:D9", "2:3", another sheet's: where; 0: it isn't a place) */
 int formula_error_at(void);          /* (where the last one that didn't compile went wrong: bytes in) */
 void book_need(Book *b, int r, int gc);
 int cell_name(char *out, size_t n, int r, int c);        /* "B7" */

@@ -633,7 +633,7 @@ int fmt_value(const Book *b, Val v, const char *fmt, char *out, size_t n, uint32
 			adds(&o, "#######");
 			return (int)o.at;
 		}
-		date_out(d + b->date1904, s[i], e[i], &o);
+		date_out(fmt_is_date(s[i]) & 1 ? d + b->date1904 : d, s[i], e[i], &o);   /* (hours gone by aren't counted from any day) */
 		return (int)o.at;
 	}
 	d = fabs(d);

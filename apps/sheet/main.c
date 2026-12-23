@@ -54,26 +54,25 @@ static const Tool row2[] = {{W_ROOM, 150, NULL}, {W_ROOM, 54, NULL}, {W_BOLD, 0,
 	{W_ROOM, 118, NULL}, {W_MONEY, 0, N_("Currency")}, {W_PERCENT, 0, N_("Percent")}, {W_THOUSANDS, 0, N_("Thousands Separator")}, {W_MORE_DEC, 0, N_("More Decimal Places")},
 	{W_LESS_DEC, 0, N_("Fewer Decimal Places")}, {W_SEP, 0, NULL}, {W_BORDERS, 0, N_("Borders")}, {W_FILL, 0, N_("Fill Color")}, {W_COLOR, 0, N_("Font Color")}};
 
-enum { F_GENERAL, F_NUMBER, F_MONEY, F_PERCENT, F_DATE, F_TIME, F_DATETIME, F_SCIENCE, F_FRACTION, F_TEXT, F_KINDS };
 static const char *format_of(int i)
 {
 	static char dt[40];
 	snprintf(dt, sizeof dt, "%s hh:mm", loc_date());
-	const char *const f[F_KINDS] = {"", "#,##0.00", loc_money(), "0.00%", loc_date(), "hh:mm:ss", dt, "0.00E+00", "# ?/?", "@"};
+	const char *const f[FMT_KINDS] = {"", "#,##0.00", loc_money(), "0.00%", loc_date(), "hh:mm:ss", dt, "0.00E+00", "# ?/?", "@"};
 	return f[i];
 }
 
-static int format_kind(const char *f)
+int format_kind(const char *f)
 {
-	if (!*f) return F_GENERAL;
-	if (!strcmp(f, "@")) return F_TEXT;
+	if (!*f) return FMT_GENERAL;
+	if (!strcmp(f, "@")) return FMT_TEXT;
 	int d = fmt_is_date(f);
-	if (d) return d == 3 ? F_DATETIME : d == 1 ? F_DATE : F_TIME;
-	if (strstr(f, "[$") || strstr(f, "R$") || strchr(f, '$')) return F_MONEY;
-	if (strchr(f, '%')) return F_PERCENT;
-	if (strstr(f, "E+")) return F_SCIENCE;
-	if (strchr(f, '/')) return F_FRACTION;
-	return strpbrk(f, "0#") ? F_NUMBER : -1;
+	if (d) return d == 3 ? FMT_DATETIME : d == 1 ? FMT_DATE : FMT_TIME;
+	if (strstr(f, "[$") || strstr(f, "R$") || strchr(f, '$')) return FMT_MONEY;
+	if (strchr(f, '%')) return FMT_PERCENT;
+	if (strstr(f, "E+")) return FMT_SCIENCE;
+	if (strchr(f, '/')) return FMT_FRACTION;
+	return strpbrk(f, "0#") ? FMT_NUMBER : -1;
 }
 
 static const Style *now_style(void) { return style_at(cur()->r, cur()->c); }
@@ -99,9 +98,9 @@ static unsigned tool_state(int id)
 		Rect q = chosen(), m = merged(q.r0, q.c0);
 		return m.r1 > m.r0 || m.c1 > m.c0 ? TOOL_ON : q.r0 == q.r1 && q.c0 == q.c1 ? TOOL_OFF : 0;
 	}
-	case W_MONEY: return format_kind(f) == F_MONEY ? TOOL_ON : 0;
-	case W_PERCENT: return format_kind(f) == F_PERCENT ? TOOL_ON : 0;
-	case W_THOUSANDS: return !strncmp(f, "#,##0", 5) && format_kind(f) == F_NUMBER ? TOOL_ON : 0;
+	case W_MONEY: return format_kind(f) == FMT_MONEY ? TOOL_ON : 0;
+	case W_PERCENT: return format_kind(f) == FMT_PERCENT ? TOOL_ON : 0;
+	case W_THOUSANDS: return !strncmp(f, "#,##0", 5) && format_kind(f) == FMT_NUMBER ? TOOL_ON : 0;
 	default: return 0;
 	}
 }
@@ -207,7 +206,7 @@ static void tool_run(int id, int arrow, int times, int x, int y)
 {
 	static const struct { int tool, menu; } as[] = {{W_NEW, M_NEW}, {W_OPEN, M_OPEN}, {W_SAVE, M_SAVE}, {W_PRINT, M_PRINT}, {W_PREVIEW, M_PREVIEW}, {W_FIND, M_FIND}, {W_CUT, M_CUT}, {W_COPY, M_COPY}, {W_PASTE, M_PASTE}, {W_UNDO, M_UNDO},
 		{W_REDO, M_REDO}, {W_SORT_UP, M_SORT_UP}, {W_SORT_DOWN, M_SORT_DOWN}, {W_FREEZE, M_FREEZE}, {W_FILTER, M_FILTER}, {W_CHART, M_CHART}, {W_BOLD, M_BOLD}, {W_ITALIC, M_ITALIC}, {W_UNDER, M_UNDER}, {W_LEFT, M_LEFT}, {W_CENTER, M_CENTER},
-		{W_RIGHT, M_RIGHT}, {W_WRAP, M_WRAP}, {W_MERGE, M_MERGE}, {W_MONEY, M_FORMAT + F_MONEY}, {W_PERCENT, M_FORMAT + F_PERCENT}, {W_THOUSANDS, M_FORMAT + F_NUMBER}, {W_SUM, M_FN}};
+		{W_RIGHT, M_RIGHT}, {W_WRAP, M_WRAP}, {W_MERGE, M_MERGE}, {W_MONEY, M_FORMAT + FMT_MONEY}, {W_PERCENT, M_FORMAT + FMT_PERCENT}, {W_THOUSANDS, M_FORMAT + FMT_NUMBER}, {W_SUM, M_FN}};
 	win->focus = grid;
 	if (arrow && id != W_FILL && id != W_COLOR) {
 		tool_menu(id, x, y);
@@ -260,7 +259,7 @@ static void size_chosen(Widget *w)
 static void fmt_chosen(Widget *w)
 {
 	win->focus = grid;
-	if (w->value >= 0 && w->value < F_KINDS)
+	if (w->value >= 0 && w->value < FMT_KINDS)
 		set_format(format_of(w->value));
 }
 
@@ -368,7 +367,7 @@ static void update_title(void)
 	static char was[PATH_MAX + 64];
 	char t[PATH_MAX + 64];
 	const char *b = strrchr(path, '/');
-	snprintf(t, sizeof t, "%s%s - Deskpad Sheet", book->changed ? "*" : "", *path ? b ? b + 1 : path : _("Untitled"));
+	snprintf(t, sizeof t, "%s%s - Deskpad Sheet", book_changed(book) ? "*" : "", *path ? b ? b + 1 : path : _("Untitled"));
 	if (strcmp(t, was)) {
 		snprintf(was, sizeof was, "%s", t);
 		XStoreName(ui_display(), win->xwin, t);
@@ -400,9 +399,10 @@ void state_changed(void)
 		snprintf(b, sizeof b, "%s:%s", a, z);
 	if (win->focus != namebox && strcmp(namebox->text, b))
 		ui_set_text(namebox, b);
-	static int seen_changed;
-	if (seen_changed != book->changed)   /* (a preview that's open follows) */
-		seen_changed = book->changed, print_preview_again();
+	static long seen;
+	static int seen_slot;
+	if (seen != book->serial || seen_slot != book->active)   /* (a preview that's open follows) */
+		seen = book->serial, seen_slot = book->active, print_preview_again();
 	update_title();
 	ui_damage(bar1), ui_damage(bar2), ui_damage(status);
 	ui_damage(font_c), ui_damage(size_c), ui_damage(fmt_c);
@@ -429,18 +429,13 @@ static void named(Widget *w)   /* (gone to: B7, B2:D9, C:C, a name, another shee
 	char t[600];
 	snprintf(t, sizeof t, "%s", w->text);
 	win->focus = grid;
-	int64_t f = formula_compile(book, t, 0, gcol(0), D_LOCAL);
-	const Formula *g = f < 0 ? NULL : &book->f[f];
-	if (g && (g->n == 1 || g->n == 2) && (g->code[0].op == O_REF || g->code[0].op == O_RANGE) && edit_commit()) {
-		g = &book->f[f];
-		const Op *a = &g->code[0], *z = &g->code[g->n - 1];
-		int slot = a->n ? a->n - 1 : book->active;
-		if (!(a->fl & DEAD) && book->tab[slot]) {
-			if (slot != book->active)
-				sheet_go(slot);
-			choose_rect((Rect){a->a < z->a ? a->a : z->a, a->b < z->b ? a->b : z->b, a->a < z->a ? z->a : a->a, a->b < z->b ? z->b : a->b});
-			return;
-		}
+	Rect q;
+	int slot;
+	if (place_parse(book, t, gcol(0), D_LOCAL, &slot, &q) && book->tab[slot] && edit_commit()) {
+		if (slot != book->active)
+			sheet_go(slot);
+		choose_rect(q);
+		return;
 	}
 	refresh();
 }
@@ -449,7 +444,7 @@ static void named(Widget *w)   /* (gone to: B7, B2:D9, C:C, a name, another shee
 
 static void opened(Book *b)
 {
-	cmds_closed(), charts_closed(), format_closed(), page_setup_closed(), print_closed();
+	cmds_closed(), charts_closed(), format_closed(), page_setup_closed(), print_closed(), file_browse_close(win);
 	ed.mode = ED_NONE;
 	book_free(book);
 	recover_done();
@@ -488,15 +483,16 @@ static void open_path(const char *p)
 	kind = k;
 	recent_note(p, "Deskpad Sheet", "deskpad-sheet %f");
 	opened(b);
+	if (b->lost & LOST_ROWS)
+		ui_message(_("Deskpad Sheet"), _("This file has more rows or columns than a sheet can hold. What's past them isn't shown, and it's lost if the file is saved."));
 }
 
 static char save_to[PATH_MAX];
 static int save_kind;
 
-static void save_now(int yes, void *arg)
+static void save_now(int yes, void *arg)   /* (arg: the book it was asked about) */
 {
-	(void)arg;
-	if (!yes)
+	if (!yes || (intptr_t)arg != book->id)
 		return;
 	if (file_save(book, save_to, save_kind) != 0) {
 		char t[PATH_MAX + 64];
@@ -506,7 +502,7 @@ static void save_now(int yes, void *arg)
 	}
 	accepted |= file_loses(book, save_kind);
 	snprintf(path, sizeof path, "%s", save_to);
-	kind = save_kind, book->changed = 0;
+	kind = save_kind, book_saved(book);
 	recover_done();
 	recent_note(path, "Deskpad Sheet", "deskpad-sheet %f");
 	refresh();
@@ -516,20 +512,21 @@ static void save_as_kind(const char *p, int k)
 {
 	static const struct { unsigned bit; const char *name; } what[] = {{LOSE_SHEETS, N_("the other sheets")}, {LOSE_LOOK, N_("fonts, colors and borders")}, {LOSE_FORMULAS, N_("formulas (their results are kept)")},
 		{LOST_CHART, N_("charts")}, {LOST_PICTURE, N_("pictures")}, {LOST_NOTE, N_("notes")}, {LOST_COND, N_("conditional formats")}, {LOST_VALID, N_("rules for what can be typed")}, {LOST_PIVOT, N_("pivot tables")},
-		{LOST_MACRO, N_("macros")}, {LOST_FORMULA, N_("some formulas (their results are kept)")}};
+		{LOST_MACRO, N_("macros")}, {LOST_FORMULA, N_("some formulas (their results are kept)")}, {LOST_TABLE, N_("tables (their cells are kept)")}, {LOST_LINK, N_("links")}, {LOST_LETTERS, N_("fonts and colors of only part of a cell")},
+		{LOST_GROUP, N_("groups of rows and columns")}, {LOST_PROTECT, N_("protection")}, {LOST_ROWS, N_("rows or columns past what a sheet can hold")}};
 	snprintf(save_to, sizeof save_to, "%s", p), save_kind = k;
 	unsigned lost = file_loses(book, k) & ~accepted;
 	if (!lost) {
-		save_now(1, NULL);
+		save_now(1, (void *)(intptr_t)book->id);
 		return;
 	}
-	char t[1500];
+	char t[2500];
 	int n = snprintf(t, sizeof t, "%s\n", _("Some of what's in this file can't be saved with it:"));
 	for (size_t i = 0; i < sizeof what / sizeof *what; i++)
 		if (lost & what[i].bit)
 			n += snprintf(t + n, sizeof t - (size_t)n, "\n    %s", _(what[i].name));
 	snprintf(t + n, sizeof t - (size_t)n, "\n\n%s", _("Save it without them?"));
-	ui_confirm(_("Deskpad Sheet"), t, "dialog-warning", _("Yes"), _("No"), save_now, NULL);
+	ui_confirm(_("Deskpad Sheet"), t, "dialog-warning", _("Yes"), _("No"), save_now, (void *)(intptr_t)book->id);
 }
 
 static void saved_as(const char *p, int k)
@@ -570,38 +567,45 @@ static void save(void)
 		save_as();
 }
 
-static void answered(int yes, void *arg)
+static void unless_unsaved(void (*then)(void));
+static void answered(int yes, void *arg)   /* (arg: how the book was when it was asked) */
 {
-	(void)arg;
 	void (*then)(void) = after_ask;
 	after_ask = NULL;
-	if (yes && then)
-		then();
+	if (!yes || !then)
+		return;
+	(intptr_t)arg == book->serial && !ed.mode ? then() : unless_unsaved(then);
 }
 
 static void unless_unsaved(void (*then)(void))
 {
 	if (!edit_commit())
 		return;
-	if (!book->changed) {
+	if (!book_changed(book)) {
 		then();
 		return;
 	}
 	after_ask = then;
-	ui_confirm(_("Deskpad Sheet"), _("The document has changes that haven't been saved. Go on without saving them?"), "dialog-warning", _("Yes"), _("No"), answered, NULL);
+	ui_confirm(_("Deskpad Sheet"), _("The document has changes that haven't been saved. Go on without saving them?"), "dialog-warning", _("Yes"), _("No"), answered, (void *)(intptr_t)book->serial);
 }
 
+static char to_open[PATH_MAX];
+static long opening;   /* (how the book was when a file to open was asked for: it can be typed in meanwhile) */
+static void open_it(void) { open_path(to_open); }
 static void picked(const char *p)
 {
-	if (p && *p)
-		open_path(p);
+	if (!p || !*p)
+		return;
+	snprintf(to_open, sizeof to_open, "%s", p);
+	opening == book->serial && !ed.mode ? open_it() : unless_unsaved(open_it);
 }
 
 static void open_dialog(void)
 {
-	static const char *const exts[] = {".ods", ".xlsx", ".xlsm", ".csv", ".tsv", ".fods", NULL};
+	static const char *const exts[] = {".ods", ".xlsx", ".xlsm", ".csv", ".tsv", NULL};
 	char dir[PATH_MAX];
 	place(dir, sizeof dir);
+	opening = book->serial;
 	file_browse(win, dir, exts, "x-office-spreadsheet", picked);
 }
 
@@ -612,27 +616,39 @@ static unsigned lost_now;
 static long unsaved(void)
 {
 	lost_now = book->lost;
-	return book->changed ? (long)((uintptr_t)book->undo ^ (uintptr_t)book->changed) | 1 : 0;
+	return book_changed(book) ? book->serial : 0;
 }
 static char left[PATH_MAX], left_of[PATH_MAX];
 static unsigned left_lost;
 static void look_left(void);
 
-static void left_answer(int yes, void *arg)
+static void open_left(void)
 {
 	int k;
-	Book *b = yes ? file_load(left, &k) : NULL;
-	(void)arg;
-	recover_drop(left);
-	if (!b) {
-		look_left();   /* (another, perhaps) */
+	Book *b = file_load(left, &k);
+	if (!b) {   /* (kept, all the same: it's all there is of it) */
+		char t[PATH_MAX + 64];
+		snprintf(t, sizeof t, _("%s couldn't be opened."), left);
+		ui_message(_("Deskpad Sheet"), t);
 		return;
 	}
+	recover_drop(left);
 	snprintf(path, sizeof path, "%s", left_of);
 	const char *e = strrchr(path, '.');
 	kind = !e ? FILE_ODS : !strcasecmp(e, ".xlsx") || !strcasecmp(e, ".xlsm") ? FILE_XLSX : !strcasecmp(e, ".csv") || !strcasecmp(e, ".tsv") ? FILE_CSV : FILE_ODS;
-	b->lost |= left_lost, b->changed = 1;
+	b->lost |= left_lost, book_touched(b);
 	opened(b);
+}
+
+static void left_answer(int yes, void *arg)
+{
+	(void)arg;
+	if (yes) {
+		unless_unsaved(open_left);
+		return;
+	}
+	recover_drop(left);
+	look_left();   /* (another, perhaps) */
 }
 
 static void look_left(void)
@@ -672,7 +688,7 @@ static void run(UiWindow *uw, int id)
 	if (id >= M_BORDER) { look_borders(id - M_BORDER); return; }
 	if (id >= M_FORMAT) {
 		int k = id - M_FORMAT;
-		set_format(format_kind(book->fmt[s->fmt]) == k && k != F_GENERAL ? "" : format_of(k));
+		set_format(format_kind(book->fmt[s->fmt]) == k && k != FMT_GENERAL ? "" : format_of(k));
 		return;
 	}
 	if (id >= M_ZOOM) { set_zoom(zooms[id - M_ZOOM]); return; }
@@ -735,7 +751,7 @@ static void run(UiWindow *uw, int id)
 	case M_ALL: if (edit_commit()) { Tab *t = cur(); t->r = t->c = 0, t->ar = ROWS - 1, t->ac = COLS - 1; refresh(); } break;
 	case M_FIND: cmd_find(0); break;
 	case M_REPLACE: cmd_find(1); break;
-	case M_GRID: cur()->nogrid = !cur()->nogrid, book->changed++; refresh(); break;
+	case M_GRID: cur()->nogrid = !cur()->nogrid, book_touched(book); refresh(); break;
 	case M_FREEZE: cmd_freeze(); break;
 	case M_SHEET: if (edit_commit()) tab_add(); break;
 	case M_BOLD: toggle(S_BOLD, _("Bold")); break;
@@ -801,16 +817,16 @@ static void menubar_clicked(Widget *w)
 	for (int i = 0; i < 5; i++)
 		fns[i] = (UiMenuItem){.label = _(sum_name[i]), .id = M_FN + i};
 	const UiMenuItem insert[] = {{.label = _("Rows"), .id = M_INS_ROWS}, {.label = _("Columns"), .id = M_INS_COLS}, {.label = _("Sheet"), .id = M_SHEET}, {.separator = 1}, {.label = _("Chart..."), .id = M_CHART}, {.label = _("Function"), .sub = fns, .nsub = 5}};
-	static const char *const kinds[F_KINDS] = {N_("General"), N_("Number"), N_("Currency"), N_("Percentage"), N_("Date"), N_("Time"), N_("Date and Time"), N_("Scientific"), N_("Fraction"), N_("Text")};
-	UiMenuItem num[F_KINDS];
-	for (int i = 0; i < F_KINDS; i++)
+	static const char *const kinds[FMT_KINDS] = {N_("General"), N_("Number"), N_("Currency"), N_("Percentage"), N_("Date"), N_("Time"), N_("Date and Time"), N_("Scientific"), N_("Fraction"), N_("Text")};
+	UiMenuItem num[FMT_KINDS];
+	for (int i = 0; i < FMT_KINDS; i++)
 		num[i] = (UiMenuItem){.label = _(kinds[i]), .id = M_FORMAT + i, .radio = 1, .checked = i == k};
 	const UiMenuItem al[] = {{.label = _("Left"), .id = M_LEFT, .radio = 1, .checked = s->h == H_LEFT}, {.label = _("Center"), .id = M_CENTER, .radio = 1, .checked = s->h == H_CENTER},
 		{.label = _("Right"), .id = M_RIGHT, .radio = 1, .checked = s->h == H_RIGHT}, {.separator = 1}, {.label = _("Top"), .id = M_TOP, .radio = 1, .checked = s->v == V_TOP},
 		{.label = _("Middle"), .id = M_MIDDLE, .radio = 1, .checked = s->v == V_MIDDLE}, {.label = _("Bottom"), .id = M_BOTTOM, .radio = 1, .checked = s->v == V_BOTTOM}};
 	const UiMenuItem sizes[] = {{.label = _("Fit Columns to Contents"), .id = M_FIT}, {.separator = 1}, {.label = _("Hide Rows"), .id = M_HIDE_ROWS}, {.label = _("Show Hidden Rows"), .id = M_SHOW_ROWS},
 		{.label = _("Hide Columns"), .id = M_HIDE_COLS}, {.label = _("Show Hidden Columns"), .id = M_SHOW_COLS}};
-	const UiMenuItem format[] = {{.label = _("Cells...\tCtrl+1"), .id = M_CELLS}, {.separator = 1}, {.label = _("Number"), .sub = num, .nsub = F_KINDS}, {.label = _("Alignment"), .sub = al, .nsub = LEN(al)}, {.separator = 1},
+	const UiMenuItem format[] = {{.label = _("Cells...\tCtrl+1"), .id = M_CELLS}, {.separator = 1}, {.label = _("Number"), .sub = num, .nsub = FMT_KINDS}, {.label = _("Alignment"), .sub = al, .nsub = LEN(al)}, {.separator = 1},
 		{.label = _("Bold\tCtrl+B"), .id = M_BOLD, .checked = (s->flags & S_BOLD) != 0}, {.label = _("Italic\tCtrl+I"), .id = M_ITALIC, .checked = (s->flags & S_ITALIC) != 0},
 		{.label = _("Underline\tCtrl+U"), .id = M_UNDER, .checked = (s->flags & S_UNDER) != 0}, {.label = _("Strikethrough"), .id = M_STRIKE, .checked = (s->flags & S_STRIKE) != 0}, {.separator = 1},
 		{.label = _("Wrap Text"), .id = M_WRAP, .checked = (s->flags & S_WRAP) != 0}, {.label = _("Merge Cells"), .id = M_MERGE, .checked = joined, .disabled = !joined && q.r0 == q.r1 && q.c0 == q.c1},
@@ -1004,8 +1020,8 @@ int main(int argc, char **argv)
 	ui_set_items(size_c, sizes, LEN(sizes));
 	size_c->on_change = size_chosen;
 	fmt_c = ui_add(win, UI_COMBO, 0, 0, 112, 21, "");
-	const char *const kinds[F_KINDS] = {_("General"), _("Number"), _("Currency"), _("Percentage"), _("Date"), _("Time"), _("Date and Time"), _("Scientific"), _("Fraction"), _("Text")};
-	ui_set_items(fmt_c, kinds, F_KINDS);
+	const char *const kinds[FMT_KINDS] = {_("General"), _("Number"), _("Currency"), _("Percentage"), _("Date"), _("Time"), _("Date and Time"), _("Scientific"), _("Fraction"), _("Text")};
+	ui_set_items(fmt_c, kinds, FMT_KINDS);
 	fmt_c->on_change = fmt_chosen;
 	fbar = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	fbar->draw = fbar_draw, fbar->event = fbar_event;

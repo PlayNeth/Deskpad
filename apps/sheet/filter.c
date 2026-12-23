@@ -8,7 +8,7 @@
 #include <string.h>
 #include <strings.h>
 
-enum { W = 312, H = 432, VALUES_MAX = 20000 };
+enum { W = 312, H = 432 };
 typedef struct { char *t; Val v; int on; } Value;
 
 static UiWindow *box;
@@ -46,6 +46,8 @@ static int by_name(const void *a, const void *b)
 	int c = strcasecmp(p->t, q->t);
 	return c ? c : by_val(a, b);
 }
+
+static int by_text(const void *a, const void *b) { return strcasecmp(*(char *const *)a, *(char *const *)b); }
 
 /* the values of the rows the other columns' filters leave: each once, as it's shown */
 static void values_find(Tab *t)
@@ -89,17 +91,17 @@ static void values_find(Tab *t)
 			free(val[i].t);
 		else
 			val[nval++] = val[i];
-	while (nval > VALUES_MAX)
-		free(val[--nval].t);
+	if (mine && !mine->want[0]) {   /* (both in the same order: gone down side by side) */
+		if (mine->n)
+			qsort(mine->v, (size_t)mine->n, sizeof *mine->v, by_text);
+		for (int i = 0, j = 0; i < nval; i++) {
+			while (j < mine->n && strcasecmp(mine->v[j], val[i].t) < 0)
+				j++;
+			val[i].on = *val[i].t ? j < mine->n && !strcasecmp(mine->v[j], val[i].t) : mine->blanks;
+		}
+	}
 	if (nval)
 		qsort(val, (size_t)nval, sizeof *val, by_val);
-	if (mine && !mine->want[0])
-		for (int i = 0; i < nval; i++) {
-			int on = !*val[i].t && mine->blanks;
-			for (int j = 0; j < mine->n && !on; j++)
-				on = !strcasecmp(mine->v[j], val[i].t);
-			val[i].on = on;
-		}
 	at = calloc((size_t)nval + 1, sizeof *at), ticks = calloc((size_t)nval + 2, 1);
 }
 
@@ -391,12 +393,12 @@ void cmd_hide(int rows, int show)
 	} else {
 		int c0 = q.c0, c1 = q.c1;
 		if (show && c0 == c1) {
-			while (c0 > 0 && c0 - 1 < t->ncw && t->cw[c0 - 1] == 1) c0--;
-			while (c1 + 1 < t->ncw && t->cw[c1 + 1] == 1) c1++;
+			while (c0 > 0 && col_hidden(t, c0 - 1)) c0--;
+			while (col_hidden(t, c1 + 1)) c1++;
 		}
 		for (int c = c0; c <= c1 && (!show || c < t->ncw); c++)
-			if (!show || t->cw[c] == 1)
-				edit_width(book, book->active, c, show ? 0 : 1);
+			if (col_hidden(t, c) == show)
+				edit_width(book, book->active, c, col_own(t, c) | (show ? 0 : COL_HID));
 	}
 	edit_end(book);
 	if (!show) {   /* (on to the next that's seen) */

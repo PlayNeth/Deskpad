@@ -20,6 +20,7 @@ Rect chosen(void);                      /* the cells chosen, those joined to the
 Rect merged(int r, int c);              /* (the cells joined there, or the one) */
 int col_width(int c);                   /* (as shown) */
 int row_height(int r);
+void rule(Drawable d, int x, int y, int len, int upright, int kind, RGB c);   /* (a border's line: L_...) */
 void choose(int r, int c, int extend);  /* (goes there, and into sight; extend: from where it was to there) */
 void choose_rect(Rect q);
 void in_sight(int r, int c);
@@ -135,6 +136,8 @@ void page_setup(void);
 void page_setup_closed(void);
 
 /* ---- main.c ---- */
+enum { FMT_GENERAL, FMT_NUMBER, FMT_MONEY, FMT_PERCENT, FMT_DATE, FMT_TIME, FMT_DATETIME, FMT_SCIENCE, FMT_FRACTION, FMT_TEXT, FMT_KINDS };
+int format_kind(const char *f);         /* (-1: none of those) */
 extern char path[];                     /* (the file; "": none yet) */
 void state_changed(void);               /* (the title, the boxes and buttons, the status bar) */
 void set_zoom(int pct);

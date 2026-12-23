@@ -50,6 +50,28 @@ static void data_free(Data *d)
 	free(d->v), free(d->cat), free(d->x);
 }
 
+/* which of so many points are drawn, when there are more than can be told apart: of each few together, the lowest and the highest */
+static int picked(const Chart *c, int m, int all, int *at)
+{
+	int step = c->kind == CH_PIE || c->kind == CH_RING || all <= POINTS ? 1 : (all + POINTS / 2 - 1) / (POINTS / 2), n = 0;
+	for (int j = 0; j < all; j += step) {
+		int lo = j, hi = j, hid;
+		double l = INFINITY, h = -INFINITY;
+		for (int z = j; step > 1 && z < all && z < j + step; z++)
+			for (int i = 0; i < m; i++) {
+				Val v = z < place_n(&c->s[i].vals) ? place_cell(&c->s[i].vals, z, &hid).v : (Val){0};
+				if (v.t != T_NUM || hid)
+					continue;
+				if (v.d < l) l = v.d, lo = z;
+				if (v.d > h) h = v.d, hi = z;
+			}
+		at[n++] = lo < hi ? lo : hi;
+		if (lo != hi)
+			at[n++] = lo < hi ? hi : lo;
+	}
+	return n;
+}
+
 static Data data_of(const Chart *c)
 {
 	Data d = {.lo = INFINITY, .hi = -INFINITY, .xlo = INFINITY, .xhi = -INFINITY, .fmt = "", .xfmt = ""};
@@ -59,19 +81,22 @@ static Data data_of(const Chart *c)
 		int n = place_n(&c->s[i].vals);
 		all = n > all ? n : all;
 	}
-	all = all > POINTS ? POINTS : all;
-	d.v = malloc(((size_t)all * (size_t)d.m + 1) * sizeof *d.v), d.x = malloc(((size_t)all * (size_t)d.m + 1) * sizeof *d.x), d.cat = calloc((size_t)all + 1, sizeof *d.cat);
+	int *at = malloc(((size_t)all + 1) * sizeof *at);
+	if (!at)
+		abort();
+	int points = picked(c, d.m, all, at);
+	d.v = malloc(((size_t)points * (size_t)d.m + 1) * sizeof *d.v), d.x = malloc(((size_t)points * (size_t)d.m + 1) * sizeof *d.x), d.cat = calloc((size_t)points + 1, sizeof *d.cat);
 	if (!d.v || !d.x || !d.cat)
 		abort();
 	const Place *cp = NULL;
 	for (int i = 0; i < d.m && !cp; i++)
 		cp = place_n(&c->s[i].cats) ? &c->s[i].cats : NULL;
 	int fmt_known = 0;
-	for (int j = 0; j < all; j++) {
-		int hid = 0, gone = 0;
+	for (int p = 0; p < points; p++) {
+		int hid = 0, gone = 0, j = at[p];
 		for (int i = 0; i < d.m; i++) {
 			const Series *s = &c->s[i];
-			double v = NAN, x = d.n + 1;
+			double v = NAN, x = points < all ? j + 1 : d.n + 1;
 			if (j < place_n(&s->vals)) {
 				Cell k = place_cell(&s->vals, j, &hid);
 				gone |= hid;
@@ -97,6 +122,7 @@ static Data data_of(const Chart *c)
 			snprintf(b, sizeof b, "%d", j + 1);
 		d.cat[d.n++] = strdup(b);
 	}
+	free(at);
 	for (int j = 0; j < d.n; j++) {
 		double up = 0, down = 0;
 		for (int i = 0; i < d.m; i++) {
@@ -138,6 +164,7 @@ static Axis axis_of(double lo, double hi, int most, int zero)
 	if (hi - lo < 1e-300)
 		lo -= lo != 0 ? fabs(lo) / 2 : 0, hi += hi != 0 ? fabs(hi) / 2 : 1;
 	double raw = (hi - lo) / (most < 2 ? 2 : most), mag = pow(10, floor(log10(raw))), f = raw / mag, step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+	step = fmax(step, fmax(fabs(lo), fabs(hi)) * 1e-14);   /* (nearer than numbers that large can be told apart) */
 	Axis a = {floor(lo / step + 1e-9) * step, ceil(hi / step - 1e-9) * step, step};
 	if (a.hi - hi < step * 0.02 && hi > 0 && hi != 1)   /* (a little room over the highest) */
 		a.hi += step;
@@ -207,15 +234,17 @@ static void slice(const Pen *q, double x, double y, double r, double in, double 
 
 static void pie(const Pen *q, const Chart *c, const Data *d, double x, double y, double w, double h)
 {
-	double sum = 0, at = 0, r = fmin(w, h) / 2 - 2 * q->k, cx = x + w / 2, cy = y + h / 2, in = c->kind == CH_RING ? r * 0.55 : 0;
+	double sum = 0, at = 0, z = 0, r = fmin(w, h) / 2 - 2 * q->k, cx = x + w / 2, cy = y + h / 2, in = c->kind == CH_RING ? r * 0.55 : 0;
 	if (r < 3 || !d->m)
 		return;
 	for (int j = 0; j < d->n; j++)
 		sum += d->v[j * d->m] > 0 ? d->v[j * d->m] : 0;
 	for (int j = 0; j < d->n && sum > 0; j++) {
-		double v = d->v[j * d->m] > 0 ? d->v[j * d->m] : 0, z = at + v / sum * M_PI * 2;
-		if (v > 0)
-			slice(q, cx, cy, r, in, at, z, rgb(chart_color(NULL, j)));
+		double v = d->v[j * d->m] > 0 ? d->v[j * d->m] : 0;
+		z += v / sum * M_PI * 2;
+		if (v <= 0 || (z - at < 0.004 && j + 1 < d->n))   /* (too thin to be seen: with the next) */
+			continue;
+		slice(q, cx, cy, r, in, at, z, rgb(chart_color(NULL, j)));
 		at = z;
 	}
 	at = 0;

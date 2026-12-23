@@ -14,7 +14,7 @@ unsigned file_loses(const Book *b, int kind);             /* what saving it so w
 enum { LOSE_SHEETS = 256, LOSE_LOOK = 512, LOSE_FORMULAS = 1024 };
 
 int xlsx_load(Book *b, const char *path);
-int xlsx_save(Book *b, const char *path);
+int xlsx_save(Book *b, const char *path, int macros);     /* (macros: as an .xlsm, which Excel only opens when it says it's one) */
 int ods_load(Book *b, const char *path);
 int ods_save(Book *b, const char *path);
 int csv_load(Book *b, const char *path);
@@ -41,6 +41,7 @@ void file_wanted(const Book *b, char *out, size_t n, const char *v);
 /* charts, in either (chartfile.c). The readers: -1 there's none there, 1 one that's shown as another kind */
 #define USUAL_W 84   /* (a column's width, a row's height, when nothing says) */
 #define USUAL_H 19
+int formula_kept(const Formula *f, int kind);             /* (it can be written in this kind of file: else only its result) */
 int px_across(const Tab *t, int c);
 int px_down(const Tab *t, int r);
 uint32_t chart_color(const Series *s, int i);

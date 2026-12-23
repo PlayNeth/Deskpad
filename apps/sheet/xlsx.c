@@ -232,7 +232,7 @@ static void shared_strings(In *in)
 	Xml x;
 	Text t = {0};
 	uint32_t cap = 0;
-	int k, on = 0, skip = 0;
+	int k, on = 0, skip = 0, runs = 0;
 	if (zip_entry(&in->z, "xl/sharedStrings.xml", &f) != 0)
 		return;
 	xml_open(&x, zip_read, &f);
@@ -247,10 +247,13 @@ static void shared_strings(In *in)
 			on = k == XML_START;
 		else if (!strcmp(n, "rPh"))   /* (how it's read, in Japanese: not the text) */
 			skip = k == XML_START;
+		else if (!strcmp(n, "r"))   /* (a part of it with letters of its own) */
+			runs += k == XML_START;
 		else if (!strcmp(n, "si")) {
 			if (k == XML_START)
 				t.n = 0;
 			else {
+				in->b->lost |= runs > 1 ? LOST_LETTERS : 0, runs = 0;
 				PUSH(in->str, in->nstr, cap);
 				in->str[in->nstr++] = book_intern(in->b, text_of(&t), t.n);
 			}
@@ -311,6 +314,7 @@ static void sheet(In *in, const char *path, int slot)
 			} else if (!strcmp(n, "row")) {
 				r = (a = xml_attr(&x, "r")) ? atoi(a) - 1 : r + 1, c = -1;
 				double h = attr_num(&x, "ht", 0);
+				b->lost |= attr_num(&x, "outlineLevel", 0) > 0 ? LOST_GROUP : 0;
 				if ((a = xml_attr(&x, "hidden")) && (*a == '1' || *a == 't') && r >= 0 && r < ROWS)
 					hide_row(tab, r, HID_HAND, 1);
 				if (h > 0 && h < 500 && r >= 0 && r < ROWS && (attr_num(&x, "customHeight", 0) || ((a = xml_attr(&x, "customHeight")) && *a == 't'))) {
@@ -330,7 +334,7 @@ static void sheet(In *in, const char *path, int slot)
 						Rect q;
 						array = 1;
 						if ((a = xml_attr(&x, "ref")) && range_in(a, &q) && (q.r1 != q.r0 || q.c1 != q.c0))
-							odd = 1;   /* (over several cells: kept as it was) */
+							odd = 1;   /* (over several cells: only what it came to is kept) */
 					} else if (!strcmp(a, "dataTable"))
 						odd = 1;
 				}
@@ -342,10 +346,10 @@ static void sheet(In *in, const char *path, int slot)
 				int c0 = (int)attr_num(&x, "min", 1) - 1, c1 = (int)attr_num(&x, "max", 1) - 1, s = (int)attr_num(&x, "style", 0);
 				double w = attr_num(&x, "width", 0);
 				int px = (int)((256 * w + 18) / 256 * 7);
-				if ((a = xml_attr(&x, "hidden")) && (*a == '1' || *a == 't'))
-					px = 1;
+				int hid = (a = xml_attr(&x, "hidden")) && (*a == '1' || *a == 't') ? COL_HID : 0;
+				b->lost |= attr_num(&x, "outlineLevel", 0) > 0 ? LOST_GROUP : 0;
 				uint16_t cs = s > 0 && s < in->nxf ? in->xf[s] : 0;
-				if (c1 >= COLS - 1 && c0 < COLS && !cs && c1 - c0 > 200) {   /* (all the rest alike: what's usual, then) */
+				if (c1 >= COLS - 1 && c0 < COLS && !cs && !hid && c1 - c0 > 200) {   /* (all the rest alike: what's usual, then) */
 					wide = w;
 					continue;
 				}
@@ -361,7 +365,7 @@ static void sheet(In *in, const char *path, int slot)
 					memset(tab->cst + tab->ncst, 0, (size_t)(c1 + 1 - tab->ncst) * 2), tab->ncst = c1 + 1;
 				}
 				for (int i = c0; i <= c1; i++) {
-					tab->cw[i] = (uint16_t)(px > 2000 ? 2000 : px);
+					tab->cw[i] = (uint16_t)((px > 2000 ? 2000 : px < 0 ? 0 : px) | hid);
 					if (cs)
 						tab->cst[i] = cs;
 				}
@@ -437,6 +441,12 @@ static void sheet(In *in, const char *path, int slot)
 				b->lost |= LOST_VALID;
 			else if (!strcmp(n, "legacyDrawing"))
 				b->lost |= LOST_NOTE;
+			else if (!strcmp(n, "hyperlink"))
+				b->lost |= LOST_LINK;
+			else if (!strcmp(n, "tablePart"))
+				b->lost |= LOST_TABLE;
+			else if (!strcmp(n, "sheetProtection"))
+				b->lost |= LOST_PROTECT;
 			else if (!strcmp(n, "drawing"))
 				for (int i = 0; i < x.nat; i++)
 					if (!strcmp(xml_local(x.at[i].k), "id"))
@@ -479,7 +489,7 @@ static void sheet(In *in, const char *path, int slot)
 			if (!has_f)
 				continue;
 			if (odd)
-				book_put_formula(b, gc, r, (uint32_t)formula_opaque(b, text_of(&ft), D_XLSX));
+				b->lost |= LOST_FORMULA;
 			else if (ft.n) {
 				formula_in(b, &in->later, ft.p, gc, r, D_XLSX, array);
 				if (si >= 0 && si < 1 << 20) {
@@ -494,6 +504,8 @@ static void sheet(In *in, const char *path, int slot)
 				}
 			} else if (si >= 0 && si < nsh && sh[si].f >= 0)
 				book_put_formula(b, gc, r, (uint32_t)sh[si].f);
+			else   /* (the first of them isn't one we know: how it'd go here can't be told) */
+				b->lost |= LOST_FORMULA;
 		}
 	}
 	if (k < 0 || f.bad)
@@ -595,7 +607,9 @@ int xlsx_load(Book *b, const char *path)
 		} else if (!strcmp(n, "workbookPr")) {
 			if ((a = xml_attr(&x, "date1904")) && (*a == '1' || *a == 't'))
 				b->date1904 = 1462;
-		} else if (!strcmp(n, "workbookView"))
+		} else if (!strcmp(n, "workbookProtection"))
+			b->lost |= LOST_PROTECT;
+		else if (!strcmp(n, "workbookView"))
 			active = (int)attr_num(&x, "activeTab", 0);
 		else if (!strcmp(n, "definedName") && (a = xml_attr(&x, "name"))) {
 			b->name = realloc(b->name, (size_t)(b->nname + 1) * sizeof *b->name);
@@ -790,7 +804,8 @@ static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *c
 		if (w || s) {
 			if (!open++)
 				zip_put(z, "<cols>");
-			zip_printf(z, "<col min=\"%d\" max=\"%d\" width=\"%.8g\"%s", c + 1, e, (w ? w : t->defw ? t->defw : 64) / 7.0, w ? " customWidth=\"1\"" : "");
+			int own = w & ~COL_HID;
+			zip_printf(z, "<col min=\"%d\" max=\"%d\" width=\"%.8g\"%s%s", c + 1, e, (own ? own : t->defw ? t->defw : 64) / 7.0, own ? " customWidth=\"1\"" : "", w & COL_HID ? " hidden=\"1\"" : "");
 			if (s)
 				zip_printf(z, " style=\"%d\"", s);
 			zip_put(z, "/>");
@@ -828,7 +843,7 @@ static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *c
 				continue;
 			}
 			zip_put(z, q.v.t == T_STR ? q.f ? " t=\"str\">" : " t=\"s\">" : q.v.t == T_BOOL ? " t=\"b\">" : q.v.t == T_ERR ? " t=\"e\">" : ">");
-			if (q.f && !(b->f[q.f - 1].opaque && !b->f[q.f - 1].n && *b->f[q.f - 1].text != 'x')) {
+			if (q.f && formula_kept(&b->f[q.f - 1], FILE_XLSX)) {
 				char *f = formula_text(b, q.f - 1, r, GC(slot, c), D_XLSX);
 				if (b->f[q.f - 1].array)
 					zip_printf(z, "<f t=\"array\" ref=\"%s\">", n);
@@ -927,7 +942,51 @@ static int name_place(const Tab *t, int k, char *out, size_t n)
 	return 1;
 }
 
-int xlsx_save(Book *b, const char *path)
+/* Excel has sheets' names of 31 characters at most: the longer ones cut, each still its own (was: what they were, to be put back) */
+static void names_cut(Book *b, char **was)
+{
+	for (int i = 0; i < b->ntab; i++) {
+		Tab *t = b->tab[b->order[i]];
+		size_t l = 0, chars = 0, keep = 0;
+		for (; t->name[l]; l++)
+			if (((unsigned char)t->name[l] & 0xc0) != 0x80) {
+				chars += (unsigned char)t->name[l] >= 0xf0 ? 2 : 1;   /* (as UTF-16 counts them) */
+				keep = chars <= 27 ? l + 1 : keep;
+			}
+		if (chars <= 31)
+			continue;
+		while (((unsigned char)t->name[keep] & 0xc0) == 0x80)
+			keep++;
+		char *n = malloc(keep + 16);
+		if (!n)
+			abort();
+		for (int k = 1; k < 1000; k++) {
+			snprintf(n, keep + 16, "%.*s~%d", (int)keep, t->name, k);
+			if (book_find_tab(b, n, strlen(n)) < 0)
+				break;
+		}
+		was[b->order[i]] = t->name, t->name = n;
+	}
+}
+
+static int save(Book *b, const char *path, int macros, const int64_t *name);
+
+int xlsx_save(Book *b, const char *path, int macros)
+{
+	char **was = calloc(TABS_MAX, sizeof *was);
+	if (!was)
+		return -1;
+	int64_t *name = names_read(b);
+	names_cut(b, was);
+	int bad = save(b, path, macros, name);
+	for (int i = 0; i < b->nslot; i++)
+		if (was[i])
+			free(b->tab[i]->name), b->tab[i]->name = was[i];
+	free(was), free(name);
+	return bad;
+}
+
+static int save(Book *b, const char *path, int macros, const int64_t *name)   /* (name: what each of its names is for, as a formula) */
 {
 	ZipOut *z = zip_make(path);
 	if (!z)
@@ -936,7 +995,8 @@ int xlsx_save(Book *b, const char *path)
 	zip_printf(z, "%s<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
 	              "<Default Extension=\"xml\" ContentType=\"application/xml\"/>", decl);
 #define TYPE "application/vnd.openxmlformats-officedocument.spreadsheetml."
-	zip_put(z, "<Override PartName=\"/xl/workbook.xml\" ContentType=\"" TYPE "sheet.main+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"" TYPE "styles+xml\"/>"
+	zip_put(z, macros ? "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.ms-excel.sheet.macroEnabled.main+xml\"/>" : "<Override PartName=\"/xl/workbook.xml\" ContentType=\"" TYPE "sheet.main+xml\"/>");
+	zip_put(z, "<Override PartName=\"/xl/styles.xml\" ContentType=\"" TYPE "styles+xml\"/>"
 	           "<Override PartName=\"/xl/sharedStrings.xml\" ContentType=\"" TYPE "sharedStrings+xml\"/>");
 	for (int i = 0; i < b->ntab; i++)
 		zip_printf(z, "<Override PartName=\"/xl/worksheets/sheet%d.xml\" ContentType=\"" TYPE "worksheet+xml\"/>", i + 1);
@@ -996,7 +1056,9 @@ int xlsx_save(Book *b, const char *path)
 			at = b->order[k] == b->name[i].tab ? k : at;
 		if (at >= 0)
 			zip_printf(z, "\" localSheetId=\"%d", at);
-		zip_put(z, "\">"), zip_text(z, b->name[i].def, strlen(b->name[i].def)), zip_put(z, "</definedName>");
+		char *d = name[i] < 0 ? strdup(b->name[i].def) : formula_text(b, (uint32_t)name[i], 0, name_at(b, i), D_XLSX);
+		zip_put(z, "\">"), zip_text(z, d, strlen(d)), zip_put(z, "</definedName>");
+		free(d);
 	}
 	zip_put(z, names ? "</definedNames><calcPr calcId=\"191029\"/></workbook>" : "<calcPr calcId=\"191029\"/></workbook>");
 	write_styles(b, z);

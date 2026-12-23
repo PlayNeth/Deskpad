@@ -10,6 +10,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <string.h>
 #include <strings.h>
 
@@ -130,7 +131,7 @@ static uint16_t by_decimals(uint16_t st, int r, int c, const Rect *q, const void
 	const char *f = book->fmt[s.fmt];
 	char o[256];
 	int more = *(const int *)arg, n = 0;
-	if (fmt_is_date(f) || strchr(f, '@'))
+	if (fmt_is_date(f) || strpbrk(f, "@/"))
 		return st;
 	if (!*f) {   /* (as it comes: as many as it shows, and one more or less) */
 		char b[64];
@@ -143,16 +144,17 @@ static uint16_t by_decimals(uint16_t st, int r, int c, const Rect *q, const void
 			o[n++] = '0';
 		o[n] = 0;
 	} else {
-		int quoted = 0;
+		int quoted = 0, power = 0;
 		for (const char *p = f; *p && n < 240; p++) {
 			quoted ^= *p == '"';
 			o[n++] = *p;
 			if (quoted || *p == '"')
 				continue;
 			if (*p == '[')
-				while (*p && *p != ']' && n < 240)
+				while (p[1] && *p != ']' && n < 240)
 					o[n++] = *++p;
-			int figure = *p == '0' || *p == '#' || *p == '?';
+			power = *p != ';' && (power || ((*p == 'E' || *p == 'e') && p[1] && strchr("+-", p[1])));   /* (the figures of its power of ten aren't places) */
+			int figure = !power && (*p == '0' || *p == '#' || *p == '?');
 			if (!figure || (p[1] && strchr("0#?.,", p[1])))
 				continue;
 			int has = 0;   /* (the last figure of this section) */
@@ -183,6 +185,7 @@ void look_decimals(int more)
 	}
 }
 
+static UiWindow *name_win;
 static Cell *brush;
 static int bh, bw, brush_keep;
 int painter_on(void) { return brush != NULL; }
@@ -221,10 +224,11 @@ void painter_used(void)
 
 /* ---------- copied, cut and pasted ---------- */
 
-static struct { Cell *c; int h, w, slot, cut, marked; Rect from; char *text; } clip = {.slot = -1};
+static struct { Cell *c; int h, w, slot, cut, marked; long serial; Rect from; char *text; } clip = {.slot = -1};
 static int paste_how;
 
-void ants(Rect *q, int *slot) { *q = clip.from, *slot = clip.marked ? clip.slot : -1; }
+static int still_cut(void) { return clip.cut && clip.serial == book->serial; }   /* (nothing's been changed since: what was cut is where it was) */
+void ants(Rect *q, int *slot) { *q = clip.from, *slot = clip.marked && (!clip.cut || still_cut()) ? clip.slot : -1; }
 void ants_off(void)
 {
 	if (clip.marked)
@@ -234,6 +238,8 @@ void ants_off(void)
 void cmds_closed(void)
 {
 	filter_closed();
+	if (name_win)
+		ui_close(name_win);
 	free(clip.c), free(clip.text), free(brush);
 	clip.c = NULL, clip.text = NULL, brush = NULL, clip.marked = clip.cut = 0;
 }
@@ -254,7 +260,7 @@ void cmd_copy(int cut)
 		ui_message(_("Deskpad Sheet"), _("Rows with some between them hidden by the filter can't be cut. Copy them, or show every row first."));
 		return;
 	}
-	clip.c = malloc(n * sizeof *clip.c), clip.h = q.r1 - q.r0 + 1 - out, clip.w = q.c1 - q.c0 + 1, clip.slot = book->active, clip.from = q, clip.cut = cut, clip.marked = 1;
+	clip.c = malloc(n * sizeof *clip.c), clip.h = q.r1 - q.r0 + 1 - out, clip.w = q.c1 - q.c0 + 1, clip.slot = book->active, clip.from = q, clip.cut = cut, clip.marked = 1, clip.serial = book->serial;
 	Text t = {0};
 	char b[1024];
 	for (int r = q.r0, i = 0; clip.c && r <= q.r1; r++) {
@@ -341,7 +347,7 @@ static void pasted(const char *s, size_t len)
 	Rect q = chosen();
 	int r = q.r0, c = q.c0, how = paste_how;
 	if (clip.c && clip.text && strlen(clip.text) == len && !memcmp(clip.text, s, len)) {   /* (our own: all of it, not only its text) */
-		if (clip.cut && !how) {
+		if (still_cut() && !how) {
 			moved_cells(r, c);
 			return;
 		}
@@ -488,6 +494,8 @@ static void fill_line(int gr, int gc, int n, int many, int down, int back)
 	}
 	if (!k)
 		return;
+	double mean = 0;
+	int on = 1;
 	if (nums && n > 1) {   /* (a line through them: 1, 3 goes on 5, 7) */
 		double sx = 0, sy = 0, sxy = 0, sxx = 0;
 		for (int i = 0; i < n; i++)
@@ -495,26 +503,24 @@ static void fill_line(int gr, int gc, int n, int many, int down, int back)
 		sx /= n, sy /= n;
 		for (int i = 0; i < n; i++)
 			sxy += (i - sx) * (k[i].v.d - sy), sxx += (i - sx) * (i - sx);
-		stepv = sxy / sxx;
+		stepv = sxy / sxx, mean = sy;
+		for (int i = 1; i < n; i++)
+			on &= fabs(k[i].v.d - k[i - 1].v.d - stepv) < 1e-9 * (1 + fabs(stepv));
 	} else if (nums && date)
 		stepv = 1;
-	for (int j = 1; j <= many; j++) {
+	for (int j = 0, far = 1; far <= many; far++) {
+		int past = back ? -far : n - 1 + far, r = down ? gr + past : gr, c = down ? gc : gc + past;
+		if (down && left_out(r))
+			continue;
+		j++;
 		int src = back ? ((n - j) % n + n) % n : (j - 1) % n, to = back ? -j : n - 1 + j, turns = back ? -((j - 1) / n + 1) : (j - 1) / n + 1;
 		Cell o = k[src];
 		char b[300], t[300];
 		if (nums && (n > 1 || date)) {
-			double v = k[back ? 0 : n - 1].v.d + (back ? -j : j) * stepv, r = round(v * 1e9) / 1e9;
-			if (n > 1) {   /* (from the line itself, unless they're all on it) */
-				int on = 1;
-				for (int i = 1; i < n; i++)
-					on &= fabs(k[i].v.d - k[i - 1].v.d - stepv) < 1e-9 * (1 + fabs(stepv));
-				double my = 0;
-				for (int i = 0; i < n; i++)
-					my += k[i].v.d;
-				if (!on)
-					v = my / n + stepv * (to - (n - 1) / 2.0), r = v;
-			}
-			o.v = val_num(fabs(v) < 1e6 ? r : v);
+			double v = k[back ? 0 : n - 1].v.d + (back ? -j : j) * stepv, near = round(v * 1e9) / 1e9;
+			if (!on)   /* (from the line itself, unless they're all on it) */
+				v = near = mean + stepv * (to - (n - 1) / 2.0);
+			o.v = val_num(fabs(v) < 1e6 && fabs(stepv) > 1e-6 ? near : v);
 		} else if (o.v.t == T_STR && !o.f && book->slen[o.v.s] < 200) {
 			const char *s = book->str[o.v.s];
 			size_t l = strlen(s), d = l;
@@ -528,7 +534,6 @@ static void fill_line(int gr, int gc, int n, int many, int down, int back)
 				o.v = val_str(book, t, strlen(t));
 			}
 		}
-		int r = down ? gr + to : gr, c = down ? gc : gc + to;
 		edit_cell(book, gcol(c), r, (Cell){o.v, o.f, 0});
 		edit_style(book, gcol(c), r, o.st);
 	}
@@ -585,14 +590,18 @@ void cmd_insert(int rows, int out)
 		some |= left_out(r);
 	if (some) {   /* (only those seen) */
 		edit_begin(book, _("Delete Rows"));
-		for (int r = q.r1; r >= q.r0; r--) {
-			int to = r;
+		Cut *cut = malloc((size_t)n * sizeof *cut);
+		int k = 0;
+		for (int r = q.r0; cut && r <= q.r1; r++)
 			if (left_out(r))
-				continue;
-			while (r > q.r0 && !left_out(r - 1))
-				r--;
-			edit_insert(book, book->active, 1, r, -(to - r + 1));
-		}
+				;
+			else if (k && cut[k - 1].at + cut[k - 1].n == r)
+				cut[k - 1].n++;
+			else
+				cut[k++] = (Cut){.at = r, .n = 1};
+		if (k)
+			edit_remove(book, book->active, 1, cut, k);
+		free(cut);
 		edit_end(book);
 		refresh();
 		return;
@@ -611,12 +620,14 @@ void cmd_insert(int rows, int out)
 	refresh();
 }
 
-static void merge_now(int yes, void *arg)
+static struct { Rect q; int slot; } merging;
+static void merge_now(int yes, void *arg)   /* (arg: how the book was when it was asked) */
 {
-	(void)arg;
-	if (!yes)
+	if (!yes || (intptr_t)arg != book->serial)
 		return;
-	Rect q = chosen();
+	if (book->active != merging.slot)
+		sheet_go(merging.slot);
+	Rect q = merging.q;
 	Tab *t = cur();
 	int r0 = q.r0, c0 = q.c0, found = 0;
 	for (int r = q.r0; r <= q.r1 && !found; r++)
@@ -630,6 +641,10 @@ static void merge_now(int yes, void *arg)
 			edit_value(book, gcol(c), r, (Val){0});
 	Style s = book->style[k.st];
 	s.h = H_CENTER;
+	if (k.f && (r0 != q.r0 || c0 != q.c0)) {   /* (it goes on reading the same cells) */
+		int64_t f = formula_move(book, k.f - 1, r0, gcol(c0), q.r0, gcol(q.c0), book->active, (Rect){0, 0, -1, -1}, 0, 0, book->active);
+		k.f = f < 0 ? k.f : (uint32_t)f + 1;
+	}
 	edit_cell(book, gcol(q.c0), q.r0, (Cell){k.v, k.f, 0});
 	edit_style(book, gcol(q.c0), q.r0, book_style(book, &s));
 	edit_tab(book, book->active);
@@ -639,13 +654,9 @@ static void merge_now(int yes, void *arg)
 		if (m.r1 < q.r0 || m.r0 > q.r1 || m.c1 < q.c0 || m.c0 > q.c1)
 			t->merge[n++] = m;
 	}
-	t->merge = realloc(t->merge, (size_t)(n + 1) * 2 * sizeof *t->merge);
+	if (!(t->merge = realloc(t->merge, (size_t)(n + 1) * sizeof *t->merge)))
+		abort();
 	t->merge[n] = q, t->nmerge = n + 1;
-	/* (room for what's added to it later, as the files' readers count on: twice, at each power of two) */
-	int cap = 1;
-	while (cap < t->nmerge)
-		cap *= 2;
-	t->merge = realloc(t->merge, (size_t)cap * sizeof *t->merge);
 	edit_end(book);
 	choose_rect(q);
 }
@@ -675,10 +686,11 @@ void cmd_merge(void)
 	for (int r = q.r0; r <= q.r1; r++)
 		for (int c = q.c0; c <= q.c1; c++)
 			some += book_val(book, gcol(c), r).t != T_EMPTY;
+	merging.q = q, merging.slot = book->active;
 	if (some > 1)
-		ui_confirm(_("Deskpad Sheet"), _("Only what the first of these cells has is kept when they're merged. Merge them?"), "dialog-warning", _("Yes"), _("No"), merge_now, NULL);
+		ui_confirm(_("Deskpad Sheet"), _("Only what the first of these cells has is kept when they're merged. Merge them?"), "dialog-warning", _("Yes"), _("No"), merge_now, (void *)(intptr_t)book->serial);
 	else
-		merge_now(1, NULL);
+		merge_now(1, (void *)(intptr_t)book->serial);
 }
 
 /* ---------- sorted ---------- */
@@ -732,25 +744,12 @@ Rect table_at(int r, int c)
 	return q;
 }
 
-void cmd_sort(int down)
+static struct { Rect q, all; int key, down, slot; } sorting;   /* (what's to be sorted; with what's beside it; by which column) */
+
+static void sort_rows(Rect q, int whole)
 {
-	if (!edit_commit())
-		return;
 	Tab *t = cur();
-	Rect q = used(chosen());
-	int key = t->c;
-	int whole = t->filtered && q.r0 > t->filter.r0 && q.r1 <= t->filter.r1 && q.c0 >= t->filter.c0 && q.c1 <= t->filter.c1;
-	if (whole)   /* (in a filtered table: all of it, its headings aside) */
-		q = t->filter, q.r0++;
-	else if (q.r0 == q.r1 && q.c0 == q.c1) {
-		q = table_at(q.r0, q.c0);
-		int words = 1, other = 0;   /* (headings on top stay there) */
-		for (int c = q.c0; c <= q.c1; c++)
-			words &= book_val(book, gcol(c), q.r0).t == T_STR || book_val(book, gcol(c), q.r0).t == T_EMPTY, other |= q.r1 > q.r0 && book_val(book, gcol(c), q.r0 + 1).t == T_NUM;
-		other |= book_get(book, gcol(key), q.r0).st != book_get(book, gcol(key), q.r0 + 1).st;
-		q.r0 += words && other;
-	}
-	int n = q.r1 - q.r0 + 1, w = q.c1 - q.c0 + 1;
+	int key = sorting.key, n = q.r1 - q.r0 + 1, w = q.c1 - q.c0 + 1;
 	for (int i = 0; i < t->nmerge; i++)
 		if (!(t->merge[i].r1 < q.r0 || t->merge[i].r0 > q.r1 || t->merge[i].c1 < q.c0 || t->merge[i].c0 > q.c1)) {
 			ui_message(_("Deskpad Sheet"), _("Cells that are merged can't be sorted. Split them first."));
@@ -759,30 +758,81 @@ void cmd_sort(int down)
 	if (n < 2 || (size_t)n * (size_t)w > 20u << 20)
 		return;
 	Cell *all = malloc((size_t)n * (size_t)w * sizeof *all);
-	SortRow *sorting = malloc((size_t)n * sizeof *sorting);
-	if (!all || !sorting) {
-		free(all), free(sorting);
+	SortRow *row = malloc((size_t)n * sizeof *row);
+	if (!all || !row) {
+		free(all), free(row);
 		return;
 	}
 	for (int i = 0; i < n; i++) {
-		sorting[i].v = book_val(book, gcol(key), q.r0 + i), sorting[i].r = i;
+		row[i].v = book_val(book, gcol(key), q.r0 + i), row[i].r = i;
 		for (int c = 0; c < w; c++)
 			all[i * w + c] = book_get(book, gcol(q.c0 + c), q.r0 + i);
 	}
-	sort_down = down;
-	qsort(sorting, (size_t)n, sizeof *sorting, by_value);
+	sort_down = sorting.down;
+	qsort(row, (size_t)n, sizeof *row, by_value);
 	edit_begin(book, _("Sort"));
 	for (int i = 0; i < n; i++)
-		for (int c = 0; c < w && sorting[i].r != i; c++) {
-			Cell k = all[sorting[i].r * w + c];
+		for (int c = 0; c < w && row[i].r != i; c++) {
+			Cell k = all[row[i].r * w + c];
 			edit_cell(book, gcol(q.c0 + c), q.r0 + i, (Cell){k.v, k.f, 0});
 			edit_style(book, gcol(q.c0 + c), q.r0 + i, k.st);
 		}
 	if (t->filtered && t->nfc)
 		edit_hidden(book, book->active), filter_run(book, book->active);
 	edit_end(book);
-	free(all), free(sorting);
+	free(all), free(row);
 	whole ? refresh() : choose_rect(q);
+}
+
+static Rect without_headings(Rect q, int key)   /* (words on top of numbers, or that look otherwise: they stay there) */
+{
+	int words = 1, other = 0;
+	if (q.r1 <= q.r0)
+		return q;
+	for (int c = q.c0; c <= q.c1; c++) {
+		int t = book_val(book, gcol(c), q.r0).t;
+		words &= t == T_STR || t == T_EMPTY, other |= book_val(book, gcol(c), q.r0 + 1).t == T_NUM;
+	}
+	other |= book_get(book, gcol(key), q.r0).st != book_get(book, gcol(key), q.r0 + 1).st;
+	q.r0 += words && other;
+	return q;
+}
+
+static void sort_answer(int all, void *arg)
+{
+	if ((intptr_t)arg != book->serial)
+		return;
+	if (book->active != sorting.slot)
+		sheet_go(sorting.slot);
+	sort_rows(all ? sorting.all : sorting.q, 0);
+}
+
+void cmd_sort(int down)
+{
+	if (!edit_commit())
+		return;
+	const Tab *t = cur();
+	Rect q = used(chosen()), near;
+	sorting.key = t->c, sorting.down = down, sorting.slot = book->active;
+	if (t->filtered && q.r0 > t->filter.r0 && q.r1 <= t->filter.r1 && q.c0 >= t->filter.c0 && q.c1 <= t->filter.c1) {   /* (in a filtered table: all of it, its headings aside) */
+		q = t->filter, q.r0++;
+		sort_rows(q, 1);
+		return;
+	}
+	if (q.r0 == q.r1 && q.c0 == q.c1) {
+		sort_rows(without_headings(table_at(q.r0, q.c0), t->c), 0);
+		return;
+	}
+	int r = q.r0;
+	while (r < q.r1 && !book_val(book, gcol(t->c), r).t)
+		r++;
+	near = table_at(r, t->c);
+	sorting.q = without_headings(q, t->c), sorting.all = sorting.q;
+	sorting.all.c0 = near.c0 < q.c0 ? near.c0 : q.c0, sorting.all.c1 = near.c1 > q.c1 ? near.c1 : q.c1;
+	if (q.r1 > q.r0 && (sorting.all.c0 < q.c0 || sorting.all.c1 > q.c1))
+		ui_confirm(_("Sort"), _("There's more in the columns beside these. Sort it with them, so that each row stays together?"), "dialog-question", _("Yes"), _("No"), sort_answer, (void *)(intptr_t)book->serial);
+	else
+		sort_rows(sorting.q, 0);
 }
 
 /* ---------- a sum, panes ---------- */
@@ -803,15 +853,23 @@ void cmd_sum(const char *name)
 		int across = q.r0 == q.r1, last = 1;
 		for (int k = across ? q.r0 : q.c0; k <= (across ? q.r1 : q.c1); k++)
 			last &= !book_val(book, gcol(across ? q.c1 : k), across ? k : q.r1).t;
-		int end = (across ? q.c1 : q.r1) - last;
+		int end = (across ? q.c1 : q.r1) - last, to = end + 1;
+		for (int full = 1; full && to < (across ? COLS : ROWS);) {   /* (the first with room for all of them) */
+			full = 0;
+			for (int k = across ? q.r0 : q.c0; k <= (across ? q.r1 : q.c1); k++)
+				full |= book_val(book, gcol(across ? to : k), across ? k : to).t != T_EMPTY;
+			to += full;
+		}
+		if (to >= (across ? COLS : ROWS))
+			return;
 		edit_begin(book, _("Sum"));
 		for (int k = across ? q.r0 : q.c0; k <= (across ? q.r1 : q.c1); k++) {
 			cell_name(a, sizeof a, across ? k : q.r0, across ? q.c0 : k), cell_name(z, sizeof z, across ? k : end, across ? end : k);
 			snprintf(b, sizeof b, "=%s(%s:%s)", fn, a, z);
-			edit_type(book->active, across ? k : end + 1, across ? end + 1 : k, b);
+			edit_type(book->active, across ? k : to, across ? to : k, b);
 		}
 		edit_end(book);
-		across ? (q.c1 = end + 1) : (q.r1 = end + 1);
+		across ? (q.c1 = to) : (q.r1 = to);
 		choose_rect(q);
 		return;
 	}
@@ -848,7 +906,7 @@ void cmd_freeze(void)
 		t->top = t->frow, t->left = t->fcol;
 	} else
 		t->frow = 1, t->top = 1;
-	book->changed++;
+	book_touched(book);
 	refresh();
 }
 
@@ -1010,6 +1068,8 @@ static void find_click(Widget *w) { (void)w, cmd_find_next(); }
 
 void cmd_find(int rep)
 {
+	if (find_win && rep && !find_with)
+		ui_close(find_win);
 	if (find_win) {
 		XRaiseWindow(ui_display(), find_win->xwin);
 		return;
@@ -1083,8 +1143,8 @@ void tab_add(void)
 		sheet_go(s);
 }
 
-static UiWindow *name_win;
 static Widget *name_e;
+static int name_slot;
 static void name_gone(UiWindow *w) { (void)w, name_win = NULL; }
 static void name_done(Widget *w)
 {
@@ -1092,13 +1152,13 @@ static void name_done(Widget *w)
 	char b[128];
 	snprintf(b, sizeof b, "%.100s", name_e->text);
 	int s = book_find_tab(book, b, strlen(b)), bad = !*b || strpbrk(b, "[]*?:/\\") || *b == '\'';
-	if (bad || (s >= 0 && s != menu_slot)) {
+	if (bad || (s >= 0 && s != name_slot)) {
 		ui_message(_("Rename Sheet"), bad ? _("A sheet's name can't be empty or have any of these in it: [ ] * ? : / \\") : _("There's a sheet with that name already."));
 		return;
 	}
-	if (book->tab[menu_slot] && strcmp(b, book->tab[menu_slot]->name)) {
+	if (book->tab[name_slot] && strcmp(b, book->tab[name_slot]->name)) {
 		edit_begin(book, _("Rename Sheet"));
-		edit_tab_looks(book, menu_slot, b, book->tab[menu_slot]->color, book->tab[menu_slot]->hidden);
+		edit_tab_looks(book, name_slot, b, book->tab[name_slot]->color, book->tab[name_slot]->hidden);
 		edit_end(book);
 	}
 	ui_close(name_win);
@@ -1110,7 +1170,7 @@ void tab_rename(int slot)
 {
 	if (name_win)
 		return;
-	menu_slot = slot;
+	name_slot = slot;
 	const char *ok = _("OK"), *no = _("Cancel");
 	int lw = ui_text_w(_("Name:"), 0);
 	if (!(name_win = ui_window(_("Rename Sheet"), 300, 84, 1)))
@@ -1128,29 +1188,35 @@ void tab_rename(int slot)
 	ui_show(name_win);
 }
 
+static void *which(int slot) { return (void *)(intptr_t)(book->id * TABS_MAX + slot); }   /* (this sheet of this book: for what's answered later) */
 static void tab_gone(int yes, void *arg)
 {
-	(void)arg;
-	int at = place_of(menu_slot), seen = 0, next = -1;
+	if (!yes || (intptr_t)arg / TABS_MAX != book->id)
+		return;
+	int gone = (int)((intptr_t)arg % TABS_MAX), at = place_of(gone), seen = 0, next = -1;
 	for (int i = 0; i < book->ntab; i++)
-		if (book->order[i] != menu_slot && !book->tab[book->order[i]]->hidden)
+		if (book->order[i] != gone && !book->tab[book->order[i]]->hidden)
 			seen++, next = i < at || next < 0 || place_of(next) < at ? book->order[i] : next;
-	if (!yes || at < 0 || !seen)
+	if (at < 0 || !seen)
 		return;
 	ants_off();
 	edit_begin(book, _("Delete Sheet"));
-	edit_remove_tab(book, menu_slot);
-	if (book->active == menu_slot)
+	edit_remove_tab(book, gone);
+	if (book->active == gone)
 		book->active = next;
 	edit_end(book);
 	sheet_go(book->active);
 }
 
+static intptr_t coloring;
 static void tab_colored(int c)
 {
-	const Tab *t = book->tab[menu_slot];
+	int slot = (int)(coloring % TABS_MAX);
+	const Tab *t = coloring / TABS_MAX == book->id ? book->tab[slot] : NULL;
+	if (!t)
+		return;
 	edit_begin(book, _("Tab Color"));
-	edit_tab_looks(book, menu_slot, t->name, c < 0 ? 0 : 0xff000000u | (uint32_t)c, t->hidden);
+	edit_tab_looks(book, slot, t->name, c < 0 ? 0 : 0xff000000u | (uint32_t)c, t->hidden);
 	edit_end(book);
 	refresh();
 }
@@ -1174,9 +1240,9 @@ static void tab_chosen(UiWindow *uw, int id)
 		break;
 	case TM_DEL:
 		if (t->maxrow < 0)
-			tab_gone(1, NULL);
+			tab_gone(1, which(s));
 		else
-			ui_confirm(_("Delete Sheet"), _("Delete this sheet and all that's in it?"), "dialog-warning", _("Yes"), _("No"), tab_gone, NULL);
+			ui_confirm(_("Delete Sheet"), _("Delete this sheet and all that's in it?"), "dialog-warning", _("Yes"), _("No"), tab_gone, which(s));
 		break;
 	case TM_LEFT: case TM_RIGHT: {
 		int to = at + (id == TM_LEFT ? -1 : 1);
@@ -1189,7 +1255,7 @@ static void tab_chosen(UiWindow *uw, int id)
 		sheet_go(s);
 		break;
 	}
-	case TM_COLOR: palette_open(uw, 90, uw->h, _("None"), t->color ? (int)(t->color & 0xffffff) : -1, tab_colored); break;
+	case TM_COLOR: coloring = (intptr_t)which(s), palette_open(uw, 90, uw->h, _("None"), t->color ? (int)(t->color & 0xffffff) : -1, tab_colored); break;
 	case TM_HIDE: {
 		int next = -1;
 		for (int i = 0; i < book->ntab; i++)

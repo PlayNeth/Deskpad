@@ -18,7 +18,7 @@ static Vis vc[600], vr[600];
 static int nvc, nvr, hx = 40, whole_c, whole_r;   /* (whole: how many of those that scroll are all in sight) */
 static UiBar vbar, hbar;
 static int split = 55, tab_first;
-static struct { int what, r, c, at, start, x, y, moved, was; } held;
+static struct { int what, r, c, at, start, x, y, moved, was, slot; long id; } held;
 static Rect fill_to;
 static int filling, auto_dx, auto_dy;
 
@@ -36,8 +36,8 @@ const Style *style_at(int r, int c) { return &book->style[book_get(book, gcol(c)
 int col_width(int c)
 {
 	const Tab *t = cur();
-	int w = c < t->ncw && t->cw[c] ? t->cw[c] : t->defw ? t->defw : USUAL_W;
-	return w == 1 ? 0 : px(w) < 2 ? 2 : px(w);
+	int w = col_own(t, c) ? col_own(t, c) : t->defw ? t->defw : USUAL_W;
+	return col_hidden(t, c) ? 0 : px(w) < 2 ? 2 : px(w);
 }
 
 /* the lines a text takes in that width, each given to cb (len bytes from t) */
@@ -366,11 +366,11 @@ static void cell_text(Surface *s, int r, const Cell *k, int x, int y, int w, int
 	draw_unclip(s);
 }
 
-static void edge_line(Drawable d, int x, int y, int len, int upright, int kind, RGB c)
+void rule(Drawable d, int x, int y, int len, int upright, int kind, RGB c)
 {
 	int w = kind == L_MEDIUM ? 2 : kind == L_THICK ? 3 : 1, at = -(w / 2);
 	if (kind == L_DOUBLE) {
-		edge_line(d, x - (upright ? 1 : 0), y - (upright ? 0 : 1), len, upright, L_THIN, c), edge_line(d, x + (upright ? 1 : 0), y + (upright ? 0 : 1), len, upright, L_THIN, c);
+		rule(d, x - (upright ? 1 : 0), y - (upright ? 0 : 1), len, upright, L_THIN, c), rule(d, x + (upright ? 1 : 0), y + (upright ? 0 : 1), len, upright, L_THIN, c);
 		return;
 	}
 	int on = kind == L_DASHED ? 4 : kind == L_DOTTED ? 1 : len, gap = kind == L_DASHED ? 2 : 1;
@@ -382,10 +382,10 @@ static void edge_line(Drawable d, int x, int y, int len, int upright, int kind, 
 
 static void borders(Drawable d, const Style *s, int x, int y, int w, int h)
 {
-	if (s->border[B_LEFT]) edge_line(d, x - 1, y - 1, h + 1, 1, s->border[B_LEFT], rgb(s->bcolor[B_LEFT]));
-	if (s->border[B_TOP]) edge_line(d, x - 1, y - 1, w + 1, 0, s->border[B_TOP], rgb(s->bcolor[B_TOP]));
-	if (s->border[B_RIGHT]) edge_line(d, x + w - 1, y - 1, h + 1, 1, s->border[B_RIGHT], rgb(s->bcolor[B_RIGHT]));
-	if (s->border[B_BOTTOM]) edge_line(d, x - 1, y + h - 1, w + 1, 0, s->border[B_BOTTOM], rgb(s->bcolor[B_BOTTOM]));
+	if (s->border[B_LEFT]) rule(d, x - 1, y - 1, h + 1, 1, s->border[B_LEFT], rgb(s->bcolor[B_LEFT]));
+	if (s->border[B_TOP]) rule(d, x - 1, y - 1, w + 1, 0, s->border[B_TOP], rgb(s->bcolor[B_TOP]));
+	if (s->border[B_RIGHT]) rule(d, x + w - 1, y - 1, h + 1, 1, s->border[B_RIGHT], rgb(s->bcolor[B_RIGHT]));
+	if (s->border[B_BOTTOM]) rule(d, x - 1, y + h - 1, w + 1, 0, s->border[B_BOTTOM], rgb(s->bcolor[B_BOTTOM]));
 }
 
 static RGB tinted(RGB c)   /* (chosen: its own colour, bluer) */
@@ -558,10 +558,10 @@ static void draw_cells(Surface *s)
 	ants(&a, &slot);
 	if (slot == book->active && (e = seen(a, &x, &y, &w, &h))) {   /* (copied: a dashed line round it) */
 		x += gx, y += gy;
-		if (e & 1) edge_line(d, x, y, h, 1, L_DASHED, NAVY);
-		if (e & 2) edge_line(d, x, y, w, 0, L_DASHED, NAVY);
-		if (e & 4) edge_line(d, x + w - 2, y, h, 1, L_DASHED, NAVY);
-		if (e & 8) edge_line(d, x, y + h - 2, w, 0, L_DASHED, NAVY);
+		if (e & 1) rule(d, x, y, h, 1, L_DASHED, NAVY);
+		if (e & 2) rule(d, x, y, w, 0, L_DASHED, NAVY);
+		if (e & 4) rule(d, x + w - 2, y, h, 1, L_DASHED, NAVY);
+		if (e & 8) rule(d, x, y + h - 2, w, 0, L_DASHED, NAVY);
 	}
 	if (ed.mode) {
 		Ref ref[16];
@@ -751,6 +751,7 @@ void choose_rect(Rect q)
 
 void sheet_go(int slot)
 {
+	chart_on = -1;
 	book->active = slot;
 	int at = 0;
 	for (int i = 0; i < book->ntab; i++)
@@ -996,10 +997,22 @@ static int wheel(const XButtonEvent *b)
 	return 1;
 }
 
+static void let_go(void)   /* (the sheet it was held on isn't in sight now: as if it hadn't been) */
+{
+	Tab *t = held.id == book->id ? book->tab[held.slot] : NULL;
+	int cols = held.what == AT_COL_EDGE;
+	if (t && held.moved && (cols || held.what == AT_ROW_EDGE) && held.at < (cols ? t->ncw : t->nrh))
+		(cols ? t->cw : t->rh)[held.at] = (uint16_t)held.was;
+	held.what = AT_NONE, filling = 0;
+	ui_timer_cancel(scroll_on, NULL);
+}
+
 int grid_event(Widget *w, XEvent *e)
 {
 	Tab *t = cur();
 	int r, c, at;
+	if (held.what && held.what != AT_VBAR && held.what != AT_HBAR && (held.slot != book->active || held.id != book->id))
+		let_go();
 	if (e->type == ButtonPress && e->xbutton.button >= Button4)
 		return wheel(&e->xbutton);
 	if (!held.what && charts_event(e))
@@ -1050,7 +1063,7 @@ int grid_event(Widget *w, XEvent *e)
 			filter_open(at);
 			return 1;
 		}
-		held.what = what, held.r = r, held.c = c, held.at = at, held.x = b->x, held.y = b->y, held.moved = 0;
+		held.what = what, held.r = r, held.c = c, held.at = at, held.x = b->x, held.y = b->y, held.moved = 0, held.slot = book->active, held.id = book->id;
 		switch (what) {
 		case AT_VBAR: ui_bar_press(&vbar, b->y - w->y, foot()); return 1;
 		case AT_HBAR: ui_bar_press(&hbar, b->x - w->x - split_x(), side() - split_x()); return 1;
@@ -1158,7 +1171,8 @@ int grid_event(Widget *w, XEvent *e)
 			ui_bar_release(what == AT_VBAR ? &vbar : &hbar);
 		} else if ((what == AT_COL_EDGE || what == AT_ROW_EDGE) && held.moved) {
 			int cols = what == AT_COL_EDGE;
-			(cols ? t->cw : t->rh)[held.at] = (uint16_t)held.was;   /* (one step, from what it was) */
+			if (held.at < (cols ? t->ncw : t->nrh))
+				(cols ? t->cw : t->rh)[held.at] = (uint16_t)held.was;   /* (one step, from what it was) */
 			size_all(cols, held.at, held.start);
 		} else if (what == AT_HANDLE && filling) {
 			Rect q = chosen(), to = fill_to;

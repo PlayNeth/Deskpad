@@ -672,6 +672,19 @@ int64_t formula_opaque(Book *b, const char *t, int dialect)
 	return f;
 }
 
+int place_parse(Book *b, const char *t, int gc, int dialect, int *slot, Rect *q)
+{
+	int64_t f = formula_compile(b, t, 0, gc, dialect);
+	const Formula *g = f < 0 ? NULL : &b->f[f];
+	if (!g || g->n < 1 || g->n > 2 || g->code[0].op != (g->n > 1 ? O_RANGE : O_REF) || g->code[0].fl & DEAD)
+		return 0;
+	const Op *a = &g->code[0], *z = &g->code[g->n - 1];
+	int r0 = a->a, c0 = a->fl & ABS_C ? a->b : a->b + COL(gc), r1 = z->a, c1 = z->fl & ABS_C ? z->b : z->b + COL(gc);
+	*slot = a->n ? a->n - 1 : SLOT(gc);
+	*q = (Rect){r0 < r1 ? r0 : r1, c0 < c1 ? c0 : c1, r0 < r1 ? r1 : r0, c0 < c1 ? c1 : c0};
+	return 1;
+}
+
 /* ---------- writing one out ---------- */
 
 typedef struct { char *p; size_t n, cap; } Buf;
@@ -789,9 +802,7 @@ char *formula_text(const Book *b, uint32_t n, int r, int gc, int dialect)
 
 /* ---------- its references changed ---------- */
 
-typedef struct { int slot, rows, at, n; Rect from; int dr, dc, to; } Shift;
-
-static int shifted(int x, int at, int n) { return x < at ? x : n < 0 && x < at - n ? -1 : x + n; }
+typedef struct { int slot; const Moves *m; Rect from; int dr, dc, to; } Shift;
 
 static int64_t remap(Book *b, uint32_t n, int r, int gc, int nr, int ngc, const Shift *s)
 {
@@ -807,25 +818,17 @@ static int64_t remap(Book *b, uint32_t n, int r, int gc, int nr, int ngc, const 
 		int slot = o->n ? o->n - 1 : SLOT(gc), to = slot;
 		int r0 = o->fl & ABS_R ? o->a : r + o->a, c0 = o->fl & ABS_C ? o->b : COL(gc) + o->b;
 		int r1 = z->fl & ABS_R ? z->a : r + z->a, c1 = z->fl & ABS_C ? z->b : COL(gc) + z->b;
-		if (slot == s->slot && s->n) {
-			int *a = s->rows ? &r0 : &c0, *e = s->rows ? &r1 : &c1;
-			if (!(o->fl & (s->rows ? ALL_R : ALL_C))) {
-				int lo = *a <= *e ? *a : *e, hi = *a <= *e ? *e : *a, na = shifted(lo, s->at, s->n), ne = shifted(hi, s->at, s->n);
-				if (na < 0 && ne < 0) {
+		if (slot == s->slot && s->m) {
+			int *a = s->m->rows ? &r0 : &c0, *e = s->m->rows ? &r1 : &c1;
+			if (!(o->fl & (s->m->rows ? ALL_R : ALL_C))) {
+				int turned = *a > *e, lo = moved(s->m, turned ? *e : *a, AS_FIRST), hi = moved(s->m, turned ? *a : *e, AS_LAST);
+				if (hi < lo) {
 					o->fl |= DEAD;
 					continue;
 				}
-				na = na < 0 ? s->at : na, ne = ne < 0 ? s->at - 1 : ne;
-				if (ne < na) {
-					o->fl |= DEAD;
-					continue;
-				}
-				if (*a <= *e)
-					*a = na, *e = ne;
-				else
-					*a = ne, *e = na;
+				*a = turned ? hi : lo, *e = turned ? lo : hi;
 			}
-		} else if (!s->n && slot == s->slot && r0 >= s->from.r0 && r1 <= s->from.r1 && c0 >= s->from.c0 && c1 <= s->from.c1)
+		} else if (!s->m && slot == s->slot && r0 >= s->from.r0 && r1 <= s->from.r1 && c0 >= s->from.c0 && c1 <= s->from.c1)
 			r0 += s->dr, r1 += s->dr, c0 += s->dc, c1 += s->dc, to = s->to;
 		o->a = o->fl & ABS_R ? r0 : r0 - nr, o->b = o->fl & ABS_C ? c0 : c0 - COL(ngc);
 		if (z != o)
@@ -838,9 +841,9 @@ static int64_t remap(Book *b, uint32_t n, int r, int gc, int nr, int ngc, const 
 	return keep(b, code, f.n, f.text, f.opaque, f.always, f.array);
 }
 
-int64_t formula_shift(Book *b, uint32_t f, int r, int gc, int nr, int ngc, int slot, int rows, int at, int n)
+int64_t formula_shift(Book *b, uint32_t f, int r, int gc, int nr, int ngc, int slot, const Moves *m)
 {
-	return remap(b, f, r, gc, nr, ngc, &(Shift){.slot = slot, .rows = rows, .at = at, .n = n});
+	return remap(b, f, r, gc, nr, ngc, &(Shift){.slot = slot, .m = m});
 }
 
 int64_t formula_move(Book *b, uint32_t f, int r, int gc, int nr, int ngc, int slot, Rect from, int dr, int dc, int to)

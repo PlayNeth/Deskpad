@@ -131,6 +131,8 @@ int charts_event(XEvent *e)
 		}
 		return 1;
 	}
+	if (chart_on < 0 || chart_on >= t->nchart)   /* (it went while it was held) */
+		held.what = 0;
 	if (!held.what)
 		return 0;
 	if (e->type == MotionNotify) {
@@ -189,7 +191,7 @@ int charts_key(KeySym k)
 
 static UiWindow *box;
 static Chart now;
-static int editing;                     /* (which of the sheet's; -1: a new one) */
+static int editing, on_slot;            /* (which of the sheet's; -1: a new one. The sheet) */
 static int slot, by_rows, heads, labels;
 static Rect from;
 static Widget *view, *kind_c, *stack_c, *title_e, *xname_e, *yname_e, *legend_c, *points_c, *values_c, *grid_c, *range_e, *heads_c, *labels_c, *rows_c, *ser_c, *ser_b;
@@ -300,7 +302,7 @@ static void range_shows(void)
 	cell_name(a, sizeof a, from.r0, from.c0), cell_name(z, sizeof z, from.r1, from.c1);
 	if (slot >= 0 && book->tab[slot]) {
 		const char *n = book->tab[slot]->name;
-		int plain = slot == book->active;
+		int plain = slot == on_slot;
 		snprintf(t, sizeof t, plain ? "%s%s:%s" : "'%.100s'!%s:%s", plain ? "" : n, a, z);
 	}
 	ui_set_text(range_e, t);
@@ -309,13 +311,8 @@ static void range_shows(void)
 static void range_changed(Widget *w)
 {
 	(void)w;
-	int64_t f = formula_compile(book, range_e->text, 0, gcol(0), D_LOCAL);
-	const Formula *g = f < 0 ? NULL : &book->f[f];
-	if (!g || g->n < 1 || g->n > 2 || (g->code[0].op != O_REF && g->code[0].op != O_RANGE) || g->code[0].fl & DEAD)
+	if (!place_parse(book, range_e->text, GC(on_slot, 0), D_LOCAL, &slot, &from) || !book->tab[slot])
 		return;   /* (not all typed yet) */
-	const Op *a = &g->code[0], *z = &g->code[g->n - 1];
-	slot = a->n ? a->n - 1 : book->active;
-	from = (Rect){a->a, a->b, z->a, z->b};
 	from.r1 = from.r1 == ROWS - 1 ? book->tab[slot]->maxrow : from.r1, from.c1 = from.c1 == COLS - 1 ? book->tab[slot]->maxcol : from.c1;
 	by_rows = rows_c->value == 1, heads = heads_c->value, labels = labels_c->value;
 	if (from.r1 >= from.r0 && from.c1 >= from.c0)
@@ -357,17 +354,18 @@ static void no(Widget *w) { ui_close(w->win); }
 static void done(Widget *w)
 {
 	(void)w;
-	Tab *t = cur();
-	if (editing >= t->nchart) {
+	Tab *t = book->tab[on_slot];
+	if (!t || editing >= t->nchart) {
 		ui_close(box);
 		return;
 	}
 	edit_begin(book, editing < 0 ? _("Insert Chart") : _("Edit Chart"));
-	edit_charts(book, book->active);
+	edit_charts(book, on_slot);
 	Chart *c = editing < 0 ? chart_add(t) : &t->chart[editing];
 	chart_free(c);
 	*c = chart_copy(&now);
-	chart_on = editing < 0 ? t->nchart - 1 : editing;
+	if (on_slot == book->active)
+		chart_on = editing < 0 ? t->nchart - 1 : editing;
 	edit_end(book);
 	ui_close(box);
 	win->focus = grid;
@@ -446,7 +444,7 @@ void chart_edit(void)
 		return;
 	if (box)
 		ui_close(box);
-	now = chart_copy(&t->chart[chart_on]), editing = chart_on;
+	now = chart_copy(&t->chart[chart_on]), editing = chart_on, on_slot = book->active;
 	if (!range_of(&now))
 		slot = -1, from = (Rect){0}, by_rows = 0, heads = labels = 1;
 	open_box();
@@ -499,7 +497,7 @@ void chart_insert(void)
 	if (y + px(now.h) > ay + ah)
 		y = ay + (ah - px(now.h)) / 2;
 	cell_under(x < ax ? ax : x, y < ay ? ay : y, &now.r, &now.c, &now.x, &now.y);
-	editing = -1;
+	editing = -1, on_slot = book->active;
 	open_box();
 }
 

@@ -26,6 +26,7 @@ typedef struct {
 	Later later;
 	struct Master { char *name; Page p; } *master;   /* (how its pages are, by the name a sheet's style has) */
 	int nmaster, bad;
+	int64_t put;               /* (how many cells so far) */
 } In;
 
 static uint32_t key(const char *name, int fam)
@@ -369,7 +370,7 @@ static void masters(In *in, Zip *z)
 	ZipIn f;
 	Xml x;
 	Text t = {0};
-	int k, nlay = 0, part = -1, side = 0, foot = 0, field = 0;
+	int k, nlay = 0, its = 0, part = -1, side = 0, foot = 0, field = 0;
 	Page *p = NULL;
 	if (zip_entry(z, "styles.xml", &f) != 0)
 		return;
@@ -428,13 +429,13 @@ static void masters(In *in, Zip *z)
 					if (!strcmp(lay[i].name, l)) {
 						m->name = strdup(a), m->p = lay[i].p, p = &m->p, in->nmaster++;
 						memset(p->text, 0, sizeof p->text);
-						p->set = i + 1;   /* (whose heads' heights, for now) */
+						its = i;
 						break;
 					}
 			} else if (p && (!strcmp(n, "style:header") || !strcmp(n, "style:footer"))) {
 				part = (a = xml_attr(&x, "style:display")) && *a == 'f' ? -1 : n[6] == 'f', side = 1, t.n = 0;
 				if (part >= 0) {   /* (its own height is beside the margin) */
-					double h = part ? lay[p->set - 1].footh : lay[p->set - 1].headh;
+					double h = part ? lay[its].footh : lay[its].headh;
 					*(part ? &p->bottom : &p->top) += h;
 				}
 			} else if (part >= 0 && (!strcmp(n, "style:region-left") || !strcmp(n, "style:region-center") || !strcmp(n, "style:region-right")))
@@ -540,6 +541,12 @@ static void place(In *in, int slot, int r, const Held *h, int k)
 {
 	Book *b = in->b;
 	for (int i = 0; i < k; i++)
+		in->put += h[i].n;
+	if (in->put > 60000000) {   /* (a few bytes saying a sheet's full to its last cell: a trap, not a document) */
+		in->bad = 1;
+		return;
+	}
+	for (int i = 0; i < k; i++)
 		for (int c = h[i].col; c < h[i].col + h[i].n; c++) {
 			int gc = GC(slot, c);
 			if (h[i].v.t)
@@ -556,32 +563,26 @@ static int place_of(Book *b, const char *a, int *slot, Rect *q)
 {
 	char t[600];
 	snprintf(t, sizeof t, "[%.590s]", a);
-	int64_t f = formula_compile(b, t, 0, GC(0, 0), D_ODF);
-	const Formula *g = f < 0 ? NULL : &b->f[f];
-	if (!g || !((g->n == 1 && g->code[0].op == O_REF) || (g->n == 2 && g->code[0].op == O_RANGE)) || g->code[0].fl & DEAD)
-		return 0;
-	const Op *o = &g->code[0], *z = &g->code[g->n - 1];
-	*slot = o->n ? o->n - 1 : 0;
-	*q = (Rect){o->a, o->b, z->a, z->b};
-	return *slot < b->nslot && b->tab[*slot] && q->r1 >= q->r0 && q->c1 >= q->c0;
+	return place_parse(b, t, GC(0, 0), D_ODF, slot, q) && *slot < b->nslot && b->tab[*slot];
 }
 
 static void name_in(Book *b, const char *name, const char *place, const char *def, int slot)
 {
 	int64_t f = -1;
+	int from = GC(b->nslot, 0);   /* (no sheet's: so the one a place is on is said) */
 	char t[600];
 	if (!name)
 		return;
 	if (place) {
 		snprintf(t, sizeof t, "[%.590s]", place);
-		f = formula_compile(b, t, 0, GC(slot < 0 ? 0 : slot, 0), D_ODF);
+		f = formula_compile(b, t, 0, from, D_ODF);
 	} else if (def)
-		f = formula_compile(b, strncmp(def, "of:=", 4) ? *def == '=' ? def + 1 : def : def + 4, 0, GC(slot < 0 ? 0 : slot, 0), D_ODF);
+		f = formula_compile(b, strncmp(def, "of:=", 4) ? *def == '=' ? def + 1 : def : def + 4, 0, from, D_ODF);
 	if (f < 0)
 		return;
 	b->name = realloc(b->name, (size_t)(b->nname + 1) * sizeof *b->name);
 	b->name[b->nname].name = strdup(name), b->name[b->nname].tab = slot;
-	b->name[b->nname++].def = formula_text(b, (uint32_t)f, 0, GC(slot < 0 ? 0 : slot, 0), D_XLSX);
+	b->name[b->nname++].def = formula_text(b, (uint32_t)f, 0, from, D_XLSX);
 }
 
 static void frame_in(const Xml *x, double *v)   /* (a drawing's place and size, pixels) */
@@ -644,7 +645,9 @@ static void content(In *in, Zip *z)
 				v = (Val){0}, t.n = 0, paras = 0, texty = 0, in_cell = 1;
 				free(formula), formula = NULL;
 				array = xml_attr(&x, "table:number-matrix-rows-spanned") != NULL;
-				if ((a = xml_attr(&x, "table:formula")))
+				if (array && (attr_num(&x, "table:number-matrix-rows-spanned", 1) > 1 || attr_num(&x, "table:number-matrix-columns-spanned", 1) > 1))
+					array = 2, b->lost |= LOST_FORMULA;   /* (over several cells: only what it came to is kept) */
+				if ((a = xml_attr(&x, "table:formula")) && array < 2)
 					formula = strdup(a);
 				const char *ty = xml_attr(&x, "office:value-type");
 				if (!ty) ;
@@ -673,10 +676,12 @@ static void content(In *in, Zip *z)
 					text_add(&t, "\n", 1);
 				in_p = in_cell;
 			} else if (!strcmp(n, "text:s") && in_p) {
-				for (int i = (int)attr_num(&x, "text:c", 1); i > 0 && texty; i--)
+				for (int i = (int)fmin(attr_num(&x, "text:c", 1), 32767); i > 0 && texty; i--)
 					text_add(&t, " ", 1);
 			} else if ((!strcmp(n, "text:tab") || !strcmp(n, "text:line-break")) && in_p)
 				text_add(&t, n[5] == 't' ? "\t" : "\n", 1);
+			else if (in_p && (!strcmp(n, "text:a") || !strcmp(n, "text:span")))
+				b->lost |= n[5] == 'a' ? LOST_LINK : LOST_LETTERS;
 			else if (!strcmp(n, "office:annotation"))
 				skip = 1, b->lost |= LOST_NOTE;
 			else if (!strcmp(n, "draw:frame") || !strcmp(n, "table:shapes")) {
@@ -690,22 +695,26 @@ static void content(In *in, Zip *z)
 				const Named *s = named(in, xml_attr(&x, "table:style-name"), FAM_ROW);
 				height = s ? s->size : 0;
 				hid = (a = xml_attr(&x, "table:visibility")) ? !strcmp(a, "filter") ? HID_FILTER : !strcmp(a, "collapse") ? HID_HAND : 0 : 0;
-			} else if (!strcmp(n, "table:table-column") && tab) {
+			} else if (!strcmp(n, "table:table-row-group") || !strcmp(n, "table:table-column-group"))
+				b->lost |= LOST_GROUP;
+			else if (!strcmp(n, "table:table-column") && tab) {
 				int many = (int)attr_num(&x, "table:number-columns-repeated", 1);
 				many = many < 1 ? 1 : many > COLS ? COLS : many;
 				const Named *s = named(in, xml_attr(&x, "table:style-name"), FAM_COL);
 				uint16_t st = look_of(in, xml_attr(&x, "table:default-cell-style-name"));
-				if (many > 200 && !st)   /* (the rest of them) */
+				int gone = (a = xml_attr(&x, "table:visibility")) && *a == 'c' ? COL_HID : 0;
+				if (many > 200 && !st && !gone)   /* (the rest of them) */
 					tab->defw = s && s->size ? s->size : tab->defw;
 				else {
-					sizes(&tab->cw, &tab->ncw, col, many, s ? s->size : 0, COLS);
+					sizes(&tab->cw, &tab->ncw, col, many, (s && s->size > 0 ? s->size > 2000 ? 2000 : s->size : 0) | gone, COLS);
 					sizes(&tab->cst, &tab->ncst, col, many, st, COLS);
 				}
-				col += many;
+				col = col + many > COLS ? COLS : col + many;
 			} else if (!strcmp(n, "table:table") && (a = xml_attr(&x, "table:name"))) {
 				if ((slot = book_add_tab(b, a, -1)) < 0)
 					break;
 				tab = b->tab[slot], r = 0, col = 0;
+				b->lost |= (a = xml_attr(&x, "table:protected")) && *a == 't' ? LOST_PROTECT : 0;
 				const Named *s = named(in, xml_attr(&x, "table:style-name"), FAM_TABLE);
 				if (s)
 					tab->hidden = s->hidden, tab->color = s->color;
@@ -731,8 +740,7 @@ static void content(In *in, Zip *z)
 				head_row = r;
 			else if (!strcmp(n, "table:table-header-columns") && tab)
 				head_col = col;
-			else if (0) {
-			} else if (!strcmp(n, "table:named-range"))
+			else if (!strcmp(n, "table:named-range"))
 				name_in(b, xml_attr(&x, "table:name"), xml_attr(&x, "table:cell-range-address"), NULL, tab ? slot : -1);
 			else if (!strcmp(n, "table:named-expression"))
 				name_in(b, xml_attr(&x, "table:name"), NULL, xml_attr(&x, "table:expression"), tab ? slot : -1);
@@ -794,7 +802,7 @@ static void content(In *in, Zip *z)
 			} else if (texty)
 				v = val_str(b, text_of(&t), t.n);
 			h->v = v, h->f = NULL;
-			if (formula) {
+			if (formula && slot >= 0 && c < COLS && r < ROWS) {
 				const char *p = strchr(formula, '=');
 				h->f = strdup(p ? p + 1 : formula);
 				if (array) {
@@ -813,12 +821,12 @@ static void content(In *in, Zip *z)
 				tab->merge[tab->nmerge++] = (Rect){r, c, r + spans[0] - 1, c + spans[1] - 1};
 			}
 			if (c + h->n > COLS)
-				h->n = COLS - c;
+				h->n = COLS - c, b->lost |= h->v.t ? LOST_ROWS : 0;
 			if (h->n > 0 && (h->v.t || h->f || (h->st > 1 && h->n < 2000) || (h->st == 1 && c < (tab ? tab->ncst : 0))))
 				nheld++;
 			else
 				free(h->f);
-			c += cols;
+			c = c + cols > COLS ? COLS : c + cols;
 		} else if (!strcmp(n, "table:table-row") && tab) {
 			int full = 0;
 			for (int i = 0; i < nheld; i++)
@@ -826,7 +834,7 @@ static void content(In *in, Zip *z)
 			int many = nheld && (full || rows <= 4096) ? rows : 0;   /* (a look alone, down to the sheet's end: nothing to keep) */
 			if (r + many > ROWS)
 				many = ROWS - r;
-			for (int i = 0; i < many; i++)
+			for (int i = 0; i < many && !in->bad; i++)
 				place(in, slot, r + i, held, nheld);
 			let_go(held, &nheld);
 			if (height && rows < 4096)
@@ -1217,7 +1225,7 @@ static void cell_out(const Book *b, ZipOut *z, int slot, int r, int c, Cell q, i
 		zip_printf(z, " table:number-columns-spanned=\"%d\" table:number-rows-spanned=\"%d\"", m->c1 - m->c0 + 1, m->r1 - m->r0 + 1);
 	if (many > 1)
 		zip_printf(z, " table:number-columns-repeated=\"%d\"", many);
-	if (q.f && !(b->f[q.f - 1].opaque && !b->f[q.f - 1].n && *b->f[q.f - 1].text != 'o')) {
+	if (q.f && formula_kept(&b->f[q.f - 1], FILE_ODS)) {
 		char *f = formula_text(b, q.f - 1, r, GC(slot, c), D_ODF);
 		if (b->f[q.f - 1].array)
 			zip_put(z, " table:number-matrix-columns-spanned=\"1\" table:number-matrix-rows-spanned=\"1\"");
@@ -1305,14 +1313,16 @@ static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *col
 	for (int c = 0; c < nc;) {
 		if (c == p->c0)
 			zip_put(z, "<table:table-header-columns>");
-		int w = c < t->ncw && t->cw[c] ? t->cw[c] : t->defw, s = c < t->ncst ? t->cst[c] : 0, e = c + 1, i = 0;
-		while (e < nc && (e < t->ncw && t->cw[e] ? t->cw[e] : t->defw) == w && (e < t->ncst ? t->cst[e] : 0) == s && e != p->c0 && !(p->c0 >= 0 && e == p->c1 + 1))
+		int w = col_own(t, c) ? col_own(t, c) : t->defw, s = c < t->ncst ? t->cst[c] : 0, e = c + 1, i = 0;
+		while (e < nc && (col_own(t, e) ? col_own(t, e) : t->defw) == w && col_hidden(t, e) == col_hidden(t, c) && (e < t->ncst ? t->cst[e] : 0) == s && e != p->c0 && !(p->c0 >= 0 && e == p->c1 + 1))
 			e++;
 		while (i < ncols && cols[i] != w)
 			i++;
 		zip_printf(z, "<table:table-column table:style-name=\"co%d\"", i);
 		if (e - c > 1)
 			zip_printf(z, " table:number-columns-repeated=\"%d\"", e - c);
+		if (col_hidden(t, c))
+			zip_put(z, " table:visibility=\"collapse\"");
 		zip_printf(z, " table:default-cell-style-name=\"%s", s ? "ce" : "Default");
 		zip_printf(z, s ? "%d\"/>" : "\"/>", s);
 		c = e;
@@ -1567,8 +1577,8 @@ int ods_save(Book *b, const char *path)
 		const Tab *t = b->tab[b->order[i]];
 		cols[nc++] = t->defw, rows[nr++] = 0;
 		for (int c = 0; c < t->ncw; c++)
-			if (t->cw[c] && t->cw[c] != cols[nc - 1])
-				cols[nc++] = t->cw[c];
+			if (col_own(t, c) && col_own(t, c) != cols[nc - 1])
+				cols[nc++] = col_own(t, c);
 		for (int r = 0; r < t->nrh; r++)
 			if (t->rh[r] && t->rh[r] != rows[nr - 1])
 				rows[nr++] = t->rh[r];
@@ -1623,8 +1633,8 @@ int ods_save(Book *b, const char *path)
 		write_tab(b, z, b->order[i], i, cols, nc, rows, nr, first);
 	int some = 0;
 	for (int i = 0; i < b->nname; i++) {
-		int at = b->name[i].tab >= 0 && b->name[i].tab < b->nslot && b->tab[b->name[i].tab] ? b->name[i].tab : b->order[0];
-		int64_t f = formula_compile(b, b->name[i].def, 0, GC(at, 0), D_XLSX);
+		int at = SLOT(name_at(b, i));
+		int64_t f = formula_compile(b, b->name[i].def, 0, name_at(b, i), D_XLSX);
 		if (f < 0 || !strncmp(b->name[i].name, "_xlnm", 5))
 			continue;
 		char *t = formula_text(b, (uint32_t)f, 0, GC(at, 0), D_ODF);

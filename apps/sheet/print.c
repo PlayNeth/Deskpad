@@ -545,6 +545,7 @@ static int here(void)   /* (the page the cell's on) */
 /* ---------- Page Setup ---------- */
 
 static UiSheet *set;
+static int set_slot;                 /* (whose sheet's) */
 static Widget *scale_r, *fit_r, *scale_e, *wide_e, *tall_e, *grid_c, *heads_c, *midh_c, *midv_c, *down_r, *over_r, *area_e, *rows_e, *cols_e, *text_e[6];
 
 static void changed(Widget *w) { (void)w, ui_sheet_changed(set); }
@@ -559,19 +560,17 @@ static void fit_typed(Widget *w)
 /* a place typed in: "A1:D20", "1:2", "A:A"; 0: it isn't one (or, empty, there's none) */
 static int place_typed(const char *t, Rect *q)
 {
-	int64_t f = formula_compile(book, t, 0, gcol(0), D_LOCAL);
-	const Formula *g = f < 0 ? NULL : &book->f[f];
-	if (!g || g->n < 1 || g->n > 2 || (g->code[0].op != O_REF && g->code[0].op != O_RANGE) || g->code[0].fl & DEAD)
-		return 0;
-	const Op *a = &g->code[0], *z = &g->code[g->n - 1];
-	*q = (Rect){a->a < z->a ? a->a : z->a, a->b < z->b ? a->b : z->b, a->a < z->a ? z->a : a->a, a->b < z->b ? z->b : a->b};
-	return 1;
+	int slot;
+	return place_parse(book, t, gcol(0), D_LOCAL, &slot, q);
 }
 
 static void set_apply(UiWindow *w)
 {
 	(void)w;
-	Page n = cur()->page;
+	Tab *tab = book->tab[set_slot];
+	if (!tab)
+		return;
+	Page n = tab->page;
 	PageShape s;
 	Rect a = {0, 0, -1, -1}, r = {-1, 0, -1, 0}, c = {0, -1, 0, -1};
 	if (!shape_read(&s))
@@ -586,8 +585,8 @@ static void set_apply(UiWindow *w)
 			return;
 		}
 	edit_begin(book, _("Page Setup"));
-	edit_page(book, book->active);
-	Page *p = &cur()->page;
+	edit_page(book, set_slot);
+	Page *p = &tab->page;
 	n.w = s.w, n.h = s.h, n.left = s.left, n.right = s.right, n.top = s.top, n.bottom = s.bottom, n.head = s.head, n.foot = s.foot, n.across = s.across;
 	n.scale = atoi(scale_e->text), n.scale = n.scale < 10 ? 10 : n.scale > 400 ? 400 : n.scale;
 	n.wide = fit_r->value ? atoi(wide_e->text) : 0, n.tall = fit_r->value ? atoi(tall_e->text) : 0;
@@ -637,6 +636,7 @@ void page_setup(void)
 	}
 	const char *const tabs[] = {_("Page"), _("Header and Footer"), _("Sheet")};
 	const Page *p = &cur()->page;
+	set_slot = book->active;
 	if (!(set = ui_sheet(_("Page Setup"), tabs, 3, 430, 400, set_apply)))
 		return;
 	set->win->on_destroy = set_gone;

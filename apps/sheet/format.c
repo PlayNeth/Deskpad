@@ -59,16 +59,9 @@ static const char *date_code(int i)
 
 static int kind_of(const char *f)
 {
-	if (!*f) return K_GENERAL;
-	if (!strcmp(f, "@")) return K_TEXT;
-	int d = fmt_is_date(f);
-	if (d & 1) return K_DATE;
-	if (d) return K_TIME;
-	if (strstr(f, "[$") || strstr(f, "R$") || strchr(f, '$')) return K_MONEY;
-	if (strchr(f, '%')) return K_PERCENT;
-	if (strstr(f, "E+")) return K_SCIENCE;
-	if (strchr(f, '/')) return K_FRACTION;
-	return strpbrk(f, "0#") ? K_NUMBER : K_OWN;
+	static const int as[FMT_KINDS] = {K_GENERAL, K_NUMBER, K_MONEY, K_PERCENT, K_DATE, K_TIME, K_DATE, K_SCIENCE, K_FRACTION, K_TEXT};
+	int k = format_kind(f);
+	return k < 0 ? K_OWN : as[k];
 }
 
 static int decimals_of(const char *f)
@@ -260,19 +253,6 @@ static int swatch_event(Widget *w, XEvent *e)
 }
 
 /* ---------- borders ---------- */
-
-static void rule(Drawable d, int x, int y, int len, int up, int kind, RGB c)
-{
-	int w = kind == L_MEDIUM ? 2 : kind == L_THICK ? 3 : 1, on = kind == L_DASHED ? 4 : kind == L_DOTTED ? 1 : len, gap = kind == L_DASHED ? 2 : 1;
-	if (kind == L_DOUBLE) {
-		rule(d, up ? x - 1 : x, up ? y : y - 1, len, up, L_THIN, c), rule(d, up ? x + 1 : x, up ? y : y + 1, len, up, L_THIN, c);
-		return;
-	}
-	for (int i = 0; i < len; i += on + gap) {
-		int n = i + on > len ? len - i : on;
-		up ? fill(d, x - w / 2, y + i, w, n, c) : fill(d, x + i, y - w / 2, n, w, c);
-	}
-}
 
 static void lines_draw(Widget *w, Surface *s)   /* (the kinds of line) */
 {

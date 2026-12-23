@@ -12,8 +12,7 @@ uint32_t chart_color(const Series *s, int i) { return s && s->color ? s->color &
 
 int px_across(const Tab *t, int c)
 {
-	int w = c < t->ncw && t->cw[c] ? t->cw[c] : t->defw ? t->defw : USUAL_W;
-	return w == 1 ? 0 : w;
+	return col_hidden(t, c) ? 0 : col_own(t, c) ? col_own(t, c) : t->defw ? t->defw : USUAL_W;
 }
 int px_down(const Tab *t, int r) { return row_hidden(t, r) ? 0 : r < t->nrh && t->rh[r] ? t->rh[r] : t->defh ? t->defh : USUAL_H; }
 
@@ -22,15 +21,10 @@ static int place_in(Book *b, const char *t, int slot, int dialect, Place *p)
 {
 	while (*t == ' ' || *t == '=')
 		t++;
-	int64_t f = formula_compile(b, t, 0, GC(slot, 0), dialect);
-	const Formula *g = f < 0 ? NULL : &b->f[f];
+	Rect q;
+	int s;
 	p->slot = -1;
-	if (!g || g->n < 1 || g->n > 2 || (g->code[0].op != O_REF && g->code[0].op != O_RANGE) || g->code[0].fl & DEAD)
-		return 0;
-	const Op *a = &g->code[0], *z = &g->code[g->n - 1];
-	Rect q = {a->a, a->b, z->a, z->b};
-	int s = a->n ? a->n - 1 : slot;
-	if (s >= b->nslot || !b->tab[s] || q.r0 < 0 || q.c0 < 0 || q.r1 < q.r0 || q.c1 < q.c0)
+	if (!place_parse(b, t, GC(slot, 0), dialect, &s, &q) || s >= b->nslot || !b->tab[s])
 		return 0;
 	q.r1 = q.r1 - q.r0 > 100000 ? b->tab[s]->maxrow > q.r0 ? b->tab[s]->maxrow : q.r0 : q.r1;   /* (all of a column: what there is of it) */
 	*p = (Place){s, q};

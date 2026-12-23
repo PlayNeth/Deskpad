@@ -1,4 +1,6 @@
 /* What the kinds of file have in common, and .csv (see files.h). */
+#include "../../common/i18n.h"
+#include "../works/put.h"
 #include "files.h"
 
 #include <ctype.h>
@@ -8,7 +10,6 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
-#include <unistd.h>
 
 void text_add(Text *t, const char *s, size_t n)
 {
@@ -90,7 +91,7 @@ void formula_later(Book *b, Later *l, int dialect)
 /* ---------- .csv ---------- */
 
 /* a text file in UTF-8, whatever it was in (UTF-16 with its mark; else, if it isn't UTF-8, Windows' Latin letters) */
-static char *read_text(const char *path, size_t *n, int *bom)
+static char *read_text(const char *path, size_t *n, int *bom, int *more)   /* (more: it went on past what we'd take) */
 {
 	FILE *f = fopen(path, "rbe");
 	Text t = {0};
@@ -103,6 +104,7 @@ static char *read_text(const char *path, size_t *n, int *bom)
 	while ((k = fread(b, 1, sizeof b, f)) > 0 && t.n < 1u << 30)
 		text_add(&t, b, k);
 	int bad = ferror(f);
+	*more = t.n >= 1u << 30;
 	fclose(f);
 	if (bad) {
 		free(t.p);
@@ -185,11 +187,15 @@ static char separator(const char *p, const char *end)
 int csv_load(Book *b, const char *path)
 {
 	size_t n;
-	int bom;
-	char *t = read_text(path, &n, &bom);
+	int bom, more;
+	char *t = read_text(path, &n, &bom, &more);
 	if (!t)
 		return -1;
 	const char *p = t, *end = t + n;
+	if (n > 5 && !strncmp(p, "<?xml", 5)) {   /* (a document of another kind, not a table) */
+		free(t);
+		return -1;
+	}
 	if (n > 5 && !strncasecmp(p, "sep=", 4) && p[5] && strchr("\r\n", p[5]))   /* (Excel's own word for it) */
 		b->csv_sep = p[4], p = memchr(p, '\n', n) ? (char *)memchr(p, '\n', n) + 1 : end;
 	else
@@ -198,13 +204,17 @@ int csv_load(Book *b, const char *path)
 	const char *base = strrchr(path, '/'), *dot;
 	base = base ? base + 1 : path, dot = strrchr(base, '.');
 	char name[128];
-	snprintf(name, sizeof name, "%.*s", (int)(dot && dot > base ? dot - base : (long)strlen(base)) > 31 ? 31 : (int)(dot && dot > base ? dot - base : (long)strlen(base)), base);
+	int l = dot && dot > base ? (int)(dot - base) : (int)strlen(base);
+	if (l > 31)
+		for (l = 31; l && ((unsigned char)base[l] & 0xc0) == 0x80; l--)   /* (no letter cut in half) */
+			;
+	snprintf(name, sizeof name, "%.*s", l, base);
 	for (char *q = name; *q; q++)
 		if (strchr("[]*?:/\\", *q))
 			*q = '_';
-	for (size_t l = strlen(name); l && ((unsigned char)name[l - 1] & 0xc0) == 0x80 && l == 31; l--)   /* (no letter cut in half) */
-		name[l - 1] = 0;
-	int slot = book_add_tab(b, *name ? name : "Sheet1", -1), r = 0, c = 0;
+	if (!*name)
+		snprintf(name, sizeof name, "%s1", _("Sheet"));
+	int slot = book_add_tab(b, name, -1), r = 0, c = 0;
 	if (b->csv_sep == ',')
 		loc_use(".");   /* (a comma between the columns: a point in the numbers) */
 	Text f = {0};
@@ -225,6 +235,7 @@ int csv_load(Book *b, const char *path)
 		while (p < end && *p != b->csv_sep && *p != '\n' && *p != '\r')
 			p++;
 		text_add(&f, from, (size_t)(p - from));
+		more |= f.n && c >= COLS;
 		if (f.n && c < COLS) {
 			Val v;
 			char fm[80];
@@ -244,6 +255,8 @@ int csv_load(Book *b, const char *path)
 			r++, c = 0;
 		}
 	}
+	if (more || p < end)
+		b->lost |= LOST_ROWS;
 	b->loading--;
 	loc_use(NULL);
 	free(f.p), free(t);
@@ -308,6 +321,10 @@ int file_kind(const char *path)
 	Zip z;
 	ZipIn in;
 	int k = FILE_CSV;
+	struct stat st;
+	const char *e = strrchr(path, '.');
+	if (e && stat(path, &st) == 0 && !st.st_size)   /* (nothing in it yet) */
+		return !strcasecmp(e, ".ods") ? FILE_ODS : !strcasecmp(e, ".xlsx") || !strcasecmp(e, ".xlsm") ? FILE_XLSX : FILE_CSV;
 	if (zip_open(&z, path) == 0) {
 		if (zip_entry(&z, "[Content_Types].xml", &in) == 0)
 			k = FILE_XLSX, zip_end(&in);
@@ -321,8 +338,14 @@ int file_kind(const char *path)
 Book *file_load(const char *path, int *kind)
 {
 	Book *b = book_new();
+	struct stat st;
 	*kind = file_kind(path);
-	int bad = *kind == FILE_XLSX ? xlsx_load(b, path) : *kind == FILE_ODS ? ods_load(b, path) : csv_load(b, path);
+	int empty = *kind != FILE_CSV && stat(path, &st) == 0 && !st.st_size;
+	if (empty) {
+		char n[64];
+		snprintf(n, sizeof n, "%s1", _("Sheet")), book_add_tab(b, n, -1);
+	}
+	int bad = empty ? 0 : *kind == FILE_XLSX ? xlsx_load(b, path) : *kind == FILE_ODS ? ods_load(b, path) : csv_load(b, path);
 	if (!bad && *kind == FILE_CSV) {   /* (not a table at all: a picture, a program) */
 		const Tab *t = b->tab[0];
 		for (int c = 0; c <= t->maxcol && c < 8 && !bad; c++)
@@ -342,26 +365,31 @@ Book *file_load(const char *path, int *kind)
 		b->tab[b->order[0]]->hidden = 0;
 	b->stale = 1;
 	book_recalc(b);
-	b->changed = 0;
 	return b;
 }
 
-int file_save(Book *b, const char *path, int kind)
+typedef struct { Book *b; const char *path; int kind; } Saving;
+static int saved(const char *tmp, void *arg)
 {
-	char tmp[4200], real[4096];
-	if (!realpath(path, real))   /* (a link: what it leads to is what's written) */
-		snprintf(real, sizeof real, "%s", path);
-	snprintf(tmp, sizeof tmp, "%s.%ld.tmp", real, (long)getpid());
-	struct stat st;
-	int was = stat(real, &st) == 0;
-	int bad = kind == FILE_XLSX ? xlsx_save(b, tmp) : kind == FILE_ODS ? ods_save(b, tmp) : csv_save(b, tmp, b->active);
-	if (!bad && was && chmod(tmp, st.st_mode & 07777) != 0)
-		bad = 0;
-	if (!bad && rename(tmp, real) != 0)
-		bad = -1;
-	if (bad)
-		unlink(tmp);
-	return bad;
+	const Saving *s = arg;
+	const char *e = strrchr(s->path, '.');
+	return s->kind == FILE_XLSX ? xlsx_save(s->b, tmp, e && !strcasecmp(e, ".xlsm")) : s->kind == FILE_ODS ? ods_save(s->b, tmp) : csv_save(s->b, tmp, s->b->active);
+}
+int file_save(Book *b, const char *path, int kind) { return put_file(path, saved, &(Saving){b, path, kind}); }
+
+int formula_kept(const Formula *f, int kind)
+{
+	if (!f->opaque || f->n)
+		return 1;
+	if (*f->text != (kind == FILE_ODS ? 'o' : 'x'))
+		return 0;
+	int text = 0;
+	for (const char *p = f->text; kind == FILE_XLSX && *p; p++) {   /* (a table's column, another file's cells: what they're in isn't kept) */
+		text ^= *p == '"';
+		if (*p == '[' && !text)
+			return 0;
+	}
+	return 1;
 }
 
 unsigned file_loses(const Book *b, int kind)
@@ -375,6 +403,7 @@ unsigned file_loses(const Book *b, int kind)
 		if (!in)
 			continue;
 		tabs += b->tab[t]->maxrow >= 0 || kind != FILE_CSV;
+		k |= kind == FILE_CSV && b->tab[t]->nchart ? LOST_CHART : 0;
 		for (int c = 0; c < b->tab[t]->ncol; c++)
 			for (int i = 0; i < b->tab[t]->col[c].nb; i++) {
 				const Block *q = b->tab[t]->col[c].b[i];
@@ -382,7 +411,7 @@ unsigned file_loses(const Book *b, int kind)
 					if (q->f && q->f[j]) {
 						const Formula *f = &b->f[q->f[j] - 1];
 						formulas = 1;
-						if (f->opaque && !f->n && kind != FILE_CSV && *f->text != (kind == FILE_ODS ? 'o' : 'x'))
+						if (kind != FILE_CSV && !formula_kept(f, kind))
 							k |= LOST_FORMULA;
 					}
 					if (q->st && q->st[j]) {

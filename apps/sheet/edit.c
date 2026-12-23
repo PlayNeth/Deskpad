@@ -324,6 +324,8 @@ static int put_in(int r, int c, int array)
 		k.v = val_str(book, ed.t, (size_t)ed.n);
 	Style s = book->style[was.st];
 	const char *have = book->fmt[s.fmt];
+	if (k.v.t == T_NUM && !*fm && strchr(have, '%') && !strchr(ed.t, '%'))   /* (5 in a cell for percentages: 5%) */
+		k.v = val_num(k.v.d / 100);
 	if (*fm && (!*have || (fmt_is_date(have) == 0) != (fmt_is_date(fm) == 0)))
 		s.fmt = book_fmt(book, fm);
 	else if (!*fm && k.f && !*have)
@@ -361,7 +363,7 @@ static int commit(int all, int array)
 		for (int r = q.r0; r <= q.r1 && ok && r - q.r0 < 100000; r++)
 			for (int c = q.c0; c <= q.c1 && ok; c++)
 				ok = put_in(r, c, array || was_array);
-		if (ok && q.c0 == q.c1 && book->active == ed.slot && !(q.c0 < cur()->ncw && cur()->cw[q.c0])) {   /* (a number too wide for a column nobody's sized: it widens) */
+		if (ok && q.c0 == q.c1 && book->active == ed.slot && !col_own(cur(), q.c0)) {   /* (a number too wide for a column nobody's sized: it widens) */
 			book_recalc(book);
 			int w = book_val(book, gcol(q.c0), q.r0).t == T_NUM ? fit_cell(q.r0, q.c0) : 0;
 			if (w * zoom / 100 > col_width(q.c0) && *book->fmt[style_at(q.r0, q.c0)->fmt])
