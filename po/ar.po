@@ -2987,8 +2987,8 @@ msgid "On: faster movement goes further"
 msgstr "تشغيل: الحركة الأسرع تذهب أبعد"
 
 #: apps/cpl/mouse.c:50
-msgid "Off: the same speed always (games)"
-msgstr "إيقاف التشغيل: السرعة نفسها دائماً (الألعاب)"
+msgid "Off: the same speed always"
+msgstr "إيقاف التشغيل: السرعة نفسها دائماً"
 
 #: apps/cpl/mouse.c:177
 msgid "Left button: context menu, special drag\nRight button: normal select, normal drag"

@@ -2942,8 +2942,8 @@ msgid "On: faster movement goes further"
 msgstr "开：移动越快，指针移得越远"
 
 #: apps/cpl/mouse.c:50
-msgid "Off: the same speed always (games)"
-msgstr "关：始终相同速度（游戏）"
+msgid "Off: the same speed always"
+msgstr "关：始终相同速度"
 
 #: apps/cpl/mouse.c:177
 msgid "Left button: context menu, special drag\nRight button: normal select, normal drag"

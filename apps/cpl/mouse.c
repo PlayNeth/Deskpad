@@ -47,7 +47,7 @@ static Widget *speed_label;
 
 /* the choices a combo offers: names saved, labels shown */
 static const char *const accel_names[] = {"adaptive", "flat"};
-static const char *const accel_labels[] = {N_("On: faster movement goes further"), N_("Off: the same speed always (games)")};
+static const char *const accel_labels[] = {N_("On: faster movement goes further"), N_("Off: the same speed always")};
 static const char *scroll_names[4], *click_names[3];
 static const char *scroll_labels[4], *click_labels[3];
 static int nscroll, nclick;

@@ -2951,8 +2951,8 @@ msgid "On: faster movement goes further"
 msgstr "Ein: schnellere Bewegung reicht weiter"
 
 #: apps/cpl/mouse.c:50
-msgid "Off: the same speed always (games)"
-msgstr "Aus: immer dieselbe Geschwindigkeit (Spiele)"
+msgid "Off: the same speed always"
+msgstr "Aus: immer dieselbe Geschwindigkeit"
 
 #: apps/cpl/mouse.c:177
 msgid "Left button: context menu, special drag\nRight button: normal select, normal drag"

@@ -3051,7 +3051,7 @@ msgid "On: faster movement goes further"
 msgstr ""
 
 #: apps/cpl/mouse.c:50
-msgid "Off: the same speed always (games)"
+msgid "Off: the same speed always"
 msgstr ""
 
 #: apps/cpl/mouse.c:200

@@ -2951,8 +2951,8 @@ msgid "On: faster movement goes further"
 msgstr "Activée : un mouvement plus rapide va plus loin"
 
 #: apps/cpl/mouse.c:50
-msgid "Off: the same speed always (games)"
-msgstr "Désactivée : toujours la même vitesse (jeux)"
+msgid "Off: the same speed always"
+msgstr "Désactivée : toujours la même vitesse"
 
 #: apps/cpl/mouse.c:177
 msgid "Left button: context menu, special drag\nRight button: normal select, normal drag"

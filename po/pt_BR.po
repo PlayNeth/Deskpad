@@ -2652,8 +2652,8 @@ msgid "On: faster movement goes further"
 msgstr "Ligada: movimentos mais rápidos vão mais longe"
 
 #: cpl/mouse.c:50
-msgid "Off: the same speed always (games)"
-msgstr "Desligada: sempre a mesma velocidade (jogos)"
+msgid "Off: the same speed always"
+msgstr "Desligada: sempre a mesma velocidade"
 
 #: cpl/mouse.c:177
 msgid ""
