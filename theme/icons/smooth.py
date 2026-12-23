@@ -1572,13 +1572,24 @@ def quiet(p):
 pic("bluetooth-disabled")(lambda p: bluetooth(p, ("e4e7ea", "a4abb4", "6c747e"), "4a5058"))
 
 
+RUNE = {   # (pixel by pixel where a pixel shows, on an oval as odd or even across as it is, so its stem is in the middle)
+    11: ("  o  ", "  oo ", "o o o", " ooo ", "  o  ", " ooo ", "o o o", "  oo ", "  o  "),
+    13: ("   o   ", "   oo  ", "   o o ", "o  o  o", " o o o ", "  ooo  ", "   o   ", "  ooo  ", " o o o ", "o  o  o", "   o o ", "   oo  ", "   o   "),
+    16: ("    oo    ", "    ooo   ", "    oooo  ", "    oo oo ", "oo  oo  oo", " oo oo oo ", "  oooooo  ", "   oooo   ",
+         "   oooo   ", "  oooooo  ", " oo oo oo ", "oo  oo  oo", "    oo oo ", "    oooo  ", "    ooo   ", "    oo    ")}
+
+
 @pic("bluetooth")
 def bluetooth(p, c=("9cc8ff", "2f6fd8", "12377c"), edge="14306a"):
     p.shadow(32, 62, 16, 3)
-    p.box(12, 2, 40 if p.px > 18 else 44, 60, D(*c), edge, 20)
-    if p.px < 19:   # (11 pixels across, not 10: its stem is one, in the middle)
-        p.cells(34, 32, ("  o  ", "  oo ", "o o o", " ooo ", "  o  ", " ooo ", "o o o", "  oo ", "  o  "), {"o": "ffffff"})
+    px = round(p.px)
+    wide = 11 if px < 19 else 13 if px < 23 else 16 if px < 28 else 0
+    if wide:
+        left = (px - wide) // 2 + wide % 2
+        p.box(left * 64 / px, 2, wide * 64 / px, 60, D(*c), edge, 20)
+        p.cells((left + wide / 2) * 64 / px, 32, RUNE[wide], {"o": "ffffff"})
         return
+    p.box(12, 2, 40, 60, D(*c), edge, 20)
     p.line([(21.5, 22), (42.5, 42), (32, 52), (32, 12), (42.5, 22), (21.5, 42)], "ffffff", 4)
 
 
