@@ -151,6 +151,7 @@ class Pen:
 
 def page(pen, x=6, y=2, w=20, h=28, fill=PAPER):
     """a sheet with its top right corner folded"""
+    x, y, w, h = pen.mid(x, y, w, h)
     f, mid = 6, (x + w / 2, y + h / 2)
     pen.poly([(x, y), (x + w - f, y), (x + w, y + f), (x + w, y + h), (x, y + h)], fill, OUTLINE, mid)
     pen.poly([(x + w - f, y), (x + w - f, y + f), (x + w, y + f)], PAPER2, OUTLINE, mid)
@@ -577,7 +578,7 @@ def _blank(pen):
 @icon("mimetypes", "text-x-script", "application-x-shellscript", "text-x-python", "application-x-perl")
 def _script(pen):
     page(pen)
-    pen.rect(8, 10, 16, 14, (20, 20, 20, 255), OUTLINE)
+    pen.rect(*pen.mid(8, 10, 16, 14), (20, 20, 20, 255), OUTLINE)
     pen.line([(10, 13), (13, 16), (10, 19)], (0, 220, 0, 255))
     pen.hline(14, 20, 20, (0, 220, 0, 255))
 
@@ -593,24 +594,26 @@ def _source(pen):
 @icon("mimetypes", "text-html", "application-xhtml+xml", "text-xml", "application-xml")
 def _html(pen):
     page(pen)
-    globe(pen, 9, 11, 15)
+    x, _, s, _ = pen.mid(8.5, 11, 15, 15)   # (it was half a unit to the right of the page's middle)
+    globe(pen, x, 11, s)
 
 
 @icon("mimetypes", "image-x-generic", "image-png", "image-jpeg", "image-gif", "image-bmp", "image-svg+xml", "image-webp")
 def _image(pen):
     page(pen)
-    picture(pen, 9, 11, 14)
+    x, _, s, _ = pen.mid(9, 11, 14, 14)
+    picture(pen, x, 11, s)
 
 
 @icon("mimetypes", "deskpad-wallpaper-tile")
 def _tile(pen):
     """a tiled picture (Display Properties' tiles): four squares that repeat, two colours crossed"""
     page(pen)
-    x, y, s = 9, 11, 14
-    pen.rect(x, y, s, s, BEIGE, OUTLINE)
-    h = s / 2
-    pen.rect(x + 1, y + 1, h - 1, h - 1, SKY)
-    pen.rect(x + h, y + h, h - 1, h - 1, SKY)
+    y, s = 11, 14
+    x, _, w, _ = pen.mid(9, y, s, s)   # (in the middle of its page, to the pixel)
+    pen.rect(x, y, w, s, BEIGE, OUTLINE)
+    pen.rect(x + 1, y + 1, w / 2 - 1, s / 2 - 1, SKY)
+    pen.rect(x + w / 2, y + s / 2, w / 2 - 1, s / 2 - 1, SKY)
 
 
 @icon("mimetypes", "audio-x-generic", "audio-mpeg", "audio-x-wav", "audio-flac", "audio-ogg", "audio-x-vorbis+ogg")
@@ -622,7 +625,8 @@ def _audio(pen):
 @icon("mimetypes", "video-x-generic", "video-mp4", "video-x-matroska", "video-webm", "video-x-msvideo")
 def _video(pen):
     page(pen)
-    film(pen, 9, 12, 14)
+    x, _, s, _ = pen.mid(9, 12, 14, 14)
+    film(pen, x, 12, s)
 
 
 @icon("mimetypes", "package-x-generic", "application-x-archive", "application-x-compressed-tar", "application-zip",
@@ -654,7 +658,7 @@ def _exec(pen):
 @icon("mimetypes", "application-pdf", "application-postscript")
 def _pdf(pen):
     page(pen)
-    pen.rect(6, 22, 20, 6, RED, OUTLINE)
+    pen.rect(*pen.mid(6, 22, 20, 6), RED, OUTLINE)
     text_lines(pen, 9, 10, 14, 3, 3)
 
 
@@ -682,7 +686,7 @@ def _sheet(pen):
       "application-vnd.oasis.opendocument.presentation-template")
 def _slides(pen):
     page(pen)
-    pen.rect(8, 11, 16, 11, ORANGE, OUTLINE)
+    pen.rect(*pen.mid(8, 11, 16, 11), ORANGE, OUTLINE)
     pen.rect(10, 13, 8, 2, WHITE)
 
 
@@ -706,7 +710,7 @@ def _desktopfile(pen):
 @icon("mimetypes", "application-x-bittorrent", "application-x-addon", "application-x-firmware")
 def _generic_app_file(pen):
     page(pen)
-    pen.bevel(10, 13, 12, 10, FACE)
+    pen.bevel(*pen.mid(10, 13, 12, 10), FACE)
 
 
 # applications
