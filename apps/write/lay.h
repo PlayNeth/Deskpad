@@ -32,6 +32,12 @@ void lay_out(Doc *d);                    /* (what's changed, and what comes afte
 void lay_free(void);
 void lay_fields(const char *file, const char *title);
 Laid *lay_para(Doc *d, int text, int p, float width, int page);
+/* (a paragraph that's in no document's text: a slide's. label: its number or bullet, from label_next, which counts from
+   label_begin) */
+Laid *lay_alone(Doc *d, Para *p, float width, int page, const char *label);
+void label_begin(void);
+void label_next(const Doc *d, const Set *s, char *out, size_t n);
+float lay_gap(const Doc *d, const Para *a, const Para *b);           /* (the room between two) */
 float lay_width(const Doc *d, int text, int p);                      /* (how wide its column is) */
 float lay_margin(const Doc *d, int text, float *width, float *height);   /* (a header's or footer's top, and how tall it is) */
 /* in one line: how far along a place is, and the place at so far along */

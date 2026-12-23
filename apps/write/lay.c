@@ -462,7 +462,7 @@ static Laid *para_lay(const Doc *d, const Para *p, float width, int page, const 
 static struct { int list, n[9]; } counted[64];   /* (how far each list has got) */
 static int ncounted;
 
-static void next_label(const Doc *d, const Set *s, char *out, size_t n)
+void label_next(const Doc *d, const Set *s, char *out, size_t n)
 {
 	*out = 0;
 	if (!s->list || s->list > d->nlist)
@@ -498,6 +498,9 @@ static Laid *laid(Doc *d, Para *p, float width, int page, const char *label)
 	return p->laid = para_lay(d, p, width, page, label);
 }
 
+Laid *lay_alone(Doc *d, Para *p, float width, int page, const char *label) { return laid(d, p, width, page, label); }
+void label_begin(void) { ncounted = 0; }
+
 Laid *lay_para(Doc *d, int text, int i, float width, int page)
 {
 	Para *p = &d->text[text].p[i];
@@ -524,7 +527,7 @@ float lay_width(const Doc *d, int text, int i)
 }
 
 /* the room between two paragraphs */
-static float gap_of(const Doc *d, const Para *a, const Para *b)
+float lay_gap(const Doc *d, const Para *a, const Para *b)
 {
 	const Set *x = &d->set[a->set], *y = &d->set[b->set];
 	return x->tight && y->tight && x->style == y->style ? 0 : (float)(d->adds ? x->after + y->before : x->after > y->before ? x->after : y->before) / 20;
@@ -537,7 +540,7 @@ float lay_margin(const Doc *d, int text, float *width, float *height)
 	*width = (float)(d->page.w - d->page.left - d->page.right);
 	for (int i = 0; i < t->n; i++) {
 		const Laid *l = lay_para((Doc *)d, text, i, *width, 0);
-		h += l->height + (i ? gap_of(d, &t->p[i - 1], &t->p[i]) : 0);
+		h += l->height + (i ? lay_gap(d, &t->p[i - 1], &t->p[i]) : 0);
 	}
 	*height = h;
 	return text == HEADER ? (float)d->page.head : (float)(d->page.h - d->page.foot) - h;
@@ -578,7 +581,7 @@ static float cell_flow(Doc *d, int a, int z, float x, float *y, int page, int fl
 		const Laid *l = p->laid;
 		if (!copy)
 			lay.first[i] = lay.nspot;
-		at += i > a ? gap_of(d, &d->text[BODY].p[i - 1], p) : (float)d->set[p->set].before / 20;
+		at += i > a ? lay_gap(d, &d->text[BODY].p[i - 1], p) : (float)d->set[p->set].before / 20;
 		for (int k = 0; k < l->nline; k++) {
 			if (flow && at + l->line[k].h > foot && at > top + 1)
 				page++, at = top;
@@ -606,7 +609,7 @@ static void row_place(Doc *d, const Table *t, int table, int r, int a, int z, fl
 		const CellLook *cl = c < t->cols ? cell_of(t, r, c) : NULL;
 		if (cl && cl->valign && !flow && cl->down == 1) {
 			for (int q = i; q < k; q++)
-				h += ((Laid *)d->text[BODY].p[q].laid)->height + (q > i ? gap_of(d, &d->text[BODY].p[q - 1], &d->text[BODY].p[q]) : 0);
+				h += ((Laid *)d->text[BODY].p[q].laid)->height + (q > i ? lay_gap(d, &d->text[BODY].p[q - 1], &d->text[BODY].p[q]) : 0);
 			h += (float)(d->set[d->text[BODY].p[i].set].before + d->set[d->text[BODY].p[k - 1].set].after) / 20;
 			cy += cl->valign == 1 ? (need - h) / 2 : need - h;
 		}
@@ -654,8 +657,8 @@ static int table_place(Doc *d, int i, float *y, int *page)   /* (the paragraph a
 			c = b->p[k].col;
 			for (int f = k; k < end && b->p[k].row == r && b->p[k].col == c; k++) {
 				const Set *s = &d->set[b->p[k].set];
-				next_label(d, s, label, sizeof label);
-				ch += laid(d, &b->p[k], lay_width(d, BODY, k), *page, label)->height + (k > f ? gap_of(d, &b->p[k - 1], &b->p[k]) : (float)s->before / 20);
+				label_next(d, s, label, sizeof label);
+				ch += laid(d, &b->p[k], lay_width(d, BODY, k), *page, label)->height + (k > f ? lay_gap(d, &b->p[k - 1], &b->p[k]) : (float)s->before / 20);
 				if (!(k + 1 < end && b->p[k + 1].row == r && b->p[k + 1].col == c))
 					ch += (float)s->after / 20;
 			}
@@ -674,7 +677,7 @@ static int table_place(Doc *d, int i, float *y, int *page)   /* (the paragraph a
 				continue;
 			float ch = 0, have = 0;
 			for (int w = q; w < at[r + 1] && b->p[w].col == c; w++)
-				ch += ((Laid *)b->p[w].laid)->height + (w > q ? gap_of(d, &b->p[w - 1], &b->p[w]) : (float)d->set[b->p[w].set].before / 20) + (w + 1 < at[r + 1] && b->p[w + 1].col == c ? 0 : (float)d->set[b->p[w].set].after / 20);
+				ch += ((Laid *)b->p[w].laid)->height + (w > q ? lay_gap(d, &b->p[w - 1], &b->p[w]) : (float)d->set[b->p[w].set].before / 20) + (w + 1 < at[r + 1] && b->p[w + 1].col == c ? 0 : (float)d->set[b->p[w].set].after / 20);
 			for (int w = r; w < r + down && w < t->rows; w++)
 				have += need[w];
 			if (ch > have)
@@ -720,7 +723,7 @@ static void place_all(Doc *d)
 		}
 		const Set *s = &d->set[p->set];
 		char label[32];
-		next_label(d, s, label, sizeof label);
+		label_next(d, s, label, sizeof label);
 		Laid *l = laid(d, p, w, page, label);
 		if (s->breaks && (i > 0) && (y > top || lay.nspot))
 			page++, y = top;
@@ -967,7 +970,7 @@ static void margin_draw(Paper *pp, Doc *d, int text, int page, float pale)
 	for (int i = 0; i < t->n; i++) {
 		const Laid *l = lay_para(d, text, i, w, page);
 		const Set *s = &d->set[t->p[i].set];
-		y += i ? gap_of(d, &t->p[i - 1], &t->p[i]) : 0;
+		y += i ? lay_gap(d, &t->p[i - 1], &t->p[i]) : 0;
 		for (int k = 0; k < l->nline; k++) {
 			behind(pp, d, s, (float)d->page.left, y, w, l->line[k].h, k == l->nline - 1, pale);
 			lay_line_draw(pp, d, &t->p[i], l, k, (float)d->page.left, y, page, pale);

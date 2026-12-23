@@ -127,6 +127,11 @@ struct Paper {
 	RGB fillc, linec;
 	double width;
 	int dash;
+	double alpha;
+	int alphas[101], nalpha;  /* (how see-through what's in the PDF is, in hundredths: each has a name there) */
+	struct Space { double ox, oy, k, turn, w, h, mx, my, mk, alpha; Surface *s; int W, H, pad; } space[16];
+	int nspace, off;          /* (off: drawn into a picture of its own now, to be turned) */
+	double mx, my, mk;        /* (a PDF's: where a space is on its page, for the links) */
 };
 
 static int object(Paper *p)
@@ -183,7 +188,7 @@ Paper *paper_pdf(const char *path, const char *title, const char *program)
 	Paper *p = calloc(1, sizeof *p);
 	if (!p)
 		abort();
-	p->out = f, p->path = strdup(path), p->k = 1;
+	p->out = f, p->path = strdup(path), p->k = p->mk = p->alpha = 1;
 	setf(p->title, sizeof p->title, "%s", title), setf(p->program, sizeof p->program, "%s", program);
 	fputs("%PDF-1.6\n%\xe2\xe3\xcf\xd3\n", f);
 	object(p), object(p), object(p);   /* (1 the catalog, 2 the list of pages, 3 what they use) */
@@ -195,7 +200,7 @@ Paper *paper_screen(Surface *s, double x, double y, double scale)
 	Paper *p = calloc(1, sizeof *p);
 	if (!p)
 		abort();
-	p->s = s, p->ox = x, p->oy = y, p->k = scale;
+	p->s = s, p->ox = x, p->oy = y, p->k = scale, p->alpha = 1;
 	return p;
 }
 
@@ -229,7 +234,7 @@ void paper_page(Paper *p, double w, double h)
 		return;
 	page_end(p);
 	p->pw = w, p->ph = h, p->started = 1;
-	p->fillc = p->linec = (RGB){0, 0, 0}, p->width = 1, p->dash = LINE_SOLID;
+	p->fillc = p->linec = (RGB){0, 0, 0}, p->width = 1, p->dash = LINE_SOLID, p->alpha = 1, p->nspace = 0, p->mx = p->my = 0, p->mk = 1;
 	putf(&p->page, "1 J 1 j\n");
 }
 
@@ -247,6 +252,17 @@ void paper_free(Paper *p)
 static int px_(double v) { return (int)floor(v + 0.5); }
 static int sx(const Paper *p, double x) { return px_(p->ox + x * p->k); }
 static int sy(const Paper *p, double y) { return px_(p->oy + y * p->k); }
+
+static void block(Paper *p, int x, int y, int w, int h, RGB c)   /* (a rectangle on the screen) */
+{
+	if (!p->off && p->alpha >= 1) {
+		fill(p->s->pm, x, y, w, h, c);
+		return;
+	}
+	unsigned a = (unsigned)(p->alpha * 65535);   /* (a picture's own see-through part needs it said) */
+	XRenderColor k = {(unsigned short)(c.r * 257u * a / 65535), (unsigned short)(c.g * 257u * a / 65535), (unsigned short)(c.b * 257u * a / 65535), (unsigned short)a};
+	dfillrender(p->s->pic, PictOpOver, &k, x, y, w, h);
+}
 
 static void ink(Paper *p, RGB c, int line)
 {
@@ -282,7 +298,7 @@ void paper_fill(Paper *p, double x, double y, double w, double h, RGB c)
 {
 	if (p->s) {   /* (never so thin that it's gone) */
 		int x0 = sx(p, x), y0 = sy(p, y), x1 = sx(p, x + w), y1 = sy(p, y + h);
-		fill(p->s->pm, x0, y0, x1 > x0 ? x1 - x0 : 1, y1 > y0 ? y1 - y0 : 1, c);
+		block(p, x0, y0, x1 > x0 ? x1 - x0 : 1, y1 > y0 ? y1 - y0 : 1, c);
 		return;
 	}
 	ink(p, c, 0);
@@ -298,7 +314,15 @@ static void smooth(Paper *p, const double *xy, int n, RGB c)   /* (a shape on th
 		q[i].x = draw_ox + (p->ox + xy[2 * i] * p->k) * draw_pct / 100;
 		q[i].y = draw_oy + (p->oy + xy[2 * i + 1] * p->k) * draw_pct / 100;
 	}
-	XRenderCompositeDoublePoly(ui_display(), PictOpOver, solid_picture(c), p->s->pic, XRenderFindStandardFormat(ui_display(), PictStandardA8), 0, 0, 0, 0, q, n, WindingRule);
+	Picture ink = None;
+	if (p->alpha < 1) {
+		unsigned a = (unsigned)(p->alpha * 65535);
+		XRenderColor k = {(unsigned short)(c.r * 257u * a / 65535), (unsigned short)(c.g * 257u * a / 65535), (unsigned short)(c.b * 257u * a / 65535), (unsigned short)a};
+		ink = XRenderCreateSolidFill(ui_display(), &k);
+	}
+	XRenderCompositeDoublePoly(ui_display(), PictOpOver, ink ? ink : solid_picture(c), p->s->pic, XRenderFindStandardFormat(ui_display(), PictStandardA8), 0, 0, 0, 0, q, n, WindingRule);
+	if (ink)
+		XRenderFreePicture(ui_display(), ink);
 	if (q != small)
 		free(q);
 }
@@ -326,7 +350,7 @@ void paper_line(Paper *p, double x0, double y0, double x1, double y1, double wid
 			int at = (up ? px_(p->ox + x0 * p->k - t / 2.0) : px_(p->oy + y0 * p->k - t / 2.0)), on = kind == LINE_SOLID ? z - a : kind == LINE_DASHED ? 4 * t : t, off = kind == LINE_DASHED ? 2 * t : t;
 			for (int i = a; i < z; i += on + off) {
 				int l = i + on > z ? z - i : on;
-				up ? fill(p->s->pm, at, i, t, l, c) : fill(p->s->pm, i, at, l, t, c);
+				up ? block(p, at, i, t, l, c) : block(p, i, at, l, t, c);
 			}
 			return;
 		}
@@ -381,6 +405,18 @@ void paper_clip(Paper *p, double x, double y, double w, double h)
 	p->clipped = 1;
 }
 
+void paper_clip_poly(Paper *p, const double *xy, int n)
+{
+	if (p->s)
+		return;
+	paper_unclip(p);
+	putf(&p->page, "q ");
+	for (int i = 0; i < n; i++)
+		num(&p->page, xy[2 * i]), num(&p->page, p->ph - xy[2 * i + 1]), putf(&p->page, i ? "l " : "m ");
+	putf(&p->page, "h W n\n");
+	p->clipped = 1;
+}
+
 void paper_unclip(Paper *p)
 {
 	if (p->s) {
@@ -392,6 +428,101 @@ void paper_unclip(Paper *p)
 		p->fillc = p->linec = (RGB){1, 2, 3}, p->width = -1, p->dash = -1;
 	}
 	p->clipped = 0;
+}
+
+/* ---------- a space of its own ---------- */
+
+void paper_alpha(Paper *p, double a)
+{
+	a = a < 0 ? 0 : a > 1 ? 1 : a;
+	int v = (int)(a * 100 + 0.5), i = 0;
+	if (p->s || v == (int)(p->alpha * 100 + 0.5)) {
+		p->alpha = a;
+		return;
+	}
+	p->alpha = a;
+	while (i < p->nalpha && p->alphas[i] != v)
+		i++;
+	if (i == p->nalpha)
+		p->alphas[p->nalpha++] = v;
+	putf(&p->page, "/G%d gs\n", i + 1);
+}
+
+void paper_push(Paper *p, double x, double y, double k, double turn, double w, double h)
+{
+	if (p->nspace == 16)
+		abort();
+	struct Space *o = &p->space[p->nspace++];
+	*o = (struct Space){.ox = p->ox, .oy = p->oy, .k = p->k, .turn = turn, .w = w, .h = h, .mx = p->mx, .my = p->my, .mk = p->mk, .alpha = p->alpha, .s = p->s};
+	if (!p->s) {
+		double c = cos(turn * M_PI / 180), s = sin(turn * M_PI / 180), cx = w / 2, cy = h / 2;
+		char t[160];
+		paper_unclip(p);
+		/* (six places: a thousandth would be too rough for how it's turned) */
+		static const int six = 1000000;
+		double m[6] = {k * c, -k * s, k * s, k * c, x + k * (cx - c * cx - s * (p->ph - cy)), p->ph - y - k * (cy - s * cx + c * (p->ph - cy))};
+		int n = snprintf(t, sizeof t, "q ");
+		for (int i = 0; i < 6; i++) {
+			long long v = llround(m[i] * six);
+			n += snprintf(t + n, sizeof t - (size_t)n, "%s%lld.%06lld ", v < 0 ? "-" : "", llabs(v) / six, llabs(v) % six);
+		}
+		putf(&p->page, "%scm\n", t);
+		p->mx += x * p->mk, p->my += y * p->mk, p->mk *= k;
+		return;
+	}
+	p->ox += x * p->k, p->oy += y * p->k, p->k *= k;
+	if (fabs(turn) < 0.01 || p->off)
+		return;
+	/* (drawn in a picture of its own, with room round it for what goes past its edges, and that turned) */
+	double pad = (w > h ? w : h) * 0.2 + 12, big = (w > h ? w : h) + 2 * pad;
+	Display *d = ui_display();
+	o->pad = (int)(pad * p->k);
+	o->mx = p->ox, o->my = p->oy, o->mk = p->k;   /* (where it goes; how big it's drawn) */
+	o->W = (int)(w * p->k) + 2 * o->pad + 2, o->H = (int)(h * p->k) + 2 * o->pad + 2;
+	int W = o->W * draw_pct / 100 + 2, H = o->H * draw_pct / 100 + 2;
+	if (big * p->k * draw_pct / 100 > 8000)   /* (too big to: as it is) */
+		return;
+	Surface *t = calloc(1, sizeof *t);
+	if (!t)
+		abort();
+	t->w = W, t->h = H;
+	t->pm = XCreatePixmap(d, DefaultRootWindow(d), (unsigned)W, (unsigned)H, 32);
+	t->pic = XRenderCreatePicture(d, t->pm, XRenderFindStandardFormat(d, PictStandardARGB32), 0, NULL);
+	XRenderColor none = {0, 0, 0, 0};
+	XRenderFillRectangle(d, PictOpSrc, t->pic, &none, 0, 0, (unsigned)W, (unsigned)H);
+	draw_scratch_begin();
+	draw_at(0, 0, draw_pct);
+	p->s = t, p->off = p->nspace, p->ox = p->oy = o->pad;
+}
+
+void paper_pop(Paper *p)
+{
+	struct Space *o = &p->space[--p->nspace];
+	if (!p->s) {
+		paper_unclip(p);
+		putf(&p->page, "Q\n");   /* (what was set before it is again) */
+		p->fillc = p->linec = (RGB){1, 2, 3}, p->width = -1, p->dash = -1;
+	} else if (p->off == p->nspace + 1) {
+		Surface *t = p->s;
+		Display *d = ui_display();
+		p->off = 0;
+		draw_at_end();
+		draw_scratch_end();
+		double c = cos(o->turn * M_PI / 180), s = sin(o->turn * M_PI / 180), q = draw_pct / 100.0;
+		double hw = (o->w * o->mk / 2 + o->pad) * q, hh = (o->h * o->mk / 2 + o->pad) * q;   /* (its middle, in it) */
+		double mx = draw_ox + (o->mx + o->w * o->mk / 2) * q, my = draw_oy + (o->my + o->h * o->mk / 2) * q;   /* (and on the screen) */
+		double ex = fabs(c) * hw + fabs(s) * hh, ey = fabs(s) * hw + fabs(c) * hh;
+		int x0 = (int)floor(mx - ex) - 1, y0 = (int)floor(my - ey) - 1, W = (int)(2 * ex) + 3, H = (int)(2 * ey) + 3;
+		double tx = x0 - mx, ty = y0 - my;
+		XTransform m = {{{XDoubleToFixed(c), XDoubleToFixed(s), XDoubleToFixed(c * tx + s * ty + hw)}, {XDoubleToFixed(-s), XDoubleToFixed(c), XDoubleToFixed(-s * tx + c * ty + hh)}, {0, 0, XDoubleToFixed(1)}}};
+		XRenderSetPictureTransform(d, t->pic, &m);
+		XRenderSetPictureFilter(d, t->pic, FilterBilinear, NULL, 0);
+		XRenderComposite(d, PictOpOver, t->pic, None, o->s->pic, 0, 0, 0, 0, x0, y0, (unsigned)W, (unsigned)H);
+		XRenderFreePicture(d, t->pic), XFreePixmap(d, t->pm), free(t);
+	}
+	p->s = o->s, p->ox = o->ox, p->oy = o->oy, p->k = o->k, p->alpha = o->alpha;
+	if (!p->s)
+		p->mx = o->mx, p->my = o->my, p->mk = o->mk;
 }
 
 /* ---------- text ---------- */
@@ -614,6 +745,7 @@ void paper_link(Paper *p, double x, double y, double w, double h, const char *ad
 	if (p->s)
 		return;
 	Buf b = {0};
+	x = p->mx + x * p->mk, y = p->my + y * p->mk, w *= p->mk, h *= p->mk;
 	num(&b, x), num(&b, p->ph - y - h), num(&b, x + w), num(&b, p->ph - y);
 	int o = object(p);
 	begin(p, o);
@@ -751,6 +883,9 @@ int paper_done(Paper *p)
 	fputs(">>/XObject<<", p->out);
 	for (int i = 0; i < p->nimg; i++)
 		fprintf(p->out, "/I%d %d 0 R", i + 1, p->img[i].obj);
+	fputs(">>/ExtGState<<", p->out);
+	for (int i = 0; i < p->nalpha; i++)
+		fprintf(p->out, "/G%d<</ca %d.%02d/CA %d.%02d>>", i + 1, p->alphas[i] / 100, p->alphas[i] % 100, p->alphas[i] / 100, p->alphas[i] % 100);
 	fputs(">>>>\nendobj\n", p->out);
 	begin(p, 2);
 	fprintf(p->out, "<</Type/Pages/Count %d/Kids[", p->npage);

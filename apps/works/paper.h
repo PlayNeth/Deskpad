@@ -36,6 +36,12 @@ void paper_text(Paper *p, Face *f, double size, double x, double y, RGB c, const
 void paper_turned(Paper *p, Face *f, double size, double x, double y, RGB c, const char *s, int len); /* (read upwards) */
 void paper_image(Paper *p, double x, double y, double w, double h, const uint32_t *argb, int iw, int ih);   /* (straight alpha) */
 void paper_clip(Paper *p, double x, double y, double w, double h);   /* (one at a time) */
+void paper_clip_poly(Paper *p, const double *xy, int n);   /* (a PDF's; paper_unclip too) */
 void paper_unclip(Paper *p);
+/* a space of its own for what's drawn next, until paper_pop: its corner at x, y, each of its points k of those now, and
+ * turned so many degrees, clockwise, about the middle of w x h (its own points). One turned doesn't go in another that is */
+void paper_push(Paper *p, double x, double y, double k, double turn, double w, double h);
+void paper_pop(Paper *p);
+void paper_alpha(Paper *p, double a);   /* (what's filled and drawn from here: 1 solid, 0 not there. Text and pictures aren't) */
 void paper_link(Paper *p, double x, double y, double w, double h, const char *address);
 #endif
