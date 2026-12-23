@@ -124,7 +124,7 @@ make run
 ### Theme and languages
 
 - **Included themes:** `deskpad-gtk` (GTK 3 and GTK 4), the `deskpad` icon theme, pointer theme, wallpapers (Geometry is the default; Deskpad's own and the five landscapes come in 16:9 and 4:3 shapes), and event sound theme.
-- **Languages:** English, Brazilian and European Portuguese, Spanish, French, German, Italian, Polish, Russian, Japanese, Simplified Chinese and Arabic (with the desktop mirrored).
+- **Languages:** English, Brazilian and European Portuguese, Spanish, French, German, Italian, Polish, Russian, Japanese, Simplified and Traditional Chinese, and Arabic (with the desktop mirrored).
 
 ---
 
