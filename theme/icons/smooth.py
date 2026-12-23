@@ -2158,14 +2158,66 @@ def tool_gradient(p):
     p.box(5, 13, 54, 38, H("ffffff", "a8c8f8", "2f62c8", "0c1e50"), "14306a", 1.5, 2)
 
 
+def curve_part(a, b, c, d, t0, t1):
+    """the piece of a curve from t0 to t1: where it starts, and (x1, y1, x2, y2, x, y) to go on with"""
+    at = lambda u, v, t: (u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t)
+
+    def split(q, t):
+        ab, bc, cd = at(q[0], q[1], t), at(q[1], q[2], t), at(q[2], q[3], t)
+        abc, bcd = at(ab, bc, t), at(bc, cd, t)
+        return (q[0], ab, abc, at(abc, bcd, t)), (at(abc, bcd, t), bcd, cd, q[3])
+    q = split((a, b, c, d), t1)[0]
+    q = split(q, t0 / t1)[1] if t0 else q
+    return q[0], (*q[1], *q[2], *q[3])
+
+
+HAND_CREASES = {16: (6, 8), 20: (7, 10, 12), 22: (8, 11, 14), 24: (8, 11, 14)}   # (the columns between its fingers; at 16
+                                                                              # there's no room for the third: the step in
+                                                                              # its top is it)
+
+
 @pic("deskpad-tool-hand")
 def tool_hand(p):
     p.shadow(33, 61, 18, 3)
-    p.poly([(20, 60), (16, 50, 4, 42, 4, 35), (4, 29, 11, 29, 16, 37), (16, 12), (16, 6, 24, 6, 24, 12), (24, 7), (24, 1, 32, 1, 32, 7),
-            (32, 10), (32, 4, 40, 4, 40, 10), (40, 16), (40, 11, 48, 11, 48, 17), (48, 40), (48, 50, 45, 54, 44, 60)],
-           D("ffe9d0", "f6c89c", "cf9058"), "6e4522", 1.6)
-    for x in (24, 32, 40):   # (between its fingers, at every size: without them it's a mitten)
-        p.line([(x, 14), (x, 30)], "a86c3c", 1.2)
+    small = p.px < 28
+    fingers = [(16, 12), (16, 6, 24, 6, 24, 12), (24, 7), (24, 1, 32, 1, 32, 7), (32, 10), (32, 4, 40, 4, 40, 10), (40, 16),
+               (40, 11, 48, 11, 48, 17), (48, 40)]
+    if small:
+        shape = [(20, 60), (16, 50, 4, 42, 4, 35), (4, 29, 11, 29, 16, 37)] + fingers + [(48, 50, 45, 54, 44, 60)]
+    else:   # (the wrist's two corners a little round: the sides stop short of them, and a small curve goes round)
+        a, left = curve_part((20, 60), (16, 50), (4, 42), (4, 35), 0.07, 1)
+        _, right = curve_part((48, 40), (48, 50), (45, 54), (44, 60), 0, 0.94)
+        shape = [(21.6, 60), (20.5, 60, 20.2, 59.6, *a), left, (4, 29, 11, 29, 16, 37)] + fingers + \
+                [right, (43.8, 59.6, 43.5, 60, 42.4, 60)]
+    p.poly(shape, D("ffe9d0", "f6c89c", "cf9058"), "6e4522", 1.6)
+    if not small:
+        for x in (24, 32, 40):   # (between its fingers: without them it's a mitten)
+            p.line([(x, 14), (x, 30)], "a86c3c", 1.2)
+        return
+    # small: the same shape and edge; inside the edge a clean column up each finger and a short tan crease between them,
+    # on whole pixels (three lines as dark as the edge, and tips that ran into one another, were all there was to see)
+    n, k = round(p.px), p.k
+    crease = HAND_CREASES.get(n) or tuple(math.floor(x * k) for x in (24, 32, 40))
+    solid = p.image().convert("RGBA").getchannel("A").point(lambda v: 255 * (v >= 128)).load()
+    inside = lambda x, y: all(0 <= x + i < n and 0 <= y + j < n and solid[x + i, y + j] for i in (-1, 0, 1) for j in (-1, 0, 1))
+    across = [x for x in range(n) if inside(x, math.floor(22 * k))]
+    marks = (across[0] - 1, *crease, across[-1] + 1)
+    cols = [range(marks[i] + 1, marks[i + 1]) for i in range(len(marks) - 1)]
+    top = [min([y for x in c for y in range(n) if inside(x, y)], default=n) for c in cols]
+    end = math.floor(28 * k) - 1
+
+    def dot(x, y, colour):
+        p.ink(colour)
+        p.c.rectangle(p.ox + x, p.oy + y, 1, 1)
+        p.c.fill()
+    for i, c in enumerate(cols):
+        for x in c:
+            for y in range(top[i], end + 1):
+                if inside(x, y):   # (the hand's own gradient, as it'd be here)
+                    dot(x, y, mix("ffe9d0", "f6c89c", min(1, (x - 4 * k) / (44 * k) + y / p.px)))
+    for i, x in enumerate(crease):
+        for y in range(max(top[i], top[i + 1]) + 1, end + 1):
+            dot(x, y, mix("f6c89c", "b98250", 0.75 if y < end else 0.4))
 
 
 @pic("deskpad-tool-marker")
