@@ -13,7 +13,7 @@
 #define DRAG_LABEL_W 76
 
 static struct {
-	int on, in, ok, count, kind;
+	int on, in, ok, count;
 	int x, y;          /* pointer position in win */
 	int rx, ry, rw, rh;/* last painted bounding box (for clean damage erasure) */
 	char icon[512];
@@ -57,19 +57,12 @@ void draw_drag_overlay(UiWindow *uw, Surface *s)
 	drag_ghost_rect(dghost.x, dghost.y, &ox, &oy, &ow, &oh);
 	int ix = ox + (DRAG_CELL_W - DRAG_ICON) / 2, iy = oy + 2;
 	Picture p = icons_lookup(dghost.icon, DRAG_ICON);
+	if (!p)
+		p = icons_lookup("application-octet-stream", DRAG_ICON);
 	if (p && dghost.alpha_pic) {
 		draw_composite_upright(s, p, dghost.alpha_pic, ix, iy, DRAG_ICON, DRAG_ICON);
-	} else {
-		Surface tmp = {0};
-		surface_ensure(&tmp, DRAG_ICON, DRAG_ICON);
-		fill(tmp.pm, 0, 0, DRAG_ICON, DRAG_ICON, C_WINDOW);
-		file_glyph(dghost.kind, tmp.pm, 0, 0, DRAG_ICON);
-		if (dghost.alpha_pic)
-			dcomposite(PictOpOver, tmp.pic, dghost.alpha_pic, s->pic, 0, 0, 0, 0, ix, iy, DRAG_ICON, DRAG_ICON);
-		else
-			dcopy(tmp.pm, s->pm, draw_gc(), 0, 0, DRAG_ICON, DRAG_ICON, ix, iy);
-		surface_free(&tmp);
-	}
+	} else if (p)
+		icons_draw(s, p, ix, iy, DRAG_ICON);
 	/* action badge at bottom-right of icon when copying or invalid target */
 	int badge = !dghost.ok ? 2 : xsel_drag_is_copy() ? 1 : 0;
 	if (badge) {
@@ -171,7 +164,6 @@ void start_drag(Widget *wd, int x_root, int y_root)
 			snprintf(dghost.icon, sizeof dghost.icon, "%s", ic ? ic : "");
 			dghost.nlines = xsel_wrap_label(ui_font(0), ents[primary].name, DRAG_LABEL_W, dghost.lines, 2);
 			dghost.count = n;
-			dghost.kind = ents[primary].kind;
 			dghost.on = 1;
 			xsel_drag_preview(ic, ents[primary].name, n);
 		}

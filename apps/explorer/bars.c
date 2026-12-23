@@ -197,13 +197,8 @@ void draw_pane(Widget *wd, Surface *s)
 		}
 	}
 	int big = wd->h >= 52 ? 32 : 16;
-	Picture ip = icons_lookup(icon, big);
-	if (!ip)
-		ip = icons_lookup("text-x-generic", big);
-	if (ip)
-		icons_draw(s, ip, x, wd->y + (wd->h - big) / 2, big);
-	else
-		file_glyph(K_FILE, s->pm, x, wd->y + (wd->h - big) / 2, big);
+	if (!icons_show(s, icon, x, wd->y + (wd->h - big) / 2, big))
+		icons_show(s, "text-x-generic", x, wd->y + (wd->h - big) / 2, big);
 	x += big + 12;
 	int ty = wd->y + (wd->h - 2 * lh) / 2, tw = font_width(b, title, -1), sw = font_width(f, sub, -1);
 	int col = (tw > sw ? tw : sw) + 4, maxc = (right - x) / 2 > 150 ? (right - x) / 2 : right - x;

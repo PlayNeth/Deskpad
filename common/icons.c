@@ -399,18 +399,14 @@ static int size_rank(int have, int want)
 	return 4000 + (want - have);
 }
 
-/* an icon name to a PNG file: the user's theme before what it inherits, the best size within it */
-static int resolve(const char *name, int size, char *out, size_t n)
+/* the best size of an icon, in the user's theme before what it inherits; NULL: no theme has it */
+static const Entry *indexed_icon(const char *name, int size)
 {
-	if (name[0] == '/') {
-		snprintf(out, n, "%s", name);
-		return has(out);
-	}
 	if (!indexed)
 		build_index();
-	Entry *best = NULL;
+	const Entry *best = NULL;
 	int best_score = 0;
-	for (Entry *e = table[hash(name)]; e; e = e->next) {
+	for (const Entry *e = table[hash(name)]; e; e = e->next) {
 		if (strcmp(e->name, name))
 			continue;
 		int score = dirs[e->dir].theme * 100000 + size_rank(dirs[e->dir].size, size);
@@ -419,6 +415,79 @@ static int resolve(const char *name, int size, char *out, size_t n)
 			best_score = score;
 		}
 	}
+	return best;
+}
+
+/* in place of what no theme has a picture for: a kind of file ("application-vnd.rar"): the general one the system lists it under
+   (/usr/share/mime/generic-icons: "application/vnd.rar:package-x-generic"), else its family's; NULL: neither a kind of
+   file nor a program known here */
+static const char *general_icon(const char *name, char *line, size_t n)
+{
+	static const char *const families[] = {"image", "audio", "video", "text", "font", "application"};
+	/* programs that may come without a PNG of their own (an SVG only): ours for what they do */
+	static const struct { const char *icon, *programs; } stand_ins[] = {
+	    {"applications-games", " steam "},
+	    {"accessories-archiver", " file-roller org.gnome.FileRoller xarchiver ark "},
+	    {"utilities-terminal", " org.gnome.Terminal xterm Alacritty kitty konsole "},
+	    {"system-file-manager", " org.gnome.Nautilus thunar pcmanfm nemo "},
+	    {"preferences-system", " systemsettings gnome-control-center xcontrol "},
+	    {"image-viewer", " eog gpicview org.gnome.eog ristretto "},
+	    {"accessories-text-editor", " gedit org.gnome.TextEditor mousepad leafpad "},
+	    {"accessories-calculator", " galculator org.gnome.Calculator "},
+	    {"multimedia-video-player", " vlc mpv totem celluloid "},
+	    {"multimedia-audio-player", " rhythmbox audacious deadbeef "},
+	    {"utilities-system-monitor", " gnome-system-monitor htop "},
+	    {"preferences-system-power", " gnome-power-manager "},
+	    {"deskpad-events", " logviewer org.gnome.Logs "},
+	    {"deskpad-sysinfo", " hwinfo hardinfo "},
+	    {"deskpad-charmap", " gucharmap org.gnome.Characters "},
+	    {"deskpad-notes", " xpad knotes "},
+	    {"deskpad-recorder", " gnome-sound-recorder "},
+	    {"deskpad-camera", " cheese "},
+	    {"deskpad-screenrec", " simplescreenrecorder "},
+	    {"deskpad-clock", " org.gnome.clocks "},
+	    {"deskpad-osk", " onboard "},
+	    {"deskpad-firewall", " firewall-config "},
+	    {"web-browser", " firefox org.mozilla.firefox chromium google-chrome "},
+	};
+	snprintf(line, n, " %s ", name);
+	for (size_t i = 0; i < sizeof stand_ins / sizeof *stand_ins; i++)
+		if (strstr(stand_ins[i].programs, line))
+			return stand_ins[i].icon;
+	const char *dash = strchr(name, '-');
+	int family = -1;
+	for (int i = 0; dash && i < 6; i++)
+		if (strlen(families[i]) == (size_t)(dash - name) && !strncmp(name, families[i], (size_t)(dash - name)))
+			family = i;
+	if (family < 0)
+		return NULL;
+	const char *found = NULL;
+	size_t len = strlen(name);
+	FILE *f = fopen("/usr/share/mime/generic-icons", "r");
+	while (f && !found && fgets(line, (int)n, f))
+		if (!strncmp(line, name, (size_t)(dash - name)) && line[dash - name] == '/' && !strncmp(line + (dash - name) + 1, dash + 1, len - (size_t)(dash - name) - 1) &&
+		    line[len] == ':') {
+			line[strcspn(line, "\n")] = 0;
+			found = line + len + 1;
+		}
+	if (f)
+		fclose(f);
+	if (found && indexed_icon(found, 16))
+		return found;
+	if (family == 5)
+		return "application-octet-stream";
+	snprintf(line, n, "%s-x-generic", families[family]);
+	return line;
+}
+
+/* an icon name to a PNG file */
+static int resolve(const char *name, int size, char *out, size_t n)
+{
+	if (name[0] == '/') {
+		snprintf(out, n, "%s", name);
+		return has(out);
+	}
+	const Entry *best = indexed_icon(name, size);
 	if (best) {
 		snprintf(out, n, "%.600s/%.255s.png", dirs[best->dir].path, name);
 		return 1;
@@ -429,7 +498,14 @@ static int resolve(const char *name, int size, char *out, size_t n)
 	size_t len = strlen(name);   /* "foo.png" given as a name */
 	if (len > 4 && !strcasecmp(name + len - 4, ".png")) {
 		snprintf(out, n, "/usr/share/pixmaps/%.255s", name);
-		return has(out);
+		if (has(out))
+			return 1;
+	}
+	char line[256];
+	const char *general = general_icon(name, line, sizeof line);
+	if (general && (best = indexed_icon(general, size))) {
+		snprintf(out, n, "%.600s/%.255s.png", dirs[best->dir].path, best->name);
+		return 1;
 	}
 	return 0;
 }

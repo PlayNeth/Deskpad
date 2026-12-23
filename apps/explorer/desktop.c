@@ -247,7 +247,6 @@ static void add_special(int kind, const char *key, const char *label, const char
 	snprintf(it->name, sizeof it->name, "%s", key);
 	snprintf(it->label, sizeof it->label, "%s", label);
 	snprintf(it->icon, sizeof it->icon, "%s", icon);
-	it->glyph = kind == D_COMPUTER ? K_EXEC : K_FOLDER;
 	it->dir = kind != D_COMPUTER;
 	snprintf(it->type, sizeof it->type, "%s", "inode/directory");
 }
@@ -314,7 +313,6 @@ void desk_reload(void)
 		snprintf(it->icon, sizeof it->icon, "%s", ents[i].icon ? ents[i].icon : "");
 		it->exe = windows_kind(ents[i].type, ents[i].name) == WIN_EXE;
 		snprintf(it->type, sizeof it->type, "%s", ents[i].type ? ents[i].type : "");
-		it->glyph = ents[i].kind;
 		it->dir = ents[i].dir;
 		it->size = ents[i].size;
 		it->mtime = ents[i].mtime;

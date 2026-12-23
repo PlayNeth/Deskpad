@@ -18,7 +18,7 @@ typedef struct {
 	const char *type;      /* mime type ("inode/directory" for folders) */
 	const char *desc;      /* what it is, in words ("Text Document", "File Folder") */
 	const char *icon;      /* the icon theme's name for it */
-	int kind;              /* a K_* for the drawn stand-in icon */
+	int kind;              /* a K_*: what sort of file */
 	char *path;            /* (a search's result: where it is; NULL for a folder's own) */
 } Entry;
 
@@ -201,8 +201,6 @@ int search_running(void);
 /* fm1.c: org.freedesktop.FileManager1 ("Show in Folder": a folder with the file selected), answered by the desktop's */
 void fm1_start(void);
 
-/* icons.c (the explorer's drawn stand-ins) */
-void file_glyph(int kind, Drawable d, int x, int y, int size);
 
 /* network.c: SMB / SFTP network shares (gio mount + sshfs fallback) */
 int network_mount_uri(const char *uri, char *mount_out, size_t mount_n, char *err, size_t errn);

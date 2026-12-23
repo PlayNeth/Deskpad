@@ -236,12 +236,8 @@ void draw_tabbar(Widget *wd, Surface *s)
 		const Volume *tv = !comp ? disks_for_path(tp) : NULL;
 		const char *tic = k == cur && in_trash ? "user-trash" : comp ? "computer"
 		                : (tv && tv->mtp && !strcmp(tv->mount, tp)) ? "phone" : "folder";
-		Picture p = icons_lookup(tic, 16);
 		int ix = tx + 6, cy = ty + (base - ty) / 2;
-		if (p)
-			icons_draw(s, p, ix, cy - 8, 16);
-		else
-			file_glyph(K_FOLDER, pm, ix, cy - 8, 16);
+		icons_show(s, tic, ix, cy - 8, 16);
 		font_draw_fit(f, s, ix + 20, cy - font_height(f) / 2 + font_ascent(f), w - 32 - TABX_W - 4,
 		              k == tab_lit ? C_SELTEXT : C_TEXT, tab_name(k));
 		int bx, by, down = k == tabx_down && tabx_in;

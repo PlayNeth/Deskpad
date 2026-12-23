@@ -26,20 +26,13 @@ static void draw_item(Surface *s, const Item *it, int dx, int dy, int ghost)
 	BFont *f = ui_icon_font();   /* (Appearance > Advanced's Icon) */
 	int x = it->x + dx, y = it->y + dy, ix = x + (CELL_W - ICON) / 2, iy = y + 2;
 	Picture p = icons_lookup(it->icon, ICON);
+	if (!p)
+		p = icons_lookup(it->dir ? "folder" : "application-octet-stream", ICON);
 	if (ghost) {   /* (being dragged: translucent icon + label where it would go) */
 		if (p && desk_ghost_alpha)
 			draw_composite_upright(s, p, desk_ghost_alpha, ix, iy, ICON, ICON);
-		else {
-			Surface tmp = {0};
-			surface_ensure(&tmp, ICON, ICON);
-			fill(tmp.pm, 0, 0, ICON, ICON, C_DESKTOP);
-			file_glyph(it->glyph, tmp.pm, 0, 0, ICON);
-			if (desk_ghost_alpha)
-				dcomposite(PictOpOver, tmp.pic, desk_ghost_alpha, s->pic, 0, 0, 0, 0, ix, iy, ICON, ICON);
-			else
-				dcopy(tmp.pm, s->pm, draw_gc(), 0, 0, ICON, ICON, ix, iy);
-			surface_free(&tmp);
-		}
+		else if (p)
+			icons_draw(s, p, ix, iy, ICON);
 		char lines[2][256];
 		int nl = xsel_wrap_label(f, it->label, LABEL_W, lines, 2);
 		int lh = font_height(f), ty = iy + ICON + 3, tw = 0;
@@ -64,8 +57,7 @@ static void draw_item(Surface *s, const Item *it, int dx, int dy, int ghost)
 		icons_draw(s, p, ix, iy, ICON);
 		if (lit)   /* (selected or drop target: tinted with the selection's blue, as Windows did) */
 			draw_composite_upright(s, desk_tint, p, ix, iy, ICON, ICON);
-	} else
-		file_glyph(it->glyph, s->pm, ix, iy, ICON);
+	}
 	if (it->shortcut)
 		draw_arrow(s->pm, ix, iy + ICON - 11);
 	if (desk_renaming >= 0 && it == &desk_items[desk_renaming])   /* (its name is in the box over it: only the icon) */

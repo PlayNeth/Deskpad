@@ -17,7 +17,7 @@ typedef struct {
 	int kind;
 	char name[NAME_MAX + 1];   /* (a file's name; the special ones: "::documents" and the like) */
 	char label[512], icon[512], type[128];
-	int glyph, dir, shortcut, launcher, app;   /* (app: a launcher that starts a program: files can be dropped on it) */
+	int dir, shortcut, launcher, app;   /* (app: a launcher that starts a program: files can be dropped on it) */
 	int exe;                   /* (a Windows program: its own icon, read in the background) */
 	off_t size;
 	time_t mtime;

@@ -886,11 +886,12 @@ static int draw_cell(Widget *wd, Surface *s, int i, int col, int x, int y, int w
 	return 1;
 }
 
-/* the list's stand-in icons (when the theme has none): drawn for the item's kind */
+/* the list's stand-in icons (when there's none by an item's name) */
 static void draw_list_icon(Widget *wd, Surface *s)
 {
 	if (wd->value >= 0 && wd->value < nents)
-		file_glyph(ents[wd->value].kind, s->pm, wd->x, wd->y, wd->icon_size);
+		icons_show(s, ents[wd->value].kind == K_EXEC ? "application-x-executable" : "application-octet-stream", wd->x, wd->y,
+		           wd->icon_size);
 }
 
 static int pick_result;

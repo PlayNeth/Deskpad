@@ -371,16 +371,12 @@ static void draw_etched(Widget *wd, Surface *s)
 	line(s->pm, wd->x, wd->y + 1, wd->x + wd->w - 1, wd->y + 1, C_HILIGHT);
 }
 
-static int props_kind;
 static char props_icon[128];
 
 static void draw_props_icon(Widget *wd, Surface *s)
 {
-	Picture p = icons_lookup(props_icon, 32);
-	if (p)
-		icons_draw(s, p, wd->x, wd->y, 32);
-	else
-		file_glyph(props_kind, s->pm, wd->x, wd->y, 32);
+	if (!icons_show(s, props_icon, wd->x, wd->y, 32))
+		icons_show(s, "application-octet-stream", wd->x, wd->y, 32);
 }
 
 /* what the window is about (several things: nothing's filled in), and its path into props_path */
@@ -561,7 +557,6 @@ static void add_general_page(UiWindow *uw, int px, int py, int pw, const int *se
 	char t[PATH_MAX + 64];
 	Widget *ic = ui_add(uw, UI_CUSTOM, px, py, 32, 32, "");
 	ic->draw = draw_props_icon;
-	props_kind = n > 1 ? K_FILE : e->kind;
 	snprintf(props_icon, sizeof props_icon, "%s", n > 1 ? "" : (e->icon ? e->icon : ""));
 	if (n > 1)
 		snprintf(t, sizeof t, P_("%d item", "%d items", n), n);

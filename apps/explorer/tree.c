@@ -306,13 +306,8 @@ static void draw_tree(Widget *wd, Surface *s)
 		if ((n->kids_unknown || n->nkids) && n != &roots[R_TRASH] && !n->pin)
 			nav_arrow(pm, ax, cy, n->open, sel ? C_SELTEXT : arrow_c);
 		const char *iname = n->icon ? n->icon : n == chosen ? "folder-open" : "folder";
-		Picture p = icons_lookup(iname, 16);
-		if (!p && n->icon)
-			p = icons_lookup("folder", 16);
-		if (p)
-			icons_draw(s, p, ix, cy - 8, 16);
-		else
-			file_glyph(K_FOLDER, pm, ix, cy - 8, 16);
+		if (!icons_show(s, iname, ix, cy - 8, 16))
+			icons_show(s, "folder", ix, cy - 8, 16);
 		int right = row_right;
 		if (n->pin && right - 12 > ix + 40) {   /* (a pin, as Windows 10 marks them: faint until it's chosen) */
 			nav_pin(pm, right - 12, cy - 6, sel, sel ? C_SELTEXT : C_TEXT);
