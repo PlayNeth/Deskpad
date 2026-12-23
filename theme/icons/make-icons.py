@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The Deskpad icon theme: Deskpad's own pictures, in the manner of Windows 2000's (flat colors, a
-dark outline, a light from the top left), drawn pixel-exact at 16, 22, 24, 32 and 48 pixels. Each icon is
-designed on a 32x32 grid and drawn at every size by scaling the grid and rounding to whole pixels (no
-blurring), with 1-pixel outlines at every size. What isn't here comes from Adwaita (Inherits).
+"""The Deskpad icon theme: Deskpad's own pictures, in the manner of Windows 2000's (a dark outline, a light from the
+top left). From 22 pixels to 128 they're smooth.py's. At 16, too few pixels for shading, they're the ones
+here, drawn pixel-exact in flat colors: each is designed on a 32x32 grid and rounded to whole pixels (no blurring),
+with 1-pixel outlines. What isn't here comes from Adwaita (Inherits).
 
-    python3 make-icons.py        (writes deskpad/ next to itself; needs Pillow)
+    python3 make-icons.py        (writes deskpad/ next to itself; needs Pillow and cairocffi)
 """
 import contextlib
 import math
@@ -12,9 +12,12 @@ import os
 import shutil
 from PIL import Image, ImageDraw, ImageOps
 
+import smooth
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "deskpad")
-SIZES = (16, 22, 24, 32, 48)
+SIZES = (16, 22, 24, 32, 48, 64, 96, 128)
+SMOOTH = 22   # (from this size up)
 
 # ---- colors ----
 INK = (0, 0, 0, 255)
@@ -954,6 +957,28 @@ def _clock(pen):
     hands(pen, 16, 7, 6, 3)
 
 
+@icon("apps", "appointment-soon", "appointment-new")
+def _tasks(pen):
+    window_shape(pen, 1, 3, 26, 22)
+    pen.ellipse(13, 13, 18, 18, WHITE, OUTLINE)
+    w = 1 if pen.n < 32 else 2
+    pen.line([(22, 17), (22, 22), (26, 22)], OUTLINE, width=w)
+
+
+@icon("apps", "preferences-desktop-locale", "preferences-desktop-language")
+def _locale(pen):
+    globe(pen, 1, 1, 24)
+    page(pen, 15, 11, 15, 20)
+    pen.rect(16, 16, 13, 4, RED)
+
+
+@icon("apps", "deskpad-taskbar")
+def _taskbar(pen):
+    monitor(pen, screen=(58, 110, 165, 255))
+    pen.rect(7, 16, 18, 4, FACE)
+    pen.rect(7, 16, 6, 4, GREEN)
+
+
 @icon("apps", "system-users", "preferences-desktop-user", "user-info", "avatar-default", "system-users-symbolic")
 def _users(pen):
     with pen.mirror(4, 24):
@@ -1399,9 +1424,16 @@ def _save(pen):
     pen.rect(19, 5, 3, 6, NAVY)
 
 
-@icon("actions", "document-print", "document-print-preview")
+@icon("actions", "document-print")
 def _print(pen):
     _printer(pen)
+
+
+@icon("actions", "document-print-preview")
+def _preview(pen):
+    page(pen, 3, 2, 20, 27)
+    text_lines(pen, 6, 10, 13, 3, 3)
+    magnifier(pen, 13, 13, 18)
 
 
 @icon("actions", "edit-cut")
@@ -1667,6 +1699,10 @@ def main():
         d = os.path.join(OUT, f"{size}x{size}")
         if os.path.isdir(d):
             shutil.rmtree(d)
+    big = {ICONS[name]: fn for name, fn in smooth.PICTURES.items()}
+    lost = sorted(name for name, pic in ICONS.items() if pic not in big)
+    if lost:
+        raise SystemExit("no smooth picture: " + ", ".join(lost))
     drawn = {}   # (context, function) -> the first name drawn with it (the others are links to it)
     dirs = []
     for size in SIZES:
@@ -1680,9 +1716,14 @@ def main():
             if key in drawn:
                 os.symlink(drawn[key] + ".png", path)
                 continue
-            pen = Pen(size)
-            fn(pen)
-            pen.img.save(path)
+            if size >= SMOOTH:
+                pen = smooth.Pen(size)
+                big[key](pen)
+                pen.image().save(path, optimize=True)
+            else:
+                pen = Pen(size)
+                fn(pen)
+                pen.img.save(path)
         drawn.setdefault(key, name)
     with open(os.path.join(OUT, "index.theme"), "w") as f:
         f.write("[Icon Theme]\nName=Deskpad\nComment=Deskpad's icons, in the manner of Windows 2000\n"
@@ -1691,7 +1732,8 @@ def main():
         for d in dirs:
             size = int(d.split("x")[0])
             ctx = d.split("/")[1]
-            f.write(f"[{d}]\nSize={size}\nContext={CONTEXTS[ctx]}\nType=Fixed\n\n")
+            f.write(f"[{d}]\nSize={size}\nContext={CONTEXTS[ctx]}\n"
+                    + (f"Type=Scalable\nMinSize={size - 31}\nMaxSize=512\n\n" if size == SIZES[-1] else "Type=Fixed\n\n"))   # (bigger: that one, grown)
     print(f"{len(ICONS)} names, {len(set(drawn.values()))} pictures, {len(SIZES)} sizes")
 
 
