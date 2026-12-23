@@ -555,7 +555,7 @@ static const char *link_among(const Shape *s, int n, int page, double x, double 
 		const char *to = link_at(&s[i], page, x, y);
 		if (*to)
 			return to;
-		*over = (s[i].kind == SH_PIC || (s[i].fill.kind != PAINT_NONE && !geom_open(s[i].geom))) && on_shape(&s[i], x, y) != ON_NONE;
+		*over = (s[i].kind == SH_PIC || s[i].kind == SH_CHART || (s[i].fill.kind != PAINT_NONE && !geom_open(s[i].geom))) && on_shape(&s[i], x, y) != ON_NONE;
 	}
 	return "";
 }
