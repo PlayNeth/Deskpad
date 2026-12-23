@@ -157,6 +157,8 @@ All shortcuts can be changed or disabled in **Control Panel > Keyboard > Hot Key
 
 ## Testing
 
+`make check` runs the test suite (`tests/run.sh`): Deskpad built with each compiler and with the sanitizers, every program opened at two text sizes, and the tests of its file formats, effects, icons, translations and installing. It works in a folder of its own, takes about half an hour on two cores, and prints one line a step; `make check CHECK="sweep100 mmtest"` runs only those. What it checks and what it needs are in [`tests/README.md`](tests/README.md).
+
 `make SANITIZE=1` builds every program with AddressSanitizer and UBSan (`SANITIZE=address` or `SANITIZE=undefined` for one of them). Switching between a sanitized and a normal build rebuilds everything, and `make install` refuses a sanitized build.
 
 `make stress` builds that, then runs the stress test (`tools/stress.sh`):
@@ -200,6 +202,7 @@ The stress run is shut in, so random clicks can't reach your computer. It runs i
 - `data/`: X session file, helper scripts, polkit actions, PAM and udev rules
 - `po/`: translations (`deskpad.pot`, `pt_BR.po`)
 - `arch/`: Arch Linux `PKGBUILD`
+- `tests/`: the test suite (`run.sh`) and what it runs with
 - `tools/`: `deskpadctl`, `mediakey`, `testwin`, the stress test (`stress.sh`, `xstress`) and Python build helpers
 - `docs/`: screenshots and documentation
 

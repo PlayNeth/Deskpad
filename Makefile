@@ -366,6 +366,10 @@ translations: $(MO)
 po/%.mo: po/%.po tools/msgfmt.py
 	python3 tools/msgfmt.py $< $@
 
+# the tests (tests/README.md): built several ways and checked, in a work folder of their own; CHECK="step..." for some
+check:
+	tests/run.sh $(CHECK)
+
 # the message template, pulled out of the sources again (then merge it into each po/<language>.po)
 pot:
 	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/moviemaker/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c daemons/greeter/*.c $(SMALL:%=apps/%/*.c) apps/works/*.c common/*.c common/applets.h data/org.deskpad.policy.in
@@ -493,4 +497,4 @@ clean:
 	      $(DISKS_OBJ) $(SECURITY_OBJ) $(DEFRAG_OBJ) $(FIREWALL_OBJ) $(CLIPBOARD_OBJ) $(SHOT_OBJ) $(NOTEPAD_OBJ) $(PAINT_OBJ) \
 	      $(PICS_OBJ) daemons/portal/main.o common/bus.o common/thumbs.o common/job.o common/hwinfo.o common/padcfg.o common/sound.o common/games.o daemons/games/run.o
 
-.PHONY: all run install uninstall clean theme pot translations games-libs stress glitch
+.PHONY: all run install uninstall clean theme pot translations games-libs stress glitch check
