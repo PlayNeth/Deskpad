@@ -48,12 +48,14 @@ static int slide_y(void)
 static int X(double x) { return slide_x() + (int)floor(x * stage_scale() + 0.5); }
 static int Y(double y) { return slide_y() + (int)floor(y * stage_scale() + 0.5); }
 
+static void down(void) { sy = vbar.first; }
+static void across(void) { sx = hbar.first; }
 static void bars(void)
 {
 	double k = stage_scale();
 	int tw = (int)(deck->w * k) + 2 * EDGE, th = (int)(deck->h * k) + 2 * EDGE;
-	hbar.first = sx, hbar.vis = wide(), hbar.total = tw > wide() ? tw : wide(), hbar.line = 40, hbar.owner = view;
-	vbar.first = sy, vbar.vis = tall(), vbar.total = th > tall() ? th : tall(), vbar.line = 40, vbar.owner = view;
+	hbar.first = sx, hbar.vis = wide(), hbar.total = tw > wide() ? tw : wide(), hbar.line = 40, hbar.owner = view, hbar.moved = across;
+	vbar.first = sy, vbar.vis = tall(), vbar.total = th > tall() ? th : tall(), vbar.line = 40, vbar.owner = view, vbar.moved = down;
 	ui_bar_clamp(&vbar), ui_bar_clamp(&hbar);
 	sx = hbar.first, sy = vbar.first;
 }
@@ -542,6 +544,7 @@ static void drag_end(void)
 	for (int i = 0; i < drag.nwas; i++)
 		shape_free(&drag.was[i]);
 	free(drag.was);
+	ui_bar_release(&vbar), ui_bar_release(&hbar);
 	drag.was = NULL, drag.nwas = 0, drag.what = D_NONE, drag.ng = drag.nh = 0, drag.moved = 0;
 }
 
@@ -877,20 +880,18 @@ int stage_event(Widget *w, XEvent *e)
 		if (e->type == ButtonPress && e->xbutton.button == Button1 && (in_v || in_h)) {
 			drag.what = in_v ? D_VBAR : D_HBAR;
 			if (in_v)
-				ui_bar_press(&vbar, e->xbutton.y - w->y, tall()), sy = vbar.first;
+				ui_bar_press(&vbar, e->xbutton.y - w->y, tall());
 			else
-				ui_bar_press(&hbar, e->xbutton.x - w->x, wide()), sx = hbar.first;
-			ui_damage(view);
+				ui_bar_press(&hbar, e->xbutton.x - w->x, wide());
 			return 1;
 		}
 		if ((drag.what == D_VBAR || drag.what == D_HBAR) && (e->type == MotionNotify || e->type == ButtonRelease)) {
 			if (drag.what == D_VBAR)
-				e->type == MotionNotify ? ui_bar_motion(&vbar, e->xmotion.y - w->y) : ui_bar_release(&vbar), sy = vbar.first;
+				e->type == MotionNotify ? ui_bar_motion(&vbar, e->xmotion.y - w->y) : ui_bar_release(&vbar);
 			else
-				e->type == MotionNotify ? ui_bar_motion(&hbar, e->xmotion.x - w->x) : ui_bar_release(&hbar), sx = hbar.first;
+				e->type == MotionNotify ? ui_bar_motion(&hbar, e->xmotion.x - w->x) : ui_bar_release(&hbar);
 			if (e->type == ButtonRelease)
 				drag.what = D_NONE;
-			ui_damage(view);
 			return 1;
 		}
 	}

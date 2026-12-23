@@ -67,7 +67,7 @@ static void counted(void)
 
 void side_opened(void)
 {
-	memset(py, 0, sizeof py), memset(&drag, 0, sizeof drag);
+	memset(py, 0, sizeof py), ui_bar_release(&bar), memset(&drag, 0, sizeof drag);
 	free(shut_), shut_ = NULL;
 	notes_gone(), counted(), contents_got();
 	if (side_shows == SIDE_FOUND || (side_shows == SIDE_CONTENTS && !ntoc) || (side_shows == SIDE_NOTES && !pdf))
@@ -80,7 +80,7 @@ void side_changed(int pages)
 {
 	notes_gone();
 	if (npicked != (src ? src->pages() : 0))
-		counted(), memset(&drag, 0, sizeof drag);
+		counted(), ui_bar_release(&bar), memset(&drag, 0, sizeof drag);
 	if (pages)
 		contents_got();
 	side_follow();
@@ -136,10 +136,11 @@ static int total(void)
 	}
 }
 
+static void scrolled(void) { py[side_shows] = bar.first; }
 static void clamp(void)
 {
 	int all_ = total(), room = panel->h - HEAD - 2;
-	bar.first = py[side_shows], bar.vis = room, bar.total = all_ > room ? all_ : room, bar.line = ROW * 2, bar.owner = panel;
+	bar.first = py[side_shows], bar.vis = room, bar.total = all_ > room ? all_ : room, bar.line = ROW * 2, bar.owner = panel, bar.moved = scrolled;
 	ui_bar_clamp(&bar);
 	py[side_shows] = bar.first;
 }
@@ -410,7 +411,7 @@ int side_event(Widget *w, XEvent *e)
 	if (e->type == MotionNotify) {
 		int y = e->xmotion.y;
 		if (drag.held)
-			ui_bar_motion(&bar, y - top), py[side_shows] = bar.first, ui_damage(w);
+			ui_bar_motion(&bar, y - top);
 		else if (drag.on) {
 			if (abs(y - drag.y) > 5 && may_change())
 				drag.moved = 1;
@@ -457,7 +458,7 @@ int side_event(Widget *w, XEvent *e)
 	clamp();
 	if (x >= w->x + w->w - UI_SCROLL_W - 1) {
 		if (b == Button1)
-			ui_bar_press(&bar, y - top, w->h - HEAD - 2), py[side_shows] = bar.first, drag.held = 1, ui_damage(w);
+			drag.held = 1, ui_bar_press(&bar, y - top, w->h - HEAD - 2);
 		return 1;
 	}
 	int q = y - top + py[side_shows];

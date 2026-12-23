@@ -40,12 +40,14 @@ static int page_x(void)
 }
 static int page_y(int p) { return view->y + GAP + p * (page_h() + GAP) - sy; }
 
+static void down(void) { sy = vbar.first; }
+static void across(void) { sx = hbar.first, ui_damage(ruler); }
 static void bars(void)
 {
 	int tw = page_w() + 2 * EDGE;
-	hbar = (UiBar){.first = sx, .vis = side(), .total = tw > side() ? tw : side(), .line = 40, .owner = view, .win = hbar.win, .held = hbar.held, .grab = hbar.grab, .step = hbar.step, .ptr = hbar.ptr, .page = hbar.page, .h = hbar.h};
+	hbar.first = sx, hbar.vis = side(), hbar.total = tw > side() ? tw : side(), hbar.line = 40, hbar.owner = view, hbar.moved = across;
 	int th = GAP + lay.pages * (page_h() + GAP);
-	vbar = (UiBar){.first = sy, .vis = foot(), .total = th > foot() ? th : foot(), .line = 40, .owner = view, .win = vbar.win, .held = vbar.held, .grab = vbar.grab, .step = vbar.step, .ptr = vbar.ptr, .page = vbar.page, .h = vbar.h};
+	vbar.first = sy, vbar.vis = foot(), vbar.total = th > foot() ? th : foot(), vbar.line = 40, vbar.owner = view, vbar.moved = down;
 	ui_bar_clamp(&vbar), ui_bar_clamp(&hbar);
 	sx = hbar.first, sy = vbar.first;
 }
@@ -589,11 +591,11 @@ int view_event(Widget *w, XEvent *e)
 	if (e->type == ButtonPress && e->xbutton.button == Button1) {
 		win->focus = view;
 		if (x >= w->x + side()) {
-			held.what = AT_VBAR, ui_bar_press(&vbar, y - w->y, foot()), sy = vbar.first;
+			held.what = AT_VBAR, ui_bar_press(&vbar, y - w->y, foot());
 			return 1;
 		}
 		if (y >= w->y + foot()) {
-			held.what = AT_HBAR, ui_bar_press(&hbar, x - w->x, side()), sx = hbar.first;
+			held.what = AT_HBAR, ui_bar_press(&hbar, x - w->x, side());
 			return 1;
 		}
 		lay_out(doc);
@@ -682,9 +684,9 @@ int view_event(Widget *w, XEvent *e)
 		}
 		held.x = x, held.y = y;
 		if (held.what == AT_VBAR)
-			ui_bar_motion(&vbar, y - w->y), sy = vbar.first, ui_damage(view);
+			ui_bar_motion(&vbar, y - w->y);
 		else if (held.what == AT_HBAR)
-			ui_bar_motion(&hbar, x - w->x), sx = hbar.first, ui_damage(view), ui_damage(ruler);
+			ui_bar_motion(&hbar, x - w->x);
 		else if (held.what == AT_HANDLE) {
 			int px, py, pw, ph, i = held.size - 1, c = i % 3, r = i / 3;
 			if (!pic_rect(&px, &py, &pw, &ph)) {   /* (let go of, by Escape or an undo) */
@@ -718,9 +720,9 @@ int view_event(Widget *w, XEvent *e)
 		held.what = AT_NONE;
 		ui_timer_cancel(drag_on, NULL);
 		if (what == AT_VBAR)
-			sy = vbar.first, ui_bar_release(&vbar), sy = vbar.first;
+			ui_bar_release(&vbar);
 		else if (what == AT_HBAR)
-			sx = hbar.first, ui_bar_release(&hbar), sx = hbar.first;
+			ui_bar_release(&hbar);
 		else if (what == AT_HANDLE) {
 			hold.on = 0;
 			if (held.moved && pic_chosen()) {

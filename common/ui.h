@@ -301,10 +301,13 @@ void ui_hscrollbar(Drawable d, int x, int y, int w, int first, int visible_n, in
                                                                                          works for it too) */
 /* ...and one that works like theirs: an arrow or the track held down repeats, the thumb drags. In the custom
    widget's own units (rows, pixels): first..first + vis of total, `line` per arrow step. The widget passes its
-   presses on the bar, and then the motion and the release, with `rel` measured from the bar's top. */
+   presses on the bar, and then the motion and the release, with `rel` measured from the bar's top.
+   A widget that keeps its place somewhere else than in `first` takes it from there in `moved`: scrolling draws
+   the widget at once, and again while the bar's held, with no event of the widget's in between. */
 typedef struct UiBar {
 	int first, vis, total, line;
 	Widget *owner;   /* (redrawn as it scrolls) */
+	void (*moved)(void);   /* (before it's redrawn; may be none) */
 	UiWindow *win;   /* (the toolkit's, from here on) */
 	int held, grab, step, ptr, page, h;
 } UiBar;

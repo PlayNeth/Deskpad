@@ -177,6 +177,13 @@ void ui_bar_clamp(UiBar *b)
 		b->first = 0;
 }
 
+static void ubar_moved(UiBar *b)
+{
+	if (b->moved)
+		b->moved();
+	ui_damage(b->owner);
+}
+
 static int ubar_step(UiBar *b)
 {
 	if (b->page) {
@@ -198,7 +205,7 @@ static void ubar_repeat(void *arg)
 	if (b->held != 3 || !ui_window_alive(b->win))   /* (let go, or its window closed while it was held) */
 		return;
 	if (ubar_step(b))
-		ui_damage(b->owner);
+		ubar_moved(b);
 	ui_timer(b->page ? 80 : 50, ubar_repeat, b);
 }
 
@@ -225,7 +232,7 @@ void ui_bar_press(UiBar *b, int rel, int h)
 	}
 	b->held = 3;
 	if (ubar_step(b))
-		ui_damage(b->owner);
+		ubar_moved(b);
 	ui_timer_cancel(ubar_repeat, b);
 	ui_timer(350, ubar_repeat, b);
 }
@@ -243,7 +250,7 @@ void ui_bar_motion(UiBar *b, int rel)
 		ui_bar_clamp(b);
 	}
 	if (b->first != before)
-		ui_damage(b->owner);
+		ubar_moved(b);
 }
 
 void ui_bar_release(UiBar *b)

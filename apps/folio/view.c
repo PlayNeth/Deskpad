@@ -86,10 +86,13 @@ static void arrange(void)
 	th = y - (full_on ? 0 : GAP) + (full_on ? 0 : EDGE);
 }
 
+static void where(void);
+static void down(void) { sy = vbar.first, where(); }
+static void across(void) { sx = hbar.first; }
 static void clamp(void)
 {
-	vbar.first = sy, vbar.vis = tall(), vbar.total = th > tall() ? th : tall(), vbar.line = 48, vbar.owner = view;
-	hbar.first = sx, hbar.vis = wide(), hbar.total = tw > wide() ? tw : wide(), hbar.line = 48, hbar.owner = view;
+	vbar.first = sy, vbar.vis = tall(), vbar.total = th > tall() ? th : tall(), vbar.line = 48, vbar.owner = view, vbar.moved = down;
+	hbar.first = sx, hbar.vis = wide(), hbar.total = tw > wide() ? tw : wide(), hbar.line = 48, hbar.owner = view, hbar.moved = across;
 	ui_bar_clamp(&vbar), ui_bar_clamp(&hbar);
 	sy = vbar.first, sx = hbar.first;
 }
@@ -792,7 +795,7 @@ static struct {
 	Area at;
 } drag;
 enum { D_NONE, D_WORDS, D_PAN, D_INK, D_BAND, D_NOTE, D_SIZE, D_VBAR, D_HBAR, D_TYPED };
-static void drag_let_go(void) { drag.how = D_NONE, drag.moved = 0; }
+static void drag_let_go(void) { ui_bar_release(&vbar), ui_bar_release(&hbar), drag.how = D_NONE, drag.moved = 0; }
 
 static void over(Surface *s, int x, int y, int w, int h, uint32_t c, int alpha)
 {
@@ -1439,9 +1442,9 @@ int view_event(Widget *w, XEvent *e)
 	if (e->type == MotionNotify) {
 		int mx = e->xmotion.x, my = e->xmotion.y;
 		if (drag.how == D_VBAR)
-			ui_bar_motion(&vbar, my - w->y), sy = vbar.first, where(), ui_damage(w);
+			ui_bar_motion(&vbar, my - w->y);
 		else if (drag.how == D_HBAR)
-			ui_bar_motion(&hbar, mx - w->x), sx = hbar.first, ui_damage(w);
+			ui_bar_motion(&hbar, mx - w->x);
 		else if (drag.how)
 			moved(mx, my, e->xmotion.state);
 		else
@@ -1479,11 +1482,11 @@ int view_event(Widget *w, XEvent *e)
 	}
 	if (!full_on && b->x >= w->x + wide()) {
 		if (b->y < w->y + tall())
-			clamp(), ui_bar_press(&vbar, b->y - w->y, tall()), sy = vbar.first, where(), drag.how = D_VBAR, ui_damage(w);
+			clamp(), drag.how = D_VBAR, ui_bar_press(&vbar, b->y - w->y, tall());
 		return 1;
 	}
 	if (!full_on && b->y >= w->y + tall()) {
-		clamp(), ui_bar_press(&hbar, b->x - w->x, wide()), sx = hbar.first, drag.how = D_HBAR, ui_damage(w);
+		clamp(), drag.how = D_HBAR, ui_bar_press(&hbar, b->x - w->x, wide());
 		return 1;
 	}
 	pressed(b);

@@ -93,10 +93,11 @@ static int tw(void) { int w = panel->w - NUM - UI_SCROLL_W - 12; return w < 40 ?
 static int th(void) { int h = (int)(tw() * deck->h / deck->w + 0.5); return h < 10 ? 10 : h; }
 static int step(void) { return th() + GAP; }
 
+static void scrolled(void) { py = bar.first; }
 static void clamp(void)
 {
 	int all = GAP + deck->n * step();
-	bar.first = py, bar.vis = panel->h - 2, bar.total = all > panel->h - 2 ? all : panel->h - 2, bar.line = step() / 2, bar.owner = panel;
+	bar.first = py, bar.vis = panel->h - 2, bar.total = all > panel->h - 2 ? all : panel->h - 2, bar.line = step() / 2, bar.owner = panel, bar.moved = scrolled;
 	ui_bar_clamp(&bar);
 	py = bar.first;
 }
@@ -194,14 +195,14 @@ int panel_event(Widget *w, XEvent *e)
 		return 1;
 	}
 	if (e->type == ButtonPress && e->xbutton.button == Button1 && e->xbutton.x >= w->x + w->w - 1 - UI_SCROLL_W) {
-		drag.on = 2, ui_bar_press(&bar, e->xbutton.y - w->y - 1, w->h - 2), py = bar.first;
+		drag.on = 2, ui_bar_press(&bar, e->xbutton.y - w->y - 1, w->h - 2);
 		return 1;
 	}
 	if (drag.on == 2) {
 		if (e->type == MotionNotify)
-			ui_bar_motion(&bar, e->xmotion.y - w->y - 1), py = bar.first, ui_damage(w);
+			ui_bar_motion(&bar, e->xmotion.y - w->y - 1);
 		else if (e->type == ButtonRelease)
-			ui_bar_release(&bar), py = bar.first, drag.on = 0;
+			ui_bar_release(&bar), drag.on = 0;
 		return 1;
 	}
 	if (e->type == ButtonPress && (e->xbutton.button == Button1 || e->xbutton.button == Button3)) {
@@ -295,6 +296,7 @@ int panel_key(Widget *w, KeySym k, const char *s, int n, unsigned st)
 /* ---------- the notes ---------- */
 
 static int ny;
+static void notes_scrolled(void) { ny = nbar.first; }
 
 void notes_draw(Widget *w, Surface *s)
 {
@@ -306,14 +308,17 @@ void notes_draw(Widget *w, Surface *s)
 	const Text *x = &slide()->notes;
 	double k = 96.0 / 72;
 	int all = (int)((t.h + 8) * k);
-	if (was == IN_NOTES) {   /* (the caret in sight) */
+	static struct { const Slide *of; Pos at; int all, h, in; } seen;
+	const Slide *of = slide();
+	if (was == IN_NOTES && (!seen.in || seen.of != of || pos_cmp(seen.at, caret) || seen.all != all || seen.h != w->h)) {   /* (the caret in sight, when it's what moved) */
 		double cx, cy, ch, asc;
 		if (words_place(caret, at_end, &cx, &cy, &ch, &asc)) {
 			int top = (int)(cy * k), bot = (int)((cy + ch) * k) + 6;
 			ny = top < ny ? top : bot > ny + w->h - 4 ? bot - w->h + 4 : ny;
 		}
 	}
-	nbar.first = ny, nbar.vis = w->h - 2, nbar.total = all > w->h - 2 ? all : w->h - 2, nbar.line = 18, nbar.owner = w;
+	seen.of = of, seen.at = caret, seen.all = all, seen.h = w->h, seen.in = was == IN_NOTES;
+	nbar.first = ny, nbar.vis = w->h - 2, nbar.total = all > w->h - 2 ? all : w->h - 2, nbar.line = 18, nbar.owner = w, nbar.moved = notes_scrolled;
 	ui_bar_clamp(&nbar), ny = nbar.first;
 	draw_clip(s, w->x + 1, w->y + 1, w->w - 2, w->h - 2);
 	if (was != IN_NOTES && x->n == 1 && !x->p[0].n)
@@ -341,14 +346,14 @@ int notes_event(Widget *w, XEvent *e)
 		return 1;
 	}
 	if (e->type == ButtonPress && e->xbutton.button == Button1 && e->xbutton.x >= w->x + w->w - 1 - UI_SCROLL_W) {
-		held = 2, ui_bar_press(&nbar, e->xbutton.y - w->y - 1, w->h - 2), ny = nbar.first;
+		held = 2, ui_bar_press(&nbar, e->xbutton.y - w->y - 1, w->h - 2);
 		return 1;
 	}
 	if (held == 2) {
 		if (e->type == MotionNotify)
-			ui_bar_motion(&nbar, e->xmotion.y - w->y - 1), ny = nbar.first, ui_damage(w);
+			ui_bar_motion(&nbar, e->xmotion.y - w->y - 1);
 		else if (e->type == ButtonRelease)
-			ui_bar_release(&nbar), ny = nbar.first, held = 0;
+			ui_bar_release(&nbar), held = 0;
 		return 1;
 	}
 	held = in_text == IN_NOTES ? held : 0;   /* (another slide came while it was held) */

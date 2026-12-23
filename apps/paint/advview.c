@@ -26,6 +26,8 @@ AdvTools AT = {AT_BRUSH, 0x000000, 0xffffff, 13, 100, 100, 100, 0, 0, 32, 1, 0, 
 static Widget *cw;
 static Doc *D;
 static UiBar vb, hb;
+static void down(void) { D->sy = vb.first; }
+static void across(void) { D->sx = hb.first; }
 static int bar_held;
 static void (*on_change)(void);
 static int ant_phase;
@@ -327,7 +329,7 @@ static void draw(Widget *w, Surface *s)
 	}
 	draw_unclip(s);
 	/* the bars */
-	vb.owner = hb.owner = w;
+	vb.owner = hb.owner = w, vb.moved = down, hb.moved = across;
 	vb.total = H, vb.vis = (int)(vh / D->zoom), vb.first = (int)(D->sy > 0 ? D->sy : 0), vb.line = 16;
 	hb.total = W, hb.vis = (int)(vw / D->zoom), hb.first = (int)(D->sx > 0 ? D->sx : 0), hb.line = 16;
 	ui_scrollbar(s->pm, w->x + w->w - 2 - SB, w->y + 2, w->h - 4 - SB, vb.first, vb.vis > H ? H : vb.vis, H);
@@ -777,14 +779,10 @@ static void press(Widget *w, const XButtonEvent *b)
 
 static void motion_bar(Widget *w, XEvent *e)
 {
-	if (bar_held == 1) {
+	if (bar_held == 1)
 		ui_bar_motion(&vb, e->xmotion.y - w->y - 2);
-		D->sy = vb.first;
-	} else {
+	else
 		ui_bar_motion(&hb, e->xmotion.x - w->x - 2);
-		D->sx = hb.first;
-	}
-	ui_damage(w);
 }
 
 static void lasso_add(double ix, double iy)
@@ -1000,6 +998,7 @@ void view_fit(void)
 
 void view_show(Doc *d)
 {
+	ui_bar_release(&vb), ui_bar_release(&hb), bar_held = 0;   /* (they were the other picture's) */
 	D = d;
 	if (d) {
 		d->dirty = 1, d->dirty_x0 = 0, d->dirty_y0 = 0, d->dirty_x1 = comp_width(d->ci), d->dirty_y1 = comp_height(d->ci);
