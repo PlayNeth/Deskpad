@@ -48,18 +48,8 @@ static void box(Drawable d, int x, int y, int w, int h, RGB c)
 {
 	fill(d, x, y, w, 1, c), fill(d, x, y + h - 1, w, 1, c), fill(d, x, y, 1, h, c), fill(d, x + w - 1, y, 1, h, c);
 }
-static RGB tone(int r, int g, int b) { return off ? C_FACE : (RGB){(unsigned char)r, (unsigned char)g, (unsigned char)b}; }
 static RGB ink(int r, int g, int b) { return off ? C_GRAYTEXT : (RGB){(unsigned char)r, (unsigned char)g, (unsigned char)b}; }
-static void theme_icon(Surface *s, const char *n, int x, int y)
-{
-	Picture p = icons_lookup(n, 16);
-	if (p)
-		icons_draw(s, p, x + 5, y + 5, 16);
-	if (off)   /* (every other point of it the bar's own) */
-		for (int j = 0; j < 16; j++)
-			for (int i = j & 1; i < 16; i += 2)
-				fill(s->pm, x + 5 + i, y + 5 + j, 1, 1, C_FACE);
-}
+static void theme_icon(Surface *s, const char *n, int x, int y) { (off ? icons_show_off : icons_show)(s, n, x + 5, y + 5, 16); }
 static void letters(Surface *s, BFont *f, int x, int y, RGB c, const char *t) { font_draw(f, s, x, y, c, t, -1); }
 static void down(Drawable d, int x, int y) { for (int j = 0; j < 3; j++) fill(d, x + j, y + 12 + j, 5 - 2 * j, 1, K); }
 
@@ -77,26 +67,9 @@ static void picture(Surface *s, int id, int x, int y, const ToolHost *h)
 	case W_PASTE: theme_icon(s, "edit-paste", x, y); break;
 	case W_UNDO: theme_icon(s, "edit-undo", x, y); break;
 	case W_REDO: theme_icon(s, "edit-redo", x, y); break;
-	case W_PREVIEW:   /* a page looked at */
-		fill(d, x + 5, y + 5, 11, 15, C_WINDOW), box(d, x + 5, y + 5, 11, 15, K);
-		for (int i = 0; i < 4; i++)
-			fill(d, x + 7, y + 8 + i * 2, 7, 1, C_SHADOW);
-		fill(d, x + 12, y + 13, 4, 4, tone(200, 225, 250)), box(d, x + 11, y + 12, 6, 6, K);
-		for (int i = 0; i < 4; i++)
-			fill(d, x + 16 + i, y + 17 + i, 2, 1, K);
-		break;
-	case W_FIND:   /* binoculars */
-		for (int k = 0; k < 2; k++) {
-			int bx = x + 5 + k * 9;
-			fill(d, bx + 2, y + 6, 3, 4, K), fill(d, bx + 1, y + 10, 5, 3, K), fill(d, bx, y + 13, 7, 7, K), fill(d, bx + 2, y + 15, 3, 3, tone(150, 190, 235));
-		}
-		fill(d, x + 11, y + 11, 4, 3, K);
-		break;
-	case W_PAINTER:   /* a brush */
-		fill(d, x + 11, y + 4, 4, 7, ink(150, 90, 30)), fill(d, x + 7, y + 11, 12, 3, C_SHADOW), box(d, x + 7, y + 11, 12, 3, K), fill(d, x + 7, y + 14, 12, 6, tone(250, 205, 70));
-		for (int i = 0; i < 4; i++)
-			fill(d, x + 8 + i * 3, y + 15, 1, 6, ink(180, 130, 20));
-		break;
+	case W_PREVIEW: theme_icon(s, "document-print-preview", x, y); break;
+	case W_FIND: theme_icon(s, "edit-find", x, y); break;
+	case W_PAINTER: theme_icon(s, "deskpad-tool-painter", x, y); break;
 	case W_SUM: {   /* (in the middle of what its arrow leaves it) */
 		BFont *f = works_font("Liberation Sans", 15, 1, 0);
 		letters(s, f, x + 13 - font_width(f, "\xce\xa3", -1) / 2, y + 18, K, "\xce\xa3");
@@ -111,26 +84,9 @@ static void picture(Surface *s, int id, int x, int y, const ToolHost *h)
 			fill(d, x + 16 - (3 - j), y + 18 + j, 7 - 2 * j, 1, K);
 		break;
 	}
-	case W_FILTER:
-		for (int j = 0; j < 6; j++)
-			fill(d, x + 5 + j, y + 6 + j, 16 - 2 * j, 1, j ? tone(240, 200, 70) : K), fill(d, x + 5 + j, y + 6 + j, 1, 1, K), fill(d, x + 20 - j, y + 6 + j, 1, 1, K);
-		fill(d, x + 11, y + 12, 4, 7, tone(240, 200, 70)), fill(d, x + 10, y + 12, 1, 8, K), fill(d, x + 15, y + 12, 1, 6, K);
-		fill(d, x + 11, y + 19, 2, 1, K), fill(d, x + 13, y + 18, 2, 1, K);   /* (its spout, cut aslant) */
-		break;
-	case W_FREEZE:
-		fill(d, x + 5, y + 5, 16, 16, C_WINDOW), fill(d, x + 5, y + 5, 16, 5, tone(150, 190, 235)), fill(d, x + 5, y + 5, 5, 16, tone(150, 190, 235));
-		for (int i = 0; i < 4; i++)
-			fill(d, x + 5 + i * 5, y + 5, 1, 16, C_SHADOW), fill(d, x + 5, y + 5 + i * 5, 16, 1, C_SHADOW);
-		fill(d, x + 10, y + 5, 2, 16, K), fill(d, x + 5, y + 10, 16, 2, K);
-		break;
-	case W_CHART: {
-		static const int up[] = {7, 13, 10};
-		const RGB c[] = {ink(0, 0, 170), ink(190, 30, 30), ink(220, 170, 0)};
-		for (int k = 0; k < 3; k++)
-			fill(d, x + 7 + k * 5, y + 21 - up[k], 4, up[k], c[k]);
-		fill(d, x + 5, y + 6, 1, 16, K), fill(d, x + 5, y + 21, 18, 1, K);
-		break;
-	}
+	case W_FILTER: theme_icon(s, "deskpad-tool-filter", x, y); break;
+	case W_FREEZE: theme_icon(s, "deskpad-tool-freeze", x, y); break;
+	case W_CHART: theme_icon(s, "deskpad-tool-chart", x, y); break;
 	case W_BOLD: case W_ITALIC: case W_UNDER: {
 		BFont *f = works_font("Liberation Serif", 15, id != W_UNDER, id == W_ITALIC);
 		const char *l = id == W_BOLD ? "B" : id == W_ITALIC ? "I" : "U";

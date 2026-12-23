@@ -377,7 +377,7 @@ void tb_draw_groups(Pixmap pm, int x, int limit, int by)
 			tb_task_icon(g->win[0], ix, iy);
 		else {
 			MenuItem it = {.icon = MENU_ICON_APP};
-			menu_draw_icon(&it, pm, &tb_buf, ix, iy);
+			menu_draw_icon(&it, &tb_buf, ix, iy);
 		}
 		x += GROUP_W;
 	}

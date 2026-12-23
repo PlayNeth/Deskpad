@@ -109,7 +109,8 @@ GREETER_PKGS = $(GREETER_PKG) glib-2.0 gobject-2.0
 # objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
 SMALL = cleanup devices services events sysinfo charmap notes clock magnifier osk programs pdf welcome screenrec cmd fonts help camera wordpad scanner sheet
 SMALL_BIN = $(SMALL:%=deskpad-%)
-HICOLOR_ICONS = $(wildcard theme/icons/deskpad/*/apps/deskpad-*.png)
+# (hicolor has no folder for 20 pixels)
+HICOLOR_ICONS = $(filter-out theme/icons/deskpad/20x20/%,$(wildcard theme/icons/deskpad/*/apps/deskpad-*.png))
 SMALL_HDR = common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
 EXTRA_cleanup = common/job.o
 EXTRA_programs = common/job.o

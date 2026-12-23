@@ -371,7 +371,7 @@ void menu_popup(const MenuItem *items, int n, int x, int y);
 void menu_set_context(void (*f)(const MenuItem *it, int x, int y));   /* right-click handler for items */
 /* what's typed with the Start menu open: the items to show for it (its own), how many */
 void menu_set_search(int (*f)(const char *query, const MenuItem **out));
-void menu_draw_icon(const MenuItem *it, Drawable d, Surface *s, int x, int y);   /* 16x16 */
+void menu_draw_icon(const MenuItem *it, Surface *s, int x, int y);   /* 16x16 */
 void menu_close(void);
 int menu_handle(XEvent *e);          /* 1 when the event was the menu's */
 int menu_is_open(void);

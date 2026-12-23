@@ -276,7 +276,7 @@ void draw_toolbar(Widget *wd, Surface *s)
 				band_button(s, bx, by, w, BAND_BTN_H, down);
 			static const int which[NTB] = {BAND_BACK, BAND_FWD, BAND_UP, 0, BAND_CUT, BAND_COPY, BAND_PASTE, BAND_DELETE, 0,
 			                               BAND_VIEWS};
-			band_glyph(which[i], pm, bx + 6, by + 4, on);
+			band_glyph(which[i], s, bx + 6, by + 4, on);
 			if (i == TB_BACK) {
 				BFont *f = ui_font(0);
 				int base = by + (BAND_BTN_H - font_height(f)) / 2 + font_ascent(f);

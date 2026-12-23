@@ -32,15 +32,7 @@ static void draw_banner(Widget *wd, Surface *s)
 	BFont *b = banner_big ? banner_big : ui_font(1);
 	int base = wd->y + (wd->h - 4) / 2 + font_ascent(b) / 2;
 	font_draw(b, s, wd->x + 74, base, C_CAPTEXT, "Deskpad", -1);
-	/* Deskpad's mark: a little writing pad, ruled, with its rings along the top */
-	int px = wd->x + 32, py = wd->y + 13;
-	fill(s->pm, px + 2, py + 2, 26, 32, (RGB){0, 0, 40});   /* (its shadow) */
-	fill(s->pm, px, py, 26, 32, (RGB){255, 250, 225});
-	for (int k = 0; k < 5; k++)
-		fill(s->pm, px + 3, py + 10 + k * 4, 20, 1, (RGB){120, 160, 220});
-	fill(s->pm, px + 6, py + 4, 1, 27, (RGB){220, 80, 80});
-	for (int k = 0; k < 4; k++)
-		fill(s->pm, px + 3 + k * 6, py - 2, 3, 5, C_SHADOW);
+	icons_show(s, "deskpad", wd->x + 20, wd->y + (wd->h - 4 - 48) / 2, 48);
 }
 
 static void draw_etched(Widget *wd, Surface *s)

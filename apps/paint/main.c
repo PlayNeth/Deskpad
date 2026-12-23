@@ -88,104 +88,13 @@ static void options_rect(int *x, int *y, int *w, int *h)
 
 static void icon(Surface *s, int t, int x, int y)   /* (16 x 16) */
 {
-	Drawable d = s->pm;
-	Display *dpy = ui_display();
-	GC g = draw_gc();
-	RGB k = C_TEXT;
-	XSetForeground(dpy, g, pixel(k));
-	XSetLineAttributes(dpy, g, 0, LineSolid, CapButt, JoinMiter);   /* (0, not 1: a thin line has both its ends) */
-	switch (t) {
-	case T_FREESEL: {
-		XPoint p[6] = {{(short)(x + 3), (short)(y + 2)}, {(short)(x + 13), (short)(y + 4)}, {(short)(x + 10), (short)(y + 8)},
-		               {(short)(x + 14), (short)(y + 13)}, {(short)(x + 4), (short)(y + 14)}, {(short)(x + 3), (short)(y + 2)}};
-		static char dash[2] = {2, 2};
-		XSetDashes(dpy, g, 0, dash, 2);
-		XSetLineAttributes(dpy, g, 1, LineOnOffDash, CapButt, JoinMiter);
-		XDrawLines(dpy, d, g, p, 6, CoordModeOrigin);
-		break;
-	}
-	case T_SELECT:   /* (a dash at each end of its sides) */
-		for (int i = 0; i < 15; i += 3) {
-			fill(d, x + 1 + i, y + 3, 2, 1, k), fill(d, x + 1 + i, y + 13, 2, 1, k);
-			if (i < 12)
-				fill(d, x + 1, y + 3 + i, 1, 2, k), fill(d, x + 14, y + 3 + i, 1, 2, k);
-		}
-		break;
-	case T_ERASER:
-		fill(d, x + 3, y + 4, 10, 7, (RGB){255, 200, 220});
-		fill(d, x + 3, y + 9, 10, 2, (RGB){128, 128, 128});
-		XSetForeground(dpy, g, pixel(k));
-		XDrawRectangle(dpy, d, g, x + 3, y + 4, 10, 7);
-		break;
-	case T_FILL:
-		for (int i = 0; i < 11; i++) {
-			int half = i < 6 ? i : 10 - i;
-			fill(d, x + 7 - half, y + 3 + i, 2 * half + 1, 1, k);
-		}
-		fill(d, x + 5, y + 6, 5, 3, C_WINDOW);
-		fill(d, x + 13, y + 9, 2, 4, (RGB){0, 0, 255});
-		break;
-	case T_PICK:
-		for (int i = 0; i < 7; i++)
-			fill(d, x + 3 + i, y + 11 - i, 2, 2, k);
-		fill(d, x + 10, y + 2, 4, 4, k);
-		break;
-	case T_MAGNIFY:
-		XSetLineAttributes(dpy, g, 2, LineSolid, CapButt, JoinMiter);
-		darc(d, g, x + 2, y + 2, 8, 8, 0, 360 * 64, 0);
-		for (int i = 0; i < 5; i++)
-			fill(d, x + 9 + i, y + 9 + i, 2, 2, k);
-		break;
-	case T_PENCIL:
-		for (int i = 0; i < 8; i++)
-			fill(d, x + 4 + i, y + 9 - i, 3, 3, (RGB){240, 200, 40});
-		fill(d, x + 4, y + 9, 1, 3, k), fill(d, x + 4, y + 11, 3, 1, k);   /* (its point) */
-		fill(d, x + 2, y + 12, 2, 2, k);
-		break;
-	case T_BRUSH:
-		for (int i = 0; i < 6; i++)
-			fill(d, x + 7 + i, y + 7 - i, 2, 2, (RGB){128, 64, 0});
-		XSetForeground(dpy, g, pixel(k));
-		darc(d, g, x + 2, y + 8, 6, 6, 0, 360 * 64, 1);
-		break;
-	case T_AIRBRUSH:
-		fill(d, x + 9, y + 6, 5, 9, (RGB){128, 128, 128});
-		fill(d, x + 10, y + 4, 3, 2, k);
-		for (int i = 0; i < 6; i++)
-			fill(d, x + 2 + (i * 5) % 6, y + 2 + (i * 3) % 6, 1, 1, k);
-		break;
-	case T_TEXT: {
-		BFont *f = ui_font(1);
-		font_draw(f, s, x + 4, y + 12, k, "A", 1);
-		break;
-	}
-	case T_LINE:
-		XDrawLine(dpy, d, g, x + 2, y + 14, x + 14, y + 2);
-		break;
-	case T_CURVE:   /* (one bend, then the other, joined) */
-		XDrawArc(dpy, d, g, x + 2, y + 3, 6, 10, 180 * 64, 180 * 64);
-		XDrawArc(dpy, d, g, x + 8, y + 3, 6, 10, 0, 180 * 64);
-		break;
-	case T_RECT:
-		XDrawRectangle(dpy, d, g, x + 2, y + 3, 12, 9);
-		break;
-	case T_POLYGON: {
-		XPoint p[6] = {{(short)(x + 2), (short)(y + 13)}, {(short)(x + 5), (short)(y + 3)}, {(short)(x + 10), (short)(y + 7)},
-		               {(short)(x + 14), (short)(y + 3)}, {(short)(x + 13), (short)(y + 13)}, {(short)(x + 2), (short)(y + 13)}};
-		XDrawLines(dpy, d, g, p, 6, CoordModeOrigin);
-		break;
-	}
-	case T_ELLIPSE:
-		XDrawArc(dpy, d, g, x + 1, y + 3, 14, 9, 0, 360 * 64);
-		break;
-	case T_ROUNDRECT:
-		fill(d, x + 4, y + 3, 9, 1, k), fill(d, x + 4, y + 12, 9, 1, k);
-		fill(d, x + 2, y + 5, 1, 6, k), fill(d, x + 14, y + 5, 1, 6, k);
-		for (int i = 0; i < 4; i++)   /* (its corners) */
-			fill(d, x + (i & 1 ? 13 : 3), y + (i & 2 ? 11 : 4), 1, 1, k);
-		break;
-	}
-	XSetLineAttributes(dpy, g, 0, LineSolid, CapButt, JoinMiter);
+	static const char *const names[] = {
+	    [T_FREESEL] = "freeselect", [T_SELECT] = "select", [T_ERASER] = "eraser", [T_FILL] = "fill", [T_PICK] = "picker",
+	    [T_PENCIL] = "pencil", [T_BRUSH] = "brush", [T_AIRBRUSH] = "airbrush", [T_TEXT] = "text", [T_LINE] = "line",
+	    [T_CURVE] = "curve", [T_RECT] = "rectangle", [T_POLYGON] = "polygon", [T_ELLIPSE] = "ellipse", [T_ROUNDRECT] = "roundrect"};
+	char name[64];
+	snprintf(name, sizeof name, "deskpad-tool-%s", t == T_MAGNIFY ? "" : names[t]);
+	icons_show(s, t == T_MAGNIFY ? "system-search" : name, x, y, 16);
 }
 
 /* the options a tool has: how many, and the one chosen */

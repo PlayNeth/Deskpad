@@ -199,7 +199,7 @@ static void draw_net_icon(Widget *wd, Surface *s)
 	Dev *d = wifi_dev();
 	int i = wd->value;
 	if (d && i >= 0 && i < d->nnets)
-		icon_at(s->pm, wd->x, wd->y, wd->icon_size, 0, NK_WIFI, d->nets[i].strength, 0);
+		icon_network(s, wd->x, wd->y, wd->icon_size, NK_WIFI, d->nets[i].strength, 0);
 }
 
 static NmSsid row_ssid[MAX_APS];   /* (each row's network, as the list was filled) */

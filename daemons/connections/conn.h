@@ -16,10 +16,8 @@ enum { TRAY_NET, TRAY_BT };
 void tray_changed(int which);   /* (its picture or its tooltip changed: drawn again) */
 int tray_icon_on(int which);    /* deskpad.conf [connections] network_icon / bluetooth_icon */
 void tray_icon_set(int which, int on);   /* (saved; Deskpad starts or stops the tray as asked) */
-void icon_network(Drawable d, int x, int y, int kind, int strength, int offline);   /* 16 x 16 */
-void icon_bluetooth(Drawable d, int x, int y, int on);
-/* either, at 16 or 32 pixels (the windows' lists); off: not connected (a red cross), or Bluetooth off */
-void icon_at(Drawable d, int x, int y, int size, int bluetooth, int kind, int strength, int off);
+void icon_network(Surface *s, int x, int y, int size, int kind, int strength, int offline);
+void icon_bluetooth(Surface *s, int x, int y, int size, int on);
 
 /* ---- D-Bus: a method called now, on the system bus (types and arguments as sd_bus_message_append's), and one
    property read now; each waits BUS_WAIT at most, so a daemon that's stuck can't stop the tray (and its agents)

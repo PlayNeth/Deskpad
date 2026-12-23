@@ -6,26 +6,6 @@
 
 #define TASK_MAX_W 160
 
-/* Deskpad's mark: a yellow legal pad, ruled, with its binding and a red margin (15 pixels across; right to left drawn
-   mirrored, so the taskbar's flip shows it the right way round, as a picture) */
-static void logo(Drawable d, int x, int y)
-{
-	const RGB paper = {255, 230, 110}, rule = {110, 140, 200}, margin = {200, 40, 40}, edge = {150, 120, 30};
-	int m = tb_buf.mirror;
-#define AT(a) (m ? x + 14 - (a) : x + (a))         /* (a pixel across it) */
-#define FROM(a, w) (m ? x + 15 - (a) - (w) : x + (a))   /* (where a run w wide starts) */
-	fill(d, FROM(1, 13), y + 2, 13, 13, paper);
-	line(d, AT(14), y + 3, AT(14), y + 15, edge);
-	line(d, AT(2), y + 15, AT(14), y + 15, edge);
-	for (int i = 0; i < 4; i++)
-		line(d, AT(2), y + 6 + i * 2 + i, AT(13), y + 6 + i * 2 + i, rule);
-	line(d, AT(4), y + 3, AT(4), y + 14, margin);
-	fill(d, FROM(0, 15), y, 15, 3, C_DKSHADOW);   /* the binding */
-	line(d, AT(1), y, AT(13), y, C_SHADOW);
-#undef AT
-#undef FROM
-}
-
 void tb_clock_text(char *out, size_t n)
 {
 	time_t t = time(NULL);
@@ -124,7 +104,7 @@ static void draw_vertical(void)
 	}
 	int y = 4, ix = 4, iw = bw - 8;
 	bevel(pm, ix, y, iw, TASK_H, tb_start_down ? BEVEL_PRESSED : BEVEL_RAISED);
-	logo(pm, ix + 4 + tb_start_down, y + 4 + tb_start_down);
+	icons_show(&tb_buf, "deskpad", ix + 4 + tb_start_down, y + 4 + tb_start_down, 16);
 	font_draw_fit(font_bold, &tb_buf, ix + 22 + tb_start_down, y + (TASK_H - font_height(font_bold)) / 2 + font_ascent(font_bold) + tb_start_down,
 	              iw - 24, C_TEXT, _("Start"));
 	y += TASK_H + 6;
@@ -240,7 +220,7 @@ static void draw_horizontal(int lsw)
 
 	/* Start */
 	bevel(pm, 2, by, START_W, TASK_H, tb_start_down ? BEVEL_PRESSED : BEVEL_RAISED);
-	logo(pm, 6 + tb_start_down, by + 4 + tb_start_down);
+	icons_show(&tb_buf, "deskpad", 5 + tb_start_down, by + 4 + tb_start_down, 16);
 	font_draw(font_bold, &tb_buf, 25 + tb_start_down, by + (TASK_H - font_height(font_bold)) / 2 + font_ascent(font_bold) + tb_start_down,
 	          C_TEXT, _("Start"), -1);
 
@@ -317,7 +297,7 @@ static void draw_horizontal(int lsw)
 		else if (i == tb_ql_hover)   /* flat until the pointer is over it, as Windows' toolbars */
 			bevel(pm, x, by, QL_W, TASK_H, BEVEL_THIN_OUT);
 		MenuItem it = {.icon_name = icon, .icon = MENU_ICON_APP};
-		menu_draw_icon(&it, pm, &tb_buf, x + (QL_W - 16) / 2 + down, by + (TASK_H - 16) / 2 + down);
+		menu_draw_icon(&it, &tb_buf, x + (QL_W - 16) / 2 + down, by + (TASK_H - 16) / 2 + down);
 		x += QL_W;
 	}
 	if (nql)

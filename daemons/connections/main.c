@@ -16,6 +16,7 @@
 #include "net.h"
 #include "draw.h"
 #include "font.h"
+#include "icons.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -120,80 +121,21 @@ int prop_set_b(const char *dest, const char *path, const char *iface, const char
 
 /* ---------- the pictures ---------- */
 
-static void monitor(Drawable d, int x, int y)
-{
-	fill(d, x, y, 8, 7, C_DKSHADOW);
-	fill(d, x + 1, y + 1, 6, 5, (RGB){0, 128, 128});
-	fill(d, x + 3, y + 7, 2, 1, C_DKSHADOW);
-	fill(d, x + 1, y + 8, 6, 1, C_SHADOW);
-}
-
 /* the network: two computers (wired), or the signal's bars (wireless); a red cross when it's not connected */
-void icon_network(Drawable d, int x, int y, int kind, int strength, int offline)
+void icon_network(Surface *s, int x, int y, int size, int kind, int strength, int offline)
 {
-	if (kind == NK_WIFI) {
-		int bars = strength >= 75 ? 4 : strength >= 50 ? 3 : strength >= 25 ? 2 : strength > 0 ? 1 : 0;
-		for (int i = 0; i < 4; i++) {
-			int h = 4 + 3 * i;
-			fill(d, x + 1 + 4 * i, y + 15 - h, 3, h, i < bars ? (RGB){0, 0, 128} : C_SHADOW);
-			line(d, x + 1 + 4 * i, y + 15 - h, x + 3 + 4 * i, y + 15 - h, i < bars ? (RGB){80, 120, 230} : C_LIGHT);
-		}
-	} else {
-		monitor(d, x, y + 1);
-		monitor(d, x + 7, y + 6);
-	}
-	if (offline) {
-		const RGB red = {210, 0, 0};
-		for (int i = 0; i < 6; i++) {
-			fill(d, x + 9 + i, y + 9 + i, 2, 1, red);
-			fill(d, x + 14 - i, y + 9 + i, 2, 1, red);
-		}
-	}
-}
-
-/* Bluetooth's rune, white on blue (grey when it's off) */
-void icon_bluetooth(Drawable d, int x, int y, int on)
-{
-	RGB back = on ? (RGB){0, 82, 204} : C_SHADOW, w = {255, 255, 255};
-	fill(d, x + 4, y + 1, 8, 14, back);
-	fill(d, x + 3, y + 2, 10, 12, back);
-	line(d, x + 8, y + 3, x + 8, y + 12, w);
-	line(d, x + 8, y + 3, x + 10, y + 5, w);
-	line(d, x + 10, y + 5, x + 5, y + 10, w);
-	line(d, x + 8, y + 12, x + 10, y + 10, w);
-	line(d, x + 10, y + 10, x + 5, y + 5, w);
-}
-
-/* a 16-pixel picture at twice the size (the windows' big icons): drawn small, then each pixel a 2 x 2 block */
-static void doubled(Drawable d, int x, int y, Pixmap t)
-{
-	XImage *im = XGetImage(dpy, t, 0, 0, 16, 16, AllPlanes, ZPixmap);
-	for (int yy = 0; im && yy < 16; yy++)
-		for (int xx = 0; xx < 16; xx++) {
-			XSetForeground(dpy, draw_gc(), XGetPixel(im, xx, yy));
-			dfillrect(d, draw_gc(), x + 2 * xx, y + 2 * yy, 2, 2);
-		}
-	if (im)
-		XDestroyImage(im);
-}
-
-void icon_at(Drawable d, int x, int y, int size, int bluetooth, int kind, int strength, int off)
-{
-	Pixmap t = d;
-	int tx = x, ty = y;
-	if (size >= 32) {
-		t = XCreatePixmap(dpy, root, 16, 16, (unsigned)DefaultDepth(dpy, DefaultScreen(dpy)));
-		fill(t, 0, 0, 16, 16, C_WINDOW);
-		tx = ty = 0;
-	}
-	if (bluetooth)
-		icon_bluetooth(t, tx, ty, !off);
+	const char *bars = strength >= 75 ? "excellent" : strength >= 50 ? "good" : strength >= 25 ? "ok" : strength > 0 ? "weak" : "none";
+	char name[64];
+	if (kind == NK_WIFI && !offline)
+		snprintf(name, sizeof name, "network-wireless-signal-%s", bars);
 	else
-		icon_network(t, tx, ty, kind, strength, off);
-	if (size >= 32) {
-		doubled(d, x, y, t);
-		XFreePixmap(dpy, t);
-	}
+		snprintf(name, sizeof name, "%s", kind == NK_WIFI ? "network-wireless-offline" : offline ? "network-wired-disconnected" : "network-wired");
+	icons_show(s, name, x, y, size);
+}
+
+void icon_bluetooth(Surface *s, int x, int y, int size, int on)
+{
+	icons_show(s, on ? "bluetooth" : "bluetooth-disabled", x, y, size);
 }
 
 /* ---------- the tray ---------- */
@@ -214,10 +156,10 @@ static void tray_draw(int which)
 	fill(s->pm, 0, 0, ICON, ICON, C_FACE);
 	if (which == TRAY_NET) {
 		const NetSummary *n = net_summary();
-		icon_network(s->pm, 0, 0, n->kind == NK_NONE && n->wifi_present ? NK_WIFI : n->kind, n->strength,
+		icon_network(s, 0, 0, ICON, n->kind == NK_NONE && n->wifi_present ? NK_WIFI : n->kind, n->strength,
 		             n->kind == NK_NONE);
 	} else
-		icon_bluetooth(s->pm, 0, 0, bt_summary()->powered);
+		icon_bluetooth(s, 0, 0, ICON, bt_summary()->powered);
 	dcopy(s->pm, trays[which].win, draw_gc(), 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
 }
 

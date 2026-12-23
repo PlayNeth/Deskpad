@@ -423,7 +423,7 @@ static void draw_toolbar(Widget *wd, Surface *s)
 		int bx = tb_x(wd, i), w = tb_width(i), on = tb_enabled(i), down = on && i == tb_down && i == tb_hover;
 		if (down || (on && i == tb_hover))   /* (flat until the pointer is over it) */
 			band_button(s, bx, by, w, BAND_BTN_H, down);
-		band_glyph(which[i], s->pm, bx + 6, by + 4, on);
+		band_glyph(which[i], s, bx + 6, by + 4, on);
 		if (i == TB_BACK) {
 			BFont *f = ui_font(0);
 			font_draw(f, s, bx + 31, by + (BAND_BTN_H - font_height(f)) / 2 + font_ascent(f), on ? C_TEXT : band_text_off(),

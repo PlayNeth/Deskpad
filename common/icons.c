@@ -616,3 +616,25 @@ int icons_show(Surface *s, const char *name, int x, int y, int size)
 		icons_draw(s, p, x, y, size);
 	return p != 0;
 }
+
+int icons_show_off(Surface *s, const char *name, int x, int y, int size)
+{
+	char key[280];
+	snprintf(key, sizeof key, "#off %.255s", name);
+	int n = dpx(size), seen = 0;
+	for (int i = 0; i < ncache && !seen; i++)
+		seen = cache[i].size == n && !strcmp(cache[i].name, key);
+	if (!seen) {
+		uint32_t px[MAX_SIZE * MAX_SIZE], sharp[MAX_SIZE * MAX_SIZE];
+		if (!icons_pixels(name, n, px))
+			return 0;
+		for (int i = 0; i < n * n; i++) {   /* (its greys, lighter and half seen through; straight alpha, as registered) */
+			uint32_t a = px[i] >> 24, r = px[i] >> 16 & 255, g = px[i] >> 8 & 255, b = px[i] & 255;
+			uint32_t l = a ? (r * 77 + g * 150 + b * 29) / a * 255 / 256 : 0;
+			l = 70 + (l > 255 ? 255 : l) * 150 / 255;
+			sharp[i] = a * 150 / 255 << 24 | l << 16 | l << 8 | l;
+		}
+		icons_register(key, size, sharp, n, n);
+	}
+	return icons_show(s, key, x, y, size);
+}

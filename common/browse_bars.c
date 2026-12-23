@@ -226,7 +226,7 @@ void b_draw_toolbar(Widget *wd, Surface *s)
 		int on = !tb_disabled(i), down = on && i == b_tb_press && i == b_tb_hover;
 		if (down || (on && i == b_tb_hover))
 			band_button(s, bx, by, bw, BAND_BTN_H, down);
-		band_glyph(which[i], s->pm, bx + 6, by + 4, on);
+		band_glyph(which[i], s, bx + 6, by + 4, on);
 		if (i == TB_BACK || i == TB_NEWDIR)
 			font_draw(f, s, bx + 31, by + (BAND_BTN_H - font_height(f)) / 2 + font_ascent(f), on ? C_TEXT : band_text_off(),
 			          i == TB_BACK ? _("Back") : _("New folder"), -1);

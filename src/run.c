@@ -103,19 +103,6 @@ static void set_text(const char *s)
 	scroll = 0;
 }
 
-/* the 32px icon: a little program window with a go-arrow */
-static void icon(Drawable d, int x, int y)
-{
-	fill(d, x + 2, y + 4, 28, 22, C_WINDOW);
-	bevel(d, x + 2, y + 4, 28, 22, BEVEL_THIN_OUT);
-	line(d, x + 2, y + 25, x + 29, y + 25, C_DKSHADOW);
-	line(d, x + 29, y + 4, x + 29, y + 25, C_DKSHADOW);
-	gradient(&buf, x + 3, y + 5, 26, 4, C_ACTIVE1, C_ACTIVE2, 0);
-	fill(d, x + 9, y + 15, 10, 3, C_TEXT);   /* the arrow */
-	for (int k = 0; k < 5; k++)
-		line(d, x + 19 + k, y + 12 + k, x + 19 + k, y + 20 - k, C_TEXT);
-}
-
 /* draws `s` word-wrapped from (x, y); returns the y after the last line */
 static int wrap(int x, int y, int maxw, const char *s)
 {
@@ -207,7 +194,7 @@ static void draw(void)
 	surface_ensure(&buf, W, H);
 	buf.mirror = wm_rtl;   /* (right to left: mirrored, as Arabic Windows' dialogs are) */
 	fill(buf.pm, 0, 0, W, H, C_FACE);
-	icon(buf.pm, 12, 14);
+	icons_show(&buf, "system-run", 12, 14, 32);
 	wrap(FIELD_X, 26, W - FIELD_X - 12,
 	     _("Type the name of a program, folder, document, or Internet address, and Deskpad will open it for you."));
 	font_draw(font, &buf, 12, FIELD_Y + (FIELD_H - font_height(font)) / 2 + font_ascent(font), C_TEXT, _("Open:"), -1);

@@ -378,95 +378,17 @@ static int bar_at(int x, int y)
 	return in_rect(bar_rect(), x, y) ? NBAR : -1;   /* (the bar, between buttons) */
 }
 
-static void icon(Drawable d, int id, int x, int y)   /* (in a 20 x 20 box) */
+static void icon(Surface *s, int id, int x, int y)   /* (in a 20 x 20 box) */
 {
-	GC g = draw_gc();
-	RGB k = C_TEXT;
-	XSetForeground(dpy, g, pixel(k));
-	XSetLineAttributes(dpy, g, 1, LineSolid, CapRound, JoinRound);
-	switch (id) {
-	case T_SELECT:
-		for (int i = 0; i < 18; i += 3) {   /* (a dotted box, a dash at each end of its sides) */
-			fill(d, x + 2 + i, y + 3, 2, 1, k), fill(d, x + 2 + i, y + 16, 2, 1, k);
-			if (i < 15)
-				fill(d, x + 2, y + 3 + i, 1, 2, k), fill(d, x + 18, y + 3 + i, 1, 2, k);
-		}
-		break;
-	case T_PENCIL:
-		for (int i = 0; i < 10; i++)
-			fill(d, x + 5 + i, y + 12 - i, 3, 3, k);
-		fill(d, x + 3, y + 15, 2, 2, k);   /* (its point) */
-		break;
-	case T_LINE:
-		for (int i = 0; i < 15; i++)
-			fill(d, x + 2 + i, y + 16 - i, 2, 2, k);
-		break;
-	case T_ARROW:
-		for (int i = 0; i < 11; i++)
-			fill(d, x + 2 + i, y + 16 - i, 2, 2, k);
-		for (int i = 0; i < 9; i++)   /* (its head: the corner it points into) */
-			fill(d, x + 9 + i, y + 2 + i, 9 - i, 1, k);
-		break;
-	case T_RECT:
-		XSetLineAttributes(dpy, g, 2, LineSolid, CapButt, JoinMiter);
-		XDrawRectangle(dpy, d, g, x + 3, y + 5, 14, 10);
-		break;
-	case T_ELLIPSE:
-		XSetLineAttributes(dpy, g, 2, LineSolid, CapButt, JoinMiter);
-		darc(d, g, x + 2, y + 4, 15, 11, 0, 360 * 64, 0);
-		break;
-	case T_MARKER:
-		XSetForeground(dpy, g, pixel((RGB){255, 230, 0}));
-		XFillPolygon(dpy, d, g, (XPoint[]){{(short)(x + 2), (short)(y + 13)}, {(short)(x + 18), (short)(y + 13)},
-		                                  {(short)(x + 18), (short)(y + 17)}, {(short)(x + 2), (short)(y + 17)}},
-		             4, Convex, CoordModeOrigin);
-		XSetForeground(dpy, g, pixel(k));
-		XSetLineAttributes(dpy, g, 4, LineSolid, CapButt, JoinRound);
-		XDrawLine(dpy, d, g, x + 14, y + 2, x + 8, y + 10);
-		break;
-	case T_PIXELATE:
-		for (int r = 0; r < 4; r++)
-			for (int c = 0; c < 4; c++)
-				fill(d, x + 2 + c * 4, y + 2 + r * 4, 4, 4, (r + c) % 2 ? (RGB){96, 96, 96} : (RGB){200, 200, 200});
-		break;
-	case T_COUNTER:
-		XSetForeground(dpy, g, pixel(rgb(0xe02020)));
-		darc(d, g, x + 2, y + 2, 16, 16, 0, 360 * 64, 1);
-		break;
-	case A_UNDO: case A_REDO: {
-		XSetLineAttributes(dpy, g, 2, LineSolid, CapButt, JoinRound);
-		int r = id == A_REDO;
-		darc(d, g, x + 4 - r, y + 4, 12, 11, r ? 180 * 64 : 0, r ? -270 * 64 : 270 * 64, 0);   /* (one the other's mirror) */
-		for (int i = 0; i < 5; i++)
-			fill(d, x + (r ? 10 : 1) + i, y + 6 + i, 9 - 2 * i, 1, k);
-		break;
-	}
-	case A_COPY:
-		for (int i = 0; i < 2; i++) {
-			fill(d, x + 3 + i * 5, y + 2 + i * 5, 10, 12, C_WINDOW);
-			XSetForeground(dpy, g, pixel(k));   /* (its outline) */
-			XSetLineAttributes(dpy, g, 1, LineSolid, CapButt, JoinMiter);
-			XDrawRectangle(dpy, d, g, x + 3 + i * 5, y + 2 + i * 5, 9, 11);
-		}
-		break;
-	case A_SAVE:
-		fill(d, x + 3, y + 3, 14, 14, (RGB){0, 0, 128});
-		fill(d, x + 6, y + 3, 8, 5, C_WINDOW);
-		fill(d, x + 5, y + 11, 10, 6, C_FACE);
-		break;
-	case A_PAINT:
-		fill(d, x + 3, y + 3, 6, 6, (RGB){255, 0, 0}), fill(d, x + 9, y + 3, 6, 6, (RGB){0, 160, 0});
-		fill(d, x + 3, y + 9, 6, 6, (RGB){0, 0, 255}), fill(d, x + 9, y + 9, 6, 6, (RGB){255, 220, 0});
-		XSetForeground(dpy, g, pixel(k));   /* (the brush) */
-		XSetLineAttributes(dpy, g, 3, LineSolid, CapRound, JoinRound);
-		XDrawLine(dpy, d, g, x + 17, y + 6, x + 10, y + 17);
-		break;
-	case A_CLOSE:
-		for (int i = 0; i < 11; i++)
-			fill(d, x + 4 + i, y + 4 + i, 2, 1, k), fill(d, x + 14 - i, y + 4 + i, 2, 1, k);
-		break;
-	}
-	XSetLineAttributes(dpy, g, 0, LineSolid, CapButt, JoinMiter);
+	static const struct { int id; const char *name; } names[] = {
+	    {T_SELECT, "deskpad-tool-select"}, {T_PENCIL, "deskpad-tool-pencil"}, {T_LINE, "deskpad-tool-line"},
+	    {T_ARROW, "deskpad-tool-arrow"}, {T_RECT, "deskpad-tool-rectangle"}, {T_ELLIPSE, "deskpad-tool-ellipse"},
+	    {T_MARKER, "deskpad-tool-marker"}, {T_PIXELATE, "deskpad-tool-pixelate"}, {T_COUNTER, "deskpad-tool-counter"},
+	    {A_UNDO, "edit-undo"}, {A_REDO, "edit-redo"}, {A_COPY, "edit-copy"}, {A_SAVE, "document-save"},
+	    {A_PAINT, "applications-graphics"}, {A_CLOSE, "window-close"}};
+	for (size_t i = 0; i < sizeof names / sizeof *names; i++)
+		if (names[i].id == id)
+			icons_show(s, names[i].name, x, y, 20);
 }
 
 static void tooltip(Surface *s, int x, int y, const char *t, int above)
@@ -511,13 +433,8 @@ static void draw_bar(Surface *s)
 			BFont *f = font_px(18, 1);
 			font_draw(f, s, ix + 10 - font_width(f, "A", -1) / 2, iy + 10 - font_height(f) / 2 + font_ascent(f), C_TEXT,
 			          "A", -1);
-		} else if (bar[i].id == T_COUNTER) {
-			icon(s->pm, T_COUNTER, ix, iy);
-			BFont *f = font_px(11, 1);
-			font_draw(f, s, ix + 10 - font_width(f, "1", -1) / 2, iy + 10 - font_height(f) / 2 + font_ascent(f),
-			          (RGB){255, 255, 255}, "1", -1);
 		} else
-			icon(s->pm, bar[i].id, ix, iy);
+			icon(s, bar[i].id, ix, iy);
 		if (dis) {   /* (greyed: the face's colour over half of it) */
 			for (int yy = r.y + 3; yy < r.y + r.h - 3; yy++)
 				for (int xx = r.x + 3 + (yy & 1); xx < r.x + r.w - 3; xx += 2)

@@ -13,7 +13,7 @@ enum { BAND_BACK, BAND_FWD, BAND_UP, BAND_CUT, BAND_COPY, BAND_PASTE, BAND_DELET
 void band_draw(Surface *s, int x, int y, int w, int h);           /* the band itself, its line under it */
 void band_button(Surface *s, int x, int y, int w, int h, int down);   /* a button lit (or pressed) */
 void band_sep(Drawable d, int x, int y, int h);                   /* (a groove between groups: 2 pixels) */
-void band_glyph(int which, Drawable d, int x, int y, int on);     /* 20 pixels square (Views: 31 wide, its arrow) */
+void band_glyph(int which, Surface *s, int x, int y, int on);     /* 20 pixels square (Views: 31 wide, its arrow) */
 RGB band_text_off(void);                                          /* (a button's label, greyed) */
 
 /* the folder trees' (Explorer's Folders bar, the dialogs'): an arrow, right or down (9 wide, centred on cy), a pin

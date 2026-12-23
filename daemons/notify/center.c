@@ -205,33 +205,15 @@ static void tray_draw(void)
 	if (!tray_win)
 		return;
 	surface_ensure(&tbuf, ICON, ICON);
-	Pixmap d = tbuf.pm;
-	GC gc = draw_gc();
-	fill(d, 0, 0, ICON, ICON, C_FACE);
-	RGB body = unread ? (RGB){255, 255, 225} : C_WINDOW;
-	fill(d, 1, 2, 14, 9, body);
-	XSetForeground(dpy, gc, pixel(C_DKSHADOW));
-	drect(d, gc, 1, 2, 13, 9);
-	XPoint tail[] = {{4, 11}, {4, 14}, {8, 11}};
-	XSetForeground(dpy, gc, pixel(body));
-	dpoly(d, gc, tail, 3, 1);
-	XSetForeground(dpy, gc, pixel(C_DKSHADOW));
-	dline(d, gc, 4, 11, 4, 14);
-	dline(d, gc, 4, 14, 7, 11);
+	fill(tbuf.pm, 0, 0, ICON, ICON, C_FACE);
+	icons_show(&tbuf, unread ? "deskpad-notify-new" : dnd ? "deskpad-notify-quiet" : "deskpad-notify", 0, 0, ICON);
 	if (unread) {   /* (how many: up to 9, then "+") */
 		char t[4];
 		snprintf(t, sizeof t, "%s", unread > 9 ? "+" : (char[]){(char)('0' + unread), 0});
 		BFont *f = ui_font(1);
-		font_draw(f, &tbuf, 8 - font_width(f, t, -1) / 2, 7 - font_height(f) / 2 + font_ascent(f), C_TEXT, t, -1);
-	} else if (dnd) {   /* (Do Not Disturb: a moon in it) */
-		XSetForeground(dpy, gc, pixel(C_TEXT));
-		darc(d, gc, 5, 3, 7, 7, 0, 360 * 64, 1);
-		XSetForeground(dpy, gc, pixel(C_WINDOW));
-		darc(d, gc, 7, 3, 7, 7, 0, 360 * 64, 1);
-	} else
-		for (int i = 0; i < 3; i++)   /* (lines of writing) */
-			line(d, 4, 5 + i * 2, 11 - (i == 2) * 3, 5 + i * 2, C_SHADOW);
-	dcopy(d, tray_win, gc, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
+		font_draw(f, &tbuf, 8 - font_width(f, t, -1) / 2, 7 - font_height(f) / 2 + font_ascent(f), (RGB){0, 0, 0}, t, -1);
+	}
+	dcopy(tbuf.pm, tray_win, draw_gc(), 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
 }
 
 static void dock(void)

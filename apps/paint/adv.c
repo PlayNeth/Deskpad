@@ -52,93 +52,15 @@ int adv_unsaved(void)
 }
 /* ---------- small pictures: the tools' ---------- */
 
-static void glyph(Pixmap pm, int t, int x, int y)
+static void glyph(Surface *s, int t, int x, int y)
 {
-	Display *d = ui_display();
-	GC gc = draw_gc();
-	RGB k = C_TEXT;
-	XSetForeground(d, gc, pixel(k));
-	switch (t) {
-	case AT_MOVE:
-		line(pm, x + 8, y + 1, x + 8, y + 15, k), line(pm, x + 1, y + 8, x + 15, y + 8, k);
-		for (int i = 0; i < 3; i++) {
-			line(pm, x + 8 - i, y + 2 + i, x + 8 + i, y + 2 + i, k), line(pm, x + 8 - i, y + 14 - i, x + 8 + i, y + 14 - i, k);
-			line(pm, x + 2 + i, y + 8 - i, x + 2 + i, y + 8 + i, k), line(pm, x + 14 - i, y + 8 - i, x + 14 - i, y + 8 + i, k);
-		}
-		break;
-	case AT_MARQUEE:
-		for (int i = 0; i < 13; i += 2) {
-			fill(pm, x + 2 + i, y + 3, 1, 1, k), fill(pm, x + 2 + i, y + 13, 1, 1, k);
-			if (i < 11)
-				fill(pm, x + 2, y + 3 + i, 1, 1, k), fill(pm, x + 14, y + 3 + i, 1, 1, k);
-		}
-		break;
-	case AT_ELLIPSE:
-		XDrawArc(d, pm, gc, x + 1, y + 3, 14, 10, 0, 360 * 64);
-		break;
-	case AT_LASSO:
-		XDrawArc(d, pm, gc, x + 2, y + 2, 12, 8, 0, 360 * 64);
-		line(pm, x + 5, y + 10, x + 4, y + 14, k);
-		break;
-	case AT_WAND:
-		XSetLineAttributes(d, gc, 2, LineSolid, CapButt, JoinMiter);
-		XDrawLine(d, pm, gc, x + 2, y + 14, x + 10, y + 6);
-		XSetLineAttributes(d, gc, 0, LineSolid, CapButt, JoinMiter);
-		line(pm, x + 12, y + 1, x + 12, y + 5, (RGB){200, 140, 0}), line(pm, x + 10, y + 3, x + 14, y + 3, (RGB){200, 140, 0});
-		break;
-	case AT_CROP:
-		XSetLineAttributes(d, gc, 2, LineSolid, CapButt, JoinMiter);
-		XDrawLine(d, pm, gc, x + 4, y + 1, x + 4, y + 12), XDrawLine(d, pm, gc, x + 4, y + 12, x + 15, y + 12);
-		XDrawLine(d, pm, gc, x + 1, y + 4, x + 12, y + 4), XDrawLine(d, pm, gc, x + 12, y + 4, x + 12, y + 15);
-		XSetLineAttributes(d, gc, 0, LineSolid, CapButt, JoinMiter);
-		break;
-	case AT_PICK:
-		line(pm, x + 3, y + 13, x + 9, y + 7, k), line(pm, x + 4, y + 13, x + 10, y + 7, k);
-		fill(pm, x + 10, y + 3, 3, 4, k), fill(pm, x + 9, y + 4, 5, 2, k);
-		break;
-	case AT_BRUSH:
-		for (int i = 0; i < 6; i++)
-			fill(pm, x + 8 + i, y + 7 - i, 2, 2, (RGB){140, 80, 40});
-		fill(pm, x + 3, y + 9, 5, 5, k);
-		break;
-	case AT_PENCIL:
-		for (int i = 0; i < 9; i++)
-			fill(pm, x + 5 + i, y + 10 - i, 2, 2, (RGB){200, 160, 40});
-		fill(pm, x + 2, y + 12, 3, 3, k);
-		break;
-	case AT_ERASER:
-		fill(pm, x + 3, y + 5, 10, 6, (RGB){240, 160, 176});
-		XSetForeground(d, gc, pixel(k));
-		XDrawRectangle(d, pm, gc, x + 3, y + 5, 10, 6);
-		break;
-	case AT_GRADIENT:
-		for (int i = 0; i < 12; i++)
-			line(pm, x + 2 + i, y + 4, x + 2 + i, y + 12, (RGB){(unsigned char)(i * 21), (unsigned char)(i * 21), (unsigned char)(i * 21)});
-		XSetForeground(d, gc, pixel(k));
-		XDrawRectangle(d, pm, gc, x + 1, y + 3, 13, 9);
-		break;
-	case AT_BUCKET:
-		fill(pm, x + 3, y + 4, 8, 8, (RGB){192, 192, 192});
-		XSetForeground(d, gc, pixel(k));
-		XDrawRectangle(d, pm, gc, x + 3, y + 4, 8, 8);
-		fill(pm, x + 12, y + 8, 2, 4, (RGB){0, 80, 200});
-		break;
-	case AT_TEXT:
-		fill(pm, x + 3, y + 2, 10, 2, k), fill(pm, x + 7, y + 2, 2, 12, k), fill(pm, x + 5, y + 13, 6, 1, k);
-		break;
-	case AT_HAND:
-		fill(pm, x + 4, y + 7, 9, 7, (RGB){255, 255, 255});
-		XSetForeground(d, gc, pixel(k));
-		XDrawRectangle(d, pm, gc, x + 4, y + 7, 9, 7);
-		for (int i = 0; i < 4; i++)
-			XDrawLine(d, pm, gc, x + 5 + i * 2, y + 7, x + 5 + i * 2, y + 2 + (i == 0 || i == 3));
-		break;
-	case AT_ZOOM:
-		XDrawArc(d, pm, gc, x + 2, y + 2, 9, 9, 0, 360 * 64);
-		for (int i = 0; i < 4; i++)
-			fill(pm, x + 10 + i, y + 10 + i, 2, 2, k);
-		break;
-	}
+	static const char *const names[AT_COUNT] = {
+	    [AT_MOVE] = "move", [AT_MARQUEE] = "select", [AT_ELLIPSE] = "select-ellipse", [AT_LASSO] = "freeselect", [AT_WAND] = "wand",
+	    [AT_CROP] = "crop", [AT_PICK] = "picker", [AT_BRUSH] = "brush", [AT_PENCIL] = "pencil", [AT_ERASER] = "eraser",
+	    [AT_GRADIENT] = "gradient", [AT_BUCKET] = "fill", [AT_TEXT] = "text", [AT_HAND] = "hand"};
+	char name[64];
+	snprintf(name, sizeof name, "deskpad-tool-%s", t == AT_ZOOM ? "" : names[t]);
+	icons_show(s, t == AT_ZOOM ? "system-search" : name, x, y, 16);
 }
 
 static const int tool_order[] = {AT_MOVE, AT_MARQUEE, AT_ELLIPSE, AT_LASSO, AT_WAND, AT_CROP, AT_PICK, -1, AT_BRUSH,
@@ -176,7 +98,7 @@ static void draw_tools(Widget *w, Surface *s)
 			dither(s->pm, bx, y, 25, 24);
 			bevel(s->pm, bx, y, 25, 24, BEVEL_THIN_IN);
 		}
-		glyph(s->pm, t, bx + 4 + on_, y + 4 + on_);
+		glyph(s, t, bx + 4 + on_, y + 4 + on_);
 	}
 	/* the colours: the foreground over the background, the swap arrow, the defaults */
 	int y = tool_y(NORDER) + 10, x = w->x + 4;
@@ -287,7 +209,7 @@ static void opt_layout(void)
 static void draw_opt(Widget *w, Surface *s)
 {
 	band_draw(s, w->x, w->y, w->w, w->h);
-	glyph(s->pm, AT.tool, w->x + 8, w->y + 8);
+	glyph(s, AT.tool, w->x + 8, w->y + 8);
 	band_sep(s->pm, w->x + 28, w->y + 5, w->h - 10);
 	BFont *f = ui_font(0);
 	int ty = w->y + (w->h - font_height(f)) / 2 + font_ascent(f);

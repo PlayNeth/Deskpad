@@ -125,36 +125,16 @@ static int level_at(int x, int y)
 	return -1;
 }
 
-/* small stand-in icons, 16x16 */
-static void icon_folder(Drawable d, int x, int y)
-{
-	const RGB yellow = {255, 222, 99}, dark = {160, 120, 30};
-	fill(d, x + 1, y + 3, 6, 2, yellow);
-	fill(d, x + 1, y + 4, 14, 10, yellow);
-	line(d, x + 1, y + 13, x + 14, y + 13, dark);
-	line(d, x + 14, y + 4, x + 14, y + 13, dark);
-	line(d, x + 2, y + 5, x + 13, y + 5, C_HILIGHT);
-}
-
-static void icon_app(Drawable d, int x, int y)
-{
-	fill(d, x + 1, y + 2, 14, 12, C_WINDOW);
-	bevel(d, x + 1, y + 2, 14, 12, BEVEL_THIN_OUT);
-	line(d, x + 1, y + 13, x + 14, y + 13, C_DKSHADOW);
-	line(d, x + 14, y + 2, x + 14, y + 13, C_DKSHADOW);
-	fill(d, x + 2, y + 3, 12, 3, C_ACTIVE1);
-}
-
 /* the item's theme icon when it has one, else the stand-in for its kind */
-void menu_draw_icon(const MenuItem *it, Drawable d, Surface *s, int x, int y)
+void menu_draw_icon(const MenuItem *it, Surface *s, int x, int y)
 {
 	Picture p = it->icon_pic ? it->icon_pic : it->icon_name ? icons_lookup(it->icon_name, 16) : 0;
 	if (p)
 		icons_draw(s, p, x, y, 16);
 	else if (it->icon == MENU_ICON_FOLDER)
-		icon_folder(d, x, y);
+		icons_show(s, "folder", x, y, 16);
 	else if (it->icon == MENU_ICON_APP)
-		icon_app(d, x, y);
+		icons_show(s, "application-x-executable", x, y, 16);
 }
 
 /* the user's picture (~/.face), for the Start menu's bottom row: read once each time the menu opens */
@@ -220,7 +200,7 @@ static void draw_item(Level *l, int i)
 		int bx = x + 4, by = y + 2, bw = cw - 8, bh = rh - 4;
 		fill(pm, bx, by, bw, bh, C_WINDOW);
 		bevel(pm, bx, by, bw, bh, BEVEL_SUNKEN);
-		menu_draw_icon(it, pm, &l->buf, bx + 3, by + (bh - 16) / 2);
+		menu_draw_icon(it, &l->buf, bx + 3, by + (bh - 16) / 2);
 		int baseline = by + (bh - font_height(font)) / 2 + font_ascent(font), tx = bx + 22;
 		const char *t = it->label;
 		int tw = font_width(font, t, -1), room = bw - 22 - 6;
@@ -263,7 +243,7 @@ static void draw_item(Level *l, int i)
 		icon_x = -1, pad = FACE + 4 + 8;
 	}
 	if (icon_x >= 0)
-		menu_draw_icon(it, pm, &l->buf, icon_x, y + (rh - 16) / 2);
+		menu_draw_icon(it, &l->buf, icon_x, y + (rh - 16) / 2);
 	RGB tc = hot ? C_SELTEXT : it->disabled ? C_GRAYTEXT : C_TEXT;
 	if (it->checked) {   /* Windows' check mark: 7x7, three pixels thick */
 		int cx = x + 8, cy = y + rh / 2 - 3;

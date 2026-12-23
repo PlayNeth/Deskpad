@@ -179,7 +179,7 @@ static const char *kind_of(const BtDev *d)
 
 static void draw_bt_icon(Widget *wd, Surface *s)
 {
-	icon_at(s->pm, wd->x, wd->y, wd->icon_size, 1, 0, 0, 0);
+	icon_bluetooth(s, wd->x, wd->y, wd->icon_size, 1);
 }
 
 static BtDev *by_path(const char *path)

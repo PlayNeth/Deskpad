@@ -425,17 +425,6 @@ static const char *saved_state(const Saved *s)
 	return !a ? _("Disconnected") : a->state == 2 ? _("Connected") : a->state == 1 ? _("Connecting...") : _("Disconnecting...");
 }
 
-static void draw_lock(Drawable d, int x, int y)
-{
-	GC gc = draw_gc();
-	Display *dpy = ui_display();
-	const RGB gold = {230, 190, 40};
-	XSetForeground(dpy, gc, pixel(C_TEXT));
-	darc(d, gc, x + 1, y, 4, 6, 0, 180 * 64, 0);
-	fill(d, x, y + 3, 7, 5, C_TEXT);
-	fill(d, x + 1, y + 4, 5, 3, gold);
-}
-
 /* row i, its indexes as they are now (what's read again may have moved, or lost, its adapter or connection) */
 static const Row *row_at(int i)
 {
@@ -464,15 +453,15 @@ static void draw_row_icon(Widget *wd, Surface *s)
 		return;
 	if (r->dev >= 0) {
 		const Dev *d = &devs[r->dev];
-		icon_at(s->pm, wd->x, wd->y, wd->icon_size, 0, dev_kind(d), d->active_strength, d->state != ST_ACTIVATED);
+		icon_network(s, wd->x, wd->y, wd->icon_size, dev_kind(d), d->active_strength, d->state != ST_ACTIVATED);
 		return;
 	}
 	const Saved *sv = &saved[r->saved];
 	const Active *a = active_of(sv->path);
 	int wireless = !strcmp(sv->type, "802-11-wireless");
-	icon_at(s->pm, wd->x, wd->y, wd->icon_size, 0, wireless ? NK_WIFI : NK_WIRED, 100, !a || a->state != 2);
+	icon_network(s, wd->x, wd->y, wd->icon_size, wireless ? NK_WIFI : NK_WIRED, 100, !a || a->state != 2);
 	if (!strcmp(sv->type, "vpn") || !strcmp(sv->type, "wireguard"))
-		draw_lock(s->pm, wd->x + (wd->icon_size >= 32 ? 22 : 9), wd->y + (wd->icon_size >= 32 ? 22 : 8));
+		icons_show(s, "dialog-password", wd->x + wd->icon_size / 2, wd->y + wd->icon_size / 2, wd->icon_size / 2);
 }
 
 static const Row *chosen(void)

@@ -1,6 +1,7 @@
 /* The toolbar band Explorer and the file dialogs share (see toolband.h). */
 #include "toolband.h"
 #include "font.h"
+#include "icons.h"
 #include "i18n.h"
 #include "ui.h"
 
@@ -9,109 +10,15 @@ static const RGB band_top = {0xf3, 0xf2, 0xee}, band_bottom = {0xdc, 0xd8, 0xcf}
                  lit_top = {0xff, 0xff, 0xff}, lit_bottom = {0xe3, 0xec, 0xf8}, lit_edge = {0xa6, 0xca, 0xf0},
                  down_top = {0xd6, 0xe3, 0xf4}, down_bottom = {0xe9, 0xf0, 0xfa}, down_edge = {0x7d, 0xa2, 0xce};
 
-static void poly(Drawable d, const XPoint *pt, int n, RGB in, RGB edge)
+void band_glyph(int i, Surface *s, int x, int y, int on)
 {
-	Display *dp = draw_display();
-	XSetForeground(dp, draw_gc(), pixel(in));
-	dpoly(d, draw_gc(), (XPoint *)pt, n, 1);
-	XSetForeground(dp, draw_gc(), pixel(edge));
-	dpoly(d, draw_gc(), (XPoint *)pt, n, 0);
-}
-
-static void thick(Drawable d, int x1, int y1, int x2, int y2, int w, RGB c)
-{
-	Display *dp = draw_display();
-	XSetForeground(dp, draw_gc(), pixel(c));
-	XSetLineAttributes(dp, draw_gc(), (unsigned)w, LineSolid, CapRound, JoinRound);
-	dline(d, draw_gc(), x1, y1, x2, y2);
-	XSetLineAttributes(dp, draw_gc(), 0, LineSolid, CapButt, JoinMiter);
-}
-
-static void frame(Drawable d, int x, int y, int w, int h, RGB c)
-{
-	Display *dp = draw_display();
-	XSetForeground(dp, draw_gc(), pixel(c));
-	drect(d, draw_gc(), x, y, w - 1, h - 1);
-}
-
-void band_glyph(int i, Drawable d, int x, int y, int on)
-{
-	const RGB navy = {0x0a, 0x24, 0x6a}, blue = {0x3a, 0x6e, 0xa5}, pale = {0xa6, 0xca, 0xf0}, gold = {0xf2, 0xd3, 0x6e},
-	          brown = {0x8a, 0x6d, 0x1a}, red = {0xb8, 0x32, 0x2a}, dark = {0x40, 0x40, 0x40}, mid = {0x60, 0x60, 0x60},
-	          gfill = {0xa0, 0xa0, 0xa0}, gedge = {0x70, 0x70, 0x70}, white = {0xff, 0xff, 0xff};
-	switch (i) {
-	case BAND_BACK:
-	case BAND_FWD: {   /* a block arrow (Forward: Back's, mirrored) */
-		int m = i == BAND_BACK ? 1 : -1, ox = i == BAND_BACK ? x : x + 19;
-		XPoint pt[] = {{ox + m * 2, y + 10}, {ox + m * 9, y + 3}, {ox + m * 9, y + 7}, {ox + m * 17, y + 7},
-		               {ox + m * 17, y + 13}, {ox + m * 9, y + 13}, {ox + m * 9, y + 17}, {ox + m * 2, y + 10}};
-		poly(d, pt, 8, on ? blue : gfill, on ? navy : gedge);
-		break;
-	}
-	case BAND_UP: {    /* a folder, an arrow up on it */
-		XPoint f[] = {{x + 2, y + 5}, {x + 8, y + 5}, {x + 10, y + 7}, {x + 18, y + 7}, {x + 18, y + 17}, {x + 2, y + 17},
-		              {x + 2, y + 5}};
-		poly(d, f, 7, on ? gold : C_FACE, on ? brown : gedge);
-		RGB a = on ? navy : gedge;
+	static const char *const names[] = {[BAND_BACK] = "go-previous", [BAND_FWD] = "go-next", [BAND_UP] = "go-up", [BAND_CUT] = "edit-cut",
+	                                    [BAND_COPY] = "edit-copy", [BAND_PASTE] = "edit-paste", [BAND_DELETE] = "edit-delete",
+	                                    [BAND_NEWFOLDER] = "folder-new", [BAND_VIEWS] = "view-list"};
+	(on ? icons_show : icons_show_off)(s, names[i], x, y, 20);
+	if (i == BAND_VIEWS)   /* (its drop-down arrow) */
 		for (int k = 0; k < 4; k++)
-			fill(d, x + 10 - k, y + 9 + k, 1 + 2 * k, 1, a);
-		fill(d, x + 9, y + 13, 3, 3, a);
-		break;
-	}
-	case BAND_CUT:     /* scissors */
-		y--;   /* (in the middle, its handles and all) */
-		for (int k = 0; k < 11; k++) {   /* (its blades, two pixels across) */
-			int over = (k * 8 + 5) / 10;
-			fill(d, x + 6 + over, y + 3 + k, 2, 1, on ? dark : gedge);
-			fill(d, x + 13 - over, y + 3 + k, 2, 1, on ? dark : gedge);
-		}
-		XSetForeground(draw_display(), draw_gc(), pixel(on ? blue : gedge));
-		XSetLineAttributes(draw_display(), draw_gc(), 2, LineSolid, CapButt, JoinMiter);
-		darc(d, draw_gc(), x + 3, y + 13, 5, 5, 0, 360 * 64, 0);
-		darc(d, draw_gc(), x + 12, y + 13, 5, 5, 0, 360 * 64, 0);
-		XSetLineAttributes(draw_display(), draw_gc(), 0, LineSolid, CapButt, JoinMiter);
-		break;
-	case BAND_COPY:    /* two pages */
-		fill(d, x + 3, y + 2, 8, 11, white);
-		frame(d, x + 3, y + 2, 9, 12, on ? mid : gedge);
-		fill(d, x + 8, y + 6, 9, 12, white);
-		frame(d, x + 8, y + 6, 10, 13, on ? navy : gedge);
-		line(d, x + 10, y + 10, x + 15, y + 10, on ? pale : C_FACE);
-		line(d, x + 10, y + 13, x + 15, y + 13, on ? pale : C_FACE);
-		break;
-	case BAND_PASTE:   /* a clipboard, a page on it */
-		x--;
-		fill(d, x + 3, y + 4, 12, 14, on ? (RGB){0xc8, 0xa4, 0x6a} : C_FACE);
-		frame(d, x + 3, y + 4, 13, 15, on ? (RGB){0x7a, 0x5a, 0x2a} : gedge);
-		fill(d, x + 6, y + 2, 6, 4, C_FACE);
-		frame(d, x + 6, y + 2, 7, 5, on ? mid : gedge);
-		fill(d, x + 9, y + 8, 9, 10, white);
-		frame(d, x + 9, y + 8, 10, 11, on ? navy : gedge);
-		break;
-	case BAND_DELETE:  /* a red cross */
-		thick(d, x + 5, y + 5, x + 15, y + 15, 3, on ? red : gedge);
-		thick(d, x + 15, y + 5, x + 5, y + 15, 3, on ? red : gedge);
-		break;
-	case BAND_NEWFOLDER: {   /* a folder, a green plus over it */
-		XPoint f[] = {{x + 2, y + 5}, {x + 8, y + 5}, {x + 10, y + 7}, {x + 18, y + 7}, {x + 18, y + 17}, {x + 2, y + 17},
-		              {x + 2, y + 5}};
-		poly(d, f, 7, on ? gold : C_FACE, on ? brown : gedge);
-		RGB g2 = on ? (RGB){0x2a, 0x7a, 0x3a} : gedge;
-		fill(d, x + 13, y + 1, 2, 8, g2);
-		fill(d, x + 10, y + 4, 8, 2, g2);
-		break;
-	}
-	case BAND_VIEWS:   /* a list, little squares and lines; then the drop-down arrow */
-		y--;
-		for (int k = 0; k < 3; k++) {
-			fill(d, x + 3, y + 4 + k * 5, 4, 4, on ? pale : C_FACE);
-			frame(d, x + 3, y + 4 + k * 5, 4, 4, on ? navy : gedge);
-			line(d, x + 9, y + 5 + k * 5, x + 17, y + 5 + k * 5, on ? navy : gedge);
-		}
-		for (int k = 0; k < 4; k++)
-			line(d, x + 24 + k, y + 9 + k, x + 30 - k, y + 9 + k, on ? dark : gedge);
-		break;
-	}
+			line(s->pm, x + 24 + k, y + 8 + k, x + 30 - k, y + 8 + k, on ? (RGB){0x40, 0x40, 0x40} : (RGB){0x70, 0x70, 0x70});
 }
 
 void band_button(Surface *s, int x, int y, int w, int h, int down)
