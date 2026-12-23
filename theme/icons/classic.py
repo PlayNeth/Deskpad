@@ -319,7 +319,26 @@ def query(pen, color):
         return
     w = max(2, pen.p(3))
     x = (pen.n - w + 1) // 2
-    pen.line([(11, 11), (13, 7.5), (19, 7.5), (21, 11), (21, 13), (16.5, 16)], color, width=w)
+    # its hook: a line that thick drawn eight times the size, round where it turns, and each pixel taken that's more than
+    # half covered (a thick line drawn straight at this size leaves pixels sticking out where it turns)
+    z = 8
+    big = Image.new("L", (pen.n * z, pen.n * z), 0)
+    d = ImageDraw.Draw(big)
+    k = pen.k
+    top, right = round(8 * k - w / 2) + w / 2, round(21 * k - w / 2) + w / 2   # (its top and its right side on whole pixels)
+    left, mid = pen.n - right, x + w / 2
+    pts = [(a * z, b * z) for a, b in ((left, top + 3.5 * k), (left, top + 2 * k), (left + 2 * k, top), (right - 2 * k, top),
+                                       (right, top + 2 * k), (right, top + 5 * k), (mid, top + 8.5 * k))]   # (its left end straight down: cut square)
+    r = w * z / 2
+    d.line(pts, fill=255, width=w * z)
+    for px, py in pts[1:-1]:
+        d.ellipse((px - r, py - r, px + r, py + r), fill=255)
+    small = big.resize((pen.n, pen.n), Image.BOX).load()
+    arch = round(top + 2 * k)   # (down to where it turns to come down, its two sides the same)
+    for j in range(pen.n):
+        for i in range(pen.n):
+            if small[i, j] > 127 or (j < arch and small[pen.n - 1 - i, j] > 127):
+                pen.d.point((i, j), fill=color)
     pen.d.rectangle((x, pen.p(15), x + w - 1, pen.p(20)), fill=color)
     pen.d.rectangle((x, pen.p(22.5), x + w - 1, pen.p(22.5) + w - 1), fill=color)
 
