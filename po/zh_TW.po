@@ -840,7 +840,7 @@ msgstr "模組"
 
 #: apps/cpl/advdisplay.c:886
 msgid "Kind"
-msgstr "型別"
+msgstr "類型"
 
 #: apps/cpl/advdisplay.c:886 apps/notepad/devdlg.c:178 apps/sysinfo/main.c:196 apps/programs/main.c:299
 msgid "Version"
@@ -872,7 +872,7 @@ msgstr "伺服器範圍的選項"
 
 #: apps/cpl/advdisplay.c:965
 msgid "Saved. X uses these settings the next time it starts: log out and back in.\n\nIf X ever won't start, undo them from a text console (Ctrl+Alt+F3): sudo rm /etc/X11/xorg.conf.d/*-deskpad*.conf"
-msgstr "已儲存。X 將在下次啟動時使用這些設定：請登出後重新登入。\n\n如果 X 無法啟動，請在文字控制檯（Ctrl+Alt+F3）中復原：sudo rm /etc/X11/xorg.conf.d/*-deskpad*.conf"
+msgstr "已儲存。X 將在下次啟動時使用這些設定：請登出後重新登入。\n\n如果 X 無法啟動，請在文字主控台（Ctrl+Alt+F3）中復原：sudo rm /etc/X11/xorg.conf.d/*-deskpad*.conf"
 
 #: apps/cpl/advdisplay.c:969
 msgid "The settings couldn't be saved.\n\n%s"
@@ -920,7 +920,7 @@ msgstr "這是一個 Snap 程式。Snap 只使用打包為 snap 的佈景主題�
 
 #: apps/cpl/appcheck.c:199
 msgid "It's an AppImage. AppImages bring their own GTK, which often doesn't look in /usr/share/themes, only in your home folder."
-msgstr "這是一個 AppImage。AppImage 自帶 GTK，通常不在 /usr/share/themes 中尋找，只在您的主資料夾中尋找。"
+msgstr "這是一個 AppImage。AppImage 附帶自己的 GTK，通常不在 /usr/share/themes 中尋找，只在您的主資料夾中尋找。"
 
 #: apps/cpl/appcheck.c:204
 msgid "It uses libadwaita (most of GNOME's newer programs). libadwaita ignores GTK themes on purpose: it only follows the dark preference and, with the option on Appearance, deskpad-gtk's colors."
@@ -1096,7 +1096,7 @@ msgstr "按鈕"
 
 #: apps/cpl/controllers.c:274
 msgid "This controller can't be read: no permission for its joystick device."
-msgstr "無法讀取此控制器：沒有其遊戲杆裝置的權限。"
+msgstr "無法讀取此控制器：沒有其搖桿裝置的權限。"
 
 #: apps/cpl/controllers.c:278
 msgid "Light bar"
@@ -1160,7 +1160,7 @@ msgstr "電池：（未報告）"
 
 #: apps/cpl/controllers.c:328
 msgid "These are used for every DualShock 4 and DualSense, and put back whenever one connects."
-msgstr "這些設定適用於所有 DualShock 4 和 DualSense，每次連線時都會重新應用。"
+msgstr "這些設定適用於所有 DualShock 4 和 DualSense，每次連線時都會重新套用。"
 
 #: apps/cpl/controllers.c:365 apps/cpl/mousedev.c:770 apps/cpl/regional.c:556 apps/cpl/system.c:331 apps/cpl/taskbar.c:524 apps/cpl/users.c:702 apps/explorer/driveprops.c:171 apps/explorer/props.c:692 daemons/connections/netprops.c:413 apps/firewall/main.c:566 apps/devices/main.c:1027 apps/services/main.c:500 apps/sheet/format.c:486 apps/sheet/format.c:510 apps/sheet/main.c:827 apps/sheet/main.c:1030
 msgid "General"
@@ -1180,7 +1180,7 @@ msgstr "進階"
 
 #: apps/cpl/controllers.c:374
 msgid "These settings help you configure the game controllers installed on your computer."
-msgstr "這些設定說明您配置電腦上安裝的遊戲控制器。"
+msgstr "這些設定協助您配置電腦上安裝的遊戲控制器。"
 
 #: apps/cpl/controllers.c:376
 msgid "Game Controllers:"
@@ -1216,7 +1216,7 @@ msgstr "（未知）"
 
 #: apps/cpl/datetime.c:271
 msgid "The date and time can't be set here: timedated (systemd) isn't answering."
-msgstr "無法在此設定日期和時間：timedated (systemd) 沒有響應。"
+msgstr "無法在此設定日期和時間：timedated (systemd) 沒有回應。"
 
 #: apps/cpl/datetime.c:272
 msgid "Set from the Internet: turn that off on the Internet Time tab to set them here."
@@ -1887,7 +1887,7 @@ msgstr "正在處理..."
 
 #: apps/cpl/edidoverride.c:382
 msgid "Saved as %s."
-msgstr "已另存新檔 %s。"
+msgstr "已另存為 %s。"
 
 #: apps/cpl/edidoverride.c:382
 msgid "%s couldn't be written."
@@ -1955,7 +1955,7 @@ msgstr "復原測試"
 
 #: apps/cpl/edidoverride.c:464
 msgid "Make Permanent"
-msgstr "永久應用"
+msgstr "永久套用"
 
 #: apps/cpl/edidoverride.c:472
 msgid "This display has no modes with real timings (a virtual display's), so there's nothing to choose."
@@ -2011,11 +2011,11 @@ msgstr "設定物件：%s"
 
 #: apps/cpl/graphics.c:52
 msgid "all games (global settings)"
-msgstr "所有遊戲（全域性設定）"
+msgstr "所有遊戲（全域設定）"
 
 #: apps/cpl/graphics.c:125
 msgid "Global settings (all games)"
-msgstr "全域性設定（所有遊戲）"
+msgstr "全域設定（所有遊戲）"
 
 #: apps/cpl/graphics.c:258 apps/cpl/graphics.c:370 apps/cpl/graphics.c:379 apps/cpl/graphics.c:444
 msgid "3D Graphics Properties"
@@ -2023,7 +2023,7 @@ msgstr "3D 圖形 內容"
 
 #: apps/cpl/graphics.c:258
 msgid "No installed Steam games were found in the usual Steam folders. You can still add one with Add Program, and type steam:APPID into Applies to."
-msgstr "在常用的 Steam 資料夾中未找到已安裝的 Steam 遊戲。您仍可以用「新增程式」新增一個，並在「應用於」中輸入 steam:APPID。"
+msgstr "在常用的 Steam 資料夾中未找到已安裝的 Steam 遊戲。您仍可以用「新增程式」新增一個，並在「套用於」中輸入 steam:APPID。"
 
 #: apps/cpl/graphics.c:265
 msgid "Add Steam Game"
@@ -2091,7 +2091,7 @@ msgstr "刪除"
 
 #: apps/cpl/graphics.c:475
 msgid "Applies to:"
-msgstr "應用於："
+msgstr "套用於："
 
 #: apps/cpl/graphics.c:479
 msgid "Launch"
@@ -2099,7 +2099,7 @@ msgstr "啟動"
 
 #: apps/cpl/graphics.c:482
 msgid "Applies to: steam:APPID for a Steam game, or a program's file name (game.exe under Wine and Proton too); several, with commas."
-msgstr "應用於：Steam 遊戲使用 steam:APPID，或程式的檔案名（Wine 和 Proton 下也可用 game.exe）；多個時用逗號分隔。"
+msgstr "套用於：Steam 遊戲使用 steam:APPID，或程式的檔案名稱（Wine 和 Proton 下也可用 game.exe）；多個時用逗號分隔。"
 
 #: apps/cpl/graphics.c:485
 msgid "For Steam games, set the game's launch options to:"
@@ -2155,7 +2155,7 @@ msgstr "各向異性過濾"
 
 #: apps/cpl/graphics.c:528
 msgid "Forced multisampling works in OpenGL games, and with WineD3D in Direct3D 8/9 games that draw straight to the screen; games with their own post-processing ignore it (use theirs). Anisotropic filtering works in OpenGL, Vulkan and Proton games."
-msgstr "強制多重取樣適用於 OpenGL 遊戲，以及透過 WineD3D 直接繪製到螢幕的 Direct3D 8/9 遊戲；自帶後期處理的遊戲會忽略它（請使用遊戲自己的設定）。各向異性過濾適用於 OpenGL、Vulkan 和 Proton 遊戲。"
+msgstr "強制多重取樣適用於 OpenGL 遊戲，以及透過 WineD3D 直接繪製到螢幕的 Direct3D 8/9 遊戲；內建後期處理的遊戲會忽略它（請使用遊戲自己的設定）。各向異性過濾適用於 OpenGL、Vulkan 和 Proton 遊戲。"
 
 #: apps/cpl/graphics.c:535 apps/cpl/graphics.c:552
 msgid "Application decides"
@@ -2231,7 +2231,7 @@ msgstr "高"
 
 #: apps/cpl/graphics.c:570
 msgid "Applied by vkBasalt after the game draws each frame, so it works where forced multisampling can't: Vulkan games, and Windows games through DXVK or VKD3D-Proton (not OpenGL). Press Home in the game to compare."
-msgstr "由 vkBasalt 在遊戲繪製每一影格後應用，因此在強制多重取樣無效的場合也有效：Vulkan 遊戲，以及透過 DXVK 或 VKD3D-Proton 執行的 Windows 遊戲（不含 OpenGL）。在遊戲中按 Home 鍵進行對比。"
+msgstr "由 vkBasalt 在遊戲繪製每一影格後套用，因此在強制多重取樣無效的場合也有效：Vulkan 遊戲，以及透過 DXVK 或 VKD3D-Proton 執行的 Windows 遊戲（不含 OpenGL）。在遊戲中按 Home 鍵進行對比。"
 
 #: apps/cpl/graphics.c:573
 msgid "Needs vkBasalt, which isn't installed. It smooths edges and sharpens the picture in Vulkan games, and in Windows games through DXVK or VKD3D-Proton."
@@ -2419,7 +2419,7 @@ msgstr "暫停或繼續錄製"
 
 #: apps/cpl/hotkeys_page.c:31
 msgid "Open Command Prompt"
-msgstr "開啟命令提示符"
+msgstr "開啟命令提示字元"
 
 #: apps/cpl/hotkeys_page.c:63 apps/cpl/keyboard.c:614 apps/cpl/keyboard.c:616 daemons/connections/netprops_bridge.c:229
 msgid "(none)"
@@ -2603,7 +2603,7 @@ msgstr "裝置："
 
 #: apps/cpl/keyboard.c:642 apps/cpl/mouse.c:516 apps/cpl/sounds.c:824 apps/explorer/main.c:468 apps/explorer/main.c:470 daemons/connections/bluetooth.c:694 daemons/connections/bluetooth.c:801 daemons/connections/network.c:1126 apps/taskmgr/perf.c:438 apps/media/viewer.c:983 apps/notepad/devdlg.c:560 apps/archive/main.c:805 apps/disks/main.c:1345 apps/events/main.c:742 apps/sysinfo/main.c:881 apps/sysinfo/main.c:916 apps/scanner/devices.c:279 common/browse_list.c:708 common/browse_ops.c:527
 msgid "Type"
-msgstr "型別"
+msgstr "類型"
 
 #: apps/cpl/keyboard.c:656
 msgid "(Power buttons and video buses show up as keyboards too: they send keys, as the volume keys do.)"
@@ -2619,7 +2619,7 @@ msgstr "完全（最清晰，會改變字形）"
 
 #: apps/cpl/looks.c:29
 msgid "Off (grayscale; for CRTs, projectors, rotated screens)"
-msgstr "關（灰度；適用於 CRT、投影儀、旋轉的螢幕）"
+msgstr "關（灰階；適用於 CRT、投影機、旋轉的螢幕）"
 
 #: apps/cpl/looks.c:30
 msgid "RGB (most LCD monitors)"
@@ -2663,11 +2663,11 @@ msgstr "平滑邊緣（抗鋸齒）"
 
 #: apps/cpl/looks.c:490
 msgid "Prefer dark (programs that have a dark version, libadwaita's too)"
-msgstr "首選深色（有深色版本的程式，包括 libadwaita 程式）"
+msgstr "偏好深色（有深色版本的程式，包括 libadwaita 程式）"
 
 #: apps/cpl/looks.c:491
 msgid "Event sounds (alerts, errors, finished tasks)"
-msgstr "事件聲音（警報、錯誤、任務完成）"
+msgstr "事件聲音（警報、錯誤、工作完成）"
 
 #: apps/cpl/looks.c:492
 msgid "Feedback sounds on clicks and key presses"
@@ -2679,7 +2679,7 @@ msgstr "動畫（功能表、彈出視窗和開關的淡入淡出與滑動）"
 
 #: apps/cpl/looks.c:499
 msgid "Also give Qt programs the icons and the font (qt5ct/qt6ct)"
-msgstr "同時將圖示和字型應用於 Qt 程式（qt5ct/qt6ct）"
+msgstr "同時將圖示和字型套用於 Qt 程式（qt5ct/qt6ct）"
 
 #: apps/cpl/looks.c:503
 msgid "Qt programs follow these through Qt's GTK integration, when they're started."
@@ -2735,7 +2735,7 @@ msgstr "網路 安全 連接埠 阻止 允許"
 
 #: apps/cpl/main.c:109
 msgid "file types associations hidden files extensions open with"
-msgstr "檔案型別 關聯 隱藏檔案 副檔名 開啟方式"
+msgstr "檔案類型 關聯 隱藏檔案 副檔名 開啟方式"
 
 #: apps/cpl/main.c:110
 msgid "typefaces text install font"
@@ -2743,7 +2743,7 @@ msgstr "字型 文字 安裝 字型"
 
 #: apps/cpl/main.c:111
 msgid "gamepad joystick DualShock DualSense PlayStation gyro"
-msgstr "遊戲控制器 遊戲杆 控制器 DualShock DualSense PlayStation 陀螺儀"
+msgstr "遊戲控制器 搖桿 控制器 DualShock DualSense PlayStation 陀螺儀"
 
 #: apps/cpl/main.c:112
 msgid "layout typing repeat hot keys shortcuts language input"
@@ -2755,7 +2755,7 @@ msgstr "觸控板 指標 游標 按兩下 按鈕 左手 DPI 回報率 RGB 燈光
 
 #: apps/cpl/main.c:114
 msgid "Wi-Fi wireless ethernet internet LAN VPN IP address"
-msgstr "Wi-Fi 無線 乙太網路 Internet 區域網 LAN VPN IP 位址"
+msgstr "Wi-Fi 無線 乙太網路 Internet 區域網路 LAN VPN IP 位址"
 
 #: apps/cpl/main.c:115
 msgid "battery sleep suspend hibernate lid screen off energy"
@@ -2767,7 +2767,7 @@ msgstr "列印 佇列 CUPS 掃描器"
 
 #: apps/cpl/main.c:117
 msgid "language locale currency numbers date format spelling dictionary"
-msgstr "語言 區域 貨幣 數字 日期格式 拼字 詞典"
+msgstr "語言 區域 貨幣 數字 日期格式 拼字 字典"
 
 #: apps/cpl/main.c:118
 msgid "schedule cron timer automatic startup"
@@ -2931,7 +2931,7 @@ msgstr "向上"
 
 #: apps/cpl/main.c:1236 common/ui_menu.c:490
 msgid "Help Topics"
-msgstr "說明佈景主題"
+msgstr "說明主題"
 
 #: apps/cpl/main.c:1375 apps/explorer/fs.c:228 apps/explorer/fs.c:234 apps/explorer/fs.c:266 apps/explorer/main.c:978 apps/taskmgr/main.c:680 apps/media/player.c:1537 apps/media/viewer.c:1146 apps/moviemaker/main.c:1180 apps/notepad/dev.c:2479 apps/notepad/main.c:1561 apps/paint/adv.c:2223 apps/paint/main.c:1379 apps/archive/main.c:786 apps/security/main.c:642 apps/security/main.c:1177 apps/devices/main.c:1307 apps/services/main.c:759 apps/events/main.c:717 apps/sysinfo/main.c:1331 apps/folio/main.c:1441 apps/screenrec/main.c:860 apps/fonts/main.c:658 apps/sheet/main.c:1017 apps/write/main.c:982 apps/show/main.c:1284 common/browse_bars.c:115
 msgid "File"
@@ -3003,7 +3003,7 @@ msgstr "說明選取"
 
 #: apps/cpl/mouse.c:295
 msgid "Working in Background"
-msgstr "後臺執行"
+msgstr "背景執行"
 
 #: apps/cpl/mouse.c:296
 msgid "Busy"
@@ -3167,7 +3167,7 @@ msgstr "使用其他驅動程式（evdev、synaptics）的裝置保留其自己�
 
 #: apps/cpl/mouse.c:536
 msgid "Settings are kept, and put back whenever a mouse or touchpad is plugged in."
-msgstr "設定會被儲存，並在每次插入滑鼠或觸控板時重新應用。"
+msgstr "設定會被儲存，並在每次插入滑鼠或觸控板時重新套用。"
 
 #: apps/cpl/mouse.c:538
 msgid "The mouse's own settings"
@@ -3595,7 +3595,7 @@ msgstr "無法再建立配置。請先刪除一個。"
 
 #: apps/cpl/padservice.c:190
 msgid "It applies to none of the programs recently in front."
-msgstr "它不適用於最近在前臺的任何程式。"
+msgstr "它不適用於最近在前景的任何程式。"
 
 #: apps/cpl/padservice.c:192
 msgid "It applies to: %s%s"
@@ -3619,7 +3619,7 @@ msgstr "視窗類或程式名稱，用逗號分隔：steam_app_1245620, eldenrin
 
 #: apps/cpl/padservice.c:312
 msgid "(recently in front)"
-msgstr "（最近在前臺）"
+msgstr "（最近在前景）"
 
 #: apps/cpl/padservice.c:315
 msgid "Use:"
@@ -3755,7 +3755,7 @@ msgstr "按住時關閉"
 
 #: apps/cpl/padservice.c:563
 msgid "Touching the touchpad"
-msgstr "觸控觸控板"
+msgstr "輕觸觸控板"
 
 #: apps/cpl/padservice.c:565
 msgid "Around the way you face, however you hold it"
@@ -4187,7 +4187,7 @@ msgstr "播放聲音時不進入待命"
 
 #: apps/cpl/power.c:601
 msgid "Don't go to standby while a full-screen program is in front"
-msgstr "全螢幕程式在前臺時不進入待命"
+msgstr "全螢幕程式在前景時不進入待命"
 
 #: apps/cpl/power.c:643
 msgid "Power buttons"
@@ -4207,7 +4207,7 @@ msgstr "在按下電腦睡眠按鈕時："
 
 #: apps/cpl/power.c:679
 msgid "There's no login manager (logind or elogind) on this computer: only\nDeskpad hears the power button, and nothing hears the others."
-msgstr "這臺電腦上沒有登入管理員（logind 或 elogind）：只有\nDeskpad 響應電源按鈕，其他按鈕無人響應。"
+msgstr "這臺電腦上沒有登入管理員（logind 或 elogind）：只有\nDeskpad 回應電源按鈕，其他按鈕無人回應。"
 
 #: apps/cpl/power.c:681
 msgid "Changing the buttons asks for an administrator's password\n(they're the system's settings, kept by logind)."
@@ -4452,7 +4452,7 @@ msgstr "區域選項"
 
 #: apps/cpl/regional.c:374
 msgid "The language can't be changed for everyone: localed (systemd) isn't answering."
-msgstr "無法為所有人更改語言：localed (systemd) 沒有響應。"
+msgstr "無法為所有人更改語言：localed (systemd) 沒有回應。"
 
 #: apps/cpl/regional.c:388 apps/cpl/sounds.c:416 apps/cpl/sounds.c:639 apps/cpl/spelling.c:143
 msgid "The settings couldn't be saved.\nCheck that ~/.config can be written to."
@@ -4616,7 +4616,7 @@ msgstr "最小：用於錄音和現場音樂（可能爆音）"
 
 #: apps/cpl/sounds.c:282
 msgid "No sound server answers (PipeWire with pipewire-pulse, or PulseAudio)."
-msgstr "沒有聲音伺服器響應（帶 pipewire-pulse 的 PipeWire，或 PulseAudio）。"
+msgstr "沒有聲音伺服器回應（帶 pipewire-pulse 的 PipeWire，或 PulseAudio）。"
 
 #: apps/cpl/sounds.c:307
 msgid "Sound server: %s"
@@ -4692,7 +4692,7 @@ msgstr "從不睡眠"
 
 #: apps/cpl/sounds.c:549
 msgid "preferred"
-msgstr "首選"
+msgstr "偏好"
 
 #: apps/cpl/sounds.c:667
 msgid "These settings need WirePlumber 0.5 or later."
@@ -4720,7 +4720,7 @@ msgstr "從不睡眠（無爆音，開頭不被截斷）"
 
 #: apps/cpl/sounds.c:689
 msgid "Prefer it whenever it's connected"
-msgstr "只要連線就首選它"
+msgstr "只要連線就優先使用它"
 
 #: apps/cpl/sounds.c:694
 msgid "A device not used disappears from every program. Changes restart WirePlumber, which takes a second."
@@ -4744,7 +4744,7 @@ msgstr "聲音播放"
 
 #: apps/cpl/sounds.c:788 apps/cpl/sounds.c:802
 msgid "Preferred device:"
-msgstr "首選裝置："
+msgstr "偏好裝置："
 
 #: apps/cpl/sounds.c:793 apps/cpl/sounds.c:795
 msgid "Volume..."
@@ -4760,15 +4760,15 @@ msgstr "在工作列上顯示音量控制"
 
 #: apps/cpl/sounds.c:841
 msgid "What the mixer can't do: give a device a name of your own, stop using it in every program, keep it from sleeping, or prefer it whenever it's connected."
-msgstr "混音器做不到的事：為裝置起您自己的名字、在所有程式中停用它、防止它睡眠，或只要連線就首選它。"
+msgstr "混音器做不到的事：為裝置取您自己的名稱、在所有程式中停用它、防止它睡眠，或只要連線就優先使用它。"
 
 #: apps/cpl/spelling.c:164
 msgid "A word is right when any of these languages has it. Write, Notepad and Sticky Notes check spelling when it's turned on in their menus."
-msgstr "只要其中任何一種語言有某個單詞，該單詞就是正確的。在Write、記事本和自黏便箋的功能表中啟用後，它們會檢查拼字。"
+msgstr "只要其中任何一種語言有某個單字，該單字就是正確的。在 Write、記事本和自黏便箋的功能表中啟用後，它們會檢查拼字。"
 
 #: apps/cpl/spelling.c:166
 msgid "No dictionaries are installed. Checking spelling needs Enchant (the enchant package) and a dictionary for your language, such as hunspell-en_us or aspell-pt."
-msgstr "未安裝任何詞典。檢查拼字需要 Enchant (enchant 套件) 和您所用語言的詞典，例如 hunspell-en_us 或 aspell-pt。"
+msgstr "未安裝任何字典。檢查拼字需要 Enchant (enchant 套件) 和您所用語言的字典，例如 hunspell-en_us 或 aspell-pt。"
 
 #: apps/cpl/spelling.c:173
 msgid "Check spelling in"
@@ -4776,7 +4776,7 @@ msgstr "檢查以下語言的拼字"
 
 #: apps/cpl/spelling.c:191
 msgid "Your dictionary"
-msgstr "您的詞典"
+msgstr "您的字典"
 
 #: apps/cpl/system.c:151
 msgid "System:"
@@ -4817,7 +4817,7 @@ msgstr "電腦名由字母、數字和連字元（-）組成，最多 63 個，�
 
 #: apps/cpl/system.c:223
 msgid "The computer can't be renamed here: hostnamed (systemd) isn't answering."
-msgstr "無法在此重新命名電腦：hostnamed (systemd) 沒有響應。"
+msgstr "無法在此重新命名電腦：hostnamed (systemd) 沒有回應。"
 
 #: apps/cpl/system.c:246
 msgid "Identification Changes"
@@ -5073,11 +5073,11 @@ msgstr "保留自己標題列的程式"
 
 #: apps/cpl/taskbar.c:668
 msgid "For programs that draw their own buttons (some Electron\napps). Their window class, e.g. discord."
-msgstr "適用於自己繪製按鈕的程式（某些 Electron\n應用）。填寫其視窗類，例如 discord。"
+msgstr "適用於自己繪製按鈕的程式（某些 Electron\n應用程式）。填寫其視窗類，例如 discord。"
 
 #: apps/cpl/taskbar.c:686
 msgid "Match programs by window class (e.g. firefox, mpv) to apply rules when they open."
-msgstr "按視窗類（例如 firefox、mpv）相符程式，以在其開啟時應用規則。"
+msgstr "按視窗類（例如 firefox、mpv）比對程式，以在其開啟時套用規則。"
 
 #: apps/cpl/taskbar.c:691 apps/devices/main.c:1100
 msgid "Class"
@@ -5133,12 +5133,12 @@ msgstr "此係統上沒有 systemd 使用者定時器。"
 
 #: apps/cpl/tasks.c:184
 msgid "No scheduled tasks. Click New Task to create one."
-msgstr "沒有計劃任務。按一下「新增任務」建立一個。"
+msgstr "沒有排定的工作。按一下「新工作」建立一個。"
 
 #: apps/cpl/tasks.c:186
 msgid "%d scheduled task"
 msgid_plural "%d scheduled tasks"
-msgstr[0] "%d 個計劃任務"
+msgstr[0] "%d 個排定的工作"
 
 #: apps/cpl/tasks.c:197
 msgid "The systemd command failed."
@@ -5146,15 +5146,15 @@ msgstr "systemd 命令失敗。"
 
 #: apps/cpl/tasks.c:199 apps/cpl/tasks.c:500 common/applets.h:26
 msgid "Scheduled Tasks"
-msgstr "任務計劃"
+msgstr "排定的工作"
 
 #: apps/cpl/tasks.c:219
 msgid "Could not run the task."
-msgstr "無法執行任務。"
+msgstr "無法執行工作。"
 
 #: apps/cpl/tasks.c:231
 msgid "Could not update task state."
-msgstr "無法更新任務狀態。"
+msgstr "無法更新工作狀態。"
 
 #: apps/cpl/tasks.c:256
 msgid "Could not reload systemd user units."
@@ -5162,19 +5162,19 @@ msgstr "無法重新載入 systemd 使用者單元。"
 
 #: apps/cpl/tasks.c:267
 msgid "Delete scheduled task \"%s\"?"
-msgstr "刪除計劃任務「%s」？"
+msgstr "刪除排定的工作「%s」？"
 
 #: apps/cpl/tasks.c:268
 msgid "Delete Task"
-msgstr "刪除任務"
+msgstr "刪除工作"
 
 #: apps/cpl/tasks.c:311 apps/cpl/tasks.c:365 apps/cpl/tasks.c:370 apps/cpl/tasks.c:399
 msgid "New Scheduled Task"
-msgstr "新增計劃任務"
+msgstr "新增排定的工作"
 
 #: apps/cpl/tasks.c:311
 msgid "Enter both a task name and a command to run."
-msgstr "請輸入任務名稱和要執行的命令。"
+msgstr "請輸入工作名稱和要執行的命令。"
 
 #: apps/cpl/tasks.c:365 apps/cpl/tasks.c:370
 msgid "Could not save the timer unit files."
@@ -5182,11 +5182,11 @@ msgstr "無法儲存定時器單元檔案。"
 
 #: apps/cpl/tasks.c:377
 msgid "The task was saved, but could not be enabled."
-msgstr "任務已儲存，但無法啟用。"
+msgstr "工作已儲存，但無法啟用。"
 
 #: apps/cpl/tasks.c:405
 msgid "Task name:"
-msgstr "任務名稱："
+msgstr "工作名稱："
 
 #: apps/cpl/tasks.c:407
 msgid "e.g. Daily Backup"
@@ -5254,7 +5254,7 @@ msgstr "時間/規則："
 
 #: apps/cpl/tasks.c:442
 msgid "Run missed task on next login"
-msgstr "下次登入時執行錯過的任務"
+msgstr "下次登入時執行錯過的工作"
 
 #: apps/cpl/tasks.c:449
 msgid "Create"
@@ -5262,7 +5262,7 @@ msgstr "建立"
 
 #: apps/cpl/tasks.c:509
 msgid "Task"
-msgstr "任務"
+msgstr "工作"
 
 #: apps/cpl/tasks.c:509
 msgid "Schedule"
@@ -5278,7 +5278,7 @@ msgstr "命令"
 
 #: apps/cpl/tasks.c:515 apps/taskmgr/apps.c:1143
 msgid "New Task..."
-msgstr "新增任務..."
+msgstr "新工作..."
 
 #: apps/cpl/tasks.c:517
 msgid "Run Now"
@@ -5586,7 +5586,7 @@ msgstr "在有 GAMMA_LUT 內容時使用它，以獲得條目更多的伽瑪曲�
 
 #: apps/cpl/xoptdesc.c:50
 msgid "Prevents tearing using the hardware's page flipping: two extra scanout buffers for each CRTC, with damage tracking so only what changed is copied and nothing is flipped when the screen hasn't changed. Works on rotated and scaled outputs too. Full-screen programs still flip their own frames when PageFlip is on."
-msgstr "使用硬體頁面翻轉防止撕裂：每個 CRTC 兩個額外的掃描輸出緩衝區，並跟蹤損壞區域，只複製更改過的部分，螢幕沒有變化時不翻轉。也適用於旋轉和縮放的輸出。PageFlip 開啟時，全螢幕程式仍翻轉自己的影格。"
+msgstr "使用硬體頁面翻轉防止撕裂：每個 CRTC 兩個額外的掃描輸出緩衝區，並追蹤損壞區域，只複製更改過的部分，螢幕沒有變化時不翻轉。也適用於旋轉和縮放的輸出。PageFlip 開啟時，全螢幕程式仍翻轉自己的影格。"
 
 #: apps/cpl/xoptdesc.c:54
 msgid "Uses the kernel's atomic modesetting interface to set up the displays. Default: off."
@@ -5674,7 +5674,7 @@ msgstr "加速後端：「SNA」（較新）或「UXA」（較舊）；「blt」
 
 #: apps/cpl/xoptdesc.c:107
 msgid "Draws everything to a back buffer first and shows it in step with the display's refresh, so a frame is never shown half drawn. It takes a framebuffer's worth of memory, a little speed and a little output latency (not input latency). Compositors and full-screen games are sent straight to the screen, with no extra cost."
-msgstr "先將所有內容繪製到後臺緩衝區，再與顯示器的重新整理同步顯示，因此絕不會顯示繪製了一半的影格。它佔用一個影格緩衝區的記憶體，並帶來少許速度損失和少許輸出延遲（不是輸入延遲）。合成器和全螢幕遊戲直接輸出到螢幕，沒有額外開銷。"
+msgstr "先將所有內容繪製到背景緩衝區，再與顯示器的重新整理同步顯示，因此絕不會顯示繪製了一半的影格。它佔用一個影格緩衝區的記憶體，並帶來少許速度損失和少許輸出延遲（不是輸入延遲）。合成器和全螢幕遊戲直接輸出到螢幕，沒有額外開銷。"
 
 #: apps/cpl/xoptdesc.c:111
 msgid "Looks for connected displays again when X starts, instead of trusting what the kernel found at boot. For displays the kernel misses."
@@ -5698,15 +5698,15 @@ msgstr "每次加速回退到 CPU 時寫入 X 的記錄檔。"
 
 #: apps/cpl/xoptdesc.c:121
 msgid "Flushes the batch buffer after every operation (debugging)."
-msgstr "每次操作後重新整理批處理緩衝區（除錯）。"
+msgstr "每次操作後重新整理批次處理緩衝區（除錯）。"
 
 #: apps/cpl/xoptdesc.c:122
 msgid "Flushes the caches to memory at the end of every batch buffer (debugging)."
-msgstr "每個批處理緩衝區結束時將快取重新整理到記憶體（除錯）。"
+msgstr "每個批次處理緩衝區結束時將快取重新整理到記憶體（除錯）。"
 
 #: apps/cpl/xoptdesc.c:123
 msgid "Waits for every batch buffer to finish before going on: synchronous rendering (debugging)."
-msgstr "在繼續之前等待每個批處理緩衝區完成：同步渲染（除錯）。"
+msgstr "在繼續之前等待每個批次處理緩衝區完成：同步渲染（除錯）。"
 
 #: apps/cpl/xoptdesc.c:125
 msgid "Off, rotation is done in software (still on the GPU where it can) instead of the hardware's own, which is quicker and uses less power. For hardware rotation that misbehaves."
@@ -5714,11 +5714,11 @@ msgstr "關閉時，旋轉由軟體完成（儘可能仍在 GPU 上），而不�
 
 #: apps/cpl/xoptdesc.c:128
 msgid "Rendering synchronized with the display's refresh, waiting until the display is outside the area to update. It slows all rendering and has caused many GPU hangs."
-msgstr "渲染與顯示器的重新整理同步，等到顯示器離開要更新的區域。它會減慢所有渲染，並已導致許多 GPU 掛起。"
+msgstr "渲染與顯示器的重新整理同步，等到顯示器離開要更新的區域。它會減慢所有渲染，並已導致許多 GPU 停止回應。"
 
 #: apps/cpl/xoptdesc.c:130
 msgid "Page flipping on the vertical blank, so glXSwapBuffers shows a frame without copying it. Efficient, but it has caused many GPU hangs."
-msgstr "在垂直消隱時進行頁面翻轉，使 glXSwapBuffers 不經複製即可顯示影格。效率高，但已導致許多 GPU 掛起。"
+msgstr "在垂直消隱時進行頁面翻轉，使 glXSwapBuffers 不經複製即可顯示影格。效率高，但已導致許多 GPU 停止回應。"
 
 #: apps/cpl/xoptdesc.c:133
 msgid "A third buffer for page flipping, so programs keep up with the refresh rate even when they sometimes miss a swap, instead of dropping to half. It adds a frame of latency."
@@ -5750,7 +5750,7 @@ msgstr "在顯示器連線或斷開時通知程式。"
 
 #: apps/cpl/xoptdesc.c:146
 msgid "Extra virtual outputs, sharing the framebuffer, for extending the desktop onto another GPU (Bumblebee). PRIME does this better."
-msgstr "共享影格緩衝區的額外虛擬輸出，用於將桌面擴充功能到另一個 GPU（Bumblebee）。PRIME 做得更好。"
+msgstr "共享影格緩衝區的額外虛擬輸出，用於將桌面擴充到另一個 GPU（Bumblebee）。PRIME 做得更好。"
 
 #: apps/cpl/xoptdesc.c:150
 msgid "The hardware cursor. Default: on."
@@ -5794,7 +5794,7 @@ msgstr "未使用 -layout 為 X 指定時要使用的 ServerLayout 節。"
 
 #: apps/cpl/xoptdesc.c:168
 msgid "Ctrl+Alt+F1...F12 don't switch to the text consoles: the keys go to the programs. Default: off."
-msgstr "Ctrl+Alt+F1...F12 不切換到文字控制檯：這些鍵傳送給程式。預設值：關。"
+msgstr "Ctrl+Alt+F1...F12 不切換到文字主控台：這些鍵傳送給程式。預設值：關。"
 
 #: apps/cpl/xoptdesc.c:170
 msgid "The key that ends X (Terminate_Server, usually Ctrl+Alt+Backspace) does nothing. Default: off."
@@ -5818,19 +5818,19 @@ msgstr "無法開啟滑鼠時 mouse 和 vmmouse 驅動程式不報錯。對 evde
 
 #: apps/cpl/xoptdesc.c:180
 msgid "Minutes idle before X's own screen saver blanks the screen (the same as X's -s; xset can change it while X runs). Default: 10."
-msgstr "X 自己的螢幕保護裝置使螢幕變黑之前的空閒分鐘數（與 X 的 -s 相同；X 執行時可用 xset 更改）。預設值：10。"
+msgstr "X 自己的螢幕保護裝置使螢幕變黑之前的閒置分鐘數（與 X 的 -s 相同；X 執行時可用 xset 更改）。預設值：10。"
 
 #: apps/cpl/xoptdesc.c:182
 msgid "Minutes idle before DPMS puts the monitor on standby (xset can change it while X runs). Only for screens with the DPMS option. Default: 10."
-msgstr "DPMS 使監視器待命之前的空閒分鐘數（X 執行時可用 xset 更改）。僅適用於帶 DPMS 選項的螢幕。預設值：10。"
+msgstr "DPMS 使監視器待命之前的閒置分鐘數（X 執行時可用 xset 更改）。僅適用於帶 DPMS 選項的螢幕。預設值：10。"
 
 #: apps/cpl/xoptdesc.c:184
 msgid "Minutes idle before DPMS suspends the monitor (xset can change it while X runs). Only for screens with the DPMS option. Default: 10."
-msgstr "DPMS 使監視器掛起之前的空閒分鐘數（X 執行時可用 xset 更改）。僅適用於帶 DPMS 選項的螢幕。預設值：10。"
+msgstr "DPMS 使監視器暫停之前的閒置分鐘數（X 執行時可用 xset 更改）。僅適用於帶 DPMS 選項的螢幕。預設值：10。"
 
 #: apps/cpl/xoptdesc.c:186
 msgid "Minutes idle before DPMS turns the monitor off (xset can change it while X runs). Only for screens with the DPMS option. Default: 10."
-msgstr "DPMS 關閉監視器之前的空閒分鐘數（X 執行時可用 xset 更改）。僅適用於帶 DPMS 選項的螢幕。預設值：10。"
+msgstr "DPMS 關閉監視器之前的閒置分鐘數（X 執行時可用 xset 更改）。僅適用於帶 DPMS 選項的螢幕。預設值：10。"
 
 #: apps/cpl/xoptdesc.c:188
 msgid "The most programs that can connect to X at once: 64, 128, 256 or 512."
@@ -5990,7 +5990,7 @@ msgstr "按名稱"
 
 #: apps/explorer/desktop_input.c:146
 msgid "by Type"
-msgstr "按型別"
+msgstr "按類型"
 
 #: apps/explorer/desktop_input.c:147
 msgid "by Size"
@@ -6144,7 +6144,7 @@ msgstr "無法重新命名捷徑。"
 
 #: apps/explorer/desktop_ops.c:304 apps/explorer/ops.c:368 apps/explorer/props.c:299
 msgid "A file name can't be '.' or '..', or contain a '/'."
-msgstr "檔案名不能是「.」或「..」，也不能包含「/」。"
+msgstr "檔案名稱不能是「.」或「..」，也不能包含「/」。"
 
 #: apps/explorer/desktop_ops.c:306 apps/explorer/ops.c:370 apps/explorer/props.c:301
 msgid "That name is too long."
@@ -6244,7 +6244,7 @@ msgstr "工具"
 
 #: apps/explorer/driveprops.c:190 apps/explorer/props.c:459 apps/explorer/props.c:472 daemons/connections/netprops_vpn.c:122 apps/media/viewer.c:845 apps/events/main.c:530
 msgid "Type:"
-msgstr "型別："
+msgstr "類型："
 
 #: apps/explorer/driveprops.c:190 apps/disks/main.c:775 apps/disks/main.c:833 apps/disks/main.c:1166
 msgid "File system:"
@@ -6272,7 +6272,7 @@ msgstr "查錯"
 
 #: apps/explorer/driveprops.c:240
 msgid "This option will check the volume for errors."
-msgstr "該選項將檢查卷中的錯誤。"
+msgstr "該選項將檢查磁碟區中的錯誤。"
 
 #: apps/explorer/driveprops.c:241
 msgid "Check Now..."
@@ -6492,7 +6492,7 @@ msgstr "按大小排列"
 
 #: apps/explorer/menus.c:420
 msgid "Arrange by Type"
-msgstr "按型別排列"
+msgstr "按類型排列"
 
 #: apps/explorer/menus.c:420
 msgid "Arrange by Date"
@@ -6891,7 +6891,7 @@ msgstr "備忘稿："
 
 #: apps/explorer/props.c:664
 msgid "A box left as it is keeps what each file has. What's typed in one goes to all of them."
-msgstr "保持原樣的框會保留每個檔案原有的內容。在框中輸入的內容將應用於所有檔案。"
+msgstr "保持原樣的框會保留每個檔案原有的內容。在框中輸入的內容將套用於所有檔案。"
 
 #: apps/explorer/props.c:696 apps/paint/adv.c:2223 apps/paint/main.c:1379
 msgid "Image"
@@ -6947,7 +6947,7 @@ msgstr "%s MB"
 
 #: apps/explorer/volumes.c:61
 msgid "Digital Camera"
-msgstr "數碼相機"
+msgstr "數位相機"
 
 #: apps/explorer/volumes.c:61 apps/scanner/devices.c:98
 msgid "Scanner"
@@ -7159,7 +7159,7 @@ msgstr "操作中心"
 
 #: daemons/polkit/main.c:228
 msgid "The password can't be checked: polkit's helper (polkit-agent-helper-1) couldn't be run."
-msgstr "無法檢查密碼：無法執行 polkit 的說明程式（polkit-agent-helper-1）。"
+msgstr "無法檢查密碼：無法執行 polkit 的協助程式（polkit-agent-helper-1）。"
 
 #: daemons/polkit/main.c:258 daemons/polkit/main.c:268 daemons/polkit/main.c:322
 msgid "That password didn't work. Try again."
@@ -7404,7 +7404,7 @@ msgstr "刪除 %s？要再次使用它，必須重新配對。"
 
 #: daemons/connections/bluetooth.c:649
 msgid "%s\n\nType: %s\nAddress: %s\nStatus: %s\nTrusted: %s"
-msgstr "%s\n\n型別：%s\n位址：%s\n狀態：%s\n受信任：%s"
+msgstr "%s\n\n類型：%s\n位址：%s\n狀態：%s\n受信任：%s"
 
 #: daemons/connections/bluetooth.c:687
 msgid "Bluetooth on"
@@ -7976,7 +7976,7 @@ msgstr "CA 證書："
 
 #: daemons/connections/netprops_general.c:109
 msgid "Domain:"
-msgstr "域："
+msgstr "網域："
 
 #: daemons/connections/netprops_general.c:110
 msgid "User certificate:"
@@ -8220,15 +8220,15 @@ msgstr "DNS 伺服器"
 
 #: daemons/connections/netprops_ip.c:151
 msgid "TCP/IP Domain Suffix"
-msgstr "TCP/IP 域字尾"
+msgstr "TCP/IP 網域尾碼"
 
 #: daemons/connections/netprops_ip.c:152
 msgid "Domain suffix:"
-msgstr "域字尾："
+msgstr "網域尾碼："
 
 #: daemons/connections/netprops_ip.c:154
 msgid "Domain suffix"
-msgstr "域字尾"
+msgstr "網域尾碼"
 
 #: daemons/connections/netprops_ip.c:155
 msgid "TCP/IP Route"
@@ -8328,11 +8328,11 @@ msgstr "僅鏈路本地"
 
 #: daemons/connections/netprops_ip.c:471
 msgid "On, preferring the public address"
-msgstr "開啟，首選公用位址"
+msgstr "開啟，偏好公用位址"
 
 #: daemons/connections/netprops_ip.c:471
 msgid "On, preferring a temporary address"
-msgstr "開啟，首選臨時位址"
+msgstr "開啟，偏好臨時位址"
 
 #: daemons/connections/netprops_ip.c:472
 msgid "Automatic:"
@@ -8352,7 +8352,7 @@ msgstr "同時使用網路提供的 DNS 伺服器"
 
 #: daemons/connections/netprops_ip.c:496
 msgid "Append these DNS suffixes (in order):"
-msgstr "附加這些 DNS 字尾（按順序）："
+msgstr "附加這些 DNS 尾碼（按順序）："
 
 #: daemons/connections/netprops_ip.c:499
 msgid "Name sent to the DHCP server:"
@@ -8400,7 +8400,7 @@ msgstr "使用下面的 IP 位址："
 
 #: daemons/connections/netprops_ip.c:537
 msgid "Preferred DNS server:"
-msgstr "首選 DNS 伺服器："
+msgstr "慣用 DNS 伺服器："
 
 #: daemons/connections/netprops_ip.c:537
 msgid "Alternate DNS server:"
@@ -8864,7 +8864,7 @@ msgstr "其他網路..."
 
 #: daemons/connections/wireless.c:416
 msgid "Preferred Networks..."
-msgstr "首選網路..."
+msgstr "偏好網路..."
 
 #: daemons/connections/wireless.c:419
 msgid "Wi-Fi on"
@@ -8896,7 +8896,7 @@ msgstr "要連線到可用網路，請按一下「檢視可用的無線網路」
 
 #: daemons/connections/wireless.c:579
 msgid "Preferred networks"
-msgstr "首選網路"
+msgstr "偏好網路"
 
 #: daemons/connections/wireless.c:580
 msgid "Automatically connect to available networks in the order listed below:"
@@ -8916,15 +8916,15 @@ msgstr "應用程式 (%d)"
 
 #: apps/taskmgr/apps.c:696 apps/taskmgr/apps.c:707
 msgid "Not Responding"
-msgstr "沒有響應"
+msgstr "沒有回應"
 
 #: apps/taskmgr/apps.c:717 apps/taskmgr/apps.c:725
 msgid "Suspended"
-msgstr "已掛起"
+msgstr "已暫停"
 
 #: apps/taskmgr/apps.c:720
 msgid "Background processes (%d)"
-msgstr "後臺處理程序 (%d)"
+msgstr "背景處理程序 (%d)"
 
 #: apps/taskmgr/apps.c:912
 msgid "The program could not be ended: access is denied."
@@ -8932,11 +8932,11 @@ msgstr "無法結束程式：拒絕存取。"
 
 #: apps/taskmgr/apps.c:921
 msgid "This program is not responding, and which process it is can't be told."
-msgstr "此程式沒有響應，並且無法確定它是哪個處理程序。"
+msgstr "此程式沒有回應，並且無法確定它是哪個處理程序。"
 
 #: apps/taskmgr/apps.c:924
 msgid "This program is not responding.\n\n%s\n\nTo return to Deskpad and check the status of the program, click Cancel.\n\nIf you choose to end the program immediately, you will lose any unsaved data. To end the program now, click End Now."
-msgstr "此程式沒有響應。\n\n%s\n\n要返回 Deskpad 並檢查程式的狀態，請按一下「取消」。\n\n如果選取立即結束程式，將會丟失所有未儲存的資料。要立即結束程式，請按一下「立即結束」。"
+msgstr "此程式沒有回應。\n\n%s\n\n要返回 Deskpad 並檢查程式的狀態，請按一下「取消」。\n\n如果選取立即結束程式，將會丟失所有未儲存的資料。要立即結束程式，請按一下「立即結束」。"
 
 #: apps/taskmgr/apps.c:928
 msgid "End Program"
@@ -8948,7 +8948,7 @@ msgstr "立即結束"
 
 #: apps/taskmgr/apps.c:1097 apps/taskmgr/apps.c:1107 apps/taskmgr/apps.c:1139
 msgid "End Task"
-msgstr "結束任務"
+msgstr "結束工作"
 
 #: apps/taskmgr/apps.c:1098 apps/taskmgr/apps.c:1108
 msgid "Go To Process"
@@ -9013,7 +9013,7 @@ msgstr "工作管理員警告"
 
 #: apps/taskmgr/main.c:255
 msgid "Create New Task"
-msgstr "新增任務"
+msgstr "建立新工作"
 
 #: apps/taskmgr/main.c:263
 msgid "Type the name of a program, folder, document or Internet resource, and Deskpad will open it for you."
@@ -9041,7 +9041,7 @@ msgstr "關於工作管理員"
 
 #: apps/taskmgr/main.c:506
 msgid "New Task (Run...)"
-msgstr "新增任務（執行...）"
+msgstr "新工作（執行...）"
 
 #: apps/taskmgr/main.c:507
 msgid "Exit Task Manager"
@@ -9077,7 +9077,7 @@ msgstr "CPU 使用記錄"
 
 #: apps/taskmgr/main.c:631
 msgid "This program is not responding.\n\nIf you end it now, anything not saved in it will be lost."
-msgstr "此程式沒有響應。\n\n如果現在結束它，其中所有未儲存的內容都將丟失。"
+msgstr "此程式沒有回應。\n\n如果現在結束它，其中所有未儲存的內容都將丟失。"
 
 #: apps/taskmgr/main.c:667
 msgid "Deskpad Task Manager"
@@ -9265,7 +9265,7 @@ msgstr "綠色：讀取，黃色：寫入"
 
 #: apps/taskmgr/perf.c:432
 msgid "Average response time"
-msgstr "平均響應時間"
+msgstr "平均回應時間"
 
 #: apps/taskmgr/perf.c:432
 msgid "Read speed"
@@ -9317,7 +9317,7 @@ msgstr "訊號強度"
 
 #: apps/taskmgr/perf.c:472
 msgid "Connection type"
-msgstr "連線型別"
+msgstr "連線類型"
 
 #: apps/taskmgr/perf.c:472
 msgid "Network name"
@@ -9401,7 +9401,7 @@ msgstr "將圖表更改為"
 
 #: apps/taskmgr/procs.c:257
 msgid "System Idle Process"
-msgstr "系統空閒處理程序"
+msgstr "系統閒置處理程序"
 
 #: apps/taskmgr/procs.c:364 apps/taskmgr/procs.c:488
 msgid "The operation could not be completed."
@@ -10800,11 +10800,11 @@ msgstr "無法讀取螢幕。"
 
 #: apps/shot/main.c:212
 msgid "Saved as %s (and copied to the clipboard)"
-msgstr "已另存新檔 %s（並已複製到剪貼簿）"
+msgstr "已另存為 %s（並已複製到剪貼簿）"
 
 #: apps/shot/main.c:212 apps/shot/main.c:233
 msgid "Saved as %s"
-msgstr "已另存新檔 %s"
+msgstr "已另存為 %s"
 
 #: apps/shot/main.c:214 apps/shot/main.c:234
 msgid "Screenshot saved"
@@ -10904,7 +10904,7 @@ msgstr "關鍵字和標題"
 
 #: apps/notepad/colors.c:22
 msgid "Types and settings"
-msgstr "型別和設定"
+msgstr "類型和設定"
 
 #: apps/notepad/colors.c:22
 msgid "Strings"
@@ -11126,7 +11126,7 @@ msgstr "執行："
 
 #: apps/notepad/devdlg.c:172
 msgid "%f: the file's name  ·  %e: the name without its extension  ·  %d: the file's folder. The commands run in the file's folder."
-msgstr "%f：檔案名  ·  %e：不含副檔名的檔案名  ·  %d：檔案所在的資料夾。命令在檔案所在的資料夾中執行。"
+msgstr "%f：檔案名稱  ·  %e：不含副檔名的檔案名稱  ·  %d：檔案所在的資料夾。命令在檔案所在的資料夾中執行。"
 
 #: apps/notepad/devdlg.c:175
 msgid "Tools found on this system:"
@@ -11210,7 +11210,7 @@ msgstr "從範本新增"
 
 #: apps/notepad/devdlg.c:496
 msgid "A file's name can't have a / in it."
-msgstr "檔案名中不能包含 /。"
+msgstr "檔案名稱中不能包含 /。"
 
 #: apps/notepad/devdlg.c:510
 msgid "There's already a file with that name in this folder."
@@ -11230,7 +11230,7 @@ msgstr "預覽："
 
 #: apps/notepad/devdlg.c:595 apps/scanner/main.c:451 common/browse.c:365
 msgid "File name:"
-msgstr "檔案名："
+msgstr "檔案名稱："
 
 #: apps/notepad/devdlg.c:600
 msgid "Save in:"
@@ -11693,11 +11693,11 @@ msgstr "顯示圖層"
 
 #: apps/paint/adv.c:659 apps/paint/adv.c:887
 msgid "Create Clipping Mask"
-msgstr "建立剪貼蒙版"
+msgstr "建立剪貼遮色片"
 
 #: apps/paint/adv.c:659 apps/paint/adv.c:852 apps/paint/adv.c:2014
 msgid "Add Layer Mask"
-msgstr "新增圖層蒙版"
+msgstr "新增圖層遮色片"
 
 #: apps/paint/adv.c:659 apps/paint/adv.c:896
 msgid "Bring Forward"
@@ -11745,11 +11745,11 @@ msgstr "%s 副本"
 
 #: apps/paint/adv.c:878 apps/paint/adv.c:2015
 msgid "Delete Layer Mask"
-msgstr "刪除圖層蒙版"
+msgstr "刪除圖層遮色片"
 
 #: apps/paint/adv.c:887
 msgid "Release Clipping Mask"
-msgstr "釋放剪貼蒙版"
+msgstr "釋放剪貼遮色片"
 
 #: apps/paint/adv.c:930
 msgid "Merge Down"
@@ -11777,7 +11777,7 @@ msgstr "輸入白場："
 
 #: apps/paint/adv.c:1206 apps/paint/adv.c:1212
 msgid "Gamma:"
-msgstr "灰度係數："
+msgstr "Gamma："
 
 #: apps/paint/adv.c:1206
 msgid "Output black:"
@@ -11837,7 +11837,7 @@ msgstr "進一步銳利化"
 
 #: apps/paint/adv.c:1244
 msgid "Add Noise"
-msgstr "新增雜色"
+msgstr "新增雜訊"
 
 #: apps/paint/adv.c:1244
 msgid "Median"
@@ -11977,7 +11977,7 @@ msgstr "24 位點陣圖 (*.bmp)"
 
 #: apps/paint/adv.c:1737
 msgid "The picture was saved flattened: this kind of file has no layers. Save it as OpenRaster (.ora) or Photoshop (.psd) to keep them."
-msgstr "影像已拼合儲存：此類檔案沒有圖層。要保留圖層，請另存新檔 OpenRaster (.ora) 或 Photoshop (.psd)。"
+msgstr "影像已拼合儲存：此類檔案沒有圖層。要保留圖層，請另存為 OpenRaster (.ora) 或 Photoshop (.psd)。"
 
 #: apps/paint/adv.c:1860 apps/paint/adv.c:2004
 msgid "Flip Canvas Horizontal"
@@ -12057,11 +12057,11 @@ msgstr "圖層內容..."
 
 #: apps/paint/adv.c:2016
 msgid "Release Clipping Mask\tCtrl+Alt+G"
-msgstr "釋放剪貼蒙版\tCtrl+Alt+G"
+msgstr "釋放剪貼遮色片\tCtrl+Alt+G"
 
 #: apps/paint/adv.c:2016
 msgid "Create Clipping Mask\tCtrl+Alt+G"
-msgstr "建立剪貼蒙版\tCtrl+Alt+G"
+msgstr "建立剪貼遮色片\tCtrl+Alt+G"
 
 #: apps/paint/adv.c:2019 apps/show/main.c:1133
 msgid "Bring Forward\tCtrl+]"
@@ -12101,7 +12101,7 @@ msgstr "模糊"
 
 #: apps/paint/adv.c:2055
 msgid "Noise"
-msgstr "雜色"
+msgstr "雜訊"
 
 #: apps/paint/adv.c:2056
 msgid "Render"
@@ -12269,7 +12269,7 @@ msgstr "用選取的填滿樣式繪製圓角矩形。"
 
 #: apps/paint/main.c:335
 msgid "For Help, click Help Topics on the Help Menu."
-msgstr "要獲得說明，請在「說明」功能表中按一下「說明佈景主題」。"
+msgstr "要獲得說明，請在「說明」功能表中按一下「說明主題」。"
 
 #: apps/paint/main.c:398 apps/paint/main.c:508 apps/paint/main.c:629
 msgid "untitled"
@@ -12547,7 +12547,7 @@ msgstr "無法寫入要解壓縮的檔案清單。"
 
 #: apps/archive/extract.c:248
 msgid "A file chosen has a * or ? in its name, which unrar can only take as a pattern. Extract the whole archive instead."
-msgstr "所選的某個檔案名中包含 * 或 ?，unrar 只能將其視為萬用字元。請改為解壓縮整個壓縮檔。"
+msgstr "所選的某個檔案名稱中包含 * 或 ?，unrar 只能將其視為萬用字元。請改為解壓縮整個壓縮檔。"
 
 #: apps/archive/extract.c:306
 msgid "Type the whole path of the folder to extract to, from / on."
@@ -12601,7 +12601,7 @@ msgstr "請輸入 %s 的密碼："
 
 #: apps/archive/main.c:445
 msgid "%s has a file whose name has a line break in it, so the list of what's in it can't be trusted. It wasn't opened."
-msgstr "%s 中有一個檔案名包含換行符，因此其內容清單不可信。未開啟該檔案。"
+msgstr "%s 中有一個檔案名稱包含換行符，因此其內容清單不可信。未開啟該檔案。"
 
 #: apps/archive/main.c:463
 msgid "%s couldn't be opened as an archive."
@@ -12617,7 +12617,7 @@ msgstr "%s 不存在，或者不是檔案。"
 
 #: apps/archive/main.c:546
 msgid "No program that opens this kind of archive is installed.\n\n7-Zip (the 7zip package) opens most kinds; unrar opens RAR archives."
-msgstr "未安裝能開啟此類壓縮檔的程式。\n\n7-Zip（7zip 套件）可以開啟大多數型別；unrar 可以開啟 RAR 壓縮檔。"
+msgstr "未安裝能開啟此類壓縮檔的程式。\n\n7-Zip（7zip 套件）可以開啟大多數類型；unrar 可以開啟 RAR 壓縮檔。"
 
 #: apps/archive/main.c:613
 msgid "Archives\nDeskpad %s\n\nOpens, extracts and makes archives with 7-Zip, tar and unrar."
@@ -12665,15 +12665,15 @@ msgstr "Unicode (UTF-8)"
 
 #: apps/archive/main.c:660
 msgid "This archive's names: %s"
-msgstr "此壓縮檔的檔案名：%s"
+msgstr "此壓縮檔的檔案名稱：%s"
 
 #: apps/archive/main.c:661
 msgid "Filename Encoding"
-msgstr "檔案名編碼"
+msgstr "檔案名稱編碼"
 
 #: apps/archive/main.c:663
 msgid "This archive's names: Unicode"
-msgstr "此壓縮檔的檔案名：Unicode"
+msgstr "此壓縮檔的檔案名稱：Unicode"
 
 #: apps/archive/main.c:789
 msgid "Extract To"
@@ -12757,7 +12757,7 @@ msgstr "確認："
 
 #: apps/archive/newarc.c:326
 msgid "Encrypt the file names too"
-msgstr "同時加密檔案名"
+msgstr "同時加密檔案名稱"
 
 #: apps/archive/newarc.c:327
 msgid "Files and folders to put in it:"
@@ -12813,7 +12813,7 @@ msgstr "未格式化"
 
 #: apps/disks/main.c:266
 msgid "Partition"
-msgstr "磁碟磁碟分割"
+msgstr "磁碟分割"
 
 #: apps/disks/main.c:266 apps/disks/main.c:371
 msgid "Basic"
@@ -12845,7 +12845,7 @@ msgstr "未指派"
 
 #: apps/disks/main.c:532
 msgid "Primary Partition"
-msgstr "主磁碟磁碟分割"
+msgstr "主磁碟分割"
 
 #: apps/disks/main.c:532
 msgid "Logical Drive"
@@ -12857,7 +12857,7 @@ msgstr "無法完成操作。"
 
 #: apps/disks/main.c:598
 msgid "The disk service (UDisks) isn't answering."
-msgstr "磁碟服務（UDisks）沒有響應。"
+msgstr "磁碟服務（UDisks）沒有回應。"
 
 #: apps/disks/main.c:642
 msgid "The file system has errors that couldn't be repaired."
@@ -12865,11 +12865,11 @@ msgstr "檔案系統中有無法修復的錯誤。"
 
 #: apps/disks/main.c:660
 msgid "The system is running from this volume: it can't be changed while it is."
-msgstr "系統正在從此卷執行：執行期間無法更改它。"
+msgstr "系統正在從此磁碟區執行：執行期間無法更改它。"
 
 #: apps/disks/main.c:729
 msgid "The volume label is too long: this file system allows %d characters."
-msgstr "卷標太長：此檔案系統最多允許 %d 個字元。"
+msgstr "磁碟區標籤太長：此檔案系統最多允許 %d 個字元。"
 
 #: apps/disks/main.c:743
 msgid "Formatting %s..."
@@ -12877,7 +12877,7 @@ msgstr "正在格式化 %s..."
 
 #: apps/disks/main.c:757
 msgid "Formatting this volume erases ALL the data on it.\nAre you sure you want to format it?"
-msgstr "格式化此卷將刪除捲上的所有資料。\n確實要格式化嗎？"
+msgstr "格式化此磁碟區將刪除磁碟區上的所有資料。\n確實要格式化嗎？"
 
 #: apps/disks/main.c:769
 msgid "Format %s"
@@ -12885,7 +12885,7 @@ msgstr "格式化 %s"
 
 #: apps/disks/main.c:773 apps/disks/main.c:835 apps/disks/main.c:890
 msgid "Volume label:"
-msgstr "卷標："
+msgstr "磁碟區標籤："
 
 #: apps/disks/main.c:777
 msgid "Perform a quick format"
@@ -12901,15 +12901,15 @@ msgstr "請輸入 1 到 %llu MB 之間的大小。"
 
 #: apps/disks/main.c:799 apps/disks/main.c:806 apps/disks/main.c:810 apps/disks/main.c:824 apps/disks/main.c:839
 msgid "New Partition"
-msgstr "新增磁碟磁碟分割"
+msgstr "新增磁碟分割"
 
 #: apps/disks/main.c:810
 msgid "Creating the partition..."
-msgstr "正在建立磁碟磁碟分割..."
+msgstr "正在建立磁碟分割..."
 
 #: apps/disks/main.c:829
 msgid "Partition size in MB:"
-msgstr "磁碟磁碟分割大小(MB)："
+msgstr "磁碟分割大小(MB)："
 
 #: apps/disks/main.c:831
 msgid "Maximum: %s MB"
@@ -12917,23 +12917,23 @@ msgstr "最大：%s MB"
 
 #: apps/disks/main.c:854 apps/disks/main.c:860 apps/disks/main.c:866
 msgid "Delete Partition"
-msgstr "刪除磁碟磁碟分割"
+msgstr "刪除磁碟分割"
 
 #: apps/disks/main.c:854
 msgid "Deleting the partition..."
-msgstr "正在刪除磁碟磁碟分割..."
+msgstr "正在刪除磁碟分割..."
 
 #: apps/disks/main.c:865
 msgid "All the data on %s will be lost.\nAre you sure you want to delete this partition?"
-msgstr "%s 上的所有資料都將丟失。\n確實要刪除此磁碟磁碟分割嗎？"
+msgstr "%s 上的所有資料都將丟失。\n確實要刪除此磁碟分割嗎？"
 
 #: apps/disks/main.c:874 apps/disks/main.c:877 apps/disks/main.c:887
 msgid "Change Label"
-msgstr "更改卷標"
+msgstr "更改磁碟區標籤"
 
 #: apps/disks/main.c:877
 msgid "Changing the label..."
-msgstr "正在更改卷標..."
+msgstr "正在更改磁碟區標籤..."
 
 #: apps/disks/main.c:911
 msgid "Type a size between %llu and %llu MB."
@@ -12945,15 +12945,15 @@ msgstr "調整大小"
 
 #: apps/disks/main.c:919
 msgid "Resizing the volume..."
-msgstr "正在調整卷大小..."
+msgstr "正在調整磁碟區大小..."
 
 #: apps/disks/main.c:959
 msgid "%s volumes can't be resized here (the program for it may not be installed)."
-msgstr "無法在此調整 %s 卷的大小（可能未安裝相應的程式）。"
+msgstr "無法在此調整 %s 磁碟區的大小（可能未安裝相應的程式）。"
 
 #: apps/disks/main.c:980
 msgid "There's no unallocated space after this volume to grow into, and its file system can't be made smaller."
-msgstr "此卷之後沒有可擴充功能的未指派空間，並且其檔案系統無法縮小。"
+msgstr "此磁碟區之後沒有可擴充的未指派空間，並且其檔案系統無法縮小。"
 
 #: apps/disks/main.c:986
 msgid "Resize %s"
@@ -12977,7 +12977,7 @@ msgstr "正在寫入磁碟分割表..."
 
 #: apps/disks/main.c:1019
 msgid "A new partition table erases EVERYTHING on the disk: all its partitions and their data.\nAre you sure you want to initialize it?"
-msgstr "新磁碟分割表會刪除磁碟上的所有內容：所有磁碟磁碟分割及其資料。\n確實要初始化嗎？"
+msgstr "新磁碟分割表會刪除磁碟上的所有內容：所有磁碟分割及其資料。\n確實要初始化嗎？"
 
 #: apps/disks/main.c:1035
 msgid "Initialize Disk %d"
@@ -13021,11 +13021,11 @@ msgstr "在捲上發現錯誤。\n是否修復？"
 
 #: apps/disks/main.c:1086
 msgid "The volume couldn't be checked."
-msgstr "無法檢查卷。"
+msgstr "無法檢查磁碟區。"
 
 #: apps/disks/main.c:1097
 msgid "Unmount the volume first: a volume in use can't be checked."
-msgstr "請先卸載卷：無法檢查正在使用的卷。"
+msgstr "請先卸載磁碟區：無法檢查正在使用的磁碟區。"
 
 #: apps/disks/main.c:1101
 msgid "Checking %s..."
@@ -13045,7 +13045,7 @@ msgstr "裝置："
 
 #: apps/disks/main.c:1166
 msgid "Label:"
-msgstr "卷標："
+msgstr "磁碟區標籤："
 
 #: apps/disks/main.c:1167 apps/disks/main.c:1174
 msgid "bytes"
@@ -13065,7 +13065,7 @@ msgstr "UUID："
 
 #: apps/disks/main.c:1168
 msgid "Partition type:"
-msgstr "磁碟分割型別："
+msgstr "磁碟分割類型："
 
 #: apps/disks/main.c:1171
 msgid "Disk %d Properties"
@@ -13097,7 +13097,7 @@ msgstr "MBR（主啟動記錄）"
 
 #: apps/disks/main.c:1198
 msgid "Disk Management\nDeskpad %s\n\nPartitions, file systems and disk health, through UDisks."
-msgstr "磁碟管理\nDeskpad %s\n\n透過 UDisks 管理磁碟磁碟分割、檔案系統和磁碟健康狀況。"
+msgstr "磁碟管理\nDeskpad %s\n\n透過 UDisks 管理磁碟分割、檔案系統和磁碟健康狀況。"
 
 #: apps/disks/main.c:1200 apps/disks/main.c:1273
 msgid "About Disk Management"
@@ -13109,7 +13109,7 @@ msgstr "裝載"
 
 #: apps/disks/main.c:1230
 msgid "Change Label..."
-msgstr "更改卷標..."
+msgstr "更改磁碟區標籤..."
 
 #: apps/disks/main.c:1231
 msgid "Resize..."
@@ -13121,11 +13121,11 @@ msgstr "檢查錯誤"
 
 #: apps/disks/main.c:1233
 msgid "Delete Partition..."
-msgstr "刪除磁碟磁碟分割..."
+msgstr "刪除磁碟分割..."
 
 #: apps/disks/main.c:1236
 msgid "New Partition..."
-msgstr "新增磁碟磁碟分割..."
+msgstr "新增磁碟分割..."
 
 #: apps/disks/main.c:1241
 msgid "Initialize Disk..."
@@ -13149,11 +13149,11 @@ msgstr "配置"
 
 #: apps/disks/main.c:1346
 msgid "% Free"
-msgstr "% 空閒"
+msgstr "% 閒置"
 
 #: apps/disks/main.c:1363
 msgid "The disk service (UDisks) isn't answering.\n\nDisk Management needs the udisks2 package and its service running."
-msgstr "磁碟服務（UDisks）沒有響應。\n\n磁碟管理需要 udisks2 套件及其服務正在執行。"
+msgstr "磁碟服務（UDisks）沒有回應。\n\n磁碟管理需要 udisks2 套件及其服務正在執行。"
 
 #: apps/disks/smart.c:115
 msgid "Good"
@@ -13673,7 +13673,7 @@ msgstr "從未執行"
 
 #: apps/defrag/main.c:407
 msgid "Hard disk drive"
-msgstr "硬碟磁碟機"
+msgstr "硬碟機"
 
 #: apps/defrag/main.c:407
 msgid "Solid state drive"
@@ -13697,7 +13697,7 @@ msgstr "正在分析：%ld 個檔案... %s"
 
 #: apps/defrag/main.c:540
 msgid "The volume couldn't be analyzed."
-msgstr "無法分析該卷。"
+msgstr "無法分析該磁碟區。"
 
 #: apps/defrag/main.c:552
 msgid "Analysis is complete for: %.200s\n\n%d%% of it is fragmented. That doesn't slow a solid state drive down: it needs trimming, not defragmenting."
@@ -13713,11 +13713,11 @@ msgstr "已完成分析：%.200s\n\n其中 %d%% 是碎片。\n您不需要對該
 
 #: apps/defrag/main.c:573
 msgid "The volume wasn't optimized: that needs an administrator's password."
-msgstr "未最佳化該卷：這需要管理員密碼。"
+msgstr "未最佳化該磁碟區：這需要管理員密碼。"
 
 #: apps/defrag/main.c:575
 msgid "The volume couldn't be optimized."
-msgstr "無法最佳化該卷。"
+msgstr "無法最佳化該磁碟區。"
 
 #: apps/defrag/main.c:584
 msgid "The drive was trimmed."
@@ -13729,7 +13729,7 @@ msgstr "已最佳化 NTFS 主檔案表（MFT）。"
 
 #: apps/defrag/main.c:596
 msgid "The NTFS volume was optimized."
-msgstr "已最佳化 NTFS 卷。"
+msgstr "已最佳化 NTFS 磁碟區。"
 
 #: apps/defrag/main.c:611
 msgid "The program for it couldn't be started."
@@ -13737,15 +13737,15 @@ msgstr "無法啟動相應的程式。"
 
 #: apps/defrag/main.c:641
 msgid "An NTFS volume is optimized while it isn't mounted. Unmount it first."
-msgstr "NTFS 卷在未裝載時進行最佳化。請先卸載它。"
+msgstr "NTFS 磁碟區在未裝載時進行最佳化。請先卸載它。"
 
 #: apps/defrag/main.c:642
 msgid "This option is only available for unmounted NTFS volumes."
-msgstr "此選項僅適用於未裝載的 NTFS 卷。"
+msgstr "此選項僅適用於未裝載的 NTFS 磁碟區。"
 
 #: apps/defrag/main.c:655
 msgid "An NTFS volume is defragmented while it isn't mounted. Unmount it first."
-msgstr "NTFS 卷在未裝載時進行重組。請先卸載它。"
+msgstr "NTFS 磁碟區在未裝載時進行重組。請先卸載它。"
 
 #: apps/defrag/main.c:657
 msgid "This solid state drive doesn't take TRIM, and defragmenting would only wear it."
@@ -13753,7 +13753,7 @@ msgstr "此固態磁碟機不支援 TRIM，重組只會使其磨損。"
 
 #: apps/defrag/main.c:659
 msgid "%s volumes have no defragmenter on Linux."
-msgstr "在 Linux 上沒有 %s 卷的重組程式。"
+msgstr "在 Linux 上沒有 %s 磁碟區的重組程式。"
 
 #: apps/defrag/main.c:695
 msgid "Analysis Report"
@@ -13761,7 +13761,7 @@ msgstr "分析報告"
 
 #: apps/defrag/main.c:702
 msgid "Volume: %.300s\nFiles analyzed: %llu (%s)\nFragmented files: %llu (%s)\nFragmentation: %d%%"
-msgstr "卷：%.300s\n已分析檔案：%llu（%s）\n零碎的檔案：%llu（%s）\n碎片：%d%%"
+msgstr "磁碟區：%.300s\n已分析檔案：%llu（%s）\n零碎的檔案：%llu（%s）\n碎片：%d%%"
 
 #: apps/defrag/main.c:705
 msgid "Most fragmented files:"
@@ -13777,7 +13777,7 @@ msgstr "檔案大小"
 
 #: apps/defrag/main.c:709 apps/write/main.c:878
 msgid "File Name"
-msgstr "檔案名"
+msgstr "檔案名稱"
 
 #: apps/defrag/main.c:751
 msgid "The schedule couldn't be changed."
@@ -13785,7 +13785,7 @@ msgstr "無法更改計劃。"
 
 #: apps/defrag/main.c:805
 msgid "Disk Defragmenter\nDeskpad %s\n\nAnalyzes volumes, defragments hard disks and trims solid state drives."
-msgstr "磁碟重組程式\nDeskpad %s\n\n分析卷、對硬碟進行重組並對固態磁碟機執行 TRIM。"
+msgstr "磁碟重組程式\nDeskpad %s\n\n分析磁碟區、對硬碟進行重組並對固態磁碟機執行 TRIM。"
 
 #: apps/defrag/main.c:807 apps/defrag/main.c:854
 msgid "About Disk Defragmenter"
@@ -13821,7 +13821,7 @@ msgstr "檢視報告..."
 
 #: apps/defrag/main.c:941 apps/sysinfo/main.c:444
 msgid "Media Type"
-msgstr "媒體型別"
+msgstr "媒體類型"
 
 #: apps/defrag/main.c:941
 msgid "Last Run"
@@ -13845,7 +13845,7 @@ msgstr "檢視報告"
 
 #: apps/defrag/main.c:958
 msgid "Trim solid state drives every week (scheduled optimization)"
-msgstr "每週對固態磁碟機執行 TRIM（計劃最佳化）"
+msgstr "每週對固態磁碟機執行 TRIM（排定的最佳化）"
 
 #: apps/firewall/main.c:130
 msgid "The firewall's settings are the administrator's: a password is needed to see or change them."
@@ -13861,7 +13861,7 @@ msgstr "無法讀取防火牆的狀態。"
 
 #: apps/firewall/main.c:188
 msgid "The firewall's helper couldn't be started."
-msgstr "無法啟動防火牆的說明程式。"
+msgstr "無法啟動防火牆的協助程式。"
 
 #: apps/firewall/main.c:208
 msgid "The firewall couldn't be changed."
@@ -13893,7 +13893,7 @@ msgstr "來自外部的連線按以下設定處理。"
 
 #: apps/firewall/main.c:244
 msgid "Every connection is let through. Turning it on is recommended."
-msgstr "所有連線都被允許透過。建議開啟防火牆。"
+msgstr "所有連線都被允許通過。建議開啟防火牆。"
 
 #: apps/firewall/main.c:316 apps/firewall/main.c:321 apps/firewall/main.c:344
 msgid "Add a Port"
@@ -14001,7 +14001,7 @@ msgstr "關閉（不推薦）"
 
 #: apps/firewall/main.c:582
 msgid "Every connection is let through. Avoid this on networks you don't trust."
-msgstr "所有連線都被允許透過。在不信任的網路上請避免這樣做。"
+msgstr "所有連線都被允許通過。在不信任的網路上請避免這樣做。"
 
 #: apps/firewall/main.c:585
 msgid "Connections with no exception of their own"
@@ -14133,11 +14133,11 @@ msgstr "檔案總管顯示的圖片和影片的縮圖。需要時會重新生成
 
 #: apps/cleanup/main.c:43
 msgid "Temporary files"
-msgstr "臨時檔案"
+msgstr "暫存檔案"
 
 #: apps/cleanup/main.c:43
 msgid "Files programs left in the temporary folders (/tmp and /var/tmp) and haven't touched for a week."
-msgstr "程式留在臨時資料夾（/tmp 和 /var/tmp）中且一週內未使用過的檔案。"
+msgstr "程式留在暫存資料夾（/tmp 和 /var/tmp）中且一週內未使用過的檔案。"
 
 #: apps/cleanup/main.c:45
 msgid "Programs' caches"
@@ -14165,7 +14165,7 @@ msgstr "pacman 下載的、已不再安裝的版本的套件。只有在需要�
 
 #: apps/cleanup/main.c:51
 msgid "System error memory dump files"
-msgstr "系統錯誤記憶體轉儲檔案"
+msgstr "系統錯誤記憶體傾印檔案"
 
 #: apps/cleanup/main.c:51
 msgid "What crashed programs had in memory (systemd-coredump), kept for finding out why."
@@ -14249,7 +14249,7 @@ msgstr "照相機"
 
 #: apps/devices/main.c:37
 msgid "Disk drives"
-msgstr "磁碟磁碟機"
+msgstr "磁碟機"
 
 #: apps/devices/main.c:38
 msgid "Display adapters"
@@ -14369,7 +14369,7 @@ msgstr "全部複製"
 
 #: apps/devices/main.c:1050
 msgid "Device type:"
-msgstr "裝置型別："
+msgstr "裝置類型："
 
 #: apps/devices/main.c:1051
 msgid "Manufacturer:"
@@ -14449,7 +14449,7 @@ msgstr "掃描檢測硬體改動"
 
 #: apps/devices/main.c:1183
 msgid "Devices by type"
-msgstr "依型別排序裝置"
+msgstr "依類型排序裝置"
 
 #: apps/devices/main.c:1184
 msgid "Devices by connection"
@@ -14511,7 +14511,7 @@ msgstr "無法更改%s：\n\n%s"
 
 #: apps/services/main.c:357 apps/services/main.c:370
 msgid "The startup type"
-msgstr "啟動型別"
+msgstr "啟動類型"
 
 #: apps/services/main.c:500
 msgid "Dependencies"
@@ -14527,7 +14527,7 @@ msgstr "可執行檔案的路徑："
 
 #: apps/services/main.c:526
 msgid "Startup type:"
-msgstr "啟動型別："
+msgstr "啟動類型："
 
 #: apps/services/main.c:544
 msgid "Service status:"
@@ -14535,7 +14535,7 @@ msgstr "服務狀態："
 
 #: apps/services/main.c:561
 msgid "The startup type and the buttons ask for an administrator's password for the system's services."
-msgstr "對於系統服務，啟動型別和按鈕需要管理員密碼。"
+msgstr "對於系統服務，啟動類型和按鈕需要管理員密碼。"
 
 #: apps/services/main.c:573
 msgid "This service depends on these:"
@@ -14576,7 +14576,7 @@ msgstr "服務"
 
 #: apps/services/main.c:772
 msgid "Startup Type"
-msgstr "啟動型別"
+msgstr "啟動類型"
 
 #: apps/services/main.c:772
 msgid "Log On As"
@@ -14774,7 +14774,7 @@ msgstr "系統型號"
 
 #: apps/sysinfo/main.c:220
 msgid "System Type"
-msgstr "系統型別"
+msgstr "系統類型"
 
 #: apps/sysinfo/main.c:220
 msgid "%s-based PC"
@@ -14898,7 +14898,7 @@ msgstr "CD/DVD 磁碟機"
 
 #: apps/sysinfo/main.c:444
 msgid "Hard disk drive (HDD)"
-msgstr "硬碟磁碟機 (HDD)"
+msgstr "硬碟機 (HDD)"
 
 #: apps/sysinfo/main.c:445
 msgid "Solid state drive (SSD)"
@@ -14906,7 +14906,7 @@ msgstr "固態磁碟機 (SSD)"
 
 #: apps/sysinfo/main.c:446
 msgid "Interface Type"
-msgstr "介面型別"
+msgstr "介面類型"
 
 #: apps/sysinfo/main.c:448
 msgid "Partitions"
@@ -14918,7 +14918,7 @@ msgstr "韌體修訂版本"
 
 #: apps/sysinfo/main.c:485
 msgid "Adapter Type"
-msgstr "介面卡型別"
+msgstr "介面卡類型"
 
 #: apps/sysinfo/main.c:485
 msgid "Virtual"
@@ -15596,7 +15596,7 @@ msgstr "閱讀新聞..."
 
 #: apps/programs/main.c:1636
 msgid "System tray icon:"
-msgstr "系統系統匣圖示："
+msgstr "系統匣圖示："
 
 #: apps/programs/main.c:1638
 msgid "Only when updates are available"
@@ -15777,7 +15777,7 @@ msgstr "結束"
 
 #: apps/folio/book.c:755 apps/folio/book.c:789 apps/folio/book.c:1000 apps/folio/comic.c:455 apps/folio/main.c:289
 msgid "The file is damaged, or isn't what its name says."
-msgstr "檔案已損壞，或者與其名稱所示的型別不符。"
+msgstr "檔案已損壞，或者與其名稱所示的類型不符。"
 
 #: apps/folio/book.c:787
 msgid "This book is copy-protected: only its shop's own programs can open it."
@@ -15801,7 +15801,7 @@ msgstr "檔案："
 
 #: apps/folio/boxes.c:128 apps/sheet/chartui.c:412 apps/write/boxes.c:365
 msgid "Kind:"
-msgstr "型別："
+msgstr "類型："
 
 #: apps/folio/boxes.c:131 apps/folio/boxes.c:138
 msgid "Author:"
@@ -15809,7 +15809,7 @@ msgstr "作者："
 
 #: apps/folio/boxes.c:131
 msgid "Subject:"
-msgstr "佈景主題："
+msgstr "主旨："
 
 #: apps/folio/boxes.c:131
 msgid "Made with:"
@@ -15969,7 +15969,7 @@ msgstr "關於 Deskpad Folio"
 
 #: apps/folio/main.c:1036 apps/sheet/main.c:811 apps/write/main.c:868 apps/show/main.c:1157
 msgid "Save as PDF..."
-msgstr "另存新檔 PDF..."
+msgstr "另存為 PDF..."
 
 #: apps/folio/main.c:1038 apps/sheet/main.c:812 apps/write/main.c:869 apps/show/main.c:1158
 msgid "Print...\tCtrl+P"
@@ -16117,7 +16117,7 @@ msgstr "插入空白頁"
 
 #: apps/folio/main.c:1101 apps/folio/side.c:383
 msgid "Save Pages as a New File..."
-msgstr "將頁面另存新檔新檔案..."
+msgstr "將頁面另存為新檔案..."
 
 #: apps/folio/main.c:1103 apps/folio/main.c:1105
 msgid "Delete Page"
@@ -16223,7 +16223,7 @@ msgstr "尋找這些字詞"
 
 #: apps/welcome/main.c:60
 msgid "Deskpad will apply these settings:\n\n• Taskbar position: %s%s%s\n• Virtual desktops: %d\n• Display scaling: %d%% (%d DPI)\n• Menu shadows: %s\n• Edge and corner window snapping: %s"
-msgstr "Deskpad 將應用以下設定：\n\n• 工作列位置：%s%s%s\n• 虛擬桌面：%d\n• 顯示縮放：%d%%（%d DPI）\n• 功能表陰影：%s\n• 視窗貼靠螢幕邊緣和角落：%s"
+msgstr "Deskpad 將套用以下設定：\n\n• 工作列位置：%s%s%s\n• 虛擬桌面：%d\n• 顯示縮放：%d%%（%d DPI）\n• 功能表陰影：%s\n• 視窗貼靠螢幕邊緣和角落：%s"
 
 #: apps/welcome/main.c:67
 msgid " (auto-hide)"
@@ -16259,7 +16259,7 @@ msgstr "歡迎使用 Deskpad"
 
 #: apps/welcome/main.c:253
 msgid "This wizard helps you configure the basics of your desktop:\n\n• Taskbar edge, auto-hide and virtual desktops\n• Monitor scaling and visual effects\n\nYou can change any of these settings later from Control Panel.\n\nClick Next to continue."
-msgstr "此精靈說明您配置桌面的基本設定：\n\n• 工作列位置、自動隱藏和虛擬桌面\n• 監視器縮放和視覺效果\n\n以後可以在控制台中更改任何設定。\n\n按一下「下一步」繼續。"
+msgstr "此精靈協助您配置桌面的基本設定：\n\n• 工作列位置、自動隱藏和虛擬桌面\n• 監視器縮放和視覺效果\n\n以後可以在控制台中更改任何設定。\n\n按一下「下一步」繼續。"
 
 #: apps/welcome/main.c:258
 msgid "Don't show this wizard again"
@@ -16303,7 +16303,7 @@ msgstr "準備完成"
 
 #: apps/welcome/main.c:322
 msgid "Click Finish to save your settings and apply them immediately."
-msgstr "按一下「完成」儲存設定並立即應用。"
+msgstr "按一下「完成」儲存設定並立即套用。"
 
 #: apps/welcome/main.c:335 apps/scanner/main.c:761
 msgid "< Back"
@@ -16391,11 +16391,11 @@ msgstr "沒有可錄製的聲音。請在「音訊」索引標籤上勾選電腦
 
 #: apps/screenrec/main.c:536
 msgid "A %s file can't hold %s video. Matroska (*.mkv) holds every kind."
-msgstr "%s 檔案無法容納 %s 影片。Matroska (*.mkv) 可以容納所有型別。"
+msgstr "%s 檔案無法容納 %s 影片。Matroska (*.mkv) 可以容納所有類型。"
 
 #: apps/screenrec/main.c:537
 msgid "A %s file can't hold %s sound. Matroska (*.mkv) holds every kind."
-msgstr "%s 檔案無法容納 %s 聲音。Matroska (*.mkv) 可以容納所有型別。"
+msgstr "%s 檔案無法容納 %s 聲音。Matroska (*.mkv) 可以容納所有類型。"
 
 #: apps/screenrec/main.c:549
 msgid "The folder to save in can't be written to."
@@ -16583,7 +16583,7 @@ msgstr "清除回滾緩衝區"
 
 #: apps/cmd/main.c:999
 msgid "Command Prompt Properties"
-msgstr "「命令提示符」內容"
+msgstr "「命令提示字元」內容"
 
 #: apps/cmd/main.c:1034
 msgid "Line spacing:"
@@ -16659,7 +16659,7 @@ msgstr "調色盤："
 
 #: apps/cmd/main.c:1118 apps/cmd/main.c:1138
 msgid "Command Prompt"
-msgstr "命令提示符"
+msgstr "命令提示字元"
 
 #: apps/cmd/main.c:1138
 msgid "The command interpreter couldn't be started."
@@ -16736,7 +16736,7 @@ msgstr "字型名稱"
 
 #: apps/fonts/main.c:668
 msgid "Filename"
-msgstr "檔案名"
+msgstr "檔案名稱"
 
 #: apps/fonts/main.c:668
 msgid "Whose"
@@ -16744,7 +16744,7 @@ msgstr "所有者"
 
 #: apps/help/main.c:622
 msgid "The Help topics weren't found. They are installed with Deskpad, in share/deskpad/help."
-msgstr "找不到說明佈景主題。它們隨 Deskpad 一起安裝在 share/deskpad/help 中。"
+msgstr "找不到說明主題。它們隨 Deskpad 一起安裝在 share/deskpad/help 中。"
 
 #: apps/help/main.c:641
 msgid "Index"
@@ -16752,7 +16752,7 @@ msgstr "索引"
 
 #: apps/help/main.c:647
 msgid "Topics"
-msgstr "佈景主題"
+msgstr "主題"
 
 #: apps/help/main.c:655
 msgid "Type the word to find"
@@ -16760,7 +16760,7 @@ msgstr "輸入要尋找的字詞"
 
 #: apps/help/main.c:664
 msgid "List Topics"
-msgstr "列出佈景主題"
+msgstr "列出主題"
 
 #: apps/camera/main.c:313
 msgid "Test Pattern"
@@ -16800,7 +16800,7 @@ msgstr "正在錄製 %ld:%02ld:%02ld"
 
 #: apps/camera/main.c:725
 msgid "The camera stopped answering. It may have been unplugged."
-msgstr "網路攝影機停止響應。它可能已被拔出。"
+msgstr "網路攝影機停止回應。它可能已被拔出。"
 
 #: apps/camera/main.c:841 apps/camera/main.c:843
 msgid "Camera:"
@@ -16849,7 +16849,7 @@ msgstr "正在從照相機中刪除圖片..."
 
 #: apps/scanner/devices.c:98
 msgid "Digital camera"
-msgstr "數碼相機"
+msgstr "數位相機"
 
 #: apps/scanner/devices.c:120
 msgid "Looking for scanners and cameras..."
@@ -16870,7 +16870,7 @@ msgstr "要使用掃描器，請安裝 sane 套件。"
 
 #: apps/scanner/devices.c:130
 msgid "To use digital cameras, install the gphoto2 package."
-msgstr "要使用數碼相機，請安裝 gphoto2 套件。"
+msgstr "要使用數位相機，請安裝 gphoto2 套件。"
 
 #: apps/scanner/devices.c:274
 msgid "Scanners and cameras connected to this computer:"
@@ -16910,7 +16910,7 @@ msgstr "選取要從中取得圖片的掃描器或照相機。"
 
 #: apps/scanner/main.c:248
 msgid "Choose the kind of picture, then preview it and drag a frame round the part to scan."
-msgstr "選取圖片型別，然後預覽並在要掃描的部分周圍拖出一個框。"
+msgstr "選取圖片類型，然後預覽並在要掃描的部分周圍拖出一個框。"
 
 #: apps/scanner/main.c:249
 msgid "Pictures with a check mark will be copied. Select a picture to turn it round."
@@ -17036,7 +17036,7 @@ msgstr "要掃描另一張圖片，請按一下「上一步」。"
 
 #: apps/scanner/main.c:736
 msgid "This wizard helps you copy pictures from a scanner or a digital camera to a folder on your computer.\n\nScanners are reached through SANE, and cameras through gPhoto2."
-msgstr "此精靈說明您將圖片從掃描器或數碼相機複製到電腦上的資料夾中。\n\n掃描器透過 SANE 存取，照相機透過 gPhoto2 存取。"
+msgstr "此精靈協助您將圖片從掃描器或數位相機複製到電腦上的資料夾中。\n\n掃描器透過 SANE 存取，照相機透過 gPhoto2 存取。"
 
 #: apps/scanner/main.c:739
 msgid "To continue, click Next."
@@ -17044,7 +17044,7 @@ msgstr "要繼續，請按一下「下一步」。"
 
 #: apps/scanner/main.c:770
 msgid "This wizard helps you copy pictures from %s to a folder on your computer."
-msgstr "此精靈說明您將圖片從 %s 複製到電腦上的資料夾中。"
+msgstr "此精靈協助您將圖片從 %s 複製到電腦上的資料夾中。"
 
 #: apps/scanner/scan.c:241
 msgid "Previewing..."
@@ -17064,7 +17064,7 @@ msgstr "無法生成預覽。"
 
 #: apps/scanner/scan.c:491
 msgid "What kind of picture do you want to scan?"
-msgstr "您想掃描哪種型別的圖片？"
+msgstr "您想掃描哪種類型的圖片？"
 
 #: apps/scanner/scan.c:492
 msgid "Colour picture"
@@ -17072,7 +17072,7 @@ msgstr "彩色相片"
 
 #: apps/scanner/scan.c:492
 msgid "Greyscale picture"
-msgstr "灰度相片"
+msgstr "灰階圖片"
 
 #: apps/scanner/scan.c:492
 msgid "Black and white picture or text"
@@ -17781,7 +17781,7 @@ msgstr "未找到時的值"
 
 #: apps/sheet/fnhelp.c:19
 msgid "match"
-msgstr "相符型別"
+msgstr "相符類型"
 
 #: apps/sheet/fnhelp.c:19
 msgid "cell"
@@ -17809,7 +17809,7 @@ msgstr "A1 樣式"
 
 #: apps/sheet/fnhelp.c:19
 msgid "kind"
-msgstr "型別"
+msgstr "類型"
 
 #: apps/sheet/fnhelp.c:19
 msgid "sheet"
@@ -18245,7 +18245,7 @@ msgstr "轉換為小寫的文字。"
 
 #: apps/sheet/fnhelp.c:119
 msgid "Each word with a capital first."
-msgstr "將每個單詞的首字母大寫。"
+msgstr "將每個單字的首字母大寫。"
 
 #: apps/sheet/fnhelp.c:120
 msgid "The text without extra spaces."
@@ -18417,11 +18417,11 @@ msgstr "區域中指定列和欄處的內容。"
 
 #: apps/sheet/fnhelp.c:162
 msgid "Where a value is in a range; match 0: only the same."
-msgstr "值在區域中的位置；相符型別為 0：僅精確相符。"
+msgstr "值在區域中的位置；相符類型為 0：僅精確相符。"
 
 #: apps/sheet/fnhelp.c:163
 msgid "A cell's row number."
-msgstr "儲存格的行號。"
+msgstr "儲存格的列號。"
 
 #: apps/sheet/fnhelp.c:164
 msgid "A cell's column number."
@@ -18445,7 +18445,7 @@ msgstr "文字所指代的儲存格或區域。"
 
 #: apps/sheet/fnhelp.c:169
 msgid "A cell's name, from its row and column."
-msgstr "根據行號和欄號得出的儲存格名稱。"
+msgstr "根據列號和欄號得出的儲存格名稱。"
 
 #: apps/sheet/fnhelp.c:170
 msgid "A link to an address."
@@ -18765,7 +18765,7 @@ msgstr "指向"
 
 #: apps/sheet/main.c:324 apps/write/main.c:327
 msgid "Choose where these formats go"
-msgstr "選取要應用這些格式的位置"
+msgstr "選取要套用這些格式的位置"
 
 #: apps/sheet/main.c:331
 msgid "%d of %d rows shown"
@@ -19013,7 +19013,7 @@ msgstr "右："
 
 #: apps/sheet/print.c:689
 msgid "&P is the page's number, &N how many there are, &D the date, &T the time, &F the file's name and &A the sheet's."
-msgstr "&P 為頁碼，&N 為總頁數，&D 為日期，&T 為時間，&F 為檔案名，&A 為工作表名。"
+msgstr "&P 為頁碼，&N 為總頁數，&D 為日期，&T 為時間，&F 為檔案名稱，&A 為工作表名。"
 
 #: apps/sheet/print.c:692
 msgid "Print only:"
@@ -19037,7 +19037,7 @@ msgstr "選取內容"
 
 #: apps/sheet/print.c:715
 msgid "Row numbers and column letters"
-msgstr "行號和欄標"
+msgstr "列號和欄標"
 
 #: apps/sheet/print.c:715
 msgid "In the middle of the page across"
@@ -19053,11 +19053,11 @@ msgstr "頁面順序"
 
 #: apps/sheet/print.c:722
 msgid "Down, then across"
-msgstr "先列後行"
+msgstr "循欄列印"
 
 #: apps/sheet/print.c:723
 msgid "Across, then down"
-msgstr "先行後列"
+msgstr "循列列印"
 
 #: apps/write/boxes.c:161 apps/write/main.c:794 apps/show/main.c:1065 apps/show/main.c:1166
 msgid "Superscript"
@@ -19302,7 +19302,7 @@ msgstr "插入圖片"
 
 #: apps/write/cmds.c:467
 msgid "There are no headings to list. Give the titles of the document's parts one of the Heading styles first."
-msgstr "沒有可列出的標題。請先為文件各部分的標題應用某個「標題」樣式。"
+msgstr "沒有可列出的標題。請先為文件各部分的標題套用某個「標題」樣式。"
 
 #: apps/write/cmds.c:470 apps/write/main.c:881
 msgid "Table of Contents"
@@ -19530,7 +19530,7 @@ msgstr "符號..."
 
 #: apps/write/main.c:880 apps/show/acts.c:465 apps/show/main.c:1164
 msgid "Field"
-msgstr "域"
+msgstr "功能變數"
 
 #: apps/write/main.c:881
 msgid "Bring the Table of Contents Up to Date"
@@ -19718,7 +19718,7 @@ msgstr "所有投影片"
 
 #: apps/show/boxes.c:307
 msgid "The design's own"
-msgstr "設計自帶背景"
+msgstr "設計本身的背景"
 
 #: apps/show/boxes.c:307
 msgid "One color"
@@ -19754,7 +19754,7 @@ msgstr "從中心"
 
 #: apps/show/boxes.c:337
 msgid "Leave out the design's own shapes"
-msgstr "不顯示設計自帶的形狀"
+msgstr "不顯示設計內建的形狀"
 
 #: apps/show/boxes.c:365
 msgid "Push"
@@ -20010,7 +20010,7 @@ msgstr "流程圖"
 
 #: apps/show/main.c:768
 msgid "equations and pictures of a kind that isn't shown"
-msgstr "公式以及無法顯示的圖片型別"
+msgstr "公式以及無法顯示的圖片類型"
 
 #: apps/show/main.c:796
 msgid "Some of what's in this file can't be shown:"
@@ -20206,7 +20206,7 @@ msgstr "沒有足夠的空間來準備頁面。"
 
 #: apps/works/print.c:139
 msgid "Save as PDF"
-msgstr "另存新檔 PDF"
+msgstr "另存為 PDF"
 
 #: apps/works/print.c:157
 msgid "PDF file..."
@@ -20298,11 +20298,11 @@ msgstr "其他色彩..."
 
 #: common/browse.c:376
 msgid "Save as type:"
-msgstr "儲存型別："
+msgstr "儲存類型："
 
 #: common/browse.c:376
 msgid "Files of type:"
-msgstr "檔案型別："
+msgstr "檔案類型："
 
 #: common/browse.c:423 common/browse_list.c:649 common/browse_ops.c:321 common/browse_ops.c:329 common/browse_ops.c:432
 msgid "Save As"
@@ -20579,7 +20579,7 @@ msgstr "簡報"
 
 #: common/folderopts.c:131
 msgid "Select a file type to see which program opens it."
-msgstr "選取一種檔案型別以檢視由哪個程式開啟它。"
+msgstr "選取一種檔案類型以檢視由哪個程式開啟它。"
 
 #: common/folderopts.c:135
 msgid "Opens with: %s"
@@ -20603,7 +20603,7 @@ msgstr "（沒有為這些檔案安裝程式）"
 
 #: common/folderopts.c:232 common/folderopts.c:396
 msgid "Automatic ($TERMINAL, or Command Prompt)"
-msgstr "自動（$TERMINAL 或命令提示符）"
+msgstr "自動（$TERMINAL 或命令提示字元）"
 
 #: common/folderopts.c:294
 msgid "Some settings couldn't be saved.\nCheck that ~/.config can be written to."
@@ -20611,7 +20611,7 @@ msgstr "無法儲存某些設定。\n請檢查 ~/.config 是否可寫。"
 
 #: common/folderopts.c:336
 msgid "File Types"
-msgstr "檔案型別"
+msgstr "檔案類型"
 
 #: common/folderopts.c:336
 msgid "Default Programs"
@@ -20651,11 +20651,11 @@ msgstr "（在檔案總管視窗開啟期間；它們顯示在「我的電腦」
 
 #: common/folderopts.c:366
 msgid "Registered file types:"
-msgstr "已註冊的檔案型別："
+msgstr "已註冊的檔案類型："
 
 #: common/folderopts.c:370
 msgid "File Type"
-msgstr "檔案型別"
+msgstr "檔案類型"
 
 #: common/folderopts.c:370
 msgid "Opens With"
@@ -20664,7 +20664,7 @@ msgstr "開啟方式"
 #: common/folderopts.c:385
 msgid "%d file type opens with a program that's no longer installed (%s)."
 msgid_plural "%d file types open with programs that are no longer installed (e.g. %s)."
-msgstr[0] "有 %d 種檔案型別使用已不再安裝的程式開啟（%s 等）。"
+msgstr[0] "有 %d 種檔案類型使用已不再安裝的程式開啟（%s 等）。"
 
 #: common/folderopts.c:388
 msgid "Clean Up"
@@ -20680,7 +20680,7 @@ msgstr "終端機"
 
 #: common/folderopts.c:417
 msgid "Windows programs (.exe), installers (.msi) and batch files (.bat) are run through Wine. They start in their own folder, where they look for their files."
-msgstr "Windows 程式 (.exe)、安裝程式 (.msi) 和批處理檔案 (.bat) 透過 Wine 執行。它們在自己所在的資料夾中啟動，並在那裡尋找所需檔案。"
+msgstr "Windows 程式 (.exe)、安裝程式 (.msi) 和批次處理檔案 (.bat) 透過 Wine 執行。它們在自己所在的資料夾中啟動，並在那裡尋找所需檔案。"
 
 #: common/folderopts.c:419
 msgid "Run them with"
@@ -20809,7 +20809,7 @@ msgstr "全部忽略"
 
 #: common/proof.c:143 common/proof.c:569
 msgid "Add to Dictionary"
-msgstr "新增到詞典"
+msgstr "新增到字典"
 
 #: common/proof.c:145
 msgid "Spelling and Grammar..."
@@ -20829,11 +20829,11 @@ msgstr "輸入時檢查文法"
 
 #: common/proof.c:161
 msgid "Languages and Dictionary..."
-msgstr "語言和詞典..."
+msgstr "語言和字典..."
 
 #: common/proof.c:170
 msgid "Checking spelling needs Enchant (the enchant package)\nand a dictionary for your language, such as hunspell-en_us or aspell-pt."
-msgstr "檢查拼字需要 Enchant (enchant 套件)\n和您所用語言的詞典，例如 hunspell-en_us 或 aspell-pt。"
+msgstr "檢查拼字需要 Enchant (enchant 套件)\n和您所用語言的字典，例如 hunspell-en_us 或 aspell-pt。"
 
 #: common/proof.c:179
 msgid "Checking grammar needs LanguageTool (the languagetool package).\nIt runs on this computer: nothing you write is sent anywhere."
@@ -20841,11 +20841,11 @@ msgstr "檢查文法需要 LanguageTool (languagetool 套件)。\n它在本電�
 
 #: common/proof.c:226 common/proof.c:508
 msgid "The word couldn't be saved in your dictionary."
-msgstr "無法將該單詞儲存到您的詞典。"
+msgstr "無法將該單字儲存到您的字典。"
 
 #: common/proof.c:316
 msgid "Not in the dictionary:"
-msgstr "不在詞典中:"
+msgstr "不在字典中:"
 
 #: common/proof.c:332
 msgid "The check is complete."
@@ -20893,11 +20893,11 @@ msgstr "這不是 Photoshop 檔案。"
 
 #: common/psd.c:890
 msgid "Large Document Format (.psb) files can't be opened; save it as a .psd in Photoshop."
-msgstr "無法開啟大型文件格式 (.psb) 檔案；請在 Photoshop 中將其另存新檔 .psd。"
+msgstr "無法開啟大型文件格式 (.psb) 檔案；請在 Photoshop 中將其另存為 .psd。"
 
 #: common/psd.c:902
 msgid "Only RGB, grayscale, duotone and indexed-color Photoshop files can be opened."
-msgstr "只能開啟 RGB、灰度、雙色調和索引色彩的 Photoshop 檔案。"
+msgstr "只能開啟 RGB、灰階、雙色調和索引色彩的 Photoshop 檔案。"
 
 #: common/psd.c:906
 msgid "Only 8- and 16-bit Photoshop files can be opened."
@@ -20953,11 +20953,11 @@ msgstr "更改桌面的外觀：背景、螢幕保護裝置、色彩、螢幕解
 
 #: common/applets.h:16
 msgid "Turn the firewall on or off, and choose which connections get through."
-msgstr "開啟或關閉防火牆，並選取允許哪些連線透過。"
+msgstr "開啟或關閉防火牆，並選取允許哪些連線通過。"
 
 #: common/applets.h:17
 msgid "Choose which program opens each type of file, and how folders show their contents."
-msgstr "選取由哪個程式開啟每種型別的檔案，以及資料夾如何顯示其內容。"
+msgstr "選取由哪個程式開啟每種類型的檔案，以及資料夾如何顯示其內容。"
 
 #: common/applets.h:18
 msgid "See the fonts installed on the computer, install new ones and remove your own."
@@ -21053,7 +21053,7 @@ msgstr "清理系統檔案"
 
 #: data/org.deskpad.policy.in:33
 msgid "Authentication is required to delete the system's old logs, downloaded packages and crash dumps"
-msgstr "刪除系統的舊記錄檔、已下載的套件和當機轉儲需要身份驗證"
+msgstr "刪除系統的舊記錄檔、已下載的套件和當機傾印檔需要身份驗證"
 
 #: data/org.deskpad.policy.in:38
 msgid "Install, remove and update programs"
@@ -21211,3 +21211,8 @@ msgstr "變更登入螢幕的圖示"
 #: data/org.deskpad.policy.in:21
 msgid "Authentication is required to change the icons of the login screen"
 msgstr "變更登入螢幕的圖示需要身份驗證"
+
+#: apps/disks/main.c:1345 apps/defrag/main.c:941
+msgctxt "disk"
+msgid "Volume"
+msgstr "磁碟區"
