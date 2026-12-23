@@ -1973,9 +1973,32 @@ def tool_select(p):
     dashes(p, 6, 10, 52, 44)
 
 
+def dotted_edge(p, shape):
+    """small, a dashed line round a shape that isn't a box: on whole pixels (two on, one off, going round), as the
+    box's is; smooth dashes that short are too pale to see. shape(pen, fill, line) draws it."""
+    n = round(p.px)
+    q = Pen(n)
+    shape(q, flat("000000"), None)
+    a = q.image().getchannel("A").load()
+    inside = lambda x, y: 0 <= x < n and 0 <= y < n and a[x, y] > 127
+    edge = [(x, y) for y in range(n) for x in range(n) if inside(x, y)
+            and not (inside(x - 1, y) and inside(x + 1, y) and inside(x, y - 1) and inside(x, y + 1))]
+    mx, my = sum(x for x, _ in edge) / len(edge), sum(y for _, y in edge) / len(edge)
+    edge.sort(key=lambda q: math.atan2(q[1] - my, q[0] - mx))
+    shape(p, D("e4efff88", "bcd6ff88"), None)
+    p.ink(PEN)
+    for i, (x, y) in enumerate(edge):
+        if i % 3 < 2:
+            p.c.rectangle(p.ox + x, p.oy + y, 1, 1)
+    p.c.fill()
+
+
 @pic("deskpad-tool-freeselect")
 def tool_free(p):
     c = [(12, 40), (2, 24, 14, 6, 30, 12), (44, 17, 52, 4, 59, 18), (64, 32, 48, 36, 52, 46), (54, 58, 34, 54, 26, 58), (16, 62, 20, 50, 12, 40)]
+    if p.px < 40:
+        dotted_edge(p, lambda q, fill, line: q.poly(c, fill, line))
+        return
     p.poly(c, D("e4efff88", "bcd6ff88"), None)
     p.c.save()
     p.c.set_dash([max(2, 5 * p.k), max(1.6, 4 * p.k)])
@@ -1986,9 +2009,12 @@ def tool_free(p):
 
 @pic("deskpad-tool-select-ellipse")
 def tool_select_oval(p):
+    if p.px < 40:
+        dotted_edge(p, lambda q, fill, line: q.oval(32, 32, 27, 20, fill, line))
+        return
     p.c.save()
     p.oval(32, 32, 27, 20, D("e4efff88", "bcd6ff88"), None)
-    n = 16 if p.px < 40 else 20   # (as many in each quarter, one across each end)
+    n = 20   # (as many in each quarter, one across each end)
     long = math.pi * (3 * 47 - math.sqrt((3 * 27 + 20) * (27 + 3 * 20))) * p.k / n / 2
     p.c.set_dash([long, long], long / 2)
     p.c.set_line_cap(cairo.LINE_CAP_BUTT)
