@@ -19,15 +19,17 @@
 static Display *dpy;
 static Window me;
 static Atom A_CLIPBOARD, A_TARGETS, A_UTF8, A_TEXT, A_PLAIN, A_PLAIN_UTF8, A_PNG, A_INCR, A_DATA, A_MANAGER,
-    A_SAVE, A_TIMESTAMP;
+    A_SAVE, A_TIMESTAMP, A_RTF, A_RTF2;
 
 static unsigned char *data;   /* what we own */
 static size_t data_len;
 static int is_png;
+static unsigned char *rich;   /* (the same text as RTF, when it has it) */
+static size_t rich_len;
 static Time owned_at;
 
 /* the pieces going out */
-typedef struct { Window to; Atom prop, type; size_t off; int on; long at; } Xfer;
+typedef struct { Window to; Atom prop, type; size_t off; int on; long at; int rich; } Xfer;
 static Xfer xfer[MAX_XFERS];
 
 /* a paste being received */
@@ -48,6 +50,8 @@ static void atoms(void)
 	A_MANAGER = XInternAtom(dpy, "CLIPBOARD_MANAGER", False);
 	A_SAVE = XInternAtom(dpy, "SAVE_TARGETS", False);
 	A_TIMESTAMP = XInternAtom(dpy, "TIMESTAMP", False);
+	A_RTF = XInternAtom(dpy, "text/rtf", False);
+	A_RTF2 = XInternAtom(dpy, "application/rtf", False);
 }
 
 static Window own_window(void)
@@ -85,7 +89,8 @@ static void own(const void *p, size_t len, int png)
 	for (int k = 0; k < MAX_XFERS; k++)   /* (what's still going out was the old content: its next piece ends it) */
 		if (xfer[k].on)
 			xfer[k].off = (size_t)-1;
-	free(data);
+	free(data), free(rich);
+	rich = NULL, rich_len = 0;
 	data = copy, data_len = len, is_png = png;
 	owned_at = server_time();
 	XSetSelectionOwner(dpy, A_CLIPBOARD, me, owned_at);
@@ -106,6 +111,13 @@ void clip_set_png(const void *p, size_t len)
 	own(p, len, 1);
 }
 
+void clip_set_rich(const char *s, const void *rtf, size_t len)
+{
+	own(s, strlen(s), 0);
+	if (data && (rich = malloc(len + 1)))
+		memcpy(rich, rtf, len), rich[len] = 0, rich_len = len;
+}
+
 static int is_text_target(Atom t)
 {
 	return t == A_UTF8 || t == XA_STRING || t == A_TEXT || t == A_PLAIN || t == A_PLAIN_UTF8;
@@ -118,8 +130,10 @@ static void serve(XSelectionRequestEvent *r)
 	Atom prop = r->property ? r->property : r->target;   /* (an old client: the target names the property) */
 	if (data && r->selection == A_CLIPBOARD) {
 		if (r->target == A_TARGETS) {
-			Atom t[8] = {A_TARGETS, A_TIMESTAMP};
+			Atom t[10] = {A_TARGETS, A_TIMESTAMP};
 			int n = 2;
+			if (rich)
+				t[n++] = A_RTF, t[n++] = A_RTF2;
 			if (is_png)
 				t[n++] = A_PNG;
 			else
@@ -130,10 +144,13 @@ static void serve(XSelectionRequestEvent *r)
 			long t = (long)owned_at;
 			XChangeProperty(dpy, r->requestor, prop, XA_INTEGER, 32, PropModeReplace, (unsigned char *)&t, 1);
 			ev.property = prop;
-		} else if (is_png ? r->target == A_PNG : is_text_target(r->target)) {
+		} else if (is_png ? r->target == A_PNG : is_text_target(r->target) || (rich && (r->target == A_RTF || r->target == A_RTF2))) {
+			int as_rich = r->target == A_RTF || r->target == A_RTF2;
+			const unsigned char *what = as_rich ? rich : data;
+			size_t what_len = as_rich ? rich_len : data_len;
 			Atom type = r->target == A_TEXT ? A_UTF8 : r->target;
-			if (data_len <= CHUNK) {
-				XChangeProperty(dpy, r->requestor, prop, type, 8, PropModeReplace, data, (int)data_len);
+			if (what_len <= CHUNK) {
+				XChangeProperty(dpy, r->requestor, prop, type, 8, PropModeReplace, what, (int)what_len);
 				ev.property = prop;
 			} else {   /* (in pieces: the size first, then a piece each time the asker deletes the last) */
 				int k = 0, oldest = 0;
@@ -145,9 +162,9 @@ static void serve(XSelectionRequestEvent *r)
 				if (k == MAX_XFERS && now_ms() - xfer[oldest].at > 30000)
 					k = oldest;   /* (an asker that stopped taking its pieces long ago: its place) */
 				if (k < MAX_XFERS) {
-					xfer[k] = (Xfer){r->requestor, prop, type, 0, 1, now_ms()};
+					xfer[k] = (Xfer){r->requestor, prop, type, 0, 1, now_ms(), as_rich};
 					XSelectInput(dpy, r->requestor, PropertyChangeMask);
-					long size = (long)data_len;
+					long size = (long)what_len;
 					XChangeProperty(dpy, r->requestor, prop, A_INCR, 32, PropModeReplace, (unsigned char *)&size, 1);
 					ev.property = prop;
 				}
@@ -162,10 +179,11 @@ static void xfer_next(XPropertyEvent *p)
 	for (int k = 0; k < MAX_XFERS; k++) {
 		if (!xfer[k].on || xfer[k].to != p->window || xfer[k].prop != p->atom)
 			continue;
-		size_t n = data && xfer[k].off < data_len ? data_len - xfer[k].off : 0;
+		const unsigned char *what = xfer[k].rich ? rich : data;
+		size_t len = xfer[k].rich ? rich_len : data_len, n = what && xfer[k].off < len ? len - xfer[k].off : 0;
 		if (n > CHUNK)
 			n = CHUNK;
-		XChangeProperty(dpy, p->window, p->atom, xfer[k].type, 8, PropModeReplace, data ? data + xfer[k].off : NULL,
+		XChangeProperty(dpy, p->window, p->atom, xfer[k].type, 8, PropModeReplace, n ? what + xfer[k].off : NULL,
 		                (int)n);
 		if (n)
 			xfer[k].off += n;
@@ -233,14 +251,18 @@ static int paste(int png, void (*cb)(const char *s, size_t len))
 	if (o == None)
 		return -1;
 	if (o == me) {
-		if (is_png != png || !data)
+		if (png == 2 ? !rich : is_png != png || !data)
 			return -1;
+		if (png == 2) {
+			cb((const char *)rich, rich_len);
+			return 0;
+		}
 		cb((const char *)data, data_len);
 		return 0;
 	}
 	paste_cb = cb;
-	in.on = 1, in.tried_string = png, in.png = png, in.at = now_ms();
-	XConvertSelection(dpy, A_CLIPBOARD, png ? A_PNG : A_UTF8, A_DATA, me, CurrentTime);
+	in.on = 1, in.tried_string = png != 0, in.png = png, in.at = now_ms();
+	XConvertSelection(dpy, A_CLIPBOARD, png == 2 ? A_RTF : png ? A_PNG : A_UTF8, A_DATA, me, CurrentTime);
 	return 0;
 }
 
@@ -252,6 +274,11 @@ int clip_paste_text(void (*cb)(const char *s, size_t len))
 int clip_paste_png(void (*cb)(const char *data, size_t len))
 {
 	return paste(1, cb);
+}
+
+int clip_paste_rtf(void (*cb)(const char *data, size_t len))
+{
+	return paste(2, cb);
 }
 
 static void got(XSelectionEvent *e)
@@ -290,8 +317,8 @@ int clip_event(XEvent *e)
 		if (e->xselectionclear.window != me)
 			return 0;
 		if (e->xselectionclear.selection == A_CLIPBOARD) {
-			free(data);
-			data = NULL, data_len = 0;
+			free(data), free(rich);
+			data = rich = NULL, data_len = rich_len = 0;
 		}
 		return 1;
 	case SelectionNotify:
