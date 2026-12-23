@@ -45,12 +45,11 @@ static struct {
 	int dmg_ev, dmg_err;
 } ext;
 
-/* shared watched top-level windows across all open menus (refcounted so submenus share redirects) */
+/* the top-level windows watched for all the open menus together, till the last of them closes */
 typedef struct {
 	Display *d;
 	Window win;
 	Damage dmg;
-	int refs;
 	int dirty;
 	int redirected;
 	int moving;            /* (its picture keeps changing: never redirected) */
@@ -169,23 +168,23 @@ static int watch_find(Display *d, Window w)
 
 static int watch_add(Display *d, Window w)
 {
-	int idx = watch_find(d, w);
-	if (idx >= 0) {
-		watches[idx].refs++;
+	if (watch_find(d, w) >= 0)
 		return 1;
-	}
 	if (nwatches >= WATCH_MAX)
 		return 0;
 	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
 	fx_xerr = 0;
 	Damage dmg = XDamageCreate(d, w, XDamageReportNonEmpty);
-	if (dmg)   /* (it begins with all of the window as changed) */
+	unsigned long made = NextRequest(d);
+	if (dmg)   /* (it begins with all of the window as changed, and says so: neither counts) */
 		XDamageSubtract(d, dmg, None, None);
 	XSync(d, False);
 	XSetErrorHandler(prev);
 	if (fx_xerr || !dmg)
 		return 0;
-	watches[nwatches++] = (Watch){.d = d, .win = w, .dmg = dmg, .refs = 1};
+	XEvent e;
+	int drawn = XCheckTypedWindowEvent(d, w, ext.dmg_ev + XDamageNotify, &e) && e.xany.serial >= made;   /* (drawn since) */
+	watches[nwatches++] = (Watch){.d = d, .win = w, .dmg = dmg, .dirty = drawn};
 	return 1;
 }
 
@@ -199,13 +198,6 @@ static int watch_redirect(Watch *w)
 	XSync(w->d, False);
 	XSetErrorHandler(prev);
 	return w->redirected = !fx_xerr;
-}
-
-static void watch_release(Display *d, Window w)   /* (let go of in watches_free, once no menu's open) */
-{
-	int idx = watch_find(d, w);
-	if (idx >= 0 && watches[idx].refs > 0)
-		watches[idx].refs--;
 }
 
 static void watches_free(void)
@@ -407,14 +399,11 @@ static int watch_scan(Fx *f)   /* (1 when they aren't the ones there were) */
 		found[nfound - 1 - i] = t;
 	}
 
-	/* add new watches before releasing old ones so windows that stay stay redirected without churn */
 	Window next_watch[FX_WATCH_MAX];
 	int nnext = 0;
 	for (int i = 0; i < nfound; i++)
 		if (watch_add(d, found[i]))
 			next_watch[nnext++] = found[i];
-	for (int i = 0; i < f->nwatch; i++)
-		watch_release(d, f->watch[i]);
 	int other = nnext != f->nwatch || memcmp(f->watch, next_watch, (size_t)nnext * sizeof *next_watch);
 	memcpy(f->watch, next_watch, (size_t)nnext * sizeof *next_watch);
 	f->nwatch = nnext;
@@ -823,7 +812,6 @@ void fx_close(Fx *f)
 	for (int i = 0; i < f->nwatch; i++) {
 		int k = watch_find(f->d, f->watch[i]);
 		f->changed |= k >= 0 && watches[k].dirty && !is_own_win(f->watch[i]);
-		watch_release(f->d, f->watch[i]);
 	}
 	active_del(f);
 	if (!nactives)

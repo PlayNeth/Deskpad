@@ -44,7 +44,7 @@ int fx_animating(const Fx *f);
 int fx_event(XEvent *e);
 /* flushes pending live shadow updates (throttled to ~60 Hz): returns ms until next due, or -1 */
 int fx_tick(void);
-/* what's under it changed (fallback when XComposite/XDamage aren't available): w x h of src at (sx, sy), now at
+/* what's under it changed (while that isn't read from the windows themselves): w x h of src at (sx, sy), now at
    (rx, ry) on the screen, put in its copy of the screen, and its shadow made again from that */
 void fx_under_changed(Fx *f, Drawable src, int sx, int sy, int w, int h, int rx, int ry);
 void fx_close(Fx *f);       /* (before the popup's window goes) */
