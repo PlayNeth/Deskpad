@@ -88,6 +88,17 @@ int themes_scan(int kind, Theme *list, int max)
 	return n;
 }
 
+/* takes a theme out of a list (one that's offered some other way); whether it was there */
+int themes_drop(Theme *list, int *n, const char *name)
+{
+	for (int i = 0; i < *n; i++)
+		if (!strcmp(list[i].name, name)) {
+			memmove(&list[i], &list[i + 1], (size_t)(--*n - i) * sizeof *list);
+			return 1;
+		}
+	return 0;
+}
+
 /* where a theme is: the first folder that has it, as the toolkits look; 0 when none has */
 int themes_find(int kind, const char *name, char *out, size_t n)
 {

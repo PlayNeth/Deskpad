@@ -424,9 +424,9 @@ install: $(BIN) $(GREETER_BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-por
 	install -Dm644 theme/gtk/index.theme $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/index.theme
 	rm -rf $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/gtk-3.0 $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/gtk-4.0
 	cp -R -P theme/gtk/gtk-3.0 theme/gtk/gtk-4.0 $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk/
-	rm -rf $(DESTDIR)$(PREFIX)/share/icons/deskpad
-	cp -R -P theme/icons/deskpad $(DESTDIR)$(PREFIX)/share/icons/
-	chmod -R u=rwX,go=rX $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons/deskpad
+	rm -rf $(DESTDIR)$(PREFIX)/share/icons/deskpad $(DESTDIR)$(PREFIX)/share/icons/deskpad-classic
+	cp -R -P theme/icons/deskpad theme/icons/deskpad-classic $(DESTDIR)$(PREFIX)/share/icons/
+	chmod -R u=rwX,go=rX $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons/deskpad $(DESTDIR)$(PREFIX)/share/icons/deskpad-classic
 	# (the programs' own icons in hicolor too, the theme every other falls back on: menus and docks find them
 	# whatever icon theme is chosen)
 	for f in $(HICOLOR_ICONS); do \
@@ -443,6 +443,7 @@ install: $(BIN) $(GREETER_BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-por
 	# their own hook, as Arch's gtk-update-icon-cache does)
 	if [ -z "$(DESTDIR)" ] && command -v gtk-update-icon-cache >/dev/null; then \
 		gtk-update-icon-cache -qtf $(PREFIX)/share/icons/deskpad; \
+		gtk-update-icon-cache -qtf $(PREFIX)/share/icons/deskpad-classic; \
 		gtk-update-icon-cache -qtf $(PREFIX)/share/icons/hicolor; fi
 
 # the theme's pictures and sounds, made again from their scripts (needs Python 3 and Pillow; for the sounds numpy,
@@ -469,7 +470,7 @@ uninstall:
 	rmdir $(DESTDIR)$(SYSCONFDIR)/deskpad 2>/dev/null || true
 	for l in $(LANGS); do rm -f $(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/deskpad.mo; done
 	for f in $(HICOLOR_ICONS); do rm -f $(DESTDIR)$(PREFIX)/share/icons/hicolor/$${f#theme/icons/deskpad/}; done
-	rm -rf $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons/deskpad $(DESTDIR)$(PREFIX)/share/sounds/deskpad \
+	rm -rf $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons/deskpad $(DESTDIR)$(PREFIX)/share/icons/deskpad-classic $(DESTDIR)$(PREFIX)/share/sounds/deskpad \
 	       $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers $(DESTDIR)$(PREFIX)/share/deskpad/help
 
 clean:

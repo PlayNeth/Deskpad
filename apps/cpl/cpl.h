@@ -102,6 +102,7 @@ Config *cpl_deskpad_config(char *path, size_t n);
 typedef struct { char name[64]; } Theme;
 enum { THEME_GTK, THEME_ICONS, THEME_CURSORS };
 int themes_scan(int kind, Theme *list, int max);
+int themes_drop(Theme *list, int *n, const char *name);   /* out of the list; was it there? */
 void themes_fill(Widget *combo, Theme *list, int *n, const char *current);
 int themes_find(int kind, const char *name, char *out, size_t n);   /* (its folder: the first that has it) */
 enum { THEME_GTK2 = 1, THEME_GTK3 = 2, THEME_GTK4 = 4 };

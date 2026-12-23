@@ -10,6 +10,8 @@
 Picture icons_lookup(const char *name, int size);
 /* size x size from _NET_WM_ICON (the caller frees it), or 0 */
 Picture icons_for_window(Window w, int size);
+/* the theme chosen read again: 1 when it's another (every picture icons_lookup gave is freed then: looked up again) */
+int icons_reload(void);
 void icons_draw(Surface *s, Picture icon, int x, int y, int size);
 int icons_show(Surface *s, const char *name, int x, int y, int size);   /* (both: looked up and drawn; 0 when there is none) */
 int icons_show_off(Surface *s, const char *name, int x, int y, int size);   /* (greyed: what it stands for can't be used) */

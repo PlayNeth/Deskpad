@@ -262,6 +262,7 @@ void client_update_motif(Client *c);   /* frame or no frame, as the app asks */
 int client_own_title_bar(Client *c);   /* 0: not a window with two title bars; 1: framed; 2: left to its own */
 void client_keep_own_title_bar(Client *c, int on);
 void client_update_icon(Client *c);
+void client_icons_changed(Window w);   /* (tells one of Deskpad's windows) */
 void client_app(Client *c);          /* (re)works out app_id and group_key when the app list changed */
 void client_constrain(Client *c, int *w, int *h);
 void clients_update_ewmh(void);
@@ -423,6 +424,7 @@ int tray_tail_width(void);           /* the Action Center's icon, after the cloc
 void tray_place(int x, int y, int tx);   /* bar-relative: the icons, the Action Center's */
 void tray_hide(void);
 void tray_shutdown(void);
+void tray_icons_changed(void);       /* (the icon theme: the icons' programs told) */
 void tray_reload(void);              /* (the hidden icons' list changed) */
 int tray_tick(void);                 /* the hidden icons' panel: closes once the pointer's left it a while */
 

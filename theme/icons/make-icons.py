@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """The Deskpad icon theme: Deskpad's own pictures (smooth.py draws them), at 16 pixels to 128, under all the names they
-go by. What isn't here comes from Adwaita (Inherits).
+go by; and the classic ones (classic.py), a theme of their own over it. What isn't here comes from Adwaita (Inherits).
 
-    python3 make-icons.py        (writes deskpad/ next to itself; needs Pillow and cairocffi)
+    python3 make-icons.py        (writes deskpad/ and deskpad-classic/ next to itself; needs Pillow and cairocffi)
 """
 import os
 import shutil
 
+import classic
 import smooth
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "deskpad")
 SIZES = (16, 20, 22, 24, 32, 48, 64, 96, 128)
+CLASSIC_SIZES = SIZES[:-1]
 
 # a folder of the theme's -> its pictures (as smooth.py names them) and the other names each has. No other program's
 # own name is here: each keeps its icon (and common/icons.c says which of these stands in for one that has none)
@@ -256,32 +257,55 @@ CONTEXTS = {"places": "Places", "devices": "Devices", "mimetypes": "MimeTypes", 
             "status": "Status", "actions": "Actions"}
 
 
+def write(theme, title, inherits, sizes, names, draw):
+    """a theme's folders: draw(name, size) gives a picture, None: it has none of that one"""
+    out = os.path.join(HERE, theme)
+    # (only the icons' own folders are made again: the pointers live beside them, in cursors, from make-cursors.py)
+    for size in sizes:
+        shutil.rmtree(os.path.join(out, f"{size}x{size}"), ignore_errors=True)
+    dirs = [(size, ctx) for size in sizes for ctx in CONTEXTS]
+    count = 0
+    for size, ctx in dirs:
+        folder = os.path.join(out, f"{size}x{size}", ctx)
+        os.makedirs(folder)
+        for name, others in names[ctx].items():
+            image = draw(name, size)
+            if not image:
+                continue
+            image.save(os.path.join(folder, name + ".png"), optimize=True)
+            count += 1
+            for other in others.split():
+                os.symlink(name + ".png", os.path.join(folder, other + ".png"))
+    with open(os.path.join(out, "index.theme"), "w") as f:
+        f.write(f"[Icon Theme]\nName={title}\nComment=Deskpad's icons, in the manner of Windows 2000\n"
+                f"Inherits={inherits}\nExample=folder\n")
+        f.write("Directories=" + ",".join(f"{size}x{size}/{ctx}" for size, ctx in dirs) + "\n\n")
+        for size, ctx in dirs:   # (bigger than the biggest: that one, grown)
+            kind = f"Scalable\nMinSize={size - 31}\nMaxSize=512" if size == sizes[-1] else "Fixed"
+            f.write(f"[{size}x{size}/{ctx}]\nSize={size}\nContext={CONTEXTS[ctx]}\nType={kind}\n\n")
+    print(f"{theme}: {count // len(sizes)} pictures, {len(sizes)} sizes")
+
+
+def modern(name, size):
+    pen = smooth.Pen(size)
+    smooth.PICTURES[name](pen)
+    return pen.image()
+
+
+def pixels(name, size):
+    if name not in classic.ICONS or name.startswith("network-wireless-"):   # (the signal's bars: only the others' now)
+        return None
+    pen = classic.Pen(size)
+    classic.ICONS[name][1](pen)
+    return pen.img
+
+
 def main():
     named = [n for pictures in NAMES.values() for n in pictures]
     if sorted(named) != sorted(smooth.PICTURES):
         raise SystemExit("no name, or no picture: " + ", ".join(sorted(set(named) ^ set(smooth.PICTURES))))
-    # (only the icons' own folders are made again: the pointers live beside them, in cursors, from make-cursors.py)
-    for size in SIZES:
-        shutil.rmtree(os.path.join(OUT, f"{size}x{size}"), ignore_errors=True)
-    dirs = [(size, ctx) for size in SIZES for ctx in CONTEXTS]
-    for size, ctx in dirs:
-        folder = os.path.join(OUT, f"{size}x{size}", ctx)
-        os.makedirs(folder)
-        for name, others in NAMES[ctx].items():
-            pen = smooth.Pen(size)
-            smooth.PICTURES[name](pen)
-            pen.image().save(os.path.join(folder, name + ".png"), optimize=True)
-            for other in others.split():
-                os.symlink(name + ".png", os.path.join(folder, other + ".png"))
-    with open(os.path.join(OUT, "index.theme"), "w") as f:
-        f.write("[Icon Theme]\nName=Deskpad\nComment=Deskpad's icons, in the manner of Windows 2000\n"
-                "Inherits=Adwaita,hicolor\nExample=folder\n")
-        f.write("Directories=" + ",".join(f"{size}x{size}/{ctx}" for size, ctx in dirs) + "\n\n")
-        for size, ctx in dirs:   # (bigger than the biggest: that one, grown)
-            kind = f"Scalable\nMinSize={size - 31}\nMaxSize=512" if size == SIZES[-1] else "Fixed"
-            f.write(f"[{size}x{size}/{ctx}]\nSize={size}\nContext={CONTEXTS[ctx]}\nType={kind}\n\n")
-    count = len(named) + sum(len(o.split()) for pictures in NAMES.values() for o in pictures.values())
-    print(f"{count} names, {len(named)} pictures, {len(SIZES)} sizes")
+    write("deskpad", "Deskpad", "Adwaita,hicolor", SIZES, NAMES, modern)
+    write("deskpad-classic", "Deskpad Classic", "deskpad,Adwaita,hicolor", CLASSIC_SIZES, NAMES, pixels)
 
 
 if __name__ == "__main__":

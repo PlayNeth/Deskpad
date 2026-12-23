@@ -23,7 +23,7 @@ static XIM im, im_plain;   /* (im_plain: Xlib's own, for passwords, when im is a
 UiWindow *ui_windows;
 UiWindow *ui_last_focused;   /* (the window last given the focus: message boxes go over it) */
 static int quitting;
-static Atom a_protocols, a_delete, a_ping, a_net_name, a_utf8, a_type, a_type_dialog, a_command, a_pid;
+static Atom a_protocols, a_delete, a_ping, a_net_name, a_utf8, a_type, a_type_dialog, a_command, a_pid, a_icons;
 static char wm_class[64] = "deskpad-control";
 
 void ui_set_class(const char *name)
@@ -265,6 +265,7 @@ int ui_init(void)
 	a_type = XInternAtom(ui_dpy, "_NET_WM_WINDOW_TYPE", False);
 	a_type_dialog = XInternAtom(ui_dpy, "_NET_WM_WINDOW_TYPE_DIALOG", False);
 	a_command = XInternAtom(ui_dpy, "_DESKPAD_COMMAND", False);
+	a_icons = XInternAtom(ui_dpy, "_DESKPAD_ICONS", False);
 	a_pid = XInternAtom(ui_dpy, "_NET_WM_PID", False);
 	return 0;
 }
@@ -692,6 +693,19 @@ static int lookup_chars(XKeyEvent *e, char *out)
 	return n;
 }
 
+/* Deskpad says the icon theme's another now (one of its messages to each window: only the first has work to do) */
+static void icons_changed(Window w)
+{
+	if (icons_reload())
+		for (UiWindow *uw = ui_windows; uw; uw = uw->next) {
+			if (*uw->icon)
+				ui_window_icon_named(uw, uw->icon);
+			ui_redraw(uw);
+		}
+	if (!window_of(w))
+		XClearArea(ui_dpy, w, 0, 0, 0, 0, True);   /* (a window of the program's own, an icon in the tray: it draws itself again) */
+}
+
 void ui_run(void)
 {
 	while (ui_windows && !quitting) {
@@ -757,6 +771,10 @@ void ui_run(void)
 			continue;
 		if (clip_event(&e))   /* (the clipboard: the text boxes' copies asked for, their pastes arriving) */
 			continue;
+		if (e.type == ClientMessage && e.xclient.message_type == a_icons) {
+			icons_changed(e.xclient.window);
+			continue;
+		}
 		if (event_hook && event_hook(&e))
 			continue;
 		if (ui_drop.win) {   /* the drop-down holds the pointer */
@@ -771,6 +789,9 @@ void ui_run(void)
 			if (e.type == KeyPress) {
 				KeySym sym = XLookupKeysym(&e.xkey, 0);
 				Widget *wd = ui_drop.owner;
+				int page = ui_drop.rows > 1 ? ui_drop.rows - 1 : 1;
+				int go = sym == XK_Up ? -1 : sym == XK_Down ? 1 : sym == XK_Page_Up ? -page : sym == XK_Page_Down ? page :
+				         sym == XK_Home ? -wd->nitems : sym == XK_End ? wd->nitems : 0;
 				if (sym == XK_Escape)
 					ui_drop_close();
 				else if (sym == XK_Return || sym == XK_KP_Enter) {
@@ -778,10 +799,9 @@ void ui_run(void)
 					ui_drop_close();
 					ui_choose_item(wd, h);
 					ui_redraw(wd->win);
-				} else if (((sym == XK_Up || sym == XK_Down) && wd->nitems) ||
-				           (sym != XK_Up && sym != XK_Down && (ui_drop.typed = lookup_chars(&e.xkey, ui_drop.chars)) > 0)) {
-					if (sym == XK_Up || sym == XK_Down)
-						ui_drop.hover += sym == XK_Up ? -1 : 1;
+				} else if ((go && wd->nitems) || (!go && (ui_drop.typed = lookup_chars(&e.xkey, ui_drop.chars)) > 0)) {
+					if (go)
+						ui_drop.hover += go;
 					else {
 						int i = ui_type_ahead(wd, ui_drop.chars, ui_drop.typed, e.xkey.time, ui_drop.hover);
 						if (i < 0)
@@ -895,6 +915,8 @@ void ui_window_icon_named(UiWindow *uw, const char *name)
 	static long data[5 * 2 + 16 * 16 + 24 * 24 + 32 * 32 + 48 * 48 + 64 * 64];
 	uint32_t px[64 * 64];
 	int k = 0;
+	if (name != uw->icon)
+		snprintf(uw->icon, sizeof uw->icon, "%s", name);
 	for (size_t j = 0; j < sizeof sizes / sizeof *sizes; j++) {
 		const int size = sizes[j];
 		if (!icons_pixels(name, size, px))

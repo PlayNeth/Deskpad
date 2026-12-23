@@ -162,6 +162,7 @@ struct UiWindow {
 	Widget *hover;                    /* (the custom widget under the pointer, told of motion) */
 	void *data;
 	struct UiSheet *sheet;
+	char icon[64];                    /* (ui_window_icon_named's: taken again when the icon theme changes) */
 	int is_main;                      /* (ui_main_window: closed, the program ends) */
 	Picture xpic;                     /* (the window's own picture: right to left, what buf's flipped into) */
 	/* letters this window's own on_key takes with Alt (Explorer's Alt+D for its address bar): no access key is given

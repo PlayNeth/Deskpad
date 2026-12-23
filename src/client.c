@@ -1104,6 +1104,17 @@ void client_ping(Client *c)
 		c->ping_at = 1;
 }
 
+/* the icon theme's another now: Deskpad's own windows read it again (others don't know the message) */
+void client_icons_changed(Window w)
+{
+	XEvent e = {0};
+	e.xclient.type = ClientMessage;
+	e.xclient.window = w;
+	e.xclient.message_type = XInternAtom(dpy, "_DESKPAD_ICONS", False);
+	e.xclient.format = 32;
+	XSendEvent(dpy, w, False, NoEventMask, &e);
+}
+
 /* the answer comes to the root window: the window it was about stops waiting */
 int client_pong(XClientMessageEvent *e)
 {

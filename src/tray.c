@@ -385,6 +385,12 @@ int tray_tick(void)
 	return 200;
 }
 
+void tray_icons_changed(void)
+{
+	for (int i = 0; i < nicons; i++)
+		client_icons_changed(icons[i].w);
+}
+
 void tray_reload(void)
 {
 	if (panel)

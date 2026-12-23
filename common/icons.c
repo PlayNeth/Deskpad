@@ -549,6 +549,41 @@ Picture icons_lookup(const char *name, int size)
 	return p;
 }
 
+/* another theme chosen since (Display Properties): its pictures from now on */
+int icons_reload(void)
+{
+	if (nthemes < 0)
+		return 0;   /* (none looked up yet: the first will read it) */
+	char was[sizeof themes / sizeof *themes][sizeof *themes];
+	int n = nthemes, same = 1;
+	memcpy(was, themes, sizeof was);
+	find_themes();
+	for (int i = 0; i < n && same; i++)
+		same = i < nthemes && !strcmp(was[i], themes[i]);
+	if (same && n == nthemes)
+		return 0;
+	int w = 0;
+	for (int i = 0; i < ncache; i++) {
+		if (cache[i].own) {
+			cache[w++] = cache[i];
+			continue;
+		}
+		if (cache[i].pic)
+			XRenderFreePicture(draw_display(), cache[i].pic);
+		free(cache[i].name);
+	}
+	ncache = w;
+	for (size_t h = 0; h < sizeof table / sizeof *table; h++)
+		while (table[h]) {
+			Entry *en = table[h];
+			table[h] = en->next;
+			free(en->name);
+			free(en);
+		}
+	ndirs = indexed = 0;
+	return 1;
+}
+
 int icons_pixels(const char *name, int size, uint32_t *out)
 {
 	char path[1024];

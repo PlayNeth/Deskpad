@@ -381,6 +381,15 @@ static void settings_apply(void)
 	menu_close();
 	fonts_open();   /* (Appearance > Advanced's fonts: title bars of another height are framed again below) */
 	draw_palette_reload();   /* (High Contrast, on or off: every frame drawn again below) */
+	if (icons_reload()) {    /* (another icon theme: here, and in every window of Deskpad's) */
+		for (Client *c = clients; c; c = c->next) {
+			client_update_icon(c);
+			client_icons_changed(c->win);
+		}
+		if (desktop_win)
+			client_icons_changed(desktop_win);
+		tray_icons_changed();
+	}
 	for (Client *c = clients; c; c = c->next)
 		frame_draw(c);
 	if (xsettings_wanted() && !xsettings_active())
@@ -1097,6 +1106,7 @@ static void handle(XEvent *e)
 			client_update_motif(c);
 		} else if (e->xproperty.atom == atoms[NET_WM_ICON]) {
 			client_update_icon(c);
+			frame_draw(c);
 			taskbar_draw();
 		} else if (e->xproperty.atom == XA_WM_NORMAL_HINTS || e->xproperty.atom == XA_WM_HINTS ||
 		           e->xproperty.atom == atoms[WM_PROTOCOLS]) {

@@ -408,16 +408,29 @@ static void ask_keep(void)
 /* ---------- Appearance: the look of GTK programs (and through GTK, Qt ones), the icons, the pointers ----------
  * Deskpad hands these to programs (XSETTINGS; the pointers every other way too: src/pointers.c). Choices: every
  * theme found in the usual places, and "(as set in GTK's settings)" to leave it to settings.ini. (The pointers'
- * size, and what a theme's pointers look like: the Mouse's Pointers tab.) */
+ * size, and what a theme's pointers look like: the Mouse's Pointers tab.)
+ * Deskpad's icons are two themes, but one in the list: the check box beside it says which. */
+
+#define MODERN_ICONS "deskpad"
+#define CLASSIC_ICONS "deskpad-classic"   /* (pixel by pixel, as Windows 2000's) */
 
 static Theme gtk_themes[MAX_THEMES], icon_themes[MAX_THEMES], pointer_themes[MAX_THEMES];
 static int ngtk, nicons, npointers;
-static Widget *gtk_combo, *icon_combo, *pointer_combo, *adw_check, *css_note, *css_off;
+static int have_classic;   /* (its theme is installed) */
+static Widget *gtk_combo, *icon_combo, *classic_check, *pointer_combo, *adw_check, *css_note, *css_off;
 static int appearance_changed;
+
+static const char *icons_chosen(void)   /* (the list's, "": GTK's settings') */
+{
+	return icon_combo->value > 0 ? icon_themes[icon_combo->value - 1].name : "";
+}
 
 static void appearance_chosen(Widget *wd)
 {
-	(void)wd;
+	if (wd == icon_combo) {   /* (only Deskpad's own have a classic version) */
+		classic_check->disabled = !have_classic || strcmp(icons_chosen(), MODERN_ICONS) != 0;
+		ui_redraw(sheet->win);
+	}
 	appearance_changed = 1;
 	ui_sheet_changed(sheet);
 }
@@ -430,7 +443,8 @@ static void apply_appearance(void)
 	char path[1024];
 	Config *c = cpl_deskpad_config(path, sizeof path);
 	config_set(c, "appearance", "gtk_theme", gtk_combo->value > 0 ? gtk_themes[gtk_combo->value - 1].name : "");
-	config_set(c, "appearance", "icon_theme", icon_combo->value > 0 ? icon_themes[icon_combo->value - 1].name : "");
+	int classic = classic_check->value && !classic_check->disabled;
+	config_set(c, "appearance", "icon_theme", classic ? CLASSIC_ICONS : icons_chosen());
 	config_set(c, "appearance", "cursor_theme",
 	           pointer_combo->value > 0 ? pointer_themes[pointer_combo->value - 1].name : "");
 	int ok = config_save(c, path) == 0;
@@ -513,6 +527,7 @@ static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
 {
 	ngtk = themes_scan(THEME_GTK, gtk_themes, MAX_THEMES);
 	nicons = themes_scan(THEME_ICONS, icon_themes, MAX_THEMES);
+	have_classic = themes_drop(icon_themes, &nicons, CLASSIC_ICONS);
 	npointers = themes_scan(THEME_CURSORS, pointer_themes, MAX_THEMES);
 	char path[1024];
 	Config *c = cpl_deskpad_config(path, sizeof path);
@@ -526,8 +541,13 @@ static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
 	w[n++] = gtk_combo = ui_add(uw, UI_COMBO, px, py + 78, pw, 21, "");
 	themes_fill(gtk_combo, gtk_themes, &ngtk, config_get(c, "appearance", "gtk_theme", "deskpad-gtk"));
 	w[n++] = ui_add(uw, UI_LABEL, px, py + 110, pw, 16, _("Icons:"));
-	w[n++] = icon_combo = ui_add(uw, UI_COMBO, px, py + 128, pw, 21, "");
-	themes_fill(icon_combo, icon_themes, &nicons, config_get(c, "appearance", "icon_theme", "deskpad"));
+	const char *kl = _("Classic icons"), *icons = config_get(c, "appearance", "icon_theme", MODERN_ICONS);
+	int kw = ui_text_w(kl, 0) + 24, classic = have_classic && !strcmp(icons, CLASSIC_ICONS);
+	w[n++] = icon_combo = ui_add(uw, UI_COMBO, px, py + 128, pw - kw - 10, 21, "");
+	themes_fill(icon_combo, icon_themes, &nicons, classic ? MODERN_ICONS : icons);
+	w[n++] = classic_check = ui_add(uw, UI_CHECK, px + pw - kw, py + 130, kw, 18, kl);
+	classic_check->value = classic;
+	classic_check->disabled = !have_classic || strcmp(icons_chosen(), MODERN_ICONS) != 0;
 	w[n++] = ui_add(uw, UI_LABEL, px, py + 160, pw, 16, _("Mouse pointers:"));
 	w[n++] = pointer_combo = ui_add(uw, UI_COMBO, px, py + 178, pw, 21, "");
 	themes_fill(pointer_combo, pointer_themes, &npointers, config_get(c, "appearance", "cursor_theme", "deskpad"));
@@ -559,7 +579,8 @@ static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
 	b->on_change = advanced_clicked;
 	w[n++] = b;
 	config_free(c);
-	gtk_combo->on_change = icon_combo->on_change = pointer_combo->on_change = adw_check->on_change = appearance_chosen;
+	gtk_combo->on_change = icon_combo->on_change = classic_check->on_change = appearance_chosen;
+	pointer_combo->on_change = adw_check->on_change = appearance_chosen;
 	for (int i = 0; i < n; i++)
 		ui_on_page(w[i], sheet->tabs, 2);
 	appearance_changed = 0;
