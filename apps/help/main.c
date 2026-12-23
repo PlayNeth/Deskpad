@@ -524,7 +524,7 @@ static void index_entered(Widget *w)
 static void search(Widget *w)
 {
 	(void)w;
-	const char *items[MAX_TOPICS];
+	const char *items[MAX_TOPICS] = {0};
 	char *want = lowered(search_e->text);
 	nfound = 0;
 	for (int i = 0; want && *trim(want) && i < ntopics; i++) {

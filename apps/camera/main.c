@@ -732,7 +732,7 @@ static void on_frame(void *arg)
 
 static void fill_sizes(void)
 {
-	const char *items[MAX_SIZES];
+	const char *items[MAX_SIZES] = {0};
 	static char text[MAX_SIZES][32];
 	int pick = 0;
 	if (cam_c->value >= 0 && cam_c->value < ncams)

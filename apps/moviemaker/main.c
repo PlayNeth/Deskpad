@@ -546,7 +546,7 @@ static void draw_prev(Widget *w, Surface *s)
 	int ax = w->x + 3, ay = w->y + PANEL_BAR, aw = w->w - 6, ah = w->h - PANEL_BAR - TRANSPORT_H - 40 - DOCK_TAB;
 	fill(s->pm, ax, ay, aw, ah, (RGB){0, 0, 0});
 	bevel(s->pm, ax - 1, ay - 1, aw + 2, ah + 2, BEVEL_THIN_IN);
-	int pw, ph;
+	int pw = 0, ph = 0;
 	double pt;
 	const uint32_t *px = preview_pixels(&pw, &ph, &pt);
 	if (px && pw <= aw && ph <= ah) {

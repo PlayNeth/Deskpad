@@ -262,8 +262,9 @@ const char *image_variant(const char *path, int w, int h, char *out, size_t n)
 	DIR *d = opendir(dir);
 	struct dirent *de;
 	while (d && (de = readdir(d))) {
-		int vw, vh;
-		if (variant_of(de->d_name, &vw, &vh) != stem || strncmp(de->d_name, name, stem))
+		int vw = 0, vh = 0;
+		size_t is = variant_of(de->d_name, &vw, &vh);
+		if (!is || is != stem || strncmp(de->d_name, name, stem))
 			continue;
 		double m = mismatch((double)vw / vh, want);
 		char cand[2048];

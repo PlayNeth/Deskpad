@@ -303,7 +303,7 @@ static void show_found(const char *what, int ok)
 static void show_mistake(void)
 {
 	char sug[8][SPELL_WORD], what[512];
-	const char *items[8];
+	const char *items[8] = {0};
 	int n = 0;
 	const GrammarSpan *g = d.sp.kind == PROOF_GRAMMAR ? grammar_find(d.text, d.n, d.sp.at, d.sp.len) : NULL;
 	if (g) {
