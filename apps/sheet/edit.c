@@ -748,15 +748,21 @@ void edit_draw_pop(Surface *s, int x, int y)
 		font_draw(ui_font(0), s, x + 5, y + 13, C_TEXT, t, -1);
 		return;
 	}
-	if (!ed.ncomp)
+	if (!ed.ncomp) {
+		if (formula() && ed.caret == ed.anch)
+			fn_hint_draw(s, x, y);
 		return;
+	}
 	int nw = 0, gw = 0;
+	const char *about = fn_about(ed.fn[ed.comp]);
 	for (int i = 0; i < ed.ncomp; i++) {
 		int a = font_width(ui_font(1), fn_name(ed.fn[i], D_LOCAL), -1), b = font_width(ui_font(0), _(group[functions[ed.fn[i]].group]), -1);
 		nw = a > nw ? a : nw, gw = b > gw ? b : gw;
 	}
-	pop.w = nw + gw + 28;
-	int h = ed.ncomp * 18 + 4;
+	gw += nw + 28, pop.w = font_width(ui_font(0), about, -1) + 14;   /* (under them, what the one lit does) */
+	pop.w = pop.w > gw ? pop.w : gw;
+	int h = ed.ncomp * 18 + 4, foot = 19;
+	h += foot;
 	x = x + pop.w > grid->x + grid->w - 18 ? grid->x + grid->w - 18 - pop.w : x;
 	if (y + h > grid->y + grid->h - 24)
 		y -= h + 26;
@@ -770,6 +776,8 @@ void edit_draw_pop(Surface *s, int x, int y)
 		font_draw(ui_font(1), s, x + 6, y + 14 + i * 18, on ? C_SELTEXT : C_TEXT, fn_name(ed.fn[i], D_LOCAL), -1);
 		font_draw(ui_font(0), s, x + nw + 20, y + 14 + i * 18, on ? C_SELTEXT : C_GRAYTEXT, _(group[functions[ed.fn[i]].group]), -1);
 	}
+	fill(d, x + 1, y + h - foot - 1, pop.w - 2, 1, C_SHADOW), fill(d, x + 1, y + h - foot, pop.w - 2, foot - 1, (RGB){255, 255, 225});
+	font_draw(ui_font(0), s, x + 6, y + h - 6, C_TEXT, about, -1);
 }
 
 int edit_pop_event(XEvent *e)

@@ -70,6 +70,10 @@ int fbar_event(Widget *w, XEvent *e);
 int edit_type(int slot, int r, int c, const char *text);
 void edit_insert_text(const char *s, int n);
 
+/* ---- fnhelp.c ---- */
+const char *fn_about(int fn);           /* (what it does, in a few words) */
+int fn_hint_draw(Surface *s, int x, int y);   /* (its arguments, while the caret's among them; 0: it's in none) */
+
 /* ---- cmds.c ---- */
 typedef struct { unsigned set, clear, what; Style s; } Look;
 enum { LOOK_FONT = 1, LOOK_SIZE = 2, LOOK_H = 4, LOOK_V = 8, LOOK_FMT = 16, LOOK_COLOR = 32, LOOK_FILL = 64, LOOK_ALL = 128 };
