@@ -956,6 +956,21 @@ def _wordpad(pen):
     pen.line([(18, 9), (23, 9)], RED, width=w)
 
 
+@icon("apps", "deskpad-sheet", "accessories-spreadsheet")
+def _sheet_app(pen):   # a sheet of cells, its headings green, a small chart over its corner
+    pen.rect(3, 3, 24, 24, WHITE, OUTLINE)
+    pen.rect(4, 4, 22, 5, GREEN)
+    pen.rect(4, 4, 6, 22, GREEN)
+    for i in range(1, 4):
+        pen.hline(4, 26, 9 + i * 5, GRAY)
+    pen.vline(10, 9, 26, GRAY)
+    pen.vline(18, 9, 26, GRAY)
+    pen.rect(14, 15, 17, 16, WHITE, OUTLINE)
+    pen.rect(16, 23, 4, 6, NAVY)
+    pen.rect(21, 18, 4, 11, RED)
+    pen.rect(26, 21, 3, 8, YELLOW)
+
+
 @icon("apps", "deskpad-camera", "camera-web", "cheese", "webcam")
 def _webcam(pen):
     pen.rect(12, 23, 8, 3, GRAY, OUTLINE)

@@ -504,7 +504,7 @@ static void number_out(double v, const char *f, const char *end, Out *o)
 			;
 		else if ((*p == 'E' || *p == 'e') && ex && !e_done) {
 			char b[24];
-			snprintf(b, sizeof b, "E%s%0*d", e10 < 0 ? "-" : p[1] == '+' ? "+" : "", exd, abs(e10));
+			snprintf(b, sizeof b, "E%s%0*d", e10 < 0 ? "-" : p[1] == '+' ? "+" : "", exd > 9 ? 9 : exd, abs(e10));
 			adds(o, b);
 			e_done = 1, p += 2;
 			while (p < end && (*p == '0' || *p == '#'))

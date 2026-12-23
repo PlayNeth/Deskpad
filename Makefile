@@ -107,7 +107,7 @@ GREETER_PKGS = $(GREETER_PKG) glib-2.0 gobject-2.0
 
 # the smaller programs, each deskpad-<name> from apps/<name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
 # objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
-SMALL = cleanup devices services events sysinfo charmap notes clock magnifier osk programs pdf welcome screenrec cmd fonts help camera wordpad scanner
+SMALL = cleanup devices services events sysinfo charmap notes clock magnifier osk programs pdf welcome screenrec cmd fonts help camera wordpad scanner sheet
 SMALL_BIN = $(SMALL:%=deskpad-%)
 HICOLOR_ICONS = $(wildcard theme/icons/deskpad/*/apps/deskpad-*.png)
 SMALL_HDR = common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
@@ -128,6 +128,13 @@ EXTRA_notes = apps/notepad/view.o apps/notepad/text.o apps/notepad/syntax.o apps
 LIBS_notes = -pthread -ldl
 EXTRA_wordpad = $(PROOF_OBJ)
 LIBS_wordpad = -pthread -ldl
+# (Deskpad Works' programs share apps/works, and the readers of zipped XML their files are)
+WORKS_OBJ = apps/works/tools.o common/zip.o common/xml.o
+EXTRA_sheet = $(WORKS_OBJ)
+LIBS_sheet = -lz
+apps/works/tools.o: apps/works/tools.h common/toolband.h
+common/zip.o: common/zip.h
+common/xml.o: common/xml.h
 LIBS_clock = $(BUS_LIBS)
 LIBS_screenrec = $(BUS_LIBS)
 LIBS_cmd = -lutil
@@ -142,6 +149,7 @@ endef
 $(foreach p,$(SMALL),$(eval $(call small_program,$(p))))
 SMALL_OBJ = $(foreach p,$(SMALL),$($(p)_OBJ))
 $(services_OBJ) $(clock_OBJ) $(screenrec_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
+$(sheet_OBJ): apps/works/tools.h common/zip.h common/xml.h common/clip.h
 $(notes_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/proof.h
 $(scanner_OBJ): common/job.h common/browse.h common/image.h
 
@@ -348,7 +356,7 @@ po/%.mo: po/%.po tools/msgfmt.py
 
 # the message template, pulled out of the sources again (then merge it into each po/<language>.po)
 pot:
-	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/moviemaker/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c daemons/greeter/*.c $(SMALL:%=apps/%/*.c) common/*.c common/applets.h data/org.deskpad.policy.in
+	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/moviemaker/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c daemons/greeter/*.c $(SMALL:%=apps/%/*.c) apps/works/*.c common/*.c common/applets.h data/org.deskpad.policy.in
 
 %.o: %.c common/util.h $(SAN_STAMP)
 	$(CC) $(CPPFLAGS) $(DP_CFLAGS) $(CFLAGS) -c -o $@ $<

@@ -1,0 +1,100 @@
+/* Deskpad Sheet: what its window's parts share. The cells drawn and pointed at (grid.c), typed in (edit.c), and what the
+ * menus and buttons do to them (cmds.c); the window itself, its menus and files (main.c). */
+#ifndef SHEET_H
+#define SHEET_H
+#include "../works/tools.h"
+#include "book.h"
+#include "files.h"
+
+extern Book *book;
+extern UiWindow *win;
+extern Widget *grid, *fbar, *status, *namebox;
+extern int zoom;                        /* (per cent) */
+
+static inline Tab *cur(void) { return book->tab[book->active]; }
+static inline int gcol(int c) { return GC(book->active, c); }
+
+/* ---- grid.c ---- */
+Rect chosen(void);                      /* the cells chosen, those joined to them taken in */
+Rect merged(int r, int c);              /* (the cells joined there, or the one) */
+int col_width(int c);                   /* (as shown) */
+int row_height(int r);
+void choose(int r, int c, int extend);  /* (goes there, and into sight; extend: from where it was to there) */
+void choose_rect(Rect q);
+void in_sight(int r, int c);
+void sheet_go(int slot);                /* (another sheet) */
+void refresh(void);                     /* everything that shows the cells */
+void step(int dr, int dc, int jump, int extend, int *r, int *c);
+int fit_cell(int r, int c);              /* (how wide its column must be to show it) */
+int fit_column(int c);                  /* (as wide as what's in it needs) */
+void grid_draw(Widget *w, Surface *s);
+int grid_event(Widget *w, XEvent *e);
+void grid_start(void);
+void cell_rect(Rect q, int *x, int *y, int *w, int *h);
+const Style *style_at(int r, int c);
+
+/* ---- edit.c ---- */
+enum { ED_NONE, ED_ENTER, ED_EDIT };    /* (typing over a cell: the arrows go on to the next; or in it: they move in the text) */
+typedef struct {
+	int mode, bar;                  /* (bar: up in the formula bar) */
+	char *t;
+	int n, cap, caret, anch;
+	int slot, r, c;
+	int from, to, pr, pc, qr, qc;   /* (a reference being pointed at: its place in the text, and the cells) */
+	int wrong;                      /* (it didn't make a formula) */
+	int ncomp, comp, word;          /* (functions that begin so: the first of them shown, the one lit, where the word starts) */
+	int fn[40];                     /* (more than are shown: the best of them come first) */
+} Edit;
+extern Edit ed;
+typedef struct { int from, to, slot; Rect q; RGB c; } Ref;
+int edit_refs(Ref *out, int max);       /* the references in what's typed */
+void edit_begin_typing(const char *chars, int n);
+void edit_open(int in_bar);             /* (F2, a double click: what the cell has) */
+int edit_commit(void);                  /* 1 when there's nothing left being typed */
+void edit_cancel(void);
+int edit_key(KeySym sym, const char *chars, int n, unsigned state);
+int edit_points(void);                  /* (a cell clicked now would go into the formula) */
+void edit_point(int r, int c, int extend);
+void edit_draw_text(Surface *s, BFont *f, int x, int y, int w, int h, int with_caret, int hold);
+int edit_index_at(BFont *f, int x, int y);   /* (x, y: from where its text begins) */
+void edit_draw_pop(Surface *s, int x, int y);
+int edit_pop_event(XEvent *e);
+char *cell_source(int slot, int r, int c);   /* (what's in it as it's typed; malloc'd) */
+void fbar_draw(Widget *w, Surface *s);
+int fbar_event(Widget *w, XEvent *e);
+int edit_type(int slot, int r, int c, const char *text);
+void edit_insert_text(const char *s, int n);
+
+/* ---- cmds.c ---- */
+typedef struct { unsigned set, clear, what; Style s; } Look;
+enum { LOOK_FONT = 1, LOOK_SIZE = 2, LOOK_H = 4, LOOK_V = 8, LOOK_FMT = 16, LOOK_COLOR = 32, LOOK_FILL = 64, LOOK_ALL = 128 };
+void look(Look l, const char *what);
+void look_borders(int how);             /* (as its menu has them) */
+void look_decimals(int more);
+void cmd_copy(int cut);
+void cmd_paste(int how);                /* (0 all, 1 values, 2 looks, 3 turned) */
+void cmd_clear(int looks);
+void cmd_fill(Rect from, Rect to);
+void cmd_fill_way(int right);
+void cmd_insert(int rows, int out);
+void cmd_merge(void);
+void cmd_sort(int down);
+void cmd_sum(const char *name);
+void cmd_freeze(void);
+void cmd_find(int replace);
+void cmd_find_next(void);
+void cmd_painter(int keep);
+int painter_on(void);
+void painter_used(void);
+void tab_menu(int slot, int x_root, int y_root);
+void tab_add(void);
+void tab_rename(int slot);
+void ants(Rect *q, int *slot);          /* (what's been copied, while it's marked: slot -1 none) */
+void ants_off(void);
+void cmds_closed(void);
+
+/* ---- main.c ---- */
+void state_changed(void);               /* (the title, the boxes and buttons, the status bar) */
+void set_zoom(int pct);
+void context_menu(int what, int x_root, int y_root);   /* (0 cells, 1 columns, 2 rows) */
+#endif

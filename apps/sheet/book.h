@@ -147,6 +147,9 @@ void edit_height(Book *b, int slot, int row, int h);
 void edit_column_style(Book *b, int slot, int col, uint16_t st);   /* (its empty cells': those with something, each by edit_style) */
 void edit_name(Book *b, int i, const char *def);
 void edit_tab(Book *b, int slot);    /* (a sheet as a whole about to be changed: kept as it is) */
+void edit_tab_looks(Book *b, int slot, const char *name, uint32_t color, int hidden);
+int edit_add_tab(Book *b, const char *name, int at, int like);   /* (its slot; like: a copy of that one, or -1) */
+void edit_remove_tab(Book *b, int slot);
 void edit_order(Book *b);            /* (the sheets' order, and which there are) */
 /* rows or columns put in or taken out, everything that reads them following */
 void edit_insert(Book *b, int slot, int rows, int at, int n);   /* (n < 0: taken out) */

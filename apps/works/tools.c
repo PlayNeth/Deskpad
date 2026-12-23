@@ -1,0 +1,355 @@
+/* The toolbars, their pictures, and the palette (see tools.h). */
+#include "tools.h"
+#include "i18n.h"
+#include "toolband.h"
+#include "util.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+BFont *works_font(const char *family, int px, int bold, int italic)
+{
+	static struct { char f[64]; int px, look; BFont *font; long used; } kept[96];
+	static int n;
+	static long now;
+	px = px < 5 ? 5 : px > 400 ? 400 : px;
+	int look = bold | italic << 1, i = 0;
+	while (i < n && (kept[i].px != px || kept[i].look != look || strcmp(kept[i].f, family)))
+		i++;
+	if (i == n) {
+		if (n == 96) {   /* (the one unused longest makes room) */
+			i = 0;
+			for (int k = 1; k < n; k++)
+				i = kept[k].used < kept[i].used ? k : i;
+			font_close(kept[i].font);
+		} else
+			n++;
+		char p[256], *o = p;
+		for (const char *s = family; *s && o < p + 150; s++) {   /* (fontconfig's own marks, not the name's) */
+			if (strchr("-:,\\", *s))
+				*o++ = '\\';
+			*o++ = *s;
+		}
+		snprintf(o, sizeof p - (size_t)(o - p), "%sLiberation Sans:pixelsize=%d%s%s", *family ? "," : "", px, bold ? ":bold" : "", italic ? ":italic" : "");
+		snprintf(kept[i].f, sizeof kept[i].f, "%s", family);
+		kept[i].px = px, kept[i].look = look, kept[i].font = font_open(ui_display(), p);
+	}
+	kept[i].used = ++now;
+	return kept[i].font ? kept[i].font : ui_font(bold);
+}
+
+/* ---------- the pictures ---------- */
+
+static RGB K;   /* (what they're drawn in: greyed where they don't apply) */
+static int off;
+
+static void box(Drawable d, int x, int y, int w, int h, RGB c)
+{
+	fill(d, x, y, w, 1, c), fill(d, x, y + h - 1, w, 1, c), fill(d, x, y, 1, h, c), fill(d, x + w - 1, y, 1, h, c);
+}
+static RGB tone(int r, int g, int b) { return off ? C_FACE : (RGB){(unsigned char)r, (unsigned char)g, (unsigned char)b}; }
+static RGB ink(int r, int g, int b) { return off ? C_GRAYTEXT : (RGB){(unsigned char)r, (unsigned char)g, (unsigned char)b}; }
+static void theme_icon(Surface *s, const char *n, int x, int y)
+{
+	Picture p = icons_lookup(n, 16);
+	if (p)
+		icons_draw(s, p, x + 5, y + 5, 16);
+	if (off)   /* (every other point of it the bar's own) */
+		for (int j = 0; j < 16; j++)
+			for (int i = j & 1; i < 16; i += 2)
+				fill(s->pm, x + 5 + i, y + 5 + j, 1, 1, C_FACE);
+}
+static void letters(Surface *s, BFont *f, int x, int y, RGB c, const char *t) { font_draw(f, s, x, y, c, t, -1); }
+static void down(Drawable d, int x, int y) { for (int j = 0; j < 3; j++) fill(d, x + j, y + 13 + j, 5 - 2 * j, 1, K); }
+
+static void picture(Surface *s, int id, int x, int y, const ToolHost *h)
+{
+	Pixmap d = s->pm;
+	BFont *small = works_font("Liberation Sans", 9, 1, 0), *bold = ui_font(1);
+	switch (id) {
+	case W_NEW: theme_icon(s, "document-new", x, y); break;
+	case W_OPEN: theme_icon(s, "document-open", x, y); break;
+	case W_SAVE: theme_icon(s, "document-save", x, y); break;
+	case W_PRINT: theme_icon(s, "document-print", x, y); break;
+	case W_CUT: theme_icon(s, "edit-cut", x, y); break;
+	case W_COPY: theme_icon(s, "edit-copy", x, y); break;
+	case W_PASTE: theme_icon(s, "edit-paste", x, y); break;
+	case W_UNDO: theme_icon(s, "edit-undo", x, y); break;
+	case W_REDO: theme_icon(s, "edit-redo", x, y); break;
+	case W_PREVIEW:   /* a page looked at */
+		fill(d, x + 5, y + 5, 11, 15, C_WINDOW), box(d, x + 5, y + 5, 11, 15, K);
+		for (int i = 0; i < 4; i++)
+			fill(d, x + 7, y + 8 + i * 2, 7, 1, C_SHADOW);
+		fill(d, x + 12, y + 13, 4, 4, tone(200, 225, 250)), box(d, x + 11, y + 12, 6, 6, K);
+		for (int i = 0; i < 4; i++)
+			fill(d, x + 16 + i, y + 17 + i, 2, 1, K);
+		break;
+	case W_FIND:   /* binoculars */
+		for (int k = 0; k < 2; k++) {
+			int bx = x + 5 + k * 9;
+			fill(d, bx + 2, y + 6, 3, 4, K), fill(d, bx + 1, y + 10, 5, 3, K), fill(d, bx, y + 13, 7, 7, K), fill(d, bx + 2, y + 15, 3, 3, tone(150, 190, 235));
+		}
+		fill(d, x + 11, y + 11, 4, 3, K);
+		break;
+	case W_PAINTER:   /* a brush */
+		fill(d, x + 11, y + 4, 4, 7, ink(150, 90, 30)), fill(d, x + 7, y + 11, 12, 3, C_SHADOW), box(d, x + 7, y + 11, 12, 3, K), fill(d, x + 7, y + 14, 12, 6, tone(250, 205, 70));
+		for (int i = 0; i < 4; i++)
+			fill(d, x + 9 + i * 3, y + 15, 1, 6, ink(180, 130, 20));
+		break;
+	case W_SUM: letters(s, works_font("Liberation Sans", 15, 1, 0), x + 7, y + 20, K, "\xce\xa3"); break;
+	case W_SORT_UP: case W_SORT_DOWN: {
+		int k = id == W_SORT_DOWN;
+		letters(s, small, x + 4, y + 12, k ? ink(160, 0, 0) : ink(0, 0, 160), k ? "Z" : "A"), letters(s, small, x + 4, y + 23, k ? ink(0, 0, 160) : ink(160, 0, 0), k ? "A" : "Z");
+		fill(d, x + 16, y + 6, 1, 15, K);
+		for (int j = 0; j < 4; j++)
+			fill(d, x + 16 - (3 - j), y + 18 + j, 7 - 2 * j, 1, K);
+		break;
+	}
+	case W_FILTER:
+		for (int j = 0; j < 6; j++)
+			fill(d, x + 5 + j, y + 6 + j, 16 - 2 * j, 1, j ? tone(240, 200, 70) : K), fill(d, x + 5 + j, y + 6 + j, 1, 1, K), fill(d, x + 20 - j, y + 6 + j, 1, 1, K);
+		fill(d, x + 11, y + 12, 4, 7, tone(240, 200, 70)), fill(d, x + 10, y + 12, 1, 8, K), fill(d, x + 15, y + 12, 1, 6, K);
+		break;
+	case W_FREEZE:
+		fill(d, x + 5, y + 5, 16, 16, C_WINDOW), fill(d, x + 5, y + 5, 16, 5, tone(150, 190, 235)), fill(d, x + 5, y + 5, 5, 16, tone(150, 190, 235));
+		for (int i = 0; i < 4; i++)
+			fill(d, x + 5 + i * 5, y + 5, 1, 16, C_SHADOW), fill(d, x + 5, y + 5 + i * 5, 16, 1, C_SHADOW);
+		fill(d, x + 10, y + 5, 2, 16, K), fill(d, x + 5, y + 10, 16, 2, K);
+		break;
+	case W_CHART: {
+		static const int up[] = {7, 13, 10};
+		const RGB c[] = {ink(0, 0, 170), ink(190, 30, 30), ink(220, 170, 0)};
+		for (int k = 0; k < 3; k++)
+			fill(d, x + 7 + k * 5, y + 21 - up[k], 4, up[k], c[k]);
+		fill(d, x + 5, y + 6, 1, 16, K), fill(d, x + 5, y + 21, 18, 1, K);
+		break;
+	}
+	case W_BOLD: case W_ITALIC: case W_UNDER: {
+		BFont *f = works_font("Liberation Serif", 15, id != W_UNDER, id == W_ITALIC);
+		const char *l = id == W_BOLD ? "B" : id == W_ITALIC ? "I" : "U";
+		int tw = font_width(f, l, -1);
+		letters(s, f, x + 12 - tw / 2, y + 19, K, l);
+		if (id == W_UNDER)
+			fill(d, x + 12 - tw / 2, y + 21, tw, 1, K);
+		break;
+	}
+	case W_LEFT: case W_CENTER: case W_RIGHT:
+		for (int r = 0; r < 5; r++) {
+			int n = r & 1 ? 8 : 13;
+			fill(d, id == W_LEFT ? x + 6 : id == W_RIGHT ? x + 19 - n : x + 6 + (13 - n) / 2, y + 6 + r * 3, n, 1, K);
+		}
+		break;
+	case W_VALIGN:
+		fill(d, x + 5, y + 5, 14, 1, K), fill(d, x + 5, y + 20, 14, 1, K);
+		for (int r = 0; r < 3; r++)
+			fill(d, x + 8, y + 10 + r * 3, 8, 1, K);
+		break;
+	case W_WRAP:
+		fill(d, x + 5, y + 7, 15, 1, K), fill(d, x + 5, y + 13, 13, 1, K), fill(d, x + 18, y + 13, 1, 5, K), fill(d, x + 13, y + 18, 6, 1, K), fill(d, x + 5, y + 19, 5, 1, K);
+		for (int j = 0; j < 3; j++)
+			fill(d, x + 13 + j, y + 18 - j, 1, 1 + 2 * j, K);
+		break;
+	case W_MERGE:
+		box(d, x + 4, y + 7, 19, 13, K), fill(d, x + 5, y + 8, 17, 11, off ? C_FACE : C_WINDOW), letters(s, small, x + 10, y + 17, ink(0, 0, 170), "a");
+		for (int j = 0; j < 3; j++)
+			fill(d, x + 6 + j, y + 13 - j, 1, 1 + 2 * j, K), fill(d, x + 20 - j, y + 13 - j, 1, 1 + 2 * j, K);
+		break;
+	case W_MONEY: case W_PERCENT: case W_THOUSANDS: {
+		const char *l = id == W_MONEY ? h->money : id == W_PERCENT ? "%" : "000";
+		letters(s, bold, x + 13 - font_width(bold, l, -1) / 2, y + 17, K, l);
+		break;
+	}
+	case W_MORE_DEC: case W_LESS_DEC: {
+		int k = id == W_LESS_DEC, t = k ? x + 11 : x + 2;
+		char a[8], b[8];
+		snprintf(a, sizeof a, "%s0", i18n_radix()), snprintf(b, sizeof b, "%s00", i18n_radix());
+		letters(s, small, x + (k ? 5 : 13), y + 12, K, k ? b : a), letters(s, small, x + (k ? 14 : 10), y + 23, K, k ? a : b);
+		fill(d, k ? x + 5 : x + 2, y + 19, 7, 1, ink(0, 0, 190));
+		for (int j = 0; j < 3; j++)
+			fill(d, k ? t - j : t + j, y + 19 - j, 1, 1 + 2 * j, ink(0, 0, 190));
+		break;
+	}
+	case W_BORDERS:
+		for (int i = 0; i < 3; i++)
+			fill(d, x + 6 + i * 6, y + 7, 1, 13, C_SHADOW), fill(d, x + 6, y + 7 + i * 6, 13, 1, C_SHADOW);
+		fill(d, x + 6, y + 19, 13, 2, K);
+		break;
+	case W_FILL: fill(d, x + 6, y + 6, 13, 9, off ? C_FACE : C_WINDOW), box(d, x + 6, y + 6, 13, 9, K), fill(d, x + 5, y + 18, 15, 4, off ? K : h->fill); break;
+	case W_COLOR: letters(s, bold, x + 9, y + 15, K, "A"), fill(d, x + 5, y + 18, 15, 4, off ? K : h->color); break;
+	default: break;
+	}
+}
+
+/* ---------- the bar ---------- */
+
+typedef struct { const Tool *t; int n, lit, held, arrow; ToolHost *h; Time last; int last_i; } Bar;
+
+static int arrowed(int id)
+{
+	return id == W_UNDO || id == W_REDO || id == W_SUM || id == W_VALIGN || id == W_BORDERS || id == W_FILL || id == W_COLOR || id == W_PASTE;
+}
+
+static int wide(const Tool *t)
+{
+	return t->id == W_SEP ? 9 : t->id == W_ROOM ? t->w : (t->id >= W_BOLD && t->id <= W_RIGHT ? 24 : t->id == W_VALIGN ? 24 : 27) + (arrowed(t->id) ? 9 : 0);
+}
+
+int tools_x(const Widget *w, int i)
+{
+	const Bar *b = w->data;
+	int x = w->x + 6;
+	for (int k = 0; k < i; k++)
+		x += wide(&b->t[k]);
+	return x;
+}
+
+static void bar_draw(Widget *w, Surface *s)
+{
+	const Bar *b = w->data;
+	band_draw(s, w->x, w->y, w->w, w->h);
+	int x = w->x + 6, y = w->y + 2;
+	for (int i = 0; i < b->n; x += wide(&b->t[i++])) {
+		const Tool *t = &b->t[i];
+		if (t->id == W_SEP)
+			band_sep(s->pm, x + 3, y + 2, 22);
+		if (t->id < W_NEW)
+			continue;
+		unsigned st = b->h->state(t->id);
+		int in = b->held == i && b->lit == i;
+		if (!(st & TOOL_OFF) && (st & TOOL_ON || b->lit == i)) {
+			int a = arrowed(t->id) ? 11 : 0, all = wide(t);
+			if (a && b->lit == i)
+				band_button(s, x, y, all - a, 26, st & TOOL_ON || (in && !b->arrow)), band_button(s, x + all - a, y, a, 26, in && b->arrow);
+			else
+				band_button(s, x, y, all, 26, st & TOOL_ON || in);
+		}
+		off = (st & TOOL_OFF) != 0, K = off ? C_GRAYTEXT : C_TEXT;
+		picture(s, t->id, x, y, b->h);
+		if (arrowed(t->id))
+			down(s->pm, x + wide(t) - 8, y);
+	}
+	off = 0;
+}
+
+static int bar_event(Widget *w, XEvent *e)
+{
+	Bar *b = w->data;
+	int ex = e->type == MotionNotify ? e->xmotion.x : e->xbutton.x, ey = e->type == MotionNotify ? e->xmotion.y : e->xbutton.y, x = w->x + 6, hit = -1;
+	if (e->type == MotionNotify || e->type == ButtonPress || e->type == ButtonRelease)
+		for (int i = 0; i < b->n && ey >= w->y && ey < w->y + w->h; x += wide(&b->t[i++]))
+			if (b->t[i].id >= W_NEW && ex >= x && ex < x + wide(&b->t[i])) {
+				hit = i;
+				break;
+			}
+	int gone = hit >= 0 && b->h->state(b->t[hit].id) & TOOL_OFF, over = hit;
+	if (hit >= 0 && b->held < 0)
+		b->arrow = arrowed(b->t[hit].id) && ex >= x + wide(&b->t[hit]) - 11;
+	if (e->type == LeaveNotify)
+		hit = over = -1;
+	if (hit != b->lit) {
+		b->lit = hit;
+		b->h->tip(over >= 0 ? _(b->t[over].tip) : NULL);
+		ui_damage(w);
+	}
+	if (e->type == ButtonPress && e->xbutton.button == Button1 && hit >= 0 && !gone) {
+		int rx, ry;
+		b->held = hit;
+		ui_damage(w);
+		if (b->arrow) {   /* (its menu: as soon as it's pressed) */
+			b->held = -1;
+			ui_root_off(w, x - w->x, w->h - 2, &rx, &ry);
+			b->h->run(b->t[hit].id, 1, 1, rx, ry);
+		}
+	} else if (e->type == ButtonRelease && b->held >= 0) {
+		int i = b->held, times = e->xbutton.time - b->last < 400 && b->last_i == i ? 2 : 1;
+		b->held = -1, b->last = e->xbutton.time, b->last_i = i;
+		ui_damage(w);
+		if (hit == i)
+			b->h->run(b->t[i].id, 0, times, 0, 0);
+	}
+	return 1;
+}
+
+Widget *tools_add(UiWindow *win, int y, const Tool *t, int n, ToolHost *host)
+{
+	Widget *w = ui_add(win, UI_CUSTOM, 0, y, win->w, TOOLS_H, "");
+	Bar *b = calloc(1, sizeof *b);
+	if (!b)
+		abort();
+	*b = (Bar){t, n, -1, -1, 0, host, 0, -1};
+	w->data = b, w->draw = bar_draw, w->event = bar_event;
+	return w;
+}
+
+/* ---------- the palette ---------- */
+
+static const unsigned swatch[40] = {
+	0x000000, 0x993300, 0x333300, 0x003300, 0x003366, 0x000080, 0x333399, 0x333333, 0x800000, 0xff6600, 0x808000, 0x008000, 0x008080, 0x0000ff, 0x666699, 0x808080,
+	0xff0000, 0xff9900, 0x99cc00, 0x339966, 0x33cccc, 0x3366ff, 0x800080, 0x969696, 0xff00ff, 0xffcc00, 0xffff00, 0x00ff00, 0x00ffff, 0x00ccff, 0x993366, 0xc0c0c0,
+	0xff99cc, 0xffcc99, 0xffff99, 0xccffcc, 0xccffff, 0x99ccff, 0xcc99ff, 0xffffff};
+static struct { UiWindow *win; int x, y, now, lit; char usual[64]; void (*chosen)(int); } pal;
+enum { PAL_W = 8 * 20 + 8, PAL_H = 5 * 20 + 34 };
+
+int palette_shown(void) { return pal.win != NULL; }
+
+void palette_open(UiWindow *win, int x, int y, const char *usual, int now, void (*chosen)(int c))
+{
+	pal.win = win, pal.x = x + PAL_W > win->w ? win->w - PAL_W - 2 : x, pal.y = y + PAL_H > win->h ? win->h - PAL_H - 2 : y, pal.now = now, pal.lit = -2, pal.chosen = chosen;
+	setf(pal.usual, sizeof pal.usual, "%s", usual);
+	ui_redraw(win);
+}
+
+static int pal_at(int x, int y)   /* (-1: the usual; -2: none) */
+{
+	x -= pal.x + 4, y -= pal.y + 4;
+	if (x < 0 || y < 0 || x >= 160)
+		return -2;
+	if (y < 24)
+		return -1;
+	y -= 26;
+	return y >= 0 && y < 100 ? y / 20 * 8 + x / 20 : -2;
+}
+
+int palette_event(XEvent *e)
+{
+	if (!pal.win)
+		return 0;
+	if (e->type == KeyPress || (e->type == ButtonPress && e->xbutton.window != pal.win->xwin) || (e->type == FocusOut && e->xfocus.mode == NotifyNormal && e->xfocus.detail != NotifyPointer)) {
+		UiWindow *w = pal.win;
+		pal.win = NULL;
+		ui_redraw(w);
+		return e->type == KeyPress;
+	}
+	if ((e->type != ButtonPress && e->type != MotionNotify && e->type != ButtonRelease) || e->xany.window != pal.win->xwin)
+		return 0;
+	int x = e->type == MotionNotify ? e->xmotion.x : e->xbutton.x, y = e->type == MotionNotify ? e->xmotion.y : e->xbutton.y, i = pal_at(x, y);
+	if (e->type == ButtonPress) {
+		UiWindow *w = pal.win;
+		pal.win = NULL;
+		ui_redraw(w);
+		if (i > -2)
+			pal.chosen(i < 0 ? -1 : (int)swatch[i]);
+	} else if (e->type == MotionNotify && i != pal.lit)
+		pal.lit = i, ui_redraw(pal.win);
+	return 1;
+}
+
+void palette_draw(UiWindow *win, Surface *s)
+{
+	if (pal.win != win)
+		return;
+	Pixmap d = s->pm;
+	int x = pal.x, y = pal.y;
+	fill(d, x, y, PAL_W, PAL_H, C_FACE), bevel(d, x, y, PAL_W, PAL_H, BEVEL_WINDOW);
+	if (pal.lit == -1 || pal.now == -1)
+		band_button(s, x + 4, y + 4, 160, 22, pal.now == -1);
+	font_draw_fit(ui_font(0), s, x + 4 + (160 - font_width(ui_font(0), pal.usual, -1)) / 2, y + 19, 156, C_TEXT, pal.usual);
+	for (int i = 0; i < 40; i++) {
+		int cx = x + 4 + i % 8 * 20, cy = y + 30 + i / 8 * 20;
+		RGB c = {(unsigned char)(swatch[i] >> 16), (unsigned char)(swatch[i] >> 8), (unsigned char)swatch[i]};
+		if (i == pal.lit || pal.now == (int)swatch[i])
+			band_button(s, cx, cy, 20, 20, pal.now == (int)swatch[i]);
+		fill(d, cx + 4, cy + 4, 12, 12, c), box(d, cx + 4, cy + 4, 12, 12, C_SHADOW);
+	}
+}

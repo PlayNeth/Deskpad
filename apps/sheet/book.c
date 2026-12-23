@@ -625,7 +625,7 @@ void book_recalc_all(Book *s)
 
 /* ---------- what was done, and undoing it ---------- */
 
-enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_TAB, C_ORDER, C_NAME };
+enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_TAB, C_LOOKS, C_THERE, C_ORDER, C_NAME };
 typedef struct { int kind, gc, r; Cell was; int size; Tab *tab; int *order, ntab; char *def; } Change;
 struct Undo { Undo *next; char what[80]; Change *c; int n, cap; };
 
@@ -777,6 +777,50 @@ void edit_tab(Book *b, int slot)
 	b->stale = 1;
 }
 
+void edit_tab_looks(Book *b, int slot, const char *name, uint32_t color, int hidden)
+{
+	Tab *t = b->tab[slot];
+	Change *c = note(b, C_LOOKS);
+	c->gc = GC(slot, 0), c->def = t->name, c->size = (int)t->color, c->ntab = t->hidden;
+	t->name = strdup(name), t->color = color, t->hidden = hidden;
+}
+
+/* a sheet there or not: what reads one that's gone is #REF!, until it's back */
+static void there(Book *b, int slot, Tab *t)
+{
+	Change *c = note(b, C_THERE);
+	c->gc = GC(slot, 0), c->tab = b->tab[slot];
+	b->tab[slot] = t;
+	all_dirty(b);
+}
+
+int edit_add_tab(Book *b, const char *name, int at, int like)
+{
+	if (b->nslot == TABS_MAX)
+		return -1;
+	edit_order(b);
+	Tab *t = like >= 0 ? tab_copy(b->tab[like]) : tab_new(name);
+	if (like >= 0)
+		free(t->name), t->name = strdup(name);
+	int slot = b->nslot++;
+	at = at < 0 || at > b->ntab ? b->ntab : at;
+	memmove(b->order + at + 1, b->order + at, (size_t)(b->ntab - at) * sizeof *b->order);
+	b->order[at] = slot, b->ntab++;
+	there(b, slot, t);
+	return slot;
+}
+
+void edit_remove_tab(Book *b, int slot)
+{
+	edit_order(b);
+	int k = 0;
+	for (int i = 0; i < b->ntab; i++)
+		if (b->order[i] != slot)
+			b->order[k++] = b->order[i];
+	b->ntab = k;
+	there(b, slot, NULL);
+}
+
 void edit_order(Book *b)
 {
 	Change *c = note(b, C_ORDER);
@@ -809,6 +853,17 @@ static void back(Book *b, Change *c)
 		all_dirty(b);
 		break;
 	}
+	case C_LOOKS: {
+		char *n = t->name;
+		int co = (int)t->color, h = t->hidden;
+		t->name = c->def, t->color = (uint32_t)c->size, t->hidden = c->ntab;
+		c->def = n, c->size = co, c->ntab = h;
+		break;
+	}
+	case C_THERE:
+		b->tab[SLOT(c->gc)] = c->tab, c->tab = t;
+		all_dirty(b);
+		break;
 	case C_ORDER: {
 		int *now = dup(b->order, sizeof b->order), n = b->ntab;
 		memcpy(b->order, c->order, sizeof b->order), b->ntab = c->ntab;
@@ -834,7 +889,7 @@ int book_undo(Book *b, int redo, int *slot, Rect *w)
 	for (int i = u->n - 1; i >= 0; i--) {
 		Change *c = &u->c[i];
 		back(b, c);
-		if (c->kind < C_ORDER && (*slot < 0 || c->kind == C_CELL))
+		if (c->kind < C_THERE && (*slot < 0 || c->kind == C_CELL))
 			*slot = SLOT(c->gc);
 		if (c->kind == C_CELL) {
 			int k = COL(c->gc);

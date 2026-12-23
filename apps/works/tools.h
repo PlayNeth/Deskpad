@@ -1,0 +1,33 @@
+/* What Deskpad Works' programs have in common: their toolbars and the pictures on them, and the colours to choose. */
+#ifndef WORKS_TOOLS_H
+#define WORKS_TOOLS_H
+#include "ui.h"
+
+#define TOOLS_H 30   /* (a toolbar's height) */
+enum { W_SEP, W_ROOM,   /* a groove; room for a box of the program's own (its width in w) */
+       W_NEW, W_OPEN, W_SAVE, W_PRINT, W_PREVIEW, W_FIND, W_CUT, W_COPY, W_PASTE, W_PAINTER, W_UNDO, W_REDO, W_SUM, W_SORT_UP, W_SORT_DOWN,
+       W_FILTER, W_FREEZE, W_CHART, W_BOLD, W_ITALIC, W_UNDER, W_LEFT, W_CENTER, W_RIGHT, W_VALIGN, W_WRAP, W_MERGE, W_MONEY, W_PERCENT, W_THOUSANDS,
+       W_MORE_DEC, W_LESS_DEC, W_BORDERS, W_FILL, W_COLOR, W_COUNT };
+enum { TOOL_ON = 1, TOOL_OFF = 2 };
+
+typedef struct { int id, w; const char *tip; } Tool;   /* (w: only for W_ROOM; tip: N_("...")) */
+typedef struct {
+	unsigned (*state)(int id);                       /* (TOOL_...) */
+	void (*run)(int id, int arrow, int times, int x_root, int y_root);   /* (arrow: the one beside it, for its menu, to open at x, y; times: 2 for a double click) */
+	void (*tip)(const char *text);                   /* what the pointer's on; NULL: nothing */
+	RGB fill, color;                                 /* (the last chosen, under those two buttons) */
+	char money[16];                                  /* (the currency on its button) */
+} ToolHost;
+
+Widget *tools_add(UiWindow *win, int y, const Tool *t, int n, ToolHost *host);
+int tools_x(const Widget *bar, int i);               /* (where the i-th is: for what goes in a W_ROOM) */
+
+/* a palette dropped down from a button: chosen(c), or -1 for the usual; nothing when it's let go */
+void palette_open(UiWindow *win, int x, int y, const char *usual, int now, void (*chosen)(int c));
+int palette_event(XEvent *e);                        /* (first look at every event: 1: it was its) */
+void palette_draw(UiWindow *win, Surface *s);        /* (over everything else) */
+int palette_shown(void);
+
+/* a font by its family and size in the screen's pixels, kept open (family "": the interface's own fallback) */
+BFont *works_font(const char *family, int px, int bold, int italic);
+#endif

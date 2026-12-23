@@ -15196,3 +15196,350 @@ msgstr "Seu dicionário"
 
 msgid "language locale currency numbers date format spelling dictionary"
 msgstr "idioma localidade moeda números formato de data ortografia dicionário"
+
+msgid "A sheet's name can't be empty or have any of these in it: [ ] * ? : / \\"
+msgstr "O nome da planilha não pode ficar vazio nem ter nenhum destes caracteres: [ ] * ? : / \\"
+
+msgid "Cells that are merged can't be sorted. Split them first."
+msgstr "Células mescladas não podem ser classificadas. Separe-as primeiro."
+
+msgid "Delete this sheet and all that's in it?"
+msgstr "Excluir esta planilha e tudo o que há nela?"
+
+msgid "Only what the first of these cells has is kept when they're merged. Merge them?"
+msgstr "Ao mesclar estas células, só o conteúdo da primeira é mantido. Mesclar mesmo assim?"
+
+msgid "Some of what's in this file can't be saved with it:"
+msgstr "Parte do que há neste arquivo não pode ser salva com ele:"
+
+msgid "The formula has something that isn't right where the caret now is."
+msgstr "Há algo errado na fórmula no ponto em que o cursor está agora."
+
+msgid "There's a sheet with that name already."
+msgstr "Já existe uma planilha com esse nome."
+
+msgid "About Deskpad Sheet"
+msgstr "Sobre o Deskpad Sheet"
+
+msgid "Align Left"
+msgstr "Alinhar à esquerda"
+
+msgid "Align Right"
+msgstr "Alinhar à direita"
+
+msgid "Alignment"
+msgstr "Alinhamento"
+
+msgid "All the sheets"
+msgstr "Todas as planilhas"
+
+msgid "Average"
+msgstr "Média"
+
+msgid "Average: %s   Count: %ld   Sum: %s"
+msgstr "Média: %s   Contagem: %ld   Soma: %s"
+
+msgid "Borders"
+msgstr "Bordas"
+
+msgid "Calculate Again\tF9"
+msgstr "Recalcular\tF9"
+
+msgid "Choose where these formats go"
+msgstr "Escolha onde aplicar estes formatos"
+
+msgid "Clear Formats"
+msgstr "Limpar formatos"
+
+msgid "Column Width"
+msgstr "Largura da coluna"
+
+msgid "Columns"
+msgstr "Colunas"
+
+msgid "Copy Sheet"
+msgstr "Copiar planilha"
+
+msgid "Count"
+msgstr "Contagem"
+
+msgid "Count: %ld"
+msgstr "Contagem: %ld"
+
+msgid "Currency"
+msgstr "Moeda"
+
+msgid "Data"
+msgstr "Dados"
+
+msgid "Date and Time"
+msgstr "Data e hora"
+
+msgid "Dates and times"
+msgstr "Datas e horas"
+
+msgid "Decimal Places"
+msgstr "Casas decimais"
+
+msgid "Delete Columns"
+msgstr "Excluir colunas"
+
+msgid "Delete Rows"
+msgstr "Excluir linhas"
+
+msgid "Delete Sheet"
+msgstr "Excluir planilha"
+
+msgid "Deskpad Sheet"
+msgstr "Deskpad Sheet"
+
+msgid "Deskpad Sheet\n\nSpreadsheets with formulas, part of Deskpad Works. It opens and saves OpenDocument (.ods), Excel (.xlsx) and .csv files."
+msgstr "Deskpad Sheet\n\nPlanilhas com fórmulas, parte do Deskpad Works. Abre e salva arquivos do OpenDocument (.ods), do Excel (.xlsx) e .csv."
+
+msgid "Double Bottom"
+msgstr "Inferior dupla"
+
+msgid "Excel Workbook (*.xlsx)"
+msgstr "Pasta de trabalho do Excel (*.xlsx)"
+
+msgid "Fewer Decimal Places"
+msgstr "Menos casas decimais"
+
+msgid "Fill Color"
+msgstr "Cor de preenchimento"
+
+msgid "Fill Down"
+msgstr "Preencher para baixo"
+
+msgid "Fill Down\tCtrl+D"
+msgstr "Preencher para baixo\tCtrl+D"
+
+msgid "Fill Right"
+msgstr "Preencher para a direita"
+
+msgid "Fill Right\tCtrl+R"
+msgstr "Preencher para a direita\tCtrl+R"
+
+msgid "Finance"
+msgstr "Finanças"
+
+msgid "Fit Columns to Contents"
+msgstr "Ajustar colunas ao conteúdo"
+
+msgid "Font Color"
+msgstr "Cor da fonte"
+
+msgid "Font Size"
+msgstr "Tamanho da fonte"
+
+msgid "Format Painter (double-click to keep it)"
+msgstr "Pincel de formatação (clique duas vezes para mantê-lo)"
+
+msgid "Format Painter"
+msgstr "Pincel de formatação"
+
+msgid "Fraction"
+msgstr "Fração"
+
+msgid "Freeze Panes"
+msgstr "Congelar painéis"
+
+msgid "Function"
+msgstr "Função"
+
+msgid "Gridlines"
+msgstr "Linhas de grade"
+
+msgid "Hide Sheet"
+msgstr "Ocultar planilha"
+
+msgid "Insert Columns"
+msgstr "Inserir colunas"
+
+msgid "Insert Rows"
+msgstr "Inserir linhas"
+
+msgid "Insert Sheet"
+msgstr "Inserir planilha"
+
+msgid "Logic"
+msgstr "Lógica"
+
+msgid "Lookup"
+msgstr "Pesquisa"
+
+msgid "Mathematics"
+msgstr "Matemática"
+
+msgid "Maximum"
+msgstr "Máximo"
+
+msgid "Merge Cells"
+msgstr "Mesclar células"
+
+msgid "Minimum"
+msgstr "Mínimo"
+
+msgid "More Decimal Places"
+msgstr "Mais casas decimais"
+
+msgid "Move Left"
+msgstr "Mover para a esquerda"
+
+msgid "Move Right"
+msgstr "Mover para a direita"
+
+msgid "Move Sheet"
+msgstr "Mover planilha"
+
+msgid "No Fill"
+msgstr "Sem preenchimento"
+
+msgid "Number Format"
+msgstr "Formato de número"
+
+msgid "Number"
+msgstr "Número"
+
+msgid "OpenDocument Spreadsheet (*.ods)"
+msgstr "Planilha OpenDocument (*.ods)"
+
+msgid "Outline"
+msgstr "Contorno"
+
+msgid "Paste Formats"
+msgstr "Colar formatos"
+
+msgid "Paste Special"
+msgstr "Colar especial"
+
+msgid "Paste Transposed"
+msgstr "Colar transposto"
+
+msgid "Paste Values"
+msgstr "Colar valores"
+
+msgid "Percent"
+msgstr "Porcentagem"
+
+msgid "Percentage"
+msgstr "Porcentagem"
+
+msgid "Point"
+msgstr "Apontar"
+
+msgid "Rename Sheet"
+msgstr "Renomear planilha"
+
+msgid "Rename..."
+msgstr "Renomear..."
+
+msgid "Row Height"
+msgstr "Altura da linha"
+
+msgid "Rows"
+msgstr "Linhas"
+
+msgid "Save it without them?"
+msgstr "Salvar sem isso?"
+
+msgid "Sheet"
+msgstr "Planilha"
+
+msgid "Show Hidden Sheets"
+msgstr "Mostrar planilhas ocultas"
+
+msgid "Show Sheets"
+msgstr "Mostrar planilhas"
+
+msgid "Sort Ascending"
+msgstr "Classificar em ordem crescente"
+
+msgid "Sort Descending"
+msgstr "Classificar em ordem decrescente"
+
+msgid "Sort"
+msgstr "Classificar"
+
+msgid "Split Cells"
+msgstr "Separar células"
+
+msgid "Spreadsheet"
+msgstr "Planilha"
+
+msgid "Statistics"
+msgstr "Estatística"
+
+msgid "Strikethrough"
+msgstr "Tachado"
+
+msgid "Sum"
+msgstr "Soma"
+
+msgid "Tab Color"
+msgstr "Cor da guia"
+
+msgid "Tab Color..."
+msgstr "Cor da guia..."
+
+msgid "Text with Separators (*.csv)"
+msgstr "Texto com separadores (*.csv)"
+
+msgid "Thick Outline"
+msgstr "Contorno grosso"
+
+msgid "Thousands Separator"
+msgstr "Separador de milhares"
+
+msgid "Top and Thick Bottom"
+msgstr "Superior e inferior grossa"
+
+msgid "Typing"
+msgstr "Digitação"
+
+msgid "Underline"
+msgstr "Sublinhado"
+
+msgid "Vertical Alignment"
+msgstr "Alinhamento vertical"
+
+msgid "Whole cell"
+msgstr "Célula inteira"
+
+msgid "Wrap Text"
+msgstr "Quebrar texto"
+
+msgid "charts"
+msgstr "gráficos"
+
+msgid "conditional formats"
+msgstr "formatos condicionais"
+
+msgid "fonts, colors and borders"
+msgstr "fontes, cores e bordas"
+
+msgid "formulas (their results are kept)"
+msgstr "fórmulas (os resultados são mantidos)"
+
+msgid "macros"
+msgstr "macros"
+
+msgid "pictures"
+msgstr "imagens"
+
+msgid "pivot tables"
+msgstr "tabelas dinâmicas"
+
+msgid "rules for what can be typed"
+msgstr "regras para o que pode ser digitado"
+
+msgid "some formulas (their results are kept)"
+msgstr "algumas fórmulas (os resultados são mantidos)"
+
+msgid "the other sheets"
+msgstr "as outras planilhas"
+
+msgid "%d cell was changed."
+msgid_plural "%d cells were changed."
+msgstr[0] "%d célula foi alterada."
+msgstr[1] "%d células foram alteradas."
