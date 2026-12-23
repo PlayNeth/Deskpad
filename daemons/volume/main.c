@@ -69,7 +69,7 @@ static void draw_speaker(Surface *s, int x, int y, int muted, int level)
 		dpoly(s->pm, draw_gc(), outline, 4, 0);
 		if (!muted)   /* (the waves: as many as it's loud) */
 			for (int k = 0; k < 2 && level > k * 50; k++)
-				darc(s->pm, draw_gc(), x + 8 - k * 2, y + 5 - k * 2, 6 + k * 4, 6 + k * 4, -50 * 64, 100 * 64, 0);
+				darc(s->pm, draw_gc(), x + 7 - k * 2, y + 5 - k * 2, 6 + k * 4, 6 + k * 4, -50 * 64, 100 * 64, 0);
 	}
 	if (muted) {
 		const RGB red = {220, 0, 0};

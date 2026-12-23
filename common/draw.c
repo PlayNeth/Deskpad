@@ -1,6 +1,7 @@
 #include "draw.h"
 #include "config.h"
 
+#include <math.h>
 #include <stdlib.h>
 
 RGB C_FACE = {212, 208, 200}, C_HILIGHT = {255, 255, 255}, C_LIGHT = {212, 208, 200},
@@ -264,8 +265,73 @@ void dpoly(Drawable d, GC g, const XPoint *pt, int n, int filled)
 		free(p);
 }
 
+/* ovals of our own, row by row: X's leave a pixel poking out at the top and the left of a filled one, and of one with
+   a thick line (the ones here are the same on both sides, and above and below). In the screen's pixels: w x h
+   filled, or a band lw thick inside its edge; a1, a2 as X's */
+#define OVAL_MAX 1024   /* (bigger: X's, where a pixel doesn't show) */
+
+static int oval_start(int w, int h, int j)   /* (row j's first pixel whose centre's inside; w: none) */
+{
+	if (w <= 0 || j < 0 || j >= h)
+		return w > 0 ? w : 0;
+	long long dy = 2 * j + 1 - h, ww = (long long)w * w, room = ww * ((long long)h * h - dy * dy), hh = (long long)h * h;
+	int i = 0;
+	while (2 * i + 1 < w && (long long)(w - 2 * i - 1) * (w - 2 * i - 1) * hh > room)
+		i++;
+	return i;
+}
+
+static void oval(Drawable d, GC g, int x, int y, int w, int h, int lw, int a1, int a2)
+{
+	static XRectangle r[256];
+	int n = 0, all = abs(a2) >= 360 * 64, iw = lw ? w - 2 * lw : 0, ih = lw ? h - 2 * lw : 0;
+	int from = ((a2 < 0 ? a1 + a2 : a1) % 23040 + 23040) % 23040, len = abs(a2);
+	for (int j = 0; j < h; j++) {
+		int a = oval_start(w, h, j), in = iw > 0 && j >= lw && j < lw + ih ? lw + oval_start(iw, ih, j - lw) : w;
+		for (int side = 0; side < 2; side++) {   /* (the band's left part, then its right; without a hole, one run) */
+			int hole = in * 2 < w, i0 = hole && side ? w - in : a, i1 = hole && !side ? in : w - a;
+			if (!hole && side)
+				break;
+			for (int i = i0; i < i1;) {
+				int run = i1 - i;
+				if (!all) {   /* (only its slice: pixel by pixel) */
+					double t = atan2((h - 2 * j - 1.0) / h, (2 * i + 1.0 - w) / w) * 180 / M_PI * 64 - from;
+					t = fmod(t + 2 * 23040, 23040);
+					run = 1;
+					if (t > len + 0.01 && t < 23040 - 0.01) {
+						i++;
+						continue;
+					}
+				}
+				if (n == 256)
+					XFillRectangles(dpy, d, g, r, n), n = 0;
+				r[n++] = (XRectangle){(short)(x + i), (short)(y + j), (unsigned short)run, 1};
+				i += run;
+			}
+		}
+	}
+	if (n)
+		XFillRectangles(dpy, d, g, r, n);
+}
+
 void darc(Drawable d, GC g, int x, int y, int w, int h, int a1, int a2, int filled)
 {
+	if (w <= 0 || h <= 0)
+		return;
+	XGCValues v = {0};
+	int lw = 0, px = dpX(x), py = dpY(y), pw = dpw(x, w), ph = dpw(y, h);
+	if (!filled) {
+		XGetGCValues(dpy, g, GCLineWidth | GCLineStyle, &v);
+		lw = v.line_width <= 1 ? thickness() : dpx(v.line_width);
+	}
+	if ((filled || (lw > 1 && v.line_style == LineSolid)) && pw <= OVAL_MAX && ph <= OVAL_MAX) {
+		int e = (lw - 1) / 2;   /* (a line's: as far out of its path as in, the odd pixel inside) */
+		if (filled)
+			oval(d, g, px, py, pw, ph, 0, a1, a2);
+		else
+			oval(d, g, px - e, py - e, pw + 1 + 2 * e, ph + 1 + 2 * e, lw, a1, a2);
+		return;
+	}
 	if (PLAIN)
 		(filled ? XFillArc : XDrawArc)(dpy, d, g, x, y, (unsigned)w, (unsigned)h, a1, a2);
 	else if (filled)

@@ -52,6 +52,12 @@ void ui_focus_rect(Drawable d, int x, int y, int w, int h)
 	XSetLineAttributes(ui_dpy, gc, 0, LineSolid, CapButt, JoinMiter);
 }
 
+void ui_check_mark(Drawable d, int x, int y, RGB c)
+{
+	for (int k = 0; k < 7; k++)   /* (upright runs, three pixels tall: down to the bottom, then up; whole at any scale) */
+		fill(d, x + k, y + (k < 3 ? k + 2 : 6 - k), 1, 3, c);
+}
+
 void ui_arrow_down(Drawable d, int cx, int cy, RGB c)
 {
 	for (int k = 0; k < 4; k++)
@@ -209,14 +215,14 @@ static void message_icon(Pixmap pm, Surface *s, int x, int y, const char *kind)
 	}
 	XSetForeground(ui_dpy, gc, pixel(C_SHADOW));   /* (a soft shadow, then the balloon) */
 	darc(pm, gc, x + 3, y + 3, 28, 28, 0, 360 * 64, 1);
-	XSetForeground(ui_dpy, gc, pixel(err ? (RGB){220, 30, 30} : C_WINDOW));
-	darc(pm, gc, x + 1, y + 1, 28, 28, 0, 360 * 64, 1);
 	XSetForeground(ui_dpy, gc, pixel(err ? (RGB){120, 0, 0} : C_TEXT));
-	darc(pm, gc, x + 1, y + 1, 27, 27, 0, 360 * 64, 0);
+	darc(pm, gc, x + 1, y + 1, 28, 28, 0, 360 * 64, 1);
+	XSetForeground(ui_dpy, gc, pixel(err ? (RGB){220, 30, 30} : C_WINDOW));
+	darc(pm, gc, x + 2, y + 2, 26, 26, 0, 360 * 64, 1);
 	if (err) {
-		for (int k = -1; k <= 1; k++) {
-			line(pm, x + 9 + k, y + 9, x + 20 + k, y + 20, C_WINDOW);
-			line(pm, x + 20 + k, y + 9, x + 9 + k, y + 20, C_WINDOW);
+		for (int k = 0; k < 12; k++) {
+			fill(pm, x + 8 + k, y + 9 + k, 3, 1, C_WINDOW);
+			fill(pm, x + 19 - k, y + 9 + k, 3, 1, C_WINDOW);
 		}
 		return;
 	}
@@ -396,20 +402,17 @@ static void draw_check_box(UiWindow *uw, Widget *wd, Pixmap pm, int bx, int by)
 		fill(pm, bx, by, CHECK, CHECK, inside);
 		bevel(pm, bx, by, CHECK, CHECK, BEVEL_SUNKEN);
 		if (wd->value)
-			for (int k = 0; k < 3; k++) {
-				line(pm, bx + 3, by + 5 + k, bx + 5, by + 7 + k, mark);
-				line(pm, bx + 5, by + 7 + k, bx + 9, by + 3 + k, mark);
-			}
+			ui_check_mark(pm, bx + 3, by + 3, mark);
 	} else {
 		GC gc = draw_gc();
+		const RGB ring[2][2] = {{C_SHADOW, C_HILIGHT}, {C_DKSHADOW, C_LIGHT}};   /* (dark at the top left, light below) */
+		for (int k = 0; k < 2; k++)
+			for (int half = 0; half < 2; half++) {
+				XSetForeground(ui_dpy, gc, pixel(ring[k][half]));
+				darc(pm, gc, bx + k, by + k, RADIO - 2 * k, RADIO - 2 * k, (45 + 180 * half) * 64, 180 * 64, 1);
+			}
 		XSetForeground(ui_dpy, gc, pixel(inside));
-		darc(pm, gc, bx + 1, by + 1, RADIO - 2, RADIO - 2, 0, 360 * 64, 1);
-		XSetForeground(ui_dpy, gc, pixel(C_SHADOW));
-		darc(pm, gc, bx, by, RADIO - 1, RADIO - 1, 45 * 64, 180 * 64, 0);
-		XSetForeground(ui_dpy, gc, pixel(C_HILIGHT));
-		darc(pm, gc, bx, by, RADIO - 1, RADIO - 1, 225 * 64, 180 * 64, 0);
-		XSetForeground(ui_dpy, gc, pixel(C_DKSHADOW));
-		darc(pm, gc, bx + 1, by + 1, RADIO - 3, RADIO - 3, 45 * 64, 180 * 64, 0);
+		darc(pm, gc, bx + 2, by + 2, RADIO - 4, RADIO - 4, 0, 360 * 64, 1);
 		if (wd->value) {
 			XSetForeground(ui_dpy, gc, pixel(mark));
 			darc(pm, gc, bx + 4, by + 4, 4, 4, 0, 360 * 64, 1);
@@ -517,7 +520,7 @@ static void draw_combo(UiWindow *uw, Widget *wd, Surface *s)
 		fill(pm, bx, by + bh - 1, COMBO_BTN, 1, C_SHADOW);
 	} else
 		bevel(pm, bx, by, COMBO_BTN, bh, BEVEL_RAISED);
-	ui_arrow_down(pm, bx + COMBO_BTN / 2 + open, by + bh / 2 - 1 + open, wd->disabled ? C_GRAYTEXT : C_TEXT);
+	ui_arrow_down(pm, bx + COMBO_BTN / 2 - 1 + open, by + bh / 2 - 1 + open, wd->disabled ? C_GRAYTEXT : C_TEXT);
 	const char *t = wd->value >= 0 && wd->value < wd->nitems ? wd->items[wd->value] : "";
 	int tw = wd->w - COMBO_BTN - 8;
 	if (focused && !wd->disabled) {

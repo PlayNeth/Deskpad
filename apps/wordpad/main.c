@@ -898,9 +898,9 @@ static void strip_draw(Widget *w, Surface *s)
 				                                                     : "Liberation Serif:pixelsize=15");
 			BFont *f = letters[i] ? letters[i] : ui_font(1);
 			int tw = font_width(f, letter[i], 1), tx = x + (23 - tw) / 2;
-			font_draw(f, s, tx, y + 3 + font_ascent(f), C_TEXT, letter[i], 1);
+			font_draw(f, s, tx, y + 1 + font_ascent(f), C_TEXT, letter[i], 1);
 			if (i == T_UNDER)
-				line(s->pm, tx, y + 5 + font_ascent(f), tx + tw - 1, y + 5 + font_ascent(f), C_TEXT);
+				line(s->pm, tx, y + 3 + font_ascent(f), tx + tw - 1, y + 3 + font_ascent(f), C_TEXT);
 		} else if (i == T_BULLET) {   /* (a window laid out right to left: drawn the other way round, as the page
 			                                 keeps its left to right) */
 			int m = s->mirror;
@@ -911,7 +911,7 @@ static void strip_draw(Widget *w, Surface *s)
 		} else   /* (lines of unequal length, to the side they're set: the page's side, mirrored or not) */
 			for (int r = 0; r < 5; r++) {
 				int side = s->mirror ? (i == T_LEFT ? T_RIGHT : i == T_RIGHT ? T_LEFT : i) : i;
-				int len = r & 1 ? 8 : 13, lx = side == T_LEFT ? x + 5 : side == T_RIGHT ? x + 18 - len : x + 5 + (13 - len) / 2;
+				int len = r & 1 ? 7 : 13, lx = side == T_LEFT ? x + 5 : side == T_RIGHT ? x + 18 - len : x + 5 + (13 - len) / 2;
 				line(s->pm, lx, y + 5 + r * 3, lx + len - 1, y + 5 + r * 3, C_TEXT);
 			}
 	}

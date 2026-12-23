@@ -697,7 +697,7 @@ static void glyph(Drawable d, int b, int x, int y, RGB c)   /* in a 25 x 22 butt
 	case B_PAUSE: fill(d, cx - 4, cy - 5, 3, 10, c), fill(d, cx + 1, cy - 5, 3, 10, c); break;
 	case B_STOP: fill(d, cx - 4, cy - 4, 9, 9, c); break;
 	case B_PREV: fill(d, cx - 5, cy - 4, 2, 9, c), tri(d, cx - 3, cy - 4, 9, 0, c), tri(d, cx + 1, cy - 4, 9, 0, c); break;
-	case B_REW: tri(d, cx - 6, cy - 4, 9, 0, c), tri(d, cx - 1, cy - 4, 9, 0, c); break;
+	case B_REW: tri(d, cx - 5, cy - 4, 9, 0, c), tri(d, cx, cy - 4, 9, 0, c); break;
 	case B_FF: tri(d, cx - 4, cy - 4, 9, 1, c), tri(d, cx + 1, cy - 4, 9, 1, c); break;
 	case B_NEXT: tri(d, cx - 5, cy - 4, 9, 1, c), tri(d, cx - 1, cy - 4, 9, 1, c), fill(d, cx + 4, cy - 4, 2, 9, c); break;
 	case B_FULL:
@@ -707,18 +707,17 @@ static void glyph(Drawable d, int b, int x, int y, RGB c)   /* in a 25 x 22 butt
 		break;
 	case B_LIST:
 		for (int i = 0; i < 4; i++)
-			fill(d, cx - 5, cy - 4 + i * 3, 2, 2, c), fill(d, cx - 2, cy - 4 + i * 3, 8, 2, c);
+			fill(d, cx - 5, cy - 5 + i * 3, 2, 2, c), fill(d, cx - 2, cy - 5 + i * 3, 8, 2, c);
 		break;
 	case B_MUTE:
-		fill(d, cx - 6, cy - 2, 3, 5, c);
+		fill(d, cx - 6, cy - 2, 5, 5, c);
 		tri(d, cx - 4, cy - 5, 11, 0, c);
-		fill(d, cx - 3, cy - 5, 2, 11, c);
 		if (muted) {
-			line(d, cx + 2, cy - 3, cx + 7, cy + 3, (RGB){192, 0, 0});
-			line(d, cx + 2, cy + 3, cx + 7, cy - 3, (RGB){192, 0, 0});
+			line(d, cx + 3, cy - 2, cx + 7, cy + 2, (RGB){192, 0, 0});
+			line(d, cx + 3, cy + 2, cx + 7, cy - 2, (RGB){192, 0, 0});
 		} else {
-			line(d, cx + 2, cy - 2, cx + 2, cy + 2, c);
-			line(d, cx + 4, cy - 4, cx + 4, cy + 4, c);
+			line(d, cx + 3, cy - 2, cx + 3, cy + 2, c);
+			line(d, cx + 5, cy - 4, cx + 5, cy + 4, c);
 		}
 		break;
 	}

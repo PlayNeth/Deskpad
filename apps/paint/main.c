@@ -93,7 +93,7 @@ static void icon(Surface *s, int t, int x, int y)   /* (16 x 16) */
 	GC g = draw_gc();
 	RGB k = C_TEXT;
 	XSetForeground(dpy, g, pixel(k));
-	XSetLineAttributes(dpy, g, 1, LineSolid, CapButt, JoinMiter);
+	XSetLineAttributes(dpy, g, 0, LineSolid, CapButt, JoinMiter);   /* (0, not 1: a thin line has both its ends) */
 	switch (t) {
 	case T_FREESEL: {
 		XPoint p[6] = {{(short)(x + 3), (short)(y + 2)}, {(short)(x + 13), (short)(y + 4)}, {(short)(x + 10), (short)(y + 8)},
@@ -104,50 +104,49 @@ static void icon(Surface *s, int t, int x, int y)   /* (16 x 16) */
 		XDrawLines(dpy, d, g, p, 6, CoordModeOrigin);
 		break;
 	}
-	case T_SELECT: {
-		static char dash[2] = {2, 2};
-		XSetDashes(dpy, g, 0, dash, 2);
-		XSetLineAttributes(dpy, g, 1, LineOnOffDash, CapButt, JoinMiter);
-		XDrawRectangle(dpy, d, g, x + 2, y + 3, 12, 10);
+	case T_SELECT:   /* (a dash at each end of its sides) */
+		for (int i = 0; i < 15; i += 3) {
+			fill(d, x + 1 + i, y + 3, 2, 1, k), fill(d, x + 1 + i, y + 13, 2, 1, k);
+			if (i < 12)
+				fill(d, x + 1, y + 3 + i, 1, 2, k), fill(d, x + 14, y + 3 + i, 1, 2, k);
+		}
 		break;
-	}
 	case T_ERASER:
-		fill(d, x + 3, y + 5, 10, 7, (RGB){255, 200, 220});
-		XDrawRectangle(dpy, d, g, x + 3, y + 5, 10, 7);
-		fill(d, x + 3, y + 10, 10, 2, (RGB){128, 128, 128});
+		fill(d, x + 3, y + 4, 10, 7, (RGB){255, 200, 220});
+		fill(d, x + 3, y + 9, 10, 2, (RGB){128, 128, 128});
+		XSetForeground(dpy, g, pixel(k));
+		XDrawRectangle(dpy, d, g, x + 3, y + 4, 10, 7);
 		break;
 	case T_FILL:
-		XFillPolygon(dpy, d, g, (XPoint[]){{(short)(x + 3), (short)(y + 8)}, {(short)(x + 8), (short)(y + 3)},
-		                                  {(short)(x + 13), (short)(y + 8)}, {(short)(x + 8), (short)(y + 13)}},
-		             4, Convex, CoordModeOrigin);
-		fill(d, x + 6, y + 6, 4, 3, C_WINDOW);
+		for (int i = 0; i < 11; i++) {
+			int half = i < 6 ? i : 10 - i;
+			fill(d, x + 7 - half, y + 3 + i, 2 * half + 1, 1, k);
+		}
+		fill(d, x + 5, y + 6, 5, 3, C_WINDOW);
 		fill(d, x + 13, y + 9, 2, 4, (RGB){0, 0, 255});
 		break;
 	case T_PICK:
-		XSetLineAttributes(dpy, g, 2, LineSolid, CapButt, JoinMiter);
-		XDrawLine(dpy, d, g, x + 3, y + 13, x + 10, y + 6);
+		for (int i = 0; i < 7; i++)
+			fill(d, x + 3 + i, y + 11 - i, 2, 2, k);
 		fill(d, x + 10, y + 2, 4, 4, k);
 		break;
 	case T_MAGNIFY:
 		XSetLineAttributes(dpy, g, 2, LineSolid, CapButt, JoinMiter);
-		XDrawArc(dpy, d, g, x + 2, y + 2, 8, 8, 0, 360 * 64);
-		XSetLineAttributes(dpy, g, 3, LineSolid, CapButt, JoinMiter);
-		XDrawLine(dpy, d, g, x + 9, y + 9, x + 14, y + 14);
+		darc(d, g, x + 2, y + 2, 8, 8, 0, 360 * 64, 0);
+		for (int i = 0; i < 5; i++)
+			fill(d, x + 9 + i, y + 9 + i, 2, 2, k);
 		break;
 	case T_PENCIL:
-		XSetForeground(dpy, g, pixel((RGB){240, 200, 40}));
-		XSetLineAttributes(dpy, g, 3, LineSolid, CapButt, JoinMiter);
-		XDrawLine(dpy, d, g, x + 13, y + 2, x + 6, y + 9);
-		XSetForeground(dpy, g, pixel(k));
-		XFillPolygon(dpy, d, g, (XPoint[]){{(short)(x + 2), (short)(y + 14)}, {(short)(x + 4), (short)(y + 9)},
-		                                  {(short)(x + 7), (short)(y + 12)}}, 3, Convex, CoordModeOrigin);
+		for (int i = 0; i < 8; i++)
+			fill(d, x + 4 + i, y + 9 - i, 3, 3, (RGB){240, 200, 40});
+		fill(d, x + 4, y + 9, 1, 3, k), fill(d, x + 4, y + 11, 3, 1, k);   /* (its point) */
+		fill(d, x + 2, y + 12, 2, 2, k);
 		break;
 	case T_BRUSH:
-		XSetForeground(dpy, g, pixel((RGB){128, 64, 0}));
-		XSetLineAttributes(dpy, g, 2, LineSolid, CapButt, JoinMiter);
-		XDrawLine(dpy, d, g, x + 14, y + 2, x + 8, y + 8);
+		for (int i = 0; i < 6; i++)
+			fill(d, x + 7 + i, y + 7 - i, 2, 2, (RGB){128, 64, 0});
 		XSetForeground(dpy, g, pixel(k));
-		XFillArc(dpy, d, g, x + 3, y + 8, 6, 6, 0, 360 * 64);
+		darc(d, g, x + 2, y + 8, 6, 6, 0, 360 * 64, 1);
 		break;
 	case T_AIRBRUSH:
 		fill(d, x + 9, y + 6, 5, 9, (RGB){128, 128, 128});
@@ -157,18 +156,18 @@ static void icon(Surface *s, int t, int x, int y)   /* (16 x 16) */
 		break;
 	case T_TEXT: {
 		BFont *f = ui_font(1);
-		font_draw(f, s, x + 4, y + 13, k, "A", 1);
+		font_draw(f, s, x + 4, y + 12, k, "A", 1);
 		break;
 	}
 	case T_LINE:
 		XDrawLine(dpy, d, g, x + 2, y + 14, x + 14, y + 2);
 		break;
-	case T_CURVE:
-		XDrawArc(dpy, d, g, x + 2, y + 2, 12, 16, 90 * 64, 90 * 64);
-		XDrawArc(dpy, d, g, x + 2, y - 2, 12, 16, 270 * 64, 90 * 64);
+	case T_CURVE:   /* (one bend, then the other, joined) */
+		XDrawArc(dpy, d, g, x + 2, y + 3, 6, 10, 180 * 64, 180 * 64);
+		XDrawArc(dpy, d, g, x + 8, y + 3, 6, 10, 0, 180 * 64);
 		break;
 	case T_RECT:
-		XDrawRectangle(dpy, d, g, x + 2, y + 4, 12, 9);
+		XDrawRectangle(dpy, d, g, x + 2, y + 3, 12, 9);
 		break;
 	case T_POLYGON: {
 		XPoint p[6] = {{(short)(x + 2), (short)(y + 13)}, {(short)(x + 5), (short)(y + 3)}, {(short)(x + 10), (short)(y + 7)},
@@ -177,17 +176,13 @@ static void icon(Surface *s, int t, int x, int y)   /* (16 x 16) */
 		break;
 	}
 	case T_ELLIPSE:
-		XDrawArc(dpy, d, g, x + 1, y + 4, 14, 9, 0, 360 * 64);
+		XDrawArc(dpy, d, g, x + 1, y + 3, 14, 9, 0, 360 * 64);
 		break;
 	case T_ROUNDRECT:
-		XDrawArc(dpy, d, g, x + 2, y + 4, 5, 5, 90 * 64, 90 * 64);
-		XDrawArc(dpy, d, g, x + 9, y + 4, 5, 5, 0, 90 * 64);
-		XDrawArc(dpy, d, g, x + 2, y + 8, 5, 5, 180 * 64, 90 * 64);
-		XDrawArc(dpy, d, g, x + 9, y + 8, 5, 5, 270 * 64, 90 * 64);
-		XDrawLine(dpy, d, g, x + 5, y + 4, x + 11, y + 4);
-		XDrawLine(dpy, d, g, x + 5, y + 13, x + 11, y + 13);
-		XDrawLine(dpy, d, g, x + 2, y + 7, x + 2, y + 10);
-		XDrawLine(dpy, d, g, x + 14, y + 7, x + 14, y + 10);
+		fill(d, x + 4, y + 3, 9, 1, k), fill(d, x + 4, y + 12, 9, 1, k);
+		fill(d, x + 2, y + 5, 1, 6, k), fill(d, x + 14, y + 5, 1, 6, k);
+		for (int i = 0; i < 4; i++)   /* (its corners) */
+			fill(d, x + (i & 1 ? 13 : 3), y + (i & 2 ? 11 : 4), 1, 1, k);
 		break;
 	}
 	XSetLineAttributes(dpy, g, 0, LineSolid, CapButt, JoinMiter);
@@ -1451,13 +1446,15 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 static void draw_icon(Drawable d, int x, int y, int arg)
 {
 	(void)arg;
-	fill(d, x + 2, y + 6, 26, 20, (RGB){200, 170, 110});
-	XSetForeground(ui_display(), draw_gc(), pixel((RGB){120, 80, 30}));
-	XDrawArc(ui_display(), d, draw_gc(), x + 2, y + 6, 26, 20, 0, 360 * 64);
+	XSetForeground(ui_display(), draw_gc(), pixel((RGB){120, 80, 30}));   /* (the palette: its edge, then what's inside) */
+	darc(d, draw_gc(), x + 2, y + 6, 27, 21, 0, 360 * 64, 1);
+	XSetForeground(ui_display(), draw_gc(), pixel((RGB){200, 170, 110}));
+	darc(d, draw_gc(), x + 3, y + 7, 25, 19, 0, 360 * 64, 1);
 	fill(d, x + 7, y + 10, 5, 5, (RGB){255, 0, 0});
 	fill(d, x + 14, y + 9, 5, 5, (RGB){0, 0, 255});
 	fill(d, x + 20, y + 12, 5, 5, (RGB){0, 160, 0});
 	fill(d, x + 9, y + 17, 5, 5, (RGB){255, 220, 0});
+	XSetForeground(ui_display(), draw_gc(), pixel((RGB){120, 80, 30}));   /* (the brush) */
 	XSetLineAttributes(ui_display(), draw_gc(), 3, LineSolid, CapRound, JoinRound);
 	XDrawLine(ui_display(), d, draw_gc(), x + 29, y + 2, x + 17, y + 20);
 	XSetLineAttributes(ui_display(), draw_gc(), 0, LineSolid, CapButt, JoinMiter);

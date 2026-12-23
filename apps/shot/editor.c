@@ -386,27 +386,26 @@ static void icon(Drawable d, int id, int x, int y)   /* (in a 20 x 20 box) */
 	XSetLineAttributes(dpy, g, 1, LineSolid, CapRound, JoinRound);
 	switch (id) {
 	case T_SELECT:
-		for (int i = 0; i < 16; i += 3) {   /* (a dotted box) */
+		for (int i = 0; i < 18; i += 3) {   /* (a dotted box, a dash at each end of its sides) */
 			fill(d, x + 2 + i, y + 3, 2, 1, k), fill(d, x + 2 + i, y + 16, 2, 1, k);
-			fill(d, x + 2, y + 3 + i, 1, 2, k), fill(d, x + 17, y + 3 + i, 1, 2, k);
+			if (i < 15)
+				fill(d, x + 2, y + 3 + i, 1, 2, k), fill(d, x + 18, y + 3 + i, 1, 2, k);
 		}
 		break;
 	case T_PENCIL:
-		XSetLineAttributes(dpy, g, 3, LineSolid, CapButt, JoinRound);
-		XDrawLine(dpy, d, g, x + 15, y + 3, x + 6, y + 12);
-		XSetLineAttributes(dpy, g, 1, LineSolid, CapRound, JoinRound);
-		XFillPolygon(dpy, d, g, (XPoint[]){{(short)(x + 3), (short)(y + 17)}, {(short)(x + 4), (short)(y + 12)},
-		                                  {(short)(x + 8), (short)(y + 16)}}, 3, Convex, CoordModeOrigin);
+		for (int i = 0; i < 10; i++)
+			fill(d, x + 5 + i, y + 12 - i, 3, 3, k);
+		fill(d, x + 3, y + 15, 2, 2, k);   /* (its point) */
 		break;
 	case T_LINE:
-		XSetLineAttributes(dpy, g, 2, LineSolid, CapRound, JoinRound);
-		XDrawLine(dpy, d, g, x + 3, y + 17, x + 17, y + 3);
+		for (int i = 0; i < 15; i++)
+			fill(d, x + 2 + i, y + 16 - i, 2, 2, k);
 		break;
 	case T_ARROW:
-		XSetLineAttributes(dpy, g, 2, LineSolid, CapRound, JoinRound);
-		XDrawLine(dpy, d, g, x + 3, y + 17, x + 13, y + 7);
-		XFillPolygon(dpy, d, g, (XPoint[]){{(short)(x + 17), (short)(y + 3)}, {(short)(x + 8), (short)(y + 6)},
-		                                  {(short)(x + 14), (short)(y + 12)}}, 3, Convex, CoordModeOrigin);
+		for (int i = 0; i < 11; i++)
+			fill(d, x + 2 + i, y + 16 - i, 2, 2, k);
+		for (int i = 0; i < 9; i++)   /* (its head: the corner it points into) */
+			fill(d, x + 9 + i, y + 2 + i, 9 - i, 1, k);
 		break;
 	case T_RECT:
 		XSetLineAttributes(dpy, g, 2, LineSolid, CapButt, JoinMiter);
@@ -414,7 +413,7 @@ static void icon(Drawable d, int id, int x, int y)   /* (in a 20 x 20 box) */
 		break;
 	case T_ELLIPSE:
 		XSetLineAttributes(dpy, g, 2, LineSolid, CapButt, JoinMiter);
-		XDrawArc(dpy, d, g, x + 2, y + 4, 16, 12, 0, 360 * 64);
+		darc(d, g, x + 2, y + 4, 15, 11, 0, 360 * 64, 0);
 		break;
 	case T_MARKER:
 		XSetForeground(dpy, g, pixel((RGB){255, 230, 0}));
@@ -432,20 +431,20 @@ static void icon(Drawable d, int id, int x, int y)   /* (in a 20 x 20 box) */
 		break;
 	case T_COUNTER:
 		XSetForeground(dpy, g, pixel(rgb(0xe02020)));
-		XFillArc(dpy, d, g, x + 2, y + 2, 16, 16, 0, 360 * 64);
+		darc(d, g, x + 2, y + 2, 16, 16, 0, 360 * 64, 1);
 		break;
 	case A_UNDO: case A_REDO: {
 		XSetLineAttributes(dpy, g, 2, LineSolid, CapButt, JoinRound);
 		int r = id == A_REDO;
-		XDrawArc(dpy, d, g, x + 4, y + 5, 12, 11, r ? 180 * 64 : 0, r ? -270 * 64 : 270 * 64);
-		short tx = (short)(r ? x + 15 : x + 5);
-		XFillPolygon(dpy, d, g, (XPoint[]){{(short)(tx - 4), (short)(y + 6)}, {(short)(tx + 4), (short)(y + 6)},
-		                                  {tx, (short)(y + 11)}}, 3, Convex, CoordModeOrigin);
+		darc(d, g, x + 4 - r, y + 4, 12, 11, r ? 180 * 64 : 0, r ? -270 * 64 : 270 * 64, 0);   /* (one the other's mirror) */
+		for (int i = 0; i < 5; i++)
+			fill(d, x + (r ? 10 : 1) + i, y + 6 + i, 9 - 2 * i, 1, k);
 		break;
 	}
 	case A_COPY:
 		for (int i = 0; i < 2; i++) {
 			fill(d, x + 3 + i * 5, y + 2 + i * 5, 10, 12, C_WINDOW);
+			XSetForeground(dpy, g, pixel(k));   /* (its outline) */
 			XSetLineAttributes(dpy, g, 1, LineSolid, CapButt, JoinMiter);
 			XDrawRectangle(dpy, d, g, x + 3 + i * 5, y + 2 + i * 5, 9, 11);
 		}
@@ -458,13 +457,13 @@ static void icon(Drawable d, int id, int x, int y)   /* (in a 20 x 20 box) */
 	case A_PAINT:
 		fill(d, x + 3, y + 3, 6, 6, (RGB){255, 0, 0}), fill(d, x + 9, y + 3, 6, 6, (RGB){0, 160, 0});
 		fill(d, x + 3, y + 9, 6, 6, (RGB){0, 0, 255}), fill(d, x + 9, y + 9, 6, 6, (RGB){255, 220, 0});
+		XSetForeground(dpy, g, pixel(k));   /* (the brush) */
 		XSetLineAttributes(dpy, g, 3, LineSolid, CapRound, JoinRound);
 		XDrawLine(dpy, d, g, x + 17, y + 6, x + 10, y + 17);
 		break;
 	case A_CLOSE:
-		XSetLineAttributes(dpy, g, 2, LineSolid, CapRound, JoinRound);
-		XDrawLine(dpy, d, g, x + 5, y + 5, x + 15, y + 15);
-		XDrawLine(dpy, d, g, x + 15, y + 5, x + 5, y + 15);
+		for (int i = 0; i < 11; i++)
+			fill(d, x + 4 + i, y + 4 + i, 2, 1, k), fill(d, x + 14 - i, y + 4 + i, 2, 1, k);
 		break;
 	}
 	XSetLineAttributes(dpy, g, 0, LineSolid, CapButt, JoinMiter);

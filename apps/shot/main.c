@@ -291,7 +291,7 @@ static void draw_icon(Drawable d, int x, int y, int arg)
 {
 	(void)arg;
 	fill(d, x + 2, y + 9, 28, 19, (RGB){64, 64, 64});
-	fill(d, x + 10, y + 5, 10, 5, (RGB){64, 64, 64});
+	fill(d, x + 11, y + 5, 10, 5, (RGB){64, 64, 64});
 	fill(d, x + 9, y + 12, 14, 14, (RGB){200, 200, 200});
 	fill(d, x + 11, y + 14, 10, 10, (RGB){40, 80, 160});
 	fill(d, x + 24, y + 11, 4, 3, (RGB){255, 200, 0});

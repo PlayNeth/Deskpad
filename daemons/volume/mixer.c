@@ -280,6 +280,7 @@ static void draw_icon(Drawable d, int x, int y, int arg)
 	(void)arg;
 	/* (a speaker, Windows' yellow one, 32x32) */
 	const RGB body = {255, 255, 0};
+	x -= 2, y--;   /* (in the middle, its wave counted) */
 	fill(d, x + 6, y + 12, 8, 10, body);
 	XPoint cone[] = {{x + 14, y + 12}, {x + 22, y + 4}, {x + 22, y + 30}, {x + 14, y + 22}};
 	XSetForeground(draw_display(), draw_gc(), pixel(body));

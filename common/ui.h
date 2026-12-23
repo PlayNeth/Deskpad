@@ -315,6 +315,7 @@ void ui_bar_release(UiBar *b);
 
 /* the dotted rectangle round what has the keyboard (for custom widgets: drawn as the toolkit's own are) */
 void ui_focus_rect(Drawable d, int x, int y, int w, int h);
+void ui_check_mark(Drawable d, int x, int y, RGB c);   /* (a check box's: 7 x 7) */
 
 /* tells Deskpad to re-read its settings (deskpadctl reload, without needing deskpadctl) */
 void ui_deskpad_command(const char *cmd);

@@ -100,13 +100,13 @@ void glyph_draw(int g, Drawable w, int x, int y)
 		box(w, x + 8, y + 22, 10, 3, dark);
 		rect(w, x + 3, y + 25, 20, 4, beige);
 		box(w, x + 3, y + 25, 20, 4, dark);
-		disc(w, x + 17, y + 14, 15, 15, red);
-		ring(w, x + 17, y + 14, 15, 15, (RGB){120, 0, 0});
+		disc(w, x + 16, y + 13, 16, 16, red);
+		ring(w, x + 16, y + 13, 16, 16, (RGB){120, 0, 0});
 		col(white);
 		XSetLineAttributes(d, gc, 2, LineSolid, CapRound, JoinRound);
-		darc(w, gc, x + 20, y + 17, 9, 9, 120 * 64, 300 * 64, 0);
-		dline(w, gc, x + 24, y + 16, x + 24, y + 21);
+		darc(w, gc, x + 19, y + 16, 9, 9, 130 * 64, 280 * 64, 0);
 		XSetLineAttributes(d, gc, 0, LineSolid, CapButt, JoinMiter);
+		rect(w, x + 23, y + 15, 2, 6, white);
 		break;
 	case G_LOGOFF: {   /* a key */
 		disc(w, x + 3, y + 5, 14, 14, amber);
@@ -158,12 +158,12 @@ void glyph_draw(int g, Drawable w, int x, int y)
 		rect(w, x + 1, y + 11, 30, 13, beige);
 		box(w, x + 1, y + 11, 30, 13, dark);
 		for (int r = 0; r < 3; r++)
-			for (int c = 0; c < 8; c++)
+			for (int c = 0; c < 9 - (r & 1); c++)
 				rect(w, x + 3 + c * 3 + (r & 1), y + 13 + r * 3, 2, 2, gray);
-		rect(w, x + 8, y + 21, 14, 2, gray);   /* the space bar */
+		rect(w, x + 9, y + 19, 14, 2, gray);   /* the space bar (among the last row's keys) */
 		break;
 	case G_SOUNDS: {
-		rect(w, x + 4, y + 11, 6, 10, dark);
+		rect(w, x + 4, y + 11, 6, 11, dark);
 		XPoint cone[] = {{x + 10, y + 11}, {x + 18, y + 4}, {x + 18, y + 28}, {x + 10, y + 21}};
 		poly(w, cone, 4, gray);
 		ln(w, x + 18, y + 4, x + 18, y + 28, dark);
@@ -212,7 +212,7 @@ void glyph_draw(int g, Drawable w, int x, int y)
 		XPoint land2[] = {{x + 19, y + 13}, {x + 25, y + 11}, {x + 27, y + 17}, {x + 22, y + 26}, {x + 19, y + 21}};
 		poly(w, land1, 7, lime);
 		poly(w, land2, 5, lime);
-		ring(w, x + 10, y + 3, 13, 26, sky);   /* (a meridian and the equator) */
+		ring(w, x + 10, y + 3, 12, 26, sky);   /* (a meridian and the equator) */
 		ln(w, x + 3, y + 16, x + 28, y + 16, sky);
 		ring(w, x + 3, y + 3, 26, 26, navy);
 		break;

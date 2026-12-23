@@ -67,9 +67,11 @@ static void glyph(Pixmap pm, int t, int x, int y)
 		}
 		break;
 	case AT_MARQUEE:
-		for (int i = 2; i < 14; i += 2)
-			fill(pm, x + i, y + 3, 1, 1, k), fill(pm, x + i, y + 12, 1, 1, k), fill(pm, x + 2, y + 2 + i * 10 / 12, 1, 1, k),
-			fill(pm, x + 13, y + 2 + i * 10 / 12, 1, 1, k);
+		for (int i = 0; i < 13; i += 2) {
+			fill(pm, x + 2 + i, y + 3, 1, 1, k), fill(pm, x + 2 + i, y + 13, 1, 1, k);
+			if (i < 11)
+				fill(pm, x + 2, y + 3 + i, 1, 1, k), fill(pm, x + 14, y + 3 + i, 1, 1, k);
+		}
 		break;
 	case AT_ELLIPSE:
 		XDrawArc(d, pm, gc, x + 1, y + 3, 14, 10, 0, 360 * 64);
@@ -82,7 +84,7 @@ static void glyph(Pixmap pm, int t, int x, int y)
 		XSetLineAttributes(d, gc, 2, LineSolid, CapButt, JoinMiter);
 		XDrawLine(d, pm, gc, x + 2, y + 14, x + 10, y + 6);
 		XSetLineAttributes(d, gc, 0, LineSolid, CapButt, JoinMiter);
-		line(pm, x + 12, y + 1, x + 12, y + 4, (RGB){200, 140, 0}), line(pm, x + 10, y + 3, x + 14, y + 3, (RGB){200, 140, 0});
+		line(pm, x + 12, y + 1, x + 12, y + 5, (RGB){200, 140, 0}), line(pm, x + 10, y + 3, x + 14, y + 3, (RGB){200, 140, 0});
 		break;
 	case AT_CROP:
 		XSetLineAttributes(d, gc, 2, LineSolid, CapButt, JoinMiter);
@@ -95,41 +97,46 @@ static void glyph(Pixmap pm, int t, int x, int y)
 		fill(pm, x + 10, y + 3, 3, 4, k), fill(pm, x + 9, y + 4, 5, 2, k);
 		break;
 	case AT_BRUSH:
-		line(pm, x + 13, y + 2, x + 7, y + 8, (RGB){140, 80, 40}), line(pm, x + 14, y + 3, x + 8, y + 9, (RGB){140, 80, 40});
+		for (int i = 0; i < 6; i++)
+			fill(pm, x + 8 + i, y + 7 - i, 2, 2, (RGB){140, 80, 40});
 		fill(pm, x + 3, y + 9, 5, 5, k);
 		break;
 	case AT_PENCIL:
-		line(pm, x + 13, y + 2, x + 4, y + 11, (RGB){200, 160, 40}), line(pm, x + 14, y + 3, x + 5, y + 12, (RGB){200, 160, 40});
+		for (int i = 0; i < 9; i++)
+			fill(pm, x + 5 + i, y + 10 - i, 2, 2, (RGB){200, 160, 40});
 		fill(pm, x + 2, y + 12, 3, 3, k);
 		break;
 	case AT_ERASER:
-		fill(pm, x + 3, y + 6, 10, 6, (RGB){240, 160, 176});
-		XDrawRectangle(d, pm, gc, x + 3, y + 6, 10, 6);
+		fill(pm, x + 3, y + 5, 10, 6, (RGB){240, 160, 176});
+		XSetForeground(d, gc, pixel(k));
+		XDrawRectangle(d, pm, gc, x + 3, y + 5, 10, 6);
 		break;
 	case AT_GRADIENT:
 		for (int i = 0; i < 12; i++)
 			line(pm, x + 2 + i, y + 4, x + 2 + i, y + 12, (RGB){(unsigned char)(i * 21), (unsigned char)(i * 21), (unsigned char)(i * 21)});
+		XSetForeground(d, gc, pixel(k));
 		XDrawRectangle(d, pm, gc, x + 1, y + 3, 13, 9);
 		break;
 	case AT_BUCKET:
-		fill(pm, x + 3, y + 5, 8, 8, (RGB){192, 192, 192});
-		XDrawRectangle(d, pm, gc, x + 3, y + 5, 8, 8);
-		fill(pm, x + 12, y + 9, 2, 4, (RGB){0, 80, 200});
+		fill(pm, x + 3, y + 4, 8, 8, (RGB){192, 192, 192});
+		XSetForeground(d, gc, pixel(k));
+		XDrawRectangle(d, pm, gc, x + 3, y + 4, 8, 8);
+		fill(pm, x + 12, y + 8, 2, 4, (RGB){0, 80, 200});
 		break;
 	case AT_TEXT:
 		fill(pm, x + 3, y + 2, 10, 2, k), fill(pm, x + 7, y + 2, 2, 12, k), fill(pm, x + 5, y + 13, 6, 1, k);
 		break;
 	case AT_HAND:
 		fill(pm, x + 4, y + 7, 9, 7, (RGB){255, 255, 255});
+		XSetForeground(d, gc, pixel(k));
 		XDrawRectangle(d, pm, gc, x + 4, y + 7, 9, 7);
 		for (int i = 0; i < 4; i++)
 			XDrawLine(d, pm, gc, x + 5 + i * 2, y + 7, x + 5 + i * 2, y + 2 + (i == 0 || i == 3));
 		break;
 	case AT_ZOOM:
 		XDrawArc(d, pm, gc, x + 2, y + 2, 9, 9, 0, 360 * 64);
-		XSetLineAttributes(d, gc, 2, LineSolid, CapButt, JoinMiter);
-		XDrawLine(d, pm, gc, x + 10, y + 10, x + 14, y + 14);
-		XSetLineAttributes(d, gc, 0, LineSolid, CapButt, JoinMiter);
+		for (int i = 0; i < 4; i++)
+			fill(pm, x + 10 + i, y + 10 + i, 2, 2, k);
 		break;
 	}
 }
@@ -565,7 +572,7 @@ static void adj_glyph(Pixmap pm, int i, int x, int y)
 		break;
 	case ADJ_POSTERIZE:
 		for (int a = 0; a < 4; a++)
-			fill(pm, x + 1 + a * 4, y + 2, 4, 13, (RGB){(unsigned char)(a * 85), (unsigned char)(a * 85), (unsigned char)(a * 85)});
+			fill(pm, x + a * 4, y + 2, 4, 13, (RGB){(unsigned char)(a * 85), (unsigned char)(a * 85), (unsigned char)(a * 85)});
 		break;
 	case ADJ_THRESHOLD:
 		fill(pm, x + 1, y + 1, 15, 15, (RGB){255, 255, 255}), fill(pm, x + 1, y + 1, 7, 15, k);
@@ -662,7 +669,7 @@ static void draw_layerlist(Widget *w, Surface *s)
 		if (l->visible) {   /* (the eye) */
 			XSetForeground(ui_display(), draw_gc(), pixel(C_TEXT));
 			XDrawArc(ui_display(), s->pm, draw_gc(), w->x + 6, y + LROW / 2 - 4, 14, 8, 0, 360 * 64);
-			fill(s->pm, w->x + 11, y + LROW / 2 - 2, 4, 4, C_TEXT);
+			darc(s->pm, draw_gc(), w->x + 11, y + LROW / 2 - 2, 5, 5, 0, 360 * 64, 1);
 		}
 		int indent = l->clip ? 12 : 0;
 		fill(s->pm, w->x + 25, y, w->w - 27, LROW - 1, sel ? C_SELECT : C_WINDOW);

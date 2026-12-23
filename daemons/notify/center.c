@@ -227,7 +227,7 @@ static void tray_draw(void)
 		XSetForeground(dpy, gc, pixel(C_TEXT));
 		darc(d, gc, 5, 3, 7, 7, 0, 360 * 64, 1);
 		XSetForeground(dpy, gc, pixel(C_WINDOW));
-		darc(d, gc, 7, 2, 7, 7, 0, 360 * 64, 1);
+		darc(d, gc, 7, 3, 7, 7, 0, 360 * 64, 1);
 	} else
 		for (int i = 0; i < 3; i++)   /* (lines of writing) */
 			line(d, 4, 5 + i * 2, 11 - (i == 2) * 3, 5 + i * 2, C_SHADOW);

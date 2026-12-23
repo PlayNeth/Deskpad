@@ -7,7 +7,7 @@ void ui_draw_scrollbar(Drawable d, int x, int y, int h, int first, int visible_n
 {
 	fill(d, x, y, SCROLL_W, SCROLL_W, C_FACE);
 	bevel(d, x, y, SCROLL_W, SCROLL_W, BEVEL_RAISED);
-	ui_arrow_up(d, x + 7, y + 6, first > 0 ? C_TEXT : C_SHADOW);
+	ui_arrow_up(d, x + 7, y + 7, first > 0 ? C_TEXT : C_SHADOW);
 	fill(d, x, y + h - SCROLL_W, SCROLL_W, SCROLL_W, C_FACE);
 	bevel(d, x, y + h - SCROLL_W, SCROLL_W, SCROLL_W, BEVEL_RAISED);
 	ui_arrow_down(d, x + 7, y + h - SCROLL_W + 7, first + visible_n < total ? C_TEXT : C_SHADOW);
@@ -40,11 +40,11 @@ void ui_draw_hscrollbar(Drawable d, int x, int y, int w, int first, int visible_
 	bevel(d, x, y, SCROLL_W, SCROLL_W, BEVEL_RAISED);
 	RGB a = first > 0 ? C_TEXT : C_SHADOW, b = first + visible_n < total ? C_TEXT : C_SHADOW;
 	for (int k = 0; k < 4; k++)
-		line(d, x + 5 + k, y + 8 - k, x + 5 + k, y + 8 + k, a);
+		line(d, x + 6 + k, y + 7 - k, x + 6 + k, y + 7 + k, a);
 	fill(d, x + w - SCROLL_W, y, SCROLL_W, SCROLL_W, C_FACE);
 	bevel(d, x + w - SCROLL_W, y, SCROLL_W, SCROLL_W, BEVEL_RAISED);
 	for (int k = 0; k < 4; k++)
-		line(d, x + w - 6 - k, y + 8 - k, x + w - 6 - k, y + 8 + k, b);
+		line(d, x + w - 7 - k, y + 7 - k, x + w - 7 - k, y + 7 + k, b);
 	int track = w - 2 * SCROLL_W;
 	dither(d, x + SCROLL_W, y, track, SCROLL_W);
 	if (total > visible_n && track > 8) {

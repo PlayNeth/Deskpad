@@ -351,10 +351,7 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 		fill(pm, bx, by, CHECK, CHECK, C_WINDOW);
 		bevel(pm, bx, by, CHECK, CHECK, BEVEL_SUNKEN);
 		if (wd->checks[i])
-			for (int k = 0; k < 3; k++) {
-				line(pm, bx + 3, by + 5 + k, bx + 5, by + 7 + k, C_TEXT);
-				line(pm, bx + 5, by + 7 + k, bx + 9, by + 3 + k, C_TEXT);
-			}
+			ui_check_mark(pm, bx + 3, by + 3, C_TEXT);
 		x += CHECK + 4, name_w -= CHECK + 4;
 	}
 	if (wd->heads && wd->heads[i]) {   /* (a group's heading: its name in bold, no picture, nothing beside it) */

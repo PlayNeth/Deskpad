@@ -26,7 +26,7 @@ $(shell [ -f $(SAN_STAMP) ] && [ "$$(cat $(SAN_STAMP))" = "$(SANITIZE)" ] || ech
 # the project's own flags, kept apart so CFLAGS from makepkg (or the command line) can't drop them
 DP_CFLAGS = $(SAN_FLAGS) -ffunction-sections -fdata-sections -std=c11 -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter -Icommon -DDESKPAD_LIBDIR='"$(LIBDIR)"' -DLOCALEDIR='"$(PREFIX)/share/locale"' -DDESKPAD_DATADIR='"$(PREFIX)/share/deskpad"' $(shell pkg-config --cflags $(PKGS))
 # (each program links all of common/: what it doesn't use is left out, a third of their size)
-LDLIBS = -Wl,--gc-sections $(shell pkg-config --libs $(PKGS))
+LDLIBS = -Wl,--gc-sections $(shell pkg-config --libs $(PKGS)) -lm
 # the pointers' pictures (Mouse > Pointers): libXcursor
 XCURSOR_LIBS = $(shell pkg-config --libs xcursor)
 # D-Bus (sd-bus): the Control Panel and Explorer; Deskpad itself doesn't use it. libsystemd, else libelogind, else

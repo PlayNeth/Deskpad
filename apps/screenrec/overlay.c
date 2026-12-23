@@ -128,9 +128,9 @@ static void draw(void)
 		fill(surf.pm, gx + 7, gy + 1, 3, 10, dark);
 	} else {
 		XSetForeground(d, draw_gc(), pixel(s == REC_IDLE ? C_SHADOW : dark));
-		XFillArc(d, surf.pm, draw_gc(), gx, gy, 12, 12, 0, 360 * 64);
+		darc(surf.pm, draw_gc(), gx, gy, 12, 12, 0, 360 * 64, 1);
 		XSetForeground(d, draw_gc(), pixel(s == REC_IDLE ? C_FACE : red));
-		XFillArc(d, surf.pm, draw_gc(), gx + 1, gy + 1, 10, 10, 0, 360 * 64);
+		darc(surf.pm, draw_gc(), gx + 1, gy + 1, 10, 10, 0, 360 * 64, 1);
 	}
 	char t[160];
 	long secs = rec_seconds();

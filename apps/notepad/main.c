@@ -231,9 +231,9 @@ static void draw_tabs(Widget *wd, Surface *s)
 		int bx = x0 + tw - 20, by = wd->y + 7 + (on ? 0 : 1);
 		if (w->tab_hover == i && w->tab_x_hover)
 			bevel(pm, bx, by, 16, 16, w->tab_pressed == i ? BEVEL_THIN_IN : BEVEL_THIN_OUT);
-		for (int k = 0; k < 2; k++) {
-			line(pm, bx + 4 + k, by + 4, bx + 10 + k, by + 10, C_TEXT);
-			line(pm, bx + 10 + k, by + 4, bx + 4 + k, by + 10, C_TEXT);
+		for (int k = 0; k < 7; k++) {
+			fill(pm, bx + 4 + k, by + 4 + k, 2, 1, C_TEXT);
+			fill(pm, bx + 10 - k, by + 4 + k, 2, 1, C_TEXT);
 		}
 		x0 += tw;
 	}
@@ -1561,7 +1561,7 @@ static void draw_icon(Drawable d, int x, int y, int arg)
 	fill(d, x + 6, y + 3, 20, 26, C_WINDOW);
 	bevel(d, x + 5, y + 2, 22, 28, BEVEL_THIN_IN);
 	for (int i = 0; i < 6; i++)
-		line(d, x + 9, y + 9 + i * 3, x + 23, y + 9 + i * 3, (RGB){80, 80, 160});
+		line(d, x + 9, y + 9 + i * 3, x + 22, y + 9 + i * 3, (RGB){80, 80, 160});
 	fill(d, x + 6, y + 3, 20, 4, (RGB){0, 128, 192});
 }
 

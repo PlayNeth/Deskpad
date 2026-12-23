@@ -49,7 +49,7 @@ void file_glyph(int kind, Drawable w, int x, int y, int s)
 		return;
 	}
 	case K_ARCHIVE: {   /* a box, tied */
-		int bx = x + s / 8, by = y + s / 4, bw = s - s / 4, bh = s * 18 / 32;
+		int bx = x + s / 8, bw = s - s / 4, bh = s * 18 / 32, by = y + (s - bh) / 2;
 		rect(w, bx, by, bw, bh, tan);
 		box(w, bx, by, bw, bh, brown);
 		rect(w, bx + bw / 2 - u, by, 2 * u, bh, brown);
@@ -68,7 +68,7 @@ void file_glyph(int kind, Drawable w, int x, int y, int s)
 		break;
 	case K_IMAGE:      /* a little landscape */
 		rect(w, px, py, pw, pw * 3 / 4, sky);
-		rect(w, px, py + pw / 2, pw, pw / 4, green);
+		rect(w, px, py + pw / 2, pw, pw * 3 / 4 - pw / 2, green);
 		rect(w, px + pw * 2 / 3, py + u, 2 * u, 2 * u, yellow);
 		break;
 	case K_AUDIO: {    /* a note */

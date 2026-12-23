@@ -1745,7 +1745,7 @@ static void sym_glyph(Pixmap pm, int x, int y, int kind)
 		break;
 	case SYM_TARGET:   /* (an arrow head) */
 		for (int i = 0; i < 6; i++)
-			fill(pm, x + 4 + i, y + 2 + i, 1, 12 - 2 * i, c);
+			fill(pm, x + 5 + i, y + 2 + i, 1, 12 - 2 * i, c);
 		break;
 	default:   /* (a page's heading: lines, the first bold) */
 		fill(pm, x + 2, y + 3, 12, 3, c);

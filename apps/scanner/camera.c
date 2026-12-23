@@ -184,10 +184,7 @@ static void check_box(Drawable d, int x, int y, int on)
 	fill(d, x, y, 13, 13, C_WINDOW);
 	bevel(d, x, y, 13, 13, BEVEL_SUNKEN);
 	if (on)
-		for (int k = 0; k < 3; k++) {
-			line(d, x + 3, y + 5 + k, x + 5, y + 7 + k, C_TEXT);
-			line(d, x + 5, y + 7 + k, x + 9, y + 3 + k, C_TEXT);
-		}
+		ui_check_mark(d, x + 3, y + 3, C_TEXT);
 }
 
 static void grid_draw(Widget *w, Surface *s)

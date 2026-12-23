@@ -110,8 +110,8 @@ static void draw_nobody(Drawable d, int x, int y)
 {
 	GC gc = draw_gc();
 	XSetForeground(dpy, gc, pixel(C_SHADOW));
-	XFillArc(dpy, d, gc, x + 10, y + 5, 13, 13, 0, 360 * 64);
-	XFillArc(dpy, d, gc, x + 4, y + 19, 24, 22, 0, 180 * 64);
+	darc(d, gc, x + 10, y + 5, 12, 12, 0, 360 * 64, 1);
+	darc(d, gc, x + 4, y + 19, 24, 22, 0, 180 * 64, 1);
 }
 
 /* Shut Down's: a red square with the white power sign (16 x 16) */
@@ -122,8 +122,9 @@ static void icon_power(Drawable d, int x, int y)
 	GC gc = draw_gc();
 	XSetForeground(dpy, gc, pixel(white));
 	thick(2);
-	XDrawArc(dpy, d, gc, x + 4, y + 4, 8, 8, 135 * 64, 270 * 64);
+	darc(d, gc, x + 4, y + 5, 7, 7, 135 * 64, 270 * 64, 0);
 	thick(0);
+	fill(d, x + 6, y + 5, 4, 2, (RGB){192, 0, 0});   /* (open at the top, clear of its line) */
 	fill(d, x + 7, y + 3, 2, 5, white);
 }
 
@@ -133,37 +134,35 @@ static void icon_access(Drawable d, int x, int y)
 	const RGB navy = C_ACTIVE1;
 	GC gc = draw_gc();
 	XSetForeground(dpy, gc, pixel(navy));
-	XFillArc(dpy, d, gc, x + 6, y + 1, 4, 4, 0, 360 * 64);
+	darc(d, gc, x + 6, y + 1, 4, 4, 0, 360 * 64, 1);
 	fill(d, x + 3, y + 6, 10, 2, navy);
 	fill(d, x + 7, y + 6, 2, 5, navy);
-	thick(2);
-	XDrawLine(dpy, d, gc, x + 8, y + 10, x + 5, y + 14);
-	XDrawLine(dpy, d, gc, x + 8, y + 10, x + 11, y + 14);
-	thick(0);
+	for (int i = 0; i < 4; i++) {   /* (its legs) */
+		int out = (i + 1) / 2;
+		fill(d, x + 6 - out, y + 11 + i, 2, 1, navy);
+		fill(d, x + 8 + out, y + 11 + i, 2, 1, navy);
+	}
 }
 
 /* the log-on button's arrow (14 x 12) */
 static void icon_arrow(Drawable d, int x, int y)
 {
-	GC gc = draw_gc();
-	XSetForeground(dpy, gc, pixel(C_TEXT));
 	fill(d, x + 1, y + 5, 10, 2, C_TEXT);
-	thick(2);
-	XDrawLine(dpy, d, gc, x + 7, y + 2, x + 11, y + 6);
-	XDrawLine(dpy, d, gc, x + 11, y + 6, x + 7, y + 10);
-	thick(0);
+	for (int i = 0; i < 5; i++) {
+		fill(d, x + 10 - i, y + 5 - i, 2, 1, C_TEXT);
+		fill(d, x + 10 - i, y + 6 + i, 2, 1, C_TEXT);
+	}
 }
 
 /* the yellow warning sign (Caps Lock), and the red circle with a cross (what went wrong): 16 x 16 */
 static void icon_warn(Drawable d, int x, int y)
 {
-	GC gc = draw_gc();
-	XPoint tri[] = {{(short)(x + 8), (short)(y + 1)}, {(short)(x + 15), (short)(y + 15)}, {(short)(x + 1), (short)(y + 15)},
-	                {(short)(x + 8), (short)(y + 1)}};
-	XSetForeground(dpy, gc, pixel((RGB){255, 215, 0}));
-	XFillPolygon(dpy, d, gc, tri, 3, Convex, CoordModeOrigin);
-	XSetForeground(dpy, gc, pixel(C_TEXT));
-	XDrawLines(dpy, d, gc, tri, 4, CoordModeOrigin);
+	for (int i = 0; i < 15; i++) {   /* (row by row, an even number of pixels: its mark's two are in the middle) */
+		int half = i / 2;
+		fill(d, x + 7 - half, y + 1 + i, 2 * half + 2, 1, C_TEXT);
+		if (i < 14)
+			fill(d, x + 8 - half, y + 1 + i, 2 * half, 1, (RGB){255, 215, 0});
+	}
 	fill(d, x + 7, y + 6, 2, 4, C_TEXT);
 	fill(d, x + 7, y + 11, 2, 2, C_TEXT);
 }
@@ -171,15 +170,15 @@ static void icon_warn(Drawable d, int x, int y)
 static void icon_error(Drawable d, int x, int y)
 {
 	GC gc = draw_gc();
-	XSetForeground(dpy, gc, pixel((RGB){220, 30, 30}));
-	XFillArc(dpy, d, gc, x + 1, y + 1, 14, 14, 0, 360 * 64);
 	XSetForeground(dpy, gc, pixel((RGB){120, 0, 0}));
-	XDrawArc(dpy, d, gc, x + 1, y + 1, 13, 13, 0, 360 * 64);
-	thick(2);
-	XSetForeground(dpy, gc, pixel(white));
-	XDrawLine(dpy, d, gc, x + 5, y + 5, x + 11, y + 11);
-	XDrawLine(dpy, d, gc, x + 11, y + 5, x + 5, y + 11);
-	thick(0);
+	darc(d, gc, x + 1, y + 1, 14, 14, 0, 360 * 64, 1);
+	XSetForeground(dpy, gc, pixel((RGB){220, 30, 30}));
+	darc(d, gc, x + 2, y + 2, 12, 12, 0, 360 * 64, 1);
+	for (int i = 0; i < 8; i++) {   /* (the cross: 8 x 8, its ends cut) */
+		int a = i > 0 ? i - 1 : 0, b = i < 7 ? i + 1 : 7;
+		fill(d, x + 4 + a, y + 4 + i, b - a + 1, 1, white);
+		fill(d, x + 11 - b, y + 4 + i, b - a + 1, 1, white);
+	}
 }
 
 /* the chosen user's band: dark blue fading out to the right, over whatever is behind */

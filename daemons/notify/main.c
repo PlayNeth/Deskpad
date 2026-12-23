@@ -429,9 +429,9 @@ static void outline(Drawable d, GC gc, const Note *n, int in)
 	dfillrect(d, gc, x + r, y, (w - 2 * r), h);
 	dfillrect(d, gc, x, y + r, w, (h - 2 * r));
 	darc(d, gc, x, y, (unsigned)(2 * r), (unsigned)(2 * r), 90 * 64, 90 * 64, 1);
-	darc(d, gc, x + w - 2 * r - 1, y, (unsigned)(2 * r), (unsigned)(2 * r), 0, 90 * 64, 1);
-	darc(d, gc, x, y + h - 2 * r - 1, (unsigned)(2 * r), (unsigned)(2 * r), 180 * 64, 90 * 64, 1);
-	darc(d, gc, x + w - 2 * r - 1, y + h - 2 * r - 1, (unsigned)(2 * r), (unsigned)(2 * r), 270 * 64, 90 * 64, 1);
+	darc(d, gc, x + w - 2 * r, y, (unsigned)(2 * r), (unsigned)(2 * r), 0, 90 * 64, 1);
+	darc(d, gc, x, y + h - 2 * r, (unsigned)(2 * r), (unsigned)(2 * r), 180 * 64, 90 * 64, 1);
+	darc(d, gc, x + w - 2 * r, y + h - 2 * r, (unsigned)(2 * r), (unsigned)(2 * r), 270 * 64, 90 * 64, 1);
 	if (n->tail == TAIL_NONE)
 		return;
 	int bx = n->tail_x, base = n->tail == TAIL_DOWN ? n->h - 2 : TAIL + 1, dir = n->tail == TAIL_DOWN ? 1 : -1;

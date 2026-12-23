@@ -91,9 +91,9 @@ static void tray_draw(void)
 		return;
 	}
 	XSetForeground(d, draw_gc(), pixel((RGB){150, 16, 16}));
-	XFillArc(d, tray_win, draw_gc(), 2, 2, 12, 12, 0, 360 * 64);
+	darc(tray_win, draw_gc(), 2, 2, 12, 12, 0, 360 * 64, 1);
 	XSetForeground(d, draw_gc(), pixel((RGB){226, 40, 40}));
-	XFillArc(d, tray_win, draw_gc(), 3, 3, 10, 10, 0, 360 * 64);
+	darc(tray_win, draw_gc(), 3, 3, 10, 10, 0, 360 * 64, 1);
 }
 
 static void tray_show(int on)

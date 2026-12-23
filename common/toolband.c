@@ -53,16 +53,18 @@ void band_glyph(int i, Drawable d, int x, int y, int on)
 		              {x + 2, y + 5}};
 		poly(d, f, 7, on ? gold : C_FACE, on ? brown : gedge);
 		RGB a = on ? navy : gedge;
-		thick(d, x + 10, y + 15, x + 10, y + 10, 2, a);
-		thick(d, x + 7, y + 12, x + 10, y + 9, 2, a);
-		thick(d, x + 13, y + 12, x + 10, y + 9, 2, a);
+		for (int k = 0; k < 4; k++)
+			fill(d, x + 10 - k, y + 9 + k, 1 + 2 * k, 1, a);
+		fill(d, x + 9, y + 13, 3, 3, a);
 		break;
 	}
 	case BAND_CUT:     /* scissors */
-		line(d, x + 6, y + 3, x + 14, y + 13, on ? dark : gedge);
-		line(d, x + 7, y + 3, x + 15, y + 13, on ? dark : gedge);
-		line(d, x + 14, y + 3, x + 6, y + 13, on ? dark : gedge);
-		line(d, x + 13, y + 3, x + 5, y + 13, on ? dark : gedge);
+		y--;   /* (in the middle, its handles and all) */
+		for (int k = 0; k < 11; k++) {   /* (its blades, two pixels across) */
+			int over = (k * 8 + 5) / 10;
+			fill(d, x + 6 + over, y + 3 + k, 2, 1, on ? dark : gedge);
+			fill(d, x + 13 - over, y + 3 + k, 2, 1, on ? dark : gedge);
+		}
 		XSetForeground(draw_display(), draw_gc(), pixel(on ? blue : gedge));
 		XSetLineAttributes(draw_display(), draw_gc(), 2, LineSolid, CapButt, JoinMiter);
 		darc(d, draw_gc(), x + 3, y + 13, 5, 5, 0, 360 * 64, 0);
@@ -78,6 +80,7 @@ void band_glyph(int i, Drawable d, int x, int y, int on)
 		line(d, x + 10, y + 13, x + 15, y + 13, on ? pale : C_FACE);
 		break;
 	case BAND_PASTE:   /* a clipboard, a page on it */
+		x--;
 		fill(d, x + 3, y + 4, 12, 14, on ? (RGB){0xc8, 0xa4, 0x6a} : C_FACE);
 		frame(d, x + 3, y + 4, 13, 15, on ? (RGB){0x7a, 0x5a, 0x2a} : gedge);
 		fill(d, x + 6, y + 2, 6, 4, C_FACE);
@@ -94,11 +97,12 @@ void band_glyph(int i, Drawable d, int x, int y, int on)
 		              {x + 2, y + 5}};
 		poly(d, f, 7, on ? gold : C_FACE, on ? brown : gedge);
 		RGB g2 = on ? (RGB){0x2a, 0x7a, 0x3a} : gedge;
-		thick(d, x + 14, y + 1, x + 14, y + 8, 2, g2);
-		thick(d, x + 11, y + 4, x + 17, y + 4, 2, g2);
+		fill(d, x + 13, y + 1, 2, 8, g2);
+		fill(d, x + 10, y + 4, 8, 2, g2);
 		break;
 	}
 	case BAND_VIEWS:   /* a list, little squares and lines; then the drop-down arrow */
+		y--;
 		for (int k = 0; k < 3; k++) {
 			fill(d, x + 3, y + 4 + k * 5, 4, 4, on ? pale : C_FACE);
 			frame(d, x + 3, y + 4 + k * 5, 4, 4, on ? navy : gedge);

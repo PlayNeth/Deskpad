@@ -130,10 +130,7 @@ static void menu_draw(Menu *m)
 				XSetForeground(ui_dpy, draw_gc(), pixel(it->disabled ? C_GRAYTEXT : c));
 				darc(pm, draw_gc(), 8, y + MENU_ROW / 2 - 3, 6, 6, 0, 360 * 64, 1);
 			} else
-				for (int k = 0; k < 3; k++) {
-					line(pm, 7, y + 8 + k, 9, y + 10 + k, it->disabled ? C_GRAYTEXT : c);
-					line(pm, 9, y + 10 + k, 13, y + 6 + k, it->disabled ? C_GRAYTEXT : c);
-				}
+				ui_check_mark(pm, 7, y + MENU_ROW / 2 - 3, it->disabled ? C_GRAYTEXT : c);
 		}
 		if (it->sub)   /* the arrow: there's a menu beside it */
 			for (int k = 0; k < 4; k++)

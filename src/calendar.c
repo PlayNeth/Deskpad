@@ -80,7 +80,9 @@ static void hand(Pixmap pm, int cx, int cy, double angle, int len, int width, RG
 	               {(short)(cx - s * len * 0.15 + co * width), (short)(cy - co * len * 0.15 - s * width)},
 	               {(short)(cx - s * len * 0.25), (short)(cy - co * len * 0.25)}};
 	XSetForeground(dpy, draw_gc(), pixel(c));
-	XFillPolygon(dpy, pm, draw_gc(), p, 4, Convex, CoordModeOrigin);
+	dpoly(pm, draw_gc(), p, 4, 1);
+	XPoint edge[5] = {p[0], p[1], p[2], p[3], p[0]};   /* (and its edge: filled alone, it's thinner on one side) */
+	dpoly(pm, draw_gc(), edge, 5, 0);
 }
 
 static void draw_clock(Pixmap pm, int cx, int cy, const struct tm *tm)

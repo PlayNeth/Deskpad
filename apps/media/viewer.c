@@ -400,14 +400,15 @@ static void arrow(Drawable d, int x, int y, int right, RGB c)
 	fill(d, right ? x : x + 6, y + 3, 6, 3, c);
 }
 
-static void turn_glyph(Drawable d, int x, int y, int cw, RGB c)
+static void turn_glyph(Drawable d, int x, int y, int cw, RGB c)   /* (in the button: the one to the left is the other, mirrored) */
 {
+#define FROM(a, w) (cw ? x + (a) : x + 24 - (a) - (w))   /* (where a run w wide starts) */
 	for (int a = 30; a <= 300; a += 6) {   /* (an arc, three quarters round, and its arrowhead) */
-		double r = (cw ? a : 180 - a) * M_PI / 180;
-		fill(d, x + 10 + (int)lround(6 * cos(r)), y + 10 - (int)lround(6 * sin(r)), 2, 2, c);
+		double r = a * M_PI / 180;
+		fill(d, FROM(11 + (int)lround(6 * cos(r)), 2), y + 12 - (int)lround(6 * sin(r)), 2, 2, c);
 	}
-	int ax = cw ? x + 15 : x + 3;
-	fill(d, ax, y + 5, 4, 1, c), fill(d, ax + (cw ? 3 : 0), y + 2, 1, 4, c);
+	fill(d, FROM(16, 4), y + 7, 4, 1, c), fill(d, FROM(19, 1), y + 4, 1, 4, c);
+#undef FROM
 }
 
 static void tool_glyph(Drawable d, int i, int x, int y, RGB c)   /* in a 24 x 24 button */
@@ -421,15 +422,16 @@ static void tool_glyph(Drawable d, int i, int x, int y, RGB c)   /* in a 24 x 24
 		fill(d, x + 7, y + 8, 10, 8, (RGB){80, 140, 200});
 		break;
 	case T_ZIN: case T_ZOUT:
-		for (int a = 0; a < 360; a += 15)
-			fill(d, x + 10 + (int)lround(5 * cos(a * M_PI / 180)), y + 9 + (int)lround(5 * sin(a * M_PI / 180)), 1, 1, c);
+		x--;
+		XSetForeground(ui_display(), draw_gc(), pixel(c));
+		darc(d, draw_gc(), x + 5, y + 4, 10, 10, 0, 360 * 64, 0);
 		line(d, x + 14, y + 13, x + 19, y + 18, c), line(d, x + 15, y + 13, x + 20, y + 18, c);
 		fill(d, x + 8, y + 9, 5, 1, c);
 		if (i == T_ZIN)
 			fill(d, x + 10, y + 7, 1, 5, c);
 		break;
-	case T_CW: turn_glyph(d, x + 2, y + 2, 1, c); break;
-	case T_CCW: turn_glyph(d, x + 2, y + 2, 0, c); break;
+	case T_CW: turn_glyph(d, x, y, 1, c); break;
+	case T_CCW: turn_glyph(d, x, y, 0, c); break;
 	case T_FULL:
 		line(d, x + 4, y + 6, x + 19, y + 6, c), line(d, x + 4, y + 17, x + 19, y + 17, c);
 		line(d, x + 4, y + 6, x + 4, y + 17, c), line(d, x + 19, y + 6, x + 19, y + 17, c);
@@ -1121,8 +1123,12 @@ static void draw_icon(Drawable d, int x, int y, int arg)
 	fill(d, x + 3, y + 5, 26, 22, (RGB){255, 255, 255});
 	bevel(d, x + 3, y + 5, 26, 22, BEVEL_SUNKEN);
 	fill(d, x + 5, y + 7, 22, 18, (RGB){120, 180, 240});
-	for (int i = 0; i < 8; i++)
-		fill(d, x + 9 - i, y + 17 + i, 2 * i + 3, 1, (RGB){40, 140, 40}), fill(d, x + 19 - i, y + 15 + i, 2 * i + 3, 1, (RGB){30, 110, 30});
+	for (int k = 0; k < 2; k++)   /* (two hills, down to the picture's bottom and no further than its sides) */
+		for (int i = 0; i < (k ? 10 : 8); i++) {
+			int l = k ? 19 - i : 9 - i, r = l + 2 * i + 3;
+			l = l < 5 ? 5 : l, r = r > 27 ? 27 : r;
+			fill(d, x + l, y + (k ? 15 : 17) + i, r - l, 1, k ? (RGB){30, 110, 30} : (RGB){40, 140, 40});
+		}
 	fill(d, x + 20, y + 9, 4, 4, (RGB){255, 220, 0});
 }
 

@@ -75,15 +75,15 @@ static void glyph(Drawable d, enum Hit kind, int x, int y, int maximized, RGB co
 			fill(d, x + 3, y + 2, 1, 9, col);
 			fill(d, x + 11, y + 2, 1, 9, col);
 			fill(d, x + 3, y + 10, 9, 1, col);
-		} else {   /* restore: two overlapping windows */
-			fill(d, x + 5, y + 1, 6, 2, col);
-			fill(d, x + 10, y + 1, 1, 6, col);
-			fill(d, x + 5, y + 1, 1, 3, col);
-			fill(d, x + 9, y + 6, 2, 1, col);
-			fill(d, x + 2, y + 4, 6, 2, col);
-			fill(d, x + 2, y + 4, 1, 6, col);
-			fill(d, x + 7, y + 4, 1, 6, col);
-			fill(d, x + 2, y + 9, 6, 1, col);
+		} else {   /* restore: two overlapping windows, in as much room */
+			fill(d, x + 6, y + 2, 6, 2, col);
+			fill(d, x + 11, y + 2, 1, 6, col);
+			fill(d, x + 6, y + 2, 1, 3, col);
+			fill(d, x + 10, y + 7, 2, 1, col);
+			fill(d, x + 3, y + 5, 6, 2, col);
+			fill(d, x + 3, y + 5, 1, 6, col);
+			fill(d, x + 8, y + 5, 1, 6, col);
+			fill(d, x + 3, y + 10, 6, 1, col);
 		}
 		break;
 	default:

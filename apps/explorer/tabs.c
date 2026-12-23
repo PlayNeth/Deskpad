@@ -248,9 +248,9 @@ void draw_tabbar(Widget *wd, Surface *s)
 		tab_x_rect(wd, k, &bx, &by);
 		fill(pm, bx, by, TABX_W, TABX_H, C_FACE);
 		bevel(pm, bx, by, TABX_W, TABX_H, down ? BEVEL_SUNKEN : BEVEL_RAISED);
-		for (int d = 0; d < 2; d++) {   /* the x: two strokes, two pixels thick */
-			line(pm, bx + 4 + d + down, by + 3 + down, bx + 8 + d + down, by + 7 + down, C_TEXT);
-			line(pm, bx + 8 + d + down, by + 3 + down, bx + 4 + d + down, by + 7 + down, C_TEXT);
+		for (int d = 0; d < 5; d++) {   /* the x: two strokes, two pixels thick */
+			fill(pm, bx + 4 + d + down, by + 3 + d + down, 2, 1, C_TEXT);
+			fill(pm, bx + 8 - d + down, by + 3 + d + down, 2, 1, C_TEXT);
 		}
 	}
 }

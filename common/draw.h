@@ -93,7 +93,7 @@ void drect(Drawable d, GC gc, int x, int y, int w, int h);         /* (as XDrawR
 void dfillrect(Drawable d, GC gc, int x, int y, int w, int h);
 void dpoint(Drawable d, GC gc, int x, int y);
 void dpoly(Drawable d, GC gc, const XPoint *pt, int n, int filled);   /* (XFillPolygon or XDrawLines) */
-void darc(Drawable d, GC gc, int x, int y, int w, int h, int a1, int a2, int filled);
+void darc(Drawable d, GC gc, int x, int y, int w, int h, int a1, int a2, int filled);   /* (filled: w x h exactly, evenly) */
 void dfillrender(Picture p, int op, const XRenderColor *c, int x, int y, int w, int h);   /* (XRenderFillRectangle) */
 void dcopy(Drawable src, Drawable dst, GC gc, int sx, int sy, int w, int h, int dx, int dy);
 void dcomposite(int op, Picture src, Picture mask, Picture dst, int sx, int sy, int mx, int my, int dx, int dy, int w,
