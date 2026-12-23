@@ -594,15 +594,14 @@ def _source(pen):
 @icon("mimetypes", "text-html", "application-xhtml+xml", "text-xml", "application-xml")
 def _html(pen):
     page(pen)
-    x, _, s, _ = pen.mid(8.5, 11, 15, 15)   # (it was half a unit to the right of the page's middle)
-    globe(pen, x, 11, s)
+    globe(pen, 9, 11, 15)   # (odd across on an even page at most sizes: half a pixel off its middle, and drawn clean; a pixel wider, in
+                             # the middle, its land comes out ragged)
 
 
 @icon("mimetypes", "image-x-generic", "image-png", "image-jpeg", "image-gif", "image-bmp", "image-svg+xml", "image-webp")
 def _image(pen):
     page(pen)
-    x, _, s, _ = pen.mid(9, 11, 14, 14)
-    picture(pen, x, 11, s)
+    picture(pen, 9, 11, 14)
 
 
 @icon("mimetypes", "deskpad-wallpaper-tile")
@@ -625,8 +624,7 @@ def _audio(pen):
 @icon("mimetypes", "video-x-generic", "video-mp4", "video-x-matroska", "video-webm", "video-x-msvideo")
 def _video(pen):
     page(pen)
-    x, _, s, _ = pen.mid(9, 12, 14, 14)
-    film(pen, x, 12, s)
+    film(pen, 9, 12, 14)
 
 
 @icon("mimetypes", "package-x-generic", "application-x-archive", "application-x-compressed-tar", "application-zip",
