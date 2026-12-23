@@ -1691,7 +1691,8 @@ def _pause(pen):
 
 @icon("actions", "media-playback-stop")
 def _stop(pen):
-    pen.rect(6, 6, 20, 20, NAVY)
+    a = pen.p(6)   # (the same margin on all four sides, whatever the size: 15 across in 24 it sat half a pixel off)
+    pen.d.rectangle((a, a, pen.n - 1 - a, pen.n - 1 - a), fill=NAVY)
 
 
 @icon("actions", "media-skip-backward")
