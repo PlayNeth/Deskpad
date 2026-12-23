@@ -1,6 +1,7 @@
-"""The Deskpad icons' bigger pictures: the same ones as make-icons.py's, drawn smoothly, with a light from the top left.
+"""The Deskpad icons' pictures: Windows 2000's kind (a dark outline, a light from the top left), drawn smoothly.
 Each is designed on a 64x64 grid. Every shape's edges are put on whole pixels, the same way on both sides, so
-they're crisp at any size and what's meant to be even is.
+they're crisp at any size and what's meant to be even is. At 16 pixels a line is four units thick: what's too fine
+for that has its own drawing there (Pen.px, Pen.cells: pixel by pixel).
 
 A picture can stand in another's corner: `with p.at(x, y, s)` makes what follows s units wide, its own 64 to it.
 (used by make-icons.py; needs cairocffi)
@@ -49,6 +50,33 @@ class Pen:
     @property
     def tiny(self):   # (too small for the finest details)
         return self.k < 0.6
+
+    @property
+    def px(self):   # (how many pixels its 64 are: in a corner of another picture, that corner's)
+        return 64 * self.k
+
+    def cells(self, x, y, rows, colours):
+        """a small thing pixel by pixel, its middle at x, y: rows of letters, each a colour (a space: nothing)"""
+        x0 = math.floor(self.ox + x * self.k - len(rows[0]) / 2 + 0.5)
+        y0 = math.floor(self.oy + y * self.k - len(rows) / 2 + 0.5)
+        for j, row in enumerate(rows):
+            for i, c in enumerate(row):
+                if c != " ":
+                    self.ink(colours[c])
+                    self.c.rectangle(x0 + i, y0 + j, 1, 1)
+                    self.c.fill()
+
+    @contextlib.contextmanager
+    def inside(self, x, y, w, h, lw=1.3):
+        """what's drawn inside, only inside the edges of the box of that size"""
+        t = self.thick(lw)
+        _, (x0, y0, x1, y1) = self.mapper(x, y, x + w, y + h, t)
+        self.c.save()
+        self.c.new_path()
+        self.c.rectangle(x0 + t / 2, y0 + t / 2, x1 - x0 - t, y1 - y0 - t)
+        self.c.clip()
+        yield
+        self.c.restore()
 
     @contextlib.contextmanager
     def at(self, x, y, s):
@@ -357,7 +385,8 @@ def computer(p):
 def window(p, x=3, y=7, w=58, h=48, body=None, bar=None):
     p.shadow(x + w / 2, y + h, w * 0.52, 4)
     p.box(x, y, w, h, body or D("ffffff", "f1f3f7", "dfe4ec"), OUT, 2)
-    p.box(x + 1.4, y + 1.4, w - 2.8, 9, bar or H("1b3f8f", "7ab0ec"), None)
+    with p.inside(x, y, w, h):
+        p.box(x + 1.4, y + 1.4, w - 2.8, 9 if p.px > 20 else 11, bar or H("1b3f8f", "7ab0ec"), None)
     if not p.tiny:
         for i in range(3):
             p.box(x + w - 6.4 - i * 5, y + 3.6, 3.8, 4.4, D("f7f5ef", "c9c3b4"), None)
@@ -450,6 +479,15 @@ def lens(p, sign=None):
 
 def cross(p, c=RED, edge=DKRED, r=22, t=5):
     """an X in the middle"""
+    wide = round(2 * r * p.k)
+    if wide < 14:   # (small: two strokes a pixel a row, sharp and the same on both sides)
+        n = 2 if wide < 11 else 3
+        rows = [[" "] * wide for _ in range(wide - n + 1)]
+        for j in range(len(rows)):
+            for i in range(n):
+                rows[j][j + i] = rows[j][wide - 1 - j - i] = "x"
+        p.cells(32, 32, rows, {"x": c if isinstance(c, str) else c[1][0]})
+        return
     a, b = 32 - r, 32 + r
     pts = [(a + t, a), (32, 32 - t), (b - t, a), (b, a + t), (32 + t, 32), (b, b - t), (b - t, b), (32, 32 + t), (a + t, b), (a, b - t),
            (32 - t, 32), (a, a + t)]
@@ -530,18 +568,22 @@ def speaker(p, waves=2, muted=False):
     p.poly([(16, 23), (33, 8), (33, 56), (16, 41)], D("f4f6f8", "bcc4cc", "78818b"))
     p.box(31, 6, 4, 52, H("d8dde2", "7a838d"), OUT, 1)
     for i in range(waves):
-        p.arc(34, 32, 11 + i * 8.5, -42, 42, mix("2f6fd8", "9cc4f5", i * 0.22), max(3, 1.2 / p.k), False)
+        p.arc(34, 32, 11 + i * 8.5, -42, 42, "2f6fd8" if p.px < 20 else mix("2f6fd8", "9cc4f5", i * 0.22), max(3, 1.2 / p.k), False)
     if muted:
         put(p, cross, 38, 20, 24, t=8, r=30)
 
 
 def gear(p, c=STEEL):
+    small = p.px < 12
     pts = []
     for i in range(8):
         for da, r in ((-0.27, 22.5), (-0.17, 30), (0.17, 30), (0.27, 22.5)):
             a = math.pi * i / 4 + da
             pts.append((32 + r * math.cos(a), 32 + r * math.sin(a)))
     p.poly(pts, D(mix(c, "ffffff", 0.7), c, mix(c, "000000", 0.35)))
+    if small:
+        p.oval(32, 32, 9, 9, flat("ffffff"), None)
+        return
     p.oval(32, 32, 14, 14, D(mix(c, "000000", 0.25), mix(c, "ffffff", 0.6)), mix(c, "000000", 0.45), 1)
     p.hole(32, 32, 7.5, OUT, 1.3)
 
@@ -574,11 +616,17 @@ def query(p, c="ffffff"):
 
 
 def letter_i(p, c="ffffff"):
+    if p.px < 13:
+        p.cells(32, 32, ("ii", "  ", "ii", "ii", "ii") if round(p.px) % 2 == 0 else ("i", " ", "i", "i", "i"), {"i": c})
+        return
     p.oval(32, 17.5, 4.2, 4.2, flat(c), None)
     p.poly([(25.5, 26), (36, 26), (36, 45), (39, 45), (39, 49), (25.5, 49), (25.5, 45), (28.5, 45), (28.5, 30), (25.5, 30)], flat(c), None)
 
 
 def letter_a(p, c="24459f"):
+    if p.px < 12:
+        p.cells(32, 32, ("  aa  ", "  aa  ", " a  a ", " a  a ", "aaaaaa", "a    a", "a    a"), {"a": c})
+        return
     p.poly([(26, 4), (38, 4), (60, 60), (48, 60), (42.6, 46), (21.4, 46), (16, 60), (4, 60)], c, None)
     p.poly([(32, 17), (39, 37), (25, 37)], flat("ffffff"), None)
 
@@ -601,6 +649,9 @@ def key(p, x, y, w, h):
 def keyboard(p):
     p.shadow(32, 49, 30, 4)
     p.box(2, 17, 60, 31, D("f6f2e6", "ddd5c0", "aea58a"), OUT, 3)
+    if p.px < 20:   # (two rows and the space bar)
+        p.cells(32, 33, ("k k k k k k ", "            ", " k k k k k k", "            ", "  kkkkkkkk  "), {"k": "6c727c"})
+        return
     if p.tiny:
         for r in range(3):   # (a pixel or two each, a pixel between them)
             for i in range(9):
@@ -702,7 +753,7 @@ def lamp(p, r=10):
     p.oval(32, 32, r, r, D("fff9c8", "ffd21f", "f09a00"), "8a5a00")
 
 
-def arrow(p, c=GREEN, edge=DKGREEN):
+def arrow(p, c="3a78dc", edge="10306a"):
     """a block arrow, pointing left"""
     p.poly([(4, 32), (29, 9), (29, 21), (60, 21), (60, 43), (29, 43), (29, 55)], c, edge)
     if not p.tiny:
@@ -857,6 +908,14 @@ def scanner(p):
 @pic("cpu")
 def chip(p):
     p.shadow(33, 60, 26, 4)
+    if p.px < 20:   # (four legs a side, each a pixel)
+        g, n = "7a828c", round(p.px)
+        row = "".join("k" if i in (n // 2 - 4, n // 2 - 2, n // 2 + 1, n // 2 + 3) else " " for i in range(n))
+        p.cells(32, 32, [row] * (n - 2), {"k": g})
+        p.cells(32, 32, [("k" if c == "k" else " ") * (n - 2) for c in row], {"k": g})
+        p.box(12, 12, 40, 40, D("7a7f8c", "3e414b", "1e2026"), "101114")
+        p.box(20, 20, 24, 24, D("e4e8ec", "aab2ba", "747d87"), None)
+        return
     for i in range(6):
         a = 14.8 + i * 6
         p.box(a, 4, 4.4, 56, V("f4f6f8", "a0a8b1", "e4e8ec", "a0a8b1"), "5a626b", 0, 0.8)
@@ -967,7 +1026,8 @@ def pdf(p):
 @pic("x-office-document")
 def document(p):
     page(p)
-    p.box(12.4, 10, 26, 7, H("2a5cc0", "7ab0ec"), None)
+    with p.inside(11, 3, 42, 58):
+        p.box(12.4, 10, 26, 7 if p.px > 20 else 9, H("2a5cc0", "7ab0ec"), None)
     lines(p, 18, 24, 28, 6, 5.6)
 
 
@@ -979,7 +1039,8 @@ def spreadsheet(p):
 
 def cells(p, x, y, w, h, cols, rows):
     p.box(x, y, w, h, D("ffffff", "eef4ef"), "1c7a3c")
-    p.box(x + 1.4, y + 1.4, w - 2.8, h / rows - 1.4, V("4cc474", "1c8a42"), None)
+    with p.inside(x, y, w, h):
+        p.box(x + 1.4, y + 1.4, w - 2.8, h / rows - 1.4, V("4cc474", "1c8a42"), None)
     if p.k * h / rows < 2.4:
         rows = max(2, rows // 2)
     for i in range(1, rows):
@@ -1047,7 +1108,7 @@ def run(p):
     p.box(7, 30, 40, 10, D("e8ecf0", "ffffff"), "7a838d", 0, 1)
     p.line([(11, 32.5), (11, 37.5)], "24459f", 1.6)
     with p.flipped():
-        put(p, arrow, 0, 32, 32)
+        put(p, arrow, 0, 32, 32, GREEN, DKGREEN)
 
 
 pic("system-search", "deskpad-magnifier")(lens)
@@ -1153,10 +1214,11 @@ def locale(p):
     put(p, globe, -1, -1, 50)
     p.shadow(45, 62, 19, 3)
     p.box(28, 27, 34, 35, D("ffffff", "f6f8fc", "dce3ed"), OUT, 2)
-    p.box(29.4, 28.4, 31.2, 9, V("f0685c", "b8281e"), None, 1)
+    with p.inside(28, 27, 34, 35):
+        p.box(29.4, 28.4, 31.2, 9, V("f0685c", "b8281e"), None, 1)
     for x in (35, 52):
         p.box(x, 23, 3.4, 8, H("f4f6f8", "7c848e"), "4a4f58", 1.6, 0.8)
-    for r in range(3):
+    for r in range(3 if p.px > 20 else 0):
         for c in range(4):
             p.box(33 + c * 6.4, 42 + r * 6, 4, 3.6, flat("d8443a" if (r, c) == (1, 2) else "8a97ab"), None)
 
@@ -1203,6 +1265,9 @@ def cleanup(p):
 
 @pic("deskpad-programs")
 def programs(p):
+    if p.px < 20:
+        put(p, disc, 24, 0, 40), put(p, carton, 0, 12, 52, True)
+        return
     put(p, disc, 28, 2, 36), put(p, monitor, -2, -2, 50), put(p, carton, 18, 22, 42, True)
 
 
@@ -1245,6 +1310,9 @@ pic("view-refresh", "system-reboot")(lambda p: turning(p, "2fae55", DKGREEN))
 
 @pic("deskpad-devices")
 def device_manager(p):
+    if p.px < 20:
+        monitor(p, 8, 1, 56, 44), put(p, gear, 0, 24, 40)
+        return
     computer(p), put(p, gear, 0, 30, 34)
 
 
@@ -1260,6 +1328,11 @@ def events(p):
 
 @pic("deskpad-sysinfo")
 def system_information(p):
+    if p.px < 20:
+        monitor(p, 8, 1, 56, 44)
+        with p.at(0, 24, 40):
+            badge(p, "2f6fd8", "14306a"), letter_i(p)
+        return
     computer(p)
     with p.at(0, 29, 35):
         badge(p, "2f6fd8", "14306a"), letter_i(p)
@@ -1306,8 +1379,9 @@ def wordpad(p):
 def sheet(p):
     p.shadow(32, 61, 28, 3.5)
     p.box(4, 4, 47, 47, D("ffffff", "f2f5f2", "dfe7e0"), OUT, 1.5)
-    p.box(5.4, 5.4, 44.2, 8.6, V("4cc474", "1c8a42"), None)
-    p.box(5.4, 5.4, 10, 44.2, H("4cc474", "1c8a42"), None)
+    with p.inside(4, 4, 47, 47, 1.3):
+        p.box(5.4, 5.4, 44.2, 8.6 if p.px > 20 else 11, V("4cc474", "1c8a42"), None)
+        p.box(5.4, 5.4, 10, 44.2, H("4cc474", "1c8a42"), None)
     for i in range(4 if not p.tiny else 2):
         y = 14.5 + i * (9 if not p.tiny else 14)
         p.line([(5.4, y), (49.6, y)], "9ab4a2", 1)
@@ -1446,10 +1520,57 @@ def wireless(p):
             p.arc(32, 31, r, a - 42, a + 42, "2f6fd8", 4)
 
 
+def bars(p, n, off=False):
+    p.shadow(32, 60, 29, 3)
+    for i in range(4):
+        h = 16 + i * 14
+        lit = i < n
+        p.box(4 + i * 15, 60 - h, 12, h, H("8cc0ff", "2f6fd8", "163c84") if lit else H("e8eaee", "c4c9d0", "9aa1aa"),
+              "14306a" if lit else "7a828c", 0, 1)
+    if off:
+        put(p, cross, 28, 28, 36, r=30, t=8)
+
+
+for i, names in enumerate((("network-wireless-signal-none",), ("network-wireless-signal-weak",), ("network-wireless-signal-ok",),
+                           ("network-wireless-signal-good",), ("network-wireless-signal-excellent",))):
+    pic(*names)(lambda p, i=i: bars(p, i))
+pic("network-wireless-offline")(lambda p: bars(p, 0, True))
+
+
+@pic("network-wired-disconnected")
+def unplugged(p):
+    network(p), put(p, cross, 28, 28, 36, r=30, t=8)
+
+
+def balloon(p, c="ffffff"):
+    p.shadow(30, 61, 22, 3)
+    p.poly([(6, 6), (58, 6), (60, 6, 62, 8, 62, 10), (62, 42), (62, 44, 60, 46, 58, 46), (32, 46), (17, 61), (17, 46), (6, 46),
+            (4, 46, 2, 44, 2, 42), (2, 10), (2, 8, 4, 6, 6, 6)], D("ffffff", c, mix(c, "8a94a4", 0.3)))
+
+
+@pic("deskpad-notify")
+def notify(p):
+    balloon(p), lines(p, 12, 16, 40, 3, 10, "7a88a0")
+
+
+pic("deskpad-notify-new")(lambda p: balloon(p, "fff3a8"))
+
+
+@pic("deskpad-notify-quiet")
+def quiet(p):
+    balloon(p), put(p, moon, 16, 9, 34)
+
+
+pic("bluetooth-disabled")(lambda p: bluetooth(p, ("e4e7ea", "a4abb4", "6c747e"), "4a5058"))
+
+
 @pic("bluetooth")
-def bluetooth(p):
+def bluetooth(p, c=("9cc8ff", "2f6fd8", "12377c"), edge="14306a"):
     p.shadow(32, 62, 16, 3)
-    p.box(12, 2, 40, 60, D("9cc8ff", "2f6fd8", "12377c"), "14306a", 20)
+    p.box(12, 2, 40, 60, D(*c), edge, 20)
+    if p.px < 20:
+        p.cells(33, 32, ("  o  ", "  oo ", "o o o", " ooo ", "  o  ", " ooo ", "o o o", "  oo ", "  o  "), {"o": "ffffff"})
+        return
     p.line([(21.5, 22), (42.5, 42), (32, 52), (32, 12), (42.5, 22), (21.5, 42)], "ffffff", 4)
 
 
@@ -1632,6 +1753,11 @@ def properties(p):
 
 @pic("system-shutdown")
 def shutdown(p):
+    if p.px < 23:   # (the button alone: beside a screen it'd be a red blot)
+        badge(p, "d6281e", DKRED)
+        p.arc(32, 34, 14, -50, 230, "ffffff", 7)
+        p.cells(32, 23, ("oo",) * round(p.px * 0.44), {"o": "ffffff"})
+        return
     monitor(p, 3, 2, 52, 40)
     with p.at(29, 29, 35):
         badge(p, "d6281e", DKRED)
@@ -1719,3 +1845,251 @@ def view_list(p):
 def view_grid(p):
     for i in range(4):
         p.box(7 + (i % 2) * 27, 7 + (i // 2) * 27, 23, 23, D("b4d8ff", "5a9ae4", "2458a4"), "14306a", 2)
+
+
+# ---------- the tools' (Paint, the screenshot editor, Works) ----------
+
+PEN = "2f62c8"                        # (their lines: seen on a light bar and, in High Contrast, on a black one)
+WASH = D("e4efff", "bcd6ff", "8cb4f4")
+
+
+def dashes(p, pts, w=2.4):
+    """a dotted line round them, its dashes a pixel or more"""
+    c, k = p.c, p.k
+    c.save()
+    d = max(2, round(6 * k))
+    c.set_dash([d, d if d > 2 else 1.5])
+    c.set_line_cap(cairo.LINE_CAP_BUTT)
+    c.new_path()
+    for i, (x, y) in enumerate(pts):
+        q = [math.floor(o + v * k) + 0.5 for o, v in ((p.ox, x), (p.oy, y))]
+        (c.line_to if i else c.move_to)(*q)
+    c.close_path()
+    p.ink(PEN)
+    c.set_line_width(p.thick(w))
+    c.stroke()
+    c.restore()
+
+
+@pic("deskpad-tool-select")
+def tool_select(p):
+    if p.px < 40:   # (small: a dash at each corner and even ones between)
+        w, h = (round((v * p.k - 2) / 3) * 3 + 2 for v in (54, 44))
+        x0, y0 = (round(p.px) - w) // 2, (round(p.px) - h) // 2
+        p.ink("cfe0fc88")
+        p.c.rectangle(p.ox + x0 + 1, p.oy + y0 + 1, w - 2, h - 2)
+        p.c.fill()
+        p.ink(PEN)
+        for i in range(0, w, 3):
+            for y in (y0, y0 + h - 1):
+                p.c.rectangle(p.ox + x0 + i, p.oy + y, 2, 1)
+        for i in range(0, h, 3):
+            for x in (x0, x0 + w - 1):
+                p.c.rectangle(p.ox + x, p.oy + y0 + i, 1, 2)
+        p.c.fill()
+        return
+    p.box(7, 11, 50, 42, D("e4efff88", "bcd6ff88"), None)
+    dashes(p, [(6, 10), (57, 10), (57, 53), (6, 53)])
+
+
+@pic("deskpad-tool-freeselect")
+def tool_free(p):
+    c = [(12, 40), (2, 24, 14, 6, 30, 12), (44, 17, 52, 4, 59, 18), (64, 32, 48, 36, 52, 46), (54, 58, 34, 54, 26, 58), (16, 62, 20, 50, 12, 40)]
+    p.poly(c, D("e4efff88", "bcd6ff88"), None)
+    p.c.save()
+    p.c.set_dash([max(2, 5 * p.k), max(1.6, 4 * p.k)])
+    p.c.set_line_cap(cairo.LINE_CAP_BUTT)
+    p.poly(c, None, PEN, 2.6)
+    p.c.restore()
+
+
+@pic("deskpad-tool-select-ellipse")
+def tool_select_oval(p):
+    p.c.save()
+    p.oval(32, 32, 27, 20, D("e4efff88", "bcd6ff88"), None)
+    p.c.set_dash([max(2, 5 * p.k), max(1.6, 4 * p.k)])
+    p.c.set_line_cap(cairo.LINE_CAP_BUTT)
+    p.oval(32, 32, 27, 20, None, PEN, 2.6)
+    p.c.restore()
+
+
+@pic("deskpad-tool-eraser")
+def tool_eraser(p):
+    p.shadow(28, 58, 24, 3)
+    p.poly([(4, 42), (30, 12), (42, 12), (16, 42)], D("ffd0d8", "f490a4"), "7a2a3a")
+    p.poly([(16, 42), (42, 12), (42, 24), (16, 54)], D("f08098", "b84860"), "7a2a3a")
+    p.poly([(4, 42), (16, 42), (16, 54), (4, 54)], D("ffb4c2", "e87890"), "7a2a3a")
+    p.poly([(26, 17), (30, 12), (42, 12), (38, 17)], D("8cb4f4", "3a6ed0"), None)
+    p.line([(24, 57), (60, 57)], "7a828c", 2)
+
+
+@pic("deskpad-tool-fill")
+def tool_fill(p):
+    p.curve([(18, 22), (12, 4, 30, 0, 34, 18)], "5a626c", 3.4)
+    p.poly([(28, 10), (54, 34), (30, 58), (6, 34)], D("ffffff", "c8ced6", "7e8792"), OUT)
+    p.poly([(10, 32), (50, 32), (53, 34), (30, 57), (7, 34)], D("7ab4ff", "2f6fd8", "163c84"), None)
+    p.poly([(28, 10), (54, 34), (30, 58), (6, 34)], None, OUT)
+    p.poly([(56, 34), (60, 42, 63, 46, 63, 51), (63, 60, 50, 60, 50, 51), (50, 46, 53, 42, 56, 34)], D("8cc0ff", "2f6fd8", "163c84"), "14306a", 1)
+
+
+@pic("deskpad-tool-picker")
+def tool_picker(p):
+    with p.turned(32, 32, 45):
+        p.box(-4, -6, 8, 30, H("ffffff", "cfe4fa", "8cacd0"), OUT, 2)
+        p.box(-3, 8, 6, 15, H("8cc0ff", "2f6fd8", "163c84"), None, 1)
+        p.poly([(-3, 24), (3, 24), (0, 33)], flat("2f6fd8"), OUT, 1)
+        p.box(-9, -12, 18, 7, H("7a7f8c", "3e414b", "1e2026"), "101114", 2)
+        p.box(-6, -33, 12, 22, H("7a7f8c", "3e414b", "1e2026"), "101114", 6)
+
+
+@pic("deskpad-tool-pencil")
+def tool_pencil(p):
+    pencil(p, 6, 58, 45, 70 if p.px > 20 else 66)
+
+
+@pic("deskpad-tool-brush")
+def tool_brush(p):
+    with p.turned(10, 54, 45):
+        p.box(-3.6, -66, 7.2, 38, H("e4b070", "a86c30", "6a4018"), "4a2c12", 3)
+        p.box(-5, -30, 10, 9, H("f6f8fa", "b4bcc5", "6c757f"), OUT, 1)
+        p.poly([(-5, -21), (5, -21), (10, -10, 4, -4, 0, 5), (-4, -4, -10, -10, -5, -21)], D("6a90e8", "2448a8", "10286a"), "0c1a44")
+
+
+@pic("deskpad-tool-airbrush")
+def tool_spray(p):
+    p.shadow(43, 61, 16, 3)
+    p.box(29, 25, 28, 36, H("ff9a8c", "d83a30", "8c1a14"), DKRED, 3)
+    p.box(29, 34, 28, 13, H("ffffff", "f0f2f5", "bcc3cc"), None)
+    p.box(33, 16, 20, 10, H("f4f6f8", "b4bcc5", "78818b"), OUT, 2)
+    p.box(38, 7, 10, 10, H("7a7f8c", "3e414b", "1e2026"), "101114", 1.5)
+    for x, y in ((28, 11), (20, 5), (20, 17), (11, 2), (10, 11), (11, 21), (3, 7), (3, 17)):
+        p.box(x - 2, y - 1, 4, 4, flat(PEN), None, 1.5)
+
+
+@pic("deskpad-tool-text")
+def tool_text(p):
+    letter_a(p, PEN)
+
+
+@pic("deskpad-tool-line")
+def tool_line(p):
+    p.line([(8, 56), (56, 8)], PEN, 5)
+
+
+@pic("deskpad-tool-arrow")
+def tool_arrow(p):
+    p.line([(8, 56), (44, 20)], PEN, 6)
+    p.poly([(58, 6), (52, 36), (28, 12)], PEN, "14306a")
+
+
+@pic("deskpad-tool-curve")
+def tool_curve(p):
+    p.curve([(5, 50), (18, -14, 40, 80, 59, 13)], PEN, 5)
+
+
+pic("deskpad-tool-rectangle")(lambda p: p.box(5, 12, 54, 40, WASH, PEN, 0, 3.4))
+pic("deskpad-tool-roundrect")(lambda p: p.box(5, 12, 54, 40, WASH, PEN, 13, 3.4))
+pic("deskpad-tool-ellipse")(lambda p: p.oval(32, 32, 28, 21, WASH, PEN, 3.4))
+pic("deskpad-tool-polygon")(lambda p: p.poly([(6, 54), (14, 10), (36, 26), (58, 8), (54, 54)], WASH, PEN, 3.4))
+
+
+@pic("deskpad-tool-move")
+def tool_move(p):
+    a, b, h = 4.5, 12, 11
+    pts = []
+    for turn in range(4):
+        for x, y in ((-a, -a), (-a, -29 + h), (-b, -29 + h), (0, -29), (b, -29 + h), (a, -29 + h)):
+            for _ in range(turn):
+                x, y = -y, x
+            pts.append((32 + x, 32 + y))
+    p.poly(pts, D("8cb4f4", "2f62c8", "163c84"), "14306a", 1)
+
+
+@pic("deskpad-tool-wand")
+def tool_wand(p):
+    p.line([(8, 56), (36, 28)], "101114", 9), p.line([(9, 55), (35, 29)], "5a5f6c", 4.6)
+    p.line([(33, 31), (38, 26)], "ffffff", 6)
+    put(p, star, 32, 0, 32)
+
+
+@pic("deskpad-tool-crop")
+def tool_crop(p):
+    p.box(20, 20, 24, 24, WASH, None)
+    for a, b in (((16, 3), (16, 48)), ((3, 16), (48, 16)), ((16, 48), (61, 48)), ((48, 16), (48, 61))):
+        p.line([a, b], PEN, 6, True)
+
+
+@pic("deskpad-tool-gradient")
+def tool_gradient(p):
+    p.box(5, 13, 54, 38, H("ffffff", "a8c8f8", "2f62c8", "0c1e50"), "14306a", 1.5, 2)
+
+
+@pic("deskpad-tool-hand")
+def tool_hand(p):
+    p.shadow(33, 61, 18, 3)
+    p.poly([(20, 60), (16, 50, 4, 42, 4, 35), (4, 29, 11, 29, 16, 37), (16, 12), (16, 6, 24, 6, 24, 12), (24, 7), (24, 1, 32, 1, 32, 7),
+            (32, 10), (32, 4, 40, 4, 40, 10), (40, 16), (40, 11, 48, 11, 48, 17), (48, 40), (48, 50, 45, 54, 44, 60)],
+           D("ffe9d0", "f6c89c", "cf9058"), "6e4522", 1.6)
+    if not p.tiny:
+        for x in (24, 32, 40):
+            p.line([(x, 14), (x, 30)], "a86c3c", 1.2)
+
+
+@pic("deskpad-tool-marker")
+def tool_marker(p):
+    p.box(3, 49, 58, 12, D("fff27a", "ffe000"), None, 1)
+    with p.turned(20, 52, 40):
+        p.box(-7, -54, 14, 34, H("7a7f8c", "3e414b", "1e2026"), "101114", 3)
+        p.poly([(-7, -20), (7, -20), (4.5, -9), (-4.5, -9)], H("f4f6f8", "a4acb5"), OUT)
+        p.poly([(-4.5, -9), (4.5, -9), (4.5, 0), (-4.5, -4)], H("fff27a", "f0c800"), "7a6000", 1)
+
+
+@pic("deskpad-tool-pixelate")
+def tool_pixelate(p):
+    tones = ("dfe8f6", "8cb0ec", "4a78cc", "b8d0f4", "2a56a8", "a4c0f0", "6c96e0", "e8f0fc")
+    for j in range(4):
+        for i in range(4):
+            p.box(6 + i * 13, 6 + j * 13, 13, 13, flat(tones[(i * 3 + j * 5) % 8]), None)
+    p.box(5, 5, 54, 54, None, "14306a", 0)
+
+
+@pic("deskpad-tool-counter")
+def tool_counter(p):
+    p.ball(32, 32, 27, RED, DKRED)
+    if p.px < 24:
+        p.cells(32, 32, (" oo", "ooo", " oo", " oo", " oo", " oo", " oo", " oo"), {"o": "ffffff"})
+    else:
+        p.poly([(23, 24), (32, 15), (38, 15), (38, 49), (30, 49), (30, 27), (26, 30)], flat("ffffff"), None)
+
+
+@pic("deskpad-tool-painter")
+def tool_painter(p):
+    """Works' Format Painter: a wide brush"""
+    p.box(27, 1, 10, 24, H("e4b070", "a86c30", "6a4018"), "4a2c12", 4)
+    p.box(9, 23, 46, 11, H("f6f8fa", "b4bcc5", "6c757f"), OUT, 2)
+    p.poly([(11, 34), (53, 34), (53, 58), (44, 62, 40, 54, 32, 58), (24, 62, 20, 54, 11, 60)], H("ffe890", "f4bc34", "b87c10"), "7a5208")
+    for x in (19, 27, 36, 45)[p.tiny::1 + p.tiny]:
+        p.line([(x, 37), (x, 52)], "a87010", 1.4)
+
+
+@pic("deskpad-tool-filter")
+def tool_filter(p):
+    p.poly([(4, 6), (60, 6), (60, 11), (38, 34), (38, 52), (26, 61), (26, 34), (4, 11)], H("fff2a0", "f4bc24", "a86c04"), "6a4404")
+
+
+@pic("deskpad-tool-freeze")
+def tool_freeze(p):
+    """Works' Freeze Panes: a table, its first row and column held"""
+    p.box(4, 4, 56, 56, D("ffffff", "e8eef6"), "3a4658")
+    with p.inside(4, 4, 56, 56):
+        p.box(4, 4, 56, 17, V("a8ccff", "5a92e4"), None), p.box(4, 4, 17, 56, H("a8ccff", "5a92e4"), None)
+        for i in (1, 2, 3) if not p.tiny else (2,):
+            p.line([(4 + i * 14, 4), (4 + i * 14, 60)], "8a97ab", 1), p.line([(4, 4 + i * 14), (60, 4 + i * 14)], "8a97ab", 1)
+        p.line([(21, 4), (21, 60)], "14306a", 3), p.line([(4, 21), (60, 21)], "14306a", 3)
+
+
+@pic("deskpad-tool-chart")
+def tool_chart(p):
+    for x, h, c in ((12, 24, BLUE), (28, 46, RED), (44, 34, "f0b41c")):
+        p.box(x, 56 - h, 12, h, H(mix(c, "ffffff", 0.45), c, mix(c, "000000", 0.25)), mix(c, "000000", 0.5), 0, 1)
+    p.line([(6, 4), (6, 57)], PEN, 2.6), p.line([(5, 57), (61, 57)], PEN, 2.6)
