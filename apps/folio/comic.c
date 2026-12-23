@@ -101,8 +101,8 @@ static int by_name(const void *a, const void *b) { return i18n_natural(((const L
 
 static void sized(Leaf *f, double dpi)
 {
-	f->w = f->w < 1 ? 1 : f->w, f->h = f->h < 1 ? 1 : f->h;
-	f->pw = f->w * 72 / dpi, f->ph = f->h * 72 / dpi;
+	f->w = f->w < 1 ? 1 : f->w > 100000 ? 100000 : f->w, f->h = f->h < 1 ? 1 : f->h > 100000 ? 100000 : f->h;
+	f->pw = f->w * 72.0 / dpi, f->ph = f->h * 72.0 / dpi;
 }
 
 static uint32_t tiff_num(const uint8_t *d, size_t n, size_t at, int k)
@@ -118,15 +118,15 @@ static uint32_t tiff_num(const uint8_t *d, size_t n, size_t at, int k)
 static void tiff(void)   /* (its pages: each one's place, size and dots an inch) */
 {
 	uint32_t at = tiff_num(whole_, nwhole, 4, 4);
-	while (at && at + 2 < nwhole && nleaf < 5000) {
+	for (int seen = 0; at && at + 2 < nwhole && seen < 5000; seen++) {   /* (its pages can be in any order in it) */
 		int k = (int)tiff_num(whole_, nwhole, at, 2), sub = 0;
 		Leaf f = {.ifd = at};
 		double dpi = 96, unit = 2, res = 0;
 		for (int i = 0; i < k; i++) {
 			size_t e = at + 2 + (size_t)i * 12;
 			uint32_t tag = tiff_num(whole_, nwhole, e, 2), type = tiff_num(whole_, nwhole, e + 2, 2), v = tiff_num(whole_, nwhole, e + 8, type == 3 ? 2 : 4);
-			if (tag == 256) f.w = (int)v;
-			else if (tag == 257) f.h = (int)v;
+			if (tag == 256) f.w = (int)(v & 0x7fffffff);
+			else if (tag == 257) f.h = (int)(v & 0x7fffffff);
 			else if (tag == 254) sub = v & 1;   /* (a small one of another) */
 			else if (tag == 296) unit = v;
 			else if (tag == 282 && tiff_num(whole_, nwhole, v + 4, 4)) res = (double)tiff_num(whole_, nwhole, v, 4) / tiff_num(whole_, nwhole, v + 4, 4);
@@ -140,10 +140,7 @@ static void tiff(void)   /* (its pages: each one's place, size and dots an inch)
 			sized(&f, dpi), f.name = strdup("");
 			leaf = grown(leaf, (size_t)(nleaf + 1) * sizeof *leaf), leaf[nleaf++] = f;
 		}
-		uint32_t next = tiff_num(whole_, nwhole, at + 2 + (size_t)k * 12, 4);
-		if (next <= at && next)
-			break;
-		at = next;
+		at = tiff_num(whole_, nwhole, at + 2 + (size_t)k * 12, 4);
 	}
 }
 
@@ -225,10 +222,11 @@ const Source *comic_open(const char *path, char *err, size_t n)
 				if (!nleaf) {
 					Leaf g = {.name = strdup("")};
 					double dpi = 96;
-					if (unpacked(0, &shown) == 0 || (leaf = grown(leaf, sizeof *leaf), leaf[0] = g, unpacked(0, &shown) == 0)) {
+					leaf = grown(leaf, sizeof *leaf), leaf[0] = g;
+					if (unpacked(0, &shown) == 0) {
 						g.w = shown.w, g.h = shown.h, shown_page = 0;
 						jpeg_dpi(whole_, nwhole, &dpi);
-						sized(&g, dpi), leaf = grown(leaf, sizeof *leaf), leaf[0] = g, nleaf = 1;
+						sized(&g, dpi), leaf[0] = g, nleaf = 1;
 					} else
 						free(g.name);
 				}
