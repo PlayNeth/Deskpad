@@ -9,6 +9,7 @@
 #include "../../common/util.h"
 #include "../../common/version.h"
 #include "../works/print.h"
+#include "../works/put.h"
 #include "../write/files.h"
 #include "folio.h"
 
@@ -356,45 +357,12 @@ static void looked(void *arg)   /* (the file made anew by another program, as Te
 
 /* ---------- saved ---------- */
 
-static int written(const char *p, const uint8_t *d, size_t n)   /* (whole, or not at all) */
-{
-	char t[PATH_MAX + 16], real[PATH_MAX];
-	struct stat st;
-	const char *to = realpath(p, real) ? real : p;
-	snprintf(t, sizeof t, "%s.XXXXXX", to);
-	if (access(to, F_OK) == 0 && access(to, W_OK) != 0)   /* (it's kept from being changed) */
-		return -1;
-	int fd = mkstemp(t), ok = 1;
-	if (fd < 0)
-		return -1;
-	if (stat(to, &st) == 0)
-		(void)!fchown(fd, st.st_uid, st.st_gid), (void)fchmod(fd, st.st_mode & 0777);
-	else {
-		mode_t m = umask(022);
-		umask(m), (void)fchmod(fd, 0666 & ~m);
-	}
-	for (size_t k = 0; ok && k < n;) {
-		ssize_t w = write(fd, d + k, n - k);
-		if (w < 0 && errno == EINTR)
-			continue;
-		ok = w > 0, k += w > 0 ? (size_t)w : 0;
-	}
-	ok = fsync(fd) == 0 && ok;
-	ok = close(fd) == 0 && ok;
-	if (!ok || rename(t, to) != 0) {
-		int e = errno;
-		unlink(t), errno = e;
-		return -1;
-	}
-	return 0;
-}
-
 static int save_to(const char *p)
 {
 	size_t n;
 	const uint8_t *d = pdf_bytes(pdf, &n);
 	uint8_t *w = tidy && !pdf_signed(pdf) ? pdf_whole(pdf, &n) : NULL;
-	int bad = written(p, w ? w : d, n);
+	int bad = put_bytes(p, w ? w : d, n);
 	free(w);
 	if (bad) {
 		char t[PATH_MAX + 300];
@@ -522,7 +490,7 @@ static int make(const char *to, const char *which)
 			l[k++] = i;
 	uint8_t *d = which || pdf_encrypted(pdf) ? pages_extract(pdf, l, k, &n) : tidy && !pdf_signed(pdf) ? pdf_whole(pdf, &n) : NULL;
 	const uint8_t *b = d ? d : pdf_bytes(pdf, &n);
-	int bad = written(to, b, n);
+	int bad = put_bytes(to, b, n);
 	free(l), free(d);
 	return bad;
 }
@@ -725,7 +693,7 @@ static void extracted(const char *p, int k)
 	(void)k;
 	if (p && *p && pdf) {
 		uint8_t *d = pages_extract(pdf, l, m, &n);
-		if (written(p, d, n) != 0) {
+		if (put_bytes(p, d, n) != 0) {
 			char t[PATH_MAX + 64];
 			setf(t, sizeof t, _("%s couldn't be saved."), p);
 			ui_message(_("Deskpad Folio"), t);

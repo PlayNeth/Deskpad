@@ -127,7 +127,7 @@ common/spd.o apps/sysinfo/main.o: common/spd.h
 EXTRA_notes = apps/notepad/view.o apps/notepad/text.o apps/notepad/syntax.o apps/notepad/colors.o $(PROOF_OBJ)
 LIBS_notes = -pthread -ldl
 # (Deskpad Works' programs share apps/works, and the readers of zipped XML their files are)
-WORKS_OBJ = apps/works/tools.o apps/works/box.o apps/works/paper.o apps/works/print.o apps/works/recover.o common/job.o common/zip.o common/xml.o
+WORKS_OBJ = apps/works/tools.o apps/works/box.o apps/works/put.o apps/works/paper.o apps/works/print.o apps/works/recover.o common/job.o common/zip.o common/xml.o
 EXTRA_sheet = $(WORKS_OBJ)
 EXTRA_write = $(WORKS_OBJ) $(PROOF_OBJ)
 # (Show's text is Write's: its paragraphs, its lines, its rich text)
