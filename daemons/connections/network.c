@@ -1149,11 +1149,11 @@ void net_window_open(void)
 	dev_props->on_change = props_clicked;
 	dev_delete = ui_add(win, UI_BUTTON, 270, y, 80, 23, _("Delete"));
 	dev_delete->on_change = delete_clicked;
-	Widget *nw = ui_add(win, UI_BUTTON, W - 12 - 140, y, 140, 23, _("New Connection..."));
+	Widget *nw = ui_add(win, UI_BUTTON, W - 12 - 144, y, 144, 23, _("New Connection..."));
 	nw->on_change = new_clicked;
-	Widget *wf = ui_add(win, UI_BUTTON, W - 12 - 140, y + 29, 140, 23, _("Wireless Networks..."));
+	Widget *wf = ui_add(win, UI_BUTTON, W - 12 - 144, y + 29, 144, 23, _("Wireless Networks..."));
 	wf->on_change = wireless_clicked;
-	net_tray = ui_add(win, UI_CHECK, 12, y + 32, W - 24 - 150, 18, _("Show the network icon on the taskbar"));
+	net_tray = ui_add(win, UI_CHECK, 12, y + 32, W - 24 - 154, 18, _("Show the network icon on the taskbar"));
 	net_tray->value = tray_icon_on(TRAY_NET);
 	net_tray->on_change = net_tray_toggled;
 	Widget *c = ui_add(win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
