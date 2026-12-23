@@ -21216,3 +21216,12 @@ msgstr "ログオン画面のアイコンを変更するには認証が必要で
 msgctxt "disk"
 msgid "Volume"
 msgstr "ボリューム"
+
+#: apps/write/main.c
+msgid "Open Link"
+msgstr "リンクを開く"
+
+#: apps/write/view.c
+#, c-format
+msgid "Ctrl+click to open %s"
+msgstr "Ctrl+クリックで %s を開きます"

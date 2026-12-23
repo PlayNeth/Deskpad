@@ -21358,3 +21358,12 @@ msgstr "Чтобы изменить значки экрана входа, тре
 msgctxt "disk"
 msgid "Volume"
 msgstr "Том"
+
+#: apps/write/main.c
+msgid "Open Link"
+msgstr "Открыть ссылку"
+
+#: apps/write/view.c
+#, c-format
+msgid "Ctrl+click to open %s"
+msgstr "Ctrl+щелчок: открыть %s"

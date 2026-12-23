@@ -44,8 +44,7 @@ static void spelling(void);
 
 static unsigned tool_state(int id);
 static void tool_run(int id, int arrow, int times, int x, int y);
-static void tool_tip(const char *t);
-static ToolHost host = {.state = tool_state, .run = tool_run, .tip = tool_tip, .fill = {255, 255, 0}, .color = {190, 0, 0}, .money = ""};
+static ToolHost host = {.state = tool_state, .run = tool_run, .tip = status_tip, .fill = {255, 255, 0}, .color = {190, 0, 0}, .money = ""};
 
 static const Tool row1[] = {{W_NEW, 0, N_("New")}, {W_OPEN, 0, N_("Open")}, {W_SAVE, 0, N_("Save")}, {W_SEP, 0, NULL}, {W_PRINT, 0, N_("Print")}, {W_PREVIEW, 0, N_("Print Preview")}, {W_SPELL, 0, N_("Spelling and Grammar")}, {W_FIND, 0, N_("Find")}, {W_SEP, 0, NULL},
 	{W_CUT, 0, N_("Cut")}, {W_COPY, 0, N_("Copy")}, {W_PASTE, 0, N_("Paste")}, {W_PAINTER, 0, N_("Format Painter (double-click to keep it)")}, {W_SEP, 0, NULL}, {W_UNDO, 0, N_("Undo")}, {W_REDO, 0, N_("Redo")}, {W_SEP, 0, NULL},
@@ -80,7 +79,7 @@ static unsigned tool_state(int id)
 }
 
 static char tip_text[128];
-static void tool_tip(const char *t)
+void status_tip(const char *t)
 {
 	setf(tip_text, sizeof tip_text, "%s", t ? t : "");
 	ui_damage(status);
@@ -102,7 +101,7 @@ static void cell_filled(int c) { table_look(T_FILL, c < 0 ? AUTO_COLOR : (uint32
 static void line_colored(int c) { table_look(T_LINE_COLOR, c < 0 ? 0 : (uint32_t)c); }
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_PDF, M_PAGE, M_PREVIEW, M_PRINT, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_PASTE_TEXT, M_DELETE, M_ALL, M_FIND, M_NEXT, M_REPLACE, M_RULER, M_MARKS, M_HEADER, M_FOOTER, M_BODY,
-       M_BREAK, M_PICTURE, M_LINK, M_UNLINK, M_SYMBOL, M_CONTENTS, M_FONT, M_PARA, M_STYLES, M_BULLETS, M_NUMBERS, M_LETTERS, M_ROMANS, M_NO_LIST, M_IN, M_OUT, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_SUP, M_SUB, M_PLAIN,
+       M_BREAK, M_PICTURE, M_LINK, M_UNLINK, M_OPEN_LINK, M_SYMBOL, M_CONTENTS, M_FONT, M_PARA, M_STYLES, M_BULLETS, M_NUMBERS, M_LETTERS, M_ROMANS, M_NO_LIST, M_IN, M_OUT, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_SUP, M_SUB, M_PLAIN,
        M_LEFT, M_CENTER, M_RIGHT, M_JUSTIFY, M_GROW, M_SHRINK, M_COUNT, M_ABOUT, M_FIT,
        M_TABLE, M_ROW_UP, M_ROW_DOWN, M_COL_LEFT, M_COL_RIGHT, M_ROW_OUT, M_COL_OUT, M_TABLE_OUT, M_MERGE, M_SPLIT, M_EVEN, M_HEAD, M_CELL_FILL, M_LINE_COLOR, M_TOP, M_MIDDLE, M_BOTTOM, M_T_LEFT, M_T_CENTER, M_T_RIGHT,
        M_FIELD = 150, M_LINE = 170, M_ZOOM = 200, M_SPACING = 220, M_UNDO_N = 500, M_REDO_N = 700, M_GRID = 1000 };
@@ -765,6 +764,7 @@ static void run(UiWindow *uw, int id)
 		break;
 	}
 	case M_LINK: link_box(); break;
+	case M_OPEN_LINK: follow_link(link_here()); break;
 	case M_UNLINK: change_look((Change){.what = CH_LINK}, _("Remove Link")); break;
 	case M_SYMBOL: symbol_box(); break;
 	case M_CONTENTS: insert_contents(); break;
@@ -898,8 +898,8 @@ void context_menu(int x, int y)
 {
 	UiMenuItem m[48] = {{0}};
 	int n = text == BODY && !cells_chosen() ? proof_menu(&proofs, AT(caret.p, caret.at), m) : 0;
-	const Para *p = para_at(caret.p);
-	int link = p->n && doc->look[para_look_at(p, caret.at < p->n ? caret.at : p->n - 1)].link;
+	const char *to = link_here();
+	int link = *to != 0;
 	m[n++] = (UiMenuItem){.label = _("Cut\tCtrl+X"), .id = M_CUT, .disabled = !chosen()}, m[n++] = (UiMenuItem){.label = _("Copy\tCtrl+C"), .id = M_COPY, .disabled = !chosen()}, m[n++] = (UiMenuItem){.label = _("Paste\tCtrl+V"), .id = M_PASTE};
 	m[n++].separator = 1;
 	if (in_table()) {
@@ -907,6 +907,8 @@ void context_menu(int x, int y)
 		m[n++].separator = 1;
 	}
 	m[n++] = (UiMenuItem){.label = _("Font...\tCtrl+D"), .id = M_FONT}, m[n++] = (UiMenuItem){.label = _("Paragraph..."), .id = M_PARA};
+	if (link && *to != '#')
+		m[n++] = (UiMenuItem){.label = _("Open Link"), .id = M_OPEN_LINK};
 	m[n++] = (UiMenuItem){.label = link ? _("Edit Link...") : _("Link...\tCtrl+K"), .id = M_LINK};
 	if (link && chosen())
 		m[n++] = (UiMenuItem){.label = _("Remove Link"), .id = M_UNLINK};

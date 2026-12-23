@@ -239,6 +239,7 @@ Deskpad Write sirve para hacer cartas, informes y otros documentos. Abre y guard
 - Haga doble clic en la parte superior o inferior de una página para escribir su encabezado o su pie de página. Insertar > Campo pone el número de página, la fecha y otros datos.
 - Insertar > Tabla de contenido hace una lista de los títulos. Si los cambia, actualícela desde el mismo menú.
 - Arrastre las esquinas de una imagen para cambiar su tamaño.
+- Ctrl+clic en un vínculo lo abre. Ctrl+K pone uno en lo seleccionado.
 - Ctrl+Espacio quita la negrita, los colores y otros formatos de lo que está seleccionado. Ctrl+Mayús+V pega el texto sin su propio formato.
 - Las notas al pie, el texto en columnas y las tablas dentro de tablas no se conservan. Write lo avisa antes de guardar encima de un documento que los tenga.
 - Si Write se interrumpe antes de que usted guarde, ofrece una copia del documento la próxima vez que se abre.

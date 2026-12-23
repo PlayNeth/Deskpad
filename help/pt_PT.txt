@@ -239,6 +239,7 @@ O Deskpad Write cria cartas, relatórios e outros documentos. Abre e guarda Open
 - Faça duplo clique no topo ou no fundo de uma página para escrever o cabeçalho ou o rodapé. Inserir > Campo insere o número da página, a data e outros.
 - Inserir > Índice lista os títulos. Depois de os alterar, atualize-o no mesmo menu.
 - Arraste os cantos de uma imagem para lhe alterar o tamanho.
+- Ctrl+clique numa hiperligação para a abrir. Ctrl+K coloca uma no que está selecionado.
 - Ctrl+Space remove o negrito, as cores e outros formatos da seleção. Ctrl+Shift+V cola o texto sem a formatação original.
 - As notas de rodapé, o texto em colunas e as tabelas dentro de tabelas não são mantidos. O Write avisa antes de guardar por cima de um documento que os contenha.
 - Se o Write for interrompido antes de guardar, propõe uma cópia do documento da próxima vez que for aberto.

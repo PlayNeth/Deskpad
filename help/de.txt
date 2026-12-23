@@ -239,6 +239,7 @@ Mit Deskpad Write erstellen Sie Briefe, Berichte und andere Dokumente. Es öffne
 - Doppelklicken Sie oben oder unten auf eine Seite, um die Kopf- oder Fußzeile zu schreiben. Einfügen > Feld fügt die Seitenzahl, das Datum und anderes ein.
 - Einfügen > Inhaltsverzeichnis listet die Überschriften auf. Nach Änderungen aktualisieren Sie es im selben Menü.
 - Ziehen Sie an den Ecken eines Bildes, um seine Größe zu ändern.
+- Strg+Klick auf einen Link öffnet ihn. Strg+K versieht das Markierte mit einem Link.
 - Strg+Leertaste entfernt Fettdruck, Farben und andere Formate von der Markierung. Strg+Umschalt+V fügt Text ohne seine Formate ein.
 - Fußnoten, Text in Spalten und Tabellen in Tabellen bleiben nicht erhalten. Write weist darauf hin, bevor ein Dokument mit solchen Inhalten überschrieben wird.
 - Wird Write unterbrochen, bevor Sie speichern, bietet es beim nächsten Öffnen eine Kopie des Dokuments an.

@@ -22,6 +22,8 @@ static inline Pos first(void) { return pos_cmp(caret, anchor) < 0 ? caret : anch
 static inline Pos last(void) { return pos_cmp(caret, anchor) < 0 ? anchor : caret; }
 static inline int chosen(void) { return pos_cmp(caret, anchor) != 0; }
 
+void status_tip(const char *t);          /* (said in the status bar: main.c) */
+
 /* ---- view.c ---- */
 double scale(void);                      /* (pixels a point) */
 void view_draw(Widget *w, Surface *s);
@@ -38,6 +40,8 @@ void line_ends(Pos p, Pos *from, Pos *to);
 void view_page(int by);
 void view_reset(void);
 void margin_on(int page);                /* (the header or footer that's typed in is that page's) */
+const char *link_here(void);
+void follow_link(const char *to);        /* (opened, as the desktop opens what's of its kind) */
 int pic_chosen(void);                    /* (a picture, alone: 1) */
 
 /* ---- edit.c ---- */

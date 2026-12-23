@@ -21571,3 +21571,12 @@ msgstr "المصادقة مطلوبة لتغيير رموز شاشة تسجيل 
 msgctxt "disk"
 msgid "Volume"
 msgstr "وحدة التخزين"
+
+#: apps/write/main.c
+msgid "Open Link"
+msgstr "فتح الارتباط"
+
+#: apps/write/view.c
+#, c-format
+msgid "Ctrl+click to open %s"
+msgstr "Ctrl+نقرة لفتح %s"

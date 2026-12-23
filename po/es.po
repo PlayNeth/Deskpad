@@ -21287,3 +21287,12 @@ msgstr "Se requiere autenticación para cambiar los iconos de la pantalla de ini
 msgctxt "disk"
 msgid "Volume"
 msgstr "Volumen"
+
+#: apps/write/main.c
+msgid "Open Link"
+msgstr "Abrir vínculo"
+
+#: apps/write/view.c
+#, c-format
+msgid "Ctrl+click to open %s"
+msgstr "Ctrl+clic para abrir %s"

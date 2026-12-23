@@ -21287,3 +21287,12 @@ msgstr "È necessaria l'autenticazione per modificare le icone della schermata d
 msgctxt "disk"
 msgid "Volume"
 msgstr "Volume"
+
+#: apps/write/main.c
+msgid "Open Link"
+msgstr "Apri collegamento"
+
+#: apps/write/view.c
+#, c-format
+msgid "Ctrl+click to open %s"
+msgstr "CTRL+clic per aprire %s"

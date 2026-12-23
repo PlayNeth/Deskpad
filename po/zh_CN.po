@@ -21216,3 +21216,12 @@ msgstr "更改登录屏幕的图标需要身份验证"
 msgctxt "disk"
 msgid "Volume"
 msgstr "卷"
+
+#: apps/write/main.c
+msgid "Open Link"
+msgstr "打开链接"
+
+#: apps/write/view.c
+#, c-format
+msgid "Ctrl+click to open %s"
+msgstr "按住 Ctrl 并单击可打开 %s"

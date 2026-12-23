@@ -21287,3 +21287,12 @@ msgstr "Zum Ändern der Symbole des Anmeldebildschirms ist eine Authentifizierun
 msgctxt "disk"
 msgid "Volume"
 msgstr "Volume"
+
+#: apps/write/main.c
+msgid "Open Link"
+msgstr "Link öffnen"
+
+#: apps/write/view.c
+#, c-format
+msgid "Ctrl+click to open %s"
+msgstr "Strg+Klick öffnet %s"

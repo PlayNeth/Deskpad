@@ -21358,3 +21358,12 @@ msgstr "Wymagane jest uwierzytelnienie, aby zmienić ikony ekranu logowania"
 msgctxt "disk"
 msgid "Volume"
 msgstr "Wolumin"
+
+#: apps/write/main.c
+msgid "Open Link"
+msgstr "Otwórz łącze"
+
+#: apps/write/view.c
+#, c-format
+msgid "Ctrl+click to open %s"
+msgstr "Ctrl+kliknięcie otwiera %s"

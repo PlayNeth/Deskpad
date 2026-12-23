@@ -21216,3 +21216,12 @@ msgstr "變更登入螢幕的圖示需要身份驗證"
 msgctxt "disk"
 msgid "Volume"
 msgstr "磁碟區"
+
+#: apps/write/main.c
+msgid "Open Link"
+msgstr "開啟連結"
+
+#: apps/write/view.c
+#, c-format
+msgid "Ctrl+click to open %s"
+msgstr "按住 Ctrl 並按一下可開啟 %s"

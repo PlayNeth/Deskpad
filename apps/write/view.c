@@ -470,9 +470,9 @@ static struct { int what, x, y, mode, table, col, start, size, moved; Pos from, 
 
 static void cursor(int which)
 {
-	static Cursor c[6];
+	static Cursor c[7];
 	static int now = -1;
-	static const unsigned shape[] = {XC_left_ptr, XC_xterm, XC_sb_h_double_arrow, XC_sb_v_double_arrow, XC_bottom_right_corner, XC_bottom_left_corner};
+	static const unsigned shape[] = {XC_left_ptr, XC_xterm, XC_sb_h_double_arrow, XC_sb_v_double_arrow, XC_bottom_right_corner, XC_bottom_left_corner, XC_hand2};
 	if (which == now)
 		return;
 	now = which;
@@ -559,9 +559,56 @@ static void drag_on(void *arg)
 	ui_timer(50, drag_on, NULL);
 }
 
-static void follow_link(const char *to)
+/* the link a letter at x, y has, "" when none: only on the letter itself, not in what's empty beside the line. (One to
+   another place in the document, "#...", isn't followed, so it's none.) */
+static const char *link_at(int x, int y)
 {
-	if (*to == '#')
+	int end;
+	double py, px = (x - page_x()) / scale();
+	int pg = page_under(y, &py);
+	Pos q = under(x, y, &end);
+	const Para *p = para_at(q.p);
+	for (int back = 0; back < 2; back++) {   /* (the letter after where the caret would go, then the one before) */
+		int a = q.at, b = q.at;
+		if (back)
+			do a--; while (a > 0 && (p->t[a] & 0xc0) == 0x80);
+		else
+			do b++; while (b < p->n && (p->t[b] & 0xc0) == 0x80);
+		if (a < 0 || b > p->n)
+			continue;
+		const char *to = doc->look[para_look_at(p, a)].link ? doc->word[doc->look[para_look_at(p, a)].link] : "";
+		double x0, y0, h0, x1, y1, h1;
+		int g0, g1;
+		if (*to && *to != '#' && place_of((Pos){q.p, a}, 0, &x0, &y0, &h0, &g0) && place_of((Pos){q.p, b}, 1, &x1, &y1, &h1, &g1) &&
+		    g0 == pg && g1 == pg && px >= fmin(x0, x1) && px <= fmax(x0, x1) && py >= y0 && py <= y0 + h0)
+			return to;
+	}
+	return "";
+}
+
+/* the link the caret's in, "" when none */
+const char *link_here(void)
+{
+	const Para *p = para_at(caret.p);
+	int k = p->n ? (int)doc->look[para_look_at(p, caret.at < p->n ? caret.at : p->n - 1)].link : 0;
+	return k ? doc->word[k] : "";
+}
+
+/* the address of the link pointed at, in the status bar */
+static void link_tip(const char *to)
+{
+	static char now[512];
+	if (!strncmp(now, to, sizeof now - 1))
+		return;
+	snprintf(now, sizeof now, "%s", to);
+	char t[640];
+	snprintf(t, sizeof t, _("Ctrl+click to open %s"), now);
+	status_tip(*now ? t : "");
+}
+
+void follow_link(const char *to)
+{
+	if (!*to || *to == '#' || *to == '-')
 		return;
 	pid_t p = fork();
 	if (p == 0) {
@@ -627,12 +674,9 @@ int view_event(Widget *w, XEvent *e)
 		}
 		Pos q = under(x, y, &end);
 		const Para *pa = para_at(q.p);
-		if (times == 1 && e->xbutton.state & ControlMask && pa->n) {
-			const Look *l = &doc->look[para_look_at(pa, q.at < pa->n ? q.at : pa->n - 1)];
-			if (l->link) {
-				follow_link(doc->word[l->link]);
-				return 1;
-			}
+		if (times == 1 && e->xbutton.state & ControlMask && *link_at(x, y)) {
+			follow_link(link_at(x, y));
+			return 1;
 		}
 		held.what = AT_TEXT, held.mode = times;
 		if (e->xbutton.state & ShiftMask && times == 1) {
@@ -671,13 +715,17 @@ int view_event(Widget *w, XEvent *e)
 	}
 	if (e->type == MotionNotify) {
 		if (!held.what) {
-			int h = 0;
+			int h = 0, in = x >= page_x() && x <= page_x() + page_w() && x < w->x + side() && y < w->y + foot();
+			const char *to = in ? link_at(x, y) : "";
+			link_tip(to);
 			if (x >= w->x + side() || y >= w->y + foot())
 				cursor(0);
 			else if ((h = handle_at(x, y)))
 				cursor(h == 1 || h == 9 ? 4 : h == 3 || h == 7 ? 5 : h == 4 || h == 6 ? 2 : 3);
 			else if (column_at(x, y, &table, &col))
 				cursor(2);
+			else if (*to)
+				cursor(6);
 			else
 				cursor(x < page_x() || x > page_x() + page_w() ? 0 : 1);
 			return 1;
@@ -740,7 +788,7 @@ int view_event(Widget *w, XEvent *e)
 		return 1;
 	}
 	if (e->type == LeaveNotify)
-		cursor(0);
+		cursor(0), link_tip("");
 	return 1;
 }
 

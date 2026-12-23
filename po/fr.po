@@ -21287,3 +21287,12 @@ msgstr "Une authentification est nécessaire pour modifier les icônes de l'écr
 msgctxt "disk"
 msgid "Volume"
 msgstr "Volume"
+
+#: apps/write/main.c
+msgid "Open Link"
+msgstr "Ouvrir le lien"
+
+#: apps/write/view.c
+#, c-format
+msgid "Ctrl+click to open %s"
+msgstr "Ctrl+clic pour ouvrir %s"
