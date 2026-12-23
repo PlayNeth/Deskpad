@@ -866,12 +866,15 @@ def _wireless(pen):
 def _bluetooth(pen):
     """Bluetooth's rune on its blue oval"""
     pen.ellipse(7, 2, 18, 28, BLUE, OUTLINE)
+    left, top, right, foot = pen.img.getbbox()
+    wide = right - left
     w = max(1, pen.p(2))
-    x = (pen.n - w) // 2
-    with pen.mirror(y=2, h=28):
-        pen.d.rectangle((x, pen.p(6), x + w - 1, pen.p(26) - 1), fill=WHITE)
-        pen.line([(11, 21), (21, 11), (16, 6)], WHITE, width=w)
-        pen.line([(11, 11), (21, 21)], WHITE, width=w)
+    w += (wide - w) % 2   # (a stem as odd or even across as the oval is: in its middle)
+    x, a = left + (wide - w) // 2, int(pen.n * 0.145 + 0.2)
+    for i in range(2 * a + 1):   # (from the middle out, up and down alike: the arms cross, and the right ones come back to the stem)
+        for y in ((top + foot) // 2 - 1 - i, (top + foot) // 2 + i):
+            for at in (0, i if i <= a else 2 * a - i, -i if i <= a else 0):
+                pen.d.rectangle((x + at, y, x + at + w - 1, y), fill=WHITE)
 
 
 @icon("status", "notifications-disabled", "notification-disabled", "weather-clear-night")

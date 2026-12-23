@@ -1602,11 +1602,10 @@ def quiet(p):
 pic("bluetooth-disabled")(lambda p: bluetooth(p, ("e4e7ea", "a4abb4", "6c747e"), "4a5058"))
 
 
-RUNE = {   # (pixel by pixel where a pixel shows, on an oval as odd or even across as it is, so its stem is in the middle)
-    11: ("  o  ", "  oo ", "o o o", " ooo ", "  o  ", " ooo ", "o o o", "  oo ", "  o  "),
-    13: ("   o   ", "   oo  ", "   o o ", "o  o  o", " o o o ", "  ooo  ", "   o   ", "  ooo  ", " o o o ", "o  o  o", "   o o ", "   oo  ", "   o   "),
-    16: ("    oo    ", "    ooo   ", "    oooo  ", "    oo oo ", "oo  oo  oo", " oo oo oo ", "  oooooo  ", "   oooo   ",
-         "   oooo   ", "  oooooo  ", " oo oo oo ", "oo  oo  oo", "    oo oo ", "    oooo  ", "    ooo   ", "    oo    ")}
+RUNE = {wide: half + half[::-1] for wide, half in {   # (pixel by pixel where a pixel shows; its upper half, and the lower one is the same turned over)
+    11: ("  o  ", "  oo ", "o o o", " ooo ", "  o  "),   # (on an oval as odd or even across as it is, and even in height as every icon is: in the middle both ways)
+    13: ("   o   ", "   oo  ", "   o o ", "o  o  o", " o o o ", "  ooo  ", "   o   "),
+    16: ("    oo    ", "    ooo   ", "    oooo  ", "    oo oo ", "oo  oo  oo", " oo oo oo ", "  oooooo  ", "   oooo   ")}.items()}
 
 
 @pic("bluetooth")
