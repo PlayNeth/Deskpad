@@ -10,7 +10,7 @@ typedef struct { int from, to; float x, w; uint16_t look; uint8_t kind, level, d
 typedef struct { int from, to, piece, npiece; float asc, h, w; } Line;    /* (asc: its baseline from its top; w: to its text's end) */
 typedef struct {
 	float width, height;
-	int nline, npiece, page, pages, tag;   /* (page, pages: what its fields say) */
+	int nline, npiece, page, pages, names;   /* (page, pages, names: what its fields say) */
 	char label[32];
 	float label_x, label_w;
 	int rtl, fields;
