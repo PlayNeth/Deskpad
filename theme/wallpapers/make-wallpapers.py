@@ -453,24 +453,23 @@ def frame_grid(w, h):
     return (x + 0.5) / k, (y + 0.5) / k
 
 
-def logo_layer(c, x, y, k):
-    """Deskpad's mark, the icon theme's "deskpad" (theme/icons/make-icons.py: a writing pad, ruled, with its rings)
-    drawn from its own 32-unit grid, `k` frame units a unit, its grid's corner at (x, y)"""
-    def box(gx, gy, gw, gh, col):
-        c.rect(x + gx * k, y + gy * k, gw * k, gh * k, col)
-    box(6, 4, 21, 27, "#000028")              # (its shadow)
-    box(5, 3, 21, 27, "#404040")              # (the sheet's outline, then the sheet)
-    box(6, 4, 19, 25, "#fffae1")
-    for i in range(5):
-        box(8, 12 + i * 4, 16, 1, "#78a0dc")  # (the rules)
-    box(10, 6, 1, 23, "#dc5050")              # (the margin)
-    for i in range(4):
-        box(8 + i * 5, 1, 2, 5, "#404040")    # (the rings)
+def logo_mark(n):
+    """Deskpad's mark, the icon theme's "deskpad" as its smooth set draws it (theme/icons/smooth.py), n pixels
+    square, without the shadow on the floor under it (brand gives it one of its own): premultiplied RGBA, 0..1"""
+    import sys
+    sys.path.insert(0, os.path.join(HERE, "..", "icons"))
+    import smooth
+    p = smooth.Pen(n)
+    p.shadow = lambda *a, **k: None
+    smooth.PICTURES["deskpad"](p)
+    a = np.asarray(p.image().convert("RGBA"), float) / 255
+    a[..., :3] *= a[..., 3:4]
+    return a
 
 
 def brand(img, fw, s):
     """the mark and "Deskpad" at the bottom right, inside what every screen's shape keeps: SAFE_RIGHT and
-    SAFE_BOTTOM from the corner (frame units), the mark 80 x 96 with a soft shadow, a gap of 20, then the name, 72
+    SAFE_BOTTOM from the corner (frame units), the mark with a soft shadow, a gap, then the name, 72
     bold, letters 2 closer, with its own shadow"""
     from PIL import ImageDraw, ImageFont
     h, w = img.shape[:2]
@@ -481,12 +480,12 @@ def brand(img, fw, s):
     tw = advance[-1] / s                               # (frame units, the last letter's spacing included, as CSS)
     left = fw - SAFE_RIGHT - (80 + 20 + tw)
     top = 1080 - SAFE_BOTTOM - 96
-    # the mark: whole pixels where its units are (so it's crisp at 1920 x 1080), with drop-shadow(2px 3px 3px)
-    mx, my = round((left - 8) * s) / s, round(top * s) / s
-    c = Cairo(w, h)
-    c.cr.set_antialias(c.cairo.ANTIALIAS_NONE if abs(3 * s - round(3 * s)) < 1e-6 else c.cairo.ANTIALIAS_DEFAULT)
-    logo_layer(c, mx, my, 3)
-    mark = c.layer()
+    # the mark: 96 units square (what shows of it 71 x 88, its right edge 27 from the name, as the pad drawn here
+    # before it was), on whole pixels, with drop-shadow(2px 3px 3px)
+    n = int(round(96 * s))
+    x0, y0 = int(round((left - 11) * s)), int(round((top + 1) * s))
+    mark = np.zeros((h, w, 4))
+    mark[y0:y0 + n, x0:x0 + n] = logo_mark(n)[:max(0, min(n, h - y0)), :max(0, min(n, w - x0))]
     sh = np.roll(blur(mark[..., 3], 3 * s), (int(round(3 * s)), int(round(2 * s))), (0, 1))
     img = over(img, (0, 20, 70), sh * 0.45)
     img = over_pm(img, mark)
