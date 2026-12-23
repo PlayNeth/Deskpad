@@ -304,42 +304,43 @@ static const struct { const char *label, *names[4]; } roles[] = {
 };
 #define NROLES ((int)(sizeof roles / sizeof *roles))
 
-/* a pointer's picture from the theme (libXcursor), kept as an icon of our own ("#cur/theme/name") */
-static Picture pointer_picture(const char *theme, int role)
+/* a pointer's picture from the theme (libXcursor), as an icon of our own ("#cur/theme/name"): what's drawn of it, without
+ * the empty room round it, in the middle of a square of 32; one that's taller than `tall` made smaller */
+static Picture pointer_picture(const char *theme, int role, int tall)
 {
+	enum { SZ = 32 };
 	char key[200];
 	snprintf(key, sizeof key, "#cur/%s/%s", theme, roles[role].names[0]);
-	Picture p = icons_lookup(key, 32);
-	if (p)
+	Picture p = icons_lookup(key, SZ);
+	XcursorImage *im = NULL;
+	for (int k = 0; !p && !im && k < 4 && roles[role].names[k]; k++)
+		im = XcursorLibraryLoadImage(roles[role].names[k], theme, dpx(24));
+	if (!im)
 		return p;
-	for (int k = 0; k < 4 && roles[role].names[k]; k++) {
-		XcursorImage *im = XcursorLibraryLoadImage(roles[role].names[k], theme, 32);
-		if (!im)
-			continue;
-		uint32_t *argb = malloc((size_t)im->width * im->height * 4);
-		if (argb) {
-			for (size_t i = 0; i < (size_t)im->width * im->height; i++) {   /* (premultiplied: back to straight) */
-				uint32_t px = im->pixels[i], a = px >> 24;
-				if (a && a < 255) {
-					uint32_t r = ((px >> 16) & 255) * 255 / a, g = ((px >> 8) & 255) * 255 / a, b = (px & 255) * 255 / a;
-					px = a << 24 | (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (b > 255 ? 255 : b);
-				}
-				argb[i] = px;
+	int w = (int)im->width, h = (int)im->height, x0 = w, y0 = h, x1 = -1, y1 = -1;
+	for (int y = 0; y < h; y++)
+		for (int x = 0; x < w; x++)
+			if (im->pixels[y * w + x] >> 24 > 8) {   /* (a shadow's last traces aside) */
+				x0 = x < x0 ? x : x0, x1 = x > x1 ? x : x1;
+				y0 = y < y0 ? y : y0, y1 = y;
 			}
-			int side = (int)(im->width > im->height ? im->width : im->height);   /* (square, not stretched) */
-			uint32_t *sq = calloc((size_t)side * side, 4);
-			if (sq) {
-				for (unsigned y = 0; y < im->height; y++)
-					memcpy(sq + (size_t)y * side, argb + (size_t)y * im->width, im->width * 4);
-				icons_register(key, 32, sq, side, side);
-				free(sq);
+	int dw = x1 - x0 + 1, dh = y1 - y0 + 1, side = dh > dpx(tall) ? dh * SZ / tall : dpx(SZ);
+	side = side < dw ? dw : side;
+	uint32_t *sq = x1 < 0 ? NULL : calloc((size_t)side * side, 4);
+	for (int y = 0; sq && y < dh; y++)
+		for (int x = 0; x < dw; x++) {   /* (premultiplied: back to straight) */
+			uint32_t px = im->pixels[(y + y0) * w + x + x0], a = px >> 24;
+			if (a && a < 255) {
+				uint32_t r = ((px >> 16) & 255) * 255 / a, g = ((px >> 8) & 255) * 255 / a, b = (px & 255) * 255 / a;
+				px = a << 24 | (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (b > 255 ? 255 : b);
 			}
-			free(argb);
+			sq[(size_t)(y + (side - dh) / 2) * side + x + (side - dw) / 2] = px;
 		}
-		XcursorImageDestroy(im);
-		return icons_lookup(key, 32);
-	}
-	return 0;
+	if (sq)
+		icons_register(key, SZ, sq, side, side);
+	free(sq);
+	XcursorImageDestroy(im);
+	return icons_lookup(key, SZ);
 }
 
 static void draw_pointers(Widget *wd, Surface *s)
@@ -348,14 +349,14 @@ static void draw_pointers(Widget *wd, Surface *s)
 	bevel(s->pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);   /* (a list's frame) */
 	const char *theme = theme_combo->value > 0 ? cursor_themes[theme_combo->value - 1].name : "default";
 	BFont *f = ui_font(0);
-	int row = (wd->h - 4) / NROLES, sz = row - 2 < 32 ? row - 2 : 32;   /* (a pointer as big as its row lets it be) */
+	int row = (wd->h - 4) / NROLES;
 	draw_clip(s, wd->x + 2, wd->y + 2, wd->w - 4, wd->h - 4);
 	for (int i = 0; i < NROLES; i++) {
 		int y = wd->y + 2 + i * row;
 		font_draw(f, s, wd->x + 8, y + (row - font_height(f)) / 2 + font_ascent(f), C_TEXT, _(roles[i].label), -1);
-		Picture p = pointer_picture(theme, i);
-		if (p && sz > 0)
-			icons_draw(s, p, wd->x + wd->w - 8 - sz - (32 - sz) / 2, y + (row - sz) / 2, sz);
+		Picture p = row > 2 ? pointer_picture(theme, i, row + 1) : 0;
+		if (p)
+			icons_draw(s, p, wd->x + wd->w - 8 - 32, y + (row - 32) / 2, 32);
 	}
 	draw_unclip(s);
 }
