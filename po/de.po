@@ -21269,3 +21269,16 @@ msgstr "Links zu anderen Stellen im Dokument und selbst berechnete Angaben wie Q
 #: apps
 msgid "pictures that aren't PNG or JPEG"
 msgstr "Bilder, die weder PNG noch JPEG sind"
+
+#: apps/cpl/display.c:450
+#, c-format
+msgid "The login screen's icons couldn't be changed.\n\n%s"
+msgstr "Die Symbole des Anmeldebildschirms konnten nicht geändert werden.\n\n%s"
+
+#: data/org.deskpad.policy.in:20
+msgid "Change the login screen's icons"
+msgstr "Symbole des Anmeldebildschirms ändern"
+
+#: data/org.deskpad.policy.in:21
+msgid "Authentication is required to change the icons of the login screen"
+msgstr "Zum Ändern der Symbole des Anmeldebildschirms ist eine Authentifizierung erforderlich"

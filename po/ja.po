@@ -21198,3 +21198,16 @@ msgstr "文書内の他の場所へのリンクと、相互参照などの自動
 #: apps
 msgid "pictures that aren't PNG or JPEG"
 msgstr "PNG でも JPEG でもない画像"
+
+#: apps/cpl/display.c:450
+#, c-format
+msgid "The login screen's icons couldn't be changed.\n\n%s"
+msgstr "ログオン画面のアイコンを変更できませんでした。\n\n%s"
+
+#: data/org.deskpad.policy.in:20
+msgid "Change the login screen's icons"
+msgstr "ログオン画面のアイコンの変更"
+
+#: data/org.deskpad.policy.in:21
+msgid "Authentication is required to change the icons of the login screen"
+msgstr "ログオン画面のアイコンを変更するには認証が必要です"

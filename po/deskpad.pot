@@ -11,7 +11,7 @@ msgstr ""
 msgid "Games"
 msgstr ""
 
-#: src/apps.c:20 src/taskbar_menus.c:726 apps/cpl/controllers.c:241 apps/cpl/display.c:635 apps/cpl/power.c:543 apps/cpl/sounds.c:824
+#: src/apps.c:20 src/taskbar_menus.c:726 apps/cpl/controllers.c:241 apps/cpl/display.c:672 apps/cpl/power.c:543 apps/cpl/sounds.c:824
 msgid "Settings"
 msgstr ""
 
@@ -245,7 +245,7 @@ msgstr ""
 msgid "Run..."
 msgstr ""
 
-#: src/taskbar_menus.c:740 daemons/greeter/main.c:1122
+#: src/taskbar_menus.c:740 daemons/greeter/main.c:1138
 msgid "Shut Down..."
 msgstr ""
 
@@ -277,11 +277,11 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: src/winmenu.c:161 apps/cpl/mouse.c:302 apps/moviemaker/timeline.c:1510 apps/moviemaker/timeline.c:1530 apps/paint/advview.c:706 apps/folio/edit.c:654 apps/sheet/cmds.c:302 apps/show/acts.c:369 apps/show/stage.c:631
+#: src/winmenu.c:161 apps/cpl/mouse.c:302 apps/moviemaker/timeline.c:1510 apps/moviemaker/timeline.c:1530 apps/paint/advview.c:708 apps/folio/edit.c:654 apps/sheet/cmds.c:302 apps/show/acts.c:369 apps/show/stage.c:634
 msgid "Move"
 msgstr ""
 
-#: src/winmenu.c:162 apps/cpl/advdisplay.c:719 apps/cpl/printers.c:541 apps/explorer/main.c:468 apps/explorer/main.c:469 apps/explorer/main.c:471 apps/media/viewer.c:983 apps/archive/main.c:805 apps/cleanup/main.c:607 apps/sysinfo/main.c:447 apps/sysinfo/main.c:879 apps/sysinfo/main.c:914 apps/programs/main.c:267 apps/programs/main.c:269 apps/programs/main.c:1576 apps/fonts/main.c:668 apps/show/stage.c:631 common/browse_list.c:708 common/browse_ops.c:526
+#: src/winmenu.c:162 apps/cpl/advdisplay.c:719 apps/cpl/printers.c:541 apps/explorer/main.c:468 apps/explorer/main.c:469 apps/explorer/main.c:471 apps/media/viewer.c:983 apps/archive/main.c:805 apps/cleanup/main.c:607 apps/sysinfo/main.c:447 apps/sysinfo/main.c:879 apps/sysinfo/main.c:914 apps/programs/main.c:267 apps/programs/main.c:269 apps/programs/main.c:1576 apps/fonts/main.c:668 apps/show/stage.c:634 common/browse_list.c:708 common/browse_ops.c:526
 msgid "Size"
 msgstr ""
 
@@ -698,13 +698,13 @@ msgstr ""
 msgid "No more resolutions can be added. Remove one first."
 msgstr ""
 
-#: apps/cpl/advdisplay.c:662 apps/cpl/advdisplay.c:686 apps/cpl/advdisplay.c:811 apps/cpl/controllers.c:218 apps/cpl/desktop_pages.c:468 apps/cpl/desktop_pages.c:612 apps/cpl/desktop_pages.c:973 apps/cpl/desktop_pages.c:1070 apps/cpl/display.c:453 apps/cpl/eventsounds.c:244 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:395 apps/cpl/keyboard.c:482 apps/cpl/looks.c:397 apps/cpl/mouse.c:587 apps/cpl/padservice.c:873 apps/cpl/power.c:371 apps/cpl/sounds.c:736 apps/cpl/taskbar.c:365 apps/cpl/winfonts.c:220 apps/explorer/desktop.c:96 daemons/connections/main.c:301
+#: apps/cpl/advdisplay.c:662 apps/cpl/advdisplay.c:686 apps/cpl/advdisplay.c:811 apps/cpl/controllers.c:218 apps/cpl/desktop_pages.c:468 apps/cpl/desktop_pages.c:612 apps/cpl/desktop_pages.c:973 apps/cpl/desktop_pages.c:1070 apps/cpl/display.c:487 apps/cpl/eventsounds.c:244 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:395 apps/cpl/keyboard.c:482 apps/cpl/looks.c:397 apps/cpl/mouse.c:587 apps/cpl/padservice.c:873 apps/cpl/power.c:371 apps/cpl/sounds.c:736 apps/cpl/taskbar.c:365 apps/cpl/winfonts.c:220 apps/explorer/desktop.c:96 daemons/connections/main.c:301
 msgid ""
 "The settings couldn't be saved.\n"
 "Check that ~/.config/deskpad can be written to."
 msgstr ""
 
-#: apps/cpl/advdisplay.c:703 apps/cpl/display.c:664 apps/cpl/display.c:664
+#: apps/cpl/advdisplay.c:703 apps/cpl/display.c:701 apps/cpl/display.c:701
 msgid "Display:"
 msgstr ""
 
@@ -720,7 +720,7 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:719 apps/cpl/display.c:690 apps/cpl/edidoverride.c:435
+#: apps/cpl/advdisplay.c:719 apps/cpl/display.c:727 apps/cpl/edidoverride.c:435
 msgid "Refresh rate"
 msgstr ""
 
@@ -1007,7 +1007,7 @@ msgstr ""
 msgid "Renamed, nothing deleted (they end in .deskpad-off now). Start the program again."
 msgstr ""
 
-#: apps/cpl/appcheck.c:344 apps/cpl/display.c:484
+#: apps/cpl/appcheck.c:344 apps/cpl/display.c:520
 msgid "There was nothing to turn off."
 msgstr ""
 
@@ -1459,7 +1459,7 @@ msgstr ""
 msgid "(None)"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:468 apps/cpl/desktop_pages.c:612 apps/cpl/desktop_pages.c:973 apps/cpl/desktop_pages.c:1070 apps/cpl/display.c:453 apps/cpl/display.c:457 apps/cpl/display.c:484 apps/cpl/display.c:486 apps/cpl/display.c:609 apps/cpl/display.c:642
+#: apps/cpl/desktop_pages.c:468 apps/cpl/desktop_pages.c:612 apps/cpl/desktop_pages.c:973 apps/cpl/desktop_pages.c:1070 apps/cpl/display.c:451 apps/cpl/display.c:487 apps/cpl/display.c:491 apps/cpl/display.c:520 apps/cpl/display.c:522 apps/cpl/display.c:646 apps/cpl/display.c:679
 msgid "Display Properties"
 msgstr ""
 
@@ -1575,7 +1575,7 @@ msgstr ""
 msgid "To change when the monitor turns off and the computer stands by, click Power."
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:878 apps/cpl/display.c:635
+#: apps/cpl/desktop_pages.c:878 apps/cpl/display.c:672
 msgid "Screen Saver"
 msgstr ""
 
@@ -1685,118 +1685,126 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-#: apps/cpl/display.c:457
+#: apps/cpl/display.c:450
+#, c-format
+msgid ""
+"The login screen's icons couldn't be changed.\n"
+"\n"
+"%s"
+msgstr ""
+
+#: apps/cpl/display.c:491
 msgid ""
 "libadwaita's colors couldn't be changed.\n"
 "Check that ~/.config/gtk-4.0 can be written to."
 msgstr ""
 
-#: apps/cpl/display.c:473
+#: apps/cpl/display.c:509
 msgid " and "
 msgstr ""
 
-#: apps/cpl/display.c:474
+#: apps/cpl/display.c:510
 #, c-format
 msgid "%s changes the look of every GTK program, whatever theme is chosen here."
 msgstr ""
 
-#: apps/cpl/display.c:486
+#: apps/cpl/display.c:522
 msgid "Renamed, nothing deleted (they end in .deskpad-off now). Programs that are open take it when they're started again."
 msgstr ""
 
-#: apps/cpl/display.c:516
+#: apps/cpl/display.c:552
 msgid "How programs look: GTK programs draw themselves with the theme chosen here, and Qt programs follow GTK's. Deskpad's own windows look like Windows 2000; their fonts are under Advanced."
 msgstr ""
 
-#: apps/cpl/display.c:518
+#: apps/cpl/display.c:554
 msgid "Use deskpad-gtk's colors in GNOME's libadwaita programs"
 msgstr ""
 
-#: apps/cpl/display.c:540
+#: apps/cpl/display.c:576
 msgid "Windows and buttons:"
 msgstr ""
 
-#: apps/cpl/display.c:543
+#: apps/cpl/display.c:579
 msgid "Icons:"
 msgstr ""
 
-#: apps/cpl/display.c:544
+#: apps/cpl/display.c:580
 msgid "Classic icons"
 msgstr ""
 
-#: apps/cpl/display.c:551
+#: apps/cpl/display.c:588
 msgid "Mouse pointers:"
 msgstr ""
 
-#: apps/cpl/display.c:559
+#: apps/cpl/display.c:596
 msgid "Programs already open may keep the old look until they are started again."
 msgstr ""
 
-#: apps/cpl/display.c:560
+#: apps/cpl/display.c:597
 msgid "Turn It Off"
 msgstr ""
 
-#: apps/cpl/display.c:568 apps/cpl/display.c:638
+#: apps/cpl/display.c:605 apps/cpl/display.c:675
 msgid "Fonts and Effects..."
 msgstr ""
 
-#: apps/cpl/display.c:568 apps/cpl/display.c:637
+#: apps/cpl/display.c:605 apps/cpl/display.c:674
 msgid "Check a Program..."
 msgstr ""
 
-#: apps/cpl/display.c:576 apps/cpl/display.c:637 apps/cpl/display.c:702 apps/cpl/display.c:708 apps/cpl/sounds.c:793 apps/cpl/sounds.c:798 daemons/connections/netprops_ip.c:558
+#: apps/cpl/display.c:613 apps/cpl/display.c:674 apps/cpl/display.c:739 apps/cpl/display.c:745 apps/cpl/sounds.c:793 apps/cpl/sounds.c:798 daemons/connections/netprops_ip.c:558
 msgid "Advanced..."
 msgstr ""
 
-#: apps/cpl/display.c:609
+#: apps/cpl/display.c:646
 msgid "The screen couldn't be changed to that resolution."
 msgstr ""
 
-#: apps/cpl/display.c:635 apps/notepad/colors.c:21 apps/paint/adv.c:934 apps/paint/adv.c:2307 apps/paint/advdoc.c:52 apps/paint/advdoc.c:99 apps/show/boxes.c:234 apps/show/boxes.c:255 common/psd.c:742
+#: apps/cpl/display.c:672 apps/notepad/colors.c:21 apps/paint/adv.c:934 apps/paint/adv.c:2307 apps/paint/advdoc.c:52 apps/paint/advdoc.c:99 apps/show/boxes.c:234 apps/show/boxes.c:255 common/psd.c:742
 msgid "Background"
 msgstr ""
 
-#: apps/cpl/display.c:635
+#: apps/cpl/display.c:672
 msgid "Appearance"
 msgstr ""
 
-#: apps/cpl/display.c:635
+#: apps/cpl/display.c:672
 msgid "Effects"
 msgstr ""
 
-#: apps/cpl/display.c:669
+#: apps/cpl/display.c:706
 msgid " (main screen)"
 msgstr ""
 
-#: apps/cpl/display.c:678
+#: apps/cpl/display.c:715
 msgid "Screen area"
 msgstr ""
 
-#: apps/cpl/display.c:680 apps/cpl/display.c:685
+#: apps/cpl/display.c:717 apps/cpl/display.c:722
 msgid "Less"
 msgstr ""
 
-#: apps/cpl/display.c:680 apps/cpl/display.c:686
+#: apps/cpl/display.c:717 apps/cpl/display.c:723
 msgid "More"
 msgstr ""
 
-#: apps/cpl/display.c:696
+#: apps/cpl/display.c:733
 msgid "Scaling (all displays):"
 msgstr ""
 
-#: apps/cpl/display.c:696
+#: apps/cpl/display.c:733
 msgid "Scaling:"
 msgstr ""
 
-#: apps/cpl/display.c:704
+#: apps/cpl/display.c:741
 msgid "Programs that scale to each display use this one's; the others use the main screen's. Open programs may need restarting."
 msgstr ""
 
-#: apps/cpl/display.c:706
+#: apps/cpl/display.c:743
 msgid "For every display (this X server has no setting for each). Open programs may need restarting."
 msgstr ""
 
-#: apps/cpl/display.c:715
+#: apps/cpl/display.c:752
 msgid "No screen settings could be read (is xrandr installed?)."
 msgstr ""
 
@@ -2772,7 +2780,7 @@ msgstr ""
 msgid "GTK programs follow these at once, except the dark preference: programs that are open take it when they're started again."
 msgstr ""
 
-#: apps/cpl/main.c:88 daemons/greeter/main.c:909 apps/magnifier/main.c:232
+#: apps/cpl/main.c:88 daemons/greeter/main.c:923 apps/magnifier/main.c:232
 msgid "Magnifier"
 msgstr ""
 
@@ -2780,7 +2788,7 @@ msgstr ""
 msgid "Show the part of the screen around the pointer bigger, in a window of its own."
 msgstr ""
 
-#: apps/cpl/main.c:90 daemons/greeter/main.c:908 apps/osk/main.c:318
+#: apps/cpl/main.c:90 daemons/greeter/main.c:922 apps/osk/main.c:318
 msgid "On-Screen Keyboard"
 msgstr ""
 
@@ -4134,15 +4142,15 @@ msgstr ""
 msgid "Ask me what to do"
 msgstr ""
 
-#: apps/cpl/power.c:75 daemons/greeter/main.c:852
+#: apps/cpl/power.c:75 daemons/greeter/main.c:866
 msgid "Stand by"
 msgstr ""
 
-#: apps/cpl/power.c:77 apps/cpl/power.c:505 apps/cpl/power.c:698 apps/cpl/shutdown.c:246 apps/cpl/shutdown.c:248 daemons/greeter/main.c:852
+#: apps/cpl/power.c:77 apps/cpl/power.c:505 apps/cpl/power.c:698 apps/cpl/shutdown.c:246 apps/cpl/shutdown.c:248 daemons/greeter/main.c:866
 msgid "Hibernate"
 msgstr ""
 
-#: apps/cpl/power.c:78 daemons/greeter/main.c:852
+#: apps/cpl/power.c:78 daemons/greeter/main.c:866
 msgid "Shut down"
 msgstr ""
 
@@ -4709,7 +4717,7 @@ msgstr ""
 msgid "Shut Down"
 msgstr ""
 
-#: apps/cpl/shutdown.c:252 daemons/greeter/main.c:852 apps/services/main.c:549 apps/services/main.c:635 apps/services/main.c:766
+#: apps/cpl/shutdown.c:252 daemons/greeter/main.c:866 apps/services/main.c:549 apps/services/main.c:635 apps/services/main.c:766
 msgid "Restart"
 msgstr ""
 
@@ -5526,7 +5534,7 @@ msgstr ""
 msgid "Type the name and password for the new user."
 msgstr ""
 
-#: apps/cpl/users.c:411 apps/cpl/users.c:711 daemons/polkit/main.c:439 daemons/polkit/main.c:443 daemons/lock/main.c:552 daemons/lock/main.c:554 daemons/connections/iwd.c:429 daemons/connections/netprops_vpn.c:122 daemons/connections/netprops_vpn.c:389 daemons/connections/netprops_vpn.c:458 daemons/greeter/main.c:686
+#: apps/cpl/users.c:411 apps/cpl/users.c:711 daemons/polkit/main.c:439 daemons/polkit/main.c:443 daemons/lock/main.c:552 daemons/lock/main.c:554 daemons/connections/iwd.c:429 daemons/connections/netprops_vpn.c:122 daemons/connections/netprops_vpn.c:389 daemons/connections/netprops_vpn.c:458 daemons/greeter/main.c:700
 msgid "User name:"
 msgstr ""
 
@@ -5587,7 +5595,7 @@ msgstr ""
 msgid "Group Membership"
 msgstr ""
 
-#: apps/cpl/users.c:702 apps/folio/boxes.c:105 apps/folio/edit.c:529 apps/folio/main.c:1088 apps/folio/side.c:311 apps/scanner/main.c:376 apps/write/main.c:52 apps/show/acts.c:435 apps/show/main.c:52
+#: apps/cpl/users.c:702 apps/folio/boxes.c:105 apps/folio/edit.c:529 apps/folio/main.c:1088 apps/folio/side.c:312 apps/scanner/main.c:376 apps/write/main.c:52 apps/show/acts.c:435 apps/show/main.c:52
 msgid "Picture"
 msgstr ""
 
@@ -7501,7 +7509,7 @@ msgstr ""
 msgid "Details..."
 msgstr ""
 
-#: daemons/lock/main.c:192 daemons/greeter/main.c:749
+#: daemons/lock/main.c:192 daemons/greeter/main.c:763
 msgid "The password is incorrect. Letters in passwords must be typed using the correct case."
 msgstr ""
 
@@ -7509,7 +7517,7 @@ msgstr ""
 msgid "The password couldn't be checked. Try again."
 msgstr ""
 
-#: daemons/lock/main.c:269 daemons/greeter/main.c:827
+#: daemons/lock/main.c:269 daemons/greeter/main.c:841
 msgid "Checking the password..."
 msgstr ""
 
@@ -8058,7 +8066,7 @@ msgstr ""
 msgid "Magic packet"
 msgstr ""
 
-#: daemons/connections/netprops_adapter.c:46 daemons/connections/netprops_general.c:221 daemons/connections/wireless.c:459 apps/archive/main.c:650 apps/services/main.c:185 apps/services/main.c:535 apps/folio/main.c:1150 apps/folio/view.c:1130 apps/sheet/chartui.c:345 apps/sheet/format.c:248 apps/sheet/format.c:250 apps/sheet/main.c:229 apps/write/boxes.c:80 apps/write/main.c:195 apps/write/main.c:811 apps/show/boxes.c:222 apps/show/main.c:328 common/exif.c:242
+#: daemons/connections/netprops_adapter.c:46 daemons/connections/netprops_general.c:221 daemons/connections/wireless.c:459 apps/archive/main.c:650 apps/services/main.c:185 apps/services/main.c:535 apps/folio/main.c:1150 apps/folio/view.c:1133 apps/sheet/chartui.c:345 apps/sheet/format.c:248 apps/sheet/format.c:250 apps/sheet/main.c:229 apps/write/boxes.c:80 apps/write/main.c:195 apps/write/main.c:811 apps/show/boxes.c:222 apps/show/main.c:328 common/exif.c:242
 msgid "Automatic"
 msgstr ""
 
@@ -10789,7 +10797,7 @@ msgstr ""
 msgid "Cut\tCtrl+X"
 msgstr ""
 
-#: apps/moviemaker/main.c:738 apps/moviemaker/timeline.c:1005 apps/calc/main.c:671 apps/notepad/main.c:1115 apps/paint/main.c:1269 apps/sysinfo/main.c:1232 apps/folio/main.c:1016 apps/folio/view.c:1163 apps/sheet/main.c:808 apps/write/main.c:862 apps/write/main.c:903 apps/show/main.c:1165 apps/show/main.c:1204 apps/show/main.c:1228
+#: apps/moviemaker/main.c:738 apps/moviemaker/timeline.c:1005 apps/calc/main.c:671 apps/notepad/main.c:1115 apps/paint/main.c:1269 apps/sysinfo/main.c:1232 apps/folio/main.c:1016 apps/folio/view.c:1166 apps/sheet/main.c:808 apps/write/main.c:862 apps/write/main.c:903 apps/show/main.c:1165 apps/show/main.c:1204 apps/show/main.c:1228
 msgid "Copy\tCtrl+C"
 msgstr ""
 
@@ -10797,7 +10805,7 @@ msgstr ""
 msgid "Paste\tCtrl+V"
 msgstr ""
 
-#: apps/moviemaker/main.c:739 apps/moviemaker/timeline.c:1004 apps/notepad/dev.c:2140 apps/notepad/main.c:1117 apps/archive/main.c:641 apps/folio/side.c:384 apps/folio/view.c:1160 apps/write/main.c:862 apps/show/main.c:1165 apps/show/main.c:1216 apps/show/main.c:1228
+#: apps/moviemaker/main.c:739 apps/moviemaker/timeline.c:1004 apps/notepad/dev.c:2140 apps/notepad/main.c:1117 apps/archive/main.c:641 apps/folio/side.c:385 apps/folio/view.c:1163 apps/write/main.c:862 apps/show/main.c:1165 apps/show/main.c:1216 apps/show/main.c:1228
 msgid "Delete\tDel"
 msgstr ""
 
@@ -11237,7 +11245,7 @@ msgstr ""
 msgid "Select"
 msgstr ""
 
-#: apps/shot/editor.c:27 apps/paint/advview.c:723
+#: apps/shot/editor.c:27 apps/paint/advview.c:725
 msgid "Pencil"
 msgstr ""
 
@@ -11261,7 +11269,7 @@ msgstr ""
 msgid "Marker"
 msgstr ""
 
-#: apps/shot/editor.c:29 apps/notepad/colors.c:21 apps/folio/edit.c:507 apps/folio/edit.c:580 apps/folio/main.c:1048 apps/folio/main.c:1088 apps/folio/side.c:311 apps/sheet/edit.c:742 apps/sheet/format.c:466 apps/sheet/main.c:820 apps/sheet/main.c:1023 apps/write/main.c:884 apps/show/boxes.c:51 apps/show/main.c:1182
+#: apps/shot/editor.c:29 apps/notepad/colors.c:21 apps/folio/edit.c:507 apps/folio/edit.c:580 apps/folio/main.c:1048 apps/folio/main.c:1088 apps/folio/side.c:312 apps/sheet/edit.c:742 apps/sheet/format.c:466 apps/sheet/main.c:820 apps/sheet/main.c:1023 apps/write/main.c:884 apps/show/boxes.c:51 apps/show/main.c:1182
 msgid "Text"
 msgstr ""
 
@@ -11710,7 +11718,7 @@ msgstr ""
 msgid "A few words about it."
 msgstr ""
 
-#: apps/notepad/devdlg.c:278 apps/folio/side.c:234
+#: apps/notepad/devdlg.c:278 apps/folio/side.c:235
 msgid "Notes"
 msgstr ""
 
@@ -12533,7 +12541,7 @@ msgstr ""
 msgid "Untitled-%d"
 msgstr ""
 
-#: apps/paint/adv.c:1904 apps/paint/advview.c:854
+#: apps/paint/adv.c:1904 apps/paint/advview.c:852
 msgid "Deselect"
 msgstr ""
 
@@ -12541,7 +12549,7 @@ msgstr ""
 msgid "Inverse"
 msgstr ""
 
-#: apps/paint/adv.c:1926 apps/paint/adv.c:2003 apps/paint/advview.c:644
+#: apps/paint/adv.c:1926 apps/paint/adv.c:2003 apps/paint/advview.c:646
 msgid "Crop"
 msgstr ""
 
@@ -12713,35 +12721,35 @@ msgstr ""
 msgid "There isn't enough memory to save the picture."
 msgstr ""
 
-#: apps/paint/advview.c:505
+#: apps/paint/advview.c:507
 msgid "Paint Bucket"
 msgstr ""
 
-#: apps/paint/advview.c:544
+#: apps/paint/advview.c:546
 msgid "Gradient"
 msgstr ""
 
-#: apps/paint/advview.c:723
+#: apps/paint/advview.c:725
 msgid "Eraser"
 msgstr ""
 
-#: apps/paint/advview.c:723
+#: apps/paint/advview.c:725
 msgid "Brush Tool"
 msgstr ""
 
-#: apps/paint/advview.c:735
+#: apps/paint/advview.c:737
 msgid "Magic Wand"
 msgstr ""
 
-#: apps/paint/advview.c:854
+#: apps/paint/advview.c:852
 msgid "Elliptical Marquee"
 msgstr ""
 
-#: apps/paint/advview.c:854
+#: apps/paint/advview.c:852
 msgid "Rectangular Marquee"
 msgstr ""
 
-#: apps/paint/advview.c:872
+#: apps/paint/advview.c:870
 msgid "Lasso"
 msgstr ""
 
@@ -14803,47 +14811,47 @@ msgstr ""
 msgid "Enter pastes. P pins or unpins, Delete removes. Pinned items are kept."
 msgstr ""
 
-#: daemons/greeter/main.c:361
+#: daemons/greeter/main.c:371
 msgid "Caps Lock is on."
 msgstr ""
 
-#: daemons/greeter/main.c:393
+#: daemons/greeter/main.c:404
 msgid "To begin, click your user name"
 msgstr ""
 
-#: daemons/greeter/main.c:400 daemons/greeter/main.c:400 daemons/greeter/main.c:500 daemons/greeter/main.c:511
+#: daemons/greeter/main.c:411 daemons/greeter/main.c:411 daemons/greeter/main.c:514 daemons/greeter/main.c:525
 msgid "Session:"
 msgstr ""
 
-#: daemons/greeter/main.c:402 daemons/greeter/main.c:402 daemons/greeter/main.c:501 daemons/greeter/main.c:515
+#: daemons/greeter/main.c:413 daemons/greeter/main.c:413 daemons/greeter/main.c:515 daemons/greeter/main.c:529
 msgid "Keyboard:"
 msgstr ""
 
-#: daemons/greeter/main.c:620
+#: daemons/greeter/main.c:634
 msgid "Guest"
 msgstr ""
 
-#: daemons/greeter/main.c:624
+#: daemons/greeter/main.c:638
 msgid "Other User"
 msgstr ""
 
-#: daemons/greeter/main.c:665 daemons/greeter/main.c:684 daemons/greeter/main.c:1151
+#: daemons/greeter/main.c:679 daemons/greeter/main.c:698 daemons/greeter/main.c:1167
 msgid "Type your password"
 msgstr ""
 
-#: daemons/greeter/main.c:758
+#: daemons/greeter/main.c:772
 msgid "Logging on..."
 msgstr ""
 
-#: daemons/greeter/main.c:775
+#: daemons/greeter/main.c:789
 msgid "The session couldn't be started."
 msgstr ""
 
-#: daemons/greeter/main.c:1042
+#: daemons/greeter/main.c:1056
 msgid "After you log on, you can add or change accounts in Control Panel, Users and Passwords."
 msgstr ""
 
-#: daemons/greeter/main.c:1125
+#: daemons/greeter/main.c:1141
 msgid "Accessibility"
 msgstr ""
 
@@ -16616,7 +16624,7 @@ msgstr ""
 msgid "This book is copy-protected: only its shop's own programs can open it."
 msgstr ""
 
-#: apps/folio/boxes.c:41 apps/folio/edit.c:415 apps/folio/edit.c:580 apps/folio/main.c:1048 apps/folio/main.c:1088 apps/folio/side.c:311
+#: apps/folio/boxes.c:41 apps/folio/edit.c:415 apps/folio/edit.c:580 apps/folio/main.c:1048 apps/folio/main.c:1088 apps/folio/side.c:312
 msgid "Note"
 msgstr ""
 
@@ -16716,19 +16724,19 @@ msgstr ""
 msgid "To open DjVu documents, install djvulibre."
 msgstr ""
 
-#: apps/folio/edit.c:329 apps/folio/main.c:1048 apps/folio/main.c:1087 apps/folio/side.c:311 apps/folio/view.c:1171 apps/write/main.c:55 apps/write/main.c:93
+#: apps/folio/edit.c:329 apps/folio/main.c:1048 apps/folio/main.c:1087 apps/folio/side.c:312 apps/folio/view.c:1174 apps/write/main.c:55 apps/write/main.c:93
 msgid "Highlight"
 msgstr ""
 
-#: apps/folio/edit.c:329 apps/folio/main.c:1048 apps/folio/main.c:1087 apps/folio/side.c:311 apps/folio/view.c:1172 apps/sheet/format.c:519 apps/sheet/main.c:52 apps/sheet/main.c:759 apps/write/boxes.c:124 apps/write/main.c:53 apps/write/main.c:783 apps/show/main.c:53 apps/show/main.c:1068
+#: apps/folio/edit.c:329 apps/folio/main.c:1048 apps/folio/main.c:1087 apps/folio/side.c:312 apps/folio/view.c:1175 apps/sheet/format.c:519 apps/sheet/main.c:52 apps/sheet/main.c:759 apps/write/boxes.c:124 apps/write/main.c:53 apps/write/main.c:783 apps/show/main.c:53 apps/show/main.c:1068
 msgid "Underline"
 msgstr ""
 
-#: apps/folio/edit.c:329 apps/folio/main.c:1048 apps/folio/main.c:1087 apps/folio/side.c:311 apps/folio/view.c:1173 apps/sheet/format.c:519 apps/sheet/main.c:760 apps/sheet/main.c:831 apps/write/boxes.c:124 apps/write/main.c:784 apps/write/main.c:874 apps/show/main.c:1069 apps/show/main.c:1171
+#: apps/folio/edit.c:329 apps/folio/main.c:1048 apps/folio/main.c:1087 apps/folio/side.c:312 apps/folio/view.c:1176 apps/sheet/format.c:519 apps/sheet/main.c:760 apps/sheet/main.c:831 apps/write/boxes.c:124 apps/write/main.c:784 apps/write/main.c:874 apps/show/main.c:1069 apps/show/main.c:1171
 msgid "Strikethrough"
 msgstr ""
 
-#: apps/folio/edit.c:390 apps/folio/side.c:311
+#: apps/folio/edit.c:390 apps/folio/side.c:312
 msgid "Drawing"
 msgstr ""
 
@@ -16821,7 +16829,7 @@ msgstr ""
 msgid "Exit\tCtrl+Q"
 msgstr ""
 
-#: apps/folio/main.c:1017 apps/folio/view.c:1164
+#: apps/folio/main.c:1017 apps/folio/view.c:1167
 msgid "Select Page\tCtrl+A"
 msgstr ""
 
@@ -16941,23 +16949,23 @@ msgstr ""
 msgid "Text Size"
 msgstr ""
 
-#: apps/folio/main.c:1067 apps/folio/side.c:382 apps/scanner/camera.c:568
+#: apps/folio/main.c:1067 apps/folio/side.c:383 apps/scanner/camera.c:568
 msgid "Rotate Left"
 msgstr ""
 
-#: apps/folio/main.c:1067 apps/folio/side.c:382 apps/scanner/camera.c:568
+#: apps/folio/main.c:1067 apps/folio/side.c:383 apps/scanner/camera.c:568
 msgid "Rotate Right"
 msgstr ""
 
-#: apps/folio/main.c:1069 apps/folio/side.c:383
+#: apps/folio/main.c:1069 apps/folio/side.c:384
 msgid "Insert Pages from a File..."
 msgstr ""
 
-#: apps/folio/main.c:1069 apps/folio/side.c:383
+#: apps/folio/main.c:1069 apps/folio/side.c:384
 msgid "Insert Blank Page"
 msgstr ""
 
-#: apps/folio/main.c:1069 apps/folio/side.c:383
+#: apps/folio/main.c:1069 apps/folio/side.c:384
 msgid "Save Pages as a New File..."
 msgstr ""
 
@@ -17006,11 +17014,11 @@ msgstr ""
 msgid "of %d"
 msgstr ""
 
-#: apps/folio/main.c:1415 apps/folio/side.c:311
+#: apps/folio/main.c:1415 apps/folio/side.c:312
 msgid "Mark"
 msgstr ""
 
-#: apps/folio/main.c:1415 apps/folio/side.c:234 apps/works/print.c:280
+#: apps/folio/main.c:1415 apps/folio/side.c:235 apps/works/print.c:280
 msgid "Pages"
 msgstr ""
 
@@ -17018,56 +17026,56 @@ msgstr ""
 msgid "Whole words"
 msgstr ""
 
-#: apps/folio/side.c:234 apps/help/main.c:641
+#: apps/folio/side.c:235 apps/help/main.c:641
 msgid "Contents"
 msgstr ""
 
-#: apps/folio/side.c:234
+#: apps/folio/side.c:235
 msgid "Found"
 msgstr ""
 
-#: apps/folio/side.c:319
+#: apps/folio/side.c:320
 #, c-format
 msgid "%s, page %d"
 msgstr ""
 
-#: apps/folio/side.c:325
+#: apps/folio/side.c:326
 msgid "There are no notes."
 msgstr ""
 
-#: apps/folio/side.c:327
+#: apps/folio/side.c:328
 #, c-format
 msgid "%d found"
 msgid_plural "%d found"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/folio/side.c:327
+#: apps/folio/side.c:328
 msgid "Looking..."
 msgstr ""
 
-#: apps/folio/side.c:336
+#: apps/folio/side.c:337
 #, c-format
 msgid "Page %d"
 msgstr ""
 
-#: apps/folio/view.c:1157
+#: apps/folio/view.c:1160
 msgid "Edit Text..."
 msgstr ""
 
-#: apps/folio/view.c:1157
+#: apps/folio/view.c:1160
 msgid "Comment..."
 msgstr ""
 
-#: apps/folio/view.c:1158 apps/write/main.c:829
+#: apps/folio/view.c:1161 apps/write/main.c:829
 msgid "Color..."
 msgstr ""
 
-#: apps/folio/view.c:1166
+#: apps/folio/view.c:1169
 msgid "Copy Address"
 msgstr ""
 
-#: apps/folio/view.c:1168
+#: apps/folio/view.c:1171
 msgid "Find These Words"
 msgstr ""
 
@@ -19959,11 +19967,11 @@ msgstr ""
 msgid "down (empty: as many as it takes)"
 msgstr ""
 
-#: apps/sheet/print.c:676 apps/write/main.c:867 apps/write/view.c:426
+#: apps/sheet/print.c:676 apps/write/main.c:867 apps/write/view.c:428
 msgid "Header"
 msgstr ""
 
-#: apps/sheet/print.c:676 apps/write/main.c:867 apps/write/view.c:426
+#: apps/sheet/print.c:676 apps/write/main.c:867 apps/write/view.c:428
 msgid "Footer"
 msgstr ""
 
@@ -20262,7 +20270,7 @@ msgstr ""
 msgid "Symbol"
 msgstr ""
 
-#: apps/write/cmds.c:178 apps/write/edit.c:277 apps/write/view.c:898 apps/show/acts.c:205 apps/show/acts.c:220
+#: apps/write/cmds.c:178 apps/write/edit.c:277 apps/write/view.c:900 apps/show/acts.c:205 apps/show/acts.c:220
 msgid "Indent"
 msgstr ""
 
@@ -20640,11 +20648,11 @@ msgstr ""
 msgid "Quote"
 msgstr ""
 
-#: apps/write/view.c:730
+#: apps/write/view.c:732
 msgid "Size Picture"
 msgstr ""
 
-#: apps/write/view.c:879 apps/write/view.c:898
+#: apps/write/view.c:881 apps/write/view.c:900
 msgid "Tab Stop"
 msgstr ""
 
@@ -20897,7 +20905,7 @@ msgstr ""
 msgid "Choose shapes"
 msgstr ""
 
-#: apps/show/main.c:55 apps/show/main.c:1169 apps/show/stage.c:154 apps/show/stage.c:362
+#: apps/show/main.c:55 apps/show/main.c:1169 apps/show/stage.c:156 apps/show/stage.c:364
 msgid "Text Box"
 msgstr ""
 
@@ -21186,7 +21194,7 @@ msgstr ""
 msgid "Slide Show"
 msgstr ""
 
-#: apps/show/panel.c:320
+#: apps/show/panel.c:325
 msgid "Click to add notes"
 msgstr ""
 
@@ -21206,11 +21214,11 @@ msgstr ""
 msgid "End Show\tEsc"
 msgstr ""
 
-#: apps/show/stage.c:362
+#: apps/show/stage.c:364
 msgid "Shape"
 msgstr ""
 
-#: apps/show/stage.c:631
+#: apps/show/stage.c:634
 msgid "Turn"
 msgstr ""
 
@@ -22081,97 +22089,105 @@ msgid "Authentication is required to shut down, restart or put the computer to s
 msgstr ""
 
 #: data/org.deskpad.policy.in:20
-msgid "Make more languages available"
+msgid "Change the login screen's icons"
 msgstr ""
 
 #: data/org.deskpad.policy.in:21
-msgid "Authentication is required to make more languages available on this computer"
+msgid "Authentication is required to change the icons of the login screen"
 msgstr ""
 
 #: data/org.deskpad.policy.in:26
-msgid "Optimize drives"
+msgid "Make more languages available"
 msgstr ""
 
 #: data/org.deskpad.policy.in:27
-msgid "Authentication is required to defragment or trim a drive"
+msgid "Authentication is required to make more languages available on this computer"
 msgstr ""
 
 #: data/org.deskpad.policy.in:32
-msgid "Clean up the system's files"
+msgid "Optimize drives"
 msgstr ""
 
 #: data/org.deskpad.policy.in:33
-msgid "Authentication is required to delete the system's old logs, downloaded packages and crash dumps"
+msgid "Authentication is required to defragment or trim a drive"
 msgstr ""
 
 #: data/org.deskpad.policy.in:38
-msgid "Install, remove and update programs"
+msgid "Clean up the system's files"
 msgstr ""
 
 #: data/org.deskpad.policy.in:39
-msgid "Authentication is required to install, remove or update programs"
+msgid "Authentication is required to delete the system's old logs, downloaded packages and crash dumps"
 msgstr ""
 
 #: data/org.deskpad.policy.in:44
-msgid "Read a disk's health in full"
+msgid "Install, remove and update programs"
 msgstr ""
 
 #: data/org.deskpad.policy.in:45
-msgid "Authentication is required to read the disk's health values"
+msgid "Authentication is required to install, remove or update programs"
 msgstr ""
 
 #: data/org.deskpad.policy.in:50
-msgid "See and change the firewall's settings"
+msgid "Read a disk's health in full"
 msgstr ""
 
 #: data/org.deskpad.policy.in:51
-msgid "Authentication is required to see or change the firewall's settings"
+msgid "Authentication is required to read the disk's health values"
 msgstr ""
 
 #: data/org.deskpad.policy.in:56
-msgid "Manage user accounts"
+msgid "See and change the firewall's settings"
 msgstr ""
 
 #: data/org.deskpad.policy.in:57
-msgid "Authentication is required to change user accounts"
+msgid "Authentication is required to see or change the firewall's settings"
 msgstr ""
 
 #: data/org.deskpad.policy.in:62
-msgid "Change the USB polling rate of game controllers"
+msgid "Manage user accounts"
 msgstr ""
 
 #: data/org.deskpad.policy.in:63
-msgid "Authentication is required to change how often USB game controllers are read"
+msgid "Authentication is required to change user accounts"
 msgstr ""
 
 #: data/org.deskpad.policy.in:68
-msgid "Hide a game controller from other programs"
+msgid "Change the USB polling rate of game controllers"
 msgstr ""
 
 #: data/org.deskpad.policy.in:69
-msgid "Authentication is required to hide a game controller from other programs"
+msgid "Authentication is required to change how often USB game controllers are read"
 msgstr ""
 
 #: data/org.deskpad.policy.in:74
-msgid "Change the X server's driver and options"
+msgid "Hide a game controller from other programs"
 msgstr ""
 
 #: data/org.deskpad.policy.in:75
-msgid "Authentication is required to change the X server's settings"
+msgid "Authentication is required to hide a game controller from other programs"
 msgstr ""
 
 #: data/org.deskpad.policy.in:80
-msgid "Read the X server's log"
+msgid "Change the X server's driver and options"
 msgstr ""
 
 #: data/org.deskpad.policy.in:81
-msgid "Authentication is required to read the X server's log"
+msgid "Authentication is required to change the X server's settings"
 msgstr ""
 
 #: data/org.deskpad.policy.in:86
-msgid "Change the modes a display reports (EDID override)"
+msgid "Read the X server's log"
 msgstr ""
 
 #: data/org.deskpad.policy.in:87
+msgid "Authentication is required to read the X server's log"
+msgstr ""
+
+#: data/org.deskpad.policy.in:92
+msgid "Change the modes a display reports (EDID override)"
+msgstr ""
+
+#: data/org.deskpad.policy.in:93
 msgid "Authentication is required to change the modes a display reports"
 msgstr ""

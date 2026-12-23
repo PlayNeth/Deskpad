@@ -21340,3 +21340,16 @@ msgstr "ссылки на другие места документа и вычи
 #: apps
 msgid "pictures that aren't PNG or JPEG"
 msgstr "рисунки не в формате PNG или JPEG"
+
+#: apps/cpl/display.c:450
+#, c-format
+msgid "The login screen's icons couldn't be changed.\n\n%s"
+msgstr "Не удалось изменить значки экрана входа.\n\n%s"
+
+#: data/org.deskpad.policy.in:20
+msgid "Change the login screen's icons"
+msgstr "Изменение значков экрана входа"
+
+#: data/org.deskpad.policy.in:21
+msgid "Authentication is required to change the icons of the login screen"
+msgstr "Чтобы изменить значки экрана входа, требуется проверка подлинности"

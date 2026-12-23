@@ -337,7 +337,7 @@ It opens on categories: pick one to see the icons in it, or choose Switch to Cla
 Display Properties changes how the desktop looks. Right-click the desktop and choose Properties, or open Display in the Control Panel.
 - Background: the desktop's picture or color.
 - Screen Saver: what is shown when the computer is left alone, and after how long.
-- Appearance: the colors and fonts of windows, and the themes that other programs use. Classic icons, beside the icons' list, brings back the ones drawn pixel by pixel, as in Windows 2000.
+- Appearance: the colors and fonts of windows, and the themes that other programs use. Classic icons, beside the icons' list, brings back the ones drawn pixel by pixel, as in Windows 2000. Deskpad's login screen changes with it, once the administrator's password is given.
 - Settings: the screen's resolution and refresh rate, and how several monitors are arranged.
 ! deskpad-control display | Open Display Properties
 

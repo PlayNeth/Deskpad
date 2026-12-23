@@ -337,7 +337,7 @@ Ele abre nas categorias: escolha uma para ver os ícones dela, ou clique em Alte
 As Propriedades de Vídeo mudam a aparência da área de trabalho. Clique com o botão direito na área de trabalho e escolha Propriedades, ou abra Vídeo no Painel de Controle.
 - Plano de fundo: a imagem ou a cor da área de trabalho.
 - Proteção de tela: o que aparece quando o computador fica parado, e depois de quanto tempo.
-- Aparência: as cores e as fontes das janelas, e os temas usados pelos outros programas. Ícones clássicos, ao lado da lista de ícones, traz de volta os desenhados pixel a pixel, como no Windows 2000.
+- Aparência: as cores e as fontes das janelas, e os temas usados pelos outros programas. Ícones clássicos, ao lado da lista de ícones, traz de volta os desenhados pixel a pixel, como no Windows 2000. A tela de login do Deskpad muda junto, depois de informada a senha do administrador.
 - Configurações: a resolução e a taxa de atualização da tela, e a disposição de vários monitores.
 ! deskpad-control display | Abrir as Propriedades de Vídeo
 

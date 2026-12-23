@@ -21269,3 +21269,16 @@ msgstr "collegamenti ad altri punti del documento e ciò che si calcola da sé, 
 #: apps
 msgid "pictures that aren't PNG or JPEG"
 msgstr "immagini che non sono PNG né JPEG"
+
+#: apps/cpl/display.c:450
+#, c-format
+msgid "The login screen's icons couldn't be changed.\n\n%s"
+msgstr "Impossibile modificare le icone della schermata di accesso.\n\n%s"
+
+#: data/org.deskpad.policy.in:20
+msgid "Change the login screen's icons"
+msgstr "Modificare le icone della schermata di accesso"
+
+#: data/org.deskpad.policy.in:21
+msgid "Authentication is required to change the icons of the login screen"
+msgstr "È necessaria l'autenticazione per modificare le icone della schermata di accesso"

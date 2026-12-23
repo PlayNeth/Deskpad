@@ -337,7 +337,7 @@ Si apre sulle categorie: sceglierne una per vederne le icone, oppure scegliere P
 Proprietà - Schermo modifica l'aspetto del desktop. Fare clic con il pulsante destro sul desktop e scegliere Proprietà, oppure aprire Schermo nel Pannello di controllo.
 - Sfondo: l'immagine o il colore del desktop.
 - Screen saver: ciò che viene visualizzato quando il computer non viene utilizzato e dopo quanto tempo.
-- Aspetto: i colori e i caratteri delle finestre e i temi utilizzati dagli altri programmi. Icone classiche, accanto all'elenco delle icone, riporta quelle disegnate pixel per pixel, come in Windows 2000.
+- Aspetto: i colori e i caratteri delle finestre e i temi utilizzati dagli altri programmi. Icone classiche, accanto all'elenco delle icone, riporta quelle disegnate pixel per pixel, come in Windows 2000. Anche la schermata di accesso di Deskpad cambia, dopo aver immesso la password dell'amministratore.
 - Impostazioni: la risoluzione e la frequenza di aggiornamento dello schermo e la disposizione di più monitor.
 ! deskpad-control display | Apri Proprietà - Schermo
 

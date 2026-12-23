@@ -337,7 +337,7 @@ Il s'ouvre sur les catégories : choisissez-en une pour voir ses icônes, ou cho
 Les Propriétés d'affichage modifient l'aspect du Bureau. Cliquez avec le bouton droit sur le Bureau et choisissez Propriétés, ou ouvrez Affichage dans le Panneau de configuration.
 - Arrière-plan : l'image ou la couleur du Bureau.
 - Écran de veille : ce qui s'affiche lorsque l'ordinateur reste inactif, et au bout de combien de temps.
-- Apparence : les couleurs et les polices des fenêtres, et les thèmes utilisés par les autres programmes. Icônes classiques, à côté de la liste des icônes, rétablit celles dessinées pixel par pixel, comme dans Windows 2000.
+- Apparence : les couleurs et les polices des fenêtres, et les thèmes utilisés par les autres programmes. Icônes classiques, à côté de la liste des icônes, rétablit celles dessinées pixel par pixel, comme dans Windows 2000. L'écran d'ouverture de session de Deskpad change aussi, une fois le mot de passe de l'administrateur saisi.
 - Paramètres : la résolution et la fréquence d'actualisation de l'écran, et la disposition de plusieurs moniteurs.
 ! deskpad-control display | Ouvrir les Propriétés d'affichage
 

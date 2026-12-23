@@ -337,7 +337,7 @@ Sie öffnet sich mit Kategorien: Wählen Sie eine aus, um ihre Symbole zu sehen,
 "Eigenschaften von Anzeige" ändert das Aussehen des Desktops. Klicken Sie mit der rechten Maustaste auf den Desktop, und wählen Sie "Eigenschaften", oder öffnen Sie "Anzeige" in der Systemsteuerung.
 - Hintergrund: das Bild oder die Farbe des Desktops.
 - Bildschirmschoner: was angezeigt wird, wenn der Computer nicht benutzt wird, und nach welcher Zeit.
-- Darstellung: Farben und Schriftarten der Fenster sowie die Designs, die andere Programme verwenden. Klassische Symbole, neben der Symbolliste, bringt die Pixel für Pixel gezeichneten zurück, wie in Windows 2000.
+- Darstellung: Farben und Schriftarten der Fenster sowie die Designs, die andere Programme verwenden. Klassische Symbole, neben der Symbolliste, bringt die Pixel für Pixel gezeichneten zurück, wie in Windows 2000. Der Anmeldebildschirm von Deskpad ändert sich mit, sobald das Administratorkennwort eingegeben wurde.
 - Einstellungen: Auflösung und Bildwiederholfrequenz des Bildschirms und die Anordnung mehrerer Monitore.
 ! deskpad-control display | Eigenschaften von Anzeige öffnen
 

@@ -21269,3 +21269,16 @@ msgstr "liens vers d'autres endroits du document et éléments calculés, comme 
 #: apps
 msgid "pictures that aren't PNG or JPEG"
 msgstr "images qui ne sont ni PNG ni JPEG"
+
+#: apps/cpl/display.c:450
+#, c-format
+msgid "The login screen's icons couldn't be changed.\n\n%s"
+msgstr "Les icônes de l'écran d'ouverture de session n'ont pas pu être modifiées.\n\n%s"
+
+#: data/org.deskpad.policy.in:20
+msgid "Change the login screen's icons"
+msgstr "Modifier les icônes de l'écran d'ouverture de session"
+
+#: data/org.deskpad.policy.in:21
+msgid "Authentication is required to change the icons of the login screen"
+msgstr "Une authentification est nécessaire pour modifier les icônes de l'écran d'ouverture de session"

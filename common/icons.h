@@ -10,6 +10,9 @@
 Picture icons_lookup(const char *name, int size);
 /* size x size from _NET_WM_ICON (the caller frees it), or 0 */
 Picture icons_for_window(Window w, int size);
+/* the theme to use, whatever Display has chosen (the login screen's: it has no user's settings to read); before the
+   first lookup. NULL or "": Display's again */
+void icons_use_theme(const char *name);
 /* the theme chosen read again: 1 when it's another (every picture icons_lookup gave is freed then: looked up again) */
 int icons_reload(void);
 void icons_draw(Surface *s, Picture icon, int x, int y, int size);

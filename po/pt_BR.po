@@ -18864,3 +18864,16 @@ msgstr "tabelas grandes demais ou com linhas de tipos diferentes"
 #: apps/show/main.c:748
 msgid "parts of the file that are damaged"
 msgstr "partes do arquivo que estão danificadas"
+
+#: apps/cpl/display.c:450
+#, c-format
+msgid "The login screen's icons couldn't be changed.\n\n%s"
+msgstr "Não foi possível alterar os ícones da tela de login.\n\n%s"
+
+#: data/org.deskpad.policy.in:20
+msgid "Change the login screen's icons"
+msgstr "Alterar os ícones da tela de login"
+
+#: data/org.deskpad.policy.in:21
+msgid "Authentication is required to change the icons of the login screen"
+msgstr "É necessária autenticação para alterar os ícones da tela de login"

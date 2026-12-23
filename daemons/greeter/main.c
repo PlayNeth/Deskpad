@@ -15,6 +15,7 @@
 #include "greeter.h"
 #include "config.h"
 #include "i18n.h"
+#include "icons.h"
 #include "image.h"
 #include "ui.h"
 
@@ -90,6 +91,13 @@ static void place(void);
 static void thick(int w)
 {
 	XSetLineAttributes(dpy, draw_gc(), (unsigned)w, LineSolid, CapButt, JoinMiter);
+}
+
+/* The pictures are the icon theme's (Deskpad's, or its classic one: greeter.conf's icons), each drawn by hand below
+   when the theme hasn't got it or isn't installed. */
+static int themed(Surface *s, const char *name, int x, int y, int size)
+{
+	return icons_show(s, name, x, y, size);
 }
 
 /* Deskpad's mark, 40 x 48: a legal pad, its shadow, the rules, the red margin and the binding's rings */
@@ -325,7 +333,7 @@ static void draw_list(Surface *s)
 			draw_upright_begin(s, bx + 3, by + 3, box - 6, box - 6);
 			XCopyArea(dpy, rows[i].face[big], pm, draw_gc(), 0, 0, (unsigned)(box - 6), (unsigned)(box - 6), bx + 3, by + 3);
 			draw_upright(s, bx + 3, by + 3, box - 6, box - 6);   /* (the picture the right way round) */
-		} else
+		} else if (!themed(s, "avatar-default", bx + 3, by + 3, box - 6))
 			draw_nobody(pm, bx + (box - 32) / 2, by + (box - 32) / 2);
 		if (!big) {
 			font_draw_fit(f_big, s, tx, by + box / 2 - font_height(f_big) / 2 + font_ascent(f_big), list_w - barw - (tx - list_x),
@@ -347,7 +355,8 @@ static void draw_list(Surface *s)
 			y += 6;
 			int mx0 = tx;
 			if (msg_err) {
-				icon_error(pm, tx, y);
+				if (!themed(s, "dialog-error", tx, y, 16))
+					icon_error(pm, tx, y);
 				mx0 += 22;
 			}
 			int ty = y + (k == 1 ? (16 - lh) / 2 : 0);
@@ -357,7 +366,8 @@ static void draw_list(Surface *s)
 		}
 		if (caps_shown()) {
 			y += 6;
-			icon_warn(pm, tx, y);
+			if (!themed(s, "dialog-warning", tx, y, 16))
+				icon_warn(pm, tx, y);
 			font_draw(f, s, tx + 22, y + (16 - lh) / 2 + font_ascent(f), white, _("Caps Lock is on."), -1);
 		}
 	}
@@ -388,7 +398,8 @@ static void draw_canvas(Widget *wd, Surface *s)
 	/* Deskpad's mark and name, and what to do, against the line's left */
 	int right = cx - 36, top = cy - 84, th = font_height(f_title), tw = font_width(f_title, title, -1);
 	int rowh = th > 48 ? th : 48;
-	draw_logo(pm, right - tw - 12 - 40, top + (rowh - 48) / 2);
+	if (!themed(s, "deskpad", right - tw - 12 - 48, top + (rowh - 48) / 2, 48))
+		draw_logo(pm, right - tw - 12 - 40, top + (rowh - 48) / 2);
 	font_draw(f_title, s, right - tw, top + (rowh - th) / 2 + font_ascent(f_title), white, title, -1);
 	const char *begin = _("To begin, click your user name");
 	font_draw(f_big, s, right - font_width(f_big, begin, -1), top + rowh + 18 + font_ascent(f_big), white, begin, -1);
@@ -420,11 +431,14 @@ static void draw_button_face(Widget *wd, Surface *s)
 	int down = win->pressed == b && win->pressed_inside;
 	void (*icon)(Drawable, int, int) = b == shut ? icon_power : b == acc ? icon_access : NULL;
 	if (!icon) {   /* (the log-on arrow alone) */
-		icon_arrow(s->pm, b->x + (b->w - 14) / 2 + down, b->y + (b->h - 12) / 2 + down);
+		if (!themed(s, "go-next", b->x + (b->w - 16) / 2 + down, b->y + (b->h - 16) / 2 + down, 16))
+			icon_arrow(s->pm, b->x + (b->w - 14) / 2 + down, b->y + (b->h - 12) / 2 + down);
 		return;
 	}
 	BFont *f = ui_font(0);
-	icon(s->pm, b->x + 10 + down, b->y + (b->h - 16) / 2 + down);
+	if (!themed(s, b == shut ? "system-shutdown" : "preferences-desktop-accessibility", b->x + 10 + down,
+	            b->y + (b->h - 16) / 2 + down, 16))
+		icon(s->pm, b->x + 10 + down, b->y + (b->h - 16) / 2 + down);
 	font_draw(f, s, b->x + 32 + down, b->y + (b->h - font_height(f)) / 2 + font_ascent(f) + down,
 	          b->disabled ? C_GRAYTEXT : C_TEXT, wd->text, -1);
 }
@@ -1042,6 +1056,8 @@ static void load_settings(void)
 	         n ? n : _("After you log on, you can add or change accounts in Control Panel, Users and Passwords."));
 	snprintf(want_layouts, sizeof want_layouts, "%s", config_get(c, "greeter", "layouts", ""));
 	accessibility = config_bool(c, "greeter", "accessibility", 1);
+	/* (the pictures: Deskpad's smooth ones, or the ones drawn pixel by pixel; Display > Appearance writes it) */
+	icons_use_theme(!strcmp(config_get(c, "greeter", "icons", "smooth"), "classic") ? "deskpad-classic" : "deskpad");
 	config_free(c);
 }
 

@@ -209,13 +209,15 @@ static int has(const char *path)
 
 /* the icon theme chosen in Display (deskpad.conf, the one Deskpad hands GTK programs: Deskpad's unless changed;
  * "default" there: GTK's own settings.ini's), what it inherits, Deskpad's, and hicolor last */
+static char forced[64];   /* (icons_use_theme's) */
+
 static void find_themes(void)
 {
 	nthemes = 0;
 	char path[1024], line[512];
 	config_path(path, sizeof path, "deskpad.conf");
 	Config *c = config_load(path);
-	const char *chosen = config_get(c, "appearance", "icon_theme", "deskpad");
+	const char *chosen = *forced ? forced : config_get(c, "appearance", "icon_theme", "deskpad");
 	if (*chosen)
 		snprintf(themes[nthemes++], sizeof themes[0], "%s", chosen);
 	config_free(c);
@@ -548,6 +550,11 @@ Picture icons_lookup(const char *name, int size)
 	if (copy)
 		cache[ncache++] = (Cached){copy, size, p, 0, ++cache_clock};   /* (misses too: no second search for them) */
 	return p;
+}
+
+void icons_use_theme(const char *name)
+{
+	snprintf(forced, sizeof forced, "%s", name ? name : "");
 }
 
 /* another theme chosen since (Display Properties): its pictures from now on */

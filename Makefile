@@ -175,6 +175,7 @@ BIN = deskpad deskpadctl deskpad-control deskpad-explorer deskpad-volume deskpad
       deskpad-paint deskpad-archive deskpad-disks deskpad-security deskpad-defrag deskpad-firewall deskpad-clipboard \
       deskpad-run deskpad-moviemaker $(SMALL_BIN)
 HELPERS = deskpad-defrag-helper deskpad-firewall-helper deskpad-smart-helper deskpad-cleanup-helper deskpad-power-helper \
+          deskpad-greeter-helper \
           deskpad-packages-helper deskpad-packages-sudo \
           deskpad-session deskpad-session-helper deskpad-locale-helper deskpad-user-helper deskpad-controller-hide \
           deskpad-controller-helper deskpad-xorg-helper deskpad-xlog-helper deskpad-edid-helper
@@ -252,8 +253,8 @@ $(LOCK_OBJ): daemons/lock/lock.h common/i18n.h common/ui.h common/draw.h common/
 deskpad-greeter: $(GREETER_OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(GREETER_OBJ) $(COMMON_OBJ) $(LDLIBS) $(shell pkg-config --libs $(GREETER_PKGS)) -lm
 daemons/greeter/backend.o: DP_CFLAGS += $(shell pkg-config --cflags $(GREETER_PKGS))
-daemons/greeter/main.o: DP_CFLAGS += -DSYSCONFDIR='"$(SYSCONFDIR)"'
-$(GREETER_OBJ): daemons/greeter/greeter.h common/i18n.h common/ui.h common/draw.h common/font.h common/image.h common/config.h
+daemons/greeter/main.o apps/cpl/display.o: DP_CFLAGS += -DSYSCONFDIR='"$(SYSCONFDIR)"'
+$(GREETER_OBJ): daemons/greeter/greeter.h common/i18n.h common/ui.h common/draw.h common/font.h common/image.h common/config.h common/icons.h
 
 # Task Manager: /proc and /sys; Wi-Fi's network name from NetworkManager (the system bus); NVIDIA's cards through
 # NVML, opened at run time

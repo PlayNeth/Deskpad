@@ -435,6 +435,40 @@ static void appearance_chosen(Widget *wd)
 	ui_sheet_changed(sheet);
 }
 
+/* The login screen's icons follow Classic icons: it runs before anyone has logged on, so it reads the system's
+   greeter.conf, which only root writes (deskpad-greeter-helper, through pkexec: the password is asked for). Nothing
+   is done where the login screen isn't Deskpad's, or already has these. */
+#define GREETER_HELPER DESKPAD_LIBDIR "/deskpad-greeter-helper"
+#define GREETER_CONF SYSCONFDIR "/deskpad/greeter.conf"
+
+static void greeter_icons_done(int code, const char *out, void *arg)
+{
+	(void)arg;
+	if (code == 0 || code == 126 || code == 127)   /* (done; or pkexec's: the password dialog dismissed, no pkexec) */
+		return;
+	char msg[700];
+	snprintf(msg, sizeof msg, _("The login screen's icons couldn't be changed.\n\n%s"), out);
+	ui_message(_("Display Properties"), msg);
+}
+
+static int greeter_classic = -1;   /* (what Classic icons was when the page was made, or last applied) */
+
+static void greeter_icons(int classic)
+{
+	if (classic == greeter_classic)   /* (only when it's the box that was changed: no password for another setting) */
+		return;
+	greeter_classic = classic;
+	if (access(GREETER_HELPER, X_OK) != 0 || access(GREETER_CONF, R_OK) != 0)
+		return;
+	Config *g = config_load(GREETER_CONF);
+	int was = !strcmp(config_get(g, "greeter", "icons", "smooth"), "classic");
+	config_free(g);
+	if (was == classic)
+		return;
+	char *argv[] = {"pkexec", GREETER_HELPER, "icons", classic ? "classic" : "smooth", NULL};
+	sys_run_bg(argv, greeter_icons_done, NULL);
+}
+
 static void apply_appearance(void)
 {
 	if (!appearance_changed)
@@ -458,6 +492,8 @@ static void apply_appearance(void)
 		                                      "can be written to."));
 	looks_write_files();   /* (the toolkits' own files too: for programs started without Deskpad's settings) */
 	ui_deskpad_command("reload");
+	if (!classic_check->disabled)
+		greeter_icons(classic);
 }
 
 /* a gtk.css of the user's own over every theme: said, with a way to turn it off */
@@ -548,6 +584,7 @@ static void appearance_page(UiWindow *uw, int px, int py, int pw, int ph)
 	w[n++] = classic_check = ui_add(uw, UI_CHECK, px + pw - kw, py + 130, kw, 18, kl);
 	classic_check->value = classic;
 	classic_check->disabled = !have_classic || strcmp(icons_chosen(), MODERN_ICONS) != 0;
+	greeter_classic = classic_check->value && !classic_check->disabled;
 	w[n++] = ui_add(uw, UI_LABEL, px, py + 160, pw, 16, _("Mouse pointers:"));
 	w[n++] = pointer_combo = ui_add(uw, UI_COMBO, px, py + 178, pw, 21, "");
 	themes_fill(pointer_combo, pointer_themes, &npointers, config_get(c, "appearance", "cursor_theme", "deskpad"));

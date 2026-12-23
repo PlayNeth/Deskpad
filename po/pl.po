@@ -21340,3 +21340,16 @@ msgstr "łącza do innych miejsc dokumentu i elementy obliczane automatycznie, t
 #: apps
 msgid "pictures that aren't PNG or JPEG"
 msgstr "obrazy inne niż PNG i JPEG"
+
+#: apps/cpl/display.c:450
+#, c-format
+msgid "The login screen's icons couldn't be changed.\n\n%s"
+msgstr "Nie można zmienić ikon ekranu logowania.\n\n%s"
+
+#: data/org.deskpad.policy.in:20
+msgid "Change the login screen's icons"
+msgstr "Zmiana ikon ekranu logowania"
+
+#: data/org.deskpad.policy.in:21
+msgid "Authentication is required to change the icons of the login screen"
+msgstr "Wymagane jest uwierzytelnienie, aby zmienić ikony ekranu logowania"
