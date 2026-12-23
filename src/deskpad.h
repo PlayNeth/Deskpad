@@ -108,6 +108,7 @@ typedef struct Client {
 	Picture thumb;
 	int thumb_w, thumb_h, thumb_cw, thumb_ch;
 	long thumb_at;
+	int thumb_part, thumb_old;    /* (of a part of it only; not how it looks now: taken again as the switcher opens) */
 	int desktop;                  /* 0..num_desktops-1, or -1 for all desktops (sticky) */
 	char *app_id;                 /* the program it belongs to (desktop file id), or NULL; see client_app */
 	char *group_key;              /* what groups it on the taskbar: the app id, else "class:<WM_CLASS>" */
@@ -279,6 +280,7 @@ void switcher_step(int dir);
 void switcher_close(int activate);
 void switcher_forget(Client *c);
 int switcher_handle(XEvent *e);
+int switcher_tick(void);   /* (previews still to come, while it's open: ms to the next look; -1 none) */
 /* its preview taken now, if what's on the screen there is surely its own (cheap: a few XRender scalings) */
 void switcher_snap(Client *c);
 void switcher_drop_snap(Client *c);   /* (it's going: its preview freed) */

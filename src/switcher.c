@@ -5,10 +5,13 @@
  * The previews are snapshots, not live: Deskpad has no compositor (games go straight to the screen), so a window's
  * contents can only be read while they're on the screen, and are taken at the moments they surely are (it's
  * leaving the top, being minimized, or is the active one as the switcher opens): a few XRender scalings of what's
- * there into a small picture of its own. A window never taken shows its icon. */
+ * there into a small picture of its own. One whose picture can't be had that way (partly off the screen or under the
+ * taskbar, sized since, covered when it was left) is drawn off the screen for as long as the switcher's open: the X
+ * server has its program draw it whole, and the preview follows in a moment. A window never taken shows its icon. */
 #include "deskpad.h"
 #include "util.h"
 
+#include <X11/extensions/Xcomposite.h>
 #include <X11/keysym.h>
 #include <stdio.h>
 #include <string.h>
@@ -24,12 +27,17 @@
 #define SETTLE_MS 300    /* (what's just come to show is left this long to be drawn by its program) */
 #define STALE_MS (15 * 60 * 1000L)   /* (a preview older than this is no picture of the window any more) */
 
+static void switcher_draw(void);
 static Window swin;
 static Surface sbuf;
 static Client *items[64];
 static int nitems, sel, cols, rows, win_w, win_h;
 static int tw, th, tile_w, tile_h, ox;   /* (the previews' box, a tile, the grid's left: logical) */
 static long uncovered_at;
+#define MAX_AWAY 24
+static Client *away[MAX_AWAY];   /* (the windows being drawn off the screen for their previews) */
+static int naway, looks;
+static long look_at;             /* (when to take them next; 0: done) */
 
 void switcher_uncovered(void)
 {
@@ -84,20 +92,9 @@ static Picture halve(Picture src, int *sx, int *sy, int *cw, int *ch, int pw, in
 	return cur;
 }
 
-void switcher_snap(Client *c)
+/* the part (x, y, w x h) of its contents into its preview */
+static void take(Client *c, int x, int y, int w, int h)
 {
-	/* (our own popups lie over the windows where we don't keep track: none of it taken then) */
-	if (!c || swin || menu_is_open() || calendar_is_open())
-		return;
-	long now = now_ms();
-	if (now - uncovered_at < SETTLE_MS)
-		return;
-	if (c->thumb && now - c->thumb_at < SETTLE_MS && c->thumb_cw == c->w && c->thumb_ch == c->h)
-		return;   /* (just taken: losing the focus right after it's raised over) */
-	int x, y, w, h;
-	/* (a window mostly off the screen or under the taskbar isn't worth a picture of its corner) */
-	if (!client_visible_part(c, &x, &y, &w, &h, swin) || w * 2 < c->w || h * 2 < c->h || w < 8 || h < 8)
-		return;
 	int mw = wm_px(THUMB_W), mh = wm_px(THUMB_H), pw = w, ph = h;
 	if (pw > mw)
 		ph = (int)((long)ph * mw / pw), pw = mw;
@@ -114,13 +111,17 @@ void switcher_snap(Client *c)
 		c->thumb = XRenderCreatePicture(dpy, c->thumb_pm, fmt, CPRepeat, &ra);
 		c->thumb_w = pw, c->thumb_h = ph;
 	}
-	/* (what's on the screen in its frame, the client's window and its children too, whatever their depth) */
-	XRenderPictureAttributes pa = {.subwindow_mode = IncludeInferiors};
-	Picture src = XRenderCreatePicture(dpy, c->frame, fmt, CPSubwindowMode, &pa);
-	int l, r, t, b;
+	/* (what's on the screen in its frame, the client's window and its children too, whatever their depth: copied as it
+	   is, then scaled from the copy. Scaled straight from a window, glamor (the X server's drawing through OpenGL, what
+	   AMD's and Intel's drivers use) counts the window's place on the screen twice, and gives what's beside it) */
+	XRenderPictureAttributes pa = {.subwindow_mode = IncludeInferiors}, ra = {.repeat = RepeatPad};
+	Picture win = XRenderCreatePicture(dpy, c->frame, fmt, CPSubwindowMode, &pa);
+	Pixmap copy = XCreatePixmap(dpy, root, (unsigned)w, (unsigned)h, (unsigned)DefaultDepth(dpy, screen)), hpm = None;
+	Picture src = XRenderCreatePicture(dpy, copy, fmt, CPRepeat, &ra);
+	int l, r, t, b, sx = 0, sy = 0, cw = w, ch = h;
 	frame_extents(c, &l, &r, &t, &b);
-	int sx = x - c->x + l, sy = y - c->y + t, cw = w, ch = h;
-	Pixmap hpm = None;
+	XRenderComposite(dpy, PictOpSrc, win, None, src, x - c->x + l, y - c->y + t, 0, 0, 0, 0, (unsigned)w, (unsigned)h);
+	XRenderFreePicture(dpy, win);
 	Picture half = halve(src, &sx, &sy, &cw, &ch, pw, ph, &hpm);
 	scale_onto(half, sx, sy, cw, ch, c->thumb, pw, ph);
 	XRenderFreePicture(dpy, half);
@@ -128,8 +129,72 @@ void switcher_snap(Client *c)
 		XFreePixmap(dpy, hpm);
 	if (half != src)
 		XRenderFreePicture(dpy, src);
+	XFreePixmap(dpy, copy);
 	c->thumb_cw = c->w, c->thumb_ch = c->h;
-	c->thumb_at = now;
+	c->thumb_at = now_ms();
+	c->thumb_part = w < c->w || h < c->h, c->thumb_old = 0;
+}
+
+void switcher_snap(Client *c)
+{
+	if (!c || swin)
+		return;
+	long now = now_ms();
+	if (c->thumb && now - c->thumb_at < SETTLE_MS && c->thumb_cw == c->w && c->thumb_ch == c->h)
+		return;   /* (just taken: losing the focus right after it's raised over) */
+	int x, y, w, h;
+	/* (our own popups lie over the windows where we don't keep track: none of it taken then; a window mostly off the
+	   screen or under the taskbar isn't worth a picture of its corner) */
+	if (menu_is_open() || calendar_is_open() || now - uncovered_at < SETTLE_MS ||
+	    !client_visible_part(c, &x, &y, &w, &h, swin) || w * 2 < c->w || h * 2 < c->h || w < 8 || h < 8 ||
+	    ((w < c->w || h < c->h) && c->thumb && !c->thumb_part && c->thumb_cw == c->w && c->thumb_ch == c->h)) {
+		c->thumb_old = 1;   /* (one of the whole of it is better than a newer one of a part) */
+		return;
+	}
+	take(c, x, y, w, h);
+}
+
+/* ---- the windows without a good preview, drawn off the screen while the switcher's open ---- */
+
+static void away_start(void)
+{
+	int ev, er, maj = 0, min = 0;
+	naway = looks = 0, look_at = 0;
+	if (!XCompositeQueryExtension(dpy, &ev, &er) || !XCompositeQueryVersion(dpy, &maj, &min) || (!maj && min < 2))
+		return;
+	for (int i = 0; i < nitems && naway < MAX_AWAY; i++) {
+		Client *c = items[i];   /* (not a full-screen game, straight on the screen; nor one that isn't answering) */
+		if (c->iconic || c->fullscreen || c->ping_at || !client_on_desktop(c, cur_desktop) ||
+		    (c->thumb && !c->thumb_part && !c->thumb_old && c->thumb_cw == c->w && c->thumb_ch == c->h))
+			continue;
+		XCompositeRedirectWindow(dpy, c->frame, CompositeRedirectAutomatic);
+		away[naway++] = c;
+	}
+	if (naway)
+		look_at = now_ms() + 70;
+}
+
+static void away_end(int i)
+{
+	XCompositeUnredirectWindow(dpy, away[i]->frame, CompositeRedirectAutomatic);
+	away[i] = away[--naway];
+}
+
+int switcher_tick(void)
+{
+	static const int then[] = {130, 300};   /* (three looks, for a program slow to draw) */
+	if (!swin || !look_at)
+		return -1;
+	long left = look_at - now_ms();
+	if (left > 0)
+		return (int)left;
+	for (int i = 0; i < naway; i++)
+		if (away[i]->w >= 8 && away[i]->h >= 8)
+			take(away[i], away[i]->x, away[i]->y, away[i]->w, away[i]->h);
+	look_at = looks < 2 ? now_ms() + then[looks] : 0;
+	looks++;
+	switcher_draw();
+	return look_at ? (int)(look_at - now_ms()) : -1;
 }
 
 /* its preview, if it's still a picture of it: not from long ago, and not of a window since sized much */
@@ -286,6 +351,8 @@ void switcher_close(int activate)
 		return;
 	Client *chosen = (activate && sel >= 0 && sel < nitems && client_alive(items[sel])) ? items[sel] : NULL;
 	XUngrabKeyboard(dpy, CurrentTime);
+	while (naway)
+		away_end(naway - 1);
 	XDestroyWindow(dpy, swin);
 	swin = None;
 	switcher_uncovered();   /* (the windows under it aren't drawn again yet: the one left isn't to be taken now) */
@@ -350,6 +417,7 @@ void switcher_step(int dir)
 			nitems = 0;
 			return;
 		}
+		away_start();
 		switcher_draw();
 		return;
 	}
@@ -363,6 +431,9 @@ void switcher_forget(Client *c)
 {
 	if (!swin)
 		return;
+	for (int i = naway - 1; i >= 0; i--)
+		if (away[i] == c)
+			away_end(i);
 	for (int i = 0; i < nitems; i++) {
 		if (items[i] == c) {
 			memmove(items + i, items + i + 1, (size_t)(nitems - i - 1) * sizeof *items);

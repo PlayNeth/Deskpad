@@ -1339,7 +1339,9 @@ int main(int argc, char **argv)
 		pfd[3].fd = run_fd();
 		XFlush(dpy);
 		int timeout = taskbar_tick(), m = menu_tick(), a = apps_tick(!menu_is_open()), pw = power_tick(), in = input_tick(),
-		    pd = pads_tick(), nt = night_tick(), cl = calendar_tick(), pg = clients_ping_tick(), tt = tray_tick();
+		    pd = pads_tick(), nt = night_tick(), cl = calendar_tick(), pg = clients_ping_tick(), tt = tray_tick(), sw = switcher_tick();
+		if (sw >= 0 && (timeout < 0 || sw < timeout))
+			timeout = sw;
 		if (tt >= 0 && (timeout < 0 || tt < timeout))
 			timeout = tt;
 		if (pg >= 0 && (timeout < 0 || pg < timeout))
