@@ -421,6 +421,16 @@ static void rescan(void)
 	qsort(programs, (size_t)nprograms, sizeof *programs, folder_by_name);
 }
 
+/* the id a program has now, for one it had before (what's pinned, and the programs used most, were kept under that) */
+const char *apps_renamed(const char *id)
+{
+	static const char *const was[][2] = {{"deskpad-wordpad.desktop", "deskpad-write.desktop"}};
+	for (size_t i = 0; i < sizeof was / sizeof *was; i++)
+		if (!strcmp(id, was[i][0]))
+			return was[i][1];
+	return id;
+}
+
 int apps_find(const char *id, const char **name, const char **command, const char **icon)
 {
 	for (int i = 0; i < napps; i++)

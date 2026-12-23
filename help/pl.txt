@@ -148,7 +148,8 @@ Mój komputer wyświetla listę dysków. Dysk USB lub płyta CD pojawia się tam
 = Programy
 @ programs | Programy dostarczane z Deskpad | programy; akcesoria; aplikacje
 - Notatnik: zwykły tekst oraz tryb programisty do pisania i budowania programów
-- WordPad: listy i notatki z czcionkami, pogrubieniem, kursywą i wypunktowaniem, zapisywane w formacie RTF
+- Deskpad Write: listy, raporty i inne dokumenty ze stylami, tabelami i obrazami, w formatach OpenDocument (.odt), Word (.docx) i RTF
+- Deskpad Sheet: tabele, sumy, formuły i wykresy, w formatach OpenDocument (.ods) i Excel (.xlsx)
 - Kamera: obraz z kamery internetowej, ze zdjęciami i filmami
 - Paint: obrazy oraz tryb zaawansowany z warstwami, filtrami i dopasowaniami
 - Kalkulator: standardowy i naukowy
@@ -220,10 +221,10 @@ Polecenie Widok > Tryb programisty (Ctrl+Shift+D) zmienia Notatnik w mały edyto
 - Polecenia dla każdego języka znajdują się w menu Kompiluj > Ustawienia budowania. Plik > Nowy z szablonu tworzy plik na podstawie szablonu.
 
 @ spelling | Sprawdzanie pisowni i gramatyki | pisownia; ortografia; gramatyka; słownik; korekta; Enchant; LanguageTool; F7
-WordPad, Notatnik i Karteczki samoprzylepne mogą podczas pisania podkreślać na czerwono błędnie napisane słowa. Funkcja jest wyłączona, dopóki jej nie włączysz.
-- W programie WordPad wybierz Narzędzia > Sprawdzaj pisownię podczas pisania, w Notatniku Edycja > Pisownia i gramatyka, a na karteczce kliknij prawym przyciskiem > Pisownia.
+Deskpad Write, Notatnik i Karteczki samoprzylepne mogą podczas pisania podkreślać na czerwono błędnie napisane słowa. W Deskpad Write jest włączona, a w pozostałych wyłączona, dopóki jej nie włączysz.
+- W programie Deskpad Write wybierz Narzędzia > Sprawdzaj pisownię podczas pisania, w Notatniku Edycja > Pisownia i gramatyka, a na karteczce kliknij prawym przyciskiem > Pisownia.
 - Kliknij podkreślone słowo prawym przyciskiem, aby je poprawić, zignorować lub dodać do swojego słownika.
-- Naciśnij F7 w programie WordPad lub Notatniku, aby przejść przez cały tekst, błąd po błędzie.
+- Naciśnij F7 w programie Deskpad Write lub Notatniku, aby przejść przez cały tekst, błąd po błędzie.
 - W trybie programisty Notatnika sprawdzane są tylko komentarze i tekst Markdown, nigdy kod.
 - Pisownia wymaga pakietu enchant i słownika danego języka, np. hunspell-en_us lub aspell-pt. Można sprawdzać kilka języków naraz: wybierz je w Opcjach regionalnych, na stronie Pisownia.
 - Sprawdzaj gramatykę podczas pisania podkreśla błędy gramatyczne na zielono. Wymaga pakietu languagetool, który działa na tym komputerze: nic z tego, co piszesz, nie jest nigdzie wysyłane.

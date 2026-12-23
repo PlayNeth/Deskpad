@@ -33,7 +33,7 @@ static int freq_load(Freq *f, int max)
 		char id[128];
 		if (sscanf(line, "%d %127s", &c, id) == 2 && c > 0) {
 			f[n].count = c;
-			snprintf(f[n].id, sizeof f[n].id, "%s", id);
+			snprintf(f[n].id, sizeof f[n].id, "%s", apps_renamed(id));
 			n++;
 		}
 	}

@@ -696,7 +696,7 @@ void taskbar_start_menu(void)
 	/* the programs used most (as they start: frequent.c), else Deskpad's own to begin with */
 	char got[16][128];
 	int ng = frequent_list(got, 16), nf = 0;
-	static const char *const starters[] = {"deskpad-notepad.desktop", "deskpad-wordpad.desktop", "deskpad-paint.desktop",
+	static const char *const starters[] = {"deskpad-notepad.desktop", "deskpad-write.desktop", "deskpad-paint.desktop",
 	                                       "deskpad-media.desktop", "deskpad-calc.desktop", "deskpad-cmd.desktop"};
 	for (int pass = 0; pass < 2 && nf < 6; pass++)
 		for (int i = 0; i < (pass ? 6 : ng) && nf < 6; i++) {

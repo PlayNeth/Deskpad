@@ -884,7 +884,9 @@ static void menubar_clicked(Widget *w)
 		{.label = _("Larger\tCtrl+]"), .id = M_GROW}, {.label = _("Smaller\tCtrl+["), .id = M_SHRINK}, {.separator = 1}, {.label = _("Plain Text\tCtrl+Space"), .id = M_PLAIN}};
 	const UiMenuItem al[] = {{.label = _("Left\tCtrl+L"), .id = M_LEFT, .radio = 1, .checked = a == (s->rtl ? A_END : A_START)}, {.label = _("Center\tCtrl+E"), .id = M_CENTER, .radio = 1, .checked = a == A_CENTER}, {.label = _("Right\tCtrl+R"), .id = M_RIGHT, .radio = 1, .checked = a == (s->rtl ? A_START : A_END)},
 		{.label = _("Justified\tCtrl+J"), .id = M_JUSTIFY, .radio = 1, .checked = a == A_JUSTIFY}};
-	const UiMenuItem ls[] = {{.label = _("Single"), .id = M_SPACING, .radio = 1, .checked = sp == 240}, {.label = "1,15", .id = M_SPACING + 1, .radio = 1, .checked = sp == 276}, {.label = _("One and a half"), .id = M_SPACING + 2, .radio = 1, .checked = sp == 360},
+	char more_than_one[16];
+	snprintf(more_than_one, sizeof more_than_one, "1%s15", i18n_radix());
+	const UiMenuItem ls[] = {{.label = _("Single"), .id = M_SPACING, .radio = 1, .checked = sp == 240}, {.label = more_than_one, .id = M_SPACING + 1, .radio = 1, .checked = sp == 276}, {.label = _("One and a half"), .id = M_SPACING + 2, .radio = 1, .checked = sp == 360},
 		{.label = _("Double"), .id = M_SPACING + 3, .radio = 1, .checked = sp == 480}};
 	const UiMenuItem li[] = {{.label = _("Bullets"), .id = M_BULLETS, .radio = 1, .checked = k == N_BULLET}, {.label = _("1. 2. 3."), .id = M_NUMBERS, .radio = 1, .checked = k == N_DECIMAL}, {.label = _("a) b) c)"), .id = M_LETTERS, .radio = 1, .checked = k == N_LOWER},
 		{.label = _("I. II. III."), .id = M_ROMANS, .radio = 1, .checked = k == N_BIG_ROMAN}, {.label = _("None"), .id = M_NO_LIST, .radio = 1, .checked = k < 0}, {.separator = 1}, {.label = _("Increase Indent\tTab"), .id = M_IN}, {.label = _("Decrease Indent\tShift+Tab"), .id = M_OUT}};

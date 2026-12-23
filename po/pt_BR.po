@@ -12689,20 +12689,8 @@ msgstr "Não foi possível abrir %s."
 msgid "%s couldn't be saved."
 msgstr "Não foi possível salvar %s."
 
-msgid "About WordPad"
-msgstr "Sobre o WordPad"
-
-msgid "Align Left\tCtrl+L"
-msgstr "Alinhar à esquerda\tCtrl+L"
-
-msgid "Align Right\tCtrl+R"
-msgstr "Alinhar à direita\tCtrl+R"
-
 msgid "Bold\tCtrl+B"
 msgstr "Negrito\tCtrl+B"
-
-msgid "Bullet Style"
-msgstr "Marcadores"
 
 msgid "Camera:"
 msgstr "Câmera:"
@@ -12719,9 +12707,6 @@ msgstr "Não foi possível executar o FFmpeg, que cria o vídeo. Instale o pacot
 msgid "Italic\tCtrl+I"
 msgstr "Itálico\tCtrl+I"
 
-msgid "Line %d, Column %d"
-msgstr "Linha %d, coluna %d"
-
 msgid "Mirror"
 msgstr "Espelhar"
 
@@ -12737,9 +12722,6 @@ msgstr "Gravar som"
 msgid "Recording %ld:%02ld:%02ld"
 msgstr "Gravando %ld:%02ld:%02ld"
 
-msgid "Rich Text Format (*.rtf)"
-msgstr "Formato Rich Text (*.rtf)"
-
 msgid "Saved %s."
 msgstr "%s salvo."
 
@@ -12748,9 +12730,6 @@ msgstr "Tirar foto"
 
 msgid "Test Pattern"
 msgstr "Padrão de teste"
-
-msgid "Text Document (*.txt)"
-msgstr "Documento de texto (*.txt)"
 
 msgid "The camera couldn't be started."
 msgstr "Não foi possível iniciar a câmera."
@@ -12772,12 +12751,6 @@ msgstr "O texto não foi encontrado."
 
 msgid "Underline\tCtrl+U"
 msgstr "Sublinhado\tCtrl+U"
-
-msgid "WordPad"
-msgstr "WordPad"
-
-msgid "WordPad\n\nA word processor for letters and notes, part of Deskpad."
-msgstr "WordPad\n\nUm processador de texto para cartas e anotações, parte do Deskpad."
 
 msgid "The recording stopped before it was told to."
 msgstr "A gravação parou antes da hora."
@@ -15113,8 +15086,8 @@ msgstr "Links"
 msgid "Lines commented out (INI, Markdown)"
 msgstr "Linhas comentadas (INI, Markdown)"
 
-msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
-msgstr "Uma palavra está certa quando qualquer um destes idiomas a tem. O WordPad, o Bloco de Notas e as Notas Autoadesivas verificam a ortografia quando isso é ativado nos menus deles."
+msgid "A word is right when any of these languages has it. Write, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr "Uma palavra está certa quando qualquer um destes idiomas a tem. O Write, o Bloco de Notas e as Notas Autoadesivas verificam a ortografia quando isso é ativado nos menus deles."
 
 msgid "The word couldn't be saved in your dictionary."
 msgstr "Não foi possível salvar a palavra no seu dicionário."
@@ -17444,3 +17417,602 @@ msgstr "As margens não deixam espaço na página. Diminua-as ou use um papel ma
 #: apps/works/tools.c:393
 msgid "More Colors..."
 msgstr "Mais cores..."
+
+#: apps/write/boxes.c:161 apps/write/main.c:794
+msgid "Superscript"
+msgstr "Sobrescrito"
+
+#: apps/write/boxes.c:161 apps/write/main.c:795
+msgid "Subscript"
+msgstr "Subscrito"
+
+#: apps/write/boxes.c:161
+msgid "Capitals"
+msgstr "Maiúsculas"
+
+#: apps/write/boxes.c:161
+msgid "Small capitals"
+msgstr "Versalete"
+
+#: apps/write/boxes.c:197
+msgid "Highlight:"
+msgstr "Realce:"
+
+#: apps/write/boxes.c:271 apps/write/boxes.c:324
+msgid "Paragraph"
+msgstr "Parágrafo"
+
+#: apps/write/boxes.c:280 apps/write/boxes.c:363
+msgid "Decimal"
+msgstr "Decimal"
+
+#: apps/write/boxes.c:317
+msgid "Indents and Spacing"
+msgstr "Recuos e espaçamento"
+
+#: apps/write/boxes.c:317
+msgid "Tabs"
+msgstr "Tabulações"
+
+#: apps/write/boxes.c:317
+msgid "Lines and Pages"
+msgstr "Linhas e páginas"
+
+#: apps/write/boxes.c:332
+msgid "At the start"
+msgstr "No início"
+
+#: apps/write/boxes.c:332
+msgid "At the end"
+msgstr "No fim"
+
+#: apps/write/boxes.c:332
+msgid "Left to right"
+msgstr "Da esquerda para a direita"
+
+#: apps/write/boxes.c:332
+msgid "Right to left"
+msgstr "Da direita para a esquerda"
+
+#: apps/write/boxes.c:333
+msgid "Alignment:"
+msgstr "Alinhamento:"
+
+#: apps/write/boxes.c:333
+msgid "Before text:"
+msgstr "Antes do texto:"
+
+#: apps/write/boxes.c:333
+msgid "After text:"
+msgstr "Depois do texto:"
+
+#: apps/write/boxes.c:333
+msgid "First line:"
+msgstr "Primeira linha:"
+
+#: apps/write/boxes.c:333
+msgid "Above:"
+msgstr "Acima:"
+
+#: apps/write/boxes.c:333
+msgid "Below:"
+msgstr "Abaixo:"
+
+#: apps/write/boxes.c:333
+msgid "Between lines:"
+msgstr "Entre linhas:"
+
+#: apps/write/boxes.c:345
+msgid "Indented"
+msgstr "Recuada"
+
+#: apps/write/boxes.c:345
+msgid "Hanging"
+msgstr "Deslocamento"
+
+#: apps/write/boxes.c:352
+msgid "pt"
+msgstr "pt"
+
+#: apps/write/boxes.c:354 apps/write/main.c:887
+msgid "Single"
+msgstr "Simples"
+
+#: apps/write/boxes.c:354 apps/write/main.c:887
+msgid "One and a half"
+msgstr "Um e meio"
+
+#: apps/write/boxes.c:354 apps/write/main.c:888
+msgid "Double"
+msgstr "Duplo"
+
+#: apps/write/boxes.c:354
+msgid "Multiple"
+msgstr "Múltiplo"
+
+#: apps/write/boxes.c:354
+msgid "Exactly"
+msgstr "Exatamente"
+
+#: apps/write/boxes.c:354
+msgid "At least"
+msgstr "Pelo menos"
+
+#: apps/write/boxes.c:364
+msgid "At:"
+msgstr "Em:"
+
+#: apps/write/boxes.c:366
+msgid "Dots up to it"
+msgstr "Pontos até ela"
+
+#: apps/write/boxes.c:375
+msgid "Keep on the same page as the next paragraph"
+msgstr "Manter na mesma página que o próximo parágrafo"
+
+#: apps/write/boxes.c:375
+msgid "Keep all its lines on one page"
+msgstr "Manter todas as linhas na mesma página"
+
+#: apps/write/boxes.c:375
+msgid "Begin on a new page"
+msgstr "Começar em uma nova página"
+
+#: apps/write/boxes.c:375
+msgid "No room between paragraphs of the same style"
+msgstr "Sem espaço entre parágrafos do mesmo estilo"
+
+#: apps/write/boxes.c:416
+msgid "Rows:"
+msgstr "Linhas:"
+
+#: apps/write/boxes.c:416
+msgid "Columns:"
+msgstr "Colunas:"
+
+#: apps/write/boxes.c:416
+msgid "The first row again on every page"
+msgstr "Repetir a primeira linha em todas as páginas"
+
+#: apps/write/boxes.c:420 apps/write/tables.c:151
+msgid "Insert Table"
+msgstr "Inserir tabela"
+
+#: apps/write/boxes.c:448 apps/write/boxes.c:453 apps/write/boxes.c:483
+msgid "Insert Link"
+msgstr "Inserir link"
+
+#: apps/write/boxes.c:453 apps/write/main.c:777 apps/write/main.c:919
+msgid "Remove Link"
+msgstr "Remover link"
+
+#: apps/write/boxes.c:483
+msgid "Edit Link"
+msgstr "Editar link"
+
+#: apps/write/boxes.c:584 apps/write/boxes.c:633 apps/write/cmds.c:379 apps/write/cmds.c:467 apps/write/main.c:180 apps/write/main.c:546 apps/write/main.c:566 apps/write/main.c:596 apps/write/main.c:658 apps/write/main.c:706
+msgid "Deskpad Write"
+msgstr "Deskpad Write"
+
+#: apps/write/boxes.c:641
+msgid "Whole word"
+msgstr "Palavra inteira"
+
+#: apps/write/boxes.c:702
+msgid "No header or footer on the first page"
+msgstr "Sem cabeçalho nem rodapé na primeira página"
+
+#: apps/write/boxes.c:744
+#, c-format
+msgid "Pages: %s\nWords: %s\nCharacters: %s\nCharacters without spaces: %s\nParagraphs: %s\nLines: %s"
+msgstr "Páginas: %s\nPalavras: %s\nCaracteres: %s\nCaracteres sem espaços: %s\nParágrafos: %s\nLinhas: %s"
+
+#: apps/write/boxes.c:746
+#, c-format
+msgid "In what's chosen: %s words, %s characters"
+msgstr "No trecho selecionado: %s palavras, %s caracteres"
+
+#: apps/write/boxes.c:747
+msgid "Word Count"
+msgstr "Contagem de palavras"
+
+#: apps/write/boxes.c:775
+msgid "There's a style with that name already."
+msgstr "Já existe um estilo com esse nome."
+
+#: apps/write/boxes.c:798
+msgid "Match What's Chosen"
+msgstr "Igualar à seleção"
+
+#: apps/write/boxes.c:813
+msgid "A new style's name"
+msgstr "Nome de um novo estilo"
+
+#: apps/write/boxes.c:872
+msgid "Symbol"
+msgstr "Símbolo"
+
+#: apps/write/cmds.c:190 apps/write/edit.c:279 apps/write/view.c:866
+msgid "Indent"
+msgstr "Recuo"
+
+#: apps/write/cmds.c:259 apps/write/cmds.c:301
+msgid "Style"
+msgstr "Estilo"
+
+#: apps/write/cmds.c:342
+msgid "Page Break"
+msgstr "Quebra de página"
+
+#: apps/write/cmds.c:379
+msgid "That isn't a picture that can be put in a document. PNG and JPEG are."
+msgstr "Essa imagem não pode ser colocada em um documento. PNG e JPEG podem."
+
+#: apps/write/cmds.c:390
+msgid "Insert Picture"
+msgstr "Inserir imagem"
+
+#: apps/write/cmds.c:467
+msgid "There are no headings to list. Give the titles of the document's parts one of the Heading styles first."
+msgstr "Não há títulos para listar. Dê antes aos títulos das partes do documento um dos estilos Título."
+
+#: apps/write/cmds.c:470 apps/write/main.c:881
+msgid "Table of Contents"
+msgstr "Sumário"
+
+#: apps/write/edit.c:165
+msgid "New Paragraph"
+msgstr "Novo parágrafo"
+
+#: apps/write/edit.c:420 apps/write/main.c:796
+msgid "Plain Text"
+msgstr "Texto simples"
+
+#: apps/write/main.c:51 apps/write/main.c:837 apps/write/main.c:980 apps/write/tables.c:346
+msgid "Table"
+msgstr "Tabela"
+
+#: apps/write/main.c:51
+msgid "Link"
+msgstr "Link"
+
+#: apps/write/main.c:51
+msgid "Show Spaces and Paragraph Ends"
+msgstr "Mostrar espaços e fins de parágrafo"
+
+#: apps/write/main.c:53
+msgid "Justify"
+msgstr "Justificar"
+
+#: apps/write/main.c:53
+msgid "Numbered List"
+msgstr "Lista numerada"
+
+#: apps/write/main.c:53
+msgid "Bulleted List"
+msgstr "Lista com marcadores"
+
+#: apps/write/main.c:53
+msgid "Decrease Indent"
+msgstr "Diminuir recuo"
+
+#: apps/write/main.c:54
+msgid "Increase Indent"
+msgstr "Aumentar recuo"
+
+#: apps/write/main.c:54 apps/write/main.c:92
+msgid "Highlight"
+msgstr "Realce"
+
+#: apps/write/main.c:117
+msgid "Paste as Plain Text"
+msgstr "Colar como texto simples"
+
+#: apps/write/main.c:140
+msgid "Another size..."
+msgstr "Outro tamanho..."
+
+#: apps/write/main.c:180
+msgid "A table can't go inside another."
+msgstr "Uma tabela não pode ficar dentro de outra."
+
+#: apps/write/main.c:318
+#, c-format
+msgid "Words: %s"
+msgstr "Palavras: %s"
+
+#: apps/write/main.c:327
+msgid "Header: double-click the page to go back to it"
+msgstr "Cabeçalho: clique duas vezes na página para voltar a ela"
+
+#: apps/write/main.c:327
+msgid "Footer: double-click the page to go back to it"
+msgstr "Rodapé: clique duas vezes na página para voltar a ela"
+
+#: apps/write/main.c:338
+msgid "Page Width"
+msgstr "Largura da página"
+
+#: apps/write/main.c:580
+msgid "fonts, colors, pictures and how the text is set"
+msgstr "fontes, cores, imagens e a formatação do texto"
+
+#: apps/write/main.c:580
+msgid "footnotes and endnotes"
+msgstr "notas de rodapé e notas de fim"
+
+#: apps/write/main.c:580
+msgid "comments"
+msgstr "comentários"
+
+#: apps/write/main.c:580
+msgid "columns, and parts with another page or header"
+msgstr "colunas e partes com outra página ou cabeçalho"
+
+#: apps/write/main.c:581
+msgid "drawings, text boxes, charts and equations"
+msgstr "desenhos, caixas de texto, gráficos e equações"
+
+#: apps/write/main.c:581
+msgid "the record of changes (they're taken as made)"
+msgstr "o registro de alterações (elas são consideradas feitas)"
+
+#: apps/write/main.c:581
+msgid "tables inside tables (their text is kept)"
+msgstr "tabelas dentro de tabelas (o texto delas é mantido)"
+
+#: apps/write/main.c:616
+msgid "OpenDocument Text (*.odt)"
+msgstr "Texto OpenDocument (*.odt)"
+
+#: apps/write/main.c:616
+msgid "Word Document (*.docx)"
+msgstr "Documento do Word (*.docx)"
+
+#: apps/write/main.c:616
+msgid "Rich Text (*.rtf)"
+msgstr "Rich Text (*.rtf)"
+
+#: apps/write/main.c:616
+msgid "Plain Text (*.txt)"
+msgstr "Texto simples (*.txt)"
+
+#: apps/write/main.c:705
+#, c-format
+msgid "Deskpad Write was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"
+msgstr "O Deskpad Write foi interrompido antes de \"%s\" ser salvo, mas uma cópia foi guardada. Abrir a cópia?"
+
+#: apps/write/main.c:732 apps/write/main.c:892
+msgid "Line Spacing"
+msgstr "Espaçamento entre linhas"
+
+#: apps/write/main.c:826 apps/write/main.c:896
+msgid "About Deskpad Write"
+msgstr "Sobre o Deskpad Write"
+
+#: apps/write/main.c:826
+msgid "Deskpad Write\n\nLetters, reports and other documents, part of Deskpad Works. It opens and saves OpenDocument (.odt), Word (.docx), rich text (.rtf) and plain text."
+msgstr "Deskpad Write\n\nCartas, relatórios e outros documentos, parte do Deskpad Works. Abre e salva OpenDocument (.odt), Word (.docx), rich text (.rtf) e texto simples."
+
+#: apps/write/main.c:837
+msgid "Rows Above"
+msgstr "Linhas acima"
+
+#: apps/write/main.c:837
+msgid "Rows Below"
+msgstr "Linhas abaixo"
+
+#: apps/write/main.c:837
+msgid "Columns to the Left"
+msgstr "Colunas à esquerda"
+
+#: apps/write/main.c:837
+msgid "Columns to the Right"
+msgstr "Colunas à direita"
+
+#: apps/write/main.c:838
+msgid "Thin"
+msgstr "Fina"
+
+#: apps/write/main.c:838
+msgid "Thick"
+msgstr "Grossa"
+
+#: apps/write/main.c:838
+msgid "Color..."
+msgstr "Cor..."
+
+#: apps/write/main.c:851
+msgid "Insert Table..."
+msgstr "Inserir tabela..."
+
+#: apps/write/main.c:855
+msgid "Columns All as Wide"
+msgstr "Colunas da mesma largura"
+
+#: apps/write/main.c:857
+msgid "Cell Color..."
+msgstr "Cor da célula..."
+
+#: apps/write/main.c:858
+msgid "Text in the Cell"
+msgstr "Texto na célula"
+
+#: apps/write/main.c:858
+msgid "Table on the Page"
+msgstr "Tabela na página"
+
+#: apps/write/main.c:859
+msgid "First Row on Every Page"
+msgstr "Primeira linha em todas as páginas"
+
+#: apps/write/main.c:871
+msgid "Paste as Plain Text\tCtrl+Shift+V"
+msgstr "Colar como texto simples\tCtrl+Shift+V"
+
+#: apps/write/main.c:875
+msgid "Ruler"
+msgstr "Régua"
+
+#: apps/write/main.c:875
+msgid "Spaces and Paragraph Ends"
+msgstr "Espaços e fins de parágrafo"
+
+#: apps/write/main.c:877
+msgid "Page Number"
+msgstr "Número da página"
+
+#: apps/write/main.c:877
+msgid "Number of Pages"
+msgstr "Número de páginas"
+
+#: apps/write/main.c:879
+msgid "Page Break\tCtrl+Enter"
+msgstr "Quebra de página\tCtrl+Enter"
+
+#: apps/write/main.c:879
+msgid "Picture..."
+msgstr "Imagem..."
+
+#: apps/write/main.c:879
+msgid "Table..."
+msgstr "Tabela..."
+
+#: apps/write/main.c:880 apps/write/main.c:917
+msgid "Link...\tCtrl+K"
+msgstr "Link...\tCtrl+K"
+
+#: apps/write/main.c:880
+msgid "Symbol..."
+msgstr "Símbolo..."
+
+#: apps/write/main.c:880
+msgid "Field"
+msgstr "Campo"
+
+#: apps/write/main.c:881
+msgid "Bring the Table of Contents Up to Date"
+msgstr "Atualizar o sumário"
+
+#: apps/write/main.c:883
+msgid "Superscript\tCtrl+Shift+P"
+msgstr "Sobrescrito\tCtrl+Shift+P"
+
+#: apps/write/main.c:883
+msgid "Subscript\tCtrl+Shift+B"
+msgstr "Subscrito\tCtrl+Shift+B"
+
+#: apps/write/main.c:884
+msgid "Larger\tCtrl+]"
+msgstr "Maior\tCtrl+]"
+
+#: apps/write/main.c:884
+msgid "Smaller\tCtrl+["
+msgstr "Menor\tCtrl+["
+
+#: apps/write/main.c:884
+msgid "Plain Text\tCtrl+Space"
+msgstr "Texto simples\tCtrl+Espaço"
+
+#: apps/write/main.c:885
+msgid "Left\tCtrl+L"
+msgstr "À esquerda\tCtrl+L"
+
+#: apps/write/main.c:885
+msgid "Right\tCtrl+R"
+msgstr "À direita\tCtrl+R"
+
+#: apps/write/main.c:886
+msgid "Justified\tCtrl+J"
+msgstr "Justificado\tCtrl+J"
+
+#: apps/write/main.c:889
+msgid "Bullets"
+msgstr "Marcadores"
+
+#: apps/write/main.c:889
+msgid "1. 2. 3."
+msgstr "1. 2. 3."
+
+#: apps/write/main.c:889
+msgid "a) b) c)"
+msgstr "a) b) c)"
+
+#: apps/write/main.c:890
+msgid "I. II. III."
+msgstr "I. II. III."
+
+#: apps/write/main.c:890
+msgid "Increase Indent\tTab"
+msgstr "Aumentar recuo\tTab"
+
+#: apps/write/main.c:890
+msgid "Decrease Indent\tShift+Tab"
+msgstr "Diminuir recuo\tShift+Tab"
+
+#: apps/write/main.c:891 apps/write/main.c:916
+msgid "Font...\tCtrl+D"
+msgstr "Fonte...\tCtrl+D"
+
+#: apps/write/main.c:891 apps/write/main.c:916
+msgid "Paragraph..."
+msgstr "Parágrafo..."
+
+#: apps/write/main.c:891
+msgid "Styles..."
+msgstr "Estilos..."
+
+#: apps/write/main.c:891
+msgid "Align"
+msgstr "Alinhar"
+
+#: apps/write/main.c:895
+msgid "Word Count..."
+msgstr "Contagem de palavras..."
+
+#: apps/write/main.c:917
+msgid "Edit Link..."
+msgstr "Editar link..."
+
+#: apps/write/tables.c:259
+msgid "Delete Table"
+msgstr "Excluir tabela"
+
+#: apps/write/text.c:304
+msgid "Subtitle"
+msgstr "Subtítulo"
+
+#: apps/write/text.c:305
+msgid "Heading 1"
+msgstr "Título 1"
+
+#: apps/write/text.c:305
+msgid "Heading 2"
+msgstr "Título 2"
+
+#: apps/write/text.c:305
+msgid "Heading 3"
+msgstr "Título 3"
+
+#: apps/write/text.c:306
+msgid "Heading 4"
+msgstr "Título 4"
+
+#: apps/write/text.c:306
+msgid "Quote"
+msgstr "Citação"
+
+#: apps/write/view.c:707
+msgid "Size Picture"
+msgstr "Redimensionar imagem"
+
+#: apps/write/view.c:852 apps/write/view.c:866
+msgid "Tab Stop"
+msgstr "Tabulação"
+
+#: apps/write/boxes.c
+#, c-format
+msgid "%d was replaced."
+msgid_plural "%d were replaced."
+msgstr[0] "%d substituição feita."
+msgstr[1] "%d substituições feitas."

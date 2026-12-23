@@ -167,7 +167,7 @@ static void enter(void)
 		take_out();
 	int end = caret.at == para_at(caret.p)->n;
 	caret = anchor = text_insert(doc, text, caret, "\n", 1, k);
-	if (end && doc->style[s.style].outline) {   /* (after a heading: ordinary text) */
+	if (end && (doc->style[s.style].outline || s.style == ST_TITLE || s.style == ST_SUBTITLE)) {   /* (after a heading: ordinary text) */
 		Set n = doc->style[ST_NORMAL].set;
 		n.style = ST_NORMAL;
 		p = para_at(caret.p);

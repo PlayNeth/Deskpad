@@ -148,7 +148,8 @@ O meu computador lista os discos. Uma pen USB ou um CD aparece aí quando é ins
 = Programas
 @ programs | Os programas que vêm com o Deskpad | programas; acessórios; aplicações
 - Bloco de notas: texto simples e um modo de programador para escrever e compilar programas
-- WordPad: cartas e notas com tipos de letra, negrito e itálico e listas, guardadas em Rich Text
+- Deskpad Write: cartas, relatórios e outros documentos, com estilos, tabelas e imagens, em OpenDocument (.odt), Word (.docx) e rich text
+- Deskpad Sheet: tabelas, somas, fórmulas e gráficos, em OpenDocument (.ods) e Excel (.xlsx)
 - Câmara: o que a webcam vê, com fotografias e vídeos
 - Paint: imagens e um modo avançado com camadas, filtros e ajustes
 - Calculadora: padrão e científica
@@ -220,10 +221,10 @@ Ver > Modo de programador (Ctrl+Shift+D) transforma o Bloco de notas num pequeno
 - Os comandos de cada linguagem estão em Compilar > Definições de compilação. Ficheiro > Novo a partir de modelo inicia um ficheiro a partir de um modelo.
 
 @ spelling | Verificar a ortografia e a gramática | ortografia; corretor; gramática; dicionário; revisão; Enchant; LanguageTool; F7
-O WordPad, o Bloco de notas e as Notas autocolantes podem sublinhar a vermelho as palavras erradas enquanto escreve. Está desativado até o ativar.
-- No WordPad, escolha Ferramentas > Verificar ortografia ao escrever; no Bloco de notas, Editar > Ortografia e gramática; numa nota, clique com o botão direito > Ortografia.
+O Deskpad Write, o Bloco de notas e as Notas autocolantes podem sublinhar a vermelho as palavras erradas enquanto escreve. No Deskpad Write já vem ativado; nos outros, está desativado até o ativar.
+- No Deskpad Write, escolha Ferramentas > Verificar ortografia ao escrever; no Bloco de notas, Editar > Ortografia e gramática; numa nota, clique com o botão direito > Ortografia.
 - Clique com o botão direito numa palavra sublinhada para a corrigir, ignorar ou adicionar ao seu dicionário.
-- Prima F7 no WordPad ou no Bloco de notas para percorrer o texto todo, um erro de cada vez.
+- Prima F7 no Deskpad Write ou no Bloco de notas para percorrer o texto todo, um erro de cada vez.
 - No modo de programador do Bloco de notas, só os comentários e o texto em Markdown são verificados, nunca o código.
 - A ortografia precisa do pacote enchant e de um dicionário do seu idioma, como hunspell-en_us ou aspell-pt. É possível verificar vários idiomas ao mesmo tempo: escolha-os em Opções regionais, na página Ortografia.
 - Verificar gramática ao escrever sublinha os erros de gramática a verde. Precisa do pacote languagetool, que é executado neste computador: nada do que escreve é enviado para lado nenhum.

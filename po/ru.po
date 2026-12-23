@@ -16276,14 +16276,6 @@ msgstr "Сделать снимок"
 msgid "Document"
 msgstr "Документ"
 
-#: apps/wordpad/main.c:397 apps/wordpad/main.c:961 apps/wordpad/main.c:977 apps/wordpad/main.c:1034 apps/wordpad/main.c:1096 apps/wordpad/main.c:1234
-msgid "WordPad"
-msgstr "WordPad"
-
-#: apps/wordpad/main.c:420
-msgid "Line %d, Column %d"
-msgstr "Строка %d, столбец %d"
-
 #: apps/wordpad/main.c:959
 msgid "%s couldn't be opened."
 msgstr "Не удалось открыть %s."
@@ -16292,14 +16284,6 @@ msgstr "Не удалось открыть %s."
 msgid "%s couldn't be saved."
 msgstr "Не удалось сохранить %s."
 
-#: apps/wordpad/main.c:996
-msgid "Rich Text Format (*.rtf)"
-msgstr "Текст в формате RTF (*.rtf)"
-
-#: apps/wordpad/main.c:996
-msgid "Text Document (*.txt)"
-msgstr "Текстовый документ (*.txt)"
-
 #: apps/wordpad/main.c:1034
 msgid "The document has changes that haven't been saved. Go on without saving them?"
 msgstr "В документе есть несохраненные изменения. Продолжить без сохранения?"
@@ -16307,14 +16291,6 @@ msgstr "В документе есть несохраненные изменен
 #: apps/wordpad/main.c:1096
 msgid "The text wasn't found."
 msgstr "Текст не найден."
-
-#: apps/wordpad/main.c:1152 apps/wordpad/main.c:1180
-msgid "About WordPad"
-msgstr "О программе WordPad"
-
-#: apps/wordpad/main.c:1152
-msgid "WordPad\n\nA word processor for letters and notes, part of Deskpad."
-msgstr "WordPad\n\nТекстовый редактор для писем и заметок, часть Deskpad."
 
 #: apps/wordpad/main.c:1173
 msgid "Bold\tCtrl+B"
@@ -16328,21 +16304,9 @@ msgstr "Курсив\tCtrl+I"
 msgid "Underline\tCtrl+U"
 msgstr "Подчеркнутый\tCtrl+U"
 
-#: apps/wordpad/main.c:1176
-msgid "Align Left\tCtrl+L"
-msgstr "По левому краю\tCtrl+L"
-
 #: apps/wordpad/main.c:1177
 msgid "Center\tCtrl+E"
 msgstr "По центру\tCtrl+E"
-
-#: apps/wordpad/main.c:1178
-msgid "Align Right\tCtrl+R"
-msgstr "По правому краю\tCtrl+R"
-
-#: apps/wordpad/main.c:1179
-msgid "Bullet Style"
-msgstr "Маркеры"
 
 #: apps/scanner/camera.c:144
 msgid "%d of %d picture selected"
@@ -17493,8 +17457,8 @@ msgstr "Ссылки"
 msgid "Lines commented out (INI, Markdown)"
 msgstr "Закомментировано (INI, Markdown)"
 
-msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
-msgstr "Слово считается верным, если оно есть в любом из этих языков. WordPad, Блокнот и Записки проверяют правописание, когда это включено в их меню."
+msgid "A word is right when any of these languages has it. Write, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr "Слово считается верным, если оно есть в любом из этих языков. Write, Блокнот и Записки проверяют правописание, когда это включено в их меню."
 
 msgid "The word couldn't be saved in your dictionary."
 msgstr "Не удалось сохранить слово в вашем словаре."

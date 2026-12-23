@@ -16216,14 +16216,6 @@ msgstr "Tomar foto"
 msgid "Document"
 msgstr "Documento"
 
-#: apps/wordpad/main.c:397 apps/wordpad/main.c:961 apps/wordpad/main.c:977 apps/wordpad/main.c:1034 apps/wordpad/main.c:1096 apps/wordpad/main.c:1234
-msgid "WordPad"
-msgstr "WordPad"
-
-#: apps/wordpad/main.c:420
-msgid "Line %d, Column %d"
-msgstr "Línea %d, columna %d"
-
 #: apps/wordpad/main.c:959
 msgid "%s couldn't be opened."
 msgstr "No se pudo abrir %s."
@@ -16232,14 +16224,6 @@ msgstr "No se pudo abrir %s."
 msgid "%s couldn't be saved."
 msgstr "No se pudo guardar %s."
 
-#: apps/wordpad/main.c:996
-msgid "Rich Text Format (*.rtf)"
-msgstr "Formato de texto enriquecido (*.rtf)"
-
-#: apps/wordpad/main.c:996
-msgid "Text Document (*.txt)"
-msgstr "Documento de texto (*.txt)"
-
 #: apps/wordpad/main.c:1034
 msgid "The document has changes that haven't been saved. Go on without saving them?"
 msgstr "El documento tiene cambios sin guardar. ¿Desea continuar sin guardarlos?"
@@ -16247,14 +16231,6 @@ msgstr "El documento tiene cambios sin guardar. ¿Desea continuar sin guardarlos
 #: apps/wordpad/main.c:1096
 msgid "The text wasn't found."
 msgstr "No se encontró el texto."
-
-#: apps/wordpad/main.c:1152 apps/wordpad/main.c:1180
-msgid "About WordPad"
-msgstr "Acerca de WordPad"
-
-#: apps/wordpad/main.c:1152
-msgid "WordPad\n\nA word processor for letters and notes, part of Deskpad."
-msgstr "WordPad\n\nUn procesador de textos para cartas y notas, parte de Deskpad."
 
 #: apps/wordpad/main.c:1173
 msgid "Bold\tCtrl+B"
@@ -16268,21 +16244,9 @@ msgstr "Cursiva\tCtrl+I"
 msgid "Underline\tCtrl+U"
 msgstr "Subrayado\tCtrl+U"
 
-#: apps/wordpad/main.c:1176
-msgid "Align Left\tCtrl+L"
-msgstr "Alinear a la izquierda\tCtrl+L"
-
 #: apps/wordpad/main.c:1177
 msgid "Center\tCtrl+E"
 msgstr "Centrar\tCtrl+E"
-
-#: apps/wordpad/main.c:1178
-msgid "Align Right\tCtrl+R"
-msgstr "Alinear a la derecha\tCtrl+R"
-
-#: apps/wordpad/main.c:1179
-msgid "Bullet Style"
-msgstr "Estilo de viñeta"
 
 #: apps/scanner/camera.c:144
 msgid "%d of %d picture selected"
@@ -17426,8 +17390,8 @@ msgstr "Vínculos"
 msgid "Lines commented out (INI, Markdown)"
 msgstr "Líneas comentadas (INI, Markdown)"
 
-msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
-msgstr "Una palabra es correcta cuando la tiene cualquiera de estos idiomas. WordPad, el Bloc de notas y las Notas rápidas revisan la ortografía cuando se activa en sus menús."
+msgid "A word is right when any of these languages has it. Write, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr "Una palabra es correcta cuando la tiene cualquiera de estos idiomas. Write, el Bloc de notas y las Notas rápidas revisan la ortografía cuando se activa en sus menús."
 
 msgid "The word couldn't be saved in your dictionary."
 msgstr "No se pudo guardar la palabra en su diccionario."

@@ -107,7 +107,7 @@ GREETER_PKGS = $(GREETER_PKG) glib-2.0 gobject-2.0
 
 # the smaller programs, each deskpad-<name> from apps/<name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
 # objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
-SMALL = cleanup devices services events sysinfo charmap notes clock magnifier osk programs pdf welcome screenrec cmd fonts help camera wordpad scanner sheet write
+SMALL = cleanup devices services events sysinfo charmap notes clock magnifier osk programs pdf welcome screenrec cmd fonts help camera scanner sheet write
 SMALL_BIN = $(SMALL:%=deskpad-%)
 # (hicolor has no folder for 20 pixels)
 HICOLOR_ICONS = $(filter-out theme/icons/deskpad/20x20/%,$(wildcard theme/icons/deskpad/*/apps/deskpad-*.png))
@@ -127,8 +127,6 @@ EXTRA_sysinfo = common/hwinfo.o common/spd.o
 common/spd.o apps/sysinfo/main.o: common/spd.h
 EXTRA_notes = apps/notepad/view.o apps/notepad/text.o apps/notepad/syntax.o apps/notepad/colors.o $(PROOF_OBJ)
 LIBS_notes = -pthread -ldl
-EXTRA_wordpad = $(PROOF_OBJ)
-LIBS_wordpad = -pthread -ldl
 # (Deskpad Works' programs share apps/works, and the readers of zipped XML their files are)
 WORKS_OBJ = apps/works/tools.o apps/works/paper.o apps/works/print.o apps/works/recover.o common/job.o common/zip.o common/xml.o
 EXTRA_sheet = $(WORKS_OBJ)
@@ -174,6 +172,8 @@ HELPERS = deskpad-defrag-helper deskpad-firewall-helper deskpad-smart-helper des
           deskpad-packages-helper deskpad-packages-sudo \
           deskpad-session deskpad-session-helper deskpad-locale-helper deskpad-user-helper deskpad-controller-hide \
           deskpad-controller-helper deskpad-xorg-helper deskpad-xlog-helper deskpad-edid-helper
+# programs that have had another name: the old one still starts them (old:new)
+RENAMED = deskpad-wordpad:deskpad-write
 DESKTOP = $(wildcard apps/*/deskpad-*.desktop daemons/*/deskpad-*.desktop)
 GAMES_LIBS = libdeskpad_gl.so libVkLayer_deskpad.so
 
@@ -395,6 +395,7 @@ run: deskpad testwin
 # the session file goes where display managers (LightDM, SDDM, GDM, ly...) look for X sessions
 install: $(BIN) $(GREETER_BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad games-libs $(MO)
 	for p in $(BIN); do install -Dm755 $$p $(DESTDIR)$(PREFIX)/bin/$$p; done
+	for r in $(RENAMED); do ln -sf $${r#*:} $(DESTDIR)$(PREFIX)/bin/$${r%:*}; done
 	for f in $(DESKTOP); do install -Dm644 $$f $(DESTDIR)$(PREFIX)/share/applications/$${f##*/}; done
 	install -Dm755 deskpad-fragscan $(DESTDIR)$(LIBDIR)/deskpad-fragscan
 	install -Dm755 deskpad-mediakey $(DESTDIR)$(LIBDIR)/deskpad-mediakey
@@ -463,6 +464,7 @@ theme:
 
 uninstall:
 	for p in $(BIN); do rm -f $(DESTDIR)$(PREFIX)/bin/$$p; done
+	for r in $(RENAMED); do rm -f $(DESTDIR)$(PREFIX)/bin/$${r%:*}; done
 	for f in $(DESKTOP); do rm -f $(DESTDIR)$(PREFIX)/share/applications/$${f##*/}; done
 	for h in deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad $(HELPERS) $(GAMES_LIBS); do rm -f $(DESTDIR)$(LIBDIR)/$$h; done
 	rm -f $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/portals/deskpad.portal \

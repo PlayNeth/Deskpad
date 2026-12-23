@@ -1,4 +1,4 @@
-/* Rich text (.rtf): WordPad's, and what programs give each other through the clipboard. */
+/* Rich text (.rtf): what WordPad saved, and what programs give each other through the clipboard. */
 #include "files.h"
 
 #include <ctype.h>

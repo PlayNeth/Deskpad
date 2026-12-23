@@ -1,0 +1,10 @@
+# WordPad's name, for the files it was chosen to open: Deskpad Write opens them now
+[Desktop Entry]
+Type=Application
+Name=Deskpad Write
+Exec=deskpad-write %f
+Icon=deskpad-write
+Terminal=false
+StartupWMClass=deskpad-write
+NoDisplay=true
+Categories=Office;WordProcessor;

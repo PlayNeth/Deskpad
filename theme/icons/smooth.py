@@ -1376,11 +1376,13 @@ def record(p):
     p.ball(32, 32, 26, RED, DKRED)
 
 
-@pic("deskpad-wordpad")
-def wordpad(p):
-    page(p), put(p, letter_a, 15, 8, 20)
-    p.line([(38, 20), (47, 20)], "cf3528", 2.6), p.line([(38, 26), (47, 26)], "cf3528", 2.6)
-    lines(p, 17, 34, 30, 4, 6)
+@pic("deskpad-write")
+def write(p):
+    page(p, 6), put(p, letter_a, 10, 8, 20)
+    if p.px >= 20:
+        p.line([(33, 20), (42, 20)], "cf3528", 2.6), p.line([(33, 26), (42, 26)], "cf3528", 2.6)
+    lines(p, 12, 34, 30, 4, 6)
+    pencil(p, 33, 55, 38, 42, ("a9cbf8", "3f7fdc", "1f479c"))
 
 
 @pic("deskpad-sheet")

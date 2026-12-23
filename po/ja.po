@@ -16156,14 +16156,6 @@ msgstr "写真を撮る"
 msgid "Document"
 msgstr "ドキュメント"
 
-#: apps/wordpad/main.c:397 apps/wordpad/main.c:961 apps/wordpad/main.c:977 apps/wordpad/main.c:1034 apps/wordpad/main.c:1096 apps/wordpad/main.c:1234
-msgid "WordPad"
-msgstr "ワードパッド"
-
-#: apps/wordpad/main.c:420
-msgid "Line %d, Column %d"
-msgstr "%d 行、%d 列"
-
 #: apps/wordpad/main.c:959
 msgid "%s couldn't be opened."
 msgstr "%s を開けませんでした。"
@@ -16172,14 +16164,6 @@ msgstr "%s を開けませんでした。"
 msgid "%s couldn't be saved."
 msgstr "%s を保存できませんでした。"
 
-#: apps/wordpad/main.c:996
-msgid "Rich Text Format (*.rtf)"
-msgstr "リッチ テキスト形式 (*.rtf)"
-
-#: apps/wordpad/main.c:996
-msgid "Text Document (*.txt)"
-msgstr "テキスト ドキュメント (*.txt)"
-
 #: apps/wordpad/main.c:1034
 msgid "The document has changes that haven't been saved. Go on without saving them?"
 msgstr "保存されていない変更があります。保存せずに続行しますか?"
@@ -16187,14 +16171,6 @@ msgstr "保存されていない変更があります。保存せずに続行し
 #: apps/wordpad/main.c:1096
 msgid "The text wasn't found."
 msgstr "テキストが見つかりませんでした。"
-
-#: apps/wordpad/main.c:1152 apps/wordpad/main.c:1180
-msgid "About WordPad"
-msgstr "バージョン情報"
-
-#: apps/wordpad/main.c:1152
-msgid "WordPad\n\nA word processor for letters and notes, part of Deskpad."
-msgstr "ワードパッド\n\n手紙やメモのためのワープロです。Deskpad の一部です。"
 
 #: apps/wordpad/main.c:1173
 msgid "Bold\tCtrl+B"
@@ -16208,21 +16184,9 @@ msgstr "斜体\tCtrl+I"
 msgid "Underline\tCtrl+U"
 msgstr "下線\tCtrl+U"
 
-#: apps/wordpad/main.c:1176
-msgid "Align Left\tCtrl+L"
-msgstr "左揃え\tCtrl+L"
-
 #: apps/wordpad/main.c:1177
 msgid "Center\tCtrl+E"
 msgstr "中央揃え\tCtrl+E"
-
-#: apps/wordpad/main.c:1178
-msgid "Align Right\tCtrl+R"
-msgstr "右揃え\tCtrl+R"
-
-#: apps/wordpad/main.c:1179
-msgid "Bullet Style"
-msgstr "箇条書き"
 
 #: apps/scanner/camera.c:144
 msgid "%d of %d picture selected"
@@ -17359,8 +17323,8 @@ msgstr "リンク"
 msgid "Lines commented out (INI, Markdown)"
 msgstr "コメント化した行 (INI、Markdown)"
 
-msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
-msgstr "これらの言語のいずれかにある単語は正しいとみなされます。ワードパッド、メモ帳、付箋は、それぞれのメニューでオンにするとスペルをチェックします。"
+msgid "A word is right when any of these languages has it. Write, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr "これらの言語のいずれかにある単語は正しいとみなされます。Write、メモ帳、付箋は、それぞれのメニューでオンにするとスペルをチェックします。"
 
 msgid "The word couldn't be saved in your dictionary."
 msgstr "単語をユーザー辞書に保存できませんでした。"

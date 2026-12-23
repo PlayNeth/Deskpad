@@ -16216,14 +16216,6 @@ msgstr "Foto aufnehmen"
 msgid "Document"
 msgstr "Dokument"
 
-#: apps/wordpad/main.c:397 apps/wordpad/main.c:961 apps/wordpad/main.c:977 apps/wordpad/main.c:1034 apps/wordpad/main.c:1096 apps/wordpad/main.c:1234
-msgid "WordPad"
-msgstr "WordPad"
-
-#: apps/wordpad/main.c:420
-msgid "Line %d, Column %d"
-msgstr "Zeile %d, Spalte %d"
-
 #: apps/wordpad/main.c:959
 msgid "%s couldn't be opened."
 msgstr "%s konnte nicht geöffnet werden."
@@ -16232,14 +16224,6 @@ msgstr "%s konnte nicht geöffnet werden."
 msgid "%s couldn't be saved."
 msgstr "%s konnte nicht gespeichert werden."
 
-#: apps/wordpad/main.c:996
-msgid "Rich Text Format (*.rtf)"
-msgstr "Rich Text Format (*.rtf)"
-
-#: apps/wordpad/main.c:996
-msgid "Text Document (*.txt)"
-msgstr "Textdokument (*.txt)"
-
 #: apps/wordpad/main.c:1034
 msgid "The document has changes that haven't been saved. Go on without saving them?"
 msgstr "Das Dokument enthält nicht gespeicherte Änderungen. Ohne Speichern fortfahren?"
@@ -16247,14 +16231,6 @@ msgstr "Das Dokument enthält nicht gespeicherte Änderungen. Ohne Speichern for
 #: apps/wordpad/main.c:1096
 msgid "The text wasn't found."
 msgstr "Der Text wurde nicht gefunden."
-
-#: apps/wordpad/main.c:1152 apps/wordpad/main.c:1180
-msgid "About WordPad"
-msgstr "Info über WordPad"
-
-#: apps/wordpad/main.c:1152
-msgid "WordPad\n\nA word processor for letters and notes, part of Deskpad."
-msgstr "WordPad\n\nEin Textverarbeitungsprogramm für Briefe und Notizen, Teil von Deskpad."
 
 #: apps/wordpad/main.c:1173
 msgid "Bold\tCtrl+B"
@@ -16268,21 +16244,9 @@ msgstr "Kursiv\tStrg+I"
 msgid "Underline\tCtrl+U"
 msgstr "Unterstrichen\tStrg+U"
 
-#: apps/wordpad/main.c:1176
-msgid "Align Left\tCtrl+L"
-msgstr "Linksbündig\tStrg+L"
-
 #: apps/wordpad/main.c:1177
 msgid "Center\tCtrl+E"
 msgstr "Zentriert\tStrg+E"
-
-#: apps/wordpad/main.c:1178
-msgid "Align Right\tCtrl+R"
-msgstr "Rechtsbündig\tStrg+R"
-
-#: apps/wordpad/main.c:1179
-msgid "Bullet Style"
-msgstr "Aufzählungszeichen"
 
 #: apps/scanner/camera.c:144
 msgid "%d of %d picture selected"
@@ -17426,8 +17390,8 @@ msgstr "Links"
 msgid "Lines commented out (INI, Markdown)"
 msgstr "Auskommentiert (INI, Markdown)"
 
-msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
-msgstr "Ein Wort ist richtig, wenn eine dieser Sprachen es kennt. WordPad, Editor und Kurznotizen prüfen die Rechtschreibung, wenn sie in ihren Menüs eingeschaltet ist."
+msgid "A word is right when any of these languages has it. Write, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr "Ein Wort ist richtig, wenn eine dieser Sprachen es kennt. Write, Editor und Kurznotizen prüfen die Rechtschreibung, wenn sie in ihren Menüs eingeschaltet ist."
 
 msgid "The word couldn't be saved in your dictionary."
 msgstr "Das Wort konnte nicht in Ihrem Wörterbuch gespeichert werden."

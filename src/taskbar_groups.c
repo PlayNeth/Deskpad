@@ -31,7 +31,8 @@ void tb_ql_load(void)
 		return;
 	while (tb_npinned < MAX_PINNED && fgets(line, sizeof line, f)) {
 		line[strcspn(line, "\r\n")] = 0;
-		if (*line && !quicklaunch_has(line) && (tb_pinned[tb_npinned] = strdup(line)))
+		const char *id = apps_renamed(line);
+		if (*id && !quicklaunch_has(id) && (tb_pinned[tb_npinned] = strdup(id)))
 			tb_npinned++;
 	}
 	fclose(f);

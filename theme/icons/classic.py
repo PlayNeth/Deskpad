@@ -1140,15 +1140,12 @@ def _recorder(pen):
     pen.ellipse(20, 20, 10, 10, RED, DKRED)
 
 
-@icon("apps", "deskpad-wordpad", "accessories-word-processor", "wordpad")
-def _wordpad(pen):
-    page(pen)
-    text_lines(pen, x=9, y=14, w=14, n=4, step=3)
-    w = max(1, pen.p(2))
-    with pen.mirror(8, 8) as m:
-        pen.d.line([(pen.p(8.5), pen.p(11)), (m, pen.p(5))], fill=NAVY, width=w)
-    pen.line([(18, 5), (23, 5)], RED, width=w)
-    pen.line([(18, 9), (23, 9)], RED, width=w)
+@icon("apps", "deskpad-write", "accessories-word-processor", "wordpad", "deskpad-wordpad")
+def _write(pen):
+    page(pen, 4, 2, 20, 28)
+    letter_a(pen, 7, 5, 9, 9, 2)
+    text_lines(pen, 7, 17, 13, 4, 3)
+    pen.poly([(28, 9), (31, 12), (20, 26), (16, 28), (17, 24)], BLUE, OUTLINE)
 
 
 @icon("apps", "deskpad-sheet", "accessories-spreadsheet")

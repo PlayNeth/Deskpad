@@ -16156,14 +16156,6 @@ msgstr "拍照"
 msgid "Document"
 msgstr "文档"
 
-#: apps/wordpad/main.c:397 apps/wordpad/main.c:961 apps/wordpad/main.c:977 apps/wordpad/main.c:1034 apps/wordpad/main.c:1096 apps/wordpad/main.c:1234
-msgid "WordPad"
-msgstr "写字板"
-
-#: apps/wordpad/main.c:420
-msgid "Line %d, Column %d"
-msgstr "第 %d 行，第 %d 列"
-
 #: apps/wordpad/main.c:959
 msgid "%s couldn't be opened."
 msgstr "无法打开 %s。"
@@ -16172,14 +16164,6 @@ msgstr "无法打开 %s。"
 msgid "%s couldn't be saved."
 msgstr "无法保存 %s。"
 
-#: apps/wordpad/main.c:996
-msgid "Rich Text Format (*.rtf)"
-msgstr "RTF 格式 (*.rtf)"
-
-#: apps/wordpad/main.c:996
-msgid "Text Document (*.txt)"
-msgstr "文本文档 (*.txt)"
-
 #: apps/wordpad/main.c:1034
 msgid "The document has changes that haven't been saved. Go on without saving them?"
 msgstr "文档有尚未保存的更改。不保存就继续吗？"
@@ -16187,14 +16171,6 @@ msgstr "文档有尚未保存的更改。不保存就继续吗？"
 #: apps/wordpad/main.c:1096
 msgid "The text wasn't found."
 msgstr "找不到该文本。"
-
-#: apps/wordpad/main.c:1152 apps/wordpad/main.c:1180
-msgid "About WordPad"
-msgstr "关于写字板"
-
-#: apps/wordpad/main.c:1152
-msgid "WordPad\n\nA word processor for letters and notes, part of Deskpad."
-msgstr "写字板\n\n用于书写信件和笔记的文字处理程序，Deskpad 的一部分。"
 
 #: apps/wordpad/main.c:1173
 msgid "Bold\tCtrl+B"
@@ -16208,21 +16184,9 @@ msgstr "斜体\tCtrl+I"
 msgid "Underline\tCtrl+U"
 msgstr "下划线\tCtrl+U"
 
-#: apps/wordpad/main.c:1176
-msgid "Align Left\tCtrl+L"
-msgstr "左对齐\tCtrl+L"
-
 #: apps/wordpad/main.c:1177
 msgid "Center\tCtrl+E"
 msgstr "居中\tCtrl+E"
-
-#: apps/wordpad/main.c:1178
-msgid "Align Right\tCtrl+R"
-msgstr "右对齐\tCtrl+R"
-
-#: apps/wordpad/main.c:1179
-msgid "Bullet Style"
-msgstr "项目符号样式"
 
 #: apps/scanner/camera.c:144
 msgid "%d of %d picture selected"
@@ -17359,8 +17323,8 @@ msgstr "链接"
 msgid "Lines commented out (INI, Markdown)"
 msgstr "已注释掉的行 (INI、Markdown)"
 
-msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
-msgstr "只要其中任何一种语言有某个单词，该单词就是正确的。在写字板、记事本和便笺的菜单中启用后，它们会检查拼写。"
+msgid "A word is right when any of these languages has it. Write, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr "只要其中任何一种语言有某个单词，该单词就是正确的。在Write、记事本和便笺的菜单中启用后，它们会检查拼写。"
 
 msgid "The word couldn't be saved in your dictionary."
 msgstr "无法将该单词保存到您的词典。"

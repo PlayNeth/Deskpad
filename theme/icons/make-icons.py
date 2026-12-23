@@ -135,7 +135,7 @@ NAMES = {
         "deskpad-charmap": "accessories-character-map",
         "deskpad-notes": "accessories-notes",
         "deskpad-recorder": "audio-recorder",
-        "deskpad-wordpad": "accessories-word-processor wordpad",
+        "deskpad-write": "accessories-word-processor wordpad deskpad-wordpad",
         "deskpad-sheet": "accessories-spreadsheet",
         "deskpad-camera": "camera-web webcam",
         "deskpad-fonts": "preferences-desktop-font",

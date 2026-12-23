@@ -16456,14 +16456,6 @@ msgstr "التقاط صورة"
 msgid "Document"
 msgstr "مستند"
 
-#: apps/wordpad/main.c:397 apps/wordpad/main.c:961 apps/wordpad/main.c:977 apps/wordpad/main.c:1034 apps/wordpad/main.c:1096 apps/wordpad/main.c:1234
-msgid "WordPad"
-msgstr "WordPad"
-
-#: apps/wordpad/main.c:420
-msgid "Line %d, Column %d"
-msgstr "سطر %d، عمود %d"
-
 #: apps/wordpad/main.c:959
 msgid "%s couldn't be opened."
 msgstr "تعذر فتح %s."
@@ -16472,14 +16464,6 @@ msgstr "تعذر فتح %s."
 msgid "%s couldn't be saved."
 msgstr "تعذر حفظ %s."
 
-#: apps/wordpad/main.c:996
-msgid "Rich Text Format (*.rtf)"
-msgstr "تنسيق النص المنسق (*.rtf)"
-
-#: apps/wordpad/main.c:996
-msgid "Text Document (*.txt)"
-msgstr "مستند نصي (*.txt)"
-
 #: apps/wordpad/main.c:1034
 msgid "The document has changes that haven't been saved. Go on without saving them?"
 msgstr "يحتوي المستند على تغييرات لم يتم حفظها. هل تريد المتابعة دون حفظها؟"
@@ -16487,14 +16471,6 @@ msgstr "يحتوي المستند على تغييرات لم يتم حفظها. 
 #: apps/wordpad/main.c:1096
 msgid "The text wasn't found."
 msgstr "لم يتم العثور على النص."
-
-#: apps/wordpad/main.c:1152 apps/wordpad/main.c:1180
-msgid "About WordPad"
-msgstr "حول WordPad"
-
-#: apps/wordpad/main.c:1152
-msgid "WordPad\n\nA word processor for letters and notes, part of Deskpad."
-msgstr "WordPad\n\nمعالج نصوص للرسائل والملاحظات، جزء من Deskpad."
 
 #: apps/wordpad/main.c:1173
 msgid "Bold\tCtrl+B"
@@ -16508,21 +16484,9 @@ msgstr "مائل\tCtrl+I"
 msgid "Underline\tCtrl+U"
 msgstr "تسطير\tCtrl+U"
 
-#: apps/wordpad/main.c:1176
-msgid "Align Left\tCtrl+L"
-msgstr "محاذاة إلى اليسار\tCtrl+L"
-
 #: apps/wordpad/main.c:1177
 msgid "Center\tCtrl+E"
 msgstr "توسيط\tCtrl+E"
-
-#: apps/wordpad/main.c:1178
-msgid "Align Right\tCtrl+R"
-msgstr "محاذاة إلى اليمين\tCtrl+R"
-
-#: apps/wordpad/main.c:1179
-msgid "Bullet Style"
-msgstr "نمط التعداد النقطي"
 
 #: apps/scanner/camera.c:144
 msgid "%d of %d picture selected"
@@ -17694,8 +17658,8 @@ msgstr "الارتباطات"
 msgid "Lines commented out (INI, Markdown)"
 msgstr "الأسطر المعلقة (INI، Markdown)"
 
-msgid "A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check spelling when it's turned on in their menus."
-msgstr "تكون الكلمة صحيحة إذا وُجدت في أيٍّ من هذه اللغات. يتحقق WordPad والمفكرة والملاحظات اللاصقة من الإملاء عند تشغيل ذلك من قوائمها."
+msgid "A word is right when any of these languages has it. Write, Notepad and Sticky Notes check spelling when it's turned on in their menus."
+msgstr "تكون الكلمة صحيحة إذا وُجدت في أيٍّ من هذه اللغات. يتحقق Write والمفكرة والملاحظات اللاصقة من الإملاء عند تشغيل ذلك من قوائمها."
 
 msgid "The word couldn't be saved in your dictionary."
 msgstr "تعذّر حفظ الكلمة في قاموسك."

@@ -329,7 +329,7 @@ void para_box(void)
 	pset = *set_of(caret.p);
 	ui_sheet_page_rect(pbox, &x, &y, &w, &h);
 #define ON(n, q) ui_on_page((q), pbox->tabs, n)
-	const char *un = works_inches() ? _("in") : _("cm"), *const al[] = {_("Start"), _("Center"), _("End"), _("Justified")}, *const dir[] = {_("Left to right"), _("Right to left")};
+	const char *un = works_inches() ? _("in") : _("cm"), *const al[] = {_("At the start"), _("Center"), _("At the end"), _("Justified")}, *const dir[] = {_("Left to right"), _("Right to left")};
 	const char *const lab[] = {_("Alignment:"), _("Direction:"), _("Before text:"), _("After text:"), _("First line:"), _("Above:"), _("Below:"), _("Between lines:")};
 	int lw = widest(lab, 8) + 10;
 	ON(0, ui_add(u, UI_LABEL, x, y + 4, lw, 16, lab[0])), ON(0, ui_add(u, UI_LABEL, x, y + 32, lw, 16, lab[1]));
@@ -342,7 +342,7 @@ void para_box(void)
 		ON(0, ui_add(u, UI_LABEL, x, yy + 3, lw, 16, lab[2 + i]));
 		ON(0, ind_e[i] = ui_add(u, UI_EDIT, ex, yy, 54, 21, t)), ON(0, ui_add(u, UI_LABEL, ex + 60, yy + 3, 30, 16, un));
 	}
-	const char *const fi[] = {_("Even"), _("Indented"), _("Hanging")};
+	const char *const fi[] = {_("None"), _("Indented"), _("Hanging")};
 	ON(0, first_c = ui_add(u, UI_COMBO, x + lw, y + 118, 120, 21, "")), ui_set_items(first_c, fi, 3), first_c->value = pset.first > 0 ? 1 : pset.first < 0 ? 2 : 0;
 	ind_e[2]->disabled = !first_c->value;
 	for (int i = 0; i < 2; i++) {

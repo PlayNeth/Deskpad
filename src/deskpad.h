@@ -391,6 +391,7 @@ const MenuItem *apps_programs(int *n);   /* the Programs folders (rescanned when
 int in_path(const char *prog);
 void user_dirs_make(void);   /* userdirs.c: Desktop, Documents, Downloads... made when missing */
 /* an app by desktop file id (as pinned): its name, command and icon name, or 0 when it's gone */
+const char *apps_renamed(const char *id);
 int apps_find(const char *id, const char **name, const char **command, const char **icon);
 const char *apps_bin(const char *id);   /* the program its Exec runs (its file name), or NULL */
 const char *apps_file(const char *id);   /* its .desktop file (NULL: not known) */

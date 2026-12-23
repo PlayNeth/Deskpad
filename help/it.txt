@@ -148,7 +148,8 @@ Risorse del computer elenca i dischi. Un'unità USB o un CD vi compare quando vi
 = Programmi
 @ programs | I programmi forniti con Deskpad | programmi; accessori; applicazioni
 - Blocco note: testo normale e una modalità sviluppatore per scrivere e generare programmi
-- WordPad: lettere e appunti con caratteri, grassetto, corsivo ed elenchi, salvati in formato Rich Text
+- Deskpad Write: lettere, relazioni e altri documenti, con stili, tabelle e immagini, in OpenDocument (.odt), Word (.docx) e Rich Text
+- Deskpad Sheet: tabelle, somme, formule e grafici, in OpenDocument (.ods) ed Excel (.xlsx)
 - Fotocamera: ciò che vede la webcam, con foto e video
 - Paint: immagini e una modalità avanzata con livelli, filtri e regolazioni
 - Calcolatrice: standard e scientifica
@@ -220,10 +221,10 @@ Visualizza > Modalità sviluppatore (CTRL+MAIUSC+D) trasforma Blocco note in un 
 - I comandi per ogni linguaggio si trovano in Compila > Impostazioni build. File > Nuovo da modello crea un file da un modello.
 
 @ spelling | Controllare ortografia e grammatica | ortografia; correttore; grammatica; dizionario; revisione; Enchant; LanguageTool; F7
-WordPad, Blocco note e Sticky Notes possono sottolineare in rosso le parole errate durante la digitazione. La funzione è disattivata finché non la si attiva.
-- In WordPad scegliere Strumenti > Controlla ortografia durante la digitazione; in Blocco note, Modifica > Ortografia e grammatica; su una nota, clic destro > Ortografia.
+Deskpad Write, Blocco note e Sticky Notes possono sottolineare in rosso le parole errate durante la digitazione. In Deskpad Write la funzione è attiva; negli altri è disattivata finché non la si attiva.
+- In Deskpad Write scegliere Strumenti > Controlla ortografia durante la digitazione; in Blocco note, Modifica > Ortografia e grammatica; su una nota, clic destro > Ortografia.
 - Fare clic con il pulsante destro su una parola sottolineata per correggerla, ignorarla o aggiungerla al dizionario personale.
-- Premere F7 in WordPad o in Blocco note per scorrere tutto il testo, un errore alla volta.
+- Premere F7 in Deskpad Write o in Blocco note per scorrere tutto il testo, un errore alla volta.
 - Nella modalità sviluppatore di Blocco note vengono controllati solo i commenti e il testo Markdown, mai il codice.
 - L'ortografia richiede il pacchetto enchant e un dizionario per la propria lingua, come hunspell-en_us o aspell-pt. È possibile controllare più lingue insieme: sceglierle in Opzioni internazionali, nella pagina Ortografia.
 - Controlla grammatica durante la digitazione sottolinea in verde gli errori grammaticali. Richiede il pacchetto languagetool, che viene eseguito su questo computer: nulla di ciò che si scrive viene inviato altrove.

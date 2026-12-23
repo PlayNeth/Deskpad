@@ -148,7 +148,8 @@ Der Arbeitsplatz listet die Datenträger auf. Ein USB-Laufwerk oder eine CD ersc
 = Programme
 @ programs | Die mitgelieferten Programme | Programme; Zubehör; Anwendungen
 - Editor: Nur-Text und ein Entwicklermodus zum Schreiben und Erstellen von Programmen
-- WordPad: Briefe und Notizen mit Schriftarten, Fett und Kursiv sowie Listen, gespeichert als Rich Text
+- Deskpad Write: Briefe, Berichte und andere Dokumente mit Formatvorlagen, Tabellen und Bildern, als OpenDocument (.odt), Word (.docx) und Rich Text
+- Deskpad Sheet: Tabellen, Summen, Formeln und Diagramme, als OpenDocument (.ods) und Excel (.xlsx)
 - Kamera: was die Webcam sieht, mit Fotos und Videos davon
 - Paint: Bilder und ein erweiterter Modus mit Ebenen, Filtern und Korrekturen
 - Rechner: Standard und wissenschaftlich
@@ -220,10 +221,10 @@ Der Task-Manager zeigt die laufenden Programme und Prozesse und wie stark Prozes
 - Die Befehle für jede Sprache stehen unter "Kompilieren" > "Build-Einstellungen". "Datei" > "Neu aus Vorlage" beginnt eine Datei aus einer Vorlage.
 
 @ spelling | Rechtschreibung und Grammatik prüfen | Rechtschreibung; Rechtschreibprüfung; Grammatik; Wörterbuch; Korrektur; Enchant; LanguageTool; F7
-WordPad, Editor und Kurznotizen können falsch geschriebene Wörter während der Eingabe rot unterstreichen. Das ist ausgeschaltet, bis Sie es einschalten.
-- Wählen Sie in WordPad Extras > Rechtschreibung während der Eingabe prüfen, im Editor Bearbeiten > Rechtschreibung und Grammatik und auf einer Notiz Rechtsklick > Rechtschreibung.
+Deskpad Write, Editor und Kurznotizen können falsch geschriebene Wörter während der Eingabe rot unterstreichen. In Deskpad Write ist das eingeschaltet, in den anderen ausgeschaltet, bis Sie es einschalten.
+- Wählen Sie in Deskpad Write Extras > Rechtschreibung während der Eingabe prüfen, im Editor Bearbeiten > Rechtschreibung und Grammatik und auf einer Notiz Rechtsklick > Rechtschreibung.
 - Klicken Sie mit der rechten Maustaste auf ein unterstrichenes Wort, um es zu korrigieren, zu ignorieren oder in Ihr Wörterbuch aufzunehmen.
-- Drücken Sie in WordPad oder im Editor F7, um den ganzen Text Fehler für Fehler durchzugehen.
+- Drücken Sie in Deskpad Write oder im Editor F7, um den ganzen Text Fehler für Fehler durchzugehen.
 - Im Entwicklermodus des Editors werden nur Kommentare und Markdown-Text geprüft, nie der Code.
 - Die Rechtschreibprüfung benötigt das Paket enchant und ein Wörterbuch für Ihre Sprache, z. B. hunspell-en_us oder aspell-pt. Mehrere Sprachen können zugleich geprüft werden: Wählen Sie sie unter Regionale Einstellungen auf der Seite Rechtschreibung.
 - Grammatik während der Eingabe prüfen unterstreicht Grammatikfehler grün. Dafür wird das Paket languagetool benötigt, das auf diesem Computer läuft: Nichts, was Sie schreiben, wird irgendwohin gesendet.

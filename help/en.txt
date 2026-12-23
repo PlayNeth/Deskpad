@@ -148,7 +148,8 @@ My Computer lists the disks. A USB drive or a CD appears there when it is put in
 = Programs
 @ programs | The programs that come with Deskpad | programs; accessories; applications
 - Notepad: plain text, and a developer mode for writing and building programs
-- WordPad: letters and notes with fonts, bold and italic, and lists, saved as Rich Text
+- Deskpad Write: letters, reports and other documents, with styles, tables and pictures, in OpenDocument (.odt), Word (.docx) and rich text
+- Deskpad Sheet: tables, sums, formulas and charts, in OpenDocument (.ods) and Excel (.xlsx)
 - Camera: what the webcam sees, with pictures and videos of it
 - Paint: pictures, and an advanced mode with layers, filters and adjustments
 - Calculator: standard and scientific
@@ -220,10 +221,10 @@ View > Developer Mode (Ctrl+Shift+D) turns Notepad into a small programming edit
 - The commands for each language are in Compile > Build Settings. File > New from Template starts a file from a template.
 
 @ spelling | Checking spelling and grammar | spelling; spell check; grammar; dictionary; proofing; Enchant; LanguageTool; F7
-WordPad, Notepad and Sticky Notes can underline misspelled words in red as you type. It's off until you turn it on.
-- In WordPad, choose Tools > Check Spelling as You Type; in Notepad, Edit > Spelling and Grammar; on a note, right-click > Spelling.
+Deskpad Write, Notepad and Sticky Notes can underline misspelled words in red as you type. It's on in Deskpad Write; in the others it's off until you turn it on.
+- In Deskpad Write, choose Tools > Check Spelling as You Type; in Notepad, Edit > Spelling and Grammar; on a note, right-click > Spelling.
 - Right-click an underlined word to correct it, ignore it or add it to your dictionary.
-- Press F7 in WordPad or Notepad to go through the whole text one mistake at a time.
+- Press F7 in Deskpad Write or Notepad to go through the whole text one mistake at a time.
 - In Notepad's developer mode, only comments and Markdown text are checked, never the code.
 - Spelling needs the enchant package and a dictionary for your language, such as hunspell-en_us or aspell-pt. Several languages can be checked at once: choose them in Regional Options, on the Spelling page.
 - Check Grammar as You Type underlines grammar mistakes in green. It needs the languagetool package, which runs on this computer: nothing you write is sent anywhere.

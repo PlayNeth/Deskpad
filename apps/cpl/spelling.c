@@ -161,7 +161,7 @@ void spelling_page(UiSheet *s, int page)
 	nchosen = spell_chosen(chosen, SPELL_LANGS);
 	show_ticks();
 	nmine = spell_words(&mine), nwas = spell_words(&was);
-	const char *about = ndict ? _("A word is right when any of these languages has it. WordPad, Notepad and Sticky Notes check "
+	const char *about = ndict ? _("A word is right when any of these languages has it. Write, Notepad and Sticky Notes check "
 	                              "spelling when it's turned on in their menus.")
 	                          : _("No dictionaries are installed. Checking spelling needs Enchant (the enchant package) and a "
 	                              "dictionary for your language, such as hunspell-en_us or aspell-pt.");
