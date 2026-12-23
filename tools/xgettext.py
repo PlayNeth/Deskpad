@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Pulls the strings marked _(), N_() and P_() out of Deskpad's sources into po/deskpad.pot, and a polkit
+"""Pulls the strings marked _(), N_(), P_() and C_() out of Deskpad's sources into po/deskpad.pot, and a polkit
 policy's descriptions and messages (a .policy.in: tools/policy.py puts their translations back in).
 (Our own small xgettext: the build doesn't need GNU gettext's tools.)  usage: xgettext.py out.pot files..."""
 import re, sys
 
 LIT = r'"(?:[^"\\\n]|\\.)*"'
 SEQ = r'(?:%s(?:\s|\\\n)*)+' % LIT   # (a macro's string may go on over a backslash-newline)
-CALL = re.compile(r'(?<![A-Za-z0-9_])(N_|P_|_)\(\s*(%s)(?:,\s*(%s))?' % (SEQ, SEQ))
+CALL = re.compile(r'(?<![A-Za-z0-9_])(N_|P_|C_|_)\(\s*(%s)(?:,\s*(%s))?' % (SEQ, SEQ))
 
 
 POLICY = re.compile(r'<(description|message)>(.*?)</\1>', re.S)
@@ -63,7 +63,7 @@ def main():
         if f.endswith('.policy.in'):
             src = open(f, encoding='utf-8').read()
             for m in POLICY.finditer(src):
-                key = (xml_text(m.group(2)), None)
+                key = (xml_text(m.group(2)), None, None)
                 if key not in entries:
                     entries[key] = []
                     order.append(key)
@@ -72,7 +72,10 @@ def main():
         src = strip_comments(open(f, encoding='utf-8').read())
         for m in CALL.finditer(src):
             kind, one, many = m.group(1), join(m.group(2)), m.group(3)
-            key = (one, join(many) if kind == 'P_' and many else None)
+            ctx = None
+            if kind == 'C_' and many:   # (C_("disk", "Volume"): what tells it from the same word elsewhere, then the word)
+                ctx, one = one, join(many)
+            key = (one, join(many) if kind == 'P_' and many else None, ctx)
             line = src.count('\n', 0, m.start()) + 1
             if key not in entries:
                 entries[key] = []
@@ -83,10 +86,12 @@ def main():
                 '"Project-Id-Version: deskpad\\n"\n"Content-Type: text/plain; charset=UTF-8\\n"\n'
                 '"Content-Transfer-Encoding: 8bit\\n"\n"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\\n"\n')
         for key in order:
-            one, many = key
+            one, many, ctx = key
             o.write('\n#: %s\n' % ' '.join(entries[key]))
             if '%' in one:
                 o.write('#, c-format\n')
+            if ctx is not None:
+                o.write('msgctxt %s\n' % po_str(ctx))
             o.write('msgid %s\n' % po_str(one))
             if many is not None:
                 o.write('msgid_plural %s\nmsgstr[0] ""\nmsgstr[1] ""\n' % po_str(many))

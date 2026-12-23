@@ -25,7 +25,6 @@
 
 #include <X11/keysym.h>
 #include <ctype.h>
-#include <locale.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -162,9 +161,9 @@ static int load(const char *path)
 /* the topics in the user's language, else in English */
 static int load_any(void)
 {
-	const char *dir = getenv("DESKPAD_HELPDIR"), *lang = setlocale(LC_MESSAGES, NULL);
+	const char *dir = getenv("DESKPAD_HELPDIR"), *lang = i18n_language();
 	char path[1024], l[32];
-	snprintf(l, sizeof l, "%s", lang ? lang : "");
+	snprintf(l, sizeof l, "%s", lang);
 	l[strcspn(l, ".@")] = 0;
 	const char *tries[3] = {l, NULL, "en"};
 	char two[32];

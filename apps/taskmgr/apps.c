@@ -11,7 +11,6 @@
 #include <X11/Xutil.h>
 #include <dirent.h>
 #include <limits.h>
-#include <locale.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -281,8 +280,8 @@ static void load_entries(void)
 		return;
 	loaded = 1;
 	char lang[32] = "", lang2[16] = "";
-	const char *lc = setlocale(LC_MESSAGES, NULL);
-	if (lc && strcmp(lc, "C") && strcmp(lc, "POSIX")) {
+	const char *lc = i18n_language();
+	if (strcmp(lc, "C") && strcmp(lc, "POSIX")) {
 		snprintf(lang, sizeof lang, "%.*s", (int)strcspn(lc, ".@"), lc);   /* pt_BR */
 		snprintf(lang2, sizeof lang2, "%.*s", (int)strcspn(lang, "_"), lang);   /* pt */
 		if (!strcmp(lang, lang2))

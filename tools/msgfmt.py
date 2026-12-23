@@ -35,7 +35,7 @@ def parse(path):
             cur[field] += unquote(line)
             continue
         key, _, rest = line.partition(' ')
-        if key == 'msgid' and 'msgid' in cur:
+        if key in ('msgctxt', 'msgid') and 'msgid' in cur:
             f = fuzzy; fuzzy = False; flush(); fuzzy = f
         field = key
         cur[field] = unquote(rest)
@@ -47,6 +47,8 @@ def main():
     src, out = sys.argv[1], sys.argv[2]
     table = {}
     for m in parse(src):
+        if 'msgctxt' in m:
+            m['msgid'] = m['msgctxt'] + '\4' + m['msgid']
         if 'msgid_plural' in m:
             forms = [m[k] for k in sorted(k for k in m if k.startswith('msgstr['))]
             if not all(forms):

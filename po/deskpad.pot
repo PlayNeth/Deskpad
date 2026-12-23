@@ -5075,7 +5075,7 @@ msgstr ""
 msgid "Taskbar and Start Menu"
 msgstr ""
 
-#: apps/cpl/taskbar.c:391 daemons/volume/main.c:130 daemons/volume/main.c:287 daemons/volume/main.c:308 daemons/volume/main.c:310 apps/media/player.c:1046 apps/disks/main.c:1345 apps/defrag/main.c:941
+#: apps/cpl/taskbar.c:391 daemons/volume/main.c:130 daemons/volume/main.c:287 daemons/volume/main.c:308 daemons/volume/main.c:310 apps/media/player.c:1046
 msgid "Volume"
 msgstr ""
 
@@ -13776,6 +13776,11 @@ msgstr ""
 
 #: apps/disks/main.c:1268 apps/defrag/main.c:830 apps/services/main.c:637 apps/events/main.c:588 apps/sysinfo/main.c:1237
 msgid "Refresh\tF5"
+msgstr ""
+
+#: apps/disks/main.c:1345 apps/defrag/main.c:941
+msgctxt "disk"
+msgid "Volume"
 msgstr ""
 
 #: apps/disks/main.c:1345 apps/cmd/main.c:997 apps/show/acts.c:930 apps/show/main.c:1184 apps/show/main.c:1218 apps/show/main.c:1229

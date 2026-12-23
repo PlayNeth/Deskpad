@@ -1342,7 +1342,7 @@ int main(int argc, char **argv)
 	list = ui_add(win, UI_LIST, 0, 0, 10, 10, "");
 	list->view = UI_VIEW_DETAILS;
 	list->full_row = 1;
-	const char *const cols[] = {_("Volume"), _("Layout"), _("Type"), _("File System"), _("Status"), _("Capacity"),
+	const char *const cols[] = {C_("disk", "Volume"), _("Layout"), _("Type"), _("File System"), _("Status"), _("Capacity"),
 	                            _("Free Space"), _("% Free")};
 	const int widths[] = {170, 70, 54, 84, 150, 78, 84, 60}, right[] = {0, 0, 0, 0, 0, 1, 1, 1};
 	ui_list_columns(list, cols, widths, right, 8);

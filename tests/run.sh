@@ -254,7 +254,7 @@ step() {
 		m=$(grep -c FAIL "$f")
 		line "wallpreview: $n ($m failed)"
 		[ $n = 0 ] && [ "$m" = 0 ] || bad;;
-	pocheck) simple pocheck problems python3 "$T/checks/pocheck.py" "$R/po/pt_BR.po";;
+	pocheck) simple pocheck problems bash -c 'r=0; for p in "$1"/po/*.po; do python3 "$0" "$p" || r=1; done; exit $r' "$T/checks/pocheck.py" "$R";;
 	iconcheck) simple iconcheck problems python3 "$T/checks/iconcheck.py" "$R";;
 	installcheck)
 		need_plain || { skip installcheck "the plain build"; return; }

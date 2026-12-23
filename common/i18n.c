@@ -248,6 +248,12 @@ void i18n_fold(const char *s, char *out, size_t n)
 }
 
 
+const char *i18n_in(const char *key, const char *s)
+{
+	const char *t = gettext(key);
+	return t == key ? s : t;
+}
+
 const char *i18n_language(void)
 {
 	static char first[32];

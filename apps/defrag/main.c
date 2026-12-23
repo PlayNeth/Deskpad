@@ -938,7 +938,7 @@ int main(int argc, char **argv)
 	list = ui_add(win, UI_LIST, 0, 0, 10, 10, "");
 	list->view = UI_VIEW_DETAILS;
 	list->full_row = 1;
-	const char *const cols[] = {_("Volume"), _("Media Type"), _("File System"), _("Capacity"), _("Free Space"), _("Last Run"),
+	const char *const cols[] = {C_("disk", "Volume"), _("Media Type"), _("File System"), _("Capacity"), _("Free Space"), _("Last Run"),
 	                            _("Current Status")};
 	const int widths[] = {160, 110, 84, 76, 84, 104, 250}, right[] = {0, 0, 0, 1, 1, 0, 0};
 	ui_list_columns(list, cols, widths, right, 7);

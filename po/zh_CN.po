@@ -21211,3 +21211,8 @@ msgstr "更改登录屏幕的图标"
 #: data/org.deskpad.policy.in:21
 msgid "Authentication is required to change the icons of the login screen"
 msgstr "更改登录屏幕的图标需要身份验证"
+
+#: apps/disks/main.c:1345 apps/defrag/main.c:941
+msgctxt "disk"
+msgid "Volume"
+msgstr "卷"

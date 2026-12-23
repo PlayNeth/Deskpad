@@ -60,7 +60,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `sweep100`, `sweep150` | every applet and program of the sanitized build opened in Portuguese, each tab shown, at text size 100% and 150%: no sanitizer report |
 | `wallcheck` | the wallpapers and tiles: sizes, seams, names, credits |
 | `wallpreview` | Display's background preview against each picture |
-| `pocheck` | `po/pt_BR.po`: printf formats, tabs, fuzzy and double entries |
+| `pocheck` | every `po/*.po`: printf formats, tabs, fuzzy and double entries |
 | `iconcheck` | every icon name the code asks for is in Deskpad's icon theme |
 | `installcheck` | `make install` into a scratch folder ships everything; `make uninstall` removes it all |
 | `roundtrip` | Notepad's files, each encoding and line ending, read and written back |

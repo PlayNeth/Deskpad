@@ -3,7 +3,7 @@
   - each msgstr has the msgid's printf conversions, of the same types, in the same order (%d where %s was is a
     crash); plural forms checked against msgid_plural (the first against msgid)
   - menu labels keep their tab (the shortcut's column: "Open...\tCtrl+O") and the same number of newlines
-  - no entry left fuzzy, no msgid twice
+  - no entry left fuzzy, no msgid twice (in one context)
 Prints one line per problem; nothing (exit 0) when all is well.
   pocheck.py [PO]"""
 import os, re, sys
@@ -26,13 +26,16 @@ def specs(s):
         out.sort(key=lambda x: int(x[1] or 0))
     return [t for t, _ in out]
 
-entries, cur, key, flags = [], None, None, ""
+entries, cur, key, flags, ctx = [], None, None, "", None
 for line in open(po, encoding="utf-8"):
     line = line.rstrip("\n")
     if line.startswith("#,"):
         flags = line
+    elif line.startswith("msgctxt "):
+        ctx = unq(line[9:-1])
     elif line.startswith("msgid "):
-        cur = {"msgid": "", "plural": None, "str": {}, "flags": flags}
+        cur = {"msgid": "", "plural": None, "str": {}, "flags": flags, "ctx": ctx}
+        ctx = None
         entries.append(cur)
         flags = ""
         key = "msgid"
@@ -56,9 +59,9 @@ for e in entries:
     if not mid:
         continue
     short = mid[:60].replace("\n", "\\n").replace("\t", "\\t")
-    if mid in seen:
+    if (mid, e["ctx"]) in seen:
         bad.append(f"twice: {short}")
-    seen.add(mid)
+    seen.add((mid, e["ctx"]))
     if "fuzzy" in e["flags"]:
         bad.append(f"fuzzy: {short}")
     for i, s in e["str"].items():

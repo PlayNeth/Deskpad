@@ -21353,3 +21353,8 @@ msgstr "Zmiana ikon ekranu logowania"
 #: data/org.deskpad.policy.in:21
 msgid "Authentication is required to change the icons of the login screen"
 msgstr "Wymagane jest uwierzytelnienie, aby zmienić ikony ekranu logowania"
+
+#: apps/disks/main.c:1345 apps/defrag/main.c:941
+msgctxt "disk"
+msgid "Volume"
+msgstr "Wolumin"

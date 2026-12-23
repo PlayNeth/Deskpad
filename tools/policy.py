@@ -20,7 +20,7 @@ def main():
     src, out, libdir, pos = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
     langs = []
     for p in pos:
-        table = {m['msgid']: m['msgstr'] for m in parse(p) if m.get('msgstr') and 'msgid_plural' not in m}
+        table = {m['msgid']: m['msgstr'] for m in parse(p) if m.get('msgstr') and 'msgid_plural' not in m and 'msgctxt' not in m}
         langs.append((os.path.basename(p)[:-3], table))
     text = open(src, encoding='utf-8').read().replace('@LIBDIR@', libdir)
 

@@ -21282,3 +21282,8 @@ msgstr "Alterar os ícones do ecrã de início de sessão"
 #: data/org.deskpad.policy.in:21
 msgid "Authentication is required to change the icons of the login screen"
 msgstr "É necessária autenticação para alterar os ícones do ecrã de início de sessão"
+
+#: apps/disks/main.c:1345 apps/defrag/main.c:941
+msgctxt "disk"
+msgid "Volume"
+msgstr "Volume"

@@ -9,11 +9,13 @@
 
 #define _(s) gettext(s)
 #define N_(s) (s)
+#define C_(c, s) i18n_in(c "\004" s, s)   /* (a word that means two things: c says which, "disk") */
 #define P_(s, p, n) ngettext(s, p, (unsigned long)(n))
 
 /* Sets up the locale and the text domain (once). Numbers stay in the C locale for parsing and for the commands
    we build; i18n_number() formats one for show, with the user's decimal separator. */
 void i18n_init(void);
+const char *i18n_in(const char *key, const char *s);   /* (C_'s: key's translation, else s) */
 /* the session's language from ~/.config/locale.conf (Control Panel > Regional Options), put in the environment
    before anything is started (a login screen has set the system's by then): Deskpad, when it starts */
 void i18n_session_locale(void);
