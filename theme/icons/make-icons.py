@@ -173,12 +173,12 @@ def folder(pen, x=1, y=6, w=30, h=22, open_=False, fill=FOLDER):
     pen.poly([(x, y + 2), (x + 2, y), (x + tab, y), (x + tab + 2, y + 3), (x + w, y + 3), (x + w, y + h), (x, y + h)],
              FOLDER_LO, FOLDER_INK, (x + w / 2, y + h / 2))
     if open_:   # the front flap, leaning back
-        pen.poly([(x + 4, y + 8), (x + w, y + 8), (x + w - 3, y + h), (x, y + h)], fill, FOLDER_INK, (x + w / 2, y + h / 2))
+        pen.poly([(x + 4, y + 8), (x + w, y + 8), (x + w - (3 if pen.n > 16 else 0), y + h), (x, y + h)], fill, FOLDER_INK, (x + w / 2, y + h / 2))
         pen.hline(x + 5, x + w - 1, y + 9, FOLDER_HI)
     else:
         pen.rect(x, y + 6, w, h - 6, fill, FOLDER_INK)
-        pen.hline(x + 1, x + w - 1, y + 7, FOLDER_HI)
-        pen.vline(x + 1, y + 7, y + h - 1, FOLDER_HI)
+        x0, y0, x1, y1 = pen.box(x, y + 6, w, h - 6)   # (the light just inside its edge, in pixels: never on it)
+        pen.d.line([(x0 + 1, y1 - 1), (x0 + 1, y0 + 1), (x1 - 1, y0 + 1)], fill=FOLDER_HI)
 
 
 def emblem_area(x=14, y=14, s=14):
@@ -236,7 +236,8 @@ def monitor(pen, x=3, y=3, w=26, h=20, screen=TEAL):
 
 def window_shape(pen, x, y, w, h, title=NAVY, body=WHITE):
     pen.rect(x, y, w, h, body, OUTLINE)
-    pen.rect(x + 1, y + 1, w - 2, max(3, h * 0.2), title)
+    x0, y0, x1, _ = pen.box(x, y, w, h)   # (its title bar inside its edges)
+    pen.d.rectangle((x0 + 1, y0 + 1, x1 - 1, y0 + max(1, pen.p(max(3, h * 0.2)))), fill=title)
 
 
 def globe(pen, x, y, s):
@@ -753,7 +754,8 @@ def _help(pen):
     query(pen, WHITE)
 
 
-@icon("apps", "web-browser", "firefox", "chromium", "google-chrome", "internet-web-browser", "org.mozilla.firefox")
+# (a browser with no icon of its own: Firefox, Chrome and the others keep theirs)
+@icon("apps", "web-browser", "internet-web-browser")
 def _browser(pen):
     globe(pen, 2, 2, 28)
 
@@ -1163,8 +1165,9 @@ def _wordpad(pen):
 @icon("apps", "deskpad-sheet", "accessories-spreadsheet")
 def _sheet_app(pen):   # a sheet of cells, its headings green, a small chart over its corner
     pen.rect(3, 3, 24, 24, WHITE, OUTLINE)
-    pen.rect(4, 4, 22, 5, GREEN)
-    pen.rect(4, 4, 6, 22, GREEN)
+    x0, y0, x1, y1 = pen.box(3, 3, 24, 24)   # (its headings inside its edges)
+    pen.d.rectangle((x0 + 1, y0 + 1, x1 - 1, y0 + pen.p(5)), fill=GREEN)
+    pen.d.rectangle((x0 + 1, y0 + 1, x0 + pen.p(5), y1 - 1), fill=GREEN)
     for i in range(1, 4):
         pen.hline(4, 26, 9 + i * 5, GRAY)
     pen.vline(10, 9, 26, GRAY)
