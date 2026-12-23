@@ -7,7 +7,7 @@ import contextlib
 import math
 from PIL import Image, ImageDraw, ImageOps
 
-from smooth import rune
+import smooth
 
 
 # ---- colors ----
@@ -866,19 +866,26 @@ def _wireless(pen):
 
 @icon("status", "bluetooth", "bluetooth-active", "preferences-bluetooth")
 def _bluetooth(pen):
-    """Bluetooth's rune on its blue oval"""
-    if pen.n < 28:   # (pixel by pixel, as the others' is: smooth.py's rune)
-        wide, foot = {16: 11, 20: 13, 22: 13}.get(pen.n, 15), pen.n - 1
-        left = (pen.n - wide) // 2 + 1
-        pen.d.ellipse((left, 0, left + wide - 1, foot), fill=BLUE, outline=OUTLINE)
-        rows = rune(3 if pen.n < 23 else 4)
-        for y, row in enumerate(rows, (pen.n - len(rows)) // 2):
-            for x, dot in enumerate(row, left + (wide - len(row)) // 2):
+    """Bluetooth's rune on its blue oval: the oval cut to smooth.py's, so the two sets' are one shape at every size, with
+    a navy edge (beside the signal's bars in the tray, a gray one is the heavier)"""
+    n = pen.n
+    other = smooth.Pen(n)
+    mid, wide = smooth.bluetooth_oval(other)
+    solid = other.image().getchannel("A").point(lambda v: 255 if v > 127 else 0).load()
+    inside = lambda x, y: 0 <= x < n and 0 <= y < n and solid[x, y]
+    for y in range(n):
+        for x in range(n):
+            if inside(x, y):
+                edge = not (inside(x - 1, y) and inside(x + 1, y) and inside(x, y - 1) and inside(x, y + 1))
+                pen.d.point((x, y), fill=NAVY if edge else BLUE)
+    left, top, right, foot = pen.img.getbbox()
+    if wide:   # (pixel by pixel, as the others' is)
+        rows = smooth.bluetooth_rune(n)
+        for y, row in enumerate(rows, (n - len(rows)) // 2):
+            for x, dot in enumerate(row, math.floor(mid - len(row) / 2 + 0.5)):
                 if dot != " ":
                     pen.d.point((x, y), fill=WHITE)
         return
-    pen.ellipse(7, 2, 18, 28, BLUE, OUTLINE)
-    left, top, right, foot = pen.img.getbbox()
     wide = right - left
     w = max(1, pen.p(2))
     w += (wide - w) % 2   # (a stem as odd or even across as the oval is: in its middle)

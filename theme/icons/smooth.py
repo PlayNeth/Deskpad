@@ -1608,25 +1608,50 @@ def quiet(p):
 pic("bluetooth-disabled")(lambda p: bluetooth(p, ("e4e7ea", "a4abb4", "6c747e"), "4a5058"))
 
 
-def rune(arm):
+def rune(arm, tips=True):
     """Bluetooth's rune in lines a pixel wide, its arms going out `arm` pixels: the same drawing at every size that's drawn
-    pixel by pixel, on an oval odd across and even in height as every icon is, so in its middle both ways"""
+    pixel by pixel, on an oval odd across and even in height as every icon is, so in its middle both ways (without its
+    tips where they'd touch the oval's edge)"""
     half = [{0, i} for i in range(arm)] + [{-i, 0, i} for i in range(arm, -1, -1)]
-    return ["".join("o" if i in row else " " for i in range(-arm, arm + 1)) for row in half + half[::-1]]
+    rows = ["".join("o" if i in row else " " for i in range(-arm, arm + 1)) for row in half + half[::-1]]
+    return rows if tips else rows[1:-1]
+
+
+def bluetooth_oval(p, c=("9cc8ff", "2f6fd8", "12377c"), edge="14306a"):
+    """Bluetooth's oval (the classic one is cut to it); where its middle is across, in pixels, and how wide it is when the
+    rune on it is drawn to the pixel (or 0)"""
+    px = round(p.px)
+    wide = 11 if px < 19 else 13 if px < 21 else 15 if px < 28 else 0   # (about as wide for its height at every size)
+    if not wide:
+        p.box(12, 2, 40, 60, D(*c), edge, 20)
+        return px / 2, 0
+    left = (px - wide) // 2 + wide % 2
+    p.box(left * 64 / px, 2, wide * 64 / px, 60, D(*c), edge, 20)
+    return left + wide / 2, wide
+
+
+def bluetooth_rune(px):   # (the lines of each small size: 16 without the tips, which would touch the edge)
+    return rune(3 if px < 21 else 4, px > 16)
 
 
 @pic("bluetooth")
 def bluetooth(p, c=("9cc8ff", "2f6fd8", "12377c"), edge="14306a"):
-    p.shadow(32, 62, 16, 3)
     px = round(p.px)
-    wide = 11 if px < 19 else 13 if px < 23 else 15 if px < 28 else 0
-    if wide:
-        left = (px - wide) // 2 + wide % 2
-        p.box(left * 64 / px, 2, wide * 64 / px, 60, D(*c), edge, 20)
-        p.cells((left + wide / 2) * 64 / px, 32, rune(3 if px < 23 else 4), {"o": "ffffff"})
-        return
-    p.box(12, 2, 40, 60, D(*c), edge, 20)
-    p.line([(21.5, 22), (42.5, 42), (32, 52), (32, 12), (42.5, 22), (21.5, 42)], "ffffff", 4)
+    p.shadow(32, 61, 17, 3)   # (gone by the picture's last row: not cut off there)
+    mid, wide = bluetooth_oval(p, c, edge)
+    if not wide:
+        p.line([(21.5, 22), (42.5, 42), (32, 52), (32, 12), (42.5, 22), (21.5, 42)], "ffffff", 4)
+    elif px < 23:
+        p.cells(mid * 64 / px, 32, bluetooth_rune(px), {"o": "ffffff"})
+    else:   # (between the two: a pixel and a half, its slanted lines smooth, so the step up to the large ones' isn't sudden)
+        a, c_ = 4.25, p.c
+        c_.save()
+        p.ink("ffffff"), c_.set_line_width(1.5), c_.set_line_join(cairo.LINE_JOIN_MITER), c_.set_line_cap(cairo.LINE_CAP_BUTT)
+        c_.new_path()
+        for i, (x, y) in enumerate(((-a, -a), (a, a), (0, 2 * a), (0, -2 * a), (a, -a), (-a, a))):
+            (c_.line_to if i else c_.move_to)(p.ox + mid + x, p.oy + px / 2 + y)
+        c_.stroke()
+        c_.restore()
 
 
 @pic("notifications-disabled")
