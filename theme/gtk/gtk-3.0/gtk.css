@@ -1788,6 +1788,12 @@ messagedialog .dialog-action-area button, messagedialog.csd .dialog-action-area 
 	border-radius: 0;
 }
 
+/* (GTK joins a message box's buttons edge to edge: a gap between them, as between any two buttons; the same
+ * each side of every one, so they stay as wide as each other) */
+messagedialog .dialog-action-area button {
+	margin: 0 3px;
+}
+
 /* GTK's "buttons along the bottom edge" message box style, for programs that ask for it: plain buttons */
 messagedialog.csd .dialog-action-area button:first-child, messagedialog.csd .dialog-action-area button:last-child {
 	border-radius: 0;
