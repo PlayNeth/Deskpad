@@ -2,7 +2,7 @@
 
 A lightweight **X11 desktop environment** with a Windows 2000-style interface, written in C and Xlib with an XLibre-first focus.
 
-Deskpad ships as a complete desktop suite: window manager, taskbar, Start menu, desktop icons, file manager, Control Panel, GTK 3 and 4 theme, icon, cursor and sound themes, system services, a native `xdg-desktop-portal` backend, and everyday utilities. It runs directly on X11 without a compositor.
+Deskpad ships as a complete desktop suite: window manager, taskbar, Start menu, desktop icons, file manager, Control Panel, GTK 3 and 4 theme, icon, cursor and sound themes, system services, a native `xdg-desktop-portal` backend, everyday utilities, and an office suite. It runs directly on X11 without a compositor.
 
 ---
 
@@ -30,6 +30,10 @@ Deskpad ships as a complete desktop suite: window manager, taskbar, Start menu, 
 | Control Panel and Display Properties | Built-in applications |
 | :---: | :---: |
 | ![Deskpad Control Panel and Display Properties](docs/screenshots/control-panel.png) | ![Deskpad Paint, Calculator, and Task Manager](docs/screenshots/apps.png) |
+
+| Deskpad Works: Write, Sheet, Show and Folio |
+| :---: |
+| ![Deskpad Write, Sheet, Show and Folio](docs/screenshots/works.png) |
 
 ---
 
