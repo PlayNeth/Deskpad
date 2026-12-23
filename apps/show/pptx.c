@@ -1,5 +1,6 @@
 /* PowerPoint's files, read (.pptx): each slide with what its layout, its master and the theme give it, made into shapes that
  * have it all themselves. */
+#include "../works/plotfile.h"
 #include "deckfile.h"
 
 #include <ctype.h>
@@ -7,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #define EMU 12700.0
 
@@ -25,6 +27,7 @@ typedef struct {
 	Part *here;                           /* (whose relations its ids are) */
 	int drawing;                          /* (in a diagram's: it has none within it) */
 	const Node *other;                    /* (presentation.xml's defaultTextStyle) */
+	Node *types;                          /* ([Content_Types].xml, once it's been asked for) */
 	struct { char key[160]; int design; } made[200]; int nmade;
 	struct { char part[160]; int pic; } pics[1000]; int npics;
 } In;
@@ -91,30 +94,6 @@ static int target(const Part *p, const char *id, const char *kind, char *out, si
 }
 
 /* ---------- colours ---------- */
-
-static double hue(double p, double q, double t)
-{
-	t = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
-	return t < 1.0 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2.0 / 3 ? p + (q - p) * (2.0 / 3 - t) * 6 : p;
-}
-
-static uint32_t hsl(uint32_t c, double sm, double lm, double lo)   /* (its saturation and lightness times so much, and more) */
-{
-	double r = (c >> 16 & 255) / 255.0, g = (c >> 8 & 255) / 255.0, b = (c & 255) / 255.0, mx = fmax(r, fmax(g, b)), mn = fmin(r, fmin(g, b)), h = 0, s = 0, l = (mx + mn) / 2;
-	if (mx > mn) {
-		double d = mx - mn;
-		s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
-		h = (mx == r ? (g - b) / d + (g < b ? 6 : 0) : mx == g ? (b - r) / d + 2 : (r - g) / d + 4) / 6;
-	}
-	s = fmin(fmax(s * sm, 0), 1), l = fmin(fmax(l * lm + lo, 0), 1);
-	double q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
-	if (s <= 0)
-		r = g = b = l;
-	else
-		r = hue(p, q, h + 1.0 / 3), g = hue(p, q, h), b = hue(p, q, h - 1.0 / 3);
-	return (uint32_t)lround(r * 255) << 16 | (uint32_t)lround(g * 255) << 8 | (uint32_t)lround(b * 255);
-}
-
 static uint32_t mix(uint32_t c, uint32_t with, double k)   /* (k of c) */
 {
 	uint32_t o = 0;
@@ -175,9 +154,9 @@ static int color_in(const In *in, const Node *n, uint32_t ph, uint32_t *c, int *
 	for (const Node *m = n->kid; m; m = m->next) {
 		double k = at_num(m, "val", 0) / 100000;
 		if (is(m, "lumMod"))
-			*c = hsl(*c, 1, k, is(m->next, "lumOff") ? at_num(m->next, "val", 0) / 100000 : 0);
+			*c = color_lum(*c, 1, k, is(m->next, "lumOff") ? at_num(m->next, "val", 0) / 100000 : 0);
 		else if (is(m, "satMod"))
-			*c = hsl(*c, k, 1, 0);
+			*c = color_lum(*c, k, 1, 0);
 		else if (is(m, "tint"))
 			*c = light(*c, k, 1);
 		else if (is(m, "shade"))
@@ -218,6 +197,87 @@ static int picture_in(In *in, const char *id)
 	if (in->npics < 1000)
 		snprintf(in->pics[in->npics].part, sizeof in->pics->part, "%.159s", part), in->pics[in->npics++].pic = pic;
 	return pic;
+}
+
+/* ---------- charts ---------- */
+
+static const char *type_of(In *in, const char *part)   /* (what [Content_Types].xml says it is) */
+{
+	const char *ext = strrchr(part, '.'), *usual = "application/octet-stream";
+	if (!in->types)
+		in->types = tree_read(in->z, "[Content_Types].xml");
+	for (const Node *n = in->types ? in->types->kid : NULL; n; n = n->next) {
+		const char *p = at(n, "PartName"), *e = at(n, "Extension"), *t = at(n, "ContentType");
+		if (t && p && !strcasecmp(p + (*p == '/'), part))
+			return t;
+		if (t && e && ext && !strcasecmp(e, ext + 1))
+			usual = t;
+	}
+	return usual;
+}
+
+/* a part of a chart's as it is, and those it goes to: its number, or -1 */
+static int part_kept(In *in, ChartDoc *c, const char *part, char (*seen)[200])
+{
+	enum { MOST = 32 };
+	for (int i = 0; i < c->npart; i++)
+		if (!strcmp(seen[i], part))
+			return i;
+	size_t n;
+	void *data = c->npart < MOST ? zip_whole(in->z, part, &n) : NULL;
+	if (!data)
+		return -1;
+	const char *name = strrchr(part, '/') ? strrchr(part, '/') + 1 : part;
+	char dir[64] = "charts", r[240];
+	if (!strncmp(part, "ppt/", 4) && name - part > 5 && name - part < 60 && !memchr(part + 4, '/', (size_t)(name - part - 5)))
+		snprintf(dir, sizeof dir, "%.*s", (int)(name - part - 5), part + 4);
+	int me = c->npart;
+	ChartPart *p = chart_part(c, dir, name, type_of(in, part));
+	p->data = data, p->n = n;
+	snprintf(seen[me], sizeof *seen, "%s", part);
+	snprintf(r, sizeof r, "%.*s_rels/%s.rels", (int)(name - part), part, name);
+	Part here = {.rels = tree_read(in->z, r)};
+	snprintf(here.part, sizeof here.part, "%s", part);
+	for (const Node *k = here.rels ? here.rels->kid : NULL; k; k = k->next) {
+		char to[200];
+		int out = 0;
+		if (!at(k, "Id") || !at(k, "Type") || !target(&here, at(k, "Id"), NULL, to, sizeof to, &out))
+			continue;
+		ChartLink l = {.part = out ? -1 : part_kept(in, c, to, seen)};
+		if (!out && l.part < 0)
+			continue;
+		p = &c->part[me];   /* (there may be more of them now) */
+		if (!(p->link = realloc(p->link, (size_t)(p->nlink + 1) * sizeof *p->link)) || !(l.id = strdup(at(k, "Id"))) || !(l.kind = strdup(at(k, "Type"))) || !(l.to = strdup(out ? to : "")))
+			abort();
+		p->link[p->nlink++] = l;
+	}
+	tree_free(here.rels);
+	return me;
+}
+
+static ChartDoc *chart_in(In *in, const char *id)
+{
+	char part[200], seen[32][200];
+	uint32_t theme[12];
+	int out = 0;
+	if (!id || !target(in->here, id, NULL, part, sizeof part, &out) || out)
+		return NULL;
+	ChartDoc *c = calloc(1, sizeof *c);
+	if (!c)
+		abort();
+	c->ref = 1, c->from = DECK_PPTX;
+	for (int i = 0; i < 12; i++)
+		theme[i] = named(in, map_names[i], 0);
+	Plot *p = &c->plot;
+	p->ink = 0xff000000u | theme[0], p->size = 10, p->head = 12, p->pen = 1, p->nwheel = 12;
+	snprintf(p->font, sizeof p->font, "%s", in->minor);
+	for (int i = 0; i < 6; i++)   /* (the theme's six, then those darker) */
+		p->wheel[i] = theme[4 + i], p->wheel[6 + i] = color_lum(theme[4 + i], 1, 0.6, 0);
+	if (plot_in_xml(in->z, part, theme, 1, p) < 0 || part_kept(in, c, part, seen) < 0) {
+		chart_drop(c);
+		return NULL;
+	}
+	return c;
 }
 
 /* ---------- fills and lines ---------- */
@@ -918,7 +978,9 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 			s.hold = 0;
 			if (t)
 				table_in(in, t, &s);
-			if (!s.table) {
+			else if (kid(gd, "chart") && (s.chart = chart_in(in, at(kid(gd, "chart"), "r:id"))))
+				s.kind = SH_CHART, s.fill = (Paint){0}, s.line = AUTO_COLOR;
+			if (!s.table && !s.chart) {
 				if (kid(gd, "relIds") && !in->drawing && target(in->here, NULL, "/diagramDrawing", part, sizeof part, NULL)) {   /* (SmartArt: the shapes it was last drawn as) */
 					Part *dg = part_of(in, part);
 					Group k = {.up = g, .ox = s.x, .oy = s.y, .w = s.w, .h = s.h, .sx = 1, .sy = 1};
@@ -971,6 +1033,8 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 		if (s.kind == SH_LINE && s.line == AUTO_COLOR && !kid_at(pr, "ln/noFill") && !st)
 			s.line = text_c;
 		group_on(g, &s);
+		if (s.chart)   /* (it stands upright, whatever its group does) */
+			s.turn = 0, s.flipx = s.flipy = 0;
 		take(in, arg, s);
 	}
 }
@@ -1234,6 +1298,7 @@ int pptx_load(Deck *d, const Zip *z)
 		tree_free(core);
 		bad = 0;
 	}
+	tree_free(in->types);
 	for (int i = 0; i < in->npart; i++)
 		tree_free(in->part[i].root), tree_free(in->part[i].rels);
 	free(in);

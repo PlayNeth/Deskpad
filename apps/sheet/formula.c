@@ -108,18 +108,6 @@ static int fn_file(const char *s, size_t n)   /* (as a file names it: English, w
 	return -1;
 }
 
-const char *error_text(uint32_t e, int local)
-{
-	static const char *const en[E_COUNT] = {"", "#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#CIRC!"},
-	                  *const pt[E_COUNT] = {"", "#NULO!", "#DIV/0!", "#VALOR!", "#REF!", "#NOME?", "#NÚM!", "#N/D", "#CIRC!"};
-	return e >= E_COUNT ? "#VALUE!" : local && loc_pt() ? pt[e] : en[e];
-}
-
-const char *bool_text(int v, int local)
-{
-	return local && loc_pt() ? (v ? "VERDADEIRO" : "FALSO") : v ? "TRUE" : "FALSE";
-}
-
 /* ---------- names of cells ---------- */
 
 static int col_name(char *o, int c)

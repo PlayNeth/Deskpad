@@ -44,7 +44,6 @@ void file_wanted(const Book *b, char *out, size_t n, const char *v);
 int formula_kept(const Formula *f, int kind);             /* (it can be written in this kind of file: else only its result) */
 int px_across(const Tab *t, int c);
 int px_down(const Tab *t, int r);
-uint32_t chart_color(const Series *s, int i);
 void drawing_in_xlsx(Book *b, const Zip *z, const char *path, int slot, const uint32_t *theme);
 void drawing_out_xlsx(ZipOut *z, const Tab *t);
 void chart_out_xlsx(const Book *b, ZipOut *z, const Chart *c);

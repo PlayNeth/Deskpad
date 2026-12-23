@@ -268,7 +268,7 @@ static void lined(Shape *s, const void *p)
 {
 	if (s->table)
 		s->table->color = *(const uint32_t *)p == AUTO_COLOR ? 0 : *(const uint32_t *)p, s->table->line = *(const uint32_t *)p == AUTO_COLOR ? 0 : s->table->line ? s->table->line : 8;
-	else if (s->kind != SH_LINE || *(const uint32_t *)p != AUTO_COLOR)
+	else if (s->kind != SH_CHART && (s->kind != SH_LINE || *(const uint32_t *)p != AUTO_COLOR))
 		s->line = *(const uint32_t *)p;
 }
 void line_with(uint32_t c) { change_shapes(lined, &c, _("Line Color")); }

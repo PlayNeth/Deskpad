@@ -1,6 +1,7 @@
 /* OpenDocument's presentations, written (.odp): the slides first, into memory, their styles gathered as they come up. */
 #include "../../common/i18n.h"
 #include "../../common/version.h"
+#include "../works/plotfile.h"
 #include "deckfile.h"
 
 #include <math.h>
@@ -19,6 +20,7 @@ typedef struct {
 	int in_master;
 	char *pic;                       /* (which pictures are used) */
 	int shades;
+	const Shape **chart; int nchart;
 } Out;
 
 static void put(Buf *b, const char *s) { buf_add(b, s, strlen(s)); }
@@ -404,6 +406,18 @@ static void shape(Out *o, const Shape *s, const char *master)
 		table(o, s);
 		return;
 	}
+	if (s->kind == SH_CHART) {
+		if (!(o->chart = realloc(o->chart, (size_t)(o->nchart + 1) * sizeof *o->chart)))
+			abort();
+		o->chart[o->nchart++] = s;
+		putf(b, "<draw:frame draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), place(o, s);
+		putf(b, "><draw:object xlink:href=\"./Object %d\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>", o->nchart);
+		for (int i = 0; s->chart->from == DECK_ODP && i < s->chart->npart; i++)
+			if (*s->chart->part[i].dir)
+				putf(b, "<draw:image xlink:href=\"./ObjectReplacements/Object %d\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>", o->nchart);
+		said(b, s), put(b, "</draw:frame>");
+		return;
+	}
 	if (s->kind == SH_PIC) {
 		if (!s->pic)
 			return;
@@ -502,6 +516,34 @@ static void master_styles(Out *o, Buf *b, int g)
 	putf(b, "<style:style style:name=\"%s-notes\" style:family=\"presentation\"><style:graphic-properties draw:stroke=\"none\" draw:fill=\"none\"/><style:text-properties fo:font-size=\"12pt\" fo:font-family=\"'Liberation Sans'\"/></style:style>", m);
 }
 
+static void entry(Buf *mf, const char *path, const char *type)
+{
+	put(mf, "<manifest:file-entry manifest:full-path=\""), esc(mf, path, strlen(path)), put(mf, "\" manifest:media-type=\""), esc(mf, type, strlen(type)), put(mf, "\"/>");
+}
+
+/* each chart in a folder of its own: as it came, or made of what it shows when that was from another kind of file */
+static void charts_out(const Out *o, ZipOut *z, Buf *mf)
+{
+	static const char ns[] = "xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" "
+		"xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" office:version=\"1.3\"";
+	char t[320];
+	for (int i = 0; i < o->nchart; i++) {
+		const ChartDoc *c = o->chart[i]->chart;
+		if (c->from != DECK_ODP) {
+			snprintf(t, sizeof t, "Object %d/", i + 1), entry(mf, t, "application/vnd.oasis.opendocument.chart");
+			snprintf(t, sizeof t, "Object %d/content.xml", i + 1), entry(mf, t, "text/xml");
+			zip_begin(z, t, 1), plot_out_odf(z, &c->plot, ns, o->chart[i]->w / 72, o->chart[i]->h / 72);
+			continue;
+		}
+		for (int k = 0; k < c->npart; k++) {
+			const ChartPart *p = &c->part[k];
+			snprintf(t, sizeof t, *p->dir ? "%s/Object %d" : "%sObject %d/%s", p->dir, i + 1, p->name), entry(mf, t, p->type);
+			if (p->data)
+				zip_begin(z, t, 1), zip_write(z, p->data, p->n);
+		}
+	}
+}
+
 int odp_save(Deck *d, const char *path)
 {
 	static const char *const smil[][2] = {{"", ""}, {"fade", "crossfade"}, {"pushWipe", "fromRight"}, {"barWipe", "leftToRight"}, {"slideWipe", "fromRight"}, {"barnDoorWipe", "vertical"}};
@@ -596,9 +638,9 @@ int odp_save(Deck *d, const char *path)
 			snprintf(t, sizeof t, "Pictures/%d.%s", i, p->kind), zip_begin(z, t, 0), zip_write(z, p->data, p->n);
 			putf(&mf, "<manifest:file-entry manifest:full-path=\"%s\" manifest:media-type=\"image/%s\"/>", t, p->kind);
 		}
-	put(&mf, "</manifest:manifest>"), part(z, "META-INF/manifest.xml", &mf);
+	charts_out(&o, z, &mf), put(&mf, "</manifest:manifest>"), part(z, "META-INF/manifest.xml", &mf);
 	for (int i = 0; i < o.nmade; i++)
 		free(o.made[i].key);
-	free(o.made), free(o.pic), free(used), free(o.body.p), free(slides.p), free(c.p), free(sty.p), free(common.p), free(pages.p), free(o.auto_.p), free(o.master_auto.p), free(o.drawn.p), free(me.p), free(mf.p);
+	free(o.chart), free(o.made), free(o.pic), free(used), free(o.body.p), free(slides.p), free(c.p), free(sty.p), free(common.p), free(pages.p), free(o.auto_.p), free(o.master_auto.p), free(o.drawn.p), free(me.p), free(mf.p);
 	return zip_make_end(z);
 }

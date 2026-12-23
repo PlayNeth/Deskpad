@@ -526,6 +526,24 @@ static uint32_t color_of(const char *p)
 	return 0;
 }
 
+/* ---------- values, in words ---------- */
+
+Val val_num(double d) { return __builtin_isfinite(d) ? (Val){T_NUM, 0, d == 0 ? 0 : d} : val_err(E_NUM); }
+Val val_err(uint32_t e) { return (Val){T_ERR, e, 0}; }
+Val val_bool(int v) { return (Val){T_BOOL, v != 0, 0}; }
+
+const char *error_text(uint32_t e, int local)
+{
+	static const char *const en[E_COUNT] = {"", "#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#CIRC!"},
+	                  *const pt[E_COUNT] = {"", "#NULO!", "#DIV/0!", "#VALOR!", "#REF!", "#NOME?", "#NÚM!", "#N/D", "#CIRC!"};
+	return e >= E_COUNT ? "#VALUE!" : local && loc_pt() ? pt[e] : en[e];
+}
+
+const char *bool_text(int v, int local)
+{
+	return local && loc_pt() ? (v ? "VERDADEIRO" : "FALSO") : v ? "TRUE" : "FALSE";
+}
+
 int fmt_value(const Book *b, Val v, const char *fmt, char *out, size_t n, uint32_t *color)
 {
 	if (color)
@@ -649,6 +667,13 @@ int fmt_value(const Book *b, Val v, const char *fmt, char *out, size_t n, uint32
 			memmove(out + from, out + from + 1, o.at - from), o.at--;
 	}
 	return (int)o.at;
+}
+
+int fmt_number(double v, const char *fmt, double days, char *out, size_t n)
+{
+	static Book b;   /* (all that's asked of it is where its dates begin) */
+	b.date1904 = days;
+	return fmt ? fmt_value(&b, val_num(v), fmt, out, n, NULL) : fmt_general(v, out, n, loc_dec(), 10);
 }
 
 /* ---------- what's typed ---------- */

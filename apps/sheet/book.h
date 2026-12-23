@@ -6,6 +6,8 @@
  * column. So a formula reading another sheet is no different from any other. */
 #ifndef SHEET_BOOK_H
 #define SHEET_BOOK_H
+#include "../works/plot.h"
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -85,13 +87,11 @@ typedef struct {
 } Page;
 
 /* a chart: over the cells, its corner in one of them (so many pixels in, at 100%), so it goes where they go */
-enum { CH_COLUMN, CH_BAR, CH_LINE, CH_AREA, CH_PIE, CH_RING, CH_SCATTER, CH_KINDS };
-enum { CH_NO_LEGEND, CH_RIGHT, CH_BELOW, CH_ABOVE };
-enum { CH_SIDE, CH_STACKED, CH_FULL };                         /* (each beside the other; on it; as parts of 100%) */
 typedef struct { int slot; Rect q; } Place;                    /* (slot -1: nowhere) */
 typedef struct { Place name, cats, vals; char *text; uint32_t color; } Series;   /* (text: its name, when no cell has it; color: 0xff000000 | it, 0: the usual) */
 typedef struct {
-	int kind, stack, legend, points, labels, grid;         /* (points: a line's marked; labels: the values written; grid: lines across) */
+	int kind, stack, legend, points, joined, labels, grid, hide, fixed;   /* (as a Plot has them, but labels: written or not) */
+	double lim[LIMITS];
 	int r, c, x, y, w, h;
 	char *title, *xname, *yname;
 	Series *s;

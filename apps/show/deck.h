@@ -2,6 +2,7 @@
  * shape is Write's text: paragraphs whose looks are in the pools of a Write document (deck->pool). */
 #ifndef SHOW_DECK_H
 #define SHOW_DECK_H
+#include "../works/plot.h"
 #include "../write/lay.h"
 #include "../write/text.h"
 
@@ -16,8 +17,15 @@ typedef struct {
 	struct { uint32_t c; int at; } stop[STOPS];   /* (at: per cent) */
 } Paint;
 
+/* ---- charts ---- */
+/* one as it came: what it shows, to be drawn, and all the parts its file had for it (the workbook it's edited with, its
+ * finer looks), which go back into a file of the same kind as they were */
+typedef struct { char *id, *kind, *to; int part; } ChartLink;   /* (a part's relation: to another of them, or (part -1) out of the file) */
+typedef struct { char *dir, *name, *type; void *data; size_t n; ChartLink *link; int nlink; } ChartPart;   /* (the first is the chart itself) */
+typedef struct { int ref, from; Plot plot; ChartPart *part; int npart; } ChartDoc;   /* (from: DECK_ODP or DECK_PPTX) */
+
 /* ---- shapes ---- */
-enum { SH_SHAPE, SH_LINE, SH_PIC, SH_TABLE };
+enum { SH_SHAPE, SH_LINE, SH_PIC, SH_TABLE, SH_CHART };
 enum { HOLD_NONE, HOLD_TITLE, HOLD_SUBTITLE, HOLD_BODY, HOLD_DATE, HOLD_FOOTER, HOLD_NUMBER };   /* (what the slide's layout keeps it for) */
 enum { TIP_NONE, TIP_ARROW, TIP_OPEN, TIP_ROUND, TIP_DIAMOND };
 enum { FIT_NONE, FIT_SHRINK, FIT_GROW };   /* (text that's too long: as it is; smaller; the shape grows) */
@@ -37,6 +45,7 @@ typedef struct {
 	Text text;
 	float in[4];                     /* (between the text and the edges) */
 	Table *table;                    /* (its text's paragraphs say which cell they're in) */
+	ChartDoc *chart;                 /* (never changed: its copies share it) */
 	char *alt;                       /* (what a picture shows, said for who can't see it; NULL) */
 	struct { float w, room, k; int n; } fits;   /* (how much smaller its text was found to go in, till it changes) */
 } Shape;
@@ -101,6 +110,8 @@ void deck_forget(Deck *d);
 
 Shape shape_new(int kind, double x, double y, double w, double h);
 Shape shape_copy(const Shape *s);
+ChartPart *chart_part(ChartDoc *c, const char *dir, const char *name, const char *type);   /* (one more) */
+void chart_drop(ChartDoc *c);
 void shape_free(Shape *s);
 Shape *slide_add(Slide *s, Shape in);         /* (on top; its own from then) */
 void slide_cut(Slide *s, int i);

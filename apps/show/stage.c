@@ -227,7 +227,7 @@ static int handle_xy(const Shape *s, int i, int *x, int *y)   /* (0 to 8 round i
 			return 0;
 		turned(s, (i == 8) != s->flipx, (i == 8) != s->flipy, &u, &v);
 	} else if (i == 4) {
-		if (s->kind == SH_TABLE)
+		if (s->kind == SH_TABLE || s->kind == SH_CHART)
 			return 0;
 		double a = s->turn * M_PI / 180;
 		turned(s, 0.5, 0, &u, &v);
@@ -428,7 +428,7 @@ static int on_shape(const Shape *s, double x, double y)
 		return ON_NONE;
 	if (s->kind == SH_TABLE)
 		return u < slack || v < slack || u > s->w - slack || v > s->h - slack ? ON_EDGE : ON_TEXT;
-	if (s->kind == SH_PIC)
+	if (s->kind == SH_PIC || s->kind == SH_CHART)
 		return ON_BODY;
 	int solid = s->fill.kind != PAINT_NONE && !geom_open(s->geom), typed = s->text.n && (s->hold || !shape_blank(s));
 	if (!solid && s->kind == SH_SHAPE && !strcmp(s->geom, "rect") && s->line == AUTO_COLOR)   /* (a text box: its edges move it, the rest is typed in) */

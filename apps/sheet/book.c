@@ -96,9 +96,6 @@ uint16_t book_fmt(Book *b, const char *code)
 }
 
 Val val_str(Book *b, const char *t, size_t n) { return (Val){T_STR, book_intern(b, t, n), 0}; }
-Val val_num(double d) { return __builtin_isfinite(d) ? (Val){T_NUM, 0, d == 0 ? 0 : d} : val_err(E_NUM); }
-Val val_err(uint32_t e) { return (Val){T_ERR, e, 0}; }
-Val val_bool(int v) { return (Val){T_BOOL, v != 0, 0}; }
 
 /* ---------- the sheets ---------- */
 

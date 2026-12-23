@@ -2,6 +2,7 @@
  * with all they need said in them. */
 #include "../../common/i18n.h"
 #include "../../common/version.h"
+#include "../works/plotfile.h"
 #include "deckfile.h"
 
 #include <math.h>
@@ -16,7 +17,7 @@
 #define REL "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
 #define EMPTY_TREE "<p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>"
 
-typedef struct { Deck *d; ZipOut *z; char *rel; size_t nrel, crel; int rels, id; int *pic; int link[4000]; uint32_t word[4000]; int nlink; } Out;   /* (pic: each picture's relation in this part; link: each address's) */
+typedef struct { Deck *d; ZipOut *z; char *rel; size_t nrel, crel; int rels, id; int *pic; int link[4000]; uint32_t word[4000]; int nlink; const ChartDoc **chart; int nchart, put; } Out;   /* (pic: each picture's relation in this part; link: each address's; chart: all there are, in the order they're met, put of them so far) */
 
 static const char *const kinds[LAY_KINDS] = {"title", "obj", "twoObj", "titleOnly", "blank"};
 
@@ -361,12 +362,92 @@ static void table(Out *o, const Shape *s)
 	zip_put(z, "</a:tbl></a:graphicData></a:graphic></p:graphicFrame>");
 }
 
+/* ---- charts: their own parts, or made of what they show when they came from another kind of file ---- */
+
+static void chart_name(char *t, size_t n, const ChartDoc *c, int num, int k)   /* (a part's, within ppt/) */
+{
+	const char *ext = k ? strrchr(c->part[k].name, '.') : ".xml";
+	if (k)
+		snprintf(t, n, "%.60s/chart%d_%d%.12s", c->part[k].dir, num, k, ext ? ext : ".bin");
+	else
+		snprintf(t, n, "charts/chart%d.xml", num);
+}
+
+static void charts_met(Out *o, const Shape *s, int n)
+{
+	for (int i = 0; i < n; i++)
+		if (s[i].chart) {
+			if (!(o->chart = realloc(o->chart, (size_t)(o->nchart + 1) * sizeof *o->chart)))
+				abort();
+			o->chart[o->nchart++] = s[i].chart;
+		}
+}
+
+static void chart_types(Out *o)
+{
+	char t[120];
+	for (int i = 0; i < o->nchart; i++) {
+		const ChartDoc *c = o->chart[i];
+		for (int k = 0; k < (c->from == DECK_PPTX ? c->npart : 1); k++) {
+			chart_name(t, sizeof t, c, i + 1, k), zip_printf(o->z, "<Override PartName=\"/ppt/%s\" ContentType=\"", t);
+			const char *type = k ? c->part[k].type : "application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
+			zip_text(o->z, type, strlen(type)), zip_put(o->z, "\"/>");
+		}
+	}
+}
+
+static void chart_parts(Out *o)
+{
+	char t[120], to[140];
+	for (int i = 0; i < o->nchart; i++) {
+		const ChartDoc *c = o->chart[i];
+		if (c->from != DECK_PPTX) {
+			snprintf(t, sizeof t, "ppt/charts/chart%d.xml", i + 1), zip_begin(o->z, t, 1), plot_out_xml(o->z, &c->plot);
+			continue;
+		}
+		for (int k = 0; k < c->npart; k++) {
+			const ChartPart *p = &c->part[k];
+			chart_name(t, sizeof t, c, i + 1, k);
+			snprintf(to, sizeof to, "ppt/%s", t), zip_begin(o->z, to, 1), zip_write(o->z, p->data, p->n);
+			if (!p->nlink)
+				continue;
+			const char *base = strrchr(to, '/') + 1;
+			char rels[200];
+			snprintf(rels, sizeof rels, "%.*s_rels/%s.rels", (int)(base - to), to, base), zip_begin(o->z, rels, 1);
+			zip_put(o->z, HEAD "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
+			for (int j = 0; j < p->nlink; j++) {   /* (by the names it has for them itself) */
+				const ChartLink *l = &p->link[j];
+				zip_put(o->z, "<Relationship Id=\""), zip_text(o->z, l->id, strlen(l->id)), zip_put(o->z, "\" Type=\""), zip_text(o->z, l->kind, strlen(l->kind)), zip_put(o->z, "\" Target=\"");
+				if (l->part < 0)
+					zip_text(o->z, l->to, strlen(l->to)), zip_put(o->z, "\" TargetMode=\"External\"/>");
+				else
+					chart_name(t, sizeof t, c, i + 1, l->part), zip_printf(o->z, "../%s\"/>", t);
+			}
+			zip_put(o->z, "</Relationships>");
+		}
+	}
+}
+
+static void chart(Out *o, const Shape *s)
+{
+	char t[60];
+	ZipOut *z = o->z;
+	zip_put(z, "<p:graphicFrame><p:nvGraphicFramePr>"), named(o, s, "Chart"), zip_put(z, "<p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>");
+	place(o, s, "p:xfrm");
+	snprintf(t, sizeof t, "../charts/chart%d.xml", ++o->put);
+	zip_printf(z, "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:chart xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" r:id=\"rId%d\"/></a:graphicData></a:graphic></p:graphicFrame>", rel_add(o, "chart", t, 0));
+}
+
 static void shape(Out *o, const Shape *s, int first, int idx)
 {
 	static const char *const ph[] = {"", "title", "subTitle", "", "dt", "ftr", "sldNum"};
 	ZipOut *z = o->z;
 	if (s->kind == SH_TABLE) {
 		table(o, s);
+		return;
+	}
+	if (s->kind == SH_CHART) {
+		chart(o, s);
 		return;
 	}
 	if (s->kind == SH_PIC) {
@@ -552,6 +633,11 @@ int pptx_save(Deck *d, const char *path)
 			num[d->slide[i]->design] = ++masters;
 		notes |= has_notes(d->slide[i]);
 	}
+	for (int i = 0; i < d->ndesign; i++)
+		if (num[i])
+			charts_met(&o, d->design[i].s, d->design[i].n);
+	for (int i = 0; i < d->n; i++)
+		charts_met(&o, d->slide[i]->s, d->slide[i]->n);
 	strftime(now, sizeof now, "%Y-%m-%dT%H:%M:%SZ", gmtime(&clock));
 	zip_begin(z, "[Content_Types].xml", 1);
 	zip_put(z, HEAD "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>"
@@ -571,7 +657,7 @@ int pptx_save(Deck *d, const char *path)
 	}
 	if (notes)
 		zip_put(z, "<Override PartName=\"/ppt/notesMasters/notesMaster1.xml\" ContentType=\"" P "notesMaster+xml\"/>");
-	zip_put(z, "</Types>");
+	chart_types(&o), zip_put(z, "</Types>");
 	zip_begin(z, "_rels/.rels", 1);
 	zip_put(z, HEAD "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"" REL "officeDocument\" Target=\"ppt/presentation.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties\" Target=\"docProps/core.xml\"/><Relationship Id=\"rId3\" Type=\"" REL "extended-properties\" Target=\"docProps/app.xml\"/></Relationships>");
 	zip_begin(z, "docProps/core.xml", 1);
@@ -661,6 +747,7 @@ int pptx_save(Deck *d, const char *path)
 		snprintf(t, sizeof t, "ppt/media/image%d.%s", i + 1, d->pool->pic[i].kind), zip_begin(z, t, 0);
 		zip_write(z, d->pool->pic[i].data, d->pool->pic[i].n);
 	}
-	free(num), free(o.pic), free(o.rel);
+	chart_parts(&o);
+	free(num), free(o.pic), free(o.rel), free(o.chart);
 	return zip_make_end(z);
 }

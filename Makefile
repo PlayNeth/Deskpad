@@ -128,10 +128,11 @@ EXTRA_notes = apps/notepad/view.o apps/notepad/text.o apps/notepad/syntax.o apps
 LIBS_notes = -pthread -ldl
 # (Deskpad Works' programs share apps/works, and the readers of zipped XML their files are)
 WORKS_OBJ = apps/works/tools.o apps/works/box.o apps/works/put.o apps/works/paper.o apps/works/print.o apps/works/recover.o common/job.o common/zip.o common/xml.o
-EXTRA_sheet = $(WORKS_OBJ)
+PLOT_OBJ = apps/works/plot.o apps/works/plotfile.o
+EXTRA_sheet = $(WORKS_OBJ) $(PLOT_OBJ)
 EXTRA_write = $(WORKS_OBJ) $(PROOF_OBJ)
 # (Show's text is Write's: its paragraphs, its lines, its rich text)
-EXTRA_show = $(WORKS_OBJ) $(PROOF_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/pics.o
+EXTRA_show = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o $(PROOF_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/pics.o
 LIBS_show = $(LIBS_write)
 # (Folio's books are laid out as Write's documents are; its pictures are FFmpeg's to read)
 EXTRA_folio = $(WORKS_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/pics.o common/raster.o common/imgio.o
@@ -140,6 +141,8 @@ LIBS_write = -lz -pthread -ldl $(shell pkg-config --libs harfbuzz-subset)
 LIBS_sheet = -lz $(shell pkg-config --libs harfbuzz-subset)
 apps/works/tools.o: apps/works/tools.h common/toolband.h
 apps/works/paper.o: apps/works/paper.h apps/works/tools.h
+$(PLOT_OBJ) $(sheet_OBJ) $(show_OBJ): apps/works/plot.h apps/works/plotfile.h
+$(PLOT_OBJ): apps/works/paper.h common/zip.h common/xml.h
 apps/works/recover.o: apps/works/recover.h
 apps/works/print.o: apps/works/print.h apps/works/paper.h common/job.h
 common/zip.o: common/zip.h

@@ -58,16 +58,39 @@ Shape shape_copy(const Shape *s)
 	if (s->npath)
 		n.path = memcpy(grown(NULL, (size_t)s->npath * sizeof *n.path), s->path, (size_t)s->npath * sizeof *n.path);
 	n.table = s->table ? table_copy(s->table) : NULL;
+	if (n.chart)
+		n.chart->ref++;
 	if (s->alt)
 		n.alt = strcpy(grown(NULL, strlen(s->alt) + 1), s->alt);
 	return n;
 }
 
+ChartPart *chart_part(ChartDoc *c, const char *dir, const char *name, const char *type)
+{
+	c->part = grown(c->part, (size_t)(c->npart + 1) * sizeof *c->part);
+	ChartPart *p = memset(&c->part[c->npart++], 0, sizeof *p);
+	p->dir = strcpy(grown(NULL, strlen(dir) + 1), dir), p->name = strcpy(grown(NULL, strlen(name) + 1), name), p->type = strcpy(grown(NULL, strlen(type) + 1), type);
+	return p;
+}
+
+void chart_drop(ChartDoc *c)
+{
+	if (!c || --c->ref > 0)
+		return;
+	for (int i = 0; i < c->npart; i++) {
+		ChartPart *p = &c->part[i];
+		for (int k = 0; k < p->nlink; k++)
+			free(p->link[k].id), free(p->link[k].kind), free(p->link[k].to);
+		free(p->dir), free(p->name), free(p->type), free(p->data), free(p->link);
+	}
+	plot_free(&c->plot), free(c->part), free(c);
+}
+
 void shape_free(Shape *s)
 {
 	text_clear(&s->text);
-	free(s->path), table_free(s->table), free(s->alt);
-	s->path = NULL, s->alt = NULL, s->table = NULL, s->npath = 0;
+	free(s->path), table_free(s->table), free(s->alt), chart_drop(s->chart);
+	s->path = NULL, s->alt = NULL, s->table = NULL, s->chart = NULL, s->npath = 0;
 }
 
 Shape *slide_add(Slide *s, Shape in)

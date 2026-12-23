@@ -60,7 +60,7 @@ static unsigned tool_state(int id)
 	const Look *l = look_now();
 	const Set *s = set_now();
 	int a = !s ? -1 : s->rtl && s->align == A_START ? A_END : s->rtl && s->align == A_END ? A_START : s->align, k = s && s->list ? deck->pool->list[s->list - 1].lv[0].kind : -1;
-	unsigned none = l ? 0 : TOOL_OFF, some = nsel || in_text != IN_NONE ? 0 : TOOL_OFF;
+	unsigned none = l ? 0 : TOOL_OFF, some = nsel || in_text != IN_NONE ? 0 : TOOL_OFF, plain = nsel == 1 && shape_at(sel[0])->chart ? TOOL_OFF : 0;   /* (plain: nothing to fill or draw round) */
 	switch (id) {
 	case W_UNDO: return deck->nundo ? 0 : TOOL_OFF;
 	case W_REDO: return deck->nredo ? 0 : TOOL_OFF;
@@ -83,8 +83,8 @@ static unsigned tool_state(int id)
 	case W_BOX: return stage_armed() == SH_SHAPE && !strcmp(stage_geom(), "rect") ? TOOL_ON : 0;
 	case W_OVAL: return stage_armed() == SH_SHAPE && !strcmp(stage_geom(), "ellipse") ? TOOL_ON : 0;
 	case W_TEXTBOX: return stage_armed() == SH_SHAPE && !strcmp(stage_geom(), "text") ? TOOL_ON : 0;
-	case W_FILL: case W_PEN: case W_WEIGHT: return some;
-	case W_SHADOW: return some | (nsel && shape_at(sel[0])->shadow ? TOOL_ON : 0);
+	case W_FILL: case W_PEN: case W_WEIGHT: return some | plain;
+	case W_SHADOW: return some | plain | (nsel && shape_at(sel[0])->shadow ? TOOL_ON : 0);
 	default: return 0;
 	}
 }
@@ -289,7 +289,7 @@ static void tool_menu(int id, int x, int y)
 		ui_menu(win, m, n, x, id == W_WEIGHT ? y - ui_menu_height(m, n) - TOOLS_H : y, run);
 }
 
-static void shadowed(Shape *s, const void *arg) { s->shadow = *(const uint8_t *)arg; }
+static void shadowed(Shape *s, const void *arg) { if (s->kind != SH_CHART) s->shadow = *(const uint8_t *)arg; }
 
 static void tool_run(int id, int arrow, int times, int x, int y)
 {
@@ -981,7 +981,7 @@ static void weighed(Shape *s, const void *arg)
 	float w = *(const float *)arg;
 	if (s->table)
 		s->table->line = (int16_t)(w * 8);
-	else {
+	else if (s->kind != SH_CHART) {
 		s->line_w = w;
 		if (s->line == AUTO_COLOR)
 			s->line = num_of(host.pen);
@@ -994,7 +994,7 @@ static void tipped(Shape *s, const void *arg)
 	if (s->kind == SH_LINE)
 		s->tip1 = v & 1 ? TIP_ARROW : 0, s->tip0 = v & 2 ? TIP_ARROW : 0;
 }
-static void flipped(Shape *s, const void *arg) { if (!s->table) *(*(const int *)arg ? &s->flipy : &s->flipx) ^= 1; }
+static void flipped(Shape *s, const void *arg) { if (!s->table && !s->chart) *(*(const int *)arg ? &s->flipy : &s->flipx) ^= 1; }
 
 static void run(UiWindow *uw, int id)
 {

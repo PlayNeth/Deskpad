@@ -554,6 +554,8 @@ void shape_draw(Paper *p, Deck *d, const Shape *s, int page, int how)
 	paper_push(p, s->x, s->y, 1, s->turn, s->w, s->h);
 	if (s->kind == SH_TABLE && s->table)
 		table_draw(p, d, s, page);
+	else if (s->chart)
+		plot_draw(p, &s->chart->plot, 0, 0, s->w, s->h, 1);
 	else {
 		geom_path(s, &g);
 		if (s->shadow && (s->fill.kind || s->kind == SH_PIC)) {

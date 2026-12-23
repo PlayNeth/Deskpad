@@ -1,4 +1,5 @@
 /* OpenDocument's presentations, read (.odp): each slide, what its master page and the styles give it said in its shapes. */
+#include "../works/plotfile.h"
 #include "deckfile.h"
 
 #include <ctype.h>
@@ -14,6 +15,7 @@ typedef struct {
 	StyleAt *s; int ns, cs;
 	const Node *defaults[2];         /* (a graphic's, a paragraph's) */
 	const Node *styles, *content;
+	Node *parts;                     /* (META-INF/manifest.xml, once it's been asked for) */
 	struct { const char *name; int design; Shape foot[3]; int has[3]; } master[200]; int nmaster;
 	struct { char name[200]; int pic; } pics[1000]; int npics;
 	int scope;
@@ -796,6 +798,47 @@ static void custom(const Node *g, Shape *s)
 		s->adj[0] = (int)(q[0] / 21600 * 1e5), s->nadj = 1;
 }
 
+/* ---------- charts ---------- */
+
+/* one that's within the file ("./Object 1"), with all that its folder has */
+static ChartDoc *chart_in(In *in, const char *href)
+{
+	char dir[200], path[240];
+	if (!href || *href == '/' || strstr(href, "..") || strchr(href, ':') || strlen(href) > 180)
+		return NULL;
+	snprintf(dir, sizeof dir, "%s", href + (strncmp(href, "./", 2) ? 0 : 2));
+	size_t l = strlen(dir);
+	while (l && dir[l - 1] == '/')
+		dir[--l] = 0;
+	if (!l)
+		return NULL;
+	ChartDoc *c = calloc(1, sizeof *c);
+	if (!c)
+		abort();
+	c->ref = 1, c->from = DECK_ODP, c->plot.ink = 0xff000000u, c->plot.size = 10, c->plot.head = 13, c->plot.pen = 1;
+	snprintf(path, sizeof path, "%s/content.xml", dir);
+	if (plot_in_odf(in->z, path, 1, &c->plot) < 0) {
+		chart_drop(c);
+		return NULL;
+	}
+	if (!in->parts)
+		in->parts = tree_read(in->z, "META-INF/manifest.xml");
+	snprintf(path, sizeof path, "ObjectReplacements/%s", dir);
+	for (const Node *n = in->parts ? in->parts->kid : NULL; n && c->npart < 64; n = n->next) {
+		const char *p = at(n, "full-path"), *t = at(n, "media-type");
+		int own = p && !strncmp(p, dir, l) && p[l] == '/', stand = p && !strcmp(p, path);   /* (its picture, for those who can't draw it) */
+		if (!own && !stand)
+			continue;
+		size_t size = 0;
+		void *data = own && !p[l + 1] ? NULL : zip_whole(in->z, p, &size);
+		if (!data && !(own && !p[l + 1]))
+			continue;
+		ChartPart *k = chart_part(c, stand ? "ObjectReplacements" : "", own ? p + l + 1 : "", t ? t : "");
+		k->data = data, k->n = size;
+	}
+	return c;
+}
+
 /* ---------- shapes ---------- */
 
 typedef void (*Taken)(In *in, void *arg, Shape s, const char *what);
@@ -1034,6 +1077,11 @@ static void shapes_in(In *in, const Node *from, Taken take, void *arg, int deep)
 				continue;
 			}
 		} else if (frame && !box) {   /* (a picture, or what stands for a chart or a film) */
+			if (obj && (s.chart = chart_in(in, at(obj, "href")))) {
+				s.kind = SH_CHART, s.hold = 0, s.fill = (Paint){0}, s.line = AUTO_COLOR, s.turn = 0;
+				take(in, arg, s, what);
+				continue;
+			}
 			const char *href = at(image, "href");
 			for (const Node *k = n->kid; k && (!href || !picture_in(in, href)); k = k->next)   /* (the first of its pictures that we have a way to show) */
 				if (is(k, "image"))
@@ -1370,7 +1418,7 @@ int odp_load(Deck *d, const Zip *z)
 			for (int k = 0; k < 3; k++)
 				if (in->master[i].has[k])
 					shape_free(&in->master[i].foot[k]);
-		free(in->s), free(in);
+		tree_free(in->parts), free(in->s), free(in);
 		bad = 0;
 	}
 	tree_free(content), tree_free(styles), tree_free(meta);
