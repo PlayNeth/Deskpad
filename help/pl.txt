@@ -231,6 +231,64 @@ Deskpad Write, Notatnik i Karteczki samoprzylepne mogą podczas pisania podkreś
 - Sprawdzaj gramatykę podczas pisania podkreśla błędy gramatyczne na zielono. Wymaga pakietu languagetool, który działa na tym komputerze: nic z tego, co piszesz, nie jest nigdzie wysyłane.
 ! deskpad-control regional spelling | Wybierz języki i edytuj swój słownik
 
+@ write | Pisanie dokumentu w programie Deskpad Write | Write; dokument; list; raport; edytor tekstu; Word; docx; odt; rtf; style; tabela; nagłówek; stopka; WordPad
+Deskpad Write służy do tworzenia listów, raportów i innych dokumentów. Otwiera i zapisuje pliki OpenDocument (.odt), Word (.docx) i tekst sformatowany (.rtf), a także zapisuje jako PDF.
+- Wybierz styl, na przykład Nagłówek 1, w pierwszym polu paska narzędzi. Polecenie Format > Style zmienia wygląd stylu wszędzie, gdzie jest używany.
+- Wpisz - lub 1. i spację, aby rozpocząć listę. Tab i Shift+Tab przesuwają element w głąb i z powrotem.
+- Wstaw > Tabela wstawia tabelę. Tab przechodzi do następnej komórki, a w ostatniej dodaje wiersz. Przeciągaj linie między kolumnami, aby zmienić ich szerokość.
+- Kliknij dwukrotnie górę lub dół strony, aby wpisać nagłówek lub stopkę. Wstaw > Pole wstawia numer strony, datę i inne informacje.
+- Wstaw > Spis treści tworzy listę nagłówków. Po ich zmianie zaktualizuj spis z tego samego menu.
+- Przeciągaj rogi obrazu, aby zmienić jego rozmiar.
+- Ctrl+Spacja usuwa z zaznaczenia pogrubienie, kolory i inne formatowanie. Ctrl+Shift+V wkleja tekst bez jego formatowania.
+- Przypisy dolne, tekst w kolumnach i tabele w tabelach nie są zachowywane. Write informuje o tym, zanim zapisze zmiany w dokumencie, który je zawiera.
+- Jeśli działanie programu Write zostanie przerwane przed zapisaniem, przy następnym otwarciu zaproponuje on kopię dokumentu.
+! deskpad-write | Otwórz Deskpad Write
+> spelling
+> sheet
+
+@ sheet | Tabele i obliczenia w programie Deskpad Sheet | Sheet; arkusz kalkulacyjny; tabela; formuła; suma; wykres; filtr; sortowanie; Excel; xlsx; ods; csv; komórka
+Deskpad Sheet przechowuje tabele, wykonuje obliczenia i rysuje wykresy. Otwiera i zapisuje pliki OpenDocument (.ods), Excel (.xlsx) i tabele tekstowe (.csv), a także zapisuje jako PDF.
+- Aby coś obliczyć, wpisz w komórce =, a potem działanie, na przykład =B2*C2 lub =SUM(B2:B10). Klikaj komórki podczas pisania, aby je wstawić.
+- Wstaw > Funkcja wyświetla listę funkcji wraz z opisem każdej z nich. Mają takie nazwy, jakie zwykle stosuje się w innych arkuszach kalkulacyjnych.
+- Przeciągnij mały kwadrat w rogu zaznaczenia, aby kontynuować serię lub skopiować formułę do sąsiednich komórek.
+- F4 zmienia odwołanie w formule na takie, które nie zmienia się przy kopiowaniu, na przykład $B$2.
+- Format > Komórki określa sposób wyświetlania liczb i dat, obramowania, kolory i wyrównanie.
+- Dane > Filtr umieszcza strzałkę przy każdym nagłówku, aby można było pokazać tylko wybrane wiersze. Kopiowanie pomija wiersze ukryte.
+- Widok > Zablokuj okienka sprawia, że wiersze powyżej i kolumny na lewo od wybranej komórki pozostają widoczne.
+- Zaznacz tabelę i wybierz Wstaw > Wykres, aby ją przedstawić na wykresie. Wykres zmienia się wraz z liczbami.
+- Ustawienia strony w menu Plik pozwalają zmieścić szeroki arkusz na szerokości strony i powtarzać wiersze, na przykład nagłówki, na każdej stronie.
+! deskpad-sheet | Otwórz Deskpad Sheet
+> write
+
+@ show | Tworzenie prezentacji w programie Deskpad Show | Show; prezentacja; slajdy; pokaz slajdów; PowerPoint; pptx; odp; projektor; notatki; przejście; projekt
+Deskpad Show służy do tworzenia prezentacji. Otwiera i zapisuje pliki OpenDocument (.odp) i PowerPoint (.pptx), a także zapisuje jako PDF.
+1. Ctrl+M dodaje slajd. Jego układ wybierz w menu Slajdy > Układ.
+2. Kliknij pole i pisz. Tab i Shift+Tab przesuwają wiersz w głąb i z powrotem.
+3. Wygląd wszystkich slajdów wybierz w menu Slajdy > Projekt.
+4. Naciśnij F5, aby rozpocząć od pierwszego slajdu, lub Shift+F5, aby rozpocząć od bieżącego.
+Podczas pokazu Spacja, kliknięcie lub strzałka w prawo przechodzą dalej, a strzałka w lewo wraca. B wyświetla czarny ekran, a W biały, liczba i Enter przechodzą do slajdu o tym numerze, a Esc kończy pokaz.
+- Przeciągaj slajdy po lewej stronie, aby zmienić ich kolejność. Kliknij slajd prawym przyciskiem myszy, aby go zduplikować lub ukryć w pokazie.
+- Rysuj kształty, linie i pola tekstowe za pomocą paska narzędzi. Podczas przeciągania pojawiają się linie pomagające wyrównać elementy względem siebie.
+- Pokaz slajdów > Przejście określa sposób wejścia slajdu i to, czy przechodzi dalej samoczynnie.
+- To, co chcesz powiedzieć, zapisz w notatkach pod slajdem.
+- Animacje, wykresy, dźwięk i wideo z innych programów nie są zachowywane. Show informuje o tym przy otwieraniu prezentacji, która je zawiera.
+! deskpad-show | Otwórz Deskpad Show
+
+@ folio | Czytanie plików PDF i książek w programie Deskpad Folio | Folio; PDF; EPUB; e-book; komiks; CBZ; DjVu; TIFF; formularz; podpis; wyróżnienie; strony; scalanie; przeglądarka dokumentów
+Deskpad Folio otwiera dokumenty PDF, książki EPUB, komiksy (.cbz), obrazy wielostronicowe i pliki DjVu. Każdy z nich otwiera w miejscu, w którym przerwano czytanie.
+- Panel po lewej stronie (F9) pokazuje strony, spis treści, notatki i wyniki wyszukiwania. Ctrl+F przeszukuje cały dokument.
+- F11 włącza pełny ekran, a Esc przywraca poprzedni widok.
+- W menu Widok > Kolory są tryby ciemny i sepia, mniej męczące dla oczu. W książce Widok > Litery powiększa lub pomniejsza tekst.
+W pliku PDF można także:
+- Zaznaczyć wyrazy i wybrać Wyróżnienie, Podkreślenie lub Przekreślenie.
+- Rysować oraz dodawać notatki, tekst i obrazy z paska narzędzi. Kliknij element, aby go przenieść, i naciśnij Delete, aby go usunąć.
+- Wypełnić formularz: kliknij pole i pisz. Tab przechodzi do następnego.
+- Podpisać: wybierz Podpis, narysuj go lub zrób mu zdjęcie, a potem kliknij miejsce, gdzie ma się znaleźć.
+- Kliknąć stronę w panelu prawym przyciskiem myszy, aby ją obrócić, usunąć lub zapisać jako osobny plik albo dodać puste strony lub strony z innego pliku PDF. Przeciągaj strony, aby zmienić ich kolejność.
+Folio nie zmienia tekstu, który już jest w pliku PDF. Usunięte strony, notatki i pola formularzy są trwale usuwane z pliku przy zapisywaniu.
+- Dokumenty PDF wymagają pakietu poppler-glib, a DjVu pakietu djvulibre.
+! deskpad-folio | Otwórz Deskpad Folio
+
 @ paint-advanced | Tryb zaawansowany programu Paint | Paint; warstwy; Photoshop; filtry; dopasowania; maski; rozmycie; PSD; OpenRaster
 Polecenie Widok > Tryb zaawansowany (Ctrl+Shift+A) zmienia program Paint w edytor obrazów z warstwami.
 - Warstwy mają krycie, tryby mieszania, maski i maski przycinające; warstwy dopasowania zmieniają warstwy pod nimi bez zmiany ich pikseli.

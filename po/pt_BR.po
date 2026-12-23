@@ -18792,3 +18792,15 @@ msgstr "%s x %s pol"
 #, c-format
 msgid "%s x %s mm"
 msgstr "%s x %s mm"
+
+#: apps/sheet/chartui.c
+msgid "Column Chart"
+msgstr "Colunas"
+
+#: apps/sheet/chartui.c
+msgid "Bar Chart"
+msgstr "Barras"
+
+#: apps/sheet/chartui.c
+msgid "Line Chart"
+msgstr "Linhas"

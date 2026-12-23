@@ -376,7 +376,7 @@ static void done(Widget *w)
 
 static void open_box(void)
 {
-	const char *const kinds[CH_KINDS] = {_("Columns"), _("Bars"), _("Lines"), _("Areas"), _("Pie"), _("Ring"), _("Points (X and Y)")}, *const stacks[] = {_("Side by side"), _("Stacked"), _("Stacked, as parts of 100%")},
+	const char *const kinds[CH_KINDS] = {_("Column Chart"), _("Bar Chart"), _("Line Chart"), _("Areas"), _("Pie"), _("Ring"), _("Points (X and Y)")}, *const stacks[] = {_("Side by side"), _("Stacked"), _("Stacked, as parts of 100%")},
 		*const legs[] = {_("None"), _("On the right"), _("Below"), _("Above")}, *const ways[] = {_("Each column"), _("Each row")};
 	if (box)
 		ui_close(box);

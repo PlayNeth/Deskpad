@@ -231,6 +231,64 @@ Deskpad Write, Editor und Kurznotizen können falsch geschriebene Wörter währe
 - Grammatik während der Eingabe prüfen unterstreicht Grammatikfehler grün. Dafür wird das Paket languagetool benötigt, das auf diesem Computer läuft: Nichts, was Sie schreiben, wird irgendwohin gesendet.
 ! deskpad-control regional spelling | Sprachen wählen und Ihr Wörterbuch bearbeiten
 
+@ write | Ein Dokument mit Deskpad Write schreiben | Write; Dokument; Brief; Bericht; Textverarbeitung; Word; docx; odt; rtf; Formatvorlagen; Tabelle; Kopfzeile; Fußzeile; WordPad
+Mit Deskpad Write erstellen Sie Briefe, Berichte und andere Dokumente. Es öffnet und speichert OpenDocument (.odt), Word (.docx) und Rich Text (.rtf) und speichert als PDF.
+- Wählen Sie eine Formatvorlage wie Überschrift 1 im ersten Feld der Symbolleiste. Format > Formatvorlagen ändert das Aussehen einer Formatvorlage überall, wo sie verwendet wird.
+- Geben Sie - oder 1. und ein Leerzeichen ein, um eine Liste zu beginnen. Tab und Umschalt+Tab stufen einen Eintrag tiefer und höher.
+- Einfügen > Tabelle fügt eine Tabelle ein. Tab springt zur nächsten Zelle und fügt in der letzten eine Zeile hinzu. Ziehen Sie die Linien zwischen den Spalten, um deren Breite zu ändern.
+- Doppelklicken Sie oben oder unten auf eine Seite, um die Kopf- oder Fußzeile zu schreiben. Einfügen > Feld fügt die Seitenzahl, das Datum und anderes ein.
+- Einfügen > Inhaltsverzeichnis listet die Überschriften auf. Nach Änderungen aktualisieren Sie es im selben Menü.
+- Ziehen Sie an den Ecken eines Bildes, um seine Größe zu ändern.
+- Strg+Leertaste entfernt Fettdruck, Farben und andere Formate von der Markierung. Strg+Umschalt+V fügt Text ohne seine Formate ein.
+- Fußnoten, Text in Spalten und Tabellen in Tabellen bleiben nicht erhalten. Write weist darauf hin, bevor ein Dokument mit solchen Inhalten überschrieben wird.
+- Wird Write unterbrochen, bevor Sie speichern, bietet es beim nächsten Öffnen eine Kopie des Dokuments an.
+! deskpad-write | Deskpad Write öffnen
+> spelling
+> sheet
+
+@ sheet | Tabellen und Berechnungen mit Deskpad Sheet | Sheet; Tabellenkalkulation; Tabelle; Formel; Summe; Diagramm; Filter; sortieren; Excel; xlsx; ods; csv; Zelle
+Deskpad Sheet verwaltet Tabellen, rechnet und zeichnet Diagramme. Es öffnet und speichert OpenDocument (.ods), Excel (.xlsx) und Texttabellen (.csv) und speichert als PDF.
+- Um etwas zu berechnen, geben Sie in einer Zelle = und dann die Rechnung ein, z. B. =B2*C2 oder =SUM(B2:B10). Klicken Sie beim Tippen auf Zellen, um sie zu übernehmen.
+- Einfügen > Funktion listet die Funktionen auf und erklärt, was jede tut. Ihre Namen sind die in anderen Tabellenprogrammen üblichen englischen.
+- Ziehen Sie das kleine Quadrat an der Ecke der Markierung, um eine Reihe fortzusetzen oder eine Formel in die Nachbarzellen zu kopieren.
+- F4 ändert einen Bezug in einer Formel in einen, der beim Kopieren gleich bleibt, wie $B$2.
+- Format > Zellen legt fest, wie Zahlen und Datumsangaben angezeigt werden, sowie Rahmen, Farben und Ausrichtung.
+- Daten > Filter setzt einen Pfeil an jede Überschrift, um nur die gewünschten Zeilen anzuzeigen. Beim Kopieren werden die ausgeblendeten ausgelassen.
+- Ansicht > Fenster fixieren hält die Zeilen oberhalb und die Spalten links der gewählten Zelle im Blick.
+- Markieren Sie eine Tabelle und wählen Sie Einfügen > Diagramm, um sie darzustellen. Das Diagramm ändert sich mit den Zahlen.
+- Seite einrichten im Menü Datei passt ein breites Blatt an die Breite einer Seite an und kann Zeilen, etwa die Überschriften, auf jeder Seite wiederholen.
+! deskpad-sheet | Deskpad Sheet öffnen
+> write
+
+@ show | Eine Präsentation mit Deskpad Show erstellen | Show; Präsentation; Folien; Bildschirmpräsentation; PowerPoint; pptx; odp; Projektor; Notizen; Übergang; Design
+Mit Deskpad Show erstellen Sie Präsentationen. Es öffnet und speichert OpenDocument (.odp) und PowerPoint (.pptx) und speichert als PDF.
+1. Strg+M fügt eine Folie hinzu. Ihr Layout wählen Sie unter Folien > Layout.
+2. Klicken Sie in ein Feld und tippen Sie. Tab und Umschalt+Tab stufen eine Zeile tiefer und höher.
+3. Wählen Sie unter Folien > Design ein Aussehen für alle Folien.
+4. Drücken Sie F5, um bei der ersten Folie zu beginnen, oder Umschalt+F5, um bei der aktuellen zu beginnen.
+Während der Präsentation geht es mit der Leertaste, einem Klick oder der Taste Nach-rechts weiter und mit Nach-links zurück. B macht den Bildschirm schwarz und W weiß, eine Zahl und die Eingabetaste springen zu dieser Folie, und Esc beendet die Präsentation.
+- Ziehen Sie die Folien links, um ihre Reihenfolge zu ändern. Klicken Sie mit der rechten Maustaste auf eine, um sie zu duplizieren oder in der Präsentation auszublenden.
+- Zeichnen Sie Formen, Linien und Textfelder über die Symbolleiste. Beim Ziehen erscheinen Hilfslinien, um Objekte aneinander auszurichten.
+- Bildschirmpräsentation > Übergang legt fest, wie eine Folie erscheint und ob es von selbst weitergeht.
+- Schreiben Sie das, was Sie sagen möchten, in die Notizen unter der Folie.
+- Animationen, Diagramme, Ton und Video aus anderen Programmen bleiben nicht erhalten. Show weist darauf hin, wenn es eine Präsentation mit solchen Inhalten öffnet.
+! deskpad-show | Deskpad Show öffnen
+
+@ folio | PDFs und Bücher mit Deskpad Folio lesen | Folio; PDF; EPUB; E-Book; Comic; CBZ; DjVu; TIFF; Formular; unterschreiben; hervorheben; Seiten; zusammenführen; Dokumentbetrachter
+Deskpad Folio öffnet PDF-Dokumente, EPUB-Bücher, Comics (.cbz), mehrseitige Bilder und DjVu. Jedes wird dort geöffnet, wo Sie aufgehört haben.
+- Die Seitenleiste links (F9) zeigt die Seiten, den Inhalt, die Notizen und die Fundstellen. Strg+F durchsucht das ganze Dokument.
+- F11 schaltet auf Vollbild, und Esc führt zurück.
+- Ansicht > Farben bietet Dunkel und Sepia, die die Augen schonen. In einem Buch macht Ansicht > Schrift den Text größer oder kleiner.
+In einem PDF können Sie außerdem:
+- Wörter markieren und Hervorheben, Unterstreichen oder Durchstreichen wählen.
+- Über die Symbolleiste zeichnen oder Notizen, Text und Bilder hinzufügen. Klicken Sie auf ein Element, um es zu verschieben, und drücken Sie Entf, um es zu entfernen.
+- Ein Formular ausfüllen: Klicken Sie in ein Feld und tippen Sie. Tab springt zum nächsten.
+- Unterschreiben: Wählen Sie Unterschrift, zeichnen Sie sie oder verwenden Sie ein Bild davon, und klicken Sie dann an die gewünschte Stelle.
+- In der Seitenleiste mit der rechten Maustaste auf eine Seite klicken, um sie zu drehen, zu löschen oder als eigene Datei zu speichern, oder um leere Seiten oder die eines anderen PDFs einzufügen. Ziehen Sie Seiten, um ihre Reihenfolge zu ändern.
+Folio ändert die vorhandenen Wörter eines PDFs nicht. Gelöschte Seiten, Notizen und Formularfelder werden beim Speichern endgültig aus der Datei entfernt.
+- PDF-Dokumente benötigen das Paket poppler-glib, und DjVu benötigt djvulibre.
+! deskpad-folio | Deskpad Folio öffnen
+
 @ paint-advanced | Erweiterter Modus von Paint | Paint; Ebenen; Photoshop; Filter; Korrekturen; Masken; Weichzeichner; PSD; OpenRaster
 "Ansicht" > "Erweiterter Modus" (Strg+Umschalt+A) macht Paint zu einem Bildeditor mit Ebenen.
 - Ebenen haben Deckkraft, Füllmethoden, Masken und Schnittmasken; Einstellungsebenen ändern die darunterliegenden Ebenen, ohne deren Pixel zu verändern.

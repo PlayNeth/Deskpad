@@ -231,6 +231,64 @@ Deskpad Write, Blocco note e Sticky Notes possono sottolineare in rosso le parol
 - Controlla grammatica durante la digitazione sottolinea in verde gli errori grammaticali. Richiede il pacchetto languagetool, che viene eseguito su questo computer: nulla di ciò che si scrive viene inviato altrove.
 ! deskpad-control regional spelling | Scegliere le lingue e modificare il dizionario personale
 
+@ write | Scrivere un documento con Deskpad Write | Write; documento; lettera; relazione; elaboratore di testi; Word; docx; odt; rtf; stili; tabella; intestazione; piè di pagina; WordPad
+Deskpad Write crea lettere, relazioni e altri documenti. Apre e salva file OpenDocument (.odt), Word (.docx) e Rich Text (.rtf), e salva come PDF.
+- Scegliere uno stile, ad esempio Titolo 1, dalla prima casella della barra degli strumenti. Formato > Stili cambia l'aspetto di uno stile ovunque sia usato.
+- Digitare - oppure 1. e uno spazio per iniziare un elenco. TAB e MAIUSC+TAB spostano una voce verso l'interno e verso l'esterno.
+- Inserisci > Tabella inserisce una tabella. TAB passa alla cella successiva e nell'ultima aggiunge una riga. Trascinare le linee tra le colonne per cambiarne la larghezza.
+- Fare doppio clic nella parte superiore o inferiore di una pagina per scriverne l'intestazione o il piè di pagina. Inserisci > Campo inserisce il numero di pagina, la data e altro.
+- Inserisci > Sommario elenca i titoli. Dopo averli modificati, aggiornarlo dallo stesso menu.
+- Trascinare gli angoli di un'immagine per cambiarne le dimensioni.
+- CTRL+SPAZIO toglie il grassetto, i colori e gli altri formati dalla selezione. CTRL+MAIUSC+V incolla il testo senza i suoi formati.
+- Le note a piè di pagina, il testo in colonne e le tabelle dentro tabelle non vengono conservati. Write lo segnala prima di sovrascrivere un documento che li contiene.
+- Se Write viene interrotto prima del salvataggio, alla successiva apertura propone una copia del documento.
+! deskpad-write | Apri Deskpad Write
+> spelling
+> sheet
+
+@ sheet | Tabelle e calcoli con Deskpad Sheet | Sheet; foglio di calcolo; tabella; formula; somma; grafico; filtro; ordinamento; Excel; xlsx; ods; csv; cella
+Deskpad Sheet gestisce tabelle, esegue calcoli e disegna grafici. Apre e salva file OpenDocument (.ods), Excel (.xlsx) e tabelle di testo (.csv), e salva come PDF.
+- Per calcolare qualcosa, digitare = in una cella e poi il calcolo, ad esempio =B2*C2 o =SUM(B2:B10). Fare clic sulle celle mentre si digita per inserirle.
+- Inserisci > Funzione elenca le funzioni, con ciò che fa ciascuna. I nomi sono quelli consueti negli altri fogli di calcolo.
+- Trascinare il quadratino nell'angolo della selezione per continuare una serie o per copiare una formula nelle celle accanto.
+- F4 trasforma un riferimento di una formula in uno che resta uguale quando viene copiata, ad esempio $B$2.
+- Formato > Celle stabilisce come vengono mostrati numeri e date, i bordi, i colori e l'allineamento.
+- Dati > Filtro mette una freccia su ogni intestazione, per mostrare solo le righe scelte. La copia esclude quelle nascoste.
+- Visualizza > Blocca riquadri tiene in vista le righe sopra e le colonne a sinistra della cella scelta.
+- Selezionare una tabella e scegliere Inserisci > Grafico per disegnarlo. Il grafico cambia insieme ai numeri.
+- Imposta pagina, nel menu File, adatta un foglio largo alla larghezza di una pagina e può ripetere in ogni pagina alcune righe, come le intestazioni.
+! deskpad-sheet | Apri Deskpad Sheet
+> write
+
+@ show | Creare una presentazione con Deskpad Show | Show; presentazione; diapositive; slide; PowerPoint; pptx; odp; proiettore; note; transizione; struttura
+Deskpad Show crea presentazioni. Apre e salva file OpenDocument (.odp) e PowerPoint (.pptx), e salva come PDF.
+1. CTRL+M aggiunge una diapositiva. Sceglierne la disposizione in Diapositive > Layout.
+2. Fare clic su un riquadro e digitare. TAB e MAIUSC+TAB spostano una riga verso l'interno e verso l'esterno.
+3. Scegliere un aspetto per tutte le diapositive in Diapositive > Struttura.
+4. Premere F5 per iniziare dalla prima diapositiva, o MAIUSC+F5 da quella corrente.
+Durante la presentazione, BARRA SPAZIATRICE, un clic o la freccia destra fanno avanzare e la freccia sinistra torna indietro. B rende nero lo schermo e W bianco, un numero seguito da INVIO passa a quella diapositiva ed ESC termina la presentazione.
+- Trascinare le diapositive a sinistra per cambiarne l'ordine. Fare clic con il pulsante destro su una di esse per duplicarla o per nasconderla nella presentazione.
+- Disegnare forme, linee e caselle di testo dalla barra degli strumenti. Durante il trascinamento compaiono delle linee per allineare gli oggetti tra loro.
+- Presentazione > Transizione stabilisce come entra una diapositiva e se avanza da sola.
+- Scrivere ciò che si intende dire nelle note, sotto la diapositiva.
+- Animazioni, grafici, audio e video di altri programmi non vengono conservati. Show lo segnala quando apre una presentazione che li contiene.
+! deskpad-show | Apri Deskpad Show
+
+@ folio | Leggere PDF e libri con Deskpad Folio | Folio; PDF; EPUB; e-book; fumetto; CBZ; DjVu; TIFF; modulo; firma; evidenziare; pagine; unire; Visualizzatore documenti
+Deskpad Folio apre documenti PDF, libri EPUB, fumetti (.cbz), immagini di più pagine e DjVu. Riapre ciascuno nel punto in cui lo si era lasciato.
+- Il riquadro a sinistra (F9) mostra le pagine, il sommario, le note e i risultati della ricerca. CTRL+F cerca in tutto il documento.
+- F11 passa a schermo intero ed ESC torna indietro.
+- In Visualizza > Colori ci sono Scuro e Seppia, più riposanti per gli occhi. In un libro, Visualizza > Caratteri ingrandisce o rimpicciolisce il testo.
+In un PDF è anche possibile:
+- Selezionare delle parole e scegliere Evidenziazione, Sottolineato o Barrato.
+- Disegnare, o aggiungere note, testo e immagini dalla barra degli strumenti. Fare clic su uno di questi elementi per spostarlo e premere CANC per rimuoverlo.
+- Compilare un modulo: fare clic in una casella e digitare. TAB passa alla successiva.
+- Firmare: scegliere Firma, disegnarla o usarne un'immagine, poi fare clic nel punto in cui va messa.
+- Fare clic con il pulsante destro su una pagina nel riquadro per ruotarla, eliminarla o salvarla in un file a sé, oppure per aggiungere pagine vuote o quelle di un altro PDF. Trascinare le pagine per cambiarne l'ordine.
+Folio non modifica le parole già presenti in un PDF. Le pagine, le note e le caselle dei moduli eliminate vengono rimosse definitivamente dal file al salvataggio.
+- Per i documenti PDF serve il pacchetto poppler-glib e per DjVu serve djvulibre.
+! deskpad-folio | Apri Deskpad Folio
+
 @ paint-advanced | La modalità avanzata di Paint | Paint; livelli; Photoshop; filtri; regolazioni; maschere; sfocatura; PSD; OpenRaster
 Visualizza > Modalità avanzata (CTRL+MAIUSC+A) trasforma Paint in un editor di immagini a livelli.
 - I livelli hanno opacità, metodi di fusione, maschere e maschere di ritaglio; i livelli di regolazione modificano quelli sottostanti senza modificarne i pixel.
