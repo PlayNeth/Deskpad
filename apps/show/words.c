@@ -128,23 +128,25 @@ Pos words_at(double x, double y, int *end)
 	words_lay(&t);
 	const Text *w = words();
 	int best = -1;
-	double near = 1e18;
+	double near = 1e18, *row = NULL;
+	if (in_text >= 0 && shape_at(in_text)->table) {
+		if (!(row = malloc((size_t)shape_at(in_text)->table->rows * sizeof *row)))
+			abort();
+		table_heights(deck, shape_at(in_text), deck->at, row);
+	}
 	for (int i = 0; i < t.n; i++) {
 		const Laid *l = laid_of(t.l[i].p);
 		double top = t.l[i].y, bot = top + l->line[t.l[i].line].h, d = y < top ? top - y : y >= bot ? y - bot + 0.01 : 0;
 		double a = t.l[i].x, z = a + l->width, e = x < a ? a - x : x > z ? x - z : 0;
-		if (in_text >= 0 && shape_at(in_text)->table) {   /* (the cell it's in, before the line that's nearest) */
-			double r[4], *row = malloc((size_t)shape_at(in_text)->table->rows * sizeof *row);
-			if (!row)
-				abort();
-			table_heights(deck, shape_at(in_text), deck->at, row);
+		if (row) {   /* (the cell it's in, before the line that's nearest) */
+			double r[4];
 			cell_rect(shape_at(in_text), row, w->p[t.l[i].p].row, w->p[t.l[i].p].col, r);
-			free(row);
 			e = x < r[0] || x >= r[0] + r[2] || y < r[1] || y >= r[1] + r[3] ? e + 100000 : 0;
 		}
 		if (d + e * 3 < near)
 			near = d + e * 3, best = i;
 	}
+	free(row);
 	*end = 0;
 	if (best < 0)
 		return (Pos){0, 0};
@@ -251,7 +253,8 @@ void words_over(Paper *pp, const TextLay *t, const Text *w, int caret_too)
 		return;
 	Face *f;
 	double size, rise;
-	const Look *l = &deck->pool->look[pen()];
+	uint16_t now = pen();   /* (first: it may put one there) */
+	const Look *l = &deck->pool->look[now];
 	look_face(l, &f, &size, &rise);
 	double up = face_ascent(f, size), tall = face_height(f, size), k = paper_scale(pp);
 	uint32_t c = l->color == AUTO_COLOR ? 0 : l->color;

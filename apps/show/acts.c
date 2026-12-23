@@ -14,8 +14,10 @@
 
 const Look *look_now(void)
 {
-	if (in_text != IN_NONE)
-		return &deck->pool->look[pen()];
+	if (in_text != IN_NONE) {
+		uint16_t k = pen();   /* (first: it may put one there) */
+		return &deck->pool->look[k];
+	}
 	for (int i = 0; i < nsel; i++) {
 		const Shape *s = shape_at(sel[i]);
 		if (s->text.n)
@@ -92,7 +94,7 @@ void change_look(Change c, const char *what)
 			refresh();
 			return;
 		}
-		Look l = deck->pool->look[pen()];
+		Look l = *look_now();
 		looked(&l, &c);
 		pen_set(doc_look(deck->pool, &l));
 		if (!p->n) {
@@ -198,7 +200,7 @@ static void indented(Set *s, const void *arg)
 }
 void indent(int by)
 {
-	static const int part[] = {100, 86, 72, 64, 64, 64, 64, 64, 64};   /* (in a layout's own text, deeper is smaller too) */
+	const int *part = level_part;   /* (in a layout's own text, deeper is smaller too) */
 	int own_text = in_text >= 0 && shape_at(in_text)->hold == HOLD_BODY, a = first().p, b = last().p;
 	deck_begin(deck, _("Indent"));
 	for (int i = a; own_text && i <= b; i++) {
@@ -226,6 +228,8 @@ static void listed(Set *s, const void *arg)
 }
 void list_toggle(int kind)
 {
+	if (in_text == IN_NOTES)   /* (they've no lists) */
+		return;
 	const Set *s = set_now();
 	int now = s && s->list ? deck->pool->list[s->list - 1].lv[0].kind : -1;
 	kind = kind == now ? -1 : kind;
@@ -358,7 +362,10 @@ void order(int how)
 
 void nudge(double dx, double dy)
 {
-	deck_join(deck, 5000 + deck->at);
+	unsigned key = (unsigned)deck->at;   /* (the same ones, moved on: one step) */
+	for (int i = 0; i < nsel; i++)
+		key = key * 31 + (unsigned)sel[i] + 1;
+	deck_join(deck, (int)(key & 0x3fffffff) | 0x40000000);
 	deck_begin(deck, _("Move"));
 	Slide *s = own();
 	for (int i = 0; i < nsel; i++)
@@ -440,9 +447,9 @@ void picture_put(const void *data, size_t n)
 	refresh();
 }
 
-void picture_file(const char *p)
+char *file_whole(const char *p, size_t *size)
 {
-	FILE *f = fopen(p, "re");
+	FILE *f = p && *p ? fopen(p, "re") : NULL;
 	Buf b = {0};
 	char t[16384];
 	size_t n;
@@ -450,8 +457,16 @@ void picture_file(const char *p)
 		buf_add(&b, t, n);
 	if (f)
 		fclose(f);
-	picture_put(b.p ? b.p : "", b.n);
-	free(b.p);
+	*size = b.n;
+	return b.p;
+}
+
+void picture_file(const char *p)
+{
+	size_t n;
+	char *d = file_whole(p, &n);
+	picture_put(d ? d : "", n);
+	free(d);
 }
 
 void field_put(int kind)
@@ -460,7 +475,7 @@ void field_put(int kind)
 		enter_text(sel[0], 0);
 	if (in_text == IN_NONE)
 		return;
-	Look l = deck->pool->look[pen()];
+	Look l = *look_now();
 	l.field = (uint16_t)kind, l.link = 0;
 	deck_begin(deck, _("Field"));
 	Text *t = words_own();
@@ -746,12 +761,15 @@ void paste(int plain)
 void undo(int redo, int times)
 {
 	int some = 0;
+	double w = deck->w, h = deck->h;
 	while (times-- > 0 && deck_undo(deck, redo))
 		some = 1;
 	if (!some)
 		return;
 	if (deck->at >= deck->n)
 		deck->at = deck->n - 1;
+	if (deck->w != w || deck->h != h)
+		design_closed();
 	nsel = 0;
 	if (in_text >= slide()->n || (in_text >= 0 && !shape_at(in_text)->text.n))
 		in_text = IN_NONE;
@@ -853,12 +871,13 @@ void slides_delete(void)
 		abort();
 	leave_text();
 	n = each(w);
+	int design = slide()->design;
 	deck_begin(deck, _("Delete Slide"));
 	for (int i = n - 1; i >= 0; i--)
 		deck_take(deck, w[i]);
 	if (!deck->n) {   /* (never none) */
 		Slide *s = slide_new(deck);
-		slide_lay(deck, s, LAY_TITLE), deck_put(deck, 0, s);
+		s->design = design, slide_lay(deck, s, LAY_TITLE), deck_put(deck, 0, s);
 	}
 	int to = w[0] < deck->n ? w[0] : deck->n - 1;
 	deck->at = to;
@@ -1097,17 +1116,6 @@ void table_fill(uint32_t f)
 	for (int y = r0; y <= r1; y++)
 		for (int x = c0; x <= c1; x++)
 			cell_of(t, y, x)->fill = f;
-	deck_end(deck);
-	refresh();
-}
-
-void table_lines(int eighths)
-{
-	int r, c, i = table_now(&r, &c);
-	if (i < 0)
-		return;
-	deck_begin(deck, _("Line Style"));
-	own()->s[i].table->line = (int16_t)eighths;
 	deck_end(deck);
 	refresh();
 }

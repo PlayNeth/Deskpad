@@ -20,7 +20,7 @@ int paper_kind;
 static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
 
 static double unit(void) { return works_inches() ? 72 : 72 / 2.54; }   /* (points) */
-static const char *unit_name(void) { return works_inches() ? "in" : "cm"; }
+static const char *unit_name(void) { return works_inches() ? _("in") : _("cm"); }
 
 /* ---------- designs ---------- */
 
@@ -124,12 +124,12 @@ void design_box(void)
 	dnum = 0;
 	for (int i = 0; i < deck_ndesigns(); i++)
 		dmap[dnum++] = deck_usual(deck, i);
-	for (int i = 0; i < deck->n && dnum < 15; i++) {   /* (and those the slides have, from their file) */
-		int k = 0;
-		while (k < dnum && dmap[k] != deck->slide[i]->design)
+	for (int i = -1; i < deck->n && dnum < 15; i++) {   /* (and those the slides have, from their file: this one's first) */
+		int k = 0, g = deck->slide[i < 0 ? deck->at : i]->design;
+		while (k < dnum && dmap[k] != g)
 			k++;
 		if (k == dnum)
-			dmap[dnum++] = deck->slide[i]->design;
+			dmap[dnum++] = g;
 	}
 	for (int i = dpick = 0; i < dnum; i++)
 		dpick = dmap[i] == slide()->design ? i : dpick;
@@ -196,20 +196,14 @@ static void b_pic(const char *p)
 	size_t n;
 	const char *kind;
 	int w, h;
-	FILE *f = p && *p ? fopen(p, "re") : NULL;
-	Buf b = {0};
-	char t[16384];
-	while (f && (n = fread(t, 1, sizeof t, f)) > 0 && b.n < (200u << 20))
-		buf_add(&b, t, n);
-	if (f)
-		fclose(f);
+	char *d = file_whole(p, &n);
 	if (!bwin)
 		;
-	else if (b.p && pic_kind(b.p, b.n, &kind, &w, &h))
-		back_pic = doc_pic(deck->pool, b.p, b.n, kind, w, h), b_kind(3);
+	else if (d && pic_kind(d, n, &kind, &w, &h))
+		back_pic = doc_pic(deck->pool, d, n, kind, w, h), b_kind(3);
 	else if (p && *p)
 		ui_message(_("Deskpad Show"), _("That isn't a picture that can be put in a document. PNG and JPEG are."));
-	free(b.p);
+	free(d);
 }
 static void b_browse(Widget *w)
 {
@@ -279,7 +273,7 @@ void back_box(void)
 	Widget *b = ui_add(bwin, UI_BUTTON, 12 + lw, 95, dw, 23, _("Browse..."));
 	b->on_change = b_browse;
 	int sw = w - lw - dw - 36;
-	see = ui_add(bwin, UI_CUSTOM, w - 12 - sw, 39, sw, (int)(sw * deck->h / deck->w), ""), see->draw = see_draw;
+	see = ui_add(bwin, UI_CUSTOM, w - 12 - sw, 39, sw, (int)(sw * deck->h / deck->w), ""), see->draw = see_draw, see->keep_ltr = 1;
 	plain_c = ui_add(bwin, UI_CHECK, 12, 134, w - 24, 18, _("Leave out the design's own shapes")), plain_c->value = s->plain;
 	ball_c = ui_add(bwin, UI_CHECK, 12, 156, w - 24, 18, _("All the slides"));
 	ok_cancel(bwin, b_apply);
@@ -529,7 +523,7 @@ static void page_ok(Widget *w)
 	deck_begin(deck, _("Page Setup"));
 	deck_fit(deck, W, H);
 	deck_end(deck);
-	panel_forget();
+	panel_forget(), design_closed();
 	refresh();
 }
 
@@ -576,6 +570,8 @@ static void placed(Shape *s, const void *arg)
 		s->w = q[2], s->h = q[3];
 }
 
+static int placed_at, placed_is;         /* (which slide, which of its shapes it was opened for) */
+
 static void place_ok(Widget *w)
 {
 	double q[5];
@@ -583,7 +579,8 @@ static void place_ok(Widget *w)
 		q[i] = num(q_e[i]->text) * (i < 4 ? unit() : 1);
 	ui_close(w->win);
 	q[2] = q[2] < 0 ? 0 : q[2] > 10000 ? 10000 : q[2], q[3] = q[3] < 0 ? 0 : q[3] > 10000 ? 10000 : q[3];
-	change_shapes(placed, q, _("Size and Place"));
+	if (nsel == 1 && sel[0] == placed_is && deck->at == placed_at)
+		change_shapes(placed, q, _("Size and Place"));
 }
 
 void place_box(void)
@@ -603,16 +600,22 @@ void place_box(void)
 		if (i < 4)
 			ui_add(small, UI_LABEL, 12 + lw + 66, 15 + i * 27, 24, 16, unit_name());
 	}
+	placed_at = deck->at, placed_is = sel[0];
 	ok_cancel(small, place_ok);
 	ui_show(small);
+}
+
+void design_closed(void)
+{
+	if (dwin)
+		ui_close(dwin);
 }
 
 void boxes_closed(void)
 {
 	if (small)
 		ui_close(small);
-	if (dwin)
-		ui_close(dwin);
+	design_closed();
 	if (bwin)
 		ui_close(bwin);
 }

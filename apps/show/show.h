@@ -31,6 +31,8 @@ int stage_event(Widget *w, XEvent *e);
 int stage_key(Widget *w, KeySym k, const char *s, int n, unsigned st);
 double stage_scale(void);
 void stage_reset(void);
+int stage_dragging(void);
+void stage_let_go(void);
 void stage_arm(int kind, const char *geom, int arrow);   /* (the next drag makes one; kind -1: nothing) */
 int stage_armed(void);
 const char *stage_geom(void);
@@ -88,6 +90,7 @@ void order(int how);                     /* (-2 to the back, -1, 1, 2 to the fro
 void line_up(int how);                   /* (0 left, 1 middle, 2 right, 3 top, 4 middle, 5 bottom, 6 across, 7 down) */
 void nudge(double dx, double dy);
 void picture_put(const void *data, size_t n);
+char *file_whole(const char *path, size_t *n);   /* (NULL: it can't be read) */
 void picture_file(const char *path);
 void field_put(int kind);
 void undo(int redo, int times);
@@ -108,7 +111,6 @@ void table_cols(int how);
 void table_fill(uint32_t c);
 void table_merge(void);
 void table_split(void);
-void table_lines(int eighths);
 int caret_shown_at(int *x, int *y, int *h);
 void find_go(const char *what, int same, int back);
 int replace_all(const char *what, const char *with, int same);
@@ -137,11 +139,11 @@ void find_box(int replace);
 void page_box(void);
 void place_box(void);
 void boxes_closed(void);
+void design_closed(void);                /* (the slides are of another size: what it shows isn't) */
 extern int paper_kind;                   /* (printed: 0 slides, 1 their notes, 2, 3, 6: so many a page) */
 
 /* ---- play.c ---- */
 void play(int from);
-int playing(void);
 void play_stop(void);
 
 /* ---- main.c ---- */

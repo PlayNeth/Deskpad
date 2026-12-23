@@ -205,7 +205,7 @@ int panel_event(Widget *w, XEvent *e)
 		return 1;
 	}
 	if (e->type == ButtonPress && (e->xbutton.button == Button1 || e->xbutton.button == Button3)) {
-		int i = under(e->xbutton.y), rx, ry;
+		int i = under(e->xbutton.y);
 		win->focus = w;
 		if (i < 0) {
 			ui_damage(w);
@@ -217,8 +217,7 @@ int panel_event(Widget *w, XEvent *e)
 			if (!chosen_slides[i])
 				go(i, 0);
 			win->focus = w;
-			ui_root_point(win, e->xbutton.x, e->xbutton.y, &rx, &ry);
-			slide_menu(rx, ry);
+			slide_menu(e->xbutton.x_root, e->xbutton.y_root);
 			return 1;
 		}
 		int several = panel_count() > 1 && chosen_slides[i] && !(e->xbutton.state & (ShiftMask | ControlMask));
@@ -257,21 +256,28 @@ int panel_event(Widget *w, XEvent *e)
 int panel_key(Widget *w, KeySym k, const char *s, int n, unsigned st)
 {
 	(void)w, (void)s, (void)n;
-	int ctrl = (st & ControlMask) != 0;
+	int ctrl = (st & ControlMask) != 0, i;
 	if (st & Mod1Mask)
 		return 0;
+	room();
 	switch (k) {
 	case XK_Up: case XK_KP_Up: case XK_Prior: case XK_KP_Prior: case XK_Left: case XK_KP_Left:
-		if (ctrl && deck->at > 0)
-			slides_move(deck->at - 1);
-		else if (deck->at > 0)
+		if (ctrl) {
+			for (i = 0; i < deck->n - 1 && !chosen_slides[i]; i++)
+				;
+			if (i > 0)
+				slides_move(i - 1);
+		} else if (deck->at > 0)
 			go(deck->at - 1, st & ShiftMask);
 		win->focus = panel;
 		return 1;
 	case XK_Down: case XK_KP_Down: case XK_Next: case XK_KP_Next: case XK_Right: case XK_KP_Right:
-		if (ctrl && deck->at + panel_count() < deck->n)
-			slides_move(deck->at + panel_count() + 1);
-		else if (!ctrl && deck->at < deck->n - 1)
+		if (ctrl) {
+			for (i = deck->n - 1; i > 0 && !chosen_slides[i]; i--)
+				;
+			if (i < deck->n - 1)
+				slides_move(i + 2);
+		} else if (deck->at < deck->n - 1)
 			go(deck->at + 1, st & ShiftMask);
 		win->focus = panel;
 		return 1;
@@ -345,6 +351,7 @@ int notes_event(Widget *w, XEvent *e)
 			ui_bar_release(&nbar), ny = nbar.first, held = 0;
 		return 1;
 	}
+	held = in_text == IN_NOTES ? held : 0;   /* (another slide came while it was held) */
 	if (e->type != ButtonPress && !(e->type == MotionNotify && held) && !(e->type == ButtonRelease && held))
 		return 0;
 	int x = e->type == MotionNotify ? e->xmotion.x : e->xbutton.x, y = e->type == MotionNotify ? e->xmotion.y : e->xbutton.y, end;
@@ -358,11 +365,9 @@ int notes_event(Widget *w, XEvent *e)
 	Pos p = words_at((x - w->x) / k - 6, (y - w->y + ny) / k - 3, &end);
 	if (e->type == ButtonPress) {
 		if (e->xbutton.button == Button3) {
-			int rx, ry;
 			if (!marked() || pos_cmp(p, first()) < 0 || pos_cmp(p, last()) > 0)
 				words_go(p, 0);
-			ui_root_point(win, x, y, &rx, &ry);
-			context_menu(rx, ry);
+			context_menu(e->xbutton.x_root, e->xbutton.y_root);
 			return 1;
 		}
 		clicks = e->xbutton.time - last_t < 400 && abs(x - lx) < 4 && abs(y - ly) < 4 ? clicks % 3 + 1 : 1;

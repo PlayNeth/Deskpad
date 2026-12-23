@@ -24,8 +24,6 @@ static double seconds(void)
 	return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
 }
 
-int playing(void) { return full != NULL; }
-
 static void onward(void *arg);
 static void tick(void *arg);
 static void keep_awake(void *arg)
@@ -63,7 +61,7 @@ static void render(void)   /* (the slide there is, as big as it goes, black besi
 	int w = full->w, h = full->h;
 	surface_ensure(&now, w, h);
 	fill(now.pm, 0, 0, w, h, (RGB){0, 0, 0});
-	if (ended)
+	if (ended || here >= deck->n)
 		return;
 	double k = fmin(w / deck->w, h / deck->h);
 	int W = (int)(deck->w * k + 0.5), H = (int)(deck->h * k + 0.5), x = (w - W) / 2, y = (h - H) / 2;
@@ -111,10 +109,18 @@ static int beside(int from, int by)   /* (the next that isn't hidden) */
 	return i;
 }
 
+static void blanked(int how_)   /* (black or white, or the slide again: its time to stay begins again too) */
+{
+	blank = blank == how_ ? 0 : how_;
+	if (!blank && !ended && here < deck->n && deck->slide[here]->stay > 0)
+		ui_timer_cancel(onward, NULL), ui_timer((int)(deck->slide[here]->stay * 1000), onward, NULL);
+	ui_damage(scene);
+}
+
 static void go(int by)
 {
 	if (blank) {
-		blank = 0, ui_damage(scene);
+		blanked(blank);
 		return;
 	}
 	if (by > 0 && how) {   /* (still coming in: there at once) */
@@ -178,7 +184,7 @@ static void chose(UiWindow *u, int id)
 	switch (id) {
 	case P_NEXT: go(1); break;
 	case P_BACK: go(-1); break;
-	case P_BLACK: case P_WHITE: blank = blank == id - P_BLACK + 1 ? 0 : id - P_BLACK + 1, ui_damage(scene); break;
+	case P_BLACK: case P_WHITE: blanked(id - P_BLACK + 1); break;
 	case P_END: play_stop(); break;
 	default: if (id >= P_GO && id - P_GO < deck->n) show(id - P_GO, 0);
 	}
@@ -186,10 +192,11 @@ static void chose(UiWindow *u, int id)
 
 static void menu(int x, int y)
 {
-	static char name[40][64];
-	static UiMenuItem to[40];
-	int n = 0;
-	for (int i = 0; i < deck->n && n < 40; i++) {
+	enum { MOST = 40 };   /* (as many as a menu has room for: those round this one) */
+	static char name[MOST][64];
+	static UiMenuItem to[MOST];
+	int n = 0, from = here - MOST / 2 > deck->n - MOST ? deck->n - MOST : here - MOST / 2;
+	for (int i = from < 0 ? 0 : from; i < deck->n && n < MOST; i++) {
 		char t[48] = "";
 		for (int k = 0; k < deck->slide[i]->n && !*t; k++)
 			if (deck->slide[i]->s[k].hold == HOLD_TITLE)
@@ -217,13 +224,7 @@ static int scene_event(Widget *w, XEvent *e)
 	switch (e->xbutton.button) {
 	case Button1: case Button5: go(1); break;
 	case Button4: go(-1); break;
-	case Button3: {
-		int rx, ry;
-		ptr_show(1);
-		ui_root_point(full, e->xbutton.x, e->xbutton.y, &rx, &ry);
-		menu(rx, ry);
-		break;
-	}
+	case Button3: ptr_show(1), menu(e->xbutton.x_root, e->xbutton.y_root); break;
 	case 8: go(-1); break;
 	case 9: go(1); break;
 	default: break;
@@ -253,8 +254,8 @@ static int scene_key(UiWindow *u, KeySym k, unsigned st)
 	case XK_BackSpace: case XK_Left: case XK_KP_Left: case XK_Up: case XK_KP_Up: case XK_Prior: case XK_KP_Prior: case XK_p: case XK_P: go(-1); break;
 	case XK_Home: case XK_KP_Home: show(beside(-1, 1) < deck->n ? beside(-1, 1) : 0, 0); break;
 	case XK_End: case XK_KP_End: show(beside(deck->n, -1) < 0 ? 0 : beside(deck->n, -1), 0); break;
-	case XK_b: case XK_B: case XK_period: blank = blank == 1 ? 0 : 1, ui_damage(scene); break;
-	case XK_w: case XK_W: case XK_comma: blank = blank == 2 ? 0 : 2, ui_damage(scene); break;
+	case XK_b: case XK_B: case XK_period: blanked(1); break;
+	case XK_w: case XK_W: case XK_comma: blanked(2); break;
 	case XK_Escape: case XK_F5: case XK_q: play_stop(); break;
 	default: return 0;
 	}

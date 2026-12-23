@@ -17,6 +17,8 @@ static int sx, sy;
 static UiBar vbar, hbar;
 static int armed = -1, armed_arrow;
 static char armed_geom[40];
+static struct { int what, i, handle, moved, x, y, mode, col; double x0, y0, x1, y1; Shape *was; int nwas; double gx[2], gy[2]; int ng, nh; Pos a, b; } drag;
+enum { D_NONE, D_MOVE, D_SIZE, D_TURN, D_ADJ, D_BAND, D_TEXT, D_NEW, D_COL, D_VBAR, D_HBAR };
 
 static const RGB desk = {128, 128, 128}, shade = {80, 80, 80}, white = {255, 255, 255}, black = {0, 0, 0}, yellow = {255, 220, 60}, green = {90, 220, 90}, guide_c = {230, 40, 90};
 
@@ -127,8 +129,22 @@ int caret_shown_at(int *cx, int *cy, int *ch)   /* (in the window, for a shape t
 	return 1;
 }
 
+static void drag_end(void);
+static int drag_opened(void);
+
+int stage_dragging(void) { return drag.what != D_NONE; }
+
+/* what's being dragged stays where it is: its place in the slide, or the slide itself, is about to be another */
+void stage_let_go(void)
+{
+	if (drag_opened())
+		deck_end(deck);
+	drag_end();
+}
+
 void leave_text(void)
 {
+	stage_let_go();
 	int i = in_text;
 	in_text = IN_NONE, caret = anchor = (Pos){0, 0}, at_end = 0, pen_set(0xffff);
 	if (i < 0 || i >= slide()->n)
@@ -174,9 +190,6 @@ void enter_text(int i, int all)
 }
 
 /* ---------- drawn ---------- */
-
-static struct { int what, i, handle, moved, copied, x, y, mode, col; double fx, fy, x0, y0, x1, y1; Shape *was; int nwas; double gx[2], gy[2]; int ng, nh; Pos a, b; } drag;
-enum { D_NONE, D_MOVE, D_SIZE, D_TURN, D_ADJ, D_BAND, D_TEXT, D_NEW, D_COL, D_VBAR, D_HBAR };
 
 static void dot(Surface *s, int x, int y, RGB c, int round_)
 {
@@ -238,6 +251,7 @@ static void waves(Surface *s, const Shape *o, int i)   /* (the words that aren't
 {
 	static TextLay t;
 	double k = stage_scale();
+	int nw = 0, of = -1;
 	if (!proof_kinds() || o->turn != 0 || !o->text.n)
 		return;
 	text_lay(deck, o, deck->at, &t);
@@ -248,7 +262,8 @@ static void waves(Surface *s, const Shape *o, int i)   /* (the words that aren't
 			continue;
 		const Laid *l = p->laid;
 		const Line *q = &l->line[t.l[c].line];
-		int nw = proof_spans(p->t, p->n, proof_kinds(), w, PROOF_MAX);
+		if (of != t.l[c].p)
+			of = t.l[c].p, nw = proof_spans(p->t, p->n, proof_kinds(), w, PROOF_MAX);
 		for (int j = 0; j < nw; j++) {
 			int f = w[j].at > q->from ? w[j].at : q->from, e = w[j].at + w[j].len < q->to ? w[j].at + w[j].len : q->to;
 			if (f >= e || (i == in_text && t.l[c].p == caret.p && caret.at == w[j].at + w[j].len && !marked()))
@@ -507,7 +522,7 @@ static void text_point(int i, double x, double y, double *u, double *v)
 
 static void drag_begin(int what, int i, int handle, double x, double y)
 {
-	drag.what = what, drag.i = i, drag.handle = handle, drag.moved = drag.copied = 0, drag.x0 = drag.x1 = x, drag.y0 = drag.y1 = y, drag.ng = drag.nh = 0;
+	drag.what = what, drag.i = i, drag.handle = handle, drag.moved = 0, drag.x0 = drag.x1 = x, drag.y0 = drag.y1 = y, drag.ng = drag.nh = 0;
 }
 
 static void drag_keep(void)   /* (what's to be changed, as it is now) */
@@ -518,6 +533,9 @@ static void drag_keep(void)   /* (what's to be changed, as it is now) */
 	for (int i = 0; i < nsel; i++)
 		drag.was[i] = shape_copy(shape_at(sel[i]));
 }
+
+/* (its shapes are being changed: a change begun and not ended) */
+static int drag_opened(void) { return drag.moved && (drag.what == D_MOVE || drag.what == D_SIZE || drag.what == D_TURN || drag.what == D_ADJ || drag.what == D_COL); }
 
 static void drag_end(void)
 {
@@ -609,7 +627,7 @@ static void drag_to(int px, int py, unsigned st)
 		return;
 	if (!drag.moved) {
 		drag.moved = 1;
-		if (drag.what == D_MOVE || drag.what == D_SIZE || drag.what == D_TURN || drag.what == D_ADJ || drag.what == D_COL) {
+		if (drag_opened()) {
 			deck_begin(deck, drag.what == D_MOVE ? _("Move") : drag.what == D_TURN ? _("Turn") : _("Size"));
 			if (drag.what == D_MOVE && st & ControlMask) {   /* (a copy goes; what was there stays) */
 				Slide *o = own();
@@ -698,7 +716,7 @@ static void drop(unsigned st)
 {
 	int what = drag.what, moved = drag.moved;
 	double x = drag.x0, y = drag.y0, w = drag.x1 - drag.x0, h = drag.y1 - drag.y0;
-	if (moved && (what == D_MOVE || what == D_SIZE || what == D_TURN || what == D_ADJ || what == D_COL))
+	if (drag_opened())
 		deck_end(deck);
 	if (what == D_BAND && moved) {
 		double a = fmin(x, x + w), b = fmin(y, y + h), c = fmax(x, x + w), e = fmax(y, y + h);
@@ -750,6 +768,7 @@ static void pressed(XButtonEvent *e)
 	clicks = e->time - last_t < 400 && abs(e->x - lx) < 4 && abs(e->y - ly) < 4 ? clicks % 3 + 1 : 1;
 	last_t = e->time, lx = e->x, ly = e->y;
 	win->focus = view;
+	stage_let_go();
 	if (in_text == IN_NOTES)
 		leave_text();
 	drag.x = e->x, drag.y = e->y;
@@ -766,8 +785,8 @@ static void pressed(XButtonEvent *e)
 		return;
 	}
 	if ((h = column_at(x, y, &i)) >= 0) {
-		if (in_text != i)
-			leave_text();
+		if (in_text != i)   /* (an empty text box may go with that: found again) */
+			leave_text(), h = column_at(x, y, &i);
 		picked_only(i), drag_begin(D_COL, i, 0, x, y), drag.col = h;
 		refresh();
 		return;
@@ -851,6 +870,8 @@ static void hover(int px, int py, unsigned st)
 
 int stage_event(Widget *w, XEvent *e)
 {
+	if (e->type == ButtonPress && e->xbutton.button != Button1 && drag.what)   /* (no menu, no other slide, with something held) */
+		return 1;
 	if (zoom) {
 		int in_v = e->xbutton.x >= w->x + wide(), in_h = e->xbutton.y >= w->y + tall();
 		if (e->type == ButtonPress && e->xbutton.button == Button1 && (in_v || in_h)) {
@@ -890,7 +911,7 @@ int stage_event(Widget *w, XEvent *e)
 	}
 	if (e->type == ButtonPress && e->xbutton.button == Button3) {
 		double k = stage_scale(), x = (e->xbutton.x - slide_x()) / k, y = (e->xbutton.y - slide_y()) / k;
-		int how = 0, i, rx, ry;
+		int how = 0, i;
 		if (armed >= 0) {
 			stage_arm(-1, NULL, 0);
 			return 1;
@@ -913,8 +934,7 @@ int stage_event(Widget *w, XEvent *e)
 				picked_only(i);
 		}
 		refresh();
-		ui_root_point(win, e->xbutton.x, e->xbutton.y, &rx, &ry);
-		context_menu(rx, ry);
+		context_menu(e->xbutton.x_root, e->xbutton.y_root);
 		return 1;
 	}
 	if (e->type == MotionNotify) {

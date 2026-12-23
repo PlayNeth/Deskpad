@@ -32,7 +32,6 @@ char path[PATH_MAX];
 static Widget *menubar, *bar1, *bar2, *bar3, *font_c, *size_c, *split;
 static int kind = DECK_ODP, panel_w = 190, notes_h = 76, panels = 1;
 static unsigned accepted;
-static void (*after_ask)(void);
 static char **families;
 static int nfamilies;
 enum { BAR_H = 20, STATUS_H = 21, SPLIT = 5 };
@@ -75,8 +74,8 @@ static unsigned tool_state(int id)
 	case W_CENTER: return none | (a == A_CENTER ? TOOL_ON : 0);
 	case W_RIGHT: return none | (a == A_END ? TOOL_ON : 0);
 	case W_JUSTIFY: return none | (a == A_JUSTIFY ? TOOL_ON : 0);
-	case W_BULLETS: return none | (k == N_BULLET ? TOOL_ON : 0);
-	case W_NUMBERS: return none | (k > N_BULLET && k < N_NOTHING ? TOOL_ON : 0);
+	case W_BULLETS: return none | (in_text == IN_NOTES ? TOOL_OFF : 0) | (k == N_BULLET ? TOOL_ON : 0);
+	case W_NUMBERS: return none | (in_text == IN_NOTES ? TOOL_OFF : 0) | (k > N_BULLET && k < N_NOTHING ? TOOL_ON : 0);
 	case W_INDENT: case W_OUTDENT: return none;
 	case W_POINTER: return stage_armed() < 0 ? TOOL_ON : 0;
 	case W_LINE: return stage_armed() == SH_LINE && !strcmp(stage_geom(), "line") ? TOOL_ON : 0;
@@ -120,10 +119,10 @@ static void penned(int c)
 	line_with(c < 0 ? AUTO_COLOR : (uint32_t)c);
 }
 
-enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_PDF, M_PAGE, M_PREVIEW, M_PRINT, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_PASTE_TEXT, M_DELETE, M_DUP, M_ALL, M_FIND, M_NEXT, M_REPLACE, M_PANELS, M_FIT,
+enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_PDF, M_PAGE, M_PREVIEW, M_PRINT, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_PASTE_TEXT, M_DELETE, M_DUP, M_ALL, M_FIND, M_REPLACE, M_PANELS, M_FIT,
        M_TEXTBOX, M_PICTURE, M_TABLE, M_LINK, M_NUMBER, M_DATE, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_SUP, M_SUB, M_GROW, M_SHRINK, M_LEFT, M_CENTER, M_RIGHT, M_JUSTIFY, M_BULLETS, M_NUMBERS, M_LETTERS, M_ROMANS, M_NO_LIST, M_IN, M_OUT,
        M_TOP, M_MIDDLE, M_BOTTOM, M_FIT_NONE, M_FIT_SHRINK, M_FIT_GROW, M_WRAP, M_FRONT, M_FORWARD, M_BACKWARD, M_BACK, M_AL_LEFT, M_AL_MID, M_AL_RIGHT, M_AL_TOP, M_AL_VMID, M_AL_BOTTOM, M_AL_ACROSS, M_AL_DOWN, M_FLIPX, M_FLIPY, M_PLACE,
-       M_S_NEW, M_S_DUP, M_S_DEL, M_S_HIDE, M_S_CUT, M_S_COPY, M_S_PASTE, M_DESIGN, M_BACKGROUND, M_TURN, M_PLAY, M_PLAY_HERE, M_ABOUT, M_ESC,
+       M_S_NEW, M_S_DUP, M_S_DEL, M_S_HIDE, M_S_CUT, M_S_COPY, M_S_PASTE, M_DESIGN, M_BACKGROUND, M_TURN, M_PLAY, M_PLAY_HERE, M_ABOUT,
        M_ROW_UP, M_ROW_DOWN, M_COL_LEFT, M_COL_RIGHT, M_ROW_OUT, M_COL_OUT, M_MERGE, M_SPLIT,
        M_LAYOUT = 150, M_NEW_LAY = 160, M_WEIGHT = 170, M_DASH = 185, M_TIP = 190, M_SPACING = 200, M_ZOOM = 210, M_SHAPE = 300, M_UNDO_N = 500, M_REDO_N = 700 };
 
@@ -161,9 +160,10 @@ static void shelf_draw(Surface *s)
 				o.tip1 = TIP_OPEN;
 			if (strstr(o.geom, "Callout"))
 				o.h = 10;
+			draw_upright_begin(s, cx, cy, CELL, CELL);
 			Paper *p = paper_screen(s, cx + 5, cy + 6, 1);
 			shape_draw(p, deck, &o, 0, 0);
-			paper_free(p);
+			paper_free(p), draw_upright(s, cx, cy, CELL, CELL);
 		}
 	}
 }
@@ -249,7 +249,7 @@ static int weight_items(UiMenuItem *m)
 		snprintf(v, sizeof v, "%g", (double)weights[i]);
 		if (strchr(v, '.'))
 			*strchr(v, '.') = *i18n_radix();
-		snprintf(t[i], sizeof t[i], "%s pt", v), m[n++] = (UiMenuItem){.label = t[i], .id = M_WEIGHT + i, .radio = 1, .checked = s && fabsf((s->table ? s->table->line / 8.0f : s->line_w) - weights[i]) < 0.05f};
+		snprintf(t[i], sizeof t[i], "%s %s", v, _("pt")), m[n++] = (UiMenuItem){.label = t[i], .id = M_WEIGHT + i, .radio = 1, .checked = s && fabsf((s->table ? s->table->line / 8.0f : s->line_w) - weights[i]) < 0.05f};
 	}
 	m[n++].separator = 1;
 	for (int i = 0; i < 3; i++)
@@ -720,11 +720,15 @@ static void settings_load(void)
 
 /* ---------- files ---------- */
 
+static int let_go = -1;                  /* (deck->serial when it was said that its changes needn't be saved) */
+static int asked;                        /* (goes up with each question about saving, and with each document: an old one's answer is nobody's) */
+
 static void opened(Deck *d)
 {
-	boxes_closed(), print_closed(), recover_done();
+	play_stop(), stage_let_go();
+	boxes_closed(), print_closed(), file_browse_close(win), recover_done(), asked++;
 	in_text = IN_NONE, nsel = 0;
-	copied_forget(), deck_free(deck), panel_forget();
+	copied_forget(), deck_free(deck), panel_forget(), let_go = -1;
 	deck = d, accepted = 0;
 	lay_fields(*path ? base_name() : "", base_name());
 	stage_reset(), panel_only(0), panel_show(0);
@@ -740,7 +744,8 @@ static void new_deck(void)
 	opened(d);
 }
 
-static const struct { unsigned bit; const char *name; } lost_names[] = {{LOST_MOTION, N_("things that move within a slide")}, {LOST_CHARTS, N_("charts and what's from other programs")}, {LOST_MEDIA, N_("sound and video")}, {LOST_SMART, N_("diagrams")}, {LOST_NOTE, N_("comments")}, {LOST_CODE, N_("macros")}, {LOST_OTHER, N_("equations and pictures of a kind that isn't shown")}};
+static const struct { unsigned bit; const char *name; } lost_names[] = {{LOST_MOTION, N_("things that move within a slide")}, {LOST_CHARTS, N_("charts and what's from other programs")}, {LOST_MEDIA, N_("sound and video")}, {LOST_SMART, N_("diagrams")}, {LOST_NOTE, N_("comments")}, {LOST_CODE, N_("macros")}, {LOST_OTHER, N_("equations and pictures of a kind that isn't shown")},
+	{LOST_HIDDEN, N_("hidden shapes")}, {LOST_LINKS, N_("links on shapes, or to other slides")}, {LOST_CELLS, N_("tables that are too big, or whose lines aren't all alike")}, {LOST_DAMAGED, N_("parts of the file that are damaged")}};
 
 static int lost_list(unsigned lost, char *t, size_t size)
 {
@@ -766,7 +771,7 @@ static void open_path(const char *p)
 	kind = k;
 	recent_note(p, "Deskpad Show", "deskpad-show %f");
 	opened(d);
-	unsigned unseen = deck->lost & (LOST_CHARTS | LOST_SMART | LOST_MEDIA | LOST_OTHER);   /* (what isn't on the slides, though the file has it) */
+	unsigned unseen = deck->lost & (LOST_CHARTS | LOST_SMART | LOST_MEDIA | LOST_OTHER | LOST_DAMAGED);   /* (what isn't on the slides, though the file has it) */
 	if (unseen) {
 		snprintf(t, sizeof t, "%s\n", _("Some of what's in this file can't be shown:"));
 		if (lost_list(unseen, t, sizeof t))
@@ -779,8 +784,7 @@ static int save_kind;
 
 static void save_now(int yes, void *arg)
 {
-	(void)arg;
-	if (!yes)
+	if (!yes || (int)(intptr_t)arg != asked)
 		return;
 	if (deckfile_save(deck, save_to, save_kind) != 0) {
 		char t[PATH_MAX + 64];
@@ -800,15 +804,15 @@ static void save_now(int yes, void *arg)
 static void save_as_kind(const char *p, int k)
 {
 	char t[1500];
-	snprintf(save_to, sizeof save_to, "%s", p), save_kind = k;
+	snprintf(save_to, sizeof save_to, "%s", p), save_kind = k, asked++;
 	snprintf(t, sizeof t, "%s\n", _("Some of what's in this file can't be saved with it:"));
 	if (!lost_list(deck->lost & ~accepted, t, sizeof t)) {
-		save_now(1, NULL);
+		save_now(1, (void *)(intptr_t)asked);
 		return;
 	}
 	size_t n = strlen(t);
 	snprintf(t + n, sizeof t - n, "\n\n%s", _("Save it without them?"));
-	ui_confirm(_("Deskpad Show"), t, "dialog-warning", _("Yes"), _("No"), save_now, NULL);
+	ui_confirm(_("Deskpad Show"), t, "dialog-warning", _("Yes"), _("No"), save_now, (void *)(intptr_t)asked);
 }
 
 static void saved_as(const char *p, int k)
@@ -856,13 +860,17 @@ static void save(void)
 		save_as();
 }
 
+static void unless_unsaved(void (*then)(void));
+
+typedef struct { void (*then)(void); int doc, serial; } Question;
 static void answered(int yes, void *arg)
 {
-	(void)arg;
-	void (*then)(void) = after_ask;
-	after_ask = NULL;
-	if (yes && then)
-		then();
+	Question q = *(Question *)arg;
+	free(arg);
+	if (yes && q.doc == asked && q.serial == deck->serial)
+		let_go = deck->serial, q.then();
+	else if (yes)   /* (more was done meanwhile, or it's another document) */
+		unless_unsaved(q.then);
 }
 
 static void unless_unsaved(void (*then)(void))
@@ -871,11 +879,25 @@ static void unless_unsaved(void (*then)(void))
 		then();
 		return;
 	}
-	after_ask = then;
-	ui_confirm(_("Deskpad Show"), _("The document has changes that haven't been saved. Go on without saving them?"), "dialog-warning", _("Yes"), _("No"), answered, NULL);
+	Question *q = malloc(sizeof *q);
+	if (!q)
+		abort();
+	*q = (Question){then, asked, deck->serial};
+	ui_confirm(_("Deskpad Show"), _("The document has changes that haven't been saved. Go on without saving them?"), "dialog-warning", _("Yes"), _("No"), answered, q);
 }
 
-static void picked(const char *p) { if (p && *p) open_path(p); }
+static char to_open[PATH_MAX];
+static void open_it(void) { open_path(to_open); }
+static void picked(const char *p)
+{
+	if (!p || !*p)
+		return;
+	snprintf(to_open, sizeof to_open, "%s", p);
+	if (let_go == deck->serial)   /* (said before the file was looked for) */
+		open_it();
+	else
+		unless_unsaved(open_it);
+}
 static void open_dialog(void)
 {
 	static const char *const exts[] = {".odp", ".otp", ".pptx", ".pptm", ".ppsx", ".potx", NULL};
@@ -897,21 +919,30 @@ static long unsaved(void)
 static char left[PATH_MAX], left_of[PATH_MAX];
 static unsigned left_lost;
 static void look_left(void);
-static void left_answer(int yes, void *arg)
+static void open_left(void)
 {
 	int k;
-	Deck *d = yes ? deckfile_load(left, &k) : NULL;
-	(void)arg;
-	recover_drop(left);
-	if (!d) {
-		look_left();
+	Deck *d = deckfile_load(left, &k);
+	if (!d) {   /* (kept: it's all there is of it) */
+		char t[PATH_MAX + 64];
+		snprintf(t, sizeof t, _("%s couldn't be opened."), left);
+		ui_message(_("Deskpad Show"), t);
 		return;
 	}
+	recover_drop(left);
 	snprintf(path, sizeof path, "%s", left_of);
 	const char *e = strrchr(path, '.');
 	kind = e && !strncasecmp(e, ".pp", 3) ? DECK_PPTX : DECK_ODP;
 	d->lost |= left_lost, d->changed = 1;
 	opened(d);
+}
+static void left_answer(int yes, void *arg)
+{
+	(void)arg;
+	if (yes)
+		unless_unsaved(open_left);
+	else
+		recover_drop(left), look_left();
 }
 static void look_left(void)
 {
@@ -1012,7 +1043,6 @@ static void run(UiWindow *uw, int id)
 			pick_all();
 		break;
 	case M_FIND: find_box(0); break;
-	case M_NEXT: find_box(0); break;
 	case M_REPLACE: find_box(1); break;
 	case M_PANELS:
 		if (in_text == IN_NOTES)
@@ -1125,14 +1155,14 @@ static void menubar_clicked(Widget *w)
 	const Look none = {0}, *l = look_now() ? look_now() : &none;
 	const Set *s = set_now();
 	const Shape *o = nsel ? shape_at(sel[0]) : NULL;
-	int k = s && s->list ? deck->pool->list[s->list - 1].lv[0].kind : -1, some = marked() || nsel || win->focus == panel, a = s ? s->align : -1, rtl = s && s->rtl, off = !look_now(), sp = s && s->spacing == SP_TIMES ? s->line : 0, shape = nsel > 0;
+	int k = s && s->list ? deck->pool->list[s->list - 1].lv[0].kind : -1, some = (in_text != IN_NONE ? marked() : nsel) || win->focus == panel, a = s ? s->align : -1, rtl = s && s->rtl, off = !look_now(), sp = s && s->spacing == SP_TIMES ? s->line : 0, shape = nsel > 0;
 	arrange_items(order_, al, flip);
 	int nw = weight_items(wt);
 	layout_items(lays, M_LAYOUT, slide()->layout), zoom_items(zm);
 	const UiMenuItem file[] = {{.label = _("New\tCtrl+N"), .id = M_NEW}, {.label = _("Open...\tCtrl+O"), .id = M_OPEN}, {.label = _("Save\tCtrl+S"), .id = M_SAVE}, {.label = _("Save As..."), .id = M_SAVE_AS}, {.label = _("Save as PDF..."), .id = M_PDF},
 		{.separator = 1}, {.label = _("Page Setup..."), .id = M_PAGE}, {.label = _("Print Preview"), .id = M_PREVIEW}, {.label = _("Print...\tCtrl+P"), .id = M_PRINT}, {.separator = 1}, {.label = _("Exit"), .id = M_EXIT}};
 	const UiMenuItem edit[] = {{.label = _("Undo\tCtrl+Z"), .id = M_UNDO, .disabled = !deck->nundo}, {.label = _("Redo\tCtrl+Y"), .id = M_REDO, .disabled = !deck->nredo}, {.separator = 1}, {.label = _("Cut\tCtrl+X"), .id = M_CUT, .disabled = !some},
-		{.label = _("Copy\tCtrl+C"), .id = M_COPY, .disabled = !some}, {.label = _("Paste\tCtrl+V"), .id = M_PASTE}, {.label = _("Paste as Plain Text\tCtrl+Shift+V"), .id = M_PASTE_TEXT}, {.label = _("Duplicate\tCtrl+D"), .id = M_DUP, .disabled = !some}, {.label = _("Delete\tDel"), .id = M_DELETE, .disabled = !some}, {.separator = 1},
+		{.label = _("Copy\tCtrl+C"), .id = M_COPY, .disabled = !some}, {.label = _("Paste\tCtrl+V"), .id = M_PASTE}, {.label = _("Paste as Plain Text\tCtrl+Shift+V"), .id = M_PASTE_TEXT}, {.label = _("Duplicate\tCtrl+D"), .id = M_DUP, .disabled = !nsel && win->focus != panel}, {.label = _("Delete\tDel"), .id = M_DELETE, .disabled = !some}, {.separator = 1},
 		{.label = _("Select All\tCtrl+A"), .id = M_ALL}, {.separator = 1}, {.label = _("Find...\tCtrl+F"), .id = M_FIND}, {.label = _("Replace...\tCtrl+H"), .id = M_REPLACE}};
 	const UiMenuItem show_[] = {{.label = _("Slides and Notes"), .id = M_PANELS, .checked = panels}, {.label = _("Zoom"), .sub = zm, .nsub = 8}};
 	const UiMenuItem fld[] = {{.label = _("Slide Number"), .id = M_NUMBER}, {.label = _("Date"), .id = M_DATE}};
@@ -1149,7 +1179,7 @@ static void menubar_clicked(Widget *w)
 	const UiMenuItem li[] = {{.label = _("Bullets"), .id = M_BULLETS, .radio = 1, .checked = k == N_BULLET}, {.label = _("1. 2. 3."), .id = M_NUMBERS, .radio = 1, .checked = k == N_DECIMAL}, {.label = _("a) b) c)"), .id = M_LETTERS, .radio = 1, .checked = k == N_LOWER},
 		{.label = _("I. II. III."), .id = M_ROMANS, .radio = 1, .checked = k == N_BIG_ROMAN}, {.label = _("None"), .id = M_NO_LIST, .radio = 1, .checked = k < 0}, {.separator = 1}, {.label = _("Increase Indent\tTab"), .id = M_IN}, {.label = _("Decrease Indent\tShift+Tab"), .id = M_OUT}};
 	const UiMenuItem ft[] = {{.label = _("Wrapped at its edges"), .id = M_WRAP, .checked = o && o->wrap}, {.separator = 1}, {.label = _("As it is, even past the edges"), .id = M_FIT_NONE, .radio = 1, .checked = o && o->fit == FIT_NONE}, {.label = _("Smaller, to go in"), .id = M_FIT_SHRINK, .radio = 1, .checked = o && o->fit == FIT_SHRINK}, {.label = _("The shape as tall as its text"), .id = M_FIT_GROW, .radio = 1, .checked = o && o->fit == FIT_GROW}};
-	const UiMenuItem format[] = {{.label = _("Text"), .sub = more, .nsub = LEN(more), .disabled = off}, {.label = _("Align"), .sub = at_, .nsub = LEN(at_), .disabled = off}, {.label = _("Line Spacing"), .sub = ls, .nsub = LEN(ls), .disabled = off}, {.label = _("List"), .sub = li, .nsub = LEN(li), .disabled = off}, {.label = _("Text in the Shape"), .sub = ft, .nsub = LEN(ft), .disabled = !shape || (o && o->kind != SH_SHAPE)},
+	const UiMenuItem format[] = {{.label = _("Text"), .sub = more, .nsub = LEN(more), .disabled = off}, {.label = _("Align"), .sub = at_, .nsub = LEN(at_), .disabled = off}, {.label = _("Line Spacing"), .sub = ls, .nsub = LEN(ls), .disabled = off}, {.label = _("List"), .sub = li, .nsub = LEN(li), .disabled = off || in_text == IN_NOTES}, {.label = _("Text in the Shape"), .sub = ft, .nsub = LEN(ft), .disabled = !shape || (o && o->kind != SH_SHAPE)},
 		{.separator = 1}, {.label = _("Line Style"), .sub = wt, .nsub = nw, .disabled = !shape}, {.label = _("Order"), .sub = order_, .nsub = 4, .disabled = !shape}, {.label = _("Line Up"), .sub = al, .nsub = 10, .disabled = !shape}, {.label = _("Flip"), .sub = flip, .nsub = 2, .disabled = !shape}, {.label = _("Size and Place..."), .id = M_PLACE, .disabled = nsel != 1}};
 	const UiMenuItem slides[] = {{.label = _("New Slide\tCtrl+M"), .id = M_S_NEW}, {.label = _("Duplicate"), .id = M_S_DUP}, {.label = _("Delete"), .id = M_S_DEL}, {.label = _("Hidden in the Show"), .id = M_S_HIDE, .checked = slide()->hidden}, {.separator = 1}, {.label = _("Layout"), .sub = lays, .nsub = LAY_KINDS}, {.label = _("Design..."), .id = M_DESIGN}, {.label = _("Background..."), .id = M_BACKGROUND}};
 	const UiMenuItem run_[] = {{.label = _("From the First Slide\tF5"), .id = M_PLAY}, {.label = _("From This Slide\tShift+F5"), .id = M_PLAY_HERE}, {.separator = 1}, {.label = _("Transition..."), .id = M_TURN}};
@@ -1204,7 +1234,9 @@ static int key(UiWindow *u, KeySym k, unsigned st)
 {
 	(void)u;
 	int sh = (st & ShiftMask) != 0;
-	if (win->focus == font_c || win->focus == size_c)
+	if (stage_dragging())   /* (nothing changes under what's held) */
+		return 1;
+	if ((win->focus == font_c || win->focus == size_c) && !(st & ControlMask) && k != XK_F5 && k != XK_F7)
 		return 0;
 	if (k == XK_F5 && !(st & (ControlMask | Mod1Mask))) {
 		play(sh ? deck->at : 0);
@@ -1267,7 +1299,7 @@ int main(int argc, char **argv)
 	size_c = ui_add(win, UI_COMBO, 0, 0, 46, 21, "");
 	static const char *const sizes[] = {"10", "12", "14", "16", "18", "20", "24", "28", "32", "36", "40", "44", "48", "54", "60", "72", "96"};
 	ui_set_items(size_c, sizes, LEN(sizes)), size_c->on_change = size_chosen;
-	panel = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, ""), panel->draw = panel_draw, panel->event = panel_event, panel->on_text = panel_key;
+	panel = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, ""), panel->draw = panel_draw, panel->event = panel_event, panel->on_text = panel_key, panel->keep_ltr = 1;
 	view = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	view->draw = stage_draw, view->event = stage_event, view->on_text = stage_key, view->has_caret = 1, view->keep_ltr = 1;
 	notes = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
