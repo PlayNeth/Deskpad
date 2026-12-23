@@ -576,7 +576,8 @@ static const char *link_at(int x, int y)
 			do b++; while (b < p->n && (p->t[b] & 0xc0) == 0x80);
 		if (a < 0 || b > p->n)
 			continue;
-		const char *to = doc->look[para_look_at(p, a)].link ? doc->word[doc->look[para_look_at(p, a)].link] : "";
+		uint32_t link = doc->look[para_look_at(p, a)].link;
+		const char *to = link ? doc->word[link] : "";
 		double x0, y0, h0, x1, y1, h1;
 		int g0, g1;
 		if (*to && *to != '#' && place_of((Pos){q.p, a}, 0, &x0, &y0, &h0, &g0) && place_of((Pos){q.p, b}, 1, &x1, &y1, &h1, &g1) &&
@@ -590,8 +591,8 @@ static const char *link_at(int x, int y)
 const char *link_here(void)
 {
 	const Para *p = para_at(caret.p);
-	int k = p->n ? (int)doc->look[para_look_at(p, caret.at < p->n ? caret.at : p->n - 1)].link : 0;
-	return k ? doc->word[k] : "";
+	uint32_t link = p->n ? doc->look[para_look_at(p, caret.at < p->n ? caret.at : p->n - 1)].link : 0;
+	return link ? doc->word[link] : "";
 }
 
 /* the address of the link pointed at, in the status bar */
@@ -674,8 +675,9 @@ int view_event(Widget *w, XEvent *e)
 		}
 		Pos q = under(x, y, &end);
 		const Para *pa = para_at(q.p);
-		if (times == 1 && e->xbutton.state & ControlMask && *link_at(x, y)) {
-			follow_link(link_at(x, y));
+		const char *to = times == 1 && e->xbutton.state & ControlMask ? link_at(x, y) : "";
+		if (*to) {
+			follow_link(to);
 			return 1;
 		}
 		held.what = AT_TEXT, held.mode = times;
