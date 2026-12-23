@@ -31,9 +31,9 @@ Deskpad ships as a complete desktop suite: window manager, taskbar, Start menu, 
 | :---: | :---: |
 | ![Deskpad Control Panel and Display Properties](docs/screenshots/control-panel.png) | ![Deskpad Paint, Calculator, and Task Manager](docs/screenshots/apps.png) |
 
-| Deskpad Works: Write, Sheet, Show and Folio |
-| :---: |
-| ![Deskpad Write, Sheet, Show and Folio](docs/screenshots/works.png) |
+| Deskpad Works: Write and Sheet | Deskpad Works: Show and Folio |
+| :---: | :---: |
+| ![Deskpad Write and Sheet](docs/screenshots/write-sheet.png) | ![Deskpad Show and Folio](docs/screenshots/show-folio.png) |
 
 ---
 
