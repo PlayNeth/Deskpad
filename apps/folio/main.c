@@ -855,8 +855,11 @@ static void find_open(int on)
 			ui_set_text(find_e, s);
 		free(s);
 		win->focus = find_e, find_e->all_selected = 1;
-	} else
+	} else {
 		find_stop(), win->focus = view;
+		if (side_shows == SIDE_FOUND)
+			side_shows = src && src->kind == SRC_BOOK ? SIDE_CONTENTS : SIDE_PAGES, side_follow();
+	}
 	ui_redraw(win);
 }
 static void find_go(Widget *w)

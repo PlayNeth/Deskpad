@@ -179,7 +179,8 @@ void side_follow(void)
 		for (int i = 0; i < at; i++)
 			r += !hidden(i);
 		in_sight(r * ROW, ROW);
-	}
+	} else if (side_shows == SIDE_FOUND && found_at >= 0)
+		in_sight(2 + ROW + found_at * 2 * ROW, 2 * ROW);
 	ui_damage(panel);
 }
 

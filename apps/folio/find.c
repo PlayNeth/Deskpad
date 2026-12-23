@@ -172,7 +172,7 @@ void find_worked(Work *w)
 		return;
 	came(w->page, w->text);
 	if (seen >= n)
-		finding = 0;
+		finding = 0, side_follow();
 	else
 		ask();
 	refresh();
@@ -214,7 +214,7 @@ void find_start(const char *what, int same_case, int whole)
 			book_words_only = 0;
 			came((from_ + i) % n, t), pagetext_free(t);
 		}
-		finding = 0;
+		finding = 0, side_follow();
 	} else
 		ask();
 	refresh(), ui_damage(panel), ui_damage(view);
@@ -228,5 +228,5 @@ void find_step(int by)
 		found_at += by;
 	found_at = found_at < 0 ? nfound - 1 : found_at >= nfound ? 0 : found_at;
 	words_show(found[found_at].page, found[found_at].from, found[found_at].to);
-	ui_damage(panel);
+	side_follow();
 }
