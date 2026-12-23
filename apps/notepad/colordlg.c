@@ -2,6 +2,7 @@
  * of the text in them. A colour changed makes the scheme Custom, kept beside the ready-made ones. */
 #define _GNU_SOURCE
 #include "notepad.h"
+#include "colorfield.h"
 #include "i18n.h"
 
 #include <X11/Xutil.h>

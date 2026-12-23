@@ -2,6 +2,7 @@
  * one made in Color Scheme's dialog, and which colour each style of word is drawn in. */
 #define _GNU_SOURCE
 #include "notepad.h"
+#include "colorfield.h"
 #include "i18n.h"
 #include "config.h"
 
@@ -109,17 +110,6 @@ void syn_style(const RGB t[NTC], int style, RGB *c, int *bold, int *italic)
 	if (style < 0 || style >= NSY)
 		style = SY_TEXT;
 	*c = t[st[style].tc], *bold = st[style].bold, *italic = st[style].italic;
-}
-
-/* "#1e1e1e", its # or not; 0: not a colour */
-int color_parse(const char *s, RGB *c)
-{
-	unsigned r, g, b;
-	s += *s == '#';
-	if (strlen(s) != 6 || strspn(s, "0123456789abcdefABCDEF") != 6 || sscanf(s, "%2x%2x%2x", &r, &g, &b) != 3)
-		return 0;
-	*c = (RGB){(unsigned char)r, (unsigned char)g, (unsigned char)b};
-	return 1;
 }
 
 void theme_load(const Config *c)

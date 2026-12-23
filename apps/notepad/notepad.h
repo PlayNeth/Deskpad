@@ -48,7 +48,6 @@ int theme_dark(const RGB t[NTC]);
 RGB theme_select_away(const RGB t[NTC]);   /* (the selection's back without the keyboard) */
 RGB theme_edge(const RGB t[NTC]);          /* (the line beside the margin) */
 void syn_style(const RGB t[NTC], int style, RGB *c, int *bold, int *italic);
-int color_parse(const char *s, RGB *c);    /* ("#1e1e1e"; 0: not a colour) */
 
 /* a compiler's message about a line, shown in its margin (line from 0; col from 1, 0: none) */
 enum { MARK_ERROR, MARK_WARNING, MARK_NOTE };
