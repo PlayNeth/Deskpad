@@ -6,6 +6,7 @@
  *   Lighting:     each light's effect, colour, brightness and speed
  * What's changed is changed here (`mice`), and sent and written to the mouse by OK or Apply. */
 #define _GNU_SOURCE
+#include "colorfield.h"
 #include "cpl.h"
 #include "font.h"
 #include "icons.h"
@@ -13,7 +14,6 @@
 
 #include <X11/keysym.h>
 #include <X11/XKBlib.h>
-#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -586,10 +586,10 @@ static void led_changed(Widget *w)
 	else if (w == speed_t)
 		d->ms = (unsigned)w->value * 500;
 	else if (w == hex_e) {
-		unsigned r, g, b;
-		if (sscanf(w->text + (*w->text == '#'), "%2x%2x%2x", &r, &g, &b) != 3 || strlen(w->text + (*w->text == '#')) != 6)
+		RGB c;
+		if (!color_parse(w->text, &c))
 			return;   /* (not all typed yet) */
-		d->rgb[0] = (unsigned char)r, d->rgb[1] = (unsigned char)g, d->rgb[2] = (unsigned char)b;
+		d->rgb[0] = c.r, d->rgb[1] = c.g, d->rgb[2] = c.b;
 		ui_damage(color_w);
 		led_apply();
 		return;
@@ -599,55 +599,19 @@ static void led_changed(Widget *w)
 	ui_redraw(sheet->win);
 }
 
-#define SWATCH 34   /* (the colour as it is, beside the field they're picked from) */
-
-/* the field's colour at x, y of w x h: every hue across, from white at the top through the full colour to black */
-static RGB field_color(int x, int y, int w, int h)
-{
-	double hue = 6.0 * x / (w > 1 ? w - 1 : 1), v = (double)y / (h > 1 ? h - 1 : 1);
-	double c[3] = {fabs(hue - 3) - 1, 2 - fabs(hue - 2), 2 - fabs(hue - 4)};
-	unsigned char o[3];
-	for (int i = 0; i < 3; i++) {
-		double k = c[i] < 0 ? 0 : c[i] > 1 ? 1 : c[i];
-		k = v < 0.5 ? 1 - (1 - k) * v * 2 : k * (1 - v) * 2;
-		o[i] = (unsigned char)(k * 255 + 0.5);
-	}
-	return (RGB){o[0], o[1], o[2]};
-}
-
 static void draw_colors(Widget *wd, Surface *s)
 {
 	const RbProfile *p = P();
-	const RbLed *d = led < p->nleds ? &p->led[led] : NULL;
-	int fw = wd->w - SWATCH - 10;
-	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
-	for (int k = 0; k < 2; k++)
-		bevel(s->pm, k ? wd->x + fw + 10 : wd->x, wd->y, k ? SWATCH : fw, k ? SWATCH : wd->h, BEVEL_SUNKEN);
-	if (!d || wd->disabled)
-		return;
-	const int cell = 4;
-	for (int y = 2; y < wd->h - 2; y += cell)
-		for (int x = 2; x < fw - 2; x += cell)
-			fill(s->pm, wd->x + x, wd->y + y, x + cell > fw - 2 ? fw - 2 - x : cell, y + cell > wd->h - 2 ? wd->h - 2 - y : cell,
-			     field_color(x - 2, y - 2, fw - 4, wd->h - 4));
-	fill(s->pm, wd->x + fw + 12, wd->y + 2, SWATCH - 4, SWATCH - 4, (RGB){d->rgb[0], d->rgb[1], d->rgb[2]});
+	const RbLed *d = led < p->nleds && !wd->disabled ? &p->led[led] : NULL;
+	colorfield_draw(wd, s, d ? &(RGB){d->rgb[0], d->rgb[1], d->rgb[2]} : NULL);
 }
 
 static int color_event(Widget *wd, XEvent *e)
 {
 	RbProfile *p = P();
-	int x, y, fw = wd->w - SWATCH - 10;
-	if (e->type == ButtonPress && e->xbutton.button == Button1)
-		x = e->xbutton.x, y = e->xbutton.y;
-	else if (e->type == MotionNotify && e->xmotion.state & Button1Mask)
-		x = e->xmotion.x, y = e->xmotion.y;
-	else
+	RGB c;
+	if (led >= p->nleds || !colorfield_event(wd, e, &c))
 		return 0;
-	if (wd->disabled || led >= p->nleds || (e->type == ButtonPress && x - wd->x >= fw))
-		return 0;
-	x -= wd->x + 2, y -= wd->y + 2;
-	x = x < 0 ? 0 : x > fw - 5 ? fw - 5 : x, y = y < 0 ? 0 : y > wd->h - 5 ? wd->h - 5 : y;
-	RGB c = field_color(x, y, fw - 4, wd->h - 4);
 	RbLed *d = &p->led[led];
 	d->rgb[0] = c.r, d->rgb[1] = c.g, d->rgb[2] = c.b;
 	for (int i = 0; d->depth == 1 && i < 3; i++)

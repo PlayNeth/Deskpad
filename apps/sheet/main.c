@@ -167,7 +167,7 @@ static void undo(int redo, int times)
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_PASTE_VALUES, M_PASTE_LOOKS, M_PASTE_TURNED, M_FILL_DOWN, M_FILL_RIGHT, M_CLEAR, M_CLEAR_LOOKS,
        M_DEL_ROWS, M_DEL_COLS, M_ALL, M_FIND, M_REPLACE, M_GRID, M_FREEZE, M_INS_ROWS, M_INS_COLS, M_SHEET, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_LEFT, M_CENTER, M_RIGHT, M_TOP, M_MIDDLE, M_BOTTOM,
-       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_ABOUT, M_FILTER, M_REFILTER, M_SHOW_ALL, M_HIDE_ROWS, M_SHOW_ROWS, M_HIDE_COLS, M_SHOW_COLS, M_PRINT, M_PREVIEW, M_PAGE, M_PDF, M_AREA, M_NO_AREA, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
+       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_ABOUT, M_FILTER, M_REFILTER, M_SHOW_ALL, M_HIDE_ROWS, M_SHOW_ROWS, M_HIDE_COLS, M_SHOW_COLS, M_PRINT, M_PREVIEW, M_PAGE, M_PDF, M_AREA, M_NO_AREA, M_CELLS, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
 
 static const char *const sum_fn[] = {"SUM", "AVERAGE", "COUNT", "MAX", "MIN"};
 static const char *const sum_name[] = {N_("Sum"), N_("Average"), N_("Count"), N_("Maximum"), N_("Minimum")};
@@ -468,7 +468,7 @@ static void named(Widget *w)   /* (gone to: B7, B2:D9, C:C, a name, another shee
 
 static void opened(Book *b)
 {
-	cmds_closed(), page_setup_closed(), print_closed();
+	cmds_closed(), format_closed(), page_setup_closed(), print_closed();
 	ed.mode = ED_NONE;
 	book_free(book);
 	book = b, accepted = 0;
@@ -737,6 +737,7 @@ static void run(UiWindow *uw, int id)
 	}
 	case M_SORT_UP: cmd_sort(0); break;
 	case M_SORT_DOWN: cmd_sort(1); break;
+	case M_CELLS: format_cells(0); break;
 	case M_FILTER: cmd_filter(); break;
 	case M_REFILTER: filter_again(0); break;
 	case M_SHOW_ALL: filter_again(1); break;
@@ -781,7 +782,7 @@ static void menubar_clicked(Widget *w)
 		{.label = _("Middle"), .id = M_MIDDLE, .radio = 1, .checked = s->v == V_MIDDLE}, {.label = _("Bottom"), .id = M_BOTTOM, .radio = 1, .checked = s->v == V_BOTTOM}};
 	const UiMenuItem sizes[] = {{.label = _("Fit Columns to Contents"), .id = M_FIT}, {.separator = 1}, {.label = _("Hide Rows"), .id = M_HIDE_ROWS}, {.label = _("Show Hidden Rows"), .id = M_SHOW_ROWS},
 		{.label = _("Hide Columns"), .id = M_HIDE_COLS}, {.label = _("Show Hidden Columns"), .id = M_SHOW_COLS}};
-	const UiMenuItem format[] = {{.label = _("Number"), .sub = num, .nsub = F_KINDS}, {.label = _("Alignment"), .sub = al, .nsub = LEN(al)}, {.separator = 1},
+	const UiMenuItem format[] = {{.label = _("Cells...\tCtrl+1"), .id = M_CELLS}, {.separator = 1}, {.label = _("Number"), .sub = num, .nsub = F_KINDS}, {.label = _("Alignment"), .sub = al, .nsub = LEN(al)}, {.separator = 1},
 		{.label = _("Bold\tCtrl+B"), .id = M_BOLD, .checked = (s->flags & S_BOLD) != 0}, {.label = _("Italic\tCtrl+I"), .id = M_ITALIC, .checked = (s->flags & S_ITALIC) != 0},
 		{.label = _("Underline\tCtrl+U"), .id = M_UNDER, .checked = (s->flags & S_UNDER) != 0}, {.label = _("Strikethrough"), .id = M_STRIKE, .checked = (s->flags & S_STRIKE) != 0}, {.separator = 1},
 		{.label = _("Wrap Text"), .id = M_WRAP, .checked = (s->flags & S_WRAP) != 0}, {.label = _("Merge Cells"), .id = M_MERGE, .checked = joined, .disabled = !joined && q.r0 == q.r1 && q.c0 == q.c1},
@@ -799,7 +800,7 @@ void context_menu(int what, int x, int y)
 {
 	const UiMenuItem m[] = {{.label = _("Cut"), .id = M_CUT}, {.label = _("Copy"), .id = M_COPY}, {.label = _("Paste"), .id = M_PASTE}, {.label = _("Paste Values"), .id = M_PASTE_VALUES}, {.separator = 1},
 		{.label = _("Insert Rows"), .id = M_INS_ROWS}, {.label = _("Insert Columns"), .id = M_INS_COLS}, {.label = _("Delete Rows"), .id = M_DEL_ROWS}, {.label = _("Delete Columns"), .id = M_DEL_COLS}, {.separator = 1},
-		{.label = _("Clear"), .id = M_CLEAR}, {.label = _("Clear Formats"), .id = M_CLEAR_LOOKS}, {.label = _("Hide Rows"), .id = M_HIDE_ROWS}, {.label = _("Show Hidden Rows"), .id = M_SHOW_ROWS}, {.label = _("Hide Columns"), .id = M_HIDE_COLS},
+		{.label = _("Clear"), .id = M_CLEAR}, {.label = _("Clear Formats"), .id = M_CLEAR_LOOKS}, {.label = _("Format Cells..."), .id = M_CELLS}, {.label = _("Hide Rows"), .id = M_HIDE_ROWS}, {.label = _("Show Hidden Rows"), .id = M_SHOW_ROWS}, {.label = _("Hide Columns"), .id = M_HIDE_COLS},
 		{.label = _("Show Hidden Columns"), .id = M_SHOW_COLS}, {.label = _("Fit Columns to Contents"), .id = M_FIT}};
 	UiMenuItem o[LEN(m)];
 	int n = 0;
@@ -829,7 +830,7 @@ static int key(UiWindow *uw, KeySym k, unsigned st)
 	}
 	if (!(st & ControlMask) || (st & Mod1Mask))
 		return 0;
-	static const struct { KeySym k; int id; } keys[] = {{XK_n, M_NEW}, {XK_o, M_OPEN}, {XK_s, M_SAVE}, {XK_p, M_PRINT}, {XK_f, M_FIND}, {XK_h, M_REPLACE}, {XK_z, M_UNDO}, {XK_y, M_REDO}, {XK_x, M_CUT}, {XK_c, M_COPY},
+	static const struct { KeySym k; int id; } keys[] = {{XK_n, M_NEW}, {XK_o, M_OPEN}, {XK_s, M_SAVE}, {XK_p, M_PRINT}, {XK_1, M_CELLS}, {XK_f, M_FIND}, {XK_h, M_REPLACE}, {XK_z, M_UNDO}, {XK_y, M_REDO}, {XK_x, M_CUT}, {XK_c, M_COPY},
 		{XK_v, M_PASTE}, {XK_b, M_BOLD}, {XK_i, M_ITALIC}, {XK_u, M_UNDER}, {XK_d, M_FILL_DOWN}, {XK_r, M_FILL_RIGHT}, {XK_l, M_LEFT}, {XK_e, M_CENTER}, {XK_Insert, M_COPY}};
 	if (k >= XK_A && k <= XK_Z)
 		k += XK_a - XK_A;

@@ -44,11 +44,9 @@ static uint16_t looked(uint16_t st, const Look *l)
 	return book_style(book, &s);
 }
 
-typedef uint16_t (*Restyle)(uint16_t st, int r, int c, const Rect *q, const void *arg);
-
 static int left_out(int r) { return row_hidden(cur(), r) & HID_FILTER; }   /* (by its filter: what's done to those round it isn't done to it) */
 
-static void restyle(Restyle f, const void *arg, const char *what)
+void restyle(Restyle f, const void *arg, const char *what)
 {
 	Rect q = chosen(), u = used(q);
 	const Tab *t = cur();

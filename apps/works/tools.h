@@ -1,6 +1,7 @@
 /* What Deskpad Works' programs have in common: their toolbars and the pictures on them, and the colours to choose. */
 #ifndef WORKS_TOOLS_H
 #define WORKS_TOOLS_H
+#include "colorfield.h"
 #include "ui.h"
 
 #define TOOLS_H 30   /* (a toolbar's height) */
@@ -24,9 +25,12 @@ int tools_x(const Widget *bar, int i);               /* (where the i-th is: for 
 
 /* a palette dropped down from a button: chosen(c), or -1 for the usual; nothing when it's let go */
 void palette_open(UiWindow *win, int x, int y, const char *usual, int now, void (*chosen)(int c));
+void color_dialog(UiWindow *owner, int now, void (*chosen)(int c));   /* (any colour at all) */
 int palette_event(XEvent *e);                        /* (first look at every event: 1: it was its) */
 void palette_draw(UiWindow *win, Surface *s);        /* (over everything else) */
 int palette_shown(void);
+void swatches_show(Surface *s, int x, int y, int now);   /* (its colours alone, 160 x 100; now: marked) */
+int swatches_at(int x, int y);                           /* (the colour there, or -1) */
 
 /* a font by its family and size in the screen's pixels, kept open (family "": the interface's own fallback) */
 void works_pattern(char *out, size_t n, const char *family, int bold, int italic);   /* (fontconfig's words for it) */

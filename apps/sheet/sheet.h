@@ -69,6 +69,8 @@ void edit_insert_text(const char *s, int n);
 typedef struct { unsigned set, clear, what; Style s; } Look;
 enum { LOOK_FONT = 1, LOOK_SIZE = 2, LOOK_H = 4, LOOK_V = 8, LOOK_FMT = 16, LOOK_COLOR = 32, LOOK_FILL = 64, LOOK_ALL = 128 };
 void look(Look l, const char *what);
+typedef uint16_t (*Restyle)(uint16_t st, int r, int c, const Rect *q, const void *arg);
+void restyle(Restyle f, const void *arg, const char *what);   /* (each cell chosen; arg NULL: it goes by where it is) */
 void look_borders(int how);             /* (as its menu has them) */
 void look_decimals(int more);
 void cmd_copy(int cut);
@@ -101,6 +103,10 @@ void filter_open(int c);
 void filter_again(int all);
 void filter_closed(void);
 void cmd_hide(int rows, int show);
+
+/* ---- format.c ---- */
+void format_cells(int page);            /* (0 number, 1 alignment, 2 font, 3 border, 4 fill) */
+void format_closed(void);
 
 /* ---- print.c ---- */
 void page_setup(void);

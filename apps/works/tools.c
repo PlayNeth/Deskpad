@@ -1,5 +1,6 @@
 /* The toolbars, their pictures, and the palette (see tools.h). */
 #include "tools.h"
+#include "colorfield.h"
 #include "i18n.h"
 #include "toolband.h"
 #include "util.h"
@@ -255,6 +256,60 @@ Widget *tools_add(UiWindow *win, int y, const Tool *t, int n, ToolHost *host)
 	return w;
 }
 
+/* ---------- any colour ---------- */
+
+static UiWindow *any_win;
+static Widget *any_w, *any_e;
+static RGB any;
+static void (*any_chosen)(int c);
+
+static void any_shows(void)
+{
+	char t[16];
+	snprintf(t, sizeof t, "#%02X%02X%02X", any.r, any.g, any.b);
+	ui_set_text(any_e, t);
+	ui_damage(any_w), ui_damage(any_e);
+}
+static void any_draw(Widget *w, Surface *s) { colorfield_draw(w, s, &any); }
+static int any_event(Widget *w, XEvent *e)
+{
+	if (colorfield_event(w, e, &any))
+		any_shows();
+	return 1;
+}
+static void any_typed(Widget *w) { if (color_parse(w->text, &any)) ui_damage(any_w); }
+static void any_gone(UiWindow *w) { (void)w, any_win = NULL; }
+static void any_no(Widget *w) { ui_close(w->win); }
+static void any_ok(Widget *w)
+{
+	RGB c = any;
+	void (*f)(int) = any_chosen;
+	ui_close(w->win);
+	f(c.r << 16 | c.g << 8 | c.b);
+}
+
+void color_dialog(UiWindow *owner, int now, void (*chosen)(int c))
+{
+	enum { W = 300, H = 176 };
+	if (any_win)
+		ui_close(any_win);
+	any = now < 0 ? (RGB){255, 255, 255} : (RGB){(unsigned char)(now >> 16), (unsigned char)(now >> 8), (unsigned char)now}, any_chosen = chosen;
+	if (!(any_win = ui_window(_("Colors"), W, H, 1)))
+		return;
+	any_win->on_destroy = any_gone;
+	any_w = ui_add(any_win, UI_CUSTOM, 12, 12, W - 24, 112, "");
+	any_w->draw = any_draw, any_w->event = any_event;
+	any_e = ui_add(any_win, UI_EDIT, 12, H - 34, 78, 21, "");
+	any_e->on_change = any_typed;
+	Widget *b = ui_add(any_win, UI_BUTTON, W - 12 - 75 * 2 - 6, H - 35, 75, 23, _("OK"));
+	b->on_change = any_ok, b->is_default = 1;
+	b = ui_add(any_win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
+	b->on_change = any_no, b->is_cancel = 1;
+	any_shows();
+	XSetTransientForHint(ui_display(), any_win->xwin, owner->xwin);
+	ui_show(any_win);
+}
+
 /* ---------- the palette ---------- */
 
 static const unsigned swatch[40] = {
@@ -262,7 +317,7 @@ static const unsigned swatch[40] = {
 	0xff0000, 0xff9900, 0x99cc00, 0x339966, 0x33cccc, 0x3366ff, 0x800080, 0x969696, 0xff00ff, 0xffcc00, 0xffff00, 0x00ff00, 0x00ffff, 0x00ccff, 0x993366, 0xc0c0c0,
 	0xff99cc, 0xffcc99, 0xffff99, 0xccffcc, 0xccffff, 0x99ccff, 0xcc99ff, 0xffffff};
 static struct { UiWindow *win; int x, y, now, lit; char usual[64]; void (*chosen)(int); } pal;
-enum { PAL_W = 8 * 20 + 8, PAL_H = 5 * 20 + 34 };
+enum { PAL_W = 8 * 20 + 8, PAL_H = 5 * 20 + 34 + 24 };
 
 int palette_shown(void) { return pal.win != NULL; }
 
@@ -281,7 +336,7 @@ static int pal_at(int x, int y)   /* (-1: the usual; -2: none) */
 	if (y < 24)
 		return -1;
 	y -= 26;
-	return y >= 0 && y < 100 ? y / 20 * 8 + x / 20 : -2;
+	return y >= 0 && y < 100 ? y / 20 * 8 + x / 20 : y >= 102 && y < 124 ? 40 : -2;
 }
 
 int palette_event(XEvent *e)
@@ -301,12 +356,27 @@ int palette_event(XEvent *e)
 		UiWindow *w = pal.win;
 		pal.win = NULL;
 		ui_redraw(w);
-		if (i > -2)
+		if (i == 40)
+			color_dialog(w, pal.now, pal.chosen);
+		else if (i > -2)
 			pal.chosen(i < 0 ? -1 : (int)swatch[i]);
 	} else if (e->type == MotionNotify && i != pal.lit)
 		pal.lit = i, ui_redraw(pal.win);
 	return 1;
 }
+
+static void swatches(Surface *s, int x, int y, int now, int lit)
+{
+	for (int i = 0; i < 40; i++) {
+		int cx = x + i % 8 * 20, cy = y + i / 8 * 20;
+		RGB c = {(unsigned char)(swatch[i] >> 16), (unsigned char)(swatch[i] >> 8), (unsigned char)swatch[i]};
+		if (i == lit || now == (int)swatch[i])
+			band_button(s, cx, cy, 20, 20, now == (int)swatch[i]);
+		fill(s->pm, cx + 4, cy + 4, 12, 12, c), box(s->pm, cx + 4, cy + 4, 12, 12, C_SHADOW);
+	}
+}
+void swatches_show(Surface *s, int x, int y, int now) { fill(s->pm, x, y, 160, 100, C_FACE), swatches(s, x, y, now, -1); }
+int swatches_at(int x, int y) { return x >= 0 && y >= 0 && x < 160 && y < 100 ? (int)swatch[y / 20 * 8 + x / 20] : -1; }
 
 void palette_draw(UiWindow *win, Surface *s)
 {
@@ -318,11 +388,9 @@ void palette_draw(UiWindow *win, Surface *s)
 	if (pal.lit == -1 || pal.now == -1)
 		band_button(s, x + 4, y + 4, 160, 22, pal.now == -1);
 	font_draw_fit(ui_font(0), s, x + 4 + (160 - font_width(ui_font(0), pal.usual, -1)) / 2, y + 19, 156, C_TEXT, pal.usual);
-	for (int i = 0; i < 40; i++) {
-		int cx = x + 4 + i % 8 * 20, cy = y + 30 + i / 8 * 20;
-		RGB c = {(unsigned char)(swatch[i] >> 16), (unsigned char)(swatch[i] >> 8), (unsigned char)swatch[i]};
-		if (i == pal.lit || pal.now == (int)swatch[i])
-			band_button(s, cx, cy, 20, 20, pal.now == (int)swatch[i]);
-		fill(d, cx + 4, cy + 4, 12, 12, c), box(d, cx + 4, cy + 4, 12, 12, C_SHADOW);
-	}
+	if (pal.lit == 40)
+		band_button(s, x + 4, y + 132, 160, 22, 0);
+	const char *more = _("More Colors...");
+	font_draw_fit(ui_font(0), s, x + 4 + (160 - font_width(ui_font(0), more, -1)) / 2, y + 147, 156, C_TEXT, more);
+	swatches(s, x + 4, y + 30, pal.now, pal.lit);
 }
