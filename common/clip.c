@@ -26,10 +26,13 @@ static size_t data_len;
 static int is_png;
 static unsigned char *rich;   /* (the same text as RTF, when it has it) */
 static size_t rich_len;
+static unsigned char *whole;  /* (and as the program itself has it, for others of its own: clip_add_own) */
+static size_t whole_len;
+static Atom A_OWN;
 static Time owned_at;
 
 /* the pieces going out */
-typedef struct { Window to; Atom prop, type; size_t off; int on; long at; int rich; } Xfer;
+typedef struct { Window to; Atom prop, type; size_t off; int on; long at; int what; } Xfer;   /* (what: 0 the text or picture, 1 rich, 2 whole) */
 static Xfer xfer[MAX_XFERS];
 
 /* a paste being received */
@@ -89,8 +92,8 @@ static void own(const void *p, size_t len, int png)
 	for (int k = 0; k < MAX_XFERS; k++)   /* (what's still going out was the old content: its next piece ends it) */
 		if (xfer[k].on)
 			xfer[k].off = (size_t)-1;
-	free(data), free(rich);
-	rich = NULL, rich_len = 0;
+	free(data), free(rich), free(whole);
+	rich = whole = NULL, rich_len = whole_len = 0;
 	data = copy, data_len = len, is_png = png;
 	owned_at = server_time();
 	XSetSelectionOwner(dpy, A_CLIPBOARD, me, owned_at);
@@ -118,6 +121,14 @@ void clip_set_rich(const char *s, const void *rtf, size_t len)
 		memcpy(rich, rtf, len), rich[len] = 0, rich_len = len;
 }
 
+void clip_add_own(const char *target, const void *p, size_t len)
+{
+	if (data && !whole && (whole = malloc(len + 1)))
+		memcpy(whole, p, len), whole[len] = 0, whole_len = len, A_OWN = XInternAtom(dpy, target, False);
+}
+
+int clip_is_mine(void) { return data && dpy && XGetSelectionOwner(dpy, A_CLIPBOARD) == me; }
+
 static int is_text_target(Atom t)
 {
 	return t == A_UTF8 || t == XA_STRING || t == A_TEXT || t == A_PLAIN || t == A_PLAIN_UTF8;
@@ -130,10 +141,12 @@ static void serve(XSelectionRequestEvent *r)
 	Atom prop = r->property ? r->property : r->target;   /* (an old client: the target names the property) */
 	if (data && r->selection == A_CLIPBOARD) {
 		if (r->target == A_TARGETS) {
-			Atom t[10] = {A_TARGETS, A_TIMESTAMP};
+			Atom t[12] = {A_TARGETS, A_TIMESTAMP};
 			int n = 2;
 			if (rich)
 				t[n++] = A_RTF, t[n++] = A_RTF2;
+			if (whole)
+				t[n++] = A_OWN;
 			if (is_png)
 				t[n++] = A_PNG;
 			else
@@ -144,10 +157,10 @@ static void serve(XSelectionRequestEvent *r)
 			long t = (long)owned_at;
 			XChangeProperty(dpy, r->requestor, prop, XA_INTEGER, 32, PropModeReplace, (unsigned char *)&t, 1);
 			ev.property = prop;
-		} else if (is_png ? r->target == A_PNG : is_text_target(r->target) || (rich && (r->target == A_RTF || r->target == A_RTF2))) {
-			int as_rich = r->target == A_RTF || r->target == A_RTF2;
-			const unsigned char *what = as_rich ? rich : data;
-			size_t what_len = as_rich ? rich_len : data_len;
+		} else if ((whole && r->target == A_OWN) || (is_png ? r->target == A_PNG : is_text_target(r->target) || (rich && (r->target == A_RTF || r->target == A_RTF2)))) {
+			int which = whole && r->target == A_OWN ? 2 : r->target == A_RTF || r->target == A_RTF2;
+			const unsigned char *what = which == 2 ? whole : which ? rich : data;
+			size_t what_len = which == 2 ? whole_len : which ? rich_len : data_len;
 			Atom type = r->target == A_TEXT ? A_UTF8 : r->target;
 			if (what_len <= CHUNK) {
 				XChangeProperty(dpy, r->requestor, prop, type, 8, PropModeReplace, what, (int)what_len);
@@ -162,7 +175,7 @@ static void serve(XSelectionRequestEvent *r)
 				if (k == MAX_XFERS && now_ms() - xfer[oldest].at > 30000)
 					k = oldest;   /* (an asker that stopped taking its pieces long ago: its place) */
 				if (k < MAX_XFERS) {
-					xfer[k] = (Xfer){r->requestor, prop, type, 0, 1, now_ms(), as_rich};
+					xfer[k] = (Xfer){r->requestor, prop, type, 0, 1, now_ms(), which};
 					XSelectInput(dpy, r->requestor, PropertyChangeMask);
 					long size = (long)what_len;
 					XChangeProperty(dpy, r->requestor, prop, A_INCR, 32, PropModeReplace, (unsigned char *)&size, 1);
@@ -179,8 +192,8 @@ static void xfer_next(XPropertyEvent *p)
 	for (int k = 0; k < MAX_XFERS; k++) {
 		if (!xfer[k].on || xfer[k].to != p->window || xfer[k].prop != p->atom)
 			continue;
-		const unsigned char *what = xfer[k].rich ? rich : data;
-		size_t len = xfer[k].rich ? rich_len : data_len, n = what && xfer[k].off < len ? len - xfer[k].off : 0;
+		const unsigned char *what = xfer[k].what == 2 ? whole : xfer[k].what ? rich : data;
+		size_t len = xfer[k].what == 2 ? whole_len : xfer[k].what ? rich_len : data_len, n = what && xfer[k].off < len ? len - xfer[k].off : 0;
 		if (n > CHUNK)
 			n = CHUNK;
 		XChangeProperty(dpy, p->window, p->atom, xfer[k].type, 8, PropModeReplace, n ? what + xfer[k].off : NULL,
@@ -203,6 +216,8 @@ static void paste_done(const unsigned char *s, size_t len)
 	void (*cb)(const char *, size_t) = paste_cb;
 	paste_cb = NULL;
 	in.on = 0;
+	if (s && in.png == 0 && len >= 8 && (!memcmp(s, "\x89PNG\r\n\x1a\n", 8) || !memcmp(s, "\xff\xd8\xff", 3)))
+		s = NULL, len = 0;   /* (xclip gives the picture it has whatever it's asked for: that isn't text) */
 	if (cb)
 		cb((const char *)s, len);
 	free(in.buf);
@@ -251,8 +266,12 @@ static int paste(int png, void (*cb)(const char *s, size_t len))
 	if (o == None)
 		return -1;
 	if (o == me) {
-		if (png == 2 ? !rich : is_png != png || !data)
+		if (png == 3 ? !whole : png == 2 ? !rich : is_png != png || !data)
 			return -1;
+		if (png == 3) {
+			cb((const char *)whole, whole_len);
+			return 0;
+		}
 		if (png == 2) {
 			cb((const char *)rich, rich_len);
 			return 0;
@@ -262,7 +281,7 @@ static int paste(int png, void (*cb)(const char *s, size_t len))
 	}
 	paste_cb = cb;
 	in.on = 1, in.tried_string = png != 0, in.png = png, in.at = now_ms();
-	XConvertSelection(dpy, A_CLIPBOARD, png == 2 ? A_RTF : png ? A_PNG : A_UTF8, A_DATA, me, CurrentTime);
+	XConvertSelection(dpy, A_CLIPBOARD, png == 3 ? A_OWN : png == 2 ? A_RTF : png ? A_PNG : A_UTF8, A_DATA, me, CurrentTime);
 	return 0;
 }
 
@@ -279,6 +298,14 @@ int clip_paste_png(void (*cb)(const char *data, size_t len))
 int clip_paste_rtf(void (*cb)(const char *data, size_t len))
 {
 	return paste(2, cb);
+}
+
+int clip_paste_own(const char *target, void (*cb)(const char *data, size_t len))
+{
+	Atom a = XInternAtom(dpy, target, False);
+	if (!whole || XGetSelectionOwner(dpy, A_CLIPBOARD) != me)   /* (what's asked for; what we give stays what it was) */
+		A_OWN = a;
+	return paste(3, cb);
 }
 
 static void got(XSelectionEvent *e)

@@ -88,6 +88,10 @@ void deck_move(Deck *d, int from, int to);
 Slide *deck_own(Deck *d, int i);              /* (to be changed: a copy of its own if another state has it) */
 int deck_design(Deck *d, const Design *g);    /* (its shapes are the deck's from then) */
 
+void deck_fit(Deck *d, double w, double h);   /* (slides of another size, what's on them by it) */
+Shape shape_brought(Deck *d, const Deck *from, const Shape *s);   /* (a copy, of what's in another presentation) */
+Slide *slide_brought(Deck *d, const Deck *from, const Slide *s);   /* (with its design) */
+
 void deck_begin(Deck *d, const char *what);
 void deck_end(Deck *d);
 void deck_join(Deck *d, int key);             /* (the next change goes with the last, if that had the same key) */

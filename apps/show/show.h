@@ -95,8 +95,8 @@ void undo(int redo, int times);
 void slide_go(int i);
 void slides_new(int layout);
 void slides_copy(int cut);
-int slides_paste(void);
 void slides_delete(void);
+void copied_forget(void);                /* (another presentation's here: what was copied is on the clipboard still) */
 void slides_duplicate(void);
 void slides_hide(void);
 void slides_layout(int layout);

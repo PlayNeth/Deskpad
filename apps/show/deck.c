@@ -205,6 +205,125 @@ int deck_design(Deck *d, const Design *g)
 	return d->ndesign++;
 }
 
+/* ---------- another size; and from one presentation to another ---------- */
+
+static Design design_copy(const Design *o)
+{
+	Design g = *o;
+	g.s = grown(NULL, (size_t)g.n * sizeof *g.s);
+	for (int k = 0; k < g.n; k++)
+		g.s[k] = shape_copy(&o->s[k]);
+	return g;
+}
+
+static void fit(Shape *s, double fx, double fy)   /* (its place by the new size; a picture and what's turned keep their proportions) */
+{
+	double k = s->kind == SH_PIC || s->turn != 0 ? fmin(fx, fy) : 0, cx = (s->x + s->w / 2) * fx, cy = (s->y + s->h / 2) * fy;
+	s->w *= k ? k : fx, s->h *= k ? k : fy;
+	s->x = cx - s->w / 2, s->y = cy - s->h / 2;
+	if (s->table) {
+		for (int c = 0; c < s->table->cols; c++)
+			s->table->width[c] = (int32_t)(s->table->width[c] * fx);
+		for (int r = 0; r < s->table->rows; r++)
+			s->table->height[r] = (int32_t)(s->table->height[r] * fy);
+	}
+}
+
+void deck_fit(Deck *d, double W, double H)
+{
+	double fx = W / d->w, fy = H / d->h;
+	int *map = calloc((size_t)d->ndesign + 1, sizeof *map), had = d->ndesign;
+	if (!map)
+		abort();
+	for (int i = 0; i < d->n; i++) {   /* (another of each design, for the new size: undone, the old ones are there still) */
+		Slide *s = deck_own(d, i);
+		int o = s->design;
+		if (o < had && !map[o]) {
+			Design g = design_copy(&d->design[o]);
+			for (int k = 0; k < g.n; k++)
+				fit(&g.s[k], fx, fy);
+			for (int k = 0; k < 4; k++)
+				g.at[k][0] *= fx, g.at[k][1] *= fy, g.at[k][2] *= fx, g.at[k][3] *= fy;
+			map[o] = deck_design(d, &g);
+		}
+		s->design = map[o];
+		for (int k = 0; k < s->n; k++)
+			fit(&s->s[k], fx, fy);
+	}
+	free(map);
+	d->w = W, d->h = H;
+	for (int i = 0; i < d->n; i++)
+		for (int k = 0; k < d->slide[i]->n; k++)
+			shape_settle(d, &d->slide[i]->s[k]);
+	d->serial++;
+}
+
+static int pic_brought(Deck *d, const Deck *o, int pic)
+{
+	if (!pic || d == o || pic > o->pool->npic)
+		return d == o ? pic : 0;
+	const Pic *p = &o->pool->pic[pic - 1];
+	return doc_pic(d->pool, p->data, p->n, p->kind, p->w, p->h);
+}
+
+static uint16_t look_brought(Deck *d, const Deck *o, uint16_t look)
+{
+	Look l = o->pool->look[look];
+	l.link = l.link ? doc_word(d->pool, o->pool->word[l.link]) : 0, l.pic = (uint16_t)pic_brought(d, o, l.pic);
+	return doc_look(d->pool, &l);
+}
+
+static void text_brought(Deck *d, const Deck *o, Text *t)
+{
+	for (int i = 0; i < t->n; i++) {
+		Para *p = &t->p[i];
+		Set s = o->pool->set[p->set];
+		s.list = s.list ? (uint16_t)doc_list(d->pool, &o->pool->list[s.list - 1]) : 0;
+		p->set = doc_set(d->pool, &s), p->look = look_brought(d, o, p->look);
+		for (int r = 0; r < p->nrun; r++)
+			p->run[r].look = look_brought(d, o, p->run[r].look);
+	}
+}
+
+Shape shape_brought(Deck *d, const Deck *o, const Shape *s)
+{
+	Shape n = shape_copy(s);
+	if (d == o)
+		return n;
+	text_brought(d, o, &n.text);
+	n.pic = pic_brought(d, o, n.pic), n.fill.pic = pic_brought(d, o, n.fill.pic);
+	return n;
+}
+
+static int design_is(const Design *a, const Design *b)
+{
+	return !strcmp(a->name, b->name) && !strcmp(a->head, b->head) && !strcmp(a->body, b->body) && a->n == b->n && !memcmp(a->color, b->color, sizeof a->color) && !memcmp(a->size, b->size, sizeof a->size) && a->back.kind == b->back.kind && (a->back.kind == PAINT_PIC || paint_is(&a->back, &b->back));
+}
+
+Slide *slide_brought(Deck *d, const Deck *o, const Slide *s)
+{
+	Slide *n = slide_copy(d, s);
+	if (d == o)
+		return n;
+	text_brought(d, o, &n->notes);
+	for (int i = 0; i < n->n; i++)
+		shape_free(&n->s[i]), n->s[i] = shape_brought(d, o, &s->s[i]);
+	n->back.pic = pic_brought(d, o, n->back.pic);
+	const Design *g = &o->design[s->design];
+	int k = 0;
+	while (k < d->ndesign && !design_is(&d->design[k], g))
+		k++;
+	if (k == d->ndesign) {
+		Design c = design_copy(g);
+		for (int i = 0; i < c.n; i++)
+			shape_free(&c.s[i]), c.s[i] = shape_brought(d, o, &g->s[i]);
+		c.back.pic = pic_brought(d, o, c.back.pic);
+		k = deck_design(d, &c);
+	}
+	n->design = k;
+	return n;
+}
+
 /* ---------- the deck, and undoing ---------- */
 
 Deck *deck_new(void)

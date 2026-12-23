@@ -565,22 +565,9 @@ static void size_picked(Widget *w)
 }
 static void size_typed(Widget *w) { (void)w; if (a_c->value != NSIZES) a_c->value = NSIZES, ui_damage(a_c); }
 
-static void fit(Shape *s, double fx, double fy)   /* (its place by the new size; a picture and what's turned keep their proportions) */
-{
-	double k = s->kind == SH_PIC || s->turn != 0 ? fmin(fx, fy) : 0, cx = (s->x + s->w / 2) * fx, cy = (s->y + s->h / 2) * fy;
-	s->w *= k ? k : fx, s->h *= k ? k : fy;
-	s->x = cx - s->w / 2, s->y = cy - s->h / 2;
-	if (s->table) {
-		for (int c = 0; c < s->table->cols; c++)
-			s->table->width[c] = (int32_t)(s->table->width[c] * fx);
-		for (int r = 0; r < s->table->rows; r++)
-			s->table->height[r] = (int32_t)(s->table->height[r] * fy);
-	}
-}
-
 static void page_ok(Widget *w)
 {
-	double W = num(a_e->text) * unit(), H = num(b_e->text) * unit(), fx, fy;
+	double W = num(a_e->text) * unit(), H = num(b_e->text) * unit();
 	paper_kind = b_c->value == 0 ? 0 : b_c->value == 1 ? 1 : b_c->value == 2 ? 2 : b_c->value == 3 ? 3 : 6;
 	int size = a_c->value;
 	if (size >= 0 && size < NSIZES)
@@ -592,36 +579,9 @@ static void page_ok(Widget *w)
 	ui_close(w->win);
 	if (fabs(W - deck->w) < 0.5 && fabs(H - deck->h) < 0.5)
 		return;
-	fx = W / deck->w, fy = H / deck->h;
 	leave_text(), nsel = 0;
 	deck_begin(deck, _("Page Setup"));
-	int *map = calloc((size_t)deck->ndesign + 1, sizeof *map), had = deck->ndesign;
-	if (!map)
-		abort();
-	for (int i = 0; i < deck->n; i++) {   /* (another of each design, for the new size: undone, the old ones are there still) */
-		Slide *s = deck_own(deck, i);
-		int d = s->design;
-		if (d < had && !map[d]) {
-			Design g = deck->design[d];
-			g.s = calloc((size_t)g.n + 1, sizeof *g.s);
-			if (!g.s)
-				abort();
-			for (int k = 0; k < g.n; k++)
-				g.s[k] = shape_copy(&deck->design[d].s[k]), fit(&g.s[k], fx, fy);
-			for (int k = 0; k < 4; k++)
-				g.at[k][0] *= fx, g.at[k][1] *= fy, g.at[k][2] *= fx, g.at[k][3] *= fy;
-			map[d] = deck_design(deck, &g);
-		}
-		s->design = map[d];
-		for (int k = 0; k < s->n; k++)
-			fit(&s->s[k], fx, fy);
-	}
-	free(map);
-	deck->w = W, deck->h = H;
-	for (int i = 0; i < deck->n; i++)
-		for (int k = 0; k < deck->slide[i]->n; k++)
-			shape_settle(deck, &deck->slide[i]->s[k]);
-	deck->serial++;
+	deck_fit(deck, W, H);
 	deck_end(deck);
 	panel_forget();
 	refresh();

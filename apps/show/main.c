@@ -749,7 +749,7 @@ static void opened(Deck *d)
 {
 	boxes_closed(), print_closed(), recover_done();
 	in_text = IN_NONE, nsel = 0;
-	deck_free(deck), panel_forget();
+	copied_forget(), deck_free(deck), panel_forget();
 	deck = d, accepted = 0;
 	lay_fields(*path ? base_name() : "", base_name());
 	stage_reset(), panel_only(0), panel_show(0);
@@ -1093,7 +1093,7 @@ static void run(UiWindow *uw, int id)
 	case M_S_HIDE: slides_hide(); break;
 	case M_S_CUT: slides_copy(1); break;
 	case M_S_COPY: slides_copy(0); break;
-	case M_S_PASTE: if (!slides_paste()) paste(0); break;
+	case M_S_PASTE: paste(0); break;
 	case M_DESIGN: design_box(); break;
 	case M_BACKGROUND: back_box(); break;
 	case M_TURN: turn_box(); break;

@@ -476,7 +476,7 @@ void field_put(int kind)
 
 /* ---------- the clipboard ---------- */
 
-static struct { char *mark; Shape *s; int n; Slide **slide; int ns; Text text; int has_text; } kept;   /* (what we put there, whole; mark: the words that say it's still that) */
+static struct { Shape *s; int n; Slide **slide; int ns; Text text; int has_text; } kept;   /* (what we put there, as it was here) */
 
 static void kept_free(void)
 {
@@ -485,7 +485,7 @@ static void kept_free(void)
 	for (int i = 0; i < kept.ns; i++)
 		slide_drop(kept.slide[i]);
 	text_clear(&kept.text);
-	free(kept.s), free(kept.slide), free(kept.mark);
+	free(kept.s), free(kept.slide);
 	memset(&kept, 0, sizeof kept);
 }
 
@@ -505,6 +505,55 @@ static void words_of(const Text *t, Buf *b)
 	}
 }
 
+void copied_forget(void) { kept_free(); }
+
+/* for other presentations, here or in another window: a small one of what's copied, as its own kind of data (a mark, "s" for
+ * shapes or "p" for whole slides, and a .pptx) */
+#define OWN "application/x-deskpad-show"
+#define MARK "DKPSHOW1"
+enum { MARK_N = 9 };
+
+static int temp_name(char *t, size_t n)
+{
+	const char *dir = getenv("XDG_RUNTIME_DIR");
+	snprintf(t, n, "%s/deskpad-show-XXXXXX", dir && *dir ? dir : "/tmp");
+	return mkstemp(t);
+}
+
+static void copied_own(char what)
+{
+	Deck *d = deck_new();
+	char t[PATH_MAX];
+	Buf b = {0};
+	d->w = deck->w, d->h = deck->h;
+	for (int i = 0; i < kept.ns; i++)
+		deck_put(d, i, slide_brought(d, deck, kept.slide[i]));
+	if (!kept.ns) {
+		Slide *s = slide_new(deck);
+		s->design = slide()->design;
+		deck_put(d, 0, slide_brought(d, deck, s));
+		slide_drop(s);
+		for (int i = 0; i < kept.n; i++)
+			slide_add(d->slide[0], shape_brought(d, deck, &kept.s[i]));
+	}
+	int fd = temp_name(t, sizeof t);
+	if (fd >= 0) {
+		FILE *f = NULL;
+		close(fd);
+		buf_add(&b, MARK, MARK_N - 1), buf_add(&b, &what, 1);
+		if (deckfile_save(d, t, DECK_PPTX) == 0 && (f = fopen(t, "re"))) {
+			char p[16384];
+			for (size_t k; (k = fread(p, 1, sizeof p, f)) > 0;)
+				buf_add(&b, p, k);
+			clip_add_own(OWN, b.p, b.n);
+		}
+		if (f)
+			fclose(f);
+		unlink(t);
+	}
+	free(b.p), deck_free(d);
+}
+
 void copy(int cut)
 {
 	if (in_text != IN_NONE) {
@@ -512,7 +561,8 @@ void copy(int cut)
 		if (!marked())
 			return;
 		kept_free();
-		kept.mark = words_taken(&n), kept.text = words_copy(), kept.has_text = 1;
+		char *t = words_taken(&n);
+		kept.text = words_copy(), kept.has_text = 1;
 		/* (as it looks, for others: through Write's rich text) */
 		Doc *d = doc_new();
 		Text *b = &d->text[BODY];
@@ -532,8 +582,8 @@ void copy(int cut)
 		}
 		size_t rn;
 		char *r = rtf_make(d, 0, b->n, &rn);
-		clip_set_rich(kept.mark, r, rn);
-		free(r), doc_free(d);
+		clip_set_rich(t, r, rn);
+		free(r), free(t), doc_free(d);
 		if (cut)
 			words_cut(_("Cut"));
 		return;
@@ -550,13 +600,12 @@ void copy(int cut)
 	const Shape *one = shape_at(sel[0]);
 	if (!b.n && nsel == 1 && one->pic && !strcmp(deck->pool->pic[one->pic - 1].kind, "png")) {   /* (a picture alone: as one, for anyone) */
 		clip_set_png(deck->pool->pic[one->pic - 1].data, deck->pool->pic[one->pic - 1].n);
-		kept.mark = NULL;
 	} else {
 		if (!b.n)
 			buf_add(&b, *one->name ? one->name : " ", *one->name ? strlen(one->name) : 1);
-		kept.mark = strdup(b.p);
-		clip_set_text(kept.mark);
+		clip_set_text(b.p);
 	}
+	copied_own('s');
 	free(b.p);
 	if (cut) {
 		deck_begin(deck, _("Cut"));
@@ -569,6 +618,7 @@ void copy(int cut)
 }
 
 static int plainly;
+static void slides_in(const Deck *from, Slide *const *q, int n);
 
 static void as_text(const char *s, size_t n)
 {
@@ -594,6 +644,18 @@ static void as_text(const char *s, size_t n)
 	free(o.p);
 }
 
+static void kept_put(void)
+{
+	leave_text();
+	int same = 0;   /* (over what it was copied from: a little off) */
+	for (int i = 0; i < slide()->n; i++)
+		same |= fabs(shape_at(i)->x - kept.s[0].x) < 0.5 && fabs(shape_at(i)->y - kept.s[0].y) < 0.5;
+	put_copies(kept.s, kept.n, same ? 12 : 0, _("Paste"));
+	if (same)
+		for (int i = 0; i < kept.n; i++)
+			kept.s[i].x += 12, kept.s[i].y += 12;
+}
+
 static void got_png(const char *d, size_t n)
 {
 	if (d && n)
@@ -617,28 +679,6 @@ static void got_rtf(const char *d, size_t n)
 
 static void got_text(const char *s, size_t n)
 {
-	int ours = kept.mark && s && n == strlen(kept.mark) && !memcmp(s, kept.mark, n);
-	if (ours && !plainly) {
-		if (kept.ns) {
-			(void)slides_paste();
-			return;
-		}
-		if (kept.n) {
-			leave_text();
-			int same = 0;   /* (over what it was copied from: a little off) */
-			for (int i = 0; i < slide()->n; i++)
-				same |= fabs(shape_at(i)->x - kept.s[0].x) < 0.5 && fabs(shape_at(i)->y - kept.s[0].y) < 0.5;
-			put_copies(kept.s, kept.n, same ? 12 : 0, _("Paste"));
-			if (same)
-				for (int i = 0; i < kept.n; i++)
-					kept.s[i].x += 12, kept.s[i].y += 12;
-			return;
-		}
-		if (kept.has_text && in_text != IN_NONE) {
-			words_put(&kept.text, deck->pool);
-			return;
-		}
-	}
 	if (!s || !n) {
 		if (!plainly)
 			(void)clip_paste_png(got_png);
@@ -646,11 +686,61 @@ static void got_text(const char *s, size_t n)
 		as_text(s, n);
 }
 
+static void others(void)   /* (what every program puts there) */
+{
+	if (clip_paste_text(got_text) != 0 && !plainly)
+		(void)clip_paste_png(got_png);
+}
+
+static void got_own(const char *s, size_t n)
+{
+	char t[PATH_MAX];
+	int k, fd;
+	Deck *o = NULL;
+	if (s && n > MARK_N && !memcmp(s, MARK, MARK_N - 1) && (fd = temp_name(t, sizeof t)) >= 0) {
+		FILE *f = fdopen(fd, "we");
+		int ok = f && fwrite(s + MARK_N, 1, n - MARK_N, f) == n - MARK_N;
+		if (f ? fclose(f) : close(fd))
+			ok = 0;
+		o = ok ? deckfile_load(t, &k) : NULL;
+		unlink(t);
+	}
+	if (!o) {
+		others();
+		return;
+	}
+	if (s[MARK_N - 1] == 'p') {
+		if (fabs(o->w - deck->w) > 0.5 || fabs(o->h - deck->h) > 0.5)
+			deck_fit(o, deck->w, deck->h);
+		slides_in(o, o->slide, o->n);
+	} else {
+		const Slide *q = o->slide[0];
+		Shape *c = calloc((size_t)q->n + 1, sizeof *c);
+		if (!c)
+			abort();
+		for (int i = 0; i < q->n; i++)
+			c[i] = shape_brought(deck, o, &q->s[i]);
+		leave_text();
+		put_copies(c, q->n, 0, _("Paste"));
+		for (int i = 0; i < q->n; i++)
+			shape_free(&c[i]);
+		free(c);
+	}
+	deck_free(o);
+}
+
 void paste(int plain)
 {
 	plainly = plain;
-	if (clip_paste_text(got_text) != 0 && !plain)
-		(void)clip_paste_png(got_png);
+	if (!plain && clip_is_mine() && (kept.ns || kept.n || (kept.has_text && in_text != IN_NONE))) {
+		if (kept.ns)
+			slides_in(deck, kept.slide, kept.ns);
+		else if (kept.n)
+			kept_put();
+		else
+			words_put(&kept.text, deck->pool);
+	} else if (plain || clip_paste_own(OWN, got_own) != 0)
+		others();
 }
 
 void undo(int redo, int times)
@@ -736,27 +826,24 @@ void slides_copy(int cut)
 	}
 	if (!b.n)
 		buf_add(&b, _("Slides"), strlen(_("Slides")));
-	kept.mark = strdup(b.p), clip_set_text(b.p);
+	clip_set_text(b.p), copied_own('p');
 	free(b.p), free(w);
 	if (cut)
 		slides_delete();
 }
 
-int slides_paste(void)
+static void slides_in(const Deck *from, Slide *const *q, int n)   /* (after this one) */
 {
-	if (!kept.ns)
-		return 0;
 	leave_text();
 	int at = deck->at;
 	deck_begin(deck, _("Paste"));
-	for (int i = 0; i < kept.ns; i++)
-		deck_put(deck, at + 1 + i, slide_copy(deck, kept.slide[i]));
+	for (int i = 0; i < n; i++)
+		deck_put(deck, at + 1 + i, slide_brought(deck, from, q[i]));
 	deck_end(deck);
 	slide_go(at + 1);
-	for (int i = 1; i < kept.ns; i++)
+	for (int i = 1; i < n; i++)
 		chosen_slides[at + 1 + i] = 1;
 	refresh();
-	return 1;
 }
 
 void slides_delete(void)
