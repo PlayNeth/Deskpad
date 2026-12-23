@@ -15806,3 +15806,1641 @@ msgstr "Ao ser ligado"
 #: apps/cpl/display.c
 msgid "Classic icons"
 msgstr "Ícones clássicos"
+
+#: apps/sheet/chart.c:43
+#, c-format
+msgid "Series %d"
+msgstr "Série %d"
+
+#: apps/sheet/chart.c:404
+msgid "There's nothing to show in these cells."
+msgstr "Não há nada para mostrar nessas células."
+
+#: apps/sheet/chartui.c:88
+msgid "Move Chart"
+msgstr "Mover gráfico"
+
+#: apps/sheet/chartui.c:88
+msgid "Size Chart"
+msgstr "Redimensionar gráfico"
+
+#: apps/sheet/chartui.c:170
+msgid "Delete Chart"
+msgstr "Excluir gráfico"
+
+#: apps/sheet/chartui.c:365 apps/sheet/chartui.c:383 apps/sheet/chartui.c:466
+msgid "Insert Chart"
+msgstr "Inserir gráfico"
+
+#: apps/sheet/chartui.c:365 apps/sheet/chartui.c:383
+msgid "Edit Chart"
+msgstr "Editar gráfico"
+
+#: apps/sheet/chartui.c:379
+msgid "Lines"
+msgstr "Linhas"
+
+#: apps/sheet/chartui.c:379
+msgid "Areas"
+msgstr "Áreas"
+
+#: apps/sheet/chartui.c:379
+msgid "Pie"
+msgstr "Pizza"
+
+#: apps/sheet/chartui.c:379
+msgid "Ring"
+msgstr "Rosca"
+
+#: apps/sheet/chartui.c:379
+msgid "Points (X and Y)"
+msgstr "Pontos (X e Y)"
+
+#: apps/sheet/chartui.c:379
+msgid "Side by side"
+msgstr "Lado a lado"
+
+#: apps/sheet/chartui.c:379
+msgid "Stacked"
+msgstr "Empilhado"
+
+#: apps/sheet/chartui.c:379
+#, c-format
+msgid "Stacked, as parts of 100%"
+msgstr "Empilhado, como partes de 100%"
+
+#: apps/sheet/chartui.c:380
+msgid "On the right"
+msgstr "À direita"
+
+#: apps/sheet/chartui.c:380
+msgid "Below"
+msgstr "Abaixo"
+
+#: apps/sheet/chartui.c:380
+msgid "Above"
+msgstr "Acima"
+
+#: apps/sheet/chartui.c:380
+msgid "Each column"
+msgstr "Cada coluna"
+
+#: apps/sheet/chartui.c:380
+msgid "Each row"
+msgstr "Cada linha"
+
+#: apps/sheet/chartui.c:392 apps/sheet/chartui.c:393
+msgid "Cells:"
+msgstr "Células:"
+
+#: apps/sheet/chartui.c:395 apps/sheet/chartui.c:396
+msgid "A series is:"
+msgstr "Uma série é:"
+
+#: apps/sheet/chartui.c:399
+msgid "The first row has names"
+msgstr "A primeira linha tem nomes"
+
+#: apps/sheet/chartui.c:400
+msgid "The first column has names"
+msgstr "A primeira coluna tem nomes"
+
+#: apps/sheet/chartui.c:404 apps/sheet/chartui.c:405
+msgid "Color of:"
+msgstr "Cor de:"
+
+#: apps/sheet/chartui.c:412
+msgid "Kind:"
+msgstr "Tipo:"
+
+#: apps/sheet/chartui.c:412
+msgid "Series:"
+msgstr "Série:"
+
+#: apps/sheet/chartui.c:412
+msgid "Below the axis:"
+msgstr "Abaixo do eixo:"
+
+#: apps/sheet/chartui.c:412
+msgid "Beside the axis:"
+msgstr "Ao lado do eixo:"
+
+#: apps/sheet/chartui.c:412
+msgid "Legend:"
+msgstr "Legenda:"
+
+#: apps/sheet/chartui.c:428
+msgid "Write the values on it"
+msgstr "Escrever os valores nele"
+
+#: apps/sheet/chartui.c:428
+msgid "Mark each point of a line"
+msgstr "Marcar cada ponto de uma linha"
+
+#: apps/sheet/chartui.c:428
+msgid "Lines across, to read it by"
+msgstr "Linhas de grade, para facilitar a leitura"
+
+#: apps/sheet/chartui.c:466
+msgid "Choose the cells it's to show first, or one of the table they're in."
+msgstr "Escolha antes as células que ele deve mostrar, ou uma da tabela em que estão."
+
+#: apps/sheet/cmds.c:254
+msgid "Rows with some between them hidden by the filter can't be cut. Copy them, or show every row first."
+msgstr "Linhas com outras ocultas pelo filtro entre elas não podem ser recortadas. Copie-as ou mostre todas as linhas antes."
+
+#: apps/sheet/filter.c:21
+msgid "is"
+msgstr "é"
+
+#: apps/sheet/filter.c:21
+msgid "isn't"
+msgstr "não é"
+
+#: apps/sheet/filter.c:21
+msgid "is more than"
+msgstr "é maior que"
+
+#: apps/sheet/filter.c:21
+msgid "is at least"
+msgstr "é no mínimo"
+
+#: apps/sheet/filter.c:22
+msgid "is less than"
+msgstr "é menor que"
+
+#: apps/sheet/filter.c:22
+msgid "is at most"
+msgstr "é no máximo"
+
+#: apps/sheet/filter.c:22
+msgid "contains"
+msgstr "contém"
+
+#: apps/sheet/filter.c:22
+msgid "doesn't contain"
+msgstr "não contém"
+
+#: apps/sheet/filter.c:22
+msgid "begins with"
+msgstr "começa com"
+
+#: apps/sheet/filter.c:22
+msgid "ends with"
+msgstr "termina com"
+
+#: apps/sheet/filter.c:123
+msgid "(All)"
+msgstr "(Tudo)"
+
+#: apps/sheet/filter.c:127
+msgid "(Empty)"
+msgstr "(Vazias)"
+
+#: apps/sheet/filter.c:190
+msgid "Choose at least one value to show."
+msgstr "Escolha pelo menos um valor para mostrar."
+
+#: apps/sheet/filter.c:259
+#, c-format
+msgid "Filter: %s"
+msgstr "Filtro: %s"
+
+#: apps/sheet/filter.c:266 apps/sheet/filter.c:267
+msgid "Sort:"
+msgstr "Classificar:"
+
+#: apps/sheet/filter.c:272
+msgid "Show every row"
+msgstr "Mostrar todas as linhas"
+
+#: apps/sheet/filter.c:273
+msgid "Show the rows with these values:"
+msgstr "Mostrar as linhas com estes valores:"
+
+#: apps/sheet/filter.c:275
+msgid "Look for a value"
+msgstr "Procurar um valor"
+
+#: apps/sheet/filter.c:279
+msgid "Show the rows where the value:"
+msgstr "Mostrar as linhas em que o valor:"
+
+#: apps/sheet/filter.c:290 apps/sheet/filter.c:291
+msgid "and"
+msgstr "e"
+
+#: apps/sheet/filter.c:292
+msgid "or"
+msgstr "ou"
+
+#: apps/sheet/filter.c:332
+msgid "Choose a cell in the table to be filtered, or all of it with its headings."
+msgstr "Escolha uma célula da tabela a ser filtrada, ou ela toda com os títulos."
+
+#: apps/sheet/filter.c:354 apps/sheet/main.c:842
+msgid "Show All"
+msgstr "Mostrar tudo"
+
+#: apps/sheet/filter.c:378
+msgid "Show Rows"
+msgstr "Mostrar linhas"
+
+#: apps/sheet/filter.c:378 apps/sheet/main.c:833 apps/sheet/main.c:858
+msgid "Hide Rows"
+msgstr "Ocultar linhas"
+
+#: apps/sheet/filter.c:378
+msgid "Show Columns"
+msgstr "Mostrar colunas"
+
+#: apps/sheet/filter.c:378 apps/sheet/main.c:834 apps/sheet/main.c:858
+msgid "Hide Columns"
+msgstr "Ocultar colunas"
+
+#: apps/sheet/fnhelp.c:13
+msgid "number"
+msgstr "número"
+
+#: apps/sheet/fnhelp.c:13
+msgid "value"
+msgstr "valor"
+
+#: apps/sheet/fnhelp.c:13
+msgid "condition"
+msgstr "condição"
+
+#: apps/sheet/fnhelp.c:13
+msgid "if true"
+msgstr "se verdadeiro"
+
+#: apps/sheet/fnhelp.c:13
+msgid "if false"
+msgstr "se falso"
+
+#: apps/sheet/fnhelp.c:13
+msgid "range"
+msgstr "intervalo"
+
+#: apps/sheet/fnhelp.c:13
+msgid "position"
+msgstr "posição"
+
+#: apps/sheet/fnhelp.c:13
+msgid "order"
+msgstr "ordem"
+
+#: apps/sheet/fnhelp.c:13
+msgid "fraction"
+msgstr "fração"
+
+#: apps/sheet/fnhelp.c:13
+msgid "quarter"
+msgstr "quarto"
+
+#: apps/sheet/fnhelp.c:14
+msgid "known y"
+msgstr "y conhecidos"
+
+#: apps/sheet/fnhelp.c:14
+msgid "known x"
+msgstr "x conhecidos"
+
+#: apps/sheet/fnhelp.c:14
+msgid "function"
+msgstr "função"
+
+#: apps/sheet/fnhelp.c:14
+msgid "criterion"
+msgstr "critério"
+
+#: apps/sheet/fnhelp.c:14
+msgid "sum range"
+msgstr "intervalo da soma"
+
+#: apps/sheet/fnhelp.c:14
+msgid "average range"
+msgstr "intervalo da média"
+
+#: apps/sheet/fnhelp.c:14
+msgid "if error"
+msgstr "se erro"
+
+#: apps/sheet/fnhelp.c:14
+msgid "case"
+msgstr "caso"
+
+#: apps/sheet/fnhelp.c:14
+msgid "result"
+msgstr "resultado"
+
+#: apps/sheet/fnhelp.c:15
+msgid "digits"
+msgstr "dígitos"
+
+#: apps/sheet/fnhelp.c:15
+msgid "divisor"
+msgstr "divisor"
+
+#: apps/sheet/fnhelp.c:15
+msgid "power"
+msgstr "potência"
+
+#: apps/sheet/fnhelp.c:15
+msgid "base"
+msgstr "base"
+
+#: apps/sheet/fnhelp.c:15
+msgid "angle"
+msgstr "ângulo"
+
+#: apps/sheet/fnhelp.c:15
+msgid "x"
+msgstr "x"
+
+#: apps/sheet/fnhelp.c:15
+msgid "y"
+msgstr "y"
+
+#: apps/sheet/fnhelp.c:15
+msgid "multiple"
+msgstr "múltiplo"
+
+#: apps/sheet/fnhelp.c:15
+msgid "chosen"
+msgstr "escolhidos"
+
+#: apps/sheet/fnhelp.c:15
+msgid "from"
+msgstr "de"
+
+#: apps/sheet/fnhelp.c:15
+msgid "to"
+msgstr "até"
+
+#: apps/sheet/fnhelp.c:16
+msgid "characters"
+msgstr "caracteres"
+
+#: apps/sheet/fnhelp.c:16
+msgid "start"
+msgstr "início"
+
+#: apps/sheet/fnhelp.c:16
+msgid "separator"
+msgstr "separador"
+
+#: apps/sheet/fnhelp.c:16
+msgid "skip empty"
+msgstr "ignorar vazios"
+
+#: apps/sheet/fnhelp.c:16
+msgid "find"
+msgstr "procurado"
+
+#: apps/sheet/fnhelp.c:16
+msgid "new text"
+msgstr "novo texto"
+
+#: apps/sheet/fnhelp.c:16
+msgid "which"
+msgstr "qual"
+
+#: apps/sheet/fnhelp.c:16
+msgid "times"
+msgstr "vezes"
+
+#: apps/sheet/fnhelp.c:16
+msgid "format"
+msgstr "formato"
+
+#: apps/sheet/fnhelp.c:16
+msgid "year"
+msgstr "ano"
+
+#: apps/sheet/fnhelp.c:17
+msgid "month"
+msgstr "mês"
+
+#: apps/sheet/fnhelp.c:17
+msgid "day"
+msgstr "dia"
+
+#: apps/sheet/fnhelp.c:17
+msgid "hour"
+msgstr "hora"
+
+#: apps/sheet/fnhelp.c:17
+msgid "minute"
+msgstr "minuto"
+
+#: apps/sheet/fnhelp.c:17
+msgid "second"
+msgstr "segundo"
+
+#: apps/sheet/fnhelp.c:17
+msgid "date"
+msgstr "data"
+
+#: apps/sheet/fnhelp.c:17
+msgid "time"
+msgstr "hora"
+
+#: apps/sheet/fnhelp.c:17
+msgid "first day"
+msgstr "primeiro dia"
+
+#: apps/sheet/fnhelp.c:17
+msgid "months"
+msgstr "meses"
+
+#: apps/sheet/fnhelp.c:17
+msgid "end date"
+msgstr "data final"
+
+#: apps/sheet/fnhelp.c:18
+msgid "start date"
+msgstr "data inicial"
+
+#: apps/sheet/fnhelp.c:18
+msgid "method"
+msgstr "método"
+
+#: apps/sheet/fnhelp.c:18
+msgid "unit"
+msgstr "unidade"
+
+#: apps/sheet/fnhelp.c:18
+msgid "holidays"
+msgstr "feriados"
+
+#: apps/sheet/fnhelp.c:18
+msgid "days"
+msgstr "dias"
+
+#: apps/sheet/fnhelp.c:18
+msgid "look for"
+msgstr "procurado"
+
+#: apps/sheet/fnhelp.c:18
+msgid "column"
+msgstr "coluna"
+
+#: apps/sheet/fnhelp.c:18
+msgid "near"
+msgstr "próximo"
+
+#: apps/sheet/fnhelp.c:18
+msgid "row"
+msgstr "linha"
+
+#: apps/sheet/fnhelp.c:18
+msgid "result range"
+msgstr "intervalo do resultado"
+
+#: apps/sheet/fnhelp.c:19
+msgid "if none"
+msgstr "se não houver"
+
+#: apps/sheet/fnhelp.c:19
+msgid "match"
+msgstr "correspondência"
+
+#: apps/sheet/fnhelp.c:19
+msgid "cell"
+msgstr "célula"
+
+#: apps/sheet/fnhelp.c:19
+msgid "rows"
+msgstr "linhas"
+
+#: apps/sheet/fnhelp.c:19
+msgid "columns"
+msgstr "colunas"
+
+#: apps/sheet/fnhelp.c:19
+msgid "height"
+msgstr "altura"
+
+#: apps/sheet/fnhelp.c:19
+msgid "width"
+msgstr "largura"
+
+#: apps/sheet/fnhelp.c:19
+msgid "A1 style"
+msgstr "estilo A1"
+
+#: apps/sheet/fnhelp.c:19
+msgid "kind"
+msgstr "tipo"
+
+#: apps/sheet/fnhelp.c:19
+msgid "sheet"
+msgstr "planilha"
+
+#: apps/sheet/fnhelp.c:20
+msgid "address"
+msgstr "endereço"
+
+#: apps/sheet/fnhelp.c:20
+msgid "rate"
+msgstr "taxa"
+
+#: apps/sheet/fnhelp.c:20
+msgid "periods"
+msgstr "períodos"
+
+#: apps/sheet/fnhelp.c:20
+msgid "present value"
+msgstr "valor presente"
+
+#: apps/sheet/fnhelp.c:20
+msgid "future value"
+msgstr "valor futuro"
+
+#: apps/sheet/fnhelp.c:20
+msgid "at start"
+msgstr "no início"
+
+#: apps/sheet/fnhelp.c:20
+msgid "payment"
+msgstr "pagamento"
+
+#: apps/sheet/fnhelp.c:20
+msgid "guess"
+msgstr "estimativa"
+
+#: apps/sheet/fnhelp.c:20
+msgid "period"
+msgstr "período"
+
+#: apps/sheet/fnhelp.c:21
+msgid "cost"
+msgstr "custo"
+
+#: apps/sheet/fnhelp.c:21
+msgid "salvage"
+msgstr "valor residual"
+
+#: apps/sheet/fnhelp.c:21
+msgid "nominal rate"
+msgstr "taxa nominal"
+
+#: apps/sheet/fnhelp.c:21
+msgid "effective rate"
+msgstr "taxa efetiva"
+
+#: apps/sheet/fnhelp.c:25
+msgid "Adds numbers together."
+msgstr "Soma números."
+
+#: apps/sheet/fnhelp.c:26
+msgid "The average of the numbers."
+msgstr "A média dos números."
+
+#: apps/sheet/fnhelp.c:27
+msgid "The least of the numbers."
+msgstr "O menor dos números."
+
+#: apps/sheet/fnhelp.c:28
+msgid "The greatest of the numbers."
+msgstr "O maior dos números."
+
+#: apps/sheet/fnhelp.c:29
+msgid "How many of them are numbers."
+msgstr "Quantos deles são números."
+
+#: apps/sheet/fnhelp.c:30
+msgid "How many cells have something in them."
+msgstr "Quantas células têm alguma coisa."
+
+#: apps/sheet/fnhelp.c:31
+msgid "One value when the condition is true, another when it isn't."
+msgstr "Um valor quando a condição é verdadeira, outro quando não é."
+
+#: apps/sheet/fnhelp.c:32
+msgid "Multiplies the numbers together."
+msgstr "Multiplica os números."
+
+#: apps/sheet/fnhelp.c:33
+msgid "The sum of the numbers' squares."
+msgstr "A soma dos quadrados dos números."
+
+#: apps/sheet/fnhelp.c:34
+msgid "The standard deviation, estimated from a sample."
+msgstr "O desvio padrão, estimado por uma amostra."
+
+#: apps/sheet/fnhelp.c:35
+msgid "The standard deviation of all there is."
+msgstr "O desvio padrão de toda a população."
+
+#: apps/sheet/fnhelp.c:36
+msgid "The variance, estimated from a sample."
+msgstr "A variância, estimada por uma amostra."
+
+#: apps/sheet/fnhelp.c:37
+msgid "The variance of all there is."
+msgstr "A variância de toda a população."
+
+#: apps/sheet/fnhelp.c:38
+msgid "The number in the middle, once they're in order."
+msgstr "O número do meio, com eles em ordem."
+
+#: apps/sheet/fnhelp.c:39
+msgid "The number that comes up most often."
+msgstr "O número que mais aparece."
+
+#: apps/sheet/fnhelp.c:40
+msgid "The 1st, 2nd, 3rd... greatest number."
+msgstr "O 1º, 2º, 3º... maior número."
+
+#: apps/sheet/fnhelp.c:41
+msgid "The 1st, 2nd, 3rd... least number."
+msgstr "O 1º, 2º, 3º... menor número."
+
+#: apps/sheet/fnhelp.c:42
+msgid "A number's place among others; order 1: from the least up."
+msgstr "A posição de um número entre outros; ordem 1: do menor para o maior."
+
+#: apps/sheet/fnhelp.c:43
+msgid "The number below which that fraction of them are (0 to 1)."
+msgstr "O número abaixo do qual está essa fração deles (0 a 1)."
+
+#: apps/sheet/fnhelp.c:44
+msgid "The numbers' quartile (0 to 4)."
+msgstr "O quartil dos números (0 a 4)."
+
+#: apps/sheet/fnhelp.c:45
+msgid "How many cells are empty."
+msgstr "Quantas células estão vazias."
+
+#: apps/sheet/fnhelp.c:46
+msgid "How closely two sets of numbers go together (-1 to 1)."
+msgstr "O quanto dois conjuntos de números andam juntos (-1 a 1)."
+
+#: apps/sheet/fnhelp.c:47
+msgid "The slope of the line that fits the points best."
+msgstr "A inclinação da reta que melhor se ajusta aos pontos."
+
+#: apps/sheet/fnhelp.c:48
+msgid "Where the line that fits the points best crosses the y axis."
+msgstr "Onde a reta que melhor se ajusta aos pontos cruza o eixo y."
+
+#: apps/sheet/fnhelp.c:49
+msgid "The geometric mean of the numbers."
+msgstr "A média geométrica dos números."
+
+#: apps/sheet/fnhelp.c:50
+msgid "A total of the rows shown: 9 sum, 1 average, 2 count, 4 maximum, 5 minimum."
+msgstr "Um total das linhas à mostra: 9 soma, 1 média, 2 contagem, 4 máximo, 5 mínimo."
+
+#: apps/sheet/fnhelp.c:51
+msgid "Multiplies the ranges cell by cell and adds the results."
+msgstr "Multiplica os intervalos célula a célula e soma os resultados."
+
+#: apps/sheet/fnhelp.c:52
+msgid "Adds the cells that meet a criterion."
+msgstr "Soma as células que atendem a um critério."
+
+#: apps/sheet/fnhelp.c:53
+msgid "How many cells meet a criterion."
+msgstr "Quantas células atendem a um critério."
+
+#: apps/sheet/fnhelp.c:54
+msgid "The average of the cells that meet a criterion."
+msgstr "A média das células que atendem a um critério."
+
+#: apps/sheet/fnhelp.c:55
+msgid "Adds the cells that meet every criterion."
+msgstr "Soma as células que atendem a todos os critérios."
+
+#: apps/sheet/fnhelp.c:56
+msgid "How many rows meet every criterion."
+msgstr "Quantas linhas atendem a todos os critérios."
+
+#: apps/sheet/fnhelp.c:57
+msgid "The average of the cells that meet every criterion."
+msgstr "A média das células que atendem a todos os critérios."
+
+#: apps/sheet/fnhelp.c:58
+msgid "The greatest of the cells that meet every criterion."
+msgstr "A maior das células que atendem a todos os critérios."
+
+#: apps/sheet/fnhelp.c:59
+msgid "The least of the cells that meet every criterion."
+msgstr "A menor das células que atendem a todos os critérios."
+
+#: apps/sheet/fnhelp.c:60
+msgid "A value, or another when it's an error."
+msgstr "Um valor, ou outro quando for um erro."
+
+#: apps/sheet/fnhelp.c:61
+msgid "A value, or another when it's #N/A."
+msgstr "Um valor, ou outro quando for #N/D."
+
+#: apps/sheet/fnhelp.c:62
+msgid "The value of the first condition that's true."
+msgstr "O valor da primeira condição verdadeira."
+
+#: apps/sheet/fnhelp.c:63
+msgid "The result that goes with the case equal to the value."
+msgstr "O resultado do caso igual ao valor."
+
+#: apps/sheet/fnhelp.c:64
+msgid "The 1st, 2nd, 3rd... of the values."
+msgstr "O 1º, 2º, 3º... dos valores."
+
+#: apps/sheet/fnhelp.c:65
+msgid "True when all the conditions are."
+msgstr "Verdadeiro quando todas as condições são."
+
+#: apps/sheet/fnhelp.c:66
+msgid "True when any of the conditions is."
+msgstr "Verdadeiro quando alguma das condições é."
+
+#: apps/sheet/fnhelp.c:67
+msgid "True when an odd number of the conditions are."
+msgstr "Verdadeiro quando um número ímpar das condições é."
+
+#: apps/sheet/fnhelp.c:68
+msgid "True when the condition is false."
+msgstr "Verdadeiro quando a condição é falsa."
+
+#: apps/sheet/fnhelp.c:69
+msgid "The value TRUE."
+msgstr "O valor VERDADEIRO."
+
+#: apps/sheet/fnhelp.c:70
+msgid "The value FALSE."
+msgstr "O valor FALSO."
+
+#: apps/sheet/fnhelp.c:71
+msgid "Rounds to that many decimal places."
+msgstr "Arredonda para essa quantidade de casas decimais."
+
+#: apps/sheet/fnhelp.c:72
+msgid "Rounds up, away from zero."
+msgstr "Arredonda para cima, para longe de zero."
+
+#: apps/sheet/fnhelp.c:73
+msgid "Rounds down, towards zero."
+msgstr "Arredonda para baixo, em direção a zero."
+
+#: apps/sheet/fnhelp.c:74
+msgid "Cuts the decimals off."
+msgstr "Corta os decimais."
+
+#: apps/sheet/fnhelp.c:75
+msgid "Rounds down to a whole number."
+msgstr "Arredonda para baixo, até um número inteiro."
+
+#: apps/sheet/fnhelp.c:76
+msgid "The number without its sign."
+msgstr "O número sem o sinal."
+
+#: apps/sheet/fnhelp.c:77
+msgid "The square root."
+msgstr "A raiz quadrada."
+
+#: apps/sheet/fnhelp.c:78
+msgid "What's left over from a division."
+msgstr "O resto de uma divisão."
+
+#: apps/sheet/fnhelp.c:79
+msgid "The whole part of a division."
+msgstr "A parte inteira de uma divisão."
+
+#: apps/sheet/fnhelp.c:80
+msgid "A number raised to a power."
+msgstr "Um número elevado a uma potência."
+
+#: apps/sheet/fnhelp.c:81
+msgid "e raised to a power."
+msgstr "e elevado a uma potência."
+
+#: apps/sheet/fnhelp.c:82
+msgid "The natural logarithm."
+msgstr "O logaritmo natural."
+
+#: apps/sheet/fnhelp.c:83
+msgid "The logarithm in a base (10 when there's none)."
+msgstr "O logaritmo em uma base (10 quando não há)."
+
+#: apps/sheet/fnhelp.c:84
+msgid "The logarithm in base 10."
+msgstr "O logaritmo na base 10."
+
+#: apps/sheet/fnhelp.c:85
+msgid "The number pi."
+msgstr "O número pi."
+
+#: apps/sheet/fnhelp.c:86
+msgid "The sine of an angle in radians."
+msgstr "O seno de um ângulo em radianos."
+
+#: apps/sheet/fnhelp.c:87
+msgid "The cosine of an angle in radians."
+msgstr "O cosseno de um ângulo em radianos."
+
+#: apps/sheet/fnhelp.c:88
+msgid "The tangent of an angle in radians."
+msgstr "A tangente de um ângulo em radianos."
+
+#: apps/sheet/fnhelp.c:89
+msgid "The arcsine, in radians."
+msgstr "O arco seno, em radianos."
+
+#: apps/sheet/fnhelp.c:90
+msgid "The arccosine, in radians."
+msgstr "O arco cosseno, em radianos."
+
+#: apps/sheet/fnhelp.c:91
+msgid "The arctangent, in radians."
+msgstr "O arco tangente, em radianos."
+
+#: apps/sheet/fnhelp.c:92
+msgid "The angle from the x axis to a point, in radians."
+msgstr "O ângulo do eixo x até um ponto, em radianos."
+
+#: apps/sheet/fnhelp.c:93
+msgid "The hyperbolic sine."
+msgstr "O seno hiperbólico."
+
+#: apps/sheet/fnhelp.c:94
+msgid "The hyperbolic cosine."
+msgstr "O cosseno hiperbólico."
+
+#: apps/sheet/fnhelp.c:95
+msgid "The hyperbolic tangent."
+msgstr "A tangente hiperbólica."
+
+#: apps/sheet/fnhelp.c:96
+msgid "Radians to degrees."
+msgstr "Radianos em graus."
+
+#: apps/sheet/fnhelp.c:97
+msgid "Degrees to radians."
+msgstr "Graus em radianos."
+
+#: apps/sheet/fnhelp.c:98
+msgid "1, 0 or -1: the number's sign."
+msgstr "1, 0 ou -1: o sinal do número."
+
+#: apps/sheet/fnhelp.c:99
+msgid "Rounds up to a multiple."
+msgstr "Arredonda para cima, até um múltiplo."
+
+#: apps/sheet/fnhelp.c:100
+msgid "Rounds down to a multiple."
+msgstr "Arredonda para baixo, até um múltiplo."
+
+#: apps/sheet/fnhelp.c:101
+msgid "Rounds to the nearest multiple."
+msgstr "Arredonda para o múltiplo mais próximo."
+
+#: apps/sheet/fnhelp.c:102
+msgid "Rounds up to an even number."
+msgstr "Arredonda para cima, até um número par."
+
+#: apps/sheet/fnhelp.c:103
+msgid "Rounds up to an odd number."
+msgstr "Arredonda para cima, até um número ímpar."
+
+#: apps/sheet/fnhelp.c:104
+msgid "The factorial."
+msgstr "O fatorial."
+
+#: apps/sheet/fnhelp.c:105
+msgid "How many ways there are to choose that many of them."
+msgstr "De quantas formas se pode escolher essa quantidade deles."
+
+#: apps/sheet/fnhelp.c:106
+msgid "The greatest common divisor."
+msgstr "O máximo divisor comum."
+
+#: apps/sheet/fnhelp.c:107
+msgid "The least common multiple."
+msgstr "O mínimo múltiplo comum."
+
+#: apps/sheet/fnhelp.c:108
+msgid "A random number from 0 to 1."
+msgstr "Um número aleatório de 0 a 1."
+
+#: apps/sheet/fnhelp.c:109
+msgid "A random whole number between two."
+msgstr "Um número inteiro aleatório entre dois."
+
+#: apps/sheet/fnhelp.c:110
+msgid "How many characters a text has."
+msgstr "Quantos caracteres um texto tem."
+
+#: apps/sheet/fnhelp.c:111
+msgid "A text's first characters."
+msgstr "Os primeiros caracteres de um texto."
+
+#: apps/sheet/fnhelp.c:112
+msgid "A text's last characters."
+msgstr "Os últimos caracteres de um texto."
+
+#: apps/sheet/fnhelp.c:113
+msgid "Characters from the middle of a text."
+msgstr "Caracteres do meio de um texto."
+
+#: apps/sheet/fnhelp.c:114
+msgid "Joins texts together."
+msgstr "Junta textos."
+
+#: apps/sheet/fnhelp.c:115
+msgid "Joins texts, or a range's, together."
+msgstr "Junta textos, ou os de um intervalo."
+
+#: apps/sheet/fnhelp.c:116
+msgid "Joins texts with a separator between them."
+msgstr "Junta textos com um separador entre eles."
+
+#: apps/sheet/fnhelp.c:117
+msgid "The text in capitals."
+msgstr "O texto em maiúsculas."
+
+#: apps/sheet/fnhelp.c:118
+msgid "The text in small letters."
+msgstr "O texto em minúsculas."
+
+#: apps/sheet/fnhelp.c:119
+msgid "Each word with a capital first."
+msgstr "Cada palavra com a inicial maiúscula."
+
+#: apps/sheet/fnhelp.c:120
+msgid "The text without extra spaces."
+msgstr "O texto sem espaços a mais."
+
+#: apps/sheet/fnhelp.c:121
+msgid "The text without characters that don't print."
+msgstr "O texto sem os caracteres que não são impressos."
+
+#: apps/sheet/fnhelp.c:122
+msgid "Where one text is within another; capitals matter."
+msgstr "Onde um texto está dentro de outro; diferencia maiúsculas."
+
+#: apps/sheet/fnhelp.c:123
+msgid "Where one text is within another; capitals don't matter."
+msgstr "Onde um texto está dentro de outro; não diferencia maiúsculas."
+
+#: apps/sheet/fnhelp.c:124
+msgid "Puts one text in place of another."
+msgstr "Põe um texto no lugar de outro."
+
+#: apps/sheet/fnhelp.c:125
+msgid "Puts a text in place of some characters."
+msgstr "Põe um texto no lugar de alguns caracteres."
+
+#: apps/sheet/fnhelp.c:126
+msgid "Repeats a text."
+msgstr "Repete um texto."
+
+#: apps/sheet/fnhelp.c:127
+msgid "A number or date as text, in a format such as \"0.00\"."
+msgstr "Um número ou data como texto, em um formato como \"0,00\"."
+
+#: apps/sheet/fnhelp.c:128
+msgid "A text that's a number, as a number."
+msgstr "Um texto que é um número, como número."
+
+#: apps/sheet/fnhelp.c:129
+msgid "True when two texts are the same, capitals too."
+msgstr "Verdadeiro quando dois textos são iguais, inclusive nas maiúsculas."
+
+#: apps/sheet/fnhelp.c:130
+msgid "The character with that code."
+msgstr "O caractere com esse código."
+
+#: apps/sheet/fnhelp.c:131
+msgid "The code of a text's first character."
+msgstr "O código do primeiro caractere de um texto."
+
+#: apps/sheet/fnhelp.c:132
+msgid "The Unicode character with that number."
+msgstr "O caractere Unicode com esse número."
+
+#: apps/sheet/fnhelp.c:133
+msgid "The Unicode number of a text's first character."
+msgstr "O número Unicode do primeiro caractere de um texto."
+
+#: apps/sheet/fnhelp.c:134
+msgid "The value when it's text, else nothing."
+msgstr "O valor quando é texto, senão nada."
+
+#: apps/sheet/fnhelp.c:135
+msgid "Today's date."
+msgstr "A data de hoje."
+
+#: apps/sheet/fnhelp.c:136
+msgid "The date and time now."
+msgstr "A data e a hora de agora."
+
+#: apps/sheet/fnhelp.c:137
+msgid "A date from its year, month and day."
+msgstr "Uma data, pelo ano, mês e dia."
+
+#: apps/sheet/fnhelp.c:138
+msgid "A time from its hour, minute and second."
+msgstr "Um horário, pela hora, minuto e segundo."
+
+#: apps/sheet/fnhelp.c:139
+msgid "A date's year."
+msgstr "O ano de uma data."
+
+#: apps/sheet/fnhelp.c:140
+msgid "A date's month (1 to 12)."
+msgstr "O mês de uma data (1 a 12)."
+
+#: apps/sheet/fnhelp.c:141
+msgid "A date's day of the month."
+msgstr "O dia do mês de uma data."
+
+#: apps/sheet/fnhelp.c:142
+msgid "A time's hour."
+msgstr "A hora de um horário."
+
+#: apps/sheet/fnhelp.c:143
+msgid "A time's minute."
+msgstr "O minuto de um horário."
+
+#: apps/sheet/fnhelp.c:144
+msgid "A time's second."
+msgstr "O segundo de um horário."
+
+#: apps/sheet/fnhelp.c:145
+msgid "A date's day of the week; first day 1: Sunday is 1, 2: Monday is 1."
+msgstr "O dia da semana de uma data; primeiro dia 1: domingo é 1, 2: segunda é 1."
+
+#: apps/sheet/fnhelp.c:146
+msgid "The number of a date's week in the year."
+msgstr "O número da semana de uma data no ano."
+
+#: apps/sheet/fnhelp.c:147
+msgid "The number of a date's week, by the ISO standard."
+msgstr "O número da semana de uma data, pelo padrão ISO."
+
+#: apps/sheet/fnhelp.c:148
+msgid "The same day, that many months on."
+msgstr "O mesmo dia, depois dessa quantidade de meses."
+
+#: apps/sheet/fnhelp.c:149
+msgid "The last day of the month, that many months on."
+msgstr "O último dia do mês, depois dessa quantidade de meses."
+
+#: apps/sheet/fnhelp.c:150
+msgid "How many days there are between two dates."
+msgstr "Quantos dias há entre duas datas."
+
+#: apps/sheet/fnhelp.c:151
+msgid "The days between two dates, in a year of 360."
+msgstr "Os dias entre duas datas, em um ano de 360."
+
+#: apps/sheet/fnhelp.c:152
+msgid "The time between two dates, in \"Y\", \"M\" or \"D\"."
+msgstr "O tempo entre duas datas, em \"Y\" (anos), \"M\" ou \"D\"."
+
+#: apps/sheet/fnhelp.c:153
+msgid "A text that's a date, as a date."
+msgstr "Um texto que é uma data, como data."
+
+#: apps/sheet/fnhelp.c:154
+msgid "A text that's a time, as a time."
+msgstr "Um texto que é uma hora, como hora."
+
+#: apps/sheet/fnhelp.c:155
+msgid "How many working days there are between two dates."
+msgstr "Quantos dias úteis há entre duas datas."
+
+#: apps/sheet/fnhelp.c:156
+msgid "The date that many working days on."
+msgstr "A data depois dessa quantidade de dias úteis."
+
+#: apps/sheet/fnhelp.c:157
+msgid "Looks for a value in a range's first column and gives what's in another; near FALSE: only the same."
+msgstr "Procura um valor na primeira coluna de um intervalo e dá o que está em outra; próximo FALSO: só o igual."
+
+#: apps/sheet/fnhelp.c:158
+msgid "Looks for a value in a range's first row and gives what's in another; near FALSE: only the same."
+msgstr "Procura um valor na primeira linha de um intervalo e dá o que está em outra; próximo FALSO: só o igual."
+
+#: apps/sheet/fnhelp.c:159
+msgid "Looks for a value in one range and gives what's beside it in another."
+msgstr "Procura um valor em um intervalo e dá o que está ao lado dele em outro."
+
+#: apps/sheet/fnhelp.c:160
+msgid "Looks for a value in a range in order."
+msgstr "Procura um valor em um intervalo em ordem."
+
+#: apps/sheet/fnhelp.c:161
+msgid "What's at that row and column of a range."
+msgstr "O que está nessa linha e coluna de um intervalo."
+
+#: apps/sheet/fnhelp.c:162
+msgid "Where a value is in a range; match 0: only the same."
+msgstr "Onde um valor está em um intervalo; correspondência 0: só o igual."
+
+#: apps/sheet/fnhelp.c:163
+msgid "A cell's row number."
+msgstr "O número da linha de uma célula."
+
+#: apps/sheet/fnhelp.c:164
+msgid "A cell's column number."
+msgstr "O número da coluna de uma célula."
+
+#: apps/sheet/fnhelp.c:165
+msgid "How many rows a range has."
+msgstr "Quantas linhas um intervalo tem."
+
+#: apps/sheet/fnhelp.c:166
+msgid "How many columns a range has."
+msgstr "Quantas colunas um intervalo tem."
+
+#: apps/sheet/fnhelp.c:167
+msgid "The cells that many rows and columns away."
+msgstr "As células a essa distância em linhas e colunas."
+
+#: apps/sheet/fnhelp.c:168
+msgid "The cell or range that a text names."
+msgstr "A célula ou o intervalo que um texto indica."
+
+#: apps/sheet/fnhelp.c:169
+msgid "A cell's name, from its row and column."
+msgstr "O nome de uma célula, pela linha e pela coluna."
+
+#: apps/sheet/fnhelp.c:170
+msgid "A link to an address."
+msgstr "Um link para um endereço."
+
+#: apps/sheet/fnhelp.c:171
+msgid "True when the cell is empty."
+msgstr "Verdadeiro quando a célula está vazia."
+
+#: apps/sheet/fnhelp.c:172
+msgid "True when it's a number."
+msgstr "Verdadeiro quando é um número."
+
+#: apps/sheet/fnhelp.c:173
+msgid "True when it's text."
+msgstr "Verdadeiro quando é texto."
+
+#: apps/sheet/fnhelp.c:174
+msgid "True when it isn't text."
+msgstr "Verdadeiro quando não é texto."
+
+#: apps/sheet/fnhelp.c:175
+msgid "True when it's TRUE or FALSE."
+msgstr "Verdadeiro quando é VERDADEIRO ou FALSO."
+
+#: apps/sheet/fnhelp.c:176
+msgid "True when it's any error."
+msgstr "Verdadeiro quando é qualquer erro."
+
+#: apps/sheet/fnhelp.c:177
+msgid "True when it's an error other than #N/A."
+msgstr "Verdadeiro quando é um erro que não seja #N/D."
+
+#: apps/sheet/fnhelp.c:178
+msgid "True when it's #N/A."
+msgstr "Verdadeiro quando é #N/D."
+
+#: apps/sheet/fnhelp.c:179
+msgid "True when the number is even."
+msgstr "Verdadeiro quando o número é par."
+
+#: apps/sheet/fnhelp.c:180
+msgid "True when the number is odd."
+msgstr "Verdadeiro quando o número é ímpar."
+
+#: apps/sheet/fnhelp.c:181
+msgid "The error #N/A: not available."
+msgstr "O erro #N/D: não disponível."
+
+#: apps/sheet/fnhelp.c:182
+msgid "The value as a number."
+msgstr "O valor como número."
+
+#: apps/sheet/fnhelp.c:183
+msgid "The payment of a loan each period."
+msgstr "O pagamento de um empréstimo a cada período."
+
+#: apps/sheet/fnhelp.c:184
+msgid "What a series of payments is worth today."
+msgstr "O que uma série de pagamentos vale hoje."
+
+#: apps/sheet/fnhelp.c:185
+msgid "What an investment will be worth."
+msgstr "O que um investimento vai valer."
+
+#: apps/sheet/fnhelp.c:186
+msgid "How many periods it takes to pay a loan."
+msgstr "Em quantos períodos se paga um empréstimo."
+
+#: apps/sheet/fnhelp.c:187
+msgid "The interest rate per period."
+msgstr "A taxa de juros por período."
+
+#: apps/sheet/fnhelp.c:188
+msgid "The interest in one period's payment."
+msgstr "Os juros no pagamento de um período."
+
+#: apps/sheet/fnhelp.c:189
+msgid "The part of one period's payment that pays the loan off."
+msgstr "A parte do pagamento de um período que amortiza o empréstimo."
+
+#: apps/sheet/fnhelp.c:190
+msgid "What future amounts are worth today, at a rate."
+msgstr "O que valores futuros valem hoje, a uma taxa."
+
+#: apps/sheet/fnhelp.c:191
+msgid "The rate of return of a series of amounts."
+msgstr "A taxa de retorno de uma série de valores."
+
+#: apps/sheet/fnhelp.c:192
+msgid "Depreciation each period, in a straight line."
+msgstr "A depreciação de cada período, em linha reta."
+
+#: apps/sheet/fnhelp.c:193
+msgid "The effective yearly rate."
+msgstr "A taxa anual efetiva."
+
+#: apps/sheet/fnhelp.c:194
+msgid "The nominal yearly rate."
+msgstr "A taxa anual nominal."
+
+#: apps/sheet/format.c:223
+msgid "AaBbYyZz 123"
+msgstr "AaBbYyZz 123"
+
+#: apps/sheet/format.c:428 apps/sheet/format.c:477
+msgid "Format Cells"
+msgstr "Formatar células"
+
+#: apps/sheet/format.c:473
+msgid "Border"
+msgstr "Borda"
+
+#: apps/sheet/format.c:488
+msgid "Category:"
+msgstr "Categoria:"
+
+#: apps/sheet/format.c:494
+msgid "Decimal places:"
+msgstr "Casas decimais:"
+
+#: apps/sheet/format.c:499
+msgid "Thousands separator"
+msgstr "Separador de milhares"
+
+#: apps/sheet/format.c:500
+msgid "Negative numbers in red"
+msgstr "Números negativos em vermelho"
+
+#: apps/sheet/format.c:502
+msgid "Written as:"
+msgstr "Escrito como:"
+
+#: apps/sheet/format.c:506
+msgid "Format code:"
+msgstr "Código do formato:"
+
+#: apps/sheet/format.c:510
+msgid "Justified"
+msgstr "Justificado"
+
+#: apps/sheet/format.c:520
+msgid "Wrap text onto more lines when the column is narrow"
+msgstr "Quebrar o texto em mais linhas quando a coluna for estreita"
+
+#: apps/sheet/format.c:552
+msgid "Line:"
+msgstr "Linha:"
+
+#: apps/sheet/format.c:558
+msgid "Inside"
+msgstr "Dentro"
+
+#: apps/sheet/format.c:567
+msgid "Choose a line and its color, then click where it goes. Click again to take it away."
+msgstr "Escolha uma linha e a cor dela e clique onde ela vai. Clique de novo para tirá-la."
+
+#: apps/sheet/format.c:570
+msgid "Background color:"
+msgstr "Cor de fundo:"
+
+#: apps/sheet/format.c:576
+msgid "Any other:"
+msgstr "Qualquer outra:"
+
+#: apps/sheet/main.c:48 apps/sheet/main.c:811
+msgid "Print Preview"
+msgstr "Visualizar impressão"
+
+#: apps/sheet/main.c:50
+msgid "Chart"
+msgstr "Gráfico"
+
+#: apps/sheet/main.c:331
+#, c-format
+msgid "%d of %d rows shown"
+msgstr "%d de %d linhas à mostra"
+
+#: apps/sheet/main.c:667
+#, c-format
+msgid "Deskpad Sheet was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"
+msgstr "O Deskpad Sheet foi interrompido antes de \"%s\" ser salvo, mas uma cópia foi guardada. Abrir a cópia?"
+
+#: apps/sheet/main.c:719 apps/sheet/main.c:810
+msgid "Print Area"
+msgstr "Área de impressão"
+
+#: apps/sheet/main.c:808
+msgid "Print Only What's Chosen"
+msgstr "Imprimir só o selecionado"
+
+#: apps/sheet/main.c:808
+msgid "Print Everything"
+msgstr "Imprimir tudo"
+
+#: apps/sheet/main.c:810
+msgid "Save as PDF..."
+msgstr "Salvar como PDF..."
+
+#: apps/sheet/main.c:810 apps/works/print.c:470
+msgid "Page Setup..."
+msgstr "Configurar página..."
+
+#: apps/sheet/main.c:811
+msgid "Print...\tCtrl+P"
+msgstr "Imprimir...\tCtrl+P"
+
+#: apps/sheet/main.c:825
+msgid "Chart..."
+msgstr "Gráfico..."
+
+#: apps/sheet/main.c:833 apps/sheet/main.c:858
+msgid "Show Hidden Rows"
+msgstr "Mostrar linhas ocultas"
+
+#: apps/sheet/main.c:834 apps/sheet/main.c:859
+msgid "Show Hidden Columns"
+msgstr "Mostrar colunas ocultas"
+
+#: apps/sheet/main.c:835
+msgid "Cells...\tCtrl+1"
+msgstr "Células...\tCtrl+1"
+
+#: apps/sheet/main.c:839
+msgid "Rows and Columns"
+msgstr "Linhas e colunas"
+
+#: apps/sheet/main.c:841
+msgid "Filter\tCtrl+Shift+L"
+msgstr "Filtro\tCtrl+Shift+L"
+
+#: apps/sheet/main.c:841
+msgid "Filter Again"
+msgstr "Filtrar de novo"
+
+#: apps/sheet/main.c:852
+msgid "Edit Chart..."
+msgstr "Editar gráfico..."
+
+#: apps/sheet/main.c:858
+msgid "Format Cells..."
+msgstr "Formatar células..."
+
+#: apps/sheet/print.c:584
+#, c-format
+msgid "\"%.100s\" isn't a place in the sheet. Write cells as A1:D20, rows as 1:2 and columns as A:B."
+msgstr "\"%.100s\" não é um lugar na planilha. Escreva células como A1:D20, linhas como 1:2 e colunas como A:B."
+
+#: apps/sheet/print.c:585 apps/sheet/print.c:588 apps/sheet/print.c:640 apps/works/print.c:635
+msgid "Page Setup"
+msgstr "Configurar página"
+
+#: apps/sheet/print.c:638
+msgid "Page"
+msgstr "Página"
+
+#: apps/sheet/print.c:638
+msgid "Header and Footer"
+msgstr "Cabeçalho e rodapé"
+
+#: apps/sheet/print.c:651
+msgid "Size of what's printed"
+msgstr "Tamanho da impressão"
+
+#: apps/sheet/print.c:652 apps/sheet/print.c:653
+msgid "Scale:"
+msgstr "Escala:"
+
+#: apps/sheet/print.c:657 apps/sheet/print.c:658
+msgid "Fit on"
+msgstr "Caber em"
+
+#: apps/sheet/print.c:662
+msgid "page(s) across and"
+msgstr "página(s) de largura e"
+
+#: apps/sheet/print.c:662
+msgid "down (empty: as many as it takes)"
+msgstr "de altura (vazio: quantas forem precisas)"
+
+#: apps/sheet/print.c:672
+msgid "Header"
+msgstr "Cabeçalho"
+
+#: apps/sheet/print.c:672
+msgid "Footer"
+msgstr "Rodapé"
+
+#: apps/sheet/print.c:672 apps/works/print.c:606
+msgid "Left:"
+msgstr "Esquerda:"
+
+#: apps/sheet/print.c:672
+msgid "Center:"
+msgstr "Centro:"
+
+#: apps/sheet/print.c:672 apps/works/print.c:606
+msgid "Right:"
+msgstr "Direita:"
+
+#: apps/sheet/print.c:685
+msgid "&P is the page's number, &N how many there are, &D the date, &T the time, &F the file's name and &A the sheet's."
+msgstr "&P é o número da página, &N quantas há, &D a data, &T a hora, &F o nome do arquivo e &A o da planilha."
+
+#: apps/sheet/print.c:688
+msgid "Print only:"
+msgstr "Imprimir só:"
+
+#: apps/sheet/print.c:688
+msgid "Rows on every page:"
+msgstr "Linhas em todas as páginas:"
+
+#: apps/sheet/print.c:688
+msgid "Columns on every page:"
+msgstr "Colunas em todas as páginas:"
+
+#: apps/sheet/print.c:706
+msgid "everything"
+msgstr "tudo"
+
+#: apps/sheet/print.c:707
+msgid "What's chosen"
+msgstr "O selecionado"
+
+#: apps/sheet/print.c:711
+msgid "Row numbers and column letters"
+msgstr "Números das linhas e letras das colunas"
+
+#: apps/sheet/print.c:711
+msgid "In the middle of the page across"
+msgstr "No meio da página, na horizontal"
+
+#: apps/sheet/print.c:712
+msgid "In the middle of the page down"
+msgstr "No meio da página, na vertical"
+
+#: apps/sheet/print.c:717
+msgid "Order of the pages"
+msgstr "Ordem das páginas"
+
+#: apps/sheet/print.c:718
+msgid "Down, then across"
+msgstr "Para baixo, depois para o lado"
+
+#: apps/sheet/print.c:719
+msgid "Across, then down"
+msgstr "Para o lado, depois para baixo"
+
+#: apps/works/print.c:62
+#, c-format
+msgid "The document couldn't be printed.\n%.500s"
+msgstr "Não foi possível imprimir o documento.\n%.500s"
+
+#: apps/works/print.c:77
+msgid "There's nothing to print."
+msgstr "Não há nada para imprimir."
+
+#: apps/works/print.c:77
+msgid "There's no room for the pages to be made ready."
+msgstr "Não há espaço para preparar as páginas."
+
+#: apps/works/print.c:116
+msgid "PDF Document (*.pdf)"
+msgstr "Documento PDF (*.pdf)"
+
+#: apps/works/print.c:131
+msgid "Save as PDF"
+msgstr "Salvar como PDF"
+
+#: apps/works/print.c:149
+msgid "PDF file..."
+msgstr "Arquivo PDF..."
+
+#: apps/works/print.c:152
+msgid "Looking for printers..."
+msgstr "Procurando impressoras..."
+
+#: apps/works/print.c:152
+msgid "No printer is set up: add one in Control Panel > Printers."
+msgstr "Nenhuma impressora configurada: adicione uma em Painel de controle > Impressoras."
+
+#: apps/works/print.c:236
+#, c-format
+msgid "Write which pages, as in 1-3, 5. The document has %d."
+msgstr "Escreva quais páginas, como 1-3, 5. O documento tem %d."
+
+#: apps/works/print.c:277
+msgid "Pages"
+msgstr "Páginas"
+
+#: apps/works/print.c:279
+msgid "The page I'm on"
+msgstr "A página atual"
+
+#: apps/works/print.c:280 apps/works/print.c:281
+msgid "These:"
+msgstr "Estas:"
+
+#: apps/works/print.c:285
+msgid "Copies"
+msgstr "Cópias"
+
+#: apps/works/print.c:286 apps/works/print.c:287
+msgid "Number of copies:"
+msgstr "Número de cópias:"
+
+#: apps/works/print.c:289
+msgid "Each copy together"
+msgstr "Agrupar as cópias"
+
+#: apps/works/print.c:291
+msgid "On both sides of the paper"
+msgstr "Nos dois lados do papel"
+
+#: apps/works/print.c:329
+msgid "Nothing to print"
+msgstr "Nada para imprimir"
+
+#: apps/works/print.c:465
+#, c-format
+msgid "Print Preview - %.200s"
+msgstr "Visualizar impressão - %.200s"
+
+#: apps/works/print.c:581
+msgid "Another size"
+msgstr "Outro tamanho"
+
+#: apps/works/print.c:584
+msgid "Paper"
+msgstr "Papel"
+
+#: apps/works/print.c:589
+msgid "in"
+msgstr "pol"
+
+#: apps/works/print.c:589
+msgid "cm"
+msgstr "cm"
+
+#: apps/works/print.c:598
+msgid "Upright"
+msgstr "Retrato"
+
+#: apps/works/print.c:599
+msgid "Sideways"
+msgstr "Paisagem"
+
+#: apps/works/print.c:603
+#, c-format
+msgid "Margins (%s)"
+msgstr "Margens (%s)"
+
+#: apps/works/print.c:606
+msgid "Top:"
+msgstr "Superior:"
+
+#: apps/works/print.c:606
+msgid "Bottom:"
+msgstr "Inferior:"
+
+#: apps/works/print.c:606
+msgid "Header:"
+msgstr "Cabeçalho:"
+
+#: apps/works/print.c:606
+msgid "Footer:"
+msgstr "Rodapé:"
+
+#: apps/works/print.c:635
+msgid "The margins leave no room on the page. Make them smaller, or the paper larger."
+msgstr "As margens não deixam espaço na página. Diminua-as ou use um papel maior."
+
+#: apps/works/tools.c:393
+msgid "More Colors..."
+msgstr "Mais cores..."
