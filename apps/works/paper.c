@@ -664,15 +664,17 @@ static void screen_image(Paper *p, double x, double y, double w, double h, const
 {
 	int x0 = dpX(sx(p, x)), y0 = dpY(sy(p, y)), W = dpX(sx(p, x + w)) - x0, H = dpY(sy(p, y + h)) - y0;
 	Display *d = ui_display();
-	if (W < 1 || H < 1 || W > 8192 || H > 8192)
+	/* (only what's in sight of it: enlarged, a picture's many times the window) */
+	int l = x0 < 0 ? -x0 : 0, t = y0 < 0 ? -y0 : 0, vw = (p->s->w - x0 < W ? p->s->w - x0 : W) - l, vh = (p->s->h - y0 < H ? p->s->h - y0 : H) - t;
+	if (W < 1 || H < 1 || vw < 1 || vh < 1)
 		return;
-	uint32_t *o = malloc((size_t)W * (size_t)H * 4);
+	uint32_t *o = malloc((size_t)vw * (size_t)vh * 4);
 	if (!o)
 		return;
-	for (int j = 0; j < H; j++) {   /* (each pixel the average of those it covers) */
+	for (int j = t; j < t + vh; j++) {   /* (each pixel the average of those it covers) */
 		int ya = (int)((long)j * ih / H), yz = (int)((long)(j + 1) * ih / H);
 		yz = yz > ya ? yz : ya + 1;
-		for (int i = 0; i < W; i++) {
+		for (int i = l; i < l + vw; i++) {
 			int xa = (int)((long)i * iw / W), xz = (int)((long)(i + 1) * iw / W);
 			xz = xz > xa ? xz : xa + 1;
 			int stepx = (xz - xa + 7) / 8, stepy = (yz - ya + 7) / 8;   /* (64 of them at most: enough to tell) */
@@ -682,21 +684,21 @@ static void screen_image(Paper *p, double x, double y, double w, double h, const
 					uint32_t c = argb[(size_t)v * (size_t)iw + (size_t)u], ca = c >> 24;
 					a += ca, r += (c >> 16 & 255) * ca / 255, g += (c >> 8 & 255) * ca / 255, b += (c & 255) * ca / 255, n++;
 				}
-			o[(size_t)j * (size_t)W + (size_t)i] = (a / n) << 24 | (r / n) << 16 | (g / n) << 8 | b / n;
+			o[(size_t)(j - t) * (size_t)vw + (size_t)(i - l)] = (a / n) << 24 | (r / n) << 16 | (g / n) << 8 | b / n;
 		}
 	}
-	Pixmap pm = XCreatePixmap(d, DefaultRootWindow(d), (unsigned)W, (unsigned)H, 32);
+	Pixmap pm = XCreatePixmap(d, DefaultRootWindow(d), (unsigned)vw, (unsigned)vh, 32);
 	GC gc = XCreateGC(d, pm, 0, NULL);
-	XImage *im = XCreateImage(d, NULL, 32, ZPixmap, 0, (char *)o, (unsigned)W, (unsigned)H, 32, W * 4);
+	XImage *im = XCreateImage(d, NULL, 32, ZPixmap, 0, (char *)o, (unsigned)vw, (unsigned)vh, 32, vw * 4);
 	if (im) {
 		uint16_t probe = 1;
 		im->byte_order = *(unsigned char *)&probe ? LSBFirst : MSBFirst;
-		XPutImage(d, pm, gc, im, 0, 0, 0, 0, (unsigned)W, (unsigned)H);
+		XPutImage(d, pm, gc, im, 0, 0, 0, 0, (unsigned)vw, (unsigned)vh);
 		im->data = NULL;
 		XDestroyImage(im);
 	}
 	Picture q = XRenderCreatePicture(d, pm, XRenderFindStandardFormat(d, PictStandardARGB32), 0, NULL);
-	XRenderComposite(d, PictOpOver, q, None, p->s->pic, 0, 0, 0, 0, x0, y0, (unsigned)W, (unsigned)H);
+	XRenderComposite(d, PictOpOver, q, None, p->s->pic, 0, 0, 0, 0, x0 + l, y0 + t, (unsigned)vw, (unsigned)vh);
 	XRenderFreePicture(d, q), XFreePixmap(d, pm), XFreeGC(d, gc);
 	free(o);
 }
