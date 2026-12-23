@@ -129,6 +129,11 @@ class Pen:
             lo, hi = math.floor(lo + 0.5), math.ceil(hi - 0.5)
         return (lo, hi) if hi > lo else (lo, lo + 0.01)
 
+    def edges(self, a, b, o):
+        """the whole pixels a box from a to b lies on (its first edge, and past its last), as box() puts it: what's inside
+        another box is measured from these, the same number of pixels from each side, not put on pixels by itself"""
+        return math.floor(o + a * self.k + 0.01), math.ceil(o + b * self.k - 0.01)
+
     def mapper(self, x0, y0, x1, y1, lw):
         a, b = self.fit(x0, x1, self.ox, lw)
         c, d = self.fit(y0, y1, self.oy, lw)
@@ -356,15 +361,32 @@ def folder(p, open_=False):
 
 
 def monitor(p, x=5, y=5, w=54, h=42, screen=None, foot=True):
+    """a screen in its case, on its foot. The case goes on whole pixels; the screen and the foot are measured from the case's
+    pixels (as far in from the left as from the right, the foot under its middle), whatever size and wherever it is"""
+    k = p.k
+    left, right = p.edges(x, x + w, p.ox)
+    top, bottom = p.edges(y, y + h, p.oy)
+    ux, uy = (lambda v: (v - p.ox) / k), (lambda v: (v - p.oy) / k)   # (a pixel's edge, in the picture's units)
     if foot:
-        c, f = x + w / 2, min(17, w * 0.46)
+        c = ux((left + right) / 2)
+
+        def under(half):   # (so wide about the case's middle: whole pixels, odd or even as the case is)
+            a, b = p.edges(c - half, c + half, p.ox)
+            n = b - a - (b - a - (right - left)) % 2
+            return ux((left + right - n) / 2), n / k
         p.shadow(c, y + h + 11, w * 0.45, 4)
-        p.poly([(c - 7, y + h - 1), (c + 7, y + h - 1), (c + 9, y + h + 6), (c - 9, y + h + 6)], H("cfc8b2", "e9e3d0", "a79f86"))
-        p.box(c - f, y + h + 5, 2 * f, 6, V("f3eedd", "cdc5ae"), OUT, 2)
+        if p.px < 40:   # (small: its sides on whole pixels too, not a slope's blur)
+            p.box(*under(7.5)[:1], y + h - 1, under(7.5)[1], 7, H("cfc8b2", "e9e3d0", "a79f86"))
+        else:
+            p.poly([(c - 7, y + h - 1), (c + 7, y + h - 1), (c + 9, y + h + 6), (c - 9, y + h + 6)], H("cfc8b2", "e9e3d0", "a79f86"))
+        bx, bw = under(min(17, w * 0.46))
+        p.box(bx, y + h + 5, bw, 6, V("f3eedd", "cdc5ae"), OUT, 2)
     p.box(x, y, w, h, D("fdfaf0", "e6dfca", "c4bba0"), OUT, 3)
-    p.box(x + 5, y + 5, w - 10, h - 12, screen or D("1ba39f", "00807e", "005456"), "2a3a3a", 1.5)
+    side, above, below = (max(1, math.floor(v * k + 0.5)) for v in (5, 5, 7))
+    sx, sy, sw, sh = ux(left + side), uy(top + above), (right - left - 2 * side) / k, (bottom - top - above - below) / k
+    p.box(sx, sy, sw, sh, screen or D("1ba39f", "00807e", "005456"), "2a3a3a", 1.5)
     if not p.tiny:
-        p.poly([(x + 6.5, y + 6.5), (x + w * 0.62, y + 6.5), (x + w * 0.32, y + h - 8.5), (x + 6.5, y + h - 8.5)],
+        p.poly([(sx + 1.5, sy + 1.5), (x + w * 0.62, sy + 1.5), (x + w * 0.32, sy + sh - 1.5), (sx + 1.5, sy + sh - 1.5)],
                D("ffffff66", "ffffff0a"), None)
         p.oval(x + w - 7, y + h - 3.6, 1.2, 1.2, flat("35c04a"), None)
 
@@ -375,7 +397,9 @@ DESK = D("6aa0dc", "3a6ea5", "264a78")
 def case(p, x=41, y=30, w=20, h=29):
     """the computer's, beside its screen"""
     p.box(x, y, w, h, D("fbf7ec", "ded6bf", "b9af93"), OUT, 2)
-    p.box(x + 3, y + 4, w - 6, 4, flat("8d8570"), "5e5849", 0.8, 0.7)
+    left, right = p.edges(x, x + w, p.ox)   # (its slot as far from its left side as from its right, to the pixel)
+    side = max(1, math.floor(3 * p.k + 0.5))
+    p.box((left + side - p.ox) / p.k, y + 4, (right - left - 2 * side) / p.k, 4, flat("8d8570"), "5e5849", 0.8, 0.7)
     p.line([(x + 3, y + 12), (x + w - 3, y + 12)], "8d8570", 1)
     p.oval(x + w - 5.5, y + h - 6, 1.8, 1.8, flat("2cb84c"), None)
 
@@ -728,10 +752,10 @@ def person(p):
 
 
 def network(p):
-    p.curve([(15, 34), (15, 54), (32, 54)], "26324e", 4.5)
-    p.curve([(15, 34), (15, 54), (32, 54)], "7ab0ec", 2)
-    monitor(p, 1, 2, 31, 25)
-    monitor(p, 32, 27, 31, 25)
+    p.curve([(16, 33), (16, 51), (34, 51)], "26324e", 4.5)
+    p.curve([(16, 33), (16, 51), (34, 51)], "7ab0ec", 2)
+    monitor(p, 3, 2, 28, 23)   # (the two as wide as each other at every size, and neither on the picture's last column or row)
+    monitor(p, 33, 26, 28, 23)
 
 
 def camera(p):
@@ -1236,8 +1260,9 @@ def taskbar(p):
     monitor(p, screen=DESK)
     p.box(11, 31, 42, 7.5, V("f1eee6", "cfc9bb"), None)
     p.box(12, 32, 11, 5.5, D("7ad890", "26a04c", "146a30"), None if p.tiny else DKGREEN, 0.6, 0.8)
-    for x in (25, 34):
-        p.box(x, 32, 7.5, 5.5, D("ffffff", "e4e0d6", "b8b2a2"), None if p.tiny else "7a7466", 0.4, 0.8)
+    first, wide, gap = p.edges(25, 25, p.ox)[0], max(2, round(7.5 * p.k)), max(1, round(1.5 * p.k))
+    for i in range(2):   # (two windows' buttons: as wide as each other, a whole pixel or more between them)
+        p.box((first + i * (wide + gap) - p.ox) / p.k, 32, wide / p.k, 5.5, D("ffffff", "e4e0d6", "b8b2a2"), None if p.tiny else "7a7466", 0.4, 0.8)
 
 
 @pic("deskpad")

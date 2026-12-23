@@ -57,6 +57,15 @@ class Pen:
         x1, y1 = max(x0, self.p(x + w) - 1), max(y0, self.p(y + h) - 1)
         return x0, y0, x1, y1
 
+    def mid(self, x, y, w, h):
+        """a box meant for the middle of the picture, so that it is there to the pixel: the same box, as many pixels from
+        the left as from the right (the fewer of the two it would have had: a half rounds up at both its edges)"""
+        if abs(x + w / 2 - 16) > 1e-6:
+            return x, y, w, h
+        a, _, b, _ = self.box(x, 0, w, 1)
+        m = min(a, self.n - 1 - b)
+        return m / self.k, y, (self.n - 2 * m) / self.k, h
+
     def rect(self, x, y, w, h, fill, outline=None):
         self.d.rectangle(self.box(x, y, w, h), fill=fill, outline=outline)
 
@@ -218,6 +227,7 @@ def down_arrow(pen, x, y, s, color=GREEN):
 
 
 def monitor(pen, x=3, y=3, w=26, h=20, screen=TEAL):
+    x, y, w, h = pen.mid(x, y, w, h)
     pen.bevel(x, y, w, h, BEIGE)
     with pen.mirror(x, w):
         pen.rect(x + w * 0.12, y + h * 0.14, w * 0.76, h * 0.68, screen, OUTLINE)
@@ -226,6 +236,7 @@ def monitor(pen, x=3, y=3, w=26, h=20, screen=TEAL):
 
 
 def window_shape(pen, x, y, w, h, title=NAVY, body=WHITE):
+    x, y, w, h = pen.mid(x, y, w, h)
     pen.rect(x, y, w, h, body, OUTLINE)
     x0, y0, x1, _ = pen.box(x, y, w, h)   # (its title bar inside its edges)
     pen.d.rectangle((x0 + 1, y0 + 1, x1 - 1, y0 + max(1, pen.p(max(3, h * 0.2)))), fill=title)
@@ -537,9 +548,17 @@ def _headphones(pen):
 
 @icon("devices", "network-wired", "network-workgroup", "network-server")
 def _network(pen):
+    pen.line([(8, 18), (8, 28), (22, 28)], OUTLINE)   # (the cable first: the two feet over it, whole)
     monitor(pen, 1, 1, 15, 12)
     monitor(pen, 16, 12, 15, 12)
-    pen.line([(8, 18), (8, 28), (22, 28)], OUTLINE)
+
+
+@icon("status", "network-wired-disconnected")
+def _unplugged(pen):
+    _network(pen)
+    w = max(2, pen.p(4))
+    for a, b in (((16, 16), (30, 30)), ((30, 16), (16, 30))):
+        pen.line([a, b], RED, width=w)
 
 
 # mime types
@@ -733,7 +752,8 @@ def _theme(pen):
 def _run(pen):
     window_shape(pen, 1, 4, 26, 22, body=FACE)
     pen.rect(4, 15, 20, 5, WHITE, OUTLINE)
-    pen.poly([(20, 22), (30, 22), (30, 18), (31, 18), (31, 30), (30, 30), (30, 26), (20, 26)], OUTLINE)
+    with pen.mirror(y=18, h=12):   # (the green arrow of the others' Run)
+        pen.poly([(31, 24), (25, 18), (25, 22), (18, 22), (18, 26), (25, 26), (25, 30)], GREEN, DKGREEN)
 
 
 @icon("apps", "system-search", "edit-find", "search")
@@ -802,8 +822,8 @@ def _games(pen):
       "applications-multimedia", "applications-science", "applications-education")
 def _appgeneric(pen):
     window_shape(pen, 2, 4, 28, 24)
-    pen.rect(5, 11, 22, 14, FACE)
-    pen.bevel(8, 14, 16, 8, FACE)
+    pen.rect(*pen.mid(5, 11, 22, 14), FACE)
+    pen.bevel(*pen.mid(8, 14, 16, 8), FACE)
 
 
 @icon("apps", "system-software-install", "system-software-update", "software-update-available")
