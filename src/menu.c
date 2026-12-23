@@ -793,7 +793,7 @@ static void set_hover(int k, int i)   /* (the two rows that change, not the whol
 static void move_hover(int dir)
 {
 	Level *l = &lv[nlv - 1];
-	int i = l->hover;
+	int i = l->hover < 0 && dir < 0 ? 0 : l->hover;   /* (from none: up is to the last) */
 	for (int k = 0; k < l->n; k++) {
 		i = (i + dir + l->n) % l->n;
 		if (selectable(&l->items[i]))

@@ -393,7 +393,7 @@ void ui_pmenu_event(XEvent *e)
 			} else if (sym != XK_Right)
 				pmenu_choose(m, m->hover);
 		} else if (sym == XK_Up || sym == XK_Down) {
-			int d = sym == XK_Up ? -1 : 1, h = m->hover;
+			int d = sym == XK_Up ? -1 : 1, h = m->hover < 0 && d < 0 ? 0 : m->hover;   /* (from none: up is to the last) */
 			for (int k = 0; k < m->n; k++) {
 				h = (h + d + m->n) % m->n;
 				if (!m->items[h].separator && !m->items[h].disabled)

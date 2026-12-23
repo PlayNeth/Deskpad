@@ -615,6 +615,12 @@ int b_on_key(UiWindow *uw, KeySym sym, unsigned state)
 		delete_selected();
 		return 1;
 	}
+	if (sym == XK_slash && !ctrl && !alt && uw->focus == b_list) {   /* (no name starts with one: it's a path, for the box) */
+		uw->focus = b_name;
+		b_ac_set_name("/");
+		ui_redraw(uw);
+		return 1;
+	}
 	if (alt && sym == XK_Left) {
 		b_go_back();
 		return 1;
