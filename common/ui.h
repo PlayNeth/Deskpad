@@ -196,6 +196,7 @@ int ui_check_h(const char *text, int w);   /* (a check box that wide: 18, or as 
 
 /* a top-level window: a dialog (fixed size, close button only) or a resizable window */
 UiWindow *ui_window(const char *title, int w, int h, int dialog);
+int ui_window_alive(UiWindow *uw);   /* (not closed since) */
 Widget *ui_add(UiWindow *uw, UiType type, int x, int y, int w, int h, const char *text);
 void ui_set_items(Widget *wd, const char *const *items, int n);   /* copies them */
 void ui_set_item_icons(Widget *wd, const char *const *icons, int n);

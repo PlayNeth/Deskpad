@@ -100,7 +100,6 @@ void ui_band_to(Widget *wd, int x, int y);
 void ui_list_press(UiWindow *uw, Widget *wd, XButtonEvent *e);
 
 /* ui.c */
-int ui_window_alive(UiWindow *uw);
 int ui_visible(const Widget *wd);
 int ui_focusable(const Widget *wd);
 void ui_check_window(UiWindow *uw);

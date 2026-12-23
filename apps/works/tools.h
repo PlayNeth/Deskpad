@@ -33,7 +33,6 @@ void palette_open(UiWindow *win, int x, int y, const char *usual, int now, void 
 void color_dialog(UiWindow *owner, int now, void (*chosen)(int c));   /* (any colour at all) */
 int palette_event(XEvent *e);                        /* (first look at every event: 1: it was its) */
 void palette_draw(UiWindow *win, Surface *s);        /* (over everything else) */
-int palette_shown(void);
 void swatches_show(Surface *s, int x, int y, int now);   /* (its colours alone, 160 x 100; now: marked) */
 int swatches_at(int x, int y);                           /* (the colour there, or -1) */
 

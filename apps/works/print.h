@@ -15,7 +15,6 @@ typedef struct {
 } Prints;
 
 void print_dialog(UiWindow *owner, const Prints *j);
-void print_now(UiWindow *owner, const Prints *j);       /* (all of it, on the usual printer) */
 void print_preview(UiWindow *owner, const Prints *j);
 void print_preview_again(void);                         /* (the settings changed, or the document: drawn once more) */
 void print_pdf(UiWindow *owner, const Prints *j, const char *start, const char *name);

@@ -1,6 +1,7 @@
 /* Printing (see print.h): the Print box, Print Preview, PDFs, and Page Setup's page. The printers are CUPS', asked and
  * told with its own commands (lpstat, lp); what's sent to them is the same PDF that can be kept. */
 #include "print.h"
+#include "put.h"
 #include "tools.h"
 #include "../../common/browse.h"
 #include "../../common/config.h"
@@ -106,12 +107,13 @@ static void send(const Prints *j, const char *printer, int copies, int sides, in
 	job_run(v, NULL, NULL, 0, NULL, sent, strdup(path));
 }
 
+static int pdf_made(const char *tmp, void *arg) { return make_pdf(arg, tmp, NULL, NULL); }
 static void pdf_named(const char *path, int type)
 {
 	(void)type;
 	if (!path || !*path || !now)
 		return;
-	if (make_pdf(now, path, NULL, NULL) != 0) {
+	if (put_file(path, pdf_made, (void *)(uintptr_t)now) != 0) {
 		char t[PATH_MAX + 64];
 		snprintf(t, sizeof t, _("%s couldn't be saved."), path);
 		ui_message(now->program, t);
@@ -143,7 +145,7 @@ void print_pdf(UiWindow *owner, const Prints *j, const char *start, const char *
 /* ---------- the printers ---------- */
 
 static struct { char name[128]; } printer[64];
-static int nprinter, usual = -1, asked, straight;   /* (asked: 1 being found, 2 known; straight: printed as soon as they are) */
+static int nprinter, usual = -1, asked;   /* (asked: 1 being found, 2 known) */
 static UiWindow *box;
 static Widget *who_c, *all_r, *here_r, *some_r, *some_e, *copies_e, *collate_c, *sides_c, *ok_b, *told_l;
 
@@ -178,13 +180,6 @@ static void known(int ok, const char *out, void *arg)
 	for (int i = 0; i < nprinter; i++)
 		usual = !strcmp(printer[i].name, def) ? i : usual;
 	who_shows();
-	if (straight && now) {
-		straight = 0;
-		if (nprinter)
-			send(now, printer[usual < 0 ? 0 : usual].name, 1, 0, 1, NULL);
-		else
-			print_dialog(owner_win, now);
-	}
 }
 
 static void find_printers(void)
@@ -306,13 +301,6 @@ void print_dialog(UiWindow *owner, const Prints *j)
 	if (asked != 1)
 		find_printers(), who_shows();
 	ui_show(box);
-}
-
-void print_now(UiWindow *owner, const Prints *j)
-{
-	now = j, owner_win = owner, straight = 1;
-	if (asked != 1)
-		find_printers();
 }
 
 /* ---------- Print Preview ---------- */
@@ -505,11 +493,11 @@ void print_preview_again(void)
 
 void print_closed(void)
 {
+	file_browse_close(owner_win);
 	if (look)
 		ui_close(look);
 	if (box)
 		ui_close(box);
-	straight = 0;
 }
 
 /* ---------- Page Setup's page ---------- */

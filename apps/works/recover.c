@@ -69,6 +69,18 @@ void recover_done(void)
 	kept = 0;
 }
 
+static void reap(void *arg)   /* (the copy's writer done: how long it took; one that couldn't is tried again) */
+{
+	int st;
+	if (writer > 0 && waitpid(writer, &st, WNOHANG) == writer) {
+		writer = 0, took = since(&began);
+		if (!WIFEXITED(st) || WEXITSTATUS(st))
+			kept = 0;
+	}
+	if (writer > 0)
+		ui_timer(250, reap, arg);
+}
+
 static void write_copy(void)
 {
 	char p[PATH_MAX], t[PATH_MAX];
@@ -84,8 +96,13 @@ static void write_copy(void)
 		return;
 	kept = state();
 	clock_gettime(CLOCK_MONOTONIC, &began);
-	if ((writer = fork()) != 0)
+	if ((writer = fork()) != 0) {
+		if (writer > 0)
+			ui_timer_cancel(reap, NULL), ui_timer(250, reap, NULL);
+		else
+			writer = 0, kept = 0;
 		return;
+	}
 	snprintf(p, sizeof p, "%s%s", base, ext), snprintf(t, sizeof t, "%s%s.new", base, ext);
 	(void)umask(077);
 	_exit(save(t) == 0 && rename(t, p) == 0 ? 0 : 1);
@@ -93,9 +110,6 @@ static void write_copy(void)
 
 static void tick(void *arg)
 {
-	int st;
-	if (writer > 0 && waitpid(writer, &st, WNOHANG) == writer)
-		writer = 0, took = since(&began);
 	if (!writer && !state()) {
 		if (lock >= 0)
 			recover_done();

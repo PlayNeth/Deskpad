@@ -505,7 +505,7 @@ int works_inches(void)
 
 /* ---------- any colour ---------- */
 
-static UiWindow *any_win;
+static UiWindow *any_win, *any_owner;
 static Widget *any_w, *any_e;
 static RGB any;
 static void (*any_chosen)(int c);
@@ -540,7 +540,7 @@ void color_dialog(UiWindow *owner, int now, void (*chosen)(int c))
 	enum { W = 300, H = 176 };
 	if (any_win)
 		ui_close(any_win);
-	any = now < 0 ? (RGB){255, 255, 255} : (RGB){(unsigned char)(now >> 16), (unsigned char)(now >> 8), (unsigned char)now}, any_chosen = chosen;
+	any_owner = owner, any = now < 0 ? (RGB){255, 255, 255} : (RGB){(unsigned char)(now >> 16), (unsigned char)(now >> 8), (unsigned char)now}, any_chosen = chosen;
 	if (!(any_win = ui_window(_("Colors"), W, H, 1)))
 		return;
 	any_win->on_destroy = any_gone;
@@ -566,8 +566,6 @@ static const unsigned swatch[40] = {
 static struct { UiWindow *win; int x, y, now, lit; char usual[64]; void (*chosen)(int); } pal;
 enum { PAL_W = 8 * 20 + 8, PAL_H = 5 * 20 + 34 + 24 };
 
-int palette_shown(void) { return pal.win != NULL; }
-
 void palette_open(UiWindow *win, int x, int y, const char *usual, int now, void (*chosen)(int c))
 {
 	pal.win = win, pal.x = x + PAL_W > win->w ? win->w - PAL_W - 2 : x, pal.y = y + PAL_H > win->h ? win->h - PAL_H - 2 : y, pal.now = now, pal.lit = -2, pal.chosen = chosen;
@@ -588,6 +586,10 @@ static int pal_at(int x, int y)   /* (-1: the usual; -2: none) */
 
 int palette_event(XEvent *e)
 {
+	if (any_win && !ui_window_alive(any_owner))   /* (what was to have the colour is gone) */
+		ui_close(any_win);
+	if (!ui_window_alive(pal.win))
+		pal.win = NULL;
 	if (!pal.win)
 		return 0;
 	if (e->type == KeyPress || (e->type == ButtonPress && e->xbutton.window != pal.win->xwin) || (e->type == FocusOut && e->xfocus.mode == NotifyNormal && e->xfocus.detail != NotifyPointer)) {
