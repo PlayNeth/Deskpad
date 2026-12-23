@@ -150,6 +150,7 @@ My Computer lists the disks. A USB drive or a CD appears there when it is put in
 - Notepad: plain text, and a developer mode for writing and building programs
 - Deskpad Write: letters, reports and other documents, with styles, tables and pictures, in OpenDocument (.odt), Word (.docx) and rich text
 - Deskpad Sheet: tables, sums, formulas and charts, in OpenDocument (.ods) and Excel (.xlsx)
+- Deskpad Show: presentations, with designs, shapes, tables, pictures and transitions, in OpenDocument (.odp) and PowerPoint (.pptx); F5 starts the show
 - Camera: what the webcam sees, with pictures and videos of it
 - Paint: pictures, and an advanced mode with layers, filters and adjustments
 - Calculator: standard and scientific

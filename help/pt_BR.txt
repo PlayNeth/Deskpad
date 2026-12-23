@@ -150,6 +150,7 @@ Meu computador lista os discos. Um pen drive ou um CD aparece ali quando é colo
 - Bloco de Notas: texto simples, e um modo desenvolvedor para escrever e compilar programas
 - Deskpad Write: cartas, relatórios e outros documentos, com estilos, tabelas e imagens, em OpenDocument (.odt), Word (.docx) e rich text
 - Deskpad Sheet: tabelas, somas, fórmulas e gráficos, em OpenDocument (.ods) e Excel (.xlsx)
+- Deskpad Show: apresentações, com designs, formas, tabelas, imagens e transições, em OpenDocument (.odp) e PowerPoint (.pptx); F5 inicia a apresentação
 - Câmera: o que a webcam vê, com fotos e vídeos
 - Paint: imagens, e um modo avançado com camadas, filtros e ajustes
 - Calculadora: padrão e científica

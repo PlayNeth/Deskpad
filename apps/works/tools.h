@@ -36,6 +36,8 @@ int palette_shown(void);
 void swatches_show(Surface *s, int x, int y, int now);   /* (its colours alone, 160 x 100; now: marked) */
 int swatches_at(int x, int y);                           /* (the colour there, or -1) */
 
+void works_aside(UiWindow *box, UiWindow *owner, int x, int y, int w, int h);   /* (a box off what was found, there in its owner) */
+
 int works_inches(void);                              /* (the country measures in them) */
 
 /* a font by its family and size in the screen's pixels, kept open (family "": the interface's own fallback) */

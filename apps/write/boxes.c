@@ -569,6 +569,10 @@ static int find_go(int back)
 			anchor = (Pos){i, at}, caret = (Pos){i, at + len}, at_end = 0;
 			edit_closed();
 			moved();
+			if (fwin) {
+				int x, y, h;
+				caret_shown_at(&x, &y, &h), works_aside(fwin, win, x - 80, y, 80, h);
+			}
 			return 1;
 		}
 	}

@@ -18555,3 +18555,11 @@ msgstr "Forma"
 #: apps/show/stage.c:600
 msgid "Turn"
 msgstr "Girar"
+
+#: common/folderopts.c:51
+msgid "Spreadsheets"
+msgstr "Planilhas"
+
+#: common/folderopts.c:54
+msgid "Presentations"
+msgstr "Apresentações"

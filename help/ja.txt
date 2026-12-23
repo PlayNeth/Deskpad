@@ -150,6 +150,7 @@ Deskpad 独自のショートカットは次のとおりです。それぞれ、
 - メモ帳: プレーン テキストの編集と、プログラムを作成してビルドするための開発者モード
 - Deskpad Write: スタイル、表、画像を使った手紙、レポートなどの文書 (OpenDocument (.odt)、Word (.docx)、リッチ テキスト)
 - Deskpad Sheet: 表、合計、数式、グラフ (OpenDocument (.ods)、Excel (.xlsx))
+- Deskpad Show: デザイン、図形、表、画像、画面切り替えを使ったプレゼンテーション (OpenDocument (.odp)、PowerPoint (.pptx))。F5 キーで開始します
 - カメラ: Web カメラの映像の表示と、写真やビデオの撮影
 - ペイント: 画像の編集と、レイヤー、フィルター、色調補正を使える詳細モード
 - 電卓: 標準電卓と関数電卓

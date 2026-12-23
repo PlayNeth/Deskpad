@@ -150,6 +150,7 @@ Le Poste de travail affiche la liste des disques. Une clé USB ou un CD y appara
 - Bloc-notes : texte brut, et un mode développeur pour écrire et générer des programmes
 - Deskpad Write : lettres, rapports et autres documents, avec styles, tableaux et images, en OpenDocument (.odt), Word (.docx) et RTF
 - Deskpad Sheet : tableaux, sommes, formules et graphiques, en OpenDocument (.ods) et Excel (.xlsx)
+- Deskpad Show : présentations avec thèmes, formes, tableaux, images et transitions, en OpenDocument (.odp) et PowerPoint (.pptx) ; F5 lance le diaporama
 - Caméra : ce que voit la webcam, avec photos et vidéos
 - Paint : images, et un mode avancé avec calques, filtres et réglages
 - Calculatrice : standard et scientifique

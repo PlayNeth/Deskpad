@@ -79,13 +79,17 @@ NAMES = {
         "application-pdf": "application-postscript",
         "x-office-document":
             "application-msword application-vnd.oasis.opendocument.text application-rtf "
-            "application-vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application-vnd.openxmlformats-officedocument.wordprocessingml.document "
+            "application-vnd.openxmlformats-officedocument.wordprocessingml.template application-vnd.oasis.opendocument.text-template",
         "x-office-spreadsheet":
             "application-vnd.ms-excel application-vnd.oasis.opendocument.spreadsheet text-csv "
-            "application-vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "application-vnd.openxmlformats-officedocument.spreadsheetml.sheet "
+            "application-vnd.openxmlformats-officedocument.spreadsheetml.template application-vnd.oasis.opendocument.spreadsheet-template",
         "x-office-presentation":
             "application-vnd.ms-powerpoint application-vnd.oasis.opendocument.presentation "
-            "application-vnd.openxmlformats-officedocument.presentationml.presentation",
+            "application-vnd.openxmlformats-officedocument.presentationml.presentation "
+            "application-vnd.openxmlformats-officedocument.presentationml.slideshow "
+            "application-vnd.openxmlformats-officedocument.presentationml.template application-vnd.oasis.opendocument.presentation-template",
         "application-x-desktop": "application-x-theme",
         "application-x-bittorrent": "application-x-addon application-x-firmware",
     },

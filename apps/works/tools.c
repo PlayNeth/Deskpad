@@ -418,6 +418,24 @@ Widget *tools_add(UiWindow *win, int y, const Tool *t, int n, ToolHost *host)
 	return w;
 }
 
+void works_aside(UiWindow *box, UiWindow *owner, int x, int y, int w, int h)
+{
+	int bx, by, x0, y0, x1, y1, head = 26, gap = 10, sw, sh;   /* (head: its title bar) */
+	ui_screen_size(&sw, &sh);
+	ui_root_point(box, box->buf.mirror ? box->w : 0, 0, &bx, &by);
+	ui_root_point(owner, x, y, &x0, &y0), ui_root_point(owner, x + w, y + h, &x1, &y1);
+	if (x1 < x0) {   /* (a mirrored window) */
+		int t = x0;
+		x0 = x1, x1 = t;
+	}
+	if (bx > x1 || bx + box->w < x0 || by - head > y1 || by + box->h < y0)
+		return;
+	int below = y1 + gap + head, above = y0 - gap - box->h, foot = sh - 30;
+	if (below + box->h > foot && above < head)
+		return;
+	XMoveWindow(ui_display(), box->xwin, dpx(bx), dpx(below + box->h > foot ? above : below));
+}
+
 int works_inches(void)
 {
 	const char *m = nl_langinfo(_NL_MEASUREMENT_MEASUREMENT);   /* (1 metric, 2 inches) */

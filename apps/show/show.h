@@ -109,6 +109,7 @@ void table_fill(uint32_t c);
 void table_merge(void);
 void table_split(void);
 void table_lines(int eighths);
+int caret_shown_at(int *x, int *y, int *h);
 void find_go(const char *what, int same, int back);
 int replace_all(const char *what, const char *with, int same);
 int replace_one(const char *what, const char *with, int same);

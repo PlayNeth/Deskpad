@@ -311,7 +311,7 @@ void back_box(void)
 	}
 	const Slide *s = slide();
 	const Paint *f = s->back.kind ? &s->back : &deck->design[s->design].back;
-	int lw = widest(kind, 4) + 26, w = lw + 200 > 400 ? lw + 200 : 400;
+	int lw = widest(kind, 4) + 26, dw = widest(dn, 5) + 30 > 118 ? widest(dn, 5) + 30 : 118, w = lw + dw + 124;
 	if (!(bwin = ui_window(_("Background"), w, 228, 1)))
 		return;
 	bwin->on_destroy = b_gone, bwin->on_overlay = b_over;
@@ -323,16 +323,16 @@ void back_box(void)
 	how_r[!k ? 0 : k == PAINT_SOLID ? 1 : k == PAINT_PIC ? 3 : 2]->value = 1;
 	c1_b = ui_add(bwin, UI_CUSTOM, 12 + lw, 39, 56, 23, ""), c2_b = ui_add(bwin, UI_CUSTOM, 12 + lw + 62, 39, 56, 23, "");
 	c1_b->draw = c2_b->draw = swatch_draw, c1_b->event = c2_b->event = swatch_event;
-	dir_c = ui_add(bwin, UI_COMBO, 12 + lw, 68, 118, 21, "");
+	dir_c = ui_add(bwin, UI_COMBO, 12 + lw, 68, dw, 21, "");
 	ui_set_items(dir_c, dn, 5), dir_c->value = 0, dir_c->on_change = b_changed;
 	for (int i = 0; i < 5; i++)
 		if (k == PAINT_SHADE && dirs[i] == s->back.angle)
 			dir_c->value = i;
 	if (k == PAINT_ROUND)
 		dir_c->value = 4;
-	Widget *b = ui_add(bwin, UI_BUTTON, 12 + lw, 95, 118, 23, _("Browse..."));
+	Widget *b = ui_add(bwin, UI_BUTTON, 12 + lw, 95, dw, 23, _("Browse..."));
 	b->on_change = b_browse;
-	int sw = w - lw - 118 - 36;
+	int sw = w - lw - dw - 36;
 	see = ui_add(bwin, UI_CUSTOM, w - 12 - sw, 39, sw, (int)(sw * deck->h / deck->w), ""), see->draw = see_draw;
 	plain_c = ui_add(bwin, UI_CHECK, 12, 134, w - 24, 18, _("Leave out the design's own shapes")), plain_c->value = s->plain;
 	ball_c = ui_add(bwin, UI_CHECK, 12, 156, w - 24, 18, _("All the slides"));
@@ -508,8 +508,14 @@ static void f_keep(void)
 		setf(with_last, sizeof with_last, "%s", with_e->text);
 }
 static void f_gone(UiWindow *u) { (void)u, f_keep(), fwin = NULL; }
-static void f_next(Widget *w) { (void)w, f_keep(), find_go(what_last, case_last, 0); }
-static void f_one(Widget *w) { (void)w, f_keep(), (void)replace_one(what_last, with_last, case_last); }
+static void f_aside(void)
+{
+	int x, y, h;
+	if (fwin && marked() && caret_shown_at(&x, &y, &h))
+		works_aside(fwin, win, x - 80, y, 80, h);
+}
+static void f_next(Widget *w) { (void)w, f_keep(), find_go(what_last, case_last, 0), f_aside(); }
+static void f_one(Widget *w) { (void)w, f_keep(), (void)replace_one(what_last, with_last, case_last), f_aside(); }
 static void f_all(Widget *w)
 {
 	char t[160];

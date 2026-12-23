@@ -150,6 +150,7 @@ Der Arbeitsplatz listet die Datenträger auf. Ein USB-Laufwerk oder eine CD ersc
 - Editor: Nur-Text und ein Entwicklermodus zum Schreiben und Erstellen von Programmen
 - Deskpad Write: Briefe, Berichte und andere Dokumente mit Formatvorlagen, Tabellen und Bildern, als OpenDocument (.odt), Word (.docx) und Rich Text
 - Deskpad Sheet: Tabellen, Summen, Formeln und Diagramme, als OpenDocument (.ods) und Excel (.xlsx)
+- Deskpad Show: Präsentationen mit Designs, Formen, Tabellen, Bildern und Übergängen, als OpenDocument (.odp) und PowerPoint (.pptx); F5 startet die Vorführung
 - Kamera: was die Webcam sieht, mit Fotos und Videos davon
 - Paint: Bilder und ein erweiterter Modus mit Ebenen, Filtern und Korrekturen
 - Rechner: Standard und wissenschaftlich

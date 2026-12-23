@@ -150,6 +150,7 @@ Risorse del computer elenca i dischi. Un'unità USB o un CD vi compare quando vi
 - Blocco note: testo normale e una modalità sviluppatore per scrivere e generare programmi
 - Deskpad Write: lettere, relazioni e altri documenti, con stili, tabelle e immagini, in OpenDocument (.odt), Word (.docx) e Rich Text
 - Deskpad Sheet: tabelle, somme, formule e grafici, in OpenDocument (.ods) ed Excel (.xlsx)
+- Deskpad Show: presentazioni con temi, forme, tabelle, immagini e transizioni, in OpenDocument (.odp) e PowerPoint (.pptx); F5 avvia la presentazione
 - Fotocamera: ciò che vede la webcam, con foto e video
 - Paint: immagini e una modalità avanzata con livelli, filtri e regolazioni
 - Calcolatrice: standard e scientifica

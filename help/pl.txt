@@ -150,6 +150,7 @@ Mój komputer wyświetla listę dysków. Dysk USB lub płyta CD pojawia się tam
 - Notatnik: zwykły tekst oraz tryb programisty do pisania i budowania programów
 - Deskpad Write: listy, raporty i inne dokumenty ze stylami, tabelami i obrazami, w formatach OpenDocument (.odt), Word (.docx) i RTF
 - Deskpad Sheet: tabele, sumy, formuły i wykresy, w formatach OpenDocument (.ods) i Excel (.xlsx)
+- Deskpad Show: prezentacje z motywami, kształtami, tabelami, obrazami i przejściami, w formatach OpenDocument (.odp) i PowerPoint (.pptx); F5 uruchamia pokaz
 - Kamera: obraz z kamery internetowej, ze zdjęciami i filmami
 - Paint: obrazy oraz tryb zaawansowany z warstwami, filtrami i dopasowaniami
 - Kalkulator: standardowy i naukowy

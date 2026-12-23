@@ -927,6 +927,10 @@ void cmd_find_next(void)
 					if (slot != book->active)
 						sheet_go(slot);
 					choose(r, c, 0);
+					if (find_win) {
+						int x, y, w, h;
+						cell_rect((Rect){r, c, r, c}, &x, &y, &w, &h), works_aside(find_win, win, x, y, w, h);
+					}
 					return;
 				}
 		}

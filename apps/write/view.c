@@ -236,6 +236,14 @@ void in_sight(void)
 	bars();
 }
 
+void caret_shown_at(int *cx, int *cy, int *ch)   /* (in the window) */
+{
+	double x, y, h, k = scale();
+	int page;
+	place_of(caret, at_end, &x, &y, &h, &page);
+	*cx = page_x() + (int)(x * k), *cy = view->y - sy + GAP + page * (page_h() + GAP) + (int)(y * k), *ch = (int)(h * k) + 1;
+}
+
 void view_page(int by)
 {
 	static double goal;

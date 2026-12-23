@@ -150,6 +150,7 @@ Mi PC muestra los discos. Una unidad USB o un CD aparece ahí al insertarlo.
 - Bloc de notas: texto sin formato, y un modo de programador para escribir y generar programas
 - Deskpad Write: cartas, informes y otros documentos, con estilos, tablas e imágenes, en OpenDocument (.odt), Word (.docx) y texto enriquecido
 - Deskpad Sheet: tablas, sumas, fórmulas y gráficos, en OpenDocument (.ods) y Excel (.xlsx)
+- Deskpad Show: presentaciones con diseños, formas, tablas, imágenes y transiciones, en OpenDocument (.odp) y PowerPoint (.pptx); F5 inicia la presentación
 - Cámara: lo que ve la cámara web, con fotos y vídeos
 - Paint: imágenes, y un modo avanzado con capas, filtros y ajustes
 - Calculadora: estándar y científica

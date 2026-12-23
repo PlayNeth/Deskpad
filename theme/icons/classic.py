@@ -656,7 +656,9 @@ def _sheet(pen):
 
 
 @icon("mimetypes", "x-office-presentation", "application-vnd.ms-powerpoint", "application-vnd.oasis.opendocument.presentation",
-      "application-vnd.openxmlformats-officedocument.presentationml.presentation")
+      "application-vnd.openxmlformats-officedocument.presentationml.presentation",
+      "application-vnd.openxmlformats-officedocument.presentationml.slideshow", "application-vnd.openxmlformats-officedocument.presentationml.template",
+      "application-vnd.oasis.opendocument.presentation-template")
 def _slides(pen):
     page(pen)
     pen.rect(8, 11, 16, 11, ORANGE, OUTLINE)

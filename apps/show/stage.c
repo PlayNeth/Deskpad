@@ -114,6 +114,19 @@ static void pick_turn(int i)
 		sel[nsel++] = i;
 }
 
+int caret_shown_at(int *cx, int *cy, int *ch)   /* (in the window, for a shape that isn't turned; 0: it's in the notes) */
+{
+	double x, y, h, a, k = stage_scale();
+	TextLay t = {0};
+	if (in_text < 0 || !words_place(caret, at_end, &x, &y, &h, &a))
+		return 0;
+	words_lay(&t);
+	const Shape *s = shape_at(in_text);
+	*cx = X(s->x + t.x + x * t.k), *cy = Y(s->y + t.y + y * t.k), *ch = (int)(h * t.k * k) + 1;
+	free(t.l);
+	return 1;
+}
+
 void leave_text(void)
 {
 	int i = in_text;

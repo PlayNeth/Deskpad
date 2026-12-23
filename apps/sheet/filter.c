@@ -308,7 +308,8 @@ void filter_open(int c)
 	cell_rect((Rect){t->filter.r0, c, t->filter.r0, c}, &x, &y, &cw, &ch);
 	ui_root_point(win, x + cw - W, y + ch, &rx, &ry), ui_screen_size(&sw, &sh);
 	XSizeHints h = {.flags = USPosition | PMinSize | PMaxSize, .min_width = W, .max_width = W, .min_height = H, .max_height = H};
-	rx = rx < 4 ? 4 : rx, ry = ry + H + 30 > dpx(sh) ? dpx(sh) - dpx(H) - 60 : ry, ry = ry < 24 ? 24 : ry;
+	rx = rx < 4 ? 4 : rx, ry = ry + H + 30 > sh ? sh - H - 60 : ry, ry = ry < 24 ? 24 : ry;
+	rx = dpx(rx), ry = dpx(ry);
 	h.x = rx, h.y = ry;
 	ui_set_size_hints(box, &h);
 	XMoveWindow(ui_display(), box->xwin, rx, ry);

@@ -150,6 +150,7 @@ Deskpad 是一个 Linux 桌面，外观和使用方式都与 Windows 2000 相同
 - 记事本：纯文本，以及用于编写和生成程序的开发者模式
 - Deskpad Write：带样式、表格和图片的信件、报告和其他文档，支持 OpenDocument (.odt)、Word (.docx) 和 RTF
 - Deskpad Sheet：表格、求和、公式和图表，支持 OpenDocument (.ods) 和 Excel (.xlsx)
+- Deskpad Show：带设计、形状、表格、图片和切换效果的演示文稿，支持 OpenDocument (.odp) 和 PowerPoint (.pptx)；按 F5 开始放映
 - 相机：网络摄像头拍到的画面，可拍照和录像
 - 画图：图片，以及带图层、滤镜和调整的高级模式
 - 计算器：标准型和科学型

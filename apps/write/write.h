@@ -29,6 +29,7 @@ int view_event(Widget *w, XEvent *e);
 void ruler_draw(Widget *w, Surface *s);
 int ruler_event(Widget *w, XEvent *e);
 void in_sight(void);                     /* (the caret) */
+void caret_shown_at(int *x, int *y, int *h);
 int page_now(void);                      /* (the page the caret's on) */
 int place_of(Pos p, int end, double *x, double *y, double *h, int *page);   /* (where on its page, points) */
 Pos pos_at(int page, double x, double y, int *end);
