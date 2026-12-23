@@ -4,6 +4,7 @@
 #include "../works/print.h"
 #include "write.h"
 #include "util.h"
+#include "../works/box.h"
 
 #include <ctype.h>
 #include <locale.h>
@@ -14,46 +15,7 @@
 
 static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
 
-static double num(const char *t)   /* (with the country's mark, or a dot) */
-{
-	char b[64];
-	snprintf(b, sizeof b, "%s", t);
-	for (char *p = b; *p; p++)
-		if (*p == ',' || *p == '.')
-			*p = *localeconv()->decimal_point;
-	return strtod(b, NULL);
-}
-
-static void say(char *o, size_t n, double v)   /* ("1,25") */
-{
-	snprintf(o, n, "%.2f", v);
-	size_t l = strlen(o);
-	while (l && o[l - 1] == '0')
-		o[--l] = 0;
-	if (l && !isdigit((unsigned char)o[l - 1]))
-		o[--l] = 0;
-}
-
 static double len_unit(void) { return works_inches() ? 1440 : 566.929; }   /* (twips) */
-
-static int widest(const char *const *t, int n)
-{
-	int w = 0;
-	for (int i = 0; i < n; i++)
-		w = ui_text_w(t[i], 0) > w ? ui_text_w(t[i], 0) : w;
-	return w;
-}
-
-static void shut(Widget *w) { ui_close(w->win); }
-
-/* OK and Cancel, along a small box's foot */
-static void ok_cancel(UiWindow *u, void (*ok)(Widget *))
-{
-	Widget *b = ui_add(u, UI_BUTTON, u->w - 12 - 156, u->h - 35, 75, 23, _("OK"));
-	b->on_change = ok, b->is_default = 1;
-	b = ui_add(u, UI_BUTTON, u->w - 12 - 75, u->h - 35, 75, 23, _("Cancel"));
-	b->on_change = shut, b->is_cancel = 1;
-}
 
 /* ---------- the font ---------- */
 
@@ -386,20 +348,7 @@ void para_box(void)
 
 /* ---------- small ones ---------- */
 
-static UiWindow *small;                  /* (one at a time) */
 static Widget *a_e, *b_e, *c_c;
-static void small_gone(UiWindow *u) { (void)u, small = NULL, a_e = b_e = c_c = NULL; }
-static int small_open(const char *title, int w, int h)
-{
-	if (small)
-		ui_close(small);
-	if (!(small = ui_window(title, w, h, 1)))
-		return 0;
-	small->on_destroy = small_gone;
-	XSetTransientForHint(ui_display(), small->xwin, win->xwin);
-	return 1;
-}
-
 static void table_ok(Widget *w)
 {
 	int r = atoi(a_e->text), c = atoi(b_e->text), head = c_c->value;
@@ -417,7 +366,7 @@ void table_box(void)
 	int lw = widest(lab, 2) + 10, w = lw + 80 + 24;
 	w = ui_text_w(hd, 0) + 48 > w ? ui_text_w(hd, 0) + 48 : w;
 	w = w < 200 ? 200 : w;
-	if (in_table() || text != BODY || !small_open(_("Insert Table"), w, 134))
+	if (in_table() || text != BODY || !small_open(win, _("Insert Table"), w, 134))
 		return;
 	ui_add(small, UI_LABEL, 12, 15, lw, 16, lab[0]), a_e = ui_add(small, UI_EDIT, 12 + lw, 12, 54, 21, "3");
 	ui_add(small, UI_LABEL, 12, 42, lw, 16, lab[1]), b_e = ui_add(small, UI_EDIT, 12 + lw, 39, 54, 21, "3");
@@ -443,7 +392,7 @@ static void link_ok(Widget *w)
 			return;
 		Look k = doc->look[pen()];
 		uint16_t was = pen();
-		const char *say_ = *t ? t : a_e ? to : to;
+		const char *say_ = *t ? t : to;
 		k.link = l.link;
 		edit_begin(doc, _("Insert Link"));
 		caret = anchor = text_insert(doc, text, caret, say_, (int)strlen(say_), doc_look(doc, &k));
@@ -480,8 +429,9 @@ void link_box(void)
 	int k = link_there(&a, &b), lw = widest(lab, 2) + 10;
 	if (k && !chosen())
 		anchor = a, caret = b, at_end = 0, moved();
-	if (!small_open(k ? _("Edit Link") : _("Insert Link"), 360, chosen() ? 84 : 111))
+	if (!small_open(win, k ? _("Edit Link") : _("Insert Link"), 360, chosen() ? 84 : 111))
 		return;
+	b_e = NULL;
 	ui_add(small, UI_LABEL, 12, 15, lw, 16, lab[0]), a_e = ui_add(small, UI_EDIT, 12 + lw, 12, 336 - lw, 21, k ? doc->word[k] : "");
 	if (!chosen())
 		ui_add(small, UI_LABEL, 12, 42, lw, 16, lab[1]), b_e = ui_add(small, UI_EDIT, 12 + lw, 39, 336 - lw, 21, "");

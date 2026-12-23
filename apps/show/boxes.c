@@ -5,6 +5,7 @@
 #include "../works/print.h"
 #include "show.h"
 #include "util.h"
+#include "../works/box.h"
 
 #include <ctype.h>
 #include <limits.h>
@@ -18,63 +19,8 @@ int paper_kind;
 
 static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
 
-static double num(const char *t)
-{
-	char b[64];
-	snprintf(b, sizeof b, "%.63s", t);
-	for (char *p = b; *p; p++)
-		if (*p == ',')
-			*p = '.';
-	return strtod(b, NULL);
-}
-
-static void say(char *o, size_t n, double v)   /* (as the country writes it) */
-{
-	snprintf(o, n, "%.2f", v);
-	size_t l = strlen(o);
-	while (l && o[l - 1] == '0')
-		o[--l] = 0;
-	if (l && o[l - 1] == '.')
-		o[--l] = 0;
-	char *p = strchr(o, '.');
-	if (p)
-		*p = *i18n_radix();
-}
-
 static double unit(void) { return works_inches() ? 72 : 72 / 2.54; }   /* (points) */
 static const char *unit_name(void) { return works_inches() ? "in" : "cm"; }
-
-static int widest(const char *const *t, int n)
-{
-	int w = 0;
-	for (int i = 0; i < n; i++)
-		w = ui_text_w(t[i], 0) > w ? ui_text_w(t[i], 0) : w;
-	return w;
-}
-
-static void shut(Widget *w) { ui_close(w->win); }
-
-static void ok_cancel(UiWindow *u, void (*ok)(Widget *))
-{
-	Widget *b = ui_add(u, UI_BUTTON, u->w - 12 - 156, u->h - 35, 75, 23, _("OK"));
-	b->on_change = ok, b->is_default = 1;
-	b = ui_add(u, UI_BUTTON, u->w - 12 - 75, u->h - 35, 75, 23, _("Cancel"));
-	b->on_change = shut, b->is_cancel = 1;
-}
-
-/* one small box at a time */
-static UiWindow *small;
-static void small_gone(UiWindow *u) { (void)u, small = NULL; }
-static int small_open(const char *title, int w, int h)
-{
-	if (small)
-		ui_close(small);
-	if (!(small = ui_window(title, w, h, 1)))
-		return 0;
-	small->on_destroy = small_gone;
-	XSetTransientForHint(ui_display(), small->xwin, win->xwin);
-	return 1;
-}
 
 /* ---------- designs ---------- */
 
@@ -366,7 +312,7 @@ void turn_box(void)
 	int lw = widest(lab, 2) + 10, gw = ui_text_w(go_, 0) + 28, w = lw + 170;
 	char t[32];
 	w = gw + 84 > w ? gw + 84 : w;
-	if (!small_open(_("Transition"), w, 166))
+	if (!small_open(win, _("Transition"), w, 166))
 		return;
 	const Slide *s = slide();
 	ui_add(small, UI_LABEL, 12, 15, lw, 16, lab[0]), a_c = ui_add(small, UI_COMBO, 12 + lw, 12, 140, 21, "");
@@ -436,7 +382,7 @@ void table_box(void)
 {
 	const char *const lab[] = {_("Rows:"), _("Columns:")};
 	int lw = widest(lab, 2) + 10;
-	if (!small_open(_("Insert Table"), lw + 78 > 190 ? lw + 78 : 190, 110))
+	if (!small_open(win, _("Insert Table"), lw + 78 > 190 ? lw + 78 : 190, 110))
 		return;
 	ui_add(small, UI_LABEL, 12, 15, lw, 16, lab[0]), a_e = ui_add(small, UI_EDIT, 12 + lw, 12, 54, 21, "3");
 	ui_add(small, UI_LABEL, 12, 42, lw, 16, lab[1]), b_e = ui_add(small, UI_EDIT, 12 + lw, 39, 54, 21, "3");
@@ -486,7 +432,7 @@ void link_box(void)
 	} else if (marked())
 		k = deck->pool->look[para_look_at(&words()->p[first().p], first().at)].link;
 	int lw = ui_text_w(lab, 0) + 10;
-	if (!small_open(k ? _("Edit Link") : _("Insert Link"), 360, 84))
+	if (!small_open(win, k ? _("Edit Link") : _("Insert Link"), 360, 84))
 		return;
 	ui_add(small, UI_LABEL, 12, 15, lw, 16, lab), a_e = ui_add(small, UI_EDIT, 12 + lw, 12, 336 - lw, 21, k ? deck->pool->word[k] : "");
 	ok_cancel(small, link_ok);
@@ -600,7 +546,7 @@ void page_box(void)
 	names[NSIZES] = _("Another size");
 	int cw = widest(names, NSIZES + 1) + 30;
 	cw = widest(pk, 5) + 30 > cw ? widest(pk, 5) + 30 : cw;
-	if (!small_open(_("Page Setup"), 24 + lw + cw, 174))
+	if (!small_open(win, _("Page Setup"), 24 + lw + cw, 174))
 		return;
 	ui_add(small, UI_LABEL, 12, 15, lw, 16, lab[0]), a_c = ui_add(small, UI_COMBO, 12 + lw, 12, cw, 21, "");
 	ui_set_items(a_c, names, NSIZES + 1), a_c->value = at_, a_c->on_change = size_picked;
@@ -649,7 +595,7 @@ void place_box(void)
 		return;
 	const Shape *s = shape_at(sel[0]);
 	const double v[] = {s->x / unit(), s->y / unit(), s->w / unit(), s->h / unit(), s->turn};
-	if (!small_open(_("Size and Place"), lw + 120 > 196 ? lw + 120 : 196, 24 + 5 * 27 + 35))
+	if (!small_open(win, _("Size and Place"), lw + 120 > 196 ? lw + 120 : 196, 24 + 5 * 27 + 35))
 		return;
 	for (int i = 0; i < 5; i++) {
 		say(t, sizeof t, v[i]);

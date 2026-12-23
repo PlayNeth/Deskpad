@@ -11,6 +11,7 @@
 #include "../works/recover.h"
 #include "util.h"
 #include "write.h"
+#include "../works/box.h"
 
 #include <X11/keysym.h>
 #include <limits.h>
@@ -226,32 +227,6 @@ static void style_chosen(Widget *w)
 	win->focus = view;
 	if (w->value >= 0 && w->value < nstyles)
 		style_apply(style_map[w->value]);
-}
-
-static void box_shows(Widget *w, const char *t)   /* (its list at that item; one not in it, put on top) */
-{
-	static char *extra[2];
-	int which = w == size_c;
-	for (int i = 0; i < w->nitems; i++)
-		if (!strcmp(w->items[i], t)) {
-			if (w->value != i)
-				w->value = i, ui_damage(w);
-			return;
-		}
-	int n = w->nitems, skip = extra[which] && n && !strcmp(w->items[0], extra[which]);
-	const char **v = malloc((size_t)(n + 1) * sizeof *v);
-	char **own = malloc((size_t)(n + 1) * sizeof *own);
-	if (!v || !own)
-		abort();
-	v[0] = t;
-	for (int i = skip; i < n; i++)
-		v[i - skip + 1] = own[i] = strdup(w->items[i]);
-	ui_set_items(w, v, n - skip + 1);
-	for (int i = skip; i < n; i++)
-		free(own[i]);
-	free(own), free(v), free(extra[which]);
-	extra[which] = strdup(t);
-	w->value = 0, ui_damage(w);
 }
 
 static void styles_show(void)

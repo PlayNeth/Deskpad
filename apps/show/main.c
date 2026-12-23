@@ -11,6 +11,7 @@
 #include "../works/recover.h"
 #include "show.h"
 #include "util.h"
+#include "../works/box.h"
 
 #include <X11/cursorfont.h>
 #include <X11/keysym.h>
@@ -366,32 +367,6 @@ static void size_chosen(Widget *w)
 	win->focus = in_text == IN_NOTES ? notes : view;
 	if (w->value >= 0 && *w->items[w->value])
 		change_look((Change){.what = CH_SIZE, .l = {.size = (uint16_t)(strtod(w->items[w->value], NULL) * 2 + 0.5)}}, _("Font Size"));
-}
-
-static void box_shows(Widget *w, const char *t)   /* (its list at that item; one not in it, put on top) */
-{
-	static char *extra[2];
-	int which = w == size_c;
-	for (int i = 0; i < w->nitems; i++)
-		if (!strcmp(w->items[i], t)) {
-			if (w->value != i)
-				w->value = i, ui_damage(w);
-			return;
-		}
-	int n = w->nitems, skip = extra[which] && n && !strcmp(w->items[0], extra[which]);
-	const char **v = malloc((size_t)(n + 1) * sizeof *v);
-	char **mine = malloc((size_t)(n + 1) * sizeof *mine);
-	if (!v || !mine)
-		abort();
-	v[0] = t;
-	for (int i = skip; i < n; i++)
-		v[i - skip + 1] = mine[i] = strdup(w->items[i]);
-	ui_set_items(w, v, n - skip + 1);
-	for (int i = skip; i < n; i++)
-		free(mine[i]);
-	free(mine), free(v), free(extra[which]);
-	extra[which] = strdup(t);
-	w->value = 0, ui_damage(w);
 }
 
 /* ---------- the status bar ---------- */

@@ -10,6 +10,7 @@
 #include "../works/recover.h"
 #include "sheet.h"
 #include "util.h"
+#include "../works/box.h"
 
 #include <X11/keysym.h>
 #include <limits.h>
@@ -261,30 +262,6 @@ static void fmt_chosen(Widget *w)
 	win->focus = grid;
 	if (w->value >= 0 && w->value < F_KINDS)
 		set_format(format_of(w->value));
-}
-
-static void box_shows(Widget *w, const char *text)   /* (the box's list at that item; one not in it, put on top) */
-{
-	static char *extra[2];
-	int which = w == size_c;
-	for (int i = 0; i < w->nitems; i++)
-		if (!strcmp(w->items[i], text)) {
-			if (w->value != i)
-				w->value = i, ui_damage(w);
-			return;
-		}
-	int n = w->nitems, skip = extra[which] && n && !strcmp(w->items[0], extra[which]);
-	const char **v = malloc((size_t)(n + 1) * sizeof *v);
-	char **own = malloc((size_t)(n + 1) * sizeof *own);
-	v[0] = text;
-	for (int i = skip; i < n; i++)
-		v[i - skip + 1] = own[i] = strdup(w->items[i]);
-	ui_set_items(w, v, n - skip + 1);
-	for (int i = skip; i < n; i++)
-		free(own[i]);
-	free(own), free(v), free(extra[which]);
-	extra[which] = strdup(text);
-	w->value = 0, ui_damage(w);
 }
 
 /* ---------- the status bar ---------- */

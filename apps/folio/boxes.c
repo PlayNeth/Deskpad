@@ -6,6 +6,7 @@
 #include "../../common/imgio.h"
 #include "../../common/util.h"
 #include "folio.h"
+#include "../works/box.h"
 
 #include <errno.h>
 #include <math.h>
@@ -52,20 +53,6 @@ void note_box(int page, int num, double x, double y)
 
 /* ---------- small ones ---------- */
 
-static UiWindow *small;
-static void small_gone(UiWindow *u) { (void)u, small = NULL; }
-static int small_open(const char *title, int w, int h)
-{
-	if (small)
-		ui_close(small);
-	if (!(small = ui_window(title, w, h, 1)))
-		return 0;
-	small->on_destroy = small_gone;
-	XSetTransientForHint(ui_display(), small->xwin, win->xwin);
-	return 1;
-}
-static void shut(Widget *w) { ui_close(w->win); }
-
 void boxes_closed(void)
 {
 	if (small)
@@ -88,7 +75,7 @@ void password_box(const char *name, int again, void (*done)(const char *))
 	char t[400];
 	setf(t, sizeof t, again ? _("That isn't the password of \"%.200s\".") : _("\"%.200s\" is protected by a password."), name);
 	int h = ui_label_h(t, 336);
-	if (!small_open(_("Password"), 360, h + 94))
+	if (!small_open(win, _("Password"), 360, h + 94))
 		return;
 	pass_done = done;
 	ui_add(small, UI_LABEL, 12, 12, 336, h, t);
@@ -149,7 +136,7 @@ void props_box(void)
 	int y = 12, vw = 400 - 24 - lw - 10, hs[10], all = 12;
 	for (int i = 0; i < n; i++)
 		hs[i] = ui_label_h(v[i], vw), hs[i] = hs[i] > 46 ? 46 : hs[i], all += hs[i] + 6;
-	if (!small_open(_("Document Properties"), 400, all + 44))
+	if (!small_open(win, _("Document Properties"), 400, all + 44))
 		return;
 	for (int i = 0; i < n; i++, y += hs[i - 1] + 6)
 		ui_add(small, UI_LABEL, 12, y, lw, 16, lab[i]), ui_add(small, UI_LABEL, 22 + lw, y, vw, hs[i], v[i])->clip = 1;
@@ -316,7 +303,7 @@ void sign_box(void)
 {
 	char t[PATH_MAX];
 	int w = SW + 28, h = SH + 116;
-	if (!may_change() || !small_open(_("Signature"), w, h))
+	if (!may_change() || !small_open(win, _("Signature"), w, h))
 		return;
 	small->on_destroy = sign_gone;
 	sig_new();
