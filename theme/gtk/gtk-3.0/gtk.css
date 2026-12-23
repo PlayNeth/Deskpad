@@ -1554,11 +1554,11 @@ levelbar block.empty, levelbar block.empty:disabled {
 }
 
 levelbar block.low {
-	background-color: #c08000;
+	background-color: @warning_color;
 }
 
 levelbar block.high, levelbar block.full {
-	background-color: #008000;
+	background-color: @success_color;
 }
 
 /* ---------- trackbars (scales) ---------- */

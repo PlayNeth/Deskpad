@@ -1548,11 +1548,11 @@ levelbar > trough > block.empty {
 }
 
 levelbar > trough > block.low {
-	background-color: #c08000;
+	background-color: @warning_color;
 }
 
 levelbar > trough > block.high, levelbar > trough > block.full {
-	background-color: #008000;
+	background-color: @success_color;
 }
 
 /* ---------- trackbars (scales) ---------- */
@@ -1592,7 +1592,7 @@ scale > trough > highlight, scale > trough > fill {
 scale > trough > slider {
 	min-width: 11px;
 	min-height: 21px;
-	margin: -9px -6px;
+	margin: -9px -5px;   /* (no more taken off its sides than it's wide: GTK complains of a width below nothing) */
 	border: none;
 	box-shadow: none;
 	background-color: transparent;
@@ -1606,7 +1606,7 @@ scale > trough > slider {
 scale.vertical > trough > slider {
 	min-width: 21px;
 	min-height: 11px;
-	margin: -6px -9px;
+	margin: -5px -9px;
 	background-image: -gtk-scaled(url("assets/trackbar-vertical-normal.png"), url("assets/trackbar-vertical-normal@2.png"));
 }
 
@@ -1878,7 +1878,7 @@ calendar > grid > label.week-number {
 }
 
 calendar > grid > label.today {
-	box-shadow: inset 0 0 0 1px #c00000;
+	box-shadow: inset 0 0 0 1px @error_color;
 }
 
 calendar > grid > label.day-number:selected {
