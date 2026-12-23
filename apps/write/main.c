@@ -44,7 +44,7 @@ static void spelling(void);
 static unsigned tool_state(int id);
 static void tool_run(int id, int arrow, int times, int x, int y);
 static void tool_tip(const char *t);
-static ToolHost host = {tool_state, tool_run, tool_tip, {255, 255, 0}, {190, 0, 0}, ""};
+static ToolHost host = {.state = tool_state, .run = tool_run, .tip = tool_tip, .fill = {255, 255, 0}, .color = {190, 0, 0}, .money = ""};
 
 static const Tool row1[] = {{W_NEW, 0, N_("New")}, {W_OPEN, 0, N_("Open")}, {W_SAVE, 0, N_("Save")}, {W_SEP, 0, NULL}, {W_PRINT, 0, N_("Print")}, {W_PREVIEW, 0, N_("Print Preview")}, {W_SPELL, 0, N_("Spelling and Grammar")}, {W_FIND, 0, N_("Find")}, {W_SEP, 0, NULL},
 	{W_CUT, 0, N_("Cut")}, {W_COPY, 0, N_("Copy")}, {W_PASTE, 0, N_("Paste")}, {W_PAINTER, 0, N_("Format Painter (double-click to keep it)")}, {W_SEP, 0, NULL}, {W_UNDO, 0, N_("Undo")}, {W_REDO, 0, N_("Redo")}, {W_SEP, 0, NULL},

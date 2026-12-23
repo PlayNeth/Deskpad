@@ -9,7 +9,8 @@ enum { W_SEP, W_ROOM,   /* a groove; room for a box of the program's own (its wi
        W_NEW, W_OPEN, W_SAVE, W_PRINT, W_PREVIEW, W_FIND, W_CUT, W_COPY, W_PASTE, W_PAINTER, W_UNDO, W_REDO, W_SUM, W_SORT_UP, W_SORT_DOWN,
        W_FILTER, W_FREEZE, W_CHART, W_BOLD, W_ITALIC, W_UNDER, W_LEFT, W_CENTER, W_RIGHT, W_VALIGN, W_WRAP, W_MERGE, W_MONEY, W_PERCENT, W_THOUSANDS,
        W_MORE_DEC, W_LESS_DEC, W_BORDERS, W_FILL, W_COLOR,
-       W_JUSTIFY, W_BULLETS, W_NUMBERS, W_OUTDENT, W_INDENT, W_TABLE, W_PICTURE, W_LINK, W_MARKER, W_SPELL, W_MARKS, W_COUNT };
+       W_JUSTIFY, W_BULLETS, W_NUMBERS, W_OUTDENT, W_INDENT, W_TABLE, W_PICTURE, W_LINK, W_MARKER, W_SPELL, W_MARKS,
+       W_SLIDE, W_DESIGN, W_PLAY, W_POINTER, W_LINE, W_ARROW, W_BOX, W_OVAL, W_TEXTBOX, W_SHAPES, W_PEN, W_WEIGHT, W_SHADOW, W_GROW, W_SHRINK, W_COUNT };
 enum { TOOL_ON = 1, TOOL_OFF = 2 };
 
 typedef struct { int id, w; const char *tip; } Tool;   /* (w: only for W_ROOM; tip: N_("...")) */
@@ -17,7 +18,7 @@ typedef struct {
 	unsigned (*state)(int id);                       /* (TOOL_...) */
 	void (*run)(int id, int arrow, int times, int x_root, int y_root);   /* (arrow: the one beside it, for its menu, to open at x, y; times: 2 for a double click) */
 	void (*tip)(const char *text);                   /* what the pointer's on; NULL: nothing */
-	RGB fill, color;                                 /* (the last chosen, under those two buttons) */
+	RGB fill, color, pen;                            /* (the last chosen, under those buttons) */
 	char money[16];                                  /* (the currency on its button) */
 } ToolHost;
 

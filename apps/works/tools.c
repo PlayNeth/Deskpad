@@ -194,6 +194,70 @@ static void picture(Surface *s, int id, int x, int y, const ToolHost *h)
 		fill(d, x + 6, y + 19, 13, 2, K);
 		break;
 	case W_FILL: y--, fill(d, x + 6, y + 6, 13, 9, off ? C_FACE : C_WINDOW), box(d, x + 6, y + 6, 13, 9, K), fill(d, x + 5, y + 18, 15, 4, off ? K : h->fill); break;
+	case W_SLIDE:
+		fill(d, x + 4, y + 8, 16, 12, off ? C_FACE : C_WINDOW), box(d, x + 4, y + 8, 16, 12, K), fill(d, x + 7, y + 11, 8, 1, ink(0, 0, 170)), fill(d, x + 7, y + 14, 10, 1, C_SHADOW), fill(d, x + 7, y + 16, 7, 1, C_SHADOW);
+		/* (a spark at its corner: a new one) */
+		fill(d, x + 19, y + 3, 1, 7, ink(230, 160, 0)), fill(d, x + 16, y + 6, 7, 1, ink(230, 160, 0)), fill(d, x + 18, y + 5, 3, 3, ink(255, 210, 40));
+		break;
+	case W_DESIGN:
+		fill(d, x + 5, y + 6, 16, 13, ink(58, 110, 165)), fill(d, x + 5, y + 6, 16, 4, ink(10, 36, 106)), box(d, x + 5, y + 6, 16, 13, K);
+		fill(d, x + 8, y + 12, 3, 4, ink(240, 180, 28)), fill(d, x + 12, y + 12, 3, 4, ink(192, 57, 43)), fill(d, x + 16, y + 12, 3, 4, ink(46, 139, 87));
+		break;
+	case W_PLAY:
+		fill(d, x + 4, y + 5, 18, 12, off ? C_FACE : C_WINDOW), box(d, x + 4, y + 5, 18, 12, K), fill(d, x + 12, y + 17, 2, 3, K), fill(d, x + 9, y + 20, 8, 1, K);
+		for (int j = 0; j < 4; j++)
+			fill(d, x + 11 + j, y + 8 + j, 1, 7 - 2 * j, ink(0, 128, 0));
+		break;
+	case W_POINTER: {
+		static const char *const p[] = {"X", "XX", "X.X", "X..X", "X...X", "X....X", "X.....X", "X......X", "X...XXXXX", "X.XX.X", "XX X..X", "X  X..X", "    XX"};
+		for (int r = 0; r < 13; r++)
+			for (int c = 0; p[r][c]; c++)
+				if (p[r][c] != ' ')
+					fill(d, x + 8 + c, y + 6 + r, 1, 1, p[r][c] == 'X' ? K : C_WINDOW);
+		break;
+	}
+	case W_LINE: case W_ARROW:
+		for (int j = 0; j < 13; j++)
+			fill(d, x + 6 + j, y + 19 - j, 1, 1, K), fill(d, x + 7 + j, y + 19 - j, j < 12, 1, K);
+		if (id == W_ARROW)
+			fill(d, x + 13, y + 7, 6, 1, K), fill(d, x + 14, y + 8, 5, 1, K), fill(d, x + 18, y + 7, 1, 6, K), fill(d, x + 17, y + 8, 1, 5, K), fill(d, x + 15, y + 9, 3, 1, K);
+		break;
+	case W_BOX: fill(d, x + 5, y + 7, 16, 12, off ? C_FACE : C_WINDOW), box(d, x + 5, y + 7, 16, 12, K); break;
+	case W_OVAL: {
+		static const signed char in[] = {5, 3, 2, 1, 0, 0, 0, 0, 1, 2, 3, 5};
+		for (int r = 0; r < 12; r++)
+			fill(d, x + 5 + in[r], y + 7 + r, 16 - 2 * in[r], 1, K);
+		for (int r = 1; r < 11; r++) {
+			int a = in[r - 1] > in[r + 1] ? in[r - 1] : in[r + 1];
+			a = a > in[r] ? a : in[r] + 1;
+			fill(d, x + 5 + a, y + 7 + r, 16 - 2 * a, 1, off ? C_FACE : C_WINDOW);
+		}
+		break;
+	}
+	case W_TEXTBOX: fill(d, x + 5, y + 6, 16, 14, off ? C_FACE : C_WINDOW), box(d, x + 5, y + 6, 16, 14, K), letters(s, small, x + 8, y + 15, K, "A"), fill(d, x + 15, y + 9, 4, 1, C_SHADOW), fill(d, x + 15, y + 12, 4, 1, C_SHADOW), fill(d, x + 8, y + 17, 11, 1, C_SHADOW); break;
+	case W_SHAPES:
+		fill(d, x + 5, y + 5, 9, 9, ink(166, 202, 240)), box(d, x + 5, y + 5, 9, 9, K);
+		for (int r = 0; r < 9; r++)   /* (a triangle before it) */
+			fill(d, x + 15 - r * 5 / 8, y + 11 + r, 1 + 2 * (r * 5 / 8), 1, K), r && r < 8 ? fill(d, x + 16 - r * 5 / 8, y + 11 + r, 2 * (r * 5 / 8) - 1, 1, ink(240, 180, 28)) : (void)0;
+		break;
+	case W_PEN:
+		y--;
+		for (int j = 0; j < 9; j++)
+			fill(d, x + 8 + j, y + 14 - j, 3, 1, j < 2 ? K : ink(230, 160, 40));
+		fill(d, x + 5, y + 18, 15, 4, off ? K : h->pen);
+		break;
+	case W_WEIGHT:
+		for (int r = 0, at = 6; r < 4; at += r + 3, r++)
+			fill(d, x + 5, y + at, 15, r + 1, K);
+		break;
+	case W_SHADOW: fill(d, x + 9, y + 10, 12, 10, C_SHADOW), fill(d, x + 6, y + 7, 12, 10, off ? C_FACE : C_WINDOW), box(d, x + 6, y + 7, 12, 10, K); break;
+	case W_GROW: case W_SHRINK: {
+		BFont *f = works_font("Liberation Serif", id == W_GROW ? 16 : 13, 1, 0);
+		letters(s, f, x + 5, y + 19, K, "A");
+		for (int j = 0; j < 3; j++)
+			fill(d, x + 17 + (id == W_GROW ? 2 - j : j), y + 7 + j, id == W_GROW ? 1 + 2 * j : 5 - 2 * j, 1, ink(0, 0, 190));
+		break;
+	}
 	case W_COLOR: y--, letters(s, bold, x + 9, y + 15, K, "A"), fill(d, x + 5, y + 18, 15, 4, off ? K : h->color); break;
 	default: break;
 	}
@@ -205,12 +269,12 @@ typedef struct { const Tool *t; int n, lit, held, arrow; ToolHost *h; Time last;
 
 static int arrowed(int id)
 {
-	return id == W_UNDO || id == W_REDO || id == W_SUM || id == W_VALIGN || id == W_BORDERS || id == W_FILL || id == W_COLOR || id == W_PASTE || id == W_MARKER || id == W_TABLE;
+	return id == W_UNDO || id == W_REDO || id == W_SUM || id == W_VALIGN || id == W_BORDERS || id == W_FILL || id == W_COLOR || id == W_PASTE || id == W_MARKER || id == W_TABLE || id == W_SLIDE || id == W_SHAPES || id == W_PEN || id == W_WEIGHT;
 }
 
 static int wide(const Tool *t)
 {
-	return t->id == W_SEP ? 9 : t->id == W_ROOM ? t->w : ((t->id >= W_BOLD && t->id <= W_VALIGN) || (t->id >= W_JUSTIFY && t->id <= W_INDENT) ? 24 : 27) + (arrowed(t->id) ? 9 : 0);
+	return t->id == W_SEP ? 9 : t->id == W_ROOM ? t->w : ((t->id >= W_BOLD && t->id <= W_VALIGN) || (t->id >= W_JUSTIFY && t->id <= W_INDENT) || (t->id >= W_POINTER && t->id <= W_TEXTBOX) || t->id == W_GROW || t->id == W_SHRINK ? 24 : 27) + (arrowed(t->id) ? 9 : 0);
 }
 
 int tools_x(const Widget *w, int i)
@@ -241,7 +305,7 @@ static void more_chosen(UiWindow *win, int id)
 {
 	int t = more_of->t[id - 1].id;
 	(void)win;
-	more_of->h->run(t, t == W_VALIGN || t == W_BORDERS || t == W_FILL || t == W_COLOR || t == W_MARKER || t == W_TABLE, 1, more_x, more_y);   /* (those: their own menu or colours) */
+	more_of->h->run(t, t == W_VALIGN || t == W_BORDERS || t == W_FILL || t == W_COLOR || t == W_MARKER || t == W_TABLE || t == W_SHAPES || t == W_PEN || t == W_WEIGHT, 1, more_x, more_y);   /* (those: their own menu or colours) */
 }
 
 static void more_menu(Widget *w)

@@ -1164,6 +1164,19 @@ def _sheet_app(pen):   # a sheet of cells, its headings green, a small chart ove
     pen.rect(26, 21, 3, 8, YELLOW)
 
 
+@icon("apps", "deskpad-show", "accessories-presentation")
+def _show(pen):   # a screen on its stand: a title, a pie, and lines
+    pen.line([(16, 22), (9, 30)], OUTLINE, width=max(1, pen.p(1.5)))
+    pen.line([(16, 22), (23, 30)], OUTLINE, width=max(1, pen.p(1.5)))
+    pen.rect(3, 4, 26, 19, WHITE, OUTLINE)
+    x0, y0, x1, y1 = pen.box(3, 4, 26, 19)
+    pen.d.rectangle((x0 + 1, y0 + 1, x1 - 1, y0 + pen.p(4)), fill=RED)
+    pen.rect(2, 2, 28, 3, SILVER, OUTLINE)
+    pen.ellipse(6, 11, 9, 9, NAVY, OUTLINE)
+    for i in range(3):
+        pen.hline(18, 26, 12 + i * 3, GRAY)
+
+
 @icon("apps", "deskpad-camera", "camera-web", "cheese", "webcam")
 def _webcam(pen):
     with pen.mirror(5, 22):

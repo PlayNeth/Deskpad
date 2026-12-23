@@ -107,7 +107,7 @@ GREETER_PKGS = $(GREETER_PKG) glib-2.0 gobject-2.0
 
 # the smaller programs, each deskpad-<name> from apps/<name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
 # objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
-SMALL = cleanup devices services events sysinfo charmap notes clock magnifier osk programs pdf welcome screenrec cmd fonts help camera scanner sheet write
+SMALL = cleanup devices services events sysinfo charmap notes clock magnifier osk programs pdf welcome screenrec cmd fonts help camera scanner sheet write show
 SMALL_BIN = $(SMALL:%=deskpad-%)
 # (hicolor has no folder for 20 pixels)
 HICOLOR_ICONS = $(filter-out theme/icons/deskpad/20x20/%,$(wildcard theme/icons/deskpad/*/apps/deskpad-*.png))
@@ -131,6 +131,9 @@ LIBS_notes = -pthread -ldl
 WORKS_OBJ = apps/works/tools.o apps/works/paper.o apps/works/print.o apps/works/recover.o common/job.o common/zip.o common/xml.o
 EXTRA_sheet = $(WORKS_OBJ)
 EXTRA_write = $(WORKS_OBJ) $(PROOF_OBJ)
+# (Show's text is Write's: its paragraphs, its lines, its rich text)
+EXTRA_show = $(WORKS_OBJ) $(PROOF_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/pics.o
+LIBS_show = $(LIBS_write)
 LIBS_write = -lz -pthread -ldl $(shell pkg-config --libs harfbuzz-subset)
 LIBS_sheet = -lz $(shell pkg-config --libs harfbuzz-subset)
 apps/works/tools.o: apps/works/tools.h common/toolband.h
@@ -153,7 +156,8 @@ endef
 $(foreach p,$(SMALL),$(eval $(call small_program,$(p))))
 SMALL_OBJ = $(foreach p,$(SMALL),$($(p)_OBJ))
 $(services_OBJ) $(clock_OBJ) $(screenrec_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
-$(sheet_OBJ) $(write_OBJ): apps/works/print.h apps/works/paper.h apps/works/recover.h apps/works/tools.h common/zip.h common/xml.h common/clip.h
+$(show_OBJ): $(wildcard apps/write/*.h)
+$(sheet_OBJ) $(write_OBJ) $(show_OBJ): apps/works/print.h apps/works/paper.h apps/works/recover.h apps/works/tools.h common/zip.h common/xml.h common/clip.h
 $(notes_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/proof.h
 $(scanner_OBJ): common/job.h common/browse.h common/image.h
 

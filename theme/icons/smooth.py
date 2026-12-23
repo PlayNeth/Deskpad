@@ -1403,6 +1403,19 @@ def sheet(p):
     p.line([(29, 56.6), (59, 56.6)], "50545c", 1.4)
 
 
+@pic("deskpad-show")
+def show(p):   # a screen on its stand, a slide on it: a title, a pie cut and what's said of it
+    p.shadow(32, 61, 24, 3)
+    for x in (18, 46):
+        p.line([(32, 44), (x, 60)], OUT, 4), p.line([(32, 44), (x, 60)], "a9b0b8", 2)
+    p.box(4, 5, 56, 5, H("f4f6f8", "8a939d"), OUT, 2)
+    p.box(7, 10, 50, 35, D("ffffff", "f4f6fa", "dfe4ec"), OUT, 0.5, 1.5)
+    p.box(8.2, 11.2, 47.6, 7 if p.px > 20 else 9, H("e8734a", "b3331f"), None)
+    p.oval(22, 32, 9, 9, D("6fa4ee", "2f6fd0", "1f479c"), None if p.tiny else OUT, 0.9)
+    p.poly([(23.5, 30.5), (23.5, 21), (28, 22, 32.5, 26, 33, 30.5)], D("ffe08a", "f0b41c", "c98a08"), None if p.tiny else OUT, 0.9)
+    lines(p, 38, 25, 14, 3, 6)
+
+
 @pic("deskpad-camera")
 def webcam(p):
     p.shadow(32, 61, 22, 3)

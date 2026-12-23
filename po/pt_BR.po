@@ -18016,3 +18016,542 @@ msgid "%d was replaced."
 msgid_plural "%d were replaced."
 msgstr[0] "%d substituição feita."
 msgstr[1] "%d substituições feitas."
+
+#: apps/show/acts.c:270 apps/show/main.c:56
+msgid "Line Color"
+msgstr "Cor da linha"
+
+#: apps/show/acts.c:320 apps/show/acts.c:791 apps/show/main.c:1179
+msgid "Duplicate"
+msgstr "Duplicar"
+
+#: apps/show/acts.c:339 apps/show/main.c:1178 apps/show/main.c:1208
+msgid "Order"
+msgstr "Ordem"
+
+#: apps/show/acts.c:420 apps/show/boxes.c:256 apps/show/boxes.c:510 apps/show/main.c:787 apps/show/main.c:798 apps/show/main.c:813 apps/show/main.c:836 apps/show/main.c:900 apps/show/main.c:948
+msgid "Deskpad Show"
+msgstr "Deskpad Show"
+
+#: apps/show/acts.c:700 apps/show/main.c:52
+msgid "New Slide"
+msgstr "Novo slide"
+
+#: apps/show/acts.c:738 apps/show/acts.c:738 apps/show/main.c:1284
+msgid "Slides"
+msgstr "Slides"
+
+#: apps/show/acts.c:769
+msgid "Delete Slide"
+msgstr "Excluir slide"
+
+#: apps/show/acts.c:809
+msgid "Hide Slide"
+msgstr "Ocultar slide"
+
+#: apps/show/acts.c:845
+msgid "Move Slide"
+msgstr "Mover slide"
+
+#: apps/show/acts.c:986
+msgid "Insert Column"
+msgstr "Inserir coluna"
+
+#: apps/show/acts.c:986
+msgid "Delete Column"
+msgstr "Excluir coluna"
+
+#: apps/show/acts.c:988
+msgid "Insert Row"
+msgstr "Inserir linha"
+
+#: apps/show/acts.c:988
+msgid "Delete Row"
+msgstr "Excluir linha"
+
+#: apps/show/acts.c:1022 apps/show/main.c:56 apps/show/main.c:1004 apps/show/main.c:1005 apps/show/main.c:1006 apps/show/main.c:1178
+msgid "Line Style"
+msgstr "Estilo da linha"
+
+#: apps/show/acts.c:1232
+#, c-format
+msgid "\"%.200s\" wasn't found."
+msgstr "\"%.200s\" não foi encontrado."
+
+#: apps/show/boxes.c:138 apps/show/boxes.c:182 apps/show/main.c:52
+msgid "Design"
+msgstr "Design"
+
+#: apps/show/boxes.c:187 apps/show/boxes.c:329 apps/show/boxes.c:368
+msgid "All the slides"
+msgstr "Todos os slides"
+
+#: apps/show/boxes.c:298
+msgid "The design's own"
+msgstr "O do próprio design"
+
+#: apps/show/boxes.c:298
+msgid "One color"
+msgstr "Uma cor"
+
+#: apps/show/boxes.c:298
+msgid "Two colors, shaded"
+msgstr "Duas cores, em degradê"
+
+#: apps/show/boxes.c:298
+msgid "A picture"
+msgstr "Uma imagem"
+
+#: apps/show/boxes.c:298
+msgid "From top to bottom"
+msgstr "De cima para baixo"
+
+#: apps/show/boxes.c:298
+msgid "From left to right"
+msgstr "Da esquerda para a direita"
+
+#: apps/show/boxes.c:298
+msgid "Slanting down"
+msgstr "Diagonal para baixo"
+
+#: apps/show/boxes.c:298
+msgid "Slanting up"
+msgstr "Diagonal para cima"
+
+#: apps/show/boxes.c:298
+msgid "From the middle"
+msgstr "Do centro"
+
+#: apps/show/boxes.c:328
+msgid "Leave out the design's own shapes"
+msgstr "Omitir as formas próprias do design"
+
+#: apps/show/boxes.c:356
+msgid "Push"
+msgstr "Empurrar"
+
+#: apps/show/boxes.c:356
+msgid "Cover"
+msgstr "Cobrir"
+
+#: apps/show/boxes.c:356
+msgid "The slide comes in:"
+msgstr "O slide entra com:"
+
+#: apps/show/boxes.c:356
+msgid "For, in seconds:"
+msgstr "Durante, em segundos:"
+
+#: apps/show/boxes.c:356
+msgid "Goes on by itself after, in seconds:"
+msgstr "Avança sozinho depois de, em segundos:"
+
+#: apps/show/boxes.c:541
+msgid "Wide screen (16:9)"
+msgstr "Tela larga (16:9)"
+
+#: apps/show/boxes.c:541
+msgid "Screen (16:10)"
+msgstr "Tela (16:10)"
+
+#: apps/show/boxes.c:541
+msgid "Screen (4:3)"
+msgstr "Tela (4:3)"
+
+#: apps/show/boxes.c:541
+msgid "Letter"
+msgstr "Carta"
+
+#: apps/show/boxes.c:574
+msgid "That size can't be used for slides."
+msgstr "Esse tamanho não pode ser usado para slides."
+
+#: apps/show/boxes.c:617
+msgid "The slides are for:"
+msgstr "Os slides são para:"
+
+#: apps/show/boxes.c:617
+msgid "On paper:"
+msgstr "No papel:"
+
+#: apps/show/boxes.c:617
+msgid "A slide on each page"
+msgstr "Um slide em cada página"
+
+#: apps/show/boxes.c:617
+msgid "Each slide with its notes"
+msgstr "Cada slide com suas anotações"
+
+#: apps/show/boxes.c:617
+msgid "2 slides on each page"
+msgstr "2 slides em cada página"
+
+#: apps/show/boxes.c:617
+msgid "3 slides on each page"
+msgstr "3 slides em cada página"
+
+#: apps/show/boxes.c:617
+msgid "6 slides on each page"
+msgstr "6 slides em cada página"
+
+#: apps/show/boxes.c:665 apps/show/boxes.c:677
+msgid "Size and Place"
+msgstr "Tamanho e posição"
+
+#: apps/show/boxes.c:670
+msgid "From the left:"
+msgstr "Da esquerda:"
+
+#: apps/show/boxes.c:670
+msgid "From the top:"
+msgstr "Do topo:"
+
+#: apps/show/boxes.c:670
+msgid "Turned, in degrees:"
+msgstr "Girado, em graus:"
+
+#: apps/show/deck.c:323
+msgid "Plain"
+msgstr "Simples"
+
+#: apps/show/deck.c:324
+msgid "Blue Bar"
+msgstr "Barra azul"
+
+#: apps/show/deck.c:325
+msgid "Night"
+msgstr "Noite"
+
+#: apps/show/deck.c:327
+msgid "Green Edge"
+msgstr "Borda verde"
+
+#: apps/show/deck.c:329
+msgid "Teal Desktop"
+msgstr "Verde-azulado"
+
+#: apps/show/deck.c:330
+msgid "Sunrise"
+msgstr "Nascer do sol"
+
+#: apps/show/draw.c:459
+msgid "Click to add a title"
+msgstr "Clique para adicionar um título"
+
+#: apps/show/draw.c:459
+msgid "Click to add a subtitle"
+msgstr "Clique para adicionar um subtítulo"
+
+#: apps/show/draw.c:459
+msgid "Click to add text"
+msgstr "Clique para adicionar texto"
+
+#: apps/show/main.c:52
+msgid "Start the show"
+msgstr "Iniciar a apresentação"
+
+#: apps/show/main.c:53 apps/show/main.c:1166
+msgid "Larger letters"
+msgstr "Letras maiores"
+
+#: apps/show/main.c:53 apps/show/main.c:1166
+msgid "Smaller letters"
+msgstr "Letras menores"
+
+#: apps/show/main.c:55
+msgid "Choose shapes"
+msgstr "Selecionar formas"
+
+#: apps/show/main.c:55 apps/show/main.c:1164 apps/show/stage.c:125 apps/show/stage.c:334
+msgid "Text Box"
+msgstr "Caixa de texto"
+
+#: apps/show/main.c:55
+msgid "More shapes"
+msgstr "Mais formas"
+
+#: apps/show/main.c:56 apps/show/main.c:322
+msgid "Shadow"
+msgstr "Sombra"
+
+#: apps/show/main.c:131
+msgid "Basic Shapes"
+msgstr "Formas básicas"
+
+#: apps/show/main.c:132
+msgid "Block Arrows"
+msgstr "Setas largas"
+
+#: apps/show/main.c:133
+msgid "Stars and Callouts"
+msgstr "Estrelas e balões"
+
+#: apps/show/main.c:134
+msgid "Other Shapes"
+msgstr "Outras formas"
+
+#: apps/show/main.c:244
+msgid "Solid"
+msgstr "Contínua"
+
+#: apps/show/main.c:244
+msgid "Dashes"
+msgstr "Traços"
+
+#: apps/show/main.c:244
+msgid "Dots"
+msgstr "Pontos"
+
+#: apps/show/main.c:244
+msgid "No arrows"
+msgstr "Sem setas"
+
+#: apps/show/main.c:244
+msgid "Arrow at the end"
+msgstr "Seta no fim"
+
+#: apps/show/main.c:244
+msgid "Arrow at the start"
+msgstr "Seta no início"
+
+#: apps/show/main.c:244
+msgid "Arrows at both ends"
+msgstr "Setas nas duas pontas"
+
+#: apps/show/main.c:266
+msgid "Title Slide"
+msgstr "Slide de título"
+
+#: apps/show/main.c:266
+msgid "Title and Text"
+msgstr "Título e texto"
+
+#: apps/show/main.c:266
+msgid "Title and Two Texts"
+msgstr "Título e dois textos"
+
+#: apps/show/main.c:266
+msgid "Title Only"
+msgstr "Somente título"
+
+#: apps/show/main.c:339
+msgid "No Line"
+msgstr "Sem linha"
+
+#: apps/show/main.c:411
+#, c-format
+msgid "Slide %d of %d"
+msgstr "Slide %d de %d"
+
+#: apps/show/main.c:420
+msgid "Drag on the slide to draw it, or click"
+msgstr "Arraste no slide para desenhar, ou clique"
+
+#: apps/show/main.c:420
+msgid "Notes: seen when they're printed, not in the show"
+msgstr "Anotações: aparecem na impressão, não na apresentação"
+
+#: apps/show/main.c:431
+msgid "Fit in the window"
+msgstr "Ajustar à janela"
+
+#: apps/show/main.c:768
+msgid "things that move within a slide"
+msgstr "coisas que se movem dentro de um slide"
+
+#: apps/show/main.c:768
+msgid "charts and what's from other programs"
+msgstr "gráficos e o que vem de outros programas"
+
+#: apps/show/main.c:768
+msgid "sound and video"
+msgstr "som e vídeo"
+
+#: apps/show/main.c:768
+msgid "diagrams"
+msgstr "diagramas"
+
+#: apps/show/main.c:768
+msgid "equations and pictures of a kind that isn't shown"
+msgstr "equações e imagens de um tipo que não é mostrado"
+
+#: apps/show/main.c:796
+msgid "Some of what's in this file can't be shown:"
+msgstr "Parte do que há neste arquivo não pode ser mostrada:"
+
+#: apps/show/main.c:856
+msgid "OpenDocument Presentation (*.odp)"
+msgstr "Apresentação OpenDocument (*.odp)"
+
+#: apps/show/main.c:856
+msgid "PowerPoint Presentation (*.pptx)"
+msgstr "Apresentação do PowerPoint (*.pptx)"
+
+#: apps/show/main.c:870
+msgid "Presentation"
+msgstr "Apresentação"
+
+#: apps/show/main.c:947
+#, c-format
+msgid "Deskpad Show was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"
+msgstr "O Deskpad Show foi interrompido antes de \"%s\" ser salvo, mas uma cópia foi guardada. Abrir a cópia?"
+
+#: apps/show/main.c:1081 apps/show/main.c:1082 apps/show/main.c:1177
+msgid "Text in the Shape"
+msgstr "Texto na forma"
+
+#: apps/show/main.c:1088 apps/show/main.c:1178 apps/show/main.c:1208
+msgid "Flip"
+msgstr "Inverter"
+
+#: apps/show/main.c:1110 apps/show/main.c:1183
+msgid "About Deskpad Show"
+msgstr "Sobre o Deskpad Show"
+
+#: apps/show/main.c:1110
+msgid "Deskpad Show\n\nPresentations, part of Deskpad Works. It opens and saves OpenDocument (.odp) and PowerPoint (.pptx)."
+msgstr "Deskpad Show\n\nApresentações, parte do Deskpad Works. Abre e salva OpenDocument (.odp) e PowerPoint (.pptx)."
+
+#: apps/show/main.c:1133
+msgid "Bring to Front\tCtrl+Shift+]"
+msgstr "Trazer para a frente\tCtrl+Shift+]"
+
+#: apps/show/main.c:1133
+msgid "Send to Back\tCtrl+Shift+["
+msgstr "Enviar para trás\tCtrl+Shift+["
+
+#: apps/show/main.c:1133
+msgid "Left edges"
+msgstr "Bordas esquerdas"
+
+#: apps/show/main.c:1133
+msgid "Middles, side by side"
+msgstr "Centros, lado a lado"
+
+#: apps/show/main.c:1133
+msgid "Right edges"
+msgstr "Bordas direitas"
+
+#: apps/show/main.c:1133
+msgid "Top edges"
+msgstr "Bordas superiores"
+
+#: apps/show/main.c:1133
+msgid "Middles, one above another"
+msgstr "Centros, um acima do outro"
+
+#: apps/show/main.c:1133
+msgid "Bottom edges"
+msgstr "Bordas inferiores"
+
+#: apps/show/main.c:1133
+msgid "Evenly across"
+msgstr "Distribuir na horizontal"
+
+#: apps/show/main.c:1133
+msgid "Evenly down"
+msgstr "Distribuir na vertical"
+
+#: apps/show/main.c:1133
+msgid "Side to side"
+msgstr "Na horizontal"
+
+#: apps/show/main.c:1133
+msgid "Upside down"
+msgstr "Na vertical"
+
+#: apps/show/main.c:1160 apps/show/main.c:1211 apps/show/main.c:1223
+msgid "Duplicate\tCtrl+D"
+msgstr "Duplicar\tCtrl+D"
+
+#: apps/show/main.c:1162
+msgid "Slides and Notes"
+msgstr "Slides e anotações"
+
+#: apps/show/main.c:1163
+msgid "Slide Number"
+msgstr "Número do slide"
+
+#: apps/show/main.c:1164 apps/show/main.c:1179 apps/show/main.c:1223
+msgid "New Slide\tCtrl+M"
+msgstr "Novo slide\tCtrl+M"
+
+#: apps/show/main.c:1176
+msgid "Wrapped at its edges"
+msgstr "Quebra nas bordas"
+
+#: apps/show/main.c:1176
+msgid "As it is, even past the edges"
+msgstr "Como está, mesmo além das bordas"
+
+#: apps/show/main.c:1176
+msgid "Smaller, to go in"
+msgstr "Menor, para caber"
+
+#: apps/show/main.c:1176
+msgid "The shape as tall as its text"
+msgstr "A forma na altura do texto"
+
+#: apps/show/main.c:1178 apps/show/main.c:1208
+msgid "Line Up"
+msgstr "Alinhar formas"
+
+#: apps/show/main.c:1178 apps/show/main.c:1209
+msgid "Size and Place..."
+msgstr "Tamanho e posição..."
+
+#: apps/show/main.c:1179 apps/show/main.c:1223
+msgid "Hidden in the Show"
+msgstr "Oculto na apresentação"
+
+#: apps/show/main.c:1179 apps/show/main.c:1213 apps/show/main.c:1224
+msgid "Design..."
+msgstr "Design..."
+
+#: apps/show/main.c:1179 apps/show/main.c:1213 apps/show/main.c:1224
+msgid "Background..."
+msgstr "Plano de fundo..."
+
+#: apps/show/main.c:1180
+msgid "From the First Slide\tF5"
+msgstr "Do primeiro slide\tF5"
+
+#: apps/show/main.c:1180 apps/show/main.c:1224
+msgid "From This Slide\tShift+F5"
+msgstr "Deste slide\tShift+F5"
+
+#: apps/show/main.c:1180 apps/show/main.c:1213 apps/show/main.c:1224
+msgid "Transition..."
+msgstr "Transição..."
+
+#: apps/show/main.c:1284 apps/show/play.c:293
+msgid "Slide Show"
+msgstr "Apresentação de slides"
+
+#: apps/show/panel.c:314
+msgid "Click to add notes"
+msgstr "Clique para adicionar anotações"
+
+#: apps/show/play.c:167
+msgid "The end. Click to leave."
+msgstr "Fim. Clique para sair."
+
+#: apps/show/play.c:200
+msgid "Black Screen\tB"
+msgstr "Tela preta\tB"
+
+#: apps/show/play.c:200
+msgid "White Screen\tW"
+msgstr "Tela branca\tW"
+
+#: apps/show/play.c:201
+msgid "End Show\tEsc"
+msgstr "Encerrar apresentação\tEsc"
+
+#: apps/show/stage.c:334
+msgid "Shape"
+msgstr "Forma"
+
+#: apps/show/stage.c:600
+msgid "Turn"
+msgstr "Girar"
