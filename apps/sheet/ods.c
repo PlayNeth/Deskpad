@@ -442,6 +442,21 @@ static void place(In *in, int slot, int r, const Held *h, int k)
 		}
 }
 
+/* a place as the file writes it: 'A sheet'.B2:'A sheet'.D9 */
+static int place_of(Book *b, const char *a, int *slot, Rect *q)
+{
+	char t[600];
+	snprintf(t, sizeof t, "[%.590s]", a);
+	int64_t f = formula_compile(b, t, 0, GC(0, 0), D_ODF);
+	const Formula *g = f < 0 ? NULL : &b->f[f];
+	if (!g || !((g->n == 1 && g->code[0].op == O_REF) || (g->n == 2 && g->code[0].op == O_RANGE)) || g->code[0].fl & DEAD)
+		return 0;
+	const Op *o = &g->code[0], *z = &g->code[g->n - 1];
+	*slot = o->n ? o->n - 1 : 0;
+	*q = (Rect){o->a, o->b, z->a, z->b};
+	return *slot < b->nslot && b->tab[*slot] && q->r1 >= q->r0 && q->c1 >= q->c0;
+}
+
 static void name_in(Book *b, const char *name, const char *place, const char *def, int slot)
 {
 	int64_t f = -1;
@@ -471,8 +486,9 @@ static void content(In *in, Zip *z)
 	char *formula = NULL;
 	uint16_t row_st = 0;
 	Val v = {0};
-	int texty = 0;
-	Tab *tab = NULL;
+	int texty = 0, hid = 0, ands = 0, nrows_hid = 0;
+	Tab *tab = NULL, *ft = NULL;
+	FilterCol *fc = NULL;
 	if (zip_entry(z, "content.xml", &f) != 0) {
 		in->bad = 1;
 		return;
@@ -543,6 +559,7 @@ static void content(In *in, Zip *z)
 				let_go(held, &nheld), c = 0;
 				const Named *s = named(in, xml_attr(&x, "table:style-name"), FAM_ROW);
 				height = s ? s->size : 0;
+				hid = (a = xml_attr(&x, "table:visibility")) ? !strcmp(a, "filter") ? HID_FILTER : !strcmp(a, "collapse") ? HID_HAND : 0 : 0;
 			} else if (!strcmp(n, "table:table-column") && tab) {
 				int many = (int)attr_num(&x, "table:number-columns-repeated", 1);
 				many = many < 1 ? 1 : many > COLS ? COLS : many;
@@ -566,7 +583,41 @@ static void content(In *in, Zip *z)
 				name_in(b, xml_attr(&x, "table:name"), xml_attr(&x, "table:cell-range-address"), NULL, tab ? slot : -1);
 			else if (!strcmp(n, "table:named-expression"))
 				name_in(b, xml_attr(&x, "table:name"), NULL, xml_attr(&x, "table:expression"), tab ? slot : -1);
-			else if (!strcmp(n, "calcext:conditional-format"))
+			else if (!strcmp(n, "table:database-range")) {
+				int s = -1;
+				Rect q;
+				if ((a = xml_attr(&x, "table:display-filter-buttons")) && *a == 't' && (a = xml_attr(&x, "table:target-range-address")) && place_of(b, a, &s, &q) && !b->tab[s]->filtered)
+					ft = b->tab[s], ft->filter = q, ft->filtered = 1;
+			} else if (ft && !strcmp(n, "table:filter-and"))
+				ands = 1;
+			else if (ft && !strcmp(n, "table:filter-condition")) {
+				static const struct { const char *n, *op, *pre, *post; } ops[] = {{"=", "=", "", ""}, {"!=", "<>", "", ""}, {"<", "<", "", ""}, {"<=", "<=", "", ""}, {">", ">", "", ""}, {">=", ">=", "", ""}, {"empty", "=", "", ""},
+					{"!empty", "<>", "", ""}, {"contains", "=", "*", "*"}, {"!contains", "<>", "*", "*"}, {"begins", "=", "", "*"}, {"!begins", "<>", "", "*"}, {"ends", "=", "*", ""}, {"!ends", "<>", "*", ""}};
+				const char *o = xml_attr(&x, "table:operator"), *v = xml_attr(&x, "table:value");
+				int at = (int)attr_num(&x, "table:field-number", -1), i = 0, many = (int)(sizeof ops / sizeof *ops);
+				char w[600], t2[600];
+				fc = at >= 0 && at <= ft->filter.c1 - ft->filter.c0 ? filter_col(ft, at, 1) : NULL;
+				while (o && i < many && strcmp(o, ops[i].n))
+					i++;
+				if (fc && (!o || i == many))
+					fc->odd = 1;
+				else if (fc && !ands && (i == 6 || !i) && (fc->n || fc->blanks))   /* (a list, or this too) */
+					i || !v || !*v ? (void)(fc->blanks = 1) : filter_col_value(fc, v, strlen(v));
+				else if (fc && !fc->want[1]) {
+					snprintf(t2, sizeof t2, "%s%s%s", ops[i].pre, v && i != 6 && i != 7 ? v : "", ops[i].post);
+					file_want(b, w, sizeof w, ops[i].op, t2);
+					fc->either = fc->want[0] != NULL && !ands;
+					fc->want[fc->want[0] != NULL] = strdup(w);
+				}
+			} else if (fc && !strcmp(n, "table:filter-set-item") && (a = xml_attr(&x, "table:value"))) {
+				if (fc->want[0])   /* (a list: only these; "or empty", said before it, too) */
+					fc->blanks |= !strcmp(fc->want[0], "=") && fc->want[1];
+				free(fc->want[0]), free(fc->want[1]), fc->want[0] = fc->want[1] = NULL;
+				if (*a)
+					filter_col_value(fc, a, strlen(a));
+				else
+					fc->blanks = 1;
+			} else if (!strcmp(n, "calcext:conditional-format"))
 				b->lost |= LOST_COND;
 			else if (!strcmp(n, "table:content-validation"))
 				b->lost |= LOST_VALID;
@@ -627,10 +678,18 @@ static void content(In *in, Zip *z)
 			let_go(held, &nheld);
 			if (height && rows < 4096)
 				sizes(&tab->rh, &tab->nrh, r, rows, height, ROWS);
+			for (int i = 0; hid && i < rows && r + i < ROWS && (rows < 4096 || nrows_hid < 200000); i++, nrows_hid++)
+				hide_row(tab, r + i, hid, 1);
 			r += rows;
 			r = r > ROWS ? ROWS : r;
 		} else if (!strcmp(n, "table:table"))
 			tab = NULL;
+		else if (!strcmp(n, "table:filter-condition"))
+			fc = NULL;
+		else if (!strcmp(n, "table:filter-and"))
+			ands = 0;
+		else if (!strcmp(n, "table:database-range"))
+			ft = NULL;
 	}
 	if (k < 0 || f.bad)
 		in->bad = 1;
@@ -696,6 +755,12 @@ int ods_load(Book *b, const char *path)
 	content(&in, &z);
 	formula_later(b, &in.later, D_ODF);
 	settings(&in, &z);
+	for (int i = 0; i < b->nslot; i++) {
+		Tab *t = b->tab[i];
+		filter_loaded(b, i);
+		if (t->filtered && t->nfc)   /* (LibreOffice: which rows it leaves is for whoever opens it to work out) */
+			filter_run(b, i);
+	}
 	b->loading--;
 	zip_close(&z);
 	for (int i = 0; i < in.n; i++)
@@ -1037,8 +1102,10 @@ static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *col
 		c = e;
 	}
 	int last = maxr > t->nrh - 1 ? maxr : t->nrh - 1;
+	last = t->nhid - 1 > last ? t->nhid - 1 : last;
 	for (int r = 0; r <= last || !r; r++) {
-		int h = r < t->nrh ? t->rh[r] : 0, i = 0, end = -1, over = 0;
+		int h = r < t->nrh ? t->rh[r] : 0, i = 0, end = -1, over = 0, hid = row_hidden(t, r);
+		const char *vis = !hid ? "" : hid & HID_FILTER ? " table:visibility=\"filter\"" : " table:visibility=\"collapse\"";
 		for (int k = 0; k < t->nmerge; k++)
 			over |= r >= t->merge[k].r0 && r <= t->merge[k].r1;
 		for (int c = 0; c < t->ncol; c++) {
@@ -1050,9 +1117,9 @@ static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *col
 			i++;
 		if (end < 0 && !over) {   /* (rows with nothing, together) */
 			int e = r + 1;
-			for (; e <= last && (e < t->nrh ? t->rh[e] : 0) == h; e++) {
+			for (; e <= last && (e < t->nrh ? t->rh[e] : 0) == h && row_hidden(t, e) == hid; e++) {
 				int any = 0;
-				if (!(e & 255) && e + 255 <= last && e >= t->nrh && !rows_used(t, e >> 8)) {
+				if (!(e & 255) && e + 255 <= last && e >= t->nrh && e >= t->nhid && !rows_used(t, e >> 8)) {
 					for (int k = 0; k < t->nmerge; k++)
 						any |= t->merge[k].r1 >= e && t->merge[k].r0 <= e + 255;
 					if (!any) {
@@ -1070,14 +1137,14 @@ static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *col
 					break;
 			}
 			e = e > last + 1 ? last + 1 : e, e = e < r + 1 ? r + 1 : e;
-			zip_printf(z, "<table:table-row table:style-name=\"ro%d\"", i);
+			zip_printf(z, "<table:table-row table:style-name=\"ro%d\"%s", i, vis);
 			if (e - r > 1)
 				zip_printf(z, " table:number-rows-repeated=\"%d\"", e - r);
 			zip_printf(z, "><table:table-cell table:number-columns-repeated=\"%d\"/></table:table-row>", nc);
 			r = e - 1;
 			continue;
 		}
-		zip_printf(z, "<table:table-row table:style-name=\"ro%d\">", i);
+		zip_printf(z, "<table:table-row table:style-name=\"ro%d\"%s>", i, vis);
 		int stop = over ? nc - 1 : end;
 		for (int c = 0; c <= stop;) {
 			Cell q = book_get(b, GC(slot, c), r);
@@ -1102,6 +1169,65 @@ static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *col
 		zip_put(z, "</table:table-row>");
 	}
 	zip_put(z, "</table:table>");
+}
+
+static void corner_out(ZipOut *z, const Tab *t, int r, int c)   /* ('A sheet'.B7) */
+{
+	char n[24];
+	zip_put(z, "'");
+	for (const char *q = t->name; *q; q++)
+		zip_text(z, *q == '\'' ? "''" : q, *q == '\'' ? 2 : 1);
+	cell_name(n, sizeof n, r, c);
+	zip_printf(z, "'.%s", n);
+}
+
+static void write_filter(const Book *b, ZipOut *z, int slot, int i)
+{
+	const Tab *t = b->tab[slot];
+	zip_printf(z, "<table:database-range table:name=\"__Anonymous_Sheet_DB__%d\" table:target-range-address=\"", i);
+	corner_out(z, t, t->filter.r0, t->filter.c0), zip_put(z, ":"), corner_out(z, t, t->filter.r1, t->filter.c1);
+	zip_put(z, "\" table:display-filter-buttons=\"true\">");
+	int either = 0;   /* (its columns are all to be met; the two of one can't be either, among others) */
+	for (int k = 0; k < t->nfc; k++)
+		either |= t->nfc == 1 && t->fc[k].want[1] && t->fc[k].either;
+	if (t->nfc)
+		zip_put(z, either ? "<table:filter><table:filter-or>" : "<table:filter><table:filter-and>");
+	for (int k = 0; k < t->nfc; k++) {
+		const FilterCol *f = &t->fc[k];
+		for (int j = 0; j < 2 && f->want[j]; j++) {
+			static const struct { const char *op, *n, *not; } ops[] = {{"<>", "!=", "!"}, {"<=", "<=", NULL}, {">=", ">=", NULL}, {"<", "<", NULL}, {">", ">", NULL}, {"=", "=", ""}, {"", "=", ""}};
+			int o = 0;
+			char v[600], op[24];
+			while (strncmp(f->want[j], ops[o].op, strlen(ops[o].op)))
+				o++;
+			file_wanted(b, v, sizeof v, f->want[j] + strlen(ops[o].op));
+			char *w = v, *e;
+			size_t l = strlen(v);
+			snprintf(op, sizeof op, "%s", ops[o].n);
+			if (ops[o].not && !l)
+				snprintf(op, sizeof op, "%sempty", ops[o].not);
+			else if (ops[o].not && l > 1 && *v == '*' && v[l - 1] == '*' && !memchr(v + 1, '*', l - 2))
+				snprintf(op, sizeof op, "%scontains", ops[o].not), v[l - 1] = 0, w++;
+			else if (ops[o].not && l > 1 && v[l - 1] == '*' && !memchr(v, '*', l - 1))
+				snprintf(op, sizeof op, "%sbegins", ops[o].not), v[l - 1] = 0;
+			else if (ops[o].not && l > 1 && *v == '*' && !memchr(v + 1, '*', l - 1))
+				snprintf(op, sizeof op, "%sends", ops[o].not), w++;
+			int num = (strtod(w, &e), *w && !*e);
+			zip_printf(z, "<table:filter-condition table:field-number=\"%d\"%s table:value=\"", f->c, num ? " table:data-type=\"number\"" : "");
+			zip_text(z, w, strlen(w)), zip_put(z, "\" table:operator=\""), zip_text(z, op, strlen(op)), zip_put(z, "\"/>");
+		}
+		if (f->want[0])
+			continue;
+		zip_printf(z, "<table:filter-condition table:field-number=\"%d\" table:value=\"\" table:operator=\"=\">", f->c);
+		if (f->blanks)
+			zip_put(z, "<table:filter-set-item table:value=\"\"/>");
+		for (int j = 0; j < f->n; j++)
+			zip_put(z, "<table:filter-set-item table:value=\""), zip_text(z, f->v[j], strlen(f->v[j])), zip_put(z, "\"/>");
+		zip_put(z, "</table:filter-condition>");
+	}
+	if (t->nfc)
+		zip_put(z, either ? "</table:filter-or></table:filter>" : "</table:filter-and></table:filter>");
+	zip_put(z, "</table:database-range>");
 }
 
 static int by_int(const void *a, const void *b) { return *(const int *)a - *(const int *)b; }
@@ -1219,7 +1345,16 @@ int ods_save(Book *b, const char *path)
 		zip_printf(z, "'.$A$1\" table:%s=\"", range ? "cell-range-address" : "expression"), zip_text(z, range ? t + 1 : t, strlen(range ? t + 1 : t)), zip_put(z, "\"/>");
 		free(t);
 	}
-	zip_put(z, some ? "</table:named-expressions></office:spreadsheet></office:body></office:document-content>" : "</office:spreadsheet></office:body></office:document-content>");
+	if (some)
+		zip_put(z, "</table:named-expressions>");
+	some = 0;
+	for (int i = 0; i < b->ntab; i++)
+		if (b->tab[b->order[i]]->filtered) {
+			if (!some++)
+				zip_put(z, "<table:database-ranges>");
+			write_filter(b, z, b->order[i], i);
+		}
+	zip_put(z, some ? "</table:database-ranges></office:spreadsheet></office:body></office:document-content>" : "</office:spreadsheet></office:body></office:document-content>");
 	int bad = !cols || !rows;
 	free(cols), free(rows);
 

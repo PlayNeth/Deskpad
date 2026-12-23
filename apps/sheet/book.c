@@ -109,10 +109,20 @@ static Tab *tab_new(const char *name)
 	return t;
 }
 
+static void filter_free(FilterCol *k)
+{
+	for (int i = 0; i < k->n; i++)
+		free(k->v[i]);
+	free(k->v), free(k->want[0]), free(k->want[1]);
+}
+
 static void tab_free(Tab *t)
 {
 	if (!t)
 		return;
+	for (int i = 0; i < t->nfc; i++)
+		filter_free(&t->fc[i]);
+	free(t->fc), free(t->hid);
 	for (int c = 0; c < t->ncol; c++) {
 		for (int i = 0; i < t->col[c].nb; i++)
 			if (t->col[c].b[i])
@@ -129,9 +139,25 @@ static void *dup(const void *p, size_t n)
 	return memcpy(grow(NULL, n, 0, 1), p, n);
 }
 
+static void shown_copy(Tab *n, const Tab *t)   /* (which rows are shown, and the filter) */
+{
+	n->hid = dup(t->hid, (size_t)t->nhid * 2), n->nhid = t->nhid;
+	n->filter = t->filter, n->filtered = t->filtered, n->nfc = t->nfc;
+	n->fc = dup(t->fc, (size_t)t->nfc * sizeof *t->fc);
+	for (int i = 0; i < n->nfc; i++) {
+		FilterCol *k = &n->fc[i];
+		k->v = dup(k->v, (size_t)k->n * sizeof *k->v);
+		for (int j = 0; j < k->n; j++)
+			k->v[j] = strdup(k->v[j]);
+		for (int j = 0; j < 2; j++)
+			k->want[j] = k->want[j] ? strdup(k->want[j]) : NULL;
+	}
+}
+
 static Tab *tab_copy(const Tab *t)
 {
 	Tab *n = dup(t, sizeof *t);
+	shown_copy(n, t);
 	n->name = strdup(t->name);
 	n->cw = dup(t->cw, (size_t)t->ncw * 2), n->rh = dup(t->rh, (size_t)t->nrh * 2), n->cst = dup(t->cst, (size_t)t->ncst * 2);
 	n->merge = dup(t->merge, (size_t)t->nmerge * sizeof *t->merge);
@@ -563,10 +589,10 @@ static void work(Book *s, int r, int c)
 	}
 }
 
-static void always(Book *s)   /* (NOW, RAND: each time) */
+static void again(Book *s, int subtotals)   /* (NOW, RAND: each time; SUBTOTAL: when rows are hidden, or shown) */
 {
 	for (int k = 0; k < s->nrun; k++)
-		if (s->f[s->run[k].f].always) {
+		if (subtotals ? formula_subtotals(&s->f[s->run[k].f]) : s->f[s->run[k].f].always) {
 			int from = s->nseg;
 			dirty_rows(s, s->run[k].col, s->run[k].r0, s->run[k].r1);
 			for (; from < s->nseg; from++) {
@@ -594,7 +620,9 @@ void book_recalc(Book *s)
 			readers(s, g.col, g.lo, g.hi);
 		}
 	}
-	always(s);
+	again(s, 0);
+	if (s->hid_changed)
+		again(s, 1), s->hid_changed = 0;
 	for (int i = 0; i < s->nseg; i++)
 		for (int r = s->seg[i].lo; r <= s->seg[i].hi; r++) {
 			const Block *b = block_at(s, r, s->seg[i].col);
@@ -625,7 +653,7 @@ void book_recalc_all(Book *s)
 
 /* ---------- what was done, and undoing it ---------- */
 
-enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_TAB, C_LOOKS, C_THERE, C_ORDER, C_NAME };
+enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_SHOWN, C_TAB, C_LOOKS, C_THERE, C_ORDER, C_NAME };
 typedef struct { int kind, gc, r; Cell was; int size; Tab *tab; int *order, ntab; char *def; } Change;
 struct Undo { Undo *next; char what[80]; Change *c; int n, cap; };
 
@@ -770,6 +798,14 @@ void edit_name(Book *b, int i, const char *def)
 	b->name[i].def = strdup(def);
 }
 
+void edit_hidden(Book *b, int slot)
+{
+	Change *c = note(b, C_SHOWN);
+	c->gc = GC(slot, 0), c->tab = grow(NULL, 1, 0, sizeof *c->tab);
+	shown_copy(c->tab, b->tab[slot]);
+	b->hid_changed = 1;
+}
+
 void edit_tab(Book *b, int slot)
 {
 	Change *c = note(b, C_TAB);
@@ -847,6 +883,13 @@ static void back(Book *b, Change *c)
 		c->size = now;
 		break;
 	}
+	case C_SHOWN: {
+		Tab was = *c->tab, *o = c->tab;
+		o->hid = t->hid, o->nhid = t->nhid, o->filter = t->filter, o->filtered = t->filtered, o->fc = t->fc, o->nfc = t->nfc;
+		t->hid = was.hid, t->nhid = was.nhid, t->filter = was.filter, t->filtered = was.filtered, t->fc = was.fc, t->nfc = was.nfc;
+		b->hid_changed = 1;
+		break;
+	}
 	case C_TAB: {
 		c->tab->r = t->r, c->tab->c = t->c, c->tab->ar = t->ar, c->tab->ac = t->ac, c->tab->top = t->top, c->tab->left = t->left;
 		b->tab[SLOT(c->gc)] = c->tab, c->tab = t;
@@ -913,6 +956,102 @@ const char *book_undo_name(const Book *b, int redo, int n)
 	while (u && n--)
 		u = u->next;
 	return u ? u->what : NULL;
+}
+
+/* ---------- rows not shown, filters ---------- */
+
+void hide_row(Tab *t, int r, int why, int on)
+{
+	int now = row_hidden(t, r);
+	size_put(&t->hid, &t->nhid, r, on ? now | why : now & ~why);
+}
+
+FilterCol *filter_col(Tab *t, int c, int make)
+{
+	for (int i = 0; i < t->nfc; i++)
+		if (t->fc[i].c == c)
+			return &t->fc[i];
+	if (!make)
+		return NULL;
+	t->fc = grow(t->fc, (size_t)t->nfc + 1, (size_t)t->nfc, sizeof *t->fc);
+	t->fc[t->nfc].c = c;
+	return &t->fc[t->nfc++];
+}
+
+void filter_col_clear(Tab *t, int c)
+{
+	int n = 0;
+	for (int i = 0; i < t->nfc; i++)
+		if (t->fc[i].c == c)
+			filter_free(&t->fc[i]);
+		else
+			t->fc[n++] = t->fc[i];
+	t->nfc = n;
+}
+
+void filter_col_value(FilterCol *k, const char *text, size_t n)
+{
+	if (!(k->n & (k->n - 1)))
+		k->v = grow(k->v, (size_t)(k->n ? k->n * 2 : 1), (size_t)k->n, sizeof *k->v);
+	k->v[k->n++] = strndup(text, n);
+}
+
+static int by_text(const void *a, const void *b) { return strcasecmp(*(char *const *)a, *(char *const *)b); }
+
+/* a value as its filter's list has it: as it's shown */
+static size_t shown(const Book *b, int gc, int r, char *out, size_t n)
+{
+	Cell k = book_get(b, gc, r);
+	return k.v.t ? (size_t)fmt_value(b, k.v, b->fmt[b->style[k.st].fmt], out, n, NULL) : (*out = 0, 0);
+}
+
+void filter_run(Book *b, int slot)
+{
+	Tab *t = b->tab[slot];
+	char s[1024], *p = s;
+	for (int r = 0; r < t->nhid; r++)
+		t->hid[r] &= (uint16_t)~HID_FILTER;
+	for (int i = 0; i < t->nfc; i++)
+		if (t->fc[i].n)
+			qsort(t->fc[i].v, (size_t)t->fc[i].n, sizeof *t->fc[i].v, by_text);
+	for (int r = t->filter.r0 + 1; t->filtered && t->nfc && r <= t->filter.r1; r++) {
+		int out = 0;
+		for (int i = 0; i < t->nfc && !out; i++) {
+			const FilterCol *k = &t->fc[i];
+			int gc = GC(slot, t->filter.c0 + k->c);
+			if (k->want[0]) {
+				Val v = book_val(b, gc, r);
+				out = !val_meets(b, v, k->want[0]);
+				if (k->want[1] && (k->either ? out : !out))
+					out = !val_meets(b, v, k->want[1]);
+			} else
+				out = shown(b, gc, r, s, sizeof s) ? !(k->n && bsearch(&p, k->v, (size_t)k->n, sizeof *k->v, by_text)) : !k->blanks;
+		}
+		if (out)
+			hide_row(t, r, HID_FILTER, 1);
+	}
+	b->hid_changed = 1;
+}
+
+void filter_loaded(Book *b, int slot)
+{
+	Tab *t = b->tab[slot];
+	char s[1024];
+	for (int i = 0; i < t->nfc; i++) {
+		FilterCol *k = &t->fc[i];
+		for (int r = t->filter.r0 + 1; k->odd && r <= t->filter.r1; r++)
+			if (!row_hidden(t, r)) {
+				size_t n = shown(b, GC(slot, t->filter.c0 + k->c), r, s, sizeof s);
+				if (!n)
+					k->blanks = 1;
+				else if (!k->n || strcmp(k->v[k->n - 1], s))
+					filter_col_value(k, s, n);
+			}
+		k->odd = 0;
+	}
+	for (int r = t->filter.r0 + 1; t->filtered && t->nfc && r <= t->filter.r1; r++)   /* (its file says only that they're hidden) */
+		if (row_hidden(t, r))
+			hide_row(t, r, HID_FILTER, 1), hide_row(t, r, HID_HAND, 0);
 }
 
 /* ---------- rows and columns put in, or taken out ---------- */
@@ -989,7 +1128,7 @@ void edit_insert(Book *b, int slot, int rows, int at, int n)
 			free(old.b);
 		}
 		t->maxrow = last + n < -1 ? -1 : last + n >= ROWS ? ROWS - 1 : last + n;
-		sizes_shift(&t->rh, &t->nrh, at, n, ROWS);
+		sizes_shift(&t->rh, &t->nrh, at, n, ROWS), sizes_shift(&t->hid, &t->nhid, at, n, ROWS);
 	} else if (at < t->ncol) {
 		int len = t->ncol + n > COLS ? COLS : n > 0 ? t->ncol + n : t->ncol;
 		Col *q = grow(NULL, (size_t)len, 0, sizeof *q);
@@ -1020,6 +1159,22 @@ void edit_insert(Book *b, int slot, int rows, int at, int n)
 		free(d);
 	}
 	int k = 0;
+	if (t->filtered) {   /* (its headings, or all of its columns, taken out: it goes) */
+		Rect *q = &t->filter;
+		int *a = rows ? &q->r0 : &q->c0, *z = rows ? &q->r1 : &q->c1, was = q->c0, na = moved(*a, at, n), nz = moved(*z, at, n), kept = 0;
+		int gone = rows ? na < 0 : na < 0 && nz < 0;
+		*a = na < 0 ? at : na, *z = nz < 0 ? at - 1 : nz;
+		for (int i = 0; i < t->nfc; i++) {
+			int to = rows ? was + t->fc[i].c : moved(was + t->fc[i].c, at, n);
+			if (to < 0 || gone)
+				filter_free(&t->fc[i]);
+			else
+				t->fc[i].c = to - q->c0, t->fc[kept++] = t->fc[i];
+		}
+		t->nfc = kept, t->filtered = !gone;
+		for (int r = 0; gone && r < t->nhid; r++)
+			t->hid[r] &= (uint16_t)~HID_FILTER;
+	}
 	for (int i = 0; i < t->nmerge; i++) {
 		Rect m = t->merge[i];
 		int *a = rows ? &m.r0 : &m.c0, *z = rows ? &m.r1 : &m.c1;

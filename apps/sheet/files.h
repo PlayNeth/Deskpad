@@ -34,6 +34,10 @@ typedef struct { struct { char *t; int gc, r, array; } *v; int n, cap; } Later;
 void formula_in(Book *b, Later *l, const char *t, int gc, int r, int dialect, int array);
 void formula_later(Book *b, Later *l, int dialect);
 
+/* what a filter's column has to meet, as the user's language has its numbers, from a file's, and back */
+void file_want(Book *b, char *out, size_t n, const char *op, const char *v);
+void file_wanted(const Book *b, char *out, size_t n, const char *v);
+
 /* one of a sheet's rows: is there anything in the 256 it's in */
 int rows_used(const Tab *t, int block);
 #endif

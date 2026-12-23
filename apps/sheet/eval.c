@@ -289,15 +289,20 @@ static double sum_of(const double *v, int n)
 
 typedef struct { double sum, lo, hi, prod, sq; long n, all; Val e; } Agg;
 
-static int is_subtotal(const Book *b, const Block *k, int i)
+int formula_subtotals(const Formula *f)
 {
-	const Formula *f = k->f && k->f[i] ? &b->f[k->f[i] - 1] : NULL;
-	if (f && !f->opaque)
-		for (int j = 0; j < f->n; j++)
-			if (f->code[j].op == O_CALL && f->code[j].fl != NOFN && functions[f->code[j].fl].id == F_SUBTOTAL)
-				return 1;
+	for (int j = 0; j < f->n && !f->opaque; j++)
+		if (f->code[j].op == O_CALL && f->code[j].fl != NOFN && functions[f->code[j].fl].id == F_SUBTOTAL)
+			return 1;
 	return 0;
 }
+
+static int is_subtotal(const Book *b, const Block *k, int i)
+{
+	return k->f && k->f[i] && formula_subtotals(&b->f[k->f[i] - 1]);
+}
+
+static int unseen;   /* (SUBTOTAL being worked out: the rows it leaves out, HID_...) */
 
 static void one_more(Agg *g, double d)
 {
@@ -316,7 +321,7 @@ static void agg(const Book *b, const Item *q, Agg *g, int what, int nested)
 			int a = i == q->r0 >> 8 ? q->r0 & 255 : 0, z = i == q->r1 >> 8 ? q->r1 & 255 : 255;
 			if (k->nerr && what != F_COUNT && what != F_COUNTA)
 				for (int j = a; j <= z; j++)
-					if (k->t[j] == T_ERR && g->e.t != T_ERR)
+					if (k->t[j] == T_ERR && g->e.t != T_ERR && !(nested && row_hidden(t, i << 8 | j) & unseen))
 						g->e = val_err(k->s[j]);
 			if (!nested && (what == F_SUM || what == F_AVERAGE || what == F_COUNT)) {
 				if (what != F_COUNT)
@@ -329,7 +334,7 @@ static void agg(const Book *b, const Item *q, Agg *g, int what, int nested)
 				continue;
 			}
 			for (int j = a; j <= z; j++) {
-				if (nested && k->f && is_subtotal(b, k, j))
+				if (nested && (row_hidden(t, i << 8 | j) & unseen || is_subtotal(b, k, j)))
 					continue;
 				g->all += k->t[j] != T_EMPTY;
 				if (k->t[j] == T_NUM)
@@ -400,8 +405,9 @@ static Nums numbers(Book *b, const Item *q, int n)
 	for (int i = 0; i < n; i++) {
 		int h, w;
 		used(b, &q[i], &h, &w);
+		const Tab *t = unseen && (q[i].k == K_RANGE || q[i].k == K_REF) ? b->tab[q[i].slot] : NULL;
 		for (int r = 0; r < h; r++)
-			for (int c = 0; c < w; c++) {
+			for (int c = 0; c < w && !(t && row_hidden(t, q[i].r0 + r) & unseen); c++) {
 				Val v = at(b, &q[i], r, c), e;
 				double d;
 				if (v.t == T_NUM)
@@ -669,6 +675,12 @@ static int meets(const Book *b, const Crit *k, Val v)
 		return k->op == O_NE;
 	int c = compare(b, v, k->v);
 	return k->op == O_EQ ? !c : k->op == O_NE ? c != 0 : k->op == O_LT ? c < 0 : k->op == O_LE ? c <= 0 : k->op == O_GT ? c > 0 : c >= 0;
+}
+
+int val_meets(Book *b, Val v, const char *want)
+{
+	Crit k = criterion(b, val_str(b, want, strlen(want)));
+	return meets(b, &k, v);
 }
 
 /* the cells of `of` (NULL: only how many) where each of the n pairs of range and criterion is met */
@@ -1336,7 +1348,10 @@ static Item whole(const Ctx *x, int f, Item *q, int n)
 		int k = (int)a > 100 ? (int)a - 100 : (int)a;
 		if (k < 1 || k > 11)
 			return ERR(E_VALUE);
-		return value(as[k] == F_STDEV || as[k] == F_STDEVP || as[k] >= F_VAR ? statistic(b, as[k], q + 1, n - 1) : aggregate(b, as[k], q + 1, n - 1, 1));
+		unseen = (int)a > 100 ? HID_FILTER | HID_HAND : HID_FILTER;
+		Val o = as[k] == F_STDEV || as[k] == F_STDEVP || as[k] >= F_VAR ? statistic(b, as[k], q + 1, n - 1) : aggregate(b, as[k], q + 1, n - 1, 1);
+		unseen = 0;
+		return value(o);
 	}
 	case F_RANK: {
 		if (!to_num(b, q[0].v, &a, &e) || (n > 2 && !to_num(b, q[2].v, &c, &e)))

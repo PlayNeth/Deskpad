@@ -397,3 +397,27 @@ unsigned file_loses(const Book *b, int kind)
 		k |= (tabs > 1 ? LOSE_SHEETS : 0) | (looks ? LOSE_LOOK : 0) | (formulas ? LOSE_FORMULAS : 0);
 	return k;
 }
+
+/* ---------- filters ---------- */
+
+void file_want(Book *b, char *out, size_t n, const char *op, const char *v)
+{
+	char *e, t[64];
+	double d = strtod(v, &e);
+	(void)b;
+	if (*v && !*e) {
+		fmt_general(d, t, sizeof t, loc_dec(), 15);
+		v = t;
+	}
+	snprintf(out, n, "%s%s", op, v);
+}
+
+void file_wanted(const Book *b, char *out, size_t n, const char *v)
+{
+	Val x;
+	char f[80];
+	if (*v && parse_typed((Book *)b, v, &x, f, sizeof f) && x.t == T_NUM)
+		num_text(x.d, out, n);
+	else
+		snprintf(out, n, "%s", v);
+}

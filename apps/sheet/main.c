@@ -42,7 +42,7 @@ static ToolHost host = {tool_state, tool_run, tool_tip, {255, 255, 0}, {190, 0, 
 
 static const Tool row1[] = {{W_NEW, 0, N_("New")}, {W_OPEN, 0, N_("Open")}, {W_SAVE, 0, N_("Save")}, {W_SEP, 0, NULL}, {W_FIND, 0, N_("Find")}, {W_SEP, 0, NULL}, {W_CUT, 0, N_("Cut")},
 	{W_COPY, 0, N_("Copy")}, {W_PASTE, 0, N_("Paste")}, {W_PAINTER, 0, N_("Format Painter (double-click to keep it)")}, {W_SEP, 0, NULL}, {W_UNDO, 0, N_("Undo")}, {W_REDO, 0, N_("Redo")}, {W_SEP, 0, NULL},
-	{W_SUM, 0, N_("Sum")}, {W_SORT_UP, 0, N_("Sort Ascending")}, {W_SORT_DOWN, 0, N_("Sort Descending")}, {W_SEP, 0, NULL}, {W_FREEZE, 0, N_("Freeze Panes")}};
+	{W_SUM, 0, N_("Sum")}, {W_SORT_UP, 0, N_("Sort Ascending")}, {W_SORT_DOWN, 0, N_("Sort Descending")}, {W_FILTER, 0, N_("Filter")}, {W_SEP, 0, NULL}, {W_FREEZE, 0, N_("Freeze Panes")}};
 static const Tool row2[] = {{W_ROOM, 150, NULL}, {W_ROOM, 54, NULL}, {W_BOLD, 0, N_("Bold")}, {W_ITALIC, 0, N_("Italic")}, {W_UNDER, 0, N_("Underline")}, {W_SEP, 0, NULL}, {W_LEFT, 0, N_("Align Left")},
 	{W_CENTER, 0, N_("Center")}, {W_RIGHT, 0, N_("Align Right")}, {W_VALIGN, 0, N_("Vertical Alignment")}, {W_SEP, 0, NULL}, {W_WRAP, 0, N_("Wrap Text")}, {W_MERGE, 0, N_("Merge Cells")}, {W_SEP, 0, NULL},
 	{W_ROOM, 118, NULL}, {W_MONEY, 0, N_("Currency")}, {W_PERCENT, 0, N_("Percent")}, {W_THOUSANDS, 0, N_("Thousands Separator")}, {W_MORE_DEC, 0, N_("More Decimal Places")},
@@ -80,6 +80,7 @@ static unsigned tool_state(int id)
 	case W_UNDO: return book->undo || ed.mode ? 0 : TOOL_OFF;
 	case W_REDO: return book->redo && !ed.mode ? 0 : TOOL_OFF;
 	case W_PAINTER: return painter_on() ? TOOL_ON : 0;
+	case W_FILTER: return cur()->filtered ? TOOL_ON : 0;
 	case W_FREEZE: return cur()->frow || cur()->fcol ? TOOL_ON : 0;
 	case W_BOLD: return s->flags & S_BOLD ? TOOL_ON : 0;
 	case W_ITALIC: return s->flags & S_ITALIC ? TOOL_ON : 0;
@@ -164,7 +165,7 @@ static void undo(int redo, int times)
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_PASTE_VALUES, M_PASTE_LOOKS, M_PASTE_TURNED, M_FILL_DOWN, M_FILL_RIGHT, M_CLEAR, M_CLEAR_LOOKS,
        M_DEL_ROWS, M_DEL_COLS, M_ALL, M_FIND, M_REPLACE, M_GRID, M_FREEZE, M_INS_ROWS, M_INS_COLS, M_SHEET, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_LEFT, M_CENTER, M_RIGHT, M_TOP, M_MIDDLE, M_BOTTOM,
-       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_ABOUT, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
+       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_ABOUT, M_FILTER, M_REFILTER, M_SHOW_ALL, M_HIDE_ROWS, M_SHOW_ROWS, M_HIDE_COLS, M_SHOW_COLS, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
 
 static const char *const sum_fn[] = {"SUM", "AVERAGE", "COUNT", "MAX", "MIN"};
 static const char *const sum_name[] = {N_("Sum"), N_("Average"), N_("Count"), N_("Maximum"), N_("Minimum")};
@@ -199,7 +200,7 @@ static void tool_menu(int id, int x, int y)
 static void tool_run(int id, int arrow, int times, int x, int y)
 {
 	static const struct { int tool, menu; } as[] = {{W_NEW, M_NEW}, {W_OPEN, M_OPEN}, {W_SAVE, M_SAVE}, {W_FIND, M_FIND}, {W_CUT, M_CUT}, {W_COPY, M_COPY}, {W_PASTE, M_PASTE}, {W_UNDO, M_UNDO},
-		{W_REDO, M_REDO}, {W_SORT_UP, M_SORT_UP}, {W_SORT_DOWN, M_SORT_DOWN}, {W_FREEZE, M_FREEZE}, {W_BOLD, M_BOLD}, {W_ITALIC, M_ITALIC}, {W_UNDER, M_UNDER}, {W_LEFT, M_LEFT}, {W_CENTER, M_CENTER},
+		{W_REDO, M_REDO}, {W_SORT_UP, M_SORT_UP}, {W_SORT_DOWN, M_SORT_DOWN}, {W_FREEZE, M_FREEZE}, {W_FILTER, M_FILTER}, {W_BOLD, M_BOLD}, {W_ITALIC, M_ITALIC}, {W_UNDER, M_UNDER}, {W_LEFT, M_LEFT}, {W_CENTER, M_CENTER},
 		{W_RIGHT, M_RIGHT}, {W_WRAP, M_WRAP}, {W_MERGE, M_MERGE}, {W_MONEY, M_FORMAT + F_MONEY}, {W_PERCENT, M_FORMAT + F_PERCENT}, {W_THOUSANDS, M_FORMAT + F_NUMBER}, {W_SUM, M_FN}};
 	win->focus = grid;
 	if (arrow && id != W_FILL && id != W_COLOR) {
@@ -316,6 +317,14 @@ static void status_draw(Widget *w, Surface *s)
 	fill(d, w->x, w->y, w->w, w->h, C_FACE);
 	bevel(d, 2, y, x1 - 4, h, BEVEL_THIN_IN), bevel(d, x1, y, x2 - x1 - 2, h, BEVEL_THIN_IN), bevel(d, x2, y, w->w - x2 - 2, h, BEVEL_THIN_IN);
 	const char *t = *tip_text ? tip_text : ed.mode == ED_EDIT ? _("Edit") : ed.mode ? edit_points() && ed.from >= 0 ? _("Point") : _("Typing") : painter_on() ? _("Choose where these formats go") : _("Ready");
+	char some[128];
+	const Tab *f = cur();
+	if (!*tip_text && !ed.mode && f->filtered && f->nfc) {
+		int n = 0, all = f->filter.r1 - f->filter.r0;
+		for (int r = f->filter.r0 + 1; r <= f->filter.r1; r++)
+			n += !(row_hidden(f, r) & HID_FILTER);
+		snprintf(some, sizeof some, _("%d of %d rows shown"), n, all), t = some;
+	}
 	font_draw_fit(ui_font(0), s, 8, ty, x1 - 16, C_TEXT, t);
 	double sum, lo, hi;
 	uint16_t first = 0;   /* (the first number's look: theirs) */
@@ -700,6 +709,11 @@ static void run(UiWindow *uw, int id)
 	}
 	case M_SORT_UP: cmd_sort(0); break;
 	case M_SORT_DOWN: cmd_sort(1); break;
+	case M_FILTER: cmd_filter(); break;
+	case M_REFILTER: filter_again(0); break;
+	case M_SHOW_ALL: filter_again(1); break;
+	case M_HIDE_ROWS: case M_SHOW_ROWS: cmd_hide(1, id == M_SHOW_ROWS); break;
+	case M_HIDE_COLS: case M_SHOW_COLS: cmd_hide(0, id == M_SHOW_COLS); break;
 	case M_CALC: book_recalc_all(book); refresh(); break;
 	case M_ABOUT: ui_message(_("About Deskpad Sheet"), _("Deskpad Sheet\n\nSpreadsheets with formulas, part of Deskpad Works. It opens and saves OpenDocument (.ods), Excel (.xlsx) and .csv files.")); break;
 	default: break;
@@ -735,12 +749,16 @@ static void menubar_clicked(Widget *w)
 	const UiMenuItem al[] = {{.label = _("Left"), .id = M_LEFT, .radio = 1, .checked = s->h == H_LEFT}, {.label = _("Center"), .id = M_CENTER, .radio = 1, .checked = s->h == H_CENTER},
 		{.label = _("Right"), .id = M_RIGHT, .radio = 1, .checked = s->h == H_RIGHT}, {.separator = 1}, {.label = _("Top"), .id = M_TOP, .radio = 1, .checked = s->v == V_TOP},
 		{.label = _("Middle"), .id = M_MIDDLE, .radio = 1, .checked = s->v == V_MIDDLE}, {.label = _("Bottom"), .id = M_BOTTOM, .radio = 1, .checked = s->v == V_BOTTOM}};
+	const UiMenuItem sizes[] = {{.label = _("Fit Columns to Contents"), .id = M_FIT}, {.separator = 1}, {.label = _("Hide Rows"), .id = M_HIDE_ROWS}, {.label = _("Show Hidden Rows"), .id = M_SHOW_ROWS},
+		{.label = _("Hide Columns"), .id = M_HIDE_COLS}, {.label = _("Show Hidden Columns"), .id = M_SHOW_COLS}};
 	const UiMenuItem format[] = {{.label = _("Number"), .sub = num, .nsub = F_KINDS}, {.label = _("Alignment"), .sub = al, .nsub = LEN(al)}, {.separator = 1},
 		{.label = _("Bold\tCtrl+B"), .id = M_BOLD, .checked = (s->flags & S_BOLD) != 0}, {.label = _("Italic\tCtrl+I"), .id = M_ITALIC, .checked = (s->flags & S_ITALIC) != 0},
 		{.label = _("Underline\tCtrl+U"), .id = M_UNDER, .checked = (s->flags & S_UNDER) != 0}, {.label = _("Strikethrough"), .id = M_STRIKE, .checked = (s->flags & S_STRIKE) != 0}, {.separator = 1},
 		{.label = _("Wrap Text"), .id = M_WRAP, .checked = (s->flags & S_WRAP) != 0}, {.label = _("Merge Cells"), .id = M_MERGE, .checked = joined, .disabled = !joined && q.r0 == q.r1 && q.c0 == q.c1},
-		{.label = _("Fit Columns to Contents"), .id = M_FIT}};
-	const UiMenuItem data[] = {{.label = _("Sort Ascending"), .id = M_SORT_UP}, {.label = _("Sort Descending"), .id = M_SORT_DOWN}, {.separator = 1}, {.label = _("Calculate Again\tF9"), .id = M_CALC}};
+		{.separator = 1}, {.label = _("Rows and Columns"), .sub = sizes, .nsub = LEN(sizes)}};
+	const UiMenuItem data[] = {{.label = _("Sort Ascending"), .id = M_SORT_UP}, {.label = _("Sort Descending"), .id = M_SORT_DOWN}, {.separator = 1},
+		{.label = _("Filter\tCtrl+Shift+L"), .id = M_FILTER, .checked = cur()->filtered}, {.label = _("Filter Again"), .id = M_REFILTER, .disabled = !cur()->nfc},
+		{.label = _("Show All"), .id = M_SHOW_ALL, .disabled = !cur()->nfc}, {.separator = 1}, {.label = _("Calculate Again\tF9"), .id = M_CALC}};
 	const UiMenuItem help[] = {{.label = _("About Deskpad Sheet"), .id = M_ABOUT}};
 	const struct { const UiMenuItem *m; int n; } all[] = {{file, LEN(file)}, {edit, LEN(edit)}, {view, LEN(view)}, {insert, LEN(insert)}, {format, LEN(format)}, {data, LEN(data)}, {help, 1}};
 	if (w->value >= 0 && w->value < LEN(all))
@@ -751,12 +769,15 @@ void context_menu(int what, int x, int y)
 {
 	const UiMenuItem m[] = {{.label = _("Cut"), .id = M_CUT}, {.label = _("Copy"), .id = M_COPY}, {.label = _("Paste"), .id = M_PASTE}, {.label = _("Paste Values"), .id = M_PASTE_VALUES}, {.separator = 1},
 		{.label = _("Insert Rows"), .id = M_INS_ROWS}, {.label = _("Insert Columns"), .id = M_INS_COLS}, {.label = _("Delete Rows"), .id = M_DEL_ROWS}, {.label = _("Delete Columns"), .id = M_DEL_COLS}, {.separator = 1},
-		{.label = _("Clear"), .id = M_CLEAR}, {.label = _("Clear Formats"), .id = M_CLEAR_LOOKS}, {.label = _("Fit Columns to Contents"), .id = M_FIT}};
+		{.label = _("Clear"), .id = M_CLEAR}, {.label = _("Clear Formats"), .id = M_CLEAR_LOOKS}, {.label = _("Hide Rows"), .id = M_HIDE_ROWS}, {.label = _("Show Hidden Rows"), .id = M_SHOW_ROWS}, {.label = _("Hide Columns"), .id = M_HIDE_COLS},
+		{.label = _("Show Hidden Columns"), .id = M_SHOW_COLS}, {.label = _("Fit Columns to Contents"), .id = M_FIT}};
 	UiMenuItem o[LEN(m)];
 	int n = 0;
-	for (int i = 0; i < LEN(m); i++)   /* (columns' headings: only what's for columns) */
-		if (!(what == 1 && (m[i].id == M_INS_ROWS || m[i].id == M_DEL_ROWS)) && !(what == 2 && (m[i].id == M_INS_COLS || m[i].id == M_DEL_COLS || m[i].id == M_FIT)) && !(!what && m[i].id == M_FIT))
+	for (int i = 0; i < LEN(m); i++) {   /* (what's for columns only on their headings, what's for rows on theirs) */
+		int id = m[i].id, cols = id == M_FIT || id == M_HIDE_COLS || id == M_SHOW_COLS, rows = id == M_HIDE_ROWS || id == M_SHOW_ROWS;
+		if (!((what == 1 && (rows || id == M_INS_ROWS || id == M_DEL_ROWS)) || (what == 2 && (cols || id == M_INS_COLS || id == M_DEL_COLS)) || (!what && (rows || cols))))
 			o[n++] = m[i];
+	}
 	ui_menu(win, o, n, x, y, run);
 }
 
@@ -786,7 +807,7 @@ static int key(UiWindow *uw, KeySym k, unsigned st)
 		if (keys[i].k == k) {
 			if (ed.mode && (k == XK_d || k == XK_r || k == XK_l || k == XK_e))
 				return 1;
-			run(win, sh && k == XK_z ? M_REDO : sh && k == XK_v ? M_PASTE_VALUES : sh && k == XK_s ? M_SAVE_AS : keys[i].id);
+			run(win, sh && k == XK_l ? M_FILTER : sh && k == XK_z ? M_REDO : sh && k == XK_v ? M_PASTE_VALUES : sh && k == XK_s ? M_SAVE_AS : keys[i].id);
 			return 1;
 		}
 	if (k == XK_Prior || k == XK_Next) {   /* (the sheet before, or after) */

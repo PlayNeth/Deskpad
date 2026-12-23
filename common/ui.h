@@ -96,7 +96,7 @@ struct Widget {
 	void (*on_header)(Widget *wd, int col);
 	void (*on_context)(Widget *wd, int item, int x_root, int y_root);   /* right-click (item -1: empty space) */
 	void (*on_middle)(Widget *wd, int item);   /* list: a middle-click (item -1: empty space) */
-	/* list, small-icon views: a check box before each item, ticked where checks[i] (the owner's, nitems long);
+	/* list, small-icon views and list boxes: a check box before each item, ticked where checks[i] (the owner's, nitems long);
 	   a click on one, or Space, calls on_check, which changes it */
 	const char *checks;
 	void (*on_check)(Widget *wd, int item);

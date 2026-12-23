@@ -10,7 +10,7 @@
 #include <string.h>
 
 enum { HY = 19, TAB_H = 22, NAV = 68 };
-enum { AT_NONE, AT_CELL, AT_COLS, AT_ROWS, AT_CORNER, AT_COL_EDGE, AT_ROW_EDGE, AT_HANDLE, AT_VBAR, AT_HBAR, AT_NAV, AT_TAB, AT_NEW_TAB, AT_SPLIT };
+enum { AT_NONE, AT_CELL, AT_COLS, AT_ROWS, AT_CORNER, AT_COL_EDGE, AT_ROW_EDGE, AT_HANDLE, AT_VBAR, AT_HBAR, AT_NAV, AT_TAB, AT_NEW_TAB, AT_SPLIT, AT_FILTER };
 static const RGB LINEC = {208, 206, 200}, NAVY = {10, 36, 106}, LIT = {182, 200, 230}, PICKED = {190, 208, 238};
 
 typedef struct { int i, at, size; } Vis;
@@ -69,6 +69,8 @@ static int lines(BFont *f, const char *t, size_t n, int w, int wrap, void (*cb)(
 int row_height(int r)
 {
 	const Tab *t = cur();
+	if (row_hidden(t, r))
+		return 0;
 	if (r < t->nrh && t->rh[r])
 		return px(t->rh[r]) < 2 ? 2 : px(t->rh[r]);
 	int h = px(t->defh ? t->defh : HY);
@@ -155,9 +157,10 @@ static void lay_out(void)
 		if (!r && !t->frow)
 			r = t->top;
 		int h = row_height(r);
-		vr[nvr++] = (Vis){r, y, h};
+		if (h)
+			vr[nvr++] = (Vis){r, y, h};
 		y += h;
-		whole_r += r >= t->top && y <= foot();
+		whole_r += h && r >= t->top && y <= foot();
 	}
 	whole_c = whole_c < 1 ? 1 : whole_c, whole_r = whole_r < 1 ? 1 : whole_r;
 	int rows = t->maxrow + 1, cols = t->maxcol + 1;
@@ -197,7 +200,10 @@ static int seen(Rect q, int *x, int *y, int *w, int *h)
 	if (a < 0 || c < 0)
 		return 0;
 	*x = vc[a].at, *w = vc[b].at + vc[b].size - *x, *y = vr[c].at, *h = vr[d].at + vr[d].size - *y;
-	return 16 | (vc[a].i == q.c0) | (vr[c].i == q.r0) << 1 | (vc[b].i == q.c1) << 2 | (vr[d].i == q.r1) << 3;
+	/* (one that's hidden isn't out of sight: the next one seen says whether it ends here) */
+	int left = vc[a].i == q.c0 || (a && vc[a - 1].i < q.c0), top = vr[c].i == q.r0 || (c && vr[c - 1].i < q.r0);
+	int right = vc[b].i == q.c1 || (b + 1 < nvc && vc[b + 1].i > q.c1), foot_ = vr[d].i == q.r1 || (d + 1 < nvr && vr[d + 1].i > q.r1);
+	return 16 | left | top << 1 | right << 2 | foot_ << 3;
 }
 
 void cell_rect(Rect q, int *x, int *y, int *w, int *h)
@@ -320,6 +326,32 @@ static void borders(Drawable d, const Style *s, int x, int y, int w, int h)
 static RGB tinted(RGB c)   /* (chosen: its own colour, bluer) */
 {
 	return (RGB){(unsigned char)(c.r * PICKED.r / 255), (unsigned char)(c.g * PICKED.g / 255), (unsigned char)(c.b * PICKED.b / 255)};
+}
+
+/* a filter's arrow, at the right of each of its headings: blue when its column leaves something out */
+static int arrow_at(int r, int c, int *x, int *y, int *n)
+{
+	const Tab *t = cur();
+	const Vis *v = vis_c(c), *h = vis_r(r);
+	if (!t->filtered || r != t->filter.r0 || c < t->filter.c0 || c > t->filter.c1 || !v || !h || v->size < 24 || (ed.mode && ed.r == r && ed.c == c))
+		return 0;
+	*n = h->size - 2 > 16 ? 16 : h->size - 2;
+	*x = v->at + v->size - 1 - *n, *y = h->at + h->size - 1 - *n;
+	return 1;
+}
+
+static void draw_arrows(Surface *s)
+{
+	Tab *t = cur();
+	int x, y, n;
+	for (int j = 0; j < nvc && t->filtered; j++)
+		if (arrow_at(t->filter.r0, vc[j].i, &x, &y, &n)) {
+			x += grid->x, y += grid->y;
+			RGB c = filter_col(t, vc[j].i - t->filter.c0, 0) ? (RGB){0, 60, 220} : C_TEXT;
+			fill(s->pm, x, y, n, n, C_FACE), bevel(s->pm, x, y, n, n, BEVEL_RAISED);
+			for (int k = 0; k < 4; k++)
+				fill(s->pm, x + (n - 7) / 2 + k, y + (n - 4) / 2 + k, 7 - 2 * k, 1, c);
+		}
 }
 
 static void draw_cells(Surface *s)
@@ -445,6 +477,7 @@ static void draw_cells(Surface *s)
 		for (int j = 0; j < nvc; j++)
 			if (vc[j].i == t->fcol - 1)
 				fill(d, gx + vc[j].at + vc[j].size - 1, gy + HY, 1, ch, C_DKSHADOW);
+	draw_arrows(s);
 	/* what's chosen */
 	int x, y, w, h, e;
 	if (!ed.mode && (e = seen(q, &x, &y, &w, &h))) {
@@ -526,8 +559,9 @@ static void draw_heads(Surface *s)
 		BFont *f = ui_font(on);
 		fill(d, gx, y, hx, h, on ? LIT : C_FACE), bevel(d, gx, y, hx, h, BEVEL_THIN_OUT);
 		int n = snprintf(b, sizeof b, "%d", vr[i].i + 1), ty = h > HY + 6 ? y + h - 3 - font_height(f) : y + (h - font_height(f)) / 2;
+		int found = cur()->filtered && cur()->nfc && vr[i].i > cur()->filter.r0 && vr[i].i <= cur()->filter.r1;
 		if (h > 8)
-			font_draw(f, s, gx + (hx - font_width(f, b, n)) / 2, ty + font_ascent(f), C_TEXT, b, n);
+			font_draw(f, s, gx + (hx - font_width(f, b, n)) / 2, ty + font_ascent(f), found ? (RGB){0, 60, 220} : C_TEXT, b, n);
 	}
 	draw_unclip(s);
 	bevel(d, gx, gy, hx, HY, BEVEL_THIN_OUT);
@@ -682,7 +716,12 @@ void step(int dr, int dc, int jump, int extend, int *rr, int *cc)
 		do
 			c += dc;
 		while (dc && c > 0 && c < COLS - 1 && !col_width(c));
-		r += dr;
+		int was = r;
+		do
+			r += dr;
+		while (dr && r > 0 && r < ROWS - 1 && row_hidden(t, r));
+		if (r >= 0 && row_hidden(t, r))
+			r = was;
 	} else {
 		int endr = dr > 0 ? t->maxrow : 0, endc = dc > 0 ? t->maxcol : 0;
 		int filled = !empty_at(r, c), next = r + dr >= 0 && r + dr < ROWS && c + dc >= 0 && c + dc < COLS && !empty_at(r + dr, c + dc);
@@ -778,6 +817,8 @@ static int where(int x, int y, int *r, int *c, int *at)
 		return AT_ROWS;
 	}
 	int qx, qy, w, h, e;
+	if (arrow_at(*r, *c, &qx, &qy, &w) && x >= qx && y >= qy && !(ed.mode && edit_points()))
+		return *at = *c, AT_FILTER;
 	Rect q = chosen();
 	if (!ed.mode && q.r1 < ROWS - 1 && q.c1 < COLS - 1 && (e = seen(q, &qx, &qy, &w, &h)) && (e & 12) == 12 && abs(x - (qx + w - 2)) <= 4 && abs(y - (qy + h - 2)) <= 4)
 		return AT_HANDLE;
@@ -881,7 +922,10 @@ static int wheel(const XButtonEvent *b)
 		return 1;
 	}
 	int *at = side_ ? &t->left : &t->top, lo = side_ ? t->fcol : t->frow, hi = side_ ? COLS - 1 : ROWS - 1;
-	*at += d * (side_ ? 1 : 3);
+	for (int n = side_ ? 1 : 3; n > 0 && *at + d >= lo && *at + d <= hi; n--)   /* (those not shown don't count) */
+		do
+			*at += d;
+		while (*at > lo && *at < hi && (side_ ? !col_width(*at) : row_hidden(t, *at)));
 	*at = *at < lo ? lo : *at > hi ? hi : *at;
 	ui_damage(grid);
 	return 1;
@@ -905,6 +949,7 @@ int grid_event(Widget *w, XEvent *e)
 				tab_menu(at, b->x_root, b->y_root);
 				return 1;
 			}
+			what = what == AT_FILTER ? AT_CELL : what;
 			if ((what < AT_CELL || what > AT_ROW_EDGE) && what != AT_HANDLE)
 				return 1;
 			if (!edit_commit())
@@ -932,6 +977,10 @@ int grid_event(Widget *w, XEvent *e)
 				tab_rename(at);
 			else
 				sheet_go(at);
+			return 1;
+		}
+		if (what == AT_FILTER) {
+			filter_open(at);
 			return 1;
 		}
 		held.what = what, held.r = r, held.c = c, held.at = at, held.x = b->x, held.y = b->y, held.moved = 0;

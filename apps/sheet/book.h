@@ -66,6 +66,11 @@ typedef struct { Block **b; int nb; Dep *dep; int ndep, cdep; } Col;
 typedef struct { int col, lo, hi; } Seg;
 typedef struct { int r0, c0, r1, c1; } Rect;
 
+/* a column's part in a filter: only these values as they're shown (and the empty ones, or not), or what it has to meet
+   (">=5", "<>x*"), both or either */
+typedef struct { int c; char **v; int n, blanks; char *want[2]; int either, odd; } FilterCol;   /* (odd: a kind only its file knows) */
+enum { HID_HAND = 1, HID_FILTER = 2 };                         /* (why a row isn't shown) */
+
 typedef struct Tab {
 	char *name;
 	Col *col;
@@ -79,6 +84,11 @@ typedef struct Tab {
 	int ncst;
 	Rect *merge;
 	int nmerge;
+	uint16_t *hid;             /* rows not shown: HID_... */
+	int nhid;
+	Rect filter;               /* what's filtered, its headings on top (filtered: there's one) */
+	int filtered, nfc;
+	FilterCol *fc;             /* (the columns that leave something out) */
 	int frow, fcol;            /* rows and columns kept in sight */
 	uint32_t color;            /* the tab's (0: none; else 0xff000000 | it) */
 	int hidden, nogrid;
@@ -104,6 +114,7 @@ typedef struct Book {
 	Seg *seg; int nseg, cseg;
 	uint64_t *stack, circle; size_t nstack, cstack;   /* (circle: the cell found waiting for itself) */
 	int stale, loading;        /* (formulas put in since what reads what was worked out; a file being read) */
+	int hid_changed;           /* (rows hidden or shown since: SUBTOTAL's to be worked out) */
 	long worked;
 	Undo *undo, *redo, *now;
 	int nundo, changed, depth;
@@ -146,10 +157,18 @@ void edit_width(Book *b, int slot, int col, int w);
 void edit_height(Book *b, int slot, int row, int h);
 void edit_column_style(Book *b, int slot, int col, uint16_t st);   /* (its empty cells': those with something, each by edit_style) */
 void edit_name(Book *b, int i, const char *def);
+void edit_hidden(Book *b, int slot);   /* (the rows shown, or the filter, about to be changed: kept as they are) */
 void edit_tab(Book *b, int slot);    /* (a sheet as a whole about to be changed: kept as it is) */
 void edit_tab_looks(Book *b, int slot, const char *name, uint32_t color, int hidden);
 int edit_add_tab(Book *b, const char *name, int at, int like);   /* (its slot; like: a copy of that one, or -1) */
 void edit_remove_tab(Book *b, int slot);
+void filter_run(Book *b, int slot);  /* which rows its filter leaves (within edit_hidden, or a file being read) */
+FilterCol *filter_col(Tab *t, int c, int make);         /* (its column's part; NULL: it has none) */
+void filter_col_clear(Tab *t, int c);
+void filter_col_value(FilterCol *k, const char *text, size_t n);
+void filter_loaded(Book *b, int slot);                  /* (what's odd in it, as the values it left) */
+void hide_row(Tab *t, int r, int why, int on);
+static inline int row_hidden(const Tab *t, int r) { return r < t->nhid ? t->hid[r] : 0; }
 void edit_order(Book *b);            /* (the sheets' order, and which there are) */
 /* rows or columns put in or taken out, everything that reads them following */
 void edit_insert(Book *b, int slot, int rows, int at, int n);   /* (n < 0: taken out) */
@@ -163,6 +182,8 @@ int64_t formula_opaque(Book *b, const char *text, int dialect);
 char *formula_text(const Book *b, uint32_t f, int r, int gc, int dialect);        /* (malloc'd, without its =) */
 int64_t formula_shift(Book *b, uint32_t f, int r, int gc, int nr, int ngc, int slot, int rows, int at, int n);
 Val formula_eval(Book *b, const Formula *f, int r, int gc, int *need);   /* (need: it waits for others, put on the stack) */
+int val_meets(Book *b, Val v, const char *want);         /* (">5", "<>x", "text*": as SUMIF has it) */
+int formula_subtotals(const Formula *f);                 /* (it has SUBTOTAL: what's hidden counts) */
 int formula_error_at(void);          /* (where the last one that didn't compile went wrong: bytes in) */
 void book_need(Book *b, int r, int gc);
 int cell_name(char *out, size_t n, int r, int c);        /* "B7" */

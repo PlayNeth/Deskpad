@@ -280,6 +280,7 @@ static void sheet(In *in, const char *path, int slot)
 	uint16_t st = 0;
 	double wide = 0;
 	char type = 'n';
+	FilterCol *fc = NULL;
 	if (zip_entry(&in->z, path, &f) != 0)
 		return;
 	xml_open(&x, zip_read, &f);
@@ -304,6 +305,8 @@ static void sheet(In *in, const char *path, int slot)
 			} else if (!strcmp(n, "row")) {
 				r = (a = xml_attr(&x, "r")) ? atoi(a) - 1 : r + 1, c = -1;
 				double h = attr_num(&x, "ht", 0);
+				if ((a = xml_attr(&x, "hidden")) && (*a == '1' || *a == 't') && r >= 0 && r < ROWS)
+					hide_row(tab, r, HID_HAND, 1);
 				if (h > 0 && h < 500 && r >= 0 && r < ROWS && (attr_num(&x, "customHeight", 0) || ((a = xml_attr(&x, "customHeight")) && *a == 't'))) {
 					if (r >= tab->nrh) {
 						int to = r * 2 + 64 > ROWS ? ROWS : r * 2 + 64;
@@ -381,7 +384,28 @@ static void sheet(In *in, const char *path, int slot)
 						tab->merge = realloc(tab->merge, (size_t)(tab->nmerge ? tab->nmerge * 2 : 1) * sizeof q);
 					tab->merge[tab->nmerge++] = q;
 				}
-			} else if (!strcmp(n, "conditionalFormatting"))
+			} else if (!strcmp(n, "autoFilter") && (a = xml_attr(&x, "ref")))
+				tab->filtered = range_in(a, &tab->filter) && tab->filter.r1 >= tab->filter.r0 && tab->filter.c1 >= tab->filter.c0;
+			else if (!strcmp(n, "filterColumn") && tab->filtered) {
+				int at = (int)attr_num(&x, "colId", -1);
+				fc = at >= 0 && at <= tab->filter.c1 - tab->filter.c0 ? filter_col(tab, at, 1) : NULL;
+			} else if (fc && !strcmp(n, "filters"))
+				fc->blanks = (a = xml_attr(&x, "blank")) && (*a == '1' || *a == 't');
+			else if (fc && !strcmp(n, "filter") && (a = xml_attr(&x, "val")))
+				filter_col_value(fc, a, strlen(a));
+			else if (fc && !strcmp(n, "customFilters"))
+				fc->either = !((a = xml_attr(&x, "and")) && (*a == '1' || *a == 't'));
+			else if (fc && !strcmp(n, "customFilter") && (a = xml_attr(&x, "val")) && !fc->want[1]) {
+				static const struct { const char *n, *op; } ops[] = {{"notEqual", "<>"}, {"lessThan", "<"}, {"lessThanOrEqual", "<="}, {"greaterThan", ">"}, {"greaterThanOrEqual", ">="}};
+				const char *o = xml_attr(&x, "operator"), *op = "=";
+				char w[600];
+				for (size_t i = 0; o && i < sizeof ops / sizeof *ops; i++)
+					op = !strcmp(o, ops[i].n) ? ops[i].op : op;
+				file_want(b, w, sizeof w, op, !strcmp(a, " ") ? "" : a);
+				fc->want[fc->want[0] != NULL] = strdup(w);
+			} else if (fc && (!strcmp(n, "dateGroupItem") || !strcmp(n, "top10") || !strcmp(n, "dynamicFilter") || !strcmp(n, "colorFilter") || !strcmp(n, "iconFilter")))
+				fc->odd = 1;
+			else if (!strcmp(n, "conditionalFormatting"))
 				b->lost |= LOST_COND;
 			else if (!strcmp(n, "dataValidation"))
 				b->lost |= LOST_VALID;
@@ -446,6 +470,7 @@ static void sheet(In *in, const char *path, int slot)
 		in->bad = 1;
 	if (wide > 0)
 		tab->defw = (int)((256 * wide + 18) / 256 * 7);
+	filter_loaded(b, slot);
 	xml_close(&x), zip_end(&f), free(ft.p), free(v.p), free(sh);
 }
 
@@ -610,6 +635,42 @@ static void write_styles(const Book *b, ZipOut *z)
 	zip_put(z, "</cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>");
 }
 
+static void write_filter(const Book *b, ZipOut *z, const Tab *t)
+{
+	char n[40], m[40];
+	cell_name(n, sizeof n, t->filter.r0, t->filter.c0), cell_name(m, sizeof m, t->filter.r1, t->filter.c1);
+	zip_printf(z, "<autoFilter ref=\"%s:%s\"%s>", n, m, t->nfc ? "" : "/");
+	for (int i = 0; i < t->nfc; i++) {
+		const FilterCol *k = &t->fc[i];
+		zip_printf(z, "<filterColumn colId=\"%d\">", k->c);
+		if (k->want[0]) {
+			zip_put(z, k->want[1] && !k->either ? "<customFilters and=\"1\">" : "<customFilters>");
+			for (int j = 0; j < 2 && k->want[j]; j++) {
+				static const struct { const char *op, *n; } ops[] = {{"<>", "notEqual"}, {"<=", "lessThanOrEqual"}, {">=", "greaterThanOrEqual"}, {"<", "lessThan"}, {">", "greaterThan"}, {"=", NULL}, {"", NULL}};
+				int o = 0;
+				while (strncmp(k->want[j], ops[o].op, strlen(ops[o].op)))
+					o++;
+				char v[600];
+				file_wanted(b, v, sizeof v, k->want[j] + strlen(ops[o].op));
+				if (ops[o].n)
+					zip_printf(z, "<customFilter operator=\"%s\" val=\"", ops[o].n);
+				else
+					zip_put(z, "<customFilter val=\"");
+				zip_text(z, *v ? v : " ", *v ? strlen(v) : 1), zip_put(z, "\"/>");
+			}
+			zip_put(z, "</customFilters>");
+		} else {
+			zip_put(z, k->blanks ? "<filters blank=\"1\">" : "<filters>");
+			for (int j = 0; j < k->n; j++)
+				zip_put(z, "<filter val=\""), zip_text(z, k->v[j], strlen(k->v[j])), zip_put(z, "\"/>");
+			zip_put(z, "</filters>");
+		}
+		zip_put(z, "</filterColumn>");
+	}
+	if (t->nfc)
+		zip_put(z, "</autoFilter>");
+}
+
 static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *count, uint32_t *order, uint32_t *uses)
 {
 	const Tab *t = b->tab[slot];
@@ -651,16 +712,18 @@ static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *c
 	}
 	zip_put(z, open ? "</cols><sheetData>" : "<sheetData>");
 	int last = t->maxrow > t->nrh - 1 ? t->maxrow : t->nrh - 1;
+	last = t->nhid - 1 > last ? t->nhid - 1 : last;
 	for (int r = 0; r <= last; r++) {
 		int h = r < t->nrh ? t->rh[r] : 0, begun = 0;
-		if (!(r & 255) && !rows_used(t, r >> 8) && r >= t->nrh) {
+		const char *hid = row_hidden(t, r) ? " hidden=\"1\"" : "";
+		if (!(r & 255) && !rows_used(t, r >> 8) && r >= t->nrh && r >= t->nhid) {
 			r += 255;
 			continue;
 		}
-		if (h) {
-			zip_printf(z, "<row r=\"%d\" ht=\"%g\" customHeight=\"1\">", r + 1, h * 0.75);
-			begun = 1;
-		}
+		if (h)
+			zip_printf(z, "<row r=\"%d\" ht=\"%g\" customHeight=\"1\"%s>", r + 1, h * 0.75, hid), begun = 1;
+		else if (*hid)
+			zip_printf(z, "<row r=\"%d\"%s>", r + 1, hid), begun = 1;
 		for (int c = 0; c < t->ncol; c++) {
 			const Block *k = block_at(b, r, GC(slot, c));
 			int i = r & 255;
@@ -707,6 +770,8 @@ static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *c
 			zip_put(z, "</row>");
 	}
 	zip_put(z, "</sheetData>");
+	if (t->filtered)
+		write_filter(b, z, t);
 	if (t->nmerge) {
 		zip_printf(z, "<mergeCells count=\"%d\">", t->nmerge);
 		for (int i = 0; i < t->nmerge; i++) {
@@ -753,7 +818,27 @@ int xlsx_save(Book *b, const char *path)
 		zip_printf(z, "\" sheetId=\"%d\"%s r:id=\"rId%d\"/>", i + 1, t->hidden ? " state=\"hidden\"" : "", i + 1);
 	}
 	zip_put(z, "</sheets>");
+	for (int i = 0; i < b->ntab; i++) {   /* (a filter's place: Excel wants it named too) */
+		const Tab *t = b->tab[b->order[i]];
+		char m[2][40];
+		if (!t->filtered)
+			continue;
+		if (!names++)
+			zip_put(z, "<definedNames>");
+		for (int k = 0; k < 2; k++) {
+			char c[16];
+			cell_name(c, sizeof c, k ? t->filter.r1 : t->filter.r0, k ? t->filter.c1 : t->filter.c0);
+			size_t l = strcspn(c, "0123456789");
+			snprintf(m[k], sizeof m[k], "$%.*s$%s", (int)l, c, c + l);
+		}
+		zip_printf(z, "<definedName name=\"_xlnm._FilterDatabase\" localSheetId=\"%d\" hidden=\"1\">'", i);
+		for (const char *q = t->name; *q; q++)
+			zip_text(z, *q == '\'' ? "''" : q, *q == '\'' ? 2 : 1);
+		zip_printf(z, "'!%s:%s</definedName>", m[0], m[1]);
+	}
 	for (int i = 0; i < b->nname; i++) {
+		if (!strcmp(b->name[i].name, "_xlnm._FilterDatabase"))
+			continue;
 		if (!names++)
 			zip_put(z, "<definedNames>");
 		zip_put(z, "<definedName name=\""), zip_text(z, b->name[i].name, strlen(b->name[i].name));

@@ -63,6 +63,14 @@ int ui_big_view(const Widget *wd)
 	return wd->view == UI_VIEW_ICONS || wd->view == UI_VIEW_THUMBS;
 }
 
+static void check_box(Drawable d, int x, int y, int on)
+{
+	fill(d, x, y, CHECK, CHECK, C_WINDOW);
+	bevel(d, x, y, CHECK, CHECK, BEVEL_SUNKEN);
+	if (on)
+		ui_check_mark(d, x + 3, y + 3, C_TEXT);
+}
+
 #define INDENT 19   /* (a tree's step in, a level) */
 #define EXPANDER 16 /* (the room a tree's +/- box takes) */
 
@@ -315,7 +323,10 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 		int base = y + (L->cell_h - font_height(ui_plain)) / 2 + font_ascent(ui_plain);
 		if (sel)
 			fill(pm, x, y, L->cell_w, L->cell_h, hi);
-		font_draw_fit(ui_plain, s, x + 3, base, L->cell_w - 6, tc, nm);
+		int lead = wd->checks ? CHECK + 4 : 0;
+		if (lead)
+			check_box(pm, x + 2, y + (L->cell_h - CHECK) / 2, wd->checks[i]);
+		font_draw_fit(ui_plain, s, x + lead + 3, base, L->cell_w - lead - 6, tc, nm);
 		if (caret)
 			ui_focus_rect(pm, x, y, L->cell_w, L->cell_h);
 		return;
@@ -347,11 +358,7 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 		x += EXPANDER, name_w -= EXPANDER;
 	}
 	if (wd->checks) {
-		int bx = x + 2, by = y + (ch - CHECK) / 2;
-		fill(pm, bx, by, CHECK, CHECK, C_WINDOW);
-		bevel(pm, bx, by, CHECK, CHECK, BEVEL_SUNKEN);
-		if (wd->checks[i])
-			ui_check_mark(pm, bx + 3, by + 3, C_TEXT);
+		check_box(pm, x + 2, y + (ch - CHECK) / 2, wd->checks[i]);
 		x += CHECK + 4, name_w -= CHECK + 4;
 	}
 	if (wd->heads && wd->heads[i]) {   /* (a group's heading: its name in bold, no picture, nothing beside it) */

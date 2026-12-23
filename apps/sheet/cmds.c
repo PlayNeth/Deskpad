@@ -46,6 +46,8 @@ static uint16_t looked(uint16_t st, const Look *l)
 
 typedef uint16_t (*Restyle)(uint16_t st, int r, int c, const Rect *q, const void *arg);
 
+static int left_out(int r) { return row_hidden(cur(), r) & HID_FILTER; }   /* (by its filter: what's done to those round it isn't done to it) */
+
 static void restyle(Restyle f, const void *arg, const char *what)
 {
 	Rect q = chosen(), u = used(q);
@@ -72,7 +74,7 @@ static void restyle(Restyle f, const void *arg, const char *what)
 		if (q.c1 == COLS - 1)
 			u.c1 = u.c1 < 40 ? 40 : u.c1;
 		for (int r = u.r0; r <= u.r1; r++)
-			for (int c = u.c0; c <= u.c1; c++) {
+			for (int c = u.c0; c <= u.c1 && !left_out(r); c++) {
 				uint16_t st = book_get(book, gcol(c), r).st;
 				if (arg && (!have || st != from))   /* (most are as the one before) */
 					from = st, to = f(st, r, c, &q, arg), have = 1;
@@ -233,6 +235,7 @@ void ants_off(void)
 
 void cmds_closed(void)
 {
+	filter_closed();
 	free(clip.c), free(clip.text), free(brush);
 	clip.c = NULL, clip.text = NULL, brush = NULL, clip.marked = clip.cut = 0;
 }
@@ -246,10 +249,21 @@ void cmd_copy(int cut)
 	if (n > 20u << 20)
 		return;
 	free(clip.c), free(clip.text);
-	clip.c = malloc(n * sizeof *clip.c), clip.h = q.r1 - q.r0 + 1, clip.w = q.c1 - q.c0 + 1, clip.slot = book->active, clip.from = q, clip.cut = cut, clip.marked = 1;
+	int out = 0;
+	for (int r = q.r0; r <= q.r1; r++)
+		out += left_out(r) != 0;
+	if (out && cut) {
+		ui_message(_("Deskpad Sheet"), _("Rows with some between them hidden by the filter can't be cut. Copy them, or show every row first."));
+		return;
+	}
+	clip.c = malloc(n * sizeof *clip.c), clip.h = q.r1 - q.r0 + 1 - out, clip.w = q.c1 - q.c0 + 1, clip.slot = book->active, clip.from = q, clip.cut = cut, clip.marked = 1;
 	Text t = {0};
 	char b[1024];
 	for (int r = q.r0, i = 0; clip.c && r <= q.r1; r++) {
+		if (left_out(r))
+			continue;
+		if (i)
+			text_add(&t, "\n", 1);
 		for (int c = q.c0; c <= q.c1; c++, i++) {
 			Cell k = clip.c[i] = book_get(book, gcol(c), r);
 			const char *s = b;
@@ -269,8 +283,6 @@ void cmd_copy(int cut)
 			if (c < q.c1)
 				text_add(&t, "\t", 1);
 		}
-		if (r < q.r1)
-			text_add(&t, "\n", 1);
 	}
 	clip.text = t.p ? t.p : strdup("");
 	clip_set_text(clip.text);
@@ -425,7 +437,7 @@ void cmd_clear(int looks)
 		for (int r = u.r0; r <= u.r1; r++) {
 			if (!block_at(book, r, gcol(c)))
 				r |= 255;
-			else
+			else if (!left_out(r))
 				edit_value(book, gcol(c), r, (Val){0});
 		}
 	edit_end(book);
@@ -550,7 +562,7 @@ void cmd_fill_way(int right)   /* (Ctrl+D, Ctrl+R: as the first of them; one alo
 		return;
 	edit_begin(book, right ? _("Fill Right") : _("Fill Down"));
 	for (int r = right ? q.r0 : r0 + 1; r <= q.r1; r++)
-		for (int c = right ? c0 + 1 : q.c0; c <= q.c1; c++) {
+		for (int c = right ? c0 + 1 : q.c0; c <= q.c1 && !left_out(r); c++) {
 			Cell k = book_get(book, gcol(right ? c0 : c), right ? r : r0);
 			edit_cell(book, gcol(c), r, (Cell){k.v, k.f, 0});
 			edit_style(book, gcol(c), r, k.st);
@@ -570,6 +582,23 @@ void cmd_insert(int rows, int out)
 	if (n >= (rows ? ROWS : COLS))
 		return;
 	ants_off();
+	int some = 0;
+	for (int r = q.r0; rows && out && r <= q.r1 && r < cur()->nhid; r++)
+		some |= left_out(r);
+	if (some) {   /* (only those seen) */
+		edit_begin(book, _("Delete Rows"));
+		for (int r = q.r1; r >= q.r0; r--) {
+			int to = r;
+			if (left_out(r))
+				continue;
+			while (r > q.r0 && !left_out(r - 1))
+				r--;
+			edit_insert(book, book->active, 1, r, -(to - r + 1));
+		}
+		edit_end(book);
+		refresh();
+		return;
+	}
 	edit_begin(book, rows ? out ? _("Delete Rows") : _("Insert Rows") : out ? _("Delete Columns") : _("Insert Columns"));
 	edit_insert(book, book->active, rows, at, out ? -n : n);
 	if (!out && at)   /* (as the one before it looks) */
@@ -684,7 +713,7 @@ static int filled(int r, int c0, int c1)
 	return 0;
 }
 
-static Rect region(int r, int c)   /* (the table a cell's in: to the empty rows and columns round it) */
+Rect table_at(int r, int c)
 {
 	Rect q = {r, c, r, c};
 	for (int again = 1; again;) {
@@ -712,8 +741,11 @@ void cmd_sort(int down)
 	Tab *t = cur();
 	Rect q = used(chosen());
 	int key = t->c;
-	if (q.r0 == q.r1 && q.c0 == q.c1) {
-		q = region(q.r0, q.c0);
+	int whole = t->filtered && q.r0 > t->filter.r0 && q.r1 <= t->filter.r1 && q.c0 >= t->filter.c0 && q.c1 <= t->filter.c1;
+	if (whole)   /* (in a filtered table: all of it, its headings aside) */
+		q = t->filter, q.r0++;
+	else if (q.r0 == q.r1 && q.c0 == q.c1) {
+		q = table_at(q.r0, q.c0);
 		int words = 1, other = 0;   /* (headings on top stay there) */
 		for (int c = q.c0; c <= q.c1; c++)
 			words &= book_val(book, gcol(c), q.r0).t == T_STR || book_val(book, gcol(c), q.r0).t == T_EMPTY, other |= q.r1 > q.r0 && book_val(book, gcol(c), q.r0 + 1).t == T_NUM;
@@ -748,9 +780,11 @@ void cmd_sort(int down)
 			edit_cell(book, gcol(q.c0 + c), q.r0 + i, (Cell){k.v, k.f, 0});
 			edit_style(book, gcol(q.c0 + c), q.r0 + i, k.st);
 		}
+	if (t->filtered && t->nfc)
+		edit_hidden(book, book->active), filter_run(book, book->active);
 	edit_end(book);
 	free(all), free(sorting);
-	choose_rect(q);
+	whole ? refresh() : choose_rect(q);
 }
 
 /* ---------- a sum, panes ---------- */

@@ -93,6 +93,15 @@ void ants(Rect *q, int *slot);          /* (what's been copied, while it's marke
 void ants_off(void);
 void cmds_closed(void);
 
+Rect table_at(int r, int c);            /* (to the empty rows and columns round it) */
+
+/* ---- filter.c ---- */
+void cmd_filter(void);
+void filter_open(int c);
+void filter_again(int all);
+void filter_closed(void);
+void cmd_hide(int rows, int show);
+
 /* ---- main.c ---- */
 void state_changed(void);               /* (the title, the boxes and buttons, the status bar) */
 void set_zoom(int pct);
