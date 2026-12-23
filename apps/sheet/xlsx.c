@@ -328,8 +328,8 @@ static void sheet(In *in, const char *path, int slot)
 			} else if (!strcmp(n, "f")) {
 				in_f = has_f = 1;
 				if ((a = xml_attr(&x, "t"))) {
-					if (!strcmp(a, "shared") && (a = xml_attr(&x, "si")))
-						si = atoi(a);
+					if (!strcmp(a, "shared"))
+						si = (int)attr_num(&x, "si", -1);
 					else if (!strcmp(a, "array")) {
 						Rect q;
 						array = 1;
