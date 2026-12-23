@@ -52,6 +52,7 @@ static const struct { const char *name, *icon; } kinds[NKINDS] = {
 
 typedef struct {
 	int kind;
+	const char *icon;     /* (its own; NULL: its kind's) */
 	char name[160], maker[128], location[128], driver[64], ids[160], cls[96];
 	char sys[PATH_MAX];   /* (its folder in /sys: "" for none) */
 	int nodriver;         /* (one that should have a driver, and hasn't) */
@@ -309,13 +310,16 @@ static void scan_input(void)
 	while (dir && (e = readdir(dir))) {
 		if (strncmp(e->d_name, "input", 5))
 			continue;
-		char sys[PATH_MAX], key[512] = "", rel[64] = "", abs_[64] = "", ev[32] = "", real[PATH_MAX];
+		char sys[PATH_MAX], key[512] = "", rel[64] = "", abs_[64] = "", ev[32] = "", sw[32] = "", real[PATH_MAX];
 		setf(sys, sizeof sys, "/sys/class/input/%s", e->d_name);
 		hw_readf(key, sizeof key, "%s/capabilities/key", sys);
 		hw_readf(rel, sizeof rel, "%s/capabilities/rel", sys);
 		hw_readf(abs_, sizeof abs_, "%s/capabilities/abs", sys);
 		hw_readf(ev, sizeof ev, "%s/capabilities/ev", sys);
+		hw_readf(sw, sizeof sw, "%s/capabilities/sw", sys);
+		unsigned bus = (unsigned)strtoul(hw_readf(real, sizeof real, "%s/id/bustype", sys) ? real : "0", NULL, 16);
 		int kind = K_HID;
+		const char *icon = NULL;
 		if (cap_bit(key, 0x130) || cap_bit(key, 0x120))   /* (BTN_GAMEPAD, BTN_JOYSTICK) */
 			kind = K_GAME;
 		else if (cap_bit(key, 30) && cap_bit(key, 44) && cap_bit(key, 16))   /* (A, Z, Q) */
@@ -323,9 +327,18 @@ static void scan_input(void)
 		else if ((cap_bit(rel, 0) && cap_bit(rel, 1)) || (cap_bit(abs_, 0) && cap_bit(abs_, 1) &&
 		         (cap_bit(key, 0x14a) || cap_bit(key, 0x110))))   /* (REL_X Y; ABS_X Y with touch or a button) */
 			kind = K_MICE;
+		else if (cap_bit(sw, 2) || cap_bit(sw, 4) || cap_bit(sw, 6) || cap_bit(sw, 7) || cap_bit(sw, 8) || cap_bit(sw, 13))   /* (SW_HEADPHONE_INSERT and the like: a sound card's sockets) */
+			kind = K_AUDIO, icon = cap_bit(sw, 8) ? "video-display" : cap_bit(sw, 2) ? "audio-headphones" : cap_bit(sw, 4) ? "audio-input-microphone" : cap_bit(sw, 6) ? "audio-speakers" : NULL;
+		else if (cap_bit(ev, 18))   /* (EV_SND: the PC speaker) */
+			kind = K_SYSTEM, icon = "audio-speakers";
+		else if (bus == 0x19)   /* (BUS_HOST: the power button, the lid, the display's keys) */
+			kind = K_SYSTEM, icon = cap_bit(key, 116) ? "system-shutdown" : NULL;
+		else   /* (a keyboard's other keys: volume, sleep; or lights and such) */
+			icon = cap_bit(key, 113) || cap_bit(key, 114) || cap_bit(key, 116) || cap_bit(key, 142) || cap_bit(key, 164) ? "input-keyboard" : "deskpad-chip";
 		Dev *d = add_dev(kind);
 		if (!d)
 			break;
+		d->icon = icon;
 		setf(d->sys, sizeof d->sys, "%s", sys);
 		if (!hw_readf(d->name, sizeof d->name, "%s/name", sys))
 			setf(d->name, sizeof d->name, "%s", e->d_name);
@@ -333,7 +346,6 @@ static void scan_input(void)
 		char p[PATH_MAX + 16];
 		setf(p, sizeof p, "%s/device", sys);
 		driver_of(p, d->driver, sizeof d->driver);
-		unsigned bus = (unsigned)strtoul(hw_readf(key, sizeof key, "%s/id/bustype", sys) ? key : "0", NULL, 16);
 		unsigned ven = (unsigned)strtoul(hw_readf(key, sizeof key, "%s/id/vendor", sys) ? key : "0", NULL, 16);
 		unsigned prod = (unsigned)strtoul(hw_readf(key, sizeof key, "%s/id/product", sys) ? key : "0", NULL, 16);
 		if (bus == 0x03 || bus == 0x05)   /* (USB, Bluetooth: USB's numbers) */
@@ -621,6 +633,8 @@ static const char *warn_icon(int kind)
 	return name;
 }
 
+static const char *icon_of(const Dev *d) { return d->nodriver ? warn_icon(d->kind) : d->icon ? d->icon : kinds[d->kind].icon; }
+
 static int by_name(const void *a, const void *b)
 {
 	const Dev *x = &devs[*(const int *)a], *y = &devs[*(const int *)b];
@@ -716,7 +730,7 @@ static void add_children(int parent, int level, char **items, const char **icons
 			*want = nrows;
 		rows[nrows] = (Row){d->kind, idx[j]}, levels[nrows] = (char)level, expand[nrows] = !kids ? 0 : open ? 2 : 1;
 		items[nrows] = strdup(d->name);
-		icons[nrows++] = d->nodriver ? warn_icon(d->kind) : kinds[d->kind].icon;
+		icons[nrows++] = icon_of(d);
 		if (kids && open)
 			add_children(idx[j], level + 1, items, icons, want);
 	}
@@ -780,7 +794,7 @@ static void fill_tree(void)
 				want = nrows;
 			rows[nrows] = (Row){k, idx[j]}, levels[nrows] = 2, expand[nrows] = 0;
 			items[nrows] = strdup(d->name);
-			icons[nrows++] = d->nodriver ? warn_icon(k) : kinds[k].icon;
+			icons[nrows++] = icon_of(d);
 		}
 	}
 	int keep = tree->scroll;
@@ -1026,7 +1040,7 @@ static void properties(const Dev *dev)
 	pp->tabs = t;
 	for (int page = 0; page < 3; page++) {   /* (the device, at the top of each) */
 		Widget *ic = ui_add(uw, UI_ICON, px, py, 32, 32, "");
-		setf(ic->icon_name, sizeof ic->icon_name, "%s", d->nodriver ? warn_icon(d->kind) : kinds[d->kind].icon);
+		setf(ic->icon_name, sizeof ic->icon_name, "%s", icon_of(d));
 		ic->icon_size = 32;
 		ui_on_page(ic, t, page);
 		ui_on_page(ui_add(uw, UI_LABEL, px + 48, py + 8, pw - 48, 16, d->name), t, page);
