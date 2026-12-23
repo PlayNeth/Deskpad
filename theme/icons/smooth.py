@@ -1214,25 +1214,33 @@ def programs_add(p):
         p.box(15, 27, 34, 10, flat("ffffff"), None), p.box(27, 15, 10, 34, flat("ffffff"), None)
 
 
-def turning(p, c, edge, r=20, w=9):
-    """two arrows going round after each other"""
-    for a in (0, 180):
-        with p.turned(32, 32, a):
-            for colour, t in ((edge, w + 2.8), (c, w)):
-                if colour:
-                    p.arc(0, 0, r, 195, 318, colour, t, True)
-            q = [(r * 0.45, -r * 0.98), (r * 1.42, -r * 0.98), (r * 1.18, r * 0.0)]
-            p.poly(q, flat(c) if c == "ffffff" else c, edge, 1.4)
-            if edge:
-                p.arc(0, 0, r, 285, 316, c, w, True)
+def turning(p, c, edge, r=20.5, w=8, head=11):
+    """two arrows going round after each other, clockwise: each one shape, its head square to the circle (r to its
+    middle, w thick; head: how far that reaches to either side of it)"""
+    k, x, y = p.k, p.ox + 32 * p.k, p.oy + 32 * p.k
+    start, neck, long = math.radians(186), math.radians(293), 1.45 * head
+    lean = neck + math.pi / 2 + long / r / 2   # (which way it points: along the circle, halfway round what it covers)
+    cx, cy = r * math.cos(neck), r * math.sin(neck)
+    side = lambda q: (cx + q * math.sin(lean), cy - q * math.cos(lean))   # (on its base, q out from the middle)
+    for turn in (1, -1):
+        go = lambda v: (x + turn * v[0] * k, y + turn * v[1] * k)
+        angle = lambda v: math.atan2(turn * v[1], turn * v[0])
+        a = start if turn == 1 else start - math.pi
+        p.c.new_path()
+        p.c.arc(x, y, (r + w / 2) * k, a, angle(side(w / 2)))
+        for v in (side(w / 2), side(head), (cx + long * math.cos(lean), cy + long * math.sin(lean)), side(-head), side(-w / 2)):
+            p.c.line_to(*go(v))
+        p.c.arc_negative(x, y, (r - w / 2) * k, angle(side(-w / 2)), a)
+        p.c.close_path()
+        p.paint((x - 27 * k, y - 27 * k, x + 27 * k, y + 27 * k), c, edge, p.thick(1.3))
 
 
 @pic("deskpad-programs-update")
 def programs_update(p):
-    badge(p, "2f6fd8", "14306a"), turning(p, "ffffff", None, 15, 5.5)
+    badge(p, "2f6fd8", "14306a"), turning(p, flat("ffffff"), None, 15, 5.6, 8)
 
 
-pic("view-refresh", "system-reboot")(lambda p: turning(p, "35ae58", DKGREEN, 20, 8))
+pic("view-refresh", "system-reboot")(lambda p: turning(p, "2fae55", DKGREEN))
 
 
 @pic("deskpad-devices")
