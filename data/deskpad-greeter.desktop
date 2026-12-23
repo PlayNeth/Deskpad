@@ -10,6 +10,7 @@ Name[ru]=Deskpad
 Name[pl]=Deskpad
 Name[ja]=Deskpad
 Name[zh_CN]=Deskpad
+Name[zh_TW]=Deskpad
 Name[ar]=Deskpad
 Comment=Deskpad's login screen, for LightDM (greeter-session=deskpad-greeter)
 Comment[pt_BR]=A tela de logon do Deskpad, para o LightDM (greeter-session=deskpad-greeter)
@@ -22,6 +23,7 @@ Comment[ru]=Экран входа Deskpad для LightDM (greeter-session=deskpa
 Comment[pl]=Ekran logowania Deskpad dla LightDM (greeter-session=deskpad-greeter)
 Comment[ja]=LightDM 用の Deskpad のログオン画面 (greeter-session=deskpad-greeter)
 Comment[zh_CN]=Deskpad 的登录屏幕，用于 LightDM (greeter-session=deskpad-greeter)
+Comment[zh_TW]=Deskpad 的登入螢幕，用於 LightDM (greeter-session=deskpad-greeter)
 Comment[ar]=شاشة تسجيل الدخول لـ Deskpad، لـ LightDM (greeter-session=deskpad-greeter)
 Exec=deskpad-greeter
 TryExec=deskpad-greeter

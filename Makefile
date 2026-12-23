@@ -164,7 +164,7 @@ $(notes_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/proof.h
 $(scanner_OBJ): common/job.h common/browse.h common/image.h
 
 # the translations: po/<language>.po, compiled to .mo by our own msgfmt (Python 3; no GNU gettext needed)
-LANGS = pt_BR es fr de it pt_PT ru pl ja zh_CN ar
+LANGS = pt_BR es fr de it pt_PT ru pl ja zh_CN zh_TW ar
 MO = $(LANGS:%=po/%.mo)
 
 # what's installed, from these lists (install, uninstall and clean go by them): the programs (to bin, with the
