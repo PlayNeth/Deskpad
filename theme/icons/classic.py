@@ -1669,8 +1669,18 @@ def _suspend(pen):
 
 @icon("actions", "media-playback-start")
 def _play(pen):
-    with pen.mirror(y=4, h=24):
-        pen.poly([(8, 4), (27, 16), (8, 28)], GREEN, DKGREEN)
+    # pixel by pixel: three across every two rows down to its point, the same below. (Drawn as a shape its slope came
+    # out uneven, with a pixel alone at each corner and its point a block of four.)
+    x, top, end = pen.p(8), pen.p(4), pen.p(28)
+    rows = {}
+    half = (end - top) // 2
+    for i in range(half):   # (counted from the point, so the last step to it is the one of a single pixel)
+        rows[top + i] = rows[end - 1 - i] = 2 + (half - 1) * 3 // 2 - (half - 1 - i) * 3 // 2
+    inside = lambda i, j: j in rows and x <= i < x + rows[j]
+    for j, w in rows.items():
+        for i in range(x, x + w):
+            edge = not all(inside(i + a, j + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            pen.d.point((i, j), fill=DKGREEN if edge else GREEN)
 
 
 @icon("actions", "media-playback-pause")
