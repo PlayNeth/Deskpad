@@ -272,7 +272,9 @@ Während der Präsentation geht es mit der Leertaste, einem Klick oder der Taste
 - Zeichnen Sie Formen, Linien und Textfelder über die Symbolleiste. Beim Ziehen erscheinen Hilfslinien, um Objekte aneinander auszurichten.
 - Bildschirmpräsentation > Übergang legt fest, wie eine Folie erscheint und ob es von selbst weitergeht.
 - Schreiben Sie das, was Sie sagen möchten, in die Notizen unter der Folie.
-- Animationen, Diagramme, Ton und Video aus anderen Programmen bleiben nicht erhalten. Show weist darauf hin, wenn es eine Präsentation mit solchen Inhalten öffnet.
+- Strg+Klick auf einen Link öffnet ihn. Während der Vorführung genügt ein Klick.
+- Diagramme aus anderen Programmen werden angezeigt und bleiben beim Speichern erhalten, können hier aber nicht geändert werden.
+- Animationen, Ton und Video aus anderen Programmen bleiben nicht erhalten. Show weist darauf hin, wenn es eine Präsentation mit solchen Inhalten öffnet.
 ! deskpad-show | Deskpad Show öffnen
 
 @ folio | PDFs und Bücher mit Deskpad Folio lesen | Folio; PDF; EPUB; E-Book; Comic; CBZ; DjVu; TIFF; Formular; unterschreiben; hervorheben; Seiten; zusammenführen; Dokumentbetrachter

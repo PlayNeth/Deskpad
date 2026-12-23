@@ -272,7 +272,9 @@ Durante la presentazione, BARRA SPAZIATRICE, un clic o la freccia destra fanno a
 - Disegnare forme, linee e caselle di testo dalla barra degli strumenti. Durante il trascinamento compaiono delle linee per allineare gli oggetti tra loro.
 - Presentazione > Transizione stabilisce come entra una diapositiva e se avanza da sola.
 - Scrivere ciò che si intende dire nelle note, sotto la diapositiva.
-- Animazioni, grafici, audio e video di altri programmi non vengono conservati. Show lo segnala quando apre una presentazione che li contiene.
+- CTRL+clic su un collegamento lo apre. Durante la presentazione basta un clic.
+- I grafici di altri programmi vengono visualizzati e conservati al salvataggio, ma qui non è possibile modificarli.
+- Animazioni, audio e video di altri programmi non vengono conservati. Show lo segnala quando apre una presentazione che li contiene.
 ! deskpad-show | Apri Deskpad Show
 
 @ folio | Leggere PDF e libri con Deskpad Folio | Folio; PDF; EPUB; e-book; fumetto; CBZ; DjVu; TIFF; modulo; firma; evidenziare; pagine; unire; Visualizzatore documenti

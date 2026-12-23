@@ -272,7 +272,9 @@ Durante la presentación, Espacio, un clic o la flecha derecha avanzan, y la fle
 - Dibuje formas, líneas y cuadros de texto desde la barra de herramientas. Al arrastrar aparecen líneas guía para alinear unos elementos con otros.
 - Presentación con diapositivas > Transición elige cómo entra una diapositiva y si avanza sola.
 - Escriba lo que piensa decir en las notas, debajo de la diapositiva.
-- Las animaciones, los gráficos, el sonido y el vídeo de otros programas no se conservan. Show lo avisa al abrir una presentación que los tenga.
+- Ctrl+clic en un vínculo lo abre. Durante la presentación, basta un clic.
+- Los gráficos de otros programas se muestran y se conservan al guardar, pero no se pueden modificar aquí.
+- Las animaciones, el sonido y el vídeo de otros programas no se conservan. Show lo avisa al abrir una presentación que los tenga.
 ! deskpad-show | Abrir Deskpad Show
 
 @ folio | Leer PDF y libros con Deskpad Folio | Folio; PDF; EPUB; libro electrónico; cómic; CBZ; DjVu; TIFF; formulario; firmar; resaltar; páginas; combinar; Visor de documentos

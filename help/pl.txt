@@ -272,7 +272,9 @@ Podczas pokazu Spacja, kliknięcie lub strzałka w prawo przechodzą dalej, a st
 - Rysuj kształty, linie i pola tekstowe za pomocą paska narzędzi. Podczas przeciągania pojawiają się linie pomagające wyrównać elementy względem siebie.
 - Pokaz slajdów > Przejście określa sposób wejścia slajdu i to, czy przechodzi dalej samoczynnie.
 - To, co chcesz powiedzieć, zapisz w notatkach pod slajdem.
-- Animacje, wykresy, dźwięk i wideo z innych programów nie są zachowywane. Show informuje o tym przy otwieraniu prezentacji, która je zawiera.
+- Ctrl+kliknięcie łącza otwiera je. Podczas pokazu wystarczy kliknięcie.
+- Wykresy z innych programów są wyświetlane i zachowywane przy zapisie, ale nie można ich tu zmieniać.
+- Animacje, dźwięk i wideo z innych programów nie są zachowywane. Show informuje o tym przy otwieraniu prezentacji, która je zawiera.
 ! deskpad-show | Otwórz Deskpad Show
 
 @ folio | Czytanie plików PDF i książek w programie Deskpad Folio | Folio; PDF; EPUB; e-book; komiks; CBZ; DjVu; TIFF; formularz; podpis; wyróżnienie; strony; scalanie; przeglądarka dokumentów

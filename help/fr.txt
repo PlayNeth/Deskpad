@@ -272,7 +272,9 @@ Pendant le diaporama, Espace, un clic ou la flèche droite avance, et la flèche
 - Dessinez des formes, des traits et des zones de texte depuis la barre d'outils. Des repères apparaissent pendant que vous faites glisser, pour aligner les objets entre eux.
 - Diaporama > Transition définit comment une diapositive arrive, et si elle avance toute seule.
 - Écrivez ce que vous comptez dire dans les notes, sous la diapositive.
-- Les animations, graphiques, sons et vidéos d'autres programmes ne sont pas conservés. Show le signale à l'ouverture d'une présentation qui en contient.
+- Ctrl+clic sur un lien l'ouvre. Pendant le diaporama, un simple clic suffit.
+- Les graphiques d'autres programmes s'affichent et sont conservés à l'enregistrement, mais ne peuvent pas être modifiés ici.
+- Les animations, sons et vidéos d'autres programmes ne sont pas conservés. Show le signale à l'ouverture d'une présentation qui en contient.
 ! deskpad-show | Ouvrir Deskpad Show
 
 @ folio | Lire des PDF et des livres avec Deskpad Folio | Folio; PDF; EPUB; livre numérique; bande dessinée; CBZ; DjVu; TIFF; formulaire; signer; surligner; pages; fusionner; visionneuse de documents

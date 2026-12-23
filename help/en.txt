@@ -272,7 +272,9 @@ During the show, Space, a click or the right arrow goes on, and the left arrow g
 - Draw shapes, lines and text boxes from the toolbar. Lines appear while you drag, to line things up with each other.
 - Slide Show > Transition chooses how a slide comes in, and whether it goes on by itself.
 - Write what you mean to say in the notes, under the slide.
-- Animations, charts, sound and video from other programs aren't kept. Show says so when it opens a presentation that has them.
+- Ctrl+click a link to open it. During the show, a click is enough.
+- Charts from other programs show and are kept when you save, but can't be changed here.
+- Animations, sound and video from other programs aren't kept. Show says so when it opens a presentation that has them.
 ! deskpad-show | Open Deskpad Show
 
 @ folio | Reading PDFs and books with Deskpad Folio | Folio; PDF; EPUB; e-book; comic; CBZ; DjVu; TIFF; form; sign; highlight; pages; merge; Document Viewer
