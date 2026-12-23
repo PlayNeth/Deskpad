@@ -1,0 +1,143 @@
+# Deskpad's tests
+
+`tests/run.sh` builds Deskpad several ways and checks it. Nothing is installed and nothing in the source tree is
+changed: the source is copied to a work folder, built there, and the programs run in a throwaway session (an X
+server of its own, a home folder of its own, D-Bus addresses of its own).
+
+## Running
+
+    tests/run.sh                 # everything
+    tests/run.sh sweep100 mmtest # only these steps
+    tests/run.sh -l              # the steps' names
+
+Run it as an ordinary user, from anywhere. It needs the source to be a git checkout with its history (two steps
+read old commits; a shallow clone skips them).
+
+Settings, in the environment:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `DESKPAD_TESTS_WORK` | the work folder | `${TMPDIR:-/tmp}/deskpad-tests-$USER` |
+| `COMPILERS` | the compilers of the `compilers` step | `gcc clang gcc-14` |
+| `JOBS` | make's `-j` | `nproc` |
+| `XSERVER` | the X server program | `Xvfb` |
+| `BUS=1` | the sweeps with private D-Bus buses and fake services on them (see below) | off |
+
+Running everything empties the work folder first. Running named steps keeps it, and only brings its builds up to
+date. The work folder must not be inside the source, and neither path may have a space in it. About 2.5 GB is used
+(the builds, and 0.9 GB of pictures `oratest` writes).
+
+## Results
+
+One line per step is printed, and kept in `summary.txt` in the work folder:
+
+    gcc: 0 warnings, 0 errors, exit 0
+    asan build: 0
+    sweep 100: 0 (0 sanitizer errors, 56 of 61 windows)
+    wallcheck: 0 (0 problems)
+    mtptest: 4 expected, found 4
+    barcheck: 0 (0 problems, 0 ASan)
+    psdtest: skipped: needs python's psd_tools
+    == 0 with problems, 1 skipped, in 31 min 2 s (logs: /tmp/deskpad-tests-me/log)
+
+- The first number after the name is the step's exit status; the number in brackets counts its problems. A step is
+  right when both are 0 (for `mtptest`: when it found 4).
+- Each problem is a line in `log/NAME.txt` in the work folder. Builds keep their output in `build.log` in their own
+  folder (`asan/`, `plain/`, `cc/gcc/` ...).
+- `skipped: needs X` means the step wasn't run because X is missing. It isn't counted as a problem.
+- `run.sh` exits 1 when any step had problems, 0 otherwise.
+- In a sweep's line, "56 of 61 windows" says how many of the programs showed a window of their own. Five Control
+  Panel entries (bluetooth, firewall, network, security, fonts) hand over to another program, so 56 is the usual
+  figure; `log/sweep100.txt.windows` lists them.
+
+## The steps
+
+| Step | What it checks |
+|---|---|
+| `compilers` | builds with each compiler, makepkg's flags (LTO for GCC): no warning, no error. One line per compiler |
+| `asan` | builds with AddressSanitizer and UBSan (`asan/`) |
+| `plain` | a plain `make` (`plain/`): the programs the other steps run, and the tree `make install` is tried in |
+| `sweep100`, `sweep150` | every applet and program of the sanitized build opened in Portuguese, each tab shown, at text size 100% and 150%: no sanitizer report |
+| `wallcheck` | the wallpapers and tiles: sizes, seams, names, credits |
+| `wallpreview` | Display's background preview against each picture |
+| `pocheck` | `po/pt_BR.po`: printf formats, tabs, fuzzy and double entries |
+| `iconcheck` | every icon name the code asks for is in Deskpad's icon theme |
+| `installcheck` | `make install` into a scratch folder ships everything; `make uninstall` removes it all |
+| `roundtrip` | Notepad's files, each encoding and line ending, read and written back |
+| `syntest` | Notepad's syntax colouring |
+| `proof` | the grammar client (on samples kept in the test: no server is used) and the spelling |
+| `comptest` | the blend modes against a reference |
+| `oratest`, `psdtest` | OpenRaster and Photoshop files: round trips, other readers, damaged files |
+| `fxtest` | the picture effects against numpy, scipy and Pillow |
+| `mmfxtest`, `overtest` | Movie Maker's SSE2 code against its first plain version (taken from git's history), to the bit |
+| `mtptest` | Explorer's mounting of phones, against a fake sysfs and stand-in tools |
+| `traytest` | the update tray icon, against a fake pacman database |
+| `projtest` | Movie Maker's project files and undo |
+| `mmtest` | Movie Maker's reading, writing and playing, with files made by `ffmpeg`; then the same code broken on purpose, which must be caught |
+| `barcheck` | every scroll bar of Write, Show, Folio, Sheet and Paint pressed, held and dragged |
+
+Steps that need a build make it themselves (its line appears too).
+
+## What it needs (Arch package names)
+
+To build Deskpad: what the `PKGBUILD` in `arch/` lists.
+
+For the tests:
+
+| Package | Used by | Without it |
+|---|---|---|
+| `git`, `python`, `pkgconf` | everything | doesn't run |
+| `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
+| `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `barcheck` | those are skipped |
+| `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
+| `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
+| the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
+| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `barcheck` | skipped |
+| `python-scipy` | `fxtest` | skipped |
+| `psd-tools` (Python; from the AUR or `pip`) | `psdtest` | skipped |
+| `enchant`, `hunspell`, `hunspell-en_us`, a `pt_BR` hunspell dictionary | `proof` | skipped |
+| `ffmpeg` (the program and its libraries, with x264, AAC, MP3), `libpulse` | `mmtest` | skipped |
+| `pulseaudio` (optional) | `mmtest`: the sound output is played into a null sink of a private server | that part is left out, silently |
+| `dbus`, `systemd-libs` | only `BUS=1` | those sweeps are skipped |
+
+`traytest` is skipped on any machine that has pacman: the tray reads `/var/lib/pacman` itself, and the test would
+have to write there. It runs only where there is no pacman and `/var/lib/pacman` can be made (as root).
+
+## How long
+
+About half an hour on two cores (the sweeps take 7 minutes each, `barcheck` 6 to 7, the five builds about 10
+together). The builds scale with the cores; the sweeps and `barcheck` are mostly waiting and don't.
+
+## What is here
+
+    run.sh              the entry point: the builds, the session, the steps, the summary
+    checks/             the sweep, and the checks that are one file each
+    nptest/ syntest/ comptest/ oratest/ psdtest/ fxtest/ mmfxtest/ mmproj/ mmtest/ mtptest/ traytest/
+                        one test each: its script, and the C program it builds
+    barcheck/           the scroll bar check's documents (those that can't be made on the spot), and mkfiles.py
+    harness/env.sh      the throwaway session's environment
+    harness/home/       its home folder (copied to the work folder each run)
+    harness/barhome/    the settings barcheck's coordinates were measured with
+    harness/xs/         an X server log for Display's page
+    harness/bus/        the private D-Bus buses and the fake services for BUS=1
+
+Nothing built is kept in git. Made in the work folder at each run: the builds, the installed tree and the compiled
+translations the session uses, a small fake sysfs, the 20 MB picture and the long text and table for `barcheck`,
+the test media for `mmtest`, and every test program.
+
+## Notes
+
+- The window manager of the test session runs alone: the programs it would start by itself (desktop icons, tray
+  icons) are replaced by stand-ins that do nothing, so a Deskpad installed on the machine is never mixed in.
+  `barcheck` is the exception: there they are the plain build's.
+- Every process the session starts carries `DESKPAD_TESTS_MARK` in its environment; when a session ends, whatever is
+  left with that mark is ended. Nothing is ever ended by name.
+- A few test programs write small files with fixed names in `/tmp` (`/tmp/projtest*.dpv`, `/tmp/projrel*`,
+  `/tmp/np-rt-*.txt`, `/tmp/psd*.psd`) and remove them.
+- `BUS=1` starts two `dbus-daemon`s on sockets in the work folder and four fake services (logind and power
+  profiles, UDisks2, timedated, UPower) built from `harness/bus/*.c`. Without it (the default) nothing answers at the
+  session's bus addresses, as on a machine without those services; the machine's real buses are never used either way.
+- The system's FFmpeg is used, both the `ffmpeg` program and the libraries Deskpad is built against. `mmtest` writes
+  "every format this FFmpeg can write", so what it covers follows the installed version.
+- The release check (tarball and PKGBUILD) isn't part of this suite.

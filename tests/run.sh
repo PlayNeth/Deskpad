@@ -1,0 +1,328 @@
+#!/bin/bash
+# run.sh [all | STEP...]: Deskpad's tests (README.md beside this says what each checks and what it needs).
+# The source is copied to a work folder and built there, several ways; the programs are then run in a throwaway
+# session (an X server, a home folder and D-Bus addresses of its own). One line per step is printed and kept in
+# the work folder's summary.txt: "name: exit (N problems)", or "name: skipped: needs X". Exit 1 when any step
+# had problems, 0 otherwise (skipped steps aren't problems).
+#   run.sh                  everything (the work folder is emptied first)
+#   run.sh STEP...          those steps alone (the builds already in the work folder are brought up to date)
+#   run.sh -l               the steps' names
+# In the environment:
+#   DESKPAD_TESTS_WORK      the work folder (${TMPDIR:-/tmp}/deskpad-tests-$USER)
+#   COMPILERS               the compilers of the "compilers" step ("gcc clang gcc-14")
+#   JOBS                    make's -j (nproc)
+#   XSERVER                 the X server (Xvfb)
+#   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
+T=$(dirname "$(readlink -f "$0")")
+R=$(dirname "$T")
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest projtest mmtest barcheck"
+case ${1:-all} in
+-l) echo $STEPS | tr ' ' '\n'; exit 0;;
+-*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
+all) WANT=$STEPS; FRESH=1;;
+*) WANT=$*; FRESH=0;;
+esac
+for s in $WANT; do
+	case " $STEPS " in *" $s "*) ;; *) echo "run.sh: no step called $s (run.sh -l lists them)"; exit 2;; esac
+done
+case $R$TMPDIR$DESKPAD_TESTS_WORK in *[[:space:]]*) echo "run.sh: a space in the source's or the work folder's path isn't provided for"; exit 2;; esac
+git -C "$R" rev-parse --git-dir >/dev/null 2>&1 || { echo "run.sh: $R isn't a git checkout (the builds copy what git lists)"; exit 2; }
+
+# ---------- the work folder ----------
+export WORK=$(realpath -m "${DESKPAD_TESTS_WORK:-${TMPDIR:-/tmp}/deskpad-tests-${USER:-$(id -un)}}")
+# (it's emptied: only ever one this script made, and never one inside the source)
+case $WORK/ in "$R"/*) echo "run.sh: the work folder $WORK is inside the source"; exit 2;; esac
+if [ -e "$WORK" ] && [ ! -e "$WORK/.deskpad-tests" ] && [ -n "$(ls -A "$WORK" 2>/dev/null)" ]; then
+	echo "run.sh: $WORK isn't one of mine (no .deskpad-tests in it)"; exit 2
+fi
+[ $FRESH = 1 ] && [ -e "$WORK/.deskpad-tests" ] && rm -rf "$WORK"
+mkdir -p "$WORK/log" "$WORK/run" && touch "$WORK/.deskpad-tests" || exit 2
+LOG=$WORK/log
+SUM=$WORK/summary.txt; : > "$SUM"
+J=${JOBS:-$(nproc)}
+XSERVER=${XSERVER:-Xvfb}
+MARK=$$-$RANDOM   # (in the environment of everything the sessions start: what's left of them is found by it)
+FAILED=0 SKIPPED=0
+START=$(date +%s)
+# (Python's own packages in the user's home are still found from the throwaway one; the real display is left alone)
+export PYTHONUSERBASE=${PYTHONUSERBASE:-$(python3 -m site --user-base 2>/dev/null)}
+unset DISPLAY WAYLAND_DISPLAY
+
+line() { echo "$*" | tee -a "$SUM"; }
+bad() { FAILED=$((FAILED + 1)); }
+skip() { line "$1: skipped: needs $2"; SKIPPED=$((SKIPPED + 1)); }
+missing() {   # missing PROGRAM...: the first that isn't installed, printed (false when all are)
+	local c
+	for c; do command -v "$c" >/dev/null 2>&1 || { echo "$c"; return 0; }; done
+	return 1
+}
+pymissing() {   # pymissing MODULE...: the same for Python's modules
+	local m
+	for m; do python3 -c "import $m" >/dev/null 2>&1 || { echo "python's $m"; return 0; }; done
+	return 1
+}
+pcmissing() {   # pcmissing PACKAGE...: and for libraries, by pkg-config
+	local p
+	for p; do pkg-config --exists "$p" 2>/dev/null || { echo "$p (pkg-config doesn't find it)"; return 0; }; done
+	return 1
+}
+has_locale() { locale -a 2>/dev/null | grep -qix 'pt_BR\.utf-\?8'; }
+simple() {   # simple NAME UNIT COMMAND...: run, its output kept in the log folder; any line of it is a problem
+	local name=$1 unit=$2 f rc n
+	f=$LOG/$(echo "$1" | tr ' ' '-').txt; shift 2
+	"$@" > "$f" 2>&1; rc=$?
+	n=$(wc -l < "$f")
+	line "$name: $rc ($n $unit)"
+	[ $rc = 0 ] && [ "$n" = 0 ] || bad
+}
+
+# ---------- the builds: copies of the source (what git lists, and what's new and not ignored), built in the work folder ----------
+copy_tree() {   # copy_tree DIR
+	mkdir -p "$1" || return 1
+	(cd "$R" && git ls-files -co --exclude-standard | grep -v '\.whl$' | grep -v '^tests/' | tar -cf - -T -) | tar -xf - -C "$1"
+}
+build() {   # build DIR MAKE'S ARGUMENTS...: its log is DIR/build.log, ending in "exit N"
+	local d=$1 rc; shift
+	copy_tree "$d" || return 2
+	(cd "$d" && make -j$J "$@" > build.log 2>&1; rc=$?; echo "exit $rc" >> build.log; exit $rc)
+}
+ASAN_RC= PLAIN_RC= FIX_RC=
+need_asan() {   # the sanitized build, $WORK/asan (once a run)
+	if [ -z "$ASAN_RC" ]; then
+		build "$WORK/asan" CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer" LDFLAGS="-fsanitize=address,undefined"; ASAN_RC=$?
+		line "asan build: $ASAN_RC"; [ $ASAN_RC = 0 ] || bad
+	fi
+	return $ASAN_RC
+}
+need_plain() {   # a plain "make", $WORK/plain: the programs the tests run that needn't be sanitized, and "make install"
+	if [ -z "$PLAIN_RC" ]; then
+		build "$WORK/plain"; PLAIN_RC=$?
+		line "plain build: $PLAIN_RC"; [ $PLAIN_RC = 0 ] || bad
+	fi
+	return $PLAIN_RC
+}
+compilers() {
+	# (as makepkg has them on Arch, LTO and all: some warnings come only when it's linked)
+	local F="-O2 -Wp,-D_FORTIFY_SOURCE=3 -Wformat -Werror=format-security"
+	local G="$F -march=x86-64 -mtune=generic -fno-plt -fexceptions -fstack-clash-protection -fcf-protection -fno-omit-frame-pointer -g -flto=auto"
+	local cc n C L w e rc
+	for cc in ${COMPILERS:-gcc clang gcc-14}; do
+		n=$(basename "$cc")
+		command -v "$cc" >/dev/null 2>&1 || { skip "$n" "$n (not installed)"; continue; }
+		C=$G; L="-Wl,-O1 -Wl,--as-needed -Wl,-z,relro -Wl,-z,now -flto=auto"
+		case $n in *clang*) C=$F; L=;; esac
+		build "$WORK/cc/$n" CC="$cc" CFLAGS="$C" LDFLAGS="$L"; rc=$?
+		w=$(grep -c 'warning:' "$WORK/cc/$n/build.log"); e=$(grep -c ' error' "$WORK/cc/$n/build.log")
+		line "$n: $w warnings, $e errors, exit $rc"
+		[ $rc = 0 ] && [ "$w" = 0 ] && [ "$e" = 0 ] || bad
+	done
+}
+
+# ---------- what the sessions need: made in the work folder, not kept in git ----------
+mkhome() {   # mkhome TEMPLATE DIR: a home folder from one of harness/'s (@HOME@ and @SRC@ in its files filled in)
+	rm -rf "$2"; mkdir -p "$2" && cp -a "$1/." "$2/" || return 1
+	(cd "$2" && mkdir -p Desktop Documents Downloads Music Pictures Public Templates Videos .config .cache run && chmod 700 run)
+	grep -rlI '@HOME@\|@SRC@' "$2" | while read -r f; do sed -i "s|@HOME@|$2|g; s|@SRC@|$R|g" "$f"; done
+}
+HOME_RC=
+need_home() {
+	if [ -z "$HOME_RC" ]; then mkhome "$T/harness/home" "$WORK/home"; HOME_RC=$?; fi
+	return $HOME_RC
+}
+need_fix() {   # the translations as installed, an installed tree (its share/ is the sessions' XDG data), a sysfs with a
+	           # graphics card for Display's page, the window manager's stand-in helpers, and the bar check's documents
+	[ -n "$FIX_RC" ] && return $FIX_RC
+	FIX_RC=1
+	need_plain && need_home || return 1
+	local l p=$WORK/xs/sys/devices/pci0000:00/0000:03:00.0
+	for l in $(sed -n 's/^LANGS = //p' "$WORK/plain/Makefile"); do
+		mkdir -p "$WORK/loc/$l/LC_MESSAGES" && cp "$WORK/plain/po/$l.mo" "$WORK/loc/$l/LC_MESSAGES/deskpad.mo" || return 1
+	done
+	rm -rf "$WORK/inst"
+	(cd "$WORK/plain" && make -s install DESTDIR="$WORK/inst" PREFIX=/usr SYSCONFDIR=/etc) > "$LOG/install.log" 2>&1 || return 1
+	rm -rf "$WORK/xs"; mkdir -p "$WORK/xs/xorg.conf.d" "$WORK/xs/sys/bus/pci/drivers/amdgpu" "$WORK/xs/sys/class/drm" "$p/drm/card1"
+	ln -s ../../devices/pci0000:00/0000:03:00.0/drm/card1 "$WORK/xs/sys/class/drm/card1"
+	ln -s ../../../bus/pci/drivers/amdgpu "$p/driver"; ln -s ../.. "$p/drm/card1/device"
+	# (stand-ins for the programs the window manager starts by itself: see sess_start)
+	rm -rf "$WORK/alone"; mkdir -p "$WORK/alone"
+	for l in "$WORK"/plain/deskpad-*; do
+		[ -x "$l" ] && printf '#!/bin/sh\nexit 0\n' > "$WORK/alone/$(basename "$l")" && chmod +x "$WORK/alone/$(basename "$l")"
+	done
+	if [ ! -f "$WORK/barfiles/n.png" ]; then
+		python3 "$T/barcheck/mkfiles.py" "$WORK/barfiles" && cp "$T/barcheck/long.pdf" "$T/barcheck/s.pptx" "$T/barcheck/pic.pptx" "$WORK/barfiles/" || return 1
+	fi
+	FIX_RC=0
+}
+
+# ---------- the throwaway session ----------
+XPID= WMPID=
+sess() {   # sess COMMAND...: run in the session (harness/env.sh)
+	( . "$T/harness/env.sh"; export DESKPAD_TESTS_MARK=$MARK; "$@" )
+}
+sess_start() {   # sess_start WxH BUILD LOG HELPERS [VAR=VALUE...]: an X server of our own (its number is whichever is
+	             # free) and BUILD's window manager on it. HELPERS goes first in its PATH: BUILD itself, for the
+	             # programs it starts by itself (the desktop's icons, the tray's) to be that build's; or $WORK/alone,
+	             # where each is a stand-in that does nothing (never the ones installed on the machine)
+	local size=$1 b=$2 log=$3 helpers=$4 i; shift 4
+	rm -f "$WORK/run/display"
+	$XSERVER -displayfd 3 -screen 0 ${size}x24 -nolisten tcp 3> "$WORK/run/display" > "$LOG/xserver.log" 2>&1 &
+	XPID=$!
+	for i in $(seq 100); do [ -s "$WORK/run/display" ] && break; sleep 0.1; done
+	[ -s "$WORK/run/display" ] || { echo "run.sh: $XSERVER didn't start (see $LOG/xserver.log)"; sess_stop; return 1; }
+	export DISPLAY=:$(cat "$WORK/run/display")
+	# (the machine's own autostart programs stay out of it: Deskpad runs them once for an X server, and is told it has)
+	command -v xprop >/dev/null 2>&1 && xprop -root -f _DESKPAD_AUTOSTARTED 32c -set _DESKPAD_AUTOSTARTED 1
+	( . "$T/harness/env.sh"; export DESKPAD_TESTS_MARK=$MARK PATH="$helpers:$PATH" "$@"; cd "$b" && exec ./deskpad ) > "$log" 2>&1 &
+	WMPID=$!
+	sleep 3
+	kill -0 $WMPID 2>/dev/null || { echo "run.sh: $b/deskpad didn't stay up (see $log)"; sess_stop; return 1; }
+}
+sess_stop() {   # the window manager and the X server ended (ours: by their process numbers), and whatever they left
+	local p
+	[ -n "$WMPID" ] && kill $WMPID 2>/dev/null
+	[ -n "$XPID" ] && kill $XPID 2>/dev/null
+	[ -n "$XPID" ] && wait $XPID 2>/dev/null
+	WMPID= XPID=
+	sleep 0.5
+	for p in $(grep -lsa "DESKPAD_TESTS_MARK=$MARK" /proc/[0-9]*/environ 2>/dev/null | cut -d/ -f3); do
+		[ "$p" = $$ ] || [ "$p" = "$BASHPID" ] || kill $p 2>/dev/null
+	done
+	unset DISPLAY
+}
+. "$T/harness/bus/bus.sh"
+trap 'sess_stop; bus_stop' EXIT
+trap 'exit 130' INT TERM
+
+# ---------- the steps ----------
+sweep() {   # sweep PERCENT: every window opened in the sanitized build, at that text size
+	local pct=$1 name="sweep $1" m rc n seen total conf=$WORK/home/.config/deskpad/deskpad.conf
+	m=$(missing $XSERVER xdotool) && { skip "$name" "$m"; return; }
+	has_locale || { skip "$name" "the pt_BR.UTF-8 locale"; return; }
+	need_asan || { skip "$name" "the asan build"; return; }
+	need_fix || { skip "$name" "the plain build and what's made from it (see $LOG/install.log)"; return; }
+	if [ "${BUS:-0}" = 1 ]; then
+		m=$(missing dbus-daemon) && { skip "$name" "$m (BUS=1)"; return; }
+		bus_start > "$LOG/bus.log" 2>&1 || { bus_stop; skip "$name" "the private buses (BUS=1; see $LOG/bus.log)"; return; }
+	fi
+	sed -i "s/^text_size = .*/text_size = $pct/" "$conf"
+	if sess_start 1024x768 "$WORK/asan" "$LOG/wm-asan$pct.log" "$WORK/alone" ASAN_OPTIONS=detect_leaks=0; then
+		sess sh "$T/checks/sweep.sh" pt_BR.UTF-8 "$LOG/sweep$pct.txt" "$WORK/asan"; rc=$?
+		sess_stop
+		n=$(cat "$LOG/sweep$pct.txt" "$LOG/wm-asan$pct.log" | grep -c 'ERROR: AddressSanitizer\|runtime error')
+		total=$(wc -l < "$LOG/sweep$pct.txt.windows"); seen=$(grep -vc 'no window$' "$LOG/sweep$pct.txt.windows")
+		line "$name: $rc ($n sanitizer errors, $seen of $total windows)"
+		[ $rc = 0 ] && [ "$n" = 0 ] && [ "$seen" -gt 0 ] || bad
+	else
+		line "$name: 1 (the session didn't start)"; bad
+	fi
+	bus_stop
+	sed -i "s/^text_size = .*/text_size = 100/" "$conf"
+}
+desk_up() {   # desk_up NAME: the plain build's desktop running (1024x768) for the step NAME; false (and its line said) when it can't be
+	local name=$1 m
+	m=$(missing $XSERVER xdotool) && { skip "$name" "$m"; return 1; }
+	need_fix || { skip "$name" "the plain build and what's made from it (see $LOG/install.log)"; return 1; }
+	sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone" && return 0
+	line "$name: 1 (the session didn't start)"; bad
+	return 1
+}
+dict_there() { [ -n "$(ls /usr/share/hunspell/$1.dic /usr/share/myspell/dicts/$1.dic /usr/share/myspell/$1.dic 2>/dev/null)" ]; }
+step() {
+	local m n f
+	case $1 in
+	compilers) compilers;;
+	asan) need_asan;;
+	plain) need_plain;;
+	sweep100) sweep 100;;
+	sweep150) sweep 150;;
+	# the wallpapers and tiles (files, seams, names, credits), the Background preview against them, the translations
+	wallcheck)
+		m=$(pymissing PIL numpy) && { skip wallcheck "$m"; return; }
+		simple wallcheck problems python3 "$T/checks/wallcheck.py" "$R";;
+	wallpreview)
+		m=$(missing import xdpyinfo) || m=$(pymissing PIL numpy) && { skip wallpreview "$m"; return; }
+		has_locale || { skip wallpreview "the pt_BR.UTF-8 locale"; return; }
+		desk_up wallpreview || return
+		f=$LOG/wallpreview.txt
+		sess env WP_BIN="$WORK/plain" python3 "$T/checks/wallpreview.py" "$WORK/plain" > "$f" 2>&1; n=$?
+		sess_stop
+		# (one line a picture is how it answers; those that say FAIL are the problems)
+		m=$(grep -c FAIL "$f")
+		line "wallpreview: $n ($m failed)"
+		[ $n = 0 ] && [ "$m" = 0 ] || bad;;
+	pocheck) simple pocheck problems python3 "$T/checks/pocheck.py" "$R/po/pt_BR.po";;
+	iconcheck) simple iconcheck problems python3 "$T/checks/iconcheck.py" "$R";;
+	installcheck)
+		need_plain || { skip installcheck "the plain build"; return; }
+		simple installcheck problems bash "$T/checks/installcheck.sh" "$WORK/plain";;
+	roundtrip) simple "notepad roundtrip" problems bash "$T/nptest/roundtrip.sh" "$R";;
+	syntest) simple syntest problems bash "$T/syntest/run.sh" "$R";;
+	proof)
+		ldconfig -p 2>/dev/null | grep -q 'libenchant-2\.so\.2' || { skip "proof tests" "Enchant (libenchant-2.so.2)"; return; }
+		dict_there pt_BR && dict_there en_US || { skip "proof tests" "the pt_BR and en_US hunspell dictionaries"; return; }
+		has_locale || { skip "proof tests" "the pt_BR.UTF-8 locale"; return; }
+		desk_up "proof tests" || return
+		simple "proof tests" problems sess bash "$T/syntest/proof.sh" "$WORK/plain"
+		sess_stop;;
+	comptest) simple comptest problems python3 "$T/comptest/comptest.py" "$R";;
+	oratest) simple oratest lines bash "$T/oratest/oratest.sh" "$R";;
+	psdtest)
+		m=$(pymissing psd_tools numpy PIL) && { skip psdtest "$m"; return; }
+		simple psdtest lines bash "$T/psdtest/psdtest.sh" "$R";;
+	fxtest)
+		m=$(pymissing numpy scipy) && { skip fxtest "$m"; return; }
+		simple fxtest lines env DESKPAD_SRC="$R" python3 "$T/fxtest/fxtest.py";;
+	mmfxtest)
+		git -C "$R" cat-file -e '0d9ba99^{commit}' 2>/dev/null || { skip mmfxtest "the git history (commit 0d9ba99: not in a shallow clone)"; return; }
+		simple mmfxtest lines bash "$T/mmfxtest/mmfxtest.sh" "$R";;
+	overtest)
+		git -C "$R" cat-file -e '6ccece8^{commit}' 2>/dev/null || { skip overtest "the git history (commit 6ccece8: not in a shallow clone)"; return; }
+		simple overtest lines bash "$T/mmfxtest/overtest.sh" "$R";;
+	mtptest)
+		has_locale || { skip mtptest "the pt_BR.UTF-8 locale"; return; }
+		desk_up mtptest || return
+		f=$LOG/mtptest.txt
+		for m in gio aft1 aft2 aftsame; do sess env PATH="$WORK/plain:$PATH" LANG=pt_BR.UTF-8 bash "$T/mtptest/mtptest.sh" $m; done > "$f" 2>&1
+		sess_stop
+		# (each case's stand-in tool logs how it was called: the four command lines that are right)
+		n=$(grep -c -e '^gio mount mtp://\[usb:001,004\]/$' -e "^aft-mtp-mount $WORK/mtptest/mnt/1-4\$" -e '^aft-mtp-mount -D 18d1:4ee1 ' -e '^aft-mtp-mount -D R58T123 ' "$f")
+		line "mtptest: 4 expected, found $n"
+		[ "$n" = 4 ] || bad;;
+	traytest)
+		# (the tray reads /var/lib/pacman itself: the test has to make one, so it's for machines without pacman)
+		command -v pacman >/dev/null 2>&1 && { skip traytest "a machine without pacman (the tray reads /var/lib/pacman, which the test would have to write)"; return; }
+		[ ! -e /var/lib/pacman ] && [ -w /var/lib ] || { skip traytest "to be able to make /var/lib/pacman (root, on a machine without pacman)"; return; }
+		desk_up traytest || return
+		simple traytest problems sess env PATH="$WORK/plain:$PATH" bash "$T/traytest/traytest.sh"
+		sess_stop;;
+	projtest) simple projtest problems bash "$T/mmproj/projtest.sh" "$R";;
+	mmtest)
+		m=$(missing ffmpeg) || m=$(pcmissing libavformat libavcodec libavutil libswscale libswresample libpulse-simple) || m=$(pymissing PIL) && { skip mmtest "$m"; return; }
+		need_home || { skip mmtest "its home folder"; return; }
+		simple mmtest problems sess bash "$T/mmtest/mmtest.sh" "$R";;
+	# the scroll bars of the office programs and Paint, pressed, held and dragged (with the ASan build)
+	barcheck)
+		m=$(missing $XSERVER xdotool import) || m=$(pymissing PIL) && { skip barcheck "$m"; return; }
+		has_locale || { skip barcheck "the pt_BR.UTF-8 locale"; return; }
+		need_asan || { skip barcheck "the asan build"; return; }
+		need_fix || { skip barcheck "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		mkhome "$T/harness/barhome" "$WORK/barhome" || { line "barcheck: 1 (its home folder wasn't made)"; bad; return; }
+		rm -rf "$WORK/barasan"; mkdir -p "$WORK/barasan"
+		f="LANG=pt_BR.UTF-8 DESKPAD_WALLPAPERDIR=$WORK/plain/theme/wallpapers/deskpad ASAN_OPTIONS=detect_leaks=0:log_path=$WORK/barasan/asan UBSAN_OPTIONS=log_path=$WORK/barasan/asan"
+		export SESSION_HOME=$WORK/barhome
+		if sess_start 1280x900 "$WORK/plain" "$LOG/wm-bar.log" "$WORK/plain" $f; then
+			(cd "$WORK/plain" && sess env $f PATH="$WORK/plain:$PATH" BARFILES="$WORK/barfiles" python3 "$T/checks/barcheck.py" "$WORK/asan") > "$LOG/barcheck.txt" 2>&1; n=$?
+			sess_stop
+			m=$(ls "$WORK/barasan" | wc -l)
+			line "barcheck: $n ($(wc -l < "$LOG/barcheck.txt") problems, $m ASan)"
+			[ $n = 0 ] && [ ! -s "$LOG/barcheck.txt" ] && [ "$m" = 0 ] || bad
+		else
+			line "barcheck: 1 (the session didn't start)"; bad
+		fi
+		unset SESSION_HOME;;
+	esac
+}
+for s in $WANT; do step $s; done
+t=$(($(date +%s) - START))
+line "== $FAILED with problems, $SKIPPED skipped, in $((t / 60)) min $((t % 60)) s (logs: $LOG)"
+[ $FAILED = 0 ]

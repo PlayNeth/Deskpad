@@ -1,0 +1,4 @@
+Deskpad 3.0.0
+=============
+
+A Windows 2000-style desktop for X11, written in C and Xlib.

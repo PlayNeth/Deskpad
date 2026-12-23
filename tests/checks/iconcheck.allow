@@ -1,0 +1,9 @@
+# strings on lines about icons that aren't icon names (D-Bus keys, settings)
+body-markup
+desktop-icons
+gtk-icon-theme-name
+icon-static
+icon-theme
+image-data
+x-canonical-private-synchronous
+deskpad-classic

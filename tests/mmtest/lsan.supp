@@ -1,0 +1,2 @@
+# (libx265 keeps one allocation of its own from x265_encoder_open; nothing else is suppressed)
+leak:libx265

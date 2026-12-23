@@ -1,0 +1,37 @@
+[    21.912] 
+X.Org X Server 1.21.1.13
+X Protocol Version 11, Revision 0
+[    21.915] (==) Log file: "/home/u/.local/share/xorg/Xorg.0.log", Time: Sat Dec  5 21:10:01 2026
+[    21.916] (**) Option "DontZap" "false"
+[    21.916] (==) Automatically adding devices
+[    21.930] (==) ServerLayout "Layout0"
+[    21.930] (**) |-->Screen "Screen0" (0)
+[    21.930] (**) |   |-->Device "Card0"
+[    21.940] (II) LoadModule: "glx"
+[    21.940] (II) Loading /usr/lib/xorg/modules/extensions/libglx.so
+[    21.941] (II) Module glx: vendor="X.Org Foundation"
+[    21.941] 	compiled for 1.21.1.13, module version = 1.0.0
+[    21.941] 	ABI class: X.Org Server Extension, version 10.0
+[    21.942] (II) LoadModule: "amdgpu"
+[    21.942] (II) Loading /usr/lib/xorg/modules/drivers/amdgpu_drv.so
+[    21.943] (II) Module amdgpu: vendor="X.Org Foundation"
+[    21.943] 	compiled for 1.21.1.11, module version = 23.0.0
+[    21.943] 	Module class: X.Org Video Driver
+[    21.943] 	ABI class: X.Org Video Driver, version 25.2
+[    21.944] (II) LoadModule: "modesetting"
+[    21.944] (II) Loading /usr/lib/xorg/modules/drivers/modesetting_drv.so
+[    21.944] (II) Module modesetting: vendor="X.Org Foundation"
+[    21.944] 	compiled for 1.21.1.13, module version = 1.21.1
+[    21.944] 	ABI class: X.Org Video Driver, version 25.2
+[    21.950] (II) UnloadModule: "modesetting"
+[    21.951] (II) AMDGPU(0): Creating default Display subsection in Screen section
+[    21.951] (**) AMDGPU(0): Option "TearFree" "on"
+[    21.951] (==) AMDGPU(0): Option "VariableRefresh" "off"
+[    21.952] (WW) AMDGPU(0): Option "FooBar" is not used
+[    21.952] (II) AMDGPU(0): [KMS] Kernel modesetting enabled. /dev/dri/card1
+[    21.960] (II) LoadModule: "libinput"
+[    21.960] (II) Loading /usr/lib/xorg/modules/input/libinput_drv.so
+[    21.961] (II) Module libinput: vendor="X.Org Foundation"
+[    21.961] 	compiled for 1.21.1.11, module version = 1.4.0
+[    21.961] 	ABI class: X.Org XInput driver, version 24.4
+[    21.962] (**) Option "AccelSpeed" "0.5"
