@@ -77,11 +77,11 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:203 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:514 apps/cpl/desktop_pages.c:793 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:510 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:327 apps/cpl/sounds.c:696 apps/cpl/system.c:256 apps/cpl/taskbar.c:502 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:562 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:267 apps/taskmgr/procs.c:556 apps/media/viewer.c:891 apps/moviemaker/export.c:556 apps/moviemaker/fxdlg.c:331 apps/moviemaker/titles.c:325 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:621 apps/notepad/devdlg.c:684 apps/notepad/dialogs.c:452 apps/paint/adv.c:1045 apps/paint/adv.c:1230 apps/paint/adv.c:1451 apps/paint/adv.c:1522 apps/paint/main.c:709 apps/paint/main.c:1058 apps/archive/extract.c:352 apps/archive/main.c:393 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:448 apps/programs/run.c:263 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:446 apps/sheet/cmds.c:1269 apps/sheet/condui.c:610 apps/sheet/filter.c:302 apps/works/box.c:47 apps/works/print.c:295 apps/works/tools.c:553 common/browse.c:371 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:202 common/ui_dialog.c:210 common/ui_keys.c:269
+#: src/run.c:203 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:514 apps/cpl/desktop_pages.c:793 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:510 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:327 apps/cpl/sounds.c:696 apps/cpl/system.c:256 apps/cpl/taskbar.c:502 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:562 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:267 apps/taskmgr/procs.c:556 apps/media/viewer.c:891 apps/moviemaker/export.c:556 apps/moviemaker/fxdlg.c:331 apps/moviemaker/titles.c:325 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:621 apps/notepad/devdlg.c:684 apps/notepad/dialogs.c:452 apps/paint/adv.c:1045 apps/paint/adv.c:1230 apps/paint/adv.c:1451 apps/paint/adv.c:1522 apps/paint/main.c:709 apps/paint/main.c:1058 apps/archive/extract.c:352 apps/archive/main.c:393 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:448 apps/programs/run.c:263 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:446 apps/sheet/cmds.c:1269 apps/sheet/condui.c:619 apps/sheet/filter.c:302 apps/works/box.c:47 apps/works/print.c:295 apps/works/tools.c:553 common/browse.c:371 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:202 common/ui_dialog.c:210 common/ui_keys.c:269
 msgid "OK"
 msgstr ""
 
-#: src/run.c:204 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:517 apps/cpl/desktop_pages.c:796 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:513 apps/cpl/mousedev.c:501 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:230 apps/cpl/sounds.c:697 apps/cpl/system.c:259 apps/cpl/taskbar.c:503 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:541 apps/explorer/open.c:282 apps/explorer/open.c:404 apps/explorer/progress.c:95 apps/explorer/progress.c:326 daemons/polkit/main.c:470 daemons/lock/main.c:565 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:927 apps/taskmgr/main.c:160 apps/taskmgr/main.c:268 apps/taskmgr/main.c:632 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:1047 apps/paint/adv.c:1232 apps/paint/adv.c:1453 apps/paint/adv.c:1524 apps/paint/adv.c:1656 apps/paint/main.c:641 apps/paint/main.c:666 apps/paint/main.c:712 apps/paint/main.c:1061 apps/archive/extract.c:354 apps/archive/main.c:395 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:762 apps/security/main.c:1074 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:451 apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1291 apps/programs/run.c:864 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:329 apps/screenrec/main.c:457 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:755 apps/sheet/chartui.c:448 apps/sheet/cmds.c:1269 apps/sheet/condui.c:610 apps/sheet/filter.c:304 apps/works/box.c:49 apps/works/print.c:297 apps/works/tools.c:555 common/browse.c:394 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
+#: src/run.c:204 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:517 apps/cpl/desktop_pages.c:796 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:513 apps/cpl/mousedev.c:501 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:230 apps/cpl/sounds.c:697 apps/cpl/system.c:259 apps/cpl/taskbar.c:503 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:541 apps/explorer/open.c:282 apps/explorer/open.c:404 apps/explorer/progress.c:95 apps/explorer/progress.c:326 daemons/polkit/main.c:470 daemons/lock/main.c:565 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:927 apps/taskmgr/main.c:160 apps/taskmgr/main.c:268 apps/taskmgr/main.c:632 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:1047 apps/paint/adv.c:1232 apps/paint/adv.c:1453 apps/paint/adv.c:1524 apps/paint/adv.c:1656 apps/paint/main.c:641 apps/paint/main.c:666 apps/paint/main.c:712 apps/paint/main.c:1061 apps/archive/extract.c:354 apps/archive/main.c:395 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:762 apps/security/main.c:1074 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:451 apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1291 apps/programs/run.c:864 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:329 apps/screenrec/main.c:457 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:755 apps/sheet/chartui.c:448 apps/sheet/cmds.c:1269 apps/sheet/condui.c:619 apps/sheet/filter.c:304 apps/works/box.c:49 apps/works/print.c:297 apps/works/tools.c:555 common/browse.c:394 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
 msgid "Cancel"
 msgstr ""
 
@@ -772,7 +772,7 @@ msgstr ""
 msgid "Modeline:"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:749 apps/cpl/graphics.c:294 apps/cpl/graphics.c:343 apps/cpl/printers.c:459 apps/cpl/regional.c:518 apps/cpl/spelling.c:169 apps/cpl/spelling.c:170 apps/cpl/spelling.c:194 apps/cpl/taskbar.c:674 apps/cpl/taskbar.c:708 apps/archive/edit.c:147 apps/archive/edit.c:157 apps/archive/edit.c:159 apps/archive/edit.c:162 apps/archive/main.c:789 apps/sheet/condui.c:548 apps/write/boxes.c:336
+#: apps/cpl/advdisplay.c:749 apps/cpl/graphics.c:294 apps/cpl/graphics.c:343 apps/cpl/printers.c:459 apps/cpl/regional.c:518 apps/cpl/spelling.c:169 apps/cpl/spelling.c:170 apps/cpl/spelling.c:194 apps/cpl/taskbar.c:674 apps/cpl/taskbar.c:708 apps/archive/edit.c:147 apps/archive/edit.c:157 apps/archive/edit.c:159 apps/archive/edit.c:162 apps/archive/main.c:789 apps/sheet/condui.c:557 apps/write/boxes.c:336
 msgid "Add"
 msgstr ""
 
@@ -1142,7 +1142,7 @@ msgstr ""
 msgid "Light bar"
 msgstr ""
 
-#: apps/cpl/controllers.c:279 apps/cpl/mousedev.c:680 apps/moviemaker/titles.c:299 apps/notepad/colordlg.c:215 apps/sheet/condui.c:210 apps/sheet/condui.c:598 apps/sheet/condui.c:598 apps/sheet/format.c:525 apps/sheet/format.c:535 apps/write/boxes.c:160
+#: apps/cpl/controllers.c:279 apps/cpl/mousedev.c:680 apps/moviemaker/titles.c:299 apps/notepad/colordlg.c:215 apps/sheet/condui.c:212 apps/sheet/condui.c:607 apps/sheet/condui.c:607 apps/sheet/format.c:525 apps/sheet/format.c:535 apps/write/boxes.c:160
 msgid "Color:"
 msgstr ""
 
@@ -2173,7 +2173,7 @@ msgstr ""
 msgid "Add Program..."
 msgstr ""
 
-#: apps/cpl/graphics.c:457 apps/cpl/padservice.c:379 apps/cpl/tasks.c:268 apps/cpl/tasks.c:521 apps/explorer/desktop_input.c:212 apps/explorer/menus.c:397 apps/explorer/menus.c:404 apps/explorer/menus.c:468 apps/explorer/menus.c:516 daemons/connections/network.c:1081 daemons/connections/network.c:1139 apps/moviemaker/timeline.c:670 apps/moviemaker/timeline.c:675 apps/notepad/dev.c:2074 apps/notepad/main.c:1068 apps/archive/edit.c:104 apps/archive/edit.c:106 apps/archive/edit.c:109 apps/archive/edit.c:123 apps/archive/main.c:725 apps/archive/main.c:789 apps/firewall/main.c:611 apps/clipboard/main.c:495 apps/notes/main.c:270 apps/clock/main.c:828 apps/folio/edit.c:672 apps/fonts/main.c:578 apps/fonts/main.c:601 apps/sheet/condui.c:548 apps/sheet/main.c:854 apps/write/edit.c:262 apps/write/edit.c:288 apps/write/edit.c:306 apps/write/main.c:748 apps/write/main.c:843 apps/show/acts.c:281 apps/show/acts.c:286 apps/show/main.c:1135 apps/show/main.c:1188 apps/show/words.c:372 apps/show/words.c:389 common/browse_ops.c:196 common/browse_ops.c:538
+#: apps/cpl/graphics.c:457 apps/cpl/padservice.c:379 apps/cpl/tasks.c:268 apps/cpl/tasks.c:521 apps/explorer/desktop_input.c:212 apps/explorer/menus.c:397 apps/explorer/menus.c:404 apps/explorer/menus.c:468 apps/explorer/menus.c:516 daemons/connections/network.c:1081 daemons/connections/network.c:1139 apps/moviemaker/timeline.c:670 apps/moviemaker/timeline.c:675 apps/notepad/dev.c:2074 apps/notepad/main.c:1068 apps/archive/edit.c:104 apps/archive/edit.c:106 apps/archive/edit.c:109 apps/archive/edit.c:123 apps/archive/main.c:725 apps/archive/main.c:789 apps/firewall/main.c:611 apps/clipboard/main.c:495 apps/notes/main.c:270 apps/clock/main.c:828 apps/folio/edit.c:672 apps/fonts/main.c:578 apps/fonts/main.c:601 apps/sheet/condui.c:557 apps/sheet/main.c:854 apps/write/edit.c:262 apps/write/edit.c:288 apps/write/edit.c:306 apps/write/main.c:748 apps/write/main.c:843 apps/show/acts.c:281 apps/show/acts.c:286 apps/show/main.c:1135 apps/show/main.c:1188 apps/show/words.c:372 apps/show/words.c:389 common/browse_ops.c:196 common/browse_ops.c:538
 msgid "Delete"
 msgstr ""
 
@@ -2572,7 +2572,7 @@ msgstr ""
 msgid "Change Key Sequence..."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:350 apps/cpl/keyboard.c:569 apps/cpl/looks.c:26 daemons/connections/netprops_adapter.c:52 apps/media/player.c:1076 apps/shot/main.c:349 apps/disks/main.c:1175 apps/devices/main.c:1089 apps/sysinfo/main.c:333 apps/sheet/chartui.c:393 apps/sheet/cmds.c:1353 apps/sheet/condui.c:425 apps/sheet/format.c:267 apps/sheet/format.c:538 apps/sheet/main.c:194 apps/write/boxes.c:80 apps/write/boxes.c:314 apps/write/main.c:189 apps/write/main.c:829 apps/write/main.c:883 apps/show/boxes.c:305 apps/show/chartbox.c:492 apps/show/main.c:1184
+#: apps/cpl/hotkeys_page.c:350 apps/cpl/keyboard.c:569 apps/cpl/looks.c:26 daemons/connections/netprops_adapter.c:52 apps/media/player.c:1076 apps/shot/main.c:349 apps/disks/main.c:1175 apps/devices/main.c:1089 apps/sysinfo/main.c:333 apps/sheet/chartui.c:393 apps/sheet/cmds.c:1353 apps/sheet/condui.c:428 apps/sheet/format.c:267 apps/sheet/format.c:538 apps/sheet/main.c:194 apps/write/boxes.c:80 apps/write/boxes.c:314 apps/write/main.c:189 apps/write/main.c:829 apps/write/main.c:883 apps/show/boxes.c:305 apps/show/chartbox.c:492 apps/show/main.c:1184
 msgid "None"
 msgstr ""
 
@@ -5712,7 +5712,7 @@ msgstr ""
 msgid "Icons"
 msgstr ""
 
-#: apps/cpl/winfonts.c:283 apps/notepad/dialogs.c:432 apps/paint/main.c:1115 apps/sheet/condui.c:585 apps/sheet/format.c:519 apps/sheet/main.c:52 apps/sheet/main.c:758 apps/write/boxes.c:124 apps/write/main.c:53 apps/write/main.c:781 apps/show/main.c:53 apps/show/main.c:1070
+#: apps/cpl/winfonts.c:283 apps/notepad/dialogs.c:432 apps/paint/main.c:1115 apps/sheet/condui.c:594 apps/sheet/format.c:519 apps/sheet/main.c:52 apps/sheet/main.c:758 apps/write/boxes.c:124 apps/write/main.c:53 apps/write/main.c:781 apps/show/main.c:53 apps/show/main.c:1070
 msgid "Bold"
 msgstr ""
 
@@ -7803,11 +7803,11 @@ msgstr ""
 msgid "Show characters"
 msgstr ""
 
-#: daemons/connections/form.c:304 apps/notepad/dialogs.c:180 apps/archive/main.c:797 apps/sheet/condui.c:548
+#: daemons/connections/form.c:304 apps/notepad/dialogs.c:180 apps/archive/main.c:797 apps/sheet/condui.c:557
 msgid "Up"
 msgstr ""
 
-#: daemons/connections/form.c:305 apps/notepad/dialogs.c:180 apps/sheet/condui.c:548
+#: daemons/connections/form.c:305 apps/notepad/dialogs.c:180 apps/sheet/condui.c:557
 msgid "Down"
 msgstr ""
 
@@ -8066,7 +8066,7 @@ msgstr ""
 msgid "Magic packet"
 msgstr ""
 
-#: daemons/connections/netprops_adapter.c:46 daemons/connections/netprops_general.c:221 daemons/connections/wireless.c:459 apps/archive/main.c:650 apps/services/main.c:185 apps/services/main.c:535 apps/folio/main.c:1145 apps/folio/view.c:1133 apps/sheet/chartui.c:360 apps/sheet/condui.c:425 apps/sheet/format.c:248 apps/sheet/format.c:250 apps/sheet/main.c:229 apps/write/boxes.c:80 apps/write/main.c:195 apps/write/main.c:811 apps/show/boxes.c:222 apps/show/chartbox.c:385 apps/show/main.c:328 common/exif.c:242
+#: daemons/connections/netprops_adapter.c:46 daemons/connections/netprops_general.c:221 daemons/connections/wireless.c:459 apps/archive/main.c:650 apps/services/main.c:185 apps/services/main.c:535 apps/folio/main.c:1145 apps/folio/view.c:1133 apps/sheet/chartui.c:360 apps/sheet/condui.c:428 apps/sheet/format.c:248 apps/sheet/format.c:250 apps/sheet/main.c:229 apps/write/boxes.c:80 apps/write/main.c:195 apps/write/main.c:811 apps/show/boxes.c:222 apps/show/chartbox.c:385 apps/show/main.c:328 common/exif.c:242
 msgid "Automatic"
 msgstr ""
 
@@ -11379,7 +11379,7 @@ msgstr ""
 msgid "Sample"
 msgstr ""
 
-#: apps/notepad/colordlg.c:248 apps/sheet/condui.c:610 apps/write/boxes.c:757 common/ui_dialog.c:57
+#: apps/notepad/colordlg.c:248 apps/sheet/condui.c:619 apps/write/boxes.c:757 common/ui_dialog.c:57
 msgid "Apply"
 msgstr ""
 
@@ -11847,7 +11847,7 @@ msgstr ""
 msgid "Regular"
 msgstr ""
 
-#: apps/notepad/dialogs.c:432 apps/paint/main.c:1116 apps/sheet/condui.c:585 apps/sheet/format.c:519 apps/sheet/main.c:52 apps/sheet/main.c:759 apps/write/boxes.c:124 apps/write/main.c:53 apps/write/main.c:782 apps/show/main.c:53 apps/show/main.c:1071
+#: apps/notepad/dialogs.c:432 apps/paint/main.c:1116 apps/sheet/condui.c:594 apps/sheet/format.c:519 apps/sheet/main.c:52 apps/sheet/main.c:759 apps/write/boxes.c:124 apps/write/main.c:53 apps/write/main.c:782 apps/show/main.c:53 apps/show/main.c:1071
 msgid "Italic"
 msgstr ""
 
@@ -12193,7 +12193,7 @@ msgstr ""
 msgid "History"
 msgstr ""
 
-#: apps/paint/adv.c:376 apps/paint/adv.c:376 apps/sheet/condui.c:588 apps/sheet/condui.c:590
+#: apps/paint/adv.c:376 apps/paint/adv.c:376 apps/sheet/condui.c:597 apps/sheet/condui.c:599
 msgid "Fill:"
 msgstr ""
 
@@ -16733,11 +16733,11 @@ msgstr ""
 msgid "Highlight"
 msgstr ""
 
-#: apps/folio/edit.c:329 apps/folio/main.c:1043 apps/folio/main.c:1082 apps/folio/side.c:312 apps/folio/view.c:1175 apps/sheet/condui.c:585 apps/sheet/format.c:519 apps/sheet/main.c:52 apps/sheet/main.c:760 apps/write/boxes.c:124 apps/write/main.c:53 apps/write/main.c:783 apps/show/main.c:53 apps/show/main.c:1072
+#: apps/folio/edit.c:329 apps/folio/main.c:1043 apps/folio/main.c:1082 apps/folio/side.c:312 apps/folio/view.c:1175 apps/sheet/condui.c:594 apps/sheet/format.c:519 apps/sheet/main.c:52 apps/sheet/main.c:760 apps/write/boxes.c:124 apps/write/main.c:53 apps/write/main.c:783 apps/show/main.c:53 apps/show/main.c:1072
 msgid "Underline"
 msgstr ""
 
-#: apps/folio/edit.c:329 apps/folio/main.c:1043 apps/folio/main.c:1082 apps/folio/side.c:312 apps/folio/view.c:1176 apps/sheet/condui.c:585 apps/sheet/format.c:519 apps/sheet/main.c:761 apps/sheet/main.c:839 apps/write/boxes.c:124 apps/write/main.c:784 apps/write/main.c:874 apps/show/main.c:1073 apps/show/main.c:1175
+#: apps/folio/edit.c:329 apps/folio/main.c:1043 apps/folio/main.c:1082 apps/folio/side.c:312 apps/folio/view.c:1176 apps/sheet/condui.c:594 apps/sheet/format.c:519 apps/sheet/main.c:761 apps/sheet/main.c:839 apps/write/boxes.c:124 apps/write/main.c:784 apps/write/main.c:874 apps/show/main.c:1073 apps/show/main.c:1175
 msgid "Strikethrough"
 msgstr ""
 
@@ -18136,7 +18136,7 @@ msgstr ""
 msgid "Data"
 msgstr ""
 
-#: apps/sheet/chartui.c:405 apps/sheet/chartui.c:406 apps/sheet/condui.c:565 apps/sheet/condui.c:567
+#: apps/sheet/chartui.c:405 apps/sheet/chartui.c:406 apps/sheet/condui.c:574 apps/sheet/condui.c:576
 msgid "Cells:"
 msgstr ""
 
@@ -18531,63 +18531,63 @@ msgstr ""
 msgid "The average or below"
 msgstr ""
 
-#: apps/sheet/condui.c:129 apps/sheet/condui.c:578 apps/sheet/condui.c:579 apps/sheet/filter.c:292 apps/sheet/filter.c:293
+#: apps/sheet/condui.c:131 apps/sheet/condui.c:587 apps/sheet/condui.c:588 apps/sheet/filter.c:292 apps/sheet/filter.c:293
 msgid "and"
 msgstr ""
 
-#: apps/sheet/condui.c:210 apps/sheet/condui.c:596
+#: apps/sheet/condui.c:212 apps/sheet/condui.c:605
 msgid "Lowest:"
 msgstr ""
 
-#: apps/sheet/condui.c:438 apps/sheet/format.c:216 apps/write/boxes.c:90
+#: apps/sheet/condui.c:441 apps/sheet/format.c:216 apps/write/boxes.c:90
 msgid "AaBbYyZz 123"
 msgstr ""
 
-#: apps/sheet/condui.c:520 apps/sheet/condui.c:525 apps/sheet/condui.c:550
+#: apps/sheet/condui.c:529 apps/sheet/condui.c:534 apps/sheet/condui.c:559
 msgid "Conditional Formatting"
 msgstr ""
 
-#: apps/sheet/condui.c:520
+#: apps/sheet/condui.c:529
 msgid "The formula has something that isn't right."
 msgstr ""
 
-#: apps/sheet/condui.c:554
+#: apps/sheet/condui.c:563
 msgid "The rules on the cells chosen. Those above come first:"
 msgstr ""
 
-#: apps/sheet/condui.c:563
+#: apps/sheet/condui.c:572
 msgid "All of this sheet's rules"
 msgstr ""
 
-#: apps/sheet/condui.c:565 apps/sheet/condui.c:570
+#: apps/sheet/condui.c:574 apps/sheet/condui.c:579
 msgid "Goes by:"
 msgstr ""
 
-#: apps/sheet/condui.c:581
+#: apps/sheet/condui.c:590
 msgid "Per cent of them"
 msgstr ""
 
-#: apps/sheet/condui.c:588 apps/sheet/condui.c:591
+#: apps/sheet/condui.c:597 apps/sheet/condui.c:600
 msgid "Letters:"
 msgstr ""
 
-#: apps/sheet/condui.c:594
+#: apps/sheet/condui.c:603
 msgid "Where it's so, the rules below it don't count"
 msgstr ""
 
-#: apps/sheet/condui.c:596
+#: apps/sheet/condui.c:605
 msgid "Middle:"
 msgstr ""
 
-#: apps/sheet/condui.c:596
+#: apps/sheet/condui.c:605
 msgid "Highest:"
 msgstr ""
 
-#: apps/sheet/condui.c:607
+#: apps/sheet/condui.c:616
 msgid "Without the values themselves"
 msgstr ""
 
-#: apps/sheet/condui.c:608
+#: apps/sheet/condui.c:617
 msgid "The other way round"
 msgstr ""
 

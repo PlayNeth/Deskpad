@@ -100,11 +100,12 @@ static int formula_typed(Cond *c, int i, const char *t)   /* (0: it isn't one) *
 	return ok;
 }
 
-static void places_shown(const Cond *c, char *out, size_t n)
+static int places_shown(const Cond *c, char *out, size_t n)
 {
 	size_t k = 0;
+	int i = 0;
 	*out = 0;
-	for (int i = 0; i < c->nq && k + 60 < n; i++) {
+	for (; i < c->nq && k + 60 < n; i++) {
 		char a[16], z[16];
 		const Rect *q = &c->q[i];
 		cell_name(a, sizeof a, q->r0, q->c0), cell_name(z, sizeof z, q->r1, q->c1);
@@ -112,6 +113,7 @@ static void places_shown(const Cond *c, char *out, size_t n)
 		if (strcmp(a, z))
 			k += (size_t)snprintf(out + k, n - k, ":%s", z);
 	}
+	return i == c->nq;   /* (all of them) */
 }
 
 static void rule_shown(const Cond *c, char *out, size_t n)
@@ -185,8 +187,8 @@ static void shows(void)
 	filling = 1;
 	places_e->disabled = kind_c->disabled = !c;
 	char t[1200] = "", n[24];
-	if (c)
-		places_shown(c, t, sizeof t);
+	if (c && !places_shown(c, t, sizeof t))   /* (more than can be typed over without losing some) */
+		places_e->disabled = 1;
 	ui_set_text(places_e, t), kind_c->value = k;
 	op_c->hidden = !m, a_e->hidden = !(k == CF_CELL || k == CF_FORMULA || k == CF_TEXT || k == CF_TOP), and_l->hidden = b_e->hidden = !two, pct_c->hidden = k != CF_TOP;
 	for (int i = 0; i < m; i++)
@@ -243,12 +245,12 @@ static void set_is(Cond *c, int s)   /* (as many marks as it has icons, evenly) 
 
 static void kind_is(Cond *c, int k)
 {
-	int was = c->kind;
+	int before = c->kind;
 	c->kind = k, c->op = k == CF_CELL ? CO_GT : 0, c->n = k == CF_TOP ? 10 : 0, c->f[0] = c->f[1] = 0, c->nmark = 0, c->hide = c->back = 0;
 	free(c->text), c->text = k == CF_TEXT ? strdup("") : NULL;
 	memset(c->own, 0, sizeof c->own);
 	if (k < CF_SCALE) {
-		if (was >= CF_SCALE)
+		if (before >= CF_SCALE)
 			look_first(c);
 		if (k == CF_CELL)
 			cond_formula(book, c, on_slot, 0, "0", D_XLSX);
@@ -344,7 +346,8 @@ static void rule_changed(Widget *w)
 		free(c->text), c->text = strdup(a_e->text);
 	else if (w == a_e || w == b_e)
 		formula_typed(c, w == b_e, w->text);
-	c->hide = hide_c->value, c->back = back_c->value, c->stop = c->kind < CF_SCALE && stop_c->value;
+	if (w == hide_c || w == back_c || w == stop_c)
+		c->hide = !hide_c->hidden && hide_c->value, c->back = !back_c->hidden && back_c->value, c->stop = c->kind < CF_SCALE && stop_c->value;
 	if (w == op_c && c->kind == CF_CELL && c->op <= CO_OUTSIDE && !c->f[1])
 		c->f[1] = c->f[0];
 	if (c->kind >= CF_TEXT && c->kind < CF_TOP)
@@ -402,7 +405,7 @@ static void colored(int v)
 		c->has = v < 0 ? c->has & ~f : c->has | f, c->look.flags = (uint16_t)(v < 0 ? c->look.flags & ~f : c->look.flags | f);
 		*(w == fill_b ? &c->look.fill : &c->look.color) = (uint32_t)(v < 0 ? 0 : v);
 	} else if (c->kind == CF_BAR)
-		c->color[0] = v < 0 ? 0x638ec6 : (uint32_t)v;
+		c->color[1] = c->color[1] == c->color[0] ? v < 0 ? 0x638ec6 : (uint32_t)v : c->color[1], c->color[0] = v < 0 ? 0x638ec6 : (uint32_t)v;
 	else {   /* (a scale: with no middle it goes straight from one to the other) */
 		int i = w == col_b[0] ? 0 : w == col_b[1] ? 1 : 2, two = c->nmark == 2;
 		if (i == 1 && v < 0) {
@@ -509,8 +512,14 @@ static int apply(void)   /* (0: something isn't right) */
 	Tab *t = on_slot < book->nslot ? book->tab[on_slot] : NULL;
 	if (!t || as_of != book->id)
 		return 1;
+	int bad = 0;
+	for (int i = 0; i < work.ncond && !bad; i++) {   /* (one with nothing to go by: that one's lit) */
+		const Cond *c = &work.cond[i];
+		bad = c->kind <= CF_FORMULA && (!c->f[0] || (c->kind == CF_CELL && c->op <= CO_OUTSIDE && !c->f[1]));
+		if (bad && i != at)
+			at = i, listed(), shows();
+	}
 	const Cond *c = lit();
-	int bad = c && c->kind <= CF_FORMULA && (!c->f[0] || (c->kind == CF_CELL && c->op <= CO_OUTSIDE && !c->f[1]));
 	if (c && c->kind <= CF_FORMULA && !bad) {   /* (as it's typed now) */
 		Cond k = cond_copy(c);
 		bad = !formula_typed(&k, 0, a_e->text) || (!b_e->hidden && !formula_typed(&k, 1, b_e->text));

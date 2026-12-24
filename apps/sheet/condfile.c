@@ -725,8 +725,8 @@ void conds_out_ods(const Book *b, ZipOut *z, int slot, int first)
 				zip_printf(z, " calcext:icon-set-type=\"%s\"%s", icon_sets[c->icons].name, own ? " calcext:custom=\"true\"" : "");
 			zip_put(z, c->hide && c->kind == CF_BAR ? " calcext:show-value=\"false\">" : ">");
 			for (int k = 0; k < c->nmark && c->kind == CF_ICONS && own; k++) {
-				int i = c->back ? c->nmark - 1 - k : k, s = c->own[i][0];   /* (none: an icon that no set has) */
-				zip_printf(z, "<calcext:custom-iconset calcext:custom-iconset-name=\"%s\" calcext:custom-iconset-index=\"%d\"/>", icon_sets[s > 0 ? s - 1 : c->icons].name, s < 0 ? -1 : s ? c->own[i][1] : i);
+				int o = c->back ? c->nmark - 1 - k : k, s = c->own[o][0];   /* (none: an icon that no set has) */
+				zip_printf(z, "<calcext:custom-iconset calcext:custom-iconset-name=\"%s\" calcext:custom-iconset-index=\"%d\"/>", icon_sets[s > 0 ? s - 1 : c->icons].name, s < 0 ? -1 : s ? c->own[o][1] : o);
 			}
 			for (int k = 0; k < c->nmark; k++) {
 				const Mark *m = &c->mark[k];
