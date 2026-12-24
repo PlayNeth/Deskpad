@@ -66,6 +66,303 @@ static void theme_icon(Surface *s, const char *n, int x, int y) { (off ? icons_s
 static void letters(Surface *s, BFont *f, int x, int y, RGB c, const char *t) { font_draw(f, s, x, y, c, t, -1); }
 static void down(Drawable d, int x, int y) { for (int j = 0; j < 3; j++) fill(d, x + j, y + 12 + j, 5 - 2 * j, 1, K); }
 
+/* (in the middle of what its arrow leaves it) */
+static void pic_sum(Surface *s, int x, int y)
+{
+	BFont *f = works_font("Liberation Sans", 15, 1, 0);
+	letters(s, f, x + 13 - font_width(f, "\xce\xa3", -1) / 2, y + 18, K, "\xce\xa3");
+}
+
+static void pic_sort(Surface *s, BFont *small, int id, int x, int y)
+{
+	Pixmap d = s->pm;
+	int k = id == W_SORT_DOWN;
+	x++, y--;
+	letters(s, small, x + 4, y + 12, k ? ink(160, 0, 0) : ink(0, 0, 160), k ? "Z" : "A"), letters(s, small, x + 4, y + 23, k ? ink(0, 0, 160) : ink(160, 0, 0), k ? "A" : "Z");
+	fill(d, x + 16, y + 6, 1, 15, K);
+	for (int j = 0; j < 4; j++)
+		fill(d, x + 16 - (3 - j), y + 18 + j, 7 - 2 * j, 1, K);
+}
+
+/* bold, italic, underlined */
+static void pic_letter(Surface *s, int id, int x, int y)
+{
+	BFont *f = works_font("Liberation Serif", 15, id != W_UNDER, id == W_ITALIC);
+	const char *l = id == W_BOLD ? "B" : id == W_ITALIC ? "I" : "U";
+	int tw = font_width(f, l, -1);
+	letters(s, f, x + 12 - tw / 2, y + 17, K, l);
+	if (id == W_UNDER)
+		fill(s->pm, x + 12 - tw / 2, y + 19, tw, 1, K);
+}
+
+static void pic_align(Drawable d, int id, int x, int y)
+{
+	for (int r = 0; r < 5; r++) {
+		int n = r & 1 ? 7 : 13;   /* (both odd: one in the middle of the other) */
+		fill(d, id == W_LEFT ? x + 6 : id == W_RIGHT ? x + 19 - n : x + 6 + (13 - n) / 2, y + 6 + r * 3, n, 1, K);
+	}
+}
+
+static void pic_justify(Drawable d, int x, int y)
+{
+	for (int r = 0; r < 5; r++)
+		fill(d, x + 6, y + 6 + r * 3, 13, 1, K);
+}
+
+static void pic_list(Surface *s, int id, int x, int y)
+{
+	Pixmap d = s->pm;
+	for (int r = 0; r < 3; r++) {
+		char n[2] = {(char)('1' + r), 0};
+		if (id == W_BULLETS)
+			fill(d, x + 6, y + 7 + r * 6, 3, 2, ink(0, 0, 170)), fill(d, x + 7, y + 6 + r * 6, 1, 4, ink(0, 0, 170));
+		else
+			letters(s, works_font("Liberation Sans", 8, 1, 0), x + 4, y + 10 + r * 6, ink(0, 0, 170), n);
+		fill(d, x + 11, y + 7 + r * 6, 10, 1, K);
+	}
+}
+
+static void pic_indent(Drawable d, int id, int x, int y)
+{
+	for (int r = 0; r < 5; r++)
+		fill(d, r % 4 ? x + 12 : x + 5, y + 6 + r * 3, r % 4 ? 8 : 15, 1, K);
+	for (int j = 0; j < 4; j++)
+		fill(d, id == W_INDENT ? x + 6 + j : x + 9 - j, y + 9 + j, 1, 7 - 2 * j, ink(0, 0, 190));
+}
+
+static void pic_table(Drawable d, int x, int y)
+{
+	fill(d, x + 5, y + 6, 17, 14, off ? C_FACE : C_WINDOW), fill(d, x + 5, y + 6, 17, 4, ink(10, 36, 106));
+	box(d, x + 5, y + 6, 17, 14, K);
+	for (int j = 1; j < 3; j++)
+		fill(d, x + 5 + j * 16 / 3, y + 10, 1, 10, C_SHADOW), fill(d, x + 6, y + 10 + j * 3 + (j > 1), 15, 1, C_SHADOW);
+}
+
+static void pic_spell(Surface *s, BFont *small, int x, int y)
+{
+	Pixmap d = s->pm;
+	letters(s, small, x + 4, y + 12, K, "ABC");
+	for (int j = 0; j < 3; j++)
+		fill(d, x + 9 + j, y + 16 + j, 2, 3, ink(0, 0, 190));
+	for (int j = 0; j < 6; j++)
+		fill(d, x + 12 + j, y + 18 - j, 2, 3, ink(0, 0, 190));
+}
+
+static void pic_marks(Surface *s, int x, int y)
+{
+	BFont *f = works_font("Liberation Serif", 17, 0, 0);
+	letters(s, f, x + 13 - font_width(f, "\xc2\xb6", -1) / 2, y + 18, K, "\xc2\xb6");
+}
+
+static void pic_valign(Drawable d, int x, int y)
+{
+	x--;
+	fill(d, x + 5, y + 5, 14, 1, K), fill(d, x + 5, y + 21, 14, 1, K);
+	for (int r = 0; r < 3; r++)
+		fill(d, x + 8, y + 10 + r * 3, 8, 1, K);
+}
+
+static void pic_wrap(Drawable d, int x, int y)
+{
+	x++;
+	fill(d, x + 5, y + 6, 15, 1, K), fill(d, x + 5, y + 12, 13, 1, K), fill(d, x + 18, y + 12, 1, 6, K), fill(d, x + 13, y + 18, 6, 1, K), fill(d, x + 5, y + 18, 5, 1, K);
+	for (int j = 0; j < 3; j++)
+		fill(d, x + 13 + j, y + 18 - j, 1, 1 + 2 * j, K);
+}
+
+static void pic_merge(Surface *s, BFont *small, int x, int y)
+{
+	Pixmap d = s->pm;
+	box(d, x + 4, y + 7, 19, 13, K), fill(d, x + 5, y + 8, 17, 11, off ? C_FACE : C_WINDOW), letters(s, small, x + 11, y + 16, ink(0, 0, 170), "a");
+	for (int j = 0; j < 3; j++)
+		fill(d, x + 6 + j, y + 13 - j, 1, 1 + 2 * j, K), fill(d, x + 20 - j, y + 13 - j, 1, 1 + 2 * j, K);
+}
+
+/* money, a percentage, thousands */
+static void pic_format(Surface *s, BFont *bold, int id, int x, int y, const ToolHost *h)
+{
+	const char *l = id == W_MONEY ? h->money : id == W_PERCENT ? "%" : "000";
+	letters(s, bold, x + 13 - font_width(bold, l, -1) / 2, y + 17, K, l);
+}
+
+static void pic_decimals(Surface *s, BFont *small, int id, int x, int y)
+{
+	Pixmap d = s->pm;
+	int k = id == W_LESS_DEC, t = k ? x + 11 : x + 3;
+	char a[8], b[8];
+	x += !k, y--;
+	snprintf(a, sizeof a, "%s0", i18n_radix()), snprintf(b, sizeof b, "%s00", i18n_radix());
+	letters(s, small, x + (k ? 5 : 13), y + 12, K, k ? b : a), letters(s, small, x + (k ? 14 : 10), y + 23, K, k ? a : b);
+	fill(d, k ? x + 5 : x + 2, y + 19, 7, 1, ink(0, 0, 190));
+	for (int j = 0; j < 3; j++)
+		fill(d, k ? t - j : t + j, y + 19 - j, 1, 1 + 2 * j, ink(0, 0, 190));
+}
+
+static void pic_borders(Drawable d, int x, int y)
+{
+	y--;
+	for (int i = 0; i < 3; i++)
+		fill(d, x + 6 + i * 6, y + 7, 1, 13, C_SHADOW), fill(d, x + 6, y + 7 + i * 6, 13, 1, C_SHADOW);
+	fill(d, x + 6, y + 19, 13, 2, K);
+}
+
+static void pic_slide(Drawable d, int x, int y)
+{
+	fill(d, x + 4, y + 8, 16, 12, off ? C_FACE : C_WINDOW), box(d, x + 4, y + 8, 16, 12, K), fill(d, x + 7, y + 11, 8, 1, ink(0, 0, 170)), fill(d, x + 7, y + 14, 10, 1, C_SHADOW), fill(d, x + 7, y + 16, 7, 1, C_SHADOW);
+	/* (a spark at its corner: a new one) */
+	fill(d, x + 19, y + 3, 1, 7, ink(230, 160, 0)), fill(d, x + 16, y + 6, 7, 1, ink(230, 160, 0)), fill(d, x + 18, y + 5, 3, 3, ink(255, 210, 40));
+}
+
+static void pic_design(Drawable d, int x, int y)
+{
+	fill(d, x + 5, y + 6, 16, 13, ink(58, 110, 165)), fill(d, x + 5, y + 6, 16, 4, ink(10, 36, 106)), box(d, x + 5, y + 6, 16, 13, K);
+	fill(d, x + 8, y + 12, 3, 4, ink(240, 180, 28)), fill(d, x + 12, y + 12, 3, 4, ink(192, 57, 43)), fill(d, x + 16, y + 12, 3, 4, ink(46, 139, 87));
+}
+
+static void pic_play(Drawable d, int x, int y)
+{
+	fill(d, x + 4, y + 5, 18, 12, off ? C_FACE : C_WINDOW), box(d, x + 4, y + 5, 18, 12, K), fill(d, x + 12, y + 17, 2, 3, K), fill(d, x + 9, y + 20, 8, 1, K);
+	for (int j = 0; j < 4; j++)
+		fill(d, x + 11 + j, y + 8 + j, 1, 7 - 2 * j, ink(0, 128, 0));
+}
+
+static void pic_pointer(Drawable d, int x, int y)
+{
+	static const char *const p[] = {"X", "XX", "X.X", "X..X", "X...X", "X....X", "X.....X", "X......X", "X...XXXXX", "X.XX.X", "XX X..X", "X  X..X", "    XX"};
+	for (int r = 0; r < 13; r++)
+		for (int c = 0; p[r][c]; c++)
+			if (p[r][c] != ' ')
+				fill(d, x + 8 + c, y + 6 + r, 1, 1, p[r][c] == 'X' ? K : C_WINDOW);
+}
+
+/* a line, or an arrow */
+static void pic_line(Drawable d, int id, int x, int y)
+{
+	for (int j = 0; j < 13; j++)
+		fill(d, x + 6 + j, y + 19 - j, 1, 1, K), fill(d, x + 7 + j, y + 19 - j, j < 12, 1, K);
+	if (id == W_ARROW)
+		fill(d, x + 13, y + 7, 6, 1, K), fill(d, x + 14, y + 8, 5, 1, K), fill(d, x + 18, y + 7, 1, 6, K), fill(d, x + 17, y + 8, 1, 5, K), fill(d, x + 15, y + 9, 3, 1, K);
+}
+
+static void pic_oval(Drawable d, int x, int y)
+{
+	static const signed char in[] = {5, 3, 2, 1, 0, 0, 0, 0, 1, 2, 3, 5};
+	for (int r = 0; r < 12; r++)
+		fill(d, x + 5 + in[r], y + 7 + r, 16 - 2 * in[r], 1, K);
+	for (int r = 1; r < 11; r++) {
+		int a = in[r - 1] > in[r + 1] ? in[r - 1] : in[r + 1];
+		a = a > in[r] ? a : in[r] + 1;
+		fill(d, x + 5 + a, y + 7 + r, 16 - 2 * a, 1, off ? C_FACE : C_WINDOW);
+	}
+}
+
+static void pic_shapes(Drawable d, int x, int y)
+{
+	fill(d, x + 5, y + 5, 9, 9, ink(166, 202, 240)), box(d, x + 5, y + 5, 9, 9, K);
+	for (int r = 0; r < 9; r++)   /* (a triangle before it) */
+		fill(d, x + 15 - r * 5 / 8, y + 11 + r, 1 + 2 * (r * 5 / 8), 1, K), r && r < 8 ? fill(d, x + 16 - r * 5 / 8, y + 11 + r, 2 * (r * 5 / 8) - 1, 1, ink(240, 180, 28)) : (void)0;
+}
+
+static void pic_pen(Drawable d, int x, int y, const ToolHost *h)
+{
+	y--;
+	for (int j = 0; j < 9; j++)
+		fill(d, x + 8 + j, y + 14 - j, 3, 1, j < 2 ? K : ink(230, 160, 40));
+	fill(d, x + 5, y + 18, 15, 4, off ? K : h->pen);
+}
+
+static void pic_weight(Drawable d, int x, int y)
+{
+	for (int r = 0, at = 6; r < 4; at += r + 3, r++)
+		fill(d, x + 5, y + at, 15, r + 1, K);
+}
+
+/* the letters larger, or smaller */
+static void pic_resize(Surface *s, int id, int x, int y)
+{
+	BFont *f = works_font("Liberation Serif", id == W_GROW ? 16 : 13, 1, 0);
+	letters(s, f, x + 5, y + 19, K, "A");
+	for (int j = 0; j < 3; j++)
+		fill(s->pm, x + 17 + (id == W_GROW ? 2 - j : j), y + 7 + j, id == W_GROW ? 1 + 2 * j : 5 - 2 * j, 1, ink(0, 0, 190));
+}
+
+static void pic_side(Drawable d, int x, int y)
+{
+	fill(d, x + 4, y + 6, 18, 14, off ? C_FACE : C_WINDOW), fill(d, x + 4, y + 6, 18, 3, ink(10, 36, 106)), box(d, x + 4, y + 6, 18, 14, K), fill(d, x + 10, y + 9, 1, 11, K);
+	for (int j = 0; j < 3; j++)
+		fill(d, x + 6, y + 11 + j * 3, 3, 1, K);
+}
+
+/* the page before, or the next */
+static void pic_page_step(Drawable d, int id, int x, int y)
+{
+	for (int j = 0; j < 6; j++)
+		fill(d, x + 13 - j, id == W_PREV ? y + 7 + j : y + 18 - j, 1 + 2 * j, 1, ink(0, 0, 170));
+	fill(d, x + 11, id == W_PREV ? y + 13 : y + 6, 5, 7, ink(0, 0, 170));
+}
+
+static void pic_zoom(Drawable d, int id, int x, int y)
+{
+	for (int j = 0; j < 5; j++)
+		fill(d, x + 15 + j, y + 15 + j, 3, 2, K);
+	darc(d, draw_gc(), x + 5, y + 5, 12, 12, 0, 360 * 64, 0), fill(d, x + 8, y + 11, 7, 1, ink(0, 0, 170));
+	if (id == W_ZOOM_IN)
+		fill(d, x + 11, y + 8, 1, 7, ink(0, 0, 170));
+}
+
+static void pic_fit(Drawable d, int id, int x, int y)
+{
+	fill(d, x + 6, y + 5, 14, 16, off ? C_FACE : C_WINDOW), box(d, x + 6, y + 5, 14, 16, K);
+	for (int j = 0; j < 3; j++) {
+		fill(d, x + 8 + j, y + 13 - j, 1, 1 + 2 * j, ink(0, 0, 170)), fill(d, x + 17 - j, y + 13 - j, 1, 1 + 2 * j, ink(0, 0, 170));
+		if (id == W_FIT_PAGE)
+			fill(d, x + 13 - j, y + 7 + j, 1 + 2 * j, 1, ink(0, 0, 170)), fill(d, x + 13 - j, y + 18 - j, 1 + 2 * j, 1, ink(0, 0, 170));
+	}
+	if (id == W_FIT_WIDE)
+		fill(d, x + 10, y + 13, 6, 1, ink(0, 0, 170));
+}
+
+static void pic_hand(Drawable d, int x, int y)
+{
+	static const char *const p[] = {"     XX", "  XXX..XX", " X..X..X.X", " X..X..X.XX", "  X..X.X.X.X", "  X..X...X.X", "XX X.......X", "X..X.......X", " X.........X", "  X.......X", "   X......X", "    X....X", "    XXXXXX"};
+	for (int r = 0; r < 13; r++)
+		for (int c = 0; p[r][c]; c++)
+			if (p[r][c] != ' ')
+				fill(d, x + 6 + c, y + 6 + r, 1, 1, p[r][c] == 'X' ? K : C_WINDOW);
+}
+
+static void pic_strike(Surface *s, int x, int y)
+{
+	BFont *f = works_font("Liberation Serif", 15, 0, 0);
+	int tw = font_width(f, "S", -1);
+	letters(s, f, x + 12 - tw / 2, y + 17, K, "S"), fill(s->pm, x + 7, y + 12, 11, 1, ink(200, 0, 0));
+}
+
+static void pic_ink(Drawable d, int x, int y, const ToolHost *h)
+{
+	for (int j = 0; j < 9; j++)
+		fill(d, x + 9 + j, y + 13 - j, 3, 3, K);
+	for (int j = 0; j < 8; j++)
+		fill(d, x + 10 + j, y + 13 - j, 1, 1, ink(240, 190, 60));
+	fill(d, x + 7, y + 15, 2, 2, K), y--, fill(d, x + 5, y + 18, 15, 4, off ? K : h->pen);
+}
+
+static void pic_note(Drawable d, int x, int y)
+{
+	fill(d, x + 6, y + 6, 15, 14, K), fill(d, x + 7, y + 7, 13, 12, off ? C_FACE : (RGB){255, 216, 74}), fill(d, x + 15, y + 14, 6, 6, K), fill(d, x + 15, y + 14, 4, 4, C_WINDOW);
+	fill(d, x + 9, y + 9, 9, 1, K), fill(d, x + 9, y + 12, 5, 1, K);
+}
+
+static void pic_sign(Drawable d, int x, int y)
+{
+	static const signed char at[][2] = {{4, 14}, {6, 9}, {8, 7}, {9, 10}, {8, 15}, {9, 17}, {11, 13}, {13, 11}, {14, 15}, {16, 12}, {18, 14}, {21, 12}};
+	XPoint pt[12];
+	for (int j = 0; j < 12; j++)
+		pt[j].x = (short)(x + at[j][0]), pt[j].y = (short)(y + at[j][1]);
+	XSetForeground(draw_display(), draw_gc(), pixel(ink(20, 40, 170))), dpoly(d, draw_gc(), pt, 12, 0);
+	fill(d, x + 5, y + 20, 16, 1, K);
+}
+
 static void picture(Surface *s, int id, int x, int y, const ToolHost *h)
 {
 	Pixmap d = s->pm;
@@ -83,246 +380,52 @@ static void picture(Surface *s, int id, int x, int y, const ToolHost *h)
 	case W_PREVIEW: theme_icon(s, "document-print-preview", x, y); break;
 	case W_FIND: theme_icon(s, "edit-find", x, y); break;
 	case W_PAINTER: theme_icon(s, "deskpad-tool-painter", x, y); break;
-	case W_SUM: {   /* (in the middle of what its arrow leaves it) */
-		BFont *f = works_font("Liberation Sans", 15, 1, 0);
-		letters(s, f, x + 13 - font_width(f, "\xce\xa3", -1) / 2, y + 18, K, "\xce\xa3");
-		break;
-	}
-	case W_SORT_UP: case W_SORT_DOWN: {
-		int k = id == W_SORT_DOWN;
-		x++, y--;
-		letters(s, small, x + 4, y + 12, k ? ink(160, 0, 0) : ink(0, 0, 160), k ? "Z" : "A"), letters(s, small, x + 4, y + 23, k ? ink(0, 0, 160) : ink(160, 0, 0), k ? "A" : "Z");
-		fill(d, x + 16, y + 6, 1, 15, K);
-		for (int j = 0; j < 4; j++)
-			fill(d, x + 16 - (3 - j), y + 18 + j, 7 - 2 * j, 1, K);
-		break;
-	}
+	case W_SUM: pic_sum(s, x, y); break;
+	case W_SORT_UP: case W_SORT_DOWN: pic_sort(s, small, id, x, y); break;
 	case W_FILTER: theme_icon(s, "deskpad-tool-filter", x, y); break;
 	case W_FREEZE: theme_icon(s, "deskpad-tool-freeze", x, y); break;
 	case W_CHART: theme_icon(s, "deskpad-tool-chart", x, y); break;
-	case W_BOLD: case W_ITALIC: case W_UNDER: {
-		BFont *f = works_font("Liberation Serif", 15, id != W_UNDER, id == W_ITALIC);
-		const char *l = id == W_BOLD ? "B" : id == W_ITALIC ? "I" : "U";
-		int tw = font_width(f, l, -1);
-		letters(s, f, x + 12 - tw / 2, y + 17, K, l);
-		if (id == W_UNDER)
-			fill(d, x + 12 - tw / 2, y + 19, tw, 1, K);
-		break;
-	}
-	case W_LEFT: case W_CENTER: case W_RIGHT:
-		for (int r = 0; r < 5; r++) {
-			int n = r & 1 ? 7 : 13;   /* (both odd: one in the middle of the other) */
-			fill(d, id == W_LEFT ? x + 6 : id == W_RIGHT ? x + 19 - n : x + 6 + (13 - n) / 2, y + 6 + r * 3, n, 1, K);
-		}
-		break;
-	case W_JUSTIFY:
-		for (int r = 0; r < 5; r++)
-			fill(d, x + 6, y + 6 + r * 3, 13, 1, K);
-		break;
-	case W_BULLETS: case W_NUMBERS:
-		for (int r = 0; r < 3; r++) {
-			char n[2] = {(char)('1' + r), 0};
-			if (id == W_BULLETS)
-				fill(d, x + 6, y + 7 + r * 6, 3, 2, ink(0, 0, 170)), fill(d, x + 7, y + 6 + r * 6, 1, 4, ink(0, 0, 170));
-			else
-				letters(s, works_font("Liberation Sans", 8, 1, 0), x + 4, y + 10 + r * 6, ink(0, 0, 170), n);
-			fill(d, x + 11, y + 7 + r * 6, 10, 1, K);
-		}
-		break;
-	case W_OUTDENT: case W_INDENT:
-		for (int r = 0; r < 5; r++)
-			fill(d, r % 4 ? x + 12 : x + 5, y + 6 + r * 3, r % 4 ? 8 : 15, 1, K);
-		for (int j = 0; j < 4; j++)
-			fill(d, id == W_INDENT ? x + 6 + j : x + 9 - j, y + 9 + j, 1, 7 - 2 * j, ink(0, 0, 190));
-		break;
-	case W_TABLE:
-		fill(d, x + 5, y + 6, 17, 14, off ? C_FACE : C_WINDOW), fill(d, x + 5, y + 6, 17, 4, ink(10, 36, 106));
-		box(d, x + 5, y + 6, 17, 14, K);
-		for (int j = 1; j < 3; j++)
-			fill(d, x + 5 + j * 16 / 3, y + 10, 1, 10, C_SHADOW), fill(d, x + 6, y + 10 + j * 3 + (j > 1), 15, 1, C_SHADOW);
-		break;
+	case W_BOLD: case W_ITALIC: case W_UNDER: pic_letter(s, id, x, y); break;
+	case W_LEFT: case W_CENTER: case W_RIGHT: pic_align(d, id, x, y); break;
+	case W_JUSTIFY: pic_justify(d, x, y); break;
+	case W_BULLETS: case W_NUMBERS: pic_list(s, id, x, y); break;
+	case W_OUTDENT: case W_INDENT: pic_indent(d, id, x, y); break;
+	case W_TABLE: pic_table(d, x, y); break;
 	case W_PICTURE: theme_icon(s, "image-x-generic", x, y); break;
 	case W_LINK: theme_icon(s, "internet-web-browser", x, y); break;
 	case W_MARKER: y--, letters(s, bold, x + 6, y + 15, K, "ab"), fill(d, x + 5, y + 18, 15, 4, off ? K : h->fill); break;
-	case W_SPELL: {
-		letters(s, small, x + 4, y + 12, K, "ABC");
-		for (int j = 0; j < 3; j++)
-			fill(d, x + 9 + j, y + 16 + j, 2, 3, ink(0, 0, 190));
-		for (int j = 0; j < 6; j++)
-			fill(d, x + 12 + j, y + 18 - j, 2, 3, ink(0, 0, 190));
-		break;
-	}
-	case W_MARKS: {
-		BFont *f = works_font("Liberation Serif", 17, 0, 0);
-		letters(s, f, x + 13 - font_width(f, "\xc2\xb6", -1) / 2, y + 18, K, "\xc2\xb6");
-		break;
-	}
-	case W_VALIGN:
-		x--;
-		fill(d, x + 5, y + 5, 14, 1, K), fill(d, x + 5, y + 21, 14, 1, K);
-		for (int r = 0; r < 3; r++)
-			fill(d, x + 8, y + 10 + r * 3, 8, 1, K);
-		break;
-	case W_WRAP:
-		x++;
-		fill(d, x + 5, y + 6, 15, 1, K), fill(d, x + 5, y + 12, 13, 1, K), fill(d, x + 18, y + 12, 1, 6, K), fill(d, x + 13, y + 18, 6, 1, K), fill(d, x + 5, y + 18, 5, 1, K);
-		for (int j = 0; j < 3; j++)
-			fill(d, x + 13 + j, y + 18 - j, 1, 1 + 2 * j, K);
-		break;
-	case W_MERGE:
-		box(d, x + 4, y + 7, 19, 13, K), fill(d, x + 5, y + 8, 17, 11, off ? C_FACE : C_WINDOW), letters(s, small, x + 11, y + 16, ink(0, 0, 170), "a");
-		for (int j = 0; j < 3; j++)
-			fill(d, x + 6 + j, y + 13 - j, 1, 1 + 2 * j, K), fill(d, x + 20 - j, y + 13 - j, 1, 1 + 2 * j, K);
-		break;
-	case W_MONEY: case W_PERCENT: case W_THOUSANDS: {
-		const char *l = id == W_MONEY ? h->money : id == W_PERCENT ? "%" : "000";
-		letters(s, bold, x + 13 - font_width(bold, l, -1) / 2, y + 17, K, l);
-		break;
-	}
-	case W_MORE_DEC: case W_LESS_DEC: {
-		int k = id == W_LESS_DEC, t = k ? x + 11 : x + 3;
-		char a[8], b[8];
-		x += !k, y--;
-		snprintf(a, sizeof a, "%s0", i18n_radix()), snprintf(b, sizeof b, "%s00", i18n_radix());
-		letters(s, small, x + (k ? 5 : 13), y + 12, K, k ? b : a), letters(s, small, x + (k ? 14 : 10), y + 23, K, k ? a : b);
-		fill(d, k ? x + 5 : x + 2, y + 19, 7, 1, ink(0, 0, 190));
-		for (int j = 0; j < 3; j++)
-			fill(d, k ? t - j : t + j, y + 19 - j, 1, 1 + 2 * j, ink(0, 0, 190));
-		break;
-	}
-	case W_BORDERS:
-		y--;
-		for (int i = 0; i < 3; i++)
-			fill(d, x + 6 + i * 6, y + 7, 1, 13, C_SHADOW), fill(d, x + 6, y + 7 + i * 6, 13, 1, C_SHADOW);
-		fill(d, x + 6, y + 19, 13, 2, K);
-		break;
+	case W_SPELL: pic_spell(s, small, x, y); break;
+	case W_MARKS: pic_marks(s, x, y); break;
+	case W_VALIGN: pic_valign(d, x, y); break;
+	case W_WRAP: pic_wrap(d, x, y); break;
+	case W_MERGE: pic_merge(s, small, x, y); break;
+	case W_MONEY: case W_PERCENT: case W_THOUSANDS: pic_format(s, bold, id, x, y, h); break;
+	case W_MORE_DEC: case W_LESS_DEC: pic_decimals(s, small, id, x, y); break;
+	case W_BORDERS: pic_borders(d, x, y); break;
 	case W_FILL: y--, fill(d, x + 6, y + 6, 13, 9, off ? C_FACE : C_WINDOW), box(d, x + 6, y + 6, 13, 9, K), fill(d, x + 5, y + 18, 15, 4, off ? K : h->fill); break;
-	case W_SLIDE:
-		fill(d, x + 4, y + 8, 16, 12, off ? C_FACE : C_WINDOW), box(d, x + 4, y + 8, 16, 12, K), fill(d, x + 7, y + 11, 8, 1, ink(0, 0, 170)), fill(d, x + 7, y + 14, 10, 1, C_SHADOW), fill(d, x + 7, y + 16, 7, 1, C_SHADOW);
-		/* (a spark at its corner: a new one) */
-		fill(d, x + 19, y + 3, 1, 7, ink(230, 160, 0)), fill(d, x + 16, y + 6, 7, 1, ink(230, 160, 0)), fill(d, x + 18, y + 5, 3, 3, ink(255, 210, 40));
-		break;
-	case W_DESIGN:
-		fill(d, x + 5, y + 6, 16, 13, ink(58, 110, 165)), fill(d, x + 5, y + 6, 16, 4, ink(10, 36, 106)), box(d, x + 5, y + 6, 16, 13, K);
-		fill(d, x + 8, y + 12, 3, 4, ink(240, 180, 28)), fill(d, x + 12, y + 12, 3, 4, ink(192, 57, 43)), fill(d, x + 16, y + 12, 3, 4, ink(46, 139, 87));
-		break;
-	case W_PLAY:
-		fill(d, x + 4, y + 5, 18, 12, off ? C_FACE : C_WINDOW), box(d, x + 4, y + 5, 18, 12, K), fill(d, x + 12, y + 17, 2, 3, K), fill(d, x + 9, y + 20, 8, 1, K);
-		for (int j = 0; j < 4; j++)
-			fill(d, x + 11 + j, y + 8 + j, 1, 7 - 2 * j, ink(0, 128, 0));
-		break;
-	case W_POINTER: {
-		static const char *const p[] = {"X", "XX", "X.X", "X..X", "X...X", "X....X", "X.....X", "X......X", "X...XXXXX", "X.XX.X", "XX X..X", "X  X..X", "    XX"};
-		for (int r = 0; r < 13; r++)
-			for (int c = 0; p[r][c]; c++)
-				if (p[r][c] != ' ')
-					fill(d, x + 8 + c, y + 6 + r, 1, 1, p[r][c] == 'X' ? K : C_WINDOW);
-		break;
-	}
-	case W_LINE: case W_ARROW:
-		for (int j = 0; j < 13; j++)
-			fill(d, x + 6 + j, y + 19 - j, 1, 1, K), fill(d, x + 7 + j, y + 19 - j, j < 12, 1, K);
-		if (id == W_ARROW)
-			fill(d, x + 13, y + 7, 6, 1, K), fill(d, x + 14, y + 8, 5, 1, K), fill(d, x + 18, y + 7, 1, 6, K), fill(d, x + 17, y + 8, 1, 5, K), fill(d, x + 15, y + 9, 3, 1, K);
-		break;
+	case W_SLIDE: pic_slide(d, x, y); break;
+	case W_DESIGN: pic_design(d, x, y); break;
+	case W_PLAY: pic_play(d, x, y); break;
+	case W_POINTER: pic_pointer(d, x, y); break;
+	case W_LINE: case W_ARROW: pic_line(d, id, x, y); break;
 	case W_BOX: fill(d, x + 5, y + 7, 16, 12, off ? C_FACE : C_WINDOW), box(d, x + 5, y + 7, 16, 12, K); break;
-	case W_OVAL: {
-		static const signed char in[] = {5, 3, 2, 1, 0, 0, 0, 0, 1, 2, 3, 5};
-		for (int r = 0; r < 12; r++)
-			fill(d, x + 5 + in[r], y + 7 + r, 16 - 2 * in[r], 1, K);
-		for (int r = 1; r < 11; r++) {
-			int a = in[r - 1] > in[r + 1] ? in[r - 1] : in[r + 1];
-			a = a > in[r] ? a : in[r] + 1;
-			fill(d, x + 5 + a, y + 7 + r, 16 - 2 * a, 1, off ? C_FACE : C_WINDOW);
-		}
-		break;
-	}
+	case W_OVAL: pic_oval(d, x, y); break;
 	case W_TEXTBOX: fill(d, x + 5, y + 6, 16, 14, off ? C_FACE : C_WINDOW), box(d, x + 5, y + 6, 16, 14, K), letters(s, small, x + 8, y + 15, K, "A"), fill(d, x + 15, y + 9, 4, 1, C_SHADOW), fill(d, x + 15, y + 12, 4, 1, C_SHADOW), fill(d, x + 8, y + 17, 11, 1, C_SHADOW); break;
-	case W_SHAPES:
-		fill(d, x + 5, y + 5, 9, 9, ink(166, 202, 240)), box(d, x + 5, y + 5, 9, 9, K);
-		for (int r = 0; r < 9; r++)   /* (a triangle before it) */
-			fill(d, x + 15 - r * 5 / 8, y + 11 + r, 1 + 2 * (r * 5 / 8), 1, K), r && r < 8 ? fill(d, x + 16 - r * 5 / 8, y + 11 + r, 2 * (r * 5 / 8) - 1, 1, ink(240, 180, 28)) : (void)0;
-		break;
-	case W_PEN:
-		y--;
-		for (int j = 0; j < 9; j++)
-			fill(d, x + 8 + j, y + 14 - j, 3, 1, j < 2 ? K : ink(230, 160, 40));
-		fill(d, x + 5, y + 18, 15, 4, off ? K : h->pen);
-		break;
-	case W_WEIGHT:
-		for (int r = 0, at = 6; r < 4; at += r + 3, r++)
-			fill(d, x + 5, y + at, 15, r + 1, K);
-		break;
+	case W_SHAPES: pic_shapes(d, x, y); break;
+	case W_PEN: pic_pen(d, x, y, h); break;
+	case W_WEIGHT: pic_weight(d, x, y); break;
 	case W_SHADOW: fill(d, x + 9, y + 10, 12, 10, C_SHADOW), fill(d, x + 6, y + 7, 12, 10, off ? C_FACE : C_WINDOW), box(d, x + 6, y + 7, 12, 10, K); break;
-	case W_GROW: case W_SHRINK: {
-		BFont *f = works_font("Liberation Serif", id == W_GROW ? 16 : 13, 1, 0);
-		letters(s, f, x + 5, y + 19, K, "A");
-		for (int j = 0; j < 3; j++)
-			fill(d, x + 17 + (id == W_GROW ? 2 - j : j), y + 7 + j, id == W_GROW ? 1 + 2 * j : 5 - 2 * j, 1, ink(0, 0, 190));
-		break;
-	}
+	case W_GROW: case W_SHRINK: pic_resize(s, id, x, y); break;
 	case W_COLOR: y--, letters(s, bold, x + 9, y + 15, K, "A"), fill(d, x + 5, y + 18, 15, 4, off ? K : h->color); break;
-	case W_SIDE:
-		fill(d, x + 4, y + 6, 18, 14, off ? C_FACE : C_WINDOW), fill(d, x + 4, y + 6, 18, 3, ink(10, 36, 106)), box(d, x + 4, y + 6, 18, 14, K), fill(d, x + 10, y + 9, 1, 11, K);
-		for (int j = 0; j < 3; j++)
-			fill(d, x + 6, y + 11 + j * 3, 3, 1, K);
-		break;
-	case W_PREV: case W_NEXT:
-		for (int j = 0; j < 6; j++)
-			fill(d, x + 13 - j, id == W_PREV ? y + 7 + j : y + 18 - j, 1 + 2 * j, 1, ink(0, 0, 170));
-		fill(d, x + 11, id == W_PREV ? y + 13 : y + 6, 5, 7, ink(0, 0, 170));
-		break;
-	case W_ZOOM_IN: case W_ZOOM_OUT:
-		for (int j = 0; j < 5; j++)
-			fill(d, x + 15 + j, y + 15 + j, 3, 2, K);
-		darc(d, draw_gc(), x + 5, y + 5, 12, 12, 0, 360 * 64, 0), fill(d, x + 8, y + 11, 7, 1, ink(0, 0, 170));
-		if (id == W_ZOOM_IN)
-			fill(d, x + 11, y + 8, 1, 7, ink(0, 0, 170));
-		break;
-	case W_FIT_WIDE: case W_FIT_PAGE:
-		fill(d, x + 6, y + 5, 14, 16, off ? C_FACE : C_WINDOW), box(d, x + 6, y + 5, 14, 16, K);
-		for (int j = 0; j < 3; j++) {
-			fill(d, x + 8 + j, y + 13 - j, 1, 1 + 2 * j, ink(0, 0, 170)), fill(d, x + 17 - j, y + 13 - j, 1, 1 + 2 * j, ink(0, 0, 170));
-			if (id == W_FIT_PAGE)
-				fill(d, x + 13 - j, y + 7 + j, 1 + 2 * j, 1, ink(0, 0, 170)), fill(d, x + 13 - j, y + 18 - j, 1 + 2 * j, 1, ink(0, 0, 170));
-		}
-		if (id == W_FIT_WIDE)
-			fill(d, x + 10, y + 13, 6, 1, ink(0, 0, 170));
-		break;
-	case W_HAND: {
-		static const char *const p[] = {"     XX", "  XXX..XX", " X..X..X.X", " X..X..X.XX", "  X..X.X.X.X", "  X..X...X.X", "XX X.......X", "X..X.......X", " X.........X", "  X.......X", "   X......X", "    X....X", "    XXXXXX"};
-		for (int r = 0; r < 13; r++)
-			for (int c = 0; p[r][c]; c++)
-				if (p[r][c] != ' ')
-					fill(d, x + 6 + c, y + 6 + r, 1, 1, p[r][c] == 'X' ? K : C_WINDOW);
-		break;
-	}
-	case W_STRIKE: {
-		BFont *f = works_font("Liberation Serif", 15, 0, 0);
-		int tw = font_width(f, "S", -1);
-		letters(s, f, x + 12 - tw / 2, y + 17, K, "S"), fill(d, x + 7, y + 12, 11, 1, ink(200, 0, 0));
-		break;
-	}
-	case W_INK:
-		for (int j = 0; j < 9; j++)
-			fill(d, x + 9 + j, y + 13 - j, 3, 3, K);
-		for (int j = 0; j < 8; j++)
-			fill(d, x + 10 + j, y + 13 - j, 1, 1, ink(240, 190, 60));
-		fill(d, x + 7, y + 15, 2, 2, K), y--, fill(d, x + 5, y + 18, 15, 4, off ? K : h->pen);
-		break;
-	case W_NOTE:
-		fill(d, x + 6, y + 6, 15, 14, K), fill(d, x + 7, y + 7, 13, 12, off ? C_FACE : (RGB){255, 216, 74}), fill(d, x + 15, y + 14, 6, 6, K), fill(d, x + 15, y + 14, 4, 4, C_WINDOW);
-		fill(d, x + 9, y + 9, 9, 1, K), fill(d, x + 9, y + 12, 5, 1, K);
-		break;
-	case W_SIGN: {
-		static const signed char at[][2] = {{4, 14}, {6, 9}, {8, 7}, {9, 10}, {8, 15}, {9, 17}, {11, 13}, {13, 11}, {14, 15}, {16, 12}, {18, 14}, {21, 12}};
-		XPoint pt[12];
-		for (int j = 0; j < 12; j++)
-			pt[j].x = (short)(x + at[j][0]), pt[j].y = (short)(y + at[j][1]);
-		XSetForeground(draw_display(), draw_gc(), pixel(ink(20, 40, 170))), dpoly(d, draw_gc(), pt, 12, 0);
-		fill(d, x + 5, y + 20, 16, 1, K);
-		break;
-	}
+	case W_SIDE: pic_side(d, x, y); break;
+	case W_PREV: case W_NEXT: pic_page_step(d, id, x, y); break;
+	case W_ZOOM_IN: case W_ZOOM_OUT: pic_zoom(d, id, x, y); break;
+	case W_FIT_WIDE: case W_FIT_PAGE: pic_fit(d, id, x, y); break;
+	case W_HAND: pic_hand(d, x, y); break;
+	case W_STRIKE: pic_strike(s, x, y); break;
+	case W_INK: pic_ink(d, x, y, h); break;
+	case W_NOTE: pic_note(d, x, y); break;
+	case W_SIGN: pic_sign(d, x, y); break;
 	default: break;
 	}
 }
