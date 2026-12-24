@@ -414,12 +414,15 @@ static void row_end(In *in, Level *v)
 	t->r++, v->col = 0, in->p = NULL;
 }
 
-static void word(In *in, const char *w, int has, int v)
+#define IS(x) (!strcmp(w, x))
+
+/* The control words, by what they're about. Each says whether it was one of its own (0: it's to be looked for among the next); on: it's
+ * there, and not as \b0 */
+
+static int group_word(In *in, const char *w, int v)   /* (what this group's for) */
 {
 	State *s = S;
 	Doc *d = in->d;
-	int on = !has || v;
-#define IS(x) (!strcmp(w, x))
 	if (IS("fonttbl")) s->dest = D_FONTS;
 	else if (IS("colortbl")) s->dest = D_COLORS, in->ncolor = 0;
 	else if (IS("stylesheet")) s->dest = D_STYLES;
@@ -453,45 +456,66 @@ static void word(In *in, const char *w, int has, int v)
 	} else if (IS("ansicpg")) in->cp = v;
 	else if (IS("deff")) in->deff = v;
 	else if (IS("uc")) s->uc = s->uc >= 1000 ? 1000 + v : v;
-	else if (s->dest == D_FONTS) {
-		if (IS("f")) {
-			if (!(in->font = realloc(in->font, (size_t)(in->nfont + 1) * sizeof *in->font)))
-				abort();
-			in->font[in->nfont++] = (FontIn){.n = v}, in->name.n = 0;
-		} else if (IS("fcharset") && in->nfont)
-			in->font[in->nfont - 1].cp = page_of(v), s->font = in->font[in->nfont - 1].n;
-	} else if (s->dest == D_COLORS) {
-		int sh = IS("red") ? 16 : IS("green") ? 8 : IS("blue") ? 0 : -1;
-		if (sh >= 0)
-			in->rgb |= (v & 255) << sh, in->any_rgb = 1;
-	} else if (s->dest == D_LISTS || s->dest == D_LEVEL) {
-		ListLevel *l = in->nkind ? &in->kind[in->nkind - 1].l.lv[in->lv < 0 ? 0 : in->lv] : NULL;
-		if (IS("list") && in->nkind < 2000) {
-			if (!(in->kind = realloc(in->kind, (size_t)(in->nkind + 1) * sizeof *in->kind)))
-				abort();
-			in->kind[in->nkind].id = in->kind[in->nkind].mine = 0, list_usual(&in->kind[in->nkind++].l, N_BULLET), in->lv = -1;
-		} else if (IS("listlevel")) in->lv = in->lv < 8 ? in->lv + 1 : 8;
-		else if (IS("listoverride") && in->nover < 256) in->over[in->nover].ls = -1, in->over[in->nover++].id = 0;
-		else if (IS("ls") && in->nover) in->over[in->nover - 1].ls = v;
-		else if (IS("listid") && in->nover) in->over[in->nover - 1].id = v;
-		else if (IS("listid") && l) in->kind[in->nkind - 1].id = v;
-		else if (l && in->lv >= 0 && !in->nover) {
-			if (IS("levelnfc") || IS("levelnfcn")) l->kind = (uint8_t)(v == 23 ? N_BULLET : v == 1 ? N_BIG_ROMAN : v == 2 ? N_ROMAN : v == 3 ? N_UPPER : v == 4 ? N_LOWER : v == 255 ? N_NOTHING : N_DECIMAL);
-			else if (IS("levelstartat")) l->from = v;
-			else if (IS("li")) l->left = v;
-			else if (IS("fi")) l->hang = -v;
-			else if (IS("leveltext")) s->dest = D_LEVEL, in->name.n = 0;
-			else if (IS("levelnumbers")) s->dest = D_SKIP;
-		}
-	} else if (s->dest == D_PICT) {
-		if (IS("picwgoal")) in->pwg = v;
-		else if (IS("pichgoal")) in->phg = v;
-		else if (IS("picscalex")) in->psx = v < 1 ? 100 : v;
-		else if (IS("picscaley")) in->psy = v < 1 ? 100 : v;
-	} else if (s->dest == D_SKIP || s->dest == D_FIELD) { }
-	else if (IS("par") || IS("sect")) {
+	else return 0;
+	return 1;
+}
+
+static void font_word(In *in, const char *w, int v)
+{
+	State *s = S;
+	if (IS("f")) {
+		if (!(in->font = realloc(in->font, (size_t)(in->nfont + 1) * sizeof *in->font)))
+			abort();
+		in->font[in->nfont++] = (FontIn){.n = v}, in->name.n = 0;
+	} else if (IS("fcharset") && in->nfont)
+		in->font[in->nfont - 1].cp = page_of(v), s->font = in->font[in->nfont - 1].n;
+}
+
+static void color_word(In *in, const char *w, int v)
+{
+	int sh = IS("red") ? 16 : IS("green") ? 8 : IS("blue") ? 0 : -1;
+	if (sh >= 0)
+		in->rgb |= (v & 255) << sh, in->any_rgb = 1;
+}
+
+static void list_word(In *in, const char *w, int v)   /* (in the table of lists, or that of which paragraphs have them) */
+{
+	State *s = S;
+	ListLevel *l = in->nkind ? &in->kind[in->nkind - 1].l.lv[in->lv < 0 ? 0 : in->lv] : NULL;
+	if (IS("list") && in->nkind < 2000) {
+		if (!(in->kind = realloc(in->kind, (size_t)(in->nkind + 1) * sizeof *in->kind)))
+			abort();
+		in->kind[in->nkind].id = in->kind[in->nkind].mine = 0, list_usual(&in->kind[in->nkind++].l, N_BULLET), in->lv = -1;
+	} else if (IS("listlevel")) in->lv = in->lv < 8 ? in->lv + 1 : 8;
+	else if (IS("listoverride") && in->nover < 256) in->over[in->nover].ls = -1, in->over[in->nover++].id = 0;
+	else if (IS("ls") && in->nover) in->over[in->nover - 1].ls = v;
+	else if (IS("listid") && in->nover) in->over[in->nover - 1].id = v;
+	else if (IS("listid") && l) in->kind[in->nkind - 1].id = v;
+	else if (l && in->lv >= 0 && !in->nover) {
+		if (IS("levelnfc") || IS("levelnfcn")) l->kind = (uint8_t)(v == 23 ? N_BULLET : v == 1 ? N_BIG_ROMAN : v == 2 ? N_ROMAN : v == 3 ? N_UPPER : v == 4 ? N_LOWER : v == 255 ? N_NOTHING : N_DECIMAL);
+		else if (IS("levelstartat")) l->from = v;
+		else if (IS("li")) l->left = v;
+		else if (IS("fi")) l->hang = -v;
+		else if (IS("leveltext")) s->dest = D_LEVEL, in->name.n = 0;
+		else if (IS("levelnumbers")) s->dest = D_SKIP;
+	}
+}
+
+static void picture_word(In *in, const char *w, int v)
+{
+	if (IS("picwgoal")) in->pwg = v;
+	else if (IS("pichgoal")) in->phg = v;
+	else if (IS("picscalex")) in->psx = v < 1 ? 100 : v;
+	else if (IS("picscaley")) in->psy = v < 1 ? 100 : v;
+}
+
+static int text_word(In *in, const char *w, int v)   /* (what ends, and what begins again) */
+{
+	State *s = S;
+	Doc *d = in->d;
+	if (IS("par") || IS("sect")) {
 		if (s->dest != D_TEXT)
-			return;
+			return 1;
 		if (!s->intbl && in->t[0].tab && in->text == BODY && !in->row.ncell)
 			table_stop(in);
 		int ends = in->text == BODY && in->t[0].tab && !s->intbl;
@@ -516,9 +540,15 @@ static void word(In *in, const char *w, int has, int v)
 			for (int i = 0; i < in->nstyle; i++)
 				if (in->style[i].n == v && in->style[i].mine >= 0)
 					s->style = in->style[i].mine;
-	}
-	/* letters */
-	else if (IS("b")) s->l.flags = (uint16_t)(on ? s->l.flags | L_BOLD : s->l.flags & ~L_BOLD);
+	} else return 0;
+	return 1;
+}
+
+static int letters_word(In *in, const char *w, int v, int on)
+{
+	State *s = S;
+	Doc *d = in->d;
+	if (IS("b")) s->l.flags = (uint16_t)(on ? s->l.flags | L_BOLD : s->l.flags & ~L_BOLD);
 	else if (IS("i")) s->l.flags = (uint16_t)(on ? s->l.flags | L_ITALIC : s->l.flags & ~L_ITALIC);
 	else if (IS("ul") || IS("uldb") || IS("ulw") || IS("uld") || IS("ulth")) s->l.flags = (uint16_t)(on ? s->l.flags | L_UNDER : s->l.flags & ~L_UNDER);
 	else if (IS("ulnone")) s->l.flags &= (uint16_t)~L_UNDER;
@@ -542,8 +572,14 @@ static void word(In *in, const char *w, int has, int v)
 				look_font(&s->l, in->font[i].name);
 	} else if (IS("cf")) s->l.color = color(in, v);
 	else if (IS("highlight") || IS("cb") || IS("chcbpat")) s->l.back = color(in, v);
-	/* paragraphs */
-	else if (IS("ql")) s->s.align = A_START;
+	else return 0;
+	return 1;
+}
+
+static int para_word(In *in, const char *w, int v)
+{
+	State *s = S;
+	if (IS("ql")) s->s.align = A_START;
 	else if (IS("qr")) s->s.align = A_END;
 	else if (IS("qc")) s->s.align = A_CENTER;
 	else if (IS("qj")) s->s.align = A_JUSTIFY;
@@ -577,8 +613,15 @@ static void word(In *in, const char *w, int has, int v)
 	else if (IS("tldot")) in->sh |= 16;
 	else if (IS("ls")) s->ls = v < 0 ? 0 : v;
 	else if (IS("ilvl")) s->s.level = (uint8_t)(v < 0 ? 0 : v > 8 ? 8 : v);
-	/* tables */
-	else if (IS("trowd")) in->row.ncell = 0, in->row.gaph = 108, in->row.brdr = 0, in->side = 0, in->row.vm = 0, in->row.joins[0] = 0, in->row.fills[0] = 0;
+	else return 0;
+	return 1;
+}
+
+static int table_word(In *in, const char *w, int v)
+{
+	State *s = S;
+	Doc *d = in->d;
+	if (IS("trowd")) in->row.ncell = 0, in->row.gaph = 108, in->row.brdr = 0, in->side = 0, in->row.vm = 0, in->row.joins[0] = 0, in->row.fills[0] = 0;
 	else if (IS("trgaph")) in->row.gaph = v;
 	else if (IS("trleft")) in->row.rowat = v;
 	else if (IS("clbrdrt") || IS("clbrdrl") || IS("clbrdrb") || IS("clbrdrr") || IS("trbrdrt") || IS("trbrdrb")) in->row.brdr |= 1, in->side = 0;
@@ -605,8 +648,13 @@ static void word(In *in, const char *w, int has, int v)
 	else if (IS("nestrow") && in->deep) row_end(in, &in->t[in->deep]), in->row = in->outer;
 	else if (IS("row") && in->t[0].tab) level(in, 0), row_end(in, in->t);
 	else if (IS("lastrow")) { }
-	/* the page */
-	else if (IS("paperw")) d->page.w = v / 20.0;
+	else return 0;
+	return 1;
+}
+
+static int page_word(Doc *d, const char *w, int v)
+{
+	if (IS("paperw")) d->page.w = v / 20.0;
 	else if (IS("paperh")) d->page.h = v / 20.0;
 	else if (IS("margl")) d->page.left = v / 20.0;
 	else if (IS("margr")) d->page.right = v / 20.0;
@@ -616,8 +664,15 @@ static void word(In *in, const char *w, int has, int v)
 	else if (IS("footery")) d->page.foot = v / 20.0;
 	else if (IS("titlepg")) d->page.other_first = 1;
 	else if (IS("facingp")) d->page.other_even = 1;
-	/* characters */
-	else if (IS("emdash")) put(in, "\xe2\x80\x94", 3);
+	else return 0;
+	return 1;
+}
+
+static void letter_word(In *in, const char *w)   /* (those that are a letter, or a number worked out) */
+{
+	State *s = S;
+	Doc *d = in->d;
+	if (IS("emdash")) put(in, "\xe2\x80\x94", 3);
 	else if (IS("endash")) put(in, "\xe2\x80\x93", 3);
 	else if (IS("bullet")) put(in, "\xe2\x80\xa2", 3);
 	else if (IS("lquote")) put(in, "\xe2\x80\x98", 3);
@@ -633,7 +688,186 @@ static void word(In *in, const char *w, int has, int v)
 		l.field = FIELD_PAGE, l.rev = rev_of(in);
 		para_add(para(in), OBJECT, 3, doc_look(d, &l));
 	}
+}
 #undef IS
+
+static void word(In *in, const char *w, int has, int v)
+{
+	State *s = S;
+	int on = !has || v;
+	if (group_word(in, w, v))
+		return;
+	if (s->dest == D_FONTS)
+		font_word(in, w, v);
+	else if (s->dest == D_COLORS)
+		color_word(in, w, v);
+	else if (s->dest == D_LISTS || s->dest == D_LEVEL)
+		list_word(in, w, v);
+	else if (s->dest == D_PICT)
+		picture_word(in, w, v);
+	else if (s->dest != D_SKIP && s->dest != D_FIELD && !text_word(in, w, v) && !letters_word(in, w, v, on) && !para_word(in, w, v) &&
+	         !table_word(in, w, v) && !page_word(in->d, w, v))
+		letter_word(in, w);
+}
+
+/* the file, and how far we are in it */
+typedef struct {
+	In *in;
+	const char *t;
+	size_t n, i;
+	int skip, star;                  /* (skip: how many letters stand for the one just said by its number; star: what comes may be left out, if we don't know it) */
+	uint32_t high;                   /* (the first half of one said in two) */
+} Reader;
+
+static void font_named(In *in)
+{
+	in->name.p[strcspn(in->name.p, ";")] = 0;
+	snprintf(in->font[in->nfont - 1].name, sizeof in->font->name, "%s", in->name.p), in->name.n = 0;
+}
+
+static void letter_by_number(Reader *r, long v)
+{
+	In *in = r->in;
+	uint32_t u = (uint32_t)(v < 0 ? v + 65536 : v);
+	char o[5];
+	if (u >= 0xd800 && u < 0xdc00)
+		r->high = u;
+	else {
+		if (u >= 0xdc00 && u < 0xe000 && r->high)
+			u = 0x10000 + ((r->high - 0xd800) << 10) + (u - 0xdc00);
+		r->high = 0;
+		if (u >= 0xf000 && u <= 0xf0ff)   /* (in a list's own mark, any of them is a bullet) */
+			u = S->dest == D_MARK || S->dest == D_LEVEL ? 0x2022 : (uint32_t)symbol_char((int)u, S->l.font);
+		put(in, o, utf8_put(u, o));
+	}
+	r->skip = S->uc % 1000;
+}
+
+static void control_word(Reader *r)
+{
+	In *in = r->in;
+	char w[40];
+	int k = 0, neg = 0, has = 0;
+	long v = 0;
+	for (; r->i < r->n && isalpha((unsigned char)r->t[r->i]); r->i++)
+		if (k < 39)
+			w[k++] = r->t[r->i];
+	w[k] = 0;
+	if (r->i < r->n && r->t[r->i] == '-')
+		neg = 1, r->i++;
+	for (; r->i < r->n && isdigit((unsigned char)r->t[r->i]); r->i++)
+		has = 1, v = v < 100000000 ? v * 10 + (r->t[r->i] - '0') : v;
+	v = neg ? -v : v;
+	if (r->i < r->n && r->t[r->i] == ' ')
+		r->i++;
+	if (r->skip > 0 && strcmp(w, "u")) {
+		r->skip--;
+		return;
+	}
+	if (!strcmp(w, "u"))
+		letter_by_number(r, v);
+	else if (!strcmp(w, "bin")) {
+		size_t b = v > 0 && (size_t)v <= r->n - r->i ? (size_t)v : 0;
+		if (S->dest == D_PICT)
+			in->pict.n = 0, buf_add(&in->pict, r->t + r->i, b), in->bin = 1;
+		r->i += b;
+	} else {
+		static const char *const known[] = {"fldinst", "listtext", "pntext", "shppict", "pn", "listtable", "listoverridetable", "nesttableprops", "revtbl"};
+		int ok = !r->star;
+		for (size_t q = 0; q < sizeof known / sizeof *known; q++)
+			ok |= !strcmp(w, known[q]);
+		r->star = 0;
+		in->d->lost |= !strcmp(w, "shpinst") || !strcmp(w, "do") ? LOST_DRAWN : 0;
+		if (!ok)
+			S->dest = D_SKIP;
+		else
+			word(in, w, has, (int)v);
+	}
+}
+
+/* the bytes of a run of them together: some letters are two */
+static void coded_bytes(Reader *r)
+{
+	char b[64];
+	size_t k = 0;
+	if (r->skip > 0) {
+		r->skip--, r->i += 3;
+		return;
+	}
+	while (r->i + 2 < r->n && r->t[r->i] == '\'' && k < sizeof b) {
+		char x[3] = {r->t[r->i + 1], r->t[r->i + 2], 0};
+		b[k++] = (char)strtoul(x, NULL, 16);
+		r->i += 3;
+		if (r->i + 1 < r->n && r->t[r->i] == '\\' && r->t[r->i + 1] == '\'')
+			r->i++;
+		else
+			break;
+	}
+	if (!k)
+		r->i++;
+	coded(r->in, b, k);
+}
+
+static void control_symbol(Reader *r, char c)
+{
+	In *in = r->in;
+	r->i++;
+	if (c == '*')
+		r->star = 1;
+	else if (c == '~')
+		put(in, "\xc2\xa0", 2);
+	else if (c == '_')
+		put(in, "\xe2\x80\x91", 3);
+	else if (c == '\n' || c == '\r')
+		word(in, "par", 0, 0);
+	else if (c == '\\' || c == '{' || c == '}') {
+		if (r->skip > 0)
+			r->skip--;
+		else
+			put(in, &c, 1);
+	}
+}
+
+static void plain_letters(Reader *r, char c)
+{
+	In *in = r->in;
+	size_t e = r->i;
+	if (r->skip > 0) {
+		r->skip--, r->i++;
+		return;
+	}
+	if (S->dest == D_COLORS) {
+		if (c == ';' && in->ncolor < 512)
+			in->color[in->ncolor++] = in->any_rgb ? (uint32_t)in->rgb : AUTO_COLOR, in->rgb = in->any_rgb = 0;
+		r->i++;
+		return;
+	}
+	while (e < r->n && r->t[e] != '\\' && r->t[e] != '{' && r->t[e] != '}' && r->t[e] != '\r' && r->t[e] != '\n' && r->t[e])
+		e++;
+	int plainly = 1;
+	for (size_t q = r->i; q < e; q++)
+		plainly &= (unsigned char)r->t[q] < 0x80;
+	if (S->dest == D_TEXT && in->t[0].tab && !S->intbl && in->text == BODY && !in->p && in->t[0].tab->r > 0)   /* (the table's over) */
+		table_stop(in);
+	if (plainly)
+		put(in, r->t + r->i, (int)(e - r->i));
+	else
+		for (size_t q = r->i; q < e; q += 200)
+			coded(in, r->t + q, e - q > 200 ? 200 : e - q);
+	if (S->dest == D_FONTS && memchr(r->t + r->i, ';', e - r->i) && in->nfont)
+		font_named(in);
+	r->i = e;
+}
+
+/* what a file may not have said, or said wrongly */
+static void page_sound(Sheet *g)
+{
+	if (g->w < 72 || g->h < 72 || g->w > 4000 || g->h > 4000)
+		g->w = 612, g->h = 792;
+	if (g->left < 0 || g->right < 0 || g->left + g->right > g->w - 36)
+		g->left = g->right = 36;
+	if (g->top + g->bottom > g->h - 72)
+		g->top = g->bottom = 36;
 }
 
 int rtf_load(Doc *d, const char *t, size_t n)
@@ -646,10 +880,10 @@ int rtf_load(Doc *d, const char *t, size_t n)
 	d->page.left = d->page.right = 90, d->page.top = d->page.bottom = 72, d->page.w = 612, d->page.h = 792;
 	S->uc = 1;
 	pard(in), plain(in);
-	int skip = 0, star = 0, whole = 0;
-	uint32_t high = 0;
-	for (size_t i = 0; i < n;) {
-		char c = t[i];
+	Reader r = {.in = in, .t = t, .n = n};
+	int whole = 0;
+	while (r.i < n) {
+		char c = t[r.i];
 		if (c == '{') {
 			if (in->n < 255)
 				in->st[in->n + 1] = in->st[in->n], in->n++;
@@ -657,140 +891,29 @@ int rtf_load(Doc *d, const char *t, size_t n)
 				d->broken = 1;
 				break;
 			}
-			S->into = 0, i++, skip = 0;
+			S->into = 0, r.i++, r.skip = 0;
 		} else if (c == '}') {
-			if (S->dest == D_FONTS && in->name.n && in->nfont) {
-				in->name.p[strcspn(in->name.p, ";")] = 0;
-				snprintf(in->font[in->nfont - 1].name, sizeof in->font->name, "%s", in->name.p), in->name.n = 0;
-			}
+			if (S->dest == D_FONTS && in->name.n && in->nfont)
+				font_named(in);
 			int root = in->n == 0;
-			group_end(in), i++, skip = 0;
+			group_end(in), r.i++, r.skip = 0;
 			whole = in->n == 0;
 			if (root)
 				break;
 		} else if (c == '\\') {
-			i++;
-			if (i >= n)
+			if (++r.i >= n)
 				break;
-			c = t[i];
-			if (isalpha((unsigned char)c)) {
-				char w[40];
-				int k = 0, neg = 0, has = 0;
-				long v = 0;
-				for (; i < n && isalpha((unsigned char)t[i]); i++)
-					if (k < 39)
-						w[k++] = t[i];
-				w[k] = 0;
-				if (i < n && t[i] == '-')
-					neg = 1, i++;
-				for (; i < n && isdigit((unsigned char)t[i]); i++)
-					has = 1, v = v < 100000000 ? v * 10 + (t[i] - '0') : v;
-				v = neg ? -v : v;
-				if (i < n && t[i] == ' ')
-					i++;
-				if (skip > 0 && strcmp(w, "u")) {
-					skip--;
-					continue;
-				}
-				if (!strcmp(w, "u")) {
-					uint32_t u = (uint32_t)(v < 0 ? v + 65536 : v);
-					char o[5];
-					if (u >= 0xd800 && u < 0xdc00)
-						high = u;
-					else {
-						if (u >= 0xdc00 && u < 0xe000 && high)
-							u = 0x10000 + ((high - 0xd800) << 10) + (u - 0xdc00);
-						high = 0;
-						if (u >= 0xf000 && u <= 0xf0ff)   /* (in a list's own mark, any of them is a bullet) */
-							u = S->dest == D_MARK || S->dest == D_LEVEL ? 0x2022 : (uint32_t)symbol_char((int)u, S->l.font);
-						put(in, o, utf8_put(u, o));
-					}
-					skip = S->uc % 1000;
-				} else if (!strcmp(w, "bin")) {
-					size_t b = v > 0 && (size_t)v <= n - i ? (size_t)v : 0;
-					if (S->dest == D_PICT)
-						in->pict.n = 0, buf_add(&in->pict, t + i, b), in->bin = 1;
-					i += b;
-				} else {
-					static const char *const known[] = {"fldinst", "listtext", "pntext", "shppict", "pn", "listtable", "listoverridetable", "nesttableprops", "revtbl"};
-					int ok = !star;
-					for (size_t q = 0; q < sizeof known / sizeof *known; q++)
-						ok |= !strcmp(w, known[q]);
-					star = 0;
-					in->d->lost |= !strcmp(w, "shpinst") || !strcmp(w, "do") ? LOST_DRAWN : 0;
-					if (!ok)
-						S->dest = D_SKIP;
-					else
-						word(in, w, has, (int)v);
-				}
-			} else if (c == '\'') {
-				char b[64];
-				size_t k = 0;
-				if (skip > 0) {
-					skip--, i += 3;
-					continue;
-				}
-				while (i + 2 < n && t[i] == '\'' && k < sizeof b) {   /* (the bytes of a run of them together: some letters are two) */
-					char x[3] = {t[i + 1], t[i + 2], 0};
-					b[k++] = (char)strtoul(x, NULL, 16);
-					i += 3;
-					if (i + 1 < n && t[i] == '\\' && t[i + 1] == '\'')
-						i++;
-					else
-						break;
-				}
-				if (!k)
-					i++;
-				coded(in, b, k);
-			} else {
-				i++;
-				if (c == '*')
-					star = 1;
-				else if (c == '~')
-					put(in, "\xc2\xa0", 2);
-				else if (c == '_')
-					put(in, "\xe2\x80\x91", 3);
-				else if (c == '\n' || c == '\r')
-					word(in, "par", 0, 0);
-				else if (c == '\\' || c == '{' || c == '}') {
-					if (skip > 0)
-						skip--;
-					else
-						put(in, &c, 1);
-				}
-			}
-		} else if (c == '\r' || c == '\n' || !c)
-			i++;
-		else {
-			size_t e = i;
-			if (skip > 0) {
-				skip--, i++;
-				continue;
-			}
-			if (S->dest == D_COLORS) {
-				if (c == ';' && in->ncolor < 512)
-					in->color[in->ncolor++] = in->any_rgb ? (uint32_t)in->rgb : AUTO_COLOR, in->rgb = in->any_rgb = 0;
-				i++;
-				continue;
-			}
-			while (e < n && t[e] != '\\' && t[e] != '{' && t[e] != '}' && t[e] != '\r' && t[e] != '\n' && t[e])
-				e++;
-			int plainly = 1;
-			for (size_t q = i; q < e; q++)
-				plainly &= (unsigned char)t[q] < 0x80;
-			if (S->dest == D_TEXT && in->t[0].tab && !S->intbl && in->text == BODY && !in->p && in->t[0].tab->r > 0)   /* (the table's over) */
-				table_stop(in);
-			if (plainly)
-				put(in, t + i, (int)(e - i));
+			c = t[r.i];
+			if (isalpha((unsigned char)c))
+				control_word(&r);
+			else if (c == '\'')
+				coded_bytes(&r);
 			else
-				for (size_t q = i; q < e; q += 200)
-					coded(in, t + q, e - q > 200 ? 200 : e - q);
-			if (S->dest == D_FONTS && memchr(t + i, ';', e - i) && in->nfont) {
-				in->name.p[strcspn(in->name.p, ";")] = 0;
-				snprintf(in->font[in->nfont - 1].name, sizeof in->font->name, "%s", in->name.p), in->name.n = 0;
-			}
-			i = e;
-		}
+				control_symbol(&r, c);
+		} else if (c == '\r' || c == '\n' || !c)
+			r.i++;
+		else
+			plain_letters(&r, c);
 	}
 	d->broken |= !whole;
 	while (in->n)
@@ -808,13 +931,7 @@ int rtf_load(Doc *d, const char *t, size_t n)
 			p->look = doc_look(d, &d->style[ST_NORMAL].look);
 			p->set = doc_set(d, &(Set){.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR});
 		}
-	Sheet *g = &d->page;
-	if (g->w < 72 || g->h < 72 || g->w > 4000 || g->h > 4000)
-		g->w = 612, g->h = 792;
-	if (g->left < 0 || g->right < 0 || g->left + g->right > g->w - 36)
-		g->left = g->right = 36;
-	if (g->top + g->bottom > g->h - 72)
-		g->top = g->bottom = 36;
+	page_sound(&d->page);
 	if (!d->text[BODY].n)
 		para(in), para_end(in);
 	free(in->who), free(in->kind), free(in->font), free(in->name.p), free(in->pict.p), free(in->field.p), free(in->mark.p), free(in);
