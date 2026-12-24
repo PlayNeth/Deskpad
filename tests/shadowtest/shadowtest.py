@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """shadowtest.py FOLDER WIDTH HEIGHT: menus' shadows, in a session that's running (movie and shade built in the folder).
-Over a window that's still, or changes now and then, the shadow is what's there now, darkened; over a moving one it's put
-away, and back once that's still. And when the menus are gone, everything's as it was, to the pixel. Prints problems
+Over a window that's still, or changes now and then, the shadow is what's there now, darkened; over one that moves there's
+none till that has stopped, and one that begins to move has it put away for good: it never comes and goes. And when the menus are gone, everything's as it was, to the pixel. Prints problems
 only."""
 import os, subprocess, sys, time
 from PIL import Image, ImageChops, ImageGrab
@@ -67,15 +67,25 @@ same("the Start menu's shadow, after its folders", first, lambda im: im.crop((0,
 start(False)
 same("the screen, after the Start menu", before)
 p.kill()
-p = film(2)
+p = film(0.5)
 start()
-look("over one that changes twice a second", good=950)
+look("over one that changes every two seconds", good=950)
 start(False)
 p.kill()
 p = film(30, 105)
 start()
 look("over one that moves", bare=950)
-time.sleep(1)
+time.sleep(3)
 look("once that's still", good=990)
 start(False)
 p.kill()
+for rate in (60, 12, 5, 2):   # (from the moment the menu opens: how many times the shadow comes, and how many it goes)
+    p = film(rate)
+    x("mousemove", 30, H - 12, "click", 1)
+    came, went = map(int, subprocess.run([work + "/shade", str(H - 300), "120", "4", "turns"], capture_output=True, text=True).stdout.split())
+    if came > 1 or went > 1 or (rate > 9 and came):
+        print(f"over one that draws {rate} times a second: the shadow comes {came} times and goes {went}")
+    start(False)
+    p.kill()
+    time.sleep(0.5)
+time.sleep(10)   # (what's remembered of those is forgotten)

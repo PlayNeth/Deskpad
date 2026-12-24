@@ -29,13 +29,14 @@ typedef struct {
 	int nwatch;
 	int changed;            /* (one of them has drawn since it was opened) */
 	int rescan;
-	int moves, bare;        /* (how many changes there have been under its shadow, one soon after another; put away for them) */
+	int moves, bare, away;  /* (how many changes there have been under its shadow, one soon after another; not drawn, yet or any more; put away
+	                           for them, till it closes) */
 	long moved;             /* (when the last was, ms) */
 } Fx;
 
 int fx_animation(void);     /* [effects] menu_animation: FX_* */
 int fx_shadows(void);       /* [effects] menu_shadow */
-/* a popup about to be mapped at (x, y, w, h): the screen under it copied, its shadow put up (up: it opens upward,
+/* a popup about to be mapped at (x, y, w, h): the screen under it copied; its shadow comes once what it lies on is still (up: it opens upward,
    as the Start menu does: it unrolls from the bottom) */
 void fx_open(Fx *f, Display *d, Window win, int x, int y, int w, int h, int up);
 /* the popup's picture (content: w x h, its pixmap content_pm) onto its window: blended in while it animates;

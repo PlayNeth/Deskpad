@@ -7,9 +7,10 @@
  * watched with XDamage: where one has drawn over the shadow, what it drew is kept and darkened in its turn, a moment
  * later, so the shadow is over what's there now. Nothing's put over them, nor taken off the screen (as XComposite does
  * with a window it begins to redirect: all of it's seen being wiped, and a video in it stops). Beside something that
- * keeps moving (a video, a page that's scrolled) the shadow's put away, and comes back once it's still: a driver that shows each
- * thing as it's drawn (TearFree) would show it bare for a moment every time, and it'd flicker. What was there is put
- * back when the menu closes.
+ * keeps moving (a video, a page with something animated) there's no shadow: a driver that shows each thing as it's drawn
+ * (TearFree) would show it bare for a moment every time, and it'd flicker. So it waits, as the menu fades in, till what it
+ * lies on has been still a moment; and should that begin to move, it's put away, and stays so till the menu closes. What
+ * was there is put back when the menu closes.
  * A menu that's just gone leaves its picture on the screen briefly until the program under it redraws, which a menu
  * opened in the same moment (submenu switch, Start search) would copy: so what was under each, kept a brief moment after
  * it closes, is put back into the next one's copy where they overlap. */
@@ -31,9 +32,11 @@
 #define SCROLL_MS 140
 #define FRAME_MS 15        /* from one frame of those to the next */
 #define REFRESH_MS 2       /* the least from one look at what's changed under the shadows to the next */
-#define MOVES 5            /* so many changes under a shadow, none longer after the last than MOVES_MS: something's moving there */
-#define MOVES_MS 250
-#define STILL_MS 500       /* how long it's to have been still for the shadow to come back */
+#define STILL_MS 120       /* how long what's under a shadow is to have been still for it to be drawn */
+#define MOVES 3            /* so many changes under it, none longer after the last than MOVES_MS: something's moving there */
+#define MOVES_MS 1500      /* (and as long to be still, where something has been seen moving) */
+#define STIR_MS 150        /* (what a menu that opens or closes has the windows draw again isn't their moving) */
+#define RESTLESS_MS 10000  /* (one put away: the next menu's isn't shown at once and taken off again either) */
 #define WATCH_MAX 64
 #define ACTIVE_MAX 16
 
@@ -411,7 +414,7 @@ static void watch_scan(Fx *f)
 	f->nwatch = nnext;
 }
 
-static long stirred;   /* (when a menu last opened or closed, ms) */
+static long stirred, restless;   /* (when a menu last opened or closed, and when a shadow was last put away; ms) */
 
 /* where the windows watched have drawn since the last look, on the screen; into `others`, but for the menus' own */
 static XserverRegion drawn_since(Display *d, XserverRegion others)
@@ -469,16 +472,19 @@ static void shadows_again(Display *d, Fx *closing)   /* (closing: a menu whose s
 			continue;
 		int n = 0;
 		XFixesIntersectRegion(d, part, others, f->zone);
-		XRectangle *q = now - stirred > MOVES_MS ? XFixesFetchRegion(d, part, &n) : NULL;
+		XRectangle *q = XFixesFetchRegion(d, part, &n);
 		if (q)
 			XFree(q);
-		if (n)   /* (a window's own doing, not what a menu that's come or gone had it draw again) */
-			f->moves = now - f->moved < MOVES_MS ? f->moves + 1 : 1, f->moved = now;
+		if (n) {
+			if (now - stirred > STIR_MS)
+				f->moves = now - f->moved < MOVES_MS ? f->moves + 1 : 1;
+			f->moved = now;
+		}
 		XFixesIntersectRegion(d, part, drawn, f->zone);
 		if (!f->bare)
 			shadow_under(f, part, 0);
 		if (!f->bare && f->moves >= MOVES)
-			shadow_under(f, f->zone, 1), f->bare = 1;
+			shadow_under(f, f->zone, 1), f->bare = f->away = 1, restless = now;
 		if (!f->bare)
 			shadow_strips(f), shadow_put(f, part);
 	}
@@ -493,15 +499,28 @@ static void shadows_again(Display *d, Fx *closing)   /* (closing: a menu whose s
 	XSetErrorHandler(prev);
 }
 
-/* all of a shadow drawn: over what's there now (fresh), or over its copy as it is */
-static void shadow_show(Fx *f, int fresh)
+/* all of a shadow drawn, over what's there now; those of the menus opened after it, which lie on it, taken off meanwhile */
+static void shadow_show(Fx *f)
 {
+	Fx *on[ACTIVE_MAX];
+	int n = 0;
+	for (int i = 0; i < nactives; i++)
+		if (actives[i]->d == f->d && actives[i]->order > f->order && actives[i]->zone && !actives[i]->bare) {
+			int k = n++;
+			for (; k > 0 && on[k - 1]->order > actives[i]->order; k--)
+				on[k] = on[k - 1];
+			on[k] = actives[i];
+		}
 	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
 	XGrabServer(f->d);
-	if (fresh)
-		shadow_under(f, f->zone, 0);
-	shadow_strips(f);
-	shadow_put(f, f->zone);
+	for (int i = n - 1; i >= 0; i--)
+		shadow_under(on[i], on[i]->zone, 1);
+	for (int i = -1; i < n; i++) {
+		Fx *g = i < 0 ? f : on[i];
+		shadow_under(g, g->zone, 0);
+		shadow_strips(g);
+		shadow_put(g, g->zone);
+	}
 	forget(f->d);
 	XUngrabServer(f->d);
 	XFlush(f->d);
@@ -609,10 +628,7 @@ void fx_open(Fx *f, Display *d, Window win, int x, int y, int w, int h, int up)
 		if (restored == 2)   /* (what it'd fade in over is long gone: shown at once) */
 			f->anim = FX_NONE;
 	}
-	if (f->zone) {
-		shadows_again(d, NULL);   /* (the others', first: this one's lies on them) */
-		shadow_show(f, !restored);   /* (as it is now; or its copy, where a menu that's just gone has left its picture) */
-	}
+	f->bare = 1, f->moved = f->opened;   /* (its shadow comes a moment later: fx_tick) */
 	if (f->anim)
 		f->start = now_ms();
 }
@@ -675,16 +691,18 @@ int fx_tick(void)
 		looked = now;
 		shadows_again(d, NULL);
 	}
-	for (int i = 0; i < nactives; i++) {   /* (still again: the shadow's back) */
+	for (int i = 0; i < nactives; i++) {   /* (still long enough: the shadow's drawn) */
 		Fx *f = actives[i];
-		long left = STILL_MS - (now - f->moved);
-		if (!f->bare || !f->zone)
+		long left = (f->moves > 1 || now - restless < RESTLESS_MS ? MOVES_MS : STILL_MS) - (now - f->moved);
+		if (!f->bare || f->away || !f->zone)
 			continue;
 		if (left > 0) {
 			next = next < 0 || left < next ? (int)left : next;
 			continue;
 		}
-		shadow_show(f, 1);
+		shadows_again(f->d, NULL);   /* (the others', first: they may lie one on another) */
+		if (now - f->moved >= STILL_MS)
+			shadow_show(f);
 	}
 	return next;
 }
