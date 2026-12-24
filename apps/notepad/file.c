@@ -152,7 +152,7 @@ static int guess_encoding(const unsigned char *raw, size_t n, size_t *skip)
 static size_t mark_len(const unsigned char *raw, size_t n, int force)
 {
 	size_t skip = 0;
-	if (force == ENC_UTF8_BOM && n >= 3 && raw[0] == 0xef && raw[1] == 0xbb && raw[2] == 0xbf)
+	if ((force == ENC_UTF8_BOM || force == ENC_UTF8) && n >= 3 && raw[0] == 0xef && raw[1] == 0xbb && raw[2] == 0xbf)
 		skip = 3;
 	else if ((force == ENC_UTF16LE && n >= 2 && raw[0] == 0xff && raw[1] == 0xfe) ||
 	         (force == ENC_UTF16BE && n >= 2 && raw[0] == 0xfe && raw[1] == 0xff))
@@ -185,9 +185,10 @@ static size_t to_utf8(const unsigned char *raw, size_t skip, size_t n, int e, ch
 	for (size_t i = skip; i < n;) {
 		unsigned cp;
 		if (e == ENC_UTF16LE || e == ENC_UTF16BE) {
-			if (i + 1 >= n)
-				break;
-			cp = utf16_at(raw, n, &i, e);
+			if (i + 1 < n)
+				cp = utf16_at(raw, n, &i, e);
+			else   /* (half a character at the end: shown, not left out) */
+				cp = 0xfffd, i = n;
 		} else if (e == ENC_ANSI) {
 			cp = raw[i++];
 			if (cp >= 0x80 && cp < 0xa0 && cp1252[cp - 0x80])
