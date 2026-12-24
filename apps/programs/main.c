@@ -1535,6 +1535,139 @@ static void closed(UiWindow *uw)
 	ui_quit();
 }
 
+/* Change or Remove Programs */
+static void make_installed(const Config *cf)
+{
+	inst_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, _("Currently installed programs:"));
+	inst_l->value = 1;
+	sort_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, _("Sort by:"));
+	sort_c = ui_add(win, UI_COMBO, 0, 0, 10, 21, "");
+	const char *sorts[] = {_("Name"), _("Size"), _("Date installed"), _("Installed by you first")};
+	ui_set_items(sort_c, sorts, 4);
+	sort_c->value = config_int(cf, "programs", "sort", 0);
+	sort_c->value = sort_c->value < 0 || sort_c->value > 3 ? 0 : sort_c->value;
+	sort_c->on_change = sort_changed;
+	inst_rows = rows_add(win, 0, 0, 10, 10, &inst_kind);
+	apps_only = ui_add(win, UI_CHECK, 0, 0, 10, 18, _("Show only programs in the Start menu"));
+	apps_only->value = config_bool(cf, "programs", "start_menu_only", 1);
+	apps_only->on_change = inst_options;
+	inst_total = ui_add(win, UI_LABEL, 0, 0, 10, 16, "");
+	Widget *p0[] = {inst_l, sort_l, sort_c, rows_widget(inst_rows), apps_only, inst_total};
+	for (size_t i = 0; i < sizeof p0 / sizeof *p0; i++)
+		on_page(P_INSTALLED, p0[i]);
+}
+
+/* Add New Programs */
+static void make_add(const Config *cf)
+{
+	find_l = ui_add(win, UI_LABEL, 0, 0, 40, 16, _("Find:"));
+	find_e = ui_add(win, UI_EDIT, 0, 0, 10, 21, "");
+	find_e->hint = _("A program's name, or what it does");
+	find_e->on_activate = search;
+	int yay = pkgdb_has("yay");
+	aur_c = ui_add(win, UI_CHECK, 0, 0, 10, 18, yay ? _("Search the AUR") : _("Search the AUR (needs yay)"));
+	aur_c->value = yay && config_bool(cf, "programs", "search_aur", 0);
+	aur_c->disabled = !yay;
+	aur_c->on_change = aur_toggled;
+	find_b = ui_add(win, UI_BUTTON, 0, 0, 80, 23, _("Search"));
+	find_b->on_change = search;
+	found_rows = rows_add(win, 0, 0, 10, 10, &found_kind);
+	rows_set_empty(found_rows, _("Type what you're looking for and click Search, or choose a group on the right."));
+	groups_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, _("Package groups:"));
+	groups_l->value = 1;
+	group_rows = rows_add(win, 0, 0, 10, 10, &group_kind);
+	group_sum = ui_add(win, UI_LABEL, 0, 0, 10, 46, _("Choose a group to see its packages."));
+	group_b = ui_add(win, UI_BUTTON, 0, 0, 90, 23, _("Install All"));
+	group_b->disabled = 1;
+	group_b->on_change = group_install;
+	asort_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, _("Sort by:"));
+	asort_c = ui_add(win, UI_COMBO, 0, 0, 190, 21, "");
+	const char *asorts[] = {_("Name"), _("Installed by you first"), _("Date installed"), _("Repository")};
+	ui_set_items(asort_c, asorts, 4);
+	asort_c->value = config_int(cf, "programs", "add_sort", 0);
+	asort_c->value = asort_c->value < 0 || asort_c->value > 3 ? 0 : asort_c->value;
+	asort_c->on_change = asort_changed;
+	Widget *p1[] = {find_l, find_e, aur_c, find_b, rows_widget(found_rows), groups_l, rows_widget(group_rows),
+	                group_sum, group_b, asort_l, asort_c};
+	for (size_t i = 0; i < sizeof p1 / sizeof *p1; i++)
+		on_page(P_ADD, p1[i]);
+}
+
+/* Updates */
+static void make_updates(const Config *cf)
+{
+	upd_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, "");
+	upd_l->value = 1;
+	check_b = ui_add(win, UI_BUTTON, 0, 0, 90, 23, _("Check Now"));
+	check_b->on_change = check_clicked;
+	news_bar = ui_add(win, UI_CUSTOM, 0, 0, 10, 23, "");
+	news_bar->draw = news_bar_draw;
+	news_bar->event = news_bar_event;
+	news_b = ui_add(win, UI_BUTTON, 0, 0, 100, 23, _("Read News..."));
+	news_b->disabled = 1;
+	news_b->on_change = news_clicked;
+	upd_rows_w = rows_add(win, 0, 0, 10, 10, &upd_kind);
+	rows_set_empty(upd_rows_w, "");
+	note = ui_add(win, UI_CUSTOM, 0, 0, 10, 26, "");
+	note->draw = note_draw;
+	tray_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, _("System tray icon:"));
+	tray_c = ui_add(win, UI_COMBO, 0, 0, 220, 21, "");
+	const char *tmodes[] = {_("Only when updates are available"), _("Always show"), _("Hide")};
+	ui_set_items(tray_c, tmodes, 3);
+	tray_c->value = tray_mode_from_config(cf);
+	tray_c->on_change = tray_toggled;
+	install_b = ui_add(win, UI_BUTTON, 0, 0, 115, 23, _("Install Updates"));
+	install_b->is_default = 1;
+	install_b->on_change = install_updates;
+	Widget *p2[] = {upd_l, check_b, news_bar, news_b, rows_widget(upd_rows_w), note, tray_l, tray_c, install_b};
+	for (size_t i = 0; i < sizeof p2 / sizeof *p2; i++)
+		on_page(P_UPDATES, p2[i]);
+}
+
+/* Maintenance */
+static void make_maintenance(void)
+{
+	orph_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, "");
+	orph_l->value = 1;
+	orph_rm_all = ui_add(win, UI_BUTTON, 0, 0, 110, 23, _("Remove All"));
+	orph_rm_all->disabled = 1;
+	orph_rm_all->on_change = remove_all_orphans;
+	orphan_rows = rows_add(win, 0, 0, 10, 10, &orph_kind);
+	cache_g = ui_add(win, UI_GROUP, 0, 0, 10, 122, _("Package caches"));
+	pac_cache_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, "");
+	pac_cache_l->value = 1;
+	pac_cache_d = ui_add(win, UI_LABEL, 0, 0, 10, 16,
+	                     pkgdb_has("paccache") ? _("Keeps the 2 latest versions of each installed package, and nothing "
+	                                               "of the others.")
+	                                           : _("Keeps only the installed version of each package."));
+	pac_clean_b = ui_add(win, UI_BUTTON, 0, 0, 110, 23, _("Clean Cache"));
+	pac_clean_b->disabled = 1;
+	pac_clean_b->on_change = clean_pac_clicked;
+	yay_cache_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, "");
+	yay_cache_l->value = 1;
+	yay_cache_d = ui_add(win, UI_LABEL, 0, 0, 10, 16, _("Downloaded source and build files kept by yay."));
+	yay_clean_b = ui_add(win, UI_BUTTON, 0, 0, 110, 23, _("Clean Cache"));
+	yay_clean_b->disabled = 1;
+	yay_clean_b->on_change = clean_yay_clicked;
+	Widget *p3[] = {orph_l, orph_rm_all, rows_widget(orphan_rows), cache_g, pac_cache_l, pac_cache_d, pac_clean_b,
+	                yay_cache_l, yay_cache_d, yay_clean_b};
+	for (size_t i = 0; i < sizeof p3 / sizeof *p3; i++)
+		on_page(P_MAINT, p3[i]);
+}
+
+/* the page asked for on the command line */
+static int first_page(int argc, char **argv)
+{
+	int first = P_INSTALLED;
+	if (argc > 1 && !strcmp(argv[1], "add"))
+		first = P_ADD;
+	else if (argc > 1 && !strcmp(argv[1], "updates"))
+		first = P_UPDATES;
+	else if (argc > 1 && !strcmp(argv[1], "maintenance"))
+		first = P_MAINT;
+	return first;
+}
+
 int main(int argc, char **argv)
 {
 	if (argc > 1 && !strcmp(argv[1], "--tray"))
@@ -1570,121 +1703,15 @@ int main(int argc, char **argv)
 	status = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	status->draw = status_draw;
 
-	inst_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, _("Currently installed programs:"));
-	inst_l->value = 1;
-	sort_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, _("Sort by:"));
-	sort_c = ui_add(win, UI_COMBO, 0, 0, 10, 21, "");
-	const char *sorts[] = {_("Name"), _("Size"), _("Date installed"), _("Installed by you first")};
-	ui_set_items(sort_c, sorts, 4);
-	sort_c->value = config_int(cf, "programs", "sort", 0);
-	sort_c->value = sort_c->value < 0 || sort_c->value > 3 ? 0 : sort_c->value;
-	sort_c->on_change = sort_changed;
-	inst_rows = rows_add(win, 0, 0, 10, 10, &inst_kind);
-	apps_only = ui_add(win, UI_CHECK, 0, 0, 10, 18, _("Show only programs in the Start menu"));
-	apps_only->value = config_bool(cf, "programs", "start_menu_only", 1);
-	apps_only->on_change = inst_options;
-	inst_total = ui_add(win, UI_LABEL, 0, 0, 10, 16, "");
-	Widget *p0[] = {inst_l, sort_l, sort_c, rows_widget(inst_rows), apps_only, inst_total};
-	for (size_t i = 0; i < sizeof p0 / sizeof *p0; i++)
-		on_page(P_INSTALLED, p0[i]);
-
-	find_l = ui_add(win, UI_LABEL, 0, 0, 40, 16, _("Find:"));
-	find_e = ui_add(win, UI_EDIT, 0, 0, 10, 21, "");
-	find_e->hint = _("A program's name, or what it does");
-	find_e->on_activate = search;
-	int yay = pkgdb_has("yay");
-	aur_c = ui_add(win, UI_CHECK, 0, 0, 10, 18, yay ? _("Search the AUR") : _("Search the AUR (needs yay)"));
-	aur_c->value = yay && config_bool(cf, "programs", "search_aur", 0);
-	aur_c->disabled = !yay;
-	aur_c->on_change = aur_toggled;
-	find_b = ui_add(win, UI_BUTTON, 0, 0, 80, 23, _("Search"));
-	find_b->on_change = search;
-	found_rows = rows_add(win, 0, 0, 10, 10, &found_kind);
-	rows_set_empty(found_rows, _("Type what you're looking for and click Search, or choose a group on the right."));
-	groups_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, _("Package groups:"));
-	groups_l->value = 1;
-	group_rows = rows_add(win, 0, 0, 10, 10, &group_kind);
-	group_sum = ui_add(win, UI_LABEL, 0, 0, 10, 46, _("Choose a group to see its packages."));
-	group_b = ui_add(win, UI_BUTTON, 0, 0, 90, 23, _("Install All"));
-	group_b->disabled = 1;
-	group_b->on_change = group_install;
-	asort_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, _("Sort by:"));
-	asort_c = ui_add(win, UI_COMBO, 0, 0, 190, 21, "");
-	const char *asorts[] = {_("Name"), _("Installed by you first"), _("Date installed"), _("Repository")};
-	ui_set_items(asort_c, asorts, 4);
-	asort_c->value = config_int(cf, "programs", "add_sort", 0);
-	asort_c->value = asort_c->value < 0 || asort_c->value > 3 ? 0 : asort_c->value;
-	asort_c->on_change = asort_changed;
-	Widget *p1[] = {find_l, find_e, aur_c, find_b, rows_widget(found_rows), groups_l, rows_widget(group_rows),
-	                group_sum, group_b, asort_l, asort_c};
-	for (size_t i = 0; i < sizeof p1 / sizeof *p1; i++)
-		on_page(P_ADD, p1[i]);
-
-	upd_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, "");
-	upd_l->value = 1;
-	check_b = ui_add(win, UI_BUTTON, 0, 0, 90, 23, _("Check Now"));
-	check_b->on_change = check_clicked;
-	news_bar = ui_add(win, UI_CUSTOM, 0, 0, 10, 23, "");
-	news_bar->draw = news_bar_draw;
-	news_bar->event = news_bar_event;
-	news_b = ui_add(win, UI_BUTTON, 0, 0, 100, 23, _("Read News..."));
-	news_b->disabled = 1;
-	news_b->on_change = news_clicked;
-	upd_rows_w = rows_add(win, 0, 0, 10, 10, &upd_kind);
-	rows_set_empty(upd_rows_w, "");
-	note = ui_add(win, UI_CUSTOM, 0, 0, 10, 26, "");
-	note->draw = note_draw;
-	tray_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, _("System tray icon:"));
-	tray_c = ui_add(win, UI_COMBO, 0, 0, 220, 21, "");
-	const char *tmodes[] = {_("Only when updates are available"), _("Always show"), _("Hide")};
-	ui_set_items(tray_c, tmodes, 3);
-	tray_c->value = tray_mode_from_config(cf);
-	tray_c->on_change = tray_toggled;
-	install_b = ui_add(win, UI_BUTTON, 0, 0, 115, 23, _("Install Updates"));
-	install_b->is_default = 1;
-	install_b->on_change = install_updates;
-	Widget *p2[] = {upd_l, check_b, news_bar, news_b, rows_widget(upd_rows_w), note, tray_l, tray_c, install_b};
-	for (size_t i = 0; i < sizeof p2 / sizeof *p2; i++)
-		on_page(P_UPDATES, p2[i]);
-
-	orph_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, "");
-	orph_l->value = 1;
-	orph_rm_all = ui_add(win, UI_BUTTON, 0, 0, 110, 23, _("Remove All"));
-	orph_rm_all->disabled = 1;
-	orph_rm_all->on_change = remove_all_orphans;
-	orphan_rows = rows_add(win, 0, 0, 10, 10, &orph_kind);
-	cache_g = ui_add(win, UI_GROUP, 0, 0, 10, 122, _("Package caches"));
-	pac_cache_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, "");
-	pac_cache_l->value = 1;
-	pac_cache_d = ui_add(win, UI_LABEL, 0, 0, 10, 16,
-	                     pkgdb_has("paccache") ? _("Keeps the 2 latest versions of each installed package, and nothing "
-	                                               "of the others.")
-	                                           : _("Keeps only the installed version of each package."));
-	pac_clean_b = ui_add(win, UI_BUTTON, 0, 0, 110, 23, _("Clean Cache"));
-	pac_clean_b->disabled = 1;
-	pac_clean_b->on_change = clean_pac_clicked;
-	yay_cache_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, "");
-	yay_cache_l->value = 1;
-	yay_cache_d = ui_add(win, UI_LABEL, 0, 0, 10, 16, _("Downloaded source and build files kept by yay."));
-	yay_clean_b = ui_add(win, UI_BUTTON, 0, 0, 110, 23, _("Clean Cache"));
-	yay_clean_b->disabled = 1;
-	yay_clean_b->on_change = clean_yay_clicked;
-	Widget *p3[] = {orph_l, orph_rm_all, rows_widget(orphan_rows), cache_g, pac_cache_l, pac_cache_d, pac_clean_b,
-	                yay_cache_l, yay_cache_d, yay_clean_b};
-	for (size_t i = 0; i < sizeof p3 / sizeof *p3; i++)
-		on_page(P_MAINT, p3[i]);
+	make_installed(cf);
+	make_add(cf);
+	make_updates(cf);
+	make_maintenance();
 	config_free(cf);
 
 	layout(win);
 	reload_installed();
-	int first = P_INSTALLED;
-	if (argc > 1 && !strcmp(argv[1], "add"))
-		first = P_ADD;
-	else if (argc > 1 && !strcmp(argv[1], "updates"))
-		first = P_UPDATES;
-	else if (argc > 1 && !strcmp(argv[1], "maintenance"))
-		first = P_MAINT;
-	show_page(first);
+	show_page(first_page(argc, argv));
 	ui_show(win);
 	ui_run();
 	orphans_free();
