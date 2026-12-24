@@ -245,252 +245,327 @@ static void color_in(In *in, const char *n)
 	}
 }
 
+enum { NO, NAME, CATS, VALS };                /* (which part of a series) */
+enum { TOGETHER = 16 };
+/* a chart as it's read: the kinds in it, the axis we're at, the title, the series */
+typedef struct {
+	In in;
+	Plot *p;
+	int values;                           /* (those in the file too) */
+	struct { int kind, pile, first, second; char id[2][16], *fmt; } g[TOGETHER], *now;   /* (the kinds in it: each its series from the first on, and its axes) */
+	int ng, kinds, odd;                   /* (kinds: all there are; odd: one that's shown as another) */
+	Str t; int text;                      /* (words being read, that are wanted) */
+	/* an axis: 1 across, 2 up; other: it's of a kind that has ones of its own; at: the side each is at; seen: which there have been */
+	int axis, other, at[2], hidden, fixed, seen;
+	double lim[3];
+	int title, own, untitled, deleted;    /* (title: 1 the chart's, more an axis'; own: it has words of its own; untitled: it hasn't) */
+	int labels, sized, inked, headed;     /* (labels: what's written at the points; the rest: that's been said) */
+	/* a series */
+	PlotSeries *s;
+	int what, pt, level, point, marker, bare, usual_marks, unmarked;
+	uint32_t dot, lines, *slice;          /* (dot, lines: its marks' colour, its line's) */
+	Nums *v, *xs, dates;
+	Words cat;
+	char *catfmt;
+} Reading;
+
+static void kind_begun(Reading *r, const char *n)
+{
+	for (size_t i = 0; i < sizeof plots / sizeof *plots; i++)
+		if (!strcmp(n, plots[i].n)) {
+			if (!r->kinds++)
+				r->p->kind = plots[i].kind;
+			r->odd |= plots[i].odd;
+			if (r->ng < TOGETHER)
+				r->now = &r->g[r->ng++], r->now->kind = plots[i].kind, r->now->first = r->p->m;
+		}
+}
+
+/* colours: whose this one is. 1: it was about one */
+static int color_part(Reading *r, const char *n, const char *up, const char *up2, int on)
+{
+	if (!strcmp(n, "solidFill")) {
+		int line = !strcmp(up, "ln");
+		const char *of = line ? up2 : up, *owner = above(&r->in, line ? 4 : 3);
+		r->in.paint = !on ? NULL : strcmp(of, "spPr") ? !strcmp(up, "defRPr") && !r->s && !r->title && !r->labels && !r->inked++ ? &r->p->ink : NULL
+			: !strcmp(owner, "ser") && r->s ? line ? &r->lines : &r->s->color
+			: !strcmp(owner, "marker") && r->s && !line ? &r->dot
+			: !strcmp(owner, "dPt") && r->s && !line && r->p->m == 1 && r->point >= 0 && r->point < POINTS && r->slice ? &r->slice[r->point]
+			: !strcmp(owner, "chartSpace") ? line ? &r->p->edge : &r->p->back : NULL;
+		return 1;
+	}
+	if (on && r->in.paint) {
+		color_in(&r->in, n);
+		return 1;
+	}
+	if (on && !strcmp(n, "noFill") && !strcmp(up, "spPr") && !strcmp(up2, "chartSpace"))
+		r->p->back = 0;
+	if (on && r->s && !strcmp(n, "noFill") && !strcmp(up, "ln") && !strcmp(above(&r->in, 4), "ser"))
+		r->bare = 1;
+	return 0;
+}
+
+static void letters_size(Reading *r, const char *said)
+{
+	double size = strtod(said, NULL) / 100;
+	if (size >= 1 && size <= 400) {
+		if (r->title == 1)
+			r->p->head = size, r->headed = 1;
+		else if (!r->title && (r->axis || !r->sized))   /* (an axis' own before what's said for all of it) */
+			r->p->size = size, r->sized = 1;
+	}
+}
+
+static void series_in(Reading *r, int on)   /* (one begins, or ends) */
+{
+	if (!on && r->s) {
+		r->p->joined |= r->p->kind == CH_SCATTER && !r->bare;
+		int kd = r->now ? r->now->kind : r->p->kind, line = kd == CH_LINE || kd == CH_SCATTER || (kd == CH_RADAR && !r->p->filled);
+		r->s->color = line && r->lines ? r->lines : line && r->dot ? r->dot : r->s->color ? r->s->color : r->lines;
+	}
+	r->s = on && r->p->m < SERIES ? plot_series(r->p) : NULL, r->dot = r->lines = 0, r->what = NO, r->bare = 0;
+	if (r->s) {
+		r->v = realloc(r->v, (size_t)r->p->m * sizeof *r->v), r->xs = realloc(r->xs, (size_t)r->p->m * sizeof *r->xs);
+		if (!r->v || !r->xs)
+			abort();
+		r->v[r->p->m - 1] = r->xs[r->p->m - 1] = (Nums){0};
+		if (r->values && r->p->m == 1 && !r->slice && !(r->slice = calloc(POINTS, sizeof *r->slice)))
+			abort();
+	}
+}
+
+/* its ends are said before which it is */
+static void axis_ended(Reading *r, const char *n)
+{
+	int high = r->axis != 2 ? r->other ? 3 : 0 : r->other ? 2 : 1, low = high == 2 ? Z_LOW : high ? Y_LOW : X_LOW;   /* (3: what the others are of, which is the same) */
+	if (!(r->seen >> high & 1) && high < 3) {
+		r->p->hide |= r->hidden << high;
+		if (high || *n == 'v')
+			memcpy(r->p->lim + low, r->lim, sizeof r->lim), r->p->fixed = (r->p->fixed & ~(7 << low)) | r->fixed << low;
+	}
+	r->seen |= 1 << high;
+}
+
+/* what an axis says, or which are whose. 0: it's something else */
+static int axis_part(Reading *r, const char *n, const char *a, const char *up, int on, int yes)
+{
+	const Xml *x = &r->in.x;
+	if (!strcmp(n, "catAx") || !strcmp(n, "dateAx") || !strcmp(n, "valAx")) {
+		if (!on)
+			axis_ended(r, n);
+		r->hidden = r->fixed = r->other = 0;
+		r->axis = !on ? 0 : *n != 'v' ? 1 : r->p->kind == CH_SCATTER && !r->axis ? 3 : 2;   /* (3: which it is, its place says) */
+	} else if (r->now && a && !r->axis && !strcmp(n, "axId")) {
+		snprintf(r->now->id[*r->now->id[0] != 0], sizeof *r->now->id, "%s", a);
+		r->now->second |= r->now != r->g && strcmp(a, r->g[0].id[0]) && strcmp(a, r->g[0].id[1]);
+	} else if (r->axis && a && !strcmp(n, "axId")) {
+		for (int i = 0; i < r->ng; i++)
+			r->other |= r->g[i].second && strcmp(a, r->g[0].id[0]) && strcmp(a, r->g[0].id[1]) && (!strcmp(r->g[i].id[0], a) || !strcmp(r->g[i].id[1], a));
+	} else if (r->axis && a && !strcmp(n, "axPos")) {
+		r->axis = r->axis != 3 ? r->axis : *a == 'b' || *a == 't' ? 1 : 2;
+		if (r->axis == 2 && !r->at[r->other])
+			r->at[r->other] = *a;
+	} else if (on && r->axis == 2 && !r->other && !strcmp(n, "majorGridlines"))
+		r->p->grid = 1;
+	else if (r->axis && !strcmp(n, "delete") && yes)
+		r->hidden = 1;
+	else if (r->axis && a && (!strcmp(n, "min") || !strcmp(n, "max")) && !strcmp(up, "scaling"))
+		r->fixed |= number(a, &r->lim[n[1] == 'a']) << (n[1] == 'a');
+	else if (r->axis && a && !strcmp(n, "majorUnit"))
+		r->fixed |= number(a, &r->lim[2]) << 2;
+	else if (r->axis && on && !(r->seen >> (r->axis != 2 ? 0 : 1 + r->other) & 1) && (r->axis == 2 || !r->other) && !strcmp(n, "numFmt") && same(xml_attr(x, "sourceLinked"), "0") && (a = xml_attr(x, "formatCode")))
+		keep(r->axis != 2 ? &r->p->xfmt : r->other ? &r->p->zfmt : &r->p->fmt, a);
+	else
+		return 0;
+	return 1;
+}
+
+static void series_value(Reading *r, const char *n, const char *up2, int on)   /* (a cell, a name, a number or how it's written) */
+{
+	r->text = on;
+	if (!on && r->t.n) {
+		if (*n == 'f' && !n[1])
+			keep(&r->s->ref[r->what - NAME + REF_NAME], r->t.p);
+		else if (r->what == NAME && *n == 'v')
+			keep(&r->s->name, r->t.p);
+		else if (*n == 'f' && r->what == VALS && r->now && !r->now->fmt)   /* (its axis isn't said yet) */
+			keep(&r->now->fmt, r->t.p);
+		else if (*n == 'f' && r->what == CATS)
+			keep(r->p->kind == CH_SCATTER && !r->p->xfmt ? &r->p->xfmt : &r->catfmt, r->t.p);
+		else if (r->values && *n == 'v' && !r->level && r->pt >= 0) {
+			double d = 0;
+			int is = number(r->t.p, &d), num = !strncmp(up2, "num", 3);
+			if (r->what == VALS && is)
+				put_num(&r->v[r->p->m - 1], r->pt, d);
+			else if (r->what == CATS && r->p->kind == CH_SCATTER && is)
+				put_num(&r->xs[r->p->m - 1], r->pt, d);
+			else if (r->what == CATS && r->p->kind != CH_SCATTER && r->p->m == 1) {
+				put_word(&r->cat, r->pt, r->t.p);
+				if (is && num)   /* (written as its axis says, further on) */
+					put_num(&r->dates, r->pt, d);
+			}
+		}
+	}
+	r->t.n = 0;
+}
+
+static void chart_part(Reading *r, const char *n, const char *a, const char *up, const char *up2, int on, int yes)
+{
+	if (!strcmp(n, "tx") && r->s && !strcmp(up, "ser"))
+		r->what = on ? NAME : NO;
+	else if (r->s && !strcmp(up, "ser") && (!strcmp(n, "cat") || !strcmp(n, "xVal")))
+		r->what = on ? CATS : NO, r->level = 0;
+	else if (r->s && !strcmp(up, "ser") && (!strcmp(n, "val") || !strcmp(n, "yVal")))
+		r->what = on ? VALS : NO;
+	else if (!strcmp(n, "dLbls"))
+		r->labels = on;
+	else if (r->labels && yes && (!strcmp(n, "showVal") || !strcmp(n, "showPercent") || !strcmp(n, "showCatName")))
+		r->p->labels |= n[4] == 'V' ? SAY_VALUE : n[4] == 'P' ? SAY_PART : SAY_NAME;
+	else if (!strcmp(n, "barDir") && same(a, "bar") && r->now && r->now->kind == CH_COLUMN)
+		r->now->kind = CH_BAR, r->p->kind = r->g[0].kind;
+	else if (!strcmp(n, "radarStyle") && a)
+		r->p->filled = !strcmp(a, "filled"), r->usual_marks |= !strcmp(a, "marker");
+	else if (!strcmp(n, "grouping") && a && r->now)
+		r->now->pile = !strcmp(a, "stacked") ? CH_STACKED : !strcmp(a, "percentStacked") ? CH_FULL : CH_SIDE;
+	else if (!strcmp(n, "marker") && !strcmp(up, "lineChart"))
+		r->usual_marks |= yes;
+	else if (!strcmp(n, "marker"))
+		r->marker = on;
+	else if (r->marker && !strcmp(n, "symbol") && a)
+		strcmp(a, "none") ? (r->p->points = 1) : (r->unmarked = 1);
+	else if (!strcmp(n, "legend") && on)
+		r->p->legend = CH_RIGHT;
+	else if (!strcmp(n, "legendPos") && a)
+		r->p->legend = *a == 'b' ? CH_BELOW : *a == 't' && !a[1] ? CH_ABOVE : CH_RIGHT;
+	else if (!strcmp(n, "dPt"))
+		r->point = -1;
+	else if (on && !strcmp(n, "idx") && !strcmp(up, "dPt") && a)
+		r->point = atoi(a);
+	else if (!strcmp(n, "lvl") && !on)
+		r->level++;
+	else if (on && !strcmp(n, "pt") && r->what)
+		r->pt = (a = xml_attr(&r->in.x, "idx")) ? atoi(a) : -1;
+	else if (r->what && r->s && (!strcmp(n, "f") || !strcmp(n, "v") || !strcmp(n, "formatCode")))
+		series_value(r, n, up2, on);
+	else if (r->title && !strcmp(n, "t"))
+		r->text = on, r->own = 1;
+	else if (r->title && !on && !strcmp(n, "p") && r->t.n)
+		add(&r->t, " ", 1);
+}
+
+static void title_ended(Reading *r)
+{
+	while (r->t.n && r->t.p[r->t.n - 1] == ' ')
+		r->t.p[--r->t.n] = 0;
+	char **to = r->axis == 0 ? &r->p->title : r->axis == 1 ? &r->p->xname : r->other ? &r->p->zname : &r->p->yname;
+	if (!*to && (r->axis != 1 || !r->other))
+		keep(to, r->t.p);
+	r->t.n = 0;
+}
+
+/* those that don't go with the first are shown as it is */
+static void kinds_settled(Reading *r)
+{
+	for (int k = 0, two = 0; k < r->ng; k++) {
+		int own = r->g[k].kind == r->g[0].kind ? r->g[k].pile != r->g[0].pile : mixes(r->g[k].kind) && mixes(r->g[0].kind);
+		r->odd |= r->g[k].kind != r->g[0].kind && !own;
+		char **fmt = r->g[k].second ? &r->p->zfmt : &r->p->fmt;
+		if (!*fmt && r->g[k].fmt)
+			keep(fmt, r->g[k].fmt);
+		free(r->g[k].fmt), two |= r->g[k].second;
+		for (int i = r->g[k].first; i < (k + 1 < r->ng ? r->g[k + 1].first : r->p->m); i++)
+			r->p->s[i].as = own && mixes(r->g[k].kind) ? r->g[k].kind + 1 : 0, r->p->s[i].pile = r->g[k].pile, r->p->s[i].second = r->g[k].second;
+		if (k == r->ng - 1 && two && (r->at[0] == 'r' || r->at[0] == 't') && (r->at[1] == 'l' || r->at[1] == 'b'))
+			sides_swapped(r->p);
+	}
+	r->p->stack = r->p->kind <= CH_AREA && r->ng ? r->g[0].pile : 0;
+	r->p->points |= !r->unmarked && (r->p->kind == CH_SCATTER || r->usual_marks);
+	settled(r->p);
+}
+
+/* what's been read, as the chart has it */
+static void put_together(Reading *r)
+{
+	kinds_settled(r);
+	for (int j = 0; j < r->dates.n; j++)
+		if (!isnan(r->dates.v[j])) {
+			const char *how = r->p->xfmt ? r->p->xfmt : r->catfmt;
+			char b[128];
+			fmt_number(r->dates.v[j], same(how, "General") ? NULL : how, r->p->days, b, sizeof b), put_word(&r->cat, j, b);
+		}
+	free(r->dates.v), free(r->catfmt);
+	if (same(r->p->fmt, "General"))
+		free(r->p->fmt), r->p->fmt = NULL;
+	if (same(r->p->xfmt, "General"))
+		free(r->p->xfmt), r->p->xfmt = NULL;
+	if (same(r->p->zfmt, "General"))
+		free(r->p->zfmt), r->p->zfmt = NULL;
+	if ((r->untitled || !r->deleted) && r->p->m == 1 && r->p->s[0].name && !r->p->title)   /* (a title of no words of its own: its series' name) */
+		keep(&r->p->title, r->p->s[0].name);
+	if (!r->headed && r->sized)
+		r->p->head = r->p->size * 1.2;
+	if (r->values)
+		squared(r->p, r->v, r->xs, &r->cat);
+	int some = 0;
+	for (int j = 0; r->slice && j < r->p->n; j++)
+		some |= r->slice[j] != 0;
+	if (some && r->p->n)
+		r->p->slice = r->slice, r->slice = NULL;
+}
+
 int plot_in_xml(const Zip *z, const char *path, const uint32_t *theme, int values, Plot *p)
 {
-	enum { NO, NAME, CATS, VALS } what = NO;
-	enum { TOGETHER = 16 };
-	struct { int kind, pile, first, second; char id[2][16], *fmt; } g[TOGETHER] = {{0}}, *now = NULL;   /* (the kinds in it: each its series from the first on, and its axes) */
-	int ng = 0, other = 0, at[2] = {0};   /* (other: the axis is of a kind that has ones of its own; at: the side each is at) */
-	In in = {.theme = theme};
-	Xml *x = &in.x;
+	Reading r = {.in = {.theme = theme}, .p = p, .values = values, .pt = -1, .point = -1, .deleted = -1};
+	In *in = &r.in;
+	Xml *x = &in->x;
 	ZipIn f;
-	Str t = {0};
-	Nums *v = NULL, *xs = NULL, dates = {0};
-	Words cat = {0};
-	char *catfmt = NULL;
-	uint32_t *slice = NULL, dot = 0, lines = 0;
-	int k, kinds = 0, axis = 0, title = 0, text = 0, labels = 0, odd = 0, marker = 0, own = 0, pt = -1, level = 0, point = -1, untitled = 0, deleted = -1, sized = 0, inked = 0, headed = 0, hidden = 0, fixed = 0, seen = 0, usual_marks = 0, unmarked = 0, bare = 0;
-	double lim[3] = {0};
-	/* (axis: 1 across, 2 up; own: a title has words of its own; untitled: it hasn't; dot, lines: a series' marks' colour, its line's) */
-	PlotSeries *s = NULL;
+	int k;
 	if (zip_entry(z, path, &f) != 0)
 		return -1;
 	p->legend = CH_NO_LEGEND, p->grid = 0;
 	xml_open(x, zip_read, &f);
 	while ((k = xml_next(x)) > 0) {
 		if (k == XML_TEXT) {
-			if (text)
-				add(&t, x->text, x->ntext);
+			if (r.text)
+				add(&r.t, x->text, x->ntext);
 			continue;
 		}
-		const char *n = local(x->name), *a = k == XML_START ? xml_attr(x, "val") : NULL;
+		const char *n = local(x->name), *a = k == XML_START ? xml_attr(x, "val") : NULL, *size;
 		int on = k == XML_START, yes = on && (!a || *a == '1' || *a == 't');   /* (one that says nothing is so) */
-		if (on && in.deep < DEEP - 1)
-			snprintf(in.up[in.deep], sizeof *in.up, "%s", n);
-		const char *up = in.deep > 0 ? above(&in, on ? 1 : 2) : "", *up2 = in.deep > 1 ? above(&in, on ? 2 : 3) : "";
-		in.deep += on ? 1 : in.deep > 0 ? -1 : 0;
-		for (size_t i = 0; on && i < sizeof plots / sizeof *plots; i++)
-			if (!strcmp(n, plots[i].n)) {
-				if (!kinds++)
-					p->kind = plots[i].kind;
-				odd |= plots[i].odd;
-				if (ng < TOGETHER)
-					now = &g[ng++], now->kind = plots[i].kind, now->first = p->m;
-			}
-		/* colours: whose this one is */
-		if (!strcmp(n, "solidFill")) {
-			int line = !strcmp(up, "ln");
-			const char *of = line ? up2 : up, *owner = above(&in, line ? 4 : 3);
-			in.paint = !on ? NULL : strcmp(of, "spPr") ? !strcmp(up, "defRPr") && !s && !title && !labels && !inked++ ? &p->ink : NULL
-				: !strcmp(owner, "ser") && s ? line ? &lines : &s->color
-				: !strcmp(owner, "marker") && s && !line ? &dot
-				: !strcmp(owner, "dPt") && s && !line && p->m == 1 && point >= 0 && point < POINTS && slice ? &slice[point]
-				: !strcmp(owner, "chartSpace") ? line ? &p->edge : &p->back : NULL;
+		if (on && in->deep < DEEP - 1)
+			snprintf(in->up[in->deep], sizeof *in->up, "%s", n);
+		const char *up = in->deep > 0 ? above(in, on ? 1 : 2) : "", *up2 = in->deep > 1 ? above(in, on ? 2 : 3) : "";
+		in->deep += on ? 1 : in->deep > 0 ? -1 : 0;
+		if (on)
+			kind_begun(&r, n);
+		if (color_part(&r, n, up, up2, on))
 			continue;
-		}
-		if (on && in.paint) {
-			color_in(&in, n);
-			continue;
-		}
-		if (on && !strcmp(n, "noFill") && !strcmp(up, "spPr") && !strcmp(up2, "chartSpace"))
-			p->back = 0;
-		if (on && s && !strcmp(n, "noFill") && !strcmp(up, "ln") && !strcmp(above(&in, 4), "ser"))
-			bare = 1;
-		/* letters */
-		if (on && (!strcmp(n, "defRPr") || !strcmp(n, "rPr")) && (a = xml_attr(x, "sz")) && !s && !labels) {
-			double size = strtod(a, NULL) / 100;
-			if (size >= 1 && size <= 400) {
-				if (title == 1)
-					p->head = size, headed = 1;
-				else if (!title && (axis || !sized))   /* (an axis' own before what's said for all of it) */
-					p->size = size, sized = 1;
-			}
-		}
+		if (on && (!strcmp(n, "defRPr") || !strcmp(n, "rPr")) && (size = xml_attr(x, "sz")) && !r.s && !r.labels)
+			letters_size(&r, size);
 		if (on && !strcmp(n, "date1904") && yes)
 			p->days = 1462;
 		if (!strcmp(n, "title"))
-			title = on ? axis ? axis + 1 : 1 : 0, t.n = on ? 0 : t.n, own = on ? 0 : own, untitled |= !on && !axis && !own;
+			r.title = on ? r.axis ? r.axis + 1 : 1 : 0, r.t.n = on ? 0 : r.t.n, r.own = on ? 0 : r.own, r.untitled |= !on && !r.axis && !r.own;
 		if (!strcmp(n, "autoTitleDeleted") && on)
-			deleted = yes;
+			r.deleted = yes;
 		if (!strcmp(n, "ser")) {
-			if (!on && s) {
-				p->joined |= p->kind == CH_SCATTER && !bare;
-				int kd = now ? now->kind : p->kind, line = kd == CH_LINE || kd == CH_SCATTER || (kd == CH_RADAR && !p->filled);
-				s->color = line && lines ? lines : line && dot ? dot : s->color ? s->color : lines;
-			}
-			s = on && p->m < SERIES ? plot_series(p) : NULL, dot = lines = 0, what = NO, bare = 0;
-			if (s) {
-				v = realloc(v, (size_t)p->m * sizeof *v), xs = realloc(xs, (size_t)p->m * sizeof *xs);
-				if (!v || !xs)
-					abort();
-				v[p->m - 1] = xs[p->m - 1] = (Nums){0};
-				if (values && p->m == 1 && !slice && !(slice = calloc(POINTS, sizeof *slice)))
-					abort();
-			}
+			series_in(&r, on);
 			continue;
 		}
-		if (!strcmp(n, "catAx") || !strcmp(n, "dateAx") || !strcmp(n, "valAx")) {
-			if (!on) {   /* (its ends are said before which it is) */
-				int high = axis != 2 ? other ? 3 : 0 : other ? 2 : 1, low = high == 2 ? Z_LOW : high ? Y_LOW : X_LOW;   /* (3: what the others are of, which is the same) */
-				if (!(seen >> high & 1) && high < 3) {
-					p->hide |= hidden << high;
-					if (high || *n == 'v')
-						memcpy(p->lim + low, lim, sizeof lim), p->fixed = (p->fixed & ~(7 << low)) | fixed << low;
-				}
-				seen |= 1 << high;
-			}
-			hidden = fixed = other = 0;
-			axis = !on ? 0 : *n != 'v' ? 1 : p->kind == CH_SCATTER && !axis ? 3 : 2;   /* (3: which it is, its place says) */
-		} else if (now && a && !axis && !strcmp(n, "axId")) {
-			snprintf(now->id[*now->id[0] != 0], sizeof *now->id, "%s", a);
-			now->second |= now != g && strcmp(a, g[0].id[0]) && strcmp(a, g[0].id[1]);
-		} else if (axis && a && !strcmp(n, "axId")) {
-			for (int i = 0; i < ng; i++)
-				other |= g[i].second && strcmp(a, g[0].id[0]) && strcmp(a, g[0].id[1]) && (!strcmp(g[i].id[0], a) || !strcmp(g[i].id[1], a));
-		} else if (axis && a && !strcmp(n, "axPos")) {
-			axis = axis != 3 ? axis : *a == 'b' || *a == 't' ? 1 : 2;
-			if (axis == 2 && !at[other])
-				at[other] = *a;
-		} else if (on && axis == 2 && !other && !strcmp(n, "majorGridlines"))
-			p->grid = 1;
-		else if (axis && !strcmp(n, "delete") && yes)
-			hidden = 1;
-		else if (axis && a && (!strcmp(n, "min") || !strcmp(n, "max")) && !strcmp(up, "scaling"))
-			fixed |= number(a, &lim[n[1] == 'a']) << (n[1] == 'a');
-		else if (axis && a && !strcmp(n, "majorUnit"))
-			fixed |= number(a, &lim[2]) << 2;
-		else if (axis && on && !(seen >> (axis != 2 ? 0 : 1 + other) & 1) && (axis == 2 || !other) && !strcmp(n, "numFmt") && same(xml_attr(x, "sourceLinked"), "0") && (a = xml_attr(x, "formatCode")))
-			keep(axis != 2 ? &p->xfmt : other ? &p->zfmt : &p->fmt, a);
-		else if (!strcmp(n, "tx") && s && !strcmp(up, "ser"))
-			what = on ? NAME : NO;
-		else if (s && !strcmp(up, "ser") && (!strcmp(n, "cat") || !strcmp(n, "xVal")))
-			what = on ? CATS : NO, level = 0;
-		else if (s && !strcmp(up, "ser") && (!strcmp(n, "val") || !strcmp(n, "yVal")))
-			what = on ? VALS : NO;
-		else if (!strcmp(n, "dLbls"))
-			labels = on;
-		else if (labels && yes && (!strcmp(n, "showVal") || !strcmp(n, "showPercent") || !strcmp(n, "showCatName")))
-			p->labels |= n[4] == 'V' ? SAY_VALUE : n[4] == 'P' ? SAY_PART : SAY_NAME;
-		else if (!strcmp(n, "barDir") && same(a, "bar") && now && now->kind == CH_COLUMN)
-			now->kind = CH_BAR, p->kind = g[0].kind;
-		else if (!strcmp(n, "radarStyle") && a)
-			p->filled = !strcmp(a, "filled"), usual_marks |= !strcmp(a, "marker");
-		else if (!strcmp(n, "grouping") && a && now)
-			now->pile = !strcmp(a, "stacked") ? CH_STACKED : !strcmp(a, "percentStacked") ? CH_FULL : CH_SIDE;
-		else if (!strcmp(n, "marker") && !strcmp(up, "lineChart"))
-			usual_marks |= yes;
-		else if (!strcmp(n, "marker"))
-			marker = on;
-		else if (marker && !strcmp(n, "symbol") && a)
-			strcmp(a, "none") ? (p->points = 1) : (unmarked = 1);
-		else if (!strcmp(n, "legend") && on)
-			p->legend = CH_RIGHT;
-		else if (!strcmp(n, "legendPos") && a)
-			p->legend = *a == 'b' ? CH_BELOW : *a == 't' && !a[1] ? CH_ABOVE : CH_RIGHT;
-		else if (!strcmp(n, "dPt"))
-			point = -1;
-		else if (on && !strcmp(n, "idx") && !strcmp(up, "dPt") && a)
-			point = atoi(a);
-		else if (!strcmp(n, "lvl") && !on)
-			level++;
-		else if (on && !strcmp(n, "pt") && what)
-			pt = (a = xml_attr(x, "idx")) ? atoi(a) : -1;
-		else if (what && s && (!strcmp(n, "f") || !strcmp(n, "v") || !strcmp(n, "formatCode"))) {
-			text = on;
-			if (!on && t.n) {
-				if (*n == 'f' && !n[1])
-					keep(&s->ref[what - NAME + REF_NAME], t.p);
-				else if (what == NAME && *n == 'v')
-					keep(&s->name, t.p);
-				else if (*n == 'f' && what == VALS && now && !now->fmt)   /* (its axis isn't said yet) */
-					keep(&now->fmt, t.p);
-				else if (*n == 'f' && what == CATS)
-					keep(p->kind == CH_SCATTER && !p->xfmt ? &p->xfmt : &catfmt, t.p);
-				else if (values && *n == 'v' && !level && pt >= 0) {
-					double d = 0;
-					int is = number(t.p, &d), num = !strncmp(up2, "num", 3);
-					if (what == VALS && is)
-						put_num(&v[p->m - 1], pt, d);
-					else if (what == CATS && p->kind == CH_SCATTER && is)
-						put_num(&xs[p->m - 1], pt, d);
-					else if (what == CATS && p->kind != CH_SCATTER && p->m == 1) {
-						put_word(&cat, pt, t.p);
-						if (is && num)   /* (written as its axis says, further on) */
-							put_num(&dates, pt, d);
-					}
-				}
-			}
-			t.n = 0;
-		} else if (title && !strcmp(n, "t"))
-			text = on, own = 1;
-		else if (title && !on && !strcmp(n, "p") && t.n)
-			add(&t, " ", 1);
-		if (!on && !strcmp(n, "title") && t.n) {
-			while (t.n && t.p[t.n - 1] == ' ')
-				t.p[--t.n] = 0;
-			char **to = axis == 0 ? &p->title : axis == 1 ? &p->xname : other ? &p->zname : &p->yname;
-			if (!*to && (axis != 1 || !other))
-				keep(to, t.p);
-			t.n = 0;
-		}
+		if (!axis_part(&r, n, a, up, on, yes))
+			chart_part(&r, n, a, up, up2, on, yes);
+		if (!on && !strcmp(n, "title") && r.t.n)
+			title_ended(&r);
 	}
-	int bad = k < 0 || f.bad || !kinds;
-	xml_close(x), zip_end(&f), free(t.p);
-	for (int k = 0, two = 0; k < ng; k++) {   /* (those that don't go with the first are shown as it is) */
-		int own = g[k].kind == g[0].kind ? g[k].pile != g[0].pile : mixes(g[k].kind) && mixes(g[0].kind);
-		odd |= g[k].kind != g[0].kind && !own;
-		char **fmt = g[k].second ? &p->zfmt : &p->fmt;
-		if (!*fmt && g[k].fmt)
-			keep(fmt, g[k].fmt);
-		free(g[k].fmt), two |= g[k].second;
-		for (int i = g[k].first; i < (k + 1 < ng ? g[k + 1].first : p->m); i++)
-			p->s[i].as = own && mixes(g[k].kind) ? g[k].kind + 1 : 0, p->s[i].pile = g[k].pile, p->s[i].second = g[k].second;
-		if (k == ng - 1 && two && (at[0] == 'r' || at[0] == 't') && (at[1] == 'l' || at[1] == 'b'))
-			sides_swapped(p);
-	}
-	p->stack = p->kind <= CH_AREA && ng ? g[0].pile : 0;
-	p->points |= !unmarked && (p->kind == CH_SCATTER || usual_marks);
-	settled(p);
-	for (int j = 0; j < dates.n; j++)
-		if (!isnan(dates.v[j])) {
-			const char *how = p->xfmt ? p->xfmt : catfmt;
-			char b[128];
-			fmt_number(dates.v[j], same(how, "General") ? NULL : how, p->days, b, sizeof b), put_word(&cat, j, b);
-		}
-	free(dates.v), free(catfmt);
-	if (same(p->fmt, "General"))
-		free(p->fmt), p->fmt = NULL;
-	if (same(p->xfmt, "General"))
-		free(p->xfmt), p->xfmt = NULL;
-	if (same(p->zfmt, "General"))
-		free(p->zfmt), p->zfmt = NULL;
-	if ((untitled || !deleted) && p->m == 1 && p->s[0].name && !p->title)   /* (a title of no words of its own: its series' name) */
-		keep(&p->title, p->s[0].name);
-	if (!headed && sized)
-		p->head = p->size * 1.2;
-	if (values)
-		squared(p, v, xs, &cat);
-	int some = 0;
-	for (int j = 0; slice && j < p->n; j++)
-		some |= slice[j] != 0;
-	if (some && p->n)
-		p->slice = slice, slice = NULL;
+	int bad = k < 0 || f.bad || !r.kinds;
+	xml_close(x), zip_end(&f), free(r.t.p);
+	put_together(&r);
 	for (int i = 0; i < p->m; i++)
-		free(v[i].v), free(xs[i].v);
-	for (int j = 0; j < cat.n; j++)
-		free(cat.t[j]);
-	free(v), free(xs), free(cat.t), free(slice);
-	return bad ? -1 : odd;
+		free(r.v[i].v), free(r.xs[i].v);
+	for (int j = 0; j < r.cat.n; j++)
+		free(r.cat.t[j]);
+	free(r.v), free(r.xs), free(r.cat.t), free(r.slice);
+	return bad ? -1 : r.odd;
 }
 
 static void words(ZipOut *z, const char *t) { zip_text(z, t, strlen(t)); }
@@ -867,209 +942,255 @@ static void date_part(char *fmt, const char *t)   /* (fmt: a Day's) */
 		strcat(fmt, t);
 }
 
+typedef struct { char name[64]; int upright, stacked, full, points, labels, hidden, fixed, bare; uint32_t fill, line, words; double lim[3], size; char how[64]; } Look;
+typedef struct { char name[64], fmt[96]; } Day;   /* (a way of writing dates, or parts of a hundred) */
+
+/* a chart's document as it's read: its styles, the axis we're at, its series, and its own table */
+typedef struct {
+	Plot *p;
+	int values;
+	Look *look; int nlook;
+	Day *day; int ndays, saying;          /* (saying: within one of those: 1 dates, 2 parts) */
+	Str t; int text;                      /* (words being read, that are wanted) */
+	int dim, title, any, odd;             /* (dim: which axis we're in, -1 none; any: there's a chart; odd: it's of a kind that's shown as another) */
+	char *cats;
+	PlotSeries *s;
+	uint32_t *slice; int slices;
+	Table tab;
+	int table, row, col, down, wide;      /* (in its table, and where; down, wide: how many rows, or cells, alike) */
+	double cell;
+} OdfReading;
+
+/* a style's own, or a way of writing numbers. 0: it's something else */
+static int look_part(OdfReading *r, const Xml *x, const char *g, int on)
+{
+	const char *a;
+	if (on && !strcmp(g, "style:style") && (a = xml_attr(x, "style:name"))) {
+		if (!(r->look = realloc(r->look, (size_t)(r->nlook + 1) * sizeof *r->look)))
+			abort();
+		r->look[r->nlook] = (Look){.points = -1};
+		snprintf(r->look[r->nlook].name, sizeof r->look->name, "%s", a);
+		snprintf(r->look[r->nlook++].how, sizeof r->look->how, "%s", (a = xml_attr(x, "style:data-style-name")) ? a : "");
+	} else if (!strcmp(g, "number:date-style") || !strcmp(g, "number:percentage-style")) {
+		r->saying = on && (a = xml_attr(x, "style:name")) ? 1 + (g[7] == 'p') : 0;
+		if (r->saying && !(r->day = realloc(r->day, (size_t)(r->ndays + 1) * sizeof *r->day)))
+			abort();
+		if (r->saying)
+			r->day[r->ndays] = (Day){.fmt = {r->saying == 2 ? '0' : 0, '%'}}, snprintf(r->day[r->ndays++].name, sizeof r->day->name, "%s", a);
+	} else if (r->saying == 2) {
+		int places = on && !strcmp(g, "number:number") && (a = xml_attr(x, "number:decimal-places")) ? atoi(a) : 0;
+		if (places > 0)
+			snprintf(r->day[r->ndays - 1].fmt, sizeof r->day->fmt, "0.%.*s%%", places > 8 ? 8 : places, "00000000");
+	} else if (r->saying && !strcmp(g, "number:text")) {
+		r->text = on;
+		if (!on && r->t.n == 1 && strchr("/-. ,:", *r->t.p))
+			date_part(r->day[r->ndays - 1].fmt, r->t.p);
+		r->t.n = 0;
+	} else if (r->saying && on) {
+		int full = same(xml_attr(x, "number:style"), "long"), named = same(xml_attr(x, "number:textual"), "true");
+		date_part(r->day[r->ndays - 1].fmt, !strcmp(g, "number:day") ? full ? "dd" : "d" : !strcmp(g, "number:month") ? named ? full ? "mmmm" : "mmm" : full ? "mm" : "m" : !strcmp(g, "number:year") ? full ? "yyyy" : "yy" : "");
+	} else if (on && r->nlook && !strcmp(g, "style:chart-properties")) {
+		static const char *const ends[] = {"chart:minimum", "chart:maximum", "chart:interval-major"};
+		Look *q = &r->look[r->nlook - 1];
+		q->upright = (a = xml_attr(x, "chart:vertical")) && *a == 't';
+		q->stacked = (a = xml_attr(x, "chart:stacked")) && *a == 't';
+		q->full = (a = xml_attr(x, "chart:percentage")) && *a == 't';
+		if ((a = xml_attr(x, "chart:symbol-type")))
+			q->points = strcmp(a, "none") != 0;
+		if ((a = xml_attr(x, "chart:data-label-number")))
+			q->labels = (strstr(a, "value") ? SAY_VALUE : 0) | (strstr(a, "percentage") ? SAY_PART : 0);
+		q->labels |= same(xml_attr(x, "chart:data-label-text"), "true") ? SAY_NAME : 0;
+		q->hidden = same(xml_attr(x, "chart:display-label"), "false");
+		for (int i = 0; i < 3; i++)
+			q->fixed |= number(xml_attr(x, ends[i]), &q->lim[i]) << i;
+	} else if (on && r->nlook && !strcmp(g, "style:graphic-properties")) {
+		if ((a = xml_attr(x, "draw:fill-color")) && *a == '#' && !same(xml_attr(x, "draw:fill"), "none"))
+			r->look[r->nlook - 1].fill = 0xff000000u | (uint32_t)strtoul(a + 1, NULL, 16);
+		r->look[r->nlook - 1].bare |= same(xml_attr(x, "draw:stroke"), "none");
+		if ((a = xml_attr(x, "svg:stroke-color")) && *a == '#')
+			r->look[r->nlook - 1].line = 0xff000000u | (uint32_t)strtoul(a + 1, NULL, 16);
+	} else if (on && r->nlook && !strcmp(g, "style:text-properties")) {
+		if ((a = xml_attr(x, "fo:font-size")) && strstr(a, "pt"))
+			r->look[r->nlook - 1].size = strtod(a, NULL);
+		if ((a = xml_attr(x, "fo:color")) && *a == '#')
+			r->look[r->nlook - 1].words = 0xff000000u | (uint32_t)strtoul(a + 1, NULL, 16);
+	} else
+		return 0;
+	return 1;
+}
+
+static void axis_in(OdfReading *r, const Xml *x, const Look *l, int on)
+{
+	const char *a;
+	int far = same(xml_attr(x, "chart:name"), "secondary-y") || same(xml_attr(x, "chart:name"), "secondary-x");
+	r->dim = !on ? -1 : (a = xml_attr(x, "chart:dimension")) && *a == 'y' ? 1 + far : far ? 3 : 0;   /* (2: how much, at the other side; 3: what they're of, there: the same) */
+	if (on && l && r->dim < 3 && r->p->kind != CH_PIE && r->p->kind != CH_RING) {
+		int low = r->dim == 2 ? Z_LOW : r->dim ? Y_LOW : X_LOW;
+		r->p->hide |= l->hidden << r->dim;
+		for (int i = 0; i < r->ndays; i++)
+			if (*r->day[i].fmt && !strcmp(r->day[i].name, l->how))
+				keep(r->dim == 2 ? &r->p->zfmt : r->dim ? &r->p->fmt : &r->p->xfmt, r->day[i].fmt);
+		if (r->dim || r->p->kind == CH_SCATTER)
+			memcpy(r->p->lim + low, l->lim, sizeof l->lim), r->p->fixed |= l->fixed << low;
+		if (l->size >= 1 && l->size <= 400)
+			r->p->size = l->size;
+		if (l->words)
+			r->p->ink = l->words;
+	}
+}
+
+static void series_begun(OdfReading *r, const Xml *x, const Look *l)
+{
+	const char *a;
+	if ((a = xml_attr(x, "chart:values-cell-range-address")))
+		keep(&r->s->ref[REF_VALS], a);
+	if ((a = xml_attr(x, "chart:label-cell-address")))
+		keep(&r->s->ref[REF_NAME], a);
+	int own = r->p->kind, filled;
+	if ((a = xml_attr(x, "chart:class"))) {
+		own = kind_named(a, &filled), r->p->filled |= filled;
+		if (own != r->p->kind && mixes(own) && mixes(r->p->kind))
+			r->s->as = own + 1;
+		else if (own != r->p->kind && !(r->p->kind == CH_RING && own == CH_PIE))
+			r->odd = 1, own = r->p->kind;
+	}
+	r->s->second = same(xml_attr(x, "chart:attached-axis"), "secondary-y");
+	if (l) {
+		r->s->color = own == CH_LINE || own == CH_SCATTER || (own == CH_RADAR && !r->p->filled) ? l->line : l->fill;
+		r->p->labels |= l->labels;
+		r->p->points |= l->points > 0;
+		r->p->joined |= r->p->kind == CH_SCATTER && !l->bare;
+	}
+}
+
+/* what the chart has: its kind, its axes, its series. l: how it says that looks, or NULL */
+static void odf_part(OdfReading *r, const Xml *x, const char *g, const Look *l, int on)
+{
+	const char *a;
+	if (on && !strcmp(g, "chart:chart") && (a = xml_attr(x, "chart:class"))) {
+		int i = kind_named(a, &r->p->filled);
+		r->odd |= i == CH_KINDS, r->p->kind = i == CH_KINDS ? CH_LINE : i, r->any = 1;
+		if (l)
+			r->p->back = l->fill;
+	} else if (on && !strcmp(g, "chart:legend")) {
+		r->p->legend = !(a = xml_attr(x, "chart:legend-position")) ? CH_RIGHT : !strcmp(a, "bottom") ? CH_BELOW : !strcmp(a, "top") ? CH_ABOVE : CH_RIGHT;
+		if (l && l->size >= 1 && l->size <= 400)
+			r->p->size = l->size;
+		if (l && l->words)
+			r->p->ink = l->words;
+	} else if (on && !strcmp(g, "chart:plot-area") && l) {
+		r->p->kind = r->p->kind == CH_COLUMN && l->upright ? CH_BAR : r->p->kind;
+		r->p->stack = l->full ? CH_FULL : l->stacked ? CH_STACKED : CH_SIDE;
+		r->p->points = l->points > 0;
+	} else if (!strcmp(g, "chart:axis"))
+		axis_in(r, x, l, on);
+	else if (on && !strcmp(g, "chart:grid") && r->dim == 1)
+		r->p->grid = 1;
+	else if (on && !strcmp(g, "chart:categories") && (a = xml_attr(x, "table:cell-range-address")))
+		keep(&r->cats, a);
+	else if (!strcmp(g, "chart:series")) {
+		r->s = on && r->p->m < SERIES ? plot_series(r->p) : NULL, r->slices = 0;
+		if (r->s)
+			series_begun(r, x, l);
+	} else if (on && r->s && !strcmp(g, "chart:domain") && (a = xml_attr(x, "table:cell-range-address")))
+		keep(&r->s->ref[REF_CATS], a);
+	else if (on && r->values && r->p->m == 1 && r->s && !strcmp(g, "chart:data-point")) {
+		int times = (a = xml_attr(x, "chart:repeated")) ? atoi(a) : 1;
+		if (!r->slice && !(r->slice = calloc(POINTS, sizeof *r->slice)))
+			abort();
+		for (; times > 0 && r->slices < POINTS; times--)
+			r->slice[r->slices++] = l ? l->fill : 0;
+	} else if (!strcmp(g, "chart:title")) {
+		r->title = on, r->t.n = on ? 0 : r->t.n;
+		if (on && r->dim < 0 && l && l->size >= 1 && l->size <= 400)
+			r->p->head = l->size;
+	} else if (!strcmp(g, "text:p") && (r->title || (r->table && r->row >= 0)))
+		r->text = on;
+}
+
+/* its own copy of the cells. 0: there's nothing more to be read */
+static int table_part(OdfReading *r, const Xml *x, const char *g, int on)
+{
+	const char *a;
+	if (on && !strcmp(g, "table:table")) {
+		if (!r->values)
+			return 0;
+		r->table = 1;
+	} else if (r->table && !strcmp(g, "table:table-row")) {
+		if (on)
+			r->row++, r->col = 0, r->down = (a = xml_attr(x, "table:number-rows-repeated")) ? atoi(a) : 1;
+		else if (r->down > 1)
+			r->row += r->down < ROWS_MOST ? r->down - 1 : ROWS_MOST;
+		if (r->row > ROWS_MOST)
+			return 0;
+	} else if (r->table && !strcmp(g, "table:table-cell")) {
+		if (on) {
+			r->t.n = 0, r->cell = NAN, r->wide = (a = xml_attr(x, "table:number-columns-repeated")) ? atoi(a) : 1;
+			(void)number(xml_attr(x, "office:value"), &r->cell);
+			return 1;
+		}
+		r->text = 0;
+		for (int i = 0; i < r->wide && i < COLS_MOST && r->col < COLS_MOST && r->tab.n < CELLS_MOST && (r->t.n || !isnan(r->cell)); i++) {
+			if (r->tab.n == r->tab.cap && !(r->tab.c = realloc(r->tab.c, (size_t)(r->tab.cap = r->tab.cap * 2 + 64) * sizeof *r->tab.c)))
+				abort();
+			r->tab.c[r->tab.n] = (TableCell){r->row, r->col + i, r->cell, NULL};
+			if (r->t.n)
+				keep(&r->tab.c[r->tab.n].t, r->t.p);
+			r->tab.n++;
+		}
+		r->col += r->wide > 0 && r->wide < COLS_MOST ? r->wide : COLS_MOST, r->t.n = 0;
+		if (r->col > COLS_MOST)
+			r->col = COLS_MOST;
+	}
+	return 1;
+}
+
 int plot_in_odf(const Zip *z, const char *path, int values, Plot *p)
 {
-	typedef struct { char name[64]; int upright, stacked, full, points, labels, hidden, fixed, bare; uint32_t fill, line, words; double lim[3], size; char how[64]; } Look;
-	typedef struct { char name[64], fmt[96]; } Day;   /* (a way of writing dates, or parts of a hundred) */
+	OdfReading r = {.p = p, .values = values, .dim = -1, .row = -1, .down = 1, .wide = 1, .cell = NAN};
 	ZipIn f;
 	Xml x;
-	Look *look = NULL;
-	Day *day = NULL;
-	int ndays = 0, saying = 0;   /* (saying: within one of those: 1 dates, 2 parts) */
-	Str t = {0};
-	Table tab = {0};
-	char *cats = NULL;
-	int k, n = 0, dim = -1, title = 0, text = 0, odd = 0, any = 0, slices = 0, table = 0, row = -1, col = 0, down = 1, wide = 1;
-	uint32_t *slice = NULL;
-	double cell = NAN;
-	PlotSeries *s = NULL;
+	int k;
 	if (zip_entry(z, path, &f) != 0)
 		return -1;
 	p->legend = CH_NO_LEGEND, p->grid = 0;
 	xml_open(&x, zip_read, &f);
 	while ((k = xml_next(&x)) > 0) {
 		if (k == XML_TEXT) {
-			if (text)
-				add(&t, x.text, x.ntext);
+			if (r.text)
+				add(&r.t, x.text, x.ntext);
 			continue;
 		}
 		const char *g = x.name, *a;
 		int on = k == XML_START;
 		const Look *l = NULL;
 		if (on && (a = xml_attr(&x, "chart:style-name")))
-			for (int i = 0; i < n; i++)
-				l = !strcmp(look[i].name, a) ? &look[i] : l;
-		if (on && !strcmp(g, "style:style") && (a = xml_attr(&x, "style:name"))) {
-			if (!(look = realloc(look, (size_t)(n + 1) * sizeof *look)))
-				abort();
-			look[n] = (Look){.points = -1};
-			snprintf(look[n].name, sizeof look->name, "%s", a);
-			snprintf(look[n++].how, sizeof look->how, "%s", (a = xml_attr(&x, "style:data-style-name")) ? a : "");
-		} else if (!strcmp(g, "number:date-style") || !strcmp(g, "number:percentage-style")) {
-			saying = on && (a = xml_attr(&x, "style:name")) ? 1 + (g[7] == 'p') : 0;
-			if (saying && !(day = realloc(day, (size_t)(ndays + 1) * sizeof *day)))
-				abort();
-			if (saying)
-				day[ndays] = (Day){.fmt = {saying == 2 ? '0' : 0, '%'}}, snprintf(day[ndays++].name, sizeof day->name, "%s", a);
-		} else if (saying == 2) {
-			int places = on && !strcmp(g, "number:number") && (a = xml_attr(&x, "number:decimal-places")) ? atoi(a) : 0;
-			if (places > 0)
-				snprintf(day[ndays - 1].fmt, sizeof day->fmt, "0.%.*s%%", places > 8 ? 8 : places, "00000000");
-		} else if (saying && !strcmp(g, "number:text")) {
-			text = on;
-			if (!on && t.n == 1 && strchr("/-. ,:", *t.p))
-				date_part(day[ndays - 1].fmt, t.p);
-			t.n = 0;
-		} else if (saying && on) {
-			int full = same(xml_attr(&x, "number:style"), "long"), named = same(xml_attr(&x, "number:textual"), "true");
-			date_part(day[ndays - 1].fmt, !strcmp(g, "number:day") ? full ? "dd" : "d" : !strcmp(g, "number:month") ? named ? full ? "mmmm" : "mmm" : full ? "mm" : "m" : !strcmp(g, "number:year") ? full ? "yyyy" : "yy" : "");
-		} else if (on && n && !strcmp(g, "style:chart-properties")) {
-			static const char *const ends[] = {"chart:minimum", "chart:maximum", "chart:interval-major"};
-			Look *q = &look[n - 1];
-			q->upright = (a = xml_attr(&x, "chart:vertical")) && *a == 't';
-			q->stacked = (a = xml_attr(&x, "chart:stacked")) && *a == 't';
-			q->full = (a = xml_attr(&x, "chart:percentage")) && *a == 't';
-			if ((a = xml_attr(&x, "chart:symbol-type")))
-				q->points = strcmp(a, "none") != 0;
-			if ((a = xml_attr(&x, "chart:data-label-number")))
-				q->labels = (strstr(a, "value") ? SAY_VALUE : 0) | (strstr(a, "percentage") ? SAY_PART : 0);
-			q->labels |= same(xml_attr(&x, "chart:data-label-text"), "true") ? SAY_NAME : 0;
-			q->hidden = same(xml_attr(&x, "chart:display-label"), "false");
-			for (int i = 0; i < 3; i++)
-				q->fixed |= number(xml_attr(&x, ends[i]), &q->lim[i]) << i;
-		} else if (on && n && !strcmp(g, "style:graphic-properties")) {
-			if ((a = xml_attr(&x, "draw:fill-color")) && *a == '#' && !same(xml_attr(&x, "draw:fill"), "none"))
-				look[n - 1].fill = 0xff000000u | (uint32_t)strtoul(a + 1, NULL, 16);
-			look[n - 1].bare |= same(xml_attr(&x, "draw:stroke"), "none");
-			if ((a = xml_attr(&x, "svg:stroke-color")) && *a == '#')
-				look[n - 1].line = 0xff000000u | (uint32_t)strtoul(a + 1, NULL, 16);
-		} else if (on && n && !strcmp(g, "style:text-properties")) {
-			if ((a = xml_attr(&x, "fo:font-size")) && strstr(a, "pt"))
-				look[n - 1].size = strtod(a, NULL);
-			if ((a = xml_attr(&x, "fo:color")) && *a == '#')
-				look[n - 1].words = 0xff000000u | (uint32_t)strtoul(a + 1, NULL, 16);
-		} else if (on && !strcmp(g, "chart:chart") && (a = xml_attr(&x, "chart:class"))) {
-			int i = kind_named(a, &p->filled);
-			odd |= i == CH_KINDS, p->kind = i == CH_KINDS ? CH_LINE : i, any = 1;
-			if (l)
-				p->back = l->fill;
-		} else if (on && !strcmp(g, "chart:legend")) {
-			p->legend = !(a = xml_attr(&x, "chart:legend-position")) ? CH_RIGHT : !strcmp(a, "bottom") ? CH_BELOW : !strcmp(a, "top") ? CH_ABOVE : CH_RIGHT;
-			if (l && l->size >= 1 && l->size <= 400)
-				p->size = l->size;
-			if (l && l->words)
-				p->ink = l->words;
-		} else if (on && !strcmp(g, "chart:plot-area") && l) {
-			p->kind = p->kind == CH_COLUMN && l->upright ? CH_BAR : p->kind;
-			p->stack = l->full ? CH_FULL : l->stacked ? CH_STACKED : CH_SIDE;
-			p->points = l->points > 0;
-		} else if (!strcmp(g, "chart:axis")) {
-			int far = same(xml_attr(&x, "chart:name"), "secondary-y") || same(xml_attr(&x, "chart:name"), "secondary-x");
-			dim = !on ? -1 : (a = xml_attr(&x, "chart:dimension")) && *a == 'y' ? 1 + far : far ? 3 : 0;   /* (2: how much, at the other side; 3: what they're of, there: the same) */
-			if (on && l && dim < 3 && p->kind != CH_PIE && p->kind != CH_RING) {
-				int low = dim == 2 ? Z_LOW : dim ? Y_LOW : X_LOW;
-				p->hide |= l->hidden << dim;
-				for (int i = 0; i < ndays; i++)
-					if (*day[i].fmt && !strcmp(day[i].name, l->how))
-						keep(dim == 2 ? &p->zfmt : dim ? &p->fmt : &p->xfmt, day[i].fmt);
-				if (dim || p->kind == CH_SCATTER)
-					memcpy(p->lim + low, l->lim, sizeof l->lim), p->fixed |= l->fixed << low;
-				if (l->size >= 1 && l->size <= 400)
-					p->size = l->size;
-				if (l->words)
-					p->ink = l->words;
-			}
-		} else if (on && !strcmp(g, "chart:grid") && dim == 1)
-			p->grid = 1;
-		else if (on && !strcmp(g, "chart:categories") && (a = xml_attr(&x, "table:cell-range-address")))
-			keep(&cats, a);
-		else if (!strcmp(g, "chart:series")) {
-			s = on && p->m < SERIES ? plot_series(p) : NULL, slices = 0;
-			if (!s)
-				continue;
-			if ((a = xml_attr(&x, "chart:values-cell-range-address")))
-				keep(&s->ref[REF_VALS], a);
-			if ((a = xml_attr(&x, "chart:label-cell-address")))
-				keep(&s->ref[REF_NAME], a);
-			int own = p->kind, filled;
-			if ((a = xml_attr(&x, "chart:class"))) {
-				own = kind_named(a, &filled), p->filled |= filled;
-				if (own != p->kind && mixes(own) && mixes(p->kind))
-					s->as = own + 1;
-				else if (own != p->kind && !(p->kind == CH_RING && own == CH_PIE))
-					odd = 1, own = p->kind;
-			}
-			s->second = same(xml_attr(&x, "chart:attached-axis"), "secondary-y");
-			if (l) {
-				s->color = own == CH_LINE || own == CH_SCATTER || (own == CH_RADAR && !p->filled) ? l->line : l->fill;
-				p->labels |= l->labels;
-				p->points |= l->points > 0;
-				p->joined |= p->kind == CH_SCATTER && !l->bare;
-			}
-		} else if (on && s && !strcmp(g, "chart:domain") && (a = xml_attr(&x, "table:cell-range-address")))
-			keep(&s->ref[REF_CATS], a);
-		else if (on && values && p->m == 1 && s && !strcmp(g, "chart:data-point")) {
-			int times = (a = xml_attr(&x, "chart:repeated")) ? atoi(a) : 1;
-			if (!slice && !(slice = calloc(POINTS, sizeof *slice)))
-				abort();
-			for (; times > 0 && slices < POINTS; times--)
-				slice[slices++] = l ? l->fill : 0;
-		} else if (!strcmp(g, "chart:title")) {
-			title = on, t.n = on ? 0 : t.n;
-			if (on && dim < 0 && l && l->size >= 1 && l->size <= 400)
-				p->head = l->size;
-		} else if (!strcmp(g, "text:p") && (title || (table && row >= 0)))
-			text = on;
-		if (!on && !strcmp(g, "chart:title") && t.n && dim < 3)
-			keep(dim < 0 ? &p->title : dim == 2 ? &p->zname : dim ? &p->yname : &p->xname, t.p), t.n = 0;
-		if (on && !strcmp(g, "table:table")) {   /* (its own copy of the cells) */
-			if (!values)
-				break;
-			table = 1;
-		} else if (table && !strcmp(g, "table:table-row")) {
-			if (on)
-				row++, col = 0, down = (a = xml_attr(&x, "table:number-rows-repeated")) ? atoi(a) : 1;
-			else if (down > 1)
-				row += down < ROWS_MOST ? down - 1 : ROWS_MOST;
-			if (row > ROWS_MOST)
-				break;
-		} else if (table && !strcmp(g, "table:table-cell")) {
-			if (on) {
-				t.n = 0, cell = NAN, wide = (a = xml_attr(&x, "table:number-columns-repeated")) ? atoi(a) : 1;
-				(void)number(xml_attr(&x, "office:value"), &cell);
-				continue;
-			}
-			text = 0;
-			for (int i = 0; i < wide && i < COLS_MOST && col < COLS_MOST && tab.n < CELLS_MOST && (t.n || !isnan(cell)); i++) {
-				if (tab.n == tab.cap && !(tab.c = realloc(tab.c, (size_t)(tab.cap = tab.cap * 2 + 64) * sizeof *tab.c)))
-					abort();
-				tab.c[tab.n] = (TableCell){row, col + i, cell, NULL};
-				if (t.n)
-					keep(&tab.c[tab.n].t, t.p);
-				tab.n++;
-			}
-			col += wide > 0 && wide < COLS_MOST ? wide : COLS_MOST, t.n = 0;
-			if (col > COLS_MOST)
-				col = COLS_MOST;
-		}
+			for (int i = 0; i < r.nlook; i++)
+				l = !strcmp(r.look[i].name, a) ? &r.look[i] : l;
+		if (!look_part(&r, &x, g, on))
+			odf_part(&r, &x, g, l, on);
+		if (!on && !strcmp(g, "chart:title") && r.t.n && r.dim < 3)
+			keep(r.dim < 0 ? &p->title : r.dim == 2 ? &p->zname : r.dim ? &p->yname : &p->xname, r.t.p), r.t.n = 0;
+		if (!table_part(&r, &x, g, on))
+			break;
 	}
-	int bad = k < 0 || f.bad || !any;
+	int bad = k < 0 || f.bad || !r.any;
 	settled(p);
-	xml_close(&x), zip_end(&f), free(t.p), free(look), free(day);
+	xml_close(&x), zip_end(&f), free(r.t.p), free(r.look), free(r.day);
 	for (int i = 0; i < p->m; i++)
 		if (!p->s[i].ref[REF_CATS]) {
-			const char *of = p->kind != CH_SCATTER ? cats : i ? p->s[i - 1].ref[REF_CATS] : NULL;
+			const char *of = p->kind != CH_SCATTER ? r.cats : i ? p->s[i - 1].ref[REF_CATS] : NULL;
 			if (of)
 				keep(&p->s[i].ref[REF_CATS], of);
 		}
 	if (values)
-		from_table(p, &tab);
-	if (slice && p->n)
-		p->slice = slice, slice = NULL;
-	for (int i = 0; i < tab.n; i++)
-		free(tab.c[i].t);
-	free(tab.c), free(cats), free(slice);
-	return bad ? -1 : odd;
+		from_table(p, &r.tab);
+	if (r.slice && p->n)
+		p->slice = r.slice, r.slice = NULL;
+	for (int i = 0; i < r.tab.n; i++)
+		free(r.tab.c[i].t);
+	free(r.tab.c), free(r.cats), free(r.slice);
+	return bad ? -1 : r.odd;
 }
 
 /* where a series' part is: the cells it says, or its place in the table that's written after the chart */
