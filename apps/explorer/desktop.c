@@ -506,6 +506,7 @@ int desktop_main(void)
 	desk_win = ui_window(_("Desktop"), desk_scr_w, desk_scr_h, 0);
 	if (!desk_win)
 		return 1;
+	ui_window_ground(desk_win, -1);   /* (any program's menu or window that goes from over it: no blink before the wallpaper's back) */
 	XSetSelectionOwner(desk_dpy, desk_a_me, desk_win->xwin, CurrentTime);
 	Atom type = XInternAtom(desk_dpy, "_NET_WM_WINDOW_TYPE", False), desktop = XInternAtom(desk_dpy,
 	                                                                                       "_NET_WM_WINDOW_TYPE_DESKTOP", False);

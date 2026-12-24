@@ -49,7 +49,9 @@ void ui_drop_close(void)
 	ui_drop.held = 0;
 	ui_timer_cancel(drop_repeat, NULL);
 	XUngrabPointer(ui_dpy, CurrentTime);
+	ui_uncovering(1);
 	XDestroyWindow(ui_dpy, ui_drop.win);
+	ui_uncovering(0);
 	surface_free(&ui_drop.buf);
 	surface_free(&ui_drop.phys);
 	UiWindow *uw = ui_drop.owner->win;

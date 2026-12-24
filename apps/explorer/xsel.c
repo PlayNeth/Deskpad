@@ -698,7 +698,9 @@ static void ghost_move(int xr, int yr)
 	ghost.gx = gx, ghost.gy = gy;
 	if (ghost.visible) {
 		ghost_paint();
+		ui_uncovering(1);
 		XMoveWindow(dpy, ghost.win, dpx(gx), dpx(gy));
+		ui_uncovering(0);
 	}
 }
 
@@ -717,7 +719,9 @@ static void ghost_set_badge(int badge)
 static void ghost_hide(void)
 {
 	if (ghost.win) {
+		ui_uncovering(1);
 		XDestroyWindow(dpy, ghost.win);
+		ui_uncovering(0);
 		ghost.win = None;
 	}
 	if (ghost.snap) {
@@ -740,7 +744,9 @@ void xsel_drag_ghost_visible(int on)
 		XMapRaised(dpy, ghost.win);
 		ghost.mapped = 1;
 	} else if (!ghost.visible && ghost.mapped) {
+		ui_uncovering(1);
 		XUnmapWindow(dpy, ghost.win);
+		ui_uncovering(0);
 		ghost.mapped = 0;
 	}
 }

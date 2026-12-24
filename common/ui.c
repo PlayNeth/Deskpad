@@ -270,6 +270,27 @@ int ui_init(void)
 	return 0;
 }
 
+static void ground_set(UiWindow *uw, long to)
+{
+	if (to < 0)
+		XSetWindowBackgroundPixmap(ui_dpy, uw->xwin, None);
+	else
+		XSetWindowBackground(ui_dpy, uw->xwin, (unsigned long)to);
+}
+
+void ui_window_ground(UiWindow *uw, long pixel)
+{
+	uw->ground = pixel;
+	ground_set(uw, pixel);
+}
+
+void ui_uncovering(int on)   /* (the server does all of it in the order it's asked, so it needn't be waited for) */
+{
+	for (UiWindow *uw = ui_windows; uw; uw = uw->next)
+		if (uw->ground >= 0)
+			ground_set(uw, on ? -1 : uw->ground);
+}
+
 /* ---------- windows and widgets ---------- */
 
 UiWindow *ui_window(const char *title, int w, int h, int dialog)
@@ -286,7 +307,8 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 	Window root = RootWindow(ui_dpy, ui_scr);
 	/* (what's in the window stays where it is while it's resized, and only what's new of it is filled: without
 	   that the server wipes all of it at each step, and it blinks until it's drawn again) */
-	XSetWindowAttributes wa = {.background_pixel = pixel(C_FACE), .bit_gravity = ui_rtl ? NorthEastGravity : NorthWestGravity};
+	uw->ground = (long)pixel(C_FACE);
+	XSetWindowAttributes wa = {.background_pixel = (unsigned long)uw->ground, .bit_gravity = ui_rtl ? NorthEastGravity : NorthWestGravity};
 	uw->xwin = XCreateWindow(ui_dpy, root, 0, 0, (unsigned)dpx(w), (unsigned)dpx(h), 0, CopyFromParent, InputOutput, CopyFromParent,
 	                         CWBackPixel | CWBitGravity, &wa);
 	XSelectInput(ui_dpy, uw->xwin, ExposureMask | KeyPressMask | KeyReleaseMask | ButtonPressMask | ButtonReleaseMask |

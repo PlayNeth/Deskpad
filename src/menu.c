@@ -393,8 +393,10 @@ static void close_from(int k)
 {
 	while (nlv > k) {
 		Level *l = &lv[--nlv];
+		clients_uncovering(1);
 		fx_close(&l->fx);
 		XDestroyWindow(dpy, l->win);
+		clients_uncovering(0);
 		switcher_uncovered();
 		surface_free(&l->buf);
 		surface_free(&l->phys);

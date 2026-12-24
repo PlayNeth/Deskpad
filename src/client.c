@@ -1297,6 +1297,19 @@ void client_close(Client *c)
 		XKillClient(dpy, c->win);
 }
 
+/* a menu of ours goes from over them: Deskpad's own programs' windows aren't filled there by the server meanwhile, which
+   would be seen as a blink of gray before they draw there again (their own menus do the same: ui_uncovering) */
+void clients_uncovering(int on)
+{
+	for (Client *c = clients; c; c = c->next)
+		if (c->place_key && !c->iconic && !strncmp(c->place_key, "Deskpad.", 8)) {
+			if (on)
+				XSetWindowBackgroundPixmap(dpy, c->win, None);
+			else
+				XSetWindowBackground(dpy, c->win, pixel(C_FACE));
+		}
+}
+
 void clients_update_ewmh(void)
 {
 	Window list[1024];

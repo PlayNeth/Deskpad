@@ -266,6 +266,7 @@ void client_icons_changed(Window w);   /* (tells one of Deskpad's windows) */
 void client_app(Client *c);          /* (re)works out app_id and group_key when the app list changed */
 void client_constrain(Client *c, int *w, int *h);
 void clients_update_ewmh(void);
+void clients_uncovering(int on);      /* one of our menus is about to go from over them (0: it's gone): see the function */
 void focus_next(int dir);            /* Alt+Tab */
 void focus_cycle(int dir);           /* Alt+Esc: immediate Z-order cycle */
 int client_on_desktop(const Client *c, int d);

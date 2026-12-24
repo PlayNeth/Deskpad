@@ -1116,8 +1116,9 @@ int main(int argc, char **argv)
 	if (!win)
 		return 1;
 	/* (over everything, no frame: there's no window manager, and in test mode there may be one) */
-	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = pixel(bg_color)};
-	XChangeWindowAttributes(dpy, win->xwin, CWOverrideRedirect | CWBackPixel, &a);
+	XSetWindowAttributes a = {.override_redirect = True};
+	XChangeWindowAttributes(dpy, win->xwin, CWOverrideRedirect, &a);
+	ui_window_ground(win, (long)pixel(bg_color));
 	arrow = XCreateFontCursor(dpy, XC_left_ptr);
 	XDefineCursor(dpy, win->xwin, arrow);
 	XDefineCursor(dpy, DefaultRootWindow(dpy), arrow);   /* (the bare server's X otherwise, between screens) */

@@ -233,7 +233,7 @@ msgstr ""
 msgid "Printers"
 msgstr ""
 
-#: src/taskbar_menus.c:731 apps/cpl/main.c:1375 apps/explorer/main.c:978 daemons/volume/mixer.c:291 apps/taskmgr/main.c:680 apps/media/player.c:1537 apps/media/viewer.c:1146 apps/moviemaker/main.c:1180 apps/calc/main.c:774 apps/notepad/main.c:1561 apps/paint/adv.c:2329 apps/paint/main.c:1379 apps/archive/main.c:786 apps/disks/main.c:1339 apps/defrag/main.c:935 apps/devices/main.c:1307 apps/services/main.c:759 apps/events/main.c:717 apps/sysinfo/main.c:1331 apps/folio/main.c:1410 apps/help/main.c:621 apps/help/main.c:628 apps/sheet/main.c:1019 apps/write/main.c:1050 apps/show/main.c:1302 common/ui_menu.c:489
+#: src/taskbar_menus.c:731 apps/cpl/main.c:1375 apps/explorer/main.c:978 daemons/volume/mixer.c:291 apps/taskmgr/main.c:680 apps/media/player.c:1537 apps/media/viewer.c:1146 apps/moviemaker/main.c:1180 apps/calc/main.c:774 apps/notepad/main.c:1561 apps/paint/adv.c:2329 apps/paint/main.c:1379 apps/archive/main.c:786 apps/disks/main.c:1339 apps/defrag/main.c:935 apps/devices/main.c:1307 apps/services/main.c:759 apps/events/main.c:717 apps/sysinfo/main.c:1331 apps/folio/main.c:1410 apps/help/main.c:621 apps/help/main.c:628 apps/sheet/main.c:1019 apps/write/main.c:1050 apps/show/main.c:1302 common/ui_menu.c:493
 msgid "Help"
 msgstr ""
 
@@ -245,7 +245,7 @@ msgstr ""
 msgid "All Programs"
 msgstr ""
 
-#: src/taskbar_menus.c:744 daemons/greeter/main.c:1138
+#: src/taskbar_menus.c:744 daemons/greeter/main.c:1139
 msgid "Shut Down..."
 msgstr ""
 
@@ -3034,7 +3034,7 @@ msgstr ""
 msgid "Up One Level"
 msgstr ""
 
-#: apps/cpl/main.c:1236 common/ui_menu.c:490
+#: apps/cpl/main.c:1236 common/ui_menu.c:494
 msgid "Help Topics"
 msgstr ""
 
@@ -14853,7 +14853,7 @@ msgstr ""
 msgid "Other User"
 msgstr ""
 
-#: daemons/greeter/main.c:679 daemons/greeter/main.c:698 daemons/greeter/main.c:1167
+#: daemons/greeter/main.c:679 daemons/greeter/main.c:698 daemons/greeter/main.c:1168
 msgid "Type your password"
 msgstr ""
 
@@ -14869,7 +14869,7 @@ msgstr ""
 msgid "After you log on, you can add or change accounts in Control Panel, Users and Passwords."
 msgstr ""
 
-#: daemons/greeter/main.c:1141
+#: daemons/greeter/main.c:1142
 msgid "Accessibility"
 msgstr ""
 

@@ -912,8 +912,9 @@ int main(int argc, char **argv)
 	cover = ui_window("deskpad-lock", scr_w, scr_h, 1);
 	if (!cover)
 		return 1;
-	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = BlackPixel(dpy, DefaultScreen(dpy))};
-	XChangeWindowAttributes(dpy, cover->xwin, CWOverrideRedirect | CWBackPixel, &a);
+	XSetWindowAttributes a = {.override_redirect = True};
+	XChangeWindowAttributes(dpy, cover->xwin, CWOverrideRedirect, &a);
+	ui_window_ground(cover, (long)BlackPixel(dpy, DefaultScreen(dpy)));
 	cover->on_close = stays;
 	canvas = ui_add(cover, UI_CUSTOM, 0, 0, scr_w, scr_h, "");
 	canvas->draw = draw_canvas;

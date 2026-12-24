@@ -101,7 +101,9 @@ void ui_pmenu_fx_flush(void *arg)   /* (live shadow updates for open popup menus
 {
 	(void)arg;
 	ui_timer_cancel(ui_pmenu_fx_flush, NULL);
+	ui_uncovering(1);   /* (it may take a shadow away for a moment) */
 	int t = fx_tick();
+	ui_uncovering(0);
 	if (t >= 0)
 		ui_timer(t, ui_pmenu_fx_flush, NULL);
 }
@@ -168,9 +170,11 @@ static void menu_draw(Menu *m)
 static void menu_free(Menu *m)
 {
 	ui_timer_cancel(menu_fx_tick, m);
+	ui_uncovering(1);
 	fx_close(&m->fx);
 	if (m->win)
 		XDestroyWindow(ui_dpy, m->win);
+	ui_uncovering(0);
 	m->win = None;
 	if (!ui_pmenu.m[0].win && !ui_pmenu.m[1].win)
 		ui_timer_cancel(ui_pmenu_fx_flush, NULL);

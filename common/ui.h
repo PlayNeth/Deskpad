@@ -170,6 +170,7 @@ struct UiWindow {
 	const char *alt_keys;
 	int cues;                         /* (access keys' underlines shown: Alt held, and no click since) */
 	unsigned keys_sig;                /* (what the access keys were worked out for) */
+	long ground;                      /* (ui_window_ground's) */
 	unsigned keys_quick;              /* (and the widgets as they stood then: unchanged, nothing's looked at again) */
 	UiWindow *next;
 };
@@ -178,6 +179,12 @@ int ui_init(void);   /* 0 on success: opens the display, fonts, input method */
 void ui_set_class(const char *name);   /* WM_CLASS for the windows made after (default deskpad-control) */
 const char *ui_class(void);
 Display *ui_display(void);
+/* what the X server fills a window with where something over it has gone, till the program draws there again: a color's pixel (the
+   face of the windows, unless this says otherwise), or -1 for nothing, so what was there is seen till then */
+void ui_window_ground(UiWindow *uw, long pixel);
+/* on: something of the program's own is about to go from over its windows (a menu, a list): nothing's filled there, or it'd be
+   seen as a blink of gray. Off: it's gone */
+void ui_uncovering(int on);
 /* the screen's size now (DisplayWidth/Height keep the size it had when the program started: after xrandr
    changes it, menus and popups would stop at the old edge) */
 void ui_screen_size(int *w, int *h);
