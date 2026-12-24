@@ -122,27 +122,27 @@ int geom_open(const char *g)
 	return !strcmp(g, "line") || strstr(g, "Connector1") || strstr(g, "Connector2") || strstr(g, "Connector3") || strstr(g, "Bracket") || strstr(g, "Brace") || !strcmp(g, "arc");
 }
 
-static void make(const Shape *s, Path *p)
-{
-	const char *g = s->geom;
-	double w = s->w, h = s->h, ss = fmin(w, h), a[4] = {0}, q[48];
-	int adj[8] = {0}, n = geom_adj(g, adj);
-	for (int i = 0; i < 4; i++)
-		a[i] = (i < s->nadj && n ? s->adj[i] : adj[i]) / 100000.0;
 #define IS(t) (!strcmp(g, t))
-	if (s->npath) {
-		part(p, 0);
-		for (int i = 0; i < s->npath; i++) {
-			const PathPoint *k = &s->path[i];
-			if (k->op == P_MOVE && p->n > p->sub[p->nsub - 1].from)
-				part(p, 0);
-			if (k->op == P_CLOSE)
-				p->sub[p->nsub - 1].closed = 1;
-			else
-				to(p, k->x * w, k->y * h);
-		}
-		return;
+
+/* The outlines by what they're like. Each family draws one of its own, w by h, and says whether it had it: g is its name, ss the shorter of
+ * w and h, a what its handles set (parts of 1) */
+
+static void own_path(const Shape *s, Path *p, double w, double h)
+{
+	part(p, 0);
+	for (int i = 0; i < s->npath; i++) {
+		const PathPoint *k = &s->path[i];
+		if (k->op == P_MOVE && p->n > p->sub[p->nsub - 1].from)
+			part(p, 0);
+		if (k->op == P_CLOSE)
+			p->sub[p->nsub - 1].closed = 1;
+		else
+			to(p, k->x * w, k->y * h);
 	}
+}
+
+static int lines(const char *g, Path *p, double w, double h, const double *a)
+{
 	if (IS("line") || IS("straightConnector1"))
 		part(p, 0), to(p, 0, 0), to(p, w, h);
 	else if (IS("bentConnector2"))
@@ -158,7 +158,14 @@ static void make(const Shape *s, Path *p)
 			else
 				to(p, 3 * u * u * t * w * a[0] + 3 * u * t * t * w * a[0] + t * t * t * w, 3 * u * t * t * h + t * t * t * h);
 		}
-	} else if (IS("ellipse") || IS("flowChartConnector"))
+	} else
+		return 0;
+	return 1;
+}
+
+static int boxes(const char *g, Path *p, double w, double h, double ss, const double *a)   /* (and what's round: with their corners cut) */
+{
+	if (IS("ellipse") || IS("flowChartConnector"))
 		part(p, 1), arc(p, w / 2, h / 2, w / 2, h / 2, 0, 360), p->n--;
 	else if (IS("smileyFace")) {
 		part(p, 1), arc(p, w / 2, h / 2, w / 2, h / 2, 0, 360), p->n--;
@@ -180,7 +187,28 @@ static void make(const Shape *s, Path *p)
 		snip_box(p, w, h, ss * a[0], ss * a[0], ss * a[1], ss * a[1]);
 	else if (IS("snip2DiagRect"))
 		snip_box(p, w, h, ss * a[0], ss * a[1], ss * a[0], ss * a[1]);
-	else if (IS("triangle") || IS("flowChartExtract")) {
+	else
+		return 0;
+	return 1;
+}
+
+/* as many sides as it says, all alike: stretched to fill its box */
+static void regular(Path *p, double w, double h, int k)
+{
+	double q[24], x0 = 2, x1 = -2, y0 = 2, y1 = -2;
+	for (int i = 0; i < k; i++) {
+		double t = (-90 + i * 360.0 / k + (k == 10 || k == 12 ? 180.0 / k : 0)) * M_PI / 180;
+		q[2 * i] = cos(t), q[2 * i + 1] = sin(t);
+		x0 = fmin(x0, q[2 * i]), x1 = fmax(x1, q[2 * i]), y0 = fmin(y0, q[2 * i + 1]), y1 = fmax(y1, q[2 * i + 1]);
+	}
+	for (int i = 0; i < k; i++)
+		q[2 * i] = (q[2 * i] - x0) / (x1 - x0) * w, q[2 * i + 1] = (q[2 * i + 1] - y0) / (y1 - y0) * h;
+	poly(p, q, k);
+}
+
+static int polygons(const char *g, Path *p, double w, double h, double ss, const double *a)
+{
+	if (IS("triangle") || IS("flowChartExtract")) {
 		double x = IS("triangle") ? w * a[0] : w / 2;
 		const double t[] = {0, h, x, 0, w, h};
 		poly(p, t, 3);
@@ -210,18 +238,9 @@ static void make(const Shape *s, Path *p)
 	} else if (IS("flowChartOffpageConnector")) {
 		const double t[] = {0, 0, w, 0, w, h * 0.8, w / 2, h, 0, h * 0.8};
 		poly(p, t, 5);
-	} else if (IS("pentagon") || IS("heptagon") || IS("decagon") || IS("dodecagon")) {
-		int k = IS("pentagon") ? 5 : IS("heptagon") ? 7 : IS("decagon") ? 10 : 12;
-		double x0 = 2, x1 = -2, y0 = 2, y1 = -2;   /* (stretched to fill its box) */
-		for (int i = 0; i < k; i++) {
-			double t = (-90 + i * 360.0 / k + (k == 10 || k == 12 ? 180.0 / k : 0)) * M_PI / 180;
-			q[2 * i] = cos(t), q[2 * i + 1] = sin(t);
-			x0 = fmin(x0, q[2 * i]), x1 = fmax(x1, q[2 * i]), y0 = fmin(y0, q[2 * i + 1]), y1 = fmax(y1, q[2 * i + 1]);
-		}
-		for (int i = 0; i < k; i++)
-			q[2 * i] = (q[2 * i] - x0) / (x1 - x0) * w, q[2 * i + 1] = (q[2 * i + 1] - y0) / (y1 - y0) * h;
-		poly(p, q, k);
-	} else if (IS("hexagon") || IS("flowChartPreparation")) {
+	} else if (IS("pentagon") || IS("heptagon") || IS("decagon") || IS("dodecagon"))
+		regular(p, w, h, IS("pentagon") ? 5 : IS("heptagon") ? 7 : IS("decagon") ? 10 : 12);
+	else if (IS("hexagon") || IS("flowChartPreparation")) {
 		double x = IS("hexagon") ? fmin(ss * a[0], w / 2) : w * 0.2;
 		const double t[] = {0, h / 2, x, 0, w - x, 0, w, h / 2, w - x, h, x, h};
 		poly(p, t, 6);
@@ -234,7 +253,15 @@ static void make(const Shape *s, Path *p)
 			star(p, w, h, 5, a[0] * 2, 1.05146, 1.10557);
 		else
 			star(p, w, h, k < 4 ? 4 : k, a[0] * 2, k == 6 || k == 10 ? k == 6 ? 1.1547 : 1.05146 : 1, 1);
-	} else if (IS("rightArrow") || IS("leftArrow") || IS("upArrow") || IS("downArrow")) {
+	} else
+		return 0;
+	return 1;
+}
+
+static int arrows(const char *g, Path *p, double w, double h, double ss, const double *a)
+{
+	double q[48];
+	if (IS("rightArrow") || IS("leftArrow") || IS("upArrow") || IS("downArrow")) {
 		int up = IS("upArrow") || IS("downArrow"), k = arrow(up ? h : w, up ? w : h, a[0], a[1], q);
 		part(p, 1);
 		for (int i = 0; i < k; i++) {
@@ -255,7 +282,14 @@ static void make(const Shape *s, Path *p)
 		double x = fmin(ss * a[0], w);
 		const double t[] = {0, 0, w - x, 0, w, h / 2, w - x, h, 0, h, x, h / 2};
 		poly(p, t, IS("chevron") ? 6 : 5);
-	} else if (IS("plus")) {
+	} else
+		return 0;
+	return 1;
+}
+
+static int crosses_and_frames(const char *g, Path *p, double w, double h, double ss, const double *a)
+{
+	if (IS("plus")) {
 		double x = ss * fmin(a[0], 0.5);
 		const double t[] = {0, x, x, x, x, 0, w - x, 0, w - x, x, w, x, w, h - x, w - x, h - x, w - x, h, x, h, x, h - x, 0, h - x};
 		poly(p, t, 12);
@@ -276,29 +310,66 @@ static void make(const Shape *s, Path *p)
 		double r = ss * fmin(a[0], 0.5);
 		const double o[] = {0, 0, w, 0, w, h, 0, h}, i[] = {r, r, r, h - r, w - r, h - r, w - r, r};
 		poly(p, o, 4), poly(p, i, 4), p->sub[p->nsub - 1].closed = 2;
-	} else if (IS("wedgeRectCallout") || IS("wedgeRoundRectCallout") || IS("wedgeEllipseCallout")) {
-		double x = w / 2 + w * a[0], y = h / 2 + h * a[1], dx = x - w / 2, dy = y - h / 2;
-		if (IS("wedgeEllipseCallout")) {
-			double t = atan2(dy / (h / 2), dx / (w / 2)) * 180 / M_PI;
-			part(p, 1), arc(p, w / 2, h / 2, w / 2, h / 2, t + 11, 338), to(p, x, y);
-			return;
-		}
-		int side = fabs(dx) * h > fabs(dy) * w ? dx < 0 ? 3 : 1 : dy < 0 ? 0 : 2;   /* (which edge the tail's from, top first) */
-		double r = IS("wedgeRoundRectCallout") ? ss * 0.16667 : 0, u = side & 1 ? h : w, k = (side & 1 ? dy : dx) < 0 ? u * 7 / 24 : u * 17 / 24, e = u / 8;
-		part(p, 1);
-		r > 0 ? arc(p, r, r, r, r, 180, 90) : to(p, 0, 0);
-		if (side == 0)
-			to(p, k - e, 0), to(p, x, y), to(p, k + e, 0);
-		r > 0 ? arc(p, w - r, r, r, r, 270, 90) : to(p, w, 0);
-		if (side == 1)
-			to(p, w, k - e), to(p, x, y), to(p, w, k + e);
-		r > 0 ? arc(p, w - r, h - r, r, r, 0, 90) : to(p, w, h);
-		if (side == 2)
-			to(p, k + e, h), to(p, x, y), to(p, k - e, h);
-		r > 0 ? arc(p, r, h - r, r, r, 90, 90) : to(p, 0, h);
-		if (side == 3)
-			to(p, 0, k + e), to(p, x, y), to(p, 0, k - e);
-	} else if (IS("can") || IS("flowChartMagneticDisk")) {
+	} else
+		return 0;
+	return 1;
+}
+
+static void callout(const char *g, Path *p, double w, double h, double ss, const double *a)   /* (a box, or an ellipse, with a tail) */
+{
+	double x = w / 2 + w * a[0], y = h / 2 + h * a[1], dx = x - w / 2, dy = y - h / 2;
+	if (IS("wedgeEllipseCallout")) {
+		double t = atan2(dy / (h / 2), dx / (w / 2)) * 180 / M_PI;
+		part(p, 1), arc(p, w / 2, h / 2, w / 2, h / 2, t + 11, 338), to(p, x, y);
+		return;
+	}
+	int side = fabs(dx) * h > fabs(dy) * w ? dx < 0 ? 3 : 1 : dy < 0 ? 0 : 2;   /* (which edge the tail's from, top first) */
+	double r = IS("wedgeRoundRectCallout") ? ss * 0.16667 : 0, u = side & 1 ? h : w, k = (side & 1 ? dy : dx) < 0 ? u * 7 / 24 : u * 17 / 24, e = u / 8;
+	part(p, 1);
+	r > 0 ? arc(p, r, r, r, r, 180, 90) : to(p, 0, 0);
+	if (side == 0)
+		to(p, k - e, 0), to(p, x, y), to(p, k + e, 0);
+	r > 0 ? arc(p, w - r, r, r, r, 270, 90) : to(p, w, 0);
+	if (side == 1)
+		to(p, w, k - e), to(p, x, y), to(p, w, k + e);
+	r > 0 ? arc(p, w - r, h - r, r, r, 0, 90) : to(p, w, h);
+	if (side == 2)
+		to(p, k + e, h), to(p, x, y), to(p, k - e, h);
+	r > 0 ? arc(p, r, h - r, r, r, 90, 90) : to(p, 0, h);
+	if (side == 3)
+		to(p, 0, k + e), to(p, x, y), to(p, 0, k - e);
+}
+
+static void arc_shape(const char *g, Path *p, double w, double h, double ss, const double *a)
+{
+	double f = a[0] * 100000 / 60000, z = a[1] * 100000 / 60000, sw = fmod(z - f + 720, 360);
+	sw = sw < 0.01 ? 360 : sw;
+	if (IS("blockArc")) {
+		double r = ss * fmin(a[2], 0.5);
+		part(p, 1), arc(p, w / 2, h / 2, w / 2, h / 2, f, sw), arc(p, w / 2, h / 2, w / 2 - r, h / 2 - r, f + sw, -sw);
+	} else {
+		part(p, IS("arc") ? 0 : 1), arc(p, w / 2, h / 2, w / 2, h / 2, f, sw);
+		if (IS("pie"))
+			to(p, w / 2, h / 2);
+	}
+}
+
+static void bracket(const char *g, Path *p, double w, double h, double ss, const double *a)
+{
+	int left = *g == 'l', brace = strstr(g, "Brace") != NULL;
+	double r = fmin(ss * a[0], h / (brace ? 4 : 2)), m = h * a[1], from = p->n;
+	part(p, 0);
+	if (brace)
+		arc(p, w, r, w / 2, r, 270, -90), arc(p, 0, m - r, w / 2, r, 0, 90), arc(p, 0, m + r, w / 2, r, 270, 90), arc(p, w, h - r, w / 2, r, 180, -90);
+	else
+		arc(p, w, r, w, r, 270, -90), arc(p, w, h - r, w, r, 180, -90);
+	for (int i = (int)from; !left && i < p->n; i++)
+		p->xy[2 * i] = w - p->xy[2 * i];
+}
+
+static int solids_and_arcs(const char *g, Path *p, double w, double h, double ss, const double *a)
+{
+	if (IS("can") || IS("flowChartMagneticDisk")) {
 		double r = IS("can") ? fmin(ss * a[0], h) / 2 : h / 6;
 		part(p, 1), arc(p, w / 2, r, w / 2, r, 180, 180), arc(p, w / 2, h - r, w / 2, r, 0, 180);
 		part(p, 0), arc(p, w / 2, r, w / 2, r, 180, -180);
@@ -308,48 +379,44 @@ static void make(const Shape *s, Path *p)
 		poly(p, o, 6);
 		part(p, 0), to(p, 0, r), to(p, w - r, r), to(p, w, 0);
 		part(p, 0), to(p, w - r, r), to(p, w - r, h);
-	} else if (IS("pie") || IS("arc") || IS("chord") || IS("blockArc")) {
-		double f = a[0] * 100000 / 60000, z = a[1] * 100000 / 60000, sw = fmod(z - f + 720, 360);
-		sw = sw < 0.01 ? 360 : sw;
-		if (IS("blockArc")) {
-			double r = ss * fmin(a[2], 0.5);
-			part(p, 1), arc(p, w / 2, h / 2, w / 2, h / 2, f, sw), arc(p, w / 2, h / 2, w / 2 - r, h / 2 - r, f + sw, -sw);
-		} else {
-			part(p, IS("arc") ? 0 : 1), arc(p, w / 2, h / 2, w / 2, h / 2, f, sw);
-			if (IS("pie"))
-				to(p, w / 2, h / 2);
+	} else if (IS("pie") || IS("arc") || IS("chord") || IS("blockArc"))
+		arc_shape(g, p, w, h, ss, a);
+	else if (strstr(g, "Bracket") || strstr(g, "Brace"))
+		bracket(g, p, w, h, ss, a);
+	else
+		return 0;
+	return 1;
+}
+
+static void cloud(Path *p, double w, double h)
+{
+	static const double c[][5] = {{0.17, 0.52, 0.165, 0.21, 0}, {0.25, 0.28, 0.17, 0.21, 0}, {0.47, 0.2, 0.16, 0.19, 0}, {0.7, 0.22, 0.17, 0.21, 0}, {0.84, 0.45, 0.155, 0.22, 0}, {0.76, 0.72, 0.18, 0.21, 0}, {0.53, 0.8, 0.17, 0.19, 0}, {0.29, 0.75, 0.17, 0.19, 0}};
+	part(p, 1);
+	for (int i = 0; i < 90; i++) {   /* (round it: the farthest any of them reaches) */
+		double t = (180 + i * 4) * M_PI / 180, dx = cos(t), dy = sin(t), far = 0.2;
+		for (int k = 0; k < 8; k++) {
+			double A = dx * dx / (c[k][2] * c[k][2]) + dy * dy / (c[k][3] * c[k][3]), ex = 0.5 - c[k][0], ey = 0.5 - c[k][1];
+			double B = 2 * (ex * dx / (c[k][2] * c[k][2]) + ey * dy / (c[k][3] * c[k][3])), C = ex * ex / (c[k][2] * c[k][2]) + ey * ey / (c[k][3] * c[k][3]) - 1, D = B * B - 4 * A * C;
+			if (D > 0)
+				far = fmax(far, (-B + sqrt(D)) / (2 * A));
 		}
-	} else if (strstr(g, "Bracket") || strstr(g, "Brace")) {
-		int left = *g == 'l', brace = strstr(g, "Brace") != NULL;
-		double r = fmin(ss * a[0], h / (brace ? 4 : 2)), m = h * a[1], from = p->n;
-		part(p, 0);
-		if (brace)
-			arc(p, w, r, w / 2, r, 270, -90), arc(p, 0, m - r, w / 2, r, 0, 90), arc(p, 0, m + r, w / 2, r, 270, 90), arc(p, w, h - r, w / 2, r, 180, -90);
-		else
-			arc(p, w, r, w, r, 270, -90), arc(p, w, h - r, w, r, 180, -90);
-		for (int i = (int)from; !left && i < p->n; i++)
-			p->xy[2 * i] = w - p->xy[2 * i];
-	} else if (IS("heart")) {
+		to(p, (0.5 + dx * far) * w, (0.5 + dy * far) * h);
+	}
+}
+
+static int pictures(const char *g, Path *p, double w, double h)
+{
+	if (IS("heart")) {
 		part(p, 1);
 		for (int i = 0; i < 60; i++) {
 			double t = i * M_PI / 30, x = 16 * pow(sin(t), 3), y = 13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t);
 			to(p, (x + 16) / 32 * w, (12 - y) / 29 * h);
 		}
-	} else if (IS("cloud")) {
-		static const double c[][5] = {{0.17, 0.52, 0.165, 0.21, 0}, {0.25, 0.28, 0.17, 0.21, 0}, {0.47, 0.2, 0.16, 0.19, 0}, {0.7, 0.22, 0.17, 0.21, 0}, {0.84, 0.45, 0.155, 0.22, 0}, {0.76, 0.72, 0.18, 0.21, 0}, {0.53, 0.8, 0.17, 0.19, 0}, {0.29, 0.75, 0.17, 0.19, 0}};
-		part(p, 1);
-		for (int i = 0; i < 90; i++) {   /* (round it: the farthest any of them reaches) */
-			double t = (180 + i * 4) * M_PI / 180, dx = cos(t), dy = sin(t), far = 0.2;
-			for (int k = 0; k < 8; k++) {
-				double A = dx * dx / (c[k][2] * c[k][2]) + dy * dy / (c[k][3] * c[k][3]), ex = 0.5 - c[k][0], ey = 0.5 - c[k][1];
-				double B = 2 * (ex * dx / (c[k][2] * c[k][2]) + ey * dy / (c[k][3] * c[k][3])), C = ex * ex / (c[k][2] * c[k][2]) + ey * ey / (c[k][3] * c[k][3]) - 1, D = B * B - 4 * A * C;
-				if (D > 0)
-					far = fmax(far, (-B + sqrt(D)) / (2 * A));
-			}
-			to(p, (0.5 + dx * far) * w, (0.5 + dy * far) * h);
-		}
-	} else if (IS("lightningBolt")) {
+	} else if (IS("cloud"))
+		cloud(p, w, h);
+	else if (IS("lightningBolt")) {
 		static const double t[] = {8472, 0, 12860, 6080, 11050, 6797, 16577, 12007, 14767, 12877, 21600, 21600, 10012, 14915, 12222, 13987, 5022, 9705, 7602, 8382, 0, 3890};
+		double q[22];
 		for (int i = 0; i < 11; i++)
 			q[2 * i] = t[2 * i] / 21600 * w, q[2 * i + 1] = t[2 * i + 1] / 21600 * h;
 		poly(p, q, 11);
@@ -366,7 +433,24 @@ static void make(const Shape *s, Path *p)
 		part(p, 1), to(p, 0, 0), to(p, w, 0), to(p, w, h * 0.82);
 		for (int i = 1; i <= 20; i++)
 			to(p, w * (1 - i / 20.0), h * (0.88 - 0.06 * cos(i * M_PI / 10) - 0.05 * sin(i * M_PI / 10) * (i < 10 ? 0.4 : 1.4)));
-	} else {   /* (one we haven't: its box) */
+	} else
+		return 0;
+	return 1;
+}
+
+static void make(const Shape *s, Path *p)
+{
+	const char *g = s->geom;
+	double w = s->w, h = s->h, ss = fmin(w, h), a[4] = {0};
+	int adj[8] = {0}, n = geom_adj(g, adj);
+	for (int i = 0; i < 4; i++)
+		a[i] = (i < s->nadj && n ? s->adj[i] : adj[i]) / 100000.0;
+	if (s->npath)
+		own_path(s, p, w, h);
+	else if (IS("wedgeRectCallout") || IS("wedgeRoundRectCallout") || IS("wedgeEllipseCallout"))
+		callout(g, p, w, h, ss, a);
+	else if (!lines(g, p, w, h, a) && !boxes(g, p, w, h, ss, a) && !polygons(g, p, w, h, ss, a) && !arrows(g, p, w, h, ss, a) &&
+	         !crosses_and_frames(g, p, w, h, ss, a) && !solids_and_arcs(g, p, w, h, ss, a) && !pictures(g, p, w, h)) {   /* (one we haven't: its box) */
 		const double t[] = {0, 0, w, 0, w, h, 0, h};
 		poly(p, t, 4);
 	}
