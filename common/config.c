@@ -80,7 +80,7 @@ static void add(Config *c, Line l)
 }
 
 /* a value as written: a line break or any other control character can't be kept on its line, so it's written as \n,
-   \t, \r or \xHH, and a backslash as \\ (malloc'd) */
+   \t, \r or \xHH, and a backslash as \\; so is a space at either end (malloc'd) */
 static char *encode(const char *v)
 {
 	char *out = malloc(strlen(v) * 4 + 1), *o = out;
@@ -97,7 +97,7 @@ static char *encode(const char *v)
 			*o++ = '\\', *o++ = 't';
 		else if (*s == '\r')
 			*o++ = '\\', *o++ = 'r';
-		else if (*s < 0x20 || *s == 0x7f)
+		else if (*s < 0x20 || *s == 0x7f || (*s == ' ' && (s == (const unsigned char *)v || !s[1])))   /* (a space it begins or ends with: those round it aren't its own) */
 			o += sprintf(o, "\\x%02x", *s);
 		else
 			*o++ = (char)*s;
