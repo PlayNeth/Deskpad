@@ -22,4 +22,5 @@ read -r -t 20 n <&3 || { echo "the X server didn't start"; exit 1; }
 trap 'kill $X' EXIT
 for i in 1 2 3 4 5 6; do DISPLAY=:$n LANG=$([ $((i % 2)) = 0 ] && echo pt_BR.UTF-8 || echo ar_EG.UTF-8) run "$D/libtest-asan" windows 1500 $i; done
 for i in 7 8 9; do DISPLAY=:$n run "$D/libtest-plain" windows 8000 $i; done
+DISPLAY=:$n run "$D/libtest-plain" commands 200
 python3 "$T/libtest.py" "$WORK/plain" "$WORK/inst" "$D" "${XSERVER:-Xvfb}"

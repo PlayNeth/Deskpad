@@ -964,6 +964,7 @@ void ui_run(void)
 		if (uw)
 			window_event(uw, &e);
 	}
+	XSync(ui_dpy, False);   /* (what was done last, as it closed, is the server's before the program ends) */
 }
 
 int ui_tray_dock(Window win)
@@ -1029,5 +1030,5 @@ void ui_deskpad_command(const char *cmd)
 {
 	XChangeProperty(ui_dpy, RootWindow(ui_dpy, ui_scr), a_command, a_utf8, 8, PropModeReplace, (const unsigned char *)cmd,
 	                (int)strlen(cmd));
-	XFlush(ui_dpy);
+	XSync(ui_dpy, False);   /* (the server forgets what a program that's gone had only sent: OK closes it straight away) */
 }

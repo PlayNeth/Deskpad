@@ -2,6 +2,7 @@
  * the library that's tested, not a copy. With its sanitized build. Prints problems only.
  *   libtest files FOLDER [HOW MANY [SEED]]     settings, languages, programs' lists, pictures and texts, broken and whole
  *   libtest windows [HOW MANY [SEED]]          windows of every widget opened, changed, typed and clicked at and closed
+ *   libtest commands [HOW MANY]                programs that tell Deskpad something and are gone at once: it's always there
  *   libtest close WINDOW...                    those of other programs told to close, as with their X (for libtest.py) */
 #include "browse.h"
 #include "config.h"
@@ -536,6 +537,38 @@ static void shared(void)
 	ui_close(u), surface_free(&s);
 }
 
+/* a program that says "reload" and ends, with events on their way to it: the word's there, every time */
+static void commands(int many)
+{
+	Display *d = XOpenDisplay(NULL);
+	Atom a = d ? XInternAtom(d, "_DESKPAD_COMMAND", False) : None, type;
+	int lost = 0;
+	for (int i = 0; d && i < many; i++) {
+		XDeleteProperty(d, DefaultRootWindow(d), a), XSync(d, False), fflush(stdout);
+		pid_t p = fork();
+		if (p == 0) {
+			if (ui_init())
+				_exit(1);
+			UiWindow *u = ui_window("commands", 200, 200, 0);
+			ui_show(u), XSync(ui_display(), False);
+			for (int k = 0; k < 20; k++)
+				XClearArea(ui_display(), u->xwin, 0, 0, 0, 0, True);
+			ui_deskpad_command("reload");
+			_exit(0);
+		}
+		waitpid(p, NULL, 0), usleep(3000);
+		int fmt;
+		unsigned long n = 0, after;
+		unsigned char *v = NULL;
+		XGetWindowProperty(d, DefaultRootWindow(d), a, 0, 16, False, AnyPropertyType, &type, &fmt, &n, &after, &v);
+		lost += n != 6;
+		if (v)
+			XFree(v);
+	}
+	if (!d || lost)
+		printf("commands: %d of %d lost, sent by programs that ended at once\n", lost, many);
+}
+
 int main(int argc, char **argv)
 {
 	int many = argc > 3 ? atoi(argv[3]) : 0;
@@ -557,6 +590,10 @@ int main(int argc, char **argv)
 		for (int i = 2; i < argc; i++)
 			tell_close(strtoul(argv[i], NULL, 0));
 		XSync(ui_display(), False);
+		return 0;
+	}
+	if (argc > 1 && !strcmp(argv[1], "commands")) {
+		commands(argc > 2 ? atoi(argv[2]) : 200);
 		return 0;
 	}
 	if (argc < 2 || strcmp(argv[1], "windows"))
