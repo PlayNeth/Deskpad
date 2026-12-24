@@ -261,11 +261,12 @@ static void style_part(In *in, Xml *x, int k, OStyle **s, int *list, int *lvl)
 		snprintf(in->ls[in->nls].name, sizeof in->ls->name, "%s", v);
 		in->ls[in->nls].now = 0, *list = in->ls[in->nls++].list = doc_list(in->d, &l);
 	} else if (*list > 0 && !strncmp(n, "text:list-level-style-", 22) && (v = xml_attr(x, "text:level"))) {
-		*lvl = atoi(v) - 1;
-		if (*lvl < 0 || *lvl > 8) {
+		*lvl = atoi(v);
+		if (*lvl < 1 || *lvl > 9) {
 			*lvl = -1;
 			return;
 		}
+		--*lvl;
 		ListLevel *q = &in->d->list[*list - 1].lv[*lvl];
 		if (!strcmp(n + 22, "bullet")) {
 			int len = 0;
@@ -518,8 +519,9 @@ static Drawn *shape_in(In *in, const Node *n, Goes *o)
 		if (t->n > 1 || (t->n && t->p[0].n) || box)   /* (every line has an empty one) */
 			w->text = text;
 	}
-	if (w->text && in->d->text[w->text].p[in->d->text[w->text].n - 1].table)
-		words_begin(in->d, w->text, in->d->text[w->text].p[0].look, doc_set(in->d, &in->d->style[ST_NORMAL].set));
+	const Text *own = &in->d->text[w->text];
+	if (w->text && (!own->n || own->p[own->n - 1].table))   /* (none at all: a list with nothing in it) */
+		words_begin(in->d, w->text, own->n ? own->p[0].look : doc_look(in->d, &in->d->style[ST_NORMAL].look), doc_set(in->d, &in->d->style[ST_NORMAL].set));
 	s->fit = s->fit == FIT_SHRINK ? FIT_NONE : s->fit;
 	if (geom_open(s->geom) && !w->text)
 		s->kind = SH_LINE;
@@ -721,7 +723,7 @@ typedef struct {
 	int inp, sp;                     /* (in a paragraph; the last letter was a space, or there's none yet) */
 	Mark span[64]; int ns;           /* (the letters' looks, one in another) */
 	Look base, now;                  /* (the paragraph's letters; what's written now, by letters_now) */
-	int lists[10], deep, item, in_item, anew;   /* (the list we're in at each level, and which level; in an item, that has a paragraph already; anew: its numbers begin again) */
+	int lists[10], deep, deeper, item, in_item, anew;   /* (the list we're in at each level, and which level (deeper: how many past the ninth); in an item, that has a paragraph already; anew: its numbers begin again) */
 	TableIn *tab;
 	int nested, ncols, gone;         /* (nested: how deep in tables that aren't kept; gone: in a cell that's covered) */
 	int downs[64], row_n, r0;        /* (how far down each column's cell goes on, and how wide: * 1000; how many rows alike, and where this one's cells begin) */
@@ -915,7 +917,11 @@ static void list_in(Body *u, const Xml *x, int go)
 			u->anew = !xml_attr(x, "text:continue-list") && !(on && *on == 't');
 		u->lists[u->deep] = v ? list_by(u->in, v, u->anew) : u->deep > 1 ? u->lists[u->deep - 1] : 0;
 		u->anew = v ? 0 : u->anew;
-	} else if (!go && u->deep)
+	} else if (go)   /* (deeper than lists go: at the ninth's) */
+		u->deeper++;
+	else if (u->deeper)
+		u->deeper--;
+	else if (u->deep)
 		u->deep--;
 	u->item = u->in_item = 0;
 }

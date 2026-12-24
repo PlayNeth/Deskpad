@@ -1354,7 +1354,7 @@ static int table_part(Body *u, const Xml *x, const char *n, int go)
 	} else if (go && !strcmp(n, "gridBefore"))
 		u->tab->c = num_at(x, "val", 0) > 0 && num_at(x, "val", 0) < 60 ? num_at(x, "val", 0) : 0;
 	else if (go && !strcmp(n, "trHeight")) {
-		if (u->tab->r < 2048)
+		if (u->tab->r >= 0 && u->tab->r < 2048)
 			u->tab->height[u->tab->r] = num_at(x, "val", 0);
 	} else if (go && !strcmp(n, "tblHeader"))
 		u->tab->head |= u->tab->r == 0;
@@ -1626,6 +1626,7 @@ static void drawn_in(Body *u, Xml *x, const char *n)
 	u->b = &d->text[u->text];   /* (there may be more of them now) */
 	if (seen)
 		vml ? vml_in(u->in, t, u->p, &l) : drawing_in(u->in, t, u->p, &l);
+	u->b = &d->text[u->text];   /* (and more yet: a watermark's words) */
 	tree_free(t);
 }
 
