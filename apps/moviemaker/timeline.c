@@ -34,6 +34,8 @@ static UiBar hbar, vbar;
 static int bar_held;             /* (1: the bottom bar, 2: the side one) */
 
 enum { D_NONE, D_CURSOR, D_MOVE, D_TRIM_L, D_TRIM_R, D_FADE_IN, D_FADE_OUT, D_LOOP, D_LEVEL, D_PAN, D_ENV };
+static int clicked_id;       /* (the event pressed last) */
+static int press_chosen;     /* (it was one of several chosen: a click with no drag leaves it alone chosen) */
 static int drag, drag_moved, drag_track, drag_id, drag_x0, drag_y0, drag_env;
 static double drag_t0, drag_loop_a;
 typedef struct {
@@ -1007,7 +1009,8 @@ static void context_menu(int x_root, int y_root)
 	    {.label = _("Fade In (1 Second)"), .id = 6, .disabled = !sel}, {.label = _("Fade Out (1 Second)"), .id = 7, .disabled = !sel},
 	    {.label = _("No Fades"), .id = 8, .disabled = !sel}, {.separator = 1},
 	    {.label = _("Transition"), .sub = tx, .nsub = TX_COUNT, .disabled = !sel}, {.separator = 1},
-	    {.label = _("Ungroup"), .id = 9, .disabled = !sel}};
+	    {.label = _("Group\tG"), .id = 10, .disabled = !timeline_can_group(1)},
+	    {.label = _("Ungroup\tU"), .id = 9, .disabled = !timeline_can_group(0)}};
 	ui_menu(uw, m, (int)(sizeof m / sizeof *m), x_root, y_root, context_chosen);
 }
 
@@ -1050,14 +1053,7 @@ static void context_chosen(UiWindow *w, int id)
 					P.tr[i].ev[k].fade_in = P.tr[i].ev[k].fade_out = 0;
 		changed(_("No Fades"));
 		break;
-	case 9:
-		undo_push(_("Ungroup"));
-		for (int i = 0; i < P.ntr; i++)
-			for (int k = 0; k < P.tr[i].nev; k++)
-				if (P.tr[i].ev[k].selected)
-					P.tr[i].ev[k].group = 0;
-		changed(_("Ungroup"));
-		break;
+	case 9: case 10: timeline_group(id == 10); break;
 	default:
 		if (id >= 100 && id < 100 + TX_COUNT) {
 			undo_push(_("Transition"));
@@ -1277,6 +1273,7 @@ static void press_event(XEvent *e, int ti, int ei)
 		return;
 	}
 	last_click = e->xbutton.time, last_id = me->id;
+	clicked_id = me->id, press_chosen = me->selected && !(e->xbutton.state & ControlMask);
 	if (e->xbutton.state & ControlMask) {
 		int on = !me->selected;
 		me->selected = on;
@@ -1331,6 +1328,7 @@ static void press_lane(XEvent *e)
 	}
 	if (e->xbutton.button == Button3) {
 		ctx_id = ev ? ev->id : 0, ctx_track = ev ? ti : -1;
+		clicked_id = ctx_id;
 		if (ev && !ev->selected) {
 			select_none();
 			P.tr[ti].ev[ei].selected = 1;
@@ -1451,6 +1449,28 @@ static void move_events(const Orig *od, double dt, int y)
 	}
 }
 
+/* an event's start (left) or end brought to `to`, from how it was */
+static void trim_to(int ti, Event *ev, const Orig *o, int left, double to)
+{
+	double dur = media_dur(ev), fr = 1 / project_fps();
+	if (left) {   /* (not before the file's start, nor the timeline's; a frame left at least) */
+		double lo = ev->kind == EV_MEDIA && isfinite(dur) ? o->start - o->offset : 0, hi = o->start + o->length - fr;
+		lo = lo < 0 ? 0 : lo;
+		to = to < lo ? lo : to > hi ? hi : to;
+		ev->start = to, ev->length = o->length - (to - o->start);
+		if (ev->kind == EV_MEDIA && isfinite(dur))
+			ev->offset = o->offset + (to - o->start);
+	} else {   /* (not past the file's end) */
+		double hi = isfinite(dur) ? o->start + (dur - o->offset) : INFINITY, lo = o->start + fr;
+		to = to > hi ? hi : to < lo ? lo : to;
+		ev->length = to - o->start;
+	}
+	ev->fade_in = ev->fade_in > ev->length ? ev->length : ev->fade_in;
+	ev->fade_out = ev->fade_out > ev->length ? ev->length : ev->fade_out;
+	if (left)   /* (last: ev is another's place after it) */
+		track_sort(&P.tr[ti]);
+}
+
 /* the dragged edge snapped first: the others, its group's, trimmed by the same amount */
 static void trim_events(const Orig *od, double dt)
 {
@@ -1462,27 +1482,7 @@ static void trim_events(const Orig *od, double dt)
 		Event *ev = find_id(orig[i].id, &ti, &ei);
 		if (!ev)
 			continue;
-		double dur = media_dur(ev), fr = 1 / project_fps();
-		if (drag == D_TRIM_L) {
-			/* (not before the file's start, nor the timeline's; a frame left at least) */
-			double lo = ev->kind == EV_MEDIA && isfinite(dur) ? orig[i].start - orig[i].offset : 0;
-			lo = lo < 0 ? 0 : lo;
-			double hi = orig[i].start + orig[i].length - fr, ns = orig[i].start + dt;
-			ns = ns < lo ? lo : ns > hi ? hi : ns;
-			double moved = ns - orig[i].start;
-			ev->start = ns, ev->length = orig[i].length - moved;
-			if (ev->kind == EV_MEDIA && isfinite(dur))
-				ev->offset = orig[i].offset + moved;
-			track_sort(&P.tr[ti]);
-		} else {
-			/* (not past the file's end; a frame left at least) */
-			double hi = isfinite(dur) ? orig[i].start + (dur - orig[i].offset) : INFINITY, lo = orig[i].start + fr;
-			double ne = orig[i].start + orig[i].length + dt;
-			ne = ne > hi ? hi : ne < lo ? lo : ne;
-			ev->length = ne - orig[i].start;
-		}
-		ev->fade_in = ev->fade_in > ev->length ? ev->length : ev->fade_in;
-		ev->fade_out = ev->fade_out > ev->length ? ev->length : ev->fade_out;
+		trim_to(ti, ev, &orig[i], drag == D_TRIM_L, (drag == D_TRIM_L ? orig[i].start : orig[i].start + orig[i].length) + dt);
 	}
 }
 
@@ -1556,6 +1556,13 @@ static void release(void)
 	}
 	if (drag == D_LOOP && (!drag_moved || P.loop_b - P.loop_a < 1 / project_fps()))   /* (a click: no region) */
 		P.loop_a = P.loop_b = 0;
+	int ti, ei;
+	Event *me = drag == D_MOVE && !drag_moved && press_chosen ? find_id(drag_id, &ti, &ei) : NULL;
+	if (me) {
+		select_none();
+		me->selected = 1;
+		select_group(me->group, 1);
+	}
 	drag = D_NONE;
 	free(orig);
 	orig = NULL, norig = 0;
@@ -1612,13 +1619,159 @@ int timeline_hover(XEvent *e)
 	return 0;
 }
 
+/* ---------- what the keys do ---------- */
+
+int timeline_can_group(int on)
+{
+	int n = 0;
+	for (int i = 0; i < P.ntr; i++)
+		for (int k = 0; k < P.tr[i].nev; k++)
+			n += P.tr[i].ev[k].selected && (on || P.tr[i].ev[k].group);
+	return n > on;
+}
+
+/* the chosen events moved together from now on; or each by itself: a video's sound apart from its picture, then, and the
+   one clicked last alone chosen, to be moved or deleted without the other */
+void timeline_group(int on)
+{
+	if (!timeline_can_group(on))
+		return;
+	int group = on ? mm_next_group++ : 0, one = -1, several = 0, ti, ei;
+	undo_push(on ? _("Group") : _("Ungroup"));
+	for (int i = 0; i < P.ntr; i++)
+		for (int k = 0; k < P.tr[i].nev; k++) {
+			Event *e = &P.tr[i].ev[k];
+			if (!e->selected)
+				continue;
+			several |= !e->group || (one >= 0 && e->group != one);
+			one = e->group;
+			e->group = group;
+		}
+	Event *me = on || several ? NULL : find_id(clicked_id, &ti, &ei);
+	if (me && me->selected) {
+		select_none();
+		me->selected = 1;
+	}
+	changed(on ? _("Group") : _("Ungroup"));
+}
+
+void timeline_trim(int end)
+{
+	double t = frame_snap(cursor);
+	orig_take();
+	int done = 0;
+	for (int i = 0; i < norig; i++) {
+		if (t <= orig[i].start + 1e-6 || t >= orig[i].start + orig[i].length - 1e-6)   /* (the cursor isn't in it) */
+			continue;
+		if (!done)
+			undo_push(_("Trim"));
+		done = 1;
+		int ti, ei;
+		Event *ev = find_id(orig[i].id, &ti, &ei);
+		if (ev)
+			trim_to(ti, ev, &orig[i], !end, t);
+	}
+	free(orig);
+	orig = NULL, norig = 0;
+	if (done)
+		changed(_("Trim"));
+}
+
+/* the chosen events moved by a frame or more, none before 0 */
+static void nudge(double dt)
+{
+	orig_take();
+	for (int i = 0; i < norig; i++)
+		dt = orig[i].start + dt < 0 ? -orig[i].start : dt;
+	if (norig && fabs(dt) > 1e-9) {
+		undo_push(_("Move"));
+		for (int i = 0; i < norig; i++) {
+			int ti, ei;
+			Event *ev = find_id(orig[i].id, &ti, &ei);
+			if (ev)
+				ev->start = orig[i].start + dt, track_sort(&P.tr[ti]);
+		}
+		changed(_("Move"));
+	}
+	free(orig);
+	orig = NULL, norig = 0;
+}
+
+/* where the cursor would go: the chosen events' start or end; or the next edge of any event, before it or after */
+static double edge_from(int chosen, int after)
+{
+	double best = NAN;
+	for (int i = 0; i < P.ntr; i++)
+		for (int k = 0; k < P.tr[i].nev; k++) {
+			const Event *e = &P.tr[i].ev[k];
+			for (int s = 0; s < 2; s++) {
+				double t = s ? e->start + e->length : e->start;
+				if (chosen ? !e->selected || s != after : after ? t <= cursor + 1e-6 : t >= cursor - 1e-6)
+					continue;
+				if (isnan(best) || (chosen == after ? t > best : t < best))
+					best = t;
+			}
+		}
+	return best;
+}
+
+static void go(double t)
+{
+	if (isnan(t))
+		return;
+	play_stop();
+	set_cursor(t);
+	ensure_visible(cursor);
+}
+
+static void mark(int out)   /* (the loop's start or end put at the cursor; the other end's kept, when it's on its side) */
+{
+	double t = frame_snap(cursor), end = project_length();
+	if (out)
+		P.loop_a = P.loop_a < t && P.loop_b > P.loop_a ? P.loop_a : 0, P.loop_b = t;
+	else
+		P.loop_b = P.loop_b > t && P.loop_b > P.loop_a ? P.loop_b : end > t ? end : t, P.loop_a = t;
+	if (P.loop_b - P.loop_a < 1 / project_fps())
+		P.loop_a = P.loop_b = 0;
+	ui_damage(tl);
+}
+
+int timeline_snapping(void) { return snapping; }
+
+void timeline_toggle(int snap)
+{
+	if (snap)
+		snapping = !snapping;
+	else
+		looping = !looping;
+	ui_damage(tbar);
+}
+
 /* ---------- keys ---------- */
 
 int timeline_key(KeySym sym, unsigned state)
 {
-	int ctrl = state & ControlMask;
+	int ctrl = state & ControlMask, alt = state & Mod1Mask;
 	double f = 1 / project_fps();
+	if (ctrl && alt) {
+		if (sym != XK_Left && sym != XK_Right)
+			return 0;
+		go(edge_from(0, sym == XK_Right));
+		return 1;
+	}
 	switch (sym) {
+	case XK_u: case XK_U: if (!ctrl) { timeline_group(0); return 1; } break;
+	case XK_g: case XK_G: if (!ctrl) { timeline_group(1); return 1; } break;
+	case XK_i: case XK_I: case XK_o: case XK_O: if (!ctrl) { mark(sym == XK_o || sym == XK_O); return 1; } break;
+	case XK_bracketleft: case XK_bracketright:
+		if (alt)
+			timeline_trim(sym == XK_bracketright);
+		else if (!ctrl)
+			go(edge_from(1, sym == XK_bracketright));
+		return 1;
+	case XK_KP_4: case XK_KP_Left: nudge(-f); return 1;
+	case XK_KP_6: case XK_KP_Right: nudge(f); return 1;
+	case XK_F8: timeline_toggle(1); return 1;
 	case XK_Left: play_stop(); set_cursor(frame_snap(cursor - (ctrl ? 1 : f))); ensure_visible(cursor); return 1;
 	case XK_Right: play_stop(); set_cursor(frame_snap(cursor + (ctrl ? 1 : f))); ensure_visible(cursor); return 1;
 	case XK_Home: play_stop(); set_cursor(0); ensure_visible(0); return 1;
@@ -1641,7 +1794,7 @@ int timeline_key(KeySym sym, unsigned state)
 			return 1;
 		}
 		break;
-	case XK_l: case XK_L: if (!ctrl) { looping = !looping; ui_damage(tbar); return 1; } break;
+	case XK_q: case XK_Q: case XK_l: case XK_L: if (!ctrl) { timeline_toggle(0); return 1; } break;
 	}
 	return 0;
 }

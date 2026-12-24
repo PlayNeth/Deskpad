@@ -672,7 +672,8 @@ static void command(int id);
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_IMPORT, M_RENDER, M_PROPS, M_QUIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE,
        M_DELETE, M_SELALL, M_SPLIT, M_FADE_IN, M_FADE_OUT, M_ZOOM_IN, M_ZOOM_OUT, M_WAVE_FIT, M_VTRACK, M_ATRACK, M_MARKER, M_TITLE,
-       M_COLOR, M_PLAY, M_HW_DECODE, M_ABOUT, M_TRIMMER };
+       M_COLOR, M_PLAY, M_HW_DECODE, M_ABOUT, M_TRIMMER,
+       M_TRIM_START, M_TRIM_END, M_GROUP, M_UNGROUP, M_LOOP, M_SNAP };
 
 static int hw_decode = 1;   /* (the graphics card decoding the files, when it can: moviemaker.conf's [options]) */
 
@@ -738,6 +739,9 @@ static void menubar_clicked(Widget *w)
 		                  {.label = _("Copy\tCtrl+C"), .id = M_COPY, .disabled = !sel}, {.label = _("Paste\tCtrl+V"), .id = M_PASTE},
 		                  {.label = _("Delete\tDel"), .id = M_DELETE, .disabled = !sel}, {.separator = 1},
 		                  {.label = _("Select All\tCtrl+A"), .id = M_SELALL}, {.label = _("Split\tS"), .id = M_SPLIT},
+		                  {.label = _("Trim Start\tAlt+["), .id = M_TRIM_START, .disabled = !sel}, {.label = _("Trim End\tAlt+]"), .id = M_TRIM_END, .disabled = !sel},
+		                  {.separator = 1}, {.label = _("Group\tG"), .id = M_GROUP, .disabled = !timeline_can_group(1)},
+		                  {.label = _("Ungroup\tU"), .id = M_UNGROUP, .disabled = !timeline_can_group(0)},
 		                  {.separator = 1}, {.label = _("Fade In (1 Second)"), .id = M_FADE_IN, .disabled = !sel},
 		                  {.label = _("Fade Out (1 Second)"), .id = M_FADE_OUT, .disabled = !sel}};
 		ui_menubar_open(w, m, (int)(sizeof m / sizeof *m), menu_chosen);
@@ -759,7 +763,9 @@ static void menubar_clicked(Widget *w)
 		break;
 	}
 	case 4: {
-		UiMenuItem m[] = {{.label = play_running() ? _("Stop\tSpace") : _("Play\tSpace"), .id = M_PLAY}, {.separator = 1},
+		UiMenuItem m[] = {{.label = play_running() ? _("Stop\tSpace") : _("Play\tSpace"), .id = M_PLAY},
+		                  {.label = _("Loop Playback\tQ"), .id = M_LOOP, .checked = timeline_looping()}, {.separator = 1},
+		                  {.label = _("Enable Snapping\tF8"), .id = M_SNAP, .checked = timeline_snapping()},
 		                  {.label = _("Use Hardware Decoding"), .id = M_HW_DECODE, .checked = hw_decode}};
 		ui_menubar_open(w, m, (int)(sizeof m / sizeof *m), menu_chosen);
 		break;
@@ -1019,6 +1025,9 @@ static void command(int id)
 	case M_DELETE: timeline_delete(); break;
 	case M_SELALL: timeline_select_all(); break;
 	case M_SPLIT: timeline_split(); break;
+	case M_TRIM_START: case M_TRIM_END: timeline_trim(id == M_TRIM_END); break;
+	case M_GROUP: case M_UNGROUP: timeline_group(id == M_GROUP); break;
+	case M_LOOP: case M_SNAP: timeline_toggle(id == M_SNAP); break;
 	case M_FADE_IN: timeline_fade(0, 1); break;
 	case M_FADE_OUT: timeline_fade(1, 1); break;
 	case M_ZOOM_IN: timeline_zoom(1.25); break;
@@ -1074,6 +1083,7 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		case XK_v: case XK_V: command(M_PASTE); return 1;
 		case XK_a: case XK_A: command(M_SELALL); return 1;
 		case XK_q: case XK_Q: command(shift ? M_VTRACK : M_ATRACK); return 1;
+		case XK_Left: case XK_Right: return alt && timeline_key(sym, state);   /* (wherever the keyboard is) */
 		}
 		return 0;
 	}

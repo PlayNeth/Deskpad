@@ -205,6 +205,11 @@ void timeline_add_part(const char *path, double offset, double len);   /* (the T
 int timeline_overlay_track(double t0, double t1);   /* (a video track free then, else a new one on top) */
 void timeline_delete(void);
 void timeline_split(void);
+int timeline_can_group(int on);      /* (there's something chosen to put in a group; on 0: in one, to take out) */
+void timeline_group(int on);
+void timeline_trim(int end);         /* (the chosen events' start, or end, brought to the cursor) */
+int timeline_snapping(void);
+void timeline_toggle(int snap);      /* (snapping; 0: the loop) */
 void timeline_select_all(void);
 int timeline_has_selection(void);
 void timeline_copy(int cut);
