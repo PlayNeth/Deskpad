@@ -43,7 +43,7 @@ void colors_sync(void);
 void layers_sync(void);
 void hist_sync(void);
 enum { LC_NEW = 1, LC_DUP, LC_DELETE, LC_MASK, LC_CLIP, LC_UP, LC_DOWN, LC_MERGE, LC_FLATTEN, LC_MERGE_VIS, LC_PROPS,
-       LC_MASK_DELETE, LC_MASK_APPLY, LC_LOCK };
+       LC_MASK_DELETE };
 void layer_cmd(int id);         /* (an LC_...) */
 
 /* ---------- advdlg.c: the dialogs, the filters ---------- */

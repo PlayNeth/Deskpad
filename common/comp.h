@@ -34,6 +34,7 @@ typedef struct CompLayer {
 	uint8_t mask_default;         /* (255: shows all; 0: hides all) */
 	int mask_on;
 	uint8_t lut[3][256];          /* (CL_ADJUST: each channel through its table) */
+	int set[6];                   /* (CL_ADJUST: the settings its tables were made from, to be opened again with: the program's) */
 	void *user;                   /* (the program's: a text layer's text, say) */
 	int ntiles;                   /* (how many tiles it was made with: the picture's then) */
 } CompLayer;

@@ -6,7 +6,6 @@
 #include "i18n.h"
 
 #include <X11/Xutil.h>
-#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,6 +21,7 @@ static Widget *dlg_w[12];
 static CompLayer *dlg_layer;
 static int dlg_kind, dlg_new;
 static uint8_t dlg_lut_was[3][256];
+static int dlg_set_was[6];
 
 static void dlg_cancel(Widget *w);
 static int filter_cancel(void);
@@ -81,7 +81,7 @@ static void dlg_cancel(Widget *w)
 			if (adv_doc->active >= comp_count(adv_doc->ci))
 				adv_doc->active = comp_count(adv_doc->ci) - 1;
 		} else
-			memcpy(dlg_layer->lut, dlg_lut_was, sizeof dlg_lut_was);
+			memcpy(dlg_layer->lut, dlg_lut_was, sizeof dlg_lut_was), memcpy(dlg_layer->set, dlg_set_was, sizeof dlg_set_was);
 		hist_drop(adv_doc);
 		adv_damage_all();
 	}
@@ -93,11 +93,11 @@ static void dlg_cancel(Widget *w)
 
 void layer_props_dialog(void)
 {
+	if (dlg)   /* (first: an adjustment given up takes its layer with it) */
+		ui_close(dlg);
 	CompLayer *l = adv_doc ? comp_layer(adv_doc->ci, adv_doc->active) : NULL;
 	if (!l)
 		return;
-	if (dlg)
-		ui_close(dlg);
 	dlg_doc = adv_doc, dlg_step = NULL, dlg_props = l;
 	dlg = ui_window(_("Layer Properties"), 320, 100, 1);
 	if (!dlg)
@@ -125,60 +125,22 @@ static void adj_compute(void)
 	double v[6];
 	for (int i = 0; i < 6; i++)
 		v[i] = dlg_w[i] ? dlg_w[i]->value : 0;
+	for (int i = 0; i < 6; i++)
+		l->set[i] = (int)v[i];
+	fx_lut_identity(l->lut);
 	switch (dlg_kind) {   /* (the shared builders: Photoshop's curves for these) */
-	case ADJ_BRIGHTNESS: case ADJ_LEVELS: case ADJ_CURVES: case ADJ_EXPOSURE: case ADJ_POSTERIZE:
-		fx_lut_identity(l->lut);
-		if (dlg_kind == ADJ_BRIGHTNESS)
-			fx_lut_brightness_contrast(l->lut, FX_RGB, (int)v[0], (int)v[1]);
-		else if (dlg_kind == ADJ_LEVELS)
-			fx_lut_levels(l->lut, FX_RGB, (int)v[0], (float)(v[2] / 100), (int)v[1], (int)v[3], (int)v[4]);
-		else if (dlg_kind == ADJ_CURVES) {   /* (the midtones' point, dragged up or down) */
-			int xy[6] = {0, 0, 128, 128 + (int)(v[0] * 1.27), 255, 255};
-			fx_lut_curves(l->lut, FX_RGB, xy, 3);
-		} else if (dlg_kind == ADJ_EXPOSURE)
-			fx_lut_exposure(l->lut, FX_RGB, (float)(v[0] / 100), (float)(v[1] / 1000), (float)(v[2] / 100));
-		else
-			fx_lut_posterize(l->lut, FX_RGB, (int)v[0] < 2 ? 2 : (int)v[0]);
-		adv_damage_all();
-		return;
+	case ADJ_BRIGHTNESS: fx_lut_brightness_contrast(l->lut, FX_RGB, (int)v[0], (int)v[1]); break;
+	case ADJ_LEVELS: fx_lut_levels(l->lut, FX_RGB, (int)v[0], (float)(v[2] / 100), (int)v[1], (int)v[3], (int)v[4]); break;
+	case ADJ_CURVES: {   /* (the midtones' point, dragged up or down) */
+		int xy[6] = {0, 0, 128, 128 + (int)(v[0] * 1.27), 255, 255};
+		fx_lut_curves(l->lut, FX_RGB, xy, 3);
+		break;
 	}
-	for (int x = 0; x < 256; x++) {
-		double t = x / 255.0, o = t;
-		switch (dlg_kind) {
-		case ADJ_BRIGHTNESS: {   /* (brightness -150..150, contrast -50..100: around the middle, as Photoshop's) */
-			o = t + v[0] / 255.0;
-			double c = v[1] / 100.0;
-			o = (o - 0.5) * (c >= 0 ? 1 + c * 2 : 1 + c) + 0.5;
-			break;
-		}
-		case ADJ_LEVELS: {   /* (in black, in white, gamma x100, out black, out white) */
-			double ib = v[0] / 255, iw = v[1] / 255, g = v[2] / 100, ob = v[3] / 255, ow = v[4] / 255;
-			double u = iw > ib ? (t - ib) / (iw - ib) : 0;
-			u = u < 0 ? 0 : u > 1 ? 1 : u;
-			o = ob + pow(u, 1 / (g > 0.01 ? g : 0.01)) * (ow - ob);
-			break;
-		}
-		case ADJ_CURVES: {   /* (a midtone point dragged up or down: a gamma, near enough) */
-			double g = pow(2, v[0] / 50.0);
-			o = pow(t, 1 / g);
-			break;
-		}
-		case ADJ_EXPOSURE: {   /* (exposure in stops x100, offset x1000, gamma x100) */
-			o = t * pow(2, v[0] / 100.0) + v[1] / 1000.0;
-			o = o < 0 ? 0 : pow(o, 1 / (v[2] > 1 ? v[2] / 100.0 : 0.01));
-			break;
-		}
-		case ADJ_INVERT: o = 1 - t; break;
-		case ADJ_POSTERIZE: {
-			int lv = (int)v[0] < 2 ? 2 : (int)v[0];
-			o = floor(t * lv * 0.9999) / (lv - 1);
-			break;
-		}
-		case ADJ_THRESHOLD: o = x >= v[0] ? 1 : 0; break;
-		}
-		int iv = (int)lround(o * 255);
-		iv = iv < 0 ? 0 : iv > 255 ? 255 : iv;
-		l->lut[0][x] = l->lut[1][x] = l->lut[2][x] = (uint8_t)iv;
+	case ADJ_EXPOSURE: fx_lut_exposure(l->lut, FX_RGB, (float)(v[0] / 100), (float)(v[1] / 1000), (float)(v[2] / 100)); break;
+	case ADJ_POSTERIZE: fx_lut_posterize(l->lut, FX_RGB, (int)v[0] < 2 ? 2 : (int)v[0]); break;
+	default:   /* (Invert, Threshold) */
+		for (int x = 0; x < 256; x++)
+			l->lut[0][x] = l->lut[1][x] = l->lut[2][x] = (uint8_t)(dlg_kind == ADJ_INVERT ? 255 - x : x >= v[0] ? 255 : 0);
 	}
 	adv_damage_all();
 }
@@ -253,7 +215,7 @@ void adjust_dialog(int kind)
 		hist_begin(adv_doc, _(adj_names[kind]));
 		hist_layers(adv_doc);
 	}
-	memcpy(dlg_lut_was, l->lut, sizeof dlg_lut_was);
+	memcpy(dlg_lut_was, l->lut, sizeof dlg_lut_was), memcpy(dlg_set_was, l->set, sizeof dlg_set_was);
 	dlg_layer = l, dlg_kind = kind, dlg_doc = adv_doc, dlg_step = adv_doc->open;
 	memset(dlg_w, 0, sizeof dlg_w);
 	memset(dlg_div, 0, sizeof dlg_div);
@@ -287,7 +249,7 @@ void adjust_dialog(int kind)
 	for (int i = 0; i < nf; i++) {
 		ui_add(dlg, UI_LABEL, 10, 14 + i * 34, 110, 16, _(f[i].label));
 		Widget *t = dlg_w[i] = ui_add(dlg, UI_TRACKBAR, 120, 8 + i * 34, 200, 28, "");
-		t->min = f[i].min, t->max = f[i].max, t->value = f[i].def, t->step = 1;
+		t->min = f[i].min, t->max = f[i].max, t->value = dlg_new ? f[i].def : dlg_set_was[i], t->step = 1;   /* (one that's there already: as it is) */
 		t->on_change = adj_changed;
 		Widget *v = dlg_w[i + 6] = ui_add(dlg, UI_CUSTOM, 326, 14 + i * 34, 44, 18, "");
 		v->draw = draw_value, v->data = t;
@@ -527,8 +489,9 @@ const char *filter_last(void) { return flt_have_last ? _(filter_names[flt_last.k
 
 void filter_again(void)
 {
-	if (flt_have_last && !dlg) {
-		flt_last.seed = (uint32_t)rand();
+	if (flt_have_last && !dlg && adv_doc) {
+		flt_last.seed = (uint32_t)rand();   /* (its settings; the rest is this picture's, and the colours chosen now) */
+		flt_last.cx = comp_width(adv_doc->ci) / 2.0f, flt_last.cy = comp_height(adv_doc->ci) / 2.0f, flt_last.fg = AT.fg, flt_last.bg = AT.bg;
 		filter_now(&flt_last);
 	}
 }

@@ -528,7 +528,7 @@ static inline uint32_t noise(int x, int y)
 {
 	uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u;
 	h = (h ^ (h >> 13)) * 1274126177u;
-	return (h ^ (h >> 16)) & 255;
+	return ((h ^ (h >> 16)) & 255) * 255 >> 8;   /* (0 to 254: what's opaque is all there) */
 }
 
 /* one pixel: source s (premultiplied) over backdrop b (premultiplied) in mode m, at a (0..255, the mask's and the

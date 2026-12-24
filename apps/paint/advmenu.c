@@ -29,6 +29,7 @@ static void saved_as(const char *path, int type)
 		return;
 	char err[300];
 	int flat;
+	xform_settle(1), dialog_settle(1);   /* (what's being tried is what's seen, and so what's saved) */
 	if (doc_save(adv_doc, path, &flat, err, sizeof err)) {
 		char t[4500];
 		snprintf(t, sizeof t, "%.4000s\n\n%.300s", path, err);

@@ -651,7 +651,7 @@ void panels_place(int px, int top, int bottom)
 	/* (the panels' heights: Color and Adjustments as they need, History a fifth, Layers the rest) */
 	py_color = top + 3;
 	py_adj = py_color + 140;
-	py_layers = py_adj + 96;
+	py_layers = py_adj + 104;
 	int hist_h = (bottom - py_layers) / 4 < 100 ? 100 : (bottom - py_layers) / 4;
 	py_hist = bottom - hist_h;
 	int ix = px + 10, iw = PANEL_W - 20;
@@ -659,7 +659,7 @@ void panels_place(int px, int top, int bottom)
 	c_r->x = ix + 56, c_r->y = py_color + 26, c_r->w = iw - 90;
 	c_g->x = ix + 56, c_g->y = py_color + 52, c_g->w = iw - 90;
 	c_b->x = ix + 56, c_b->y = py_color + 78, c_b->w = iw - 90;
-	adjbox->x = ix, adjbox->y = py_adj + 28, adjbox->w = iw, adjbox->h = 62;
+	adjbox->x = ix, adjbox->y = py_adj + 28, adjbox->w = iw, adjbox->h = 70;
 	l_blend->x = ix, l_blend->y = py_layers + 28, l_blend->w = 110;
 	l_opacity->x = ix + iw - 46, l_opacity->y = py_layers + 28;
 	l_fill->x = ix + iw - 46, l_fill->y = py_layers + 54;

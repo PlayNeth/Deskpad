@@ -312,7 +312,7 @@ $(PICS_OBJ): common/raster.h common/imgio.h common/draw.h common/font.h common/i
 # Paint: pictures read, written and stretched by FFmpeg
 deskpad-paint: $(PAINT_OBJ) $(PICS_OBJ) | libdeskpad.so
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(PAINT_OBJ) $(PICS_OBJ) $(DESKPAD_LIB) $(LDLIBS) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale libpng zlib) -pthread -lm
-$(PAINT_OBJ): apps/paint/paint.h apps/paint/adv.h apps/paint/advwin.h common/comp.h common/warp.h common/raster.h common/imgio.h common/clip.h common/browse.h common/image.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+$(PAINT_OBJ): apps/paint/paint.h apps/paint/adv.h apps/paint/advwin.h common/comp.h common/compfx.h common/toolband.h common/warp.h common/raster.h common/imgio.h common/clip.h common/browse.h common/image.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 
 # Notepad
 deskpad-notepad: $(NOTEPAD_OBJ) $(PROOF_OBJ) | libdeskpad.so
