@@ -14,13 +14,13 @@
 #include "config.h"
 #include "draw.h"
 #include "i18n.h"
+#include "monitors.h"
 #include "screenrec.h"
 #include "sdbus.h"
 #include "ui.h"
 
 #include <X11/Xatom.h>
 #include <X11/cursorfont.h>
-#include <X11/extensions/Xrandr.h>
 #include <X11/keysym.h>
 #include <errno.h>
 #include <signal.h>
@@ -411,20 +411,8 @@ static void show_window(void)
 
 void pointer_monitor(int *x, int *y, int *w, int *h)
 {
-	Display *d = ui_display();
-	Window r, c;
-	int px = 0, py = 0, wx, wy, n = 0;
-	unsigned mask;
-	XQueryPointer(d, DefaultRootWindow(d), &r, &c, &px, &py, &wx, &wy, &mask);
-	*x = 0, *y = 0, *w = DisplayWidth(d, DefaultScreen(d)), *h = DisplayHeight(d, DefaultScreen(d));
-	XRRMonitorInfo *mi = XRRGetMonitors(d, DefaultRootWindow(d), True, &n);
-	for (int i = 0; mi && i < n; i++)
-		if (px >= mi[i].x && px < mi[i].x + mi[i].width && py >= mi[i].y && py < mi[i].y + mi[i].height) {
-			*x = mi[i].x, *y = mi[i].y, *w = mi[i].width, *h = mi[i].height;
-			break;
-		}
-	if (mi)
-		XRRFreeMonitors(mi);
+	MonRect m = mon_pointer(ui_display());
+	*x = m.x, *y = m.y, *w = m.w, *h = m.h;
 }
 
 /* ----- recording ----- */
@@ -827,16 +815,14 @@ int main(int argc, char **argv)
 	static char mon_names[16][64];
 	const char *areas[4 + 16] = {_("The whole screen"), _("A window"), _("An area drawn with the mouse"),
 	                             _("Nothing: the sound only")};
-	int nareas = 4, nm = 0;
-	XRRMonitorInfo *mi = XRRGetMonitors(d, DefaultRootWindow(d), True, &nm);
-	for (int i = 0; mi && nm > 1 && i < nm && nmonitors < 16; i++) {
-		monitors[nmonitors].x = mi[i].x, monitors[nmonitors].y = mi[i].y;
-		monitors[nmonitors].w = mi[i].width, monitors[nmonitors].h = mi[i].height;
-		snprintf(mon_names[nmonitors], sizeof mon_names[0], _("Monitor %d (%d x %d)"), i + 1, mi[i].width, mi[i].height);
+	MonRect m[16];
+	int nareas = 4, nm = mon_read(d, 0, 0, m, 16);
+	for (int i = 0; nm > 1 && i < nm; i++) {
+		monitors[nmonitors].x = m[i].x, monitors[nmonitors].y = m[i].y;
+		monitors[nmonitors].w = m[i].w, monitors[nmonitors].h = m[i].h;
+		snprintf(mon_names[nmonitors], sizeof mon_names[0], _("Monitor %d (%d x %d)"), i + 1, m[i].w, m[i].h);
 		areas[nareas++] = mon_names[nmonitors++];
 	}
-	if (mi)
-		XRRFreeMonitors(mi);
 	ui_set_items(area_c, areas, nareas);
 	area_c->value = 0;
 	area_c->on_change = area_changed;

@@ -17,6 +17,7 @@
 #include "i18n.h"
 #include "icons.h"
 #include "image.h"
+#include "monitors.h"
 #include "ui.h"
 #include "util.h"
 
@@ -666,14 +667,8 @@ static void cover_back(void)
 static void measure(void)
 {
 	ui_screen_size(&scr_w, &scr_h);
-	mon_x = mon_y = 0, mon_w = scr_w, mon_h = scr_h;
-	int nm = 0;
-	XRRMonitorInfo *mons = XRRGetMonitors(dpy, DefaultRootWindow(dpy), True, &nm);
-	for (int i = 0; mons && i < nm; i++)
-		if (i == 0 || mons[i].primary)
-			mon_x = mons[i].x, mon_y = mons[i].y, mon_w = mons[i].width, mon_h = mons[i].height;
-	if (mons)
-		XRRFreeMonitors(mons);
+	MonRect m = mon_main(dpy, scr_w, scr_h);
+	mon_x = m.x, mon_y = m.y, mon_w = m.w, mon_h = m.h;
 }
 
 /* the screen changed (a monitor that went to sleep and came back can change it): still all of it covered,

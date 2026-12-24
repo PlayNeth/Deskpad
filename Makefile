@@ -35,7 +35,7 @@ BUS_PKG ?= $(shell for p in libsystemd libelogind basu; do pkg-config --exists $
 BUS_CFLAGS = $(shell pkg-config --cflags $(BUS_PKG))
 BUS_LIBS = $(shell pkg-config --libs $(BUS_PKG))
 
-COMMON = common/draw.c common/font.c common/icons.c common/config.c common/ui.c common/ui_draw.c common/ui_list.c common/ui_edit.c common/ui_scroll.c common/ui_drop.c common/ui_menu.c common/ui_keys.c common/ui_input.c common/ui_dialog.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/evsound.c common/browse.c common/browse_bars.c common/browse_list.c common/browse_ops.c common/browse_tree.c common/toolband.c common/effects.c common/clip.c common/recent.c common/fontpref.c common/clockface.c common/colorfield.c
+COMMON = common/draw.c common/font.c common/icons.c common/config.c common/ui.c common/ui_draw.c common/ui_list.c common/ui_edit.c common/ui_scroll.c common/ui_drop.c common/ui_menu.c common/ui_keys.c common/ui_input.c common/ui_dialog.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/monitors.c common/evsound.c common/browse.c common/browse_bars.c common/browse_list.c common/browse_ops.c common/browse_tree.c common/toolband.c common/effects.c common/clip.c common/recent.c common/fontpref.c common/clockface.c common/colorfield.c
 COMMON_OBJ = $(COMMON:.c=.o)
 # (spelling and grammar: only in what checks them)
 PROOF_OBJ = common/spell.o common/grammar.o common/proof.o
@@ -257,14 +257,14 @@ daemons/connections/netprops.o daemons/connections/netprops_ip.o daemons/connect
 # the locked screen and the screen savers: PAM checks the password
 deskpad-lock: $(LOCK_OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(LOCK_OBJ) $(COMMON_OBJ) $(LDLIBS) -lpam -lm
-$(LOCK_OBJ): daemons/lock/lock.h common/icons.h common/image.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
+$(LOCK_OBJ): daemons/lock/lock.h common/icons.h common/image.h common/monitors.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
 
 # the login screen (deskpad-greeter): liblightdm-gobject-1, whose GLib loop runs inside the toolkit's
 deskpad-greeter: $(GREETER_OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(GREETER_OBJ) $(COMMON_OBJ) $(LDLIBS) $(shell pkg-config --libs $(GREETER_PKGS)) -lm
 daemons/greeter/backend.o: DP_CFLAGS += $(shell pkg-config --cflags $(GREETER_PKGS))
 daemons/greeter/main.o apps/cpl/display.o: DP_CFLAGS += -DSYSCONFDIR='"$(SYSCONFDIR)"'
-$(GREETER_OBJ): daemons/greeter/greeter.h common/i18n.h common/ui.h common/draw.h common/font.h common/image.h common/config.h common/icons.h
+$(GREETER_OBJ): daemons/greeter/greeter.h common/i18n.h common/ui.h common/draw.h common/font.h common/image.h common/monitors.h common/config.h common/icons.h
 
 # Task Manager: /proc and /sys; Wi-Fi's network name from NetworkManager (the system bus); NVIDIA's cards through
 # NVML, opened at run time
@@ -398,7 +398,7 @@ $(OBJ): src/deskpad.h common/draw.h common/font.h common/icons.h common/config.h
 src/taskbar.o src/taskbar_groups.o src/taskbar_menus.o src/taskbar_draw.o src/taskbar_input.o: src/taskbar_internal.h
 $(COMMON_OBJ) src/calendar.o apps/cpl/datetime.o: common/clockface.h
 common/ratbag.o apps/cpl/mouse.o apps/cpl/mousedev.o: common/ratbag.h common/bus.h common/sdbus.h
-$(COMMON_OBJ): common/draw.h common/font.h common/icons.h common/config.h common/ui.h common/i18n.h common/mime.h common/folderopts.h common/openwith.h common/input.h common/autostart.h common/version.h common/pads.h common/hotkeys.h common/image.h common/evsound.h
+$(COMMON_OBJ): common/draw.h common/font.h common/icons.h common/config.h common/ui.h common/i18n.h common/mime.h common/folderopts.h common/openwith.h common/input.h common/autostart.h common/version.h common/pads.h common/hotkeys.h common/image.h common/monitors.h common/evsound.h
 src/menu.o: common/ui_internal.h common/effects.h
 common/browse.o common/browse_bars.o common/browse_list.o common/browse_ops.o common/browse_tree.o: common/browse_internal.h
 common/ui.o common/ui_draw.o common/ui_list.o common/ui_edit.o common/ui_scroll.o common/ui_drop.o common/ui_menu.o common/ui_keys.o common/ui_input.o common/ui_dialog.o: common/ui_internal.h common/effects.h

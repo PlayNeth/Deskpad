@@ -17,6 +17,7 @@
 #include "i18n.h"
 #include "icons.h"
 #include "image.h"
+#include "monitors.h"
 #include "ui.h"
 
 #include <X11/XKBlib.h>
@@ -246,15 +247,10 @@ static void draw_background(Surface *s)
 		draw_scratch_begin();
 		fill(bg_pm, 0, 0, scr_w, scr_h, bg_color);
 		draw_scratch_end();
-		int nm = 0;
-		XRRMonitorInfo *mons = XRRGetMonitors(dpy, DefaultRootWindow(dpy), True, &nm);
-		if (mons && nm > 0)
-			for (int i = 0; i < nm; i++)
-				image_draw(dpy, bg_pm, &bg_img, bg_fit, mons[i].x, mons[i].y, mons[i].width, mons[i].height);
-		else
-			image_draw(dpy, bg_pm, &bg_img, bg_fit, 0, 0, scr_w, scr_h);
-		if (mons)
-			XRRFreeMonitors(mons);
+		MonRect m[16];
+		int nm = mon_read(dpy, scr_w, scr_h, m, 16);
+		for (int i = 0; i < nm; i++)
+			image_draw(dpy, bg_pm, &bg_img, bg_fit, m[i].x, m[i].y, m[i].w, m[i].h);
 	}
 	if (s->mirror) {   /* (laid out right to left: flipped in, so the picture's on the screen as it is) */
 		static Picture pic;
@@ -999,14 +995,8 @@ static void stays(UiWindow *uw)   /* (nothing closes the login screen but loggin
 static void measure(void)
 {
 	ui_screen_size(&scr_w, &scr_h);
-	mx = my = 0, mw = scr_w, mh = scr_h;
-	int nm = 0;
-	XRRMonitorInfo *mons = XRRGetMonitors(dpy, DefaultRootWindow(dpy), True, &nm);
-	for (int i = 0; mons && i < nm; i++)
-		if (i == 0 || mons[i].primary)
-			mx = mons[i].x, my = mons[i].y, mw = mons[i].width, mh = mons[i].height;
-	if (mons)
-		XRRFreeMonitors(mons);
+	MonRect m = mon_main(dpy, scr_w, scr_h);
+	mx = m.x, my = m.y, mw = m.w, mh = m.h;
 	if (ui_right_to_left())   /* (the screen laid out right to left: the main monitor's place from its right) */
 		mx = scr_w - mx - mw;
 }

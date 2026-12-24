@@ -13,11 +13,11 @@
 #include "i18n.h"
 #include "image.h"
 #include "imgio.h"
+#include "monitors.h"
 #include "sdbus.h"
 #include "ui.h"
 
 #include <X11/Xatom.h>
-#include <X11/extensions/Xrandr.h>
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
@@ -277,7 +277,7 @@ static int take(int mode, int delay, int direct_save, int direct_copy)
 static int edit(int fd)
 {
 	Display *d = ui_display();
-	int sw = DisplayWidth(d, DefaultScreen(d)), sh = DisplayHeight(d, DefaultScreen(d)), n = 0;
+	int sw = DisplayWidth(d, DefaultScreen(d)), sh = DisplayHeight(d, DefaultScreen(d));
 	size_t len = 0, cap = 0, k;
 	char *data = NULL;
 	FILE *f = fdopen(fd, "rb");
@@ -304,17 +304,8 @@ static int edit(int fd)
 		img_free(&im);
 		return 0;
 	}
-	int mx = 0, my = 0, mw = sw, mh = sh, px, py, wx, wy;
-	unsigned mask;
-	Window r, c;
-	XRRMonitorInfo *m = XRRGetMonitors(d, DefaultRootWindow(d), True, &n);
-	XQueryPointer(d, DefaultRootWindow(d), &r, &c, &px, &py, &wx, &wy, &mask);
-	for (int i = 0; i < n; i++)
-		if (px >= m[i].x && px < m[i].x + m[i].width && py >= m[i].y && py < m[i].y + m[i].height)
-			mx = m[i].x, my = m[i].y, mw = m[i].width, mh = m[i].height;
-	if (m)
-		XRRFreeMonitors(m);
-	int x = mx + (mw - im.w) / 2, y = my + (mh - im.h) / 2;
+	MonRect m = mon_pointer(d);
+	int x = m.x + (m.w - im.w) / 2, y = m.y + (m.h - im.h) / 2;
 	x = x + im.w > sw ? sw - im.w : x, y = y + im.h > sh ? sh - im.h : y, x = x < 0 ? 0 : x, y = y < 0 ? 0 : y;
 	struct timespec ts = {0, 200 * 1000000L};   /* (the list it was chosen from, gone from the screen) */
 	nanosleep(&ts, NULL);

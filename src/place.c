@@ -1,8 +1,8 @@
 /* Where windows go: the monitors (RandR), the outline that shows where a dragged window will snap, and each
  * program's last place, remembered (~/.config/deskpad/places.conf: [places] KEY = x y w h maximized). */
 #include "deskpad.h"
+#include "monitors.h"
 
-#include <X11/extensions/Xrandr.h>
 #include <X11/extensions/shape.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,23 +17,10 @@ static int nmons;
 
 void monitors_update(void)
 {
-	int n = 0;
-	XRRMonitorInfo *m = XRRGetMonitors(dpy, root, True, &n);
-	nmons = 0;
-	for (int i = 0; m && i < n && nmons < MAX_MONS; i++) {
-		/* (only what's on the screen of it: a server can say a monitor is larger than its screen, as XLibre's Xvfb
-		   does, and a maximized window would be as large) */
-		int x0 = m[i].x > 0 ? m[i].x : 0, y0 = m[i].y > 0 ? m[i].y : 0;
-		int x1 = m[i].x + m[i].width < sw ? m[i].x + m[i].width : sw, y1 = m[i].y + m[i].height < sh ? m[i].y + m[i].height : sh;
-		if (x1 > x0 && y1 > y0) {
-			mons[nmons].x = x0, mons[nmons].y = y0, mons[nmons].w = x1 - x0, mons[nmons].h = y1 - y0;
-			nmons++;
-		}
-	}
-	if (m)
-		XRRFreeMonitors(m);
-	if (!nmons)   /* (no RandR monitors: the screen is one) */
-		mons[0].x = mons[0].y = 0, mons[0].w = sw, mons[0].h = sh, nmons = 1;
+	MonRect m[MAX_MONS];
+	nmons = mon_read(dpy, sw, sh, m, MAX_MONS);
+	for (int i = 0; i < nmons; i++)
+		mons[i] = (Mon){m[i].x, m[i].y, m[i].w, m[i].h};
 	/* (left to right, then top to bottom: the order Super+Shift+arrows goes in) */
 	for (int i = 1; i < nmons; i++)
 		for (int k = i; k > 0 && (mons[k].x < mons[k - 1].x || (mons[k].x == mons[k - 1].x && mons[k].y < mons[k - 1].y));
