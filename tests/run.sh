@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest cliptest warptest pivottest mmkeys paintkeys projtest mmtest libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -380,6 +380,7 @@ step() {
 		m=$(missing ffmpeg) || m=$(pcmissing libavformat libavcodec libavutil libswscale libswresample libpulse-simple) || m=$(pymissing PIL) && { skip mmtest "$m"; return; }
 		need_home || { skip mmtest "its home folder"; return; }
 		simple mmtest problems sess bash "$T/mmtest/mmtest.sh" "$R";;
+	fwtest) simple fwtest problems bash "$T/fwtest/fwtest.sh" "$R";;
 	# the library most programs share: driven hard, broken, replaced under them (with both builds)
 	libtest)
 		m=$(missing $XSERVER xdotool readelf nm strip ldd) && { skip libtest "$m"; return; }

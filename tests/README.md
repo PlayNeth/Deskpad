@@ -83,6 +83,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `paintkeys` | Alt with the mouse in Paint's advanced mode (it isn't taken to move the window), and Help > Keyboard Shortcuts in Paint and Movie Maker |
 | `projtest` | Movie Maker's project files and undo |
 | `mmtest` | Movie Maker's reading, writing and playing, with files made by `ffmpeg`; then the same code broken on purpose, which must be caught |
+| `fwtest` | Device Manager's firmware versions, read from folders made as the kernel makes them (a board, a processor, a graphics card, disks, USB and Bluetooth devices, broken ones), with sanitizers |
 | `libtest` | the library most programs share (`libdeskpad.so`): driven with random windows, events, texts and broken files, with sanitizers (what's set is what's read back, nothing left in memory or in the X server); how each program is linked; the library missing, cut short or an older one (the desktop, the lock screen and the Command Prompt come up all the same, the others say why they don't); replaced 40 times under running programs; fifteen programs started at once, some killed |
 | `barcheck` | every scroll bar of Write, Show, Folio, Sheet and Paint pressed, held and dragged |
 
