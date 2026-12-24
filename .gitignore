@@ -12,6 +12,7 @@ po/*.mo
 /deskpad-polkit
 /deskpad-pads
 /deskpad-run
+/libdeskpad.so
 /libdeskpad_gl.so
 /libVkLayer_deskpad.so
 /deskpad-lock
