@@ -79,6 +79,8 @@ Dies sind die Tastenkombinationen von Deskpad. Jede kann in der Systemsteuerung 
 - Strg+Alt+T: Eingabeaufforderung
 - Druck: Bildschirmfoto eines Bereichs; Alt+Druck: des Fensters; Umschalt+Druck: des ganzen Bildschirms
 - Alt+Win+R: Bildschirmaufnahme starten oder beenden; Alt+Win+P: anhalten oder fortsetzen
+> paint-keys
+> movie-maker-keys
 ! deskpad-control keyboard | Eigenschaften von Tastatur öffnen
 
 @ run | Programme mit "Ausführen" starten | Ausführen; Befehl; öffnen
@@ -309,6 +311,138 @@ Folio ändert die vorhandenen Wörter eines PDFs nicht. Gelöschte Seiten, Notiz
 - Das Menü "Filter" zeichnet weich oder scharf, fügt Rauschen hinzu und mehr, mit einer Vorschau vor dem Anwenden. Strg+F wendet den letzten Filter erneut an.
 - Das Protokoll reicht 50 Schritte zurück; klicken Sie auf einen Schritt, um zu ihm zurückzukehren.
 - Speichern Sie als OpenRaster (.ora) oder Photoshop (.psd), um die Ebenen zu erhalten. Andere Dateitypen werden auf die Hintergrundebene reduziert gespeichert.
+> paint-keys
+
+@ paint-keys | Tastenkombinationen in Paint | Tastenkombinationen; Tastenkürzel; Tasten; Paint; Erweiterter Modus; Ebenen; Werkzeuge; Frei transformieren
+Dies sind alle Tastenkombinationen von Paint, auch das, was die Maus bei gedrückter Taste tut: zuerst die von Paint, wie es startet, dann die des erweiterten Modus ("Ansicht" > "Erweiterter Modus").
++ Tasten | Aktion
+# Dateien und Bearbeiten
++ Strg+N | Neu
++ Strg+O | Öffnen
++ Strg+S | Speichern
++ Alt+F4 | Beenden
++ Strg+Z | Rückgängig
++ Strg+Y | Wiederholen
++ Strg+X | Ausschneiden
++ Strg+C, Strg+Einfg | Kopieren
++ Strg+V, Umschalt+Einfg | Einfügen
++ Entf | Markierung löschen
++ Strg+A | Alles markieren
+# Zeichnen und Markieren
++ Ziehen mit der rechten Maustaste | In der Hintergrundfarbe zeichnen; mit dem Radiergummi nur das in der Vordergrundfarbe durch sie ersetzen
++ Umschalt+Ziehen | Linie, Kurve und Vieleck: gerade waagerecht, senkrecht oder im Winkel von 45 Grad. Rechteck, Abgerundetes Rechteck und Ellipse: ein Quadrat oder ein Kreis
++ Strg+Ziehen | Eine Kopie der Markierung ziehen, das Original bleibt, wo es ist
++ Pfeiltasten | Die Markierung um ein Pixel verschieben
++ Esc | Die Form oder den Text, der gerade entsteht, verwerfen; oder die Markierung ablegen, wo sie ist
++ Die andere Maustaste beim Zeichnen | Verwerfen, was gerade gezeichnet wird
+# Ansicht
++ Strg+T | Toolbox
++ Strg+L | Farbpalette
++ Strg+G | Raster anzeigen (ab 400 %)
++ Strg+Bild auf | Normale Größe
++ Strg+Bild ab | Große Größe
++ Strg+Mausrad | Um den Mauszeiger vergrößern oder verkleinern
++ Umschalt+Mausrad | Das Bild seitwärts verschieben
++ Strg+Umschalt+A | Erweiterter Modus
+# Bild
++ Strg+R | Spiegeln/Drehen
++ Strg+W | Strecken/Zerren
++ Strg+I | Farben umkehren
++ Strg+E | Attribute
++ Strg+Umschalt+N | Bild löschen
+# Erweiterter Modus: Dateien und Bearbeiten
++ Strg+N | Neu
++ Strg+O | Öffnen
++ Strg+W | Schließen
++ Mittelklick auf die Registerkarte eines Bildes | Schließen
++ Strg+S | Speichern
++ Strg+Umschalt+S | Speichern unter
++ Strg+Umschalt+A | Erweiterten Modus verlassen
++ Strg+Z | Rückgängig
++ Strg+Umschalt+Z, Strg+Y | Wiederholen
++ Strg+Alt+Z | Schritt zurück
++ Strg+X, Umschalt+Entf | Ausschneiden
++ Strg+C, Strg+Einfg | Kopieren
++ Strg+Umschalt+C | Auf eine Ebene reduziert kopieren
++ Strg+V, Umschalt+Einfg | Einfügen
++ Entf | Löschen
++ Alt+Rücktaste | Mit Vordergrundfarbe füllen
++ Strg+Rücktaste | Mit Hintergrundfarbe füllen
++ Strg+T | Frei transformieren
++ Strg+F | Letzter Filter
+# Erweiterter Modus: Werkzeuge
++ V | Verschieben-Werkzeug
++ M | Auswahlrechteck-Werkzeug, Auswahlellipse-Werkzeug
++ L | Lasso-Werkzeug
++ W | Zauberstab-Werkzeug
++ C | Freistellungswerkzeug
++ I | Pipette-Werkzeug
++ B | Pinsel-Werkzeug, Buntstift-Werkzeug
++ E | Radiergummi-Werkzeug
++ G | Verlaufswerkzeug, Füllwerkzeug
++ H | Hand-Werkzeug
++ Z | Zoom-Werkzeug
++ Umschalt+M, Umschalt+B, Umschalt+G | Das andere Werkzeug derselben Taste
++ Pfeiltasten | Verschieben-Werkzeug: die Ebene oder das darauf Ausgewählte um ein Pixel verschieben
++ Umschalt+Pfeiltasten | Dasselbe um zehn Pixel
++ Umschalt+Ziehen | Pinsel, Stift und Radiergummi: eine gerade Linie, waagerecht oder senkrecht
++ Alt+Klick | Pipette: die Hintergrundfarbe aufnehmen
++ Alt+Klick | Zoom: verkleinern
++ Ziehen mit der mittleren Maustaste | Sich im Bild bewegen, mit jedem Werkzeug
+# Erweiterter Modus: Farben und Pinsel
++ X | Vordergrund- und Hintergrundfarbe vertauschen
++ D | Zurück zu Schwarz auf Weiß
++ [ | Kleinerer Pinsel
++ ] | Größerer Pinsel
+# Erweiterter Modus: Auswählen
++ Strg+A | Alles
++ Strg+D | Auswahl aufheben
++ Strg+Umschalt+I | Auswahl umkehren
++ Umschalt+Ziehen | Zur Auswahl hinzufügen
++ Alt+Ziehen | Von der Auswahl abziehen
++ Umschalt+Alt+Ziehen | Nur behalten, was in beiden Auswahlen liegt
+# Erweiterter Modus: Ebenen
++ Strg+Umschalt+N | Neue Ebene
++ Strg+J | Ebene duplizieren
++ Doppelklick auf eine Ebene | Ebeneneigenschaften
++ Strg+Alt+G | Schnittmaske erstellen, Schnittmaske zurückwandeln
++ Strg+] | Schrittweise vorwärts
++ Strg+[ | Schrittweise rückwärts
++ Strg+E | Auf eine Ebene reduzieren
++ Strg+Umschalt+E | Sichtbare auf eine Ebene reduzieren
++ Strg+L | Tonwertkorrektur, als Einstellungsebene
++ Strg+M | Gradationskurven, als Einstellungsebene
++ Strg+I | Umkehren, als Einstellungsebene
++ Strg+U | Farbton/Sättigung, direkt auf den Pixeln der Ebene
++ Strg+Umschalt+U | Sättigung verringern, direkt auf den Pixeln der Ebene
+# Erweiterter Modus: Ansicht
++ Strg+Plus | Vergrößern
++ Strg+Minus | Verkleinern
++ Strg+0 | Ganzes Bild
++ Strg+1 | Tatsächliche Pixel
++ Strg+Mausrad, Alt+Mausrad | Um den Mauszeiger vergrößern oder verkleinern
++ Umschalt+Mausrad | Das Bild seitwärts verschieben
+# Erweiterter Modus: Frei transformieren
++ Ziehpunkt ziehen | Größe ändern
++ Umschalt+Ziehpunkt ziehen | Größe proportional ändern
++ Alt+Ziehpunkt ziehen | Größe von der Mitte aus ändern
++ Strg+Ziehpunkt einer Seite ziehen | Neigen
++ Strg+Ziehpunkt einer Ecke ziehen | Nur diese Ecke verschieben (Verzerren)
++ Strg+Alt+Umschalt+Ziehpunkt einer Ecke ziehen | Perspektivisch verzerren: Die Ecke daneben bewegt sich entgegengesetzt
++ Ziehen außerhalb des Rahmens | Drehen
++ Umschalt+Ziehen außerhalb des Rahmens | In 15-Grad-Schritten drehen
++ Ziehen innerhalb des Rahmens | Verschieben
++ Umschalt+Ziehen innerhalb des Rahmens | Nur waagerecht oder nur senkrecht verschieben
++ Pfeiltasten | Um ein Pixel verschieben
++ Umschalt+Pfeiltasten | Um zehn Pixel verschieben
++ Strg+Z | Die letzte Änderung am Rahmen zurücknehmen
++ Eingabe | Anwenden
++ Esc | Alles lassen, wie es war
+Mit "Bearbeiten" > "Transformieren" > "Verzerren" und "Bearbeiten" > "Transformieren" > "Perspektivisch verzerren" bewirkt das einfache Ziehen einer Ecke dasselbe.
+
+> paint-advanced
+> hotkeys
+! deskpad-paint | Paint öffnen
 
 @ movie-maker | Ein Video erstellen | Movie Maker; Video; bearbeiten; Film; schneiden; Titel; Übergänge; Musik; rendern; MP4
 Movie Maker fügt Videos, Bilder, Musik und Titel auf einer Zeitleiste zusammen und rendert sie als ein Video.
@@ -329,6 +463,70 @@ Projekte werden als .dpv-Dateien gespeichert: Sie merken sich, wo die Dateien li
 - Um nur einen Teil einer Datei zu verwenden, klicken Sie unter "Projektmedien" mit der rechten Maustaste darauf und wählen "Im Trimmer öffnen" (oder "Ansicht" > "Trimmer"). Klicken oder ziehen Sie im Streifen unter dem Bild, um sich zu bewegen und zu markieren; I und O legen Anfang und Ende des Teils fest, die Leertaste spielt ihn ab, und "Zur Zeitleiste hinzufügen" (A oder Eingabetaste) fügt ihn am Cursor ein.
 - Unter "Rendern als" lässt "Hardwarecodierung" die Grafikkarte eine MP4-, Matroska- oder AV1-WebM-Datei erstellen (Intel Quick Sync Video, NVIDIA NVENC oder VA-API): Nur die Verfahren, die auf diesem Computer funktionieren, werden angeboten. Kann sie beim Start des Renderns nicht verwendet werden, erstellt der Prozessor das Video.
 - "Optionen" > "Hardwaredecodierung verwenden" lässt die Grafikkarte die Videos lesen, wenn sie kann, was Wiedergabe und Rendern für den Prozessor erleichtert.
+> movie-maker-keys
+! deskpad-moviemaker | Movie Maker öffnen
+
+@ movie-maker-keys | Tastenkombinationen in Movie Maker | Tastenkombinationen; Tastenkürzel; Tasten; Movie Maker; Zeitleiste; Schleife; Trimmer
+Wenn die Pfeiltasten durch die Dateien unter "Projektmedien" gehen, klicken Sie auf die Zeitleiste, um sie dort zu verwenden.
++ Tasten | Aktion
+# Dateien
++ Strg+N | Neu
++ Strg+O | Öffnen
++ Strg+S | Speichern
++ Strg+Umschalt+S | Speichern unter
++ Strg+I | Medien importieren
++ Strg+R | Rendern als
++ Alt+Eingabe | Eigenschaften
+# Wiedergabe
++ Leertaste | Wiedergabe, Beenden
++ Q, L | Loop-Wiedergabe
+# Sich bewegen
++ Links, Rechts | Zum vorherigen, nächsten Einzelbild
++ Strg+Links, Strg+Rechts | Eine Sekunde zurück, vor
++ Pos1, Ende | Zum Anfang, zum Ende
++ [, ] | Zum Anfang, zum Ende der ausgewählten Events
++ Strg+Alt+Links, Strg+Alt+Rechts | Zum Rand eines Events vor, nach dem Cursor
++ Nach-oben | Vergrößern
++ Nach-unten | Verkleinern
++ Strg+Mausrad | Um den Mauszeiger vergrößern oder verkleinern
++ Mausrad | Sich auf der Zeitleiste bewegen
++ Mausrad über den Namen der Spuren | Durch die Spuren nach oben und unten
+# Auswählen
++ Strg+Klick auf ein Event | Es zu den ausgewählten hinzufügen oder daraus entfernen
++ Strg+A | Alles markieren
++ G | Gruppieren
++ U | Gruppierung aufheben
+# Events bearbeiten
++ Strg+Z | Rückgängig
++ Strg+Y, Strg+Umschalt+Z | Wiederholen
++ Strg+X | Ausschneiden
++ Strg+C | Kopieren
++ Strg+V | Einfügen
++ Entf | Löschen
++ S | Teilen
++ Alt+[ | Anfang kürzen: bis zum Cursor
++ Alt+] | Ende kürzen: bis zum Cursor
++ 4, 6 auf dem Ziffernblock | Die ausgewählten Events um ein Einzelbild zurück, vor verschieben
++ F8 | Ausrichten aktivieren
++ Doppelklick auf einen Titel | Den Titel ändern
++ M | Marker
++ Strg+Q | Audiospur
++ Strg+Umschalt+Q | Videospur
+# Schleife
++ I, O | Die Schleife beginnt, endet am Cursor
++ Ziehen am oberen Rand des Lineals | Die Schleife markieren; ein Klick dort entfernt sie
+# Trimmer
++ Leertaste | Wiedergabe, Anhalten
++ Links, Rechts | Zum vorherigen, nächsten Einzelbild
++ Mausrad über dem Streifen | Zum vorherigen, nächsten Einzelbild
++ Pos1, Ende | Zum Anfang, zum Ende
++ I, O | In-Punkt setzen, Out-Punkt setzen
++ Ziehen im Streifen | Den gewünschten Teil markieren
++ A, Eingabe | Zur Zeitleiste hinzufügen
+Die Tastenkombinationen von Movie Maker mit Strg oder Alt funktionieren auch in diesem Fenster.
+
+> movie-maker
+> hotkeys
 ! deskpad-moviemaker | Movie Maker öffnen
 
 @ clipboard | Zwischenablageverlauf | Zwischenablage; kopieren; einfügen; Verlauf

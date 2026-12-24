@@ -79,6 +79,8 @@ These are Deskpad's own shortcuts. Each can be changed or turned off in Control 
 - Ctrl+Alt+T: Command Prompt
 - Print Screen: a screenshot of an area; Alt+Print Screen: of the window; Shift+Print Screen: of the screen
 - Alt+Win+R: start or stop recording the screen; Alt+Win+P: pause or resume
+> paint-keys
+> movie-maker-keys
 ! deskpad-control keyboard | Open Keyboard Properties
 
 @ run | Starting a program with Run | Run; command; open
@@ -309,6 +311,138 @@ View > Advanced Mode (Ctrl+Shift+A) turns Paint into a layered picture editor.
 - The Filter menu blurs, sharpens, adds noise and more, with a preview before it's applied. Ctrl+F applies the last one again.
 - History goes back 50 steps; click a step to go back to it.
 - Save as OpenRaster (.ora) or Photoshop (.psd) to keep the layers. Other kinds of file are saved flattened.
+> paint-keys
+
+@ paint-keys | Paint's keyboard shortcuts | keyboard shortcuts; shortcuts; keys; Paint; advanced mode; layers; tools; Free Transform
+These are all of Paint's shortcuts, with what the mouse does while a key is held: first Paint's as it opens, then those of the advanced mode (View > Advanced Mode).
++ Keys | Action
+# Files and editing
++ Ctrl+N | New
++ Ctrl+O | Open
++ Ctrl+S | Save
++ Alt+F4 | Exit
++ Ctrl+Z | Undo
++ Ctrl+Y | Repeat
++ Ctrl+X | Cut
++ Ctrl+C, Ctrl+Ins | Copy
++ Ctrl+V, Shift+Ins | Paste
++ Del | Clear Selection
++ Ctrl+A | Select All
+# Drawing and selecting
++ Drag with the right button | Draw in the background color; with the Eraser, change only what is in the foreground color to it
++ Shift+drag | Line, Curve and Polygon: straight across, up and down or at 45 degrees. Rectangle, Rounded Rectangle and Ellipse: a square or a circle
++ Ctrl+drag | Drag a copy of the selection, leaving the original where it is
++ Arrow keys | Move the selection by a pixel
++ Esc | Give up the shape or the text being made; or put the selection down where it is
++ The other mouse button, while drawing | Give up what is being drawn
+# View
++ Ctrl+T | Tool Box
++ Ctrl+L | Color Box
++ Ctrl+G | Show Grid (at 400% or more)
++ Ctrl+PgUp | Normal Size
++ Ctrl+PgDn | Large Size
++ Ctrl+wheel | Zoom in or out around the pointer
++ Shift+wheel | Move sideways across the picture
++ Ctrl+Shift+A | Advanced Mode
+# Image
++ Ctrl+R | Flip/Rotate
++ Ctrl+W | Stretch/Skew
++ Ctrl+I | Invert Colors
++ Ctrl+E | Attributes
++ Ctrl+Shift+N | Clear Image
+# Advanced Mode: Files and editing
++ Ctrl+N | New
++ Ctrl+O | Open
++ Ctrl+W | Close
++ Middle-click a picture's tab | Close
++ Ctrl+S | Save
++ Ctrl+Shift+S | Save As
++ Ctrl+Shift+A | Leave Advanced Mode
++ Ctrl+Z | Undo
++ Ctrl+Shift+Z, Ctrl+Y | Redo
++ Ctrl+Alt+Z | Step Backward
++ Ctrl+X, Shift+Del | Cut
++ Ctrl+C, Ctrl+Ins | Copy
++ Ctrl+Shift+C | Copy Merged
++ Ctrl+V, Shift+Ins | Paste
++ Del | Clear
++ Alt+Backspace | Fill with Foreground
++ Ctrl+Backspace | Fill with Background
++ Ctrl+T | Free Transform
++ Ctrl+F | Last Filter
+# Advanced Mode: Tools
++ V | Move Tool
++ M | Rectangular Marquee Tool, Elliptical Marquee Tool
++ L | Lasso Tool
++ W | Magic Wand Tool
++ C | Crop Tool
++ I | Eyedropper Tool
++ B | Brush Tool, Pencil Tool
++ E | Eraser Tool
++ G | Gradient Tool, Paint Bucket Tool
++ H | Hand Tool
++ Z | Zoom Tool
++ Shift+M, Shift+B, Shift+G | The other tool of the same key
++ Arrow keys | Move Tool: move the layer, or what is selected on it, by a pixel
++ Shift+arrow keys | The same, by ten pixels
++ Shift+drag | Brush, Pencil and Eraser: a straight line, across or up and down
++ Alt+click | Eyedropper: pick the background color
++ Alt+click | Zoom: zoom out
++ Drag with the middle button | Move around the picture, whichever the tool
+# Advanced Mode: Colors and brushes
++ X | Swap the foreground and background colors
++ D | Black over white again
++ [ | A smaller brush
++ ] | A bigger brush
+# Advanced Mode: Selecting
++ Ctrl+A | All
++ Ctrl+D | Deselect
++ Ctrl+Shift+I | Inverse
++ Shift+drag | Add to the selection
++ Alt+drag | Take away from the selection
++ Shift+Alt+drag | Keep only what is in both selections
+# Advanced Mode: Layers
++ Ctrl+Shift+N | New Layer
++ Ctrl+J | Duplicate Layer
++ Double-click a layer | Layer Properties
++ Ctrl+Alt+G | Create Clipping Mask, Release Clipping Mask
++ Ctrl+] | Bring Forward
++ Ctrl+[ | Send Backward
++ Ctrl+E | Merge Down
++ Ctrl+Shift+E | Merge Visible
++ Ctrl+L | Levels, as an adjustment layer
++ Ctrl+M | Curves, as an adjustment layer
++ Ctrl+I | Invert, as an adjustment layer
++ Ctrl+U | Hue/Saturation, on the layer's own pixels
++ Ctrl+Shift+U | Desaturate, on the layer's own pixels
+# Advanced Mode: View
++ Ctrl+Plus | Zoom In
++ Ctrl+Minus | Zoom Out
++ Ctrl+0 | Fit on Screen
++ Ctrl+1 | Actual Pixels
++ Ctrl+wheel, Alt+wheel | Zoom in or out around the pointer
++ Shift+wheel | Move sideways across the picture
+# Advanced Mode: Free Transform
++ Drag a handle | Resize
++ Shift+drag a handle | Resize, keeping the proportions
++ Alt+drag a handle | Resize from the middle
++ Ctrl+drag a side's handle | Skew
++ Ctrl+drag a corner's handle | Move that corner alone (Distort)
++ Ctrl+Alt+Shift+drag a corner's handle | Perspective: the corner beside it moves the other way
++ Drag outside the box | Turn
++ Shift+drag outside the box | Turn by steps of 15 degrees
++ Drag inside the box | Move
++ Shift+drag inside the box | Move only across, or only up and down
++ Arrow keys | Move by a pixel
++ Shift+arrow keys | Move by ten pixels
++ Ctrl+Z | Take back the last change made to the box
++ Enter | Apply it
++ Esc | Leave everything as it was
+Edit > Transform > Distort and Edit > Transform > Perspective make a plain drag of a corner do the same.
+
+> paint-advanced
+> hotkeys
+! deskpad-paint | Open Paint
 
 @ movie-maker | Making a video | Movie Maker; video; edit; film; cut; titles; transitions; music; render; MP4
 Movie Maker puts videos, pictures, music and titles together on a timeline and renders them as one video.
@@ -329,6 +463,70 @@ Projects are saved as .dpv files: they keep where the files are, not the files t
 - To use only part of a file, right-click it under Project Media and choose Open in Trimmer (or View > Trimmer). Click or drag in the strip under the picture to move and mark; I and O set where the part starts and ends, Space plays it, and Add to Timeline (A or Enter) puts it in at the cursor.
 - In Render As, Hardware encoding lets the graphics card make an MP4, Matroska or AV1 WebM (Intel Quick Sync Video, NVIDIA NVENC or VA-API): only those that work on this computer are offered. If it can't be used when the render starts, the processor makes the video instead.
 - Options > Use Hardware Decoding lets the graphics card read the videos when it can, which makes playing and rendering lighter on the processor.
+> movie-maker-keys
+! deskpad-moviemaker | Open Movie Maker
+
+@ movie-maker-keys | Movie Maker's keyboard shortcuts | keyboard shortcuts; shortcuts; keys; Movie Maker; timeline; loop; Trimmer
+If the arrow keys go through the files under Project Media, click the timeline to use them there.
++ Keys | Action
+# Files
++ Ctrl+N | New
++ Ctrl+O | Open
++ Ctrl+S | Save
++ Ctrl+Shift+S | Save As
++ Ctrl+I | Import Media
++ Ctrl+R | Render As
++ Alt+Enter | Properties
+# Playing
++ Space | Play, Stop
++ Q, L | Loop Playback
+# Moving about
++ Left, Right | To the frame before, the frame after
++ Ctrl+Left, Ctrl+Right | Back, or on, by a second
++ Home, End | To the start, to the end
++ [, ] | To the start, to the end of the events selected
++ Ctrl+Alt+Left, Ctrl+Alt+Right | To the edge of an event before, after the cursor
++ Up | Zoom In
++ Down | Zoom Out
++ Ctrl+wheel | Zoom in or out around the pointer
++ Wheel | Move along the timeline
++ Wheel over the tracks' names | Move up and down the tracks
+# Selecting
++ Ctrl+click an event | Add it to the ones selected, or take it out
++ Ctrl+A | Select All
++ G | Group
++ U | Ungroup
+# Editing events
++ Ctrl+Z | Undo
++ Ctrl+Y, Ctrl+Shift+Z | Redo
++ Ctrl+X | Cut
++ Ctrl+C | Copy
++ Ctrl+V | Paste
++ Del | Delete
++ S | Split
++ Alt+[ | Trim Start: up to the cursor
++ Alt+] | Trim End: up to the cursor
++ 4, 6 on the keypad | Move the events selected back, or on, by a frame
++ F8 | Enable Snapping
++ Double-click a title | Change the title
++ M | Marker
++ Ctrl+Q | Audio Track
++ Ctrl+Shift+Q | Video Track
+# Loop
++ I, O | The loop starts, ends at the cursor
++ Drag along the top edge of the ruler | Mark the loop; a click there takes it away
+# Trimmer
++ Space | Play, Pause
++ Left, Right | To the frame before, the frame after
++ Wheel over the strip | To the frame before, the frame after
++ Home, End | To the start, to the end
++ I, O | Set In, Set Out
++ Drag along the strip | Mark the part to use
++ A, Enter | Add to Timeline
+Movie Maker's shortcuts with Ctrl or Alt work in this window too.
+
+> movie-maker
+> hotkeys
 ! deskpad-moviemaker | Open Movie Maker
 
 @ clipboard | Clipboard history | clipboard; copy; paste; history

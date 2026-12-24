@@ -79,6 +79,8 @@ Estos son los métodos abreviados propios de Deskpad. Cada uno se puede cambiar 
 - Ctrl+Alt+T: Símbolo del sistema
 - Impr Pant: captura de un área; Alt+Impr Pant: de la ventana; Mayús+Impr Pant: de la pantalla
 - Alt+Win+R: iniciar o detener la grabación de la pantalla; Alt+Win+P: pausar o reanudar
+> paint-keys
+> movie-maker-keys
 ! deskpad-control keyboard | Abrir Propiedades de Teclado
 
 @ run | Iniciar un programa con Ejecutar | Ejecutar; comando; abrir
@@ -309,6 +311,138 @@ Ver > Modo avanzado (Ctrl+Mayús+A) convierte Paint en un editor de imágenes co
 - El menú Filtro desenfoca, enfoca, añade ruido y más, con una vista previa antes de aplicarlo. Ctrl+F vuelve a aplicar el último.
 - Historia retrocede hasta 50 pasos; haga clic en un paso para volver a él.
 - Guarde como OpenRaster (.ora) o Photoshop (.psd) para conservar las capas. Los demás tipos de archivo se guardan acoplados.
+> paint-keys
+
+@ paint-keys | Métodos abreviados de teclado de Paint | métodos abreviados de teclado; atajos; teclas; Paint; modo avanzado; capas; herramientas; Transformación libre
+Estos son todos los métodos abreviados de Paint, con lo que hace el mouse mientras se mantiene presionada una tecla: primero los de Paint tal como se abre, después los del modo avanzado (Ver > Modo avanzado).
++ Teclas | Acción
+# Archivos y edición
++ Ctrl+N | Nuevo
++ Ctrl+O | Abrir
++ Ctrl+S | Guardar
++ Alt+F4 | Salir
++ Ctrl+Z | Deshacer
++ Ctrl+Y | Repetir
++ Ctrl+X | Cortar
++ Ctrl+C, Ctrl+Insertar | Copiar
++ Ctrl+V, Mayús+Insertar | Pegar
++ Supr | Borrar selección
++ Ctrl+A | Seleccionar todo
+# Dibujar y seleccionar
++ Arrastrar con el botón secundario | Dibujar con el color de fondo; con el Borrador, cambiar a ese color solo lo que está en el color frontal
++ Mayús+arrastrar | Línea, Curva y Polígono: recto en horizontal, en vertical o a 45 grados. Rectángulo, Rectángulo redondeado y Elipse: un cuadrado o un círculo
++ Ctrl+arrastrar | Arrastrar una copia de la selección y dejar el original donde está
++ Flechas | Mover la selección un píxel
++ Esc | Abandonar la forma o el texto que se está haciendo; o soltar la selección donde está
++ El otro botón del mouse, al dibujar | Abandonar lo que se está dibujando
+# Ver
++ Ctrl+T | Cuadro de herramientas
++ Ctrl+L | Cuadro de colores
++ Ctrl+G | Mostrar cuadrícula (al 400% o más)
++ Ctrl+Re Pág | Tamaño normal
++ Ctrl+Av Pág | Tamaño grande
++ Ctrl+rueda del mouse | Acercar o alejar en torno al puntero
++ Mayús+rueda del mouse | Desplazar la imagen hacia los lados
++ Ctrl+Mayús+A | Modo avanzado
+# Imagen
++ Ctrl+R | Voltear o girar
++ Ctrl+W | Expandir o inclinar
++ Ctrl+I | Invertir colores
++ Ctrl+E | Atributos
++ Ctrl+Mayús+N | Borrar imagen
+# Modo avanzado: Archivos y edición
++ Ctrl+N | Nuevo
++ Ctrl+O | Abrir
++ Ctrl+W | Cerrar
++ Clic central en la ficha de una imagen | Cerrar
++ Ctrl+S | Guardar
++ Ctrl+Mayús+S | Guardar como
++ Ctrl+Mayús+A | Salir del modo avanzado
++ Ctrl+Z | Deshacer
++ Ctrl+Mayús+Z, Ctrl+Y | Rehacer
++ Ctrl+Alt+Z | Paso atrás
++ Ctrl+X, Mayús+Supr | Cortar
++ Ctrl+C, Ctrl+Insertar | Copiar
++ Ctrl+Mayús+C | Copiar combinado
++ Ctrl+V, Mayús+Insertar | Pegar
++ Supr | Borrar
++ Alt+Retroceso | Rellenar con color frontal
++ Ctrl+Retroceso | Rellenar con color de fondo
++ Ctrl+T | Transformación libre
++ Ctrl+F | Último filtro
+# Modo avanzado: Herramientas
++ V | Herramienta Mover
++ M | Herramienta Marco rectangular, Herramienta Marco elíptico
++ L | Herramienta Lazo
++ W | Herramienta Varita mágica
++ C | Herramienta Recortar
++ I | Herramienta Cuentagotas
++ B | Herramienta Pincel, Herramienta Lápiz
++ E | Herramienta Borrador
++ G | Herramienta Degradado, Herramienta Bote de pintura
++ H | Herramienta Mano
++ Z | Herramienta Zoom
++ Mayús+M, Mayús+B, Mayús+G | La otra herramienta de la misma tecla
++ Flechas | Herramienta Mover: mover la capa, o lo seleccionado en ella, un píxel
++ Mayús+flechas | Lo mismo, diez píxeles
++ Mayús+arrastrar | Pincel, Lápiz y Borrador: una línea recta, en horizontal o en vertical
++ Alt+clic | Cuentagotas: tomar el color de fondo
++ Alt+clic | Zoom: alejar
++ Arrastrar con el botón central | Desplazarse por la imagen, con cualquier herramienta
+# Modo avanzado: Colores y pinceles
++ X | Intercambiar el color frontal y el de fondo
++ D | Volver al negro sobre blanco
++ [ | Pincel más pequeño
++ ] | Pincel más grande
+# Modo avanzado: Seleccionar
++ Ctrl+A | Todo
++ Ctrl+D | Deseleccionar
++ Ctrl+Mayús+I | Invertir
++ Mayús+arrastrar | Agregar a la selección
++ Alt+arrastrar | Quitar de la selección
++ Mayús+Alt+arrastrar | Conservar solo lo que está en ambas selecciones
+# Modo avanzado: Capas
++ Ctrl+Mayús+N | Nueva capa
++ Ctrl+J | Duplicar capa
++ Doble clic en una capa | Propiedades de capa
++ Ctrl+Alt+G | Crear máscara de recorte, Soltar máscara de recorte
++ Ctrl+] | Hacia delante
++ Ctrl+[ | Hacia atrás
++ Ctrl+E | Combinar hacia abajo
++ Ctrl+Mayús+E | Combinar visibles
++ Ctrl+L | Niveles, como capa de ajuste
++ Ctrl+M | Curvas, como capa de ajuste
++ Ctrl+I | Invertir, como capa de ajuste
++ Ctrl+U | Tono/saturación, en los píxeles de la propia capa
++ Ctrl+Mayús+U | Desaturar, en los píxeles de la propia capa
+# Modo avanzado: Ver
++ Ctrl+Más | Acercar
++ Ctrl+Menos | Alejar
++ Ctrl+0 | Encajar en pantalla
++ Ctrl+1 | Píxeles reales
++ Ctrl+rueda del mouse, Alt+rueda del mouse | Acercar o alejar en torno al puntero
++ Mayús+rueda del mouse | Desplazar la imagen hacia los lados
+# Modo avanzado: Transformación libre
++ Arrastrar un controlador | Cambiar el tamaño
++ Mayús+arrastrar un controlador | Cambiar el tamaño manteniendo la proporción
++ Alt+arrastrar un controlador | Cambiar el tamaño desde el centro
++ Ctrl+arrastrar el controlador de un lado | Inclinar
++ Ctrl+arrastrar el controlador de una esquina | Mover solo esa esquina (Distorsionar)
++ Ctrl+Alt+Mayús+arrastrar el controlador de una esquina | Perspectiva: la esquina de al lado se mueve en sentido contrario
++ Arrastrar fuera del cuadro | Girar
++ Mayús+arrastrar fuera del cuadro | Girar de 15 en 15 grados
++ Arrastrar dentro del cuadro | Mover
++ Mayús+arrastrar dentro del cuadro | Mover solo en horizontal, o solo en vertical
++ Flechas | Mover un píxel
++ Mayús+flechas | Mover diez píxeles
++ Ctrl+Z | Deshacer el último cambio hecho en el cuadro
++ Entrar | Aplicarla
++ Esc | Dejarlo todo como estaba
+Editar > Transformar > Distorsionar y Editar > Transformar > Perspectiva hacen que arrastrar una esquina sin más tenga el mismo efecto.
+
+> paint-advanced
+> hotkeys
+! deskpad-paint | Abrir Paint
 
 @ movie-maker | Crear un vídeo | Movie Maker; vídeo; editar; película; cortar; títulos; transiciones; música; renderizar; MP4
 Movie Maker reúne vídeos, imágenes, música y títulos en una línea de tiempo y los renderiza como un solo vídeo.
@@ -329,6 +463,70 @@ Los proyectos se guardan como archivos .dpv: guardan dónde están los archivos,
 - Para usar solo una parte de un archivo, haga clic con el botón secundario en él en Medios del proyecto y elija Abrir en el Recortador (o Ver > Recortador). Haga clic o arrastre en la franja bajo la imagen para desplazarse y marcar; I y O establecen dónde empieza y termina la parte, Espacio la reproduce, y Agregar a la línea de tiempo (A o Entrar) la inserta en el cursor.
 - En Renderizar como, Codificación por hardware permite que la tarjeta gráfica cree un MP4, un Matroska o un WebM AV1 (Intel Quick Sync Video, NVIDIA NVENC o VA-API): solo se ofrecen los que funcionan en este equipo. Si no se puede usar al empezar la renderización, el procesador crea el vídeo en su lugar.
 - Opciones > Usar descodificación por hardware permite que la tarjeta gráfica lea los vídeos cuando puede, lo que aligera la reproducción y la renderización para el procesador.
+> movie-maker-keys
+! deskpad-moviemaker | Abrir Movie Maker
+
+@ movie-maker-keys | Métodos abreviados de teclado de Movie Maker | métodos abreviados de teclado; atajos; teclas; Movie Maker; línea de tiempo; bucle; Recortador
+Si las flechas recorren los archivos de Medios del proyecto, haga clic en la línea de tiempo para usarlas en ella.
++ Teclas | Acción
+# Archivos
++ Ctrl+N | Nuevo
++ Ctrl+O | Abrir
++ Ctrl+S | Guardar
++ Ctrl+Mayús+S | Guardar como
++ Ctrl+I | Importar medios
++ Ctrl+R | Renderizar como
++ Alt+Entrar | Propiedades
+# Reproducción
++ Espacio | Reproducir, Detener
++ Q, L | Reproducción en bucle
+# Desplazarse
++ Izquierda, Derecha | Ir al fotograma anterior, al siguiente
++ Ctrl+Izquierda, Ctrl+Derecha | Retroceder, o avanzar, un segundo
++ Inicio, Fin | Ir al principio, al final
++ [, ] | Ir al principio, al final de los eventos seleccionados
++ Ctrl+Alt+Izquierda, Ctrl+Alt+Derecha | Ir al borde de un evento antes, después del cursor
++ Flecha arriba | Acercar
++ Flecha abajo | Alejar
++ Ctrl+rueda del mouse | Acercar o alejar en torno al puntero
++ Rueda del mouse | Desplazarse a lo largo de la línea de tiempo
++ Rueda del mouse sobre los nombres de las pistas | Subir y bajar por las pistas
+# Seleccionar
++ Ctrl+clic en un evento | Agregarlo a los seleccionados, o quitarlo de ellos
++ Ctrl+A | Seleccionar todo
++ G | Agrupar
++ U | Desagrupar
+# Editar eventos
++ Ctrl+Z | Deshacer
++ Ctrl+Y, Ctrl+Mayús+Z | Rehacer
++ Ctrl+X | Cortar
++ Ctrl+C | Copiar
++ Ctrl+V | Pegar
++ Supr | Eliminar
++ S | Dividir
++ Alt+[ | Recortar inicio: hasta el cursor
++ Alt+] | Recortar final: hasta el cursor
++ 4, 6 en el teclado numérico | Mover los eventos seleccionados un fotograma hacia atrás, o hacia delante
++ F8 | Habilitar ajuste
++ Doble clic en un título | Cambiar el título
++ M | Marcador
++ Ctrl+Q | Pista de audio
++ Ctrl+Mayús+Q | Pista de vídeo
+# Bucle
++ I, O | El bucle empieza, termina en el cursor
++ Arrastrar por el borde superior de la regla | Marcar el bucle; un clic ahí lo quita
+# Recortador
++ Espacio | Reproducir, Pausar
++ Izquierda, Derecha | Ir al fotograma anterior, al siguiente
++ Rueda del mouse sobre la franja | Ir al fotograma anterior, al siguiente
++ Inicio, Fin | Ir al principio, al final
++ I, O | Establecer entrada, Establecer salida
++ Arrastrar por la franja | Marcar la parte que se usará
++ A, Entrar | Agregar a la línea de tiempo
+Los métodos abreviados de Movie Maker con Ctrl o Alt también funcionan en esta ventana.
+
+> movie-maker
+> hotkeys
 ! deskpad-moviemaker | Abrir Movie Maker
 
 @ clipboard | Historial del Portapapeles | Portapapeles; copiar; pegar; historial

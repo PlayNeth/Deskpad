@@ -331,5 +331,7 @@ void ui_check_mark(Drawable d, int x, int y, RGB c);   /* (a check box's: 7 x 7)
 void ui_deskpad_command(const char *cmd);
 /* Alt with the mouse is the window's own (its tools use it): Deskpad doesn't take it to move the window */
 void ui_own_alt(UiWindow *uw, int on);
+/* Deskpad's Help, at a topic (help/en.txt has their names) */
+void ui_help(const char *topic);
 
 #endif

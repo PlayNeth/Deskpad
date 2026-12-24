@@ -265,7 +265,7 @@ static void open_item(const Applet *a)
 
 static void see_help(void)
 {
-	sys_spawn((char *const[]){"deskpad-help", "control-panel", NULL});
+	ui_help("control-panel");
 }
 
 static void see_taskmgr(void)

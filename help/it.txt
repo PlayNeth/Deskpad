@@ -79,6 +79,8 @@ Questi sono i tasti di scelta rapida di Deskpad. Ciascuno può essere modificato
 - CTRL+ALT+T: Prompt dei comandi
 - STAMP: screenshot di un'area; ALT+STAMP: della finestra; MAIUSC+STAMP: dello schermo
 - ALT+Win+R: avvia o interrompe la registrazione dello schermo; ALT+Win+P: sospende o riprende
+> paint-keys
+> movie-maker-keys
 ! deskpad-control keyboard | Apri Proprietà - Tastiera
 
 @ run | Avvio di un programma con Esegui | Esegui; comando; apri
@@ -309,6 +311,138 @@ Visualizza > Modalità avanzata (CTRL+MAIUSC+A) trasforma Paint in un editor di 
 - Il menu Filtro applica sfocatura, contrasta, aggiunge disturbo e altro, con un'anteprima prima dell'applicazione. CTRL+F applica di nuovo l'ultimo filtro.
 - Storia torna indietro di 50 passaggi; fare clic su un passaggio per tornarvi.
 - Salvare come OpenRaster (.ora) o Photoshop (.psd) per mantenere i livelli. Gli altri tipi di file vengono salvati come unico livello.
+> paint-keys
+
+@ paint-keys | Tasti di scelta rapida di Paint | tasti di scelta rapida; scorciatoie; tasti; Paint; modalità avanzata; livelli; strumenti; Trasformazione libera
+Questi sono tutti i tasti di scelta rapida di Paint, con quello che fa il mouse mentre si tiene premuto un tasto: prima quelli di Paint come si apre, poi quelli della modalità avanzata (Visualizza > Modalità avanzata).
++ Tasti | Azione
+# File e modifica
++ Ctrl+N | Nuovo
++ Ctrl+O | Apri
++ Ctrl+S | Salva
++ Alt+F4 | Esci
++ Ctrl+Z | Annulla
++ Ctrl+Y | Ripeti
++ Ctrl+X | Taglia
++ Ctrl+C, Ctrl+Ins | Copia
++ Ctrl+V, Maiusc+Ins | Incolla
++ Canc | Cancella selezione
++ Ctrl+A | Seleziona tutto
+# Disegnare e selezionare
++ Trascina con il pulsante destro | Disegnare con il colore di sfondo; con la Gomma, sostituire con esso solo ciò che è nel colore di primo piano
++ Maiusc+trascina | Linea, Curva e Poligono: dritto in orizzontale, in verticale o a 45 gradi. Rettangolo, Rettangolo arrotondato ed Ellisse: un quadrato o un cerchio
++ Ctrl+trascina | Trascinare una copia della selezione lasciando l'originale dov'è
++ Frecce | Spostare la selezione di un pixel
++ Esc | Rinunciare alla forma o al testo in corso; oppure posare la selezione dov'è
++ L'altro pulsante del mouse, mentre si disegna | Rinunciare a ciò che si sta disegnando
+# Visualizza
++ Ctrl+T | Casella degli strumenti
++ Ctrl+L | Tavolozza dei colori
++ Ctrl+G | Mostra griglia (al 400% o più)
++ Ctrl+PgSu | Dimensioni normali
++ Ctrl+PgGiù | Dimensioni grandi
++ Ctrl+rotellina | Ingrandire o ridurre intorno al puntatore
++ Maiusc+rotellina | Spostare l'immagine di lato
++ Ctrl+Maiusc+A | Modalità avanzata
+# Immagine
++ Ctrl+R | Capovolgi/Ruota
++ Ctrl+W | Allunga/Inclina
++ Ctrl+I | Inverti colori
++ Ctrl+E | Attributi
++ Ctrl+Maiusc+N | Cancella immagine
+# Modalità avanzata: File e modifica
++ Ctrl+N | Nuovo
++ Ctrl+O | Apri
++ Ctrl+W | Chiudi
++ Clic centrale sulla scheda di un'immagine | Chiudi
++ Ctrl+S | Salva
++ Ctrl+Maiusc+S | Salva con nome
++ Ctrl+Maiusc+A | Esci dalla modalità avanzata
++ Ctrl+Z | Annulla
++ Ctrl+Maiusc+Z, Ctrl+Y | Ripeti
++ Ctrl+Alt+Z | Passo indietro
++ Ctrl+X, Maiusc+Canc | Taglia
++ Ctrl+C, Ctrl+Ins | Copia
++ Ctrl+Maiusc+C | Copia unione
++ Ctrl+V, Maiusc+Ins | Incolla
++ Canc | Cancella
++ Alt+Backspace | Riempi con colore di primo piano
++ Ctrl+Backspace | Riempi con colore di sfondo
++ Ctrl+T | Trasformazione libera
++ Ctrl+F | Ultimo filtro
+# Modalità avanzata: Strumenti
++ V | Strumento Sposta
++ M | Strumento Selezione rettangolare, Strumento Selezione ellittica
++ L | Strumento Lazo
++ W | Strumento Bacchetta magica
++ C | Strumento Taglierina
++ I | Strumento Contagocce
++ B | Strumento Pennello, Strumento Matita
++ E | Strumento Gomma
++ G | Strumento Sfumatura, Strumento Secchiello
++ H | Strumento Mano
++ Z | Strumento Zoom
++ Maiusc+M, Maiusc+B, Maiusc+G | L'altro strumento dello stesso tasto
++ Frecce | Strumento Sposta: spostare il livello, o ciò che vi è selezionato, di un pixel
++ Maiusc+frecce | Lo stesso, di dieci pixel
++ Maiusc+trascina | Pennello, Matita e Gomma: una linea retta, in orizzontale o in verticale
++ Alt+clic | Contagocce: prelevare il colore di sfondo
++ Alt+clic | Zoom: ridurre
++ Trascina con il pulsante centrale | Spostarsi nell'immagine, con qualsiasi strumento
+# Modalità avanzata: Colori e pennelli
++ X | Scambiare i colori di primo piano e di sfondo
++ D | Tornare al nero su bianco
++ [ | Pennello più piccolo
++ ] | Pennello più grande
+# Modalità avanzata: Selezionare
++ Ctrl+A | Tutto
++ Ctrl+D | Deseleziona
++ Ctrl+Maiusc+I | Inversa
++ Maiusc+trascina | Aggiungere alla selezione
++ Alt+trascina | Togliere dalla selezione
++ Maiusc+Alt+trascina | Tenere solo ciò che è in entrambe le selezioni
+# Modalità avanzata: Livelli
++ Ctrl+Maiusc+N | Nuovo livello
++ Ctrl+J | Duplica livello
++ Doppio clic su un livello | Proprietà livello
++ Ctrl+Alt+G | Crea maschera di ritaglio, Rilascia maschera di ritaglio
++ Ctrl+] | Porta avanti
++ Ctrl+[ | Porta indietro
++ Ctrl+E | Unisci sotto
++ Ctrl+Maiusc+E | Unisci visibili
++ Ctrl+L | Livelli, come livello di regolazione
++ Ctrl+M | Curve, come livello di regolazione
++ Ctrl+I | Inverti, come livello di regolazione
++ Ctrl+U | Tonalità/saturazione, sui pixel del livello stesso
++ Ctrl+Maiusc+U | Togli saturazione, sui pixel del livello stesso
+# Modalità avanzata: Visualizza
++ Ctrl+Più | Zoom avanti
++ Ctrl+Meno | Zoom indietro
++ Ctrl+0 | Adatta allo schermo
++ Ctrl+1 | Pixel effettivi
++ Ctrl+rotellina, Alt+rotellina | Ingrandire o ridurre intorno al puntatore
++ Maiusc+rotellina | Spostare l'immagine di lato
+# Modalità avanzata: Trasformazione libera
++ Trascina un quadratino | Ridimensionare
++ Maiusc+trascina un quadratino | Ridimensionare mantenendo le proporzioni
++ Alt+trascina un quadratino | Ridimensionare dal centro
++ Ctrl+trascina il quadratino di un lato | Inclinare
++ Ctrl+trascina il quadratino di un angolo | Spostare solo quell'angolo (Distorci)
++ Ctrl+Alt+Maiusc+trascina il quadratino di un angolo | Prospettiva: l'angolo accanto si sposta dalla parte opposta
++ Trascina fuori dal riquadro | Ruotare
++ Maiusc+trascina fuori dal riquadro | Ruotare di 15 gradi alla volta
++ Trascina dentro il riquadro | Spostare
++ Maiusc+trascina dentro il riquadro | Spostare solo in orizzontale, o solo in verticale
++ Frecce | Spostare di un pixel
++ Maiusc+frecce | Spostare di dieci pixel
++ Ctrl+Z | Annullare l'ultima modifica fatta al riquadro
++ Invio | Applicare
++ Esc | Lasciare tutto com'era
+Modifica > Trasforma > Distorci e Modifica > Trasforma > Prospettiva fanno sì che trascinare semplicemente un angolo abbia lo stesso effetto.
+
+> paint-advanced
+> hotkeys
+! deskpad-paint | Apri Paint
 
 @ movie-maker | Creazione di un video | Movie Maker; video; modifica; filmato; taglia; titoli; transizioni; musica; rendering; MP4
 Movie Maker riunisce video, immagini, musica e titoli su una timeline ed esegue il rendering in un unico video.
@@ -329,6 +463,70 @@ I progetti vengono salvati come file .dpv: memorizzano la posizione dei file, no
 - Per usare solo una parte di un file, fare clic su di esso con il pulsante destro in Media del progetto e scegliere Apri nel Trimmer (oppure Visualizza > Trimmer). Fare clic o trascinare nella striscia sotto l'immagine per spostarsi e contrassegnare; I e O impostano l'inizio e la fine della parte, la BARRA SPAZIATRICE la riproduce e Aggiungi alla timeline (A o INVIO) la inserisce in corrispondenza del cursore.
 - In Rendering come, Codifica hardware consente alla scheda video di creare un file MP4, Matroska o WebM AV1 (Intel Quick Sync Video, NVIDIA NVENC o VA-API): vengono proposti solo quelli che funzionano su questo computer. Se non è possibile usarla all'avvio del rendering, il video viene creato dal processore.
 - Opzioni > Usa decodifica hardware consente alla scheda video di leggere i video quando possibile, alleggerendo il carico del processore durante la riproduzione e il rendering.
+> movie-maker-keys
+! deskpad-moviemaker | Apri Movie Maker
+
+@ movie-maker-keys | Tasti di scelta rapida di Movie Maker | tasti di scelta rapida; scorciatoie; tasti; Movie Maker; timeline; loop; Trimmer
+Se le frecce scorrono i file in Media del progetto, fare clic sulla timeline per usarle lì.
++ Tasti | Azione
+# File
++ Ctrl+N | Nuovo
++ Ctrl+O | Apri
++ Ctrl+S | Salva
++ Ctrl+Maiusc+S | Salva con nome
++ Ctrl+I | Importa media
++ Ctrl+R | Rendering come
++ Alt+Invio | Proprietà
+# Riproduzione
++ Spazio | Riproduci, Interrompi
++ Q, L | Riproduzione in loop
+# Spostarsi
++ Sinistra, Destra | Al fotogramma precedente, al successivo
++ Ctrl+Sinistra, Ctrl+Destra | Indietro, o avanti, di un secondo
++ Home, Fine | All'inizio, alla fine
++ [, ] | All'inizio, alla fine degli eventi selezionati
++ Ctrl+Alt+Sinistra, Ctrl+Alt+Destra | Al bordo di un evento prima, dopo il cursore
++ Su | Zoom avanti
++ Giù | Zoom indietro
++ Ctrl+rotellina | Ingrandire o ridurre intorno al puntatore
++ Rotellina | Spostarsi lungo la timeline
++ Rotellina sui nomi delle tracce | Salire e scendere tra le tracce
+# Selezionare
++ Ctrl+clic su un evento | Aggiungerlo a quelli selezionati, o toglierlo
++ Ctrl+A | Seleziona tutto
++ G | Raggruppa
++ U | Separa
+# Modificare gli eventi
++ Ctrl+Z | Annulla
++ Ctrl+Y, Ctrl+Maiusc+Z | Ripeti
++ Ctrl+X | Taglia
++ Ctrl+C | Copia
++ Ctrl+V | Incolla
++ Canc | Elimina
++ S | Dividi
++ Alt+[ | Taglia l'inizio: fino al cursore
++ Alt+] | Taglia la fine: fino al cursore
++ 4, 6 sul tastierino numerico | Spostare gli eventi selezionati di un fotogramma indietro, o avanti
++ F8 | Abilita aggancio
++ Doppio clic su un titolo | Modificare il titolo
++ M | Marcatore
++ Ctrl+Q | Traccia audio
++ Ctrl+Maiusc+Q | Traccia video
+# Loop
++ I, O | Il loop inizia, finisce al cursore
++ Trascina sul bordo superiore del righello | Segnare il loop; un clic in quel punto lo toglie
+# Trimmer
++ Spazio | Riproduci, Pausa
++ Sinistra, Destra | Al fotogramma precedente, al successivo
++ Rotellina sulla striscia | Al fotogramma precedente, al successivo
++ Home, Fine | All'inizio, alla fine
++ I, O | Imposta inizio, Imposta fine
++ Trascina sulla striscia | Segnare la parte da usare
++ A, Invio | Aggiungi alla timeline
+I tasti di scelta rapida di Movie Maker con Ctrl o Alt funzionano anche in questa finestra.
+
+> movie-maker
+> hotkeys
 ! deskpad-moviemaker | Apri Movie Maker
 
 @ clipboard | Cronologia Appunti | Appunti; copia; incolla; cronologia

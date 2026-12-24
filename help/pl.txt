@@ -79,6 +79,8 @@ Oto skróty wbudowane w Deskpad. Każdy z nich można zmienić lub wyłączyć w
 - Ctrl+Alt+T: Wiersz polecenia
 - Print Screen: zrzut obszaru; Alt+Print Screen: okna; Shift+Print Screen: ekranu
 - Alt+Win+R: rozpocznij lub zatrzymaj nagrywanie ekranu; Alt+Win+P: wstrzymaj lub wznów
+> paint-keys
+> movie-maker-keys
 ! deskpad-control keyboard | Otwórz Właściwości: Klawiatura
 
 @ run | Uruchamianie programu poleceniem Uruchom | Uruchom; polecenie; otwórz
@@ -309,6 +311,138 @@ Polecenie Widok > Tryb zaawansowany (Ctrl+Shift+A) zmienia program Paint w edyto
 - Menu Filtr rozmywa, wyostrza, dodaje szum i nie tylko, z podglądem przed zastosowaniem. Ctrl+F ponownie stosuje ostatni filtr.
 - Historia pozwala cofnąć się o 50 kroków; kliknij krok, aby do niego wrócić.
 - Zapisz jako OpenRaster (.ora) lub Photoshop (.psd), aby zachować warstwy. Inne rodzaje plików są zapisywane po spłaszczeniu.
+> paint-keys
+
+@ paint-keys | Skróty klawiaturowe programu Paint | skróty klawiaturowe; skróty; klawisze; Paint; tryb zaawansowany; warstwy; narzędzia; Przekształcanie swobodne
+Oto wszystkie skróty programu Paint oraz to, co robi mysz przy naciśniętym klawiszu: najpierw skróty programu w zwykłym trybie, potem skróty trybu zaawansowanego (Widok > Tryb zaawansowany).
++ Klawisze | Działanie
+# Pliki i edycja
++ Ctrl+N | Nowy
++ Ctrl+O | Otwórz
++ Ctrl+S | Zapisz
++ Alt+F4 | Zakończ
++ Ctrl+Z | Cofnij
++ Ctrl+Y | Powtórz
++ Ctrl+X | Wytnij
++ Ctrl+C, Ctrl+Ins | Kopiuj
++ Ctrl+V, Shift+Ins | Wklej
++ Del | Wyczyść zaznaczenie
++ Ctrl+A | Zaznacz wszystko
+# Rysowanie i zaznaczanie
++ Przeciąganie prawym przyciskiem | Rysuj kolorem tła; Gumką zamieniaj na niego tylko to, co ma kolor narzędzia
++ Shift+przeciąganie | Linia, Krzywa i Wielokąt: prosto w poziomie, w pionie lub pod kątem 45 stopni. Prostokąt, Zaokrąglony prostokąt i Elipsa: kwadrat lub okrąg
++ Ctrl+przeciąganie | Przeciągnij kopię zaznaczenia, zostawiając oryginał na miejscu
++ Klawisze strzałek | Przesuń zaznaczenie o piksel
++ Esc | Porzuć tworzony kształt lub tekst albo upuść zaznaczenie tam, gdzie jest
++ Drugi przycisk myszy podczas rysowania | Porzuć to, co jest rysowane
+# Widok
++ Ctrl+T | Skrzynka narzędziowa
++ Ctrl+L | Pole kolorów
++ Ctrl+G | Pokaż siatkę (przy 400% lub więcej)
++ Ctrl+PgUp | Rozmiar normalny
++ Ctrl+PgDn | Duży rozmiar
++ Ctrl+kółko myszy | Powiększ lub pomniejsz wokół wskaźnika
++ Shift+kółko myszy | Przesuń obraz na boki
++ Ctrl+Shift+A | Tryb zaawansowany
+# Obraz
++ Ctrl+R | Przerzuć/Obróć
++ Ctrl+W | Rozciągnij/Pochyl
++ Ctrl+I | Odwróć kolory
++ Ctrl+E | Atrybuty
++ Ctrl+Shift+N | Wyczyść obraz
+# Tryb zaawansowany: Pliki i edycja
++ Ctrl+N | Nowy
++ Ctrl+O | Otwórz
++ Ctrl+W | Zamknij
++ Kliknięcie środkowym przyciskiem karty obrazu | Zamknij
++ Ctrl+S | Zapisz
++ Ctrl+Shift+S | Zapisz jako
++ Ctrl+Shift+A | Opuść tryb zaawansowany
++ Ctrl+Z | Cofnij
++ Ctrl+Shift+Z, Ctrl+Y | Ponów
++ Ctrl+Alt+Z | Krok wstecz
++ Ctrl+X, Shift+Del | Wytnij
++ Ctrl+C, Ctrl+Ins | Kopiuj
++ Ctrl+Shift+C | Kopiuj złączone
++ Ctrl+V, Shift+Ins | Wklej
++ Del | Wyczyść
++ Alt+Backspace | Wypełnij kolorem narzędzia
++ Ctrl+Backspace | Wypełnij kolorem tła
++ Ctrl+T | Przekształcanie swobodne
++ Ctrl+F | Ostatni filtr
+# Tryb zaawansowany: Narzędzia
++ V | Narzędzie Przesunięcie
++ M | Narzędzie Zaznaczanie prostokątne, Narzędzie Zaznaczanie eliptyczne
++ L | Narzędzie Lasso
++ W | Narzędzie Różdżka
++ C | Narzędzie Kadrowanie
++ I | Narzędzie Kroplomierz
++ B | Narzędzie Pędzel, Narzędzie Ołówek
++ E | Narzędzie Gumka
++ G | Narzędzie Gradient, Narzędzie Wiadro z farbą
++ H | Narzędzie Rączka
++ Z | Narzędzie Lupka
++ Shift+M, Shift+B, Shift+G | Drugie narzędzie tego samego klawisza
++ Klawisze strzałek | Narzędzie Przesunięcie: przesuń warstwę lub to, co jest na niej zaznaczone, o piksel
++ Shift+klawisze strzałek | To samo, o dziesięć pikseli
++ Shift+przeciąganie | Pędzel, Ołówek i Gumka: linia prosta, w poziomie lub w pionie
++ Alt+kliknięcie | Kroplomierz: pobierz kolor tła
++ Alt+kliknięcie | Powiększenie: pomniejsz
++ Przeciąganie środkowym przyciskiem | Poruszaj się po obrazie, przy dowolnym narzędziu
+# Tryb zaawansowany: Kolory i pędzle
++ X | Zamień miejscami kolor narzędzia i kolor tła
++ D | Wróć do czerni na bieli
++ [ | Mniejszy pędzel
++ ] | Większy pędzel
+# Tryb zaawansowany: Zaznaczanie
++ Ctrl+A | Wszystko
++ Ctrl+D | Usuń zaznaczenie
++ Ctrl+Shift+I | Odwrotność
++ Shift+przeciąganie | Dodaj do zaznaczenia
++ Alt+przeciąganie | Odejmij od zaznaczenia
++ Shift+Alt+przeciąganie | Zachowaj tylko część wspólną obu zaznaczeń
+# Tryb zaawansowany: Warstwy
++ Ctrl+Shift+N | Nowa warstwa
++ Ctrl+J | Powiel warstwę
++ Dwukrotne kliknięcie warstwy | Właściwości warstwy
++ Ctrl+Alt+G | Utwórz maskę przycinającą, Odłącz maskę przycinającą
++ Ctrl+] | Przesuń do przodu
++ Ctrl+[ | Przesuń do tyłu
++ Ctrl+E | Scal w dół
++ Ctrl+Shift+E | Scal widoczne
++ Ctrl+L | Poziomy, jako warstwa dopasowania
++ Ctrl+M | Krzywe, jako warstwa dopasowania
++ Ctrl+I | Odwrotność, jako warstwa dopasowania
++ Ctrl+U | Barwa/nasycenie, na pikselach samej warstwy
++ Ctrl+Shift+U | Usuń nasycenie, na pikselach samej warstwy
+# Tryb zaawansowany: Widok
++ Ctrl+Plus | Powiększ
++ Ctrl+Minus | Pomniejsz
++ Ctrl+0 | Dopasuj do ekranu
++ Ctrl+1 | Rzeczywiste piksele
++ Ctrl+kółko myszy, Alt+kółko myszy | Powiększ lub pomniejsz wokół wskaźnika
++ Shift+kółko myszy | Przesuń obraz na boki
+# Tryb zaawansowany: Przekształcanie swobodne
++ Przeciąganie uchwytu | Zmień rozmiar
++ Shift+przeciąganie uchwytu | Zmień rozmiar z zachowaniem proporcji
++ Alt+przeciąganie uchwytu | Zmień rozmiar od środka
++ Ctrl+przeciąganie uchwytu boku | Pochyl
++ Ctrl+przeciąganie uchwytu narożnika | Przesuń tylko ten narożnik (Zniekształć)
++ Ctrl+Alt+Shift+przeciąganie uchwytu narożnika | Perspektywa: sąsiedni narożnik przesuwa się w przeciwną stronę
++ Przeciąganie poza ramką | Obróć
++ Shift+przeciąganie poza ramką | Obracaj co 15 stopni
++ Przeciąganie wewnątrz ramki | Przesuń
++ Shift+przeciąganie wewnątrz ramki | Przesuń tylko w poziomie albo tylko w pionie
++ Klawisze strzałek | Przesuń o piksel
++ Shift+klawisze strzałek | Przesuń o dziesięć pikseli
++ Ctrl+Z | Cofnij ostatnią zmianę ramki
++ Enter | Zastosuj
++ Esc | Zostaw wszystko, jak było
+Po wybraniu Edytuj > Przekształć > Zniekształć lub Edytuj > Przekształć > Perspektywa to samo robi zwykłe przeciąganie narożnika.
+
+> paint-advanced
+> hotkeys
+! deskpad-paint | Otwórz Paint
 
 @ movie-maker | Tworzenie filmu | Movie Maker; wideo; edycja; film; cięcie; napisy; przejścia; muzyka; renderowanie; MP4
 Movie Maker łączy filmy, obrazy, muzykę i napisy na osi czasu i renderuje je jako jeden film.
@@ -329,6 +463,70 @@ Projekty są zapisywane jako pliki .dpv: przechowują lokalizacje plików, a nie
 - Aby użyć tylko części pliku, kliknij go prawym przyciskiem myszy w obszarze Multimedia projektu i wybierz polecenie Otwórz w trymerze (lub Widok > Trymer). Klikaj lub przeciągaj na pasku pod obrazem, aby przesuwać i zaznaczać; I i O ustawiają początek i koniec części, Spacja ją odtwarza, a Dodaj do osi czasu (A lub Enter) wstawia ją w miejscu kursora.
 - W oknie Renderuj jako opcja Kodowanie sprzętowe pozwala karcie graficznej utworzyć plik MP4, Matroska lub WebM AV1 (Intel Quick Sync Video, NVIDIA NVENC lub VA-API): oferowane są tylko kodery działające na tym komputerze. Jeśli nie można go użyć w chwili rozpoczęcia renderowania, film utworzy procesor.
 - Polecenie Opcje > Używaj dekodowania sprzętowego pozwala karcie graficznej odczytywać filmy, gdy to możliwe, co odciąża procesor podczas odtwarzania i renderowania.
+> movie-maker-keys
+! deskpad-moviemaker | Otwórz Movie Maker
+
+@ movie-maker-keys | Skróty klawiaturowe programu Movie Maker | skróty klawiaturowe; skróty; klawisze; Movie Maker; oś czasu; pętla; Trymer
+Jeśli strzałki przechodzą po plikach w obszarze Multimedia projektu, kliknij oś czasu, aby używać ich na niej.
++ Klawisze | Działanie
+# Pliki
++ Ctrl+N | Nowy
++ Ctrl+O | Otwórz
++ Ctrl+S | Zapisz
++ Ctrl+Shift+S | Zapisz jako
++ Ctrl+I | Importuj multimedia
++ Ctrl+R | Renderuj jako
++ Alt+Enter | Właściwości
+# Odtwarzanie
++ Spacja | Odtwórz, Zatrzymaj
++ Q, L | Odtwarzanie w pętli
+# Poruszanie się
++ Strzałka w lewo, Strzałka w prawo | Do poprzedniej, następnej klatki
++ Ctrl+Strzałka w lewo, Ctrl+Strzałka w prawo | O sekundę wstecz, naprzód
++ Home, End | Na początek, na koniec
++ [, ] | Na początek, na koniec zaznaczonych zdarzeń
++ Ctrl+Alt+Strzałka w lewo, Ctrl+Alt+Strzałka w prawo | Do krawędzi zdarzenia przed kursorem, za kursorem
++ Strzałka w górę | Powiększ
++ Strzałka w dół | Pomniejsz
++ Ctrl+kółko myszy | Powiększ lub pomniejsz wokół wskaźnika
++ Kółko myszy | Przesuwaj się wzdłuż osi czasu
++ Kółko myszy nad nazwami ścieżek | Przesuwaj się w górę i w dół po ścieżkach
+# Zaznaczanie
++ Ctrl+kliknięcie zdarzenia | Dodaj je do zaznaczonych albo z nich usuń
++ Ctrl+A | Zaznacz wszystko
++ G | Grupuj
++ U | Rozgrupuj
+# Edycja zdarzeń
++ Ctrl+Z | Cofnij
++ Ctrl+Y, Ctrl+Shift+Z | Ponów
++ Ctrl+X | Wytnij
++ Ctrl+C | Kopiuj
++ Ctrl+V | Wklej
++ Del | Usuń
++ S | Podziel
++ Alt+[ | Przytnij początek: do kursora
++ Alt+] | Przytnij koniec: do kursora
++ 4, 6 na klawiaturze numerycznej | Przesuń zaznaczone zdarzenia o klatkę wstecz, naprzód
++ F8 | Włącz przyciąganie
++ Dwukrotne kliknięcie napisu | Zmień napis
++ M | Znacznik
++ Ctrl+Q | Ścieżka audio
++ Ctrl+Shift+Q | Ścieżka wideo
+# Pętla
++ I, O | Pętla zaczyna się, kończy przy kursorze
++ Przeciąganie po górnej krawędzi linijki | Zaznacz pętlę; kliknięcie w tym miejscu ją usuwa
+# Trymer
++ Spacja | Odtwórz, Wstrzymaj
++ Strzałka w lewo, Strzałka w prawo | Do poprzedniej, następnej klatki
++ Kółko myszy nad paskiem | Do poprzedniej, następnej klatki
++ Home, End | Na początek, na koniec
++ I, O | Ustaw początek, Ustaw koniec
++ Przeciąganie po pasku | Zaznacz potrzebną część
++ A, Enter | Dodaj do osi czasu
+Skróty programu Movie Maker z klawiszem Ctrl lub Alt działają także w tym oknie.
+
+> movie-maker
+> hotkeys
 ! deskpad-moviemaker | Otwórz Movie Maker
 
 @ clipboard | Historia Schowka | Schowek; kopiuj; wklej; historia

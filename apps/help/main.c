@@ -12,6 +12,7 @@
  *   1. text                   a numbered step
  *   > id                      a link to another topic (shown as its title)
  *   ! command | text          a link that runs a command
+ *   + keys | what they do     a row of a table of two columns (the first one of a topic: the columns' names)
  *   (anything else)           a paragraph; an empty line ends it
  *
  *   deskpad-help [TOPIC]
@@ -239,11 +240,33 @@ static int wrapped(Surface *s, BFont *f, RGB c, int x, int y, int w, const char 
 	return y;
 }
 
+/* a table's row: its first column's words (len bytes of them) and where its second's begin; NULL: it isn't one */
+static const char *row_cut(const char *l, int *len, const char **second)
+{
+	const char *sep = l[0] == '+' && l[1] == ' ' ? strstr(l + 2, " | ") : NULL;
+	if (!sep)
+		return NULL;
+	*len = (int)(sep - l - 2), *second = sep + 3;
+	return l + 2;
+}
+
+/* how wide the first column of a topic's rows is: the same all down it, whatever's between them */
+static int first_column(const Topic *t, int tw)
+{
+	int w = 0, len;
+	for (int i = 0; i < t->nlines; i++) {
+		const char *what, *keys = row_cut(t->lines[i], &len, &what);
+		int k = keys ? font_width(ui_font(0), keys, len) : 0;
+		w = k > w ? k : w;
+	}
+	return w < tw * 2 / 5 ? w : tw * 2 / 5;
+}
+
 static int page(Surface *s, int x0, int y0, int w)
 {
 	BFont *f = ui_font(0), *bold = ui_font(1);
 	const Topic *t = &topics[cur];
-	int x = x0 + 14, y = y0 + 12, tw = w - 28, para = 0;
+	int x = x0 + 14, y = y0 + 12, tw = w - 28, para = 0, rows = 0, col = first_column(t, tw - 24);
 	char buf[4096] = "";
 	if (s)
 		nlinks = 0;
@@ -253,7 +276,7 @@ static int page(Surface *s, int x0, int y0, int w)
 	y += 10;
 	for (int i = 0; i <= t->nlines; i++) {
 		const char *l = i < t->nlines ? t->lines[i] : "";
-		int mark = l[0] && l[1] == ' ' && strchr("#->!", l[0]) ? l[0] : 0;
+		int mark = l[0] && l[1] == ' ' && strchr("#->!+", l[0]) ? l[0] : 0;
 		int step = isdigit((unsigned char)l[0]) && (l[1] == '.' || (isdigit((unsigned char)l[1]) && l[2] == '.'));
 		/* (a paragraph runs until an empty line or a marked one) */
 		if (para && (!*l || mark || step)) {
@@ -268,6 +291,20 @@ static int page(Surface *s, int x0, int y0, int w)
 			if (s)
 				fill(s->pm, x + 6, y + font_height(f) / 2 - 1, 4, 4, C_TEXT);
 			y = wrapped(s, f, C_TEXT, x + 20, y, tw - 20, l + 2) + 3;
+		} else if (mark == '+') {
+			int len;
+			const char *what, *first = row_cut(l, &len, &what);
+			if (!first)
+				continue;
+			char keys[200];
+			snprintf(keys, sizeof keys, "%.*s", len, first);
+			BFont *rf = rows++ ? f : bold;
+			int y1 = wrapped(s, rf, C_TEXT, x + 6, y, col, keys);
+			int y2 = wrapped(s, rf, C_TEXT, x + 18 + col, y, tw - col - 24, what);
+			y = (y1 > y2 ? y1 : y2) + 1;
+			if (s)
+				line(s->pm, x, y, x + tw, y, rows > 1 ? C_FACE : C_SHADOW);
+			y += 4;
 		} else if (step) {
 			const char *dot = strchr(l, '.');
 			if (s)
@@ -303,6 +340,8 @@ static int page(Surface *s, int x0, int y0, int w)
 			y = y1 + 3;
 		} else {
 			size_t k = strlen(buf);
+			if (!para && i && !strncmp(t->lines[i - 1], "+ ", 2))   /* (under a table: not right under its line) */
+				y += 6;
 			snprintf(buf + k, sizeof buf - k, "%s%s", k ? " " : "", l);
 			para = 1;
 		}

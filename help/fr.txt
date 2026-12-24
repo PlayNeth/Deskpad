@@ -79,6 +79,8 @@ Voici les raccourcis propres à Deskpad. Chacun peut être modifié ou désactiv
 - Ctrl+Alt+T : l'Invite de commandes
 - Impr écran : capture d'une zone ; Alt+Impr écran : de la fenêtre ; Maj+Impr écran : de l'écran
 - Alt+Win+R : démarrer ou arrêter l'enregistrement de l'écran ; Alt+Win+P : suspendre ou reprendre
+> paint-keys
+> movie-maker-keys
 ! deskpad-control keyboard | Ouvrir les Propriétés de Clavier
 
 @ run | Démarrer un programme avec Exécuter | Exécuter; commande; ouvrir
@@ -309,6 +311,138 @@ Affichage > Mode avancé (Ctrl+Maj+A) transforme Paint en éditeur d'images à c
 - Le menu Filtre rend flou, plus net, ajoute du bruit et plus encore, avec un aperçu avant l'application. Ctrl+F applique à nouveau le dernier filtre.
 - L'Historique remonte jusqu'à 50 étapes ; cliquez sur une étape pour y revenir.
 - Enregistrez en OpenRaster (.ora) ou Photoshop (.psd) pour conserver les calques. Les autres types de fichiers sont enregistrés aplatis.
+> paint-keys
+
+@ paint-keys | Raccourcis clavier de Paint | raccourcis clavier; raccourcis; touches; Paint; mode avancé; calques; outils; Transformation libre
+Voici tous les raccourcis de Paint, avec ce que fait la souris quand une touche est maintenue : d'abord ceux de Paint tel qu'il s'ouvre, puis ceux du mode avancé (Affichage > Mode avancé).
++ Touches | Action
+# Fichiers et édition
++ Ctrl+N | Nouveau
++ Ctrl+O | Ouvrir
++ Ctrl+S | Enregistrer
++ Alt+F4 | Quitter
++ Ctrl+Z | Annuler
++ Ctrl+Y | Répéter
++ Ctrl+X | Couper
++ Ctrl+C, Ctrl+Inser | Copier
++ Ctrl+V, Maj+Inser | Coller
++ Suppr | Effacer la sélection
++ Ctrl+A | Sélectionner tout
+# Dessiner et sélectionner
++ Glisser avec le bouton droit | Dessiner avec la couleur d'arrière-plan ; avec la Gomme, ne remplacer par elle que ce qui est de la couleur de premier plan
++ Maj+glisser | Ligne, Courbe et Polygone : droit à l'horizontale, à la verticale ou à 45 degrés. Rectangle, Rectangle arrondi et Ellipse : un carré ou un cercle
++ Ctrl+glisser | Faire glisser une copie de la sélection en laissant l'original à sa place
++ Flèches | Déplacer la sélection d'un pixel
++ Échap | Abandonner la forme ou le texte en cours ; ou déposer la sélection là où elle est
++ L'autre bouton de la souris, en dessinant | Abandonner ce qui est en train d'être dessiné
+# Affichage
++ Ctrl+T | Boîte à outils
++ Ctrl+L | Palette de couleurs
++ Ctrl+G | Afficher la grille (à 400 % ou plus)
++ Ctrl+Pg.préc | Taille normale
++ Ctrl+Pg.suiv | Grande taille
++ Ctrl+molette | Agrandir ou réduire autour du pointeur
++ Maj+molette | Déplacer l'image sur les côtés
++ Ctrl+Maj+A | Mode avancé
+# Image
++ Ctrl+R | Retourner/Faire pivoter
++ Ctrl+W | Étirer/Incliner
++ Ctrl+I | Inverser les couleurs
++ Ctrl+E | Attributs
++ Ctrl+Maj+N | Effacer l'image
+# Mode avancé : Fichiers et édition
++ Ctrl+N | Nouveau
++ Ctrl+O | Ouvrir
++ Ctrl+W | Fermer
++ Clic du milieu sur l'onglet d'une image | Fermer
++ Ctrl+S | Enregistrer
++ Ctrl+Maj+S | Enregistrer sous
++ Ctrl+Maj+A | Quitter le mode avancé
++ Ctrl+Z | Annuler
++ Ctrl+Maj+Z, Ctrl+Y | Rétablir
++ Ctrl+Alt+Z | Aller un pas en arrière
++ Ctrl+X, Maj+Suppr | Couper
++ Ctrl+C, Ctrl+Inser | Copier
++ Ctrl+Maj+C | Copier avec fusion
++ Ctrl+V, Maj+Inser | Coller
++ Suppr | Effacer
++ Alt+Retour arrière | Remplir avec la couleur de premier plan
++ Ctrl+Retour arrière | Remplir avec la couleur d'arrière-plan
++ Ctrl+T | Transformation libre
++ Ctrl+F | Dernier filtre
+# Mode avancé : Outils
++ V | Outil Déplacement
++ M | Outil Rectangle de sélection, Outil Ellipse de sélection
++ L | Outil Lasso
++ W | Outil Baguette magique
++ C | Outil Recadrage
++ I | Outil Pipette
++ B | Outil Pinceau, Outil Crayon
++ E | Outil Gomme
++ G | Outil Dégradé, Outil Pot de peinture
++ H | Outil Main
++ Z | Outil Zoom
++ Maj+M, Maj+B, Maj+G | L'autre outil de la même touche
++ Flèches | Outil Déplacement : déplacer le calque, ou ce qui y est sélectionné, d'un pixel
++ Maj+flèches | De même, de dix pixels
++ Maj+glisser | Pinceau, Crayon et Gomme : une ligne droite, horizontale ou verticale
++ Alt+clic | Pipette : prélever la couleur d'arrière-plan
++ Alt+clic | Zoom : zoom arrière
++ Glisser avec le bouton du milieu | Se déplacer dans l'image, quel que soit l'outil
+# Mode avancé : Couleurs et pinceaux
++ X | Échanger les couleurs de premier plan et d'arrière-plan
++ D | Revenir au noir sur blanc
++ [ | Pinceau plus petit
++ ] | Pinceau plus grand
+# Mode avancé : Sélectionner
++ Ctrl+A | Tout sélectionner
++ Ctrl+D | Désélectionner
++ Ctrl+Maj+I | Intervertir
++ Maj+glisser | Ajouter à la sélection
++ Alt+glisser | Retirer de la sélection
++ Maj+Alt+glisser | Ne garder que ce qui est dans les deux sélections
+# Mode avancé : Calques
++ Ctrl+Maj+N | Nouveau calque
++ Ctrl+J | Dupliquer le calque
++ Double-clic sur un calque | Propriétés du calque
++ Ctrl+Alt+G | Créer un masque d'écrêtage, Annuler le masque d'écrêtage
++ Ctrl+] | En avant
++ Ctrl+[ | En arrière
++ Ctrl+E | Fusionner avec le calque inférieur
++ Ctrl+Maj+E | Fusionner les calques visibles
++ Ctrl+L | Niveaux, en calque de réglage
++ Ctrl+M | Courbes, en calque de réglage
++ Ctrl+I | Négatif, en calque de réglage
++ Ctrl+U | Teinte/Saturation, sur les pixels du calque lui-même
++ Ctrl+Maj+U | Désaturation, sur les pixels du calque lui-même
+# Mode avancé : Affichage
++ Ctrl+Plus | Zoom avant
++ Ctrl+Moins | Zoom arrière
++ Ctrl+0 | Adapter à l'écran
++ Ctrl+1 | Taille réelle des pixels
++ Ctrl+molette, Alt+molette | Agrandir ou réduire autour du pointeur
++ Maj+molette | Déplacer l'image sur les côtés
+# Mode avancé : Transformation libre
++ Glisser une poignée | Redimensionner
++ Maj+glisser une poignée | Redimensionner en gardant les proportions
++ Alt+glisser une poignée | Redimensionner à partir du centre
++ Ctrl+glisser la poignée d'un côté | Incliner
++ Ctrl+glisser la poignée d'un coin | Déplacer ce coin seul (Torsion)
++ Ctrl+Alt+Maj+glisser la poignée d'un coin | Perspective : le coin voisin se déplace dans l'autre sens
++ Glisser hors du cadre | Faire pivoter
++ Maj+glisser hors du cadre | Faire pivoter de 15 en 15 degrés
++ Glisser dans le cadre | Déplacer
++ Maj+glisser dans le cadre | Déplacer seulement à l'horizontale, ou seulement à la verticale
++ Flèches | Déplacer d'un pixel
++ Maj+flèches | Déplacer de dix pixels
++ Ctrl+Z | Annuler la dernière modification du cadre
++ Entrée | Appliquer
++ Échap | Laisser tout comme avant
+Modifier > Transformation > Torsion et Modifier > Transformation > Perspective font qu'un simple glisser d'un coin a le même effet.
+
+> paint-advanced
+> hotkeys
+! deskpad-paint | Ouvrir Paint
 
 @ movie-maker | Créer une vidéo | Movie Maker; vidéo; montage; film; couper; titres; transitions; musique; rendu; MP4
 Movie Maker assemble des vidéos, des images, de la musique et des titres sur une timeline et en effectue le rendu en une seule vidéo.
@@ -329,6 +463,70 @@ Les projets sont enregistrés en fichiers .dpv : ils retiennent l'emplacement de
 - Pour n'utiliser qu'une partie d'un fichier, cliquez dessus avec le bouton droit sous Média du projet et choisissez Ouvrir dans le Découpeur (ou Affichage > Découpeur). Cliquez ou faites glisser dans la bande sous l'image pour vous déplacer et marquer ; I et O définissent le début et la fin de la partie, Espace la lit, et Ajouter à la timeline (A ou Entrée) l'insère au niveau du curseur.
 - Dans Rendre en tant que, Encodage matériel permet à la carte graphique de créer un fichier MP4, Matroska ou WebM AV1 (Intel Quick Sync Video, NVIDIA NVENC ou VA-API) : seuls ceux qui fonctionnent sur cet ordinateur sont proposés. S'il ne peut pas être utilisé au début du rendu, le processeur crée la vidéo à la place.
 - Options > Utiliser le décodage matériel permet à la carte graphique de lire les vidéos quand elle le peut, ce qui allège le processeur pendant la lecture et le rendu.
+> movie-maker-keys
+! deskpad-moviemaker | Ouvrir Movie Maker
+
+@ movie-maker-keys | Raccourcis clavier de Movie Maker | raccourcis clavier; raccourcis; touches; Movie Maker; timeline; boucle; Découpeur
+Si les flèches parcourent les fichiers sous Média du projet, cliquez sur la timeline pour les y utiliser.
++ Touches | Action
+# Fichiers
++ Ctrl+N | Nouveau
++ Ctrl+O | Ouvrir
++ Ctrl+S | Enregistrer
++ Ctrl+Maj+S | Enregistrer sous
++ Ctrl+I | Importer un média
++ Ctrl+R | Rendre en tant que
++ Alt+Entrée | Propriétés
+# Lecture
++ Espace | Lecture, Arrêt
++ Q, L | Lecture en boucle
+# Se déplacer
++ Gauche, Droite | Aller à l'image précédente, à la suivante
++ Ctrl+Gauche, Ctrl+Droite | Reculer, ou avancer, d'une seconde
++ Origine, Fin | Aller au début, à la fin
++ [, ] | Aller au début, à la fin des événements sélectionnés
++ Ctrl+Alt+Gauche, Ctrl+Alt+Droite | Aller au bord d'un événement avant, après le curseur
++ Flèche haut | Zoom avant
++ Flèche bas | Zoom arrière
++ Ctrl+molette | Agrandir ou réduire autour du pointeur
++ Molette | Se déplacer le long de la timeline
++ Molette sur les noms des pistes | Monter et descendre dans les pistes
+# Sélectionner
++ Ctrl+clic sur un événement | L'ajouter aux événements sélectionnés, ou l'en retirer
++ Ctrl+A | Sélectionner tout
++ G | Grouper
++ U | Dissocier
+# Modifier les événements
++ Ctrl+Z | Annuler
++ Ctrl+Y, Ctrl+Maj+Z | Rétablir
++ Ctrl+X | Couper
++ Ctrl+C | Copier
++ Ctrl+V | Coller
++ Suppr | Supprimer
++ S | Fractionner
++ Alt+[ | Rogner le début : jusqu'au curseur
++ Alt+] | Rogner la fin : jusqu'au curseur
++ 4, 6 du pavé numérique | Déplacer les événements sélectionnés d'une image en arrière, ou en avant
++ F8 | Activer le magnétisme
++ Double-clic sur un titre | Modifier le titre
++ M | Marqueur
++ Ctrl+Q | Piste audio
++ Ctrl+Maj+Q | Piste vidéo
+# Boucle
++ I, O | La boucle commence, finit au curseur
++ Glisser sur le bord supérieur de la règle | Marquer la boucle ; un clic à cet endroit l'enlève
+# Découpeur
++ Espace | Lire, Suspendre
++ Gauche, Droite | Aller à l'image précédente, à la suivante
++ Molette sur la bande | Aller à l'image précédente, à la suivante
++ Origine, Fin | Aller au début, à la fin
++ I, O | Définir l'entrée, Définir la sortie
++ Glisser sur la bande | Marquer la partie à utiliser
++ A, Entrée | Ajouter à la timeline
+Les raccourcis de Movie Maker avec Ctrl ou Alt fonctionnent aussi dans cette fenêtre.
+
+> movie-maker
+> hotkeys
 ! deskpad-moviemaker | Ouvrir Movie Maker
 
 @ clipboard | Historique du Presse-papiers | Presse-papiers; copier; coller; historique
