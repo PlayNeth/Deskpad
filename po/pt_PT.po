@@ -21659,3 +21659,6 @@ msgstr "Arraste um canto ou um lado para o mover sozinho. Enter: aplicar. Esc: c
 
 msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
 msgstr "Arraste um canto para dar perspetiva: o canto ao lado move-se no sentido contrário. Enter: aplicar. Esc: cancelar."
+
+msgid "Keyboard Shortcuts"
+msgstr "Atalhos de teclado"

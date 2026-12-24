@@ -21730,3 +21730,6 @@ msgstr "Przeciągnij róg lub bok, aby przesunąć go osobno. Enter: zastosuj. E
 
 msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
 msgstr "Przeciągnij róg, aby nadać perspektywę: róg obok przesuwa się w przeciwną stronę. Enter: zastosuj. Esc: anuluj."
+
+msgid "Keyboard Shortcuts"
+msgstr "Skróty klawiaturowe"

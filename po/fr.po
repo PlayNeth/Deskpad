@@ -21649,7 +21649,7 @@ msgid "Transform"
 msgstr "Transformation"
 
 msgid "Distort"
-msgstr "Distorsion"
+msgstr "Torsion"
 
 msgid "Perspective"
 msgstr "Perspective"
@@ -21659,3 +21659,6 @@ msgstr "Faites glisser un coin ou un côté pour le déplacer seul. Entrée : ap
 
 msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
 msgstr "Faites glisser un coin pour donner de la perspective : le coin voisin se déplace dans l'autre sens. Entrée : appliquer. Échap : annuler."
+
+msgid "Keyboard Shortcuts"
+msgstr "Raccourcis clavier"

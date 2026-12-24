@@ -401,6 +401,7 @@ These are all of Paint's shortcuts, with what the mouse does while a key is held
 + Shift+drag | Add to the selection
 + Alt+drag | Take away from the selection
 + Shift+Alt+drag | Keep only what is in both selections
++ Shift, once the drag has begun | A square or a circle
 # Advanced Mode: Layers
 + Ctrl+Shift+N | New Layer
 + Ctrl+J | Duplicate Layer

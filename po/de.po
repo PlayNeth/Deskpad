@@ -21643,7 +21643,7 @@ msgid "There's nothing there on this layer to transform."
 msgstr "Auf dieser Ebene gibt es nichts zu transformieren."
 
 msgid "Free Transform\tCtrl+T"
-msgstr "Frei transformieren\tCtrl+T"
+msgstr "Frei transformieren\tStrg+T"
 
 msgid "Transform"
 msgstr "Transformieren"
@@ -21652,10 +21652,13 @@ msgid "Distort"
 msgstr "Verzerren"
 
 msgid "Perspective"
-msgstr "Perspektive"
+msgstr "Perspektivisch verzerren"
 
 msgid "Drag a corner or a side to move it by itself. Enter: apply. Esc: cancel."
 msgstr "Eine Ecke oder Seite ziehen, um sie allein zu verschieben. Eingabe: anwenden. Esc: abbrechen."
 
 msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
 msgstr "Eine Ecke ziehen, um Perspektive zu geben: Die Ecke daneben bewegt sich entgegengesetzt. Eingabe: anwenden. Esc: abbrechen."
+
+msgid "Keyboard Shortcuts"
+msgstr "Tastenkombinationen"

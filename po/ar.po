@@ -21943,3 +21943,6 @@ msgstr "اسحب زاوية أو جانبًا لتحريكه وحده. Enter: ت
 
 msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
 msgstr "اسحب زاوية لإضفاء المنظور: تتحرك الزاوية المجاورة في الاتجاه المعاكس. Enter: تطبيق. Esc: إلغاء."
+
+msgid "Keyboard Shortcuts"
+msgstr "اختصارات لوحة المفاتيح"

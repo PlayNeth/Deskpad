@@ -21659,3 +21659,6 @@ msgstr "Trascinare un angolo o un lato per spostarlo da solo. INVIO: applica. ES
 
 msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
 msgstr "Trascinare un angolo per dare prospettiva: quello accanto si sposta in senso opposto. INVIO: applica. ESC: annulla."
+
+msgid "Keyboard Shortcuts"
+msgstr "Tasti di scelta rapida"

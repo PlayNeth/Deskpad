@@ -401,6 +401,7 @@ Questi sono tutti i tasti di scelta rapida di Paint, con quello che fa il mouse 
 + Maiusc+trascina | Aggiungere alla selezione
 + Alt+trascina | Togliere dalla selezione
 + Maiusc+Alt+trascina | Tenere solo ciò che è in entrambe le selezioni
++ Maiusc, dopo aver iniziato a trascinare | Un quadrato o un cerchio
 # Modalità avanzata: Livelli
 + Ctrl+Maiusc+N | Nuovo livello
 + Ctrl+J | Duplica livello

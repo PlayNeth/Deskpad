@@ -306,7 +306,7 @@ Affichage > Mode avancé (Ctrl+Maj+A) transforme Paint en éditeur d'images à c
 - Les calques ont une opacité, des modes de fusion, des masques et un écrêtage ; les calques de réglage modifient ceux du dessous sans changer leurs pixels.
 - Copier prend ce qui est sélectionné sur le calque actuel ; Copier avec fusion (Ctrl+Maj+C), ce qui se voit de tous les calques. Coller place l'image sur son propre calque.
 - Transformation libre (Édition, ou Ctrl+T) redimensionne, fait pivoter et incline le calque, ou ce qui y est sélectionné. Faites glisser une poignée pour redimensionner, avec Maj pour garder les proportions et Alt à partir du centre ; Ctrl et la poignée d'un côté inclinent ; hors du cadre, il pivote, avec Maj de 15 en 15 degrés. Des valeurs exactes peuvent être tapées au-dessus de l'image. Entrée applique, Échap laisse tout comme avant.
-- Édition > Transformation propose Distorsion, qui déplace un coin seul (ou Ctrl et la poignée du coin), et Perspective, qui fait paraître un côté plus éloigné (ou Ctrl+Alt+Maj et la poignée d'un coin). Le même menu fait pivoter ou retourne le calque en une fois.
+- Édition > Transformation propose Torsion, qui déplace un coin seul (ou Ctrl et la poignée du coin), et Perspective, qui fait paraître un côté plus éloigné (ou Ctrl+Alt+Maj et la poignée d'un coin). Le même menu fait pivoter ou retourne le calque en une fois.
 - Avec l'outil Déplacement, les flèches déplacent le calque d'un pixel, avec Maj de dix.
 - Le menu Filtre rend flou, plus net, ajoute du bruit et plus encore, avec un aperçu avant l'application. Ctrl+F applique à nouveau le dernier filtre.
 - L'Historique remonte jusqu'à 50 étapes ; cliquez sur une étape pour y revenir.
@@ -401,6 +401,7 @@ Voici tous les raccourcis de Paint, avec ce que fait la souris quand une touche 
 + Maj+glisser | Ajouter à la sélection
 + Alt+glisser | Retirer de la sélection
 + Maj+Alt+glisser | Ne garder que ce qui est dans les deux sélections
++ Maj, une fois le glissement commencé | Un carré ou un cercle
 # Mode avancé : Calques
 + Ctrl+Maj+N | Nouveau calque
 + Ctrl+J | Dupliquer le calque

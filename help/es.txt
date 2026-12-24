@@ -401,6 +401,7 @@ Estos son todos los métodos abreviados de Paint, con lo que hace el mouse mient
 + Mayús+arrastrar | Agregar a la selección
 + Alt+arrastrar | Quitar de la selección
 + Mayús+Alt+arrastrar | Conservar solo lo que está en ambas selecciones
++ Mayús, una vez empezado el arrastre | Un cuadrado o un círculo
 # Modo avanzado: Capas
 + Ctrl+Mayús+N | Nueva capa
 + Ctrl+J | Duplicar capa

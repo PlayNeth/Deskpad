@@ -401,6 +401,7 @@ Oto wszystkie skróty programu Paint oraz to, co robi mysz przy naciśniętym kl
 + Shift+przeciąganie | Dodaj do zaznaczenia
 + Alt+przeciąganie | Odejmij od zaznaczenia
 + Shift+Alt+przeciąganie | Zachowaj tylko część wspólną obu zaznaczeń
++ Shift, po rozpoczęciu przeciągania | Kwadrat lub koło
 # Tryb zaawansowany: Warstwy
 + Ctrl+Shift+N | Nowa warstwa
 + Ctrl+J | Powiel warstwę

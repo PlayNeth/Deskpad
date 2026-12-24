@@ -21588,3 +21588,6 @@ msgstr "拖曳一個角或一個邊可單獨移動它。Enter：套用。Esc：�
 
 msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
 msgstr "拖曳一個角可產生透視效果：旁邊的角會往相反方向移動。Enter：套用。Esc：取消。"
+
+msgid "Keyboard Shortcuts"
+msgstr "鍵盤快速鍵"

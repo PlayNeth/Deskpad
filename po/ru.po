@@ -21730,3 +21730,6 @@ msgstr "Тяните угол или сторону, чтобы перемест
 
 msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
 msgstr "Тяните угол, чтобы придать перспективу: соседний движется в обратную сторону. Enter: применить. Esc: отмена."
+
+msgid "Keyboard Shortcuts"
+msgstr "Сочетания клавиш"

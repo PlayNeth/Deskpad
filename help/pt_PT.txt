@@ -401,6 +401,7 @@ Estes são todos os atalhos do Paint, com o que o rato faz enquanto uma tecla es
 + Shift+arrastar | Adicionar à seleção
 + Alt+arrastar | Retirar da seleção
 + Shift+Alt+arrastar | Manter só o que está nas duas seleções
++ Shift, depois de começar a arrastar | Um quadrado ou um círculo
 # Modo avançado: Camadas
 + Ctrl+Shift+N | Nova camada
 + Ctrl+J | Duplicar camada
