@@ -15,6 +15,7 @@ typedef struct {
 	Window win;             /* the popup's own window (skipped when scanning what's under it) */
 	int x, y, w, h, up, anim;
 	long start;             /* (when the animation began, ms; 0: not animating) */
+	long framed;            /* (when its last frame was drawn, ms; 0: none yet) */
 	long opened;            /* (when it was opened, ms) */
 	Pixmap under, base, frame;   /* what's under it (and its shadow: uw x uh); initial fallback; animation frame */
 	int uw, uh;

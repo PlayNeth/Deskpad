@@ -74,7 +74,8 @@ void draw_init(Display *d, int screen)
 	high_contrast();
 	dpy = d;
 	vis = DefaultVisual(dpy, screen);
-	gc = XCreateGC(dpy, RootWindow(dpy, screen), 0, NULL);
+	XGCValues quiet = {.graphics_exposures = False};   /* (else every copy is answered with an event, which wakes the program) */
+	gc = XCreateGC(dpy, RootWindow(dpy, screen), GCGraphicsExposures, &quiet);
 	mask_info(vis->red_mask, &rshift, &rbits);
 	mask_info(vis->green_mask, &gshift, &gbits);
 	mask_info(vis->blue_mask, &bshift, &bbits);

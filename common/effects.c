@@ -30,6 +30,7 @@
 #define SHADOW 5           /* the shadow's width, in pixels */
 #define FADE_MS 180
 #define SCROLL_MS 140
+#define FRAME_MS 15        /* from one frame of those to the next */
 #define REFRESH_MS 16      /* live shadow refresh cap (~60 Hz) */
 #define SETTLE_MS 300      /* how long a window that has changed behind the shadow is looked at before it's redirected */
 #define MOVING 4           /* changes in that time that make it a moving picture */
@@ -770,6 +771,12 @@ int fx_present(Fx *f, Window win, Picture content, GC gc, Drawable content_pm)
 		XCopyArea(f->d, content_pm, win, gc, 0, 0, (unsigned)f->w, (unsigned)f->h, 0, 0);
 		return -1;
 	}
+	/* (asked again before the next frame is due, as a program's loop does whenever anything comes from the server: not
+	   drawn, or it'd be drawn thousands of times, and the server would have no time for anyone else) */
+	long left = f->framed ? f->framed + FRAME_MS - now_ms() : 0;
+	if (left > 0)
+		return (int)left;
+	f->framed = now_ms();
 	double k = (double)t / dur;
 	Display *d = f->d;
 	if (!f->frame) {
@@ -795,7 +802,7 @@ int fx_present(Fx *f, Window win, Picture content, GC gc, Drawable content_pm)
 		}
 	}
 	XCopyArea(d, f->frame, win, gc, 0, 0, (unsigned)f->w, (unsigned)f->h, 0, 0);
-	return 15;
+	return FRAME_MS;
 }
 
 int fx_animating(const Fx *f)
