@@ -86,6 +86,7 @@ typedef struct {
 	float room[4];                   /* (between it and the text: left, top, right, bottom) */
 	int text;                        /* (what's written in it: doc->text; 0: nothing) */
 	int z;                           /* (which is over which) */
+	int cells;                       /* (it's a table in another's cell: its text is that table's cells and nothing more, its shape only its size as it was read) */
 } Drawn;
 
 /* a footnote, or an endnote: its number's a character of the body, its text one of the document's. (One whose number isn't in the body any more isn't anywhere) */
@@ -152,6 +153,12 @@ void drawn_free(Drawn *w);
 int doc_drawn(Doc *d, Drawn *w);         /* (it's the document's now; its number + 1) */
 int doc_text(Doc *d);                    /* (another text, for a shape: empty. d->text may move) */
 void drawn_placed(const Doc *d, Drawn *w, double x, double y, double gw, double gh);   /* (in something gw x gh, whose place it has: at x, y in it, as far as that comes to) */
+int doc_cells(Doc *d, int text);         /* (that text, all of it a table's cells, as a table in a cell: its number + 1) */
+void cells_put(Doc *d, int text, int inner, int row, int col);        /* (what's been read in a cell of text's table: one more paragraph with that table in it; or its text, when it can't be one) */
+int cells_out(Doc *d, int all);          /* (the body's tables in cells that aren't in any now: tables like any other. all: those that are too, their text in the cell; 0: there was none) */
+int cells_from(const Doc *d, const Para *p, int at);                 /* (where the next table in it is, from there on; -1: there's none) */
+const Table *cells_of(const Doc *d, int drawn);                      /* (the table it is; NULL: it's none) */
+int para_cells(const Doc *d, const Para *p);                         /* (there's a table in it and nothing else: its number + 1) */
 int drawn_with(const Doc *d, int text);  /* (the shape that has that text: its number + 1) */
 void words_begin(Doc *d, int text, uint16_t look, uint16_t set);     /* (its first paragraph) */
 int doc_note(Doc *d, int end, const char *own);                      /* (one more, with no paragraph yet; its number + 1) */

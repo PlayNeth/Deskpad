@@ -24,6 +24,7 @@ typedef struct {
 	Node **node; int nnode;          /* (what the shapes' styles say, and the gradients and the like they name) */
 	Odf odf;                         /* (whose they are) */
 	Drawn **wait; int nwait;         /* (those of a page, not in a paragraph: they go to the next) */
+	int inner, room, root;           /* (how many tables in cells we're in, and how wide the cell is; which of the texts it's all in) */
 	int words, deep;                 /* (the text of the shape being read, if it's begun; how many shapes we're in) */
 } In;
 
@@ -612,9 +613,10 @@ static int note_in(In *in, Xml *x)
 	for (int k, deep = 1; deep > 0 && (k = xml_next(x)) > 0;) {
 		if (k == XML_START && n && !strcmp(x->name, "text:note-citation") && (v = xml_attr(x, "text:label")))
 			text_whole(d->note[n - 1].own, sizeof d->note->own, v, strlen(v));
-		if (k == XML_START && n && !strcmp(x->name, "text:note-body"))
-			(void)body_in(in, x, d->note[n - 1].text, "text:note-body", 0);
-		else
+		if (k == XML_START && n && !strcmp(x->name, "text:note-body")) {
+			const int was = in->root, inner = in->inner;
+			in->root = d->note[n - 1].text, in->inner = 0, (void)body_in(in, x, d->note[n - 1].text, "text:note-body", 0), in->root = was, in->inner = inner;
+		} else
 			deep += k == XML_START ? 1 : k == XML_END ? -1 : 0;
 	}
 	if (!n)
@@ -675,7 +677,7 @@ static int body_in(In *in, Xml *x, int text, const char *until, int first)
 		}
 		if (!go && !strcmp(n, until))
 			break;
-		if (go && p && text == BODY && !strcmp(n, "text:note")) {
+		if (go && p && in->root == BODY && !in->deep && !strcmp(n, "text:note")) {
 			int o = note_in(in, x);
 			within--, b = &d->text[text];   /* (there's another of them now) */
 			if (!o) {
@@ -811,7 +813,13 @@ static int body_in(In *in, Xml *x, int text, const char *until, int first)
 					in->ls[in->last].now = lists[deep];
 			}
 		} else if (!strcmp(n, "table:table")) {
-			if (go && tab)
+			if (go && tab && !nested && in->inner < 6) {
+				int inner = doc_text(d), room = in->room;
+				in->room = tab->c < tab->nwidth && tab->width[tab->c] > 2 * tab->pad ? tab->width[tab->c] - 2 * tab->pad : 1440;
+				in->inner++, (void)body_in(in, x, inner, "", 1), in->inner--, in->room = room;
+				b = &d->text[text], within--;   /* (there are more of them now) */
+				cells_put(d, text, inner, tab->r < 0 ? 0 : tab->r, tab->c), p = NULL, inp = 0;
+			} else if (go && tab)
 				nested++, d->lost |= LOST_TABLES;
 			else if (go) {
 				tab = tablein_new(b->n), ncols = 0, ts = style_by(in, xml_attr(x, "table:style-name"), 'T');
@@ -820,7 +828,7 @@ static int body_in(In *in, Xml *x, int text, const char *until, int first)
 			} else if (nested)
 				nested--;
 			else if (tab) {
-				tablein_end(d, b, tab, (int)((d->page.w - d->page.left - d->page.right) * 20));
+				tablein_end(d, b, tab, in->inner ? in->room : (int)((d->page.w - d->page.left - d->page.right) * 20));
 				tab = NULL;
 			}
 		} else if (tab && !nested && go && !strcmp(n, "table:table-column")) {
@@ -999,6 +1007,7 @@ int odt_load(Doc *d, const char *path)
 				snprintf(end, sizeof end, "%s", x.name);
 				d->page.other_first |= which == FIRST_HEADER || which == FIRST_FOOTER, d->page.other_even |= which >= EVEN_HEADER;
 				text_clear(&d->text[which]);
+				in->root = which;
 				if (body_in(in, &x, which, end, 0) <= 0) {   /* (cut short) */
 					k = XML_BAD;
 					break;
@@ -1006,6 +1015,7 @@ int odt_load(Doc *d, const char *path)
 			} else if (pass && !strcmp(x.name, "office:text")) {
 				text_clear(&d->text[BODY]);
 				bad = 0;
+				in->root = BODY;
 				if (body_in(in, &x, BODY, "office:text", 0) <= 0) {
 					k = XML_BAD;
 					break;
@@ -1309,7 +1319,7 @@ static void note_out(ZipOut *z, const Doc *d, int note, Used *u, const char *pre
 }
 
 static int npicture;
-static void para_out(ZipOut *z, const Doc *d, const Para *p, Used *u, const char *pre)
+static void words_para(ZipOut *z, const Doc *d, const Para *p, Used *u, const char *pre)   /* (one with no table in it) */
 {
 	static const char *const what[] = {"", "<text:page-number text:select-page=\"current\">1</text:page-number>", "<text:page-count>1</text:page-count>", "<text:date/>", "<text:time/>", "<text:file-name/>", "<text:title/>"};
 	const Set *s = &d->set[p->set];
@@ -1353,6 +1363,27 @@ static void para_out(ZipOut *z, const Doc *d, const Para *p, Used *u, const char
 		zip_put(z, l->link ? "</text:span></text:a>" : "</text:span>");
 	}
 	zip_put(z, o ? "</text:h>" : "</text:p>");
+}
+
+static void part_out(ZipOut *z, const Doc *d, const Para *p, int a, int b, Used *u, const char *pre)
+{
+	Para q = para_copy(p);
+	para_cut(&q, b, q.n), para_cut(&q, 0, a);
+	words_para(z, d, &q, u, pre), para_free(&q);
+}
+
+static void para_out(ZipOut *z, const Doc *d, const Para *p, Used *u, const char *pre)   /* (what's before a table in it, the table, and what's after) */
+{
+	int a = 0, k = cells_from(d, p, 0);
+	if (k < 0)
+		words_para(z, d, p, u, pre);
+	for (; k >= 0; a = k + 3, k = cells_from(d, p, a)) {
+		if (k > a)
+			part_out(z, d, p, a, k, u, pre);
+		text_out(z, d, d->drawn[d->look[para_look_at(p, k)].drawn - 1]->text, u, pre);
+	}
+	if (a && a < p->n)
+		part_out(z, d, p, a, p->n, u, pre);
 }
 
 /* paragraphs from a to b, those of a list within it: opened and shut as their levels ask */
@@ -1480,10 +1511,14 @@ static void tables_out(ZipOut *z, const Doc *d, const Texts *in)
 	uint8_t *used = calloc((size_t)d->ntable + 1, 1);
 	if (!used)
 		abort();
-	for (int k = 0; k < in->n; k++)
-		for (int i = 0; i < d->text[in->text[k]].n; i++)
-			if (d->text[in->text[k]].p[i].table)
-				used[d->text[in->text[k]].p[i].table - 1] = 1;
+	for (int k = 0; k < in->n; k++) {   /* (2: it's in a cell; 4: another is in one of its: its rows go on from page to page) */
+		int w = drawn_with(d, in->text[k]), inner = w && d->drawn[w - 1]->cells;
+		for (int i = 0; i < d->text[in->text[k]].n; i++) {
+			const Para *p = &d->text[in->text[k]].p[i];
+			if (p->table)
+				used[p->table - 1] |= (uint8_t)(1 | inner << 1 | (cells_from(d, p, 0) >= 0) << 2);
+		}
+	}
 	for (int i = 0; i < d->ntable; i++) {
 		static const char *const va[] = {"top", "middle", "bottom"}, *const al[] = {"left", "center", "right", "left"};
 		const Table *t = d->table[i];
@@ -1494,12 +1529,12 @@ static void tables_out(ZipOut *z, const Doc *d, const Texts *in)
 			w += t->width[c];
 		zip_printf(z, "<style:style style:name=\"Tb%d\" style:family=\"table\"><style:table-properties table:border-model=\"collapsing\" table:align=\"%s\"", i + 1, al[t->align]), inch(z, "style:width", w);
 		if (t->align == A_START)
-			inch(z, "fo:margin-left", -t->pad);
+			inch(z, "fo:margin-left", used[i] & 2 ? 0 : -t->pad);
 		zip_put(z, "/></style:style>");
 		for (int c = 0; c < t->cols; c++)
 			zip_printf(z, "<style:style style:name=\"Tb%d.c%d\" style:family=\"table-column\"><style:table-column-properties", i + 1, c), inch(z, "style:column-width", t->width[c]), zip_put(z, "/></style:style>");
 		for (int r = 0; r < t->rows; r++) {
-			zip_printf(z, "<style:style style:name=\"Tb%d.r%d\" style:family=\"table-row\"><style:table-row-properties fo:keep-together=\"always\"", i + 1, r);
+			zip_printf(z, "<style:style style:name=\"Tb%d.r%d\" style:family=\"table-row\"><style:table-row-properties fo:keep-together=\"%s\"", i + 1, r, used[i] > 1 ? "auto" : "always");
 			if (t->height[r])
 				inch(z, "style:min-row-height", t->height[r]);
 			zip_put(z, "/></style:style>");
@@ -1544,7 +1579,7 @@ int odt_save(Doc *d, const char *path)
 			for (int i = 0, k = (q ? margins : body).text[t]; i < d->text[k].n; i++)
 				for (int e = 0; e < d->text[k].p[i].nrun; e++) {
 					int one = d->look[d->text[k].p[i].run[e].look].drawn;
-					if (one && !shapes[one - 1].p)
+					if (one && !shapes[one - 1].p && !d->drawn[one - 1]->cells)
 						drawn_style(d, one, &shapes[one - 1], &common, &shades);
 				}
 	uint8_t *pic = calloc((size_t)d->npic + 1, 1), *word = calloc((size_t)d->nword + 1, 1);

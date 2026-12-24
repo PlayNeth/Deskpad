@@ -657,13 +657,14 @@ static float cell_width(const Table *t, const Para *p)   /* (within its lines) *
 	return w < 12 ? 12 : w;
 }
 
-static float table_x(const Table *t, float room)
+static float table_wide(const Table *t)
 {
 	int32_t w = 0;
 	for (int c = 0; c < t->cols; c++)
 		w += t->width[c];
-	return t->align == A_CENTER ? (room - (float)w / 20) / 2 : t->align == A_END ? room - (float)w / 20 : -(float)t->pad / 20;
+	return (float)w / 20;
 }
+static float table_x(const Table *t, float room) { return t->align == A_CENTER ? (room - table_wide(t)) / 2 : t->align == A_END ? room - table_wide(t) : -(float)t->pad / 20; }
 
 /* a table's paragraphs (from, to end) laid out, each as wide as its cell: where each row's begin, and how tall each has to be */
 static void table_rows(Doc *d, Text *b, const Table *t, int from, int end, int page, int *at, float *need)
@@ -822,8 +823,13 @@ static Within within(Doc *d, int drawn, int page)
 {
 	const Drawn *w = d->drawn[drawn - 1];
 	const Shape *s = w->s;
+	const Table *t = cells_of(d, drawn);
 	Within o = {.h = (float)s->h};
 	double q[4];
+	if (t) {   /* (as big as it is, its edge where the cell's text begins) */
+		o.w = table_wide(t), o.x = -table_x(t, o.w), o.h = o.tall = block(d, w->text, o.w, page, NULL);
+		return o;
+	}
 	if (!w->text)
 		return o;
 	geom_text(s, q);
@@ -852,6 +858,64 @@ static Within within(Doc *d, int drawn, int page)
 
 float drawn_tall(Doc *d, int drawn) { return within(d, drawn, 0).h; }
 
+static float drawn_wide(const Doc *d, int drawn)
+{
+	const Table *t = cells_of(d, drawn);
+	return t ? table_wide(t) : (float)d->drawn[drawn - 1]->s->w;
+}
+
+/* ---------- a table in a cell, from page to page ---------- */
+
+typedef struct { float a, z; } Reach;
+static int higher(const void *a, const void *b) { float x = ((const Reach *)a)->a, y = ((const Reach *)b)->a; return x < y ? -1 : x > y; }
+
+/* how far down a text can be cut with no line of it in two: where its rows end, or between two lines. at: malloc'd, from 0 to all of it; how many parts */
+static int parts(const Doc *d, int text, const Places *o, float tall, float **at)
+{
+	Reach *r = grown(NULL, (size_t)(o->nspot + o->nbox + 1) * sizeof *r);
+	float low = 0, *p = grown(NULL, (size_t)(o->nspot + 2) * sizeof *p);
+	int n = 0;
+	for (int i = 0; i < o->nspot; i++) {
+		const Spot *s = &o->spot[i];
+		r[i] = (Reach){s->y, s->y + ((const Laid *)d->text[text].p[s->p].laid)->line[s->line].h};
+	}
+	for (int i = 0; i < o->nbox; i++)
+		r[o->nspot + i] = (Reach){o->box[i].y, 0};
+	qsort(r, (size_t)o->nspot, sizeof *r, higher), qsort(r + o->nspot, (size_t)o->nbox, sizeof *r, higher);
+	p[0] = 0;
+	for (int i = 0, k = 0; i < o->nspot; i++) {
+		if (i && r[i].a > low - 0.05f && r[i].a > p[n] + 0.05f && low > p[n] + 0.05f) {
+			float cut = r[i].a;
+			while (k < o->nbox && r[o->nspot + k].a < low - 0.05f)
+				k++;
+			if (k < o->nbox && r[o->nspot + k].a < cut)   /* (a row begins between them) */
+				cut = r[o->nspot + k].a;
+			p[++n] = cut;
+		}
+		low = r[i].z > low ? r[i].z : low;
+	}
+	p[++n] = tall;
+	free(r), *at = p;
+	return n;
+}
+
+/* a paragraph that's a table in a cell: a line for each part of it */
+static Laid *laid_cut(const Doc *d, const Para *p, Laid *l, float width, int n, const float *at)
+{
+	int k = para_cells(d, p);
+	const Table *t = cells_of(d, k);
+	float w = table_wide(t);
+	Laid *o = grown(NULL, sizeof *o + (size_t)n * (sizeof(Line) + sizeof(Piece)) + 16);
+	*o = *l, o->cut = 1, o->nline = o->npiece = n, o->height = at[n], *o->label = 0;
+	o->line = (Line *)(o + 1), o->piece = (Piece *)(o->line + n);
+	for (int i = 0; i < n; i++) {
+		o->line[i] = (Line){.from = 0, .to = 3, .piece = i, .npiece = 1, .asc = at[i + 1] - at[i], .h = at[i + 1] - at[i], .w = w, .skip = at[i]};
+		o->piece[i] = (Piece){.from = 0, .to = 3, .x = t->align == A_CENTER ? (width - w) / 2 : t->align == A_END ? width - w : 0, .w = w, .look = p->run[0].look, .kind = P_OBJECT};
+	}
+	free(l);
+	return o;
+}
+
 /* how big the shapes in a paragraph's lines are; sum: something that changes when they do */
 static Sized *sizes(Doc *d, const Para *p, int page, int *n, float *sum)
 {
@@ -862,7 +926,7 @@ static Sized *sizes(Doc *d, const Para *p, int page, int *n, float *sum)
 		if (!k || k > d->ndrawn || strncmp(p->t + a, OBJECT, 3) || floats(p, d->drawn[k - 1]))
 			continue;
 		o = grown(o, (size_t)(*n + 1) * sizeof *o);
-		o[*n] = (Sized){k, (float)d->drawn[k - 1]->s->w, within(d, k, page).h};
+		o[*n] = (Sized){k, drawn_wide(d, k), within(d, k, page).h};
 		*sum += o[*n].w * 7 + o[(*n)].h, ++*n;
 	}
 	return o;
@@ -872,20 +936,32 @@ static Laid *laid(Doc *d, Para *p, float width, int page, const char *label)
 {
 	Laid *l = p->laid;
 	Sized *z = NULL;
-	int n = 0;
-	float sum = 0;
+	int n = 0, cells = d->ndrawn ? para_cells(d, p) : 0, ncut = 0;
+	float sum = 0, *cut = NULL;
 	if (l && !l->drawn && !l->round && !flow.on && fabsf(l->width - width) < 0.01f && !strcmp(l->label, label) && (!l->fields || (l->page == page && l->pages == lay.pages && l->names == names)))
 		return l;
 	if (d->ndrawn) {
 		Flow f = flow;
-		flow.on = 0, z = sizes(d, p, page, &n, &sum), flow = f;
+		flow.on = 0, z = sizes(d, p, page, &n, &sum);
+		if (cells) {
+			Places o = {0};
+			int t = d->drawn[cells - 1]->text;
+			ncut = parts(d, t, &o, block(d, t, drawn_wide(d, cells), page, &o), &cut);
+			for (int i = 0; i < ncut; i++)   /* (where they are is what it's like too) */
+				sum += cut[i] * (float)(i + 1);
+			places_free(&o);
+		}
+		flow = f;
 	}
 	if (l && l->drawn && !l->round && !flow.on && fabsf(l->sizes - sum) < 0.01f && fabsf(l->width - width) < 0.01f && !strcmp(l->label, label) && (!l->fields || (l->page == page && l->pages == lay.pages && l->names == names))) {
-		free(z);
+		free(z), free(cut);
 		return l;
 	}
 	sized = z, nsized = n;
 	l = para_lay(d, p, width, page, label);   /* (the label may be the old one's) */
+	if (cells && !l->round)
+		l = laid_cut(d, p, l, width, ncut, cut);
+	free(cut);
 	l->drawn = n > 0, l->sizes = sum;
 	sized = NULL, nsized = 0;
 	free(z), free(p->laid);
@@ -1192,11 +1268,11 @@ static void till_at(Till *t, int page, float y)
 		*t = (Till){page, y};
 }
 
-/* a row, its cells' paragraphs from a (they're laid already): where it ends. till: each row's; under: what the first row takes, when it's on every page */
-static void row_place(Doc *d, const Table *t, int table, int r, int a, int z, float need, float *y, int *page, Till *till, float under, int copy)
+/* a row, its cells' paragraphs from a (they're laid already): where it ends. till: each row's; cut: it can go on from this page to the next; under: what the first row takes, when it's on every page */
+static void row_place(Doc *d, const Table *t, int table, int r, int a, int z, float need, float *y, int *page, Till *till, float under, int copy, int cut)
 {
 	float x0 = (float)d->page.left + table_x(t, (float)(d->page.w - d->page.left - d->page.right)), from = *y, pad = (float)t->pad / 20;
-	int first = *page, flow = need > foot_of(*page) - top_of(*page);
+	int first = *page, flow = need > (cut ? foot_of(*page) - *y : foot_of(*page) - top_of(*page));
 	Till low = {first, from + (flow ? 0 : need)};
 	if (!flow)
 		low_at(first, from + need);
@@ -1269,19 +1345,23 @@ static int table_place(Doc *d, int i, float *y, int *page)   /* (the paragraph a
 		if (nzone)
 			*y = past(*page, *y, need[r], (float)d->page.left + table_x(t, (float)(d->page.w - d->page.left - d->page.right)), t);
 		float notes = 0, least = 0;
-		for (int k = at[r]; noted && k < at[r + 1]; k++) {
+		int cut = 0;
+		for (int k = at[r]; k < at[r + 1]; k++) {
 			float some;
+			cut |= ((const Laid *)b->p[k].laid)->cut;
+			if (!noted)
+				continue;
 			notes += notes_tall(d, &b->p[k], 0, b->p[k].n, &some);
 			least = some > least ? some : least;
 		}
 		if (notes > 0)
 			notes = (notes > (foot_all(*page) - top_of(*page)) * 0.4f ? least : notes) + RULE;
-		if (*y + need[r] + notes > foot_of(*page) && *y > top_of(*page) + 1 && (need[r] <= foot_of(*page) - top_of(*page) || *y > foot_of(*page) - 40)) {
+		if (*y + need[r] + notes > foot_of(*page) && *y > top_of(*page) + 1 && ((need[r] <= foot_of(*page) - top_of(*page) && !cut) || *y > foot_of(*page) - 40)) {
 			++*page, *y = top_of(*page);
 			if (heads && r > 0)
-				row_place(d, t, id, 0, at[0], at[1], need[0], y, page, till, 0, 1);
+				row_place(d, t, id, 0, at[0], at[1], need[0], y, page, till, 0, 1, 0);
 		}
-		row_place(d, t, id, r, at[r], at[r + 1], need[r], y, page, till, heads && r > 0 ? need[0] : 0, 0);
+		row_place(d, t, id, r, at[r], at[r + 1], need[r], y, page, till, heads && r > 0 ? need[0] : 0, 0, cut);
 	}
 	return end;
 }
@@ -1328,7 +1408,7 @@ static int put_floats(Doc *d, int text, int i, int page, float x, float w, float
 		float px = across(h0[o->hof], h1[o->hof], sw, o->hat, (float)o->s->x), py = across(v0[o->vof], v1[o->vof], sh, o->vat, (float)o->s->y);
 		if ((o->vof == OF_TEXT || o->vof == OF_LINE) && py + sh > ph)   /* (it stays on its page) */
 			py = ph - sh < 0 ? 0 : ph - sh;
-		put_push((Put){k, text, i, a, page, 1, o->go == BEHIND ? 0 : 2, lay.nput, o->z, px, py, sw, sh});
+		put_push((Put){k, text, i, a, page, 1, o->go == BEHIND ? 0 : 2, lay.nput, o->z, px, py, sw, sh, 0, sh});
 		if (o->go != AROUND && o->go != ABOVE_BELOW)
 			continue;
 		over |= py < y && (o->vof == OF_TEXT || o->vof == OF_LINE) && o->s->y >= 0;
@@ -1340,25 +1420,75 @@ static int put_floats(Doc *d, int text, int i, int page, float x, float w, float
 	return over;
 }
 
-/* those that are in its lines (all of them, in a table: its paragraphs' places are known once it's all there) */
-static void put_inline(Doc *d, int text, int i, int page, float x, float y)
+/* where on its pages a place in a table in a cell is, y down it: in one of its parts (lay.put, from a to z) */
+static const Put *part_at(int a, int z, float y)
+{
+	for (int i = a; i < z; i++)
+		if (y < lay.put[i].to - 0.05f || i == z - 1)
+			return &lay.put[i];
+	return NULL;
+}
+
+/* a text laid out by itself, that's all in one place or in those parts: where its lines and cells are on its pages */
+static void parts_places(Doc *d, int text, int a, int z, int page, Places *o)
+{
+	const Within in = within(d, drawn_with(d, text), page < 0 ? 0 : page);
+	(void)block(d, text, in.w, page < 0 ? 0 : page, o);
+	for (int i = 0; i < o->nspot; i++) {
+		const Put *q = part_at(a, z, o->spot[i].y);
+		o->spot[i].page = q->page < 0 ? page : q->page, o->spot[i].x += q->x + in.x, o->spot[i].y += q->y + in.y - q->from;
+	}
+	for (int i = 0; i < o->nbox; i++) {
+		const Put *q = part_at(a, z, o->box[i].y + 0.1f);
+		o->box[i].page = q->page < 0 ? page : q->page, o->box[i].x += q->x + in.x, o->box[i].y += q->y + in.y - q->from;
+	}
+}
+
+static void put_within(Doc *d, int text, int a, int z, int only);
+
+/* those that are in a paragraph's lines, by where the text's lines are (all of them, in a table: its paragraphs' places are known once
+   it's all there); and what's in the tables among them. only: nothing but those */
+static void put_inline(Doc *d, int text, int i, const Places *o, int only)
 {
 	const Para *p = &d->text[text].p[i];
 	const Laid *l = p->laid;
 	for (int r = 0, a = 0; r < p->nrun; a = p->run[r++].end) {
-		int k = d->look[p->run[r].look].drawn;
-		if (!k || k > d->ndrawn || strncmp(p->t + a, OBJECT, 3) || floats(p, d->drawn[k - 1]))
+		int k = d->look[p->run[r].look].drawn, cells = k && k <= d->ndrawn && cells_of(d, k);
+		if (!k || k > d->ndrawn || strncmp(p->t + a, OBJECT, 3) || (only && !cells) || floats(p, d->drawn[k - 1]))
 			continue;
-		int n = line_of(l, a, 0);
-		float sw = (float)d->drawn[k - 1]->s->w, sh = within(d, k, page < 0 ? 0 : page).h, a0 = line_x(d, p, l, n, a), a1 = line_x(d, p, l, n, a + 3), at = y;
-		if (text == BODY) {
-			const Spot *q = &lay.body.spot[lay.body.first[i] + n];
-			x = q->x, at = q->y, page = q->page;
-		} else
-			for (int q = 0; q < n; q++)
-				at += l->line[q].h;
-		put_push((Put){k, text, i, a, page, 0, 1, lay.nput, 0, x + (a0 < a1 ? a0 : a1), at + l->line[n].asc - sh, sw, sh});
+		int from = lay.nput;
+		for (int n = l->cut ? 0 : line_of(l, a, 0); n < l->nline; n++) {
+			const Spot *q = &o->spot[o->first[i] + n];
+			int page = q->page;
+			float sw = drawn_wide(d, k), sh = l->cut ? l->line[n].h : within(d, k, page < 0 ? 0 : page).h, a0 = line_x(d, p, l, n, a), a1 = line_x(d, p, l, n, a + 3), top = l->cut ? l->line[n].skip : 0;
+			put_push((Put){k, text, i, a, page, 0, 1, lay.nput, 0, q->x + (a0 < a1 ? a0 : a1), q->y + l->line[n].asc - sh, sw, sh, top, top + sh});
+			if (!l->cut)
+				break;
+		}
+		if (cells)
+			put_within(d, d->drawn[k - 1]->text, from, lay.nput, 0);
 	}
+}
+
+/* what's in a text that has a place of its own on the pages: a table in a cell in those parts, a shape's, a note's (a -1) */
+static void put_within(Doc *d, int text, int a, int z, int only)
+{
+	int some = 0;
+	for (int i = 0; i < d->text[text].n; i++)
+		for (int r = 0; r < d->text[text].p[i].nrun; r++)
+			some |= d->look[d->text[text].p[i].run[r].look].drawn;
+	if (!some)
+		return;
+	Places o = {0};
+	if (a < 0)
+		note_places(d, text, &o);
+	else
+		parts_places(d, text, a, z, lay.put[a].page, &o);
+	writing++;
+	for (int i = 0; i < d->text[text].n; i++)
+		put_inline(d, text, i, &o, only);
+	writing--;
+	places_free(&o);
 }
 
 static void zones_drop(int p)   /* (a paragraph's; those there from the last time are where it was then) */
@@ -1409,11 +1539,15 @@ static void put_margins(Doc *d)   /* (the header's and the footer's) */
 		if (!margin_there(d, t))
 			continue;
 		float w, h, y = lay_margin(d, t, &w, &h);
+		Places o = {0};
+		(void)block(d, t, w, 0, &o);
+		for (int i = 0; i < o.nspot; i++)
+			o.spot[i].page = -1, o.spot[i].x += (float)d->page.left, o.spot[i].y += y;
 		for (int i = 0; i < d->text[t].n; i++) {
-			y += i ? lay_gap(d, &d->text[t].p[i - 1], &d->text[t].p[i]) : 0;
-			put_floats(d, t, i, -1, (float)d->page.left, w, y), put_inline(d, t, i, -1, (float)d->page.left, y);
-			y += ((Laid *)d->text[t].p[i].laid)->height;
+			const Spot *q = &o.spot[o.first[i]];
+			put_floats(d, t, i, -1, q->x, ((Laid *)d->text[t].p[i].laid)->width, q->y), put_inline(d, t, i, &o, 0);
 		}
+		places_free(&o);
 	}
 }
 
@@ -1455,7 +1589,7 @@ static void place_all(Doc *d)
 				const Spot *q = &lay.body.spot[lay.body.first[k]];
 				int on = q->page;
 				float qx = q->x, qy = q->y;
-				zones_drop(k), put_floats(d, BODY, k, on, qx, ((Laid *)b->p[k].laid)->width, qy), put_inline(d, BODY, k, on, qx, qy);
+				zones_drop(k), put_floats(d, BODY, k, on, qx, ((Laid *)b->p[k].laid)->width, qy), put_inline(d, BODY, k, &lay.body, 0);
 			}
 			continue;
 		}
@@ -1514,7 +1648,7 @@ static void place_all(Doc *d)
 			notes_take(d, p, l->line[k].from, l->line[k].to, page, y);
 		}
 		if (d->ndrawn)
-			put_inline(d, BODY, i, page, 0, 0);
+			put_inline(d, BODY, i, &lay.body, 0);
 		if (!(i + 1 < b->n && same_kind(d, p, &b->p[i + 1])))
 			y += (float)s->after / 20;
 		i++;
@@ -1522,6 +1656,12 @@ static void place_all(Doc *d)
 	lay.body.first[b->n] = lay.body.nspot;
 	lay.pages = (noted ? notes_end(d, page, y) : page) + 1;
 	noted = NULL;
+	for (int i = 0; i < d->nnote && d->ndrawn; i++)   /* (the tables in cells that are in a note, or in a shape: what's there to be typed in) */
+		if (d->note[i].there)
+			put_within(d, d->note[i].text, -1, 0, 1);
+	for (int i = 0; i < lay.nput; i++)
+		if (d->drawn[lay.put[i].drawn - 1]->text && !d->drawn[lay.put[i].drawn - 1]->cells)
+			put_within(d, d->drawn[lay.put[i].drawn - 1]->text, i, i + 1, 1);
 }
 
 /* all of it, again while what's in the way of the text isn't where it was the last time: a shape may be in that of what's before it */
@@ -1585,8 +1725,10 @@ const Put *lay_put(const Doc *d, int text)
 
 int lay_under(const Doc *d, int text)
 {
-	const Put *p = lay_put(d, text);
-	return text < TEXTS ? text : p ? p->text : BODY;
+	for (const Put *p; text >= TEXTS; text = p->text)
+		if (!(p = lay_put(d, text)))
+			return BODY;
+	return text;
 }
 
 int margin_first(int text)
@@ -1608,6 +1750,14 @@ const Places *lay_at(Doc *d, int text, int page)
 		return &lay.body;
 	if (note_with(d, text)) {
 		note_places(d, text, &o);
+		return &o;
+	}
+	const Put *q = cells_of(d, drawn_with(d, text)) ? lay_put(d, text) : NULL;
+	if (q) {
+		int a = (int)(q - lay.put), z = a;
+		while (z < lay.nput && lay.put[z].drawn == q->drawn)
+			z++;
+		parts_places(d, text, a, z, page, &o);
 		return &o;
 	}
 	x = lay_left(d, text), y = lay_margin(d, text, &w, &h);
@@ -1726,8 +1876,10 @@ static uint32_t ink(const Look *l)
 	return l->color != AUTO_COLOR ? l->color : l->link ? 0x0563c1 : dark(l->back != AUTO_COLOR ? l->back : ground) ? 0xffffff : AUTO_COLOR;
 }
 
+static int together = 1;                 /* (how many of the lines of a table in a cell are one under the other, from the one that's drawn) */
 static int typing;                       /* (the text that's being typed in: a turned shape stands upright while its is) */
 static void block_draw(Paper *pp, Doc *d, int text, float x, float y, float w, int page, float pale, float till);
+static void part_draw(Paper *pp, Doc *d, int text, float x, float y, float w, float from, float to, int in, int page, float pale);
 
 /* a shape, its corner at x, y, with what's written in it */
 static void drawn_draw(Paper *pp, Doc *d, int drawn, float x, float y, int page, float pale)
@@ -1791,7 +1943,14 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 					paper_text(pp, f, size, x + at, base, c, ".", 1);
 			}
 		} else if (k->drawn && q->kind == P_OBJECT) {
-			if (k->drawn <= d->ndrawn && !floats(p, d->drawn[k->drawn - 1]))
+			if (cells_of(d, k->drawn)) {   /* (a table in a cell: what this line is of it) */
+				const Within in = within(d, k->drawn, page);
+				int e = line;   /* (this line's part of it, and those with it) */
+				while (l->cut && e + 1 < l->nline && e + 1 < line + together)
+					e++;
+				float from = l->cut ? n->skip : 0, to = l->cut ? l->line[e].skip + l->line[e].h : in.h;
+				part_draw(pp, d, d->drawn[k->drawn - 1]->text, x + q->x + in.x, l->cut ? y : base - in.h, in.w, from, to, page, page, pale);
+			} else if (k->drawn <= d->ndrawn && !floats(p, d->drawn[k->drawn - 1]))
 				drawn_draw(pp, d, k->drawn, x + q->x, base - within(d, k->drawn, page).h, page, pale);
 			continue;
 		} else if (k->pic && q->kind == P_OBJECT) {
@@ -1896,6 +2055,9 @@ static void spots_draw(Paper *pp, Doc *d, int text, const Places *o, int page, f
 			behind(pp, set, x + s->x, y + s->y, l->width, l->line[s->line].h, s->line == l->nline - 1, pale);
 		const CellLook *c = p->table ? cell_of(d->table[p->table - 1], p->row, p->col) : NULL;
 		ground = set->fill != AUTO_COLOR ? set->fill : c && c->fill != AUTO_COLOR ? c->fill : own;
+		together = 1;
+		while (l->cut && i + 1 < o->nspot && o->spot[i + 1].p == s->p && o->spot[i + 1].page == page && o->spot[i + 1].line == o->spot[i].line + 1)   /* (a table in a cell: all of it that's here at once) */
+			together++, i++;
 		lay_line_draw(pp, d, p, l, s->line, x + s->x, y + s->y, page, pale);
 	}
 	ground = own;
@@ -1916,6 +2078,29 @@ static void block_draw(Paper *pp, Doc *d, int text, float x, float y, float w, i
 	places_free(&o);
 }
 
+/* what's from there to there of a text, down it, as it is laid out by itself (as if on the page in): at x, y */
+static void part_draw(Paper *pp, Doc *d, int text, float x, float y, float w, float from, float to, int in, int page, float pale)
+{
+	Places o = {0};
+	int n = 0;
+	(void)block(d, text, w, in, &o);
+	for (int k = 0; k < o.nspot; k++)
+		o.spot[k].page = o.spot[k].y > from - 0.05f && o.spot[k].y < to - 0.05f ? page : -1;
+	for (int k = 0; k < o.nbox; k++) {   /* (a row that goes on from one page to the next: as much of it as is here) */
+		Box b = o.box[k];
+		float a = b.y > from ? b.y : from, z = b.y + b.h < to ? b.y + b.h : to;
+		if (z > a + 0.05f)
+			b.last = b.y + b.h <= to + 0.05f, b.y = a, b.h = z - a, b.page = page, o.box[n++] = b;
+	}
+	o.nbox = n, y -= from;
+	writing++;
+	boxes_draw(pp, d, &o, page, x, y, 0, pale, outlined);
+	spots_draw(pp, d, text, &o, page, x, y, pale, 1e9f);
+	boxes_draw(pp, d, &o, page, x, y, 1, pale, outlined);
+	writing--;
+	places_free(&o);
+}
+
 /* a page's notes, each part under the line that parts them from the text, or the last: a longer one when they go on from the page before */
 static void notes_draw(Paper *pp, Doc *d, int page, float pale)
 {
@@ -1923,27 +2108,10 @@ static void notes_draw(Paper *pp, Doc *d, int page, float pale)
 		const NotePart *q = &lay.note[i];
 		if (q->page != page)
 			continue;
-		float x = (float)d->page.left, w = text_w(d), y = q->y - q->from;
+		float x = (float)d->page.left, w = text_w(d);
 		if (q->first)
 			paper_fill(pp, x, q->y - RULE / 2.0, q->from > 0 || w < 144 ? w : 144, 0.5, rgb(0x000000, pale));
-		Places o = {0};
-		(void)block(d, q->text, w, 0, &o);
-		for (int k = 0; k < o.nspot; k++)
-			o.spot[k].page = o.spot[k].y > q->from - 0.05f && o.spot[k].y < q->to - 0.05f ? page : -1;
-		int n = 0;
-		for (int k = 0; k < o.nbox; k++) {   /* (a row that goes on from one page to the next: as much of it as is here) */
-			Box b = o.box[k];
-			float a = b.y > q->from ? b.y : q->from, z = b.y + b.h < q->to ? b.y + b.h : q->to;
-			if (z > a + 0.05f)
-				b.last = b.y + b.h <= q->to + 0.05f, b.y = a, b.h = z - a, b.page = page, o.box[n++] = b;
-		}
-		o.nbox = n;
-		writing++;
-		boxes_draw(pp, d, &o, page, x, y, 0, pale, outlined);
-		spots_draw(pp, d, q->text, &o, page, x, y, pale, 1e9f);
-		boxes_draw(pp, d, &o, page, x, y, 1, pale, outlined);
-		writing--;
-		places_free(&o);
+		part_draw(pp, d, q->text, x, q->y, w, q->from, q->to, 0, page, pale);
 	}
 }
 

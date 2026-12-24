@@ -373,7 +373,7 @@ void table_box(void)
 	int lw = widest(lab, 2) + 10, w = lw + 80 + 24;
 	w = ui_text_w(hd, 0) + 48 > w ? ui_text_w(hd, 0) + 48 : w;
 	w = w < 200 ? 200 : w;
-	if (at_table() || !small_open(win, _("Insert Table"), w, 134))
+	if (!table_fits() || !small_open(win, _("Insert Table"), w, 134))
 		return;
 	ui_add(small, UI_LABEL, 12, 15, lw, 16, lab[0]), a_e = ui_add(small, UI_EDIT, 12 + lw, 12, 54, 21, "3");
 	ui_add(small, UI_LABEL, 12, 42, lw, 16, lab[1]), b_e = ui_add(small, UI_EDIT, 12 + lw, 39, 54, 21, "3");

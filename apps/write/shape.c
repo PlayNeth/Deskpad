@@ -59,6 +59,101 @@ void drawn_placed(const Doc *d, Drawn *w, double x, double y, double gw, double 
 	w->hat = w->vat = PLACED, w->s->x += x, w->s->y += y;
 }
 
+/* ---------- a table in a cell ---------- */
+
+int doc_cells(Doc *d, int text)
+{
+	Drawn *w = drawn_new(SH_SHAPE, 12, 12);
+	Shape *s = w->s;
+	memset(s->in, 0, sizeof s->in), s->fit = FIT_GROW;
+	w->text = text, w->cells = 1;
+	return doc_drawn(d, w);
+}
+
+const Table *cells_of(const Doc *d, int drawn)
+{
+	const Drawn *w = drawn > 0 && drawn <= d->ndrawn ? d->drawn[drawn - 1] : NULL;
+	const Text *t = w && w->cells ? &d->text[w->text] : NULL;
+	return t && t->n && t->p[0].table && t->p[0].table <= d->ntable ? d->table[t->p[0].table - 1] : NULL;
+}
+
+int para_cells(const Doc *d, const Para *p)
+{
+	int k = p->n == 3 && !strncmp(p->t, OBJECT, 3) ? d->look[p->run[0].look].drawn : 0;
+	return cells_of(d, k) ? k : 0;
+}
+
+int cells_from(const Doc *d, const Para *p, int at)
+{
+	for (int r = 0, a = 0; r < p->nrun && d->ndrawn; a = p->run[r++].end)
+		if (a >= at && cells_of(d, d->look[p->run[r].look].drawn) && !strncmp(p->t + a, OBJECT, 3))
+			return a;
+	return -1;
+}
+
+void cells_put(Doc *d, int text, int inner, int row, int col)
+{
+	Text *b = &d->text[text], *t = &d->text[inner];
+	int flat = !t->n || !t->p[0].table, k;
+	for (int i = 0; i < t->n && !flat; i++) {
+		flat |= t->p[i].table != t->p[0].table;
+		for (int r = 0; r < t->p[i].nrun; r++)   /* (a footnote's number is one of the body's own: so's its text) */
+			flat |= d->look[t->p[i].run[r].look].field == FIELD_NOTE;
+	}
+	if (!flat && (k = doc_cells(d, inner))) {
+		Look l = d->style[ST_NORMAL].look;
+		Set s = d->style[ST_NORMAL].set;
+		s.left = s.right = s.first = s.before = s.after = 0, s.line = 240, s.spacing = SP_TIMES, s.align = A_START, s.list = 0, s.breaks = 0;
+		l.link = 0, l.pic = l.field = l.note = 0;
+		Para *p = text_push(b);
+		p->row = row, p->col = col, p->look = doc_look(d, &l), p->set = doc_set(d, &s), l.drawn = (uint16_t)k;
+		para_add(p, OBJECT, 3, doc_look(d, &l));
+		return;
+	}
+	d->lost |= t->n && t->p[0].table ? LOST_TABLES : 0;
+	for (int i = 0; i < t->n; i++) {
+		Para *p = text_push(b);
+		para_free(p), *p = t->p[i], p->table = 0, p->row = row, p->col = col;
+	}
+	t->n = 0;
+}
+
+int cells_out(Doc *d, int all)
+{
+	Text *b = &d->text[BODY], was = *b;
+	int some = 0;
+	for (int i = 0; i < b->n; i++)
+		some |= (all || !b->p[i].table) && cells_from(d, &b->p[i], 0) >= 0;
+	if (!some)
+		return 0;
+	*b = (Text){0};
+	for (int i = 0; i < was.n; i++) {
+		Para *p = &was.p[i];
+		int a = 0;
+		for (int k = p->table && !all ? -1 : cells_from(d, p, 0); k >= 0; k = cells_from(d, p, a)) {
+			if (k > a) {
+				Para *q = text_push(b);
+				para_free(q), *q = para_copy(p), para_cut(q, k, q->n), para_cut(q, 0, a);
+			}
+			const Text *t = &d->text[d->drawn[d->look[para_look_at(p, k)].drawn - 1]->text];
+			for (int m = 0; m < t->n; m++) {
+				Para *q = text_push(b);
+				para_free(q), *q = para_copy(&t->p[m]);
+				if (p->table)
+					q->table = p->table, q->row = p->row, q->col = p->col;
+			}
+			a = k + 3;
+		}
+		if (!a || a < p->n) {
+			Para *q = text_push(b);
+			para_free(q), *q = para_copy(p), para_cut(q, 0, a);
+		}
+		para_free(p);
+	}
+	free(was.p);
+	return 1;
+}
+
 int drawn_with(const Doc *d, int text)
 {
 	for (int i = 0; text >= TEXTS && i < d->ndrawn; i++)

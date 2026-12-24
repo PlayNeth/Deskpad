@@ -36,6 +36,7 @@ int page_now(void);                      /* (the page the caret's on) */
 int place_of(Pos p, int end, double *x, double *y, double *h, int *page);   /* (where on its page, points) */
 Pos pos_at(int page, double x, double y, int *end);
 Pos line_step(int by, double *goal);     /* (a line up or down, keeping to one column) */
+extern int line_out;                     /* (it had none to go to) */
 void line_ends(Pos p, Pos *from, Pos *to);
 void view_page(int by);
 void view_reset(void);
@@ -92,7 +93,11 @@ void painter_used(void);
 
 /* ---- tables.c ---- */
 int in_table(void);                      /* (the caret's table, + 1; 0) */
-int at_table(void);                      /* (what's chosen begins or ends in one: another can't go there) */
+int at_table(void);                      /* (what's chosen begins or ends in one) */
+int table_fits(void);                    /* (another can go there: in one of its cells, when it's in one) */
+void cells_enter(int drawn, int by, double x);   /* (into a table in a cell, at its first row or, by -1, its last: the cell nearest x; -1: the first, or the last) */
+int cells_leave(int by);                 /* (out of it, to its beginning or its end in the cell it's in; 2: to what comes after it there; 0: it isn't in one) */
+void cells_part(void);                   /* (typing by a table in a cell: a line of its own for it) */
 void table_insert(int rows, int cols);
 void table_rows(int how);                /* (-1 above, 1 below, 0 out) */
 void table_cols(int how);
@@ -113,6 +118,7 @@ int in_range(const Range *r, const Para *p);           /* (a paragraph from a to
 /* ---- drawn.c: shapes, each by its number + 1 (doc->drawn) ---- */
 int drawn_chosen(void);                  /* (the one that's chosen, alone; 0) */
 int drawn_now(void);                     /* (that, or the one that's typed in) */
+int cells_now(void);                     /* (the table in a cell that's typed in; 0) */
 const Put *drawn_put(int drawn);
 void drawn_choose(int drawn);
 void drawn_enter(int drawn);             /* (to type in it) */

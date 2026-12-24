@@ -179,7 +179,7 @@ static void tool_run(int id, int arrow, int times, int x, int y)
 	case W_PAINTER: painter(times > 1); return;
 	case W_SPELL: spelling(); return;
 	case W_TABLE:
-		if (at_table()) {
+		if (!table_fits()) {
 			ui_message(_("Deskpad Write"), _("A table can't go inside another."));
 			return;
 		}
@@ -885,7 +885,7 @@ static int table_items(UiMenuItem *m, int all)
 		li[i] = (UiMenuItem){.label = ll[i], .id = M_LINE + lw[i], .radio = 1, .checked = o && o->line == lw[i]};
 	li[4] = (UiMenuItem){.label = ll[4], .id = M_LINE_COLOR};
 	if (all)
-		m[n++] = (UiMenuItem){.label = _("Insert Table..."), .id = M_TABLE, .disabled = at_table()}, m[n++].separator = 1;
+		m[n++] = (UiMenuItem){.label = _("Insert Table..."), .id = M_TABLE, .disabled = !table_fits()}, m[n++].separator = 1;
 	m[n++] = (UiMenuItem){.label = _("Insert"), .sub = ins, .nsub = 4, .disabled = !t}, m[n++] = (UiMenuItem){.label = _("Delete"), .sub = del, .nsub = 3, .disabled = !t};
 	m[n++].separator = 1;
 	m[n++] = (UiMenuItem){.label = _("Merge Cells"), .id = M_MERGE, .disabled = !table_can_merge()}, m[n++] = (UiMenuItem){.label = _("Split Cells"), .id = M_SPLIT, .disabled = !k || (k->across < 2 && k->down < 2)};
@@ -914,7 +914,7 @@ static void menubar_clicked(Widget *w)
 	const UiMenuItem fld[] = {{.label = _("Page Number"), .id = M_FIELD + FIELD_PAGE}, {.label = _("Number of Pages"), .id = M_FIELD + FIELD_PAGES}, {.label = _("Date"), .id = M_FIELD + FIELD_DATE}, {.label = _("Time"), .id = M_FIELD + FIELD_TIME},
 		{.label = _("File Name"), .id = M_FIELD + FIELD_FILE}, {.label = _("Title"), .id = M_FIELD + FIELD_TITLE}};
 	const UiMenuItem shp[] = {{.label = _("Rectangle"), .id = M_S_RECT}, {.label = _("Rounded Rectangle"), .id = M_S_ROUND}, {.label = _("Ellipse"), .id = M_S_OVAL}, {.label = _("Line"), .id = M_S_LINE}, {.label = _("Arrow"), .id = M_S_ARROW}};
-	const UiMenuItem insert[] = {{.label = _("Page Break\tCtrl+Enter"), .id = M_BREAK, .disabled = text != BODY || at_table()}, {.separator = 1}, {.label = _("Picture..."), .id = M_PICTURE}, {.label = _("Text Box"), .id = M_TEXT_BOX, .disabled = text >= TEXTS}, {.label = _("Shape"), .sub = shp, .nsub = LEN(shp), .disabled = text >= TEXTS}, {.label = _("Table..."), .id = M_TABLE, .disabled = at_table()},
+	const UiMenuItem insert[] = {{.label = _("Page Break\tCtrl+Enter"), .id = M_BREAK, .disabled = text != BODY || at_table()}, {.separator = 1}, {.label = _("Picture..."), .id = M_PICTURE}, {.label = _("Text Box"), .id = M_TEXT_BOX, .disabled = text >= TEXTS}, {.label = _("Shape"), .sub = shp, .nsub = LEN(shp), .disabled = text >= TEXTS}, {.label = _("Table..."), .id = M_TABLE, .disabled = !table_fits()},
 		{.label = _("Link...\tCtrl+K"), .id = M_LINK}, {.label = _("Symbol..."), .id = M_SYMBOL}, {.label = _("Field"), .sub = fld, .nsub = LEN(fld)}, {.separator = 1},
 		{.label = _("Footnote"), .id = M_FOOTNOTE, .disabled = text != BODY}, {.label = _("Endnote"), .id = M_ENDNOTE, .disabled = text != BODY},
 		{.label = contents_there() ? _("Bring the Table of Contents Up to Date") : _("Table of Contents"), .id = M_CONTENTS}};

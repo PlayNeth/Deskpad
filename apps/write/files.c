@@ -91,13 +91,13 @@ static int used_by(const Doc *d, int text, uint8_t *pic, uint8_t *word)
 		for (int r = 0; r < p->nrun; r++) {
 			const Look *l = &d->look[p->run[r].look];
 			const Drawn *w = l->drawn ? d->drawn[l->drawn - 1] : NULL;
-			some |= w != NULL;
+			some |= w && !w->cells;
 			if (l->pic)
 				pic[l->pic - 1] = 1;
 			if (w && w->s->fill.pic)
 				pic[w->s->fill.pic - 1] = 1;
 			if (w && w->text)
-				(void)used_by(d, w->text, pic, word);
+				some |= used_by(d, w->text, pic, word);
 			if (l->field == FIELD_NOTE && l->note && text == BODY)
 				some |= used_by(d, d->note[l->note - 1].text, pic, word);
 			word[l->link] = 1;
@@ -349,6 +349,8 @@ void body_ends(Doc *d)
 {
 	for (int i = 0; i < d->ntext; i++) {
 		Text *b = &d->text[i];
+		if (b->n && drawn_with(d, i) && d->drawn[drawn_with(d, i) - 1]->cells)   /* (a table in a cell: nothing after it there) */
+			continue;
 		if (!b->n || b->p[b->n - 1].table) {
 			Para *p = text_push(b);
 			para_free(p);
@@ -424,28 +426,34 @@ int txt_load(Doc *d, const char *t, size_t n)
 	return 0;
 }
 
-static int txt_save(const Doc *d, FILE *f)
+void plain_out(const Doc *d, const Text *b, Buf *o)
 {
-	const Text *b = &d->text[BODY];
-	Buf o = {0};
-	int code = d->plain.code, len;
 	for (int i = 0; i < b->n; i++) {
 		const Para *p = &b->p[i];
 		if (d->set[p->set].breaks)
-			buf_add(&o, "\f", 1);
-		for (int k = 0; k < p->n; k++) {
+			buf_add(o, "\f", 1);
+		for (int k = 0, t = cells_from(d, p, 0); k < p->n; k++) {
+			if (k == t)   /* (a table in a cell: its rows, one under the other) */
+				plain_out(d, &d->text[d->drawn[d->look[para_look_at(p, k)].drawn - 1]->text], o), t = cells_from(d, p, k + 3);
 			if (!strncmp(p->t + k, OBJECT, 3)) {
 				k += 2;
 				continue;
 			}
 			if (p->t[k] == '\n' && d->plain.crlf)
-				buf_add(&o, "\r", 1);
-			buf_add(&o, p->t + k, 1);
+				buf_add(o, "\r", 1);
+			buf_add(o, p->t + k, 1);
 		}
 		int next = i + 1 < b->n && p->table && b->p[i + 1].table == p->table && b->p[i + 1].row == p->row && b->p[i + 1].col != p->col;
-		if (i + 1 < b->n || !d->plain.open)
-			buf_add(&o, next ? "\t" : d->plain.crlf ? "\r\n" : "\n", next || !d->plain.crlf ? 1 : 2);
+		if (b != &d->text[BODY] ? i + 1 < b->n : i + 1 < b->n || !d->plain.open)
+			buf_add(o, next ? "\t" : d->plain.crlf ? "\r\n" : "\n", next || !d->plain.crlf ? 1 : 2);
 	}
+}
+
+static int txt_save(const Doc *d, FILE *f)
+{
+	Buf o = {0};
+	int code = d->plain.code, len;
+	plain_out(d, &d->text[BODY], &o);
 	const char *t = buf_str(&o);
 	for (size_t i = 0; code == PLAIN_LATIN && i < o.n; i += (size_t)len)   /* (a letter it hasn't got: UTF-8 has them all) */
 		code = utf8_get(t + i, (int)(o.n - i), &len) > 0xff ? PLAIN_UTF8 : code;

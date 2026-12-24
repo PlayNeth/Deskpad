@@ -13,10 +13,16 @@ int drawn_chosen(void)
 	Pos a = first(), b = last();
 	if (a.p != b.p || b.at - a.at != 3 || strncmp(para_at(a.p)->t + a.at, OBJECT, 3))
 		return 0;
-	return doc->look[para_look_at(para_at(a.p), a.at)].drawn;
+	int k = doc->look[para_look_at(para_at(a.p), a.at)].drawn;
+	return k && doc->drawn[k - 1]->cells ? 0 : k;   /* (a table in a cell is chosen as letters are) */
 }
 
-int drawn_now(void) { return text >= TEXTS ? drawn_with(doc, text) : drawn_chosen(); }
+int cells_now(void)
+{
+	int k = text >= TEXTS ? drawn_with(doc, text) : 0;
+	return k && doc->drawn[k - 1]->cells ? k : 0;
+}
+int drawn_now(void) { return text >= TEXTS ? cells_now() ? 0 : drawn_with(doc, text) : drawn_chosen(); }
 
 const Put *drawn_put(int drawn)   /* (where it is; NULL: it's within another) */
 {

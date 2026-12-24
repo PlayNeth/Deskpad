@@ -236,6 +236,7 @@ Deskpad Write sert à créer des lettres, des rapports et d'autres documents. Il
 - Choisissez un style, comme Titre 1, dans la première zone de la barre d'outils. Format > Styles modifie l'apparence d'un style partout où il est utilisé.
 - Tapez - ou 1. puis une espace pour commencer une liste. Tab et Maj+Tab augmentent ou diminuent le retrait d'un élément.
 - Insertion > Tableau ajoute un tableau. Tab passe à la cellule suivante et, à la dernière, ajoute une ligne. Faites glisser les traits entre les colonnes pour changer leur largeur.
+- Lorsque le curseur est dans une cellule, Insertion > Tableau y place un tableau. Échap ramène à la cellule.
 - Double-cliquez en haut ou en bas d'une page pour écrire son en-tête ou son pied de page. Insertion > Champ ajoute le numéro de page, la date et d'autres champs.
 - Insertion > Table des matières répertorie les titres. Après les avoir modifiés, mettez-la à jour depuis le même menu.
 - Faites glisser les coins d'une image pour changer sa taille.
@@ -243,7 +244,7 @@ Deskpad Write sert à créer des lettres, des rapports et d'autres documents. Il
 - Insertion > Note de bas de page place un numéro dans le texte et une note au bas de la page ; Insertion > Note de fin, une note à la fin. Double-cliquez sur le numéro pour aller à sa note ; Échap ramène au texte.
 - Ctrl+clic sur un lien l'ouvre. Ctrl+K en place un sur ce qui est sélectionné.
 - Ctrl+Espace enlève le gras, les couleurs et les autres formats de la sélection. Ctrl+Maj+V colle du texte sans sa mise en forme.
-- Le texte en colonnes et les tableaux imbriqués ne sont pas conservés. Write le signale avant d'écraser un document qui en contient.
+- Le texte en colonnes n'est pas conservé. Write le signale avant d'écraser un document qui en contient.
 - Si Write est interrompu avant que vous ayez enregistré, il propose une copie du document à l'ouverture suivante.
 ! deskpad-write | Ouvrir Deskpad Write
 > spelling

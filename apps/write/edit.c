@@ -168,6 +168,7 @@ void type_text(const char *s, int n)
 	edit_begin(doc, _("Typing"));
 	if (chosen())
 		take_out();
+	cells_part();
 	caret = anchor = text_insert(doc, text, caret, s, n, k);
 	edit_end(doc);
 	typed_to = caret, at_end = 0, pen_now = 0xffff;
@@ -366,9 +367,17 @@ int typed(Widget *w, KeySym k, const char *s, int n, unsigned st)
 				a = caret.at ? (Pos){caret.p, on_char(p->t, p->n, caret.at, 1)} : caret.p ? (Pos){caret.p - 1, para_at(caret.p - 1)->n} : caret;
 			else
 				a = caret.at < p->n ? (Pos){caret.p, on_char(p->t, p->n, caret.at, 0)} : caret.p + 1 < cur()->n ? (Pos){caret.p + 1, 0} : caret;
-			if (!sh && !ctrl && !(chosen() && !sh))
-				a.at = past_drawn(para_at(a.p), a.at, back);
 			at_end = 0;
+			if (!sh && !ctrl && !chosen()) {
+				int k = a.p == caret.p && a.at != caret.at ? doc->look[para_look_at(para_at(a.p), back ? a.at : caret.at)].drawn : 0;
+				if (k && cells_of(doc, k)) {   /* (into a table that's there) */
+					cells_enter(k, back ? -1 : 1, -1);
+					return 1;
+				}
+				if (!pos_cmp(a, caret) && cells_leave(back ? -1 : 2))   /* (and out of the one we're in) */
+					return 1;
+				a.at = past_drawn(para_at(a.p), a.at, back);
+			}
 			go(a, sh);
 			return 1;
 		}
@@ -380,7 +389,10 @@ int typed(Widget *w, KeySym k, const char *s, int n, unsigned st)
 				return 1;
 			}
 			a = line_step(by, &g);
-			go(a, sh);
+			if (!sh && line_out && cells_leave(by))   /* (out of a table in a cell) */
+				a = line_step(by, &g);
+			int k = sh || a.p == caret.p ? 0 : para_cells(doc, para_at(a.p));
+			k ? cells_enter(k, by, g) : go(a, sh);
 			goal = g;
 			return 1;
 		}
@@ -444,6 +456,8 @@ int typed(Widget *w, KeySym k, const char *s, int n, unsigned st)
 				go(caret, 0);
 			else if (note_with(doc, text))
 				to_number(note_with(doc, text));
+			else if (cells_now())
+				(void)cells_leave(2);
 			else if (text >= TEXTS)
 				drawn_choose(drawn_with(doc, text));
 			else if (text != BODY)
@@ -486,9 +500,12 @@ char *chosen_text(size_t *len)
 		}
 		int f = !cells && i == a.p ? a.at : 0, e = !cells && i == b.p ? b.at : p->n;
 		for (int k = f; k < e; k++)
-			if (!strncmp(p->t + k, OBJECT, 3))
+			if (!strncmp(p->t + k, OBJECT, 3)) {
+				int t = doc->look[para_look_at(p, k)].drawn;
+				if (cells_of(doc, t))   /* (a table in a cell: its text) */
+					plain_out(doc, &doc->text[doc->drawn[t - 1]->text], &o);
 				k += 2;
-			else
+			} else
 				buf_add(&o, p->t + k, 1);
 		was = i;
 	}
@@ -551,6 +568,7 @@ static Doc *chosen_doc(void)
 		Para *to = text_push(&n->text[BODY]);   /* (found anew: a shape's text may have moved them) */
 		para_free(to), *to = q;
 	}
+	(void)cells_out(n, 0);
 	return n;
 }
 
@@ -586,21 +604,32 @@ void insert_doc(Doc *from)
 	Para *add = calloc((size_t)n + 2, sizeof *add);
 	if (!add)
 		abort();
+	int all = 0;
 	for (int i = 0; i < n; i++) {
+		if (in && t->p[i].table) {   /* (a table in a table: in the cell we're in) */
+			const int inner = doc_text(doc), own = doc_text(doc);
+			for (table = t->p[i].table, map = doc_table(doc, from->table[table - 1]); i < n && t->p[i].table == table; i++) {
+				Para q = para_copy(&t->p[i]), of = q;
+				para_unnoted(from, &of, 1), q = para_brought(doc, from, &of), para_free(&of), q.table = map;
+				Para *to = text_push(&doc->text[inner]);
+				para_free(to), *to = q;
+			}
+			cells_put(doc, own, inner, 0, 0), i--, table = 0;
+			add[all] = doc->text[own].p[0], add[all++].table = in, doc->text[own].n = 0;
+			continue;
+		}
 		Para q = para_copy(&t->p[i]), of;
 		para_unnoted(from, &q, text != BODY);
 		of = q, q = para_brought(doc, from, &of), para_free(&of);
-		if (q.table && in)   /* (no table in a table: its text) */
-			q.table = 0;
 		if (q.table) {
 			if (q.table != table)
 				table = q.table, map = doc_table(doc, from->table[table - 1]);
 			q.table = map;
 		} else
 			q.row = q.col = 0;
-		add[i] = q;
+		add[all++] = q;
 	}
-	here = para_at(caret.p);
+	n = all, here = para_at(caret.p);
 	int join0 = !add[0].table, join1 = !add[n - 1].table && n > 1;
 	/* the paragraph it goes into is cut in two round it: its first half takes the first one's text, its second goes after the last's */
 	Para a = para_copy(here), b = para_copy(here);
@@ -619,7 +648,7 @@ void insert_doc(Doc *from)
 		a.set = whole ? add[0].set : set;
 		para_free(&add[0]);
 		put[m++] = a;
-	} else if (a.n || caret.p == 0 || in)
+	} else if (a.n || (!para_cells(doc, &add[0]) && (caret.p == 0 || in)))
 		put[m++] = a;
 	else
 		para_free(&a);

@@ -33,7 +33,7 @@ typedef struct {
 	float lines[3];                  /* (how wide its three kinds of line are) */
 	Art art;                         /* (whose colours and pictures shapes have) */
 	GroupPart *part; int npart;      /* (what was in groups: where in them) */
-	int deep;                        /* (how many shapes what's being read is in) */
+	int deep, inner, root;           /* (how many shapes what's being read is in, how many tables in cells; which of the texts it's all in) */
 	struct { char id[32]; int note; } *ref; int nref;   /* (a note's number, met in the text: which one it is there) */
 	int noting;                      /* (the note that's being read, + 1) */
 	char head[2][64], other[4][64];  /* (the header's and footer's relation; the first page's, and the even ones') */
@@ -576,7 +576,7 @@ static int field_kind(const char *w)
 /* ---------- what's drawn ---------- */
 
 #define EMU 12700.0
-static int body_in(In *in, Xml *x, const char *name, int text, const char *until);
+static int body_in(In *in, Xml *x, const char *name, int text, const char *until, int begun);
 
 static uint32_t theme_color(void *arg, const char *n, uint32_t ph)
 {
@@ -635,7 +635,7 @@ static int words_in(void *arg, Xml *x)
 		return -1;
 	}
 	int t = doc_text(in->d);
-	in->deep++, (void)body_in(in, x, NULL, t, "txbxContent"), in->deep--;
+	in->deep++, (void)body_in(in, x, NULL, t, "txbxContent", 0), in->deep--;
 	return t;
 }
 
@@ -1186,8 +1186,9 @@ static int note_met(In *in, int end, const char *id)
 	return n;
 }
 
-/* the paragraphs of a part (name), or (until) of an element of one: into one of the document's texts */
-static int body_in(In *in, Xml *x, const char *name, int text, const char *until)
+/* the paragraphs of a part (name), or (until) of an element of one: into one of the document's texts. begun: it's a table in a cell, that
+   x has come to; how wide the cell is */
+static int body_in(In *in, Xml *x, const char *name, int text, const char *until, int begun)
 {
 	Doc *d = in->d;
 	Text *b = &d->text[text];
@@ -1196,7 +1197,7 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 	int k, skip = 0, inp = 0, inr = 0, ppr = 0, rpr = 0, t = 0, instr = 0, nested = 0, hide = 0, breaks = 0, bord = 0, sect = 0, tabs = 0, tcell = 0, tcb = 0, shaded = 0, ntab = 0, nrows = -1, *rows = NULL;   /* (nrows -1: not counted yet) */
 	uint32_t link = 0;
 	Fld fld[8];
-	int nfld = 0, own = 0, kinds = 0;   /* (own: a note whose own mark comes next; kinds: how notes are numbered is being said, 1 + end) */
+	int nfld = 0, own = 0, kinds = 0, one = begun;   /* (own: a note whose own mark comes next; kinds: how notes are numbered is being said, 1 + end) */
 	TableIn *tab = NULL;
 	const WStyle *normal = NULL;
 	Styled ts = {0};
@@ -1208,7 +1209,8 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 		normal = in->st[i].kind == 'p' && !strcasecmp(in->st[i].name, "normal") ? &in->st[i] : normal;
 #define SKIPPED (nfld > 0 && !(fld[nfld - 1].kind == 1 && fld[nfld - 1].keep))
 #define LOOK() look_now(in, pstyle, *rstyle ? rstyle : NULL, tab && !nested ? ts.style : NULL, tab && ts.style ? parts_at(&ts, tab, cell.across) : 0, normal, &rp, &now, &hide), now.link = link ? link : *field_link ? doc_word(d, field_link) : 0
-	while ((k = xml_next(x)) > 0) {
+	while ((k = begun ? XML_START : xml_next(x)) > 0) {
+		begun = 0;
 		if (k == XML_TEXT) {
 			if (instr && nfld) {
 				size_t at = strlen(fld[nfld - 1].what);
@@ -1238,15 +1240,22 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 		if (!strcmp(n, "ins") && go && inp)
 			d->lost |= LOST_CHANGES;
 		if (!strcmp(n, "tbl")) {
-			if (go && tab)
+			if (go && tab && !nested && in->inner < 6) {
+				int inner = doc_text(d), wide = tab->c < tab->nwidth ? tab->width[tab->c] - 2 * tab->pad : 0;
+				in->inner++, (void)body_in(in, x, NULL, inner, NULL, wide > 0 ? wide : 1440), in->inner--;
+				b = &d->text[text];   /* (there are more of them now) */
+				cells_put(d, text, inner, tab->r < 0 ? 0 : tab->r, tab->c), p = NULL, inp = 0;
+			} else if (go && tab)
 				nested++, d->lost |= LOST_TABLES;
 			else if (go) {
 				tab = tablein_new(b->n), ts = (Styled){.look = BY_FIRST_ROW, .bands = {1, 1}}, ntab++;
 			} else if (nested)
 				nested--;
 			else if (tab) {
-				tablein_end(d, b, tab, (int)((d->page.w - d->page.left - d->page.right) * 20));
+				tablein_end(d, b, tab, one ? one : (int)((d->page.w - d->page.left - d->page.right) * 20));
 				tab = NULL;
+				if (one)
+					break;
 			}
 		} else if (tab && !nested && !strcmp(n, "tblStyle") && go) {
 			ts.style = style_by(in, xml_at(x, "val"), 't');
@@ -1515,7 +1524,7 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 		} else if (inr && go && (!strcmp(n, "footnoteReference") || !strcmp(n, "endnoteReference"))) {
 			if (!p || hide || SKIPPED)
 				continue;
-			int note = text == BODY ? note_met(in, *n == 'e', xml_at(x, "id")) : 0;
+			int note = in->root == BODY && !in->deep ? note_met(in, *n == 'e', xml_at(x, "id")) : 0;
 			b = &d->text[text];   /* (there's another of them now) */
 			if (!note) {
 				d->lost |= LOST_NOTES;
@@ -1555,7 +1564,7 @@ static void text_in(In *in, const char *name, int text)
 	XmlPart f;
 	Xml x;
 	if (part_open(&in->z, name, &f, &x))
-		part_shut(in->d, &f, &x, body_in(in, &x, name, text, NULL));
+		in->root = text, part_shut(in->d, &f, &x, body_in(in, &x, name, text, NULL, 0));
 }
 
 /* the notes' texts: footnotes.xml, or endnotes.xml */
@@ -1581,7 +1590,7 @@ static void notes_in(In *in, int end)
 			past_it(&x);
 			continue;
 		}
-		in->noting = n, (void)body_in(in, &x, NULL, d->note[n - 1].text, each), in->noting = 0;
+		in->noting = in->root = n, (void)body_in(in, &x, NULL, d->note[n - 1].text, each, 0), in->noting = 0;
 	}
 	part_shut(d, &f, &x, k);
 }
@@ -1908,7 +1917,7 @@ static void note_out(ZipOut *z, const Doc *d, const Look *l)
 	zip_put(z, "</w:r>");
 }
 
-static void para_out(ZipOut *z, const Doc *d, const Para *p)
+static void words_para(ZipOut *z, const Doc *d, const Para *p)   /* (one with no table in it) */
 {
 	static const char *const what[] = {"", "PAGE", "NUMPAGES", "DATE", "TIME", "FILENAME", "TITLE"};
 	const Set *s = &d->set[p->set];
@@ -1969,6 +1978,29 @@ static void para_out(ZipOut *z, const Doc *d, const Para *p)
 	zip_put(z, link ? "</w:hyperlink></w:p>" : "</w:p>");
 }
 
+static void part_out(ZipOut *z, const Doc *d, const Para *p, int a, int b)
+{
+	Para q = para_copy(p);
+	para_cut(&q, b, q.n), para_cut(&q, 0, a);
+	words_para(z, d, &q), para_free(&q);
+}
+
+/* a paragraph: what's before a table in it, the table, and what's after. 1: a table was the last of it */
+static int para_out(ZipOut *z, const Doc *d, const Para *p)
+{
+	int a = 0, k = cells_from(d, p, 0);
+	if (k < 0)
+		words_para(z, d, p);
+	for (; k >= 0; a = k + 3, k = cells_from(d, p, a)) {
+		if (k > a)
+			part_out(z, d, p, a, k);
+		text_out(z, d, d->drawn[d->look[para_look_at(p, k)].drawn - 1]->text);
+	}
+	if (a && a < p->n)
+		part_out(z, d, p, a, p->n);
+	return a && a == p->n;
+}
+
 static void text_out(ZipOut *z, const Doc *d, int text)
 {
 	const Text *b = &d->text[text];
@@ -1976,7 +2008,9 @@ static void text_out(ZipOut *z, const Doc *d, int text)
 	for (int i = 0; i < b->n;) {
 		const Para *p = &b->p[i];
 		if (!p->table) {
-			para_out(z, d, p), i++;
+			if (para_out(z, d, p) && (i + 1 == b->n || b->p[i + 1].table))
+				zip_put(z, "<w:p/>");
+			i++;
 			continue;
 		}
 		const Table *t = d->table[p->table - 1];
@@ -2018,8 +2052,8 @@ static void text_out(ZipOut *z, const Doc *d, int text)
 				zip_printf(z, "<w:vAlign w:val=\"%s\"/></w:tcPr>", va[k->valign % 3]);
 				int any = 0;
 				for (; i < b->n && b->p[i].table == id && b->p[i].row == r && b->p[i].col == c; i++)
-					para_out(z, d, &b->p[i]), any = 1;
-				zip_put(z, any ? "</w:tc>" : "<w:p/></w:tc>");
+					any = !para_out(z, d, &b->p[i]);
+				zip_put(z, any ? "</w:tc>" : "<w:p/></w:tc>");   /* (a cell ends with a paragraph, always) */
 			}
 			zip_put(z, "</w:tr>");
 		}

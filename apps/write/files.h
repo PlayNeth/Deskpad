@@ -5,6 +5,7 @@
 #include "../../common/zip.h"
 #include "text.h"
 
+typedef struct { char *p; size_t n, cap; } Buf;
 enum { FILE_ODT, FILE_DOCX, FILE_RTF, FILE_TXT, FILE_KINDS };
 Doc *file_load(const char *path, int *kind);   /* (NULL: it couldn't be; kind by what's in it) */
 int file_save(Doc *d, const char *path, int kind);
@@ -17,9 +18,9 @@ int odt_save(Doc *d, const char *path);
 int rtf_load(Doc *d, const char *data, size_t n);
 char *rtf_make(Doc *d, int from, int to, size_t *n);   /* (the body's paragraphs so far: the whole of it, or for the clipboard) */
 int txt_load(Doc *d, const char *data, size_t n);
+void plain_out(const Doc *d, const Text *b, Buf *o);   /* (a text as plain letters) */
 
-/* text gathered from XML's pieces */
-typedef struct { char *p; size_t n, cap; } Buf;
+/* text gathered from pieces */
 void buf_add(Buf *b, const void *s, size_t n);
 static inline const char *buf_str(const Buf *b) { return b->p ? b->p : ""; }
 const char *xml_local(const char *name);

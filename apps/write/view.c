@@ -73,7 +73,7 @@ void margin_on(int page)
 	}
 	page = page >= lay.pages ? lay.pages - 1 : page;
 	page = page < 0 ? 0 : page;
-	int on = text < TEXTS ? text : q ? q->text : BODY;
+	int on = lay_under(doc, text);
 	if (is_margin(on) && margin_text(doc, on & 1 ? HEADER : FOOTER, page) != on) {   /* (it isn't this one's: the nearest that has it) */
 		int k = page + 1 < lay.pages && margin_text(doc, on & 1 ? HEADER : FOOTER, page + 1) == on ? page + 1 : page - 1;
 		page = k >= 0 && margin_text(doc, on & 1 ? HEADER : FOOTER, k) == on ? k : margin_first(on) >= 0 ? margin_first(on) : 0;
@@ -120,7 +120,7 @@ Pos pos_at(int page, double x, double y, int *end)
 {
 	*end = 0;
 	const Places *o = places();
-	page = text == BODY || note_with(doc, text) ? page : margin_page;
+	page = text == BODY || note_with(doc, text) || cells_now() ? page : margin_page;   /* (a table in a cell goes on from page to page, as they do) */
 	const Box *in = NULL;   /* (a cell it's in, or beside) */
 	for (int i = 0; i < o->nbox; i++) {
 		const Box *b = &o->box[i];
@@ -184,6 +184,7 @@ static int row_by(const Places *o, int p, const Laid *l, int n, int by, double x
 	return n;
 }
 
+int line_out;                            /* (there was no line there to step to) */
 Pos line_step(int by, double *goal)
 {
 	double x, y, h;
@@ -196,7 +197,8 @@ Pos line_step(int by, double *goal)
 	int n = line_of(l, caret.at, at_end), p = caret.p;
 	const Para *q = para_at(p);
 	/* within a cell, a line in it; else the paragraph before or after, a table's row there taken from its nearest cell */
-	int row = row_by(o, p, l, n, by, *goal);
+	int row = l->cut ? -1 : row_by(o, p, l, n, by, *goal);
+	line_out = 0;
 	if (row >= 0)
 		n = row;
 	else {
@@ -209,7 +211,7 @@ Pos line_step(int by, double *goal)
 				for (to = p; to >= 0 && to < cur()->n && para_at(to)->table == id && para_at(to)->row == r; to += by)
 					;
 				if (to < 0 || to >= cur()->n)
-					return by < 0 ? (Pos){caret.p, 0} : (Pos){caret.p, q->n};
+					return line_out = 1, by < 0 ? (Pos){caret.p, 0} : (Pos){caret.p, q->n};
 				if (para_at(to)->table == id) {
 					int r2 = para_at(to)->row;
 					for (int k = to; k >= 0 && k < cur()->n && para_at(k)->table == id && para_at(k)->row == r2; k += by) {
@@ -236,7 +238,7 @@ Pos line_step(int by, double *goal)
 			to = best;
 		}
 		if (to < 0 || to >= cur()->n)
-			return by < 0 ? (Pos){caret.p, 0} : (Pos){caret.p, q->n};
+			return line_out = 1, by < 0 ? (Pos){caret.p, 0} : (Pos){caret.p, q->n};
 		p = to, q = para_at(p);
 		l = q->laid;
 		n = row_by(o, p, l, by < 0 ? l->nline - 1 : 0, 0, *goal);
@@ -553,7 +555,22 @@ static int handle_at(int x, int y)   /* (1 to 9, 5 none; 0: not on one) */
 	return 0;
 }
 
-/* the shape at a point: its number + 1; in: it's where its text goes (or it's all of a shape that has none), not its edge */
+static int cells_at(int x, int y, int in)   /* (the table in a cell at a point, of those in a text, or in those that are in it; 0) */
+{
+	double py, k = scale(), px = (x - page_x()) / k;
+	int pg = page_under(y, &py);
+	for (int i = 0; i < lay.nput; i++) {
+		const Put *q = &lay.put[i];
+		if (q->text != in || !doc->drawn[q->drawn - 1]->cells || (q->page < 0 ? pg != margin_page && !put_on(doc, q, pg) : q->page != pg) || px < q->x || px > q->x + q->w || py < q->y || py > q->y + q->h)
+			continue;
+		int deeper = cells_at(x, y, doc->drawn[q->drawn - 1]->text);
+		return deeper ? deeper : q->drawn;
+	}
+	return 0;
+}
+
+/* the shape at a point, or the table in a cell: its number + 1; in: it's where its text goes (or it's all of a shape that has none), not its
+   edge */
 static int drawn_at(int x, int y, int *in)
 {
 	double py, k = scale(), px = (x - page_x()) / k;
@@ -562,7 +579,7 @@ static int drawn_at(int x, int y, int *in)
 		const Put *q = &lay.put[i];
 		const Drawn *w = doc->drawn[q->drawn - 1];
 		double near = 4 / k, X = px, Y = py;
-		if (q->text != root || !(q->page < 0 ? put_on(doc, q, pg) || pg == margin_page : q->page == pg))
+		if (w->cells || lay_under(doc, q->text) != root || !(q->page < 0 ? put_on(doc, q, pg) || pg == margin_page : q->page == pg))
 			continue;
 		double turn = w->text && w->text == text ? 0 : drawn_turn(q->drawn) * M_PI / 180, cx = q->x + q->w / 2, cy = q->y + q->h / 2;   /* (a turned one: as if it weren't, and the point were) */
 		X = cx + (px - cx) * cos(turn) + (py - cy) * sin(turn), Y = cy - (px - cx) * sin(turn) + (py - cy) * cos(turn);
@@ -582,10 +599,13 @@ static int drawn_at(int x, int y, int *in)
 		int edge = X < q->x + near || X > q->x + q->w - near || Y < q->y + near || Y > q->y + q->h - near;
 		if (!edge && ((!w->text && drawn_fill_now(q->drawn) < 0 && !drawn_filled(q->drawn)) || q->layer == 0))   /* (nothing there, or the text's over it: that's what's meant) */
 			continue;
+		int cells = edge || !w->text ? 0 : cells_at(x, y, w->text);
 		*in = !edge;
-		return q->drawn;
+		return cells ? cells : q->drawn;
 	}
-	return 0;
+	int note = root == BODY ? note_under(doc, pg, (float)py) : 0;
+	*in = 1;
+	return cells_at(x, y, note ? note : root);
 }
 
 static Pos under(int x, int y, int *end)
@@ -739,7 +759,7 @@ int view_event(Widget *w, XEvent *e)
 			text_go(note, p);
 		else if (!shape && text >= TEXTS)   /* (out of it) */
 			text_go(lay_under(doc, text), p);
-		if (times == 2 && !note) {   /* (into the header or the footer, and back out of them) */
+		if (times == 2 && !note && !shape) {   /* (into the header or the footer, and back out of them) */
 			int to = py < doc->page.top - 4 && lay.body.nspot ? margin_text(doc, HEADER, p) : py > doc->page.h - doc->page.bottom + 4 ? margin_text(doc, FOOTER, p) : BODY;
 			if (to != text) {
 				text_go(to, p);
@@ -796,7 +816,9 @@ int view_event(Widget *w, XEvent *e)
 	if (e->type == ButtonPress && e->xbutton.button == Button3 && x < w->x + side() && y < w->y + foot()) {
 		win->focus = view;
 		int in = 0, shape = drawn_at(x, y, &in);
-		if (shape && !(in && text >= TEXTS && doc->drawn[shape - 1]->text == text)) {
+		if (shape && doc->drawn[shape - 1]->cells)
+			drawn_enter(shape);
+		else if (shape && !(in && text >= TEXTS && doc->drawn[shape - 1]->text == text)) {
 			if (drawn_chosen() != shape)
 				drawn_choose(shape);
 			context_menu(e->xbutton.x_root, e->xbutton.y_root);

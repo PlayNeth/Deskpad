@@ -12,8 +12,11 @@
 /* ---------- read ---------- */
 
 enum { D_TEXT, D_SKIP, D_FONTS, D_COLORS, D_STYLES, D_TITLE, D_PICT, D_FIELD, D_MARK, D_LISTS, D_LEVEL };   /* (where a group's text goes; MARK: a list's own number or bullet; LISTS: the lists there are; LEVEL: how a level of one is written) */
-typedef struct { Look l; Set s; int dest, uc, style, font, into, intbl, ls, hidden; uint32_t link; } State;
+typedef struct { Look l; Set s; int dest, uc, style, font, into, intbl, itap, ls, hidden; uint32_t link; } State;   /* (itap: how deep in tables its paragraph is) */
 typedef struct { int n; char name[48]; int cp; } FontIn;
+typedef struct { TableIn *tab; int text, col, *edge, nedge, cedge, left0; } Level;   /* (a table being read, in which text; each of its cells' right edge) */
+typedef struct { int cellx[64], fills[64], joins[64], ncell, gaph, brdr, vm, rowat; } RowIn;   /* (what a row is said to be like) */
+enum { LEVELS = 7 };
 typedef struct {
 	Doc *d;
 	State st[256];
@@ -24,9 +27,9 @@ typedef struct {
 	Buf name, pict, field, mark;
 	int pw, ph, pwg, phg, psx, psy, bin;
 	Para *p, *held;                  /* (held: the one a note's number is in, while the note is read) */
-	TableIn *tab;
-	int cellx[64], fills[64], joins[64], ncell, col, rowat, gaph, brdr, vm;
-	int *edge, nedge, cedge, left0;  /* (each of the table's cells' right edge) */
+	Level t[LEVELS];                 /* (the body's table, one in its cell, one in that one's) */
+	int deep;                        /* (which of them we're in) */
+	RowIn row, outer;                /* (outer: the row's that the table in its cell is in, while that one's are told) */
 	int lists[256], sh;
 	struct { int id, mine; List l; } *kind; int nkind;   /* (the table of lists) */
 	struct { int id, ls; } over[256]; int nover, lv;
@@ -35,13 +38,33 @@ typedef struct {
 
 #define S (&in->st[in->n])
 
+static void columns(In *in, Level *v);
+
+/* into the table that's so deep, for what's next: one in the cell we're in begun, or those that are over put in theirs */
+static void level(In *in, int deep)
+{
+	deep = !in->t[0].tab || deep < 0 ? 0 : deep < LEVELS ? deep : LEVELS - 1;
+	while (in->deep < deep) {
+		Level *v = &in->t[++in->deep];
+		v->text = doc_text(in->d), v->tab = tablein_new(0), v->tab->r = 0, v->col = v->nedge = 0;
+	}
+	while (in->deep > deep) {
+		Level *v = &in->t[in->deep--], *u = v - 1;
+		columns(in, v), tablein_end(in->d, &in->d->text[v->text], v->tab, 7200), v->tab = NULL;
+		cells_put(in->d, u->text, v->text, u->tab->r, u->col);
+	}
+}
+
 static Para *para(In *in)
 {
-	Text *b = &in->d->text[in->text];
 	if (!in->p) {
-		in->p = text_push(b);
-		if (in->tab && in->text == BODY)
-			in->p->row = in->tab->r, in->p->col = in->col;
+		if (in->text == BODY)
+			level(in, S->intbl ? S->itap - 1 : 0);
+		const Level *v = &in->t[in->deep];
+		int cells = in->text == BODY && v->tab;
+		in->p = text_push(&in->d->text[cells ? v->text : in->text]);
+		if (cells)
+			in->p->row = v->tab->r, in->p->col = v->col;
 	}
 	return in->p;
 }
@@ -116,21 +139,21 @@ static void para_end(In *in)
 }
 
 /* its columns, from every row's edges: a cell that ends past more than one is over them all */
-static void columns(In *in)
+static void columns(In *in, Level *v)
 {
-	TableIn *t = in->tab;
+	TableIn *t = v->tab;
 	int e[63], n = 0;
-	Text *b = &in->d->text[BODY];
-	for (int i = 0; i < in->nedge; i++) {
-		int k = 0, v = in->edge[i];
-		while (k < n && e[k] < v - 30)
+	Text *b = &in->d->text[v->text];
+	for (int i = 0; i < v->nedge; i++) {
+		int k = 0, x = v->edge[i];
+		while (k < n && e[k] < x - 30)
 			k++;
-		if ((k < n && e[k] <= v + 30) || n == 63)
+		if ((k < n && e[k] <= x + 30) || n == 63)
 			continue;
 		memmove(&e[k + 1], &e[k], (size_t)(n - k) * sizeof *e);
-		e[k] = v, n++;
+		e[k] = x, n++;
 	}
-	if (!n || in->nedge != t->ncell)
+	if (!n || v->nedge != t->ncell)
 		return;
 	int p = t->from;
 	t->cols = n;
@@ -139,7 +162,7 @@ static void columns(In *in)
 		int k = at, was = c->col;
 		if (!i || t->cell[i - 1].r != c->r)
 			at = k = 0;
-		while (k < n - 1 && e[k] < in->edge[i] - 30)
+		while (k < n - 1 && e[k] < v->edge[i] - 30)
 			k++;
 		c->col = at > n - 1 ? n - 1 : at, c->c.across = (uint8_t)(k - at + 1 < 1 ? 1 : k - at + 1);
 		for (; p < b->n && b->p[p].row == c->r && b->p[p].col == was; p++)
@@ -150,16 +173,16 @@ static void columns(In *in)
 		b->p[p].col = b->p[p].col % 1000;
 	t->nwidth = n;
 	for (int i = 0; i < n; i++)
-		t->width[i] = e[i] - (i ? e[i - 1] : in->left0);
+		t->width[i] = e[i] - (i ? e[i - 1] : v->left0);
 }
 
 static void table_stop(In *in)
 {
-	if (in->tab) {
-		columns(in);
-		in->nedge = 0;
-		tablein_end(in->d, &in->d->text[BODY], in->tab, (int)((in->d->page.w - in->d->page.left - in->d->page.right) * 20));
-		in->tab = NULL, in->p = NULL;
+	Level *v = in->t;
+	if (v->tab) {
+		level(in, 0), columns(in, v), v->nedge = 0;
+		tablein_end(in->d, &in->d->text[BODY], v->tab, (int)((in->d->page.w - in->d->page.left - in->d->page.right) * 20));
+		v->tab = NULL, in->p = NULL;
 	}
 }
 
@@ -177,7 +200,7 @@ static void pard(In *in)
 {
 	State *s = S;
 	s->s = (Set){.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR, .align = UNSAID};
-	s->style = 0, s->intbl = 0, s->ls = 0;
+	s->style = 0, s->intbl = s->itap = 0, s->ls = 0;
 }
 
 static int page_of(int charset)
@@ -352,6 +375,25 @@ static int numbered_by(const char *w)   /* (the end of \ftnnar, \aftnnrlc: how n
 
 static uint32_t color(const In *in, int i) { return i > 0 && i < in->ncolor ? in->color[i] : AUTO_COLOR; }
 
+static void row_end(In *in, Level *v)
+{
+	const RowIn *w = &in->row;
+	int left = w->rowat, n = w->ncell < v->col ? w->ncell : v->col;
+	TableIn *t = v->tab;
+	t->c = 0;
+	for (int i = 0; i < v->col && i < 63; i++) {
+		CellLook c = {1, 1, (uint8_t)(i < n && w->joins[i] == 2 ? 2 : 0), 0, i < n ? color(in, w->fills[i]) : AUTO_COLOR};
+		tablein_cell(t, c), t->c++;
+		if (v->nedge == v->cedge && !(v->edge = realloc(v->edge, (size_t)(v->cedge = v->cedge ? v->cedge * 2 : 64) * sizeof *v->edge)))
+			abort();
+		v->edge[v->nedge++] = i < n ? w->cellx[i] : left + 720, v->left0 = w->rowat;
+		left = i < n ? w->cellx[i] : left + 720;
+	}
+	t->line = t->line ? t->line : w->brdr == 3 ? 4 : 0;
+	t->pad = w->gaph;
+	t->r++, v->col = 0, in->p = NULL;
+}
+
 static void word(In *in, const char *w, int has, int v)
 {
 	State *s = S;
@@ -429,9 +471,9 @@ static void word(In *in, const char *w, int has, int v)
 	else if (IS("par") || IS("sect")) {
 		if (s->dest != D_TEXT)
 			return;
-		if (!s->intbl && in->tab && in->text == BODY && !in->ncell)
+		if (!s->intbl && in->t[0].tab && in->text == BODY && !in->row.ncell)
 			table_stop(in);
-		int ends = in->text == BODY && in->tab && !s->intbl;
+		int ends = in->text == BODY && in->t[0].tab && !s->intbl;
 		if (ends && !in->p)
 			table_stop(in);
 		para_end(in);
@@ -510,40 +552,33 @@ static void word(In *in, const char *w, int has, int v)
 	else if (IS("ls")) s->ls = v < 0 ? 0 : v;
 	else if (IS("ilvl")) s->s.level = (uint8_t)(v < 0 ? 0 : v > 8 ? 8 : v);
 	/* tables */
-	else if (IS("trowd")) in->ncell = 0, in->gaph = 108, in->brdr = 0, in->side = 0, in->vm = 0, in->joins[0] = 0, in->fills[0] = 0;
-	else if (IS("trgaph")) in->gaph = v;
-	else if (IS("trleft")) in->rowat = v;
-	else if (IS("clbrdrt") || IS("clbrdrl") || IS("clbrdrb") || IS("clbrdrr") || IS("trbrdrt") || IS("trbrdrb")) in->brdr |= 1, in->side = 0;
-	else if (IS("brdrs") || IS("brdrth") || IS("brdrdb")) in->brdr |= 2;
-	else if (IS("clvmgf")) in->vm = 1;
-	else if (IS("clvmrg")) in->vm = 2;
-	else if (IS("clcbpat")) in->fills[in->ncell < 63 ? in->ncell : 63] = v;
+	else if (IS("trowd")) in->row.ncell = 0, in->row.gaph = 108, in->row.brdr = 0, in->side = 0, in->row.vm = 0, in->row.joins[0] = 0, in->row.fills[0] = 0;
+	else if (IS("trgaph")) in->row.gaph = v;
+	else if (IS("trleft")) in->row.rowat = v;
+	else if (IS("clbrdrt") || IS("clbrdrl") || IS("clbrdrb") || IS("clbrdrr") || IS("trbrdrt") || IS("trbrdrb")) in->row.brdr |= 1, in->side = 0;
+	else if (IS("brdrs") || IS("brdrth") || IS("brdrdb")) in->row.brdr |= 2;
+	else if (IS("clvmgf")) in->row.vm = 1;
+	else if (IS("clvmrg")) in->row.vm = 2;
+	else if (IS("clcbpat")) in->row.fills[in->row.ncell < 63 ? in->row.ncell : 63] = v;
 	else if (IS("cellx")) {
-		if (in->ncell < 63)
-			in->cellx[in->ncell] = v, in->joins[in->ncell] = in->vm, in->ncell++, in->fills[in->ncell] = 0;
-		in->vm = 0;
+		if (in->row.ncell < 63)
+			in->row.cellx[in->row.ncell] = v, in->row.joins[in->row.ncell] = in->row.vm, in->row.ncell++, in->row.fills[in->row.ncell] = 0;
+		in->row.vm = 0;
 	} else if (IS("intbl")) {
 		s->intbl = 1;
-		if (!in->tab && in->text == BODY && s->dest == D_TEXT && !in->p)
-			in->tab = tablein_new(d->text[BODY].n), in->tab->r = 0, in->col = 0;
-	} else if (IS("cell") && in->tab)
-		para_end(in), in->col++;
-	else if (IS("nestcell") || IS("nestrow")) d->lost |= LOST_TABLES;
-	else if (IS("row") && in->tab) {
-		int left = in->rowat, n = in->ncell < in->col ? in->ncell : in->col;
-		in->tab->c = 0;
-		for (int i = 0; i < in->col && i < 63; i++) {
-			CellLook c = {1, 1, (uint8_t)(i < n && in->joins[i] == 2 ? 2 : 0), 0, i < n ? color(in, in->fills[i]) : AUTO_COLOR};
-			tablein_cell(in->tab, c), in->tab->c++;
-			if (in->nedge == in->cedge && !(in->edge = realloc(in->edge, (size_t)(in->cedge = in->cedge ? in->cedge * 2 : 64) * sizeof *in->edge)))
-				abort();
-			in->edge[in->nedge++] = i < n ? in->cellx[i] : left + 720, in->left0 = in->rowat;
-			left = i < n ? in->cellx[i] : left + 720;
-		}
-		in->tab->line = in->tab->line ? in->tab->line : in->brdr == 3 ? 4 : 0;
-		in->tab->pad = in->gaph;
-		in->tab->r++, in->col = 0, in->p = NULL;
-	} else if (IS("lastrow")) { }
+		if (!in->t[0].tab && in->text == BODY && s->dest == D_TEXT && !in->p)
+			in->t[0].tab = tablein_new(d->text[BODY].n), in->t[0].tab->r = 0, in->t[0].col = 0;
+	} else if (IS("itap"))
+		s->itap = v < 0 ? 0 : v, s->intbl |= v > 1 && in->t[0].tab;
+	else if (IS("cell") && in->t[0].tab)
+		s->itap = 1, para_end(in), level(in, 0), in->t[0].col++;
+	else if (IS("nestcell") && in->t[0].tab && in->text == BODY)
+		s->intbl = 1, s->itap = s->itap < 2 ? 2 : s->itap, para_end(in), in->t[in->deep].col++;
+	else if (IS("nonesttables")) s->dest = D_SKIP;   /* (for those who know of none) */
+	else if (IS("nesttableprops")) in->outer = in->row;
+	else if (IS("nestrow") && in->deep) row_end(in, &in->t[in->deep]), in->row = in->outer;
+	else if (IS("row") && in->t[0].tab) level(in, 0), row_end(in, in->t);
+	else if (IS("lastrow")) { }
 	/* the page */
 	else if (IS("paperw")) d->page.w = v / 20.0;
 	else if (IS("paperh")) d->page.h = v / 20.0;
@@ -651,7 +686,7 @@ int rtf_load(Doc *d, const char *t, size_t n)
 						in->pict.n = 0, buf_add(&in->pict, t + i, b), in->bin = 1;
 					i += b;
 				} else {
-					static const char *const known[] = {"fldinst", "listtext", "pntext", "shppict", "pn", "listtable", "listoverridetable"};
+					static const char *const known[] = {"fldinst", "listtext", "pntext", "shppict", "pn", "listtable", "listoverridetable", "nesttableprops"};
 					int ok = !star;
 					for (size_t q = 0; q < sizeof known / sizeof *known; q++)
 						ok |= !strcmp(w, known[q]);
@@ -717,7 +752,7 @@ int rtf_load(Doc *d, const char *t, size_t n)
 			int plainly = 1;
 			for (size_t q = i; q < e; q++)
 				plainly &= (unsigned char)t[q] < 0x80;
-			if (S->dest == D_TEXT && in->tab && !S->intbl && in->text == BODY && !in->p && in->tab->r > 0)   /* (the table's over) */
+			if (S->dest == D_TEXT && in->t[0].tab && !S->intbl && in->text == BODY && !in->p && in->t[0].tab->r > 0)   /* (the table's over) */
 				table_stop(in);
 			if (plainly)
 				put(in, t + i, (int)(e - i));
@@ -737,6 +772,8 @@ int rtf_load(Doc *d, const char *t, size_t n)
 	if (in->p)
 		para_end(in);
 	table_stop(in);
+	for (int i = 0; i < LEVELS; i++)
+		free(in->t[i].edge);
 	for (int i = 0; i < d->nnote; i++)
 		note_marked(d, i + 1);
 	for (int i = HEADER; i < TEXTS; i++)
@@ -754,13 +791,13 @@ int rtf_load(Doc *d, const char *t, size_t n)
 		g->top = g->bottom = 36;
 	if (!d->text[BODY].n)
 		para(in), para_end(in);
-	free(in->edge), free(in->kind), free(in->font), free(in->name.p), free(in->pict.p), free(in->field.p), free(in->mark.p), free(in);
+	free(in->kind), free(in->font), free(in->name.p), free(in->pict.p), free(in->field.p), free(in->mark.p), free(in);
 	return 0;
 }
 
 /* ---------- written ---------- */
 
-typedef struct { Buf b; const Doc *d; char (*font)[48]; int nfont; uint32_t *color; int ncolor; int text; } Out;   /* (text: which one is being written) */
+typedef struct { Buf b; const Doc *d; char (*font)[48]; int nfont; uint32_t *color; int ncolor; int text, deep; } Out;   /* (text: which one is being written; deep: how many tables in cells we're in) */
 
 static void say(Out *o, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 #include <stdarg.h>
@@ -869,7 +906,7 @@ static void para_rtf(Out *o, const Para *p, const char *end)
 	const Set *s = &d->set[p->set];
 	set_rtf(o, s);
 	if (p->table && o->text == BODY)
-		say(o, "\\intbl");
+		say(o, "\\intbl\\itap%d", o->deep + 1);
 	if (s->list) {
 		const ListLevel *v = &d->list[s->list - 1].lv[s->level];
 		static const char *const m[] = {"", "1.", "a.", "A.", "i.", "I.", ""};
@@ -964,6 +1001,57 @@ static void row_rtf(Out *o, const Table *t, int r)
 	say(o, "\n");
 }
 
+static void part_rtf(Out *o, const Para *p, int a, int b, const char *end)
+{
+	Para q = para_copy(p);
+	para_cut(&q, b, q.n), para_cut(&q, 0, a);
+	para_rtf(o, &q, end), para_free(&q);
+}
+
+/* a table in a cell; where there can't be one, its paragraphs */
+static void nest_rtf(Out *o, int text, int flat);
+
+/* a paragraph with the tables that are in it. 1: there are some */
+static int cell_rtf(Out *o, const Para *p, const char *end)
+{
+	const Doc *d = o->d;
+	int a = 0, k = cells_from(d, p, 0), some = k >= 0;
+	for (; k >= 0; a = k + 3, k = cells_from(d, p, a)) {
+		if (k > a)
+			part_rtf(o, p, a, k, "\\par");
+		nest_rtf(o, d->drawn[d->look[para_look_at(p, k)].drawn - 1]->text, !p->table || o->text != BODY);
+	}
+	if (!some)
+		para_rtf(o, p, end);
+	else if (a < p->n || strcmp(end, "\\par"))   /* (a cell ends with a paragraph, always) */
+		part_rtf(o, p, a, p->n, end);
+	return some;
+}
+
+static void nest_rtf(Out *o, int text, int flat)
+{
+	const Text *b = &o->d->text[text];
+	const Table *t = b->n && b->p[0].table ? o->d->table[b->p[0].table - 1] : NULL;
+	for (int i = 0; i < b->n && (flat || !t); i++)
+		cell_rtf(o, &b->p[i], "\\par");
+	if (flat || !t)
+		return;
+	o->deep++;
+	for (int r = 0, i = 0; r < t->rows; r++) {
+		for (int c = 0; c < t->cols; c++) {
+			int any = 0;
+			if (cell_of(t, r, c)->gone == 1)
+				continue;
+			for (; i < b->n && b->p[i].row == r && b->p[i].col == c; i++, any = 1)
+				cell_rtf(o, &b->p[i], i + 1 < b->n && b->p[i + 1].row == r && b->p[i + 1].col == c ? "\\par" : "\\nestcell{\\nonesttables\\par}");
+			if (!any)
+				say(o, "\\pard\\intbl\\itap%d\\nestcell{\\nonesttables\\par}\n", o->deep + 1);
+		}
+		say(o, "\\pard\\intbl\\itap%d{\\*\\nesttableprops", o->deep + 1), row_rtf(o, t, r), say(o, "\\nestrow}{\\nonesttables\\par}\n");
+	}
+	o->deep--;
+}
+
 static void text_rtf(Out *o, int text, int from, int to)
 {
 	const Text *b = &o->d->text[text];
@@ -972,10 +1060,10 @@ static void text_rtf(Out *o, int text, int from, int to)
 		const Para *p = &b->p[i];
 		const Table *t = p->table && text == BODY ? o->d->table[p->table - 1] : NULL;
 		if (!t) {
-			para_rtf(o, p, "\\par"), i++;
+			cell_rtf(o, p, "\\par"), i++;
 			continue;
 		}
-		int id = p->table, r = p->row;
+		int id = p->table, r = p->row, some = 0;
 		row_rtf(o, t, r);
 		for (int c = 0; c < t->cols; c++) {
 			if (cell_of(t, r, c)->gone == 1)
@@ -983,12 +1071,15 @@ static void text_rtf(Out *o, int text, int from, int to)
 			int any = 0;
 			for (; i < to && b->p[i].table == id && b->p[i].row == r && b->p[i].col == c; i++) {
 				int last = !(i + 1 < to && b->p[i + 1].table == id && b->p[i + 1].row == r && b->p[i + 1].col == c);
-				para_rtf(o, &b->p[i], last ? "\\cell" : "\\par"), any = 1;
+				some |= cell_rtf(o, &b->p[i], last ? "\\cell" : "\\par"), any = 1;
 			}
 			if (!any)
 				say(o, "\\pard\\intbl\\cell\n");
 		}
-		say(o, "\\pard\\intbl\\row\n");
+		say(o, "\\pard\\intbl");
+		if (some)   /* (what the rows of a table in it are like was said since) */
+			row_rtf(o, t, r);
+		say(o, "\\row\n");
 		while (i < to && b->p[i].table == id && b->p[i].row == r)
 			i++;
 	}

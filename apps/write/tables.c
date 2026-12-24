@@ -10,6 +10,94 @@
 int in_table(void) { return para_at(caret.p)->table; }
 int at_table(void) { return para_at(caret.p)->table || para_at(anchor.p)->table; }
 
+/* ---- a table in a cell ---- */
+
+int table_fits(void)
+{
+	const Para *a = para_at(anchor.p), *b = para_at(caret.p);
+	int deep = 0;
+	for (int t = text; t >= TEXTS && drawn_with(doc, t) && doc->drawn[drawn_with(doc, t) - 1]->cells && lay_put(doc, t); t = lay_put(doc, t)->text)
+		deep++;
+	return (!a->table && !b->table) || (a->table == b->table && a->row == b->row && a->col == b->col && deep < 5);
+}
+
+void cells_enter(int drawn, int by, double x)
+{
+	const Put *q = drawn_put(drawn);
+	if (!q)
+		return;
+	text_go(doc->drawn[drawn - 1]->text, q->page);
+	int i = by < 0 ? cur()->n - 1 : 0, best = i, r = para_at(i)->row;
+	double near = 1e18;
+	lay_out(doc);
+	const Places *o = lay_at(doc, text, q->page < 0 ? 0 : q->page);
+	for (int k = i; x >= 0 && k >= 0 && k < cur()->n && para_at(k)->row == r; k += by) {
+		double a = o->spot[o->first[k]].x, z = a + lay_width(doc, text, k), d = x < a ? a - x : x > z ? x - z : 0;
+		if (d < near)
+			near = d, best = k;
+	}
+	go((Pos){best, by < 0 ? para_at(best)->n : 0}, 0);
+}
+
+int cells_leave(int by)
+{
+	lay_out(doc);
+	const Put *q = cells_now() ? lay_put(doc, text) : NULL;
+	if (!q)
+		return 0;
+	const Put p = *q;
+	text_go(p.text, p.page);
+	int next = by == 2 && p.at + 3 == para_at(p.p)->n && p.p + 1 < cur()->n && para_at(p.p + 1)->table == para_at(p.p)->table && para_at(p.p + 1)->row == para_at(p.p)->row && para_at(p.p + 1)->col == para_at(p.p)->col;
+	go(next ? (Pos){p.p + 1, 0} : (Pos){p.p, p.at + (by < 0 ? 0 : 3)}, 0);
+	return 1;
+}
+
+void cells_part(void)
+{
+	if (!para_cells(doc, para_at(caret.p)))
+		return;
+	int before = !caret.at;
+	caret = text_insert(doc, text, caret, "\n", 1, para_at(caret.p)->look);
+	if (before)
+		caret = (Pos){caret.p - 1, 0};
+	anchor = caret, at_end = 0;
+}
+
+static void table_within(int rows, int cols)
+{
+	int32_t w = (int32_t)(lay_width(doc, text, caret.p) * 20);
+	Set s = doc->style[ST_NORMAL].set;
+	Para p = {.look = doc_look(doc, &doc->style[ST_NORMAL].look)}, put[2];
+	s.before = s.after = 40, s.line = 240, s.spacing = SP_TIMES, p.set = doc_set(doc, &s);
+	edit_begin(doc, _("Insert Table"));
+	if (chosen())
+		caret = anchor = text_delete(doc, text, first(), last());
+	if (para_at(caret.p)->n && caret.at && caret.at < para_at(caret.p)->n)
+		caret = text_insert(doc, text, caret, "\n", 1, para_at(caret.p)->look);
+	const int inner = doc_text(doc), at = caret.p;
+	Table *t = table_new(rows, cols, w < 240 * cols ? 240 * cols : w);
+	p.table = doc_table(doc, t), table_free(t);
+	for (int i = 0; i < rows * cols; i++) {
+		p.row = i / cols, p.col = i % cols;
+		Para *n = text_push(&doc->text[inner]);
+		para_free(n), *n = para_copy(&p);
+	}
+	const Para *here = para_at(at);
+	const int own = doc_text(doc), after = here->n && caret.at, empty = !here->n;   /* (where it's put together) */
+	cells_put(doc, own, inner, here->row, here->col);
+	put[0] = doc->text[own].p[0], doc->text[own].n = 0, put[0].table = here->table, put[1] = para_copy(here);
+	const int k = para_cells(doc, &put[0]);
+	para_cut(&put[1], 0, put[1].n);
+	if (empty)   /* (its line, and one after it) */
+		edit_swap(doc, text, at, 1, put, 2);
+	else if (after)
+		edit_swap(doc, text, at + 1, 0, put, 2);
+	else
+		edit_swap(doc, text, at, 0, put, 1), para_free(&put[1]);
+	edit_end(doc);
+	edit_closed(), cells_enter(k, 1, -1);
+}
+
 int cells_chosen(void)
 {
 	const Para *a = para_at(anchor.p), *b = para_at(caret.p);
@@ -160,8 +248,11 @@ static void rebuild(int id, Table *n, const int *src, int all_r0, int all_c0, in
 
 void table_insert(int rows, int cols)
 {
-	if (at_table())
+	if (at_table()) {
+		if (table_fits())
+			table_within(rows, cols);
 		return;
+	}
 	Table *t = table_new(rows, cols, (int)((doc->page.w - doc->page.left - doc->page.right) * 20));
 	int id, at = caret.p, m = 0;
 	Set s = doc->style[ST_NORMAL].set;
@@ -275,8 +366,23 @@ void table_delete(void)
 	int id = in_table(), from, to;
 	if (!id)
 		return;
-	span_of(id, &from, &to);
 	edit_begin(doc, _("Delete Table"));
+	if (cells_now()) {   /* (one in a cell: out of it, and its line with it when there's another) */
+		(void)cells_leave(-1);
+		int i = caret.p, more = 0;
+		const Para *p = para_at(i);
+		for (int k = i - 1; k <= i + 1; k += 2)
+			more |= k >= 0 && k < cur()->n && para_at(k)->table == p->table && para_at(k)->row == p->row && para_at(k)->col == p->col;
+		if (p->n == 3 && more)
+			edit_swap(doc, text, i, 1, NULL, 0);
+		else
+			edit_keep(doc, text, i, 1), para_cut(para_at(i), caret.at, caret.at + 3);
+		edit_end(doc);
+		at_end = 0, edit_closed();
+		go((Pos){i < cur()->n ? i : cur()->n - 1, 0}, 0);
+		return;
+	}
+	span_of(id, &from, &to);
 	if (to >= cur()->n && from == 0) {
 		Para p = {.look = doc_look(doc, &doc->style[ST_NORMAL].look), .set = doc_set(doc, &doc->style[ST_NORMAL].set)}, q = para_copy(&p);
 		edit_swap(doc, text, from, to - from, &q, 1);
