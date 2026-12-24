@@ -23,7 +23,7 @@ static XIM im, im_plain;   /* (im_plain: Xlib's own, for passwords, when im is a
 UiWindow *ui_windows;
 UiWindow *ui_last_focused;   /* (the window last given the focus: message boxes go over it) */
 static int quitting;
-static Atom a_protocols, a_delete, a_ping, a_net_name, a_utf8, a_type, a_type_dialog, a_command, a_pid, a_icons;
+static Atom a_protocols, a_delete, a_ping, a_net_name, a_utf8, a_type, a_type_dialog, a_command, a_pid, a_icons, a_drawn;
 static char wm_class[64] = "deskpad-control";
 
 void ui_set_class(const char *name)
@@ -266,6 +266,7 @@ int ui_init(void)
 	a_type_dialog = XInternAtom(ui_dpy, "_NET_WM_WINDOW_TYPE_DIALOG", False);
 	a_command = XInternAtom(ui_dpy, "_DESKPAD_COMMAND", False);
 	a_icons = XInternAtom(ui_dpy, "_DESKPAD_ICONS", False);
+	a_drawn = XInternAtom(ui_dpy, "_DESKPAD_DRAWN", False);
 	a_pid = XInternAtom(ui_dpy, "_NET_WM_PID", False);
 	return 0;
 }
@@ -589,6 +590,11 @@ void ui_show(UiWindow *uw)
 				uw->focus = wd;
 				break;
 			}
+	if (!uw->shown) {   /* (Deskpad says when its place is settled: see drawn_whole) */
+		long one = 1;
+		XChangeProperty(ui_dpy, uw->xwin, a_drawn, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&one, 1);
+	}
+	uw->shown = 1;
 	XMapRaised(ui_dpy, uw->xwin);
 	ui_redraw(uw);
 }
@@ -846,10 +852,37 @@ static int drop_event(XEvent *e)
 	return 0;
 }
 
+/* the window's place is settled, its size what it'll be (what it was told of that has come before this), and it's drawn so:
+   its picture made its background, which the server puts up with it, and Deskpad told to show it. So it comes up whole,
+   maximized or not, never empty or at the size it was made with */
+static void drawn_whole(UiWindow *uw)
+{
+	int w = dpx(uw->w), h = dpx(uw->h);
+	Pixmap pm = w > 0 && h > 0 ? XCreatePixmap(ui_dpy, uw->xwin, (unsigned)w, (unsigned)h, (unsigned)DefaultDepth(ui_dpy, ui_scr)) : None;
+	if (pm) {
+		Window win = uw->xwin;
+		Picture pic = uw->xpic;
+		uw->xwin = pm, uw->xpic = 0;
+		if (uw->buf.mirror)
+			uw->xpic = XRenderCreatePicture(ui_dpy, pm, XRenderFindVisualFormat(ui_dpy, DefaultVisual(ui_dpy, ui_scr)), 0, NULL);
+		ui_present(uw, 0, 0, uw->w, uw->h);
+		if (uw->xpic)
+			XRenderFreePicture(ui_dpy, uw->xpic);
+		uw->xwin = win, uw->xpic = pic;
+		XSetWindowBackgroundPixmap(ui_dpy, win, pm);
+		XFreePixmap(ui_dpy, pm);
+		uw->whole = 1;
+	}
+	XClientMessageEvent m = {.type = ClientMessage, .window = uw->xwin, .message_type = a_drawn, .format = 32};
+	XSendEvent(ui_dpy, DefaultRootWindow(ui_dpy), False, SubstructureNotifyMask | SubstructureRedirectMask, (XEvent *)&m);
+}
+
 /* the window manager's messages: is it still there (an answer), and its close button */
 static void wm_message(UiWindow *uw, XEvent *e)
 {
-	if (e->xclient.message_type == a_protocols && (Atom)e->xclient.data.l[0] == a_ping) {
+	if (e->xclient.message_type == a_drawn)
+		drawn_whole(uw);
+	else if (e->xclient.message_type == a_protocols && (Atom)e->xclient.data.l[0] == a_ping) {
 		Window r = DefaultRootWindow(ui_dpy);   /* (the answer: the same message, to the root) */
 		e->xclient.window = r;
 		XSendEvent(ui_dpy, r, False, SubstructureNotifyMask | SubstructureRedirectMask, e);
@@ -868,6 +901,8 @@ static void window_event(UiWindow *uw, XEvent *e)
 	case Expose:
 		if (!e->xexpose.count)
 			ui_present(uw, 0, 0, uw->w, uw->h);
+		if (!e->xexpose.count && uw->whole)   /* (it's up: its picture isn't needed under it any more) */
+			ground_set(uw, uw->ground), uw->whole = 0;
 		if (!e->xexpose.count && ui_checking)
 			ui_check_window(uw);
 		break;

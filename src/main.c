@@ -85,7 +85,7 @@ static const char *atom_names[] = {
     "_NET_WM_WINDOW_TYPE_DIALOG", "_NET_WM_WINDOW_TYPE_SPLASH", "_NET_WM_WINDOW_TYPE_NOTIFICATION",
     "_NET_WM_WINDOW_TYPE_UTILITY", "_NET_FRAME_EXTENTS", "_NET_WM_ALLOWED_ACTIONS", "_NET_WM_MOVERESIZE",
     "_NET_WM_PID", "_NET_WM_ICON", "_NET_WM_PING",
-    "_DESKPAD_COMMAND", SCREENSHOT_TAKEN, "_DESKPAD_OWN_ALT",
+    "_DESKPAD_COMMAND", SCREENSHOT_TAKEN, "_DESKPAD_OWN_ALT", "_DESKPAD_DRAWN",
     "_GTK_APPLICATION_ID", "_XSETTINGS_SETTINGS", "MANAGER", "_NET_SYSTEM_TRAY_OPCODE",
     "_NET_SYSTEM_TRAY_ORIENTATION", "_NET_SYSTEM_TRAY_VISUAL", "_XEMBED", "_XEMBED_INFO",
 };
@@ -827,6 +827,11 @@ static void on_client_message(XClientMessageEvent *e)
 		return;
 	}
 	Client *c = find_client(e->window);
+	if (e->message_type == atoms[DESKPAD_DRAWN]) {
+		if (c && c->waiting)
+			client_appear(c);
+		return;
+	}
 	if (e->message_type == atoms[NET_WM_DESKTOP] && c) {
 		client_set_desktop(c, e->data.l[0] == (long)0xFFFFFFFFUL ? -1 : (int)e->data.l[0]);
 		return;
@@ -1299,7 +1304,9 @@ static void welcome(void)
 static int run_ticks(void)
 {
 	int timeout = taskbar_tick(), m = menu_tick(), a = apps_tick(!menu_is_open()), pw = power_tick(), in = input_tick(),
-	    pd = pads_tick(), nt = night_tick(), cl = calendar_tick(), pg = clients_ping_tick(), tt = tray_tick(), sw = switcher_tick();
+	    pd = pads_tick(), nt = night_tick(), cl = calendar_tick(), pg = clients_ping_tick(), tt = tray_tick(), sw = switcher_tick(), wt = clients_waiting_tick();
+	if (wt >= 0 && (timeout < 0 || wt < timeout))
+		timeout = wt;
 	if (sw >= 0 && (timeout < 0 || sw < timeout))
 		timeout = sw;
 	if (tt >= 0 && (timeout < 0 || tt < timeout))

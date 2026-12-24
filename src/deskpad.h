@@ -71,7 +71,7 @@ enum Atom_ {
 	NET_WM_WINDOW_TYPE_DIALOG, NET_WM_WINDOW_TYPE_SPLASH, NET_WM_WINDOW_TYPE_NOTIFICATION,
 	NET_WM_WINDOW_TYPE_UTILITY, NET_FRAME_EXTENTS, NET_WM_ALLOWED_ACTIONS, NET_WM_MOVERESIZE,
 	NET_WM_PID, NET_WM_ICON, NET_WM_PING,
-	DESKPAD_COMMAND, DESKPAD_SHOT_TAKEN, DESKPAD_OWN_ALT,
+	DESKPAD_COMMAND, DESKPAD_SHOT_TAKEN, DESKPAD_OWN_ALT, DESKPAD_DRAWN,
 	/* (not advertised in _NET_SUPPORTED: everything from DESKPAD_COMMAND on) */
 	GTK_APPLICATION_ID, XSETTINGS_SETTINGS, MANAGER, NET_SYSTEM_TRAY_OPCODE, NET_SYSTEM_TRAY_ORIENTATION,
 	NET_SYSTEM_TRAY_VISUAL, XEMBED, XEMBED_INFO,
@@ -124,6 +124,7 @@ typedef struct Client {
 	                                 being typed in; or asked for attention itself): its taskbar button lit until it's gone to */
 	int on_desktop;               /* it belongs on the desktop (a sticky note: _DESKPAD_ON_DESKTOP): Show the Desktop
 	                                 and Minimize All leave it where it is */
+	long waiting;                 /* (not on the screen yet: since when its program, one of ours, has been drawing it, ms) */
 	int auto_fullscreen;          /* made full screen for covering the screen borderless (it never asked) */
 	int can_delete, can_take_focus, accepts_input;
 	int ignore_unmaps;            /* unmaps we cause by reparenting or minimizing */
@@ -250,6 +251,8 @@ int client_pid(const Client *c, long *pid);   /* (its process, when it's on this
 void client_ping(Client *c);         /* closing: is it still answering? */
 int client_pong(XClientMessageEvent *e);   /* (a ping's answer: 1 when it was one) */
 int clients_ping_tick(void);         /* the ones that didn't answer: offered to be ended; ms to the next check */
+void client_appear(Client *c);    /* one that was waited for: on the screen now */
+int clients_waiting_tick(void);   /* those waited for too long put there; the ms until the next (-1: none) */
 void client_fullscreen(Client *c, int on);
 int client_covers_screen(const Client *c);   /* (borderless and the whole screen: a game, full screen) */
 /* the part of it (root coordinates) on the screen and not under another window, a taskbar's edge trimmed; 0: none */

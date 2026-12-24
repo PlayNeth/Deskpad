@@ -631,6 +631,23 @@ static void place(Client *c, const XWindowAttributes *wa, const XSizeHints *hint
 	keep_within(ax, ay, aw, ah, &c->x, &c->y, c->w, c->h, c->decorated);
 }
 
+/* one of our programs' windows: it's told once its place is settled, draws itself as it'll be, and says when it has, so it
+   comes up whole and not at the size it was made with, or empty (the toolkit's: common/ui.c). One that's slow about it is
+   shown as it is after WAIT_MS */
+#define WAIT_MS 500
+static int draws_first(const Client *c)
+{
+	Atom real;
+	int fmt;
+	unsigned long n = 0, after;
+	unsigned char *v = NULL;
+	if (XGetWindowProperty(dpy, c->win, atoms[DESKPAD_DRAWN], 0, 1, False, XA_CARDINAL, &real, &fmt, &n, &after, &v) != Success)
+		return 0;
+	if (v)
+		XFree(v);
+	return n == 1;
+}
+
 Client *manage(Window w, const XWindowAttributes *wa)
 {
 	Client *c = calloc(1, sizeof *c);
@@ -733,21 +750,18 @@ Client *manage(Window w, const XWindowAttributes *wa)
 		if (nstack < (int)(sizeof stack / sizeof *stack))
 			stack[nstack++] = c;
 		set_wm_state(c, NormalState);
-	} else if (client_would_steal(c)) {
-		/* someone is typing in another program's window: this one opens under it, and its taskbar button lights up */
-		Client *over = active;
-		XMapWindow(dpy, w);
-		XMapWindow(dpy, c->frame);
-		set_wm_state(c, NormalState);
-		client_raise(c);
-		client_raise(over);
-		client_wants_attention(c, 1);
 	} else {
 		XMapWindow(dpy, w);
-		XMapWindow(dpy, c->frame);
 		set_wm_state(c, NormalState);
-		client_raise(c);
-		client_focus(c);
+		if (!scanning && draws_first(c)) {   /* (its place is settled: drawn for it, then shown) */
+			c->waiting = now_ms();
+			stack_push_top(c);
+			if (active)
+				stack_push_top(active);
+			XEvent m = {.xclient = {.type = ClientMessage, .window = w, .message_type = atoms[DESKPAD_DRAWN], .format = 32}};
+			XSendEvent(dpy, w, False, NoEventMask, &m);
+		} else
+			client_appear(c);
 	}
 	set_net_state(c);
 	clients_update_ewmh();
@@ -755,6 +769,34 @@ Client *manage(Window w, const XWindowAttributes *wa)
 	if (!scanning && !c->dialog)
 		sound_event("open");
 	return c;
+}
+
+void client_appear(Client *c)
+{
+	c->waiting = 0;
+	if (c->iconic || !client_on_desktop(c, cur_desktop))   /* (sent away meanwhile) */
+		return;
+	XMapWindow(dpy, c->frame);
+	client_raise(c);
+	if (client_would_steal(c)) {
+		/* someone is typing in another program's window: this one opens under it, and its taskbar button lights up */
+		client_raise(active);
+		client_wants_attention(c, 1);
+	} else
+		client_focus(c);
+}
+
+int clients_waiting_tick(void)
+{
+	long now = now_ms(), next = -1;
+	for (Client *c = clients; c; c = c->next) {
+		long left = c->waiting ? WAIT_MS - (now - c->waiting) : -1;
+		if (c->waiting && left <= 0)
+			client_appear(c);
+		else if (left > 0 && (next < 0 || left < next))
+			next = left;
+	}
+	return (int)next;
 }
 
 /* (typing isn't interrupted, further down: when a key was last pressed (ms), and in which window) */

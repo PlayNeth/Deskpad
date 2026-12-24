@@ -171,6 +171,7 @@ struct UiWindow {
 	int cues;                         /* (access keys' underlines shown: Alt held, and no click since) */
 	unsigned keys_sig;                /* (what the access keys were worked out for) */
 	long ground;                      /* (ui_window_ground's) */
+	int shown, whole;                 /* (shown once; its picture its background till it's been put on the screen) */
 	unsigned keys_quick;              /* (and the widgets as they stood then: unchanged, nothing's looked at again) */
 	UiWindow *next;
 };
