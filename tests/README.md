@@ -73,6 +73,8 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `mtptest` | Explorer's mounting of phones, against a fake sysfs and stand-in tools |
 | `traytest` | the update tray icon, against a fake pacman database |
 | `fadetest` | how many frames a menu's fade takes: about 13, not as many as the machine can draw |
+| `blinktest` | that nothing gray is seen for a moment where a menu was: over the desktop, a submenu, the Start menu, over Notepad |
+| `cliptest` | the clipboard history's Edit, and Copy, Cut, Paste and Copy Merged in Paint's advanced mode |
 | `projtest` | Movie Maker's project files and undo |
 | `mmtest` | Movie Maker's reading, writing and playing, with files made by `ffmpeg`; then the same code broken on purpose, which must be caught |
 | `barcheck` | every scroll bar of Write, Show, Folio, Sheet and Paint pressed, held and dragged |
@@ -90,11 +92,12 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `barcheck` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `cliptest`, `barcheck` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
-| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `barcheck` | skipped |
+| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `barcheck` | skipped |
+| `xclip` | `cliptest` | skipped |
 | `python-scipy` | `fxtest` | skipped |
 | `psd-tools` (Python; not in Arch's own repositories: from the AUR, or `pip install --user`) | `psdtest` | skipped |
 | `enchant`, and `pt_BR` and `en_US` dictionaries it can use (`hunspell` with `hunspell-en_us` and a `pt_BR` hunspell dictionary; `aspell-pt` and `aspell-en` are taken too, untried) | `proof` | skipped |
