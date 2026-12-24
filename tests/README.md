@@ -78,6 +78,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `shadowtest` | menus' shadows, over windows that are still, that change and that move; and the screen as it was once they're gone |
 | `cliptest` | the clipboard history's Edit; in Paint's advanced mode Copy, Cut, Paste, Copy Merged, Free Transform and the arrow keys |
 | `warptest` | the engine that scales, turns and slants pictures (`common/warp.c`), against plain sums, with SSE2 and without; and thousands of drags of Free Transform's handles, given up or undone |
+| `pivottest` | Sheet's pivot tables refreshed: 300 made as Excel writes them, each against the same table worked out in Python (cells, undo, the parts of the file that's saved); those that must be left alone; 300 broken files, with sanitizers |
 | `mmkeys` | Movie Maker's timeline by the keyboard: groups, trims, frames, edges, the loop |
 | `paintkeys` | Alt with the mouse in Paint's advanced mode (it isn't taken to move the window), and Help > Keyboard Shortcuts in Paint and Movie Maker |
 | `projtest` | Movie Maker's project files and undo |

@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest cliptest warptest mmkeys paintkeys projtest mmtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest cliptest warptest pivottest mmkeys paintkeys projtest mmtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -354,6 +354,7 @@ step() {
 			line "cliptest: 1 (the session didn't start)"; bad
 		fi;;
 	warptest) simple warptest problems bash "$T/warptest/warptest.sh" "$R";;
+	pivottest) simple pivottest problems bash "$T/pivottest/pivottest.sh" "$R";;
 	mmkeys)
 		m=$(missing $XSERVER xdotool) || m=$(pymissing PIL) && { skip mmkeys "$m"; return; }
 		need_fix || { skip mmkeys "the plain build and what's made from it (see $LOG/install.log)"; return; }
