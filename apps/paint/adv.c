@@ -2468,9 +2468,10 @@ static void view_changed(void)
 	ui_damage(tools);
 	xform_sync();
 	static int last_hist = -1, last_at = -1;
+	static double last_zoom;   /* (the title and the tab say it) */
 	static Doc *last_doc;
-	if (cur && (cur->nhist != last_hist || cur->at != last_at || cur != last_doc)) {
-		last_hist = cur->nhist, last_at = cur->at, last_doc = cur;
+	if (cur && (cur->nhist != last_hist || cur->at != last_at || cur->zoom != last_zoom || cur != last_doc)) {
+		last_hist = cur->nhist, last_at = cur->at, last_zoom = cur->zoom, last_doc = cur;
 		adv_changed();
 	}
 }
