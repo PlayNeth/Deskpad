@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """paintkeys.py FOLDER: Alt with the mouse in Paint's advanced mode, in a session that's running with Deskpad's window
-manager: it zooms out and takes away from a selection there, and moves the window elsewhere (as the window manager has
+manager: it zooms out and takes away from a selection there (and Shift makes a square), and moves the window elsewhere (as the window manager has
 it); and Help > Keyboard Shortcuts, which opens Help at the program's own page, in Paint and in Movie Maker. Prints
 problems only."""
 import glob, os, re, subprocess, sys, time
@@ -117,6 +117,15 @@ if p:
         for at, want, why in ((100, (0, 0, 0), "still selected"), (200, (255, 255, 255), "taken away by Alt")):
             if im.getpixel((X + at, Y + 100)) != want:
                 print(f"the selection: {im.getpixel((X + at, Y + 100))} where it's {why}")
+        # (Shift, once the drag's begun: 120 x 60 gone, a square of 120)
+        key("ctrl+z", "ctrl+z")
+        x("mousemove", X + 50, Y + 50, "mousedown", 1, "mousemove", X + 80, Y + 60)
+        x("keydown", "shift", "mousemove", X + 120, Y + 80, "mousemove", X + 170, Y + 110, "mouseup", 1, "keyup", "shift")
+        key("alt+BackSpace", "ctrl+d")
+        im = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+        for (i, j), want in (((168, 168), (0, 0, 0)), ((172, 100), (255, 255, 255)), ((100, 172), (255, 255, 255))):
+            if im.getpixel((X + i, Y + j)) != want:
+                print(f"a square by Shift, 120 a side: {im.getpixel((X + i, Y + j))} at {(i - 50, j - 50)} of it")
         if place(w) != was:
             print("Alt and the mouse moved the window in advanced mode")
         shortcuts("Paint's advanced mode", "paint-keys")

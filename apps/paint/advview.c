@@ -35,7 +35,7 @@ static int drawing;   /* (Free Transform's picture made while the canvas is draw
 static int mouse_x = -1, mouse_y = -1;   /* (the pointer, in the canvas's screen pixels) */
 
 /* the drag in progress */
-static int drag, btn, sx0, sy0, sx1, sy1, mods;
+static int drag, btn, sx0, sy0, sx1, sy1, mods, square;   /* (mods: the keys held when it began; square: a marquee that's to be one) */
 static double ix0, iy0, ilast_x, ilast_y, dab_left;
 static int *lasso, nlasso, classo;
 /* a stroke: each tile's pixels as they were and its coverage so far */
@@ -251,6 +251,16 @@ static void overlay_rect(Surface *s, int ox, int oy, double x0, double y0, doubl
 	XFreeGC(dpy(), gc);
 }
 
+/* where the drag has come to, in the picture: a square's or a circle's corner when it's to be one */
+static void drag_end(double *x, double *y)
+{
+	*x = to_img_x(sx1), *y = to_img_y(sy1);
+	if (square) {
+		double s = round(fmax(fabs(*x - ix0), fabs(*y - iy0)));
+		*x = ix0 + copysign(s, *x - ix0), *y = iy0 + copysign(s, *y - iy0);
+	}
+}
+
 /* Free Transform's box: a line seen on anything, black dashes on white, and its handles */
 static void draw_xform(Surface *s, int ox, int oy)
 {
@@ -357,7 +367,11 @@ static void draw(Widget *w, Surface *s)
 	else
 		ants(s, ox, oy, vw, vh);
 	if (drag && (AT.tool == AT_MARQUEE || AT.tool == AT_ELLIPSE || AT.tool == AT_CROP))
-		overlay_rect(s, ox, oy, ix0, iy0, to_img_x(sx1), to_img_y(sy1), AT.tool == AT_ELLIPSE);
+		{
+		double x1, y1;
+		drag_end(&x1, &y1);
+		overlay_rect(s, ox, oy, ix0, iy0, x1, y1, AT.tool == AT_ELLIPSE);
+	}
 	if (drag && AT.tool == AT_LASSO && nlasso > 1) {
 		XPoint *p = malloc(sizeof *p * (size_t)nlasso);
 		for (int i = 0; p && i < nlasso; i++)
@@ -821,7 +835,7 @@ static void press(Widget *w, const XButtonEvent *b)
 		xform_press(to_img_x(x), to_img_y(y), D->zoom, b->state);
 		return;
 	}
-	drag = 1, btn = b->button, mods = (int)b->state;
+	drag = 1, btn = b->button, mods = (int)b->state, square = 0;
 	sx0 = sx1 = x, sy0 = sy1 = y;
 	ix0 = to_img_x(x), iy0 = to_img_y(y);
 	press_tool(b, x, y);
@@ -934,6 +948,8 @@ static void motion(Widget *w, XEvent *e)
 		return;
 	}
 	sx1 = x, sy1 = y;
+	/* (Shift: a square, a circle; held already when it began, with something selected, it's to add to that) */
+	square = (AT.tool == AT_MARQUEE || AT.tool == AT_ELLIPSE) && e->xmotion.state & ShiftMask && !(mods & ShiftMask && D->sel);
 	motion_tool(x, y);
 	ui_damage(w);
 }
@@ -947,10 +963,6 @@ static void release_marquee(int ellipse, int click, double ix1, double iy1)
 	else if (!click) {
 		int a = (int)lround(fmin(ix0, ix1)), b = (int)lround(fmin(iy0, iy1));
 		int c = (int)lround(fmax(ix0, ix1)), dd = (int)lround(fmax(iy0, iy1));
-		if (mods & ShiftMask && sel_mode_of((unsigned)mods) == 0) {   /* (a square, a circle) */
-			int s = c - a > dd - b ? c - a : dd - b;
-			c = a + s, dd = b + s;
-		}
 		sel_rect(D, a, b, c - a, dd - b, ellipse, sel_mode_of((unsigned)mods));
 	}
 	hist_end(D);
@@ -978,7 +990,8 @@ static void release_crop(double ix1, double iy1)
 static void release_tool(void)
 {
 	int tool = btn == Button2 ? AT_HAND : AT.tool;
-	double ix1 = to_img_x(sx1), iy1 = to_img_y(sy1);
+	double ix1, iy1;
+	drag_end(&ix1, &iy1);
 	int click = abs(sx1 - sx0) < 3 && abs(sy1 - sy0) < 3;
 	switch (tool) {
 	case AT_BRUSH: case AT_PENCIL: case AT_ERASER:

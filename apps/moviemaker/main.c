@@ -726,7 +726,7 @@ static void menubar_clicked(Widget *w)
 	switch (w->value) {
 	case 0: {
 		UiMenuItem m[] = {{.label = _("New\tCtrl+N"), .id = M_NEW}, {.label = _("Open...\tCtrl+O"), .id = M_OPEN},
-		                  {.label = _("Save\tCtrl+S"), .id = M_SAVE}, {.label = _("Save As..."), .id = M_SAVE_AS}, {.separator = 1},
+		                  {.label = _("Save\tCtrl+S"), .id = M_SAVE}, {.label = _("Save As...\tCtrl+Shift+S"), .id = M_SAVE_AS}, {.separator = 1},
 		                  {.label = _("Import Media...\tCtrl+I"), .id = M_IMPORT}, {.label = _("Render As...\tCtrl+R"), .id = M_RENDER},
 		                  {.separator = 1}, {.label = _("Properties...\tAlt+Enter"), .id = M_PROPS}, {.separator = 1},
 		                  {.label = _("Exit"), .id = M_QUIT}};
