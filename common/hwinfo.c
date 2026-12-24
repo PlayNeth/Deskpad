@@ -59,6 +59,43 @@ unsigned long hw_number(const char *path, unsigned long none)
 	return end == t ? none : v;
 }
 
+int hw_disk_firmware(const char *dev, char *out, size_t n)
+{
+	/* (NVMe's, then SD cards') */
+	if (hw_readf(out, n, "%s/firmware_rev", dev) || hw_readf(out, n, "%s/fwrev", dev))
+		return 1;
+	/* SATA's: whole only in what the disk says of itself, kept in this page (words 23 to 26, their letters in pairs, turned
+	   round); "rev" has no more than four letters of it */
+	char path[4096];
+	unsigned char page[572];
+	size_t got = 0;
+	snprintf(path, sizeof path, "%s/vpd_pg89", dev);
+	FILE *f = fopen(path, "rb");
+	if (f) {
+		got = fread(page, 1, sizeof page, f);
+		fclose(f);
+	}
+	if (got == sizeof page && page[1] == 0x89) {
+		char v[9] = "";
+		int ok = 1;
+		for (int i = 0; i < 8; i++) {
+			unsigned char c = page[60 + 46 + (i ^ 1)];
+			ok &= c >= ' ' && c < 0x7f;
+			v[i] = (char)c;
+		}
+		char *s = v;
+		while (*s == ' ')
+			s++;
+		for (size_t l = strlen(s); l && s[l - 1] == ' '; )
+			s[--l] = 0;
+		if (ok && *s) {
+			snprintf(out, n, "%s", s);
+			return 1;
+		}
+	}
+	return hw_readf(out, n, "%s/rev", dev);
+}
+
 int hw_link_name(const char *path, char *out, size_t n)
 {
 	char t[4096];

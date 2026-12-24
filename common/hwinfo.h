@@ -14,6 +14,9 @@ unsigned long hw_number(const char *path, unsigned long none);
 /* the last part of where a link points (a device's "driver": its name); 0 when it isn't a link */
 int hw_link_name(const char *path, char *out, size_t n);
 
+/* a disk's firmware, from its device's folder (/sys/block/sda/device); 0 when it doesn't say */
+int hw_disk_firmware(const char *dev, char *out, size_t n);
+
 /* names from the lists: the maker's, and the device's of that maker (either out may be NULL). 1: the device was
    found, 0: not (the maker's may have been) */
 int hw_pci_name(unsigned vendor, unsigned device, char *vname, size_t vn, char *dname, size_t dn);

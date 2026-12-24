@@ -1,9 +1,10 @@
 /* deskpad-devices: Device Manager, as Windows' is: the computer's hardware as a tree by kind, each device's
- * Properties (General, Driver, Details); the ones without a driver marked. Read from /sys and /proc, named from
+ * Properties (General, Driver, Details: its firmware too); the ones without a driver marked. Read from /sys and /proc, named from
  * hwdata's lists; the tree is read again when the kernel tells of a device coming or going (its uevents). */
 #define _GNU_SOURCE
 #include "clip.h"
 #include "config.h"
+#include "firmware.h"
 #include "hwinfo.h"
 #include "i18n.h"
 #include "ui.h"
@@ -985,6 +986,16 @@ static void detail_chosen(Widget *w)
 	case 5:
 		setf(v, sizeof v, "%s", *d->cls ? d->cls : "-");
 		break;
+	case 6: {
+		char fw[FW_MAX][FW_LINE];
+		int k = firmware_read(d->sys, fw, FW_MAX);
+		size_t at = 0;
+		for (int i = 0; i < k && at < sizeof v; i++)
+			at += (size_t)snprintf(v + at, sizeof v - at, "%s%s", i ? "\n" : "", fw[i]);
+		if (!k)
+			setf(v, sizeof v, "-");
+		break;
+	}
 	}
 	const char *lines[64] = {0};
 	int n = 0;
@@ -1090,15 +1101,17 @@ static void properties(const Dev *dev)
 	row_label(uw, t, 1, px, y + 44, pw, _("Module:"), *module ? module : strchr(d->driver, ',') ? d->driver :
 	          *d->driver ? _("Built into the kernel") : "");
 	row_label(uw, t, 1, px, y + 66, pw, _("Driver Version:"), version);
+	char fw[1][FW_LINE];   /* (the main one: Details has every part's) */
+	row_label(uw, t, 1, px, y + 88, pw, _("Firmware Version:"), firmware_read(d->sys, fw, 1) ? fw[0] : _("The device doesn't say"));
 	if (!*d->driver)
-		ui_on_page(ui_add(uw, UI_LABEL, px, y + 100, pw, 48, _("No driver is using this device.")), t, 1);
+		ui_on_page(ui_add(uw, UI_LABEL, px, y + 122, pw, 48, _("No driver is using this device.")), t, 1);
 	/* Details */
 	y = py + 48;
 	ui_on_page(ui_add(uw, UI_LABEL, px, y, pw, 16, _("Property")), t, 2);
 	pp->detail_c = ui_add(uw, UI_COMBO, px, y + 18, pw, 21, "");
 	const char *const props[] = {_("Device instance path"), _("Hardware Ids"), _("Modalias"), _("Kernel modules"),
-	                             _("Power state"), _("Class")};
-	ui_set_items(pp->detail_c, props, 6);
+	                             _("Power state"), _("Class"), _("Firmware versions")};
+	ui_set_items(pp->detail_c, props, 7);
 	pp->detail_c->value = 0;
 	pp->detail_c->on_change = detail_chosen;
 	ui_on_page(pp->detail_c, t, 2);

@@ -420,9 +420,8 @@ static void storage(void)
 		if (!strncmp(vendor, "0x", 2))   /* (virtio's: a PCI number, not a name) */
 			*vendor = 0;
 		hw_readf(serial, sizeof serial, "/sys/block/%s/device/serial", n);
-		hw_readf(fw, sizeof fw, "/sys/block/%s/device/firmware_rev", n);
-		if (!*fw)
-			hw_readf(fw, sizeof fw, "/sys/block/%s/device/rev", n);
+		snprintf(p, sizeof p, "/sys/block/%s/device", n);
+		hw_disk_firmware(p, fw, sizeof fw);
 		snprintf(p, sizeof p, "/sys/block/%s/size", n);
 		size_text(hw_number(p, 0) * 512, sz, sizeof sz);
 		snprintf(p, sizeof p, "/sys/block/%s/queue/rotational", n);
