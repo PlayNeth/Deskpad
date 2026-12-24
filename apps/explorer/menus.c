@@ -208,10 +208,140 @@ static void net_mounted(const char *path)
 		navigate(path, 1);
 }
 
+static void invert_selection(void)
+{
+	for (int i = 0; list->sel && i < nents; i++)
+		list->sel[i] = !list->sel[i];
+	update_status();
+	ui_damage(list);
+	ui_damage(toolbar);
+}
+
+/* View > Large Icons and the others */
+static void set_view(int id)
+{
+	int was = view;
+	view = id == M_V_ICONS ? UI_VIEW_ICONS : id == M_V_SMALL ? UI_VIEW_SMALL : id == M_V_LIST ? UI_VIEW_LIST
+	     : id == M_V_DETAILS ? UI_VIEW_DETAILS : UI_VIEW_THUMBS;
+	list->view = view;
+	list->scroll = list->hscroll = 0;
+	if (shows_thumbs(was) != shows_thumbs(view))
+		thumb_icons();   /* (the pictures in place of the icons, or back) */
+	ui_list_show(list, list->value);
+	views_store(in_computer || in_search ? "" : cwd);
+	save_prefs();
+	ui_redraw(win);
+}
+
+/* by that column; the same one again: the other way round */
+static void sort_by_column(int id)
+{
+	int by = id - M_S_NAME;
+	sort_desc = by == sort_by ? !sort_desc : 0;
+	sort_by = by;
+	views_store(in_computer || in_search ? "" : cwd);
+	save_prefs();
+	load(1);
+}
+
+static void toggle_pane(void)
+{
+	show_pane = !show_pane;
+	save_prefs();
+	layout(win);
+	ui_redraw(win);
+}
+
+static void toggle_folders(void)
+{
+	show_tree = !show_tree;
+	if (show_tree)
+		tree_show_path(cwd);
+	save_prefs();
+	layout(win);
+	ui_redraw(win);
+}
+
+static void refresh(void)
+{
+	if (in_quick)
+		quick_show();
+	else if (in_search)
+		search_go();   /* (found again: what's changed since) */
+	else {
+		if (in_computer) {
+			disks_refresh();
+			imaging_refresh();
+		}
+		load(1);
+	}
+}
+
+static void go_home(void)
+{
+	char home[PATH_MAX];
+	snprintf(home, sizeof home, "%s", getenv("HOME") ? getenv("HOME") : "/");
+	navigate(home, 1);
+}
+
+static void go_trash(void)
+{
+	char t[PATH_MAX - 8];
+	fs_trash_dir(t, sizeof t);
+	char files[PATH_MAX];
+	snprintf(files, sizeof files, "%s/files", t);
+	navigate(files, 1);   /* (made there if it isn't yet) */
+}
+
+static void open_terminal(void)
+{
+	if (in_computer)
+		return;
+	char t[1024];   /* (Default Programs' terminal: a command line, read by the shell) */
+	mime_terminal(t, sizeof t);
+	char *argv[] = {"/bin/sh", "-c", t, NULL};
+	explorer_launch(argv, cwd);
+}
+
+/* the archiver, on the selected items */
+static void archive_selected(int id)
+{
+	char **v;
+	int n = selected_paths(&v);
+	archive_run(id == M_EXTRACT_HERE ? "--extract-here" : id == M_EXTRACT_TO ? "--extract-to" : id == M_SCAN ? "--scan"
+	                                                                                               : "--add", v, n);
+	xsel_free_paths(v, n);
+}
+
+/* the selected folders, each in a tab of its own */
+static void open_in_tabs(void)
+{
+	int sel[MAX_SEL], n = selected(sel, MAX_SEL);
+	for (int i = n - 1; i >= 0; i--)   /* (backwards: each goes right after the shown one) */
+		list_middle(list, sel[i]);
+}
+
+static void open_file_location(void)
+{
+	int sel[2];
+	if (selected(sel, 2) == 1)
+		open_location(sel[0]);
+}
+
+/* Disk Management, its Format dialog open for the disk */
+static void format_volume(void)
+{
+	int sel[2];
+	const Volume *v = selected(sel, 2) == 1 ? volume_of(sel[0]) : NULL;
+	if (v && !v->mtp) {
+		char *argv[] = {"deskpad-disks", "--format", (char *)v->obj, NULL};
+		explorer_launch(argv, NULL);
+	}
+}
+
 void menu_chosen(UiWindow *uw, int id)
 {
 	(void)uw;
-	char home[PATH_MAX];
 	switch (id) {
 	case M_NEWFOLDER: new_folder(); break;
 	case M_NEWTEXT: new_file(NULL); break;
@@ -227,103 +357,23 @@ void menu_chosen(UiWindow *uw, int id)
 	case M_COPY_PATH: do_copy_path(); break;
 	case M_PASTE: do_paste(); break;
 	case M_SELALL: ui_list_select_all(list, 1); update_status(); ui_damage(list); ui_damage(toolbar); break;
-	case M_INVERT:
-		for (int i = 0; list->sel && i < nents; i++)
-			list->sel[i] = !list->sel[i];
-		update_status();
-		ui_damage(list);
-		ui_damage(toolbar);
-		break;
-	case M_V_ICONS: case M_V_SMALL: case M_V_LIST: case M_V_DETAILS: case M_V_THUMBS: {
-		int was = view;
-		view = id == M_V_ICONS ? UI_VIEW_ICONS : id == M_V_SMALL ? UI_VIEW_SMALL : id == M_V_LIST ? UI_VIEW_LIST
-		     : id == M_V_DETAILS ? UI_VIEW_DETAILS : UI_VIEW_THUMBS;
-		list->view = view;
-		list->scroll = list->hscroll = 0;
-		if (shows_thumbs(was) != shows_thumbs(view))
-			thumb_icons();   /* (the pictures in place of the icons, or back) */
-		ui_list_show(list, list->value);
-		views_store(in_computer || in_search ? "" : cwd);
-		save_prefs();
-		ui_redraw(win);
-		break;
-	}
-	case M_S_NAME: case M_S_SIZE: case M_S_TYPE: case M_S_DATE: {
-		int by = id - M_S_NAME;
-		sort_desc = by == sort_by ? !sort_desc : 0;
-		sort_by = by;
-		views_store(in_computer || in_search ? "" : cwd);
-		save_prefs();
-		load(1);
-		break;
-	}
+	case M_INVERT: invert_selection(); break;
+	case M_V_ICONS: case M_V_SMALL: case M_V_LIST: case M_V_DETAILS: case M_V_THUMBS: set_view(id); break;
+	case M_S_NAME: case M_S_SIZE: case M_S_TYPE: case M_S_DATE: sort_by_column(id); break;
 	case M_HIDDEN: hidden_set(!show_hidden); break;
-	case M_PANE:
-		show_pane = !show_pane;
-		save_prefs();
-		layout(win);
-		ui_redraw(win);
-		break;
-	case M_FOLDERS:
-		show_tree = !show_tree;
-		if (show_tree)
-			tree_show_path(cwd);
-		save_prefs();
-		layout(win);
-		ui_redraw(win);
-		break;
-	case M_REFRESH:
-		if (in_quick)
-			quick_show();
-		else if (in_search)
-			search_go();   /* (found again: what's changed since) */
-		else {
-			if (in_computer) {
-				disks_refresh();
-				imaging_refresh();
-			}
-			load(1);
-		}
-		break;
+	case M_PANE: toggle_pane(); break;
+	case M_FOLDERS: toggle_folders(); break;
+	case M_REFRESH: refresh(); break;
 	case M_BACK: go_back(); break;
 	case M_FWD: go_forward(); break;
 	case M_UP: go_up(); break;
-	case M_HOME:
-		snprintf(home, sizeof home, "%s", getenv("HOME") ? getenv("HOME") : "/");
-		navigate(home, 1);
-		break;
-	case M_TRASH: {
-		char t[PATH_MAX - 8];
-		fs_trash_dir(t, sizeof t);
-		snprintf(home, sizeof home, "%s/files", t);
-		navigate(home, 1);   /* (made there if it isn't yet) */
-		break;
-	}
-	case M_MAP_DRIVE:
-		network_open_dialog(win, net_mounted);
-		break;
-	case M_TERMINAL: {
-		if (in_computer)
-			break;
-		char t[1024];   /* (Default Programs' terminal: a command line, read by the shell) */
-		mime_terminal(t, sizeof t);
-		char *argv[] = {"/bin/sh", "-c", t, NULL};
-		explorer_launch(argv, cwd);
-		break;
-	}
+	case M_HOME: go_home(); break;
+	case M_TRASH: go_trash(); break;
+	case M_MAP_DRIVE: network_open_dialog(win, net_mounted); break;
+	case M_TERMINAL: open_terminal(); break;
 	case M_RESTORE: restore_selected(); break;
 	case M_SEND_DESKTOP: send_to_desktop(); break;
-	case M_EXTRACT_HERE:
-	case M_EXTRACT_TO:
-	case M_SCAN:
-	case M_ARCHIVE: {
-		char **v;
-		int n = selected_paths(&v);
-		archive_run(id == M_EXTRACT_HERE ? "--extract-here" : id == M_EXTRACT_TO ? "--extract-to" : id == M_SCAN ? "--scan"
-		                                                                                               : "--add", v, n);
-		xsel_free_paths(v, n);
-		break;
-	}
+	case M_EXTRACT_HERE: case M_EXTRACT_TO: case M_SCAN: case M_ARCHIVE: archive_selected(id); break;
 	case M_OPTIONS: folderopts_open(0, options_applied); break;
 	case M_NEWTAB: tab_open(cwd, 1); break;
 	case M_COMPUTER: navigate(COMPUTER, 1); break;
@@ -331,29 +381,11 @@ void menu_chosen(UiWindow *uw, int id)
 	case M_EJECT: volume_action(DISK_EJECT); break;
 	case M_POWEROFF: volume_action(DISK_POWEROFF); break;
 	case M_CLOSETAB: tab_close(cur); break;
-	case M_OPENTAB: {   /* (the selected folders, each in a tab of its own) */
-		int sel[MAX_SEL], n = selected(sel, MAX_SEL);
-		for (int i = n - 1; i >= 0; i--)   /* (backwards: each goes right after the shown one) */
-			list_middle(list, sel[i]);
-		break;
-	}
+	case M_OPENTAB: open_in_tabs(); break;
 	case M_EMPTY: empty_trash(); break;
 	case M_PIN: case M_UNPIN: tree_pin(pin_target, id == M_PIN); break;
-	case M_LOCATION: {
-		int sel[2];
-		if (selected(sel, 2) == 1)
-			open_location(sel[0]);
-		break;
-	}
-	case M_FORMAT: {   /* (Disk Management, its Format dialog open for the disk) */
-		int sel[2];
-		const Volume *v = selected(sel, 2) == 1 ? volume_of(sel[0]) : NULL;
-		if (v && !v->mtp) {
-			char *argv[] = {"deskpad-disks", "--format", (char *)v->obj, NULL};
-			explorer_launch(argv, NULL);
-		}
-		break;
-	}
+	case M_LOCATION: open_file_location(); break;
+	case M_FORMAT: format_volume(); break;
 	case M_T_OPEN: case M_T_TAB: case M_T_WINDOW: case M_T_PROPS: case M_T_UNMOUNT: case M_T_EJECT: case M_T_POWEROFF:
 	case M_T_FORMAT:
 		tree_action(id);
