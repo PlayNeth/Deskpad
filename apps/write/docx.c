@@ -1186,385 +1186,559 @@ static int note_met(In *in, int end, const char *id)
 	return n;
 }
 
+/* the paragraphs of a part of the document, as they're read */
+typedef struct {
+	In *in;
+	Doc *d;
+	const char *name;                /* (the part) */
+	int text;                        /* (which of the document's texts they go in) */
+	Text *b;                         /* (that text: d->text may move) */
+	Para *p;                         /* (the paragraph we're in, or NULL) */
+	int skip;                        /* (how deep in something that's left out) */
+	/* a paragraph's */
+	int inp, ppr, bord, tabs, breaks;   /* (in it; in its settings, their lines, their tab stops; breaks: a page has ended: 2, the next one is on another) */
+	char pstyle[64];
+	Ops pp, mark;                    /* (what its settings say; and of its end's letters) */
+	uint16_t rev[2], end;            /* (the change we're in: put in, taken out; and this paragraph's end's) */
+	/* its letters' */
+	int inr, rpr, in_t, hide, own;   /* (own: a note whose own mark comes next) */
+	char rstyle[64];
+	Ops rp;
+	uint32_t link;
+	Look now;
+	const WStyle *normal;
+	/* fields, one in another */
+	Fld fld[8]; int nfld, instr;
+	char field_link[600];
+	/* a table's */
+	TableIn *tab;
+	int one, nested, ntab, nrows, *rows;   /* (one: it's all there is, a table in a cell so wide; nested: how deep in others that aren't kept; ntab: which one it is; nrows: how many each of them has, in rows; -1: not counted yet) */
+	int tcell, tcb, shaded;          /* (in a cell; in its lines, 1, or a cell's, 2; the cell says what's behind it) */
+	Styled ts;
+	CellLook cell;
+	/* the page's */
+	int sect, kinds;                 /* (kinds: how notes are numbered is being said, 1 + end) */
+} Body;
+
+static int skipped(const Body *u)   /* (in a field's instructions, or in what it shows, which we work out ourselves) */
+{
+	return u->nfld > 0 && !(u->fld[u->nfld - 1].kind == 1 && u->fld[u->nfld - 1].keep);
+}
+
+static void look_there(Body *u)   /* (in now: how what's written there looks) */
+{
+	look_now(u->in, u->pstyle, *u->rstyle ? u->rstyle : NULL, u->tab && !u->nested ? u->ts.style : NULL, u->tab && u->ts.style ? parts_at(&u->ts, u->tab, u->cell.across) : 0, u->normal, &u->rp, &u->now, &u->hide);
+	u->now.link = u->link ? u->link : *u->field_link ? doc_word(u->d, u->field_link) : 0, u->now.rev = u->rev[1] ? u->rev[1] : u->rev[0];
+}
+
+static void words_in_body(Body *u, const Xml *x)
+{
+	Doc *d = u->d;
+	if (u->instr && u->nfld) {
+		size_t at = strlen(u->fld[u->nfld - 1].what);
+		snprintf(u->fld[u->nfld - 1].what + at, sizeof u->fld->what - at, "%.*s", (int)x->ntext, x->text);
+	} else if (u->in_t && u->p && !u->hide && !skipped(u) && !u->skip) {
+		look_there(u);
+		if (u->own)
+			text_whole(d->note[u->own - 1].own, sizeof d->note->own, x->text, x->ntext), u->own = 0;
+		else
+			para_add(u->p, x->text, (int)x->ntext, doc_look(d, &u->now));
+	}
+}
+
+/* put in or taken out, on the record (what's moved: out of one place, into another) */
+static void change_in(Body *u, const Xml *x, const char *n, int go)
+{
+	Doc *d = u->d;
+	int out = *n == 'd' || n[4] == 'F';
+	if (!u->inp)   /* (rows, or what's between paragraphs) */
+		d->lost |= go && u->tab ? LOST_FORMAT : 0;
+	else if (u->ppr)
+		u->end = go ? doc_rev(d, out, xml_at(x, "author"), xml_at(x, "date")) : u->end;
+	else if (go || u->rev[out])
+		u->rev[out] = go ? doc_rev(d, out, xml_at(x, "author"), xml_at(x, "date")) : 0;
+}
+
+static int body_in(In *in, Xml *x, const char *name, int text, const char *until, int begun);
+
+static int table_in(Body *u, Xml *x, int go)   /* (it begins, or ends. 1: it was all we were to read) */
+{
+	Doc *d = u->d;
+	if (go && u->tab && !u->nested && u->in->inner < 6) {
+		int inner = doc_text(d), wide = u->tab->c < u->tab->nwidth ? u->tab->width[u->tab->c] - 2 * u->tab->pad : 0;
+		u->in->inner++, (void)body_in(u->in, x, NULL, inner, NULL, wide > 0 ? wide : 1440), u->in->inner--;
+		u->b = &d->text[u->text];   /* (there are more of them now) */
+		cells_put(d, u->text, inner, u->tab->r < 0 ? 0 : u->tab->r, u->tab->c), u->p = NULL, u->inp = 0;
+	} else if (go && u->tab)
+		u->nested++, d->lost |= LOST_TABLES;
+	else if (go) {
+		u->tab = tablein_new(u->b->n), u->ts = (Styled){.look = BY_FIRST_ROW, .bands = {1, 1}}, u->ntab++;
+	} else if (u->nested)
+		u->nested--;
+	else if (u->tab) {
+		tablein_end(d, u->b, u->tab, u->one ? u->one : (int)((d->page.w - d->page.left - d->page.right) * 20));
+		u->tab = NULL;
+		if (u->one)
+			return 1;
+	}
+	return 0;
+}
+
+static void table_style(Body *u, const Xml *x)
+{
+	u->ts.style = style_by(u->in, xml_at(x, "val"), 't');
+	int deep = 0, line = 0, bands[2] = {0, 0};
+	for (const WStyle *w = u->ts.style; w && deep++ < 24; w = *w->base ? style_by(u->in, w->base, 't') : NULL) {   /* (the nearest that says) */
+		if (w->line && !line)
+			line = u->tab->line = w->line, u->tab->color = w->color;
+		for (int i = 0; i < 2; i++)
+			if (!bands[i] && w->bands[i] > 0)
+				bands[i] = u->ts.bands[i] = w->bands[i];
+	}
+}
+
+static void table_parts(Body *u, const Xml *x)   /* (which of its parts stand out) */
+{
+	const char *v;
+	static const char *const by[] = {"firstRow", "lastRow", "firstColumn", "lastColumn", "noHBand", "noVBand"};
+	if ((v = xml_at(x, "val")))
+		u->ts.look = (int)strtoul(v, NULL, 16);
+	for (int i = 0; i < 6; i++)
+		if ((v = xml_at(x, by[i])))
+			u->ts.look = *v == '1' || *v == 't' || !strcmp(v, "on") ? u->ts.look | BY_FIRST_ROW << i : u->ts.look & ~(BY_FIRST_ROW << i);
+	if (u->ts.style && u->ts.look & BY_LAST_ROW) {
+		if (u->nrows < 0 && u->name)
+			u->rows = rows_in(u->in, u->name, &u->nrows);
+		u->ts.rows = u->rows && u->ntab <= u->nrows ? u->rows[u->ntab - 1] : 0;
+	}
+}
+
+static void cell_in(Body *u, int go)   /* (it begins, or ends) */
+{
+	if (go) {
+		u->tab->r = u->tab->r < 0 ? 0 : u->tab->r;
+		u->cell = (CellLook){1, 1, 0, 0, AUTO_COLOR};
+		u->tcell = 1, u->shaded = 0;
+	} else {
+		if (!u->shaded && u->ts.style)
+			u->cell.fill = parts_fill(u->in, u->ts.style, parts_at(&u->ts, u->tab, u->cell.across));
+		tablein_cell(u->tab, u->cell), u->tab->c += u->cell.across, u->tcell = 0;
+	}
+}
+
+static void table_lines(Body *u, const Xml *x, const char *n)
+{
+	uint32_t c = 0;
+	int w = border(x, &c);
+	if (u->tcb == 1 && (!strcmp(n, "insideH") || !strcmp(n, "bottom") || !strcmp(n, "top")))
+		u->tab->line = w ? w : !strcmp(n, "insideH") ? 0 : u->tab->line, u->tab->color = w ? c : u->tab->color;
+	else if (u->tcb == 2 && w && !u->tab->line)
+		u->tab->line = w, u->tab->color = c;
+}
+
+/* what a table, its rows and its cells say of themselves. 0: it's something else */
+static int table_part(Body *u, const Xml *x, const char *n, int go)
+{
+	const char *v;
+	if (!u->tab || u->nested)
+		return 0;
+	if (!strcmp(n, "tblStyle") && go)
+		table_style(u, x);
+	else if (go && !strcmp(n, "tblLook"))
+		table_parts(u, x);
+	else if (go && !strcmp(n, "gridCol")) {
+		if (u->tab->nwidth < 63)
+			u->tab->width[u->tab->nwidth++] = num_at(x, "w", 0);
+	} else if (go && !strcmp(n, "tr")) {
+		u->tab->r++, u->tab->c = 0, u->tcell = 0;
+	} else if (go && !strcmp(n, "gridBefore"))
+		u->tab->c = num_at(x, "val", 0) > 0 && num_at(x, "val", 0) < 60 ? num_at(x, "val", 0) : 0;
+	else if (go && !strcmp(n, "trHeight")) {
+		if (u->tab->r < 2048)
+			u->tab->height[u->tab->r] = num_at(x, "val", 0);
+	} else if (go && !strcmp(n, "tblHeader"))
+		u->tab->head |= u->tab->r == 0;
+	else if (!strcmp(n, "tc"))
+		cell_in(u, go);
+	else if (go && u->tcell && !u->inp && !strcmp(n, "gridSpan"))
+		u->cell.across = (uint8_t)(num_at(x, "val", 1) < 1 ? 1 : num_at(x, "val", 1) > 63 ? 63 : num_at(x, "val", 1));
+	else if (go && u->tcell && !u->inp && !strcmp(n, "vMerge"))
+		u->cell.gone = (v = xml_at(x, "val")) && !strcmp(v, "restart") ? 0 : 2;
+	else if (go && u->tcell && !u->inp && !strcmp(n, "vAlign"))
+		u->cell.valign = (v = xml_at(x, "val")) && !strcmp(v, "center") ? 1 : v && !strcmp(v, "bottom") ? 2 : 0;
+	else if (go && !u->inp && !strcmp(n, "shd")) {
+		if (u->tcell)
+			u->cell.fill = shade(x), u->shaded = 1;
+	} else if (!u->inp && (!strcmp(n, "tblBorders") || !strcmp(n, "tcBorders")))
+		u->tcb = go ? *(n + 1) == 'b' ? 1 : 2 : 0;
+	else if (go && u->tcb)
+		table_lines(u, x, n);
+	else if (go && !u->inp && u->tab->r < 0 && !strcmp(n, "jc"))
+		u->tab->align = (v = xml_at(x, "val")) && !strcmp(v, "center") ? A_CENTER : v && (!strcmp(v, "right") || !strcmp(v, "end")) ? A_END : A_START;
+	else
+		return 0;
+	return 1;
+}
+
+static void para_begun(Body *u)
+{
+	u->p = text_push(u->b), u->inp = 1, u->inr = 0, u->link = 0, u->rev[0] = u->rev[1] = u->end = 0;
+	if (u->tab)
+		u->p->row = u->tab->r < 0 ? 0 : u->tab->r, u->p->col = u->tab->c;
+	u->pp.n = u->rp.n = u->mark.n = 0, *u->pstyle = *u->rstyle = 0;
+}
+
+/* how it's set: its style, its list's indents, and what it says itself */
+static Set para_set(Body *u, const WStyle *w, int m)
+{
+	Doc *d = u->d;
+	Set s = d->style[m].set;
+	if (u->tab && u->ts.style) {   /* (in a table: what the table's style sets, under what its own does) */
+		s = (Set){.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR};
+		ops_on(&u->in->defaults, NULL, &s, NULL), style_on(u->in, u->ts.style, NULL, &s, 0), parts_on(u->in, u->ts.style, u->nested ? 0 : parts_at(&u->ts, u->tab, u->cell.across), NULL, &s), style_on(u->in, w ? w : u->normal, NULL, &s, 0);
+	}
+	int numbered = 0;
+	for (int i = 0; i < u->pp.n; i++)
+		numbered |= u->pp.o[i].op == O_NUM || u->pp.o[i].op == O_LEVEL;
+	if (numbered) {   /* (its list's indents, and then its own) */
+		for (int i = 0; i < u->pp.n; i++)
+			if (u->pp.o[i].op == O_NUM || u->pp.o[i].op == O_LEVEL) {
+				Ops only = {&u->pp.o[i], 1, 1};
+				ops_on(&only, NULL, &s, NULL);
+			}
+		if (s.list)
+			s.left = d->list[s.list - 1].lv[s.level].left, s.first = -d->list[s.list - 1].lv[s.level].hang;
+		else
+			s.left = s.first = 0;
+	}
+	ops_on(&u->pp, NULL, &s, NULL);
+	if (s.rtl)   /* (Word's "left" there is where it starts) */
+		for (int i = 0; i < u->pp.n; i++)
+			if (u->pp.o[i].op == O_ALIGN && u->pp.o[i].w)
+				s.align = s.align == A_START ? A_START : A_END;
+	s.style = (uint16_t)m, s.breaks |= u->breaks == 2;
+	s.left = s.left < -7000 ? -7000 : s.left > 20000 ? 20000 : s.left;
+	return s;
+}
+
+static void para_ended(Body *u)
+{
+	Doc *d = u->d;
+	WStyle *w = style_by(u->in, u->pstyle, 'p');
+	int m = w && w->mine >= 0 ? w->mine : ST_NORMAL, was = u->breaks;
+	Set s = para_set(u, w, m);
+	u->p->set = doc_set(d, &s), u->breaks = 0;
+	u->rp.n = 0, *u->rstyle = 0;
+	for (int i = 0; i < u->mark.n; i++)
+		op_add(&u->rp, u->mark.o[i].op, u->mark.o[i].v, u->mark.o[i].w, u->mark.o[i].s);
+	look_there(u);
+	u->now.link = 0, u->now.rev = 0;
+	u->p->look = doc_look(d, &u->now), u->p->rev = u->end;
+	d->style[m].used = 1;
+	if (was == 2 && !u->p->n && u->b->n > 1) {   /* (nothing after a page break: it's the next one that goes to the page) */
+		para_free(&u->b->p[--u->b->n]);
+		u->breaks = 2;
+	}
+	u->inp = 0, u->p = NULL;
+}
+
+/* what a section says: its page, its headers and footers */
+static void section_part(Body *u, const Xml *x, const char *n)
+{
+	Doc *d = u->d;
+	const char *v;
+	if (u->kinds && !strcmp(n, "numFmt"))
+		d->notes[u->kinds - 1] = numbered_by(xml_at(x, "val"));
+	else if (!strcmp(n, "pgSz")) {
+		double w = num_at(x, "w", 11906) / 20.0, h = num_at(x, "h", 16838) / 20.0;
+		if (w >= 72 && h >= 72 && w < 4000 && h < 4000)
+			d->page.w = w, d->page.h = h, d->page.across = w > h;
+	} else if (!strcmp(n, "pgMar")) {
+		Sheet *g = &d->page;
+		g->left = num_at(x, "left", 1440) / 20.0, g->right = num_at(x, "right", 1440) / 20.0, g->top = abs(num_at(x, "top", 1440)) / 20.0, g->bottom = abs(num_at(x, "bottom", 1440)) / 20.0;
+		g->head = num_at(x, "header", 720) / 20.0, g->foot = num_at(x, "footer", 720) / 20.0;
+		if (g->left + g->right > g->w - 36)
+			g->left = g->right = 36;
+		if (g->top + g->bottom > g->h - 72)
+			g->top = g->bottom = 36;
+	} else if (!strcmp(n, "titlePg"))
+		d->page.other_first = on(x);
+	else if ((!strcmp(n, "headerReference") || !strcmp(n, "footerReference")) && xml_at(x, "id")) {
+		v = xml_at(x, "type");
+		int which = !v || !strcmp(v, "default") ? -1 : *v == 'e' ? 2 : 0;
+		snprintf(which < 0 ? u->in->head[*n == 'f'] : u->in->other[which + (*n == 'f')], sizeof *u->in->head, "%.63s", xml_at(x, "id"));
+	} else if (!strcmp(n, "cols") && num_at(x, "num", 1) > 1)
+		d->lost |= LOST_SECTIONS;
+}
+
+static void letters_setting(Body *u, const Xml *x, const char *n)
+{
+	const char *v;
+	if (!strcmp(n, "rStyle") && (v = xml_at(x, "val")))
+		snprintf(u->rstyle, sizeof u->rstyle, "%s", v);
+	else if (!strcmp(n, "shd"))
+		op_add(&u->rp, O_BACK, (int32_t)shade(x), 0, NULL);
+	else
+		setting(u->in, x, n, &u->rp);
+	for (int i = u->rp.n; i == u->rp.n && i; i = 0)
+		if (u->rp.o[i - 1].op == O_HIDE)
+			u->hide = u->rp.o[i - 1].v;
+}
+
+static void link_in(Body *u, const Xml *x, int go)
+{
+	Doc *d = u->d;
+	const char *v;
+	const Rel *r = go ? rel_by(u->in, xml_at(x, "id")) : NULL;
+	char to[700];
+	u->link = 0;
+	if (go) {
+		v = xml_at(x, "anchor");
+		snprintf(to, sizeof to, "%s%s%.60s", r ? r->to : "", v ? "#" : "", v ? v : "");
+		u->link = *to ? doc_word(d, to) : 0, d->lost |= *to == '#' ? LOST_FIELDS : 0;
+	}
+}
+
+static void field_put(Body *u, int kind)
+{
+	look_there(u);
+	u->now.field = (uint16_t)kind, para_add(u->p, OBJECT, 3, doc_look(u->d, &u->now));
+}
+
+static void field_in(Body *u, const Xml *x, int go)   /* (one that says it all in one piece) */
+{
+	Doc *d = u->d;
+	if (go && u->nfld < 8) {
+		Fld *q = &u->fld[u->nfld++];
+		*q = (Fld){.kind = 1};
+		snprintf(q->what, sizeof q->what, "%s", xml_at(x, "instr") ? xml_at(x, "instr") : "");
+		int fk = field_kind(q->what);
+		q->keep = !fk, d->lost |= fk || strstr(q->what, "HYPERLINK") ? 0 : LOST_FIELDS;
+		if (fk && u->p)
+			field_put(u, fk);
+	} else if (!go && u->nfld)
+		u->nfld--;
+}
+
+static void field_part(Body *u, const char *v)   /* (one in pieces: what it is, what it shows, its end) */
+{
+	Doc *d = u->d;
+	if (!strcmp(v, "begin")) {
+		if (u->nfld < 8)
+			u->fld[u->nfld++] = (Fld){0};
+	} else if (u->nfld && !strcmp(v, "separate")) {
+		Fld *q = &u->fld[u->nfld - 1];
+		int fk = field_kind(q->what);
+		const char *h = strstr(q->what, "HYPERLINK");
+		q->kind = 1, q->keep = !fk && !(u->nfld > 1 && !u->fld[u->nfld - 2].keep), d->lost |= fk || h ? 0 : LOST_FIELDS;
+		if (h && (h = strchr(h, '"')))
+			snprintf(u->field_link, sizeof u->field_link, "%.*s", (int)strcspn(h + 1, "\""), h + 1);
+		if (fk && u->p)
+			field_put(u, fk);
+	} else if (u->nfld && !strcmp(v, "end")) {
+		Fld *q = &u->fld[u->nfld - 1];
+		int fk = q->kind ? 0 : field_kind(q->what);
+		if (fk && u->p)
+			field_put(u, fk);
+		u->nfld--, *u->field_link = 0;
+	}
+}
+
+static void break_in(Body *u, const Xml *x)   /* (of a line, or of a page) */
+{
+	Doc *d = u->d;
+	const char *v = xml_at(x, "type");
+	if (v && !strcmp(v, "page") && !u->tab) {   /* (what follows is another paragraph, at the top of a page) */
+		WStyle *w = style_by(u->in, u->pstyle, 'p');
+		Set s = d->style[w && w->mine >= 0 ? w->mine : ST_NORMAL].set;
+		ops_on(&u->pp, NULL, &s, NULL);
+		s.style = (uint16_t)(w && w->mine >= 0 ? w->mine : ST_NORMAL), s.breaks |= u->breaks == 2;
+		int empty = !u->p->n;
+		look_there(u);
+		if (empty && u->b->n > 1 && !u->b->p[u->b->n - 2].table && !s.list) {   /* (a paragraph with nothing before the break: only the break) */
+			u->breaks = 2;
+		} else {
+			s.after = 0;
+			u->p->set = doc_set(d, &s), u->p->look = doc_look(d, &u->now);
+			u->p = text_push(u->b), u->breaks = 2;
+		}
+	} else if (!v || strcmp(v, "column")) {
+		look_there(u);
+		para_add(u->p, "\n", 1, doc_look(d, &u->now));
+	}
+}
+
+static void symbol_in(Body *u, const Xml *x, const char *v)
+{
+	Doc *d = u->d;
+	char o[5];
+	const char *font = xml_at(x, "font");
+	int c = (int)(strtoul(v, NULL, 16) & 0xffff), is = symbol_char(c, font ? font : "");
+	look_there(u);
+	if (is == c && font)   /* (one of that font's own) */
+		look_font(&u->now, font);
+	para_add(u->p, o, utf8_put((uint32_t)is, o), doc_look(d, &u->now));
+}
+
+/* what's among a run's letters and isn't one. 0: it's something else, or it isn't shown */
+static int letters_part(Body *u, const Xml *x, const char *n)
+{
+	const char *v;
+	if (!u->inr || !u->p || u->hide || skipped(u))
+		return 0;
+	if (!strcmp(n, "tab") || !strcmp(n, "ptab"))
+		look_there(u), para_add(u->p, "\t", 1, doc_look(u->d, &u->now));
+	else if (!strcmp(n, "br") || !strcmp(n, "cr"))
+		break_in(u, x);
+	else if (!strcmp(n, "noBreakHyphen"))
+		look_there(u), para_add(u->p, "\xe2\x80\x91", 3, doc_look(u->d, &u->now));
+	else if (!strcmp(n, "sym") && (v = xml_at(x, "char")))
+		symbol_in(u, x, v);
+	else
+		return 0;
+	return 1;
+}
+
+static void note_in(Body *u, const Xml *x, const char *n)
+{
+	Doc *d = u->d;
+	const char *v;
+	if (!u->p || u->hide || skipped(u))
+		return;
+	int note = u->in->root == BODY && !u->in->deep ? note_met(u->in, *n == 'e', xml_at(x, "id")) : 0;
+	u->b = &d->text[u->text];   /* (there's another of them now) */
+	if (!note) {
+		d->lost |= LOST_NOTES;
+		return;
+	}
+	look_there(u);
+	u->now.field = FIELD_NOTE, u->now.note = (uint16_t)note, u->now.link = 0, para_add(u->p, OBJECT, 3, doc_look(d, &u->now));
+	u->own = (v = xml_at(x, "customMarkFollows")) && (*v == '1' || *v == 't' || !strcmp(v, "on")) ? note : 0;
+}
+
+static void drawn_in(Body *u, Xml *x, const char *n)
+{
+	Doc *d = u->d;
+	int vml = *n != 'd', seen = u->p && !u->hide && !skipped(u);
+	look_there(u);
+	Look l = u->now;
+	Node *t = tree_from(x, words_in, u->in);
+	u->b = &d->text[u->text];   /* (there may be more of them now) */
+	if (seen)
+		vml ? vml_in(u->in, t, u->p, &l) : drawing_in(u->in, t, u->p, &l);
+	tree_free(t);
+}
+
+/* an element begins (go) or ends: the first of these that it is */
+static void body_part(Body *u, Xml *x, const char *n, int go)
+{
+	Doc *d = u->d;
+	const char *v;
+	if (table_part(u, x, n, go))
+		return;
+	if (!strcmp(n, "p")) {
+		if (go)
+			para_begun(u);
+		else if (u->p)
+			para_ended(u);
+	} else if (!strcmp(n, "pPr"))
+		u->ppr = go;
+	else if (!strcmp(n, "pBdr"))
+		u->bord = go;
+	else if (u->bord && go) {
+		uint32_t c;
+		if (!strcmp(n, "bottom") && border(x, &c))
+			op_add(&u->pp, O_UNDERLINE, (int32_t)c, 0, NULL);
+	} else if (!strcmp(n, "tabs"))
+		u->tabs = go;
+	else if (!strcmp(n, "sectPr")) {
+		if (go && u->ppr)
+			d->lost |= LOST_SECTIONS;
+		u->sect = go;
+	} else if (u->sect && (!strcmp(n, "footnotePr") || !strcmp(n, "endnotePr")))
+		u->kinds = go ? *n == 'f' ? 1 : 2 : 0;
+	else if (u->sect && go)
+		section_part(u, x, n);
+	else if (!strcmp(n, "rPr"))
+		u->rpr = go;
+	else if (u->ppr && go && u->rpr) {
+		if (strcmp(n, "tab"))
+			setting(u->in, x, n, &u->mark);
+		if (!strcmp(n, "shd"))
+			op_add(&u->mark, O_BACK, (int32_t)shade(x), 0, NULL);
+	} else if (u->ppr && go) {
+		if (!strcmp(n, "pStyle") && (v = xml_at(x, "val")))
+			snprintf(u->pstyle, sizeof u->pstyle, "%s", v);
+		else if (!strcmp(n, "shd"))
+			op_add(&u->pp, O_FILL, (int32_t)shade(x), 0, NULL);
+		else if (strcmp(n, "tab") || u->tabs)
+			setting(u->in, x, n, &u->pp);
+	} else if (!strcmp(n, "r")) {
+		u->inr = go, u->own = 0;
+		if (go)
+			u->rp.n = 0, *u->rstyle = 0, u->hide = 0;
+	} else if (u->inr && u->rpr && go)
+		letters_setting(u, x, n);
+	else if (!strcmp(n, "hyperlink"))
+		link_in(u, x, go);
+	else if (!strcmp(n, "fldSimple"))
+		field_in(u, x, go);
+	else if (u->inr && go && !strcmp(n, "fldChar") && (v = xml_at(x, "fldCharType")))
+		field_part(u, v);
+	else if (!strcmp(n, "instrText") || !strcmp(n, "delInstrText"))
+		u->instr = go;
+	else if (u->inr && (!strcmp(n, "t") || !strcmp(n, "delText")))
+		u->in_t = go;
+	else if (go && letters_part(u, x, n))
+		;
+	else if (u->inr && go && (!strcmp(n, "footnoteReference") || !strcmp(n, "endnoteReference")))
+		note_in(u, x, n);
+	else if (u->inr && go && u->p && u->in->noting && !u->hide && (!strcmp(n, "footnoteRef") || !strcmp(n, "endnoteRef"))) {
+		look_there(u);
+		u->now.field = FIELD_MARK, u->now.note = (uint16_t)u->in->noting, para_add(u->p, OBJECT, 3, doc_look(d, &u->now));
+	} else if (go && !strcmp(n, "commentReference"))
+		d->lost |= LOST_COMMENTS;
+	else if (go && !strcmp(n, "oMath"))
+		d->lost |= LOST_SHAPES;
+	else if (go && (!strcmp(n, "drawing") || !strcmp(n, "pict") || !strcmp(n, "object")))
+		drawn_in(u, x, n);
+}
+
 /* the paragraphs of a part (name), or (until) of an element of one: into one of the document's texts. begun: it's a table in a cell, that
    x has come to; how wide the cell is */
 static int body_in(In *in, Xml *x, const char *name, int text, const char *until, int begun)
 {
-	Doc *d = in->d;
-	Text *b = &d->text[text];
-	Ops pp = {0}, rp = {0}, mark = {0};
-	char pstyle[64] = "", rstyle[64] = "", field_link[600] = "";
-	int k, skip = 0, inp = 0, inr = 0, ppr = 0, rpr = 0, t = 0, instr = 0, nested = 0, hide = 0, breaks = 0, bord = 0, sect = 0, tabs = 0, tcell = 0, tcb = 0, shaded = 0, ntab = 0, nrows = -1, *rows = NULL;   /* (nrows -1: not counted yet) */
-	uint32_t link = 0;
-	uint16_t rev[2] = {0}, end = 0;  /* (the change we're in: put in, taken out; and this paragraph's end's) */
-	Fld fld[8];
-	int nfld = 0, own = 0, kinds = 0, one = begun;   /* (own: a note whose own mark comes next; kinds: how notes are numbered is being said, 1 + end) */
-	TableIn *tab = NULL;
-	const WStyle *normal = NULL;
-	Styled ts = {0};
-	CellLook cell = {1, 1, 0, 0, AUTO_COLOR};
-	Look now = {0};
-	Para *p = NULL;
-	text_clear(b);
+	Body u = {.in = in, .d = in->d, .name = name, .text = text, .b = &in->d->text[text], .one = begun, .nrows = -1, .cell = {1, 1, 0, 0, AUTO_COLOR}};
+	int k;
+	text_clear(u.b);
 	for (int i = 0; i < in->nst; i++)
-		normal = in->st[i].kind == 'p' && !strcasecmp(in->st[i].name, "normal") ? &in->st[i] : normal;
-#define SKIPPED (nfld > 0 && !(fld[nfld - 1].kind == 1 && fld[nfld - 1].keep))
-#define LOOK() look_now(in, pstyle, *rstyle ? rstyle : NULL, tab && !nested ? ts.style : NULL, tab && ts.style ? parts_at(&ts, tab, cell.across) : 0, normal, &rp, &now, &hide), now.link = link ? link : *field_link ? doc_word(d, field_link) : 0, now.rev = rev[1] ? rev[1] : rev[0]
+		u.normal = in->st[i].kind == 'p' && !strcasecmp(in->st[i].name, "normal") ? &in->st[i] : u.normal;
 	while ((k = begun ? XML_START : xml_next(x)) > 0) {
 		begun = 0;
 		if (k == XML_TEXT) {
-			if (instr && nfld) {
-				size_t at = strlen(fld[nfld - 1].what);
-				snprintf(fld[nfld - 1].what + at, sizeof fld->what - at, "%.*s", (int)x->ntext, x->text);
-			} else if (t && p && !hide && !SKIPPED && !skip) {
-				LOOK();
-				if (own)
-					text_whole(d->note[own - 1].own, sizeof d->note->own, x->text, x->ntext), own = 0;
-				else
-					para_add(p, x->text, (int)x->ntext, doc_look(d, &now));
-			}
+			words_in_body(&u, x);
 			continue;
 		}
-		const char *n = xml_local(x->name), *v;
+		const char *n = xml_local(x->name);
 		int go = k == XML_START;
-		if (skip) {
-			skip += go ? 1 : -1;
+		if (u.skip) {
+			u.skip += go ? 1 : -1;
 			continue;
 		}
 		if (!go && until && !strcmp(n, until))
 			break;
-		if (go && left_out(n)) {
-			d->lost |= *n == 't' && n[1] == 'x' ? LOST_SHAPES : *n == 'F' ? 0 : LOST_FORMAT;
-			skip = 1;
-			continue;
-		}
-		if (!strcmp(n, "ins") || !strcmp(n, "del") || !strcmp(n, "moveFrom") || !strcmp(n, "moveTo")) {   /* (what's moved: out of one place, into another) */
-			int out = *n == 'd' || n[4] == 'F';
-			if (!inp)   /* (rows, or what's between paragraphs) */
-				d->lost |= go && tab ? LOST_FORMAT : 0;
-			else if (ppr)
-				end = go ? doc_rev(d, out, xml_at(x, "author"), xml_at(x, "date")) : end;
-			else if (go || rev[out])
-				rev[out] = go ? doc_rev(d, out, xml_at(x, "author"), xml_at(x, "date")) : 0;
-			continue;
-		}
-		if (!strcmp(n, "tbl")) {
-			if (go && tab && !nested && in->inner < 6) {
-				int inner = doc_text(d), wide = tab->c < tab->nwidth ? tab->width[tab->c] - 2 * tab->pad : 0;
-				in->inner++, (void)body_in(in, x, NULL, inner, NULL, wide > 0 ? wide : 1440), in->inner--;
-				b = &d->text[text];   /* (there are more of them now) */
-				cells_put(d, text, inner, tab->r < 0 ? 0 : tab->r, tab->c), p = NULL, inp = 0;
-			} else if (go && tab)
-				nested++, d->lost |= LOST_TABLES;
-			else if (go) {
-				tab = tablein_new(b->n), ts = (Styled){.look = BY_FIRST_ROW, .bands = {1, 1}}, ntab++;
-			} else if (nested)
-				nested--;
-			else if (tab) {
-				tablein_end(d, b, tab, one ? one : (int)((d->page.w - d->page.left - d->page.right) * 20));
-				tab = NULL;
-				if (one)
-					break;
-			}
-		} else if (tab && !nested && !strcmp(n, "tblStyle") && go) {
-			ts.style = style_by(in, xml_at(x, "val"), 't');
-			int deep = 0, line = 0, bands[2] = {0, 0};
-			for (const WStyle *w = ts.style; w && deep++ < 24; w = *w->base ? style_by(in, w->base, 't') : NULL) {   /* (the nearest that says) */
-				if (w->line && !line)
-					line = tab->line = w->line, tab->color = w->color;
-				for (int i = 0; i < 2; i++)
-					if (!bands[i] && w->bands[i] > 0)
-						bands[i] = ts.bands[i] = w->bands[i];
-			}
-		} else if (tab && !nested && go && !strcmp(n, "tblLook")) {
-			static const char *const by[] = {"firstRow", "lastRow", "firstColumn", "lastColumn", "noHBand", "noVBand"};
-			if ((v = xml_at(x, "val")))
-				ts.look = (int)strtoul(v, NULL, 16);
-			for (int i = 0; i < 6; i++)
-				if ((v = xml_at(x, by[i])))
-					ts.look = *v == '1' || *v == 't' || !strcmp(v, "on") ? ts.look | BY_FIRST_ROW << i : ts.look & ~(BY_FIRST_ROW << i);
-			if (ts.style && ts.look & BY_LAST_ROW) {
-				if (nrows < 0 && name)
-					rows = rows_in(in, name, &nrows);
-				ts.rows = rows && ntab <= nrows ? rows[ntab - 1] : 0;
-			}
-		} else if (tab && !nested && go && !strcmp(n, "gridCol")) {
-			if (tab->nwidth < 63)
-				tab->width[tab->nwidth++] = num_at(x, "w", 0);
-		} else if (tab && !nested && go && !strcmp(n, "tr")) {
-			tab->r++, tab->c = 0, tcell = 0;
-		} else if (tab && !nested && go && !strcmp(n, "gridBefore"))
-			tab->c = num_at(x, "val", 0) > 0 && num_at(x, "val", 0) < 60 ? num_at(x, "val", 0) : 0;
-		else if (tab && !nested && go && !strcmp(n, "trHeight")) {
-			if (tab->r < 2048)
-				tab->height[tab->r] = num_at(x, "val", 0);
-		} else if (tab && !nested && go && !strcmp(n, "tblHeader"))
-			tab->head |= tab->r == 0;
-		else if (tab && !nested && !strcmp(n, "tc")) {
-			if (go) {
-				tab->r = tab->r < 0 ? 0 : tab->r;
-				cell = (CellLook){1, 1, 0, 0, AUTO_COLOR};
-				tcell = 1, shaded = 0;
-			} else {
-				if (!shaded && ts.style)
-					cell.fill = parts_fill(in, ts.style, parts_at(&ts, tab, cell.across));
-				tablein_cell(tab, cell), tab->c += cell.across, tcell = 0;
-			}
-		} else if (tab && !nested && go && tcell && !inp && !strcmp(n, "gridSpan"))
-			cell.across = (uint8_t)(num_at(x, "val", 1) < 1 ? 1 : num_at(x, "val", 1) > 63 ? 63 : num_at(x, "val", 1));
-		else if (tab && !nested && go && tcell && !inp && !strcmp(n, "vMerge"))
-			cell.gone = (v = xml_at(x, "val")) && !strcmp(v, "restart") ? 0 : 2;
-		else if (tab && !nested && go && tcell && !inp && !strcmp(n, "vAlign"))
-			cell.valign = (v = xml_at(x, "val")) && !strcmp(v, "center") ? 1 : v && !strcmp(v, "bottom") ? 2 : 0;
-		else if (tab && !nested && go && !inp && !strcmp(n, "shd")) {
-			if (tcell)
-				cell.fill = shade(x), shaded = 1;
-		} else if (tab && !nested && !inp && (!strcmp(n, "tblBorders") || !strcmp(n, "tcBorders")))
-			tcb = go ? *(n + 1) == 'b' ? 1 : 2 : 0;
-		else if (tab && !nested && go && tcb) {
-			uint32_t c = 0;
-			int w = border(x, &c);
-			if (tcb == 1 && (!strcmp(n, "insideH") || !strcmp(n, "bottom") || !strcmp(n, "top")))
-				tab->line = w ? w : !strcmp(n, "insideH") ? 0 : tab->line, tab->color = w ? c : tab->color;
-			else if (tcb == 2 && w && !tab->line)
-				tab->line = w, tab->color = c;
-		} else if (tab && !nested && go && !inp && tab->r < 0 && !strcmp(n, "jc"))
-			tab->align = (v = xml_at(x, "val")) && !strcmp(v, "center") ? A_CENTER : v && (!strcmp(v, "right") || !strcmp(v, "end")) ? A_END : A_START;
-		else if (!strcmp(n, "p")) {
-			if (go) {
-				p = text_push(b), inp = 1, inr = 0, link = 0, rev[0] = rev[1] = end = 0;
-				if (tab)
-					p->row = tab->r < 0 ? 0 : tab->r, p->col = tab->c;
-				pp.n = rp.n = mark.n = 0, *pstyle = *rstyle = 0;
-			} else if (p) {
-				WStyle *w = style_by(in, pstyle, 'p');
-				int m = w && w->mine >= 0 ? w->mine : ST_NORMAL, was = breaks;
-				Set s = d->style[m].set;
-				if (tab && ts.style) {   /* (in a table: what the table's style sets, under what its own does) */
-					s = (Set){.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR};
-					ops_on(&in->defaults, NULL, &s, NULL), style_on(in, ts.style, NULL, &s, 0), parts_on(in, ts.style, nested ? 0 : parts_at(&ts, tab, cell.across), NULL, &s), style_on(in, w ? w : normal, NULL, &s, 0);
-				}
-				int numbered = 0;
-				for (int i = 0; i < pp.n; i++)
-					numbered |= pp.o[i].op == O_NUM || pp.o[i].op == O_LEVEL;
-				if (numbered) {   /* (its list's indents, and then its own) */
-					for (int i = 0; i < pp.n; i++)
-						if (pp.o[i].op == O_NUM || pp.o[i].op == O_LEVEL) {
-							Ops one = {&pp.o[i], 1, 1};
-							ops_on(&one, NULL, &s, NULL);
-						}
-					if (s.list)
-						s.left = d->list[s.list - 1].lv[s.level].left, s.first = -d->list[s.list - 1].lv[s.level].hang;
-					else
-						s.left = s.first = 0;
-				}
-				ops_on(&pp, NULL, &s, NULL);
-				if (s.rtl)   /* (Word's "left" there is where it starts) */
-					for (int i = 0; i < pp.n; i++)
-						if (pp.o[i].op == O_ALIGN && pp.o[i].w)
-							s.align = s.align == A_START ? A_START : A_END;
-				s.style = (uint16_t)m, s.breaks |= breaks == 2;
-				s.left = s.left < -7000 ? -7000 : s.left > 20000 ? 20000 : s.left;
-				p->set = doc_set(d, &s), breaks = 0;
-				rp.n = 0, *rstyle = 0;
-				for (int i = 0; i < mark.n; i++)
-					op_add(&rp, mark.o[i].op, mark.o[i].v, mark.o[i].w, mark.o[i].s);
-				LOOK();
-				now.link = 0, now.rev = 0;
-				p->look = doc_look(d, &now), p->rev = end;
-				d->style[m].used = 1;
-				if (was == 2 && !p->n && b->n > 1) {   /* (nothing after a page break: it's the next one that goes to the page) */
-					para_free(&b->p[--b->n]);
-					breaks = 2;
-				}
-				inp = 0, p = NULL;
-			}
-		} else if (!strcmp(n, "pPr"))
-			ppr = go;
-		else if (!strcmp(n, "pBdr"))
-			bord = go;
-		else if (bord && go) {
-			uint32_t c;
-			if (!strcmp(n, "bottom") && border(x, &c))
-				op_add(&pp, O_UNDERLINE, (int32_t)c, 0, NULL);
-		} else if (!strcmp(n, "tabs"))
-			tabs = go;
-		else if (!strcmp(n, "sectPr")) {
-			if (go && ppr)
-				d->lost |= LOST_SECTIONS;
-			sect = go;
-		} else if (sect && (!strcmp(n, "footnotePr") || !strcmp(n, "endnotePr")))
-			kinds = go ? *n == 'f' ? 1 : 2 : 0;
-		else if (sect && go) {
-			if (kinds && !strcmp(n, "numFmt"))
-				d->notes[kinds - 1] = numbered_by(xml_at(x, "val"));
-			else if (!strcmp(n, "pgSz")) {
-				double w = num_at(x, "w", 11906) / 20.0, h = num_at(x, "h", 16838) / 20.0;
-				if (w >= 72 && h >= 72 && w < 4000 && h < 4000)
-					d->page.w = w, d->page.h = h, d->page.across = w > h;
-			} else if (!strcmp(n, "pgMar")) {
-				Sheet *g = &d->page;
-				g->left = num_at(x, "left", 1440) / 20.0, g->right = num_at(x, "right", 1440) / 20.0, g->top = abs(num_at(x, "top", 1440)) / 20.0, g->bottom = abs(num_at(x, "bottom", 1440)) / 20.0;
-				g->head = num_at(x, "header", 720) / 20.0, g->foot = num_at(x, "footer", 720) / 20.0;
-				if (g->left + g->right > g->w - 36)
-					g->left = g->right = 36;
-				if (g->top + g->bottom > g->h - 72)
-					g->top = g->bottom = 36;
-			} else if (!strcmp(n, "titlePg"))
-				d->page.other_first = on(x);
-			else if ((!strcmp(n, "headerReference") || !strcmp(n, "footerReference")) && xml_at(x, "id")) {
-				v = xml_at(x, "type");
-				int which = !v || !strcmp(v, "default") ? -1 : *v == 'e' ? 2 : 0;
-				snprintf(which < 0 ? in->head[*n == 'f'] : in->other[which + (*n == 'f')], sizeof *in->head, "%.63s", xml_at(x, "id"));
-			} else if (!strcmp(n, "cols") && num_at(x, "num", 1) > 1)
-				d->lost |= LOST_SECTIONS;
-		} else if (!strcmp(n, "rPr"))
-			rpr = go;
-		else if (ppr && go && rpr) {
-			if (strcmp(n, "tab"))
-				setting(in, x, n, &mark);
-			if (!strcmp(n, "shd"))
-				op_add(&mark, O_BACK, (int32_t)shade(x), 0, NULL);
-		} else if (ppr && go) {
-			if (!strcmp(n, "pStyle") && (v = xml_at(x, "val")))
-				snprintf(pstyle, sizeof pstyle, "%s", v);
-			else if (!strcmp(n, "shd"))
-				op_add(&pp, O_FILL, (int32_t)shade(x), 0, NULL);
-			else if (strcmp(n, "tab") || tabs)
-				setting(in, x, n, &pp);
-		} else if (!strcmp(n, "r")) {
-			inr = go, own = 0;
-			if (go)
-				rp.n = 0, *rstyle = 0, hide = 0;
-		} else if (inr && rpr && go) {
-			if (!strcmp(n, "rStyle") && (v = xml_at(x, "val")))
-				snprintf(rstyle, sizeof rstyle, "%s", v);
-			else if (!strcmp(n, "shd"))
-				op_add(&rp, O_BACK, (int32_t)shade(x), 0, NULL);
-			else
-				setting(in, x, n, &rp);
-			for (int i = rp.n; go && i == rp.n && i; i = 0)
-				if (rp.o[i - 1].op == O_HIDE)
-					hide = rp.o[i - 1].v;
-		} else if (!strcmp(n, "hyperlink")) {
-			const Rel *r = go ? rel_by(in, xml_at(x, "id")) : NULL;
-			char to[700];
-			link = 0;
-			if (go) {
-				v = xml_at(x, "anchor");
-				snprintf(to, sizeof to, "%s%s%.60s", r ? r->to : "", v ? "#" : "", v ? v : "");
-				link = *to ? doc_word(d, to) : 0, d->lost |= *to == '#' ? LOST_FIELDS : 0;
-			}
-		} else if (!strcmp(n, "fldSimple")) {
-			if (go && nfld < 8) {
-				Fld *q = &fld[nfld++];
-				*q = (Fld){.kind = 1};
-				snprintf(q->what, sizeof q->what, "%s", xml_at(x, "instr") ? xml_at(x, "instr") : "");
-				int fk = field_kind(q->what);
-				q->keep = !fk, d->lost |= fk || strstr(q->what, "HYPERLINK") ? 0 : LOST_FIELDS;
-				if (fk && p) {
-					LOOK();
-					now.field = (uint16_t)fk, para_add(p, OBJECT, 3, doc_look(d, &now));
-				}
-			} else if (!go && nfld)
-				nfld--;
-		} else if (inr && go && !strcmp(n, "fldChar") && (v = xml_at(x, "fldCharType"))) {
-			if (!strcmp(v, "begin")) {
-				if (nfld < 8)
-					fld[nfld++] = (Fld){0};
-			} else if (nfld && !strcmp(v, "separate")) {
-				Fld *q = &fld[nfld - 1];
-				int fk = field_kind(q->what);
-				const char *h = strstr(q->what, "HYPERLINK");
-				q->kind = 1, q->keep = !fk && !(nfld > 1 && !fld[nfld - 2].keep), d->lost |= fk || h ? 0 : LOST_FIELDS;
-				if (h && (h = strchr(h, '"')))
-					snprintf(field_link, sizeof field_link, "%.*s", (int)strcspn(h + 1, "\""), h + 1);
-				if (fk && p) {
-					LOOK();
-					now.field = (uint16_t)fk, para_add(p, OBJECT, 3, doc_look(d, &now));
-				}
-			} else if (nfld && !strcmp(v, "end")) {
-				Fld *q = &fld[nfld - 1];
-				int fk = q->kind ? 0 : field_kind(q->what);
-				if (fk && p) {
-					LOOK();
-					now.field = (uint16_t)fk, para_add(p, OBJECT, 3, doc_look(d, &now));
-				}
-				nfld--, *field_link = 0;
-			}
-		} else if (!strcmp(n, "instrText") || !strcmp(n, "delInstrText"))
-			instr = go;
-		else if (inr && (!strcmp(n, "t") || !strcmp(n, "delText")))
-			t = go;
-		else if (inr && go && p && !hide && !SKIPPED && (!strcmp(n, "tab") || !strcmp(n, "ptab"))) {
-			LOOK();
-			para_add(p, "\t", 1, doc_look(d, &now));
-		} else if (inr && go && p && !hide && !SKIPPED && (!strcmp(n, "br") || !strcmp(n, "cr"))) {
-			v = xml_at(x, "type");
-			if (v && !strcmp(v, "page") && !tab) {   /* (what follows is another paragraph, at the top of a page) */
-				WStyle *w = style_by(in, pstyle, 'p');
-				Set s = d->style[w && w->mine >= 0 ? w->mine : ST_NORMAL].set;
-				ops_on(&pp, NULL, &s, NULL);
-				s.style = (uint16_t)(w && w->mine >= 0 ? w->mine : ST_NORMAL), s.breaks |= breaks == 2;
-				int empty = !p->n;
-				LOOK();
-				if (empty && b->n > 1 && !b->p[b->n - 2].table && !s.list) {   /* (a paragraph with nothing before the break: only the break) */
-					breaks = 2;
-				} else {
-					s.after = 0;
-					p->set = doc_set(d, &s), p->look = doc_look(d, &now);
-					p = text_push(b), breaks = 2;
-				}
-			} else if (!v || strcmp(v, "column")) {
-				LOOK();
-				para_add(p, "\n", 1, doc_look(d, &now));
-			}
-		} else if (inr && go && p && !hide && !SKIPPED && !strcmp(n, "noBreakHyphen")) {
-			LOOK();
-			para_add(p, "\xe2\x80\x91", 3, doc_look(d, &now));
-		} else if (inr && go && p && !hide && !SKIPPED && !strcmp(n, "sym") && (v = xml_at(x, "char"))) {
-			char o[5];
-			const char *font = xml_at(x, "font");
-			int c = (int)(strtoul(v, NULL, 16) & 0xffff), is = symbol_char(c, font ? font : "");
-			LOOK();
-			if (is == c && font)   /* (one of that font's own) */
-				look_font(&now, font);
-			para_add(p, o, utf8_put((uint32_t)is, o), doc_look(d, &now));
-		} else if (inr && go && (!strcmp(n, "footnoteReference") || !strcmp(n, "endnoteReference"))) {
-			if (!p || hide || SKIPPED)
-				continue;
-			int note = in->root == BODY && !in->deep ? note_met(in, *n == 'e', xml_at(x, "id")) : 0;
-			b = &d->text[text];   /* (there's another of them now) */
-			if (!note) {
-				d->lost |= LOST_NOTES;
-				continue;
-			}
-			LOOK();
-			now.field = FIELD_NOTE, now.note = (uint16_t)note, now.link = 0, para_add(p, OBJECT, 3, doc_look(d, &now));
-			own = (v = xml_at(x, "customMarkFollows")) && (*v == '1' || *v == 't' || !strcmp(v, "on")) ? note : 0;
-		} else if (inr && go && p && in->noting && !hide && (!strcmp(n, "footnoteRef") || !strcmp(n, "endnoteRef"))) {
-			LOOK();
-			now.field = FIELD_MARK, now.note = (uint16_t)in->noting, para_add(p, OBJECT, 3, doc_look(d, &now));
-		} else if (go && !strcmp(n, "commentReference"))
-			d->lost |= LOST_COMMENTS;
-		else if (go && !strcmp(n, "oMath"))
-			d->lost |= LOST_SHAPES;
-		else if (go && (!strcmp(n, "drawing") || !strcmp(n, "pict") || !strcmp(n, "object"))) {
-			int vml = *n != 'd', seen = p && !hide && !SKIPPED;
-			LOOK();
-			Look l = now;
-			Node *t = tree_from(x, words_in, in);
-			b = &d->text[text];   /* (there may be more of them now) */
-			if (seen)
-				vml ? vml_in(in, t, p, &l) : drawing_in(in, t, p, &l);
-			tree_free(t);
-		}
+		if (go && left_out(n))
+			in->d->lost |= *n == 't' && n[1] == 'x' ? LOST_SHAPES : *n == 'F' ? 0 : LOST_FORMAT, u.skip = 1;
+		else if (!strcmp(n, "ins") || !strcmp(n, "del") || !strcmp(n, "moveFrom") || !strcmp(n, "moveTo"))
+			change_in(&u, x, n, go);
+		else if (strcmp(n, "tbl"))
+			body_part(&u, x, n, go);
+		else if (table_in(&u, x, go))
+			break;
 	}
-#undef LOOK
-#undef SKIPPED
-	if (tab)   /* (a file cut short) */
-		tablein_end(d, b, tab, 9000);
-	free(pp.o), free(rp.o), free(mark.o), free(rows);
+	if (u.tab)   /* (a file cut short) */
+		tablein_end(in->d, u.b, u.tab, 9000);
+	free(u.pp.o), free(u.rp.o), free(u.mark.o), free(u.rows);
 	return k;
 }
 
