@@ -199,6 +199,7 @@ Client *tb_group_last_used(const Group *g)
 /* ---- a program's files on its button's menu: pinned ones (~/.config/deskpad/pinned-files, "id<tab>path" a line),
  * then the ones it opened lately (recently-used.xbel) ---- */
 
+enum { MAX_FREQUENT = 8 };   /* (of the programs used most, in the Start menu) */
 #define MAX_JUMP_PINS 6
 #define MAX_JUMP_RECENT 8
 
@@ -647,7 +648,7 @@ void taskbar_start_menu(void)
 		return;
 	}
 	static MenuItem items[32];
-	static char logoff_label[160], user_label[160], browser_id[256], freq_ids[6][128];
+	static char logoff_label[160], user_label[160], browser_id[256], freq_ids[MAX_FREQUENT][128];
 	static char pic_cmd[8600], music_cmd[8600], pic_ctx[2100], music_ctx[2100], docs_ctx[2100], home_ctx[2100];
 	const char *user = getenv("USER");
 	if (!user || !*user) {
@@ -677,9 +678,9 @@ void taskbar_start_menu(void)
 	snprintf(docs_ctx, sizeof docs_ctx, "dir:%s", dir);
 	const char *home = getenv("HOME");
 	snprintf(home_ctx, sizeof home_ctx, "dir:%s", home && *home ? home : "/");
-	/* the left column: the browser and Files, the programs used most, All Programs at its foot; the right one:
-	 * the places, then Settings, Printers, Help, Run; along the bottom the user, Log Off and Shut Down (Windows
-	 * XP's layout, in Windows 2000's grey) */
+	/* the left column: the browser and Files, the programs used most; the right one: the places, then Settings,
+	 * Printers, Help, Run, and All Programs at its foot, so that everything with a submenu is at the side it opens on;
+	 * along the bottom the user, Log Off and Shut Down (Windows XP's layout, in Windows 2000's grey) */
 	int n = 0;
 	items[n++] = (MenuItem){.label = "", .field = 1, .column = 3, .icon_name = "system-search",
 	                        .hint = _("Search programs and files")};
@@ -693,13 +694,16 @@ void taskbar_start_menu(void)
 	items[n++] = (MenuItem){.label = _("Files"), .command = "if command -v deskpad-explorer >/dev/null; then exec deskpad-explorer; else exec xdg-open \"$HOME\"; fi",
 	                        .icon = MENU_ICON_FOLDER, .icon_name = "system-file-manager", .bold = 1, .ctx = home_ctx};
 	items[n++] = (MenuItem){.separator = 1};
-	/* the programs used most (as they start: frequent.c), else Deskpad's own to begin with */
+	/* the programs used most (as they start: frequent.c), else Deskpad's own to begin with: as many as the right column
+	   has room for beside it */
 	char got[16][128];
 	int ng = frequent_list(got, 16), nf = 0;
 	static const char *const starters[] = {"deskpad-notepad.desktop", "deskpad-write.desktop", "deskpad-paint.desktop",
-	                                       "deskpad-media.desktop", "deskpad-calc.desktop", "deskpad-cmd.desktop"};
-	for (int pass = 0; pass < 2 && nf < 6; pass++)
-		for (int i = 0; i < (pass ? 6 : ng) && nf < 6; i++) {
+	                                       "deskpad-media.desktop", "deskpad-calc.desktop", "deskpad-cmd.desktop",
+	                                       "deskpad-sheet.desktop", "deskpad-taskmgr.desktop"};
+	int most = MAX_FREQUENT - !settings.show_run - (*browser_id != 0);
+	for (int pass = 0; pass < 2 && nf < most; pass++)
+		for (int i = 0; i < (pass ? MAX_FREQUENT : ng) && nf < most; i++) {
 			const char *id = pass ? starters[i] : got[i], *name, *cmd, *icon;
 			int dup = !strcmp(id, browser_id) || !strcmp(id, "deskpad-explorer.desktop");
 			for (int k = 0; k < nf && !dup; k++)
@@ -711,9 +715,6 @@ void taskbar_start_menu(void)
 			                        .data = freq_ids[nf]};
 			nf++;
 		}
-	items[n++] = (MenuItem){.separator = 1, .push_down = 1};
-	items[n++] = (MenuItem){.label = _("All Programs"), .sub = prog, .nsub = nprog, .disabled = !nprog,
-	                        .icon = MENU_ICON_FOLDER, .bold = 1};
 	items[n++] = (MenuItem){.label = _("Documents"), .sub = doc_items, .nsub = ndocs, .icon = MENU_ICON_FOLDER,
 	                        .icon_name = "folder-documents", .column = 1, .command = doc_cmd[MAX_RECENT], .ctx = docs_ctx};
 	items[n++] = (MenuItem){.label = _("Pictures"), .command = pic_cmd, .icon = MENU_ICON_FOLDER,
@@ -732,6 +733,9 @@ void taskbar_start_menu(void)
 	if (settings.show_run)
 		items[n++] = (MenuItem){.label = _("Run..."), .action = tb_open_run, .icon = MENU_ICON_APP, .icon_name = "system-run",
 		                        .column = 1};
+	items[n++] = (MenuItem){.separator = 1, .push_down = 1, .column = 1};
+	items[n++] = (MenuItem){.label = _("All Programs"), .sub = prog, .nsub = nprog, .disabled = !nprog,
+	                        .icon = MENU_ICON_FOLDER, .bold = 1, .column = 1};
 	items[n++] = (MenuItem){.label = user_label, .face = 1, .column = 2, .command = "exec deskpad-control users",
 	                        .ctx = "user"};
 	if (settings.show_log_off)
