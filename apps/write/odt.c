@@ -1072,7 +1072,7 @@ int odt_save(Doc *d, const char *path)
 	zip_put(z, "<manifest:file-entry manifest:full-path=\"content.xml\" manifest:media-type=\"text/xml\"/><manifest:file-entry manifest:full-path=\"styles.xml\" manifest:media-type=\"text/xml\"/><manifest:file-entry manifest:full-path=\"meta.xml\" manifest:media-type=\"text/xml\"/><manifest:file-entry manifest:full-path=\"settings.xml\" manifest:media-type=\"text/xml\"/>");
 	for (int i = 0; i < d->npic; i++)
 		if (pic[i])
-			zip_printf(z, "<manifest:file-entry manifest:full-path=\"Pictures/image%d.%s\" manifest:media-type=\"image/%s\"/>", i + 1, d->pic[i].kind, d->pic[i].kind);
+			zip_printf(z, "<manifest:file-entry manifest:full-path=\"Pictures/image%d.%s\" manifest:media-type=\"image/%s%s\"/>", i + 1, d->pic[i].kind, pic_type(d->pic[i].kind), d->pic[i].kind);
 	zip_put(z, "</manifest:manifest>");
 	zip_begin(z, "settings.xml", 1);   /* (between paragraphs, what each asks for added, or the larger: its name says less) */
 	zip_printf(z, "%s<office:document-settings " NS " xmlns:config=\"urn:oasis:names:tc:opendocument:xmlns:config:1.0\"><office:settings><config:config-item-set config:name=\"ooo:configuration-settings\">"

@@ -31,11 +31,13 @@ void *zip_whole(const Zip *z, const char *name, size_t *n);
 typedef struct { ZipIn f; } XmlPart;
 int part_open(const Zip *z, const char *name, XmlPart *p, Xml *x);
 void part_shut(Doc *d, XmlPart *p, Xml *x, int last);
-int symbol_char(int c, const char *font);                  /* (a letter of Symbol's or Wingdings' as what it shows; as it was, not known) */
 void used_in(const Doc *d, uint8_t *pic, uint8_t *word);   /* (its pictures and addresses that are in its text: a mark for each) */
 void zip_attr(ZipOut *z, const char *k, const char *v);
 int pic_kind(const void *data, size_t n, const char **kind, int *w, int *h);   /* (a picture's kind and size, from its start; 0: not one that can be shown) */
 uint8_t *pic_png(Pic *p, size_t *n);
+const char *pic_type(const char *kind);   /* (what goes between "image/" and it, as a type) */
+#define PIC_TYPES "<Default Extension=\"png\" ContentType=\"image/png\"/><Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/><Default Extension=\"gif\" ContentType=\"image/gif\"/><Default Extension=\"bmp\" ContentType=\"image/bmp\"/>" \
+	"<Default Extension=\"emf\" ContentType=\"image/x-emf\"/><Default Extension=\"wmf\" ContentType=\"image/x-wmf\"/><Default Extension=\"emz\" ContentType=\"image/x-emz\"/><Default Extension=\"wmz\" ContentType=\"image/x-wmz\"/>"
 void look_font(Look *l, const char *name);
 
 /* a table as it's read: its cells come one by one, and how many there are is known at its end */

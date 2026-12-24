@@ -636,7 +636,7 @@ int odp_save(Deck *d, const char *path)
 		if (o.pic[i]) {
 			const Pic *p = &d->pool->pic[i - 1];
 			snprintf(t, sizeof t, "Pictures/%d.%s", i, p->kind), zip_begin(z, t, 0), zip_write(z, p->data, p->n);
-			putf(&mf, "<manifest:file-entry manifest:full-path=\"%s\" manifest:media-type=\"image/%s\"/>", t, p->kind);
+			putf(&mf, "<manifest:file-entry manifest:full-path=\"%s\" manifest:media-type=\"image/%s%s\"/>", t, pic_type(p->kind), p->kind);
 		}
 	charts_out(&o, z, &mf), put(&mf, "</manifest:manifest>"), part(z, "META-INF/manifest.xml", &mf);
 	for (int i = 0; i < o.nmade; i++)

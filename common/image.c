@@ -57,12 +57,12 @@ static void premultiply(Image *img)
 	}
 }
 
-static int load_png(const char *path, Image *img)
+static int load_png(const void *data, size_t n, Image *img)
 {
 	png_image p;
 	memset(&p, 0, sizeof p);
 	p.version = PNG_IMAGE_VERSION;
-	if (!png_image_begin_read_from_file(&p, path))
+	if (!png_image_begin_read_from_memory(&p, data, n))
 		return -1;
 	if (p.width < 1 || p.height < 1 || p.width > MAX_SIDE || p.height > MAX_SIDE) {
 		png_image_free(&p);
@@ -96,11 +96,8 @@ static void jpeg_fail(j_common_ptr c)
 	longjmp(((struct jerr *)c->err)->jump, 1);
 }
 
-static int load_jpeg(const char *path, Image *img)
+static int load_jpeg(const void *data, size_t n, Image *img)
 {
-	FILE *f = fopen(path, "rb");
-	if (!f)
-		return -1;
 	struct jpeg_decompress_struct c;
 	struct jerr err;
 	unsigned char *volatile row = NULL;
@@ -108,14 +105,13 @@ static int load_jpeg(const char *path, Image *img)
 	err.mgr.error_exit = jpeg_fail;
 	if (setjmp(err.jump)) {
 		jpeg_destroy_decompress(&c);
-		fclose(f);
 		free(row);
 		free(img->px);
 		img->px = NULL;
 		return -1;
 	}
 	jpeg_create_decompress(&c);
-	jpeg_stdio_src(&c, f);
+	jpeg_mem_src(&c, (unsigned char *)(uintptr_t)data, (unsigned long)n);
 	jpeg_read_header(&c, TRUE);
 	/* libjpeg-turbo writes the pixels in the words' own order itself (with its own SIMD); plain libjpeg gives
 	   RGB, turned into them here */
@@ -148,7 +144,6 @@ static int load_jpeg(const char *path, Image *img)
 	jpeg_finish_decompress(&c);
 	jpeg_destroy_decompress(&c);
 	free(row);
-	fclose(f);
 	return 0;
 }
 
@@ -386,40 +381,33 @@ static int load_bmp(Bytes b, Image *img)
 	return 0;
 }
 
-/* a file's bytes, for those two: free's */
-static uint8_t *bytes_of(FILE *f, size_t *n)
+int image_read(const void *data, size_t n, Image *img)
 {
-	long size = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
-	uint8_t *p = size > 0 && size <= 1L << 30 ? malloc((size_t)size) : NULL;
-	rewind(f);
-	if (p && (*n = fread(p, 1, (size_t)size, f)) == 0)
-		free(p), p = NULL;
-	return p;
+	memset(img, 0, sizeof *img);
+	if (n > 8 && !memcmp(data, "\x89PNG", 4))
+		return load_png(data, n, img);
+	if (n > 3 && !memcmp(data, "\xff\xd8\xff", 3))
+		return load_jpeg(data, n, img);
+	if (n > 4 && !memcmp(data, "GIF8", 4))
+		return load_gif((Bytes){.p = data, .n = n}, img);
+	if (n > 2 && !memcmp(data, "BM", 2))
+		return load_bmp((Bytes){.p = data, .n = n}, img);
+	return -1;
 }
 
 int image_load(const char *path, Image *img)
 {
 	memset(img, 0, sizeof *img);
 	FILE *f = fopen(path, "rb");
-	unsigned char magic[4] = {0};
 	if (!f)
 		return -1;
-	size_t n = fread(magic, 1, 4, f);
-	int gif = n == 4 && !memcmp(magic, "GIF8", 4), bmp = n == 4 && !memcmp(magic, "BM", 2);
-	Bytes b = {0};
-	uint8_t *all = gif || bmp ? bytes_of(f, &b.n) : NULL;
-	fclose(f);
-	if (gif || bmp) {
-		b.p = all;
-		int r = !all ? -1 : gif ? load_gif(b, img) : load_bmp(b, img);
-		free(all);
-		return r;
-	}
-	if (n == 4 && magic[0] == 0x89 && magic[1] == 'P' && magic[2] == 'N' && magic[3] == 'G')
-		return load_png(path, img);
-	if (n >= 3 && magic[0] == 0xff && magic[1] == 0xd8 && magic[2] == 0xff)
-		return load_jpeg(path, img);
-	return -1;
+	long size = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
+	uint8_t *all = size > 0 && size <= 1L << 30 ? malloc((size_t)size) : NULL;
+	rewind(f);
+	size_t n = all ? fread(all, 1, (size_t)size, f) : 0;
+	int r = n ? image_read(all, n, img) : -1;
+	free(all), fclose(f);
+	return r;
 }
 
 int image_size(const char *path, int *w, int *h)

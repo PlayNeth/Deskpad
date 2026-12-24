@@ -641,7 +641,7 @@ int pptx_save(Deck *d, const char *path)
 	strftime(now, sizeof now, "%Y-%m-%dT%H:%M:%SZ", gmtime(&clock));
 	zip_begin(z, "[Content_Types].xml", 1);
 	zip_put(z, HEAD "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>"
-	           "<Default Extension=\"png\" ContentType=\"image/png\"/><Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/><Default Extension=\"gif\" ContentType=\"image/gif\"/><Default Extension=\"bmp\" ContentType=\"image/bmp\"/>");
+	           PIC_TYPES);
 #define P "application/vnd.openxmlformats-officedocument.presentationml."
 	zip_put(z, "<Override PartName=\"/ppt/presentation.xml\" ContentType=\"" P "presentation.main+xml\"/><Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/><Override PartName=\"/docProps/app.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.extended-properties+xml\"/>");
 	for (int i = 1; i <= masters + notes; i++)

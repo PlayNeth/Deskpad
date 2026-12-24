@@ -1,5 +1,6 @@
 /* Rich text (.rtf): what WordPad saved, and what programs give each other through the clipboard. */
 #include "files.h"
+#include "../works/metafile.h"
 
 #include <ctype.h>
 #include <iconv.h>
@@ -837,7 +838,7 @@ static void para_rtf(Out *o, const Para *p, const char *end)
 				}
 				Pic *k = &d->pic[l->pic - 1];
 				static const char hexs[] = "0123456789abcdef";
-				int own = !strcmp(k->kind, "png") || !strcmp(k->kind, "jpeg");   /* (the kinds it has: any other goes as a PNG) */
+				int own = !strcmp(k->kind, "png") || !strcmp(k->kind, "jpeg") || !strcmp(k->kind, "emf");   /* (the kinds it has: any other goes as a PNG) */
 				size_t n = k->n;
 				uint8_t *made = own ? NULL : pic_png(k, &n);
 				const uint8_t *data = own ? k->data : made;

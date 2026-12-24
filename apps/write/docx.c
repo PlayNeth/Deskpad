@@ -1,6 +1,7 @@
 /* Word's files (.docx), read and written by us. What a style says is kept as a list of what it sets, so one made from
  * another is the other's list and then its own; the document has the result. */
 #include "files.h"
+#include "../works/metafile.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -1291,7 +1292,7 @@ int docx_save(Doc *d, const char *path)
 	used_in(d, pic, word);
 	zip_begin(z, "[Content_Types].xml", 1);
 	zip_printf(z, "%s<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>"
-	              "<Default Extension=\"png\" ContentType=\"image/png\"/><Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/><Default Extension=\"gif\" ContentType=\"image/gif\"/><Default Extension=\"bmp\" ContentType=\"image/bmp\"/>", decl);
+	              PIC_TYPES, decl);
 	static const char wm[] = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
 	zip_printf(z, "<Override PartName=\"/word/document.xml\" ContentType=\"%sdocument.main+xml\"/><Override PartName=\"/word/styles.xml\" ContentType=\"%sstyles+xml\"/><Override PartName=\"/word/numbering.xml\" ContentType=\"%snumbering+xml\"/>"
 	              "<Override PartName=\"/word/settings.xml\" ContentType=\"%ssettings+xml\"/>", wm, wm, wm, wm);
