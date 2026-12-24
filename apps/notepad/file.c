@@ -65,7 +65,8 @@ static int valid_utf8(const unsigned char *s, size_t n)
 	return 1;
 }
 
-int file_read_as(const char *path, Text *t, int force, int *enc, int *eol, char *err, size_t errn)
+/* a file's bytes, all of them; NULL when they can't be had, err saying why */
+static unsigned char *read_whole(const char *path, size_t *n, char *err, size_t errn)
 {
 	int fd = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK);   /* (a pipe with no one writing isn't waited on) */
 	struct stat st;
@@ -73,13 +74,13 @@ int file_read_as(const char *path, Text *t, int force, int *enc, int *eol, char 
 		snprintf(err, errn, "%s", strerror(errno));
 		if (fd >= 0)
 			close(fd);
-		return -1;
+		return NULL;
 	}
 	if (!S_ISREG(st.st_mode) || (size_t)st.st_size > MAX_FILE) {   /* (folders, devices, pipes: not text to edit) */
 		snprintf(err, errn, "%s", S_ISDIR(st.st_mode) ? strerror(EISDIR) : !S_ISREG(st.st_mode)
 		         ? _("This is not a file Notepad can open.") : _("The file is too large for Notepad."));
 		close(fd);
-		return -1;
+		return NULL;
 	}
 	/* (read to its end: the size said is only where to start, as files in /proc and pipes say none) */
 	size_t cap = (size_t)st.st_size + 4096, got = 0;
@@ -91,7 +92,7 @@ int file_read_as(const char *path, Text *t, int force, int *enc, int *eol, char 
 				snprintf(err, errn, "%s", _("The file is too large for Notepad."));
 				free(raw);
 				close(fd);
-				return -1;
+				return NULL;
 			}
 			unsigned char *more = realloc(raw, cap * 2);
 			if (!more) {
@@ -107,7 +108,7 @@ int file_read_as(const char *path, Text *t, int force, int *enc, int *eol, char 
 			snprintf(err, errn, "%s", strerror(errno));
 			free(raw);
 			close(fd);
-			return -1;
+			return NULL;
 		}
 		if (r == 0)
 			break;
@@ -117,18 +118,22 @@ int file_read_as(const char *path, Text *t, int force, int *enc, int *eol, char 
 	if (failed) {
 		free(raw);
 		snprintf(err, errn, "%s", strerror(ENOMEM));
-		return -1;
+		return NULL;
 	}
-	size_t n = got;
-	/* the encoding */
-	size_t skip = 0;
+	*n = got;
+	return raw;
+}
+
+/* the encoding a file seems to be in; skip: its mark's length */
+static int guess_encoding(const unsigned char *raw, size_t n, size_t *skip)
+{
 	int e = ENC_UTF8;
 	if (n >= 3 && raw[0] == 0xef && raw[1] == 0xbb && raw[2] == 0xbf)
-		e = ENC_UTF8_BOM, skip = 3;
+		e = ENC_UTF8_BOM, *skip = 3;
 	else if (n >= 2 && raw[0] == 0xff && raw[1] == 0xfe)
-		e = ENC_UTF16LE, skip = 2;
+		e = ENC_UTF16LE, *skip = 2;
 	else if (n >= 2 && raw[0] == 0xfe && raw[1] == 0xff)
-		e = ENC_UTF16BE, skip = 2;
+		e = ENC_UTF16BE, *skip = 2;
 	else if (n >= 4 && n % 2 == 0) {   /* (no mark: UTF-16 by the zeros on one side) */
 		size_t z0 = 0, z1 = 0, look = n < 4096 ? n : 4096;
 		for (size_t i = 0; i + 1 < look; i += 2)
@@ -140,27 +145,41 @@ int file_read_as(const char *path, Text *t, int force, int *enc, int *eol, char 
 	}
 	if (e == ENC_UTF8 && !valid_utf8(raw, n))
 		e = ENC_ANSI;
-	if (force >= 0 && force < NENC && force != e) {   /* (reopened in an encoding chosen: that one, its mark skipped) */
-		skip = 0;
-		if (force == ENC_UTF8_BOM && n >= 3 && raw[0] == 0xef && raw[1] == 0xbb && raw[2] == 0xbf)
-			skip = 3;
-		else if ((force == ENC_UTF16LE && n >= 2 && raw[0] == 0xff && raw[1] == 0xfe) ||
-		         (force == ENC_UTF16BE && n >= 2 && raw[0] == 0xfe && raw[1] == 0xff))
-			skip = 2;
-		if ((force == ENC_UTF8 || force == ENC_UTF8_BOM) && !valid_utf8(raw + skip, n - skip)) {
-			free(raw);
-			snprintf(err, errn, "%s", _("The file isn't valid UTF-8."));
-			return -1;
+	return e;
+}
+
+/* the mark of an encoding chosen (its length: 0 when it isn't there) */
+static size_t mark_len(const unsigned char *raw, size_t n, int force)
+{
+	size_t skip = 0;
+	if (force == ENC_UTF8_BOM && n >= 3 && raw[0] == 0xef && raw[1] == 0xbb && raw[2] == 0xbf)
+		skip = 3;
+	else if ((force == ENC_UTF16LE && n >= 2 && raw[0] == 0xff && raw[1] == 0xfe) ||
+	         (force == ENC_UTF16BE && n >= 2 && raw[0] == 0xfe && raw[1] == 0xff))
+		skip = 2;
+	return skip;
+}
+
+/* the character at *i in UTF-16, *i moved past it */
+static unsigned utf16_at(const unsigned char *raw, size_t n, size_t *i, int e)
+{
+	size_t at = *i;
+	unsigned cp = e == ENC_UTF16LE ? (unsigned)(raw[at] | raw[at + 1] << 8) : (unsigned)(raw[at] << 8 | raw[at + 1]);
+	at += 2;
+	if (cp >= 0xd800 && cp < 0xdc00 && at + 1 < n) {   /* (a surrogate pair) */
+		unsigned lo = e == ENC_UTF16LE ? (unsigned)(raw[at] | raw[at + 1] << 8) : (unsigned)(raw[at] << 8 | raw[at + 1]);
+		if (lo >= 0xdc00 && lo < 0xe000) {
+			cp = 0x10000 + ((cp - 0xd800) << 10) + (lo - 0xdc00);
+			at += 2;
 		}
-		e = force;
 	}
-	/* to UTF-8, lines ending in '\n' */
-	char *o = malloc(n * 3 + 4);
-	if (!o) {
-		free(raw);
-		snprintf(err, errn, "%s", strerror(ENOMEM));
-		return -1;
-	}
+	*i = at;
+	return cp;
+}
+
+/* to UTF-8, lines ending in '\n'; the length written in o, and which end of line is the commonest */
+static size_t to_utf8(const unsigned char *raw, size_t skip, size_t n, int e, char *o, int *eol)
+{
 	size_t on = 0, crlf = 0, lf = 0, cr = 0;
 	int prev_cr = 0;
 	for (size_t i = skip; i < n;) {
@@ -168,15 +187,7 @@ int file_read_as(const char *path, Text *t, int force, int *enc, int *eol, char 
 		if (e == ENC_UTF16LE || e == ENC_UTF16BE) {
 			if (i + 1 >= n)
 				break;
-			cp = e == ENC_UTF16LE ? (unsigned)(raw[i] | raw[i + 1] << 8) : (unsigned)(raw[i] << 8 | raw[i + 1]);
-			i += 2;
-			if (cp >= 0xd800 && cp < 0xdc00 && i + 1 < n) {   /* (a surrogate pair) */
-				unsigned lo = e == ENC_UTF16LE ? (unsigned)(raw[i] | raw[i + 1] << 8) : (unsigned)(raw[i] << 8 | raw[i + 1]);
-				if (lo >= 0xdc00 && lo < 0xe000) {
-					cp = 0x10000 + ((cp - 0xd800) << 10) + (lo - 0xdc00);
-					i += 2;
-				}
-			}
+			cp = utf16_at(raw, n, &i, e);
 		} else if (e == ENC_ANSI) {
 			cp = raw[i++];
 			if (cp >= 0x80 && cp < 0xa0 && cp1252[cp - 0x80])
@@ -221,9 +232,35 @@ int file_read_as(const char *path, Text *t, int force, int *enc, int *eol, char 
 	}
 	if (prev_cr)
 		cr++;
+	*eol = crlf >= lf && crlf >= cr && crlf ? EOL_CRLF : cr > lf ? EOL_CR : EOL_LF;
+	return on;
+}
+
+int file_read_as(const char *path, Text *t, int force, int *enc, int *eol, char *err, size_t errn)
+{
+	size_t n, skip = 0;
+	unsigned char *raw = read_whole(path, &n, err, errn);
+	if (!raw)
+		return -1;
+	int e = guess_encoding(raw, n, &skip);
+	if (force >= 0 && force < NENC && force != e) {   /* (reopened in an encoding chosen: that one, its mark skipped) */
+		skip = mark_len(raw, n, force);
+		if ((force == ENC_UTF8 || force == ENC_UTF8_BOM) && !valid_utf8(raw + skip, n - skip)) {
+			free(raw);
+			snprintf(err, errn, "%s", _("The file isn't valid UTF-8."));
+			return -1;
+		}
+		e = force;
+	}
+	char *o = malloc(n * 3 + 4);
+	if (!o) {
+		free(raw);
+		snprintf(err, errn, "%s", strerror(ENOMEM));
+		return -1;
+	}
+	size_t on = to_utf8(raw, skip, n, e, o, eol);
 	free(raw);
 	*enc = e;
-	*eol = crlf >= lf && crlf >= cr && crlf ? EOL_CRLF : cr > lf ? EOL_CR : EOL_LF;
 	text_set(t, o, on);
 	free(o);
 	return 0;
