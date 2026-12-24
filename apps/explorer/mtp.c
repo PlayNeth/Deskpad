@@ -361,81 +361,90 @@ static void match_gvfs_mounts(MtpDev *list, int count)
 	}
 }
 
-static int scan_all(int allow_notify)
+/* the USB device sn, when it's a phone (or a player): whether it is, what it is in *m */
+static int read_device(const char *usb_root, const char *sn, MtpDev *m)
 {
-	MtpDev fresh[MAX_MTP];
+	if (sn[0] == '.' || strchr(sn, ':') || !strncmp(sn, "usb", 3))
+		return 0;
+	char p[PATH_MAX], t[64];
+	snprintf(p, sizeof p, "%s/%s/busnum", usb_root, sn);
+	if (!hw_read(p, t, sizeof t))
+		return 0;
+	int bus = atoi(t);
+	snprintf(p, sizeof p, "%s/%s/devnum", usb_root, sn);
+	if (!hw_read(p, t, sizeof t))
+		return 0;
+	int dev = atoi(t);
+	if (bus <= 0 || dev <= 0)
+		return 0;
+	snprintf(p, sizeof p, "%s/%s/bDeviceClass", usb_root, sn);
+	if (hw_read(p, t, sizeof t) && !strcmp(t, "09"))
+		return 0;   /* (a USB hub) */
+
+	int maj = 0, min = 0;
+	snprintf(p, sizeof p, "%s/%s/dev", usb_root, sn);
+	if (hw_read(p, t, sizeof t))
+		sscanf(t, "%d:%d", &maj, &min);
+
+	int is_mtp = 0, no_probe = 0;
+	char u_mfg[128] = "", u_prod[128] = "";
+	if (maj > 0)
+		read_udev_mtp(maj, min, &is_mtp, &no_probe, u_mfg, sizeof u_mfg, u_prod, sizeof u_prod);
+	if (!is_mtp && !no_probe)
+		is_mtp = probe_sysfs_ifaces(usb_root, sn);
+	if (!is_mtp)
+		return 0;
+
+	memset(m, 0, sizeof *m);
+	m->bus = bus;
+	m->dev = dev;
+	copy_str(m->sysname, sizeof m->sysname, sn);
+	snprintf(m->obj, sizeof m->obj, "mtp:usb:%03d,%03d", bus, dev);
+
+	char mfg[128] = "", prod[128] = "";
+	snprintf(p, sizeof p, "%s/%s/manufacturer", usb_root, sn);
+	hw_read(p, mfg, sizeof mfg);
+	snprintf(p, sizeof p, "%s/%s/product", usb_root, sn);
+	hw_read(p, prod, sizeof prod);
+	snprintf(p, sizeof p, "%s/%s/serial", usb_root, sn);
+	hw_read(p, m->serial, sizeof m->serial);
+	char vid[16] = "", pid[16] = "";
+	snprintf(p, sizeof p, "%s/%s/idVendor", usb_root, sn);
+	hw_read(p, vid, sizeof vid);
+	snprintf(p, sizeof p, "%s/%s/idProduct", usb_root, sn);
+	hw_read(p, pid, sizeof pid);
+	if (strlen(vid) == 4 && strlen(pid) == 4 && strspn(vid, "0123456789abcdefABCDEF") == 4 &&
+	    strspn(pid, "0123456789abcdefABCDEF") == 4)
+		snprintf(m->usbid, sizeof m->usbid, "%.4s:%.4s", vid, pid);
+	const char *use_mfg = *mfg ? mfg : u_mfg;
+	const char *use_prod = (*prod && !is_generic_name(prod)) ? prod
+	                     : (*u_prod && !is_generic_name(u_prod)) ? u_prod
+	                     : (*prod ? prod : u_prod);
+	make_name(use_mfg, use_prod, m->name, sizeof m->name);
+	return 1;
+}
+
+/* the phones plugged in, in the order they're on the bus */
+static int list_devices(MtpDev *fresh)
+{
 	int nf = 0;
 	const char *usb_root = usb_sys_dir();
 	DIR *d = opendir(usb_root);
 	if (d) {
 		struct dirent *de;
-		while ((de = readdir(d)) && nf < MAX_MTP) {
-			const char *sn = de->d_name;
-			if (sn[0] == '.' || strchr(sn, ':') || !strncmp(sn, "usb", 3))
-				continue;
-			char p[PATH_MAX], t[64];
-			snprintf(p, sizeof p, "%s/%s/busnum", usb_root, sn);
-			if (!hw_read(p, t, sizeof t))
-				continue;
-			int bus = atoi(t);
-			snprintf(p, sizeof p, "%s/%s/devnum", usb_root, sn);
-			if (!hw_read(p, t, sizeof t))
-				continue;
-			int dev = atoi(t);
-			if (bus <= 0 || dev <= 0)
-				continue;
-			snprintf(p, sizeof p, "%s/%s/bDeviceClass", usb_root, sn);
-			if (hw_read(p, t, sizeof t) && !strcmp(t, "09"))
-				continue;   /* (a USB hub) */
-
-			int maj = 0, min = 0;
-			snprintf(p, sizeof p, "%s/%s/dev", usb_root, sn);
-			if (hw_read(p, t, sizeof t))
-				sscanf(t, "%d:%d", &maj, &min);
-
-			int is_mtp = 0, no_probe = 0;
-			char u_mfg[128] = "", u_prod[128] = "";
-			if (maj > 0)
-				read_udev_mtp(maj, min, &is_mtp, &no_probe, u_mfg, sizeof u_mfg, u_prod, sizeof u_prod);
-			if (!is_mtp && !no_probe)
-				is_mtp = probe_sysfs_ifaces(usb_root, sn);
-			if (!is_mtp)
-				continue;
-
-			MtpDev *m = &fresh[nf++];
-			memset(m, 0, sizeof *m);
-			m->bus = bus;
-			m->dev = dev;
-			copy_str(m->sysname, sizeof m->sysname, sn);
-			snprintf(m->obj, sizeof m->obj, "mtp:usb:%03d,%03d", bus, dev);
-
-			char mfg[128] = "", prod[128] = "";
-			snprintf(p, sizeof p, "%s/%s/manufacturer", usb_root, sn);
-			hw_read(p, mfg, sizeof mfg);
-			snprintf(p, sizeof p, "%s/%s/product", usb_root, sn);
-			hw_read(p, prod, sizeof prod);
-			snprintf(p, sizeof p, "%s/%s/serial", usb_root, sn);
-			hw_read(p, m->serial, sizeof m->serial);
-			char vid[16] = "", pid[16] = "";
-			snprintf(p, sizeof p, "%s/%s/idVendor", usb_root, sn);
-			hw_read(p, vid, sizeof vid);
-			snprintf(p, sizeof p, "%s/%s/idProduct", usb_root, sn);
-			hw_read(p, pid, sizeof pid);
-			if (strlen(vid) == 4 && strlen(pid) == 4 && strspn(vid, "0123456789abcdefABCDEF") == 4 &&
-			    strspn(pid, "0123456789abcdefABCDEF") == 4)
-				snprintf(m->usbid, sizeof m->usbid, "%.4s:%.4s", vid, pid);
-			const char *use_mfg = *mfg ? mfg : u_mfg;
-			const char *use_prod = (*prod && !is_generic_name(prod)) ? prod
-			                     : (*u_prod && !is_generic_name(u_prod)) ? u_prod
-			                     : (*prod ? prod : u_prod);
-			make_name(use_mfg, use_prod, m->name, sizeof m->name);
-		}
+		while ((de = readdir(d)) && nf < MAX_MTP)
+			if (read_device(usb_root, de->d_name, &fresh[nf]))
+				nf++;
 		closedir(d);
 	}
 	if (nf > 1)
 		qsort(fresh, (size_t)nf, sizeof *fresh, cmp_mtp);
+	return nf;
+}
 
-	/* (disambiguate identical device names when two of the same phone are plugged in) */
+/* (disambiguate identical device names when two of the same phone are plugged in) */
+static void tell_apart(MtpDev *fresh, int nf)
+{
 	int dup[MAX_MTP] = {0};
 	for (int i = 0; i < nf; i++)
 		for (int j = i + 1; j < nf; j++)
@@ -447,10 +456,11 @@ static int scan_all(int allow_notify)
 			snprintf(base_name, sizeof base_name, "%s", fresh[i].name);
 			snprintf(fresh[i].name, sizeof fresh[i].name, "%s (%d:%d)", base_name, fresh[i].bus, fresh[i].dev);
 		}
+}
 
-	/* match mounts under our base dir, and lazily detach any orphaned mount whose phone was unplugged */
-	char base[PATH_MAX - 32];
-	mtp_base_dir(base, sizeof base);
+/* match mounts under our base dir, and lazily detach any orphaned mount whose phone was unplugged */
+static void match_mounts(MtpDev *fresh, int nf, const char *base)
+{
 	size_t blen = strlen(base);
 	char want[MAX_MTP][PATH_MAX];
 	for (int i = 0; i < nf; i++)
@@ -489,9 +499,11 @@ static int scan_all(int allow_notify)
 	}
 	memcpy(orphans, seen_orphans, (size_t)nseen_orphans * sizeof *seen_orphans);
 	norphans = nseen_orphans;
-	match_gvfs_mounts(fresh, nf);
+}
 
-	/* clean up any empty leftover directories under base dir */
+/* clean up any empty leftover directories under base dir */
+static void drop_empty_dirs(const MtpDev *fresh, int nf, const char *base)
+{
 	DIR *bd = opendir(base);
 	if (bd) {
 		struct dirent *de;
@@ -514,6 +526,18 @@ static int scan_all(int allow_notify)
 		}
 		closedir(bd);
 	}
+}
+
+static int scan_all(int allow_notify)
+{
+	MtpDev fresh[MAX_MTP];
+	int nf = list_devices(fresh);
+	tell_apart(fresh, nf);
+	char base[PATH_MAX - 32];
+	mtp_base_dir(base, sizeof base);
+	match_mounts(fresh, nf, base);
+	match_gvfs_mounts(fresh, nf);
+	drop_empty_dirs(fresh, nf, base);
 
 	int changed = nf != ndevs;
 	for (int i = 0; !changed && i < nf; i++)
