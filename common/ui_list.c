@@ -248,9 +248,196 @@ static void ghost(Pixmap pm, int x, int y, int size)
 	dfillrect(pm, ghost_gc, x, y, size, size);
 }
 
-static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
+/* an item as it's drawn: where, whether it's chosen (lit: in colour; caret: with the focus's dotted line), its colours, and
+   its name (what's before the first tab) */
+typedef struct {
+	int i, x, y, sel, lit, caret;
+	RGB hi, tc;
+	const char *name;
+} ItemLook;
+
+/* a thumbnail in its frame, as Windows 2000's had; blue when chosen */
+static void draw_thumb(Widget *wd, Surface *s, const ItemLook *it, int cy, int box)
 {
 	Pixmap pm = s->pm;
+	int i = it->i, fx = it->x + (big_cell_w(wd) - box) / 2;
+	fill(pm, fx, cy, box, box, C_WINDOW);
+	RGB edge = it->sel ? (it->lit ? C_SELECT : C_SHADOW) : C_LIGHT;
+	for (int k = 0; k < (it->sel ? 2 : 1); k++) {
+		fill(pm, fx - k, cy - k, box + 2 * k, 1, edge), fill(pm, fx - k, cy + box - 1 + k, box + 2 * k, 1, edge);
+		fill(pm, fx - k, cy - k, 1, box + 2 * k, edge), fill(pm, fx + box - 1 + k, cy - k, 1, box + 2 * k, edge);
+	}
+	const char *iname = wd->item_icons ? wd->item_icons[i] : NULL;
+	Picture p = iname && !strncmp(iname, "#thumb/", 7) ? icons_lookup(iname, THUMBS_PX) : 0;
+	if (p)
+		icons_draw(s, p, fx + 1, cy + 1, THUMBS_PX);
+	else
+		item_icon(wd, s, i, fx + (box - 48) / 2, cy + (box - 48) / 2, 48);
+	if (wd->dim && wd->dim[i])
+		ghost(pm, fx + 1, cy + 1, THUMBS_PX);
+}
+
+static void draw_big_icon(Widget *wd, Surface *s, const ItemLook *it, int cy)
+{
+	int i = it->i, x = it->x;
+	item_icon(wd, s, i, x + (CELL_W - 32) / 2, cy, 32);
+	if (wd->dim && wd->dim[i])
+		ghost(s->pm, x + (CELL_W - 32) / 2, cy, 32);
+	if (it->sel)   /* the chosen icon tinted blue, as Windows did: half the selection's colour over its shape */
+		tint_icon(wd, s, i, x + (CELL_W - 32) / 2, cy, 32);
+}
+
+/* the label under a big icon, up to two lines (in the icons' font: Appearance > Advanced's Icon) */
+static void draw_big_label(Widget *wd, Surface *s, const ItemLook *it, int ty)
+{
+	Pixmap pm = s->pm;
+	int x = it->x, CW = big_cell_w(wd);
+	char l1[512], l2[512] = "";
+	int maxw = CW - 6;
+	snprintf(l1, sizeof l1, "%s", it->name);
+	if (font_width(ui_icon_plain, it->name, -1) > maxw) {
+		int cut = font_line(ui_icon_plain, it->name, -1, maxw);
+		snprintf(l1, sizeof l1, "%.*s", cut, it->name);
+		snprintf(l2, sizeof l2, "%s", it->name[cut] == ' ' ? it->name + cut + 1 : it->name + cut);
+	}
+	int lh = font_height(ui_icon_plain), widest = 0;
+	if (*l2)   /* (two lines: both laid out as parts of the name) */
+		font_paragraph(it->name, -1);
+	for (int k = 0; k < 2; k++) {
+		const char *lt = k ? l2 : l1;
+		if (!*lt)
+			break;
+		int lw = font_width(ui_icon_plain, lt, -1);
+		if (lw > maxw)
+			lw = maxw;
+		if (lw > widest)
+			widest = lw;
+		int lx = x + (CW - lw) / 2;
+		if (it->sel)
+			fill(pm, lx - 1, ty + k * lh, lw + 2, lh, it->hi);
+		font_draw_fit(ui_icon_plain, s, lx, ty + k * lh + font_ascent(ui_icon_plain), maxw, it->tc, lt);
+	}
+	font_paragraph(NULL, 0);
+	if (it->caret)
+		ui_focus_rect(pm, x + (CW - widest - 2) / 2, ty, widest + 2, (*l2 ? 2 : 1) * lh);
+}
+
+/* a list box's item: the name alone, the whole row highlighted */
+static void draw_plain_item(Widget *wd, Surface *s, const Lay *L, const ItemLook *it)
+{
+	Pixmap pm = s->pm;
+	int i = it->i, x = it->x, y = it->y;
+	int base = y + (L->cell_h - font_height(ui_plain)) / 2 + font_ascent(ui_plain);
+	if (it->sel)
+		fill(pm, x, y, L->cell_w, L->cell_h, it->hi);
+	int lead = wd->checks ? CHECK + 4 : 0;
+	if (lead)
+		check_box(pm, x + 2, y + (L->cell_h - CHECK) / 2, wd->checks[i]);
+	font_draw_fit(ui_plain, s, x + lead + 3, base, L->cell_w - lead - 6, it->tc, it->name);
+	if (it->caret)
+		ui_focus_rect(pm, x, y, L->cell_w, L->cell_h);
+}
+
+/* what opens and closes what's under a row (Windows' box: gray, a minus, and a plus when it's closed) */
+static void draw_expander(Pixmap pm, int x, int y, int ch, int closed)
+{
+	int bx = x + 3, by = y + (ch - 9) / 2;
+	fill(pm, bx, by, 9, 9, C_WINDOW);
+	XSetForeground(ui_dpy, draw_gc(), pixel(C_SHADOW));
+	drect(pm, draw_gc(), bx, by, 8, 8);
+	line(pm, bx + 2, by + 4, bx + 6, by + 4, C_TEXT);
+	if (closed)
+		line(pm, bx + 4, by + 2, bx + 4, by + 6, C_TEXT);
+}
+
+/* a group's heading: its name in bold, no picture, nothing beside it */
+static void draw_heading(Widget *wd, Surface *s, const ItemLook *it, int x, int ch, int name_w, int whole)
+{
+	int y = it->y;
+	int hb = y + (ch - font_height(ui_bold)) / 2 + font_ascent(ui_bold), hw = name_w;
+	if (wd->view == UI_VIEW_DETAILS)   /* (across the columns: they're empty for it) */
+		for (int c = 1; c < wd->ncols; c++)
+			hw += wd->col_w[c];
+	font_draw_fit(ui_bold, s, x + 2, hb, hw - 6, whole ? it->tc : C_TEXT, it->name);
+	if (it->caret)
+		ui_focus_rect(s->pm, x, y, hw, ch);
+}
+
+/* Details' other columns; t: the item's text after its name, cx: where the second one begins */
+static void draw_columns(Widget *wd, Surface *s, const Lay *L, const ItemLook *it, const char *t, int cx, int base, int whole)
+{
+	int i = it->i, y = it->y, ch = L->cell_h;
+	for (int c = 1; c < wd->ncols && *t == '\t'; c++) {
+		t++;
+		int fl = (int)strcspn(t, "\t"), cw = wd->col_w[c];
+		char f[256];
+		snprintf(f, sizeof f, "%.*s", fl, t);
+		int fw = font_width(ui_plain, f, -1);
+		int fx = wd->col_right[c] && fw < cw - 12 ? cx + cw - 6 - fw : cx + 6;
+		/* (cut at the list's edge when it can't scroll there: nothing spills out, and "..." says there's more;
+		   scrolling sideways, the column's own width, the edge clipping it) */
+		int room_c = cw - 12, edge = L->ix + L->iw - 2 - fx;
+		if (!L->hbar && room_c > edge)
+			room_c = edge;
+		int cell_w = L->ix + L->iw - cx < cw ? L->ix + L->iw - cx : cw;
+		if (wd->draw_cell && cell_w > 8 && wd->draw_cell(wd, s, i, c, cx, y, cell_w, ch))
+			;
+		else if (room_c > 8)
+			font_draw_fit(ui_plain, s, fx, base, room_c, whole ? it->tc : C_TEXT, f);
+		cx += cw;
+		t += fl;
+	}
+}
+
+/* an item of the small-icon views: icon, then the name (Details: then the other columns) */
+static void draw_row(Widget *wd, Surface *s, const Lay *L, const ItemLook *it, const char *rest)
+{
+	Pixmap pm = s->pm;
+	int i = it->i, x = it->x, y = it->y;
+	int ch = L->cell_h, name_w = wd->view == UI_VIEW_DETAILS && wd->ncols ? wd->col_w[0] : L->cell_w;
+	int ox = x;   /* (a tree's indent and box, a check box, first, when it has them) */
+	int whole = it->sel && wd->row_select && wd->view == UI_VIEW_DETAILS;   /* (the whole row highlighted) */
+	if ((wd->tint && wd->tint[i]) || whole) {   /* (the whole row, under the rest) */
+		int rw = name_w;
+		if (wd->view == UI_VIEW_DETAILS)
+			for (int c = 1; c < wd->ncols; c++)
+				rw += wd->col_w[c];
+		fill(pm, x, y, rw, ch, whole ? it->hi : (RGB){0xff, 0xf8, 0xdc});
+	}
+	if (wd->levels) {
+		x += wd->levels[i] * INDENT, name_w -= wd->levels[i] * INDENT;
+	}
+	if (wd->expand) {
+		if (wd->expand[i])
+			draw_expander(pm, x, y, ch, wd->expand[i] == 1);
+		x += EXPANDER, name_w -= EXPANDER;
+	}
+	if (wd->checks) {
+		check_box(pm, x + 2, y + (ch - CHECK) / 2, wd->checks[i]);
+		x += CHECK + 4, name_w -= CHECK + 4;
+	}
+	if (wd->heads && wd->heads[i]) {
+		draw_heading(wd, s, it, x, ch, name_w, whole);
+		return;
+	}
+	item_icon(wd, s, i, x + 2, y + (ch - 16) / 2, 16);
+	if (wd->dim && wd->dim[i])
+		ghost(pm, x + 2, y + (ch - 16) / 2, 16);
+	int tw = font_width(ui_plain, it->name, -1), room = name_w - 24;
+	if (tw > room)
+		tw = room;
+	int base = y + (ch - font_height(ui_plain)) / 2 + font_ascent(ui_plain);
+	if (it->sel && !whole)
+		fill(pm, x + 20, y, tw + 4, ch, it->hi);
+	font_draw_fit(ui_plain, s, x + 22, base, room, it->tc, it->name);
+	if (it->caret)
+		ui_focus_rect(pm, x + 20, y, tw + 4, ch);
+	if (wd->view == UI_VIEW_DETAILS)
+		draw_columns(wd, s, L, it, rest, ox + wd->col_w[0], base, whole);
+}
+
+static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
+{
 	int x, y;
 	if (!cell_rect(wd, L, i, &x, &y))
 		return;
@@ -261,152 +448,19 @@ static void draw_item(UiWindow *uw, Widget *wd, Surface *s, const Lay *L, int i)
 	const char *name = item_name(wd, i, &len);
 	char nm[512];
 	snprintf(nm, sizeof nm, "%.*s", len, name);
+	ItemLook it = {i, x, y, sel, lit, caret, hi, tc, nm};
 	if (ui_big_view(wd)) {
-		int cy = y + 4, CW = big_cell_w(wd), box = big_icon(wd);
-		if (wd->view == UI_VIEW_THUMBS) {   /* (a frame, as Windows 2000's thumbnails had; blue when chosen) */
-			int fx = x + (CW - box) / 2;
-			fill(pm, fx, cy, box, box, C_WINDOW);
-			RGB edge = sel ? (lit ? C_SELECT : C_SHADOW) : C_LIGHT;
-			for (int k = 0; k < (sel ? 2 : 1); k++) {
-				fill(pm, fx - k, cy - k, box + 2 * k, 1, edge), fill(pm, fx - k, cy + box - 1 + k, box + 2 * k, 1, edge);
-				fill(pm, fx - k, cy - k, 1, box + 2 * k, edge), fill(pm, fx + box - 1 + k, cy - k, 1, box + 2 * k, edge);
-			}
-			const char *iname = wd->item_icons ? wd->item_icons[i] : NULL;
-			Picture p = iname && !strncmp(iname, "#thumb/", 7) ? icons_lookup(iname, THUMBS_PX) : 0;
-			if (p)
-				icons_draw(s, p, fx + 1, cy + 1, THUMBS_PX);
-			else
-				item_icon(wd, s, i, fx + (box - 48) / 2, cy + (box - 48) / 2, 48);
-			if (wd->dim && wd->dim[i])
-				ghost(pm, fx + 1, cy + 1, THUMBS_PX);
-		} else {
-			item_icon(wd, s, i, x + (CELL_W - 32) / 2, cy, 32);
-			if (wd->dim && wd->dim[i])
-				ghost(pm, x + (CELL_W - 32) / 2, cy, 32);
-			if (sel)   /* the chosen icon tinted blue, as Windows did: half the selection's colour over its shape */
-				tint_icon(wd, s, i, x + (CELL_W - 32) / 2, cy, 32);
-		}
-		if (i == wd->editing)   /* (being renamed: the box over it has the name) */
-			return;
-		/* the label under it, up to two lines (in the icons' font: Appearance > Advanced's Icon) */
-		char l1[512], l2[512] = "";
-		int maxw = CW - 6;
-		snprintf(l1, sizeof l1, "%s", nm);
-		if (font_width(ui_icon_plain, nm, -1) > maxw) {
-			int cut = font_line(ui_icon_plain, nm, -1, maxw);
-			snprintf(l1, sizeof l1, "%.*s", cut, nm);
-			snprintf(l2, sizeof l2, "%s", nm[cut] == ' ' ? nm + cut + 1 : nm + cut);
-		}
-		int ty = cy + box + 4, lh = font_height(ui_icon_plain), widest = 0;
-		if (*l2)   /* (two lines: both laid out as parts of the name) */
-			font_paragraph(nm, -1);
-		for (int k = 0; k < 2; k++) {
-			const char *lt = k ? l2 : l1;
-			if (!*lt)
-				break;
-			int lw = font_width(ui_icon_plain, lt, -1);
-			if (lw > maxw)
-				lw = maxw;
-			if (lw > widest)
-				widest = lw;
-			int lx = x + (CW - lw) / 2;
-			if (sel)
-				fill(pm, lx - 1, ty + k * lh, lw + 2, lh, hi);
-			font_draw_fit(ui_icon_plain, s, lx, ty + k * lh + font_ascent(ui_icon_plain), maxw, tc, lt);
-		}
-		font_paragraph(NULL, 0);
-		if (caret)
-			ui_focus_rect(pm, x + (CW - widest - 2) / 2, ty, widest + 2, (*l2 ? 2 : 1) * lh);
-		return;
-	}
-	if (wd->view == UI_VIEW_PLAIN) {   /* (a list box: the name alone, the whole row highlighted) */
-		int base = y + (L->cell_h - font_height(ui_plain)) / 2 + font_ascent(ui_plain);
-		if (sel)
-			fill(pm, x, y, L->cell_w, L->cell_h, hi);
-		int lead = wd->checks ? CHECK + 4 : 0;
-		if (lead)
-			check_box(pm, x + 2, y + (L->cell_h - CHECK) / 2, wd->checks[i]);
-		font_draw_fit(ui_plain, s, x + lead + 3, base, L->cell_w - lead - 6, tc, nm);
-		if (caret)
-			ui_focus_rect(pm, x, y, L->cell_w, L->cell_h);
-		return;
-	}
-	/* the small-icon views: icon, then the name (Details: then the other columns) */
-	int ch = L->cell_h, name_w = wd->view == UI_VIEW_DETAILS && wd->ncols ? wd->col_w[0] : L->cell_w;
-	int ox = x;   /* (a tree's indent and box, a check box, first, when it has them) */
-	int whole = sel && wd->row_select && wd->view == UI_VIEW_DETAILS;   /* (the whole row highlighted) */
-	if ((wd->tint && wd->tint[i]) || whole) {   /* (the whole row, under the rest) */
-		int rw = name_w;
-		if (wd->view == UI_VIEW_DETAILS)
-			for (int c = 1; c < wd->ncols; c++)
-				rw += wd->col_w[c];
-		fill(pm, x, y, rw, ch, whole ? hi : (RGB){0xff, 0xf8, 0xdc});
-	}
-	if (wd->levels) {
-		x += wd->levels[i] * INDENT, name_w -= wd->levels[i] * INDENT;
-	}
-	if (wd->expand) {
-		if (wd->expand[i]) {   /* (Windows' box: gray, a minus, and a plus when it's closed) */
-			int bx = x + 3, by = y + (ch - 9) / 2;
-			fill(pm, bx, by, 9, 9, C_WINDOW);
-			XSetForeground(ui_dpy, draw_gc(), pixel(C_SHADOW));
-			drect(pm, draw_gc(), bx, by, 8, 8);
-			line(pm, bx + 2, by + 4, bx + 6, by + 4, C_TEXT);
-			if (wd->expand[i] == 1)
-				line(pm, bx + 4, by + 2, bx + 4, by + 6, C_TEXT);
-		}
-		x += EXPANDER, name_w -= EXPANDER;
-	}
-	if (wd->checks) {
-		check_box(pm, x + 2, y + (ch - CHECK) / 2, wd->checks[i]);
-		x += CHECK + 4, name_w -= CHECK + 4;
-	}
-	if (wd->heads && wd->heads[i]) {   /* (a group's heading: its name in bold, no picture, nothing beside it) */
-		int hb = y + (ch - font_height(ui_bold)) / 2 + font_ascent(ui_bold), hw = name_w;
-		if (wd->view == UI_VIEW_DETAILS)   /* (across the columns: they're empty for it) */
-			for (int c = 1; c < wd->ncols; c++)
-				hw += wd->col_w[c];
-		font_draw_fit(ui_bold, s, x + 2, hb, hw - 6, whole ? tc : C_TEXT, nm);
-		if (caret)
-			ui_focus_rect(pm, x, y, hw, ch);
-		return;
-	}
-	item_icon(wd, s, i, x + 2, y + (ch - 16) / 2, 16);
-	if (wd->dim && wd->dim[i])
-		ghost(pm, x + 2, y + (ch - 16) / 2, 16);
-	int tw = font_width(ui_plain, nm, -1), room = name_w - 24;
-	if (tw > room)
-		tw = room;
-	int base = y + (ch - font_height(ui_plain)) / 2 + font_ascent(ui_plain);
-	if (sel && !whole)
-		fill(pm, x + 20, y, tw + 4, ch, hi);
-	font_draw_fit(ui_plain, s, x + 22, base, room, tc, nm);
-	if (caret)
-		ui_focus_rect(pm, x + 20, y, tw + 4, ch);
-	if (wd->view == UI_VIEW_DETAILS) {
-		const char *t = wd->items[i] + len;
-		int cx = ox + wd->col_w[0];
-		for (int c = 1; c < wd->ncols && *t == '\t'; c++) {
-			t++;
-			int fl = (int)strcspn(t, "\t"), cw = wd->col_w[c];
-			char f[256];
-			snprintf(f, sizeof f, "%.*s", fl, t);
-			int fw = font_width(ui_plain, f, -1);
-			int fx = wd->col_right[c] && fw < cw - 12 ? cx + cw - 6 - fw : cx + 6;
-			/* (cut at the list's edge when it can't scroll there: nothing spills out, and "..." says there's more;
-			   scrolling sideways, the column's own width, the edge clipping it) */
-			int room_c = cw - 12, edge = L->ix + L->iw - 2 - fx;
-			if (!L->hbar && room_c > edge)
-				room_c = edge;
-			int cell_w = L->ix + L->iw - cx < cw ? L->ix + L->iw - cx : cw;
-			if (wd->draw_cell && cell_w > 8 && wd->draw_cell(wd, s, i, c, cx, y, cell_w, ch))
-				;
-			else if (room_c > 8)
-				font_draw_fit(ui_plain, s, fx, base, room_c, whole ? tc : C_TEXT, f);
-			cx += cw;
-			t += fl;
-		}
-	}
+		int cy = y + 4, box = big_icon(wd);
+		if (wd->view == UI_VIEW_THUMBS)
+			draw_thumb(wd, s, &it, cy, box);
+		else
+			draw_big_icon(wd, s, &it, cy);
+		if (i != wd->editing)   /* (being renamed: the box over it has the name) */
+			draw_big_label(wd, s, &it, cy + box + 4);
+	} else if (wd->view == UI_VIEW_PLAIN)
+		draw_plain_item(wd, s, L, &it);
+	else
+		draw_row(wd, s, L, &it, wd->items[i] + len);
 }
 
 /* the content's coordinates (scrolling left out) to the window's, and back */
