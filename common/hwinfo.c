@@ -11,6 +11,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 int hw_read(const char *path, char *out, size_t n)
@@ -57,6 +58,22 @@ unsigned long hw_number(const char *path, unsigned long none)
 		return none;
 	unsigned long v = strtoul(t, &end, 0);
 	return end == t ? none : v;
+}
+
+int hw_bios_date(const char *dmi, char *out, size_t n)
+{
+	struct tm t = {0};
+	int len = 0;
+	if (!hw_readf(out, n, "%s/bios_date", dmi))
+		return 0;
+	if (sscanf(out, "%2d/%2d/%4d%n", &t.tm_mon, &t.tm_mday, &t.tm_year, &len) == 3 && !out[len] && t.tm_mon >= 1 && t.tm_mon <= 12 &&
+	    t.tm_mday >= 1 && t.tm_mday <= 31 && t.tm_year >= 1980) {
+		char d[64];
+		t.tm_mon--, t.tm_year -= 1900;
+		if (strftime(d, sizeof d, "%x", &t))
+			snprintf(out, n, "%s", d);
+	}
+	return 1;
 }
 
 int hw_disk_firmware(const char *dev, char *out, size_t n)

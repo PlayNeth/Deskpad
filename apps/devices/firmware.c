@@ -169,11 +169,18 @@ int firmware_read(const char *sys, char line[][FW_LINE], int max)
 	if (!*sys)
 		return 0;
 	if (hw_readf(v, sizeof v, "%s/bios_version", sys)) {   /* (the computer) */
-		if (hw_readf(date, sizeof date, "%s/bios_date", sys))
+		if (hw_bios_date(sys, date, sizeof date))
 			setf(v + strlen(v), sizeof v - strlen(v), " (%s)", date);
 		put(&l, "BIOS", v);
 		put_file(&l, _("Embedded controller"), sys, "ec_firmware_release");
 	}
+	if (hw_readf(v, sizeof v, "%s/fw_ver", sys)) {   /* (Intel's Management Engine: "0:16.1.25.2091", what's before the colon its platform) */
+		char *c = strchr(v, ':');
+		put(&l, "", c ? c + 1 : v);
+	}
+	put_file(&l, "", sys, "nvm_version");   /* (a Thunderbolt controller's) */
+	put_file(&l, "TEE", sys, "tee_version");   /* (AMD's security processor: its two parts) */
+	put_file(&l, "Bootloader", sys, "bootloader_version");
 	put_file(&l, _("Microcode"), sys, "microcode/version");
 	put_file(&l, _("Video BIOS"), sys, "vbios_version");
 	amd_parts(&l, sys);

@@ -233,7 +233,7 @@ static void summary(void)
 	char bv[128] = "", bver[128] = "", bdate[64] = "";
 	hw_read("/sys/class/dmi/id/bios_vendor", bv, sizeof bv);
 	hw_read("/sys/class/dmi/id/bios_version", bver, sizeof bver);
-	hw_read("/sys/class/dmi/id/bios_date", bdate, sizeof bdate);
+	hw_bios_date("/sys/class/dmi/id", bdate, sizeof bdate);
 	if (*bv || *bver)
 		row(c, _("BIOS Version/Date"), "%s %s%s%s", bv, bver, *bdate ? ", " : "", bdate);
 	int efi = access("/sys/firmware/efi", F_OK) == 0;

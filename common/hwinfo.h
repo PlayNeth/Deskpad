@@ -17,6 +17,10 @@ int hw_link_name(const char *path, char *out, size_t n);
 /* a disk's firmware, from its device's folder (/sys/block/sda/device); 0 when it doesn't say */
 int hw_disk_firmware(const char *dev, char *out, size_t n);
 
+/* the BIOS's date (it's kept as 05/14/2025, whatever the country), as dates are written here; from the folder that has it
+   (/sys/class/dmi/id); 0 when there's none */
+int hw_bios_date(const char *dmi, char *out, size_t n);
+
 /* names from the lists: the maker's, and the device's of that maker (either out may be NULL). 1: the device was
    found, 0: not (the maker's may have been) */
 int hw_pci_name(unsigned vendor, unsigned device, char *vname, size_t vn, char *dname, size_t dn);

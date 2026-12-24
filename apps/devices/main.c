@@ -26,7 +26,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-enum { K_AUDIO, K_BATTERY, K_BT, K_CAMERA, K_COMPUTER, K_DISK, K_DISPLAY, K_DVD, K_GAME, K_HID, K_KEYBOARD, K_MICE,
+enum { K_AUDIO, K_BATTERY, K_BT, K_CAMERA, K_COMPUTER, K_DISK, K_DISPLAY, K_DVD, K_FIRMWARE, K_GAME, K_HID, K_KEYBOARD, K_MICE,
        K_MONITOR, K_NET, K_OTHER, K_PROC, K_STORAGE, K_SYSTEM, K_USB, NKINDS };
 
 static const struct { const char *name, *icon; } kinds[NKINDS] = {
@@ -38,6 +38,7 @@ static const struct { const char *name, *icon; } kinds[NKINDS] = {
 	[K_DISK] = {N_("Disk drives"), "drive-harddisk"},
 	[K_DISPLAY] = {N_("Display adapters"), "video-card"},
 	[K_DVD] = {N_("DVD/CD-ROM drives"), "drive-optical"},
+	[K_FIRMWARE] = {N_("Firmware"), "deskpad-chip"},
 	[K_GAME] = {N_("Game controllers"), "input-gaming"},
 	[K_HID] = {N_("Human Interface Devices"), "preferences-desktop-peripherals"},
 	[K_KEYBOARD] = {N_("Keyboards"), "input-keyboard"},
@@ -582,10 +583,52 @@ static void scan_bluetooth(void)   /* (radios that aren't USB's: those are liste
 		closedir(dir);
 }
 
+/* the firmware that's no device's here, as Windows lists it: the computer's own, and that of the chips that work by
+   themselves (the others' is in their Properties) */
+static void scan_firmware(void)
+{
+	char v[128];
+	if (hw_read("/sys/class/dmi/id/bios_version", v, sizeof v)) {
+		Dev *d = add_dev(K_FIRMWARE);
+		if (!d)
+			return;
+		setf(d->name, sizeof d->name, "%s", _("System Firmware"));
+		setf(d->sys, sizeof d->sys, "/sys/class/dmi/id");
+		hw_read("/sys/class/dmi/id/bios_vendor", d->maker, sizeof d->maker);
+		setf(d->cls, sizeof d->cls, "%s", access("/sys/firmware/efi", F_OK) == 0 ? "UEFI" : _("Legacy"));
+	}
+	static const char *const in[] = {"/sys/class/mei", "/sys/bus/thunderbolt/devices"};
+	static const char *const has[] = {"fw_ver", "nvm_version"};
+	for (int k = 0; k < 2; k++) {
+		DIR *dir = opendir(in[k]);
+		struct dirent *e;
+		while (dir && (e = readdir(dir))) {
+			if (e->d_name[0] == '.' || !hw_readf(v, sizeof v, "%s/%s/%s", in[k], e->d_name, has[k]))
+				continue;
+			Dev *d = add_dev(K_FIRMWARE);
+			if (!d)
+				break;
+			setf(d->sys, sizeof d->sys, "%s/%s", in[k], e->d_name);
+			setf(d->location, sizeof d->location, "%s", e->d_name);
+			if (k == 0) {
+				setf(d->name, sizeof d->name, "Intel Management Engine");
+				setf(d->maker, sizeof d->maker, "Intel");
+				continue;
+			}
+			hw_readf(d->maker, sizeof d->maker, "%s/vendor_name", d->sys);
+			if (!hw_readf(d->name, sizeof d->name, "%s/device_name", d->sys))
+				setf(d->name, sizeof d->name, "Thunderbolt");
+		}
+		if (dir)
+			closedir(dir);
+	}
+}
+
 static void scan(void)
 {
 	ndevs = 0;
 	scan_computer();
+	scan_firmware();
 	scan_pci();
 	scan_usb();
 	scan_input();
@@ -1097,7 +1140,7 @@ static void properties(const Dev *dev)
 	}
 	y = py + 48;
 	row_label(uw, t, 1, px, y, pw, _("Driver Provider:"), *d->driver ? _("The Linux kernel") : "");
-	row_label(uw, t, 1, px, y + 22, pw, _("Driver:"), *d->driver ? d->driver : _("None"));
+	row_label(uw, t, 1, px, y + 22, pw, _("Driver:"), *d->driver ? d->driver : _("(None)"));
 	row_label(uw, t, 1, px, y + 44, pw, _("Module:"), *module ? module : strchr(d->driver, ',') ? d->driver :
 	          *d->driver ? _("Built into the kernel") : "");
 	row_label(uw, t, 1, px, y + 66, pw, _("Driver Version:"), version);

@@ -2,12 +2,14 @@
 #include "firmware.h"
 #include "hwinfo.h"
 #include <stdio.h>
+#include <locale.h>
 #include <string.h>
 
 int ui_language_rtl(void) { return 0; }
 
 int main(int argc, char **argv)
 {
+	setlocale(LC_TIME, "");
 	for (int i = 1; i < argc; i++) {
 		static char l[FW_MAX][FW_LINE];
 		int n = firmware_read(argv[i], l, FW_MAX);
