@@ -710,317 +710,452 @@ static Para *taken_out(Doc *d, Text *b, Para *p, int text, uint16_t rev)
 	return p;
 }
 
+/* the paragraphs of a text, as they're read */
+typedef struct {
+	In *in;
+	Doc *d;
+	int text;                        /* (which of the document's they go in) */
+	Text *b;                         /* (that text: d->text may move) */
+	Para *p;                         /* (the paragraph we're in, or NULL) */
+	int within, skip;                /* (how many elements we're in; how deep in something that's left out) */
+	int inp, sp;                     /* (in a paragraph; the last letter was a space, or there's none yet) */
+	Mark span[64]; int ns;           /* (the letters' looks, one in another) */
+	Look base, now;                  /* (the paragraph's letters; what's written now, by letters_now) */
+	int lists[10], deep, item, in_item, anew;   /* (the list we're in at each level, and which level; in an item, that has a paragraph already; anew: its numbers begin again) */
+	TableIn *tab;
+	int nested, ncols, gone;         /* (nested: how deep in tables that aren't kept; gone: in a cell that's covered) */
+	int downs[64], row_n, r0;        /* (how far down each column's cell goes on, and how wide: * 1000; how many rows alike, and where this one's cells begin) */
+	CellLook cell;
+} Body;
+
+static uint16_t letters_now(Body *u)   /* (how what's written now looks: in u->now, and its number) */
+{
+	u->now = u->base, style_on(u->in, u->span[u->ns].style >= 0 ? &u->in->st[u->span[u->ns].style] : NULL, &u->now, NULL, 0), u->now.link = u->span[u->ns].link, u->now.rev = u->in->rev;
+	return doc_look(u->d, &u->now);
+}
+
+static void words_in_body(Body *u, const Xml *x)
+{
+	if (u->skip || !u->inp || !u->p)
+		return;
+	for (size_t i = 0; i < x->ntext;) {   /* (its spaces and line ends are one space) */
+		size_t e = i;
+		while (e < x->ntext && !strchr(" \n\t\r", x->text[e]))
+			e++;
+		if (e > i)
+			para_add(u->p, x->text + i, (int)(e - i), letters_now(u)), u->sp = 0;
+		i = e;
+		if (i < x->ntext) {
+			if (!u->sp && u->p->n)
+				para_add(u->p, " ", 1, letters_now(u));
+			u->sp = 1;
+			while (i < x->ntext && strchr(" \n\t\r", x->text[i]))
+				i++;
+		}
+	}
+}
+
+static void note_put(Body *u, Xml *x)   /* (its number, where it is) */
+{
+	Doc *d = u->d;
+	int o = note_in(u->in, x);
+	u->within--, u->b = &d->text[u->text];   /* (there's another of them now) */
+	if (!o) {
+		d->lost |= LOST_NOTES;
+		return;
+	}
+	(void)letters_now(u);
+	u->now.field = FIELD_NOTE, u->now.note = (uint16_t)o, u->now.link = 0, u->now.flags = (uint16_t)((u->now.flags & ~L_SUB) | L_SUP);
+	para_add(u->p, OBJECT, 3, doc_look(d, &u->now)), u->sp = 0;
+}
+
+/* something put in, or taken out, is here; or begins or ends */
+static void change_at(Body *u, const Xml *x, const char *n)
+{
+	Doc *d = u->d;
+	const char *v = xml_attr(x, "text:change-id");
+	int q = 0, kind = n[11] == '-' ? n[12] == 's' ? 1 : 2 : 0;
+	while (q < u->in->nregion && (!v || strcmp(u->in->region[q].id, v)))
+		q++;
+	if (q == u->in->nregion || u->in->region[q].kind != !kind)
+		return;
+	if (kind)
+		u->in->rev = kind == 1 ? u->in->region[q].rev : 0;
+	else if (u->p)
+		u->p = taken_out(d, u->b, u->p, u->in->region[q].text, u->in->region[q].rev), u->sp = 0;
+	else   /* (a table, or what's between two of them) */
+		d->lost |= LOST_CHANGES;
+}
+
+/* where a list's paragraph is, and its number */
+static void para_listed(Body *u, const OStyle *ps, Set *s)
+{
+	Doc *d = u->d;
+	const char *own = NULL;
+	int far = 0;
+	for (const OStyle *q = ps; q && !own && far++ < 24; q = parent_of(u->in, q))
+		own = *q->list ? q->list : NULL;
+	int l = u->lists[u->deep] ? u->lists[u->deep] : list_by(u->in, own, u->anew);
+	u->lists[u->deep] = l, u->anew = 0;
+	if (l) {
+		const ListLevel *lv = &d->list[l - 1].lv[u->deep > 9 ? 8 : u->deep - 1];
+		s->left = lv->left, s->first = -lv->hang;
+		s->level = (uint8_t)(u->deep > 9 ? 8 : u->deep - 1);
+		s->list = u->item && !u->in_item ? (uint16_t)l : 0;   /* (an item's other paragraphs: where its text is, with no number) */
+		if (!s->list)
+			s->first = 0;
+		u->in_item = 1;
+	}
+}
+
+/* right to left, its "start" is the left all the same: as LibreOffice has it */
+static void rtl_aligned(const Body *u, const OStyle *ps, Set *s)
+{
+	int said = 0, far = 0;
+	for (const OStyle *q = ps; q && !said && far++ < 24; q = parent_of(u->in, q))
+		for (int i = 0; i < q->ops.n; i++)
+			said |= q->ops.o[i].op == O_ALIGN;
+	if (said && s->align != A_CENTER && s->align != A_JUSTIFY)
+		s->align = s->align == A_START ? A_END : A_START;
+}
+
+static void para_begun(Body *u, const Xml *x, const char *n)
+{
+	Doc *d = u->d;
+	const char *v;
+	int heading = n[5] == 'h' ? (v = xml_attr(x, "text:outline-level")) ? atoi(v) : 1 : 0;
+	u->p = text_push(u->b), u->inp = 1, u->sp = 1, u->ns = 0;
+	if (u->tab)
+		u->p->row = u->tab->r < 0 ? 0 : u->tab->r, u->p->col = u->tab->c;
+	const OStyle *ps = style_by(u->in, xml_attr(x, "text:style-name"), 'p');
+	int m = ps ? ps->mine : heading && heading <= 4 ? ST_H1 + heading - 1 : ST_NORMAL;
+	const OStyle *up = ps;
+	for (int q = 0; m < 0 && up && q < 20; q++)
+		up = parent_of(u->in, up), m = up ? up->mine : -1;
+	m = m < 0 ? ST_NORMAL : m;
+	Set s = d->style[m].set;
+	u->base = d->style[m].look;
+	if (u->deep)
+		para_listed(u, ps, &s);
+	if (ps && ps->mine < 0) {
+		Set own = s;
+		Look lk = u->base;
+		style_on(u->in, ps, &lk, &own, 0);
+		/* (its own over the list's; what it has from its style is there already) */
+		ops_on(&ps->ops, &u->base, &s, NULL);
+		u->base = lk;
+	}
+	if (s.rtl)
+		rtl_aligned(u, ps, &s);
+	if (ps && ps->breaks && u->b->n > 1)
+		s.breaks = 1;
+	if (ps && *ps->page && strcmp(ps->page, u->in->master))   /* (pages of another kind) */
+		d->lost |= LOST_SECTIONS;
+	s.style = (uint16_t)m;
+	u->p->set = doc_set(d, &s), u->p->look = doc_look(d, &u->base);
+	d->style[m].used = 1;
+	for (int i = 0; i < u->in->nwait && u->text == BODY; i++)
+		drawn_put(u->in, u->p, &u->base, u->in->wait[i]);
+	u->in->nwait = u->text == BODY ? 0 : u->in->nwait;
+}
+
+static void para_ended(Body *u)
+{
+	if (u->p && u->p->n && u->p->t[u->p->n - 1] == ' ' && u->sp)
+		para_cut(u->p, u->p->n - 1, u->p->n);
+	if (u->p && u->in->rev)
+		u->p->rev = u->in->rev;
+	u->inp = 0, u->p = NULL;
+}
+
+static void span_in(Body *u, const Xml *x, int go)
+{
+	Doc *d = u->d;
+	if (go && u->ns < 63) {
+		OStyle *q = style_by(u->in, xml_attr(x, "text:style-name"), 't');
+		/* (within another: over it) */
+		if (q && u->span[u->ns].style >= 0 && u->ns > 0) {
+			(void)letters_now(u);
+			u->base = u->now;
+		}
+		u->ns++, u->span[u->ns] = (Mark){q ? (int)(q - u->in->st) : -1, u->span[u->ns - 1].link};
+	} else if (!go && u->ns)
+		u->ns--;
+	if (!u->ns && u->p)
+		u->base = d->look[u->p->look];
+}
+
+static void link_in(Body *u, const Xml *x, int go)
+{
+	Doc *d = u->d;
+	if (go && u->ns < 63) {
+		const char *v = xml_attr(x, "xlink:href");
+		u->ns++, u->span[u->ns] = (Mark){u->span[u->ns - 1].style, v ? doc_word(d, v) : 0}, d->lost |= v && *v == '#' ? LOST_FIELDS : 0;
+	} else if (!go && u->ns)
+		u->ns--;
+}
+
+static void field_in(Body *u, const Xml *x, const char *n)
+{
+	const char *v = xml_attr(x, "text:fixed");
+	(void)letters_now(u);
+	if (v && *v == 't')
+		return;
+	u->now.field = (uint16_t)(n[5] == 'p' ? n[10] == 'n' ? FIELD_PAGE : FIELD_PAGES : n[5] == 'd' ? FIELD_DATE : n[5] == 'f' ? FIELD_FILE : n[7] == 'm' ? FIELD_TIME : FIELD_TITLE);
+	para_add(u->p, OBJECT, 3, doc_look(u->d, &u->now)), u->sp = 0;
+	u->skip = 1;   /* (what it said) */
+}
+
+static void list_in(Body *u, const Xml *x, int go)
+{
+	if (go && u->deep < 9) {
+		const char *v = xml_attr(x, "text:style-name");
+		const char *on = xml_attr(x, "text:continue-numbering");
+		if (!u->deep++)
+			u->anew = !xml_attr(x, "text:continue-list") && !(on && *on == 't');
+		u->lists[u->deep] = v ? list_by(u->in, v, u->anew) : u->deep > 1 ? u->lists[u->deep - 1] : 0;
+		u->anew = v ? 0 : u->anew;
+	} else if (!go && u->deep)
+		u->deep--;
+	u->item = u->in_item = 0;
+}
+
+static void item_in(Body *u, const Xml *x, const char *n, int go)
+{
+	Doc *d = u->d;
+	const char *v;
+	u->item = go && n[10] == 'i', u->in_item = !go;
+	if (go && u->deep && u->lists[u->deep] && (v = xml_attr(x, "text:start-value"))) {   /* (its numbers from there: a list of its own) */
+		List l = d->list[u->lists[u->deep] - 1];
+		l.lv[u->deep - 1].from = atoi(v), u->lists[u->deep] = doc_list(d, &l);
+		if (u->deep == 1)   /* (and what goes on from it) */
+			u->in->ls[u->in->last].now = u->lists[u->deep];
+	}
+}
+
+static int body_in(In *in, Xml *x, int text, const char *until, int first);
+
+static void table_in(Body *u, Xml *x, int go)   /* (it begins, or ends) */
+{
+	Doc *d = u->d;
+	if (go && u->tab && !u->nested && u->in->inner < 6) {
+		int inner = doc_text(d), room = u->in->room;
+		u->in->room = u->tab->c < u->tab->nwidth && u->tab->width[u->tab->c] > 2 * u->tab->pad ? u->tab->width[u->tab->c] - 2 * u->tab->pad : 1440;
+		u->in->inner++, (void)body_in(u->in, x, inner, "", 1), u->in->inner--, u->in->room = room;
+		u->b = &d->text[u->text], u->within--;   /* (there are more of them now) */
+		cells_put(d, u->text, inner, u->tab->r < 0 ? 0 : u->tab->r, u->tab->c), u->p = NULL, u->inp = 0;
+	} else if (go && u->tab)
+		u->nested++, d->lost |= LOST_TABLES;
+	else if (go) {
+		u->tab = tablein_new(u->b->n), u->ncols = 0;
+		const OStyle *ts = style_by(u->in, xml_attr(x, "table:style-name"), 'T');
+		u->tab->align = ts ? ts->align : A_START, u->tab->pad = 80;
+		memset(u->downs, 0, sizeof u->downs);
+	} else if (u->nested)
+		u->nested--;
+	else if (u->tab) {
+		tablein_end(d, u->b, u->tab, u->in->inner ? u->in->room : (int)((d->page.w - d->page.left - d->page.right) * 20));
+		u->tab = NULL;
+	}
+}
+
+static void columns_in(Body *u, const Xml *x)
+{
+	const char *v;
+	OStyle *q = style_by(u->in, xml_attr(x, "table:style-name"), 'c');
+	int rep = (v = xml_attr(x, "table:number-columns-repeated")) ? atoi(v) : 1;
+	for (int i = 0; i < rep && u->ncols < 63; i++)
+		u->tab->width[u->ncols++] = q ? q->width : 0;
+	u->tab->nwidth = u->ncols;
+}
+
+static void row_in(Body *u, const Xml *x, int go)
+{
+	const char *v;
+	if (go) {
+		OStyle *q = style_by(u->in, xml_attr(x, "table:style-name"), 'r');
+		u->tab->r++, u->tab->c = 0, u->row_n = (v = xml_attr(x, "table:number-rows-repeated")) ? atoi(v) : 1, u->r0 = u->tab->ncell;
+		if (q && u->tab->r < 2048)
+			u->tab->height[u->tab->r] = q->height;
+	} else
+		for (int i = 1, m = u->tab->ncell; i < u->row_n && i < 200; i++) {   /* (the same row again: they're empty) */
+			u->tab->r++;
+			for (int q = u->r0; q < m; q++)
+				u->tab->c = u->tab->cell[q].col, tablein_cell(u->tab, u->tab->cell[q].c);
+		}
+}
+
+static void cell_begun(Body *u, const Xml *x, int over)   /* (over: it's covered by another) */
+{
+	const char *v;
+	u->tab->r = u->tab->r < 0 ? 0 : u->tab->r;
+	OStyle *q = style_by(u->in, xml_attr(x, "table:style-name"), 'e');
+	int rep = (v = xml_attr(x, "table:number-columns-repeated")) ? atoi(v) : 1;
+	u->cell = q ? q->cell : (CellLook){1, 1, 0, 0, AUTO_COLOR};
+	if (q && q->line && !u->tab->line)
+		u->tab->line = q->line, u->tab->color = q->color;
+	if (over) {
+		for (int i = 0; i < rep && u->tab->c < 63; i++, u->tab->c++)
+			if (u->downs[u->tab->c] > 0) {
+				int w = u->downs[u->tab->c] / 1000;
+				u->downs[u->tab->c]--;
+				if (w) {
+					tablein_cell(u->tab, (CellLook){(uint8_t)w, 1, 2, 0, AUTO_COLOR});
+					if (u->downs[u->tab->c] % 1000 == 0)
+						u->downs[u->tab->c] = 0;
+				}
+			}
+		u->gone = 1;
+		return;
+	}
+	u->gone = 0;
+	u->cell.across = (uint8_t)((v = xml_attr(x, "table:number-columns-spanned")) && atoi(v) > 0 && atoi(v) < 63 ? atoi(v) : 1);
+	int down = (v = xml_attr(x, "table:number-rows-spanned")) && atoi(v) > 1 && atoi(v) < 250 ? atoi(v) : 1;
+	if (down > 1 && u->tab->c < 63)
+		u->downs[u->tab->c] = u->cell.across * 1000 + down - 1;
+	for (int i = 1; i < rep && u->tab->c < 62; i++)
+		tablein_cell(u->tab, u->cell), u->tab->c++;
+}
+
+/* what a table, its rows and its cells say of themselves. 0: it's something else */
+static int table_part(Body *u, const Xml *x, const char *n, int go)
+{
+	if (!u->tab || u->nested)
+		return 0;
+	if (go && !strcmp(n, "table:table-column"))
+		columns_in(u, x);
+	else if (!strcmp(n, "table:table-header-rows"))
+		u->tab->head |= go;
+	else if (!strcmp(n, "table:table-row"))
+		row_in(u, x, go);
+	else if (!strcmp(n, "table:table-cell") || !strcmp(n, "table:covered-table-cell")) {
+		int over = n[6] == 'c';
+		if (go)
+			cell_begun(u, x, over);
+		else if (!over && !u->gone)
+			tablein_cell(u->tab, u->cell), u->tab->c++;
+		else
+			u->gone = 0;
+	} else
+		return 0;
+	return 1;
+}
+
+/* the picture in a drawing's frame */
+static void picture_in(Body *u, const Node *t, const Node *q)
+{
+	Doc *d = u->d;
+	const char *v, *kind;
+	size_t len;
+	int w, h, pw = tw(at(t, "width")), ph = tw(at(t, "height"));
+	if (!is(q, "image") || !(v = at(q, "href")))
+		return;
+	void *data = zip_whole(&u->in->z, !strncmp(v, "./", 2) ? v + 2 : v, &len);
+	if (data && pic_kind(data, len, &kind, &w, &h)) {
+		Para *to = u->p ? u->p : text_push(u->b);
+		if (!u->p)   /* (one of its own, on the page) */
+			to->set = doc_set(d, &d->style[ST_NORMAL].set), to->look = doc_look(d, &u->base);
+		(void)letters_now(u);
+		u->now.pic = (uint16_t)doc_pic(d, data, len, kind, w, h), u->now.link = 0;
+		u->now.pw = pw > 0 ? pw : w * 15, u->now.ph = ph > 0 ? ph : h * 15;
+		if (u->now.pic)
+			para_add(to, OBJECT, 3, doc_look(d, &u->now)), u->sp = 0;
+	} else
+		d->lost |= LOST_SHAPES;
+	free(data);
+}
+
+static void drawn_in(Body *u, Xml *x)
+{
+	(void)letters_now(u);
+	Look l = u->now;
+	int was = u->in->words;
+	u->in->words = 0;
+	Node *t = tree_from(x, words_in, u->in);
+	u->in->words = was, u->within--, u->b = &u->d->text[u->text];   /* (there may be more of them now) */
+	if (!is(t, "frame") || kid(t, "text-box"))
+		drawing_in(u->in, t, u->p, &l), u->sp = 0;
+	for (const Node *q = is(t, "frame") ? t->kid : NULL; q; q = q->next)
+		picture_in(u, t, q);
+	tree_free(t);
+}
+
+/* an element begins (go) or ends: the first of these that it is */
+static void body_part(Body *u, Xml *x, const char *n, int go)
+{
+	Doc *d = u->d;
+	const char *v;
+	if (!strcmp(n, "text:p") || !strcmp(n, "text:h")) {
+		if (go)
+			para_begun(u, x, n);
+		else
+			para_ended(u);
+	} else if (!strcmp(n, "text:span"))
+		span_in(u, x, go);
+	else if (!strcmp(n, "text:a"))
+		link_in(u, x, go);
+	else if (go && u->p && !strcmp(n, "text:s")) {
+		int c = (v = xml_attr(x, "text:c")) ? atoi(v) : 1;
+		for (int i = 0; i < c && i < 1000; i++)
+			para_add(u->p, " ", 1, letters_now(u));
+		u->sp = 0;
+	} else if (go && u->p && !strcmp(n, "text:tab"))
+		para_add(u->p, "\t", 1, letters_now(u)), u->sp = 0;
+	else if (go && u->p && !strcmp(n, "text:line-break"))
+		para_add(u->p, "\n", 1, letters_now(u)), u->sp = 1;
+	else if (go && u->p && (!strcmp(n, "text:page-number") || !strcmp(n, "text:page-count") || !strcmp(n, "text:date") || !strcmp(n, "text:time") || !strcmp(n, "text:file-name") || !strcmp(n, "text:title")))
+		field_in(u, x, n);
+	else if (!strcmp(n, "text:list"))
+		list_in(u, x, go);
+	else if (!strcmp(n, "text:list-item") || !strcmp(n, "text:list-header"))
+		item_in(u, x, n, go);
+	else if (!strcmp(n, "table:table"))
+		table_in(u, x, go);
+	else if (table_part(u, x, n, go))
+		;
+	else if (go && is_drawn(n))
+		drawn_in(u, x);
+	else if (go && (!strcmp(n, "text:bookmark-ref") || !strcmp(n, "text:reference-ref") || !strcmp(n, "text:sequence") || !strcmp(n, "text:sequence-ref") || !strcmp(n, "text:table-of-content") ||
+	                !strcmp(n, "text:expression") || !strcmp(n, "text:variable-get") || !strcmp(n, "text:user-field-get") || !strcmp(n, "text:database-display")))
+		d->lost |= LOST_FIELDS;
+}
+
 /* what's in an element, up to its end (until), into one of the document's texts; first: the one x is at, and nothing more */
 static int body_in(In *in, Xml *x, int text, const char *until, int first)
 {
 	Doc *d = in->d;
-	Text *b = &d->text[text];
-	int one = first, within = 0;
-	Mark span[64] = {{-1, 0}};
-	int ns = 0, k = 0, skip = 0, inp = 0, lists[10] = {0}, deep = 0, item = 0, in_item = 0, sp = 0, ncols = 0, heading = 0, nested = 0, gone = 0, anew = 0;
-	Para *p = NULL;
-	const OStyle *ps = NULL, *ts = NULL;
-	TableIn *tab = NULL;
-	CellLook cell = {1, 1, 0, 0, AUTO_COLOR};
-	int downs[64] = {0}, down = 1, row_n = 1, r0 = 0;
-	Look base = d->style[ST_NORMAL].look, now = base;
-	const char *v;
-#define NOW() (now = base, style_on(in, span[ns].style >= 0 ? &in->st[span[ns].style] : NULL, &now, NULL, 0), now.link = span[ns].link, now.rev = in->rev, doc_look(d, &now))
-	while (!(one && !first && !within) && (k = first ? XML_START : xml_next(x)) > 0) {
-		first = 0, within += k == XML_START ? 1 : k == XML_END ? -1 : 0;
+	Body u = {.in = in, .d = d, .text = text, .b = &d->text[text], .span = {{-1, 0}}, .base = d->style[ST_NORMAL].look, .now = d->style[ST_NORMAL].look, .row_n = 1, .cell = {1, 1, 0, 0, AUTO_COLOR}};
+	const int one = first;
+	int k = 0;
+	while (!(one && !first && !u.within) && (k = first ? XML_START : xml_next(x)) > 0) {
+		first = 0, u.within += k == XML_START ? 1 : k == XML_END ? -1 : 0;
 		if (k == XML_TEXT) {
-			if (!skip && inp && p)
-				for (size_t i = 0; i < x->ntext;) {   /* (its spaces and line ends are one space) */
-					size_t e = i;
-					while (e < x->ntext && !strchr(" \n\t\r", x->text[e]))
-						e++;
-					if (e > i)
-						para_add(p, x->text + i, (int)(e - i), NOW()), sp = 0;
-					i = e;
-					if (i < x->ntext) {
-						if (!sp && p->n)
-							para_add(p, " ", 1, NOW());
-						sp = 1;
-						while (i < x->ntext && strchr(" \n\t\r", x->text[i]))
-							i++;
-					}
-				}
+			words_in_body(&u, x);
 			continue;
 		}
 		const char *n = x->name;
 		int go = k == XML_START;
-		if (skip) {
-			skip += go ? 1 : -1, d->lost |= go && !strcmp(n, "form:form") ? LOST_SHAPES : 0;
+		if (u.skip) {
+			u.skip += go ? 1 : -1, d->lost |= go && !strcmp(n, "form:form") ? LOST_SHAPES : 0;
 			continue;
 		}
 		if (!go && !strcmp(n, until))
 			break;
-		if (go && p && in->root == BODY && !in->deep && !strcmp(n, "text:note")) {
-			int o = note_in(in, x);
-			within--, b = &d->text[text];   /* (there's another of them now) */
-			if (!o) {
-				d->lost |= LOST_NOTES;
-				continue;
-			}
-			(void)NOW();
-			now.field = FIELD_NOTE, now.note = (uint16_t)o, now.link = 0, now.flags = (uint16_t)((now.flags & ~L_SUB) | L_SUP);
-			para_add(p, OBJECT, 3, doc_look(d, &now)), sp = 0;
-			continue;
-		}
-		if (go && !strcmp(n, "text:tracked-changes")) {
-			regions_in(in, x), within--, b = &d->text[text];
-			continue;
-		}
-		if (go && (!strcmp(n, "text:change") || !strcmp(n, "text:change-start") || !strcmp(n, "text:change-end"))) {
-			int q = 0, kind = n[11] == '-' ? n[12] == 's' ? 1 : 2 : 0;
-			v = xml_attr(x, "text:change-id");
-			while (q < in->nregion && (!v || strcmp(in->region[q].id, v)))
-				q++;
-			if (q == in->nregion || in->region[q].kind != !kind)
-				continue;
-			if (kind)
-				in->rev = kind == 1 ? in->region[q].rev : 0;
-			else if (p)
-				p = taken_out(d, b, p, in->region[q].text, in->region[q].rev), sp = 0;
-			else   /* (a table, or what's between two of them) */
-				d->lost |= LOST_CHANGES;
-			continue;
-		}
-		if (go && (!strcmp(n, "office:annotation") || !strcmp(n, "text:note") || !strcmp(n, "draw:object") || !strcmp(n, "text:sequence-decls") || !strcmp(n, "office:forms") ||
-		           !strcmp(n, "text:table-of-content-source") || !strcmp(n, "text:alphabetical-index-source"))) {
+		if (go && u.p && in->root == BODY && !in->deep && !strcmp(n, "text:note"))
+			note_put(&u, x);
+		else if (go && !strcmp(n, "text:tracked-changes"))
+			regions_in(in, x), u.within--, u.b = &d->text[text];
+		else if (go && (!strcmp(n, "text:change") || !strcmp(n, "text:change-start") || !strcmp(n, "text:change-end")))
+			change_at(&u, x, n);
+		else if (go && (!strcmp(n, "office:annotation") || !strcmp(n, "text:note") || !strcmp(n, "draw:object") || !strcmp(n, "text:sequence-decls") || !strcmp(n, "office:forms") ||
+		                 !strcmp(n, "text:table-of-content-source") || !strcmp(n, "text:alphabetical-index-source"))) {
 			d->lost |= n[5] == 'n' && *n == 't' ? LOST_NOTES : !strcmp(n, "office:annotation") ? LOST_COMMENTS : *n == 'd' ? LOST_SHAPES : 0;
-			skip = 1;
-			continue;
-		}
-		if (!strcmp(n, "text:p") || !strcmp(n, "text:h")) {
-			if (go) {
-				p = text_push(b), inp = 1, sp = 1, ns = 0, heading = n[5] == 'h' ? (v = xml_attr(x, "text:outline-level")) ? atoi(v) : 1 : 0;
-				if (tab)
-					p->row = tab->r < 0 ? 0 : tab->r, p->col = tab->c;
-				ps = style_by(in, xml_attr(x, "text:style-name"), 'p');
-				int m = ps ? ps->mine : heading && heading <= 4 ? ST_H1 + heading - 1 : ST_NORMAL;
-				const OStyle *up = ps;
-				for (int q = 0; m < 0 && up && q < 20; q++)
-					up = parent_of(in, up), m = up ? up->mine : -1;
-				m = m < 0 ? ST_NORMAL : m;
-				Set s = d->style[m].set;
-				base = d->style[m].look;
-				int far = 0;
-				if (deep) {
-					const char *own = NULL;
-					for (const OStyle *q = ps; q && !own && far++ < 24; q = parent_of(in, q))
-						own = *q->list ? q->list : NULL;
-					int l = lists[deep] ? lists[deep] : list_by(in, own, anew);
-					lists[deep] = l, anew = 0;
-					if (l) {
-						const ListLevel *lv = &d->list[l - 1].lv[deep > 9 ? 8 : deep - 1];
-						s.left = lv->left, s.first = -lv->hang;
-						s.level = (uint8_t)(deep > 9 ? 8 : deep - 1);
-						s.list = item && !in_item ? (uint16_t)l : 0;   /* (an item's other paragraphs: where its text is, with no number) */
-						if (!s.list)
-							s.first = 0;
-						in_item = 1;
-					}
-				}
-				if (ps && ps->mine < 0) {
-					Set own = s;
-					Look lk = base;
-					style_on(in, ps, &lk, &own, 0);
-					/* (its own over the list's; what it has from its style is there already) */
-					ops_on(&ps->ops, &base, &s, NULL);
-					base = lk;
-				}
-				if (s.rtl) {   /* (its "start" is the left all the same: as LibreOffice has it) */
-					int said = 0;
-					far = 0;
-					for (const OStyle *q = ps; q && !said && far++ < 24; q = parent_of(in, q))
-						for (int i = 0; i < q->ops.n; i++)
-							said |= q->ops.o[i].op == O_ALIGN;
-					if (said && s.align != A_CENTER && s.align != A_JUSTIFY)
-						s.align = s.align == A_START ? A_END : A_START;
-				}
-				if (ps && ps->breaks && b->n > 1)
-					s.breaks = 1;
-				if (ps && *ps->page && strcmp(ps->page, in->master))   /* (pages of another kind) */
-					d->lost |= LOST_SECTIONS;
-				s.style = (uint16_t)m;
-				p->set = doc_set(d, &s), p->look = doc_look(d, &base);
-				d->style[m].used = 1;
-				for (int i = 0; i < in->nwait && text == BODY; i++)
-					drawn_put(in, p, &base, in->wait[i]);
-				in->nwait = text == BODY ? 0 : in->nwait;
-			} else {
-				if (p && p->n && p->t[p->n - 1] == ' ' && sp)
-					para_cut(p, p->n - 1, p->n);
-				if (p && in->rev)
-					p->rev = in->rev;
-				inp = 0, p = NULL;
-			}
-		} else if (!strcmp(n, "text:span")) {
-			if (go && ns < 63) {
-				OStyle *q = style_by(in, xml_attr(x, "text:style-name"), 't');
-				/* (within another: over it) */
-				if (q && span[ns].style >= 0 && ns > 0) {
-					NOW();
-					base = now;
-				}
-				ns++, span[ns] = (Mark){q ? (int)(q - in->st) : -1, span[ns - 1].link};
-			} else if (!go && ns)
-				ns--;
-			if (!ns && p)
-				base = d->look[p->look];
-		} else if (!strcmp(n, "text:a")) {
-			if (go && ns < 63) {
-				v = xml_attr(x, "xlink:href");
-				ns++, span[ns] = (Mark){span[ns - 1].style, v ? doc_word(d, v) : 0}, d->lost |= v && *v == '#' ? LOST_FIELDS : 0;
-			} else if (!go && ns)
-				ns--;
-		} else if (go && p && !strcmp(n, "text:s")) {
-			int c = (v = xml_attr(x, "text:c")) ? atoi(v) : 1;
-			for (int i = 0; i < c && i < 1000; i++)
-				para_add(p, " ", 1, NOW());
-			sp = 0;
-		} else if (go && p && !strcmp(n, "text:tab"))
-			para_add(p, "\t", 1, NOW()), sp = 0;
-		else if (go && p && !strcmp(n, "text:line-break"))
-			para_add(p, "\n", 1, NOW()), sp = 1;
-		else if (go && p && (!strcmp(n, "text:page-number") || !strcmp(n, "text:page-count") || !strcmp(n, "text:date") || !strcmp(n, "text:time") || !strcmp(n, "text:file-name") || !strcmp(n, "text:title"))) {
-			(void)NOW();
-			v = xml_attr(x, "text:fixed");
-			if (v && *v == 't')
-				continue;
-			now.field = (uint16_t)(n[5] == 'p' ? n[10] == 'n' ? FIELD_PAGE : FIELD_PAGES : n[5] == 'd' ? FIELD_DATE : n[5] == 'f' ? FIELD_FILE : n[7] == 'm' ? FIELD_TIME : FIELD_TITLE);
-			para_add(p, OBJECT, 3, doc_look(d, &now)), sp = 0;
-			skip = 1;   /* (what it said) */
-		} else if (!strcmp(n, "text:list")) {
-			if (go && deep < 9) {
-				v = xml_attr(x, "text:style-name");
-				const char *on = xml_attr(x, "text:continue-numbering");
-				if (!deep++)
-					anew = !xml_attr(x, "text:continue-list") && !(on && *on == 't');
-				lists[deep] = v ? list_by(in, v, anew) : deep > 1 ? lists[deep - 1] : 0;
-				anew = v ? 0 : anew;
-			} else if (!go && deep)
-				deep--;
-			item = in_item = 0;
-		} else if (!strcmp(n, "text:list-item") || !strcmp(n, "text:list-header")) {
-			item = go && n[10] == 'i', in_item = !go;
-			if (go && deep && lists[deep] && (v = xml_attr(x, "text:start-value"))) {   /* (its numbers from there: a list of its own) */
-				List l = d->list[lists[deep] - 1];
-				l.lv[deep - 1].from = atoi(v), lists[deep] = doc_list(d, &l);
-				if (deep == 1)   /* (and what goes on from it) */
-					in->ls[in->last].now = lists[deep];
-			}
-		} else if (!strcmp(n, "table:table")) {
-			if (go && tab && !nested && in->inner < 6) {
-				int inner = doc_text(d), room = in->room;
-				in->room = tab->c < tab->nwidth && tab->width[tab->c] > 2 * tab->pad ? tab->width[tab->c] - 2 * tab->pad : 1440;
-				in->inner++, (void)body_in(in, x, inner, "", 1), in->inner--, in->room = room;
-				b = &d->text[text], within--;   /* (there are more of them now) */
-				cells_put(d, text, inner, tab->r < 0 ? 0 : tab->r, tab->c), p = NULL, inp = 0;
-			} else if (go && tab)
-				nested++, d->lost |= LOST_TABLES;
-			else if (go) {
-				tab = tablein_new(b->n), ncols = 0, ts = style_by(in, xml_attr(x, "table:style-name"), 'T');
-				tab->align = ts ? ts->align : A_START, tab->pad = 80;
-				memset(downs, 0, sizeof downs);
-			} else if (nested)
-				nested--;
-			else if (tab) {
-				tablein_end(d, b, tab, in->inner ? in->room : (int)((d->page.w - d->page.left - d->page.right) * 20));
-				tab = NULL;
-			}
-		} else if (tab && !nested && go && !strcmp(n, "table:table-column")) {
-			OStyle *q = style_by(in, xml_attr(x, "table:style-name"), 'c');
-			int rep = (v = xml_attr(x, "table:number-columns-repeated")) ? atoi(v) : 1;
-			for (int i = 0; i < rep && ncols < 63; i++)
-				tab->width[ncols++] = q ? q->width : 0;
-			tab->nwidth = ncols;
-		} else if (tab && !nested && !strcmp(n, "table:table-header-rows"))
-			tab->head |= go;
-		else if (tab && !nested && !strcmp(n, "table:table-row")) {
-			if (go) {
-				OStyle *q = style_by(in, xml_attr(x, "table:style-name"), 'r');
-				tab->r++, tab->c = 0, row_n = (v = xml_attr(x, "table:number-rows-repeated")) ? atoi(v) : 1, r0 = tab->ncell;
-				if (q && tab->r < 2048)
-					tab->height[tab->r] = q->height;
-			} else
-				for (int i = 1, m = tab->ncell; i < row_n && i < 200; i++) {   /* (the same row again: they're empty) */
-					tab->r++;
-					for (int q = r0; q < m; q++)
-						tab->c = tab->cell[q].col, tablein_cell(tab, tab->cell[q].c);
-				}
-		} else if (tab && !nested && (!strcmp(n, "table:table-cell") || !strcmp(n, "table:covered-table-cell"))) {
-			int over = n[6] == 'c';
-			if (go) {
-				tab->r = tab->r < 0 ? 0 : tab->r;
-				OStyle *q = style_by(in, xml_attr(x, "table:style-name"), 'e');
-				int rep = (v = xml_attr(x, "table:number-columns-repeated")) ? atoi(v) : 1;
-				cell = q ? q->cell : (CellLook){1, 1, 0, 0, AUTO_COLOR};
-				if (q && q->line && !tab->line)
-					tab->line = q->line, tab->color = q->color;
-				if (over) {
-					for (int i = 0; i < rep && tab->c < 63; i++, tab->c++)
-						if (downs[tab->c] > 0) {
-							int w = downs[tab->c] / 1000;
-							downs[tab->c]--;
-							if (w) {
-								tablein_cell(tab, (CellLook){(uint8_t)w, 1, 2, 0, AUTO_COLOR});
-								if (downs[tab->c] % 1000 == 0)
-									downs[tab->c] = 0;
-							}
-						}
-					gone = 1;
-					continue;
-				}
-				gone = 0;
-				cell.across = (uint8_t)((v = xml_attr(x, "table:number-columns-spanned")) && atoi(v) > 0 && atoi(v) < 63 ? atoi(v) : 1);
-				down = (v = xml_attr(x, "table:number-rows-spanned")) && atoi(v) > 1 && atoi(v) < 250 ? atoi(v) : 1;
-				if (down > 1 && tab->c < 63)
-					downs[tab->c] = cell.across * 1000 + down - 1;
-				for (int i = 1; i < rep && tab->c < 62; i++)
-					tablein_cell(tab, cell), tab->c++;
-			} else if (!over && !gone) {
-				tablein_cell(tab, cell), tab->c++;
-			} else
-				gone = 0;
-		} else if (go && is_drawn(n)) {
-			(void)NOW();
-			Look l = now;
-			int was = in->words;
-			in->words = 0;
-			Node *t = tree_from(x, words_in, in);
-			in->words = was, within--, b = &d->text[text];   /* (there may be more of them now) */
-			if (!is(t, "frame") || kid(t, "text-box"))
-				drawing_in(in, t, p, &l), sp = 0;
-			for (const Node *q = is(t, "frame") ? t->kid : NULL; q; q = q->next) {
-				size_t len;
-				const char *kind;
-				int w, h, pw = tw(at(t, "width")), ph = tw(at(t, "height"));
-				if (!is(q, "image") || !(v = at(q, "href")))
-					continue;
-				void *data = zip_whole(&in->z, !strncmp(v, "./", 2) ? v + 2 : v, &len);
-				if (data && pic_kind(data, len, &kind, &w, &h)) {
-					Para *to = p ? p : text_push(b);
-					if (!p)   /* (one of its own, on the page) */
-						to->set = doc_set(d, &d->style[ST_NORMAL].set), to->look = doc_look(d, &base);
-					(void)NOW();
-					now.pic = (uint16_t)doc_pic(d, data, len, kind, w, h), now.link = 0;
-					now.pw = pw > 0 ? pw : w * 15, now.ph = ph > 0 ? ph : h * 15;
-					if (now.pic)
-						para_add(to, OBJECT, 3, doc_look(d, &now)), sp = 0;
-				} else
-					d->lost |= LOST_SHAPES;
-				free(data);
-			}
-			tree_free(t);
-		} else if (go && (!strcmp(n, "text:bookmark-ref") || !strcmp(n, "text:reference-ref") || !strcmp(n, "text:sequence") || !strcmp(n, "text:sequence-ref") || !strcmp(n, "text:table-of-content") ||
-		                !strcmp(n, "text:expression") || !strcmp(n, "text:variable-get") || !strcmp(n, "text:user-field-get") || !strcmp(n, "text:database-display")))
-			d->lost |= LOST_FIELDS;
+			u.skip = 1;
+		} else
+			body_part(&u, x, n, go);
 	}
-#undef NOW
-	if (tab)
-		tablein_end(d, b, tab, 9000);
+	if (u.tab)
+		tablein_end(d, u.b, u.tab, 9000);
 	return k;
 }
 
