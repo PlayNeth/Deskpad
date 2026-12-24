@@ -1258,6 +1258,102 @@ static void emf_gradient(Play *P, const Rec *r)   /* (boxes from one colour to a
 		picture(P, &im, 0, 0, im.w, im.h, &to, COPY, 255, -1);
 	}
 }
+static void emf_mixed(Play *P, const Rec *r, Num num, size_t size, int n)   /* (points, then what each is: 6 goes there, 2 a line, 4 a curve's; and 1: shut after it) */
+{
+	State *s = &P->s;
+	size_t kinds = 20 + 2 * size * (size_t)n;
+	Path *to = P->making ? &P->path : &P->tmp;
+	for (int i = 0; i < n && kinds + (size_t)i < r->n; i++) {
+		int k = r->p[kinds + (size_t)i];
+		Pt p = point(r, 20 + 2 * size * (size_t)i, num, size);
+		if ((k & 6) == 6)
+			path_cut(to), s->at = p;
+		else if ((k & 6) == 4 && i + 2 < n) {
+			Pt b = point(r, 20 + 2 * size * (size_t)(i + 1), num, size), c = point(r, 20 + 2 * size * (size_t)(i + 2), num, size);
+			i += 2, k = kinds + (size_t)i < r->n ? r->p[kinds + (size_t)i] : 0;
+			to_here(P), path_curve(to, spot(P, p.x, p.y), spot(P, b.x, b.y), spot(P, c.x, c.y)), s->at = c;
+		} else
+			to_here(P), path_add(to, spot(P, p.x, p.y)), s->at = p;
+		if (k & 1)
+			path_close(to);
+	}
+	line_done(P);
+}
+static void emf_world(State *s, const Rec *r)   /* (its matrix, and how it goes with the one there was) */
+{
+	Mat m = matrix(r, 0);
+	uint32_t how = r32(r, 24);
+	s->world = how == 1 ? (Mat){1, 0, 0, 1, 0, 0} : how == 2 ? times(&m, &s->world) : how == 3 ? times(&s->world, &m) : how == 4 ? m : s->world;
+}
+static void emf_pen(Play *P, const Rec *r)   /* (with ends, corners and dashes of its own) */
+{
+	uint32_t style = r32(r, 20);
+	Object o = pen_of(style & 15, i32(r, 24), r32(r, 32));
+	Pen *k = &o.u.pen;
+	k->cosmetic = !(style & 0x10000), k->cap = (int)(style >> 8 & 3), k->join = (int)(style >> 12 & 3);
+	if (r32(r, 28) == 1)
+		k->style = 5;
+	if ((style & 15) == 7) {   /* (dashes of its own, in the drawing's lengths) */
+		k->ndash = (int)(r32(r, 40) < 16 ? r32(r, 40) & ~1u : 16);
+		for (int i = 0; i < k->ndash; i++)
+			k->dash[i] = r32(r, 44 + 4 * (size_t)i) / (k->cosmetic || k->width < 1 ? 1 : k->width);
+	}
+	emf_new(P, r32(r, 0), &o);
+}
+static void emf_font(Play *P, const Rec *r)
+{
+	Object o = {.kind = O_FONT};
+	Type *f = &o.u.font;
+	char name[33];
+	int k = 0;
+	f->height = i32(r, 4), f->width = fabs(i32(r, 8)), f->turn = i32(r, 12), f->weight = (int)(r32(r, 20) & 1023);
+	if (r->n >= 28)
+		f->italic = r->p[24], f->under = r->p[25], f->strike = r->p[26], f->charset = r->p[27];
+	for (uint32_t u; k < 32 && (u = r16(r, 32 + 2 * (size_t)k)); k++)   /* (fonts' names are plain letters, all but always) */
+		name[k] = (char)(u < 128 ? u : '?');
+	font_name(f, (const uint8_t *)name, (size_t)k);
+	emf_new(P, r32(r, 0), &o);
+}
+static void emf_arc(Play *P, const Rec *r)   /* (a middle, how far, from what angle, and how much) */
+{
+	State *s = &P->s;
+	double x = i32(r, 0), y = i32(r, 4), d = r32(r, 8), a = f32(r, 12) * M_PI / 180, z = a + f32(r, 16) * M_PI / 180;
+	int was = s->clockwise;
+	s->clockwise = f32(r, 16) < 0;
+	oval(P, x - d, y - d, x + d, y + d, (Pt){x + d * cos(a), y - d * sin(a)}, (Pt){x + d * cos(z), y - d * sin(z)}, 4), s->clockwise = was;
+}
+static void emf_block(Play *P, const Rec *r, int stretched)
+{
+	uint32_t h = r32(r, 76), hn = r32(r, 80), b = r32(r, 84);
+	if (h < 8 || b < 8)
+		hn = 0;
+	block(P, r, i32(r, 16), i32(r, 20), i32(r, 24), i32(r, 28), r32(r, 32), h - 8, hn, b - 8, r32(r, 88), i32(r, 36), i32(r, 40), stretched ? i32(r, 92) : i32(r, 24), stretched ? i32(r, 96) : i32(r, 28));
+}
+static void emf_dots(Play *P, const Rec *r, int stretched)
+{
+	uint32_t h = r32(r, 40), b = r32(r, 48);
+	double w = i32(r, 32), t = i32(r, 36);
+	if (h >= 8 && b >= 8)
+		block(P, r, i32(r, 16), i32(r, 20), stretched ? i32(r, 64) : w, stretched ? i32(r, 68) : t, stretched ? r32(r, 60) : COPY, h - 8, r32(r, 44), b - 8, r32(r, 52), i32(r, 24), i32(r, 28), w, t);
+}
+static void emf_blend(Play *P, const Rec *r, int keyed)   /* (see-through: as much as it says, by each dot's own; or (keyed) but for a colour) */
+{
+	uint32_t h = r32(r, 76), b = r32(r, 84), how = r32(r, 32);
+	Image im = {0};
+	if (h < 8 || b < 8 || dib(r, h - 8, r32(r, 80), b - 8, r32(r, 88), &im) != 0)
+		return;
+	Mat m = place(P, i32(r, 16), i32(r, 20), i32(r, 24), i32(r, 28));
+	if (!keyed && how >> 24 & 1 && r16(r, h - 8 + 14) == 32) {   /* (its own see-through dots, already multiplied: a BMP's reader leaves them out) */
+		size_t at = b - 8, w = (size_t)im.w, t = (size_t)im.h;
+		int up = i32(r, h) > 0;
+		for (size_t y = 0; y < t && at + 4 * w * (y + 1) <= r->n; y++)
+			for (size_t x = 0; x < w; x++)
+				im.px[(up ? t - 1 - y : y) * w + x] = r32(r, at + 4 * (w * y + x));
+	}
+	uint32_t key = color_of(how) & 0xffffff;
+	picture(P, &im, i32(r, 36), i32(r, 40), i32(r, 92), i32(r, 96), &m, COPY, keyed ? 255 : (int)(how >> 16 & 255), keyed ? (long)key : -1);
+	free(im.px);
+}
 static void emf_record(Play *P, uint32_t what, const Rec *r)
 {
 	State *s = &P->s;
@@ -1280,26 +1376,7 @@ static void emf_record(Play *P, uint32_t what, const Rec *r)
 		break;
 	case 7: case 90: emf_polys(P, r, num, size, 0); break;
 	case 8: case 91: emf_polys(P, r, num, size, 1); break;
-	case 56: case 92: {   /* (points, then what each is: 6 goes there, 2 a line, 4 a curve's; and 1: shut after it) */
-		size_t kinds = 20 + 2 * size * (size_t)n;
-		Path *to = P->making ? &P->path : q;
-		for (int i = 0; i < n && kinds + (size_t)i < r->n; i++) {
-			int k = r->p[kinds + (size_t)i];
-			Pt p = point(r, 20 + 2 * size * (size_t)i, num, size);
-			if ((k & 6) == 6)
-				path_cut(to), s->at = p;
-			else if ((k & 6) == 4 && i + 2 < n) {
-				Pt b = point(r, 20 + 2 * size * (size_t)(i + 1), num, size), c = point(r, 20 + 2 * size * (size_t)(i + 2), num, size);
-				i += 2, k = kinds + (size_t)i < r->n ? r->p[kinds + (size_t)i] : 0;
-				to_here(P), path_curve(to, spot(P, p.x, p.y), spot(P, b.x, b.y), spot(P, c.x, c.y)), s->at = c;
-			} else
-				to_here(P), path_add(to, spot(P, p.x, p.y)), s->at = p;
-			if (k & 1)
-				path_close(to);
-		}
-		line_done(P);
-		break;
-	}
+	case 56: case 92: emf_mixed(P, r, num, size, n); break;
 	case 9: s->ww = i32(r, 0), s->wh = i32(r, 4); break;
 	case 10: s->wx = i32(r, 0), s->wy = i32(r, 4); break;
 	case 11: s->vw = i32(r, 0), s->vh = i32(r, 4); break;
@@ -1337,12 +1414,7 @@ static void emf_record(Play *P, uint32_t what, const Rec *r)
 	case 33: save(P); break;
 	case 34: restore(P, (int)i32(r, 0)); break;
 	case 35: s->world = matrix(r, 0); break;
-	case 36: {
-		Mat m = matrix(r, 0);
-		uint32_t how = r32(r, 24);
-		s->world = how == 1 ? (Mat){1, 0, 0, 1, 0, 0} : how == 2 ? times(&m, &s->world) : how == 3 ? times(&s->world, &m) : how == 4 ? m : s->world;
-		break;
-	}
+	case 36: emf_world(s, r); break;
 	case 37: {
 		uint32_t k = r32(r, 0);
 		if (k >> 31 ? stock(k & 0xff, &o) : k < (uint32_t)P->nobj)
@@ -1354,21 +1426,7 @@ static void emf_record(Play *P, uint32_t what, const Rec *r)
 			object_free(&P->obj[r32(r, 0)]);
 		break;
 	case 38: o = pen_of(r32(r, 4), i32(r, 8), r32(r, 16)), emf_new(P, r32(r, 0), &o); break;
-	case 95: {
-		uint32_t style = r32(r, 20);
-		Pen *k = &o.u.pen;
-		o = pen_of(style & 15, i32(r, 24), r32(r, 32));
-		k->cosmetic = !(style & 0x10000), k->cap = (int)(style >> 8 & 3), k->join = (int)(style >> 12 & 3);
-		if (r32(r, 28) == 1)
-			k->style = 5;
-		if ((style & 15) == 7) {   /* (dashes of its own, in the drawing's lengths) */
-			k->ndash = (int)(r32(r, 40) < 16 ? r32(r, 40) & ~1u : 16);
-			for (int i = 0; i < k->ndash; i++)
-				k->dash[i] = r32(r, 44 + 4 * (size_t)i) / (k->cosmetic || k->width < 1 ? 1 : k->width);
-		}
-		emf_new(P, r32(r, 0), &o);
-		break;
-	}
+	case 95: emf_pen(P, r); break;
 	case 39: o = brush_of(r32(r, 4), r32(r, 8), r32(r, 12)), emf_new(P, r32(r, 0), &o); break;
 	case 93: case 94:
 		if (r32(r, 8) >= 8 && r32(r, 16) >= 8)
@@ -1376,19 +1434,7 @@ static void emf_record(Play *P, uint32_t what, const Rec *r)
 		emf_new(P, r32(r, 0), &o);
 		break;
 	case 49: case 98: case 99: case 122: o.kind = O_OTHER, emf_new(P, r32(r, 0), &o); break;
-	case 82: {
-		Type *f = &o.u.font;
-		char name[33];
-		int k = 0;
-		o.kind = O_FONT, f->height = i32(r, 4), f->width = fabs(i32(r, 8)), f->turn = i32(r, 12), f->weight = (int)(r32(r, 20) & 1023);
-		if (r->n >= 28)
-			f->italic = r->p[24], f->under = r->p[25], f->strike = r->p[26], f->charset = r->p[27];
-		for (uint32_t u; k < 32 && (u = r16(r, 32 + 2 * (size_t)k)); k++)   /* (fonts' names are plain letters, all but always) */
-			name[k] = (char)(u < 128 ? u : '?');
-		font_name(f, (const uint8_t *)name, (size_t)k);
-		emf_new(P, r32(r, 0), &o);
-		break;
-	}
+	case 82: emf_font(P, r); break;
 	case 83: case 84: emf_text(P, r, 28, what == 84); break;
 	case 96: case 97:   /* (many of them) */
 		for (uint32_t i = 0, k = r32(r, 28); i < k && 32 + 40 * (size_t)i < r->n; i++)
@@ -1400,13 +1446,7 @@ static void emf_record(Play *P, uint32_t what, const Rec *r)
 	case 45: case 46: case 47: case 55:
 		oval(P, i32(r, 0), i32(r, 4), i32(r, 8), i32(r, 12), (Pt){i32(r, 16), i32(r, 20)}, (Pt){i32(r, 24), i32(r, 28)}, what == 55 ? 4 : (int)what - 44);
 		break;
-	case 41: {   /* (a middle, how far, from what angle, and how much) */
-		double x = i32(r, 0), y = i32(r, 4), d = r32(r, 8), a = f32(r, 12) * M_PI / 180, z = a + f32(r, 16) * M_PI / 180;
-		int was = s->clockwise;
-		s->clockwise = f32(r, 16) < 0;
-		oval(P, x - d, y - d, x + d, y + d, (Pt){x + d * cos(a), y - d * sin(a)}, (Pt){x + d * cos(z), y - d * sin(z)}, 4), s->clockwise = was;
-		break;
-	}
+	case 41: emf_arc(P, r); break;
 	case 59: path_clear(&P->path), P->making = 1; break;
 	case 60: path_cut(&P->path), P->making = 0; break;
 	case 61: path_close(&P->path); break;
@@ -1432,38 +1472,9 @@ static void emf_record(Play *P, uint32_t what, const Rec *r)
 			emf_region(P, r, 24, q), fill(P, q, 1, &P->obj[r32(r, 20)].u.brush, NULL), path_clear(q);
 		break;
 	case 74: emf_region(P, r, 20, q), fill(P, q, 1, &s->brush, NULL), path_clear(q); break;
-	case 76: case 77: {
-		uint32_t h = r32(r, 76), hn = r32(r, 80), b = r32(r, 84);
-		if (h < 8 || b < 8)
-			hn = 0;
-		block(P, r, i32(r, 16), i32(r, 20), i32(r, 24), i32(r, 28), r32(r, 32), h - 8, hn, b - 8, r32(r, 88), i32(r, 36), i32(r, 40), what == 77 ? i32(r, 92) : i32(r, 24), what == 77 ? i32(r, 96) : i32(r, 28));
-		break;
-	}
-	case 80: case 81: {
-		uint32_t h = r32(r, 40), b = r32(r, 48);
-		double w = i32(r, 32), t = i32(r, 36);
-		if (h >= 8 && b >= 8)
-			block(P, r, i32(r, 16), i32(r, 20), what == 81 ? i32(r, 64) : w, what == 81 ? i32(r, 68) : t, what == 81 ? r32(r, 60) : COPY, h - 8, r32(r, 44), b - 8, r32(r, 52), i32(r, 24), i32(r, 28), w, t);
-		break;
-	}
-	case 114: case 116: {   /* (see-through: as much as it says, by each dot's own; or but for a colour) */
-		uint32_t h = r32(r, 76), b = r32(r, 84), how = r32(r, 32);
-		Image im = {0};
-		if (h < 8 || b < 8 || dib(r, h - 8, r32(r, 80), b - 8, r32(r, 88), &im) != 0)
-			break;
-		Mat m = place(P, i32(r, 16), i32(r, 20), i32(r, 24), i32(r, 28));
-		if (what == 114 && how >> 24 & 1 && r16(r, h - 8 + 14) == 32) {   /* (its own see-through dots, already multiplied: a BMP's reader leaves them out) */
-			size_t at = b - 8, w = (size_t)im.w, t = (size_t)im.h;
-			int up = i32(r, h) > 0;
-			for (size_t y = 0; y < t && at + 4 * w * (y + 1) <= r->n; y++)
-				for (size_t x = 0; x < w; x++)
-					im.px[(up ? t - 1 - y : y) * w + x] = r32(r, at + 4 * (w * y + x));
-		}
-		uint32_t key = color_of(how) & 0xffffff;
-		picture(P, &im, i32(r, 36), i32(r, 40), i32(r, 92), i32(r, 96), &m, COPY, what == 114 ? (int)(how >> 16 & 255) : 255, what == 116 ? (long)key : -1);
-		free(im.px);
-		break;
-	}
+	case 76: case 77: emf_block(P, r, what == 77); break;
+	case 80: case 81: emf_dots(P, r, what == 81); break;
+	case 114: case 116: emf_blend(P, r, what == 116); break;
 	case 118: emf_gradient(P, r); break;
 	}
 }
