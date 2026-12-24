@@ -373,7 +373,7 @@ void table_box(void)
 	int lw = widest(lab, 2) + 10, w = lw + 80 + 24;
 	w = ui_text_w(hd, 0) + 48 > w ? ui_text_w(hd, 0) + 48 : w;
 	w = w < 200 ? 200 : w;
-	if (at_table() || text != BODY || !small_open(win, _("Insert Table"), w, 134))
+	if (at_table() || !small_open(win, _("Insert Table"), w, 134))
 		return;
 	ui_add(small, UI_LABEL, 12, 15, lw, 16, lab[0]), a_e = ui_add(small, UI_EDIT, 12 + lw, 12, 54, 21, "3");
 	ui_add(small, UI_LABEL, 12, 42, lw, 16, lab[1]), b_e = ui_add(small, UI_EDIT, 12 + lw, 39, 54, 21, "3");
@@ -746,8 +746,8 @@ void count_box(void)
 			const Para *p = &doc->text[in[k]].p[i];
 			count(p, 0, p->n, &w[0], &c[0], &q[0]), paras += p->n > 0;
 		}
-	for (int i = 0; i < lay.nspot; i++)
-		lines += !lay.spot[i].copy;
+	for (int i = 0; i < lay.body.nspot; i++)
+		lines += !lay.body.spot[i].copy;
 	Pos a = first(), z = last();
 	for (int i = a.p; chosen() && i <= z.p; i++)
 		count(para_at(i), i == a.p ? a.at : 0, i == z.p ? z.at : para_at(i)->n, &w[1], &c[1], &q[1]);

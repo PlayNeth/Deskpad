@@ -83,7 +83,7 @@ static int beside(const Put *q, double *x, double *y, int page)
 {
 	if (q->text != BODY)
 		return 0;
-	const Spot *s = &lay.spot[lay.first[q->p]];
+	const Spot *s = &lay.body.spot[lay.body.first[q->p]];
 	const Laid *l = doc->text[BODY].p[q->p].laid;
 	*x = s->x, *y = s->y - (l->round ? l->line[0].skip : 0);
 	return s->page == page;

@@ -824,10 +824,10 @@ static void draw(Paper *p, int i) { lay_draw(p, doc, i, -1); }
 
 static int first_spot(int page)
 {
-	int a = 0, z = lay.nspot;
+	int a = 0, z = lay.body.nspot;
 	while (a < z) {
 		int m = (a + z) / 2;
-		if (lay.spot[m].page < page)
+		if (lay.body.spot[m].page < page)
 			a = m + 1;
 		else
 			z = m;
@@ -837,11 +837,11 @@ static int first_spot(int page)
 int book_at(int page)
 {
 	int s = first_spot(page);
-	return s < lay.nspot ? lay.spot[s].p : 0;
+	return s < lay.body.nspot ? lay.body.spot[s].p : 0;
 }
 int book_page(int at)
 {
-	return doc && at >= 0 && at < doc->text[BODY].n ? lay.spot[lay.first[at]].page : 0;
+	return doc && at >= 0 && at < doc->text[BODY].n ? lay.body.spot[lay.body.first[at]].page : 0;
 }
 
 int book_words_only;   /* (the letters, but not where they are: a hundred times quicker) */
@@ -852,8 +852,8 @@ static PageText *text(int page)
 	int cg = 0;
 	if (!t)
 		abort();
-	for (int i = first_spot(page); i < lay.nspot && lay.spot[i].page == page; i++) {
-		const Spot *s = &lay.spot[i];
+	for (int i = first_spot(page); i < lay.body.nspot && lay.body.spot[i].page == page; i++) {
+		const Spot *s = &lay.body.spot[i];
 		if (s->copy)
 			continue;
 		const Para *p = &doc->text[BODY].p[s->p];
@@ -888,8 +888,8 @@ Link *book_links(int page, int *n)
 {
 	Link *k = NULL;
 	*n = 0;
-	for (int i = first_spot(page); i < lay.nspot && lay.spot[i].page == page; i++) {
-		const Spot *s = &lay.spot[i];
+	for (int i = first_spot(page); i < lay.body.nspot && lay.body.spot[i].page == page; i++) {
+		const Spot *s = &lay.body.spot[i];
 		const Laid *l = doc->text[BODY].p[s->p].laid;
 		const Line *q = &l->line[s->line];
 		for (int j = q->piece; j < q->piece + q->npiece; j++) {
@@ -903,7 +903,7 @@ Link *book_links(int page, int *n)
 				int p = para_of(to + 1);
 				if (p < 0 || p >= doc->text[BODY].n)
 					continue;
-				o.page = book_page(p), o.y = lay.spot[lay.first[p]].y;
+				o.page = book_page(p), o.y = lay.body.spot[lay.body.first[p]].y;
 			} else
 				o.uri = strdup(to);
 			k = grown(k, (size_t)(*n + 1) * sizeof *k), k[(*n)++] = o;
@@ -968,7 +968,7 @@ Entry_ *book_contents(int *n)
 				else if (c.n && c.p[c.n - 1] != ' ')
 					buf_add(&c, " ", 1);
 			if (c.n && p >= 0 && p < doc->text[BODY].n)
-				l = grown(l, (size_t)(*n + 1) * sizeof *l), l[(*n)++] = (Entry_){.title = strndup(c.p, c.n), .level = deep < 0 ? 0 : deep, .page = book_page(p), .y = lay.spot[lay.first[p]].y};
+				l = grown(l, (size_t)(*n + 1) * sizeof *l), l[(*n)++] = (Entry_){.title = strndup(c.p, c.n), .level = deep < 0 ? 0 : deep, .page = book_page(p), .y = lay.body.spot[lay.body.first[p]].y};
 			free(c.p), say = in = 0;
 		}
 	}

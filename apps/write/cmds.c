@@ -480,7 +480,7 @@ void insert_contents(void)
 					c += 2;
 				else
 					para_add(&q, b->p[i].t + c, 1, k);
-			snprintf(num, sizeof num, "\t%d", lay.spot[lay.first[i]].page + 1);
+			snprintf(num, sizeof num, "\t%d", lay.body.spot[lay.body.first[i]].page + 1);
 			para_add(&q, num, (int)strlen(num), k);
 			put[m++] = q;
 		}

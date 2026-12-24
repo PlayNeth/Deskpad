@@ -53,14 +53,6 @@ static void bars(void)
 
 /* ---------- places ---------- */
 
-static float margin_top(int which, int p)   /* (where a header's, a footer's or a shape's paragraph is on its page) */
-{
-	float w, h, y = lay_margin(doc, which, &w, &h);
-	for (int i = 0; i < p; i++)
-		y += lay_para(doc, which, i, w, 0)->height + lay_gap(doc, &doc->text[which].p[i], &doc->text[which].p[i + 1]);
-	return y;
-}
-
 const char *margin_name(int which)
 {
 	static const char *const n[] = {N_("Header"), N_("Footer"), N_("First Page Header"), N_("First Page Footer"), N_("Even Page Header"), N_("Even Page Footer")};
@@ -85,32 +77,29 @@ void margin_on(int page)
 	margin_page = page;
 }
 
-/* a paragraph in its lines, as they are on its page. (margin_top lays a header out again, for the first page: it goes before this) */
-static const Laid *lines_of(int p)
+/* where the lines and cells of what's being typed in are, on their pages */
+static const Places *places(void)
 {
-	const Laid *l = para_at(p)->laid;
-	return text == BODY && l ? l : lay_para(doc, text, p, lay_width(doc, text, p), margin_page);
+	lay_out(doc);
+	if (text != BODY)
+		margin_on(margin_page);
+	return lay_at(doc, text, margin_page);
+}
+
+static const Laid *lines_of(int p)   /* (a paragraph in its lines) */
+{
+	(void)places();
+	return para_at(p)->laid;
 }
 
 int place_of(Pos p, int end, double *x, double *y, double *h, int *page)
 {
 	const Para *q = para_at(p.p);
-	lay_out(doc);
-	double t = 0;
-	if (text != BODY)
-		margin_on(margin_page), t = margin_top(text, p.p);
-	const Laid *l = lines_of(p.p);
+	const Places *o = places();
+	const Laid *l = q->laid;
 	int n = line_of(l, p.at, end);
-	const Line *k = &l->line[n];
-	if (text == BODY) {
-		const Spot *s = &lay.spot[spot_of(p.p, n)];
-		*page = s->page, *x = s->x + line_x(doc, q, l, n, p.at), *y = s->y;
-	} else {
-		for (int i = 0; i < n; i++)
-			t += l->line[i].h;
-		*page = margin_page, *x = lay_left(doc, text) + line_x(doc, q, l, n, p.at), *y = t;
-	}
-	*h = k->h;
+	const Spot *s = &o->spot[o->first[p.p] + n];
+	*page = s->page, *x = s->x + line_x(doc, q, l, n, p.at), *y = s->y, *h = l->line[n].h;
 	return 1;
 }
 
@@ -126,30 +115,18 @@ int page_now(void)
 Pos pos_at(int page, double x, double y, int *end)
 {
 	*end = 0;
-	lay_out(doc);
-	if (text != BODY) {
-		const Text *t = cur();
-		int i = 0, n = 0;
-		while (i < t->n - 1 && y >= margin_top(text, i + 1))
-			i++;
-		double at = margin_top(text, i);
-		const Laid *l = lay_para(doc, text, i, lay_width(doc, text, i), page);
-		while (n < l->nline - 1 && y >= at + l->line[n].h)
-			at += l->line[n++].h;
-		int a = line_at(doc, &t->p[i], l, n, (float)(x - lay_left(doc, text)));
-		*end = n < l->nline - 1 && a == l->line[n].to;
-		return (Pos){i, a};
-	}
+	const Places *o = places();
+	page = text == BODY ? page : margin_page;
 	const Box *in = NULL;   /* (a cell it's in, or beside) */
-	for (int i = 0; i < lay.nbox; i++) {
-		const Box *b = &lay.box[i];
+	for (int i = 0; i < o->nbox; i++) {
+		const Box *b = &o->box[i];
 		if (b->page == page && y >= b->y && y < b->y + b->h && (!in || (x >= b->x ? b->x >= in->x : 0)))
 			in = b;
 	}
 	const Spot *best = NULL;
 	double near = 1e18;
-	for (int i = 0; i < lay.nspot; i++) {
-		const Spot *s = &lay.spot[i];
+	for (int i = 0; i < o->nspot; i++) {
+		const Spot *s = &o->spot[i];
 		if (s->copy || s->page != page)
 			continue;
 		const Para *p = para_at(s->p);
@@ -187,7 +164,7 @@ void line_ends(Pos p, Pos *from, Pos *to)
 }
 
 /* the line of a paragraph a row up or down from n, of those beside each other the one under x (-1: it has none) */
-static int row_by(int p, const Laid *l, int n, int by, double x)
+static int row_by(const Places *o, int p, const Laid *l, int n, int by, double x)
 {
 	if (by) {
 		while (by < 0 ? n > 0 && l->line[n - 1].beside : l->line[n].beside)
@@ -198,7 +175,7 @@ static int row_by(int p, const Laid *l, int n, int by, double x)
 		return -1;
 	while (n > 0 && l->line[n - 1].beside)
 		n--;
-	while (l->line[n].beside && l->line[n + 1].npiece && x >= lay.spot[spot_of(p, n + 1)].x + l->piece[l->line[n + 1].piece].x)
+	while (l->line[n].beside && l->line[n + 1].npiece && x >= o->spot[o->first[p] + n + 1].x + l->piece[l->line[n + 1].piece].x)
 		n++;
 	return n;
 }
@@ -210,18 +187,19 @@ Pos line_step(int by, double *goal)
 	place_of(caret, at_end, &x, &y, &h, &page);
 	if (*goal < 0)
 		*goal = x;
-	const Laid *l = lines_of(caret.p);
+	const Places *o = places();
+	const Laid *l = para_at(caret.p)->laid;
 	int n = line_of(l, caret.at, at_end), p = caret.p;
 	const Para *q = para_at(p);
 	/* within a cell, a line in it; else the paragraph before or after, a table's row there taken from its nearest cell */
-	int row = row_by(p, l, n, by, *goal);
+	int row = row_by(o, p, l, n, by, *goal);
 	if (row >= 0)
 		n = row;
 	else {
 		int to = p + by;
-		if (q->table && text == BODY) {
-			const Para *o = to >= 0 && to < cur()->n ? para_at(to) : NULL;
-			if (!o || o->table != q->table || o->row != q->row || o->col != q->col) {   /* (out of the cell: the one above or below it, or out of the table) */
+		if (q->table) {
+			const Para *u = to >= 0 && to < cur()->n ? para_at(to) : NULL;
+			if (!u || u->table != q->table || u->row != q->row || u->col != q->col) {   /* (out of the cell: the one above or below it, or out of the table) */
 				int id = q->table, r = q->row, best = -1;
 				double near = 1e18;
 				for (to = p; to >= 0 && to < cur()->n && para_at(to)->table == id && para_at(to)->row == r; to += by)
@@ -231,7 +209,7 @@ Pos line_step(int by, double *goal)
 				if (para_at(to)->table == id) {
 					int r2 = para_at(to)->row;
 					for (int k = to; k >= 0 && k < cur()->n && para_at(k)->table == id && para_at(k)->row == r2; k += by) {
-						const Spot *s = &lay.spot[lay.first[k]];
+						const Spot *s = &o->spot[o->first[k]];
 						double a = s->x, z = a + lay_width(doc, text, k), d = *goal < a ? a - *goal : *goal > z ? *goal - z : 0;
 						if (d < near)
 							near = d, best = k;
@@ -242,11 +220,11 @@ Pos line_step(int by, double *goal)
 						to -= by;
 				}
 			}
-		} else if (to >= 0 && to < cur()->n && para_at(to)->table && text == BODY) {   /* (into a table: the cell under or over it) */
+		} else if (to >= 0 && to < cur()->n && para_at(to)->table) {   /* (into a table: the cell under or over it) */
 			int id = para_at(to)->table, r = para_at(to)->row, best = to;
 			double near = 1e18;
 			for (int k = to; k >= 0 && k < cur()->n && para_at(k)->table == id && para_at(k)->row == r; k += by) {
-				const Spot *s = &lay.spot[lay.first[k]];
+				const Spot *s = &o->spot[o->first[k]];
 				double a = s->x, z = a + lay_width(doc, text, k), d = *goal < a ? a - *goal : *goal > z ? *goal - z : 0;
 				if (d < near - 0.01)
 					near = d, best = k;
@@ -256,11 +234,10 @@ Pos line_step(int by, double *goal)
 		if (to < 0 || to >= cur()->n)
 			return by < 0 ? (Pos){caret.p, 0} : (Pos){caret.p, q->n};
 		p = to, q = para_at(p);
-		l = lines_of(p);
-		n = row_by(p, l, by < 0 ? l->nline - 1 : 0, 0, *goal);
+		l = q->laid;
+		n = row_by(o, p, l, by < 0 ? l->nline - 1 : 0, 0, *goal);
 	}
-	double left = text == BODY ? lay.spot[spot_of(p, n)].x : lay_left(doc, text);
-	int a = line_at(doc, q, l, n, (float)(*goal - left));
+	int a = line_at(doc, q, l, n, (float)(*goal - o->spot[o->first[p] + n].x));
 	end = n < l->nline - 1 && a == l->line[n].to;
 	at_end = end;
 	return (Pos){p, a};
@@ -474,29 +451,21 @@ void view_draw(Widget *w, Surface *s)
 		Paper *pp = paper_screen(s, px, py, k);
 		lay_draw(pp, doc, p, text);
 		paper_free(pp);
-		if (text == BODY) {
-			for (int i = 0; i < lay.nspot; i++) {
-				const Spot *t = &lay.spot[i];
-				if (t->page == p && !t->copy && py + (int)(t->y * k) < w->y + foot() && py + (int)((t->y + 60) * k) > w->y - 400)
-					over_line(s, &g, t->p, para_at(t->p)->laid, t->line, t->x, t->y, px, py, k);
-			}
-		} else {
-			int root = lay_under(doc, text);
-			float mw, mh, my = lay_margin(doc, root, &mw, &mh), left = lay_left(doc, text);
-			int here = is_margin(root) && margin_text(doc, root & 1 ? HEADER : FOOTER, p) == root;
+		int root = lay_under(doc, text), here = is_margin(root) && margin_text(doc, root & 1 ? HEADER : FOOTER, p) == root;
+		if (here) {   /* (where the header or the footer that's typed in ends) */
+			float mw, mh, my = lay_margin(doc, root, &mw, &mh);
 			int y0 = py + (int)((root & 1 ? my + mh + 3 : my - 3) * k);
-			for (int x = px + (int)(doc->page.left * k) - 8; here && x < px + pw - (int)(doc->page.right * k) + 8; x += 6)
+			for (int x = px + (int)(doc->page.left * k) - 8; x < px + pw - (int)(doc->page.right * k) + 8; x += 6)
 				fill(s->pm, x, y0, 3, 1, C_SELECT);
 			const char *t = margin_name(root);
 			int tw = font_width(ui_font(0), t, -1) + 10, tx = px + (int)(doc->page.left * k) - 8, ty = root & 1 ? y0 + 1 : y0 - 16;
-			if (here)
-				fill(s->pm, tx, ty, tw, 16, C_SELECT), font_draw(ui_font(0), s, tx + 5, ty + 12, (RGB){255, 255, 255}, t, -1);
-			for (int i = 0; p == margin_page && i < cur()->n; i++) {
-				double y = margin_top(text, i);
-				const Laid *l = lay_para(doc, text, i, lay_width(doc, text, i), p);
-				for (int n = 0; n < l->nline; y += l->line[n++].h)
-					over_line(s, &g, i, l, n, left, y, px, py, k);
-			}
+			fill(s->pm, tx, ty, tw, 16, C_SELECT), font_draw(ui_font(0), s, tx + 5, ty + 12, (RGB){255, 255, 255}, t, -1);
+		}
+		const Places *o = places();
+		for (int i = 0; i < o->nspot; i++) {
+			const Spot *t = &o->spot[i];
+			if (t->page == p && !t->copy && py + (int)(t->y * k) < w->y + foot() && py + (int)((t->y + 60) * k) > w->y - 400)
+				over_line(s, &g, t->p, para_at(t->p)->laid, t->line, t->x, t->y, px, py, k);
 		}
 	}
 	int x, y, pcw, pch;
@@ -558,8 +527,9 @@ static int column_at(int x, int y, int *table, int *col)   /* (a table's line be
 	double py, k = scale();
 	int p = page_under(y, &py);
 	double px = (x - page_x()) / k;
-	for (int i = 0; text == BODY && i < lay.nbox; i++) {
-		const Box *b = &lay.box[i];
+	const Places *o = places();
+	for (int i = 0; i < o->nbox; i++) {
+		const Box *b = &o->box[i];
 		if (b->page == p && py >= b->y && py < b->y + b->h && fabs(px - (b->x + b->w)) * k < 3.5) {
 			*table = b->table, *col = b->c + cell_of(doc->table[b->table - 1], b->r, b->c)->across - 1;
 			return 1;
@@ -763,7 +733,7 @@ int view_event(Widget *w, XEvent *e)
 		if (!shape && text >= TEXTS)   /* (out of it) */
 			text_go(lay_under(doc, text), p);
 		if (times == 2) {   /* (into the header or the footer, and back out of them) */
-			int to = py < doc->page.top - 4 && lay.nspot ? margin_text(doc, HEADER, p) : py > doc->page.h - doc->page.bottom + 4 ? margin_text(doc, FOOTER, p) : BODY;
+			int to = py < doc->page.top - 4 && lay.body.nspot ? margin_text(doc, HEADER, p) : py > doc->page.h - doc->page.bottom + 4 ? margin_text(doc, FOOTER, p) : BODY;
 			if (to != text) {
 				text_go(to, p);
 				caret = anchor = under(x, y, &end), at_end = end;
@@ -941,9 +911,8 @@ static int rx(double pt) { return page_x() + (int)(pt * scale() + 0.5); }
 
 static double column_x(void)   /* (where the caret's column begins, points) */
 {
-	if (text != BODY || !para_at(caret.p)->table)
-		return lay_left(doc, text);
-	return lay.spot[lay.first[caret.p]].x;
+	const Places *o = places();
+	return o->spot[o->first[caret.p]].x;
 }
 
 static void arrow(Drawable d, int x, int y, int up)   /* (an indent's mark: 9 wide) */

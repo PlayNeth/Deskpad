@@ -7,13 +7,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-int in_table(void) { return text == BODY ? para_at(caret.p)->table : 0; }
-int at_table(void) { return text == BODY && (para_at(caret.p)->table || para_at(anchor.p)->table); }
+int in_table(void) { return para_at(caret.p)->table; }
+int at_table(void) { return para_at(caret.p)->table || para_at(anchor.p)->table; }
 
 int cells_chosen(void)
 {
 	const Para *a = para_at(anchor.p), *b = para_at(caret.p);
-	return text == BODY && a->table && a->table == b->table && (a->row != b->row || a->col != b->col);
+	return a->table && a->table == b->table && (a->row != b->row || a->col != b->col);
 }
 
 void cell_range(int *r0, int *c0, int *r1, int *c1)
@@ -51,7 +51,7 @@ int in_range(const Range *r, const Para *p) { return !r->cells || (p->row >= r->
 
 static void span_of(int id, int *from, int *to)   /* (its paragraphs) */
 {
-	const Text *b = &doc->text[BODY];
+	const Text *b = cur();
 	int i = caret.p;
 	if (b->p[i].table != id)
 		for (i = 0; i < b->n && b->p[i].table != id; i++)
@@ -101,7 +101,7 @@ static void rebuild(int id, Table *n, const int *src, int all_r0, int all_c0, in
 {
 	int from, to, m = 0;
 	const Table *o = doc->table[id - 1];
-	Text *b = &doc->text[BODY];
+	Text *b = cur();
 	int row = 0, col = 0, deep = 0, cells = o->rows * o->cols;
 	covers(n);
 	span_of(id, &from, &to);
@@ -147,7 +147,7 @@ static void rebuild(int id, Table *n, const int *src, int all_r0, int all_c0, in
 			}
 		}
 	edit_table(doc, id, n);
-	edit_swap(doc, BODY, from, to - from, put, m);
+	edit_swap(doc, text, from, to - from, put, m);
 	free(put), free(at);
 	caret = anchor = (Pos){from, 0}, at_end = 0;
 	for (int i = from; i < from + m; i++)
@@ -160,7 +160,7 @@ static void rebuild(int id, Table *n, const int *src, int all_r0, int all_c0, in
 
 void table_insert(int rows, int cols)
 {
-	if (text != BODY || at_table())
+	if (at_table())
 		return;
 	Table *t = table_new(rows, cols, (int)((doc->page.w - doc->page.left - doc->page.right) * 20));
 	int id, at = caret.p, m = 0;

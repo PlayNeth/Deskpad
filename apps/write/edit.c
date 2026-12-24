@@ -405,7 +405,7 @@ int typed(Widget *w, KeySym k, const char *s, int n, unsigned st)
 			return 1;
 		case XK_Tab: case XK_ISO_Left_Tab: {
 			int back = sh || k == XK_ISO_Left_Tab;
-			if (p->table && !ctrl && text == BODY) {
+			if (p->table && !ctrl) {
 				(void)cell_step(back ? -1 : 1);
 				return 1;
 			}
@@ -570,7 +570,7 @@ void insert_doc(Doc *from)
 		abort();
 	for (int i = 0; i < n; i++) {
 		Para q = para_brought(doc, from, &t->p[i]);
-		if (q.table && (in || text != BODY))   /* (no table in a table: its text) */
+		if (q.table && in)   /* (no table in a table: its text) */
 			q.table = 0;
 		if (q.table) {
 			if (q.table != table)
