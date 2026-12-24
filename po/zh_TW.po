@@ -19644,6 +19644,15 @@ msgstr "引用"
 msgid "Size Picture"
 msgstr "調整圖片大小"
 
+msgid "Move Picture"
+msgstr "移動圖片"
+
+msgid "Delete Picture"
+msgstr "刪除圖片"
+
+msgid "shapes and text boxes"
+msgstr "圖案和文字方塊"
+
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
 msgstr "製表位"

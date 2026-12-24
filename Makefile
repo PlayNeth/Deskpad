@@ -163,6 +163,7 @@ $(foreach p,$(SMALL),$(eval $(call small_program,$(p))))
 SMALL_OBJ = $(foreach p,$(SMALL),$($(p)_OBJ))
 $(services_OBJ) $(clock_OBJ) $(screenrec_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
 $(show_OBJ): $(wildcard apps/write/*.h)
+$(sheet_OBJ): common/image.h common/browse.h
 $(sheet_OBJ) $(write_OBJ) $(show_OBJ): apps/works/print.h apps/works/paper.h apps/works/recover.h apps/works/tools.h common/zip.h common/xml.h common/clip.h
 $(notes_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/proof.h
 $(scanner_OBJ): common/job.h common/browse.h common/image.h

@@ -1,4 +1,4 @@
-/* Charts on the sheet: put there, chosen, moved and sized with the mouse; and the box they're made and changed in. */
+/* Charts and pictures on the sheet: chosen, moved and sized with the mouse; and the box charts are made and changed in. */
 #include "../../common/i18n.h"
 #include "sheet.h"
 #include "util.h"
@@ -10,7 +10,7 @@
 
 int chart_on = -1;
 static struct { int what, x, y, x0, y0, w0, h0, nx, ny, nw, nh; } held;   /* (what: 1 moved; else 2 + which handle) */
-enum { LEAST = 80 };
+static int least(const Chart *c) { return c->pic ? 8 : 80; }
 
 static int px(int v) { return v * zoom / 100; }
 
@@ -85,7 +85,8 @@ static void put(void)   /* (let go: there) */
 	if (held.nx == held.x0 && held.ny == held.y0 && held.nw == held.w0 && held.nh == held.h0)
 		return;
 	cell_under(held.nx, held.ny, &r, &c, &dx, &dy);
-	edit_begin(book, held.what == 1 ? _("Move Chart") : _("Size Chart"));
+	int pic = t->chart[chart_on].pic != NULL;
+	edit_begin(book, held.what == 1 ? pic ? _("Move Picture") : _("Move Chart") : pic ? _("Size Picture") : _("Size Chart"));
 	edit_charts(book, book->active);
 	Chart *q = &t->chart[chart_on];
 	q->r = r, q->c = c, q->x = dx, q->y = dy;
@@ -142,7 +143,15 @@ int charts_event(XEvent *e)
 		else {
 			int left = k == 0 || k == 6 || k == 7, right = k >= 2 && k <= 4, top = k <= 2, foot = k >= 4 && k <= 6;
 			held.nw = held.w0 + (right ? dx : left ? -dx : 0), held.nh = held.h0 + (foot ? dy : top ? -dy : 0);
-			held.nw = held.nw < LEAST ? LEAST : held.nw, held.nh = held.nh < LEAST ? LEAST : held.nh;
+			const Chart *q = &t->chart[chart_on];
+			int l = least(q);
+			held.nw = held.nw < l ? l : held.nw, held.nh = held.nh < l ? l : held.nh;
+			if (q->pic && !(k & 1)) {   /* (by a corner, a picture keeps its shape: as large as the farther of the two ways makes it) */
+				if ((double)held.nw * held.h0 > (double)held.nh * held.w0)
+					held.nh = (int)((double)held.nw * held.h0 / held.w0 + 0.5);
+				else
+					held.nw = (int)((double)held.nh * held.w0 / held.h0 + 0.5);
+			}
 			held.nx = left ? held.x0 + held.w0 - held.nw : held.x0, held.ny = top ? held.y0 + held.h0 - held.nh : held.y0;
 		}
 		int ax, ay, aw, ah;
@@ -158,6 +167,16 @@ int charts_event(XEvent *e)
 	return 1;
 }
 
+void over_drop(const char *what)
+{
+	edit_begin(book, what);
+	edit_charts(book, book->active);
+	chart_drop(cur(), chart_on);
+	edit_end(book);
+	chart_on = -1;
+	refresh();
+}
+
 int charts_key(KeySym k)
 {
 	Tab *t = cur();
@@ -169,12 +188,7 @@ int charts_key(KeySym k)
 	else if (k == XK_Return || k == XK_KP_Enter)
 		chart_edit();
 	else if (k == XK_Delete || k == XK_BackSpace) {
-		edit_begin(book, _("Delete Chart"));
-		edit_charts(book, book->active);
-		chart_drop(t, chart_on);
-		edit_end(book);
-		chart_on = -1;
-		refresh();
+		over_drop(t->chart[chart_on].pic ? _("Delete Picture") : _("Delete Chart"));
 	} else if (dx || dy) {
 		int x, y, w, h;
 		if (where(&t->chart[chart_on], &x, &y, &w, &h)) {
@@ -440,7 +454,7 @@ static void open_box(void)
 void chart_edit(void)
 {
 	const Tab *t = cur();
-	if (chart_on < 0 || chart_on >= t->nchart || !edit_commit())
+	if (chart_on < 0 || chart_on >= t->nchart || t->chart[chart_on].pic || !edit_commit())
 		return;
 	if (box)
 		ui_close(box);

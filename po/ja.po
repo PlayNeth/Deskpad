@@ -19644,6 +19644,15 @@ msgstr "引用文"
 msgid "Size Picture"
 msgstr "画像のサイズ変更"
 
+msgid "Move Picture"
+msgstr "画像の移動"
+
+msgid "Delete Picture"
+msgstr "画像の削除"
+
+msgid "shapes and text boxes"
+msgstr "図形とテキスト ボックス"
+
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
 msgstr "タブ位置"

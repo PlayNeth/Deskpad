@@ -170,7 +170,7 @@ static void undo(int redo, int times)
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_PASTE_VALUES, M_PASTE_LOOKS, M_PASTE_TURNED, M_FILL_DOWN, M_FILL_RIGHT, M_CLEAR, M_CLEAR_LOOKS,
        M_DEL_ROWS, M_DEL_COLS, M_ALL, M_FIND, M_REPLACE, M_GRID, M_FREEZE, M_INS_ROWS, M_INS_COLS, M_SHEET, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_LEFT, M_CENTER, M_RIGHT, M_TOP, M_MIDDLE, M_BOTTOM,
-       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_ABOUT, M_FILTER, M_REFILTER, M_SHOW_ALL, M_HIDE_ROWS, M_SHOW_ROWS, M_HIDE_COLS, M_SHOW_COLS, M_PRINT, M_PREVIEW, M_PAGE, M_PDF, M_AREA, M_NO_AREA, M_CELLS, M_CHART, M_CHART_EDIT, M_CHART_DEL, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
+       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_ABOUT, M_FILTER, M_REFILTER, M_SHOW_ALL, M_HIDE_ROWS, M_SHOW_ROWS, M_HIDE_COLS, M_SHOW_COLS, M_PRINT, M_PREVIEW, M_PAGE, M_PDF, M_AREA, M_NO_AREA, M_CELLS, M_CHART, M_CHART_EDIT, M_CHART_DEL, M_PICTURE, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
 
 static const char *const sum_fn[] = {"SUM", "AVERAGE", "COUNT", "MAX", "MIN"};
 static const char *const sum_name[] = {N_("Sum"), N_("Average"), N_("Count"), N_("Maximum"), N_("Minimum")};
@@ -511,7 +511,7 @@ static void save_now(int yes, void *arg)   /* (arg: the book it was asked about)
 static void save_as_kind(const char *p, int k)
 {
 	static const struct { unsigned bit; const char *name; } what[] = {{LOSE_SHEETS, N_("the other sheets")}, {LOSE_LOOK, N_("fonts, colors and borders")}, {LOSE_FORMULAS, N_("formulas (their results are kept)")},
-		{LOST_CHART, N_("charts")}, {LOST_PICTURE, N_("pictures")}, {LOST_NOTE, N_("notes")}, {LOST_COND, N_("conditional formats")}, {LOST_VALID, N_("rules for what can be typed")}, {LOST_PIVOT, N_("pivot tables")},
+		{LOST_CHART, N_("charts")}, {LOST_PICTURE, N_("pictures")}, {LOST_SHAPE, N_("shapes and text boxes")}, {LOST_NOTE, N_("notes")}, {LOST_COND, N_("conditional formats")}, {LOST_VALID, N_("rules for what can be typed")}, {LOST_PIVOT, N_("pivot tables")},
 		{LOST_MACRO, N_("macros")}, {LOST_FORMULA, N_("some formulas (their results are kept)")}, {LOST_TABLE, N_("tables (their cells are kept)")}, {LOST_LINK, N_("links")}, {LOST_LETTERS, N_("fonts and colors of only part of a cell")},
 		{LOST_GROUP, N_("groups of rows and columns")}, {LOST_PROTECT, N_("protection")}, {LOST_ROWS, N_("rows or columns past what a sheet can hold")}};
 	snprintf(save_to, sizeof save_to, "%s", p), save_kind = k;
@@ -733,7 +733,7 @@ static void run(UiWindow *uw, int id)
 			free(t);
 			if (id == M_CUT)
 				edit_insert_text("", 0);
-		} else
+		} else if (!over_copy(id == M_CUT))
 			cmd_copy(id == M_CUT);
 		break;
 	case M_PASTE: cmd_paste(0); break;
@@ -782,6 +782,13 @@ static void run(UiWindow *uw, int id)
 	case M_CHART: chart_insert(); break;
 	case M_CHART_EDIT: chart_edit(); break;
 	case M_CHART_DEL: charts_key(XK_Delete); break;
+	case M_PICTURE: {
+		char dir[PATH_MAX];
+		if (!config_user_dir("PICTURES", "Pictures", dir, sizeof dir))
+			place(dir, sizeof dir);
+		picture_insert(dir);
+		break;
+	}
 	case M_FILTER: cmd_filter(); break;
 	case M_REFILTER: filter_again(0); break;
 	case M_SHOW_ALL: filter_again(1); break;
@@ -816,7 +823,7 @@ static void menubar_clicked(Widget *w)
 	UiMenuItem fns[5];
 	for (int i = 0; i < 5; i++)
 		fns[i] = (UiMenuItem){.label = _(sum_name[i]), .id = M_FN + i};
-	const UiMenuItem insert[] = {{.label = _("Rows"), .id = M_INS_ROWS}, {.label = _("Columns"), .id = M_INS_COLS}, {.label = _("Sheet"), .id = M_SHEET}, {.separator = 1}, {.label = _("Chart..."), .id = M_CHART}, {.label = _("Function"), .sub = fns, .nsub = 5}};
+	const UiMenuItem insert[] = {{.label = _("Rows"), .id = M_INS_ROWS}, {.label = _("Columns"), .id = M_INS_COLS}, {.label = _("Sheet"), .id = M_SHEET}, {.separator = 1}, {.label = _("Chart..."), .id = M_CHART}, {.label = _("Picture..."), .id = M_PICTURE}, {.label = _("Function"), .sub = fns, .nsub = 5}};
 	static const char *const kinds[FMT_KINDS] = {N_("General"), N_("Number"), N_("Currency"), N_("Percentage"), N_("Date"), N_("Time"), N_("Date and Time"), N_("Scientific"), N_("Fraction"), N_("Text")};
 	UiMenuItem num[FMT_KINDS];
 	for (int i = 0; i < FMT_KINDS; i++)
@@ -842,9 +849,10 @@ static void menubar_clicked(Widget *w)
 
 void context_menu(int what, int x, int y)
 {
-	if (what == 3) {   /* (a chart's) */
-		const UiMenuItem c[] = {{.label = _("Edit Chart..."), .id = M_CHART_EDIT, .bold = 1}, {.separator = 1}, {.label = _("Delete"), .id = M_CHART_DEL}};
-		ui_menu(win, c, LEN(c), x, y, run);
+	if (what == 3) {   /* (a chart's, or a picture's) */
+		const UiMenuItem c[] = {{.label = _("Edit Chart..."), .id = M_CHART_EDIT, .bold = 1}, {.separator = 1}, {.label = _("Cut"), .id = M_CUT}, {.label = _("Copy"), .id = M_COPY}, {.separator = 1}, {.label = _("Delete"), .id = M_CHART_DEL}};
+		int pic = cur()->chart[chart_on].pic ? 2 : 0;   /* (nothing to edit) */
+		ui_menu(win, c + pic, LEN(c) - pic, x, y, run);
 		return;
 	}
 	const UiMenuItem m[] = {{.label = _("Cut"), .id = M_CUT}, {.label = _("Copy"), .id = M_COPY}, {.label = _("Paste"), .id = M_PASTE}, {.label = _("Paste Values"), .id = M_PASTE_VALUES}, {.separator = 1},

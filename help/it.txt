@@ -257,6 +257,7 @@ Deskpad Sheet gestisce tabelle, esegue calcoli e disegna grafici. Apre e salva f
 - Dati > Filtro mette una freccia su ogni intestazione, per mostrare solo le righe scelte. La copia esclude quelle nascoste.
 - Visualizza > Blocca riquadri tiene in vista le righe sopra e le colonne a sinistra della cella scelta.
 - Selezionare una tabella e scegliere Inserisci > Grafico per disegnarlo. Il grafico cambia insieme ai numeri.
+- Inserisci > Immagine mette un'immagine sopra le celle. Trascinarla per spostarla, o trascinare un angolo per cambiarne le dimensioni.
 - Imposta pagina, nel menu File, adatta un foglio largo alla larghezza di una pagina e può ripetere in ogni pagina alcune righe, come le intestazioni.
 ! deskpad-sheet | Apri Deskpad Sheet
 > write

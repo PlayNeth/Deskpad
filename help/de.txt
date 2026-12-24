@@ -257,6 +257,7 @@ Deskpad Sheet verwaltet Tabellen, rechnet und zeichnet Diagramme. Es öffnet und
 - Daten > Filter setzt einen Pfeil an jede Überschrift, um nur die gewünschten Zeilen anzuzeigen. Beim Kopieren werden die ausgeblendeten ausgelassen.
 - Ansicht > Fenster fixieren hält die Zeilen oberhalb und die Spalten links der gewählten Zelle im Blick.
 - Markieren Sie eine Tabelle und wählen Sie Einfügen > Diagramm, um sie darzustellen. Das Diagramm ändert sich mit den Zahlen.
+- Einfügen > Bild legt ein Bild über die Zellen. Ziehen Sie es, um es zu verschieben, oder eine seiner Ecken, um die Größe zu ändern.
 - Seite einrichten im Menü Datei passt ein breites Blatt an die Breite einer Seite an und kann Zeilen, etwa die Überschriften, auf jeder Seite wiederholen.
 ! deskpad-sheet | Deskpad Sheet öffnen
 > write

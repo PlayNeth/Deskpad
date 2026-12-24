@@ -257,6 +257,7 @@ O Deskpad Sheet guarda tabelas, faz contas e desenha gráficos. Ele abre e salva
 - Dados > Filtro coloca uma seta em cada título, para mostrar só as linhas que você escolher. Copiar deixa de fora as ocultas.
 - Exibir > Congelar painéis mantém à vista as linhas acima e as colunas à esquerda da célula escolhida.
 - Selecione uma tabela e escolha Inserir > Gráfico para desenhá-la. O gráfico muda com os números.
+- Inserir > Imagem coloca uma imagem sobre as células. Arraste-a para movê-la, ou um dos cantos para mudar o tamanho.
 - Configurar página, no menu Arquivo, ajusta uma planilha larga à largura de uma página e pode repetir linhas, como as dos títulos, em todas elas.
 ! deskpad-sheet | Abrir o Deskpad Sheet
 > write

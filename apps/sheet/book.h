@@ -86,9 +86,18 @@ typedef struct {
 	char *text[6];             /* (left, middle and right of the head, then of the foot; NULL: nothing) */
 } Page;
 
-/* a chart: over the cells, its corner in one of them (so many pixels in, at 100%), so it goes where they go */
+/* a chart, or a picture: over the cells, its corner in one of them (so many pixels in, at 100%), so it goes where they go */
 typedef struct { int slot; Rect q; } Place;                    /* (slot -1: nowhere) */
 typedef struct { Place name, cats, vals; char *text; uint32_t color; } Series;   /* (text: its name, when no cell has it; color: 0xff000000 | it, 0: the usual) */
+/* a picture as its file has it, shared by all the copies there are of it (used more than once, copied, to be undone) */
+typedef struct {
+	uint8_t *data;
+	size_t n;
+	char kind[8], from[200];   /* ("png"; which part of a file it was read from) */
+	int w, h, uses;            /* (its size in pixels at 96 to an inch: 0 when it isn't one we know) */
+	uint32_t *px, *cut;        /* (unpacked when it's first drawn, pw x ph; and as it was last drawn cut, turned over or smaller, cw x ch) */
+	int pw, ph, cw, ch, x0, y0, flip, by, bad;
+} Pic;
 typedef struct {
 	int kind, stack, legend, points, joined, labels, grid, hide, fixed;   /* (as a Plot has them, but labels: written or not) */
 	double lim[LIMITS];
@@ -96,6 +105,10 @@ typedef struct {
 	char *title, *xname, *yname;
 	Series *s;
 	int n;
+	Pic *pic;                  /* (it's a picture, not a chart: only its place, its size and what's below are anything to it) */
+	double crop[4], turn;      /* (what's cut off at its left, top, right and foot, parts of 1; turned so many degrees, clockwise) */
+	int flip;                  /* (1 left for right, 2 upside down) */
+	char *alt;                 /* (what it says to who can't see it) */
 } Chart;
 
 typedef struct Tab {
@@ -158,7 +171,7 @@ typedef struct Book {
 	char csv_sep; uint8_t csv_bom;   /* (how its .csv was) */
 } Book;
 enum { LOST_CHART = 1, LOST_COND = 2, LOST_VALID = 4, LOST_NOTE = 8, LOST_PICTURE = 16, LOST_PIVOT = 32, LOST_FORMULA = 64, LOST_MACRO = 128,
-       LOST_LINK = 4096, LOST_TABLE = 8192, LOST_PROTECT = 16384, LOST_GROUP = 32768, LOST_LETTERS = 65536, LOST_ROWS = 131072 };
+       LOST_LINK = 4096, LOST_TABLE = 8192, LOST_PROTECT = 16384, LOST_GROUP = 32768, LOST_LETTERS = 65536, LOST_ROWS = 131072, LOST_SHAPE = 262144 };
 
 Book *book_new(void);          /* (no sheets yet) */
 void book_free(Book *b);
@@ -217,6 +230,7 @@ void chart_drop(Tab *t, int i);
 Series *series_add(Chart *c);
 void chart_free(Chart *c);           /* (what it has, not itself) */
 Chart chart_copy(const Chart *c);
+void pic_let_go(Pic *p);             /* (one less has it) */
 void edit_page(Book *b, int slot);   /* (how it's printed, about to be changed) */
 void page_text(Page *p, int i, const char *t, size_t n);
 void page_head(Page *p, int foot, const char *t);        /* (all of one, "&L...&C...&R...") */

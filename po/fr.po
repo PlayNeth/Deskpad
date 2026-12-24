@@ -19712,6 +19712,15 @@ msgstr "Citation"
 msgid "Size Picture"
 msgstr "Redimensionner l'image"
 
+msgid "Move Picture"
+msgstr "Déplacer l'image"
+
+msgid "Delete Picture"
+msgstr "Supprimer l'image"
+
+msgid "shapes and text boxes"
+msgstr "les formes et les zones de texte"
+
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
 msgstr "Taquet de tabulation"

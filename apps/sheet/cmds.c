@@ -240,6 +240,7 @@ void cmds_closed(void)
 	filter_closed();
 	if (name_win)
 		ui_close(name_win);
+	over_forget();
 	free(clip.c), free(clip.text), free(brush);
 	clip.c = NULL, clip.text = NULL, brush = NULL, clip.marked = clip.cut = 0;
 }
@@ -259,7 +260,7 @@ void cmd_copy(int cut)
 		ui_message(_("Deskpad Sheet"), _("Rows with some between them hidden by the filter can't be cut. Copy them, or show every row first."));
 		return;
 	}
-	free(clip.c), free(clip.text);
+	free(clip.c), free(clip.text), over_forget();
 	clip.c = malloc(n * sizeof *clip.c), clip.h = q.r1 - q.r0 + 1 - out, clip.w = q.c1 - q.c0 + 1, clip.slot = book->active, clip.from = q, clip.cut = cut, clip.marked = 1, clip.serial = book->serial;
 	Text t = {0};
 	char b[1024];
@@ -423,10 +424,20 @@ static void pasted(const char *s, size_t len)
 	choose_rect((Rect){r, c, r + i, c + far < COLS ? c + far : COLS - 1});
 }
 
+static void got_text(const char *s, size_t n) { s && n ? pasted(s, n) : picture_paste(); }
+void paste_others(void)   /* (what every program puts on the clipboard: text, or a picture) */
+{
+	if (clip_paste_text(got_text) != 0)
+		picture_paste();
+}
+
 void cmd_paste(int how)
 {
 	paste_how = how;
-	clip_paste_text(pasted);
+	if (ed.mode || how)
+		clip_paste_text(pasted);
+	else
+		over_paste();
 }
 
 void cmd_clear(int looks)

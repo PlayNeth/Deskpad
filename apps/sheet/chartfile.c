@@ -1,4 +1,4 @@
-/* Charts as files keep them: .xlsx's own kind of XML, and .ods's (a document of its own within it). */
+/* Charts as files keep them, and where they and the pictures are: .xlsx's own kind of XML, and .ods's (a document of its own within it). */
 #include "../works/plotfile.h"
 #include "files.h"
 
@@ -7,6 +7,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+double between(double v, double a, double z) { return v > a ? v < z ? v : z : a; }
 
 int px_across(const Tab *t, int c)
 {
@@ -122,31 +124,50 @@ void chart_out_xlsx(const Book *b, ZipOut *z, const Chart *c)
 	plot_out_xml(z, &p), plot_free(&p);
 }
 
-/* a sheet's drawing: where its charts are (rel: "xl/charts/chart3.xml" of each relation) */
+static int yes(const char *v) { return v && (*v == '1' || *v == 't'); }
+static int anchor(const char *n) { return !strcmp(n, "twoCellAnchor") || !strcmp(n, "oneCellAnchor") || !strcmp(n, "absoluteAnchor"); }
+static const char *rel_id(const Xml *x, const char *k)   /* ("r:id", whatever its prefix is here) */
+{
+	for (int i = 0; i < x->nat; i++)
+		if (strchr(x->at[i].k, ':') && !strcmp(xml_local(x->at[i].k), k))
+			return x->at[i].v;
+	return NULL;
+}
+
+/* a sheet's drawing: where its charts and pictures are (rel: "xl/charts/chart3.xml" of each relation) */
 void drawing_in_xlsx(Book *b, const Zip *z, const char *path, int slot, const uint32_t *theme)
 {
-	struct { char id[32], to[128]; } rel[256];
+	struct { char id[32], to[200]; } *rel = NULL;
 	char name[300];
 	const char *base = strrchr(path, '/');
 	ZipIn f;
 	Xml x;
-	int k, nrel = 0, side = 0, val[2][4] = {{0}}, *to = NULL;   /* (from, to: column, how far in, row, how far down) */
-	double ext[2] = {0, 0};
+	int k, nrel = 0, side = 0, val[2][4] = {{0}}, *to = NULL, group = 0, in_pic = 0, keeps = 0;   /* (from, to: column, how far in, row, how far down) */
+	double ext[2] = {0, 0}, own[2] = {0, 0}, pos[2] = {0, 0};   /* (own: a picture's, as its shape has it) */
 	Tab *t = b->tab[slot];
 	snprintf(name, sizeof name, "%.*s/_rels/%s.rels", base ? (int)(base - path) : 0, path, base ? base + 1 : path);
 	if (zip_entry(z, name, &f) != 0)
 		return;
 	xml_open(&x, zip_read, &f);
 	while ((k = xml_next(&x)) > 0)
-		if (k == XML_START && nrel < 256 && !strcmp(xml_local(x.name), "Relationship") && xml_attr(&x, "Id") && xml_attr(&x, "Target")) {
-			const char *g = xml_attr(&x, "Target");
+		if (k == XML_START && nrel < 1 << 16 && !strcmp(xml_local(x.name), "Relationship") && xml_attr(&x, "Id") && xml_attr(&x, "Target")) {
+			const char *g = xml_attr(&x, "Target"), *mode = xml_attr(&x, "TargetMode");
+			if (!(nrel & (nrel - 1)) && !(rel = realloc(rel, (size_t)(nrel ? nrel * 2 : 1) * sizeof *rel)))
+				abort();
 			snprintf(rel[nrel].id, sizeof rel->id, "%s", xml_attr(&x, "Id"));
-			snprintf(rel[nrel++].to, sizeof rel->to, "%s%s", *g == '/' ? "" : !strncmp(g, "../", 3) ? "xl/" : "xl/drawings/", *g == '/' ? g + 1 : !strncmp(g, "../", 3) ? g + 3 : g);
+			if (mode && !strcmp(mode, "External"))   /* (a file of its own somewhere, an address) */
+				*rel[nrel++].to = 0;
+			else
+				snprintf(rel[nrel++].to, sizeof rel->to, "%s%s", *g == '/' ? "" : !strncmp(g, "../", 3) ? "xl/" : "xl/drawings/", *g == '/' ? g + 1 : !strncmp(g, "../", 3) ? g + 3 : g);
 		}
 	xml_close(&x), zip_end(&f);
-	if (zip_entry(z, path, &f) != 0)
+	if (zip_entry(z, path, &f) != 0) {
+		free(rel);
 		return;
-	char chart[128] = "";
+	}
+	const char *part = NULL, *id;   /* (the chart's, the picture's) */
+	Chart one = {0};
+	int pics = 0;
 	Text tx = {0};
 	xml_open(&x, zip_read, &f);
 	while ((k = xml_next(&x)) > 0) {
@@ -155,65 +176,138 @@ void drawing_in_xlsx(Book *b, const Zip *z, const char *path, int slot, const ui
 				text_add(&tx, x.text, x.ntext);
 			continue;
 		}
-		const char *n = xml_local(x.name);
+		const char *n = xml_local(x.name), *a;
 		int on = k == XML_START;
-		if (on && strstr(n, "CellAnchor"))
-			memset(val, 0, sizeof val), ext[0] = ext[1] = 0, *chart = 0, side = 0;
-		else if (!strcmp(n, "from") || !strcmp(n, "to"))
+		if (on && anchor(n)) {
+			memset(val, 0, sizeof val), ext[0] = ext[1] = own[0] = own[1] = pos[0] = pos[1] = 0, part = NULL, side = group = in_pic = pics = 0;
+			chart_free(&one);
+			keeps = (a = xml_attr(&x, "editAs")) && strcmp(a, "twoCell");
+		} else if (!strcmp(n, "from") || !strcmp(n, "to"))
 			side = on ? *n == 'f' ? 1 : 2 : 0;
 		else if (side && (!strcmp(n, "col") || !strcmp(n, "colOff") || !strcmp(n, "row") || !strcmp(n, "rowOff"))) {
 			if (on)
 				to = &val[side - 1][(*n == 'r') * 2 + (n[3] == 'O')], tx.n = 0;
-			else if (to) {
-				double v = strtod(text_of(&tx), NULL);
-				*to = (int)(n[3] == 'O' ? v / 9525 : v), to = NULL;
-			}
-		} else if (on && !strcmp(n, "ext") && xml_attr(&x, "cx") && ext[0] <= 0)
-			ext[0] = attr_num(&x, "cx", 0) / 9525, ext[1] = attr_num(&x, "cy", 0) / 9525;
-		else if (on && (!strcmp(n, "pic") || !strcmp(n, "sp") || !strcmp(n, "grpSp") || !strcmp(n, "cxnSp")))
+			else if (to)
+				*to = (int)(n[3] == 'O' ? between(strtod(text_of(&tx), NULL) / 9525, -1e5, 1e5) : between(strtod(text_of(&tx), NULL), -1, 2e6)), to = NULL;
+		} else if (!strcmp(n, "grpSp"))
+			group += on ? 1 : -1, b->lost |= LOST_SHAPE;
+		else if (!strcmp(n, "pic")) {
+			in_pic = on && !group && !pics++;
+			b->lost |= on && group ? LOST_PICTURE : 0;
+		} else if (!on)
+			;
+		else if (!strcmp(n, "pos") && !in_pic)
+			pos[0] = attr_num(&x, "x", 0) / 9525, pos[1] = attr_num(&x, "y", 0) / 9525;
+		else if (!strcmp(n, "ext") && xml_attr(&x, "cx")) {
+			double *v = in_pic ? own : ext;
+			if (v[0] <= 0)
+				v[0] = attr_num(&x, "cx", 0) / 9525, v[1] = attr_num(&x, "cy", 0) / 9525;
+		} else if (!strcmp(n, "sp") || !strcmp(n, "cxnSp") || !strcmp(n, "contentPart"))
+			b->lost |= LOST_SHAPE;
+		else if (!strcmp(n, "hlinkClick"))
+			b->lost |= LOST_LINK;
+		else if (in_pic && !strcmp(n, "cNvPr") && (a = xml_attr(&x, "descr")) && *a)
+			free(one.alt), one.alt = strdup(a);
+		else if (in_pic && !strcmp(n, "xfrm")) {
+			one.turn = fmod(fmod(attr_num(&x, "rot", 0) / 60000, 360) + 360, 360), one.turn = isfinite(one.turn) ? one.turn : 0;
+			one.flip = yes(xml_attr(&x, "flipH")) | yes(xml_attr(&x, "flipV")) << 1;
+		} else if (in_pic && !strcmp(n, "srcRect")) {
+			static const char *const edge[] = {"l", "t", "r", "b"};
+			for (int i = 0; i < 4; i++)
+				one.crop[i] = between(attr_num(&x, edge[i], 0) / 100000, -1, 0.99);
+		} else if ((!strcmp(n, "chart") && (id = rel_id(&x, "id"))) || (in_pic && !strcmp(n, "blip") && (id = rel_id(&x, "embed"))))
+			for (int j = 0; j < nrel; j++)
+				if (!strcmp(rel[j].id, id))
+					part = rel[j].to;
+		if (on || !anchor(n))
+			continue;
+		if (pics && !group && !(one.pic = part ? pic_in(b, z, part) : NULL))
 			b->lost |= LOST_PICTURE;
-		else if (on && !strcmp(n, "chart"))
-			for (int i = 0; i < x.nat; i++)
-				if (!strcmp(xml_local(x.at[i].k), "id"))
-					for (int j = 0; j < nrel; j++)
-						if (!strcmp(rel[j].id, x.at[i].v))
-							memcpy(chart, rel[j].to, sizeof chart);
-		if (!on && strstr(n, "CellAnchor") && *chart) {
-			Chart *c = chart_add(t);
-			int odd = chart_in_xlsx(b, z, chart, slot, theme, c);
-			if (odd < 0 || !c->n || val[0][0] < 0 || val[0][0] >= COLS || val[0][2] < 0 || val[0][2] >= ROWS) {
-				chart_drop(t, t->nchart - 1);
-				b->lost |= LOST_CHART;
-				continue;
-			}
-			b->lost |= odd ? LOST_CHART : 0;
-			c->c = val[0][0], c->x = val[0][1], c->r = val[0][2], c->y = val[0][3];
-			double w = -c->x, h = -c->y;
-			if (val[1][0] || val[1][2]) {
-				for (int i = c->c; i < val[1][0] && i < COLS && w < 5000; i++)
-					w += px_across(t, i);
-				for (int i = c->r; i < val[1][2] && i < ROWS && h < 5000; i++)
-					h += px_down(t, i);
-				w += val[1][1], h += val[1][3];
-			} else
-				w = ext[0], h = ext[1];
-			c->w = w < 40 ? 40 : w > 6000 ? 6000 : (int)w, c->h = h < 40 ? 40 : h > 6000 ? 6000 : (int)h;
+		if (!part || (pics && !one.pic))
+			continue;
+		int odd = 0;
+		Chart *c = chart_add(t);
+		if (pics)
+			*c = one, one = (Chart){0};
+		else
+			odd = chart_in_xlsx(b, z, part, slot, theme, c);
+		if (odd < 0 || (!c->n && !c->pic) || val[0][0] < 0 || val[0][0] >= COLS || val[0][2] < 0 || val[0][2] >= ROWS) {
+			b->lost |= c->pic ? LOST_PICTURE : LOST_CHART;
+			chart_drop(t, t->nchart - 1);
+			continue;
 		}
+		b->lost |= odd ? LOST_CHART : 0;
+		c->c = val[0][0], c->x = val[0][1], c->r = val[0][2], c->y = val[0][3];
+		double w = -c->x, h = -c->y;
+		if (val[1][0] || val[1][2]) {
+			for (int i = c->c; i < val[1][0] && i < COLS && w < 5000; i++)
+				w += px_across(t, i);
+			for (int i = c->r; i < val[1][2] && i < ROWS && h < 5000; i++)
+				h += px_down(t, i);
+			w += val[1][1], h += val[1][3];
+		} else
+			w = ext[0], h = ext[1];
+		double x0 = c->x, y0 = c->y;
+		if (n[0] == 'a')   /* (from the sheet's corner) */
+			c->r = c->c = 0, x0 = pos[0], y0 = pos[1];
+		if (c->pic && aside(c)) {   /* (its cells are those it's over lying down) */
+			double v = w;
+			x0 += (w - h) / 2, y0 += (h - w) / 2, w = h, h = v;
+		}
+		if (c->pic && own[0] >= 1 && own[1] >= 1 && (keeps || !val[1][2] || w < 1 || h < 1))   /* (not the cells' business: exactly so big, about the same middle when it's turned) */
+			x0 += aside(c) ? (w - own[0]) / 2 : 0, y0 += aside(c) ? (h - own[1]) / 2 : 0, w = own[0], h = own[1];
+		double least = c->pic ? 4 : 40;
+		c->w = (int)between(w + (c->pic ? 0.5 : 0), least, 6000), c->h = (int)between(h + (c->pic ? 0.5 : 0), least, 6000);
+		if (c->pic || n[0] == 'a')
+			settle(t, c, x0, y0);
 	}
-	xml_close(&x), zip_end(&f), free(tx.p);
+	xml_close(&x), zip_end(&f), free(tx.p), free(rel), chart_free(&one);
 }
 
-void drawing_out_xlsx(ZipOut *z, const Tab *t)   /* (its charts' relations are rId1, rId2...) */
+static void place_out(ZipOut *z, const Tab *t, const Chart *c)
+{
+	Chart q = {.r = c->r, .c = c->c, .x = c->x, .y = c->y};
+	int w = c->w, h = c->h;
+	if (c->pic && aside(c))
+		w = c->h, h = c->w, settle(t, &q, c->x + (c->w - w) / 2.0, c->y + (c->h - h) / 2.0);
+	zip_printf(z, "<xdr:oneCellAnchor><xdr:from><xdr:col>%d</xdr:col><xdr:colOff>%d</xdr:colOff><xdr:row>%d</xdr:row><xdr:rowOff>%d</xdr:rowOff></xdr:from><xdr:ext cx=\"%d\" cy=\"%d\"/>", q.c, q.x * 9525, q.r, q.y * 9525, w * 9525, h * 9525);
+}
+
+void drawing_out_xlsx(ZipOut *z, const Tab *t)   /* (the relations of what's on it are rId1, rId2...) */
 {
 	zip_put(z, "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<xdr:wsDr xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">");
 	for (int i = 0; i < t->nchart; i++) {
 		const Chart *c = &t->chart[i];
-		zip_printf(z, "<xdr:oneCellAnchor><xdr:from><xdr:col>%d</xdr:col><xdr:colOff>%d</xdr:colOff><xdr:row>%d</xdr:row><xdr:rowOff>%d</xdr:rowOff></xdr:from><xdr:ext cx=\"%d\" cy=\"%d\"/>", c->c, c->x * 9525, c->r, c->y * 9525, c->w * 9525, c->h * 9525);
+		place_out(z, t, c);
+		if (c->pic) {
+			static const char *const edge[] = {"l", "t", "r", "b"};
+			zip_printf(z, "<xdr:pic><xdr:nvPicPr><xdr:cNvPr id=\"%d\" name=\"Picture %d\"", i + 2, i + 1);
+			if (c->alt)
+				zip_put(z, " descr=\""), zip_text(z, c->alt, strlen(c->alt)), zip_put(z, "\"");
+			zip_printf(z, "/><xdr:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:embed=\"rId%d\"/><a:srcRect", i + 1);
+			for (int k = 0; k < 4; k++)
+				if (fabs(c->crop[k]) > 1e-5)
+					zip_printf(z, " %s=\"%ld\"", edge[k], lround(c->crop[k] * 100000));
+			zip_put(z, "/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm");
+			if (c->turn > 0)
+				zip_printf(z, " rot=\"%ld\"", lround(c->turn * 60000));
+			zip_printf(z, "%s%s><a:off x=\"0\" y=\"0\"/><a:ext cx=\"%d\" cy=\"%d\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>",
+			           c->flip & 1 ? " flipH=\"1\"" : "", c->flip & 2 ? " flipV=\"1\"" : "", c->w * 9525, c->h * 9525);
+			continue;
+		}
 		zip_printf(z, "<xdr:graphicFrame macro=\"\"><xdr:nvGraphicFramePr><xdr:cNvPr id=\"%d\" name=\"Chart %d\"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/></xdr:xfrm><a:graphic>"
 		              "<a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:chart xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" "
 		              "r:id=\"rId%d\"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>", i + 2, i + 1, i + 1);
 	}
 	zip_put(z, "</xdr:wsDr>");
+}
+
+int charts_in(const Tab *t)
+{
+	int n = 0;
+	for (int i = 0; i < t->nchart; i++)
+		n += !t->chart[i].pic;
+	return n;
 }
 
 /* ---------- .ods ---------- */

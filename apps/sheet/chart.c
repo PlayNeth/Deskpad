@@ -69,6 +69,10 @@ static char *said(const Cell *k)
 
 void chart_draw(Paper *p, const Chart *c, double x, double y, double w, double h, double k)
 {
+	if (c->pic) {
+		pic_draw(p, c, x, y, w, h);
+		return;
+	}
 	Plot d = {.kind = c->kind, .stack = c->stack, .legend = c->legend, .points = c->points, .joined = c->joined, .grid = c->grid, .hide = c->hide, .fixed = c->fixed, .days = book->date1904,
 	          .ink = 0xff323232u, .back = 0xffffffffu, .edge = 0xffaaaaaau, .size = 9, .head = 13, .pen = 1, .empty = _("There's nothing to show in these cells.")};
 	const Place *cats = NULL;

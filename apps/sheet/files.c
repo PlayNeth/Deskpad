@@ -403,7 +403,8 @@ unsigned file_loses(const Book *b, int kind)
 		if (!in)
 			continue;
 		tabs += b->tab[t]->maxrow >= 0 || kind != FILE_CSV;
-		k |= kind == FILE_CSV && b->tab[t]->nchart ? LOST_CHART : 0;
+		for (int i = 0; kind == FILE_CSV && i < b->tab[t]->nchart; i++)
+			k |= b->tab[t]->chart[i].pic ? LOST_PICTURE : LOST_CHART;
 		for (int c = 0; c < b->tab[t]->ncol; c++)
 			for (int i = 0; i < b->tab[t]->col[c].nb; i++) {
 				const Block *q = b->tab[t]->col[c].b[i];

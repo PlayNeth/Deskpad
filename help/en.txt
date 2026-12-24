@@ -257,6 +257,7 @@ Deskpad Sheet keeps tables, does sums and draws charts. It opens and saves OpenD
 - Data > Filter puts an arrow on each heading, to show only the rows you choose. Copying leaves out the hidden ones.
 - View > Freeze Panes keeps the rows above and the columns to the left of the chosen cell in sight.
 - Select a table and choose Insert > Chart to draw it. The chart changes with the numbers.
+- Insert > Picture puts a picture over the cells. Drag it to move it, or one of its corners to change its size.
 - Page Setup, on the File menu, fits a wide sheet to the width of a page and can repeat rows, such as the headings, on every page.
 ! deskpad-sheet | Open Deskpad Sheet
 > write

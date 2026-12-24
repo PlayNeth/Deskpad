@@ -19984,6 +19984,15 @@ msgstr "اقتباس"
 msgid "Size Picture"
 msgstr "تغيير حجم الصورة"
 
+msgid "Move Picture"
+msgstr "نقل الصورة"
+
+msgid "Delete Picture"
+msgstr "حذف الصورة"
+
+msgid "shapes and text boxes"
+msgstr "الأشكال ومربعات النص"
+
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
 msgstr "علامة جدولة"

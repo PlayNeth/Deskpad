@@ -19780,6 +19780,15 @@ msgstr "Cytat"
 msgid "Size Picture"
 msgstr "Zmień rozmiar obrazu"
 
+msgid "Move Picture"
+msgstr "Przenieś obraz"
+
+msgid "Delete Picture"
+msgstr "Usuń obraz"
+
+msgid "shapes and text boxes"
+msgstr "kształty i pola tekstowe"
+
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
 msgstr "Tabulator"

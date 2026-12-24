@@ -19780,6 +19780,15 @@ msgstr "Цитата"
 msgid "Size Picture"
 msgstr "Изменить размер рисунка"
 
+msgid "Move Picture"
+msgstr "Переместить рисунок"
+
+msgid "Delete Picture"
+msgstr "Удалить рисунок"
+
+msgid "shapes and text boxes"
+msgstr "фигуры и надписи"
+
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
 msgstr "Позиция табуляции"

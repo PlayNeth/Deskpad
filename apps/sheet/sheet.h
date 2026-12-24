@@ -85,6 +85,7 @@ void look_borders(int how);             /* (as its menu has them) */
 void look_decimals(int more);
 void cmd_copy(int cut);
 void cmd_paste(int how);                /* (0 all, 1 values, 2 looks, 3 turned) */
+void paste_others(void);                /* (what isn't this program's own) */
 void cmd_clear(int looks);
 void cmd_fill(Rect from, Rect to);
 void cmd_fill_way(int right);
@@ -122,8 +123,17 @@ void format_closed(void);
 void chart_draw(Paper *p, const Chart *c, double x, double y, double w, double h, double k);   /* (k: how large its letters are, 1 as designed) */
 void series_name(const Series *s, int i, char *out, size_t n);
 
+/* ---- pics.c ---- */
+void pic_draw(Paper *p, const Chart *c, double x, double y, double w, double h);
+void picture_insert(const char *dir);   /* (one from there) */
+void picture_paste(void);
+int over_copy(int cut);                 /* (the chart or picture chosen; 0: none is) */
+void over_paste(void);                  /* (one copied, else whatever's on the clipboard) */
+void over_forget(void);                 /* (what's been copied isn't it any more) */
+
 /* ---- chartui.c ---- */
-extern int chart_on;                    /* (the chart chosen, -1: none) */
+extern int chart_on;                    /* (the chart or picture chosen, -1: none) */
+void over_drop(const char *what);       /* (it's taken away) */
 void charts_draw(Surface *s);           /* (those in sight, over the cells) */
 int charts_event(XEvent *e);            /* (first look at what's done over the cells: 1: it was a chart's) */
 int charts_key(KeySym k);
@@ -141,5 +151,5 @@ int format_kind(const char *f);         /* (-1: none of those) */
 extern char path[];                     /* (the file; "": none yet) */
 void state_changed(void);               /* (the title, the boxes and buttons, the status bar) */
 void set_zoom(int pct);
-void context_menu(int what, int x_root, int y_root);   /* (0 cells, 1 columns, 2 rows, 3 a chart) */
+void context_menu(int what, int x_root, int y_root);   /* (0 cells, 1 columns, 2 rows, 3 a chart or a picture) */
 #endif

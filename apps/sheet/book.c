@@ -152,11 +152,18 @@ static void filter_free(FilterCol *k)
 	free(k->v), free(k->want[0]), free(k->want[1]);
 }
 
+void pic_let_go(Pic *p)
+{
+	if (!p || --p->uses > 0)
+		return;
+	free(p->data), free(p->px), free(p->cut), free(p);
+}
+
 void chart_free(Chart *c)
 {
 	for (int i = 0; i < c->n; i++)
 		free(c->s[i].text);
-	free(c->s), free(c->title), free(c->xname), free(c->yname);
+	free(c->s), free(c->title), free(c->xname), free(c->yname), free(c->alt), pic_let_go(c->pic);
 	*c = (Chart){0};
 }
 
@@ -165,7 +172,9 @@ static char *again_(const char *s) { return s ? strdup(s) : NULL; }
 Chart chart_copy(const Chart *c)
 {
 	Chart n = *c;
-	n.title = again_(c->title), n.xname = again_(c->xname), n.yname = again_(c->yname);
+	n.title = again_(c->title), n.xname = again_(c->xname), n.yname = again_(c->yname), n.alt = again_(c->alt);
+	if (n.pic)
+		n.pic->uses++;
 	n.s = c->n ? memcpy(grow(NULL, (size_t)c->n, 0, sizeof *n.s), c->s, (size_t)c->n * sizeof *n.s) : NULL;
 	for (int i = 0; i < n.n; i++)
 		n.s[i].text = again_(n.s[i].text);

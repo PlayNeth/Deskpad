@@ -257,6 +257,7 @@ Deskpad Sheet przechowuje tabele, wykonuje obliczenia i rysuje wykresy. Otwiera 
 - Dane > Filtr umieszcza strzałkę przy każdym nagłówku, aby można było pokazać tylko wybrane wiersze. Kopiowanie pomija wiersze ukryte.
 - Widok > Zablokuj okienka sprawia, że wiersze powyżej i kolumny na lewo od wybranej komórki pozostają widoczne.
 - Zaznacz tabelę i wybierz Wstaw > Wykres, aby ją przedstawić na wykresie. Wykres zmienia się wraz z liczbami.
+- Wstaw > Obraz umieszcza obraz nad komórkami. Przeciągnij go, aby go przenieść, albo jeden z rogów, aby zmienić rozmiar.
 - Ustawienia strony w menu Plik pozwalają zmieścić szeroki arkusz na szerokości strony i powtarzać wiersze, na przykład nagłówki, na każdej stronie.
 ! deskpad-sheet | Otwórz Deskpad Sheet
 > write

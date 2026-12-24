@@ -13,11 +13,11 @@
 
 /* ---------- reading ---------- */
 
-enum { FAM_CELL, FAM_COL, FAM_ROW, FAM_TABLE, FAM_NUM };
+enum { FAM_CELL, FAM_COL, FAM_ROW, FAM_TABLE, FAM_NUM, FAM_DRAW };
 /* words among a number's figures (000.000-00): how many figures from the end, and what */
 typedef struct { int at; char t[16]; } Among;
 
-typedef struct { char *name; int fam; Style s; uint16_t st; int made, size, hidden; uint32_t color; char *code; } Named;
+typedef struct { char *name; int fam; Style s; uint16_t st; int made, size, hidden; uint32_t color; char *code; double clip[4]; int flip; } Named;   /* (clip, flip: a picture's, cut off at its left, top, right and foot, pixels) */
 typedef struct {
 	Book *b;
 	Named *v;
@@ -285,7 +285,7 @@ static void styles(In *in, const char *path, Zip *z)
 		}
 		if (!strcmp(n, "style:style") || !strcmp(n, "style:default-style")) {
 			const char *fam = xml_attr(&x, "style:family");
-			int ff = !fam ? -1 : !strcmp(fam, "table-cell") ? FAM_CELL : !strcmp(fam, "table-column") ? FAM_COL : !strcmp(fam, "table-row") ? FAM_ROW : !strcmp(fam, "table") ? FAM_TABLE : -1;
+			int ff = !fam ? -1 : !strcmp(fam, "table-cell") ? FAM_CELL : !strcmp(fam, "table-column") ? FAM_COL : !strcmp(fam, "table-row") ? FAM_ROW : !strcmp(fam, "table") ? FAM_TABLE : !strcmp(fam, "graphic") ? FAM_DRAW : -1;
 			a = xml_attr(&x, "style:name");
 			if (ff < 0)
 				continue;
@@ -352,6 +352,14 @@ static void styles(In *in, const char *path, Zip *z)
 		else if (!strcmp(n, "style:table-row-properties")) {
 			if (!(a = xml_attr(&x, "style:use-optimal-row-height")) || *a != 't')
 				me->size = (int)(length(xml_attr(&x, "style:row-height")) + 0.5);
+		} else if (!strcmp(n, "style:graphic-properties")) {
+			if ((a = xml_attr(&x, "fo:clip")) && !strncmp(a, "rect(", 5))   /* (its top, right, foot and left) */
+				for (int i = 0; i < 4 && a; i++) {
+					me->clip[(i + 1) % 4] = length(a += i ? 1 : 5);
+					a = strchr(a, ',');
+				}
+			if ((a = xml_attr(&x, "style:mirror")))
+				me->flip = (strstr(a, "horizontal") != NULL) | (strstr(a, "vertical") != NULL) << 1;
 		} else if (!strcmp(n, "style:table-properties")) {
 			me->hidden = (a = xml_attr(&x, "table:display")) && *a == 'f';
 			if (hex(xml_attr(&x, "tableooo:tab-color"), &c) || hex(xml_attr(&x, "table:tab-color"), &c))
@@ -585,11 +593,52 @@ static void name_in(Book *b, const char *name, const char *place, const char *de
 	b->name[b->nname++].def = formula_text(b, (uint32_t)f, 0, from, D_XLSX);
 }
 
-static void frame_in(const Xml *x, double *v)   /* (a drawing's place and size, pixels) */
+/* a drawing's frame: its place and size in pixels, how it's turned, which way up it's before the others, and its look */
+typedef struct { double box[4], turn; int z; char style[64]; } Frame;
+static void frame_in(const Xml *x, Frame *f)
 {
 	static const char *const at[] = {"svg:x", "svg:y", "svg:width", "svg:height"};
+	const char *t = xml_attr(x, "draw:transform"), *st = xml_attr(x, "draw:style-name");
+	double *v = f->box, a = 0;
 	for (int i = 0; i < 4; i++)
 		v[i] = length(xml_attr(x, at[i]));
+	f->z = (int)between(attr_num(x, "draw:z-index", 0), -1e9, 1e9), f->turn = 0;
+	snprintf(f->style, sizeof f->style, "%s", st ? st : "");
+	double cx = v[0] + v[2] / 2, cy = v[1] + v[3] / 2;
+	for (const char *o; t && (o = strchr(t, '(')) && strchr(o, ')'); t = strchr(o, ')') + 1) {   /* (one after another, each about the corner it's from) */
+		const char *q = o + 1 + strcspn(o + 1, " ,)");
+		double u = strtod(o + 1, NULL);
+		t += strspn(t, " ,");
+		if (!strncmp(t, "rotate", 6)) {
+			double r = cx * cos(u) + cy * sin(u);
+			cy = cy * cos(u) - cx * sin(u), cx = r, a += u;
+		} else if (!strncmp(t, "translate", 9))
+			cx += length(o + 1 + strspn(o + 1, " ")), cy += length(q + strspn(q, " ,"));
+	}
+	if (xml_attr(x, "draw:transform") && isfinite(cx) && isfinite(cy) && isfinite(a))
+		v[0] = cx - v[2] / 2, v[1] = cy - v[3] / 2, f->turn = fmod(fmod(-a * 180 / M_PI, 360) + 360, 360);
+}
+
+/* what's over the cells, till all the sheets are there: a chart's folder, or a picture's part */
+typedef struct { char part[200]; Frame f; int slot, r, c, pic, n; char *alt; } Over;
+static int by_z(const void *a, const void *b)
+{
+	const Over *p = a, *q = b;
+	return p->f.z != q->f.z ? p->f.z < q->f.z ? -1 : 1 : p->n - q->n;
+}
+static int drawn(const char *part)   /* (a picture we can draw, going by its name) */
+{
+	const char *e = strrchr(part, '.');
+	return e && (!strcasecmp(e, ".png") || !strcasecmp(e, ".jpg") || !strcasecmp(e, ".jpeg") || !strcasecmp(e, ".gif"));
+}
+
+static int shape(const char *n)   /* (a drawing that isn't kept) */
+{
+	static const char *const them[] = {"custom-shape", "line", "rect", "ellipse", "circle", "connector", "path", "polyline", "polygon", "regular-polygon", "caption", "measure", "control"};
+	for (size_t i = 0; !strncmp(n, "draw:", 5) && i < sizeof them / sizeof *them; i++)
+		if (!strcmp(n + 5, them[i]))
+			return 1;
+	return 0;
 }
 
 static void content(In *in, Zip *z)
@@ -598,16 +647,16 @@ static void content(In *in, Zip *z)
 	ZipIn f;
 	Xml x;
 	Held *held = NULL;
-	Text t = {0};
+	Text t = {0}, say = {0};
 	int k, slot = -1, r = 0, c = 0, nheld = 0, cheld = 0, rows = 1, cols = 1, paras = 0, in_p = 0, skip = 0, height = 0, array = 0, col = 0, spans[2] = {1, 1}, in_cell = 0;
 	char *formula = NULL;
 	uint16_t row_st = 0;
 	Val v = {0};
 	int texty = 0, hid = 0, ands = 0, nrows_hid = 0, head_row = -1, head_col = -1;
 	Tab *tab = NULL, *ft = NULL;
-	struct { char dir[64]; double box[4]; int slot, r, c; } *charts = NULL;   /* (read when all the sheets are there) */
-	double box[4] = {0};
-	int ncharts = 0, object = 0;
+	Over *over = NULL;
+	Frame frame = {0};
+	int nover = 0, cover = 0, object = 0, saying = 0;   /* (object: what's in the frame: 1 a chart, 2 a picture. saying: 1 its title, 2 what it says it is) */
 	FilterCol *fc = NULL;
 	if (zip_entry(z, "content.xml", &f) != 0) {
 		in->bad = 1;
@@ -617,25 +666,33 @@ static void content(In *in, Zip *z)
 	while ((k = xml_next(&x)) > 0) {
 		const char *n = x.name, *a;
 		if (k == XML_TEXT) {
-			if (in_p && !skip && texty)
-				text_add(&t, x.text, x.ntext);
+			if ((in_p && !skip && texty) || saying)
+				text_add(saying ? &say : &t, x.text, x.ntext);
 			continue;
 		}
 		if (skip) {   /* (a note, a drawing: not the cell's text) */
-			if (!strcmp(n, "office:annotation") || !strcmp(n, "draw:frame") || !strcmp(n, "table:shapes"))
+			if (!strcmp(n, "office:annotation") || !strcmp(n, "draw:frame") || !strcmp(n, "table:shapes") || shape(n))
 				skip += k == XML_START ? 1 : -1;
-			if (k == XML_START && !strcmp(n, "draw:frame"))
-				frame_in(&x, box), object = 0;
-			else if (k == XML_START && !strcmp(n, "draw:object") && (a = xml_attr(&x, "xlink:href")) && slot >= 0) {
-				if (!(charts = realloc(charts, (size_t)(ncharts + 1) * sizeof *charts)))
-					abort();
-				snprintf(charts[ncharts].dir, sizeof charts->dir, "%s", !strncmp(a, "./", 2) ? a + 2 : a);
-				memcpy(charts[ncharts].box, box, sizeof box);
-				charts[ncharts].slot = slot, charts[ncharts].r = in_cell ? r : -1, charts[ncharts++].c = in_cell ? c : -1, object = 1;
-			} else if (k == XML_START && !strcmp(n, "draw:image") && !object)
-				b->lost |= LOST_PICTURE;
-			else if (k == XML_START && (!strcmp(n, "draw:custom-shape") || !strcmp(n, "draw:line") || !strcmp(n, "draw:rect") || !strcmp(n, "draw:ellipse")))
-				b->lost |= LOST_PICTURE;
+			if (k == XML_END) {
+				if (saying && say.n && object == 2 && (saying == 2 || !over[nover - 1].alt))
+					free(over[nover - 1].alt), over[nover - 1].alt = strdup(say.p);
+				saying = 0;
+			} else if (!strcmp(n, "draw:frame"))
+				frame_in(&x, &frame), object = 0;
+			else if (((!strcmp(n, "draw:object") && !object) || (!strcmp(n, "draw:image") && object != 1)) && (a = xml_attr(&x, "xlink:href")) && slot >= 0) {
+				a += !strncmp(a, "./", 2) ? 2 : 0;
+				if (object == 2 && (drawn(over[nover - 1].part) || !drawn(a)))   /* (the same picture again, of another kind: the first we can draw) */
+					continue;
+				if (object != 2) {
+					PUSH(over, nover, cover);
+					over[nover] = (Over){.f = frame, .slot = slot, .r = in_cell ? r : 0, .c = in_cell ? c : 0, .n = nover}, nover++;
+				}
+				object = n[5] == 'o' ? 1 : 2, over[nover - 1].pic = object == 2;
+				snprintf(over[nover - 1].part, sizeof over->part, "%s", a);
+			} else if (!strcmp(n, "svg:title") || !strcmp(n, "svg:desc"))
+				saying = n[4] == 't' ? 1 : 2, say.n = 0;
+			else if (!strcmp(n, "draw:text-box") || shape(n))
+				b->lost |= LOST_SHAPE;
 			continue;
 		}
 		if (k == XML_START) {
@@ -684,10 +741,12 @@ static void content(In *in, Zip *z)
 				b->lost |= n[5] == 'a' ? LOST_LINK : LOST_LETTERS;
 			else if (!strcmp(n, "office:annotation"))
 				skip = 1, b->lost |= LOST_NOTE;
+			else if (shape(n))
+				skip = 1, b->lost |= LOST_SHAPE;
 			else if (!strcmp(n, "draw:frame") || !strcmp(n, "table:shapes")) {
 				skip = 1, object = 0;
 				if (*n == 'd')
-					frame_in(&x, box);
+					frame_in(&x, &frame);
 			}
 			else if (!strcmp(n, "table:table-row")) {
 				rows = (int)attr_num(&x, "table:number-rows-repeated", 1), rows = rows < 1 ? 1 : rows > ROWS ? ROWS : rows;
@@ -859,26 +918,40 @@ static void content(In *in, Zip *z)
 	if (k < 0 || f.bad)
 		in->bad = 1;
 	let_go(held, &nheld);   /* (a file cut short, in the middle of a row) */
-	for (int i = 0; i < ncharts; i++) {
-		Tab *o = b->tab[charts[i].slot];
-		Chart *q = chart_add(o);
-		int odd = chart_in_ods(b, z, charts[i].dir, charts[i].slot, q);
-		if (odd < 0 || !q->n) {
-			chart_drop(o, o->nchart - 1);
+	if (nover)
+		qsort(over, (size_t)nover, sizeof *over, by_z);
+	for (int i = 0; i < nover; i++) {
+		const Over *o = &over[i];
+		const Frame *u = &o->f;
+		Tab *to = b->tab[o->slot];
+		Pic *p = o->pic ? pic_in(b, z, o->part) : NULL;
+		if (o->pic && !p) {
+			b->lost |= LOST_PICTURE;
+			continue;
+		}
+		Chart *q = chart_add(to);
+		int odd = p ? 0 : chart_in_ods(b, z, o->part, o->slot, q);
+		if (odd < 0 || (!q->n && !p)) {
+			chart_drop(to, to->nchart - 1);
 			b->lost |= LOST_CHART;
 			continue;
 		}
 		b->lost |= odd ? LOST_CHART : 0;
-		double *v = charts[i].box, *w = &v[0], *h = &v[1];
-		q->r = charts[i].r < 0 ? 0 : charts[i].r, q->c = charts[i].c < 0 ? 0 : charts[i].c;
-		for (; *w > 0 && *w >= px_across(o, q->c) && q->c < COLS - 1; q->c++)   /* (from the sheet's corner, or its cell's) */
-			*w -= px_across(o, q->c);
-		for (; *h > 0 && *h >= px_down(o, q->r) && q->r < ROWS - 1; q->r++)
-			*h -= px_down(o, q->r);
-		q->x = *w < 0 ? 0 : (int)(*w + 0.5), q->y = *h < 0 ? 0 : (int)(*h + 0.5);
-		q->w = v[2] < 40 ? 40 : v[2] > 6000 ? 6000 : (int)(v[2] + 0.5), q->h = v[3] < 40 ? 40 : v[3] > 6000 ? 6000 : (int)(v[3] + 0.5);
+		if (p) {
+			const Named *st = named(in, u->style, FAM_DRAW);
+			q->pic = p, q->alt = o->alt ? strdup(o->alt) : NULL, q->turn = u->turn, q->flip = st ? st->flip : 0;
+			for (int e = 0; st && p->w && e < 4; e++) {   /* (a length, at its own size) */
+				double part = st->clip[e] / (e & 1 ? p->h : p->w);
+				q->crop[e] = fabs(part) < 0.001 ? 0 : between(part, -1, 0.99);
+			}
+		}
+		q->r = o->r, q->c = o->c;
+		settle(to, q, u->box[0] < 0 && !q->c ? 0 : u->box[0], u->box[1] < 0 && !q->r ? 0 : u->box[1]);   /* (from the sheet's corner, or its cell's) */
+		q->w = (int)(between(u->box[2], p ? 4 : 40, 6000) + 0.5), q->h = (int)(between(u->box[3], p ? 4 : 40, 6000) + 0.5);
 	}
-	free(charts);
+	for (int i = 0; i < nover; i++)
+		free(over[i].alt);
+	free(over), free(say.p);
 	xml_close(&x), zip_end(&f), free(held), free(t.p), free(formula);
 }
 
@@ -1280,7 +1353,9 @@ static void corner_out(ZipOut *z, const Tab *t, int r, int c)   /* ('A sheet'.B7
 	zip_printf(z, "'.%s", n);
 }
 
-static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *cols, int ncols, const int *rows, int nrows, int first)   /* (first: its first chart's number) */
+static int dressed(const Chart *c) { return c->pic && (c->flip || (c->pic->w && (fabs(c->crop[0]) + fabs(c->crop[1]) + fabs(c->crop[2]) + fabs(c->crop[3]) > 1e-5))); }   /* (it has a style of its own) */
+
+static void write_tab(const Book *b, ZipOut *z, const Pics *pics, int slot, int ta, const int *cols, int ncols, const int *rows, int nrows, int first)   /* (first: its first chart's number) */
 {
 	const Tab *t = b->tab[slot];
 	const Page *p = &t->page;
@@ -1297,8 +1372,24 @@ static void write_tab(const Book *b, ZipOut *z, int slot, int ta, const int *col
 			x += px_across(t, k);
 		for (int k = 0; k < c->r; k++)
 			y += px_down(t, k);
-		zip_printf(z, "%s<draw:frame draw:z-index=\"%d\" draw:name=\"Chart %d\" svg:width=\"%.4fin\" svg:height=\"%.4fin\" svg:x=\"%.4fin\" svg:y=\"%.4fin\"><draw:object xlink:href=\"./Object %d\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\" draw:notify-on-update-of-ranges=\"",
-		           i ? "" : "<table:shapes>", i, i + 1, c->w / 96.0, c->h / 96.0, x / 96, y / 96, first + i);
+		zip_printf(z, "%s<draw:frame draw:z-index=\"%d\" draw:name=\"%s %d\" svg:width=\"%.4fin\" svg:height=\"%.4fin\"", i ? "" : "<table:shapes>", i, c->pic ? "Picture" : "Chart", i + 1, c->w / 96.0, c->h / 96.0);
+		double turn = fmod(c->turn + (c->flip & 2 ? 180 : 0), 360);   /* (upside down: turned right round, and left for right) */
+		if (turn > 0) {
+			double a = -turn * M_PI / 180, cx = c->w / 2.0, cy = c->h / 2.0;
+			zip_printf(z, " draw:transform=\"rotate (%.9f) translate (%.4fin %.4fin)\"", a, (x + cx - cx * cos(a) - cy * sin(a)) / 96, (y + cy + cx * sin(a) - cy * cos(a)) / 96);
+		} else
+			zip_printf(z, " svg:x=\"%.4fin\" svg:y=\"%.4fin\"", x / 96, y / 96);
+		if (c->pic) {
+			if (dressed(c))
+				zip_printf(z, " draw:style-name=\"gr%d_%d\"", ta, i);
+			zip_printf(z, "><draw:image xlink:href=\"Pictures/image%d.%s\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>", pic_at(pics, c->pic) + 1, c->pic->kind);
+			if (c->alt)
+				zip_put(z, "<svg:desc>"), zip_text(z, c->alt, strlen(c->alt)), zip_put(z, "</svg:desc>");
+			zip_put(z, "</draw:frame>");
+			continue;
+		}
+		zip_printf(z, "><draw:object xlink:href=\"./Object %d\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\" draw:notify-on-update-of-ranges=\"",
+		           first++);
 		chart_ranges_ods(b, z, c);
 		zip_put(z, "\"/></draw:frame>");
 	}
@@ -1550,10 +1641,13 @@ int ods_save(Book *b, const char *path)
 	for (int i = 0; i < 3; i++)
 		zip_printf(z, "<manifest:file-entry manifest:full-path=\"%s\" manifest:media-type=\"text/xml\"/>", parts[i]);
 	for (int i = 0, n = 0; i < b->ntab; i++)
-		for (int k = 0; k < b->tab[b->order[i]]->nchart; k++) {
+		for (int k = charts_in(b->tab[b->order[i]]); k > 0; k--) {
 			n++;
 			zip_printf(z, "<manifest:file-entry manifest:full-path=\"Object %d/\" manifest:version=\"1.3\" manifest:media-type=\"application/vnd.oasis.opendocument.chart\"/><manifest:file-entry manifest:full-path=\"Object %d/content.xml\" manifest:media-type=\"text/xml\"/>", n, n);
 		}
+	Pics pics = pics_of(b);
+	for (int i = 0; i < pics.n; i++)
+		zip_printf(z, "<manifest:file-entry manifest:full-path=\"Pictures/image%d.%s\" manifest:media-type=\"%s\"/>", i + 1, pics.v[i]->kind, pic_type(pics.v[i]));
 	zip_put(z, "</manifest:manifest>");
 
 	zip_begin(z, "styles.xml", 1);
@@ -1626,11 +1720,24 @@ int ods_save(Book *b, const char *path)
 		zip_printf(z, "%s%s%s%s/></style:style>", s->flags & S_BOLD ? " fo:font-weight=\"bold\"" : "", s->flags & S_ITALIC ? " fo:font-style=\"italic\"" : "",
 		           s->flags & S_UNDER ? " style:text-underline-style=\"solid\"" : "", s->flags & S_STRIKE ? " style:text-line-through-style=\"solid\"" : "");
 	}
+	for (int i = 0; i < b->ntab; i++)
+		for (int k = 0; k < b->tab[b->order[i]]->nchart; k++) {
+			const Chart *c = &b->tab[b->order[i]]->chart[k];
+			if (!dressed(c))
+				continue;
+			zip_printf(z, "<style:style style:name=\"gr%d_%d\" style:family=\"graphic\"><style:graphic-properties draw:stroke=\"none\" draw:fill=\"none\"", i, k);
+			if (c->flip == 1 || c->flip == 2)
+				zip_put(z, " style:mirror=\"horizontal\"");
+			const double w = c->pic->w / 96.0, h = c->pic->h / 96.0;
+			if (c->pic->w)
+				zip_printf(z, " fo:clip=\"rect(%.4fin, %.4fin, %.4fin, %.4fin)\"", c->crop[1] * h, c->crop[2] * w, c->crop[3] * h, c->crop[0] * w);
+			zip_put(z, "/></style:style>");
+		}
 	zip_put(z, "</office:automatic-styles><office:body><office:spreadsheet>");
 	zip_printf(z, "<table:calculation-settings table:case-sensitive=\"false\" table:use-regular-expressions=\"false\" table:use-wildcards=\"true\">%s</table:calculation-settings>",
 	           b->date1904 != 0 ? "<table:null-date table:date-value=\"1904-01-01\"/>" : "");   /* (* and ? in what's looked for, as Excel has them) */
-	for (int i = 0, first = 1; cols && rows && i < b->ntab; first += b->tab[b->order[i++]]->nchart)
-		write_tab(b, z, b->order[i], i, cols, nc, rows, nr, first);
+	for (int i = 0, first = 1; cols && rows && i < b->ntab; first += charts_in(b->tab[b->order[i++]]))
+		write_tab(b, z, &pics, b->order[i], i, cols, nc, rows, nr, first);
 	int some = 0;
 	for (int i = 0; i < b->nname; i++) {
 		int at = SLOT(name_at(b, i));
@@ -1667,10 +1774,19 @@ int ods_save(Book *b, const char *path)
 	for (int i = 0, n = 0; i < b->ntab; i++)
 		for (int k = 0; k < b->tab[b->order[i]]->nchart; k++) {
 			char name[40];
+			if (b->tab[b->order[i]]->chart[k].pic)
+				continue;
 			snprintf(name, sizeof name, "Object %d/content.xml", ++n);
 			zip_begin(z, name, 1);
 			chart_out_ods(b, z, &b->tab[b->order[i]]->chart[k], NS);
 		}
+	for (int i = 0; i < pics.n; i++) {
+		char name[64];
+		snprintf(name, sizeof name, "Pictures/image%d.%s", i + 1, pics.v[i]->kind);
+		zip_begin(z, name, strcmp(pics.v[i]->kind, "png") && strcmp(pics.v[i]->kind, "jpeg"));
+		zip_write(z, pics.v[i]->data, pics.v[i]->n);
+	}
+	free(pics.v);
 	zip_begin(z, "settings.xml", 1);
 	zip_printf(z, "%s<office:document-settings " NS "><office:settings><config:config-item-set config:name=\"ooo:view-settings\"><config:config-item-map-indexed config:name=\"Views\">"
 	              "<config:config-item-map-entry><config:config-item config:name=\"ViewId\" config:type=\"string\">view1</config:config-item><config:config-item-map-named config:name=\"Tables\">", decl);

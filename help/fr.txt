@@ -257,6 +257,7 @@ Deskpad Sheet tient des tableaux, fait des calculs et trace des graphiques. Il o
 - Données > Filtre place une flèche sur chaque titre, pour n'afficher que les lignes choisies. La copie laisse de côté les lignes masquées.
 - Affichage > Figer les volets garde visibles les lignes au-dessus et les colonnes à gauche de la cellule choisie.
 - Sélectionnez un tableau et choisissez Insertion > Graphique pour le tracer. Le graphique suit les changements des nombres.
+- Insertion > Image place une image par-dessus les cellules. Faites-la glisser pour la déplacer, ou l'un de ses coins pour changer sa taille.
 - Mise en page, dans le menu Fichier, ajuste une feuille large à la largeur d'une page et peut répéter des lignes, comme les titres, sur chaque page.
 ! deskpad-sheet | Ouvrir Deskpad Sheet
 > write

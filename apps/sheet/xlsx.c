@@ -441,6 +441,8 @@ static void sheet(In *in, const char *path, int slot)
 				b->lost |= LOST_VALID;
 			else if (!strcmp(n, "legacyDrawing"))
 				b->lost |= LOST_NOTE;
+			else if (!strcmp(n, "picture") || !strcmp(n, "legacyDrawingHF"))   /* (behind the cells; in the head or foot of its pages) */
+				b->lost |= LOST_PICTURE;
 			else if (!strcmp(n, "hyperlink"))
 				b->lost |= LOST_LINK;
 			else if (!strcmp(n, "tablePart"))
@@ -626,7 +628,7 @@ int xlsx_load(Book *b, const char *path)
 		if (*file[i])
 			sheet(&in, file[i], i);
 	formula_later(b, &in.later, D_XLSX);
-	for (int i = 0; i < b->nslot; i++)   /* (their charts: when every sheet they read is there) */
+	for (int i = 0; i < b->nslot; i++)   /* (their charts and pictures: when every sheet they read is there) */
 		if (*in.drawing[i] && *file[i])
 			drawing_of(&in, file[i], i);
 	for (int i = 0; i < b->nname; i++) {   /* (what's printed, and what's on every page) */
@@ -994,6 +996,14 @@ static int save(Book *b, const char *path, int macros, const int64_t *name)   /*
 	zip_begin(z, "[Content_Types].xml", 1);
 	zip_printf(z, "%s<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
 	              "<Default Extension=\"xml\" ContentType=\"application/xml\"/>", decl);
+	Pics pics = pics_of(b);
+	for (int i = 0; i < pics.n; i++) {
+		int k = 0;
+		while (strcmp(pics.v[k]->kind, pics.v[i]->kind))
+			k++;
+		if (k == i && strcmp(pics.v[i]->kind, "xml") && strcmp(pics.v[i]->kind, "rels"))   /* (the first of its kind) */
+			zip_printf(z, "<Default Extension=\"%s\" ContentType=\"%s\"/>", pics.v[i]->kind, pic_type(pics.v[i]));
+	}
 #define TYPE "application/vnd.openxmlformats-officedocument.spreadsheetml."
 	zip_put(z, macros ? "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.ms-excel.sheet.macroEnabled.main+xml\"/>" : "<Override PartName=\"/xl/workbook.xml\" ContentType=\"" TYPE "sheet.main+xml\"/>");
 	zip_put(z, "<Override PartName=\"/xl/styles.xml\" ContentType=\"" TYPE "styles+xml\"/>"
@@ -1004,7 +1014,7 @@ static int save(Book *b, const char *path, int macros, const int64_t *name)   /*
 		const Tab *t = b->tab[b->order[i]];
 		if (t->nchart)
 			zip_printf(z, "<Override PartName=\"/xl/drawings/drawing%d.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawing+xml\"/>", i + 1);
-		for (int k = 0; k < t->nchart; k++)
+		for (int k = charts_in(t); k > 0; k--)
 			zip_printf(z, "<Override PartName=\"/xl/charts/chart%d.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawingml.chart+xml\"/>", ++n);
 	}
 	zip_put(z, "</Types>");
@@ -1080,14 +1090,28 @@ static int save(Book *b, const char *path, int macros, const int64_t *name)   /*
 		drawing_out_xlsx(z, t);
 		snprintf(name, sizeof name, "xl/drawings/_rels/drawing%d.xml.rels", i + 1), zip_begin(z, name, 1);
 		zip_printf(z, "%s" PREL, decl);
-		for (int k = 0; k < t->nchart; k++)
-			zip_printf(z, "<Relationship Id=\"rId%d\" Type=\"" REL "/chart\" Target=\"../charts/chart%d.xml\"/>", k + 1, n + k + 1);
+		for (int k = 0, c = n; k < t->nchart; k++) {
+			const Pic *p = t->chart[k].pic;
+			if (p)
+				zip_printf(z, "<Relationship Id=\"rId%d\" Type=\"" REL "/image\" Target=\"../media/image%d.%s\"/>", k + 1, pic_at(&pics, p) + 1, p->kind);
+			else
+				zip_printf(z, "<Relationship Id=\"rId%d\" Type=\"" REL "/chart\" Target=\"../charts/chart%d.xml\"/>", k + 1, ++c);
+		}
 		zip_put(z, "</Relationships>");
 		for (int k = 0; k < t->nchart; k++) {
+			if (t->chart[k].pic)
+				continue;
 			snprintf(name, sizeof name, "xl/charts/chart%d.xml", ++n), zip_begin(z, name, 1);
 			chart_out_xlsx(b, z, &t->chart[k]);
 		}
 	}
+	for (int i = 0; i < pics.n; i++) {
+		char name[64];
+		snprintf(name, sizeof name, "xl/media/image%d.%s", i + 1, pics.v[i]->kind);
+		zip_begin(z, name, strcmp(pics.v[i]->kind, "png") && strcmp(pics.v[i]->kind, "jpeg"));   /* (those are packed already) */
+		zip_write(z, pics.v[i]->data, pics.v[i]->n);
+	}
+	free(pics.v);
 	zip_begin(z, "xl/sharedStrings.xml", 1);
 	zip_printf(z, "%s<sst " NS " count=\"%u\" uniqueCount=\"%u\">", decl, uses, count);
 	for (uint32_t i = 0; i < count; i++) {

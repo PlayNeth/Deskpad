@@ -257,6 +257,7 @@ Deskpad Sheet guarda tablas, hace cálculos y dibuja gráficos. Abre y guarda Op
 - Datos > Filtro pone una flecha en cada encabezado, para mostrar solo las filas que elija. Al copiar, las ocultas se quedan fuera.
 - Ver > Inmovilizar paneles mantiene a la vista las filas que están encima de la celda elegida y las columnas que están a su izquierda.
 - Seleccione una tabla y elija Insertar > Gráfico para dibujarlo. El gráfico cambia con los números.
+- Insertar > Imagen pone una imagen sobre las celdas. Arrástrela para moverla, o una de sus esquinas para cambiar el tamaño.
 - Configurar página, en el menú Archivo, ajusta una hoja ancha al ancho de una página y puede repetir filas, como los encabezados, en todas las páginas.
 ! deskpad-sheet | Abrir Deskpad Sheet
 > write
