@@ -1761,7 +1761,9 @@ static void draw_status(Widget *w, Surface *s)
 	snprintf(doc, sizeof doc, "%d \xc3\x97 %d px  \xc2\xb7  %s: %d", comp_width(cur->ci), comp_height(cur->ci), _("Layers"), comp_count(cur->ci));
 	view_status(pos, sizeof pos);
 	if (xform_active(cur))
-		snprintf(pos, sizeof pos, "%s", _("Drag a handle to resize it, or outside the box to rotate. Shift: in proportion, or by 15°. Enter: apply. Esc: cancel."));
+		snprintf(pos, sizeof pos, "%s", xform_mode() == XFORM_DISTORT ? _("Drag a corner or a side to move it by itself. Enter: apply. Esc: cancel.") :
+		                                 xform_mode() == XFORM_PERSPECTIVE ? _("Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel.") :
+		                                 _("Drag a handle to resize it, or outside the box to rotate. Shift: in proportion, or by 15°. Enter: apply. Esc: cancel."));
 	else if (tool_hover >= 0)
 		snprintf(pos, sizeof pos, "%s", _(tool_names[tool_hover]));
 	const char *parts[3] = {z, doc, pos};
@@ -1875,7 +1877,7 @@ static void save(void)
 
 enum { AM_NEW = 1, AM_OPEN, AM_SAVE, AM_SAVE_AS, AM_CLOSE, AM_LEAVE, AM_UNDO, AM_REDO, AM_STEP_BACK, AM_FILL_FG, AM_FILL_BG,
        AM_CUT, AM_COPY, AM_COPY_MERGED, AM_PASTE, AM_CLEAR, AM_SEL_ALL, AM_SEL_NONE, AM_SEL_INV, AM_ZOOM_IN, AM_ZOOM_OUT, AM_FIT, AM_ACTUAL, AM_ADJ0,
-       AM_LAYER0 = AM_ADJ0 + NADJ, AM_FLIP_H = AM_LAYER0 + 32, AM_FLIP_V, AM_XFORM, AM_TURN1, AM_TURN2, AM_TURN3, AM_MIRROR_H, AM_MIRROR_V, AM_CROP_SEL, AM_ABOUT, AM_LAST_FILTER, AM_PIXADJ0,
+       AM_LAYER0 = AM_ADJ0 + NADJ, AM_FLIP_H = AM_LAYER0 + 32, AM_FLIP_V, AM_XFORM, AM_DISTORT, AM_PERSPECTIVE, AM_TURN1, AM_TURN2, AM_TURN3, AM_MIRROR_H, AM_MIRROR_V, AM_CROP_SEL, AM_ABOUT, AM_LAST_FILTER, AM_PIXADJ0,
        AM_FILTER0 = AM_PIXADJ0 + 8 };   /* (AM_FILTER0 + an FxFilter) */
 
 static void fill_sel(uint32_t c, int clear, const char *name)
@@ -2048,10 +2050,10 @@ static void flip(int horizontal)
 /* Free Transform begun, or turned and mirrored at once by the menu (in the one that's begun, when there is) */
 static void transform(int id)
 {
-	static const char *const names[] = {N_("Free Transform"), N_("Rotate 90° Clockwise"), N_("Rotate 180°"),
+	static const char *const names[] = {N_("Free Transform"), N_("Distort"), N_("Perspective"), N_("Rotate 90° Clockwise"), N_("Rotate 180°"),
 	                                    N_("Rotate 90° Counterclockwise"), N_("Flip Horizontal"), N_("Flip Vertical")};
-	int was = xform_active(cur);
-	if (!cur || (was && id == AM_XFORM))
+	int was = xform_active(cur), stays = id <= AM_PERSPECTIVE;   /* (stays: left open, for the handles to be dragged) */
+	if (!cur)
 		return;
 	if (!was && xform_begin(cur, _(names[id - AM_XFORM])) != 1) {
 		ui_message(_("Paint"), _("There's nothing there on this layer to transform."));
@@ -2059,9 +2061,11 @@ static void transform(int id)
 	}
 	if (id >= AM_TURN1 && id <= AM_TURN3)
 		xform_turn(id - AM_TURN1 + 1);
-	else if (id != AM_XFORM)
+	else if (!stays)
 		xform_mirror(id == AM_MIRROR_H);
-	if (!was && id != AM_XFORM)
+	else
+		xform_set_mode(id == AM_DISTORT ? XFORM_DISTORT : id == AM_PERSPECTIVE ? XFORM_PERSPECTIVE : XFORM_FREE);
+	if (!was && !stays)
 		xform_end(1);
 	else {
 		uw->focus = view;
@@ -2084,7 +2088,7 @@ static void adv_command(int id)
 		xform_done(1);
 	}
 	switch (id) {
-	case AM_XFORM: case AM_TURN1: case AM_TURN2: case AM_TURN3: case AM_MIRROR_H: case AM_MIRROR_V: transform(id); break;
+	case AM_XFORM: case AM_DISTORT: case AM_PERSPECTIVE: case AM_TURN1: case AM_TURN2: case AM_TURN3: case AM_MIRROR_H: case AM_MIRROR_V: transform(id); break;
 	case AM_NEW: {
 		static int untitled = 1;
 		char name[64];
@@ -2205,18 +2209,18 @@ static void menubar_clicked(Widget *w)
 		int no = !l || l->kind != CL_PIXELS, turning = xform_active(cur);
 		if (turning)
 			snprintf(u, sizeof u, _("Undo %s\tCtrl+Z"), _("Free Transform"));
-		static UiMenuItem turns[6];   /* (kept: the menu's open after this returns) */
-		static const char *const turn_names[] = {N_("Rotate 180°"), N_("Rotate 90° Clockwise"), N_("Rotate 90° Counterclockwise"), NULL,
+		static UiMenuItem turns[9];   /* (kept: the menu's open after this returns) */
+		static const char *const turn_names[] = {N_("Distort"), N_("Perspective"), NULL, N_("Rotate 180°"), N_("Rotate 90° Clockwise"), N_("Rotate 90° Counterclockwise"), NULL,
 		                                         N_("Flip Horizontal"), N_("Flip Vertical")};
-		static const int turn_ids[] = {AM_TURN2, AM_TURN1, AM_TURN3, 0, AM_MIRROR_H, AM_MIRROR_V};
-		for (int i = 0; i < 6; i++)
+		static const int turn_ids[] = {AM_DISTORT, AM_PERSPECTIVE, 0, AM_TURN2, AM_TURN1, AM_TURN3, 0, AM_MIRROR_H, AM_MIRROR_V};
+		for (int i = 0; i < 9; i++)
 			turns[i] = turn_names[i] ? (UiMenuItem){.label = _(turn_names[i]), .id = turn_ids[i]} : (UiMenuItem){.separator = 1};
 		UiMenuItem m[] = {
 		    {.label = u, .id = AM_UNDO, .disabled = !turning && (!cur || cur->at <= 0)}, {.label = r, .id = AM_REDO, .disabled = !cur || cur->at >= cur->nhist},
 		    {.label = _("Step Backward\tCtrl+Alt+Z"), .id = AM_STEP_BACK, .disabled = !cur || cur->at <= 0}, {.separator = 1},
 		    {.label = _("Cut\tCtrl+X"), .id = AM_CUT, .disabled = no}, {.label = _("Copy\tCtrl+C"), .id = AM_COPY, .disabled = no},
 		    {.label = _("Copy Merged\tCtrl+Shift+C"), .id = AM_COPY_MERGED, .disabled = !cur}, {.label = _("Paste\tCtrl+V"), .id = AM_PASTE}, {.separator = 1},
-		    {.label = _("Free Transform\tCtrl+T"), .id = AM_XFORM, .disabled = no}, {.label = _("Transform"), .sub = turns, .nsub = 6, .disabled = no}, {.separator = 1},
+		    {.label = _("Free Transform\tCtrl+T"), .id = AM_XFORM, .disabled = no}, {.label = _("Transform"), .sub = turns, .nsub = 9, .disabled = no}, {.separator = 1},
 		    {.label = _("Fill with Foreground\tAlt+Backspace"), .id = AM_FILL_FG, .disabled = no},
 		    {.label = _("Fill with Background\tCtrl+Backspace"), .id = AM_FILL_BG, .disabled = no},
 		    {.label = _("Clear\tDel"), .id = AM_CLEAR, .disabled = no}};

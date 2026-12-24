@@ -304,6 +304,7 @@ View > Advanced Mode (Ctrl+Shift+A) turns Paint into a layered picture editor.
 - Layers have opacity, blend modes, masks and clipping; adjustment layers change the ones under them without changing their pixels.
 - Copy takes what's selected on the current layer, Copy Merged (Ctrl+Shift+C) what shows of all of them. Paste puts the picture on a layer of its own.
 - Free Transform (Edit, or Ctrl+T) resizes, turns and skews the layer, or what's selected on it. Drag a handle to resize it, with Shift to keep its shape and Alt from the middle; Ctrl and a side's handle skews it; outside the box it turns, with Shift by 15 degrees. Exact numbers can be typed above the picture. Enter applies it, Esc leaves it as it was.
+- Edit > Transform has Distort, which moves a corner by itself (or Ctrl and the corner's handle), and Perspective, which makes one side look farther away (or Ctrl+Alt+Shift and a corner's handle). It turns or mirrors the layer at once too.
 - With the Move tool, the arrow keys move the layer by a pixel, with Shift by ten.
 - The Filter menu blurs, sharpens, adds noise and more, with a preview before it's applied. Ctrl+F applies the last one again.
 - History goes back 50 steps; click a step to go back to it.

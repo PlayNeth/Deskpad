@@ -29,15 +29,15 @@ static uint8_t *sel_was;       /* (the selection as it was, all the picture's) *
 static uint8_t *mask_was;
 static uint32_t **tile_was;    /* (the layer's tiles as they were, taken as each is first changed) */
 static uint8_t *tile_noted;
-static double M[6];            /* (from the box, its corner 0, 0, to the picture) */
-static double undos[UNDOS][6];
+static double M[9];            /* (from the box, its corner 0, 0, to the picture) */
+static double undos[UNDOS][9];
 static int nundo;
 static int shown[4];           /* (what the last drawing covered: x0, y0, x1, y1) */
 static int stale;              /* (the matrix changed since) */
 /* the drag */
-enum { G_NONE, G_MOVE, G_SCALE, G_SKEW, G_TURN };
-static int grip, handle;
-static double M0[6], px0, py0;
+enum { G_NONE, G_MOVE, G_SCALE, G_SKEW, G_TURN, G_CORNER, G_SLANT };   /* (a corner alone, or a side: Distort; Perspective) */
+static int grip, handle, mode;   /* (mode: what a handle does without a key held: XFORM_...) */
+static double M0[9], px0, py0;
 
 /* the handles' places on the box: the corners, then the sides */
 static const double HX[8] = {0, 1, 1, 0, 0.5, 1, 0.5, 0}, HY[8] = {0, 0, 1, 1, 0, 0.5, 1, 0.5};
@@ -47,24 +47,64 @@ int xform_dragging(void) { return grip != G_NONE; }
 
 /* ---------- matrices ---------- */
 
-static void times(const double a[6], const double b[6], double out[6])   /* (b first, then a) */
-{
-	double r[6] = {a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3],
-	               a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]};
-	memcpy(out, r, sizeof r);
-}
-
 /* done about a point: there, and back */
-static void about(double x, double y, const double lin[4], double out[6])
+static void about(double x, double y, const double lin[4], double out[9])
 {
-	double r[6] = {lin[0], lin[1], lin[2], lin[3], x - lin[0] * x - lin[2] * y, y - lin[1] * x - lin[3] * y};
+	double r[9] = {lin[0], lin[1], lin[2], lin[3], x - lin[0] * x - lin[2] * y, y - lin[1] * x - lin[3] * y, 0, 0, 1};
 	memcpy(out, r, sizeof r);
 }
 
-static int upright(const double m[6])   /* (its sides along the picture's: 1 as they were, 2 a quarter turned) */
+static int upright(const double m[9])   /* (its sides along the picture's: 1 as they were, 2 a quarter turned) */
 {
 	double e = 1e-7 * (fabs(m[0]) + fabs(m[1]) + fabs(m[2]) + fabs(m[3]));
+	if (warp_slanted(m))
+		return 0;
 	return fabs(m[1]) <= e && fabs(m[2]) <= e ? 1 : fabs(m[0]) <= e && fabs(m[3]) <= e ? 2 : 0;
+}
+
+/* a corner (0-3, round it), a side's middle (4-7) or the middle (8) of the box */
+static int place(const double m[9], int i, double *x, double *y) { return warp_point(m, (i > 7 ? 0.5 : HX[i]) * pic.w, (i > 7 ? 0.5 : HY[i]) * pic.h, x, y); }
+
+static void corners(const double m[9], double x[4], double y[4])
+{
+	for (int i = 0; i < 4; i++)
+		place(m, i, &x[i], &y[i]);
+}
+
+/* the matrix with no perspective that's like it at its middle: its first four */
+static void flat(const double m[9], double lin[4])
+{
+	double x, y, d = m[6] * pic.w / 2 + m[7] * pic.h / 2 + m[8];
+	memcpy(lin, m, 4 * sizeof *lin);
+	if (!warp_slanted(m))
+		return;
+	place(m, 8, &x, &y);
+	lin[0] = (m[0] - x * m[6]) / d, lin[1] = (m[1] - y * m[6]) / d, lin[2] = (m[2] - x * m[7]) / d, lin[3] = (m[3] - y * m[7]) / d;
+}
+
+/* the box put by its four corners. 0: it can't be that way, and stays as it is */
+static int set_corners(const double x[4], const double y[4])
+{
+	double m[9];
+	if (!warp_corners(pic.w, pic.h, x, y, m))
+		return 0;
+	memcpy(M, m, sizeof M);
+	return 1;
+}
+
+/* M0 with something done to the box first (t). In perspective it's put by where its corners come to: not past the horizon */
+static void done_first(const double t[9])
+{
+	double m[9], x[4], y[4];
+	warp_times(M0, t, m);
+	if (!warp_slanted(m)) {
+		memcpy(M, m, sizeof M);
+		return;
+	}
+	for (int i = 0; i < 4; i++)
+		if (!place(m, i, &x[i], &y[i]))
+			return;
+	set_corners(x, y);
 }
 
 /* a side from a to a + len, on whole pixels: at least one long */
@@ -123,9 +163,9 @@ static void note(int tx, int ty)
 static uint32_t *warped(const Piece *p, int best, int *x, int *y, int *w, int *h)
 {
 	/* (the matrix is the pixels' box's: a piece of its own place goes along with it) */
-	double shift[6] = {1, 0, 0, 1, p->x - pic.x, p->y - pic.y}, m[6];
+	double shift[9] = {1, 0, 0, 1, p->x - pic.x, p->y - pic.y, 0, 0, 1}, m[9];
 	int x1, y1;
-	times(M, shift, m);
+	warp_times(M, shift, m);
 	warp_bounds(m, p->w, p->h, x, y, &x1, &y1);
 	*x = *x < 0 ? 0 : *x, *y = *y < 0 ? 0 : *y;
 	x1 = x1 > comp_width(D->ci) ? comp_width(D->ci) : x1, y1 = y1 > comp_height(D->ci) ? comp_height(D->ci) : y1;
@@ -305,10 +345,10 @@ int xform_begin(Doc *d, const char *name)
 			uint32_t v = comp_get(d->ci, l, p.x + xx, p.y + yy);
 			pic.px[(size_t)yy * (size_t)p.w + (size_t)xx] = v && sel_was ? less(v, (uint32_t)sel_at(d, p.x + xx, p.y + yy)) : v;
 		}
-	double at[6] = {1, 0, 0, 1, p.x, p.y};
+	double at[9] = {1, 0, 0, 1, p.x, p.y, 0, 0, 1};
 	memcpy(M, at, sizeof M);
 	shown[0] = p.x, shown[1] = p.y, shown[2] = p.x + p.w, shown[3] = p.y + p.h;
-	nundo = 0, stale = 0, grip = G_NONE;
+	nundo = 0, stale = 0, grip = G_NONE, mode = XFORM_FREE;
 	view_tool_changed();
 	return 1;
 }
@@ -339,7 +379,7 @@ void xform_end(int commit)
 	if (!D)
 		return;
 	Doc *d = D;
-	double none[6] = {1, 0, 0, 1, pic.x, pic.y};
+	double none[9] = {1, 0, 0, 1, pic.x, pic.y, 0, 0, 1};
 	if (!memcmp(M, none, sizeof M))   /* (nothing done to it) */
 		commit = 0;
 	if (commit) {
@@ -370,54 +410,65 @@ void xform_end(int commit)
 
 /* ---------- changing it ---------- */
 
-static void centre(const double m[6], double *x, double *y) { warp_point(m, pic.w / 2.0, pic.h / 2.0, x, y); }
+void xform_point(int i, double *x, double *y) { place(M, i, x, y); }
 
-/* the corners (0-3), the sides (4-7) and the centre (8), in the picture */
-void xform_point(int i, double *x, double *y)
+/* its width and height, of what they were, and how far it's turned, clockwise in degrees (in perspective: at its middle) */
+static void numbers(const double lin[4], double *w, double *h, double *angle)
 {
-	if (i > 7)
-		centre(M, x, y);
-	else
-		warp_point(M, HX[i] * pic.w, HY[i] * pic.h, x, y);
-}
-
-/* its width and height, of what they were, and how far it's turned, clockwise in degrees */
-void xform_numbers(double *w, double *h, double *angle)
-{
-	double sx = hypot(M[0], M[1]), a = atan2(M[1], M[0]), sy = (M[0] * M[3] - M[1] * M[2]) / sx;
+	double sx = hypot(lin[0], lin[1]), a = atan2(lin[1], lin[0]), sy = (lin[0] * lin[3] - lin[1] * lin[2]) / sx;
 	if (sy < 0 && fabs(a) > M_PI / 2)   /* (mirrored: whichever way it's the less turned) */
 		a += a > 0 ? -M_PI : M_PI, sx = -sx, sy = -sy;
 	*w = sx, *h = sy, *angle = a * 180 / M_PI;
+}
+
+void xform_numbers(double *w, double *h, double *angle)
+{
+	double lin[4];
+	flat(M, lin);
+	numbers(lin, w, h, angle);
 }
 
 static double exact(double v) { return fabs(v) < 1e-12 ? 0 : fabs(v - 1) < 1e-12 ? 1 : fabs(v + 1) < 1e-12 ? -1 : v; }
 
 void xform_set_numbers(double w, double h, double angle)
 {
-	double sx, sy, a, cx, cy;
+	double sx, sy, a, cx, cy, was[4];
 	if (!D || !isfinite(w) || !isfinite(h) || !isfinite(angle))
 		return;
-	xform_numbers(&sx, &sy, &a);
+	flat(M, was);
+	numbers(was, &sx, &sy, &a);
 	w = fabs(w) < 0.001 ? 0.001 : fmin(fmax(w, -100), 100), h = fabs(h) < 0.001 ? 0.001 : fmin(fmax(h, -100), 100);
 	if (fabs(w - sx) < 1e-9 && fabs(h - sy) < 1e-9 && fabs(angle - a) < 1e-9)
 		return;
 	/* (how much it's skewed: kept, as the turned x axis's part of the y axis) */
-	double r = a * M_PI / 180, k = (cos(r) * M[2] + sin(r) * M[3]) / sy * h;
-	centre(M, &cx, &cy);
-	undo_note();
+	double r = a * M_PI / 180, k = (cos(r) * was[2] + sin(r) * was[3]) / sy * h;
+	place(M, 8, &cx, &cy);
 	r = fmod(angle, 360) * M_PI / 180;
 	double c = exact(cos(r)), s = exact(sin(r));
-	double m[6] = {c * w, s * w, c * k - s * h, s * k + c * h, 0, 0};
+	double m[9] = {c * w, s * w, c * k - s * h, s * k + c * h, 0, 0, 0, 0, 1};
 	m[4] = cx - m[0] * pic.w / 2 - m[2] * pic.h / 2, m[5] = cy - m[1] * pic.w / 2 - m[3] * pic.h / 2;
-	memcpy(M, m, sizeof M);
+	if (warp_slanted(M)) {   /* (its perspective kept: from how it's now at its middle, to how it's to be) */
+		double old[9] = {was[0], was[1], was[2], was[3], 0, 0, 0, 0, 1}, back[9], t[9];
+		if (!warp_invert(old, back))
+			return;
+		undo_note();
+		warp_times(m, back, t);
+		about(cx, cy, t, t);
+		warp_times(t, M, M);
+	} else {
+		undo_note();
+		memcpy(M, m, sizeof M);
+	}
 	settle();
 	changed();
 }
 
+static void moved(double dx, double dy) { warp_times((double[9]){1, 0, 0, 1, dx, dy, 0, 0, 1}, M, M); }
+
 void xform_nudge(int dx, int dy)
 {
 	undo_note();
-	M[4] += dx, M[5] += dy;
+	moved(dx, dy);
 	changed();
 }
 
@@ -425,22 +476,22 @@ void xform_nudge(int dx, int dy)
 void xform_turn(int quarters)
 {
 	static const double lin[4][4] = {{1, 0, 0, 1}, {0, 1, -1, 0}, {-1, 0, 0, -1}, {0, -1, 1, 0}};
-	double x, y, t[6];
+	double x, y, t[9];
 	undo_note();
-	centre(M, &x, &y);
+	place(M, 8, &x, &y);
 	about(x, y, lin[quarters & 3], t);
-	times(t, M, M);
+	warp_times(t, M, M);
 	settle();
 	changed();
 }
 
 void xform_mirror(int across)
 {
-	double x, y, t[6], lin[4] = {across ? -1 : 1, 0, 0, across ? 1 : -1};
+	double x, y, t[9], lin[4] = {across ? -1 : 1, 0, 0, across ? 1 : -1};
 	undo_note();
-	centre(M, &x, &y);
+	place(M, 8, &x, &y);
 	about(x, y, lin, t);
-	times(t, M, M);
+	warp_times(t, M, M);
 	settle();
 	changed();
 }
@@ -454,11 +505,19 @@ int xform_undo(void)   /* (the last thing done to it taken back; 0: there's none
 	return 1;
 }
 
+void xform_set_mode(int m)   /* (a menu's: until it ends) */
+{
+	mode = m;
+	view_tool_changed();
+}
+
+int xform_mode(void) { return mode; }
+
 /* ---------- the pointer (in the picture's pixels, zoom: the screen's to one) ---------- */
 
 void xform_press(double x, double y, double zoom, unsigned state)
 {
-	double best = REACH / zoom, inv[6], u, v;
+	double best = REACH / zoom, inv[9], u, v;
 	memcpy(M0, M, sizeof M0);
 	px0 = x, py0 = y, handle = -1;
 	for (int i = 0; i < 8; i++) {
@@ -467,9 +526,12 @@ void xform_press(double x, double y, double zoom, unsigned state)
 		if (hypot(hx - x, hy - y) <= best)
 			best = hypot(hx - x, hy - y), handle = i;
 	}
-	if (handle >= 0)
-		grip = handle >= 4 && state & ControlMask ? G_SKEW : G_SCALE;
-	else if (warp_invert(M, inv) && (warp_point(inv, x, y, &u, &v), u >= 0 && v >= 0 && u <= pic.w && v <= pic.h))
+	int ctrl = (state & ControlMask) != 0, all = ctrl && state & Mod1Mask && state & ShiftMask;
+	if (handle >= 4)
+		grip = ctrl || mode == XFORM_PERSPECTIVE ? G_SKEW : mode == XFORM_DISTORT ? G_CORNER : G_SCALE;
+	else if (handle >= 0)
+		grip = all || (mode == XFORM_PERSPECTIVE && !ctrl) ? G_SLANT : ctrl || mode == XFORM_DISTORT ? G_CORNER : G_SCALE;
+	else if (warp_invert(M, inv) && warp_point(inv, x, y, &u, &v) && u >= 0 && v >= 0 && u <= pic.w && v <= pic.h)
 		grip = G_MOVE;
 	else
 		grip = G_TURN;
@@ -479,11 +541,10 @@ void xform_press(double x, double y, double zoom, unsigned state)
 static void drag_scale(double x, double y, unsigned state)
 {
 	double hx = HX[handle], hy = HY[handle], ax = state & Mod1Mask ? 0.5 : 1 - hx, ay = state & Mod1Mask ? 0.5 : 1 - hy;
-	double gx, gy, inv[6], u, v, sx = 1, sy = 1, t[6];
-	warp_point(M0, hx * pic.w, hy * pic.h, &gx, &gy);
-	if (!warp_invert(M0, inv))
-		return;
-	warp_point(inv, gx + x - px0, gy + y - py0, &u, &v);   /* (where the handle's been taken, on the box) */
+	double gx, gy, inv[9], u, v, sx = 1, sy = 1, t[9], cx[4], cy[4];
+	place(M0, handle, &gx, &gy);
+	if (!warp_invert(M0, inv) || !warp_point(inv, gx + x - px0, gy + y - py0, &u, &v))
+		return;   /* (where the handle's been taken, on the box) */
 	u /= pic.w, v /= pic.h;
 	if (hx != 0.5)
 		sx = (u - ax) / (hx - ax);
@@ -499,39 +560,82 @@ static void drag_scale(double x, double y, unsigned state)
 		sy = sx;
 	}
 	/* (never flat: a pixel of it at least) */
-	double lx = 1 / (hypot(M0[0], M0[1]) * pic.w), ly = 1 / (hypot(M0[2], M0[3]) * pic.h);
+	corners(M0, cx, cy);
+	double lx = 1 / fmax(hypot(cx[1] - cx[0], cy[1] - cy[0]), hypot(cx[2] - cx[3], cy[2] - cy[3]));
+	double ly = 1 / fmax(hypot(cx[3] - cx[0], cy[3] - cy[0]), hypot(cx[2] - cx[1], cy[2] - cy[1]));
 	sx = fabs(sx) < lx ? (sx < 0 ? -lx : lx) : sx, sy = fabs(sy) < ly ? (sy < 0 ? -ly : ly) : sy;
 	about(ax * pic.w, ay * pic.h, (double[4]){sx, 0, 0, sy}, t);
-	times(M0, t, M);
+	done_first(t);
 	settle();
 }
 
 static void drag_skew(double x, double y)
 {
-	double inv[6], u0, v0, u, v, t[6];
-	if (!warp_invert(M0, inv))
+	double inv[9], u0, v0, u, v, t[9];
+	if (!warp_invert(M0, inv) || !warp_point(inv, px0, py0, &u0, &v0) || !warp_point(inv, x, y, &u, &v))
 		return;
-	warp_point(inv, px0, py0, &u0, &v0), warp_point(inv, x, y, &u, &v);
 	double hx = HX[handle], hy = HY[handle];
 	if (hx == 0.5)   /* (the top or the bottom slid along: the other one stays) */
 		about(0, (1 - hy) * pic.h, (double[4]){1, 0, (u - u0) / ((2 * hy - 1) * pic.h), 1}, t);
 	else
 		about((1 - hx) * pic.w, 0, (double[4]){1, (v - v0) / ((2 * hx - 1) * pic.w), 0, 1}, t);
-	times(M0, t, M);
+	done_first(t);
+}
+
+static void along(double *dx, double *dy)   /* (one way only: the one it's gone farther) */
+{
+	if (fabs(*dx) > fabs(*dy))
+		*dy = 0;
+	else
+		*dx = 0;
+}
+
+/* a corner by itself, or a side's two; on whole pixels. Where the shape can't be (a corner past the line between the ones
+ * beside it), it stays as it last could */
+static void drag_corner(double x, double y, unsigned state)
+{
+	double cx[4], cy[4], dx = x - px0, dy = y - py0;
+	if (state & ShiftMask)
+		along(&dx, &dy);
+	corners(M0, cx, cy);
+	for (int i = 0; i < 4; i++)
+		if (i == handle || (handle >= 4 && (i == handle - 4 || i == (handle - 3) % 4))) {
+			cx[i] = dx != 0 ? round(cx[i] + dx) : cx[i];
+			cy[i] = dy != 0 ? round(cy[i] + dy) : cy[i];
+		}
+	set_corners(cx, cy);
+}
+
+/* Perspective: a corner along one of its two sides, and the one at that side's other end as far the other way */
+static void drag_slant(double x, double y)
+{
+	double cx[4], cy[4], go[2], ux[2], uy[2];
+	corners(M0, cx, cy);
+	for (int i = 0; i < 2; i++) {
+		int o = (handle + (i ? 3 : 1)) % 4;
+		double l = hypot(cx[o] - cx[handle], cy[o] - cy[handle]);
+		ux[i] = (cx[o] - cx[handle]) / l, uy[i] = (cy[o] - cy[handle]) / l;
+		go[i] = round((x - px0) * ux[i] + (y - py0) * uy[i]);
+	}
+	int i = fabs(go[1]) > fabs(go[0]), o = (handle + (i ? 3 : 1)) % 4;
+	cx[handle] += go[i] * ux[i], cy[handle] += go[i] * uy[i];
+	cx[o] -= go[i] * ux[i], cy[o] -= go[i] * uy[i];
+	set_corners(cx, cy);
 }
 
 static void drag_turn(double x, double y, unsigned state)
 {
-	double cx, cy, t[6];
-	centre(M0, &cx, &cy);
+	double cx, cy, t[9], was[4];
+	place(M0, 8, &cx, &cy);
 	double a = atan2(y - cy, x - cx) - atan2(py0 - cy, px0 - cx);
 	if (state & ShiftMask) {   /* (to a whole step of 15 degrees from upright) */
-		double now = atan2(M0[1], M0[0]), step = M_PI / 12;
+		flat(M0, was);
+		double now = atan2(was[1], was[0]), step = M_PI / 12;
 		a = round((now + a) / step) * step - now;
 	}
 	double c = exact(cos(a)), s = exact(sin(a));
 	about(cx, cy, (double[4]){c, s, -s, c}, t);
-	times(t, M0, M);
+	warp_times(t, M0, M);
 	if (state & ShiftMask)
 		settle();
 }
@@ -542,19 +646,17 @@ void xform_motion(double x, double y, unsigned state)
 	case G_NONE: return;
 	case G_MOVE: {
 		double dx = round(x - px0), dy = round(y - py0);
-		if (state & ShiftMask) {   /* (along one way) */
-			if (fabs(dx) > fabs(dy))
-				dy = 0;
-			else
-				dx = 0;
-		}
+		if (state & ShiftMask)
+			along(&dx, &dy);
 		memcpy(M, M0, sizeof M);
-		M[4] += dx, M[5] += dy;
+		moved(dx, dy);
 		break;
 	}
 	case G_SCALE: drag_scale(x, y, state); break;
 	case G_SKEW: drag_skew(x, y); break;
 	case G_TURN: drag_turn(x, y, state); break;
+	case G_CORNER: drag_corner(x, y, state); break;
+	case G_SLANT: drag_slant(x, y); break;
 	}
 	changed();
 }

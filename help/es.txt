@@ -304,6 +304,7 @@ Ver > Modo avanzado (Ctrl+Mayús+A) convierte Paint en un editor de imágenes co
 - Las capas tienen opacidad, modos de fusión, máscaras y recorte; las capas de ajuste cambian las que tienen debajo sin cambiar sus píxeles.
 - Copiar toma lo seleccionado en la capa actual; Copiar combinado (Ctrl+Mayús+C), lo que se ve de todas ellas. Pegar pone la imagen en una capa propia.
 - Transformación libre (Edición, o Ctrl+T) cambia el tamaño, gira e inclina la capa, o lo que está seleccionado en ella. Arrastre un controlador para cambiar el tamaño, con Mayús para mantener la proporción y Alt desde el centro; Ctrl y el controlador de un lado la inclinan; fuera del cuadro gira, con Mayús de 15 en 15 grados. Se pueden escribir números exactos encima de la imagen. Entrar la aplica, Esc la deja como estaba.
+- Edición > Transformar tiene Distorsionar, que mueve una esquina por separado (o Ctrl y el controlador de la esquina), y Perspectiva, que hace que un lado parezca más lejano (o Ctrl+Alt+Mayús y el controlador de una esquina). También gira o voltea la capa de una vez.
 - Con la herramienta Mover, las flechas mueven la capa un píxel, con Mayús diez.
 - El menú Filtro desenfoca, enfoca, añade ruido y más, con una vista previa antes de aplicarlo. Ctrl+F vuelve a aplicar el último.
 - Historia retrocede hasta 50 pasos; haga clic en un paso para volver a él.

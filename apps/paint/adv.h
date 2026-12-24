@@ -129,6 +129,9 @@ void xform_nudge(int dx, int dy);
 void xform_turn(int quarters);
 void xform_mirror(int across);
 int xform_undo(void);
+enum { XFORM_FREE, XFORM_DISTORT, XFORM_PERSPECTIVE };          /* (what dragging a handle does, with no key held) */
+void xform_set_mode(int m);
+int xform_mode(void);
 void xform_press(double x, double y, double zoom, unsigned state);
 void xform_motion(double x, double y, unsigned state);
 void xform_release(void);

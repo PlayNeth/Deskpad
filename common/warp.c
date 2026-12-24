@@ -13,30 +13,82 @@
 #define MOST_THREADS 8
 #define ALONE (200 * 200)   /* (fewer pixels than this: not worth other threads) */
 
-void warp_point(const double m[6], double x, double y, double *ox, double *oy)
+int warp_point(const double m[9], double x, double y, double *ox, double *oy)
 {
-	*ox = m[0] * x + m[2] * y + m[4], *oy = m[1] * x + m[3] * y + m[5];
+	double px = m[0] * x + m[2] * y + m[4], py = m[1] * x + m[3] * y + m[5], d = 1;
+	if (warp_slanted(m) || m[8] != 1) {
+		d = m[6] * x + m[7] * y + m[8];
+		if (!(d > 1e-9))
+			return 0;
+	}
+	*ox = px / d, *oy = py / d;
+	return 1;
 }
 
-int warp_invert(const double m[6], double out[6])
+int warp_invert(const double m[9], double out[9])
 {
 	double det = m[0] * m[3] - m[1] * m[2];
-	if (!(fabs(det) > 1e-12))
+	if (!warp_slanted(m) && m[8] == 1) {
+		if (!(fabs(det) > 1e-12))
+			return 0;
+		double a = m[3] / det, b = -m[1] / det, c = -m[2] / det, d = m[0] / det;
+		out[0] = a, out[1] = b, out[2] = c, out[3] = d;
+		out[4] = -(a * m[4] + c * m[5]), out[5] = -(b * m[4] + d * m[5]);
+		out[6] = out[7] = 0, out[8] = 1;
+		return 1;
+	}
+	double r[9] = {m[3] * m[8] - m[5] * m[7], m[5] * m[6] - m[1] * m[8], m[4] * m[7] - m[2] * m[8], m[0] * m[8] - m[4] * m[6],
+	               m[2] * m[5] - m[3] * m[4], m[1] * m[4] - m[0] * m[5], m[1] * m[7] - m[3] * m[6], m[2] * m[6] - m[0] * m[7], det};
+	det = m[0] * r[0] + m[2] * r[1] + m[4] * r[6];
+	if (!(fabs(det) > 1e-14))
 		return 0;
-	double a = m[3] / det, b = -m[1] / det, c = -m[2] / det, d = m[0] / det;
-	out[0] = a, out[1] = b, out[2] = c, out[3] = d;
-	out[4] = -(a * m[4] + c * m[5]), out[5] = -(b * m[4] + d * m[5]);
+	for (int i = 0; i < 9; i++)   /* (divided by it, its sign too: what's in front stays in front) */
+		out[i] = r[i] / det;
+	return 1;
+}
+
+void warp_times(const double a[9], const double b[9], double out[9])
+{
+	double r[9];
+	for (int c = 0; c < 3; c++) {   /* (a column at a time: 0 1 6, 2 3 7, 4 5 8) */
+		double x = b[2 * c], y = b[2 * c + 1], z = b[6 + c];
+		r[2 * c] = a[0] * x + a[2] * y + a[4] * z, r[2 * c + 1] = a[1] * x + a[3] * y + a[5] * z;
+		r[6 + c] = a[6] * x + a[7] * y + a[8] * z;
+	}
+	memcpy(out, r, sizeof r);
+}
+
+int warp_corners(double w, double h, const double x[4], const double y[4], double m[9])
+{
+	double ax = x[1] - x[2], ay = y[1] - y[2], bx = x[3] - x[2], by = y[3] - y[2];
+	double sx = x[0] - x[1] + x[2] - x[3], sy = y[0] - y[1] + y[2] - y[3], det = ax * by - bx * ay, g = 0, k = 0;
+	if (!(fabs(det) > 1e-6))
+		return 0;
+	if (fabs(sx) > 1e-9 || fabs(sy) > 1e-9)   /* (else its sides are parallel: no perspective) */
+		g = (sx * by - bx * sy) / det, k = (ax * sy - sx * ay) / det;
+	/* (how far each corner is, the first 1: none behind, and none so much farther that nothing could be told there) */
+	double lo = fmin(fmin(1, 1 + g), fmin(1 + k, 1 + g + k)), hi = fmax(fmax(1, 1 + g), fmax(1 + k, 1 + g + k));
+	if (!(lo > hi * 0.01))
+		return 0;
+	double r[9] = {(x[1] - x[0] + g * x[1]) / w, (y[1] - y[0] + g * y[1]) / w, (x[3] - x[0] + k * x[3]) / h, (y[3] - y[0] + k * y[3]) / h,
+	               x[0], y[0], g / w, k / h, 1};
+	if (!(fabs(r[0] * r[3] - r[1] * r[2]) > 1e-12))
+		return 0;
+	memcpy(m, r, sizeof r);
 	return 1;
 }
 
 static int whole(double v) { return v < -1e8 ? -100000000 : v > 1e8 ? 100000000 : (int)v; }
 
-void warp_bounds(const double m[6], int sw, int sh, int *x0, int *y0, int *x1, int *y1)
+void warp_bounds(const double m[9], int sw, int sh, int *x0, int *y0, int *x1, int *y1)
 {
 	double lx = INFINITY, ly = INFINITY, hx = -INFINITY, hy = -INFINITY;
 	for (int i = 0; i < 4; i++) {
 		double x, y;
-		warp_point(m, i & 1 ? sw : 0, i & 2 ? sh : 0, &x, &y);
+		if (!warp_point(m, i & 1 ? sw : 0, i & 2 ? sh : 0, &x, &y)) {
+			*x0 = *y0 = whole(-INFINITY), *x1 = *y1 = whole(INFINITY);
+			return;
+		}
 		lx = fmin(lx, x), ly = fmin(ly, y), hx = fmax(hx, x), hy = fmax(hy, y);
 	}
 	/* (half a pixel more: a slanted edge's smoothness reaches as far) */
@@ -53,7 +105,7 @@ struct Job {
 	uint32_t *out;
 	int w, h, stride;            /* (what's made) */
 	int x0, y0;                  /* (drawing: where it is) */
-	double inv[6], du, dv;       /* (...back to the picture; how many pixels one of the picture's is, across each edge) */
+	double inv[9], du, dv;       /* (...back to the picture; how many pixels one of the picture's is, across each edge) */
 	int best;
 	int from, to;                /* (a thread's rows) */
 };
@@ -213,6 +265,11 @@ static void narrow(double a, double b, double lo, double hi, int *from, int *to)
 	*from = f > *from ? f : *from, *to = t < *to ? t : *to;
 }
 
+static inline uint32_t part_of(uint32_t p, uint32_t k)   /* (k of 256 of it) */
+{
+	return k > 255 ? p : (((p & 0xff00ff) * k + 0x800080) >> 8 & 0xff00ff) | (((p >> 8 & 0xff00ff) * k + 0x800080) & 0xff00ff00);
+}
+
 static void draw_rows(const Job *j, int from, int to)
 {
 	const double *n = j->inv;
@@ -233,19 +290,104 @@ static void draw_rows(const Job *j, int from, int to)
 			if ((x < ia || x >= ib) && !(k = (uint32_t)(within(u, j->sw, j->du) * within(v, j->sh, j->dv) * 256 + 0.5)))
 				continue;
 			uint32_t p = j->best ? between16(j, u - 0.5, v - 0.5) : between4(j, u - 0.5, v - 0.5);
-			if (k < 256)
-				p = (((p & 0xff00ff) * k + 0x800080) >> 8 & 0xff00ff) | (((p >> 8 & 0xff00ff) * k + 0x800080) & 0xff00ff00);
-			out[x] = p;
+			out[x] = part_of(p, k);
 		}
 	}
 }
 
-int warp_draw(const uint32_t *src, int sw, int sh, const double m[6], int x0, int y0, int w, int h, uint32_t *out, int stride, int best)
+/* in perspective. Its edges are straight there: how far a pixel is from each goes by the same step along a row. How much smaller
+ * the picture is goes from place to place: as many looks at it in a pixel as it takes for none of it to be passed over */
+static void slanted_rows(const Job *j, int from, int to)
+{
+	const double *n = j->inv, most = j->best ? 32 : 8;
+	/* (the edges: u = 0, u = sw, v = 0, v = sh, each as ax + by + c, a pixel's worth being 1) */
+	double e[4][3] = {{n[0], n[2], n[4]}, {j->sw * n[6] - n[0], j->sw * n[7] - n[2], j->sw * n[8] - n[4]},
+	                  {n[1], n[3], n[5]}, {j->sh * n[6] - n[1], j->sh * n[7] - n[3], j->sh * n[8] - n[5]}};
+	for (int i = 0; i < 4; i++) {
+		double l = hypot(e[i][0], e[i][1]);
+		for (int k = 0; k < 3; k++)   /* (none: an edge that's not to be seen from here) */
+			e[i][k] = l > 1e-300 ? e[i][k] / l : k == 2 ? 1 : 0;
+	}
+	for (int y = from; y < to; y++) {
+		uint32_t *out = j->out + (size_t)y * (size_t)j->stride;
+		double px = j->x0 + 0.5, py = j->y0 + y + 0.5, d0[4];
+		int a = 0, b = j->w;
+		for (int i = 0; i < 4; i++) {
+			d0[i] = e[i][0] * px + e[i][1] * py + e[i][2];
+			narrow(d0[i], e[i][0], -0.5, INFINITY, &a, &b);
+		}
+		double u0 = n[0] * px + n[2] * py + n[4], v0 = n[1] * px + n[3] * py + n[5], z0 = n[6] * px + n[7] * py + n[8];
+		memset(out, 0, sizeof *out * (size_t)j->w);
+		for (int x = a; x < b; x++) {
+			double z = z0 + n[6] * x, cover[4];
+			if (!(z > 1e-12))
+				continue;
+			for (int i = 0; i < 4; i++) {
+				double c = d0[i] + e[i][0] * x + 0.5;
+				cover[i] = c < 0 ? 0 : c > 1 ? 1 : c;
+			}
+			double cu = cover[0] + cover[1] - 1, cv = cover[2] + cover[3] - 1;
+			uint32_t k = cu > 0 && cv > 0 ? (uint32_t)(cu * cv * 256 + 0.5) : 0, p;
+			if (!k)
+				continue;
+			double u = (u0 + n[0] * x) / z, v = (v0 + n[1] * x) / z;
+			/* (how far a step across, and one down, goes in the picture) */
+			double across = fmax(fabs(n[0] - u * n[6]), fabs(n[1] - v * n[6])) / z, down = fmax(fabs(n[2] - u * n[7]), fabs(n[3] - v * n[7])) / z;
+			int nx = (int)fmin(ceil(across - 0.1), most), ny = (int)fmin(ceil(down - 0.1), most);
+			if (nx <= 1 && ny <= 1) {
+				u = fmin(fmax(u, -1), j->sw + 1), v = fmin(fmax(v, -1), j->sh + 1);   /* (a little past an edge can be far away here) */
+				p = j->best ? between16(j, u - 0.5, v - 0.5) : between4(j, u - 0.5, v - 0.5);
+			} else {
+				nx = nx < 1 ? 1 : nx, ny = ny < 1 ? 1 : ny;
+				uint32_t sum[4] = {0, 0, 0, 0}, all = 0;
+				for (int yy = 0; yy < ny; yy++)
+					for (int xx = 0; xx < nx; xx++) {
+						double ax = x + (xx + 0.5) / nx - 0.5, ay = (yy + 0.5) / ny - 0.5, zz = z0 + n[6] * ax + n[7] * ay;
+						if (!(zz > 1e-12))
+							continue;
+						u = (u0 + n[0] * ax + n[2] * ay) / zz, v = (v0 + n[1] * ax + n[3] * ay) / zz;
+						if (u < 0 || v < 0 || u > j->sw || v > j->sh)   /* (outside: that's in k) */
+							continue;
+						p = between4(j, u - 0.5, v - 0.5);
+						sum[0] += p & 255, sum[1] += p >> 8 & 255, sum[2] += p >> 16 & 255, sum[3] += p >> 24, all++;
+					}
+				if (!all) {
+					u = fmin(fmax((u0 + n[0] * x) / z, 0), j->sw), v = fmin(fmax((v0 + n[1] * x) / z, 0), j->sh);
+					p = between4(j, u - 0.5, v - 0.5);
+				} else
+					p = (sum[0] + all / 2) / all | (sum[1] + all / 2) / all << 8 | (sum[2] + all / 2) / all << 16 | (sum[3] + all / 2) / all << 24;
+			}
+			out[x] = part_of(p, k);
+		}
+	}
+}
+
+/* how large the picture's own pixels come out at the most, across and down (somewhere in it: 1 when it can't be told) */
+static void largest(const double m[9], int sw, int sh, double *ax, double *ay)
+{
+	*ax = *ay = 0;
+	if (!warp_slanted(m) && m[8] == 1) {
+		*ax = hypot(m[0], m[1]), *ay = hypot(m[2], m[3]);
+		return;
+	}
+	for (int i = 0; i < 9; i++) {
+		double u = sw * (i % 3) / 2.0, v = sh * (i / 3) / 2.0, x, y;
+		if (!warp_point(m, u, v, &x, &y)) {
+			*ax = *ay = 1;
+			return;
+		}
+		double d = m[6] * u + m[7] * v + m[8];
+		*ax = fmax(*ax, hypot(m[0] - x * m[6], m[1] - y * m[6]) / d), *ay = fmax(*ay, hypot(m[2] - x * m[7], m[3] - y * m[7]) / d);
+	}
+}
+
+int warp_draw(const uint32_t *src, int sw, int sh, const double m[9], int x0, int y0, int w, int h, uint32_t *out, int stride, int best)
 {
 	if (w < 1 || h < 1)
 		return 0;
-	double to[6], ax = hypot(m[0], m[1]), ay = hypot(m[2], m[3]);
+	double to[9], ax, ay;
 	memcpy(to, m, sizeof to);
+	largest(m, sw, sh, &ax, &ay);
 	/* (smaller one way or both: made that size first) */
 	int tw = ax < 1 ? (int)ceil(sw * ax - 1e-6) : sw, th = ay < 1 ? (int)ceil(sh * ay - 1e-6) : sh;
 	tw = tw < 1 ? 1 : tw, th = th < 1 ? 1 : th;
@@ -255,13 +397,17 @@ int warp_draw(const uint32_t *src, int sw, int sh, const double m[6], int x0, in
 			return -1;
 		Job j = {.rows = shrink_rows, .src = src, .sw = sw, .sh = sh, .out = small, .w = tw, .h = th, .stride = tw};
 		share(&j);
-		to[0] *= (double)sw / tw, to[1] *= (double)sw / tw, to[2] *= (double)sh / th, to[3] *= (double)sh / th;
+		to[0] *= (double)sw / tw, to[1] *= (double)sw / tw, to[6] *= (double)sw / tw;
+		to[2] *= (double)sh / th, to[3] *= (double)sh / th, to[7] *= (double)sh / th;
 		src = small, sw = tw, sh = th;
 	}
 	Job j = {.rows = draw_rows, .src = src, .sw = sw, .sh = sh, .out = out, .w = w, .h = h, .stride = stride, .x0 = x0, .y0 = y0, .best = best};
 	if (!warp_invert(to, j.inv)) {   /* (flat: nothing of it to see) */
 		for (int y = 0; y < h; y++)
 			memset(out + (size_t)y * (size_t)stride, 0, sizeof *out * (size_t)w);
+	} else if (warp_slanted(to) || to[8] != 1) {
+		j.rows = slanted_rows;
+		share(&j);
 	} else {
 		double det = fabs(to[0] * to[3] - to[1] * to[2]);
 		j.du = det / hypot(to[2], to[3]), j.dv = det / hypot(to[0], to[1]);

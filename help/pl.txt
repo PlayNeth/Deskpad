@@ -303,6 +303,7 @@ Folio nie zmienia tekstu, który już jest w pliku PDF. Usunięte strony, notatk
 Polecenie Widok > Tryb zaawansowany (Ctrl+Shift+A) zmienia program Paint w edytor obrazów z warstwami.
 - Warstwy mają krycie, tryby mieszania, maski i maski przycinające; warstwy dopasowania zmieniają warstwy pod nimi bez zmiany ich pikseli.
 - Przekształcanie swobodne (Edycja lub Ctrl+T) zmienia rozmiar, obraca i pochyla warstwę albo to, co jest na niej zaznaczone. Przeciągnij uchwyt, aby zmienić rozmiar, z Shift z zachowaniem proporcji, a z Alt od środka; Ctrl i uchwyt boku pochylają; poza ramką warstwa się obraca, z Shift co 15 stopni. Dokładne liczby można wpisać nad obrazem. Enter stosuje, Esc pozostawia wszystko bez zmian.
+- Edycja > Przekształć zawiera polecenie Zniekształć, które przesuwa osobno jeden róg (albo Ctrl i uchwyt rogu), oraz Perspektywa, dzięki któremu jeden bok wydaje się dalszy (albo Ctrl+Alt+Shift i uchwyt rogu). Można tam też od razu obrócić lub odbić warstwę.
 - Z narzędziem Przesuwanie klawisze strzałek przesuwają warstwę o piksel, z Shift o dziesięć.
 - Kopiuj bierze to, co zaznaczono na bieżącej warstwie, a Kopiuj złączone (Ctrl+Shift+C) to, co widać ze wszystkich warstw. Wklej umieszcza obraz na osobnej warstwie.
 - Menu Filtr rozmywa, wyostrza, dodaje szum i nie tylko, z podglądem przed zastosowaniem. Ctrl+F ponownie stosuje ostatni filtr.

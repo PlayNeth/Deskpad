@@ -303,6 +303,7 @@ Folio non modifica le parole già presenti in un PDF. Le pagine, le note e le ca
 Visualizza > Modalità avanzata (CTRL+MAIUSC+A) trasforma Paint in un editor di immagini a livelli.
 - I livelli hanno opacità, metodi di fusione, maschere e maschere di ritaglio; i livelli di regolazione modificano quelli sottostanti senza modificarne i pixel.
 - Trasformazione libera (Modifica, o Ctrl+T) ridimensiona, ruota e inclina il livello, o ciò che vi è selezionato. Trascinare una maniglia per ridimensionare, con Maiusc per mantenere le proporzioni e Alt dal centro; Ctrl e la maniglia di un lato lo inclinano; fuori dal riquadro ruota, con Maiusc di 15 gradi alla volta. Sopra l'immagine si possono digitare valori esatti. Invio applica, Esc lascia tutto com'era.
+- Modifica > Trasforma contiene Distorci, che sposta un angolo da solo (o Ctrl e la maniglia dell'angolo), e Prospettiva, che fa sembrare un lato più lontano (o Ctrl+Alt+Maiusc e la maniglia di un angolo). Ruota o riflette anche il livello in una volta sola.
 - Con lo strumento Sposta, le frecce spostano il livello di un pixel, con Maiusc di dieci.
 - Copia prende ciò che è selezionato sul livello corrente; Copia unione (Ctrl+Maiusc+C) ciò che si vede di tutti. Incolla mette l'immagine su un livello suo.
 - Il menu Filtro applica sfocatura, contrasta, aggiunge disturbo e altro, con un'anteprima prima dell'applicazione. CTRL+F applica di nuovo l'ultimo filtro.

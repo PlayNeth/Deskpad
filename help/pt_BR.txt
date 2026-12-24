@@ -304,6 +304,7 @@ Exibir > Modo avançado (Ctrl+Shift+A) transforma o Paint num editor de imagens 
 - As camadas têm opacidade, modos de mesclagem, máscaras e máscaras de corte; as camadas de ajuste mudam as que estão embaixo sem mudar seus pixels.
 - Copiar leva o que está selecionado na camada atual; Copiar mesclado (Ctrl+Shift+C), o que aparece de todas elas. Colar põe a imagem numa camada só dela.
 - Transformação livre (Editar, ou Ctrl+T) redimensiona, gira e inclina a camada, ou o que está selecionado nela. Arraste uma alça para redimensionar, com Shift para manter a proporção e Alt a partir do meio; Ctrl e a alça de um lado inclinam; fora da caixa ela gira, com Shift de 15 em 15 graus. Números exatos podem ser digitados acima da imagem. Enter aplica, Esc deixa como estava.
+- Editar > Transformar tem Distorcer, que move um canto sozinho (ou Ctrl e a alça do canto), e Perspectiva, que faz um lado parecer mais distante (ou Ctrl+Alt+Shift e a alça de um canto). Também gira ou vira a camada de uma vez.
 - Com a ferramenta Mover, as setas movem a camada um pixel, com Shift dez.
 - O menu Filtro desfoca, dá nitidez, adiciona ruído e mais, com uma visualização antes de aplicar. Ctrl+F aplica o último de novo.
 - O Histórico volta até 50 passos; clique num passo para voltar a ele.

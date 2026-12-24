@@ -113,6 +113,23 @@ def merged(what, *colors):
     return im
 
 
+def slanted(what, held, at, area, first):
+    """a corner dragged with keys held, as much green then as the shape's area says, and undone"""
+    key("ctrl+t")
+    for k in held:
+        run("xdotool", "keydown", k)
+    drag(*at)
+    for k in reversed(held):
+        run("xdotool", "keyup", k)
+    key("Return")
+    time.sleep(0.5)
+    merged(f"Paint, Free Transform, {what}", (GREEN, area), (RED, 120000 - area))
+    key("ctrl+z", "ctrl+z", "ctrl+z")
+    im = merged(f"Paint, Free Transform, {what}, undone", (GREEN, 8000), (RED, 112000))
+    if first and im and first.tobytes() != im.tobytes():
+        print(f"Paint, Free Transform, {what}, undone: not as it was")
+
+
 def transform():
     first = merged("Paint, before Free Transform", (GREEN, 8000), (RED, 112000))
     x0, y0, x1, y1 = green()
@@ -133,6 +150,8 @@ def transform():
     im = merged("Paint, Free Transform given up", (GREEN, 8000), (RED, 112000))
     if first and im and first.tobytes() != im.tobytes():
         print("Paint, Free Transform given up: not as it was")
+    slanted("a corner alone", ["ctrl"], (x1, y0, x1 + 40, y0 - 20), 8000 + (20 * 100 + 40 * 80) // 2, first)
+    slanted("Perspective", ["ctrl", "alt", "shift"], (x0, y0, x0 + 20, y0 + 2), 8000 - 20 * 80, first)
     key("v", "Right", "Right", "shift+Down")
     im = merged("Paint, the arrows", (GREEN, 8000), (RED, 112000))
     if first and im:

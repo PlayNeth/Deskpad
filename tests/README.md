@@ -76,7 +76,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `blinktest` | that nothing gray is seen for a moment where a menu was: over the desktop, a submenu, the Start menu, over Notepad |
 | `shadowtest` | menus' shadows, over windows that are still, that change and that move; and the screen as it was once they're gone |
 | `cliptest` | the clipboard history's Edit; in Paint's advanced mode Copy, Cut, Paste, Copy Merged, Free Transform and the arrow keys |
-| `warptest` | the engine that scales and turns pictures (`common/warp.c`), against plain sums, with SSE2 and without |
+| `warptest` | the engine that scales, turns and slants pictures (`common/warp.c`), against plain sums, with SSE2 and without |
 | `mmkeys` | Movie Maker's timeline by the keyboard: groups, trims, frames, edges, the loop |
 | `projtest` | Movie Maker's project files and undo |
 | `mmtest` | Movie Maker's reading, writing and playing, with files made by `ffmpeg`; then the same code broken on purpose, which must be caught |
