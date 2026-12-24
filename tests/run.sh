@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest cliptest warptest pivottest mmkeys paintkeys projtest mmtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest cliptest warptest pivottest mmkeys paintkeys projtest mmtest libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -380,6 +380,12 @@ step() {
 		m=$(missing ffmpeg) || m=$(pcmissing libavformat libavcodec libavutil libswscale libswresample libpulse-simple) || m=$(pymissing PIL) && { skip mmtest "$m"; return; }
 		need_home || { skip mmtest "its home folder"; return; }
 		simple mmtest problems sess bash "$T/mmtest/mmtest.sh" "$R";;
+	# the library most programs share: driven hard, broken, replaced under them (with both builds)
+	libtest)
+		m=$(missing $XSERVER xdotool readelf nm strip ldd) && { skip libtest "$m"; return; }
+		need_asan || { skip libtest "the asan build"; return; }
+		need_fix || { skip libtest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		simple libtest problems sess env XSERVER="$XSERVER" bash "$T/libtest/libtest.sh";;
 	# the scroll bars of the office programs and Paint, pressed, held and dragged (with the ASan build)
 	barcheck)
 		m=$(missing $XSERVER xdotool import) || m=$(pymissing PIL) && { skip barcheck "$m"; return; }

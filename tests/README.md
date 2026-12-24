@@ -83,6 +83,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `paintkeys` | Alt with the mouse in Paint's advanced mode (it isn't taken to move the window), and Help > Keyboard Shortcuts in Paint and Movie Maker |
 | `projtest` | Movie Maker's project files and undo |
 | `mmtest` | Movie Maker's reading, writing and playing, with files made by `ffmpeg`; then the same code broken on purpose, which must be caught |
+| `libtest` | the library most programs share (`libdeskpad.so`): driven with random windows, events, texts and broken files, with sanitizers (what's set is what's read back, nothing left in memory or in the X server); how each program is linked; the library missing, cut short or an older one (the desktop, the lock screen and the Command Prompt come up all the same, the others say why they don't); replaced 40 times under running programs; fifteen programs started at once, some killed |
 | `barcheck` | every scroll bar of Write, Show, Folio, Sheet and Paint pressed, held and dragged |
 
 Steps that need a build make it themselves (its line appears too).
@@ -98,12 +99,14 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `cliptest`, `mmkeys`, `paintkeys`, `barcheck` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `cliptest`, `mmkeys`, `paintkeys`, `libtest`, `barcheck` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
 | `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
 | `xclip` | `cliptest` | skipped |
+| `binutils` | `libtest` | skipped |
+| `libxres` (optional) | `libtest`: counts what's left in the X server | that isn't counted |
 | `python-scipy` | `fxtest` | skipped |
 | `psd-tools` (Python; not in Arch's own repositories: from the AUR, or `pip install --user`) | `psdtest` | skipped |
 | `enchant`, and `pt_BR` and `en_US` dictionaries it can use (`hunspell` with `hunspell-en_us` and a `pt_BR` hunspell dictionary; `aspell-pt` and `aspell-en` are taken too, untried) | `proof` | skipped |
