@@ -73,7 +73,7 @@ void chart_draw(Paper *p, const Chart *c, double x, double y, double w, double h
 		pic_draw(p, c, x, y, w, h);
 		return;
 	}
-	Plot d = {.kind = c->kind, .stack = c->stack, .legend = c->legend, .points = c->points, .joined = c->joined, .grid = c->grid, .hide = c->hide, .fixed = c->fixed, .days = book->date1904,
+	Plot d = {.kind = c->kind, .stack = c->stack, .legend = c->legend, .points = c->points, .joined = c->joined, .grid = c->grid, .hide = c->hide, .filled = c->filled, .fixed = c->fixed, .days = book->date1904,
 	          .ink = 0xff323232u, .back = 0xffffffffu, .edge = 0xffaaaaaau, .size = 9, .head = 13, .pen = 1, .empty = _("There's nothing to show in these cells.")};
 	const Place *cats = NULL;
 	int all = 0, m = c->n > SERIES ? SERIES : c->n;
@@ -100,14 +100,16 @@ void chart_draw(Paper *p, const Chart *c, double x, double y, double w, double h
 		int hid, nv = place_n(&s->vals), nx = c->kind == CH_SCATTER ? place_n(&s->cats) : 0;
 		char name[256];
 		series_name(s, i, name, sizeof name);
+		q->as = s->as, q->pile = s->pile, q->second = s->second;
 		q->name = strdup(name), q->color = s->color, q->v = malloc(((size_t)d.n + 1) * sizeof *q->v), q->x = c->kind == CH_SCATTER ? malloc(((size_t)d.n + 1) * sizeof *q->x) : NULL;
 		if (!q->v || (c->kind == CH_SCATTER && !q->x))
 			abort();
 		for (int j = 0; j < d.n; j++) {
 			Cell k1 = in[j] < nv ? place_cell(&s->vals, in[j], &hid) : (Cell){0};
 			q->v[j] = k1.v.t == T_NUM ? k1.v.d : NAN;
-			if (k1.v.t == T_NUM && !d.fmt)
-				d.fmt = strdup(book->fmt[book->style[k1.st].fmt]);
+			char **fmt = s->second ? &d.zfmt : &d.fmt;
+			if (k1.v.t == T_NUM && !*fmt)
+				*fmt = strdup(book->fmt[book->style[k1.st].fmt]);
 			if (!q->x)
 				continue;
 			k1 = in[j] < nx ? place_cell(&s->cats, in[j], &hid) : (Cell){0};
@@ -135,8 +137,8 @@ void chart_draw(Paper *p, const Chart *c, double x, double y, double w, double h
 		}
 	}
 	free(at), free(in);
-	d.title = c->title, d.xname = c->xname, d.yname = c->yname;
+	d.title = c->title, d.xname = c->xname, d.yname = c->yname, d.zname = c->zname;
 	plot_draw(p, &d, x, y, w, h, k);
-	d.title = d.xname = d.yname = NULL;   /* (the chart's own) */
+	d.title = d.xname = d.yname = d.zname = NULL;   /* (the chart's own) */
 	plot_free(&d);
 }

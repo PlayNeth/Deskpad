@@ -88,7 +88,7 @@ typedef struct {
 
 /* a chart, or a picture: over the cells, its corner in one of them (so many pixels in, at 100%), so it goes where they go */
 typedef struct { int slot; Rect q; } Place;                    /* (slot -1: nowhere) */
-typedef struct { Place name, cats, vals; char *text; uint32_t color; } Series;   /* (text: its name, when no cell has it; color: 0xff000000 | it, 0: the usual) */
+typedef struct { Place name, cats, vals; char *text; uint32_t color; int as, pile, second; } Series;   /* (text: its name, when no cell has it; color: 0xff000000 | it, 0: the usual; the rest as a PlotSeries has them) */
 /* a picture as its file has it, shared by all the copies there are of it (used more than once, copied, to be undone) */
 typedef struct {
 	uint8_t *data;
@@ -99,10 +99,10 @@ typedef struct {
 	int pw, ph, cw, ch, x0, y0, flip, by, bad;
 } Pic;
 typedef struct {
-	int kind, stack, legend, points, joined, labels, grid, hide, fixed;   /* (as a Plot has them, but labels: written or not) */
+	int kind, stack, legend, points, joined, labels, grid, hide, filled, fixed;   /* (as a Plot has them, but labels: written or not) */
 	double lim[LIMITS];
 	int r, c, x, y, w, h;
-	char *title, *xname, *yname;
+	char *title, *xname, *yname, *zname;
 	Series *s;
 	int n;
 	Pic *pic;                  /* (it's a picture, not a chart: only its place, its size and what's below are anything to it) */

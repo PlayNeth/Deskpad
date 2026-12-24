@@ -21234,3 +21234,7 @@ msgstr "リンクを開く"
 #, c-format
 msgid "Ctrl+click to open %s"
 msgstr "Ctrl+クリックで %s を開きます"
+
+#: apps/sheet/chartui.c
+msgid "Radar"
+msgstr "レーダー"

@@ -70,9 +70,9 @@ static char *taken(char **s)
 /* p's as a chart of the book's: its cells are where p says they are; p's gone then */
 static void chart_of(Book *b, Plot *p, int slot, int dialect, Chart *c)
 {
-	c->kind = p->kind, c->stack = p->stack, c->legend = p->legend, c->points = p->points, c->joined = p->joined, c->labels = p->labels != 0, c->grid = p->grid, c->hide = p->hide, c->fixed = p->fixed;
+	c->kind = p->kind, c->stack = p->stack, c->legend = p->legend, c->points = p->points, c->joined = p->joined, c->labels = p->labels != 0, c->grid = p->grid, c->hide = p->hide, c->filled = p->filled, c->fixed = p->fixed;
 	memcpy(c->lim, p->lim, sizeof c->lim);
-	c->title = taken(&p->title), c->xname = taken(&p->xname), c->yname = taken(&p->yname);
+	c->title = taken(&p->title), c->xname = taken(&p->xname), c->yname = taken(&p->yname), c->zname = taken(&p->zname);
 	for (int i = 0; i < p->m; i++) {
 		PlotSeries *q = &p->s[i];
 		Series *s = series_add(c);
@@ -80,7 +80,7 @@ static void chart_of(Book *b, Plot *p, int slot, int dialect, Chart *c)
 		for (int k = 0; k < REFS; k++)
 			if (q->ref[k])
 				(void)place_in(b, q->ref[k], slot, dialect, to[k]);
-		s->color = q->color;
+		s->color = q->color, s->as = q->as, s->pile = q->pile, s->second = q->second;
 		if (s->name.slot < 0)
 			s->text = taken(&q->name);
 	}
@@ -90,10 +90,10 @@ static void chart_of(Book *b, Plot *p, int slot, int dialect, Chart *c)
 /* and the other way: what's to be written of it (plot_free) */
 static Plot plot_of(const Book *b, const Chart *c, int ods)
 {
-	Plot p = {.kind = c->kind, .stack = c->stack, .legend = c->legend, .points = c->points, .joined = c->joined, .grid = c->grid, .hide = c->hide, .fixed = c->fixed, .back = 0xffffffffu, .size = 9, .head = 13};
+	Plot p = {.kind = c->kind, .stack = c->stack, .legend = c->legend, .points = c->points, .joined = c->joined, .grid = c->grid, .hide = c->hide, .filled = c->filled, .fixed = c->fixed, .back = 0xffffffffu, .size = 9, .head = 13};
 	p.labels = !c->labels ? 0 : c->kind == CH_PIE || c->kind == CH_RING ? SAY_PART : SAY_VALUE;
 	memcpy(p.lim, c->lim, sizeof p.lim);
-	p.title = c->title ? strdup(c->title) : NULL, p.xname = c->xname ? strdup(c->xname) : NULL, p.yname = c->yname ? strdup(c->yname) : NULL;
+	p.title = c->title ? strdup(c->title) : NULL, p.xname = c->xname ? strdup(c->xname) : NULL, p.yname = c->yname ? strdup(c->yname) : NULL, p.zname = c->zname ? strdup(c->zname) : NULL;
 	for (int i = 0; i < c->n; i++) {
 		const Series *s = &c->s[i];
 		const Place *const at[REFS] = {&s->name, &s->cats, &s->vals};
@@ -103,6 +103,7 @@ static Plot plot_of(const Book *b, const Chart *c, int ods)
 				Text t = {0};
 				place_text(&t, b, at[k], ods), q->ref[k] = t.p;
 			}
+		q->as = s->as, q->pile = s->pile, q->second = s->second;
 		q->color = s->color, q->name = s->text ? strdup(s->text) : NULL, q->cells = cells_of(&s->vals);
 		q->dates = q->ref[REF_CATS] && book_val(b, GC(s->cats.slot, s->cats.q.c0), s->cats.q.r0).t == T_NUM;
 	}

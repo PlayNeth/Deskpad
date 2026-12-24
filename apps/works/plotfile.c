@@ -13,6 +13,21 @@ static const uint32_t usual[] = {0x3a6ea5, 0xd9762b, 0x5b9a4b, 0xc9a227, 0x8a5aa
 
 uint32_t plot_color(const Plot *p, int i) { return p && p->nwheel ? p->wheel[i % p->nwheel] & 0xffffff : usual[i % 12]; }
 
+/* kinds that can be in one chart together */
+static int mixes(int kind) { return kind == CH_COLUMN || kind == CH_LINE || kind == CH_AREA; }
+int plot_kind(const Plot *p, int i) { return mixes(p->kind) && p->s[i].as && mixes(p->s[i].as - 1) ? p->s[i].as - 1 : p->kind; }
+int plot_pile(const Plot *p, int i) { return p->kind > CH_AREA ? 0 : mixes(p->kind) && p->s[i].as ? p->s[i].pile : p->stack; }
+
+int plot_second(const Plot *p, int i)   /* (not when they all are: there'd be no first one) */
+{
+	if (!p->s[i].second || (p->kind > CH_AREA && p->kind != CH_SCATTER))
+		return 0;
+	for (int k = 0; k < p->m; k++)
+		if (!p->s[k].second)
+			return 1;
+	return 0;
+}
+
 PlotSeries *plot_series(Plot *p)
 {
 	if (!(p->s = realloc(p->s, (size_t)(p->m + 1) * sizeof *p->s)))
@@ -29,7 +44,7 @@ void plot_free(Plot *p)
 	}
 	for (int j = 0; p->cat && j < p->n; j++)
 		free(p->cat[j]);
-	free(p->s), free(p->cat), free(p->slice), free(p->title), free(p->xname), free(p->yname), free(p->fmt), free(p->xfmt);
+	free(p->s), free(p->cat), free(p->slice), free(p->title), free(p->xname), free(p->yname), free(p->zname), free(p->fmt), free(p->xfmt), free(p->zfmt);
 	*p = (Plot){0};
 }
 
@@ -145,10 +160,51 @@ static void squared(Plot *p, Nums *v, Nums *x, Words *cat)
 	}
 }
 
+/* of kinds together, the columns (or the areas) are the chart's, and the others what some of its series are, whichever came first */
+static void settled(Plot *p)
+{
+	static const int before[] = {CH_COLUMN, CH_AREA, CH_LINE};
+	int kind = -1, pile = 0, any = 0;
+	for (int i = 0; i < p->m; i++)
+		any |= p->s[i].as != 0;
+	for (int k = 0; k < 3 && any && kind < 0; k++)
+		for (int i = 0; i < p->m && kind < 0; i++)
+			if (plot_kind(p, i) == before[k])
+				kind = before[k], pile = plot_pile(p, i);
+	if (kind < 0)
+		return;
+	for (int i = 0; i < p->m; i++) {
+		int k = plot_kind(p, i), q = plot_pile(p, i);
+		p->s[i].as = k == kind && q == pile ? 0 : k + 1, p->s[i].pile = q;
+	}
+	p->kind = kind, p->stack = pile;
+}
+
+static void swap(char **a, char **b)
+{
+	char *t = *a;
+	*a = *b, *b = t;
+}
+
+/* the axis that's said first is the one at the other side: the other way round, then */
+static void sides_swapped(Plot *p)
+{
+	for (int i = 0; i < p->m; i++)
+		p->s[i].second = !p->s[i].second;
+	for (int k = 0; k < 3; k++) {
+		double t = p->lim[Y_LOW + k];
+		p->lim[Y_LOW + k] = p->lim[Z_LOW + k], p->lim[Z_LOW + k] = t;
+	}
+	int y = p->fixed >> Y_LOW & 7, z = p->fixed >> Z_LOW & 7;
+	p->fixed = (p->fixed & 7) | z << Y_LOW | y << Z_LOW;
+	p->hide = (p->hide & 1) | (p->hide & 2) << 1 | (p->hide & 4) >> 1;
+	swap(&p->yname, &p->zname), swap(&p->fmt, &p->zfmt);
+}
+
 /* ---------- OOXML ---------- */
 
 static const struct { const char *n; int kind, odd; } plots[] = {{"barChart", CH_COLUMN, 0}, {"bar3DChart", CH_COLUMN, 0}, {"lineChart", CH_LINE, 0}, {"line3DChart", CH_LINE, 0}, {"areaChart", CH_AREA, 0}, {"area3DChart", CH_AREA, 0},
-	{"pieChart", CH_PIE, 0}, {"pie3DChart", CH_PIE, 0}, {"ofPieChart", CH_PIE, 1}, {"doughnutChart", CH_RING, 0}, {"scatterChart", CH_SCATTER, 0}, {"bubbleChart", CH_SCATTER, 1}, {"radarChart", CH_LINE, 1}, {"stockChart", CH_LINE, 1},
+	{"pieChart", CH_PIE, 0}, {"pie3DChart", CH_PIE, 0}, {"ofPieChart", CH_PIE, 1}, {"doughnutChart", CH_RING, 0}, {"scatterChart", CH_SCATTER, 0}, {"bubbleChart", CH_SCATTER, 1}, {"radarChart", CH_RADAR, 0}, {"stockChart", CH_LINE, 1},
 	{"surfaceChart", CH_AREA, 1}, {"surface3DChart", CH_AREA, 1}};
 
 static const char *const theme_names[] = {"tx1", "bg1", "tx2", "bg2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"}, *const theme_other[] = {"dk1", "lt1", "dk2", "lt2"};
@@ -186,6 +242,9 @@ static void color_in(In *in, const char *n)
 int plot_in_xml(const Zip *z, const char *path, const uint32_t *theme, int values, Plot *p)
 {
 	enum { NO, NAME, CATS, VALS } what = NO;
+	enum { TOGETHER = 16 };
+	struct { int kind, pile, first, second; char id[2][16], *fmt; } g[TOGETHER] = {{0}}, *now = NULL;   /* (the kinds in it: each its series from the first on, and its axes) */
+	int ng = 0, other = 0, at[2] = {0};   /* (other: the axis is of a kind that has ones of its own; at: the side each is at) */
 	In in = {.theme = theme};
 	Xml *x = &in.x;
 	ZipIn f;
@@ -218,9 +277,9 @@ int plot_in_xml(const Zip *z, const char *path, const uint32_t *theme, int value
 			if (!strcmp(n, plots[i].n)) {
 				if (!kinds++)
 					p->kind = plots[i].kind;
-				else if (p->kind != plots[i].kind)   /* (two kinds in one: all of it as the first) */
-					odd = 1;
 				odd |= plots[i].odd;
+				if (ng < TOGETHER)
+					now = &g[ng++], now->kind = plots[i].kind, now->first = p->m;
 			}
 		/* colours: whose this one is */
 		if (!strcmp(n, "solidFill")) {
@@ -260,7 +319,7 @@ int plot_in_xml(const Zip *z, const char *path, const uint32_t *theme, int value
 		if (!strcmp(n, "ser")) {
 			if (!on && s) {
 				p->joined |= p->kind == CH_SCATTER && !bare;
-				int line = p->kind == CH_LINE || p->kind == CH_SCATTER;
+				int kd = now ? now->kind : p->kind, line = kd == CH_LINE || kd == CH_SCATTER || (kd == CH_RADAR && !p->filled);
 				s->color = line && lines ? lines : line && dot ? dot : s->color ? s->color : lines;
 			}
 			s = on && p->m < SERIES ? plot_series(p) : NULL, dot = lines = 0, what = NO, bare = 0;
@@ -276,18 +335,27 @@ int plot_in_xml(const Zip *z, const char *path, const uint32_t *theme, int value
 		}
 		if (!strcmp(n, "catAx") || !strcmp(n, "dateAx") || !strcmp(n, "valAx")) {
 			if (!on) {   /* (its ends are said before which it is) */
-				int high = axis == 2, low = high ? Y_LOW : X_LOW;
-				if (!(seen >> high & 1))
+				int high = axis != 2 ? other ? 3 : 0 : other ? 2 : 1, low = high == 2 ? Z_LOW : high ? Y_LOW : X_LOW;   /* (3: what the others are of, which is the same) */
+				if (!(seen >> high & 1) && high < 3) {
 					p->hide |= hidden << high;
-				if (!(seen >> high & 1) && (high || *n == 'v'))
-					memcpy(p->lim + low, lim, sizeof lim), p->fixed = (p->fixed & ~(7 << low)) | fixed << low;
-				seen |= 1 << high;   /* (a second one, at the other side: not shown) */
+					if (high || *n == 'v')
+						memcpy(p->lim + low, lim, sizeof lim), p->fixed = (p->fixed & ~(7 << low)) | fixed << low;
+				}
+				seen |= 1 << high;
 			}
-			hidden = fixed = 0;
+			hidden = fixed = other = 0;
 			axis = !on ? 0 : *n != 'v' ? 1 : p->kind == CH_SCATTER && !axis ? 3 : 2;   /* (3: which it is, its place says) */
-		} else if (axis == 3 && !strcmp(n, "axPos") && a)
-			axis = *a == 'b' || *a == 't' ? 1 : 2;
-		else if (on && axis == 2 && !strcmp(n, "majorGridlines"))
+		} else if (now && a && !axis && !strcmp(n, "axId")) {
+			snprintf(now->id[*now->id[0] != 0], sizeof *now->id, "%s", a);
+			now->second |= now != g && strcmp(a, g[0].id[0]) && strcmp(a, g[0].id[1]);
+		} else if (axis && a && !strcmp(n, "axId")) {
+			for (int i = 0; i < ng; i++)
+				other |= g[i].second && strcmp(a, g[0].id[0]) && strcmp(a, g[0].id[1]) && (!strcmp(g[i].id[0], a) || !strcmp(g[i].id[1], a));
+		} else if (axis && a && !strcmp(n, "axPos")) {
+			axis = axis != 3 ? axis : *a == 'b' || *a == 't' ? 1 : 2;
+			if (axis == 2 && !at[other])
+				at[other] = *a;
+		} else if (on && axis == 2 && !other && !strcmp(n, "majorGridlines"))
 			p->grid = 1;
 		else if (axis && !strcmp(n, "delete") && yes)
 			hidden = 1;
@@ -295,8 +363,8 @@ int plot_in_xml(const Zip *z, const char *path, const uint32_t *theme, int value
 			fixed |= number(a, &lim[n[1] == 'a']) << (n[1] == 'a');
 		else if (axis && a && !strcmp(n, "majorUnit"))
 			fixed |= number(a, &lim[2]) << 2;
-		else if (axis && on && !(seen >> (axis == 2) & 1) && !strcmp(n, "numFmt") && same(xml_attr(x, "sourceLinked"), "0") && (a = xml_attr(x, "formatCode")))
-			keep(axis == 2 ? &p->fmt : &p->xfmt, a);
+		else if (axis && on && !(seen >> (axis != 2 ? 0 : 1 + other) & 1) && (axis == 2 || !other) && !strcmp(n, "numFmt") && same(xml_attr(x, "sourceLinked"), "0") && (a = xml_attr(x, "formatCode")))
+			keep(axis != 2 ? &p->xfmt : other ? &p->zfmt : &p->fmt, a);
 		else if (!strcmp(n, "tx") && s && !strcmp(up, "ser"))
 			what = on ? NAME : NO;
 		else if (s && !strcmp(up, "ser") && (!strcmp(n, "cat") || !strcmp(n, "xVal")))
@@ -307,10 +375,12 @@ int plot_in_xml(const Zip *z, const char *path, const uint32_t *theme, int value
 			labels = on;
 		else if (labels && yes && (!strcmp(n, "showVal") || !strcmp(n, "showPercent") || !strcmp(n, "showCatName")))
 			p->labels |= n[4] == 'V' ? SAY_VALUE : n[4] == 'P' ? SAY_PART : SAY_NAME;
-		else if (!strcmp(n, "barDir") && same(a, "bar"))
-			p->kind = p->kind == CH_COLUMN ? CH_BAR : p->kind;
-		else if (!strcmp(n, "grouping") && a)
-			p->stack = !strcmp(a, "stacked") ? CH_STACKED : !strcmp(a, "percentStacked") ? CH_FULL : CH_SIDE;
+		else if (!strcmp(n, "barDir") && same(a, "bar") && now && now->kind == CH_COLUMN)
+			now->kind = CH_BAR, p->kind = g[0].kind;
+		else if (!strcmp(n, "radarStyle") && a)
+			p->filled = !strcmp(a, "filled"), usual_marks |= !strcmp(a, "marker");
+		else if (!strcmp(n, "grouping") && a && now)
+			now->pile = !strcmp(a, "stacked") ? CH_STACKED : !strcmp(a, "percentStacked") ? CH_FULL : CH_SIDE;
 		else if (!strcmp(n, "marker") && !strcmp(up, "lineChart"))
 			usual_marks |= yes;
 		else if (!strcmp(n, "marker"))
@@ -336,8 +406,8 @@ int plot_in_xml(const Zip *z, const char *path, const uint32_t *theme, int value
 					keep(&s->ref[what - NAME + REF_NAME], t.p);
 				else if (what == NAME && *n == 'v')
 					keep(&s->name, t.p);
-				else if (*n == 'f' && what == VALS && !p->fmt)
-					keep(&p->fmt, t.p);
+				else if (*n == 'f' && what == VALS && now && !now->fmt)   /* (its axis isn't said yet) */
+					keep(&now->fmt, t.p);
 				else if (*n == 'f' && what == CATS)
 					keep(p->kind == CH_SCATTER && !p->xfmt ? &p->xfmt : &catfmt, t.p);
 				else if (values && *n == 'v' && !level && pt >= 0) {
@@ -362,17 +432,29 @@ int plot_in_xml(const Zip *z, const char *path, const uint32_t *theme, int value
 		if (!on && !strcmp(n, "title") && t.n) {
 			while (t.n && t.p[t.n - 1] == ' ')
 				t.p[--t.n] = 0;
-			char **to = axis == 0 ? &p->title : axis == 1 ? &p->xname : &p->yname;
-			if (!*to)
+			char **to = axis == 0 ? &p->title : axis == 1 ? &p->xname : other ? &p->zname : &p->yname;
+			if (!*to && (axis != 1 || !other))
 				keep(to, t.p);
 			t.n = 0;
 		}
 	}
 	int bad = k < 0 || f.bad || !kinds;
 	xml_close(x), zip_end(&f), free(t.p);
-	if (p->kind == CH_SCATTER)
-		p->stack = 0;
-	p->points |= !unmarked && (p->kind == CH_SCATTER || (p->kind == CH_LINE && usual_marks));
+	for (int k = 0, two = 0; k < ng; k++) {   /* (those that don't go with the first are shown as it is) */
+		int own = g[k].kind == g[0].kind ? g[k].pile != g[0].pile : mixes(g[k].kind) && mixes(g[0].kind);
+		odd |= g[k].kind != g[0].kind && !own;
+		char **fmt = g[k].second ? &p->zfmt : &p->fmt;
+		if (!*fmt && g[k].fmt)
+			keep(fmt, g[k].fmt);
+		free(g[k].fmt), two |= g[k].second;
+		for (int i = g[k].first; i < (k + 1 < ng ? g[k + 1].first : p->m); i++)
+			p->s[i].as = own && mixes(g[k].kind) ? g[k].kind + 1 : 0, p->s[i].pile = g[k].pile, p->s[i].second = g[k].second;
+		if (k == ng - 1 && two && (at[0] == 'r' || at[0] == 't') && (at[1] == 'l' || at[1] == 'b'))
+			sides_swapped(p);
+	}
+	p->stack = p->kind <= CH_AREA && ng ? g[0].pile : 0;
+	p->points |= !unmarked && (p->kind == CH_SCATTER || usual_marks);
+	settled(p);
 	for (int j = 0; j < dates.n; j++)
 		if (!isnan(dates.v[j])) {
 			const char *how = p->xfmt ? p->xfmt : catfmt;
@@ -384,6 +466,8 @@ int plot_in_xml(const Zip *z, const char *path, const uint32_t *theme, int value
 		free(p->fmt), p->fmt = NULL;
 	if (same(p->xfmt, "General"))
 		free(p->xfmt), p->xfmt = NULL;
+	if (same(p->zfmt, "General"))
+		free(p->zfmt), p->zfmt = NULL;
 	if ((untitled || !deleted) && p->m == 1 && p->s[0].name && !p->title)   /* (a title of no words of its own: its series' name) */
 		keep(&p->title, p->s[0].name);
 	if (!headed && sized)
@@ -446,24 +530,36 @@ static void values_out(ZipOut *z, const char *as, const char *ref, const double 
 	zip_printf(z, "</c:%s%s></c:%s>", numbers ? "num" : "str", ref ? "Ref" : "Lit", as);
 }
 
-void plot_out_xml(ZipOut *z, const Plot *c)
+static int is_second(const Plot *c)   /* (some of it is by the axis at the other side) */
 {
-	static const char *const group[] = {"clustered", "stacked", "percentStacked"}, *const plot[] = {"barChart", "barChart", "lineChart", "areaChart", "pieChart", "doughnutChart", "scatterChart"};
-	int bars = c->kind == CH_COLUMN || c->kind == CH_BAR, round = c->kind == CH_PIE || c->kind == CH_RING, xy = c->kind == CH_SCATTER, slide = c->back == 0;   /* (slide: it's on whatever is behind it) */
-	zip_put(z, "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
-	           "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><c:roundedCorners val=\"0\"/><c:chart>");
-	if (c->title && *c->title)
-		rich(z, c->title, c->head, 0);
-	zip_printf(z, "<c:autoTitleDeleted val=\"%d\"/><c:plotArea><c:layout/><c:%s>", !c->title || !*c->title, plot[c->kind]);
+	int two = 0;
+	for (int i = 0; i < c->m; i++)
+		two |= plot_second(c, i);
+	return two;
+}
+
+/* one kind's series, those by one of the axes; nothing when there are none */
+static void kind_out(ZipOut *z, const Plot *c, int kind, int second)
+{
+	static const char *const group[] = {"clustered", "stacked", "percentStacked"}, *const plot[CH_KINDS] = {"barChart", "barChart", "lineChart", "areaChart", "pieChart", "doughnutChart", "scatterChart", "radarChart"};
+	int bars = kind == CH_COLUMN || kind == CH_BAR, round = kind == CH_PIE || kind == CH_RING, xy = kind == CH_SCATTER, net = kind == CH_RADAR, line = kind == CH_LINE || xy || (net && !c->filled), n = 0, pile = 0;
+	for (int i = c->m - 1; i >= 0; i--)
+		if (plot_kind(c, i) == kind && plot_second(c, i) == second)
+			n++, pile = plot_pile(c, i);
+	if (!n && (second || kind != c->kind))
+		return;
+	zip_printf(z, "<c:%s>", plot[kind]);
 	if (bars)
-		zip_printf(z, "<c:barDir val=\"%s\"/>", c->kind == CH_BAR ? "bar" : "col");
-	if (xy)
-		zip_put(z, "<c:scatterStyle val=\"lineMarker\"/>");
+		zip_printf(z, "<c:barDir val=\"%s\"/>", kind == CH_BAR ? "bar" : "col");
+	if (xy || net)
+		zip_put(z, xy ? "<c:scatterStyle val=\"lineMarker\"/>" : c->filled ? "<c:radarStyle val=\"filled\"/>" : "<c:radarStyle val=\"marker\"/>");
 	else if (!round)
-		zip_printf(z, "<c:grouping val=\"%s\"/>", c->stack ? group[c->stack] : bars ? "clustered" : "standard");
+		zip_printf(z, "<c:grouping val=\"%s\"/>", pile ? group[pile] : bars ? "clustered" : "standard");
 	zip_printf(z, "<c:varyColors val=\"%d\"/>", round);
 	for (int i = 0; i < c->m; i++) {
 		const PlotSeries *s = &c->s[i];
+		if (plot_kind(c, i) != kind || plot_second(c, i) != second)
+			continue;
 		zip_printf(z, "<c:ser><c:idx val=\"%d\"/><c:order val=\"%d\"/>", i, i);
 		if (s->ref[REF_NAME])
 			zip_put(z, "<c:tx><c:strRef><c:f>"), words(z, s->ref[REF_NAME]), zip_put(z, "</c:f></c:strRef></c:tx>");
@@ -472,12 +568,12 @@ void plot_out_xml(ZipOut *z, const Plot *c)
 		if (xy && !c->joined)
 			zip_put(z, "<c:spPr><a:ln w=\"19050\"><a:noFill/></a:ln></c:spPr>");
 		else if (!round)
-			color_out(z, series_color(c, i), c->kind == CH_LINE || xy);
+			color_out(z, series_color(c, i), line);
 		if (bars)
 			zip_put(z, "<c:invertIfNegative val=\"0\"/>");
-		if ((xy && !c->joined) || ((xy || c->kind == CH_LINE) && c->points)) {
+		if (line && ((xy && !c->joined) || c->points)) {
 			zip_put(z, "<c:marker><c:symbol val=\"circle\"/><c:size val=\"6\"/>"), color_out(z, series_color(c, i), 0), zip_put(z, "</c:marker>");
-		} else if (c->kind == CH_LINE || xy)
+		} else if (line)
 			zip_put(z, "<c:marker><c:symbol val=\"none\"/></c:marker>");
 		for (int j = 0; round && !i && j < c->n && j < 60; j++) {
 			zip_printf(z, "<c:dPt><c:idx val=\"%d\"/><c:bubble3D val=\"0\"/>", j);
@@ -490,42 +586,68 @@ void plot_out_xml(ZipOut *z, const Plot *c)
 		else
 			values_out(z, "cat", s->ref[REF_CATS], NULL, c->cat, c->n, s->ref[REF_CATS] && s->dates);
 		values_out(z, xy ? "yVal" : "val", s->ref[REF_VALS], s->v, NULL, c->n, 1);
-		if (c->kind == CH_LINE || xy)
+		if (kind == CH_LINE || xy)
 			zip_put(z, "<c:smooth val=\"0\"/>");
 		zip_put(z, "</c:ser>");
 	}
 	if (bars)
-		zip_printf(z, "<c:gapWidth val=\"%d\"/>%s", 43 * (c->stack || !c->m ? 1 : c->m), c->stack ? "<c:overlap val=\"100\"/>" : "");
-	if (c->kind == CH_LINE)
+		zip_printf(z, "<c:gapWidth val=\"%d\"/>%s", 43 * (pile || !n ? 1 : n), pile ? "<c:overlap val=\"100\"/>" : "");
+	if (kind == CH_LINE)
 		zip_put(z, "<c:marker val=\"1\"/>");
 	if (round)
-		zip_put(z, c->kind == CH_RING ? "<c:firstSliceAng val=\"0\"/><c:holeSize val=\"55\"/>" : "<c:firstSliceAng val=\"0\"/>");
+		zip_put(z, kind == CH_RING ? "<c:firstSliceAng val=\"0\"/><c:holeSize val=\"55\"/>" : "<c:firstSliceAng val=\"0\"/>");
 	else
-		zip_put(z, "<c:axId val=\"1001\"/><c:axId val=\"1002\"/>");
-	zip_printf(z, "</c:%s>", plot[c->kind]);
-	for (int i = 0; i < 2 && !round; i++) {   /* (what they're of; how much) */
-		const char *t = i ? c->yname : c->xname;
-		int foot = (c->kind == CH_BAR) == i, low = i ? Y_LOW : X_LOW, set = c->fixed >> low & (i || xy ? 7 : 0);
-		zip_printf(z, "<c:%s><c:axId val=\"%d\"/><c:scaling><c:orientation val=\"%s\"/>", i || xy ? "valAx" : "catAx", 1001 + i, c->kind == CH_BAR && !i ? "maxMin" : "minMax");
-		for (int k = 1; k >= 0; k--)
-			if (set >> k & 1)
-				zip_put(z, k ? "<c:max val=\"" : "<c:min val=\""), put_double(z, c->lim[low + k]), zip_put(z, "\"/>");
-		zip_printf(z, "</c:scaling><c:delete val=\"%d\"/><c:axPos val=\"%s\"/>", c->hide >> i & 1, foot ? "b" : "l");
-		if (c->grid && (i || xy))
-			zip_put(z, "<c:majorGridlines><c:spPr><a:ln w=\"6350\"><a:solidFill><a:srgbClr val=\"D6D6D6\"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>");
-		if (t && *t)
-			rich(z, t, c->size, !foot);
-		const char *fmt = c->stack == CH_FULL && i ? "0%" : slide && (i || xy) ? i ? c->fmt : c->xfmt : NULL;   /* (a sheet's come with its cells) */
-		zip_put(z, "<c:numFmt formatCode=\""), words(z, fmt ? fmt : "General");
-		zip_printf(z, "\" sourceLinked=\"%d\"/><c:majorTickMark val=\"none\"/><c:minorTickMark val=\"none\"/><c:tickLblPos val=\"%s\"/><c:crossAx val=\"%d\"/><c:crosses val=\"%s\"/>", !fmt, i || xy ? "nextTo" : "low", 1002 - i, c->kind == CH_BAR && i ? "max" : "autoZero");
-		if (!i && !xy)
-			zip_put(z, "<c:auto val=\"1\"/><c:lblAlgn val=\"ctr\"/><c:lblOffset val=\"100\"/><c:noMultiLvlLbl val=\"0\"/>");
-		else if (i)
-			zip_printf(z, "<c:crossBetween val=\"%s\"/>", c->kind == CH_AREA || xy ? "midCat" : "between");
-		if (set & 4 && c->lim[low + 2] > 0)
-			zip_put(z, "<c:majorUnit val=\""), put_double(z, c->lim[low + 2]), zip_put(z, "\"/>");
-		zip_printf(z, "</c:%s>", i || xy ? "valAx" : "catAx");
-	}
+		zip_printf(z, "<c:axId val=\"%d\"/><c:axId val=\"%d\"/>", 1001 + 2 * second, 1002 + 2 * second);
+	zip_printf(z, "</c:%s>", plot[kind]);
+}
+
+/* what they're of (up 0), or how much (1) */
+static void axis_out(ZipOut *z, const Plot *c, int up, int second)
+{
+	const char *t = !up ? second ? NULL : c->xname : second ? c->zname : c->yname;
+	int bar = c->kind == CH_BAR, xy = c->kind == CH_SCATTER, slide = c->back == 0, foot = bar == up, vals = up || xy, low = !up ? X_LOW : second ? Z_LOW : Y_LOW, set = c->fixed >> low & (vals ? 7 : 0), only = 1;
+	int hide = up ? c->hide >> (1 + second) & 1 : second || (c->hide & 1);   /* (the second kinds' of what: the same as the first's) */
+	for (int i = 0; i < c->m; i++)
+		only &= plot_kind(c, i) == CH_AREA;
+	int full = c->m > 0;
+	for (int i = 0; i < c->m; i++)
+		full &= plot_second(c, i) != second || plot_pile(c, i) == CH_FULL;
+	zip_printf(z, "<c:%s><c:axId val=\"%d\"/><c:scaling><c:orientation val=\"%s\"/>", vals ? "valAx" : "catAx", 1001 + up + 2 * second, bar && !up ? "maxMin" : "minMax");
+	for (int k = 1; k >= 0; k--)
+		if (set >> k & 1)
+			zip_put(z, k ? "<c:max val=\"" : "<c:min val=\""), put_double(z, c->lim[low + k]), zip_put(z, "\"/>");
+	zip_printf(z, "</c:scaling><c:delete val=\"%d\"/><c:axPos val=\"%s\"/>", hide, up && second ? foot ? "t" : "r" : foot ? "b" : "l");
+	if (c->grid && !second && (vals || c->kind == CH_RADAR))
+		zip_put(z, "<c:majorGridlines><c:spPr><a:ln w=\"6350\"><a:solidFill><a:srgbClr val=\"D6D6D6\"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>");
+	if (t && *t && c->kind != CH_RADAR)
+		rich(z, t, c->size, !foot);
+	const char *fmt = up && full ? "0%" : slide && vals ? !up ? c->xfmt : second ? c->zfmt : c->fmt : NULL;   /* (a sheet's come with its cells) */
+	zip_put(z, "<c:numFmt formatCode=\""), words(z, fmt ? fmt : "General");
+	zip_printf(z, "\" sourceLinked=\"%d\"/><c:majorTickMark val=\"none\"/><c:minorTickMark val=\"none\"/><c:tickLblPos val=\"%s\"/><c:crossAx val=\"%d\"/><c:crosses val=\"%s\"/>", !fmt, vals ? "nextTo" : "low", 1002 - up + 2 * second, up && bar != second ? "max" : "autoZero");
+	if (!vals)
+		zip_put(z, "<c:auto val=\"1\"/><c:lblAlgn val=\"ctr\"/><c:lblOffset val=\"100\"/><c:noMultiLvlLbl val=\"0\"/>");
+	else if (up)
+		zip_printf(z, "<c:crossBetween val=\"%s\"/>", (only && c->kind != CH_RADAR) || xy ? "midCat" : "between");
+	if (set & 4 && c->lim[low + 2] > 0)
+		zip_put(z, "<c:majorUnit val=\""), put_double(z, c->lim[low + 2]), zip_put(z, "\"/>");
+	zip_printf(z, "</c:%s>", vals ? "valAx" : "catAx");
+}
+
+void plot_out_xml(ZipOut *z, const Plot *c)
+{
+	static const int order[] = {CH_AREA, CH_COLUMN, CH_BAR, CH_LINE, CH_PIE, CH_RING, CH_SCATTER, CH_RADAR};
+	int two = is_second(c), slide = c->back == 0;   /* (slide: it's on whatever is behind it) */
+	zip_put(z, "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
+	           "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><c:roundedCorners val=\"0\"/><c:chart>");
+	if (c->title && *c->title)
+		rich(z, c->title, c->head, 0);
+	zip_printf(z, "<c:autoTitleDeleted val=\"%d\"/><c:plotArea><c:layout/>", !c->title || !*c->title);
+	for (int second = 0; second <= two; second++)
+		for (size_t k = 0; k < sizeof order / sizeof *order; k++)
+			kind_out(z, c, order[k], second);
+	for (int second = 0; second <= two && c->kind != CH_PIE && c->kind != CH_RING; second++)
+		for (int i = 0; i < 2; i++)
+			axis_out(z, c, second ? !i : i, second);   /* (what the second's are of last, as others write it) */
 	zip_put(z, "</c:plotArea>");
 	if (c->legend)
 		zip_printf(z, "<c:legend><c:legendPos val=\"%s\"/><c:overlay val=\"0\"/></c:legend>", c->legend == CH_BELOW ? "b" : c->legend == CH_ABOVE ? "t" : "r");
@@ -537,7 +659,16 @@ void plot_out_xml(ZipOut *z, const Plot *c)
 
 /* ---------- OpenDocument ---------- */
 
-static const char *const classes[CH_KINDS] = {"chart:bar", "chart:bar", "chart:line", "chart:area", "chart:circle", "chart:ring", "chart:scatter"};
+static const char *const classes[CH_KINDS] = {"chart:bar", "chart:bar", "chart:line", "chart:area", "chart:circle", "chart:ring", "chart:scatter", "chart:radar"};
+
+static int kind_named(const char *n, int *filled)   /* (CH_KINDS: none of ours) */
+{
+	int i = 0;
+	*filled = !strcmp(n, "chart:filled-radar");
+	while (!*filled && i < CH_KINDS && strcmp(classes[i], n))
+		i++;
+	return *filled ? CH_RADAR : i;
+}
 
 /* the chart's own table, as it's read: enough of it for what charts show */
 enum { ROWS_MOST = POINTS + 1, COLS_MOST = 2 * SERIES + 1, CELLS_MOST = 1 << 20 };
@@ -641,12 +772,12 @@ static void date_part(char *fmt, const char *t)   /* (fmt: a Day's) */
 int plot_in_odf(const Zip *z, const char *path, int values, Plot *p)
 {
 	typedef struct { char name[64]; int upright, stacked, full, points, labels, hidden, fixed, bare; uint32_t fill, line, words; double lim[3], size; char how[64]; } Look;
-	typedef struct { char name[64], fmt[96]; } Day;   /* (a way of writing dates) */
+	typedef struct { char name[64], fmt[96]; } Day;   /* (a way of writing dates, or parts of a hundred) */
 	ZipIn f;
 	Xml x;
 	Look *look = NULL;
 	Day *day = NULL;
-	int ndays = 0, saying = 0;   /* (saying: within one of those) */
+	int ndays = 0, saying = 0;   /* (saying: within one of those: 1 dates, 2 parts) */
 	Str t = {0};
 	Table tab = {0};
 	char *cats = NULL;
@@ -676,12 +807,16 @@ int plot_in_odf(const Zip *z, const char *path, int values, Plot *p)
 			look[n] = (Look){.points = -1};
 			snprintf(look[n].name, sizeof look->name, "%s", a);
 			snprintf(look[n++].how, sizeof look->how, "%s", (a = xml_attr(&x, "style:data-style-name")) ? a : "");
-		} else if (!strcmp(g, "number:date-style")) {
-			saying = on && (a = xml_attr(&x, "style:name"));
+		} else if (!strcmp(g, "number:date-style") || !strcmp(g, "number:percentage-style")) {
+			saying = on && (a = xml_attr(&x, "style:name")) ? 1 + (g[7] == 'p') : 0;
 			if (saying && !(day = realloc(day, (size_t)(ndays + 1) * sizeof *day)))
 				abort();
 			if (saying)
-				day[ndays] = (Day){0}, snprintf(day[ndays++].name, sizeof day->name, "%s", a);
+				day[ndays] = (Day){.fmt = {saying == 2 ? '0' : 0, '%'}}, snprintf(day[ndays++].name, sizeof day->name, "%s", a);
+		} else if (saying == 2) {
+			int places = on && !strcmp(g, "number:number") && (a = xml_attr(&x, "number:decimal-places")) ? atoi(a) : 0;
+			if (places > 0)
+				snprintf(day[ndays - 1].fmt, sizeof day->fmt, "0.%.*s%%", places > 8 ? 8 : places, "00000000");
 		} else if (saying && !strcmp(g, "number:text")) {
 			text = on;
 			if (!on && t.n == 1 && strchr("/-. ,:", *t.p))
@@ -716,9 +851,7 @@ int plot_in_odf(const Zip *z, const char *path, int values, Plot *p)
 			if ((a = xml_attr(&x, "fo:color")) && *a == '#')
 				look[n - 1].words = 0xff000000u | (uint32_t)strtoul(a + 1, NULL, 16);
 		} else if (on && !strcmp(g, "chart:chart") && (a = xml_attr(&x, "chart:class"))) {
-			int i = 0;
-			while (i < CH_KINDS && strcmp(classes[i], a))
-				i++;
+			int i = kind_named(a, &p->filled);
 			odd |= i == CH_KINDS, p->kind = i == CH_KINDS ? CH_LINE : i, any = 1;
 			if (l)
 				p->back = l->fill;
@@ -733,13 +866,14 @@ int plot_in_odf(const Zip *z, const char *path, int values, Plot *p)
 			p->stack = l->full ? CH_FULL : l->stacked ? CH_STACKED : CH_SIDE;
 			p->points = l->points > 0;
 		} else if (!strcmp(g, "chart:axis")) {
-			dim = !on ? -1 : (a = xml_attr(&x, "chart:dimension")) && *a == 'y';
-			if (on && l && p->kind != CH_PIE && p->kind != CH_RING) {
-				int low = dim ? Y_LOW : X_LOW;
+			int far = same(xml_attr(&x, "chart:name"), "secondary-y") || same(xml_attr(&x, "chart:name"), "secondary-x");
+			dim = !on ? -1 : (a = xml_attr(&x, "chart:dimension")) && *a == 'y' ? 1 + far : far ? 3 : 0;   /* (2: how much, at the other side; 3: what they're of, there: the same) */
+			if (on && l && dim < 3 && p->kind != CH_PIE && p->kind != CH_RING) {
+				int low = dim == 2 ? Z_LOW : dim ? Y_LOW : X_LOW;
 				p->hide |= l->hidden << dim;
 				for (int i = 0; i < ndays; i++)
 					if (*day[i].fmt && !strcmp(day[i].name, l->how))
-						keep(dim ? &p->fmt : &p->xfmt, day[i].fmt);
+						keep(dim == 2 ? &p->zfmt : dim ? &p->fmt : &p->xfmt, day[i].fmt);
 				if (dim || p->kind == CH_SCATTER)
 					memcpy(p->lim + low, l->lim, sizeof l->lim), p->fixed |= l->fixed << low;
 				if (l->size >= 1 && l->size <= 400)
@@ -759,10 +893,17 @@ int plot_in_odf(const Zip *z, const char *path, int values, Plot *p)
 				keep(&s->ref[REF_VALS], a);
 			if ((a = xml_attr(&x, "chart:label-cell-address")))
 				keep(&s->ref[REF_NAME], a);
-			if ((a = xml_attr(&x, "chart:class")) && strcmp(a, classes[p->kind]) && !(p->kind == CH_RING && !strcmp(a, classes[CH_PIE])))
-				odd = 1;
+			int own = p->kind, filled;
+			if ((a = xml_attr(&x, "chart:class"))) {
+				own = kind_named(a, &filled), p->filled |= filled;
+				if (own != p->kind && mixes(own) && mixes(p->kind))
+					s->as = own + 1;
+				else if (own != p->kind && !(p->kind == CH_RING && own == CH_PIE))
+					odd = 1, own = p->kind;
+			}
+			s->second = same(xml_attr(&x, "chart:attached-axis"), "secondary-y");
 			if (l) {
-				s->color = p->kind == CH_LINE || p->kind == CH_SCATTER ? l->line : l->fill;
+				s->color = own == CH_LINE || own == CH_SCATTER || (own == CH_RADAR && !p->filled) ? l->line : l->fill;
 				p->labels |= l->labels;
 				p->points |= l->points > 0;
 				p->joined |= p->kind == CH_SCATTER && !l->bare;
@@ -781,8 +922,8 @@ int plot_in_odf(const Zip *z, const char *path, int values, Plot *p)
 				p->head = l->size;
 		} else if (!strcmp(g, "text:p") && (title || (table && row >= 0)))
 			text = on;
-		if (!on && !strcmp(g, "chart:title") && t.n)
-			keep(dim < 0 ? &p->title : dim ? &p->yname : &p->xname, t.p), t.n = 0;
+		if (!on && !strcmp(g, "chart:title") && t.n && dim < 3)
+			keep(dim < 0 ? &p->title : dim == 2 ? &p->zname : dim ? &p->yname : &p->xname, t.p), t.n = 0;
 		if (on && !strcmp(g, "table:table")) {   /* (its own copy of the cells) */
 			if (!values)
 				break;
@@ -815,6 +956,7 @@ int plot_in_odf(const Zip *z, const char *path, int values, Plot *p)
 		}
 	}
 	int bad = k < 0 || f.bad || !any;
+	settled(p);
 	xml_close(&x), zip_end(&f), free(t.p), free(look), free(day);
 	for (int i = 0; i < p->m; i++)
 		if (!p->s[i].ref[REF_CATS]) {
@@ -896,44 +1038,61 @@ static void limits_out(ZipOut *z, const Plot *p, int low)
 			zip_printf(z, " chart:%s=\"", k[i]), put_double(z, p->lim[low + i]), zip_put(z, "\"");
 }
 
+/* the axis' numbers are parts of a hundred: how those are written, as a style of that name; and the axis' style saying so, after it */
+static int parts_style(ZipOut *z, const char *fmt, const char *name)
+{
+	const char *p = fmt && strchr(fmt, '%') ? strchr(fmt, '.') : NULL;
+	if (!fmt || !strchr(fmt, '%'))
+		return 0;
+	zip_printf(z, "<number:percentage-style style:name=\"%s\"><number:number number:decimal-places=\"%d\" number:min-integer-digits=\"1\"/><number:text>%%</number:text></number:percentage-style>", name, p ? (int)strspn(p + 1, "0#") : 0);
+	return 1;
+}
+
 void plot_out_odf(ZipOut *z, const Plot *c, const char *ns, double w, double h)
 {
-	int round = c->kind == CH_PIE || c->kind == CH_RING, xy = c->kind == CH_SCATTER, slide = c->back == 0;
+	int round = c->kind == CH_PIE || c->kind == CH_RING, xy = c->kind == CH_SCATTER, net = c->kind == CH_RADAR, two = is_second(c), slide = c->back == 0;
 	char size[96];
 	snprintf(size, sizeof size, slide ? "fo:font-size=\"%gpt\" fo:color=\"#%06x\"" : "fo:font-size=\"%gpt\"", c->size, c->ink & 0xffffff);
 	zip_printf(z, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<office:document-content %s xmlns:chart=\"urn:oasis:names:tc:opendocument:xmlns:chart:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><office:automatic-styles>", ns);
+	int parts = parts_style(z, c->fmt, "parts"), parts2 = parts_style(z, c->zfmt, "parts2");
 	zip_put(z, slide ? "<style:style style:name=\"box\" style:family=\"chart\"><style:graphic-properties draw:stroke=\"none\" draw:fill=\"none\"/></style:style>"
 		: "<style:style style:name=\"box\" style:family=\"chart\"><style:graphic-properties draw:stroke=\"solid\" svg:stroke-color=\"#aaaaaa\" draw:fill=\"solid\" draw:fill-color=\"#ffffff\"/></style:style>");
 	zip_printf(z, "<style:style style:name=\"plot\" style:family=\"chart\"><style:chart-properties chart:include-hidden-cells=\"false\" chart:auto-position=\"true\" chart:auto-size=\"true\" chart:angle-offset=\"90\" chart:vertical=\"%s\" chart:stacked=\"%s\" chart:percentage=\"%s\"%s/></style:style>",
-	           c->kind == CH_BAR ? "true" : "false", c->stack == CH_STACKED ? "true" : "false", c->stack == CH_FULL ? "true" : "false", c->kind == CH_LINE ? c->points ? " chart:symbol-type=\"automatic\"" : " chart:symbol-type=\"none\"" : "");
+	           c->kind == CH_BAR ? "true" : "false", c->stack == CH_STACKED ? "true" : "false", c->stack == CH_FULL ? "true" : "false", c->kind == CH_LINE || net ? c->points ? " chart:symbol-type=\"automatic\"" : " chart:symbol-type=\"none\"" : "");
 	zip_printf(z, "<style:style style:name=\"head\" style:family=\"chart\"><style:text-properties fo:font-size=\"%gpt\"%s fo:font-weight=\"bold\"/></style:style><style:style style:name=\"side\" style:family=\"chart\">"
 	           "<style:chart-properties style:rotation-angle=\"90\"/><style:text-properties %s fo:font-weight=\"bold\"/></style:style><style:style style:name=\"foot\" style:family=\"chart\"><style:text-properties %s fo:font-weight=\"bold\"/></style:style>", c->head, slide ? strchr(size, ' ') : "", size, size);
-	zip_printf(z, "<style:style style:name=\"ax\" style:family=\"chart\"><style:chart-properties chart:display-label=\"%s\" chart:axis-label-position=\"outside-start\"%s", c->hide & 1 ? "false" : "true", c->kind == CH_BAR ? " chart:reverse-direction=\"true\"" : "");
+	zip_printf(z, "<style:style style:name=\"ax\" style:family=\"chart\"><style:chart-properties chart:display-label=\"%s\" chart:axis-label-position=\"outside-start\"%s", c->hide & 1 ? "false" : "true", c->kind == CH_BAR || net ? " chart:reverse-direction=\"true\"" : "");
 	if (xy)
 		limits_out(z, c, X_LOW);
 	zip_printf(z, "/><style:graphic-properties svg:stroke-color=\"#808080\"/><style:text-properties %s/></style:style>", size);
-	zip_printf(z, "<style:style style:name=\"ay\" style:family=\"chart\"><style:chart-properties chart:display-label=\"%s\"%s", c->hide & 2 ? "false" : "true",
+	zip_printf(z, "<style:style style:name=\"ay\" style:family=\"chart\"%s><style:chart-properties chart:display-label=\"%s\"%s", parts ? " style:data-style-name=\"parts\"" : "", c->hide & 2 ? "false" : "true",
 	           c->kind == CH_BAR ? " chart:axis-position=\"end\"" : round ? " chart:reverse-direction=\"true\"" : "");   /* (a pie, clockwise) */
 	if (!round)
 		limits_out(z, c, Y_LOW);
 	zip_printf(z, "/><style:graphic-properties svg:stroke-color=\"#808080\"/><style:text-properties %s/></style:style>", size);
+	if (two) {
+		zip_printf(z, "<style:style style:name=\"az\" style:family=\"chart\"%s><style:chart-properties chart:display-label=\"%s\"%s", parts2 ? " style:data-style-name=\"parts2\"" : "", c->hide & 4 ? "false" : "true", c->kind == CH_BAR ? "" : " chart:axis-position=\"end\"");
+		limits_out(z, c, Z_LOW);
+		zip_printf(z, "/><style:graphic-properties svg:stroke-color=\"#808080\"/><style:text-properties %s/></style:style>", size);
+	}
 	zip_printf(z, "<style:style style:name=\"grid\" style:family=\"chart\"><style:graphic-properties svg:stroke-color=\"#d6d6d6\"/></style:style>"
 	           "<style:style style:name=\"bare\" style:family=\"chart\"><style:graphic-properties draw:stroke=\"none\" draw:fill=\"none\"/><style:text-properties %s/></style:style>", size);
 	for (int i = 0; i < c->m; i++) {
 		uint32_t co = series_color(c, i) & 0xffffff;
+		int kind = plot_kind(c, i), line = kind == CH_LINE || xy || (net && !c->filled);
 		zip_printf(z, "<style:style style:name=\"s%d\" style:family=\"chart\"><style:chart-properties", i);
 		if (c->labels)
 			zip_printf(z, " chart:data-label-number=\"%s\"%s", (c->labels & (SAY_VALUE | SAY_PART)) == (SAY_VALUE | SAY_PART) ? "value-and-percentage" : c->labels & SAY_PART ? "percentage" : c->labels & SAY_VALUE ? "value" : "none", c->labels & SAY_NAME ? " chart:data-label-text=\"true\"" : "");
-		if ((xy && !c->joined) || ((xy || c->kind == CH_LINE) && c->points))
+		if (line && ((xy && !c->joined) || c->points))
 			zip_put(z, " chart:symbol-type=\"named-symbol\" chart:symbol-name=\"circle\" chart:symbol-width=\"0.08in\" chart:symbol-height=\"0.08in\"");
-		else if (c->kind == CH_LINE || xy)
+		else if (line)
 			zip_put(z, " chart:symbol-type=\"none\"");
-		zip_printf(z, "/><style:graphic-properties draw:stroke=\"%s\" svg:stroke-width=\"0.03in\" svg:stroke-color=\"#%06x\" draw:fill=\"solid\" draw:fill-color=\"#%06x\"/></style:style>", c->kind == CH_LINE || (xy && c->joined) ? "solid" : "none", co, co);
+		zip_printf(z, "/><style:graphic-properties draw:stroke=\"%s\" svg:stroke-width=\"0.03in\" svg:stroke-color=\"#%06x\" draw:fill=\"solid\" draw:fill-color=\"#%06x\"/></style:style>", line && (!xy || c->joined) ? "solid" : "none", co, co);
 	}
 	int points = !round || !c->m ? 0 : c->n > 60 ? 60 : c->n;
 	for (int j = 0; j < points; j++)
 		zip_printf(z, "<style:style style:name=\"p%d\" style:family=\"chart\"><style:graphic-properties draw:fill=\"solid\" draw:fill-color=\"#%06x\"/></style:style>", j, slice_color(c, j) & 0xffffff);
-	zip_printf(z, "</office:automatic-styles><office:body><office:chart><chart:chart svg:width=\"%.4fin\" svg:height=\"%.4fin\" xlink:href=\"..\" xlink:type=\"simple\" chart:class=\"%s\" chart:style-name=\"box\">", w, h, classes[c->kind]);
+	zip_printf(z, "</office:automatic-styles><office:body><office:chart><chart:chart svg:width=\"%.4fin\" svg:height=\"%.4fin\" xlink:href=\"..\" xlink:type=\"simple\" chart:class=\"%s\" chart:style-name=\"box\">", w, h, net && c->filled ? "chart:filled-radar" : classes[c->kind]);
 	if (c->title && *c->title)
 		zip_put(z, "<chart:title chart:style-name=\"head\"><text:p>"), words(z, c->title), zip_put(z, "</text:p></chart:title>");
 	if (c->legend)
@@ -942,21 +1101,24 @@ void plot_out_odf(ZipOut *z, const Plot *c, const char *ns, double w, double h)
 	if (c->m && has(c, 0, REF_NAME) + has(c, 0, REF_CATS))
 		zip_printf(z, " chart:data-source-has-labels=\"%s\"", has(c, 0, REF_NAME) ? has(c, 0, REF_CATS) ? "both" : "row" : "column");
 	zip_put(z, ">");
-	for (int i = 0; i < 2; i++) {
-		const char *t = i ? c->yname : c->xname;
-		zip_printf(z, "<chart:axis chart:dimension=\"%s\" chart:name=\"primary-%s\" chart:style-name=\"%s\">", i ? "y" : "x", i ? "y" : "x", i ? "ay" : "ax");
-		if (t && *t && !round)
-			zip_printf(z, "<chart:title chart:style-name=\"%s\"><text:p>", (c->kind == CH_BAR) == i ? "foot" : "side"), words(z, t), zip_put(z, "</text:p></chart:title>");
+	for (int i = 0; i < 2 + two; i++) {   /* (what they're of, how much, how much at the other side) */
+		static const char *const axis[] = {"\"x\" chart:name=\"primary-x\" chart:style-name=\"ax\"", "\"y\" chart:name=\"primary-y\" chart:style-name=\"ay\"", "\"y\" chart:name=\"secondary-y\" chart:style-name=\"az\""};
+		const char *t = i > 1 ? c->zname : i ? c->yname : c->xname;
+		zip_printf(z, "<chart:axis chart:dimension=%s>", axis[i]);
+		if (t && *t && !round && !net)
+			zip_printf(z, "<chart:title chart:style-name=\"%s\"><text:p>", (c->kind == CH_BAR) == (i > 0) ? "foot" : "side"), words(z, t), zip_put(z, "</text:p></chart:title>");
 		if (!i && c->m && !xy && has(c, 0, REF_CATS))
 			zip_put(z, "<chart:categories table:cell-range-address=\""), range_out(z, c, 0, REF_CATS), zip_put(z, "\"/>");
-		if (c->grid && !round && (i || xy))
+		if (c->grid && !round && i < 2 && (i || xy || net))
 			zip_put(z, "<chart:grid chart:style-name=\"grid\" chart:class=\"major\"/>");
 		zip_put(z, "</chart:axis>");
 	}
 	for (int i = 0; i < c->m; i++) {
 		if (!has(c, i, REF_VALS))
 			continue;
-		zip_printf(z, "<chart:series chart:style-name=\"s%d\" chart:class=\"%s\" chart:values-cell-range-address=\"", i, classes[c->kind == CH_RING ? CH_PIE : c->kind]), range_out(z, c, i, REF_VALS)   /* (a ring's series are a pie's) */, zip_put(z, "\"");
+		zip_printf(z, "<chart:series chart:style-name=\"s%d\" chart:class=\"%s\" chart:values-cell-range-address=\"", i, c->kind == CH_RING ? classes[CH_PIE] : net && c->filled ? "chart:filled-radar" : classes[plot_kind(c, i)]), range_out(z, c, i, REF_VALS)   /* (a ring's series are a pie's) */, zip_put(z, "\"");
+		if (two)
+			zip_put(z, plot_second(c, i) ? " chart:attached-axis=\"secondary-y\"" : " chart:attached-axis=\"primary-y\"");
 		if (has(c, i, REF_NAME))
 			zip_put(z, " chart:label-cell-address=\""), range_out(z, c, i, REF_NAME), zip_put(z, "\"");
 		zip_put(z, ">");

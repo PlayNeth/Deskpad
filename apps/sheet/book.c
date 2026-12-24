@@ -163,7 +163,7 @@ void chart_free(Chart *c)
 {
 	for (int i = 0; i < c->n; i++)
 		free(c->s[i].text);
-	free(c->s), free(c->title), free(c->xname), free(c->yname), free(c->alt), pic_let_go(c->pic);
+	free(c->s), free(c->title), free(c->xname), free(c->yname), free(c->zname), free(c->alt), pic_let_go(c->pic);
 	*c = (Chart){0};
 }
 
@@ -172,7 +172,7 @@ static char *again_(const char *s) { return s ? strdup(s) : NULL; }
 Chart chart_copy(const Chart *c)
 {
 	Chart n = *c;
-	n.title = again_(c->title), n.xname = again_(c->xname), n.yname = again_(c->yname), n.alt = again_(c->alt);
+	n.title = again_(c->title), n.xname = again_(c->xname), n.yname = again_(c->yname), n.zname = again_(c->zname), n.alt = again_(c->alt);
 	if (n.pic)
 		n.pic->uses++;
 	n.s = c->n ? memcpy(grow(NULL, (size_t)c->n, 0, sizeof *n.s), c->s, (size_t)c->n * sizeof *n.s) : NULL;

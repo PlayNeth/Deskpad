@@ -21234,3 +21234,7 @@ msgstr "打开链接"
 #, c-format
 msgid "Ctrl+click to open %s"
 msgstr "按住 Ctrl 并单击可打开 %s"
+
+#: apps/sheet/chartui.c
+msgid "Radar"
+msgstr "雷达图"

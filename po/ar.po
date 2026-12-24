@@ -21589,3 +21589,7 @@ msgstr "فتح الارتباط"
 #, c-format
 msgid "Ctrl+click to open %s"
 msgstr "Ctrl+نقرة لفتح %s"
+
+#: apps/sheet/chartui.c
+msgid "Radar"
+msgstr "نسيجي"

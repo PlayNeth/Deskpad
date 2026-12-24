@@ -214,10 +214,10 @@ enum { W = 660, H = 420, VW = 340 };
 /* the series of a range: columns of numbers (or rows), their names on top and what they're of at the left */
 static void series_of(Chart *c, int sl, Rect q, int rows, int hd, int lb)
 {
-	uint32_t color[64];
+	Series was[64];
 	int had = c->n > 64 ? 64 : c->n;
 	for (int i = 0; i < had; i++)
-		color[i] = c->s[i].color;
+		was[i] = c->s[i];
 	for (int i = 0; i < c->n; i++)
 		free(c->s[i].text);
 	free(c->s), c->s = NULL, c->n = 0;
@@ -229,7 +229,8 @@ static void series_of(Chart *c, int sl, Rect q, int rows, int hd, int lb)
 			s->name = (Place){sl, rows ? (Rect){i, q.c0, i, q.c0} : (Rect){q.r0, i, q.r0, i}};
 		if (rows ? hd : lb)
 			s->cats = (Place){sl, rows ? (Rect){q.r0, v0, q.r0, v1} : (Rect){v0, q.c0, v1, q.c0}};
-		s->color = c->n <= had ? color[c->n - 1] : 0;
+		if (c->n <= had)   /* (looking as the one that was there) */
+			s->color = was[c->n - 1].color, s->as = was[c->n - 1].as, s->pile = was[c->n - 1].pile, s->second = was[c->n - 1].second;
 	}
 }
 
@@ -292,8 +293,8 @@ static void shows(void)   /* (what goes with this kind) */
 {
 	int k = now.kind, round = k == CH_PIE || k == CH_RING;
 	stack_c->disabled = k > CH_AREA;
-	xname_e->disabled = yname_e->disabled = grid_c->disabled = round;
-	points_c->disabled = k != CH_LINE;
+	xname_e->disabled = yname_e->disabled = round || k == CH_RADAR, grid_c->disabled = round;
+	points_c->disabled = k != CH_LINE && k != CH_RADAR;
 	ser_c->disabled = ser_b->disabled = round;
 	ui_redraw(box);
 }
@@ -388,7 +389,7 @@ static void done(Widget *w)
 
 static void open_box(void)
 {
-	const char *const kinds[CH_KINDS] = {_("Column Chart"), _("Bar Chart"), _("Line Chart"), _("Areas"), _("Pie"), _("Ring"), _("Points (X and Y)")}, *const stacks[] = {_("Side by side"), _("Stacked"), _("Stacked, as parts of 100%")},
+	const char *const kinds[CH_KINDS] = {_("Column Chart"), _("Bar Chart"), _("Line Chart"), _("Areas"), _("Pie"), _("Ring"), _("Points (X and Y)"), _("Radar")}, *const stacks[] = {_("Side by side"), _("Stacked"), _("Stacked, as parts of 100%")},
 		*const legs[] = {_("None"), _("On the right"), _("Below"), _("Above")}, *const ways[] = {_("Each column"), _("Each row")};
 	if (box)
 		ui_close(box);

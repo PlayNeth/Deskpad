@@ -142,8 +142,7 @@ LIBS_sheet = -lz $(shell pkg-config --libs harfbuzz-subset)
 apps/works/tools.o: apps/works/tools.h common/toolband.h
 apps/works/metafile.o apps/sheet/pics.o apps/sheet/picfile.o apps/write/pics.o apps/write/files.o apps/write/docx.o apps/write/rtf.o: apps/works/metafile.h common/image.h
 apps/works/paper.o: apps/works/paper.h apps/works/tools.h
-$(PLOT_OBJ) $(sheet_OBJ) $(show_OBJ): apps/works/plot.h apps/works/plotfile.h
-$(PLOT_OBJ): apps/works/paper.h common/zip.h common/xml.h
+$(PLOT_OBJ): apps/works/plot.h apps/works/plotfile.h apps/works/paper.h common/zip.h common/xml.h
 apps/works/recover.o: apps/works/recover.h
 apps/works/print.o: apps/works/print.h apps/works/paper.h common/job.h
 common/zip.o: common/zip.h
@@ -165,6 +164,7 @@ $(services_OBJ) $(clock_OBJ) $(screenrec_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
 $(show_OBJ): $(wildcard apps/write/*.h)
 $(sheet_OBJ): common/image.h common/browse.h
 $(sheet_OBJ) $(write_OBJ) $(show_OBJ): apps/works/print.h apps/works/paper.h apps/works/recover.h apps/works/tools.h common/zip.h common/xml.h common/clip.h
+$(sheet_OBJ) $(show_OBJ): apps/works/plot.h apps/works/plotfile.h
 $(notes_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/proof.h
 $(scanner_OBJ): common/job.h common/browse.h common/image.h
 

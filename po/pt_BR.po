@@ -18900,3 +18900,7 @@ msgstr "Abrir link"
 #, c-format
 msgid "Ctrl+click to open %s"
 msgstr "Ctrl+clique para abrir %s"
+
+#: apps/sheet/chartui.c
+msgid "Radar"
+msgstr "Radar"
