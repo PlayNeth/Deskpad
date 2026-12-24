@@ -568,176 +568,208 @@ static void table_in(In *in, const Node *t, Shape *s)
 typedef void (*Taken)(In *in, void *arg, Shape s);
 enum { ONLY_PLAIN = 1 };   /* (a layout's or master's: not what's only a place for a slide's) */
 
+/* what the slide's layout keeps it for, and the layout's and the master's own of it */
+static void holder_of(In *in, const Node *ph, const char *type, Shape *s, const Node **lay_ph, const Node **mas_ph)
+{
+	const char *idx = at(ph, "idx") ? at(ph, "idx") : "0", *mt = !strcmp(type, "ctrTitle") ? "title" : !strcmp(type, "subTitle") || !strcmp(type, "obj") || !strcmp(type, "tbl") || !strcmp(type, "chart") || !strcmp(type, "pic") || !strcmp(type, "dgm") || !strcmp(type, "media") ? "body" : type;
+	*lay_ph = holder_in(in->layout, type, idx, 1);
+	if (!*lay_ph)
+		*lay_ph = holder_in(in->layout, type, idx, 0);
+	if (*lay_ph && !strcmp(type, "obj")) {   /* (what the layout says it is) */
+		const char *t = at(kid_at(kid(*lay_ph, "nvSpPr"), "nvPr/ph"), "type");
+		mt = t && (!strcmp(t, "title") || !strcmp(t, "ctrTitle")) ? "title" : mt;
+	}
+	*mas_ph = holder_in(in->master, mt, idx, 0);
+	s->hold = !strcmp(type, "title") || !strcmp(type, "ctrTitle") ? HOLD_TITLE : !strcmp(type, "subTitle") ? HOLD_SUBTITLE : !strcmp(type, "body") || !strcmp(type, "obj") ? HOLD_BODY : !strcmp(type, "dt") ? HOLD_DATE : !strcmp(type, "ftr") ? HOLD_FOOTER : !strcmp(type, "sldNum") ? HOLD_NUMBER : HOLD_NONE;
+}
+
+static void theme_look(In *in, const Node *st, Shape *s, uint32_t *text_c)   /* (the theme's own looks for a shape) */
+{
+	uint32_t rc = 0;
+	const Node *lr = kid(st, "lnRef"), *fr = kid(st, "fillRef"), *tr = kid(st, "fontRef");
+	int li = (int)at_num(lr, "idx", 0), fi = (int)at_num(fr, "idx", 0);
+	if (li > 0 && color_of(in, lr, 0, &rc, NULL))
+		s->line = rc, s->line_w = (float)in->lines[li > 3 ? 2 : li - 1];
+	if (fi > 0 && color_of(in, fr, 0, &rc, NULL)) {
+		const Node *f = in->fills ? in->fills->kid : NULL;
+		s->fill = paint_solid(rc);
+		for (int i = 1; f && (i < fi || !f->name); f = f->next)
+			i += f->name != NULL;
+		if (f && fi < 4) {
+			Node one = {.kid = (Node *)f};
+			art_fill(&in->art, &one, rc, &s->fill, NULL);
+		}
+	}
+	if (color_of(in, tr, 0, &rc, NULL))
+		*text_c = rc;
+}
+
+/* how it is by the master, by the layout, and by itself, each over the one before */
+static void looks_on(In *in, const Node *const chain[3], const Group *g, Shape *s)
+{
+	Part *was = in->here;
+	for (int i = 0; i < 3; i++) {
+		const Node *q = kid(chain[i], "spPr");
+		in->here = i == 0 ? in->master : i == 1 ? in->layout : was;
+		if (!q)
+			continue;
+		art_place(kid(q, "xfrm"), s);
+		art_fill(&in->art, q, 0, &s->fill, g ? &g->fill : NULL);
+		art_line(&in->art, kid(q, "ln"), 0, s);
+		if (kid(q, "prstGeom") || kid(q, "custGeom"))
+			free(s->path), s->path = NULL, s->npath = 0, s->nadj = 0, art_outline(q, s);
+		if (kid_at(q, "effectLst/outerShdw"))
+			s->shadow = 1;
+		else if (kid(q, "effectLst"))
+			s->shadow = 0;
+	}
+	in->here = was;
+}
+
+static void shape_pic(In *in, const Node *n, const Node *nv, Shape *s)
+{
+	const Node *b = kid(n, "blipFill"), *r = kid(b, "srcRect");
+	s->pic = picture_in(in, at(kid(b, "blip"), "r:embed"));
+	static const char *const side[] = {"l", "t", "r", "b"};
+	for (int i = 0; i < 4 && r; i++)
+		s->crop[i] = (float)fmin(fmax(at_num(r, side[i], 0) / 100000, -1), 0.99);
+	if (kid_at(nv, "nvPr/videoFile") || kid_at(nv, "nvPr/audioFile"))
+		in->d->lost |= LOST_MEDIA;
+	s->fill = (Paint){0}, s->hold = 0;
+}
+
+static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken take, void *arg, int deep);
+
+/* a table, a chart, or SmartArt, which is the shapes it was last drawn as. 0: it isn't a shape of its own */
+static int frame_in(In *in, const Node *n, Shape *s, const Group *g, int how, Taken take, void *arg, int deep)
+{
+	const Node *gd = kid_at(n, "graphic/graphicData"), *t = kid(gd, "tbl");
+	char part[200];
+	s->hold = 0;
+	if (t)
+		table_in(in, t, s);
+	else if (kid(gd, "chart") && (s->chart = chart_in(in, at(kid(gd, "chart"), "r:id"))))
+		s->kind = SH_CHART, s->fill = (Paint){0}, s->line = AUTO_COLOR;
+	if (s->table || s->chart)
+		return 1;
+	if (kid(gd, "relIds") && !in->drawing && target(in->here, NULL, "/diagramDrawing", part, sizeof part, NULL)) {   /* (SmartArt: the shapes it was last drawn as) */
+		Part *dg = part_of(in, part);
+		Group k = {.up = g, .ox = s->x, .oy = s->y, .w = s->w, .h = s->h, .sx = 1, .sy = 1};
+		Part *had = in->here;
+		in->here = dg ? dg : had, in->drawing = 1;
+		if (dg)
+			shapes_in(in, kid(dg->root, "spTree"), &k, how, take, arg, deep + 1);
+		in->here = had, in->drawing = 0;
+	} else {
+		const char *u = at(gd, "uri");
+		in->d->lost |= u && strstr(u, "chart") ? LOST_CHARTS : u && strstr(u, "diagram") ? LOST_SMART : LOST_OTHER;
+	}
+	return 0;
+}
+
+/* what's written in it. text_c: its colour, when nothing says one */
+static void words_in_shape(In *in, const Node *n, const Node *ph, const Node *const chain[3], int own, uint32_t text_c, Shape *s)   /* (own: the shape has a look of the theme's) */
+{
+	const Node *body = kid(n, "txBody");
+	if (!body)
+		return;
+	const Node *from[6], *tx = in->master ? kid(in->master->root, "txStyles") : NULL;
+	int k = 0;
+	from[k++] = in->other;
+	if (ph)
+		from[k++] = kid(tx, s->hold == HOLD_TITLE ? "titleStyle" : s->hold == HOLD_BODY || s->hold == HOLD_SUBTITLE ? "bodyStyle" : "otherStyle");
+	for (int i = 0; i < 3; i++) {
+		art_box(kid_at(chain[i], "txBody/bodyPr"), s);
+		from[k++] = kid_at(chain[i], "txBody/lstStyle");
+	}
+	text_in(in, body, from, k, text_c, 0, &s->text, -1, 0);
+	if (own && !ph && text_c != named(in, "tx1", 0)) {   /* (a shape's own colour for its text, over the usual one) */
+		uint32_t usual = named(in, "tx1", 0);
+		for (int i = 0; i < s->text.n; i++)
+			for (int j = -1; j < s->text.p[i].nrun; j++) {
+				uint16_t *w = j < 0 ? &s->text.p[i].look : &s->text.p[i].run[j].look;
+				Look q = in->d->pool->look[*w];
+				if (q.color == usual)
+					q.color = text_c, *w = doc_look(in->d->pool, &q);
+			}
+	}
+}
+
+static void shape_in(In *in, const Node *n, const Group *g, int how, Taken take, void *arg, int deep)
+{
+	int line = is(n, "cxnSp"), pic = is(n, "pic"), frame = is(n, "graphicFrame");
+	if (!is(n, "sp") && !line && !pic && !frame)
+		return;
+	const Node *nv = kid(n, "nvSpPr") ? kid(n, "nvSpPr") : kid(n, "nvPicPr") ? kid(n, "nvPicPr") : kid(n, "nvCxnSpPr") ? kid(n, "nvCxnSpPr") : kid(n, "nvGraphicFramePr");
+	const Node *ph = kid_at(nv, "nvPr/ph"), *pr = kid(n, "spPr"), *st = kid(n, "style"), *lay_ph = NULL, *mas_ph = NULL;
+	const char *v, *type = ph ? at(ph, "type") ? at(ph, "type") : "obj" : NULL;
+	if (ph && how & ONLY_PLAIN)
+		return;
+	if ((v = at(kid(nv, "cNvPr"), "hidden")) && (*v == '1' || *v == 't')) {
+		in->d->lost |= LOST_HIDDEN;
+		return;
+	}
+	if (kid_at(nv, "cNvPr/hlinkHover"))
+		in->d->lost |= LOST_LINKS;
+	Shape s = shape_new(line ? SH_LINE : pic ? SH_PIC : SH_SHAPE, 0, 0, 0, 0);
+	s.link = link_in(in, kid_at(nv, "cNvPr/hlinkClick"));
+	if (!s.link && g)
+		s.link = g->link;
+	if ((v = at(kid(nv, "cNvPr"), "name")))
+		snprintf(s.name, sizeof s.name, "%.63s", v);
+	if ((v = at(kid(nv, "cNvPr"), "descr")) && *v && !(s.alt = strdup(v)))
+		abort();
+	if (ph)
+		holder_of(in, ph, type, &s, &lay_ph, &mas_ph);
+	const Node *chain[3] = {mas_ph, lay_ph, n};
+	uint32_t text_c = named(in, "tx1", 0);
+	if (st)
+		theme_look(in, st, &s, &text_c);
+	looks_on(in, chain, g, &s);
+	if (frame)
+		art_place(kid(n, "xfrm"), &s);
+	if (pic)
+		shape_pic(in, n, nv, &s);
+	if (frame && !frame_in(in, n, &s, g, how, take, arg, deep)) {
+		shape_free(&s);
+		return;
+	}
+	if (!frame)
+		words_in_shape(in, n, ph, chain, st != NULL, text_c, &s);
+	if (s.hold && s.fit == FIT_NONE && !kid_at(n, "txBody/bodyPr/noAutofit"))
+		s.fit = FIT_SHRINK;
+	if (s.hold && !s.text.n)
+		s.hold = 0;
+	if (s.kind == SH_SHAPE && !s.text.n && !s.fill.kind && s.line == AUTO_COLOR && !s.link) {   /* (nothing to be seen) */
+		shape_free(&s);
+		return;
+	}
+	if (s.kind == SH_SHAPE && (!strcmp(s.geom, "line") || strstr(s.geom, "Connector")) && !s.npath && s.text.n <= 1 && shape_blank(&s))
+		s.kind = SH_LINE, text_clear(&s.text);
+	if (s.kind == SH_LINE && s.line == AUTO_COLOR && !kid_at(pr, "ln/noFill") && !st)
+		s.line = text_c;
+	art_group_on(g, &s);
+	if (s.chart)   /* (it stands upright, whatever its group does) */
+		s.turn = 0, s.flipx = s.flipy = 0;
+	take(in, arg, s);
+}
+
 static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken take, void *arg, int deep)
 {
 	for (const Node *n = tree ? tree->kid : NULL; n; n = n->next) {
-		if (!n->name)
-			continue;
-		if (deep >= 40)
+		if (!n->name || deep >= 40)
 			continue;
 		if (is(n, "AlternateContent")) {
 			const Node *c = kid(n, "Choice"), *f = kid(n, "Fallback");
 			int ours = c && (kid(c, "sp") || kid(c, "cxnSp") || kid(c, "grpSp") || kid(c, "pic"));
 			shapes_in(in, ours || !f ? c : f, g, how, take, arg, deep + 1);
-			continue;
-		}
-		if (is(n, "grpSp")) {
+		} else if (is(n, "grpSp")) {
 			uint32_t to = link_in(in, kid_at(n, "nvGrpSpPr/cNvPr/hlinkClick"));
 			Group k = art_group(&in->art, kid(n, "grpSpPr"), g);
 			k.link = to ? to : g ? g->link : 0;
 			shapes_in(in, n, &k, how, take, arg, deep + 1);
-			continue;
-		}
-		int line = is(n, "cxnSp"), pic = is(n, "pic"), frame = is(n, "graphicFrame");
-		if (!is(n, "sp") && !line && !pic && !frame)
-			continue;
-		const Node *nv = kid(n, "nvSpPr") ? kid(n, "nvSpPr") : kid(n, "nvPicPr") ? kid(n, "nvPicPr") : kid(n, "nvCxnSpPr") ? kid(n, "nvCxnSpPr") : kid(n, "nvGraphicFramePr");
-		const Node *ph = kid_at(nv, "nvPr/ph"), *pr = kid(n, "spPr"), *st = kid(n, "style"), *lay_ph = NULL, *mas_ph = NULL;
-		const char *v, *type = ph ? at(ph, "type") ? at(ph, "type") : "obj" : NULL;
-		if (ph && how & ONLY_PLAIN)
-			continue;
-		if ((v = at(kid(nv, "cNvPr"), "hidden")) && (*v == '1' || *v == 't')) {
-			in->d->lost |= LOST_HIDDEN;
-			continue;
-		}
-		if (kid_at(nv, "cNvPr/hlinkHover"))
-			in->d->lost |= LOST_LINKS;
-		Shape s = shape_new(line ? SH_LINE : pic ? SH_PIC : SH_SHAPE, 0, 0, 0, 0);
-		s.link = link_in(in, kid_at(nv, "cNvPr/hlinkClick"));
-		if (!s.link && g)
-			s.link = g->link;
-		if ((v = at(kid(nv, "cNvPr"), "name")))
-			snprintf(s.name, sizeof s.name, "%.63s", v);
-		if ((v = at(kid(nv, "cNvPr"), "descr")) && *v && !(s.alt = strdup(v)))
-			abort();
-		if (ph) {
-			const char *idx = at(ph, "idx") ? at(ph, "idx") : "0", *mt = !strcmp(type, "ctrTitle") ? "title" : !strcmp(type, "subTitle") || !strcmp(type, "obj") || !strcmp(type, "tbl") || !strcmp(type, "chart") || !strcmp(type, "pic") || !strcmp(type, "dgm") || !strcmp(type, "media") ? "body" : type;
-			lay_ph = holder_in(in->layout, type, idx, 1);
-			if (!lay_ph)
-				lay_ph = holder_in(in->layout, type, idx, 0);
-			if (lay_ph && !strcmp(type, "obj")) {   /* (what the layout says it is) */
-				const char *t = at(kid_at(kid(lay_ph, "nvSpPr"), "nvPr/ph"), "type");
-				mt = t && (!strcmp(t, "title") || !strcmp(t, "ctrTitle")) ? "title" : mt;
-			}
-			mas_ph = holder_in(in->master, mt, idx, 0);
-			s.hold = !strcmp(type, "title") || !strcmp(type, "ctrTitle") ? HOLD_TITLE : !strcmp(type, "subTitle") ? HOLD_SUBTITLE : !strcmp(type, "body") || !strcmp(type, "obj") ? HOLD_BODY : !strcmp(type, "dt") ? HOLD_DATE : !strcmp(type, "ftr") ? HOLD_FOOTER : !strcmp(type, "sldNum") ? HOLD_NUMBER : HOLD_NONE;
-		}
-		const Node *chain[3] = {mas_ph, lay_ph, n};
-		uint32_t text_c = named(in, "tx1", 0);
-		uint32_t rc = 0;
-		if (st) {   /* (the theme's own looks for a shape) */
-			const Node *lr = kid(st, "lnRef"), *fr = kid(st, "fillRef"), *tr = kid(st, "fontRef");
-			int li = (int)at_num(lr, "idx", 0), fi = (int)at_num(fr, "idx", 0);
-			if (li > 0 && color_of(in, lr, 0, &rc, NULL))
-				s.line = rc, s.line_w = (float)in->lines[li > 3 ? 2 : li - 1];
-			if (fi > 0 && color_of(in, fr, 0, &rc, NULL)) {
-				const Node *f = in->fills ? in->fills->kid : NULL;
-				s.fill = paint_solid(rc);
-				for (int i = 1; f && (i < fi || !f->name); f = f->next)
-					i += f->name != NULL;
-				if (f && fi < 4) {
-					Node one = {.kid = (Node *)f};
-					art_fill(&in->art, &one, rc, &s.fill, NULL);
-				}
-			}
-			if (color_of(in, tr, 0, &rc, NULL))
-				text_c = rc;
-		}
-		Part *was = in->here;
-		for (int i = 0; i < 3; i++) {
-			const Node *q = kid(chain[i], "spPr");
-			in->here = i == 0 ? in->master : i == 1 ? in->layout : was;
-			if (!q && chain[i] == n)
-				q = pr;
-			if (!q)
-				continue;
-			art_place(kid(q, "xfrm"), &s);
-			art_fill(&in->art, q, 0, &s.fill, g ? &g->fill : NULL);
-			art_line(&in->art, kid(q, "ln"), 0, &s);
-			if (kid(q, "prstGeom") || kid(q, "custGeom"))
-				free(s.path), s.path = NULL, s.npath = 0, s.nadj = 0, art_outline(q, &s);
-			if (kid_at(q, "effectLst/outerShdw"))
-				s.shadow = 1;
-			else if (kid(q, "effectLst"))
-				s.shadow = 0;
-		}
-		in->here = was;
-		if (frame)
-			art_place(kid(n, "xfrm"), &s);
-		if (pic) {
-			const Node *b = kid(n, "blipFill"), *r = kid(b, "srcRect");
-			s.pic = picture_in(in, at(kid(b, "blip"), "r:embed"));
-			static const char *const side[] = {"l", "t", "r", "b"};
-			for (int i = 0; i < 4 && r; i++)
-				s.crop[i] = (float)fmin(fmax(at_num(r, side[i], 0) / 100000, -1), 0.99);
-			if (kid_at(nv, "nvPr/videoFile") || kid_at(nv, "nvPr/audioFile"))
-				in->d->lost |= LOST_MEDIA;
-			s.fill = (Paint){0}, s.hold = 0;
-		}
-		if (frame) {
-			const Node *gd = kid_at(n, "graphic/graphicData"), *t = kid(gd, "tbl");
-			char part[200];
-			s.hold = 0;
-			if (t)
-				table_in(in, t, &s);
-			else if (kid(gd, "chart") && (s.chart = chart_in(in, at(kid(gd, "chart"), "r:id"))))
-				s.kind = SH_CHART, s.fill = (Paint){0}, s.line = AUTO_COLOR;
-			if (!s.table && !s.chart) {
-				if (kid(gd, "relIds") && !in->drawing && target(in->here, NULL, "/diagramDrawing", part, sizeof part, NULL)) {   /* (SmartArt: the shapes it was last drawn as) */
-					Part *dg = part_of(in, part);
-					Group k = {.up = g, .ox = s.x, .oy = s.y, .w = s.w, .h = s.h, .sx = 1, .sy = 1};
-					Part *had = in->here;
-					in->here = dg ? dg : had, in->drawing = 1;
-					if (dg)
-						shapes_in(in, kid(dg->root, "spTree"), &k, how, take, arg, deep + 1);
-					in->here = had, in->drawing = 0;
-				} else {
-					const char *u = at(gd, "uri");
-					in->d->lost |= u && strstr(u, "chart") ? LOST_CHARTS : u && strstr(u, "diagram") ? LOST_SMART : LOST_OTHER;
-				}
-				shape_free(&s);
-				continue;
-			}
-		}
-		const Node *body = kid(n, "txBody");
-		if (body && !frame) {
-			const Node *from[6], *tx = in->master ? kid(in->master->root, "txStyles") : NULL;
-			int k = 0;
-			from[k++] = in->other;
-			if (ph)
-				from[k++] = kid(tx, s.hold == HOLD_TITLE ? "titleStyle" : s.hold == HOLD_BODY || s.hold == HOLD_SUBTITLE ? "bodyStyle" : "otherStyle");
-			for (int i = 0; i < 3; i++) {
-				art_box(kid_at(chain[i], "txBody/bodyPr"), &s);
-				from[k++] = kid_at(chain[i], "txBody/lstStyle");
-			}
-			text_in(in, body, from, k, text_c, 0, &s.text, -1, 0);
-			if (st && !ph && text_c != named(in, "tx1", 0)) {   /* (a shape's own colour for its text, over the usual one) */
-				uint32_t usual = named(in, "tx1", 0);
-				for (int i = 0; i < s.text.n; i++)
-					for (int j = -1; j < s.text.p[i].nrun; j++) {
-						uint16_t *w = j < 0 ? &s.text.p[i].look : &s.text.p[i].run[j].look;
-						Look q = in->d->pool->look[*w];
-						if (q.color == usual)
-							q.color = text_c, *w = doc_look(in->d->pool, &q);
-					}
-			}
-		}
-		if (s.hold && s.fit == FIT_NONE && !kid_at(n, "txBody/bodyPr/noAutofit"))
-			s.fit = FIT_SHRINK;
-		if (s.hold && !s.text.n)
-			s.hold = 0;
-		if (s.kind == SH_SHAPE && !s.text.n && !s.fill.kind && s.line == AUTO_COLOR && !s.link) {   /* (nothing to be seen) */
-			shape_free(&s);
-			continue;
-		}
-		if (s.kind == SH_SHAPE && (!strcmp(s.geom, "line") || strstr(s.geom, "Connector")) && !s.npath && s.text.n <= 1 && shape_blank(&s))
-			s.kind = SH_LINE, text_clear(&s.text);
-		if (s.kind == SH_LINE && s.line == AUTO_COLOR && !kid_at(pr, "ln/noFill") && !st)
-			s.line = text_c;
-		art_group_on(g, &s);
-		if (s.chart)   /* (it stands upright, whatever its group does) */
-			s.turn = 0, s.flipx = s.flipy = 0;
-		take(in, arg, s);
+		} else
+			shape_in(in, n, g, how, take, arg, deep);
 	}
 }
 
