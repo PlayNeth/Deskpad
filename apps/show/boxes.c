@@ -387,37 +387,86 @@ void table_box(void)
 
 /* ---------- a link ---------- */
 
+static Widget *link_r[2], *slide_c;
+static int *link_id, on_shapes;          /* (the slides in its list, by their own numbers; shapes are linked, not text) */
+
+static void link_kind(int k)
+{
+	for (int i = 0; i < 2; i++)
+		link_r[i]->value = i == k, ui_damage(link_r[i]);
+}
+static void link_typed(Widget *w) { (void)w, link_kind(0); }
+static void link_chosen(Widget *w) { (void)w, link_kind(1); }
+
+static void linked(Shape *s, const void *arg) { if (!s->table) s->link = *(const uint32_t *)arg; }
+
 static void link_ok(Widget *w)
 {
-	char to[600];
-	setf(to, sizeof to, "%s", a_e->text);
+	char to[600] = "", says[400] = "";
+	int k = slide_c->value;
+	if (link_r[1]->value && k >= 0) {
+		k < JUMPS ? setf(to, sizeof to, "%s", jumps[k].to) : setf(to, sizeof to, "#slide-%d", link_id[k - JUMPS]);
+		int i = k < JUMPS ? -1 : link_goes(deck, to, 0);
+		if (i < 0 || !*slide_title(deck->slide[i], says, sizeof says))
+			link_says(to, says, sizeof says);
+	} else
+		setf(to, sizeof to, "%s", a_e->text);
 	ui_close(w->win);
-	if (*to && !strstr(to, "://") && strncmp(to, "mailto:", 7)) {
+	if (*to && *to != '#' && !strstr(to, "://") && strncmp(to, "mailto:", 7)) {
 		char o[640];
 		snprintf(o, sizeof o, "%s%s", strchr(to, '@') && !strchr(to, '/') ? "mailto:" : "https://", to);
 		setf(to, sizeof to, "%.599s", o);
 	}
-	if (in_text != IN_NONE && !marked()) {   /* (nothing chosen: the address itself, typed) */
+	uint32_t word = *to ? doc_word(deck->pool, to) : 0;
+	if (on_shapes) {
+		if (in_text == IN_NONE && nsel)
+			change_shapes(linked, &word, *to ? _("Insert Link") : _("Remove Link"));
+		return;
+	}
+	if (in_text != IN_NONE && !marked()) {   /* (nothing chosen: the address itself, typed; or the slide's name) */
+		const char *t = *says ? says : to;
 		if (!*to)
 			return;
-		words_type(to, (int)strlen(to));
-		anchor = (Pos){caret.p, caret.at - (int)strlen(to)};
+		words_type(t, (int)strlen(t));
+		anchor = (Pos){caret.p, caret.at - (int)strlen(t)};
 	}
-	change_look((Change){.what = CH_LINK, .l = {.link = *to ? doc_word(deck->pool, to) : 0, .color = *to ? deck->design[slide()->design].color[C_LINK] : deck->design[slide()->design].words}}, *to ? _("Insert Link") : _("Remove Link"));
+	change_look((Change){.what = CH_LINK, .l = {.link = word, .color = *to ? deck->design[slide()->design].color[C_LINK] : deck->design[slide()->design].words}}, *to ? _("Insert Link") : _("Remove Link"));
 	if (in_text != IN_NONE)
 		words_go(last(), 0);
 }
 
+/* the slides there are to go to, after the next, the first and such; to: the one that's chosen */
+static void link_slides(Widget *c, const char *to)
+{
+	int n = deck->n + JUMPS, now_ = 0;
+	char (*t)[120] = malloc((size_t)n * sizeof *t), own_[40];
+	const char **items = malloc((size_t)n * sizeof *items);
+	if (!t || !items || !(link_id = realloc(link_id, (size_t)deck->n * sizeof *link_id)))
+		abort();
+	for (int i = 0; i < n; i++) {
+		if (i >= JUMPS)
+			link_to(deck->slide[i - JUMPS], own_, sizeof own_), link_id[i - JUMPS] = deck->slide[i - JUMPS]->id;
+		const char *k = i < JUMPS ? jumps[i].to : own_;
+		link_says(k, t[i], sizeof t[i]), items[i] = t[i];
+		now_ = strcmp(k, to) ? now_ : i;
+	}
+	ui_set_items(c, items, n), c->value = now_;
+	free(t), free(items);
+}
+
 void link_box(void)
 {
-	const char *lab = _("Address:");
-	if (in_text == IN_NONE && nsel == 1)
+	const char *const lab[] = {_("Address:"), _("Slide:")};
+	if (in_text == IN_NONE && nsel == 1 && shape_at(sel[0])->table)
 		enter_text(sel[0], 1);
-	if (in_text == IN_NONE)
+	on_shapes = in_text == IN_NONE;
+	if (on_shapes && !nsel)
 		return;
-	const Para *p = &words()->p[caret.p];
 	uint32_t k = 0;
-	if (p->n && !marked()) {   /* (the one it's in, whole) */
+	const Para *p = on_shapes ? NULL : &words()->p[caret.p];
+	if (on_shapes)
+		k = shape_at(sel[0])->link;
+	else if (p->n && !marked()) {   /* (the one it's in, whole) */
 		int a = caret.at < p->n ? caret.at : p->n - 1, r = 0, from = 0;
 		while (p->run[r].end <= a)
 			from = p->run[r++].end;
@@ -425,12 +474,18 @@ void link_box(void)
 			anchor = (Pos){caret.p, from}, caret = (Pos){caret.p, p->run[r].end}, refresh();
 	} else if (marked())
 		k = deck->pool->look[para_look_at(&words()->p[first().p], first().at)].link;
-	int lw = ui_text_w(lab, 0) + 10;
-	if (!small_open(win, k ? _("Edit Link") : _("Insert Link"), 360, 84))
+	const char *to = k ? deck->pool->word[k] : "";
+	int lw = widest(lab, 2) + 28, here_ = *to == '#' && link_goes(deck, to, deck->at) >= 0;
+	if (*to == '#' && !here_)   /* (to a slide that's gone) */
+		to = "";
+	if (!small_open(win, k ? _("Edit Link") : _("Insert Link"), 380, 111))
 		return;
-	ui_add(small, UI_LABEL, 12, 15, lw, 16, lab), a_e = ui_add(small, UI_EDIT, 12 + lw, 12, 336 - lw, 21, k ? deck->pool->word[k] : "");
+	for (int i = 0; i < 2; i++)
+		link_r[i] = ui_add(small, UI_RADIO, 12, 14 + i * 27, lw - 6, 18, lab[i]), link_r[i]->group = 1, link_r[i]->value = i == here_;
+	a_e = ui_add(small, UI_EDIT, 12 + lw, 12, 356 - lw, 21, here_ ? "" : to), a_e->on_change = link_typed;
+	slide_c = ui_add(small, UI_COMBO, 12 + lw, 39, 356 - lw, 21, ""), link_slides(slide_c, to), slide_c->on_change = link_chosen;
 	ok_cancel(small, link_ok);
-	small->focus = a_e;
+	small->focus = here_ ? slide_c : a_e;
 	ui_show(small);
 }
 

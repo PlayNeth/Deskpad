@@ -21185,10 +21185,6 @@ msgid "hidden shapes"
 msgstr "非表示の図形"
 
 #: apps
-msgid "links on shapes, or to other slides"
-msgstr "図形のリンクと他のスライドへのリンク"
-
-#: apps
 msgid "tables that are too big, or whose lines aren't all alike"
 msgstr "大きすぎる表、または線がそろっていない表"
 
@@ -21263,3 +21259,31 @@ msgstr "項目 %d"
 #: apps/show/chartbox.c
 msgid "Series"
 msgstr "系列"
+
+#: apps/show/stage.c
+msgid "Next slide"
+msgstr "次のスライド"
+
+#: apps/show/stage.c
+msgid "Previous slide"
+msgstr "前のスライド"
+
+#: apps/show/stage.c
+msgid "First slide"
+msgstr "最初のスライド"
+
+#: apps/show/stage.c
+msgid "Last slide"
+msgstr "最後のスライド"
+
+#: apps/show/stage.c
+msgid "The show's end"
+msgstr "スライド ショーの終了"
+
+#: apps/show/boxes.c
+msgid "Slide:"
+msgstr "スライド:"
+
+#: apps/show/main.c
+msgid "links that start programs, or work without a click"
+msgstr "プログラムを起動するリンクや、クリックなしで動作するリンク"

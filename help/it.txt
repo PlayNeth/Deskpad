@@ -273,7 +273,7 @@ Durante la presentazione, BARRA SPAZIATRICE, un clic o la freccia destra fanno a
 - Disegnare forme, linee e caselle di testo dalla barra degli strumenti. Durante il trascinamento compaiono delle linee per allineare gli oggetti tra loro.
 - Presentazione > Transizione stabilisce come entra una diapositiva e se avanza da sola.
 - Scrivere ciò che si intende dire nelle note, sotto la diapositiva.
-- CTRL+clic su un collegamento lo apre. Durante la presentazione basta un clic.
+- Selezionare del testo o una forma e premere CTRL+K per collegarli a un indirizzo o a un'altra diapositiva. CTRL+clic su un collegamento lo apre. Durante la presentazione basta un clic.
 - Inserisci > Grafico aggiunge un grafico: digitare i nomi e i numeri nella finestra. Fare doppio clic su un grafico per modificarlo.
 - Animazioni, audio e video di altri programmi non vengono conservati. Show lo segnala quando apre una presentazione che li contiene.
 ! deskpad-show | Apri Deskpad Show

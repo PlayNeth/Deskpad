@@ -46,6 +46,7 @@ typedef struct {
 	float in[4];                     /* (between the text and the edges) */
 	Table *table;                    /* (its text's paragraphs say which cell they're in) */
 	ChartDoc *chart;                 /* (never changed: its copies share it) */
+	uint32_t link;                   /* (where a click on it goes: pool->word, as a text's; 0: nowhere) */
 	char *alt;                       /* (what a picture shows, said for who can't see it; NULL) */
 	struct { float w, room, k; int n; } fits;   /* (how much smaller its text was found to go in, till it changes) */
 } Shape;
@@ -55,6 +56,7 @@ enum { LAY_TITLE, LAY_CONTENT, LAY_TWO, LAY_HEAD, LAY_EMPTY, LAY_KINDS };
 typedef struct {
 	int ref;                         /* (how many states have it: one that's in more isn't changed, but copied) */
 	int serial;                      /* (another whenever it changes) */
+	int id;                          /* (its own, wherever it's moved to and whatever's changed: what links to it say) */
 	int design, layout, hidden, plain;   /* (plain: without the design's own shapes) */
 	Paint back;                      /* (PAINT_NONE: the design's) */
 	Shape *s; int n;
@@ -91,6 +93,15 @@ typedef struct {
 Deck *deck_new(void);                /* (no slides, no designs) */
 void deck_free(Deck *d);
 Slide *slide_new(Deck *d);
+int slide_id(void);                  /* (one no slide has yet) */
+const char *slide_title(const Slide *s, char *out, size_t n);   /* ("": it has none) */
+/* links within a presentation: "#next", "#previous", "#first", "#last", "#end" (of the show), "#slide-12" (that id) */
+void link_to(const Slide *s, char *out, size_t n);
+int link_goes(const Deck *d, const char *to, int from);   /* (to which slide, from that one; d->n: the show's end; -1: nowhere) */
+/* the first five, as PowerPoint names them (hlinkshowjump?jump=...) and OpenDocument does (presentation:action) */
+enum { JUMPS = 5 };
+typedef struct { const char *to, *pptx, *odp; } Jump;
+extern const Jump jumps[JUMPS];
 Slide *slide_copy(Deck *d, const Slide *s);
 void slide_drop(Slide *s);
 void deck_put(Deck *d, int i, Slide *s);      /* (in before i; its one reference is the deck's) */

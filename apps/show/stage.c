@@ -525,9 +525,11 @@ static void text_point(int i, double x, double y, double *u, double *v)
 
 /* ---------- links ---------- */
 
-/* the link of a shape's letter there, "" when none: only on the letter itself, not in what's empty beside the line. (One
-   to another place in the presentation, "#...", isn't followed, so it's none.) */
-static const char *link_at(const Shape *s, int page, double x, double y)
+static int leads(const char *to, int page) { return *to && (*to != '#' || link_goes(deck, to, page) >= 0); }
+
+/* the link of a shape's letter there, "" when none: only on the letter itself, not in what's empty beside the line; one that
+   goes nowhere is none. */
+static const char *text_link_at(const Shape *s, int page, double x, double y)
 {
 	static TextLay t;
 	double u, v;
@@ -541,11 +543,18 @@ static const char *link_at(const Shape *s, int page, double x, double y)
 		for (int k = 0; b >= 0 && b < q->h && k < q->npiece; k++) {
 			const Piece *f = &l->piece[q->piece + k];
 			const char *to = deck->pool->look[f->look].link ? deck->pool->word[deck->pool->look[f->look].link] : "";
-			if (*to && *to != '#' && a >= f->x && a < f->x + f->w)
+			if (a >= f->x && a < f->x + f->w && leads(to, page))
 				return to;
 		}
 	}
 	return "";
+}
+
+/* its text's, or else the shape's own */
+static const char *link_at(const Shape *s, int page, double x, double y)
+{
+	const char *to = text_link_at(s, page, x, y), *own = s->link ? deck->pool->word[s->link] : "";
+	return !*to && leads(own, page) && on_shape(s, x, y) != ON_NONE ? own : to;
 }
 
 /* the topmost of so many shapes with one there; *over: 1 when what's there is under something */
@@ -569,18 +578,42 @@ const char *link_shown(int i, double x, double y)
 	return *to || !g ? to : link_among(g->s, g->n, i, x, y, &over);
 }
 
+void link_says(const char *to, char *out, size_t n)
+{
+	static const char *const says[JUMPS] = {N_("Next slide"), N_("Previous slide"), N_("First slide"), N_("Last slide"), N_("The show's end")};
+	char t[200];
+	int i = *to == '#' ? link_goes(deck, to, deck->at) : -1;
+	for (int k = 0; k < JUMPS; k++)
+		if (!strcmp(to, jumps[k].to)) {
+			snprintf(out, n, "%s", _(says[k]));
+			return;
+		}
+	if (i >= 0 && i < deck->n)
+		snprintf(out, n, "%d  %s", i + 1, slide_title(deck->slide[i], t, sizeof t));
+	else
+		snprintf(out, n, "%s", to);
+}
+
+void link_follow(const char *to)
+{
+	if (*to == '#')
+		slide_go(link_goes(deck, to, deck->at));   /* (the show's end isn't one) */
+	else
+		follow_link(to);
+}
+
 static char *pointed;                    /* (the link under the pointer; NULL: none) */
 
 static void link_tip(const char *to)     /* (and its address in the status bar) */
 {
-	char t[640] = "";
+	char t[640] = "", at_[400];
 	if (!strcmp(pointed ? pointed : "", to))
 		return;
 	free(pointed);
 	if (!(pointed = strdup(to)))
 		abort();
 	if (*pointed)
-		snprintf(t, sizeof t, _("Ctrl+click to open %s"), pointed);
+		link_says(pointed, at_, sizeof at_), snprintf(t, sizeof t, _("Ctrl+click to open %s"), at_);
 	status_tip(t);
 }
 
@@ -882,7 +915,7 @@ static void pressed(XButtonEvent *e)
 	}
 	const char *to = clicks == 1 && e->state & ControlMask ? link_at(shape_at(i), deck->at, x, y) : "";
 	if (*to) {
-		link_tip(to), follow_link(to);
+		link_tip(to), link_follow(to);
 		return;
 	}
 	int typing = in_text == i, dbl = clicks > 1 && !add && (shape_at(i)->kind == SH_SHAPE || shape_at(i)->kind == SH_TABLE);

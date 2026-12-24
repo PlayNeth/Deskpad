@@ -148,12 +148,18 @@ int shape_blank(const Shape *s)
 
 /* ---------- slides ---------- */
 
+int slide_id(void)
+{
+	static int last;
+	return ++last;
+}
+
 Slide *slide_new(Deck *d)
 {
 	Slide *s = calloc(1, sizeof *s);
 	if (!s)
 		abort();
-	s->ref = 1, s->serial = ++d->serial, s->layout = LAY_EMPTY, s->secs = 0.7f;
+	s->ref = 1, s->serial = ++d->serial, s->id = slide_id(), s->layout = LAY_EMPTY, s->secs = 0.7f;
 	Para *p = text_push(&s->notes);
 	Look l = {.size = 24, .color = AUTO_COLOR, .back = AUTO_COLOR};
 	Set st = {.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR};
@@ -176,6 +182,32 @@ Slide *slide_copy(Deck *d, const Slide *o)
 		para_free(p), *p = para_copy(&o->notes.p[i]);
 	}
 	return s;
+}
+
+const char *slide_title(const Slide *s, char *out, size_t n)
+{
+	*out = 0;
+	for (int i = 0; i < s->n && !*out; i++)
+		if (s->s[i].hold == HOLD_TITLE)
+			shape_words(&s->s[i], out, n);
+	return out;
+}
+
+const Jump jumps[JUMPS] = {{"#next", "nextslide", "next-page"}, {"#previous", "previousslide", "previous-page"}, {"#first", "firstslide", "first-page"}, {"#last", "lastslide", "last-page"}, {"#end", "endshow", "stop"}};
+
+void link_to(const Slide *s, char *out, size_t n) { snprintf(out, n, "#slide-%d", s->id); }
+
+int link_goes(const Deck *d, const char *to, int from)
+{
+	const int by[JUMPS] = {from + 1 < d->n ? from + 1 : -1, from - 1, 0, d->n - 1, d->n};
+	for (int i = 0; i < JUMPS; i++)
+		if (!strcmp(to, jumps[i].to))
+			return by[i];
+	int id = strncmp(to, "#slide-", 7) ? 0 : atoi(to + 7);
+	for (int i = 0; i < d->n && id > 0; i++)
+		if (d->slide[i]->id == id)
+			return i;
+	return -1;
 }
 
 void slide_drop(Slide *s)
@@ -307,6 +339,7 @@ Shape shape_brought(Deck *d, const Deck *o, const Shape *s)
 	if (d == o)
 		return n;
 	text_brought(d, o, &n.text);
+	n.link = n.link ? doc_word(d->pool, o->pool->word[n.link]) : 0;
 	n.pic = pic_brought(d, o, n.pic), n.fill.pic = pic_brought(d, o, n.fill.pic);
 	return n;
 }
@@ -319,6 +352,11 @@ static int design_is(const Design *a, const Design *b)
 Slide *slide_brought(Deck *d, const Deck *o, const Slide *s)
 {
 	Slide *n = slide_copy(d, s);
+	for (int i = 0; i < d->n; i++)
+		if (d->slide[i]->id == s->id) {   /* (there already: this is another. One that was cut is still where links to it go, and so are those that come together) */
+			n->id = slide_id();
+			break;
+		}
 	if (d == o)
 		return n;
 	text_brought(d, o, &n->notes);

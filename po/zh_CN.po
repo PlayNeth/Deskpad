@@ -21185,10 +21185,6 @@ msgid "hidden shapes"
 msgstr "隐藏的形状"
 
 #: apps
-msgid "links on shapes, or to other slides"
-msgstr "形状上的链接或指向其他幻灯片的链接"
-
-#: apps
 msgid "tables that are too big, or whose lines aren't all alike"
 msgstr "过大或线条不一致的表格"
 
@@ -21263,3 +21259,31 @@ msgstr "类别 %d"
 #: apps/show/chartbox.c
 msgid "Series"
 msgstr "系列"
+
+#: apps/show/stage.c
+msgid "Next slide"
+msgstr "下一张幻灯片"
+
+#: apps/show/stage.c
+msgid "Previous slide"
+msgstr "上一张幻灯片"
+
+#: apps/show/stage.c
+msgid "First slide"
+msgstr "第一张幻灯片"
+
+#: apps/show/stage.c
+msgid "Last slide"
+msgstr "最后一张幻灯片"
+
+#: apps/show/stage.c
+msgid "The show's end"
+msgstr "结束放映"
+
+#: apps/show/boxes.c
+msgid "Slide:"
+msgstr "幻灯片："
+
+#: apps/show/main.c
+msgid "links that start programs, or work without a click"
+msgstr "启动程序或无需单击即可触发的链接"

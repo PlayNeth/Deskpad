@@ -158,6 +158,21 @@ static void levels(Buf *b, const List *l, const int *left, const int *first)
 	}
 }
 
+/* an address as OpenDocument has it: another slide by its name; 0: to one that isn't there any more */
+static int link_out(const Out *o, uint32_t word, char *out, size_t n)
+{
+	const char *to = word ? o->d->pool->word[word] : "";
+	int page = strncmp(to, "#slide-", 7) ? -1 : link_goes(o->d, to, 0);
+	if (page >= 0)
+		snprintf(out, n, "#page%d", page + 1);
+	else
+		snprintf(out, n, "%s", to);
+	for (int i = 0; i < JUMPS; i++)
+		if (!strcmp(to, jumps[i].to))
+			snprintf(out, n, "#action?jump=%s", jumps[i].pptx);
+	return *to && (page >= 0 || strncmp(to, "#slide-", 7));
+}
+
 static void words(Out *o, const Para *p)
 {
 	const Doc *d = o->d->pool;
@@ -166,9 +181,11 @@ static void words(Out *o, const Para *p)
 		const Look *l = &d->look[p->run[r].look];
 		Buf t = {0};
 		look(&t, l);
-		if (l->link)
-			put(b, "<text:a xlink:type=\"simple\" xlink:href=\""), esc(b, d->word[l->link], strlen(d->word[l->link])), put(b, "\">");
+		char to[1200];
+		int leads = link_out(o, l->link, to, sizeof to);
 		putf(b, "<text:span text:style-name=\"%s\">", style(o, "T", "text", "", t.p));
+		if (leads)   /* (within the letters' looks: LibreOffice drops the words when it's round them) */
+			put(b, "<text:a xlink:type=\"simple\" xlink:href=\""), esc(b, to, strlen(to)), put(b, "\">");
 		free(t.p);
 		for (int i = a; i < p->run[r].end;) {
 			if (l->field && !strncmp(p->t + i, OBJECT, 3)) {
@@ -193,7 +210,7 @@ static void words(Out *o, const Para *p)
 				esc(b, p->t + i, (size_t)(k - i)), i = k;
 			}
 		}
-		put(b, l->link ? "</text:span></text:a>" : "</text:span>");
+		put(b, leads ? "</text:a></text:span>" : "</text:span>");
 	}
 }
 
@@ -304,8 +321,19 @@ static void named(Buf *b, const Shape *s)
 		put(b, " draw:name=\""), esc(b, s->name, strlen(s->name)), put(b, "\"");
 }
 
-static void said(Buf *b, const Shape *s)   /* (what it shows, in words) */
+static void said(Out *o, const Shape *s)   /* (what a click on it does; what it shows, in words) */
 {
+	Buf *b = &o->body;
+	char to[1200];
+	const char *act = NULL;
+	for (int i = 0; s->link && i < JUMPS; i++)
+		act = strcmp(o->d->pool->word[s->link], jumps[i].to) ? act : jumps[i].odp;
+	if (link_out(o, s->link, to, sizeof to)) {
+		putf(b, "<office:event-listeners><presentation:event-listener script:event-name=\"dom:click\" presentation:action=\"%s\"", act ? act : "show");
+		if (!act)
+			put(b, " xlink:href=\""), esc(b, to, strlen(to)), put(b, "\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onRequest\"");
+		put(b, "/></office:event-listeners>");
+	}
 	if (s->alt)
 		put(b, "<svg:desc>"), esc(b, s->alt, strlen(s->alt)), put(b, "</svg:desc>");
 }
@@ -353,7 +381,7 @@ static void table(Out *o, const Shape *s)
 		put(b, "</table:table-row>");
 	}
 	free(row);
-	put(b, "</table:table>"), said(b, s), put(b, "</draw:frame>");
+	put(b, "</table:table>"), said(o, s), put(b, "</draw:frame>");
 }
 
 static void adjusted(Buf *b, const Shape *s)   /* (where its yellow handles are) */
@@ -415,7 +443,7 @@ static void shape(Out *o, const Shape *s, const char *master)
 		for (int i = 0; s->chart->from == DECK_ODP && i < s->chart->npart; i++)
 			if (*s->chart->part[i].dir)
 				putf(b, "<draw:image xlink:href=\"./ObjectReplacements/Object %d\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>", o->nchart);
-		said(b, s), put(b, "</draw:frame>");
+		said(o, s), put(b, "</draw:frame>");
 		return;
 	}
 	if (s->kind == SH_PIC) {
@@ -423,7 +451,7 @@ static void shape(Out *o, const Shape *s, const char *master)
 			return;
 		o->pic[s->pic] = 1;
 		putf(b, "<draw:frame draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), place(o, s);
-		putf(b, "><draw:image xlink:href=\"Pictures/%d.%s\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"><text:p/></draw:image>", s->pic, o->d->pool->pic[s->pic - 1].kind), said(b, s), put(b, "</draw:frame>");
+		putf(b, "><draw:image xlink:href=\"Pictures/%d.%s\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"><text:p/></draw:image>", s->pic, o->d->pool->pic[s->pic - 1].kind), said(o, s), put(b, "</draw:frame>");
 		return;
 	}
 	if (s->kind == SH_LINE && !s->turn && !s->npath) {
@@ -442,26 +470,26 @@ static void shape(Out *o, const Shape *s, const char *master)
 			put(b, "\"");
 			free(g.xy);
 		}
-		put(b, ">"), said(b, s), putf(b, "<text:p/></draw:%s>", bent || curved ? "connector" : "line");
+		put(b, ">"), said(o, s), putf(b, "<text:p/></draw:%s>", bent || curved ? "connector" : "line");
 		return;
 	}
 	if (s->hold && s->hold <= HOLD_BODY && master) {
 		snprintf(parent, sizeof parent, "%s-%s", master, up[s->hold]);
 		putf(b, "<draw:frame presentation:style-name=\"%s\" draw:layer=\"layout\" presentation:class=\"%s\"", graphic(o, s, parent), cls[s->hold]), named(b, s), place(o, s);
 		if (shape_blank(s)) {
-			put(b, " presentation:placeholder=\"true\"><draw:text-box/>"), said(b, s), put(b, "</draw:frame>");
+			put(b, " presentation:placeholder=\"true\"><draw:text-box/>"), said(o, s), put(b, "</draw:frame>");
 			return;
 		}
 		put(b, " presentation:user-transformed=\"true\"><draw:text-box>");
-		paragraphs(o, &s->text, 0, s->text.n), put(b, "</draw:text-box>"), said(b, s), put(b, "</draw:frame>");
+		paragraphs(o, &s->text, 0, s->text.n), put(b, "</draw:text-box>"), said(o, s), put(b, "</draw:frame>");
 		return;
 	}
 	if (s->kind == SH_SHAPE && !strcmp(s->geom, "rect") && !s->fill.kind && s->line == AUTO_COLOR && !s->flipx && !s->flipy) {   /* (only text) */
 		putf(b, "<draw:frame draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), place(o, s), put(b, "><draw:text-box>");
-		paragraphs(o, &s->text, 0, s->text.n), put(b, "</draw:text-box>"), said(b, s), put(b, "</draw:frame>");
+		paragraphs(o, &s->text, 0, s->text.n), put(b, "</draw:text-box>"), said(o, s), put(b, "</draw:frame>");
 		return;
 	}
-	putf(b, "<draw:custom-shape draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), place(o, s), put(b, ">"), said(b, s);
+	putf(b, "<draw:custom-shape draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), place(o, s), put(b, ">"), said(o, s);
 	paragraphs(o, &s->text, 0, s->text.n), outline(o, s), put(b, "</draw:custom-shape>");
 }
 
@@ -469,7 +497,7 @@ static void shape(Out *o, const Shape *s, const char *master)
 
 #define NS_ "xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" " \
 	"xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:meta=\"urn:oasis:names:tc:opendocument:xmlns:meta:1.0\" xmlns:presentation=\"urn:oasis:names:tc:opendocument:xmlns:presentation:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" " \
-	"xmlns:smil=\"urn:oasis:names:tc:opendocument:xmlns:smil-compatible:1.0\" xmlns:anim=\"urn:oasis:names:tc:opendocument:xmlns:animation:1.0\" xmlns:deskpad=\"https://github.com/PlayNeth/Deskpad\" xmlns:loext=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\" office:version=\"1.3\""
+	"xmlns:script=\"urn:oasis:names:tc:opendocument:xmlns:script:1.0\" xmlns:dom=\"http://www.w3.org/2001/xml-events\" xmlns:smil=\"urn:oasis:names:tc:opendocument:xmlns:smil-compatible:1.0\" xmlns:anim=\"urn:oasis:names:tc:opendocument:xmlns:animation:1.0\" xmlns:deskpad=\"https://github.com/PlayNeth/Deskpad\" xmlns:loext=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\" office:version=\"1.3\""
 
 static void part(ZipOut *z, const char *name, const Buf *b)
 {

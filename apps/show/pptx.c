@@ -30,6 +30,7 @@ typedef struct {
 	Node *types;                          /* ([Content_Types].xml, once it's been asked for) */
 	struct { char key[160]; int design; } made[200]; int nmade;
 	struct { char part[160]; int pic; } pics[1000]; int npics;
+	struct { char part[200]; int id; } *page; int npage;   /* (the slides there are, known before they're read: for links to them) */
 } In;
 
 static const char *const color_names[C_COLORS] = {"dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"};
@@ -482,6 +483,28 @@ static void outline_in(const Node *pr, Shape *s)
 
 typedef struct { Look l; Set s; int kind; char dot[24]; int from; double before, after; } Level;   /* (before, after: parts of its size, when they're so; kind: -1 no bullet) */
 
+/* what a click does (hlinkClick): the address or the place in the presentation, as a word of the pool's; 0 when it's nothing
+ * we do (which is said to be lost) */
+static uint32_t link_in(In *in, const Node *h)
+{
+	const char *act = at(h, "action"), *jump = act ? strstr(act, "jump=") : NULL;
+	char to[1024] = "", t[40];
+	int out = 0, leads = h && at(h, "r:id") && *at(h, "r:id") && target(in->here, at(h, "r:id"), NULL, to, sizeof to, &out);
+	for (int i = 0; jump && i < JUMPS; i++)
+		if (!strcmp(jump + 5, jumps[i].pptx))
+			return doc_word(in->d->pool, jumps[i].to);
+	if (leads && (out || *to == '#') && (!act || !*act || strstr(act, "hlinkfile") || strstr(act, "hlinkpres")))
+		return doc_word(in->d->pool, to);
+	for (int i = 0; leads && !out && i < in->npage; i++)
+		if (!strcmp(in->page[i].part, to)) {
+			snprintf(t, sizeof t, "#slide-%d", in->page[i].id);
+			return doc_word(in->d->pool, t);
+		}
+	if (h && (leads || (act && *act && !strstr(act, "noaction") && !strstr(act, "media"))))   /* (a video's is to play it) */
+		in->d->lost |= LOST_LINKS;
+	return 0;
+}
+
 static void look_in(In *in, const Node *r, Look *l)
 {
 	const char *v;
@@ -510,14 +533,9 @@ static void look_in(In *in, const Node *r, Look *l)
 		l->back = c;
 	if ((v = at(kid(r, "latin"), "typeface")) && *v)
 		look_font(l, !strncmp(v, "+mj", 3) ? in->major : !strncmp(v, "+mn", 3) ? in->minor : v);
-	const Node *h = kid(r, "hlinkClick");
-	char to[1024];
-	int out = 0;
-	int leads = h && at(h, "r:id") && target(in->here, at(h, "r:id"), NULL, to, sizeof to, &out);
-	if (h && !out && (leads || at(h, "action")))   /* (to a slide) */
-		in->d->lost |= LOST_LINKS;
-	else if (leads)
-		l->link = doc_word(in->d->pool, to), l->color = in->color[C_LINK];
+	uint32_t to = link_in(in, kid(r, "hlinkClick"));
+	if (to)
+		l->link = to, l->color = in->color[C_LINK];
 }
 
 static int symbol(const char *t)   /* (Wingdings' and Symbol's bullets, by the letters they're under) */
@@ -701,7 +719,7 @@ static void box_in(const Node *b, Shape *s)   /* (bodyPr) */
 
 /* ---------- shapes ---------- */
 
-typedef struct Group { double ox, oy, cx, cy, sx, sy, w, h, turn; int flipx, flipy; const struct Group *up; Paint fill; } Group;
+typedef struct Group { double ox, oy, cx, cy, sx, sy, w, h, turn; int flipx, flipy; const struct Group *up; Paint fill; uint32_t link; } Group;
 
 static const Node *holder_in(const Part *p, const char *type, const char *idx, int by_idx)
 {
@@ -878,7 +896,8 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 		if (is(n, "grpSp")) {
 			const Node *x = kid_at(n, "grpSpPr/xfrm");
 			Shape at0 = shape_new(SH_SHAPE, 0, 0, 0, 0);
-			Group k = {.up = g, .sx = 1, .sy = 1};
+			uint32_t to = link_in(in, kid_at(n, "nvGrpSpPr/cNvPr/hlinkClick"));
+			Group k = {.up = g, .sx = 1, .sy = 1, .link = to ? to : g ? g->link : 0};
 			place_in(x, &at0);
 			double cw = at_num(kid(x, "chExt"), "cx", 0) / EMU, ch = at_num(kid(x, "chExt"), "cy", 0) / EMU;
 			k.ox = at0.x, k.oy = at0.y, k.w = at0.w, k.h = at0.h, k.turn = at0.turn, k.flipx = at0.flipx, k.flipy = at0.flipy;
@@ -901,9 +920,12 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 			in->d->lost |= LOST_HIDDEN;
 			continue;
 		}
-		if (kid_at(nv, "cNvPr/hlinkClick") || kid_at(nv, "cNvPr/hlinkHover"))
+		if (kid_at(nv, "cNvPr/hlinkHover"))
 			in->d->lost |= LOST_LINKS;
 		Shape s = shape_new(line ? SH_LINE : pic ? SH_PIC : SH_SHAPE, 0, 0, 0, 0);
+		s.link = link_in(in, kid_at(nv, "cNvPr/hlinkClick"));
+		if (!s.link && g)
+			s.link = g->link;
 		if ((v = at(kid(nv, "cNvPr"), "name")))
 			snprintf(s.name, sizeof s.name, "%.63s", v);
 		if ((v = at(kid(nv, "cNvPr"), "descr")) && *v && !(s.alt = strdup(v)))
@@ -1024,7 +1046,7 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 			s.fit = FIT_SHRINK;
 		if (s.hold && !s.text.n)
 			s.hold = 0;
-		if (s.kind == SH_SHAPE && !s.text.n && !s.fill.kind && s.line == AUTO_COLOR) {   /* (nothing to be seen) */
+		if (s.kind == SH_SHAPE && !s.text.n && !s.fill.kind && s.line == AUTO_COLOR && !s.link) {   /* (nothing to be seen) */
 			shape_free(&s);
 			continue;
 		}
@@ -1205,6 +1227,8 @@ static void slide_in(In *in, const char *part)
 	theme_in(in, m);
 	in->here = in->slide = p;
 	Slide *s = slide_new(d);
+	for (int i = 0; i < in->npage; i++)
+		s->id = strcmp(in->page[i].part, part) ? s->id : in->page[i].id;
 	s->design = design_in(in);
 	Paint f = {0};
 	if (back_in(in, p, &f))
@@ -1262,6 +1286,12 @@ int pptx_load(Deck *d, const Zip *z)
 		size_t n;
 		d->w = fmin(fmax(at_num(sz, "cx", 12192000) / EMU, 72), 4000), d->h = fmin(fmax(at_num(sz, "cy", 6858000) / EMU, 72), 4000);
 		in->other = kid(p->root, "defaultTextStyle");
+		for (const Node *s = l ? l->kid : NULL; s && in->npage < 5000; s = s->next) {
+			if (!(in->page = realloc(in->page, (size_t)(in->npage + 1) * sizeof *in->page)))
+				abort();
+			if (is(s, "sldId") && target(p, at(s, "r:id"), NULL, in->page[in->npage].part, sizeof in->page->part, NULL))
+				in->page[in->npage++].id = slide_id();
+		}
 		for (const Node *s = l ? l->kid : NULL; s && d->n < 5000; s = s->next) {
 			char to[200];
 			if (is(s, "sldId") && target(p, at(s, "r:id"), NULL, to, sizeof to, NULL)) {
@@ -1301,6 +1331,6 @@ int pptx_load(Deck *d, const Zip *z)
 	tree_free(in->types);
 	for (int i = 0; i < in->npart; i++)
 		tree_free(in->part[i].root), tree_free(in->part[i].rels);
-	free(in);
+	free(in->page), free(in);
 	return bad;
 }

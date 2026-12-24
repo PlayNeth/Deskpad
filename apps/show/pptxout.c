@@ -77,7 +77,26 @@ static int link_rel(Out *o, uint32_t word)
 	if (o->nlink == 4000)
 		return 0;
 	o->word[o->nlink] = word;
-	return o->link[o->nlink++] = rel_add(o, "hyperlink", o->d->pool->word[word], 1);
+	const char *to = o->d->pool->word[word];
+	int slide = link_goes(o->d, to, 0);
+	char t[64];
+	snprintf(t, sizeof t, "../slides/slide%d.xml", slide + 1);
+	return o->link[o->nlink++] = slide >= 0 ? rel_add(o, "slide", t, 0) : rel_add(o, "hyperlink", to, 1);
+}
+
+/* what a click does: an address, a slide, or one that's found as it's shown (the next one...); nothing, when it's to a slide
+ * that isn't there any more */
+static void click(Out *o, uint32_t word)
+{
+	const char *to = word ? o->d->pool->word[word] : "";
+	for (int i = 0; i < JUMPS; i++)
+		if (!strcmp(to, jumps[i].to)) {
+			zip_printf(o->z, "<a:hlinkClick r:id=\"\" action=\"ppaction://hlinkshowjump?jump=%s\"/>", jumps[i].pptx);
+			return;
+		}
+	int slide = !strncmp(to, "#slide-", 7), r = !*to || (slide && link_goes(o->d, to, 0) < 0) ? 0 : link_rel(o, word);
+	if (r)
+		zip_printf(o->z, "<a:hlinkClick r:id=\"rId%d\"%s/>", r, slide ? " action=\"ppaction://hlinksldjump\"" : "");
 }
 
 /* ---- paint ---- */
@@ -128,9 +147,8 @@ static void look(Out *o, const Look *l, const char *tag)
 	static const char *const for_[] = {"latin", "cs"};
 	for (int i = 0; i < 2; i++)
 		zip_printf(z, "<a:%s typeface=\"", for_[i]), zip_text(z, l->font, strlen(l->font)), zip_put(z, "\"/>");
-	int r = l->link && strcmp(tag, "endParaRPr") ? link_rel(o, l->link) : 0;
-	if (r)
-		zip_printf(z, "<a:hlinkClick r:id=\"rId%d\"/>", r);
+	if (strcmp(tag, "endParaRPr"))
+		click(o, l->link);
 	zip_printf(z, "</a:%s>", tag);
 }
 
@@ -301,7 +319,7 @@ static void named(Out *o, const Shape *s, const char *other)
 	zip_printf(o->z, "<p:cNvPr id=\"%d\" name=\"", id), zip_text(o->z, t, strlen(t));
 	if (s->alt)
 		zip_put(o->z, "\" descr=\""), zip_text(o->z, s->alt, strlen(s->alt));
-	zip_put(o->z, "\"/>");
+	zip_put(o->z, "\">"), click(o, s->link), zip_put(o->z, "</p:cNvPr>");
 }
 
 static void table(Out *o, const Shape *s)

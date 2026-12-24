@@ -273,7 +273,7 @@ Pendant le diaporama, Espace, un clic ou la flèche droite avance, et la flèche
 - Dessinez des formes, des traits et des zones de texte depuis la barre d'outils. Des repères apparaissent pendant que vous faites glisser, pour aligner les objets entre eux.
 - Diaporama > Transition définit comment une diapositive arrive, et si elle avance toute seule.
 - Écrivez ce que vous comptez dire dans les notes, sous la diapositive.
-- Ctrl+clic sur un lien l'ouvre. Pendant le diaporama, un simple clic suffit.
+- Sélectionnez du texte ou une forme et appuyez sur Ctrl+K pour créer un lien vers une adresse ou une autre diapositive. Ctrl+clic sur un lien l'ouvre. Pendant le diaporama, un simple clic suffit.
 - Insertion > Graphique ajoute un graphique : tapez ses noms et ses nombres dans la boîte de dialogue. Double-cliquez sur un graphique pour le modifier.
 - Les animations, sons et vidéos d'autres programmes ne sont pas conservés. Show le signale à l'ouverture d'une présentation qui en contient.
 ! deskpad-show | Ouvrir Deskpad Show

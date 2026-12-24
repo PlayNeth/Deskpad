@@ -65,7 +65,7 @@ static unsigned tool_state(int id)
 	case W_UNDO: return deck->nundo ? 0 : TOOL_OFF;
 	case W_REDO: return deck->nredo ? 0 : TOOL_OFF;
 	case W_CUT: case W_COPY: return marked() || (in_text == IN_NONE && nsel) || win->focus == panel ? 0 : TOOL_OFF;
-	case W_LINK: return in_text != IN_NONE || (nsel == 1 && shape_at(sel[0])->kind == SH_SHAPE) ? 0 : TOOL_OFF;
+	case W_LINK: return in_text != IN_NONE || nsel ? 0 : TOOL_OFF;
 	case W_BOLD: return none | (l && l->flags & L_BOLD ? TOOL_ON : 0);
 	case W_ITALIC: return none | (l && l->flags & L_ITALIC ? TOOL_ON : 0);
 	case W_UNDER: return none | (l && l->flags & L_UNDER ? TOOL_ON : 0);
@@ -745,7 +745,7 @@ static void new_deck(void)
 }
 
 static const struct { unsigned bit; const char *name; } lost_names[] = {{LOST_MOTION, N_("things that move within a slide")}, {LOST_CHARTS, N_("charts and what's from other programs")}, {LOST_MEDIA, N_("sound and video")}, {LOST_SMART, N_("diagrams")}, {LOST_NOTE, N_("comments")}, {LOST_CODE, N_("macros")}, {LOST_OTHER, N_("equations and pictures of a kind that isn't shown")},
-	{LOST_HIDDEN, N_("hidden shapes")}, {LOST_LINKS, N_("links on shapes, or to other slides")}, {LOST_CELLS, N_("tables that are too big, or whose lines aren't all alike")}, {LOST_DAMAGED, N_("parts of the file that are damaged")}};
+	{LOST_HIDDEN, N_("hidden shapes")}, {LOST_LINKS, N_("links that start programs, or work without a click")}, {LOST_CELLS, N_("tables that are too big, or whose lines aren't all alike")}, {LOST_DAMAGED, N_("parts of the file that are damaged")}};
 
 static int lost_list(unsigned lost, char *t, size_t size)
 {
@@ -1064,7 +1064,7 @@ static void run(UiWindow *uw, int id)
 	case M_CHART: chart_insert(); break;
 	case M_CHART_EDIT: chart_edit(); break;
 	case M_LINK: link_box(); break;
-	case M_OPEN_LINK: follow_link(menu_link); break;
+	case M_OPEN_LINK: link_follow(menu_link); break;
 	case M_NUMBER: field_put(FIELD_PAGE); break;
 	case M_DATE: field_put(FIELD_DATE); break;
 	case M_BOLD: toggle(L_BOLD, _("Bold")); break;
@@ -1170,7 +1170,7 @@ static void menubar_clicked(Widget *w)
 		{.label = _("Select All\tCtrl+A"), .id = M_ALL}, {.separator = 1}, {.label = _("Find...\tCtrl+F"), .id = M_FIND}, {.label = _("Replace...\tCtrl+H"), .id = M_REPLACE}};
 	const UiMenuItem show_[] = {{.label = _("Slides and Notes"), .id = M_PANELS, .checked = panels}, {.label = _("Zoom"), .sub = zm, .nsub = 8}};
 	const UiMenuItem fld[] = {{.label = _("Slide Number"), .id = M_NUMBER}, {.label = _("Date"), .id = M_DATE}};
-	const UiMenuItem insert[] = {{.label = _("New Slide\tCtrl+M"), .id = M_S_NEW}, {.separator = 1}, {.label = _("Text Box"), .id = M_TEXTBOX}, {.label = _("Picture..."), .id = M_PICTURE}, {.label = _("Table..."), .id = M_TABLE}, {.label = _("Chart..."), .id = M_CHART}, {.label = _("Link...\tCtrl+K"), .id = M_LINK, .disabled = off}, {.label = _("Field"), .sub = fld, .nsub = 2, .disabled = off}};
+	const UiMenuItem insert[] = {{.label = _("New Slide\tCtrl+M"), .id = M_S_NEW}, {.separator = 1}, {.label = _("Text Box"), .id = M_TEXTBOX}, {.label = _("Picture..."), .id = M_PICTURE}, {.label = _("Table..."), .id = M_TABLE}, {.label = _("Chart..."), .id = M_CHART}, {.label = _("Link...\tCtrl+K"), .id = M_LINK, .disabled = off && !nsel}, {.label = _("Field"), .sub = fld, .nsub = 2, .disabled = off}};
 	const UiMenuItem more[] = {{.label = _("Bold\tCtrl+B"), .id = M_BOLD, .checked = (l->flags & L_BOLD) != 0}, {.label = _("Italic\tCtrl+I"), .id = M_ITALIC, .checked = (l->flags & L_ITALIC) != 0}, {.label = _("Underline\tCtrl+U"), .id = M_UNDER, .checked = (l->flags & L_UNDER) != 0},
 		{.label = _("Strikethrough"), .id = M_STRIKE, .checked = (l->flags & L_STRIKE) != 0}, {.label = _("Superscript"), .id = M_SUP, .checked = (l->flags & L_SUP) != 0}, {.label = _("Subscript"), .id = M_SUB, .checked = (l->flags & L_SUB) != 0}, {.separator = 1}, {.label = _("Larger letters"), .id = M_GROW}, {.label = _("Smaller letters"), .id = M_SHRINK}};
 	const UiMenuItem at_[] = {{.label = _("Left\tCtrl+L"), .id = M_LEFT, .radio = 1, .checked = a == (rtl ? A_END : A_START)}, {.label = _("Center\tCtrl+E"), .id = M_CENTER, .radio = 1, .checked = a == A_CENTER}, {.label = _("Right\tCtrl+R"), .id = M_RIGHT, .radio = 1, .checked = a == (rtl ? A_START : A_END)}, {.label = _("Justified\tCtrl+J"), .id = M_JUSTIFY, .radio = 1, .checked = a == A_JUSTIFY},
@@ -1216,9 +1216,9 @@ void context_menu(int x, int y)
 	free(menu_link);
 	if (!(menu_link = strdup(link_here())))
 		abort();
-	if (*menu_link && *menu_link != '#')
+	if (*menu_link)
 		m[n++] = (UiMenuItem){.label = _("Open Link"), .id = M_OPEN_LINK};
-	if (in_text != IN_NONE)
+	if (in_text != IN_NONE || nsel)
 		m[n++] = (UiMenuItem){.label = _("Link...\tCtrl+K"), .id = M_LINK};
 	if (nsel) {
 		m[n++] = (UiMenuItem){.label = _("Order"), .sub = order_, .nsub = 4}, m[n++] = (UiMenuItem){.label = _("Line Up"), .sub = al, .nsub = 10}, m[n++] = (UiMenuItem){.label = _("Flip"), .sub = flip, .nsub = 2};

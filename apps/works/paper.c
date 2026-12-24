@@ -744,7 +744,7 @@ void paper_image(Paper *p, double x, double y, double w, double h, const uint32_
 
 void paper_link(Paper *p, double x, double y, double w, double h, const char *address)
 {
-	if (p->s)
+	if (p->s || *address == '#')   /* (a place in the document itself: not kept in a PDF) */
 		return;
 	Buf b = {0};
 	x = p->mx + x * p->mk, y = p->my + y * p->mk, w *= p->mk, h *= p->mk;

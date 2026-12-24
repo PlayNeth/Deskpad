@@ -273,7 +273,7 @@ Durante a apresentação, a barra de espaços, um clique ou a seta para a direit
 - Desenhe formas, linhas e caixas de texto a partir da barra de ferramentas. Enquanto arrasta, surgem linhas que ajudam a alinhar os elementos entre si.
 - Apresentação de diapositivos > Transição define como um diapositivo entra e se avança automaticamente.
 - Escreva o que pretende dizer nas notas, por baixo do diapositivo.
-- Ctrl+clique numa hiperligação para a abrir. Durante a apresentação, basta um clique.
+- Selecione texto ou uma forma e prima Ctrl+K para criar uma hiperligação para um endereço ou outro diapositivo. Ctrl+clique numa hiperligação para a abrir. Durante a apresentação, basta um clique.
 - Inserir > Gráfico coloca um gráfico: escreva os nomes e os números na caixa. Faça duplo clique num gráfico para o alterar.
 - As animações, o som e o vídeo de outros programas não são mantidos. O Show avisa quando abre uma apresentação que os contenha.
 ! deskpad-show | Abrir o Deskpad Show

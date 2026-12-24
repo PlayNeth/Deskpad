@@ -21540,10 +21540,6 @@ msgid "hidden shapes"
 msgstr "الأشكال المخفية"
 
 #: apps
-msgid "links on shapes, or to other slides"
-msgstr "الارتباطات على الأشكال أو إلى شرائح أخرى"
-
-#: apps
 msgid "tables that are too big, or whose lines aren't all alike"
 msgstr "الجداول الكبيرة جدًا أو ذات الخطوط المختلفة"
 
@@ -21618,3 +21614,31 @@ msgstr "الفئة %d"
 #: apps/show/chartbox.c
 msgid "Series"
 msgstr "السلسلة"
+
+#: apps/show/stage.c
+msgid "Next slide"
+msgstr "الشريحة التالية"
+
+#: apps/show/stage.c
+msgid "Previous slide"
+msgstr "الشريحة السابقة"
+
+#: apps/show/stage.c
+msgid "First slide"
+msgstr "الشريحة الأولى"
+
+#: apps/show/stage.c
+msgid "Last slide"
+msgstr "الشريحة الأخيرة"
+
+#: apps/show/stage.c
+msgid "The show's end"
+msgstr "نهاية العرض"
+
+#: apps/show/boxes.c
+msgid "Slide:"
+msgstr "الشريحة:"
+
+#: apps/show/main.c
+msgid "links that start programs, or work without a click"
+msgstr "ارتباطات تشغّل برامج أو تعمل دون نقر"

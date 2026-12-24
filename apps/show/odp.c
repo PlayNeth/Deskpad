@@ -20,6 +20,8 @@ typedef struct {
 	struct { char name[200]; int pic; } pics[1000]; int npics;
 	int scope;
 	const char *footer, *date;       /* (a slide's, when it has its own) */
+	struct { const char *name; int id; } *page; int npage;   /* (the slides there are, known before they're read: for links to them) */
+	uint32_t under;                  /* (the link of the draw:a we're in; 0: in none) */
 } In;
 
 static double len(const char *v, double other)   /* (points) */
@@ -355,6 +357,57 @@ static void list_set(In *in, const Node *ls, int lv, const int *from, Set *s)
 	s->list = deck_list(in->d, &l);
 }
 
+/* an address as a word of the pool's: "#page3", another slide by its name, as links to it are kept here; "#action?jump=...",
+ * what LibreOffice says for the next one and such */
+static uint32_t link_in(In *in, const char *to)
+{
+	char t[300];
+	size_t n = 0;
+	if (*to != '#')
+		return doc_word(in->d->pool, to);
+	const char *jump = strstr(to, "?jump=");
+	for (int i = 0; jump && i < JUMPS; i++)
+		if (!strcmp(jump + 6, jumps[i].pptx))
+			return doc_word(in->d->pool, jumps[i].to);
+	for (const char *p = to + 1; *p && n < sizeof t - 1; p++) {   /* (%20, in some) */
+		int c = *p == '%' && isxdigit((unsigned char)p[1]) && isxdigit((unsigned char)p[2]);
+		char hex[3] = {c ? p[1] : 0, c ? p[2] : 0, 0};
+		t[n++] = c ? (char)strtol(hex, NULL, 16) : *p, p += c ? 2 : 0;
+	}
+	t[n] = 0;
+	for (int i = 0; i < in->npage; i++) {
+		char usual[24];
+		snprintf(usual, sizeof usual, "page%d", i + 1);
+		const char *name = in->page[i].name ? in->page[i].name : usual;
+		if (!strcmp(name, t) || !strcmp(name, to + 1)) {
+			snprintf(t, sizeof t, "#slide-%d", in->page[i].id);
+			return doc_word(in->d->pool, t);
+		}
+	}
+	return doc_word(in->d->pool, to);
+}
+
+/* what a click on a shape does; 0 when it's nothing we do (which is said to be lost) */
+static uint32_t click_in(In *in, const Node *of)
+{
+	uint32_t to = 0;
+	for (const Node *n = of ? of->kid : NULL; n; n = n->next) {
+		const char *when = at(n, "event-name"), *act = at(n, "action"), *href = at(n, "href");
+		uint32_t had = to;
+		if (!n->name)
+			continue;
+		if (is(n, "event-listener") && when && strstr(when, "click") && act && !to) {
+			for (int i = 0; i < JUMPS; i++)
+				to = strcmp(act, jumps[i].odp) ? to : doc_word(in->d->pool, jumps[i].to);
+			if (!to && !strcmp(act, "show") && href && *href)
+				to = link_in(in, href);
+		}
+		if (to == had && !same(act, "none"))
+			in->d->lost |= LOST_LINKS;
+	}
+	return to;
+}
+
 static void spans(In *in, const Node *n, Look l, Para *p, int deep)
 {
 	Doc *d = in->d->pool;
@@ -385,7 +438,7 @@ static void spans(In *in, const Node *n, Look l, Para *p, int deep)
 		} else if (is(k, "a") && deep < 30) {
 			Look o = l;
 			if (at(k, "href") && *at(k, "href"))
-				o.link = doc_word(d, at(k, "href"));
+				o.link = link_in(in, at(k, "href"));
 			spans(in, k, o, p, deep + 1);
 		} else if (is(k, "s")) {
 			for (int i = (int)fmin(at_num(k, "c", 1), 10000); i > 0; i--)
@@ -987,9 +1040,12 @@ static void shapes_in(In *in, const Node *from, Taken take, void *arg, int deep)
 		if (!n->name)
 			continue;
 		if (is(n, "g") || is(n, "a")) {
-			in->d->lost |= is(n, "a") ? LOST_LINKS : 0;
+			uint32_t had = in->under;
+			if (is(n, "a") && at(n, "href") && *at(n, "href"))
+				in->under = link_in(in, at(n, "href"));
 			if (deep < 40)
 				shapes_in(in, n, take, arg, deep + 1);
+			in->under = had;
 			continue;
 		}
 		int frame = is(n, "frame"), line = is(n, "line") || is(n, "connector") || is(n, "measure");
@@ -1005,8 +1061,8 @@ static void shapes_in(In *in, const Node *from, Taken take, void *arg, int deep)
 				if (pn || !style(in, "graphic", name))
 					family = style(in, "presentation", name) ? "presentation" : "graphic";
 			}
-		if (kid(n, "event-listeners"))
-			in->d->lost |= LOST_LINKS;
+		s.link = click_in(in, kid(n, "event-listeners"));
+		s.link = s.link ? s.link : in->under;
 		Base b = {.family = family, .name = name};
 		int ng = chain(in, family, name, g, 32);
 		Drawn w = {0};
@@ -1293,6 +1349,7 @@ static void slide_in(In *in, const Node *n)
 	Deck *d = in->d;
 	const char *sn = NULL, *v;
 	Slide *s = slide_new(d);
+	s->id = in->page[d->n].id;
 	in->footer = in->date = NULL;            /* (the master's own, till this one's are put in it) */
 	int m = master_of(in, at(n, "master-page-name")), show[3] = {0};
 	static const char *const says[] = {"display-date-time", "display-footer", "display-page-number"};
@@ -1407,7 +1464,13 @@ int odp_load(Deck *d, const Zip *z)
 				d->w = fmin(fmax(lena(l, "page-width", 793.7), 72), 4000), d->h = fmin(fmax(lena(l, "page-height", 446.5), 72), 4000);
 				break;
 			}
-		for (const Node *n = p->kid; n && d->n < 5000; n = n->next)
+		for (const Node *n = p->kid; n && in->npage < 5000; n = n->next)
+			if (is(n, "page")) {
+				if (!(in->page = realloc(in->page, (size_t)(in->npage + 1) * sizeof *in->page)))
+					abort();
+				in->page[in->npage].name = at(n, "name"), in->page[in->npage++].id = slide_id();
+			}
+		for (const Node *n = p->kid; n && d->n < in->npage; n = n->next)
 			if (is(n, "page"))
 				slide_in(in, n);
 		d->lost |= macros(z) ? LOST_CODE : 0;
@@ -1418,7 +1481,7 @@ int odp_load(Deck *d, const Zip *z)
 			for (int k = 0; k < 3; k++)
 				if (in->master[i].has[k])
 					shape_free(&in->master[i].foot[k]);
-		tree_free(in->parts), free(in->s), free(in);
+		tree_free(in->parts), free(in->page), free(in->s), free(in);
 		bad = 0;
 	}
 	tree_free(content), tree_free(styles), tree_free(meta);

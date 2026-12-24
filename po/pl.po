@@ -21327,10 +21327,6 @@ msgid "hidden shapes"
 msgstr "ukryte kształty"
 
 #: apps
-msgid "links on shapes, or to other slides"
-msgstr "łącza na kształtach lub do innych slajdów"
-
-#: apps
 msgid "tables that are too big, or whose lines aren't all alike"
 msgstr "tabele zbyt duże lub o różnych liniach"
 
@@ -21405,3 +21401,31 @@ msgstr "Kategoria %d"
 #: apps/show/chartbox.c
 msgid "Series"
 msgstr "Seria"
+
+#: apps/show/stage.c
+msgid "Next slide"
+msgstr "Następny slajd"
+
+#: apps/show/stage.c
+msgid "Previous slide"
+msgstr "Poprzedni slajd"
+
+#: apps/show/stage.c
+msgid "First slide"
+msgstr "Pierwszy slajd"
+
+#: apps/show/stage.c
+msgid "Last slide"
+msgstr "Ostatni slajd"
+
+#: apps/show/stage.c
+msgid "The show's end"
+msgstr "Koniec pokazu"
+
+#: apps/show/boxes.c
+msgid "Slide:"
+msgstr "Slajd:"
+
+#: apps/show/main.c
+msgid "links that start programs, or work without a click"
+msgstr "łącza, które uruchamiają programy lub działają bez kliknięcia"

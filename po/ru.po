@@ -21327,10 +21327,6 @@ msgid "hidden shapes"
 msgstr "скрытые фигуры"
 
 #: apps
-msgid "links on shapes, or to other slides"
-msgstr "ссылки на фигурах или на другие слайды"
-
-#: apps
 msgid "tables that are too big, or whose lines aren't all alike"
 msgstr "таблицы, которые слишком велики или имеют разные линии"
 
@@ -21405,3 +21401,31 @@ msgstr "Категория %d"
 #: apps/show/chartbox.c
 msgid "Series"
 msgstr "Ряд"
+
+#: apps/show/stage.c
+msgid "Next slide"
+msgstr "Следующий слайд"
+
+#: apps/show/stage.c
+msgid "Previous slide"
+msgstr "Предыдущий слайд"
+
+#: apps/show/stage.c
+msgid "First slide"
+msgstr "Первый слайд"
+
+#: apps/show/stage.c
+msgid "Last slide"
+msgstr "Последний слайд"
+
+#: apps/show/stage.c
+msgid "The show's end"
+msgstr "Конец показа"
+
+#: apps/show/boxes.c
+msgid "Slide:"
+msgstr "Слайд:"
+
+#: apps/show/main.c
+msgid "links that start programs, or work without a click"
+msgstr "ссылки, запускающие программы или срабатывающие без щелчка"

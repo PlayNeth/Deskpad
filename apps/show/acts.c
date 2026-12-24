@@ -896,7 +896,7 @@ void slides_duplicate(void)
 	int at = w[n - 1] + 1;
 	deck_begin(deck, _("Duplicate"));
 	for (int i = 0; i < n; i++)
-		deck_put(deck, at + i, slide_copy(deck, deck->slide[w[i]]));
+		deck_put(deck, at + i, slide_brought(deck, deck, deck->slide[w[i]]));
 	deck_end(deck);
 	free(w);
 	slide_go(at);

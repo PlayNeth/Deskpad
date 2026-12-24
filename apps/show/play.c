@@ -226,16 +226,30 @@ static void menu(int x, int y)
 	static UiMenuItem to[MOST];
 	int n = 0, from = here - MOST / 2 > deck->n - MOST ? deck->n - MOST : here - MOST / 2;
 	for (int i = from < 0 ? 0 : from; i < deck->n && n < MOST; i++) {
-		char t[48] = "";
-		for (int k = 0; k < deck->slide[i]->n && !*t; k++)
-			if (deck->slide[i]->s[k].hold == HOLD_TITLE)
-				shape_words(&deck->slide[i]->s[k], t, sizeof t);
-		snprintf(name[n], sizeof name[n], "%d  %s", i + 1, t);
+		char t[48];
+		snprintf(name[n], sizeof name[n], "%d  %s", i + 1, slide_title(deck->slide[i], t, sizeof t));
 		to[n] = (UiMenuItem){.label = name[n], .id = P_GO + i, .radio = 1, .checked = i == here && !ended}, n++;
 	}
 	const UiMenuItem m[] = {{.label = _("Next"), .id = P_NEXT}, {.label = _("Previous"), .id = P_BACK, .disabled = !here}, {.separator = 1}, {.label = _("Go To"), .sub = to, .nsub = n}, {.label = _("Black Screen\tB"), .id = P_BLACK, .checked = blank == 1}, {.label = _("White Screen\tW"), .id = P_WHITE, .checked = blank == 2},
 		{.separator = 1}, {.label = _("End Show\tEsc"), .id = P_END}};
 	ui_menu(full, m, 8, x, y, chose);
+}
+
+static void follow(const char *to)       /* (the next, the first... of those that are shown) */
+{
+	int i = link_goes(deck, to, here), first_ = beside(-1, 1), last_ = beside(deck->n, -1);
+	if (*to != '#')
+		follow_link(to);
+	else if (!strcmp(to, "#next"))
+		go(1);
+	else if (!strcmp(to, "#previous"))
+		go(-1);
+	else if (i == deck->n)
+		play_stop();
+	else if (!strcmp(to, "#first") || !strcmp(to, "#last"))
+		show(*(to + 1) == 'f' ? first_ < deck->n ? first_ : 0 : last_ < 0 ? 0 : last_, 0);
+	else if (i >= 0)
+		show(i, 1);
 }
 
 static int scene_event(Widget *w, XEvent *e)
@@ -256,7 +270,7 @@ static int scene_event(Widget *w, XEvent *e)
 	case Button1:   /* (a pointer that's hidden was left where it is, not put on the link) */
 		px = e->xbutton.x, py = e->xbutton.y;
 		if (!hidden_ptr && *link_now())
-			follow_link(link_now());
+			follow(link_now());
 		else
 			go(1);
 		break;

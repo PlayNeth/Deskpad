@@ -586,6 +586,8 @@ void shape_draw(Paper *p, Deck *d, const Shape *s, int page, int how)
 		paper_pop(p);
 	}
 	paper_pop(p);
+	if (s->link && !paper_on_screen(p))
+		paper_link(p, s->x, s->y, s->w, s->h, d->pool->word[s->link]);
 }
 
 void slide_draw(Paper *p, Deck *d, const Slide *s, int page, int how)

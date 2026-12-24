@@ -41,6 +41,8 @@ int is_picked(int i);
 void picked_box(double *x, double *y, double *w, double *h);   /* (round all that's chosen) */
 void leave_text(void);
 void enter_text(int i, int all);         /* (all: its text chosen) */
+void link_says(const char *to, char *out, size_t n);   /* ("Next slide", "4  Plans"; an address as it is) */
+void link_follow(const char *to);        /* (opened, or that slide gone to) */
 const char *link_here(void);             /* (the one the caret's in, or the pointer's on: "", none) */
 const char *link_shown(int i, double x, double y);   /* (the one the show has there, on that slide) */
 void thing_new(int kind, const char *geom, int arrow, double x, double y, double w, double h);
