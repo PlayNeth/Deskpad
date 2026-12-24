@@ -651,306 +651,352 @@ static int shape(const char *n)   /* (a drawing that isn't kept) */
 	return 0;
 }
 
-static void content(In *in, Zip *z)
+/* the sheets as they're read: which one, and where we are in it; what its row and the cell there have said so far; what's over the
+   cells, and the filter that's being told */
+typedef struct {
+	In *in;
+	Book *b;
+	Tab *tab;                  /* (NULL: between two of them) */
+	int slot, r, c, col;
+	/* a row's */
+	Held *held; int nheld, cheld;
+	int rows, height, hid, most, nhid;   /* (rows: how many alike; most: the most so far; nhid: rows hidden so far) */
+	int head_row, head_col;    /* (where those on every page began; -1) */
+	/* a cell's */
+	int cols, spans[2], in_cell, in_p, paras, texty, array;   /* (texty: what it says is what it is: 1 a text, 2 an error) */
+	uint16_t look;
+	char *formula;
+	Text t;
+	Val v;
+	/* what's over them */
+	int skip;                  /* (how deep in a note or a drawing, whose text isn't the cell's) */
+	Over *over; int nover, cover;
+	Frame frame;
+	int object, saying;        /* (object: what's in the frame: 1 a chart, 2 a picture. saying: 1 its title, 2 what it says it is) */
+	Text say;
+	/* a filter's */
+	Tab *ft;
+	FilterCol *fc;
+	int ands;
+} Sheets;
+
+/* in a note or a drawing */
+static void over_part(Sheets *g, const Xml *x, int k)
 {
-	Book *b = in->b;
-	ZipIn f;
-	Xml x;
-	Held *held = NULL;
-	Text t = {0}, say = {0};
-	int k, slot = -1, r = 0, c = 0, most = 0, nheld = 0, cheld = 0, rows = 1, cols = 1, paras = 0, in_p = 0, skip = 0, height = 0, array = 0, col = 0, spans[2] = {1, 1}, in_cell = 0;
-	char *formula = NULL;
-	uint16_t row_st = 0;
-	Val v = {0};
-	int texty = 0, hid = 0, ands = 0, nrows_hid = 0, head_row = -1, head_col = -1;
-	Tab *tab = NULL, *ft = NULL;
-	Over *over = NULL;
-	Frame frame = {0};
-	int nover = 0, cover = 0, object = 0, saying = 0;   /* (object: what's in the frame: 1 a chart, 2 a picture. saying: 1 its title, 2 what it says it is) */
-	FilterCol *fc = NULL;
-	if (zip_entry(z, "content.xml", &f) != 0) {
-		in->bad = 1;
-		return;
+	const char *n = x->name, *a;
+	if (!strcmp(n, "office:annotation") || !strcmp(n, "draw:frame") || !strcmp(n, "table:shapes") || shape(n))
+		g->skip += k == XML_START ? 1 : -1;
+	if (k == XML_END) {
+		if (g->saying && g->say.n && g->object == 2 && (g->saying == 2 || !g->over[g->nover - 1].alt))
+			free(g->over[g->nover - 1].alt), g->over[g->nover - 1].alt = strdup(g->say.p);
+		g->saying = 0;
+	} else if (!strcmp(n, "draw:frame"))
+		frame_in(x, &g->frame), g->object = 0;
+	else if (((!strcmp(n, "draw:object") && !g->object) || (!strcmp(n, "draw:image") && g->object != 1)) && (a = xml_attr(x, "xlink:href")) && g->slot >= 0) {
+		a += !strncmp(a, "./", 2) ? 2 : 0;
+		if (g->object == 2 && (drawn(g->over[g->nover - 1].part) || !drawn(a)))   /* (the same picture again, of another kind: the first we can draw) */
+			return;
+		if (g->object != 2) {
+			PUSH(g->over, g->nover, g->cover);
+			g->over[g->nover] = (Over){.f = g->frame, .slot = g->slot, .r = g->in_cell ? g->r : 0, .c = g->in_cell ? g->c : 0, .n = g->nover}, g->nover++;
+		}
+		g->object = n[5] == 'o' ? 1 : 2, g->over[g->nover - 1].pic = g->object == 2;
+		snprintf(g->over[g->nover - 1].part, sizeof g->over->part, "%s", a);
+	} else if (!strcmp(n, "svg:title") || !strcmp(n, "svg:desc"))
+		g->saying = n[4] == 't' ? 1 : 2, g->say.n = 0;
+	else if (!strcmp(n, "draw:text-box") || shape(n))
+		g->b->lost |= LOST_SHAPE;
+}
+
+static void cell_begun(Sheets *g, const Xml *x)
+{
+	const char *a;
+	g->cols = (int)attr_num(x, "table:number-columns-repeated", 1), g->cols = g->cols < 1 ? 1 : g->cols > COLS ? COLS : g->cols;
+	g->spans[0] = (int)attr_num(x, "table:number-rows-spanned", 1), g->spans[1] = (int)attr_num(x, "table:number-columns-spanned", 1);
+	g->v = (Val){0}, g->t.n = 0, g->paras = 0, g->texty = 0, g->in_cell = 1;
+	free(g->formula), g->formula = NULL;
+	g->array = xml_attr(x, "table:number-matrix-rows-spanned") != NULL;
+	if (g->array && (attr_num(x, "table:number-matrix-rows-spanned", 1) > 1 || attr_num(x, "table:number-matrix-columns-spanned", 1) > 1))
+		g->array = 2, g->b->lost |= LOST_FORMULA;   /* (over several cells: only what it came to is kept) */
+	if ((a = xml_attr(x, "table:formula")) && g->array < 2)
+		g->formula = strdup(a);
+	const char *ty = xml_attr(x, "office:value-type");
+	if (!ty) ;
+	else if (!strcmp(ty, "string")) {
+		if ((a = xml_attr(x, "office:string-value")))
+			g->v = val_str(g->b, a, strlen(a));
+		else
+			g->texty = 1;
+	} else if (!strcmp(ty, "date"))
+		g->v = (a = xml_attr(x, "office:date-value")) ? val_num(date_of(a) - g->b->date1904) : g->v;
+	else if (!strcmp(ty, "time"))
+		g->v = (a = xml_attr(x, "office:time-value")) ? val_num(time_of(a)) : g->v;
+	else if (!strcmp(ty, "boolean"))
+		g->v = val_bool((a = xml_attr(x, "office:boolean-value")) && *a == 't');
+	else
+		g->v = val_num(attr_num(x, "office:value", 0));
+	if ((a = xml_attr(x, "calcext:value-type")) && !strcmp(a, "error"))
+		g->texty = 2;
+	a = xml_attr(x, "table:style-name");
+	g->look = a ? look_of(g->in, a) : g->look;
+	if (g->nheld == g->cheld && !(g->held = realloc(g->held, (size_t)(g->cheld = g->cheld ? g->cheld * 2 : 64) * sizeof *g->held)))
+		abort();
+	g->held[g->nheld] = (Held){.st = a ? g->look ? g->look : 1 : 0, .col = g->c, .n = g->cols};
+}
+
+static void row_begun(Sheets *g, const Xml *x)
+{
+	const char *a;
+	g->rows = (int)attr_num(x, "table:number-rows-repeated", 1), g->rows = g->rows < 1 ? 1 : g->rows > ROWS ? ROWS : g->rows;
+	let_go(g->held, &g->nheld), g->c = 0;
+	const Named *s = named(g->in, xml_attr(x, "table:style-name"), FAM_ROW);
+	g->height = s ? s->size : 0;
+	if (g->tab && s && s->usual > 0 && g->rows > g->most)   /* (as most of them are: what's below the last with anything in it) */
+		g->tab->defh = s->usual > 400 ? 400 : s->usual, g->most = g->rows;
+	g->hid = (a = xml_attr(x, "table:visibility")) ? !strcmp(a, "filter") ? HID_FILTER : !strcmp(a, "collapse") ? HID_HAND : 0 : 0;
+}
+
+static void columns_in(Sheets *g, const Xml *x)
+{
+	const char *a;
+	int many = (int)attr_num(x, "table:number-columns-repeated", 1);
+	many = many < 1 ? 1 : many > COLS ? COLS : many;
+	const Named *s = named(g->in, xml_attr(x, "table:style-name"), FAM_COL);
+	uint16_t st = look_of(g->in, xml_attr(x, "table:default-cell-style-name"));
+	int gone = (a = xml_attr(x, "table:visibility")) && *a == 'c' ? COL_HID : 0;
+	if (many > 200 && !st && !gone)   /* (the rest of them) */
+		g->tab->defw = s && s->size ? s->size : g->tab->defw;
+	else {
+		sizes(&g->tab->cw, &g->tab->ncw, g->col, many, (s && s->size > 0 ? s->size > 2000 ? 2000 : s->size : 0) | gone, COLS);
+		sizes(&g->tab->cst, &g->tab->ncst, g->col, many, st, COLS);
 	}
-	xml_open(&x, zip_read, &f);
-	while ((k = xml_next(&x)) > 0) {
-		if (cond_part_ods(&in->cond, b, &x, k, look_named, in))
-			continue;
-		const char *n = x.name, *a;
-		if (k == XML_TEXT) {
-			if ((in_p && !skip && texty) || saying)
-				text_add(saying ? &say : &t, x.text, x.ntext);
-			continue;
+	g->col = g->col + many > COLS ? COLS : g->col + many;
+}
+
+static int sheet_begun(Sheets *g, const Xml *x, const char *a)   /* (a: its name. 0: there's no room for it) */
+{
+	if ((g->slot = book_add_tab(g->b, a, -1)) < 0)
+		return 0;
+	g->tab = g->b->tab[g->slot], g->r = 0, g->col = 0, g->most = 0;
+	g->b->lost |= (a = xml_attr(x, "table:protected")) && *a == 't' ? LOST_PROTECT : 0;
+	const Named *s = named(g->in, xml_attr(x, "table:style-name"), FAM_TABLE);
+	if (s)
+		g->tab->hidden = s->hidden, g->tab->color = s->color;
+	g->head_row = g->head_col = -1;
+	for (int i = 0; s && s->code && i < g->in->nmaster; i++)
+		if (!strcmp(g->in->master[i].name, s->code)) {
+			g->tab->page = g->in->master[i].p;
+			for (int j = 0; j < 6; j++)
+				g->tab->page.text[j] = g->tab->page.text[j] ? strdup(g->tab->page.text[j]) : NULL;
 		}
-		if (skip) {   /* (a note, a drawing: not the cell's text) */
-			if (!strcmp(n, "office:annotation") || !strcmp(n, "draw:frame") || !strcmp(n, "table:shapes") || shape(n))
-				skip += k == XML_START ? 1 : -1;
-			if (k == XML_END) {
-				if (saying && say.n && object == 2 && (saying == 2 || !over[nover - 1].alt))
-					free(over[nover - 1].alt), over[nover - 1].alt = strdup(say.p);
-				saying = 0;
-			} else if (!strcmp(n, "draw:frame"))
-				frame_in(&x, &frame), object = 0;
-			else if (((!strcmp(n, "draw:object") && !object) || (!strcmp(n, "draw:image") && object != 1)) && (a = xml_attr(&x, "xlink:href")) && slot >= 0) {
-				a += !strncmp(a, "./", 2) ? 2 : 0;
-				if (object == 2 && (drawn(over[nover - 1].part) || !drawn(a)))   /* (the same picture again, of another kind: the first we can draw) */
-					continue;
-				if (object != 2) {
-					PUSH(over, nover, cover);
-					over[nover] = (Over){.f = frame, .slot = slot, .r = in_cell ? r : 0, .c = in_cell ? c : 0, .n = nover}, nover++;
-				}
-				object = n[5] == 'o' ? 1 : 2, over[nover - 1].pic = object == 2;
-				snprintf(over[nover - 1].part, sizeof over->part, "%s", a);
-			} else if (!strcmp(n, "svg:title") || !strcmp(n, "svg:desc"))
-				saying = n[4] == 't' ? 1 : 2, say.n = 0;
-			else if (!strcmp(n, "draw:text-box") || shape(n))
-				b->lost |= LOST_SHAPE;
-			continue;
-		}
-		if (k == XML_START) {
-			if (!strcmp(n, "table:table-cell") || !strcmp(n, "table:covered-table-cell")) {
-				cols = (int)attr_num(&x, "table:number-columns-repeated", 1), cols = cols < 1 ? 1 : cols > COLS ? COLS : cols;
-				spans[0] = (int)attr_num(&x, "table:number-rows-spanned", 1), spans[1] = (int)attr_num(&x, "table:number-columns-spanned", 1);
-				v = (Val){0}, t.n = 0, paras = 0, texty = 0, in_cell = 1;
-				free(formula), formula = NULL;
-				array = xml_attr(&x, "table:number-matrix-rows-spanned") != NULL;
-				if (array && (attr_num(&x, "table:number-matrix-rows-spanned", 1) > 1 || attr_num(&x, "table:number-matrix-columns-spanned", 1) > 1))
-					array = 2, b->lost |= LOST_FORMULA;   /* (over several cells: only what it came to is kept) */
-				if ((a = xml_attr(&x, "table:formula")) && array < 2)
-					formula = strdup(a);
-				const char *ty = xml_attr(&x, "office:value-type");
-				if (!ty) ;
-				else if (!strcmp(ty, "string")) {
-					if ((a = xml_attr(&x, "office:string-value")))
-						v = val_str(b, a, strlen(a));
-					else
-						texty = 1;
-				} else if (!strcmp(ty, "date"))
-					v = (a = xml_attr(&x, "office:date-value")) ? val_num(date_of(a) - b->date1904) : v;
-				else if (!strcmp(ty, "time"))
-					v = (a = xml_attr(&x, "office:time-value")) ? val_num(time_of(a)) : v;
-				else if (!strcmp(ty, "boolean"))
-					v = val_bool((a = xml_attr(&x, "office:boolean-value")) && *a == 't');
-				else
-					v = val_num(attr_num(&x, "office:value", 0));
-				if ((a = xml_attr(&x, "calcext:value-type")) && !strcmp(a, "error"))
-					texty = 2;
-				a = xml_attr(&x, "table:style-name");
-				row_st = a ? look_of(in, a) : row_st;
-				if (nheld == cheld && !(held = realloc(held, (size_t)(cheld = cheld ? cheld * 2 : 64) * sizeof *held)))
-					abort();
-				held[nheld] = (Held){.st = a ? row_st ? row_st : 1 : 0, .col = c, .n = cols};
-			} else if (!strcmp(n, "text:p") || !strcmp(n, "text:h")) {
-				if (paras++)
-					text_add(&t, "\n", 1);
-				in_p = in_cell;
-			} else if (!strcmp(n, "text:s") && in_p) {
-				for (int i = (int)fmin(attr_num(&x, "text:c", 1), 32767); i > 0 && texty; i--)
-					text_add(&t, " ", 1);
-			} else if ((!strcmp(n, "text:tab") || !strcmp(n, "text:line-break")) && in_p)
-				text_add(&t, n[5] == 't' ? "\t" : "\n", 1);
-			else if (in_p && (!strcmp(n, "text:a") || !strcmp(n, "text:span")))
-				b->lost |= n[5] == 'a' ? LOST_LINK : LOST_LETTERS;
-			else if (!strcmp(n, "office:annotation"))
-				skip = 1, b->lost |= LOST_NOTE;
-			else if (shape(n))
-				skip = 1, b->lost |= LOST_SHAPE;
-			else if (!strcmp(n, "draw:frame") || !strcmp(n, "table:shapes")) {
-				skip = 1, object = 0;
-				if (*n == 'd')
-					frame_in(&x, &frame);
-			}
-			else if (!strcmp(n, "table:table-row")) {
-				rows = (int)attr_num(&x, "table:number-rows-repeated", 1), rows = rows < 1 ? 1 : rows > ROWS ? ROWS : rows;
-				let_go(held, &nheld), c = 0;
-				const Named *s = named(in, xml_attr(&x, "table:style-name"), FAM_ROW);
-				height = s ? s->size : 0;
-				if (tab && s && s->usual > 0 && rows > most)   /* (as most of them are: what's below the last with anything in it) */
-					tab->defh = s->usual > 400 ? 400 : s->usual, most = rows;
-				hid = (a = xml_attr(&x, "table:visibility")) ? !strcmp(a, "filter") ? HID_FILTER : !strcmp(a, "collapse") ? HID_HAND : 0 : 0;
-			} else if (!strcmp(n, "table:table-row-group") || !strcmp(n, "table:table-column-group"))
-				b->lost |= LOST_GROUP;
-			else if (!strcmp(n, "table:table-column") && tab) {
-				int many = (int)attr_num(&x, "table:number-columns-repeated", 1);
-				many = many < 1 ? 1 : many > COLS ? COLS : many;
-				const Named *s = named(in, xml_attr(&x, "table:style-name"), FAM_COL);
-				uint16_t st = look_of(in, xml_attr(&x, "table:default-cell-style-name"));
-				int gone = (a = xml_attr(&x, "table:visibility")) && *a == 'c' ? COL_HID : 0;
-				if (many > 200 && !st && !gone)   /* (the rest of them) */
-					tab->defw = s && s->size ? s->size : tab->defw;
-				else {
-					sizes(&tab->cw, &tab->ncw, col, many, (s && s->size > 0 ? s->size > 2000 ? 2000 : s->size : 0) | gone, COLS);
-					sizes(&tab->cst, &tab->ncst, col, many, st, COLS);
-				}
-				col = col + many > COLS ? COLS : col + many;
-			} else if (!strcmp(n, "table:table") && (a = xml_attr(&x, "table:name"))) {
-				if ((slot = book_add_tab(b, a, -1)) < 0)
-					break;
-				tab = b->tab[slot], r = 0, col = 0, most = 0;
-				b->lost |= (a = xml_attr(&x, "table:protected")) && *a == 't' ? LOST_PROTECT : 0;
-				const Named *s = named(in, xml_attr(&x, "table:style-name"), FAM_TABLE);
-				if (s)
-					tab->hidden = s->hidden, tab->color = s->color;
-				head_row = head_col = -1;
-				for (int i = 0; s && s->code && i < in->nmaster; i++)
-					if (!strcmp(in->master[i].name, s->code)) {
-						tab->page = in->master[i].p;
-						for (int j = 0; j < 6; j++)
-							tab->page.text[j] = tab->page.text[j] ? strdup(tab->page.text[j]) : NULL;
-					}
-				Rect q;
-				int at;
-				if ((a = xml_attr(&x, "table:print-ranges")) && *a) {   /* (the first of them: a space, outside quotes, ends it) */
-					char one[600];
-					size_t l = 0;
-					for (int quoted = 0; a[l] && (quoted || a[l] != ' ') && l < sizeof one - 1; l++)
-						quoted ^= (one[l] = a[l]) == '\'';
-					one[l] = 0;
-					if (place_ods(b, one, &at, &q))
-						tab->page.area = q;
-				}
-			} else if (!strcmp(n, "table:table-header-rows") && tab)
-				head_row = r;
-			else if (!strcmp(n, "table:table-header-columns") && tab)
-				head_col = col;
-			else if (!strcmp(n, "table:named-range"))
-				name_in(b, xml_attr(&x, "table:name"), xml_attr(&x, "table:cell-range-address"), NULL, tab ? slot : -1);
-			else if (!strcmp(n, "table:named-expression"))
-				name_in(b, xml_attr(&x, "table:name"), NULL, xml_attr(&x, "table:expression"), tab ? slot : -1);
-			else if (!strcmp(n, "table:database-range")) {
-				int s = -1;
-				Rect q;
-				if ((a = xml_attr(&x, "table:display-filter-buttons")) && *a == 't' && (a = xml_attr(&x, "table:target-range-address")) && place_ods(b, a, &s, &q) && !b->tab[s]->filtered)
-					ft = b->tab[s], ft->filter = q, ft->filtered = 1;
-			} else if (ft && !strcmp(n, "table:filter-and"))
-				ands = 1;
-			else if (ft && !strcmp(n, "table:filter-condition")) {
-				static const struct { const char *n, *op, *pre, *post; } ops[] = {{"=", "=", "", ""}, {"!=", "<>", "", ""}, {"<", "<", "", ""}, {"<=", "<=", "", ""}, {">", ">", "", ""}, {">=", ">=", "", ""}, {"empty", "=", "", ""},
-					{"!empty", "<>", "", ""}, {"contains", "=", "*", "*"}, {"!contains", "<>", "*", "*"}, {"begins", "=", "", "*"}, {"!begins", "<>", "", "*"}, {"ends", "=", "*", ""}, {"!ends", "<>", "*", ""}};
-				const char *o = xml_attr(&x, "table:operator"), *v = xml_attr(&x, "table:value");
-				int at = (int)attr_num(&x, "table:field-number", -1), i = 0, many = (int)(sizeof ops / sizeof *ops);
-				char w[600], t2[600];
-				fc = at >= 0 && at <= ft->filter.c1 - ft->filter.c0 ? filter_col(ft, at, 1) : NULL;
-				while (o && i < many && strcmp(o, ops[i].n))
-					i++;
-				if (fc && (!o || i == many))
-					fc->odd = 1;
-				else if (fc && !ands && (i == 6 || !i) && (fc->n || fc->blanks))   /* (a list, or this too) */
-					i || !v || !*v ? (void)(fc->blanks = 1) : filter_col_value(fc, v, strlen(v));
-				else if (fc && !fc->want[1]) {
-					snprintf(t2, sizeof t2, "%s%s%s", ops[i].pre, v && i != 6 && i != 7 ? v : "", ops[i].post);
-					file_want(b, w, sizeof w, ops[i].op, t2);
-					fc->either = fc->want[0] != NULL && !ands;
-					fc->want[fc->want[0] != NULL] = strdup(w);
-				}
-			} else if (fc && !strcmp(n, "table:filter-set-item") && (a = xml_attr(&x, "table:value"))) {
-				if (fc->want[0])   /* (a list: only these; "or empty", said before it, too) */
-					fc->blanks |= !strcmp(fc->want[0], "=") && fc->want[1];
-				free(fc->want[0]), free(fc->want[1]), fc->want[0] = fc->want[1] = NULL;
-				if (*a)
-					filter_col_value(fc, a, strlen(a));
-				else
-					fc->blanks = 1;
-			} else if (!strcmp(n, "table:content-validation"))
-				b->lost |= LOST_VALID;
-			else if (!strcmp(n, "table:data-pilot-table"))
-				b->lost |= LOST_PIVOT;
-			else if (!strcmp(n, "table:null-date") && (a = xml_attr(&x, "table:date-value")) && !strncmp(a, "1904", 4))
-				b->date1904 = 1462;
-			continue;
-		}
-		if (!strcmp(n, "text:p") || !strcmp(n, "text:h"))
-			in_p = 0;
-		else if ((!strcmp(n, "table:table-cell") || !strcmp(n, "table:covered-table-cell")) && in_cell) {
-			in_cell = 0;
-			Held *h = &held[nheld];
-			if (texty == 2) {   /* (an error: its words are in the text) */
-				uint32_t e = 1;
-				v = val_err(E_VALUE);
-				for (; e < E_COUNT; e++)
-					if (!strcmp(text_of(&t), error_text(e, 0)) || !strcmp(text_of(&t), error_text(e, 1)))
-						v = val_err(e);
-			} else if (texty)
-				v = val_str(b, text_of(&t), t.n);
-			h->v = v, h->f = NULL;
-			if (formula && slot >= 0 && c < COLS && r < ROWS) {
-				const char *p = strchr(formula, '=');
-				h->f = strdup(p ? p + 1 : formula);
-				if (array) {
-					formula_in(b, &in->later, h->f, GC(slot, c), r, D_ODF, 1);
-					if (v.t)
-						book_put_val(b, GC(slot, c), r, v);
-					formula_in(b, &in->later, h->f, GC(slot, c), r, D_ODF, 1);
-					if (h->st)
-						book_put_style(b, GC(slot, c), r, h->st);
-					free(h->f), h->f = NULL, h->v = (Val){0};
-				}
-			}
-			if (tab && (spans[0] > 1 || spans[1] > 1) && r + spans[0] <= ROWS && c + spans[1] <= COLS && spans[0] > 0 && spans[1] > 0) {
-				if (!(tab->nmerge & (tab->nmerge - 1)))
-					tab->merge = realloc(tab->merge, (size_t)(tab->nmerge ? tab->nmerge * 2 : 1) * sizeof *tab->merge);
-				tab->merge[tab->nmerge++] = (Rect){r, c, r + spans[0] - 1, c + spans[1] - 1};
-			}
-			if (c + h->n > COLS)
-				h->n = COLS - c, b->lost |= h->v.t ? LOST_ROWS : 0;
-			if (h->n > 0 && (h->v.t || h->f || (h->st > 1 && h->n < 2000) || (h->st == 1 && c < (tab ? tab->ncst : 0))))
-				nheld++;
-			else
-				free(h->f);
-			c = c + cols > COLS ? COLS : c + cols;
-		} else if (!strcmp(n, "table:table-row") && tab) {
-			int full = 0;
-			for (int i = 0; i < nheld; i++)
-				full |= held[i].v.t || held[i].f;
-			int many = nheld && (full || rows <= 4096) ? rows : 0;   /* (a look alone, down to the sheet's end: nothing to keep) */
-			if (r + many > ROWS)
-				many = ROWS - r;
-			for (int i = 0; i < many && !in->bad; i++)
-				place(in, slot, r + i, held, nheld);
-			let_go(held, &nheld);
-			if (height && rows < 4096)
-				sizes(&tab->rh, &tab->nrh, r, rows, height, ROWS);
-			for (int i = 0; hid && i < rows && r + i < ROWS && (rows < 4096 || nrows_hid < 200000); i++, nrows_hid++)
-				hide_row(tab, r + i, hid, 1);
-			r += rows;
-			r = r > ROWS ? ROWS : r;
-		} else if (!strcmp(n, "table:table"))
-			tab = NULL;
-		else if (!strcmp(n, "table:table-header-rows") && tab && head_row >= 0 && r > head_row)
-			tab->page.r0 = head_row, tab->page.r1 = r - 1;
-		else if (!strcmp(n, "table:table-header-columns") && tab && head_col >= 0 && col > head_col)
-			tab->page.c0 = head_col, tab->page.c1 = col - 1;
-		else if (!strcmp(n, "table:filter-condition"))
-			fc = NULL;
-		else if (!strcmp(n, "table:filter-and"))
-			ands = 0;
-		else if (!strcmp(n, "table:database-range"))
-			ft = NULL;
+	Rect q;
+	int at;
+	if ((a = xml_attr(x, "table:print-ranges")) && *a) {   /* (the first of them: a space, outside quotes, ends it) */
+		char one[600];
+		size_t l = 0;
+		for (int quoted = 0; a[l] && (quoted || a[l] != ' ') && l < sizeof one - 1; l++)
+			quoted ^= (one[l] = a[l]) == '\'';
+		one[l] = 0;
+		if (place_ods(g->b, one, &at, &q))
+			g->tab->page.area = q;
 	}
-	if (k < 0 || f.bad)
-		in->bad = 1;
-	let_go(held, &nheld);   /* (a file cut short, in the middle of a row) */
-	if (nover)
-		qsort(over, (size_t)nover, sizeof *over, by_z);
-	for (int i = 0; i < nover; i++) {
-		const Over *o = &over[i];
+	return 1;
+}
+
+static void filter_condition(Sheets *g, const Xml *x)
+{
+	static const struct { const char *n, *op, *pre, *post; } ops[] = {{"=", "=", "", ""}, {"!=", "<>", "", ""}, {"<", "<", "", ""}, {"<=", "<=", "", ""}, {">", ">", "", ""}, {">=", ">=", "", ""}, {"empty", "=", "", ""},
+		{"!empty", "<>", "", ""}, {"contains", "=", "*", "*"}, {"!contains", "<>", "*", "*"}, {"begins", "=", "", "*"}, {"!begins", "<>", "", "*"}, {"ends", "=", "*", ""}, {"!ends", "<>", "*", ""}};
+	const char *o = xml_attr(x, "table:operator"), *what = xml_attr(x, "table:value");
+	int at = (int)attr_num(x, "table:field-number", -1), i = 0, many = (int)(sizeof ops / sizeof *ops);
+	char w[600], t2[600];
+	g->fc = at >= 0 && at <= g->ft->filter.c1 - g->ft->filter.c0 ? filter_col(g->ft, at, 1) : NULL;
+	while (o && i < many && strcmp(o, ops[i].n))
+		i++;
+	if (g->fc && (!o || i == many))
+		g->fc->odd = 1;
+	else if (g->fc && !g->ands && (i == 6 || !i) && (g->fc->n || g->fc->blanks))   /* (a list, or this too) */
+		i || !what || !*what ? (void)(g->fc->blanks = 1) : filter_col_value(g->fc, what, strlen(what));
+	else if (g->fc && !g->fc->want[1]) {
+		snprintf(t2, sizeof t2, "%s%s%s", ops[i].pre, what && i != 6 && i != 7 ? what : "", ops[i].post);
+		file_want(g->b, w, sizeof w, ops[i].op, t2);
+		g->fc->either = g->fc->want[0] != NULL && !g->ands;
+		g->fc->want[g->fc->want[0] != NULL] = strdup(w);
+	}
+}
+
+/* an element begins. 0: that's all that can be read */
+static int part_begun(Sheets *g, const Xml *x, const char *n)
+{
+	const char *a;
+	if (!strcmp(n, "table:table-cell") || !strcmp(n, "table:covered-table-cell"))
+		cell_begun(g, x);
+	else if (!strcmp(n, "text:p") || !strcmp(n, "text:h")) {
+		if (g->paras++)
+			text_add(&g->t, "\n", 1);
+		g->in_p = g->in_cell;
+	} else if (!strcmp(n, "text:s") && g->in_p) {
+		for (int i = (int)fmin(attr_num(x, "text:c", 1), 32767); i > 0 && g->texty; i--)
+			text_add(&g->t, " ", 1);
+	} else if ((!strcmp(n, "text:tab") || !strcmp(n, "text:line-break")) && g->in_p)
+		text_add(&g->t, n[5] == 't' ? "\t" : "\n", 1);
+	else if (g->in_p && (!strcmp(n, "text:a") || !strcmp(n, "text:span")))
+		g->b->lost |= n[5] == 'a' ? LOST_LINK : LOST_LETTERS;
+	else if (!strcmp(n, "office:annotation"))
+		g->skip = 1, g->b->lost |= LOST_NOTE;
+	else if (shape(n))
+		g->skip = 1, g->b->lost |= LOST_SHAPE;
+	else if (!strcmp(n, "draw:frame") || !strcmp(n, "table:shapes")) {
+		g->skip = 1, g->object = 0;
+		if (*n == 'd')
+			frame_in(x, &g->frame);
+	} else if (!strcmp(n, "table:table-row"))
+		row_begun(g, x);
+	else if (!strcmp(n, "table:table-row-group") || !strcmp(n, "table:table-column-group"))
+		g->b->lost |= LOST_GROUP;
+	else if (!strcmp(n, "table:table-column") && g->tab)
+		columns_in(g, x);
+	else if (!strcmp(n, "table:table") && (a = xml_attr(x, "table:name")))
+		return sheet_begun(g, x, a);
+	else if (!strcmp(n, "table:table-header-rows") && g->tab)
+		g->head_row = g->r;
+	else if (!strcmp(n, "table:table-header-columns") && g->tab)
+		g->head_col = g->col;
+	else if (!strcmp(n, "table:named-range"))
+		name_in(g->b, xml_attr(x, "table:name"), xml_attr(x, "table:cell-range-address"), NULL, g->tab ? g->slot : -1);
+	else if (!strcmp(n, "table:named-expression"))
+		name_in(g->b, xml_attr(x, "table:name"), NULL, xml_attr(x, "table:expression"), g->tab ? g->slot : -1);
+	else if (!strcmp(n, "table:database-range")) {
+		int s = -1;
+		Rect q;
+		if ((a = xml_attr(x, "table:display-filter-buttons")) && *a == 't' && (a = xml_attr(x, "table:target-range-address")) && place_ods(g->b, a, &s, &q) && !g->b->tab[s]->filtered)
+			g->ft = g->b->tab[s], g->ft->filter = q, g->ft->filtered = 1;
+	} else if (g->ft && !strcmp(n, "table:filter-and"))
+		g->ands = 1;
+	else if (g->ft && !strcmp(n, "table:filter-condition"))
+		filter_condition(g, x);
+	else if (g->fc && !strcmp(n, "table:filter-set-item") && (a = xml_attr(x, "table:value"))) {
+		if (g->fc->want[0])   /* (a list: only these; "or empty", said before it, too) */
+			g->fc->blanks |= !strcmp(g->fc->want[0], "=") && g->fc->want[1];
+		free(g->fc->want[0]), free(g->fc->want[1]), g->fc->want[0] = g->fc->want[1] = NULL;
+		if (*a)
+			filter_col_value(g->fc, a, strlen(a));
+		else
+			g->fc->blanks = 1;
+	} else if (!strcmp(n, "table:content-validation"))
+		g->b->lost |= LOST_VALID;
+	else if (!strcmp(n, "table:data-pilot-table"))
+		g->b->lost |= LOST_PIVOT;
+	else if (!strcmp(n, "table:null-date") && (a = xml_attr(x, "table:date-value")) && !strncmp(a, "1904", 4))
+		g->b->date1904 = 1462;
+	return 1;
+}
+
+static void cell_ended(Sheets *g)
+{
+	g->in_cell = 0;
+	Held *h = &g->held[g->nheld];
+	if (g->texty == 2) {   /* (an error: its words are in the text) */
+		uint32_t e = 1;
+		g->v = val_err(E_VALUE);
+		for (; e < E_COUNT; e++)
+			if (!strcmp(text_of(&g->t), error_text(e, 0)) || !strcmp(text_of(&g->t), error_text(e, 1)))
+				g->v = val_err(e);
+	} else if (g->texty)
+		g->v = val_str(g->b, text_of(&g->t), g->t.n);
+	h->v = g->v, h->f = NULL;
+	if (g->formula && g->slot >= 0 && g->c < COLS && g->r < ROWS) {
+		const char *p = strchr(g->formula, '=');
+		h->f = strdup(p ? p + 1 : g->formula);
+		if (g->array) {
+			formula_in(g->b, &g->in->later, h->f, GC(g->slot, g->c), g->r, D_ODF, 1);
+			if (g->v.t)
+				book_put_val(g->b, GC(g->slot, g->c), g->r, g->v);
+			formula_in(g->b, &g->in->later, h->f, GC(g->slot, g->c), g->r, D_ODF, 1);
+			if (h->st)
+				book_put_style(g->b, GC(g->slot, g->c), g->r, h->st);
+			free(h->f), h->f = NULL, h->v = (Val){0};
+		}
+	}
+	if (g->tab && (g->spans[0] > 1 || g->spans[1] > 1) && g->r + g->spans[0] <= ROWS && g->c + g->spans[1] <= COLS && g->spans[0] > 0 && g->spans[1] > 0) {
+		if (!(g->tab->nmerge & (g->tab->nmerge - 1)))
+			g->tab->merge = realloc(g->tab->merge, (size_t)(g->tab->nmerge ? g->tab->nmerge * 2 : 1) * sizeof *g->tab->merge);
+		g->tab->merge[g->tab->nmerge++] = (Rect){g->r, g->c, g->r + g->spans[0] - 1, g->c + g->spans[1] - 1};
+	}
+	if (g->c + h->n > COLS)
+		h->n = COLS - g->c, g->b->lost |= h->v.t ? LOST_ROWS : 0;
+	if (h->n > 0 && (h->v.t || h->f || (h->st > 1 && h->n < 2000) || (h->st == 1 && g->c < (g->tab ? g->tab->ncst : 0))))
+		g->nheld++;
+	else
+		free(h->f);
+	g->c = g->c + g->cols > COLS ? COLS : g->c + g->cols;
+}
+
+static void row_ended(Sheets *g)
+{
+	int full = 0;
+	for (int i = 0; i < g->nheld; i++)
+		full |= g->held[i].v.t || g->held[i].f;
+	int many = g->nheld && (full || g->rows <= 4096) ? g->rows : 0;   /* (a look alone, down to the sheet's end: nothing to keep) */
+	if (g->r + many > ROWS)
+		many = ROWS - g->r;
+	for (int i = 0; i < many && !g->in->bad; i++)
+		place(g->in, g->slot, g->r + i, g->held, g->nheld);
+	let_go(g->held, &g->nheld);
+	if (g->height && g->rows < 4096)
+		sizes(&g->tab->rh, &g->tab->nrh, g->r, g->rows, g->height, ROWS);
+	for (int i = 0; g->hid && i < g->rows && g->r + i < ROWS && (g->rows < 4096 || g->nhid < 200000); i++, g->nhid++)
+		hide_row(g->tab, g->r + i, g->hid, 1);
+	g->r += g->rows;
+	g->r = g->r > ROWS ? ROWS : g->r;
+}
+
+static void part_ended(Sheets *g, const char *n)
+{
+	if (!strcmp(n, "text:p") || !strcmp(n, "text:h"))
+		g->in_p = 0;
+	else if ((!strcmp(n, "table:table-cell") || !strcmp(n, "table:covered-table-cell")) && g->in_cell)
+		cell_ended(g);
+	else if (!strcmp(n, "table:table-row") && g->tab)
+		row_ended(g);
+	else if (!strcmp(n, "table:table"))
+		g->tab = NULL;
+	else if (!strcmp(n, "table:table-header-rows") && g->tab && g->head_row >= 0 && g->r > g->head_row)
+		g->tab->page.r0 = g->head_row, g->tab->page.r1 = g->r - 1;
+	else if (!strcmp(n, "table:table-header-columns") && g->tab && g->head_col >= 0 && g->col > g->head_col)
+		g->tab->page.c0 = g->head_col, g->tab->page.c1 = g->col - 1;
+	else if (!strcmp(n, "table:filter-condition"))
+		g->fc = NULL;
+	else if (!strcmp(n, "table:filter-and"))
+		g->ands = 0;
+	else if (!strcmp(n, "table:database-range"))
+		g->ft = NULL;
+}
+
+/* what's over the cells put there, from the lowest to the topmost */
+static void drawings_put(Sheets *g, Zip *z)
+{
+	if (g->nover)
+		qsort(g->over, (size_t)g->nover, sizeof *g->over, by_z);
+	for (int i = 0; i < g->nover; i++) {
+		const Over *o = &g->over[i];
 		const Frame *u = &o->f;
-		Tab *to = b->tab[o->slot];
-		Pic *p = o->pic ? pic_in(b, z, o->part) : NULL;
+		Tab *to = g->b->tab[o->slot];
+		Pic *p = o->pic ? pic_in(g->b, z, o->part) : NULL;
 		if (o->pic && !p) {
-			b->lost |= LOST_PICTURE;
+			g->b->lost |= LOST_PICTURE;
 			continue;
 		}
 		Chart *q = chart_add(to);
-		int odd = p ? 0 : chart_in_ods(b, z, o->part, o->slot, q);
+		int odd = p ? 0 : chart_in_ods(g->b, z, o->part, o->slot, q);
 		if (odd < 0 || (!q->n && !p)) {
 			chart_drop(to, to->nchart - 1);
-			b->lost |= LOST_CHART;
+			g->b->lost |= LOST_CHART;
 			continue;
 		}
-		b->lost |= odd ? LOST_CHART : 0;
+		g->b->lost |= odd ? LOST_CHART : 0;
 		if (p) {
-			const Named *st = named(in, u->style, FAM_DRAW);
+			const Named *st = named(g->in, u->style, FAM_DRAW);
 			q->pic = p, q->alt = o->alt ? strdup(o->alt) : NULL, q->turn = u->turn, q->flip = st ? st->flip : 0;
 			for (int e = 0; st && p->w && e < 4; e++) {   /* (a length, at its own size) */
 				double part = st->clip[e] / (e & 1 ? p->h : p->w);
@@ -961,10 +1007,40 @@ static void content(In *in, Zip *z)
 		settle(to, q, u->box[0] < 0 && !q->c ? 0 : u->box[0], u->box[1] < 0 && !q->r ? 0 : u->box[1]);   /* (from the sheet's corner, or its cell's) */
 		q->w = (int)(between(u->box[2], p ? 4 : 40, 6000) + 0.5), q->h = (int)(between(u->box[3], p ? 4 : 40, 6000) + 0.5);
 	}
-	for (int i = 0; i < nover; i++)
-		free(over[i].alt);
-	free(over), free(say.p);
-	xml_close(&x), zip_end(&f), free(held), free(t.p), free(formula);
+	for (int i = 0; i < g->nover; i++)
+		free(g->over[i].alt);
+}
+
+static void content(In *in, Zip *z)
+{
+	Sheets g = {.in = in, .b = in->b, .slot = -1, .rows = 1, .cols = 1, .spans = {1, 1}, .head_row = -1, .head_col = -1};
+	ZipIn f;
+	Xml x;
+	int k;
+	if (zip_entry(z, "content.xml", &f) != 0) {
+		in->bad = 1;
+		return;
+	}
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		if (cond_part_ods(&in->cond, g.b, &x, k, look_named, in))
+			continue;
+		if (k == XML_TEXT) {
+			if ((g.in_p && !g.skip && g.texty) || g.saying)
+				text_add(g.saying ? &g.say : &g.t, x.text, x.ntext);
+		} else if (g.skip)
+			over_part(&g, &x, k);
+		else if (k == XML_END)
+			part_ended(&g, x.name);
+		else if (!part_begun(&g, &x, x.name))
+			break;
+	}
+	if (k < 0 || f.bad)
+		in->bad = 1;
+	let_go(g.held, &g.nheld);   /* (a file cut short, in the middle of a row) */
+	drawings_put(&g, z);
+	free(g.over), free(g.say.p);
+	xml_close(&x), zip_end(&f), free(g.held), free(g.t.p), free(g.formula);
 }
 
 /* where one was in it, and what's kept in sight */
@@ -1074,175 +1150,183 @@ static void words(ZipOut *z, Text *w)
 	w->n = 0;
 }
 
-/* one part of a code, as a style of its own (maps: the parts before it) */
-static void number_part(ZipOut *z, const char *p, const char *end, const char *name, int hidden, const char *maps)
+/* what a part of a code says it is ("date"...). elapsed: hours that go past 24 */
+static const char *number_kind(const char *one, int date, int *elapsed)
 {
-	char one[256];
-	snprintf(one, sizeof one, "%.*s", (int)(end - p > 255 ? 255 : end - p), p);
-	int date = fmt_is_date(one), pct = 0, money = strstr(one, "[$") != NULL, at = 0, num = 0, elapsed = 0;
+	int pct = 0, money = strstr(one, "[$") != NULL, at = 0, num = 0;
 	for (const char *q = one; *q; q++) {
 		if (*q == '"')
 			for (q++; *q && *q != '"'; q++)
 				;
 		else if (*q == '\\' && q[1]) q++;
 		else if (*q == '[') {
-			elapsed |= strchr("hmsHMS", q[1]) && q[1];
+			*elapsed |= strchr("hmsHMS", q[1]) && q[1];
 			while (*q && *q != ']') q++;
 		} else pct |= *q == '%', at |= *q == '@', num |= *q == '0' || *q == '#' || *q == '?';
 		if (!*q) break;
 	}
-	const char *kind = date & 1 ? "date" : date ? "time" : at && !num ? "text" : pct ? "percentage" : money ? "currency" : "number";
-	zip_printf(z, "<number:%s-style style:name=\"%s\"%s%s>", kind, name, hidden ? " style:volatile=\"true\"" : "", date && elapsed ? " number:truncate-on-overflow=\"false\"" : "");
-	Text w = {0};
-	int was_h = 0, done = 0;
-	for (const char *q = one; *q;) {
-		if (*q == '[') {
-			static const struct { const char *n; uint32_t c; } known[] = {{"[Red]", 0xff0000}, {"[Blue]", 0x0000ff}, {"[Green]", 0x00ff00}, {"[Black]", 0}, {"[Yellow]", 0xffff00}, {"[Magenta]", 0xff00ff}, {"[Cyan]", 0x00ffff}, {"[White]", 0xffffff}};
-			const char *e = strchr(q, ']');
-			if (!e)
-				break;
-			for (size_t i = 0; i < sizeof known / sizeof *known; i++)
-				if (!strncasecmp(q, known[i].n, strlen(known[i].n)))
-					zip_printf(z, "<style:text-properties fo:color=\"#%06x\"/>", known[i].c);
-			if (q[1] == '$') {
-				const char *d = memchr(q + 2, '-', (size_t)(e - q - 2));
-				words(z, &w);
-				zip_put(z, "<number:currency-symbol>"), zip_text(z, q + 2, (size_t)((d ? d : e) - q - 2)), zip_put(z, "</number:currency-symbol>");
-			} else if (date && strchr("hmsHMS", q[1])) {
-				int c = tolower((unsigned char)q[1]);
-				words(z, &w);
-				zip_printf(z, "<number:%s number:style=\"long\"/>", c == 'h' ? "hours" : c == 'm' ? "minutes" : "seconds"), was_h = c == 'h';
+	return date & 1 ? "date" : date ? "time" : at && !num ? "text" : pct ? "percentage" : money ? "currency" : "number";
+}
+
+/* a part of a code as it's written: the words gathered since the last piece, and what it's said so far */
+typedef struct { ZipOut *z; Text w; int date, was_h, done; } Code;
+
+static const char *bracket_out(Code *o, const char *q)   /* (a colour, a currency, [h]. What's after it; NULL: it never ends) */
+{
+	static const struct { const char *n; uint32_t c; } known[] = {{"[Red]", 0xff0000}, {"[Blue]", 0x0000ff}, {"[Green]", 0x00ff00}, {"[Black]", 0}, {"[Yellow]", 0xffff00}, {"[Magenta]", 0xff00ff}, {"[Cyan]", 0x00ffff}, {"[White]", 0xffffff}};
+	const char *e = strchr(q, ']');
+	if (!e)
+		return NULL;
+	for (size_t i = 0; i < sizeof known / sizeof *known; i++)
+		if (!strncasecmp(q, known[i].n, strlen(known[i].n)))
+			zip_printf(o->z, "<style:text-properties fo:color=\"#%06x\"/>", known[i].c);
+	if (q[1] == '$') {
+		const char *d = memchr(q + 2, '-', (size_t)(e - q - 2));
+		words(o->z, &o->w);
+		zip_put(o->z, "<number:currency-symbol>"), zip_text(o->z, q + 2, (size_t)((d ? d : e) - q - 2)), zip_put(o->z, "</number:currency-symbol>");
+	} else if (o->date && strchr("hmsHMS", q[1])) {
+		int c = tolower((unsigned char)q[1]);
+		words(o->z, &o->w);
+		zip_printf(o->z, "<number:%s number:style=\"long\"/>", c == 'h' ? "hours" : c == 'm' ? "minutes" : "seconds"), o->was_h = c == 'h';
+	}
+	return e + 1;
+}
+
+static const char *date_out(Code *o, const char *q)   /* (a run of letters of a date's or a time's) */
+{
+	int c = tolower((unsigned char)*q), n = 1;
+	if (!strncasecmp(q, "AM/PM", 5) || !strncasecmp(q, "A/P", 3)) {
+		words(o->z, &o->w), zip_put(o->z, "<number:am-pm/>");
+		return q + (tolower((unsigned char)q[1]) == 'm' ? 5 : 3);
+	}
+	while (tolower((unsigned char)q[n]) == c)
+		n++;
+	const char *l = n > 1 ? " number:style=\"long\"" : "", *r = q + n;
+	while (*r && !isalpha((unsigned char)*r))
+		r++;
+	words(o->z, &o->w);
+	if (c == 'y' || c == 'e') zip_printf(o->z, "<number:year%s/>", n > 2 || c == 'e' ? " number:style=\"long\"" : "");
+	else if (c == 'd' && n < 3) zip_printf(o->z, "<number:day%s/>", l);
+	else if (c == 'd') zip_printf(o->z, "<number:day-of-week%s/>", n > 3 ? " number:style=\"long\"" : "");
+	else if (c == 'h') zip_printf(o->z, "<number:hours%s/>", l);
+	else if (c == 'm' && n < 3 && (o->was_h || tolower((unsigned char)*r) == 's')) zip_printf(o->z, "<number:minutes%s/>", l);
+	else if (c == 'm') zip_printf(o->z, "<number:month%s%s/>", n == 2 || n > 3 ? " number:style=\"long\"" : "", n > 2 ? " number:textual=\"true\"" : "");
+	else if (c == 's') {
+		int dec = 0;
+		if (q[n] == '.' && q[n + 1] == '0')
+			while (q[n + 1 + dec] == '0')
+				dec++;
+		zip_printf(o->z, "<number:seconds%s", l);
+		if (dec)
+			zip_printf(o->z, " number:decimal-places=\"%d\"", dec), n += dec + 1;
+		zip_put(o->z, "/>");
+	}
+	o->was_h = c == 'h';
+	return q + n;
+}
+
+/* the figures: how many before the point, after it, in an exponent or under a line, and what's written among them */
+static const char *figures_out(Code *o, const char *q)
+{
+	int whole = 0, min = 0, dec = 0, mindec = 0, point = 0, group = 0, scale = 0, ex = 0, slash = 0, den = 0;
+	const char *e = q;
+	struct { int at; char t[16]; } in_it[8];
+	int nin = 0;
+	for (; *e; e++) {
+		if (!point && !ex && !slash && whole && nin < 8 && !strchr(e, '/')) {   /* (000-00, (00) 0000: figures go on after the words) */
+			const char *g = e;
+			size_t k = 0;
+			while (*g == '"' || *g == '\\' || (*g && strchr("-()$:+ ", *g))) {
+				if (*g == '"') {
+					for (g++; *g && *g != '"'; g++)
+						if (k < 15) in_it[nin].t[k++] = *g;
+					g += *g == '"';
+				} else {
+					g += *g == '\\' && g[1];
+					if (k < 15) in_it[nin].t[k++] = *g;
+					g++;
+				}
 			}
-			q = e + 1;
-			continue;
+			in_it[nin].t[k] = 0;
+			if (g > e && *g && strchr("0#?", *g)) {
+				in_it[nin++].at = whole, e = g - 1;
+				continue;
+			}
 		}
-		if (*q == '"') {
+		if (*e == '0' || *e == '#' || *e == '?') {
+			if (slash) den++;
+			else if (ex) ex++;
+			else if (point) dec++, mindec = *e == '0' ? dec : mindec;
+			else whole++, min += *e == '0' || min;
+		} else if (*e == '.') point = 1;
+		else if (*e == ',') {
+			if (e[1] && strchr("0#?,", e[1]) && !point && e[1] != ',') group = 1;
+			else scale++;
+		} else if ((*e == 'E' || *e == 'e') && (e[1] == '+' || e[1] == '-')) ex = 1, e++;
+		else if (*e == ' ' && strchr(e, '/') && !slash) ;
+		else if (*e == '/') slash = 1;
+		else if (slash && isdigit((unsigned char)*e)) den = -atoi(e), e += strspn(e, "0123456789") - 1;
+		else break;
+	}
+	words(o->z, &o->w);
+	o->done = 1;
+	if (slash && den < 0)
+		zip_printf(o->z, "<number:fraction number:min-integer-digits=\"0\" number:min-numerator-digits=\"1\" number:denominator-value=\"%d\"/>", -den);
+	else if (slash)
+		zip_printf(o->z, "<number:fraction number:min-integer-digits=\"0\" number:min-numerator-digits=\"%d\" number:min-denominator-digits=\"%d\"/>", den, den);
+	else if (ex)
+		zip_printf(o->z, "<number:scientific-number number:decimal-places=\"%d\" number:min-integer-digits=\"%d\" number:min-exponent-digits=\"%d\"/>", dec, min ? min : 1, ex - 1);
+	else {
+		zip_printf(o->z, "<number:number number:decimal-places=\"%d\" number:min-decimal-places=\"%d\" number:min-integer-digits=\"%d\"%s", dec, mindec, min, group ? " number:grouping=\"true\"" : "");
+		if (scale)
+			zip_printf(o->z, " number:display-factor=\"%.0f\"", pow(1000, scale));
+		zip_put(o->z, nin ? ">" : "/>");
+		for (int k = nin - 1; k >= 0; k--)
+			zip_printf(o->z, "<number:embedded-text number:position=\"%d\">", whole - in_it[k].at), zip_text(o->z, in_it[k].t, strlen(in_it[k].t)), zip_put(o->z, "</number:embedded-text>");
+		if (nin)
+			zip_put(o->z, "</number:number>");
+	}
+	return e;
+}
+
+/* one part of a code, as a style of its own (maps: the parts before it) */
+static void number_part(ZipOut *z, const char *p, const char *end, const char *name, int hidden, const char *maps)
+{
+	char one[256];
+	snprintf(one, sizeof one, "%.*s", (int)(end - p > 255 ? 255 : end - p), p);
+	int date = fmt_is_date(one), elapsed = 0;
+	const char *kind = number_kind(one, date, &elapsed);
+	zip_printf(z, "<number:%s-style style:name=\"%s\"%s%s>", kind, name, hidden ? " style:volatile=\"true\"" : "", date && elapsed ? " number:truncate-on-overflow=\"false\"" : "");
+	Code o = {.z = z, .date = date};
+	for (const char *q = one; q && *q;) {
+		if (*q == '[')
+			q = bracket_out(&o, q);
+		else if (*q == '"') {
 			const char *e = strchr(q + 1, '"');
-			text_add(&w, q + 1, e ? (size_t)(e - q - 1) : strlen(q + 1));
-			if (!e)
-				break;
-			q = e + 1;
-			continue;
-		}
-		if (*q == '\\' && q[1]) {
+			text_add(&o.w, q + 1, e ? (size_t)(e - q - 1) : strlen(q + 1));
+			q = e ? e + 1 : NULL;
+		} else if (*q == '\\' && q[1]) {
 			int l = 1;
 			while (((unsigned char)q[1 + l] & 0xc0) == 0x80)
 				l++;
-			text_add(&w, q + 1, (size_t)l), q += 1 + l;
-			continue;
-		}
-		if ((*q == '_' || *q == '*') && q[1]) {
+			text_add(&o.w, q + 1, (size_t)l), q += 1 + l;
+		} else if ((*q == '_' || *q == '*') && q[1]) {
 			if (*q == '_')
-				text_add(&w, " ", 1);
+				text_add(&o.w, " ", 1);
 			q += 2;
-			continue;
-		}
-		if (date && isalpha((unsigned char)*q)) {
-			int c = tolower((unsigned char)*q), n = 1;
-			if (!strncasecmp(q, "AM/PM", 5) || !strncasecmp(q, "A/P", 3)) {
-				words(z, &w), zip_put(z, "<number:am-pm/>");
-				q += tolower((unsigned char)q[1]) == 'm' ? 5 : 3;
-				continue;
-			}
-			while (tolower((unsigned char)q[n]) == c)
-				n++;
-			const char *l = n > 1 ? " number:style=\"long\"" : "", *r = q + n;
-			while (*r && !isalpha((unsigned char)*r))
-				r++;
-			words(z, &w);
-			if (c == 'y' || c == 'e') zip_printf(z, "<number:year%s/>", n > 2 || c == 'e' ? " number:style=\"long\"" : "");
-			else if (c == 'd' && n < 3) zip_printf(z, "<number:day%s/>", l);
-			else if (c == 'd') zip_printf(z, "<number:day-of-week%s/>", n > 3 ? " number:style=\"long\"" : "");
-			else if (c == 'h') zip_printf(z, "<number:hours%s/>", l);
-			else if (c == 'm' && n < 3 && (was_h || tolower((unsigned char)*r) == 's')) zip_printf(z, "<number:minutes%s/>", l);
-			else if (c == 'm') zip_printf(z, "<number:month%s%s/>", n == 2 || n > 3 ? " number:style=\"long\"" : "", n > 2 ? " number:textual=\"true\"" : "");
-			else if (c == 's') {
-				int dec = 0;
-				if (q[n] == '.' && q[n + 1] == '0')
-					while (q[n + 1 + dec] == '0')
-						dec++;
-				zip_printf(z, "<number:seconds%s", l);
-				if (dec)
-					zip_printf(z, " number:decimal-places=\"%d\"", dec), n += dec + 1;
-				zip_put(z, "/>");
-			}
-			was_h = c == 'h';
-			q += n;
-			continue;
-		}
-		if (!strncasecmp(q, "General", 7)) {
-			words(z, &w), zip_put(z, "<number:number number:min-integer-digits=\"1\"/>"), q += 7, done = 1;
-			continue;
-		}
-		if (!date && !done && (*q == '0' || *q == '#' || *q == '?' || (*q == '.' && strchr("0#?", q[1]) && q[1]))) {
-			int whole = 0, min = 0, dec = 0, mindec = 0, point = 0, group = 0, scale = 0, ex = 0, slash = 0, den = 0;
-			const char *e = q;
-			struct { int at; char t[16]; } in_it[8];
-			int nin = 0;
-			for (; *e; e++) {
-				if (!point && !ex && !slash && whole && nin < 8 && !strchr(e, '/')) {   /* (000-00, (00) 0000: figures go on after the words) */
-					const char *g = e;
-					size_t k = 0;
-					while (*g == '"' || *g == '\\' || (*g && strchr("-()$:+ ", *g))) {
-						if (*g == '"') {
-							for (g++; *g && *g != '"'; g++)
-								if (k < 15) in_it[nin].t[k++] = *g;
-							g += *g == '"';
-						} else {
-							g += *g == '\\' && g[1];
-							if (k < 15) in_it[nin].t[k++] = *g;
-							g++;
-						}
-					}
-					in_it[nin].t[k] = 0;
-					if (g > e && *g && strchr("0#?", *g)) {
-						in_it[nin++].at = whole, e = g - 1;
-						continue;
-					}
-				}
-				if (*e == '0' || *e == '#' || *e == '?') {
-					if (slash) den++;
-					else if (ex) ex++;
-					else if (point) dec++, mindec = *e == '0' ? dec : mindec;
-					else whole++, min += *e == '0' || min;
-				} else if (*e == '.') point = 1;
-				else if (*e == ',') {
-					if (e[1] && strchr("0#?,", e[1]) && !point && e[1] != ',') group = 1;
-					else scale++;
-				} else if ((*e == 'E' || *e == 'e') && (e[1] == '+' || e[1] == '-')) ex = 1, e++;
-				else if (*e == ' ' && strchr(e, '/') && !slash) ;
-				else if (*e == '/') slash = 1;
-				else if (slash && isdigit((unsigned char)*e)) den = -atoi(e), e += strspn(e, "0123456789") - 1;
-				else break;
-			}
-			words(z, &w);
-			done = 1, q = e;
-			if (slash && den < 0)
-				zip_printf(z, "<number:fraction number:min-integer-digits=\"0\" number:min-numerator-digits=\"1\" number:denominator-value=\"%d\"/>", -den);
-			else if (slash)
-				zip_printf(z, "<number:fraction number:min-integer-digits=\"0\" number:min-numerator-digits=\"%d\" number:min-denominator-digits=\"%d\"/>", den, den);
-			else if (ex)
-				zip_printf(z, "<number:scientific-number number:decimal-places=\"%d\" number:min-integer-digits=\"%d\" number:min-exponent-digits=\"%d\"/>", dec, min ? min : 1, ex - 1);
-			else {
-				zip_printf(z, "<number:number number:decimal-places=\"%d\" number:min-decimal-places=\"%d\" number:min-integer-digits=\"%d\"%s", dec, mindec, min, group ? " number:grouping=\"true\"" : "");
-				if (scale)
-					zip_printf(z, " number:display-factor=\"%.0f\"", pow(1000, scale));
-				zip_put(z, nin ? ">" : "/>");
-				for (int k = nin - 1; k >= 0; k--)
-					zip_printf(z, "<number:embedded-text number:position=\"%d\">", whole - in_it[k].at), zip_text(z, in_it[k].t, strlen(in_it[k].t)), zip_put(z, "</number:embedded-text>");
-				if (nin)
-					zip_put(z, "</number:number>");
-			}
-			continue;
-		}
-		if (*q == '@') {
-			words(z, &w), zip_put(z, "<number:text-content/>"), q++;
-			continue;
-		}
-		text_add(&w, q++, 1);
+		} else if (date && isalpha((unsigned char)*q))
+			q = date_out(&o, q);
+		else if (!strncasecmp(q, "General", 7))
+			words(z, &o.w), zip_put(z, "<number:number number:min-integer-digits=\"1\"/>"), q += 7, o.done = 1;
+		else if (!date && !o.done && (*q == '0' || *q == '#' || *q == '?' || (*q == '.' && strchr("0#?", q[1]) && q[1])))
+			q = figures_out(&o, q);
+		else if (*q == '@')
+			words(z, &o.w), zip_put(z, "<number:text-content/>"), q++;
+		else
+			text_add(&o.w, q++, 1);
 	}
-	words(z, &w);
-	free(w.p);
+	words(z, &o.w);
+	free(o.w.p);
 	zip_put(z, maps);
 	zip_printf(z, "</number:%s-style>", kind);
 }
@@ -1654,16 +1738,8 @@ static void write_master(ZipOut *z, const Book *b, int i)
 	zip_put(z, "</style:master-page>");
 }
 
-int ods_save(Book *b, const char *path)
+static void manifest(const Book *b, ZipOut *z, const Pics *pics)
 {
-	ZipOut *z = zip_make(path);
-	int conds = 0;
-	if (!z)
-		return -1;
-	for (int i = 0; i < b->ntab; i++)
-		conds |= b->tab[b->order[i]]->ncond;
-	zip_begin(z, "mimetype", 0);
-	zip_put(z, "application/vnd.oasis.opendocument.spreadsheet");
 	zip_begin(z, "META-INF/manifest.xml", 1);
 	zip_printf(z, "%s<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.3\">"
 	              "<manifest:file-entry manifest:full-path=\"/\" manifest:version=\"1.3\" manifest:media-type=\"application/vnd.oasis.opendocument.spreadsheet\"/>", decl);
@@ -1675,11 +1751,16 @@ int ods_save(Book *b, const char *path)
 			n++;
 			zip_printf(z, "<manifest:file-entry manifest:full-path=\"Object %d/\" manifest:version=\"1.3\" manifest:media-type=\"application/vnd.oasis.opendocument.chart\"/><manifest:file-entry manifest:full-path=\"Object %d/content.xml\" manifest:media-type=\"text/xml\"/>", n, n);
 		}
-	Pics pics = pics_of(b);
-	for (int i = 0; i < pics.n; i++)
-		zip_printf(z, "<manifest:file-entry manifest:full-path=\"Pictures/image%d.%s\" manifest:media-type=\"%s\"/>", i + 1, pics.v[i]->kind, pic_type(pics.v[i]));
+	for (int i = 0; i < pics->n; i++)
+		zip_printf(z, "<manifest:file-entry manifest:full-path=\"Pictures/image%d.%s\" manifest:media-type=\"%s\"/>", i + 1, pics->v[i]->kind, pic_type(pics->v[i]));
 	zip_put(z, "</manifest:manifest>");
+}
 
+static void styles_out(const Book *b, ZipOut *z)
+{
+	int conds = 0;
+	for (int i = 0; i < b->ntab; i++)
+		conds |= b->tab[b->order[i]]->ncond;
 	zip_begin(z, "styles.xml", 1);
 	zip_printf(z, "%s<office:document-styles " NS "><office:styles><style:default-style style:family=\"table-cell\"><style:text-properties fo:font-family=\"", decl);
 	zip_text(z, b->font, strlen(b->font));
@@ -1694,9 +1775,13 @@ int ods_save(Book *b, const char *path)
 	for (int i = 0; i < b->ntab; i++)
 		write_master(z, b, i);
 	zip_put(z, "</office:master-styles></office:document-styles>");
+}
 
-	zip_begin(z, "content.xml", 1);
-	zip_printf(z, "%s<office:document-content " NS " xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><office:automatic-styles>", decl);
+/* the widths and the heights the sheets have, each once: a style's number is its place among them */
+typedef struct { int *cols, *rows, nc, nr; } Sizes;
+static Sizes sizes_of(const Book *b)
+{
+	Sizes u = {0};
 	int cap = 16, nc = 0, nr = 0, *cols, *rows;
 	for (int i = 0; i < b->ntab; i++)
 		cap += b->tab[b->order[i]]->ncw + 2 + b->tab[b->order[i]]->nrh;
@@ -1711,16 +1796,25 @@ int ods_save(Book *b, const char *path)
 			if (t->rh[r] && t->rh[r] != rows[nr - 1])
 				rows[nr++] = t->rh[r];
 	}
-	nc = distinct(cols, nc), nr = distinct(rows, nr);
-	for (int i = 0; i < nc; i++)
-		zip_printf(z, "<style:style style:name=\"co%d\" style:family=\"table-column\"><style:table-column-properties style:column-width=\"%.4fin\"/></style:style>", i, (cols[i] ? cols[i] : USUAL_W) / 96.0);
-	for (int i = 0; i < nr; i++)
-		if (rows[i] < 0)
-			zip_printf(z, "<style:style style:name=\"ro%d\" style:family=\"table-row\"><style:table-row-properties style:row-height=\"%.4fin\" style:use-optimal-row-height=\"true\"/></style:style>", i, -rows[i] / 96.0);
-		else if (rows[i])
-			zip_printf(z, "<style:style style:name=\"ro%d\" style:family=\"table-row\"><style:table-row-properties style:row-height=\"%.4fin\" style:use-optimal-row-height=\"false\"/></style:style>", i, rows[i] / 96.0);
+	u.nc = distinct(cols, nc), u.nr = distinct(rows, nr), u.cols = cols, u.rows = rows;
+	return u;
+}
+
+static void size_styles(ZipOut *z, const Sizes *u)
+{
+	for (int i = 0; i < u->nc; i++)
+		zip_printf(z, "<style:style style:name=\"co%d\" style:family=\"table-column\"><style:table-column-properties style:column-width=\"%.4fin\"/></style:style>", i, (u->cols[i] ? u->cols[i] : USUAL_W) / 96.0);
+	for (int i = 0; i < u->nr; i++)
+		if (u->rows[i] < 0)
+			zip_printf(z, "<style:style style:name=\"ro%d\" style:family=\"table-row\"><style:table-row-properties style:row-height=\"%.4fin\" style:use-optimal-row-height=\"true\"/></style:style>", i, -u->rows[i] / 96.0);
+		else if (u->rows[i])
+			zip_printf(z, "<style:style style:name=\"ro%d\" style:family=\"table-row\"><style:table-row-properties style:row-height=\"%.4fin\" style:use-optimal-row-height=\"false\"/></style:style>", i, u->rows[i] / 96.0);
 		else
 			zip_printf(z, "<style:style style:name=\"ro%d\" style:family=\"table-row\"><style:table-row-properties style:use-optimal-row-height=\"true\"/></style:style>", i);
+}
+
+static void sheet_styles(const Book *b, ZipOut *z)
+{
 	for (int i = 0; i < b->ntab; i++) {
 		const Tab *t = b->tab[b->order[i]];
 		zip_printf(z, "<style:style style:name=\"ta%d\" style:family=\"table\" style:master-page-name=\"Page%d\"><style:table-properties table:display=\"%s\"", i, i + 1, t->hidden ? "false" : "true");
@@ -1728,8 +1822,10 @@ int ods_save(Book *b, const char *path)
 			zip_printf(z, " tableooo:tab-color=\"#%06x\"", t->color & 0xffffff);
 		zip_put(z, "/></style:style>");
 	}
-	for (int i = 1; i < b->nfmt; i++)
-		number_format(z, b->fmt[i], i);
+}
+
+static void cell_styles(const Book *b, ZipOut *z)
+{
 	for (int i = 1; i < b->nstyle; i++) {
 		static const char *const v[] = {"bottom", "middle", "top"}, *const h[] = {"", "start", "center", "end", "justify"}, *const side[] = {"left", "top", "right", "bottom"};
 		static const struct { const char *w, *k; } line[] = {{"", ""}, {"0.74pt", "solid"}, {"1.76pt", "solid"}, {"3pt", "solid"}, {"0.74pt", "dashed"}, {"0.74pt", "dotted"}, {"2.25pt", "double"}};
@@ -1756,6 +1852,10 @@ int ods_save(Book *b, const char *path)
 		zip_printf(z, "%s%s%s%s/></style:style>", s->flags & S_BOLD ? " fo:font-weight=\"bold\"" : "", s->flags & S_ITALIC ? " fo:font-style=\"italic\"" : "",
 		           s->flags & S_UNDER ? " style:text-underline-style=\"solid\"" : "", s->flags & S_STRIKE ? " style:text-line-through-style=\"solid\"" : "");
 	}
+}
+
+static void picture_styles(const Book *b, ZipOut *z)
+{
 	for (int i = 0; i < b->ntab; i++)
 		for (int k = 0; k < b->tab[b->order[i]]->nchart; k++) {
 			const Chart *c = &b->tab[b->order[i]]->chart[k];
@@ -1769,16 +1869,10 @@ int ods_save(Book *b, const char *path)
 				zip_printf(z, " fo:clip=\"rect(%.4fin, %.4fin, %.4fin, %.4fin)\"", c->crop[1] * h, c->crop[2] * w, c->crop[3] * h, c->crop[0] * w);
 			zip_put(z, "/></style:style>");
 		}
-	zip_put(z, "</office:automatic-styles><office:body><office:spreadsheet>");
-	zip_printf(z, "<table:calculation-settings table:case-sensitive=\"false\" table:use-regular-expressions=\"false\" table:use-wildcards=\"true\">%s</table:calculation-settings>",
-	           b->date1904 != 0 ? "<table:null-date table:date-value=\"1904-01-01\"/>" : "");   /* (* and ? in what's looked for, as Excel has them) */
-	for (int i = 0, first = 1, looks = 0; cols && rows && i < b->ntab; i++) {
-		const Tab *t = b->tab[b->order[i]];
-		write_tab(b, z, &pics, b->order[i], i, cols, nc, rows, nr, first, looks);
-		first += charts_in(t);
-		for (int k = 0; k < t->ncond; k++)
-			looks += t->cond[k].has != 0;
-	}
+}
+
+static void names_out(Book *b, ZipOut *z)
+{
 	int some = 0;
 	for (int i = 0; i < b->nname; i++) {
 		int at = SLOT(name_at(b, i));
@@ -1801,8 +1895,13 @@ int ods_save(Book *b, const char *path)
 	}
 	if (some)
 		zip_put(z, "</table:named-expressions>");
-	some = 0;
-	for (int i = 0; i < b->ntab; i++) {   /* (filters; and tables, by their names) */
+}
+
+/* filters; and tables, by their names */
+static void database_ranges(const Book *b, ZipOut *z)
+{
+	int some = 0;
+	for (int i = 0; i < b->ntab; i++) {
 		const Tab *t = b->tab[b->order[i]];
 		if ((t->filtered || t->ntable) && !some++)
 			zip_put(z, "<table:database-ranges>");
@@ -1817,10 +1916,45 @@ int ods_save(Book *b, const char *path)
 			zip_printf(z, "\"%s/>", q->head ? "" : " table:contains-header=\"false\"");
 		}
 	}
-	zip_put(z, some ? "</table:database-ranges></office:spreadsheet></office:body></office:document-content>" : "</office:spreadsheet></office:body></office:document-content>");
-	int bad = !cols || !rows;
-	free(cols), free(rows);
+	zip_put(z, some ? "</table:database-ranges>" : "");
+}
 
+static void sheets_out(const Book *b, ZipOut *z, const Pics *pics, const Sizes *u)
+{
+	for (int i = 0, first = 1, looks = 0; i < b->ntab; i++) {
+		const Tab *t = b->tab[b->order[i]];
+		write_tab(b, z, pics, b->order[i], i, u->cols, u->nc, u->rows, u->nr, first, looks);
+		first += charts_in(t);
+		for (int k = 0; k < t->ncond; k++)
+			looks += t->cond[k].has != 0;
+	}
+}
+
+/* the document itself. 0: there was no memory for it */
+static int content_out(Book *b, ZipOut *z, const Pics *pics)
+{
+	zip_begin(z, "content.xml", 1);
+	zip_printf(z, "%s<office:document-content " NS " xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><office:automatic-styles>", decl);
+	Sizes u = sizes_of(b);
+	size_styles(z, &u), sheet_styles(b, z);
+	for (int i = 1; i < b->nfmt; i++)
+		number_format(z, b->fmt[i], i);
+	cell_styles(b, z), picture_styles(b, z);
+	zip_put(z, "</office:automatic-styles><office:body><office:spreadsheet>");
+	zip_printf(z, "<table:calculation-settings table:case-sensitive=\"false\" table:use-regular-expressions=\"false\" table:use-wildcards=\"true\">%s</table:calculation-settings>",
+	           b->date1904 != 0 ? "<table:null-date table:date-value=\"1904-01-01\"/>" : "");   /* (* and ? in what's looked for, as Excel has them) */
+	int ok = u.cols && u.rows;
+	if (ok)
+		sheets_out(b, z, pics, &u);
+	names_out(b, z), database_ranges(b, z);
+	zip_put(z, "</office:spreadsheet></office:body></office:document-content>");
+	free(u.cols), free(u.rows);
+	return ok;
+}
+
+/* the charts, each a document of its own, and the pictures */
+static void objects_out(const Book *b, ZipOut *z, const Pics *pics)
+{
 	for (int i = 0, n = 0; i < b->ntab; i++)
 		for (int k = 0; k < b->tab[b->order[i]]->nchart; k++) {
 			char name[40];
@@ -1830,13 +1964,16 @@ int ods_save(Book *b, const char *path)
 			zip_begin(z, name, 1);
 			chart_out_ods(b, z, &b->tab[b->order[i]]->chart[k], NS);
 		}
-	for (int i = 0; i < pics.n; i++) {
+	for (int i = 0; i < pics->n; i++) {
 		char name[64];
-		snprintf(name, sizeof name, "Pictures/image%d.%s", i + 1, pics.v[i]->kind);
-		zip_begin(z, name, strcmp(pics.v[i]->kind, "png") && strcmp(pics.v[i]->kind, "jpeg"));
-		zip_write(z, pics.v[i]->data, pics.v[i]->n);
+		snprintf(name, sizeof name, "Pictures/image%d.%s", i + 1, pics->v[i]->kind);
+		zip_begin(z, name, strcmp(pics->v[i]->kind, "png") && strcmp(pics->v[i]->kind, "jpeg"));
+		zip_write(z, pics->v[i]->data, pics->v[i]->n);
 	}
-	free(pics.v);
+}
+
+static void settings_out(const Book *b, ZipOut *z)
+{
 	zip_begin(z, "settings.xml", 1);
 	zip_printf(z, "%s<office:document-settings " NS "><office:settings><config:config-item-set config:name=\"ooo:view-settings\"><config:config-item-map-indexed config:name=\"Views\">"
 	              "<config:config-item-map-entry><config:config-item config:name=\"ViewId\" config:type=\"string\">view1</config:config-item><config:config-item-map-named config:name=\"Tables\">", decl);
@@ -1856,5 +1993,20 @@ int ods_save(Book *b, const char *path)
 	const char *an = b->active < b->nslot && b->tab[b->active] ? b->tab[b->active]->name : b->tab[b->order[0]]->name;
 	zip_put(z, "</config:config-item-map-named><config:config-item config:name=\"ActiveTable\" config:type=\"string\">"), zip_text(z, an, strlen(an));
 	zip_put(z, "</config:config-item></config:config-item-map-entry></config:config-item-map-indexed></config:config-item-set></office:settings></office:document-settings>");
-	return zip_make_end(z) != 0 || bad ? -1 : 0;
+}
+
+int ods_save(Book *b, const char *path)
+{
+	ZipOut *z = zip_make(path);
+	if (!z)
+		return -1;
+	zip_begin(z, "mimetype", 0);
+	zip_put(z, "application/vnd.oasis.opendocument.spreadsheet");
+	Pics pics = pics_of(b);
+	manifest(b, z, &pics), styles_out(b, z);
+	int ok = content_out(b, z, &pics);
+	objects_out(b, z, &pics);
+	free(pics.v);
+	settings_out(b, z);
+	return zip_make_end(z) != 0 || !ok ? -1 : 0;
 }
