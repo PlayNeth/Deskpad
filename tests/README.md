@@ -84,6 +84,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `projtest` | Movie Maker's project files and undo |
 | `mmtest` | Movie Maker's reading, writing and playing, with files made by `ffmpeg`; then the same code broken on purpose, which must be caught |
 | `fwtest` | Device Manager's firmware versions, read from folders made as the kernel makes them (a board, a processor, a graphics card, disks, USB and Bluetooth devices, broken ones), with sanitizers |
+| `badfiles` | documents that brought Write, Sheet or Show down once (a watermark, a list with nothing in it, a cell over two billion rows ...), opened in the sanitized build |
 | `libtest` | the library most programs share (`libdeskpad.so`): driven with random windows, events, texts and broken files, with sanitizers (what's set is what's read back, nothing left in memory or in the X server); how each program is linked; the library missing, cut short or an older one (the desktop, the lock screen and the Command Prompt come up all the same, the others say why they don't); replaced 40 times under running programs; fifteen programs started at once, some killed |
 | `barcheck` | every scroll bar of Write, Show, Folio, Sheet and Paint pressed, held and dragged |
 
@@ -100,7 +101,7 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `cliptest`, `mmkeys`, `paintkeys`, `libtest`, `barcheck` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
