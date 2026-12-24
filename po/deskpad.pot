@@ -322,7 +322,7 @@ msgstr ""
 msgid "Move to the Previous Monitor"
 msgstr ""
 
-#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:468 apps/cpl/main.c:1216 apps/explorer/menus.c:394 apps/explorer/menus.c:399 apps/explorer/menus.c:405 apps/explorer/network.c:450 daemons/connections/bluetooth.c:711 daemons/connections/bluetooth.c:808 daemons/connections/network.c:729 daemons/connections/network.c:1148 daemons/connections/wireless.c:421 daemons/connections/wireless.c:603 apps/media/player.c:1250 apps/shot/editor.c:33 apps/shot/main.c:355 apps/paint/adv.c:1658 apps/paint/main.c:666 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:568 apps/events/main.c:545 apps/programs/news.c:422 apps/programs/run.c:624 apps/programs/run.c:750 apps/folio/boxes.c:143 apps/folio/main.c:1424 apps/screenrec/main.c:938 apps/fonts/main.c:580 apps/write/boxes.c:812 apps/write/boxes.c:892 apps/show/boxes.c:525 common/proof.c:602
+#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:468 apps/cpl/main.c:1216 apps/explorer/menus.c:394 apps/explorer/menus.c:399 apps/explorer/menus.c:405 apps/explorer/network.c:450 daemons/connections/bluetooth.c:711 daemons/connections/bluetooth.c:808 daemons/connections/network.c:729 daemons/connections/network.c:1148 daemons/connections/wireless.c:421 daemons/connections/wireless.c:603 apps/media/player.c:1250 apps/shot/editor.c:33 apps/shot/main.c:434 apps/paint/adv.c:1658 apps/paint/main.c:666 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:568 apps/events/main.c:545 apps/programs/news.c:422 apps/programs/run.c:624 apps/programs/run.c:750 apps/folio/boxes.c:143 apps/folio/main.c:1424 apps/screenrec/main.c:938 apps/fonts/main.c:580 apps/write/boxes.c:812 apps/write/boxes.c:892 apps/show/boxes.c:525 common/proof.c:602
 msgid "Close"
 msgstr ""
 
@@ -2173,7 +2173,7 @@ msgstr ""
 msgid "Add Program..."
 msgstr ""
 
-#: apps/cpl/graphics.c:457 apps/cpl/padservice.c:379 apps/cpl/tasks.c:268 apps/cpl/tasks.c:521 apps/explorer/desktop_input.c:212 apps/explorer/menus.c:397 apps/explorer/menus.c:404 apps/explorer/menus.c:468 apps/explorer/menus.c:516 daemons/connections/network.c:1081 daemons/connections/network.c:1139 apps/moviemaker/timeline.c:670 apps/moviemaker/timeline.c:675 apps/notepad/dev.c:2074 apps/notepad/main.c:1068 apps/archive/edit.c:104 apps/archive/edit.c:106 apps/archive/edit.c:109 apps/archive/edit.c:123 apps/archive/main.c:725 apps/archive/main.c:789 apps/firewall/main.c:611 apps/clipboard/main.c:495 apps/notes/main.c:270 apps/clock/main.c:828 apps/folio/edit.c:672 apps/fonts/main.c:578 apps/fonts/main.c:601 apps/sheet/condui.c:557 apps/sheet/main.c:854 apps/write/edit.c:296 apps/write/edit.c:325 apps/write/edit.c:343 apps/write/main.c:776 apps/write/main.c:896 apps/show/acts.c:281 apps/show/acts.c:286 apps/show/main.c:1135 apps/show/main.c:1188 apps/show/words.c:372 apps/show/words.c:389 common/browse_ops.c:196 common/browse_ops.c:538
+#: apps/cpl/graphics.c:457 apps/cpl/padservice.c:379 apps/cpl/tasks.c:268 apps/cpl/tasks.c:521 apps/explorer/desktop_input.c:212 apps/explorer/menus.c:397 apps/explorer/menus.c:404 apps/explorer/menus.c:468 apps/explorer/menus.c:516 daemons/connections/network.c:1081 daemons/connections/network.c:1139 apps/moviemaker/timeline.c:670 apps/moviemaker/timeline.c:675 apps/notepad/dev.c:2074 apps/notepad/main.c:1068 apps/archive/edit.c:104 apps/archive/edit.c:106 apps/archive/edit.c:109 apps/archive/edit.c:123 apps/archive/main.c:725 apps/archive/main.c:789 apps/firewall/main.c:611 apps/clipboard/main.c:510 apps/notes/main.c:270 apps/clock/main.c:828 apps/folio/edit.c:672 apps/fonts/main.c:578 apps/fonts/main.c:601 apps/sheet/condui.c:557 apps/sheet/main.c:854 apps/write/edit.c:296 apps/write/edit.c:325 apps/write/edit.c:343 apps/write/main.c:776 apps/write/main.c:896 apps/show/acts.c:281 apps/show/acts.c:286 apps/show/main.c:1135 apps/show/main.c:1188 apps/show/words.c:372 apps/show/words.c:389 common/browse_ops.c:196 common/browse_ops.c:538
 msgid "Delete"
 msgstr ""
 
@@ -2572,7 +2572,7 @@ msgstr ""
 msgid "Change Key Sequence..."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:350 apps/cpl/keyboard.c:569 apps/cpl/looks.c:26 daemons/connections/netprops_adapter.c:52 apps/media/player.c:1076 apps/shot/main.c:349 apps/disks/main.c:1175 apps/devices/main.c:1089 apps/sysinfo/main.c:333 apps/sheet/chartui.c:393 apps/sheet/cmds.c:1353 apps/sheet/condui.c:428 apps/sheet/format.c:267 apps/sheet/format.c:538 apps/sheet/main.c:194 apps/write/boxes.c:80 apps/write/boxes.c:314 apps/write/main.c:191 apps/write/main.c:882 apps/write/main.c:938 apps/show/boxes.c:305 apps/show/chartbox.c:492 apps/show/main.c:1184
+#: apps/cpl/hotkeys_page.c:350 apps/cpl/keyboard.c:569 apps/cpl/looks.c:26 daemons/connections/netprops_adapter.c:52 apps/media/player.c:1076 apps/shot/main.c:428 apps/disks/main.c:1175 apps/devices/main.c:1089 apps/sysinfo/main.c:333 apps/sheet/chartui.c:393 apps/sheet/cmds.c:1353 apps/sheet/condui.c:428 apps/sheet/format.c:267 apps/sheet/format.c:538 apps/sheet/main.c:194 apps/write/boxes.c:80 apps/write/boxes.c:314 apps/write/main.c:191 apps/write/main.c:882 apps/write/main.c:938 apps/show/boxes.c:305 apps/show/chartbox.c:492 apps/show/main.c:1184
 msgid "None"
 msgstr ""
 
@@ -6220,7 +6220,7 @@ msgstr ""
 msgid "Line Up Icons"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:168 apps/explorer/menus.c:412 apps/explorer/menus.c:525 apps/moviemaker/main.c:649 apps/moviemaker/timeline.c:779 apps/moviemaker/timeline.c:802 apps/notepad/main.c:1067 apps/paint/adv.c:1872 apps/clipboard/main.c:493 apps/notes/main.c:269 apps/cmd/main.c:748 apps/sheet/cmds.c:409 apps/sheet/cmds.c:431 apps/sheet/main.c:50 apps/sheet/main.c:198 apps/sheet/main.c:859 apps/sheet/pics.c:197 apps/sheet/pics.c:206 apps/write/edit.c:613 apps/write/edit.c:719 apps/write/main.c:51 apps/write/main.c:120 apps/show/acts.c:668 apps/show/acts.c:746 apps/show/acts.c:864 apps/show/main.c:51 apps/show/main.c:283 apps/show/words.c:586
+#: apps/explorer/desktop_input.c:168 apps/explorer/menus.c:412 apps/explorer/menus.c:525 apps/moviemaker/main.c:649 apps/moviemaker/timeline.c:779 apps/moviemaker/timeline.c:802 apps/notepad/main.c:1067 apps/paint/adv.c:1872 apps/clipboard/main.c:507 apps/notes/main.c:269 apps/cmd/main.c:748 apps/sheet/cmds.c:409 apps/sheet/cmds.c:431 apps/sheet/main.c:50 apps/sheet/main.c:198 apps/sheet/main.c:859 apps/sheet/pics.c:197 apps/sheet/pics.c:206 apps/write/edit.c:613 apps/write/edit.c:719 apps/write/main.c:51 apps/write/main.c:120 apps/show/acts.c:668 apps/show/acts.c:746 apps/show/acts.c:864 apps/show/main.c:51 apps/show/main.c:283 apps/show/words.c:586
 msgid "Paste"
 msgstr ""
 
@@ -6228,7 +6228,7 @@ msgstr ""
 msgid "Paste Shortcut"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:171 apps/explorer/menus.c:402 apps/explorer/menus.c:526 apps/moviemaker/main.c:648 apps/shot/main.c:352 apps/sheet/main.c:49 apps/write/boxes.c:812 apps/write/main.c:50 apps/show/main.c:50
+#: apps/explorer/desktop_input.c:171 apps/explorer/menus.c:402 apps/explorer/menus.c:526 apps/moviemaker/main.c:648 apps/shot/main.c:431 apps/sheet/main.c:49 apps/write/boxes.c:812 apps/write/main.c:50 apps/show/main.c:50
 msgid "New"
 msgstr ""
 
@@ -7448,7 +7448,7 @@ msgstr ""
 msgid "Do Not Disturb"
 msgstr ""
 
-#: daemons/notify/center.c:460 apps/shot/main.c:41 apps/shot/main.c:49 apps/shot/main.c:80 apps/shot/main.c:82 apps/shot/main.c:117 apps/shot/main.c:131 apps/shot/main.c:254 apps/shot/main.c:336
+#: daemons/notify/center.c:460 apps/shot/main.c:44 apps/shot/main.c:52 apps/shot/main.c:83 apps/shot/main.c:85 apps/shot/main.c:120 apps/shot/main.c:134 apps/shot/main.c:216 apps/shot/main.c:415
 msgid "Screenshot"
 msgstr ""
 
@@ -7460,7 +7460,7 @@ msgstr ""
 msgid "Notifications"
 msgstr ""
 
-#: daemons/notify/center.c:561 daemons/notify/center.c:734 apps/clipboard/main.c:497 apps/clipboard/main.c:676 apps/scanner/camera.c:568
+#: daemons/notify/center.c:561 daemons/notify/center.c:734 apps/clipboard/main.c:512 apps/clipboard/main.c:703 apps/scanner/camera.c:568
 msgid "Clear All"
 msgstr ""
 
@@ -11293,81 +11293,81 @@ msgstr ""
 msgid "Open in Paint"
 msgstr ""
 
-#: apps/shot/editor.c:561
+#: apps/shot/editor.c:562
 msgid "Drag to choose an area, or click a window. Esc cancels."
 msgstr ""
 
-#: apps/shot/main.c:51
+#: apps/shot/main.c:54
 msgid "The screenshot wasn't saved"
 msgstr ""
 
-#: apps/shot/main.c:61
+#: apps/shot/main.c:64
 msgid "Screenshots"
 msgstr ""
 
-#: apps/shot/main.c:70
+#: apps/shot/main.c:73
 msgid "The Screenshots folder couldn't be made."
 msgstr ""
 
-#: apps/shot/main.c:197
-msgid "The screen couldn't be read."
-msgstr ""
-
-#: apps/shot/main.c:212
-#, c-format
-msgid "Saved as %s (and copied to the clipboard)"
-msgstr ""
-
-#: apps/shot/main.c:212 apps/shot/main.c:233
+#: apps/shot/main.c:201 apps/shot/main.c:262
 #, c-format
 msgid "Saved as %s"
 msgstr ""
 
-#: apps/shot/main.c:214 apps/shot/main.c:234
+#: apps/shot/main.c:202 apps/shot/main.c:264
 msgid "Screenshot saved"
 msgstr ""
 
-#: apps/shot/main.c:216
-msgid "Screenshot copied"
-msgstr ""
-
-#: apps/shot/main.c:216
-msgid "The screenshot was copied to the clipboard."
-msgstr ""
-
-#: apps/shot/main.c:255
+#: apps/shot/main.c:217
 msgid "Another application is holding the mouse or keyboard. Use Super+Print to save a screenshot directly, or Ctrl+Print to copy it."
 msgstr ""
 
-#: apps/shot/main.c:340
+#: apps/shot/main.c:247 apps/shot/main.c:323
+msgid "The screen couldn't be read."
+msgstr ""
+
+#: apps/shot/main.c:262
+#, c-format
+msgid "Saved as %s (and copied to the clipboard)"
+msgstr ""
+
+#: apps/shot/main.c:266
+msgid "Screenshot copied"
+msgstr ""
+
+#: apps/shot/main.c:266
+msgid "The screenshot was copied to the clipboard."
+msgstr ""
+
+#: apps/shot/main.c:419
 msgid "Take"
 msgstr ""
 
-#: apps/shot/main.c:341
+#: apps/shot/main.c:420
 msgid "A rectangular area"
 msgstr ""
 
-#: apps/shot/main.c:341 apps/screenrec/main.c:828
+#: apps/shot/main.c:420 apps/screenrec/main.c:828
 msgid "A window"
 msgstr ""
 
-#: apps/shot/main.c:341 apps/screenrec/main.c:828
+#: apps/shot/main.c:420 apps/screenrec/main.c:828
 msgid "The whole screen"
 msgstr ""
 
-#: apps/shot/main.c:347
+#: apps/shot/main.c:426
 msgid "Delay:"
 msgstr ""
 
-#: apps/shot/main.c:349 apps/screenrec/main.c:813
+#: apps/shot/main.c:428 apps/screenrec/main.c:813
 msgid "3 seconds"
 msgstr ""
 
-#: apps/shot/main.c:349 apps/screenrec/main.c:813
+#: apps/shot/main.c:428 apps/screenrec/main.c:813
 msgid "5 seconds"
 msgstr ""
 
-#: apps/shot/main.c:349 apps/screenrec/main.c:813
+#: apps/shot/main.c:428 apps/screenrec/main.c:813
 msgid "10 seconds"
 msgstr ""
 
@@ -14799,29 +14799,34 @@ msgstr ""
 msgid "Deletes every exception and turns the firewall off, as it was when it was installed."
 msgstr ""
 
-#: apps/clipboard/main.c:317
+#: apps/clipboard/main.c:330
 msgid "Nothing has been copied yet."
 msgstr ""
 
-#: apps/clipboard/main.c:356
+#: apps/clipboard/main.c:369
 #, c-format
 msgid "Picture, %d x %d"
 msgstr ""
 
-#: apps/clipboard/main.c:494
+#: apps/clipboard/main.c:508 apps/clipboard/main.c:703
+msgctxt "a picture"
+msgid "Edit"
+msgstr ""
+
+#: apps/clipboard/main.c:509
 msgid "Unpin"
 msgstr ""
 
-#: apps/clipboard/main.c:494
+#: apps/clipboard/main.c:509
 msgid "Pin"
 msgstr ""
 
-#: apps/clipboard/main.c:667
+#: apps/clipboard/main.c:695
 msgid "Clipboard"
 msgstr ""
 
-#: apps/clipboard/main.c:675
-msgid "Enter pastes. P pins or unpins, Delete removes. Pinned items are kept."
+#: apps/clipboard/main.c:706
+msgid "Enter pastes. E edits a picture, P pins or unpins, Delete removes. Pinned items are kept."
 msgstr ""
 
 #: daemons/greeter/main.c:371

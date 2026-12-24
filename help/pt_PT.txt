@@ -327,6 +327,7 @@ Os projetos são guardados como ficheiros .dpv: guardam a localização dos fich
 
 @ clipboard | Histórico da área de transferência | área de transferência; copiar; colar; histórico
 O Deskpad guarda as últimas coisas copiadas. Prima Win+V para as ver e escolha uma para a colar. Os itens podem ser fixados para ficarem ou limpos.
+Uma imagem, como uma captura de ecrã, pode voltar a ser editada: escolha-a e clique em Editar para regressar ao editor de capturas.
 
 = Definições
 @ control-panel | O Painel de controlo | Painel de controlo; definições; preferências; configurar

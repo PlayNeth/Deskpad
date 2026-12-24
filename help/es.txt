@@ -327,6 +327,7 @@ Los proyectos se guardan como archivos .dpv: guardan dónde están los archivos,
 
 @ clipboard | Historial del Portapapeles | Portapapeles; copiar; pegar; historial
 Deskpad conserva lo último que se ha copiado. Presione Win+V para verlo y elija un elemento para pegarlo. Los elementos se pueden anclar para que se conserven, o borrar.
+Una imagen, como una captura de pantalla, se puede volver a editar: elíjala y haga clic en Editar para abrirla de nuevo en el editor de capturas.
 
 = Configuración
 @ control-panel | El Panel de control | Panel de control; configuración; preferencias; configurar

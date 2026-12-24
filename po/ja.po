@@ -14076,8 +14076,8 @@ msgid "Clipboard"
 msgstr "クリップボード"
 
 #: apps/clipboard/main.c:675
-msgid "Enter pastes. P pins or unpins, Delete removes. Pinned items are kept."
-msgstr "Enter で貼り付け、P でピン留め/解除、Delete で削除します。ピン留めした項目は保持されます。"
+msgid "Enter pastes. E edits a picture, P pins or unpins, Delete removes. Pinned items are kept."
+msgstr "Enter で貼り付け、E で画像の編集、P でピン留め/解除、Delete で削除します。ピン留めした項目は保持されます。"
 
 #: daemons/greeter/main.c:361
 msgid "Caps Lock is on."
@@ -21523,3 +21523,8 @@ msgstr "結合部分をコピー\tCtrl+Shift+C"
 #: apps/paint/adv.c
 msgid "There's nothing there on this layer to copy."
 msgstr "このレイヤーのその部分には、コピーするものがありません。"
+
+#: apps/clipboard/main.c
+msgctxt "a picture"
+msgid "Edit"
+msgstr "編集"

@@ -4,7 +4,7 @@
 #define DESKPAD_SHOT_H
 #include "raster.h"
 
-enum { SHOT_REGION, SHOT_WINDOW, SHOT_FULL };
+enum { SHOT_REGION, SHOT_WINDOW, SHOT_FULL, SHOT_EDIT };   /* (SHOT_EDIT: a picture taken before, put on the screen's at that place) */
 enum { DONE_CANCEL, DONE_COPY, DONE_SAVE, DONE_SAVE_AS, DONE_PAINT, DONE_GRAB_FAILED };
 
 /* the screen's picture edited, from a first choice (none: w 0) or a mode; what was asked for, and the part chosen

@@ -327,6 +327,7 @@ I progetti vengono salvati come file .dpv: memorizzano la posizione dei file, no
 
 @ clipboard | Cronologia Appunti | Appunti; copia; incolla; cronologia
 Deskpad conserva gli ultimi elementi copiati. Premere Win+V per visualizzarli e sceglierne uno per incollarlo. Gli elementi possono essere aggiunti, in modo che restino, o cancellati.
+Un'immagine, come una cattura dello schermo, può essere modificata di nuovo: sceglierla e fare clic su Modifica per riaprirla nell'editor delle catture.
 
 = Impostazioni
 @ control-panel | Il Pannello di controllo | Pannello di controllo; impostazioni; preferenze; configura

@@ -327,6 +327,7 @@ Projects are saved as .dpv files: they keep where the files are, not the files t
 
 @ clipboard | Clipboard history | clipboard; copy; paste; history
 Deskpad keeps the last things copied. Press Win+V to see them, and choose one to paste it. Items can be pinned so they stay, or cleared.
+A picture, such as a screenshot, can be edited again: choose it and click Edit to bring it back up in the screenshot editor.
 
 = Settings
 @ control-panel | The Control Panel | Control Panel; settings; preferences; configure

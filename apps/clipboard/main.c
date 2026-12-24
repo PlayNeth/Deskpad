@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -32,7 +33,7 @@
 #define MAX_ITEMS 40
 #define MAX_TEXT (1u << 20)
 #define MAX_PNG (16u << 20)
-enum { M_PASTE = 1, M_PIN, M_DELETE, M_CLEAR };
+enum { M_PASTE = 1, M_EDIT, M_PIN, M_DELETE, M_CLEAR };
 
 typedef struct {
 	int png, pinned, w, h;
@@ -43,7 +44,7 @@ typedef struct {
 
 static Display *dpy;
 static UiWindow *win;
-static Widget *view, *clear_btn;
+static Widget *view, *edit_btn, *clear_btn;
 static Item items[MAX_ITEMS];
 static int nitems, sel, shown;
 static unsigned next_id = 1;
@@ -80,47 +81,27 @@ static void remove_at(int i)
 	nitems--;
 }
 
-/* a picture's thumbnail, and its size: through a file (the loader reads files). 0 when it's a picture */
+/* a picture's thumbnail, and its size: 0 when it's a picture */
 static int make_thumb(Item *it)
 {
-	const char *run = getenv("XDG_RUNTIME_DIR");
-	char p[PATH_MAX], name[32];
-	snprintf(p, sizeof p, "%s/deskpad-clip-XXXXXX.png", run && *run ? run : "/tmp");
-	int fd = mkstemps(p, 4), ok = -1;
-	FILE *f = fd >= 0 ? fdopen(fd, "wb") : NULL;
-	if (!f) {
-		if (fd >= 0)
-			close(fd), unlink(p);
+	Image img;
+	char name[32];
+	if (image_read(it->data, it->len, &img) != 0)
 		return -1;
+	it->w = img.w, it->h = img.h;
+	image_straight(&img);
+	int side = img.w > img.h ? img.w : img.h;   /* (in a square of its longer side: not stretched) */
+	uint32_t *sq = side <= 8192 ? calloc((size_t)side * (size_t)side, 4) : NULL;
+	if (sq) {
+		int ox = (side - img.w) / 2, oy = (side - img.h) / 2;
+		for (int y = 0; y < img.h; y++)
+			memcpy(sq + (size_t)(y + oy) * (size_t)side + ox, img.px + (size_t)y * (size_t)img.w, (size_t)img.w * 4);
+		thumb_name(it, name, sizeof name);
+		icons_register(name, 48, sq, side, side);
+		free(sq);
 	}
-	size_t wrote = fwrite(it->data, 1, it->len, f);
-	if (fclose(f) != 0 || wrote != it->len) {
-		unlink(p);
-		return -1;
-	}
-	Image img = {0};
-	if (image_load(p, &img) == 0 && img.px && img.w > 0 && img.h > 0) {
-		it->w = img.w, it->h = img.h;
-		ok = 0;
-		for (size_t i = 0; i < (size_t)img.w * (size_t)img.h; i++) {   /* (premultiplied: straight again) */
-			uint32_t px = img.px[i], a = px >> 24;
-			if (a && a < 255)
-				img.px[i] = a << 24 | (((px >> 16) & 255) * 255 / a) << 16 | (((px >> 8) & 255) * 255 / a) << 8 | ((px & 255) * 255 / a);
-		}
-		int side = img.w > img.h ? img.w : img.h;   /* (in a square of its longer side: not stretched) */
-		uint32_t *sq = side <= 8192 ? calloc((size_t)side * (size_t)side, 4) : NULL;
-		if (sq) {
-			int ox = (side - img.w) / 2, oy = (side - img.h) / 2;
-			for (int y = 0; y < img.h; y++)
-				memcpy(sq + (size_t)(y + oy) * side + ox, img.px + (size_t)y * img.w, (size_t)img.w * 4);
-			thumb_name(it, name, sizeof name);
-			icons_register(name, 48, sq, side, side);
-			free(sq);
-		}
-		free(img.px);
-	}
-	unlink(p);
-	return ok;
+	free(img.px);
+	return 0;
 }
 
 /* something copied: to the top (what was already there moves up instead of being there twice) */
@@ -294,6 +275,33 @@ static void choose(int i)
 	ui_timer(150, send_paste, NULL);
 }
 
+/* a picture in the screenshot editor again, to be cropped and drawn on. What's copied there comes back as the newest */
+static void edit(int i)
+{
+	if (i < 0 || i >= nitems || !items[i].png)
+		return;
+	int fd = memfd_create("picture", MFD_CLOEXEC);
+	if (fd < 0)
+		return;
+	for (size_t at = 0; at < items[i].len;) {
+		ssize_t n = write(fd, items[i].data + at, items[i].len - at);
+		if (n <= 0) {
+			close(fd);
+			return;
+		}
+		at += (size_t)n;
+	}
+	lseek(fd, 0, SEEK_SET);
+	hide_list();
+	if (fork() == 0) {
+		setsid();
+		dup2(fd, STDIN_FILENO);   /* (it's what it reads) */
+		execlp("deskpad-screenshot", "deskpad-screenshot", "--edit", (char *)NULL);
+		_exit(127);
+	}
+	close(fd);
+}
+
 /* ---------- the list ---------- */
 
 /* the order shown: the pinned ones first, then the rest, each newest first */
@@ -307,12 +315,17 @@ static int order(int *out)
 	return n;
 }
 
+static int item_of(int row);
+
 static void draw_view(Widget *wd, Surface *s)
 {
 	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_WINDOW);
 	bevel(s->pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);
 	int ix = wd->x + 2, iy = wd->y + 2, iw = wd->w - 4, ih = wd->h - 4, ord[MAX_ITEMS], n = order(ord);
 	BFont *f = ui_font(0);
+	const int now = item_of(sel), can = now >= 0 && items[now].png;
+	if (edit_btn->disabled != !can)   /* (only a picture can be) */
+		edit_btn->disabled = !can, ui_damage(edit_btn);
 	if (!n) {
 		const char *t = _("Nothing has been copied yet.");
 		font_draw(f, s, ix + (iw - font_width(f, t, -1)) / 2, iy + 30, C_GRAYTEXT, t, -1);
@@ -439,6 +452,7 @@ static void menu_chosen(UiWindow *uw, int id)
 	(void)uw;
 	switch (id) {
 	case M_PASTE: choose(item_of(sel)); break;
+	case M_EDIT: edit(item_of(sel)); break;
 	case M_PIN: pin_toggle(sel); break;
 	case M_DELETE: delete_row(sel); break;
 	case M_CLEAR: clear_all(); break;
@@ -491,11 +505,12 @@ static int view_event(Widget *wd, XEvent *e)
 	else if (b == Button3) {
 		int i = item_of(row);
 		UiMenuItem m[] = {{.label = _("Paste"), .id = M_PASTE, .bold = 1},
+		                  {.label = C_("a picture", "Edit"), .id = M_EDIT, .disabled = i < 0 || !items[i].png},
 		                  {.label = i >= 0 && items[i].pinned ? _("Unpin") : _("Pin"), .id = M_PIN},
 		                  {.label = _("Delete"), .id = M_DELETE},
 		                  {.separator = 1},
 		                  {.label = _("Clear All"), .id = M_CLEAR}};
-		ui_menu(win, m, 5, e->xbutton.x_root, e->xbutton.y_root, menu_chosen);
+		ui_menu(win, m, 6, e->xbutton.x_root, e->xbutton.y_root, menu_chosen);
 	}
 	return 1;
 }
@@ -515,6 +530,12 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 	case XK_Return:
 	case XK_KP_Enter: choose(item_of(sel)); return 1;
 	case XK_Delete: delete_row(sel); return 1;
+	case XK_e:
+	case XK_E:
+		if (state & Mod1Mask)
+			return 0;
+		edit(item_of(sel));
+		return 1;
 	case XK_p:
 	case XK_P:
 		if (state & Mod1Mask)
@@ -526,6 +547,12 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 	keep_in_view();
 	ui_damage(view);
 	return 1;
+}
+
+static void edit_clicked(Widget *w)
+{
+	(void)w;
+	edit(item_of(sel));
 }
 
 static void clear_clicked(Widget *w)
@@ -631,6 +658,7 @@ static void closed(UiWindow *uw)   /* (its close button hides it: it goes on not
 int main(int argc, char **argv)
 {
 	signal(SIGPIPE, SIG_IGN);
+	signal(SIGCHLD, SIG_IGN);   /* (the editor's its own from when it's started) */
 	int want_show = argc > 1 && !strcmp(argv[1], "--show");
 	ui_set_class("deskpad-clipboard");
 	if (ui_init()) {
@@ -669,11 +697,16 @@ int main(int argc, char **argv)
 		return 1;
 	win->on_close = closed;
 	win->on_key = on_key;
-	view = ui_add(win, UI_CUSTOM, 6, 6, W - 12, H - 12 - 54, "");
+	view = ui_add(win, UI_CUSTOM, 6, 6, W - 12, H - 12 - 57, "");
 	view->draw = draw_view;
 	view->event = view_event;
-	ui_add(win, UI_LABEL, 8, H - 52, W - 16 - 96, 44, _("Enter pastes. P pins or unpins, Delete removes. Pinned items are kept."));
-	clear_btn = ui_add(win, UI_BUTTON, W - 8 - 88, H - 36, 88, 23, _("Clear All"));
+	const char *ed = C_("a picture", "Edit"), *all = _("Clear All");
+	int bw = 88, ew = ui_text_w(ed, 0) + 16, aw = ui_text_w(all, 0) + 16;   /* (as wide as the longer of the two words needs) */
+	bw = ew > bw ? ew : bw, bw = aw > bw ? aw : bw;
+	ui_add(win, UI_LABEL, 8, H - 56, W - 24 - bw, 52, _("Enter pastes. E edits a picture, P pins or unpins, Delete removes. Pinned items are kept."));
+	edit_btn = ui_add(win, UI_BUTTON, W - 8 - bw, H - 57, bw, 23, ed);
+	edit_btn->on_change = edit_clicked;
+	clear_btn = ui_add(win, UI_BUTTON, W - 8 - bw, H - 30, bw, 23, all);
 	clear_btn->on_change = clear_clicked;
 	XSetSelectionOwner(dpy, a_me, win->xwin, CurrentTime);
 	XWindowAttributes wa;

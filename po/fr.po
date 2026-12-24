@@ -14127,8 +14127,8 @@ msgid "Clipboard"
 msgstr "Presse-papiers"
 
 #: apps/clipboard/main.c:675
-msgid "Enter pastes. P pins or unpins, Delete removes. Pinned items are kept."
-msgstr "Entrée colle. P épingle ou détache, Suppr supprime. Les éléments épinglés sont conservés."
+msgid "Enter pastes. E edits a picture, P pins or unpins, Delete removes. Pinned items are kept."
+msgstr "Entrée colle. E modifie une image, P épingle ou détache, Suppr supprime. Les éléments épinglés sont conservés."
 
 #: daemons/greeter/main.c:361
 msgid "Caps Lock is on."
@@ -21594,3 +21594,8 @@ msgstr "Copier avec fusion\tCtrl+Maj+C"
 #: apps/paint/adv.c
 msgid "There's nothing there on this layer to copy."
 msgstr "Il n'y a rien à copier à cet endroit de ce calque."
+
+#: apps/clipboard/main.c
+msgctxt "a picture"
+msgid "Edit"
+msgstr "Modifier"

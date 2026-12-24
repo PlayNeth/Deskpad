@@ -14127,8 +14127,8 @@ msgid "Clipboard"
 msgstr "Appunti"
 
 #: apps/clipboard/main.c:675
-msgid "Enter pastes. P pins or unpins, Delete removes. Pinned items are kept."
-msgstr "INVIO incolla. P aggiunge o rimuove, CANC elimina. Gli elementi aggiunti vengono mantenuti."
+msgid "Enter pastes. E edits a picture, P pins or unpins, Delete removes. Pinned items are kept."
+msgstr "INVIO incolla. E modifica un'immagine, P aggiunge o rimuove, CANC elimina. Gli elementi aggiunti vengono mantenuti."
 
 #: daemons/greeter/main.c:361
 msgid "Caps Lock is on."
@@ -21594,3 +21594,8 @@ msgstr "Copia unione\tCtrl+Maiusc+C"
 #: apps/paint/adv.c
 msgid "There's nothing there on this layer to copy."
 msgstr "In quel punto di questo livello non c'è niente da copiare."
+
+#: apps/clipboard/main.c
+msgctxt "a picture"
+msgid "Edit"
+msgstr "Modifica"

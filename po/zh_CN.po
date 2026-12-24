@@ -14076,8 +14076,8 @@ msgid "Clipboard"
 msgstr "剪贴板"
 
 #: apps/clipboard/main.c:675
-msgid "Enter pastes. P pins or unpins, Delete removes. Pinned items are kept."
-msgstr "Enter 粘贴。P 固定或取消固定，Delete 删除。固定的项目会被保留。"
+msgid "Enter pastes. E edits a picture, P pins or unpins, Delete removes. Pinned items are kept."
+msgstr "Enter 粘贴。E 编辑图片，P 固定或取消固定，Delete 删除。固定的项目会被保留。"
 
 #: daemons/greeter/main.c:361
 msgid "Caps Lock is on."
@@ -21523,3 +21523,8 @@ msgstr "合并拷贝\tCtrl+Shift+C"
 #: apps/paint/adv.c
 msgid "There's nothing there on this layer to copy."
 msgstr "此图层的该部分没有可复制的内容。"
+
+#: apps/clipboard/main.c
+msgctxt "a picture"
+msgid "Edit"
+msgstr "编辑"

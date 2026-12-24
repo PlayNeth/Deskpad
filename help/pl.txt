@@ -327,6 +327,7 @@ Projekty są zapisywane jako pliki .dpv: przechowują lokalizacje plików, a nie
 
 @ clipboard | Historia Schowka | Schowek; kopiuj; wklej; historia
 Deskpad zachowuje ostatnio skopiowane elementy. Naciśnij Win+V, aby je zobaczyć, i wybierz jeden, aby go wkleić. Elementy można przypiąć, aby pozostały, lub wyczyścić.
+Obraz, na przykład zrzut ekranu, można edytować ponownie: wybierz go i kliknij Edytuj, aby wrócić do edytora zrzutów.
 
 = Ustawienia
 @ control-panel | Panel sterowania | Panel sterowania; ustawienia; preferencje; konfiguracja

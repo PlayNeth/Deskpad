@@ -327,6 +327,7 @@ Les projets sont enregistrés en fichiers .dpv : ils retiennent l'emplacement de
 
 @ clipboard | Historique du Presse-papiers | Presse-papiers; copier; coller; historique
 Deskpad conserve les derniers éléments copiés. Appuyez sur Win+V pour les afficher, et choisissez-en un pour le coller. Les éléments peuvent être épinglés pour être conservés, ou effacés.
+Une image, telle qu'une capture d'écran, peut être modifiée à nouveau : choisissez-la et cliquez sur Modifier pour la rouvrir dans l'éditeur de captures.
 
 = Paramètres
 @ control-panel | Le Panneau de configuration | Panneau de configuration; paramètres; préférences; configurer

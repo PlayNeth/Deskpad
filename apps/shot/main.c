@@ -1,8 +1,9 @@
-/* Screenshot: deskpad-screenshot [--region | --window | --full] [--save] [--copy] [--delay SECONDS]. Print Screen
+/* Screenshot: deskpad-screenshot [--region | --window | --full] [--save] [--copy] [--delay SECONDS], or --edit. Print Screen
  * takes a part of the screen (Alt: the window in front, Shift: all of it), straight into the editor. With --save
  * and/or --copy (Super+Print / Ctrl+Print), it captures directly without opening the overlay, so fullscreen games
  * aren't interrupted. Without a choice, a small window asks which and after how long (as Windows' Snipping Tool).
- * What's taken is copied to the clipboard, saved (Pictures/Screenshots, or Save As), or opened in Paint. */
+ * What's taken is copied to the clipboard, saved (Pictures/Screenshots, or Save As), or opened in Paint. With --edit
+ * the editor comes up again with a picture taken before, a PNG from standard input (the clipboard's history gives it). */
 #define _GNU_SOURCE
 #include "shot.h"
 #include "browse.h"
@@ -10,11 +11,13 @@
 #include "config.h"
 #include "hotkeys.h"
 #include "i18n.h"
+#include "image.h"
 #include "imgio.h"
 #include "sdbus.h"
 #include "ui.h"
 
 #include <X11/Xatom.h>
+#include <X11/extensions/Xrandr.h>
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
@@ -171,6 +174,53 @@ static int active_window(Display *d, int *x, int *y, int *w, int *h)
 	return *w > 0 && *h > 0 ? 0 : -1;
 }
 
+static void in_paint(const Image *im)   /* (saved, and opened there) */
+{
+	char path[2048];
+	if (!save_new(im, path, sizeof path) && fork() == 0) {
+		setsid();
+		execlp("deskpad-paint", "deskpad-paint", path, (char *)NULL);
+		_exit(127);
+	}
+}
+
+/* the editor, and what was asked for there done (DONE_*); screen: freed */
+static int edited(Image *screen, int mode, int x, int y, int w, int h)
+{
+	Image out = {0};
+	int done = editor_run(screen, mode, x, y, w, h, &out);
+	img_free(screen);
+	char path[2048];
+	switch (done) {
+	case DONE_COPY:
+		copy(&out);
+		break;
+	case DONE_SAVE:
+		if (!save_new(&out, path, sizeof path)) {
+			char body[2300];
+			snprintf(body, sizeof body, _("Saved as %s"), path);
+			notify(_("Screenshot saved"), body);
+		}
+		break;
+	case DONE_PAINT:
+		in_paint(&out);
+		break;
+	case DONE_SAVE_AS:
+		img_free(&taken);
+		taken = out;
+		out.px = NULL;
+		have_taken = 1;
+		save_as();
+		break;
+	case DONE_GRAB_FAILED:
+		notify(_("Screenshot"),
+		       _("Another application is holding the mouse or keyboard. Use Super+Print to save a screenshot directly, or Ctrl+Print to copy it."));
+		break;
+	}
+	img_free(&out);
+	return done;
+}
+
 /* the screen taken (directly if direct_save/direct_copy, else edited); what was done with it (DONE_*) */
 static int take(int mode, int delay, int direct_save, int direct_copy)
 {
@@ -219,44 +269,66 @@ static int take(int mode, int delay, int direct_save, int direct_copy)
 		img_free(&screen);
 		return direct_save ? DONE_SAVE : DONE_COPY;
 	}
-	Image out = {0};
-	int done = editor_run(&screen, mode, x, y, w, h, &out);
-	img_free(&screen);
-	char path[2048];
-	switch (done) {
-	case DONE_COPY:
-		copy(&out);
-		break;
-	case DONE_SAVE:
-		if (!save_new(&out, path, sizeof path)) {
-			char body[2300];
-			snprintf(body, sizeof body, _("Saved as %s"), path);
-			notify(_("Screenshot saved"), body);
+	return edited(&screen, mode, x, y, w, h);
+}
+
+/* a picture taken before (a PNG, from the clipboard's history), in the editor again: over the screen as it is, in the middle of the
+   monitor the pointer's on. One that's larger than the screen goes to Paint */
+static int edit(int fd)
+{
+	Display *d = ui_display();
+	int sw = DisplayWidth(d, DefaultScreen(d)), sh = DisplayHeight(d, DefaultScreen(d)), n = 0;
+	size_t len = 0, cap = 0, k;
+	char *data = NULL;
+	FILE *f = fdopen(fd, "rb");
+	do {
+		char *more = len == cap ? realloc(data, cap = cap ? cap * 2 : 1 << 20) : data;
+		if (!f || !more || cap > 1u << 30) {
+			free(more ? more : data);
+			return 1;
 		}
-		break;
-	case DONE_PAINT:
-		if (!save_new(&out, path, sizeof path)) {
-			if (fork() == 0) {
-				setsid();
-				execlp("deskpad-paint", "deskpad-paint", path, (char *)NULL);
-				_exit(127);
-			}
-		}
-		break;
-	case DONE_SAVE_AS:
-		img_free(&taken);
-		taken = out;
-		out.px = NULL;
-		have_taken = 1;
-		save_as();
-		break;
-	case DONE_GRAB_FAILED:
-		notify(_("Screenshot"),
-		       _("Another application is holding the mouse or keyboard. Use Super+Print to save a screenshot directly, or Ctrl+Print to copy it."));
-		break;
+		data = more;
+		len += k = fread(data + len, 1, cap - len, f);
+	} while (k);
+	Image im = {0}, screen;
+	int bad = image_read(data, len, &im);
+	free(data);
+	if (bad)
+		return 1;
+	for (size_t i = 0; i < (size_t)im.w * (size_t)im.h; i++) {   /* (what's see-through: on white. It's premultiplied) */
+		uint32_t p = im.px[i], w = 255 - (p >> 24);
+		im.px[i] = 0xff000000u | (p + (w << 16 | w << 8 | w));
 	}
-	img_free(&out);
-	return done;
+	if (im.w > sw || im.h > sh) {
+		in_paint(&im);
+		img_free(&im);
+		return 0;
+	}
+	int mx = 0, my = 0, mw = sw, mh = sh, px, py, wx, wy;
+	unsigned mask;
+	Window r, c;
+	XRRMonitorInfo *m = XRRGetMonitors(d, DefaultRootWindow(d), True, &n);
+	XQueryPointer(d, DefaultRootWindow(d), &r, &c, &px, &py, &wx, &wy, &mask);
+	for (int i = 0; i < n; i++)
+		if (px >= m[i].x && px < m[i].x + m[i].width && py >= m[i].y && py < m[i].y + m[i].height)
+			mx = m[i].x, my = m[i].y, mw = m[i].width, mh = m[i].height;
+	if (m)
+		XRRFreeMonitors(m);
+	int x = mx + (mw - im.w) / 2, y = my + (mh - im.h) / 2;
+	x = x + im.w > sw ? sw - im.w : x, y = y + im.h > sh ? sh - im.h : y, x = x < 0 ? 0 : x, y = y < 0 ? 0 : y;
+	struct timespec ts = {0, 200 * 1000000L};   /* (the list it was chosen from, gone from the screen) */
+	nanosleep(&ts, NULL);
+	if (img_grab(&screen, d, DefaultRootWindow(d), 0, 0, sw, sh)) {
+		img_free(&im);
+		error(_("The screen couldn't be read."));
+		return 1;
+	}
+	img_blit(&screen, &im, x, y, -1);
+	int w = im.w, h = im.h;
+	img_free(&im);
+	if (edited(&screen, SHOT_EDIT, x, y, w, h) == DONE_SAVE_AS && have_taken)
+		ui_run();   /* (until Save As closes) */
+	return 0;
 }
 
 /* ---------- the small window ---------- */
@@ -296,7 +368,7 @@ int main(int argc, char **argv)
 {
 	signal(SIGPIPE, SIG_IGN);
 	signal(SIGCHLD, SIG_IGN);
-	int mode = -1, delay = 0, direct_save = 0, direct_copy = 0;
+	int mode = -1, delay = 0, direct_save = 0, direct_copy = 0, again = 0;
 	for (int i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "--region"))
 			mode = SHOT_REGION;
@@ -308,12 +380,14 @@ int main(int argc, char **argv)
 			direct_save = 1;
 		else if (!strcmp(argv[i], "--copy"))
 			direct_copy = 1;
+		else if (!strcmp(argv[i], "--edit"))
+			again = 1;
 		else if (!strcmp(argv[i], "--delay") && i + 1 < argc) {
 			delay = atoi(argv[++i]);
 			if (delay < 0) delay = 0;
 		}
 		else {
-			fprintf(stderr, "usage: deskpad-screenshot [--region | --window | --full] [--save] [--copy] [--delay SECONDS]\n");
+			fprintf(stderr, "usage: deskpad-screenshot [--region | --window | --full] [--save] [--copy] [--delay SECONDS] | --edit < PICTURE.png\n");
 			return 2;
 		}
 	}
@@ -327,6 +401,11 @@ int main(int argc, char **argv)
 	}
 	clip_init(ui_display());
 	ui_event_hook(hook);
+	if (again) {
+		int r = edit(STDIN_FILENO);
+		clip_keep();
+		return r;
+	}
 	if (mode >= 0) {   /* (from Print Screen: straight in) */
 		if (take(mode, delay, direct_save, direct_copy) == DONE_SAVE_AS && have_taken)
 			ui_run();   /* (until Save As closes) */

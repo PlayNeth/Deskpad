@@ -327,6 +327,7 @@ Projekte werden als .dpv-Dateien gespeichert: Sie merken sich, wo die Dateien li
 
 @ clipboard | Zwischenablageverlauf | Zwischenablage; kopieren; einfügen; Verlauf
 Deskpad merkt sich die zuletzt kopierten Inhalte. Drücken Sie Win+V, um sie anzuzeigen, und wählen Sie einen zum Einfügen aus. Elemente können angeheftet werden, damit sie erhalten bleiben, oder gelöscht werden.
+Ein Bild, etwa ein Screenshot, kann erneut bearbeitet werden: Wählen Sie es aus und klicken Sie auf Bearbeiten, um es wieder im Screenshot-Editor zu öffnen.
 
 = Einstellungen
 @ control-panel | Die Systemsteuerung | Systemsteuerung; Einstellungen; Optionen; konfigurieren

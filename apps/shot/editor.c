@@ -68,6 +68,7 @@ static GC gc;
 static int SW, SH;
 static Image *shot;
 static Rect sel;
+static Rect room;          /* (what can be chosen from: the screen, or the picture on it that's being edited) */
 static int has_sel;
 static int tool = T_SELECT, thick = 3, counter = 1, palette_open, palette_x, palette_y;
 static uint32_t color = 0xe02020;
@@ -743,6 +744,12 @@ static int press(XButtonEvent *e)
 	return -1;
 }
 
+static Rect in_room(int x0, int y0, int x1, int y1)   /* (from one corner to another, as far as there's anything to choose) */
+{
+	int r = room.x + room.w, b = room.y + room.h;
+	return norm(clampi(x0, room.x, r), clampi(y0, room.y, b), clampi(x1, room.x, r), clampi(y1, room.y, b));
+}
+
 static void motion(XMotionEvent *e)
 {
 	int x = e->x, y = e->y, dx = x - drag_x, dy = y - drag_y;
@@ -758,13 +765,13 @@ static void motion(XMotionEvent *e)
 		break;
 	case D_NEWSEL:
 		if (moved) {
-			sel = norm(clampi(drag_x, 0, SW), clampi(drag_y, 0, SH), clampi(x, 0, SW), clampi(y, 0, SH));
+			sel = in_room(drag_x, drag_y, x, y);
 			has_sel = sel.w > 0 && sel.h > 0;
 		}
 		break;
 	case D_MOVESEL:
-		sel.x = clampi(drag_sel.x + dx, 0, SW - sel.w);
-		sel.y = clampi(drag_sel.y + dy, 0, SH - sel.h);
+		sel.x = clampi(drag_sel.x + dx, room.x, room.x + room.w - sel.w);
+		sel.y = clampi(drag_sel.y + dy, room.y, room.y + room.h - sel.h);
 		break;
 	case D_HANDLE: {
 		int l = drag_sel.x, t = drag_sel.y, r = drag_sel.x + drag_sel.w, b = drag_sel.y + drag_sel.h;
@@ -775,7 +782,7 @@ static void motion(XMotionEvent *e)
 		if (hx > 0) r += dx;
 		if (hy < 0) t += dy;
 		if (hy > 0) b += dy;
-		Rect n = norm(clampi(l, 0, SW), clampi(t, 0, SH), clampi(r, 0, SW), clampi(b, 0, SH));
+		Rect n = in_room(l, t, r, b);
 		if (n.w >= 1 && n.h >= 1)
 			sel = n;
 		break;
@@ -806,7 +813,7 @@ static int release(XButtonEvent *e)
 	case D_NEWSEL:
 		if (!moved) {   /* (a click: the window under it, else the whole screen) */
 			pick_window(x, y);
-			sel = hover_win >= 0 ? wins[hover_win] : (Rect){0, 0, SW, SH};
+			sel = hover_win >= 0 ? wins[hover_win] : room;
 			has_sel = 1;
 			hover_win = -1;
 		}
@@ -900,7 +907,7 @@ static int key(XKeyEvent *e)
 		case XK_z: return act(shift ? A_REDO : A_UNDO);
 		case XK_y: return act(A_REDO);
 		case XK_a:
-			sel = (Rect){0, 0, SW, SH};
+			sel = room;
 			has_sel = 1;
 			return -1;
 		}
@@ -911,11 +918,11 @@ static int key(XKeyEvent *e)
 	if (has_sel && (sym == XK_Left || sym == XK_Right || sym == XK_Up || sym == XK_Down)) {   /* (Shift: its size) */
 		int dx = sym == XK_Left ? -1 : sym == XK_Right ? 1 : 0, dy = sym == XK_Up ? -1 : sym == XK_Down ? 1 : 0;
 		if (shift) {
-			sel.w = clampi(sel.w + dx, 1, SW - sel.x);
-			sel.h = clampi(sel.h + dy, 1, SH - sel.y);
+			sel.w = clampi(sel.w + dx, 1, room.x + room.w - sel.x);
+			sel.h = clampi(sel.h + dy, 1, room.y + room.h - sel.y);
 		} else {
-			sel.x = clampi(sel.x + dx, 0, SW - sel.w);
-			sel.y = clampi(sel.y + dy, 0, SH - sel.h);
+			sel.x = clampi(sel.x + dx, room.x, room.x + room.w - sel.w);
+			sel.y = clampi(sel.y + dy, room.y, room.y + room.h - sel.h);
 		}
 		return -1;
 	}
@@ -1062,7 +1069,10 @@ int editor_run(Image *screen, int mode, int sx, int sy, int sw, int sh, Image *o
 	if (im)
 		ic = XCreateIC(im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing, XNClientWindow, ov, XNFocusWindow, ov,
 		               NULL);
-	list_windows();
+	room = mode == SHOT_EDIT ? (Rect){sx, sy, sw, sh} : (Rect){0, 0, SW, SH};
+	nwins = 0;
+	if (mode != SHOT_EDIT)
+		list_windows();
 	if (mode != SHOT_REGION && sw > 0 && sh > 0) {
 		sel = (Rect){sx, sy, sw, sh};
 		has_sel = 1;
