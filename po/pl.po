@@ -21670,3 +21670,51 @@ msgstr "W tym miejscu warstwy nie ma nic do skopiowania."
 msgctxt "a picture"
 msgid "Edit"
 msgstr "Edytuj"
+
+msgid "Trim Start\tAlt+["
+msgstr "Przytnij początek\tAlt+["
+
+msgid "Trim End\tAlt+]"
+msgstr "Przytnij koniec\tAlt+]"
+
+msgid "Group\tG"
+msgstr "Grupuj\tG"
+
+msgid "Ungroup\tU"
+msgstr "Rozgrupuj\tU"
+
+msgid "Loop Playback\tQ"
+msgstr "Odtwarzanie w pętli\tQ"
+
+msgid "Enable Snapping\tF8"
+msgstr "Włącz przyciąganie\tF8"
+
+msgid "Drag a handle to resize it, or outside the box to rotate. Shift: in proportion, or by 15°. Enter: apply. Esc: cancel."
+msgstr "Przeciągnij uchwyt, aby zmienić rozmiar, lub poza ramką, aby obrócić. Shift: proporcjonalnie lub co 15°. Enter: zastosuj. Esc: anuluj."
+
+msgid "Free Transform"
+msgstr "Przekształcanie swobodne"
+
+msgid "Rotate 90° Clockwise"
+msgstr "Obróć o 90° w prawo"
+
+msgid "Rotate 180°"
+msgstr "Obróć o 180°"
+
+msgid "Rotate 90° Counterclockwise"
+msgstr "Obróć o 90° w lewo"
+
+msgid "Flip Horizontal"
+msgstr "Odbij w poziomie"
+
+msgid "Flip Vertical"
+msgstr "Odbij w pionie"
+
+msgid "There's nothing there on this layer to transform."
+msgstr "Na tej warstwie nie ma nic do przekształcenia."
+
+msgid "Free Transform\tCtrl+T"
+msgstr "Przekształcanie swobodne\tCtrl+T"
+
+msgid "Transform"
+msgstr "Przekształć"

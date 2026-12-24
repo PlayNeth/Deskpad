@@ -303,6 +303,8 @@ O Folio não altera as palavras que um PDF já tem. As páginas, as notas e as c
 Ver > Modo avançado (Ctrl+Shift+A) transforma o Paint num editor de imagens com camadas.
 - As camadas têm opacidade, modos de mistura, máscaras e máscaras de corte; as camadas de ajuste alteram as que estão por baixo sem alterar os píxeis delas.
 - Copiar leva o que está selecionado na camada atual; Copiar intercalado (Ctrl+Shift+C), o que se vê de todas elas. Colar põe a imagem numa camada própria.
+- Transformação livre (Editar, ou Ctrl+T) redimensiona, roda e inclina a camada, ou o que está selecionado nela. Arraste uma pega para redimensionar, com Shift para manter a proporção e Alt a partir do meio; Ctrl e a pega de um lado inclinam; fora da caixa ela roda, com Shift de 15 em 15 graus. Podem escrever-se números exatos por cima da imagem. Enter aplica, Esc deixa como estava.
+- Com a ferramenta Mover, as setas movem a camada um píxel, com Shift dez.
 - O menu Filtro desfoca, dá nitidez, adiciona ruído e muito mais, com uma pré-visualização antes de ser aplicado. Ctrl+F volta a aplicar o último.
 - O Histórico recua até 50 passos; clique num passo para voltar a ele.
 - Guarde como OpenRaster (.ora) ou Photoshop (.psd) para manter as camadas. Os outros tipos de ficheiro são guardados aplanados.
@@ -316,6 +318,9 @@ O Movie Maker junta vídeos, imagens, música e títulos numa linha do tempo e r
 5. Geradores de multimédia adiciona títulos e cores sólidas.
 6. Escolha Ficheiro > Renderizar como e um formato (o MP4 é reproduzido em quase todo o lado) para criar o vídeo.
 Os projetos são guardados como ficheiros .dpv: guardam a localização dos ficheiros, não os próprios ficheiros.
+- A imagem de um vídeo e o seu som movem-se juntos. Para os separar, clique num deles e prima U: pode então ser movido ou eliminado sozinho. G volta a agrupar os eventos selecionados.
+- Alt+[ e Alt+] aparam os eventos selecionados até ao cursor; [ e ] levam o cursor ao início e ao fim deles, e Ctrl+Alt+Esquerda e Direita ao limite de qualquer evento. 4 e 6 no teclado numérico movem-nos um fotograma.
+- I e O marcam onde o ciclo começa e termina, Q liga-o e F8 liga e desliga o encaixe.
 - Clique com o botão direito do rato num evento de vídeo para Panorâmica/recorte do evento de vídeo (ampliar parte da imagem ou mover-se de uma parte para outra ao longo do evento, como uma panorâmica lenta sobre uma fotografia) e FX do evento de vídeo (brilho, contraste, saturação, desfoque, sépia).
 - Insira uma envolvente de volume (áudio) ou de opacidade (vídeo) a partir do menu de contexto de um evento: clique na linha para adicionar um ponto, arraste os pontos para a alterar e clique com o botão direito do rato num ponto para o eliminar.
 - Mantenha os ficheiros de um projeto na respetiva pasta, ou ao lado dela, e a pasta pode ser movida ou copiada inteira: o Movie Maker encontra-os lá.

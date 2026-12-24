@@ -303,6 +303,8 @@ Folio ne modifie pas les mots déjà présents dans un PDF. Les pages, notes et 
 Affichage > Mode avancé (Ctrl+Maj+A) transforme Paint en éditeur d'images à calques.
 - Les calques ont une opacité, des modes de fusion, des masques et un écrêtage ; les calques de réglage modifient ceux du dessous sans changer leurs pixels.
 - Copier prend ce qui est sélectionné sur le calque actuel ; Copier avec fusion (Ctrl+Maj+C), ce qui se voit de tous les calques. Coller place l'image sur son propre calque.
+- Transformation libre (Édition, ou Ctrl+T) redimensionne, fait pivoter et incline le calque, ou ce qui y est sélectionné. Faites glisser une poignée pour redimensionner, avec Maj pour garder les proportions et Alt à partir du centre ; Ctrl et la poignée d'un côté inclinent ; hors du cadre, il pivote, avec Maj de 15 en 15 degrés. Des valeurs exactes peuvent être tapées au-dessus de l'image. Entrée applique, Échap laisse tout comme avant.
+- Avec l'outil Déplacement, les flèches déplacent le calque d'un pixel, avec Maj de dix.
 - Le menu Filtre rend flou, plus net, ajoute du bruit et plus encore, avec un aperçu avant l'application. Ctrl+F applique à nouveau le dernier filtre.
 - L'Historique remonte jusqu'à 50 étapes ; cliquez sur une étape pour y revenir.
 - Enregistrez en OpenRaster (.ora) ou Photoshop (.psd) pour conserver les calques. Les autres types de fichiers sont enregistrés aplatis.
@@ -316,6 +318,9 @@ Movie Maker assemble des vidéos, des images, de la musique et des titres sur un
 5. Générateurs de médias ajoute des titres et des couleurs unies.
 6. Choisissez Fichier > Rendre en tant que et un format (MP4 se lit presque partout) pour créer la vidéo.
 Les projets sont enregistrés en fichiers .dpv : ils retiennent l'emplacement des fichiers, pas les fichiers eux-mêmes.
+- L'image d'une vidéo et son audio se déplacent ensemble. Pour les séparer, cliquez sur l'un des deux et appuyez sur U : il peut alors être déplacé ou supprimé seul. G regroupe à nouveau les événements sélectionnés.
+- Alt+[ et Alt+] rognent les événements sélectionnés jusqu'au curseur ; [ et ] amènent le curseur à leur début et à leur fin, et Ctrl+Alt+Gauche et Droite au bord de n'importe quel événement. 4 et 6 du pavé numérique les déplacent d'une image.
+- I et O marquent le début et la fin de la boucle, Q l'active et F8 active ou désactive l'alignement.
 - Cliquez avec le bouton droit sur un événement vidéo pour Panoramique/Recadrage de l'événement vidéo (zoomer sur une partie de l'image, ou passer d'une partie à une autre au fil de l'événement, comme un lent panoramique sur une photo) et Effets de l'événement vidéo (luminosité, contraste, saturation, flou, sépia).
 - Insérez une enveloppe de volume (audio) ou d'opacité (vidéo) depuis le menu contextuel d'un événement : cliquez sur la ligne pour ajouter un point, faites glisser les points pour la modifier, cliquez sur un point avec le bouton droit pour le supprimer.
 - Gardez les fichiers d'un projet dans son dossier, ou à côté, et le dossier peut être déplacé ou copié en entier : Movie Maker les y retrouve.

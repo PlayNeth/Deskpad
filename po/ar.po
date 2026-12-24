@@ -21883,3 +21883,51 @@ msgstr "لا يوجد في هذا الجزء من هذه الطبقة ما يم�
 msgctxt "a picture"
 msgid "Edit"
 msgstr "تحرير"
+
+msgid "Trim Start\tAlt+["
+msgstr "اقتصاص البداية\tAlt+["
+
+msgid "Trim End\tAlt+]"
+msgstr "اقتصاص النهاية\tAlt+]"
+
+msgid "Group\tG"
+msgstr "تجميع\tG"
+
+msgid "Ungroup\tU"
+msgstr "فك التجميع\tU"
+
+msgid "Loop Playback\tQ"
+msgstr "تشغيل متكرر\tQ"
+
+msgid "Enable Snapping\tF8"
+msgstr "تمكين الالتقاط\tF8"
+
+msgid "Drag a handle to resize it, or outside the box to rotate. Shift: in proportion, or by 15°. Enter: apply. Esc: cancel."
+msgstr "اسحب مقبضًا لتغيير الحجم، أو خارج الإطار للتدوير. Shift: مع الحفاظ على التناسب، أو كل 15°. Enter: تطبيق. Esc: إلغاء."
+
+msgid "Free Transform"
+msgstr "تحويل حر"
+
+msgid "Rotate 90° Clockwise"
+msgstr "تدوير 90° باتجاه عقارب الساعة"
+
+msgid "Rotate 180°"
+msgstr "تدوير 180°"
+
+msgid "Rotate 90° Counterclockwise"
+msgstr "تدوير 90° عكس عقارب الساعة"
+
+msgid "Flip Horizontal"
+msgstr "قلب أفقي"
+
+msgid "Flip Vertical"
+msgstr "قلب رأسي"
+
+msgid "There's nothing there on this layer to transform."
+msgstr "لا يوجد شيء في هذه الطبقة لتحويله."
+
+msgid "Free Transform\tCtrl+T"
+msgstr "تحويل حر\tCtrl+T"
+
+msgid "Transform"
+msgstr "تحويل"

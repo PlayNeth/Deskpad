@@ -302,6 +302,8 @@ Folio nie zmienia tekstu, który już jest w pliku PDF. Usunięte strony, notatk
 @ paint-advanced | Tryb zaawansowany programu Paint | Paint; warstwy; Photoshop; filtry; dopasowania; maski; rozmycie; PSD; OpenRaster
 Polecenie Widok > Tryb zaawansowany (Ctrl+Shift+A) zmienia program Paint w edytor obrazów z warstwami.
 - Warstwy mają krycie, tryby mieszania, maski i maski przycinające; warstwy dopasowania zmieniają warstwy pod nimi bez zmiany ich pikseli.
+- Przekształcanie swobodne (Edycja lub Ctrl+T) zmienia rozmiar, obraca i pochyla warstwę albo to, co jest na niej zaznaczone. Przeciągnij uchwyt, aby zmienić rozmiar, z Shift z zachowaniem proporcji, a z Alt od środka; Ctrl i uchwyt boku pochylają; poza ramką warstwa się obraca, z Shift co 15 stopni. Dokładne liczby można wpisać nad obrazem. Enter stosuje, Esc pozostawia wszystko bez zmian.
+- Z narzędziem Przesuwanie klawisze strzałek przesuwają warstwę o piksel, z Shift o dziesięć.
 - Kopiuj bierze to, co zaznaczono na bieżącej warstwie, a Kopiuj złączone (Ctrl+Shift+C) to, co widać ze wszystkich warstw. Wklej umieszcza obraz na osobnej warstwie.
 - Menu Filtr rozmywa, wyostrza, dodaje szum i nie tylko, z podglądem przed zastosowaniem. Ctrl+F ponownie stosuje ostatni filtr.
 - Historia pozwala cofnąć się o 50 kroków; kliknij krok, aby do niego wrócić.
@@ -316,6 +318,9 @@ Movie Maker łączy filmy, obrazy, muzykę i napisy na osi czasu i renderuje je 
 5. Generatory multimediów dodają napisy i jednolite kolory.
 6. Wybierz polecenie Plik > Renderuj jako i format (MP4 odtwarza się prawie wszędzie), aby utworzyć film.
 Projekty są zapisywane jako pliki .dpv: przechowują lokalizacje plików, a nie same pliki.
+- Obraz filmu i jego dźwięk przesuwają się razem. Aby je rozdzielić, kliknij jedno z nich i naciśnij U: można je wtedy przesunąć lub usunąć osobno. G ponownie grupuje zaznaczone zdarzenia.
+- Alt+[ i Alt+] przycinają zaznaczone zdarzenia do kursora; [ i ] przenoszą kursor na ich początek i koniec, a Ctrl+Alt+W lewo i W prawo do krawędzi dowolnego zdarzenia. 4 i 6 na klawiaturze numerycznej przesuwają je o klatkę.
+- I oraz O zaznaczają początek i koniec pętli, Q ją włącza, a F8 włącza i wyłącza przyciąganie.
 - Kliknij zdarzenie wideo prawym przyciskiem myszy, aby użyć poleceń Panoramowanie/kadrowanie zdarzenia wideo (powiększenie części obrazu lub przejście od jednej części do innej w trakcie zdarzenia, jak powolna panorama po zdjęciu) i Efekty zdarzenia wideo (jasność, kontrast, nasycenie, rozmycie, sepia).
 - Wstaw obwiednię głośności (audio) lub obwiednię krycia (wideo) z menu kontekstowego zdarzenia: kliknij linię, aby dodać punkt, przeciągaj punkty, aby ją zmienić, kliknij punkt prawym przyciskiem myszy, aby go usunąć.
 - Przechowuj pliki projektu w jego folderze lub obok niego, a cały folder będzie można przenieść lub skopiować: Movie Maker je tam znajdzie.

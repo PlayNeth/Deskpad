@@ -21528,3 +21528,51 @@ msgstr "此图层的该部分没有可复制的内容。"
 msgctxt "a picture"
 msgid "Edit"
 msgstr "编辑"
+
+msgid "Trim Start\tAlt+["
+msgstr "修剪开头\tAlt+["
+
+msgid "Trim End\tAlt+]"
+msgstr "修剪结尾\tAlt+]"
+
+msgid "Group\tG"
+msgstr "组合\tG"
+
+msgid "Ungroup\tU"
+msgstr "取消分组\tU"
+
+msgid "Loop Playback\tQ"
+msgstr "循环播放\tQ"
+
+msgid "Enable Snapping\tF8"
+msgstr "启用对齐\tF8"
+
+msgid "Drag a handle to resize it, or outside the box to rotate. Shift: in proportion, or by 15°. Enter: apply. Esc: cancel."
+msgstr "拖动控点可调整大小，在框外拖动可旋转。Shift：保持比例，或每次 15°。Enter：应用。Esc：取消。"
+
+msgid "Free Transform"
+msgstr "自由变换"
+
+msgid "Rotate 90° Clockwise"
+msgstr "顺时针旋转 90°"
+
+msgid "Rotate 180°"
+msgstr "旋转 180°"
+
+msgid "Rotate 90° Counterclockwise"
+msgstr "逆时针旋转 90°"
+
+msgid "Flip Horizontal"
+msgstr "水平翻转"
+
+msgid "Flip Vertical"
+msgstr "垂直翻转"
+
+msgid "There's nothing there on this layer to transform."
+msgstr "此图层上没有可变换的内容。"
+
+msgid "Free Transform\tCtrl+T"
+msgstr "自由变换\tCtrl+T"
+
+msgid "Transform"
+msgstr "变换"

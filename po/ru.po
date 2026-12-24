@@ -21670,3 +21670,51 @@ msgstr "На этом участке слоя нечего копировать.
 msgctxt "a picture"
 msgid "Edit"
 msgstr "Изменить"
+
+msgid "Trim Start\tAlt+["
+msgstr "Обрезать начало\tAlt+["
+
+msgid "Trim End\tAlt+]"
+msgstr "Обрезать конец\tAlt+]"
+
+msgid "Group\tG"
+msgstr "Сгруппировать\tG"
+
+msgid "Ungroup\tU"
+msgstr "Разгруппировать\tU"
+
+msgid "Loop Playback\tQ"
+msgstr "Циклическое воспроизведение\tQ"
+
+msgid "Enable Snapping\tF8"
+msgstr "Включить привязку\tF8"
+
+msgid "Drag a handle to resize it, or outside the box to rotate. Shift: in proportion, or by 15°. Enter: apply. Esc: cancel."
+msgstr "Тяните маркер, чтобы изменить размер, или вне рамки, чтобы повернуть. Shift: с сохранением пропорций или по 15°. Enter: применить. Esc: отмена."
+
+msgid "Free Transform"
+msgstr "Свободное преобразование"
+
+msgid "Rotate 90° Clockwise"
+msgstr "Повернуть на 90° по часовой стрелке"
+
+msgid "Rotate 180°"
+msgstr "Повернуть на 180°"
+
+msgid "Rotate 90° Counterclockwise"
+msgstr "Повернуть на 90° против часовой стрелки"
+
+msgid "Flip Horizontal"
+msgstr "Отразить по горизонтали"
+
+msgid "Flip Vertical"
+msgstr "Отразить по вертикали"
+
+msgid "There's nothing there on this layer to transform."
+msgstr "На этом слое нечего преобразовывать."
+
+msgid "Free Transform\tCtrl+T"
+msgstr "Свободное преобразование\tCtrl+T"
+
+msgid "Transform"
+msgstr "Преобразование"

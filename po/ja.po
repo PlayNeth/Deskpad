@@ -21528,3 +21528,51 @@ msgstr "このレイヤーのその部分には、コピーするものがあり
 msgctxt "a picture"
 msgid "Edit"
 msgstr "編集"
+
+msgid "Trim Start\tAlt+["
+msgstr "開始位置をトリミング\tAlt+["
+
+msgid "Trim End\tAlt+]"
+msgstr "終了位置をトリミング\tAlt+]"
+
+msgid "Group\tG"
+msgstr "グループ化\tG"
+
+msgid "Ungroup\tU"
+msgstr "グループ解除\tU"
+
+msgid "Loop Playback\tQ"
+msgstr "ループ再生\tQ"
+
+msgid "Enable Snapping\tF8"
+msgstr "スナップを有効にする\tF8"
+
+msgid "Drag a handle to resize it, or outside the box to rotate. Shift: in proportion, or by 15°. Enter: apply. Esc: cancel."
+msgstr "ハンドルをドラッグしてサイズ変更、枠の外をドラッグして回転。Shift: 縦横比を固定、または 15° ずつ。Enter: 適用。Esc: キャンセル。"
+
+msgid "Free Transform"
+msgstr "自由変形"
+
+msgid "Rotate 90° Clockwise"
+msgstr "時計回りに 90° 回転"
+
+msgid "Rotate 180°"
+msgstr "180° 回転"
+
+msgid "Rotate 90° Counterclockwise"
+msgstr "反時計回りに 90° 回転"
+
+msgid "Flip Horizontal"
+msgstr "左右に反転"
+
+msgid "Flip Vertical"
+msgstr "上下に反転"
+
+msgid "There's nothing there on this layer to transform."
+msgstr "このレイヤーには変形するものがありません。"
+
+msgid "Free Transform\tCtrl+T"
+msgstr "自由変形\tCtrl+T"
+
+msgid "Transform"
+msgstr "変形"

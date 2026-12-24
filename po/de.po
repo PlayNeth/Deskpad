@@ -21599,3 +21599,51 @@ msgstr "An dieser Stelle der Ebene gibt es nichts zu kopieren."
 msgctxt "a picture"
 msgid "Edit"
 msgstr "Bearbeiten"
+
+msgid "Trim Start\tAlt+["
+msgstr "Anfang kürzen\tAlt+["
+
+msgid "Trim End\tAlt+]"
+msgstr "Ende kürzen\tAlt+]"
+
+msgid "Group\tG"
+msgstr "Gruppieren\tG"
+
+msgid "Ungroup\tU"
+msgstr "Gruppierung aufheben\tU"
+
+msgid "Loop Playback\tQ"
+msgstr "Loop-Wiedergabe\tQ"
+
+msgid "Enable Snapping\tF8"
+msgstr "Ausrichten aktivieren\tF8"
+
+msgid "Drag a handle to resize it, or outside the box to rotate. Shift: in proportion, or by 15°. Enter: apply. Esc: cancel."
+msgstr "Ziehpunkt ziehen: Größe ändern, außerhalb des Rahmens: drehen. Umschalt: proportional oder in 15°-Schritten. Eingabe: anwenden. Esc: abbrechen."
+
+msgid "Free Transform"
+msgstr "Frei transformieren"
+
+msgid "Rotate 90° Clockwise"
+msgstr "Um 90° im Uhrzeigersinn drehen"
+
+msgid "Rotate 180°"
+msgstr "Um 180° drehen"
+
+msgid "Rotate 90° Counterclockwise"
+msgstr "Um 90° gegen den Uhrzeigersinn drehen"
+
+msgid "Flip Horizontal"
+msgstr "Horizontal spiegeln"
+
+msgid "Flip Vertical"
+msgstr "Vertikal spiegeln"
+
+msgid "There's nothing there on this layer to transform."
+msgstr "Auf dieser Ebene gibt es nichts zu transformieren."
+
+msgid "Free Transform\tCtrl+T"
+msgstr "Frei transformieren\tCtrl+T"
+
+msgid "Transform"
+msgstr "Transformieren"

@@ -302,6 +302,8 @@ Folio non modifica le parole già presenti in un PDF. Le pagine, le note e le ca
 @ paint-advanced | La modalità avanzata di Paint | Paint; livelli; Photoshop; filtri; regolazioni; maschere; sfocatura; PSD; OpenRaster
 Visualizza > Modalità avanzata (CTRL+MAIUSC+A) trasforma Paint in un editor di immagini a livelli.
 - I livelli hanno opacità, metodi di fusione, maschere e maschere di ritaglio; i livelli di regolazione modificano quelli sottostanti senza modificarne i pixel.
+- Trasformazione libera (Modifica, o Ctrl+T) ridimensiona, ruota e inclina il livello, o ciò che vi è selezionato. Trascinare una maniglia per ridimensionare, con Maiusc per mantenere le proporzioni e Alt dal centro; Ctrl e la maniglia di un lato lo inclinano; fuori dal riquadro ruota, con Maiusc di 15 gradi alla volta. Sopra l'immagine si possono digitare valori esatti. Invio applica, Esc lascia tutto com'era.
+- Con lo strumento Sposta, le frecce spostano il livello di un pixel, con Maiusc di dieci.
 - Copia prende ciò che è selezionato sul livello corrente; Copia unione (Ctrl+Maiusc+C) ciò che si vede di tutti. Incolla mette l'immagine su un livello suo.
 - Il menu Filtro applica sfocatura, contrasta, aggiunge disturbo e altro, con un'anteprima prima dell'applicazione. CTRL+F applica di nuovo l'ultimo filtro.
 - Storia torna indietro di 50 passaggi; fare clic su un passaggio per tornarvi.
@@ -316,6 +318,9 @@ Movie Maker riunisce video, immagini, musica e titoli su una timeline ed esegue 
 5. Generatori di media aggiunge titoli e colori a tinta unita.
 6. Scegliere File > Rendering come e un formato (MP4 si riproduce quasi ovunque) per creare il video.
 I progetti vengono salvati come file .dpv: memorizzano la posizione dei file, non i file stessi.
+- L'immagine di un video e il suo audio si spostano insieme. Per separarli, fare clic su uno dei due e premere U: può così essere spostato o eliminato da solo. G raggruppa di nuovo gli eventi selezionati.
+- Alt+[ e Alt+] tagliano gli eventi selezionati fino al cursore; [ e ] portano il cursore al loro inizio e alla loro fine, e Ctrl+Alt+Sinistra e Destra al bordo di qualsiasi evento. 4 e 6 sul tastierino numerico li spostano di un fotogramma.
+- I e O segnano dove inizia e finisce il ciclo, Q lo attiva e F8 attiva e disattiva l'allineamento.
 - Fare clic con il pulsante destro su un evento video per Panoramica/ritaglio evento video (ingrandire una parte dell'immagine o spostarsi da una parte all'altra durante l'evento, come una lenta panoramica su una foto) ed Effetti evento video (luminosità, contrasto, saturazione, sfocatura, seppia).
 - Inserire Inviluppo volume (audio) o Inviluppo opacità (video) dal menu di scelta rapida di un evento: fare clic sulla linea per aggiungere un punto, trascinare i punti per modificarla, fare clic con il pulsante destro su un punto per eliminarlo.
 - Conservare i file di un progetto nella sua cartella, o accanto a essa, così la cartella può essere spostata o copiata per intero: Movie Maker li troverà lì.

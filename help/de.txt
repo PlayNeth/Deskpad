@@ -303,6 +303,8 @@ Folio ändert die vorhandenen Wörter eines PDFs nicht. Gelöschte Seiten, Notiz
 "Ansicht" > "Erweiterter Modus" (Strg+Umschalt+A) macht Paint zu einem Bildeditor mit Ebenen.
 - Ebenen haben Deckkraft, Füllmethoden, Masken und Schnittmasken; Einstellungsebenen ändern die darunterliegenden Ebenen, ohne deren Pixel zu verändern.
 - Kopieren nimmt das Ausgewählte auf der aktuellen Ebene, Auf eine Ebene reduziert kopieren (Strg+Umschalt+C) das, was von allen zu sehen ist. Einfügen legt das Bild auf eine eigene Ebene.
+- "Frei transformieren" (Bearbeiten, oder Strg+T) ändert die Größe der Ebene oder der Auswahl darauf, dreht und neigt sie. Ziehen Sie einen Ziehpunkt, um die Größe zu ändern, mit Umschalt proportional und mit Alt von der Mitte aus; Strg und der Ziehpunkt einer Seite neigt sie; außerhalb des Rahmens wird gedreht, mit Umschalt in 15-Grad-Schritten. Genaue Werte können über dem Bild eingegeben werden. Eingabe wendet es an, Esc lässt alles, wie es war.
+- Mit dem Verschieben-Werkzeug bewegen die Pfeiltasten die Ebene um ein Pixel, mit Umschalt um zehn.
 - Das Menü "Filter" zeichnet weich oder scharf, fügt Rauschen hinzu und mehr, mit einer Vorschau vor dem Anwenden. Strg+F wendet den letzten Filter erneut an.
 - Das Protokoll reicht 50 Schritte zurück; klicken Sie auf einen Schritt, um zu ihm zurückzukehren.
 - Speichern Sie als OpenRaster (.ora) oder Photoshop (.psd), um die Ebenen zu erhalten. Andere Dateitypen werden auf die Hintergrundebene reduziert gespeichert.
@@ -316,6 +318,9 @@ Movie Maker fügt Videos, Bilder, Musik und Titel auf einer Zeitleiste zusammen 
 5. "Medien-Generatoren" fügt Titel und Volltonfarben hinzu.
 6. Wählen Sie "Datei" > "Rendern als" und ein Format (MP4 läuft fast überall), um das Video zu erstellen.
 Projekte werden als .dpv-Dateien gespeichert: Sie merken sich, wo die Dateien liegen, nicht die Dateien selbst.
+- Bild und Ton eines Videos bewegen sich zusammen. Um sie zu trennen, klicken Sie auf eines davon und drücken U: Es lässt sich dann allein verschieben oder löschen. G gruppiert die ausgewählten Ereignisse wieder.
+- Alt+[ und Alt+] kürzen die ausgewählten Ereignisse bis zum Cursor; [ und ] setzen den Cursor an ihren Anfang und ihr Ende, Strg+Alt+Links und Rechts an den Rand eines beliebigen Ereignisses. 4 und 6 auf dem Ziffernblock verschieben sie um ein Einzelbild.
+- I und O markieren Anfang und Ende der Schleife, Q schaltet sie ein, und F8 schaltet das Einrasten ein und aus.
 - Klicken Sie mit der rechten Maustaste auf ein Video-Event für "Video-Event schwenken/zuschneiden" (in einen Teil des Bildes zoomen oder im Verlauf des Events von einem Teil zum anderen wandern, wie ein langsamer Schwenk über ein Foto) und "Video-Event-FX" (Helligkeit, Kontrast, Sättigung, Weichzeichnen, Sepia).
 - Fügen Sie über das Kontextmenü eines Events eine Lautstärke-Hüllkurve (Audio) oder Deckkraft-Hüllkurve (Video) ein: Klicken Sie auf die Linie, um einen Punkt hinzuzufügen, ziehen Sie Punkte, um sie zu ändern, und klicken Sie mit der rechten Maustaste auf einen Punkt, um ihn zu löschen.
 - Bewahren Sie die Dateien eines Projekts in seinem Ordner oder daneben auf, dann kann der Ordner als Ganzes verschoben oder kopiert werden: Movie Maker findet sie dort.

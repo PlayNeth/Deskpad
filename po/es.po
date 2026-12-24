@@ -21599,3 +21599,51 @@ msgstr "En esa parte de esta capa no hay nada que copiar."
 msgctxt "a picture"
 msgid "Edit"
 msgstr "Editar"
+
+msgid "Trim Start\tAlt+["
+msgstr "Recortar inicio\tAlt+["
+
+msgid "Trim End\tAlt+]"
+msgstr "Recortar final\tAlt+]"
+
+msgid "Group\tG"
+msgstr "Agrupar\tG"
+
+msgid "Ungroup\tU"
+msgstr "Desagrupar\tU"
+
+msgid "Loop Playback\tQ"
+msgstr "Reproducción en bucle\tQ"
+
+msgid "Enable Snapping\tF8"
+msgstr "Habilitar ajuste\tF8"
+
+msgid "Drag a handle to resize it, or outside the box to rotate. Shift: in proportion, or by 15°. Enter: apply. Esc: cancel."
+msgstr "Arrastre un controlador para cambiar el tamaño, o fuera del cuadro para girar. Mayús: en proporción, o de 15° en 15°. Entrar: aplicar. Esc: cancelar."
+
+msgid "Free Transform"
+msgstr "Transformación libre"
+
+msgid "Rotate 90° Clockwise"
+msgstr "Girar 90° a la derecha"
+
+msgid "Rotate 180°"
+msgstr "Girar 180°"
+
+msgid "Rotate 90° Counterclockwise"
+msgstr "Girar 90° a la izquierda"
+
+msgid "Flip Horizontal"
+msgstr "Voltear horizontalmente"
+
+msgid "Flip Vertical"
+msgstr "Voltear verticalmente"
+
+msgid "There's nothing there on this layer to transform."
+msgstr "No hay nada en esta capa que transformar."
+
+msgid "Free Transform\tCtrl+T"
+msgstr "Transformación libre\tCtrl+T"
+
+msgid "Transform"
+msgstr "Transformar"

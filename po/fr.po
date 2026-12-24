@@ -21599,3 +21599,51 @@ msgstr "Il n'y a rien à copier à cet endroit de ce calque."
 msgctxt "a picture"
 msgid "Edit"
 msgstr "Modifier"
+
+msgid "Trim Start\tAlt+["
+msgstr "Rogner le début\tAlt+["
+
+msgid "Trim End\tAlt+]"
+msgstr "Rogner la fin\tAlt+]"
+
+msgid "Group\tG"
+msgstr "Grouper\tG"
+
+msgid "Ungroup\tU"
+msgstr "Dissocier\tU"
+
+msgid "Loop Playback\tQ"
+msgstr "Lecture en boucle\tQ"
+
+msgid "Enable Snapping\tF8"
+msgstr "Activer le magnétisme\tF8"
+
+msgid "Drag a handle to resize it, or outside the box to rotate. Shift: in proportion, or by 15°. Enter: apply. Esc: cancel."
+msgstr "Faites glisser une poignée pour redimensionner, ou hors du cadre pour faire pivoter. Maj : en proportion, ou de 15° en 15°. Entrée : appliquer. Échap : annuler."
+
+msgid "Free Transform"
+msgstr "Transformation libre"
+
+msgid "Rotate 90° Clockwise"
+msgstr "Rotation de 90° horaire"
+
+msgid "Rotate 180°"
+msgstr "Rotation de 180°"
+
+msgid "Rotate 90° Counterclockwise"
+msgstr "Rotation de 90° antihoraire"
+
+msgid "Flip Horizontal"
+msgstr "Retourner horizontalement"
+
+msgid "Flip Vertical"
+msgstr "Retourner verticalement"
+
+msgid "There's nothing there on this layer to transform."
+msgstr "Il n'y a rien à transformer sur ce calque."
+
+msgid "Free Transform\tCtrl+T"
+msgstr "Transformation libre\tCtrl+T"
+
+msgid "Transform"
+msgstr "Transformation"

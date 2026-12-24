@@ -303,6 +303,8 @@ Folio doesn't change the words a PDF already has. Pages, notes and form boxes th
 View > Advanced Mode (Ctrl+Shift+A) turns Paint into a layered picture editor.
 - Layers have opacity, blend modes, masks and clipping; adjustment layers change the ones under them without changing their pixels.
 - Copy takes what's selected on the current layer, Copy Merged (Ctrl+Shift+C) what shows of all of them. Paste puts the picture on a layer of its own.
+- Free Transform (Edit, or Ctrl+T) resizes, turns and skews the layer, or what's selected on it. Drag a handle to resize it, with Shift to keep its shape and Alt from the middle; Ctrl and a side's handle skews it; outside the box it turns, with Shift by 15 degrees. Exact numbers can be typed above the picture. Enter applies it, Esc leaves it as it was.
+- With the Move tool, the arrow keys move the layer by a pixel, with Shift by ten.
 - The Filter menu blurs, sharpens, adds noise and more, with a preview before it's applied. Ctrl+F applies the last one again.
 - History goes back 50 steps; click a step to go back to it.
 - Save as OpenRaster (.ora) or Photoshop (.psd) to keep the layers. Other kinds of file are saved flattened.
@@ -316,6 +318,9 @@ Movie Maker puts videos, pictures, music and titles together on a timeline and r
 5. Media Generators adds titles and solid colours.
 6. Choose File > Render As and a format (MP4 plays nearly everywhere) to make the video.
 Projects are saved as .dpv files: they keep where the files are, not the files themselves.
+- A video's picture and its sound move together. To part them, click one and press U: it can then be moved or deleted by itself. G puts the events selected in a group again.
+- Alt+[ and Alt+] trim the events selected to the cursor; [ and ] take the cursor to their start and end, and Ctrl+Alt+Left and Right to the edge of any event. 4 and 6 on the keypad move them by a frame.
+- I and O mark where the loop starts and ends, Q turns it on and F8 turns snapping on and off.
 - Right-click a video event for Video Event Pan/Crop (zoom into part of the picture, or move from one part to another across the event, as a slow pan over a photo) and Video Event FX (brightness, contrast, saturation, blur, sepia).
 - Insert Volume Envelope (audio) or Opacity Envelope (video) from an event's right-click menu: click the line to add a point, drag points to change it, right-click one to delete it.
 - Keep a project's files in its folder, or beside it, and the folder can be moved or copied whole: Movie Maker finds them there.
