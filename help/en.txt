@@ -255,6 +255,8 @@ Deskpad Sheet keeps tables, does sums and draws charts. It opens and saves OpenD
 - F4 changes a reference in a formula to one that stays the same when it's copied, such as $B$2.
 - Format > Cells sets how numbers and dates are shown, borders, colours and alignment.
 - Data > Filter puts an arrow on each heading, to show only the rows you choose. Copying leaves out the hidden ones.
+- Format > Conditional Formatting makes cells stand out by what they hold: the highest, those above a value, repeated ones, or all of them by a color scale, data bars or icons. The rules follow as values change.
+- Formulas can read an Excel table by its names, such as =SUM(Sales[Price]). Tables are kept when you save as .xlsx.
 - View > Freeze Panes keeps the rows above and the columns to the left of the chosen cell in sight.
 - Select a table and choose Insert > Chart to draw it. The chart changes with the numbers.
 - Insert > Picture puts a picture over the cells. Drag it to move it, or one of its corners to change its size.

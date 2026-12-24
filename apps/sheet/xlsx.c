@@ -9,6 +9,12 @@
 #include <string.h>
 #include <strings.h>
 
+static int is_on(const Xml *x, const char *k)
+{
+	const char *a = xml_attr(x, k);
+	return a && (*a == '1' || *a == 't');
+}
+
 /* ---------- reading ---------- */
 
 static const char *const builtin[50] = {[1] = "0", [2] = "0.00", [3] = "#,##0", [4] = "#,##0.00", [5] = "#,##0;-#,##0", [6] = "#,##0;[Red]-#,##0", [7] = "#,##0.00;-#,##0.00",
@@ -583,7 +589,7 @@ static void sheet(In *in, const char *path, int slot)
 			else if (!strcmp(n, "hyperlink"))
 				b->lost |= LOST_LINK;
 			else if (!strcmp(n, "sheetProtection"))
-				b->lost |= LOST_PROTECT;
+				b->lost |= is_on(&x, "sheet") ? LOST_PROTECT : 0;
 			else if (!strcmp(n, "drawing"))
 				for (int i = 0; i < x.nat; i++)
 					if (!strcmp(xml_local(x.at[i].k), "id"))
@@ -739,8 +745,8 @@ int xlsx_load(Book *b, const char *path)
 		} else if (!strcmp(n, "workbookPr")) {
 			if ((a = xml_attr(&x, "date1904")) && (*a == '1' || *a == 't'))
 				b->date1904 = 1462;
-		} else if (!strcmp(n, "workbookProtection"))
-			b->lost |= LOST_PROTECT;
+		} else if (!strcmp(n, "workbookProtection"))   /* (some write one that protects nothing) */
+			b->lost |= is_on(&x, "lockStructure") || is_on(&x, "lockWindows") || is_on(&x, "lockRevision") ? LOST_PROTECT : 0;
 		else if (!strcmp(n, "workbookView"))
 			active = (int)attr_num(&x, "activeTab", 0);
 		else if (!strcmp(n, "definedName") && (a = xml_attr(&x, "name"))) {

@@ -255,6 +255,8 @@ Deskpad Sheet guarda tablas, hace cálculos y dibuja gráficos. Abre y guarda Op
 - F4 cambia una referencia de una fórmula por otra que no varía al copiarla, como $B$2.
 - Formato > Celdas define cómo se muestran los números y las fechas, los bordes, los colores y la alineación.
 - Datos > Filtro pone una flecha en cada encabezado, para mostrar solo las filas que elija. Al copiar, las ocultas se quedan fuera.
+- Formato > Formato condicional destaca las celdas según lo que contienen: las mayores, las que superan un valor, las repetidas, o todas con una escala de colores, barras de datos o iconos. Las reglas siguen los cambios de los valores.
+- Las fórmulas pueden leer una tabla de Excel por sus nombres, como =SUM(Ventas[Precio]). Las tablas se conservan al guardar como .xlsx.
 - Ver > Inmovilizar paneles mantiene a la vista las filas que están encima de la celda elegida y las columnas que están a su izquierda.
 - Seleccione una tabla y elija Insertar > Gráfico para dibujarlo. El gráfico cambia con los números.
 - Insertar > Imagen pone una imagen sobre las celdas. Arrástrela para moverla, o una de sus esquinas para cambiar el tamaño.
