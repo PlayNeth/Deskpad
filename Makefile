@@ -45,7 +45,7 @@ COMMON_OBJ = $(COMMON:.c=.o)
 $(COMMON_OBJ): DP_CFLAGS += -fPIC
 libdeskpad.so: $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -shared -Wl,-soname,$@ -Wl,-Bsymbolic-functions $(if $(SANITIZE),,-Wl,-z,defs) -o $@ $(COMMON_OBJ) $(LDLIBS)
-DESKPAD_LIB = libdeskpad.so -Wl,-rpath,'$$ORIGIN:$$ORIGIN/../lib/deskpad:$(LIBDIR)'
+DESKPAD_LIB = libdeskpad.so -Wl,-z,now -Wl,-rpath,'$$ORIGIN:$$ORIGIN/../lib/deskpad:$(LIBDIR)'
 # (spelling and grammar: only in what checks them)
 PROOF_OBJ = common/spell.o common/grammar.o common/proof.o
 $(PROOF_OBJ): common/spell.h common/grammar.h common/proof.h common/ui.h common/config.h common/i18n.h
