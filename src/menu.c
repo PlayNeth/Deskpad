@@ -895,6 +895,8 @@ static void on_release(const XButtonEvent *e)
 {
 	int x = wm_lx(e->x_root), y = wm_lx(e->y_root);
 	int k = level_at(x, y);
+	if (e->button > Button3)   /* (the wheel, turned over it: nothing's chosen) */
+		return;
 	if (swallow_release) {
 		swallow_release = 0;
 		return;

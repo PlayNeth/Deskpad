@@ -446,7 +446,7 @@ void ui_pmenu_event(XEvent *e)
 		}
 	} else if (e->type == ButtonPress && !inside)
 		ui_pmenu_close();   /* (outside: just closes; the click on the menu bar item that opened it too) */
-	else if (e->type == ButtonRelease && inside && i >= 0)
+	else if (e->type == ButtonRelease && e->xbutton.button <= Button3 && inside && i >= 0)   /* (the wheel turned over it chooses nothing) */
 		pmenu_choose(m, i);
 }
 

@@ -547,6 +547,8 @@ void frame_button_release(XButtonEvent *e)
 	Client *c = drag.c;
 	if (!c)
 		return;
+	if (e->button > Button3)
+		return;   /* (the wheel, turned meanwhile) */
 	if (drag.keyboard)
 		return;   /* (moving by the keys: a click ends it, as its press comes) */
 	XUngrabPointer(dpy, e->time);
