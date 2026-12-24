@@ -63,6 +63,10 @@ static int margin_page;                  /* (the page whose header or footer is 
 void margin_on(int page)
 {
 	const Put *q = lay_put(doc, text);
+	if (note_with(doc, text)) {   /* (a note's: where it begins) */
+		margin_page = page_of_note(text) < 0 ? 0 : page_of_note(text);
+		return;
+	}
 	if (q && q->page >= 0) {   /* (a shape's: where it is) */
 		margin_page = q->page;
 		return;
@@ -116,7 +120,7 @@ Pos pos_at(int page, double x, double y, int *end)
 {
 	*end = 0;
 	const Places *o = places();
-	page = text == BODY ? page : margin_page;
+	page = text == BODY || note_with(doc, text) ? page : margin_page;
 	const Box *in = NULL;   /* (a cell it's in, or beside) */
 	for (int i = 0; i < o->nbox; i++) {
 		const Box *b = &o->box[i];
@@ -730,9 +734,12 @@ int view_event(Widget *w, XEvent *e)
 			(void)pic_rect(&hold.x, &hold.y, &hold.w, &hold.h);
 			return 1;
 		}
-		if (!shape && text >= TEXTS)   /* (out of it) */
+		int note = !shape && !is_margin(lay_under(doc, text)) ? note_under(doc, p, (float)py) : 0;
+		if (note)   /* (into it, or from one to another) */
+			text_go(note, p);
+		else if (!shape && text >= TEXTS)   /* (out of it) */
 			text_go(lay_under(doc, text), p);
-		if (times == 2) {   /* (into the header or the footer, and back out of them) */
+		if (times == 2 && !note) {   /* (into the header or the footer, and back out of them) */
 			int to = py < doc->page.top - 4 && lay.body.nspot ? margin_text(doc, HEADER, p) : py > doc->page.h - doc->page.bottom + 4 ? margin_text(doc, FOOTER, p) : BODY;
 			if (to != text) {
 				text_go(to, p);
@@ -746,6 +753,17 @@ int view_event(Widget *w, XEvent *e)
 		const char *to = times == 1 && e->xbutton.state & ControlMask ? link_at(x, y) : "";
 		if (*to) {
 			follow_link(to);
+			return 1;
+		}
+		for (int back = 0; back < 2 && times == 2; back++) {   /* (a note's number, twice: to the note; its own mark: back to the number) */
+			int at = back ? q.at - 3 : q.at, k = note_at(doc, pa, at, FIELD_NOTE), own = note_at(doc, pa, at, FIELD_MARK);
+			if (!k && !own)
+				continue;
+			held.what = AT_NONE;
+			if (own)
+				to_number(own);
+			else
+				text_go(doc->note[k - 1].text, -1), go((Pos){cur()->n - 1, para_at(cur()->n - 1)->n}, 0);
 			return 1;
 		}
 		held.what = AT_TEXT, held.mode = times;
@@ -784,7 +802,11 @@ int view_event(Widget *w, XEvent *e)
 			context_menu(e->xbutton.x_root, e->xbutton.y_root);
 			return 1;
 		}
-		if (!shape && text >= TEXTS)
+		double py;
+		int p = page_under(y, &py), note = !shape && !is_margin(lay_under(doc, text)) ? note_under(doc, p, (float)py) : 0;
+		if (note)
+			text_go(note, p);
+		else if (!shape && text >= TEXTS)
 			text_go(lay_under(doc, text), -1);
 		Pos q = under(x, y, &end);
 		if (!chosen() || pos_cmp(q, first()) < 0 || pos_cmp(q, last()) > 0)

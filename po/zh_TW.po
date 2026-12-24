@@ -21473,3 +21473,9 @@ msgstr "首頁使用不同的頁首和頁尾"
 
 msgid "Another header and footer on the even pages"
 msgstr "偶數頁使用不同的頁首和頁尾"
+
+msgid "Footnote"
+msgstr "註腳"
+
+msgid "Endnote"
+msgstr "章節附註"

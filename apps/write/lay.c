@@ -82,6 +82,8 @@ int field_text(const Doc *d, int kind, int page, char *out, size_t n)
 	}
 }
 
+static int said(const Doc *d, const Look *l, int page, char *out, size_t n);
+
 /* ---------- lists ---------- */
 
 static void number(int kind, int v, char *out, size_t n)
@@ -101,6 +103,38 @@ static void number(int kind, int v, char *out, size_t n)
 			*p = (char)(*p - 32);
 	} else
 		snprintf(out, n, "%d", v);
+}
+
+/* what stands for a character that's worked out: a note's number too */
+static int said(const Doc *d, const Look *l, int page, char *out, size_t n)
+{
+	if (l->field < FIELD_KINDS)
+		return field_text(d, l->field, page, out, n);
+	const Footnote *o = l->note && l->note <= d->nnote ? &d->note[l->note - 1] : NULL;
+	*out = 0;
+	if (o && *o->own)
+		snprintf(out, n, "%s", o->own);
+	else if (o)
+		number(d->notes[o->end], o->no, out, n);
+	return (int)strlen(out);
+}
+
+/* the notes numbered, in the order their numbers come in the body */
+static void notes_count(Doc *d)
+{
+	int n[2] = {0}, new = 0;
+	for (int i = 0; i < d->nnote; i++)
+		d->note[i].there = 0;
+	for (int i = 0; i < d->text[BODY].n && d->nnote; i++)
+		for (int r = 0; r < d->text[BODY].p[i].nrun; r++) {
+			const Look *l = &d->look[d->text[BODY].p[i].run[r].look];
+			Footnote *o = l->field == FIELD_NOTE && l->note && l->note <= d->nnote ? &d->note[l->note - 1] : NULL;
+			if (!o || o->there)
+				continue;
+			int no = *o->own ? 0 : ++n[o->end];
+			new |= no != o->no, o->no = no, o->there = 1;
+		}
+	names += new;
 }
 
 void list_label(const Doc *d, const Set *s, const int *count, char *out, size_t n)
@@ -214,7 +248,7 @@ static void atoms(const Doc *d, const Para *p, int page, int *fields)
 			a.kind = P_OBJECT, k += 3;
 			if (l->field) {
 				*fields = 1;
-				a.w = look_width(l, t, field_text(d, l->field, page, t, sizeof t));
+				a.w = look_width(l, t, said(d, l, page, t, sizeof t));
 			} else if (l->pic || z)
 				a.w = z ? z->w : (float)l->pw / 20, a.brk = 1;
 		} else {
@@ -390,7 +424,8 @@ static struct { float top, foot; } body_of[3];   /* (a page's body, within what 
 static int first_own, even_own;          /* (there are such) */
 static int kind_of(int page) { return !page && first_own ? 1 : page & 1 && even_own ? 2 : 0; }
 static float top_of(int page) { return body_of[kind_of(page)].top; }
-static float foot_of(int page) { return body_of[kind_of(page)].foot; }
+static float foot_all(int page) { return body_of[kind_of(page)].foot; }
+static float foot_of(int page);          /* (above the notes there) */
 
 enum { GAPS = 8 };
 typedef struct { float a, z; } Gap;
@@ -866,7 +901,7 @@ float lay_width(const Doc *d, int text, int i)
 	float w = (float)(d->page.w - d->page.left - d->page.right);
 	if (p->table && p->table <= d->ntable)
 		return cell_width(d->table[p->table - 1], p);
-	if (text >= TEXTS)
+	if (text >= TEXTS && !note_with(d, text))
 		return drawn_with(d, text) ? within((Doc *)d, drawn_with(d, text), 0).w : 12;
 	return w < 12 ? 12 : w;
 }
@@ -881,7 +916,7 @@ float lay_gap(const Doc *d, const Para *a, const Para *b)
 float lay_margin(const Doc *d, int text, float *width, float *height)
 {
 	float h;
-	if (text >= TEXTS) {
+	if (text >= TEXTS && !note_with(d, text)) {
 		const Put *q = lay_put(d, text);
 		Within in = {0};
 		if (drawn_with(d, text))
@@ -892,6 +927,237 @@ float lay_margin(const Doc *d, int text, float *width, float *height)
 	*width = (float)(d->page.w - d->page.left - d->page.right);
 	*height = h = block((Doc *)d, text, *width, 0, NULL);
 	return text & 1 ? (float)d->page.head : (float)(d->page.h - d->page.foot) - h;
+}
+
+/* ---------- notes ---------- */
+
+/* what's at the foot of each page: how much of it the notes take, how far down the text goes; and those that wait for the next, from
+ * where. A note's text is laid out once, as if on the first page: what's asked of it while a paragraph is being laid is there already */
+enum { RULE = 10, BETWEEN = 2 };         /* (the room its line takes, and that between two) */
+static struct { float took, low; } *bottom;
+static int nbottom, cbottom;             /* (how many pages have been begun) */
+static struct { int text; float from; } *wait;
+static int nwait, cwait;
+static Doc *noted;                       /* (the document that's being laid out, when it has notes) */
+static float held;                       /* (what the notes of a paragraph that goes round something will take, on a page) */
+static int held_on;
+
+static float text_w(const Doc *d)
+{
+	float w = (float)(d->page.w - d->page.left - d->page.right);
+	return w < 12 ? 12 : w;
+}
+
+/* how far down a note's text goes in so much room, from there on: no line of it cut, in any cell */
+static float cut(const Doc *d, int text, const Places *o, float tall, float from, float room)
+{
+	float at = from + room;
+	if (at >= tall - 0.05f)
+		return tall;
+	for (int again = 1; again;) {
+		again = 0;
+		for (int i = 0; i < o->nspot; i++) {
+			const Spot *s = &o->spot[i];
+			float h = ((const Laid *)d->text[text].p[s->p].laid)->line[s->line].h;
+			if (s->y < at - 0.05f && s->y + h > at + 0.05f)
+				at = s->y, again = 1;
+		}
+	}
+	return at < from ? from : at;
+}
+
+static void part_add(NotePart p)
+{
+	if (lay.nnote == lay.cnote)
+		lay.note = grown(lay.note, (size_t)(lay.cnote = lay.cnote ? lay.cnote * 2 : 32) * sizeof *lay.note);
+	lay.note[lay.nnote++] = p;
+}
+
+/* as much of a note as goes from y down to foot: where it ends then (from: nothing does). all: a line of it, however little room there is */
+static float note_part(Doc *d, int text, float from, int page, int foot, int first, float y, float room, int all)
+{
+	static Places o;
+	float tall = block(d, text, text_w(d), 0, &o), to = cut(d, text, &o, tall, from, room);
+	if (to <= from + 0.05f && all) {
+		float next = tall;
+		for (int i = 0; i < o.nspot; i++) {
+			float z = o.spot[i].y + ((const Laid *)d->text[text].p[o.spot[i].p].laid)->line[o.spot[i].line].h;
+			next = z > from + 0.05f && z < next ? z : next;
+		}
+		to = next;
+	}
+	if (to > from + 0.05f)
+		part_add((NotePart){text, page, foot, first, from, to, y});
+	return to >= tall - 0.05f ? 1e9f : to;
+}
+
+static void notes_put(Doc *d, int page)   /* (those that wait, as far as they go there) */
+{
+	int k = 0;
+	for (; k < nwait; k++) {
+		float took = bottom[page].took, edge = took > 0 ? BETWEEN : RULE, low = bottom[page].low, top = top_of(page), was = wait[k].from;
+		int none = took <= 0 && low <= top;   /* (a page that's begun with them: some room's left for the text) */
+		float room = foot_all(page) - took - edge - (none ? top + 40 : low), to = note_part(d, wait[k].text, was, page, 1, took <= 0, took + edge, room, none);
+		if (to <= was + 0.05f)
+			break;
+		bottom[page].took += edge + lay.note[lay.nnote - 1].to - was;
+		if (to < 1e8f) {
+			wait[k].from = to;
+			break;
+		}
+	}
+	memmove(wait, wait + k, (size_t)(nwait -= k) * sizeof *wait);
+}
+
+static void pages_begin(int page)
+{
+	for (; nbottom <= page; nbottom++) {
+		if (nbottom == cbottom)
+			bottom = grown(bottom, (size_t)(cbottom = cbottom ? cbottom * 2 : 32) * sizeof *bottom);
+		bottom[nbottom].took = 0, bottom[nbottom].low = top_of(nbottom);
+		if (nwait)
+			notes_put(noted, nbottom);
+	}
+}
+
+static float foot_of(int page)
+{
+	if (!noted || page < 0)
+		return foot_all(page);
+	pages_begin(page);
+	return foot_all(page) - bottom[page].took - (page == held_on ? held : 0);
+}
+
+static void low_at(int page, float y)    /* (the text goes that far down) */
+{
+	if (!noted || page < 0)
+		return;
+	pages_begin(page);
+	bottom[page].low = y > bottom[page].low ? y : bottom[page].low;
+}
+
+/* the next footnote of a paragraph from a byte of it on, up to another: its text, 0 none */
+static int note_next(const Doc *d, const Para *p, int *run, int from, int to)
+{
+	for (; *run < p->nrun; ++*run) {
+		int a = *run ? p->run[*run - 1].end : 0;
+		const Look *l = &d->look[p->run[*run].look];
+		if (a >= to)
+			break;
+		if (a >= from && l->field == FIELD_NOTE && l->note && l->note <= d->nnote && !d->note[l->note - 1].end)
+			return ++*run, d->note[l->note - 1].text;
+	}
+	return 0;
+}
+
+/* how much room its footnotes ask for: least: what they can do with, the rest of them on the next page */
+static float notes_tall(Doc *d, const Para *p, int from, int to, float *least)
+{
+	float h = 0;
+	int t, run = 0, n = 0;
+	*least = 0;
+	while (noted && (t = note_next(d, p, &run, from, to))) {
+		h += block(d, t, text_w(d), 0, NULL) + (n++ ? BETWEEN : 0);
+		if (n == 1) {
+			const Laid *l = d->text[t].p[0].laid;
+			*least = l->line[0].h + (l->nline > 1 ? l->line[1].h : 0);
+		}
+	}
+	*least = *least < h ? *least : h;
+	return h;
+}
+
+/* whether a line that tall, there, has to go to the next page for its footnotes' sake: a short one goes with its line, a long one begins under it */
+static int notes_over(Doc *d, const Para *p, int from, int to, int page, float y, float h)
+{
+	float least, tall = notes_tall(d, p, from, to, &least);
+	if (tall <= 0 || nwait)
+		return 0;
+	float room = foot_of(page) - y - h - (bottom[page].took > 0 ? BETWEEN : RULE);
+	return tall > room + 0.05f && (tall < (foot_all(page) - top_of(page)) * 0.4f || least > room);
+}
+
+static void notes_take(Doc *d, const Para *p, int from, int to, int page, float low)   /* (they're to be there: or as soon as they can) */
+{
+	int t, run = 0, some = 0;
+	low_at(page, low);
+	while (noted && (t = note_next(d, p, &run, from, to))) {
+		if (nwait == cwait)
+			wait = grown(wait, (size_t)(cwait = cwait ? cwait * 2 : 16) * sizeof *wait);
+		wait[nwait].text = t, wait[nwait++].from = 0, some = 1;
+	}
+	for (int k = page; some && nwait && k < nbottom; k++)
+		notes_put(d, k);
+}
+
+/* after the text: what's left of the footnotes, then the endnotes, from y down on that page; the last page */
+static int notes_end(Doc *d, int page, float y)
+{
+	int first = 1;
+	while (nwait)
+		pages_begin(nbottom);
+	page = nbottom - 1 > page ? nbottom - 1 : page;
+	for (int i = 0; i < d->text[BODY].n; i++)
+		for (int r = 0; r < d->text[BODY].p[i].nrun; r++) {
+			const Look *l = &d->look[d->text[BODY].p[i].run[r].look];
+			if (l->field != FIELD_NOTE || !l->note || l->note > d->nnote || !d->note[l->note - 1].end)
+				continue;
+			for (float from = 0; from < 1e8f;) {
+				float edge = first ? RULE : from > 0 ? 0 : BETWEEN, room = foot_of(page) - y - edge, to = note_part(d, d->note[l->note - 1].text, from, page, 0, first, y + edge, room, y <= top_of(page) + 0.5f);
+				if (to > from + 0.05f) {
+					const NotePart *q = &lay.note[lay.nnote - 1];
+					y = q->y + q->to - q->from, first = 0, from = to;
+				}
+				if (from < 1e8f)
+					page++, y = top_of(page);
+			}
+		}
+	for (int i = 0; i < lay.nnote; i++)   /* (how much there is at a page's foot is known now) */
+		if (lay.note[i].foot)
+			lay.note[i].y += foot_all(lay.note[i].page) - bottom[lay.note[i].page].took;
+	return page;
+}
+
+static void note_places(Doc *d, int text, Places *o)
+{
+	(void)block(d, text, text_w(d), 0, o);
+	for (int k = 0; k < o->nspot + o->nbox; k++) {
+		Spot *s = k < o->nspot ? &o->spot[k] : NULL;
+		Box *b = s ? NULL : &o->box[k - o->nspot];
+		float y = s ? s->y : b->y;
+		int page = page_of_note(text);
+		for (int i = 0; i < lay.nnote; i++) {
+			const NotePart *q = &lay.note[i];
+			if (q->text != text || y < q->from - 0.05f || y > q->to - 0.05f)
+				continue;
+			page = q->page, y += q->y - q->from;
+			break;
+		}
+		page = page < 0 ? 0 : page;
+		if (s)
+			s->page = page, s->y = y, s->x += (float)d->page.left;
+		else
+			b->page = page, b->y = y, b->x += (float)d->page.left;
+	}
+}
+
+int page_of_note(int text)
+{
+	for (int i = 0; i < lay.nnote; i++)
+		if (lay.note[i].text == text)
+			return lay.note[i].page;
+	return -1;
+}
+
+int note_under(const Doc *d, int page, float y)
+{
+	(void)d;
+	for (int i = 0; i < lay.nnote; i++) {
+		const NotePart *q = &lay.note[i];
+		if (q->page == page && y >= q->y - (q->first ? RULE / 2.0f : BETWEEN / 2.0f) && y < q->y + q->to - q->from + BETWEEN / 2.0f)
+			return q->text;
+	}
+	return 0;
 }
 
 /* a cell's paragraphs, a to z, down from y on a page: from page to page when they may; the page they end on */
@@ -905,10 +1171,13 @@ static int cell_flow(Doc *d, int a, int z, float x, float *y, int page, int flow
 			lay.body.first[i] = lay.body.nspot;
 		at += i > a ? lay_gap(d, &d->text[BODY].p[i - 1], p) : (float)d->set[p->set].before / 20;
 		for (int k = 0; k < l->nline; k++) {
-			if (flow && at + l->line[k].h > foot_of(page) && at > top_of(page) + 1)
+			const Line *q = &l->line[k];
+			if (flow && at > top_of(page) + 1 && (at + q->h > foot_of(page) || (!copy && notes_over(d, p, q->from, q->to, page, at, q->h))))
 				page++, at = top_of(page) + under;
 			spot_add(&lay.body, (Spot){i, k, page, copy, x, at});
-			at += l->line[k].h;
+			at += q->h;
+			if (!copy)
+				notes_take(d, p, q->from, q->to, page, at);
 		}
 	}
 	*y = at + (z > a ? (float)d->set[d->text[BODY].p[z - 1].set].after / 20 : 0);
@@ -929,6 +1198,8 @@ static void row_place(Doc *d, const Table *t, int table, int r, int a, int z, fl
 	float x0 = (float)d->page.left + table_x(t, (float)(d->page.w - d->page.left - d->page.right)), from = *y, pad = (float)t->pad / 20;
 	int first = *page, flow = need > foot_of(*page) - top_of(*page);
 	Till low = {first, from + (flow ? 0 : need)};
+	if (!flow)
+		low_at(first, from + need);
 	for (int i = a; i < z;) {
 		int c = d->text[BODY].p[i].col, k = i;
 		while (k < z && d->text[BODY].p[k].col == c)
@@ -997,7 +1268,15 @@ static int table_place(Doc *d, int i, float *y, int *page)   /* (the paragraph a
 	for (int r = 0; r < t->rows; r++) {
 		if (nzone)
 			*y = past(*page, *y, need[r], (float)d->page.left + table_x(t, (float)(d->page.w - d->page.left - d->page.right)), t);
-		if (*y + need[r] > foot_of(*page) && *y > top_of(*page) + 1 && (need[r] <= foot_of(*page) - top_of(*page) || *y > foot_of(*page) - 40)) {
+		float notes = 0, least = 0;
+		for (int k = at[r]; noted && k < at[r + 1]; k++) {
+			float some;
+			notes += notes_tall(d, &b->p[k], 0, b->p[k].n, &some);
+			least = some > least ? some : least;
+		}
+		if (notes > 0)
+			notes = (notes > (foot_all(*page) - top_of(*page)) * 0.4f ? least : notes) + RULE;
+		if (*y + need[r] + notes > foot_of(*page) && *y > top_of(*page) + 1 && (need[r] <= foot_of(*page) - top_of(*page) || *y > foot_of(*page) - 40)) {
 			++*page, *y = top_of(*page);
 			if (heads && r > 0)
 				row_place(d, t, id, 0, at[0], at[1], need[0], y, page, till, 0, 1);
@@ -1110,7 +1389,12 @@ static Laid *put_para(Doc *d, int i, float w, int *page, float *y, const char *l
 		if (!round)
 			break;
 		flow = (Flow){1, *page, (float)d->page.left, *y, h};
+		if (noted) {
+			float least, notes = notes_tall(d, p, 0, p->n, &least), most = (foot_of(*page) - top_of(*page)) * 0.4f;
+			held = notes > most ? least : notes, held += notes > 0 ? RULE : 0, held_on = *page;
+		}
 		l = laid(d, p, w, *page, label);
+		held = 0;
 		if (!l->line[0].turn || again || *y <= top_of(*page) + 0.5f)
 			break;
 		lay.nput = had, ++*page, *y = top_of(*page);   /* (all of it goes to the next page: and what's with it) */
@@ -1153,7 +1437,11 @@ static void place_all(Doc *d)
 		foot = m - 4 < foot && (d->text[ft].n > 1 || d->text[ft].p[0].n) ? m - 4 : foot;
 		body_of[k].top = top, body_of[k].foot = foot < top + 40 ? top + 40 : foot;
 	}
-	lay.body.nspot = lay.body.nbox = lay.nput = 0, ncounted = 0, y = top_of(0);
+	lay.body.nspot = lay.body.nbox = lay.nput = lay.nnote = 0, ncounted = 0, y = top_of(0);
+	nbottom = nwait = 0, noted = NULL;
+	for (int i = 0; i < d->nnote; i++)
+		if (d->note[i].there)
+			(void)block(d, d->note[i].text, text_w(d), 0, NULL), noted = d;
 	if (d->ndrawn)
 		put_margins(d);
 	if (b->n + 1 > lay.body.cfirst)
@@ -1191,6 +1479,10 @@ static void place_all(Doc *d)
 			const Laid *o = nx->table ? NULL : laid(d, nx, w, page, nx->laid ? ((Laid *)nx->laid)->label : "");
 			must += (float)(d->set[b->p[q].set].after > d->set[nx->set].before ? d->set[b->p[q].set].after : d->set[nx->set].before) / 20 + (o ? o->line[0].h + (o->nline > 1 ? o->line[1].h : 0) : 20);
 		}
+		if (noted && l->nline) {   /* (and their footnotes) */
+			float least, notes = notes_tall(d, p, l->line[0].from, l->line[l->nline > 1 ? 1 : 0].to, &least);
+			must += notes > 0 ? (notes > (foot_all(page) - top_of(page)) * 0.4f ? least : notes) + (bottom && foot_of(page) < foot_all(page) ? BETWEEN : RULE) : 0;
+		}
 		if (y + must > foot_of(page) + 0.05f && y > top_of(page) + 0.5f && must < foot_of(page) - top_of(page))
 			page++, y = top_of(page), before = 0;
 		if (l->fields && l->page != page)
@@ -1206,6 +1498,7 @@ static void place_all(Doc *d)
 				page++, y = top_of(page);
 			y += q->skip, tall = q->h > tall ? q->h : tall;
 			spot_add(&lay.body, (Spot){i, k, page, 0, (float)d->page.left, y});
+			notes_take(d, p, q->from, q->to, page, y + tall);
 			if (!q->beside)
 				y += tall, tall = 0;
 		}
@@ -1213,10 +1506,12 @@ static void place_all(Doc *d)
 			int next = y + l->line[k].h > foot_of(page) + 0.05f && y > top_of(page) + 0.5f;
 			if (!next && k == l->nline - 2 && k > 1 && y + l->line[k].h + l->line[k + 1].h > foot_of(page) + 0.05f && y > top_of(page) + 0.5f)   /* (its last line wouldn't be left alone) */
 				next = 1;
+			next |= noted && y > top_of(page) + 0.5f && notes_over(d, p, l->line[k].from, l->line[k].to, page, y, l->line[k].h);
 			if (next)
 				page++, y = top_of(page);
 			spot_add(&lay.body, (Spot){i, k, page, 0, (float)d->page.left, y});
 			y += l->line[k].h;
+			notes_take(d, p, l->line[k].from, l->line[k].to, page, y);
 		}
 		if (d->ndrawn)
 			put_inline(d, BODY, i, page, 0, 0);
@@ -1225,7 +1520,8 @@ static void place_all(Doc *d)
 		i++;
 	}
 	lay.body.first[b->n] = lay.body.nspot;
-	lay.pages = page + 1;
+	lay.pages = (noted ? notes_end(d, page, y) : page) + 1;
+	noted = NULL;
 }
 
 /* all of it, again while what's in the way of the text isn't where it was the last time: a shape may be in that of what's before it */
@@ -1260,6 +1556,7 @@ void lay_out(Doc *d)
 	if (lay.edits == d->edits)
 		return;
 	int was = lay.pages;
+	notes_count(d);
 	placed(d);
 	if (lay.pages != was)   /* (what says how many there are) */
 		placed(d);
@@ -1270,7 +1567,7 @@ void lay_out(Doc *d)
 
 void lay_free(void)
 {
-	free(lay.body.spot), free(lay.body.box), free(lay.body.first), free(lay.put);
+	free(lay.body.spot), free(lay.body.box), free(lay.body.first), free(lay.put), free(lay.note);
 	nzone = 0;
 	memset(&lay, 0, sizeof lay);
 	lay.edits = -1;
@@ -1309,6 +1606,10 @@ const Places *lay_at(Doc *d, int text, int page)
 	float w, h, x, y;
 	if (text == BODY)
 		return &lay.body;
+	if (note_with(d, text)) {
+		note_places(d, text, &o);
+		return &o;
+	}
 	x = lay_left(d, text), y = lay_margin(d, text, &w, &h);
 	(void)block(d, text, w, page, &o);
 	for (int i = 0; i < o.nspot; i++)
@@ -1321,7 +1622,7 @@ const Places *lay_at(Doc *d, int text, int page)
 float lay_left(const Doc *d, int text)
 {
 	const Put *p = lay_put(d, text);
-	return text < TEXTS ? (float)d->page.left : (p ? p->x : 0) + within((Doc *)d, drawn_with(d, text), 0).x;
+	return text < TEXTS || note_with(d, text) ? (float)d->page.left : (p ? p->x : 0) + within((Doc *)d, drawn_with(d, text), 0).x;
 }
 
 int line_of(const Laid *l, int at, int end)
@@ -1505,7 +1806,7 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 			continue;
 		} else {
 			if (q->kind == P_OBJECT && k->field)
-				len = field_text(d, k->field, page, up, sizeof up), t = up;
+				len = said(d, k, page, up, sizeof up), t = up;
 			look_face(k, &f, &size, &rise);
 			if (is_small(k, t, len))
 				size *= 0.8;
@@ -1615,6 +1916,37 @@ static void block_draw(Paper *pp, Doc *d, int text, float x, float y, float w, i
 	places_free(&o);
 }
 
+/* a page's notes, each part under the line that parts them from the text, or the last: a longer one when they go on from the page before */
+static void notes_draw(Paper *pp, Doc *d, int page, float pale)
+{
+	for (int i = 0; i < lay.nnote; i++) {
+		const NotePart *q = &lay.note[i];
+		if (q->page != page)
+			continue;
+		float x = (float)d->page.left, w = text_w(d), y = q->y - q->from;
+		if (q->first)
+			paper_fill(pp, x, q->y - RULE / 2.0, q->from > 0 || w < 144 ? w : 144, 0.5, rgb(0x000000, pale));
+		Places o = {0};
+		(void)block(d, q->text, w, 0, &o);
+		for (int k = 0; k < o.nspot; k++)
+			o.spot[k].page = o.spot[k].y > q->from - 0.05f && o.spot[k].y < q->to - 0.05f ? page : -1;
+		int n = 0;
+		for (int k = 0; k < o.nbox; k++) {   /* (a row that goes on from one page to the next: as much of it as is here) */
+			Box b = o.box[k];
+			float a = b.y > q->from ? b.y : q->from, z = b.y + b.h < q->to ? b.y + b.h : q->to;
+			if (z > a + 0.05f)
+				b.last = b.y + b.h <= q->to + 0.05f, b.y = a, b.h = z - a, b.page = page, o.box[n++] = b;
+		}
+		o.nbox = n;
+		writing++;
+		boxes_draw(pp, d, &o, page, x, y, 0, pale, outlined);
+		spots_draw(pp, d, q->text, &o, page, x, y, pale, 1e9f);
+		boxes_draw(pp, d, &o, page, x, y, 1, pale, outlined);
+		writing--;
+		places_free(&o);
+	}
+}
+
 static void margin_draw(Paper *pp, Doc *d, int text, int page, int only)
 {
 	float w, h, y = lay_margin(d, text, &w, &h);
@@ -1634,5 +1966,6 @@ void lay_draw(Paper *pp, Doc *d, int page, int only)
 	boxes_draw(pp, d, &lay.body, page, 0, 0, 0, body, outlined);
 	spots_draw(pp, d, BODY, &lay.body, page, 0, 0, body, 1e9f);
 	boxes_draw(pp, d, &lay.body, page, 0, 0, 1, body, outlined);
+	notes_draw(pp, d, page, body);
 	puts_draw(pp, d, BODY, page, 1, body);
 }

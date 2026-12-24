@@ -240,9 +240,10 @@ Deskpad Write makes letters, reports and other documents. It opens and saves Ope
 - Insert > Table of Contents lists the headings. Bring it up to date from the same menu after changing them.
 - Drag a picture's corners to change its size.
 - Insert > Text Box and Insert > Shape put in what stands apart from the text. Click inside one to type in it, drag its edge to move it, and right-click it to choose how the text goes around it and its colours.
+- Insert > Footnote puts a number in the text and a note at the foot of its page; Insert > Endnote, a note at the end. Double-click the number to go to its note; Esc goes back to the text.
 - Ctrl+click a link to open it. Ctrl+K puts one on what's selected.
 - Ctrl+Space takes away bold, colours and other formats from what's selected. Ctrl+Shift+V pastes text without its own.
-- Footnotes, text in columns and tables inside tables aren't kept. Write says so before saving over a document that has them.
+- Text in columns and tables inside tables aren't kept. Write says so before saving over a document that has them.
 - If Write is cut off before you save, it offers a copy of the document the next time it opens.
 ! deskpad-write | Open Deskpad Write
 > spelling

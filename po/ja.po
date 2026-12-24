@@ -21473,3 +21473,9 @@ msgstr "先頭ページのヘッダーとフッターを別にする"
 
 msgid "Another header and footer on the even pages"
 msgstr "偶数ページのヘッダーとフッターを別にする"
+
+msgid "Footnote"
+msgstr "脚注"
+
+msgid "Endnote"
+msgstr "文末脚注"

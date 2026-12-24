@@ -1,4 +1,4 @@
-/* What's drawn in a document (text.h): its shapes, each with a text of its own if there's something written in it. */
+/* What has a text of its own in a document (text.h): its shapes, when there's something written in them, and its notes. */
 #include "../show/art.h"
 
 #include <stdlib.h>
@@ -73,6 +73,51 @@ void words_begin(Doc *d, int text, uint16_t look, uint16_t set)
 	p->look = look, p->set = set;
 }
 
+/* ---------- notes ---------- */
+
+int doc_note(Doc *d, int end, const char *own)
+{
+	if (d->nnote == 65534)
+		return 0;
+	d->note = grown(d->note, (size_t)(d->nnote + 1) * sizeof *d->note);
+	Footnote *n = &d->note[d->nnote];
+	memset(n, 0, sizeof *n);
+	n->end = end, n->text = doc_text(d);
+	size_t k = strnlen(own ? own : "", sizeof n->own - 1);
+	while (own && k && ((unsigned char)own[k] & 0xc0) == 0x80)   /* (no character cut) */
+		k--;
+	memcpy(n->own, own ? own : "", k);
+	return ++d->nnote;
+}
+
+void note_marked(Doc *d, int note)
+{
+	const Footnote *o = &d->note[note - 1];
+	Para *p = d->text[o->text].n ? d->text[o->text].p : NULL;
+	int k = (int)strlen(o->own);
+	if (!k || !p || p->n < k || strncmp(p->t, o->own, (size_t)k))
+		return;
+	Look l = d->look[p->run[0].look];
+	l.field = FIELD_MARK, l.note = (uint16_t)note, l.pic = l.drawn = 0, l.link = 0;
+	para_cut(p, 0, k), para_put(p, 0, OBJECT, 3, doc_look(d, &l));
+}
+
+int note_with(const Doc *d, int text)
+{
+	for (int i = 0; text >= TEXTS && i < d->nnote; i++)
+		if (d->note[i].text == text)
+			return i + 1;
+	return 0;
+}
+
+int note_at(const Doc *d, const Para *p, int at, int what)
+{
+	if (at < 0 || at + 3 > p->n || strncmp(p->t + at, OBJECT, 3))
+		return 0;
+	const Look *l = &d->look[para_look_at(p, at)];
+	return l->field == what && l->note <= d->nnote ? l->note : 0;
+}
+
 /* ---------- from one document into another ---------- */
 
 static int pic_brought(Doc *to, const Doc *from, int pic)
@@ -95,24 +140,47 @@ uint16_t set_brought(Doc *to, const Doc *from, uint16_t set)
 	return doc_set(to, &s);
 }
 
+/* one of its texts, as another of this one's */
+static int text_brought(Doc *to, const Doc *from, int text)
+{
+	int t = doc_text(to), had = 0, table = 0;
+	for (int i = 0; i < from->text[text].n; i++) {
+		const Para *p = &from->text[text].p[i];
+		Para q = para_brought(to, from, p);
+		if (p->table && p->table != had)
+			had = p->table, table = doc_table(to, from->table[had - 1]);
+		q.table = p->table ? table : 0;
+		Para *n = text_push(&to->text[t]);
+		para_free(n), *n = q;
+	}
+	return t;
+}
+
 static int drawn_brought(Doc *to, const Doc *from, int drawn)
 {
 	Drawn *w = drawn_copy(from->drawn[drawn - 1]);
 	w->s->pic = pic_brought(to, from, w->s->pic), w->s->fill.pic = pic_brought(to, from, w->s->fill.pic);
-	if (w->text) {
-		int t = doc_text(to), had = 0, table = 0;
-		for (int i = 0; i < from->text[w->text].n; i++) {
-			const Para *p = &from->text[w->text].p[i];
-			Para q = para_brought(to, from, p);
-			if (p->table && p->table != had)
-				had = p->table, table = doc_table(to, from->table[had - 1]);
-			q.table = p->table ? table : 0;
-			Para *n = text_push(&to->text[t]);
-			para_free(n), *n = q;
-		}
-		w->text = t;
-	}
+	if (w->text)
+		w->text = text_brought(to, from, w->text);
 	return doc_drawn(to, w);
+}
+
+static int note_brought(Doc *to, const Doc *from, int note)
+{
+	const Footnote o = from->note[note - 1];
+	int n = doc_note(to, o.end, o.own);
+	if (!n)
+		return 0;
+	int t = text_brought(to, from, o.text);
+	Text *b = &to->text[to->note[n - 1].text], was = *b;
+	*b = to->text[t], to->text[t] = was;
+	for (int i = 0; i < b->n; i++)   /* (its own mark says it's this one's) */
+		for (int r = 0; r < b->p[i].nrun; r++) {
+			Look l = to->look[b->p[i].run[r].look];
+			if (l.field == FIELD_MARK)
+				l.note = (uint16_t)n, b->p[i].run[r].look = doc_look(to, &l);
+		}
+	return n;
 }
 
 uint16_t look_brought(Doc *to, const Doc *from, uint16_t look)
@@ -121,6 +189,9 @@ uint16_t look_brought(Doc *to, const Doc *from, uint16_t look)
 	l.link = l.link ? doc_word(to, from->word[l.link]) : 0;
 	l.pic = (uint16_t)pic_brought(to, from, l.pic);
 	l.drawn = (uint16_t)(l.drawn ? drawn_brought(to, from, l.drawn) : 0);
+	l.note = (uint16_t)(l.field == FIELD_NOTE && l.note ? note_brought(to, from, l.note) : 0);
+	if (l.field == FIELD_NOTE && !l.note)
+		l.field = FIELD_NONE;
 	return doc_look(to, &l);
 }
 
@@ -130,7 +201,14 @@ Para para_brought(Doc *to, const Doc *from, const Para *p)
 	for (int r = 0; r < q.nrun; r++)
 		q.run[r].look = look_brought(to, from, q.run[r].look);
 	Look l = from->look[q.look];   /* (what's typed in it when it's empty is letters) */
-	l.link = 0, l.pic = l.field = l.drawn = 0, l.pw = l.ph = 0;
+	l.link = 0, l.pic = l.field = l.drawn = l.note = 0, l.pw = l.ph = 0;
 	q.look = doc_look(to, &l), q.set = set_brought(to, from, q.set);
 	return q;
+}
+
+void para_unnoted(const Doc *d, Para *p, int all)
+{
+	for (int i = 0; i + 3 <= p->n; i++)
+		if (!strncmp(p->t + i, OBJECT, 3) && d->look[para_look_at(p, i)].field >= (all ? FIELD_NOTE : FIELD_MARK))
+			para_cut(p, i, i + 3), i--;
 }

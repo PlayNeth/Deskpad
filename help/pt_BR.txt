@@ -240,9 +240,10 @@ O Deskpad Write faz cartas, relatórios e outros documentos. Ele abre e salva Op
 - Inserir > Sumário lista os títulos. Atualize-o no mesmo menu depois de mudá-los.
 - Arraste os cantos de uma imagem para mudar o tamanho dela.
 - Inserir > Caixa de texto e Inserir > Forma colocam o que fica separado do texto. Clique dentro para digitar, arraste a borda para mover e clique com o botão direito para escolher como o texto fica ao redor e as cores.
+- Inserir > Nota de rodapé coloca um número no texto e uma nota ao pé da página; Inserir > Nota de fim, uma nota no final. Clique duas vezes no número para ir à nota; Esc volta ao texto.
 - Ctrl+clique em um link para abri-lo. Ctrl+K coloca um no que está selecionado.
 - Ctrl+Espaço tira o negrito, as cores e outros formatos do que está selecionado. Ctrl+Shift+V cola o texto sem os formatos dele.
-- Notas de rodapé, texto em colunas e tabelas dentro de tabelas não são mantidos. O Write avisa antes de salvar por cima de um documento que tenha isso.
+- Texto em colunas e tabelas dentro de tabelas não são mantidos. O Write avisa antes de salvar por cima de um documento que tenha isso.
 - Se o Write for interrompido antes de você salvar, ele oferece uma cópia do documento na próxima vez que abrir.
 ! deskpad-write | Abrir o Deskpad Write
 > spelling

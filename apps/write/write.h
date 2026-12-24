@@ -10,7 +10,7 @@ extern Doc *doc;
 extern UiWindow *win;
 extern Widget *view, *ruler, *status;
 extern int zoom;                         /* (per cent; 0: the page's width) */
-extern int text;                         /* (the text being typed in: BODY, HEADER, FOOTER, or a shape's) */
+extern int text;                         /* (the text being typed in: BODY, HEADER, FOOTER, or a shape's, a note's) */
 extern Pos caret, anchor;                /* (what's chosen is between them) */
 extern int at_end;                       /* (the caret's at a line's end, not at the start of the next, where that's the same place) */
 extern int marks;                        /* (spaces and paragraphs' ends shown) */
@@ -50,6 +50,7 @@ void refresh(void);                      /* (everything that shows the text) */
 void moved(void);                        /* (the caret is: into sight, and what shows how text there looks) */
 void go(Pos p, int extend);
 void text_go(int which, int page);       /* (into the header, the footer, or back; page: whose, -1 the caret's) */
+void to_number(int note);                /* (out of a note, to where its number is) */
 uint16_t pen(void);                      /* (how what's typed looks) */
 void pen_set(uint16_t look);
 void type_text(const char *s, int n);
@@ -80,6 +81,7 @@ void style_apply(int i);
 void style_from(int i);                  /* (the style made as what's chosen is) */
 void insert_break(void);
 void insert_field(int kind);
+void insert_note(int end);               /* (a footnote, or an endnote: and into it, to type) */
 void insert_picture_file(const char *path);
 void insert_picture(const void *data, size_t n);
 void insert_contents(void);
@@ -126,7 +128,7 @@ int drawn_filled(int drawn);             /* (with anything at all) */
 int drawn_fill_now(int drawn);
 int drawn_line_now(int drawn);
 void drawn_insert(const char *geom);     /* (NULL: a text box) */
-int drawn_texts(int *t, int max);        /* (what's written in those that are on the pages, in the order they were made) */
+int other_texts(int *t, int max);        /* (what's written in those that are on the pages, and in the notes, in the order they were made) */
 
 /* ---- boxes.c ---- */
 void font_box(void);

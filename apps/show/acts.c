@@ -680,7 +680,10 @@ static void got_png(const char *d, size_t n)
 static void got_rtf(const char *d, size_t n)
 {
 	Doc *f = d && n > 5 && !memcmp(d, "{\\rtf", 5) ? doc_new() : NULL;
-	if (f && rtf_load(f, d, n) == 0 && (in_text != IN_NONE || (nsel == 1 && shape_at(sel[0])->kind == SH_SHAPE))) {
+	int read = f && rtf_load(f, d, n) == 0;
+	for (int i = 0; read && i < f->text[BODY].n; i++)   /* (a slide has no footnotes) */
+		para_unnoted(f, &f->text[BODY].p[i], 1);
+	if (read && (in_text != IN_NONE || (nsel == 1 && shape_at(sel[0])->kind == SH_SHAPE))) {
 		if (in_text == IN_NONE)
 			enter_text(sel[0], 0);
 		Text *t = &f->text[BODY];

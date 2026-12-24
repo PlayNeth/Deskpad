@@ -21615,3 +21615,9 @@ msgstr "Другие колонтитулы на первой странице"
 
 msgid "Another header and footer on the even pages"
 msgstr "Другие колонтитулы на чётных страницах"
+
+msgid "Footnote"
+msgstr "Сноска"
+
+msgid "Endnote"
+msgstr "Концевая сноска"

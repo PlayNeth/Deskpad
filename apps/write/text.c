@@ -21,7 +21,7 @@ uint16_t doc_look(Doc *d, const Look *l)
 	Look k;
 	memset(&k, 0, sizeof k);   /* (its padding, and what's after the font's name: the same looks are the same bytes) */
 	snprintf(k.font, sizeof k.font, "%s", l->font);
-	k.size = l->size, k.flags = l->flags, k.color = l->color, k.back = l->back, k.link = l->link, k.pic = l->pic, k.field = l->field, k.drawn = l->drawn, k.pw = l->pw, k.ph = l->ph;
+	k.size = l->size, k.flags = l->flags, k.color = l->color, k.back = l->back, k.link = l->link, k.pic = l->pic, k.field = l->field, k.drawn = l->drawn, k.note = l->note, k.pw = l->pw, k.ph = l->ph;
 	for (int i = d->nlook - 1; i >= 0; i--)
 		if (!memcmp(&d->look[i], &k, sizeof k))
 			return (uint16_t)i;
@@ -342,6 +342,7 @@ Doc *doc_new(void)
 	memset(d->text, 0, TEXTS * sizeof *d->text);
 	doc_word(d, "");
 	doc_styles(d, "Liberation Sans");
+	d->notes[0] = N_DECIMAL, d->notes[1] = N_ROMAN;
 	d->page = (Sheet){595.3, 841.9, 72, 72, 72, 72, 36, 36, 0, 0, 0};
 	for (int i = 0; i < TEXTS; i++) {
 		Para *p = text_push(&d->text[i]);
@@ -370,7 +371,7 @@ void doc_free(Doc *d)
 		free(d->pic[i].data), free(d->pic[i].px);
 	for (int i = 0; i < d->nword; i++)
 		free(d->word[i]);
-	free(d->look), free(d->set), free(d->style), free(d->list), free(d->table), free(d->every), free(d->pic), free(d->word), free(d->text), free(d->drawn), free(d->drew), free(d);
+	free(d->look), free(d->set), free(d->style), free(d->list), free(d->table), free(d->every), free(d->pic), free(d->word), free(d->text), free(d->drawn), free(d->drew), free(d->note), free(d);
 }
 
 /* ---------- changes ---------- */

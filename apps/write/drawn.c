@@ -239,7 +239,7 @@ void drawn_insert(const char *geom)
 	int k = doc_drawn(doc, w);
 	if (!k)
 		return;
-	l.link = 0, l.pic = l.field = 0, l.drawn = (uint16_t)k;
+	l.link = 0, l.pic = l.field = l.note = 0, l.drawn = (uint16_t)k;
 	Pos to = w->go == IN_LINE ? caret : (Pos){caret.p, 0};
 	edit_begin(doc, box ? _("Text Box") : _("Shape"));
 	edit_keep(doc, text, to.p, 1), para_put(para_at(to.p), to.at, OBJECT, 3, doc_look(doc, &l));
@@ -250,12 +250,15 @@ void drawn_insert(const char *geom)
 	moved();
 }
 
-int drawn_texts(int *t, int max)
+int other_texts(int *t, int max)
 {
 	int n = 0;
 	lay_out(doc);
 	for (int k = 0; k < doc->ndrawn && n < max; k++)
 		if (doc->drawn[k]->text && lay_put(doc, doc->drawn[k]->text))
 			t[n++] = doc->drawn[k]->text;
+	for (int k = 0; k < doc->nnote && n < max; k++)
+		if (doc->note[k].there)
+			t[n++] = doc->note[k].text;
 	return n;
 }

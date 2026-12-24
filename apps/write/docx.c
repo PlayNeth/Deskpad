@@ -34,6 +34,8 @@ typedef struct {
 	Art art;                         /* (whose colours and pictures shapes have) */
 	GroupPart *part; int npart;      /* (what was in groups: where in them) */
 	int deep;                        /* (how many shapes what's being read is in) */
+	struct { char id[32]; int note; } *ref; int nref;   /* (a note's number, met in the text: which one it is there) */
+	int noting;                      /* (the note that's being read, + 1) */
 	char head[2][64], other[4][64];  /* (the header's and footer's relation; the first page's, and the even ones') */
 } In;
 
@@ -1161,6 +1163,29 @@ static void vml_in(In *in, const Node *pict, Para *p, const Look *now)
 	}
 }
 
+/* ---------- notes ---------- */
+
+static int numbered_by(const char *v)
+{
+	static const char *const n[] = {"lowerLetter", "upperLetter", "lowerRoman", "upperRoman"};
+	for (int i = 0; v && i < 4; i++)
+		if (!strcmp(v, n[i]))
+			return N_LOWER + i;
+	return N_DECIMAL;
+}
+
+/* a note's number come to in the text: the note, its text to be read later. Its number + 1 */
+static int note_met(In *in, int end, const char *id)
+{
+	int n = id ? doc_note(in->d, end, NULL) : 0;
+	if (!n)
+		return 0;
+	if (!(in->nref & 63) && !(in->ref = realloc(in->ref, (size_t)(in->nref + 64) * sizeof *in->ref)))
+		abort();
+	snprintf(in->ref[in->nref].id, sizeof in->ref->id, "%.31s", id), in->ref[in->nref++].note = n;
+	return n;
+}
+
 /* the paragraphs of a part (name), or (until) of an element of one: into one of the document's texts */
 static int body_in(In *in, Xml *x, const char *name, int text, const char *until)
 {
@@ -1171,7 +1196,7 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 	int k, skip = 0, inp = 0, inr = 0, ppr = 0, rpr = 0, t = 0, instr = 0, nested = 0, hide = 0, breaks = 0, bord = 0, sect = 0, tabs = 0, tcell = 0, tcb = 0, shaded = 0, ntab = 0, nrows = -1, *rows = NULL;   /* (nrows -1: not counted yet) */
 	uint32_t link = 0;
 	Fld fld[8];
-	int nfld = 0;
+	int nfld = 0, own = 0, kinds = 0;   /* (own: a note whose own mark comes next; kinds: how notes are numbered is being said, 1 + end) */
 	TableIn *tab = NULL;
 	const WStyle *normal = NULL;
 	Styled ts = {0};
@@ -1190,7 +1215,10 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 				snprintf(fld[nfld - 1].what + at, sizeof fld->what - at, "%.*s", (int)x->ntext, x->text);
 			} else if (t && p && !hide && !SKIPPED && !skip) {
 				LOOK();
-				para_add(p, x->text, (int)x->ntext, doc_look(d, &now));
+				if (own)
+					text_whole(d->note[own - 1].own, sizeof d->note->own, x->text, x->ntext), own = 0;
+				else
+					para_add(p, x->text, (int)x->ntext, doc_look(d, &now));
 			}
 			continue;
 		}
@@ -1347,8 +1375,12 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 			if (go && ppr)
 				d->lost |= LOST_SECTIONS;
 			sect = go;
-		} else if (sect && go) {
-			if (!strcmp(n, "pgSz")) {
+		} else if (sect && (!strcmp(n, "footnotePr") || !strcmp(n, "endnotePr")))
+			kinds = go ? *n == 'f' ? 1 : 2 : 0;
+		else if (sect && go) {
+			if (kinds && !strcmp(n, "numFmt"))
+				d->notes[kinds - 1] = numbered_by(xml_at(x, "val"));
+			else if (!strcmp(n, "pgSz")) {
 				double w = num_at(x, "w", 11906) / 20.0, h = num_at(x, "h", 16838) / 20.0;
 				if (w >= 72 && h >= 72 && w < 4000 && h < 4000)
 					d->page.w = w, d->page.h = h, d->page.across = w > h;
@@ -1383,7 +1415,7 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 			else if (strcmp(n, "tab") || tabs)
 				setting(in, x, n, &pp);
 		} else if (!strcmp(n, "r")) {
-			inr = go;
+			inr = go, own = 0;
 			if (go)
 				rp.n = 0, *rstyle = 0, hide = 0;
 		} else if (inr && rpr && go) {
@@ -1480,9 +1512,22 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 			if (is == c && font)   /* (one of that font's own) */
 				look_font(&now, font);
 			para_add(p, o, utf8_put((uint32_t)is, o), doc_look(d, &now));
-		} else if (go && (!strcmp(n, "footnoteReference") || !strcmp(n, "endnoteReference")))
-			d->lost |= LOST_NOTES;
-		else if (go && !strcmp(n, "commentReference"))
+		} else if (inr && go && (!strcmp(n, "footnoteReference") || !strcmp(n, "endnoteReference"))) {
+			if (!p || hide || SKIPPED)
+				continue;
+			int note = text == BODY ? note_met(in, *n == 'e', xml_at(x, "id")) : 0;
+			b = &d->text[text];   /* (there's another of them now) */
+			if (!note) {
+				d->lost |= LOST_NOTES;
+				continue;
+			}
+			LOOK();
+			now.field = FIELD_NOTE, now.note = (uint16_t)note, now.link = 0, para_add(p, OBJECT, 3, doc_look(d, &now));
+			own = (v = xml_at(x, "customMarkFollows")) && (*v == '1' || *v == 't' || !strcmp(v, "on")) ? note : 0;
+		} else if (inr && go && p && in->noting && !hide && (!strcmp(n, "footnoteRef") || !strcmp(n, "endnoteRef"))) {
+			LOOK();
+			now.field = FIELD_MARK, now.note = (uint16_t)in->noting, para_add(p, OBJECT, 3, doc_look(d, &now));
+		} else if (go && !strcmp(n, "commentReference"))
 			d->lost |= LOST_COMMENTS;
 		else if (go && !strcmp(n, "oMath"))
 			d->lost |= LOST_SHAPES;
@@ -1513,13 +1558,59 @@ static void text_in(In *in, const char *name, int text)
 		part_shut(in->d, &f, &x, body_in(in, &x, name, text, NULL));
 }
 
+/* the notes' texts: footnotes.xml, or endnotes.xml */
+static void notes_in(In *in, int end)
+{
+	Doc *d = in->d;
+	const char *part = end ? "word/endnotes.xml" : "word/footnotes.xml", *each = end ? "endnote" : "footnote", *v;
+	XmlPart f;
+	Xml x;
+	int k, some = 0;
+	for (int i = 0; i < in->nref; i++)
+		some |= d->note[in->ref[i].note - 1].end == end;
+	if (!some || !part_open(&in->z, part, &f, &x))
+		return;
+	while ((k = xml_next(&x)) > 0) {
+		if (k != XML_START || strcmp(xml_local(x.name), each))
+			continue;
+		int n = 0;
+		for (int i = 0; (v = xml_at(&x, "id")) && i < in->nref && !n; i++)
+			if (d->note[in->ref[i].note - 1].end == end && !strcmp(in->ref[i].id, v) && !d->text[d->note[in->ref[i].note - 1].text].n)
+				n = in->ref[i].note;
+		if (!n) {
+			past_it(&x);
+			continue;
+		}
+		in->noting = n, (void)body_in(in, &x, NULL, d->note[n - 1].text, each), in->noting = 0;
+	}
+	part_shut(d, &f, &x, k);
+}
+
+/* a part with relations of its own: a header or a footer (text), or the notes (0) */
+static void part_in(In *in, const char *part, int text, int end)
+{
+	char rels[700];
+	const char *base = strrchr(part, '/');
+	Rel *was = in->rel;
+	int nwas = in->nrel;
+	in->rel = NULL;
+	snprintf(rels, sizeof rels, "word/_rels/%.500s.rels", base ? base + 1 : part);
+	rels_in(in, rels);
+	if (text)
+		text_in(in, part, text);
+	else
+		notes_in(in, end);
+	free(in->rel);
+	in->rel = was, in->nrel = nwas;
+}
+
 int docx_load(Doc *d, const char *path)
 {
 	In in = {.d = d};
 	XmlPart f;
 	ZipIn macros;
 	Xml x;
-	int k, t = 0;
+	int k, t = 0, kinds = 0;
 	if (zip_open(&in.z, path) != 0)
 		return -1;
 	theme_in(&in), numbering_in(&in), styles_in(&in), styles_mine(&in);
@@ -1534,25 +1625,25 @@ int docx_load(Doc *d, const char *path)
 				d->adds = on(&x);
 			else if (k == XML_START && !strcmp(xml_local(x.name), "evenAndOddHeaders"))
 				d->page.other_even = on(&x);
+			else if (k != XML_TEXT && (!strcmp(xml_local(x.name), "footnotePr") || !strcmp(xml_local(x.name), "endnotePr")))
+				kinds = k == XML_START ? *xml_local(x.name) == 'f' ? 1 : 2 : 0;
+			else if (k == XML_START && kinds && !strcmp(xml_local(x.name), "numFmt"))
+				d->notes[kinds - 1] = numbered_by(xml_at(&x, "val"));
 		part_shut(d, &f, &x, k);
 	}
 	for (int i = 0; i < TEXTS - HEADER; i++) {
 		const char *own = i < 2 ? in.head[i] : in.other[i - 2];
 		const Rel *r = *own && margin_there(d, HEADER + i) ? rel_by(&in, own) : NULL;
-		char to[600], rels[700];
+		char to[600];
 		if (!r)
 			continue;
 		snprintf(to, sizeof to, "%s", r->to);
-		Rel *was = in.rel;
-		int nwas = in.nrel;
-		in.rel = NULL;
-		const char *base = strrchr(to, '/');
-		snprintf(rels, sizeof rels, "word/_rels/%.500s.rels", base ? base + 1 : to);
-		rels_in(&in, rels);
-		text_in(&in, to, HEADER + i);
-		free(in.rel);
-		in.rel = was, in.nrel = nwas;
+		part_in(&in, to, HEADER + i, 0);
 	}
+	part_in(&in, "word/footnotes.xml", 0, 0), part_in(&in, "word/endnotes.xml", 0, 1);
+	for (int i = 0; i < d->nnote; i++)
+		note_marked(d, i + 1);
+	free(in.ref);
 	for (int i = 0; i < in.npart; i++)   /* (the page's known now) */
 		if (in.part[i].wide > 0)
 			in.part[i].w->s->w = (d->page.w - d->page.left - d->page.right) * in.part[i].wide;
@@ -1692,6 +1783,8 @@ static void styles_out(ZipOut *z, const Doc *d)
 		look_out(z, &s->look, i ? &d->style[ST_NORMAL].look : NULL);
 		zip_put(z, "</w:rPr></w:style>");
 	}
+	if (d->nnote)
+		zip_put(z, "<w:style w:type=\"character\" w:styleId=\"NoteNumber\"><w:name w:val=\"footnote reference\"/><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr></w:style>");
 	zip_put(z, "<w:style w:type=\"table\" w:default=\"1\" w:styleId=\"TableNormal\"><w:name w:val=\"Normal Table\"/><w:tblPr><w:tblInd w:w=\"0\" w:type=\"dxa\"/><w:tblCellMar><w:top w:w=\"0\" w:type=\"dxa\"/><w:left w:w=\"108\" w:type=\"dxa\"/>"
 	           "<w:bottom w:w=\"0\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr></w:style></w:styles>");
 }
@@ -1717,10 +1810,10 @@ static void numbering_out(ZipOut *z, const Doc *d)
 
 static void run_open(ZipOut *z, const Look *l, const Look *was)
 {
-	zip_put(z, "<w:r><w:rPr>"), look_out(z, l, was), zip_put(z, "</w:rPr>");
+	zip_put(z, l->field >= FIELD_NOTE ? "<w:r><w:rPr><w:rStyle w:val=\"NoteNumber\"/>" : "<w:r><w:rPr>"), look_out(z, l, was), zip_put(z, "</w:rPr>");
 }
 
-static int npicture, nested;             /* (nested: we're in a shape's text) */
+static int npicture, nested, noting;     /* (nested: we're in a shape's text; noting: in a note's) */
 static void text_out(ZipOut *z, const Doc *d, int text);
 
 static void words_out(ZipOut *z, const Doc *d, int text)   /* (only its letters, in a run that's open: Word has no text box in another) */
@@ -1801,6 +1894,20 @@ static void drawn_out(ZipOut *z, const Doc *d, int drawn)
 #undef E
 }
 
+/* a note's number, or the mark its text begins with, in a run that's open */
+static void note_out(ZipOut *z, const Doc *d, const Look *l)
+{
+	const Footnote *o = l->note ? &d->note[l->note - 1] : NULL;
+	const char *own = o && *o->own ? o->own : NULL, *k = o && o->end ? "end" : "foot";
+	if (o && l->field == FIELD_NOTE && !noting)
+		zip_printf(z, "<w:%snoteReference%s w:id=\"%d\"/>", k, own ? " w:customMarkFollows=\"1\"" : "", l->note);
+	else if (o && !own && noting)
+		zip_printf(z, "<w:%snoteRef/>", k);
+	if (own)
+		zip_put(z, "<w:t xml:space=\"preserve\">"), zip_text(z, own, strlen(own)), zip_put(z, "</w:t>");
+	zip_put(z, "</w:r>");
+}
+
 static void para_out(ZipOut *z, const Doc *d, const Para *p)
 {
 	static const char *const what[] = {"", "PAGE", "NUMPAGES", "DATE", "TIME", "FILENAME", "TITLE"};
@@ -1830,6 +1937,8 @@ static void para_out(ZipOut *z, const Doc *d, const Para *p)
 			if (!strncmp(p->t + i, OBJECT, 3) && (l->pic || l->field || l->drawn)) {
 				if (l->drawn)
 					drawn_out(z, d, l->drawn);
+				else if (l->field >= FIELD_NOTE)
+					note_out(z, d, l);
 				else if (l->field) {
 					zip_put(z, "<w:fldChar w:fldCharType=\"begin\"/></w:r>"), run_open(z, l, &st->look);
 					zip_printf(z, "<w:instrText xml:space=\"preserve\"> %s </w:instrText></w:r>", what[l->field]), run_open(z, l, &st->look);
@@ -1921,9 +2030,17 @@ static void text_out(ZipOut *z, const Doc *d, int text)
 }
 
 static const char *const margin[] = {"footer", "header"};   /* (by a text's number: header1.xml is what's on most pages, 2 the first's, 3 the even ones') */
+static const char *const notes_part[] = {"footnotes", "endnotes"};
+static void numbers_out(ZipOut *z, const Doc *d, const int *nnote, int all)   /* (how the notes are numbered; all: and what's between them and the text) */
+{
+	static const char *const fmt[] = {"decimal", "decimal", "lowerLetter", "upperLetter", "lowerRoman", "upperRoman", "decimal"};
+	for (int i = 0; i < 2; i++)
+		if (nnote[i])
+			zip_printf(z, "<w:%snotePr><w:numFmt w:val=\"%s\"/>%s</w:%snotePr>", i ? "end" : "foot", fmt[d->notes[i]], !all ? "" : i ? "<w:endnote w:id=\"-1\"/><w:endnote w:id=\"0\"/>" : "<w:footnote w:id=\"-1\"/><w:footnote w:id=\"0\"/>", i ? "end" : "foot");
+}
 static int margin_kept(const Doc *d, int t) { return text_filled(d, t) && margin_there(d, t); }
 
-static void rels_out(ZipOut *z, const Doc *d, const char *name, int body, const uint8_t *pic, const uint8_t *word)
+static void rels_out(ZipOut *z, const Doc *d, const char *name, int body, const int *nnote, const uint8_t *pic, const uint8_t *word)
 {
 	zip_begin(z, name, 1);
 	zip_printf(z, "%s<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">", decl);
@@ -1932,6 +2049,9 @@ static void rels_out(ZipOut *z, const Doc *d, const char *name, int body, const 
 		for (int t = HEADER; t < TEXTS; t++)
 			if (margin_kept(d, t))
 				zip_printf(z, "<Relationship Id=\"%c%d\" Type=\"" R "/%s\" Target=\"%s%d.xml\"/>", t & 1 ? 'h' : 'f', (t + 1) / 2, margin[t & 1], margin[t & 1], (t + 1) / 2);
+		for (int i = 0; i < 2; i++)
+			if (nnote[i])
+				zip_printf(z, "<Relationship Id=\"n%d\" Type=\"" R "/%s\" Target=\"%s.xml\"/>", i, notes_part[i], notes_part[i]);
 	}
 	for (int i = 0; i < d->npic; i++)
 		if (pic[i])
@@ -1942,12 +2062,18 @@ static void rels_out(ZipOut *z, const Doc *d, const char *name, int body, const 
 	zip_put(z, "</Relationships>");
 }
 
+static void part_begin(ZipOut *z, const Doc *d, const char *part)   /* (its first tag, with all the names it may use) */
+{
+	zip_printf(z, "%s<w:%s xmlns:w=\"" W "\" xmlns:r=\"" R "\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"%s>", decl, part, d->ndrawn ? " xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"" : "");
+}
+
 int docx_save(Doc *d, const char *path)
 {
 	ZipOut *z = zip_make(path);
 	if (!z)
 		return -1;
-	npicture = nested = 0;
+	npicture = nested = noting = 0;
+	int nnote[2], *note[2] = {notes_used(d, 0, &nnote[0]), notes_used(d, 1, &nnote[1])};
 	uint8_t *pic = calloc((size_t)d->npic + 1, 1), *word = calloc((size_t)d->nword + 1, 1);
 	if (!pic || !word)
 		abort();
@@ -1961,6 +2087,9 @@ int docx_save(Doc *d, const char *path)
 	for (int t = HEADER; t < TEXTS; t++)
 		if (margin_kept(d, t))
 			zip_printf(z, "<Override PartName=\"/word/%s%d.xml\" ContentType=\"%s%s+xml\"/>", margin[t & 1], (t + 1) / 2, wm, margin[t & 1]);
+	for (int i = 0; i < 2; i++)
+		if (nnote[i])
+			zip_printf(z, "<Override PartName=\"/word/%s.xml\" ContentType=\"%s%s+xml\"/>", notes_part[i], wm, notes_part[i]);
 	zip_put(z, "<Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/></Types>");
 	zip_begin(z, "_rels/.rels", 1);
 	zip_printf(z, "%s<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"r1\" Type=\"" R "/officeDocument\" Target=\"word/document.xml\"/>"
@@ -1979,10 +2108,10 @@ int docx_save(Doc *d, const char *path)
 		if (i && !margin_kept(d, i))
 			continue;
 		snprintf(name, sizeof name, i ? "word/_rels/%s%d.xml.rels" : "word/_rels/document.xml.rels", margin[i & 1], (i + 1) / 2);
-		rels_out(z, d, name, i == BODY, pic, word);
+		rels_out(z, d, name, i == BODY, nnote, pic, word);
 		snprintf(name, sizeof name, i ? "word/%s%d.xml" : "word/document.xml", margin[i & 1], (i + 1) / 2);
 		zip_begin(z, name, 1);
-		zip_printf(z, "%s<w:%s xmlns:w=\"" W "\" xmlns:r=\"" R "\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"%s>%s", decl, part, d->ndrawn ? " xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"" : "", i ? "" : "<w:body>");
+		part_begin(z, d, part), zip_put(z, i ? "" : "<w:body>");
 		text_out(z, d, i);
 		if (i == BODY) {
 			const Sheet *g = &d->page;
@@ -1991,14 +2120,33 @@ int docx_save(Doc *d, const char *path)
 			for (int t = HEADER; t < TEXTS; t++)
 				if (margin_kept(d, t))
 					zip_printf(z, "<w:%sReference w:type=\"%s\" r:id=\"%c%d\"/>", margin[t & 1], type[(t - 1) / 2], t & 1 ? 'h' : 'f', (t + 1) / 2);
+			numbers_out(z, d, nnote, 0);
 			zip_printf(z, "<w:pgSz w:w=\"%.0f\" w:h=\"%.0f\"%s/><w:pgMar w:top=\"%.0f\" w:right=\"%.0f\" w:bottom=\"%.0f\" w:left=\"%.0f\" w:header=\"%.0f\" w:footer=\"%.0f\" w:gutter=\"0\"/>%s</w:sectPr></w:body>", g->w * 20, g->h * 20,
 			           g->w > g->h ? " w:orient=\"landscape\"" : "", g->top * 20, g->right * 20, g->bottom * 20, g->left * 20, g->head * 20, g->foot * 20, g->other_first ? "<w:titlePg/>" : "");
 		}
 		zip_printf(z, "</w:%s>", part);
 	}
+	for (int i = 0; i < 2; i++) {
+		char name[64];
+		if (!nnote[i])
+			continue;
+		snprintf(name, sizeof name, "word/_rels/%s.xml.rels", notes_part[i]), rels_out(z, d, name, 0, nnote, pic, word);
+		snprintf(name, sizeof name, "word/%s.xml", notes_part[i]), zip_begin(z, name, 1);
+		part_begin(z, d, notes_part[i]);
+		static const char *const bar[] = {"separator", "continuationSeparator"};
+		for (int k = 0; k < 2; k++)   /* (the lines above them) */
+			zip_printf(z, "<w:%snote w:type=\"%s\" w:id=\"%d\"><w:p><w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr><w:r><w:%s/></w:r></w:p></w:%snote>", i ? "end" : "foot", bar[k], k - 1, bar[k], i ? "end" : "foot");
+		noting = 1;
+		for (int k = 0; k < nnote[i]; k++)
+			zip_printf(z, "<w:%snote w:id=\"%d\">", i ? "end" : "foot", note[i][k]), text_out(z, d, d->note[note[i][k] - 1].text), zip_printf(z, "</w:%snote>", i ? "end" : "foot");
+		noting = 0;
+		zip_printf(z, "</w:%s>", notes_part[i]);
+	}
 	styles_out(z, d), numbering_out(z, d);
 	zip_begin(z, "word/settings.xml", 1);
-	zip_printf(z, "%s<w:settings xmlns:w=\"" W "\"><w:defaultTabStop w:val=\"720\"/>%s<w:compat>%s<w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:settings>", decl, d->page.other_even ? "<w:evenAndOddHeaders/>" : "", d->adds ? "<w:doNotUseHTMLParagraphAutoSpacing/>" : "");
+	zip_printf(z, "%s<w:settings xmlns:w=\"" W "\"><w:defaultTabStop w:val=\"720\"/>%s", decl, d->page.other_even ? "<w:evenAndOddHeaders/>" : "");
+	numbers_out(z, d, nnote, 1);
+	zip_printf(z, "<w:compat>%s<w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:settings>", d->adds ? "<w:doNotUseHTMLParagraphAutoSpacing/>" : "");
 	for (int i = 0; i < d->npic; i++) {
 		char name[64];
 		if (!pic[i])
@@ -2006,6 +2154,6 @@ int docx_save(Doc *d, const char *path)
 		snprintf(name, sizeof name, "word/media/image%d.%s", i + 1, d->pic[i].kind);
 		zip_begin(z, name, 0), zip_write(z, d->pic[i].data, d->pic[i].n);
 	}
-	free(pic), free(word);
+	free(pic), free(word), free(note[0]), free(note[1]);
 	return zip_make_end(z);
 }

@@ -21828,3 +21828,9 @@ msgstr "رأس وتذييل مختلفان في الصفحة الأولى"
 
 msgid "Another header and footer on the even pages"
 msgstr "رأس وتذييل مختلفان في الصفحات الزوجية"
+
+msgid "Footnote"
+msgstr "حاشية سفلية"
+
+msgid "Endnote"
+msgstr "حاشية ختامية"

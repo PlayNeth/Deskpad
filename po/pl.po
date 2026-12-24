@@ -21615,3 +21615,9 @@ msgstr "Inny nagłówek i stopka na pierwszej stronie"
 
 msgid "Another header and footer on the even pages"
 msgstr "Inny nagłówek i stopka na stronach parzystych"
+
+msgid "Footnote"
+msgstr "Przypis dolny"
+
+msgid "Endnote"
+msgstr "Przypis końcowy"

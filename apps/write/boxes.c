@@ -527,12 +527,12 @@ static int find_show(int i, int at, int len)
 	return 1;
 }
 
-/* where it's looked for: the header, or the footer; or the page, and what's written in its shapes. at: the one that's typed in */
+/* where it's looked for: the header, or the footer; or the page, and what's written in its shapes and notes. at: the one that's typed in */
 static int find_texts(int *t, int *at)
 {
 	int n = 1, all = text == BODY || text >= TEXTS;
 	t[0] = all ? BODY : text, *at = 0;
-	n += all ? drawn_texts(t + 1, MOST_TEXTS - 1) : 0;
+	n += all ? other_texts(t + 1, MOST_TEXTS - 1) : 0;
 	for (int i = 0; i < n; i++)
 		*at = t[i] == text ? i : *at;
 	return n;
@@ -741,7 +741,7 @@ void count_box(void)
 	for (int i = 0; i < b->n; i++)
 		count(&b->p[i], 0, b->p[i].n, &w[0], &c[0], &q[0]), paras += b->p[i].n > 0;
 	static int in[MOST_TEXTS];
-	for (int k = drawn_texts(in, MOST_TEXTS) - 1; k >= 0; k--)   /* (and what's in its shapes) */
+	for (int k = other_texts(in, MOST_TEXTS) - 1; k >= 0; k--)   /* (and what's in its shapes and notes) */
 		for (int i = 0; i < doc->text[in[k]].n; i++) {
 			const Para *p = &doc->text[in[k]].p[i];
 			count(p, 0, p->n, &w[0], &c[0], &q[0]), paras += p->n > 0;

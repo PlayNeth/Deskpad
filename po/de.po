@@ -21544,3 +21544,9 @@ msgstr "Erste Seite mit eigener Kopf- und Fußzeile"
 
 msgid "Another header and footer on the even pages"
 msgstr "Gerade Seiten mit eigener Kopf- und Fußzeile"
+
+msgid "Footnote"
+msgstr "Fußnote"
+
+msgid "Endnote"
+msgstr "Endnote"

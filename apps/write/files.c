@@ -98,6 +98,8 @@ static int used_by(const Doc *d, int text, uint8_t *pic, uint8_t *word)
 				pic[w->s->fill.pic - 1] = 1;
 			if (w && w->text)
 				(void)used_by(d, w->text, pic, word);
+			if (l->field == FIELD_NOTE && l->note && text == BODY)
+				some |= used_by(d, d->note[l->note - 1].text, pic, word);
 			word[l->link] = 1;
 		}
 	}
@@ -110,6 +112,24 @@ int used_in(const Doc *d, uint8_t *pic, uint8_t *word)
 	for (int t = 0; t < TEXTS; t++)
 		some |= used_by(d, t, pic, word);
 	return some;
+}
+
+int *notes_used(const Doc *d, int end, int *n)
+{
+	int *v = NULL;
+	uint8_t *seen = calloc((size_t)d->nnote + 1, 1);
+	*n = 0;
+	for (int i = 0; seen && i < d->text[BODY].n; i++)
+		for (int r = 0; r < d->text[BODY].p[i].nrun; r++) {
+			const Look *l = &d->look[d->text[BODY].p[i].run[r].look];
+			if (l->field != FIELD_NOTE || !l->note || seen[l->note] || d->note[l->note - 1].end != end)
+				continue;
+			if (!(*n & 63) && !(v = realloc(v, (size_t)(*n + 64) * sizeof *v)))
+				abort();
+			v[(*n)++] = l->note, seen[l->note] = 1;
+		}
+	free(seen);
+	return v;
 }
 
 static int be(const uint8_t *p) { return p[0] << 8 | p[1]; }
@@ -544,6 +564,8 @@ unsigned file_loses(const Doc *d, int kind)
 		for (int i = HEADER; i < TEXTS; i++)
 			if (text_filled(d, i))
 				l |= LOST_LOOKS;
+		for (int i = 0; i < d->nnote; i++)
+			l |= d->note[i].there ? LOST_NOTES : 0;
 	}
 	return l;
 }

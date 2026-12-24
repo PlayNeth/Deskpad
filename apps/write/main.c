@@ -106,7 +106,7 @@ enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_PDF, M_PAGE, M_PREVIEW, M_PRINT, 
        M_BREAK, M_PICTURE, M_LINK, M_UNLINK, M_OPEN_LINK, M_SYMBOL, M_CONTENTS, M_FONT, M_PARA, M_STYLES, M_BULLETS, M_NUMBERS, M_LETTERS, M_ROMANS, M_NO_LIST, M_IN, M_OUT, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_SUP, M_SUB, M_PLAIN,
        M_LEFT, M_CENTER, M_RIGHT, M_JUSTIFY, M_GROW, M_SHRINK, M_COUNT, M_ABOUT, M_FIT,
        M_TABLE, M_ROW_UP, M_ROW_DOWN, M_COL_LEFT, M_COL_RIGHT, M_ROW_OUT, M_COL_OUT, M_TABLE_OUT, M_MERGE, M_SPLIT, M_EVEN, M_HEAD, M_CELL_FILL, M_LINE_COLOR, M_TOP, M_MIDDLE, M_BOTTOM, M_T_LEFT, M_T_CENTER, M_T_RIGHT,
-       M_TEXT_BOX, M_S_RECT, M_S_ROUND, M_S_OVAL, M_S_LINE, M_S_ARROW, M_GO_LINE, M_GO_ROUND, M_GO_ABOVE, M_GO_FRONT, M_GO_BEHIND, M_S_FILL, M_S_LINES,
+       M_TEXT_BOX, M_S_RECT, M_S_ROUND, M_S_OVAL, M_S_LINE, M_S_ARROW, M_GO_LINE, M_GO_ROUND, M_GO_ABOVE, M_GO_FRONT, M_GO_BEHIND, M_S_FILL, M_S_LINES, M_FOOTNOTE, M_ENDNOTE,
        M_FIELD = 150, M_LINE = 170, M_ZOOM = 200, M_SPACING = 220, M_UNDO_N = 500, M_REDO_N = 700, M_GRID = 1000 };
 
 static void tool_menu(int id, int x, int y)
@@ -264,7 +264,7 @@ static void count_words(void *arg)
 	for (int i = 0; i < doc->text[BODY].n; i++)
 		count(&doc->text[BODY].p[i], 0, doc->text[BODY].p[i].n, &n, &letters, &plain);
 	int in[500];
-	for (int k = drawn_texts(in, LEN(in)) - 1; k >= 0; k--)
+	for (int k = other_texts(in, LEN(in)) - 1; k >= 0; k--)
 		for (int i = 0; i < doc->text[in[k]].n; i++)
 			count(&doc->text[in[k]].p[i], 0, doc->text[in[k]].p[i].n, &n, &letters, &plain);
 	if (n != words)
@@ -401,10 +401,10 @@ static const Prints *prints(void)
 
 /* (a place: its paragraph in the upper half, the byte in the lower) */
 #define AT(p, a) ((long)((uint64_t)(p) << 32 | (uint32_t)(a)))
-/* the page's paragraphs, and after them those of its shapes, one after another: which one the i-th is (more: there's one after it) */
+/* the page's paragraphs, and after them those of its shapes and notes, one after another: which one the i-th is (more: there's one after it) */
 static Para *host_para(int i, int *t, int *p, int *more)
 {
-	int in[500], n = drawn_texts(in, LEN(in));
+	int in[500], n = other_texts(in, LEN(in));
 	*t = BODY, *p = i, *more = 1;
 	for (int k = 0; *p >= doc->text[*t].n && k < n; k++)
 		*p -= doc->text[*t].n, *t = in[k];
@@ -416,7 +416,7 @@ static Para *host_para(int i, int *t, int *p, int *more)
 }
 static int host_index(void)   /* (the caret's) */
 {
-	int in[500], n = drawn_texts(in, LEN(in)), i = 0;
+	int in[500], n = other_texts(in, LEN(in)), i = 0;
 	if (text >= TEXTS) {
 		i = doc->text[BODY].n;
 		for (int k = 0; k < n && in[k] != text; k++)
@@ -807,6 +807,8 @@ static void run(UiWindow *uw, int id)
 			palette_open(win, view->x + 40, view->y + 20, f ? _("No Fill") : _("No Line"), f ? drawn_fill_now(k) : drawn_line_now(k), f ? shape_filled : shape_lined);
 		break;
 	}
+	case M_FOOTNOTE: insert_note(0); break;
+	case M_ENDNOTE: insert_note(1); break;
 	case M_LINK: link_box(); break;
 	case M_OPEN_LINK: follow_link(link_here()); break;
 	case M_UNLINK: change_look((Change){.what = CH_LINK}, _("Remove Link")); break;
@@ -914,6 +916,7 @@ static void menubar_clicked(Widget *w)
 	const UiMenuItem shp[] = {{.label = _("Rectangle"), .id = M_S_RECT}, {.label = _("Rounded Rectangle"), .id = M_S_ROUND}, {.label = _("Ellipse"), .id = M_S_OVAL}, {.label = _("Line"), .id = M_S_LINE}, {.label = _("Arrow"), .id = M_S_ARROW}};
 	const UiMenuItem insert[] = {{.label = _("Page Break\tCtrl+Enter"), .id = M_BREAK, .disabled = text != BODY || at_table()}, {.separator = 1}, {.label = _("Picture..."), .id = M_PICTURE}, {.label = _("Text Box"), .id = M_TEXT_BOX, .disabled = text >= TEXTS}, {.label = _("Shape"), .sub = shp, .nsub = LEN(shp), .disabled = text >= TEXTS}, {.label = _("Table..."), .id = M_TABLE, .disabled = at_table()},
 		{.label = _("Link...\tCtrl+K"), .id = M_LINK}, {.label = _("Symbol..."), .id = M_SYMBOL}, {.label = _("Field"), .sub = fld, .nsub = LEN(fld)}, {.separator = 1},
+		{.label = _("Footnote"), .id = M_FOOTNOTE, .disabled = text != BODY}, {.label = _("Endnote"), .id = M_ENDNOTE, .disabled = text != BODY},
 		{.label = contents_there() ? _("Bring the Table of Contents Up to Date") : _("Table of Contents"), .id = M_CONTENTS}};
 	const UiMenuItem more[] = {{.label = _("Bold\tCtrl+B"), .id = M_BOLD, .checked = (l->flags & L_BOLD) != 0}, {.label = _("Italic\tCtrl+I"), .id = M_ITALIC, .checked = (l->flags & L_ITALIC) != 0}, {.label = _("Underline\tCtrl+U"), .id = M_UNDER, .checked = (l->flags & L_UNDER) != 0},
 		{.label = _("Strikethrough"), .id = M_STRIKE, .checked = (l->flags & L_STRIKE) != 0}, {.label = _("Superscript\tCtrl+Shift+P"), .id = M_SUP, .checked = (l->flags & L_SUP) != 0}, {.label = _("Subscript\tCtrl+Shift+B"), .id = M_SUB, .checked = (l->flags & L_SUB) != 0}, {.separator = 1},

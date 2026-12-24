@@ -23,7 +23,7 @@ typedef struct {
 	struct { int n, mine; } style[256]; int nstyle;
 	Buf name, pict, field, mark;
 	int pw, ph, pwg, phg, psx, psy, bin;
-	Para *p;
+	Para *p, *held;                  /* (held: the one a note's number is in, while the note is read) */
 	TableIn *tab;
 	int cellx[64], fills[64], joins[64], ncell, col, rowat, gaph, brdr, vm;
 	int *edge, nedge, cedge, left0;  /* (each of the table's cells' right edge) */
@@ -306,11 +306,48 @@ static void group_end(In *in)
 				}
 		in->field.n = 0;
 	}
-	if (in->text != BODY && was.uc != S->uc && was.uc >= 1000) {   /* (a header's or footer's group) */
+	if (in->text != BODY && was.uc != S->uc && was.uc >= 1000) {   /* (a header's or footer's group, or a note's) */
+		State keep = *S;
+		*S = was;
 		if (in->p)
 			para_end(in);
-		in->text = BODY;
+		*S = keep, in->text = BODY, in->p = in->held, in->held = NULL;
 	}
+}
+
+/* a note's text begins: its number was just before it, or whatever it has instead of one */
+static void note_begin(In *in)
+{
+	State *s = S;
+	Doc *d = in->d;
+	Para *p = para(in);
+	int last = p->n ? on_char(p->t, p->n, p->n, 1) : 0;
+	Look l = p->n ? d->look[para_look_at(p, last)] : s->l;
+	int numbered = p->n >= 3 && l.field == FIELD_NOTE && !l.note, n;
+	char own[16] = "";
+	if (!numbered && p->n && l.flags & L_SUP && !l.field && !l.pic)
+		snprintf(own, sizeof own, "%.*s", p->n - last, p->t + last);
+	if (!(n = doc_note(d, 0, own))) {
+		s->dest = D_SKIP, d->lost |= LOST_NOTES;
+		return;
+	}
+	if (numbered || *own)
+		para_cut(p, last, p->n);
+	else
+		l = s->l;
+	l.field = FIELD_NOTE, l.note = (uint16_t)n, l.link = 0, l.pic = 0, l.flags = (uint16_t)((l.flags & ~L_SUB) | L_SUP);
+	para_add(p, OBJECT, 3, doc_look(d, &l));
+	in->held = p, in->p = NULL, in->text = d->note[n - 1].text, s->uc += 1000;
+	pard(in), plain(in);
+}
+
+static int numbered_by(const char *w)   /* (the end of \ftnnar, \aftnnrlc: how notes are numbered) */
+{
+	static const char *const n[] = {"ar", "alc", "auc", "rlc", "ruc"};
+	for (int i = 0; i < 5; i++)
+		if (!strcmp(w, n[i]))
+			return N_DECIMAL + i;
+	return N_DECIMAL;
 }
 
 static uint32_t color(const In *in, int i) { return i > 0 && i < in->ncolor ? in->color[i] : AUTO_COLOR; }
@@ -328,7 +365,14 @@ static void word(In *in, const char *w, int has, int v)
 	else if (IS("listtable") || IS("listoverridetable")) s->dest = D_LISTS;
 	else if (IS("info") || IS("generator") || IS("themedata") || IS("colorschememapping") || IS("latentstyles") || IS("datastore") || IS("xmlnstbl") || IS("rsidtbl") || IS("mmathPr") || IS("nonshppict") ||
 	         IS("bkmkstart") || IS("bkmkend") || IS("filetbl") || IS("revtbl") || IS("pgdsctbl") || IS("wgrffmtfilter") || IS("fontemb") || IS("falt") || IS("panose") || IS("blipuid") || IS("picprop") || IS("shptxt") || IS("shprslt") || IS("sp") || IS("objdata") || IS("pnseclvl")) s->dest = D_SKIP;
-	else if (IS("footnote")) s->dest = D_SKIP, d->lost |= LOST_NOTES;
+	else if (IS("footnote")) {
+		if (s->dest == D_TEXT && in->text == BODY)
+			note_begin(in);
+		else
+			d->lost |= s->dest == D_TEXT ? LOST_NOTES : 0, s->dest = D_SKIP;
+	} else if (IS("ftnalt")) { if (note_with(d, in->text)) d->note[note_with(d, in->text) - 1].end = 1; }
+	else if (!strncmp(w, "ftnn", 4)) d->notes[0] = numbered_by(w + 4);
+	else if (!strncmp(w, "aftnn", 5)) d->notes[1] = numbered_by(w + 5);
 	else if (IS("annotation") || IS("atnid") || IS("atnauthor")) s->dest = D_SKIP, d->lost |= LOST_COMMENTS;
 	else if (IS("listtext") || IS("pntext")) s->dest = D_MARK, in->mark.n = 0;
 	else if (IS("pn")) s->dest = D_SKIP;
@@ -519,7 +563,11 @@ static void word(In *in, const char *w, int has, int v)
 	else if (IS("rquote")) put(in, "\xe2\x80\x99", 3);
 	else if (IS("ldblquote")) put(in, "\xe2\x80\x9c", 3);
 	else if (IS("rdblquote")) put(in, "\xe2\x80\x9d", 3);
-	else if (IS("chpgn") && s->dest == D_TEXT) {
+	else if (IS("chftn") && s->dest == D_TEXT && (in->text == BODY || note_with(d, in->text))) {
+		Look l = s->l;
+		l.field = in->text == BODY ? FIELD_NOTE : FIELD_MARK, l.note = (uint16_t)note_with(d, in->text);
+		para_add(para(in), OBJECT, 3, doc_look(d, &l));
+	} else if (IS("chpgn") && s->dest == D_TEXT) {
 		Look l = s->l;
 		l.field = FIELD_PAGE;
 		para_add(para(in), OBJECT, 3, doc_look(d, &l));
@@ -689,6 +737,8 @@ int rtf_load(Doc *d, const char *t, size_t n)
 	if (in->p)
 		para_end(in);
 	table_stop(in);
+	for (int i = 0; i < d->nnote; i++)
+		note_marked(d, i + 1);
 	for (int i = HEADER; i < TEXTS; i++)
 		if (!d->text[i].n) {
 			Para *p = text_push(&d->text[i]);
@@ -710,7 +760,7 @@ int rtf_load(Doc *d, const char *t, size_t n)
 
 /* ---------- written ---------- */
 
-typedef struct { Buf b; const Doc *d; char (*font)[48]; int nfont; uint32_t *color; int ncolor; } Out;
+typedef struct { Buf b; const Doc *d; char (*font)[48]; int nfont; uint32_t *color; int ncolor; int text; } Out;   /* (text: which one is being written) */
 
 static void say(Out *o, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 #include <stdarg.h>
@@ -800,13 +850,25 @@ static void set_rtf(Out *o, const Set *s)
 		say(o, "\\cbpat%d", color_of(o, s->fill));
 }
 
+static void para_rtf(Out *o, const Para *p, const char *end);
+static void note_rtf(Out *o, int note)
+{
+	const Footnote *k = &o->d->note[note - 1];
+	const Text *t = &o->d->text[k->text];
+	int was = o->text;
+	say(o, "{\\footnote%s", k->end ? "\\ftnalt" : ""), o->text = k->text;
+	for (int i = 0; i < t->n; i++)
+		para_rtf(o, &t->p[i], i + 1 < t->n ? "\\par" : "");
+	say(o, "}"), o->text = was;
+}
+
 static void para_rtf(Out *o, const Para *p, const char *end)
 {
 	static const char *const what[] = {"", "PAGE", "NUMPAGES", "DATE", "TIME", "FILENAME", "TITLE"};
 	const Doc *d = o->d;
 	const Set *s = &d->set[p->set];
 	set_rtf(o, s);
-	if (p->table)
+	if (p->table && o->text == BODY)
 		say(o, "\\intbl");
 	if (s->list) {
 		const ListLevel *v = &d->list[s->list - 1].lv[s->level];
@@ -822,6 +884,8 @@ static void para_rtf(Out *o, const Para *p, const char *end)
 	for (int r = 0, a = 0; r < p->nrun; a = p->run[r++].end) {
 		const Look *l = &d->look[p->run[r].look];
 		int e = p->run[r].end;
+		if (l->field >= FIELD_NOTE && (!l->note || (l->field == FIELD_MARK) != (o->text >= TEXTS)))   /* (a note's own mark, by itself) */
+			continue;
 		if (l->link != link) {
 			if (link)
 				say(o, "}}");
@@ -835,6 +899,11 @@ static void para_rtf(Out *o, const Para *p, const char *end)
 		say(o, "{"), look_rtf(o, l);   /* (each in a group of its own: LibreOffice keeps what follows a bare \\super for a footnote's mark) */
 		if ((l->pic || l->field) && !strncmp(p->t + a, OBJECT, 3)) {
 			for (int i = a; i < e; i += 3) {
+				if (l->field >= FIELD_NOTE) {
+					const char *own = d->note[l->note - 1].own;
+					*own ? letters(o, own, (int)strlen(own)) : say(o, "\\chftn ");
+					continue;
+				}
 				if (l->field) {
 					say(o, "{\\field{\\*\\fldinst %s}{\\fldrslt 1}}", what[l->field]);
 					continue;
@@ -858,6 +927,8 @@ static void para_rtf(Out *o, const Para *p, const char *end)
 		} else
 			letters(o, p->t + a, e - a);
 		say(o, "}");
+		if (l->field == FIELD_NOTE)
+			note_rtf(o, l->note);
 	}
 	if (link)
 		say(o, "}}");
@@ -896,6 +967,7 @@ static void row_rtf(Out *o, const Table *t, int r)
 static void text_rtf(Out *o, int text, int from, int to)
 {
 	const Text *b = &o->d->text[text];
+	o->text = text;
 	for (int i = from; i < to;) {
 		const Para *p = &b->p[i];
 		const Table *t = p->table && text == BODY ? o->d->table[p->table - 1] : NULL;
@@ -978,6 +1050,9 @@ char *rtf_make(Doc *d, int from, int to, size_t *n)
 	if (*d->title)
 		say(&o, "{\\info{\\title "), letters(&o, d->title, (int)strlen(d->title)), say(&o, "}}");
 	say(&o, "\\paperw%.0f\\paperh%.0f\\margl%.0f\\margr%.0f\\margt%.0f\\margb%.0f\\headery%.0f\\footery%.0f%s%s\n", g->w * 20, g->h * 20, g->left * 20, g->right * 20, g->top * 20, g->bottom * 20, g->head * 20, g->foot * 20, g->other_first ? "\\titlepg" : "", g->other_even ? "\\facingp" : "");
+	static const char *const by[] = {"ar", "ar", "alc", "auc", "rlc", "ruc", "ar"};
+	if (d->nnote)
+		say(&o, "\\fet2\\ftnbj\\aenddoc\\ftnn%s\\aftnn%s\n", by[d->notes[0]], by[d->notes[1]]);
 	for (int i = HEADER; i < TEXTS; i++)
 		if (text_filled(d, i) && margin_there(d, i))
 			say(&o, "{\\%s%s ", i & 1 ? "header" : "footer", i < FIRST_HEADER ? g->other_even ? "r" : "" : i < EVEN_HEADER ? "f" : "l"), text_rtf(&o, i, 0, d->text[i].n), say(&o, "}\n");

@@ -19139,3 +19139,9 @@ msgstr "Outro cabeçalho e rodapé na primeira página"
 
 msgid "Another header and footer on the even pages"
 msgstr "Outro cabeçalho e rodapé nas páginas pares"
+
+msgid "Footnote"
+msgstr "Nota de rodapé"
+
+msgid "Endnote"
+msgstr "Nota de fim"

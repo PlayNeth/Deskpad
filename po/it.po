@@ -21544,3 +21544,9 @@ msgstr "Intestazione e piè di pagina diversi nella prima pagina"
 
 msgid "Another header and footer on the even pages"
 msgstr "Intestazione e piè di pagina diversi nelle pagine pari"
+
+msgid "Footnote"
+msgstr "Nota a piè di pagina"
+
+msgid "Endnote"
+msgstr "Nota di chiusura"

@@ -31,8 +31,12 @@ typedef struct {                         /* (where a text's lines and cells are)
 /* a shape on its page: in which paragraph's text; floats: it has a place of its own; layer: 0 under the text, 1 in it, 2 over it. page -1:
    a header's or footer's, on every one */
 typedef struct { int drawn, text, p, at, page, floats, layer, order, z; float x, y, w, h; } Put;
+/* a part of a note, on its page: what's from there to there of its text, as it is laid out by itself; y: on the page. foot: it's a
+   footnote's (at the foot of the page; else it goes on after the text); first: the first there, under a line */
+typedef struct { int text, page, foot, first; float from, to, y; } NotePart;
 typedef struct {
 	Places body;
+	NotePart *note; int nnote, cnote;
 	Put *put; int nput, cput;        /* (from the lowest to the topmost) */
 	int pages, edits;
 } Layout;
@@ -54,6 +58,8 @@ float lay_left(const Doc *d, int text);                              /* (where t
 const Put *lay_put(const Doc *d, int text);                          /* (the shape that has that text, or NULL) */
 int lay_under(const Doc *d, int text);                               /* (which of the three a shape's text is with; themselves) */
 float drawn_tall(Doc *d, int drawn);                                  /* (a shape: as tall as what's in it, when it grows) */
+int note_under(const Doc *d, int page, float y);                       /* (the text of the note that's there; 0) */
+int page_of_note(int text);                                               /* (where it begins; -1: it isn't on any) */
 int margin_first(int text);                                            /* (the first page that has that header or footer; -1: none has) */
 int put_on(const Doc *d, const Put *p, int page);                    /* (it's on that page) */
 /* in one line: how far along a place is, and the place at so far along */

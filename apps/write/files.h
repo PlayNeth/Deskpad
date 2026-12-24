@@ -32,6 +32,7 @@ typedef struct { ZipIn f; } XmlPart;
 int part_open(const Zip *z, const char *name, XmlPart *p, Xml *x);
 void part_shut(Doc *d, XmlPart *p, Xml *x, int last);
 int used_in(const Doc *d, uint8_t *pic, uint8_t *word);   /* (its pictures and addresses that are in its text: a mark for each. 1: there are shapes too) */
+int *notes_used(const Doc *d, int end, int *n);              /* (its footnotes, or its endnotes, whose numbers are in the body: in their order; free's) */
 void zip_attr(ZipOut *z, const char *k, const char *v);
 int pic_kind(const void *data, size_t n, const char **kind, int *w, int *h);   /* (a picture's kind and size, from its start; 0: not one that can be shown) */
 uint8_t *pic_png(Pic *p, size_t *n);

@@ -7,7 +7,7 @@
 
 /* ---- how letters look ---- */
 enum { L_BOLD = 1, L_ITALIC = 2, L_UNDER = 4, L_STRIKE = 8, L_SUP = 16, L_SUB = 32, L_CAPS = 64, L_SMALL = 128 };
-enum { FIELD_NONE, FIELD_PAGE, FIELD_PAGES, FIELD_DATE, FIELD_TIME, FIELD_FILE, FIELD_TITLE, FIELD_KINDS };
+enum { FIELD_NONE, FIELD_PAGE, FIELD_PAGES, FIELD_DATE, FIELD_TIME, FIELD_FILE, FIELD_TITLE, FIELD_KINDS, FIELD_NOTE = FIELD_KINDS, FIELD_MARK };   /* (NOTE: a footnote's or an endnote's number, in the text; MARK: its own, where it is) */
 #define AUTO_COLOR 0xff000000u           /* (the text's own colour; a background: none) */
 typedef struct {
 	char font[48];
@@ -15,7 +15,7 @@ typedef struct {
 	uint16_t flags;
 	uint32_t color, back;            /* (0xRRGGBB, or AUTO_COLOR) */
 	uint32_t link;                   /* (an address: doc->word, 0: none) */
-	uint16_t pic, field, drawn;      /* (this character is a picture: doc->pic + 1; or something worked out: FIELD_; or what's drawn: doc->drawn + 1) */
+	uint16_t pic, field, drawn, note;   /* (this character is a picture: doc->pic + 1; or something worked out: FIELD_; or what's drawn: doc->drawn + 1; note: whose number it is, doc->note + 1) */
 	int32_t pw, ph;                  /* (the picture's size: twips) */
 } Look;
 #define OBJECT "\xef\xbf\xbc"            /* (U+FFFC: what stands for a picture, a field, a shape) */
@@ -88,6 +88,9 @@ typedef struct {
 	int z;                           /* (which is over which) */
 } Drawn;
 
+/* a footnote, or an endnote: its number's a character of the body, its text one of the document's. (One whose number isn't in the body any more isn't anywhere) */
+typedef struct { int text, end, no, there; char own[16]; } Footnote;   /* (no: its number, worked out as it's laid out; there: it's in the body; own: what it has instead of a number) */
+
 typedef struct { double w, h, left, right, top, bottom, head, foot; int across, other_first, other_even; } Sheet;   /* (points; other_first, other_even: a header and a footer of their own on the first page, on the even ones) */
 
 typedef struct Step Step;
@@ -103,6 +106,8 @@ typedef struct {
 	Table **every; int nevery;       /* (all there have been) */
 	Drawn **drawn; int ndrawn;       /* (as with the tables: never changed, another in its place) */
 	Drawn **drew; int ndrew;
+	Footnote *note; int nnote;
+	int notes[2];                    /* (how footnotes, and endnotes, are numbered: N_) */
 	Pic *pic; int npic;
 	char **word; int nword;          /* (addresses; [0] "") */
 	Sheet page;
@@ -149,11 +154,16 @@ int doc_text(Doc *d);                    /* (another text, for a shape: empty. d
 void drawn_placed(const Doc *d, Drawn *w, double x, double y, double gw, double gh);   /* (in something gw x gh, whose place it has: at x, y in it, as far as that comes to) */
 int drawn_with(const Doc *d, int text);  /* (the shape that has that text: its number + 1) */
 void words_begin(Doc *d, int text, uint16_t look, uint16_t set);     /* (its first paragraph) */
+int doc_note(Doc *d, int end, const char *own);                      /* (one more, with no paragraph yet; its number + 1) */
+void note_marked(Doc *d, int note);      /* (its own mark written before its text, as letters: made what it is) */
+int note_with(const Doc *d, int text);   /* (the note that has that text: its number + 1) */
+int note_at(const Doc *d, const Para *p, int at, int what);          /* (the note whose number, or own mark (FIELD_), is that character of the paragraph; 0) */
 /* what's in another document, brought into this: a look with its picture, address or shape; how a paragraph's set, its style by its name;
    both, for a paragraph (its table's the other's still) */
 uint16_t look_brought(Doc *to, const Doc *from, uint16_t look);
 uint16_t set_brought(Doc *to, const Doc *from, uint16_t set);
 Para para_brought(Doc *to, const Doc *from, const Para *p);
+void para_unnoted(const Doc *d, Para *p, int all);                   /* (without a note's own mark in it, which goes nowhere else; all: nor the numbers, where it goes there are none) */
 
 /* paragraphs by hand (a file being read, something to be put in) */
 void para_free(Para *p);

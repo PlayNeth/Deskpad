@@ -43,6 +43,8 @@ uint16_t pen(void)
 	if (l->pic || l->field || l->drawn || (l->link && (a.at == p->n || para_look_at(p, a.at) != k || !a.at))) {   /* (typed beside a picture, or after a link: not part of it) */
 		Look o = *l;
 		o.pic = o.field = o.drawn = 0, o.pw = o.ph = 0, o.link = 0;
+		if (o.note)   /* (nor raised, as its number is) */
+			o.note = 0, o.flags &= (uint16_t)~L_SUP;
 		return doc_look(doc, &o);
 	}
 	return k;
@@ -69,6 +71,20 @@ void text_go(int which, int page)
 	pen_now = 0xffff, typed_to.p = -1;
 	doc->edits++;   /* (how tall it is shows where the body begins) */
 	moved();
+}
+
+void to_number(int note)
+{
+	const Text *t = &doc->text[BODY];
+	for (int i = 0; i < t->n; i++)
+		for (int r = 0; r < t->p[i].nrun; r++) {
+			const Look *l = &doc->look[t->p[i].run[r].look];
+			if (l->field != FIELD_NOTE || l->note != note)
+				continue;
+			text_go(BODY, -1);
+			go((Pos){i, para_at(i)->run[r].end}, 0);
+			return;
+		}
 }
 
 /* what's chosen out; in cells of a table, each emptied and none taken away */
@@ -426,6 +442,8 @@ int typed(Widget *w, KeySym k, const char *s, int n, unsigned st)
 				painter(-1);
 			else if (chosen())
 				go(caret, 0);
+			else if (note_with(doc, text))
+				to_number(note_with(doc, text));
 			else if (text >= TEXTS)
 				drawn_choose(drawn_with(doc, text));
 			else if (text != BODY)
@@ -569,7 +587,9 @@ void insert_doc(Doc *from)
 	if (!add)
 		abort();
 	for (int i = 0; i < n; i++) {
-		Para q = para_brought(doc, from, &t->p[i]);
+		Para q = para_copy(&t->p[i]), of;
+		para_unnoted(from, &q, text != BODY);
+		of = q, q = para_brought(doc, from, &of), para_free(&of);
 		if (q.table && in)   /* (no table in a table: its text) */
 			q.table = 0;
 		if (q.table) {
@@ -706,7 +726,7 @@ void undo(int redo, int times)
 	if (!some)
 		return;
 	lay_out(doc);
-	if (t >= TEXTS && !lay_put(doc, t))   /* (its shape isn't there any more) */
+	if (t >= TEXTS && !lay_put(doc, t) && page_of_note(t) < 0)   /* (its shape, or its number, isn't there any more) */
 		t = BODY, at = (Pos){0, 0};
 	if (is_margin(t) && margin_first(t) < 0)   /* (nor is there a page with that header) */
 		t = BODY, at = (Pos){0, 0};

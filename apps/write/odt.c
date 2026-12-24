@@ -603,6 +603,33 @@ static void drawing_in(In *in, const Node *n, Para *p, const Look *now)
 
 typedef struct { int style; uint32_t link; } Mark;   /* (a span: its style, or -1; the link it's in) */
 
+/* a footnote or an endnote (x is at it): its text into one of its own, with its mark before it, which the file only has us know. Its number + 1 */
+static int note_in(In *in, Xml *x)
+{
+	Doc *d = in->d;
+	const char *v = xml_attr(x, "text:note-class");
+	int n = doc_note(d, v && !strcmp(v, "endnote"), NULL);
+	for (int k, deep = 1; deep > 0 && (k = xml_next(x)) > 0;) {
+		if (k == XML_START && n && !strcmp(x->name, "text:note-citation") && (v = xml_attr(x, "text:label")))
+			text_whole(d->note[n - 1].own, sizeof d->note->own, v, strlen(v));
+		if (k == XML_START && n && !strcmp(x->name, "text:note-body"))
+			(void)body_in(in, x, d->note[n - 1].text, "text:note-body", 0);
+		else
+			deep += k == XML_START ? 1 : k == XML_END ? -1 : 0;
+	}
+	if (!n)
+		return 0;
+	Text *t = &d->text[d->note[n - 1].text];
+	if (!t->n || t->p[0].table)
+		return n;
+	Look l = d->look[t->p[0].nrun ? t->p[0].run[0].look : t->p[0].look];
+	l.pic = l.field = l.drawn = 0, l.link = 0;
+	uint16_t plain = doc_look(d, &l);
+	l.field = FIELD_MARK, l.note = (uint16_t)n, l.flags = (uint16_t)((l.flags & ~L_SUB) | L_SUP);
+	para_put(&t->p[0], 0, " ", 1, plain), para_put(&t->p[0], 0, OBJECT, 3, doc_look(d, &l));
+	return n;
+}
+
 /* what's in an element, up to its end (until), into one of the document's texts; first: the one x is at, and nothing more */
 static int body_in(In *in, Xml *x, int text, const char *until, int first)
 {
@@ -648,6 +675,18 @@ static int body_in(In *in, Xml *x, int text, const char *until, int first)
 		}
 		if (!go && !strcmp(n, until))
 			break;
+		if (go && p && text == BODY && !strcmp(n, "text:note")) {
+			int o = note_in(in, x);
+			within--, b = &d->text[text];   /* (there's another of them now) */
+			if (!o) {
+				d->lost |= LOST_NOTES;
+				continue;
+			}
+			(void)NOW();
+			now.field = FIELD_NOTE, now.note = (uint16_t)o, now.link = 0, now.flags = (uint16_t)((now.flags & ~L_SUB) | L_SUP);
+			para_add(p, OBJECT, 3, doc_look(d, &now)), sp = 0;
+			continue;
+		}
 		if (go && (!strcmp(n, "office:annotation") || !strcmp(n, "text:tracked-changes") || !strcmp(n, "text:note") || !strcmp(n, "draw:object") || !strcmp(n, "text:sequence-decls") || !strcmp(n, "office:forms") ||
 		           !strcmp(n, "text:table-of-content-source") || !strcmp(n, "text:alphabetical-index-source"))) {
 			d->lost |= n[5] == 'n' && *n == 't' ? LOST_NOTES : !strcmp(n, "office:annotation") ? LOST_COMMENTS : !strcmp(n, "text:tracked-changes") ? LOST_CHANGES : *n == 'd' ? LOST_SHAPES : 0;
@@ -904,6 +943,10 @@ int odt_load(Doc *d, const char *path)
 			if (!strcmp(x.name, "office:body") || !strcmp(x.name, "office:master-styles"))
 				break;
 			const char *v;
+			if (k == XML_START && !strcmp(x.name, "text:notes-configuration") && (v = xml_attr(&x, "text:note-class"))) {
+				const char *f = xml_attr(&x, "style:num-format");
+				d->notes[!strcmp(v, "endnote")] = !f ? N_DECIMAL : *f == 'a' ? N_LOWER : *f == 'A' ? N_UPPER : *f == 'i' ? N_ROMAN : *f == 'I' ? N_BIG_ROMAN : N_DECIMAL;
+			}
 			if (!pass && !strcmp(x.name, "style:page-layout"))
 				nlay += k == XML_START;
 			if (k == XML_START && !strcmp(x.name, "style:page-layout-properties") && !pass && nlay == 1 && !in->laid) {
@@ -1072,18 +1115,20 @@ static void style_name(ZipOut *z, const Doc *d, int i)
 			zip_printf(z, "_%02x_", (unsigned char)*p);
 }
 
-/* what's written in a document's body, or its header and footer: and in the shapes there, and in theirs */
+/* what's written in a document's body, or its header and footer: and in the shapes and notes there, and in theirs */
 typedef struct { int *text, n; } Texts;
 static void texts_with(const Doc *d, int text, Texts *t)
 {
 	if (!(t->text = realloc(t->text, (size_t)(t->n + 1) * sizeof *t->text)))
 		abort();
 	t->text[t->n++] = text;
-	for (int i = 0; i < d->text[text].n && d->ndrawn; i++)
+	for (int i = 0; i < d->text[text].n && (d->ndrawn || d->nnote); i++)
 		for (int r = 0; r < d->text[text].p[i].nrun; r++) {
-			int k = d->look[d->text[text].p[i].run[r].look].drawn;
-			if (k && d->drawn[k - 1]->text)
-				texts_with(d, d->drawn[k - 1]->text, t);
+			const Look *l = &d->look[d->text[text].p[i].run[r].look];
+			if (l->drawn && d->drawn[l->drawn - 1]->text)
+				texts_with(d, d->drawn[l->drawn - 1]->text, t);
+			if (l->field == FIELD_NOTE && l->note && text == BODY)
+				texts_with(d, d->note[l->note - 1].text, t);
 		}
 }
 
@@ -1253,12 +1298,22 @@ static void letters_out(ZipOut *z, const char *s, int n, int *sp)   /* (sp: a sp
 	}
 }
 
+static void note_out(ZipOut *z, const Doc *d, int note, Used *u, const char *pre)
+{
+	const Footnote *o = &d->note[note - 1];
+	zip_printf(z, "<text:note text:id=\"%s%d\" text:note-class=\"%s\"><text:note-citation", o->end ? "edn" : "ftn", note, o->end ? "endnote" : "footnote");
+	if (*o->own)
+		zip_attr(z, "text:label", o->own);
+	zip_put(z, ">"), *o->own ? zip_text(z, o->own, strlen(o->own)) : zip_printf(z, "%d", o->no ? o->no : 1);
+	zip_put(z, "</text:note-citation><text:note-body>"), text_out(z, d, o->text, u, pre), zip_put(z, "</text:note-body></text:note>");
+}
+
 static int npicture;
 static void para_out(ZipOut *z, const Doc *d, const Para *p, Used *u, const char *pre)
 {
 	static const char *const what[] = {"", "<text:page-number text:select-page=\"current\">1</text:page-number>", "<text:page-count>1</text:page-count>", "<text:date/>", "<text:time/>", "<text:file-name/>", "<text:title/>"};
 	const Set *s = &d->set[p->set];
-	int o = s->style < d->nstyle ? d->style[s->style].outline : 0, sp = 1;
+	int o = s->style < d->nstyle ? d->style[s->style].outline : 0, sp = 1, mark = 0;   /* (mark: a note's own is before it: it goes without saying, and the space after it) */
 	if (o)
 		zip_printf(z, "<text:h text:outline-level=\"%d\"", o);
 	else
@@ -1267,6 +1322,13 @@ static void para_out(ZipOut *z, const Doc *d, const Para *p, Used *u, const char
 	for (int r = 0, a = 0; r < p->nrun; a = p->run[r++].end) {
 		const Look *l = &d->look[p->run[r].look];
 		int e = p->run[r].end;
+		if (l->field == FIELD_MARK) {
+			mark = 1;
+			continue;
+		}
+		a += mark && (p->t[a] == ' ' || p->t[a] == '\t'), mark = 0;
+		if (a == e)
+			continue;
 		if (l->link)
 			zip_put(z, "<text:a xlink:type=\"simple\""), zip_attr(z, "xlink:href", d->word[l->link]), zip_put(z, ">");
 		zip_printf(z, "<text:span text:style-name=\"%sT%d\">", pre, p->run[r].look);
@@ -1274,7 +1336,10 @@ static void para_out(ZipOut *z, const Doc *d, const Para *p, Used *u, const char
 			for (int i = a; i < e; i += 3) {
 				if (l->drawn)
 					drawn_out(z, d, l->drawn, u, pre);
-				else if (l->field)
+				else if (l->field == FIELD_NOTE) {
+					if (l->note)
+						note_out(z, d, l->note, u, pre);
+				} else if (l->field)
 					zip_put(z, what[l->field]);
 				else {
 					npicture++;
@@ -1523,6 +1588,9 @@ int odt_save(Doc *d, const char *path)
 		zip_put(z, " style:class=\"text\">"), set_out(z, &s->set), look_out(z, &s->look), zip_put(z, "</style:style>");
 	}
 	lists_out(z, d);
+	static const char *const by[] = {"1", "1", "a", "A", "i", "I", "1"};
+	for (int i = 0; i < 2 && d->nnote; i++)
+		zip_printf(z, "%s<text:notes-configuration text:note-class=\"%s\" text:citation-style-name=\"NoteNumber\" text:citation-body-style-name=\"NoteNumber\" style:num-suffix=\" \" style:num-format=\"%s\" text:start-value=\"0\"%s/>", i ? "" : "<style:style style:name=\"NoteNumber\" style:family=\"text\"><style:text-properties style:text-position=\"super 58%\"/></style:style>", i ? "endnote" : "footnote", by[d->notes[i]], i ? "" : " text:footnotes-position=\"page\" text:start-numbering-at=\"document\"");
 	zip_put(z, "</office:styles><office:automatic-styles>");
 	auto_styles(z, d, &margins, shapes, &u, "M"), tables_out(z, d, &margins);
 	int hd = 0, ft = 0;
