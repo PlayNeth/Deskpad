@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest cliptest warptest mmkeys projtest mmtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest cliptest warptest mmkeys paintkeys projtest mmtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -255,6 +255,7 @@ step() {
 		line "wallpreview: $n ($m failed)"
 		[ $n = 0 ] && [ "$m" = 0 ] || bad;;
 	pocheck) simple pocheck problems bash -c 'r=0; for p in "$1"/po/*.po; do python3 "$0" "$p" || r=1; done; exit $r' "$T/checks/pocheck.py" "$R";;
+	helpcheck) simple helpcheck problems python3 "$T/checks/helpcheck.py" "$R";;
 	iconcheck) simple iconcheck problems python3 "$T/checks/iconcheck.py" "$R";;
 	installcheck)
 		need_plain || { skip installcheck "the plain build"; return; }
@@ -362,6 +363,16 @@ step() {
 			sess_stop
 		else
 			line "mmkeys: 1 (the session didn't start)"; bad
+		fi;;
+	paintkeys)
+		m=$(missing $XSERVER xdotool) || m=$(pymissing PIL) && { skip paintkeys "$m"; return; }
+		need_fix || { skip paintkeys "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/paintkeys"; mkdir -p "$WORK/paintkeys"
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone"; then
+			simple paintkeys problems sess env PATH="$WORK/plain:$PATH" python3 "$T/paintkeys/paintkeys.py" "$WORK/paintkeys"
+			sess_stop
+		else
+			line "paintkeys: 1 (the session didn't start)"; bad
 		fi;;
 	projtest) simple projtest problems bash "$T/mmproj/projtest.sh" "$R";;
 	mmtest)
