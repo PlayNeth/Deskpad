@@ -728,62 +728,221 @@ static void icons_changed(Window w)
 		XClearArea(ui_dpy, w, 0, 0, 0, 0, True);   /* (a window of the program's own, an icon in the tray: it draws itself again) */
 }
 
+/* the timers that are due, run; the time it is after them */
+static long run_timers(void)
+{
+	long now = now_ms();
+	for (int i = 0; i < ntimers; i++)
+		if (timers[i].at <= now) {
+			void (*fn)(void *) = timers[i].fn;
+			void *arg = timers[i].arg;
+			timers[i--] = timers[--ntimers];
+			fn(arg);
+			now = now_ms();
+		}
+	return now;
+}
+
+/* how long until the next timer (ms; -1: there's none) */
+static long next_timer(long now)
+{
+	long next = -1;
+	for (int i = 0; i < ntimers; i++)
+		if (next < 0 || timers[i].at - now < next)
+			next = timers[i].at - now;
+	return next;
+}
+
+/* waits, nothing being there to read, for X, the watched descriptors (their callbacks called) or the next timer;
+   whether there's an event now */
+static int wait_event(long next)
+{
+	struct pollfd pfd[1 + MAX_WATCH];
+	int nw = nwatch;
+	pfd[0] = (struct pollfd){ConnectionNumber(ui_dpy), POLLIN, 0};
+	for (int i = 0; i < nw; i++)
+		pfd[1 + i] = (struct pollfd){watches[i].fd, POLLIN, 0};
+	int ready = poll_fn ? poll_fn(pfd, 1 + nw, next < 0 ? -1 : (int)next)
+	                    : poll(pfd, (nfds_t)(1 + nw), next < 0 ? -1 : (int)next);
+	if (ready <= 0 || !ui_windows || quitting)   /* (the hook's callbacks may have ended it) */
+		return 0;
+	for (int i = 0; i < nw && i < nwatch; i++)
+		if (pfd[1 + i].revents & (POLLIN | POLLHUP) && watches[i].fd == pfd[1 + i].fd)
+			watches[i].cb(watches[i].arg);
+	return XPending(ui_dpy) > 0;
+}
+
+/* a popup menu holds the pointer and the keys: an event while one's open (1: it was the menu's) */
+static int popup_event(XEvent *e)
+{
+	int consumed = fx_event(e);
+	ui_pmenu_fx_flush(NULL);
+	if (consumed)
+		return 1;
+	if (e->type == Expose && (e->xexpose.window == ui_pmenu.m[0].win || e->xexpose.window == ui_pmenu.m[1].win)) {
+		ui_pmenu_draw(e->xexpose.window);
+		return 1;
+	}
+	if (e->type == ButtonPress || e->type == ButtonRelease || e->type == MotionNotify || e->type == KeyPress) {
+		ui_keys_by_key = e->type == KeyPress;
+		ui_pmenu_event(e);
+		ui_keys_by_key = 0;
+		return 1;
+	}
+	return 0;
+}
+
+/* a key with a drop-down open: along its items, one of them chosen, or closed */
+static void drop_key(XKeyEvent *e)
+{
+	KeySym sym = XLookupKeysym(e, 0);
+	Widget *wd = ui_drop.owner;
+	int page = ui_drop.rows > 1 ? ui_drop.rows - 1 : 1;
+	int go = sym == XK_Up ? -1 : sym == XK_Down ? 1 : sym == XK_Page_Up ? -page : sym == XK_Page_Down ? page :
+	         sym == XK_Home ? -wd->nitems : sym == XK_End ? wd->nitems : 0;
+	if (sym == XK_Escape)
+		ui_drop_close();
+	else if (sym == XK_Return || sym == XK_KP_Enter) {
+		int h = ui_drop.hover;
+		ui_drop_close();
+		ui_choose_item(wd, h);
+		ui_redraw(wd->win);
+	} else if ((go && wd->nitems) || (!go && (ui_drop.typed = lookup_chars(e, ui_drop.chars)) > 0)) {
+		if (go)
+			ui_drop.hover += go;
+		else {
+			int i = ui_type_ahead(wd, ui_drop.chars, ui_drop.typed, e->time, ui_drop.hover);
+			if (i < 0)
+				return;
+			ui_drop.hover = i;
+		}
+		if (ui_drop.hover < 0)
+			ui_drop.hover = 0;
+		if (ui_drop.hover >= wd->nitems)
+			ui_drop.hover = wd->nitems - 1;
+		if (ui_drop.hover * ROW_H < ui_drop.scroll)
+			ui_drop.scroll = ui_drop.hover * ROW_H;
+		if ((ui_drop.hover + 1) * ROW_H > ui_drop.scroll + ui_drop.rows * ROW_H)
+			ui_drop.scroll = (ui_drop.hover + 1 - ui_drop.rows) * ROW_H;
+		ui_drop_draw();
+	}
+}
+
+/* a drop-down holds the pointer: an event while it's open (1: it was its) */
+static int drop_event(XEvent *e)
+{
+	if (e->type == Expose && e->xexpose.window == ui_drop.win) {
+		ui_drop_draw();
+		return 1;
+	}
+	if (e->type == ButtonPress || e->type == ButtonRelease || e->type == MotionNotify) {
+		ui_drop_event(e);
+		return 1;
+	}
+	if (e->type == KeyPress) {
+		drop_key(&e->xkey);
+		return 1;
+	}
+	return 0;
+}
+
+/* the window manager's messages: is it still there (an answer), and its close button */
+static void wm_message(UiWindow *uw, XEvent *e)
+{
+	if (e->xclient.message_type == a_protocols && (Atom)e->xclient.data.l[0] == a_ping) {
+		Window r = DefaultRootWindow(ui_dpy);   /* (the answer: the same message, to the root) */
+		e->xclient.window = r;
+		XSendEvent(ui_dpy, r, False, SubstructureNotifyMask | SubstructureRedirectMask, e);
+	} else if (e->xclient.message_type == a_protocols && (Atom)e->xclient.data.l[0] == a_delete) {
+		if (uw->on_close)
+			uw->on_close(uw);
+		else
+			ui_close(uw);
+	}
+}
+
+/* what comes to one of the program's windows */
+static void window_event(UiWindow *uw, XEvent *e)
+{
+	switch (e->type) {
+	case Expose:
+		if (!e->xexpose.count)
+			ui_present(uw, 0, 0, uw->w, uw->h);
+		if (!e->xexpose.count && ui_checking)
+			ui_check_window(uw);
+		break;
+	case ConfigureNotify:
+		if (e->xconfigure.width != uw->w || e->xconfigure.height != uw->h) {
+			uw->w = e->xconfigure.width;
+			uw->h = e->xconfigure.height;
+			if (uw->on_resize)
+				uw->on_resize(uw);
+			ui_redraw(uw);
+		}
+		break;
+	case FocusIn:
+		key_ic_for(uw);
+		if (uw->key_ic)
+			XSetICFocus(uw->key_ic);
+		ui_last_focused = uw;
+		ui_caret_focus(uw, 1);
+		ui_keys_focused(uw);
+		break;
+	case FocusOut:
+		/* (not for a grab, a menu's say, which gives it back; nor for a window inside this one) */
+		if (e->xfocus.mode != NotifyGrab && e->xfocus.detail != NotifyInferior)
+			ui_caret_focus(uw, 0);
+		if (uw->key_ic)
+			XUnsetICFocus(uw->key_ic);
+		if (!ui_pmenu.m[0].win)   /* (Alt+Tab: Alt's release goes elsewhere; not a menu of ours taking the keys) */
+			ui_keys_unshow(uw);
+		break;
+	case KeyPress:
+		ui_keys_by_key = 1;
+		ui_key_event(uw, &e->xkey);
+		ui_keys_by_key = 0;
+		if (ui_window_alive(uw))   /* (only what the event changed is redrawn) */
+			ui_refresh(uw);
+		break;
+	case ButtonPress:
+		ui_button_press(uw, &e->xbutton);
+		if (ui_window_alive(uw))
+			ui_refresh(uw);
+		break;
+	case MotionNotify:
+		while (XCheckTypedWindowEvent(ui_dpy, uw->xwin, MotionNotify, e))
+			ui_event_logical(e);
+		ui_pointer_motion(uw, &e->xmotion);
+		if (ui_window_alive(uw))
+			ui_refresh(uw);
+		break;
+	case ButtonRelease:
+		ui_button_release(uw, &e->xbutton);
+		if (ui_window_alive(uw))
+			ui_refresh(uw);
+		break;
+	case ClientMessage: wm_message(uw, e); break;
+	}
+}
+
 void ui_run(void)
 {
 	while (ui_windows && !quitting) {
 		/* timers due: run them; then wait for an event or the next timer */
-		long now = now_ms(), next = -1;
-		for (int i = 0; i < ntimers; i++)
-			if (timers[i].at <= now) {
-				void (*fn)(void *) = timers[i].fn;
-				void *arg = timers[i].arg;
-				timers[i--] = timers[--ntimers];
-				fn(arg);
-				now = now_ms();
-			}
+		long now = run_timers();
 		if (!ui_windows || quitting)
 			break;
-		for (int i = 0; i < ntimers; i++)
-			if (next < 0 || timers[i].at - now < next)
-				next = timers[i].at - now;
+		long next = next_timer(now);
 		XFlush(ui_dpy);
-		if (!XPending(ui_dpy)) {   /* (wait: X, the watched descriptors, or the next timer) */
-			struct pollfd pfd[1 + MAX_WATCH];
-			int nw = nwatch;
-			pfd[0] = (struct pollfd){ConnectionNumber(ui_dpy), POLLIN, 0};
-			for (int i = 0; i < nw; i++)
-				pfd[1 + i] = (struct pollfd){watches[i].fd, POLLIN, 0};
-			int ready = poll_fn ? poll_fn(pfd, 1 + nw, next < 0 ? -1 : (int)next)
-			                    : poll(pfd, (nfds_t)(1 + nw), next < 0 ? -1 : (int)next);
-			if (ready <= 0 || !ui_windows || quitting)   /* (the hook's callbacks may have ended it) */
-				continue;
-			for (int i = 0; i < nw && i < nwatch; i++)
-				if (pfd[1 + i].revents & (POLLIN | POLLHUP) && watches[i].fd == pfd[1 + i].fd)
-					watches[i].cb(watches[i].arg);
-			if (!XPending(ui_dpy))
-				continue;
-		}
+		if (!XPending(ui_dpy) && !wait_event(next))
+			continue;
 		XEvent e;
 		XNextEvent(ui_dpy, &e);
 		ui_event_logical(&e);   /* (the screen's pixels to the program's own, from here on) */
 		if (e.type == KeyPress || e.type == KeyRelease)
 			ui_keys_alt_event(&e.xkey);
-		if (ui_pmenu.m[0].win) {   /* a popup menu holds the pointer and the keys */
-			int consumed = fx_event(&e);
-			ui_pmenu_fx_flush(NULL);
-			if (consumed)
-				continue;
-			if (e.type == Expose && (e.xexpose.window == ui_pmenu.m[0].win || e.xexpose.window == ui_pmenu.m[1].win)) {
-				ui_pmenu_draw(e.xexpose.window);
-				continue;
-			}
-			if (e.type == ButtonPress || e.type == ButtonRelease || e.type == MotionNotify || e.type == KeyPress) {
-				ui_keys_by_key = e.type == KeyPress;
-				ui_pmenu_event(&e);
-				ui_keys_by_key = 0;
-				continue;
-			}
-		}
+		if (ui_pmenu.m[0].win && popup_event(&e))
+			continue;
 		if (im_plain && e.type == KeyPress) {   /* (a password's keys kept from the input method's server) */
 			UiWindow *kw = window_of(e.xany.window);
 			if (kw)
@@ -799,123 +958,11 @@ void ui_run(void)
 		}
 		if (event_hook && event_hook(&e))
 			continue;
-		if (ui_drop.win) {   /* the drop-down holds the pointer */
-			if (e.type == Expose && e.xexpose.window == ui_drop.win) {
-				ui_drop_draw();
-				continue;
-			}
-			if (e.type == ButtonPress || e.type == ButtonRelease || e.type == MotionNotify) {
-				ui_drop_event(&e);
-				continue;
-			}
-			if (e.type == KeyPress) {
-				KeySym sym = XLookupKeysym(&e.xkey, 0);
-				Widget *wd = ui_drop.owner;
-				int page = ui_drop.rows > 1 ? ui_drop.rows - 1 : 1;
-				int go = sym == XK_Up ? -1 : sym == XK_Down ? 1 : sym == XK_Page_Up ? -page : sym == XK_Page_Down ? page :
-				         sym == XK_Home ? -wd->nitems : sym == XK_End ? wd->nitems : 0;
-				if (sym == XK_Escape)
-					ui_drop_close();
-				else if (sym == XK_Return || sym == XK_KP_Enter) {
-					int h = ui_drop.hover;
-					ui_drop_close();
-					ui_choose_item(wd, h);
-					ui_redraw(wd->win);
-				} else if ((go && wd->nitems) || (!go && (ui_drop.typed = lookup_chars(&e.xkey, ui_drop.chars)) > 0)) {
-					if (go)
-						ui_drop.hover += go;
-					else {
-						int i = ui_type_ahead(wd, ui_drop.chars, ui_drop.typed, e.xkey.time, ui_drop.hover);
-						if (i < 0)
-							continue;
-						ui_drop.hover = i;
-					}
-					if (ui_drop.hover < 0)
-						ui_drop.hover = 0;
-					if (ui_drop.hover >= wd->nitems)
-						ui_drop.hover = wd->nitems - 1;
-					if (ui_drop.hover * ROW_H < ui_drop.scroll)
-						ui_drop.scroll = ui_drop.hover * ROW_H;
-					if ((ui_drop.hover + 1) * ROW_H > ui_drop.scroll + ui_drop.rows * ROW_H)
-						ui_drop.scroll = (ui_drop.hover + 1 - ui_drop.rows) * ROW_H;
-					ui_drop_draw();
-				}
-				continue;
-			}
-		}
-		UiWindow *uw = window_of(e.xany.window);
-		if (!uw)
+		if (ui_drop.win && drop_event(&e))
 			continue;
-		switch (e.type) {
-		case Expose:
-			if (!e.xexpose.count)
-				ui_present(uw, 0, 0, uw->w, uw->h);
-			if (!e.xexpose.count && ui_checking)
-				ui_check_window(uw);
-			break;
-		case ConfigureNotify:
-			if (e.xconfigure.width != uw->w || e.xconfigure.height != uw->h) {
-				uw->w = e.xconfigure.width;
-				uw->h = e.xconfigure.height;
-				if (uw->on_resize)
-					uw->on_resize(uw);
-				ui_redraw(uw);
-			}
-			break;
-		case FocusIn:
-			key_ic_for(uw);
-			if (uw->key_ic)
-				XSetICFocus(uw->key_ic);
-			ui_last_focused = uw;
-			ui_caret_focus(uw, 1);
-			ui_keys_focused(uw);
-			break;
-		case FocusOut:
-			/* (not for a grab, a menu's say, which gives it back; nor for a window inside this one) */
-			if (e.xfocus.mode != NotifyGrab && e.xfocus.detail != NotifyInferior)
-				ui_caret_focus(uw, 0);
-			if (uw->key_ic)
-				XUnsetICFocus(uw->key_ic);
-			if (!ui_pmenu.m[0].win)   /* (Alt+Tab: Alt's release goes elsewhere; not a menu of ours taking the keys) */
-				ui_keys_unshow(uw);
-			break;
-		case KeyPress:
-			ui_keys_by_key = 1;
-			ui_key_event(uw, &e.xkey);
-			ui_keys_by_key = 0;
-			if (ui_window_alive(uw))   /* (only what the event changed is redrawn) */
-				ui_refresh(uw);
-			break;
-		case ButtonPress:
-			ui_button_press(uw, &e.xbutton);
-			if (ui_window_alive(uw))
-				ui_refresh(uw);
-			break;
-		case MotionNotify:
-			while (XCheckTypedWindowEvent(ui_dpy, uw->xwin, MotionNotify, &e))
-				ui_event_logical(&e);
-			ui_pointer_motion(uw, &e.xmotion);
-			if (ui_window_alive(uw))
-				ui_refresh(uw);
-			break;
-		case ButtonRelease:
-			ui_button_release(uw, &e.xbutton);
-			if (ui_window_alive(uw))
-				ui_refresh(uw);
-			break;
-		case ClientMessage:
-			if (e.xclient.message_type == a_protocols && (Atom)e.xclient.data.l[0] == a_ping) {
-				Window r = DefaultRootWindow(ui_dpy);   /* (the answer: the same message, to the root) */
-				e.xclient.window = r;
-				XSendEvent(ui_dpy, r, False, SubstructureNotifyMask | SubstructureRedirectMask, &e);
-			} else if (e.xclient.message_type == a_protocols && (Atom)e.xclient.data.l[0] == a_delete) {
-				if (uw->on_close)
-					uw->on_close(uw);
-				else
-					ui_close(uw);
-			}
-			break;
-		}
+		UiWindow *uw = window_of(e.xany.window);
+		if (uw)
+			window_event(uw, &e);
 	}
 }
 
