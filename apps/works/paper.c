@@ -84,7 +84,7 @@ static void putf(Buf *b, const char *fmt, ...)
 static void num(Buf *b, double v)   /* (a point on the page, to a thousandth; a dot whatever the country) */
 {
 	char t[32];
-	long k = lround(v * 1000);
+	long k = lround(fmin(fmax(v, -1e12), 1e12) * 1000);   /* (a damaged file's can be anywhere) */
 	int n = snprintf(t, sizeof t, "%s%ld", k < 0 ? "-" : "", labs(k) / 1000), f = (int)(labs(k) % 1000);
 	if (f) {
 		n += snprintf(t + n, sizeof t - (size_t)n, ".%03d", f);
@@ -463,7 +463,7 @@ void paper_push(Paper *p, double x, double y, double k, double turn, double w, d
 		double m[6] = {k * c, -k * s, k * s, k * c, x + k * (cx - c * cx - s * (p->ph - cy)), p->ph - y - k * (cy - s * cx + c * (p->ph - cy))};
 		int n = snprintf(t, sizeof t, "q ");
 		for (int i = 0; i < 6; i++) {
-			long long v = llround(m[i] * six);
+			long long v = llround(fmin(fmax(m[i], -1e12), 1e12) * six);
 			n += snprintf(t + n, sizeof t - (size_t)n, "%s%lld.%06lld ", v < 0 ? "-" : "", llabs(v) / six, llabs(v) % six);
 		}
 		putf(&p->page, "%scm\n", t);
