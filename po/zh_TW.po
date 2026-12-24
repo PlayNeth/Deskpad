@@ -21290,3 +21290,147 @@ msgstr "啟動程式或無需按一下即可觸發的連結"
 
 msgid "A table can't be moved over another one."
 msgstr "無法將表格移動到另一個表格上。"
+
+msgid "Its value"
+msgstr "儲存格的值"
+
+msgid "A formula"
+msgstr "公式"
+
+msgid "Its text"
+msgstr "儲存格的文字"
+
+msgid "Empty or not"
+msgstr "是否空白"
+
+msgid "A date"
+msgstr "日期"
+
+msgid "The highest or lowest"
+msgstr "最高或最低的值"
+
+msgid "Above or below the average"
+msgstr "高於或低於平均值"
+
+msgid "Repeated or not"
+msgstr "是否重複"
+
+msgid "Color scale"
+msgstr "色階"
+
+msgid "Data bars"
+msgstr "資料橫條"
+
+msgid "is between"
+msgstr "介於"
+
+msgid "isn't between"
+msgstr "不介於"
+
+msgid "Today"
+msgstr "今天"
+
+msgid "Yesterday"
+msgstr "昨天"
+
+msgid "Tomorrow"
+msgstr "明天"
+
+msgid "The last 7 days"
+msgstr "過去 7 天"
+
+msgid "This week"
+msgstr "本週"
+
+msgid "Last week"
+msgstr "上週"
+
+msgid "Next week"
+msgstr "下週"
+
+msgid "This month"
+msgstr "本月"
+
+msgid "Last month"
+msgstr "上個月"
+
+msgid "Next month"
+msgstr "下個月"
+
+msgid "Empty"
+msgstr "空白"
+
+msgid "Not empty"
+msgstr "非空白"
+
+msgid "An error"
+msgstr "錯誤"
+
+msgid "Not an error"
+msgstr "非錯誤"
+
+msgid "There more than once"
+msgstr "重複的值"
+
+msgid "There only once"
+msgstr "唯一的值"
+
+msgid "Highest"
+msgstr "最高"
+
+msgid "Lowest"
+msgstr "最低"
+
+msgid "Above the average"
+msgstr "高於平均值"
+
+msgid "Below the average"
+msgstr "低於平均值"
+
+msgid "The average or above"
+msgstr "等於或高於平均值"
+
+msgid "The average or below"
+msgstr "等於或低於平均值"
+
+msgid "Lowest:"
+msgstr "最小值:"
+
+msgid "Middle:"
+msgstr "中間值:"
+
+msgid "Highest:"
+msgstr "最大值:"
+
+msgid "Conditional Formatting"
+msgstr "設定格式化的條件"
+
+msgid "Conditional Formatting..."
+msgstr "設定格式化的條件..."
+
+msgid "The formula has something that isn't right."
+msgstr "公式中有不正確的地方。"
+
+msgid "The rules on the cells chosen. Those above come first:"
+msgstr "所選儲存格的規則。上面的優先:"
+
+msgid "All of this sheet's rules"
+msgstr "此工作表的所有規則"
+
+msgid "Goes by:"
+msgstr "依據:"
+
+msgid "Per cent of them"
+msgstr "百分比"
+
+msgid "Letters:"
+msgstr "文字:"
+
+msgid "Where it's so, the rules below it don't count"
+msgstr "符合時，不再套用下面的規則"
+
+msgid "Without the values themselves"
+msgstr "不顯示值"
+
+msgid "The other way round"
+msgstr "反轉順序"

@@ -21361,3 +21361,147 @@ msgstr "liens qui lancent des programmes ou s'activent sans clic"
 
 msgid "A table can't be moved over another one."
 msgstr "Un tableau ne peut pas être déplacé sur un autre."
+
+msgid "Its value"
+msgstr "Sa valeur"
+
+msgid "A formula"
+msgstr "Une formule"
+
+msgid "Its text"
+msgstr "Son texte"
+
+msgid "Empty or not"
+msgstr "Vide ou non"
+
+msgid "A date"
+msgstr "Une date"
+
+msgid "The highest or lowest"
+msgstr "Les plus élevées ou les plus basses"
+
+msgid "Above or below the average"
+msgstr "Au-dessus ou en dessous de la moyenne"
+
+msgid "Repeated or not"
+msgstr "Répétée ou non"
+
+msgid "Color scale"
+msgstr "Nuances de couleurs"
+
+msgid "Data bars"
+msgstr "Barres de données"
+
+msgid "is between"
+msgstr "est entre"
+
+msgid "isn't between"
+msgstr "n'est pas entre"
+
+msgid "Today"
+msgstr "Aujourd'hui"
+
+msgid "Yesterday"
+msgstr "Hier"
+
+msgid "Tomorrow"
+msgstr "Demain"
+
+msgid "The last 7 days"
+msgstr "Les 7 derniers jours"
+
+msgid "This week"
+msgstr "Cette semaine"
+
+msgid "Last week"
+msgstr "La semaine dernière"
+
+msgid "Next week"
+msgstr "La semaine prochaine"
+
+msgid "This month"
+msgstr "Ce mois-ci"
+
+msgid "Last month"
+msgstr "Le mois dernier"
+
+msgid "Next month"
+msgstr "Le mois prochain"
+
+msgid "Empty"
+msgstr "Vide"
+
+msgid "Not empty"
+msgstr "Non vide"
+
+msgid "An error"
+msgstr "Une erreur"
+
+msgid "Not an error"
+msgstr "Pas une erreur"
+
+msgid "There more than once"
+msgstr "Présente plusieurs fois"
+
+msgid "There only once"
+msgstr "Présente une seule fois"
+
+msgid "Highest"
+msgstr "Les plus élevées"
+
+msgid "Lowest"
+msgstr "Les plus basses"
+
+msgid "Above the average"
+msgstr "Au-dessus de la moyenne"
+
+msgid "Below the average"
+msgstr "En dessous de la moyenne"
+
+msgid "The average or above"
+msgstr "Égale ou supérieure à la moyenne"
+
+msgid "The average or below"
+msgstr "Égale ou inférieure à la moyenne"
+
+msgid "Lowest:"
+msgstr "La plus basse :"
+
+msgid "Middle:"
+msgstr "Au milieu :"
+
+msgid "Highest:"
+msgstr "La plus élevée :"
+
+msgid "Conditional Formatting"
+msgstr "Mise en forme conditionnelle"
+
+msgid "Conditional Formatting..."
+msgstr "Mise en forme conditionnelle..."
+
+msgid "The formula has something that isn't right."
+msgstr "Quelque chose ne va pas dans la formule."
+
+msgid "The rules on the cells chosen. Those above come first:"
+msgstr "Les règles des cellules choisies. Celles du haut passent en premier :"
+
+msgid "All of this sheet's rules"
+msgstr "Toutes les règles de cette feuille"
+
+msgid "Goes by:"
+msgstr "Selon :"
+
+msgid "Per cent of them"
+msgstr "Pour cent d'entre elles"
+
+msgid "Letters:"
+msgstr "Lettres :"
+
+msgid "Where it's so, the rules below it don't count"
+msgstr "Là où elle s'applique, les règles en dessous ne comptent pas"
+
+msgid "Without the values themselves"
+msgstr "Sans les valeurs"
+
+msgid "The other way round"
+msgstr "Dans l'autre sens"

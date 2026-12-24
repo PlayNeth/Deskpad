@@ -21361,3 +21361,147 @@ msgstr "collegamenti che avviano programmi o si attivano senza clic"
 
 msgid "A table can't be moved over another one."
 msgstr "Una tabella non può essere spostata sopra un'altra."
+
+msgid "Its value"
+msgstr "Il suo valore"
+
+msgid "A formula"
+msgstr "Una formula"
+
+msgid "Its text"
+msgstr "Il suo testo"
+
+msgid "Empty or not"
+msgstr "Vuota o no"
+
+msgid "A date"
+msgstr "Una data"
+
+msgid "The highest or lowest"
+msgstr "I più alti o i più bassi"
+
+msgid "Above or below the average"
+msgstr "Sopra o sotto la media"
+
+msgid "Repeated or not"
+msgstr "Ripetuta o no"
+
+msgid "Color scale"
+msgstr "Scala di colori"
+
+msgid "Data bars"
+msgstr "Barre dei dati"
+
+msgid "is between"
+msgstr "è compreso tra"
+
+msgid "isn't between"
+msgstr "non è compreso tra"
+
+msgid "Today"
+msgstr "Oggi"
+
+msgid "Yesterday"
+msgstr "Ieri"
+
+msgid "Tomorrow"
+msgstr "Domani"
+
+msgid "The last 7 days"
+msgstr "Gli ultimi 7 giorni"
+
+msgid "This week"
+msgstr "Questa settimana"
+
+msgid "Last week"
+msgstr "Settimana scorsa"
+
+msgid "Next week"
+msgstr "Settimana prossima"
+
+msgid "This month"
+msgstr "Questo mese"
+
+msgid "Last month"
+msgstr "Mese scorso"
+
+msgid "Next month"
+msgstr "Mese prossimo"
+
+msgid "Empty"
+msgstr "Vuota"
+
+msgid "Not empty"
+msgstr "Non vuota"
+
+msgid "An error"
+msgstr "Un errore"
+
+msgid "Not an error"
+msgstr "Non è un errore"
+
+msgid "There more than once"
+msgstr "Presente più volte"
+
+msgid "There only once"
+msgstr "Presente una sola volta"
+
+msgid "Highest"
+msgstr "Più alti"
+
+msgid "Lowest"
+msgstr "Più bassi"
+
+msgid "Above the average"
+msgstr "Sopra la media"
+
+msgid "Below the average"
+msgstr "Sotto la media"
+
+msgid "The average or above"
+msgstr "Pari o sopra la media"
+
+msgid "The average or below"
+msgstr "Pari o sotto la media"
+
+msgid "Lowest:"
+msgstr "Più basso:"
+
+msgid "Middle:"
+msgstr "Intermedio:"
+
+msgid "Highest:"
+msgstr "Più alto:"
+
+msgid "Conditional Formatting"
+msgstr "Formattazione condizionale"
+
+msgid "Conditional Formatting..."
+msgstr "Formattazione condizionale..."
+
+msgid "The formula has something that isn't right."
+msgstr "C'è qualcosa che non va nella formula."
+
+msgid "The rules on the cells chosen. Those above come first:"
+msgstr "Le regole delle celle scelte. Quelle in alto vengono prima:"
+
+msgid "All of this sheet's rules"
+msgstr "Tutte le regole di questo foglio"
+
+msgid "Goes by:"
+msgstr "In base a:"
+
+msgid "Per cent of them"
+msgstr "Per cento di esse"
+
+msgid "Letters:"
+msgstr "Lettere:"
+
+msgid "Where it's so, the rules below it don't count"
+msgstr "Dove si applica, le regole sotto non contano"
+
+msgid "Without the values themselves"
+msgstr "Senza i valori"
+
+msgid "The other way round"
+msgstr "Al contrario"

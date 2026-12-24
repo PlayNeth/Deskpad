@@ -170,7 +170,7 @@ static void undo(int redo, int times)
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_PASTE_VALUES, M_PASTE_LOOKS, M_PASTE_TURNED, M_FILL_DOWN, M_FILL_RIGHT, M_CLEAR, M_CLEAR_LOOKS,
        M_DEL_ROWS, M_DEL_COLS, M_ALL, M_FIND, M_REPLACE, M_GRID, M_FREEZE, M_INS_ROWS, M_INS_COLS, M_SHEET, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_LEFT, M_CENTER, M_RIGHT, M_TOP, M_MIDDLE, M_BOTTOM,
-       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_ABOUT, M_FILTER, M_REFILTER, M_SHOW_ALL, M_HIDE_ROWS, M_SHOW_ROWS, M_HIDE_COLS, M_SHOW_COLS, M_PRINT, M_PREVIEW, M_PAGE, M_PDF, M_AREA, M_NO_AREA, M_CELLS, M_CHART, M_CHART_EDIT, M_CHART_DEL, M_PICTURE, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
+       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_ABOUT, M_FILTER, M_REFILTER, M_SHOW_ALL, M_HIDE_ROWS, M_SHOW_ROWS, M_HIDE_COLS, M_SHOW_COLS, M_PRINT, M_PREVIEW, M_PAGE, M_PDF, M_AREA, M_NO_AREA, M_CELLS, M_COND, M_CHART, M_CHART_EDIT, M_CHART_DEL, M_PICTURE, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
 
 static const char *const sum_fn[] = {"SUM", "AVERAGE", "COUNT", "MAX", "MIN"};
 static const char *const sum_name[] = {N_("Sum"), N_("Average"), N_("Count"), N_("Maximum"), N_("Minimum")};
@@ -402,7 +402,7 @@ void state_changed(void)
 	static long seen;
 	static int seen_slot;
 	if (seen != book->serial || seen_slot != book->active)   /* (a preview that's open follows) */
-		seen = book->serial, seen_slot = book->active, print_preview_again();
+		seen = book->serial, seen_slot = book->active, print_preview_again(), conds_follow();
 	update_title();
 	ui_damage(bar1), ui_damage(bar2), ui_damage(status);
 	ui_damage(font_c), ui_damage(size_c), ui_damage(fmt_c);
@@ -444,7 +444,7 @@ static void named(Widget *w)   /* (gone to: B7, B2:D9, C:C, a name, another shee
 
 static void opened(Book *b)
 {
-	cmds_closed(), charts_closed(), format_closed(), page_setup_closed(), print_closed(), file_browse_close(win);
+	cmds_closed(), charts_closed(), format_closed(), conds_closed(), page_setup_closed(), print_closed(), file_browse_close(win);
 	ed.mode = ED_NONE;
 	book_free(book);
 	recover_done();
@@ -700,6 +700,7 @@ static void run(UiWindow *uw, int id)
 	case M_PRINT: if (edit_commit()) print_dialog(win, sheet_prints()); break;
 	case M_PREVIEW: if (edit_commit()) print_preview(win, sheet_prints()); break;
 	case M_PAGE: page_setup(); break;
+	case M_COND: cond_box(); break;
 	case M_PDF:
 		if (edit_commit()) {
 			char dir[PATH_MAX];
@@ -837,7 +838,7 @@ static void menubar_clicked(Widget *w)
 		{.label = _("Bold\tCtrl+B"), .id = M_BOLD, .checked = (s->flags & S_BOLD) != 0}, {.label = _("Italic\tCtrl+I"), .id = M_ITALIC, .checked = (s->flags & S_ITALIC) != 0},
 		{.label = _("Underline\tCtrl+U"), .id = M_UNDER, .checked = (s->flags & S_UNDER) != 0}, {.label = _("Strikethrough"), .id = M_STRIKE, .checked = (s->flags & S_STRIKE) != 0}, {.separator = 1},
 		{.label = _("Wrap Text"), .id = M_WRAP, .checked = (s->flags & S_WRAP) != 0}, {.label = _("Merge Cells"), .id = M_MERGE, .checked = joined, .disabled = !joined && q.r0 == q.r1 && q.c0 == q.c1},
-		{.separator = 1}, {.label = _("Rows and Columns"), .sub = sizes, .nsub = LEN(sizes)}};
+		{.separator = 1}, {.label = _("Conditional Formatting..."), .id = M_COND}, {.label = _("Rows and Columns"), .sub = sizes, .nsub = LEN(sizes)}};
 	const UiMenuItem data[] = {{.label = _("Sort Ascending"), .id = M_SORT_UP}, {.label = _("Sort Descending"), .id = M_SORT_DOWN}, {.separator = 1},
 		{.label = _("Filter\tCtrl+Shift+L"), .id = M_FILTER, .checked = cur()->filtered}, {.label = _("Filter Again"), .id = M_REFILTER, .disabled = !cur()->nfc},
 		{.label = _("Show All"), .id = M_SHOW_ALL, .disabled = !cur()->nfc}, {.separator = 1}, {.label = _("Calculate Again\tF9"), .id = M_CALC}};

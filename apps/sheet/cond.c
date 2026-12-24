@@ -197,18 +197,69 @@ void conds_shift(Book *b, int slot, const Moves *m)
 	cells_stamp++;
 }
 
-void conds_paste(Book *b, int from, const Tab *was, Rect q, int slot, Rect to, int turned)
+int cond_alike(const Cond *a, const Cond *b)
 {
-	Tab *t = b->tab[slot];
-	int some = 0, h = turned ? q.c1 - q.c0 + 1 : q.r1 - q.r0 + 1, w = turned ? q.r1 - q.r0 + 1 : q.c1 - q.c0 + 1;
+	Cond x = *a, y = *b;
+	x.q = y.q = NULL, x.text = y.text = NULL, x.found = y.found = NULL, x.nq = y.nq = 0;
+	return !strcmp(a->text ? a->text : "", b->text ? b->text : "") && !memcmp(&x, &y, sizeof x);
+}
+
+static int any_there(const Tab *t, Rect q)
+{
 	Rect m;
 	for (int i = 0; i < t->ncond; i++)
 		for (int k = 0; k < t->cond[i].nq; k++)
-			some |= meet(&t->cond[i].q[k], &to, &m);
-	for (int i = 0; i < was->ncond; i++)
-		for (int k = 0; k < was->cond[i].nq; k++)
-			some |= meet(&was->cond[i].q[k], &q, &m);
-	if (!some)
+			if (meet(&t->cond[i].q[k], &q, &m))
+				return 1;
+	return 0;
+}
+
+int conds_clear(Book *b, int slot, Rect q)
+{
+	Tab *t = b->tab[slot];
+	if (!any_there(t, q))
+		return 0;
+	edit_conds(b, slot);
+	for (int i = 0; i < t->ncond; i++)
+		cond_cut(&t->cond[i], q);
+	conds_tidy(t);
+	return 1;
+}
+
+void conds_moved(Book *b, int slot, Rect q, int dr, int dc, int to)
+{
+	for (int s = 0; s < b->nslot; s++) {
+		Tab *t = b->tab[s];
+		for (int i = 0, noted = 0; t && i < t->ncond; i++)
+			for (int k = 0; k < FORMULAS; k++) {
+				const Cond *c = &t->cond[i];
+				uint32_t f = *formula_i(&t->cond[i], k);
+				int r, col, one = c->nq == 1 && c->q->r0 == c->q->r1 && c->q->c0 == c->q->c1;
+				for (int j = 0; f && !one && j < b->f[f - 1].n; j++) {   /* (what each of its cells reads another of stays as it is) */
+					const Op *o = &b->f[f - 1].code[j];
+					if ((o->op == O_REF || o->op == O_RANGE || o->op == O_RANGE2) && (o->fl & (ABS_R | ABS_C)) != (ABS_R | ABS_C))
+						f = 0;
+				}
+				if (!f)
+					continue;
+				cond_corner(c, &r, &col);
+				int64_t n = formula_move(b, f - 1, r, GC(s, col), r, GC(s, col), slot, q, dr, dc, to);
+				if (n < 0 || (uint32_t)n + 1 == f)
+					continue;
+				if (!noted)
+					edit_conds(b, s), noted = 1;
+				*formula_i(&t->cond[i], k) = (uint32_t)n + 1;
+			}
+	}
+	cells_stamp++;
+}
+
+void conds_paste(Book *b, const Tab *was, Rect q, int slot, Rect to, int turned)
+{
+	Tab *t = b->tab[slot];
+	int h = turned ? q.c1 - q.c0 + 1 : q.r1 - q.r0 + 1, w = turned ? q.r1 - q.r0 + 1 : q.c1 - q.c0 + 1;
+	Rect m;
+	if (!any_there(t, to) && !any_there(was, q))
 		return;
 	Tab o = {0};
 	conds_copy(&o, was);
@@ -216,7 +267,9 @@ void conds_paste(Book *b, int from, const Tab *was, Rect q, int slot, Rect to, i
 	for (int i = 0; i < t->ncond; i++)
 		cond_cut(&t->cond[i], to);
 	for (int i = 0; i < o.ncond; i++) {
-		Cond *c = &o.cond[i], *d = from == slot && i < t->ncond ? &t->cond[i] : NULL;   /* (on the same sheet: the same one, there too) */
+		Cond *c = &o.cond[i], *d = NULL;
+		for (int k = 0; k < t->ncond && !d; k++)   /* (one that's there already: it's there too) */
+			d = cond_alike(&t->cond[k], c) ? &t->cond[k] : NULL;
 		for (int k = 0; k < c->nq; k++) {
 			if (!meet(&c->q[k], &q, &m))
 				continue;
@@ -231,7 +284,7 @@ void conds_paste(Book *b, int from, const Tab *was, Rect q, int slot, Rect to, i
 			for (int r = to.r0; r <= to.r1; r += fr ? to.r1 - to.r0 + 1 : h)
 				for (int x = to.c0; x <= to.c1; x += fc ? to.c1 - to.c0 + 1 : w) {
 					Rect g = {r + m.r0, x + m.c0, fr ? to.r1 : r + m.r1, fc ? to.c1 : x + m.c1}, in;
-					if (meet(&g, &to, &in) && d->nq < 20000)
+					if (meet(&g, &to, &in) && d->nq < 5000)   /* (enough, and what more there is would be slow) */
 						cond_join(d, in);
 				}
 		}

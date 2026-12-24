@@ -21290,3 +21290,147 @@ msgstr "启动程序或无需单击即可触发的链接"
 
 msgid "A table can't be moved over another one."
 msgstr "无法将表格移动到另一个表格上。"
+
+msgid "Its value"
+msgstr "单元格的值"
+
+msgid "A formula"
+msgstr "公式"
+
+msgid "Its text"
+msgstr "单元格的文本"
+
+msgid "Empty or not"
+msgstr "是否为空"
+
+msgid "A date"
+msgstr "日期"
+
+msgid "The highest or lowest"
+msgstr "最大或最小的值"
+
+msgid "Above or below the average"
+msgstr "高于或低于平均值"
+
+msgid "Repeated or not"
+msgstr "是否重复"
+
+msgid "Color scale"
+msgstr "色阶"
+
+msgid "Data bars"
+msgstr "数据条"
+
+msgid "is between"
+msgstr "介于"
+
+msgid "isn't between"
+msgstr "未介于"
+
+msgid "Today"
+msgstr "今天"
+
+msgid "Yesterday"
+msgstr "昨天"
+
+msgid "Tomorrow"
+msgstr "明天"
+
+msgid "The last 7 days"
+msgstr "最近 7 天"
+
+msgid "This week"
+msgstr "本周"
+
+msgid "Last week"
+msgstr "上周"
+
+msgid "Next week"
+msgstr "下周"
+
+msgid "This month"
+msgstr "本月"
+
+msgid "Last month"
+msgstr "上月"
+
+msgid "Next month"
+msgstr "下月"
+
+msgid "Empty"
+msgstr "空"
+
+msgid "Not empty"
+msgstr "非空"
+
+msgid "An error"
+msgstr "错误"
+
+msgid "Not an error"
+msgstr "非错误"
+
+msgid "There more than once"
+msgstr "重复值"
+
+msgid "There only once"
+msgstr "唯一值"
+
+msgid "Highest"
+msgstr "最大"
+
+msgid "Lowest"
+msgstr "最小"
+
+msgid "Above the average"
+msgstr "高于平均值"
+
+msgid "Below the average"
+msgstr "低于平均值"
+
+msgid "The average or above"
+msgstr "等于或高于平均值"
+
+msgid "The average or below"
+msgstr "等于或低于平均值"
+
+msgid "Lowest:"
+msgstr "最小值:"
+
+msgid "Middle:"
+msgstr "中间值:"
+
+msgid "Highest:"
+msgstr "最大值:"
+
+msgid "Conditional Formatting"
+msgstr "条件格式"
+
+msgid "Conditional Formatting..."
+msgstr "条件格式..."
+
+msgid "The formula has something that isn't right."
+msgstr "公式中有不正确的地方。"
+
+msgid "The rules on the cells chosen. Those above come first:"
+msgstr "所选单元格的规则。上面的优先:"
+
+msgid "All of this sheet's rules"
+msgstr "此工作表的所有规则"
+
+msgid "Goes by:"
+msgstr "依据:"
+
+msgid "Per cent of them"
+msgstr "百分比"
+
+msgid "Letters:"
+msgstr "文字:"
+
+msgid "Where it's so, the rules below it don't count"
+msgstr "满足时，不再应用下面的规则"
+
+msgid "Without the values themselves"
+msgstr "不显示值"
+
+msgid "The other way round"
+msgstr "反转次序"

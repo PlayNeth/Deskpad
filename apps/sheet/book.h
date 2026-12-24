@@ -346,7 +346,10 @@ void cond_cut(Cond *c, Rect q);                          /* (not there any more)
 void cond_join(Cond *c, Rect q);                         /* (there too) */
 void conds_tidy(Tab *t);                                 /* (those that are nowhere now: gone) */
 void conds_shift(Book *b, int slot, const Moves *m);     /* (rows or columns put in or taken out there) */
-void conds_paste(Book *b, int from, const Tab *was, Rect q, int slot, Rect to, int turned);   /* (as those cells have them; was: the sheet as it was. Within edit_begin) */
+int cond_alike(const Cond *a, const Cond *b);            /* (the same, wherever they are) */
+void conds_paste(Book *b, const Tab *was, Rect q, int slot, Rect to, int turned);   /* (as those cells have them, of a sheet that had was's. Within edit_begin) */
+int conds_clear(Book *b, int slot, Rect q);              /* (none there; 0: there weren't any) */
+void conds_moved(Book *b, int slot, Rect q, int dr, int dc, int to);   /* (cells that rules read have moved: they go on reading them) */
 char *cond_says(const Cond *c);                          /* (a formula that comes to the same, for its corner cell written as %s; NULL: it has none. malloc'd) */
 int cond_formula(Book *b, Cond *c, int slot, int i, const char *text, int dialect);   /* (0: it isn't one) */
 void cond_set_says(Book *b, Cond *c, int slot);          /* (its formula made from what it is) */

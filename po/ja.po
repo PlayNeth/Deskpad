@@ -21290,3 +21290,147 @@ msgstr "プログラムを起動するリンクや、クリックなしで動作
 
 msgid "A table can't be moved over another one."
 msgstr "表を別の表の上に移動することはできません。"
+
+msgid "Its value"
+msgstr "セルの値"
+
+msgid "A formula"
+msgstr "数式"
+
+msgid "Its text"
+msgstr "セルの文字列"
+
+msgid "Empty or not"
+msgstr "空白かどうか"
+
+msgid "A date"
+msgstr "日付"
+
+msgid "The highest or lowest"
+msgstr "上位または下位"
+
+msgid "Above or below the average"
+msgstr "平均より上または下"
+
+msgid "Repeated or not"
+msgstr "重複かどうか"
+
+msgid "Color scale"
+msgstr "カラー スケール"
+
+msgid "Data bars"
+msgstr "データ バー"
+
+msgid "is between"
+msgstr "次の値の間"
+
+msgid "isn't between"
+msgstr "次の値の間以外"
+
+msgid "Today"
+msgstr "今日"
+
+msgid "Yesterday"
+msgstr "昨日"
+
+msgid "Tomorrow"
+msgstr "明日"
+
+msgid "The last 7 days"
+msgstr "過去 7 日間"
+
+msgid "This week"
+msgstr "今週"
+
+msgid "Last week"
+msgstr "先週"
+
+msgid "Next week"
+msgstr "来週"
+
+msgid "This month"
+msgstr "今月"
+
+msgid "Last month"
+msgstr "先月"
+
+msgid "Next month"
+msgstr "来月"
+
+msgid "Empty"
+msgstr "空白"
+
+msgid "Not empty"
+msgstr "空白以外"
+
+msgid "An error"
+msgstr "エラー"
+
+msgid "Not an error"
+msgstr "エラー以外"
+
+msgid "There more than once"
+msgstr "重複する値"
+
+msgid "There only once"
+msgstr "一意の値"
+
+msgid "Highest"
+msgstr "上位"
+
+msgid "Lowest"
+msgstr "下位"
+
+msgid "Above the average"
+msgstr "平均より上"
+
+msgid "Below the average"
+msgstr "平均より下"
+
+msgid "The average or above"
+msgstr "平均以上"
+
+msgid "The average or below"
+msgstr "平均以下"
+
+msgid "Lowest:"
+msgstr "最小値:"
+
+msgid "Middle:"
+msgstr "中間値:"
+
+msgid "Highest:"
+msgstr "最大値:"
+
+msgid "Conditional Formatting"
+msgstr "条件付き書式"
+
+msgid "Conditional Formatting..."
+msgstr "条件付き書式..."
+
+msgid "The formula has something that isn't right."
+msgstr "数式に正しくない部分があります。"
+
+msgid "The rules on the cells chosen. Those above come first:"
+msgstr "選んだセルのルール。上のものが優先されます:"
+
+msgid "All of this sheet's rules"
+msgstr "このシートのすべてのルール"
+
+msgid "Goes by:"
+msgstr "基準:"
+
+msgid "Per cent of them"
+msgstr "パーセント"
+
+msgid "Letters:"
+msgstr "文字:"
+
+msgid "Where it's so, the rules below it don't count"
+msgstr "条件を満たす場合は、下のルールを適用しない"
+
+msgid "Without the values themselves"
+msgstr "値を表示しない"
+
+msgid "The other way round"
+msgstr "順序を逆にする"

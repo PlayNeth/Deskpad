@@ -21432,3 +21432,147 @@ msgstr "ссылки, запускающие программы или сраб�
 
 msgid "A table can't be moved over another one."
 msgstr "Таблицу нельзя переместить поверх другой."
+
+msgid "Its value"
+msgstr "Значение"
+
+msgid "A formula"
+msgstr "Формула"
+
+msgid "Its text"
+msgstr "Текст"
+
+msgid "Empty or not"
+msgstr "Пустая или нет"
+
+msgid "A date"
+msgstr "Дата"
+
+msgid "The highest or lowest"
+msgstr "Наибольшие или наименьшие"
+
+msgid "Above or below the average"
+msgstr "Выше или ниже среднего"
+
+msgid "Repeated or not"
+msgstr "Повторяется или нет"
+
+msgid "Color scale"
+msgstr "Цветовая шкала"
+
+msgid "Data bars"
+msgstr "Гистограммы"
+
+msgid "is between"
+msgstr "между"
+
+msgid "isn't between"
+msgstr "не между"
+
+msgid "Today"
+msgstr "Сегодня"
+
+msgid "Yesterday"
+msgstr "Вчера"
+
+msgid "Tomorrow"
+msgstr "Завтра"
+
+msgid "The last 7 days"
+msgstr "За последние 7 дней"
+
+msgid "This week"
+msgstr "На этой неделе"
+
+msgid "Last week"
+msgstr "На прошлой неделе"
+
+msgid "Next week"
+msgstr "На следующей неделе"
+
+msgid "This month"
+msgstr "В этом месяце"
+
+msgid "Last month"
+msgstr "В прошлом месяце"
+
+msgid "Next month"
+msgstr "В следующем месяце"
+
+msgid "Empty"
+msgstr "Пустая"
+
+msgid "Not empty"
+msgstr "Непустая"
+
+msgid "An error"
+msgstr "Ошибка"
+
+msgid "Not an error"
+msgstr "Не ошибка"
+
+msgid "There more than once"
+msgstr "Встречается несколько раз"
+
+msgid "There only once"
+msgstr "Встречается один раз"
+
+msgid "Highest"
+msgstr "Наибольшие"
+
+msgid "Lowest"
+msgstr "Наименьшие"
+
+msgid "Above the average"
+msgstr "Выше среднего"
+
+msgid "Below the average"
+msgstr "Ниже среднего"
+
+msgid "The average or above"
+msgstr "Среднее или выше"
+
+msgid "The average or below"
+msgstr "Среднее или ниже"
+
+msgid "Lowest:"
+msgstr "Наименьшее:"
+
+msgid "Middle:"
+msgstr "Среднее:"
+
+msgid "Highest:"
+msgstr "Наибольшее:"
+
+msgid "Conditional Formatting"
+msgstr "Условное форматирование"
+
+msgid "Conditional Formatting..."
+msgstr "Условное форматирование..."
+
+msgid "The formula has something that isn't right."
+msgstr "В формуле что-то не так."
+
+msgid "The rules on the cells chosen. Those above come first:"
+msgstr "Правила выбранных ячеек. Верхние применяются первыми:"
+
+msgid "All of this sheet's rules"
+msgstr "Все правила этого листа"
+
+msgid "Goes by:"
+msgstr "По:"
+
+msgid "Per cent of them"
+msgstr "Процентов от всех"
+
+msgid "Letters:"
+msgstr "Буквы:"
+
+msgid "Where it's so, the rules below it don't count"
+msgstr "Где оно выполняется, правила ниже не действуют"
+
+msgid "Without the values themselves"
+msgstr "Без самих значений"
+
+msgid "The other way round"
+msgstr "В обратном порядке"

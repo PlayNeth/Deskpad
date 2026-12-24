@@ -132,6 +132,7 @@ void cond_draw(Paper *p, const CondLook *l, int h_, double x, double y, double w
 /* ---- condui.c ---- */
 void cond_box(void);                    /* (Conditional Formatting, for what's chosen) */
 void conds_closed(void);
+void conds_follow(void);                /* (the book's changed: so may its rules have) */
 
 /* ---- pics.c ---- */
 void pic_draw(Paper *p, const Chart *c, double x, double y, double w, double h);

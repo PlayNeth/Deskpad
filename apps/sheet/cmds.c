@@ -187,6 +187,8 @@ void look_decimals(int more)
 
 static UiWindow *name_win;
 static Cell *brush;
+static Tab brush_rules;                  /* (only its conditional formats: the sheet's it was taken from) */
+static Rect brush_q;
 static int bh, bw, brush_keep;
 int painter_on(void) { return brush != NULL; }
 
@@ -201,6 +203,8 @@ void cmd_painter(int keep)
 	Rect q = used(chosen());
 	bh = q.r1 - q.r0 + 1, bw = q.c1 - q.c0 + 1, brush_keep = keep;
 	bh = bh > 1000 ? 1000 : bh, bw = bw > 200 ? 200 : bw;
+	brush_q = (Rect){q.r0, q.c0, q.r0 + bh - 1, q.c0 + bw - 1};
+	conds_drop(&brush_rules), conds_copy(&brush_rules, cur());
 	brush = calloc((size_t)bh * (size_t)bw, sizeof *brush);
 	for (int i = 0; brush && i < bh * bw; i++)
 		brush[i] = book_get(book, gcol(q.c0 + i % bw), q.r0 + i / bw);
@@ -216,6 +220,7 @@ void painter_used(void)
 	for (int r = q.r0; r <= q.r1; r++)
 		for (int c = q.c0; c <= q.c1; c++)
 			edit_style(book, gcol(c), r, brush[(r - q.r0) % bh * bw + (c - q.c0) % bw].st);
+	conds_paste(book, &brush_rules, brush_q, book->active, q, 0);
 	edit_end(book);
 	if (!brush_keep)
 		free(brush), brush = NULL;
@@ -225,6 +230,7 @@ void painter_used(void)
 /* ---------- copied, cut and pasted ---------- */
 
 static struct { Cell *c; int h, w, slot, cut, marked; long serial; Rect from; char *text; } clip = {.slot = -1};
+static Tab clip_rules;                   /* (its conditional formats: the sheet's it's from) */
 static int paste_how;
 
 static int still_cut(void) { return clip.cut && clip.serial == book->serial; }   /* (nothing's been changed since: what was cut is where it was) */
@@ -241,7 +247,7 @@ void cmds_closed(void)
 	if (name_win)
 		ui_close(name_win);
 	over_forget();
-	free(clip.c), free(clip.text), free(brush);
+	free(clip.c), free(clip.text), free(brush), conds_drop(&clip_rules), conds_drop(&brush_rules);
 	clip.c = NULL, clip.text = NULL, brush = NULL, clip.marked = clip.cut = 0;
 }
 
@@ -262,6 +268,7 @@ void cmd_copy(int cut)
 	}
 	free(clip.c), free(clip.text), over_forget();
 	clip.c = malloc(n * sizeof *clip.c), clip.h = q.r1 - q.r0 + 1 - out, clip.w = q.c1 - q.c0 + 1, clip.slot = book->active, clip.from = q, clip.cut = cut, clip.marked = 1, clip.serial = book->serial;
+	conds_drop(&clip_rules), conds_copy(&clip_rules, cur());
 	Text t = {0};
 	char b[1024];
 	for (int r = q.r0, i = 0; clip.c && r <= q.r1; r++) {
@@ -368,6 +375,8 @@ static void moved_cells(int r, int c)   /* (what was cut, to here: all that read
 		edit_cell(book, gcol(c + cc), r + rr, k);
 	}
 	tables_moved(slot, q, to, dr, dc);
+	conds_moved(book, slot, q, dr, dc, to), conds_clear(book, slot, q);
+	conds_paste(book, &clip_rules, q, to, (Rect){r, c, r + clip.h - 1, c + clip.w - 1}, 0);
 	edit_end(book);
 	clip.cut = clip.marked = 0;
 	choose_rect((Rect){r, c, r + clip.h - 1, c + clip.w - 1});
@@ -410,6 +419,8 @@ static void pasted(const char *s, size_t len)
 					edit_style(book, gcol(c + j), r + i, k.st);
 				}
 			}
+		if (how != 1)   /* (rows its filter left out aren't among them: as if those that are were together) */
+			conds_paste(book, &clip_rules, (Rect){clip.from.r0, clip.from.c0, clip.from.r0 + clip.h - 1, clip.from.c1}, book->active, (Rect){r, c, r + th - 1, c + tw - 1}, how == 3);
 		edit_end(book);
 		choose_rect((Rect){r, c, r + th - 1, c + tw - 1});
 		return;
@@ -483,7 +494,13 @@ void cmd_clear(int looks)
 {
 	Rect q = chosen(), u = used(q);
 	if (looks) {
+		if (!edit_commit())
+			return;
+		edit_begin(book, _("Clear Formats"));
+		conds_clear(book, book->active, q);
 		look((Look){.what = LOOK_ALL}, _("Clear Formats"));
+		edit_end(book);
+		refresh();
 		return;
 	}
 	edit_begin(book, _("Clear"));
@@ -590,6 +607,26 @@ static void fill_line(int gr, int gc, int n, int many, int down, int back)
 	free(k);
 }
 
+/* the rules too, on as many whole times over as there are, and on what's left */
+static void fill_rules(Rect q, Rect to)
+{
+	Tab was = {0};
+	int down = to.r0 != q.r0 || to.r1 != q.r1, n = down ? q.r1 - q.r0 + 1 : q.c1 - q.c0 + 1;
+	conds_copy(&was, cur());
+	if (to.r1 > q.r1 || to.c1 > q.c1)
+		down ? (to.r0 = q.r1 + 1) : (to.c0 = q.c1 + 1), conds_paste(book, &was, q, book->active, to, 0);
+	else {
+		int left = (down ? q.r0 - to.r0 : q.c0 - to.c0) % n;
+		Rect a = to, b = to, part = q;
+		down ? (a.r0 += left, a.r1 = q.r0 - 1, b.r1 = to.r0 + left - 1, part.r0 = q.r1 + 1 - left) : (a.c0 += left, a.c1 = q.c0 - 1, b.c1 = to.c0 + left - 1, part.c0 = q.c1 + 1 - left);
+		if (a.r0 <= a.r1 && a.c0 <= a.c1)
+			conds_paste(book, &was, q, book->active, a, 0);
+		if (left)
+			conds_paste(book, &was, part, book->active, b, 0);
+	}
+	conds_drop(&was);
+}
+
 void cmd_fill(Rect q, Rect to)
 {
 	edit_begin(book, _("Fill"));
@@ -599,6 +636,7 @@ void cmd_fill(Rect q, Rect to)
 	else
 		for (int r = q.r0; r <= q.r1; r++)
 			to.c1 > q.c1 ? fill_line(r, q.c0, q.c1 - q.c0 + 1, to.c1 - q.c1, 0, 0) : fill_line(r, q.c0, q.c1 - q.c0 + 1, q.c0 - to.c0, 0, 1);
+	fill_rules(q, to);
 	edit_end(book);
 	choose_rect(to);
 }
@@ -620,6 +658,7 @@ void cmd_fill_way(int right)   /* (Ctrl+D, Ctrl+R: as the first of them; one alo
 			edit_cell(book, gcol(c), r, (Cell){k.v, k.f, 0});
 			edit_style(book, gcol(c), r, k.st);
 		}
+	fill_rules(right ? (Rect){q.r0, c0, q.r1, c0} : (Rect){r0, q.c0, r0, q.c1}, (Rect){right ? q.r0 : r0, right ? c0 : q.c0, q.r1, q.c1});
 	edit_end(book);
 	refresh();
 }
@@ -666,6 +705,12 @@ void cmd_insert(int rows, int out)
 				if (st > 1)
 					edit_style(book, gcol(c), r, st);
 			}
+	if (!out && at) {
+		Tab was = {0};
+		conds_copy(&was, cur());
+		conds_paste(book, &was, rows ? (Rect){at - 1, 0, at - 1, COLS - 1} : (Rect){0, at - 1, ROWS - 1, at - 1}, book->active, rows ? (Rect){at, 0, at + n - 1, COLS - 1} : (Rect){0, at, ROWS - 1, at + n - 1}, 0);
+		conds_drop(&was);
+	}
 	edit_end(book);
 	refresh();
 }

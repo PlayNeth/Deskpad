@@ -21645,3 +21645,147 @@ msgstr "ارتباطات تشغّل برامج أو تعمل دون نقر"
 
 msgid "A table can't be moved over another one."
 msgstr "لا يمكن نقل جدول فوق جدول آخر."
+
+msgid "Its value"
+msgstr "قيمتها"
+
+msgid "A formula"
+msgstr "صيغة"
+
+msgid "Its text"
+msgstr "نصها"
+
+msgid "Empty or not"
+msgstr "فارغة أم لا"
+
+msgid "A date"
+msgstr "تاريخ"
+
+msgid "The highest or lowest"
+msgstr "الأعلى أو الأدنى"
+
+msgid "Above or below the average"
+msgstr "فوق المتوسط أو تحته"
+
+msgid "Repeated or not"
+msgstr "مكررة أم لا"
+
+msgid "Color scale"
+msgstr "تدرج الألوان"
+
+msgid "Data bars"
+msgstr "أشرطة البيانات"
+
+msgid "is between"
+msgstr "بين"
+
+msgid "isn't between"
+msgstr "ليست بين"
+
+msgid "Today"
+msgstr "اليوم"
+
+msgid "Yesterday"
+msgstr "أمس"
+
+msgid "Tomorrow"
+msgstr "غدًا"
+
+msgid "The last 7 days"
+msgstr "آخر 7 أيام"
+
+msgid "This week"
+msgstr "هذا الأسبوع"
+
+msgid "Last week"
+msgstr "الأسبوع الماضي"
+
+msgid "Next week"
+msgstr "الأسبوع القادم"
+
+msgid "This month"
+msgstr "هذا الشهر"
+
+msgid "Last month"
+msgstr "الشهر الماضي"
+
+msgid "Next month"
+msgstr "الشهر القادم"
+
+msgid "Empty"
+msgstr "فارغة"
+
+msgid "Not empty"
+msgstr "غير فارغة"
+
+msgid "An error"
+msgstr "خطأ"
+
+msgid "Not an error"
+msgstr "ليست خطأ"
+
+msgid "There more than once"
+msgstr "تظهر أكثر من مرة"
+
+msgid "There only once"
+msgstr "تظهر مرة واحدة فقط"
+
+msgid "Highest"
+msgstr "الأعلى"
+
+msgid "Lowest"
+msgstr "الأدنى"
+
+msgid "Above the average"
+msgstr "فوق المتوسط"
+
+msgid "Below the average"
+msgstr "تحت المتوسط"
+
+msgid "The average or above"
+msgstr "المتوسط أو فوقه"
+
+msgid "The average or below"
+msgstr "المتوسط أو تحته"
+
+msgid "Lowest:"
+msgstr "الأدنى:"
+
+msgid "Middle:"
+msgstr "الوسط:"
+
+msgid "Highest:"
+msgstr "الأعلى:"
+
+msgid "Conditional Formatting"
+msgstr "التنسيق الشرطي"
+
+msgid "Conditional Formatting..."
+msgstr "التنسيق الشرطي..."
+
+msgid "The formula has something that isn't right."
+msgstr "في الصيغة شيء غير صحيح."
+
+msgid "The rules on the cells chosen. Those above come first:"
+msgstr "قواعد الخلايا المختارة. الأعلى أولًا:"
+
+msgid "All of this sheet's rules"
+msgstr "كل قواعد هذه الورقة"
+
+msgid "Goes by:"
+msgstr "حسب:"
+
+msgid "Per cent of them"
+msgstr "بالمئة منها"
+
+msgid "Letters:"
+msgstr "الحروف:"
+
+msgid "Where it's so, the rules below it don't count"
+msgstr "حيث تتحقق، لا تُحتسب القواعد التي تحتها"
+
+msgid "Without the values themselves"
+msgstr "دون القيم نفسها"
+
+msgid "The other way round"
+msgstr "بالعكس"
