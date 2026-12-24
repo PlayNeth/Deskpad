@@ -533,6 +533,205 @@ static double num(const char *v)   /* (the C way: '.' whatever the language) */
 	return isfinite(d) ? d : 0;
 }
 
+/* the lines of a project file: each one's pairs, after its first word */
+static void read_video(char *rest)
+{
+	char *key, *val;
+	while (next_kv(&rest, &key, &val)) {
+		if (!strcmp(key, "w"))
+			P.w = atoi(val);
+		else if (!strcmp(key, "h"))
+			P.h = atoi(val);
+		else if (!strcmp(key, "fps"))
+			sscanf(val, "%d/%d", &P.fps_num, &P.fps_den);
+		else if (!strcmp(key, "loop_a"))
+			P.loop_a = num(val);
+		else if (!strcmp(key, "loop_b"))
+			P.loop_b = num(val);
+	}
+	if (P.w < 16 || P.w > 8192 || P.h < 16 || P.h > 8192)
+		P.w = 1920, P.h = 1080;
+	if (P.fps_num <= 0 || P.fps_den <= 0 || (double)P.fps_num / P.fps_den > 240)
+		P.fps_num = 30000, P.fps_den = 1001;
+}
+
+static void read_media(char *rest)
+{
+	char *key, *val;
+	char *path = NULL, *rel = NULL;
+	while (next_kv(&rest, &key, &val))
+		if (!strcmp(key, "path") && *val)
+			path = val;
+		else if (!strcmp(key, "rel"))
+			rel = val;
+	if (path)
+		media_add(locate(path, rel));
+}
+
+static int read_track(char *rest)   /* (0: no memory for it) */
+{
+	char *key, *val;
+	Track *t = track_add(TR_VIDEO, -1);
+	if (!t)
+		return 0;
+	while (next_kv(&rest, &key, &val)) {
+		if (!strcmp(key, "kind"))
+			t->kind = strcmp(val, "audio") ? TR_VIDEO : TR_AUDIO;
+		else if (!strcmp(key, "name"))
+			snprintf(t->name, sizeof t->name, "%s", val);
+		else if (!strcmp(key, "level"))
+			t->level = num(val);
+		else if (!strcmp(key, "pan"))
+			t->pan = num(val);
+		else if (!strcmp(key, "mute"))
+			t->mute = atoi(val) != 0;
+		else if (!strcmp(key, "solo"))
+			t->solo = atoi(val) != 0;
+		else if (!strcmp(key, "height"))
+			t->height = atoi(val);
+	}
+	if (t->height < 30 || t->height > 400)
+		t->height = t->kind == TR_VIDEO ? 62 : 56;
+	t->level = t->level < 0 ? 0 : t->level > 4 ? 4 : t->level;
+	t->pan = t->pan < -1 ? -1 : t->pan > 1 ? 1 : t->pan;
+	return 1;
+}
+
+/* an event's level by time: "t:v t:v ..." */
+static void read_env(Event *e, char *val)
+{
+	for (char *q = val; *q && e->n_env < ENV_MAX;) {
+		char *colon = strchr(q, ':');
+		if (!colon)
+			break;
+		*colon = 0;
+		char *sp = strchr(colon + 1, ' ');
+		if (sp)
+			*sp = 0;
+		e->env[e->n_env].t = num(q), e->env[e->n_env].v = num(colon + 1);
+		e->n_env++;
+		if (!sp)
+			break;
+		q = sp + 1;
+	}
+}
+
+/* how an event looks: its text's size, its colours, Pan/Crop, its effects */
+static void read_look(Event *e, const char *key, char *val)
+{
+	if (!strcmp(key, "size"))
+		e->size = atoi(val);
+	else if (!strcmp(key, "color"))
+		e->color = (uint32_t)strtoul(val, NULL, 16) & 0xffffff;
+	else if (!strcmp(key, "back"))
+		e->back = (uint32_t)strtoul(val, NULL, 16);
+	else if (!strncmp(key, "zoom", 4) && (key[4] == '0' || key[4] == '1') && !key[5])
+		e->zoom[key[4] - '0'] = num(val);
+	else if (!strncmp(key, "pan_x", 5) && (key[5] == '0' || key[5] == '1') && !key[6])
+		e->pan_x[key[5] - '0'] = num(val);
+	else if (!strncmp(key, "pan_y", 5) && (key[5] == '0' || key[5] == '1') && !key[6])
+		e->pan_y[key[5] - '0'] = num(val);
+	else if (!strcmp(key, "pan_end"))
+		e->pan_end = atoi(val) != 0;
+	else if (!strcmp(key, "bright"))
+		e->fx_bright = num(val);
+	else if (!strcmp(key, "contrast"))
+		e->fx_contrast = num(val);
+	else if (!strcmp(key, "sat"))
+		e->fx_sat = num(val);
+	else if (!strcmp(key, "blur"))
+		e->fx_blur = num(val);
+	else if (!strcmp(key, "sepia"))
+		e->fx_sepia = atoi(val) != 0;
+	else if (!strcmp(key, "env"))
+		read_env(e, val);
+}
+
+/* what a file can say of an event, kept to what makes sense */
+static void keep_sane(Event *e)
+{
+	e->fade_in = e->fade_in < 0 ? 0 : e->fade_in > e->length ? e->length : e->fade_in;
+	e->fade_out = e->fade_out < 0 ? 0 : e->fade_out > e->length ? e->length : e->fade_out;
+	e->size = e->size < 8 ? 8 : e->size > 1000 ? 1000 : e->size;
+	for (int k = 0; k < 2; k++) {
+		e->zoom[k] = e->zoom[k] < 0 ? 0 : e->zoom[k] > 3 ? 3 : e->zoom[k];
+		e->pan_x[k] = e->pan_x[k] < -0.5 ? -0.5 : e->pan_x[k] > 0.5 ? 0.5 : e->pan_x[k];
+		e->pan_y[k] = e->pan_y[k] < -0.5 ? -0.5 : e->pan_y[k] > 0.5 ? 0.5 : e->pan_y[k];
+	}
+	e->fx_bright = e->fx_bright < -1 ? -1 : e->fx_bright > 1 ? 1 : e->fx_bright;
+	e->fx_contrast = e->fx_contrast < -1 ? -1 : e->fx_contrast > 1 ? 1 : e->fx_contrast;
+	e->fx_sat = e->fx_sat < -1 ? -1 : e->fx_sat > 1 ? 1 : e->fx_sat;
+	e->fx_blur = e->fx_blur < 0 ? 0 : e->fx_blur > 20 ? 20 : e->fx_blur;
+	for (int k = 0; k < e->n_env; k++) {   /* (in time order, inside the event, 0..1) */
+		EnvPoint *q = &e->env[k];
+		q->v = q->v < 0 ? 0 : q->v > 1 ? 1 : q->v;
+		q->t = q->t < 0 ? 0 : q->t > e->length ? e->length : q->t;
+		if (k && q->t < e->env[k - 1].t)
+			q->t = e->env[k - 1].t;
+	}
+}
+
+static void read_event(char *rest, int *maxgroup)
+{
+	char *key, *val;
+	Event e = {.level = 1, .size = 96, .color = 0xffffff};
+	char *path = NULL, *text = NULL, *rel = NULL;
+	while (next_kv(&rest, &key, &val)) {
+		if (!strcmp(key, "rel"))
+			rel = val;
+		else if (!strcmp(key, "kind"))
+			e.kind = !strcmp(val, "title") ? EV_TITLE : !strcmp(val, "color") ? EV_COLOR : EV_MEDIA;
+		else if (!strcmp(key, "path"))
+			path = val;
+		else if (!strcmp(key, "text"))
+			text = val;
+		else if (!strcmp(key, "start"))
+			e.start = num(val);
+		else if (!strcmp(key, "length"))
+			e.length = num(val);
+		else if (!strcmp(key, "offset"))
+			e.offset = num(val);
+		else if (!strcmp(key, "fade_in"))
+			e.fade_in = num(val);
+		else if (!strcmp(key, "fade_out"))
+			e.fade_out = num(val);
+		else if (!strcmp(key, "level"))
+			e.level = num(val);
+		else if (!strcmp(key, "group"))
+			e.group = atoi(val);
+		else if (!strcmp(key, "trans"))
+			for (int i = 0; i < TX_COUNT; i++)
+				if (!strcmp(val, tx_names[i]))
+					e.trans = (TransKind)i;
+		read_look(&e, key, val);
+	}
+	if (e.kind == EV_MEDIA && (!path || !*path))
+		return;
+	if (!(e.length > 0) || e.start < 0 || e.offset < 0)
+		return;
+	keep_sane(&e);
+	e.path = e.kind == EV_MEDIA ? (char *)locate(path, rel) : NULL;
+	e.text = e.kind == EV_TITLE ? (text ? text : "") : NULL;
+	if (e.group > *maxgroup)
+		*maxgroup = e.group;
+	event_add(P.ntr - 1, &e);
+}
+
+static void read_marker(char *rest)
+{
+	char *key, *val;
+	Marker m = {0};
+	while (next_kv(&rest, &key, &val)) {
+		if (!strcmp(key, "t"))
+			m.t = num(val);
+		else if (!strcmp(key, "name"))
+			snprintf(m.name, sizeof m.name, "%s", val);
+	}
+	Marker *nm = realloc(P.mk, sizeof *nm * (size_t)(P.nmk + 1));
+	if (nm)
+		P.mk = nm, P.mk[P.nmk++] = m;
+}
+
 static int deserialize(char *text, char *err, size_t errn)
 {
 	char *save = NULL, *line = strtok_r(text, "\n", &save);
@@ -545,172 +744,22 @@ static int deserialize(char *text, char *err, size_t errn)
 	P.loop_a = P.loop_b = 0;
 	int maxgroup = 0;
 	while ((line = strtok_r(NULL, "\n", &save))) {
-		char *sp = strchr(line, ' '), *key, *val;
+		char *sp = strchr(line, ' ');
 		if (!sp)
 			continue;
 		*sp = 0;
 		char *rest = sp + 1;
-		if (!strcmp(line, "video")) {
-			while (next_kv(&rest, &key, &val)) {
-				if (!strcmp(key, "w"))
-					P.w = atoi(val);
-				else if (!strcmp(key, "h"))
-					P.h = atoi(val);
-				else if (!strcmp(key, "fps"))
-					sscanf(val, "%d/%d", &P.fps_num, &P.fps_den);
-				else if (!strcmp(key, "loop_a"))
-					P.loop_a = num(val);
-				else if (!strcmp(key, "loop_b"))
-					P.loop_b = num(val);
-			}
-			if (P.w < 16 || P.w > 8192 || P.h < 16 || P.h > 8192)
-				P.w = 1920, P.h = 1080;
-			if (P.fps_num <= 0 || P.fps_den <= 0 || (double)P.fps_num / P.fps_den > 240)
-				P.fps_num = 30000, P.fps_den = 1001;
-		} else if (!strcmp(line, "media")) {
-			char *path = NULL, *rel = NULL;
-			while (next_kv(&rest, &key, &val))
-				if (!strcmp(key, "path") && *val)
-					path = val;
-				else if (!strcmp(key, "rel"))
-					rel = val;
-			if (path)
-				media_add(locate(path, rel));
-		} else if (!strcmp(line, "track")) {
-			Track *t = track_add(TR_VIDEO, -1);
-			if (!t)
+		if (!strcmp(line, "video"))
+			read_video(rest);
+		else if (!strcmp(line, "media"))
+			read_media(rest);
+		else if (!strcmp(line, "track")) {
+			if (!read_track(rest))
 				break;
-			while (next_kv(&rest, &key, &val)) {
-				if (!strcmp(key, "kind"))
-					t->kind = strcmp(val, "audio") ? TR_VIDEO : TR_AUDIO;
-				else if (!strcmp(key, "name"))
-					snprintf(t->name, sizeof t->name, "%s", val);
-				else if (!strcmp(key, "level"))
-					t->level = num(val);
-				else if (!strcmp(key, "pan"))
-					t->pan = num(val);
-				else if (!strcmp(key, "mute"))
-					t->mute = atoi(val) != 0;
-				else if (!strcmp(key, "solo"))
-					t->solo = atoi(val) != 0;
-				else if (!strcmp(key, "height"))
-					t->height = atoi(val);
-			}
-			if (t->height < 30 || t->height > 400)
-				t->height = t->kind == TR_VIDEO ? 62 : 56;
-			t->level = t->level < 0 ? 0 : t->level > 4 ? 4 : t->level;
-			t->pan = t->pan < -1 ? -1 : t->pan > 1 ? 1 : t->pan;
-		} else if (!strcmp(line, "event") && P.ntr > 0) {
-			Event e = {.level = 1, .size = 96, .color = 0xffffff};
-			char *path = NULL, *text = NULL, *rel = NULL;
-			while (next_kv(&rest, &key, &val)) {
-				if (!strcmp(key, "rel"))
-					rel = val;
-				else if (!strcmp(key, "kind"))
-					e.kind = !strcmp(val, "title") ? EV_TITLE : !strcmp(val, "color") ? EV_COLOR : EV_MEDIA;
-				else if (!strcmp(key, "path"))
-					path = val;
-				else if (!strcmp(key, "text"))
-					text = val;
-				else if (!strcmp(key, "start"))
-					e.start = num(val);
-				else if (!strcmp(key, "length"))
-					e.length = num(val);
-				else if (!strcmp(key, "offset"))
-					e.offset = num(val);
-				else if (!strcmp(key, "fade_in"))
-					e.fade_in = num(val);
-				else if (!strcmp(key, "fade_out"))
-					e.fade_out = num(val);
-				else if (!strcmp(key, "level"))
-					e.level = num(val);
-				else if (!strcmp(key, "group"))
-					e.group = atoi(val);
-				else if (!strcmp(key, "trans"))
-					for (int i = 0; i < TX_COUNT; i++)
-						if (!strcmp(val, tx_names[i]))
-							e.trans = (TransKind)i;
-				if (!strcmp(key, "size"))
-					e.size = atoi(val);
-				else if (!strcmp(key, "color"))
-					e.color = (uint32_t)strtoul(val, NULL, 16) & 0xffffff;
-				else if (!strcmp(key, "back"))
-					e.back = (uint32_t)strtoul(val, NULL, 16);
-				else if (!strncmp(key, "zoom", 4) && (key[4] == '0' || key[4] == '1') && !key[5])
-					e.zoom[key[4] - '0'] = num(val);
-				else if (!strncmp(key, "pan_x", 5) && (key[5] == '0' || key[5] == '1') && !key[6])
-					e.pan_x[key[5] - '0'] = num(val);
-				else if (!strncmp(key, "pan_y", 5) && (key[5] == '0' || key[5] == '1') && !key[6])
-					e.pan_y[key[5] - '0'] = num(val);
-				else if (!strcmp(key, "pan_end"))
-					e.pan_end = atoi(val) != 0;
-				else if (!strcmp(key, "bright"))
-					e.fx_bright = num(val);
-				else if (!strcmp(key, "contrast"))
-					e.fx_contrast = num(val);
-				else if (!strcmp(key, "sat"))
-					e.fx_sat = num(val);
-				else if (!strcmp(key, "blur"))
-					e.fx_blur = num(val);
-				else if (!strcmp(key, "sepia"))
-					e.fx_sepia = atoi(val) != 0;
-				else if (!strcmp(key, "env")) {
-					for (char *q = val; *q && e.n_env < ENV_MAX;) {
-						char *colon = strchr(q, ':');
-						if (!colon)
-							break;
-						*colon = 0;
-						char *sp = strchr(colon + 1, ' ');
-						if (sp)
-							*sp = 0;
-						e.env[e.n_env].t = num(q), e.env[e.n_env].v = num(colon + 1);
-						e.n_env++;
-						if (!sp)
-							break;
-						q = sp + 1;
-					}
-				}
-			}
-			if (e.kind == EV_MEDIA && (!path || !*path))
-				continue;
-			if (!(e.length > 0) || e.start < 0 || e.offset < 0)
-				continue;
-			e.fade_in = e.fade_in < 0 ? 0 : e.fade_in > e.length ? e.length : e.fade_in;
-			e.fade_out = e.fade_out < 0 ? 0 : e.fade_out > e.length ? e.length : e.fade_out;
-			e.size = e.size < 8 ? 8 : e.size > 1000 ? 1000 : e.size;
-			for (int k = 0; k < 2; k++) {   /* (what a file can say, kept to what makes sense) */
-				e.zoom[k] = e.zoom[k] < 0 ? 0 : e.zoom[k] > 3 ? 3 : e.zoom[k];
-				e.pan_x[k] = e.pan_x[k] < -0.5 ? -0.5 : e.pan_x[k] > 0.5 ? 0.5 : e.pan_x[k];
-				e.pan_y[k] = e.pan_y[k] < -0.5 ? -0.5 : e.pan_y[k] > 0.5 ? 0.5 : e.pan_y[k];
-			}
-			e.fx_bright = e.fx_bright < -1 ? -1 : e.fx_bright > 1 ? 1 : e.fx_bright;
-			e.fx_contrast = e.fx_contrast < -1 ? -1 : e.fx_contrast > 1 ? 1 : e.fx_contrast;
-			e.fx_sat = e.fx_sat < -1 ? -1 : e.fx_sat > 1 ? 1 : e.fx_sat;
-			e.fx_blur = e.fx_blur < 0 ? 0 : e.fx_blur > 20 ? 20 : e.fx_blur;
-			for (int k = 0; k < e.n_env; k++) {   /* (in time order, inside the event, 0..1) */
-				EnvPoint *q = &e.env[k];
-				q->v = q->v < 0 ? 0 : q->v > 1 ? 1 : q->v;
-				q->t = q->t < 0 ? 0 : q->t > e.length ? e.length : q->t;
-				if (k && q->t < e.env[k - 1].t)
-					q->t = e.env[k - 1].t;
-			}
-			e.path = e.kind == EV_MEDIA ? (char *)locate(path, rel) : NULL;
-			e.text = e.kind == EV_TITLE ? (text ? text : "") : NULL;
-			if (e.group > maxgroup)
-				maxgroup = e.group;
-			event_add(P.ntr - 1, &e);
-		} else if (!strcmp(line, "marker")) {
-			Marker m = {0};
-			while (next_kv(&rest, &key, &val)) {
-				if (!strcmp(key, "t"))
-					m.t = num(val);
-				else if (!strcmp(key, "name"))
-					snprintf(m.name, sizeof m.name, "%s", val);
-			}
-			Marker *nm = realloc(P.mk, sizeof *nm * (size_t)(P.nmk + 1));
-			if (nm)
-				P.mk = nm, P.mk[P.nmk++] = m;
-		}
+		} else if (!strcmp(line, "event") && P.ntr > 0)
+			read_event(rest, &maxgroup);
+		else if (!strcmp(line, "marker"))
+			read_marker(rest);
 	}
 	mm_next_group = maxgroup + 1;
 	return 0;
