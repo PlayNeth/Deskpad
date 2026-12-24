@@ -36,7 +36,7 @@ int main(int argc, char **argv)
 		x = k == h ? c + 1 : 0;
 	}
 	if (!x) {
-		printf(argc > 4 ? "9 9\n" : "0 0 1000\n");
+		printf(argc > 4 ? "-1 -1\n" : "0 0 1000\n");
 		return 0;
 	}
 	XDestroyImage(im);

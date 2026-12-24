@@ -83,7 +83,9 @@ for rate in (60, 12, 5, 2):   # (from the moment the menu opens: how many times 
     p = film(rate)
     x("mousemove", 30, H - 12, "click", 1)
     came, went = map(int, subprocess.run([work + "/shade", str(H - 300), "120", "4", "turns"], capture_output=True, text=True).stdout.split())
-    if came > 1 or went > 1 or (rate > 9 and came):
+    if came < 0:
+        print(f"over one that draws {rate} times a second: the menu was not found")
+    elif came > 1 or went > 1 or (rate > 9 and came):
         print(f"over one that draws {rate} times a second: the shadow comes {came} times and goes {went}")
     start(False)
     p.kill()

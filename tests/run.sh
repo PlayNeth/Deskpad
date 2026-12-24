@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -339,6 +339,17 @@ step() {
 			sess_stop
 		else
 			line "shadowtest: 1 (the session didn't start)"; bad
+		fi;;
+	opentest)
+		m=$(missing $XSERVER xdotool) && { skip opentest "$m"; return; }
+		need_fix || { skip opentest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/opentest"; mkdir -p "$WORK/opentest"
+		cc -O2 -o "$WORK/opentest/first" "$T/opentest/first.c" -lX11 > "$LOG/opentest.txt" 2>&1 || { line "opentest: 1 (first.c didn't build)"; bad; return; }
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone"; then
+			simple opentest problems sess python3 "$T/opentest/opentest.py" "$WORK/opentest/first" "$WORK/plain" "$WORK/opentest"
+			sess_stop
+		else
+			line "opentest: 1 (the session didn't start)"; bad
 		fi;;
 	# (pictures copied and pasted: the clipboard's history and its Edit, and Paint's advanced mode; with monitors larger than the screen)
 	cliptest)
