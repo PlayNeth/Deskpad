@@ -21,7 +21,7 @@
 #define TS COMP_TILE
 #define SB UI_SCROLL_W
 
-AdvTools AT = {AT_BRUSH, 0x000000, 0xffffff, 13, 100, 100, 100, 0, 0, 32, 1, 0, 1, 0, 0, 1};
+AdvTools AT = {AT_BRUSH, 0x000000, 0xffffff, 13, 100, 100, 100, 0, 0, 32, 1, 0, 1, 0, 0};
 
 static Widget *cw;
 static Doc *D;
@@ -31,6 +31,7 @@ static void across(void) { D->sx = hb.first; }
 static int bar_held;
 static void (*on_change)(void);
 static int ant_phase;
+static int drawing;   /* (Free Transform's picture made while the canvas is drawn: no drawing asked for by that) */
 static int mouse_x = -1, mouse_y = -1;   /* (the pointer, in the canvas's screen pixels) */
 
 /* the drag in progress */
@@ -135,7 +136,7 @@ void view_damage(Doc *d, int x, int y, int w, int h)
 		d->dirty_x1 = x + w > d->dirty_x1 ? x + w : d->dirty_x1, d->dirty_y1 = y + h > d->dirty_y1 ? y + h : d->dirty_y1;
 	}
 	d->dirty = 1;
-	if (cw && d == D)
+	if (cw && d == D && !drawing)
 		ui_damage(cw);
 }
 
@@ -250,6 +251,47 @@ static void overlay_rect(Surface *s, int ox, int oy, double x0, double y0, doubl
 	XFreeGC(dpy(), gc);
 }
 
+/* Free Transform's box: a line seen on anything, black dashes on white, and its handles */
+static void draw_xform(Surface *s, int ox, int oy)
+{
+	XPoint c[5];
+	for (int i = 0; i < 5; i++) {
+		double x, y;
+		xform_point(i % 4, &x, &y);
+		x = fmin(fmax(to_scr_x(x), -8000), 8000), y = fmin(fmax(to_scr_y(y), -8000), 8000);
+		c[i] = (XPoint){(short)(ox + x), (short)(oy + y)};
+	}
+	XGCValues v = {.foreground = WhitePixel(dpy(), DefaultScreen(dpy()))};
+	GC gc = XCreateGC(dpy(), s->pm, GCForeground, &v);
+	XSetClipRectangles(dpy(), gc, 0, 0, &(XRectangle){(short)ox, (short)oy, (unsigned short)cw_w(), (unsigned short)cw_h()}, 1, Unsorted);
+	XDrawLines(dpy(), s->pm, gc, c, 5, CoordModeOrigin);
+	XSetForeground(dpy(), gc, BlackPixel(dpy(), DefaultScreen(dpy())));
+	XSetLineAttributes(dpy(), gc, 0, LineOnOffDash, CapButt, JoinMiter);
+	XSetDashes(dpy(), gc, 0, (char[]){4, 4}, 2);
+	XDrawLines(dpy(), s->pm, gc, c, 5, CoordModeOrigin);
+	XSetLineAttributes(dpy(), gc, 0, LineSolid, CapButt, JoinMiter);
+	int r = dpx(3);
+	for (int i = 0; i < 9; i++) {
+		double fx, fy;
+		xform_point(i, &fx, &fy);
+		fx = to_scr_x(fx), fy = to_scr_y(fy);
+		if (fx < -r || fy < -r || fx > cw_w() + r || fy > cw_h() + r)
+			continue;
+		int x = ox + (int)fx, y = oy + (int)fy;
+		XSetForeground(dpy(), gc, WhitePixel(dpy(), DefaultScreen(dpy())));
+		if (i < 8)
+			XFillRectangle(dpy(), s->pm, gc, x - r, y - r, (unsigned)(2 * r), (unsigned)(2 * r));
+		else   /* (the centre: a cross) */
+			XFillRectangle(dpy(), s->pm, gc, x - r - 1, y - 1, (unsigned)(2 * r + 3), 3), XFillRectangle(dpy(), s->pm, gc, x - 1, y - r - 1, 3, (unsigned)(2 * r + 3));
+		XSetForeground(dpy(), gc, BlackPixel(dpy(), DefaultScreen(dpy())));
+		if (i < 8)
+			XDrawRectangle(dpy(), s->pm, gc, x - r, y - r, (unsigned)(2 * r), (unsigned)(2 * r));
+		else
+			XDrawLine(dpy(), s->pm, gc, x - r, y, x + r, y), XDrawLine(dpy(), s->pm, gc, x, y - r, x, y + r);
+	}
+	XFreeGC(dpy(), gc);
+}
+
 static void draw(Widget *w, Surface *s)
 {
 	fill(s->pm, w->x, w->y, w->w, w->h, (RGB){128, 128, 128});
@@ -263,6 +305,9 @@ static void draw(Widget *w, Surface *s)
 	int k = 0;
 	while (k < 7 && D->zoom * (1 << (k + 1)) <= 1.0001)
 		k++;
+	drawing = 1;
+	xform_show();
+	drawing = 0;
 	ensure_levels(D, k);
 	upload(D);
 	if (!D->pm[k])
@@ -306,7 +351,11 @@ static void draw(Widget *w, Surface *s)
 		XRenderSetPictureTransform(dpy(), D->pic[k], &id);
 	}
 	/* what's being drawn, over it */
-	ants(s, ox, oy, vw, vh);
+	int turning = xform_active(D);
+	if (turning)   /* (its own box, not what's selected nor a brush) */
+		draw_xform(s, ox, oy);
+	else
+		ants(s, ox, oy, vw, vh);
 	if (drag && (AT.tool == AT_MARQUEE || AT.tool == AT_ELLIPSE || AT.tool == AT_CROP))
 		overlay_rect(s, ox, oy, ix0, iy0, to_img_x(sx1), to_img_y(sy1), AT.tool == AT_ELLIPSE);
 	if (drag && AT.tool == AT_LASSO && nlasso > 1) {
@@ -321,7 +370,7 @@ static void draw(Widget *w, Surface *s)
 		XSetForeground(dpy(), draw_gc(), BlackPixel(dpy(), DefaultScreen(dpy())));
 		XDrawLine(dpy(), s->pm, draw_gc(), ox + sx0, oy + sy0, ox + sx1, oy + sy1);
 	}
-	if ((AT.tool == AT_BRUSH || AT.tool == AT_PENCIL || AT.tool == AT_ERASER) && mouse_x >= 0) {   /* (the brush's outline) */
+	if (!turning && (AT.tool == AT_BRUSH || AT.tool == AT_PENCIL || AT.tool == AT_ERASER) && mouse_x >= 0) {   /* (the brush's outline) */
 		int r = (int)(AT.size * D->zoom / 2);
 		XSetFunction(dpy(), draw_gc(), GXinvert);
 		XDrawArc(dpy(), s->pm, draw_gc(), ox + mouse_x - r, oy + mouse_y - r, (unsigned)(2 * r), (unsigned)(2 * r), 0, 360 * 64);
@@ -758,7 +807,7 @@ static void press_tool(const XButtonEvent *b, int x, int y)
 static void press(Widget *w, const XButtonEvent *b)
 {
 	int x = dpx(b->x) - cw_x(), y = dpx(b->y) - cw_y();
-	if (drag)   /* (another button during a drag: the drag's buffers were sized for it alone) */
+	if (drag || xform_dragging())   /* (another button during a drag: the drag's buffers were sized for it alone) */
 		return;
 	if (b->button == Button4 || b->button == Button5) {
 		press_wheel(w, b, x, y);
@@ -768,6 +817,10 @@ static void press(Widget *w, const XButtonEvent *b)
 		return;
 	if (b->button != Button1 && b->button != Button2)
 		return;
+	if (b->button == Button1 && xform_active(D)) {
+		xform_press(to_img_x(x), to_img_y(y), D->zoom, b->state);
+		return;
+	}
 	drag = 1, btn = b->button, mods = (int)b->state;
 	sx0 = sx1 = x, sy0 = sy1 = y;
 	ix0 = to_img_x(x), iy0 = to_img_y(y);
@@ -796,6 +849,38 @@ static void lasso_add(double ix, double iy)
 	}
 	lasso[2 * nlasso] = (int)lround(ix), lasso[2 * nlasso + 1] = (int)lround(iy);
 	nlasso++;
+}
+
+static void move_done(void)
+{
+	free(mv_px);
+	free(mv_sel);
+	mv_px = NULL, mv_sel = NULL;
+	comp_trim(D->ci, comp_layer(D->ci, D->active));
+	hist_end(D);
+}
+
+/* (several one after another are one move, made again from where the first began: one step to undo, and what goes off
+   the picture's edge comes back with it) */
+void view_nudge(int dx, int dy)
+{
+	static Doc *was;
+	static unsigned step;
+	static int sum_x, sum_y;
+	if (!D || drag)
+		return;
+	if (D == was && D->steps == step && D->at == D->nhist && D->at > 0 && hist_undo(D))
+		sum_x += dx, sum_y += dy;
+	else
+		sum_x = dx, sum_y = dy;
+	CompLayer *l = comp_layer(D->ci, D->active);
+	was = NULL;
+	move_start(l);
+	if (!mv_px)
+		return;
+	move_to(sum_x, sum_y);
+	move_done();
+	was = D, step = D->steps;
 }
 
 static void motion_tool(int x, int y)
@@ -835,6 +920,12 @@ static void motion(Widget *w, XEvent *e)
 	}
 	int moved = x != mouse_x || y != mouse_y;
 	mouse_x = x, mouse_y = y;
+	if (xform_dragging()) {
+		xform_motion(to_img_x(x), to_img_y(y), e->xmotion.state);
+		if (on_change)
+			on_change();
+		return;
+	}
 	if (!drag) {
 		if (moved && (AT.tool == AT_BRUSH || AT.tool == AT_PENCIL || AT.tool == AT_ERASER))
 			ui_damage(w);
@@ -903,11 +994,7 @@ static void release_tool(void)
 		release_lasso();
 		break;
 	case AT_MOVE:
-		free(mv_px);
-		free(mv_sel);
-		mv_px = NULL, mv_sel = NULL;
-		comp_trim(D->ci, comp_layer(D->ci, D->active));
-		hist_end(D);
+		move_done();
 		break;
 	case AT_GRADIENT:
 		if (!click)
@@ -925,6 +1012,11 @@ static void release(Widget *w)
 	if (bar_held) {
 		ui_bar_release(bar_held == 1 ? &vb : &hb);
 		bar_held = 0;
+		return;
+	}
+	if (xform_dragging()) {
+		xform_release();
+		ui_damage(w);
 		return;
 	}
 	if (!drag)
@@ -950,7 +1042,7 @@ static int event(Widget *w, XEvent *e)
 
 /* ---------- the rest ---------- */
 
-int view_dragging(void) { return drag; }
+int view_dragging(void) { return drag || xform_dragging(); }
 
 void view_status(char *out, size_t n)
 {

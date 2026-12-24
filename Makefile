@@ -78,8 +78,8 @@ NOTEPAD = apps/notepad/main.c apps/notepad/text.c apps/notepad/view.c apps/notep
           apps/notepad/syntax.c apps/notepad/dev.c apps/notepad/devdlg.c apps/notepad/colors.c apps/notepad/colordlg.c
 NOTEPAD_OBJ = $(NOTEPAD:.c=.o)
 
-PAINT = apps/paint/main.c apps/paint/canvas.c apps/paint/adv.c apps/paint/advview.c apps/paint/advdoc.c \
-        common/comp.c common/compfx.c common/ora.c common/psd.c
+PAINT = apps/paint/main.c apps/paint/canvas.c apps/paint/adv.c apps/paint/advview.c apps/paint/advxform.c apps/paint/advdoc.c \
+        common/comp.c common/compfx.c common/warp.c common/ora.c common/psd.c
 PAINT_OBJ = $(PAINT:.c=.o)
 
 SHOT = apps/shot/main.c apps/shot/editor.c
@@ -299,7 +299,7 @@ $(PICS_OBJ): common/raster.h common/imgio.h common/draw.h common/font.h common/i
 # Paint: pictures read, written and stretched by FFmpeg
 deskpad-paint: $(PAINT_OBJ) $(PICS_OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(PAINT_OBJ) $(PICS_OBJ) $(COMMON_OBJ) $(LDLIBS) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale libpng zlib) -pthread -lm
-$(PAINT_OBJ): apps/paint/paint.h apps/paint/adv.h common/comp.h common/raster.h common/imgio.h common/clip.h common/browse.h common/image.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
+$(PAINT_OBJ): apps/paint/paint.h apps/paint/adv.h common/comp.h common/warp.h common/raster.h common/imgio.h common/clip.h common/browse.h common/image.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 
 # Notepad
 deskpad-notepad: $(NOTEPAD_OBJ) $(PROOF_OBJ) $(COMMON_OBJ)

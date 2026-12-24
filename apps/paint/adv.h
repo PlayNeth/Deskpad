@@ -1,7 +1,8 @@
 /* Paint's advanced mode (View > Advanced Mode, Ctrl+Shift+A): Photoshop CS6's way of working, in Windows 2000's
  * look. Pictures are documents of layers (common/comp.c), several open as tabs; the tools, the options bar, the
  * panels (Color and Swatches, Adjustments, Layers, History) and the menus act on the document shown. adv.c is the
- * window and its panels, advview.c the canvas and the tools, advdoc.c the documents, their files and their history. */
+ * window and its panels, advview.c the canvas and the tools, advxform.c Free Transform, advdoc.c the documents, their
+ * files and their history. */
 #ifndef DESKPAD_PAINT_ADV_H
 #define DESKPAD_PAINT_ADV_H
 #include "comp.h"
@@ -41,6 +42,7 @@ typedef struct Doc {
 	uint8_t *sel;              /* (the selection: a byte a pixel, 0 out to 255 in; NULL: none) */
 	int sel_x, sel_y, sel_w, sel_h;   /* (what's in it, at most) */
 	HStep hist[ADV_MAX_HIST];
+	unsigned steps;            /* (how many there have been: which one the last is) */
 	int nhist, at;             /* (steps kept; the ones before `at` are done, the rest undone) */
 	HStep *open;               /* (the step in progress) */
 	CompLayer **gone;          /* (layers taken out, kept while a step could bring them back) */
@@ -95,7 +97,7 @@ typedef struct {
 	int size, hardness, opacity, flow;   /* (the brush: size in pixels; the rest 0..100) */
 	int sel_mode, feather, tolerance, contiguous, sample_all, anti_alias;
 	int grad_kind;             /* (0 linear, 1 radial) */
-	int auto_select, show_transform;
+	int auto_select;
 } AdvTools;
 
 extern AdvTools AT;
@@ -111,6 +113,25 @@ void view_tool_changed(void);
 void view_status(char *out, size_t n);  /* (the pointer's place and the colour under it) */
 void view_on_change(void (*cb)(void));  /* (the layers, the history, the title: redrawn) */
 void view_free_doc(Doc *d);             /* (its server copy gone) */
+
+void view_nudge(int dx, int dy);        /* (the arrows: the layer, or what's selected of it, moved) */
+
+/* ---------- advxform.c ---------- */
+int xform_begin(Doc *d, const char *name);   /* (1: begun; 0: there's nothing there; -1: not a layer that can be) */
+void xform_end(int commit);
+int xform_active(const Doc *d);         /* (d NULL: any document's) */
+int xform_dragging(void);
+void xform_show(void);
+void xform_point(int i, double *x, double *y);   /* (its box's corners, 0-3 round it; the sides, 4-7; the centre, 8) */
+void xform_numbers(double *w, double *h, double *angle);       /* (1: the size it was; degrees) */
+void xform_set_numbers(double w, double h, double angle);
+void xform_nudge(int dx, int dy);
+void xform_turn(int quarters);
+void xform_mirror(int across);
+int xform_undo(void);
+void xform_press(double x, double y, double zoom, unsigned state);
+void xform_motion(double x, double y, unsigned state);
+void xform_release(void);
 
 /* ---------- adv.c ---------- */
 int adv_on(void);

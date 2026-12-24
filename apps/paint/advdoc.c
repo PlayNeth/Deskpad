@@ -391,6 +391,7 @@ void hist_end(Doc *d)
 		d->nhist--;
 	}
 	d->hist[d->nhist++] = *st;
+	d->steps++;
 	d->at = d->nhist;
 	free(st);
 	d->modified = 1;

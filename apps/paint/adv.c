@@ -17,6 +17,7 @@
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
 #include <limits.h>
+#include <locale.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,6 +35,7 @@ static UiWindow *uw;
 static int on;
 static Doc *docs, *cur;
 static Widget *menubar, *opt, *tools, *tabs, *view, *panels, *status, *colorbox, *adjbox, *layerlist, *layerbtns;
+static Widget *x_w, *x_h, *x_a, *x_ok, *x_no;   /* (Free Transform's numbers) */
 static Widget *o_size, *o_hard, *o_opacity, *o_flow, *o_tol, *o_contig, *o_all, *o_linear, *o_radial, *o_auto;
 static Widget *c_r, *c_g, *c_b, *l_blend, *l_opacity, *l_fill, *l_lock, *hist;
 static int py_color, py_adj, py_layers, py_hist;   /* (each panel's top) */
@@ -45,13 +47,25 @@ static Widget *add(Widget *w) { if (nall < 64) all_w[nall++] = w; return w; }
 
 int adv_on(void) { return on; }
 
+static void opt_layout(void);
+
+static void xform_settle(int commit)   /* (whichever document's it is: ended, and its numbers off the options bar) */
+{
+	if (!xform_active(NULL))
+		return;
+	xform_end(commit);
+	opt_layout();
+}
+
 int adv_unsaved(void)
 {
+	xform_settle(1);
 	for (Doc *d = docs; d; d = d->next)
 		if (d->modified)
 			return 1;
 	return 0;
 }
+
 /* ---------- small pictures: the tools' ---------- */
 
 static void glyph(Surface *s, int t, int x, int y)
@@ -112,11 +126,11 @@ static void draw_tools(Widget *w, Surface *s)
 	fill(s->pm, x, y + 22, 5, 5, (RGB){0, 0, 0}), fill(s->pm, x + 3, y + 25, 5, 5, (RGB){255, 255, 255});
 }
 
-static void opt_layout(void);
 static void colors_sync(void);
 
 static void choose_tool(int t)
 {
+	xform_settle(1);
 	AT.tool = t;
 	opt_layout();
 	view_tool_changed();
@@ -173,7 +187,7 @@ static void opt_layout(void)
 		opt_w[i]->hidden = 1;
 	if (!on)
 		return;
-	int t = AT.tool, x = opt->x + 34 + (is_sel(t) ? 4 * 24 + 12 : 0), y = opt->y + 6;
+	int t = xform_active(cur) ? AT_COUNT : AT.tool, x = opt->x + 34 + (is_sel(t) ? 4 * 24 + 12 : 0), y = opt->y + 6;
 	BFont *f = ui_font(0);
 #define PLACE(wd, label, ww)                                                \
 	do {                                                                    \
@@ -181,7 +195,13 @@ static void opt_layout(void)
 		(wd)->x = x, (wd)->y = y, (wd)->hidden = 0;                         \
 		x += (ww) + 42;                                                     \
 	} while (0)
-	if (is_brush(t)) {
+	if (t == AT_COUNT) {
+		PLACE(x_w, _("Width:"), 30);
+		PLACE(x_h, _("Height:"), 30);
+		PLACE(x_a, _("Angle:"), 30);
+		x_ok->x = x, x_ok->y = y - 1, x_ok->hidden = 0;
+		x_no->x = x + x_ok->w + 6, x_no->y = y - 1, x_no->hidden = 0;
+	} else if (is_brush(t)) {
 		PLACE(o_size, _("Size:"), 90);
 		if (t != AT_PENCIL)
 			PLACE(o_hard, _("Hardness:"), 70);
@@ -215,6 +235,12 @@ static void draw_opt(Widget *w, Surface *s)
 	band_sep(s->pm, w->x + 28, w->y + 5, w->h - 10);
 	BFont *f = ui_font(0);
 	int ty = w->y + (w->h - font_height(f)) / 2 + font_ascent(f);
+	if (xform_active(cur)) {
+		struct { Widget *wd; const char *label; } num[] = {{x_w, _("Width:")}, {x_h, _("Height:")}, {x_a, _("Angle:")}};
+		for (size_t i = 0; i < 3; i++)
+			font_draw(f, s, num[i].wd->x - font_width(f, num[i].label, -1) - 6, ty, C_TEXT, num[i].label, -1);
+		return;
+	}
 	if (is_sel(AT.tool)) {   /* (new, add, subtract, intersect) */
 		for (int i = 0; i < 4; i++) {
 			int bx = w->x + 34 + i * 24, by = w->y + 5;
@@ -249,7 +275,7 @@ static void draw_opt(Widget *w, Surface *s)
 
 static int opt_event(Widget *w, XEvent *e)
 {
-	if (e->type == ButtonPress && e->xbutton.button == Button1 && is_sel(AT.tool)) {
+	if (e->type == ButtonPress && e->xbutton.button == Button1 && is_sel(AT.tool) && !xform_active(cur)) {
 		int i = (e->xbutton.x - w->x - 34) / 24;
 		if (i >= 0 && i < 4 && e->xbutton.x >= w->x + 34) {
 			AT.sel_mode = i;
@@ -281,6 +307,61 @@ static void opt_changed(Widget *w)
 		AT.auto_select = w->value;
 	ui_damage(opt);
 }
+
+/* Free Transform's numbers, as it is now; and as they're typed */
+static void xform_sync(void)
+{
+	Widget *box[3] = {x_w, x_h, x_a};
+	double v[3];
+	if (!xform_active(cur))
+		return;
+	xform_numbers(&v[0], &v[1], &v[2]);
+	for (int i = 0; i < 3; i++) {
+		char t[48];
+		i18n_number(t, sizeof t, i < 2 ? v[i] * 100 : fabs(v[i]) < 0.005 ? 0 : v[i], 2);
+		snprintf(t + strlen(t), sizeof t - strlen(t), "%s", i < 2 ? "%" : "\xc2\xb0");
+		if (uw->focus != box[i] && strcmp(t, box[i]->text))
+			ui_set_text(box[i], t);
+	}
+}
+
+static double typed_number(const char *s)   /* (with a point or a comma; NAN: it isn't one) */
+{
+	char t[48], *end;
+	snprintf(t, sizeof t, "%.40s", s);
+	for (char *c = t; *c; c++)
+		if (*c == ',' || *c == '.')
+			*c = *localeconv()->decimal_point;
+	double v = strtod(t, &end);
+	return end == t ? NAN : v;
+}
+
+static void xform_typed(Widget *w)
+{
+	double v[3], n = typed_number(w->text);
+	if (!xform_active(cur))
+		return;
+	xform_numbers(&v[0], &v[1], &v[2]);
+	int i = w == x_w ? 0 : w == x_h ? 1 : 2;
+	double was = i < 2 ? v[i] * 100 : v[i];
+	if (isfinite(n) && fabs(n - was) > 0.005 + 1e-9) {   /* (not only what's shown, rounded) */
+		v[i] = i < 2 ? n / 100 : n;
+		xform_set_numbers(v[0], v[1], v[2]);
+	}
+	if (uw->focus != w)
+		xform_sync();
+}
+
+static void xform_done(int commit)
+{
+	xform_end(commit);
+	uw->focus = view;
+	opt_layout();
+	adv_changed();
+	ui_redraw(uw);
+}
+
+static void xform_button(Widget *w) { xform_done(w == x_ok); }
 
 /* ---------- the document tabs ---------- */
 
@@ -1558,6 +1639,10 @@ static void dialog_settle(int commit)
 
 static void step_interrupted(Doc *d)
 {
+	if (xform_active(d)) {
+		xform_settle(1);
+		return;
+	}
 	if (dlg && d == dlg_doc && dlg_step && d->open == dlg_step)
 		dialog_settle(1);
 }
@@ -1597,6 +1682,8 @@ void adv_changed(void)
 
 static void show_doc(Doc *d)
 {
+	if (!xform_active(d))
+		xform_settle(1);
 	if (dlg && dlg_doc && dlg_doc != d)   /* (its document no longer shown: given up) */
 		dialog_settle(0);
 	cur = d;
@@ -1625,6 +1712,8 @@ static void close_doc(Doc *d)
 		}
 	if (dlg && dlg_doc == d)
 		dialog_settle(0);
+	if (xform_active(d))
+		xform_settle(0);
 	view_free_doc(d);
 	doc_free(d);
 	if (cur == d)
@@ -1666,12 +1755,14 @@ static void draw_status(Widget *w, Surface *s)
 	if (!cur)
 		return;
 	BFont *f = ui_font(0);
-	char z[32], doc[96], pos[64];
+	char z[32], doc[96], pos[400];
 	i18n_number(z, sizeof z, cur->zoom * 100, 2);
 	snprintf(z + strlen(z), sizeof z - strlen(z), "%%");
 	snprintf(doc, sizeof doc, "%d \xc3\x97 %d px  \xc2\xb7  %s: %d", comp_width(cur->ci), comp_height(cur->ci), _("Layers"), comp_count(cur->ci));
 	view_status(pos, sizeof pos);
-	if (tool_hover >= 0)
+	if (xform_active(cur))
+		snprintf(pos, sizeof pos, "%s", _("Drag a handle to resize it, or outside the box to rotate. Shift: in proportion, or by 15°. Enter: apply. Esc: cancel."));
+	else if (tool_hover >= 0)
 		snprintf(pos, sizeof pos, "%s", _(tool_names[tool_hover]));
 	const char *parts[3] = {z, doc, pos};
 	int widths[3] = {70, 260, 0}, x = w->x + 2;
@@ -1784,7 +1875,7 @@ static void save(void)
 
 enum { AM_NEW = 1, AM_OPEN, AM_SAVE, AM_SAVE_AS, AM_CLOSE, AM_LEAVE, AM_UNDO, AM_REDO, AM_STEP_BACK, AM_FILL_FG, AM_FILL_BG,
        AM_CUT, AM_COPY, AM_COPY_MERGED, AM_PASTE, AM_CLEAR, AM_SEL_ALL, AM_SEL_NONE, AM_SEL_INV, AM_ZOOM_IN, AM_ZOOM_OUT, AM_FIT, AM_ACTUAL, AM_ADJ0,
-       AM_LAYER0 = AM_ADJ0 + NADJ, AM_FLIP_H = AM_LAYER0 + 32, AM_FLIP_V, AM_CROP_SEL, AM_ABOUT, AM_LAST_FILTER, AM_PIXADJ0,
+       AM_LAYER0 = AM_ADJ0 + NADJ, AM_FLIP_H = AM_LAYER0 + 32, AM_FLIP_V, AM_XFORM, AM_TURN1, AM_TURN2, AM_TURN3, AM_MIRROR_H, AM_MIRROR_V, AM_CROP_SEL, AM_ABOUT, AM_LAST_FILTER, AM_PIXADJ0,
        AM_FILTER0 = AM_PIXADJ0 + 8 };   /* (AM_FILTER0 + an FxFilter) */
 
 static void fill_sel(uint32_t c, int clear, const char *name)
@@ -1954,9 +2045,46 @@ static void flip(int horizontal)
 	adv_changed();
 }
 
+/* Free Transform begun, or turned and mirrored at once by the menu (in the one that's begun, when there is) */
+static void transform(int id)
+{
+	static const char *const names[] = {N_("Free Transform"), N_("Rotate 90° Clockwise"), N_("Rotate 180°"),
+	                                    N_("Rotate 90° Counterclockwise"), N_("Flip Horizontal"), N_("Flip Vertical")};
+	int was = xform_active(cur);
+	if (!cur || (was && id == AM_XFORM))
+		return;
+	if (!was && xform_begin(cur, _(names[id - AM_XFORM])) != 1) {
+		ui_message(_("Paint"), _("There's nothing there on this layer to transform."));
+		return;
+	}
+	if (id >= AM_TURN1 && id <= AM_TURN3)
+		xform_turn(id - AM_TURN1 + 1);
+	else if (id != AM_XFORM)
+		xform_mirror(id == AM_MIRROR_H);
+	if (!was && id != AM_XFORM)
+		xform_end(1);
+	else {
+		uw->focus = view;
+		opt_layout();
+		xform_sync();
+		ui_redraw(uw);
+	}
+}
+
 static void adv_command(int id)
 {
+	if (!(id >= AM_XFORM && id <= AM_MIRROR_V) && !(id >= AM_ZOOM_IN && id <= AM_ACTUAL) && xform_active(NULL)) {
+		if (id == AM_UNDO || id == AM_STEP_BACK) {   /* (its own last change; with none, given up) */
+			if (!xform_undo())
+				xform_done(0);
+			xform_sync();
+			adv_changed();
+			return;
+		}
+		xform_done(1);
+	}
 	switch (id) {
+	case AM_XFORM: case AM_TURN1: case AM_TURN2: case AM_TURN3: case AM_MIRROR_H: case AM_MIRROR_V: transform(id); break;
 	case AM_NEW: {
 		static int untitled = 1;
 		char name[64];
@@ -2074,12 +2202,21 @@ static void menubar_clicked(Widget *w)
 		snprintf(u, sizeof u, cur && cur->at > 0 ? _("Undo %s\tCtrl+Z") : _("Undo\tCtrl+Z"), cur && cur->at > 0 ? cur->hist[cur->at - 1].name : "");
 		snprintf(r, sizeof r, cur && cur->at < cur->nhist ? _("Redo %s\tCtrl+Shift+Z") : _("Redo\tCtrl+Shift+Z"),
 		         cur && cur->at < cur->nhist ? cur->hist[cur->at].name : "");
-		int no = !l || l->kind != CL_PIXELS;
+		int no = !l || l->kind != CL_PIXELS, turning = xform_active(cur);
+		if (turning)
+			snprintf(u, sizeof u, _("Undo %s\tCtrl+Z"), _("Free Transform"));
+		static UiMenuItem turns[6];   /* (kept: the menu's open after this returns) */
+		static const char *const turn_names[] = {N_("Rotate 180°"), N_("Rotate 90° Clockwise"), N_("Rotate 90° Counterclockwise"), NULL,
+		                                         N_("Flip Horizontal"), N_("Flip Vertical")};
+		static const int turn_ids[] = {AM_TURN2, AM_TURN1, AM_TURN3, 0, AM_MIRROR_H, AM_MIRROR_V};
+		for (int i = 0; i < 6; i++)
+			turns[i] = turn_names[i] ? (UiMenuItem){.label = _(turn_names[i]), .id = turn_ids[i]} : (UiMenuItem){.separator = 1};
 		UiMenuItem m[] = {
-		    {.label = u, .id = AM_UNDO, .disabled = !cur || cur->at <= 0}, {.label = r, .id = AM_REDO, .disabled = !cur || cur->at >= cur->nhist},
+		    {.label = u, .id = AM_UNDO, .disabled = !turning && (!cur || cur->at <= 0)}, {.label = r, .id = AM_REDO, .disabled = !cur || cur->at >= cur->nhist},
 		    {.label = _("Step Backward\tCtrl+Alt+Z"), .id = AM_STEP_BACK, .disabled = !cur || cur->at <= 0}, {.separator = 1},
 		    {.label = _("Cut\tCtrl+X"), .id = AM_CUT, .disabled = no}, {.label = _("Copy\tCtrl+C"), .id = AM_COPY, .disabled = no},
 		    {.label = _("Copy Merged\tCtrl+Shift+C"), .id = AM_COPY_MERGED, .disabled = !cur}, {.label = _("Paste\tCtrl+V"), .id = AM_PASTE}, {.separator = 1},
+		    {.label = _("Free Transform\tCtrl+T"), .id = AM_XFORM, .disabled = no}, {.label = _("Transform"), .sub = turns, .nsub = 6, .disabled = no}, {.separator = 1},
 		    {.label = _("Fill with Foreground\tAlt+Backspace"), .id = AM_FILL_FG, .disabled = no},
 		    {.label = _("Fill with Background\tCtrl+Backspace"), .id = AM_FILL_BG, .disabled = no},
 		    {.label = _("Clear\tDel"), .id = AM_CLEAR, .disabled = no}};
@@ -2178,7 +2315,14 @@ int adv_key(UiWindow *u, KeySym sym, unsigned state)
 	if (!on)
 		return 0;
 	int ctrl = state & ControlMask, shift = state & ShiftMask, alt = state & Mod1Mask;
-	if (uw->focus && uw->focus->type == UI_EDIT)   /* (typing in a box: its keys) */
+	int typing = uw->focus && uw->focus->type == UI_EDIT, numbers = typing && (uw->focus == x_w || uw->focus == x_h || uw->focus == x_a);
+	if (xform_active(cur) && (!typing || numbers) && !view_dragging() && (sym == XK_Return || sym == XK_KP_Enter || sym == XK_Escape)) {
+		if (numbers && sym != XK_Escape)
+			xform_typed(uw->focus);
+		xform_done(sym != XK_Escape);
+		return 1;
+	}
+	if (typing)   /* (in a box: its keys) */
 		return 0;
 	if (view_dragging())   /* (Undo, a crop or a new picture mid-stroke would pull the picture from under it) */
 		return 1;
@@ -2212,6 +2356,7 @@ int adv_key(UiWindow *u, KeySym sym, unsigned state)
 		case XK_0: id = AM_FIT; break;
 		case XK_1: id = AM_ACTUAL; break;
 		case XK_BackSpace: id = AM_FILL_BG; break;
+		case XK_t: case XK_T: id = AM_XFORM; break;
 		}
 	} else if (alt && sym == XK_BackSpace)
 		id = AM_FILL_FG;
@@ -2219,7 +2364,18 @@ int adv_key(UiWindow *u, KeySym sym, unsigned state)
 		id = sym == XK_Insert ? AM_PASTE : AM_CUT;
 	else if (sym == XK_Delete)
 		id = AM_CLEAR;
-	else if (!alt) {
+	else if (!alt && (sym == XK_Left || sym == XK_Right || sym == XK_Up || sym == XK_Down) && uw->focus == view && cur) {
+		int n = shift ? 10 : 1, dx = sym == XK_Left ? -n : sym == XK_Right ? n : 0, dy = sym == XK_Up ? -n : sym == XK_Down ? n : 0;
+		if (xform_active(cur))
+			xform_nudge(dx, dy);
+		else if (AT.tool == AT_MOVE)
+			view_nudge(dx, dy);
+		else
+			return 0;
+		xform_sync();
+		adv_changed();
+		return 1;
+	} else if (!alt) {
 		int t = -1;
 		switch (sym) {
 		case XK_v: t = AT_MOVE; break;
@@ -2306,6 +2462,7 @@ static void view_changed(void)
 		cur->active = comp_count(cur->ci) - 1;
 	ui_damage(status);
 	ui_damage(tools);
+	xform_sync();
 	static int last_hist = -1, last_at = -1;
 	static Doc *last_doc;
 	if (cur && (cur->nhist != last_hist || cur->at != last_at || cur != last_doc)) {
@@ -2346,6 +2503,17 @@ static void make(void)
 	o_linear->on_change = o_radial->on_change = opt_changed;
 	o_auto = opt_w[nopt++] = add(ui_add(uw, UI_CHECK, 0, 0, 160, 20, _("Auto-Select Layer")));
 	o_auto->on_change = opt_changed;
+	Widget **num[] = {&x_w, &x_h, &x_a};
+	for (int i = 0; i < 3; i++) {
+		Widget *e = *num[i] = opt_w[nopt++] = add(ui_add(uw, UI_EDIT, 0, 0, 62, 21, ""));
+		e->on_activate = e->on_blur = xform_typed;
+	}
+	const char *ok = _("OK"), *no = _("Cancel");
+	int bw = ui_text_w(ok, 0) > ui_text_w(no, 0) ? ui_text_w(ok, 0) : ui_text_w(no, 0);
+	bw = bw + 16 < 70 ? 70 : bw + 16;
+	x_ok = opt_w[nopt++] = add(ui_add(uw, UI_BUTTON, 0, 0, bw, 23, ok));
+	x_no = opt_w[nopt++] = add(ui_add(uw, UI_BUTTON, 0, 0, bw, 23, no));
+	x_ok->on_change = x_no->on_change = xform_button;
 	tools = add(ui_add(uw, UI_CUSTOM, 0, 0, TOOLS_W, 10, ""));
 	tools->draw = draw_tools, tools->event = tools_event;
 	tabs = add(ui_add(uw, UI_CUSTOM, 0, 0, 10, TABS_H, ""));
@@ -2432,6 +2600,7 @@ void adv_leave(void)
 {
 	if (!on)
 		return;
+	xform_settle(1);
 	dialog_settle(0);   /* (a filter being tried mustn't go to classic Paint) */
 	/* (the document shown goes back to classic Paint, flattened on white) */
 	if (cur) {
