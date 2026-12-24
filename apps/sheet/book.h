@@ -156,8 +156,8 @@ typedef struct {
    -1 when it isn't) */
 typedef struct { char *name, *type; uint8_t *data; size_t n; int pivot, on, need[2], cache, seen; } Keep;
 /* where a pivot table is, or what one's cache was read from (source): its part's number + 1, its cells now and in the file, and what
-   was in them (says) */
-typedef struct { int part, source, renamed, on; Rect q, first; uint64_t says; } Pivot;
+   was in them (says). known: it's been worked out here, so what it shows is what its cache comes to */
+typedef struct { int part, source, renamed, on, known; Rect q, first; uint64_t says; } Pivot;
 
 typedef struct Tab {
 	char *name;
@@ -184,7 +184,7 @@ typedef struct Tab {
 	int ntable;
 	Cond *cond;
 	int ncond;
-	Pivot *pivot;              /* (kept from an .xlsx as they are: pivotfile.c) */
+	Pivot *pivot;              /* (kept from an .xlsx as they are: pivotfile.c; refreshed: pivot.c) */
 	int npivot;
 	int frow, fcol;            /* rows and columns kept in sight */
 	uint32_t color;            /* the tab's (0: none; else 0xff000000 | it) */
@@ -291,6 +291,8 @@ Series *series_add(Chart *c);
 void chart_free(Chart *c);           /* (what it has, not itself) */
 Chart chart_copy(const Chart *c);
 void pic_let_go(Pic *p);             /* (one less has it) */
+void edit_pivots(Book *b, int slot);  /* (its pivot tables) */
+void edit_keep(Book *b, int i, void *data, size_t n);    /* (a part that's kept has this in it now: its own from here) */
 void edit_page(Book *b, int slot);   /* (how it's printed, about to be changed) */
 void page_text(Page *p, int i, const char *t, size_t n);
 void page_head(Page *p, int foot, const char *t);        /* (all of one, "&L...&C...&R...") */

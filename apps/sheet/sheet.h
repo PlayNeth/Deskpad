@@ -92,6 +92,7 @@ void cmd_fill(Rect from, Rect to);
 void cmd_fill_way(int right);
 void cmd_insert(int rows, int out);
 void cmd_merge(void);
+void cmd_refresh(int all);              /* (the pivot table the cell's in, or all there are) */
 void cmd_sort(int down);
 void cmd_sum(const char *name);
 void cmd_freeze(void);

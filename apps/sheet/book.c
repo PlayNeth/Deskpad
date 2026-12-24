@@ -775,8 +775,8 @@ void book_recalc_all(Book *s)
 
 /* ---------- what was done, and undoing it ---------- */
 
-enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_SHOWN, C_PAGE, C_CHARTS, C_TABLES, C_CONDS, C_TAB, C_LOOKS, C_THERE, C_ORDER, C_NAME };
-typedef struct { int kind, gc, r; Cell was; int size; Tab *tab; int *order, ntab; char *def; } Change;
+enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_SHOWN, C_PAGE, C_CHARTS, C_TABLES, C_CONDS, C_PIVOTS, C_KEEP, C_TAB, C_LOOKS, C_THERE, C_ORDER, C_NAME };
+typedef struct { int kind, gc, r; Cell was; int size; Tab *tab; int *order, ntab; char *def; size_t n; } Change;
 struct Undo { Undo *next; char what[80]; Change *c; int n, cap; long id; };
 
 static void undo_free(Undo *u)
@@ -977,6 +977,22 @@ void edit_conds(Book *b, int slot)
 	cells_stamp++;
 }
 
+void edit_pivots(Book *b, int slot)
+{
+	Change *c = note(b, C_PIVOTS);
+	Tab *t = b->tab[slot];
+	c->gc = GC(slot, 0), c->tab = grow(NULL, 1, 0, sizeof *c->tab);
+	c->tab->pivot = dup(t->pivot, (size_t)t->npivot * sizeof *t->pivot), c->tab->npivot = t->npivot;
+}
+
+void edit_keep(Book *b, int i, void *data, size_t n)
+{
+	Change *c = note(b, C_KEEP);
+	Keep *k = &b->keep[i];
+	c->gc = -1, c->r = i, c->def = (char *)k->data, c->n = k->n;
+	k->data = data, k->n = n;
+}
+
 void edit_tab(Book *b, int slot)
 {
 	Change *c = note(b, C_TAB);
@@ -1071,7 +1087,7 @@ void edit_order(Book *b)
 static void back(Book *b, Change *c)
 {
 	cells_stamp++;
-	Tab *t = b->tab[SLOT(c->gc)];
+	Tab *t = c->gc < 0 ? NULL : b->tab[SLOT(c->gc)];
 	switch (c->kind) {
 	case C_CELL: {
 		Cell now = raw(b, c->gc, c->r);
@@ -1117,6 +1133,19 @@ static void back(Book *b, Change *c)
 		t->cond = c->tab->cond, t->ncond = c->tab->ncond, c->tab->cond = v, c->tab->ncond = n;
 		break;
 	}
+	case C_PIVOTS: {
+		Pivot *v = t->pivot;
+		int n = t->npivot;
+		t->pivot = c->tab->pivot, t->npivot = c->tab->npivot, c->tab->pivot = v, c->tab->npivot = n;
+		break;
+	}
+	case C_KEEP: {
+		Keep *k = &b->keep[c->r];
+		char *now = (char *)k->data;
+		size_t n = k->n;
+		k->data = (uint8_t *)c->def, k->n = c->n, c->def = now, c->n = n;
+		break;
+	}
 	case C_TAB: {
 		c->tab->r = t->r, c->tab->c = t->c, c->tab->ar = t->ar, c->tab->ac = t->ac, c->tab->top = t->top, c->tab->left = t->left;
 		b->tab[SLOT(c->gc)] = c->tab, c->tab = t;
@@ -1159,7 +1188,7 @@ int book_undo(Book *b, int redo, int *slot, Rect *w)
 	for (int i = u->n - 1; i >= 0; i--) {
 		Change *c = &u->c[i];
 		back(b, c);
-		if (c->kind < C_THERE && (*slot < 0 || c->kind == C_CELL))
+		if (c->kind < C_THERE && c->gc >= 0 && (*slot < 0 || c->kind == C_CELL))
 			*slot = SLOT(c->gc);
 		if (c->kind == C_CELL) {
 			int k = COL(c->gc);

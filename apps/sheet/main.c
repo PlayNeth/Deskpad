@@ -170,7 +170,7 @@ static void undo(int redo, int times)
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_PASTE_VALUES, M_PASTE_LOOKS, M_PASTE_TURNED, M_FILL_DOWN, M_FILL_RIGHT, M_CLEAR, M_CLEAR_LOOKS,
        M_DEL_ROWS, M_DEL_COLS, M_ALL, M_FIND, M_REPLACE, M_GRID, M_FREEZE, M_INS_ROWS, M_INS_COLS, M_SHEET, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_LEFT, M_CENTER, M_RIGHT, M_TOP, M_MIDDLE, M_BOTTOM,
-       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_ABOUT, M_FILTER, M_REFILTER, M_SHOW_ALL, M_HIDE_ROWS, M_SHOW_ROWS, M_HIDE_COLS, M_SHOW_COLS, M_PRINT, M_PREVIEW, M_PAGE, M_PDF, M_AREA, M_NO_AREA, M_CELLS, M_COND, M_CHART, M_CHART_EDIT, M_CHART_DEL, M_PICTURE, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
+       M_WRAP, M_MERGE, M_FIT, M_SORT_UP, M_SORT_DOWN, M_CALC, M_REFRESH, M_REFRESH_ALL, M_ABOUT, M_FILTER, M_REFILTER, M_SHOW_ALL, M_HIDE_ROWS, M_SHOW_ROWS, M_HIDE_COLS, M_SHOW_COLS, M_PRINT, M_PREVIEW, M_PAGE, M_PDF, M_AREA, M_NO_AREA, M_CELLS, M_COND, M_CHART, M_CHART_EDIT, M_CHART_DEL, M_PICTURE, M_ZOOM = 200, M_FORMAT = 400, M_BORDER = 450, M_UNDO_N = 500, M_REDO_N = 700, M_FN = 900 };
 
 static const char *const sum_fn[] = {"SUM", "AVERAGE", "COUNT", "MAX", "MIN"};
 static const char *const sum_name[] = {N_("Sum"), N_("Average"), N_("Count"), N_("Maximum"), N_("Minimum")};
@@ -795,6 +795,7 @@ static void run(UiWindow *uw, int id)
 	case M_SHOW_ALL: filter_again(1); break;
 	case M_HIDE_ROWS: case M_SHOW_ROWS: cmd_hide(1, id == M_SHOW_ROWS); break;
 	case M_HIDE_COLS: case M_SHOW_COLS: cmd_hide(0, id == M_SHOW_COLS); break;
+	case M_REFRESH: case M_REFRESH_ALL: cmd_refresh(id == M_REFRESH_ALL); break;
 	case M_CALC: book_recalc_all(book); refresh(); break;
 	case M_ABOUT: ui_message(_("About Deskpad Sheet"), _("Deskpad Sheet\n\nSpreadsheets with formulas, part of Deskpad Works. It opens and saves OpenDocument (.ods), Excel (.xlsx) and .csv files.")); break;
 	default: break;
@@ -841,7 +842,8 @@ static void menubar_clicked(Widget *w)
 		{.separator = 1}, {.label = _("Conditional Formatting..."), .id = M_COND}, {.label = _("Rows and Columns"), .sub = sizes, .nsub = LEN(sizes)}};
 	const UiMenuItem data[] = {{.label = _("Sort Ascending"), .id = M_SORT_UP}, {.label = _("Sort Descending"), .id = M_SORT_DOWN}, {.separator = 1},
 		{.label = _("Filter\tCtrl+Shift+L"), .id = M_FILTER, .checked = cur()->filtered}, {.label = _("Filter Again"), .id = M_REFILTER, .disabled = !cur()->nfc},
-		{.label = _("Show All"), .id = M_SHOW_ALL, .disabled = !cur()->nfc}, {.separator = 1}, {.label = _("Calculate Again\tF9"), .id = M_CALC}};
+		{.label = _("Show All"), .id = M_SHOW_ALL, .disabled = !cur()->nfc}, {.separator = 1}, {.label = _("Refresh Pivot Table\tAlt+F5"), .id = M_REFRESH, .disabled = pivot_at(book, book->active, cur()->r, cur()->c) < 0},
+		{.label = _("Refresh All"), .id = M_REFRESH_ALL, .disabled = !pivots_here(book)}, {.label = _("Calculate Again\tF9"), .id = M_CALC}};
 	const UiMenuItem help[] = {{.label = _("About Deskpad Sheet"), .id = M_ABOUT}};
 	const struct { const UiMenuItem *m; int n; } all[] = {{file, LEN(file)}, {edit, LEN(edit)}, {view, LEN(view)}, {insert, LEN(insert)}, {format, LEN(format)}, {data, LEN(data)}, {help, 1}};
 	if (w->value >= 0 && w->value < LEN(all))
@@ -859,10 +861,10 @@ void context_menu(int what, int x, int y)
 	const UiMenuItem m[] = {{.label = _("Cut"), .id = M_CUT}, {.label = _("Copy"), .id = M_COPY}, {.label = _("Paste"), .id = M_PASTE}, {.label = _("Paste Values"), .id = M_PASTE_VALUES}, {.separator = 1},
 		{.label = _("Insert Rows"), .id = M_INS_ROWS}, {.label = _("Insert Columns"), .id = M_INS_COLS}, {.label = _("Delete Rows"), .id = M_DEL_ROWS}, {.label = _("Delete Columns"), .id = M_DEL_COLS}, {.separator = 1},
 		{.label = _("Clear"), .id = M_CLEAR}, {.label = _("Clear Formats"), .id = M_CLEAR_LOOKS}, {.label = _("Format Cells..."), .id = M_CELLS}, {.label = _("Hide Rows"), .id = M_HIDE_ROWS}, {.label = _("Show Hidden Rows"), .id = M_SHOW_ROWS}, {.label = _("Hide Columns"), .id = M_HIDE_COLS},
-		{.label = _("Show Hidden Columns"), .id = M_SHOW_COLS}, {.label = _("Fit Columns to Contents"), .id = M_FIT}};
+		{.label = _("Show Hidden Columns"), .id = M_SHOW_COLS}, {.label = _("Fit Columns to Contents"), .id = M_FIT}, {.separator = 1}, {.label = _("Refresh"), .id = M_REFRESH}};
 	UiMenuItem o[LEN(m)];
-	int n = 0;
-	for (int i = 0; i < LEN(m); i++) {   /* (what's for columns only on their headings, what's for rows on theirs) */
+	int n = 0, pivot = !what && pivot_at(book, book->active, cur()->r, cur()->c) >= 0;
+	for (int i = 0; i < LEN(m) - (pivot ? 0 : 2); i++) {   /* (what's for columns only on their headings, what's for rows on theirs) */
 		int id = m[i].id, cols = id == M_FIT || id == M_HIDE_COLS || id == M_SHOW_COLS, rows = id == M_HIDE_ROWS || id == M_SHOW_ROWS;
 		if (!((what == 1 && (rows || id == M_INS_ROWS || id == M_DEL_ROWS)) || (what == 2 && (cols || id == M_INS_COLS || id == M_DEL_COLS)) || (!what && (rows || cols))))
 			o[n++] = m[i];
@@ -880,6 +882,10 @@ static int key(UiWindow *uw, KeySym k, unsigned st)
 	int sh = (st & ShiftMask) != 0;
 	if (k == XK_F9) {
 		run(win, M_CALC);
+		return 1;
+	}
+	if (k == XK_F5 && (st & (ControlMask | Mod1Mask)) == Mod1Mask) {   /* (Excel's Ctrl+Alt+F5, for all of them, is the X server's: it goes to another console) */
+		run(win, M_REFRESH);
 		return 1;
 	}
 	if (k == XK_F3 && !(st & (ControlMask | Mod1Mask))) {

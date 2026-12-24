@@ -788,6 +788,46 @@ void cmd_merge(void)
 		merge_now(1, (void *)(intptr_t)book->serial);
 }
 
+/* ---------- pivot tables ---------- */
+
+static struct { long serial; int slot, at; } fresh;   /* (what was asked about: the book as it was, which table) */
+
+static void refreshed(int slot, int at, int over);
+static void over_them(int yes, void *arg)
+{
+	(void)arg;
+	if (yes && fresh.serial == book->serial && !ed.mode)
+		refreshed(fresh.slot, fresh.at, 1);
+}
+
+static void refreshed(int slot, int at, int over)
+{
+	Refreshed r = pivots_refresh(book, slot, at, over);
+	char t[4000];
+	if (r.asks) {
+		fresh.serial = book->serial, fresh.slot = slot, fresh.at = at;
+		snprintf(t, sizeof t, "%s\n\n%.3000s", _("There's already something in the cells these pivot tables would grow over. Replace it?"), r.text.p);
+		ui_confirm(_("Deskpad Sheet"), t, "dialog-warning", _("Yes"), _("No"), over_them, NULL);
+	} else {
+		if (r.left) {
+			snprintf(t, sizeof t, "%s\n\n%.3000s", _("These pivot tables can't be refreshed, and were left as they were:"), r.text.p);
+			ui_message(_("Deskpad Sheet"), t);
+		}
+		ants_off();
+		refresh();
+	}
+	free(r.text.p);
+}
+
+void cmd_refresh(int all)
+{
+	if (!edit_commit())
+		return;
+	int at = all ? -1 : pivot_at(book, book->active, cur()->r, cur()->c);
+	if (all ? pivots_here(book) : at >= 0)
+		refreshed(book->active, at, 0);
+}
+
 /* ---------- sorted ---------- */
 
 typedef struct { Val v; int r; } SortRow;

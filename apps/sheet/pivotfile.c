@@ -1,5 +1,6 @@
-/* Pivot tables of an .xlsx. We don't work them out: their parts of the file are kept and written back as they were, for as
- * long as the cells they fill still have what they put there. (What moves with rows put in or taken out is told where it is) */
+/* Pivot tables of an .xlsx: their parts of the file are kept and written back as they were, for as long as the cells they
+ * fill still have what they put there. (What moves with rows put in or taken out is told where it is.) Refreshed, their parts
+ * are others: pivot.c */
 #include "files.h"
 
 #include <stdio.h>
@@ -301,13 +302,19 @@ void pivots_in(Book *b, const Zip *z, char (*sheet)[256])
 	}
 	for (int s = 0; s < b->nslot; s++)
 		for (int i = 0; b->tab[s] && i < b->tab[s]->npivot; i++)
-			b->tab[s]->pivot[i].says = says(b, s, b->tab[s]->pivot[i].q, &k);
+			b->tab[s]->pivot[i].says = pivot_says(b, s, b->tab[s]->pivot[i].q);
 	free(book), free(cache);
 }
 
 /* ---------- as they are now ---------- */
 
-static int still(const Book *b, int slot, const Pivot *p)   /* (1: what it put there is still there; 0: it isn't; -1: there's nothing there any more) */
+uint64_t pivot_says(const Book *b, int slot, Rect q)
+{
+	int some;
+	return says(b, slot, q, &some);
+}
+
+int pivot_still(const Book *b, int slot, const Pivot *p)   /* (1: what it put there is still there; 0: it isn't; -1: there's nothing there any more) */
 {
 	int some = 0;
 	if (p->q.r1 < p->q.r0 || p->q.c1 < p->q.c0)
@@ -322,7 +329,7 @@ int pivots_lost(const Book *b, int all)
 		const Tab *t = b->tab[b->order[i]];
 		for (int k = 0; k < t->npivot; k++)
 			if (!t->pivot[k].source) {
-				int s = still(b, b->order[i], &t->pivot[k]);
+				int s = pivot_still(b, b->order[i], &t->pivot[k]);
 				if (!s || (all && s > 0))
 					return 1;
 			}
@@ -348,7 +355,7 @@ int pivots_ready(Book *b)
 	for (int i = 0; i < b->ntab; i++) {
 		Tab *t = b->tab[b->order[i]];
 		for (int k = 0; k < t->npivot; k++) {
-			t->pivot[k].on = !t->pivot[k].source && still(b, b->order[i], &t->pivot[k]) == 1;
+			t->pivot[k].on = !t->pivot[k].source && pivot_still(b, b->order[i], &t->pivot[k]) == 1;
 			if (t->pivot[k].on)
 				wanted(b, t->pivot[k].part), n++;
 		}
