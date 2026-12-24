@@ -252,7 +252,6 @@ void cmd_copy(int cut)
 	size_t n = (size_t)(q.r1 - q.r0 + 1) * (size_t)(q.c1 - q.c0 + 1);
 	if (n > 20u << 20)
 		return;
-	free(clip.c), free(clip.text);
 	int out = 0;
 	for (int r = q.r0; r <= q.r1; r++)
 		out += left_out(r) != 0;
@@ -260,6 +259,7 @@ void cmd_copy(int cut)
 		ui_message(_("Deskpad Sheet"), _("Rows with some between them hidden by the filter can't be cut. Copy them, or show every row first."));
 		return;
 	}
+	free(clip.c), free(clip.text);
 	clip.c = malloc(n * sizeof *clip.c), clip.h = q.r1 - q.r0 + 1 - out, clip.w = q.c1 - q.c0 + 1, clip.slot = book->active, clip.from = q, clip.cut = cut, clip.marked = 1, clip.serial = book->serial;
 	Text t = {0};
 	char b[1024];
