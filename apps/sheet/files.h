@@ -24,10 +24,14 @@ int csv_save(Book *b, const char *path, int slot);
 typedef struct { char *p; size_t n, cap; } Text;
 void text_add(Text *t, const char *s, size_t n);
 void text_printf(Text *t, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+void text_xml(Text *t, const char *s, size_t n);          /* (as XML has it, in an attribute too) */
 Text part_whole(const Zip *z, const char *name);          /* (one of a file's parts; p NULL: it isn't there, or it's empty) */
 const char *text_of(const Text *t);                       /* ("" when there's none yet) */
 const char *xml_local(const char *name);                  /* (a tag's name without its prefix) */
 char *num_text(double d, char *out, size_t n);            /* (as short as says it exactly) */
+double date_of(const char *a);                            /* (2026-12-22, with T10:30:00 or not; 0: it isn't one) */
+uint32_t error_in(const char *t);                         /* ("#N/A": which) */
+char *xname_in(const char *s);                             /* (what an .xlsx has as _x000a_ in it; malloc'd) */
 double attr_num(const Xml *x, const char *k, double none);
 double between(double v, double a, double z);              /* (v, or the nearer of them; a when it isn't a number) */
 
@@ -91,6 +95,14 @@ void pivots_book_rels(const Book *b, ZipOut *z);
 void pivots_book(const Book *b, ZipOut *z);
 void pivots_rels(const Book *b, const Tab *t, ZipOut *z);
 void parts_out(const Book *b, ZipOut *z);                 /* (all that's kept) */
+uint64_t pivot_says(const Book *b, int slot, Rect q);     /* (what's in those cells, in one number) */
+int pivot_still(const Book *b, int slot, const Pivot *p); /* (1: what it put there is still there; 0: it isn't; -1: there's nothing there any more) */
+
+/* pivot tables worked out again (pivot.c) */
+typedef struct { int done, left, asks; Text text; } Refreshed;   /* (how many were, how many couldn't be; asks: nothing's been done, as some would go over cells with something in them. text: which, a line each. Free text.p) */
+Refreshed pivots_refresh(Book *b, int slot, int at, int over);   /* (that sheet's at-th and those that share its cache; at -1: all of them. over: over what's in the way too) */
+int pivot_at(const Book *b, int slot, int r, int c);      /* (the one that cell's in, or -1) */
+int pivots_here(const Book *b);                           /* (it has some) */
 
 /* one of a sheet's rows: is there anything in the 256 it's in */
 int rows_used(const Tab *t, int block);

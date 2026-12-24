@@ -326,21 +326,6 @@ static int filter_part(Book *b, const Xml *x, const char *n, Tab *tab, FilterCol
 	return 1;
 }
 
-/* (in a name, a letter that XML can't have, or a line's end: _x000a_) */
-static char *unescaped(const char *s)
-{
-	char *o = strdup(s), *w = o;
-	unsigned v;
-	for (const char *p = s; o && *p;)
-		if (*p == '_' && p[1] == 'x' && p[2] && p[3] && p[4] && p[5] && p[6] == '_' && sscanf(p + 2, "%4x", &v) == 1 && v < 128)
-			*w++ = (char)v, p += 7;
-		else
-			*w++ = *p++;
-	if (o)
-		*w = 0;
-	return o;
-}
-
 /* a table, from its part. Its filter is the sheet's, when that has none (filters: only that's looked for) */
 static void table_part(In *in, const char *path, int slot, int filters)
 {
@@ -380,7 +365,7 @@ static void table_part(In *in, const char *path, int slot, int filters)
 		else if (!strcmp(n, "autoFilter"))
 			t->filter = 1;
 		else if (!strcmp(n, "tableColumn") && (a = xml_attr(&x, "name")) && i <= t->q.c1 - t->q.c0)
-			t->col[i++].name = unescaped(a);
+			t->col[i++].name = xname_in(a);
 		else if (!strcmp(n, "calculatedColumnFormula") && i)
 			t->col[i - 1].calc = 1;
 		else if (!strcmp(n, "tableStyleInfo")) {
@@ -615,16 +600,11 @@ static void sheet(In *in, const char *path, int slot)
 					book_put_val(b, gc, r, val_str(b, v.p, v.n));
 				else if (type == 'b')
 					book_put_val(b, gc, r, val_bool(*v.p == '1'));
-				else if (type == 'e') {
-					uint32_t e = 1;
-					while (e < E_COUNT && strcmp(error_text(e, 0), v.p))
-						e++;
-					book_put_val(b, gc, r, val_err(e == E_COUNT ? E_VALUE : e));
-				} else if (type == 'd') {   /* (2026-12-22T10:00:00) */
-					int y, m, d, hh = 0, mm = 0, ss = 0;
-					if (sscanf(v.p, "%d-%d-%dT%d:%d:%d", &y, &m, &d, &hh, &mm, &ss) >= 3)
-						book_put_val(b, gc, r, val_num(date_make(y, m, d) + (hh * 3600 + mm * 60 + ss) / 86400.0 - b->date1904));
-				} else
+				else if (type == 'e')
+					book_put_val(b, gc, r, val_err(error_in(v.p)));
+				else if (type == 'd')   /* (2026-12-22T10:00:00) */
+					book_put_val(b, gc, r, val_num(date_of(v.p) - b->date1904));
+				else
 					book_put_val(b, gc, r, val_num(strtod(v.p, NULL)));
 			} else if (type == 't' && !has_f)
 				book_put_val(b, gc, r, val_str(b, "", 0));

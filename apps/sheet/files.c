@@ -46,6 +46,49 @@ Text part_whole(const Zip *z, const char *name)
 }
 const char *text_of(const Text *t) { return t->p ? t->p : ""; }
 
+uint32_t error_in(const char *t)
+{
+	uint32_t e = 1;
+	while (e < E_COUNT && strcmp(error_text(e, 0), t))
+		e++;
+	return e == E_COUNT ? E_VALUE : e;
+}
+
+double date_of(const char *a)
+{
+	int y, m, d, hh = 0, mm = 0, k = 0;
+	double ss = 0;
+	if (sscanf(a, "%d-%d-%d%n", &y, &m, &d, &k) < 3 || m < 1 || m > 12)
+		return 0;
+	if (a[k] == 'T' && sscanf(a + k + 1, "%d:%d:%lf", &hh, &mm, &ss) < 2)
+		hh = mm = 0;
+	return date_make(y, m, d) + (hh * 3600 + mm * 60 + ss) / 86400;
+}
+
+/* (in a name, a letter that XML can't have, or a line's end: _x000a_) */
+char *xname_in(const char *s)
+{
+	char *o = strdup(s), *w = o;
+	unsigned v;
+	for (const char *p = s; o && *p;)
+		if (*p == '_' && p[1] == 'x' && p[2] && p[3] && p[4] && p[5] && p[6] == '_' && sscanf(p + 2, "%4x", &v) == 1 && v < 128)
+			*w++ = (char)v, p += 7;
+		else
+			*w++ = *p++;
+	if (o)
+		*w = 0;
+	return o;
+}
+
+void text_xml(Text *t, const char *s, size_t n)
+{
+	for (size_t i = 0, from = 0; i <= n; i++) {
+		const char *e = i == n ? "" : s[i] == '\n' ? "&#10;" : s[i] == '\t' ? "&#9;" : s[i] == '\r' ? "&#13;" : zip_letter(s[i]);
+		if (e)
+			text_add(t, s + from, i - from), text_add(t, e, strlen(e)), from = i + 1;
+	}
+}
+
 const char *xml_local(const char *name)
 {
 	const char *p = strchr(name, ':');

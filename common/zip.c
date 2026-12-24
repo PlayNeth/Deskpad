@@ -260,11 +260,15 @@ void zip_printf(ZipOut *z, const char *fmt, ...)
 		zip_write(z, b, (size_t)n);
 }
 
+const char *zip_letter(char c)
+{
+	return c == '&' ? "&amp;" : c == '<' ? "&lt;" : c == '>' ? "&gt;" : c == '"' ? "&quot;" : (unsigned char)c < 32 && c != '\n' && c != '\t' ? " " : NULL;   /* (XML has no others) */
+}
+
 void zip_text(ZipOut *z, const char *s, size_t n)
 {
 	for (size_t i = 0, from = 0; i <= n; i++) {
-		const char *e = i == n ? "" : s[i] == '&' ? "&amp;" : s[i] == '<' ? "&lt;" : s[i] == '>' ? "&gt;" : s[i] == '"' ? "&quot;"
-		                : (unsigned char)s[i] < 32 && s[i] != '\n' && s[i] != '\t' ? " " : NULL;   /* (XML has no others) */
+		const char *e = i == n ? "" : zip_letter(s[i]);
 		if (e) {
 			zip_write(z, s + from, i - from), zip_put(z, e);
 			from = i + 1;

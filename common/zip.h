@@ -24,6 +24,7 @@ void zip_write(ZipOut *z, const void *data, size_t n);
 void zip_put(ZipOut *z, const char *text);
 void zip_printf(ZipOut *z, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 void zip_text(ZipOut *z, const char *s, size_t n);   /* (as XML has it: & < > and quotes written out) */
+const char *zip_letter(char c);                      /* (how it writes that one out; NULL: as it is) */
 int zip_make_end(ZipOut *z);
 int zip_make_into(ZipOut *z, ZipOut *to);            /* (all of it as what's in to's entry: a workbook in a presentation) */
 #endif

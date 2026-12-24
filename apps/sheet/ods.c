@@ -516,17 +516,6 @@ static const Dxf *look_named(void *arg, const char *name)   /* (for a conditiona
 
 typedef struct { Val v; char *f; uint16_t st; int col, n; } Held;
 
-static double date_of(const char *a)
-{
-	int y, m, d, hh = 0, mm = 0, k = 0;
-	double ss = 0;
-	if (sscanf(a, "%d-%d-%d%n", &y, &m, &d, &k) < 3 || m < 1 || m > 12)
-		return 0;
-	if (a[k] == 'T' && sscanf(a + k + 1, "%d:%d:%lf", &hh, &mm, &ss) < 2)
-		hh = mm = 0;
-	return date_make(y, m, d) + (hh * 3600 + mm * 60 + ss) / 86400;
-}
-
 static double time_of(const char *a)   /* (PT12H30M00S) */
 {
 	double t = 0;
