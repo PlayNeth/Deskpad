@@ -17,7 +17,7 @@ enum { FAM_CELL, FAM_COL, FAM_ROW, FAM_TABLE, FAM_NUM, FAM_DRAW };
 /* words among a number's figures (000.000-00): how many figures from the end, and what */
 typedef struct { int at; char t[16]; } Among;
 
-typedef struct { char *name; int fam; Style s; uint16_t st; int made, size, hidden; uint32_t color; char *code; double clip[4]; int flip; } Named;   /* (clip, flip: a picture's, cut off at its left, top, right and foot, pixels) */
+typedef struct { char *name; int fam; Style s; uint16_t st; int made, size, usual, hidden; uint32_t color; char *code; double clip[4]; int flip; } Named;   /* (usual: a row's height when nothing in it asks for more; clip, flip: a picture's, cut off at its left, top, right and foot, pixels) */
 typedef struct {
 	Book *b;
 	Named *v;
@@ -352,6 +352,8 @@ static void styles(In *in, const char *path, Zip *z)
 		else if (!strcmp(n, "style:table-row-properties")) {
 			if (!(a = xml_attr(&x, "style:use-optimal-row-height")) || *a != 't')
 				me->size = (int)(length(xml_attr(&x, "style:row-height")) + 0.5);
+			else
+				me->usual = (int)(length(xml_attr(&x, "style:row-height")) + 0.5);
 		} else if (!strcmp(n, "style:graphic-properties")) {
 			if ((a = xml_attr(&x, "fo:clip")) && !strncmp(a, "rect(", 5))   /* (its top, right, foot and left) */
 				for (int i = 0; i < 4 && a; i++) {
@@ -648,7 +650,7 @@ static void content(In *in, Zip *z)
 	Xml x;
 	Held *held = NULL;
 	Text t = {0}, say = {0};
-	int k, slot = -1, r = 0, c = 0, nheld = 0, cheld = 0, rows = 1, cols = 1, paras = 0, in_p = 0, skip = 0, height = 0, array = 0, col = 0, spans[2] = {1, 1}, in_cell = 0;
+	int k, slot = -1, r = 0, c = 0, most = 0, nheld = 0, cheld = 0, rows = 1, cols = 1, paras = 0, in_p = 0, skip = 0, height = 0, array = 0, col = 0, spans[2] = {1, 1}, in_cell = 0;
 	char *formula = NULL;
 	uint16_t row_st = 0;
 	Val v = {0};
@@ -753,6 +755,8 @@ static void content(In *in, Zip *z)
 				let_go(held, &nheld), c = 0;
 				const Named *s = named(in, xml_attr(&x, "table:style-name"), FAM_ROW);
 				height = s ? s->size : 0;
+				if (tab && s && s->usual > 0 && rows > most)   /* (as most of them are: what's below the last with anything in it) */
+					tab->defh = s->usual > 400 ? 400 : s->usual, most = rows;
 				hid = (a = xml_attr(&x, "table:visibility")) ? !strcmp(a, "filter") ? HID_FILTER : !strcmp(a, "collapse") ? HID_HAND : 0 : 0;
 			} else if (!strcmp(n, "table:table-row-group") || !strcmp(n, "table:table-column-group"))
 				b->lost |= LOST_GROUP;
@@ -772,7 +776,7 @@ static void content(In *in, Zip *z)
 			} else if (!strcmp(n, "table:table") && (a = xml_attr(&x, "table:name"))) {
 				if ((slot = book_add_tab(b, a, -1)) < 0)
 					break;
-				tab = b->tab[slot], r = 0, col = 0;
+				tab = b->tab[slot], r = 0, col = 0, most = 0;
 				b->lost |= (a = xml_attr(&x, "table:protected")) && *a == 't' ? LOST_PROTECT : 0;
 				const Named *s = named(in, xml_attr(&x, "table:style-name"), FAM_TABLE);
 				if (s)
@@ -1425,7 +1429,7 @@ static void write_tab(const Book *b, ZipOut *z, const Pics *pics, int slot, int 
 	for (int r = 0; r <= last || !r; r++) {
 		if (r == p->r0)
 			zip_put(z, "<table:table-header-rows>");
-		int h = r < t->nrh ? t->rh[r] : 0, i = 0, end = -1, over = 0, hid = row_hidden(t, r);
+		int h = r < t->nrh && t->rh[r] ? t->rh[r] : -t->defh, i = 0, end = -1, over = 0, hid = row_hidden(t, r);
 		const char *vis = !hid ? "" : hid & HID_FILTER ? " table:visibility=\"filter\"" : " table:visibility=\"collapse\"";
 		for (int k = 0; k < t->nmerge; k++)
 			over |= r >= t->merge[k].r0 && r <= t->merge[k].r1;
@@ -1438,7 +1442,7 @@ static void write_tab(const Book *b, ZipOut *z, const Pics *pics, int slot, int 
 			i++;
 		if (end < 0 && !over) {   /* (rows with nothing, together) */
 			int e = r + 1;
-			for (; e <= last && (e < t->nrh ? t->rh[e] : 0) == h && row_hidden(t, e) == hid && e != p->r0 && !(p->r0 >= 0 && e == p->r1 + 1); e++) {
+			for (; e <= last && (e < t->nrh && t->rh[e] ? t->rh[e] : -t->defh) == h && row_hidden(t, e) == hid && e != p->r0 && !(p->r0 >= 0 && e == p->r1 + 1); e++) {
 				int any = 0;
 				if (!(e & 255) && e + 255 <= last && e >= t->nrh && e >= t->nhid && e > p->r1 && !rows_used(t, e >> 8)) {
 					for (int k = 0; k < t->nmerge; k++)
@@ -1492,6 +1496,13 @@ static void write_tab(const Book *b, ZipOut *z, const Pics *pics, int slot, int 
 		zip_put(z, "</table:table-row>");
 		if (p->r0 >= 0 && r == p->r1)
 			zip_put(z, "</table:table-header-rows>");
+	}
+	last = last < 0 ? 0 : last;
+	if (t->defh && last + 1 < ROWS) {   /* (the rest of its rows, as high as they are) */
+		int i = 0;
+		while (i < nrows && rows[i] != -t->defh)
+			i++;
+		zip_printf(z, "<table:table-row table:style-name=\"ro%d\" table:number-rows-repeated=\"%d\"><table:table-cell table:number-columns-repeated=\"%d\"/></table:table-row>", i, ROWS - 1 - last, nc);
 	}
 	zip_put(z, "</table:table>");
 }
@@ -1669,7 +1680,7 @@ int ods_save(Book *b, const char *path)
 	cols = calloc((size_t)cap, sizeof *cols), rows = calloc((size_t)cap, sizeof *rows);
 	for (int i = 0; cols && rows && i < b->ntab; i++) {
 		const Tab *t = b->tab[b->order[i]];
-		cols[nc++] = t->defw, rows[nr++] = 0;
+		cols[nc++] = t->defw, rows[nr++] = -t->defh;   /* (below 0: as high as what's in it, and this at least) */
 		for (int c = 0; c < t->ncw; c++)
 			if (col_own(t, c) && col_own(t, c) != cols[nc - 1])
 				cols[nc++] = col_own(t, c);
@@ -1681,7 +1692,9 @@ int ods_save(Book *b, const char *path)
 	for (int i = 0; i < nc; i++)
 		zip_printf(z, "<style:style style:name=\"co%d\" style:family=\"table-column\"><style:table-column-properties style:column-width=\"%.4fin\"/></style:style>", i, (cols[i] ? cols[i] : USUAL_W) / 96.0);
 	for (int i = 0; i < nr; i++)
-		if (rows[i])
+		if (rows[i] < 0)
+			zip_printf(z, "<style:style style:name=\"ro%d\" style:family=\"table-row\"><style:table-row-properties style:row-height=\"%.4fin\" style:use-optimal-row-height=\"true\"/></style:style>", i, -rows[i] / 96.0);
+		else if (rows[i])
 			zip_printf(z, "<style:style style:name=\"ro%d\" style:family=\"table-row\"><style:table-row-properties style:row-height=\"%.4fin\" style:use-optimal-row-height=\"false\"/></style:style>", i, rows[i] / 96.0);
 		else
 			zip_printf(z, "<style:style style:name=\"ro%d\" style:family=\"table-row\"><style:table-row-properties style:use-optimal-row-height=\"true\"/></style:style>", i);
