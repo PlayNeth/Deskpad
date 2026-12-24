@@ -618,6 +618,16 @@ static void analyze(int vol, int after)
 	start(OP_ANALYZE, vol, argv_of(3, scan, v->mount, cells), _("Analyzing..."));
 }
 
+/* NTFS's own defragmenter there; if not, what it is and where it's from, before any password's asked for */
+static int ntfs_ready(void)
+{
+	if (config_in_path("udefrag"))
+		return 1;
+	ui_message(_("Disk Defragmenter"), _("Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the "
+	                                     "official repositories."));
+	return 0;
+}
+
 static void optimize(int vol, int what)
 {
 	Vol *v = &vols[vol];
@@ -632,7 +642,8 @@ static void optimize(int vol, int what)
 		}
 		const char *mode = what == OP_NTFS_MFT ? "mft" : what == OP_NTFS_FULL ? "full" : "quick";
 		const char *msg = what == OP_NTFS_MFT ? _("Optimizing MFT...") : _("Optimizing...");
-		start(what, vol, helper_argv2("ntfs", v->dev, mode), msg);
+		if (ntfs_ready())
+			start(what, vol, helper_argv2("ntfs", v->dev, mode), msg);
 		return;
 	}
 	if (what == OP_NONE)   /* what suits it: TRIM for what doesn't spin, defragmenting for what does */
@@ -652,7 +663,7 @@ static void optimize(int vol, int what)
 		start(OP_TRIM, vol, helper_argv("trim", v->mount), _("Trimming..."));
 	else if (*v->mount)
 		start(OP_DEFRAG, vol, helper_argv("defrag", v->mount), _("Defragmenting..."));
-	else
+	else if (ntfs_ready())
 		start(OP_DEFRAG, vol, helper_argv("ntfs", v->dev), _("Defragmenting..."));
 }
 

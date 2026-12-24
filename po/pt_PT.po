@@ -21797,3 +21797,6 @@ msgstr "Versões do firmware"
 
 msgid "System Firmware"
 msgstr "Firmware do sistema"
+
+msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
+msgstr "Para desfragmentar volumes NTFS é necessário o udefrag, que não está instalado. No Arch Linux está no AUR, não nos repositórios oficiais."

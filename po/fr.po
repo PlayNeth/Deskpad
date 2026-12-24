@@ -21797,3 +21797,6 @@ msgstr "Versions du micrologiciel"
 
 msgid "System Firmware"
 msgstr "Micrologiciel du système"
+
+msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
+msgstr "La défragmentation des volumes NTFS nécessite udefrag, qui n'est pas installé. Sous Arch Linux, il se trouve dans l'AUR et non dans les dépôts officiels."

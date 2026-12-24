@@ -21868,3 +21868,6 @@ msgstr "Версии микропрограмм"
 
 msgid "System Firmware"
 msgstr "Микропрограмма системы"
+
+msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
+msgstr "Для дефрагментации томов NTFS нужна программа udefrag, которая не установлена. В Arch Linux она находится в AUR, а не в официальных репозиториях."

@@ -21868,3 +21868,6 @@ msgstr "Wersje oprogramowania układowego"
 
 msgid "System Firmware"
 msgstr "Oprogramowanie układowe systemu"
+
+msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
+msgstr "Do defragmentacji woluminów NTFS potrzebny jest program udefrag, który nie jest zainstalowany. W Arch Linux znajduje się w AUR, a nie w oficjalnych repozytoriach."

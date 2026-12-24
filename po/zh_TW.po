@@ -21726,3 +21726,6 @@ msgstr "韌體版本"
 
 msgid "System Firmware"
 msgstr "系統韌體"
+
+msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
+msgstr "重組 NTFS 磁碟區需要 udefrag，但尚未安裝。在 Arch Linux 上，它位於 AUR 中，而不在官方套件庫中。"

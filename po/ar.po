@@ -22081,3 +22081,6 @@ msgstr "إصدارات البرنامج الثابت"
 
 msgid "System Firmware"
 msgstr "البرنامج الثابت للنظام"
+
+msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
+msgstr "يتطلب إلغاء تجزئة وحدات تخزين NTFS برنامج udefrag، وهو غير مثبت. في Arch Linux يوجد في AUR وليس في المستودعات الرسمية."
