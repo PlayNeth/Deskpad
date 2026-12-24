@@ -129,7 +129,7 @@ struct Paper {
 	int dash;
 	double alpha;
 	int alphas[101], nalpha;  /* (how see-through what's in the PDF is, in hundredths: each has a name there) */
-	struct Space { double ox, oy, k, turn, w, h, mx, my, mk, alpha; Surface *s; int W, H, pad; } space[16];
+	struct Space { double ox, oy, k, turn, w, h, mx, my, mk, alpha; Surface *s; int W, H, pad, clipped; } space[16];
 	int nspace, off;          /* (off: drawn into a picture of its own now, to be turned) */
 	double mx, my, mk;        /* (a PDF's: where a space is on its page, for the links) */
 };
@@ -453,11 +453,11 @@ void paper_push(Paper *p, double x, double y, double k, double turn, double w, d
 	if (p->nspace == 16)
 		abort();
 	struct Space *o = &p->space[p->nspace++];
-	*o = (struct Space){.ox = p->ox, .oy = p->oy, .k = p->k, .turn = turn, .w = w, .h = h, .mx = p->mx, .my = p->my, .mk = p->mk, .alpha = p->alpha, .s = p->s};
+	*o = (struct Space){.ox = p->ox, .oy = p->oy, .k = p->k, .turn = turn, .w = w, .h = h, .mx = p->mx, .my = p->my, .mk = p->mk, .alpha = p->alpha, .s = p->s, .clipped = p->clipped};
 	if (!p->s) {
 		double c = cos(turn * M_PI / 180), s = sin(turn * M_PI / 180), cx = w / 2, cy = h / 2;
 		char t[160];
-		paper_unclip(p);
+		p->clipped = 0;   /* (what's clipped stays so in it, as on the screen) */
 		/* (six places: a thousandth would be too rough for how it's turned) */
 		static const int six = 1000000;
 		double m[6] = {k * c, -k * s, k * s, k * c, x + k * (cx - c * cx - s * (p->ph - cy)), p->ph - y - k * (cy - s * cx + c * (p->ph - cy))};
@@ -501,7 +501,7 @@ void paper_pop(Paper *p)
 	if (!p->s) {
 		paper_unclip(p);
 		putf(&p->page, "Q\n");   /* (what was set before it is again) */
-		p->fillc = p->linec = (RGB){1, 2, 3}, p->width = -1, p->dash = -1;
+		p->fillc = p->linec = (RGB){1, 2, 3}, p->width = -1, p->dash = -1, p->clipped = o->clipped;
 	} else if (p->off == p->nspace + 1) {
 		Surface *t = p->s;
 		Display *d = ui_display();
