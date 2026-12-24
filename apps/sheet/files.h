@@ -73,7 +73,7 @@ int line_in(const char *s);                               /* (a border's: L_...)
 void dxf_part(Book *b, const Xml *x, const char *n, Dxf *d);
 int cond_part(CondIn *in, Book *b, int slot, const Xml *x, int k);
 void cond_finish(CondIn *in, Book *b, const Dxf *dxf, int ndxf, int dialect);
-void dxfs_out(const Book *b, ZipOut *z);
+void dxfs_out(const Book *b, ZipOut *z, int old);         /* (old: its file's own are before ours) */
 void conds_out_xlsx(const Book *b, ZipOut *z, int slot, int *dxf);
 void conds_ext_xlsx(const Book *b, ZipOut *z, int slot);
 typedef const Dxf *(*LookOf)(void *arg, const char *name);
@@ -82,6 +82,15 @@ void conds_out_ods(const Book *b, ZipOut *z, int slot, int first);
 void cond_looks_ods(const Book *b, ZipOut *z);
 int place_ods(Book *b, const char *a, int *slot, Rect *q);   /* ("'A sheet'.A1:.B9") */
 void corner_ods(ZipOut *z, const Tab *t, int r, int c);
+
+/* pivot tables (pivotfile.c), kept as an .xlsx has them. Those that can go into a file being saved are made out first */
+void pivots_in(Book *b, const Zip *z, char (*sheet)[256]);   /* (sheet: each one's part) */
+int pivots_lost(const Book *b, int all);                  /* (all: the file can't have any) */
+int pivots_ready(Book *b);                                /* (how many are to be written) */
+void pivots_book_rels(const Book *b, ZipOut *z);
+void pivots_book(const Book *b, ZipOut *z);
+void pivots_rels(const Book *b, const Tab *t, ZipOut *z);
+void parts_out(const Book *b, ZipOut *z);                 /* (all that's kept) */
 
 /* one of a sheet's rows: is there anything in the 256 it's in */
 int rows_used(const Tab *t, int block);

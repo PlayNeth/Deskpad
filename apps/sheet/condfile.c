@@ -354,17 +354,17 @@ static void dxf_out(const Book *b, ZipOut *z, const Cond *c, const char *tag, in
 	zip_printf(z, "</%s>", tag);
 }
 
-void dxfs_out(const Book *b, ZipOut *z)   /* (in the order the sheets' own rules ask for them) */
+void dxfs_out(const Book *b, ZipOut *z, int old)   /* (in the order the sheets' own rules ask for them) */
 {
-	int n = 0;
+	int n = old ? b->nold_dxf : 0;
 	for (int pass = 0; pass < 2; pass++) {
 		if (pass)
-			zip_printf(z, "<dxfs count=\"%d\">", n);
+			zip_printf(z, "<dxfs count=\"%d\">%s", n, old && b->nold_dxf ? b->old_dxf : "");
 		for (int i = 0; i < b->ntab; i++) {
 			const Tab *t = b->tab[b->order[i]];
 			for (int k = 0; k < t->ncond; k++)
 				if (t->cond[k].has && !apart(b, &t->cond[k], b->order[i]))
-					pass ? dxf_out(b, z, &t->cond[k], "dxf", 164 + t->cond[k].look.fmt) : (void)n++;
+					pass ? dxf_out(b, z, &t->cond[k], "dxf", b->fmt0 + t->cond[k].look.fmt) : (void)n++;
 		}
 	}
 	zip_put(z, "</dxfs>");
@@ -451,7 +451,7 @@ static void rule_out(const Book *b, ZipOut *z, const Cond *c, int slot, int prio
 	if (c->kind < CF_TOP)
 		says_out(b, z, c->f[0], c, slot, x14 ? "xm:f" : "formula"), says_out(b, z, c->kind == CF_CELL && c->op < CO_EQ ? c->f[1] : 0, c, slot, x14 ? "xm:f" : "formula");
 	if (x14 && c->has && c->kind < CF_SCALE)
-		dxf_out(b, z, c, "x14:dxf", 164 + c->look.fmt);
+		dxf_out(b, z, c, "x14:dxf", b->fmt0 + c->look.fmt);
 	if (c->kind == CF_SCALE) {
 		zip_printf(z, "<%scolorScale>", p), marks_out(b, z, c, slot, x14);
 		for (int i = 0; i < c->nmark; i++)

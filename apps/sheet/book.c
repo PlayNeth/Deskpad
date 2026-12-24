@@ -216,7 +216,7 @@ static void tab_free(Tab *t)
 	for (int i = 0; i < t->ntable; i++)
 		table_free(&t->table[i]);
 	conds_drop(t);
-	free(t->table), free(t->chart), free(t->fc), free(t->hid);
+	free(t->table), free(t->pivot), free(t->chart), free(t->fc), free(t->hid);
 	for (int c = 0; c < t->ncol; c++) {
 		for (int i = 0; i < t->col[c].nb; i++)
 			if (t->col[c].b[i])
@@ -266,6 +266,7 @@ static Tab *tab_copy(const Tab *t)
 {
 	Tab *n = dup(t, sizeof *t);
 	shown_copy(n, t), page_copy(n, t), charts_copy(n, t), tables_copy(n, t), conds_copy(n, t);
+	n->pivot = dup(t->pivot, (size_t)t->npivot * sizeof *t->pivot);
 	n->name = strdup(t->name);
 	n->cw = dup(t->cw, (size_t)t->ncw * 2), n->rh = dup(t->rh, (size_t)t->nrh * 2), n->cst = dup(t->cst, (size_t)t->ncst * 2);
 	n->merge = dup(t->merge, (size_t)t->nmerge * sizeof *t->merge);
@@ -312,7 +313,7 @@ Book *book_new(void)
 	b->seed = 88172645463325252ull;
 	b->id = b->serial = b->saved = b->base = ++serials;
 	snprintf(b->font, sizeof b->font, "Liberation Sans");
-	b->size = 20;
+	b->size = 20, b->fmt0 = 164;
 	static const uint32_t theme[12] = {0x000000, 0xffffff, 0x1f497d, 0xeeece1, 0x4f81bd, 0xc0504d, 0x9bbb59, 0x8064a2, 0x4bacc6, 0xf79646, 0x0000ff, 0x800080};
 	memcpy(b->theme, theme, sizeof theme);
 	book_fmt(b, "");
@@ -341,7 +342,7 @@ void book_free(Book *b)
 		free(b->name[i].name), free(b->name[i].def);
 	for (int i = 0; i < b->nkeep; i++)
 		free(b->keep[i].name), free(b->keep[i].type), free(b->keep[i].data);
-	free(b->keep);
+	free(b->keep), free(b->old_fmt), free(b->old_dxf);
 	free(b->fold), free(b->read), free(b->f), free(b->fslot), free(b->str), free(b->slen), free(b->sslot), free(b->style), free(b->fmt), free(b->name);
 	free(b->run), free(b->wide), free(b->seg), free(b->stack), free(b);
 }
@@ -989,6 +990,8 @@ void edit_tab_looks(Book *b, int slot, const char *name, uint32_t color, int hid
 	int64_t *f = b->nname && strcmp(name, t->name) ? names_read(b) : NULL;
 	Change *c = note(b, C_LOOKS);
 	c->gc = GC(slot, 0), c->def = t->name, c->size = (int)t->color, c->ntab = t->hidden;
+	for (int i = 0; i < t->npivot; i++)
+		t->pivot[i].renamed |= strcmp(name, t->name) != 0;
 	t->name = strdup(name), t->color = color, t->hidden = hidden;
 	for (int i = 0; f && i < b->nname; i++) {   /* (names for places on it say the new one) */
 		char *d = f[i] < 0 ? NULL : formula_text(b, (uint32_t)f[i], 0, name_at(b, i), D_XLSX);
@@ -1041,7 +1044,7 @@ int edit_add_tab(Book *b, const char *name, int at, int like)
 	memmove(b->order + at + 1, b->order + at, (size_t)(b->ntab - at) * sizeof *b->order);
 	b->order[at] = slot, b->ntab++;
 	if (like >= 0)
-		tables_own(b, b->tab[like], t, slot);
+		tables_own(b, b->tab[like], t, slot), t->npivot = 0;   /* (a pivot table stays where it was: the copy has what it shows) */
 	there(b, slot, t);
 	return slot;
 }
@@ -1424,6 +1427,8 @@ static void shift(Book *b, int slot, const Moves *m)
 	}
 	conds_shift(b, slot, m);
 	tables_shift(t, m);
+	for (int i = 0; i < t->npivot; i++)
+		range_moved(m, rows ? &t->pivot[i].q.r0 : &t->pivot[i].q.c0, rows ? &t->pivot[i].q.r1 : &t->pivot[i].q.c1);
 	Page *pg = &t->page;
 	int *pa = rows ? &pg->r0 : &pg->c0, *pz = rows ? &pg->r1 : &pg->c1, *aa = rows ? &pg->area.r0 : &pg->area.c0, *az = rows ? &pg->area.r1 : &pg->area.c1;
 	if (*pa >= 0) {   /* (what's on every page) */

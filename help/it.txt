@@ -256,7 +256,7 @@ Deskpad Sheet gestisce tabelle, esegue calcoli e disegna grafici. Apre e salva f
 - Formato > Celle stabilisce come vengono mostrati numeri e date, i bordi, i colori e l'allineamento.
 - Dati > Filtro mette una freccia su ogni intestazione, per mostrare solo le righe scelte. La copia esclude quelle nascoste.
 - Formato > Formattazione condizionale mette in risalto le celle in base al contenuto: le più alte, quelle sopra un valore, quelle ripetute, o tutte con una scala di colori, barre dei dati o icone. Le regole seguono i valori quando cambiano.
-- Le formule possono leggere una tabella di Excel dai suoi nomi, come =SUM(Vendite[Prezzo]). Le tabelle restano quando salvi come .xlsx.
+- Le formule possono leggere una tabella di Excel dai suoi nomi, come =SUM(Vendite[Prezzo]). Le tabelle restano quando salvi come .xlsx. Anche le tabelle pivot, finché le loro celle non vengono modificate.
 - Visualizza > Blocca riquadri tiene in vista le righe sopra e le colonne a sinistra della cella scelta.
 - Selezionare una tabella e scegliere Inserisci > Grafico per disegnarlo. Il grafico cambia insieme ai numeri.
 - Inserisci > Immagine mette un'immagine sopra le celle. Trascinarla per spostarla, o trascinare un angolo per cambiarne le dimensioni.

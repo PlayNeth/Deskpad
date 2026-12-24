@@ -411,6 +411,7 @@ unsigned file_loses(const Book *b, int kind)
 {
 	unsigned k = b->lost;
 	int looks = 0, formulas = 0, tabs = 0;
+	k |= pivots_lost(b, kind != FILE_XLSX) ? LOST_PIVOT : 0;
 	for (int t = 0; t < b->nslot; t++) {
 		int in = 0;
 		for (int i = 0; i < b->ntab; i++)

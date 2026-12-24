@@ -151,6 +151,14 @@ typedef struct {
 	struct Found *found;       /* (what's been worked out of its cells) */
 } Cond;
 
+/* a part of an .xlsx, written back as it was: where it was, and what [Content_Types].xml says it is. A pivot table's: written
+   while something needs it (need: the numbers + 1 of those it needs itself; cache: a cache's own number, seen: 1 when all of it's here,
+   -1 when it isn't) */
+typedef struct { char *name, *type; uint8_t *data; size_t n; int pivot, on, need[2], cache, seen; } Keep;
+/* where a pivot table is, or what one's cache was read from (source): its part's number + 1, its cells now and in the file, and what
+   was in them (says) */
+typedef struct { int part, source, renamed, on; Rect q, first; uint64_t says; } Pivot;
+
 typedef struct Tab {
 	char *name;
 	Col *col;
@@ -176,6 +184,8 @@ typedef struct Tab {
 	int ntable;
 	Cond *cond;
 	int ncond;
+	Pivot *pivot;              /* (kept from an .xlsx as they are: pivotfile.c) */
+	int npivot;
 	int frow, fcol;            /* rows and columns kept in sight */
 	uint32_t color;            /* the tab's (0: none; else 0xff000000 | it) */
 	int hidden, nogrid;
@@ -185,8 +195,6 @@ typedef struct Tab {
 } Tab;
 
 typedef struct Undo Undo;
-typedef struct { char *name, *type; uint8_t *data; size_t n; } Keep;   /* (a part of an .xlsx: where it was, what [Content_Types].xml says it is) */
-
 typedef struct Book {
 	Tab *tab[TABS_MAX];        /* (by slot; NULL: gone) */
 	int nslot, order[TABS_MAX], ntab;
@@ -215,6 +223,8 @@ typedef struct Book {
 	unsigned lost;             /* (what its file had that we don't keep: LOST_...) */
 	uint64_t seed;
 	Keep *keep; int nkeep;     /* (what of its file is written back as it was) */
+	char *old_fmt, *old_dxf;   /* (the number formats and the looks its pivot tables ask for by number, as its file has them) */
+	int nold_fmt, nold_dxf, fmt0;   /* (how many; the first number that's free for ours) */
 	int active;                /* (the sheet in sight: its slot) */
 	char csv_sep; uint8_t csv_bom;   /* (how its .csv was) */
 } Book;

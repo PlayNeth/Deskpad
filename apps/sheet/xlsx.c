@@ -83,7 +83,7 @@ static Keep *keep_part(In *in, const char *path, const char *type)   /* (to be w
 		return NULL;
 	if (!(b->keep = realloc(b->keep, (size_t)(b->nkeep + 1) * sizeof *b->keep)))
 		abort();
-	b->keep[b->nkeep] = (Keep){strdup(path), strdup(type), (uint8_t *)t.p, t.n};
+	b->keep[b->nkeep] = (Keep){.name = strdup(path), .type = strdup(type), .data = (uint8_t *)t.p, .n = t.n};
 	return &b->keep[b->nkeep++];
 }
 
@@ -507,7 +507,7 @@ static void sheet(In *in, const char *path, int slot)
 			else if (!strcmp(n, "rPh"))
 				rich = 1;
 			else if (!strcmp(n, "col")) {
-				int c0 = (int)attr_num(&x, "min", 1) - 1, c1 = (int)attr_num(&x, "max", 1) - 1, s = (int)attr_num(&x, "style", 0);
+				int c0 = (int)between(attr_num(&x, "min", 1), 1, COLS) - 1, c1 = (int)between(attr_num(&x, "max", 1), 1, COLS) - 1, s = (int)attr_num(&x, "style", 0);
 				double w = attr_num(&x, "width", 0);
 				int px = (int)((256 * w + 18) / 256 * 7);
 				int hid = (a = xml_attr(&x, "hidden")) && (*a == '1' || *a == 't') ? COL_HID : 0;
@@ -794,8 +794,7 @@ int xlsx_load(Book *b, const char *path)
 	}
 	b->loading--;
 	b->active = active >= 0 && active < b->ntab ? active : 0;
-	if (there(&in.z, "xl/pivotTables/pivotTable1.xml"))
-		b->lost |= LOST_PIVOT;
+	pivots_in(b, &in.z, file);
 	if (there(&in.z, "xl/vbaProject.bin"))
 		b->lost |= LOST_MACRO;
 	zip_close(&in.z), free(file), free(in.str), free(in.xf), free(in.drawing), free(in.dxf);
@@ -809,14 +808,14 @@ int xlsx_load(Book *b, const char *path)
 static const char decl[] = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
 #define NS "xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\""
 
-static void write_styles(const Book *b, ZipOut *z)
+static void write_styles(const Book *b, ZipOut *z, int old)   /* (old: its file's own, that its pivot tables go by, beside ours) */
 {
 	static const char *const line[] = {"", "thin", "medium", "thick", "dashed", "dotted", "double"}, *const side[] = {"left", "right", "top", "bottom"};
 	static const int as[4] = {B_LEFT, B_RIGHT, B_TOP, B_BOTTOM};
 	zip_begin(z, "xl/styles.xml", 1);
-	zip_printf(z, "%s<styleSheet " NS "><numFmts count=\"%d\">", decl, b->nfmt);
+	zip_printf(z, "%s<styleSheet " NS "><numFmts count=\"%d\">%s", decl, b->nfmt + (old ? b->nold_fmt : 0), old && b->old_fmt ? b->old_fmt : "");
 	for (int i = 0; i < b->nfmt; i++) {
-		zip_printf(z, "<numFmt numFmtId=\"%d\" formatCode=\"", 164 + i);
+		zip_printf(z, "<numFmt numFmtId=\"%d\" formatCode=\"", b->fmt0 + i);
 		zip_text(z, *b->fmt[i] ? b->fmt[i] : "General", strlen(*b->fmt[i] ? b->fmt[i] : "General"));
 		zip_put(z, "\"/>");
 	}
@@ -853,7 +852,7 @@ static void write_styles(const Book *b, ZipOut *z)
 		static const char *const h[] = {"", "left", "center", "right", "justify"}, *const v[] = {"bottom", "center", "top"};
 		const Style *s = &b->style[i];
 		const char *f = b->fmt[s->fmt];
-		int id = !*f ? 0 : !strcmp(f, loc_date()) ? 14 : 164 + s->fmt, edges = s->border[0] | s->border[1] | s->border[2] | s->border[3];
+		int id = !*f ? 0 : !strcmp(f, loc_date()) ? 14 : b->fmt0 + s->fmt, edges = s->border[0] | s->border[1] | s->border[2] | s->border[3];
 		for (int k = 1; k < 50 && id > 163; k++)
 			if (builtin[k] && k != 5 && k != 6 && k != 7 && k != 8 && !strcmp(builtin[k], f))
 				id = k;
@@ -870,7 +869,7 @@ static void write_styles(const Book *b, ZipOut *z)
 			zip_put(z, "/>");
 	}
 	zip_put(z, "</cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>");
-	dxfs_out(b, z), zip_put(z, "</styleSheet>");
+	dxfs_out(b, z, old), zip_put(z, "</styleSheet>");
 }
 
 static void write_filter(const Book *b, ZipOut *z, const Tab *t)
@@ -1247,6 +1246,7 @@ int xlsx_save(Book *b, const char *path, int macros)
 static int save(Book *b, const char *path, int macros, const int64_t *name)   /* (name: what each of its names is for, as a formula) */
 {
 	ZipOut *z = zip_make(path);
+	int pivots = pivots_ready(b);
 	if (!z)
 		return -1;
 	zip_begin(z, "[Content_Types].xml", 1);
@@ -1267,7 +1267,8 @@ static int save(Book *b, const char *path, int macros, const int64_t *name)   /*
 	for (int i = 0; i < b->ntab; i++)
 		zip_printf(z, "<Override PartName=\"/xl/worksheets/sheet%d.xml\" ContentType=\"" TYPE "worksheet+xml\"/>", i + 1);
 	for (int i = 0; i < b->nkeep; i++)
-		zip_printf(z, "<Override PartName=\"/%s\" ContentType=\"%s\"/>", b->keep[i].name, b->keep[i].type);
+		if (b->keep[i].on && *b->keep[i].type)
+			zip_put(z, "<Override PartName=\"/"), zip_text(z, b->keep[i].name, strlen(b->keep[i].name)), zip_printf(z, "\" ContentType=\"%s\"/>", b->keep[i].type);
 	for (int i = 0, n = 0; i < b->ntab; i++)
 		for (int k = 0; k < b->tab[b->order[i]]->ntable; k++)
 			zip_printf(z, "<Override PartName=\"/xl/tables/table%d.xml\" ContentType=\"" TYPE "table+xml\"/>", ++n);
@@ -1289,9 +1290,8 @@ static int save(Book *b, const char *path, int macros, const int64_t *name)   /*
 	for (int i = 0; i < b->nkeep; i++)
 		if (!strcmp(b->keep[i].name, "xl/theme/theme1.xml"))
 			zip_put(z, "<Relationship Id=\"theme\" Type=\"" REL "/theme\" Target=\"theme/theme1.xml\"/>");
-	zip_put(z, "</Relationships>");
-	for (int i = 0; i < b->nkeep; i++)
-		zip_begin(z, b->keep[i].name, 1), zip_write(z, b->keep[i].data, b->keep[i].n);
+	pivots_book_rels(b, z), zip_put(z, "</Relationships>");
+	parts_out(b, z);
 	zip_begin(z, "xl/workbook.xml", 1);
 	int active = 0, names = 0;
 	for (int i = 0; i < b->ntab; i++)
@@ -1336,10 +1336,11 @@ static int save(Book *b, const char *path, int macros, const int64_t *name)   /*
 		zip_put(z, "\">"), zip_text(z, d, strlen(d)), zip_put(z, "</definedName>");
 		free(d);
 	}
-	zip_put(z, names ? "</definedNames><calcPr calcId=\"191029\"/></workbook>" : "<calcPr calcId=\"191029\"/></workbook>");
-	write_styles(b, z);
+	zip_put(z, names ? "</definedNames><calcPr calcId=\"191029\"/>" : "<calcPr calcId=\"191029\"/>");
+	pivots_book(b, z), zip_put(z, "</workbook>");
+	write_styles(b, z, pivots > 0);
 	uint32_t *num = calloc(b->ns + 1, 4), *order = calloc(b->ns + 1, 4), count = 0, uses = 0;
-	int dxf = 0;
+	int dxf = pivots ? b->nold_dxf : 0;
 	for (int i = 0; num && order && i < b->ntab; i++) {
 		char n[64];
 		snprintf(n, sizeof n, "xl/worksheets/sheet%d.xml", i + 1);
@@ -1349,7 +1350,7 @@ static int save(Book *b, const char *path, int macros, const int64_t *name)   /*
 	for (int i = 0, n = 0, tables = 0; i < b->ntab; i++) {
 		const Tab *t = b->tab[b->order[i]];
 		char name[64];
-		if (!t->nchart && !t->ntable)
+		if (!t->nchart && !t->ntable && !t->npivot)
 			continue;
 		snprintf(name, sizeof name, "xl/worksheets/_rels/sheet%d.xml.rels", i + 1), zip_begin(z, name, 1);
 		zip_printf(z, "%s" PREL, decl);
@@ -1357,7 +1358,7 @@ static int save(Book *b, const char *path, int macros, const int64_t *name)   /*
 			zip_printf(z, "<Relationship Id=\"rId1\" Type=\"" REL "/drawing\" Target=\"../drawings/drawing%d.xml\"/>", i + 1);
 		for (int k = 0; k < t->ntable; k++)
 			zip_printf(z, "<Relationship Id=\"table%d\" Type=\"" REL "/table\" Target=\"../tables/table%d.xml\"/>", k + 1, tables + k + 1);
-		zip_put(z, "</Relationships>");
+		pivots_rels(b, t, z), zip_put(z, "</Relationships>");
 		for (int k = 0; k < t->ntable; k++) {
 			snprintf(name, sizeof name, "xl/tables/table%d.xml", ++tables), zip_begin(z, name, 1);
 			write_table(b, z, b->order[i], &t->table[k], tables);
