@@ -311,6 +311,7 @@ def main():
     if sorted(named) != sorted(smooth.PICTURES):
         raise SystemExit("no name, or no picture: " + ", ".join(sorted(set(named) ^ set(smooth.PICTURES))))
     write("deskpad", "Deskpad", "Adwaita,hicolor", SIZES, NAMES, modern)
+    modern("deskpad", 512).save(os.path.join(HERE, "..", "logo.png"), optimize=True)   # (the screen saver's)
     write("deskpad-classic", "Deskpad Classic", "deskpad,Adwaita,hicolor", CLASSIC_SIZES, NAMES, pixels)
 
 

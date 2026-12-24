@@ -1,5 +1,7 @@
 /* The screen savers: each draws a frame at a time, into any size (the whole screen, or the little monitor in
  * Display Properties), about thirty times a second. */
+#include "icons.h"
+#include "image.h"
 #include "lock.h"
 
 #include <math.h>
@@ -152,10 +154,33 @@ static void marquee(Surface *s)
 	font_draw(mq_font, s, mq_x, mq_y, hue_rgb(mq_hue), mq_text, -1);
 }
 
-/* ---- Deskpad Logo: the legal pad, drifting around ---- */
+/* ---- Deskpad Logo: its mark, drifting around ---- */
 static double lg_x, lg_y, lg_dx, lg_dy;
-static int lg_k, lg_tw;
+static int lg_k, lg_s, lg_tw;   /* (its size is lg_s: 16 times lg_k, or as near as the classic icon goes) */
+static Pixmap lg_pm;            /* (the mark on black) */
 static BFont *lg_font;
+
+/* the mark as Deskpad's icon has it: large and smooth, or the classic one's pixels, each a square */
+static void mark_made(void)
+{
+	enum { SMALL = 48 };
+	uint32_t px[SMALL * SMALL];
+	Image im = {0};
+	int by = (16 * lg_k + SMALL / 2) / SMALL, classic = !strcmp(icons_theme(), "deskpad-classic") && by && icons_pixels("deskpad", SMALL, px);
+	if (lg_pm)
+		XFreePixmap(dpy, lg_pm);
+	lg_s = classic ? SMALL * by : 16 * lg_k;
+	lg_pm = XCreatePixmap(dpy, DefaultRootWindow(dpy), (unsigned)lg_s, (unsigned)lg_s, (unsigned)DefaultDepth(dpy, DefaultScreen(dpy)));
+	fill(lg_pm, 0, 0, lg_s, lg_s, (RGB){0, 0, 0});
+	if (classic) {
+		for (int i = 0; i < SMALL * SMALL; i++)
+			if (px[i] >> 24 > 127)
+				fill(lg_pm, i % SMALL * by, i / SMALL * by, by, by, (RGB){(unsigned char)(px[i] >> 16), (unsigned char)(px[i] >> 8), (unsigned char)px[i]});
+	} else if (image_load(DESKPAD_DATADIR "/logo.png", &im) == 0) {
+		image_draw(dpy, lg_pm, &im, FIT_STRETCH, 0, 0, lg_s, lg_s);
+		free(im.px);
+	}
+}
 
 static void logo_init(void)
 {
@@ -164,33 +189,19 @@ static void logo_init(void)
 	snprintf(pat, sizeof pat, "Tahoma,Liberation Sans,DejaVu Sans:pixelsize=%d:bold", lg_k * 4);
 	lg_font = font_open(dpy, pat);
 	lg_tw = lg_font ? font_width(lg_font, "Deskpad", -1) : 0;
-	int sx = W - 16 * lg_k, sy = H - 22 * lg_k;
+	mark_made();
+	int sx = W - lg_s, sy = H - lg_s - 6 * lg_k;
 	lg_x = sx > 0 ? frand() * sx : 0;
 	lg_y = sy > 0 ? frand() * sy : 0;
 	double sp = W / 400.0 < 0.6 ? 0.6 : W / 400.0;
 	lg_dx = sp, lg_dy = sp * 0.75;
 }
 
-void saver_pad(Drawable d, int x, int y, int k)
-{
-	const RGB paper = {255, 230, 110}, rule = {110, 140, 200}, margin = {200, 40, 40}, edge = {150, 120, 30};
-#define R(a, b, w, h, c) fill(d, x + (a) * k, y + (b) * k, (w) * k, (h) * k, c)
-	R(1, 2, 13, 13, paper);
-	R(14, 3, 1, 13, edge);
-	R(2, 15, 13, 1, edge);
-	for (int i = 0; i < 4; i++)
-		R(2, 6 + i * 3, 12, 1, rule);
-	R(4, 3, 1, 12, margin);
-	R(0, 0, 15, 3, C_DKSHADOW);
-	R(1, 0, 13, 1, C_SHADOW);
-#undef R
-}
-
 static void logo(Surface *s)
 {
 	fill(s->pm, 0, 0, W, H, (RGB){0, 0, 0});
-	int tw = lg_tw, bw = 16 * lg_k > tw ? 16 * lg_k : tw,
-	    bh = 16 * lg_k + (lg_font ? lg_k + font_height(lg_font) : 0);
+	int tw = lg_tw, bw = lg_s > tw ? lg_s : tw,
+	    bh = lg_s + (lg_font ? lg_k + font_height(lg_font) : 0);
 	lg_x += lg_dx, lg_y += lg_dy;
 	int mx = W > bw ? W - bw : 0, my = H > bh ? H - bh : 0;
 	if (lg_x < 0 || lg_x > mx)
@@ -198,9 +209,9 @@ static void logo(Surface *s)
 	if (lg_y < 0 || lg_y > my)
 		lg_dy = -lg_dy, lg_y = lg_y < 0 ? 0 : my;
 	int x = (int)lg_x, y = (int)lg_y;
-	saver_pad(s->pm, x + (bw - 16 * lg_k) / 2, y, lg_k);
+	XCopyArea(dpy, lg_pm, s->pm, draw_gc(), 0, 0, (unsigned)lg_s, (unsigned)lg_s, x + (bw - lg_s) / 2, y);
 	if (lg_font)
-		font_draw(lg_font, s, x + (bw - tw) / 2, y + 17 * lg_k + font_ascent(lg_font), (RGB){255, 255, 255}, "Deskpad", -1);
+		font_draw(lg_font, s, x + (bw - tw) / 2, y + lg_s + lg_k + font_ascent(lg_font), (RGB){255, 255, 255}, "Deskpad", -1);
 }
 
 /* ---- ---- */

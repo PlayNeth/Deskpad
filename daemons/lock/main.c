@@ -15,6 +15,7 @@
 #include "lock.h"
 #include "config.h"
 #include "i18n.h"
+#include "icons.h"
 #include "image.h"
 #include "ui.h"
 #include "util.h"
@@ -273,9 +274,12 @@ static void ok_clicked(Widget *w)
 
 /* ---- the screen ---- */
 
-static void padlock(Drawable d, int x, int y)
+static void padlock(Surface *s, int x, int y)   /* (the icon theme's, or this when it has none) */
 {
+	const Drawable d = s->pm;
 	const RGB gold = {230, 190, 60}, dark = {150, 110, 20}, steel = {160, 160, 168};
+	if (icons_show(s, "system-lock-screen", x, y, 32))
+		return;
 	fill(d, x + 8, y + 2, 16, 3, steel);
 	fill(d, x + 6, y + 4, 4, 12, steel);
 	fill(d, x + 22, y + 4, 4, 12, steel);
@@ -378,7 +382,7 @@ static void draw_locked(Surface *s)
 	if (s->mirror)   /* (laid out right to left: the main monitor's middle, from the screen's right) */
 		x = scr_w - mon_x - mon_w + (mon_w - w) / 2;
 	frame(s, x, y, w, h, _("Computer Locked"));
-	padlock(s->pm, x + 14, y + 34);
+	padlock(s, x + 14, y + 34);
 	for (int i = 0; i < n; i++)
 		font_draw(f, s, x + 58, y + 34 + font_ascent(f) + i * lh, C_TEXT, lines[i], -1);
 }
@@ -502,7 +506,7 @@ static void cancel_clicked(Widget *w)
 static void draw_dlg_back(Widget *wd, Surface *s)
 {
 	frame(s, 0, 0, wd->w, wd->h, _("Unlock Computer"));
-	padlock(s->pm, 14, 34);
+	padlock(s, 14, 34);
 }
 
 /* idle in the dialog: it goes, the password with it */

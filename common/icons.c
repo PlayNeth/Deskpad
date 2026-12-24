@@ -557,6 +557,13 @@ void icons_use_theme(const char *name)
 	snprintf(forced, sizeof forced, "%s", name ? name : "");
 }
 
+const char *icons_theme(void)
+{
+	if (nthemes < 0)
+		find_themes();
+	return nthemes > 0 ? themes[0] : "";
+}
+
 /* another theme chosen since (Display Properties): its pictures from now on */
 int icons_reload(void)
 {

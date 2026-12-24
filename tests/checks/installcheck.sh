@@ -18,6 +18,7 @@ for f in theme/wallpapers/deskpad/*.jpg theme/wallpapers/deskpad/Tiles/*.png the
 	t=$U/share/deskpad/wallpapers/${f#theme/wallpapers/deskpad/}
 	[ -f "$t" ] || say "not installed: $f"
 done
+[ -f "$U/share/deskpad/logo.png" ] || say "not installed: theme/logo.png"
 for f in help/*.txt; do [ -f "$U/share/deskpad/help/${f#help/}" ] || say "not installed: $f"; done
 for l in $(sed -n 's/^LANGS = //p' Makefile); do
 	[ -f "$U/share/locale/$l/LC_MESSAGES/deskpad.mo" ] || say "not installed: po/$l.mo"

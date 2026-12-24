@@ -257,7 +257,7 @@ daemons/connections/netprops.o daemons/connections/netprops_ip.o daemons/connect
 # the locked screen and the screen savers: PAM checks the password
 deskpad-lock: $(LOCK_OBJ) $(COMMON_OBJ)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(LOCK_OBJ) $(COMMON_OBJ) $(LDLIBS) -lpam -lm
-$(LOCK_OBJ): daemons/lock/lock.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
+$(LOCK_OBJ): daemons/lock/lock.h common/icons.h common/image.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h
 
 # the login screen (deskpad-greeter): liblightdm-gobject-1, whose GLib loop runs inside the toolkit's
 deskpad-greeter: $(GREETER_OBJ) $(COMMON_OBJ)
@@ -464,6 +464,8 @@ install: $(BIN) $(GREETER_BIN) deskpad-fragscan deskpad-mediakey xdg-desktop-por
 	install -Dm644 theme/sounds/deskpad/index.theme $(DESTDIR)$(PREFIX)/share/sounds/deskpad/index.theme
 	install -Dm644 theme/sounds/deskpad/CREDITS $(DESTDIR)$(PREFIX)/share/sounds/deskpad/CREDITS
 	install -m644 -t $(DESTDIR)$(PREFIX)/share/sounds/deskpad/stereo -D theme/sounds/deskpad/stereo/*.oga
+	# the mark, large (the Deskpad Logo screen saver's)
+	install -Dm644 theme/logo.png $(DESTDIR)$(PREFIX)/share/deskpad/logo.png
 	# the wallpapers and the tiles (Display Properties > Background lists them)
 	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers -D theme/wallpapers/deskpad/*.jpg theme/wallpapers/deskpad/CREDITS
 	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/help -D help/*.txt
@@ -501,7 +503,7 @@ uninstall:
 	for l in $(LANGS); do rm -f $(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/deskpad.mo; done
 	for f in $(HICOLOR_ICONS); do rm -f $(DESTDIR)$(PREFIX)/share/icons/hicolor/$${f#theme/icons/deskpad/}; done
 	rm -rf $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons/deskpad $(DESTDIR)$(PREFIX)/share/icons/deskpad-classic $(DESTDIR)$(PREFIX)/share/sounds/deskpad \
-	       $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers $(DESTDIR)$(PREFIX)/share/deskpad/help
+	       $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers $(DESTDIR)$(PREFIX)/share/deskpad/logo.png $(DESTDIR)$(PREFIX)/share/deskpad/help
 
 clean:
 	rm -f $(BIN) deskpad-greeter $(GREETER_OBJ) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch $(SAN_STAMP) $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
