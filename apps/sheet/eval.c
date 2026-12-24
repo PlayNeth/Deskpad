@@ -1374,11 +1374,350 @@ static Val scalar(const Ctx *x, int f, const Item *q, int n)
 	return sums(b, f, a, n);
 }
 
+/* ---------- functions of ranges, each its own ---------- */
+
+static Item subtotal(Book *b, const Item *q, int n)
+{
+	double a = 0;
+	Val e = {0};
+	static const int as[12] = {0, F_AVERAGE, F_COUNT, F_COUNTA, F_MAX, F_MIN, F_PRODUCT, F_STDEV, F_STDEVP, F_SUM, F_VAR, F_VARP};
+	if (!to_num(b, q[0].v, &a, &e))
+		return value(e);
+	int k = (int)a > 100 ? (int)a - 100 : (int)a;
+	if (k < 1 || k > 11)
+		return ERR(E_VALUE);
+	unseen = (int)a > 100 ? HID_FILTER | HID_HAND : HID_FILTER;
+	Val o = as[k] == F_STDEV || as[k] == F_STDEVP || as[k] >= F_VAR ? statistic(b, as[k], q + 1, n - 1) : aggregate(b, as[k], q + 1, n - 1, 1);
+	unseen = 0;
+	return value(o);
+}
+
+static Item rank(Book *b, const Item *q, int n)
+{
+	double a = 0, c = 0;
+	Val e = {0};
+	if (!to_num(b, q[0].v, &a, &e) || (n > 2 && !to_num(b, q[2].v, &c, &e)))
+		return value(e);
+	Nums o = numbers(b, &q[1], 1);
+	int k = 1, there = 0;
+	for (int i = 0; i < o.n; i++)
+		there |= o.v[i] == a, k += c != 0 ? o.v[i] < a : o.v[i] > a;
+	free(o.v);
+	return o.e.t == T_ERR ? value(o.e) : there ? NUM(k) : ERR(E_NA);
+}
+
+static Item count_blank(const Book *b, const Item *q)
+{
+	int h, w;
+	int64_t k = 0;
+	used(b, &q[0], &h, &w);
+	for (int i = 0; i < h; i++)
+		for (int j = 0; j < w; j++) {
+			Val v = at(b, &q[0], i, j);
+			k += v.t == T_EMPTY || (v.t == T_STR && !b->slen[v.s]);
+		}
+	return NUM((double)(k + (int64_t)high(&q[0]) * wide(&q[0]) - (int64_t)h * w));
+}
+
+static Item sum_product(const Book *b, const Item *q, int n)
+{
+	double d = 0;
+	int h = 1, w = 1;
+	for (int i = 0; i < n; i++) {
+		int u, z;
+		if (i && (full_h(&q[i]) != full_h(&q[0]) || full_w(&q[i]) != full_w(&q[0])))
+			return ERR(E_VALUE);
+		used(b, &q[i], &u, &z);
+		h = u > h ? u : h, w = z > w ? z : w;
+	}
+	for (int i = 0; i < h; i++)
+		for (int j = 0; j < w; j++) {
+			double p = 1;
+			for (int k = 0; k < n; k++) {
+				Val v = at(b, &q[k], i, j);
+				if (v.t == T_ERR)
+					return value(v);
+				p *= v.t == T_NUM ? v.d : 0;
+			}
+			d += p;
+		}
+	return NUM(d);
+}
+
+/* AND, OR and XOR */
+static Item all_or_any(Book *b, int f, const Item *q, int n)
+{
+	double a = 0;
+	Val e = {0};
+	int r = f == F_AND, any = 0;
+	for (int i = 0; i < n; i++) {
+		int h, w;
+		used(b, &q[i], &h, &w);
+		for (int k = 0; k < h; k++)
+			for (int j = 0; j < w; j++) {
+				Val v = at(b, &q[i], k, j);
+				if (q[i].k != K_VAL && (v.t == T_EMPTY || v.t == T_STR))
+					continue;
+				if (!to_num(b, v, &a, &e))
+					return value(e);
+				any = 1, r = f == F_AND ? r && a != 0 : f == F_OR ? r || a != 0 : r ^ (a != 0);
+			}
+	}
+	return any ? value(val_bool(r)) : ERR(E_VALUE);
+}
+
+/* GCD and LCM */
+static Item divisors(Book *b, int f, const Item *q, int n)
+{
+	Val e = {0};
+	Nums o = numbers(b, q, n);
+	double r = f == F_LCM;
+	e = o.e;
+	for (int i = 0; i < o.n; i++) {
+		double v = floor(o.v[i]);
+		if (v < 0)
+			e = val_err(E_NUM);
+		r = f == F_GCD ? gcd(r, v) : v == 0 ? 0 : r * v / gcd(r, v);
+	}
+	free(o.v);
+	return e.t == T_ERR ? value(e) : NUM(r);
+}
+
+static Item texts_joined(Book *b, int f, const Item *q, int n)
+{
+	double a = 0;
+	Val e = {0};
+	char o[40], s[40];
+	size_t l, sl = 0;
+	const char *sp = "";
+	int from = 0, some = 0;
+	if (f == F_TEXTJOIN) {
+		sp = to_text(b, q[0].v, s, &sl), from = 2;
+		if (!to_num(b, q[1].v, &a, &e))
+			return value(e);
+	}
+	made.n = 0;
+	for (int i = from; i < n; i++) {
+		int h, w;
+		used(b, &q[i], &h, &w);
+		for (int k = 0; k < h; k++)
+			for (int j = 0; j < w; j++) {
+				Val v = at(b, &q[i], k, j);
+				if (v.t == T_ERR)
+					return value(v);
+				const char *t = to_text(b, v, o, &l);
+				if (!l && a != 0)
+					continue;
+				if (some++)
+					grow_by(sp, sl);
+				grow_by(t, l);
+			}
+	}
+	return value(made_text(b));
+}
+
+/* VLOOKUP and HLOOKUP */
+static Item table_lookup(Book *b, int f, const Item *q, int n)
+{
+	double a = 0, c = 0;
+	Val e = {0};
+	int down = f == F_VLOOKUP;
+	if (q[0].v.t == T_ERR)
+		return value(q[0].v);
+	if (q[1].k == K_VAL)
+		return ERR(E_NA);
+	c = 1;
+	if (!to_num(b, q[2].v, &a, &e) || (n > 3 && !to_num(b, q[3].v, &c, &e)))
+		return value(e);
+	if (a < 1)
+		return ERR(E_VALUE);
+	if ((int)a > (down ? wide(&q[1]) : high(&q[1])))
+		return ERR(E_REF);
+	int i = look(b, q[0].v, &q[1], down, c != 0, 0);
+	return i < 0 ? ERR(E_NA) : value(down ? at(b, &q[1], i, (int)a - 1) : at(b, &q[1], (int)a - 1, i));
+}
+
+static Item lookup(Book *b, const Item *q, int n)
+{
+	if (q[0].v.t == T_ERR)
+		return value(q[0].v);
+	int down = high(&q[1]) >= wide(&q[1]), i = look(b, q[0].v, &q[1], down, 1, 0);
+	if (i < 0)
+		return ERR(E_NA);
+	if (n < 3)
+		return value(down ? at(b, &q[1], i, wide(&q[1]) - 1) : at(b, &q[1], high(&q[1]) - 1, i));
+	return value(high(&q[2]) >= wide(&q[2]) ? at(b, &q[2], i, 0) : at(b, &q[2], 0, i));
+}
+
+static Item xlookup(const Ctx *x, const Item *q, int n)
+{
+	Book *b = x->b;
+	double c = 0, d = 0;
+	Val e = {0};
+	if (q[0].v.t == T_ERR)
+		return value(q[0].v);
+	c = 0, d = 1;
+	if ((n > 4 && q[4].v.t && !to_num(b, q[4].v, &c, &e)) || (n > 5 && !to_num(b, q[5].v, &d, &e)))
+		return value(e);
+	int down = high(&q[1]) >= wide(&q[1]), i = -1, h, w, u;
+	if (c == 0 || c == 2)
+		i = look(b, q[0].v, &q[1], down, 0, d < 0);
+	else {   /* (the same, or the next smaller or larger, in no order) */
+		Val best = {0};
+		used(b, &q[1], &h, &w), u = down ? h : w;
+		for (int k = 0; k < u; k++) {
+			Val v = down ? at(b, &q[1], k, 0) : at(b, &q[1], 0, k);
+			int s = v.t != q[0].v.t ? 2 : compare(b, v, q[0].v);
+			if (!s) {
+				i = k;
+				break;
+			}
+			if (s != 2 && (c < 0 ? s < 0 : s > 0) && (i < 0 || (c < 0 ? compare(b, v, best) > 0 : compare(b, v, best) < 0)))
+				i = k, best = v;
+		}
+	}
+	if (i < 0)
+		return n > 3 && q[3].v.t ? value(q[3].v) : ERR(E_NA);
+	if (q[2].k == K_RANGE)   /* (all of its row, when there's more than one) */
+		return down ? range_of(x, q[2].slot, q[2].r0 + i, q[2].c0, q[2].r0 + i, q[2].c1) : range_of(x, q[2].slot, q[2].r0, q[2].c0 + i, q[2].r1, q[2].c0 + i);
+	return value(down ? at(b, &q[2], i, 0) : at(b, &q[2], 0, i));
+}
+
+static Item index_of(const Ctx *x, const Item *q, int n)
+{
+	Book *b = x->b;
+	double a = 0, c = 0;
+	Val e = {0};
+	if (!to_num(b, q[1].v, &a, &e) || (n > 2 && !to_num(b, q[2].v, &c, &e)))
+		return value(e);
+	if (q[0].v.t == T_ERR && q[0].k < K_RANGE)
+		return value(q[0].v);
+	int h = high(&q[0]), w = wide(&q[0]), i = (int)a, j = (int)c;
+	if (n < 3 && h == 1)
+		j = i, i = w > 1 || i == 0 ? 1 : i;
+	else if (n < 3)
+		j = w == 1 ? 1 : 0;
+	if (i < 0 || j < 0)
+		return ERR(E_VALUE);
+	if (i > h || j > w)
+		return ERR(E_REF);
+	if (q[0].k == K_ARR || q[0].k == K_VAL)
+		return value(at(b, &q[0], i ? i - 1 : 0, j ? j - 1 : 0));
+	if (i && j)
+		return cell_of(x, q[0].slot, q[0].r0 + i - 1, q[0].c0 + j - 1);
+	return range_of(x, q[0].slot, i ? q[0].r0 + i - 1 : q[0].r0, j ? q[0].c0 + j - 1 : q[0].c0, i ? q[0].r0 + i - 1 : q[0].r1, j ? q[0].c0 + j - 1 : q[0].c1);
+}
+
+static Item match(Book *b, const Item *q, int n)
+{
+	double c = 0;
+	Val e = {0};
+	c = 1;
+	if (q[0].v.t == T_ERR)
+		return value(q[0].v);
+	if (n > 2 && !to_num(b, q[2].v, &c, &e))
+		return value(e);
+	if (high(&q[1]) > 1 && wide(&q[1]) > 1)
+		return ERR(E_NA);
+	int i = look(b, q[0].v, &q[1], high(&q[1]) > 1, c > 0 ? 1 : c < 0 ? -1 : 0, 0);
+	return i < 0 ? ERR(E_NA) : NUM(i + 1);
+}
+
+static Item row_or_column(const Ctx *x, int f, const Item *q, int n)
+{
+	Book *b = x->b;
+	int row = f == F_ROW;
+	if (!n || q[0].v.t == T_EMPTY)
+		if (!n || q[0].k == K_VAL)
+			return NUM(row ? x->r + 1 : COL(x->gc) + 1);
+	if (q[0].k == K_VAL || q[0].k == K_ARR)
+		return ERR(E_VALUE);
+	int k = row ? high(&q[0]) : wide(&q[0]), h, w;
+	used(b, &q[0], &h, &w);
+	if (k > 1 && k < ROWS) {   /* (each of them, where each is wanted) */
+		Item o = {.k = K_ARR, .r1 = row ? k - 1 : 0, .c1 = row ? 0 : k - 1};
+		if (!(o.a = hold((size_t)k)))
+			return ERR(E_VALUE);
+		for (int i = 0; i < k; i++)
+			o.a[i] = val_num((row ? q[0].r0 : q[0].c0) + i + 1);
+		return o;
+	}
+	return NUM(row ? q[0].r0 + 1 : q[0].c0 + 1);
+}
+
+static Item offset(const Ctx *x, const Item *q, int n)
+{
+	Book *b = x->b;
+	double a = 0, c = 0;
+	Val e = {0};
+	double h = high(&q[0]), w = wide(&q[0]);
+	if (q[0].k != K_REF && q[0].k != K_RANGE)
+		return ERR(E_VALUE);
+	if (!to_num(b, q[1].v, &a, &e) || !to_num(b, q[2].v, &c, &e) || (n > 3 && q[3].v.t && !to_num(b, q[3].v, &h, &e)) || (n > 4 && q[4].v.t && !to_num(b, q[4].v, &w, &e)))
+		return value(e);
+	double r0 = q[0].r0 + trunc(a), c0 = q[0].c0 + trunc(c);
+	h = trunc(h), w = trunc(w);
+	if (h == 0 || w == 0 || r0 < 0 || c0 < 0 || r0 >= ROWS || c0 >= COLS || fabs(h) > ROWS || fabs(w) > COLS)
+		return ERR(E_REF);
+	if (h == 1 && w == 1)
+		return cell_of(x, q[0].slot, (int)r0, (int)c0);
+	Item o = range_of(x, q[0].slot, (int)r0, (int)c0, (int)(r0 + h + (h < 0 ? 1 : -1)), (int)(c0 + w + (w < 0 ? 1 : -1)));
+	if (o.k == K_RANGE)
+		ready(x, &o);
+	return o;
+}
+
+static Item indirect(const Ctx *x, const Item *q)
+{
+	Book *b = x->b;
+	if (q[0].v.t != T_STR)
+		return q[0].v.t == T_ERR ? value(q[0].v) : ERR(E_REF);
+	int64_t k = formula_compile(b, b->str[q[0].v.s], x->r, x->gc, D_LOCAL);
+	const Formula *g = k < 0 ? NULL : &b->f[k];
+	if (!g || (g->n != 1 && g->n != 2) || (g->code[0].op != O_REF && g->code[0].op != O_RANGE) || g->code[0].fl & DEAD)
+		return ERR(E_REF);
+	const Op *o = g->code, *z = &g->code[g->n - 1];
+	int slot = o->n ? o->n - 1 : SLOT(x->gc), r0 = o->a + (o->fl & ABS_R ? 0 : x->r), c0 = o->b + (o->fl & ABS_C ? 0 : COL(x->gc));
+	if (g->n == 1)
+		return cell_of(x, slot, r0, c0);
+	Item t = range_of(x, slot, r0, c0, z->a + (z->fl & ABS_R ? 0 : x->r), z->b + (z->fl & ABS_C ? 0 : COL(x->gc)));
+	if (t.k == K_RANGE)
+		ready(x, &t);
+	return t;
+}
+
+/* NPV */
+static Item net_worth(Book *b, const Item *q, int n)
+{
+	double a = 0, d = 0;
+	Val e = {0};
+	if (!to_num(b, q[0].v, &a, &e))
+		return value(e);
+	Nums o = numbers(b, q + 1, n - 1);
+	d = a == -1 ? NAN : worth_now(&o, a) / (1 + a);
+	free(o.v);
+	return o.e.t == T_ERR ? value(o.e) : isnan(d) ? ERR(E_DIV0) : NUM(d);
+}
+
+/* IRR */
+static Item rate_of_return(Book *b, const Item *q, int n)
+{
+	double a = 0;
+	Val e = {0};
+	a = 0.1;
+	if (n > 1 && !to_num(b, q[1].v, &a, &e))
+		return value(e);
+	Nums o = numbers(b, q, 1);
+	Val v = o.e.t == T_ERR ? o.e : irr(&o, a);
+	free(o.v);
+	return value(v);
+}
+
 /* functions of ranges */
 static Item whole(const Ctx *x, int f, Item *q, int n)
 {
 	Book *b = x->b;
-	double a = 0, c = 0, d = 0;
+	double a = 0;
 	Val e = {0};
 	switch (f) {
 	case F_SUM: case F_AVERAGE: case F_MIN: case F_MAX: case F_COUNT: case F_COUNTA: case F_PRODUCT: case F_SUMSQ:
@@ -1387,287 +1726,35 @@ static Item whole(const Ctx *x, int f, Item *q, int n)
 	case F_QUARTILE: case F_GEOMEAN:
 		return value(statistic(b, f, q, n));
 	case F_CORREL: case F_SLOPE: case F_INTERCEPT: return value(pairs(b, f, q));
-	case F_SUBTOTAL: {
-		static const int as[12] = {0, F_AVERAGE, F_COUNT, F_COUNTA, F_MAX, F_MIN, F_PRODUCT, F_STDEV, F_STDEVP, F_SUM, F_VAR, F_VARP};
-		if (!to_num(b, q[0].v, &a, &e))
-			return value(e);
-		int k = (int)a > 100 ? (int)a - 100 : (int)a;
-		if (k < 1 || k > 11)
-			return ERR(E_VALUE);
-		unseen = (int)a > 100 ? HID_FILTER | HID_HAND : HID_FILTER;
-		Val o = as[k] == F_STDEV || as[k] == F_STDEVP || as[k] >= F_VAR ? statistic(b, as[k], q + 1, n - 1) : aggregate(b, as[k], q + 1, n - 1, 1);
-		unseen = 0;
-		return value(o);
-	}
-	case F_RANK: {
-		if (!to_num(b, q[0].v, &a, &e) || (n > 2 && !to_num(b, q[2].v, &c, &e)))
-			return value(e);
-		Nums o = numbers(b, &q[1], 1);
-		int k = 1, there = 0;
-		for (int i = 0; i < o.n; i++)
-			there |= o.v[i] == a, k += c != 0 ? o.v[i] < a : o.v[i] > a;
-		free(o.v);
-		return o.e.t == T_ERR ? value(o.e) : there ? NUM(k) : ERR(E_NA);
-	}
-	case F_COUNTBLANK: {
-		int h, w;
-		int64_t k = 0;
-		used(b, &q[0], &h, &w);
-		for (int i = 0; i < h; i++)
-			for (int j = 0; j < w; j++) {
-				Val v = at(b, &q[0], i, j);
-				k += v.t == T_EMPTY || (v.t == T_STR && !b->slen[v.s]);
-			}
-		return NUM((double)(k + (int64_t)high(&q[0]) * wide(&q[0]) - (int64_t)h * w));
-	}
-	case F_SUMPRODUCT: {
-		int h = 1, w = 1;
-		for (int i = 0; i < n; i++) {
-			int u, z;
-			if (i && (full_h(&q[i]) != full_h(&q[0]) || full_w(&q[i]) != full_w(&q[0])))
-				return ERR(E_VALUE);
-			used(b, &q[i], &u, &z);
-			h = u > h ? u : h, w = z > w ? z : w;
-		}
-		for (int i = 0; i < h; i++)
-			for (int j = 0; j < w; j++) {
-				double p = 1;
-				for (int k = 0; k < n; k++) {
-					Val v = at(b, &q[k], i, j);
-					if (v.t == T_ERR)
-						return value(v);
-					p *= v.t == T_NUM ? v.d : 0;
-				}
-				d += p;
-			}
-		return NUM(d);
-	}
+	case F_SUBTOTAL: return subtotal(b, q, n);
+	case F_RANK: return rank(b, q, n);
+	case F_COUNTBLANK: return count_blank(b, q);
+	case F_SUMPRODUCT: return sum_product(b, q, n);
 	case F_SUMIF: case F_AVERAGEIF: return value(conditional(b, f, n > 2 && q[2].k != K_VAL ? &q[2] : &q[0], q, 1));
 	case F_COUNTIF: return value(conditional(b, f, NULL, q, 1));
 	case F_COUNTIFS: return n % 2 ? ERR(E_VALUE) : value(conditional(b, f, NULL, q, n / 2));
 	case F_SUMIFS: case F_AVERAGEIFS: case F_MAXIFS: case F_MINIFS:
 		return n % 2 == 0 || q[0].k == K_VAL ? ERR(E_VALUE) : value(conditional(b, f, &q[0], q + 1, n / 2));
-	case F_AND: case F_OR: case F_XOR: {
-		int r = f == F_AND, any = 0;
-		for (int i = 0; i < n; i++) {
-			int h, w;
-			used(b, &q[i], &h, &w);
-			for (int k = 0; k < h; k++)
-				for (int j = 0; j < w; j++) {
-					Val v = at(b, &q[i], k, j);
-					if (q[i].k != K_VAL && (v.t == T_EMPTY || v.t == T_STR))
-						continue;
-					if (!to_num(b, v, &a, &e))
-						return value(e);
-					any = 1, r = f == F_AND ? r && a != 0 : f == F_OR ? r || a != 0 : r ^ (a != 0);
-				}
-		}
-		return any ? value(val_bool(r)) : ERR(E_VALUE);
-	}
+	case F_AND: case F_OR: case F_XOR: return all_or_any(b, f, q, n);
 	case F_CHOOSE:
 		if (!to_num(b, q[0].v, &a, &e))
 			return value(e);
 		return a < 1 || a >= n ? ERR(E_VALUE) : q[(int)a];
-	case F_GCD: case F_LCM: {
-		Nums o = numbers(b, q, n);
-		double r = f == F_LCM;
-		e = o.e;
-		for (int i = 0; i < o.n; i++) {
-			double v = floor(o.v[i]);
-			if (v < 0)
-				e = val_err(E_NUM);
-			r = f == F_GCD ? gcd(r, v) : v == 0 ? 0 : r * v / gcd(r, v);
-		}
-		free(o.v);
-		return e.t == T_ERR ? value(e) : NUM(r);
-	}
-	case F_CONCAT: case F_TEXTJOIN: {
-		char o[40], s[40];
-		size_t l, sl = 0;
-		const char *sp = "";
-		int from = 0, some = 0;
-		if (f == F_TEXTJOIN) {
-			sp = to_text(b, q[0].v, s, &sl), from = 2;
-			if (!to_num(b, q[1].v, &a, &e))
-				return value(e);
-		}
-		made.n = 0;
-		for (int i = from; i < n; i++) {
-			int h, w;
-			used(b, &q[i], &h, &w);
-			for (int k = 0; k < h; k++)
-				for (int j = 0; j < w; j++) {
-					Val v = at(b, &q[i], k, j);
-					if (v.t == T_ERR)
-						return value(v);
-					const char *t = to_text(b, v, o, &l);
-					if (!l && a != 0)
-						continue;
-					if (some++)
-						grow_by(sp, sl);
-					grow_by(t, l);
-				}
-		}
-		return value(made_text(b));
-	}
+	case F_GCD: case F_LCM: return divisors(b, f, q, n);
+	case F_CONCAT: case F_TEXTJOIN: return texts_joined(b, f, q, n);
 	case F_NETWORKDAYS: case F_WORKDAY: return value(workdays(b, f, q, n));
-	case F_VLOOKUP: case F_HLOOKUP: {
-		int down = f == F_VLOOKUP;
-		if (q[0].v.t == T_ERR)
-			return value(q[0].v);
-		if (q[1].k == K_VAL)
-			return ERR(E_NA);
-		c = 1;
-		if (!to_num(b, q[2].v, &a, &e) || (n > 3 && !to_num(b, q[3].v, &c, &e)))
-			return value(e);
-		if (a < 1)
-			return ERR(E_VALUE);
-		if ((int)a > (down ? wide(&q[1]) : high(&q[1])))
-			return ERR(E_REF);
-		int i = look(b, q[0].v, &q[1], down, c != 0, 0);
-		return i < 0 ? ERR(E_NA) : value(down ? at(b, &q[1], i, (int)a - 1) : at(b, &q[1], (int)a - 1, i));
-	}
-	case F_LOOKUP: {
-		if (q[0].v.t == T_ERR)
-			return value(q[0].v);
-		int down = high(&q[1]) >= wide(&q[1]), i = look(b, q[0].v, &q[1], down, 1, 0);
-		if (i < 0)
-			return ERR(E_NA);
-		if (n < 3)
-			return value(down ? at(b, &q[1], i, wide(&q[1]) - 1) : at(b, &q[1], high(&q[1]) - 1, i));
-		return value(high(&q[2]) >= wide(&q[2]) ? at(b, &q[2], i, 0) : at(b, &q[2], 0, i));
-	}
-	case F_XLOOKUP: {
-		if (q[0].v.t == T_ERR)
-			return value(q[0].v);
-		c = 0, d = 1;
-		if ((n > 4 && q[4].v.t && !to_num(b, q[4].v, &c, &e)) || (n > 5 && !to_num(b, q[5].v, &d, &e)))
-			return value(e);
-		int down = high(&q[1]) >= wide(&q[1]), i = -1, h, w, u;
-		if (c == 0 || c == 2)
-			i = look(b, q[0].v, &q[1], down, 0, d < 0);
-		else {   /* (the same, or the next smaller or larger, in no order) */
-			Val best = {0};
-			used(b, &q[1], &h, &w), u = down ? h : w;
-			for (int k = 0; k < u; k++) {
-				Val v = down ? at(b, &q[1], k, 0) : at(b, &q[1], 0, k);
-				int s = v.t != q[0].v.t ? 2 : compare(b, v, q[0].v);
-				if (!s) {
-					i = k;
-					break;
-				}
-				if (s != 2 && (c < 0 ? s < 0 : s > 0) && (i < 0 || (c < 0 ? compare(b, v, best) > 0 : compare(b, v, best) < 0)))
-					i = k, best = v;
-			}
-		}
-		if (i < 0)
-			return n > 3 && q[3].v.t ? value(q[3].v) : ERR(E_NA);
-		if (q[2].k == K_RANGE)   /* (all of its row, when there's more than one) */
-			return down ? range_of(x, q[2].slot, q[2].r0 + i, q[2].c0, q[2].r0 + i, q[2].c1) : range_of(x, q[2].slot, q[2].r0, q[2].c0 + i, q[2].r1, q[2].c0 + i);
-		return value(down ? at(b, &q[2], i, 0) : at(b, &q[2], 0, i));
-	}
-	case F_INDEX: {
-		if (!to_num(b, q[1].v, &a, &e) || (n > 2 && !to_num(b, q[2].v, &c, &e)))
-			return value(e);
-		if (q[0].v.t == T_ERR && q[0].k < K_RANGE)
-			return value(q[0].v);
-		int h = high(&q[0]), w = wide(&q[0]), i = (int)a, j = (int)c;
-		if (n < 3 && h == 1)
-			j = i, i = w > 1 || i == 0 ? 1 : i;
-		else if (n < 3)
-			j = w == 1 ? 1 : 0;
-		if (i < 0 || j < 0)
-			return ERR(E_VALUE);
-		if (i > h || j > w)
-			return ERR(E_REF);
-		if (q[0].k == K_ARR || q[0].k == K_VAL)
-			return value(at(b, &q[0], i ? i - 1 : 0, j ? j - 1 : 0));
-		if (i && j)
-			return cell_of(x, q[0].slot, q[0].r0 + i - 1, q[0].c0 + j - 1);
-		return range_of(x, q[0].slot, i ? q[0].r0 + i - 1 : q[0].r0, j ? q[0].c0 + j - 1 : q[0].c0, i ? q[0].r0 + i - 1 : q[0].r1, j ? q[0].c0 + j - 1 : q[0].c1);
-	}
-	case F_MATCH: {
-		c = 1;
-		if (q[0].v.t == T_ERR)
-			return value(q[0].v);
-		if (n > 2 && !to_num(b, q[2].v, &c, &e))
-			return value(e);
-		if (high(&q[1]) > 1 && wide(&q[1]) > 1)
-			return ERR(E_NA);
-		int i = look(b, q[0].v, &q[1], high(&q[1]) > 1, c > 0 ? 1 : c < 0 ? -1 : 0, 0);
-		return i < 0 ? ERR(E_NA) : NUM(i + 1);
-	}
-	case F_ROW: case F_COLUMN: {
-		int row = f == F_ROW;
-		if (!n || q[0].v.t == T_EMPTY)
-			if (!n || q[0].k == K_VAL)
-				return NUM(row ? x->r + 1 : COL(x->gc) + 1);
-		if (q[0].k == K_VAL || q[0].k == K_ARR)
-			return ERR(E_VALUE);
-		int k = row ? high(&q[0]) : wide(&q[0]), h, w;
-		used(b, &q[0], &h, &w);
-		if (k > 1 && k < ROWS) {   /* (each of them, where each is wanted) */
-			Item o = {.k = K_ARR, .r1 = row ? k - 1 : 0, .c1 = row ? 0 : k - 1};
-			if (!(o.a = hold((size_t)k)))
-				return ERR(E_VALUE);
-			for (int i = 0; i < k; i++)
-				o.a[i] = val_num((row ? q[0].r0 : q[0].c0) + i + 1);
-			return o;
-		}
-		return NUM(row ? q[0].r0 + 1 : q[0].c0 + 1);
-	}
+	case F_VLOOKUP: case F_HLOOKUP: return table_lookup(b, f, q, n);
+	case F_LOOKUP: return lookup(b, q, n);
+	case F_XLOOKUP: return xlookup(x, q, n);
+	case F_INDEX: return index_of(x, q, n);
+	case F_MATCH: return match(b, q, n);
+	case F_ROW: case F_COLUMN: return row_or_column(x, f, q, n);
 	case F_ROWS: return NUM(high(&q[0]));
 	case F_COLUMNS: return NUM(wide(&q[0]));
-	case F_OFFSET: {
-		double h = high(&q[0]), w = wide(&q[0]);
-		if (q[0].k != K_REF && q[0].k != K_RANGE)
-			return ERR(E_VALUE);
-		if (!to_num(b, q[1].v, &a, &e) || !to_num(b, q[2].v, &c, &e) || (n > 3 && q[3].v.t && !to_num(b, q[3].v, &h, &e)) || (n > 4 && q[4].v.t && !to_num(b, q[4].v, &w, &e)))
-			return value(e);
-		double r0 = q[0].r0 + trunc(a), c0 = q[0].c0 + trunc(c);
-		h = trunc(h), w = trunc(w);
-		if (h == 0 || w == 0 || r0 < 0 || c0 < 0 || r0 >= ROWS || c0 >= COLS || fabs(h) > ROWS || fabs(w) > COLS)
-			return ERR(E_REF);
-		if (h == 1 && w == 1)
-			return cell_of(x, q[0].slot, (int)r0, (int)c0);
-		Item o = range_of(x, q[0].slot, (int)r0, (int)c0, (int)(r0 + h + (h < 0 ? 1 : -1)), (int)(c0 + w + (w < 0 ? 1 : -1)));
-		if (o.k == K_RANGE)
-			ready(x, &o);
-		return o;
-	}
-	case F_INDIRECT: {
-		if (q[0].v.t != T_STR)
-			return q[0].v.t == T_ERR ? value(q[0].v) : ERR(E_REF);
-		int64_t k = formula_compile(b, b->str[q[0].v.s], x->r, x->gc, D_LOCAL);
-		const Formula *g = k < 0 ? NULL : &b->f[k];
-		if (!g || (g->n != 1 && g->n != 2) || (g->code[0].op != O_REF && g->code[0].op != O_RANGE) || g->code[0].fl & DEAD)
-			return ERR(E_REF);
-		const Op *o = g->code, *z = &g->code[g->n - 1];
-		int slot = o->n ? o->n - 1 : SLOT(x->gc), r0 = o->a + (o->fl & ABS_R ? 0 : x->r), c0 = o->b + (o->fl & ABS_C ? 0 : COL(x->gc));
-		if (g->n == 1)
-			return cell_of(x, slot, r0, c0);
-		Item t = range_of(x, slot, r0, c0, z->a + (z->fl & ABS_R ? 0 : x->r), z->b + (z->fl & ABS_C ? 0 : COL(x->gc)));
-		if (t.k == K_RANGE)
-			ready(x, &t);
-		return t;
-	}
-	case F_NPV: {
-		if (!to_num(b, q[0].v, &a, &e))
-			return value(e);
-		Nums o = numbers(b, q + 1, n - 1);
-		d = a == -1 ? NAN : worth_now(&o, a) / (1 + a);
-		free(o.v);
-		return o.e.t == T_ERR ? value(o.e) : isnan(d) ? ERR(E_DIV0) : NUM(d);
-	}
-	case F_IRR: {
-		a = 0.1;
-		if (n > 1 && !to_num(b, q[1].v, &a, &e))
-			return value(e);
-		Nums o = numbers(b, q, 1);
-		Val v = o.e.t == T_ERR ? o.e : irr(&o, a);
-		free(o.v);
-		return value(v);
-	}
+	case F_OFFSET: return offset(x, q, n);
+	case F_INDIRECT: return indirect(x, q);
+	case F_NPV: return net_worth(b, q, n);
+	case F_IRR: return rate_of_return(b, q, n);
 	default: return value(scalar(x, f, q, n));
 	}
 }
