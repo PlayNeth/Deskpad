@@ -1,8 +1,10 @@
 /* Paint's advanced mode (View > Advanced Mode, Ctrl+Shift+A): Photoshop CS6's way of working, in Windows 2000's
  * look. Pictures are documents of layers (common/comp.c), several open as tabs; the tools, the options bar, the
  * panels (Color and Swatches, Adjustments, Layers, History) and the menus act on the document shown. adv.c is the
- * window and its panels, advview.c the canvas and the tools, advxform.c Free Transform, advdoc.c the documents, their
- * files and their history. */
+ * window and what holds it together, advtools.c the tools' buttons and the options bar, advpanels.c the panels and the
+ * layers' commands, advdlg.c the dialogs, the adjustments and the filters, advmenu.c the menus and the keys (advwin.h
+ * is what these five share); advview.c is the canvas and what the tools do on it, advxform.c Free Transform, advdoc.c
+ * the documents, their files and their history. */
 #ifndef DESKPAD_PAINT_ADV_H
 #define DESKPAD_PAINT_ADV_H
 #include "comp.h"
@@ -143,7 +145,11 @@ void adv_enter(UiWindow *uw, const char *path);
 int adv_open(UiWindow *uw, const char *path, int keep_classic);   /* (0 when it opened) */
 void adv_leave(void);
 int view_dragging(void);                 /* (a stroke, a move or a selection under way) */
-void adv_colors_changed(void);          /* (the colours picked from the picture: the sliders follow) */
 void adv_changed(void);                 /* (the document's layers or history changed: the panels, the title) */
+
+/* ---------- advpanels.c ---------- */
+void adv_colors_changed(void);          /* (the colours picked from the picture: the sliders follow) */
+
+/* ---------- advmenu.c ---------- */
 int adv_key(UiWindow *uw, KeySym sym, unsigned state);
 #endif
