@@ -826,6 +826,183 @@ int menu_tick(void)
 	return next;
 }
 
+/* the pointer moved: what's under it lit, and its submenu on the way */
+static void on_motion(const XMotionEvent *e)
+{
+	int x = wm_lx(e->x_root), y = wm_lx(e->y_root);   /* (logical) */
+	int k = level_at(x, y);
+	if (k < 0 || k < over_level())
+		return;   /* (a context menu open: the menus under it stay as they are) */
+	int i = item_at(&lv[k], across(&lv[k], x), y - lv[k].y);
+	if (i >= 0 && !selectable(&lv[k].items[i]))
+		i = -1;
+	int open_child = nlv > k + 1 ? lv[k + 1].parent : -1;
+	/* a change waiting on another level is moot now that the pointer is here (into the open
+	 * submenu, or back to its parent) */
+	if (pending.at >= 0 && pending.level != k)
+		pending.at = -1;
+	/* off the items (the edge, a separator) with a submenu open or about to open: what's lit stays lit (the item
+	   on the way to its submenu, or the one the pointer moved on to), not back to the open submenu's item */
+	int waiting = pending.at >= 0 && pending.level == k;
+	int keep = open_child < 0 && !waiting ? -1 : lv[k].hover >= 0 ? lv[k].hover : waiting ? pending.item : open_child;
+	int over = on_close_at(&lv[k], i, across(&lv[k], x)), same = lv[k].hover == (i >= 0 ? i : keep);
+	if (over != lv[k].on_close) {
+		lv[k].on_close = over;
+		if (same)
+			redraw_item(&lv[k], lv[k].hover);
+	}
+	set_hover(k, i >= 0 ? i : keep);
+	for (int p = k; p > 0; p--)   /* the path to here stays lit */
+		set_hover(p - 1, lv[p].parent);
+	if (i >= 0 && i != open_child && (lv[k].items[i].sub || open_child >= 0)) {
+		/* another item: its submenu opens (or the open one closes) once the pointer rests */
+		if (pending.at < 0 || pending.level != k || pending.item != i) {
+			pending.at = now_ms() + OPEN_DELAY;
+			pending.level = k;
+			pending.item = i;
+		}
+	} else if (pending.at >= 0 && i >= 0) {
+		pending.at = -1;   /* back on the open path: nothing changes */
+	}
+}
+
+static void on_press(const XButtonEvent *e)
+{
+	int k = level_at(wm_lx(e->x_root), wm_lx(e->y_root));
+	swallow_release = 0;
+	if (k < 0)
+		menu_close();   /* outside: close (and the click on Start doesn't reopen it) */
+	else if (k < over_level()) {   /* beside a context menu, on its menu: just the context menu closes */
+		close_from(over_level());
+		swallow_release = 1;
+	}
+}
+
+/* a right-click on an item: its owner's context menu, on top of this one (menu_popup, called from f, sees context_from),
+   as Windows has it; choosing from it closes them all */
+static void open_context(int k, int i, int x, int y)
+{
+	if (!context || (!lv[k].items[i].data && !lv[k].items[i].ctx))
+		return;   /* (nothing to offer for All Programs' folders and the like: a right-click does nothing) */
+	MenuItem it = lv[k].items[i];
+	set_hover(k, i);
+	context_from = k, context_item = i;
+	context(&it, wm_px(x), wm_px(y));   /* (where: the screen's) */
+	context_from = -1;
+}
+
+static void on_release(const XButtonEvent *e)
+{
+	int x = wm_lx(e->x_root), y = wm_lx(e->y_root);
+	int k = level_at(x, y);
+	if (swallow_release) {
+		swallow_release = 0;
+		return;
+	}
+	if (k < 0)
+		return;
+	int i = item_at(&lv[k], across(&lv[k], x), y - lv[k].y);
+	if (i >= 0 && e->button == Button3)
+		open_context(k, i, x, y);
+	else if (i >= 0 && lv[k].items[i].close &&
+	         (on_close_at(&lv[k], i, across(&lv[k], x)) || e->button == Button2))
+		close_item(k, i);   /* (its X, or a middle-click as on a browser's tab) */
+	else if (i >= 0)
+		choose(k, i);
+}
+
+/* typing with the Start menu open: a search (as Windows has had since Vista). 0: this key isn't one of its */
+static int search_key(XKeyEvent *e)
+{
+	char text[16];
+	KeySym ks;
+	int len = XLookupString(e, text, sizeof text - 1, &ks, NULL);
+	size_t ql = strlen(query);
+	if (ks == XK_BackSpace && ql) {
+		do
+			ql--;
+		while (ql && (query[ql] & 0xc0) == 0x80);
+		query[ql] = 0;
+		search_now();
+		return 1;
+	}
+	if (ks == XK_Escape && ql) {   /* (the search cleared: the menu as it was) */
+		query[0] = 0;
+		search_now();
+		return 1;
+	}
+	if (len == 1 && (unsigned char)text[0] >= 0x20 && text[0] != 0x7f && ql + 3 < sizeof query) {
+		unsigned char c = (unsigned char)text[0];   /* (Latin-1, as XLookupString gives it: to UTF-8) */
+		if (c < 0x80)
+			query[ql++] = (char)c;
+		else
+			query[ql++] = (char)(0xc0 | c >> 6), query[ql++] = (char)(0x80 | (c & 0x3f));
+		query[ql] = 0;
+		search_now();
+		return 1;
+	}
+	return 0;
+}
+
+/* Left and Right in a menu of two columns: across to the other one's nearest row */
+static void hover_across(const Level *l, KeySym sym)
+{
+	int i0 = l->hover;
+	int from = i0 >= 0 ? l->items[i0].column : 0, to = sym == XK_Left ? 0 : 1, best = -1, bd = 1 << 30;
+	if (from == 2)
+		to = from;   /* (along the bottom row: left and right through it) */
+	for (int i = 0; i < l->n; i++) {
+		if (!selectable(&l->items[i]) || l->items[i].column != to || i == i0)
+			continue;
+		int d = from == 2 ? (sym == XK_Left ? l->ix[i0] - l->ix[i] : l->ix[i] - l->ix[i0])
+		                  : abs(l->iy[i] - (i0 >= 0 ? l->iy[i0] : 0));
+		if (d >= 0 && d < bd)
+			bd = d, best = i;
+	}
+	if (best >= 0)
+		set_hover(0, best);
+}
+
+/* Right and Enter: the item chosen, or into its submenu */
+static void key_choose(const Level *l, KeySym sym)
+{
+	int k = nlv - 1, i = l->hover;
+	if (sym == XK_Right && !l->items[i].sub)
+		return;
+	choose(k, i);
+	if (menu_is_open() && nlv > k + 1)   /* into the submenu just opened */
+		move_hover(1);
+}
+
+static void on_key_press(XKeyEvent *e)
+{
+	KeySym sym = XLookupKeysym(e, 0);
+	Level *l = &lv[nlv - 1];
+	if (search && start_items && lv[0].items && over_level() < 0 && !(e->state & (ControlMask | Mod1Mask | Mod4Mask)) &&
+	    search_key(e))
+		return;
+	int i0 = l->hover;
+	sym = wm_arrow(sym);   /* (mirrored: the submenus open leftwards) */
+	if (sym == XK_Super_L || sym == XK_Super_R)
+		menu_close();
+	else if (nlv == 1 && l->panel && (sym == XK_Left || sym == XK_Right) &&
+	         !(sym == XK_Right && i0 >= 0 && l->items[i0].sub))
+		hover_across(l, sym);
+	else if (sym == XK_Escape || sym == XK_Left) {   /* one level back; Escape on the last closes it */
+		if (nlv > 1)
+			close_from(nlv - 1);
+		else if (sym == XK_Escape)
+			menu_close();
+	} else if (sym == XK_Delete && l->hover >= 0)
+		close_item(nlv - 1, l->hover);
+	else if (sym == XK_Down)
+		move_hover(1);
+	else if (sym == XK_Up)
+		move_hover(-1);
+	else if ((sym == XK_Right || sym == XK_Return || sym == XK_KP_Enter) && l->hover >= 0)
+		key_choose(l, sym);
+}
+
 int menu_handle(XEvent *e)
 {
 	if (!nlv)
@@ -841,156 +1018,10 @@ int menu_handle(XEvent *e)
 				return 1;
 			}
 		return 0;
-	case MotionNotify: {
-		int x = wm_lx(e->xmotion.x_root), y = wm_lx(e->xmotion.y_root);   /* (logical) */
-		int k = level_at(x, y);
-		if (k < 0 || k < over_level())
-			return 1;   /* (a context menu open: the menus under it stay as they are) */
-		int i = item_at(&lv[k], across(&lv[k], x), y - lv[k].y);
-		if (i >= 0 && !selectable(&lv[k].items[i]))
-			i = -1;
-		int open_child = nlv > k + 1 ? lv[k + 1].parent : -1;
-		/* a change waiting on another level is moot now that the pointer is here (into the open
-		 * submenu, or back to its parent) */
-		if (pending.at >= 0 && pending.level != k)
-			pending.at = -1;
-		/* off the items (the edge, a separator) with a submenu open or about to open: what's lit stays lit (the item
-		   on the way to its submenu, or the one the pointer moved on to), not back to the open submenu's item */
-		int waiting = pending.at >= 0 && pending.level == k;
-		int keep = open_child < 0 && !waiting ? -1 : lv[k].hover >= 0 ? lv[k].hover : waiting ? pending.item : open_child;
-		int over = on_close_at(&lv[k], i, across(&lv[k], x)), same = lv[k].hover == (i >= 0 ? i : keep);
-		if (over != lv[k].on_close) {
-			lv[k].on_close = over;
-			if (same)
-				redraw_item(&lv[k], lv[k].hover);
-		}
-		set_hover(k, i >= 0 ? i : keep);
-		for (int p = k; p > 0; p--)   /* the path to here stays lit */
-			set_hover(p - 1, lv[p].parent);
-		if (i >= 0 && i != open_child && (lv[k].items[i].sub || open_child >= 0)) {
-			/* another item: its submenu opens (or the open one closes) once the pointer rests */
-			if (pending.at < 0 || pending.level != k || pending.item != i) {
-				pending.at = now_ms() + OPEN_DELAY;
-				pending.level = k;
-				pending.item = i;
-			}
-		} else if (pending.at >= 0 && i >= 0) {
-			pending.at = -1;   /* back on the open path: nothing changes */
-		}
-		return 1;
-	}
-	case ButtonPress: {
-		int k = level_at(wm_lx(e->xbutton.x_root), wm_lx(e->xbutton.y_root));
-		swallow_release = 0;
-		if (k < 0)
-			menu_close();   /* outside: close (and the click on Start doesn't reopen it) */
-		else if (k < over_level()) {   /* beside a context menu, on its menu: just the context menu closes */
-			close_from(over_level());
-			swallow_release = 1;
-		}
-		return 1;
-	}
-	case ButtonRelease: {
-		int x = wm_lx(e->xbutton.x_root), y = wm_lx(e->xbutton.y_root);
-		int k = level_at(x, y);
-		if (swallow_release) {
-			swallow_release = 0;
-			return 1;
-		}
-		if (k >= 0) {
-			int i = item_at(&lv[k], across(&lv[k], x), y - lv[k].y);
-			if (i >= 0 && e->xbutton.button == Button3) {
-				if (!context || (!lv[k].items[i].data && !lv[k].items[i].ctx))
-					return 1;   /* (nothing to offer for All Programs' folders and the like: a right-click does nothing) */
-				/* a right-click on an item: its owner's context menu, on top of this one (menu_popup, called from f, sees
-				   context_from), as Windows has it; choosing from it closes them all */
-				MenuItem it = lv[k].items[i];
-				set_hover(k, i);
-				context_from = k, context_item = i;
-				context(&it, wm_px(x), wm_px(y));   /* (where: the screen's) */
-				context_from = -1;
-			} else if (i >= 0 && lv[k].items[i].close &&
-			           (on_close_at(&lv[k], i, across(&lv[k], x)) || e->xbutton.button == Button2))
-				close_item(k, i);   /* (its X, or a middle-click as on a browser's tab) */
-			else if (i >= 0)
-				choose(k, i);
-		}
-		return 1;
-	}
-	case KeyPress: {
-		KeySym sym = XLookupKeysym(&e->xkey, 0);
-		Level *l = &lv[nlv - 1];
-		if (search && start_items && lv[0].items && over_level() < 0 && !(e->xkey.state & (ControlMask | Mod1Mask | Mod4Mask))) {
-			/* typing with the Start menu open: a search (as Windows has had since Vista) */
-			char text[16];
-			KeySym ks;
-			int len = XLookupString(&e->xkey, text, sizeof text - 1, &ks, NULL);
-			size_t ql = strlen(query);
-			if (ks == XK_BackSpace && ql) {
-				do
-					ql--;
-				while (ql && (query[ql] & 0xc0) == 0x80);
-				query[ql] = 0;
-				search_now();
-				return 1;
-			}
-			if (ks == XK_Escape && ql) {   /* (the search cleared: the menu as it was) */
-				query[0] = 0;
-				search_now();
-				return 1;
-			}
-			if (len == 1 && (unsigned char)text[0] >= 0x20 && text[0] != 0x7f && ql + 3 < sizeof query) {
-				unsigned char c = (unsigned char)text[0];   /* (Latin-1, as XLookupString gives it: to UTF-8) */
-				if (c < 0x80)
-					query[ql++] = (char)c;
-				else
-					query[ql++] = (char)(0xc0 | c >> 6), query[ql++] = (char)(0x80 | (c & 0x3f));
-				query[ql] = 0;
-				search_now();
-				return 1;
-			}
-		}
-		int i0 = l->hover;
-		sym = wm_arrow(sym);   /* (mirrored: the submenus open leftwards) */
-		if (sym == XK_Super_L || sym == XK_Super_R)
-			menu_close();
-		else if (nlv == 1 && l->panel && (sym == XK_Left || sym == XK_Right) &&
-		         !(sym == XK_Right && i0 >= 0 && l->items[i0].sub)) {
-			/* the two columns: across to the other one's nearest row */
-			int from = i0 >= 0 ? l->items[i0].column : 0, to = sym == XK_Left ? 0 : 1, best = -1, bd = 1 << 30;
-			if (from == 2)
-				to = from;   /* (along the bottom row: left and right through it) */
-			for (int i = 0; i < l->n; i++) {
-				if (!selectable(&l->items[i]) || l->items[i].column != to || i == i0)
-					continue;
-				int d = from == 2 ? (sym == XK_Left ? l->ix[i0] - l->ix[i] : l->ix[i] - l->ix[i0])
-				                  : abs(l->iy[i] - (i0 >= 0 ? l->iy[i0] : 0));
-				if (d >= 0 && d < bd)
-					bd = d, best = i;
-			}
-			if (best >= 0)
-				set_hover(0, best);
-		} else if (sym == XK_Escape || sym == XK_Left) {   /* one level back; Escape on the last closes it */
-			if (nlv > 1)
-				close_from(nlv - 1);
-			else if (sym == XK_Escape)
-				menu_close();
-		} else if (sym == XK_Delete && l->hover >= 0)
-			close_item(nlv - 1, l->hover);
-		else if (sym == XK_Down)
-			move_hover(1);
-		else if (sym == XK_Up)
-			move_hover(-1);
-		else if ((sym == XK_Right || sym == XK_Return || sym == XK_KP_Enter) && l->hover >= 0) {
-			int k = nlv - 1, i = l->hover;
-			if (sym == XK_Right && !l->items[i].sub)
-				return 1;
-			choose(k, i);
-			if (menu_is_open() && nlv > k + 1)   /* into the submenu just opened */
-				move_hover(1);
-		}
-		return 1;
-	}
+	case MotionNotify: on_motion(&e->xmotion); return 1;
+	case ButtonPress: on_press(&e->xbutton); return 1;
+	case ButtonRelease: on_release(&e->xbutton); return 1;
+	case KeyPress: on_key_press(&e->xkey); return 1;
 	}
 	return 0;
 }
