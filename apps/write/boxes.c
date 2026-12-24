@@ -471,8 +471,9 @@ static int letter_at(const char *t, int n, int at)
 }
 
 /* it in a paragraph, from `at` on (back: the last before it): where, and how long it is there */
-static int found_in(const Para *p, int at, int back, int *len)
+static int found_in(const Para *q, int at, int back, int *len)   /* (not in what was taken out) */
 {
+	const struct { const char *t; int n; } in = {rev_letters(doc, q), q->n}, *p = &in;
 	int l = (int)strlen(what_last), best = -1;
 	char w[600];
 	if (!l || l > 500)
@@ -719,6 +720,8 @@ void count(const Para *p, int a, int b, long *w, long *c, long *plain)
 	int in = 0, l;
 	for (int i = a; i < b; i += l) {
 		uint32_t k = utf8_get(p->t + i, b - i, &l);
+		if (doc->nrev && rev_gone(doc, doc->look[para_look_at(p, i)].rev))
+			continue;
 		int sp = k == ' ' || k == '\t' || k == '\n' || k == 0xa0, cjk = (k >= 0x3040 && k < 0x3100) || (k >= 0x3400 && k < 0xa000);
 		if (k == 0xfffc)
 			continue;

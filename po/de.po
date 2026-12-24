@@ -21550,3 +21550,39 @@ msgstr "Fußnote"
 
 msgid "Endnote"
 msgstr "Endnote"
+
+msgid "Changes"
+msgstr "Änderungen"
+
+msgid "Record Changes"
+msgstr "Änderungen aufzeichnen"
+
+msgid "Next Change"
+msgstr "Nächste Änderung"
+
+msgid "Previous Change"
+msgstr "Vorherige Änderung"
+
+msgid "Accept Change"
+msgstr "Änderung annehmen"
+
+msgid "Reject Change"
+msgstr "Änderung ablehnen"
+
+msgid "Accept All Changes"
+msgstr "Alle Änderungen annehmen"
+
+msgid "Reject All Changes"
+msgstr "Alle Änderungen ablehnen"
+
+msgid "Inserted by %s"
+msgstr "Eingefügt von %s"
+
+msgid "Deleted by %s"
+msgstr "Gelöscht von %s"
+
+msgid "There are no changes on record."
+msgstr "Es sind keine Änderungen aufgezeichnet."
+
+msgid "the record of changes in how things look (they're taken as made)"
+msgstr "die Aufzeichnung von Formatänderungen (sie gelten als angenommen)"

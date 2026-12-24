@@ -1871,9 +1871,16 @@ extern const uint32_t *pic_pixels(Pic *p);
 /* what's behind the words being drawn (a cell's fill, a paragraph's): those with no colour of their own are white on a dark one */
 static uint32_t ground = AUTO_COLOR;
 static int dark(uint32_t c) { return c != AUTO_COLOR && (c >> 16 & 255) * 77 + (c >> 8 & 255) * 151 + (c & 255) * 28 < 60 * 256; }
-static uint32_t ink(const Look *l)
+/* someone's changes, in their own colour: what they put in under a line, what they took out under one through it */
+static uint32_t rev_ink(const Doc *d, uint16_t rev)
 {
-	return l->color != AUTO_COLOR ? l->color : l->link ? 0x0563c1 : dark(l->back != AUTO_COLOR ? l->back : ground) ? 0xffffff : AUTO_COLOR;
+	static const uint32_t hue[] = {0xc00000, 0x1f5fbf, 0x2e7d32, 0x7b1fa2, 0xb35900, 0x00798c};
+	return hue[d->rev[rev - 1].hue % 6];
+}
+
+static uint32_t ink(const Doc *d, const Look *l)
+{
+	return l->rev && l->rev <= d->nrev ? rev_ink(d, l->rev) : l->color != AUTO_COLOR ? l->color : l->link ? 0x0563c1 : dark(l->back != AUTO_COLOR ? l->back : ground) ? 0xffffff : AUTO_COLOR;
 }
 
 static int together = 1;                 /* (how many of the lines of a table in a cell are one under the other, from the one that's drawn) */
@@ -1904,6 +1911,21 @@ static void drawn_draw(Paper *pp, Doc *d, int drawn, float x, float y, int page,
 	ground = under;
 }
 
+/* the same of what isn't letters: a line under it, or one across */
+static void rev_line(Paper *pp, const Doc *d, uint16_t rev, double x, double base, double w, double h, float pale)
+{
+	paper_fill(pp, x, rev_gone(d, rev) ? base - h / 2 - 0.75 : base + 1, w, 1.5, rgb(rev_ink(d, rev), pale));
+}
+
+/* whether something in a line was put in or taken out, or the paragraph's end was, on its last */
+static int rev_line_has(const Doc *d, const Para *p, const Laid *l, int line)
+{
+	int some = p->rev && line == l->nline - 1;
+	for (int i = 0; i < l->line[line].npiece && !some; i++)
+		some = d->look[l->piece[l->line[line].piece + i].look].rev;
+	return some;
+}
+
 void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, float x, float y, int page, float pale)
 {
 	const Line *n = &l->line[line];
@@ -1924,7 +1946,7 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 		double size, rise;
 		k.flags &= (uint16_t)~(L_UNDER | L_STRIKE | L_SUP | L_SUB);
 		look_face(&k, &f, &size, &rise);
-		paper_text(pp, f, size, x + l->label_x, base, rgb(ink(&k), pale), l->label, (int)strlen(l->label));
+		paper_text(pp, f, size, x + l->label_x, base, rgb(ink(d, &k), pale), l->label, (int)strlen(l->label));
 	}
 	for (int i = 0; i < n->npiece; i++) {
 		const Piece *q = &l->piece[n->piece + i];
@@ -1934,7 +1956,7 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 		int len = q->to - q->from, u;
 		Face *f;
 		double size, rise;
-		RGB c = rgb(ink(k), pale);
+		RGB c = rgb(ink(d, k), pale);
 		if (q->kind == P_TAB) {
 			if (q->dots) {
 				look_face(k, &f, &size, &rise);
@@ -1943,6 +1965,8 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 					paper_text(pp, f, size, x + at, base, c, ".", 1);
 			}
 		} else if (k->drawn && q->kind == P_OBJECT) {
+			if (k->rev)
+				rev_line(pp, d, k->rev, x + q->x, base, q->w, n->asc, pale);
 			if (cells_of(d, k->drawn)) {   /* (a table in a cell: what this line is of it) */
 				const Within in = within(d, k->drawn, page);
 				int e = line;   /* (this line's part of it, and those with it) */
@@ -1962,6 +1986,8 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 				double a = x + q->x, b = base - k->ph / 20.0, xy[] = {a, b, a + k->pw / 20.0, b, a + k->pw / 20.0, base, a, base};
 				paper_lines(pp, xy, 4, 1, 0.75, rgb(0xa0a0a0, pale));
 			}
+			if (k->rev)
+				rev_line(pp, d, k->rev, x + q->x, base, q->w, k->ph / 20.0, pale);
 			continue;
 		} else {
 			if (q->kind == P_OBJECT && k->field)
@@ -1974,15 +2000,16 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 				t = caps, len = u;
 			paper_text(pp, f, size, x + q->x, base - rise, c, t, len);
 		}
-		if ((k->flags & (L_UNDER | L_STRIKE) || k->link) && !(q->kind == P_TAB && p->t[q->from] == '\n')) {
+		const int put = k->rev && !rev_gone(d, k->rev), out = k->rev && !put;
+		if ((k->flags & (L_UNDER | L_STRIKE) || k->link || k->rev) && !(q->kind == P_TAB && p->t[q->from] == '\n')) {
 			double th = k->size / 2.0 / 16, w = q->w;
 			if (i == n->npiece - 1 && q->kind == P_TEXT && !(q->level & 1))   /* (not under the spaces at its end) */
 				for (int e = q->to; e > q->from && p->t[e - 1] == ' '; e--)
 					w = look_width(k, p->t + q->from, e - 1 - q->from);
 			th = th < 0.5 ? 0.5 : th;
-			if (k->flags & L_UNDER || k->link)
+			if (k->flags & L_UNDER || k->link || put)
 				paper_fill(pp, x + q->x, base - rise + k->size / 2.0 * 0.1, w, th, c);
-			if (k->flags & L_STRIKE)
+			if (k->flags & L_STRIKE || out)
 				paper_fill(pp, x + q->x, base - rise - k->size / 2.0 * 0.27, w, th, c);
 		}
 		if (k->link && !paper_on_screen(pp))
@@ -2054,6 +2081,8 @@ static void spots_draw(Paper *pp, Doc *d, int text, const Places *o, int page, f
 		if (set->fill != AUTO_COLOR || set->rule != AUTO_COLOR)
 			behind(pp, set, x + s->x, y + s->y, l->width, l->line[s->line].h, s->line == l->nline - 1, pale);
 		const CellLook *c = p->table ? cell_of(d->table[p->table - 1], p->row, p->col) : NULL;
+		if (d->nrev && text == BODY && rev_line_has(d, p, l, s->line))   /* (a bar beside it, in the margin) */
+			paper_fill(pp, d->page.left > 24 ? d->page.left - 16 : 4, y + s->y, 0.75, l->line[s->line].h + 0.2, rgb(0x606060, pale));
 		ground = set->fill != AUTO_COLOR ? set->fill : c && c->fill != AUTO_COLOR ? c->fill : own;
 		together = 1;
 		while (l->cut && i + 1 < o->nspot && o->spot[i + 1].p == s->p && o->spot[i + 1].page == page && o->spot[i + 1].line == o->spot[i].line + 1)   /* (a table in a cell: all of it that's here at once) */

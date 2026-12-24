@@ -21479,3 +21479,39 @@ msgstr "脚注"
 
 msgid "Endnote"
 msgstr "文末脚注"
+
+msgid "Changes"
+msgstr "変更履歴"
+
+msgid "Record Changes"
+msgstr "変更履歴の記録"
+
+msgid "Next Change"
+msgstr "次の変更箇所"
+
+msgid "Previous Change"
+msgstr "前の変更箇所"
+
+msgid "Accept Change"
+msgstr "変更を承諾"
+
+msgid "Reject Change"
+msgstr "変更を元に戻す"
+
+msgid "Accept All Changes"
+msgstr "すべての変更を承諾"
+
+msgid "Reject All Changes"
+msgstr "すべての変更を元に戻す"
+
+msgid "Inserted by %s"
+msgstr "挿入: %s"
+
+msgid "Deleted by %s"
+msgstr "削除: %s"
+
+msgid "There are no changes on record."
+msgstr "記録された変更はありません。"
+
+msgid "the record of changes in how things look (they're taken as made)"
+msgstr "書式の変更履歴 (承諾済みとして扱われます)"

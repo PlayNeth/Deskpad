@@ -405,7 +405,7 @@ rest:
 	if (proof_kinds() && (text == BODY || text >= TEXTS) && p->n) {
 		const ProofSpan *w = wrong.at;
 		if (wrong.of != i)
-			wrong.of = i, wrong.n = proof_spans(p->t, p->n, proof_kinds(), wrong.at, PROOF_MAX);
+			wrong.of = i, wrong.n = proof_spans(rev_letters(doc, p), p->n, proof_kinds(), wrong.at, PROOF_MAX);
 		for (int c = 0; c < wrong.n; c++) {
 			int f = w[c].at > from ? w[c].at : from, t = w[c].at + w[c].len < to ? w[c].at + w[c].len : to;
 			if (f >= t || (i == caret.p && caret.at == w[c].at + w[c].len && !chosen()))   /* (not while it's being typed) */

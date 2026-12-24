@@ -21479,3 +21479,39 @@ msgstr "註腳"
 
 msgid "Endnote"
 msgstr "章節附註"
+
+msgid "Changes"
+msgstr "追蹤修訂"
+
+msgid "Record Changes"
+msgstr "記錄修訂"
+
+msgid "Next Change"
+msgstr "下一個修訂"
+
+msgid "Previous Change"
+msgstr "上一個修訂"
+
+msgid "Accept Change"
+msgstr "接受修訂"
+
+msgid "Reject Change"
+msgstr "拒絕修訂"
+
+msgid "Accept All Changes"
+msgstr "接受所有修訂"
+
+msgid "Reject All Changes"
+msgstr "拒絕所有修訂"
+
+msgid "Inserted by %s"
+msgstr "插入者：%s"
+
+msgid "Deleted by %s"
+msgstr "刪除者：%s"
+
+msgid "There are no changes on record."
+msgstr "沒有已記錄的修訂。"
+
+msgid "the record of changes in how things look (they're taken as made)"
+msgstr "格式修訂記錄（視為已接受）"

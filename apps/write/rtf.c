@@ -11,8 +11,8 @@
 
 /* ---------- read ---------- */
 
-enum { D_TEXT, D_SKIP, D_FONTS, D_COLORS, D_STYLES, D_TITLE, D_PICT, D_FIELD, D_MARK, D_LISTS, D_LEVEL };   /* (where a group's text goes; MARK: a list's own number or bullet; LISTS: the lists there are; LEVEL: how a level of one is written) */
-typedef struct { Look l; Set s; int dest, uc, style, font, into, intbl, itap, ls, hidden; uint32_t link; } State;   /* (itap: how deep in tables its paragraph is) */
+enum { D_TEXT, D_SKIP, D_FONTS, D_COLORS, D_STYLES, D_TITLE, D_PICT, D_FIELD, D_MARK, D_LISTS, D_LEVEL, D_REVS };   /* (where a group's text goes; MARK: a list's own number or bullet; LISTS: the lists there are; LEVEL: how a level of one is written; REVS: who made changes) */
+typedef struct { Look l; Set s; int dest, uc, style, font, into, intbl, itap, ls, hidden; struct { int on, who; uint32_t when; } rev[2]; uint32_t link; } State;   /* (itap: how deep in tables its paragraph is; rev: put in, taken out, on the record: by whom, when) */
 typedef struct { int n; char name[48]; int cp; } FontIn;
 typedef struct { TableIn *tab; int text, col, *edge, nedge, cedge, left0; } Level;   /* (a table being read, in which text; each of its cells' right edge) */
 typedef struct { int cellx[64], fills[64], joins[64], ncell, gaph, brdr, vm, rowat; } RowIn;   /* (what a row is said to be like) */
@@ -33,6 +33,7 @@ typedef struct {
 	int lists[256], sh;
 	struct { int id, mine; List l; } *kind; int nkind;   /* (the table of lists) */
 	struct { int id, ls; } over[256]; int nover, lv;
+	char (*who)[64]; int nwho;       /* (those who made changes) */
 	int paged, side, outline;        /* (paged: the next paragraph begins a page; side: it's a paragraph's border that's told of) */
 } In;
 
@@ -69,6 +70,19 @@ static Para *para(In *in)
 	return in->p;
 }
 
+static uint16_t rev_of(In *in)   /* (what's come to: put in, or taken out) */
+{
+	const State *s = S;
+	const int k = s->rev[1].on ? 1 : 0;
+	const uint32_t t = s->rev[k].when;
+	char when[24] = "";
+	if (!s->rev[k].on)
+		return 0;
+	if (t)
+		snprintf(when, sizeof when, "%04u-%02u-%02uT%02u:%02u:00", 1900 + (t >> 20 & 511), t >> 16 & 15, t >> 11 & 31, t >> 6 & 31, t & 63);
+	return doc_rev(in->d, k, s->rev[k].who >= 0 && s->rev[k].who < in->nwho ? in->who[s->rev[k].who] : "", when);
+}
+
 static void put(In *in, const char *t, int n)
 {
 	State *s = S;
@@ -78,11 +92,11 @@ static void put(In *in, const char *t, int n)
 	case D_TEXT:
 		if (!s->hidden) {
 			Look l = s->l;
-			l.link = s->link;
+			l.link = s->link, l.rev = rev_of(in);
 			para_add(para(in), t, n, doc_look(in->d, &l));
 		}
 		break;
-	case D_FONTS: case D_STYLES: case D_TITLE: case D_LEVEL: buf_add(&in->name, t, (size_t)n); break;
+	case D_FONTS: case D_STYLES: case D_TITLE: case D_LEVEL: case D_REVS: buf_add(&in->name, t, (size_t)n); break;
 	case D_FIELD: buf_add(&in->field, t, (size_t)n); break;
 	case D_MARK: buf_add(&in->mark, t, (size_t)n); break;
 	case D_PICT:
@@ -134,7 +148,7 @@ static void para_end(In *in)
 	p->set = doc_set(in->d, &t);
 	Look l = s->l;
 	l.link = 0, l.pic = 0;
-	p->look = doc_look(in->d, &l);
+	p->look = doc_look(in->d, &l), p->rev = rev_of(in);
 	in->p = NULL;
 }
 
@@ -190,6 +204,7 @@ static void plain(In *in)
 {
 	State *s = S;
 	s->l = in->d->style[ST_NORMAL].look;
+	memset(s->rev, 0, sizeof s->rev);
 	s->l.size = 24, s->hidden = 0, s->font = in->deff;
 	for (int i = 0; i < in->nfont; i++)
 		if (in->font[i].n == in->deff)
@@ -255,7 +270,7 @@ static void picture_end(In *in)
 	}
 	if (d && n && pic_kind(d, n, &kind, &w, &h)) {
 		Look l = S->l;
-		l.pic = (uint16_t)doc_pic(in->d, d, n, kind, w, h), l.field = 0;
+		l.pic = (uint16_t)doc_pic(in->d, d, n, kind, w, h), l.field = 0, l.rev = rev_of(in);
 		l.pw = in->pwg > 0 ? in->pwg * in->psx / 100 : w * 15, l.ph = in->phg > 0 ? in->phg * in->psy / 100 : h * 15;
 		l.pw = l.pw < 20 ? 20 : l.pw > 31000 ? 31000 : l.pw, l.ph = l.ph < 20 ? 20 : l.ph > 31000 ? 31000 : l.ph;
 		if (l.pic)
@@ -300,6 +315,11 @@ static void group_end(In *in)
 			t->look = was.l, t->set = was.s, t->set.align = side_of(&was.s), t->set.style = (uint16_t)m, t->set.list = 0;
 		}
 		in->name.n = 0, in->outline = 0;
+	} else if (was.dest == D_REVS && in->name.n) {   /* (one of them) */
+		in->name.p[strcspn(in->name.p, ";")] = 0;
+		if (!(in->who = realloc(in->who, (size_t)(in->nwho + 1) * sizeof *in->who)))
+			abort();
+		text_whole(in->who[in->nwho++], sizeof *in->who, in->name.p, strlen(in->name.p)), in->name.n = 0;
 	} else if (was.dest == D_LEVEL && S->dest != D_LEVEL) {   /* (how long it is, its letters, and the levels whose numbers go in it as their own number) */
 		ListLevel *v = &in->kind[in->nkind - 1].l.lv[in->lv];
 		size_t at = 0;
@@ -322,7 +342,7 @@ static void group_end(In *in)
 			for (size_t i = 0; i < sizeof f / sizeof *f; i++)
 				if (strstr(t, f[i].n)) {
 					Look l = was.l;
-					l.field = (uint16_t)f[i].k, l.pic = 0;
+					l.field = (uint16_t)f[i].k, l.pic = 0, l.rev = rev_of(in);
 					para_add(para(in), OBJECT, 3, doc_look(in->d, &l));
 					S->into = 1;   /* (its result isn't wanted) */
 					break;
@@ -404,9 +424,10 @@ static void word(In *in, const char *w, int has, int v)
 	else if (IS("colortbl")) s->dest = D_COLORS, in->ncolor = 0;
 	else if (IS("stylesheet")) s->dest = D_STYLES;
 	else if (IS("title") && s->dest == D_SKIP) s->dest = D_TITLE;
+	else if (IS("revtbl")) s->dest = D_REVS, in->name.n = 0;
 	else if (IS("listtable") || IS("listoverridetable")) s->dest = D_LISTS;
 	else if (IS("info") || IS("generator") || IS("themedata") || IS("colorschememapping") || IS("latentstyles") || IS("datastore") || IS("xmlnstbl") || IS("rsidtbl") || IS("mmathPr") || IS("nonshppict") ||
-	         IS("bkmkstart") || IS("bkmkend") || IS("filetbl") || IS("revtbl") || IS("pgdsctbl") || IS("wgrffmtfilter") || IS("fontemb") || IS("falt") || IS("panose") || IS("blipuid") || IS("picprop") || IS("shptxt") || IS("shprslt") || IS("sp") || IS("objdata") || IS("pnseclvl")) s->dest = D_SKIP;
+	         IS("bkmkstart") || IS("bkmkend") || IS("filetbl") || IS("pgdsctbl") || IS("wgrffmtfilter") || IS("fontemb") || IS("falt") || IS("panose") || IS("blipuid") || IS("picprop") || IS("shptxt") || IS("shprslt") || IS("sp") || IS("objdata") || IS("pnseclvl")) s->dest = D_SKIP;
 	else if (IS("footnote")) {
 		if (s->dest == D_TEXT && in->text == BODY)
 			note_begin(in);
@@ -508,6 +529,11 @@ static void word(In *in, const char *w, int has, int v)
 	else if (IS("caps")) s->l.flags = (uint16_t)(on ? s->l.flags | L_CAPS : s->l.flags & ~L_CAPS);
 	else if (IS("scaps")) s->l.flags = (uint16_t)(on ? s->l.flags | L_SMALL : s->l.flags & ~L_SMALL);
 	else if (IS("v")) s->hidden = on;
+	else if (IS("revised") || IS("deleted")) s->rev[*w == 'd'].on = on;
+	else if (IS("revauth") || IS("revauthdel")) s->rev[w[7] == 'd'].who = v;
+	else if (IS("revdttm") || IS("revdttmdel")) s->rev[w[7] == 'd'].when = (uint32_t)v;
+	else if (IS("revisions")) d->tracking = 1;
+	else if (IS("crauth") || IS("pnrauth") || IS("prauth")) d->lost |= LOST_FORMAT;
 	else if (IS("fs")) s->l.size = (uint16_t)(v < 2 ? 24 : v > 1000 ? 1000 : v);
 	else if (IS("f")) {
 		s->font = v;
@@ -600,11 +626,11 @@ static void word(In *in, const char *w, int has, int v)
 	else if (IS("rdblquote")) put(in, "\xe2\x80\x9d", 3);
 	else if (IS("chftn") && s->dest == D_TEXT && (in->text == BODY || note_with(d, in->text))) {
 		Look l = s->l;
-		l.field = in->text == BODY ? FIELD_NOTE : FIELD_MARK, l.note = (uint16_t)note_with(d, in->text);
+		l.field = in->text == BODY ? FIELD_NOTE : FIELD_MARK, l.note = (uint16_t)note_with(d, in->text), l.rev = rev_of(in);
 		para_add(para(in), OBJECT, 3, doc_look(d, &l));
 	} else if (IS("chpgn") && s->dest == D_TEXT) {
 		Look l = s->l;
-		l.field = FIELD_PAGE;
+		l.field = FIELD_PAGE, l.rev = rev_of(in);
 		para_add(para(in), OBJECT, 3, doc_look(d, &l));
 	}
 #undef IS
@@ -686,7 +712,7 @@ int rtf_load(Doc *d, const char *t, size_t n)
 						in->pict.n = 0, buf_add(&in->pict, t + i, b), in->bin = 1;
 					i += b;
 				} else {
-					static const char *const known[] = {"fldinst", "listtext", "pntext", "shppict", "pn", "listtable", "listoverridetable", "nesttableprops"};
+					static const char *const known[] = {"fldinst", "listtext", "pntext", "shppict", "pn", "listtable", "listoverridetable", "nesttableprops", "revtbl"};
 					int ok = !star;
 					for (size_t q = 0; q < sizeof known / sizeof *known; q++)
 						ok |= !strcmp(w, known[q]);
@@ -791,7 +817,7 @@ int rtf_load(Doc *d, const char *t, size_t n)
 		g->top = g->bottom = 36;
 	if (!d->text[BODY].n)
 		para(in), para_end(in);
-	free(in->kind), free(in->font), free(in->name.p), free(in->pict.p), free(in->field.p), free(in->mark.p), free(in);
+	free(in->who), free(in->kind), free(in->font), free(in->name.p), free(in->pict.p), free(in->field.p), free(in->mark.p), free(in);
 	return 0;
 }
 
@@ -855,6 +881,31 @@ static void letters(Out *o, const char *s, int n)
 	}
 }
 
+/* the ones who made changes, each once: which of them this one is (0 is nobody known) */
+static int who_of(const Doc *d, uint16_t rev)
+{
+	int n = 1;
+	for (int i = 0; i < rev; i++) {
+		int first = 1;
+		for (int k = 0; k < i && first; k++)
+			first = strcmp(d->rev[k].who, d->rev[i].who) != 0;
+		if (!strcmp(d->rev[i].who, d->rev[rev - 1].who))
+			return n;
+		n += first;
+	}
+	return 0;
+}
+
+static void rev_rtf(Out *o, uint16_t rev)
+{
+	const Revision *r = &o->d->rev[rev - 1];
+	const char *del = r->gone ? "del" : "";
+	int y, m, day, h, min;
+	say(o, "\\%s\\revauth%s%d", r->gone ? "deleted" : "revised", del, who_of(o->d, rev));
+	if (time_said(r->when) && sscanf(r->when, "%d-%d-%dT%d:%d", &y, &m, &day, &h, &min) == 5 && y >= 1900 && y < 2400)
+		say(o, "\\revdttm%s%d", del, (int)((uint32_t)(y - 1900) << 20 | (uint32_t)(m & 15) << 16 | (uint32_t)(day & 31) << 11 | (uint32_t)(h & 31) << 6 | (uint32_t)(min & 63)));
+}
+
 static void look_rtf(Out *o, const Look *l)
 {
 	say(o, "\\plain\\f%d\\fs%d", font_of(o, l->font), l->size);
@@ -868,6 +919,8 @@ static void look_rtf(Out *o, const Look *l)
 		say(o, "\\cf%d", color_of(o, l->color));
 	if (l->back != AUTO_COLOR)
 		say(o, "\\highlight%d\\chcbpat%d", color_of(o, l->back), color_of(o, l->back));
+	if (l->rev)
+		rev_rtf(o, l->rev);
 	say(o, " ");
 }
 
@@ -969,9 +1022,14 @@ static void para_rtf(Out *o, const Para *p, const char *end)
 	}
 	if (link)
 		say(o, "}}");
-	if (!p->nrun)
-		look_rtf(o, &d->look[p->look]);
-	say(o, "%s\n", end);
+	if (!p->nrun) {
+		Look l = d->look[p->look];
+		l.rev = 0, look_rtf(o, &l);
+	}
+	if (p->rev)   /* (its end's own) */
+		say(o, "{"), rev_rtf(o, p->rev), say(o, "%s}\n", end);
+	else
+		say(o, "%s\n", end);
 }
 
 static void row_rtf(Out *o, const Table *t, int r)
@@ -1004,6 +1062,7 @@ static void row_rtf(Out *o, const Table *t, int r)
 static void part_rtf(Out *o, const Para *p, int a, int b, const char *end)
 {
 	Para q = para_copy(p);
+	q.rev = b < q.n ? 0 : q.rev;
 	para_cut(&q, b, q.n), para_cut(&q, 0, a);
 	para_rtf(o, &q, end), para_free(&q);
 }
@@ -1138,10 +1197,23 @@ char *rtf_make(Doc *d, int from, int to, size_t *n)
 	}
 	say(&o, "}");
 	lists_rtf(&o);
+	if (d->nrev) {
+		say(&o, "{\\*\\revtbl{Unknown;}");
+		for (int i = 0; i < d->nrev; i++) {
+			int first = 1;
+			for (int k = 0; k < i && first; k++)
+				first = strcmp(d->rev[k].who, d->rev[i].who) != 0;
+			if (first)
+				say(&o, "{"), letters(&o, d->rev[i].who, (int)strcspn(d->rev[i].who, ";")), say(&o, ";}");
+		}
+		say(&o, "}\n");
+	}
 	if (*d->title)
 		say(&o, "{\\info{\\title "), letters(&o, d->title, (int)strlen(d->title)), say(&o, "}}");
 	say(&o, "\\paperw%.0f\\paperh%.0f\\margl%.0f\\margr%.0f\\margt%.0f\\margb%.0f\\headery%.0f\\footery%.0f%s%s\n", g->w * 20, g->h * 20, g->left * 20, g->right * 20, g->top * 20, g->bottom * 20, g->head * 20, g->foot * 20, g->other_first ? "\\titlepg" : "", g->other_even ? "\\facingp" : "");
 	static const char *const by[] = {"ar", "ar", "alc", "auc", "rlc", "ruc", "ar"};
+	if (d->tracking)
+		say(&o, "\\revisions\n");
 	if (d->nnote)
 		say(&o, "\\fet2\\ftnbj\\aenddoc\\ftnn%s\\aftnn%s\n", by[d->notes[0]], by[d->notes[1]]);
 	for (int i = HEADER; i < TEXTS; i++)

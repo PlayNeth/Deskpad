@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 /* ---------- letters ---------- */
 
@@ -12,7 +13,7 @@ static void looked(Look *l, const Change *c)
 {
 	if (c->what & CH_PLAIN) {   /* (as its style has it) */
 		Look s = c->l;
-		s.pic = l->pic, s.field = l->field, s.drawn = l->drawn, s.note = l->note, s.pw = l->pw, s.ph = l->ph, s.link = l->link;
+		s.pic = l->pic, s.field = l->field, s.drawn = l->drawn, s.note = l->note, s.pw = l->pw, s.ph = l->ph, s.link = l->link, s.rev = l->rev;
 		s.flags |= l->note ? L_SUP : 0;
 		*l = s;
 		return;
@@ -260,7 +261,7 @@ void style_apply(int st)
 		for (int r = 0, f = 0; r < p->nrun; r++) {   /* (what was made to look otherwise than its style within it stays: a word in italics) */
 			Look l = doc->look[p->run[r].look], n = doc->style[st].look;
 			int whole = f == 0 && p->run[r].end == p->n;
-			n.link = l.link, n.pic = l.pic, n.field = l.field, n.drawn = l.drawn, n.note = l.note, n.pw = l.pw, n.ph = l.ph;
+			n.link = l.link, n.pic = l.pic, n.field = l.field, n.drawn = l.drawn, n.note = l.note, n.pw = l.pw, n.ph = l.ph, n.rev = l.rev;
 			if (!whole) {
 				n.flags = (uint16_t)(n.flags ^ (l.flags ^ was.flags));
 				n.back = l.back;
@@ -504,7 +505,9 @@ void insert_contents(void)
 			if (l && *l->label)
 				para_add(&q, l->label, (int)strlen(l->label), k), para_add(&q, " ", 1, k);
 			for (int c = 0; c < b->p[i].n; c++)
-				if (b->p[i].t[c] == '\n' || b->p[i].t[c] == '\t')
+				if (rev_gone(doc, doc->look[para_look_at(&b->p[i], c)].rev))
+					;
+				else if (b->p[i].t[c] == '\n' || b->p[i].t[c] == '\t')
 					para_add(&q, " ", 1, k);
 				else if (!strncmp(b->p[i].t + c, OBJECT, 3))
 					c += 2;
@@ -520,6 +523,108 @@ void insert_contents(void)
 	}
 	edit_end(doc);
 	go((Pos){at, 0}, 0);
+}
+
+/* ---------- changes on the record ---------- */
+
+static int rev_here(Pos *a, Pos *b)   /* (the change that's chosen, or that the caret's in) */
+{
+	return doc->nrev && rev_find(doc, text, first(), 0, a, b);
+}
+
+int rev_said(char *t, size_t n)
+{
+	Pos a, b;
+	char when[64] = "";
+	struct tm m = {0};
+	if (!rev_here(&a, &b))
+		return 0;
+	const Revision *r = &doc->rev[rev_at(doc, text, a) - 1];
+	if (sscanf(r->when, "%d-%d-%dT%d:%d", &m.tm_year, &m.tm_mon, &m.tm_mday, &m.tm_hour, &m.tm_min) >= 3 && m.tm_mon > 0 && m.tm_mon < 13 && m.tm_mday > 0 && m.tm_mday < 32 && m.tm_year > 0 && m.tm_year < 9999 && m.tm_hour >= 0 && m.tm_hour < 24 && m.tm_min >= 0 && m.tm_min < 60)
+		m.tm_year -= 1900, m.tm_mon--, m.tm_isdst = -1, (void)mktime(&m), strftime(when, sizeof when, "%x, %H:%M", &m);
+	snprintf(t, n, r->gone ? _("Deleted by %s") : _("Inserted by %s"), *r->who ? r->who : "?");
+	size_t k = strlen(t);
+	if (*when && k + 3 < n)
+		snprintf(t + k, n - k, " (%s)", when);
+	return 1;
+}
+
+void rev_tip(void)
+{
+	static int told;
+	char t[128];
+	int some = !chosen() && rev_said(t, sizeof t);
+	if (some || told)
+		status_tip(some ? t : "");
+	told = some;
+}
+
+static int rev_show(int t, Pos a, Pos b)
+{
+	if (t != text)
+		text_go(t, -1);
+	if (b.p >= cur()->n)
+		b = (Pos){cur()->n - 1, para_at(cur()->n - 1)->n};
+	anchor = a, caret = b, at_end = 0;
+	edit_closed(), moved();
+	return 1;
+}
+
+/* to the next change, or the one before: in this text, then in the others in turn, and round. 0: there's none */
+int rev_go(int by)
+{
+	static int in[2000];
+	Pos a, b, at = by < 0 ? first() : last();
+	const Text *t = cur();
+	if (!doc->nrev)
+		return 0;
+	if (chosen() && by < 0 ? rev_find(doc, text, at, -1, &a, &b) : rev_find(doc, text, at, by, &a, &b))
+		return rev_show(text, a, b);
+	in[0] = BODY;
+	for (int k = HEADER; k < TEXTS; k++)
+		in[k] = k;
+	int n = TEXTS + other_texts(in + TEXTS, (int)(sizeof in / sizeof *in) - TEXTS), now = 0;
+	for (int k = 0; k < n; k++)
+		now = in[k] == text ? k : now;
+	for (int j = 1; j <= n; j++) {
+		int k = in[((now + by * j) % n + n) % n];
+		t = &doc->text[k];
+		if ((is_margin(k) && margin_first(k) < 0) || !rev_find(doc, k, by > 0 ? (Pos){0, -1} : (Pos){t->n, 0}, by, &a, &b))
+			continue;
+		return rev_show(k, a, b);
+	}
+	return 0;
+}
+
+/* the change that's here, or those that are chosen, accepted or rejected; and on to the next */
+void rev_do(int yes)
+{
+	Pos a = first(), b = last();
+	if (!chosen() && !rev_here(&a, &b))
+		return;
+	edit_begin(doc, yes ? _("Accept Change") : _("Reject Change"));
+	(void)rev_take(doc, text, a, b, yes);
+	edit_end(doc);
+	a.p = a.p >= cur()->n ? cur()->n - 1 : a.p, a.at = a.at > para_at(a.p)->n ? para_at(a.p)->n : a.at;
+	go(a, 0);
+	(void)rev_go(1);
+}
+
+void rev_do_all(int yes)
+{
+	int in_notes = text >= TEXTS;
+	if (!rev_any(doc))
+		return;
+	edit_begin(doc, yes ? _("Accept All Changes") : _("Reject All Changes"));
+	rev_all(doc, yes);
+	edit_end(doc);
+	lay_out(doc);
+	if (in_notes && !lay_put(doc, text) && page_of_note(text) < 0)   /* (what it was in went) */
+		text_go(BODY, -1);
+	caret.p = caret.p >= cur()->n ? cur()->n - 1 : caret.p, caret.at = caret.at > para_at(caret.p)->n ? para_at(caret.p)->n : caret.at;
+	while (caret.at > 0 && caret.at < para_at(caret.p)->n && ((unsigned char)para_at(caret.p)->t[caret.at] & 0xc0) == 0x80)
+		caret.at--;
+	at_end = 0, edit_closed(), go(caret, 0);
 }
 
 /* ---------- the painter ---------- */

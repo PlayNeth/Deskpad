@@ -242,6 +242,7 @@ Deskpad Write sirve para hacer cartas, informes y otros documentos. Abre y guard
 - Arrastre las esquinas de una imagen para cambiar su tamaño.
 - Insertar > Cuadro de texto e Insertar > Forma ponen lo que va aparte del texto. Haga clic dentro para escribir, arrastre el borde para mover y haga clic con el botón secundario para elegir cómo queda el texto alrededor y los colores.
 - Insertar > Nota al pie pone un número en el texto y una nota al pie de la página; Insertar > Nota al final, una nota al final. Haga doble clic en el número para ir a su nota; Esc vuelve al texto.
+- Herramientas > Cambios > Registrar cambios guarda un registro de lo que se escribe y se elimina, con un color para cada persona. Haga clic con el botón secundario en un cambio para ver quién lo hizo y para aceptarlo o rechazarlo. Los cambios de formato no se registran.
 - Ctrl+clic en un vínculo lo abre. Ctrl+K pone uno en lo seleccionado.
 - Ctrl+Espacio quita la negrita, los colores y otros formatos de lo que está seleccionado. Ctrl+Mayús+V pega el texto sin su propio formato.
 - El texto en columnas no se conserva. Write lo avisa antes de guardar encima de un documento que lo tenga.

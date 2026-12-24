@@ -104,7 +104,7 @@ static void line_colored(int c) { table_look(T_LINE_COLOR, c < 0 ? 0 : (uint32_t
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_PDF, M_PAGE, M_PREVIEW, M_PRINT, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_PASTE_TEXT, M_DELETE, M_ALL, M_FIND, M_NEXT, M_REPLACE, M_RULER, M_MARKS, M_HEADER, M_FOOTER, M_BODY,
        M_BREAK, M_PICTURE, M_LINK, M_UNLINK, M_OPEN_LINK, M_SYMBOL, M_CONTENTS, M_FONT, M_PARA, M_STYLES, M_BULLETS, M_NUMBERS, M_LETTERS, M_ROMANS, M_NO_LIST, M_IN, M_OUT, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_SUP, M_SUB, M_PLAIN,
-       M_LEFT, M_CENTER, M_RIGHT, M_JUSTIFY, M_GROW, M_SHRINK, M_COUNT, M_ABOUT, M_FIT,
+       M_LEFT, M_CENTER, M_RIGHT, M_JUSTIFY, M_GROW, M_SHRINK, M_COUNT, M_RECORD, M_CHANGE_NEXT, M_CHANGE_LAST, M_ACCEPT, M_REJECT, M_ACCEPT_ALL, M_REJECT_ALL, M_ABOUT, M_FIT,
        M_TABLE, M_ROW_UP, M_ROW_DOWN, M_COL_LEFT, M_COL_RIGHT, M_ROW_OUT, M_COL_OUT, M_TABLE_OUT, M_MERGE, M_SPLIT, M_EVEN, M_HEAD, M_CELL_FILL, M_LINE_COLOR, M_TOP, M_MIDDLE, M_BOTTOM, M_T_LEFT, M_T_CENTER, M_T_RIGHT,
        M_TEXT_BOX, M_S_RECT, M_S_ROUND, M_S_OVAL, M_S_LINE, M_S_ARROW, M_GO_LINE, M_GO_ROUND, M_GO_ABOVE, M_GO_FRONT, M_GO_BEHIND, M_S_FILL, M_S_LINES, M_FOOTNOTE, M_ENDNOTE,
        M_FIELD = 150, M_LINE = 170, M_ZOOM = 200, M_SPACING = 220, M_UNDO_N = 500, M_REDO_N = 700, M_GRID = 1000 };
@@ -431,7 +431,7 @@ static char *host_text(void *arg, long pos, long *start, int *at, long *next, in
 	const Para *p = host_para(i, &t, &q, &more);
 	*at = (int)(pos & 0xffffffff), *at = *at > p->n ? p->n : *at;
 	*start = AT(i, 0), *next = more ? AT(i + 1, 0) : -1, *n = p->n;
-	return strdup(p->t);
+	return strdup(rev_letters(doc, p));
 }
 static void host_show(void *arg, long start, int at, int len)
 {
@@ -586,7 +586,7 @@ static void save_answered(int yes, void *arg)
 static void save_as_kind(const char *p, int k)
 {
 	static const struct { unsigned bit; const char *name; } what[] = {{LOST_LOOKS, N_("fonts, colors, pictures and how the text is set")}, {LOST_NOTES, N_("footnotes and endnotes")}, {LOST_COMMENTS, N_("comments")}, {LOST_SECTIONS, N_("columns, and parts with another page or header")},
-		{LOST_DRAWN, N_("shapes and text boxes")}, {LOST_SHAPES, N_("charts, diagrams and equations")}, {LOST_CHANGES, N_("the record of changes (they're taken as made)")}, {LOST_MACROS, N_("macros")}, {LOST_TABLES, N_("tables inside tables (their text is kept)")},
+		{LOST_DRAWN, N_("shapes and text boxes")}, {LOST_SHAPES, N_("charts, diagrams and equations")}, {LOST_CHANGES, N_("the record of changes (they're taken as made)")}, {LOST_FORMAT, N_("the record of changes in how things look (they're taken as made)")}, {LOST_MACROS, N_("macros")}, {LOST_TABLES, N_("tables inside tables (their text is kept)")},
 		{LOST_FIELDS, N_("links to other places in it, and what works itself out, as cross-references do (their text is kept)")}};
 	Asked q = {.kind = k};
 	snprintf(q.to, sizeof q.to, "%s", p);
@@ -838,6 +838,13 @@ static void run(UiWindow *uw, int id)
 	case M_GROW: grow(1); break;
 	case M_SHRINK: grow(-1); break;
 	case M_COUNT: count_box(); break;
+	case M_RECORD: doc->tracking = !doc->tracking, refresh(); break;
+	case M_CHANGE_NEXT: case M_CHANGE_LAST:
+		if (!rev_go(id == M_CHANGE_NEXT ? 1 : -1))
+			ui_message(_("Deskpad Write"), _("There are no changes on record."));
+		break;
+	case M_ACCEPT: case M_REJECT: rev_do(id == M_ACCEPT); break;
+	case M_ACCEPT_ALL: case M_REJECT_ALL: rev_do_all(id == M_ACCEPT_ALL); break;
 	case M_FIT: set_zoom(0); break;
 	case M_TABLE: table_box(); break;
 	case M_ROW_UP: table_rows(-1); break;
@@ -931,9 +938,13 @@ static void menubar_clicked(Widget *w)
 		{.label = _("I. II. III."), .id = M_ROMANS, .radio = 1, .checked = k == N_BIG_ROMAN}, {.label = _("None"), .id = M_NO_LIST, .radio = 1, .checked = k < 0}, {.separator = 1}, {.label = _("Increase Indent\tTab"), .id = M_IN}, {.label = _("Decrease Indent\tShift+Tab"), .id = M_OUT}};
 	const UiMenuItem format[] = {{.label = _("Font...\tCtrl+D"), .id = M_FONT}, {.label = _("Paragraph..."), .id = M_PARA}, {.label = _("Styles..."), .id = M_STYLES}, {.separator = 1}, {.label = _("Text"), .sub = more, .nsub = LEN(more)}, {.label = _("Align"), .sub = al, .nsub = LEN(al)},
 		{.label = _("Line Spacing"), .sub = ls, .nsub = LEN(ls)}, {.label = _("List"), .sub = li, .nsub = LEN(li)}};
-	UiMenuItem table[20] = {{0}}, tools[12] = {{0}};
+	UiMenuItem table[20] = {{0}}, tools[16] = {{0}};
 	int nt = table_items(table, 1), np = proof_tools(&proofs, tools);
-	tools[np++].separator = 1, tools[np++] = (UiMenuItem){.label = _("Word Count..."), .id = M_COUNT};
+	char said[160];
+	int any = rev_any(doc), one = chosen() || rev_said(said, sizeof said);
+	const UiMenuItem rec[] = {{.label = _("Record Changes"), .id = M_RECORD, .checked = doc->tracking}, {.separator = 1}, {.label = _("Next Change"), .id = M_CHANGE_NEXT, .disabled = !any}, {.label = _("Previous Change"), .id = M_CHANGE_LAST, .disabled = !any}, {.separator = 1},
+		{.label = _("Accept Change"), .id = M_ACCEPT, .disabled = !any || !one}, {.label = _("Reject Change"), .id = M_REJECT, .disabled = !any || !one}, {.label = _("Accept All Changes"), .id = M_ACCEPT_ALL, .disabled = !any}, {.label = _("Reject All Changes"), .id = M_REJECT_ALL, .disabled = !any}};
+	tools[np++].separator = 1, tools[np++] = (UiMenuItem){.label = _("Changes"), .sub = rec, .nsub = LEN(rec)}, tools[np++] = (UiMenuItem){.label = _("Word Count..."), .id = M_COUNT};
 	const UiMenuItem help[] = {{.label = _("About Deskpad Write"), .id = M_ABOUT}};
 	const struct { const UiMenuItem *m; int n; } all[] = {{file, LEN(file)}, {edit, LEN(edit)}, {show, LEN(show)}, {insert, LEN(insert)}, {format, LEN(format)}, {table, nt}, {tools, np}, {help, LEN(help)}};
 	int i = w->value;
@@ -950,6 +961,11 @@ void context_menu(int x, int y)
 	int link = *to != 0;
 	m[n++] = (UiMenuItem){.label = _("Cut\tCtrl+X"), .id = M_CUT, .disabled = !chosen()}, m[n++] = (UiMenuItem){.label = _("Copy\tCtrl+C"), .id = M_COPY, .disabled = !chosen()}, m[n++] = (UiMenuItem){.label = _("Paste\tCtrl+V"), .id = M_PASTE};
 	m[n++].separator = 1;
+	char said[160];
+	if (rev_said(said, sizeof said)) {   /* (a change: whose, and what's to become of it) */
+		m[n++] = (UiMenuItem){.label = said, .id = 0, .disabled = 1}, m[n++] = (UiMenuItem){.label = _("Accept Change"), .id = M_ACCEPT}, m[n++] = (UiMenuItem){.label = _("Reject Change"), .id = M_REJECT};
+		m[n++].separator = 1;
+	}
 	UiMenuItem go[5];
 	if (k && drawn_put(k)) {
 		const char *const how[] = {_("In Line with the Text"), _("On Both Sides"), _("Above and Below"), _("Under the Shape"), _("Over the Shape")};

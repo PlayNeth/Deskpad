@@ -287,6 +287,7 @@ uint16_t look_brought(Doc *to, const Doc *from, uint16_t look)
 	l.note = (uint16_t)(l.field == FIELD_NOTE && l.note ? note_brought(to, from, l.note) : 0);
 	if (l.field == FIELD_NOTE && !l.note)
 		l.field = FIELD_NONE;
+	l.rev = rev_brought(to, from, l.rev);
 	return doc_look(to, &l);
 }
 
@@ -296,8 +297,8 @@ Para para_brought(Doc *to, const Doc *from, const Para *p)
 	for (int r = 0; r < q.nrun; r++)
 		q.run[r].look = look_brought(to, from, q.run[r].look);
 	Look l = from->look[q.look];   /* (what's typed in it when it's empty is letters) */
-	l.link = 0, l.pic = l.field = l.drawn = l.note = 0, l.pw = l.ph = 0;
-	q.look = doc_look(to, &l), q.set = set_brought(to, from, q.set);
+	l.link = 0, l.pic = l.field = l.drawn = l.note = 0, l.pw = l.ph = 0, l.rev = 0;
+	q.look = doc_look(to, &l), q.set = set_brought(to, from, q.set), q.rev = rev_brought(to, from, q.rev);
 	return q;
 }
 

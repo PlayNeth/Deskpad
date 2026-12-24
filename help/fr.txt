@@ -242,6 +242,7 @@ Deskpad Write sert à créer des lettres, des rapports et d'autres documents. Il
 - Faites glisser les coins d'une image pour changer sa taille.
 - Insertion > Zone de texte et Insertion > Forme ajoutent ce qui est à part du texte. Cliquez à l'intérieur pour écrire, faites glisser le bord pour déplacer, et cliquez avec le bouton droit pour choisir la position du texte autour et les couleurs.
 - Insertion > Note de bas de page place un numéro dans le texte et une note au bas de la page ; Insertion > Note de fin, une note à la fin. Double-cliquez sur le numéro pour aller à sa note ; Échap ramène au texte.
+- Outils > Modifications > Suivre les modifications garde la trace de ce qui est saisi et supprimé, avec une couleur par personne. Cliquez avec le bouton droit sur une modification pour voir qui l'a faite et pour l'accepter ou la refuser. Les modifications de mise en forme ne sont pas suivies.
 - Ctrl+clic sur un lien l'ouvre. Ctrl+K en place un sur ce qui est sélectionné.
 - Ctrl+Espace enlève le gras, les couleurs et les autres formats de la sélection. Ctrl+Maj+V colle du texte sans sa mise en forme.
 - Le texte en colonnes n'est pas conservé. Write le signale avant d'écraser un document qui en contient.

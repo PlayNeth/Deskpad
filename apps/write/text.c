@@ -21,7 +21,7 @@ uint16_t doc_look(Doc *d, const Look *l)
 	Look k;
 	memset(&k, 0, sizeof k);   /* (its padding, and what's after the font's name: the same looks are the same bytes) */
 	snprintf(k.font, sizeof k.font, "%s", l->font);
-	k.size = l->size, k.flags = l->flags, k.color = l->color, k.back = l->back, k.link = l->link, k.pic = l->pic, k.field = l->field, k.drawn = l->drawn, k.note = l->note, k.pw = l->pw, k.ph = l->ph;
+	k.size = l->size, k.flags = l->flags, k.color = l->color, k.back = l->back, k.link = l->link, k.pic = l->pic, k.field = l->field, k.drawn = l->drawn, k.note = l->note, k.pw = l->pw, k.ph = l->ph, k.rev = l->rev;
 	for (int i = d->nlook - 1; i >= 0; i--)
 		if (!memcmp(&d->look[i], &k, sizeof k))
 			return (uint16_t)i;
@@ -371,7 +371,7 @@ void doc_free(Doc *d)
 		free(d->pic[i].data), free(d->pic[i].px);
 	for (int i = 0; i < d->nword; i++)
 		free(d->word[i]);
-	free(d->look), free(d->set), free(d->style), free(d->list), free(d->table), free(d->every), free(d->pic), free(d->word), free(d->text), free(d->drawn), free(d->drew), free(d->note), free(d);
+	free(d->look), free(d->set), free(d->style), free(d->list), free(d->table), free(d->every), free(d->pic), free(d->word), free(d->text), free(d->drawn), free(d->drew), free(d->note), free(d->rev), free(d);
 }
 
 /* ---------- changes ---------- */
@@ -566,10 +566,12 @@ Pos text_insert(Doc *d, int text, Pos at, const char *s, int n, uint16_t look)
 {
 	const char *e = memchr(s, '\n', (size_t)n);
 	Para *p = &d->text[text].p[at.p];
+	const uint16_t rev = rev_now(d, 0), plain = look_rev(d, look, 0);
+	look = look_rev(d, look, rev);
 	if (!e) {
 		edit_keep(d, text, at.p, 1);
 		para_put(p, at.at, s, n, look);
-		p->look = look;
+		p->look = plain;
 		return (Pos){at.p, at.at + n};
 	}
 	int k = 1, m = 0;
@@ -588,7 +590,9 @@ Pos text_insert(Doc *d, int text, Pos at, const char *s, int n, uint16_t look)
 		if (m || e)
 			para_cut(&in[m], m ? 0 : at.at, m && !e ? 0 : in[m].n);
 		if (m)
-			in[m].look = look, in[m].set = doc_set(d, &rest);
+			in[m].look = plain, in[m].set = doc_set(d, &rest);
+		if (e)   /* (its end is a new one; the last's is the one there was) */
+			in[m].rev = rev;
 		para_put(&in[m], m ? 0 : at.at, q, (int)((e ? e : s + n) - q), look);
 		m++;
 		if (!e) {
@@ -607,6 +611,8 @@ Pos text_delete(Doc *d, int text, Pos a, Pos b)
 	Text *t = &d->text[text];
 	if (pos_cmp(a, b) >= 0)
 		return a;
+	if (d->tracking)
+		return rev_delete(d, text, a, b);
 	if (a.p == b.p) {
 		edit_keep(d, text, a.p, 1);
 		para_cut(&t->p[a.p], a.at, b.at);
@@ -635,7 +641,7 @@ Pos text_delete(Doc *d, int text, Pos a, Pos b)
 					in[0].look = r.look;
 				for (int k = 0; k < r.nrun; from = r.run[k++].end)
 					para_add(&in[0], r.t + from, r.run[k].end - from, r.run[k].look);
-				para_free(&r);
+				in[0].rev = r.rev, para_free(&r);
 			} else
 				in[m++] = r;
 		} else if (begins && !whole)

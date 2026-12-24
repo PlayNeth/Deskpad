@@ -242,6 +242,7 @@ Mit Deskpad Write erstellen Sie Briefe, Berichte und andere Dokumente. Es öffne
 - Ziehen Sie an den Ecken eines Bildes, um seine Größe zu ändern.
 - Einfügen > Textfeld und Einfügen > Form fügen ein, was neben dem Text steht. Klicken Sie hinein, um zu schreiben, ziehen Sie am Rand, um zu verschieben, und wählen Sie per Rechtsklick, wie der Text ringsum verläuft, und die Farben.
 - Einfügen > Fußnote setzt eine Nummer in den Text und eine Notiz an den Fuß der Seite, Einfügen > Endnote eine Notiz ans Ende. Ein Doppelklick auf die Nummer führt zur Notiz, Esc zurück zum Text.
+- Extras > Änderungen > Änderungen aufzeichnen hält fest, was eingegeben und gelöscht wird, für jede Person in einer eigenen Farbe. Ein Rechtsklick auf eine Änderung zeigt, von wem sie ist, und nimmt sie an oder lehnt sie ab. Formatänderungen werden nicht aufgezeichnet.
 - Strg+Klick auf einen Link öffnet ihn. Strg+K versieht das Markierte mit einem Link.
 - Strg+Leertaste entfernt Fettdruck, Farben und andere Formate von der Markierung. Strg+Umschalt+V fügt Text ohne seine Formate ein.
 - Text in Spalten bleibt nicht erhalten. Write weist darauf hin, bevor ein Dokument mit solchem Text überschrieben wird.

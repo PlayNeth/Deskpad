@@ -435,6 +435,8 @@ void plain_out(const Doc *d, const Text *b, Buf *o)
 		for (int k = 0, t = cells_from(d, p, 0); k < p->n; k++) {
 			if (k == t)   /* (a table in a cell: its rows, one under the other) */
 				plain_out(d, &d->text[d->drawn[d->look[para_look_at(p, k)].drawn - 1]->text], o), t = cells_from(d, p, k + 3);
+			if (d->nrev && rev_gone(d, d->look[para_look_at(p, k)].rev))
+				continue;
 			if (!strncmp(p->t + k, OBJECT, 3)) {
 				k += 2;
 				continue;
@@ -444,6 +446,8 @@ void plain_out(const Doc *d, const Text *b, Buf *o)
 			buf_add(o, p->t + k, 1);
 		}
 		int next = i + 1 < b->n && p->table && b->p[i + 1].table == p->table && b->p[i + 1].row == p->row && b->p[i + 1].col != p->col;
+		if (rev_gone(d, p->rev) && i + 1 < b->n && !next)   /* (its end's gone) */
+			continue;
 		if (b != &d->text[BODY] ? i + 1 < b->n : i + 1 < b->n || !d->plain.open)
 			buf_add(o, next ? "\t" : d->plain.crlf ? "\r\n" : "\n", next || !d->plain.crlf ? 1 : 2);
 	}
@@ -558,6 +562,7 @@ unsigned file_loses(const Doc *d, int kind)
 		l |= LOST_DRAWN;
 	free(used);
 	if (kind == FILE_TXT) {
+		l |= rev_any(d) ? LOST_CHANGES : 0;
 		for (int i = 0; i < d->text[BODY].n; i++) {
 			const Para *p = &d->text[BODY].p[i];
 			const Look *u = &d->style[ST_NORMAL].look;

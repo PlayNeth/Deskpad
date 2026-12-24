@@ -7,7 +7,7 @@
 
 /* ---- how letters look ---- */
 enum { L_BOLD = 1, L_ITALIC = 2, L_UNDER = 4, L_STRIKE = 8, L_SUP = 16, L_SUB = 32, L_CAPS = 64, L_SMALL = 128 };
-enum { FIELD_NONE, FIELD_PAGE, FIELD_PAGES, FIELD_DATE, FIELD_TIME, FIELD_FILE, FIELD_TITLE, FIELD_KINDS, FIELD_NOTE = FIELD_KINDS, FIELD_MARK };   /* (NOTE: a footnote's or an endnote's number, in the text; MARK: its own, where it is) */
+enum { FIELD_NONE, FIELD_PAGE, FIELD_PAGES, FIELD_DATE, FIELD_TIME, FIELD_FILE, FIELD_TITLE, FIELD_KINDS, FIELD_NOTE = FIELD_KINDS, FIELD_MARK, FIELD_POINT };   /* (NOTE: a footnote's or an endnote's number, in the text; MARK: its own, where it is; POINT: only while an .odt is written) */
 #define AUTO_COLOR 0xff000000u           /* (the text's own colour; a background: none) */
 typedef struct {
 	char font[48];
@@ -17,6 +17,7 @@ typedef struct {
 	uint32_t link;                   /* (an address: doc->word, 0: none) */
 	uint16_t pic, field, drawn, note;   /* (this character is a picture: doc->pic + 1; or something worked out: FIELD_; or what's drawn: doc->drawn + 1; note: whose number it is, doc->note + 1) */
 	int32_t pw, ph;                  /* (the picture's size: twips) */
+	uint16_t rev, spare;             /* (put in or taken out, on the record: doc->rev + 1; 0: it's just there) */
 } Look;
 #define OBJECT "\xef\xbf\xbc"            /* (U+FFFC: what stands for a picture, a field, a shape) */
 
@@ -53,6 +54,7 @@ typedef struct Para {
 	uint16_t set, look;              /* (look: what's typed into it when it's empty has) */
 	int table;                       /* (doc->table + 1; 0: it's in none) */
 	int row, col;
+	uint16_t rev;                    /* (its end was put in, or taken out: as Look.rev) */
 	void *laid;                      /* (the layout's; freed with it) */
 } Para;
 
@@ -92,11 +94,14 @@ typedef struct {
 /* a footnote, or an endnote: its number's a character of the body, its text one of the document's. (One whose number isn't in the body any more isn't anywhere) */
 typedef struct { int text, end, no, there; char own[16]; } Footnote;   /* (no: its number, worked out as it's laid out; there: it's in the body; own: what it has instead of a number) */
 
+/* who changed something, and when ("2026-01-31T12:00:00", or nothing). gone: taken out, not put in; hue: which colour it's shown in, one for each of them */
+typedef struct { uint8_t gone; int hue; char who[64], when[24]; } Revision;
+
 typedef struct { double w, h, left, right, top, bottom, head, foot; int across, other_first, other_even; } Sheet;   /* (points; other_first, other_even: a header and a footer of their own on the first page, on the even ones) */
 
 typedef struct Step Step;
 enum { PLAIN_UTF8, PLAIN_BOM, PLAIN_LITTLE, PLAIN_BIG, PLAIN_LATIN };   /* (BOM: UTF-8 with its mark; LITTLE, BIG: UTF-16) */
-enum { LOST_NOTES = 1, LOST_COMMENTS = 2, LOST_SECTIONS = 4, LOST_SHAPES = 8, LOST_FIELDS = 16, LOST_CHANGES = 32, LOST_MACROS = 64, LOST_LOOKS = 128, LOST_TABLES = 256, LOST_DRAWN = 512 };
+enum { LOST_NOTES = 1, LOST_COMMENTS = 2, LOST_SECTIONS = 4, LOST_SHAPES = 8, LOST_FIELDS = 16, LOST_CHANGES = 32, LOST_MACROS = 64, LOST_LOOKS = 128, LOST_TABLES = 256, LOST_DRAWN = 512, LOST_FORMAT = 1024 };   /* (CHANGES: that they were made; FORMAT: those of how things look) */
 typedef struct {
 	Text *text; int ntext;
 	Look *look; int nlook, clook;
@@ -109,6 +114,8 @@ typedef struct {
 	Drawn **drew; int ndrew;
 	Footnote *note; int nnote;
 	int notes[2];                    /* (how footnotes, and endnotes, are numbered: N_) */
+	Revision *rev; int nrev;
+	int tracking;                    /* (what's typed and deleted is put on the record) */
 	Pic *pic; int npic;
 	char **word; int nword;          /* (addresses; [0] "") */
 	Sheet page;
@@ -172,6 +179,21 @@ uint16_t set_brought(Doc *to, const Doc *from, uint16_t set);
 Para para_brought(Doc *to, const Doc *from, const Para *p);
 void para_unnoted(const Doc *d, Para *p, int all);                   /* (without a note's own mark in it, which goes nowhere else; all: nor the numbers, where it goes there are none) */
 
+/* (track.c) what's put in and taken out, on the record */
+uint16_t doc_rev(Doc *d, int gone, const char *who, const char *when);   /* (its number + 1) */
+uint16_t look_rev(Doc *d, uint16_t look, uint16_t rev);              /* (that look, with that record) */
+uint16_t rev_now(Doc *d, int gone);      /* (ours, now; 0: nothing's recorded) */
+const char *rev_me(void);
+int rev_gone(const Doc *d, uint16_t rev);
+uint16_t rev_brought(Doc *to, const Doc *from, uint16_t rev);
+Pos rev_delete(Doc *d, int text, Pos a, Pos b);                      /* (from a to b marked as taken out; what we'd put in goes. Where it ends) */
+int rev_find(const Doc *d, int text, Pos at, int by, Pos *a, Pos *b);   /* (all of a change: the one there; by: the next one, or, -1, the one before. 0: there's none) */
+uint16_t rev_at(const Doc *d, int text, Pos at);                     /* (what the letter, or the paragraph's end, that's there is) */
+int rev_take(Doc *d, int text, Pos a, Pos b, int yes);               /* (what was changed from a to b: accepted, or rejected. Within an edit) */
+void rev_all(Doc *d, int yes);           /* (all there is) */
+int rev_any(const Doc *d);
+const char *rev_letters(const Doc *d, const Para *p);                /* (what's written in it, with spaces for what was taken out: good till the next is asked for) */
+
 /* paragraphs by hand (a file being read, something to be put in) */
 void para_free(Para *p);
 Para para_copy(const Para *p);
@@ -200,8 +222,8 @@ void doc_saved(Doc *d, int yes);                                     /* (it is a
 void edit_join(Doc *d);                                              /* (the next change goes with the last: typing) */
 
 /* what most changes are */
-Pos text_insert(Doc *d, int text, Pos at, const char *s, int n, uint16_t look);   /* ('\n' begins a paragraph) */
-Pos text_delete(Doc *d, int text, Pos a, Pos b);
+Pos text_insert(Doc *d, int text, Pos at, const char *s, int n, uint16_t look);   /* ('\n' begins a paragraph. Both on the record, when changes are) */
+Pos text_delete(Doc *d, int text, Pos a, Pos b);                     /* (where what comes instead goes: a, or, when it's still there, its end) */
 int on_char(const char *t, int n, int at, int back);                 /* (the next character's place, or the one before's: marks go with their letter) */
 int utf8_put(uint32_t c, char *out);
 uint32_t utf8_get(const char *s, int n, int *len);

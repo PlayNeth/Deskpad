@@ -87,6 +87,11 @@ void insert_picture_file(const char *path);
 void insert_picture(const void *data, size_t n);
 void insert_contents(void);
 int contents_there(void);
+int rev_said(char *t, size_t n);         /* (who made the change that the caret's in, and when; 0: it's in none) */
+void rev_tip(void);                      /* (in the status bar) */
+int rev_go(int by);                      /* (to the next change on the record, or, -1, the one before; 0: there's none) */
+void rev_do(int yes);                    /* (it's accepted, or rejected; or those that are chosen) */
+void rev_do_all(int yes);
 void painter(int keep);
 int painter_on(void);
 void painter_used(void);

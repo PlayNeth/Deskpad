@@ -523,7 +523,7 @@ static unsigned parts_at(const Styled *s, const TableIn *t, int across)
 /* what's in the text but isn't read: what stands in for something else, what's gone, what it was before */
 static int left_out(const char *n)
 {
-	static const char *const names[] = {"Fallback", "txbxContent", "del", "moveFrom", "pPrChange", "rPrChange", "tblPrChange", "tcPrChange", "sectPrChange", "tblPrEx"};
+	static const char *const names[] = {"Fallback", "txbxContent", "pPrChange", "rPrChange", "tblPrChange", "tcPrChange", "sectPrChange", "tblPrEx", "tblGridChange", "numberingChange"};
 	for (size_t i = 0; i < sizeof names / sizeof *names; i++)
 		if (!strcmp(n, names[i]))
 			return 1;
@@ -1196,6 +1196,7 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 	char pstyle[64] = "", rstyle[64] = "", field_link[600] = "";
 	int k, skip = 0, inp = 0, inr = 0, ppr = 0, rpr = 0, t = 0, instr = 0, nested = 0, hide = 0, breaks = 0, bord = 0, sect = 0, tabs = 0, tcell = 0, tcb = 0, shaded = 0, ntab = 0, nrows = -1, *rows = NULL;   /* (nrows -1: not counted yet) */
 	uint32_t link = 0;
+	uint16_t rev[2] = {0}, end = 0;  /* (the change we're in: put in, taken out; and this paragraph's end's) */
 	Fld fld[8];
 	int nfld = 0, own = 0, kinds = 0, one = begun;   /* (own: a note whose own mark comes next; kinds: how notes are numbered is being said, 1 + end) */
 	TableIn *tab = NULL;
@@ -1208,7 +1209,7 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 	for (int i = 0; i < in->nst; i++)
 		normal = in->st[i].kind == 'p' && !strcasecmp(in->st[i].name, "normal") ? &in->st[i] : normal;
 #define SKIPPED (nfld > 0 && !(fld[nfld - 1].kind == 1 && fld[nfld - 1].keep))
-#define LOOK() look_now(in, pstyle, *rstyle ? rstyle : NULL, tab && !nested ? ts.style : NULL, tab && ts.style ? parts_at(&ts, tab, cell.across) : 0, normal, &rp, &now, &hide), now.link = link ? link : *field_link ? doc_word(d, field_link) : 0
+#define LOOK() look_now(in, pstyle, *rstyle ? rstyle : NULL, tab && !nested ? ts.style : NULL, tab && ts.style ? parts_at(&ts, tab, cell.across) : 0, normal, &rp, &now, &hide), now.link = link ? link : *field_link ? doc_word(d, field_link) : 0, now.rev = rev[1] ? rev[1] : rev[0]
 	while ((k = begun ? XML_START : xml_next(x)) > 0) {
 		begun = 0;
 		if (k == XML_TEXT) {
@@ -1233,12 +1234,20 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 		if (!go && until && !strcmp(n, until))
 			break;
 		if (go && left_out(n)) {
-			d->lost |= *n == 't' && n[1] == 'x' ? LOST_SHAPES : *n == 'F' ? 0 : LOST_CHANGES;
+			d->lost |= *n == 't' && n[1] == 'x' ? LOST_SHAPES : *n == 'F' ? 0 : LOST_FORMAT;
 			skip = 1;
 			continue;
 		}
-		if (!strcmp(n, "ins") && go && inp)
-			d->lost |= LOST_CHANGES;
+		if (!strcmp(n, "ins") || !strcmp(n, "del") || !strcmp(n, "moveFrom") || !strcmp(n, "moveTo")) {   /* (what's moved: out of one place, into another) */
+			int out = *n == 'd' || n[4] == 'F';
+			if (!inp)   /* (rows, or what's between paragraphs) */
+				d->lost |= go && tab ? LOST_FORMAT : 0;
+			else if (ppr)
+				end = go ? doc_rev(d, out, xml_at(x, "author"), xml_at(x, "date")) : end;
+			else if (go || rev[out])
+				rev[out] = go ? doc_rev(d, out, xml_at(x, "author"), xml_at(x, "date")) : 0;
+			continue;
+		}
 		if (!strcmp(n, "tbl")) {
 			if (go && tab && !nested && in->inner < 6) {
 				int inner = doc_text(d), wide = tab->c < tab->nwidth ? tab->width[tab->c] - 2 * tab->pad : 0;
@@ -1323,7 +1332,7 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 			tab->align = (v = xml_at(x, "val")) && !strcmp(v, "center") ? A_CENTER : v && (!strcmp(v, "right") || !strcmp(v, "end")) ? A_END : A_START;
 		else if (!strcmp(n, "p")) {
 			if (go) {
-				p = text_push(b), inp = 1, inr = 0, link = 0;
+				p = text_push(b), inp = 1, inr = 0, link = 0, rev[0] = rev[1] = end = 0;
 				if (tab)
 					p->row = tab->r < 0 ? 0 : tab->r, p->col = tab->c;
 				pp.n = rp.n = mark.n = 0, *pstyle = *rstyle = 0;
@@ -1361,8 +1370,8 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 				for (int i = 0; i < mark.n; i++)
 					op_add(&rp, mark.o[i].op, mark.o[i].v, mark.o[i].w, mark.o[i].s);
 				LOOK();
-				now.link = 0;
-				p->look = doc_look(d, &now);
+				now.link = 0, now.rev = 0;
+				p->look = doc_look(d, &now), p->rev = end;
 				d->style[m].used = 1;
 				if (was == 2 && !p->n && b->n > 1) {   /* (nothing after a page break: it's the next one that goes to the page) */
 					para_free(&b->p[--b->n]);
@@ -1483,9 +1492,9 @@ static int body_in(In *in, Xml *x, const char *name, int text, const char *until
 				}
 				nfld--, *field_link = 0;
 			}
-		} else if (!strcmp(n, "instrText"))
+		} else if (!strcmp(n, "instrText") || !strcmp(n, "delInstrText"))
 			instr = go;
-		else if (inr && !strcmp(n, "t"))
+		else if (inr && (!strcmp(n, "t") || !strcmp(n, "delText")))
 			t = go;
 		else if (inr && go && p && !hide && !SKIPPED && (!strcmp(n, "tab") || !strcmp(n, "ptab"))) {
 			LOOK();
@@ -1634,6 +1643,8 @@ int docx_load(Doc *d, const char *path)
 				d->adds = on(&x);
 			else if (k == XML_START && !strcmp(xml_local(x.name), "evenAndOddHeaders"))
 				d->page.other_even = on(&x);
+			else if (k == XML_START && !strcmp(xml_local(x.name), "trackRevisions"))
+				d->tracking = on(&x);
 			else if (k != XML_TEXT && (!strcmp(xml_local(x.name), "footnotePr") || !strcmp(xml_local(x.name), "endnotePr")))
 				kinds = k == XML_START ? *xml_local(x.name) == 'f' ? 1 : 2 : 0;
 			else if (k == XML_START && kinds && !strcmp(xml_local(x.name), "numFmt"))
@@ -1822,7 +1833,15 @@ static void run_open(ZipOut *z, const Look *l, const Look *was)
 	zip_put(z, l->field >= FIELD_NOTE ? "<w:r><w:rPr><w:rStyle w:val=\"NoteNumber\"/>" : "<w:r><w:rPr>"), look_out(z, l, was), zip_put(z, "</w:rPr>");
 }
 
-static int npicture, nested, noting;     /* (nested: we're in a shape's text; noting: in a note's) */
+static int npicture, nested, noting, nrev;   /* (nested: we're in a shape's text; noting: in a note's; nrev: how many changes have been told of) */
+static void rev_tag(ZipOut *z, const Doc *d, uint16_t rev, const char *end)   /* (end: "" or, with nothing in it, "/") */
+{
+	const Revision *r = &d->rev[rev - 1];
+	zip_printf(z, "<w:%s w:id=\"%d\"", r->gone ? "del" : "ins", 1000 + nrev++), zip_attr(z, "w:author", *r->who ? r->who : "?");
+	if (time_said(r->when))
+		zip_printf(z, " w:date=\"%.19sZ\"", r->when);
+	zip_printf(z, "%s>", end);
+}
 static void text_out(ZipOut *z, const Doc *d, int text);
 
 static void words_out(ZipOut *z, const Doc *d, int text)   /* (only its letters, in a run that's open: Word has no text box in another) */
@@ -1923,14 +1942,20 @@ static void words_para(ZipOut *z, const Doc *d, const Para *p)   /* (one with no
 	const Set *s = &d->set[p->set];
 	const Style *st = &d->style[s->style < d->nstyle ? s->style : 0];
 	uint32_t link = 0;
+	uint16_t rev = 0;
 	zip_put(z, "<w:p><w:pPr>");
 	if (s->style)
 		zip_put(z, "<w:pStyle"), zip_attr(z, "w:val", st->id), zip_put(z, "/>");
 	set_out(z, s, &st->set, 0);
-	zip_put(z, "<w:rPr>"), look_out(z, &d->look[p->look], &st->look), zip_put(z, "</w:rPr></w:pPr>");
+	zip_put(z, "<w:rPr>");
+	if (p->rev)
+		rev_tag(z, d, p->rev, "/");
+	look_out(z, &d->look[p->look], &st->look), zip_put(z, "</w:rPr></w:pPr>");
 	for (int r = 0, a = 0; r < p->nrun; a = p->run[r++].end) {
 		const Look *l = &d->look[p->run[r].look];
 		int e = p->run[r].end;
+		if (rev && (l->link != link || l->rev != rev))
+			zip_put(z, rev_gone(d, rev) ? "</w:del>" : "</w:ins>"), rev = 0;
 		if (l->link != link) {
 			if (link)
 				zip_put(z, "</w:hyperlink>");
@@ -1940,6 +1965,9 @@ static void words_para(ZipOut *z, const Doc *d, const Para *p)   /* (one with no
 			else if (link)
 				zip_printf(z, "<w:hyperlink r:id=\"link%u\">", link);
 		}
+		if (l->rev && !rev)
+			rev_tag(z, d, rev = l->rev, "");
+		const int gone = rev_gone(d, rev);
 		for (int i = a; i < e;) {
 			int k = i;
 			run_open(z, l, &st->look);
@@ -1950,9 +1978,9 @@ static void words_para(ZipOut *z, const Doc *d, const Para *p)   /* (one with no
 					note_out(z, d, l);
 				else if (l->field) {
 					zip_put(z, "<w:fldChar w:fldCharType=\"begin\"/></w:r>"), run_open(z, l, &st->look);
-					zip_printf(z, "<w:instrText xml:space=\"preserve\"> %s </w:instrText></w:r>", what[l->field]), run_open(z, l, &st->look);
+					zip_printf(z, "<w:%s xml:space=\"preserve\"> %s </w:%s></w:r>", gone ? "delInstrText" : "instrText", what[l->field], gone ? "delInstrText" : "instrText"), run_open(z, l, &st->look);
 					zip_put(z, "<w:fldChar w:fldCharType=\"separate\"/></w:r>"), run_open(z, l, &st->look);
-					zip_put(z, "<w:t>1</w:t></w:r>"), run_open(z, l, &st->look);
+					zip_put(z, gone ? "<w:delText>1</w:delText></w:r>" : "<w:t>1</w:t></w:r>"), run_open(z, l, &st->look);
 					zip_put(z, "<w:fldChar w:fldCharType=\"end\"/></w:r>");
 				} else {
 					long cx = (long)l->pw * 635, cy = (long)l->ph * 635;
@@ -1971,16 +1999,19 @@ static void words_para(ZipOut *z, const Doc *d, const Para *p)   /* (one with no
 			}
 			while (k < e && p->t[k] != '\t' && p->t[k] != '\n' && (k == i || strncmp(p->t + k, OBJECT, 3)))
 				k++;
-			zip_put(z, "<w:t xml:space=\"preserve\">"), zip_text(z, p->t + i, (size_t)(k - i)), zip_put(z, "</w:t></w:r>");
+			zip_put(z, gone ? "<w:delText xml:space=\"preserve\">" : "<w:t xml:space=\"preserve\">"), zip_text(z, p->t + i, (size_t)(k - i)), zip_put(z, gone ? "</w:delText></w:r>" : "</w:t></w:r>");
 			i = k;
 		}
 	}
+	if (rev)
+		zip_put(z, rev_gone(d, rev) ? "</w:del>" : "</w:ins>");
 	zip_put(z, link ? "</w:hyperlink></w:p>" : "</w:p>");
 }
 
 static void part_out(ZipOut *z, const Doc *d, const Para *p, int a, int b)
 {
 	Para q = para_copy(p);
+	q.rev = b < q.n ? 0 : q.rev;
 	para_cut(&q, b, q.n), para_cut(&q, 0, a);
 	words_para(z, d, &q), para_free(&q);
 }
@@ -2106,7 +2137,7 @@ int docx_save(Doc *d, const char *path)
 	ZipOut *z = zip_make(path);
 	if (!z)
 		return -1;
-	npicture = nested = noting = 0;
+	npicture = nested = noting = nrev = 0;
 	int nnote[2], *note[2] = {notes_used(d, 0, &nnote[0]), notes_used(d, 1, &nnote[1])};
 	uint8_t *pic = calloc((size_t)d->npic + 1, 1), *word = calloc((size_t)d->nword + 1, 1);
 	if (!pic || !word)
@@ -2178,7 +2209,7 @@ int docx_save(Doc *d, const char *path)
 	}
 	styles_out(z, d), numbering_out(z, d);
 	zip_begin(z, "word/settings.xml", 1);
-	zip_printf(z, "%s<w:settings xmlns:w=\"" W "\"><w:defaultTabStop w:val=\"720\"/>%s", decl, d->page.other_even ? "<w:evenAndOddHeaders/>" : "");
+	zip_printf(z, "%s<w:settings xmlns:w=\"" W "\">%s<w:defaultTabStop w:val=\"720\"/>%s", decl, d->tracking ? "<w:trackRevisions/>" : "", d->page.other_even ? "<w:evenAndOddHeaders/>" : "");
 	numbers_out(z, d, nnote, 1);
 	zip_printf(z, "<w:compat>%s<w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:settings>", d->adds ? "<w:doNotUseHTMLParagraphAutoSpacing/>" : "");
 	for (int i = 0; i < d->npic; i++) {

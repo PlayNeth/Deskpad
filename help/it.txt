@@ -238,6 +238,7 @@ Deskpad Write crea lettere, relazioni e altri documenti. Apre e salva file OpenD
 - Inserisci > Tabella inserisce una tabella. TAB passa alla cella successiva e nell'ultima aggiunge una riga. Trascinare le linee tra le colonne per cambiarne la larghezza.
 - Con il cursore in una cella, Inserisci > Tabella mette una tabella al suo interno. ESC torna alla cella.
 - Fare doppio clic nella parte superiore o inferiore di una pagina per scriverne l'intestazione o il piè di pagina. Inserisci > Campo inserisce il numero di pagina, la data e altro.
+- Strumenti > Modifiche > Registra modifiche tiene traccia di ciò che si scrive e si elimina, con un colore per ogni persona. Fare clic con il pulsante destro del mouse su una modifica per vedere chi l'ha fatta e per accettarla o rifiutarla. Le modifiche di formattazione non vengono registrate.
 - Inserisci > Sommario elenca i titoli. Dopo averli modificati, aggiornarlo dallo stesso menu.
 - Trascinare gli angoli di un'immagine per cambiarne le dimensioni.
 - Inserisci > Casella di testo e Inserisci > Forma inseriscono ciò che è separato dal testo. Fare clic all'interno per scrivere, trascinare il bordo per spostare e fare clic con il pulsante destro per scegliere come va il testo intorno e i colori.

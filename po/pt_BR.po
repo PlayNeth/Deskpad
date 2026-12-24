@@ -19145,3 +19145,39 @@ msgstr "Nota de rodapé"
 
 msgid "Endnote"
 msgstr "Nota de fim"
+
+msgid "Changes"
+msgstr "Alterações"
+
+msgid "Record Changes"
+msgstr "Registrar alterações"
+
+msgid "Next Change"
+msgstr "Próxima alteração"
+
+msgid "Previous Change"
+msgstr "Alteração anterior"
+
+msgid "Accept Change"
+msgstr "Aceitar alteração"
+
+msgid "Reject Change"
+msgstr "Rejeitar alteração"
+
+msgid "Accept All Changes"
+msgstr "Aceitar todas as alterações"
+
+msgid "Reject All Changes"
+msgstr "Rejeitar todas as alterações"
+
+msgid "Inserted by %s"
+msgstr "Inserido por %s"
+
+msgid "Deleted by %s"
+msgstr "Excluído por %s"
+
+msgid "There are no changes on record."
+msgstr "Não há alterações registradas."
+
+msgid "the record of changes in how things look (they're taken as made)"
+msgstr "o registro das alterações de formatação (são consideradas aceitas)"

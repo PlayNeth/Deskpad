@@ -21550,3 +21550,39 @@ msgstr "Note de bas de page"
 
 msgid "Endnote"
 msgstr "Note de fin"
+
+msgid "Changes"
+msgstr "Modifications"
+
+msgid "Record Changes"
+msgstr "Suivre les modifications"
+
+msgid "Next Change"
+msgstr "Modification suivante"
+
+msgid "Previous Change"
+msgstr "Modification précédente"
+
+msgid "Accept Change"
+msgstr "Accepter la modification"
+
+msgid "Reject Change"
+msgstr "Refuser la modification"
+
+msgid "Accept All Changes"
+msgstr "Accepter toutes les modifications"
+
+msgid "Reject All Changes"
+msgstr "Refuser toutes les modifications"
+
+msgid "Inserted by %s"
+msgstr "Inséré par %s"
+
+msgid "Deleted by %s"
+msgstr "Supprimé par %s"
+
+msgid "There are no changes on record."
+msgstr "Aucune modification n'est enregistrée."
+
+msgid "the record of changes in how things look (they're taken as made)"
+msgstr "le suivi des modifications de mise en forme (elles sont considérées comme acceptées)"

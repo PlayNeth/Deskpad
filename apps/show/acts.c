@@ -681,6 +681,8 @@ static void got_rtf(const char *d, size_t n)
 {
 	Doc *f = d && n > 5 && !memcmp(d, "{\\rtf", 5) ? doc_new() : NULL;
 	int read = f && rtf_load(f, d, n) == 0;
+	if (read)   /* (nor changes on the record: as they'd be) */
+		rev_all(f, 1), doc_forget(f);
 	while (read && cells_out(f, 1))   /* (nor a table in a cell: its text) */
 		;
 	for (int i = 0; read && i < f->text[BODY].n; i++)   /* (a slide has no footnotes) */

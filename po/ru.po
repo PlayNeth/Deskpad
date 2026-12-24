@@ -21621,3 +21621,39 @@ msgstr "Сноска"
 
 msgid "Endnote"
 msgstr "Концевая сноска"
+
+msgid "Changes"
+msgstr "Исправления"
+
+msgid "Record Changes"
+msgstr "Записывать исправления"
+
+msgid "Next Change"
+msgstr "Следующее исправление"
+
+msgid "Previous Change"
+msgstr "Предыдущее исправление"
+
+msgid "Accept Change"
+msgstr "Принять исправление"
+
+msgid "Reject Change"
+msgstr "Отклонить исправление"
+
+msgid "Accept All Changes"
+msgstr "Принять все исправления"
+
+msgid "Reject All Changes"
+msgstr "Отклонить все исправления"
+
+msgid "Inserted by %s"
+msgstr "Вставлено: %s"
+
+msgid "Deleted by %s"
+msgstr "Удалено: %s"
+
+msgid "There are no changes on record."
+msgstr "Записанных исправлений нет."
+
+msgid "the record of changes in how things look (they're taken as made)"
+msgstr "записи об изменениях оформления (они считаются принятыми)"

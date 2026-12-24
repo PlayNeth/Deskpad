@@ -24,7 +24,10 @@ typedef struct {
 	Node **node; int nnode;          /* (what the shapes' styles say, and the gradients and the like they name) */
 	Odf odf;                         /* (whose they are) */
 	Drawn **wait; int nwait;         /* (those of a page, not in a paragraph: they go to the next) */
+	struct { char id[64]; int kind, text; uint16_t rev; } *region; int nregion;   /* (what's changed, on the record: kind 0 put in, 1 taken out, 2 how it looks; text: what was taken out) */
+	uint16_t rev;                    /* (the one we're in: put in) */
 	int inner, room, root;           /* (how many tables in cells we're in, and how wide the cell is; which of the texts it's all in) */
+	int taken;                       /* (we're in what was taken out) */
 	int words, deep;                 /* (the text of the shape being read, if it's begun; how many shapes we're in) */
 } In;
 
@@ -632,6 +635,81 @@ static int note_in(In *in, Xml *x)
 	return n;
 }
 
+/* what's on the record of changes: each region's number, whose it is, and what was taken out there. x: has come to it, and is left at its end */
+static void regions_in(In *in, Xml *x)
+{
+	Doc *d = in->d;
+	const char *v = xml_attr(x, "text:track-changes"), *n;
+	char who[64] = "", when[24] = "";
+	int kind = -1, text = 0, what = 0;   /* (what: whose letters come: 1 a name, 2 a date) */
+	const uint16_t was = in->rev;
+	const int root = in->root;
+	if (in->root == BODY)
+		d->tracking = !v || *v == 't';
+	in->rev = 0;
+	for (int k, deep = 1; deep > 0 && (k = xml_next(x)) > 0;) {
+		n = x->name;
+		if (k == XML_TEXT) {
+			char *to = what == 1 ? who : when;
+			size_t room = what == 1 ? sizeof who : sizeof when, at = strlen(to);
+			if (what && at < room)
+				text_whole(to + at, room - at, x->text, x->ntext);
+			continue;
+		}
+		deep += k == XML_START ? 1 : -1;
+		what = 0;
+		if (!strcmp(n, "text:changed-region")) {
+			if (k == XML_START) {
+				if (!(in->region = realloc(in->region, (size_t)(in->nregion + 1) * sizeof *in->region)))
+					abort();
+				memset(&in->region[in->nregion], 0, sizeof *in->region);
+				v = xml_attr(x, "text:id");
+				v = v ? v : xml_attr(x, "xml:id");
+				snprintf(in->region[in->nregion++].id, sizeof in->region->id, "%.63s", v ? v : "");
+				*who = *when = 0, kind = -1, text = 0;
+			} else if (in->nregion) {
+				in->region[in->nregion - 1].kind = kind < 0 ? 2 : kind, in->region[in->nregion - 1].text = text;
+				if (kind == 0 || kind == 1)
+					in->region[in->nregion - 1].rev = doc_rev(d, kind, who, when);
+				d->lost |= kind == 2 ? LOST_FORMAT : 0;
+			}
+		} else if (k != XML_START)
+			continue;
+		else if (!strcmp(n, "text:insertion") || !strcmp(n, "text:deletion") || !strcmp(n, "text:format-change"))
+			kind = n[5] == 'i' ? 0 : n[5] == 'd' ? 1 : 2, text = kind == 1 ? doc_text(d) : 0;
+		else if (!strcmp(n, "dc:creator"))
+			what = 1;
+		else if (!strcmp(n, "dc:date"))
+			what = 2;
+		else if (kind == 1 && strcmp(n, "office:change-info") && in->taken < 2)   /* (its paragraphs, or its lists, one by one) */
+			in->taken++, (void)body_in(in, x, text, "", 1), in->taken--, deep--;
+	}
+	in->rev = was, in->root = root;
+}
+
+/* what was taken out, put back where it was, marked: the paragraph that goes on after it */
+static Para *taken_out(Doc *d, Text *b, Para *p, int text, uint16_t rev)
+{
+	const Text *t = &d->text[text];
+	const uint16_t set = p->set, look = p->look;
+	const int first = !p->n;
+	for (int i = 0; i < t->n; i++) {
+		const Para *q = &t->p[i];
+		if (i) {   /* (the end of the one before was taken out: this is another) */
+			const Para like = *p;
+			p->rev = rev, p = text_push(b);
+			p->row = like.row, p->col = like.col;
+			p->set = q->set, p->look = q->look;
+		} else if (first && t->n > 1)
+			p->set = q->set, p->look = q->look;
+		for (int r = 0, a = 0; r < q->nrun; a = q->run[r++].end)
+			para_add(p, q->t + a, q->run[r].end - a, look_rev(d, q->run[r].look, rev));
+	}
+	if (first && t->n > 1)
+		p->set = set, p->look = look;
+	return p;
+}
+
 /* what's in an element, up to its end (until), into one of the document's texts; first: the one x is at, and nothing more */
 static int body_in(In *in, Xml *x, int text, const char *until, int first)
 {
@@ -647,7 +725,7 @@ static int body_in(In *in, Xml *x, int text, const char *until, int first)
 	int downs[64] = {0}, down = 1, row_n = 1, r0 = 0;
 	Look base = d->style[ST_NORMAL].look, now = base;
 	const char *v;
-#define NOW() (now = base, style_on(in, span[ns].style >= 0 ? &in->st[span[ns].style] : NULL, &now, NULL, 0), now.link = span[ns].link, doc_look(d, &now))
+#define NOW() (now = base, style_on(in, span[ns].style >= 0 ? &in->st[span[ns].style] : NULL, &now, NULL, 0), now.link = span[ns].link, now.rev = in->rev, doc_look(d, &now))
 	while (!(one && !first && !within) && (k = first ? XML_START : xml_next(x)) > 0) {
 		first = 0, within += k == XML_START ? 1 : k == XML_END ? -1 : 0;
 		if (k == XML_TEXT) {
@@ -689,9 +767,28 @@ static int body_in(In *in, Xml *x, int text, const char *until, int first)
 			para_add(p, OBJECT, 3, doc_look(d, &now)), sp = 0;
 			continue;
 		}
-		if (go && (!strcmp(n, "office:annotation") || !strcmp(n, "text:tracked-changes") || !strcmp(n, "text:note") || !strcmp(n, "draw:object") || !strcmp(n, "text:sequence-decls") || !strcmp(n, "office:forms") ||
+		if (go && !strcmp(n, "text:tracked-changes")) {
+			regions_in(in, x), within--, b = &d->text[text];
+			continue;
+		}
+		if (go && (!strcmp(n, "text:change") || !strcmp(n, "text:change-start") || !strcmp(n, "text:change-end"))) {
+			int q = 0, kind = n[11] == '-' ? n[12] == 's' ? 1 : 2 : 0;
+			v = xml_attr(x, "text:change-id");
+			while (q < in->nregion && (!v || strcmp(in->region[q].id, v)))
+				q++;
+			if (q == in->nregion || in->region[q].kind != !kind)
+				continue;
+			if (kind)
+				in->rev = kind == 1 ? in->region[q].rev : 0;
+			else if (p)
+				p = taken_out(d, b, p, in->region[q].text, in->region[q].rev), sp = 0;
+			else   /* (a table, or what's between two of them) */
+				d->lost |= LOST_CHANGES;
+			continue;
+		}
+		if (go && (!strcmp(n, "office:annotation") || !strcmp(n, "text:note") || !strcmp(n, "draw:object") || !strcmp(n, "text:sequence-decls") || !strcmp(n, "office:forms") ||
 		           !strcmp(n, "text:table-of-content-source") || !strcmp(n, "text:alphabetical-index-source"))) {
-			d->lost |= n[5] == 'n' && *n == 't' ? LOST_NOTES : !strcmp(n, "office:annotation") ? LOST_COMMENTS : !strcmp(n, "text:tracked-changes") ? LOST_CHANGES : *n == 'd' ? LOST_SHAPES : 0;
+			d->lost |= n[5] == 'n' && *n == 't' ? LOST_NOTES : !strcmp(n, "office:annotation") ? LOST_COMMENTS : *n == 'd' ? LOST_SHAPES : 0;
 			skip = 1;
 			continue;
 		}
@@ -755,6 +852,8 @@ static int body_in(In *in, Xml *x, int text, const char *until, int first)
 			} else {
 				if (p && p->n && p->t[p->n - 1] == ' ' && sp)
 					para_cut(p, p->n - 1, p->n);
+				if (p && in->rev)
+					p->rev = in->rev;
 				inp = 0, p = NULL;
 			}
 		} else if (!strcmp(n, "text:span")) {
@@ -1056,7 +1155,7 @@ int odt_load(Doc *d, const char *path)
 		free(in->st[i].ops.o);
 	for (int i = 0; i < in->nnode; i++)
 		tree_free(in->node[i]);
-	free(in->st), free(in->ls), free(in->node), free(in->wait);
+	free(in->region), free(in->st), free(in->ls), free(in->node), free(in->wait);
 	zip_close(&in->z), free(in);
 	return bad;
 }
@@ -1140,6 +1239,110 @@ static void texts_with(const Doc *d, int text, Texts *t)
 			if (l->field == FIELD_NOTE && l->note && text == BODY)
 				texts_with(d, d->note[l->note - 1].text, t);
 		}
+}
+
+/* ---- changes on the record: while it's written, the texts that have some have points in their place (FIELD_POINT: pw which, note whose),
+ * and what was taken out is in texts of its own, as it goes in the file ---- */
+enum { AT_BEGIN = 1, AT_FINISH, AT_GONE };
+typedef struct { uint16_t rev; int from, text; } Stretch;            /* (from: the text it's in; text: what was taken out) */
+typedef struct { Stretch *r; int n; struct { int i; Text was; } *t; int nt, ntext; } Regions;
+
+static void point_add(Doc *d, Para *p, int region, int what)
+{
+	Look l = d->look[p->nrun ? p->run[p->nrun - 1].look : p->look];
+	l.pic = l.drawn = 0, l.link = 0, l.rev = 0, l.field = FIELD_POINT, l.note = (uint16_t)(region + 1), l.pw = what;
+	para_add(p, OBJECT, 3, doc_look(d, &l));
+}
+
+static int region_new(Doc *d, Regions *o, uint16_t rev, int from)   /* (-1: there are too many) */
+{
+	if (o->n >= 65000)
+		return -1;
+	if (!(o->r = realloc(o->r, (size_t)(o->n + 1) * sizeof *o->r)))
+		abort();
+	o->r[o->n] = (Stretch){rev, from, rev_gone(d, rev) ? doc_text(d) : 0};
+	return o->n++;
+}
+
+static Para *begun(Text *t, const Para *like, int cell)   /* (an empty one that's set as that one) */
+{
+	Para *q = text_push(t);
+	q->set = like->set, q->look = like->look;
+	if (cell)
+		q->table = like->table, q->row = like->row, q->col = like->col;
+	return q;
+}
+
+static void points_in(Doc *d, int text, Regions *o)
+{
+	const Text was = d->text[text];
+	Text out = {0};
+	int now = -1, join = 0;          /* (the region we're in) */
+	uint16_t rev = 0;
+	for (int i = 0; i < was.n; i++) {
+		const Para *p = &was.p[i], *next = i + 1 < was.n ? p + 1 : NULL;
+		const int whole = para_cells(d, p) != 0, on = next && next->table == p->table && next->row == p->row && next->col == p->col && !para_cells(d, next);   /* (on: another in the same cell) */
+		Para *q = join ? &out.p[out.n - 1] : begun(&out, p, 1);
+		if (join) {
+			int some = 0;
+			for (int r = 0; r < q->nrun; r++)
+				some |= d->look[q->run[r].look].field != FIELD_POINT;
+			if (!some)   /* (nothing's left of those before it: it's this one) */
+				q->set = p->set, q->look = p->look;
+			if (now >= 0)
+				(void)begun(&d->text[o->r[now].text], p, 0);
+		}
+		for (int r = 0, a = 0; r <= p->nrun; r++) {   /* (its runs, and its end) */
+			const int end = r == p->nrun;
+			const uint16_t k = end ? 0 : p->run[r].look, own = whole ? 0 : end ? on ? p->rev : 0 : d->look[k].rev;
+			if (own != rev) {
+				if (now >= 0 && !rev_gone(d, rev))
+					point_add(d, q, now, AT_FINISH);
+				rev = own, now = rev ? region_new(d, o, rev, text) : -1;
+				if (now >= 0)
+					point_add(d, q, now, rev_gone(d, rev) ? AT_GONE : AT_BEGIN);
+				if (now >= 0 && rev_gone(d, rev))
+					(void)begun(&d->text[o->r[now].text], p, 0);
+			}
+			if (end)
+				break;
+			if (!rev_gone(d, rev))
+				para_add(q, p->t + a, p->run[r].end - a, look_rev(d, k, 0));
+			else if (now >= 0) {
+				Text *t = &d->text[o->r[now].text];
+				para_add(&t->p[t->n - 1], p->t + a, p->run[r].end - a, look_rev(d, k, 0));
+			}
+			a = p->run[r].end;
+		}
+		join = rev_gone(d, rev);
+	}
+	if (!(o->t = realloc(o->t, (size_t)(o->nt + 1) * sizeof *o->t)))
+		abort();
+	o->t[o->nt].i = text, o->t[o->nt++].was = was, d->text[text] = out;
+}
+
+static void points_make(Doc *d, Regions *o)
+{
+	*o = (Regions){.ntext = d->ntext};
+	for (int i = 0; i < o->ntext && d->nrev; i++) {
+		int some = 0;
+		for (int k = 0; k < d->text[i].n && !some; k++) {
+			some = d->text[i].p[k].rev;
+			for (int r = 0; r < d->text[i].p[k].nrun; r++)
+				some |= d->look[d->text[i].p[k].run[r].look].rev;
+		}
+		if (some)
+			points_in(d, i, o);
+	}
+}
+
+static void points_back(Doc *d, Regions *o)   /* (as it was) */
+{
+	for (int i = 0; i < o->nt; i++)
+		text_clear(&d->text[o->t[i].i]), d->text[o->t[i].i] = o->t[i].was;
+	for (; d->ntext > o->ntext; d->ntext--)
+		text_clear(&d->text[d->ntext - 1]);
+	free(o->r), free(o->t);
 }
 
 /* the automatic styles a text uses: a paragraph's by its setting and look together, a run's by its look */
@@ -1336,6 +1539,10 @@ static void words_para(ZipOut *z, const Doc *d, const Para *p, Used *u, const ch
 			mark = 1;
 			continue;
 		}
+		if (l->field == FIELD_POINT) {
+			zip_printf(z, "<text:change%s text:change-id=\"ct%d\"/>", l->pw == AT_BEGIN ? "-start" : l->pw == AT_FINISH ? "-end" : "", l->note);
+			continue;
+		}
 		a += mark && (p->t[a] == ' ' || p->t[a] == '\t'), mark = 0;
 		if (a == e)
 			continue;
@@ -1414,6 +1621,33 @@ static void flow_out(ZipOut *z, const Doc *d, const Text *b, int a, int e, Used 
 	}
 	for (; deep; deep--)
 		zip_put(z, "</text:list-item></text:list>");
+}
+
+/* the record of the changes in those texts, that comes before them */
+static void regions_out(ZipOut *z, const Doc *d, const Regions *o, const Texts *in, Used *u, const char *pre)
+{
+	int any = 0;
+	for (int i = 0; i < o->n; i++) {
+		const Stretch *r = &o->r[i];
+		const Revision *who = &d->rev[r->rev - 1];
+		const char *kind = who->gone ? "deletion" : "insertion";
+		int here = 0;
+		for (int k = 0; k < in->n && !here; k++)
+			here = in->text[k] == r->from;
+		if (!here)
+			continue;
+		if (!any++)
+			zip_printf(z, "<text:tracked-changes text:track-changes=\"%s\">", d->tracking ? "true" : "false");
+		zip_printf(z, "<text:changed-region xml:id=\"ct%d\" text:id=\"ct%d\"><text:%s><office:change-info><dc:creator>", i + 1, i + 1, kind), zip_text(z, who->who, strlen(who->who)), zip_put(z, "</dc:creator>");
+		if (time_said(who->when))
+			zip_printf(z, "<dc:date>%.19s</dc:date>", who->when);
+		zip_put(z, "</office:change-info>");
+		if (who->gone)
+			text_out(z, d, r->text, u, pre);
+		zip_printf(z, "</text:%s></text:changed-region>", kind);
+	}
+	if (any || (d->tracking && *pre == 0))
+		zip_put(z, any ? "</text:tracked-changes>" : "<text:tracked-changes text:track-changes=\"true\"/>");
 }
 
 static void text_out(ZipOut *z, const Doc *d, int text, Used *u, const char *pre)
@@ -1570,10 +1804,23 @@ int odt_save(Doc *d, const char *path)
 	int shades = 0;
 	if (!shapes)
 		abort();
+	uint8_t *pic = calloc((size_t)d->npic + 1, 1), *word = calloc((size_t)d->nword + 1, 1);
+	if (!pic || !word)
+		abort();
+	used_in(d, pic, word), free(word);
+	Regions changed;
+	points_make(d, &changed);
 	texts_with(d, BODY, &body);
 	for (int t = HEADER; t < TEXTS; t++)
 		if (margin_there(d, t))
 			texts_with(d, t, &margins);
+	for (int i = 0; i < changed.n; i++)   /* (and what was taken out of them) */
+		if (changed.r[i].text) {
+			int in = 0;
+			for (int k = 0; k < body.n && !in; k++)
+				in = body.text[k] == changed.r[i].from;
+			texts_with(d, changed.r[i].text, in ? &body : &margins);
+		}
 	for (int q = 0; q < 2 && d->ndrawn; q++)   /* (the shapes there are, each once: their styles first, for what they name is with everyone's) */
 		for (int t = 0; t < (q ? margins : body).n; t++)
 			for (int i = 0, k = (q ? margins : body).text[t]; i < d->text[k].n; i++)
@@ -1582,10 +1829,6 @@ int odt_save(Doc *d, const char *path)
 					if (one && !shapes[one - 1].p && !d->drawn[one - 1]->cells)
 						drawn_style(d, one, &shapes[one - 1], &common, &shades);
 				}
-	uint8_t *pic = calloc((size_t)d->npic + 1, 1), *word = calloc((size_t)d->nword + 1, 1);
-	if (!pic || !word)
-		abort();
-	used_in(d, pic, word), free(word);
 	zip_begin(z, "mimetype", 0), zip_put(z, mime);
 	zip_begin(z, "META-INF/manifest.xml", 1);
 	zip_printf(z, "%s<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.3\"><manifest:file-entry manifest:full-path=\"/\" manifest:version=\"1.3\" manifest:media-type=\"%s\"/>", decl, mime);
@@ -1649,7 +1892,9 @@ int odt_save(Doc *d, const char *path)
 			int t = (m ? HEADER : FOOTER) + 2 * turn[k];
 			if ((turn[k] == 1 && !g->other_first) || (turn[k] == 2 && !g->other_even))
 				continue;
-			zip_printf(z, "<style:%s%s>", side_of[m], own[turn[k]]), text_out(z, d, t, &u, "M"), zip_printf(z, "</style:%s%s>", side_of[m], own[turn[k]]);
+			Texts with = {0};
+			texts_with(d, t, &with);
+			zip_printf(z, "<style:%s%s>", side_of[m], own[turn[k]]), regions_out(z, d, &changed, &with, &u, "M"), text_out(z, d, t, &u, "M"), free(with.text), zip_printf(z, "</style:%s%s>", side_of[m], own[turn[k]]);
 		}
 	zip_put(z, "</style:master-page></office:master-styles></office:document-styles>");
 	free(u.look), free(u.p);
@@ -1660,7 +1905,7 @@ int odt_save(Doc *d, const char *path)
 	zip_put(z, "<style:style style:name=\"fr\" style:family=\"graphic\"><style:graphic-properties style:vertical-pos=\"top\" style:vertical-rel=\"baseline\" fo:padding=\"0in\" fo:border=\"none\"/></style:style>");
 	tables_out(z, d, &body);
 	zip_put(z, "</office:automatic-styles><office:body><office:text>");
-	text_out(z, d, BODY, &u, "");
+	regions_out(z, d, &changed, &body, &u, ""), text_out(z, d, BODY, &u, "");
 	zip_put(z, "</office:text></office:body></office:document-content>");
 	free(u.look), free(u.p);
 	for (int i = 0; i < d->npic; i++) {
@@ -1673,5 +1918,6 @@ int odt_save(Doc *d, const char *path)
 	for (int i = 0; i < d->ndrawn; i++)
 		free(shapes[i].p);
 	free(pic), free(shapes), free(common.p), free(body.text), free(margins.text);
+	points_back(d, &changed);
 	return zip_make_end(z);
 }

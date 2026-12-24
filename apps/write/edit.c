@@ -26,6 +26,7 @@ void moved(void)
 	ui_caret_restart();
 	lay_out(doc);
 	in_sight();
+	rev_tip();
 	refresh();
 }
 
@@ -36,7 +37,7 @@ uint16_t pen(void)
 	Pos a = first();
 	const Para *p = para_at(a.p);
 	if (!p->n)
-		return p->look;
+		return look_rev(doc, p->look, 0);
 	int at = chosen() || !a.at ? a.at : on_char(p->t, p->n, a.at, 1);
 	uint16_t k = para_look_at(p, at);
 	const Look *l = &doc->look[k];
@@ -45,9 +46,10 @@ uint16_t pen(void)
 		o.pic = o.field = o.drawn = 0, o.pw = o.ph = 0, o.link = 0;
 		if (o.note)   /* (nor raised, as its number is) */
 			o.note = 0, o.flags &= (uint16_t)~L_SUP;
+		o.rev = 0;
 		return doc_look(doc, &o);
 	}
-	return k;
+	return look_rev(doc, k, 0);   /* (nor is it what they put in, or took out) */
 }
 
 void pen_set(uint16_t l) { pen_now = l; }
@@ -99,7 +101,9 @@ static void take_out(void)
 			if (p->table != id || p->row < r0 || p->row > r1 || p->col < c0 || p->col > c1)
 				continue;
 			int one = i > 0 && para_at(i - 1)->table == id && para_at(i - 1)->row == p->row && para_at(i - 1)->col == p->col;
-			if (one)
+			if (doc->tracking)
+				(void)text_delete(doc, text, (Pos){i, 0}, (Pos){i, p->n});
+			else if (one)
 				edit_swap(doc, text, i, 1, NULL, 0);
 			else if (p->n)
 				edit_keep(doc, text, i, 1), para_cut(para_at(i), 0, para_at(i)->n);
@@ -218,7 +222,7 @@ static void soft_line(void)
 	if (chosen())
 		take_out();
 	edit_keep(doc, text, caret.p, 1);
-	para_put(para_at(caret.p), caret.at, "\n", 1, k);
+	para_put(para_at(caret.p), caret.at, "\n", 1, look_rev(doc, k, rev_now(doc, 0)));
 	caret.at++, anchor = caret, at_end = 0;
 	edit_end(doc);
 	moved();
@@ -337,7 +341,8 @@ static void rub_out(int back, int word)
 	if (!pos_cmp(was, caret) && which == back + 1)   /* (one after another: undone together) */
 		edit_join(doc);
 	edit_begin(doc, _("Delete"));
-	caret = anchor = text_delete(doc, text, back ? to : caret, back ? caret : to);
+	const Pos past = text_delete(doc, text, back ? to : caret, back ? caret : to);
+	caret = anchor = back ? to : past;
 	edit_end(doc);
 	was = caret, which = back + 1;
 	at_end = 0, typed_to.p = -1;
@@ -494,13 +499,15 @@ char *chosen_text(size_t *len)
 		const Para *p = para_at(i);
 		if (!in_range(&g, p))
 			continue;
-		if (was >= 0) {
+		if (was >= 0 && !(rev_gone(doc, para_at(was)->rev) && was == i - 1)) {
 			const Para *q = para_at(was);
 			buf_add(&o, q->table && p->table == q->table && p->row == q->row && p->col != q->col ? "\t" : "\n", 1);
 		}
 		int f = !cells && i == a.p ? a.at : 0, e = !cells && i == b.p ? b.at : p->n;
 		for (int k = f; k < e; k++)
-			if (!strncmp(p->t + k, OBJECT, 3)) {
+			if (rev_gone(doc, doc->look[para_look_at(p, k)].rev))
+				;
+			else if (!strncmp(p->t + k, OBJECT, 3)) {
 				int t = doc->look[para_look_at(p, k)].drawn;
 				if (cells_of(doc, t))   /* (a table in a cell: its text) */
 					plain_out(doc, &doc->text[doc->drawn[t - 1]->text], &o);
@@ -540,7 +547,7 @@ static Doc *chosen_doc(void)
 			para_cut(&q, 0, a.at);
 		for (int r = 0; r < q.nrun; r++)
 			q.run[r].look = look_brought(n, doc, q.run[r].look);
-		q.look = doc_look(n, &doc->look[q.look]), q.set = doc_set(n, &doc->set[q.set]);
+		q.look = doc_look(n, &doc->look[look_rev(doc, q.look, 0)]), q.set = doc_set(n, &doc->set[q.set]), q.rev = i < b.p ? rev_brought(n, doc, q.rev) : 0;
 		/* a table: all of it, or the cells chosen as one; a part of one cell is only text */
 		if (q.table && (cells || para_at(a.p)->table != q.table || para_at(b.p)->table != q.table)) {
 			if (last_table != q.table) {
@@ -568,6 +575,7 @@ static Doc *chosen_doc(void)
 		Para *to = text_push(&n->text[BODY]);   /* (found anew: a shape's text may have moved them) */
 		para_free(to), *to = q;
 	}
+	rev_all(n, 1), doc_forget(n);   /* (elsewhere it's as it would be: none of what was taken out goes along) */
 	(void)cells_out(n, 0);
 	return n;
 }
@@ -588,6 +596,12 @@ void copy(int cut)
 	refresh();
 }
 
+static void recorded(Para *p, uint16_t rev)   /* (all that's in it: put in) */
+{
+	for (int r = 0; r < p->nrun && rev; r++)
+		p->run[r].look = look_rev(doc, p->run[r].look, rev);
+}
+
 /* another document's text in, where the caret is: its looks and pictures brought with it */
 void insert_doc(Doc *from)
 {
@@ -605,6 +619,7 @@ void insert_doc(Doc *from)
 	if (!add)
 		abort();
 	int all = 0;
+	const uint16_t rev = rev_now(doc, 0), ends = para_at(caret.p)->rev;
 	for (int i = 0; i < n; i++) {
 		if (in && t->p[i].table) {   /* (a table in a table: in the cell we're in) */
 			const int inner = doc_text(doc), own = doc_text(doc);
@@ -615,7 +630,8 @@ void insert_doc(Doc *from)
 				para_free(to), *to = q;
 			}
 			cells_put(doc, own, inner, 0, 0), i--, table = 0;
-			add[all] = doc->text[own].p[0], add[all++].table = in, doc->text[own].n = 0;
+			add[all] = doc->text[own].p[0], add[all].table = in, doc->text[own].n = 0;
+			recorded(&add[all++], rev);
 			continue;
 		}
 		Para q = para_copy(&t->p[i]), of;
@@ -627,7 +643,7 @@ void insert_doc(Doc *from)
 			q.table = map;
 		} else
 			q.row = q.col = 0;
-		add[all++] = q;
+		recorded(&q, rev), add[all++] = q;
 	}
 	n = all, here = para_at(caret.p);
 	int join0 = !add[0].table, join1 = !add[n - 1].table && n > 1;
@@ -677,6 +693,8 @@ void insert_doc(Doc *from)
 			put[m++] = b;
 		to = (Pos){caret.p + m - 1, mark};
 	}
+	for (int i = 0; i < m; i++)   /* (the last's end is the one there was) */
+		put[i].rev = i == m - 1 ? ends : put[i].table == in ? rev : 0;
 	edit_swap(doc, text, caret.p, 1, put, m);
 	edit_end(doc);
 	free(put), free(add);

@@ -156,6 +156,8 @@ void drawn_move(int drawn, int page, double x, double y)
 	if (to.p == was.p && to.at >= was.at && to.at <= was.at + 3)
 		return;
 	uint16_t look = para_look_at(para_at(was.p), was.at);
+	const int tracking = doc->tracking;   /* (where it is isn't on the record) */
+	doc->tracking = 0;
 	edit_begin(doc, _("Move"));
 	(void)text_delete(doc, text, (Pos){was.p, was.at}, (Pos){was.p, was.at + 3});
 	to.at -= to.p == was.p && to.at > was.at ? 3 : 0;
@@ -168,6 +170,7 @@ void drawn_move(int drawn, int page, double x, double y)
 		there(n, &t), edit_drawn(doc, drawn, n);
 	}
 	edit_end(doc);
+	doc->tracking = tracking;
 	anchor = to, caret = (Pos){to.p, to.at + 3}, at_end = 0;
 	edit_closed(), moved();
 }
@@ -245,7 +248,7 @@ void drawn_insert(const char *geom)
 	int k = doc_drawn(doc, w);
 	if (!k)
 		return;
-	l.link = 0, l.pic = l.field = l.note = 0, l.drawn = (uint16_t)k;
+	l.link = 0, l.pic = l.field = l.note = 0, l.drawn = (uint16_t)k, l.rev = rev_now(doc, 0);
 	Pos to = w->go == IN_LINE ? caret : (Pos){caret.p, 0};
 	edit_begin(doc, box ? _("Text Box") : _("Shape"));
 	edit_keep(doc, text, to.p, 1), para_put(para_at(to.p), to.at, OBJECT, 3, doc_look(doc, &l));
