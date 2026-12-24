@@ -21870,3 +21870,11 @@ msgstr "لا توجد تغييرات مسجلة."
 
 msgid "the record of changes in how things look (they're taken as made)"
 msgstr "سجل تغييرات التنسيق (تُعد مقبولة)"
+
+#: apps/paint/adv.c
+msgid "Copy Merged\tCtrl+Shift+C"
+msgstr "نسخ مدمج\tCtrl+Shift+C"
+
+#: apps/paint/adv.c
+msgid "There's nothing there on this layer to copy."
+msgstr "لا يوجد في هذا الجزء من هذه الطبقة ما يمكن نسخه."

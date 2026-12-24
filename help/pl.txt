@@ -302,6 +302,7 @@ Folio nie zmienia tekstu, który już jest w pliku PDF. Usunięte strony, notatk
 @ paint-advanced | Tryb zaawansowany programu Paint | Paint; warstwy; Photoshop; filtry; dopasowania; maski; rozmycie; PSD; OpenRaster
 Polecenie Widok > Tryb zaawansowany (Ctrl+Shift+A) zmienia program Paint w edytor obrazów z warstwami.
 - Warstwy mają krycie, tryby mieszania, maski i maski przycinające; warstwy dopasowania zmieniają warstwy pod nimi bez zmiany ich pikseli.
+- Kopiuj bierze to, co zaznaczono na bieżącej warstwie, a Kopiuj złączone (Ctrl+Shift+C) to, co widać ze wszystkich warstw. Wklej umieszcza obraz na osobnej warstwie.
 - Menu Filtr rozmywa, wyostrza, dodaje szum i nie tylko, z podglądem przed zastosowaniem. Ctrl+F ponownie stosuje ostatni filtr.
 - Historia pozwala cofnąć się o 50 kroków; kliknij krok, aby do niego wrócić.
 - Zapisz jako OpenRaster (.ora) lub Photoshop (.psd), aby zachować warstwy. Inne rodzaje plików są zapisywane po spłaszczeniu.

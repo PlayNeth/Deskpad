@@ -21657,3 +21657,11 @@ msgstr "Nie ma zarejestrowanych zmian."
 
 msgid "the record of changes in how things look (they're taken as made)"
 msgstr "rejestr zmian formatowania (są uznawane za zaakceptowane)"
+
+#: apps/paint/adv.c
+msgid "Copy Merged\tCtrl+Shift+C"
+msgstr "Kopiuj złączone\tCtrl+Shift+C"
+
+#: apps/paint/adv.c
+msgid "There's nothing there on this layer to copy."
+msgstr "W tym miejscu warstwy nie ma nic do skopiowania."

@@ -8,7 +8,6 @@
 #include "sheet.h"
 
 #include <math.h>
-#include <png.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -158,16 +157,13 @@ static void to_clip(const Chart *c)   /* (for this program's other windows as it
 {
 	int w, h;
 	const uint32_t *px = c->pic ? shown(c, &w, &h, 0, 0) : NULL;
-	uint8_t *rgba = NULL, *out = NULL;
+	uint8_t *out = NULL;
+	size_t n;
 	if (px && px == c->pic->px && !strcmp(c->pic->kind, "png"))
 		clip_set_png(c->pic->data, c->pic->n);
-	else if (px && (rgba = malloc((size_t)w * (size_t)h * 4))) {
-		png_image im = {.version = PNG_IMAGE_VERSION, .width = (unsigned)w, .height = (unsigned)h, .format = PNG_FORMAT_RGBA};
-		png_alloc_size_t n = PNG_IMAGE_PNG_SIZE_MAX(im);   /* (more than it can come to: only what it does is ever touched) */
-		for (size_t i = 0; i < (size_t)w * (size_t)h; i++)
-			rgba[4 * i] = (uint8_t)(px[i] >> 16), rgba[4 * i + 1] = (uint8_t)(px[i] >> 8), rgba[4 * i + 2] = (uint8_t)px[i], rgba[4 * i + 3] = (uint8_t)(px[i] >> 24);
-		int ok = (out = malloc(n)) && png_image_write_to_memory(&im, out, &n, 0, rgba, 0, NULL);
-		clip_set_png(ok ? out : c->pic->data, ok ? n : c->pic->n);
+	else if (px) {
+		out = image_png(px, w, h, &n);
+		clip_set_png(out ? out : c->pic->data, out ? n : c->pic->n);
 	} else
 		clip_set_text("");
 	if (c->pic) {
@@ -175,7 +171,7 @@ static void to_clip(const Chart *c)   /* (for this program's other windows as it
 		text_add(&t, mark, MARK_N), text_add(&t, (const char *)c->pic->data, c->pic->n);
 		clip_add_own(OWN, t.p, t.n), free(t.p);
 	}
-	free(rgba), free(out);
+	free(out);
 }
 
 int over_copy(int cut)   /* (0: none's chosen) */

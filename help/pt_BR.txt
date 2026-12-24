@@ -302,6 +302,7 @@ O Folio não muda as palavras que um PDF já tem. As páginas, as notas e as cai
 @ paint-advanced | O modo avançado do Paint | Paint; camadas; Photoshop; filtros; ajustes; máscaras; desfoque; PSD; OpenRaster
 Exibir > Modo avançado (Ctrl+Shift+A) transforma o Paint num editor de imagens com camadas.
 - As camadas têm opacidade, modos de mesclagem, máscaras e máscaras de corte; as camadas de ajuste mudam as que estão embaixo sem mudar seus pixels.
+- Copiar leva o que está selecionado na camada atual; Copiar mesclado (Ctrl+Shift+C), o que aparece de todas elas. Colar põe a imagem numa camada só dela.
 - O menu Filtro desfoca, dá nitidez, adiciona ruído e mais, com uma visualização antes de aplicar. Ctrl+F aplica o último de novo.
 - O Histórico volta até 50 passos; clique num passo para voltar a ele.
 - Salve como OpenRaster (.ora) ou Photoshop (.psd) para manter as camadas. Os outros tipos de arquivo são salvos achatados.

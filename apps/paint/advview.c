@@ -984,6 +984,12 @@ void view_zoom(double z, int cx, int cy)
 		on_change();
 }
 
+void view_middle(double *x, double *y)
+{
+	double x1 = to_img_x(cw_w()), y1 = to_img_y(cw_h()), w = comp_width(D->ci), h = comp_height(D->ci);
+	*x = (fmax(D->sx, 0) + fmin(x1, w)) / 2, *y = (fmax(D->sy, 0) + fmin(y1, h)) / 2;
+}
+
 void view_fit(void)
 {
 	if (!D)

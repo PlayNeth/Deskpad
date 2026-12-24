@@ -302,6 +302,7 @@ Folio ne modifie pas les mots déjà présents dans un PDF. Les pages, notes et 
 @ paint-advanced | Mode avancé de Paint | Paint; calques; Photoshop; filtres; réglages; masques; flou; PSD; OpenRaster
 Affichage > Mode avancé (Ctrl+Maj+A) transforme Paint en éditeur d'images à calques.
 - Les calques ont une opacité, des modes de fusion, des masques et un écrêtage ; les calques de réglage modifient ceux du dessous sans changer leurs pixels.
+- Copier prend ce qui est sélectionné sur le calque actuel ; Copier avec fusion (Ctrl+Maj+C), ce qui se voit de tous les calques. Coller place l'image sur son propre calque.
 - Le menu Filtre rend flou, plus net, ajoute du bruit et plus encore, avec un aperçu avant l'application. Ctrl+F applique à nouveau le dernier filtre.
 - L'Historique remonte jusqu'à 50 étapes ; cliquez sur une étape pour y revenir.
 - Enregistrez en OpenRaster (.ora) ou Photoshop (.psd) pour conserver les calques. Les autres types de fichiers sont enregistrés aplatis.

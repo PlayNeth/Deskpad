@@ -105,6 +105,7 @@ void view_layout(int x, int y, int w, int h);
 void view_show(Doc *d);                 /* (the document shown changed) */
 void view_damage(Doc *d, int x, int y, int w, int h);   /* (its pixels changed there: drawn again) */
 void view_zoom(double z, int cx, int cy);   /* (cx, cy: the canvas's point kept in place; -1: the middle) */
+void view_middle(double *x, double *y);     /* (the picture's point in the middle of what's in sight) */
 void view_fit(void);
 void view_tool_changed(void);
 void view_status(char *out, size_t n);  /* (the pointer's place and the colour under it) */

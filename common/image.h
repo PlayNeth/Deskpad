@@ -18,6 +18,7 @@ extern const char *const image_exts[];   /* (what their names end in, for a file
 /* 0 when it worked (the caller frees img->px); pictures past 16384 on a side aren't read */
 int image_load(const char *path, Image *img);
 void image_straight(Image *img);   /* (its colours as they are, not multiplied by how see-through they are) */
+uint8_t *image_png(const uint32_t *px, int w, int h, size_t *n);   /* (straight-alpha pixels as a PNG in memory: free's; NULL when it couldn't be made) */
 int image_read(const void *data, size_t n, Image *img);   /* (the same, for a file that's in memory) */
 /* a picture's size, from its header alone: 0 when it could be read */
 int image_size(const char *path, int *w, int *h);

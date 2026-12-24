@@ -302,6 +302,7 @@ Folio non modifica le parole già presenti in un PDF. Le pagine, le note e le ca
 @ paint-advanced | La modalità avanzata di Paint | Paint; livelli; Photoshop; filtri; regolazioni; maschere; sfocatura; PSD; OpenRaster
 Visualizza > Modalità avanzata (CTRL+MAIUSC+A) trasforma Paint in un editor di immagini a livelli.
 - I livelli hanno opacità, metodi di fusione, maschere e maschere di ritaglio; i livelli di regolazione modificano quelli sottostanti senza modificarne i pixel.
+- Copia prende ciò che è selezionato sul livello corrente; Copia unione (Ctrl+Maiusc+C) ciò che si vede di tutti. Incolla mette l'immagine su un livello suo.
 - Il menu Filtro applica sfocatura, contrasta, aggiunge disturbo e altro, con un'anteprima prima dell'applicazione. CTRL+F applica di nuovo l'ultimo filtro.
 - Storia torna indietro di 50 passaggi; fare clic su un passaggio per tornarvi.
 - Salvare come OpenRaster (.ora) o Photoshop (.psd) per mantenere i livelli. Gli altri tipi di file vengono salvati come unico livello.

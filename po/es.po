@@ -21586,3 +21586,11 @@ msgstr "No hay cambios registrados."
 
 msgid "the record of changes in how things look (they're taken as made)"
 msgstr "el registro de los cambios de formato (se dan por aceptados)"
+
+#: apps/paint/adv.c
+msgid "Copy Merged\tCtrl+Shift+C"
+msgstr "Copiar combinado\tCtrl+Mayús+C"
+
+#: apps/paint/adv.c
+msgid "There's nothing there on this layer to copy."
+msgstr "En esa parte de esta capa no hay nada que copiar."

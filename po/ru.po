@@ -21657,3 +21657,11 @@ msgstr "Записанных исправлений нет."
 
 msgid "the record of changes in how things look (they're taken as made)"
 msgstr "записи об изменениях оформления (они считаются принятыми)"
+
+#: apps/paint/adv.c
+msgid "Copy Merged\tCtrl+Shift+C"
+msgstr "Скопировать совмещенные данные\tCtrl+Shift+C"
+
+#: apps/paint/adv.c
+msgid "There's nothing there on this layer to copy."
+msgstr "На этом участке слоя нечего копировать."

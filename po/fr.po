@@ -21586,3 +21586,11 @@ msgstr "Aucune modification n'est enregistrée."
 
 msgid "the record of changes in how things look (they're taken as made)"
 msgstr "le suivi des modifications de mise en forme (elles sont considérées comme acceptées)"
+
+#: apps/paint/adv.c
+msgid "Copy Merged\tCtrl+Shift+C"
+msgstr "Copier avec fusion\tCtrl+Maj+C"
+
+#: apps/paint/adv.c
+msgid "There's nothing there on this layer to copy."
+msgstr "Il n'y a rien à copier à cet endroit de ce calque."

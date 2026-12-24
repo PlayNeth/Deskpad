@@ -8,8 +8,10 @@
 #include "compfx.h"
 #include "paint.h"
 #include "browse.h"
+#include "clip.h"
 #include "config.h"
 #include "i18n.h"
+#include "image.h"
 #include "toolband.h"
 
 #include <X11/Xutil.h>
@@ -1781,17 +1783,17 @@ static void save(void)
 /* ---------- the menus ---------- */
 
 enum { AM_NEW = 1, AM_OPEN, AM_SAVE, AM_SAVE_AS, AM_CLOSE, AM_LEAVE, AM_UNDO, AM_REDO, AM_STEP_BACK, AM_FILL_FG, AM_FILL_BG,
-       AM_CLEAR, AM_SEL_ALL, AM_SEL_NONE, AM_SEL_INV, AM_ZOOM_IN, AM_ZOOM_OUT, AM_FIT, AM_ACTUAL, AM_ADJ0,
+       AM_CUT, AM_COPY, AM_COPY_MERGED, AM_PASTE, AM_CLEAR, AM_SEL_ALL, AM_SEL_NONE, AM_SEL_INV, AM_ZOOM_IN, AM_ZOOM_OUT, AM_FIT, AM_ACTUAL, AM_ADJ0,
        AM_LAYER0 = AM_ADJ0 + NADJ, AM_FLIP_H = AM_LAYER0 + 32, AM_FLIP_V, AM_CROP_SEL, AM_ABOUT, AM_LAST_FILTER, AM_PIXADJ0,
        AM_FILTER0 = AM_PIXADJ0 + 8 };   /* (AM_FILTER0 + an FxFilter) */
 
-static void fill_sel(uint32_t c, int clear)
+static void fill_sel(uint32_t c, int clear, const char *name)
 {
 	CompLayer *l = cur ? comp_layer(cur->ci, cur->active) : NULL;
 	if (!l || l->kind != CL_PIXELS)
 		return;
 	int W = comp_width(cur->ci), H = comp_height(cur->ci), ntx = comp_tiles_x(cur->ci);
-	hist_begin(cur, clear ? _("Clear") : _("Fill"));
+	hist_begin(cur, name);
 	for (int ty = cur->sel_y / COMP_TILE; ty <= (cur->sel_y + cur->sel_h - 1) / COMP_TILE && ty < comp_tiles_y(cur->ci); ty++)
 		for (int tx = cur->sel_x / COMP_TILE; tx <= (cur->sel_x + cur->sel_w - 1) / COMP_TILE && tx < ntx; tx++) {
 			hist_tile(cur, l, tx, ty);
@@ -1816,6 +1818,94 @@ static void fill_sel(uint32_t c, int clear)
 	hist_end(cur);
 	damage_all();
 	adv_changed();
+}
+
+/* what's selected (all of it, with nothing selected) put on the clipboard: the layer's own pixels, or as the layers show
+   together. 0: there's nothing there */
+static int copy(int merged)
+{
+	CompLayer *l = cur ? comp_layer(cur->ci, cur->active) : NULL;
+	if (!cur || (!merged && (!l || l->kind != CL_PIXELS)) || cur->sel_w < 1 || cur->sel_h < 1)
+		return 0;
+	int x0 = cur->sel_x, y0 = cur->sel_y, w = cur->sel_w, h = cur->sel_h;
+	uint32_t *px = malloc((size_t)w * (size_t)h * 4), some = 0;
+	size_t n;
+	if (!px)
+		return 0;
+	if (merged)
+		comp_render(cur->ci, x0, y0, w, h, px, w);
+	for (int y = 0; y < h; y++)
+		for (int x = 0; x < w; x++) {
+			uint32_t *p = &px[(size_t)y * (size_t)w + (size_t)x], a = (uint32_t)sel_at(cur, x0 + x, y0 + y);
+			uint32_t c = comp_unpremul(merged ? *p : comp_get(cur->ci, l, x0 + x, y0 + y));
+			*p = (c & 0xffffff) | ((c >> 24) * a + 127) / 255 << 24;   /* (a soft edge: as much less of it) */
+			some |= *p >> 24;
+		}
+	uint8_t *png = some ? image_png(px, w, h, &n) : NULL;
+	free(px);
+	if (png)
+		clip_set_png(png, n), free(png);
+	else if (!some)
+		ui_message(_("Paint"), _("There's nothing there on this layer to copy."));
+	return png != NULL;
+}
+
+/* the clipboard's picture on a layer of its own, in the middle of what's selected, or of what's in sight. bigger: the picture
+   made as large as it first */
+static Image pasting;
+static void paste_layer(int bigger, void *arg)
+{
+	(void)arg;
+	if (!cur || !pasting.px)   /* (closed while it was asked) */
+		return;
+	int W = comp_width(cur->ci), H = comp_height(cur->ci), w = pasting.w, h = pasting.h;
+	double cx = cur->sel_x + cur->sel_w / 2.0, cy = cur->sel_y + cur->sel_h / 2.0;
+	char name[64];
+	if (!cur->sel)
+		view_middle(&cx, &cy);
+	CompImage *n = bigger ? comp_reframe(cur->ci, 0, 0, W > w ? W : w, H > h ? H : h) : NULL;
+	if (n)
+		W = comp_width(n), H = comp_height(n);
+	int x = (int)floor(cx - w / 2.0 + 0.5), y = (int)floor(cy - h / 2.0 + 0.5);
+	x = x > W - w ? W - w : x, x = x < 0 ? 0 : x, y = y > H - h ? H - h : y, y = y < 0 ? 0 : y;   /* (all of it on the picture, when it fits) */
+	snprintf(name, sizeof name, _("Layer %d"), comp_count(cur->ci) + 1);
+	hist_begin(cur, _("Paste"));
+	if (n)
+		view_free_doc(cur), hist_whole(cur, n);
+	else {
+		hist_layers(cur);
+		if (cur->sel)
+			hist_selection(cur), sel_none(cur);
+	}
+	CompLayer *l = comp_insert(cur->ci, cur->active + 1, CL_PIXELS, name);
+	if (l)
+		cur->active++, comp_put(cur->ci, l, pasting.px, w, h, w, x, y), comp_damage_all(cur->ci);
+	hist_end(cur);
+	free(pasting.px), pasting = (Image){0};
+	choose_tool(AT_MOVE);   /* (to be put where it belongs) */
+	damage_all();
+	adv_changed();
+}
+static void pasted(const char *data, size_t len)
+{
+	if (!on || !data || view_dragging())
+		return;
+	free(pasting.px), pasting = (Image){0};
+	if (image_read(data, len, &pasting) != 0)
+		return;
+	image_straight(&pasting);
+	if (!cur) {   /* (with nothing open: a picture of its own) */
+		Doc *d = doc_new_blank(pasting.w, pasting.h, 0, _("Untitled"));
+		CompLayer *l = d ? comp_layer(d->ci, 0) : NULL;
+		if (l)
+			comp_put(d->ci, l, pasting.px, pasting.w, pasting.h, pasting.w, 0, 0), comp_damage_all(d->ci);
+		free(pasting.px), pasting = (Image){0};
+		if (d)
+			d->modified = 1, add_doc(d), adv_changed();
+	} else if (pasting.w > comp_width(cur->ci) || pasting.h > comp_height(cur->ci))
+		ui_confirm(_("Paint"), _("The image in the clipboard is larger than the bitmap.\nWould you like the bitmap enlarged?"), "dialog-question", _("Yes"), _("No"), paste_layer, NULL);
+	else
+		paste_layer(0, NULL);
 }
 
 static void flip(int horizontal)
@@ -1895,9 +1985,16 @@ static void adv_command(int id)
 		if (cur && hist_redo(cur))
 			damage_all();
 		break;
-	case AM_FILL_FG: fill_sel(AT.fg, 0); break;
-	case AM_FILL_BG: fill_sel(AT.bg, 0); break;
-	case AM_CLEAR: fill_sel(0, 1); break;
+	case AM_FILL_FG: fill_sel(AT.fg, 0, _("Fill")); break;
+	case AM_FILL_BG: fill_sel(AT.bg, 0, _("Fill")); break;
+	case AM_CUT:
+		if (copy(0))
+			fill_sel(0, 1, _("Cut"));
+		break;
+	case AM_COPY: copy(0); break;
+	case AM_COPY_MERGED: copy(1); break;
+	case AM_PASTE: clip_paste_png(pasted); break;   /* (it comes in its own time) */
+	case AM_CLEAR: fill_sel(0, 1, _("Clear")); break;
 	case AM_SEL_ALL: case AM_SEL_NONE: case AM_SEL_INV:
 		if (!cur)
 			break;
@@ -1977,13 +2074,16 @@ static void menubar_clicked(Widget *w)
 		snprintf(u, sizeof u, cur && cur->at > 0 ? _("Undo %s\tCtrl+Z") : _("Undo\tCtrl+Z"), cur && cur->at > 0 ? cur->hist[cur->at - 1].name : "");
 		snprintf(r, sizeof r, cur && cur->at < cur->nhist ? _("Redo %s\tCtrl+Shift+Z") : _("Redo\tCtrl+Shift+Z"),
 		         cur && cur->at < cur->nhist ? cur->hist[cur->at].name : "");
+		int no = !l || l->kind != CL_PIXELS;
 		UiMenuItem m[] = {
 		    {.label = u, .id = AM_UNDO, .disabled = !cur || cur->at <= 0}, {.label = r, .id = AM_REDO, .disabled = !cur || cur->at >= cur->nhist},
 		    {.label = _("Step Backward\tCtrl+Alt+Z"), .id = AM_STEP_BACK, .disabled = !cur || cur->at <= 0}, {.separator = 1},
-		    {.label = _("Fill with Foreground\tAlt+Backspace"), .id = AM_FILL_FG, .disabled = !l || l->kind != CL_PIXELS},
-		    {.label = _("Fill with Background\tCtrl+Backspace"), .id = AM_FILL_BG, .disabled = !l || l->kind != CL_PIXELS},
-		    {.label = _("Clear\tDel"), .id = AM_CLEAR, .disabled = !l || l->kind != CL_PIXELS}};
-		ui_menubar_open(w, m, 7, menu_chosen);
+		    {.label = _("Cut\tCtrl+X"), .id = AM_CUT, .disabled = no}, {.label = _("Copy\tCtrl+C"), .id = AM_COPY, .disabled = no},
+		    {.label = _("Copy Merged\tCtrl+Shift+C"), .id = AM_COPY_MERGED, .disabled = !cur}, {.label = _("Paste\tCtrl+V"), .id = AM_PASTE}, {.separator = 1},
+		    {.label = _("Fill with Foreground\tAlt+Backspace"), .id = AM_FILL_FG, .disabled = no},
+		    {.label = _("Fill with Background\tCtrl+Backspace"), .id = AM_FILL_BG, .disabled = no},
+		    {.label = _("Clear\tDel"), .id = AM_CLEAR, .disabled = no}};
+		ui_menubar_open(w, m, (int)(sizeof m / sizeof *m), menu_chosen);
 		break;
 	}
 	case 2: {
@@ -2094,6 +2194,10 @@ int adv_key(UiWindow *u, KeySym sym, unsigned state)
 		case XK_a: case XK_A: id = shift ? AM_LEAVE : AM_SEL_ALL; break;
 		case XK_d: case XK_D: id = AM_SEL_NONE; break;
 		case XK_i: case XK_I: id = shift ? AM_SEL_INV : AM_ADJ0 + ADJ_INVERT; break;
+		case XK_x: case XK_X: id = AM_CUT; break;
+		case XK_c: case XK_C: id = shift ? AM_COPY_MERGED : AM_COPY; break;
+		case XK_Insert: id = AM_COPY; break;
+		case XK_v: case XK_V: id = AM_PASTE; break;
 		case XK_z: case XK_Z: id = shift ? AM_REDO : alt ? AM_STEP_BACK : AM_UNDO; break;
 		case XK_y: case XK_Y: id = AM_REDO; break;
 		case XK_j: case XK_J: id = AM_LAYER0 + LC_DUP; break;
@@ -2111,6 +2215,8 @@ int adv_key(UiWindow *u, KeySym sym, unsigned state)
 		}
 	} else if (alt && sym == XK_BackSpace)
 		id = AM_FILL_FG;
+	else if (shift && (sym == XK_Insert || sym == XK_Delete))
+		id = sym == XK_Insert ? AM_PASTE : AM_CUT;
 	else if (sym == XK_Delete)
 		id = AM_CLEAR;
 	else if (!alt) {

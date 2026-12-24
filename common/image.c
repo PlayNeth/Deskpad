@@ -472,6 +472,22 @@ void image_straight(Image *img)
 	}
 }
 
+uint8_t *image_png(const uint32_t *px, int w, int h, size_t *n)
+{
+	size_t many = (size_t)w * (size_t)h;
+	uint8_t *raw = malloc(many * 4), *out = NULL;
+	png_image im = {.version = PNG_IMAGE_VERSION, .width = (png_uint_32)w, .height = (png_uint_32)h, .format = PNG_FORMAT_RGBA};
+	png_alloc_size_t size = PNG_IMAGE_PNG_SIZE_MAX(im);   /* (more than it can come to: only what it does is ever touched) */
+	for (size_t i = 0; raw && i < many; i++)
+		raw[4 * i] = px[i] >> 16 & 255, raw[4 * i + 1] = px[i] >> 8 & 255, raw[4 * i + 2] = px[i] & 255, raw[4 * i + 3] = px[i] >> 24;
+	if (raw && (out = malloc(size)) && !png_image_write_to_memory(&im, out, &size, 0, raw, 0, NULL))
+		free(out), out = NULL;
+	png_image_free(&im);
+	free(raw);
+	*n = out ? size : 0;
+	return out;
+}
+
 /* ---- a picture's other shapes ---- */
 
 /* "Name (4x3).jpg": the length of "Name", and the shape (4, 3); 0 when it isn't such a name */

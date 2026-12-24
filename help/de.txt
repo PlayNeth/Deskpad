@@ -302,6 +302,7 @@ Folio ändert die vorhandenen Wörter eines PDFs nicht. Gelöschte Seiten, Notiz
 @ paint-advanced | Erweiterter Modus von Paint | Paint; Ebenen; Photoshop; Filter; Korrekturen; Masken; Weichzeichner; PSD; OpenRaster
 "Ansicht" > "Erweiterter Modus" (Strg+Umschalt+A) macht Paint zu einem Bildeditor mit Ebenen.
 - Ebenen haben Deckkraft, Füllmethoden, Masken und Schnittmasken; Einstellungsebenen ändern die darunterliegenden Ebenen, ohne deren Pixel zu verändern.
+- Kopieren nimmt das Ausgewählte auf der aktuellen Ebene, Auf eine Ebene reduziert kopieren (Strg+Umschalt+C) das, was von allen zu sehen ist. Einfügen legt das Bild auf eine eigene Ebene.
 - Das Menü "Filter" zeichnet weich oder scharf, fügt Rauschen hinzu und mehr, mit einer Vorschau vor dem Anwenden. Strg+F wendet den letzten Filter erneut an.
 - Das Protokoll reicht 50 Schritte zurück; klicken Sie auf einen Schritt, um zu ihm zurückzukehren.
 - Speichern Sie als OpenRaster (.ora) oder Photoshop (.psd), um die Ebenen zu erhalten. Andere Dateitypen werden auf die Hintergrundebene reduziert gespeichert.
