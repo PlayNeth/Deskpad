@@ -306,7 +306,7 @@ step() {
 		rm -rf "$WORK/fadetest"; mkdir -p "$WORK/fadetest"
 		cc -shared -fPIC -O1 -o "$WORK/fadetest/count.so" "$T/fadetest/count.c" -ldl > "$LOG/fadetest.txt" 2>&1 || { line "fadetest: 1 (count.c didn't build)"; bad; return; }
 		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone" LD_PRELOAD="$WORK/fadetest/count.so" FADECOUNT="$WORK/fadetest/n"; then
-			simple fadetest problems sess bash "$T/fadetest/fadetest.sh" "$WORK/fadetest/n.$WMPID"
+			simple fadetest problems sess bash "$T/fadetest/fadetest.sh" "$WORK/fadetest/n.$WMPID" 1024 768
 			sess_stop
 		else
 			line "fadetest: 1 (the session didn't start)"; bad
@@ -320,18 +320,20 @@ step() {
 			cc -O2 -o "$WORK/blinktest/look" "$T/blinktest/look.c" -lX11 >> "$LOG/blinktest.txt" 2>&1 || { line "blinktest: 1 (its programs didn't build)"; bad; return; }
 		f="DESKPAD_WALLPAPERDIR=$WORK/plain/theme/wallpapers/deskpad"
 		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/plain" $f LD_PRELOAD="$WORK/blinktest/hold.so"; then
-			simple blinktest problems sess env PATH="$WORK/plain:$PATH" bash "$T/blinktest/blinktest.sh" "$WORK/blinktest/look"
+			simple blinktest problems sess env PATH="$WORK/plain:$PATH" bash "$T/blinktest/blinktest.sh" "$WORK/blinktest/look" 1024 768
 			sess_stop
 		else
 			line "blinktest: 1 (the session didn't start)"; bad
 		fi;;
-	# (pictures copied and pasted: the clipboard's history and its Edit, and Paint's advanced mode)
+	# (pictures copied and pasted: the clipboard's history and its Edit, and Paint's advanced mode; with monitors larger than the screen)
 	cliptest)
 		m=$(missing $XSERVER xdotool xclip) || m=$(pymissing PIL) && { skip cliptest "$m"; return; }
 		need_fix || { skip cliptest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		rm -rf "$WORK/cliptest"; mkdir -p "$WORK/cliptest"
-		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone"; then
-			simple cliptest problems sess env PATH="$WORK/plain:$PATH" python3 "$T/cliptest/cliptest.py" "$WORK/cliptest"
+		cc -shared -fPIC -O1 -o "$WORK/cliptest/bigmon.so" "$T/cliptest/bigmon.c" -ldl -lX11 -lXrandr > "$LOG/cliptest.txt" 2>&1 ||
+			{ line "cliptest: 1 (bigmon.c didn't build)"; bad; return; }
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone" LD_PRELOAD="$WORK/cliptest/bigmon.so"; then
+			simple cliptest problems sess env PATH="$WORK/plain:$PATH" LD_PRELOAD="$WORK/cliptest/bigmon.so" python3 "$T/cliptest/cliptest.py" "$WORK/cliptest"
 			sess_stop
 		else
 			line "cliptest: 1 (the session didn't start)"; bad

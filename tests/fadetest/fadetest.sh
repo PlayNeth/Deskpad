@@ -1,11 +1,10 @@
 #!/bin/bash
 # How many frames a menu takes to fade in: about one every 15 ms, whatever else goes on. (Once, every copy the fade made
 # woke the window manager to draw the next frame at once: thousands of them, and on some drivers the whole screen stood
-# still.) fadetest.sh COUNT_FILE: the window manager running, with count.so in it. Prints problems only.
+# still.) fadetest.sh COUNT_FILE WIDTH HEIGHT: the window manager running, with count.so in it. Prints problems only.
 set -u
-F=$1; MENUS=10
+F=$1 WIDTH=$2 HEIGHT=$3 MENUS=10   # (the screen's size: xdotool's getdisplaygeometry is the monitor's, which can be another)
 fades() { od -An -tu4 "$F" 2>/dev/null | tr -d ' '; }
-eval "$(xdotool getdisplaygeometry --shell)"   # (WIDTH, HEIGHT)
 try() {   # try NAME COMMANDS: menus opened by them, and what they took
 	local was=$(fades) n i; was=${was:-0}
 	for i in $(seq $MENUS); do eval "$2"; sleep 0.45; xdotool key Escape Escape; sleep 0.15; done

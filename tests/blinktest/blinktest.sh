@@ -1,11 +1,10 @@
 #!/bin/bash
 # Where a menu was, what's under it comes back at once: the X server filling the place with the windows' gray first,
-# until the program under it has drawn, is seen as a blink. blinktest.sh LOOK (look.c, built): the window manager and
+# until the program under it has drawn, is seen as a blink. blinktest.sh LOOK WIDTH HEIGHT (look.c, built; the screen's size): the window manager and
 # the desktop running, with hold.so in them. Prints problems only.
 set -u
-LOOK=$1
+LOOK=$1 SW=$2 SH=$3
 . "$(dirname "$0")/../harness/win.sh"
-eval "$(xdotool getdisplaygeometry --shell)"; SW=$WIDTH SH=$HEIGHT
 gone() {   # gone NAME X Y W H KEYS: the menu that's open there taken away by the keys, and the place looked at meanwhile
 	local most first last p
 	"$LOOK" $2 $3 $4 $5 1.2 > "$WORK/blinktest/seen" & p=$!
