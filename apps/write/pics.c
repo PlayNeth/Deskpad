@@ -16,13 +16,7 @@ const uint32_t *pic_pixels(Pic *p)
 		p->w = 0;
 		return NULL;
 	}
-	for (size_t i = 0; i < (size_t)im.w * (size_t)im.h; i++) {   /* (premultiplied: back to straight) */
-		uint32_t c = im.px[i], a = c >> 24;
-		if (a && a < 255) {
-			uint32_t r = (c >> 16 & 255) * 255 / a, g = (c >> 8 & 255) * 255 / a, b = (c & 255) * 255 / a;
-			im.px[i] = a << 24 | (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (b > 255 ? 255 : b);
-		}
-	}
+	image_straight(&im);
 	p->w = im.w, p->h = im.h;
 	return p->px = im.px;
 }

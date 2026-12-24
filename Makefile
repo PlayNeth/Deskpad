@@ -140,7 +140,7 @@ LIBS_folio = $(LIBS_write) $(shell pkg-config --libs libavformat libavcodec liba
 LIBS_write = -lz -pthread -ldl $(shell pkg-config --libs harfbuzz-subset)
 LIBS_sheet = -lz $(shell pkg-config --libs harfbuzz-subset)
 apps/works/tools.o: apps/works/tools.h common/toolband.h
-apps/works/metafile.o apps/write/pics.o apps/write/files.o apps/write/docx.o apps/write/rtf.o: apps/works/metafile.h common/image.h
+apps/works/metafile.o apps/sheet/pics.o apps/sheet/picfile.o apps/write/pics.o apps/write/files.o apps/write/docx.o apps/write/rtf.o: apps/works/metafile.h common/image.h
 apps/works/paper.o: apps/works/paper.h apps/works/tools.h
 $(PLOT_OBJ) $(sheet_OBJ) $(show_OBJ): apps/works/plot.h apps/works/plotfile.h
 $(PLOT_OBJ): apps/works/paper.h common/zip.h common/xml.h

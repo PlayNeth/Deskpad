@@ -1,10 +1,10 @@
 /* Pictures over the cells: drawn, put in from a file, and copied and pasted (charts too). What's done to them with the
  * mouse is as with charts (chartui.c). */
-#define _GNU_SOURCE   /* (memfd_create) */
 #include "../../common/browse.h"
 #include "../../common/clip.h"
 #include "../../common/i18n.h"
 #include "../../common/image.h"
+#include "../works/metafile.h"
 #include "sheet.h"
 
 #include <math.h>
@@ -12,8 +12,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/mman.h>
-#include <unistd.h>
 
 #define OWN "application/x-deskpad-sheet-picture"   /* (what's below, for there are programs that give what they have whatever they're asked for; and its file's bytes, of whatever kind) */
 static const char mark[] = "Deskpad Sheet's picture\n";
@@ -23,26 +21,13 @@ enum { MARK_N = sizeof mark - 1 };
 
 static const uint32_t *pixels(Pic *p)   /* (unpacked the first time; NULL: it can't be) */
 {
-	char at[64];
 	Image im;
 	if (p->px || p->bad)
 		return p->px;
 	p->bad = 1;
-	int fd = pic_known(p) ? memfd_create("picture", MFD_CLOEXEC) : -1;   /* (the reader takes a file) */
-	if (fd < 0)
+	if ((metafile_kind(p->data, p->n) ? metafile_read(p->data, p->n, &im) : image_read(p->data, p->n, &im)) != 0)
 		return NULL;
-	snprintf(at, sizeof at, "/proc/self/fd/%d", fd);
-	int ok = write(fd, p->data, p->n) == (ssize_t)p->n && image_load(at, &im) == 0;
-	close(fd);
-	if (!ok)
-		return NULL;
-	for (size_t i = 0; i < (size_t)im.w * (size_t)im.h; i++) {   /* (premultiplied: back to straight) */
-		uint32_t c = im.px[i], a = c >> 24;
-		if (a && a < 255) {
-			uint32_t r = (c >> 16 & 255) * 255 / a, g = (c >> 8 & 255) * 255 / a, b = (c & 255) * 255 / a;
-			im.px[i] = a << 24 | (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (b > 255 ? 255 : b);
-		}
-	}
+	image_straight(&im);
 	p->pw = im.w, p->ph = im.h, p->bad = 0;
 	return p->px = im.px;
 }
@@ -124,7 +109,7 @@ static void put_in(void *data, size_t n, const char *name, const char *what)   /
 	if (!edit_commit() || !pixels(c.pic)) {
 		chart_free(&c);
 		if (!ed.mode)
-			ui_message(_("Deskpad Sheet"), _("That isn't a picture that can be put in a document. PNG and JPEG are."));
+			ui_message(_("Deskpad Sheet"), _("That isn't a picture that can be put in a document. PNG, JPEG, GIF and BMP are."));
 		return;
 	}
 	cells_area(ROWS - 1, COLS - 1, &ax, &ay, &aw, &ah);   /* (as large as it is, but no larger than most of what's in sight) */
@@ -154,9 +139,8 @@ static void picked(const char *path)
 
 void picture_insert(const char *dir)
 {
-	static const char *const exts[] = {".png", ".jpg", ".jpeg", ".gif", NULL};
 	if (edit_commit())
-		file_browse(win, dir, exts, "image-x-generic", picked);
+		file_browse(win, dir, image_exts, "image-x-generic", picked);
 }
 
 /* ---------- copied and pasted ---------- */

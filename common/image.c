@@ -461,6 +461,17 @@ int image_size(const char *path, int *w, int *h)
 	return *w > 0 && *h > 0 ? 0 : -1;
 }
 
+void image_straight(Image *img)
+{
+	for (size_t i = 0; i < (size_t)img->w * (size_t)img->h; i++) {
+		uint32_t c = img->px[i], a = c >> 24;
+		if (!a || a == 255)
+			continue;
+		uint32_t r = (c >> 16 & 255) * 255 / a, g = (c >> 8 & 255) * 255 / a, b = (c & 255) * 255 / a;
+		img->px[i] = a << 24 | (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (b > 255 ? 255 : b);
+	}
+}
+
 /* ---- a picture's other shapes ---- */
 
 /* "Name (4x3).jpg": the length of "Name", and the shape (4, 3); 0 when it isn't such a name */

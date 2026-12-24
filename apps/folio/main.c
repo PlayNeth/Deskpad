@@ -802,11 +802,7 @@ static void picture_picked(const char *p)
 			ui_message(_("Deskpad Folio"), _("That isn't a picture that can be put in a document. PNG, JPEG, GIF and BMP are."));
 		return;
 	}
-	for (size_t i = 0; i < (size_t)im.w * (size_t)im.h; i++) {   /* (its colours as they are, not dimmed by what's clear) */
-		uint32_t c = im.px[i], a = c >> 24;
-		if (a && a < 255)
-			im.px[i] = a << 24 | ((c >> 16 & 255) * 255 / a & 255) << 16 | ((c >> 8 & 255) * 255 / a & 255) << 8 | ((c & 255) * 255 / a & 255);
-	}
+	image_straight(&im);
 	stamp_arm(im.px, im.w, im.h);
 	status_say(_("Click where the picture goes, or drag to say how big it is."));
 }

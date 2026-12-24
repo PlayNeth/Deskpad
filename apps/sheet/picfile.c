@@ -1,4 +1,5 @@
 /* Pictures over the cells, as files keep them: each kept as it came, whether it can be drawn or not. */
+#include "../works/metafile.h"
 #include "files.h"
 
 #include <ctype.h>
@@ -46,12 +47,14 @@ static void know(Pic *p)
 		}
 	} else if (n > 10 && !memcmp(d, "GIF8", 4))
 		kind = "gif", w = d[6] | d[7] << 8, h = d[8] | d[9] << 8;
-	else if (n > 26 && !memcmp(d, "BM", 2))
-		kind = "bmp", w = d[18] | d[19] << 8, h = d[22] | d[23] << 8;
-	else if (n > 44 && be(d, 4) == 0x01000000 && !memcmp(d + 40, " EMF", 4))
-		kind = "emf";
-	else if (n > 22 && be(d, 4) == 0xd7cdc69a)
-		kind = "wmf";
+	else if (n > 26 && !memcmp(d, "BM", 2)) {
+		uint32_t up = d[22] | d[23] << 8 | d[24] << 16 | (uint32_t)d[25] << 24;   /* (less than 0: from the top down) */
+		kind = "bmp", w = d[18] | d[19] << 8, h = up >> 31 ? -up : up;
+	} else if ((kind = metafile_kind(d, n))) {
+		int mw, mh;
+		if (metafile_size(d, n, &mw, &mh) == 0)
+			w = mw, h = mh;
+	}
 	if (kind)
 		snprintf(p->kind, sizeof p->kind, "%s", kind);
 	int odd = !(across >= 20 && across <= 5000 && down >= 20 && down <= 5000);   /* (it can't mean that) */
@@ -105,11 +108,9 @@ Pic *pic_in(const Book *b, const Zip *z, const char *part)
 	return p;
 }
 
-int pic_known(const Pic *p) { return p->w && (!strcmp(p->kind, "png") || !strcmp(p->kind, "jpeg") || !strcmp(p->kind, "gif")); }
-
 const char *pic_type(const Pic *p)
 {
-	static const char *const t[][2] = {{"png", "image/png"}, {"jpeg", "image/jpeg"}, {"jpg", "image/jpeg"}, {"gif", "image/gif"}, {"bmp", "image/bmp"}, {"emf", "image/x-emf"}, {"wmf", "image/x-wmf"},
+	static const char *const t[][2] = {{"png", "image/png"}, {"jpeg", "image/jpeg"}, {"jpg", "image/jpeg"}, {"gif", "image/gif"}, {"bmp", "image/bmp"}, {"emf", "image/x-emf"}, {"wmf", "image/x-wmf"}, {"emz", "image/x-emz"}, {"wmz", "image/x-wmz"},
 		{"svg", "image/svg+xml"}, {"tif", "image/tiff"}, {"tiff", "image/tiff"}, {"webp", "image/webp"}, {"pict", "image/pict"}, {"pct", "image/pict"}};
 	for (size_t i = 0; i < sizeof t / sizeof *t; i++)
 		if (!strcmp(p->kind, t[i][0]))

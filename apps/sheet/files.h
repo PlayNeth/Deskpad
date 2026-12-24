@@ -56,7 +56,6 @@ int charts_in(const Tab *t);                              /* (how many of what's
 /* pictures, in either (picfile.c) */
 Pic *pic_new(void *data, size_t n, const char *name);     /* (data: its own from here. name: for its kind, when its bytes don't tell) */
 Pic *pic_in(const Book *b, const Zip *z, const char *part);   /* (NULL: it isn't there. One read before is that one again) */
-int pic_known(const Pic *p);                              /* (it's of a kind that can be drawn) */
 const char *pic_type(const Pic *p);                       /* ("image/png") */
 typedef struct { Pic **v; int n; } Pics;
 Pics pics_of(const Book *b);                              /* (each of a book's once; v: free it) */
