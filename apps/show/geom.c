@@ -252,7 +252,7 @@ static int polygons(const char *g, Path *p, double w, double h, double ss, const
 		if (k == 5)
 			star(p, w, h, 5, a[0] * 2, 1.05146, 1.10557);
 		else
-			star(p, w, h, k < 4 ? 4 : k, a[0] * 2, k == 6 || k == 10 ? k == 6 ? 1.1547 : 1.05146 : 1, 1);
+			star(p, w, h, k < 4 ? 4 : k > 100 ? 100 : k, a[0] * 2, k == 6 || k == 10 ? k == 6 ? 1.1547 : 1.05146 : 1, 1);
 	} else
 		return 0;
 	return 1;

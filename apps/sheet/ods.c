@@ -712,7 +712,7 @@ static void cell_begun(Sheets *g, const Xml *x)
 {
 	const char *a;
 	g->cols = (int)attr_num(x, "table:number-columns-repeated", 1), g->cols = g->cols < 1 ? 1 : g->cols > COLS ? COLS : g->cols;
-	g->spans[0] = (int)attr_num(x, "table:number-rows-spanned", 1), g->spans[1] = (int)attr_num(x, "table:number-columns-spanned", 1);
+	g->spans[0] = (int)fmax(0, fmin(attr_num(x, "table:number-rows-spanned", 1), ROWS)), g->spans[1] = (int)fmax(0, fmin(attr_num(x, "table:number-columns-spanned", 1), COLS));
 	g->v = (Val){0}, g->t.n = 0, g->paras = 0, g->texty = 0, g->in_cell = 1;
 	free(g->formula), g->formula = NULL;
 	g->array = xml_attr(x, "table:number-matrix-rows-spanned") != NULL;

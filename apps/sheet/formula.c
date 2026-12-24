@@ -203,7 +203,9 @@ static int emit(Comp *k, Op o)
 		k->bad = 1;
 		return 0;
 	}
-	k->code[k->n] = o;
+	Op *p = &k->code[k->n];   /* (each part by itself, the gaps between them zero: formulas are compared byte by byte) */
+	memset(p, 0, sizeof *p);
+	p->op = o.op, p->fl = o.fl, p->n = o.n, p->a = o.a, p->b = o.b, p->d = o.d;
 	return k->n++;
 }
 
