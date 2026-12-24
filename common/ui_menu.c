@@ -101,9 +101,7 @@ void ui_pmenu_fx_flush(void *arg)   /* (live shadow updates for open popup menus
 {
 	(void)arg;
 	ui_timer_cancel(ui_pmenu_fx_flush, NULL);
-	ui_uncovering(1);   /* (it may take a shadow away for a moment) */
 	int t = fx_tick();
-	ui_uncovering(0);
 	if (t >= 0)
 		ui_timer(t, ui_pmenu_fx_flush, NULL);
 }
