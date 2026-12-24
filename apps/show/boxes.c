@@ -173,7 +173,7 @@ static void see_draw(Widget *w, Surface *s)
 	fill(s->pm, w->x, w->y, w->w, w->h, C_SHADOW);
 	Paper *pp = paper_screen(s, w->x + 1, w->y + 1, 1);
 	draw_clip(s, w->x + 1, w->y + 1, w->w - 2, w->h - 2);
-	paint_rect(pp, deck, f, 0, 0, w->w - 2, w->h - 2);
+	paint_rect(pp, deck->pool, f, 0, 0, w->w - 2, w->h - 2);
 	draw_unclip(s);
 	paper_free(pp);
 }

@@ -1,6 +1,6 @@
 /* The slides (deck.h): made, copied, put in order, undone; and what designs and layouts give them. */
 #include "../../common/i18n.h"
-#include "deck.h"
+#include "art.h"
 
 #include <math.h>
 #include <stdio.h>

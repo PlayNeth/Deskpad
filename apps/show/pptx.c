@@ -25,6 +25,7 @@ typedef struct {
 	char map[12][12];                     /* (what bg1, tx1... are, as the master says) */
 	Part *slide, *layout, *master;        /* (where we are) */
 	Part *here;                           /* (whose relations its ids are) */
+	Art art;                              /* (whose colours and pictures they are) */
 	int drawing;                          /* (in a diagram's: it has none within it) */
 	const Node *other;                    /* (presentation.xml's defaultTextStyle) */
 	Node *types;                          /* ([Content_Types].xml, once it's been asked for) */
@@ -95,27 +96,6 @@ static int target(const Part *p, const char *id, const char *kind, char *out, si
 }
 
 /* ---------- colours ---------- */
-static uint32_t mix(uint32_t c, uint32_t with, double k)   /* (k of c) */
-{
-	uint32_t o = 0;
-	for (int i = 0; i < 24; i += 8)
-		o |= (uint32_t)lround((c >> i & 255) * k + (with >> i & 255) * (1 - k)) << i;
-	return o;
-}
-
-/* lighter or darker, as light adds up rather than as it's numbered: what PowerPoint's tint and shade are */
-static uint32_t light(uint32_t c, double k, int up)
-{
-	uint32_t o = 0;
-	for (int i = 0; i < 24; i += 8) {
-		double v = (c >> i & 255) / 255.0;
-		v = v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4);
-		v = v * k + (up ? 1 - k : 0);
-		v = v <= 0.0031308 ? v * 12.92 : 1.055 * pow(v, 1 / 2.4) - 0.055;
-		o |= (uint32_t)lround(fmin(fmax(v, 0), 1) * 255) << i;
-	}
-	return o;
-}
 
 static uint32_t named(const In *in, const char *n, uint32_t ph)
 {
@@ -130,51 +110,8 @@ static uint32_t named(const In *in, const char *n, uint32_t ph)
 	return 0;
 }
 
-/* a colour element (srgbClr, schemeClr...) with what's done to it; clear: how see-through, per cent */
-static int color_in(const In *in, const Node *n, uint32_t ph, uint32_t *c, int *clear)
-{
-	static const struct { const char *n; uint32_t c; } preset[] = {{"black", 0}, {"white", 0xffffff}, {"red", 0xff0000}, {"green", 0x008000}, {"blue", 0x0000ff}, {"yellow", 0xffff00}, {"gray", 0x808080}, {"orange", 0xffa500}, {"purple", 0x800080}, {"cyan", 0x00ffff}, {"magenta", 0xff00ff}, {"navy", 0x000080}};
-	const char *v = at(n, "val");
-	if (!n || !n->name)
-		return 0;
-	if (is(n, "srgbClr") && v)
-		*c = (uint32_t)strtoul(v, NULL, 16) & 0xffffff;
-	else if (is(n, "schemeClr") && v)
-		*c = named(in, v, ph);
-	else if (is(n, "sysClr"))
-		*c = at(n, "lastClr") ? (uint32_t)strtoul(at(n, "lastClr"), NULL, 16) & 0xffffff : v && strstr(v, "indow") && !strstr(v, "Text") ? 0xffffff : 0;
-	else if (is(n, "prstClr") && v) {
-		*c = 0x808080;
-		for (size_t i = 0; i < sizeof preset / sizeof *preset; i++)
-			if (!strcmp(preset[i].n, v))
-				*c = preset[i].c;
-	} else if (is(n, "scrgbClr"))
-		*c = (uint32_t)(at_num(n, "r", 0) / 100000 * 255) << 16 | (uint32_t)(at_num(n, "g", 0) / 100000 * 255) << 8 | (uint32_t)(at_num(n, "b", 0) / 100000 * 255);
-	else
-		return 0;
-	for (const Node *m = n->kid; m; m = m->next) {
-		double k = at_num(m, "val", 0) / 100000;
-		if (is(m, "lumMod"))
-			*c = color_lum(*c, 1, k, is(m->next, "lumOff") ? at_num(m->next, "val", 0) / 100000 : 0);
-		else if (is(m, "satMod"))
-			*c = color_lum(*c, k, 1, 0);
-		else if (is(m, "tint"))
-			*c = light(*c, k, 1);
-		else if (is(m, "shade"))
-			*c = light(*c, k, 0);
-		else if (is(m, "alpha") && clear)
-			*clear = (int)lround((1 - k) * 100);
-	}
-	return 1;
-}
-
-static int color_of(const In *in, const Node *holder, uint32_t ph, uint32_t *c, int *clear)   /* (the colour in it) */
-{
-	for (const Node *k = holder ? holder->kid : NULL; k; k = k->next)
-		if (color_in(in, k, ph, c, clear))
-			return 1;
-	return 0;
-}
+static uint32_t named_by(void *in, const char *n, uint32_t ph) { return named(in, n, ph); }
+static int color_of(const In *in, const Node *holder, uint32_t ph, uint32_t *c, int *clear) { return art_color_of(&in->art, holder, ph, c, clear); }
 
 /* ---------- pictures ---------- */
 
@@ -199,6 +136,8 @@ static int picture_in(In *in, const char *id)
 		snprintf(in->pics[in->npics].part, sizeof in->pics->part, "%.159s", part), in->pics[in->npics++].pic = pic;
 	return pic;
 }
+
+static int picture_by(void *in, const char *id) { return picture_in(in, id); }
 
 /* ---------- charts ---------- */
 
@@ -279,204 +218,6 @@ static ChartDoc *chart_in(In *in, const char *id)
 		return NULL;
 	}
 	return c;
-}
-
-/* ---------- fills and lines ---------- */
-
-static int fill_in(In *in, const Node *holder, uint32_t ph, Paint *f, const Paint *group)   /* (1: it says) */
-{
-	for (const Node *n = holder ? holder->kid : NULL; n; n = n->next) {
-		int clear = 0;
-		uint32_t c = 0;
-		if (is(n, "noFill")) {
-			*f = (Paint){0};
-			return 1;
-		}
-		if (is(n, "solidFill")) {
-			*f = (Paint){0};
-			if (color_of(in, n, ph, &c, &clear))
-				*f = paint_solid(c), f->clear = (uint8_t)(clear < 0 ? 0 : clear > 100 ? 100 : clear);
-			return 1;
-		}
-		if (is(n, "gradFill")) {
-			Paint p = {.kind = PAINT_SHADE};
-			double sum = 0;
-			for (const Node *g = kid(n, "gsLst") ? kid(n, "gsLst")->kid : NULL; g; g = g->next)
-				if (is(g, "gs") && p.nstop < STOPS && color_of(in, g, ph, &c, &clear))
-					p.stop[p.nstop].c = c, p.stop[p.nstop++].at = (int)(at_num(g, "pos", 0) / 1000), sum += clear, clear = 0;
-			for (int i = 1; i < p.nstop; i++)   /* (in order) */
-				for (int k = i; k > 0 && p.stop[k].at < p.stop[k - 1].at; k--) {
-					int a = p.stop[k].at;
-					uint32_t t = p.stop[k].c;
-					p.stop[k] = p.stop[k - 1], p.stop[k - 1].at = a, p.stop[k - 1].c = t;
-				}
-			p.kind = kid(n, "path") ? PAINT_ROUND : PAINT_SHADE;
-			p.angle = (int16_t)(at_num(kid(n, "lin"), "ang", 5400000) / 60000);
-			p.c = p.nstop ? p.stop[0].c : 0, p.clear = (uint8_t)(p.nstop ? sum / p.nstop : 0);
-			if (p.kind == PAINT_ROUND)   /* (PowerPoint's go from the middle out, and so do ours) */
-				p.angle = 0;
-			*f = p.nstop > 1 ? p : paint_solid(p.c);
-			return 1;
-		}
-		if (is(n, "blipFill")) {
-			int pic = picture_in(in, at(kid(n, "blip"), "r:embed"));
-			*f = pic ? (Paint){.kind = PAINT_PIC, .pic = pic} : paint_solid(0xd9d9d9);
-			return 1;
-		}
-		if (is(n, "pattFill")) {
-			uint32_t b = 0xffffff;
-			c = 0;
-			color_of(in, kid(n, "fgClr"), ph, &c, NULL), color_of(in, kid(n, "bgClr"), ph, &b, NULL);
-			*f = paint_solid(mix(c, b, 0.4));
-			return 1;
-		}
-		if (is(n, "grpFill")) {
-			*f = group ? *group : (Paint){0};
-			return 1;
-		}
-	}
-	return 0;
-}
-
-static void line_in(In *in, const Node *ln, uint32_t ph, Shape *s)
-{
-	static const struct { const char *n; int k; } tips[] = {{"triangle", TIP_ARROW}, {"stealth", TIP_ARROW}, {"arrow", TIP_OPEN}, {"oval", TIP_ROUND}, {"diamond", TIP_DIAMOND}};
-	uint32_t c;
-	if (!ln)
-		return;
-	if (at(ln, "w"))
-		s->line_w = (float)(at_num(ln, "w", 9525) / EMU);
-	if (kid(ln, "noFill"))
-		s->line = AUTO_COLOR;
-	else if (kid(ln, "solidFill")) {
-		if (color_of(in, kid(ln, "solidFill"), ph, &c, NULL))
-			s->line = c;
-	} else if (kid_at(ln, "gradFill/gsLst/gs") && color_of(in, kid_at(ln, "gradFill/gsLst/gs"), ph, &c, NULL))
-		s->line = c;
-	const char *d = at(kid(ln, "prstDash"), "val");
-	if (d)
-		s->dash = !strcmp(d, "solid") ? 0 : strstr(d, "Dot") && !strstr(d, "ash") ? 2 : !strcmp(d, "dot") ? 2 : 1;
-	for (int e = 0; e < 2; e++) {
-		const char *t = at(kid(ln, e ? "tailEnd" : "headEnd"), "type");
-		for (size_t i = 0; t && i < sizeof tips / sizeof *tips; i++)
-			if (!strcmp(tips[i].n, t))
-				*(e ? &s->tip1 : &s->tip0) = (uint8_t)tips[i].k;
-	}
-}
-
-/* ---------- outlines ---------- */
-
-typedef struct { char n[24]; double v; } Guide;
-typedef struct { Guide g[200]; int n; double w, h; } Guides;
-
-static double guide(const Guides *g, const char *t)
-{
-	if (!t || !*t)
-		return 0;
-	if (isdigit((unsigned char)*t) || *t == '-')
-		return strtod(t, NULL);
-	for (int i = g->n - 1; i >= 0; i--)
-		if (!strcmp(g->g[i].n, t))
-			return g->g[i].v;
-	double w = g->w, h = g->h, ss = fmin(w, h), ls = fmax(w, h);
-	const struct { const char *n; double v; } k[] = {{"w", w}, {"h", h}, {"r", w}, {"b", h}, {"hc", w / 2}, {"vc", h / 2}, {"ss", ss}, {"ls", ls}, {"cd2", 10800000}, {"cd4", 5400000}, {"cd8", 2700000}, {"3cd4", 16200000}};
-	for (size_t i = 0; i < sizeof k / sizeof *k; i++)
-		if (!strcmp(k[i].n, t))
-			return k[i].v;
-	if (!strncmp(t, "wd", 2) || !strncmp(t, "hd", 2) || !strncmp(t, "ssd", 3)) {
-		double by = strtod(t + (*t == 's' ? 3 : 2), NULL);
-		return by ? (*t == 'w' ? w : *t == 'h' ? h : ss) / by : 0;
-	}
-	return 0;
-}
-
-static void guides_in(Guides *g, const Node *l)
-{
-	for (const Node *n = l ? l->kid : NULL; n && g->n < 200; n = n->next) {
-		const char *f = at(n, "fmla"), *name = at(n, "name");
-		char op[8] = "", a[3][32] = {"", "", ""};
-		if (!f || !name || sscanf(f, "%7s %31s %31s %31s", op, a[0], a[1], a[2]) < 2)
-			continue;
-		double x = guide(g, a[0]), y = guide(g, a[1]), z = guide(g, a[2]), v = x, t = M_PI / 180 / 60000;
-		if (!strcmp(op, "*/")) v = z ? x * y / z : 0;
-		else if (!strcmp(op, "+-")) v = x + y - z;
-		else if (!strcmp(op, "+/")) v = z ? (x + y) / z : 0;
-		else if (!strcmp(op, "?:")) v = x > 0 ? y : z;
-		else if (!strcmp(op, "abs")) v = fabs(x);
-		else if (!strcmp(op, "sqrt")) v = sqrt(fmax(x, 0));
-		else if (!strcmp(op, "max")) v = fmax(x, y);
-		else if (!strcmp(op, "min")) v = fmin(x, y);
-		else if (!strcmp(op, "pin")) v = y < x ? x : y > z ? z : y;
-		else if (!strcmp(op, "sin")) v = x * sin(y * t);
-		else if (!strcmp(op, "cos")) v = x * cos(y * t);
-		else if (!strcmp(op, "tan")) v = x * tan(y * t);
-		else if (!strcmp(op, "at2")) v = atan2(y, x) / t;
-		else if (!strcmp(op, "mod")) v = sqrt(x * x + y * y + z * z);
-		else if (!strcmp(op, "cat2")) v = x * cos(atan2(z, y));
-		else if (!strcmp(op, "sat2")) v = x * sin(atan2(z, y));
-		snprintf(g->g[g->n].n, sizeof g->g->n, "%.23s", name), g->g[g->n++].v = v;
-	}
-}
-
-static void outline_in(const Node *pr, Shape *s)
-{
-	const Node *pg = kid(pr, "prstGeom"), *cg = kid(pr, "custGeom");
-	if (pg && at(pg, "prst")) {
-		const char *p = at(pg, "prst");
-		int had[8] = {0}, n = geom_adj(p, had);
-		snprintf(s->geom, sizeof s->geom, "%.39s", p);
-		for (const Node *g = kid(pg, "avLst") ? kid(pg, "avLst")->kid : NULL; g; g = g->next) {
-			const char *f = at(g, "fmla"), *nm = at(g, "name");
-			int i = nm && !strncmp(nm, "adj", 3) ? atoi(nm + 3) : 0;
-			i = i ? i - 1 : 0;
-			if (f && !strncmp(f, "val ", 4) && i < 8) {
-				for (int k = s->nadj; k <= i; k++)
-					s->adj[k] = k < n ? had[k] : 0;
-				s->adj[i] = atoi(f + 4), s->nadj = (uint8_t)(i + 1 > s->nadj ? i + 1 : s->nadj);
-			}
-		}
-		return;
-	}
-	if (!cg)
-		return;
-	*s->geom = 0;
-	for (const Node *p = kid(cg, "pathLst") ? kid(cg, "pathLst")->kid : NULL; p; p = p->next) {
-		if (!is(p, "path"))
-			continue;
-		static Guides g;
-		g.n = 0, g.w = s->w * EMU, g.h = s->h * EMU;
-		guides_in(&g, kid(cg, "avLst")), guides_in(&g, kid(cg, "gdLst"));
-		double w = at_num(p, "w", 0), h = at_num(p, "h", 0), x = 0, y = 0;
-		w = w > 0 ? w : g.w > 0 ? g.w : 1, h = h > 0 ? h : g.h > 0 ? g.h : 1;
-		for (const Node *c = p->kid; c; c = c->next) {
-			double q[8];
-			int n = 0;
-			for (const Node *t = c->kid; t && n < 6; t = t->next)
-				if (is(t, "pt"))
-					q[n++] = guide(&g, at(t, "x")), q[n++] = guide(&g, at(t, "y"));
-			if (is(c, "close"))
-				path_point(s, 0, 0, P_CLOSE);
-			else if (is(c, "moveTo") && n == 2)
-				path_point(s, (x = q[0]) / w, (y = q[1]) / h, P_MOVE);
-			else if (is(c, "lnTo") && n == 2)
-				path_point(s, (x = q[0]) / w, (y = q[1]) / h, P_LINE);
-			else if ((is(c, "cubicBezTo") && n == 6) || (is(c, "quadBezTo") && n == 4)) {
-				if (n == 4)   /* (the same curve, with two handles) */
-					q[6] = q[2], q[7] = q[3], q[4] = q[6], q[5] = q[7], q[2] = q[6] + 2.0 / 3 * (q[0] - q[6]), q[3] = q[7] + 2.0 / 3 * (q[1] - q[7]), q[0] = x + 2.0 / 3 * (q[0] - x), q[1] = y + 2.0 / 3 * (q[1] - y);
-				path_curve(s, x / w, y / h, (const double[]){q[0] / w, q[1] / h, q[2] / w, q[3] / h, q[4] / w, q[5] / h});
-				x = q[4], y = q[5];
-			} else if (is(c, "arcTo")) {
-				double rx = guide(&g, at(c, "wR")), ry = guide(&g, at(c, "hR")), st = guide(&g, at(c, "stAng")) / 60000 * M_PI / 180, sw = guide(&g, at(c, "swAng")) / 60000 * M_PI / 180;
-				double cx = x - rx * cos(st), cy = y - ry * sin(st);
-				int k = 4 + (int)(fabs(sw) * 8);
-				k = k > 200 ? 200 : k;
-				for (int i = 1; i <= k; i++)
-					path_point(s, (x = cx + rx * cos(st + sw * i / k)) / w, (y = cy + ry * sin(st + sw * i / k)) / h, P_LINE);
-			}
-		}
-	}
-	if (!s->npath)
-		snprintf(s->geom, sizeof s->geom, "rect");
 }
 
 /* ---------- text ---------- */
@@ -803,8 +544,8 @@ static void table_in(In *in, const Node *t, Shape *s)
 			int over = (int)at_num(k, "gridSpan", 1), down = (int)at_num(k, "rowSpan", 1), gone = ((v = at(k, "hMerge")) && *v == '1') ? 1 : ((v = at(k, "vMerge")) && *v == '1') ? 2 : 0;
 			l->across = (uint8_t)(over < 1 ? 1 : over > cols - c ? cols - c : over), l->down = (uint8_t)(down < 1 ? 1 : down > rows - r ? rows - r : down > 250 ? 250 : down), l->gone = (uint8_t)gone;
 			Paint f = {0};
-			int says = fill_in(in, tp, 0, &f, NULL), top = head && !r;
-			l->fill = says ? f.kind ? f.c : AUTO_COLOR : !accent ? AUTO_COLOR : top ? main : light(main, bands && !((r - head) & 1) ? 0.4 : 0.2, 1);
+			int says = art_fill(&in->art, tp, 0, &f, NULL), top = head && !r;
+			l->fill = says ? f.kind ? f.c : AUTO_COLOR : !accent ? AUTO_COLOR : top ? main : color_light(main, bands && !((r - head) & 1) ? 0.4 : 0.2, 1);
 			l->valign = (v = at(tp, "anchor")) ? !strcmp(v, "ctr") ? 1 : !strcmp(v, "b") ? 2 : 0 : 0;
 			static const char *const side[] = {"lnL", "lnR", "lnT", "lnB"};
 			for (int i = 0; i < 4; i++) {
@@ -903,7 +644,7 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 			k.ox = at0.x, k.oy = at0.y, k.w = at0.w, k.h = at0.h, k.turn = at0.turn, k.flipx = at0.flipx, k.flipy = at0.flipy;
 			k.cx = at_num(kid(x, "chOff"), "x", 0) / EMU, k.cy = at_num(kid(x, "chOff"), "y", 0) / EMU;
 			k.sx = cw > 0 ? at0.w / cw : 1, k.sy = ch > 0 ? at0.h / ch : 1;
-			if (!fill_in(in, kid(n, "grpSpPr"), 0, &k.fill, g ? &g->fill : NULL) && g)
+			if (!art_fill(&in->art, kid(n, "grpSpPr"), 0, &k.fill, g ? &g->fill : NULL) && g)
 				k.fill = g->fill;
 			shapes_in(in, n, &k, how, take, arg, deep + 1);
 			continue;
@@ -957,7 +698,7 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 					i += f->name != NULL;
 				if (f && fi < 4) {
 					Node one = {.kid = (Node *)f};
-					fill_in(in, &one, rc, &s.fill, NULL);
+					art_fill(&in->art, &one, rc, &s.fill, NULL);
 				}
 			}
 			if (color_of(in, tr, 0, &rc, NULL))
@@ -972,10 +713,10 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 			if (!q)
 				continue;
 			place_in(kid(q, "xfrm"), &s);
-			fill_in(in, q, 0, &s.fill, g ? &g->fill : NULL);
-			line_in(in, kid(q, "ln"), 0, &s);
+			art_fill(&in->art, q, 0, &s.fill, g ? &g->fill : NULL);
+			art_line(&in->art, kid(q, "ln"), 0, &s);
 			if (kid(q, "prstGeom") || kid(q, "custGeom"))
-				free(s.path), s.path = NULL, s.npath = 0, s.nadj = 0, outline_in(q, &s);
+				free(s.path), s.path = NULL, s.npath = 0, s.nadj = 0, art_outline(q, &s);
 			if (kid_at(q, "effectLst/outerShdw"))
 				s.shadow = 1;
 			else if (kid(q, "effectLst"))
@@ -1103,7 +844,7 @@ static int back_in(In *in, Part *p, Paint *f)   /* (1: it has one) */
 	int some = 0;
 	in->here = p;
 	if (kid(b, "bgPr"))
-		some = fill_in(in, kid(b, "bgPr"), 0, f, NULL) && f->kind;
+		some = art_fill(&in->art, kid(b, "bgPr"), 0, f, NULL) && f->kind;
 	else if (r && color_of(in, r, 0, &c, NULL))
 		*f = paint_solid(c), some = 1;
 	in->here = was;
@@ -1217,7 +958,7 @@ static void slide_in(In *in, const char *part)
 	Part *p = part_of(in, part);
 	const char *v;
 	if (!p) {
-		deckfile_broken();
+		tree_broken = 1;
 		return;
 	}
 	/* (looked up before the slide's own tree goes, which must be the last one read) */
@@ -1277,7 +1018,7 @@ int pptx_load(Deck *d, const Zip *z)
 	In *in = calloc(1, sizeof *in);
 	if (!in)
 		abort();
-	in->d = d, in->z = z;
+	in->d = d, in->z = z, in->art = (Art){in, named_by, picture_by};
 	Part *p = part_of(in, "ppt/presentation.xml");
 	int bad = -1;
 	if (p && is(p->root, "presentation")) {
@@ -1317,7 +1058,7 @@ int pptx_load(Deck *d, const Zip *z)
 				tree_free(had);
 				slide_in(in, to);
 			} else if (is(s, "sldId"))
-				deckfile_broken();
+				tree_broken = 1;
 		}
 		if (zip_entry(z, "ppt/vbaProject.bin", &f) == 0)
 			zip_end(&f), d->lost |= LOST_CODE;

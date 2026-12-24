@@ -266,7 +266,7 @@ static void sample_draw(Widget *w, Surface *s)   /* (on what's behind it on the 
 	fill(s->pm, w->x, w->y, w->w, w->h, C_SHADOW);
 	draw_clip(s, w->x + 1, w->y + 1, w->w - 2, w->h - 2);
 	Paper *p = paper_screen(s, w->x + 1, w->y + 1, 1);
-	paint_rect(p, deck, f, 0, 0, w->w - 2, w->h - 2);
+	paint_rect(p, deck->pool, f, 0, 0, w->w - 2, w->h - 2);
 	plot_draw(p, &now, (w->w - 2 - cw * k) / 2, (w->h - 2 - ch * k) / 2, cw * k, ch * k, k);
 	paper_free(p), draw_unclip(s);
 }

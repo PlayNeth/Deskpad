@@ -5,7 +5,6 @@
 #include "deckfile.h"
 
 #include <math.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,28 +22,10 @@ typedef struct {
 	const Shape **chart; int nchart;
 } Out;
 
-static void put(Buf *b, const char *s) { buf_add(b, s, strlen(s)); }
-static void putf(Buf *b, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
-static void putf(Buf *b, const char *fmt, ...)
-{
-	char t[2048];
-	va_list a;
-	va_start(a, fmt);
-	int n = vsnprintf(t, sizeof t, fmt, a);
-	va_end(a);
-	buf_add(b, t, n < 0 ? 0 : (size_t)n < sizeof t ? (size_t)n : sizeof t - 1);
-}
-
-static void esc(Buf *b, const char *s, size_t n)
-{
-	size_t from = 0;
-	for (size_t i = 0; i <= n; i++) {
-		const char *r = i == n ? "" : s[i] == '&' ? "&amp;" : s[i] == '<' ? "&lt;" : s[i] == '>' ? "&gt;" : s[i] == '"' ? "&quot;" : (unsigned char)s[i] < 32 && s[i] != '\t' && s[i] != '\n' ? "" : NULL;
-		if (!r)
-			continue;
-		buf_add(b, s + from, i - from), put(b, r), from = i + 1;
-	}
-}
+/* (odg.c's) */
+#define put buf_put
+#define putf buf_putf
+#define esc buf_esc
 
 /* a style by all it says: one like it that's there already, or a new one; its name */
 static const char *style(Out *o, const char *kind, const char *family, const char *more, const char *inside)
@@ -74,28 +55,9 @@ static const char *style(Out *o, const char *kind, const char *family, const cha
 
 static void paint(Out *o, Buf *b, const Paint *f)
 {
-	switch (f->kind) {
-	case PAINT_NONE: put(b, " draw:fill=\"none\""); break;
-	case PAINT_SOLID: putf(b, " draw:fill=\"solid\" draw:fill-color=\"#%06x\"", f->c & 0xffffff); break;
-	case PAINT_PIC:
+	if (f->kind == PAINT_PIC)
 		o->pic[f->pic] = 1;
-		putf(b, " draw:fill=\"bitmap\" draw:fill-image-name=\"Picture%d\" style:repeat=\"stretch\"", f->pic);
-		putf(&o->drawn, "<draw:fill-image draw:name=\"Picture%d\" xlink:href=\"Pictures/%d.%s\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>", f->pic, f->pic, o->d->pool->pic[f->pic - 1].kind);
-		break;
-	default: {
-		int n = ++o->shades, round = f->kind == PAINT_ROUND, z = f->nstop - 1;
-		putf(b, " draw:fill=\"gradient\" draw:fill-gradient-name=\"Shade%d\"", n);
-		putf(&o->drawn, "<draw:gradient draw:name=\"Shade%d\" draw:style=\"%s\" draw:start-color=\"#%06x\" draw:end-color=\"#%06x\" draw:start-intensity=\"100%%\" draw:end-intensity=\"100%%\" draw:angle=\"%ddeg\" draw:border=\"0%%\"%s>", n, round ? "rectangular" : "linear",
-		     f->stop[round ? z : 0].c, f->stop[round ? 0 : z].c, round ? 0 : ((90 - f->angle) % 360 + 360) % 360, round ? " draw:cx=\"50%\" draw:cy=\"50%\"" : "");
-		for (int i = 0; i < f->nstop; i++) {
-			int k = round ? z - i : i;
-			putf(&o->drawn, "<loext:gradient-stop svg:offset=\"%.2f\" loext:color-type=\"rgb\" loext:color-value=\"#%06x\"/>", (round ? 100 - f->stop[k].at : f->stop[k].at) / 100.0, f->stop[k].c);
-		}
-		put(&o->drawn, "</draw:gradient>");
-	}
-	}
-	if (f->clear && f->kind)
-		putf(b, " draw:opacity=\"%d%%\"", 100 - f->clear);
+	odf_fill_out(b, &o->drawn, &o->shades, f, o->d->pool, "Pictures/");
 }
 
 /* ---- text ---- */
@@ -262,39 +224,12 @@ static void paragraphs(Out *o, const Text *t, int a, int z)
 
 /* ---- shapes ---- */
 
-static void place(Out *o, const Shape *s)
-{
-	Buf *b = &o->body;
-	putf(b, " svg:width=\"%.4fcm\" svg:height=\"%.4fcm\"", CM(s->w), CM(s->h));
-	if (fabs(s->turn) < 0.001) {
-		putf(b, " svg:x=\"%.4fcm\" svg:y=\"%.4fcm\"", CM(s->x), CM(s->y));
-		return;
-	}
-	double a = -s->turn * M_PI / 180, cx = s->w / 2, cy = s->h / 2, rx = cx * cos(a) + cy * sin(a), ry = -cx * sin(a) + cy * cos(a);
-	putf(b, " draw:transform=\"rotate (%.9f) translate (%.4fcm %.4fcm)\"", a, CM(s->x + cx - rx), CM(s->y + cy - ry));
-}
-
-static const char *const tips[] = {"", "Arrow", "Line_20_Arrow", "Circle", "Diamond"};
-
 static const char *graphic(Out *o, const Shape *s, const char *parent)
 {
-	static const char *const va[] = {"top", "middle", "bottom"};
 	Buf g = {0};
 	char more[160];
 	put(&g, "<style:graphic-properties"), paint(o, &g, s->kind == SH_LINE || s->kind == SH_PIC ? &(Paint){0} : &s->fill);
-	if (s->line == AUTO_COLOR)
-		put(&g, " draw:stroke=\"none\"");
-	else
-		putf(&g, " draw:stroke=\"%s\"%s svg:stroke-color=\"#%06x\" svg:stroke-width=\"%.4fcm\"", s->dash ? "dash" : "solid", s->dash == 2 ? " draw:stroke-dash=\"Dots\"" : s->dash ? " draw:stroke-dash=\"Dashes\"" : "", s->line & 0xffffff, CM(s->line_w));
-	double tw = fmax(s->line_w * 3, 5);
-	if (s->kind == SH_LINE) {
-		if (s->tip0)
-			putf(&g, " draw:marker-start=\"%s\" draw:marker-start-width=\"%.4fcm\"", tips[s->tip0 > 4 ? 1 : s->tip0], CM(tw));
-		if (s->tip1)
-			putf(&g, " draw:marker-end=\"%s\" draw:marker-end-width=\"%.4fcm\"", tips[s->tip1 > 4 ? 1 : s->tip1], CM(tw));
-	}
-	if (s->shadow)
-		put(&g, " draw:shadow=\"visible\" draw:shadow-offset-x=\"0.106cm\" draw:shadow-offset-y=\"0.106cm\" draw:shadow-color=\"#000000\" draw:shadow-opacity=\"35%\"");
+	odf_line_out(&g, s);
 	if (s->kind == SH_PIC && (s->crop[0] != 0 || s->crop[1] != 0 || s->crop[2] != 0 || s->crop[3] != 0) && s->pic) {
 		const Pic *p = &o->d->pool->pic[s->pic - 1];
 		double w = p->w * 0.75, h = p->h * 0.75;   /* (at a picture's own size: 96 to the inch) */
@@ -302,12 +237,8 @@ static const char *graphic(Out *o, const Shape *s, const char *parent)
 	}
 	if (s->kind == SH_PIC && (s->flipx || s->flipy))
 		putf(&g, " style:mirror=\"%s\"", s->flipx && s->flipy ? "vertical horizontal" : s->flipx ? "horizontal" : "vertical");
-	if (s->kind == SH_SHAPE) {
-		putf(&g, " fo:padding-left=\"%.4fcm\" fo:padding-top=\"%.4fcm\" fo:padding-right=\"%.4fcm\" fo:padding-bottom=\"%.4fcm\" draw:textarea-vertical-align=\"%s\"", CM(s->in[0]), CM(s->in[1]), CM(s->in[2]), CM(s->in[3]), va[s->valign > 2 ? 0 : s->valign]);
-		putf(&g, " draw:auto-grow-height=\"%s\" draw:fit-to-size=\"%s\" fo:wrap-option=\"%s\"", s->fit == FIT_GROW ? "true" : "false", s->fit == FIT_SHRINK ? "shrink-to-fit" : "false", s->wrap ? "wrap" : "no-wrap");
-		if (!s->wrap)
-			putf(&g, " draw:auto-grow-width=\"%s\"", s->fit == FIT_GROW ? "true" : "false");
-	}
+	if (s->kind == SH_SHAPE)
+		odf_box_out(&g, s);
 	put(&g, "/>");
 	snprintf(more, sizeof more, " style:parent-style-name=\"%s\"", parent);
 	const char *n = style(o, "gr", s->hold && s->hold <= HOLD_BODY ? "presentation" : "graphic", more, g.p);
@@ -349,7 +280,7 @@ static void table(Out *o, const Shape *s)
 	if (!row)
 		abort();
 	table_heights(o->d, s, 0, row);
-	put(b, "<draw:frame draw:layer=\"layout\""), named(b, s), place(o, s), put(b, "><table:table>");
+	put(b, "<draw:frame draw:layer=\"layout\""), named(b, s), odf_place_out(b, s), put(b, "><table:table>");
 	for (int c = 0; c < t->cols; c++)
 		snprintf(k, sizeof k, "<style:table-column-properties style:column-width=\"%.4fcm\" style:use-optimal-column-width=\"false\"/>", CM(t->width[c] / 20.0)), putf(b, "<table:table-column table:style-name=\"%s\"/>", style(o, "co", "table-column", "", k));
 	for (int r = 0; r < t->rows; r++) {
@@ -384,47 +315,6 @@ static void table(Out *o, const Shape *s)
 	put(b, "</table:table>"), said(o, s), put(b, "</draw:frame>");
 }
 
-static void adjusted(Buf *b, const Shape *s)   /* (where its yellow handles are) */
-{
-	put(b, " deskpad:adjusted=\"");
-	for (int i = 0; i < s->nadj; i++)
-		putf(b, "%s%d", i ? " " : "", s->adj[i]);
-	put(b, "\"");
-}
-
-static void outline(Out *o, const Shape *s)   /* (its geometry: the path itself, for any program) */
-{
-	Buf *b = &o->body;
-	Path g = {0};
-	Shape k = *s;
-	double r[4];
-	k.flipx = k.flipy = 0;
-	geom_path(&k, &g), geom_text(&k, r);
-	putf(b, "<draw:enhanced-geometry svg:viewBox=\"0 0 %ld %ld\" draw:type=\"", lround(s->w * 100), lround(s->h * 100));
-	/* (a name of our own beside it for what it is: under PowerPoint's, LibreOffice puts the text elsewhere) */
-	put(b, s->npath ? "non-primitive\"" : !strcmp(s->geom, "rect") ? "rectangle\"" : !strcmp(s->geom, "ellipse") ? "ellipse\"" : "non-primitive\"");
-	if (!s->npath)
-		put(b, " deskpad:shape=\""), esc(b, s->geom, strlen(s->geom)), put(b, "\"");
-	if (s->nadj)
-		adjusted(b, s);
-	if (s->flipx)
-		put(b, " draw:mirror-horizontal=\"true\"");
-	if (s->flipy)
-		put(b, " draw:mirror-vertical=\"true\"");
-	putf(b, " draw:text-areas=\"%ld %ld %ld %ld\" draw:enhanced-path=\"", lround(r[0] * 100), lround(r[1] * 100), lround((r[0] + r[2]) * 100), lround((r[1] + r[3]) * 100));
-	for (int i = 0; i < g.nsub; i++) {
-		int from = g.sub[i].from, to = i + 1 < g.nsub ? g.sub[i + 1].from : g.n;
-		for (int j = from; j < to; j++)
-			putf(b, "%s%ld %ld ", j == from ? "M " : j == from + 1 ? "L " : "", lround(g.xy[2 * j] * 100), lround(g.xy[2 * j + 1] * 100));
-		if (g.sub[i].closed)
-			put(b, "Z ");
-		if (i + 1 == g.nsub || g.sub[i + 1].closed != 2)   /* (a hole goes with the one before it) */
-			put(b, g.sub[i].closed ? "N " : "F N ");
-	}
-	put(b, "\"/>");
-	free(g.xy);
-}
-
 static void shape(Out *o, const Shape *s, const char *master)
 {
 	static const char *const cls[] = {"", "title", "subtitle", "outline"}, *const up[] = {"standard", "title", "subtitle", "outline1"};
@@ -438,7 +328,7 @@ static void shape(Out *o, const Shape *s, const char *master)
 		if (!(o->chart = realloc(o->chart, (size_t)(o->nchart + 1) * sizeof *o->chart)))
 			abort();
 		o->chart[o->nchart++] = s;
-		putf(b, "<draw:frame draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), place(o, s);
+		putf(b, "<draw:frame draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), odf_place_out(b, s);
 		putf(b, "><draw:object xlink:href=\"./Object %d\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>", o->nchart);
 		for (int i = 0; s->chart->from == DECK_ODP && i < s->chart->npart; i++)
 			if (*s->chart->part[i].dir)
@@ -450,7 +340,7 @@ static void shape(Out *o, const Shape *s, const char *master)
 		if (!s->pic)
 			return;
 		o->pic[s->pic] = 1;
-		putf(b, "<draw:frame draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), place(o, s);
+		putf(b, "<draw:frame draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), odf_place_out(b, s);
 		putf(b, "><draw:image xlink:href=\"Pictures/%d.%s\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"><text:p/></draw:image>", s->pic, o->d->pool->pic[s->pic - 1].kind), said(o, s), put(b, "</draw:frame>");
 		return;
 	}
@@ -459,7 +349,7 @@ static void shape(Out *o, const Shape *s, const char *master)
 		int bent = strstr(s->geom, "bentConnector") != NULL, curved = strstr(s->geom, "curvedConnector") != NULL;
 		putf(b, "<draw:%s draw:style-name=\"%s\" draw:layer=\"layout\"", bent || curved ? "connector" : "line", graphic(o, s, "standard")), named(b, s);
 		if ((bent || curved) && s->nadj)
-			adjusted(b, s);
+			odf_adjusted_out(b, s);
 		putf(b, "%s svg:x1=\"%.4fcm\" svg:y1=\"%.4fcm\" svg:x2=\"%.4fcm\" svg:y2=\"%.4fcm\"", curved ? " draw:type=\"curve\"" : "", CM(x0), CM(y0), CM(x1), CM(y1));
 		if (bent || curved) {   /* (the line itself, so that it's where it was) */
 			Path g = {0};
@@ -475,7 +365,7 @@ static void shape(Out *o, const Shape *s, const char *master)
 	}
 	if (s->hold && s->hold <= HOLD_BODY && master) {
 		snprintf(parent, sizeof parent, "%s-%s", master, up[s->hold]);
-		putf(b, "<draw:frame presentation:style-name=\"%s\" draw:layer=\"layout\" presentation:class=\"%s\"", graphic(o, s, parent), cls[s->hold]), named(b, s), place(o, s);
+		putf(b, "<draw:frame presentation:style-name=\"%s\" draw:layer=\"layout\" presentation:class=\"%s\"", graphic(o, s, parent), cls[s->hold]), named(b, s), odf_place_out(b, s);
 		if (shape_blank(s)) {
 			put(b, " presentation:placeholder=\"true\"><draw:text-box/>"), said(o, s), put(b, "</draw:frame>");
 			return;
@@ -485,12 +375,12 @@ static void shape(Out *o, const Shape *s, const char *master)
 		return;
 	}
 	if (s->kind == SH_SHAPE && !strcmp(s->geom, "rect") && !s->fill.kind && s->line == AUTO_COLOR && !s->flipx && !s->flipy) {   /* (only text) */
-		putf(b, "<draw:frame draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), place(o, s), put(b, "><draw:text-box>");
+		putf(b, "<draw:frame draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), odf_place_out(b, s), put(b, "><draw:text-box>");
 		paragraphs(o, &s->text, 0, s->text.n), put(b, "</draw:text-box>"), said(o, s), put(b, "</draw:frame>");
 		return;
 	}
-	putf(b, "<draw:custom-shape draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), place(o, s), put(b, ">"), said(o, s);
-	paragraphs(o, &s->text, 0, s->text.n), outline(o, s), put(b, "</draw:custom-shape>");
+	putf(b, "<draw:custom-shape draw:style-name=\"%s\" draw:layer=\"layout\"", graphic(o, s, "standard")), named(b, s), odf_place_out(b, s), put(b, ">"), said(o, s);
+	paragraphs(o, &s->text, 0, s->text.n), odf_outline_out(b, s), put(b, "</draw:custom-shape>");
 }
 
 /* ---- the files ---- */
@@ -642,10 +532,8 @@ int odp_save(Deck *d, const char *path)
 	}
 	put(&sty, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<office:document-styles " NS_ "><office:styles>");
 	buf_add(&sty, buf_str(&o.drawn), o.drawn.n);
-	put(&sty, "<draw:marker draw:name=\"Arrow\" svg:viewBox=\"0 0 20 30\" svg:d=\"M10 0l-10 30h20z\"/><draw:marker draw:name=\"Line_20_Arrow\" draw:display-name=\"Line Arrow\" svg:viewBox=\"0 0 1122 2243\" svg:d=\"M0 2108v17 17l12 42 30 34 38 21 43 4 29-8 30-21 25-26 13-34 343-1532 339 1520 13 42 29 34 39 21 42 4 42-12 34-30 21-42v-39-12l-4 4-440-1998-9-42-25-39-38-25-43-8-42 8-38 25-26 39-8 42z\"/>"
-	          "<draw:marker draw:name=\"Circle\" svg:viewBox=\"0 0 1131 1131\" svg:d=\"M462 1118l-102-29-102-51-93-72-72-93-51-102-29-102-13-105 13-102 29-106 51-102 72-89 93-72 102-50 102-34 106-9 101 9 106 34 98 50 93 72 72 89 51 102 29 106 13 102-13 105-29 102-51 102-72 93-93 72-98 51-106 29-101 13z\"/><draw:marker draw:name=\"Diamond\" svg:viewBox=\"0 0 10 10\" svg:d=\"M5 0l5 5-5 5-5-5z\"/>"
-	          "<draw:stroke-dash draw:name=\"Dashes\" draw:style=\"rect\" draw:dots1=\"1\" draw:dots1-length=\"400%\" draw:distance=\"200%\"/><draw:stroke-dash draw:name=\"Dots\" draw:style=\"rect\" draw:dots1=\"1\" draw:dots1-length=\"100%\" draw:distance=\"100%\"/>"
-	          "<style:default-style style:family=\"graphic\"><style:graphic-properties draw:fill=\"solid\" draw:fill-color=\"#729fcf\" draw:stroke=\"solid\" svg:stroke-color=\"#3465a4\" svg:stroke-width=\"0cm\"/><style:paragraph-properties style:writing-mode=\"lr-tb\"/><style:text-properties fo:font-family=\"'Liberation Sans'\" fo:font-size=\"18pt\" fo:color=\"#000000\"/></style:default-style><style:style style:name=\"standard\" style:family=\"graphic\"/>");
+	put(&sty, odf_tips);
+	put(&sty, "<style:default-style style:family=\"graphic\"><style:graphic-properties draw:fill=\"solid\" draw:fill-color=\"#729fcf\" draw:stroke=\"solid\" svg:stroke-color=\"#3465a4\" svg:stroke-width=\"0cm\"/><style:paragraph-properties style:writing-mode=\"lr-tb\"/><style:text-properties fo:font-family=\"'Liberation Sans'\" fo:font-size=\"18pt\" fo:color=\"#000000\"/></style:default-style><style:style style:name=\"standard\" style:family=\"graphic\"/>");
 	buf_add(&sty, buf_str(&common), common.n);
 	putf(&sty, "</office:styles><office:automatic-styles><style:page-layout style:name=\"PM1\"><style:page-layout-properties fo:margin-top=\"0cm\" fo:margin-bottom=\"0cm\" fo:margin-left=\"0cm\" fo:margin-right=\"0cm\" fo:page-width=\"%.4fcm\" fo:page-height=\"%.4fcm\" style:print-orientation=\"landscape\"/></style:page-layout>", CM(d->w), CM(d->h));
 	buf_add(&sty, buf_str(&o.master_auto), o.master_auto.n), put(&sty, "</office:automatic-styles><office:master-styles>"), buf_add(&sty, buf_str(&pages), pages.n), put(&sty, "</office:master-styles></office:document-styles>");

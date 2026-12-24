@@ -127,7 +127,7 @@ common/spd.o apps/sysinfo/main.o: common/spd.h
 EXTRA_notes = apps/notepad/view.o apps/notepad/text.o apps/notepad/syntax.o apps/notepad/colors.o $(PROOF_OBJ)
 LIBS_notes = -pthread -ldl
 # (Deskpad Works' programs share apps/works, and the readers of zipped XML their files are)
-WORKS_OBJ = apps/works/tools.o apps/works/box.o apps/works/put.o apps/works/paper.o apps/works/print.o apps/works/recover.o apps/works/metafile.o common/job.o common/zip.o common/xml.o
+WORKS_OBJ = apps/works/tools.o apps/works/box.o apps/works/put.o apps/works/paper.o apps/works/print.o apps/works/recover.o apps/works/metafile.o apps/works/color.o common/job.o common/zip.o common/xml.o
 PLOT_OBJ = apps/works/plot.o apps/works/plotfile.o
 EXTRA_sheet = $(WORKS_OBJ) $(PLOT_OBJ)
 EXTRA_write = $(WORKS_OBJ) $(PROOF_OBJ)
@@ -143,6 +143,7 @@ apps/works/tools.o: apps/works/tools.h common/toolband.h
 apps/works/metafile.o apps/sheet/pics.o apps/sheet/picfile.o apps/write/pics.o apps/write/files.o apps/write/docx.o apps/write/rtf.o: apps/works/metafile.h common/image.h
 apps/works/paper.o: apps/works/paper.h apps/works/tools.h
 $(PLOT_OBJ): apps/works/plot.h apps/works/plotfile.h apps/works/paper.h common/zip.h common/xml.h
+apps/works/color.o: apps/works/plot.h
 apps/works/recover.o: apps/works/recover.h
 apps/works/print.o: apps/works/print.h apps/works/paper.h common/job.h
 common/zip.o: common/zip.h

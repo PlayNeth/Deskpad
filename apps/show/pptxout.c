@@ -101,33 +101,14 @@ static void click(Out *o, uint32_t word)
 
 /* ---- paint ---- */
 
-static void color(Out *o, uint32_t c, int clear)
-{
-	c = c == AUTO_COLOR ? 0 : c;
-	if (clear)
-		zip_printf(o->z, "<a:srgbClr val=\"%06X\"><a:alpha val=\"%d\"/></a:srgbClr>", c, (100 - clear) * 1000);
-	else
-		zip_printf(o->z, "<a:srgbClr val=\"%06X\"/>", c);
-}
+static void color(Out *o, uint32_t c, int clear) { art_color_out(o->z, c, clear); }
 
 static void paint(Out *o, const Paint *f)
 {
-	ZipOut *z = o->z;
-	switch (f->kind) {
-	case PAINT_NONE: zip_put(z, "<a:noFill/>"); break;
-	case PAINT_SOLID: zip_put(z, "<a:solidFill>"), color(o, f->c, f->clear), zip_put(z, "</a:solidFill>"); break;
-	case PAINT_PIC: zip_printf(z, "<a:blipFill><a:blip r:embed=\"rId%d\"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>", pic_rel(o, f->pic)); break;
-	default:
-		zip_put(z, "<a:gradFill rotWithShape=\"1\"><a:gsLst>");
-		for (int i = 0; i < f->nstop; i++)
-			zip_printf(z, "<a:gs pos=\"%d\">", f->stop[i].at * 1000), color(o, f->stop[i].c, f->clear), zip_put(z, "</a:gs>");
-		zip_put(z, "</a:gsLst>");
-		if (f->kind == PAINT_SHADE)
-			zip_printf(z, "<a:lin ang=\"%d\" scaled=\"0\"/>", ((f->angle % 360 + 360) % 360) * 60000);
-		else
-			zip_put(z, "<a:path path=\"rect\"><a:fillToRect l=\"50000\" t=\"50000\" r=\"50000\" b=\"50000\"/></a:path>");
-		zip_put(z, "</a:gradFill>");
-	}
+	char id[24] = "";
+	if (f->kind == PAINT_PIC)
+		snprintf(id, sizeof id, "rId%d", pic_rel(o, f->pic));
+	art_fill_out(o->z, f, id);
 }
 
 /* ---- text ---- */
@@ -268,44 +249,6 @@ static void place(Out *o, const Shape *s, const char *tag)
 	if (s->flipy)
 		zip_put(o->z, " flipV=\"1\"");
 	zip_printf(o->z, "><a:off x=\"%ld\" y=\"%ld\"/><a:ext cx=\"%ld\" cy=\"%ld\"/></%s>", E(s->x), E(s->y), E(s->w), E(s->h), tag);
-}
-
-static void geometry(Out *o, const Shape *s)
-{
-	ZipOut *z = o->z;
-	if (s->npath) {
-		zip_put(z, "<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l=\"0\" t=\"0\" r=\"r\" b=\"b\"/><a:pathLst><a:path w=\"1000000\" h=\"1000000\">");
-		for (int i = 0; i < s->npath; i++) {
-			const PathPoint *p = &s->path[i];
-			if (p->op == P_CLOSE)
-				zip_put(z, "<a:close/>");
-			else
-				zip_printf(z, "<a:%s><a:pt x=\"%ld\" y=\"%ld\"/></a:%s>", p->op == P_MOVE ? "moveTo" : "lnTo", lround(p->x * 1e6), lround(p->y * 1e6), p->op == P_MOVE ? "moveTo" : "lnTo");
-		}
-		zip_put(z, "</a:path></a:pathLst></a:custGeom>");
-		return;
-	}
-	int had[8], n = geom_adj(s->geom, had);
-	zip_put(z, "<a:prstGeom prst=\""), zip_text(z, *s->geom ? s->geom : "rect", strlen(*s->geom ? s->geom : "rect")), zip_put(z, "\"><a:avLst>");
-	for (int i = 0; i < s->nadj; i++)
-		zip_printf(z, "<a:gd name=\"adj%.*s\" fmla=\"val %d\"/>", n == 1 && s->nadj == 1 && strcmp(s->geom, "bentConnector3") && strcmp(s->geom, "curvedConnector3") ? 0 : 1, &"12345678"[i], s->adj[i]);
-	zip_put(z, "</a:avLst></a:prstGeom>");
-}
-
-static void outline(Out *o, const Shape *s)
-{
-	static const char *const tips[] = {"none", "triangle", "arrow", "oval", "diamond"};
-	ZipOut *z = o->z;
-	if (s->line == AUTO_COLOR) {
-		zip_put(z, "<a:ln><a:noFill/></a:ln>");
-		return;
-	}
-	zip_printf(z, "<a:ln w=\"%ld\"><a:solidFill>", E(s->line_w)), color(o, s->line, 0), zip_put(z, "</a:solidFill>");
-	if (s->dash)
-		zip_printf(z, "<a:prstDash val=\"%s\"/>", s->dash == 2 ? "sysDot" : "dash");
-	if (s->kind == SH_LINE)
-		zip_printf(z, "<a:headEnd type=\"%s\"/><a:tailEnd type=\"%s\"/>", tips[s->tip0 > 4 ? 0 : s->tip0], tips[s->tip1 > 4 ? 0 : s->tip1]);
-	zip_put(z, "</a:ln>");
 }
 
 static void named(Out *o, const Shape *s, const char *other)
@@ -494,10 +437,10 @@ static void shape(Out *o, const Shape *s, int first, int idx)
 			zip_printf(z, "<p:ph type=\"%s\"%s/>", s->hold == HOLD_TITLE && first ? "ctrTitle" : ph[s->hold > 6 ? 0 : s->hold], s->hold == HOLD_SUBTITLE ? " idx=\"1\"" : s->hold == HOLD_DATE ? " sz=\"half\" idx=\"10\"" : s->hold == HOLD_FOOTER ? " sz=\"quarter\" idx=\"11\"" : s->hold == HOLD_NUMBER ? " sz=\"quarter\" idx=\"12\"" : "");
 		zip_put(z, "</p:nvPr></p:nvSpPr><p:spPr>");
 	}
-	place(o, s, "a:xfrm"), geometry(o, s);
+	place(o, s, "a:xfrm"), art_outline_out(z, s);
 	if (s->kind != SH_PIC)
 		paint(o, s->kind == SH_LINE ? &(Paint){0} : &s->fill);
-	outline(o, s);
+	art_line_out(z, s);
 	if (s->shadow)
 		zip_put(z, "<a:effectLst><a:outerShdw blurRad=\"25400\" dist=\"53882\" dir=\"2700000\" algn=\"tl\" rotWithShape=\"0\"><a:prstClr val=\"black\"><a:alpha val=\"35000\"/></a:prstClr></a:outerShdw></a:effectLst>");
 	zip_put(z, "</p:spPr>");
@@ -574,7 +517,7 @@ static void master(Out *o, int g, int num)
 		Para *p = text_push(&s.text);
 		para_free(p), *p = hold_para(o->d, k, HOLD_BODY, 0), para_add(p, words, (int)strlen(words), p->look);
 		zip_put(z, "<p:sp><p:nvSpPr>"), named(o, &s, "Text"), zip_put(z, "<p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"body\" idx=\"1\"/></p:nvPr></p:nvSpPr><p:spPr>");
-		place(o, &s, "a:xfrm"), geometry(o, &s), zip_put(z, "</p:spPr>"), body(o, &s, "p:txBody"), zip_put(z, "</p:sp>");
+		place(o, &s, "a:xfrm"), art_outline_out(z, &s), zip_put(z, "</p:spPr>"), body(o, &s, "p:txBody"), zip_put(z, "</p:sp>");
 		shape_free(&s);
 	}
 	zip_put(z, "</p:spTree></p:cSld><p:clrMap bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent1\" accent2=\"accent2\" accent3=\"accent3\" accent4=\"accent4\" accent5=\"accent5\" accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\"/><p:sldLayoutIdLst>");

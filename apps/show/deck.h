@@ -31,7 +31,7 @@ enum { TIP_NONE, TIP_ARROW, TIP_OPEN, TIP_ROUND, TIP_DIAMOND };
 enum { FIT_NONE, FIT_SHRINK, FIT_GROW };   /* (text that's too long: as it is; smaller; the shape grows) */
 enum { P_LINE, P_MOVE, P_CLOSE };
 typedef struct { float x, y; int op; } PathPoint;   /* (parts of its width and height) */
-typedef struct {
+typedef struct Shape {
 	uint8_t kind, hold, flipx, flipy, valign, fit, wrap, shadow, dash, tip0, tip1, nadj;
 	char geom[40], name[64];         /* (geom: PowerPoint's name for the outline; "" with a path: its own) */
 	double x, y, w, h, turn;         /* (points; degrees, clockwise) */
@@ -167,6 +167,4 @@ void shape_settle(Deck *d, Shape *s);         /* (as tall as its text, when it's
 enum { DRAW_EDIT = 1 };
 void slide_draw(Paper *p, Deck *d, const Slide *s, int page, int how);
 void shape_draw(Paper *p, Deck *d, const Shape *s, int page, int how);
-void pictures_forget(void);                   /* (those made to be drawn: a presentation's go with it) */
-void paint_rect(Paper *p, Deck *d, const Paint *f, double x, double y, double w, double h);
 #endif

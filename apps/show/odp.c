@@ -19,29 +19,14 @@ typedef struct {
 	struct { const char *name; int design; Shape foot[3]; int has[3]; } master[200]; int nmaster;
 	struct { char name[200]; int pic; } pics[1000]; int npics;
 	int scope;
+	Odf odf;                         /* (whose styles and pictures they are) */
 	const char *footer, *date;       /* (a slide's, when it has its own) */
 	struct { const char *name; int id; } *page; int npage;   /* (the slides there are, known before they're read: for links to them) */
 	uint32_t under;                  /* (the link of the draw:a we're in; 0: in none) */
 } In;
 
-static double len(const char *v, double other)   /* (points) */
-{
-	char *e;
-	if (!v || !*v)
-		return other;
-	double k = strtod(v, &e);
-	if (e == v || !isfinite(k))
-		return other;
-	return !strncmp(e, "cm", 2) ? k * 72 / 2.54 : !strncmp(e, "mm", 2) ? k * 72 / 25.4 : !strncmp(e, "in", 2) ? k * 72 : !strncmp(e, "px", 2) ? k * 0.75 : !strncmp(e, "pc", 2) ? k * 12 : k;
-}
-static double lena(const Node *n, const char *k, double other) { return len(at(n, k), other); }
 static int same(const char *a, const char *b) { return a && b && !strcmp(a, b); }
 static int32_t tw(double pt) { return (int32_t)lround(pt * 20); }
-
-static uint32_t color_of(const char *v, uint32_t other)
-{
-	return v && *v == '#' && strlen(v) == 7 ? (uint32_t)strtoul(v + 1, NULL, 16) : other;
-}
 
 /* ---------- styles ---------- */
 
@@ -120,7 +105,7 @@ static void look_in(const In *in, const Node *t, Look *l)
 		look_font(l, f);
 	}
 	if ((v = at(t, "font-size"))) {
-		double k = strchr(v, '%') ? l->size * strtod(v, NULL) / 100 : len(v, 18) * 2;
+		double k = strchr(v, '%') ? l->size * strtod(v, NULL) / 100 : odf_len(v, 18) * 2;
 		l->size = (uint16_t)fmin(fmax(k + 0.5, 2), 1600);
 	}
 	if ((v = at(t, "font-weight")))
@@ -138,11 +123,11 @@ static void look_in(const In *in, const Node *t, Look *l)
 	if ((v = at(t, "text-position")))
 		l->flags = (uint16_t)((l->flags & ~(L_SUP | L_SUB)) | (!strncmp(v, "super", 5) || atoi(v) > 0 ? L_SUP : !strncmp(v, "sub", 3) || atoi(v) < 0 ? L_SUB : 0));
 	if ((v = at(t, "color")))
-		l->color = color_of(v, l->color);
+		l->color = odf_color(v, l->color);
 	if ((v = at(t, "use-window-font-color")) && !strcmp(v, "true"))
 		l->color = AUTO_COLOR;
 	if ((v = at(t, "background-color")))
-		l->back = color_of(v, AUTO_COLOR);
+		l->back = odf_color(v, AUTO_COLOR);
 }
 
 static void set_in(const Node *p, Set *s)
@@ -151,19 +136,19 @@ static void set_in(const Node *p, Set *s)
 	if (!p)
 		return;
 	if ((v = at(p, "margin-left")))
-		s->left = tw(len(v, 0));
+		s->left = tw(odf_len(v, 0));
 	if ((v = at(p, "margin-right")))
-		s->right = tw(len(v, 0));
+		s->right = tw(odf_len(v, 0));
 	if ((v = at(p, "text-indent")))
-		s->first = tw(len(v, 0));
+		s->first = tw(odf_len(v, 0));
 	if ((v = at(p, "margin-top")))
-		s->before = tw(len(v, 0));
+		s->before = tw(odf_len(v, 0));
 	if ((v = at(p, "margin-bottom")))
-		s->after = tw(len(v, 0));
+		s->after = tw(odf_len(v, 0));
 	if ((v = at(p, "line-height")) && strcmp(v, "normal"))
-		s->spacing = strchr(v, '%') ? SP_TIMES : SP_EXACT, s->line = strchr(v, '%') ? (int32_t)(strtod(v, NULL) * 2.4 + 0.5) : tw(len(v, 12));
+		s->spacing = strchr(v, '%') ? SP_TIMES : SP_EXACT, s->line = strchr(v, '%') ? (int32_t)(strtod(v, NULL) * 2.4 + 0.5) : tw(odf_len(v, 12));
 	if ((v = at(p, "line-height-at-least")))
-		s->spacing = SP_LEAST, s->line = tw(len(v, 12));
+		s->spacing = SP_LEAST, s->line = tw(odf_len(v, 12));
 	if ((v = at(p, "writing-mode")))
 		s->rtl = !strncmp(v, "rl", 2);
 	if ((v = at(p, "text-align")))
@@ -173,11 +158,11 @@ static void set_in(const Node *p, Set *s)
 	for (const Node *t = kid(p, "tab-stops") ? kid(p, "tab-stops")->kid : NULL; t && s->ntab < MAX_TABS; t = t->next)
 		if (is(t, "tab-stop")) {
 			const char *k = at(t, "type");
-			s->tab[s->ntab++] = (TabStop){tw(lena(t, "position", 0)), same(k, "center") ? TAB_CENTER : same(k, "right") ? TAB_RIGHT : same(k, "char") ? TAB_DECIMAL : TAB_LEFT, 0};
+			s->tab[s->ntab++] = (TabStop){tw(odf_lena(t, "position", 0)), same(k, "center") ? TAB_CENTER : same(k, "right") ? TAB_RIGHT : same(k, "char") ? TAB_DECIMAL : TAB_LEFT, 0};
 		}
 }
 
-/* ---------- pictures, fills and lines ---------- */
+/* ---------- pictures ---------- */
 
 static int picture_in(In *in, const char *name)
 {
@@ -201,116 +186,8 @@ static int picture_in(In *in, const char *name)
 	return pic;
 }
 
-typedef struct { const char *fill, *color, *shade, *image, *clear, *stroke, *line, *width, *dash, *m0, *m1; int shadow; } Drawn;   /* (as the styles have it, till the last has said) */
-
-static Paint paint_of(In *in, const Drawn *w, Paint other)
-{
-	Paint p = {0};
-	double k = w->clear ? strtod(w->clear, NULL) : 100;
-	if (!w->fill)
-		return other;
-	if (!strcmp(w->fill, "none"))
-		return p;
-	p = paint_solid(color_of(w->color, 0x729fcf));
-	if (!strcmp(w->fill, "gradient")) {
-		const Node *g = style(in, "gradient", w->shade);
-		const char *st = at(g, "style"), *an = at(g, "angle");
-		if (g) {
-			double a = an ? strtod(an, NULL) : 0;
-			uint32_t c0 = color_of(at(g, "start-color"), 0), c1 = color_of(at(g, "end-color"), 0xffffff);
-			if (an && !strstr(an, "deg") && !strstr(an, "rad"))
-				a /= 10;   /* (a number alone: tenths of a degree) */
-			p.angle = (int16_t)(((90 - (int)lround(a)) % 360 + 360) % 360);
-			int from = (int)(at_num(g, "border", 0));
-			p.kind = same(st, "linear") || same(st, "axial") || !st ? PAINT_SHADE : PAINT_ROUND, p.c = c0;
-			for (const Node *q = g->kid; q && p.nstop < STOPS; q = q->next)
-				if (is(q, "gradient-stop"))
-					p.stop[p.nstop].c = color_of(at(q, "color-value"), 0), p.stop[p.nstop++].at = (int)lround(at_num(q, "offset", 0) * 100);
-			if (p.nstop < 2) {
-				p.nstop = 0;
-				if (same(st, "axial"))
-					p.nstop = 3, p.stop[0].c = p.stop[2].c = c1, p.stop[1].c = c0, p.stop[1].at = 50, p.stop[2].at = 100;
-				else
-					p.nstop = 2, p.stop[0].c = c0, p.stop[0].at = from > 90 ? 90 : from, p.stop[1].c = c1, p.stop[1].at = 100;
-			}
-			if (p.kind == PAINT_ROUND) {   /* (its own go from the edge in: the other way round) */
-				p.angle = 0;
-				for (int i = 0; i < p.nstop / 2; i++) {
-					uint32_t t = p.stop[i].c;
-					int m = p.stop[i].at;
-					p.stop[i].c = p.stop[p.nstop - 1 - i].c, p.stop[p.nstop - 1 - i].c = t;
-					p.stop[i].at = 100 - p.stop[p.nstop - 1 - i].at, p.stop[p.nstop - 1 - i].at = 100 - m;
-				}
-			}
-		}
-	} else if (!strcmp(w->fill, "bitmap")) {
-		int pic = picture_in(in, at(style(in, "fill-image", w->image), "href"));
-		p = pic ? (Paint){.kind = PAINT_PIC, .pic = pic} : paint_solid(0xd9d9d9);
-	}
-	p.clear = (uint8_t)(k < 0 || k > 100 ? 0 : 100 - k);
-	return p;
-}
-
-static void drawn_in(const Node *g, Drawn *w, Shape *s)
-{
-	static const char *const pads[] = {"padding-left", "padding-top", "padding-right", "padding-bottom"};
-	const char *v;
-	if (!g)
-		return;
-#define TAKE(field, key) if ((v = at(g, key))) w->field = v
-	TAKE(fill, "fill"); TAKE(color, "fill-color"); TAKE(shade, "fill-gradient-name"); TAKE(image, "fill-image-name"); TAKE(clear, "opacity"); TAKE(stroke, "stroke"); TAKE(line, "stroke-color"); TAKE(width, "stroke-width"); TAKE(dash, "stroke-dash"); TAKE(m0, "marker-start"); TAKE(m1, "marker-end");
-	if ((v = at(g, "shadow")))
-		w->shadow = !strcmp(v, "visible");
-	if (!s)
-		return;
-	if ((v = at(g, "padding")))
-		for (int i = 0; i < 4; i++)
-			s->in[i] = (float)len(v, 0);
-	for (int i = 0; i < 4; i++)
-		if ((v = at(g, pads[i])))
-			s->in[i] = (float)len(v, 0);
-	if ((v = at(g, "textarea-vertical-align")))
-		s->valign = !strcmp(v, "middle") ? 1 : !strcmp(v, "bottom") ? 2 : 0;
-	if ((v = at(g, "auto-grow-height")))
-		s->fit = !strcmp(v, "true") ? FIT_GROW : s->fit == FIT_GROW ? FIT_NONE : s->fit;
-	if ((v = at(g, "fit-to-size")))
-		s->fit = !strcmp(v, "shrink-to-fit") ? FIT_SHRINK : s->fit == FIT_SHRINK ? FIT_NONE : s->fit;
-	if ((v = at(g, "wrap-option")))
-		s->wrap = strcmp(v, "no-wrap") != 0;
-	if ((v = at(g, "auto-grow-width")) && !strcmp(v, "true"))
-		s->wrap = 0;
-	if ((v = at(g, "mirror")))
-		s->flipx = strstr(v, "horizontal") != NULL, s->flipy = strstr(v, "vertical") != NULL;
-	if ((v = at(g, "clip")) && !strncmp(v, "rect(", 5)) {
-		double q[4] = {0};
-		const char *p = v + 5;
-		for (int i = 0; i < 4 && *p && *p != ')'; i++) {   /* (top, right, bottom, left) */
-			q[i] = len(p, 0);
-			p += strcspn(p, ", )"), p += strspn(p, ", ");
-		}
-		s->crop[0] = (float)q[3], s->crop[1] = (float)q[0], s->crop[2] = (float)q[1], s->crop[3] = (float)q[2];   /* (lengths, made parts once the picture's known) */
-	}
-}
-
-static int tip_of(const char *m)
-{
-	return !m || !*m ? TIP_NONE : strstr(m, "ircle") ? TIP_ROUND : strstr(m, "iamond") || strstr(m, "quare") ? TIP_DIAMOND : strstr(m, "ine") || strstr(m, "pen") ? TIP_OPEN : TIP_ARROW;
-}
-
-static void line_of_(In *in, const Drawn *w, Shape *s)
-{
-	if (w->stroke)
-		s->line = !strcmp(w->stroke, "none") ? AUTO_COLOR : color_of(w->line, 0x3465a4);
-	s->line_w = (float)len(w->width, 0);
-	s->line_w = s->line_w < 0.3f ? 0.5f : s->line_w;
-	if (w->stroke && !strcmp(w->stroke, "dash")) {
-		const Node *d = style(in, "stroke-dash", w->dash);
-		const char *a = at(d, "dots1-length");
-		s->dash = !a || (strchr(a, '%') ? strtod(a, NULL) <= 150 : len(a, 0) <= s->line_w * 1.5) ? 2 : 1;
-	}
-	s->tip0 = (uint8_t)tip_of(w->m0), s->tip1 = (uint8_t)tip_of(w->m1);
-	s->shadow = (uint8_t)w->shadow;
-}
+static int picture_by(void *in, const char *href) { return picture_in(in, href); }
+static const Node *style_by(void *in, const char *family, const char *name) { return style(in, family, name); }
 
 /* ---------- text ---------- */
 
@@ -332,9 +209,9 @@ static void list_set(In *in, const Node *ls, int lv, const int *from, Set *s)
 		return;
 	const Node *p = kid(v, "list-level-properties"), *a = kid(p, "list-level-label-alignment");
 	const char *t = at(v, "bullet-char"), *f = at(v, "num-format"), *su = at(v, "num-suffix"), *face = at(kid(v, "text-properties"), "font-family");
-	double before = lena(p, "space-before", 0), wide = lena(p, "min-label-width", 0);
+	double before = odf_lena(p, "space-before", 0), wide = odf_lena(p, "min-label-width", 0);
 	if (a)
-		s->left = tw(lena(a, "margin-left", 0)), s->first = tw(lena(a, "text-indent", 0));
+		s->left = tw(odf_lena(a, "margin-left", 0)), s->first = tw(odf_lena(a, "text-indent", 0));
 	else
 		s->left += tw(before + wide), s->first = -tw(wide);
 	s->level = (uint8_t)lv;
@@ -536,321 +413,6 @@ static void text_in(In *in, const Node *n, const Base *b, const Node *ls, int lv
 	}
 }
 
-/* ---------- outlines ---------- */
-
-static const struct { const char *odf, *ours; } shapes_[] = {{"rectangle", "rect"}, {"round-rectangle", "roundRect"}, {"ellipse", "ellipse"}, {"isosceles-triangle", "triangle"}, {"right-triangle", "rtTriangle"}, {"diamond", "diamond"}, {"parallelogram", "parallelogram"}, {"trapezoid", "trapezoid"},
-	{"pentagon", "pentagon"}, {"hexagon", "hexagon"}, {"octagon", "octagon"}, {"cross", "plus"}, {"ring", "donut"}, {"frame", "frame"}, {"can", "can"}, {"cube", "cube"}, {"star4", "star4"}, {"star5", "star5"}, {"star6", "star6"}, {"star8", "star8"}, {"star12", "star12"}, {"star24", "star24"},
-	{"right-arrow", "rightArrow"}, {"left-arrow", "leftArrow"}, {"up-arrow", "upArrow"}, {"down-arrow", "downArrow"}, {"left-right-arrow", "leftRightArrow"}, {"up-down-arrow", "upDownArrow"}, {"chevron", "chevron"}, {"pentagon-right", "homePlate"}, {"notched-right-arrow", "notchedRightArrow"},
-	{"heart", "heart"}, {"sun", "sun"}, {"moon", "moon"}, {"lightning", "lightningBolt"}, {"cloud", "cloud"}, {"smiley", "smileyFace"}, {"rectangular-callout", "wedgeRectCallout"}, {"round-rectangular-callout", "wedgeRoundRectCallout"}, {"round-callout", "wedgeEllipseCallout"},
-	{"left-bracket", "leftBracket"}, {"right-bracket", "rightBracket"}, {"left-brace", "leftBrace"}, {"right-brace", "rightBrace"}, {"flowchart-process", "flowChartProcess"}, {"flowchart-decision", "flowChartDecision"}, {"flowchart-terminator", "flowChartTerminator"}, {"flowchart-data", "flowChartInputOutput"},
-	{"flowchart-connector", "flowChartConnector"}, {"flowchart-alternate-process", "flowChartAlternateProcess"}, {"flowchart-preparation", "flowChartPreparation"}, {"flowchart-document", "flowChartDocument"}, {"flowchart-magnetic-disk", "flowChartMagneticDisk"}, {"flowchart-delay", "flowChartDelay"}};
-
-/* an SVG path (svg:d) in a box, as parts of it */
-static void svg_in(Shape *s, const char *d, const char *box)
-{
-	double b[4] = {0, 0, 1, 1}, x = 0, y = 0, sx0 = 0, sy0 = 0, hx = 0, hy = 0;
-	if (!d || !box || sscanf(box, "%lf %lf %lf %lf", &b[0], &b[1], &b[2], &b[3]) != 4)
-		return;
-	b[2] = b[2] > 0 ? b[2] : 1, b[3] = b[3] > 0 ? b[3] : 1;
-	char op = 'M', was = 0;
-#define X(v) (((v) - b[0]) / b[2])
-#define Y(v) (((v) - b[1]) / b[3])
-	while (*d) {
-		d += strspn(d, " ,\t\n\r");
-		if (isalpha((unsigned char)*d))
-			op = *d++;
-		else if (!*d)
-			break;
-		int rel = islower((unsigned char)op), up = toupper((unsigned char)op), need = up == 'M' || up == 'L' || up == 'T' ? 2 : up == 'H' || up == 'V' ? 1 : up == 'C' ? 6 : up == 'S' || up == 'Q' ? 4 : up == 'A' ? 7 : 0;
-		double q[8] = {0};
-		for (int i = 0; i < need; i++) {
-			char *e;
-			d += strspn(d, " ,\t\n\r");
-			q[i] = strtod(d, &e);
-			if (e == d)
-				return;
-			d = e;
-		}
-		if (rel && need && up != 'A' && up != 'V' && up != 'H')
-			for (int i = 0; i < need; i += 2)
-				q[i] += x, q[i + 1] += y;
-		if (up == 'Z') {
-			path_point(s, 0, 0, P_CLOSE), x = sx0, y = sy0;
-			continue;
-		}
-		if (up == 'M')
-			path_point(s, X(q[0]), Y(q[1]), P_MOVE), x = sx0 = q[0], y = sy0 = q[1], op = rel ? 'l' : 'L';
-		else if (up == 'L' || up == 'T')
-			path_point(s, X(q[0]), Y(q[1]), P_LINE), x = q[0], y = q[1];
-		else if (up == 'H')
-			x = rel ? x + q[0] : q[0], path_point(s, X(x), Y(y), P_LINE);
-		else if (up == 'V')
-			y = rel ? y + q[0] : q[0], path_point(s, X(x), Y(y), P_LINE);
-		else if (up == 'C' || up == 'S' || up == 'Q') {
-			double c[6];
-			if (up == 'C')
-				memcpy(c, q, sizeof c);
-			else if (up == 'S')
-				c[0] = strchr("CS", was) && was ? 2 * x - hx : x, c[1] = strchr("CS", was) && was ? 2 * y - hy : y, c[2] = q[0], c[3] = q[1], c[4] = q[2], c[5] = q[3];
-			else
-				c[0] = x + 2.0 / 3 * (q[0] - x), c[1] = y + 2.0 / 3 * (q[1] - y), c[2] = q[2] + 2.0 / 3 * (q[0] - q[2]), c[3] = q[3] + 2.0 / 3 * (q[1] - q[3]), c[4] = q[2], c[5] = q[3];
-			hx = c[2], hy = c[3];
-			double k[6] = {X(c[0]), Y(c[1]), X(c[2]), Y(c[3]), X(c[4]), Y(c[5])};
-			path_curve(s, X(x), Y(y), k), x = c[4], y = c[5];
-		} else if (up == 'A') {
-			x = rel ? x + q[5] : q[5], y = rel ? y + q[6] : q[6];
-			path_point(s, X(x), Y(y), P_LINE);
-		} else
-			d++;
-		was = (char)up;
-	}
-}
-
-/* a custom shape's own path (draw:enhanced-path), its numbers worked out from its equations */
-typedef struct { const Node *g; double mod[16], left, top, w, h; double eq[128]; const char *name[128]; int neq, deep; } Enh;
-static double sum(Enh *e, const char **p);
-
-static double value(Enh *e, const char **p)
-{
-	const char *t = *p += strspn(*p, " ,");
-	double v = 0;
-	char *z;
-	int minus = 0;
-	for (; *t == '-' || *t == ' '; t++)
-		minus ^= *t == '-';
-	if (minus || t != *p) {   /* (however many there are) */
-		*p = t;
-		v = *t ? value(e, p) : 0;
-		return minus ? -v : v;
-	}
-	if (*t == '(') {
-		*p = t + 1, v = sum(e, p), *p += strspn(*p, " ");
-		*p += **p == ')';
-		return v;
-	}
-	if (*t == '$') {
-		int i = (int)strtol(t + 1, &z, 10);
-		*p = z;
-		return i >= 0 && i < 16 ? e->mod[i] : 0;
-	}
-	if (*t == '?') {
-		size_t n = strcspn(++t, " ,+-*/()");
-		*p = t + n;
-		for (int i = 0; i < e->neq; i++)
-			if (strlen(e->name[i]) == n && !strncmp(e->name[i], t, n))
-				return e->eq[i];
-		return 0;
-	}
-	if (isalpha((unsigned char)*t)) {
-		size_t n = strspn(t, "abcdefghijklmnopqrstuvwxyz0123456789");
-		*p = t + n;
-		if (t[n] == '(') {
-			double a[3] = {0};
-			++*p;
-			for (int i = 0; i < 3; i++) {
-				a[i] = sum(e, p), *p += strspn(*p, " ");
-				if (**p != ',')
-					break;
-				++*p;
-			}
-			*p += **p == ')';
-			return !strncmp(t, "sqrt", n) ? sqrt(fmax(a[0], 0)) : !strncmp(t, "abs", n) ? fabs(a[0]) : !strncmp(t, "sin", n) ? sin(a[0]) : !strncmp(t, "cos", n) ? cos(a[0]) : !strncmp(t, "tan", n) ? tan(a[0]) : !strncmp(t, "atan2", n) ? atan2(a[0], a[1]) : !strncmp(t, "atan", n) ? atan(a[0]) : !strncmp(t, "min", n) ? fmin(a[0], a[1]) : !strncmp(t, "max", n) ? fmax(a[0], a[1]) : !strncmp(t, "if", n) ? a[0] > 0 ? a[1] : a[2] : 0;
-		}
-		return !strncmp(t, "left", n) ? e->left : !strncmp(t, "top", n) ? e->top : !strncmp(t, "right", n) ? e->left + e->w : !strncmp(t, "bottom", n) ? e->top + e->h : !strncmp(t, "width", n) || !strncmp(t, "logwidth", n) ? e->w : !strncmp(t, "height", n) || !strncmp(t, "logheight", n) ? e->h : !strncmp(t, "pi", n) ? M_PI : 0;
-	}
-	v = strtod(t, &z);
-	*p = z == t ? t + (*t != 0) : z;
-	return v;
-}
-
-static double product(Enh *e, const char **p)
-{
-	double v = value(e, p);
-	for (;;) {
-		*p += strspn(*p, " ");
-		if (**p == '*')
-			++*p, v *= value(e, p);
-		else if (**p == '/') {
-			++*p;
-			double k = value(e, p);
-			v = k ? v / k : 0;
-		} else
-			return v;
-	}
-}
-
-static double sum(Enh *e, const char **p)
-{
-	if (++e->deep > 60) {
-		e->deep--;
-		*p += strlen(*p);
-		return 0;
-	}
-	double v = product(e, p);
-	for (;;) {
-		*p += strspn(*p, " ");
-		if (**p == '+')
-			++*p, v += product(e, p);
-		else if (**p == '-')
-			++*p, v -= product(e, p);
-		else {
-			e->deep--;
-			return v;
-		}
-	}
-}
-
-static void enhanced(const Node *g, Shape *s)
-{
-	static Enh e;
-	const char *v = at(g, "viewBox"), *m = at(g, "modifiers"), *p = at(g, "enhanced-path");
-	double b[4] = {0, 0, 21600, 21600}, x = 0, y = 0;
-	memset(&e, 0, sizeof e);
-	if (v)
-		(void)sscanf(v, "%lf %lf %lf %lf", &b[0], &b[1], &b[2], &b[3]);
-	if ((v = at(g, "sub-view-size")) && (b[2] <= 0 || b[3] <= 0))
-		(void)sscanf(v, "%lf %lf", &b[2], &b[3]);
-	e.g = g, e.left = b[0], e.top = b[1], e.w = b[2], e.h = b[3];
-	if (e.w <= 0 || e.h <= 0)
-		e.w = e.w > 0 ? e.w : s->w * 100, e.h = e.h > 0 ? e.h : s->h * 100;
-	for (int i = 0; m && *m && i < 16; i++) {
-		char *z;
-		e.mod[i] = strtod(m, &z);
-		if (z == m)
-			break;
-		m = z;
-	}
-	for (const Node *q = g ? g->kid : NULL; q && e.neq < 128; q = q->next)
-		if (is(q, "equation") && at(q, "name") && at(q, "formula")) {
-			const char *f = at(q, "formula");
-			double r = sum(&e, &f);
-			e.name[e.neq] = at(q, "name"), e.eq[e.neq++] = isfinite(r) ? r : 0;
-		}
-	char op = 'M';
-	while (p && *p) {
-		p += strspn(p, " ,\t\n");
-		if (!*p)
-			break;
-		if (isupper((unsigned char)*p) && (!p[1] || strchr(" 0123456789-?$,", p[1])))
-			op = *p++;
-		else if (isalpha((unsigned char)*p) && !strchr("ltrbwhp", *p)) {
-			p++;
-			continue;
-		}
-		int need = strchr("ML", op) ? 2 : op == 'C' ? 6 : op == 'Q' ? 4 : strchr("TU", op) ? 6 : strchr("ABVW", op) ? 8 : strchr("XY", op) ? 2 : op == 'G' ? 4 : 0;
-		if (op == 'Z')
-			path_point(s, 0, 0, P_CLOSE);
-		if (!need) {
-			if (!strchr("ZNFS", op))
-				p += strcspn(p, "MLCZNQTUABVWXYFSG");
-			op = strchr("ZNFS", op) ? 'M' : op;
-			if (isdigit((unsigned char)*p))
-				p++;
-			continue;
-		}
-		double q[8];
-		p += strspn(p, " ,\t\n");
-		if (!*p || isupper((unsigned char)*p))
-			continue;
-		for (int i = 0; i < need; i++) {
-			p += strspn(p, " ,\t\n");
-			q[i] = *p && !isupper((unsigned char)*p) ? value(&e, &p) : 0;
-			q[i] = isfinite(q[i]) ? q[i] : 0;
-		}
-#define EX(a) (((a) - e.left) / e.w)
-#define EY(a) (((a) - e.top) / e.h)
-		if (op == 'M' || op == 'L')
-			path_point(s, EX(q[0]), EY(q[1]), op == 'M' ? P_MOVE : P_LINE), x = q[0], y = q[1], op = 'L';
-		else if (op == 'C' || op == 'Q') {
-			double c[6] = {q[0], q[1], q[2], q[3], q[4], q[5]};
-			if (op == 'Q')
-				c[0] = x + 2.0 / 3 * (q[0] - x), c[1] = y + 2.0 / 3 * (q[1] - y), c[2] = q[2] + 2.0 / 3 * (q[0] - q[2]), c[3] = q[3] + 2.0 / 3 * (q[1] - q[3]), c[4] = q[2], c[5] = q[3];
-			double k[6] = {EX(c[0]), EY(c[1]), EX(c[2]), EY(c[3]), EX(c[4]), EY(c[5])};
-			path_curve(s, EX(x), EY(y), k), x = c[4], y = c[5];
-		} else if (op == 'X' || op == 'Y') {   /* (a quarter of an ellipse, leaving across or down) */
-			double k = 0.5523, c[6] = {op == 'X' ? x + (q[0] - x) * k : x, op == 'X' ? y : y + (q[1] - y) * k, op == 'X' ? q[0] : q[0] - (q[0] - x) * k, op == 'X' ? q[1] - (q[1] - y) * k : q[1], q[0], q[1]};
-			double d[6] = {EX(c[0]), EY(c[1]), EX(c[2]), EY(c[3]), EX(c[4]), EY(c[5])};
-			path_curve(s, EX(x), EY(y), d), x = q[0], y = q[1], op = op == 'X' ? 'Y' : 'X';
-		} else {
-			double cx, cy, rx, ry, a0, sw;
-			if (op == 'G')
-				rx = q[0], ry = q[1], a0 = q[2] * M_PI / 180, sw = q[3] * M_PI / 180, cx = x - rx * cos(a0), cy = y - ry * sin(a0);
-			else if (op == 'T' || op == 'U')
-				cx = q[0], cy = q[1], rx = q[2], ry = q[3], a0 = q[4] * M_PI / 180, sw = (q[5] - q[4]) * M_PI / 180;
-			else {
-				cx = (q[0] + q[2]) / 2, cy = (q[1] + q[3]) / 2, rx = fabs(q[2] - q[0]) / 2, ry = fabs(q[3] - q[1]) / 2;
-				a0 = atan2((q[5] - cy) / fmax(ry, 1e-6), (q[4] - cx) / fmax(rx, 1e-6)), sw = atan2((q[7] - cy) / fmax(ry, 1e-6), (q[6] - cx) / fmax(rx, 1e-6)) - a0;
-				int cw = op == 'W' || op == 'V';
-				sw = cw ? sw <= 0 ? sw + 2 * M_PI : sw : sw >= 0 ? sw - 2 * M_PI : sw;
-			}
-			int n = 3 + (int)(fabs(sw) * 8);
-			n = n > 120 ? 120 : n;
-			for (int i = 0; i <= n; i++)
-				x = cx + rx * cos(a0 + sw * i / n), y = cy + ry * sin(a0 + sw * i / n), path_point(s, EX(x), EY(y), !i && (op == 'U' || op == 'B' || op == 'V' || !s->npath) ? P_MOVE : P_LINE);
-		}
-	}
-}
-
-static int numbers(const char *m, double *q)   /* (up to 8 of them) */
-{
-	int n = 0;
-	for (char *e; m && *m && n < 8; m = e) {
-		q[n] = strtod(m, &e);
-		if (e == m)
-			break;
-		q[n] = isfinite(q[n]) ? fmin(fmax(q[n], -1e8), 1e8) : 0, n++;
-	}
-	return n;
-}
-
-static void custom(const Node *g, Shape *s)
-{
-	const char *t = at(g, "type"), *m = at(g, "shape") ? at(g, "adjusted") : at(g, "modifiers"), *v;
-	double q[8] = {0}, ss = fmax(fmin(s->w, s->h), 1);
-	int n = 0, raw = 0;
-	*s->geom = 0;
-	if ((v = at(g, "mirror-horizontal")))
-		s->flipx ^= !strcmp(v, "true");
-	if ((v = at(g, "mirror-vertical")))
-		s->flipy ^= !strcmp(v, "true");
-	n = numbers(m, q);
-	if (at(g, "shape"))   /* (written by us) */
-		snprintf(s->geom, sizeof s->geom, "%.39s", at(g, "shape")), raw = 1;
-	else if (t && !strncmp(t, "ooxml-", 6) && geom_known(t + 6))
-		snprintf(s->geom, sizeof s->geom, "%.39s", t + 6), raw = 1;
-	for (size_t i = 0; t && !raw && i < sizeof shapes_ / sizeof *shapes_; i++)
-		if (!strcmp(shapes_[i].odf, t))
-			snprintf(s->geom, sizeof s->geom, "%s", shapes_[i].ours);
-	if (!*s->geom) {
-		enhanced(g, s);
-		if (!s->npath)
-			snprintf(s->geom, sizeof s->geom, "rect");
-		return;
-	}
-	int had[8] = {0}, k = geom_adj(s->geom, had);
-	if (!k || !n)
-		return;
-	const char *o = s->geom;
-	if (raw)
-		for (int i = 0; i < n && i < k; i++)
-			s->adj[i] = (int)q[i], s->nadj = (uint8_t)(i + 1);
-	else if (strstr(o, "Callout") && n > 1)
-		s->adj[0] = (int)((q[0] / 21600 - 0.5) * 1e5), s->adj[1] = (int)((q[1] / 21600 - 0.5) * 1e5), s->nadj = 2;
-	else if ((!strcmp(o, "rightArrow") || !strcmp(o, "leftArrow") || !strcmp(o, "upArrow") || !strcmp(o, "downArrow") || !strcmp(o, "leftRightArrow") || !strcmp(o, "upDownArrow")) && n > 1) {
-		int back = !strcmp(o, "rightArrow") || !strcmp(o, "downArrow"), up = strstr(o, "up") || !strcmp(o, "downArrow");
-		s->adj[0] = (int)((1 - 2 * q[1] / 21600) * 1e5), s->adj[1] = (int)((back ? 21600 - q[0] : q[0]) / 21600 * (up ? s->h : s->w) / ss * 1e5), s->nadj = 2;
-	} else if (!strcmp(o, "chevron") || !strcmp(o, "homePlate"))
-		s->adj[0] = (int)((21600 - q[0]) / 21600 * s->w / ss * 1e5), s->nadj = 1;
-	else if (!strcmp(o, "parallelogram") || !strcmp(o, "trapezoid") || !strcmp(o, "hexagon"))
-		s->adj[0] = (int)(q[0] / 21600 * s->w / ss * 1e5), s->nadj = 1;
-	else if (!strncmp(o, "star", 4))
-		s->adj[0] = (int)((0.5 - q[0] / 21600) * 1e5), s->nadj = strcmp(o, "star5") ? 1 : 0;
-	else if (!strcmp(o, "can"))
-		s->adj[0] = (int)(q[0] / 21600 * s->h / ss * 1e5 * 2), s->nadj = 1;
-	else if (!strcmp(o, "roundRect") || !strcmp(o, "triangle") || !strcmp(o, "octagon") || !strcmp(o, "plus") || !strcmp(o, "donut") || !strcmp(o, "frame") || !strcmp(o, "cube"))
-		s->adj[0] = (int)(q[0] / 21600 * 1e5), s->nadj = 1;
-}
-
 /* ---------- charts ---------- */
 
 /* one that's within the file ("./Object 1"), with all that its folder has */
@@ -896,40 +458,6 @@ static ChartDoc *chart_in(In *in, const char *href)
 
 typedef void (*Taken)(In *in, void *arg, Shape s, const char *what);
 
-static void place_in(const Node *n, Shape *s)
-{
-	const char *t = at(n, "transform");
-	s->x = lena(n, "x", 0), s->y = lena(n, "y", 0), s->w = lena(n, "width", 0), s->h = lena(n, "height", 0);
-	if (!t)
-		return;
-	double a = 0, cx = s->x + s->w / 2, cy = s->y + s->h / 2;
-	for (const char *p = t; *p;) {   /* (one after another, about the slide's corner) */
-		p += strspn(p, " ,");
-		const char *o = strchr(p, '(');
-		if (!o)
-			break;
-		char *e;
-		double u, v = 0;
-		const char *q = o + 1;
-		u = !strncmp(p, "translate", 9) ? len(q, 0) : strtod(q, NULL);
-		(void)strtod(q, &e), q = e + strcspn(e, " ,)"), q += strspn(q, " ,");
-		if (*q != ')')
-			v = !strncmp(p, "translate", 9) ? len(q, 0) : strtod(q, NULL);
-		if (!strncmp(p, "rotate", 6)) {
-			double x = cx * cos(u) + cy * sin(u), y = -cx * sin(u) + cy * cos(u);
-			cx = x, cy = y, a += u;
-		} else if (!strncmp(p, "translate", 9))
-			cx += u, cy += v;
-		p = strchr(o, ')');
-		if (!p)
-			break;
-		p++;
-	}
-	s->x = cx - s->w / 2, s->y = cy - s->h / 2, s->turn = isfinite(a) ? fmod(fmod(-a * 180 / M_PI, 360) + 360, 360) : 0;
-	if (s->turn > 359.99)
-		s->turn = 0;
-}
-
 static void table_in(In *in, const Node *t, const Base *b, Shape *s)
 {
 	int rows = 0, cols = 0, cw = 0;
@@ -937,7 +465,7 @@ static void table_in(In *in, const Node *t, const Base *b, Shape *s)
 	for (const Node *n = t->kid; n; n = n->next)
 		if (is(n, "table-column"))
 			for (int k = (int)at_num(n, "number-columns-repeated", 1); k > 0 && cw < 128; k--)
-				width[cw++] = tw(lena(kid(style(in, "table-column", at(n, "style-name")), "table-column-properties"), "column-width", 72));
+				width[cw++] = tw(odf_lena(kid(style(in, "table-column", at(n, "style-name")), "table-column-properties"), "column-width", 72));
 	const Node *in_rows[2000];
 	for (const Node *n = t->kid; n; n = n->next) {
 		const Node *g = is(n, "table-header-rows") || is(n, "table-rows") ? n->kid : is(n, "table-row") ? n : NULL;
@@ -966,7 +494,7 @@ static void table_in(In *in, const Node *t, const Base *b, Shape *s)
 		o->width[c] = width[c] ? width[c] : tw(s->w / cols);
 	for (int r = 0; r < rows; r++) {
 		int c = 0;
-		o->height[r] = tw(lena(kid(style(in, "table-row", at(in_rows[r], "style-name")), "table-row-properties"), "row-height", 0));
+		o->height[r] = tw(odf_lena(kid(style(in, "table-row", at(in_rows[r], "style-name")), "table-row-properties"), "row-height", 0));
 		const char *rowcell = at(in_rows[r], "default-cell-style-name");
 		for (const Node *k = in_rows[r]->kid; k; k = k->next) {
 			int gone = is(k, "covered-table-cell"), rep = (int)fmin(fmax(at_num(k, "number-columns-repeated", 1), 1), 128);
@@ -976,7 +504,7 @@ static void table_in(In *in, const Node *t, const Base *b, Shape *s)
 				CellLook *l = cell_of(o, r, c);
 				const Node *ch[32];
 				Base cb = {0};
-				Drawn w = {0};
+				Graphic w = {0};
 				const char *edge[4] = {NULL};
 				int over = (int)at_num(k, "number-columns-spanned", 1), down = (int)at_num(k, "number-rows-spanned", 1), n = chain(in, "table-cell", at(k, "style-name") ? at(k, "style-name") : rowcell, ch, 32);
 				l->across = (uint8_t)(over < 1 ? 1 : over > cols - c ? cols - c : over), l->down = (uint8_t)(down < 1 ? 1 : down > rows - r ? rows - r : down > 250 ? 250 : down), l->gone = (uint8_t)gone;
@@ -984,7 +512,7 @@ static void table_in(In *in, const Node *t, const Base *b, Shape *s)
 				for (int i = 0; i < n; i++) {
 					const Node *pp = kid(ch[i], "paragraph-properties"), *gp = kid(ch[i], "graphic-properties");
 					static const char *const side[] = {"border", "border-left", "border-top", "border-right", "border-bottom"};
-					drawn_in(gp, &w, &tmp);
+					odf_graphic(gp, &w, &tmp);
 					cb.g[cb.n++] = ch[i];
 					for (int j = 0; j < 5; j++) {   /* (all of them, or one side's) */
 						const char *v = at(pp, side[j]) ? at(pp, side[j]) : at(kid(ch[i], "table-cell-properties"), side[j]);
@@ -1001,9 +529,9 @@ static void table_in(In *in, const Node *t, const Base *b, Shape *s)
 						in->d->lost |= LOST_CELLS;
 					line = v ? v : line;
 					if (h && !o->line)
-						o->line = (int16_t)fmin(fmax(len(v, 0.5) * 8 + 0.5, 1), 800), o->color = color_of(h, 0);
+						o->line = (int16_t)fmin(fmax(odf_len(v, 0.5) * 8 + 0.5, 1), 800), o->color = odf_color(h, 0);
 				}
-				Paint f = paint_of(in, &w, (Paint){0});
+				Paint f = odf_paint(&in->odf, &w, (Paint){0});
 				l->fill = f.kind == PAINT_NONE ? AUTO_COLOR : f.kind == PAINT_SOLID ? f.c : f.nstop ? f.stop[0].c : AUTO_COLOR, l->valign = tmp.valign;
 				if (n && tmp.in[0] != 7.2f)
 					o->pad = tw(tmp.in[0]);
@@ -1065,44 +593,44 @@ static void shapes_in(In *in, const Node *from, Taken take, void *arg, int deep)
 		s.link = s.link ? s.link : in->under;
 		Base b = {.family = family, .name = name};
 		int ng = chain(in, family, name, g, 32);
-		Drawn w = {0};
+		Graphic w = {0};
 		b.n = 0;
 		s.in[0] = s.in[2] = 7.2f, s.in[1] = s.in[3] = 3.6f;
-		drawn_in(kid(in->defaults[0], "graphic-properties"), &w, &s);
+		odf_graphic(kid(in->defaults[0], "graphic-properties"), &w, &s);
 		w.fill = frame ? "none" : w.fill ? w.fill : "solid", w.stroke = frame ? "none" : w.stroke ? w.stroke : "solid";
 		for (int i = 0; i < ng; i++) {
-			drawn_in(kid(g[i], "graphic-properties"), &w, &s), b.g[b.n++] = g[i];
+			odf_graphic(kid(g[i], "graphic-properties"), &w, &s), b.g[b.n++] = g[i];
 			const char *sn = at(g[i], "name");
 			size_t l = sn ? strlen(sn) : 0;
 			if (l > 9 && !strcmp(sn + l - 9, "-outline1"))
 				b.outline = 1, snprintf(b.master, sizeof b.master, "%.*s", (int)(l - 1 < 79 ? l - 1 : 79), sn);
 		}
-		place_in(n, &s);
+		odf_place(n, &s);
 		if (at(n, "name"))
 			snprintf(s.name, sizeof s.name, "%.63s", at(n, "name"));
 		const Node *desc = kid(n, "desc") ? kid(n, "desc") : kid(n, "title");
 		if (desc && desc->kid && desc->kid->text && !(s.alt = strdup(desc->kid->text)))
 			abort();
 		if (line) {
-			double x0 = lena(n, "x1", 0), y0 = lena(n, "y1", 0), x1 = lena(n, "x2", 0), y1 = lena(n, "y2", 0);
+			double x0 = odf_lena(n, "x1", 0), y0 = odf_lena(n, "y1", 0), x1 = odf_lena(n, "x2", 0), y1 = odf_lena(n, "y2", 0);
 			const char *t = at(n, "type");
 			s.x = fmin(x0, x1), s.y = fmin(y0, y1), s.w = fabs(x1 - x0), s.h = fabs(y1 - y0), s.flipx = x1 < x0, s.flipy = y1 < y0;
 			if (is(n, "connector") && !same(t, "line") && s.w > 1 && s.h > 1) {
 				double q[8];
 				snprintf(s.geom, sizeof s.geom, same(t, "curve") ? "curvedConnector3" : "bentConnector3");
-				if (numbers(at(n, "adjusted"), q))
+				if (odf_numbers(at(n, "adjusted"), q))
 					s.adj[0] = (int)q[0], s.nadj = 1;
 			}
 		} else if (is(n, "ellipse") || is(n, "circle"))
 			snprintf(s.geom, sizeof s.geom, "ellipse");
 		else if (is(n, "rect")) {
-			double r = lena(n, "corner-radius", 0);
+			double r = odf_lena(n, "corner-radius", 0);
 			if (r > 0)
 				snprintf(s.geom, sizeof s.geom, "roundRect"), s.adj[0] = (int)(fmin(r / fmax(fmin(s.w, s.h), 1), 0.5) * 1e5), s.nadj = 1;
 		} else if (is(n, "custom-shape"))
-			custom(kid(n, "enhanced-geometry"), &s);
+			odf_custom(kid(n, "enhanced-geometry"), &s);
 		else if (is(n, "path"))
-			*s.geom = 0, svg_in(&s, at(n, "d"), at(n, "viewBox"));
+			*s.geom = 0, odf_svg(&s, at(n, "d"), at(n, "viewBox"));
 		else if (is(n, "polygon") || is(n, "polyline")) {
 			const char *p = at(n, "points"), *vb = at(n, "viewBox");
 			double q[4] = {0, 0, 1, 1}, x, y;
@@ -1118,13 +646,13 @@ static void shapes_in(In *in, const Node *from, Taken take, void *arg, int deep)
 		}
 		if (!*s.geom && !s.npath)
 			snprintf(s.geom, sizeof s.geom, "rect");
-		s.fill = paint_of(in, &w, (Paint){0});
-		line_of_(in, &w, &s);
+		s.fill = odf_paint(&in->odf, &w, (Paint){0});
+		odf_line(&in->odf, &w, &s);
 		const char *what = pn ? pn : "";
 		if (frame) {
 			s.hold = same(pn, "title") ? HOLD_TITLE : same(pn, "subtitle") ? HOLD_SUBTITLE : same(pn, "outline") || (same(pn, "object") && box) ? HOLD_BODY : same(pn, "date-time") ? HOLD_DATE : same(pn, "footer") ? HOLD_FOOTER : same(pn, "page-number") ? HOLD_NUMBER : HOLD_NONE;
 			if (box && (at(box, "min-height") || s.h < 1))
-				s.h = fmax(s.h, lena(box, "min-height", 0)), s.fit = s.fit == FIT_NONE ? FIT_GROW : s.fit;
+				s.h = fmax(s.h, odf_lena(box, "min-height", 0)), s.fit = s.fit == FIT_NONE ? FIT_GROW : s.fit;
 		}
 		if (tbl) {
 			table_in(in, tbl, &b, &s);
@@ -1202,12 +730,12 @@ static void shapes_in(In *in, const Node *from, Taken take, void *arg, int deep)
 
 static Paint page_back(In *in, const char *name)   /* (a page's style: what's behind it) */
 {
-	Drawn w = {0};
+	Graphic w = {0};
 	const Node *c[32];
 	int n = chain(in, "drawing-page", name, c, 32);
 	for (int i = 0; i < n; i++)
-		drawn_in(kid(c[i], "drawing-page-properties"), &w, NULL);
-	return paint_of(in, &w, (Paint){0});
+		odf_graphic(kid(c[i], "drawing-page-properties"), &w, NULL);
+	return odf_paint(&in->odf, &w, (Paint){0});
 }
 
 typedef struct { Design *g; int at; } ToMaster;
@@ -1277,13 +805,13 @@ static int master_of(In *in, const char *name)
 	g.back = page_back(in, at(m, "style-name"));
 	if (!g.back.kind) {
 		char b[200];
-		Drawn w = {0};
+		Graphic w = {0};
 		const Node *c[32];
 		snprintf(b, sizeof b, "%.150s-background", name ? name : "");
 		int n = chain(in, "presentation", b, c, 32);
 		for (int i = 0; i < n; i++)
-			drawn_in(kid(c[i], "graphic-properties"), &w, NULL);
-		g.back = paint_of(in, &w, (Paint){0});
+			odf_graphic(kid(c[i], "graphic-properties"), &w, NULL);
+		g.back = odf_paint(&in->odf, &w, (Paint){0});
 	}
 	if (!g.back.kind)
 		g.back = paint_solid(0xffffff);
@@ -1453,7 +981,7 @@ int odp_load(Deck *d, const Zip *z)
 		In *in = calloc(1, sizeof *in);
 		if (!in)
 			abort();
-		in->d = d, in->z = z, in->content = content, in->styles = styles;
+		in->d = d, in->z = z, in->content = content, in->styles = styles, in->odf = (Odf){in, style_by, picture_by};
 		styles_of(in, kid(styles, "styles"), 2), styles_of(in, kid(styles, "automatic-styles"), 1), styles_of(in, kid(styles, "master-styles"), 2), styles_of(in, kid(content, "automatic-styles"), 0);
 		const Node *first = kid(p, "page");
 		const char *mn = at(first, "master-page-name");
@@ -1461,7 +989,7 @@ int odp_load(Deck *d, const Zip *z)
 			if (!strcmp(in->s[i].family, "master-page") && (!mn || !strcmp(in->s[i].name, mn))) {
 				in->scope = 1;
 				const Node *l = kid(style(in, "page-layout", at(in->s[i].n, "page-layout-name")), "page-layout-properties");
-				d->w = fmin(fmax(lena(l, "page-width", 793.7), 72), 4000), d->h = fmin(fmax(lena(l, "page-height", 446.5), 72), 4000);
+				d->w = fmin(fmax(odf_lena(l, "page-width", 793.7), 72), 4000), d->h = fmin(fmax(odf_lena(l, "page-height", 446.5), 72), 4000);
 				break;
 			}
 		for (const Node *n = p->kid; n && in->npage < 5000; n = n->next)
