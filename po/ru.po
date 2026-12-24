@@ -21718,3 +21718,15 @@ msgstr "Свободное преобразование\tCtrl+T"
 
 msgid "Transform"
 msgstr "Преобразование"
+
+msgid "Distort"
+msgstr "Искажение"
+
+msgid "Perspective"
+msgstr "Перспектива"
+
+msgid "Drag a corner or a side to move it by itself. Enter: apply. Esc: cancel."
+msgstr "Тяните угол или сторону, чтобы переместить их отдельно. Enter: применить. Esc: отмена."
+
+msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
+msgstr "Тяните угол, чтобы придать перспективу: соседний движется в обратную сторону. Enter: применить. Esc: отмена."

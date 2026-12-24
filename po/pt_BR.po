@@ -19242,3 +19242,15 @@ msgstr "Transformação livre\tCtrl+T"
 
 msgid "Transform"
 msgstr "Transformar"
+
+msgid "Distort"
+msgstr "Distorcer"
+
+msgid "Perspective"
+msgstr "Perspectiva"
+
+msgid "Drag a corner or a side to move it by itself. Enter: apply. Esc: cancel."
+msgstr "Arraste um canto ou um lado para movê-lo sozinho. Enter: aplicar. Esc: cancelar."
+
+msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
+msgstr "Arraste um canto para dar perspectiva: o canto ao lado se move no sentido contrário. Enter: aplicar. Esc: cancelar."

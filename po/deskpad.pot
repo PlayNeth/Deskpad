@@ -65,7 +65,7 @@ msgstr ""
 msgid "%A, %x"
 msgstr ""
 
-#: src/client.c:177 apps/moviemaker/main.c:67 apps/moviemaker/main.c:849 apps/notepad/main.c:71 apps/notepad/main.c:73 apps/paint/adv.c:1982 apps/sheet/main.c:370 apps/sheet/main.c:661 apps/sheet/print.c:345 apps/sheet/print.c:766 apps/write/main.c:338 apps/write/main.c:724 apps/show/main.c:434 apps/show/main.c:953
+#: src/client.c:177 apps/moviemaker/main.c:67 apps/moviemaker/main.c:849 apps/notepad/main.c:71 apps/notepad/main.c:73 apps/paint/adv.c:1991 apps/sheet/main.c:370 apps/sheet/main.c:661 apps/sheet/print.c:345 apps/sheet/print.c:766 apps/write/main.c:338 apps/write/main.c:724 apps/show/main.c:434 apps/show/main.c:953
 msgid "Untitled"
 msgstr ""
 
@@ -77,11 +77,11 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:203 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:514 apps/cpl/desktop_pages.c:793 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:510 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:327 apps/cpl/sounds.c:696 apps/cpl/system.c:256 apps/cpl/taskbar.c:502 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:567 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:267 apps/taskmgr/procs.c:556 apps/media/viewer.c:891 apps/moviemaker/export.c:556 apps/moviemaker/fxdlg.c:331 apps/moviemaker/titles.c:325 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:621 apps/notepad/devdlg.c:684 apps/notepad/dialogs.c:452 apps/paint/adv.c:1120 apps/paint/adv.c:1305 apps/paint/adv.c:1526 apps/paint/adv.c:1597 apps/paint/adv.c:2504 apps/paint/main.c:709 apps/paint/main.c:1058 apps/archive/extract.c:352 apps/archive/main.c:393 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:448 apps/programs/run.c:263 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:446 apps/sheet/cmds.c:1269 apps/sheet/condui.c:619 apps/sheet/filter.c:302 apps/works/box.c:47 apps/works/print.c:295 apps/works/tools.c:553 common/browse.c:371 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:202 common/ui_dialog.c:210 common/ui_keys.c:269
+#: src/run.c:203 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:514 apps/cpl/desktop_pages.c:793 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:510 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:327 apps/cpl/sounds.c:696 apps/cpl/system.c:256 apps/cpl/taskbar.c:502 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:567 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:267 apps/taskmgr/procs.c:556 apps/media/viewer.c:891 apps/moviemaker/export.c:556 apps/moviemaker/fxdlg.c:331 apps/moviemaker/titles.c:325 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:621 apps/notepad/devdlg.c:684 apps/notepad/dialogs.c:452 apps/paint/adv.c:1128 apps/paint/adv.c:1313 apps/paint/adv.c:1534 apps/paint/adv.c:1605 apps/paint/adv.c:2515 apps/paint/main.c:709 apps/paint/main.c:1058 apps/archive/extract.c:352 apps/archive/main.c:393 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:632 apps/cleanup/main.c:754 apps/clock/main.c:448 apps/programs/run.c:263 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:446 apps/sheet/cmds.c:1269 apps/sheet/condui.c:619 apps/sheet/filter.c:302 apps/works/box.c:47 apps/works/print.c:295 apps/works/tools.c:553 common/browse.c:371 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:202 common/ui_dialog.c:210 common/ui_keys.c:269
 msgid "OK"
 msgstr ""
 
-#: src/run.c:204 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:517 apps/cpl/desktop_pages.c:796 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:513 apps/cpl/mousedev.c:501 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:230 apps/cpl/sounds.c:697 apps/cpl/system.c:259 apps/cpl/taskbar.c:503 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:541 apps/explorer/open.c:282 apps/explorer/open.c:404 apps/explorer/progress.c:95 apps/explorer/progress.c:326 daemons/polkit/main.c:470 daemons/lock/main.c:570 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:927 apps/taskmgr/main.c:160 apps/taskmgr/main.c:268 apps/taskmgr/main.c:632 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:1122 apps/paint/adv.c:1307 apps/paint/adv.c:1528 apps/paint/adv.c:1599 apps/paint/adv.c:1740 apps/paint/adv.c:2504 apps/paint/main.c:641 apps/paint/main.c:666 apps/paint/main.c:712 apps/paint/main.c:1061 apps/archive/extract.c:354 apps/archive/main.c:395 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:762 apps/security/main.c:1074 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:451 apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1291 apps/programs/run.c:864 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:329 apps/screenrec/main.c:445 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:755 apps/sheet/chartui.c:448 apps/sheet/cmds.c:1269 apps/sheet/condui.c:619 apps/sheet/filter.c:304 apps/works/box.c:49 apps/works/print.c:297 apps/works/tools.c:555 common/browse.c:394 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
+#: src/run.c:204 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:517 apps/cpl/desktop_pages.c:796 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:513 apps/cpl/mousedev.c:501 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:230 apps/cpl/sounds.c:697 apps/cpl/system.c:259 apps/cpl/taskbar.c:503 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:541 apps/explorer/open.c:282 apps/explorer/open.c:404 apps/explorer/progress.c:95 apps/explorer/progress.c:326 daemons/polkit/main.c:470 daemons/lock/main.c:570 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:927 apps/taskmgr/main.c:160 apps/taskmgr/main.c:268 apps/taskmgr/main.c:632 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:1130 apps/paint/adv.c:1315 apps/paint/adv.c:1536 apps/paint/adv.c:1607 apps/paint/adv.c:1747 apps/paint/adv.c:2515 apps/paint/main.c:641 apps/paint/main.c:666 apps/paint/main.c:712 apps/paint/main.c:1061 apps/archive/extract.c:354 apps/archive/main.c:395 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:762 apps/security/main.c:1074 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:458 apps/cleanup/main.c:582 apps/cleanup/main.c:635 apps/clock/main.c:451 apps/programs/main.c:364 apps/programs/main.c:1223 apps/programs/main.c:1249 apps/programs/main.c:1272 apps/programs/main.c:1291 apps/programs/run.c:864 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:329 apps/screenrec/main.c:445 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:755 apps/sheet/chartui.c:448 apps/sheet/cmds.c:1269 apps/sheet/condui.c:619 apps/sheet/filter.c:304 apps/works/box.c:49 apps/works/print.c:297 apps/works/tools.c:555 common/browse.c:394 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
 msgid "Cancel"
 msgstr ""
 
@@ -233,7 +233,7 @@ msgstr ""
 msgid "Printers"
 msgstr ""
 
-#: src/taskbar_menus.c:731 apps/cpl/main.c:1375 apps/explorer/main.c:978 daemons/volume/mixer.c:291 apps/taskmgr/main.c:680 apps/media/player.c:1537 apps/media/viewer.c:1146 apps/moviemaker/main.c:1190 apps/calc/main.c:774 apps/notepad/main.c:1561 apps/paint/adv.c:2479 apps/paint/main.c:1379 apps/archive/main.c:786 apps/disks/main.c:1339 apps/defrag/main.c:935 apps/devices/main.c:1307 apps/services/main.c:759 apps/events/main.c:717 apps/sysinfo/main.c:1331 apps/folio/main.c:1410 apps/help/main.c:621 apps/help/main.c:628 apps/sheet/main.c:1019 apps/write/main.c:1050 apps/show/main.c:1302 common/ui_menu.c:491
+#: src/taskbar_menus.c:731 apps/cpl/main.c:1375 apps/explorer/main.c:978 daemons/volume/mixer.c:291 apps/taskmgr/main.c:680 apps/media/player.c:1537 apps/media/viewer.c:1146 apps/moviemaker/main.c:1190 apps/calc/main.c:774 apps/notepad/main.c:1561 apps/paint/adv.c:2490 apps/paint/main.c:1379 apps/archive/main.c:786 apps/disks/main.c:1339 apps/defrag/main.c:935 apps/devices/main.c:1307 apps/services/main.c:759 apps/events/main.c:717 apps/sysinfo/main.c:1331 apps/folio/main.c:1410 apps/help/main.c:621 apps/help/main.c:628 apps/sheet/main.c:1019 apps/write/main.c:1050 apps/show/main.c:1302 common/ui_menu.c:491
 msgid "Help"
 msgstr ""
 
@@ -322,7 +322,7 @@ msgstr ""
 msgid "Move to the Previous Monitor"
 msgstr ""
 
-#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:468 apps/cpl/main.c:1216 apps/explorer/menus.c:394 apps/explorer/menus.c:399 apps/explorer/menus.c:405 apps/explorer/network.c:450 daemons/connections/bluetooth.c:711 daemons/connections/bluetooth.c:808 daemons/connections/network.c:729 daemons/connections/network.c:1148 daemons/connections/wireless.c:421 daemons/connections/wireless.c:603 apps/media/player.c:1250 apps/shot/editor.c:33 apps/shot/main.c:425 apps/paint/adv.c:1740 apps/paint/main.c:666 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:568 apps/events/main.c:545 apps/programs/news.c:422 apps/programs/run.c:624 apps/programs/run.c:750 apps/folio/boxes.c:143 apps/folio/main.c:1424 apps/screenrec/main.c:924 apps/fonts/main.c:580 apps/write/boxes.c:812 apps/write/boxes.c:892 apps/show/boxes.c:525 common/proof.c:602
+#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:468 apps/cpl/main.c:1216 apps/explorer/menus.c:394 apps/explorer/menus.c:399 apps/explorer/menus.c:405 apps/explorer/network.c:450 daemons/connections/bluetooth.c:711 daemons/connections/bluetooth.c:808 daemons/connections/network.c:729 daemons/connections/network.c:1148 daemons/connections/wireless.c:421 daemons/connections/wireless.c:603 apps/media/player.c:1250 apps/shot/editor.c:33 apps/shot/main.c:425 apps/paint/adv.c:1747 apps/paint/main.c:666 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:568 apps/events/main.c:545 apps/programs/news.c:422 apps/programs/run.c:624 apps/programs/run.c:750 apps/folio/boxes.c:143 apps/folio/main.c:1424 apps/screenrec/main.c:924 apps/fonts/main.c:580 apps/write/boxes.c:812 apps/write/boxes.c:892 apps/show/boxes.c:525 common/proof.c:602
 msgid "Close"
 msgstr ""
 
@@ -732,11 +732,11 @@ msgstr ""
 msgid "Add a resolution"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:728 apps/paint/adv.c:191 apps/paint/adv.c:231 apps/paint/main.c:834 apps/show/boxes.c:587 apps/show/boxes.c:643
+#: apps/cpl/advdisplay.c:728 apps/paint/adv.c:199 apps/paint/adv.c:239 apps/paint/main.c:834 apps/show/boxes.c:587 apps/show/boxes.c:643
 msgid "Width:"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:728 apps/paint/adv.c:192 apps/paint/adv.c:231 apps/paint/adv.c:1495 apps/paint/main.c:837 apps/show/boxes.c:587 apps/show/boxes.c:643
+#: apps/cpl/advdisplay.c:728 apps/paint/adv.c:200 apps/paint/adv.c:239 apps/paint/adv.c:1503 apps/paint/main.c:837 apps/show/boxes.c:587 apps/show/boxes.c:643
 msgid "Height:"
 msgstr ""
 
@@ -917,7 +917,7 @@ msgstr ""
 msgid "Monitor"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:1061 apps/paint/adv.c:443 apps/folio/edit.c:606
+#: apps/cpl/advdisplay.c:1061 apps/paint/adv.c:451 apps/folio/edit.c:606
 msgid "Color"
 msgstr ""
 
@@ -1146,7 +1146,7 @@ msgstr ""
 msgid "Color:"
 msgstr ""
 
-#: apps/cpl/controllers.c:296 apps/cpl/mousedev.c:680 apps/moviemaker/fxdlg.c:283 apps/paint/adv.c:1278
+#: apps/cpl/controllers.c:296 apps/cpl/mousedev.c:680 apps/moviemaker/fxdlg.c:283 apps/paint/adv.c:1286
 msgid "Brightness:"
 msgstr ""
 
@@ -1491,7 +1491,7 @@ msgstr ""
 msgid "Align to Grid"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:533 apps/paint/adv.c:2109 apps/paint/adv.c:2110 apps/sheet/cmds.c:632 apps/sheet/format.c:453
+#: apps/cpl/desktop_pages.c:533 apps/paint/adv.c:2120 apps/paint/adv.c:2121 apps/sheet/cmds.c:632 apps/sheet/format.c:453
 msgid "Fill"
 msgstr ""
 
@@ -1677,11 +1677,11 @@ msgstr ""
 msgid "Monitor Settings"
 msgstr ""
 
-#: apps/cpl/display.c:395 apps/cpl/graphics.c:370 apps/cpl/padservice.c:371 apps/cpl/printers.c:212 apps/cpl/taskbar.c:111 apps/cpl/taskbar.c:111 apps/explorer/desktop_ops.c:125 apps/explorer/desktop_ops.c:143 apps/explorer/main.c:716 apps/explorer/ops.c:189 apps/explorer/ops.c:230 daemons/connections/bluetooth.c:396 daemons/connections/bluetooth.c:639 daemons/connections/bluetooth.c:650 daemons/connections/netprops_general.c:221 daemons/connections/network.c:994 apps/taskmgr/main.c:195 apps/notepad/dev.c:2101 apps/paint/adv.c:1990 apps/paint/canvas.c:914 apps/paint/main.c:636 apps/archive/edit.c:123 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:791 apps/security/main.c:1014 apps/security/main.c:1023 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:214 apps/clock/main.c:487 apps/programs/run.c:211 apps/folio/main.c:415 apps/folio/main.c:438 apps/fonts/main.c:527 apps/sheet/cmds.c:786 apps/sheet/cmds.c:928 apps/sheet/cmds.c:1340 apps/sheet/main.c:529 apps/sheet/main.c:589 apps/sheet/main.c:662 apps/write/main.c:559 apps/write/main.c:725 apps/show/main.c:815 apps/show/main.c:886 apps/show/main.c:954 common/browse_ops.c:209 common/browse_ops.c:329 common/ui_dialog.c:262
+#: apps/cpl/display.c:395 apps/cpl/graphics.c:370 apps/cpl/padservice.c:371 apps/cpl/printers.c:212 apps/cpl/taskbar.c:111 apps/cpl/taskbar.c:111 apps/explorer/desktop_ops.c:125 apps/explorer/desktop_ops.c:143 apps/explorer/main.c:716 apps/explorer/ops.c:189 apps/explorer/ops.c:230 daemons/connections/bluetooth.c:396 daemons/connections/bluetooth.c:639 daemons/connections/bluetooth.c:650 daemons/connections/netprops_general.c:221 daemons/connections/network.c:994 apps/taskmgr/main.c:195 apps/notepad/dev.c:2101 apps/paint/adv.c:1999 apps/paint/canvas.c:914 apps/paint/main.c:636 apps/archive/edit.c:123 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:791 apps/security/main.c:1014 apps/security/main.c:1023 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:214 apps/clock/main.c:487 apps/programs/run.c:211 apps/folio/main.c:415 apps/folio/main.c:438 apps/fonts/main.c:527 apps/sheet/cmds.c:786 apps/sheet/cmds.c:928 apps/sheet/cmds.c:1340 apps/sheet/main.c:529 apps/sheet/main.c:589 apps/sheet/main.c:662 apps/write/main.c:559 apps/write/main.c:725 apps/show/main.c:815 apps/show/main.c:886 apps/show/main.c:954 common/browse_ops.c:209 common/browse_ops.c:329 common/ui_dialog.c:262
 msgid "Yes"
 msgstr ""
 
-#: apps/cpl/display.c:396 apps/cpl/graphics.c:370 apps/cpl/padservice.c:371 apps/cpl/padservice.c:466 apps/explorer/desktop_ops.c:125 apps/explorer/desktop_ops.c:143 apps/explorer/main.c:716 apps/explorer/ops.c:189 apps/explorer/ops.c:230 daemons/connections/bluetooth.c:399 daemons/connections/bluetooth.c:639 daemons/connections/bluetooth.c:650 daemons/connections/netprops_general.c:221 daemons/connections/network.c:994 apps/taskmgr/main.c:195 apps/notepad/dev.c:2101 apps/paint/adv.c:1990 apps/paint/canvas.c:914 apps/paint/main.c:639 apps/archive/edit.c:123 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:791 apps/security/main.c:1014 apps/security/main.c:1023 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:215 apps/clock/main.c:487 apps/programs/run.c:214 apps/folio/main.c:415 apps/folio/main.c:438 apps/fonts/main.c:527 apps/sheet/cmds.c:786 apps/sheet/cmds.c:928 apps/sheet/cmds.c:1340 apps/sheet/main.c:529 apps/sheet/main.c:589 apps/sheet/main.c:662 apps/write/main.c:559 apps/write/main.c:725 apps/show/main.c:815 apps/show/main.c:886 apps/show/main.c:954 common/browse_ops.c:209 common/browse_ops.c:329 common/ui_dialog.c:262
+#: apps/cpl/display.c:396 apps/cpl/graphics.c:370 apps/cpl/padservice.c:371 apps/cpl/padservice.c:466 apps/explorer/desktop_ops.c:125 apps/explorer/desktop_ops.c:143 apps/explorer/main.c:716 apps/explorer/ops.c:189 apps/explorer/ops.c:230 daemons/connections/bluetooth.c:399 daemons/connections/bluetooth.c:639 daemons/connections/bluetooth.c:650 daemons/connections/netprops_general.c:221 daemons/connections/network.c:994 apps/taskmgr/main.c:195 apps/notepad/dev.c:2101 apps/paint/adv.c:1999 apps/paint/canvas.c:914 apps/paint/main.c:639 apps/archive/edit.c:123 apps/archive/newarc.c:241 apps/disks/main.c:758 apps/disks/main.c:866 apps/disks/main.c:1021 apps/disks/main.c:1083 apps/security/main.c:791 apps/security/main.c:1014 apps/security/main.c:1023 apps/firewall/main.c:449 apps/firewall/main.c:479 apps/notes/main.c:215 apps/clock/main.c:487 apps/programs/run.c:214 apps/folio/main.c:415 apps/folio/main.c:438 apps/fonts/main.c:527 apps/sheet/cmds.c:786 apps/sheet/cmds.c:928 apps/sheet/cmds.c:1340 apps/sheet/main.c:529 apps/sheet/main.c:589 apps/sheet/main.c:662 apps/write/main.c:559 apps/write/main.c:725 apps/show/main.c:815 apps/show/main.c:886 apps/show/main.c:954 common/browse_ops.c:209 common/browse_ops.c:329 common/ui_dialog.c:262
 msgid "No"
 msgstr ""
 
@@ -1760,7 +1760,7 @@ msgstr ""
 msgid "The screen couldn't be changed to that resolution."
 msgstr ""
 
-#: apps/cpl/display.c:672 apps/notepad/colors.c:21 apps/paint/adv.c:1009 apps/paint/adv.c:2574 apps/paint/advdoc.c:52 apps/paint/advdoc.c:99 apps/show/boxes.c:234 apps/show/boxes.c:255 common/psd.c:742
+#: apps/cpl/display.c:672 apps/notepad/colors.c:21 apps/paint/adv.c:1017 apps/paint/adv.c:2585 apps/paint/advdoc.c:52 apps/paint/advdoc.c:99 apps/show/boxes.c:234 apps/show/boxes.c:255 common/psd.c:742
 msgid "Background"
 msgstr ""
 
@@ -2063,7 +2063,7 @@ msgstr ""
 msgid "Sound"
 msgstr ""
 
-#: apps/cpl/eventsounds.c:202 apps/cpl/graphics.c:341 apps/cpl/graphics.c:473 apps/cpl/padservice.c:303 apps/cpl/sounds.c:683 apps/explorer/network.c:434 daemons/connections/netprops_vpn.c:185 daemons/connections/netprops_vpn.c:195 apps/moviemaker/export.c:408 apps/notepad/dev.c:2091 apps/paint/adv.c:1116 apps/clock/main.c:423 apps/sheet/cmds.c:1270 apps/sheet/cmds.c:1274
+#: apps/cpl/eventsounds.c:202 apps/cpl/graphics.c:341 apps/cpl/graphics.c:473 apps/cpl/padservice.c:303 apps/cpl/sounds.c:683 apps/explorer/network.c:434 daemons/connections/netprops_vpn.c:185 daemons/connections/netprops_vpn.c:195 apps/moviemaker/export.c:408 apps/notepad/dev.c:2091 apps/paint/adv.c:1124 apps/clock/main.c:423 apps/sheet/cmds.c:1270 apps/sheet/cmds.c:1274
 msgid "Name:"
 msgstr ""
 
@@ -3038,11 +3038,11 @@ msgstr ""
 msgid "Help Topics"
 msgstr ""
 
-#: apps/cpl/main.c:1375 apps/explorer/fs.c:228 apps/explorer/fs.c:234 apps/explorer/fs.c:266 apps/explorer/main.c:978 apps/taskmgr/main.c:680 apps/media/player.c:1537 apps/media/viewer.c:1146 apps/moviemaker/main.c:1190 apps/notepad/dev.c:2479 apps/notepad/main.c:1561 apps/paint/adv.c:2479 apps/paint/main.c:1379 apps/archive/main.c:786 apps/security/main.c:642 apps/security/main.c:1177 apps/devices/main.c:1307 apps/services/main.c:759 apps/events/main.c:717 apps/sysinfo/main.c:1331 apps/folio/main.c:1410 apps/screenrec/main.c:846 apps/fonts/main.c:658 apps/sheet/main.c:1019 apps/write/main.c:1050 apps/show/main.c:1302 common/browse_bars.c:115
+#: apps/cpl/main.c:1375 apps/explorer/fs.c:228 apps/explorer/fs.c:234 apps/explorer/fs.c:266 apps/explorer/main.c:978 apps/taskmgr/main.c:680 apps/media/player.c:1537 apps/media/viewer.c:1146 apps/moviemaker/main.c:1190 apps/notepad/dev.c:2479 apps/notepad/main.c:1561 apps/paint/adv.c:2490 apps/paint/main.c:1379 apps/archive/main.c:786 apps/security/main.c:642 apps/security/main.c:1177 apps/devices/main.c:1307 apps/services/main.c:759 apps/events/main.c:717 apps/sysinfo/main.c:1331 apps/folio/main.c:1410 apps/screenrec/main.c:846 apps/fonts/main.c:658 apps/sheet/main.c:1019 apps/write/main.c:1050 apps/show/main.c:1302 common/browse_bars.c:115
 msgid "File"
 msgstr ""
 
-#: apps/cpl/main.c:1375 apps/explorer/main.c:978 apps/taskmgr/main.c:680 apps/media/player.c:1537 apps/media/viewer.c:1146 apps/moviemaker/main.c:1190 apps/calc/main.c:774 apps/notepad/main.c:1561 apps/paint/adv.c:2479 apps/paint/main.c:1379 apps/archive/main.c:786 apps/devices/main.c:1307 apps/services/main.c:759 apps/sysinfo/main.c:1331 apps/folio/main.c:1410 apps/fonts/main.c:658 apps/sheet/main.c:1019 apps/write/main.c:1050 apps/show/main.c:1302 common/browse_ops.c:542 common/folderopts.c:336
+#: apps/cpl/main.c:1375 apps/explorer/main.c:978 apps/taskmgr/main.c:680 apps/media/player.c:1537 apps/media/viewer.c:1146 apps/moviemaker/main.c:1190 apps/calc/main.c:774 apps/notepad/main.c:1561 apps/paint/adv.c:2490 apps/paint/main.c:1379 apps/archive/main.c:786 apps/devices/main.c:1307 apps/services/main.c:759 apps/sysinfo/main.c:1331 apps/folio/main.c:1410 apps/fonts/main.c:658 apps/sheet/main.c:1019 apps/write/main.c:1050 apps/show/main.c:1302 common/browse_ops.c:542 common/folderopts.c:336
 msgid "View"
 msgstr ""
 
@@ -3154,7 +3154,7 @@ msgstr ""
 msgid "Huge"
 msgstr ""
 
-#: apps/cpl/mouse.c:382 apps/cpl/mouse.c:385 apps/cpl/mouse.c:386 apps/cpl/winfonts.c:252 apps/explorer/bars.c:154 apps/explorer/props.c:463 apps/explorer/props.c:481 apps/explorer/props.c:487 apps/media/viewer.c:856 apps/moviemaker/export.c:426 apps/moviemaker/titles.c:295 apps/notepad/dialogs.c:436 apps/paint/adv.c:197 apps/paint/adv.c:250 apps/folio/boxes.c:128 apps/cmd/main.c:1021 apps/sheet/format.c:512 apps/write/boxes.c:147
+#: apps/cpl/mouse.c:382 apps/cpl/mouse.c:385 apps/cpl/mouse.c:386 apps/cpl/winfonts.c:252 apps/explorer/bars.c:154 apps/explorer/props.c:463 apps/explorer/props.c:481 apps/explorer/props.c:487 apps/media/viewer.c:856 apps/moviemaker/export.c:426 apps/moviemaker/titles.c:295 apps/notepad/dialogs.c:436 apps/paint/adv.c:205 apps/paint/adv.c:258 apps/folio/boxes.c:128 apps/cmd/main.c:1021 apps/sheet/format.c:512 apps/write/boxes.c:147
 msgid "Size:"
 msgstr ""
 
@@ -6220,7 +6220,7 @@ msgstr ""
 msgid "Line Up Icons"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:168 apps/explorer/menus.c:412 apps/explorer/menus.c:525 apps/moviemaker/main.c:649 apps/moviemaker/timeline.c:781 apps/moviemaker/timeline.c:804 apps/notepad/main.c:1067 apps/paint/adv.c:1956 apps/clipboard/main.c:507 apps/notes/main.c:269 apps/cmd/main.c:748 apps/sheet/cmds.c:409 apps/sheet/cmds.c:431 apps/sheet/main.c:50 apps/sheet/main.c:198 apps/sheet/main.c:859 apps/sheet/pics.c:197 apps/sheet/pics.c:206 apps/write/edit.c:613 apps/write/edit.c:719 apps/write/main.c:51 apps/write/main.c:120 apps/show/acts.c:668 apps/show/acts.c:746 apps/show/acts.c:864 apps/show/main.c:51 apps/show/main.c:283 apps/show/words.c:586
+#: apps/explorer/desktop_input.c:168 apps/explorer/menus.c:412 apps/explorer/menus.c:525 apps/moviemaker/main.c:649 apps/moviemaker/timeline.c:781 apps/moviemaker/timeline.c:804 apps/notepad/main.c:1067 apps/paint/adv.c:1965 apps/clipboard/main.c:507 apps/notes/main.c:269 apps/cmd/main.c:748 apps/sheet/cmds.c:409 apps/sheet/cmds.c:431 apps/sheet/main.c:50 apps/sheet/main.c:198 apps/sheet/main.c:859 apps/sheet/pics.c:197 apps/sheet/pics.c:206 apps/write/edit.c:613 apps/write/edit.c:719 apps/write/main.c:51 apps/write/main.c:120 apps/show/acts.c:668 apps/show/acts.c:746 apps/show/acts.c:864 apps/show/main.c:51 apps/show/main.c:283 apps/show/words.c:586
 msgid "Paste"
 msgstr ""
 
@@ -6260,7 +6260,7 @@ msgstr ""
 msgid "Scan for Viruses"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:206 apps/explorer/menus.c:412 apps/explorer/menus.c:512 apps/moviemaker/main.c:648 apps/notepad/main.c:1065 apps/paint/adv.c:2113 apps/notes/main.c:267 apps/sheet/main.c:49 apps/sheet/main.c:854 apps/sheet/main.c:859 apps/sheet/pics.c:186 apps/write/edit.c:595 apps/write/main.c:51 apps/show/acts.c:603 apps/show/acts.c:626 apps/show/main.c:51
+#: apps/explorer/desktop_input.c:206 apps/explorer/menus.c:412 apps/explorer/menus.c:512 apps/moviemaker/main.c:648 apps/notepad/main.c:1065 apps/paint/adv.c:2124 apps/notes/main.c:267 apps/sheet/main.c:49 apps/sheet/main.c:854 apps/sheet/main.c:859 apps/sheet/pics.c:186 apps/write/edit.c:595 apps/write/main.c:51 apps/show/acts.c:603 apps/show/acts.c:626 apps/show/main.c:51
 msgid "Cut"
 msgstr ""
 
@@ -6628,7 +6628,7 @@ msgstr ""
 msgid "All Files (*.*)"
 msgstr ""
 
-#: apps/explorer/main.c:978 apps/moviemaker/main.c:1190 apps/calc/main.c:774 apps/notepad/main.c:1561 apps/paint/adv.c:2479 apps/paint/main.c:1379 apps/sysinfo/main.c:1331 apps/folio/main.c:1410 apps/sheet/main.c:300 apps/sheet/main.c:1019 apps/write/main.c:1050 apps/show/main.c:1302
+#: apps/explorer/main.c:978 apps/moviemaker/main.c:1190 apps/calc/main.c:774 apps/notepad/main.c:1561 apps/paint/adv.c:2490 apps/paint/main.c:1379 apps/sysinfo/main.c:1331 apps/folio/main.c:1410 apps/sheet/main.c:300 apps/sheet/main.c:1019 apps/write/main.c:1050 apps/show/main.c:1302
 msgid "Edit"
 msgstr ""
 
@@ -6708,7 +6708,7 @@ msgstr ""
 msgid "Undo"
 msgstr ""
 
-#: apps/explorer/menus.c:413 apps/notepad/main.c:1070 apps/paint/adv.c:2122 apps/archive/main.c:727 apps/notes/main.c:272 apps/cmd/main.c:749 apps/scanner/camera.c:568
+#: apps/explorer/menus.c:413 apps/notepad/main.c:1070 apps/paint/adv.c:2133 apps/archive/main.c:727 apps/notes/main.c:272 apps/cmd/main.c:749 apps/scanner/camera.c:568
 msgid "Select All"
 msgstr ""
 
@@ -7182,7 +7182,7 @@ msgstr ""
 msgid "A box left as it is keeps what each file has. What's typed in one goes to all of them."
 msgstr ""
 
-#: apps/explorer/props.c:696 apps/paint/adv.c:2479 apps/paint/main.c:1379
+#: apps/explorer/props.c:696 apps/paint/adv.c:2490 apps/paint/main.c:1379
 msgid "Image"
 msgstr ""
 
@@ -10160,7 +10160,7 @@ msgstr ""
 msgid "Shuffle"
 msgstr ""
 
-#: apps/media/player.c:1059 apps/media/viewer.c:973 apps/moviemaker/main.c:728 apps/notepad/main.c:1088 apps/paint/adv.c:2186 apps/paint/main.c:1256 apps/folio/main.c:995 apps/sheet/main.c:811 apps/write/main.c:912 apps/show/main.c:1166
+#: apps/media/player.c:1059 apps/media/viewer.c:973 apps/moviemaker/main.c:728 apps/notepad/main.c:1088 apps/paint/adv.c:2197 apps/paint/main.c:1256 apps/folio/main.c:995 apps/sheet/main.c:811 apps/write/main.c:912 apps/show/main.c:1166
 msgid "Open...\tCtrl+O"
 msgstr ""
 
@@ -10168,7 +10168,7 @@ msgstr ""
 msgid "Add to Playlist..."
 msgstr ""
 
-#: apps/media/player.c:1061 apps/paint/adv.c:2187
+#: apps/media/player.c:1061 apps/paint/adv.c:2198
 msgid "Close\tCtrl+W"
 msgstr ""
 
@@ -10576,11 +10576,11 @@ msgstr ""
 msgid "Video FX"
 msgstr ""
 
-#: apps/moviemaker/fxdlg.c:283 apps/paint/adv.c:1278
+#: apps/moviemaker/fxdlg.c:283 apps/paint/adv.c:1286
 msgid "Contrast:"
 msgstr ""
 
-#: apps/moviemaker/fxdlg.c:283 apps/paint/adv.c:1560 apps/paint/adv.c:1568
+#: apps/moviemaker/fxdlg.c:283 apps/paint/adv.c:1568 apps/paint/adv.c:1576
 msgid "Saturation:"
 msgstr ""
 
@@ -10751,12 +10751,12 @@ msgstr ""
 msgid "Redo"
 msgstr ""
 
-#: apps/moviemaker/main.c:723 apps/paint/adv.c:2195 apps/paint/adv.c:2200
+#: apps/moviemaker/main.c:723 apps/paint/adv.c:2206 apps/paint/adv.c:2211
 #, c-format
 msgid "Undo %s\tCtrl+Z"
 msgstr ""
 
-#: apps/moviemaker/main.c:723 apps/notepad/main.c:1111 apps/paint/adv.c:2195 apps/paint/main.c:1265 apps/sheet/main.c:815 apps/write/main.c:914 apps/show/main.c:1168
+#: apps/moviemaker/main.c:723 apps/notepad/main.c:1111 apps/paint/adv.c:2206 apps/paint/main.c:1265 apps/sheet/main.c:815 apps/write/main.c:914 apps/show/main.c:1168
 msgid "Undo\tCtrl+Z"
 msgstr ""
 
@@ -10773,7 +10773,7 @@ msgstr ""
 msgid "New\tCtrl+N"
 msgstr ""
 
-#: apps/moviemaker/main.c:729 apps/notepad/main.c:1090 apps/paint/adv.c:2188 apps/paint/main.c:1257 apps/folio/main.c:996 apps/sheet/main.c:811 apps/write/main.c:912 apps/show/main.c:1166
+#: apps/moviemaker/main.c:729 apps/notepad/main.c:1090 apps/paint/adv.c:2199 apps/paint/main.c:1257 apps/folio/main.c:996 apps/sheet/main.c:811 apps/write/main.c:912 apps/show/main.c:1166
 msgid "Save\tCtrl+S"
 msgstr ""
 
@@ -10793,15 +10793,15 @@ msgstr ""
 msgid "Properties...\tAlt+Enter"
 msgstr ""
 
-#: apps/moviemaker/main.c:738 apps/moviemaker/timeline.c:1007 apps/notepad/main.c:1114 apps/paint/adv.c:2210 apps/paint/main.c:1268 apps/sheet/main.c:816 apps/write/main.c:914 apps/write/main.c:962 apps/show/main.c:1168 apps/show/main.c:1208 apps/show/main.c:1239
+#: apps/moviemaker/main.c:738 apps/moviemaker/timeline.c:1007 apps/notepad/main.c:1114 apps/paint/adv.c:2221 apps/paint/main.c:1268 apps/sheet/main.c:816 apps/write/main.c:914 apps/write/main.c:962 apps/show/main.c:1168 apps/show/main.c:1208 apps/show/main.c:1239
 msgid "Cut\tCtrl+X"
 msgstr ""
 
-#: apps/moviemaker/main.c:739 apps/moviemaker/timeline.c:1007 apps/calc/main.c:671 apps/notepad/main.c:1115 apps/paint/adv.c:2210 apps/paint/main.c:1269 apps/sysinfo/main.c:1232 apps/folio/main.c:1011 apps/folio/view.c:1166 apps/sheet/main.c:816 apps/write/main.c:915 apps/write/main.c:962 apps/show/main.c:1169 apps/show/main.c:1208 apps/show/main.c:1239
+#: apps/moviemaker/main.c:739 apps/moviemaker/timeline.c:1007 apps/calc/main.c:671 apps/notepad/main.c:1115 apps/paint/adv.c:2221 apps/paint/main.c:1269 apps/sysinfo/main.c:1232 apps/folio/main.c:1011 apps/folio/view.c:1166 apps/sheet/main.c:816 apps/write/main.c:915 apps/write/main.c:962 apps/show/main.c:1169 apps/show/main.c:1208 apps/show/main.c:1239
 msgid "Copy\tCtrl+C"
 msgstr ""
 
-#: apps/moviemaker/main.c:739 apps/moviemaker/timeline.c:1008 apps/calc/main.c:671 apps/notepad/main.c:1116 apps/paint/adv.c:2211 apps/paint/main.c:1270 apps/sheet/main.c:816 apps/write/main.c:915 apps/write/main.c:962 apps/show/main.c:1169 apps/show/main.c:1208 apps/show/main.c:1239
+#: apps/moviemaker/main.c:739 apps/moviemaker/timeline.c:1008 apps/calc/main.c:671 apps/notepad/main.c:1116 apps/paint/adv.c:2222 apps/paint/main.c:1270 apps/sheet/main.c:816 apps/write/main.c:915 apps/write/main.c:962 apps/show/main.c:1169 apps/show/main.c:1208 apps/show/main.c:1239
 msgid "Paste\tCtrl+V"
 msgstr ""
 
@@ -11265,7 +11265,7 @@ msgstr ""
 msgid "Hyp"
 msgstr ""
 
-#: apps/shot/editor.c:27 apps/paint/adv.c:2479 apps/charmap/main.c:571 apps/folio/main.c:1043 apps/folio/main.c:1082 common/browse_ops.c:533
+#: apps/shot/editor.c:27 apps/paint/adv.c:2490 apps/charmap/main.c:571 apps/folio/main.c:1043 apps/folio/main.c:1082 common/browse_ops.c:533
 msgid "Select"
 msgstr ""
 
@@ -11297,7 +11297,7 @@ msgstr ""
 msgid "Text"
 msgstr ""
 
-#: apps/shot/editor.c:29 apps/paint/adv.c:2286
+#: apps/shot/editor.c:29 apps/paint/adv.c:2297
 msgid "Pixelate"
 msgstr ""
 
@@ -11475,7 +11475,7 @@ msgstr ""
 msgid "Lines commented out (INI, Markdown)"
 msgstr ""
 
-#: apps/notepad/dev.c:612 apps/paint/adv.c:2118 apps/folio/boxes.c:317 apps/folio/boxes.c:319 apps/sheet/cmds.c:506 apps/sheet/main.c:861
+#: apps/notepad/dev.c:612 apps/paint/adv.c:2129 apps/folio/boxes.c:317 apps/folio/boxes.c:319 apps/sheet/cmds.c:506 apps/sheet/main.c:861
 msgid "Clear"
 msgstr ""
 
@@ -11961,7 +11961,7 @@ msgstr ""
 msgid "Open Folder..."
 msgstr ""
 
-#: apps/notepad/main.c:1091 apps/paint/adv.c:2188 apps/folio/main.c:997
+#: apps/notepad/main.c:1091 apps/paint/adv.c:2199 apps/folio/main.c:997
 msgid "Save As...\tCtrl+Shift+S"
 msgstr ""
 
@@ -12033,11 +12033,11 @@ msgstr ""
 msgid "Programming Language"
 msgstr ""
 
-#: apps/notepad/main.c:1164 apps/paint/adv.c:2292
+#: apps/notepad/main.c:1164 apps/paint/adv.c:2303
 msgid "Zoom In\tCtrl+Plus"
 msgstr ""
 
-#: apps/notepad/main.c:1165 apps/paint/adv.c:2292
+#: apps/notepad/main.c:1165 apps/paint/adv.c:2303
 msgid "Zoom Out\tCtrl+Minus"
 msgstr ""
 
@@ -12097,693 +12097,709 @@ msgstr ""
 msgid "Format"
 msgstr ""
 
-#: apps/paint/adv.c:77
+#: apps/paint/adv.c:86
 msgid "Move Tool (V)"
 msgstr ""
 
-#: apps/paint/adv.c:77
+#: apps/paint/adv.c:86
 msgid "Rectangular Marquee Tool (M)"
 msgstr ""
 
-#: apps/paint/adv.c:77
+#: apps/paint/adv.c:86
 msgid "Elliptical Marquee Tool (M)"
 msgstr ""
 
-#: apps/paint/adv.c:77
+#: apps/paint/adv.c:86
 msgid "Lasso Tool (L)"
 msgstr ""
 
-#: apps/paint/adv.c:78
+#: apps/paint/adv.c:87
 msgid "Magic Wand Tool (W)"
 msgstr ""
 
-#: apps/paint/adv.c:78
+#: apps/paint/adv.c:87
 msgid "Crop Tool (C)"
 msgstr ""
 
-#: apps/paint/adv.c:78
+#: apps/paint/adv.c:87
 msgid "Eyedropper Tool (I)"
 msgstr ""
 
-#: apps/paint/adv.c:78
+#: apps/paint/adv.c:87
 msgid "Brush Tool (B)"
 msgstr ""
 
-#: apps/paint/adv.c:78
+#: apps/paint/adv.c:87
 msgid "Pencil Tool (B)"
 msgstr ""
 
-#: apps/paint/adv.c:79
+#: apps/paint/adv.c:88
 msgid "Eraser Tool (E)"
 msgstr ""
 
-#: apps/paint/adv.c:79
+#: apps/paint/adv.c:88
 msgid "Gradient Tool (G)"
 msgstr ""
 
-#: apps/paint/adv.c:79
+#: apps/paint/adv.c:88
 msgid "Paint Bucket Tool (G)"
 msgstr ""
 
-#: apps/paint/adv.c:79
+#: apps/paint/adv.c:88
 msgid "Text Tool (T)"
 msgstr ""
 
-#: apps/paint/adv.c:79
+#: apps/paint/adv.c:88
 msgid "Hand Tool (H)"
 msgstr ""
 
-#: apps/paint/adv.c:80
+#: apps/paint/adv.c:89
 msgid "Zoom Tool (Z)"
 msgstr ""
 
-#: apps/paint/adv.c:193 apps/paint/adv.c:231 apps/paint/adv.c:1483 apps/paint/adv.c:1495
+#: apps/paint/adv.c:201 apps/paint/adv.c:239 apps/paint/adv.c:1491 apps/paint/adv.c:1503
 msgid "Angle:"
 msgstr ""
 
-#: apps/paint/adv.c:199 apps/paint/adv.c:250
+#: apps/paint/adv.c:207 apps/paint/adv.c:258
 msgid "Hardness:"
 msgstr ""
 
-#: apps/paint/adv.c:200 apps/paint/adv.c:210 apps/paint/adv.c:216 apps/paint/adv.c:250 apps/paint/adv.c:450 apps/paint/adv.c:450
+#: apps/paint/adv.c:208 apps/paint/adv.c:218 apps/paint/adv.c:224 apps/paint/adv.c:258 apps/paint/adv.c:458 apps/paint/adv.c:458
 msgid "Opacity:"
 msgstr ""
 
-#: apps/paint/adv.c:202 apps/paint/adv.c:250
+#: apps/paint/adv.c:210 apps/paint/adv.c:258
 msgid "Flow:"
 msgstr ""
 
-#: apps/paint/adv.c:204 apps/paint/adv.c:250
+#: apps/paint/adv.c:212 apps/paint/adv.c:258
 msgid "Tolerance:"
 msgstr ""
 
-#: apps/paint/adv.c:260
+#: apps/paint/adv.c:268
 msgid "Drag over the part to keep: it's cropped when you let go."
 msgstr ""
 
-#: apps/paint/adv.c:261
+#: apps/paint/adv.c:269
 msgid "Click to zoom in; Alt+click to zoom out."
 msgstr ""
 
-#: apps/paint/adv.c:262
+#: apps/paint/adv.c:270
 msgid "Click to pick the foreground colour; Alt+click, the background."
 msgstr ""
 
-#: apps/paint/adv.c:263
+#: apps/paint/adv.c:271
 msgid "Drag to move around the picture."
 msgstr ""
 
-#: apps/paint/adv.c:443
+#: apps/paint/adv.c:451
 msgid "Swatches"
 msgstr ""
 
-#: apps/paint/adv.c:443 apps/paint/adv.c:2232
+#: apps/paint/adv.c:451 apps/paint/adv.c:2243
 msgid "Adjustments"
 msgstr ""
 
-#: apps/paint/adv.c:443 apps/write/boxes.c:791 apps/write/boxes.c:815
+#: apps/paint/adv.c:451 apps/write/boxes.c:791 apps/write/boxes.c:815
 msgid "Styles"
 msgstr ""
 
-#: apps/paint/adv.c:444 apps/paint/adv.c:1754
+#: apps/paint/adv.c:452 apps/paint/adv.c:1761
 msgid "Layers"
 msgstr ""
 
-#: apps/paint/adv.c:444
+#: apps/paint/adv.c:452
 msgid "Channels"
 msgstr ""
 
-#: apps/paint/adv.c:444
+#: apps/paint/adv.c:452
 msgid "Paths"
 msgstr ""
 
-#: apps/paint/adv.c:444 apps/security/main.c:1138 common/toolband.c:96 common/toolband.c:104
+#: apps/paint/adv.c:452 apps/security/main.c:1138 common/toolband.c:96 common/toolband.c:104
 msgid "History"
 msgstr ""
 
-#: apps/paint/adv.c:451 apps/paint/adv.c:451 apps/sheet/condui.c:597 apps/sheet/condui.c:599
+#: apps/paint/adv.c:459 apps/paint/adv.c:459 apps/sheet/condui.c:597 apps/sheet/condui.c:599
 msgid "Fill:"
 msgstr ""
 
-#: apps/paint/adv.c:539
+#: apps/paint/adv.c:547
 msgid "Brightness/Contrast"
 msgstr ""
 
-#: apps/paint/adv.c:539
+#: apps/paint/adv.c:547
 msgid "Levels"
 msgstr ""
 
-#: apps/paint/adv.c:539
+#: apps/paint/adv.c:547
 msgid "Curves"
 msgstr ""
 
-#: apps/paint/adv.c:539
+#: apps/paint/adv.c:547
 msgid "Exposure"
 msgstr ""
 
-#: apps/paint/adv.c:540
+#: apps/paint/adv.c:548
 msgid "Invert"
 msgstr ""
 
-#: apps/paint/adv.c:540
+#: apps/paint/adv.c:548
 msgid "Posterize"
 msgstr ""
 
-#: apps/paint/adv.c:540 apps/disks/smart.c:310
+#: apps/paint/adv.c:548 apps/disks/smart.c:310
 msgid "Threshold"
 msgstr ""
 
-#: apps/paint/adv.c:584
+#: apps/paint/adv.c:592
 msgid "Add an adjustment"
 msgstr ""
 
-#: apps/paint/adv.c:711
+#: apps/paint/adv.c:719
 msgid "Hide Layer"
 msgstr ""
 
-#: apps/paint/adv.c:711
+#: apps/paint/adv.c:719
 msgid "Show Layer"
 msgstr ""
 
-#: apps/paint/adv.c:734 apps/paint/adv.c:962
+#: apps/paint/adv.c:742 apps/paint/adv.c:970
 msgid "Create Clipping Mask"
 msgstr ""
 
-#: apps/paint/adv.c:734 apps/paint/adv.c:927 apps/paint/adv.c:2244
+#: apps/paint/adv.c:742 apps/paint/adv.c:935 apps/paint/adv.c:2255
 msgid "Add Layer Mask"
 msgstr ""
 
-#: apps/paint/adv.c:734 apps/paint/adv.c:971
+#: apps/paint/adv.c:742 apps/paint/adv.c:979
 msgid "Bring Forward"
 msgstr ""
 
-#: apps/paint/adv.c:735 apps/paint/adv.c:971
+#: apps/paint/adv.c:743 apps/paint/adv.c:979
 msgid "Send Backward"
 msgstr ""
 
-#: apps/paint/adv.c:735 apps/paint/adv.c:890
+#: apps/paint/adv.c:743 apps/paint/adv.c:898
 msgid "New Layer"
 msgstr ""
 
-#: apps/paint/adv.c:735 apps/paint/adv.c:900
+#: apps/paint/adv.c:743 apps/paint/adv.c:908
 msgid "Duplicate Layer"
 msgstr ""
 
-#: apps/paint/adv.c:735 apps/paint/adv.c:917 apps/paint/adv.c:2242
+#: apps/paint/adv.c:743 apps/paint/adv.c:925 apps/paint/adv.c:2253
 msgid "Delete Layer"
 msgstr ""
 
-#: apps/paint/adv.c:773
+#: apps/paint/adv.c:781
 msgid "Blending Change"
 msgstr ""
 
-#: apps/paint/adv.c:791
+#: apps/paint/adv.c:799
 msgid "Opacity Change"
 msgstr ""
 
-#: apps/paint/adv.c:791
+#: apps/paint/adv.c:799
 msgid "Fill Opacity Change"
 msgstr ""
 
-#: apps/paint/adv.c:804
+#: apps/paint/adv.c:812
 msgid "Lock Transparent Pixels"
 msgstr ""
 
-#: apps/paint/adv.c:889 apps/paint/adv.c:1955
+#: apps/paint/adv.c:897 apps/paint/adv.c:1964
 #, c-format
 msgid "Layer %d"
 msgstr ""
 
-#: apps/paint/adv.c:906
+#: apps/paint/adv.c:914
 #, c-format
 msgid "%s copy"
 msgstr ""
 
-#: apps/paint/adv.c:953 apps/paint/adv.c:2245
+#: apps/paint/adv.c:961 apps/paint/adv.c:2256
 msgid "Delete Layer Mask"
 msgstr ""
 
-#: apps/paint/adv.c:962
+#: apps/paint/adv.c:970
 msgid "Release Clipping Mask"
 msgstr ""
 
-#: apps/paint/adv.c:1005
+#: apps/paint/adv.c:1013
 msgid "Merge Down"
 msgstr ""
 
-#: apps/paint/adv.c:1005 apps/paint/adv.c:2253
+#: apps/paint/adv.c:1013 apps/paint/adv.c:2264
 msgid "Flatten Image"
 msgstr ""
 
-#: apps/paint/adv.c:1005
+#: apps/paint/adv.c:1013
 msgid "Merge Visible"
 msgstr ""
 
-#: apps/paint/adv.c:1067 apps/paint/adv.c:1112
+#: apps/paint/adv.c:1075 apps/paint/adv.c:1120
 msgid "Layer Properties"
 msgstr ""
 
-#: apps/paint/adv.c:1280
+#: apps/paint/adv.c:1288
 msgid "Input black:"
 msgstr ""
 
-#: apps/paint/adv.c:1280
+#: apps/paint/adv.c:1288
 msgid "Input white:"
 msgstr ""
 
-#: apps/paint/adv.c:1281 apps/paint/adv.c:1287
+#: apps/paint/adv.c:1289 apps/paint/adv.c:1295
 msgid "Gamma:"
 msgstr ""
 
-#: apps/paint/adv.c:1281
+#: apps/paint/adv.c:1289
 msgid "Output black:"
 msgstr ""
 
-#: apps/paint/adv.c:1282
+#: apps/paint/adv.c:1290
 msgid "Output white:"
 msgstr ""
 
-#: apps/paint/adv.c:1284
+#: apps/paint/adv.c:1292
 msgid "Midtones:"
 msgstr ""
 
-#: apps/paint/adv.c:1286
+#: apps/paint/adv.c:1294
 msgid "Exposure:"
 msgstr ""
 
-#: apps/paint/adv.c:1286
+#: apps/paint/adv.c:1294
 msgid "Offset:"
 msgstr ""
 
-#: apps/paint/adv.c:1289
+#: apps/paint/adv.c:1297
 msgid "Levels:"
 msgstr ""
 
-#: apps/paint/adv.c:1290
+#: apps/paint/adv.c:1298
 msgid "Threshold Level:"
 msgstr ""
 
-#: apps/paint/adv.c:1318
+#: apps/paint/adv.c:1326
 msgid "Gaussian Blur"
 msgstr ""
 
-#: apps/paint/adv.c:1318
+#: apps/paint/adv.c:1326
 msgid "Box Blur"
 msgstr ""
 
-#: apps/paint/adv.c:1318
+#: apps/paint/adv.c:1326
 msgid "Motion Blur"
 msgstr ""
 
-#: apps/paint/adv.c:1318
+#: apps/paint/adv.c:1326
 msgid "Radial Blur"
 msgstr ""
 
-#: apps/paint/adv.c:1318
+#: apps/paint/adv.c:1326
 msgid "Unsharp Mask"
 msgstr ""
 
-#: apps/paint/adv.c:1318 apps/paint/adv.c:2287
+#: apps/paint/adv.c:1326 apps/paint/adv.c:2298
 msgid "Sharpen"
 msgstr ""
 
-#: apps/paint/adv.c:1319
+#: apps/paint/adv.c:1327
 msgid "Sharpen More"
 msgstr ""
 
-#: apps/paint/adv.c:1319
+#: apps/paint/adv.c:1327
 msgid "Add Noise"
 msgstr ""
 
-#: apps/paint/adv.c:1319
+#: apps/paint/adv.c:1327
 msgid "Median"
 msgstr ""
 
-#: apps/paint/adv.c:1319
+#: apps/paint/adv.c:1327
 msgid "Mosaic"
 msgstr ""
 
-#: apps/paint/adv.c:1319
+#: apps/paint/adv.c:1327
 msgid "Emboss"
 msgstr ""
 
-#: apps/paint/adv.c:1319
+#: apps/paint/adv.c:1327
 msgid "Find Edges"
 msgstr ""
 
-#: apps/paint/adv.c:1319
+#: apps/paint/adv.c:1327
 msgid "Clouds"
 msgstr ""
 
-#: apps/paint/adv.c:1481 apps/paint/adv.c:1482 apps/paint/adv.c:1486 apps/paint/adv.c:1492
+#: apps/paint/adv.c:1489 apps/paint/adv.c:1490 apps/paint/adv.c:1494 apps/paint/adv.c:1500
 msgid "Radius:"
 msgstr ""
 
-#: apps/paint/adv.c:1483
+#: apps/paint/adv.c:1491
 msgid "Distance:"
 msgstr ""
 
-#: apps/paint/adv.c:1484 apps/paint/adv.c:1486 apps/paint/adv.c:1490 apps/paint/adv.c:1496
+#: apps/paint/adv.c:1492 apps/paint/adv.c:1494 apps/paint/adv.c:1498 apps/paint/adv.c:1504
 msgid "Amount:"
 msgstr ""
 
-#: apps/paint/adv.c:1484
+#: apps/paint/adv.c:1492
 msgid "Zoom (else Spin)"
 msgstr ""
 
-#: apps/paint/adv.c:1487
+#: apps/paint/adv.c:1495
 msgid "Threshold:"
 msgstr ""
 
-#: apps/paint/adv.c:1490
+#: apps/paint/adv.c:1498
 msgid "Gaussian"
 msgstr ""
 
-#: apps/paint/adv.c:1490
+#: apps/paint/adv.c:1498
 msgid "Monochromatic"
 msgstr ""
 
-#: apps/paint/adv.c:1493
+#: apps/paint/adv.c:1501
 msgid "Cell Size:"
 msgstr ""
 
-#: apps/paint/adv.c:1536
+#: apps/paint/adv.c:1544
 msgid "Hue/Saturation"
 msgstr ""
 
-#: apps/paint/adv.c:1536
+#: apps/paint/adv.c:1544
 msgid "Black & White"
 msgstr ""
 
-#: apps/paint/adv.c:1536
+#: apps/paint/adv.c:1544
 msgid "Vibrance"
 msgstr ""
 
-#: apps/paint/adv.c:1536
+#: apps/paint/adv.c:1544
 msgid "Desaturate"
 msgstr ""
 
-#: apps/paint/adv.c:1560
+#: apps/paint/adv.c:1568
 msgid "Hue:"
 msgstr ""
 
-#: apps/paint/adv.c:1561
+#: apps/paint/adv.c:1569
 msgid "Lightness:"
 msgstr ""
 
-#: apps/paint/adv.c:1564
+#: apps/paint/adv.c:1572
 msgid "Reds:"
 msgstr ""
 
-#: apps/paint/adv.c:1564
+#: apps/paint/adv.c:1572
 msgid "Yellows:"
 msgstr ""
 
-#: apps/paint/adv.c:1565
+#: apps/paint/adv.c:1573
 msgid "Greens:"
 msgstr ""
 
-#: apps/paint/adv.c:1565
+#: apps/paint/adv.c:1573
 msgid "Cyans:"
 msgstr ""
 
-#: apps/paint/adv.c:1566
+#: apps/paint/adv.c:1574
 msgid "Blues:"
 msgstr ""
 
-#: apps/paint/adv.c:1566
+#: apps/paint/adv.c:1574
 msgid "Magentas:"
 msgstr ""
 
-#: apps/paint/adv.c:1568
+#: apps/paint/adv.c:1576
 msgid "Vibrance:"
 msgstr ""
 
-#: apps/paint/adv.c:1594
+#: apps/paint/adv.c:1602
 msgid "Colorize"
 msgstr ""
 
-#: apps/paint/adv.c:1650 apps/paint/adv.c:1740 apps/paint/adv.c:1784 apps/paint/adv.c:1819 apps/paint/adv.c:1823 apps/paint/adv.c:1933 apps/paint/adv.c:1990 apps/paint/adv.c:2050 apps/paint/canvas.c:913 apps/paint/main.c:399 apps/paint/main.c:421 apps/paint/main.c:631 apps/paint/main.c:665 apps/paint/main.c:768 apps/paint/main.c:772 apps/paint/main.c:808 apps/paint/main.c:1371
+#: apps/paint/adv.c:1657 apps/paint/adv.c:1747 apps/paint/adv.c:1793 apps/paint/adv.c:1828 apps/paint/adv.c:1832 apps/paint/adv.c:1942 apps/paint/adv.c:1999 apps/paint/adv.c:2059 apps/paint/canvas.c:913 apps/paint/main.c:399 apps/paint/main.c:421 apps/paint/main.c:631 apps/paint/main.c:665 apps/paint/main.c:768 apps/paint/main.c:772 apps/paint/main.c:808 apps/paint/main.c:1371
 msgid "Paint"
 msgstr ""
 
-#: apps/paint/adv.c:1715 apps/paint/adv.c:2578
+#: apps/paint/adv.c:1722 apps/paint/adv.c:2589
 msgid "Untitled-1"
 msgstr ""
 
-#: apps/paint/adv.c:1739
+#: apps/paint/adv.c:1746
 #, c-format
 msgid "Close \"%.400s\" without saving its changes?"
 msgstr ""
 
-#: apps/paint/adv.c:1757
+#: apps/paint/adv.c:1764
+msgid "Drag a corner or a side to move it by itself. Enter: apply. Esc: cancel."
+msgstr ""
+
+#: apps/paint/adv.c:1765
+msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
+msgstr ""
+
+#: apps/paint/adv.c:1766
 msgid "Drag a handle to resize it, or outside the box to rotate. Shift: in proportion, or by 15°. Enter: apply. Esc: cancel."
 msgstr ""
 
-#: apps/paint/adv.c:1773
+#: apps/paint/adv.c:1782
 msgid "OpenRaster, with layers (*.ora)"
 msgstr ""
 
-#: apps/paint/adv.c:1773
+#: apps/paint/adv.c:1782
 msgid "Photoshop (*.psd)"
 msgstr ""
 
-#: apps/paint/adv.c:1774
+#: apps/paint/adv.c:1783
 msgid "24-bit Bitmap (*.bmp)"
 msgstr ""
 
-#: apps/paint/adv.c:1823
+#: apps/paint/adv.c:1832
 msgid "The picture was saved flattened: this kind of file has no layers. Save it as OpenRaster (.ora) or Photoshop (.psd) to keep them."
 msgstr ""
 
-#: apps/paint/adv.c:1933
+#: apps/paint/adv.c:1942
 msgid "There's nothing there on this layer to copy."
 msgstr ""
 
-#: apps/paint/adv.c:1990 apps/paint/canvas.c:913
+#: apps/paint/adv.c:1999 apps/paint/canvas.c:913
 msgid ""
 "The image in the clipboard is larger than the bitmap.\n"
 "Would you like the bitmap enlarged?"
 msgstr ""
 
-#: apps/paint/adv.c:2034 apps/paint/adv.c:2234
+#: apps/paint/adv.c:2043 apps/paint/adv.c:2245
 msgid "Flip Canvas Horizontal"
 msgstr ""
 
-#: apps/paint/adv.c:2034 apps/paint/adv.c:2234
+#: apps/paint/adv.c:2043 apps/paint/adv.c:2245
 msgid "Flip Canvas Vertical"
 msgstr ""
 
-#: apps/paint/adv.c:2044 apps/paint/adv.c:2200
+#: apps/paint/adv.c:2053 apps/paint/adv.c:2211
 msgid "Free Transform"
 msgstr ""
 
-#: apps/paint/adv.c:2044 apps/paint/adv.c:2202
+#: apps/paint/adv.c:2053 apps/paint/adv.c:2213
+msgid "Distort"
+msgstr ""
+
+#: apps/paint/adv.c:2053 apps/paint/adv.c:2213
+msgid "Perspective"
+msgstr ""
+
+#: apps/paint/adv.c:2053 apps/paint/adv.c:2213
 msgid "Rotate 90° Clockwise"
 msgstr ""
 
-#: apps/paint/adv.c:2044 apps/paint/adv.c:2202
+#: apps/paint/adv.c:2053 apps/paint/adv.c:2213
 msgid "Rotate 180°"
 msgstr ""
 
-#: apps/paint/adv.c:2045 apps/paint/adv.c:2202
+#: apps/paint/adv.c:2054 apps/paint/adv.c:2213
 msgid "Rotate 90° Counterclockwise"
 msgstr ""
 
-#: apps/paint/adv.c:2045 apps/paint/adv.c:2203
+#: apps/paint/adv.c:2054 apps/paint/adv.c:2214
 msgid "Flip Horizontal"
 msgstr ""
 
-#: apps/paint/adv.c:2045 apps/paint/adv.c:2203
+#: apps/paint/adv.c:2054 apps/paint/adv.c:2214
 msgid "Flip Vertical"
 msgstr ""
 
-#: apps/paint/adv.c:2050
+#: apps/paint/adv.c:2059
 msgid "There's nothing there on this layer to transform."
 msgstr ""
 
-#: apps/paint/adv.c:2084
+#: apps/paint/adv.c:2095
 #, c-format
 msgid "Untitled-%d"
 msgstr ""
 
-#: apps/paint/adv.c:2122 apps/paint/advview.c:943
+#: apps/paint/adv.c:2133 apps/paint/advview.c:943
 msgid "Deselect"
 msgstr ""
 
-#: apps/paint/adv.c:2122
+#: apps/paint/adv.c:2133
 msgid "Inverse"
 msgstr ""
 
-#: apps/paint/adv.c:2144 apps/paint/adv.c:2233 apps/paint/advview.c:695
+#: apps/paint/adv.c:2155 apps/paint/adv.c:2244 apps/paint/advview.c:695
 msgid "Crop"
 msgstr ""
 
-#: apps/paint/adv.c:2158 apps/paint/adv.c:2299 apps/paint/main.c:1238 apps/paint/main.c:1311
+#: apps/paint/adv.c:2169 apps/paint/adv.c:2310 apps/paint/main.c:1238 apps/paint/main.c:1311
 msgid "About Paint"
 msgstr ""
 
-#: apps/paint/adv.c:2158
+#: apps/paint/adv.c:2169
 msgid ""
 "Deskpad Paint, advanced mode\n"
 "\n"
 "Layers are kept in OpenRaster (.ora) and Photoshop (.psd) files."
 msgstr ""
 
-#: apps/paint/adv.c:2186
+#: apps/paint/adv.c:2197
 msgid "New...\tCtrl+N"
 msgstr ""
 
-#: apps/paint/adv.c:2189
+#: apps/paint/adv.c:2200
 msgid "Leave Advanced Mode\tCtrl+Shift+A"
 msgstr ""
 
-#: apps/paint/adv.c:2196
+#: apps/paint/adv.c:2207
 #, c-format
 msgid "Redo %s\tCtrl+Shift+Z"
 msgstr ""
 
-#: apps/paint/adv.c:2196
+#: apps/paint/adv.c:2207
 msgid "Redo\tCtrl+Shift+Z"
 msgstr ""
 
-#: apps/paint/adv.c:2209
+#: apps/paint/adv.c:2220
 msgid "Step Backward\tCtrl+Alt+Z"
 msgstr ""
 
-#: apps/paint/adv.c:2211
+#: apps/paint/adv.c:2222
 msgid "Copy Merged\tCtrl+Shift+C"
 msgstr ""
 
-#: apps/paint/adv.c:2212
+#: apps/paint/adv.c:2223
 msgid "Free Transform\tCtrl+T"
 msgstr ""
 
-#: apps/paint/adv.c:2212
+#: apps/paint/adv.c:2223
 msgid "Transform"
 msgstr ""
 
-#: apps/paint/adv.c:2213
+#: apps/paint/adv.c:2224
 msgid "Fill with Foreground\tAlt+Backspace"
 msgstr ""
 
-#: apps/paint/adv.c:2214
+#: apps/paint/adv.c:2225
 msgid "Fill with Background\tCtrl+Backspace"
 msgstr ""
 
-#: apps/paint/adv.c:2215 apps/sheet/main.c:817
+#: apps/paint/adv.c:2226 apps/sheet/main.c:817
 msgid "Clear\tDel"
 msgstr ""
 
-#: apps/paint/adv.c:2240
+#: apps/paint/adv.c:2251
 msgid "New Layer\tCtrl+Shift+N"
 msgstr ""
 
-#: apps/paint/adv.c:2241
+#: apps/paint/adv.c:2252
 msgid "Duplicate Layer\tCtrl+J"
 msgstr ""
 
-#: apps/paint/adv.c:2243
+#: apps/paint/adv.c:2254
 msgid "Layer Properties..."
 msgstr ""
 
-#: apps/paint/adv.c:2246
+#: apps/paint/adv.c:2257
 msgid "Release Clipping Mask\tCtrl+Alt+G"
 msgstr ""
 
-#: apps/paint/adv.c:2246
+#: apps/paint/adv.c:2257
 msgid "Create Clipping Mask\tCtrl+Alt+G"
 msgstr ""
 
-#: apps/paint/adv.c:2249 apps/show/main.c:1142
+#: apps/paint/adv.c:2260 apps/show/main.c:1142
 msgid "Bring Forward\tCtrl+]"
 msgstr ""
 
-#: apps/paint/adv.c:2250 apps/show/main.c:1142
+#: apps/paint/adv.c:2261 apps/show/main.c:1142
 msgid "Send Backward\tCtrl+["
 msgstr ""
 
-#: apps/paint/adv.c:2251
+#: apps/paint/adv.c:2262
 msgid "Merge Down\tCtrl+E"
 msgstr ""
 
-#: apps/paint/adv.c:2252
+#: apps/paint/adv.c:2263
 msgid "Merge Visible\tCtrl+Shift+E"
 msgstr ""
 
-#: apps/paint/adv.c:2258
+#: apps/paint/adv.c:2269
 msgid "All\tCtrl+A"
 msgstr ""
 
-#: apps/paint/adv.c:2258
+#: apps/paint/adv.c:2269
 msgid "Deselect\tCtrl+D"
 msgstr ""
 
-#: apps/paint/adv.c:2259
+#: apps/paint/adv.c:2270
 msgid "Inverse\tCtrl+Shift+I"
 msgstr ""
 
-#: apps/paint/adv.c:2282
+#: apps/paint/adv.c:2293
 msgid "Last Filter"
 msgstr ""
 
-#: apps/paint/adv.c:2285
+#: apps/paint/adv.c:2296
 msgid "Blur"
 msgstr ""
 
-#: apps/paint/adv.c:2285
+#: apps/paint/adv.c:2296
 msgid "Noise"
 msgstr ""
 
-#: apps/paint/adv.c:2286
+#: apps/paint/adv.c:2297
 msgid "Render"
 msgstr ""
 
-#: apps/paint/adv.c:2287
+#: apps/paint/adv.c:2298
 msgid "Stylize"
 msgstr ""
 
-#: apps/paint/adv.c:2293
+#: apps/paint/adv.c:2304
 msgid "Fit on Screen\tCtrl+0"
 msgstr ""
 
-#: apps/paint/adv.c:2293
+#: apps/paint/adv.c:2304
 msgid "Actual Pixels\tCtrl+1"
 msgstr ""
 
-#: apps/paint/adv.c:2294 apps/paint/main.c:1291
+#: apps/paint/adv.c:2305 apps/paint/main.c:1291
 msgid "Advanced Mode\tCtrl+Shift+A"
 msgstr ""
 
-#: apps/paint/adv.c:2479
+#: apps/paint/adv.c:2490
 msgid "Layer"
 msgstr ""
 
-#: apps/paint/adv.c:2479 apps/sheet/filter.c:192 apps/sheet/filter.c:195 apps/sheet/filter.c:336 apps/sheet/filter.c:340 apps/sheet/filter.c:358 apps/sheet/main.c:51
+#: apps/paint/adv.c:2490 apps/sheet/filter.c:192 apps/sheet/filter.c:195 apps/sheet/filter.c:336 apps/sheet/filter.c:340 apps/sheet/filter.c:358 apps/sheet/main.c:51
 msgid "Filter"
 msgstr ""
 
-#: apps/paint/adv.c:2489
+#: apps/paint/adv.c:2500
 msgid "Contiguous"
 msgstr ""
 
-#: apps/paint/adv.c:2491
+#: apps/paint/adv.c:2502
 msgid "Sample All Layers"
 msgstr ""
 
-#: apps/paint/adv.c:2493
+#: apps/paint/adv.c:2504
 msgid "Linear"
 msgstr ""
 
-#: apps/paint/adv.c:2494
+#: apps/paint/adv.c:2505
 msgid "Radial"
 msgstr ""
 
-#: apps/paint/adv.c:2497
+#: apps/paint/adv.c:2508
 msgid "Auto-Select Layer"
 msgstr ""
 
-#: apps/paint/adv.c:2537
+#: apps/paint/adv.c:2548
 msgid "Lock transparency"
 msgstr ""
 

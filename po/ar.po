@@ -21931,3 +21931,15 @@ msgstr "تحويل حر\tCtrl+T"
 
 msgid "Transform"
 msgstr "تحويل"
+
+msgid "Distort"
+msgstr "تشويه"
+
+msgid "Perspective"
+msgstr "منظور"
+
+msgid "Drag a corner or a side to move it by itself. Enter: apply. Esc: cancel."
+msgstr "اسحب زاوية أو جانبًا لتحريكه وحده. Enter: تطبيق. Esc: إلغاء."
+
+msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
+msgstr "اسحب زاوية لإضفاء المنظور: تتحرك الزاوية المجاورة في الاتجاه المعاكس. Enter: تطبيق. Esc: إلغاء."

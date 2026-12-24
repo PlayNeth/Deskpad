@@ -21576,3 +21576,15 @@ msgstr "任意變形\tCtrl+T"
 
 msgid "Transform"
 msgstr "變形"
+
+msgid "Distort"
+msgstr "扭曲"
+
+msgid "Perspective"
+msgstr "透視"
+
+msgid "Drag a corner or a side to move it by itself. Enter: apply. Esc: cancel."
+msgstr "拖曳一個角或一個邊可單獨移動它。Enter：套用。Esc：取消。"
+
+msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
+msgstr "拖曳一個角可產生透視效果：旁邊的角會往相反方向移動。Enter：套用。Esc：取消。"

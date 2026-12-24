@@ -21718,3 +21718,15 @@ msgstr "Przekształcanie swobodne\tCtrl+T"
 
 msgid "Transform"
 msgstr "Przekształć"
+
+msgid "Distort"
+msgstr "Zniekształć"
+
+msgid "Perspective"
+msgstr "Perspektywa"
+
+msgid "Drag a corner or a side to move it by itself. Enter: apply. Esc: cancel."
+msgstr "Przeciągnij róg lub bok, aby przesunąć go osobno. Enter: zastosuj. Esc: anuluj."
+
+msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
+msgstr "Przeciągnij róg, aby nadać perspektywę: róg obok przesuwa się w przeciwną stronę. Enter: zastosuj. Esc: anuluj."

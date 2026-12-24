@@ -21576,3 +21576,15 @@ msgstr "自由変形\tCtrl+T"
 
 msgid "Transform"
 msgstr "変形"
+
+msgid "Distort"
+msgstr "ゆがみ"
+
+msgid "Perspective"
+msgstr "遠近法"
+
+msgid "Drag a corner or a side to move it by itself. Enter: apply. Esc: cancel."
+msgstr "角または辺をドラッグすると、そこだけが動きます。Enter: 適用。Esc: キャンセル。"
+
+msgid "Drag a corner to see it at a slant: the one beside it moves the other way. Enter: apply. Esc: cancel."
+msgstr "角をドラッグすると遠近感が付きます。隣の角は反対方向に動きます。Enter: 適用。Esc: キャンセル。"
