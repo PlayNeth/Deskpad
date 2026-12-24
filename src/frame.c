@@ -279,13 +279,15 @@ static void begin_drag(Client *c, int hit, int x_root, int y_root, Time t)
 }
 
 /* Alt+drag (the settings'): Alt with the left button and the right one on the frame, the window inside it too
-   (a grab on the frame comes before the window's own) */
+   (a grab on the frame comes before the window's own). Not from a window that says Alt with the mouse is its own
+   (_DESKPAD_OWN_ALT: Paint's advanced mode, whose tools have uses for it): its frame alone still answers */
 void frame_alt_grab(Client *c)
 {
+	int take = settings.alt_drag && !client_own_alt(c);
 	static const unsigned extra[] = {0, LockMask, Mod2Mask, LockMask | Mod2Mask};
 	for (unsigned j = 0; j < 4; j++)
 		for (unsigned b = Button1; b <= Button3; b += 2)
-			if (settings.alt_drag)
+			if (take)
 				XGrabButton(dpy, b, Mod1Mask | extra[j], c->frame, False,
 				            ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync, GrabModeAsync,
 				            None, None);

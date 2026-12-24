@@ -71,7 +71,7 @@ enum Atom_ {
 	NET_WM_WINDOW_TYPE_DIALOG, NET_WM_WINDOW_TYPE_SPLASH, NET_WM_WINDOW_TYPE_NOTIFICATION,
 	NET_WM_WINDOW_TYPE_UTILITY, NET_FRAME_EXTENTS, NET_WM_ALLOWED_ACTIONS, NET_WM_MOVERESIZE,
 	NET_WM_PID, NET_WM_ICON, NET_WM_PING,
-	DESKPAD_COMMAND, DESKPAD_SHOT_TAKEN,
+	DESKPAD_COMMAND, DESKPAD_SHOT_TAKEN, DESKPAD_OWN_ALT,
 	/* (not advertised in _NET_SUPPORTED: everything from DESKPAD_COMMAND on) */
 	GTK_APPLICATION_ID, XSETTINGS_SETTINGS, MANAGER, NET_SYSTEM_TRAY_OPCODE, NET_SYSTEM_TRAY_ORIENTATION,
 	NET_SYSTEM_TRAY_VISUAL, XEMBED, XEMBED_INFO,
@@ -261,6 +261,7 @@ void client_update_hints(Client *c);
 void client_update_motif(Client *c);   /* frame or no frame, as the app asks */
 int client_own_title_bar(Client *c);   /* 0: not a window with two title bars; 1: framed; 2: left to its own */
 void client_keep_own_title_bar(Client *c, int on);
+int client_own_alt(const Client *c);   /* Alt with the mouse is the program's, not taken to move the window */
 void client_update_icon(Client *c);
 void client_icons_changed(Window w);   /* (tells one of Deskpad's windows) */
 void client_app(Client *c);          /* (re)works out app_id and group_key when the app list changed */

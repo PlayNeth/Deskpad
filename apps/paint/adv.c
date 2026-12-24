@@ -2578,6 +2578,7 @@ void adv_enter(UiWindow *u, const char *path)
 	for (int i = 0; i < nall; i++)
 		all_w[i]->hidden = 0;
 	on = 1;
+	ui_own_alt(uw, 1);   /* (Alt+click zooms out, picks the background, takes from the selection) */
 	if (!classic_resize)
 		classic_resize = uw->on_resize;
 	uw->on_resize = resized;
@@ -2619,6 +2620,7 @@ void adv_leave(void)
 		}
 	}
 	on = 0;
+	ui_own_alt(uw, 0);
 	if (dlg)
 		ui_close(dlg);
 	for (int i = 0; i < nall; i++)

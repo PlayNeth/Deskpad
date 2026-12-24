@@ -214,6 +214,11 @@ static long get_cardinal(Window w, Atom prop, long fallback)
 	return v;
 }
 
+int client_own_alt(const Client *c)
+{
+	return get_cardinal(c->win, atoms[DESKPAD_OWN_ALT], 0) != 0;
+}
+
 /* the process a window belongs to, when it's on this machine (_NET_WM_PID with WM_CLIENT_MACHINE ours) */
 int client_pid(const Client *c, long *pid)
 {

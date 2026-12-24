@@ -919,6 +919,16 @@ void ui_run(void)
 	}
 }
 
+void ui_own_alt(UiWindow *uw, int on)
+{
+	Atom a = XInternAtom(ui_dpy, "_DESKPAD_OWN_ALT", False);
+	long v = 1;
+	if (on)
+		XChangeProperty(ui_dpy, uw->xwin, a, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&v, 1);
+	else
+		XDeleteProperty(ui_dpy, uw->xwin, a);
+}
+
 /* size hints given in logical pixels, set in the screen's */
 void ui_set_size_hints(UiWindow *uw, XSizeHints *h)
 {
