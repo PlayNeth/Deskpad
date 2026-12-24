@@ -1081,6 +1081,8 @@ static int fill_down_far(Rect q)   /* (as far as what's beside it goes) */
 static int wheel(const XButtonEvent *b)
 {
 	Tab *t = cur();
+	if (b->button > 7)   /* (Back and Forward) */
+		return 1;
 	int side_ = b->button > 5 || b->state & ShiftMask, d = b->button == Button4 || b->button == 6 ? -1 : 1;
 	if (b->state & ControlMask) {
 		set_zoom(zoom - d * 10);

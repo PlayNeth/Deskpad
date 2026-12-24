@@ -698,7 +698,7 @@ static void read_event(char *rest, int *maxgroup)
 		else if (!strcmp(key, "level"))
 			e.level = num(val);
 		else if (!strcmp(key, "group"))
-			e.group = atoi(val);
+			e.group = atoi(val), e.group = e.group < 0 || e.group > 1000000000 ? 0 : e.group;
 		else if (!strcmp(key, "trans"))
 			for (int i = 0; i < TX_COUNT; i++)
 				if (!strcmp(val, tx_names[i]))
