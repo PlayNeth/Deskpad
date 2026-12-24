@@ -47,6 +47,7 @@ typedef struct {
 } Plot;
 
 void plot_free(Plot *p);
+Plot plot_copy(const Plot *p);
 PlotSeries *plot_series(Plot *p);                       /* (one more) */
 uint32_t plot_color(const Plot *p, int i);              /* (the usual, for the i-th) */
 int plot_kind(const Plot *p, int i);                    /* (what a series is drawn as, how its kind's stacked, and whether by the second axis) */

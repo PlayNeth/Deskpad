@@ -274,7 +274,7 @@ Durante la presentación, Espacio, un clic o la flecha derecha avanzan, y la fle
 - Presentación con diapositivas > Transición elige cómo entra una diapositiva y si avanza sola.
 - Escriba lo que piensa decir en las notas, debajo de la diapositiva.
 - Ctrl+clic en un vínculo lo abre. Durante la presentación, basta un clic.
-- Los gráficos de otros programas se muestran y se conservan al guardar, pero no se pueden modificar aquí.
+- Insertar > Gráfico pone un gráfico: escriba los nombres y los números en el cuadro. Haga doble clic en un gráfico para modificarlo.
 - Las animaciones, el sonido y el vídeo de otros programas no se conservan. Show lo avisa al abrir una presentación que los tenga.
 ! deskpad-show | Abrir Deskpad Show
 

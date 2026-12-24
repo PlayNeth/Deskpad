@@ -274,7 +274,7 @@ During the show, Space, a click or the right arrow goes on, and the left arrow g
 - Slide Show > Transition chooses how a slide comes in, and whether it goes on by itself.
 - Write what you mean to say in the notes, under the slide.
 - Ctrl+click a link to open it. During the show, a click is enough.
-- Charts from other programs show and are kept when you save, but can't be changed here.
+- Insert > Chart puts in a chart: type its names and numbers in the box. Double-click a chart to change it.
 - Animations, sound and video from other programs aren't kept. Show says so when it opens a presentation that has them.
 ! deskpad-show | Open Deskpad Show
 

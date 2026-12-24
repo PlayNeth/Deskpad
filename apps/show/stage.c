@@ -868,6 +868,10 @@ static void pressed(XButtonEvent *e)
 		return;
 	}
 	i = under(x, y, &how);
+	if (i >= 0 && clicks == 2 && !add && shape_at(i)->chart) {
+		leave_text(), picked_only(i), refresh(), chart_edit();
+		return;
+	}
 	if (i < 0) {
 		leave_text();
 		if (!add)
@@ -1082,7 +1086,9 @@ int stage_key(Widget *w, KeySym k, const char *s, int n, unsigned st)
 	case XK_Return: case XK_KP_Enter: case XK_F2:
 		if (ctrl)
 			return 0;
-		if (nsel == 1)
+		if (chart_now() >= 0)
+			chart_edit();
+		else if (nsel == 1)
 			enter_text(sel[0], 1);
 		return 1;
 	default: break;

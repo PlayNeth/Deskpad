@@ -274,7 +274,7 @@ Podczas pokazu Spacja, kliknięcie lub strzałka w prawo przechodzą dalej, a st
 - Pokaz slajdów > Przejście określa sposób wejścia slajdu i to, czy przechodzi dalej samoczynnie.
 - To, co chcesz powiedzieć, zapisz w notatkach pod slajdem.
 - Ctrl+kliknięcie łącza otwiera je. Podczas pokazu wystarczy kliknięcie.
-- Wykresy z innych programów są wyświetlane i zachowywane przy zapisie, ale nie można ich tu zmieniać.
+- Wstaw > Wykres dodaje wykres: wpisz nazwy i liczby w oknie. Aby zmienić wykres, kliknij go dwukrotnie.
 - Animacje, dźwięk i wideo z innych programów nie są zachowywane. Show informuje o tym przy otwieraniu prezentacji, która je zawiera.
 ! deskpad-show | Otwórz Deskpad Show
 

@@ -49,7 +49,7 @@ static ToolHost host = {tool_state, tool_run, status_tip, {58, 110, 165}, {190, 
 
 static const Tool row1[] = {{W_NEW, 0, N_("New")}, {W_OPEN, 0, N_("Open")}, {W_SAVE, 0, N_("Save")}, {W_SEP, 0, NULL}, {W_PRINT, 0, N_("Print")}, {W_PREVIEW, 0, N_("Print Preview")}, {W_SPELL, 0, N_("Spelling and Grammar")}, {W_FIND, 0, N_("Find")}, {W_SEP, 0, NULL},
 	{W_CUT, 0, N_("Cut")}, {W_COPY, 0, N_("Copy")}, {W_PASTE, 0, N_("Paste")}, {W_SEP, 0, NULL}, {W_UNDO, 0, N_("Undo")}, {W_REDO, 0, N_("Redo")}, {W_SEP, 0, NULL},
-	{W_SLIDE, 0, N_("New Slide")}, {W_DESIGN, 0, N_("Design")}, {W_SEP, 0, NULL}, {W_TABLE, 0, N_("Table")}, {W_PICTURE, 0, N_("Picture")}, {W_LINK, 0, N_("Link")}, {W_SEP, 0, NULL}, {W_PLAY, 0, N_("Start the show")}};
+	{W_SLIDE, 0, N_("New Slide")}, {W_DESIGN, 0, N_("Design")}, {W_SEP, 0, NULL}, {W_TABLE, 0, N_("Table")}, {W_CHART, 0, N_("Chart")}, {W_PICTURE, 0, N_("Picture")}, {W_LINK, 0, N_("Link")}, {W_SEP, 0, NULL}, {W_PLAY, 0, N_("Start the show")}};
 static const Tool row2[] = {{W_ROOM, 156, NULL}, {W_ROOM, 54, NULL}, {W_GROW, 0, N_("Larger letters")}, {W_SHRINK, 0, N_("Smaller letters")}, {W_BOLD, 0, N_("Bold")}, {W_ITALIC, 0, N_("Italic")}, {W_UNDER, 0, N_("Underline")}, {W_COLOR, 0, N_("Font Color")}, {W_SEP, 0, NULL}, {W_LEFT, 0, N_("Align Left")},
 	{W_CENTER, 0, N_("Center")}, {W_RIGHT, 0, N_("Align Right")}, {W_JUSTIFY, 0, N_("Justify")}, {W_SEP, 0, NULL}, {W_NUMBERS, 0, N_("Numbered List")}, {W_BULLETS, 0, N_("Bulleted List")}, {W_OUTDENT, 0, N_("Decrease Indent")}, {W_INDENT, 0, N_("Increase Indent")}};
 static const Tool row3[] = {{W_POINTER, 0, N_("Choose shapes")}, {W_SEP, 0, NULL}, {W_LINE, 0, N_("Line")}, {W_ARROW, 0, N_("Arrow")}, {W_BOX, 0, N_("Rectangle")}, {W_OVAL, 0, N_("Ellipse")}, {W_TEXTBOX, 0, N_("Text Box")}, {W_SHAPES, 0, N_("More shapes")}, {W_SEP, 0, NULL},
@@ -120,7 +120,7 @@ static void penned(int c)
 }
 
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_PDF, M_PAGE, M_PREVIEW, M_PRINT, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_PASTE_TEXT, M_DELETE, M_DUP, M_ALL, M_FIND, M_REPLACE, M_PANELS, M_FIT,
-       M_TEXTBOX, M_PICTURE, M_TABLE, M_LINK, M_OPEN_LINK, M_NUMBER, M_DATE, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_SUP, M_SUB, M_GROW, M_SHRINK, M_LEFT, M_CENTER, M_RIGHT, M_JUSTIFY, M_BULLETS, M_NUMBERS, M_LETTERS, M_ROMANS, M_NO_LIST, M_IN, M_OUT,
+       M_TEXTBOX, M_PICTURE, M_TABLE, M_CHART, M_CHART_EDIT, M_LINK, M_OPEN_LINK, M_NUMBER, M_DATE, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_SUP, M_SUB, M_GROW, M_SHRINK, M_LEFT, M_CENTER, M_RIGHT, M_JUSTIFY, M_BULLETS, M_NUMBERS, M_LETTERS, M_ROMANS, M_NO_LIST, M_IN, M_OUT,
        M_TOP, M_MIDDLE, M_BOTTOM, M_FIT_NONE, M_FIT_SHRINK, M_FIT_GROW, M_WRAP, M_FRONT, M_FORWARD, M_BACKWARD, M_BACK, M_AL_LEFT, M_AL_MID, M_AL_RIGHT, M_AL_TOP, M_AL_VMID, M_AL_BOTTOM, M_AL_ACROSS, M_AL_DOWN, M_FLIPX, M_FLIPY, M_PLACE,
        M_S_NEW, M_S_DUP, M_S_DEL, M_S_HIDE, M_S_CUT, M_S_COPY, M_S_PASTE, M_DESIGN, M_BACKGROUND, M_TURN, M_PLAY, M_PLAY_HERE, M_ABOUT,
        M_ROW_UP, M_ROW_DOWN, M_COL_LEFT, M_COL_RIGHT, M_ROW_OUT, M_COL_OUT, M_MERGE, M_SPLIT,
@@ -294,7 +294,7 @@ static void shadowed(Shape *s, const void *arg) { if (s->kind != SH_CHART) s->sh
 static void tool_run(int id, int arrow, int times, int x, int y)
 {
 	static const struct { int tool, menu; } as[] = {{W_NEW, M_NEW}, {W_OPEN, M_OPEN}, {W_SAVE, M_SAVE}, {W_PRINT, M_PRINT}, {W_PREVIEW, M_PREVIEW}, {W_FIND, M_FIND}, {W_CUT, M_CUT}, {W_COPY, M_COPY}, {W_PASTE, M_PASTE}, {W_UNDO, M_UNDO}, {W_REDO, M_REDO},
-		{W_PICTURE, M_PICTURE}, {W_LINK, M_LINK}, {W_BOLD, M_BOLD}, {W_ITALIC, M_ITALIC}, {W_UNDER, M_UNDER}, {W_LEFT, M_LEFT}, {W_CENTER, M_CENTER}, {W_RIGHT, M_RIGHT}, {W_JUSTIFY, M_JUSTIFY},
+		{W_PICTURE, M_PICTURE}, {W_CHART, M_CHART}, {W_LINK, M_LINK}, {W_BOLD, M_BOLD}, {W_ITALIC, M_ITALIC}, {W_UNDER, M_UNDER}, {W_LEFT, M_LEFT}, {W_CENTER, M_CENTER}, {W_RIGHT, M_RIGHT}, {W_JUSTIFY, M_JUSTIFY},
 		{W_BULLETS, M_BULLETS}, {W_NUMBERS, M_NUMBERS}, {W_INDENT, M_IN}, {W_OUTDENT, M_OUT}, {W_SLIDE, M_S_NEW}, {W_DESIGN, M_DESIGN}, {W_PLAY, M_PLAY}, {W_GROW, M_GROW}, {W_SHRINK, M_SHRINK}};
 	const Look *l = look_now();
 	const Shape *s = nsel ? shape_at(sel[0]) : NULL;
@@ -1061,6 +1061,8 @@ static void run(UiWindow *uw, int id)
 		break;
 	}
 	case M_TABLE: table_box(); break;
+	case M_CHART: chart_insert(); break;
+	case M_CHART_EDIT: chart_edit(); break;
 	case M_LINK: link_box(); break;
 	case M_OPEN_LINK: follow_link(menu_link); break;
 	case M_NUMBER: field_put(FIELD_PAGE); break;
@@ -1168,7 +1170,7 @@ static void menubar_clicked(Widget *w)
 		{.label = _("Select All\tCtrl+A"), .id = M_ALL}, {.separator = 1}, {.label = _("Find...\tCtrl+F"), .id = M_FIND}, {.label = _("Replace...\tCtrl+H"), .id = M_REPLACE}};
 	const UiMenuItem show_[] = {{.label = _("Slides and Notes"), .id = M_PANELS, .checked = panels}, {.label = _("Zoom"), .sub = zm, .nsub = 8}};
 	const UiMenuItem fld[] = {{.label = _("Slide Number"), .id = M_NUMBER}, {.label = _("Date"), .id = M_DATE}};
-	const UiMenuItem insert[] = {{.label = _("New Slide\tCtrl+M"), .id = M_S_NEW}, {.separator = 1}, {.label = _("Text Box"), .id = M_TEXTBOX}, {.label = _("Picture..."), .id = M_PICTURE}, {.label = _("Table..."), .id = M_TABLE}, {.label = _("Link...\tCtrl+K"), .id = M_LINK, .disabled = off}, {.label = _("Field"), .sub = fld, .nsub = 2, .disabled = off}};
+	const UiMenuItem insert[] = {{.label = _("New Slide\tCtrl+M"), .id = M_S_NEW}, {.separator = 1}, {.label = _("Text Box"), .id = M_TEXTBOX}, {.label = _("Picture..."), .id = M_PICTURE}, {.label = _("Table..."), .id = M_TABLE}, {.label = _("Chart..."), .id = M_CHART}, {.label = _("Link...\tCtrl+K"), .id = M_LINK, .disabled = off}, {.label = _("Field"), .sub = fld, .nsub = 2, .disabled = off}};
 	const UiMenuItem more[] = {{.label = _("Bold\tCtrl+B"), .id = M_BOLD, .checked = (l->flags & L_BOLD) != 0}, {.label = _("Italic\tCtrl+I"), .id = M_ITALIC, .checked = (l->flags & L_ITALIC) != 0}, {.label = _("Underline\tCtrl+U"), .id = M_UNDER, .checked = (l->flags & L_UNDER) != 0},
 		{.label = _("Strikethrough"), .id = M_STRIKE, .checked = (l->flags & L_STRIKE) != 0}, {.label = _("Superscript"), .id = M_SUP, .checked = (l->flags & L_SUP) != 0}, {.label = _("Subscript"), .id = M_SUB, .checked = (l->flags & L_SUB) != 0}, {.separator = 1}, {.label = _("Larger letters"), .id = M_GROW}, {.label = _("Smaller letters"), .id = M_SHRINK}};
 	const UiMenuItem at_[] = {{.label = _("Left\tCtrl+L"), .id = M_LEFT, .radio = 1, .checked = a == (rtl ? A_END : A_START)}, {.label = _("Center\tCtrl+E"), .id = M_CENTER, .radio = 1, .checked = a == A_CENTER}, {.label = _("Right\tCtrl+R"), .id = M_RIGHT, .radio = 1, .checked = a == (rtl ? A_START : A_END)}, {.label = _("Justified\tCtrl+J"), .id = M_JUSTIFY, .radio = 1, .checked = a == A_JUSTIFY},
@@ -1209,6 +1211,8 @@ void context_menu(int x, int y)
 		n += table_items(m + n);
 		m[n++].separator = 1;
 	}
+	if (chart_now() >= 0)
+		m[n++] = (UiMenuItem){.label = _("Edit Chart..."), .id = M_CHART_EDIT, .bold = 1}, m[n++].separator = 1;
 	free(menu_link);
 	if (!(menu_link = strdup(link_here())))
 		abort();

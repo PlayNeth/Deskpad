@@ -274,7 +274,7 @@ Durante a apresentação, a barra de espaços, um clique ou a seta para a direit
 - Apresentação de diapositivos > Transição define como um diapositivo entra e se avança automaticamente.
 - Escreva o que pretende dizer nas notas, por baixo do diapositivo.
 - Ctrl+clique numa hiperligação para a abrir. Durante a apresentação, basta um clique.
-- Os gráficos de outros programas aparecem e são mantidos ao guardar, mas não podem ser alterados aqui.
+- Inserir > Gráfico coloca um gráfico: escreva os nomes e os números na caixa. Faça duplo clique num gráfico para o alterar.
 - As animações, o som e o vídeo de outros programas não são mantidos. O Show avisa quando abre uma apresentação que os contenha.
 ! deskpad-show | Abrir o Deskpad Show
 

@@ -144,6 +144,12 @@ void boxes_closed(void);
 void design_closed(void);                /* (the slides are of another size: what it shows isn't) */
 extern int paper_kind;                   /* (printed: 0 slides, 1 their notes, 2, 3, 6: so many a page) */
 
+/* ---- chartbox.c ---- */
+void chart_insert(void);
+void chart_edit(void);                   /* (the one that's chosen) */
+int chart_now(void);                     /* (which that is; IN_NONE) */
+void chartbox_closed(void);
+
 /* ---- play.c ---- */
 void play(int from);
 void play_stop(void);

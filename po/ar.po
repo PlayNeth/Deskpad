@@ -21593,3 +21593,28 @@ msgstr "Ctrl+نقرة لفتح %s"
 #: apps/sheet/chartui.c
 msgid "Radar"
 msgstr "نسيجي"
+
+#: apps/show/chartbox.c
+msgid "As the chart is"
+msgstr "مثل المخطط"
+
+#: apps/show/chartbox.c
+msgid "Beside the other axis:"
+msgstr "بجانب المحور الآخر:"
+
+#: apps/show/chartbox.c
+msgid "Drawn as:"
+msgstr "تُرسم على شكل:"
+
+#: apps/show/chartbox.c
+msgid "Measured by an axis at the other side"
+msgstr "تُقاس بمحور في الجهة الأخرى"
+
+#: apps/show/chartbox.c
+#, c-format
+msgid "Category %d"
+msgstr "الفئة %d"
+
+#: apps/show/chartbox.c
+msgid "Series"
+msgstr "السلسلة"

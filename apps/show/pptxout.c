@@ -362,7 +362,7 @@ static void table(Out *o, const Shape *s)
 	zip_put(z, "</a:tbl></a:graphicData></a:graphic></p:graphicFrame>");
 }
 
-/* ---- charts: their own parts, or made of what they show when they came from another kind of file ---- */
+/* ---- charts: their own parts, or made of what they show, with a workbook to change them by, when they're ours or came from another kind of file ---- */
 
 static void chart_name(char *t, size_t n, const ChartDoc *c, int num, int k)   /* (a part's, within ppt/) */
 {
@@ -393,6 +393,8 @@ static void chart_types(Out *o)
 			const char *type = k ? c->part[k].type : "application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
 			zip_text(o->z, type, strlen(type)), zip_put(o->z, "\"/>");
 		}
+		if (c->from != DECK_PPTX)
+			zip_printf(o->z, "<Override PartName=\"/ppt/embeddings/chart%d_1.xlsx\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\"/>", i + 1);
 	}
 }
 
@@ -402,7 +404,10 @@ static void chart_parts(Out *o)
 	for (int i = 0; i < o->nchart; i++) {
 		const ChartDoc *c = o->chart[i];
 		if (c->from != DECK_PPTX) {
-			snprintf(t, sizeof t, "ppt/charts/chart%d.xml", i + 1), zip_begin(o->z, t, 1), plot_out_xml(o->z, &c->plot);
+			snprintf(t, sizeof t, "ppt/charts/chart%d.xml", i + 1), zip_begin(o->z, t, 1), plot_out_xml(o->z, &c->plot, "rId1");
+			snprintf(t, sizeof t, "ppt/charts/_rels/chart%d.xml.rels", i + 1), zip_begin(o->z, t, 1);
+			zip_printf(o->z, HEAD "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"" REL "package\" Target=\"../embeddings/chart%d_1.xlsx\"/></Relationships>", i + 1);
+			snprintf(t, sizeof t, "ppt/embeddings/chart%d_1.xlsx", i + 1), zip_begin(o->z, t, 0), plot_book(o->z, &c->plot);
 			continue;
 		}
 		for (int k = 0; k < c->npart; k++) {

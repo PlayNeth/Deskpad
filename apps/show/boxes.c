@@ -615,7 +615,7 @@ void boxes_closed(void)
 {
 	if (small)
 		ui_close(small);
-	design_closed();
+	design_closed(), chartbox_closed();
 	if (bwin)
 		ui_close(bwin);
 }

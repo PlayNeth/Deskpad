@@ -48,6 +48,35 @@ void plot_free(Plot *p)
 	*p = (Plot){0};
 }
 
+static void *again(const void *p, size_t n)   /* (a copy: NULL's is NULL) */
+{
+	void *q = p ? malloc(n ? n : 1) : NULL;
+	if (p && !q)
+		abort();
+	return p ? memcpy(q, p, n) : NULL;
+}
+static char *again_text(const char *t) { return again(t, t ? strlen(t) + 1 : 0); }
+
+Plot plot_copy(const Plot *p)
+{
+	Plot c = *p;
+	size_t n = (size_t)p->n;
+	c.s = again(p->s, (size_t)p->m * sizeof *p->s);
+	for (int i = 0; i < p->m; i++) {
+		PlotSeries *s = &c.s[i];
+		for (int k = 0; k < REFS; k++)
+			s->ref[k] = again_text(s->ref[k]);
+		s->name = again_text(s->name), s->v = again(s->v, n * sizeof *s->v), s->x = again(s->x, n * sizeof *s->x);
+	}
+	c.cat = again(p->cat, n * sizeof *p->cat);
+	for (int j = 0; c.cat && j < c.n; j++)
+		c.cat[j] = again_text(c.cat[j]);
+	c.slice = again(p->slice, n * sizeof *p->slice);
+	c.title = again_text(p->title), c.xname = again_text(p->xname), c.yname = again_text(p->yname), c.zname = again_text(p->zname);
+	c.fmt = again_text(p->fmt), c.xfmt = again_text(p->xfmt), c.zfmt = again_text(p->zfmt);
+	return c;
+}
+
 static double hue(double p, double q, double t)
 {
 	t = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
@@ -513,19 +542,44 @@ static void color_out(ZipOut *z, uint32_t c, int line)
 static uint32_t series_color(const Plot *p, int i) { return p->s[i].color ? p->s[i].color : plot_color(p, i); }
 static uint32_t slice_color(const Plot *p, int j) { return p->slice && p->slice[j] ? p->slice[j] : plot_color(p, j); }
 
-/* so many values, or what they're of: the cells they're in, or themselves */
-static void values_out(ZipOut *z, const char *as, const char *ref, const double *v, char *const *t, int n, int numbers)
+/* where a series' part is in the table that's written with the chart (OpenDocument's), or in its workbook: what they're of,
+ * then each series' (its x before it, in a scatter chart) */
+static void column_of(const Plot *p, int i, int which, char n[8])
+{
+	int c = which == REF_CATS && p->kind != CH_SCATTER ? 0 : p->kind == CH_SCATTER ? 2 * i + 1 + (which != REF_CATS) : i + 1;
+	c < 26 ? (void)snprintf(n, 8, "%c", 'A' + c) : (void)snprintf(n, 8, "%c%c", 'A' + (c / 26 - 1) % 26, 'A' + c % 26);
+}
+
+/* the cells a series says it's from, or (book) those of the chart's workbook; NULL: none, it's itself that's written */
+static const char *cells_of(const Plot *p, int i, int which, int book, char b[80])
+{
+	char c[8];
+	if (p->s[i].ref[which] || !book)
+		return p->s[i].ref[which];
+	column_of(p, i, which, c);
+	snprintf(b, 80, which == REF_NAME ? "Sheet1!$%s$1" : "Sheet1!$%s$2:$%s$%d", c, c, p->n + 1);
+	return b;
+}
+
+/* so many values, or what they're of: the cells they're in, themselves, or both; fmt: how they're written (NULL: as they come) */
+static void values_out(ZipOut *z, const char *as, const char *ref, const double *v, char *const *t, int n, int numbers, const char *fmt)
 {
 	if (!ref && !v && !t)
 		return;
 	zip_printf(z, "<c:%s><c:%s%s>", as, numbers ? "num" : "str", ref ? "Ref" : "Lit");
 	if (ref)
 		zip_put(z, "<c:f>"), words(z, ref), zip_put(z, "</c:f>");
-	else {
-		zip_printf(z, "%s<c:ptCount val=\"%d\"/>", numbers ? "<c:formatCode>General</c:formatCode>" : "", n);
+	if (v || t) {
+		if (ref)
+			zip_printf(z, "<c:%sCache>", numbers ? "num" : "str");
+		if (numbers)
+			zip_put(z, "<c:formatCode>"), words(z, fmt ? fmt : "General"), zip_put(z, "</c:formatCode>");
+		zip_printf(z, "<c:ptCount val=\"%d\"/>", n);
 		for (int j = 0; j < n; j++)
 			if (t ? *t[j] != 0 : !isnan(v[j]))
 				zip_printf(z, "<c:pt idx=\"%d\"><c:v>", j), t ? words(z, t[j]) : put_double(z, v[j]), zip_put(z, "</c:v></c:pt>");
+		if (ref)
+			zip_printf(z, "</c:%sCache>", numbers ? "num" : "str");
 	}
 	zip_printf(z, "</c:%s%s></c:%s>", numbers ? "num" : "str", ref ? "Ref" : "Lit", as);
 }
@@ -539,7 +593,7 @@ static int is_second(const Plot *c)   /* (some of it is by the axis at the other
 }
 
 /* one kind's series, those by one of the axes; nothing when there are none */
-static void kind_out(ZipOut *z, const Plot *c, int kind, int second)
+static void kind_out(ZipOut *z, const Plot *c, int kind, int second, int book)
 {
 	static const char *const group[] = {"clustered", "stacked", "percentStacked"}, *const plot[CH_KINDS] = {"barChart", "barChart", "lineChart", "areaChart", "pieChart", "doughnutChart", "scatterChart", "radarChart"};
 	int bars = kind == CH_COLUMN || kind == CH_BAR, round = kind == CH_PIE || kind == CH_RING, xy = kind == CH_SCATTER, net = kind == CH_RADAR, line = kind == CH_LINE || xy || (net && !c->filled), n = 0, pile = 0;
@@ -560,9 +614,11 @@ static void kind_out(ZipOut *z, const Plot *c, int kind, int second)
 		const PlotSeries *s = &c->s[i];
 		if (plot_kind(c, i) != kind || plot_second(c, i) != second)
 			continue;
+		char b[80];
+		const char *ref = s->name || s->ref[REF_NAME] ? cells_of(c, i, REF_NAME, book, b) : NULL;
 		zip_printf(z, "<c:ser><c:idx val=\"%d\"/><c:order val=\"%d\"/>", i, i);
-		if (s->ref[REF_NAME])
-			zip_put(z, "<c:tx><c:strRef><c:f>"), words(z, s->ref[REF_NAME]), zip_put(z, "</c:f></c:strRef></c:tx>");
+		if (ref)
+			values_out(z, "tx", ref, NULL, s->name && book ? &s->name : NULL, 1, 0, NULL);
 		else if (s->name)
 			zip_put(z, "<c:tx><c:v>"), words(z, s->name), zip_put(z, "</c:v></c:tx>");
 		if (xy && !c->joined)
@@ -582,10 +638,10 @@ static void kind_out(ZipOut *z, const Plot *c, int kind, int second)
 		if (c->labels)
 			zip_printf(z, "<c:dLbls><c:showLegendKey val=\"0\"/><c:showVal val=\"%d\"/><c:showCatName val=\"%d\"/><c:showSerName val=\"0\"/><c:showPercent val=\"%d\"/><c:showBubbleSize val=\"0\"/></c:dLbls>", (c->labels & SAY_VALUE) != 0, (c->labels & SAY_NAME) != 0, (c->labels & SAY_PART) != 0);
 		if (xy)
-			values_out(z, "xVal", s->ref[REF_CATS], s->x, NULL, c->n, !s->ref[REF_CATS] || s->dates);
+			values_out(z, "xVal", s->x || !book ? cells_of(c, i, REF_CATS, book, b) : NULL, s->x, NULL, c->n, !s->ref[REF_CATS] || s->dates, c->xfmt);
 		else
-			values_out(z, "cat", s->ref[REF_CATS], NULL, c->cat, c->n, s->ref[REF_CATS] && s->dates);
-		values_out(z, xy ? "yVal" : "val", s->ref[REF_VALS], s->v, NULL, c->n, 1);
+			values_out(z, "cat", c->cat || !book ? cells_of(c, i, REF_CATS, book, b) : NULL, NULL, c->cat, c->n, s->ref[REF_CATS] && s->dates, NULL);
+		values_out(z, xy ? "yVal" : "val", cells_of(c, i, REF_VALS, book, b), s->v, NULL, c->n, 1, plot_second(c, i) ? c->zfmt : c->fmt);
 		if (kind == CH_LINE || xy)
 			zip_put(z, "<c:smooth val=\"0\"/>");
 		zip_put(z, "</c:ser>");
@@ -633,7 +689,7 @@ static void axis_out(ZipOut *z, const Plot *c, int up, int second)
 	zip_printf(z, "</c:%s>", vals ? "valAx" : "catAx");
 }
 
-void plot_out_xml(ZipOut *z, const Plot *c)
+void plot_out_xml(ZipOut *z, const Plot *c, const char *book)
 {
 	static const int order[] = {CH_AREA, CH_COLUMN, CH_BAR, CH_LINE, CH_PIE, CH_RING, CH_SCATTER, CH_RADAR};
 	int two = is_second(c), slide = c->back == 0;   /* (slide: it's on whatever is behind it) */
@@ -644,7 +700,7 @@ void plot_out_xml(ZipOut *z, const Plot *c)
 	zip_printf(z, "<c:autoTitleDeleted val=\"%d\"/><c:plotArea><c:layout/>", !c->title || !*c->title);
 	for (int second = 0; second <= two; second++)
 		for (size_t k = 0; k < sizeof order / sizeof *order; k++)
-			kind_out(z, c, order[k], second);
+			kind_out(z, c, order[k], second, book != NULL);
 	for (int second = 0; second <= two && c->kind != CH_PIE && c->kind != CH_RING; second++)
 		for (int i = 0; i < 2; i++)
 			axis_out(z, c, second ? !i : i, second);   /* (what the second's are of last, as others write it) */
@@ -654,7 +710,72 @@ void plot_out_xml(ZipOut *z, const Plot *c)
 	zip_put(z, "<c:plotVisOnly val=\"1\"/><c:dispBlanksAs val=\"gap\"/></c:chart>");
 	if (slide)
 		zip_printf(z, "<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz=\"%d\"><a:solidFill><a:srgbClr val=\"%06X\"/></a:solidFill></a:defRPr></a:pPr><a:endParaRPr lang=\"en-US\"/></a:p></c:txPr>", (int)lround(c->size * 100), c->ink & 0xffffff);
+	if (book)
+		zip_printf(z, "<c:externalData r:id=\"%s\"><c:autoUpdate val=\"0\"/></c:externalData>", book);
 	zip_put(z, "</c:chartSpace>");
+}
+
+#define SPREAD "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+#define OPENXML "http://schemas.openxmlformats.org/package/2006/"
+#define HEAD "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+#define SHEET_TYPE "application/vnd.openxmlformats-officedocument.spreadsheetml."
+
+static void cell_out(ZipOut *z, const char *col, int row, const char *t, double v, int look)
+{
+	if (t ? !*t : isnan(v))
+		return;
+	zip_printf(z, "<c r=\"%s%d\"", col, row);
+	if (t)
+		zip_put(z, " t=\"inlineStr\"><is><t xml:space=\"preserve\">"), words(z, t), zip_put(z, "</t></is></c>");
+	else
+		zip_printf(z, " s=\"%d\"><v>", look), put_double(z, v), zip_put(z, "</v></c>");
+}
+
+int plot_book(ZipOut *to, const Plot *p)
+{
+	ZipOut *z = zip_make(NULL);
+	const char *const fmt[] = {p->fmt, p->zfmt, p->xfmt};
+	int xy = p->kind == CH_SCATTER;
+	char col[8];
+	if (!z)
+		return zip_make_into(NULL, to);
+	zip_begin(z, "[Content_Types].xml", 1);
+	zip_put(z, HEAD "<Types xmlns=\"" OPENXML "content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+	           "<Override PartName=\"/xl/workbook.xml\" ContentType=\"" SHEET_TYPE "sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"" SHEET_TYPE "worksheet+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"" SHEET_TYPE "styles+xml\"/></Types>");
+#define DOC_REL "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+	zip_begin(z, "_rels/.rels", 1);
+	zip_put(z, HEAD "<Relationships xmlns=\"" OPENXML "relationships\"><Relationship Id=\"rId1\" Type=\"" DOC_REL "/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
+	zip_begin(z, "xl/_rels/workbook.xml.rels", 1);
+	zip_put(z, HEAD "<Relationships xmlns=\"" OPENXML "relationships\"><Relationship Id=\"rId1\" Type=\"" DOC_REL "/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"" DOC_REL "/styles\" Target=\"styles.xml\"/></Relationships>");
+	zip_begin(z, "xl/workbook.xml", 1);
+	zip_put(z, HEAD "<workbook xmlns=\"" SPREAD "\" xmlns:r=\"" DOC_REL "\"><sheets><sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
+	zip_begin(z, "xl/styles.xml", 1);
+	zip_put(z, HEAD "<styleSheet xmlns=\"" SPREAD "\"><numFmts count=\"3\">");
+	for (int i = 0; i < 3; i++)
+		zip_printf(z, "<numFmt numFmtId=\"%d\" formatCode=\"", 164 + i), words(z, fmt[i] ? fmt[i] : "General"), zip_put(z, "\"/>");
+	zip_put(z, "</numFmts><fonts count=\"1\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills><borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"
+	           "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"4\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>");
+	for (int i = 0; i < 3; i++)
+		zip_printf(z, "<xf numFmtId=\"%d\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/>", 164 + i);
+	zip_put(z, "</cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>");
+	zip_begin(z, "xl/worksheets/sheet1.xml", 1);
+	zip_put(z, HEAD "<worksheet xmlns=\"" SPREAD "\"><sheetData>");
+	for (int j = 0; j <= p->n; j++) {   /* (the series' names in the first row) */
+		zip_printf(z, "<row r=\"%d\">", j + 1);
+		if (j && p->cat && !xy)
+			cell_out(z, "A", j + 1, p->cat[j - 1], 0, 0);
+		for (int i = 0; i < p->m; i++) {
+			const PlotSeries *s = &p->s[i];
+			if (xy && j && s->x)
+				column_of(p, i, REF_CATS, col), cell_out(z, col, j + 1, NULL, s->x[j - 1], 3);
+			column_of(p, i, REF_VALS, col);
+			if (j ? s->v != NULL : s->name != NULL)
+				cell_out(z, col, j + 1, j ? NULL : s->name, j ? s->v[j - 1] : 0, 1 + plot_second(p, i));
+		}
+		zip_put(z, "</row>");
+	}
+	zip_put(z, "</sheetData></worksheet>");
+	return zip_make_into(z, to);
 }
 
 /* ---------- OpenDocument ---------- */
@@ -981,9 +1102,8 @@ static void range_out(ZipOut *z, const Plot *p, int i, int which)
 		words(z, p->s[i].ref[which]);
 		return;
 	}
-	int c = which == REF_CATS && p->kind != CH_SCATTER ? 0 : p->kind == CH_SCATTER ? 2 * i + 1 + (which != REF_CATS) : i + 1;
 	char n[8];
-	c < 26 ? (void)snprintf(n, sizeof n, "%c", 'A' + c) : (void)snprintf(n, sizeof n, "%c%c", 'A' + (c / 26 - 1) % 26, 'A' + c % 26);
+	column_of(p, i, which, n);
 	if (which == REF_NAME)
 		zip_printf(z, "local-table.$%s$1", n);
 	else

@@ -18904,3 +18904,28 @@ msgstr "Ctrl+clique para abrir %s"
 #: apps/sheet/chartui.c
 msgid "Radar"
 msgstr "Radar"
+
+#: apps/show/chartbox.c
+msgid "As the chart is"
+msgstr "Como o gráfico"
+
+#: apps/show/chartbox.c
+msgid "Beside the other axis:"
+msgstr "Ao lado do outro eixo:"
+
+#: apps/show/chartbox.c
+msgid "Drawn as:"
+msgstr "Desenhada como:"
+
+#: apps/show/chartbox.c
+msgid "Measured by an axis at the other side"
+msgstr "Medida por um eixo do outro lado"
+
+#: apps/show/chartbox.c
+#, c-format
+msgid "Category %d"
+msgstr "Categoria %d"
+
+#: apps/show/chartbox.c
+msgid "Series"
+msgstr "Série"

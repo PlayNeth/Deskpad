@@ -122,7 +122,7 @@ static int chart_in_xlsx(Book *b, const Zip *z, const char *path, int slot, cons
 void chart_out_xlsx(const Book *b, ZipOut *z, const Chart *c)
 {
 	Plot p = plot_of(b, c, 0);
-	plot_out_xml(z, &p), plot_free(&p);
+	plot_out_xml(z, &p, NULL), plot_free(&p);
 }
 
 static int yes(const char *v) { return v && (*v == '1' || *v == 't'); }

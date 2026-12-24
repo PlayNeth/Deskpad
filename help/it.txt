@@ -274,7 +274,7 @@ Durante la presentazione, BARRA SPAZIATRICE, un clic o la freccia destra fanno a
 - Presentazione > Transizione stabilisce come entra una diapositiva e se avanza da sola.
 - Scrivere ciò che si intende dire nelle note, sotto la diapositiva.
 - CTRL+clic su un collegamento lo apre. Durante la presentazione basta un clic.
-- I grafici di altri programmi vengono visualizzati e conservati al salvataggio, ma qui non è possibile modificarli.
+- Inserisci > Grafico aggiunge un grafico: digitare i nomi e i numeri nella finestra. Fare doppio clic su un grafico per modificarlo.
 - Animazioni, audio e video di altri programmi non vengono conservati. Show lo segnala quando apre una presentazione che li contiene.
 ! deskpad-show | Apri Deskpad Show
 

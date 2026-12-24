@@ -21380,3 +21380,28 @@ msgstr "Ctrl+щелчок: открыть %s"
 #: apps/sheet/chartui.c
 msgid "Radar"
 msgstr "Лепестковая"
+
+#: apps/show/chartbox.c
+msgid "As the chart is"
+msgstr "Как вся диаграмма"
+
+#: apps/show/chartbox.c
+msgid "Beside the other axis:"
+msgstr "У второй оси:"
+
+#: apps/show/chartbox.c
+msgid "Drawn as:"
+msgstr "Вид:"
+
+#: apps/show/chartbox.c
+msgid "Measured by an axis at the other side"
+msgstr "По отдельной оси с другой стороны"
+
+#: apps/show/chartbox.c
+#, c-format
+msgid "Category %d"
+msgstr "Категория %d"
+
+#: apps/show/chartbox.c
+msgid "Series"
+msgstr "Ряд"

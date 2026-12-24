@@ -158,8 +158,8 @@ ZipOut *zip_make(const char *path)
 	ZipOut *z = calloc(1, sizeof *z);
 	if (!z)
 		return NULL;
-	snprintf(z->path, sizeof z->path, "%s", path);
-	if (!(z->f = fopen(path, "wbe"))) {
+	snprintf(z->path, sizeof z->path, "%s", path ? path : "");
+	if (!(z->f = path ? fopen(path, "wbe") : tmpfile())) {
 		free(z);
 		return NULL;
 	}
@@ -272,7 +272,7 @@ void zip_text(ZipOut *z, const char *s, size_t n)
 	}
 }
 
-int zip_make_end(ZipOut *z)
+static int directory(ZipOut *z)   /* (what's in it, at its end) */
 {
 	finish(z);
 	long at = ftell(z->f), size = 0;
@@ -288,12 +288,32 @@ int zip_make_end(ZipOut *z)
 	uint8_t h[22] = {'P', 'K', 5, 6};
 	put16(h + 8, (unsigned)z->n), put16(h + 10, (unsigned)z->n), put32(h + 12, (uint32_t)size), put32(h + 16, (uint32_t)at);
 	out(z, h, 22);
-	int bad = z->bad || at < 0 || at > 0xfffffff0L;
-	if (fflush(z->f) != 0 || fsync(fileno(z->f)) != 0)
+	return z->bad || at < 0 || at > 0xfffffff0L || fflush(z->f) != 0;
+}
+
+int zip_make_end(ZipOut *z)
+{
+	int bad = directory(z);
+	if (fsync(fileno(z->f)) != 0)
 		bad = 1;
 	bad |= fclose(z->f) != 0;
 	if (bad)
 		unlink(z->path);
 	free(z->e), free(z);
+	return bad ? -1 : 0;
+}
+
+int zip_make_into(ZipOut *z, ZipOut *to)
+{
+	uint8_t b[16384];
+	size_t n;
+	int bad = !z || directory(z);
+	if (z && !bad)
+		rewind(z->f);
+	while (!bad && (n = fread(b, 1, sizeof b, z->f)) > 0)
+		zip_write(to, b, n);
+	if (z)
+		bad |= ferror(z->f) != 0, fclose(z->f), free(z->e), free(z);
+	to->bad |= bad;
 	return bad ? -1 : 0;
 }

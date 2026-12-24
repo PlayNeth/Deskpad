@@ -18,11 +18,12 @@ void zip_end(ZipIn *in);
 /* one being made: each entry begun, written and ended in turn. What goes wrong is remembered, and zip_make_end says so
    (-1), taking the unfinished file away */
 typedef struct ZipOut ZipOut;
-ZipOut *zip_make(const char *path);
+ZipOut *zip_make(const char *path);                  /* (NULL: one that goes into another, by zip_make_into) */
 void zip_begin(ZipOut *z, const char *name, int packed);
 void zip_write(ZipOut *z, const void *data, size_t n);
 void zip_put(ZipOut *z, const char *text);
 void zip_printf(ZipOut *z, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 void zip_text(ZipOut *z, const char *s, size_t n);   /* (as XML has it: & < > and quotes written out) */
 int zip_make_end(ZipOut *z);
+int zip_make_into(ZipOut *z, ZipOut *to);            /* (all of it as what's in to's entry: a workbook in a presentation) */
 #endif

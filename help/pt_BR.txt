@@ -274,7 +274,7 @@ Durante a apresentação, Espaço, um clique ou a seta para a direita avança, e
 - Apresentação de slides > Transição escolhe como um slide entra e se ele avança sozinho.
 - Escreva o que pretende dizer nas anotações, embaixo do slide.
 - Ctrl+clique em um link para abri-lo. Durante a apresentação, basta um clique.
-- Gráficos de outros programas aparecem e são mantidos ao salvar, mas não podem ser alterados aqui.
+- Inserir > Gráfico coloca um gráfico: digite os nomes e os números na caixa. Clique duas vezes em um gráfico para alterá-lo.
 - Animações, som e vídeo de outros programas não são mantidos. O Show avisa quando abre uma apresentação que tenha isso.
 ! deskpad-show | Abrir o Deskpad Show
 

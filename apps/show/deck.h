@@ -22,7 +22,7 @@ typedef struct {
  * finer looks), which go back into a file of the same kind as they were */
 typedef struct { char *id, *kind, *to; int part; } ChartLink;   /* (a part's relation: to another of them, or (part -1) out of the file) */
 typedef struct { char *dir, *name, *type; void *data; size_t n; ChartLink *link; int nlink; } ChartPart;   /* (the first is the chart itself) */
-typedef struct { int ref, from; Plot plot; ChartPart *part; int npart; } ChartDoc;   /* (from: DECK_ODP or DECK_PPTX) */
+typedef struct { int ref, from; Plot plot; ChartPart *part; int npart; } ChartDoc;   /* (from: DECK_ODP or DECK_PPTX; DECK_KINDS: made or changed here, and it has no parts) */
 
 /* ---- shapes ---- */
 enum { SH_SHAPE, SH_LINE, SH_PIC, SH_TABLE, SH_CHART };
