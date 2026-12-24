@@ -74,7 +74,10 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `traytest` | the update tray icon, against a fake pacman database |
 | `fadetest` | how many frames a menu's fade takes: about 13, not as many as the machine can draw |
 | `blinktest` | that nothing gray is seen for a moment where a menu was: over the desktop, a submenu, the Start menu, over Notepad |
-| `cliptest` | the clipboard history's Edit, and Copy, Cut, Paste and Copy Merged in Paint's advanced mode |
+| `shadowtest` | menus' shadows, over windows that are still, that change and that move; and the screen as it was once they're gone |
+| `cliptest` | the clipboard history's Edit; in Paint's advanced mode Copy, Cut, Paste, Copy Merged, Free Transform and the arrow keys |
+| `warptest` | the engine that scales and turns pictures (`common/warp.c`), against plain sums, with SSE2 and without |
+| `mmkeys` | Movie Maker's timeline by the keyboard: groups, trims, frames, edges, the loop |
 | `projtest` | Movie Maker's project files and undo |
 | `mmtest` | Movie Maker's reading, writing and playing, with files made by `ffmpeg`; then the same code broken on purpose, which must be caught |
 | `barcheck` | every scroll bar of Write, Show, Folio, Sheet and Paint pressed, held and dragged |
@@ -92,11 +95,11 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `cliptest`, `barcheck` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `cliptest`, `mmkeys`, `barcheck` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
-| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `barcheck` | skipped |
+| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `mmkeys`, `barcheck` | skipped |
 | `xclip` | `cliptest` | skipped |
 | `python-scipy` | `fxtest` | skipped |
 | `psd-tools` (Python; not in Arch's own repositories: from the AUR, or `pip install --user`) | `psdtest` | skipped |

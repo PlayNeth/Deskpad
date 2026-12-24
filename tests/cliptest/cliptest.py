@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """cliptest.py FOLDER: pictures through the clipboard, in a session that's running. The clipboard history's Edit: a
 picture copied comes up in the screenshot editor, is drawn on and copied again, and the first one's still in the history.
-Paint's advanced mode: Copy, Cut, Paste (a layer of its own) and Copy Merged. Prints problems only."""
+Paint's advanced mode: Copy, Cut, Paste (a layer of its own) and Copy Merged; Free Transform and the arrows on what's
+pasted. Prints problems only."""
 import io, os, re, subprocess, sys, time
-from PIL import Image
+from PIL import Image, ImageGrab
 
 work = sys.argv[1]
 RED, GREEN, BLUE = (200, 40, 40), (40, 160, 60), (40, 80, 200)
@@ -91,6 +92,59 @@ def history():
     p.wait()
 
 
+def green():
+    """the green one's box on the screen, in the canvas"""
+    im = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB").crop((0, 0, 640, 700))
+    return box_of(im, GREEN)
+
+
+def box_of(im, c):
+    px, w, h = im.load(), *im.size
+    at = [(x, y) for y in range(0, h, 2) for x in range(0, w, 2) if near(px[x, y], c)]
+    return (min(x for x, _ in at), min(y for _, y in at), max(x for x, _ in at) + 2, max(y for _, y in at) + 2) if at else None
+
+
+def merged(what, *colors):
+    key("ctrl+a", "ctrl+shift+c")
+    time.sleep(1)
+    im = take()
+    expect(what, im, (400, 300), *colors)
+    key("ctrl+d")
+    return im
+
+
+def transform():
+    first = merged("Paint, before Free Transform", (GREEN, 8000), (RED, 112000))
+    x0, y0, x1, y1 = green()
+    key("ctrl+t")
+    run("xdotool", "keydown", "shift")
+    drag(x1, y1, x1 + 50, y1 + 40)
+    run("xdotool", "keyup", "shift")
+    key("Return")
+    time.sleep(0.5)
+    merged("Paint, Free Transform: half as large again", (GREEN, 18000), (RED, 102000))
+    key("ctrl+z", "ctrl+z", "ctrl+z")   # (deselected, selected, transformed)
+    im = merged("Paint, Free Transform undone", (GREEN, 8000), (RED, 112000))
+    if first and im and first.tobytes() != im.tobytes():
+        print("Paint, Free Transform undone: not as it was")
+    key("ctrl+t")
+    drag(x1 + 60, y0, x1 + 60, y1 + 60)   # (turned)
+    key("Escape")
+    im = merged("Paint, Free Transform given up", (GREEN, 8000), (RED, 112000))
+    if first and im and first.tobytes() != im.tobytes():
+        print("Paint, Free Transform given up: not as it was")
+    key("v", "Right", "Right", "shift+Down")
+    im = merged("Paint, the arrows", (GREEN, 8000), (RED, 112000))
+    if first and im:
+        a, b = box_of(first, GREEN), box_of(im, GREEN)
+        if (b[0] - a[0], b[1] - a[1]) != (2, 10):
+            print(f"Paint, the arrows: moved by {(b[0] - a[0], b[1] - a[1])}, not (2, 10)")
+    key("ctrl+z", "ctrl+z", "ctrl+z")   # (all of them one step)
+    im = merged("Paint, the arrows undone", (GREEN, 8000), (RED, 112000))
+    if first and im and first.tobytes() != im.tobytes():
+        print("Paint, the arrows undone: not as it was")
+
+
 def paint():
     """(begun in its plain mode, whatever was left)"""
     try:
@@ -129,6 +183,8 @@ def paint():
     key("ctrl+a", "ctrl+shift+c")
     time.sleep(1)
     expect("Paint, Copy Merged", take(), (400, 300), (GREEN, 8000), (RED, 112000))
+    key("ctrl+d")
+    transform()
     key("ctrl+a", "ctrl+x")   # (the layer pasted is the one it's cut from)
     time.sleep(1)
     im = take()

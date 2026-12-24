@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest cliptest projtest mmtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest cliptest warptest mmkeys projtest mmtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -325,6 +325,20 @@ step() {
 		else
 			line "blinktest: 1 (the session didn't start)"; bad
 		fi;;
+	# (menus' shadows, over windows that are still, change and move)
+	shadowtest)
+		m=$(missing $XSERVER xdotool) || m=$(pymissing PIL) && { skip shadowtest "$m"; return; }
+		need_fix || { skip shadowtest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/shadowtest"; mkdir -p "$WORK/shadowtest"
+		for p in movie shade; do
+			cc -O2 -o "$WORK/shadowtest/$p" "$T/shadowtest/$p.c" -lX11 > "$LOG/shadowtest.txt" 2>&1 || { line "shadowtest: 1 ($p.c didn't build)"; bad; return; }
+		done
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone"; then
+			simple shadowtest problems sess python3 "$T/shadowtest/shadowtest.py" "$WORK/shadowtest" 1024 768
+			sess_stop
+		else
+			line "shadowtest: 1 (the session didn't start)"; bad
+		fi;;
 	# (pictures copied and pasted: the clipboard's history and its Edit, and Paint's advanced mode; with monitors larger than the screen)
 	cliptest)
 		m=$(missing $XSERVER xdotool xclip) || m=$(pymissing PIL) && { skip cliptest "$m"; return; }
@@ -337,6 +351,17 @@ step() {
 			sess_stop
 		else
 			line "cliptest: 1 (the session didn't start)"; bad
+		fi;;
+	warptest) simple warptest problems bash "$T/warptest/warptest.sh" "$R";;
+	mmkeys)
+		m=$(missing $XSERVER xdotool) || m=$(pymissing PIL) && { skip mmkeys "$m"; return; }
+		need_fix || { skip mmkeys "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/mmkeys"; mkdir -p "$WORK/mmkeys"
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone"; then
+			simple mmkeys problems sess env PATH="$WORK/plain:$PATH" python3 "$T/mmkeys/mmkeys.py" "$WORK/mmkeys"
+			sess_stop
+		else
+			line "mmkeys: 1 (the session didn't start)"; bad
 		fi;;
 	projtest) simple projtest problems bash "$T/mmproj/projtest.sh" "$R";;
 	mmtest)
