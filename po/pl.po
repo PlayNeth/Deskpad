@@ -19532,9 +19532,41 @@ msgstr "komentarze"
 msgid "columns, and parts with another page or header"
 msgstr "kolumny oraz części z inną stroną lub nagłówkiem"
 
-#: apps/write/main.c:581
-msgid "drawings, text boxes, charts and equations"
-msgstr "rysunki, pola tekstowe, wykresy i równania"
+#: apps/write/main.c
+msgid "Text Around It"
+msgstr "Tekst wokół"
+
+#: apps/write/main.c
+msgid "In Line with the Text"
+msgstr "W wierszu tekstu"
+
+#: apps/write/main.c
+msgid "On Both Sides"
+msgstr "Po obu stronach"
+
+#: apps/write/main.c
+msgid "Above and Below"
+msgstr "Powyżej i poniżej"
+
+#: apps/write/main.c
+msgid "Under the Shape"
+msgstr "Pod kształtem"
+
+#: apps/write/main.c
+msgid "Over the Shape"
+msgstr "Nad kształtem"
+
+#: apps/write/main.c
+msgid "Rounded Rectangle"
+msgstr "Zaokrąglony prostokąt"
+
+#: apps/write/main.c
+msgid "shapes and text boxes"
+msgstr "kształty i pola tekstowe"
+
+#: apps/write/main.c
+msgid "charts, diagrams and equations"
+msgstr "wykresy, diagramy i równania"
 
 #: apps/write/main.c:581
 msgid "the record of changes (they're taken as made)"
@@ -19785,9 +19817,6 @@ msgstr "Przenieś obraz"
 
 msgid "Delete Picture"
 msgstr "Usuń obraz"
-
-msgid "shapes and text boxes"
-msgstr "kształty i pola tekstowe"
 
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
@@ -21341,10 +21370,6 @@ msgstr "Plik jest uszkodzony: widać tylko to, co udało się odczytać. Przy za
 #: apps
 msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
 msgstr "łącza do innych miejsc dokumentu i elementy obliczane automatycznie, takie jak odsyłacze (ich tekst zostaje zachowany)"
-
-#: apps
-msgid "pictures that aren't PNG or JPEG"
-msgstr "obrazy inne niż PNG i JPEG"
 
 #: apps/cpl/display.c:450
 #, c-format

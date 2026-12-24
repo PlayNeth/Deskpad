@@ -21,7 +21,7 @@ uint16_t doc_look(Doc *d, const Look *l)
 	Look k;
 	memset(&k, 0, sizeof k);   /* (its padding, and what's after the font's name: the same looks are the same bytes) */
 	snprintf(k.font, sizeof k.font, "%s", l->font);
-	k.size = l->size, k.flags = l->flags, k.color = l->color, k.back = l->back, k.link = l->link, k.pic = l->pic, k.field = l->field, k.pw = l->pw, k.ph = l->ph;
+	k.size = l->size, k.flags = l->flags, k.color = l->color, k.back = l->back, k.link = l->link, k.pic = l->pic, k.field = l->field, k.drawn = l->drawn, k.pw = l->pw, k.ph = l->ph;
 	for (int i = d->nlook - 1; i >= 0; i--)
 		if (!memcmp(&d->look[i], &k, sizeof k))
 			return (uint16_t)i;
@@ -148,6 +148,22 @@ int doc_table(Doc *d, const Table *t)
 	d->table = grown(d->table, (size_t)(d->ntable + 1) * sizeof *d->table);
 	d->table[d->ntable] = kept(d, table_copy(t));
 	return ++d->ntable;
+}
+
+static void drew(Doc *d, Drawn *w)   /* (it goes with the document, whatever becomes of it) */
+{
+	d->drew = grown(d->drew, (size_t)(d->ndrew + 1) * sizeof *d->drew);
+	d->drew[d->ndrew++] = w;
+}
+
+int doc_drawn(Doc *d, Drawn *w)
+{
+	drew(d, w);
+	if (d->ndrawn == 65534)
+		return 0;
+	d->drawn = grown(d->drawn, (size_t)(d->ndrawn + 1) * sizeof *d->drawn);
+	d->drawn[d->ndrawn] = w;
+	return ++d->ndrawn;
 }
 
 /* ---------- paragraphs ---------- */
@@ -322,6 +338,8 @@ Doc *doc_new(void)
 	Doc *d = calloc(1, sizeof *d);
 	if (!d)
 		abort();
+	d->text = grown(NULL, TEXTS * sizeof *d->text), d->ntext = TEXTS;
+	memset(d->text, 0, TEXTS * sizeof *d->text);
 	doc_word(d, "");
 	doc_styles(d, "Liberation Sans");
 	d->page = (Sheet){595.3, 841.9, 72, 72, 72, 72, 36, 36, 0, 0};
@@ -342,22 +360,24 @@ void doc_free(Doc *d)
 	if (!d)
 		return;
 	doc_forget(d);
-	for (int i = 0; i < TEXTS; i++)
+	for (int i = 0; i < d->ntext; i++)
 		text_clear(&d->text[i]);
+	for (int i = 0; i < d->ndrew; i++)
+		drawn_free(d->drew[i]);
 	for (int i = 0; i < d->nevery; i++)
 		table_free(d->every[i]);
 	for (int i = 0; i < d->npic; i++)
 		free(d->pic[i].data), free(d->pic[i].px);
 	for (int i = 0; i < d->nword; i++)
 		free(d->word[i]);
-	free(d->look), free(d->set), free(d->style), free(d->list), free(d->table), free(d->every), free(d->pic), free(d->word), free(d);
+	free(d->look), free(d->set), free(d->style), free(d->list), free(d->table), free(d->every), free(d->pic), free(d->word), free(d->text), free(d->drawn), free(d->drew), free(d);
 }
 
 /* ---------- changes ---------- */
 
-/* one part of a step: paragraphs as they were, and how many are there in their place now; or a table, the page, a style */
-enum { K_TEXT, K_TABLE, K_PAGE, K_STYLE };
-typedef struct Part { struct Part *next; int kind, text, from, now, n; Para *p; Table *t; Sheet page; Style *style; } Part;
+/* one part of a step: paragraphs as they were, and how many are there in their place now; or a table, a shape, the page, a style */
+enum { K_TEXT, K_TABLE, K_DRAWN, K_PAGE, K_STYLE };
+typedef struct Part { struct Part *next; int kind, text, from, now, n; Para *p; Table *t; Drawn *w; Sheet page; Style *style; } Part;
 struct Step { Step *next; Part *part; const char *what; int text; Pos at; long id; };   /* (id: no two the same, and another when more is joined to it) */
 static long ids;
 
@@ -472,6 +492,13 @@ void edit_table(Doc *d, int table, Table *t)
 	d->table[table - 1] = kept(d, t);
 }
 
+void edit_drawn(Doc *d, int drawn, Drawn *w)
+{
+	Part *q = part(d, K_DRAWN);
+	q->from = drawn - 1, q->w = d->drawn[drawn - 1];
+	drew(d, w), d->drawn[drawn - 1] = w;
+}
+
 void edit_page(Doc *d) { part(d, K_PAGE)->page = d->page; }
 
 void edit_style(Doc *d, int style)
@@ -501,6 +528,9 @@ int doc_undo(Doc *d, int redo, int *text, Pos *at)
 		} else if (q->kind == K_TABLE) {
 			Table *t = d->table[q->from];
 			d->table[q->from] = q->t, q->t = t;
+		} else if (q->kind == K_DRAWN) {
+			Drawn *w = d->drawn[q->from];
+			d->drawn[q->from] = q->w, q->w = w;
 		} else if (q->kind == K_PAGE) {
 			Sheet p = d->page;
 			d->page = q->page, q->page = p;

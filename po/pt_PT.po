@@ -19464,9 +19464,41 @@ msgstr "comentários"
 msgid "columns, and parts with another page or header"
 msgstr "colunas e secções com outra página ou outro cabeçalho"
 
-#: apps/write/main.c:581
-msgid "drawings, text boxes, charts and equations"
-msgstr "desenhos, caixas de texto, gráficos e equações"
+#: apps/write/main.c
+msgid "Text Around It"
+msgstr "Texto à volta"
+
+#: apps/write/main.c
+msgid "In Line with the Text"
+msgstr "Na linha do texto"
+
+#: apps/write/main.c
+msgid "On Both Sides"
+msgstr "Dos dois lados"
+
+#: apps/write/main.c
+msgid "Above and Below"
+msgstr "Por cima e por baixo"
+
+#: apps/write/main.c
+msgid "Under the Shape"
+msgstr "Por baixo da forma"
+
+#: apps/write/main.c
+msgid "Over the Shape"
+msgstr "Por cima da forma"
+
+#: apps/write/main.c
+msgid "Rounded Rectangle"
+msgstr "Retângulo arredondado"
+
+#: apps/write/main.c
+msgid "shapes and text boxes"
+msgstr "formas e caixas de texto"
+
+#: apps/write/main.c
+msgid "charts, diagrams and equations"
+msgstr "gráficos, diagramas e equações"
 
 #: apps/write/main.c:581
 msgid "the record of changes (they're taken as made)"
@@ -19717,9 +19749,6 @@ msgstr "Mover imagem"
 
 msgid "Delete Picture"
 msgstr "Eliminar imagem"
-
-msgid "shapes and text boxes"
-msgstr "formas e caixas de texto"
 
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
@@ -21270,10 +21299,6 @@ msgstr "O ficheiro está danificado: aqui está apenas o que foi possível ler. 
 #: apps
 msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
 msgstr "ligações para outros locais do documento e o que se calcula sozinho, como as referências cruzadas (o texto é mantido)"
-
-#: apps
-msgid "pictures that aren't PNG or JPEG"
-msgstr "imagens que não sejam PNG nem JPEG"
 
 #: apps/cpl/display.c:450
 #, c-format

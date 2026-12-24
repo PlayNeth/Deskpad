@@ -8,6 +8,7 @@
 #include "deck.h"
 
 /* ---- paint.c ---- */
+Paint paint_solid(uint32_t c);
 RGB rgb_of(uint32_t c);
 void paint_rect(Paper *p, Doc *d, const Paint *f, double x, double y, double w, double h);
 void shape_paint(Paper *p, Doc *d, const Shape *s);      /* (all but its text, at 0, 0; d: whose pictures) */
@@ -45,6 +46,11 @@ int art_color_of(const Art *in, const Node *holder, uint32_t ph, uint32_t *c, in
 int art_fill(const Art *in, const Node *holder, uint32_t ph, Paint *f, const Paint *group);   /* (1: it says) */
 void art_line(const Art *in, const Node *ln, uint32_t ph, Shape *s);
 void art_outline(const Node *pr, Shape *s);              /* (prstGeom or custGeom; its size is known) */
+void art_box(const Node *b, Shape *s);                   /* (a bodyPr) */
+void art_place(const Node *x, Shape *s);                 /* (an xfrm) */
+typedef struct Group { double ox, oy, cx, cy, sx, sy, w, h, turn; int flipx, flipy; const struct Group *up; Paint fill; uint32_t link; } Group;
+Group art_group(const Art *in, const Node *pr, const Group *up);   /* (a grpSpPr) */
+void art_group_on(const Group *g, Shape *s);             /* (where it is, out of the groups it's in) */
 void art_color_out(ZipOut *z, uint32_t c, int clear);
 void art_fill_out(ZipOut *z, const Paint *f, const char *pic);   /* (pic: its picture's relation) */
 void art_outline_out(ZipOut *z, const Shape *s);
@@ -64,9 +70,7 @@ void odf_graphic(const Node *g, Graphic *w, Shape *s);   /* (a style's graphic-p
 Paint odf_paint(const Odf *in, const Graphic *w, Paint other);
 void odf_line(const Odf *in, const Graphic *w, Shape *s);
 void odf_place(const Node *n, Shape *s);
-void odf_custom(const Node *g, Shape *s);                /* (an enhanced-geometry; its size is known) */
-void odf_svg(Shape *s, const char *d, const char *box);
-int odf_numbers(const char *m, double *q);               /* (up to 8 of them) */
+void odf_shape(const Node *n, Shape *s);                 /* (its outline: odf_place has been there) */
 void buf_put(Buf *b, const char *s);
 void buf_putf(Buf *b, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 void buf_esc(Buf *b, const char *s, size_t n);

@@ -514,23 +514,57 @@ static int found_in(const Para *p, int at, int back, int *len)
 	return best;
 }
 
+enum { MOST_TEXTS = 2000 };
+static int find_show(int i, int at, int len)
+{
+	anchor = (Pos){i, at}, caret = (Pos){i, at + len}, at_end = 0;
+	edit_closed();
+	moved();
+	if (fwin) {
+		int x, y, h;
+		caret_shown_at(&x, &y, &h), works_aside(fwin, win, x - 80, y, 80, h);
+	}
+	return 1;
+}
+
+/* where it's looked for: the header, or the footer; or the page, and what's written in its shapes. at: the one that's typed in */
+static int find_texts(int *t, int *at)
+{
+	int n = 1, all = text == BODY || text >= TEXTS;
+	t[0] = all ? BODY : text, *at = 0;
+	n += all ? drawn_texts(t + 1, MOST_TEXTS - 1) : 0;
+	for (int i = 0; i < n; i++)
+		*at = t[i] == text ? i : *at;
+	return n;
+}
+
 static int find_go(int back)
 {
+	static int in[MOST_TEXTS];
 	Pos from = back ? first() : last();
-	int n = cur()->n, len;
+	int n = cur()->n, len, now, texts = find_texts(in, &now);
+	for (int j = 0; j < texts; j++) {   /* (the rest of this one, then the others in turn; and last, this one's beginning) */
+		int k0 = ((now + (back ? -j : j)) % texts + texts) % texts;
+		const Text *b = &doc->text[in[k0]];
+		for (int k = 0; k < b->n && texts > 1; k++) {
+			int i = back ? b->n - 1 - k : k;
+			if (!j && (back ? i > from.p : i < from.p))
+				continue;
+			const Para *p = &b->p[i];
+			int at = found_in(p, !j && i == from.p ? from.at : back ? p->n + 1 : 0, back, &len);
+			if (at >= 0) {
+				if (in[k0] != text)
+					text_go(in[k0], -1);
+				return find_show(i, at, len);
+			}
+		}
+	}
 	for (int k = 0; k <= n; k++) {   /* (to the end, and round from the start) */
 		int i = ((from.p + (back ? -k : k)) % n + n) % n;
 		const Para *p = para_at(i);
 		int at = found_in(p, k ? back ? p->n + 1 : 0 : from.at, back, &len);
 		if (at >= 0) {
-			anchor = (Pos){i, at}, caret = (Pos){i, at + len}, at_end = 0;
-			edit_closed();
-			moved();
-			if (fwin) {
-				int x, y, h;
-				caret_shown_at(&x, &y, &h), works_aside(fwin, win, x - 80, y, 80, h);
-			}
-			return 1;
+			return find_show(i, at, len);
 		}
 	}
 	return 0;
@@ -581,14 +615,23 @@ static void replace_all(Widget *w)
 	find_keep();
 	if (!*what_last)
 		return;
+	static int in[MOST_TEXTS];
+	int now, texts = find_texts(in, &now), was = text;
 	edit_begin(doc, _("Replace All"));
-	for (int i = 0; i < cur()->n; i++)
-		for (int at = 0; (at = found_in(para_at(i), at, 0, &len)) >= 0; n++) {
-			anchor = (Pos){i, at}, caret = (Pos){i, at + len};
-			put_with();
-			at = caret.at;
-		}
+	for (int k = 0; k < texts; k++) {
+		text = in[k];
+		for (int i = 0; i < cur()->n; i++)
+			for (int at = 0; (at = found_in(para_at(i), at, 0, &len)) >= 0; n++) {
+				anchor = (Pos){i, at}, caret = (Pos){i, at + len};
+				put_with();
+				at = caret.at;
+			}
+		if (text != was && k + 1 == texts)
+			anchor = caret = (Pos){0, 0};
+	}
+	text = was;
 	edit_end(doc);
+	caret.p = caret.p >= cur()->n ? cur()->n - 1 : caret.p, caret.at = caret.at > para_at(caret.p)->n ? para_at(caret.p)->n : caret.at, anchor = caret;
 	at_end = 0, moved();
 	snprintf(t, sizeof t, P_("%d was replaced.", "%d were replaced.", n), n);
 	ui_message(_("Deskpad Write"), n ? t : _("The text wasn't found."));
@@ -694,6 +737,12 @@ void count_box(void)
 	lay_out(doc);
 	for (int i = 0; i < b->n; i++)
 		count(&b->p[i], 0, b->p[i].n, &w[0], &c[0], &q[0]), paras += b->p[i].n > 0;
+	static int in[MOST_TEXTS];
+	for (int k = drawn_texts(in, MOST_TEXTS) - 1; k >= 0; k--)   /* (and what's in its shapes) */
+		for (int i = 0; i < doc->text[in[k]].n; i++) {
+			const Para *p = &doc->text[in[k]].p[i];
+			count(p, 0, p->n, &w[0], &c[0], &q[0]), paras += p->n > 0;
+		}
 	for (int i = 0; i < lay.nspot; i++)
 		lines += !lay.spot[i].copy;
 	Pos a = first(), z = last();

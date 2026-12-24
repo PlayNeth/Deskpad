@@ -12,7 +12,7 @@ static void looked(Look *l, const Change *c)
 {
 	if (c->what & CH_PLAIN) {   /* (as its style has it) */
 		Look s = c->l;
-		s.pic = l->pic, s.field = l->field, s.pw = l->pw, s.ph = l->ph, s.link = l->link;
+		s.pic = l->pic, s.field = l->field, s.drawn = l->drawn, s.pw = l->pw, s.ph = l->ph, s.link = l->link;
 		*l = s;
 		return;
 	}
@@ -259,7 +259,7 @@ void style_apply(int st)
 		for (int r = 0, f = 0; r < p->nrun; r++) {   /* (what was made to look otherwise than its style within it stays: a word in italics) */
 			Look l = doc->look[p->run[r].look], n = doc->style[st].look;
 			int whole = f == 0 && p->run[r].end == p->n;
-			n.link = l.link, n.pic = l.pic, n.field = l.field, n.pw = l.pw, n.ph = l.ph;
+			n.link = l.link, n.pic = l.pic, n.field = l.field, n.drawn = l.drawn, n.pw = l.pw, n.ph = l.ph;
 			if (!whole) {
 				n.flags = (uint16_t)(n.flags ^ (l.flags ^ was.flags));
 				n.back = l.back;
@@ -281,7 +281,7 @@ void style_from(int st)
 	Style n = doc->style[st];
 	const Set now = *set_of(caret.p);
 	Look l = doc->look[pen()];
-	l.link = 0, l.pic = l.field = 0, l.pw = l.ph = 0;
+	l.link = 0, l.pic = l.field = l.drawn = 0, l.pw = l.ph = 0;
 	n.look = l, n.set = now, n.set.style = (uint16_t)st, n.set.breaks = 0, n.set.list = 0, n.set.level = 0;
 	if (now.list)
 		n.set.left = n.set.first = 0;
@@ -289,7 +289,7 @@ void style_from(int st)
 	edit_begin(doc, _("Style"));
 	edit_style(doc, st);
 	doc->style[st] = n;
-	for (int t = 0; t < TEXTS; t++)   /* (what's in it, where it was as the style had it, is as it has it now) */
+	for (int t = 0; t < doc->ntext; t++)   /* (what's in it, where it was as the style had it, is as it has it now) */
 		for (int i = 0; i < doc->text[t].n; i++) {
 			Para *p = &doc->text[t].p[i];
 			Set s = doc->set[p->set];
@@ -346,7 +346,7 @@ void insert_field(int kind)
 {
 	Look l = doc->look[pen()];
 	uint16_t k = pen();
-	l.field = (uint16_t)kind, l.pic = 0, l.link = 0;
+	l.field = (uint16_t)kind, l.pic = l.drawn = 0, l.link = 0;
 	edit_begin(doc, _("Insert"));
 	if (chosen())
 		caret = anchor = text_delete(doc, text, first(), last());
@@ -371,7 +371,7 @@ void insert_picture(const void *data, size_t n)
 	double room = lay_width(doc, text, caret.p) * 20 - 20, tall = (doc->page.h - doc->page.top - doc->page.bottom) * 20 - 400, pw = w * 15.0, ph = h * 15.0;
 	double f = pw > room ? room / pw : 1;
 	f = ph * f > tall ? tall / ph : f;
-	l.pic = (uint16_t)doc_pic(doc, data, n, kind, w, h), l.field = 0, l.link = 0, l.pw = (int32_t)(pw * f), l.ph = (int32_t)(ph * f), l.flags = 0, l.back = AUTO_COLOR;
+	l.pic = (uint16_t)doc_pic(doc, data, n, kind, w, h), l.field = l.drawn = 0, l.link = 0, l.pw = (int32_t)(pw * f), l.ph = (int32_t)(ph * f), l.flags = 0, l.back = AUTO_COLOR;
 	if (!l.pic)
 		return;
 	edit_begin(doc, _("Insert Picture"));

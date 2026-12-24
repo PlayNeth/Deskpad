@@ -15,10 +15,10 @@ typedef struct {
 	uint16_t flags;
 	uint32_t color, back;            /* (0xRRGGBB, or AUTO_COLOR) */
 	uint32_t link;                   /* (an address: doc->word, 0: none) */
-	uint16_t pic, field;             /* (this character is a picture: doc->pic + 1; or something worked out: FIELD_) */
+	uint16_t pic, field, drawn;      /* (this character is a picture: doc->pic + 1; or something worked out: FIELD_; or what's drawn: doc->drawn + 1) */
 	int32_t pw, ph;                  /* (the picture's size: twips) */
 } Look;
-#define OBJECT "\xef\xbf\xbc"            /* (U+FFFC: what stands for a picture or a field) */
+#define OBJECT "\xef\xbf\xbc"            /* (U+FFFC: what stands for a picture, a field, a shape) */
 
 /* ---- how paragraphs are set (twips: 1440 an inch) ---- */
 enum { A_START, A_CENTER, A_END, A_JUSTIFY };
@@ -71,21 +71,37 @@ typedef struct {
 typedef struct { uint8_t *data; size_t n; char kind[8]; int w, h; uint32_t *px; } Pic;   /* (as its file has it: "png"; px: unpacked when it's drawn) */
 
 typedef struct { Para *p; int n, cap; } Text;
-enum { BODY, HEADER, FOOTER, TEXTS };
+enum { BODY, HEADER, FOOTER, TEXTS };    /* (and, after them, what's written in each shape) */
+
+/* ---- what's drawn: a text box, a shape, a line. It's a character of a paragraph, as a picture is, wherever it is on the page ---- */
+struct Shape;                            /* (its outline, size, fill and line: Show's, apps/show/deck.h) */
+enum { IN_LINE, AROUND, ABOVE_BELOW, IN_FRONT, BEHIND };   /* (the text: it's in it, as a letter; goes round it; is only above and below; is under it; over it) */
+enum { BOTH_SIDES, LEFT_ONLY, RIGHT_ONLY, WIDER_ONLY };    /* (where the text that goes round it goes) */
+enum { OF_PAGE, OF_MARGIN, OF_TEXT, OF_LINE, OF_BEFORE, OF_AFTER };   /* (what its place is from: OF_MARGIN: what's within them; OF_TEXT: the column, the paragraph; OF_LINE: the letter it's by, its line; OF_BEFORE, OF_AFTER: a margin itself) */
+enum { PLACED, AT_START, AT_MIDDLE, AT_END };              /* (as far from it as its shape's x, y; or at one end of it) */
+typedef struct {
+	struct Shape *s;
+	uint8_t go, side, hof, vof, hat, vat;
+	float room[4];                   /* (between it and the text: left, top, right, bottom) */
+	int text;                        /* (what's written in it: doc->text; 0: nothing) */
+	int z;                           /* (which is over which) */
+} Drawn;
 
 typedef struct { double w, h, left, right, top, bottom, head, foot; int across, other_first; } Sheet;   /* (points; other_first: no header or footer on the first) */
 
 typedef struct Step Step;
 enum { PLAIN_UTF8, PLAIN_BOM, PLAIN_LITTLE, PLAIN_BIG, PLAIN_LATIN };   /* (BOM: UTF-8 with its mark; LITTLE, BIG: UTF-16) */
-enum { LOST_NOTES = 1, LOST_COMMENTS = 2, LOST_SECTIONS = 4, LOST_SHAPES = 8, LOST_FIELDS = 16, LOST_CHANGES = 32, LOST_MACROS = 64, LOST_LOOKS = 128, LOST_TABLES = 256, LOST_PICS = 512 };
+enum { LOST_NOTES = 1, LOST_COMMENTS = 2, LOST_SECTIONS = 4, LOST_SHAPES = 8, LOST_FIELDS = 16, LOST_CHANGES = 32, LOST_MACROS = 64, LOST_LOOKS = 128, LOST_TABLES = 256, LOST_DRAWN = 512 };
 typedef struct {
-	Text text[TEXTS];
+	Text *text; int ntext;
 	Look *look; int nlook, clook;
 	Set *set; int nset, cset;
 	Style *style; int nstyle;
 	List *list; int nlist;
 	Table **table; int ntable;       /* (never changed once it's there: another is made and put in its place, so undoing has the old one) */
 	Table **every; int nevery;       /* (all there have been) */
+	Drawn **drawn; int ndrawn;       /* (as with the tables: never changed, another in its place) */
+	Drawn **drew; int ndrew;
 	Pic *pic; int npic;
 	char **word; int nword;          /* (addresses; [0] "") */
 	Sheet page;
@@ -120,6 +136,21 @@ Table *table_copy(const Table *t);
 void table_free(Table *t);
 static inline CellLook *cell_of(const Table *t, int r, int c) { return &t->cell[r * t->cols + c]; }
 
+/* (shape.c) */
+Drawn *drawn_new(int kind, double w, double h);                      /* (SH_: a rectangle, in its line; or a line) */
+Drawn *drawn_copy(const Drawn *w);
+void drawn_free(Drawn *w);
+int doc_drawn(Doc *d, Drawn *w);         /* (it's the document's now; its number + 1) */
+int doc_text(Doc *d);                    /* (another text, for a shape: empty. d->text may move) */
+void drawn_placed(const Doc *d, Drawn *w, double x, double y, double gw, double gh);   /* (in something gw x gh, whose place it has: at x, y in it, as far as that comes to) */
+int drawn_with(const Doc *d, int text);  /* (the shape that has that text: its number + 1) */
+void words_begin(Doc *d, int text, uint16_t look, uint16_t set);     /* (its first paragraph) */
+/* what's in another document, brought into this: a look with its picture, address or shape; how a paragraph's set, its style by its name;
+   both, for a paragraph (its table's the other's still) */
+uint16_t look_brought(Doc *to, const Doc *from, uint16_t look);
+uint16_t set_brought(Doc *to, const Doc *from, uint16_t set);
+Para para_brought(Doc *to, const Doc *from, const Para *p);
+
 /* paragraphs by hand (a file being read, something to be put in) */
 void para_free(Para *p);
 Para para_copy(const Para *p);
@@ -137,6 +168,7 @@ void edit_end(Doc *d);
 void edit_keep(Doc *d, int text, int from, int n);                   /* (these paragraphs are about to change) */
 void edit_swap(Doc *d, int text, int from, int gone, Para *in, int nin);   /* (that many out, these in: they're the text's now) */
 void edit_table(Doc *d, int table, Table *t);                        /* (t in the place of table - 1; t is the document's now) */
+void edit_drawn(Doc *d, int drawn, Drawn *w);                        /* (the same, for one of the shapes) */
 void edit_page(Doc *d);                                              /* (the page's settings are about to change) */
 void edit_style(Doc *d, int style);                                  /* (one of the styles is) */
 int doc_undo(Doc *d, int redo, int *text, Pos *at);                  /* (0: nothing to; where it was) */

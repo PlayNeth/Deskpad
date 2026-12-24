@@ -7,6 +7,7 @@
 
 extern const uint32_t *pic_pixels(Pic *p);
 
+Paint paint_solid(uint32_t c) { return (Paint){.kind = PAINT_SOLID, .c = c}; }
 RGB rgb_of(uint32_t c) { return c == AUTO_COLOR ? (RGB){0, 0, 0} : (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
 
 /* ---------- paint ---------- */

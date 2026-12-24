@@ -239,6 +239,7 @@ Deskpad Write służy do tworzenia listów, raportów i innych dokumentów. Otwi
 - Kliknij dwukrotnie górę lub dół strony, aby wpisać nagłówek lub stopkę. Wstaw > Pole wstawia numer strony, datę i inne informacje.
 - Wstaw > Spis treści tworzy listę nagłówków. Po ich zmianie zaktualizuj spis z tego samego menu.
 - Przeciągaj rogi obrazu, aby zmienić jego rozmiar.
+- Wstaw > Pole tekstowe i Wstaw > Kształt wstawiają to, co jest poza tekstem. Kliknij wewnątrz, aby pisać, przeciągnij krawędź, aby przenieść, a prawym przyciskiem myszy wybierz położenie tekstu wokół i kolory.
 - Ctrl+kliknięcie łącza otwiera je. Ctrl+K dodaje łącze do zaznaczenia.
 - Ctrl+Spacja usuwa z zaznaczenia pogrubienie, kolory i inne formatowanie. Ctrl+Shift+V wkleja tekst bez jego formatowania.
 - Przypisy dolne, tekst w kolumnach i tabele w tabelach nie są zachowywane. Write informuje o tym, zanim zapisze zmiany w dokumencie, który je zawiera.

@@ -40,9 +40,9 @@ uint16_t pen(void)
 	int at = chosen() || !a.at ? a.at : on_char(p->t, p->n, a.at, 1);
 	uint16_t k = para_look_at(p, at);
 	const Look *l = &doc->look[k];
-	if (l->pic || l->field || (l->link && (a.at == p->n || para_look_at(p, a.at) != k || !a.at))) {   /* (typed beside a picture, or after a link: not part of it) */
+	if (l->pic || l->field || l->drawn || (l->link && (a.at == p->n || para_look_at(p, a.at) != k || !a.at))) {   /* (typed beside a picture, or after a link: not part of it) */
 		Look o = *l;
-		o.pic = 0, o.field = 0, o.pw = o.ph = 0, o.link = 0;
+		o.pic = o.field = o.drawn = 0, o.pw = o.ph = 0, o.link = 0;
 		return doc_look(doc, &o);
 	}
 	return k;
@@ -63,8 +63,9 @@ void text_go(int which, int page)
 {
 	if (which == text)
 		return;
-	margin_on(page < 0 ? page_now() : page);
+	page = page < 0 ? page_now() : page;
 	text = which, caret = anchor = (Pos){0, 0}, at_end = 0;
+	margin_on(page);
 	pen_now = 0xffff, typed_to.p = -1;
 	doc->edits++;   /* (how tall it is shows where the body begins) */
 	moved();
@@ -132,6 +133,14 @@ static int list_asked(const Para *p)
 
 void type_text(const char *s, int n)
 {
+	if (drawn_chosen()) {   /* (a shape: into it, after what's there) */
+		int k = drawn_chosen();
+		if (drawn_is_line(k))
+			return;
+		drawn_enter(k);
+		if (text >= TEXTS)
+			caret = anchor = (Pos){cur()->n - 1, para_at(cur()->n - 1)->n};
+	}
 	uint16_t k = pen();
 	if (n == 1 && *s == ' ' && !chosen() && text == BODY && list_asked(para_at(caret.p))) {
 		moved();
@@ -153,6 +162,10 @@ void type_text(const char *s, int n)
 
 static void enter(void)
 {
+	if (drawn_chosen()) {
+		drawn_enter(drawn_chosen());
+		return;
+	}
 	Para *p = para_at(caret.p);
 	Set s = doc->set[p->set];
 	uint16_t k = pen();
@@ -262,6 +275,9 @@ static void rub_out(int back, int word)
 		cut_chosen(_("Delete"));
 		return;
 	}
+	int by = past_drawn(p, caret.at, back);   /* (a shape that's only with this paragraph isn't a letter of it) */
+	if (by != caret.at)
+		caret.at = by, anchor = caret;
 	if (back && !caret.at) {
 		const Set *s = set_of(caret.p);
 		if (s->list) {
@@ -334,6 +350,8 @@ int typed(Widget *w, KeySym k, const char *s, int n, unsigned st)
 				a = caret.at ? (Pos){caret.p, on_char(p->t, p->n, caret.at, 1)} : caret.p ? (Pos){caret.p - 1, para_at(caret.p - 1)->n} : caret;
 			else
 				a = caret.at < p->n ? (Pos){caret.p, on_char(p->t, p->n, caret.at, 0)} : caret.p + 1 < cur()->n ? (Pos){caret.p + 1, 0} : caret;
+			if (!sh && !ctrl && !(chosen() && !sh))
+				a.at = past_drawn(para_at(a.p), a.at, back);
 			at_end = 0;
 			go(a, sh);
 			return 1;
@@ -408,6 +426,8 @@ int typed(Widget *w, KeySym k, const char *s, int n, unsigned st)
 				painter(-1);
 			else if (chosen())
 				go(caret, 0);
+			else if (text >= TEXTS)
+				drawn_choose(drawn_with(doc, text));
 			else if (text != BODY)
 				text_go(BODY, -1);
 			return 1;
@@ -463,9 +483,8 @@ static Doc *chosen_doc(void)
 {
 	Pos a = first(), b = last();
 	Doc *n = doc_new();
-	Text *t = &n->text[BODY];
 	int cells = cells_chosen(), r0, c0, r1, c1, map = 0, last_table = 0;
-	text_clear(t);
+	text_clear(&n->text[BODY]);
 	n->style = realloc(n->style, (size_t)doc->nstyle * sizeof *n->style);
 	if (!n->style)
 		abort();
@@ -484,15 +503,8 @@ static Doc *chosen_doc(void)
 			para_cut(&q, b.at, q.n);
 		if (!cells && i == a.p)
 			para_cut(&q, 0, a.at);
-		for (int r = 0; r < q.nrun; r++) {
-			Look l = doc->look[q.run[r].look];
-			l.link = l.link ? doc_word(n, doc->word[l.link]) : 0;
-			if (l.pic) {
-				const Pic *im = &doc->pic[l.pic - 1];
-				l.pic = (uint16_t)doc_pic(n, im->data, im->n, im->kind, im->w, im->h);
-			}
-			q.run[r].look = doc_look(n, &l);
-		}
+		for (int r = 0; r < q.nrun; r++)
+			q.run[r].look = look_brought(n, doc, q.run[r].look);
 		q.look = doc_look(n, &doc->look[q.look]), q.set = doc_set(n, &doc->set[q.set]);
 		/* a table: all of it, or the cells chosen as one; a part of one cell is only text */
 		if (q.table && (cells || para_at(a.p)->table != q.table || para_at(b.p)->table != q.table)) {
@@ -518,7 +530,7 @@ static Doc *chosen_doc(void)
 				q.row -= r0, q.col -= c0;
 		} else
 			q.table = 0, q.row = q.col = 0;
-		Para *to = text_push(t);
+		Para *to = text_push(&n->text[BODY]);   /* (found anew: a shape's text may have moved them) */
 		para_free(to), *to = q;
 	}
 	return n;
@@ -554,37 +566,10 @@ void insert_doc(Doc *from)
 	int in = para_at(caret.p)->table, table = 0, map = 0, mark = 0;
 	uint16_t k = pen();
 	Para *add = calloc((size_t)n + 2, sizeof *add);
-	int *lists = calloc((size_t)from->nlist + 1, sizeof *lists);
-	if (!add || !lists)
+	if (!add)
 		abort();
 	for (int i = 0; i < n; i++) {
-		const Para *p = &t->p[i];
-		Para q = para_copy(p);
-		for (int r = 0; r < q.nrun; r++) {
-			Look l = from->look[q.run[r].look];
-			l.link = l.link ? doc_word(doc, from->word[l.link]) : 0;
-			if (l.pic) {
-				const Pic *im = &from->pic[l.pic - 1];
-				l.pic = (uint16_t)doc_pic(doc, im->data, im->n, im->kind, im->w, im->h);
-			}
-			q.run[r].look = doc_look(doc, &l);
-		}
-		q.look = doc_look(doc, &from->look[q.look]);
-		Set s = from->set[q.set];
-		if (s.list) {
-			int have = 0;
-			for (int m = 0; m < doc->nlist && !have; m++)   /* (a list there is already: the same one goes on) */
-				have = !memcmp(&doc->list[m], &from->list[s.list - 1], sizeof(List)) ? m + 1 : 0;
-			if (!lists[s.list])
-				lists[s.list] = have ? have : doc_list(doc, &from->list[s.list - 1]);
-			s.list = (uint16_t)lists[s.list];
-		}
-		int st = 0;   /* (its style, by its name) */
-		for (int m = 0; s.style < from->nstyle && m < doc->nstyle; m++)
-			if (!strcmp(doc->style[m].name, from->style[s.style].name))
-				st = m;
-		s.style = (uint16_t)st;
-		q.set = doc_set(doc, &s);
+		Para q = para_brought(doc, from, &t->p[i]);
 		if (q.table && (in || text != BODY))   /* (no table in a table: its text) */
 			q.table = 0;
 		if (q.table) {
@@ -645,7 +630,7 @@ void insert_doc(Doc *from)
 	}
 	edit_swap(doc, text, caret.p, 1, put, m);
 	edit_end(doc);
-	free(put), free(add), free(lists);
+	free(put), free(add);
 	caret = anchor = to, at_end = 0, typed_to.p = -1, pen_now = 0xffff;
 	if (!para_at(caret.p)->n)
 		pen_now = k;
@@ -720,6 +705,9 @@ void undo(int redo, int times)
 		some = 1;
 	if (!some)
 		return;
+	lay_out(doc);
+	if (t >= TEXTS && !lay_put(doc, t))   /* (its shape isn't there any more) */
+		t = BODY, at = (Pos){0, 0};
 	text_go(t, page);
 	at.p = at.p >= cur()->n ? cur()->n - 1 : at.p;
 	const Para *p = para_at(at.p);

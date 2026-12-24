@@ -1,7 +1,9 @@
 /* OpenDocument text (.odt), read and written by us. */
-#include "files.h"
+#include "../show/art.h"
+#include "lay.h"
 
 #include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,7 +11,7 @@
 
 /* ---------- read ---------- */
 
-typedef struct { char name[96], show[96], parent[96], list[96], page[96]; int family; Ops ops; int outline, mine; int32_t width, height; CellLook cell; int line, align, breaks; uint32_t color; int own; } OStyle;   /* (own: one a paragraph has for itself, not one with a name; family: p, t, T a table's, c its columns', r rows', e cells', g pictures') */
+typedef struct { char name[96], show[96], parent[96], list[96], page[96]; int family; Ops ops; int outline, mine; int32_t width, height; CellLook cell; int line, align, breaks; uint32_t color; int own; const Node *draw; } OStyle;   /* (draw: a graphic one's, all it says; own: one a paragraph has for itself, not one with a name; family: p, t, T a table's, c its columns', r rows', e cells', g pictures') */
 typedef struct { char name[96]; int list, now; } OList;   /* (now: the one its last list was, 0 none yet) */
 typedef struct {
 	Zip z;
@@ -19,6 +21,10 @@ typedef struct {
 	struct { char name[64], file[64]; } font[256]; int nfont;
 	char master[96];                 /* (the first page style: the one there is here) */
 	int own, laid;
+	Node **node; int nnode;          /* (what the shapes' styles say, and the gradients and the like they name) */
+	Odf odf;                         /* (whose they are) */
+	Drawn **wait; int nwait;         /* (those of a page, not in a paragraph: they go to the next) */
+	int words, deep;                 /* (the text of the shape being read, if it's begun; how many shapes we're in) */
 } In;
 
 static int32_t tw(const char *v)   /* (a length, as twips) */
@@ -168,6 +174,13 @@ static int family_of(const char *f)
 	return 0;
 }
 
+static Node *kept(In *in, Xml *x)   /* (all of what x has come to) */
+{
+	if (!(in->node = realloc(in->node, (size_t)(in->nnode + 1) * sizeof *in->node)))
+		abort();
+	return in->node[in->nnode++] = tree_from(x, NULL, NULL);
+}
+
 /* the styles in either of the files; and, of styles.xml, the page */
 static void style_part(In *in, Xml *x, int k, OStyle **s, int *list, int *lvl)
 {
@@ -185,6 +198,14 @@ static void style_part(In *in, Xml *x, int k, OStyle **s, int *list, int *lvl)
 	}
 	if (!strcmp(n, "style:columns") && (v = xml_attr(x, "fo:column-count")) && atoi(v) > 1)
 		in->d->lost |= LOST_SECTIONS;
+	if (!strcmp(n, "draw:gradient") || !strcmp(n, "draw:fill-image") || !strcmp(n, "draw:stroke-dash")) {
+		(void)kept(in, x);
+		return;
+	}
+	if (*s && (*s)->family == 'g' && !strcmp(n, "style:graphic-properties")) {
+		(*s)->draw = kept(in, x);
+		return;
+	}
 	if (!strcmp(n, "style:font-face") && in->nfont < 256 && (v = xml_attr(x, "style:name"))) {
 		const char *f = xml_attr(x, "svg:font-family");
 		snprintf(in->font[in->nfont].name, sizeof in->font->name, "%s", v);
@@ -335,13 +356,261 @@ static void styles_mine(In *in)
 	}
 }
 
+/* ---------- what's drawn ---------- */
+
+static int body_in(In *in, Xml *x, int text, const char *until, int first);
+
+static const Node *style_of(void *arg, const char *family, const char *name)   /* (a gradient, a dash...) */
+{
+	const In *in = arg;
+	for (int i = in->nnode - 1; name && i >= 0; i--)
+		if (is(in->node[i], family) && at(in->node[i], "name") && !strcmp(at(in->node[i], "name"), name))
+			return in->node[i];
+	return NULL;
+}
+
+static int picture_of(void *arg, const char *href)
+{
+	In *in = arg;
+	size_t n;
+	const char *kind;
+	int w, h, pic = 0;
+	void *data = href ? zip_whole(&in->z, !strncmp(href, "./", 2) ? href + 2 : href, &n) : NULL;
+	if (data && pic_kind(data, n, &kind, &w, &h))
+		pic = doc_pic(in->d, data, n, kind, w, h);
+	free(data);
+	return pic;
+}
+
+static const char *const drawn_names[] = {"frame", "g", "custom-shape", "line", "rect", "ellipse", "circle", "connector", "path", "polygon", "polyline"};
+static int is_drawn(const char *n)   /* (its name, with its prefix) */
+{
+	for (size_t i = 0; !strncmp(n, "draw:", 5) && i < sizeof drawn_names / sizeof *drawn_names; i++)
+		if (!strcmp(n + 5, drawn_names[i]))
+			return 1;
+	return 0;
+}
+
+/* what's written in a shape, read as the rest of the document is: into a text of its own */
+static int words_in(void *arg, Xml *x)
+{
+	In *in = arg;
+	const char *n = x->name;
+	if (!strncmp(n, "draw:", 5)) {
+		in->words = is_drawn(n) || !strcmp(n, "draw:text-box") ? 0 : in->words;
+		in->d->lost |= !strcmp(n, "draw:object") ? LOST_SHAPES : 0;
+		return 0;
+	}
+	if (strcmp(n, "text:p") && strcmp(n, "text:h") && strcmp(n, "text:list") && strcmp(n, "table:table"))
+		return 0;
+	int text = in->words;
+	if (!text && in->deep < 4)
+		text = doc_text(in->d);
+	else if (!text)   /* (a box in a box in a box...) */
+		in->d->lost |= LOST_SHAPES, text = -1;
+	if (text < 0) {
+		for (int k, deep = 1; deep > 0 && (k = xml_next(x)) > 0;)
+			deep += k == XML_START ? 1 : k == XML_END ? -1 : 0;
+		return -1;
+	}
+	in->deep++, (void)body_in(in, x, text, "", 1), in->deep--;
+	return in->words = text;
+}
+
+static int words_of(const Node *n)   /* (which text that was: 0 none) */
+{
+	int t = 0;
+	for (const Node *k = n->kid; k && t <= 0; k = k->next)
+		t = k->took > 0 ? k->took : k->name && strcmp(k->name, "frame") ? words_of(k) : 0;
+	return t > 0 ? t : 0;
+}
+
+typedef struct { const char *anchor, *wrap, *through, *hp, *hr, *vp, *vr, *border, *back; double room[4]; } Goes;   /* (how a style has it go with the text) */
+
+static void goes_in(const Node *g, Goes *o)
+{
+	static const char *const room[] = {"margin-left", "margin-top", "margin-right", "margin-bottom"};
+	const struct { const char *k; const char **to; } all[] = {{"anchor-type", &o->anchor}, {"wrap", &o->wrap}, {"run-through", &o->through}, {"horizontal-pos", &o->hp}, {"horizontal-rel", &o->hr}, {"vertical-pos", &o->vp}, {"vertical-rel", &o->vr}, {"border", &o->border}, {"border-top", &o->border}, {"background-color", &o->back}};
+	for (size_t i = 0; i < sizeof all / sizeof *all; i++)
+		*all[i].to = at(g, all[i].k) ? at(g, all[i].k) : *all[i].to;
+	for (int i = 0; i < 4; i++)
+		o->room[i] = odf_lena(g, room[i], odf_lena(g, "margin", o->room[i]));
+}
+
+/* a shape's style and those it's made from, the farthest first */
+static void styled(In *in, const Node *n, Graphic *w, Goes *o, Shape *s)
+{
+	const OStyle *up[24];
+	int k = 0;
+	for (const OStyle *q = style_by(in, at(n, "style-name"), 'g'); q && k < 24; q = parent_of(in, q))
+		up[k++] = q;
+	while (k-- > 0)
+		if (up[k]->draw)
+			odf_graphic(up[k]->draw, w, s), goes_in(up[k]->draw, o);
+}
+
+static int side_by(const char *v, const char *mid) { return !v || !strncmp(v, "from-", 5) ? PLACED : !strcmp(v, mid) ? AT_MIDDLE : !strcmp(v, "right") || !strcmp(v, "bottom") || !strcmp(v, "outside") ? AT_END : AT_START; }
+
+static void placed_by(const Node *n, const Goes *o, Drawn *w, int frame)
+{
+	const char *a = at(n, "anchor-type") ? at(n, "anchor-type") : o->anchor, *z = at(n, "z-index");
+	double k = z ? strtod(z, NULL) : 0;
+	w->z = k > -1e9 && k < 1e9 ? (int)k : 0;
+	if (a && !strcmp(a, "as-char")) {
+		w->s->x = w->s->y = 0;
+		return;
+	}
+	const char *wrap = o->wrap ? o->wrap : frame ? "parallel" : "run-through";
+	w->go = !strcmp(wrap, "none") ? ABOVE_BELOW : strcmp(wrap, "run-through") ? AROUND : o->through && !strcmp(o->through, "background") ? BEHIND : IN_FRONT;
+	w->side = !strcmp(wrap, "left") ? LEFT_ONLY : !strcmp(wrap, "right") ? RIGHT_ONLY : !strcmp(wrap, "biggest") ? WIDER_ONLY : BOTH_SIDES;
+	for (int i = 0; i < 4; i++)
+		w->room[i] = (float)(o->room[i] > 0 && o->room[i] < 1000 ? o->room[i] : 0);
+	const char *page = a && !strcmp(a, "page") ? "page" : "", *h = o->hr ? o->hr : page, *v = o->vr ? o->vr : page;
+	w->hof = !strcmp(h, "page") ? OF_PAGE : !strcmp(h, "page-content") ? OF_MARGIN : !strcmp(h, "char") ? OF_LINE : !strcmp(h, "page-start-margin") ? OF_BEFORE : !strcmp(h, "page-end-margin") ? OF_AFTER : OF_TEXT;
+	w->vof = !strcmp(v, "page") ? OF_PAGE : !strcmp(v, "page-content") ? OF_MARGIN : !strcmp(v, "line") || !strcmp(v, "char") ? OF_LINE : OF_TEXT;
+	if (w->vof == OF_LINE)   /* (up from it, as LibreOffice has it) */
+		w->s->y = -w->s->y;
+	w->hat = (uint8_t)side_by(o->hp, "center"), w->vat = (uint8_t)side_by(o->vp, "middle");
+}
+
+static double fit_in(double v, double lo, double hi) { return v == v && v > lo ? v < hi ? v : hi : lo; }
+
+/* a shape, or a frame with text in it; o: how it goes with the text. NULL: nothing we have */
+static Drawn *shape_in(In *in, const Node *n, Goes *o)
+{
+	const Node *box = is(n, "frame") ? kid(n, "text-box") : NULL, *desc = kid(n, "desc") ? kid(n, "desc") : kid(n, "title");
+	Graphic g = {0};
+	int known = box != NULL, text;
+	for (size_t i = 2; i < sizeof drawn_names / sizeof *drawn_names; i++)
+		known |= is(n, drawn_names[i]);
+	if (!known)
+		return NULL;
+	Drawn *w = drawn_new(SH_SHAPE, 0, 0);
+	Shape *s = w->s;
+	styled(in, n, &g, o, s);
+	odf_place(n, s);
+	if (box && at(box, "min-height"))
+		s->h = fmax(s->h, odf_lena(box, "min-height", 0)), s->fit = FIT_GROW;
+	else if (box)
+		s->fit = FIT_NONE;
+	s->h = s->h <= 0 && box ? 20 : s->h, s->w = s->w <= 0 && box ? odf_lena(n, "min-width", 100) : s->w;
+	odf_shape(n, s);
+	if (!box)
+		g.fill = g.fill ? g.fill : "solid", g.stroke = g.stroke ? g.stroke : "solid";
+	s->fill = odf_paint(&in->odf, &g, (Paint){0}), odf_line(&in->odf, &g, s);
+	if (box && o->border) {   /* (a frame's edge is a paragraph's kind of border) */
+		uint32_t c;
+		int wide = border(o->border, &c);
+		s->line = wide ? c : AUTO_COLOR, s->line_w = wide ? (float)wide / 8 : 0.75f;
+	}
+	if (box && (!g.fill || !strcmp(g.fill, "none")) && o->back && col(o->back) != AUTO_COLOR)
+		s->fill = paint_solid(col(o->back));
+	if (at(n, "name"))
+		snprintf(s->name, sizeof s->name, "%.63s", at(n, "name"));
+	if (desc && desc->kid && desc->kid->text && !(s->alt = strdup(desc->kid->text)))
+		abort();
+	if ((text = words_of(n)) > 0) {
+		const Text *t = &in->d->text[text];
+		if (t->n > 1 || (t->n && t->p[0].n) || box)   /* (every line has an empty one) */
+			w->text = text;
+	}
+	if (w->text && in->d->text[w->text].p[in->d->text[w->text].n - 1].table)
+		words_begin(in->d, w->text, in->d->text[w->text].p[0].look, doc_set(in->d, &in->d->style[ST_NORMAL].set));
+	s->fit = s->fit == FIT_SHRINK ? FIT_NONE : s->fit;
+	if (geom_open(s->geom) && !w->text)
+		s->kind = SH_LINE;
+	double *all[] = {&s->x, &s->y, &s->w, &s->h};
+	for (int i = 0; i < 4; i++)
+		*all[i] = fit_in(*all[i], i < 2 ? -20000 : 0, 20000);
+	return w;
+}
+
+static void drawn_put(In *in, Para *p, const Look *now, Drawn *w)
+{
+	Look l = *now;
+	if (!p) {   /* (a page's own) */
+		if (!(in->wait = realloc(in->wait, (size_t)(in->nwait + 1) * sizeof *in->wait)))
+			abort();
+		in->wait[in->nwait++] = w;
+		return;
+	}
+	l.link = 0, l.pic = l.field = 0, l.drawn = (uint16_t)doc_drawn(in->d, w);
+	if (l.drawn)
+		para_add(p, OBJECT, 3, doc_look(in->d, &l));
+}
+
+typedef struct { Drawn **w; int n; } Many;
+static void group_in(In *in, const Node *n, Many *m, int deep)
+{
+	for (const Node *k = n->kid; k && deep < 30; k = k->next) {
+		Goes o = {0};
+		Drawn *w = is(k, "g") ? NULL : shape_in(in, k, &o);
+		if (is(k, "g"))
+			group_in(in, k, m, deep + 1);
+		else if (is(k, "frame") && !w && kid(k, "image")) {
+			w = drawn_new(SH_SHAPE, 0, 0), odf_place(k, w->s);
+			int pic = picture_of(in, at(kid(k, "image"), "href"));
+			w->s->fill = (Paint){.kind = PAINT_PIC, .pic = pic}, in->d->lost |= pic ? 0 : LOST_SHAPES;
+		}
+		if (w) {
+			if (!(m->w = realloc(m->w, (size_t)(m->n + 1) * sizeof *m->w)))
+				abort();
+			m->w[m->n++] = w;
+		}
+	}
+}
+
+/* what's drawn: into the paragraph (NULL: there's none, it's the page's) */
+static void drawing_in(In *in, const Node *n, Para *p, const Look *now)
+{
+	Goes o = {0};
+	if (!is(n, "g")) {
+		Drawn *w = shape_in(in, n, &o);
+		if (w)
+			placed_by(n, &o, w, is(n, "frame")), drawn_put(in, p, now, w);
+		return;
+	}
+	/* a group's, one by one, each at its own place; when text goes round it, or it's in its line, something that isn't seen takes its room */
+	Many m = {0};
+	Graphic g = {0};
+	double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+	Drawn *all = drawn_new(SH_SHAPE, 0, 0);
+	styled(in, n, &g, &o, NULL), placed_by(n, &o, all, 0), group_in(in, n, &m, 0);
+	for (int i = 0; i < m.n; i++) {
+		const Shape *s = m.w[i]->s;
+		x0 = fmin(x0, s->x), y0 = fmin(y0, s->y), x1 = fmax(x1, s->x + s->w), y1 = fmax(y1, s->y + s->h);
+	}
+	int room = all->go == IN_LINE || all->go == AROUND || all->go == ABOVE_BELOW;
+	for (int i = 0; i < m.n; i++) {
+		Drawn *w = m.w[i];
+		w->z = all->z, w->go = room ? IN_FRONT : all->go;
+		if (all->go == IN_LINE)
+			w->hof = w->vof = OF_LINE, w->s->x -= x0, w->s->y -= y0;
+		else {
+			double dx = all->hat ? w->s->x - x0 : w->s->x, dy = all->vat ? w->s->y - y0 : w->s->y;
+			w->hof = all->hof, w->vof = all->vof, w->hat = all->hat, w->vat = all->vat, w->s->x = w->s->y = 0;
+			drawn_placed(in->d, w, dx, dy, x1 - x0, y1 - y0);
+		}
+		drawn_put(in, p, now, w);
+	}
+	if (room && m.n) {
+		all->s->x = x0, all->s->y = y0, all->s->w = x1 - x0, all->s->h = y1 - y0;
+		drawn_put(in, p, now, all);
+	} else
+		drawn_free(all);
+	free(m.w);
+}
+
 typedef struct { int style; uint32_t link; } Mark;   /* (a span: its style, or -1; the link it's in) */
 
-static int body_in(In *in, Xml *x, Text *b, const char *until)
+/* what's in an element, up to its end (until), into one of the document's texts; first: the one x is at, and nothing more */
+static int body_in(In *in, Xml *x, int text, const char *until, int first)
 {
 	Doc *d = in->d;
+	Text *b = &d->text[text];
+	int one = first, within = 0;
 	Mark span[64] = {{-1, 0}};
-	int ns = 0, k, skip = 0, inp = 0, lists[10] = {0}, deep = 0, item = 0, in_item = 0, sp = 0, ncols = 0, heading = 0, pic_w = 0, pic_h = 0, nested = 0, gone = 0, anew = 0;
+	int ns = 0, k = 0, skip = 0, inp = 0, lists[10] = {0}, deep = 0, item = 0, in_item = 0, sp = 0, ncols = 0, heading = 0, nested = 0, gone = 0, anew = 0;
 	Para *p = NULL;
 	const OStyle *ps = NULL, *ts = NULL;
 	TableIn *tab = NULL;
@@ -350,7 +619,8 @@ static int body_in(In *in, Xml *x, Text *b, const char *until)
 	Look base = d->style[ST_NORMAL].look, now = base;
 	const char *v;
 #define NOW() (now = base, style_on(in, span[ns].style >= 0 ? &in->st[span[ns].style] : NULL, &now, NULL, 0), now.link = span[ns].link, doc_look(d, &now))
-	while ((k = xml_next(x)) > 0) {
+	while (!(one && !first && !within) && (k = first ? XML_START : xml_next(x)) > 0) {
+		first = 0, within += k == XML_START ? 1 : k == XML_END ? -1 : 0;
 		if (k == XML_TEXT) {
 			if (!skip && inp && p)
 				for (size_t i = 0; i < x->ntext;) {   /* (its spaces and line ends are one space) */
@@ -378,7 +648,7 @@ static int body_in(In *in, Xml *x, Text *b, const char *until)
 		}
 		if (!go && !strcmp(n, until))
 			break;
-		if (go && (!strcmp(n, "office:annotation") || !strcmp(n, "text:tracked-changes") || !strcmp(n, "text:note") || !strcmp(n, "draw:text-box") || !strcmp(n, "draw:object") || !strcmp(n, "text:sequence-decls") || !strcmp(n, "office:forms") ||
+		if (go && (!strcmp(n, "office:annotation") || !strcmp(n, "text:tracked-changes") || !strcmp(n, "text:note") || !strcmp(n, "draw:object") || !strcmp(n, "text:sequence-decls") || !strcmp(n, "office:forms") ||
 		           !strcmp(n, "text:table-of-content-source") || !strcmp(n, "text:alphabetical-index-source"))) {
 			d->lost |= n[5] == 'n' && *n == 't' ? LOST_NOTES : !strcmp(n, "office:annotation") ? LOST_COMMENTS : !strcmp(n, "text:tracked-changes") ? LOST_CHANGES : *n == 'd' ? LOST_SHAPES : 0;
 			skip = 1;
@@ -438,6 +708,9 @@ static int body_in(In *in, Xml *x, Text *b, const char *until)
 				s.style = (uint16_t)m;
 				p->set = doc_set(d, &s), p->look = doc_look(d, &base);
 				d->style[m].used = 1;
+				for (int i = 0; i < in->nwait && text == BODY; i++)
+					drawn_put(in, p, &base, in->wait[i]);
+				in->nwait = text == BODY ? 0 : in->nwait;
 			} else {
 				if (p && p->n && p->t[p->n - 1] == ' ' && sp)
 					para_cut(p, p->n - 1, p->n);
@@ -565,28 +838,37 @@ static int body_in(In *in, Xml *x, Text *b, const char *until)
 				tablein_cell(tab, cell), tab->c++;
 			} else
 				gone = 0;
-		} else if (go && !strcmp(n, "draw:frame"))
-			pic_w = tw(xml_attr(x, "svg:width")), pic_h = tw(xml_attr(x, "svg:height"));
-		else if (go && !strcmp(n, "draw:image") && (v = xml_attr(x, "xlink:href"))) {
-			size_t len;
-			const char *kind;
-			int w, h;
-			void *data = zip_whole(&in->z, !strncmp(v, "./", 2) ? v + 2 : v, &len);
-			if (data && pic_kind(data, len, &kind, &w, &h)) {
-				Para *to = p ? p : text_push(b);
-				if (!p)   /* (one of its own, on the page) */
-					to->set = doc_set(d, &d->style[ST_NORMAL].set), to->look = doc_look(d, &base);
-				(void)NOW();
-				now.pic = (uint16_t)doc_pic(d, data, len, kind, w, h), now.link = 0;
-				now.pw = pic_w > 0 ? pic_w : w * 15, now.ph = pic_h > 0 ? pic_h : h * 15;
-				if (now.pic)
-					para_add(to, OBJECT, 3, doc_look(d, &now)), sp = 0;
-			} else
-				d->lost |= LOST_SHAPES;
-			free(data);
-		} else if (go && (!strcmp(n, "draw:custom-shape") || !strcmp(n, "draw:line") || !strcmp(n, "draw:rect")))
-			d->lost |= LOST_SHAPES;
-		else if (go && (!strcmp(n, "text:bookmark-ref") || !strcmp(n, "text:reference-ref") || !strcmp(n, "text:sequence") || !strcmp(n, "text:sequence-ref") || !strcmp(n, "text:table-of-content") ||
+		} else if (go && is_drawn(n)) {
+			(void)NOW();
+			Look l = now;
+			int was = in->words;
+			in->words = 0;
+			Node *t = tree_from(x, words_in, in);
+			in->words = was, within--, b = &d->text[text];   /* (there may be more of them now) */
+			if (!is(t, "frame") || kid(t, "text-box"))
+				drawing_in(in, t, p, &l), sp = 0;
+			for (const Node *q = is(t, "frame") ? t->kid : NULL; q; q = q->next) {
+				size_t len;
+				const char *kind;
+				int w, h, pw = tw(at(t, "width")), ph = tw(at(t, "height"));
+				if (!is(q, "image") || !(v = at(q, "href")))
+					continue;
+				void *data = zip_whole(&in->z, !strncmp(v, "./", 2) ? v + 2 : v, &len);
+				if (data && pic_kind(data, len, &kind, &w, &h)) {
+					Para *to = p ? p : text_push(b);
+					if (!p)   /* (one of its own, on the page) */
+						to->set = doc_set(d, &d->style[ST_NORMAL].set), to->look = doc_look(d, &base);
+					(void)NOW();
+					now.pic = (uint16_t)doc_pic(d, data, len, kind, w, h), now.link = 0;
+					now.pw = pw > 0 ? pw : w * 15, now.ph = ph > 0 ? ph : h * 15;
+					if (now.pic)
+						para_add(to, OBJECT, 3, doc_look(d, &now)), sp = 0;
+				} else
+					d->lost |= LOST_SHAPES;
+				free(data);
+			}
+			tree_free(t);
+		} else if (go && (!strcmp(n, "text:bookmark-ref") || !strcmp(n, "text:reference-ref") || !strcmp(n, "text:sequence") || !strcmp(n, "text:sequence-ref") || !strcmp(n, "text:table-of-content") ||
 		                !strcmp(n, "text:expression") || !strcmp(n, "text:variable-get") || !strcmp(n, "text:user-field-get") || !strcmp(n, "text:database-display")))
 			d->lost |= LOST_FIELDS;
 	}
@@ -605,7 +887,7 @@ int odt_load(Doc *d, const char *path)
 	int k, bad = -1, master = 0, t = 0, nlay = 0, side = 0, first = 0;
 	if (!in)
 		abort();
-	in->d = d;
+	in->d = d, in->odf = (Odf){in, style_of, picture_of};
 	if (zip_open(&in->z, path) != 0) {
 		free(in);
 		return -1;
@@ -676,7 +958,7 @@ int odt_load(Doc *d, const char *path)
 					continue;
 				snprintf(end, sizeof end, "%s", x.name);
 				text_clear(&d->text[which]);
-				if (body_in(in, &x, &d->text[which], end) <= 0) {   /* (cut short) */
+				if (body_in(in, &x, which, end, 0) <= 0) {   /* (cut short) */
 					k = XML_BAD;
 					break;
 				}
@@ -685,7 +967,7 @@ int odt_load(Doc *d, const char *path)
 			else if (pass && !strcmp(x.name, "office:text")) {
 				text_clear(&d->text[BODY]);
 				bad = 0;
-				if (body_in(in, &x, &d->text[BODY], "office:text") <= 0) {
+				if (body_in(in, &x, BODY, "office:text", 0) <= 0) {
 					k = XML_BAD;
 					break;
 				}
@@ -715,9 +997,17 @@ int odt_load(Doc *d, const char *path)
 				text_whole(t == 2 ? d->author : d->made, t == 2 ? sizeof d->author : sizeof d->made, x.text, x.ntext);
 		part_shut(d, &f, &x, k);
 	}
+	if (in->nwait) {   /* (a page's own, with nothing written after them) */
+		const Look l = d->style[ST_NORMAL].look;
+		words_begin(d, BODY, doc_look(d, &l), doc_set(d, &d->style[ST_NORMAL].set));
+		for (int i = 0; i < in->nwait; i++)
+			drawn_put(in, &d->text[BODY].p[d->text[BODY].n - 1], &l, in->wait[i]);
+	}
 	for (int i = 0; i < in->nst; i++)
 		free(in->st[i].ops.o);
-	free(in->st), free(in->ls);
+	for (int i = 0; i < in->nnode; i++)
+		tree_free(in->node[i]);
+	free(in->st), free(in->ls), free(in->node), free(in->wait);
 	zip_close(&in->z), free(in);
 	return bad;
 }
@@ -786,6 +1076,21 @@ static void style_name(ZipOut *z, const Doc *d, int i)
 			zip_printf(z, "_%02x_", (unsigned char)*p);
 }
 
+/* what's written in a document's body, or its header and footer: and in the shapes there, and in theirs */
+typedef struct { int *text, n; } Texts;
+static void texts_with(const Doc *d, int text, Texts *t)
+{
+	if (!(t->text = realloc(t->text, (size_t)(t->n + 1) * sizeof *t->text)))
+		abort();
+	t->text[t->n++] = text;
+	for (int i = 0; i < d->text[text].n && d->ndrawn; i++)
+		for (int r = 0; r < d->text[text].p[i].nrun; r++) {
+			int k = d->look[d->text[text].p[i].run[r].look].drawn;
+			if (k && d->drawn[k - 1]->text)
+				texts_with(d, d->drawn[k - 1]->text, t);
+		}
+}
+
 /* the automatic styles a text uses: a paragraph's by its setting and look together, a run's by its look */
 typedef struct { uint8_t *look; struct { uint16_t set, look; } *p; int np; } Used;
 static int pair_of(Used *u, uint16_t set, uint16_t look)
@@ -802,14 +1107,14 @@ static int pair_of(Used *u, uint16_t set, uint16_t look)
 	return u->np++;
 }
 
-static void auto_styles(ZipOut *z, const Doc *d, int from, int to, Used *u, const char *pre)
+static void auto_styles(ZipOut *z, Doc *d, const Texts *in, const Buf *shapes, Used *u, const char *pre)
 {
 	memset(u, 0, sizeof *u);
 	if (!(u->look = calloc((size_t)d->nlook + 1, 1)))
 		abort();
-	for (int t = from; t <= to; t++)
-		for (int i = 0; i < d->text[t].n; i++) {
-			const Para *p = &d->text[t].p[i];
+	for (int t = 0; t < in->n; t++)
+		for (int i = 0; i < d->text[in->text[t]].n; i++) {
+			const Para *p = &d->text[in->text[t]].p[i];
 			(void)pair_of(u, p->set, p->look);
 			for (int r = 0; r < p->nrun; r++)
 				u->look[p->run[r].look] = 1;
@@ -822,6 +1127,106 @@ static void auto_styles(ZipOut *z, const Doc *d, int from, int to, Used *u, cons
 	for (int i = 0; i < d->nlook; i++)
 		if (u->look[i])
 			zip_printf(z, "<style:style style:name=\"%sT%d\" style:family=\"text\">", pre, i), look_out(z, &d->look[i]), zip_put(z, "</style:style>");
+	for (int i = 0; i < d->nlook; i++)
+		if (u->look[i] && d->look[i].drawn && shapes[d->look[i].drawn - 1].p)
+			zip_printf(z, "<style:style style:name=\"%sg%d\" style:family=\"graphic\">%s</style:style>", pre, d->look[i].drawn, shapes[d->look[i].drawn - 1].p);
+}
+
+/* ---- shapes ---- */
+
+/* what the page doesn't say as we do, as places on it */
+static Drawn *put_plainly(const Doc *d, int drawn)
+{
+	Drawn *w = drawn_copy(d->drawn[drawn - 1]);
+	int of = w->vof;
+	if (w->s->fit == FIT_GROW)
+		w->s->h = drawn_tall((Doc *)d, drawn);
+	if (w->go != IN_LINE && (of == OF_BEFORE || of == OF_AFTER)) {
+		int hat = w->hat;
+		double x = w->s->x;
+		w->hat = PLACED, drawn_placed(d, w, 0, of == OF_AFTER ? d->page.h - d->page.bottom : 0, w->s->w, w->s->h);
+		w->vof = OF_PAGE, w->hat = (uint8_t)hat, w->s->x = x;
+	}
+	return w;
+}
+
+/* a text box is a frame: it can have all in it that a page can */
+static int framed(const Drawn *w) { return w->text && !strcmp(w->s->geom, "rect") && !w->s->npath && w->s->turn == 0; }
+
+/* what its style says; common: the gradients and pictures it names, for everyone's */
+static void drawn_style(const Doc *d, int drawn, Buf *b, Buf *common, int *shades)
+{
+	static const char *const wrap[] = {"parallel", "left", "right", "biggest"}, *const h[] = {"page", "page-content", "paragraph", "char", "page-start-margin", "page-end-margin"}, *const v[] = {"page", "page-content", "paragraph", "line", "page", "page"};
+	static const char *const he[] = {"from-left", "left", "center", "right"}, *const ve[] = {"from-top", "top", "middle", "bottom"};
+	Drawn *w = put_plainly(d, drawn);
+	const Shape *s = w->s;
+	buf_put(b, "<style:graphic-properties");
+	if (w->go == IN_LINE)
+		buf_put(b, " style:vertical-pos=\"top\" style:vertical-rel=\"baseline\"");
+	else {
+		buf_putf(b, " style:wrap=\"%s\" style:run-through=\"%s\" style:number-wrapped-paragraphs=\"no-limit\" style:flow-with-text=\"false\"", w->go == ABOVE_BELOW ? "none" : w->go == AROUND ? wrap[w->side] : "run-through", w->go == BEHIND ? "background" : "foreground");
+		buf_putf(b, " style:horizontal-pos=\"%s\" style:horizontal-rel=\"%s\" style:vertical-pos=\"%s\" style:vertical-rel=\"%s\"", he[w->hat], h[w->hof], ve[w->vat], v[w->vof]);
+		buf_putf(b, " fo:margin-left=\"%.4fcm\" fo:margin-top=\"%.4fcm\" fo:margin-right=\"%.4fcm\" fo:margin-bottom=\"%.4fcm\"", w->room[0] * 2.54 / 72, w->room[1] * 2.54 / 72, w->room[2] * 2.54 / 72, w->room[3] * 2.54 / 72);
+	}
+	odf_fill_out(b, common, shades, s->kind == SH_LINE || (s->fill.kind == PAINT_PIC && !s->fill.pic) ? &(Paint){0} : &s->fill, d, "Pictures/image");
+	odf_line_out(b, s), odf_box_out(b, s);
+	if (framed(w)) {
+		if (s->line == AUTO_COLOR)
+			buf_put(b, " fo:border=\"none\"");
+		else
+			buf_putf(b, " fo:border=\"%.2fpt %s #%06x\"", s->line_w, s->dash ? s->dash == 2 ? "dotted" : "dashed" : "solid", s->line & 0xffffff);
+		if (s->fill.kind == PAINT_SOLID && !s->fill.clear)
+			buf_putf(b, " fo:background-color=\"#%06x\"", s->fill.c & 0xffffff);
+	}
+	buf_put(b, "/>");
+	drawn_free(w);
+}
+
+static void flow_out(ZipOut *z, const Doc *d, const Text *b, int a, int e, Used *u, const char *pre, uint8_t *seen);
+static void text_out(ZipOut *z, const Doc *d, int text, Used *u, const char *pre);
+
+static void drawn_out(ZipOut *z, const Doc *d, int drawn, Used *u, const char *pre)
+{
+	Drawn *w = put_plainly(d, drawn);
+	const Shape *s = w->s;
+	Buf b = {0};
+	int frame = framed(w), line = s->kind == SH_LINE && !s->npath && s->turn == 0 && (!strcmp(s->geom, "line") || !strcmp(s->geom, "straightConnector1"));
+	const char *tag = frame ? "frame" : line ? "line" : "custom-shape";
+	buf_putf(&b, "<draw:%s draw:style-name=\"%sg%d\" text:anchor-type=\"%s\" draw:z-index=\"%d\"", tag, pre, drawn, w->go == IN_LINE ? "as-char" : w->hof == OF_LINE || w->vof == OF_LINE ? "char" : "paragraph", w->z < 0 ? 0 : w->z);
+	if (*s->name)
+		buf_put(&b, " draw:name=\""), buf_esc(&b, s->name, strlen(s->name)), buf_put(&b, "\"");
+	if (w->go == IN_LINE)
+		w->s->x = w->s->y = 0;
+	else if (w->vof == OF_LINE)   /* (up from it: as LibreOffice has it) */
+		w->s->y = -w->s->y;
+	if (line) {
+		double x0 = s->flipx ? s->x + s->w : s->x, x1 = s->flipx ? s->x : s->x + s->w, y0 = s->flipy ? s->y + s->h : s->y, y1 = s->flipy ? s->y : s->y + s->h;
+		buf_putf(&b, " svg:x1=\"%.4fcm\" svg:y1=\"%.4fcm\" svg:x2=\"%.4fcm\" svg:y2=\"%.4fcm\"", x0 * 2.54 / 72, y0 * 2.54 / 72, x1 * 2.54 / 72, y1 * 2.54 / 72);
+	} else
+		odf_place_out(&b, s);
+	buf_put(&b, frame || line ? ">" : " xmlns:deskpad=\"https://github.com/PlayNeth/Deskpad\">");
+	if (frame)   /* (one that grows says how tall it is at least) */
+		s->fit == FIT_GROW ? buf_putf(&b, "<draw:text-box fo:min-height=\"%.4fcm\">", 8 * 2.54 / 72) : buf_put(&b, "<draw:text-box>");
+	else if (s->alt)
+		buf_put(&b, "<svg:desc>"), buf_esc(&b, s->alt, strlen(s->alt)), buf_put(&b, "</svg:desc>");
+	zip_write(z, b.p, b.n), b.n = 0;
+	if (frame)
+		text_out(z, d, w->text, u, pre), zip_put(z, "</draw:text-box>");
+	else if (w->text) {   /* (only paragraphs go in one) */
+		uint8_t *seen = calloc((size_t)d->nlist + 1, 1);
+		if (!seen)
+			abort();
+		flow_out(z, d, &d->text[w->text], 0, d->text[w->text].n, u, pre, seen);
+		free(seen);
+	} else
+		zip_put(z, "<text:p/>");
+	if (frame && s->alt)
+		buf_put(&b, "<svg:desc>"), buf_esc(&b, s->alt, strlen(s->alt)), buf_put(&b, "</svg:desc>");
+	if (!frame && !line)
+		odf_outline_out(&b, s);
+	buf_putf(&b, "</draw:%s>", tag);
+	zip_write(z, b.p, b.n), free(b.p);
+	drawn_free(w);
 }
 
 static void letters_out(ZipOut *z, const char *s, int n, int *sp)   /* (sp: a space here would be lost) */
@@ -869,9 +1274,11 @@ static void para_out(ZipOut *z, const Doc *d, const Para *p, Used *u, const char
 		if (l->link)
 			zip_put(z, "<text:a xlink:type=\"simple\""), zip_attr(z, "xlink:href", d->word[l->link]), zip_put(z, ">");
 		zip_printf(z, "<text:span text:style-name=\"%sT%d\">", pre, p->run[r].look);
-		if ((l->pic || l->field) && !strncmp(p->t + a, OBJECT, 3))
+		if ((l->pic || l->field || l->drawn) && !strncmp(p->t + a, OBJECT, 3))
 			for (int i = a; i < e; i += 3) {
-				if (l->field)
+				if (l->drawn)
+					drawn_out(z, d, l->drawn, u, pre);
+				else if (l->field)
 					zip_put(z, what[l->field]);
 				else {
 					npicture++;
@@ -1007,15 +1414,15 @@ static void fonts_out(ZipOut *z, const Doc *d)
 }
 
 /* the styles of the tables those texts have */
-static void tables_out(ZipOut *z, const Doc *d, int first, int last)
+static void tables_out(ZipOut *z, const Doc *d, const Texts *in)
 {
 	uint8_t *used = calloc((size_t)d->ntable + 1, 1);
 	if (!used)
 		abort();
-	for (int k = first; k <= last; k++)
-		for (int i = 0; i < d->text[k].n; i++)
-			if (d->text[k].p[i].table)
-				used[d->text[k].p[i].table - 1] = 1;
+	for (int k = 0; k < in->n; k++)
+		for (int i = 0; i < d->text[in->text[k]].n; i++)
+			if (d->text[in->text[k]].p[i].table)
+				used[d->text[in->text[k]].p[i].table - 1] = 1;
 	for (int i = 0; i < d->ntable; i++) {
 		static const char *const va[] = {"top", "middle", "bottom"}, *const al[] = {"left", "center", "right", "left"};
 		const Table *t = d->table[i];
@@ -1062,6 +1469,20 @@ int odt_save(Doc *d, const char *path)
 	if (!z)
 		return -1;
 	npicture = 0;
+	Texts body = {0}, margins = {0};
+	Buf common = {0}, *shapes = calloc((size_t)d->ndrawn + 1, sizeof *shapes);
+	int shades = 0;
+	if (!shapes)
+		abort();
+	texts_with(d, BODY, &body), texts_with(d, HEADER, &margins), texts_with(d, FOOTER, &margins);
+	for (int q = 0; q < 2 && d->ndrawn; q++)   /* (the shapes there are, each once: their styles first, for what they name is with everyone's) */
+		for (int t = 0; t < (q ? margins : body).n; t++)
+			for (int i = 0, k = (q ? margins : body).text[t]; i < d->text[k].n; i++)
+				for (int e = 0; e < d->text[k].p[i].nrun; e++) {
+					int one = d->look[d->text[k].p[i].run[e].look].drawn;
+					if (one && !shapes[one - 1].p)
+						drawn_style(d, one, &shapes[one - 1], &common, &shades);
+				}
 	uint8_t *pic = calloc((size_t)d->npic + 1, 1), *word = calloc((size_t)d->nword + 1, 1);
 	if (!pic || !word)
 		abort();
@@ -1088,7 +1509,10 @@ int odt_save(Doc *d, const char *path)
 	/* the styles by name, the page, its header and footer */
 	zip_begin(z, "styles.xml", 1);
 	zip_printf(z, "%s<office:document-styles " NS ">", decl), fonts_out(z, d);
-	zip_put(z, "<office:styles><style:default-style style:family=\"paragraph\"><style:paragraph-properties style:tab-stop-distance=\"0.5in\"/>"), look_out(z, &d->style[ST_NORMAL].look), zip_put(z, "</style:default-style>");
+	zip_put(z, d->ndrawn ? "<office:styles xmlns:loext=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\">" : "<office:styles>");
+	if (d->ndrawn)
+		zip_put(z, odf_tips), zip_write(z, buf_str(&common), common.n);
+	zip_put(z, "<style:default-style style:family=\"paragraph\"><style:paragraph-properties style:tab-stop-distance=\"0.5in\"/>"), look_out(z, &d->style[ST_NORMAL].look), zip_put(z, "</style:default-style>");
 	for (int i = 0; i < d->nstyle; i++) {
 		const Style *s = &d->style[i];
 		zip_put(z, "<style:style style:name=\""), style_name(z, d, i), zip_put(z, "\""), zip_attr(z, "style:display-name", i < ST_OWN ? i == ST_NORMAL ? "Standard" : i == ST_QUOTE ? "Quotations" : s->name : s->name);
@@ -1101,7 +1525,7 @@ int odt_save(Doc *d, const char *path)
 	}
 	lists_out(z, d);
 	zip_put(z, "</office:styles><office:automatic-styles>");
-	auto_styles(z, d, HEADER, FOOTER, &u, "M"), tables_out(z, d, HEADER, FOOTER);
+	auto_styles(z, d, &margins, shapes, &u, "M"), tables_out(z, d, &margins);
 	int hd = text_filled(d, HEADER), ft = text_filled(d, FOOTER);
 	zip_put(z, "<style:page-layout style:name=\"pm\"><style:page-layout-properties");
 	inch(z, "fo:page-width", (int32_t)(g->w * 20)), inch(z, "fo:page-height", (int32_t)(g->h * 20)), inch(z, "fo:margin-left", (int32_t)(g->left * 20)), inch(z, "fo:margin-right", (int32_t)(g->right * 20));
@@ -1128,9 +1552,9 @@ int odt_save(Doc *d, const char *path)
 	/* what's written */
 	zip_begin(z, "content.xml", 1);
 	zip_printf(z, "%s<office:document-content " NS ">", decl), fonts_out(z, d), zip_put(z, "<office:automatic-styles>");
-	auto_styles(z, d, BODY, BODY, &u, "");
+	auto_styles(z, d, &body, shapes, &u, "");
 	zip_put(z, "<style:style style:name=\"fr\" style:family=\"graphic\"><style:graphic-properties style:vertical-pos=\"top\" style:vertical-rel=\"baseline\" fo:padding=\"0in\" fo:border=\"none\"/></style:style>");
-	tables_out(z, d, BODY, BODY);
+	tables_out(z, d, &body);
 	zip_put(z, "</office:automatic-styles><office:body><office:text>");
 	text_out(z, d, BODY, &u, "");
 	zip_put(z, "</office:text></office:body></office:document-content>");
@@ -1142,6 +1566,8 @@ int odt_save(Doc *d, const char *path)
 		snprintf(name, sizeof name, "Pictures/image%d.%s", i + 1, d->pic[i].kind);
 		zip_begin(z, name, 0), zip_write(z, d->pic[i].data, d->pic[i].n);
 	}
-	free(pic);
+	for (int i = 0; i < d->ndrawn; i++)
+		free(shapes[i].p);
+	free(pic), free(shapes), free(common.p), free(body.text), free(margins.text);
 	return zip_make_end(z);
 }

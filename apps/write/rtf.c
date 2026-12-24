@@ -608,6 +608,7 @@ int rtf_load(Doc *d, const char *t, size_t n)
 					for (size_t q = 0; q < sizeof known / sizeof *known; q++)
 						ok |= !strcmp(w, known[q]);
 					star = 0;
+					in->d->lost |= !strcmp(w, "shpinst") || !strcmp(w, "do") ? LOST_DRAWN : 0;
 					if (!ok)
 						S->dest = D_SKIP;
 					else
@@ -829,6 +830,8 @@ static void para_rtf(Out *o, const Para *p, const char *end)
 				say(o, "{\\field{\\*\\fldinst HYPERLINK \""), letters(o, d->word[link], (int)strlen(d->word[link])), say(o, "\"}{\\fldrslt ");
 			}
 		}
+		if (l->drawn)   /* (a shape: not kept) */
+			continue;
 		say(o, "{"), look_rtf(o, l);   /* (each in a group of its own: LibreOffice keeps what follows a bare \\super for a footnote's mark) */
 		if ((l->pic || l->field) && !strncmp(p->t + a, OBJECT, 3)) {
 			for (int i = a; i < e; i += 3) {

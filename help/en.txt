@@ -239,6 +239,7 @@ Deskpad Write makes letters, reports and other documents. It opens and saves Ope
 - Double-click the top or the bottom of a page to write its header or footer. Insert > Field puts in the page number, the date and others.
 - Insert > Table of Contents lists the headings. Bring it up to date from the same menu after changing them.
 - Drag a picture's corners to change its size.
+- Insert > Text Box and Insert > Shape put in what stands apart from the text. Click inside one to type in it, drag its edge to move it, and right-click it to choose how the text goes around it and its colours.
 - Ctrl+click a link to open it. Ctrl+K puts one on what's selected.
 - Ctrl+Space takes away bold, colours and other formats from what's selected. Ctrl+Shift+V pastes text without its own.
 - Footnotes, text in columns and tables inside tables aren't kept. Write says so before saving over a document that has them.

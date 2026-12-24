@@ -128,7 +128,6 @@ Shape *slide_add(Slide *s, Shape in);         /* (on top; its own from then) */
 void slide_cut(Slide *s, int i);
 void slide_raise(Slide *s, int from, int to);
 int paint_is(const Paint *a, const Paint *b);
-Paint paint_solid(uint32_t c);
 
 /* ---- what a design gives ---- */
 int deck_ndesigns(void);

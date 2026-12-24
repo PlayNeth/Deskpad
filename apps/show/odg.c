@@ -182,7 +182,7 @@ static const struct { const char *odf, *ours; } shapes_[] = {{"rectangle", "rect
 	{"flowchart-connector", "flowChartConnector"}, {"flowchart-alternate-process", "flowChartAlternateProcess"}, {"flowchart-preparation", "flowChartPreparation"}, {"flowchart-document", "flowChartDocument"}, {"flowchart-magnetic-disk", "flowChartMagneticDisk"}, {"flowchart-delay", "flowChartDelay"}};
 
 /* an SVG path (svg:d) in a box, as parts of it */
-void odf_svg(Shape *s, const char *d, const char *box)
+static void svg_in(Shape *s, const char *d, const char *box)
 {
 	double b[4] = {0, 0, 1, 1}, x = 0, y = 0, sx0 = 0, sy0 = 0, hx = 0, hy = 0;
 	if (!d || !box || sscanf(box, "%lf %lf %lf %lf", &b[0], &b[1], &b[2], &b[3]) != 4)
@@ -427,7 +427,7 @@ static void enhanced(const Node *g, Shape *s)
 	}
 }
 
-int odf_numbers(const char *m, double *q)   /* (up to 8 of them) */
+static int numbers(const char *m, double *q)   /* (up to 8 of them) */
 {
 	int n = 0;
 	for (char *e; m && *m && n < 8; m = e) {
@@ -439,7 +439,7 @@ int odf_numbers(const char *m, double *q)   /* (up to 8 of them) */
 	return n;
 }
 
-void odf_custom(const Node *g, Shape *s)
+static void custom(const Node *g, Shape *s)
 {
 	const char *t = at(g, "type"), *m = at(g, "shape") ? at(g, "adjusted") : at(g, "modifiers"), *v;
 	double q[8] = {0}, ss = fmax(fmin(s->w, s->h), 1);
@@ -449,7 +449,7 @@ void odf_custom(const Node *g, Shape *s)
 		s->flipx ^= !strcmp(v, "true");
 	if ((v = at(g, "mirror-vertical")))
 		s->flipy ^= !strcmp(v, "true");
-	n = odf_numbers(m, q);
+	n = numbers(m, q);
 	if (at(g, "shape"))   /* (written by us) */
 		snprintf(s->geom, sizeof s->geom, "%.39s", at(g, "shape")), raw = 1;
 	else if (t && !strncmp(t, "ooxml-", 6) && geom_known(t + 6))
@@ -485,6 +485,47 @@ void odf_custom(const Node *g, Shape *s)
 		s->adj[0] = (int)(q[0] / 21600 * s->h / ss * 1e5 * 2), s->nadj = 1;
 	else if (!strcmp(o, "roundRect") || !strcmp(o, "triangle") || !strcmp(o, "octagon") || !strcmp(o, "plus") || !strcmp(o, "donut") || !strcmp(o, "frame") || !strcmp(o, "cube"))
 		s->adj[0] = (int)(q[0] / 21600 * 1e5), s->nadj = 1;
+}
+
+/* which outline a shape has, by what it's called; a line, where it is too */
+void odf_shape(const Node *n, Shape *s)
+{
+	if (is(n, "line") || is(n, "connector")) {
+		double x0 = odf_lena(n, "x1", 0), y0 = odf_lena(n, "y1", 0), x1 = odf_lena(n, "x2", 0), y1 = odf_lena(n, "y2", 0);
+		const char *t = at(n, "type");
+		s->x = fmin(x0, x1), s->y = fmin(y0, y1), s->w = fabs(x1 - x0), s->h = fabs(y1 - y0), s->flipx = x1 < x0, s->flipy = y1 < y0;
+		snprintf(s->geom, sizeof s->geom, "line");
+		if (is(n, "connector") && !same(t, "line") && s->w > 1 && s->h > 1) {
+			double q[8];
+			snprintf(s->geom, sizeof s->geom, same(t, "curve") ? "curvedConnector3" : "bentConnector3");
+			if (numbers(at(n, "adjusted"), q))
+				s->adj[0] = (int)q[0], s->nadj = 1;
+		}
+	} else if (is(n, "ellipse") || is(n, "circle"))
+		snprintf(s->geom, sizeof s->geom, "ellipse");
+	else if (is(n, "rect")) {
+		double r = odf_lena(n, "corner-radius", 0);
+		if (r > 0)
+			snprintf(s->geom, sizeof s->geom, "roundRect"), s->adj[0] = (int)(fmin(r / fmax(fmin(s->w, s->h), 1), 0.5) * 1e5), s->nadj = 1;
+	} else if (is(n, "custom-shape"))
+		custom(kid(n, "enhanced-geometry"), s);
+	else if (is(n, "path"))
+		*s->geom = 0, svg_in(s, at(n, "d"), at(n, "viewBox"));
+	else if (is(n, "polygon") || is(n, "polyline")) {
+		const char *p = at(n, "points"), *vb = at(n, "viewBox");
+		double q[4] = {0, 0, 1, 1}, x, y;
+		*s->geom = 0;
+		if (vb)
+			(void)sscanf(vb, "%lf %lf %lf %lf", &q[0], &q[1], &q[2], &q[3]);
+		for (int i = 0, k; p && sscanf(p, " %lf , %lf%n", &x, &y, &k) == 2; i++, p += k)
+			path_point(s, (x - q[0]) / (q[2] > 0 ? q[2] : 1), (y - q[1]) / (q[3] > 0 ? q[3] : 1), i ? P_LINE : P_MOVE);
+		if (is(n, "polygon"))
+			path_point(s, 0, 0, P_CLOSE);
+		else
+			snprintf(s->geom, sizeof s->geom, "line");   /* (open: nothing inside it) */
+	}
+	if (!*s->geom && !s->npath)
+		snprintf(s->geom, sizeof s->geom, "rect");
 }
 
 /* ---------- written ---------- */

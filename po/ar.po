@@ -19736,9 +19736,41 @@ msgstr "التعليقات"
 msgid "columns, and parts with another page or header"
 msgstr "الأعمدة، والأجزاء ذات الصفحة أو رأس الصفحة المختلف"
 
-#: apps/write/main.c:581
-msgid "drawings, text boxes, charts and equations"
-msgstr "الرسومات ومربعات النص والمخططات والمعادلات"
+#: apps/write/main.c
+msgid "Text Around It"
+msgstr "النص حوله"
+
+#: apps/write/main.c
+msgid "In Line with the Text"
+msgstr "في سطر النص"
+
+#: apps/write/main.c
+msgid "On Both Sides"
+msgstr "على الجانبين"
+
+#: apps/write/main.c
+msgid "Above and Below"
+msgstr "أعلاه وأسفله"
+
+#: apps/write/main.c
+msgid "Under the Shape"
+msgstr "تحت الشكل"
+
+#: apps/write/main.c
+msgid "Over the Shape"
+msgstr "فوق الشكل"
+
+#: apps/write/main.c
+msgid "Rounded Rectangle"
+msgstr "مستطيل مستدير الزوايا"
+
+#: apps/write/main.c
+msgid "shapes and text boxes"
+msgstr "الأشكال ومربعات النص"
+
+#: apps/write/main.c
+msgid "charts, diagrams and equations"
+msgstr "المخططات والرسوم التوضيحية والمعادلات"
 
 #: apps/write/main.c:581
 msgid "the record of changes (they're taken as made)"
@@ -19989,9 +20021,6 @@ msgstr "نقل الصورة"
 
 msgid "Delete Picture"
 msgstr "حذف الصورة"
-
-msgid "shapes and text boxes"
-msgstr "الأشكال ومربعات النص"
 
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
@@ -21554,10 +21583,6 @@ msgstr "الملف تالف: لا يظهر هنا إلا ما أمكنت قرا�
 #: apps
 msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
 msgstr "الارتباطات إلى مواضع أخرى في المستند وما يُحسب تلقائيًا مثل الإسنادات الترافقية (يتم الاحتفاظ بنصها)"
-
-#: apps
-msgid "pictures that aren't PNG or JPEG"
-msgstr "الصور التي ليست بتنسيق PNG أو JPEG"
 
 #: apps/cpl/display.c:450
 #, c-format

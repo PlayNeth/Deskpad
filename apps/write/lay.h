@@ -7,22 +7,29 @@
 /* a paragraph in lines: kept with it (Para.laid) until it changes or its width does */
 enum { P_TEXT, P_SPACE, P_TAB, P_OBJECT };
 typedef struct { int from, to; float x, w; uint16_t look; uint8_t kind, level, dots; } Piece;   /* (as they're seen, left to right; level odd: right to left) */
-typedef struct { int from, to, piece, npiece; float asc, h, w; } Line;    /* (asc: its baseline from its top; w: to its text's end) */
+/* (asc: its baseline from its top; w: to its text's end; and, in a paragraph that goes round something: skip: the room left above it;
+   beside: the next is on the same row; turn: it begins a page) */
+typedef struct { int from, to, piece, npiece; float asc, h, w, skip; uint8_t beside, turn; } Line;
 typedef struct {
 	float width, height;
 	int nline, npiece, page, pages, names;   /* (page, pages, names: what its fields say) */
 	char label[32];
 	float label_x, label_w;
-	int rtl, fields;
+	int rtl, fields, drawn, round;  /* (drawn: it has shapes in it; round: it goes round something, where it is now) */
+	float sizes;                     /* (theirs, added up: when they change, so do its lines) */
 	Line *line;
 	Piece *piece;
 } Laid;
 
 typedef struct { int p, line, page, copy; float x, y; } Spot;        /* (a line of the body: x, y its corner; copy: a table's first row, on a later page) */
 typedef struct { int table, r, c, page, first, last; float x, y, w, h; } Box;   /* (a cell's part on a page; first, last: it begins, ends there) */
+/* a shape on its page: in which paragraph's text; floats: it has a place of its own; layer: 0 under the text, 1 in it, 2 over it. page -1:
+   a header's or footer's, on every one */
+typedef struct { int drawn, text, p, at, page, floats, layer, order, z; float x, y, w, h; } Put;
 typedef struct {
 	Spot *spot; int nspot, cspot;
 	Box *box; int nbox, cbox;
+	Put *put; int nput, cput;        /* (from the lowest to the topmost) */
 	int *first; int cfirst;          /* (each paragraph's first spot) */
 	int pages, edits;
 } Layout;
@@ -39,7 +46,12 @@ void label_begin(void);
 void label_next(const Doc *d, const Set *s, char *out, size_t n);
 float lay_gap(const Doc *d, const Para *a, const Para *b);           /* (the room between two) */
 float lay_width(const Doc *d, int text, int p);                      /* (how wide its column is) */
-float lay_margin(const Doc *d, int text, float *width, float *height);   /* (a header's or footer's top, and how tall it is) */
+float lay_margin(const Doc *d, int text, float *width, float *height);   /* (a header's or footer's top, and how tall it is; or of what's written in a shape) */
+float lay_left(const Doc *d, int text);                              /* (where their paragraphs begin, across) */
+const Put *lay_put(const Doc *d, int text);                          /* (the shape that has that text, or NULL) */
+int lay_under(const Doc *d, int text);                               /* (which of the three a shape's text is with; themselves) */
+float drawn_tall(Doc *d, int drawn);                                  /* (a shape: as tall as what's in it, when it grows) */
+int put_on(const Doc *d, const Put *p, int page);                    /* (it's on that page) */
 /* in one line: how far along a place is, and the place at so far along */
 float line_x(const Doc *d, const Para *p, const Laid *l, int line, int at);
 int line_at(const Doc *d, const Para *p, const Laid *l, int line, float x);

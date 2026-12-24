@@ -611,41 +611,7 @@ static void shapes_in(In *in, const Node *from, Taken take, void *arg, int deep)
 		const Node *desc = kid(n, "desc") ? kid(n, "desc") : kid(n, "title");
 		if (desc && desc->kid && desc->kid->text && !(s.alt = strdup(desc->kid->text)))
 			abort();
-		if (line) {
-			double x0 = odf_lena(n, "x1", 0), y0 = odf_lena(n, "y1", 0), x1 = odf_lena(n, "x2", 0), y1 = odf_lena(n, "y2", 0);
-			const char *t = at(n, "type");
-			s.x = fmin(x0, x1), s.y = fmin(y0, y1), s.w = fabs(x1 - x0), s.h = fabs(y1 - y0), s.flipx = x1 < x0, s.flipy = y1 < y0;
-			if (is(n, "connector") && !same(t, "line") && s.w > 1 && s.h > 1) {
-				double q[8];
-				snprintf(s.geom, sizeof s.geom, same(t, "curve") ? "curvedConnector3" : "bentConnector3");
-				if (odf_numbers(at(n, "adjusted"), q))
-					s.adj[0] = (int)q[0], s.nadj = 1;
-			}
-		} else if (is(n, "ellipse") || is(n, "circle"))
-			snprintf(s.geom, sizeof s.geom, "ellipse");
-		else if (is(n, "rect")) {
-			double r = odf_lena(n, "corner-radius", 0);
-			if (r > 0)
-				snprintf(s.geom, sizeof s.geom, "roundRect"), s.adj[0] = (int)(fmin(r / fmax(fmin(s.w, s.h), 1), 0.5) * 1e5), s.nadj = 1;
-		} else if (is(n, "custom-shape"))
-			odf_custom(kid(n, "enhanced-geometry"), &s);
-		else if (is(n, "path"))
-			*s.geom = 0, odf_svg(&s, at(n, "d"), at(n, "viewBox"));
-		else if (is(n, "polygon") || is(n, "polyline")) {
-			const char *p = at(n, "points"), *vb = at(n, "viewBox");
-			double q[4] = {0, 0, 1, 1}, x, y;
-			*s.geom = 0;
-			if (vb)
-				(void)sscanf(vb, "%lf %lf %lf %lf", &q[0], &q[1], &q[2], &q[3]);
-			for (int i = 0, k; p && sscanf(p, " %lf , %lf%n", &x, &y, &k) == 2; i++, p += k)
-				path_point(&s, (x - q[0]) / (q[2] > 0 ? q[2] : 1), (y - q[1]) / (q[3] > 0 ? q[3] : 1), i ? P_LINE : P_MOVE);
-			if (is(n, "polygon"))
-				path_point(&s, 0, 0, P_CLOSE);
-			else
-				snprintf(s.geom, sizeof s.geom, "line");   /* (open: nothing inside it) */
-		}
-		if (!*s.geom && !s.npath)
-			snprintf(s.geom, sizeof s.geom, "rect");
+		odf_shape(n, &s);
 		s.fill = odf_paint(&in->odf, &w, (Paint){0});
 		odf_line(&in->odf, &w, &s);
 		const char *what = pn ? pn : "";

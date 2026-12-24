@@ -239,6 +239,7 @@ Deskpad Write crea lettere, relazioni e altri documenti. Apre e salva file OpenD
 - Fare doppio clic nella parte superiore o inferiore di una pagina per scriverne l'intestazione o il piè di pagina. Inserisci > Campo inserisce il numero di pagina, la data e altro.
 - Inserisci > Sommario elenca i titoli. Dopo averli modificati, aggiornarlo dallo stesso menu.
 - Trascinare gli angoli di un'immagine per cambiarne le dimensioni.
+- Inserisci > Casella di testo e Inserisci > Forma inseriscono ciò che è separato dal testo. Fare clic all'interno per scrivere, trascinare il bordo per spostare e fare clic con il pulsante destro per scegliere come va il testo intorno e i colori.
 - CTRL+clic su un collegamento lo apre. CTRL+K ne inserisce uno su ciò che è selezionato.
 - CTRL+SPAZIO toglie il grassetto, i colori e gli altri formati dalla selezione. CTRL+MAIUSC+V incolla il testo senza i suoi formati.
 - Le note a piè di pagina, il testo in colonne e le tabelle dentro tabelle non vengono conservati. Write lo segnala prima di sovrascrivere un documento che li contiene.

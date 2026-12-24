@@ -19396,9 +19396,41 @@ msgstr "批注"
 msgid "columns, and parts with another page or header"
 msgstr "分栏，以及使用其他页面设置或页眉的部分"
 
-#: apps/write/main.c:581
-msgid "drawings, text boxes, charts and equations"
-msgstr "绘图、文本框、图表和公式"
+#: apps/write/main.c
+msgid "Text Around It"
+msgstr "周围的文字"
+
+#: apps/write/main.c
+msgid "In Line with the Text"
+msgstr "在文字行内"
+
+#: apps/write/main.c
+msgid "On Both Sides"
+msgstr "在两侧"
+
+#: apps/write/main.c
+msgid "Above and Below"
+msgstr "在上方和下方"
+
+#: apps/write/main.c
+msgid "Under the Shape"
+msgstr "在形状下面"
+
+#: apps/write/main.c
+msgid "Over the Shape"
+msgstr "在形状上面"
+
+#: apps/write/main.c
+msgid "Rounded Rectangle"
+msgstr "圆角矩形"
+
+#: apps/write/main.c
+msgid "shapes and text boxes"
+msgstr "形状和文本框"
+
+#: apps/write/main.c
+msgid "charts, diagrams and equations"
+msgstr "图表、图示和公式"
 
 #: apps/write/main.c:581
 msgid "the record of changes (they're taken as made)"
@@ -19649,9 +19681,6 @@ msgstr "移动图片"
 
 msgid "Delete Picture"
 msgstr "删除图片"
-
-msgid "shapes and text boxes"
-msgstr "形状和文本框"
 
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
@@ -21199,10 +21228,6 @@ msgstr "文件已损坏：此处只有能够读取的内容。保存时会要求
 #: apps
 msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
 msgstr "指向文档中其他位置的链接，以及交叉引用等自动计算的内容（其文字会保留）"
-
-#: apps
-msgid "pictures that aren't PNG or JPEG"
-msgstr "非 PNG 或 JPEG 的图片"
 
 #: apps/cpl/display.c:450
 #, c-format

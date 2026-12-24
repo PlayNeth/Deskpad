@@ -19464,9 +19464,41 @@ msgstr "les commentaires"
 msgid "columns, and parts with another page or header"
 msgstr "les colonnes, et les parties avec une autre page ou un autre en-tête"
 
-#: apps/write/main.c:581
-msgid "drawings, text boxes, charts and equations"
-msgstr "les dessins, zones de texte, graphiques et équations"
+#: apps/write/main.c
+msgid "Text Around It"
+msgstr "Texte autour"
+
+#: apps/write/main.c
+msgid "In Line with the Text"
+msgstr "Dans la ligne du texte"
+
+#: apps/write/main.c
+msgid "On Both Sides"
+msgstr "Des deux côtés"
+
+#: apps/write/main.c
+msgid "Above and Below"
+msgstr "Au-dessus et au-dessous"
+
+#: apps/write/main.c
+msgid "Under the Shape"
+msgstr "Sous la forme"
+
+#: apps/write/main.c
+msgid "Over the Shape"
+msgstr "Par-dessus la forme"
+
+#: apps/write/main.c
+msgid "Rounded Rectangle"
+msgstr "Rectangle arrondi"
+
+#: apps/write/main.c
+msgid "shapes and text boxes"
+msgstr "les formes et les zones de texte"
+
+#: apps/write/main.c
+msgid "charts, diagrams and equations"
+msgstr "les graphiques, les diagrammes et les équations"
 
 #: apps/write/main.c:581
 msgid "the record of changes (they're taken as made)"
@@ -19717,9 +19749,6 @@ msgstr "Déplacer l'image"
 
 msgid "Delete Picture"
 msgstr "Supprimer l'image"
-
-msgid "shapes and text boxes"
-msgstr "les formes et les zones de texte"
 
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
@@ -21270,10 +21299,6 @@ msgstr "Le fichier est endommagé : seul ce qui a pu être lu est affiché ici. 
 #: apps
 msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
 msgstr "liens vers d'autres endroits du document et éléments calculés, comme les renvois (leur texte est conservé)"
-
-#: apps
-msgid "pictures that aren't PNG or JPEG"
-msgstr "images qui ne sont ni PNG ni JPEG"
 
 #: apps/cpl/display.c:450
 #, c-format

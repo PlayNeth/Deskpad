@@ -130,12 +130,14 @@ LIBS_notes = -pthread -ldl
 WORKS_OBJ = apps/works/tools.o apps/works/box.o apps/works/put.o apps/works/paper.o apps/works/print.o apps/works/recover.o apps/works/metafile.o apps/works/color.o common/job.o common/zip.o common/xml.o
 PLOT_OBJ = apps/works/plot.o apps/works/plotfile.o
 EXTRA_sheet = $(WORKS_OBJ) $(PLOT_OBJ)
-EXTRA_write = $(WORKS_OBJ) $(PROOF_OBJ)
+# (what's drawn in Write's documents is Show's: its outlines, how they're painted, and read and written in files)
+ART_OBJ = apps/show/geom.o apps/show/paint.o apps/show/node.o apps/show/art.o apps/show/odg.o
+EXTRA_write = $(WORKS_OBJ) $(PROOF_OBJ) $(ART_OBJ)
 # (Show's text is Write's: its paragraphs, its lines, its rich text)
-EXTRA_show = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o $(PROOF_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/pics.o
+EXTRA_show = $(WORKS_OBJ) $(PLOT_OBJ) apps/sheet/numfmt.o $(PROOF_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/shape.o apps/write/pics.o
 LIBS_show = $(LIBS_write)
 # (Folio's books are laid out as Write's documents are; its pictures are FFmpeg's to read)
-EXTRA_folio = $(WORKS_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/pics.o common/raster.o common/imgio.o
+EXTRA_folio = $(WORKS_OBJ) apps/write/text.o apps/write/lay.o apps/write/files.o apps/write/docx.o apps/write/odt.o apps/write/rtf.o apps/write/shape.o apps/write/pics.o $(ART_OBJ) common/raster.o common/imgio.o
 LIBS_folio = $(LIBS_write) $(shell pkg-config --libs libavformat libavcodec libavutil libswscale)
 LIBS_write = -lz -pthread -ldl $(shell pkg-config --libs harfbuzz-subset)
 LIBS_sheet = -lz $(shell pkg-config --libs harfbuzz-subset)
@@ -164,6 +166,8 @@ SMALL_OBJ = $(foreach p,$(SMALL),$($(p)_OBJ))
 $(services_OBJ) $(clock_OBJ) $(screenrec_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
 $(show_OBJ): $(wildcard apps/write/*.h)
 $(sheet_OBJ): common/image.h common/browse.h
+$(write_OBJ): apps/show/art.h apps/show/deck.h apps/works/plot.h
+$(folio_OBJ): $(wildcard apps/write/*.h) apps/works/paper.h
 $(sheet_OBJ) $(write_OBJ) $(show_OBJ): apps/works/print.h apps/works/paper.h apps/works/recover.h apps/works/tools.h common/zip.h common/xml.h common/clip.h
 $(sheet_OBJ) $(show_OBJ): apps/works/plot.h apps/works/plotfile.h
 $(notes_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/proof.h

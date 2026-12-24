@@ -437,30 +437,7 @@ static void text_in(In *in, const Node *body, const Node *const *from, int nfrom
 	}
 }
 
-static void box_in(const Node *b, Shape *s)   /* (bodyPr) */
-{
-	static const char *const ins[] = {"lIns", "tIns", "rIns", "bIns"};
-	const char *v;
-	if (!b)
-		return;
-	for (int i = 0; i < 4; i++)
-		if ((v = at(b, ins[i])))
-			s->in[i] = (float)(strtod(v, NULL) / EMU);
-	if ((v = at(b, "anchor")))
-		s->valign = !strcmp(v, "ctr") ? 1 : !strcmp(v, "b") ? 2 : 0;
-	if ((v = at(b, "wrap")))
-		s->wrap = strcmp(v, "none") != 0;
-	if (kid(b, "normAutofit"))
-		s->fit = FIT_SHRINK;
-	else if (kid(b, "spAutoFit"))
-		s->fit = FIT_GROW;
-	else if (kid(b, "noAutofit"))
-		s->fit = FIT_NONE;
-}
-
 /* ---------- shapes ---------- */
-
-typedef struct Group { double ox, oy, cx, cy, sx, sy, w, h, turn; int flipx, flipy; const struct Group *up; Paint fill; uint32_t link; } Group;
 
 static const Node *holder_in(const Part *p, const char *type, const char *idx, int by_idx)
 {
@@ -473,36 +450,6 @@ static const Node *holder_in(const Part *p, const char *type, const char *idx, i
 			return s;
 	}
 	return NULL;
-}
-
-static void place_in(const Node *x, Shape *s)   /* (an xfrm) */
-{
-	const Node *o = kid(x, "off"), *e = kid(x, "ext");
-	const char *v;
-	if (!o || !e)
-		return;
-	s->x = at_num(o, "x", 0) / EMU, s->y = at_num(o, "y", 0) / EMU, s->w = at_num(e, "cx", 0) / EMU, s->h = at_num(e, "cy", 0) / EMU;
-	s->turn = at_num(x, "rot", 0) / 60000;
-	s->flipx = (v = at(x, "flipH")) && *v == '1', s->flipy = (v = at(x, "flipV")) && *v == '1';
-}
-
-static void group_on(const Group *g, Shape *s)   /* (where it is, out of the groups it's in) */
-{
-	for (; g; g = g->up) {
-		double cx = (s->x + s->w / 2 - g->cx) * g->sx + g->ox, cy = (s->y + s->h / 2 - g->cy) * g->sy + g->oy, mx = g->ox + g->w / 2, my = g->oy + g->h / 2;
-		int side = fabs(fmod(fabs(s->turn), 180) - 90) < 45;   /* (lying on its side: its width goes down) */
-		s->w *= side ? g->sy : g->sx, s->h *= side ? g->sx : g->sy;
-		if (g->flipx)
-			cx = 2 * mx - cx, s->flipx ^= 1, s->turn = -s->turn;
-		if (g->flipy)
-			cy = 2 * my - cy, s->flipy ^= 1, s->turn = -s->turn;
-		if (g->turn) {
-			double a = g->turn * M_PI / 180, dx = cx - mx, dy = cy - my;
-			cx = mx + dx * cos(a) - dy * sin(a), cy = my + dx * sin(a) + dy * cos(a), s->turn += g->turn;
-		}
-		s->x = cx - s->w / 2, s->y = cy - s->h / 2;
-	}
-	s->turn = fmod(fmod(s->turn, 360) + 360, 360);
 }
 
 static void table_in(In *in, const Node *t, Shape *s)
@@ -635,17 +582,9 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 			continue;
 		}
 		if (is(n, "grpSp")) {
-			const Node *x = kid_at(n, "grpSpPr/xfrm");
-			Shape at0 = shape_new(SH_SHAPE, 0, 0, 0, 0);
 			uint32_t to = link_in(in, kid_at(n, "nvGrpSpPr/cNvPr/hlinkClick"));
-			Group k = {.up = g, .sx = 1, .sy = 1, .link = to ? to : g ? g->link : 0};
-			place_in(x, &at0);
-			double cw = at_num(kid(x, "chExt"), "cx", 0) / EMU, ch = at_num(kid(x, "chExt"), "cy", 0) / EMU;
-			k.ox = at0.x, k.oy = at0.y, k.w = at0.w, k.h = at0.h, k.turn = at0.turn, k.flipx = at0.flipx, k.flipy = at0.flipy;
-			k.cx = at_num(kid(x, "chOff"), "x", 0) / EMU, k.cy = at_num(kid(x, "chOff"), "y", 0) / EMU;
-			k.sx = cw > 0 ? at0.w / cw : 1, k.sy = ch > 0 ? at0.h / ch : 1;
-			if (!art_fill(&in->art, kid(n, "grpSpPr"), 0, &k.fill, g ? &g->fill : NULL) && g)
-				k.fill = g->fill;
+			Group k = art_group(&in->art, kid(n, "grpSpPr"), g);
+			k.link = to ? to : g ? g->link : 0;
 			shapes_in(in, n, &k, how, take, arg, deep + 1);
 			continue;
 		}
@@ -712,7 +651,7 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 				q = pr;
 			if (!q)
 				continue;
-			place_in(kid(q, "xfrm"), &s);
+			art_place(kid(q, "xfrm"), &s);
 			art_fill(&in->art, q, 0, &s.fill, g ? &g->fill : NULL);
 			art_line(&in->art, kid(q, "ln"), 0, &s);
 			if (kid(q, "prstGeom") || kid(q, "custGeom"))
@@ -724,7 +663,7 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 		}
 		in->here = was;
 		if (frame)
-			place_in(kid(n, "xfrm"), &s);
+			art_place(kid(n, "xfrm"), &s);
 		if (pic) {
 			const Node *b = kid(n, "blipFill"), *r = kid(b, "srcRect");
 			s.pic = picture_in(in, at(kid(b, "blip"), "r:embed"));
@@ -768,7 +707,7 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 			if (ph)
 				from[k++] = kid(tx, s.hold == HOLD_TITLE ? "titleStyle" : s.hold == HOLD_BODY || s.hold == HOLD_SUBTITLE ? "bodyStyle" : "otherStyle");
 			for (int i = 0; i < 3; i++) {
-				box_in(kid_at(chain[i], "txBody/bodyPr"), &s);
+				art_box(kid_at(chain[i], "txBody/bodyPr"), &s);
 				from[k++] = kid_at(chain[i], "txBody/lstStyle");
 			}
 			text_in(in, body, from, k, text_c, 0, &s.text, -1, 0);
@@ -795,7 +734,7 @@ static void shapes_in(In *in, const Node *tree, const Group *g, int how, Taken t
 			s.kind = SH_LINE, text_clear(&s.text);
 		if (s.kind == SH_LINE && s.line == AUTO_COLOR && !kid_at(pr, "ln/noFill") && !st)
 			s.line = text_c;
-		group_on(g, &s);
+		art_group_on(g, &s);
 		if (s.chart)   /* (it stands upright, whatever its group does) */
 			s.turn = 0, s.flipx = s.flipy = 0;
 		take(in, arg, s);
@@ -863,7 +802,7 @@ static void to_design(In *in, void *arg, Shape s)
 static void where(const Node *s, double q[4])
 {
 	Shape t = shape_new(SH_SHAPE, 0, 0, 0, 0);
-	place_in(kid_at(s, "spPr/xfrm"), &t);
+	art_place(kid_at(s, "spPr/xfrm"), &t);
 	if (t.w > 0)
 		q[0] = t.x, q[1] = t.y, q[2] = t.w, q[3] = t.h;
 }

@@ -19464,9 +19464,41 @@ msgstr "Kommentare"
 msgid "columns, and parts with another page or header"
 msgstr "Spalten und Abschnitte mit anderer Seite oder Kopfzeile"
 
-#: apps/write/main.c:581
-msgid "drawings, text boxes, charts and equations"
-msgstr "Zeichnungen, Textfelder, Diagramme und Formeln"
+#: apps/write/main.c
+msgid "Text Around It"
+msgstr "Text ringsum"
+
+#: apps/write/main.c
+msgid "In Line with the Text"
+msgstr "In der Textzeile"
+
+#: apps/write/main.c
+msgid "On Both Sides"
+msgstr "Auf beiden Seiten"
+
+#: apps/write/main.c
+msgid "Above and Below"
+msgstr "Darüber und darunter"
+
+#: apps/write/main.c
+msgid "Under the Shape"
+msgstr "Unter der Form"
+
+#: apps/write/main.c
+msgid "Over the Shape"
+msgstr "Über der Form"
+
+#: apps/write/main.c
+msgid "Rounded Rectangle"
+msgstr "Abgerundetes Rechteck"
+
+#: apps/write/main.c
+msgid "shapes and text boxes"
+msgstr "Formen und Textfelder"
+
+#: apps/write/main.c
+msgid "charts, diagrams and equations"
+msgstr "Diagramme, Schaubilder und Formeln"
 
 #: apps/write/main.c:581
 msgid "the record of changes (they're taken as made)"
@@ -19717,9 +19749,6 @@ msgstr "Bild verschieben"
 
 msgid "Delete Picture"
 msgstr "Bild löschen"
-
-msgid "shapes and text boxes"
-msgstr "Formen und Textfelder"
 
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
@@ -21270,10 +21299,6 @@ msgstr "Die Datei ist beschädigt: Hier steht nur, was gelesen werden konnte. Be
 #: apps
 msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
 msgstr "Links zu anderen Stellen im Dokument und selbst berechnete Angaben wie Querverweise (ihr Text bleibt erhalten)"
-
-#: apps
-msgid "pictures that aren't PNG or JPEG"
-msgstr "Bilder, die weder PNG noch JPEG sind"
 
 #: apps/cpl/display.c:450
 #, c-format

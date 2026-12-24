@@ -1,9 +1,11 @@
 /* Word's files (.docx), read and written by us. What a style says is kept as a list of what it sets, so one made from
  * another is the other's list and then its own; the document has the result. */
-#include "files.h"
+#include "../show/art.h"
 #include "../works/metafile.h"
+#include "lay.h"
 
 #include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,6 +18,7 @@ typedef struct { char id[64], name[64], base[64]; int kind; Ops ops; Part part[P
 typedef struct { char id[32], to[600]; int out; } Rel;
 typedef struct { ListLevel lv[9]; int nlv, id; char style[9][64]; } Abstract;
 typedef struct { int id, abs, from[9], list; } Num;
+typedef struct { Drawn *w; double x, y, gw, gh, wide; } GroupPart;   /* (wide: a part of the page's width) */
 typedef struct {
 	Zip z;
 	Doc *d;
@@ -27,6 +30,10 @@ typedef struct {
 	Look base;                       /* (what they come to) */
 	char major[48], minor[48];
 	uint32_t theme[12];
+	float lines[3];                  /* (how wide its three kinds of line are) */
+	Art art;                         /* (whose colours and pictures shapes have) */
+	GroupPart *part; int npart;      /* (what was in groups: where in them) */
+	int deep;                        /* (how many shapes what's being read is in) */
 	char head[2][64], other[4][64];  /* (the header's and footer's relation; the first page's, and the even ones') */
 	int evens;
 } In;
@@ -52,7 +59,7 @@ static int on(const Xml *x)   /* (<w:b/>, <w:b w:val="0"/>) */
 static int32_t num_at(const Xml *x, const char *k, int32_t none)
 {
 	const char *v = xml_at(x, k);
-	return v && (isdigit((unsigned char)*v) || *v == '-') ? (int32_t)strtod(v, NULL) : none;
+	return v && (isdigit((unsigned char)*v) || *v == '-') ? (int32_t)fmin(fmax(strtod(v, NULL), -2e9), 2e9) : none;
 }
 
 /* one of a run's or a paragraph's settings, as what it does */
@@ -223,6 +230,12 @@ static void theme_in(In *in)
 	XmlPart f;
 	Xml x;
 	int k, which = 0;
+	uint32_t *color = NULL;
+	int nline = 0, lines = 0;
+	static const char *const names[] = {"dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"};
+	static const uint32_t usual[] = {0, 0xffffff, 0x44546a, 0xe7e6e6, 0x4472c4, 0xed7d31, 0xa5a5a5, 0xffc000, 0x5b9bd5, 0x70ad47, 0x0563c1, 0x954f72};
+	memcpy(in->theme, usual, sizeof in->theme);
+	in->lines[0] = 0.5f, in->lines[1] = 1, in->lines[2] = 1.5f;
 	snprintf(in->minor, sizeof in->minor, "Calibri"), snprintf(in->major, sizeof in->major, "Calibri Light");
 	if (!part_open(&in->z, "word/theme/theme1.xml", &f, &x))
 		return;
@@ -234,6 +247,14 @@ static void theme_in(In *in)
 			which = k == XML_START ? 2 : 0;
 		else if (which && k == XML_START && !strcmp(n, "latin") && (t = xml_at(&x, "typeface")) && *t)
 			snprintf(which == 1 ? in->major : in->minor, sizeof in->major, "%s", t);
+		else if (!strcmp(n, "lnStyleLst"))
+			lines = k == XML_START;
+		else if (lines && k == XML_START && nline < 3 && !strcmp(n, "ln"))
+			in->lines[nline++] = (float)num_at(&x, "w", 9525) / 12700;
+		for (int i = 0; i < 12; i++)   /* (its colours: each with one in it) */
+			color = !strcmp(n, names[i]) ? k == XML_START ? &in->theme[i] : NULL : color;
+		if (color && k == XML_START && (t = xml_at(&x, *n == 's' && n[1] == 'y' ? "lastClr" : "val")) && hex(t, AUTO_COLOR) != AUTO_COLOR)
+			*color = hex(t, 0), color = NULL;
 	}
 	part_shut(in->d, &f, &x, k);
 }
@@ -538,25 +559,6 @@ static int *rows_in(In *in, const char *name, int *n)
 	return rows;
 }
 
-static int picture(In *in, const char *id, double cx, double cy, Look *l)
-{
-	const Rel *r = rel_by(in, id);
-	size_t n;
-	const char *kind;
-	int w, h, ok = 0;
-	void *data = r && !r->out ? zip_whole(&in->z, r->to, &n) : NULL;
-	if (data && pic_kind(data, n, &kind, &w, &h)) {
-		int p = doc_pic(in->d, data, n, kind, w, h);
-		if (p) {
-			l->pic = (uint16_t)p, ok = 1;
-			l->pw = cx > 0 ? (int32_t)(cx / 635) : w * 15, l->ph = cy > 0 ? (int32_t)(cy / 635) : h * 15;
-			l->pw = l->pw > 31000 ? 31000 : l->pw < 20 ? 20 : l->pw, l->ph = l->ph > 31000 ? 31000 : l->ph < 20 ? 20 : l->ph;
-		}
-	}
-	free(data);
-	return ok;
-}
-
 static int field_kind(const char *w)
 {
 	while (*w == ' ')
@@ -570,10 +572,599 @@ static int field_kind(const char *w)
 	return 0;
 }
 
-static void text_in(In *in, const char *name, int text)
+/* ---------- what's drawn ---------- */
+
+#define EMU 12700.0
+static int body_in(In *in, Xml *x, const char *name, int text, const char *until);
+
+static uint32_t theme_color(void *arg, const char *n, uint32_t ph)
 {
-	XmlPart f;
-	Xml x;
+	static const char *const names[] = {"dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"}, *const as[] = {"tx1", "bg1", "tx2", "bg2"};
+	const In *in = arg;
+	for (int i = 0; i < 12; i++)
+		if (!strcmp(n, names[i]) || (i < 4 && !strcmp(n, as[i])))
+			return in->theme[i];
+	return ph;
+}
+
+static int picture_in(In *in, const char *id, int *w, int *h)   /* (its number + 1; 0: it can't be shown) */
+{
+	const Rel *r = rel_by(in, id);
+	size_t n;
+	const char *kind;
+	int p = 0;
+	void *data = r && !r->out ? zip_whole(&in->z, r->to, &n) : NULL;
+	if (data && pic_kind(data, n, &kind, w, h))
+		p = doc_pic(in->d, data, n, kind, *w, *h);
+	free(data);
+	return p;
+}
+static int picture_by(void *in, const char *id) { int w, h; return picture_in(in, id, &w, &h); }
+
+static int picture(In *in, const char *id, double cx, double cy, Look *l)
+{
+	int w, h, p = picture_in(in, id, &w, &h);
+	if (!p)
+		return 0;
+	l->pic = (uint16_t)p;
+	l->pw = cx > 0 ? (int32_t)(cx / 635) : w * 15, l->ph = cy > 0 ? (int32_t)(cy / 635) : h * 15;
+	l->pw = l->pw > 31000 ? 31000 : l->pw < 20 ? 20 : l->pw, l->ph = l->ph > 31000 ? 31000 : l->ph < 20 ? 20 : l->ph;
+	return 1;
+}
+
+static void past_it(Xml *x)   /* (what x has come to: to its end) */
+{
+	for (int k, deep = 1; deep > 0 && (k = xml_next(x)) > 0;)
+		deep += k == XML_START ? 1 : k == XML_END ? -1 : 0;
+}
+
+/* what's written in a shape, read as the rest of the document is: into a text of its own */
+static int words_in(void *arg, Xml *x)
+{
+	In *in = arg;
+	const char *n = xml_local(x->name);
+	if (strcmp(n, "txbxContent")) {
+		if (strcmp(n, "Fallback"))
+			return 0;
+		past_it(x);
+		return -1;
+	}
+	if (in->deep >= 4) {   /* (a box in a box in a box...) */
+		in->d->lost |= LOST_SHAPES, past_it(x);
+		return -1;
+	}
+	int t = doc_text(in->d);
+	in->deep++, (void)body_in(in, x, NULL, t, "txbxContent"), in->deep--;
+	return t;
+}
+
+/* a shape with its text: what's written in it that has no colour of its own has the shape's */
+static void words_on(In *in, Drawn *w, int text, uint32_t c)
+{
+	Doc *d = in->d;
+	if (text < TEXTS)
+		return;
+	Text *t = &d->text[text];
+	if (!t->n)
+		words_begin(d, text, doc_look(d, &d->style[ST_NORMAL].look), doc_set(d, &d->style[ST_NORMAL].set));
+	if (t->n && t->p[t->n - 1].table)   /* (after a table, a line) */
+		words_begin(d, text, t->p[t->n - 1].look, doc_set(d, &d->style[ST_NORMAL].set));
+	w->text = text;
+	for (int i = 0; c != AUTO_COLOR && i < t->n; i++)
+		for (int r = -1; r < t->p[i].nrun; r++) {
+			uint16_t *k = r < 0 ? &t->p[i].look : &t->p[i].run[r].look;
+			Look l = d->look[*k];
+			if (l.color == AUTO_COLOR && !l.link)
+				l.color = c, *k = doc_look(d, &l);
+		}
+}
+
+static void called(Shape *s, const Node *n)   /* (its name, and what it shows) */
+{
+	const char *v;
+	if ((v = at(n, "name")))
+		snprintf(s->name, sizeof s->name, "%.63s", v);
+	if (((v = at(n, "descr")) || (v = at(n, "alt"))) && *v && !s->alt && !(s->alt = strdup(v)))
+		abort();
+}
+
+static double held(double v, double lo, double hi) { return v > lo ? v < hi ? v : hi : lo; }
+
+/* one of Word's own (wps:wsp), g: the groups it's in; cx, cy: how big it's said to be outside it */
+static Drawn *shape_in(In *in, const Node *n, const Group *g, double cx, double cy)
+{
+	const Node *pr = kid(n, "spPr"), *st = kid(n, "style"), *tx = kid_at(n, "txbx/txbxContent"), *ln = kid(pr, "ln"), *cut = kid_at(pr, "blipFill/srcRect");
+	static const char *const side[] = {"l", "t", "r", "b"};
+	Drawn *w = drawn_new(SH_SHAPE, cx, cy);
+	Shape *s = w->s;
+	uint32_t c = 0, letters = AUTO_COLOR;
+	art_place(kid(pr, "xfrm"), s);
+	if (s->w <= 0 && s->h <= 0)
+		s->w = cx, s->h = cy;
+	int li = (int)at_num(kid(st, "lnRef"), "idx", 0);
+	if (li > 0 && art_color_of(&in->art, kid(st, "lnRef"), 0, &c, NULL))   /* (the theme's own looks for a shape) */
+		s->line = c, s->line_w = in->lines[li > 3 ? 2 : li - 1];
+	if (at_num(kid(st, "fillRef"), "idx", 0) > 0 && art_color_of(&in->art, kid(st, "fillRef"), 0, &c, NULL))
+		s->fill = paint_solid(c);
+	if (art_color_of(&in->art, kid(st, "fontRef"), 0, &c, NULL) && c != in->theme[0])
+		letters = c;
+	art_fill(&in->art, pr, 0, &s->fill, g ? &g->fill : NULL), art_line(&in->art, ln, 0, s), art_outline(pr, s);
+	for (int i = 0; i < 4 && cut; i++)
+		s->crop[i] = (float)held(at_num(cut, side[i], 0) / 100000, 0, 0.99);
+	s->shadow = kid_at(pr, "effectLst/outerShdw") != NULL;
+	called(s, kid(n, "cNvPr")), art_box(kid(n, "bodyPr"), s);
+	s->fit = s->fit == FIT_SHRINK ? FIT_NONE : s->fit;
+	words_on(in, w, tx ? tx->took : 0, letters);
+	if (geom_open(s->geom) && !s->npath && !w->text) {
+		s->kind = SH_LINE;
+		if (s->line == AUTO_COLOR && !kid(ln, "noFill"))
+			s->line = 0;
+	}
+	art_group_on(g, s);
+	return w;
+}
+
+static Drawn *grouped_picture(In *in, const Node *n, const Group *g)
+{
+	const Node *b = kid(n, "blipFill"), *cut = kid(b, "srcRect");
+	static const char *const side[] = {"l", "t", "r", "b"};
+	Drawn *w = drawn_new(SH_SHAPE, 0, 0);
+	int pic = picture_by(in, at(kid(b, "blip"), "r:embed"));
+	art_place(kid_at(n, "spPr/xfrm"), w->s), art_line(&in->art, kid_at(n, "spPr/ln"), 0, w->s), called(w->s, kid_at(n, "nvPicPr/cNvPr"));
+	in->d->lost |= pic ? 0 : LOST_SHAPES;
+	w->s->fill = (Paint){.kind = PAINT_PIC, .pic = pic};
+	for (int i = 0; i < 4 && cut; i++)
+		w->s->crop[i] = (float)held(at_num(cut, side[i], 0) / 100000, 0, 0.99);
+	art_group_on(g, w->s);
+	return w;
+}
+
+typedef struct { Drawn **w; int n; } Many;
+static void many_add(Many *m, Drawn *w)
+{
+	if (!(m->w = realloc(m->w, (size_t)(m->n + 1) * sizeof *m->w)))
+		abort();
+	m->w[m->n++] = w;
+}
+
+static void group_in(In *in, const Node *n, const Group *g, Many *m, int deep)
+{
+	for (const Node *k = n->kid; k && deep < 30; k = k->next)
+		if (is(k, "wsp"))
+			many_add(m, shape_in(in, k, g, 0, 0));
+		else if (is(k, "pic"))
+			many_add(m, grouped_picture(in, k, g));
+		else if (is(k, "grpSp") || is(k, "wgp")) {
+			Group own = art_group(&in->art, kid(k, "grpSpPr"), g);
+			group_in(in, k, &own, m, deep + 1);
+		} else if (is(k, "AlternateContent") || is(k, "Choice"))
+			group_in(in, k, g, m, deep + 1);
+		else if (is(k, "graphicFrame") || is(k, "contentPart"))
+			in->d->lost |= LOST_SHAPES;
+}
+
+static int from_in(const char *v, int down)   /* (what a place is counted from) */
+{
+	static const struct { const char *n; int of; } k[] = {{"page", OF_PAGE}, {"margin", OF_MARGIN}, {"column", OF_TEXT}, {"paragraph", OF_TEXT}, {"character", OF_LINE}, {"line", OF_LINE}, {"leftMargin", OF_BEFORE}, {"topMargin", OF_BEFORE}, {"insideMargin", OF_BEFORE}, {"rightMargin", OF_AFTER}, {"bottomMargin", OF_AFTER}, {"outsideMargin", OF_AFTER},
+		/* (and as VML says them) */
+		{"text", OF_TEXT}, {"char", OF_LINE}, {"left-margin-area", OF_BEFORE}, {"top-margin-area", OF_BEFORE}, {"inner-margin-area", OF_BEFORE}, {"right-margin-area", OF_AFTER}, {"bottom-margin-area", OF_AFTER}, {"outer-margin-area", OF_AFTER}};
+	(void)down;
+	for (size_t i = 0; v && i < sizeof k / sizeof *k; i++)
+		if (!strcmp(k[i].n, v))
+			return k[i].of;
+	return OF_TEXT;
+}
+
+static int end_in(const char *v) { return !v || !strcmp(v, "absolute") ? PLACED : !strcmp(v, "center") ? AT_MIDDLE : !strcmp(v, "right") || !strcmp(v, "bottom") || !strcmp(v, "outside") ? AT_END : AT_START; }
+
+static const char *text_of(const Node *n) { return n && n->kid && n->kid->text ? n->kid->text : NULL; }
+
+static int height_in(const char *v)   /* (which is over which: as large as Word's numbers may be) */
+{
+	double k = v ? strtod(v, NULL) : 0;
+	return (int)held(k == k ? k : 0, -2e9, 2e9);
+}
+
+/* where an anchor puts what's in it, and how the text goes by it (wp:inline, wp:anchor) */
+static void anchor_in(const Node *n, Drawn *w)
+{
+	static const char *const room[] = {"distL", "distT", "distR", "distB"};
+	const Node *h = kid(n, "positionH"), *v = kid(n, "positionV"), *sq = kid(n, "wrapSquare") ? kid(n, "wrapSquare") : kid(n, "wrapTight") ? kid(n, "wrapTight") : kid(n, "wrapThrough");
+	const char *t = at(n, "behindDoc"), *x, *y;
+	if (!is(n, "anchor"))
+		return;
+	w->go = sq ? AROUND : kid(n, "wrapTopAndBottom") ? ABOVE_BELOW : t && (*t == '1' || *t == 't') ? BEHIND : IN_FRONT;
+	t = at(sq, "wrapText");
+	w->side = !t || !strcmp(t, "bothSides") ? BOTH_SIDES : !strcmp(t, "left") ? LEFT_ONLY : !strcmp(t, "right") ? RIGHT_ONLY : WIDER_ONLY;
+	for (int i = 0; i < 4; i++)
+		w->room[i] = (float)held(at_num(n, room[i], 0) / EMU, 0, 1000);
+	w->hof = (uint8_t)from_in(at(h, "relativeFrom"), 0), w->vof = (uint8_t)from_in(at(v, "relativeFrom"), 1);
+	w->hat = (uint8_t)end_in(text_of(kid(h, "align"))), w->vat = (uint8_t)end_in(text_of(kid(v, "align")));
+	x = text_of(kid(h, "posOffset")), y = text_of(kid(v, "posOffset"));
+	w->s->x = x ? strtod(x, NULL) / EMU : 0, w->s->y = y ? strtod(y, NULL) / EMU : 0;
+	if ((t = at(n, "simplePos")) && (*t == '1' || *t == 't'))
+		w->hof = w->vof = OF_PAGE, w->hat = w->vat = PLACED, w->s->x = at_num(kid(n, "simplePos"), "x", 0) / EMU, w->s->y = at_num(kid(n, "simplePos"), "y", 0) / EMU;
+	w->z = height_in(at(n, "relativeHeight"));
+}
+
+static int sound(double v, double far) { return v == v && v > -far && v < far; }
+
+static void drawn_put(In *in, Para *p, const Look *now, Drawn *w)
+{
+	Look l = *now;
+	Shape *s = w->s;
+	double *all[] = {&s->x, &s->y, &s->w, &s->h, &s->turn};
+	for (int i = 0; i < 5; i++)
+		*all[i] = sound(*all[i], 20000) ? *all[i] : 0;
+	s->w = s->w < 0 ? 0 : s->w, s->h = s->h < 0 ? 0 : s->h;
+	l.link = 0, l.pic = l.field = 0, l.drawn = (uint16_t)doc_drawn(in->d, w);
+	if (l.drawn)
+		para_add(p, OBJECT, 3, doc_look(in->d, &l));
+}
+
+/* what was a group, in the paragraph one by one: each at its own place in it. at: where the group itself goes, how big it is. When text
+   goes round it, or it's in its line, something that isn't seen takes its room */
+static void many_put(In *in, Para *p, const Look *now, Many *m, Drawn *at_)
+{
+	int room = at_->go == IN_LINE || at_->go == AROUND || at_->go == ABOVE_BELOW;
+	for (int i = 0; i < m->n; i++) {
+		Drawn *w = m->w[i];
+		double x = w->s->x, y = w->s->y;
+		w->go = room ? IN_FRONT : at_->go, w->z = at_->z;
+		w->hof = at_->hof, w->vof = at_->vof, w->hat = at_->hat, w->vat = at_->vat, w->s->x = at_->s->x, w->s->y = at_->s->y;
+		if (at_->go == IN_LINE)   /* (from the line's top: it's as tall as what isn't seen) */
+			w->hof = w->vof = OF_LINE, w->hat = w->vat = PLACED, w->s->x = x, w->s->y = y;
+		drawn_put(in, p, now, w);
+		if (at_->go != IN_LINE) {   /* (its page may not be known yet) */
+			if (!(in->part = realloc(in->part, (size_t)(in->npart + 1) * sizeof *in->part)))
+				abort();
+			in->part[in->npart++] = (GroupPart){w, x, y, at_->s->w, at_->s->h, 0};
+		}
+	}
+	if (room && m->n)
+		drawn_put(in, p, now, at_);
+	else
+		drawn_free(at_);
+	free(m->w);
+}
+
+static void drawing_in(In *in, const Node *dr, Para *p, const Look *now)
+{
+	for (const Node *n = dr->kid; n; n = n->next) {
+		const Node *gd = kid_at(n, "graphic/graphicData"), *e = kid(n, "extent");
+		double cx = at_num(e, "cx", 0), cy = at_num(e, "cy", 0);
+		for (const Node *k = gd ? gd->kid : NULL; k; k = k->next) {
+			if (is(k, "pic")) {   /* (in its line, wherever it's anchored) */
+				Look l = *now;
+				l.link = 0;
+				if (picture(in, at(kid_at(k, "blipFill/blip"), "r:embed"), cx, cy, &l))
+					para_add(p, OBJECT, 3, doc_look(in->d, &l));
+				else
+					in->d->lost |= LOST_SHAPES;
+			} else if (is(k, "wsp")) {
+				Drawn *w = shape_in(in, k, NULL, cx / EMU, cy / EMU);
+				w->s->x = w->s->y = 0, called(w->s, kid(n, "docPr")), anchor_in(n, w);
+				drawn_put(in, p, now, w);
+			} else if (is(k, "wgp") || is(k, "wpc")) {
+				Many m = {0};
+				Group g = is(k, "wgp") ? art_group(&in->art, kid(k, "grpSpPr"), NULL) : (Group){.w = cx / EMU, .h = cy / EMU, .sx = 1, .sy = 1};
+				Drawn *w = drawn_new(SH_SHAPE, cx / EMU, cy / EMU);
+				g.sx *= g.w > 0 && cx > 0 ? cx / EMU / g.w : 1, g.sy *= g.h > 0 && cy > 0 ? cy / EMU / g.h : 1;
+				g.ox = g.oy = 0, g.w = cx / EMU, g.h = cy / EMU;
+				anchor_in(n, w), group_in(in, k, &g, &m, 0), many_put(in, p, now, &m, w);
+			} else if (k->name)
+				in->d->lost |= LOST_SHAPES;
+		}
+	}
+}
+
+/* ---------- as Word had them before 2010: VML ---------- */
+
+/* one of a style's ("position:absolute;width:12pt"), in out */
+static const char *of_style(const char *style, const char *key, char *out, size_t n)
+{
+	size_t l = strlen(key);
+	*out = 0;
+	for (const char *p = style; p && *p; p = strchr(p, ';') ? strchr(p, ';') + 1 : NULL) {
+		p += strspn(p, " \t\n");
+		if (strncmp(p, key, l) || p[l + strspn(p + l, " ")] != ':')
+			continue;
+		p += l + strspn(p + l, " ") + 1, p += strspn(p, " ");
+		snprintf(out, n, "%.*s", (int)strcspn(p, ";"), p);
+	}
+	return *out ? out : NULL;
+}
+
+static double vml_len(const char *v, double other)   /* (points) */
+{
+	char *e;
+	double k = v ? strtod(v, &e) : 0;
+	if (!v || e == v || !sound(k, 1e9))
+		return other;
+	return !strncmp(e, "in", 2) ? k * 72 : !strncmp(e, "cm", 2) ? k * 72 / 2.54 : !strncmp(e, "mm", 2) ? k * 72 / 25.4 : !strncmp(e, "px", 2) ? k * 0.75 : !strncmp(e, "pc", 2) ? k * 12 : k;
+}
+
+static double style_len(const char *style, const char *key, double other)
+{
+	char t[64];
+	return vml_len(of_style(style, key, t, sizeof t), other);
+}
+
+static uint32_t vml_color(const char *v, uint32_t other)
+{
+	static const struct { const char *n; uint32_t c; } k[] = {{"black", 0}, {"white", 0xffffff}, {"red", 0xff0000}, {"green", 0x008000}, {"blue", 0x0000ff}, {"yellow", 0xffff00}, {"gray", 0x808080}, {"silver", 0xc0c0c0}, {"navy", 0x000080}, {"maroon", 0x800000}, {"teal", 0x008080}, {"purple", 0x800080}, {"olive", 0x808000}, {"lime", 0x00ff00},
+		{"aqua", 0x00ffff}, {"fuchsia", 0xff00ff}};
+	if (!v)
+		return other;
+	size_t n = strcspn(v, " [");
+	if (*v == '#' && n == 7)
+		return (uint32_t)strtoul(v + 1, NULL, 16);
+	if (*v == '#' && n == 4) {   /* (#f00) */
+		uint32_t c = (uint32_t)strtoul(v + 1, NULL, 16);
+		return (c >> 8 & 15) * 0x110000 | (c >> 4 & 15) * 0x1100 | (c & 15) * 0x11;
+	}
+	for (size_t i = 0; i < sizeof k / sizeof *k; i++)
+		if (strlen(k[i].n) == n && !strncasecmp(k[i].n, v, n))
+			return k[i].c;
+	return other;
+}
+
+static const char *vml_geom(int spt)
+{
+	static const struct { int n; const char *g; } k[] = {{2, "roundRect"}, {3, "ellipse"}, {4, "diamond"}, {5, "triangle"}, {6, "rtTriangle"}, {7, "parallelogram"}, {8, "trapezoid"}, {9, "hexagon"}, {10, "octagon"}, {11, "plus"}, {12, "star5"}, {13, "rightArrow"}, {15, "homePlate"}, {16, "cube"}, {20, "line"}, {22, "can"}, {23, "donut"},
+		{32, "straightConnector1"}, {33, "bentConnector2"}, {34, "bentConnector3"}, {37, "curvedConnector2"}, {38, "curvedConnector3"}, {55, "chevron"}, {56, "pentagon"}, {58, "star8"}, {59, "star16"}, {60, "star32"}, {61, "wedgeRectCallout"}, {62, "wedgeRoundRectCallout"}, {63, "wedgeEllipseCallout"}, {66, "leftArrow"}, {67, "downArrow"},
+		{68, "upArrow"}, {69, "leftRightArrow"}, {70, "upDownArrow"}, {73, "lightningBolt"}, {74, "heart"}, {85, "leftBracket"}, {86, "rightBracket"}, {87, "leftBrace"}, {88, "rightBrace"}, {92, "star24"}, {94, "notchedRightArrow"}, {96, "smileyFace"}, {110, "flowChartDecision"}, {111, "flowChartInputOutput"}, {114, "flowChartDocument"},
+		{116, "flowChartTerminator"}, {117, "flowChartPreparation"}, {120, "flowChartConnector"}, {132, "flowChartMagneticDisk"}, {176, "flowChartAlternateProcess"}, {183, "sun"}, {184, "moon"}, {187, "star4"}};
+	for (size_t i = 0; i < sizeof k / sizeof *k; i++)
+		if (k[i].n == spt)
+			return k[i].g;
+	return "rect";
+}
+
+/* its own path ("m0,0l100,0r0,50xe"), in the coordinates it has: only one that says its numbers outright */
+static void vml_path(Shape *s, const char *p, const char *size)
+{
+	double w = 1000, h = 1000, x = 0, y = 0;
+	if (!p || strpbrk(p, "@#") || (size && sscanf(size, "%lf , %lf", &w, &h) != 2) || w <= 0 || h <= 0)
+		return;
+	for (char op = 0; *p;) {
+		double q[6] = {0};
+		p += strspn(p, " \t\n");
+		if (!strncmp(p, "nf", 2) || !strncmp(p, "ns", 2)) {
+			p += 2;
+			continue;
+		}
+		if (isalpha((unsigned char)*p))
+			op = *p++;
+		if (op == 'x')
+			path_point(s, 0, 0, P_CLOSE);
+		if (!op || !strchr("mlcrtv", op)) {
+			p += strcspn(p, "mlcrtvx"), op = *p ? op : 0;
+			if (!*p)
+				break;
+			continue;
+		}
+		int need = strchr("cv", op) ? 6 : 2, some = 0;
+		for (int i = 0; i < need; i++) {   /* (one left out is 0) */
+			char *e;
+			p += strspn(p, " ");
+			q[i] = strtod(p, &e), some |= e > p, p = e + strspn(e, " ");
+			if (*p == ',' && i + 1 < need)
+				p++, some = 1;
+		}
+		if (strchr("rtv", op))
+			for (int i = 0; i < need; i += 2)
+				q[i] += x, q[i + 1] += y;
+		for (int i = 0; i < need; i++)
+			q[i] = held(q[i], -1e7, 1e7);
+		if (need == 6)
+			path_curve(s, x / w, y / h, (const double[]){q[0] / w, q[1] / h, q[2] / w, q[3] / h, q[4] / w, q[5] / h});
+		else
+			path_point(s, q[0] / w, q[1] / h, op == 'm' || op == 't' ? P_MOVE : P_LINE);
+		x = q[need - 2], y = q[need - 1];
+		op = op == 'm' ? 'l' : op == 't' ? 'r' : op;
+		if (*p == ',')
+			p++;
+		else if (!some)
+			p += *p != 0 && !isalpha((unsigned char)*p);
+	}
+}
+
+static int yes(const char *v, int other) { return v ? *v == 't' || *v == '1' || !strcmp(v, "on") : other; }
+
+/* letters drawn as big as their box (a page's "DRAFT"): a text in it */
+static void letters_drawn(In *in, Drawn *w, const Node *tp, uint32_t c, double clear)
+{
+	Doc *d = in->d;
+	Look l = d->style[ST_NORMAL].look;
+	Set k = {.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR, .align = A_CENTER};
+	const char *t = at(tp, "string"), *st = at(tp, "style");
+	char f[64];
+	if (!t || !*t)
+		return;
+	if (of_style(st, "font-family", f, sizeof f)) {
+		size_t n = strcspn(f + (*f == '"' || *f == '\''), "\"',;");
+		memmove(f, f + (*f == '"' || *f == '\''), n), f[n] = 0, look_font(&l, f);
+	}
+	l.flags = of_style(st, "font-weight", f, sizeof f) && !strcmp(f, "bold") ? L_BOLD : 0;
+	l.size = 200, l.link = 0, l.back = AUTO_COLOR, l.color = 0;
+	for (int i = 0; i < 24; i += 8)   /* (seen through: as it'd be on white) */
+		l.color |= (uint32_t)((c >> i & 255) * (1 - clear) + 255 * clear + 0.5) << i;
+	double wide = look_width(&l, t, (int)strlen(t));
+	l.size = (uint16_t)held(fmin(200 * w->s->w * 0.98 / (wide > 1 ? wide : 1), w->s->h * 1.7), 4, 1600);
+	int text = doc_text(d);
+	words_begin(d, text, doc_look(d, &l), doc_set(d, &k)), para_add(&d->text[text].p[0], t, (int)strlen(t), doc_look(d, &l));
+	w->text = text, w->s->valign = 1, w->s->in[0] = w->s->in[1] = w->s->in[2] = w->s->in[3] = 0;
+	w->s->fill = (Paint){0}, w->s->line = AUTO_COLOR, strcpy(w->s->geom, "rect"), w->s->fit = FIT_NONE;
+}
+
+static void vml_look(In *in, const Node *n, Drawn *w)   /* (its fill, line and text) */
+{
+	static const struct { const char *n; int k; } tips[] = {{"block", TIP_ARROW}, {"classic", TIP_ARROW}, {"open", TIP_OPEN}, {"oval", TIP_ROUND}, {"diamond", TIP_DIAMOND}};
+	Shape *s = w->s;
+	const Node *f = kid(n, "fill"), *k = kid(n, "stroke"), *tb = kid(n, "textbox"), *tx = kid(tb, "txbxContent"), *tp = kid(n, "textpath");
+	const char *v = at(f, "opacity") ? at(f, "opacity") : at(n, "opacity");
+	uint32_t c = vml_color(at(n, "fillcolor") ? at(n, "fillcolor") : at(f, "color"), 0xffffff);
+	double clear = 1 - held(v ? strtod(v, NULL) / (v[strlen(v) - 1] == 'f' ? 65536 : strchr(v, '%') ? 100 : 1) : 1, 0, 1);
+	if (yes(at(n, "filled"), yes(at(f, "on"), 1)) && !geom_open(s->geom)) {
+		s->fill = paint_solid(c), s->fill.clear = (uint8_t)(clear * 100);
+		if ((v = at(f, "type")) && !strncmp(v, "gradient", 8))
+			s->fill = (Paint){.kind = strstr(v, "adial") ? PAINT_ROUND : PAINT_SHADE, .nstop = 2, .c = c, .angle = (int16_t)(90 - (int)held(at_num(f, "angle", 0), -360, 360)), .stop = {{c, 0}, {vml_color(at(f, "color2"), 0xffffff), 100}}, .clear = s->fill.clear};
+		else if (v && (!strcmp(v, "frame") || !strcmp(v, "tile")) && at(f, "r:id")) {
+			int pic = picture_by(in, at(f, "r:id"));
+			s->fill = pic ? (Paint){.kind = PAINT_PIC, .pic = pic} : s->fill;
+		}
+	}
+	if (yes(at(n, "stroked"), yes(at(k, "on"), 1)))
+		s->line = vml_color(at(n, "strokecolor") ? at(n, "strokecolor") : at(k, "color"), 0), s->line_w = (float)held(vml_len(at(n, "strokeweight") ? at(n, "strokeweight") : at(k, "weight"), 0.75), 0.25, 100);
+	if ((v = at(k, "dashstyle")) && strcmp(v, "solid"))
+		s->dash = strstr(v, "ash") ? 1 : 2;
+	for (int e = 0; e < 2; e++)
+		for (size_t i = 0; (v = at(k, e ? "endarrow" : "startarrow")) && i < sizeof tips / sizeof *tips; i++)
+			if (!strcmp(tips[i].n, v))
+				*(e ? &s->tip1 : &s->tip0) = (uint8_t)tips[i].k;
+	s->shadow = kid(n, "shadow") && yes(at(kid(n, "shadow"), "on"), 0);
+	if ((v = at(tb, "inset")))
+		for (int i = 0; i < 4 && v; i++, v = strchr(v, ',') ? strchr(v, ',') + 1 : NULL)
+			s->in[i] = (float)held(vml_len(v, s->in[i]), 0, 1000);
+	char t[64];
+	if (of_style(at(tb, "style"), "mso-fit-shape-to-text", t, sizeof t) && *t == 't')
+		s->fit = FIT_GROW;
+	if (of_style(at(n, "style"), "v-text-anchor", t, sizeof t))
+		s->valign = !strncmp(t, "middle", 6) ? 1 : !strncmp(t, "bottom", 6) ? 2 : 0;
+	if (tp)
+		letters_drawn(in, w, tp, c, clear);
+	else
+		words_on(in, w, tx ? tx->took : 0, AUTO_COLOR);
+	if (geom_open(s->geom) && !w->text)
+		s->kind = SH_LINE;
+}
+
+/* one of them; g: the group it's in, whose measures its are in. NULL: it isn't one, or it's a picture (in *pic: its node) */
+static Drawn *vml_one(In *in, const Node *n, const Group *g, const Node **pic)
+{
+	const char *st = at(n, "style"), *v = at(n, "type"), *type = v && strrchr(v, 't') ? strrchr(v, 't') + 1 : NULL;
+	char t[64];
+	double q[4] = {0};
+	int line = is(n, "line"), spt = type ? atoi(type) : (int)held(at_num(n, "spt", 0), 0, 1000);
+	if ((!is(n, "shape") && !is(n, "rect") && !is(n, "roundrect") && !is(n, "oval") && !line && !is(n, "polyline")) || (of_style(st, "visibility", t, sizeof t) && !strcmp(t, "hidden")))
+		return NULL;
+	if (kid(n, "imagedata") && !g) {
+		*pic = n;
+		return NULL;
+	}
+	Drawn *w = drawn_new(SH_SHAPE, style_len(st, "width", 0), style_len(st, "height", 0));
+	Shape *s = w->s;
+	s->x = style_len(st, g ? "left" : "margin-left", 0), s->y = style_len(st, g ? "top" : "margin-top", 0);
+	snprintf(s->geom, sizeof s->geom, "%s", is(n, "oval") ? "ellipse" : is(n, "roundrect") ? "roundRect" : line ? "line" : is(n, "shape") ? vml_geom(spt) : "rect");
+	if (is(n, "roundrect") && (v = at(n, "arcsize")))
+		s->nadj = 1, s->adj[0] = (int)(held(strtod(v, NULL) / (strchr(v, 'f') ? 65536 : strchr(v, '%') ? 100 : 1), 0, 0.5) * 1e5);
+	if (line) {
+		for (int i = 0; i < 2; i++)
+			if ((v = at(n, i ? "to" : "from")))
+				q[2 * i] = vml_len(v, 0), q[2 * i + 1] = strchr(v, ',') ? vml_len(strchr(v, ',') + 1, 0) : 0;
+		s->x += q[0] < q[2] ? q[0] : q[2], s->y += q[1] < q[3] ? q[1] : q[3], s->w = fabs(q[2] - q[0]), s->h = fabs(q[3] - q[1]), s->flipx = q[2] < q[0], s->flipy = q[3] < q[1];
+	}
+	if (is(n, "shape") && !type && at(n, "path"))
+		vml_path(s, at(n, "path"), at(n, "coordsize"));
+	if (of_style(st, "flip", t, sizeof t))
+		s->flipx ^= strchr(t, 'x') != NULL, s->flipy ^= strchr(t, 'y') != NULL;
+	if (of_style(st, "rotation", t, sizeof t))
+		s->turn = strtod(t, NULL) / (strstr(t, "fd") ? 65536 : 1), s->turn = sound(s->turn, 1e6) ? fmod(fmod(s->turn, 360) + 360, 360) : 0;
+	called(s, n);
+	if (at(n, "id") && !*s->name && *at(n, "id") != '_')
+		snprintf(s->name, sizeof s->name, "%.63s", at(n, "id"));
+	if (kid(n, "imagedata")) {
+		int p = picture_by(in, at(kid(n, "imagedata"), "r:id"));
+		s->fill = (Paint){.kind = PAINT_PIC, .pic = p}, in->d->lost |= p ? 0 : LOST_SHAPES;
+	} else
+		vml_look(in, n, w);
+	art_group_on(g, s);
+	return w;
+}
+
+static Group vml_group(const Node *n, const Group *up, double x, double y, double w, double h)
+{
+	double o[2] = {0, 0}, z[2] = {1000, 1000};
+	if (at(n, "coordorigin"))
+		(void)sscanf(at(n, "coordorigin"), "%lf , %lf", &o[0], &o[1]);
+	if (at(n, "coordsize"))
+		(void)sscanf(at(n, "coordsize"), "%lf , %lf", &z[0], &z[1]);
+	return (Group){.up = up, .ox = x, .oy = y, .w = w, .h = h, .cx = o[0], .cy = o[1], .sx = z[0] > 0 ? w / z[0] : 1, .sy = z[1] > 0 ? h / z[1] : 1};
+}
+
+static void vml_many(In *in, const Node *n, const Group *g, Many *m, int deep)
+{
+	for (const Node *k = n->kid; k && deep < 30; k = k->next)
+		if (is(k, "group")) {
+			const char *st = at(k, "style");
+			Group own = vml_group(k, g, style_len(st, "left", 0), style_len(st, "top", 0), style_len(st, "width", 0), style_len(st, "height", 0));
+			vml_many(in, k, &own, m, deep + 1);
+		} else {
+			const Node *pic = NULL;
+			Drawn *w = vml_one(in, k, g, &pic);
+			if (w)
+				many_add(m, w);
+		}
+}
+
+static void vml_place(const Node *n, Drawn *w)   /* (where it goes, as its style has it) */
+{
+	static const char *const room[] = {"mso-wrap-distance-left", "mso-wrap-distance-top", "mso-wrap-distance-right", "mso-wrap-distance-bottom"};
+	const char *st = at(n, "style"), *wrap = at(kid(n, "wrap"), "type"), *v = at(kid(n, "wrap"), "side");
+	char t[64];
+	if (!of_style(st, "position", t, sizeof t) || strcmp(t, "absolute")) {
+		w->s->x = w->s->y = 0;
+		return;
+	}
+	w->z = height_in(of_style(st, "z-index", t, sizeof t));
+	w->go = !wrap || !strcmp(wrap, "none") ? w->z < 0 ? BEHIND : IN_FRONT : !strcmp(wrap, "topAndBottom") ? ABOVE_BELOW : AROUND;
+	w->side = !v || !strcmp(v, "both") ? BOTH_SIDES : !strcmp(v, "left") ? LEFT_ONLY : !strcmp(v, "right") ? RIGHT_ONLY : WIDER_ONLY;
+	for (int i = 0; i < 4; i++)
+		w->room[i] = (float)held(style_len(st, room[i], i & 1 ? 0 : 9), 0, 1000);
+	w->hof = (uint8_t)from_in(of_style(st, "mso-position-horizontal-relative", t, sizeof t), 0), w->hat = (uint8_t)end_in(of_style(st, "mso-position-horizontal", t, sizeof t));
+	w->vof = (uint8_t)from_in(of_style(st, "mso-position-vertical-relative", t, sizeof t), 1), w->vat = (uint8_t)end_in(of_style(st, "mso-position-vertical", t, sizeof t));
+}
+
+static void vml_in(In *in, const Node *pict, Para *p, const Look *now)
+{
+	for (const Node *n = pict->kid; n; n = n->next) {
+		const Node *pic = NULL;
+		const char *st = at(n, "style");
+		if (is(n, "group")) {
+			Many m = {0};
+			Drawn *w = drawn_new(SH_SHAPE, style_len(st, "width", 0), style_len(st, "height", 0));
+			w->s->x = style_len(st, "margin-left", 0), w->s->y = style_len(st, "margin-top", 0);
+			Group g = vml_group(n, NULL, 0, 0, w->s->w, w->s->h);
+			vml_place(n, w), vml_many(in, n, &g, &m, 0), many_put(in, p, now, &m, w);
+			continue;
+		}
+		Drawn *w = vml_one(in, n, NULL, &pic);
+		if (pic) {
+			Look l = *now;
+			l.link = 0;
+			if (picture(in, at(kid(pic, "imagedata"), "r:id"), style_len(st, "width", 0) * EMU, style_len(st, "height", 0) * EMU, &l))
+				para_add(p, OBJECT, 3, doc_look(in->d, &l));
+			else
+				in->d->lost |= LOST_SHAPES;
+		} else if (w) {
+			vml_place(n, w);
+			if (yes(at(n, "hr"), 0)) {   /* (a line across the page) */
+				w->go = IN_LINE, w->s->line = AUTO_COLOR;
+				if (w->s->w <= 0) {
+					if (!(in->part = realloc(in->part, (size_t)(in->npart + 1) * sizeof *in->part)))
+						abort();
+					in->part[in->npart++] = (GroupPart){.w = w, .wide = held(at_num(n, "hrpct", 1000), 1, 1000) / 1000};
+				}
+			}
+			drawn_put(in, p, now, w);
+		}
+	}
+}
+
+/* the paragraphs of a part (name), or (until) of an element of one: into one of the document's texts */
+static int body_in(In *in, Xml *x, const char *name, int text, const char *until)
+{
 	Doc *d = in->d;
 	Text *b = &d->text[text];
 	Ops pp = {0}, rp = {0}, mark = {0};
@@ -586,33 +1177,32 @@ static void text_in(In *in, const char *name, int text)
 	const WStyle *normal = NULL;
 	Styled ts = {0};
 	CellLook cell = {1, 1, 0, 0, AUTO_COLOR};
-	double cx = 0, cy = 0;
 	Look now = {0};
 	Para *p = NULL;
-	if (!part_open(&in->z, name, &f, &x))
-		return;
 	text_clear(b);
 	for (int i = 0; i < in->nst; i++)
 		normal = in->st[i].kind == 'p' && !strcasecmp(in->st[i].name, "normal") ? &in->st[i] : normal;
 #define SKIPPED (nfld > 0 && !(fld[nfld - 1].kind == 1 && fld[nfld - 1].keep))
 #define LOOK() look_now(in, pstyle, *rstyle ? rstyle : NULL, tab && !nested ? ts.style : NULL, tab && ts.style ? parts_at(&ts, tab, cell.across) : 0, normal, &rp, &now, &hide), now.link = link ? link : *field_link ? doc_word(d, field_link) : 0
-	while ((k = xml_next(&x)) > 0) {
+	while ((k = xml_next(x)) > 0) {
 		if (k == XML_TEXT) {
 			if (instr && nfld) {
 				size_t at = strlen(fld[nfld - 1].what);
-				snprintf(fld[nfld - 1].what + at, sizeof fld->what - at, "%.*s", (int)x.ntext, x.text);
+				snprintf(fld[nfld - 1].what + at, sizeof fld->what - at, "%.*s", (int)x->ntext, x->text);
 			} else if (t && p && !hide && !SKIPPED && !skip) {
 				LOOK();
-				para_add(p, x.text, (int)x.ntext, doc_look(d, &now));
+				para_add(p, x->text, (int)x->ntext, doc_look(d, &now));
 			}
 			continue;
 		}
-		const char *n = xml_local(x.name), *v;
+		const char *n = xml_local(x->name), *v;
 		int go = k == XML_START;
 		if (skip) {
 			skip += go ? 1 : -1;
 			continue;
 		}
+		if (!go && until && !strcmp(n, until))
+			break;
 		if (go && left_out(n)) {
 			d->lost |= *n == 't' && n[1] == 'x' ? LOST_SHAPES : *n == 'F' ? 0 : LOST_CHANGES;
 			skip = 1;
@@ -632,7 +1222,7 @@ static void text_in(In *in, const char *name, int text)
 				tab = NULL;
 			}
 		} else if (tab && !nested && !strcmp(n, "tblStyle") && go) {
-			ts.style = style_by(in, xml_at(&x, "val"), 't');
+			ts.style = style_by(in, xml_at(x, "val"), 't');
 			int deep = 0, line = 0, bands[2] = {0, 0};
 			for (const WStyle *w = ts.style; w && deep++ < 24; w = *w->base ? style_by(in, w->base, 't') : NULL) {   /* (the nearest that says) */
 				if (w->line && !line)
@@ -643,26 +1233,26 @@ static void text_in(In *in, const char *name, int text)
 			}
 		} else if (tab && !nested && go && !strcmp(n, "tblLook")) {
 			static const char *const by[] = {"firstRow", "lastRow", "firstColumn", "lastColumn", "noHBand", "noVBand"};
-			if ((v = xml_at(&x, "val")))
+			if ((v = xml_at(x, "val")))
 				ts.look = (int)strtoul(v, NULL, 16);
 			for (int i = 0; i < 6; i++)
-				if ((v = xml_at(&x, by[i])))
+				if ((v = xml_at(x, by[i])))
 					ts.look = *v == '1' || *v == 't' || !strcmp(v, "on") ? ts.look | BY_FIRST_ROW << i : ts.look & ~(BY_FIRST_ROW << i);
 			if (ts.style && ts.look & BY_LAST_ROW) {
-				if (nrows < 0)
+				if (nrows < 0 && name)
 					rows = rows_in(in, name, &nrows);
-				ts.rows = ntab <= nrows ? rows[ntab - 1] : 0;
+				ts.rows = rows && ntab <= nrows ? rows[ntab - 1] : 0;
 			}
 		} else if (tab && !nested && go && !strcmp(n, "gridCol")) {
 			if (tab->nwidth < 63)
-				tab->width[tab->nwidth++] = num_at(&x, "w", 0);
+				tab->width[tab->nwidth++] = num_at(x, "w", 0);
 		} else if (tab && !nested && go && !strcmp(n, "tr")) {
 			tab->r++, tab->c = 0, tcell = 0;
 		} else if (tab && !nested && go && !strcmp(n, "gridBefore"))
-			tab->c = num_at(&x, "val", 0) > 0 && num_at(&x, "val", 0) < 60 ? num_at(&x, "val", 0) : 0;
+			tab->c = num_at(x, "val", 0) > 0 && num_at(x, "val", 0) < 60 ? num_at(x, "val", 0) : 0;
 		else if (tab && !nested && go && !strcmp(n, "trHeight")) {
 			if (tab->r < 2048)
-				tab->height[tab->r] = num_at(&x, "val", 0);
+				tab->height[tab->r] = num_at(x, "val", 0);
 		} else if (tab && !nested && go && !strcmp(n, "tblHeader"))
 			tab->head |= tab->r == 0;
 		else if (tab && !nested && !strcmp(n, "tc")) {
@@ -676,25 +1266,25 @@ static void text_in(In *in, const char *name, int text)
 				tablein_cell(tab, cell), tab->c += cell.across, tcell = 0;
 			}
 		} else if (tab && !nested && go && tcell && !inp && !strcmp(n, "gridSpan"))
-			cell.across = (uint8_t)(num_at(&x, "val", 1) < 1 ? 1 : num_at(&x, "val", 1) > 63 ? 63 : num_at(&x, "val", 1));
+			cell.across = (uint8_t)(num_at(x, "val", 1) < 1 ? 1 : num_at(x, "val", 1) > 63 ? 63 : num_at(x, "val", 1));
 		else if (tab && !nested && go && tcell && !inp && !strcmp(n, "vMerge"))
-			cell.gone = (v = xml_at(&x, "val")) && !strcmp(v, "restart") ? 0 : 2;
+			cell.gone = (v = xml_at(x, "val")) && !strcmp(v, "restart") ? 0 : 2;
 		else if (tab && !nested && go && tcell && !inp && !strcmp(n, "vAlign"))
-			cell.valign = (v = xml_at(&x, "val")) && !strcmp(v, "center") ? 1 : v && !strcmp(v, "bottom") ? 2 : 0;
+			cell.valign = (v = xml_at(x, "val")) && !strcmp(v, "center") ? 1 : v && !strcmp(v, "bottom") ? 2 : 0;
 		else if (tab && !nested && go && !inp && !strcmp(n, "shd")) {
 			if (tcell)
-				cell.fill = shade(&x), shaded = 1;
+				cell.fill = shade(x), shaded = 1;
 		} else if (tab && !nested && !inp && (!strcmp(n, "tblBorders") || !strcmp(n, "tcBorders")))
 			tcb = go ? *(n + 1) == 'b' ? 1 : 2 : 0;
 		else if (tab && !nested && go && tcb) {
 			uint32_t c = 0;
-			int w = border(&x, &c);
+			int w = border(x, &c);
 			if (tcb == 1 && (!strcmp(n, "insideH") || !strcmp(n, "bottom") || !strcmp(n, "top")))
 				tab->line = w ? w : !strcmp(n, "insideH") ? 0 : tab->line, tab->color = w ? c : tab->color;
 			else if (tcb == 2 && w && !tab->line)
 				tab->line = w, tab->color = c;
 		} else if (tab && !nested && go && !inp && tab->r < 0 && !strcmp(n, "jc"))
-			tab->align = (v = xml_at(&x, "val")) && !strcmp(v, "center") ? A_CENTER : v && (!strcmp(v, "right") || !strcmp(v, "end")) ? A_END : A_START;
+			tab->align = (v = xml_at(x, "val")) && !strcmp(v, "center") ? A_CENTER : v && (!strcmp(v, "right") || !strcmp(v, "end")) ? A_END : A_START;
 		else if (!strcmp(n, "p")) {
 			if (go) {
 				p = text_push(b), inp = 1, inr = 0, link = 0;
@@ -750,7 +1340,7 @@ static void text_in(In *in, const char *name, int text)
 			bord = go;
 		else if (bord && go) {
 			uint32_t c;
-			if (!strcmp(n, "bottom") && border(&x, &c))
+			if (!strcmp(n, "bottom") && border(x, &c))
 				op_add(&pp, O_UNDERLINE, (int32_t)c, 0, NULL);
 		} else if (!strcmp(n, "tabs"))
 			tabs = go;
@@ -760,59 +1350,59 @@ static void text_in(In *in, const char *name, int text)
 			sect = go;
 		} else if (sect && go) {
 			if (!strcmp(n, "pgSz")) {
-				double w = num_at(&x, "w", 11906) / 20.0, h = num_at(&x, "h", 16838) / 20.0;
+				double w = num_at(x, "w", 11906) / 20.0, h = num_at(x, "h", 16838) / 20.0;
 				if (w >= 72 && h >= 72 && w < 4000 && h < 4000)
 					d->page.w = w, d->page.h = h, d->page.across = w > h;
 			} else if (!strcmp(n, "pgMar")) {
 				Sheet *g = &d->page;
-				g->left = num_at(&x, "left", 1440) / 20.0, g->right = num_at(&x, "right", 1440) / 20.0, g->top = abs(num_at(&x, "top", 1440)) / 20.0, g->bottom = abs(num_at(&x, "bottom", 1440)) / 20.0;
-				g->head = num_at(&x, "header", 720) / 20.0, g->foot = num_at(&x, "footer", 720) / 20.0;
+				g->left = num_at(x, "left", 1440) / 20.0, g->right = num_at(x, "right", 1440) / 20.0, g->top = abs(num_at(x, "top", 1440)) / 20.0, g->bottom = abs(num_at(x, "bottom", 1440)) / 20.0;
+				g->head = num_at(x, "header", 720) / 20.0, g->foot = num_at(x, "footer", 720) / 20.0;
 				if (g->left + g->right > g->w - 36)
 					g->left = g->right = 36;
 				if (g->top + g->bottom > g->h - 72)
 					g->top = g->bottom = 36;
 			} else if (!strcmp(n, "titlePg"))
-				d->page.other_first = on(&x);
-			else if ((!strcmp(n, "headerReference") || !strcmp(n, "footerReference")) && xml_at(&x, "id")) {
-				v = xml_at(&x, "type");
+				d->page.other_first = on(x);
+			else if ((!strcmp(n, "headerReference") || !strcmp(n, "footerReference")) && xml_at(x, "id")) {
+				v = xml_at(x, "type");
 				int which = !v || !strcmp(v, "default") ? -1 : *v == 'e' ? 2 : 0;
-				snprintf(which < 0 ? in->head[*n == 'f'] : in->other[which + (*n == 'f')], sizeof *in->head, "%.63s", xml_at(&x, "id"));
-			} else if (!strcmp(n, "cols") && num_at(&x, "num", 1) > 1)
+				snprintf(which < 0 ? in->head[*n == 'f'] : in->other[which + (*n == 'f')], sizeof *in->head, "%.63s", xml_at(x, "id"));
+			} else if (!strcmp(n, "cols") && num_at(x, "num", 1) > 1)
 				d->lost |= LOST_SECTIONS;
 		} else if (!strcmp(n, "rPr"))
 			rpr = go;
 		else if (ppr && go && rpr) {
 			if (strcmp(n, "tab"))
-				setting(in, &x, n, &mark);
+				setting(in, x, n, &mark);
 			if (!strcmp(n, "shd"))
-				op_add(&mark, O_BACK, (int32_t)shade(&x), 0, NULL);
+				op_add(&mark, O_BACK, (int32_t)shade(x), 0, NULL);
 		} else if (ppr && go) {
-			if (!strcmp(n, "pStyle") && (v = xml_at(&x, "val")))
+			if (!strcmp(n, "pStyle") && (v = xml_at(x, "val")))
 				snprintf(pstyle, sizeof pstyle, "%s", v);
 			else if (!strcmp(n, "shd"))
-				op_add(&pp, O_FILL, (int32_t)shade(&x), 0, NULL);
+				op_add(&pp, O_FILL, (int32_t)shade(x), 0, NULL);
 			else if (strcmp(n, "tab") || tabs)
-				setting(in, &x, n, &pp);
+				setting(in, x, n, &pp);
 		} else if (!strcmp(n, "r")) {
 			inr = go;
 			if (go)
 				rp.n = 0, *rstyle = 0, hide = 0;
 		} else if (inr && rpr && go) {
-			if (!strcmp(n, "rStyle") && (v = xml_at(&x, "val")))
+			if (!strcmp(n, "rStyle") && (v = xml_at(x, "val")))
 				snprintf(rstyle, sizeof rstyle, "%s", v);
 			else if (!strcmp(n, "shd"))
-				op_add(&rp, O_BACK, (int32_t)shade(&x), 0, NULL);
+				op_add(&rp, O_BACK, (int32_t)shade(x), 0, NULL);
 			else
-				setting(in, &x, n, &rp);
+				setting(in, x, n, &rp);
 			for (int i = rp.n; go && i == rp.n && i; i = 0)
 				if (rp.o[i - 1].op == O_HIDE)
 					hide = rp.o[i - 1].v;
 		} else if (!strcmp(n, "hyperlink")) {
-			const Rel *r = go ? rel_by(in, xml_at(&x, "id")) : NULL;
+			const Rel *r = go ? rel_by(in, xml_at(x, "id")) : NULL;
 			char to[700];
 			link = 0;
 			if (go) {
-				v = xml_at(&x, "anchor");
+				v = xml_at(x, "anchor");
 				snprintf(to, sizeof to, "%s%s%.60s", r ? r->to : "", v ? "#" : "", v ? v : "");
 				link = *to ? doc_word(d, to) : 0, d->lost |= *to == '#' ? LOST_FIELDS : 0;
 			}
@@ -820,7 +1410,7 @@ static void text_in(In *in, const char *name, int text)
 			if (go && nfld < 8) {
 				Fld *q = &fld[nfld++];
 				*q = (Fld){.kind = 1};
-				snprintf(q->what, sizeof q->what, "%s", xml_at(&x, "instr") ? xml_at(&x, "instr") : "");
+				snprintf(q->what, sizeof q->what, "%s", xml_at(x, "instr") ? xml_at(x, "instr") : "");
 				int fk = field_kind(q->what);
 				q->keep = !fk, d->lost |= fk || strstr(q->what, "HYPERLINK") ? 0 : LOST_FIELDS;
 				if (fk && p) {
@@ -829,7 +1419,7 @@ static void text_in(In *in, const char *name, int text)
 				}
 			} else if (!go && nfld)
 				nfld--;
-		} else if (inr && go && !strcmp(n, "fldChar") && (v = xml_at(&x, "fldCharType"))) {
+		} else if (inr && go && !strcmp(n, "fldChar") && (v = xml_at(x, "fldCharType"))) {
 			if (!strcmp(v, "begin")) {
 				if (nfld < 8)
 					fld[nfld++] = (Fld){0};
@@ -861,7 +1451,7 @@ static void text_in(In *in, const char *name, int text)
 			LOOK();
 			para_add(p, "\t", 1, doc_look(d, &now));
 		} else if (inr && go && p && !hide && !SKIPPED && (!strcmp(n, "br") || !strcmp(n, "cr"))) {
-			v = xml_at(&x, "type");
+			v = xml_at(x, "type");
 			if (v && !strcmp(v, "page") && !tab) {   /* (what follows is another paragraph, at the top of a page) */
 				WStyle *w = style_by(in, pstyle, 'p');
 				Set s = d->style[w && w->mine >= 0 ? w->mine : ST_NORMAL].set;
@@ -883,9 +1473,9 @@ static void text_in(In *in, const char *name, int text)
 		} else if (inr && go && p && !hide && !SKIPPED && !strcmp(n, "noBreakHyphen")) {
 			LOOK();
 			para_add(p, "\xe2\x80\x91", 3, doc_look(d, &now));
-		} else if (inr && go && p && !hide && !SKIPPED && !strcmp(n, "sym") && (v = xml_at(&x, "char"))) {
+		} else if (inr && go && p && !hide && !SKIPPED && !strcmp(n, "sym") && (v = xml_at(x, "char"))) {
 			char o[5];
-			const char *font = xml_at(&x, "font");
+			const char *font = xml_at(x, "font");
 			int c = (int)(strtoul(v, NULL, 16) & 0xffff), is = symbol_char(c, font ? font : "");
 			LOOK();
 			if (is == c && font)   /* (one of that font's own) */
@@ -897,26 +1487,31 @@ static void text_in(In *in, const char *name, int text)
 			d->lost |= LOST_COMMENTS;
 		else if (go && !strcmp(n, "oMath"))
 			d->lost |= LOST_SHAPES;
-		else if (go && (!strcmp(n, "extent")))
-			cx = xml_at(&x, "cx") ? strtod(xml_at(&x, "cx"), NULL) : 0, cy = xml_at(&x, "cy") ? strtod(xml_at(&x, "cy"), NULL) : 0;
-		else if (go && !strcmp(n, "shape") && (v = xml_at(&x, "style"))) {   /* (an old picture's: "width:100pt;height:50pt") */
-			const char *a = strstr(v, "width:"), *z = strstr(v, "height:");
-			cx = a ? strtod(a + 6, NULL) * 12700 : 0, cy = z ? strtod(z + 7, NULL) * 12700 : 0;
-		} else if (go && p && !hide && !SKIPPED && (!strcmp(n, "blip") || !strcmp(n, "imagedata"))) {
-			v = xml_at(&x, *n == 'b' ? "embed" : "id");
+		else if (go && (!strcmp(n, "drawing") || !strcmp(n, "pict") || !strcmp(n, "object"))) {
+			int vml = *n != 'd', seen = p && !hide && !SKIPPED;
 			LOOK();
-			if (v && picture(in, v, cx, cy, &now))
-				now.link = 0, para_add(p, OBJECT, 3, doc_look(d, &now));
-			else
-				d->lost |= LOST_SHAPES;
-		} else if (go && (!strcmp(n, "wsp") || !strcmp(n, "wgp") || !strcmp(n, "chart") || !strcmp(n, "relIds")))
-			d->lost |= LOST_SHAPES;
+			Look l = now;
+			Node *t = tree_from(x, words_in, in);
+			b = &d->text[text];   /* (there may be more of them now) */
+			if (seen)
+				vml ? vml_in(in, t, p, &l) : drawing_in(in, t, p, &l);
+			tree_free(t);
+		}
 	}
 #undef LOOK
 #undef SKIPPED
 	if (tab)   /* (a file cut short) */
 		tablein_end(d, b, tab, 9000);
-	part_shut(d, &f, &x, k), free(pp.o), free(rp.o), free(mark.o), free(rows);
+	free(pp.o), free(rp.o), free(mark.o), free(rows);
+	return k;
+}
+
+static void text_in(In *in, const char *name, int text)
+{
+	XmlPart f;
+	Xml x;
+	if (part_open(&in->z, name, &f, &x))
+		part_shut(in->d, &f, &x, body_in(in, &x, name, text, NULL));
 }
 
 /* whether a header that isn't kept has anything in it (many are there only to leave a page without one) */
@@ -950,6 +1545,7 @@ int docx_load(Doc *d, const char *path)
 		return -1;
 	theme_in(&in), numbering_in(&in), styles_in(&in), styles_mine(&in);
 	d->page.w = 612, d->page.h = 792;
+	in.art = (Art){&in, theme_color, picture_by};
 	rels_in(&in, "word/_rels/document.xml.rels");
 	text_in(&in, "word/document.xml", BODY);
 	int bad = d->text[BODY].n == 0;
@@ -969,6 +1565,12 @@ int docx_load(Doc *d, const char *path)
 		free(in.rel);
 		in.rel = was, in.nrel = nwas;
 	}
+	for (int i = 0; i < in.npart; i++)   /* (the page's known now) */
+		if (in.part[i].wide > 0)
+			in.part[i].w->s->w = (d->page.w - d->page.left - d->page.right) * in.part[i].wide;
+		else
+			drawn_placed(d, in.part[i].w, in.part[i].x, in.part[i].y, in.part[i].gw, in.part[i].gh);
+	free(in.part);
 	for (int i = HEADER; i < TEXTS; i++)
 		if (!d->text[i].n) {
 			Para *p = text_push(&d->text[i]);
@@ -1141,7 +1743,87 @@ static void run_open(ZipOut *z, const Look *l, const Look *was)
 	zip_put(z, "<w:r><w:rPr>"), look_out(z, l, was), zip_put(z, "</w:rPr>");
 }
 
-static int npicture;
+static int npicture, nested;             /* (nested: we're in a shape's text) */
+static void text_out(ZipOut *z, const Doc *d, int text);
+
+static void words_out(ZipOut *z, const Doc *d, int text)   /* (only its letters, in a run that's open: Word has no text box in another) */
+{
+	const Text *t = &d->text[text];
+	for (int i = 0; i < t->n; i++) {
+		const Para *p = &t->p[i];
+		if (i)
+			zip_put(z, "<w:br/>");
+		for (int a = 0, k; a < p->n; a = k) {
+			for (k = a; k < p->n && p->t[k] != '\t' && p->t[k] != '\n' && strncmp(p->t + k, OBJECT, 3); k++)
+				;
+			if (k > a)
+				zip_put(z, "<w:t xml:space=\"preserve\">"), zip_text(z, p->t + a, (size_t)(k - a)), zip_put(z, "</w:t>");
+			else
+				k += p->t[k] == '\t' || p->t[k] == '\n' ? 1 : 3;
+		}
+	}
+}
+
+/* a shape, in a run that's open */
+static void drawn_out(ZipOut *z, const Doc *d, int drawn)
+{
+	static const char *const h[] = {"page", "margin", "column", "character", "leftMargin", "rightMargin"}, *const v[] = {"page", "margin", "paragraph", "line", "topMargin", "bottomMargin"};
+	static const char *const he[] = {"", "left", "center", "right"}, *const ve[] = {"", "top", "center", "bottom"}, *const sides[] = {"bothSides", "left", "right", "largest"}, *const an[] = {"t", "ctr", "b"};
+#define E(v) lround((v) * EMU)
+	const Drawn *w = d->drawn[drawn - 1];
+	const Shape *s = w->s;
+	char t[96], pic[24];
+	int in = w->go == IN_LINE, id = ++npicture;
+	double tall = s->fit == FIT_GROW ? drawn_tall((Doc *)d, drawn) : s->h;
+	if (nested && w->text) {
+		words_out(z, d, w->text), zip_put(z, "</w:r>");
+		return;
+	}
+	zip_put(z, "<mc:AlternateContent><mc:Choice Requires=\"wps\"><w:drawing>");
+	if (in)
+		zip_put(z, "<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">");
+	else {
+		zip_printf(z, "<wp:anchor distT=\"%ld\" distB=\"%ld\" distL=\"%ld\" distR=\"%ld\" simplePos=\"0\" relativeHeight=\"%d\" behindDoc=\"%d\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/>", E(w->room[1]), E(w->room[3]), E(w->room[0]), E(w->room[2]), w->z < 0 ? w->z + 2000000000 : w->z, w->go == BEHIND);
+		zip_printf(z, "<wp:positionH relativeFrom=\"%s\">", h[w->hof]);
+		w->hat ? zip_printf(z, "<wp:align>%s</wp:align>", he[w->hat]) : zip_printf(z, "<wp:posOffset>%ld</wp:posOffset>", E(s->x));
+		zip_printf(z, "</wp:positionH><wp:positionV relativeFrom=\"%s\">", v[w->vof]);
+		w->vat ? zip_printf(z, "<wp:align>%s</wp:align>", ve[w->vat]) : zip_printf(z, "<wp:posOffset>%ld</wp:posOffset>", E(s->y));
+		zip_put(z, "</wp:positionV>");
+	}
+	zip_printf(z, "<wp:extent cx=\"%ld\" cy=\"%ld\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>", E(s->w), E(tall));
+	if (w->go == AROUND)
+		zip_printf(z, "<wp:wrapSquare wrapText=\"%s\"/>", sides[w->side]);
+	else if (!in)
+		zip_put(z, w->go == ABOVE_BELOW ? "<wp:wrapTopAndBottom/>" : "<wp:wrapNone/>");
+	snprintf(t, sizeof t, *s->name ? "%s" : "%.60s %d", *s->name ? s->name : s->kind == SH_LINE ? "Line" : w->text ? "Text Box" : "Shape", id);
+	zip_printf(z, "<wp:docPr id=\"%d\"", id), zip_attr(z, "name", t);
+	if (s->alt)
+		zip_attr(z, "descr", s->alt);
+	zip_put(z, "/><wp:cNvGraphicFramePr/><a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp>");
+	zip_put(z, s->kind == SH_LINE ? "<wps:cNvCnPr/>" : w->text && !strcmp(s->geom, "rect") ? "<wps:cNvSpPr txBox=\"1\"/>" : "<wps:cNvSpPr/>");
+	zip_put(z, "<wps:spPr><a:xfrm");
+	if (fabs(s->turn) > 0.001)
+		zip_printf(z, " rot=\"%ld\"", lround(s->turn * 60000));
+	zip_printf(z, "%s%s><a:off x=\"0\" y=\"0\"/><a:ext cx=\"%ld\" cy=\"%ld\"/></a:xfrm>", s->flipx ? " flipH=\"1\"" : "", s->flipy ? " flipV=\"1\"" : "", E(s->w), E(tall));
+	art_outline_out(z, s);
+	snprintf(pic, sizeof pic, "pic%d", s->fill.pic);
+	if (s->fill.kind == PAINT_PIC && !s->fill.pic)
+		zip_put(z, "<a:noFill/>");
+	else if (s->fill.kind == PAINT_PIC && (s->crop[0] > 0 || s->crop[1] > 0 || s->crop[2] > 0 || s->crop[3] > 0))
+		zip_printf(z, "<a:blipFill><a:blip r:embed=\"%s\"/><a:srcRect l=\"%ld\" t=\"%ld\" r=\"%ld\" b=\"%ld\"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>", pic, lround(s->crop[0] * 1e5), lround(s->crop[1] * 1e5), lround(s->crop[2] * 1e5), lround(s->crop[3] * 1e5));
+	else if (s->kind != SH_LINE)
+		art_fill_out(z, &s->fill, pic);
+	art_line_out(z, s);
+	if (s->shadow)
+		zip_put(z, "<a:effectLst><a:outerShdw blurRad=\"50800\" dist=\"38100\" dir=\"2700000\" algn=\"tl\" rotWithShape=\"0\"><a:srgbClr val=\"000000\"><a:alpha val=\"40000\"/></a:srgbClr></a:outerShdw></a:effectLst>");
+	zip_put(z, "</wps:spPr>");
+	if (w->text)
+		zip_put(z, "<wps:txbx><w:txbxContent>"), nested++, text_out(z, d, w->text), nested--, zip_put(z, "</w:txbxContent></wps:txbx>");
+	zip_printf(z, "<wps:bodyPr rot=\"0\" vert=\"horz\" wrap=\"%s\" lIns=\"%ld\" tIns=\"%ld\" rIns=\"%ld\" bIns=\"%ld\" anchor=\"%s\" anchorCtr=\"0\">%s</wps:bodyPr>", s->wrap ? "square" : "none", E(s->in[0]), E(s->in[1]), E(s->in[2]), E(s->in[3]), an[s->valign > 2 ? 0 : s->valign], s->fit == FIT_GROW ? "<a:spAutoFit/>" : "<a:noAutofit/>");
+	zip_printf(z, "</wps:wsp></a:graphicData></a:graphic></wp:%s></w:drawing></mc:Choice></mc:AlternateContent></w:r>", in ? "inline" : "anchor");
+#undef E
+}
+
 static void para_out(ZipOut *z, const Doc *d, const Para *p)
 {
 	static const char *const what[] = {"", "PAGE", "NUMPAGES", "DATE", "TIME", "FILENAME", "TITLE"};
@@ -1168,8 +1850,10 @@ static void para_out(ZipOut *z, const Doc *d, const Para *p)
 		for (int i = a; i < e;) {
 			int k = i;
 			run_open(z, l, &st->look);
-			if (!strncmp(p->t + i, OBJECT, 3) && (l->pic || l->field)) {
-				if (l->field) {
+			if (!strncmp(p->t + i, OBJECT, 3) && (l->pic || l->field || l->drawn)) {
+				if (l->drawn)
+					drawn_out(z, d, l->drawn);
+				else if (l->field) {
 					zip_put(z, "<w:fldChar w:fldCharType=\"begin\"/></w:r>"), run_open(z, l, &st->look);
 					zip_printf(z, "<w:instrText xml:space=\"preserve\"> %s </w:instrText></w:r>", what[l->field]), run_open(z, l, &st->look);
 					zip_put(z, "<w:fldChar w:fldCharType=\"separate\"/></w:r>"), run_open(z, l, &st->look);
@@ -1285,7 +1969,7 @@ int docx_save(Doc *d, const char *path)
 	ZipOut *z = zip_make(path);
 	if (!z)
 		return -1;
-	npicture = 0;
+	npicture = nested = 0;
 	uint8_t *pic = calloc((size_t)d->npic + 1, 1), *word = calloc((size_t)d->nword + 1, 1);
 	if (!pic || !word)
 		abort();
@@ -1317,7 +2001,7 @@ int docx_save(Doc *d, const char *path)
 			continue;
 		rels_out(z, d, rels[i], i == BODY, pic, word);
 		zip_begin(z, file[i], 1);
-		zip_printf(z, "%s<w:%s xmlns:w=\"" W "\" xmlns:r=\"" R "\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\">%s", decl, part[i], i ? "" : "<w:body>");
+		zip_printf(z, "%s<w:%s xmlns:w=\"" W "\" xmlns:r=\"" R "\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"%s>%s", decl, part[i], d->ndrawn ? " xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"" : "", i ? "" : "<w:body>");
 		text_out(z, d, i);
 		if (i == BODY) {
 			const Sheet *g = &d->page;

@@ -19532,9 +19532,41 @@ msgstr "комментарии"
 msgid "columns, and parts with another page or header"
 msgstr "колонки и части с другими параметрами страницы или колонтитулом"
 
-#: apps/write/main.c:581
-msgid "drawings, text boxes, charts and equations"
-msgstr "рисунки, надписи, диаграммы и формулы"
+#: apps/write/main.c
+msgid "Text Around It"
+msgstr "Текст вокруг"
+
+#: apps/write/main.c
+msgid "In Line with the Text"
+msgstr "В строке текста"
+
+#: apps/write/main.c
+msgid "On Both Sides"
+msgstr "С обеих сторон"
+
+#: apps/write/main.c
+msgid "Above and Below"
+msgstr "Сверху и снизу"
+
+#: apps/write/main.c
+msgid "Under the Shape"
+msgstr "Под фигурой"
+
+#: apps/write/main.c
+msgid "Over the Shape"
+msgstr "Поверх фигуры"
+
+#: apps/write/main.c
+msgid "Rounded Rectangle"
+msgstr "Скруглённый прямоугольник"
+
+#: apps/write/main.c
+msgid "shapes and text boxes"
+msgstr "фигуры и надписи"
+
+#: apps/write/main.c
+msgid "charts, diagrams and equations"
+msgstr "диаграммы, схемы и формулы"
 
 #: apps/write/main.c:581
 msgid "the record of changes (they're taken as made)"
@@ -19785,9 +19817,6 @@ msgstr "Переместить рисунок"
 
 msgid "Delete Picture"
 msgstr "Удалить рисунок"
-
-msgid "shapes and text boxes"
-msgstr "фигуры и надписи"
 
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
@@ -21341,10 +21370,6 @@ msgstr "Файл поврежден: здесь только то, что уда
 #: apps
 msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
 msgstr "ссылки на другие места документа и вычисляемые поля, например перекрестные ссылки (их текст сохраняется)"
-
-#: apps
-msgid "pictures that aren't PNG or JPEG"
-msgstr "рисунки не в формате PNG или JPEG"
 
 #: apps/cpl/display.c:450
 #, c-format

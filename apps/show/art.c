@@ -279,6 +279,74 @@ void art_outline(const Node *pr, Shape *s)
 		snprintf(s->geom, sizeof s->geom, "rect");
 }
 
+/* ---------- where they are, and how their text is in them ---------- */
+
+void art_box(const Node *b, Shape *s)   /* (bodyPr) */
+{
+	static const char *const ins[] = {"lIns", "tIns", "rIns", "bIns"};
+	const char *v;
+	if (!b)
+		return;
+	for (int i = 0; i < 4; i++)
+		if ((v = at(b, ins[i])))
+			s->in[i] = (float)(strtod(v, NULL) / EMU);
+	if ((v = at(b, "anchor")))
+		s->valign = !strcmp(v, "ctr") ? 1 : !strcmp(v, "b") ? 2 : 0;
+	if ((v = at(b, "wrap")))
+		s->wrap = strcmp(v, "none") != 0;
+	if (kid(b, "normAutofit"))
+		s->fit = FIT_SHRINK;
+	else if (kid(b, "spAutoFit"))
+		s->fit = FIT_GROW;
+	else if (kid(b, "noAutofit"))
+		s->fit = FIT_NONE;
+}
+
+void art_place(const Node *x, Shape *s)   /* (an xfrm) */
+{
+	const Node *o = kid(x, "off"), *e = kid(x, "ext");
+	const char *v;
+	if (!o || !e)
+		return;
+	s->x = at_num(o, "x", 0) / EMU, s->y = at_num(o, "y", 0) / EMU, s->w = at_num(e, "cx", 0) / EMU, s->h = at_num(e, "cy", 0) / EMU;
+	s->turn = at_num(x, "rot", 0) / 60000;
+	s->flipx = (v = at(x, "flipH")) && *v == '1', s->flipy = (v = at(x, "flipV")) && *v == '1';
+}
+
+void art_group_on(const Group *g, Shape *s)   /* (where it is, out of the groups it's in) */
+{
+	for (; g; g = g->up) {
+		double cx = (s->x + s->w / 2 - g->cx) * g->sx + g->ox, cy = (s->y + s->h / 2 - g->cy) * g->sy + g->oy, mx = g->ox + g->w / 2, my = g->oy + g->h / 2;
+		int side = fabs(fmod(fabs(s->turn), 180) - 90) < 45;   /* (lying on its side: its width goes down) */
+		s->w *= side ? g->sy : g->sx, s->h *= side ? g->sx : g->sy;
+		if (g->flipx)
+			cx = 2 * mx - cx, s->flipx ^= 1, s->turn = -s->turn;
+		if (g->flipy)
+			cy = 2 * my - cy, s->flipy ^= 1, s->turn = -s->turn;
+		if (g->turn) {
+			double a = g->turn * M_PI / 180, dx = cx - mx, dy = cy - my;
+			cx = mx + dx * cos(a) - dy * sin(a), cy = my + dx * sin(a) + dy * cos(a), s->turn += g->turn;
+		}
+		s->x = cx - s->w / 2, s->y = cy - s->h / 2;
+	}
+	s->turn = fmod(fmod(s->turn, 360) + 360, 360);
+}
+
+Group art_group(const Art *in, const Node *pr, const Group *up)
+{
+	const Node *x = kid(pr, "xfrm");
+	Shape at0 = {0};
+	Group k = {.up = up};
+	art_place(x, &at0);
+	double cw = at_num(kid(x, "chExt"), "cx", 0) / EMU, ch = at_num(kid(x, "chExt"), "cy", 0) / EMU;
+	k.ox = at0.x, k.oy = at0.y, k.w = at0.w, k.h = at0.h, k.turn = at0.turn, k.flipx = at0.flipx, k.flipy = at0.flipy;
+	k.cx = at_num(kid(x, "chOff"), "x", 0) / EMU, k.cy = at_num(kid(x, "chOff"), "y", 0) / EMU;
+	k.sx = cw > 0 ? at0.w / cw : 1, k.sy = ch > 0 ? at0.h / ch : 1;
+	if (!art_fill(in, pr, 0, &k.fill, up ? &up->fill : NULL) && up)
+		k.fill = up->fill;
+	return k;
+}
+
 /* ---------- written ---------- */
 
 void art_color_out(ZipOut *z, uint32_t c, int clear)

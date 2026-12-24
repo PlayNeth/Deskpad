@@ -16,8 +16,6 @@ static void *grown(void *p, size_t n)
 
 /* ---------- shapes ---------- */
 
-Paint paint_solid(uint32_t c) { return (Paint){.kind = PAINT_SOLID, .c = c}; }
-
 int paint_is(const Paint *a, const Paint *b)
 {
 	if (a->kind != b->kind || a->clear != b->clear)
@@ -314,22 +312,15 @@ static int pic_brought(Deck *d, const Deck *o, int pic)
 	return doc_pic(d->pool, p->data, p->n, p->kind, p->w, p->h);
 }
 
-static uint16_t look_brought(Deck *d, const Deck *o, uint16_t look)
-{
-	Look l = o->pool->look[look];
-	l.link = l.link ? doc_word(d->pool, o->pool->word[l.link]) : 0, l.pic = (uint16_t)pic_brought(d, o, l.pic);
-	return doc_look(d->pool, &l);
-}
-
 static void text_brought(Deck *d, const Deck *o, Text *t)
 {
 	for (int i = 0; i < t->n; i++) {
 		Para *p = &t->p[i];
 		Set s = o->pool->set[p->set];
 		s.list = s.list ? deck_list(d, &o->pool->list[s.list - 1]) : 0;
-		p->set = doc_set(d->pool, &s), p->look = look_brought(d, o, p->look);
+		p->set = doc_set(d->pool, &s), p->look = look_brought(d->pool, o->pool, p->look);
 		for (int r = 0; r < p->nrun; r++)
-			p->run[r].look = look_brought(d, o, p->run[r].look);
+			p->run[r].look = look_brought(d->pool, o->pool, p->run[r].look);
 	}
 }
 

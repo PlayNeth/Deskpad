@@ -1,5 +1,5 @@
 /* What the kinds of file have in common (files.h): finding out which one it is, plain text, pictures' sizes, tables. */
-#include "files.h"
+#include "../show/art.h"
 #include "../works/metafile.h"
 #include "../works/put.h"
 
@@ -83,18 +83,33 @@ void part_shut(Doc *d, XmlPart *p, Xml *x, int last)
 
 void zip_attr(ZipOut *z, const char *k, const char *v) { zip_printf(z, " %s=\"", k), zip_text(z, v, strlen(v)), zip_put(z, "\""); }
 
-void used_in(const Doc *d, uint8_t *pic, uint8_t *word)
+static int used_by(const Doc *d, int text, uint8_t *pic, uint8_t *word)
 {
-	for (int t = 0; t < TEXTS; t++)
-		for (int i = 0; i < d->text[t].n; i++) {
-			const Para *p = &d->text[t].p[i];
-			for (int r = 0; r < p->nrun; r++) {
-				const Look *l = &d->look[p->run[r].look];
-				if (l->pic)
-					pic[l->pic - 1] = 1;
-				word[l->link] = 1;
-			}
+	int some = 0;
+	for (int i = 0; i < d->text[text].n; i++) {
+		const Para *p = &d->text[text].p[i];
+		for (int r = 0; r < p->nrun; r++) {
+			const Look *l = &d->look[p->run[r].look];
+			const Drawn *w = l->drawn ? d->drawn[l->drawn - 1] : NULL;
+			some |= w != NULL;
+			if (l->pic)
+				pic[l->pic - 1] = 1;
+			if (w && w->s->fill.pic)
+				pic[w->s->fill.pic - 1] = 1;
+			if (w && w->text)
+				(void)used_by(d, w->text, pic, word);
+			word[l->link] = 1;
 		}
+	}
+	return some;
+}
+
+int used_in(const Doc *d, uint8_t *pic, uint8_t *word)
+{
+	int some = 0;
+	for (int t = 0; t < TEXTS; t++)
+		some |= used_by(d, t, pic, word);
+	return some;
 }
 
 static int be(const uint8_t *p) { return p[0] << 8 | p[1]; }
@@ -312,7 +327,7 @@ void tablein_end(Doc *d, Text *b, TableIn *t, int room)
 
 void body_ends(Doc *d)
 {
-	for (int i = 0; i < TEXTS; i++) {
+	for (int i = 0; i < d->ntext; i++) {
 		Text *b = &d->text[i];
 		if (!b->n || b->p[b->n - 1].table) {
 			Para *p = text_push(b);
@@ -510,6 +525,10 @@ int file_save(Doc *d, const char *path, int kind) { return put_file(path, made, 
 unsigned file_loses(const Doc *d, int kind)
 {
 	unsigned l = d->lost;
+	uint8_t *used = kind == FILE_RTF || kind == FILE_TXT ? calloc((size_t)d->npic + 1 + (size_t)d->nword, 1) : NULL;   /* (what's drawn isn't kept in these) */
+	if (used && used_in(d, used, used + d->npic + 1))
+		l |= LOST_DRAWN;
+	free(used);
 	if (kind == FILE_TXT) {
 		for (int i = 0; i < d->text[BODY].n; i++) {
 			const Para *p = &d->text[BODY].p[i];

@@ -19396,9 +19396,41 @@ msgstr "コメント"
 msgid "columns, and parts with another page or header"
 msgstr "段組み、ページ設定やヘッダーが異なるセクション"
 
-#: apps/write/main.c:581
-msgid "drawings, text boxes, charts and equations"
-msgstr "図形描画、テキスト ボックス、グラフ、数式"
+#: apps/write/main.c
+msgid "Text Around It"
+msgstr "まわりの文字"
+
+#: apps/write/main.c
+msgid "In Line with the Text"
+msgstr "文字と同じ行"
+
+#: apps/write/main.c
+msgid "On Both Sides"
+msgstr "両側"
+
+#: apps/write/main.c
+msgid "Above and Below"
+msgstr "上と下"
+
+#: apps/write/main.c
+msgid "Under the Shape"
+msgstr "図形の下"
+
+#: apps/write/main.c
+msgid "Over the Shape"
+msgstr "図形の上"
+
+#: apps/write/main.c
+msgid "Rounded Rectangle"
+msgstr "角丸四角形"
+
+#: apps/write/main.c
+msgid "shapes and text boxes"
+msgstr "図形とテキスト ボックス"
+
+#: apps/write/main.c
+msgid "charts, diagrams and equations"
+msgstr "グラフ、図表、数式"
 
 #: apps/write/main.c:581
 msgid "the record of changes (they're taken as made)"
@@ -19649,9 +19681,6 @@ msgstr "画像の移動"
 
 msgid "Delete Picture"
 msgstr "画像の削除"
-
-msgid "shapes and text boxes"
-msgstr "図形とテキスト ボックス"
 
 #: apps/write/view.c:860 apps/write/view.c:874
 msgid "Tab Stop"
@@ -21199,10 +21228,6 @@ msgstr "ファイルが破損しています。読み取れた部分だけが表
 #: apps
 msgid "links to other places in it, and what works itself out, as cross-references do (their text is kept)"
 msgstr "文書内の他の場所へのリンクと、相互参照などの自動計算される項目 (テキストは残ります)"
-
-#: apps
-msgid "pictures that aren't PNG or JPEG"
-msgstr "PNG でも JPEG でもない画像"
 
 #: apps/cpl/display.c:450
 #, c-format

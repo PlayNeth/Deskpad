@@ -98,6 +98,8 @@ static void colored(int c)
 		host.color = (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c};
 	change_look((Change){.what = CH_COLOR, .l = {.color = c < 0 ? AUTO_COLOR : (uint32_t)c}}, _("Font Color"));
 }
+static void shape_filled(int c) { if (drawn_now()) drawn_fill(drawn_now(), c); }
+static void shape_lined(int c) { if (drawn_now()) drawn_line(drawn_now(), c); }
 static void cell_filled(int c) { table_look(T_FILL, c < 0 ? AUTO_COLOR : (uint32_t)c); }
 static void line_colored(int c) { table_look(T_LINE_COLOR, c < 0 ? 0 : (uint32_t)c); }
 
@@ -105,6 +107,7 @@ enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_PDF, M_PAGE, M_PREVIEW, M_PRINT, 
        M_BREAK, M_PICTURE, M_LINK, M_UNLINK, M_OPEN_LINK, M_SYMBOL, M_CONTENTS, M_FONT, M_PARA, M_STYLES, M_BULLETS, M_NUMBERS, M_LETTERS, M_ROMANS, M_NO_LIST, M_IN, M_OUT, M_BOLD, M_ITALIC, M_UNDER, M_STRIKE, M_SUP, M_SUB, M_PLAIN,
        M_LEFT, M_CENTER, M_RIGHT, M_JUSTIFY, M_GROW, M_SHRINK, M_COUNT, M_ABOUT, M_FIT,
        M_TABLE, M_ROW_UP, M_ROW_DOWN, M_COL_LEFT, M_COL_RIGHT, M_ROW_OUT, M_COL_OUT, M_TABLE_OUT, M_MERGE, M_SPLIT, M_EVEN, M_HEAD, M_CELL_FILL, M_LINE_COLOR, M_TOP, M_MIDDLE, M_BOTTOM, M_T_LEFT, M_T_CENTER, M_T_RIGHT,
+       M_TEXT_BOX, M_S_RECT, M_S_ROUND, M_S_OVAL, M_S_LINE, M_S_ARROW, M_GO_LINE, M_GO_ROUND, M_GO_ABOVE, M_GO_FRONT, M_GO_BEHIND, M_S_FILL, M_S_LINES,
        M_FIELD = 150, M_LINE = 170, M_ZOOM = 200, M_SPACING = 220, M_UNDO_N = 500, M_REDO_N = 700, M_GRID = 1000 };
 
 static void tool_menu(int id, int x, int y)
@@ -261,6 +264,10 @@ static void count_words(void *arg)
 	long n = 0, letters = 0, plain = 0;
 	for (int i = 0; i < doc->text[BODY].n; i++)
 		count(&doc->text[BODY].p[i], 0, doc->text[BODY].p[i].n, &n, &letters, &plain);
+	int in[500];
+	for (int k = drawn_texts(in, LEN(in)) - 1; k >= 0; k--)
+		for (int i = 0; i < doc->text[in[k]].n; i++)
+			count(&doc->text[in[k]].p[i], 0, doc->text[in[k]].p[i].n, &n, &letters, &plain);
 	if (n != words)
 		words = n, ui_damage(status);
 }
@@ -395,29 +402,51 @@ static const Prints *prints(void)
 
 /* (a place: its paragraph in the upper half, the byte in the lower) */
 #define AT(p, a) ((long)((uint64_t)(p) << 32 | (uint32_t)(a)))
+/* the page's paragraphs, and after them those of its shapes, one after another: which one the i-th is (more: there's one after it) */
+static Para *host_para(int i, int *t, int *p, int *more)
+{
+	int in[500], n = drawn_texts(in, LEN(in));
+	*t = BODY, *p = i, *more = 1;
+	for (int k = 0; *p >= doc->text[*t].n && k < n; k++)
+		*p -= doc->text[*t].n, *t = in[k];
+	if (*p >= doc->text[*t].n)
+		*p = doc->text[*t].n - 1;
+	if (*p == doc->text[*t].n - 1)
+		*more = n > 0 && *t != in[n - 1];
+	return &doc->text[*t].p[*p];
+}
+static int host_index(void)   /* (the caret's) */
+{
+	int in[500], n = drawn_texts(in, LEN(in)), i = 0;
+	if (text >= TEXTS) {
+		i = doc->text[BODY].n;
+		for (int k = 0; k < n && in[k] != text; k++)
+			i += doc->text[in[k]].n;
+	}
+	return i + first().p;
+}
 static char *host_text(void *arg, long pos, long *start, int *at, long *next, int *n)
 {
-	int i = pos < 0 ? 0 : (int)(pos >> 32);
+	int i = pos < 0 ? 0 : (int)(pos >> 32), t, q, more;
 	(void)arg;
-	i = i >= doc->text[BODY].n ? doc->text[BODY].n - 1 : i;
-	const Para *p = &doc->text[BODY].p[i];
+	const Para *p = host_para(i, &t, &q, &more);
 	*at = (int)(pos & 0xffffffff), *at = *at > p->n ? p->n : *at;
-	*start = AT(i, 0), *next = i + 1 < doc->text[BODY].n ? AT(i + 1, 0) : -1, *n = p->n;
+	*start = AT(i, 0), *next = more ? AT(i + 1, 0) : -1, *n = p->n;
 	return strdup(p->t);
 }
 static void host_show(void *arg, long start, int at, int len)
 {
-	(void)arg;
-	if (text != BODY)
-		text_go(BODY, -1);
-	int i = (int)(start >> 32);
+	int i, t, more;
+	(void)arg, (void)host_para((int)(start >> 32), &t, &i, &more);
+	if (text != t)
+		text_go(t, -1);
 	anchor = (Pos){i, at}, caret = (Pos){i, at + len}, at_end = 0;
 	edit_closed(), moved();
 }
 static long host_replace(void *arg, long start, int at, int len, const char *with)
 {
-	int i = (int)(start >> 32);
 	host_show(arg, start, at, len);
+	int i = caret.p;
 	uint16_t k = para_look_at(para_at(i), at);
 	int was = para_at(i)->n;
 	edit_begin(doc, _("Spelling"));
@@ -427,7 +456,7 @@ static long host_replace(void *arg, long start, int at, int len, const char *wit
 	moved();
 	return para_at(i)->n - was;
 }
-static long host_caret(void *arg) { (void)arg; return text == BODY ? AT(first().p, first().at) : 0; }
+static long host_caret(void *arg) { (void)arg; return text == BODY || text >= TEXTS ? AT(host_index(), first().at) : 0; }
 static ProofHost proofs = {.text = host_text, .show = host_show, .replace = host_replace, .caret = host_caret};
 static void spelling(void) { proof_dialog(&proofs); }
 static void proof_news(void) { ui_damage(view); }
@@ -558,8 +587,8 @@ static void save_answered(int yes, void *arg)
 static void save_as_kind(const char *p, int k)
 {
 	static const struct { unsigned bit; const char *name; } what[] = {{LOST_LOOKS, N_("fonts, colors, pictures and how the text is set")}, {LOST_NOTES, N_("footnotes and endnotes")}, {LOST_COMMENTS, N_("comments")}, {LOST_SECTIONS, N_("columns, and parts with another page or header")},
-		{LOST_SHAPES, N_("drawings, text boxes, charts and equations")}, {LOST_CHANGES, N_("the record of changes (they're taken as made)")}, {LOST_MACROS, N_("macros")}, {LOST_TABLES, N_("tables inside tables (their text is kept)")},
-		{LOST_FIELDS, N_("links to other places in it, and what works itself out, as cross-references do (their text is kept)")}, {LOST_PICS, N_("pictures that aren't PNG or JPEG")}};
+		{LOST_DRAWN, N_("shapes and text boxes")}, {LOST_SHAPES, N_("charts, diagrams and equations")}, {LOST_CHANGES, N_("the record of changes (they're taken as made)")}, {LOST_MACROS, N_("macros")}, {LOST_TABLES, N_("tables inside tables (their text is kept)")},
+		{LOST_FIELDS, N_("links to other places in it, and what works itself out, as cross-references do (their text is kept)")}};
 	Asked q = {.kind = k};
 	snprintf(q.to, sizeof q.to, "%s", p);
 	unsigned lost = file_loses(doc, k) & ~accepted;
@@ -763,6 +792,22 @@ static void run(UiWindow *uw, int id)
 		file_browse(win, dir, image_exts, "image-x-generic", pic_picked);
 		break;
 	}
+	case M_TEXT_BOX: drawn_insert(NULL); break;
+	case M_S_RECT: case M_S_ROUND: case M_S_OVAL: case M_S_LINE: case M_S_ARROW: {
+		static const char *const of[] = {"rect", "roundRect", "ellipse", "line", "arrow"};
+		drawn_insert(of[id - M_S_RECT]);
+		break;
+	}
+	case M_GO_LINE: case M_GO_ROUND: case M_GO_ABOVE: case M_GO_FRONT: case M_GO_BEHIND:
+		if (drawn_now())
+			drawn_go(drawn_now(), IN_LINE + id - M_GO_LINE);
+		break;
+	case M_S_FILL: case M_S_LINES: {
+		int f = id == M_S_FILL, k = drawn_now();
+		if (k)
+			palette_open(win, view->x + 40, view->y + 20, f ? _("No Fill") : _("No Line"), f ? drawn_fill_now(k) : drawn_line_now(k), f ? shape_filled : shape_lined);
+		break;
+	}
 	case M_LINK: link_box(); break;
 	case M_OPEN_LINK: follow_link(link_here()); break;
 	case M_UNLINK: change_look((Change){.what = CH_LINK}, _("Remove Link")); break;
@@ -867,7 +912,8 @@ static void menubar_clicked(Widget *w)
 		{.label = _("Page"), .id = M_BODY, .radio = 1, .checked = text == BODY}, {.label = _("Header"), .id = M_HEADER, .radio = 1, .checked = text == HEADER}, {.label = _("Footer"), .id = M_FOOTER, .radio = 1, .checked = text == FOOTER}, {.separator = 1}, {.label = _("Zoom"), .sub = zm, .nsub = nz}};
 	const UiMenuItem fld[] = {{.label = _("Page Number"), .id = M_FIELD + FIELD_PAGE}, {.label = _("Number of Pages"), .id = M_FIELD + FIELD_PAGES}, {.label = _("Date"), .id = M_FIELD + FIELD_DATE}, {.label = _("Time"), .id = M_FIELD + FIELD_TIME},
 		{.label = _("File Name"), .id = M_FIELD + FIELD_FILE}, {.label = _("Title"), .id = M_FIELD + FIELD_TITLE}};
-	const UiMenuItem insert[] = {{.label = _("Page Break\tCtrl+Enter"), .id = M_BREAK, .disabled = text != BODY || at_table()}, {.separator = 1}, {.label = _("Picture..."), .id = M_PICTURE}, {.label = _("Table..."), .id = M_TABLE, .disabled = at_table() || text != BODY},
+	const UiMenuItem shp[] = {{.label = _("Rectangle"), .id = M_S_RECT}, {.label = _("Rounded Rectangle"), .id = M_S_ROUND}, {.label = _("Ellipse"), .id = M_S_OVAL}, {.label = _("Line"), .id = M_S_LINE}, {.label = _("Arrow"), .id = M_S_ARROW}};
+	const UiMenuItem insert[] = {{.label = _("Page Break\tCtrl+Enter"), .id = M_BREAK, .disabled = text != BODY || at_table()}, {.separator = 1}, {.label = _("Picture..."), .id = M_PICTURE}, {.label = _("Text Box"), .id = M_TEXT_BOX, .disabled = text >= TEXTS}, {.label = _("Shape"), .sub = shp, .nsub = LEN(shp), .disabled = text >= TEXTS}, {.label = _("Table..."), .id = M_TABLE, .disabled = at_table() || text != BODY},
 		{.label = _("Link...\tCtrl+K"), .id = M_LINK}, {.label = _("Symbol..."), .id = M_SYMBOL}, {.label = _("Field"), .sub = fld, .nsub = LEN(fld)}, {.separator = 1},
 		{.label = contents_there() ? _("Bring the Table of Contents Up to Date") : _("Table of Contents"), .id = M_CONTENTS}};
 	const UiMenuItem more[] = {{.label = _("Bold\tCtrl+B"), .id = M_BOLD, .checked = (l->flags & L_BOLD) != 0}, {.label = _("Italic\tCtrl+I"), .id = M_ITALIC, .checked = (l->flags & L_ITALIC) != 0}, {.label = _("Underline\tCtrl+U"), .id = M_UNDER, .checked = (l->flags & L_UNDER) != 0},
@@ -897,11 +943,22 @@ static void menubar_clicked(Widget *w)
 void context_menu(int x, int y)
 {
 	UiMenuItem m[48] = {{0}};
-	int n = text == BODY && !cells_chosen() ? proof_menu(&proofs, AT(caret.p, caret.at), m) : 0;
+	int n = (text == BODY || text >= TEXTS) && !cells_chosen() && !drawn_chosen() ? proof_menu(&proofs, AT(host_index(), caret.at), m) : 0, k = drawn_now();
 	const char *to = link_here();
 	int link = *to != 0;
 	m[n++] = (UiMenuItem){.label = _("Cut\tCtrl+X"), .id = M_CUT, .disabled = !chosen()}, m[n++] = (UiMenuItem){.label = _("Copy\tCtrl+C"), .id = M_COPY, .disabled = !chosen()}, m[n++] = (UiMenuItem){.label = _("Paste\tCtrl+V"), .id = M_PASTE};
 	m[n++].separator = 1;
+	UiMenuItem go[5];
+	if (k && drawn_put(k)) {
+		const char *const how[] = {_("In Line with the Text"), _("On Both Sides"), _("Above and Below"), _("Under the Shape"), _("Over the Shape")};
+		for (int i = 0; i < 5; i++)
+			go[i] = (UiMenuItem){.label = how[i], .id = M_GO_LINE + i, .radio = 1, .checked = doc->drawn[k - 1]->go == i};
+		m[n++] = (UiMenuItem){.label = _("Text Around It"), .sub = go, .nsub = 5};
+		if (!drawn_is_line(k))
+			m[n++] = (UiMenuItem){.label = _("Fill Color"), .id = M_S_FILL};
+		m[n++] = (UiMenuItem){.label = _("Line Color"), .id = M_S_LINES};
+		m[n++].separator = 1;
+	}
 	if (in_table()) {
 		n += table_items(m + n, 0);
 		m[n++].separator = 1;

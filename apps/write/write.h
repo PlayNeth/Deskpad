@@ -1,5 +1,5 @@
 /* Deskpad Write: what its window's parts share. The pages drawn and pointed at, the ruler (view.c), typing and moving about
- * (edit.c), what the menus and buttons do to the text (cmds.c), tables (tables.c), its boxes (boxes.c); the window (main.c). */
+ * (edit.c), what the menus and buttons do to the text (cmds.c), tables (tables.c), shapes (drawn.c), its boxes (boxes.c); the window (main.c). */
 #ifndef WRITE_H
 #define WRITE_H
 #include "../works/tools.h"
@@ -10,7 +10,7 @@ extern Doc *doc;
 extern UiWindow *win;
 extern Widget *view, *ruler, *status;
 extern int zoom;                         /* (per cent; 0: the page's width) */
-extern int text;                         /* (the text being typed in: BODY, HEADER, FOOTER) */
+extern int text;                         /* (the text being typed in: BODY, HEADER, FOOTER, or a shape's) */
 extern Pos caret, anchor;                /* (what's chosen is between them) */
 extern int at_end;                       /* (the caret's at a line's end, not at the start of the next, where that's the same place) */
 extern int marks;                        /* (spaces and paragraphs' ends shown) */
@@ -42,6 +42,7 @@ void view_reset(void);
 void margin_on(int page);                /* (the header or footer that's typed in is that page's) */
 const char *link_here(void);
 int pic_chosen(void);                    /* (a picture, alone: 1) */
+int past_drawn(const Para *p, int at, int back);   /* (past the shapes there that aren't in their line: they take no room) */
 
 /* ---- edit.c ---- */
 void refresh(void);                      /* (everything that shows the text) */
@@ -105,6 +106,26 @@ int cells_chosen(void);                  /* (what's chosen is in more than one c
 typedef struct { Pos a, b; int cells, r0, c0, r1, c1; } Range;   /* (what's chosen: from a to b, or those cells of it) */
 Range range_now(void);
 int in_range(const Range *r, const Para *p);           /* (a paragraph from a to b: its cell's one of those) */
+
+/* ---- drawn.c: shapes, each by its number + 1 (doc->drawn) ---- */
+int drawn_chosen(void);                  /* (the one that's chosen, alone; 0) */
+int drawn_now(void);                     /* (that, or the one that's typed in) */
+const Put *drawn_put(int drawn);
+void drawn_choose(int drawn);
+void drawn_enter(int drawn);             /* (to type in it) */
+void drawn_size(int drawn, double x, double y, double w, double h);   /* (on its page, points) */
+void drawn_move(int drawn, int page, double x, double y);
+void drawn_go(int drawn, int go);        /* (how the text goes by it: IN_LINE...) */
+void drawn_fill(int drawn, int c);       /* (-1: none) */
+void drawn_line(int drawn, int c);
+int drawn_is_line(int drawn);
+void drawn_ends(int drawn, double *ax, double *ay, double *bx, double *by);   /* (a line's, from its corner) */
+double drawn_turn(int drawn);
+int drawn_filled(int drawn);             /* (with anything at all) */
+int drawn_fill_now(int drawn);
+int drawn_line_now(int drawn);
+void drawn_insert(const char *geom);     /* (NULL: a text box) */
+int drawn_texts(int *t, int max);        /* (what's written in those that are on the pages, in the order they were made) */
 
 /* ---- boxes.c ---- */
 void font_box(void);
