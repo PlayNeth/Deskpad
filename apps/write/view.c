@@ -700,243 +700,324 @@ static void link_tip(const char *to)
 	status_tip(*now ? t : "");
 }
 
+/* the wheel: the text up and down, with Shift sideways, with Ctrl larger and smaller */
+static void view_wheel(const XButtonEvent *b)
+{
+	int up = b->button == Button4;
+	if (b->state & ControlMask)
+		set_zoom((zoom ? zoom : (int)(scale() * 75)) + (up ? 10 : -10));
+	else if (b->state & ShiftMask)
+		sx += up ? -60 : 60, sx = sx < 0 ? 0 : sx, bars(), ui_damage(view), ui_damage(ruler);
+	else
+		sy += up ? -72 : 72, sy = sy < 0 ? 0 : sy, bars(), ui_damage(view);
+}
+
+/* pressed on what isn't the text itself: the scroll bars, a chosen picture's or shape's handles, the lines between a
+   table's columns. (1: it's held by it) */
+static int press_edge(Widget *w, const XButtonEvent *b)
+{
+	int x = b->x, y = b->y, table, col;
+	if (x >= w->x + side()) {
+		held.what = AT_VBAR, ui_bar_press(&vbar, y - w->y, foot());
+		return 1;
+	}
+	if (y >= w->y + foot()) {
+		held.what = AT_HBAR, ui_bar_press(&hbar, x - w->x, side());
+		return 1;
+	}
+	lay_out(doc);
+	held.x = x, held.y = y, held.moved = 0;
+	if ((held.size = handle_at(x, y))) {
+		held.what = AT_HANDLE;
+		pic_rect(&hold.x, &hold.y, &hold.w, &hold.h), hold.on = 1;
+		return 1;
+	}
+	if (column_at(x, y, &table, &col) && !(b->state & ShiftMask)) {
+		held.what = AT_COL, held.table = table, held.col = col, held.start = x;
+		return 1;
+	}
+	return 0;
+}
+
+/* which press this is, of several in a row: 1, 2, 3, and 1 again */
+static int press_times(const XButtonEvent *b)
+{
+	int x = b->x, y = b->y;
+	static Time was;
+	static int times, lx, ly;
+	times = b->time - was < 400 && abs(x - lx) < 5 && abs(y - ly) < 5 ? times % 3 + 1 : 1;
+	was = b->time, lx = x, ly = y;
+	return times;
+}
+
+/* pressed twice on a note's number: to the note; on its own mark: back to the number. (1: it was one of them) */
+static int press_note(Pos q)
+{
+	const Para *pa = para_at(q.p);
+	for (int back = 0; back < 2; back++) {   /* (the one after the caret, then the one before) */
+		int at = back ? q.at - 3 : q.at, k = note_at(doc, pa, at, FIELD_NOTE), own = note_at(doc, pa, at, FIELD_MARK);
+		if (!k && !own)
+			continue;
+		held.what = AT_NONE;
+		if (own)
+			to_number(own);
+		else
+			text_go(doc->note[k - 1].text, -1), go((Pos){cur()->n - 1, para_at(cur()->n - 1)->n}, 0);
+		return 1;
+	}
+	return 0;
+}
+
+/* pressed in the text: the caret there, or (twice, three times, with Shift) a word, a paragraph, all as far as it; and
+   what dragging from here chooses by */
+static void press_text(Pos q, int end, int x, int y, int times, int shift)
+{
+	const Para *pa = para_at(q.p);
+	held.what = AT_TEXT, held.mode = times;
+	if (shift && times == 1) {
+		held.mode = 1, caret = q, at_end = end;
+	} else if (times == 1) {
+		caret = anchor = q, at_end = end;
+		for (int back = 0; back < 2; back++) {   /* (a picture under the pointer: it's chosen) */
+			int at = back ? q.at - 3 : q.at, rx, ry, rw, rh;
+			if (at < 0 || at + 3 > pa->n || strncmp(pa->t + at, OBJECT, 3) || !doc->look[para_look_at(pa, at)].pic)
+				continue;
+			anchor = (Pos){q.p, at}, caret = (Pos){q.p, at + 3}, at_end = 0;
+			if (pic_rect(&rx, &ry, &rw, &rh) && x >= rx && x < rx + rw && y >= ry && y < ry + rh) {
+				held.what = AT_NONE;
+				break;
+			}
+			caret = anchor = q, at_end = end;
+		}
+	} else {
+		if (times == 2)
+			choose_word(q);
+		else
+			anchor = (Pos){q.p, 0}, caret = (Pos){q.p, pa->n};
+		held.from = anchor, held.to = caret, at_end = 0;
+	}
+	pen_set(0xffff);
+	moved();
+}
+
+static void press_left(Widget *w, const XButtonEvent *b)
+{
+	int x = b->x, y = b->y, end;
+	win->focus = view;
+	if (press_edge(w, b))
+		return;
+	int times = press_times(b);   /* (twice in a row, three times: a word, a paragraph) */
+	double py;
+	int p = page_under(y, &py), in = 0, shape = drawn_at(x, y, &in);
+	int own = shape && text >= TEXTS && doc->drawn[shape - 1]->text == text;
+	if (shape && !own) {   /* (its edge, or one with no text: it's chosen, and can be moved; its text: that's typed in. Twice: typed in anyway) */
+		if (times == 2 || (in && doc->drawn[shape - 1]->text && times == 1))
+			drawn_enter(shape);
+		else if (times == 1)
+			drawn_choose(shape);
+	} else if (shape && !in)
+		drawn_choose(shape);
+	if (shape && text < TEXTS) {
+		held.what = times == 1 ? AT_SHAPE : AT_NONE, held.table = shape, held.start = x, held.col = y;
+		(void)pic_rect(&hold.x, &hold.y, &hold.w, &hold.h);
+		return;
+	}
+	int note = !shape && !is_margin(lay_under(doc, text)) ? note_under(doc, p, (float)py) : 0;
+	if (note)   /* (into it, or from one to another) */
+		text_go(note, p);
+	else if (!shape && text >= TEXTS)   /* (out of it) */
+		text_go(lay_under(doc, text), p);
+	if (times == 2 && !note && !shape) {   /* (into the header or the footer, and back out of them) */
+		int to = py < doc->page.top - 4 && lay.body.nspot ? margin_text(doc, HEADER, p) : py > doc->page.h - doc->page.bottom + 4 ? margin_text(doc, FOOTER, p) : BODY;
+		if (to != text) {
+			text_go(to, p);
+			caret = anchor = under(x, y, &end), at_end = end;
+			moved();
+			return;
+		}
+	}
+	Pos q = under(x, y, &end);
+	const char *to = times == 1 && b->state & ControlMask ? link_at(x, y) : "";
+	if (*to) {
+		follow_link(to);
+		return;
+	}
+	if (times == 2 && press_note(q))
+		return;
+	press_text(q, end, x, y, times, (b->state & ShiftMask) != 0);
+}
+
+/* the right button: what's under it chosen, when it isn't already, and its menu */
+static void press_right(const XButtonEvent *b)
+{
+	int x = b->x, y = b->y, end;
+	win->focus = view;
+	int in = 0, shape = drawn_at(x, y, &in);
+	if (shape && doc->drawn[shape - 1]->cells)
+		drawn_enter(shape);
+	else if (shape && !(in && text >= TEXTS && doc->drawn[shape - 1]->text == text)) {
+		if (drawn_chosen() != shape)
+			drawn_choose(shape);
+		context_menu(b->x_root, b->y_root);
+		return;
+	}
+	double py;
+	int p = page_under(y, &py), note = !shape && !is_margin(lay_under(doc, text)) ? note_under(doc, p, (float)py) : 0;
+	if (note)
+		text_go(note, p);
+	else if (!shape && text >= TEXTS)
+		text_go(lay_under(doc, text), -1);
+	Pos q = under(x, y, &end);
+	if (!chosen() || pos_cmp(q, first()) < 0 || pos_cmp(q, last()) > 0)
+		caret = anchor = q, at_end = end, pen_set(0xffff), moved();
+	context_menu(b->x_root, b->y_root);
+}
+
+/* the pointer over it, nothing held: its shape, and the link it's on in the status bar */
+static void point_at(const Widget *w, int x, int y)
+{
+	int table, col;
+	int h = 0, in = x >= page_x() && x <= page_x() + page_w() && x < w->x + side() && y < w->y + foot();
+	const char *to = in ? link_at(x, y) : "";
+	link_tip(to);
+	if (x >= w->x + side() || y >= w->y + foot())
+		cursor(0);
+	else if ((h = handle_at(x, y)))
+		cursor(h == 1 || h == 9 ? 4 : h == 3 || h == 7 ? 5 : h == 4 || h == 6 ? 2 : 3);
+	else if (column_at(x, y, &table, &col))
+		cursor(2);
+	else if (*to)
+		cursor(6);
+	else if ((h = in ? drawn_at(x, y, &table) : 0))
+		cursor(table && doc->drawn[h - 1]->text ? 1 : 7);
+	else
+		cursor(x < page_x() || x > page_x() + page_w() ? 0 : 1);
+}
+
+/* a chosen picture's or shape's handle, dragged: the size it would have */
+static void drag_handle(int x, int y, int shift)
+{
+	int px, py, pw, ph, i = held.size - 1, c = i % 3, r = i / 3;
+	if (!pic_rect(&px, &py, &pw, &ph)) {   /* (let go of, by Escape or an undo) */
+		hold.on = 0, held.what = AT_NONE;
+		return;
+	}
+	int nw = c == 0 ? px + pw - x : c == 2 ? x - px : pw, nh = r == 0 ? py + ph - y : r == 2 ? y - py : ph;
+	int least = drawn_now() && drawn_is_line(drawn_now()) ? 0 : 8;
+	nw = nw < least ? least : nw, nh = nh < least ? least : nh;
+	if (c != 1 && r != 1 && !drawn_now() && !shift) {   /* (a corner: as it was, larger or smaller) */
+		double f = (double)nw / pw > (double)nh / ph ? (double)nw / pw : (double)nh / ph;
+		nw = (int)(pw * f), nh = (int)(ph * f);
+	}
+	hold.w = nw, hold.h = nh, hold.x = c == 0 ? px + pw - nw : px, hold.y = r == 0 ? py + ph - nh : py, held.moved = 1;
+	ui_damage(view);
+}
+
+/* a shape dragged: where it would be */
+static void drag_shape(int x, int y)
+{
+	int px, py, pw, ph;
+	if (!pic_rect(&px, &py, &pw, &ph)) {
+		hold.on = 0, held.what = AT_NONE;
+		return;
+	}
+	if (held.moved || abs(x - held.start) > 3 || abs(y - held.col) > 3)
+		hold.x = px + x - held.start, hold.y = py + y - held.col, hold.w = pw, hold.h = ph, hold.on = held.moved = 1, ui_damage(view);
+}
+
+static void drag(Widget *w, const XMotionEvent *m)
+{
+	int x = m->x, y = m->y;
+	held.x = x, held.y = y;
+	if (held.what == AT_VBAR)
+		ui_bar_motion(&vbar, y - w->y);
+	else if (held.what == AT_HBAR)
+		ui_bar_motion(&hbar, x - w->x);
+	else if (held.what == AT_HANDLE)
+		drag_handle(x, y, (m->state & ShiftMask) != 0);
+	else if (held.what == AT_SHAPE)
+		drag_shape(x, y);
+	else if (held.what == AT_COL) {
+		int by = (int)((x - held.start) / scale() * 20);
+		if (by && abs(x - held.start) > 0) {
+			table_width(held.table, held.col, by, held.moved);
+			held.start = x, held.moved = 1;
+		}
+	} else if (held.what == AT_TEXT) {
+		drag_to(x, y);
+		ui_timer_cancel(drag_on, NULL);
+		if (y < view->y || y > view->y + foot())
+			ui_timer(50, drag_on, NULL);
+	}
+}
+
+/* a handle let go of: the picture, or the shape, of that size */
+static void drop_handle(void)
+{
+	hold.on = 0;
+	const Put *q = drawn_put(drawn_now());
+	double k = scale();
+	if (held.moved && q)
+		drawn_size(q->drawn, (hold.x - page_x()) / k, (hold.y - page_y(q->page < 0 ? margin_page : q->page)) / k, hold.w / k, hold.h / k);
+	else if (held.moved && pic_chosen()) {
+		Pos a = first();
+		Look l = doc->look[para_look_at(para_at(a.p), a.at)];
+		l.pw = (int32_t)(hold.w / scale() * 20), l.ph = (int32_t)(hold.h / scale() * 20);
+		edit_begin(doc, _("Size Picture"));
+		edit_keep(doc, text, a.p, 1);
+		para_look(para_at(a.p), a.at, a.at + 3, doc_look(doc, &l));
+		edit_end(doc);
+	}
+	refresh();
+}
+
+static void drop_shape(int y)
+{
+	hold.on = 0;
+	if (held.moved && drawn_now() == held.table) {
+		const Put *q = drawn_put(held.table);
+		double at, k = scale();
+		int p = page_under(y, &at);
+		p = q && q->page < 0 ? margin_page : p;
+		if (q)
+			drawn_move(held.table, p, (hold.x - page_x()) / k, (hold.y - page_y(p)) / k);
+	}
+	refresh();
+}
+
+static void let_go(int y)
+{
+	int what = held.what;
+	held.what = AT_NONE;
+	ui_timer_cancel(drag_on, NULL);
+	if (what == AT_VBAR)
+		ui_bar_release(&vbar);
+	else if (what == AT_HBAR)
+		ui_bar_release(&hbar);
+	else if (what == AT_HANDLE)
+		drop_handle();
+	else if (what == AT_SHAPE)
+		drop_shape(y);
+	else if (what == AT_TEXT && painter_on())
+		painter_used();
+}
+
 int view_event(Widget *w, XEvent *e)
 {
-	int x = e->type == MotionNotify ? e->xmotion.x : e->xbutton.x, y = e->type == MotionNotify ? e->xmotion.y : e->xbutton.y, end, table, col;
-	if (e->type == ButtonPress && (e->xbutton.button == Button4 || e->xbutton.button == Button5)) {
-		int up = e->xbutton.button == Button4;
-		if (e->xbutton.state & ControlMask)
-			set_zoom((zoom ? zoom : (int)(scale() * 75)) + (up ? 10 : -10));
-		else if (e->xbutton.state & ShiftMask)
-			sx += up ? -60 : 60, sx = sx < 0 ? 0 : sx, bars(), ui_damage(view), ui_damage(ruler);
-		else
-			sy += up ? -72 : 72, sy = sy < 0 ? 0 : sy, bars(), ui_damage(view);
-		return 1;
-	}
-	if (e->type == ButtonPress && e->xbutton.button == Button1) {
-		win->focus = view;
-		if (x >= w->x + side()) {
-			held.what = AT_VBAR, ui_bar_press(&vbar, y - w->y, foot());
-			return 1;
-		}
-		if (y >= w->y + foot()) {
-			held.what = AT_HBAR, ui_bar_press(&hbar, x - w->x, side());
-			return 1;
-		}
-		lay_out(doc);
-		held.x = x, held.y = y, held.moved = 0;
-		if ((held.size = handle_at(x, y))) {
-			held.what = AT_HANDLE;
-			pic_rect(&hold.x, &hold.y, &hold.w, &hold.h), hold.on = 1;
-			return 1;
-		}
-		if (column_at(x, y, &table, &col) && !(e->xbutton.state & ShiftMask)) {
-			held.what = AT_COL, held.table = table, held.col = col, held.start = x;
-			return 1;
-		}
-		/* twice in a row, three times: a word, a paragraph */
-		static Time was;
-		static int times, lx, ly;
-		times = e->xbutton.time - was < 400 && abs(x - lx) < 5 && abs(y - ly) < 5 ? times % 3 + 1 : 1;
-		was = e->xbutton.time, lx = x, ly = y;
-		double py;
-		int p = page_under(y, &py), in = 0, shape = drawn_at(x, y, &in);
-		int own = shape && text >= TEXTS && doc->drawn[shape - 1]->text == text;
-		if (shape && !own) {   /* (its edge, or one with no text: it's chosen, and can be moved; its text: that's typed in. Twice: typed in anyway) */
-			if (times == 2 || (in && doc->drawn[shape - 1]->text && times == 1))
-				drawn_enter(shape);
-			else if (times == 1)
-				drawn_choose(shape);
-		} else if (shape && !in)
-			drawn_choose(shape);
-		if (shape && text < TEXTS) {
-			held.what = times == 1 ? AT_SHAPE : AT_NONE, held.table = shape, held.start = x, held.col = y;
-			(void)pic_rect(&hold.x, &hold.y, &hold.w, &hold.h);
-			return 1;
-		}
-		int note = !shape && !is_margin(lay_under(doc, text)) ? note_under(doc, p, (float)py) : 0;
-		if (note)   /* (into it, or from one to another) */
-			text_go(note, p);
-		else if (!shape && text >= TEXTS)   /* (out of it) */
-			text_go(lay_under(doc, text), p);
-		if (times == 2 && !note && !shape) {   /* (into the header or the footer, and back out of them) */
-			int to = py < doc->page.top - 4 && lay.body.nspot ? margin_text(doc, HEADER, p) : py > doc->page.h - doc->page.bottom + 4 ? margin_text(doc, FOOTER, p) : BODY;
-			if (to != text) {
-				text_go(to, p);
-				caret = anchor = under(x, y, &end), at_end = end;
-				moved();
-				return 1;
-			}
-		}
-		Pos q = under(x, y, &end);
-		const Para *pa = para_at(q.p);
-		const char *to = times == 1 && e->xbutton.state & ControlMask ? link_at(x, y) : "";
-		if (*to) {
-			follow_link(to);
-			return 1;
-		}
-		for (int back = 0; back < 2 && times == 2; back++) {   /* (a note's number, twice: to the note; its own mark: back to the number) */
-			int at = back ? q.at - 3 : q.at, k = note_at(doc, pa, at, FIELD_NOTE), own = note_at(doc, pa, at, FIELD_MARK);
-			if (!k && !own)
-				continue;
-			held.what = AT_NONE;
-			if (own)
-				to_number(own);
-			else
-				text_go(doc->note[k - 1].text, -1), go((Pos){cur()->n - 1, para_at(cur()->n - 1)->n}, 0);
-			return 1;
-		}
-		held.what = AT_TEXT, held.mode = times;
-		if (e->xbutton.state & ShiftMask && times == 1) {
-			held.mode = 1, caret = q, at_end = end;
-		} else if (times == 1) {
-			caret = anchor = q, at_end = end;
-			for (int back = 0; back < 2; back++) {   /* (a picture under the pointer: it's chosen) */
-				int at = back ? q.at - 3 : q.at, rx, ry, rw, rh;
-				if (at < 0 || at + 3 > pa->n || strncmp(pa->t + at, OBJECT, 3) || !doc->look[para_look_at(pa, at)].pic)
-					continue;
-				anchor = (Pos){q.p, at}, caret = (Pos){q.p, at + 3}, at_end = 0;
-				if (pic_rect(&rx, &ry, &rw, &rh) && x >= rx && x < rx + rw && y >= ry && y < ry + rh) {
-					held.what = AT_NONE;
-					break;
-				}
-				caret = anchor = q, at_end = end;
-			}
-		} else {
-			if (times == 2)
-				choose_word(q);
-			else
-				anchor = (Pos){q.p, 0}, caret = (Pos){q.p, pa->n};
-			held.from = anchor, held.to = caret, at_end = 0;
-		}
-		pen_set(0xffff);
-		moved();
-		return 1;
-	}
-	if (e->type == ButtonPress && e->xbutton.button == Button3 && x < w->x + side() && y < w->y + foot()) {
-		win->focus = view;
-		int in = 0, shape = drawn_at(x, y, &in);
-		if (shape && doc->drawn[shape - 1]->cells)
-			drawn_enter(shape);
-		else if (shape && !(in && text >= TEXTS && doc->drawn[shape - 1]->text == text)) {
-			if (drawn_chosen() != shape)
-				drawn_choose(shape);
-			context_menu(e->xbutton.x_root, e->xbutton.y_root);
-			return 1;
-		}
-		double py;
-		int p = page_under(y, &py), note = !shape && !is_margin(lay_under(doc, text)) ? note_under(doc, p, (float)py) : 0;
-		if (note)
-			text_go(note, p);
-		else if (!shape && text >= TEXTS)
-			text_go(lay_under(doc, text), -1);
-		Pos q = under(x, y, &end);
-		if (!chosen() || pos_cmp(q, first()) < 0 || pos_cmp(q, last()) > 0)
-			caret = anchor = q, at_end = end, pen_set(0xffff), moved();
-		context_menu(e->xbutton.x_root, e->xbutton.y_root);
-		return 1;
-	}
-	if (e->type == MotionNotify) {
-		if (!held.what) {
-			int h = 0, in = x >= page_x() && x <= page_x() + page_w() && x < w->x + side() && y < w->y + foot();
-			const char *to = in ? link_at(x, y) : "";
-			link_tip(to);
-			if (x >= w->x + side() || y >= w->y + foot())
-				cursor(0);
-			else if ((h = handle_at(x, y)))
-				cursor(h == 1 || h == 9 ? 4 : h == 3 || h == 7 ? 5 : h == 4 || h == 6 ? 2 : 3);
-			else if (column_at(x, y, &table, &col))
-				cursor(2);
-			else if (*to)
-				cursor(6);
-			else if ((h = in ? drawn_at(x, y, &table) : 0))
-				cursor(table && doc->drawn[h - 1]->text ? 1 : 7);
-			else
-				cursor(x < page_x() || x > page_x() + page_w() ? 0 : 1);
-			return 1;
-		}
-		held.x = x, held.y = y;
-		if (held.what == AT_VBAR)
-			ui_bar_motion(&vbar, y - w->y);
-		else if (held.what == AT_HBAR)
-			ui_bar_motion(&hbar, x - w->x);
-		else if (held.what == AT_HANDLE) {
-			int px, py, pw, ph, i = held.size - 1, c = i % 3, r = i / 3;
-			if (!pic_rect(&px, &py, &pw, &ph)) {   /* (let go of, by Escape or an undo) */
-				hold.on = 0, held.what = AT_NONE;
-				return 1;
-			}
-			int nw = c == 0 ? px + pw - x : c == 2 ? x - px : pw, nh = r == 0 ? py + ph - y : r == 2 ? y - py : ph;
-			int least = drawn_now() && drawn_is_line(drawn_now()) ? 0 : 8;
-			nw = nw < least ? least : nw, nh = nh < least ? least : nh;
-			if (c != 1 && r != 1 && !drawn_now() && !(e->xmotion.state & ShiftMask)) {   /* (a corner: as it was, larger or smaller) */
-				double f = (double)nw / pw > (double)nh / ph ? (double)nw / pw : (double)nh / ph;
-				nw = (int)(pw * f), nh = (int)(ph * f);
-			}
-			hold.w = nw, hold.h = nh, hold.x = c == 0 ? px + pw - nw : px, hold.y = r == 0 ? py + ph - nh : py, held.moved = 1;
-			ui_damage(view);
-		} else if (held.what == AT_SHAPE) {
-			int px, py, pw, ph;
-			if (!pic_rect(&px, &py, &pw, &ph)) {
-				hold.on = 0, held.what = AT_NONE;
-				return 1;
-			}
-			if (held.moved || abs(x - held.start) > 3 || abs(y - held.col) > 3)
-				hold.x = px + x - held.start, hold.y = py + y - held.col, hold.w = pw, hold.h = ph, hold.on = held.moved = 1, ui_damage(view);
-		} else if (held.what == AT_COL) {
-			int by = (int)((x - held.start) / scale() * 20);
-			if (by && abs(x - held.start) > 0) {
-				table_width(held.table, held.col, by, held.moved);
-				held.start = x, held.moved = 1;
-			}
-		} else if (held.what == AT_TEXT) {
-			drag_to(x, y);
-			ui_timer_cancel(drag_on, NULL);
-			if (y < view->y || y > view->y + foot())
-				ui_timer(50, drag_on, NULL);
-		}
-		return 1;
-	}
-	if (e->type == ButtonRelease && held.what) {
-		int what = held.what;
-		held.what = AT_NONE;
-		ui_timer_cancel(drag_on, NULL);
-		if (what == AT_VBAR)
-			ui_bar_release(&vbar);
-		else if (what == AT_HBAR)
-			ui_bar_release(&hbar);
-		else if (what == AT_HANDLE) {
-			hold.on = 0;
-			const Put *q = drawn_put(drawn_now());
-			double k = scale();
-			if (held.moved && q)
-				drawn_size(q->drawn, (hold.x - page_x()) / k, (hold.y - page_y(q->page < 0 ? margin_page : q->page)) / k, hold.w / k, hold.h / k);
-			else if (held.moved && pic_chosen()) {
-				Pos a = first();
-				Look l = doc->look[para_look_at(para_at(a.p), a.at)];
-				l.pw = (int32_t)(hold.w / scale() * 20), l.ph = (int32_t)(hold.h / scale() * 20);
-				edit_begin(doc, _("Size Picture"));
-				edit_keep(doc, text, a.p, 1);
-				para_look(para_at(a.p), a.at, a.at + 3, doc_look(doc, &l));
-				edit_end(doc);
-			}
-			refresh();
-		} else if (what == AT_SHAPE) {
-			hold.on = 0;
-			if (held.moved && drawn_now() == held.table) {
-				const Put *q = drawn_put(held.table);
-				double at, k = scale();
-				int p = page_under(y, &at);
-				p = q && q->page < 0 ? margin_page : p;
-				if (q)
-					drawn_move(held.table, p, (hold.x - page_x()) / k, (hold.y - page_y(p)) / k);
-			}
-			refresh();
-		} else if (what == AT_TEXT && painter_on())
-			painter_used();
-		return 1;
-	}
-	if (e->type == LeaveNotify)
+	const XButtonEvent *b = &e->xbutton;
+	if (e->type == ButtonPress && (b->button == Button4 || b->button == Button5))
+		view_wheel(b);
+	else if (e->type == ButtonPress && b->button == Button1)
+		press_left(w, b);
+	else if (e->type == ButtonPress && b->button == Button3 && b->x < w->x + side() && b->y < w->y + foot())
+		press_right(b);
+	else if (e->type == MotionNotify && !held.what)
+		point_at(w, e->xmotion.x, e->xmotion.y);
+	else if (e->type == MotionNotify)
+		drag(w, &e->xmotion);
+	else if (e->type == ButtonRelease && held.what)
+		let_go(b->y);
+	else if (e->type == LeaveNotify)
 		cursor(0), link_tip("");
 	return 1;
 }
