@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -350,6 +350,18 @@ step() {
 			sess_stop
 		else
 			line "opentest: 1 (the session didn't start)"; bad
+		fi;;
+	accesstest)
+		m=$(missing $XSERVER xdotool pgrep) && { skip accesstest "$m"; return; }
+		need_fix || { skip accesstest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/accesstest"; mkdir -p "$WORK/accesstest" && cp "$WORK"/alone/* "$WORK/accesstest/"
+		printf '#!/bin/sh\nexec "%s" "$@"\n' "$WORK/plain/deskpad-control" > "$WORK/accesstest/deskpad-control"
+		cc -O2 -o "$WORK/accesstest/aids" "$T/accesstest/aids.c" -lX11 > "$LOG/accesstest.txt" 2>&1 || { line "accesstest: 1 (aids.c didn't build)"; bad; return; }
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/accesstest"; then
+			simple accesstest problems sess bash "$T/accesstest/accesstest.sh" "$WORK/accesstest/aids" "$WORK/plain" "$WORK/home/.config/deskpad/deskpad.conf"
+			sess_stop
+		else
+			line "accesstest: 1 (the session didn't start)"; bad
 		fi;;
 	# (pictures copied and pasted: the clipboard's history and its Edit, and Paint's advanced mode; with monitors larger than the screen)
 	cliptest)
