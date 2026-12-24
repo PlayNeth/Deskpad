@@ -213,7 +213,9 @@ static void tab_free(Tab *t)
 		free(t->page.text[i]);
 	for (int i = 0; i < t->nchart; i++)
 		chart_free(&t->chart[i]);
-	free(t->chart), free(t->fc), free(t->hid);
+	for (int i = 0; i < t->ntable; i++)
+		table_free(&t->table[i]);
+	free(t->table), free(t->chart), free(t->fc), free(t->hid);
 	for (int c = 0; c < t->ncol; c++) {
 		for (int i = 0; i < t->col[c].nb; i++)
 			if (t->col[c].b[i])
@@ -262,7 +264,7 @@ static void charts_copy(Tab *n, const Tab *t)
 static Tab *tab_copy(const Tab *t)
 {
 	Tab *n = dup(t, sizeof *t);
-	shown_copy(n, t), page_copy(n, t), charts_copy(n, t);
+	shown_copy(n, t), page_copy(n, t), charts_copy(n, t), tables_copy(n, t);
 	n->name = strdup(t->name);
 	n->cw = dup(t->cw, (size_t)t->ncw * 2), n->rh = dup(t->rh, (size_t)t->nrh * 2), n->cst = dup(t->cst, (size_t)t->ncst * 2);
 	n->merge = dup(t->merge, (size_t)t->nmerge * sizeof *t->merge);
@@ -310,6 +312,8 @@ Book *book_new(void)
 	b->id = b->serial = b->saved = b->base = ++serials;
 	snprintf(b->font, sizeof b->font, "Liberation Sans");
 	b->size = 20;
+	static const uint32_t theme[12] = {0x000000, 0xffffff, 0x1f497d, 0xeeece1, 0x4f81bd, 0xc0504d, 0x9bbb59, 0x8064a2, 0x4bacc6, 0xf79646, 0x0000ff, 0x800080};
+	memcpy(b->theme, theme, sizeof theme);
 	book_fmt(b, "");
 	ROOM(b->style, b->nstyle, b->cstyle);
 	b->style[0] = b->style[1] = (Style){0}, b->nstyle = 2;   /* (1 is plain too: a cell that's plain in a column that isn't) */
@@ -333,6 +337,9 @@ void book_free(Book *b)
 		free(b->fmt[i]);
 	for (int i = 0; i < b->nname; i++)
 		free(b->name[i].name), free(b->name[i].def);
+	for (int i = 0; i < b->nkeep; i++)
+		free(b->keep[i].name), free(b->keep[i].type), free(b->keep[i].data);
+	free(b->keep);
 	free(b->fold), free(b->read), free(b->f), free(b->fslot), free(b->str), free(b->slen), free(b->sslot), free(b->style), free(b->fmt), free(b->name);
 	free(b->run), free(b->wide), free(b->seg), free(b->stack), free(b);
 }
@@ -761,7 +768,7 @@ void book_recalc_all(Book *s)
 
 /* ---------- what was done, and undoing it ---------- */
 
-enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_SHOWN, C_PAGE, C_CHARTS, C_TAB, C_LOOKS, C_THERE, C_ORDER, C_NAME };
+enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_SHOWN, C_PAGE, C_CHARTS, C_TABLES, C_TAB, C_LOOKS, C_THERE, C_ORDER, C_NAME };
 typedef struct { int kind, gc, r; Cell was; int size; Tab *tab; int *order, ntab; char *def; } Change;
 struct Undo { Undo *next; char what[80]; Change *c; int n, cap; long id; };
 
@@ -948,6 +955,13 @@ void edit_charts(Book *b, int slot)
 	charts_copy(c->tab, b->tab[slot]);
 }
 
+void edit_tables(Book *b, int slot)
+{
+	Change *c = note(b, C_TABLES);
+	c->gc = GC(slot, 0), c->tab = grow(NULL, 1, 0, sizeof *c->tab);
+	tables_copy(c->tab, b->tab[slot]);
+}
+
 void edit_tab(Book *b, int slot)
 {
 	Change *c = note(b, C_TAB);
@@ -980,6 +994,22 @@ static void there(Book *b, int slot, Tab *t)
 	all_dirty(b);
 }
 
+/* a sheet's copy: its tables are others, with names of their own, and its formulas read those */
+static void tables_own(Book *b, const Tab *from, Tab *t, int slot)
+{
+	for (int i = 0; i < t->ntable; i++) {
+		char *n = table_name_new(b, t, t->table[i].name);
+		free(t->table[i].name), t->table[i].name = n, t->table[i].id = ++b->tables;
+	}
+	for (int c = 0; t->ntable && c < t->ncol; c++)
+		for (int i = 0; i < t->col[c].nb; i++) {
+			Block *k = t->col[c].b[i];
+			for (int j = 0; k && k->f && j < BLOCK; j++)
+				if (k->f[j])
+					k->f[j] = (uint32_t)formula_copied(b, k->f[j] - 1, from, t, slot) + 1;
+		}
+}
+
 int edit_add_tab(Book *b, const char *name, int at, int like)
 {
 	if (b->nslot == TABS_MAX)
@@ -992,6 +1022,8 @@ int edit_add_tab(Book *b, const char *name, int at, int like)
 	at = at < 0 || at > b->ntab ? b->ntab : at;
 	memmove(b->order + at + 1, b->order + at, (size_t)(b->ntab - at) * sizeof *b->order);
 	b->order[at] = slot, b->ntab++;
+	if (like >= 0)
+		tables_own(b, b->tab[like], t, slot);
 	there(b, slot, t);
 	return slot;
 }
@@ -1049,6 +1081,12 @@ static void back(Book *b, Change *c)
 		Chart *v = t->chart;
 		int n = t->nchart;
 		t->chart = c->tab->chart, t->nchart = c->tab->nchart, c->tab->chart = v, c->tab->nchart = n;
+		break;
+	}
+	case C_TABLES: {
+		Table *v = t->table;
+		int n = t->ntable;
+		t->table = c->tab->table, t->ntable = c->tab->ntable, c->tab->table = v, c->tab->ntable = n;
 		break;
 	}
 	case C_TAB: {
@@ -1359,6 +1397,7 @@ static void shift(Book *b, int slot, const Moves *m)
 			*(rows ? &t->chart[i].y : &t->chart[i].x) = 0;
 		*v = moved(m, *v, AS_FIRST);
 	}
+	tables_shift(t, m);
 	Page *pg = &t->page;
 	int *pa = rows ? &pg->r0 : &pg->c0, *pz = rows ? &pg->r1 : &pg->c1, *aa = rows ? &pg->area.r0 : &pg->area.c0, *az = rows ? &pg->area.r1 : &pg->area.c1;
 	if (*pa >= 0) {   /* (what's on every page) */

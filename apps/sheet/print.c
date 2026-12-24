@@ -173,16 +173,15 @@ static int bare(int r, int c)
 	return (!b || !b->t[r & 255]) && m.r1 == m.r0 && m.c1 == m.c0;
 }
 
-static void cell_text(Paper *p, int r, const Cell *q, double x, double y, double w, double h, double lx, double rx)
+static void cell_text(Paper *p, int r, int col, const Cell *q, double x, double y, double w, double h, double lx, double rx)
 {
 	char b[1024];
-	const Style *st = &book->style[q->st];
+	Style own = *style_at(r, col), *st = &own;
 	Face *f = face_of(*st->font ? st->font : book->font, st->flags & S_BOLD, st->flags & S_ITALIC);
 	double size = (st->size ? st->size : book->size) / 2.0 * k, pad = 2.25 * k, room = w - 2 * pad, tw;
 	const char *t = b;
 	uint32_t fc;
 	int n = fmt_value(book, q->v, book->fmt[st->fmt], b, sizeof b, &fc), al = st->h, wrap = st->flags & S_WRAP && q->v.t == T_STR;
-	(void)r;
 	if (q->v.t == T_STR && !*book->fmt[st->fmt])
 		t = book->str[q->v.s], n = (int)book->slen[q->v.s];
 	if (!n || room <= 0)
@@ -290,7 +289,7 @@ static void joined(Paper *p, const Rect *m)   /* (merged cells, with what's of t
 		h += rh(r);
 	x = x0, y = y0;
 	Cell q = book_get(book, gcol(m->c0), m->r0);
-	const Style *s = &book->style[q.st];
+	const Style *s = style_at(m->r0, m->c0);
 	paper_fill(p, vx, vy, vw, vh, s->flags & S_FILL ? rgb(s->fill) : (RGB){255, 255, 255});
 	if (cur()->page.grid) {
 		const double b[] = {vx, vy, vx + vw, vy, vx + vw, vy + vh, vx, vy + vh};
@@ -299,7 +298,7 @@ static void joined(Paper *p, const Rect *m)   /* (merged cells, with what's of t
 	double was[4] = {cells_x, cells_y, cells_w, cells_h};
 	cells_x = vx, cells_y = vy, cells_w = vw, cells_h = vh;
 	if (q.v.t)
-		cell_text(p, m->r0, &q, x, y, w, h, x, x + w);
+		cell_text(p, m->r0, m->c0, &q, x, y, w, h, x, x + w);
 	cells_x = was[0], cells_y = was[1], cells_w = was[2], cells_h = was[3];
 }
 
@@ -439,7 +438,7 @@ static void page_draw(Paper *p, int page)
 	cells_x = x, cells_y = y, cells_w = W, cells_h = H;
 	for (int i = 0; i < npr; i++)
 		for (int j = 0; j < npc;) {   /* (those alike side by side as one) */
-			const Style *s = style_at(pr[i].i, pc[j].i);
+			Style own = *style_at(pr[i].i, pc[j].i), *s = &own;
 			int e = j + 1;
 			while (e < npc && s->flags & S_FILL && style_at(pr[i].i, pc[e].i)->flags & S_FILL && style_at(pr[i].i, pc[e].i)->fill == s->fill)
 				e++;
@@ -469,7 +468,7 @@ static void page_draw(Paper *p, int page)
 						break;
 					}
 				if (q.v.t == T_STR && m.c0 == m.c1)
-					cell_text(p, r, &q, at, pr[i].at, cw(c), pr[i].size, at, rx);
+					cell_text(p, r, c, &q, at, pr[i].at, cw(c), pr[i].size, at, rx);
 				break;
 			}
 		for (int j = 0; j < npc; j++) {
@@ -484,7 +483,7 @@ static void page_draw(Paper *p, int page)
 				for (int z = j - 1; z >= 0 && bare(r, pc[z].i); z--)
 					lx = pc[z].at;
 			}
-			cell_text(p, r, &q, pc[j].at, pr[i].at, pc[j].size, pr[i].size, lx, rx);
+			cell_text(p, r, pc[j].i, &q, pc[j].at, pr[i].at, pc[j].size, pr[i].size, lx, rx);
 		}
 	}
 	for (int i = 0; i < t->nmerge; i++)

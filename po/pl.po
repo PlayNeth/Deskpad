@@ -21429,3 +21429,6 @@ msgstr "Slajd:"
 #: apps/show/main.c
 msgid "links that start programs, or work without a click"
 msgstr "łącza, które uruchamiają programy lub działają bez kliknięcia"
+
+msgid "A table can't be moved over another one."
+msgstr "Tabeli nie można przenieść na inną tabelę."

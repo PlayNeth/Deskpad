@@ -21358,3 +21358,6 @@ msgstr "Folie:"
 #: apps/show/main.c
 msgid "links that start programs, or work without a click"
 msgstr "Links, die Programme starten oder ohne Klick wirken"
+
+msgid "A table can't be moved over another one."
+msgstr "Eine Tabelle kann nicht über eine andere verschoben werden."

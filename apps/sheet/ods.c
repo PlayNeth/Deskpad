@@ -1510,7 +1510,13 @@ static void write_tab(const Book *b, ZipOut *z, const Pics *pics, int slot, int 
 static void write_filter(const Book *b, ZipOut *z, int slot, int i)
 {
 	const Tab *t = b->tab[slot];
-	zip_printf(z, "<table:database-range table:name=\"__Anonymous_Sheet_DB__%d\" table:target-range-address=\"", i);
+	const Table *k = table_filtered(t);
+	zip_put(z, "<table:database-range table:name=\"");
+	if (k)
+		zip_text(z, k->name, strlen(k->name));
+	else
+		zip_printf(z, "__Anonymous_Sheet_DB__%d", i);
+	zip_put(z, "\" table:target-range-address=\"");
 	corner_out(z, t, t->filter.r0, t->filter.c0), zip_put(z, ":"), corner_out(z, t, t->filter.r1, t->filter.c1);
 	zip_put(z, "\" table:display-filter-buttons=\"true\">");
 	int either = 0;   /* (its columns are all to be met; the two of one can't be either, among others) */
@@ -1774,12 +1780,21 @@ int ods_save(Book *b, const char *path)
 	if (some)
 		zip_put(z, "</table:named-expressions>");
 	some = 0;
-	for (int i = 0; i < b->ntab; i++)
-		if (b->tab[b->order[i]]->filtered) {
-			if (!some++)
-				zip_put(z, "<table:database-ranges>");
+	for (int i = 0; i < b->ntab; i++) {   /* (filters; and tables, by their names) */
+		const Tab *t = b->tab[b->order[i]];
+		if ((t->filtered || t->ntable) && !some++)
+			zip_put(z, "<table:database-ranges>");
+		if (t->filtered)
 			write_filter(b, z, b->order[i], i);
+		for (int k = 0; k < t->ntable; k++) {
+			const Table *q = &t->table[k];
+			if (q == table_filtered(t))
+				continue;
+			zip_put(z, "<table:database-range table:name=\""), zip_text(z, q->name, strlen(q->name)), zip_put(z, "\" table:target-range-address=\"");
+			corner_out(z, t, q->q.r0, q->q.c0), zip_put(z, ":"), corner_out(z, t, q->q.r1, q->q.c1);
+			zip_printf(z, "\"%s/>", q->head ? "" : " table:contains-header=\"false\"");
 		}
+	}
 	zip_put(z, some ? "</table:database-ranges></office:spreadsheet></office:body></office:document-content>" : "</office:spreadsheet></office:body></office:document-content>");
 	int bad = !cols || !rows;
 	free(cols), free(rows);

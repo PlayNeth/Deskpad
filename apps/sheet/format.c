@@ -429,7 +429,7 @@ static void edges_find(void)
 	r1 = r1 - q.r0 > 2000 ? q.r0 + 2000 : r1, c1 = c1 - q.c0 > 200 ? q.c0 + 200 : c1;
 	for (int r = q.r0; r <= r1; r++)
 		for (int c = q.c0; c <= c1; c++) {
-			const Style *s = style_at(r, c);
+			const Style *s = own_style(r, c);
 			for (int i = 0; i < 4; i++) {
 				int inside = i == B_LEFT ? c > q.c0 : i == B_TOP ? r > q.r0 : i == B_RIGHT ? c < q.c1 : r < q.r1, k = inside ? i & 1 ? E_H : E_V : i;
 				if (edge_is[k] == -2)

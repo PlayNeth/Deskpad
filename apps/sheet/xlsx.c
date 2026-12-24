@@ -1,5 +1,6 @@
 /* .xlsx, read a piece at a time straight into the cells, and written the same way. */
 #include "files.h"
+#include "functions.h"
 
 #include <ctype.h>
 #include <math.h>
@@ -25,7 +26,6 @@ typedef struct { uint8_t line[4]; uint32_t color[4]; } Edges;
 typedef struct {
 	Book *b;
 	Zip z;
-	uint32_t theme[12];
 	uint32_t *str, nstr;
 	uint16_t *xf;
 	int nxf;
@@ -33,29 +33,6 @@ typedef struct {
 	int bad;
 	char (*drawing)[64];       /* (each sheet's, by its slot: its relation's name) */
 } In;
-
-static double tinted(double v, double t) { return t < 0 ? v * (1 + t) : v + (1 - v) * t; }
-
-static uint32_t tint(uint32_t c, double t)   /* (its lightness, as Excel changes it) */
-{
-	if (t == 0)
-		return c;
-	double r = (c >> 16) / 255.0, g = (c >> 8 & 255) / 255.0, b = (c & 255) / 255.0, hi = fmax(r, fmax(g, b)), lo = fmin(r, fmin(g, b)), l = (hi + lo) / 2, h = 0, s = 0, d = hi - lo;
-	if (d > 0) {
-		s = l > 0.5 ? d / (2 - hi - lo) : d / (hi + lo);
-		h = hi == r ? (g - b) / d + (g < b ? 6 : 0) : hi == g ? (b - r) / d + 2 : (r - g) / d + 4;
-	}
-	l = tinted(l, t);
-	double q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
-	uint32_t o = 0;
-	for (int i = 0; i < 3; i++) {
-		double k = h / 6 + (1 - i) / 3.0;
-		k -= floor(k);
-		double v = k < 1 / 6.0 ? p + (q - p) * 6 * k : k < 0.5 ? q : k < 2 / 3.0 ? p + (q - p) * (2 / 3.0 - k) * 6 : p;
-		o = o << 8 | (uint32_t)(v * 255 + 0.5);
-	}
-	return o;
-}
 
 static int color_of(const In *in, const Xml *x, uint32_t *c)   /* (0: whatever's usual) */
 {
@@ -68,7 +45,7 @@ static int color_of(const In *in, const Xml *x, uint32_t *c)   /* (0: whatever's
 		int i = atoi(a);
 		if (i < 0 || i > 11)
 			return 0;
-		*c = in->theme[i < 4 ? as[i] : i];
+		*c = in->b->theme[i < 4 ? as[i] : i];
 	} else if ((a = xml_attr(x, "indexed"))) {
 		int i = atoi(a);
 		if (i < 0 || i > 63)
@@ -76,18 +53,39 @@ static int color_of(const In *in, const Xml *x, uint32_t *c)   /* (0: whatever's
 		*c = palette[i < 8 ? i : i - 8];
 	} else
 		return 0;
-	*c = tint(*c, t < -1 ? -1 : t > 1 ? 1 : t);
+	*c = color_tint(*c, t < -1 ? -1 : t > 1 ? 1 : t);
 	return 1;
+}
+
+static int there(const Zip *z, const char *name)
+{
+	ZipIn f;
+	if (zip_entry(z, name, &f) != 0)
+		return 0;
+	zip_end(&f);
+	return 1;
+}
+
+static Keep *keep_part(In *in, const char *path, const char *type)   /* (to be written back as it is; NULL: it isn't there) */
+{
+	Book *b = in->b;
+	Text t = part_whole(&in->z, path);
+	if (!t.p)
+		return NULL;
+	if (!(b->keep = realloc(b->keep, (size_t)(b->nkeep + 1) * sizeof *b->keep)))
+		abort();
+	b->keep[b->nkeep] = (Keep){strdup(path), strdup(type), (uint8_t *)t.p, t.n};
+	return &b->keep[b->nkeep++];
 }
 
 static void theme(In *in)
 {
-	static const uint32_t usual[12] = {0x000000, 0xffffff, 0x1f497d, 0xeeece1, 0x4f81bd, 0xc0504d, 0x9bbb59, 0x8064a2, 0x4bacc6, 0xf79646, 0x0000ff, 0x800080};
 	static const char *const names[12] = {"dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"};
 	ZipIn f;
 	Xml x;
 	int k, i = -1;
-	memcpy(in->theme, usual, sizeof usual);
+	if (!there(&in->z, "xl/theme/_rels/theme1.xml.rels"))   /* (pictures of its own: not one that can go alone) */
+		keep_part(in, "xl/theme/theme1.xml", "application/vnd.openxmlformats-officedocument.theme+xml");
 	if (zip_entry(&in->z, "xl/theme/theme1.xml", &f) != 0)
 		return;
 	xml_open(&x, zip_read, &f);
@@ -104,7 +102,7 @@ static void theme(In *in)
 			if (!strcmp(n, names[j]))
 				i = j;
 		if (i >= 0 && ((!strcmp(n, "srgbClr") && (a = xml_attr(&x, "val"))) || (!strcmp(n, "sysClr") && (a = xml_attr(&x, "lastClr")))))
-			in->theme[i] = (uint32_t)strtoul(a, NULL, 16) & 0xffffff;
+			in->b->theme[i] = (uint32_t)strtoul(a, NULL, 16) & 0xffffff;
 	}
 	xml_close(&x), zip_end(&f);
 }
@@ -274,6 +272,149 @@ static int range_in(const char *a, Rect *q)
 /* the papers' numbers (millimetres) */
 static const struct { int id; double w, h; } papers[] = {{1, 215.9, 279.4}, {3, 279.4, 431.8}, {5, 215.9, 355.6}, {7, 184.2, 266.7}, {8, 297, 420}, {9, 210, 297}, {11, 148, 210}, {12, 250, 353}, {13, 176, 250}, {70, 105, 148}};
 
+/* a filter, a piece at a time (1: it was one): a sheet's own, or the one of a table that has the sheet's */
+static int filter_part(Book *b, const Xml *x, const char *n, Tab *tab, FilterCol **at)
+{
+	const char *a;
+	FilterCol *fc = *at;
+	if (!strcmp(n, "autoFilter") && (a = xml_attr(x, "ref")))
+		tab->filtered = range_in(a, &tab->filter) && tab->filter.r1 >= tab->filter.r0 && tab->filter.c1 >= tab->filter.c0;
+	else if (!strcmp(n, "filterColumn") && tab->filtered) {
+		int i = (int)attr_num(x, "colId", -1);
+		*at = i >= 0 && i <= tab->filter.c1 - tab->filter.c0 ? filter_col(tab, i, 1) : NULL;
+	} else if (!fc)
+		return 0;
+	else if (!strcmp(n, "filters"))
+		fc->blanks = (a = xml_attr(x, "blank")) && (*a == '1' || *a == 't');
+	else if (!strcmp(n, "filter") && (a = xml_attr(x, "val")))
+		filter_col_value(fc, a, strlen(a));
+	else if (!strcmp(n, "customFilters"))
+		fc->either = !((a = xml_attr(x, "and")) && (*a == '1' || *a == 't'));
+	else if (!strcmp(n, "customFilter") && (a = xml_attr(x, "val")) && !fc->want[1]) {
+		static const struct { const char *n, *op; } ops[] = {{"notEqual", "<>"}, {"lessThan", "<"}, {"lessThanOrEqual", "<="}, {"greaterThan", ">"}, {"greaterThanOrEqual", ">="}};
+		const char *o = xml_attr(x, "operator"), *op = "=";
+		char w[600];
+		for (size_t i = 0; o && i < sizeof ops / sizeof *ops; i++)
+			op = !strcmp(o, ops[i].n) ? ops[i].op : op;
+		file_want(b, w, sizeof w, op, !strcmp(a, " ") ? "" : a);
+		fc->want[fc->want[0] != NULL] = strdup(w);
+	} else if (!strcmp(n, "dateGroupItem") || !strcmp(n, "top10") || !strcmp(n, "dynamicFilter") || !strcmp(n, "colorFilter") || !strcmp(n, "iconFilter"))
+		fc->odd = 1;
+	else
+		return 0;
+	return 1;
+}
+
+/* (in a name, a letter that XML can't have, or a line's end: _x000a_) */
+static char *unescaped(const char *s)
+{
+	char *o = strdup(s), *w = o;
+	unsigned v;
+	for (const char *p = s; o && *p;)
+		if (*p == '_' && p[1] == 'x' && p[2] && p[3] && p[4] && p[5] && p[6] == '_' && sscanf(p + 2, "%4x", &v) == 1 && v < 128)
+			*w++ = (char)v, p += 7;
+		else
+			*w++ = *p++;
+	if (o)
+		*w = 0;
+	return o;
+}
+
+/* a table, from its part. Its filter is the sheet's, when that has none (filters: only that's looked for) */
+static void table_part(In *in, const char *path, int slot, int filters)
+{
+	Book *b = in->b;
+	Tab *tab = b->tab[slot];
+	Table *t = NULL;
+	FilterCol *fc = NULL;
+	ZipIn f;
+	Xml x;
+	int k, i = 0;
+	if (zip_entry(&in->z, path, &f) != 0)
+		return;
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		const char *n = k == XML_START ? xml_local(x.name) : "", *a;
+		if (filters) {
+			(void)filter_part(b, &x, n, tab, &fc);
+			continue;
+		}
+		if (!strcmp(n, "table") && !t) {
+			Rect q;
+			int at;
+			if (!(a = xml_attr(&x, "ref")) || !range_in(a, &q) || q.r1 < q.r0 || q.c1 < q.c0 || q.c1 >= COLS || q.r1 >= ROWS)
+				break;
+			a = xml_attr(&x, "displayName");
+			a = a ? a : xml_attr(&x, "name");
+			if (!a || !*a || table_named(b, a, strlen(a), &at))
+				break;
+			t = table_add(b, slot, a, q);
+			t->head = attr_num(&x, "headerRowCount", 1) != 0, t->total = attr_num(&x, "totalsRowCount", 0) != 0, t->rows = 0;
+			if (t->head + t->total > q.r1 - q.r0) {   /* (nothing in it) */
+				table_free(t), tab->ntable--, t = NULL;
+				break;
+			}
+		} else if (!t)
+			;
+		else if (!strcmp(n, "autoFilter"))
+			t->filter = 1;
+		else if (!strcmp(n, "tableColumn") && (a = xml_attr(&x, "name")) && i <= t->q.c1 - t->q.c0)
+			t->col[i++].name = unescaped(a);
+		else if (!strcmp(n, "calculatedColumnFormula") && i)
+			t->col[i - 1].calc = 1;
+		else if (!strcmp(n, "tableStyleInfo")) {
+#define YES(k) ((a = xml_attr(&x, k)) && (*a == '1' || *a == 't'))
+			if ((a = xml_attr(&x, "name")))
+				snprintf(t->style, sizeof t->style, "%s", a);
+			t->first = YES("showFirstColumn"), t->last = YES("showLastColumn"), t->rows = YES("showRowStripes"), t->cols = YES("showColumnStripes");
+		}
+	}
+	xml_close(&x), zip_end(&f);
+}
+
+/* where a sheet's relation goes */
+static void related(const char *to, char *out, size_t n)
+{
+	snprintf(out, n, "%s%s", *to == '/' ? "" : !strncmp(to, "../", 3) ? "xl/" : "xl/worksheets/", *to == '/' ? to + 1 : !strncmp(to, "../", 3) ? to + 3 : to);
+}
+static int rels_open(In *in, const char *sheet_path, ZipIn *f)
+{
+	char rels[300];
+	const char *base = strrchr(sheet_path, '/');
+	snprintf(rels, sizeof rels, "%.*s/_rels/%.120s.rels", base ? (int)(base - sheet_path) : 0, sheet_path, base ? base + 1 : sheet_path);
+	return zip_entry(&in->z, rels, f);
+}
+
+static void tables_of(In *in, const char *sheet_path, int slot, int filters)
+{
+	ZipIn f;
+	Xml x;
+	Tab *t = in->b->tab[slot];
+	char to[300];
+	int k;
+	if (rels_open(in, sheet_path, &f) != 0)
+		return;
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		const char *type = k == XML_START ? xml_attr(&x, "Type") : NULL, *g = type ? xml_attr(&x, "Target") : NULL;
+		size_t l = type ? strlen(type) : 0;
+		if (!g || l < 6 || strcmp(type + l - 6, "/table"))
+			continue;
+		related(g, to, sizeof to);
+		if (!filters)
+			table_part(in, to, slot, 0);
+		else if (!t->filtered || !t->nfc) {   /* (one that leaves something out, else the first) */
+			Rect was = t->filter;
+			int had = t->filtered;
+			table_part(in, to, slot, 1);
+			if (had && !t->nfc)
+				t->filter = was, t->filtered = 1;
+		} else
+			break;
+	}
+	xml_close(&x), zip_end(&f);
+}
+
 static void sheet(In *in, const char *path, int slot)
 {
 	typedef struct { int64_t f; } Shared;
@@ -414,27 +555,8 @@ static void sheet(In *in, const char *path, int slot)
 				tab->page.midh = (a = xml_attr(&x, "horizontalCentered")) && (*a == '1' || *a == 't'), tab->page.midv = (a = xml_attr(&x, "verticalCentered")) && (*a == '1' || *a == 't');
 			} else if (!strcmp(n, "oddHeader") || !strcmp(n, "oddFooter"))
 				in_v = 1, v.n = 0;
-			else if (!strcmp(n, "autoFilter") && (a = xml_attr(&x, "ref")))
-				tab->filtered = range_in(a, &tab->filter) && tab->filter.r1 >= tab->filter.r0 && tab->filter.c1 >= tab->filter.c0;
-			else if (!strcmp(n, "filterColumn") && tab->filtered) {
-				int at = (int)attr_num(&x, "colId", -1);
-				fc = at >= 0 && at <= tab->filter.c1 - tab->filter.c0 ? filter_col(tab, at, 1) : NULL;
-			} else if (fc && !strcmp(n, "filters"))
-				fc->blanks = (a = xml_attr(&x, "blank")) && (*a == '1' || *a == 't');
-			else if (fc && !strcmp(n, "filter") && (a = xml_attr(&x, "val")))
-				filter_col_value(fc, a, strlen(a));
-			else if (fc && !strcmp(n, "customFilters"))
-				fc->either = !((a = xml_attr(&x, "and")) && (*a == '1' || *a == 't'));
-			else if (fc && !strcmp(n, "customFilter") && (a = xml_attr(&x, "val")) && !fc->want[1]) {
-				static const struct { const char *n, *op; } ops[] = {{"notEqual", "<>"}, {"lessThan", "<"}, {"lessThanOrEqual", "<="}, {"greaterThan", ">"}, {"greaterThanOrEqual", ">="}};
-				const char *o = xml_attr(&x, "operator"), *op = "=";
-				char w[600];
-				for (size_t i = 0; o && i < sizeof ops / sizeof *ops; i++)
-					op = !strcmp(o, ops[i].n) ? ops[i].op : op;
-				file_want(b, w, sizeof w, op, !strcmp(a, " ") ? "" : a);
-				fc->want[fc->want[0] != NULL] = strdup(w);
-			} else if (fc && (!strcmp(n, "dateGroupItem") || !strcmp(n, "top10") || !strcmp(n, "dynamicFilter") || !strcmp(n, "colorFilter") || !strcmp(n, "iconFilter")))
-				fc->odd = 1;
+			else if (filter_part(b, &x, n, tab, &fc))
+				;
 			else if (!strcmp(n, "conditionalFormatting"))
 				b->lost |= LOST_COND;
 			else if (!strcmp(n, "dataValidation"))
@@ -445,8 +567,6 @@ static void sheet(In *in, const char *path, int slot)
 				b->lost |= LOST_PICTURE;
 			else if (!strcmp(n, "hyperlink"))
 				b->lost |= LOST_LINK;
-			else if (!strcmp(n, "tablePart"))
-				b->lost |= LOST_TABLE;
 			else if (!strcmp(n, "sheetProtection"))
 				b->lost |= LOST_PROTECT;
 			else if (!strcmp(n, "drawing"))
@@ -514,41 +634,36 @@ static void sheet(In *in, const char *path, int slot)
 		in->bad = 1;
 	if (wide > 0)
 		tab->defw = (int)((256 * wide + 18) / 256 * 7);
+	if (!tab->filtered && tab->ntable) {
+		tables_of(in, path, slot, 1);
+		Table *t = table_filtered(tab);
+		if (t)
+			t->filter = 0;
+	}
 	filter_loaded(b, slot);
 	xml_close(&x), zip_end(&f), free(ft.p), free(v.p), free(sh);
 	if (*drawing)
 		snprintf(in->drawing[slot], sizeof *in->drawing, "%s", drawing);
 }
 
-static int there(const Zip *z, const char *name)
-{
-	ZipIn f;
-	if (zip_entry(z, name, &f) != 0)
-		return 0;
-	zip_end(&f);
-	return 1;
-}
-
 /* a sheet's drawing, by the name it has there */
 static void drawing_of(In *in, const char *sheet_path, int slot)
 {
-	char rels[300], to[300] = "";
-	const char *base = strrchr(sheet_path, '/');
+	char to[300] = "";
 	ZipIn f;
 	Xml x;
 	int k;
-	snprintf(rels, sizeof rels, "%.*s/_rels/%.120s.rels", base ? (int)(base - sheet_path) : 0, sheet_path, base ? base + 1 : sheet_path);
-	if (zip_entry(&in->z, rels, &f) != 0)
+	if (rels_open(in, sheet_path, &f) != 0)
 		return;
 	xml_open(&x, zip_read, &f);
 	while ((k = xml_next(&x)) > 0) {
 		const char *id = k == XML_START ? xml_attr(&x, "Id") : NULL, *g = id ? xml_attr(&x, "Target") : NULL;
 		if (g && !strcmp(id, in->drawing[slot]))
-			snprintf(to, sizeof to, "%s%s", *g == '/' ? "" : !strncmp(g, "../", 3) ? "xl/" : "xl/worksheets/", *g == '/' ? g + 1 : !strncmp(g, "../", 3) ? g + 3 : g);
+			related(g, to, sizeof to);
 	}
 	xml_close(&x), zip_end(&f);
 	if (*to)
-		drawing_in_xlsx(in->b, &in->z, to, slot, in->theme);
+		drawing_in_xlsx(in->b, &in->z, to, slot, in->b->theme);
 }
 
 int xlsx_load(Book *b, const char *path)
@@ -624,6 +739,9 @@ int xlsx_load(Book *b, const char *path)
 	xml_close(&x), zip_end(&f), free(def.p), free(rel);
 	b->loading++;
 	theme(&in), styles(&in), shared_strings(&in);
+	for (int i = 0; i < b->nslot; i++)   /* (before the formulas that read them) */
+		if (*file[i])
+			tables_of(&in, file[i], i, 0);
 	for (int i = 0; i < b->nslot; i++)
 		if (*file[i])
 			sheet(&in, file[i], i);
@@ -874,7 +992,7 @@ static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *c
 			zip_put(z, "</row>");
 	}
 	zip_put(z, "</sheetData>");
-	if (t->filtered)
+	if (t->filtered && !filter_in_table(t))
 		write_filter(b, z, t);
 	if (t->nmerge) {
 		zip_printf(z, "<mergeCells count=\"%d\">", t->nmerge);
@@ -913,7 +1031,117 @@ static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *c
 		zip_put(z, f ? "</oddFooter>" : "</oddHeader>");
 	}
 	zip_put(z, texts ? "</headerFooter>" : "");
-	zip_put(z, t->nchart ? "<drawing r:id=\"rId1\"/></worksheet>" : "</worksheet>");
+	if (t->nchart)
+		zip_put(z, "<drawing r:id=\"rId1\"/>");
+	if (t->ntable) {
+		zip_printf(z, "<tableParts count=\"%d\">", t->ntable);
+		for (int i = 0; i < t->ntable; i++)
+			zip_printf(z, "<tablePart r:id=\"table%d\"/>", i + 1);
+		zip_put(z, "</tableParts>");
+	}
+	zip_put(z, "</worksheet>");
+}
+
+/* what a file must have of tables: headings that are texts, each other than the rest. What was there instead is put back */
+typedef struct { int gc, r; Cell was; } Head;
+static Head *heads_put(Book *b, int *n)
+{
+	Head *v = NULL;
+	char h[1024], o[1024];
+	*n = 0;
+	b->loading++;
+	for (int s = 0; s < b->nslot; s++)
+		for (int i = 0; b->tab[s] && i < b->tab[s]->ntable; i++) {
+			const Table *t = &b->tab[s]->table[i];
+			for (int c = 0; t->head && c <= t->q.c1 - t->q.c0; c++) {
+				int gc = GC(s, t->q.c0 + c), more = 1, again = 1;
+				table_col(b, s, t, c, h, sizeof h - 16);
+				size_t l = strlen(h);
+				while (again) {
+					again = 0;
+					for (int k = 0; k < c && !again; k++)
+						table_col(b, s, t, k, o, sizeof o), again = !strcasecmp(h, o);
+					if (again)
+						snprintf(h + l, sizeof h - l, "%d", ++more);
+				}
+				Cell k = book_get(b, gc, t->q.r0);
+				if (k.v.t == T_STR && !k.f && more == 1)
+					continue;
+				if (!(v = realloc(v, (size_t)(*n + 1) * sizeof *v)))
+					abort();
+				v[(*n)++] = (Head){gc, t->q.r0, k};
+				book_put_val(b, gc, t->q.r0, val_str(b, h, strlen(h)));
+			}
+		}
+	b->loading--;
+	return v;
+}
+static void heads_back(Book *b, Head *v, int n)
+{
+	b->loading++;
+	while (n--) {
+		book_put_val(b, v[n].gc, v[n].r, v[n].was.v);
+		if (v[n].was.f)
+			book_put_formula(b, v[n].gc, v[n].r, v[n].was.f - 1);
+	}
+	b->loading--;
+	free(v);
+}
+
+static void name_out(ZipOut *z, const char *s)   /* (a column's, in its table) */
+{
+	for (; *s; s++)
+		*s == '\n' ? zip_put(z, "_x000a_") : zip_text(z, s, 1);
+}
+
+static void write_table(Book *b, ZipOut *z, int slot, const Table *t, int id)
+{
+	const Tab *tab = b->tab[slot];
+	char n[40], m[40], h[1024];
+	static const struct { int n; const char *f; } sums[] = {{1, "average"}, {2, "countNums"}, {3, "count"}, {4, "max"}, {5, "min"}, {7, "stdDev"}, {9, "sum"}, {10, "var"}};
+	cell_name(n, sizeof n, t->q.r0, t->q.c0), cell_name(m, sizeof m, t->q.r1, t->q.c1);
+	zip_printf(z, "%s<table " NS " id=\"%d\" name=\"", decl, id);
+	zip_text(z, t->name, strlen(t->name)), zip_put(z, "\" displayName=\""), zip_text(z, t->name, strlen(t->name));
+	zip_printf(z, "\" ref=\"%s:%s\"%s%s>", n, m, t->head ? "" : " headerRowCount=\"0\"", t->total ? " totalsRowCount=\"1\"" : " totalsRowShown=\"0\"");
+	if (table_filtered(tab) == t)
+		write_filter(b, z, tab);
+	else if (t->filter && t->head) {
+		cell_name(m, sizeof m, t->q.r1 - t->total, t->q.c1);
+		zip_printf(z, "<autoFilter ref=\"%s:%s\"/>", n, m);
+	}
+	zip_printf(z, "<tableColumns count=\"%d\">", t->q.c1 - t->q.c0 + 1);
+	for (int c = 0; c <= t->q.c1 - t->q.c0; c++) {
+		int gc = GC(slot, t->q.c0 + c), first = t->q.r0 + t->head;
+		Cell k = t->total ? book_get(b, gc, t->q.r1) : (Cell){0}, d = book_get(b, gc, first);
+		table_col(b, slot, t, c, h, sizeof h);
+		zip_printf(z, "<tableColumn id=\"%d\" name=\"", c + 1), name_out(z, h), zip_put(z, "\"");
+		char *total = NULL, *each = NULL;
+		if (k.f && formula_kept(&b->f[k.f - 1], FILE_XLSX)) {   /* (one of the usual sums of its column, or something else) */
+			const Formula *f = &b->f[k.f - 1];
+			const char *as = "custom";
+			Part p = f->n == 4 && f->code[0].op == O_NUM && f->code[1].op == O_RANGE && f->code[1].d && f->code[3].op == O_CALL && !strcasecmp(functions[f->code[3].fl == 255 ? 0 : f->code[3].fl].name, "SUBTOTAL") ? part_of(f->code[1].d) : (Part){0};
+			for (size_t i = 0; p.id == t->id && p.rows == (PART_DATA | PART_COLS) && p.c0 == c && p.c1 == c && i < sizeof sums / sizeof *sums; i++)
+				as = f->code[0].d == 100 + sums[i].n ? sums[i].f : as;
+			zip_printf(z, " totalsRowFunction=\"%s\"", as);
+			if (!strcmp(as, "custom"))
+				total = formula_text(b, k.f - 1, t->q.r1, gc, D_XLSX);
+		} else if (k.v.t == T_STR)
+			zip_put(z, " totalsRowLabel=\""), zip_text(z, b->str[k.v.s], b->slen[k.v.s]), zip_put(z, "\"");
+		if (t->col[c].calc && d.f && formula_kept(&b->f[d.f - 1], FILE_XLSX))
+			each = formula_text(b, d.f - 1, first, gc, D_XLSX);
+		zip_put(z, each || total ? ">" : "/>");
+		if (each)
+			zip_put(z, "<calculatedColumnFormula>"), zip_text(z, each, strlen(each)), zip_put(z, "</calculatedColumnFormula>");
+		if (total)
+			zip_put(z, "<totalsRowFormula>"), zip_text(z, total, strlen(total)), zip_put(z, "</totalsRowFormula>");
+		if (each || total)
+			zip_put(z, "</tableColumn>");
+		free(each), free(total);
+	}
+	zip_put(z, "</tableColumns><tableStyleInfo");
+	if (*t->style)
+		zip_put(z, " name=\""), zip_text(z, t->style, strlen(t->style)), zip_put(z, "\"");
+	zip_printf(z, " showFirstColumn=\"%d\" showLastColumn=\"%d\" showRowStripes=\"%d\" showColumnStripes=\"%d\"/></table>", t->first, t->last, t->rows, t->cols);
 }
 
 /* a filter's place (0), what's printed (1), or what's on every page (2), "$A$1:$D$9" (two of them, maybe); 0: it has none */
@@ -932,7 +1160,7 @@ static int name_place(const Tab *t, int k, char *out, size_t n)
 			snprintf(out + l, n - (size_t)l, "$%d:$%d", p->r0 + 1, p->r1 + 1);
 		return p->c0 >= 0 || p->r0 >= 0;
 	}
-	if (k ? q.r1 < q.r0 : !t->filtered)
+	if (k ? q.r1 < q.r0 : !t->filtered || filter_in_table(t))
 		return 0;
 	int l = 0;
 	for (int i = 0; i < 2; i++) {
@@ -980,7 +1208,10 @@ int xlsx_save(Book *b, const char *path, int macros)
 		return -1;
 	int64_t *name = names_read(b);
 	names_cut(b, was);
+	int heads;
+	Head *head = heads_put(b, &heads);
 	int bad = save(b, path, macros, name);
+	heads_back(b, head, heads);
 	for (int i = 0; i < b->nslot; i++)
 		if (was[i])
 			free(b->tab[i]->name), b->tab[i]->name = was[i];
@@ -1010,6 +1241,11 @@ static int save(Book *b, const char *path, int macros, const int64_t *name)   /*
 	           "<Override PartName=\"/xl/sharedStrings.xml\" ContentType=\"" TYPE "sharedStrings+xml\"/>");
 	for (int i = 0; i < b->ntab; i++)
 		zip_printf(z, "<Override PartName=\"/xl/worksheets/sheet%d.xml\" ContentType=\"" TYPE "worksheet+xml\"/>", i + 1);
+	for (int i = 0; i < b->nkeep; i++)
+		zip_printf(z, "<Override PartName=\"/%s\" ContentType=\"%s\"/>", b->keep[i].name, b->keep[i].type);
+	for (int i = 0, n = 0; i < b->ntab; i++)
+		for (int k = 0; k < b->tab[b->order[i]]->ntable; k++)
+			zip_printf(z, "<Override PartName=\"/xl/tables/table%d.xml\" ContentType=\"" TYPE "table+xml\"/>", ++n);
 	for (int i = 0, n = 0; i < b->ntab; i++) {
 		const Tab *t = b->tab[b->order[i]];
 		if (t->nchart)
@@ -1024,8 +1260,13 @@ static int save(Book *b, const char *path, int macros, const int64_t *name)   /*
 	zip_printf(z, "%s" PREL, decl);
 	for (int i = 0; i < b->ntab; i++)
 		zip_printf(z, "<Relationship Id=\"rId%d\" Type=\"" REL "/worksheet\" Target=\"worksheets/sheet%d.xml\"/>", i + 1, i + 1);
-	zip_printf(z, "<Relationship Id=\"rId%d\" Type=\"" REL "/styles\" Target=\"styles.xml\"/><Relationship Id=\"rId%d\" Type=\"" REL "/sharedStrings\" Target=\"sharedStrings.xml\"/></Relationships>",
-	           b->ntab + 1, b->ntab + 2);
+	zip_printf(z, "<Relationship Id=\"rId%d\" Type=\"" REL "/styles\" Target=\"styles.xml\"/><Relationship Id=\"rId%d\" Type=\"" REL "/sharedStrings\" Target=\"sharedStrings.xml\"/>", b->ntab + 1, b->ntab + 2);
+	for (int i = 0; i < b->nkeep; i++)
+		if (!strcmp(b->keep[i].name, "xl/theme/theme1.xml"))
+			zip_put(z, "<Relationship Id=\"theme\" Type=\"" REL "/theme\" Target=\"theme/theme1.xml\"/>");
+	zip_put(z, "</Relationships>");
+	for (int i = 0; i < b->nkeep; i++)
+		zip_begin(z, b->keep[i].name, 1), zip_write(z, b->keep[i].data, b->keep[i].n);
 	zip_begin(z, "xl/workbook.xml", 1);
 	int active = 0, names = 0;
 	for (int i = 0; i < b->ntab; i++)
@@ -1079,13 +1320,24 @@ static int save(Book *b, const char *path, int macros, const int64_t *name)   /*
 		zip_begin(z, n, 1);
 		write_sheet(b, z, b->order[i], num, &count, order, &uses);
 	}
-	for (int i = 0, n = 0; i < b->ntab; i++) {
+	for (int i = 0, n = 0, tables = 0; i < b->ntab; i++) {
 		const Tab *t = b->tab[b->order[i]];
 		char name[64];
-		if (!t->nchart)
+		if (!t->nchart && !t->ntable)
 			continue;
 		snprintf(name, sizeof name, "xl/worksheets/_rels/sheet%d.xml.rels", i + 1), zip_begin(z, name, 1);
-		zip_printf(z, "%s" PREL "<Relationship Id=\"rId1\" Type=\"" REL "/drawing\" Target=\"../drawings/drawing%d.xml\"/></Relationships>", decl, i + 1);
+		zip_printf(z, "%s" PREL, decl);
+		if (t->nchart)
+			zip_printf(z, "<Relationship Id=\"rId1\" Type=\"" REL "/drawing\" Target=\"../drawings/drawing%d.xml\"/>", i + 1);
+		for (int k = 0; k < t->ntable; k++)
+			zip_printf(z, "<Relationship Id=\"table%d\" Type=\"" REL "/table\" Target=\"../tables/table%d.xml\"/>", k + 1, tables + k + 1);
+		zip_put(z, "</Relationships>");
+		for (int k = 0; k < t->ntable; k++) {
+			snprintf(name, sizeof name, "xl/tables/table%d.xml", ++tables), zip_begin(z, name, 1);
+			write_table(b, z, b->order[i], &t->table[k], tables);
+		}
+		if (!t->nchart)
+			continue;
 		snprintf(name, sizeof name, "xl/drawings/drawing%d.xml", i + 1), zip_begin(z, name, 1);
 		drawing_out_xlsx(z, t);
 		snprintf(name, sizeof name, "xl/drawings/_rels/drawing%d.xml.rels", i + 1), zip_begin(z, name, 1);

@@ -82,10 +82,7 @@ Pic *pic_new(void *data, size_t n, const char *name)
 
 Pic *pic_in(const Book *b, const Zip *z, const char *part)
 {
-	ZipIn f;
 	Text t = {0};
-	char q[16384];
-	size_t k;
 	for (int s = 0; s < b->nslot; s++)
 		for (int i = 0; b->tab[s] && i < b->tab[s]->nchart; i++) {
 			Pic *p = b->tab[s]->chart[i].pic;
@@ -94,15 +91,8 @@ Pic *pic_in(const Book *b, const Zip *z, const char *part)
 				return p;
 			}
 		}
-	if (!*part || strlen(part) >= sizeof ((Pic *)0)->from || zip_entry(z, part, &f) != 0)
+	if (!*part || strlen(part) >= sizeof ((Pic *)0)->from || !(t = part_whole(z, part)).p)
 		return NULL;
-	while ((k = zip_read(&f, q, sizeof q)) > 0 && t.n < 256u << 20)
-		text_add(&t, q, k);
-	zip_end(&f);
-	if (!t.n) {
-		free(t.p);
-		return NULL;
-	}
 	Pic *p = pic_new(t.p, t.n, part);
 	strcpy(p->from, part);
 	return p;

@@ -31,7 +31,13 @@ static BFont *font_of(const Style *s)
 	return works_font(*s->font ? s->font : book->font, pts(s->size ? s->size : book->size), (s->flags & S_BOLD) != 0, (s->flags & S_ITALIC) != 0);
 }
 
-const Style *style_at(int r, int c) { return &book->style[book_get(book, gcol(c), r).st]; }
+const Style *own_style(int r, int c) { return &book->style[book_get(book, gcol(c), r).st]; }
+const Style *style_at(int r, int c)
+{
+	static Style s[8];
+	static int i;
+	return look_at(book, gcol(c), r, book_get(book, gcol(c), r).st, &s[i++ & 7]);
+}
 
 int col_width(int c)
 {
@@ -307,10 +313,10 @@ static int empty_at(int r, int c)
 }
 
 /* what a cell shows, in x..w: running over its empty neighbours (as far as lx and rx) when it's a text that needs to */
-static void cell_text(Surface *s, int r, const Cell *k, int x, int y, int w, int h, int lx, int rx, int clip_x, int clip_w)
+static void cell_text(Surface *s, int r, int c, const Cell *k, int x, int y, int w, int h, int lx, int rx, int clip_x, int clip_w)
 {
 	char b[1024];
-	const Style *st = &book->style[k->st];
+	Style own = *style_at(r, c), *st = &own;
 	BFont *f = font_of(st);
 	const char *t = b;
 	uint32_t fc;
@@ -321,9 +327,7 @@ static void cell_text(Surface *s, int r, const Cell *k, int x, int y, int w, int
 		return;
 	if (al == H_AUTO || al == H_JUSTIFY)
 		al = k->v.t == T_NUM ? H_RIGHT : k->v.t == T_STR ? H_LEFT : H_CENTER;
-	RGB c = fc ? rgb(fc) : st->flags & S_COLOR ? rgb(st->color) : C_TEXT;
-	if (!fc && !(st->flags & S_COLOR) && !(st->flags & S_FILL))
-		c = C_TEXT;
+	RGB ink = fc ? rgb(fc) : st->flags & S_COLOR ? rgb(st->color) : C_TEXT;
 	int nl = 1, room = w - 7;
 	if (wrap || memchr(t, '\n', (size_t)n)) {
 		nl = lines(f, t, (size_t)n, room, wrap, NULL, NULL);
@@ -344,7 +348,7 @@ static void cell_text(Surface *s, int r, const Cell *k, int x, int y, int w, int
 	int hh = font_height(f) * nl, ty = st->v == V_TOP ? y + 1 : st->v == V_MIDDLE ? y + (h - 1 - hh) / 2 : y + h - 2 - hh;
 	if (hh > h - 2)
 		ty = st->v == V_BOTTOM && nl == 1 ? y + h - 2 - hh : y + 1;
-	Lines l = {s, f, x + 3, ty, room, al, c, st->flags};
+	Lines l = {s, f, x + 3, ty, room, al, ink, st->flags};
 	int cx = x, cw = w - 1;
 	if (tw > room && k->v.t == T_STR && !wrap) {   /* (over the empty ones beside it) */
 		int over = tw - room, left = al == H_RIGHT ? over : al == H_CENTER ? over / 2 + 1 : 0, right = al == H_LEFT ? over : al == H_CENTER ? over / 2 + 1 : 0;
@@ -352,8 +356,8 @@ static void cell_text(Surface *s, int r, const Cell *k, int x, int y, int w, int
 		for (int i = 0; i < nvc; i++) {   /* (no lines through it) */
 			int e = grid->x + vc[i].at + vc[i].size - 1;
 			if (e >= x0 && e < x1 - 1 && !(e == x + w - 1 && x1 <= x + w)) {
-				Cell o = book_get(book, gcol(vc[i].i), r);
-				fill(s->pm, e, y, 1, h - 1, book->style[o.st].flags & S_FILL ? rgb(book->style[o.st].fill) : C_WINDOW);
+				const Style *o = style_at(r, vc[i].i);
+				fill(s->pm, e, y, 1, h - 1, o->flags & S_FILL ? rgb(o->fill) : C_WINDOW);
 			}
 		}
 		cx = x0, cw = x1 - x0 - 1;
@@ -463,7 +467,7 @@ static void draw_cells(Surface *s)
 					}
 				Rect m = merged(r, c);
 				if (k.v.t == T_STR && m.c0 == m.c1 && m.r0 == m.r1)
-					cell_text(s, r, &k, x, y, w, h, x, rx, from, gx + side() - from);
+					cell_text(s, r, c, &k, x, y, w, h, x, rx, from, gx + side() - from);
 				break;
 			}
 		for (int j = 0; j < nvc; j++) {
@@ -481,7 +485,7 @@ static void draw_cells(Surface *s)
 				for (int z = j - 1; z >= 0 && empty_at(r, vc[z].i) && merged(r, vc[z].i).c1 == vc[z].i; z--)
 					lx = gx + vc[z].at;
 			}
-			cell_text(s, r, &k, x, y, vc[j].size, h, lx, rx, gx + hx, cw);
+			cell_text(s, r, c, &k, x, y, vc[j].size, h, lx, rx, gx + hx, cw);
 		}
 	}
 	draw_clip(s, gx + hx, gy + HY, cw, ch);
@@ -492,7 +496,7 @@ static void draw_cells(Surface *s)
 			continue;
 		x += gx, y += gy;
 		Cell k = book_get(book, gcol(m->c0), m->r0);
-		const Style *st = &book->style[k.st];
+		const Style *st = style_at(m->r0, m->c0);
 		int in = m->r0 >= q.r0 && m->r1 <= q.r1 && m->c0 >= q.c0 && m->c1 <= q.c1 && !(m->r0 == t->r && m->c0 == t->c);
 		RGB bg = st->flags & S_FILL ? rgb(st->fill) : C_WINDOW;
 		fill(d, x, y, w, h, in ? tinted(bg) : bg);
@@ -515,7 +519,7 @@ static void draw_cells(Surface *s)
 			fh += row_height(r);
 		}
 		draw_unclip(s);
-		cell_text(s, m->r0, &k, x0, y0, fw, fh, x0, x0 + fw, x, w);
+		cell_text(s, m->r0, m->c0, &k, x0, y0, fw, fh, x0, x0 + fw, x, w);
 		draw_clip(s, gx + hx, gy + HY, cw, ch);
 	}
 	for (int i = 0; i < nvr; i++)
@@ -814,7 +818,7 @@ int fit_cell(int r, int c)
 	if (!k.v.t || m.c1 > m.c0)
 		return 0;
 	zoom = 100;
-	const Style *st = &book->style[k.st];
+	const Style *st = style_at(r, c);
 	int n = fmt_value(book, k.v, book->fmt[st->fmt], b, sizeof b, NULL);
 	for (char *p = b, *e; p && *p; p = e ? e + 1 : NULL) {
 		e = memchr(p, '\n', (size_t)(b + n - p));

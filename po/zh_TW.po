@@ -21287,3 +21287,6 @@ msgstr "投影片："
 #: apps/show/main.c
 msgid "links that start programs, or work without a click"
 msgstr "啟動程式或無需按一下即可觸發的連結"
+
+msgid "A table can't be moved over another one."
+msgstr "無法將表格移動到另一個表格上。"

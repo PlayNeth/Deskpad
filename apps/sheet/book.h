@@ -111,6 +111,19 @@ typedef struct {
 	char *alt;                 /* (what it says to who can't see it) */
 } Chart;
 
+/* a table: a part of a sheet with a name, that formulas read by its columns' headings (tables.c) */
+typedef struct { char *name; int calc; } TableCol;   /* (name: as its file had it, when its heading doesn't say; calc: the same formula all the way down) */
+typedef struct {
+	uint32_t id;               /* (which it is, whatever it's called) */
+	char *name;
+	Rect q;                    /* (all of it) */
+	int head, total;           /* (it has a row of headings; one of totals) */
+	int filter;                /* (its headings have arrows, though the sheet's filter is another's) */
+	char style[40];            /* ("TableStyleMedium2"; "": none) */
+	int first, last, rows, cols;   /* (its first and last column stand out; every other row, or column) */
+	TableCol *col;
+} Table;
+
 typedef struct Tab {
 	char *name;
 	Col *col;
@@ -132,6 +145,8 @@ typedef struct Tab {
 	Page page;
 	Chart *chart;
 	int nchart;
+	Table *table;
+	int ntable;
 	int frow, fcol;            /* rows and columns kept in sight */
 	uint32_t color;            /* the tab's (0: none; else 0xff000000 | it) */
 	int hidden, nogrid;
@@ -141,6 +156,7 @@ typedef struct Tab {
 } Tab;
 
 typedef struct Undo Undo;
+typedef struct { char *name, *type; uint8_t *data; size_t n; } Keep;   /* (a part of an .xlsx: where it was, what [Content_Types].xml says it is) */
 
 typedef struct Book {
 	Tab *tab[TABS_MAX];        /* (by slot; NULL: gone) */
@@ -151,6 +167,8 @@ typedef struct Book {
 	Style *style; int nstyle, cstyle;
 	char **fmt; int nfmt, cfmt;
 	char font[48]; int size;   /* (its own: half points) */
+	uint32_t tables;           /* (the last table's id) */
+	uint32_t theme[12];        /* (its file's colours: dark and light, twice, and the six others; what tables' styles are made of) */
 	struct { char *name, *def; int tab; } *name;
 	int nname;                 /* (tab: the only sheet it's for, or -1) */
 	Run *run; int nrun, crun;
@@ -167,6 +185,7 @@ typedef struct Book {
 	double date1904;           /* (days to add to its dates: 1462 where they count from 1904) */
 	unsigned lost;             /* (what its file had that we don't keep: LOST_...) */
 	uint64_t seed;
+	Keep *keep; int nkeep;     /* (what of its file is written back as it was) */
 	int active;                /* (the sheet in sight: its slot) */
 	char csv_sep; uint8_t csv_bom;   /* (how its .csv was) */
 } Book;
@@ -225,6 +244,7 @@ enum { COL_HID = 0x8000 };
 static inline int col_hidden(const Tab *t, int c) { return c < t->ncw && t->cw[c] & COL_HID; }
 static inline int col_own(const Tab *t, int c) { return c < t->ncw ? t->cw[c] & ~COL_HID : 0; }   /* (its width, shown or not; 0: the usual) */
 void edit_charts(Book *b, int slot); /* (its charts, about to be changed) */
+void edit_tables(Book *b, int slot); /* (its tables) */
 Chart *chart_add(Tab *t);            /* (an empty one, on top) */
 void chart_drop(Tab *t, int i);
 Series *series_add(Chart *c);
@@ -245,6 +265,33 @@ void edit_insert(Book *b, int slot, int rows, int at, int n);   /* (n < 0: taken
 void edit_remove(Book *b, int slot, int rows, Cut *cut, int ncut);
 int book_undo(Book *b, int redo, int *slot, Rect *where);       /* (1: something was; where, to be shown) */
 const char *book_undo_name(const Book *b, int redo, int back);  /* (NULL: there aren't that many) */
+
+/* ---- tables.c ---- */
+enum { PART_HEAD = 1, PART_DATA = 2, PART_TOTAL = 4, PART_ALL = 7, PART_ROW = 8, PART_COLS = 16 };   /* (which of its rows; COLS: only c0 to c1) */
+typedef struct { uint32_t id; int c0, c1, rows; } Part;   /* (what of a table a formula reads) */
+double part_code(const Part *p);                         /* (in one number, never 0: Op.d of its place) */
+Part part_of(double d);
+Table *table_by_id(const Book *b, uint32_t id, int *slot);
+Table *table_named(const Book *b, const char *name, size_t n, int *slot);
+Table *table_in(const Tab *t, int r, int c);             /* (the one that cell's in, or NULL) */
+Table *table_add(Book *b, int slot, const char *name, Rect q);
+void table_free(Table *t);                               /* (what it has, not itself) */
+void tables_copy(Tab *n, const Tab *t);
+void tables_shift(Tab *t, const Moves *m);
+void table_col(const Book *b, int slot, const Table *t, int i, char *out, size_t n);   /* (what its i-th column's called) */
+int table_col_named(const Book *b, int slot, const Table *t, const char *name);
+int part_place(const Table *t, const Part *p, Rect *q);  /* (0: it hasn't that) */
+int table_moved(const Moves *m, const Table *t, Table *n);   /* (where it'll be, and what of it is left; 0: nothing) */
+int part_moved(const Moves *m, const Table *t, const Table *n, Part *p);
+int part_parse(const Book *b, int slot, const Table *t, const char **at, Part *p);   /* (after its name, "[[#Totals],[Price]]"; 0: it isn't one) */
+void part_text(const Book *b, int slot, const Table *t, const Part *p, int own, int local, char *out, size_t n);   /* (own: written in a cell of it) */
+Table *table_filtered(const Tab *t);                     /* (the one the sheet's filter is, or NULL) */
+int filter_in_table(const Tab *t);                       /* (or it goes over some of one: a file can't have that) */
+char *table_name_new(const Book *b, const Tab *also, const char *like);
+
+/* ---- looks.c ---- */
+uint32_t color_tint(uint32_t c, double t);               /* (its lightness changed: -1 black, 1 white) */
+const Style *look_at(const Book *b, int gc, int r, uint16_t st, Style *out);   /* (how a cell of that look looks where it is: in out, or its own) */
 
 /* ---- formula.c ---- */
 enum { D_LOCAL, D_XLSX, D_ODF, D_ARRAY = 8 };     /* how it's written: as the user does; as .xlsx and .ods files do */
@@ -269,6 +316,7 @@ const char *fn_name(int i, int dialect);
 int fn_find(const char *name, size_t n);                 /* (in either language, accents or not; -1) */
 int fn_folded(const char *s, size_t n, char *out, size_t max);   /* (capitals, no accents: for finding one as it's typed) */
 /* cells moved (cut and pasted): what reads them goes on reading them */
+int64_t formula_copied(Book *b, uint32_t f, const Tab *from, const Tab *to, int slot);   /* (on a sheet's copy: its tables, not the others) */
 int64_t formula_move(Book *b, uint32_t f, int r, int gc, int nr, int ngc, int slot, Rect from, int dr, int dc, int to);
 
 /* ---- numfmt.c ---- */

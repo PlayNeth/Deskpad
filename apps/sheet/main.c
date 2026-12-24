@@ -75,7 +75,7 @@ int format_kind(const char *f)
 	return strpbrk(f, "0#") ? FMT_NUMBER : -1;
 }
 
-static const Style *now_style(void) { return style_at(cur()->r, cur()->c); }
+static const Style *now_style(void) { return own_style(cur()->r, cur()->c); }
 
 static unsigned tool_state(int id)
 {

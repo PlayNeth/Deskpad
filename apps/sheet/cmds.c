@@ -294,12 +294,50 @@ void cmd_copy(int cut)
 	refresh();
 }
 
+/* the tables wholly within what's cut: they go with it */
+static int within(const Rect *t, const Rect *q) { return t->r0 >= q->r0 && t->r1 <= q->r1 && t->c0 >= q->c0 && t->c1 <= q->c1; }
+static int has_tables(int slot, Rect q)
+{
+	int some = 0;
+	for (int i = 0; i < book->tab[slot]->ntable; i++)
+		some |= within(&book->tab[slot]->table[i].q, &q);
+	return some;
+}
+static void tables_moved(int slot, Rect q, int to, int dr, int dc)
+{
+	Tab *a = book->tab[slot], *b = book->tab[to];
+	if (!has_tables(slot, q))
+		return;
+	edit_tables(book, slot);
+	if (to != slot)
+		edit_tables(book, to);
+	for (int i = 0; i < a->ntable; i++) {
+		Table *t = &a->table[i];
+		if (!within(&t->q, &q))
+			continue;
+		t->q.r0 += dr, t->q.r1 += dr, t->q.c0 += dc, t->q.c1 += dc;
+		if (to == slot)
+			continue;
+		if (!(b->table = realloc(b->table, (size_t)(b->ntable + 1) * sizeof *b->table)))
+			abort();
+		b->table[b->ntable++] = *t;
+		memmove(t, t + 1, (size_t)(--a->ntable - i--) * sizeof *t);
+	}
+}
+
 static void moved_cells(int r, int c)   /* (what was cut, to here: all that reads it goes on reading it) */
 {
 	Rect q = clip.from;
 	int slot = clip.slot, to = book->active, dr = r - q.r0, dc = c - q.c0;
 	if (!book->tab[slot] || r + clip.h > ROWS || c + clip.w > COLS)
 		return;
+	for (int i = 0; i < book->tab[to]->ntable; i++) {   /* (over a part of a table that isn't cut too) */
+		const Rect *t = &book->tab[to]->table[i].q;
+		if (!(to == slot && within(t, &q)) && has_tables(slot, q) && t->r0 < r + clip.h && t->r1 >= r && t->c0 < c + clip.w && t->c1 >= c) {
+			ui_message(_("Deskpad Sheet"), _("A table can't be moved over another one."));
+			return;
+		}
+	}
 	edit_begin(book, _("Move"));
 	for (int i = 0; i < clip.h * clip.w; i++)
 		edit_cell(book, GC(slot, q.c0 + i % clip.w), q.r0 + i / clip.w, (Cell){0});
@@ -320,7 +358,7 @@ static void moved_cells(int r, int c)   /* (what was cut, to here: all that read
 					edit_cell(book, GC(s, cc), rr, k);
 				}
 			}
-	for (int i = 0; i < clip.h * clip.w; i++) {
+	for (int i = 0; i < clip.h * clip.w; i++) {   /* (before their tables have moved: what reads those is told where they'll be) */
 		Cell k = clip.c[i];
 		int cc = i % clip.w, rr = i / clip.w;
 		if (k.f) {
@@ -329,6 +367,7 @@ static void moved_cells(int r, int c)   /* (what was cut, to here: all that read
 		}
 		edit_cell(book, gcol(c + cc), r + rr, k);
 	}
+	tables_moved(slot, q, to, dr, dc);
 	edit_end(book);
 	clip.cut = clip.marked = 0;
 	choose_rect((Rect){r, c, r + clip.h - 1, c + clip.w - 1});
@@ -405,7 +444,7 @@ static void pasted(const char *s, size_t len)
 				v = val_str(book, f.p, f.n);
 			edit_value(book, gcol(c + j), r + i, v);
 			if (*fm && how != 1) {
-				Style st = *style_at(r + i, c + j);
+				Style st = *own_style(r + i, c + j);
 				if (!*book->fmt[st.fmt])
 					st.fmt = book_fmt(book, fm), edit_style(book, gcol(c + j), r + i, book_style(book, &st));
 			}

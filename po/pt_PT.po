@@ -21358,3 +21358,6 @@ msgstr "Diapositivo:"
 #: apps/show/main.c
 msgid "links that start programs, or work without a click"
 msgstr "hiperligações que iniciam programas ou funcionam sem clique"
+
+msgid "A table can't be moved over another one."
+msgstr "Uma tabela não pode ser movida para cima de outra."

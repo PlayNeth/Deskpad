@@ -329,7 +329,8 @@ void cmd_filter(void)   /* (arrows on the headings of what's chosen, or of the t
 		ui_close(box);
 	Rect q = chosen();
 	if (!t->filtered) {
-		q = q.r0 == q.r1 && q.c0 == q.c1 ? table_at(q.r0, q.c0) : q;
+		const Table *k = table_in(t, q.r0, q.c0);
+		q = k && k->head ? (Rect){k->q.r0, k->q.c0, k->q.r1 - k->total, k->q.c1} : q.r0 == q.r1 && q.c0 == q.c1 ? table_at(q.r0, q.c0) : q;
 		q.r1 = q.r1 > t->maxrow ? t->maxrow : q.r1, q.c1 = q.c1 > t->maxcol ? t->maxcol : q.c1;
 		if (q.r1 <= q.r0 || q.c1 < q.c0) {
 			ui_message(_("Filter"), _("Choose a cell in the table to be filtered, or all of it with its headings."));

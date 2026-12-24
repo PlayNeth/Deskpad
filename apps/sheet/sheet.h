@@ -37,7 +37,8 @@ void cell_rect(Rect q, int *x, int *y, int *w, int *h);
 int cell_corner(int r, int c, int far, int *x, int *y);
 void cell_under(int x, int y, int *r, int *c, int *dx, int *dy);   /* (the cell there, and how far into it, at 100%) */
 void cells_area(int r, int c, int *x, int *y, int *w, int *h);     /* (where the cells are that scroll as that one does) */
-const Style *style_at(int r, int c);
+const Style *style_at(int r, int c);     /* (as it looks: good until a few more are asked for) */
+const Style *own_style(int r, int c);    /* (what it has itself) */
 
 /* ---- edit.c ---- */
 enum { ED_NONE, ED_ENTER, ED_EDIT };    /* (typing over a cell: the arrows go on to the next; or in it: they move in the text) */

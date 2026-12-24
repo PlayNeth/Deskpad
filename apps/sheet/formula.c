@@ -346,6 +346,36 @@ static void ref_odf(Comp *k)   /* ([.A1], [$'A sheet'.A1:.B2]) */
 	}
 }
 
+/* a part of a table, after its name: its places, and in the first one's number what they are of it. (An O_REF when it's
+ * one cell and always will be) */
+static void place_part(Op *o, const Table *t, int slot, const Part *p, int range)
+{
+	Rect q;
+	int ok = part_place(t, p, &q), row = (p->rows & ~PART_COLS) == PART_ROW;
+	if (row)
+		q.r0 = q.r1 = 0;
+	uint8_t fl = (uint8_t)((ok ? 0 : DEAD) | ABS_C | (row ? 0 : ABS_R));
+	o[0] = (Op){range ? O_RANGE : O_REF, fl, (uint16_t)(slot + 1), q.r0, q.c0, part_code(p)};
+	if (range)
+		o[1] = (Op){O_RANGE2, fl, (uint16_t)(slot + 1), q.r1, q.c1, 0};
+}
+
+static int part(Comp *k, const Table *t, int slot)
+{
+	Part p;
+	const char *at = k->p;
+	Op o[2];
+	if (!part_parse(k->b, slot, t, &at, &p))
+		return 0;
+	int rows = p.rows & ~PART_COLS, range = !(p.rows & PART_COLS) || p.c0 != p.c1 || (rows != PART_ROW && rows != PART_HEAD && rows != PART_TOTAL);
+	place_part(o, t, slot, &p, range);
+	mark(k, M_REF, k->n), emit(k, o[0]);
+	if (range)
+		emit(k, o[1]);
+	k->p = at;
+	return 1;
+}
+
 static void expr(Comp *k, int min);
 
 static int sep(const Comp *k)
@@ -446,7 +476,11 @@ static void atom(Comp *k)
 		free(b);
 	} else if (c == '[' && k->dialect == D_ODF)
 		ref_odf(k);
-	else if (c == '#') {
+	else if (c == '[' && k->dialect == D_LOCAL) {   /* ([@Price]: of the table it's in) */
+		const Table *t = table_in(k->b->tab[SLOT(k->gc)], k->r, COL(k->gc));
+		if (!t || !part(k, t, SLOT(k->gc)))
+			k->bad = 1;
+	} else if (c == '#') {
 		uint32_t e = 1;
 		size_t l = 0;
 		for (; e < E_COUNT; e++) {
@@ -490,7 +524,14 @@ static void atom(Comp *k)
 			k->depth--;
 			return;
 		}
-		int v = -1;
+		int v = -1, slot;
+		const Table *t = nm[l] == '[' && k->dialect != D_ODF ? table_named(k->b, nm, (size_t)l, &slot) : NULL;
+		if (t) {
+			k->p = nm + l;
+			k->bad |= !part(k, t, slot);
+			k->depth--;
+			return;
+		}
 		for (int i = 0; i < 2; i++)
 			for (int loc = 0; loc < 2; loc++)
 				if ((int)strlen(bool_text(i, loc)) == l && !strncasecmp(bool_text(i, loc), nm, (size_t)l))
@@ -499,10 +540,15 @@ static void atom(Comp *k)
 		if (v >= 0)
 			mark(k, M_BOOL, v), emit(k, (Op){O_BOOL, 0, 0, v, 0, 0});
 		else {
-			text(k, nm, (size_t)l);
 			int i = 0;
 			while (i < k->b->nname && (strlen(k->b->name[i].name) != (size_t)l || strncasecmp(k->b->name[i].name, nm, (size_t)l)))
 				i++;
+			if (i == k->b->nname && k->dialect != D_ODF && (t = table_named(k->b, nm, (size_t)l, &slot))) {
+				k->bad |= !part(k, t, slot);
+				k->depth--;
+				return;
+			}
+			text(k, nm, (size_t)l);
 			if (i == k->b->nname) {
 				if (k->dialect != D_LOCAL)
 					k->opaque = 1;
@@ -726,7 +772,19 @@ static void ref_text(Buf *o, const Book *b, const Op *p, int r, int gc, int dial
 {
 	size_t was = o->n;
 	const char *nm = p->n && p->n <= b->nslot && b->tab[p->n - 1] ? b->tab[p->n - 1]->name : NULL;
-	int ok = !(p->fl & DEAD) && (!p->n || nm);
+	int ok = !(p->fl & DEAD) && (!p->n || nm), slot;
+	if (ok && p->d && dialect != D_ODF) {   /* (of a table: by its name) */
+		Part q = part_of(p->d);
+		const Table *t = table_by_id(b, q.id, &slot);
+		if (t && q.c1 <= t->q.c1 - t->q.c0) {
+			char w[4400];
+			part_text(b, slot, t, &q, table_in(b->tab[SLOT(gc)], r, COL(gc)) == t, dialect == D_LOCAL, w, sizeof w);
+			adds(o, w);
+			return;
+		}
+	}
+	if (nm && p->n - 1 == SLOT(gc) && p->d)   /* (it says its sheet, though it's this one) */
+		nm = NULL;
 	if (dialect == D_ODF)
 		add(o, "[", 1);
 	if (ok && nm) {
@@ -803,7 +861,24 @@ static int64_t remap(Book *b, uint32_t n, int r, int gc, int nr, int ngc, const 
 		Op *o = &code[i], *z = o->op == O_RANGE ? &code[i + 1] : o;
 		if ((o->op != O_REF && o->op != O_RANGE) || o->fl & DEAD)
 			continue;
-		int slot = o->n ? o->n - 1 : SLOT(gc), to = slot;
+		int slot = o->n ? o->n - 1 : SLOT(gc), to = slot, at;
+		Part p = part_of(o->d);
+		const Table *t = o->d ? table_by_id(b, p.id, &at) : NULL;
+		if (t) {   /* (of a table: whatever becomes of that) */
+			Table now = *t;
+			int ok = 1, all = !s->m && at == s->slot && t->q.r0 >= s->from.r0 && t->q.r1 <= s->from.r1 && t->q.c0 >= s->from.c0 && t->q.c1 <= s->from.c1;
+			if (s->m && at == s->slot)
+				ok = table_moved(s->m, t, &now) && part_moved(s->m, t, &now, &p);
+			else if (all)
+				now.q.r0 += s->dr, now.q.r1 += s->dr, now.q.c0 += s->dc, now.q.c1 += s->dc, at = s->to;
+			if (ok)
+				place_part(o, &now, at, &p, z != o);
+			else
+				o->fl |= DEAD;
+			i += z != o;
+			continue;
+		}
+		o->d = 0;
 		int r0 = o->fl & ABS_R ? o->a : r + o->a, c0 = o->fl & ABS_C ? o->b : COL(gc) + o->b;
 		int r1 = z->fl & ABS_R ? z->a : r + z->a, c1 = z->fl & ABS_C ? z->b : COL(gc) + z->b;
 		if (slot == s->slot && s->m) {
@@ -832,6 +907,28 @@ static int64_t remap(Book *b, uint32_t n, int r, int gc, int nr, int ngc, const 
 int64_t formula_shift(Book *b, uint32_t f, int r, int gc, int nr, int ngc, int slot, const Moves *m)
 {
 	return remap(b, f, r, gc, nr, ngc, &(Shift){.slot = slot, .m = m});
+}
+
+int64_t formula_copied(Book *b, uint32_t n, const Tab *from, const Tab *to, int slot)
+{
+	const Formula f = b->f[n];
+	static Op code[OPS];
+	int some = 0;
+	if (!f.n)
+		return n;
+	memcpy(code, f.code, (size_t)f.n * sizeof *code);
+	for (int i = 0; i < f.n; i++)
+		if ((code[i].op == O_REF || code[i].op == O_RANGE) && code[i].d) {
+			Part p = part_of(code[i].d);
+			for (int k = 0; k < from->ntable; k++)
+				if (from->table[k].id == p.id) {
+					p.id = to->table[k].id, code[i].d = part_code(&p), code[i].n = (uint16_t)(slot + 1), some = 1;
+					if (code[i].op == O_RANGE)
+						code[i + 1].n = code[i].n;
+					break;
+				}
+		}
+	return some ? keep(b, code, f.n, f.text, f.opaque, f.always, f.array) : n;
 }
 
 int64_t formula_move(Book *b, uint32_t f, int r, int gc, int nr, int ngc, int slot, Rect from, int dr, int dc, int to)

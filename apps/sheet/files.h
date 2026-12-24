@@ -24,6 +24,7 @@ int csv_save(Book *b, const char *path, int slot);
 typedef struct { char *p; size_t n, cap; } Text;
 void text_add(Text *t, const char *s, size_t n);
 void text_printf(Text *t, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+Text part_whole(const Zip *z, const char *name);          /* (one of a file's parts; p NULL: it isn't there, or it's empty) */
 const char *text_of(const Text *t);                       /* ("" when there's none yet) */
 const char *xml_local(const char *name);                  /* (a tag's name without its prefix) */
 char *num_text(double d, char *out, size_t n);            /* (as short as says it exactly) */

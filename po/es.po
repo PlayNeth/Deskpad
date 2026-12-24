@@ -21358,3 +21358,6 @@ msgstr "Diapositiva:"
 #: apps/show/main.c
 msgid "links that start programs, or work without a click"
 msgstr "vínculos que inician programas o funcionan sin hacer clic"
+
+msgid "A table can't be moved over another one."
+msgstr "Una tabla no se puede mover encima de otra."

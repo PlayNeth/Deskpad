@@ -29,6 +29,21 @@ void text_printf(Text *t, const char *fmt, ...)
 	text_add(t, b, n < 0 ? 0 : n < (int)sizeof b ? (size_t)n : sizeof b - 1);
 }
 
+Text part_whole(const Zip *z, const char *name)
+{
+	Text t = {0};
+	ZipIn f;
+	char q[16384];
+	size_t k;
+	if (zip_entry(z, name, &f) != 0)
+		return t;
+	while ((k = zip_read(&f, q, sizeof q)) > 0 && t.n < 256u << 20)
+		text_add(&t, q, k);
+	zip_end(&f);
+	if (!t.n)
+		free(t.p), t.p = NULL;
+	return t;
+}
 const char *text_of(const Text *t) { return t->p ? t->p : ""; }
 
 const char *xml_local(const char *name)
@@ -402,6 +417,7 @@ unsigned file_loses(const Book *b, int kind)
 			in |= b->order[i] == t;
 		if (!in)
 			continue;
+		k |= b->tab[t]->ntable && kind != FILE_XLSX ? LOST_TABLE : 0;   /* (their names and looks: an .xlsx has them) */
 		tabs += b->tab[t]->maxrow >= 0 || kind != FILE_CSV;
 		for (int i = 0; kind == FILE_CSV && i < b->tab[t]->nchart; i++)
 			k |= b->tab[t]->chart[i].pic ? LOST_PICTURE : LOST_CHART;
