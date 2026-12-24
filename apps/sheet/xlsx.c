@@ -476,7 +476,7 @@ static void sheet(In *in, const char *path, int slot)
 				int s = (int)attr_num(&x, "s", 0);
 				st = s >= 0 && s < in->nxf ? in->xf[s] : 0;
 			} else if (!strcmp(n, "row")) {
-				r = (a = xml_attr(&x, "r")) ? atoi(a) - 1 : r + 1, c = -1;
+				r = (a = xml_attr(&x, "r")) ? (int)between(attr_num(&x, "r", 0), 0, ROWS + 1) - 1 : r + 1, c = -1;
 				double h = attr_num(&x, "ht", 0);
 				b->lost |= attr_num(&x, "outlineLevel", 0) > 0 ? LOST_GROUP : 0;
 				if ((a = xml_attr(&x, "hidden")) && (*a == '1' || *a == 't') && r >= 0 && r < ROWS)

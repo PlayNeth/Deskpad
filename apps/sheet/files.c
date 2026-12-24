@@ -418,8 +418,13 @@ unsigned file_loses(const Book *b, int kind)
 		if (!in)
 			continue;
 		k |= b->tab[t]->ntable && kind != FILE_XLSX ? LOST_TABLE : 0;   /* (their names and looks: an .xlsx has them) */
-		for (int i = 0; i < b->tab[t]->ncond; i++)   /* (an .ods has nowhere for how many deviations from the average) */
-			k |= kind == FILE_CSV || (kind == FILE_ODS && b->tab[t]->cond[i].kind == CF_AVERAGE && b->tab[t]->cond[i].n) ? LOST_COND : 0;
+		for (int i = 0; i < b->tab[t]->ncond; i++) {   /* (an .ods has nowhere for how many deviations from the average, nor for an icon that begins past a value) */
+			const Cond *c = &b->tab[t]->cond[i];
+			int more = c->kind == CF_AVERAGE && c->n;
+			for (int m = 0; c->kind == CF_ICONS && m < c->nmark; m++)
+				more |= c->mark[m].above;
+			k |= kind == FILE_CSV || (kind == FILE_ODS && more) ? LOST_COND : 0;
+		}
 		tabs += b->tab[t]->maxrow >= 0 || kind != FILE_CSV;
 		for (int i = 0; kind == FILE_CSV && i < b->tab[t]->nchart; i++)
 			k |= b->tab[t]->chart[i].pic ? LOST_PICTURE : LOST_CHART;

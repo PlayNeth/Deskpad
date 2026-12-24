@@ -637,6 +637,9 @@ int cond_part_ods(CondIn *in, Book *b, const Xml *x, int k, LookOf look, void *a
 	} else if (!strcmp(n, "icon-set")) {
 		int s = set_named(xml_attr(x, "calcext:icon-set-type"));
 		c->kind = CF_ICONS, c->icons = s < 0 ? 0 : s, r->bad = s < 0, c->hide = (a = xml_attr(x, "calcext:show-value")) && *a == 'f';
+	} else if (!strcmp(n, "custom-iconset") && r->nicon < 5) {   /* (which icon each is, before where each begins) */
+		int s = set_named(xml_attr(x, "calcext:custom-iconset-name")), i = (int)attr_num(x, "calcext:custom-iconset-index", 0), some = s >= 0 && i >= 0 && i < icon_sets[s].n;
+		c->own[r->nicon][0] = (signed char)(some ? s + 1 : -1), c->own[r->nicon++][1] = (signed char)(some ? i : 0);
 	} else if (!strcmp(n, "formatting-entry") || !strcmp(n, "color-scale-entry")) {
 		Mark *m = mark_new(r);
 		if (!m)
@@ -644,10 +647,7 @@ int cond_part_ods(CondIn *in, Book *b, const Xml *x, int k, LookOf look, void *a
 		m->kind = which(ods_marks, MANY(ods_marks), xml_attr(x, "calcext:type"), MK_NUM), mark_says(r, xml_attr(x, "calcext:value"));
 		if (n[0] == 'c' && r->ncolor < 3)
 			c->color[r->ncolor++] = hex_of(xml_attr(x, "calcext:color"), 0);
-		if ((a = xml_attr(x, "calcext:custom-iconset"))) {
-			int s = set_named(a), i = (int)attr_num(x, "calcext:custom-iconset-index", 0);
-			c->own[c->nmark - 1][0] = (signed char)(s < 0 || i < 0 || i >= icon_sets[s].n ? -1 : s + 1), c->own[c->nmark - 1][1] = (signed char)(s < 0 || i < 0 || i > 4 ? 0 : i);
-		}
+		c->hide |= (a = xml_attr(x, "calcext:show-value")) && *a == 'f';
 	}
 	return 1;
 }
@@ -723,7 +723,11 @@ void conds_out_ods(const Book *b, ZipOut *z, int slot, int first)
 				           c->color[0], c->color[2], c->smooth ? "" : " calcext:gradient=\"false\"", c->axis == 0 ? " calcext:axis-position=\"none\"" : c->axis == 2 ? " calcext:axis-position=\"middle\"" : "");
 			if (c->kind == CF_ICONS)
 				zip_printf(z, " calcext:icon-set-type=\"%s\"%s", icon_sets[c->icons].name, own ? " calcext:custom=\"true\"" : "");
-			zip_put(z, c->hide ? " calcext:show-value=\"false\">" : ">");
+			zip_put(z, c->hide && c->kind == CF_BAR ? " calcext:show-value=\"false\">" : ">");
+			for (int k = 0; k < c->nmark && c->kind == CF_ICONS && own; k++) {
+				int i = c->back ? c->nmark - 1 - k : k, s = c->own[i][0];   /* (none: an icon that no set has) */
+				zip_printf(z, "<calcext:custom-iconset calcext:custom-iconset-name=\"%s\" calcext:custom-iconset-index=\"%d\"/>", icon_sets[s > 0 ? s - 1 : c->icons].name, s < 0 ? -1 : s ? c->own[i][1] : i);
+			}
 			for (int k = 0; k < c->nmark; k++) {
 				const Mark *m = &c->mark[k];
 				zip_printf(z, "<calcext:%s calcext:value=\"", c->kind == CF_SCALE ? "color-scale-entry" : "formatting-entry");
@@ -731,11 +735,7 @@ void conds_out_ods(const Book *b, ZipOut *z, int slot, int first)
 				zip_printf(z, "\" calcext:type=\"%s\"", ods_marks[m->kind]);
 				if (c->kind == CF_SCALE)
 					zip_printf(z, " calcext:color=\"#%06x\"", c->color[k]);
-				if (c->kind == CF_ICONS && own) {
-					int i2 = c->back ? c->nmark - 1 - k : k, s = c->own[i2][0];
-					zip_printf(z, " calcext:custom-iconset=\"%s\" calcext:custom-iconset-index=\"%d\"", s < 0 ? "NoIcons" : icon_sets[s ? s - 1 : c->icons].name, s < 0 ? 0 : s ? c->own[i2][1] : i2);
-				}
-				zip_put(z, "/>");
+				zip_put(z, c->kind == CF_ICONS && c->hide && !k ? " calcext:show-value=\"false\"/>" : "/>");
 			}
 			zip_printf(z, "</calcext:%s>", tag);
 		}

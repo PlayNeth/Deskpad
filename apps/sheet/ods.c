@@ -293,9 +293,10 @@ static void styles(In *in, const char *path, Zip *z)
 			const char *up = xml_attr(&x, "style:parent-style-name");
 			Named *p = ff != FAM_CELL ? NULL : named(in, up ? up : "\1default", FAM_CELL);
 			Style from = p ? p->s : (Style){0};
+			unsigned has = p && up && strcmp(up, "Default") ? p->has : 0;   /* (p may be elsewhere once there's another) */
 			Named *me = add_named(in, a ? a : "\1default", ff);
 			cur = in->n - 1;
-			me->s = from, me->has = p && up && strcmp(up, "Default") ? p->has : 0;
+			me->s = from, me->has = has;
 			if (ff == FAM_TABLE && (a = xml_attr(&x, "style:master-page-name")))
 				me->code = strdup(a);
 			const Named *d = named(in, xml_attr(&x, "style:data-style-name"), FAM_NUM);
