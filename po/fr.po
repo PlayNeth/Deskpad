@@ -21662,3 +21662,114 @@ msgstr "Faites glisser un coin pour donner de la perspective : le coin voisin se
 
 msgid "Keyboard Shortcuts"
 msgstr "Raccourcis clavier"
+
+msgid "It groups dates or numbers."
+msgstr "Il regroupe des dates ou des nombres."
+
+msgid "It has calculated fields or items."
+msgstr "Il contient des champs ou des éléments calculés."
+
+msgid "It has label, value or top 10 filters."
+msgstr "Il contient des filtres d'étiquette, de valeur ou des 10 premiers."
+
+msgid "It has no values."
+msgstr "Il ne contient pas de valeurs."
+
+msgid "It puts several ranges together."
+msgstr "Il réunit plusieurs plages."
+
+msgid "It shows items that have no data."
+msgstr "Il affiche des éléments sans données."
+
+msgid "It shows values as percentages, differences or the like."
+msgstr "Il affiche les valeurs en pourcentages, en différences ou de façon semblable."
+
+msgid "It would grow over its source, or over another table."
+msgstr "Il s'étendrait sur sa source ou sur un autre tableau."
+
+msgid "It's filtered by a field it doesn't show, with a slicer perhaps."
+msgstr "Il est filtré par un champ qu'il n'affiche pas, peut-être avec un segment."
+
+msgid "It's laid out in a way Deskpad Sheet doesn't know."
+msgstr "Sa disposition est inconnue de Deskpad Sheet."
+
+msgid "It's sorted by the values of one of its rows or columns."
+msgstr "Il est trié selon les valeurs d'une de ses lignes ou colonnes."
+
+msgid "It's too big."
+msgstr "Il est trop grand."
+
+msgid "Its data comes from outside this file."
+msgstr "Ses données viennent de l'extérieur de ce fichier."
+
+msgid "Its filters leave nothing of what's in the source."
+msgstr "Ses filtres ne laissent rien de ce que contient la source."
+
+msgid "Its part of the file is damaged."
+msgstr "Sa partie du fichier est endommagée."
+
+msgid "Its source has no column called \"%s\" any more."
+msgstr "Sa source n'a plus de colonne nommée « %s »."
+
+msgid "Its source has no rows."
+msgstr "Sa source n'a pas de lignes."
+
+msgid "Its source, %s, has no headings."
+msgstr "Sa source, %s, n'a pas d'en-têtes."
+
+msgid "Its source, %s, isn't in this file any more."
+msgstr "Sa source, %s, n'est plus dans ce fichier."
+
+msgid "Its source, %s, isn't just a range of cells."
+msgstr "Sa source, %s, n'est pas une simple plage de cellules."
+
+msgid "One of its source's headings is empty."
+msgstr "Un des en-têtes de sa source est vide."
+
+msgid "Rows or columns were put into it, or taken out."
+msgstr "Des lignes ou des colonnes y ont été insérées ou supprimées."
+
+msgid "There are merged cells in its way."
+msgstr "Des cellules fusionnées sont sur son passage."
+
+msgid "There's a TRUE or a FALSE among the values of \"%s\"."
+msgstr "Il y a un VRAI ou un FAUX parmi les valeurs de « %s »."
+
+msgid "There's no room for it on the sheet."
+msgstr "Il n'y a pas assez de place pour lui sur la feuille."
+
+msgid "There's something in the cells it would grow over."
+msgstr "Il y a quelque chose dans les cellules sur lesquelles il s'étendrait."
+
+msgid "What it shows now can't be worked out in the same way."
+msgstr "Ce qu'il affiche maintenant ne peut pas être recalculé de la même façon."
+
+msgid "What its filter shows isn't in the source any more: \"%s\"."
+msgstr "Ce que montre son filtre n'est plus dans la source : « %s »."
+
+msgid "%s Total"
+msgstr "Total %s"
+
+msgid "(blank)"
+msgstr "(vide)"
+
+msgid "Grand Total"
+msgstr "Total général"
+
+msgid "Total %s"
+msgstr "Total %s"
+
+msgid "Refresh Pivot Table"
+msgstr "Actualiser le tableau croisé dynamique"
+
+msgid "Refresh Pivot Table\tAlt+F5"
+msgstr "Actualiser le tableau croisé dynamique\tAlt+F5"
+
+msgid "Refresh All"
+msgstr "Tout actualiser"
+
+msgid "There's already something in the cells these pivot tables would grow over. Replace it?"
+msgstr "Il y a déjà quelque chose dans les cellules sur lesquelles ces tableaux croisés dynamiques s'étendraient. Le remplacer ?"
+
+msgid "These pivot tables can't be refreshed, and were left as they were:"
+msgstr "Ces tableaux croisés dynamiques ne peuvent pas être actualisés et ont été laissés tels quels :"

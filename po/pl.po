@@ -21733,3 +21733,114 @@ msgstr "Przeciągnij róg, aby nadać perspektywę: róg obok przesuwa się w pr
 
 msgid "Keyboard Shortcuts"
 msgstr "Skróty klawiaturowe"
+
+msgid "It groups dates or numbers."
+msgstr "Grupuje daty lub liczby."
+
+msgid "It has calculated fields or items."
+msgstr "Ma pola lub elementy obliczeniowe."
+
+msgid "It has label, value or top 10 filters."
+msgstr "Ma filtry etykiet, wartości lub 10 pierwszych."
+
+msgid "It has no values."
+msgstr "Nie ma wartości."
+
+msgid "It puts several ranges together."
+msgstr "Łączy kilka zakresów."
+
+msgid "It shows items that have no data."
+msgstr "Pokazuje elementy bez danych."
+
+msgid "It shows values as percentages, differences or the like."
+msgstr "Pokazuje wartości jako procenty, różnice itp."
+
+msgid "It would grow over its source, or over another table."
+msgstr "Zajęłaby miejsce swojego źródła lub innej tabeli."
+
+msgid "It's filtered by a field it doesn't show, with a slicer perhaps."
+msgstr "Jest filtrowana według pola, którego nie pokazuje, być może za pomocą fragmentatora."
+
+msgid "It's laid out in a way Deskpad Sheet doesn't know."
+msgstr "Ma układ nieznany programowi Deskpad Sheet."
+
+msgid "It's sorted by the values of one of its rows or columns."
+msgstr "Jest posortowana według wartości jednego ze swoich wierszy lub jednej z kolumn."
+
+msgid "It's too big."
+msgstr "Jest zbyt duża."
+
+msgid "Its data comes from outside this file."
+msgstr "Jej dane pochodzą spoza tego pliku."
+
+msgid "Its filters leave nothing of what's in the source."
+msgstr "Jej filtry nie pozostawiają nic ze źródła."
+
+msgid "Its part of the file is damaged."
+msgstr "Jej część pliku jest uszkodzona."
+
+msgid "Its source has no column called \"%s\" any more."
+msgstr "Jej źródło nie ma już kolumny o nazwie „%s”."
+
+msgid "Its source has no rows."
+msgstr "Jej źródło nie ma wierszy."
+
+msgid "Its source, %s, has no headings."
+msgstr "Jej źródło, %s, nie ma nagłówków."
+
+msgid "Its source, %s, isn't in this file any more."
+msgstr "Jej źródła, %s, nie ma już w tym pliku."
+
+msgid "Its source, %s, isn't just a range of cells."
+msgstr "Jej źródło, %s, nie jest zwykłym zakresem komórek."
+
+msgid "One of its source's headings is empty."
+msgstr "Jeden z nagłówków jej źródła jest pusty."
+
+msgid "Rows or columns were put into it, or taken out."
+msgstr "Wstawiono do niej lub usunięto z niej wiersze albo kolumny."
+
+msgid "There are merged cells in its way."
+msgstr "Na drodze są scalone komórki."
+
+msgid "There's a TRUE or a FALSE among the values of \"%s\"."
+msgstr "Wśród wartości „%s” jest PRAWDA lub FAŁSZ."
+
+msgid "There's no room for it on the sheet."
+msgstr "Nie ma dla niej miejsca w arkuszu."
+
+msgid "There's something in the cells it would grow over."
+msgstr "W komórkach, które by zajęła, coś jest."
+
+msgid "What it shows now can't be worked out in the same way."
+msgstr "Tego, co teraz pokazuje, nie da się obliczyć w ten sam sposób."
+
+msgid "What its filter shows isn't in the source any more: \"%s\"."
+msgstr "Tego, co pokazuje jej filtr, nie ma już w źródle: „%s”."
+
+msgid "%s Total"
+msgstr "%s Suma"
+
+msgid "(blank)"
+msgstr "(puste)"
+
+msgid "Grand Total"
+msgstr "Suma końcowa"
+
+msgid "Total %s"
+msgstr "Suma %s"
+
+msgid "Refresh Pivot Table"
+msgstr "Odśwież tabelę przestawną"
+
+msgid "Refresh Pivot Table\tAlt+F5"
+msgstr "Odśwież tabelę przestawną\tAlt+F5"
+
+msgid "Refresh All"
+msgstr "Odśwież wszystko"
+
+msgid "There's already something in the cells these pivot tables would grow over. Replace it?"
+msgstr "W komórkach, które zajęłyby te tabele przestawne, już coś jest. Zastąpić?"
+
+msgid "These pivot tables can't be refreshed, and were left as they were:"
+msgstr "Tych tabel przestawnych nie można odświeżyć i pozostawiono je bez zmian:"

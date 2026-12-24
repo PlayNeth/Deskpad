@@ -21591,3 +21591,114 @@ msgstr "拖动一个角可产生透视效果：旁边的角会向相反方向移
 
 msgid "Keyboard Shortcuts"
 msgstr "键盘快捷键"
+
+msgid "It groups dates or numbers."
+msgstr "它对日期或数字进行了分组。"
+
+msgid "It has calculated fields or items."
+msgstr "它含有计算字段或计算项。"
+
+msgid "It has label, value or top 10 filters."
+msgstr "它含有标签筛选、值筛选或前 10 项筛选。"
+
+msgid "It has no values."
+msgstr "它没有值。"
+
+msgid "It puts several ranges together."
+msgstr "它合并了多个区域。"
+
+msgid "It shows items that have no data."
+msgstr "它显示没有数据的项。"
+
+msgid "It shows values as percentages, differences or the like."
+msgstr "它将值显示为百分比、差异等。"
+
+msgid "It would grow over its source, or over another table."
+msgstr "它会扩展到其数据源或另一个表上。"
+
+msgid "It's filtered by a field it doesn't show, with a slicer perhaps."
+msgstr "它按未显示的字段进行了筛选，可能使用了切片器。"
+
+msgid "It's laid out in a way Deskpad Sheet doesn't know."
+msgstr "Deskpad Sheet 不认识它的布局。"
+
+msgid "It's sorted by the values of one of its rows or columns."
+msgstr "它按其中某一行或某一列的值排序。"
+
+msgid "It's too big."
+msgstr "它太大了。"
+
+msgid "Its data comes from outside this file."
+msgstr "它的数据来自此文件之外。"
+
+msgid "Its filters leave nothing of what's in the source."
+msgstr "它的筛选排除了数据源中的所有内容。"
+
+msgid "Its part of the file is damaged."
+msgstr "文件中它的部分已损坏。"
+
+msgid "Its source has no column called \"%s\" any more."
+msgstr "它的数据源中已没有名为“%s”的列。"
+
+msgid "Its source has no rows."
+msgstr "它的数据源没有行。"
+
+msgid "Its source, %s, has no headings."
+msgstr "它的数据源 %s 没有标题。"
+
+msgid "Its source, %s, isn't in this file any more."
+msgstr "它的数据源 %s 已不在此文件中。"
+
+msgid "Its source, %s, isn't just a range of cells."
+msgstr "它的数据源 %s 不是单纯的单元格区域。"
+
+msgid "One of its source's headings is empty."
+msgstr "它的数据源中有一个标题为空。"
+
+msgid "Rows or columns were put into it, or taken out."
+msgstr "其中插入或删除过行或列。"
+
+msgid "There are merged cells in its way."
+msgstr "有合并的单元格挡住了它。"
+
+msgid "There's a TRUE or a FALSE among the values of \"%s\"."
+msgstr "“%s”的值中有 TRUE 或 FALSE。"
+
+msgid "There's no room for it on the sheet."
+msgstr "工作表上没有足够的空间放置它。"
+
+msgid "There's something in the cells it would grow over."
+msgstr "它要扩展到的单元格中已有内容。"
+
+msgid "What it shows now can't be worked out in the same way."
+msgstr "它现在显示的内容无法以相同方式计算出来。"
+
+msgid "What its filter shows isn't in the source any more: \"%s\"."
+msgstr "它的筛选所显示的内容已不在数据源中：“%s”。"
+
+msgid "%s Total"
+msgstr "%s 汇总"
+
+msgid "(blank)"
+msgstr "(空白)"
+
+msgid "Grand Total"
+msgstr "总计"
+
+msgid "Total %s"
+msgstr "%s 汇总"
+
+msgid "Refresh Pivot Table"
+msgstr "刷新数据透视表"
+
+msgid "Refresh Pivot Table\tAlt+F5"
+msgstr "刷新数据透视表\tAlt+F5"
+
+msgid "Refresh All"
+msgstr "全部刷新"
+
+msgid "There's already something in the cells these pivot tables would grow over. Replace it?"
+msgstr "这些数据透视表要扩展到的单元格中已有内容。要替换吗？"
+
+msgid "These pivot tables can't be refreshed, and were left as they were:"
+msgstr "这些数据透视表无法刷新，已保持原样："

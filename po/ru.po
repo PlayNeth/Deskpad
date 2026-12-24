@@ -21733,3 +21733,114 @@ msgstr "Тяните угол, чтобы придать перспективу:
 
 msgid "Keyboard Shortcuts"
 msgstr "Сочетания клавиш"
+
+msgid "It groups dates or numbers."
+msgstr "В ней сгруппированы даты или числа."
+
+msgid "It has calculated fields or items."
+msgstr "В ней есть вычисляемые поля или элементы."
+
+msgid "It has label, value or top 10 filters."
+msgstr "В ней есть фильтры по подписи, по значению или «Первые 10»."
+
+msgid "It has no values."
+msgstr "В ней нет значений."
+
+msgid "It puts several ranges together."
+msgstr "Она объединяет несколько диапазонов."
+
+msgid "It shows items that have no data."
+msgstr "В ней показаны элементы без данных."
+
+msgid "It shows values as percentages, differences or the like."
+msgstr "Значения в ней показаны как проценты, разности и тому подобное."
+
+msgid "It would grow over its source, or over another table."
+msgstr "Она заняла бы место своего источника или другой таблицы."
+
+msgid "It's filtered by a field it doesn't show, with a slicer perhaps."
+msgstr "Она отфильтрована по полю, которого в ней нет, — возможно, срезом."
+
+msgid "It's laid out in a way Deskpad Sheet doesn't know."
+msgstr "Её макет неизвестен Deskpad Sheet."
+
+msgid "It's sorted by the values of one of its rows or columns."
+msgstr "Она отсортирована по значениям одной из своих строк или столбцов."
+
+msgid "It's too big."
+msgstr "Она слишком велика."
+
+msgid "Its data comes from outside this file."
+msgstr "Её данные берутся не из этого файла."
+
+msgid "Its filters leave nothing of what's in the source."
+msgstr "Её фильтры не оставляют ничего из источника."
+
+msgid "Its part of the file is damaged."
+msgstr "Её часть файла повреждена."
+
+msgid "Its source has no column called \"%s\" any more."
+msgstr "В её источнике больше нет столбца «%s»."
+
+msgid "Its source has no rows."
+msgstr "В её источнике нет строк."
+
+msgid "Its source, %s, has no headings."
+msgstr "В её источнике, %s, нет заголовков."
+
+msgid "Its source, %s, isn't in this file any more."
+msgstr "Её источника, %s, больше нет в этом файле."
+
+msgid "Its source, %s, isn't just a range of cells."
+msgstr "Её источник, %s, — не просто диапазон ячеек."
+
+msgid "One of its source's headings is empty."
+msgstr "Один из заголовков её источника пуст."
+
+msgid "Rows or columns were put into it, or taken out."
+msgstr "В неё вставили строки или столбцы либо удалили их."
+
+msgid "There are merged cells in its way."
+msgstr "Мешают объединённые ячейки."
+
+msgid "There's a TRUE or a FALSE among the values of \"%s\"."
+msgstr "Среди значений «%s» есть ИСТИНА или ЛОЖЬ."
+
+msgid "There's no room for it on the sheet."
+msgstr "Для неё нет места на листе."
+
+msgid "There's something in the cells it would grow over."
+msgstr "В ячейках, которые она заняла бы, что-то есть."
+
+msgid "What it shows now can't be worked out in the same way."
+msgstr "То, что в ней показано сейчас, не удаётся вычислить тем же способом."
+
+msgid "What its filter shows isn't in the source any more: \"%s\"."
+msgstr "Того, что показывает её фильтр, больше нет в источнике: «%s»."
+
+msgid "%s Total"
+msgstr "%s Итог"
+
+msgid "(blank)"
+msgstr "(пусто)"
+
+msgid "Grand Total"
+msgstr "Общий итог"
+
+msgid "Total %s"
+msgstr "Итог %s"
+
+msgid "Refresh Pivot Table"
+msgstr "Обновить сводную таблицу"
+
+msgid "Refresh Pivot Table\tAlt+F5"
+msgstr "Обновить сводную таблицу\tAlt+F5"
+
+msgid "Refresh All"
+msgstr "Обновить все"
+
+msgid "There's already something in the cells these pivot tables would grow over. Replace it?"
+msgstr "В ячейках, которые займут эти сводные таблицы, уже что-то есть. Заменить?"
+
+msgid "These pivot tables can't be refreshed, and were left as they were:"
+msgstr "Эти сводные таблицы нельзя обновить, они оставлены как были:"
