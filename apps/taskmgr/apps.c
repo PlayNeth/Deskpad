@@ -578,16 +578,9 @@ typedef struct {
 	char name[256], icon[128];
 } App;
 
-void apps_refresh(void)
+/* the programs: one per process with windows (a window whose process isn't known: one of its own) */
+static int group_windows(App *apps)
 {
-	atoms();
-	read_windows();
-	/* what was chosen, to choose it again */
-	Row was = {.kind = -1};
-	if (list->value >= 0 && list->value < nrows)
-		was = rows[list->value];
-	/* the programs: one per process with windows (a window whose process isn't known: one of its own) */
-	App *apps = calloc((size_t)(nwins ? nwins : 1), sizeof *apps);
 	int napps = 0;
 	for (int i = 0; i < nwins && apps; i++) {
 		int k = -1;
@@ -602,9 +595,12 @@ void apps_refresh(void)
 		apps[k].nw++;
 		apps[k].hung |= hung(&wins[i]);
 	}
-	/* each of the user's processes: the program it belongs to (the nearest one up its parents), or none */
-	uid_t me = getuid();
-	int *owner = malloc((size_t)(nprocs ? nprocs : 1) * sizeof *owner);
+	return napps;
+}
+
+/* each of the user's processes: the program it belongs to (the nearest one up its parents), or none (-1) */
+static void find_owners(int *owner, const App *apps, int napps, uid_t me)
+{
 	for (int i = 0; i < nprocs && owner; i++) {
 		owner[i] = -1;
 		if (procs[i].uid != me)
@@ -618,53 +614,44 @@ void apps_refresh(void)
 			p = q ? q->ppid : 0;
 		}
 	}
-	for (int j = 0; j < napps && apps; j++) {
-		App *a = &apps[j];
-		zero_figures(a->row.v);
-		a->row.kind = R_APP;
-		a->row.pid = a->pid;
-		a->row.win = a->pid ? None : wins[a->first_win].w;
-		int nproc = 0;
-		for (int i = 0; i < nprocs && owner; i++)
-			if (owner[i] == j)
-				proc_figures(&procs[i], a->row.v), nproc++;
-		if (a->row.v[C_GPU] > 100)
-			a->row.v[C_GPU] = 100;
-		const AppWin *w = &wins[a->first_win];
-		const Proc *p = a->pid ? proc_find(a->pid) : NULL;
-		const Entry *e = entry_for(w->res_name, w->res_class, p ? p->name : "");
-		char title[300];
-		title_of(w->w, title, sizeof title);
-		const char *nm = e ? e->name : a->nw == 1 && *title ? title : p ? p->name : title;
-		if (nproc > 1)   /* ("Firefox (8)": how many processes it is) */
-			snprintf(a->name, sizeof a->name, "%.200s (%d)", nm, nproc);
-		else
-			snprintf(a->name, sizeof a->name, "%.200s", nm);
-		if (w->has_icon)
-			snprintf(a->icon, sizeof a->icon, "#w%lx", w->w);
-		else
-			snprintf(a->icon, sizeof a->icon, "%s", e && e->icon ? e->icon : "applications-other");
-	}
-	/* the order: the column sorted by, within each group */
-	Out o = {0};
-	int nbg = 0;
+}
+
+/* program j's row, its processes' figures added up, its name and icon */
+static void app_row(App *a, int j, const int *owner)
+{
+	zero_figures(a->row.v);
+	a->row.kind = R_APP;
+	a->row.pid = a->pid;
+	a->row.win = a->pid ? None : wins[a->first_win].w;
+	int nproc = 0;
 	for (int i = 0; i < nprocs && owner; i++)
-		nbg += procs[i].uid == me && owner[i] < 0;
-	int *ord = malloc((size_t)(napps + nbg + 1) * sizeof *ord);
-	Row *keep_rows = NULL;
-	if (!apps || !owner || !ord)
-		goto done;
-	/* (sorting goes through rows[]: the programs' and the processes' rows put there first, then laid out) */
-	keep_rows = malloc((size_t)(napps + nbg + 1) * sizeof *keep_rows);
-	const char **names = malloc((size_t)(napps + nbg + 1) * sizeof *names);
-	const char **icons = malloc((size_t)(napps + nbg + 1) * sizeof *icons);
-	if (!keep_rows || !names || !icons) {
-		free(names);
-		free(icons);
-		goto done;
-	}
+		if (owner[i] == j)
+			proc_figures(&procs[i], a->row.v), nproc++;
+	if (a->row.v[C_GPU] > 100)
+		a->row.v[C_GPU] = 100;
+	const AppWin *w = &wins[a->first_win];
+	const Proc *p = a->pid ? proc_find(a->pid) : NULL;
+	const Entry *e = entry_for(w->res_name, w->res_class, p ? p->name : "");
+	char title[300];
+	title_of(w->w, title, sizeof title);
+	const char *nm = e ? e->name : a->nw == 1 && *title ? title : p ? p->name : title;
+	if (nproc > 1)   /* ("Firefox (8)": how many processes it is) */
+		snprintf(a->name, sizeof a->name, "%.200s (%d)", nm, nproc);
+	else
+		snprintf(a->name, sizeof a->name, "%.200s", nm);
+	if (w->has_icon)
+		snprintf(a->icon, sizeof a->icon, "#w%lx", w->w);
+	else
+		snprintf(a->icon, sizeof a->icon, "%s", e && e->icon ? e->icon : "applications-other");
+}
+
+/* the order: the column sorted by, within each group (the programs, then the nbg processes of no program). Sorting goes
+   through rows[]: theirs are put there first, in to, and laid out after */
+static void sort_rows(const App *apps, int napps, const int *owner, int nbg, uid_t me, Row *to, const char **names,
+                      const char **icons, int *ord)
+{
 	Row *saved = rows;
-	rows = keep_rows;
+	rows = to;
 	row_names = names;
 	for (int j = 0; j < napps; j++)
 		rows[j] = apps[j].row, names[j] = apps[j].name, icons[j] = apps[j].icon, ord[j] = j;
@@ -682,6 +669,93 @@ void apps_refresh(void)
 	qsort(ord + napps, (size_t)nbg, sizeof *ord, cmp_rows);
 	rows = saved;
 	row_names = NULL;
+}
+
+/* what's under program j, open: its windows, then its processes */
+static void out_children(Out *o, const App *a, int j, const int *owner)
+{
+	for (int i = 0; i < nwins; i++)
+		if (a->pid ? wins[i].pid == a->pid : i == a->first_win) {
+			char title[300];
+			title_of(wins[i].w, title, sizeof title);
+			Row wr = {.kind = R_WIN, .pid = a->pid, .win = wins[i].w};
+			no_figures(wr.v);
+			char ic[32];
+			snprintf(ic, sizeof ic, "#w%lx", wins[i].w);
+			out_row(o, &wr, 1, 0, 0, *title ? title : a->name, hung(&wins[i]) ? _("Not Responding") : "",
+			        wins[i].has_icon ? ic : a->icon);
+		}
+	for (int i = 0; i < nprocs; i++)
+		if (owner[i] == j) {
+			Row pr = {.kind = R_PROC, .pid = procs[i].pid};
+			zero_figures(pr.v);
+			proc_figures(&procs[i], pr.v);
+			const char *ic;
+			const char *nm = proc_label(&procs[i], &ic);
+			out_row(o, &pr, 1, 0, 0, nm, procs[i].state == 'T' ? _("Suspended") : "", ic);
+		}
+}
+
+/* the items made the list's, what was chosen chosen again */
+static void show_rows(Out *o, const Row *was)
+{
+	int sel = -1;
+	for (int i = 0; i < o->n && was->kind > R_HEAD && sel < 0; i++)   /* (a heading: not chosen again) */
+		if (rows[i].kind == was->kind && rows[i].pid == was->pid && rows[i].win == was->win)
+			sel = i;
+	int scroll = list->scroll;
+	list->levels = list->expand = list->heads = NULL;   /* (while the items change: never longer than them) */
+	ui_set_items(list, (const char *const *)o->items, o->n);
+	ui_set_item_icons(list, (const char *const *)o->icons, o->n);
+	nrows = o->n;
+	list->levels = levels, list->expand = expand, list->heads = heads;
+	list->value = sel;
+	list->scroll = scroll;
+	for (int i = 0; i < o->n; i++)
+		free(o->items[i]), free(o->icons[i]);
+	free(o->items);
+	free(o->icons);
+	int k = sel >= 0 ? rows[sel].kind : R_HEAD;
+	end_btn->disabled = k == R_HEAD;
+	switch_btn->disabled = k != R_APP && k != R_WIN;
+	ui_damage(list);
+	ui_damage(end_btn);
+	ui_damage(switch_btn);
+}
+
+void apps_refresh(void)
+{
+	atoms();
+	read_windows();
+	/* what was chosen, to choose it again */
+	Row was = {.kind = -1};
+	if (list->value >= 0 && list->value < nrows)
+		was = rows[list->value];
+	App *apps = calloc((size_t)(nwins ? nwins : 1), sizeof *apps);
+	int napps = apps ? group_windows(apps) : 0;
+	uid_t me = getuid();
+	int *owner = malloc((size_t)(nprocs ? nprocs : 1) * sizeof *owner);
+	if (owner)
+		find_owners(owner, apps, napps, me);
+	for (int j = 0; j < napps; j++)
+		app_row(&apps[j], j, owner);
+	Out o = {0};
+	int nbg = 0;
+	for (int i = 0; i < nprocs && owner; i++)
+		nbg += procs[i].uid == me && owner[i] < 0;
+	int *ord = malloc((size_t)(napps + nbg + 1) * sizeof *ord);
+	Row *keep_rows = NULL;
+	if (!apps || !owner || !ord)
+		goto done;
+	keep_rows = malloc((size_t)(napps + nbg + 1) * sizeof *keep_rows);
+	const char **names = malloc((size_t)(napps + nbg + 1) * sizeof *names);
+	const char **icons = malloc((size_t)(napps + nbg + 1) * sizeof *icons);
+	if (!keep_rows || !names || !icons) {
+		free(names);
+		free(icons);
+		goto done;
+	}
+	sort_rows(apps, napps, owner, nbg, me, keep_rows, names, icons, ord);
 	char head[96];
 	Row hr = {.kind = R_HEAD};
 	no_figures(hr.v);
@@ -693,28 +767,8 @@ void apps_refresh(void)
 		int open = is_opened(a->pid, a->row.win);   /* (always something under it: its window, at least) */
 		out_row(&o, &keep_rows[j], 0, open ? 2 : 1, 0, a->name,
 		        a->hung ? _("Not Responding") : "", a->icon);
-		if (!open)
-			continue;
-		for (int i = 0; i < nwins; i++)
-			if (a->pid ? wins[i].pid == a->pid : i == a->first_win) {
-				char title[300];
-				title_of(wins[i].w, title, sizeof title);
-				Row wr = {.kind = R_WIN, .pid = a->pid, .win = wins[i].w};
-				no_figures(wr.v);
-				char ic[32];
-				snprintf(ic, sizeof ic, "#w%lx", wins[i].w);
-				out_row(&o, &wr, 1, 0, 0, *title ? title : a->name, hung(&wins[i]) ? _("Not Responding") : "",
-				        wins[i].has_icon ? ic : a->icon);
-			}
-		for (int i = 0; i < nprocs; i++)
-			if (owner[i] == j) {
-				Row pr = {.kind = R_PROC, .pid = procs[i].pid};
-				zero_figures(pr.v);
-				proc_figures(&procs[i], pr.v);
-				const char *ic;
-				const char *nm = proc_label(&procs[i], &ic);
-				out_row(&o, &pr, 1, 0, 0, nm, procs[i].state == 'T' ? _("Suspended") : "", ic);
-			}
+		if (open)
+			out_children(&o, a, j, owner);
 	}
 	snprintf(head, sizeof head, _("Background processes (%d)"), nbg);
 	out_row(&o, &hr, 0, 0, 1, head, "", NULL);
@@ -730,28 +784,7 @@ done:
 	free(ord);
 	free(owner);
 	free(apps);
-	int sel = -1;
-	for (int i = 0; i < o.n && was.kind > R_HEAD && sel < 0; i++)   /* (a heading: not chosen again) */
-		if (rows[i].kind == was.kind && rows[i].pid == was.pid && rows[i].win == was.win)
-			sel = i;
-	int scroll = list->scroll;
-	list->levels = list->expand = list->heads = NULL;   /* (while the items change: never longer than them) */
-	ui_set_items(list, (const char *const *)o.items, o.n);
-	ui_set_item_icons(list, (const char *const *)o.icons, o.n);
-	nrows = o.n;
-	list->levels = levels, list->expand = expand, list->heads = heads;
-	list->value = sel;
-	list->scroll = scroll;
-	for (int i = 0; i < o.n; i++)
-		free(o.items[i]), free(o.icons[i]);
-	free(o.items);
-	free(o.icons);
-	int k = sel >= 0 ? rows[sel].kind : R_HEAD;
-	end_btn->disabled = k == R_HEAD;
-	switch_btn->disabled = k != R_APP && k != R_WIN;
-	ui_damage(list);
-	ui_damage(end_btn);
-	ui_damage(switch_btn);
+	show_rows(&o, &was);
 }
 
 /* ---------- the figures: shaded, and the whole computer's share in the headings ---------- */
