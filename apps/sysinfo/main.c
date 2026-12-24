@@ -753,66 +753,167 @@ static void spd_rows(int c, const SpdInfo *s)
 	}
 }
 
-static void memory(void)
+enum { MAXSLOT = 64, MAXSPD = 16 };
+
+/* "1.2", "1.35", in millivolts: read here, whatever the language's decimal mark */
+static int read_volts(const char *v)
 {
-	int c = C_MEMORY;
-	enum { MAXSLOT = 64, MAXSPD = 16 };
-	static MemSlot slot[MAXSLOT];
-	static MemSpd spd[MAXSPD];
-	memset(slot, 0, sizeof slot);
+	int whole = 0, frac = 0, digits = 0;
+	const char *q = v;
+	for (; *q >= '0' && *q <= '9' && whole < 100; q++)
+		whole = whole * 10 + (*q - '0');
+	if (*q == '.')
+		for (q++; *q >= '0' && *q <= '9' && digits < 3; q++, digits++)
+			frac = frac * 10 + (*q - '0');
+	for (; digits < 3; digits++)
+		frac *= 10;
+	return whole * 1000 + frac;
+}
+
+/* one of the things the firmware says of a slot: k (kl long) is v */
+static void read_slot(MemSlot *s, const char *k, size_t kl, const char *v)
+{
+#define IS(name) (kl == sizeof name - 1 && !strncmp(k, name, kl))
+	if (IS("SIZE"))
+		s->bytes = strtoull(v, NULL, 10), s->present = s->bytes > 0;
+	else if (IS("LOCATOR"))
+		setf(s->where, sizeof s->where, "%s", v);
+	else if (IS("TYPE"))
+		setf(s->type, sizeof s->type, "%s", strcmp(v, "Unknown") && strcmp(v, "Other") ? v : "");
+	else if (IS("FORM_FACTOR"))
+		setf(s->form, sizeof s->form, "%s", strcmp(v, "Unknown") && strcmp(v, "Other") ? v : "");
+	else if (IS("MANUFACTURER"))
+		setf(s->maker, sizeof s->maker, "%s", v);
+	else if (IS("PART_NUMBER"))
+		setf(s->part, sizeof s->part, "%s", v);
+	else if (IS("SERIAL_NUMBER"))
+		setf(s->serial, sizeof s->serial, "%s", v);
+	else if (IS("SPEED_MTS"))
+		s->speed = atoi(v);
+	else if (IS("CONFIGURED_SPEED_MTS"))
+		s->running = atoi(v);
+	else if (IS("CONFIGURED_VOLTAGE"))
+		s->millivolts = read_volts(v);
+#undef IS
+}
+
+/* the slots as the firmware tells of them; slots: how many it says there are */
+static void read_slots(MemSlot *slot, int *slots)
+{
 	const char *dir = getenv("DESKPAD_UDEV_DATA");
-	char p[PATH_MAX], line[512], sz[48];
-	int slots = 0, filled = 0, running = 0;
-	unsigned long long total = 0;
+	char p[PATH_MAX], line[512];
 	snprintf(p, sizeof p, "%s/+dmi:id", dir && *dir ? dir : "/run/udev/data");
 	FILE *f = fopen(p, "r");
 	while (f && fgets(line, sizeof line, f)) {
 		unsigned i;
 		int at = 0;
 		line[strcspn(line, "\n")] = 0;
-		sscanf(line, "E:MEMORY_ARRAY_NUM_DEVICES=%d", &slots);
+		sscanf(line, "E:MEMORY_ARRAY_NUM_DEVICES=%d", slots);
 		if (sscanf(line, "E:MEMORY_DEVICE_%u_%n", &i, &at) < 1 || !at || i >= MAXSLOT)
 			continue;
-		MemSlot *s = &slot[i];
 		const char *k = line + at, *v = strchr(k, '=');
 		if (!v++)
 			continue;
-		size_t kl = (size_t)(v - 1 - k);
-#define IS(name) (kl == sizeof name - 1 && !strncmp(k, name, kl))
-		if (IS("SIZE"))
-			s->bytes = strtoull(v, NULL, 10), s->present = s->bytes > 0;
-		else if (IS("LOCATOR"))
-			setf(s->where, sizeof s->where, "%s", v);
-		else if (IS("TYPE"))
-			setf(s->type, sizeof s->type, "%s", strcmp(v, "Unknown") && strcmp(v, "Other") ? v : "");
-		else if (IS("FORM_FACTOR"))
-			setf(s->form, sizeof s->form, "%s", strcmp(v, "Unknown") && strcmp(v, "Other") ? v : "");
-		else if (IS("MANUFACTURER"))
-			setf(s->maker, sizeof s->maker, "%s", v);
-		else if (IS("PART_NUMBER"))
-			setf(s->part, sizeof s->part, "%s", v);
-		else if (IS("SERIAL_NUMBER"))
-			setf(s->serial, sizeof s->serial, "%s", v);
-		else if (IS("SPEED_MTS"))
-			s->speed = atoi(v);
-		else if (IS("CONFIGURED_SPEED_MTS"))
-			s->running = atoi(v);
-		else if (IS("CONFIGURED_VOLTAGE")) {   /* ("1.2", "1.35": read here, whatever the language's decimal mark) */
-			int whole = 0, frac = 0, digits = 0;
-			const char *q = v;
-			for (; *q >= '0' && *q <= '9' && whole < 100; q++)
-				whole = whole * 10 + (*q - '0');
-			if (*q == '.')
-				for (q++; *q >= '0' && *q <= '9' && digits < 3; q++, digits++)
-					frac = frac * 10 + (*q - '0');
-			for (; digits < 3; digits++)
-				frac *= 10;
-			s->millivolts = whole * 1000 + frac;
-		}
-#undef IS
+		read_slot(&slot[i], k, (size_t)(v - 1 - k), v);
 	}
 	if (f)
 		fclose(f);
+}
+
+/* the modules whose serial numbers the firmware left out: as many as chips left, taken in order */
+static void match_loose(MemSlot *slot, MemSpd *spd, int nspd)
+{
+	int loose = 0;
+	for (int k = 0; k < nspd; k++)
+		loose += !spd[k].used;
+	if (loose) {
+		int unmatched = 0;
+		for (int i = 0; i < MAXSLOT; i++)
+			unmatched += slot[i].present && slot[i].spd < 0;
+		for (int i = 0, k = 0; unmatched == loose && i < MAXSLOT; i++) {
+			if (!slot[i].present || slot[i].spd >= 0)
+				continue;
+			while (spd[k].used)
+				k++;
+			slot[i].spd = k, spd[k].used = 1;
+		}
+	}
+}
+
+/* a slot, and the module in it (d: what its own chip says, or NULL) */
+static void slot_rows(int c, const MemSlot *s, const SpdInfo *d, int measured)
+{
+	char type[64], sz[48];
+	if (d)
+		setf(type, sizeof type, "DDR%d%s%s", d->ddr, *d->kind ? " " : "", d->kind);
+	else
+		setf(type, sizeof type, "%s%s%s", s->type, *s->type && *s->form ? " " : "", s->form);
+	row(c, _("Slot"), "%s", *s->where ? s->where : "-");
+	size_text(s->bytes, sz, sizeof sz);
+	row(c, _("Size"), "%s", sz);
+	if (*type)
+		row(c, _("Type"), "%s", type);
+	if ((d && *d->maker) || *s->maker)
+		row(c, _("Manufacturer"), "%s", d && *d->maker ? d->maker : s->maker);
+	if ((d && *d->part) || *s->part)
+		row(c, _("Part Number"), "%s", d && *d->part ? d->part : s->part);
+	if (d || *s->serial)
+		row(c, _("Serial Number"), "%s", d ? d->serial : s->serial);
+	if (d && *d->chips)
+		row(c, _("Memory Chips"), "%s", d->chips);
+	if (d && d->year)
+		row(c, _("Manufactured"), _("Week %d of %d"), d->week, d->year);
+	if (d)
+		row(c, _("Ranks"), "%d", d->ranks);
+	if (s->running || s->speed) {
+		char run[64], v[32];
+		setf(run, sizeof run, _("%d MT/s"), s->running ? s->running : s->speed);
+		if (!measured && believable_volts(s, d)) {
+			volts_text(s->millivolts, v, sizeof v);
+			row(c, _("Running At"), "%s, %s", run, v);
+		} else
+			row(c, _("Running At"), "%s", run);
+	}
+	if (d)
+		spd_rows(c, d);
+	row(c, "", "%s", "");
+}
+
+/* a module the firmware didn't tell of, or that couldn't be matched to what it told */
+static void module_rows(int c, const MemSpd *m)
+{
+	const SpdInfo *d = &m->info;
+	char sz[48];
+	row(c, _("Slot"), "SPD %s", m->at);
+	if (d->bytes) {
+		size_text(d->bytes, sz, sizeof sz);
+		row(c, _("Size"), "%s", sz);
+	}
+	row(c, _("Type"), "DDR%d%s%s", d->ddr, *d->kind ? " " : "", d->kind);
+	if (*d->maker)
+		row(c, _("Manufacturer"), "%s", d->maker);
+	if (*d->part)
+		row(c, _("Part Number"), "%s", d->part);
+	row(c, _("Serial Number"), "%s", d->serial);
+	if (*d->chips)
+		row(c, _("Memory Chips"), "%s", d->chips);
+	if (d->year)
+		row(c, _("Manufactured"), _("Week %d of %d"), d->week, d->year);
+	row(c, _("Ranks"), "%d", d->ranks);
+	spd_rows(c, d);
+	row(c, "", "%s", "");
+}
+
+static void memory(void)
+{
+	int c = C_MEMORY;
+	static MemSlot slot[MAXSLOT];
+	static MemSpd spd[MAXSPD];
+	memset(slot, 0, sizeof slot);
+	char sz[48];
+	int slots = 0, filled = 0, running = 0;
+	unsigned long long total = 0;
+	read_slots(slot, &slots);
 	int nspd = read_spds(spd, MAXSPD);
 	for (int i = 0; i < MAXSLOT; i++) {
 		MemSlot *s = &slot[i];
@@ -828,21 +929,7 @@ static void memory(void)
 			if (!spd[k].used && same_serial(s->serial, spd[k].info.serial))
 				s->spd = k, spd[k].used = 1;
 	}
-	int loose = 0;
-	for (int k = 0; k < nspd; k++)
-		loose += !spd[k].used;
-	if (loose) {   /* (serial numbers the firmware left out: as many modules as chips left, taken in order) */
-		int unmatched = 0;
-		for (int i = 0; i < MAXSLOT; i++)
-			unmatched += slot[i].present && slot[i].spd < 0;
-		for (int i = 0, k = 0; unmatched == loose && i < MAXSLOT; i++) {
-			if (!slot[i].present || slot[i].spd >= 0)
-				continue;
-			while (spd[k].used)
-				k++;
-			slot[i].spd = k, spd[k].used = 1;
-		}
-	}
+	match_loose(slot, spd, nspd);
 	if (!filled && !nspd) {
 		row(c, _("Memory Modules"), "%s", "");
 		return;
@@ -863,69 +950,12 @@ static void memory(void)
 	}
 	if (tables[c].n)
 		row(c, "", "%s", "");
-	for (int i = 0; i < MAXSLOT; i++) {
-		const MemSlot *s = &slot[i];
-		if (!s->present)
-			continue;
-		const SpdInfo *d = s->spd >= 0 ? &spd[s->spd].info : NULL;
-		char type[64];
-		if (d)
-			setf(type, sizeof type, "DDR%d%s%s", d->ddr, *d->kind ? " " : "", d->kind);
-		else
-			setf(type, sizeof type, "%s%s%s", s->type, *s->type && *s->form ? " " : "", s->form);
-		row(c, _("Slot"), "%s", *s->where ? s->where : "-");
-		size_text(s->bytes, sz, sizeof sz);
-		row(c, _("Size"), "%s", sz);
-		if (*type)
-			row(c, _("Type"), "%s", type);
-		if ((d && *d->maker) || *s->maker)
-			row(c, _("Manufacturer"), "%s", d && *d->maker ? d->maker : s->maker);
-		if ((d && *d->part) || *s->part)
-			row(c, _("Part Number"), "%s", d && *d->part ? d->part : s->part);
-		if (d || *s->serial)
-			row(c, _("Serial Number"), "%s", d ? d->serial : s->serial);
-		if (d && *d->chips)
-			row(c, _("Memory Chips"), "%s", d->chips);
-		if (d && d->year)
-			row(c, _("Manufactured"), _("Week %d of %d"), d->week, d->year);
-		if (d)
-			row(c, _("Ranks"), "%d", d->ranks);
-		if (s->running || s->speed) {
-			char run[64], v[32];
-			setf(run, sizeof run, _("%d MT/s"), s->running ? s->running : s->speed);
-			if (!measured && believable_volts(s, d)) {
-				volts_text(s->millivolts, v, sizeof v);
-				row(c, _("Running At"), "%s, %s", run, v);
-			} else
-				row(c, _("Running At"), "%s", run);
-		}
-		if (d)
-			spd_rows(c, d);
-		row(c, "", "%s", "");
-	}
-	for (int k = 0; k < nspd; k++) {   /* (modules the firmware didn't tell of, or none it could be matched to) */
-		const SpdInfo *d = &spd[k].info;
-		if (spd[k].used)
-			continue;
-		row(c, _("Slot"), "SPD %s", spd[k].at);
-		if (d->bytes) {
-			size_text(d->bytes, sz, sizeof sz);
-			row(c, _("Size"), "%s", sz);
-		}
-		row(c, _("Type"), "DDR%d%s%s", d->ddr, *d->kind ? " " : "", d->kind);
-		if (*d->maker)
-			row(c, _("Manufacturer"), "%s", d->maker);
-		if (*d->part)
-			row(c, _("Part Number"), "%s", d->part);
-		row(c, _("Serial Number"), "%s", d->serial);
-		if (*d->chips)
-			row(c, _("Memory Chips"), "%s", d->chips);
-		if (d->year)
-			row(c, _("Manufactured"), _("Week %d of %d"), d->week, d->year);
-		row(c, _("Ranks"), "%d", d->ranks);
-		spd_rows(c, d);
-		row(c, "", "%s", "");
-	}
+	for (int i = 0; i < MAXSLOT; i++)
+		if (slot[i].present)
+			slot_rows(c, &slot[i], slot[i].spd >= 0 ? &spd[slot[i].spd].info : NULL, measured);
+	for (int k = 0; k < nspd; k++)
+		if (!spd[k].used)
+			module_rows(c, &spd[k]);
 }
 
 /* ---------- Software Environment ---------- */
