@@ -21787,10 +21787,13 @@ msgid "Device release"
 msgstr "Version du périphérique"
 
 msgid "Firmware Version:"
-msgstr "Microprogramme :"
+msgstr "Micrologiciel :"
 
 msgid "The device doesn't say"
 msgstr "Le périphérique ne l'indique pas"
 
 msgid "Firmware versions"
-msgstr "Versions du microprogramme"
+msgstr "Versions du micrologiciel"
+
+msgid "System Firmware"
+msgstr "Micrologiciel du système"

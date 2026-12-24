@@ -21723,3 +21723,6 @@ msgstr "デバイスからの情報なし"
 
 msgid "Firmware versions"
 msgstr "ファームウェアのバージョン"
+
+msgid "System Firmware"
+msgstr "システム ファームウェア"

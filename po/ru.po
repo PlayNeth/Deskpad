@@ -21858,10 +21858,13 @@ msgid "Device release"
 msgstr "Версия устройства"
 
 msgid "Firmware Version:"
-msgstr "Версия прошивки:"
+msgstr "Микропрограмма:"
 
 msgid "The device doesn't say"
 msgstr "Устройство не сообщает"
 
 msgid "Firmware versions"
-msgstr "Версии прошивки"
+msgstr "Версии микропрограмм"
+
+msgid "System Firmware"
+msgstr "Микропрограмма системы"

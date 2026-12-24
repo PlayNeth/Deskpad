@@ -21794,3 +21794,6 @@ msgstr "Il dispositivo non la indica"
 
 msgid "Firmware versions"
 msgstr "Versioni del firmware"
+
+msgid "System Firmware"
+msgstr "Firmware di sistema"

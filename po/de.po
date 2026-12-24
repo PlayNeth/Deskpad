@@ -21794,3 +21794,6 @@ msgstr "Das Gerät gibt keine an"
 
 msgid "Firmware versions"
 msgstr "Firmwareversionen"
+
+msgid "System Firmware"
+msgstr "Systemfirmware"

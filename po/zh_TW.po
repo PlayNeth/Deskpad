@@ -21723,3 +21723,6 @@ msgstr "裝置未提供"
 
 msgid "Firmware versions"
 msgstr "韌體版本"
+
+msgid "System Firmware"
+msgstr "系統韌體"

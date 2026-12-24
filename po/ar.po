@@ -22078,3 +22078,6 @@ msgstr "الجهاز لا يذكره"
 
 msgid "Firmware versions"
 msgstr "إصدارات البرنامج الثابت"
+
+msgid "System Firmware"
+msgstr "البرنامج الثابت للنظام"
