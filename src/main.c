@@ -1242,6 +1242,127 @@ void wm_present(const Surface *s, Window win, int w, int h)
 	XRenderFreePicture(dpy, to.pic);
 }
 
+/* the display opened, and what there is to know about its screen; -1 when it's of no use */
+static int open_display(void)
+{
+	if (!(dpy = XOpenDisplay(NULL))) {
+		fprintf(stderr, "deskpad: can't open the display\n");
+		return -1;
+	}
+	screen = DefaultScreen(dpy);
+	root = RootWindow(dpy, screen);
+	sw = DisplayWidth(dpy, screen);
+	sh = DisplayHeight(dpy, screen);
+	if (DefaultVisual(dpy, screen)->class != TrueColor) {
+		fprintf(stderr, "deskpad: needs a TrueColor display\n");
+		return -1;
+	}
+	return 0;
+}
+
+/* the root's events taken, which only one window manager can; -1 when there's one already */
+static int become_wm(void)
+{
+	XSetErrorHandler(on_startup_error);
+	/* (StructureNotify: the root's own ConfigureNotify, when the screen changes size) */
+	XSelectInput(dpy, root, SubstructureRedirectMask | SubstructureNotifyMask | StructureNotifyMask | PropertyChangeMask |
+	                            ButtonPressMask);
+	XSync(dpy, False);
+	if (other_wm) {
+		fprintf(stderr, "deskpad: another window manager is running\n");
+		return -1;
+	}
+	XSetErrorHandler(on_error);
+	return 0;
+}
+
+/* Welcome: the first time, and when it was asked for again */
+static void welcome(void)
+{
+	char wpath[1024];
+	config_path(wpath, sizeof wpath, "deskpad.conf");
+	int show_welcome = (access(wpath, F_OK) != 0);
+	if (!show_welcome) {
+		Config *wc = config_load(wpath);
+		if (wc) {
+			if (config_get(wc, "deskpad", "welcomed", NULL) &&
+			    !config_bool(wc, "deskpad", "welcomed", 1))
+				show_welcome = 1;
+			config_free(wc);
+		}
+	}
+	if (show_welcome)
+		spawn("deskpad-welcome");
+}
+
+/* what each part of it has to do now, done; how long until the next (ms; -1: nothing's due) */
+static int run_ticks(void)
+{
+	int timeout = taskbar_tick(), m = menu_tick(), a = apps_tick(!menu_is_open()), pw = power_tick(), in = input_tick(),
+	    pd = pads_tick(), nt = night_tick(), cl = calendar_tick(), pg = clients_ping_tick(), tt = tray_tick(), sw = switcher_tick();
+	if (sw >= 0 && (timeout < 0 || sw < timeout))
+		timeout = sw;
+	if (tt >= 0 && (timeout < 0 || tt < timeout))
+		timeout = tt;
+	if (pg >= 0 && (timeout < 0 || pg < timeout))
+		timeout = pg;
+	if (cl >= 0 && (timeout < 0 || cl < timeout))
+		timeout = cl;
+	if (nt >= 0 && (timeout < 0 || nt < timeout))
+		timeout = nt;
+	if (in >= 0 && (timeout < 0 || in < timeout))
+		timeout = in;
+	if (pd >= 0 && (timeout < 0 || pd < timeout))
+		timeout = pd;
+	if (pw >= 0 && (timeout < 0 || pw < timeout))
+		timeout = pw;
+	if (a == -2) {   /* (the app list was rebuilt: pinned names and icons may have changed) */
+		taskbar_draw();
+		a = -1;
+	}
+	if (m >= 0 && (timeout < 0 || m < timeout))
+		timeout = m;
+	if (a >= 0 && (timeout < 0 || a < timeout))
+		timeout = a;
+	return timeout;
+}
+
+/* the events, till it's told to end */
+static void run(void)
+{
+	struct pollfd pfd[4] = {{ConnectionNumber(dpy), POLLIN, 0}, {apps_watch_fd(), POLLIN, 0}, {pads_fd, POLLIN, 0}, {-1, POLLIN, 0}};
+	int nfds = 4;   /* (a negative fd is skipped by poll) */
+	while (running) {
+		pfd[3].fd = run_fd();
+		XFlush(dpy);
+		int timeout = run_ticks();
+		pfd[1].revents = pfd[2].revents = pfd[3].revents = 0;
+		if (!XPending(dpy) && poll(pfd, (nfds_t)nfds, timeout) < 0 && errno != EINTR)
+			break;
+		if (pfd[1].fd >= 0 && (pfd[1].revents & POLLIN))
+			apps_changed();
+		if (pfd[2].fd >= 0 && (pfd[2].revents & POLLIN))
+			pads_changed();
+		if (pfd[3].fd >= 0 && (pfd[3].revents & (POLLIN | POLLHUP)))
+			run_read();
+		while (running && XPending(dpy)) {
+			XEvent e;
+			XNextEvent(dpy, &e);
+			handle(&e);
+		}
+	}
+}
+
+/* every window given back to the root as it was */
+static void let_windows_go(void)
+{
+	while (clients) {
+		if (clients->iconic)   /* a minimized window would be left unmapped and unreachable */
+			XMapWindow(dpy, clients->win);
+		unmanage(clients, UNMANAGE_RELEASE);
+	}
+}
+
 int main(int argc, char **argv)
 {
 	if (argc > 1 && (!strcmp(argv[1], "-v") || !strcmp(argv[1], "--version"))) {
@@ -1251,29 +1372,8 @@ int main(int argc, char **argv)
 	i18n_session_locale();   /* (Regional Options' language: for Deskpad and all it starts) */
 	i18n_init();
 	wm_rtl = ui_language_rtl();
-	if (!(dpy = XOpenDisplay(NULL))) {
-		fprintf(stderr, "deskpad: can't open the display\n");
+	if (open_display() < 0 || become_wm() < 0)
 		return 1;
-	}
-	screen = DefaultScreen(dpy);
-	root = RootWindow(dpy, screen);
-	sw = DisplayWidth(dpy, screen);
-	sh = DisplayHeight(dpy, screen);
-	if (DefaultVisual(dpy, screen)->class != TrueColor) {
-		fprintf(stderr, "deskpad: needs a TrueColor display\n");
-		return 1;
-	}
-
-	XSetErrorHandler(on_startup_error);
-	/* (StructureNotify: the root's own ConfigureNotify, when the screen changes size) */
-	XSelectInput(dpy, root, SubstructureRedirectMask | SubstructureNotifyMask | StructureNotifyMask | PropertyChangeMask |
-	                            ButtonPressMask);
-	XSync(dpy, False);
-	if (other_wm) {
-		fprintf(stderr, "deskpad: another window manager is running\n");
-		return 1;
-	}
-	XSetErrorHandler(on_error);
 
 	struct sigaction sa = {0};
 	sa.sa_handler = SIG_IGN;
@@ -1314,22 +1414,8 @@ int main(int argc, char **argv)
 	if (!getenv("DESKPAD_SESSION_SOUND")) {   /* (once a session: not again when Deskpad restarts itself) */
 		setenv("DESKPAD_SESSION_SOUND", "1", 1);
 		sound_event("login");
-		if (!getenv("DESKPAD_NO_WELCOME") && !getenv("DESKPAD_LOCALEDIR")) {
-			char wpath[1024];
-			config_path(wpath, sizeof wpath, "deskpad.conf");
-			int show_welcome = (access(wpath, F_OK) != 0);
-			if (!show_welcome) {
-				Config *wc = config_load(wpath);
-				if (wc) {
-					if (config_get(wc, "deskpad", "welcomed", NULL) &&
-					    !config_bool(wc, "deskpad", "welcomed", 1))
-						show_welcome = 1;
-					config_free(wc);
-				}
-			}
-			if (show_welcome)
-				spawn("deskpad-welcome");
-		}
+		if (!getenv("DESKPAD_NO_WELCOME") && !getenv("DESKPAD_LOCALEDIR"))
+			welcome();
 	}
 	grab_keys();
 	power_apply();
@@ -1344,60 +1430,10 @@ int main(int argc, char **argv)
 	scan();
 	taskbar_draw();
 
-	struct pollfd pfd[4] = {{ConnectionNumber(dpy), POLLIN, 0}, {apps_watch_fd(), POLLIN, 0}, {pads_fd, POLLIN, 0}, {-1, POLLIN, 0}};
-	int nfds = 4;   /* (a negative fd is skipped by poll) */
-	while (running) {
-		pfd[3].fd = run_fd();
-		XFlush(dpy);
-		int timeout = taskbar_tick(), m = menu_tick(), a = apps_tick(!menu_is_open()), pw = power_tick(), in = input_tick(),
-		    pd = pads_tick(), nt = night_tick(), cl = calendar_tick(), pg = clients_ping_tick(), tt = tray_tick(), sw = switcher_tick();
-		if (sw >= 0 && (timeout < 0 || sw < timeout))
-			timeout = sw;
-		if (tt >= 0 && (timeout < 0 || tt < timeout))
-			timeout = tt;
-		if (pg >= 0 && (timeout < 0 || pg < timeout))
-			timeout = pg;
-		if (cl >= 0 && (timeout < 0 || cl < timeout))
-			timeout = cl;
-		if (nt >= 0 && (timeout < 0 || nt < timeout))
-			timeout = nt;
-		if (in >= 0 && (timeout < 0 || in < timeout))
-			timeout = in;
-		if (pd >= 0 && (timeout < 0 || pd < timeout))
-			timeout = pd;
-		if (pw >= 0 && (timeout < 0 || pw < timeout))
-			timeout = pw;
-		if (a == -2) {   /* (the app list was rebuilt: pinned names and icons may have changed) */
-			taskbar_draw();
-			a = -1;
-		}
-		if (m >= 0 && (timeout < 0 || m < timeout))
-			timeout = m;
-		if (a >= 0 && (timeout < 0 || a < timeout))
-			timeout = a;
-		pfd[1].revents = pfd[2].revents = pfd[3].revents = 0;
-		if (!XPending(dpy) && poll(pfd, (nfds_t)nfds, timeout) < 0 && errno != EINTR)
-			break;
-		if (pfd[1].fd >= 0 && (pfd[1].revents & POLLIN))
-			apps_changed();
-		if (pfd[2].fd >= 0 && (pfd[2].revents & POLLIN))
-			pads_changed();
-		if (pfd[3].fd >= 0 && (pfd[3].revents & (POLLIN | POLLHUP)))
-			run_read();
-		while (running && XPending(dpy)) {
-			XEvent e;
-			XNextEvent(dpy, &e);
-			handle(&e);
-		}
-	}
+	run();
 
 	bell_restore();
-	/* give every window back to the root as it was */
-	while (clients) {
-		if (clients->iconic)   /* a minimized window would be left unmapped and unreachable */
-			XMapWindow(dpy, clients->win);
-		unmanage(clients, UNMANAGE_RELEASE);
-	}
+	let_windows_go();
 	tray_shutdown();
 	xsettings_shutdown();
 	XDeleteProperty(dpy, root, atoms[NET_SUPPORTING_WM_CHECK]);
