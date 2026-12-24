@@ -398,8 +398,11 @@ check:
 pot:
 	python3 tools/xgettext.py po/deskpad.pot src/*.c apps/cpl/*.c apps/explorer/*.c daemons/volume/*.c daemons/notify/*.c daemons/polkit/*.c daemons/padsvc/*.c daemons/lock/*.c daemons/connections/*.c apps/taskmgr/*.c apps/media/*.c apps/moviemaker/*.c apps/calc/*.c apps/shot/*.c apps/notepad/*.c apps/paint/*.c apps/archive/*.c apps/disks/*.c apps/security/*.c apps/defrag/main.c apps/firewall/*.c apps/clipboard/*.c daemons/greeter/*.c $(SMALL:%=apps/%/*.c) apps/works/*.c common/*.c common/applets.h data/org.deskpad.policy.in
 
-%.o: %.c common/util.h $(SAN_STAMP)
-	$(CC) $(CPPFLAGS) $(DP_CFLAGS) $(CFLAGS) -c -o $@ $<
+# (and all it includes, as the compiler tells it: the lists below are for what was compiled before that was kept. Made with
+# another idea of a window than the rest of a program has, an object would bring it down)
+%.o: %.c common/util.h common/ui.h $(SAN_STAMP)
+	$(CC) $(CPPFLAGS) $(DP_CFLAGS) $(CFLAGS) -MMD -MP -c -o $@ $<
+-include $(wildcard */*.d */*/*.d)
 
 common/bus.o $(CPL_OBJ) $(EXP_OBJ) $(NOTIFY_OBJ) $(POLKIT_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
 $(EXP_OBJ): DP_CFLAGS += -pthread
@@ -520,7 +523,7 @@ uninstall:
 	       $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers $(DESTDIR)$(PREFIX)/share/deskpad/logo.png $(DESTDIR)$(PREFIX)/share/deskpad/help
 
 clean:
-	rm -f $(BIN) deskpad-greeter $(GREETER_OBJ) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch $(SAN_STAMP) libdeskpad.so $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
+	rm -f $(wildcard */*.d */*/*.d) $(BIN) deskpad-greeter $(GREETER_OBJ) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch $(SAN_STAMP) libdeskpad.so $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
 	      $(NOTIFY_OBJ) $(POLKIT_OBJ) $(PADSVC_OBJ) $(LOCK_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ) $(MEDIA_OBJ) $(MOVIE_OBJ) $(CALC_OBJ) $(ARCHIVE_OBJ) \
 	      $(DISKS_OBJ) $(SECURITY_OBJ) $(DEFRAG_OBJ) $(FIREWALL_OBJ) $(CLIPBOARD_OBJ) $(SHOT_OBJ) $(NOTEPAD_OBJ) $(PAINT_OBJ) \
 	      $(PICS_OBJ) daemons/portal/main.o common/bus.o common/thumbs.o common/job.o common/hwinfo.o common/padcfg.o common/sound.o common/games.o daemons/games/run.o
