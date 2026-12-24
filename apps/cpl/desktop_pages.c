@@ -50,7 +50,6 @@ static char *pics[MAX_PICS];   /* (paths; [0] is None) */
 static int npics;
 static Widget *bg_preview, *pic_list, *fit_c, *color_c, *color_e;
 static int bg_changed;
-static const char *const pic_exts[] = {".png", ".jpg", ".jpeg", NULL};
 static Pixmap preview_pm;      /* (the desktop drawn at the screen's size, shrunk to the preview's) */
 static char preview_key[1200];
 
@@ -89,7 +88,7 @@ static int scan_package(const char *dir)
 	int best_fits = 0;
 	while (d && (de = readdir(d))) {
 		int w, h;
-		if (sscanf(de->d_name, "%dx%d.", &w, &h) != 2 || w <= 0 || h <= 0 || !file_has_ext(de->d_name, pic_exts))
+		if (sscanf(de->d_name, "%dx%d.", &w, &h) != 2 || w <= 0 || h <= 0 || !file_has_ext(de->d_name, image_exts))
 			continue;
 		long px = (long)w * h;
 		int fits = w >= sw && h >= sh;
@@ -122,7 +121,7 @@ static void scan(const char *dir, int depth)
 			continue;
 		if (S_ISDIR(st.st_mode) && depth > 0)
 			scan(p, depth - 1);
-		else if (S_ISREG(st.st_mode) && file_has_ext(de->d_name, pic_exts) && !image_is_variant(p))
+		else if (S_ISREG(st.st_mode) && file_has_ext(de->d_name, image_exts) && !image_is_variant(p))
 			add_pic(p);   /* (a picture's other shapes aren't listed: the desktop picks one for each monitor) */
 	}
 	if (d)
@@ -432,7 +431,7 @@ static void browse_clicked(Widget *w)
 		snprintf(start, sizeof start, "%s", pics[pic_list->value]);
 	else
 		config_user_dir("PICTURES", "Pictures", start, sizeof start);
-	file_browse(sheet->win, start, pic_exts, "image-x-generic", browse_picked);
+	file_browse(sheet->win, start, image_exts, "image-x-generic", browse_picked);
 }
 
 static Widget *on_bg(Widget *w)
@@ -826,7 +825,7 @@ static void lock_browse(Widget *w)
 		snprintf(start, sizeof start, "%s", lock_pic);
 	else
 		config_user_dir("PICTURES", "Pictures", start, sizeof start);
-	file_browse(sheet->win, start, pic_exts, "image-x-generic", lock_picked);
+	file_browse(sheet->win, start, image_exts, "image-x-generic", lock_picked);
 }
 
 static void lock_chosen(Widget *w)

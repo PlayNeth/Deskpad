@@ -35,6 +35,7 @@ int symbol_char(int c, const char *font);                  /* (a letter of Symbo
 void used_in(const Doc *d, uint8_t *pic, uint8_t *word);   /* (its pictures and addresses that are in its text: a mark for each) */
 void zip_attr(ZipOut *z, const char *k, const char *v);
 int pic_kind(const void *data, size_t n, const char **kind, int *w, int *h);   /* (a picture's kind and size, from its start; 0: not one that can be shown) */
+uint8_t *pic_png(Pic *p, size_t *n);
 void look_font(Look *l, const char *name);
 
 /* a table as it's read: its cells come one by one, and how many there are is known at its end */

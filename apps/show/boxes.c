@@ -2,6 +2,7 @@
 #include "../../common/browse.h"
 #include "../../common/config.h"
 #include "../../common/i18n.h"
+#include "../../common/image.h"
 #include "../works/print.h"
 #include "show.h"
 #include "util.h"
@@ -202,17 +203,16 @@ static void b_pic(const char *p)
 	else if (d && pic_kind(d, n, &kind, &w, &h))
 		back_pic = doc_pic(deck->pool, d, n, kind, w, h), b_kind(3);
 	else if (p && *p)
-		ui_message(_("Deskpad Show"), _("That isn't a picture that can be put in a document. PNG and JPEG are."));
+		ui_message(_("Deskpad Show"), _("That isn't a picture that can be put in a document. PNG, JPEG, GIF and BMP are."));
 	free(d);
 }
 static void b_browse(Widget *w)
 {
-	static const char *const exts[] = {".png", ".jpg", ".jpeg", NULL};
 	char dir[PATH_MAX];
 	(void)w;
 	if (!config_user_dir("PICTURES", "Pictures", dir, sizeof dir))
 		snprintf(dir, sizeof dir, "/");
-	file_browse(bwin, dir, exts, "image-x-generic", b_pic);
+	file_browse(bwin, dir, image_exts, "image-x-generic", b_pic);
 }
 static void c1_set(int c) { if (c >= 0) c1 = (uint32_t)c; if (!how_r[2]->value) b_kind(1); ui_damage(c1_b), ui_damage(see); }
 static void c2_set(int c) { if (c >= 0) c2 = (uint32_t)c; b_kind(2), ui_damage(c2_b); }

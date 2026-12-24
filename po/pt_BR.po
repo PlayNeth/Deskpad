@@ -17525,8 +17525,8 @@ msgid "Page Break"
 msgstr "Quebra de página"
 
 #: apps/write/cmds.c:379
-msgid "That isn't a picture that can be put in a document. PNG and JPEG are."
-msgstr "Essa imagem não pode ser colocada em um documento. PNG e JPEG podem."
+msgid "That isn't a picture that can be put in a document. PNG, JPEG, GIF and BMP are."
+msgstr "Essa imagem não pode ser colocada em um documento. PNG, JPEG, GIF e BMP podem."
 
 #: apps/write/cmds.c:390
 msgid "Insert Picture"

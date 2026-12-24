@@ -245,12 +245,12 @@ static void sig_picked(const char *p)
 	if (!ink || !p || !*p)
 		return;
 	if (!sig_from(p, 1))
-		ui_message(_("Signature"), _("That isn't a picture that can be put in a document. PNG and JPEG are."));
+		ui_message(_("Signature"), _("That isn't a picture that can be put in a document. PNG, JPEG, GIF and BMP are."));
 	ui_damage(ink);
 }
 static void ink_browse(Widget *w)
 {
-	static const char *const exts[] = {".png", ".jpg", ".jpeg", ".webp", NULL};
+	static const char *const exts[] = {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", NULL};
 	char dir[PATH_MAX];
 	(void)w;
 	if (!config_user_dir("PICTURES", "Pictures", dir, sizeof dir))

@@ -599,8 +599,7 @@ static void pic_browse(Widget *wd)
 		snprintf(start, sizeof start, "%s", p_face);
 	else
 		config_user_dir("PICTURES", "Pictures", start, sizeof start);
-	static const char *const exts[] = {".png", ".jpg", ".jpeg", NULL};
-	file_browse(props->win, start, exts, "image-x-generic", pic_browsed);
+	file_browse(props->win, start, image_exts, "image-x-generic", pic_browsed);
 }
 
 static void pic_none(Widget *wd)

@@ -113,13 +113,12 @@ int userpic_stock(char (*out)[512], int max)
 {
 	static const char *const dirs[] = {"/usr/share/pixmaps/faces", "/usr/share/plasma/avatars",
 	                                   "/usr/share/sddm/faces", "/usr/share/deskpad/faces"};
-	static const char *const exts[] = {".png", ".jpg", ".jpeg", NULL};
 	int n = 0;
 	for (size_t d = 0; d < sizeof dirs / sizeof *dirs; d++) {
 		DIR *dir = opendir(dirs[d]);
 		struct dirent *de;
 		while (dir && (de = readdir(dir)) && n < max) {
-			if (de->d_name[0] == '.' || !file_has_ext(de->d_name, exts))
+			if (de->d_name[0] == '.' || !file_has_ext(de->d_name, image_exts))
 				continue;
 			snprintf(out[n], 512, "%s/%s", dirs[d], de->d_name);
 			if (is_picture(out[n]))

@@ -835,15 +835,20 @@ static void para_rtf(Out *o, const Para *p, const char *end)
 					say(o, "{\\field{\\*\\fldinst %s}{\\fldrslt 1}}", what[l->field]);
 					continue;
 				}
-				const Pic *k = &d->pic[l->pic - 1];
+				Pic *k = &d->pic[l->pic - 1];
 				static const char hexs[] = "0123456789abcdef";
-				if (strcmp(k->kind, "png") && strcmp(k->kind, "jpeg"))
+				int own = !strcmp(k->kind, "png") || !strcmp(k->kind, "jpeg");   /* (the kinds it has: any other goes as a PNG) */
+				size_t n = k->n;
+				uint8_t *made = own ? NULL : pic_png(k, &n);
+				const uint8_t *data = own ? k->data : made;
+				if (!data)
 					continue;
-				say(o, "{\\pict\\%sblip\\picw%d\\pich%d\\picwgoal%d\\pichgoal%d\n", k->kind, k->w, k->h, l->pw, l->ph);
-				for (size_t q = 0; q < k->n; q++) {
-					char h[3] = {hexs[k->data[q] >> 4], hexs[k->data[q] & 15], '\n'};
+				say(o, "{\\pict\\%sblip\\picw%d\\pich%d\\picwgoal%d\\pichgoal%d\n", own ? k->kind : "png", k->w, k->h, l->pw, l->ph);
+				for (size_t q = 0; q < n; q++) {
+					char h[3] = {hexs[data[q] >> 4], hexs[data[q] & 15], '\n'};
 					buf_add(&o->b, h, q % 64 == 63 ? 3 : 2);
 				}
+				free(made);
 				say(o, "}");
 			}
 		} else

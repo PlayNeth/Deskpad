@@ -424,7 +424,7 @@ void picture_put(const void *data, size_t n)
 	const char *kind;
 	int w, h;
 	if (!pic_kind(data, n, &kind, &w, &h)) {
-		ui_message(_("Deskpad Show"), _("That isn't a picture that can be put in a document. PNG and JPEG are."));
+		ui_message(_("Deskpad Show"), _("That isn't a picture that can be put in a document. PNG, JPEG, GIF and BMP are."));
 		return;
 	}
 	leave_text();

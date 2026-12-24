@@ -19,6 +19,8 @@
 
 const char *const image_fits[5] = {"fill", "fit", "center", "tile", "stretch"};
 
+const char *const image_exts[] = {".png", ".jpg", ".jpeg", ".gif", ".bmp", NULL};
+
 #define MAX_SIDE 16384
 
 /* straight alpha to premultiplied: each colour times its alpha, divided by 255 (rounded down). With SSE2, four
@@ -150,6 +152,251 @@ static int load_jpeg(const char *path, Image *img)
 	return 0;
 }
 
+/* ---- GIF and BMP: small enough to read here ---- */
+
+typedef struct { const uint8_t *p; size_t n, at; } Bytes;
+
+static int byte_of(Bytes *b) { return b->at < b->n ? b->p[b->at++] : -1; }
+static uint32_t le(const uint8_t *p, int n)
+{
+	uint32_t v = 0;
+	for (int i = 0; i < n; i++)
+		v |= (uint32_t)p[i] << 8 * i;
+	return v;
+}
+
+static int room_for(Image *img, int w, int h)   /* (all of it see-through) */
+{
+	if (w < 1 || h < 1 || w > MAX_SIDE || h > MAX_SIDE || !(img->px = calloc((size_t)w * (size_t)h, 4)))
+		return -1;
+	img->w = w, img->h = h;
+	return 0;
+}
+
+static void palette_of(uint32_t *to, const uint8_t *p, int n)   /* (a GIF's: red, green, blue) */
+{
+	for (int i = 0; i < n; i++, p += 3)
+		to[i] = 0xff000000u | (uint32_t)p[0] << 16 | (uint32_t)p[1] << 8 | p[2];
+}
+
+/* a frame's pixels, unpacked (LZW: a code stands for one that was there before and a pixel after it), each in its place
+   among the picture's; a file cut short: as much as there is */
+static void gif_pixels(Bytes *b, Image *img, const uint32_t *pal, int clear_at, int x0, int y0, int w, int h, int mixed)
+{
+	static const uint8_t from[] = {0, 4, 2, 1}, by[] = {8, 8, 4, 2};   /* (mixed: every eighth row first, then those between) */
+	uint16_t before[4096];
+	uint8_t last[4096], out[4097];
+	int least = byte_of(b), left = 0, bits = 0, x = 0, y = 0, pass = 0;
+	uint32_t held = 0;
+	if (least < 1 || least > 11)
+		return;
+	int clear = 1 << least, size = least + 1, next = clear + 2, old = -1, first = 0;
+	for (int i = 0; i < clear; i++)
+		before[i] = 0, last[i] = (uint8_t)i;
+	for (;;) {
+		while (bits < size) {
+			if (!left && (left = byte_of(b)) <= 0)   /* (its bytes come in runs, each with its length before it) */
+				return;
+			int c = byte_of(b);
+			if (c < 0)
+				return;
+			held |= (uint32_t)c << bits, bits += 8, left--;
+		}
+		int code = (int)(held & ((1u << size) - 1)), n = 0;
+		held >>= size, bits -= size;
+		if (code == clear) {
+			size = least + 1, next = clear + 2, old = -1;
+			continue;
+		}
+		if (code == clear + 1 || code > next || (old < 0 && code >= clear) || (code == next && next == 4096))
+			return;
+		int c = code;
+		if (code == next)   /* (the one being made: the last again, and its own first pixel) */
+			out[n++] = (uint8_t)first, c = old;
+		for (; c >= clear; c = before[c])
+			out[n++] = last[c];
+		out[n++] = last[c], first = last[c];
+		if (old >= 0 && next < 4096) {
+			before[next] = (uint16_t)old, last[next++] = (uint8_t)first;
+			if (next == 1 << size && size < 12)
+				size++;
+		}
+		old = code;
+		while (n > 0) {
+			int k = out[--n];
+			if (k != clear_at && x0 + x < img->w && y0 + y < img->h)
+				img->px[(size_t)(y0 + y) * (size_t)img->w + (size_t)(x0 + x)] = pal[k];
+			if (++x < w)
+				continue;
+			x = 0, y += mixed ? by[pass] : 1;
+			while (mixed && y >= h && pass < 3)
+				y = from[++pass];
+			if (y >= h)
+				return;
+		}
+	}
+}
+
+static int load_gif(Bytes b, Image *img)   /* (its first picture: what a page can show of one that moves) */
+{
+	uint32_t pal[256] = {0};
+	int clear_at = -1, c;
+	if (b.n < 13 || room_for(img, (int)le(b.p + 6, 2), (int)le(b.p + 8, 2)) != 0)
+		return -1;
+	int flags = b.p[10], n = flags & 128 ? 2 << (flags & 7) : 0;
+	b.at = 13;
+	if (b.n < b.at + (size_t)n * 3)
+		goto bad;
+	palette_of(pal, b.p + b.at, n), b.at += (size_t)n * 3;
+	while ((c = byte_of(&b)) == '!') {   /* (what's said before it: one of them, which colour is see-through) */
+		int kind = byte_of(&b);
+		for (int l = byte_of(&b); l > 0; l = byte_of(&b)) {
+			if (b.at + (size_t)l > b.n)
+				goto bad;
+			if (kind == 0xf9 && l >= 4)
+				clear_at = b.p[b.at] & 1 ? b.p[b.at + 3] : -1;
+			b.at += (size_t)l;
+		}
+	}
+	if (c != ',' || b.n < b.at + 9)
+		goto bad;
+	const uint8_t *f = b.p + b.at;
+	n = f[8] & 128 ? 2 << (f[8] & 7) : 0, b.at += 9;
+	if (b.n < b.at + (size_t)n * 3)
+		goto bad;
+	palette_of(pal, b.p + b.at, n), b.at += (size_t)n * 3;
+	int w = (int)le(f + 4, 2), h = (int)le(f + 6, 2);
+	if (w > 0 && h > 0)
+		gif_pixels(&b, img, pal, clear_at, (int)le(f, 2), (int)le(f + 2, 2), w, h, f[8] >> 6 & 1);
+	return 0;
+bad:
+	free(img->px), img->px = NULL;
+	return -1;
+}
+
+/* a BMP's size and which way up it is: 0 when it has one */
+static int bmp_size(const uint8_t *p, size_t n, int *w, int *h, int *down)
+{
+	if (n < 26)
+		return -1;
+	int old = le(p + 14, 4) == 12;   /* (OS/2's) */
+	int32_t a = (int32_t)(old ? le(p + 18, 2) : le(p + 18, 4)), b = (int32_t)(old ? le(p + 20, 2) : le(p + 22, 4));
+	*down = b < 0;
+	if (a < 1 || a > MAX_SIDE || !b || b > MAX_SIDE || b < -MAX_SIDE)
+		return -1;
+	*w = a, *h = b < 0 ? -b : b;
+	return 0;
+}
+
+static uint32_t part_of(uint32_t v, uint32_t mask)   /* (a colour's bits in it, as 0 to 255) */
+{
+	if (!mask)
+		return 0;
+	uint32_t most = mask >> __builtin_ctz(mask);
+	return (uint32_t)((uint64_t)((v & mask) >> __builtin_ctz(mask)) * 255 / most);
+}
+
+/* packed runs (8 or 4 bits a pixel): so many of a colour, or so many as they are; the ends of rows, of the picture, and
+   moves to elsewhere in it */
+static void bmp_runs(Bytes *b, Image *img, const uint32_t *pal, int bits, int down)
+{
+	int x = 0, y = 0;
+	for (;;) {
+		int n = byte_of(b), v = byte_of(b);
+		if (n < 0 || v < 0 || y >= img->h || (!n && v == 1))
+			return;
+		if (!n && !v) {
+			x = 0, y++;
+			continue;
+		}
+		if (!n && v == 2) {
+			int dx = byte_of(b), dy = byte_of(b);
+			if (dx < 0 || dy < 0)
+				return;
+			x += dx, y += dy;
+			continue;
+		}
+		int own = !n, count = own ? v : n, c = v;
+		size_t from = b->at;
+		for (int i = 0; i < count; i++, x++) {
+			if (own && (bits == 8 || !(i & 1)) && (c = byte_of(b)) < 0)
+				return;
+			int k = bits == 8 ? c : i & 1 ? c & 15 : c >> 4;
+			if (x < img->w)
+				img->px[(size_t)(down ? y : img->h - 1 - y) * (size_t)img->w + (size_t)x] = pal[k];
+		}
+		if (own && (b->at - from) & 1)   /* (they fill whole pairs of bytes) */
+			b->at++;
+	}
+}
+
+static int load_bmp(Bytes b, Image *img)
+{
+	uint32_t pal[256], mask[4] = {0xff0000, 0xff00, 0xff, 0};
+	int w, h, down, some = 0;
+	if (bmp_size(b.p, b.n, &w, &h, &down) != 0)
+		return -1;
+	uint32_t head = le(b.p + 14, 4), data = le(b.p + 10, 4);
+	int old = head == 12;
+	if ((!old && (head < 40 || b.n < 54)) || head > b.n - 14 || data > b.n)
+		return -1;
+	int bits = (int)le(b.p + (old ? 24 : 28), 2), pack = old ? 0 : (int)le(b.p + 30, 4);
+	size_t table = 14 + (size_t)head;
+	if (pack == 3 || pack == 6) {   /* (which bits are which colour) */
+		int k = head >= 56 || pack == 6 ? 4 : 3;
+		if (b.n < 54 + 4 * (size_t)k)
+			return -1;
+		for (int i = 0; i < k; i++)
+			mask[i] = le(b.p + 54 + 4 * i, 4);
+		table = head == 40 ? 54 + 4 * (size_t)k : table;
+	} else if (bits == 16)
+		mask[0] = 0x7c00, mask[1] = 0x3e0, mask[2] = 0x1f;
+	if (!((pack == 0 && (bits == 1 || bits == 4 || bits == 8 || bits == 16 || bits == 24 || bits == 32)) || (pack == 1 && bits == 8) || (pack == 2 && bits == 4) ||
+	      ((pack == 3 || pack == 6) && (bits == 16 || bits == 32))))
+		return -1;
+	for (int i = 0; i < 256; i++) {
+		size_t at = table + (size_t)i * (old ? 3 : 4);
+		pal[i] = 0xff000000u | (bits <= 8 && at + 3 <= b.n ? le(b.p + at, 3) : 0);
+	}
+	if (room_for(img, w, h) != 0)
+		return -1;
+	b.at = data;
+	if (pack == 1 || pack == 2) {
+		bmp_runs(&b, img, pal, bits, down);
+		return 0;
+	}
+	size_t row = ((size_t)w * (size_t)bits + 31) / 32 * 4;
+	for (int y = 0; y < h && data + row * ((size_t)y + 1) <= b.n; y++) {
+		const uint8_t *p = b.p + data + row * (size_t)y;
+		uint32_t *to = img->px + (size_t)(down ? y : h - 1 - y) * (size_t)w;
+		for (int x = 0; x < w; x++)
+			if (bits <= 8)
+				to[x] = pal[p[x * bits / 8] >> (8 - bits - x * bits % 8) & ((1 << bits) - 1)];
+			else if (bits == 24)
+				to[x] = 0xff000000u | le(p + 3 * x, 3);
+			else {
+				uint32_t v = le(p + x * bits / 8, bits / 8), a = mask[3] ? part_of(v, mask[3]) : 255;
+				to[x] = a << 24 | part_of(v, mask[0]) << 16 | part_of(v, mask[1]) << 8 | part_of(v, mask[2]);
+				some |= a != 0;
+			}
+	}
+	for (size_t i = 0; bits > 24 && mask[3] && !some && i < (size_t)w * (size_t)h; i++)   /* (see-through, all of it: it doesn't mean it) */
+		img->px[i] |= 0xff000000u;
+	premultiply(img);
+	return 0;
+}
+
+/* a file's bytes, for those two: free's */
+static uint8_t *bytes_of(FILE *f, size_t *n)
+{
+	long size = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
+	uint8_t *p = size > 0 && size <= 1L << 30 ? malloc((size_t)size) : NULL;
+	rewind(f);
+	if (p && (*n = fread(p, 1, (size_t)size, f)) == 0)
+		free(p), p = NULL;
+	return p;
+}
+
 int image_load(const char *path, Image *img)
 {
 	memset(img, 0, sizeof *img);
@@ -158,7 +405,16 @@ int image_load(const char *path, Image *img)
 	if (!f)
 		return -1;
 	size_t n = fread(magic, 1, 4, f);
+	int gif = n == 4 && !memcmp(magic, "GIF8", 4), bmp = n == 4 && !memcmp(magic, "BM", 2);
+	Bytes b = {0};
+	uint8_t *all = gif || bmp ? bytes_of(f, &b.n) : NULL;
 	fclose(f);
+	if (gif || bmp) {
+		b.p = all;
+		int r = !all ? -1 : gif ? load_gif(b, img) : load_bmp(b, img);
+		free(all);
+		return r;
+	}
 	if (n == 4 && magic[0] == 0x89 && magic[1] == 'P' && magic[2] == 'N' && magic[3] == 'G')
 		return load_png(path, img);
 	if (n >= 3 && magic[0] == 0xff && magic[1] == 0xd8 && magic[2] == 0xff)
@@ -169,11 +425,21 @@ int image_load(const char *path, Image *img)
 int image_size(const char *path, int *w, int *h)
 {
 	FILE *f = fopen(path, "rb");
-	unsigned char magic[4] = {0};
+	unsigned char magic[26] = {0};
 	if (!f)
 		return -1;
-	size_t n = fread(magic, 1, 4, f);
-	if (n == 4 && magic[0] == 0x89 && magic[1] == 'P' && magic[2] == 'N' && magic[3] == 'G') {
+	size_t n = fread(magic, 1, sizeof magic, f);
+	if (n >= 10 && !memcmp(magic, "GIF8", 4)) {
+		fclose(f);
+		*w = (int)le(magic + 6, 2), *h = (int)le(magic + 8, 2);
+		return *w > 0 && *h > 0 ? 0 : -1;
+	}
+	if (n == sizeof magic && !memcmp(magic, "BM", 2)) {
+		int down;
+		fclose(f);
+		return bmp_size(magic, n, w, h, &down);
+	}
+	if (n >= 4 && magic[0] == 0x89 && magic[1] == 'P' && magic[2] == 'N' && magic[3] == 'G') {
 		fclose(f);
 		png_image p;
 		memset(&p, 0, sizeof p);
@@ -209,15 +475,13 @@ int image_size(const char *path, int *w, int *h)
 
 /* ---- a picture's other shapes ---- */
 
-static const char *const pic_types[] = {".png", ".jpg", ".jpeg", NULL};
-
 /* "Name (4x3).jpg": the length of "Name", and the shape (4, 3); 0 when it isn't such a name */
 static size_t variant_of(const char *name, int *vw, int *vh)
 {
 	const char *dot = strrchr(name, '.');
 	int type = 0;
-	for (int i = 0; dot && pic_types[i]; i++)
-		type |= !strcasecmp(dot, pic_types[i]);
+	for (int i = 0; dot && image_exts[i]; i++)
+		type |= !strcasecmp(dot, image_exts[i]);
 	if (!type || dot - name < 7 || dot[-1] != ')')
 		return 0;
 	const char *p = dot - 1;
@@ -285,9 +549,9 @@ int image_is_variant(const char *path)
 	const char *slash = strrchr(path, '/'), *name = slash ? slash + 1 : path;
 	int vw, vh;
 	size_t stem = variant_of(name, &vw, &vh);
-	for (int i = 0; stem && pic_types[i]; i++) {
+	for (int i = 0; stem && image_exts[i]; i++) {
 		char p[2048];
-		snprintf(p, sizeof p, "%.*s%s", (int)((size_t)(name - path) + stem), path, pic_types[i]);
+		snprintf(p, sizeof p, "%.*s%s", (int)((size_t)(name - path) + stem), path, image_exts[i]);
 		if (access(p, F_OK) == 0)
 			return 1;
 	}

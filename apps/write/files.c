@@ -145,9 +145,10 @@ int pic_kind(const void *data, size_t n, const char **kind, int *w, int *h)
 		}
 	} else if (n > 10 && !memcmp(p, "GIF8", 4))
 		*kind = "gif", *w = p[6] | p[7] << 8, *h = p[8] | p[9] << 8;
-	else if (n > 26 && !memcmp(p, "BM", 2))
-		*kind = "bmp", *w = p[18] | p[19] << 8, *h = p[22] | p[23] << 8;
-	else
+	else if (n > 26 && !memcmp(p, "BM", 2)) {
+		uint32_t up = (uint32_t)p[22] | (uint32_t)p[23] << 8 | (uint32_t)p[24] << 16 | (uint32_t)p[25] << 24;
+		*kind = "bmp", *w = p[18] | p[19] << 8, *h = (int)(up >> 31 ? -up : up);   /* (less than 0: from the top down) */
+	} else
 		return 0;
 	return *w > 0 && *h > 0;
 }
@@ -533,10 +534,6 @@ int file_save(Doc *d, const char *path, int kind) { return put_file(path, made, 
 unsigned file_loses(const Doc *d, int kind)
 {
 	unsigned l = d->lost;
-	if (kind == FILE_RTF)   /* (it has only two kinds of picture) */
-		for (int i = 0; i < d->nlook; i++)
-			if (d->look[i].pic && strcmp(d->pic[d->look[i].pic - 1].kind, "png") && strcmp(d->pic[d->look[i].pic - 1].kind, "jpeg"))
-				l |= LOST_PICS;
 	if (kind == FILE_TXT) {
 		for (int i = 0; i < d->text[BODY].n; i++) {
 			const Para *p = &d->text[BODY].p[i];

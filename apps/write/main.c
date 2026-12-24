@@ -5,6 +5,7 @@
 #include "../../common/config.h"
 #include "../../common/fontpref.h"
 #include "../../common/i18n.h"
+#include "../../common/image.h"
 #include "../../common/proof.h"
 #include "../../common/recent.h"
 #include "../works/print.h"
@@ -756,11 +757,10 @@ static void run(UiWindow *uw, int id)
 	case M_BODY: text_go(BODY, -1); break;
 	case M_BREAK: insert_break(); break;
 	case M_PICTURE: {
-		static const char *const exts[] = {".png", ".jpg", ".jpeg", NULL};
 		char dir[PATH_MAX];
 		if (!config_user_dir("PICTURES", "Pictures", dir, sizeof dir))
 			place(dir, sizeof dir);
-		file_browse(win, dir, exts, "image-x-generic", pic_picked);
+		file_browse(win, dir, image_exts, "image-x-generic", pic_picked);
 		break;
 	}
 	case M_LINK: link_box(); break;

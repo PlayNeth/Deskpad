@@ -1,4 +1,4 @@
-/* Pictures from files (PNG through libpng, JPEG through libjpeg), and drawn scaled onto an X drawable: the
+/* Pictures from files (PNG through libpng, JPEG through libjpeg; GIF, its first picture, and BMP), and drawn scaled onto an X drawable: the
  * desktop's wallpaper, and its preview in Display Properties.
  *
  * A wallpaper can come in more than one shape: beside "Name.jpg", "Name (4x3).jpg" (any "(WxH)", in any of the
@@ -14,6 +14,7 @@
 
 typedef struct { int w, h; uint32_t *px; } Image;   /* 0xAARRGGBB, premultiplied */
 
+extern const char *const image_exts[];   /* (what their names end in, for a file box; NULL at the end) */
 /* 0 when it worked (the caller frees img->px); pictures past 16384 on a side aren't read */
 int image_load(const char *path, Image *img);
 /* a picture's size, from its header alone: 0 when it could be read */

@@ -799,7 +799,7 @@ static void picture_picked(const char *p)
 	Image im = {0};
 	if (!p || !*p || image_load(p, &im) != 0) {
 		if (p && *p)
-			ui_message(_("Deskpad Folio"), _("That isn't a picture that can be put in a document. PNG and JPEG are."));
+			ui_message(_("Deskpad Folio"), _("That isn't a picture that can be put in a document. PNG, JPEG, GIF and BMP are."));
 		return;
 	}
 	for (size_t i = 0; i < (size_t)im.w * (size_t)im.h; i++) {   /* (its colours as they are, not dimmed by what's clear) */
@@ -812,11 +812,10 @@ static void picture_picked(const char *p)
 }
 static void picture_dialog(void)
 {
-	static const char *const exts[] = {".png", ".jpg", ".jpeg", NULL};
 	char d[PATH_MAX];
 	if (!config_user_dir("PICTURES", "Pictures", d, sizeof d))
 		folder(d, sizeof d);
-	file_browse(win, d, exts, "image-x-generic", picture_picked);
+	file_browse(win, d, image_exts, "image-x-generic", picture_picked);
 }
 
 void go_uri(const char *u)

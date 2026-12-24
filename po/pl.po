@@ -15962,8 +15962,8 @@ msgid "Signature"
 msgstr "Podpis"
 
 #: apps/folio/boxes.c:261 apps/folio/main.c:834 apps/write/cmds.c:379 apps/show/acts.c:420 apps/show/boxes.c:265
-msgid "That isn't a picture that can be put in a document. PNG and JPEG are."
-msgstr "Tego obrazu nie można wstawić do dokumentu. Można wstawiać obrazy PNG i JPEG."
+msgid "That isn't a picture that can be put in a document. PNG, JPEG, GIF and BMP are."
+msgstr "Tego obrazu nie można wstawić do dokumentu. Można wstawiać obrazy PNG, JPEG, GIF i BMP."
 
 #: apps/folio/boxes.c:306
 msgid "Click where the signature goes, or drag to say how big it is."
