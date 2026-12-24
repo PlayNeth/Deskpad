@@ -118,6 +118,13 @@ static int joins(uint32_t c)
 	       (c >= 0xe0020 && c <= 0xe007f);
 }
 
+/* marks that are there and not seen (spaces of no width, the direction's marks and isolates): fonts draw a box for them, so
+   it's HarfBuzz that has to be told of them, which leaves them out */
+static int unseen(uint32_t c)
+{
+	return (c >= 0x200b && c <= 0x200f) || (c >= 0x2060 && c <= 0x2069) || c == 0x61c || c == 0xfeff;
+}
+
 static int regional(uint32_t c)
 {
 	return c >= 0x1f1e6 && c <= 0x1f1ff;
@@ -605,7 +612,7 @@ static int layout(BFont *f, const char *s, int len, Placed *out, int max, int *w
 				continue;
 			}
 		}
-		faces[i] = c < BMP && prim(f, c) >= 0 ? 0 : face_for(f, c);
+		faces[i] = unseen(c) ? (i > 0 ? faces[i - 1] : 0) : c < BMP && prim(f, c) >= 0 ? 0 : face_for(f, c);
 	}
 	/* the bidirectional algorithm's levels: even left to right, odd right to left (the paragraph's direction from
 	   its first letter, left to right when it has none) */
@@ -660,7 +667,7 @@ static int layout(BFont *f, const char *s, int len, Placed *out, int max, int *w
 		Face *fa = &f->faces[fi];
 		int plain = fi == 0 && !dir && !f->exact;   /* (the main font's plain text: the fast way) */
 		for (int q = i; q < j && plain; q++)
-			plain = !joins(cps[q]) && prim(f, cps[q]) >= 0 && !(cps[q] >= 0x590 && cps[q] < 0x2000);
+			plain = !joins(cps[q]) && !unseen(cps[q]) && prim(f, cps[q]) >= 0 && !(cps[q] >= 0x590 && cps[q] < 0x2000);
 		if (plain) {
 			for (int q = i; q < j && k < max; q++) {
 				int e = prim(f, cps[q]);
