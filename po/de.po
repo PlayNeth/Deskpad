@@ -21773,3 +21773,24 @@ msgstr "In den Zellen, über die diese Pivot-Tabellen wachsen würden, steht ber
 
 msgid "These pivot tables can't be refreshed, and were left as they were:"
 msgstr "Diese Pivot-Tabellen können nicht aktualisiert werden und wurden so gelassen, wie sie waren:"
+
+msgid "Embedded controller"
+msgstr "Embedded Controller"
+
+msgid "Microcode"
+msgstr "Mikrocode"
+
+msgid "Video BIOS"
+msgstr "Video-BIOS"
+
+msgid "Device release"
+msgstr "Geräteversion"
+
+msgid "Firmware Version:"
+msgstr "Firmwareversion:"
+
+msgid "The device doesn't say"
+msgstr "Das Gerät gibt keine an"
+
+msgid "Firmware versions"
+msgstr "Firmwareversionen"

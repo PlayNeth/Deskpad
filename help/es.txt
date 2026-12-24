@@ -606,7 +606,7 @@ Opciones de energía, en el Panel de control, establece cuándo se apaga la pant
 
 @ admin-tools | Herramientas administrativas | Herramientas administrativas; Administrador de dispositivos; Servicios; Visor de sucesos; Información del sistema; Administración de discos; Liberador de espacio en disco
 Herramientas administrativas, en el Panel de control, contiene los programas que cuidan del equipo.
-- Administrador de dispositivos: el hardware y los controladores que utiliza
+- Administrador de dispositivos: el hardware, los controladores que utiliza y las versiones de su firmware
 - Servicios: los programas que se ejecutan en segundo plano, para iniciarlos, detenerlos o deshabilitarlos
 - Visor de sucesos: lo que ha registrado el sistema
 - Información del sistema: el procesador, la memoria, los discos y todo lo demás del equipo

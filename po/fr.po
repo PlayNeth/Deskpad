@@ -21773,3 +21773,24 @@ msgstr "Il y a déjà quelque chose dans les cellules sur lesquelles ces tableau
 
 msgid "These pivot tables can't be refreshed, and were left as they were:"
 msgstr "Ces tableaux croisés dynamiques ne peuvent pas être actualisés et ont été laissés tels quels :"
+
+msgid "Embedded controller"
+msgstr "Contrôleur intégré"
+
+msgid "Microcode"
+msgstr "Microcode"
+
+msgid "Video BIOS"
+msgstr "BIOS vidéo"
+
+msgid "Device release"
+msgstr "Version du périphérique"
+
+msgid "Firmware Version:"
+msgstr "Microprogramme :"
+
+msgid "The device doesn't say"
+msgstr "Le périphérique ne l'indique pas"
+
+msgid "Firmware versions"
+msgstr "Versions du microprogramme"

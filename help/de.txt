@@ -606,7 +606,7 @@ Der Ordner "Schriftarten" in der Systemsteuerung zeigt alle installierten Schrif
 
 @ admin-tools | Verwaltung | Verwaltung; Geräte-Manager; Dienste; Ereignisanzeige; Systeminformationen; Datenträgerverwaltung; Datenträgerbereinigung
 "Verwaltung" in der Systemsteuerung enthält die Programme, die sich um den Computer kümmern.
-- Geräte-Manager: die Hardware und die verwendeten Treiber
+- Geräte-Manager: die Hardware, die verwendeten Treiber und die Firmwareversionen
 - Dienste: die im Hintergrund laufenden Programme, zum Starten, Beenden oder Deaktivieren
 - Ereignisanzeige: was das System protokolliert hat
 - Systeminformationen: Prozessor, Arbeitsspeicher, Datenträger und alles andere im Computer

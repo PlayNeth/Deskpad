@@ -606,7 +606,7 @@ Opcje zasilania w Panelu sterowania ustawiają, kiedy ekran się wyłącza, a ko
 
 @ admin-tools | Narzędzia administracyjne | Narzędzia administracyjne; Menedżer urządzeń; Usługi; Podgląd zdarzeń; Informacje o systemie; Zarządzanie dyskami; Oczyszczanie dysku
 Narzędzia administracyjne w Panelu sterowania zawierają programy służące do dbania o komputer.
-- Menedżer urządzeń: sprzęt i używane przez niego sterowniki
+- Menedżer urządzeń: sprzęt, używane przez niego sterowniki i wersje firmware
 - Usługi: programy działające w tle, do uruchamiania, zatrzymywania lub wyłączania
 - Podgląd zdarzeń: to, co system zapisał w dzienniku
 - Informacje o systemie: procesor, pamięć, dyski i wszystko inne w komputerze

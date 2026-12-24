@@ -606,7 +606,7 @@ Opzioni risparmio energia, nel Pannello di controllo, imposta quando lo schermo 
 
 @ admin-tools | Strumenti di amministrazione | Strumenti di amministrazione; Gestione periferiche; Servizi; Visualizzatore eventi; Informazioni di sistema; Gestione disco; Pulizia disco
 Strumenti di amministrazione, nel Pannello di controllo, contiene i programmi per la gestione del computer.
-- Gestione periferiche: l'hardware e i driver utilizzati
+- Gestione periferiche: l'hardware, i driver utilizzati e le versioni del firmware
 - Servizi: i programmi eseguiti in background, da avviare, arrestare o disattivare
 - Visualizzatore eventi: ciò che il sistema ha registrato
 - Informazioni di sistema: il processore, la memoria, i dischi e tutto il resto del computer

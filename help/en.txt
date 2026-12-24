@@ -606,7 +606,7 @@ Power Options, in the Control Panel, sets when the screen turns off and the comp
 
 @ admin-tools | Administrative Tools | Administrative Tools; Device Manager; Services; Event Viewer; System Information; Disk Management; Disk Cleanup
 Administrative Tools, in the Control Panel, holds the programs that look after the computer.
-- Device Manager: the hardware and the drivers it uses
+- Device Manager: the hardware, the drivers it uses and its firmware's versions
 - Services: the programs that run in the background, to start, stop or disable
 - Event Viewer: what the system has logged
 - System Information: the processor, the memory, the disks and everything else in the computer

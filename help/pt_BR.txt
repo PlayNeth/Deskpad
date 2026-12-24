@@ -606,7 +606,7 @@ As Opções de energia, no Painel de Controle, definem quando a tela se apaga e 
 
 @ admin-tools | Ferramentas Administrativas | Ferramentas Administrativas; Gerenciador de Dispositivos; Serviços; Visualizador de Eventos; Informações do Sistema; Gerenciamento de disco; Limpeza de Disco
 As Ferramentas Administrativas, no Painel de Controle, reúnem os programas que cuidam do computador.
-- Gerenciador de Dispositivos: o hardware e os drivers que ele usa
+- Gerenciador de Dispositivos: o hardware, os drivers que ele usa e as versões do firmware
 - Serviços: os programas que rodam em segundo plano, para iniciar, parar ou desativar
 - Visualizador de Eventos: o que o sistema registrou
 - Informações do Sistema: o processador, a memória, os discos e tudo o mais que há no computador

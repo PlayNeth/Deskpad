@@ -606,7 +606,7 @@ Options d'alimentation, dans le Panneau de configuration, règle le moment où l
 
 @ admin-tools | Outils d'administration | Outils d'administration; Gestionnaire de périphériques; Services; Observateur d'événements; Informations système; Gestion des disques; Nettoyage de disque
 Outils d'administration, dans le Panneau de configuration, contient les programmes qui entretiennent l'ordinateur.
-- Gestionnaire de périphériques : le matériel et les pilotes qu'il utilise
+- Gestionnaire de périphériques : le matériel, les pilotes qu'il utilise et les versions de son microprogramme
 - Services : les programmes qui s'exécutent en arrière-plan, à démarrer, arrêter ou désactiver
 - Observateur d'événements : ce que le système a consigné dans son journal
 - Informations système : le processeur, la mémoire, les disques et tout le reste de l'ordinateur

@@ -22057,3 +22057,24 @@ msgstr "يوجد شيء بالفعل في الخلايا التي ستمتد ف�
 
 msgid "These pivot tables can't be refreshed, and were left as they were:"
 msgstr "لا يمكن تحديث هذه الجداول المحورية، وتُركت كما كانت:"
+
+msgid "Embedded controller"
+msgstr "وحدة التحكم المضمنة"
+
+msgid "Microcode"
+msgstr "الرمز المصغر"
+
+msgid "Video BIOS"
+msgstr "بيوس الفيديو"
+
+msgid "Device release"
+msgstr "إصدار الجهاز"
+
+msgid "Firmware Version:"
+msgstr "إصدار البرنامج الثابت:"
+
+msgid "The device doesn't say"
+msgstr "الجهاز لا يذكره"
+
+msgid "Firmware versions"
+msgstr "إصدارات البرنامج الثابت"

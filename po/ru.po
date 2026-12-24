@@ -14491,7 +14491,7 @@ msgstr "Устройство работает нормально."
 
 #: apps/devices/main.c:1088
 msgid "Driver Provider:"
-msgstr "Поставщик драйвера:"
+msgstr "Поставщик:"
 
 #: apps/devices/main.c:1088
 msgid "The Linux kernel"
@@ -21844,3 +21844,24 @@ msgstr "В ячейках, которые займут эти сводные т�
 
 msgid "These pivot tables can't be refreshed, and were left as they were:"
 msgstr "Эти сводные таблицы нельзя обновить, они оставлены как были:"
+
+msgid "Embedded controller"
+msgstr "Встроенный контроллер"
+
+msgid "Microcode"
+msgstr "Микрокод"
+
+msgid "Video BIOS"
+msgstr "Видео-BIOS"
+
+msgid "Device release"
+msgstr "Версия устройства"
+
+msgid "Firmware Version:"
+msgstr "Версия прошивки:"
+
+msgid "The device doesn't say"
+msgstr "Устройство не сообщает"
+
+msgid "Firmware versions"
+msgstr "Версии прошивки"

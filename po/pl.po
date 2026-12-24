@@ -21844,3 +21844,24 @@ msgstr "W komórkach, które zajęłyby te tabele przestawne, już coś jest. Za
 
 msgid "These pivot tables can't be refreshed, and were left as they were:"
 msgstr "Tych tabel przestawnych nie można odświeżyć i pozostawiono je bez zmian:"
+
+msgid "Embedded controller"
+msgstr "Kontroler wbudowany"
+
+msgid "Microcode"
+msgstr "Mikrokod"
+
+msgid "Video BIOS"
+msgstr "BIOS karty graficznej"
+
+msgid "Device release"
+msgstr "Wersja urządzenia"
+
+msgid "Firmware Version:"
+msgstr "Wersja firmware:"
+
+msgid "The device doesn't say"
+msgstr "Urządzenie jej nie podaje"
+
+msgid "Firmware versions"
+msgstr "Wersje oprogramowania układowego"

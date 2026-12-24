@@ -21773,3 +21773,24 @@ msgstr "C'è già qualcosa nelle celle su cui si estenderebbero queste tabelle p
 
 msgid "These pivot tables can't be refreshed, and were left as they were:"
 msgstr "Queste tabelle pivot non possono essere aggiornate e sono state lasciate com'erano:"
+
+msgid "Embedded controller"
+msgstr "Controller incorporato"
+
+msgid "Microcode"
+msgstr "Microcodice"
+
+msgid "Video BIOS"
+msgstr "BIOS video"
+
+msgid "Device release"
+msgstr "Versione del dispositivo"
+
+msgid "Firmware Version:"
+msgstr "Versione firmware:"
+
+msgid "The device doesn't say"
+msgstr "Il dispositivo non la indica"
+
+msgid "Firmware versions"
+msgstr "Versioni del firmware"

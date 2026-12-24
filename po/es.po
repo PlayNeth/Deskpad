@@ -21773,3 +21773,24 @@ msgstr "Ya hay algo en las celdas sobre las que crecerían estas tablas dinámic
 
 msgid "These pivot tables can't be refreshed, and were left as they were:"
 msgstr "Estas tablas dinámicas no se pueden actualizar y se dejaron como estaban:"
+
+msgid "Embedded controller"
+msgstr "Controlador integrado"
+
+msgid "Microcode"
+msgstr "Microcódigo"
+
+msgid "Video BIOS"
+msgstr "BIOS de vídeo"
+
+msgid "Device release"
+msgstr "Versión del dispositivo"
+
+msgid "Firmware Version:"
+msgstr "Versión firmware:"
+
+msgid "The device doesn't say"
+msgstr "El dispositivo no lo indica"
+
+msgid "Firmware versions"
+msgstr "Versiones del firmware"

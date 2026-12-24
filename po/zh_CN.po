@@ -21702,3 +21702,24 @@ msgstr "这些数据透视表要扩展到的单元格中已有内容。要替换
 
 msgid "These pivot tables can't be refreshed, and were left as they were:"
 msgstr "这些数据透视表无法刷新，已保持原样："
+
+msgid "Embedded controller"
+msgstr "嵌入式控制器"
+
+msgid "Microcode"
+msgstr "微码"
+
+msgid "Video BIOS"
+msgstr "显卡 BIOS"
+
+msgid "Device release"
+msgstr "设备版本"
+
+msgid "Firmware Version:"
+msgstr "固件版本:"
+
+msgid "The device doesn't say"
+msgstr "设备未提供"
+
+msgid "Firmware versions"
+msgstr "固件版本"

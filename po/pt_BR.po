@@ -19368,3 +19368,24 @@ msgstr "Já há algo nas células sobre as quais estas tabelas dinâmicas cresce
 
 msgid "These pivot tables can't be refreshed, and were left as they were:"
 msgstr "Estas tabelas dinâmicas não podem ser atualizadas e foram deixadas como estavam:"
+
+msgid "Embedded controller"
+msgstr "Controlador integrado"
+
+msgid "Microcode"
+msgstr "Microcódigo"
+
+msgid "Video BIOS"
+msgstr "BIOS de vídeo"
+
+msgid "Device release"
+msgstr "Versão do dispositivo"
+
+msgid "Firmware Version:"
+msgstr "Versão do firmware:"
+
+msgid "The device doesn't say"
+msgstr "O dispositivo não informa"
+
+msgid "Firmware versions"
+msgstr "Versões do firmware"

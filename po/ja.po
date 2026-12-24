@@ -21702,3 +21702,24 @@ msgstr "これらのピボットテーブルが広がる先のセルに既に内
 
 msgid "These pivot tables can't be refreshed, and were left as they were:"
 msgstr "これらのピボットテーブルは更新できないため、元のままにしました:"
+
+msgid "Embedded controller"
+msgstr "組み込みコントローラー"
+
+msgid "Microcode"
+msgstr "マイクロコード"
+
+msgid "Video BIOS"
+msgstr "ビデオ BIOS"
+
+msgid "Device release"
+msgstr "デバイスのリリース"
+
+msgid "Firmware Version:"
+msgstr "ファームウェア:"
+
+msgid "The device doesn't say"
+msgstr "デバイスからの情報なし"
+
+msgid "Firmware versions"
+msgstr "ファームウェアのバージョン"

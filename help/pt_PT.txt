@@ -606,7 +606,7 @@ Opções de energia, no Painel de controlo, define quando o ecrã se desliga e o
 
 @ admin-tools | Ferramentas administrativas | Ferramentas administrativas; Gestor de dispositivos; Serviços; Visualizador de eventos; Informações do sistema; Gestão de discos; Limpeza do disco
 As Ferramentas administrativas, no Painel de controlo, contêm os programas que cuidam do computador.
-- Gestor de dispositivos: o hardware e os controladores que utiliza
+- Gestor de dispositivos: o hardware, os controladores que utiliza e as versões do firmware
 - Serviços: os programas executados em segundo plano, para iniciar, parar ou desativar
 - Visualizador de eventos: o que o sistema registou
 - Informações do sistema: o processador, a memória, os discos e tudo o resto no computador
