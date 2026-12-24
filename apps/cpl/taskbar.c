@@ -515,45 +515,48 @@ static void tray_customize_clicked(Widget *w)
 	tray_customize_open();
 }
 
-void taskbar_applet_open(void)
+/* where a page is in the window */
+typedef struct { int x, y, w, h; } PageRect;
+
+/* how General's words fit: its location and desktops side by side, or one under the other where their words don't fit; its
+   radio buttons two lines where theirs need them (the window's taller by as much) */
+typedef struct {
+	const char *modern, *classic;
+	int elw, one_row, r1, r2;   /* (the location's label's width; the radio buttons' heights) */
+} GeneralFit;
+
+static GeneralFit general_fit(void)
 {
-	if (sheet) {   /* (already open: bring it forward) */
-		XRaiseWindow(ui_display(), sheet->win->xwin);
-		return;
-	}
-	const char *const tabs[] = {_("General"), _("Advanced"), _("Windows"), _("Window Rules")};
-	/* (General's location and desktops side by side, or one under the other where their words don't fit; its
-	   radio buttons two lines where theirs need them: the window taller by as much) */
 	const char *modern = _("A button per program, with pinned programs (modern)"),
 	           *classic = _("A button per window, with Quick Launch (classic)");
 	int elw = ui_text_w(_("Taskbar location:"), 0) + 4, dlw = ui_text_w(_("Desktops:"), 0) + 4;
 	elw = elw < 110 ? 110 : elw;
 	int one_row = elw + 4 + 92 + 10 + dlw + 4 + 52 <= 420 - 30;
 	int r1 = ui_check_h(modern, 420 - 30 - 12), r2 = ui_check_h(classic, 420 - 30 - 12);
-	sheet = ui_sheet(_("Taskbar and Start Menu Properties"), tabs, 4, 420, 512 + (one_row ? 0 : 28) + r1 - 18 + r2 - 18,
-	                 apply);
-	if (!sheet)
-		return;
-	UiWindow *uw = sheet->win;
-	ui_window_icon_named(uw, "deskpad-taskbar");
-	uw->on_destroy = forget;
-	int px, py, pw, ph;
-	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
-	char path[1024];
-	Config *c = cpl_deskpad_config(path, sizeof path);
+	return (GeneralFit){modern, classic, elw, one_row, r1, r2};
+}
 
-	/* General */
+/* General: the taskbar's picture, its buttons' style; the y after them */
+static int general_style(UiWindow *uw, const Config *c, PageRect p, const GeneralFit *fit)
+{
+	int px = p.x, py = p.y, pw = p.w, r1 = fit->r1, r2 = fit->r2;
 	preview = ui_add(uw, UI_CUSTOM, px, py, pw, 124, "");
 	preview->draw = draw_preview;
 	ui_on_page(preview, sheet->tabs, 0);
 	int y = py + 132;
 	Widget *bl = ui_add(uw, UI_LABEL, px, y, pw, 16, _("Taskbar buttons:"));
 	ui_on_page(bl, sheet->tabs, 0);
-	style_icons = ui_add(uw, UI_RADIO, px + 12, y + 18, pw - 12, r1, modern);
-	style_labels = ui_add(uw, UI_RADIO, px + 12, y + 20 + r1, pw - 12, r2, classic);
+	style_icons = ui_add(uw, UI_RADIO, px + 12, y + 18, pw - 12, r1, fit->modern);
+	style_labels = ui_add(uw, UI_RADIO, px + 12, y + 20 + r1, pw - 12, r2, fit->classic);
 	style_icons->value = strcmp(config_get(c, "taskbar", "buttons", "icons"), "labels") != 0;
 	style_labels->value = !style_icons->value;
-	y += 62 + r1 - 18 + r2 - 18;
+	return y + 62 + r1 - 18 + r2 - 18;
+}
+
+/* its location, and how many desktops */
+static int general_place(UiWindow *uw, const Config *c, PageRect p, const GeneralFit *fit, int y)
+{
+	int px = p.x, pw = p.w, elw = fit->elw;
 	Widget *el = ui_add(uw, UI_LABEL, px, y + 3, elw, 16, _("Taskbar location:"));
 	edge_c = ui_add(uw, UI_COMBO, px + elw + 4, y, 92, 21, "");
 	const char *const enames[] = {_("Bottom"), _("Top"), _("Left"), _("Right")};
@@ -561,7 +564,7 @@ void taskbar_applet_open(void)
 	const char *ev = config_get(c, "taskbar", "edge", "bottom");
 	edge_c->value = !strcmp(ev, "top") ? 1 : !strcmp(ev, "left") ? 2 : !strcmp(ev, "right") ? 3 : 0;
 	Widget *dl;
-	if (one_row) {
+	if (fit->one_row) {
 		int dx = elw + 4 + 92 + 10;
 		dl = ui_add(uw, UI_LABEL, px + dx, y + 3, pw - 56 - dx, 16, _("Desktops:"));
 		desk_c = ui_add(uw, UI_COMBO, px + pw - 52, y, 52, 21, "");
@@ -576,7 +579,13 @@ void taskbar_applet_open(void)
 	desk_c->value = nd >= 1 && nd <= 9 ? nd - 1 : 0;
 	ui_on_page(el, sheet->tabs, 0);
 	ui_on_page(dl, sheet->tabs, 0);
-	y += 28;
+	return y + 28;
+}
+
+/* the check boxes, and the notification area's icons */
+static void general_options(UiWindow *uw, const Config *c, PageRect p, int y)
+{
+	int px = p.x, pw = p.w;
 	on_top = ui_add(uw, UI_CHECK, px, y, pw, 18, _("Keep the taskbar on top of other windows"));
 	auto_hide = ui_add(uw, UI_CHECK, px, y + 22, pw, 18, _("Auto-hide the taskbar"));
 	multi_mon = ui_add(uw, UI_CHECK, px, y + 44, pw, 18, _("Show taskbar on secondary monitors"));
@@ -606,8 +615,12 @@ void taskbar_applet_open(void)
 	Widget *hint = ui_add(uw, UI_LABEL, px, y + 168, pw, 30,
 	                      _("Tip: right-click a program in the Start menu, or its button on the taskbar, to pin it."));
 	ui_on_page(hint, sheet->tabs, 0);
+}
 
-	/* Advanced */
+/* Advanced: what the Start menu has, and the keys there are */
+static void advanced_start(UiWindow *uw, const Config *c, PageRect p)
+{
+	int px = p.x, py = p.y, pw = p.w;
 	Widget *g = ui_add(uw, UI_GROUP, px, py, pw, 82, _("Start menu"));
 	ui_on_page(g, sheet->tabs, 1);
 	show_run = ui_add(uw, UI_CHECK, px + 12, py + 22, pw - 24, 18, _("Show Run..."));
@@ -625,12 +638,17 @@ void taskbar_applet_open(void)
 	                    _("Windows key: open the Start menu\nWindows+R: Run...\nWindows+D: show the desktop\n"
 	                    "Alt+Tab: switch windows    Alt+F4: close a window"));
 	ui_on_page(kl, sheet->tabs, 1);
+}
+
+static void advanced_windows(UiWindow *uw, const Config *c, PageRect p)
+{
+	int px = p.x, py = p.y, pw = p.w;
 	Widget *gw = ui_add(uw, UI_GROUP, px, py + 214, pw, 96, _("Moving windows"));
 	ui_on_page(gw, sheet->tabs, 1);
 	const char *mt[3] = {_("Snap windows dragged to the edge of the screen"),
 	                     _("Alt+drag moves a window, Alt+right-drag sizes it"), _("Open programs where they were last time")};
 	Widget *mw[3];
-	y = py + 236;
+	int y = py + 236;
 	for (int i = 0; i < 3; i++) {   /* (each a line, or two where its words need them) */
 		int h = ui_check_h(mt[i], pw - 24);
 		mw[i] = ui_add(uw, UI_CHECK, px + 12, y, pw - 24, h, mt[i]);
@@ -649,8 +667,12 @@ void taskbar_applet_open(void)
 		ui_on_page(mv[i], sheet->tabs, 1);
 		mv[i]->on_change = changed;
 	}
+}
 
-	/* Windows: title bars */
+/* Windows: title bars */
+static void windows_page(UiWindow *uw, const Config *c, PageRect p)
+{
+	int px = p.x, py = p.y, pw = p.w, ph = p.h;
 	const char *gtk_note = _("GTK programs leave out their own minimize, maximize\nand close buttons, and get "
 	                         "Deskpad's title bar instead.\nTakes effect for programs started afterwards.");
 	int nh = ui_label_h(gtk_note, pw - 42) > 46 ? ui_label_h(gtk_note, pw - 42) : 46, dy = nh - 46;
@@ -680,8 +702,11 @@ void taskbar_applet_open(void)
 		ui_on_page(w3[i], sheet->tabs, 2);
 	no_frame_load();
 	list_refresh();
+}
 
-	/* Window Rules */
+static void rules_page(UiWindow *uw, PageRect p)
+{
+	int px = p.x, py = p.y, pw = p.w, ph = p.h;
 	Widget *rl = ui_add(uw, UI_LABEL, px, py, pw, 30,
 	                    _("Match programs by window class (e.g. firefox, mpv) to apply rules when they open."));
 	ui_on_page(rl, sheet->tabs, 3);
@@ -714,7 +739,34 @@ void taskbar_applet_open(void)
 		ui_on_page(w4[i], sheet->tabs, 3);
 	rules_load_cpl();
 	rules_refresh();
+}
 
+void taskbar_applet_open(void)
+{
+	if (sheet) {   /* (already open: bring it forward) */
+		XRaiseWindow(ui_display(), sheet->win->xwin);
+		return;
+	}
+	const char *const tabs[] = {_("General"), _("Advanced"), _("Windows"), _("Window Rules")};
+	GeneralFit fit = general_fit();
+	sheet = ui_sheet(_("Taskbar and Start Menu Properties"), tabs, 4, 420,
+	                 512 + (fit.one_row ? 0 : 28) + fit.r1 - 18 + fit.r2 - 18, apply);
+	if (!sheet)
+		return;
+	UiWindow *uw = sheet->win;
+	ui_window_icon_named(uw, "deskpad-taskbar");
+	uw->on_destroy = forget;
+	PageRect p;
+	ui_sheet_page_rect(sheet, &p.x, &p.y, &p.w, &p.h);
+	char path[1024];
+	Config *c = cpl_deskpad_config(path, sizeof path);
+	int y = general_style(uw, c, p, &fit);
+	y = general_place(uw, c, p, &fit, y);
+	general_options(uw, c, p, y);
+	advanced_start(uw, c, p);
+	advanced_windows(uw, c, p);
+	windows_page(uw, c, p);
+	rules_page(uw, p);
 	config_free(c);
 	uw->focus = sheet->tabs;
 	ui_show(uw);
