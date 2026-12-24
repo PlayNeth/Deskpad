@@ -177,13 +177,13 @@ static void dot(const Pen *q, double x, double y, double r, RGB c)
 static void slice(const Pen *q, double x, double y, double r, double in, double a, double z, RGB c)
 {
 	double v[4 * 130];
-	int n = 0, steps = (int)((z - a) / (M_PI * 2) * 120) + 2;
-	for (int i = 0; i <= steps; i++) {
+	int n = 0, i = 0, steps = z > a ? (int)(fmin((z - a) / (M_PI * 2), 1) * 120) + 2 : 2;
+	do {
 		double t = a + (z - a) * i / steps;
 		v[n++] = x + r * sin(t), v[n++] = y - r * cos(t);
-	}
+	} while (++i <= steps);
 	if (in > 0)
-		for (int i = steps; i >= 0; i--) {
+		for (i = steps; i >= 0; i--) {
 			double t = a + (z - a) * i / steps;
 			v[n++] = x + in * sin(t), v[n++] = y - in * cos(t);
 		}

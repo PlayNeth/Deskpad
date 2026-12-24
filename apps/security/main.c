@@ -203,7 +203,7 @@ static void db_find(void)
 	db_dir[0] = 0;
 	db_time = 0, db_version = db_sigs = 0;
 	for (int i = 0; i < 3; i++) {
-		long v, s;
+		long v = 0, s = 0;
 		time_t t = dirs[i] ? db_look(dirs[i], &v, &s) : 0;
 		if (t > db_time || (t && i == 0)) {
 			db_time = t, db_version = v, db_sigs = s;

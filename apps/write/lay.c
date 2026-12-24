@@ -1955,7 +1955,7 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 		char up[1024];
 		int len = q->to - q->from, u;
 		Face *f;
-		double size, rise;
+		double size = 0, rise = 0;
 		RGB c = rgb(ink(d, k), pale);
 		if (q->kind == P_TAB) {
 			if (q->dots) {

@@ -364,7 +364,7 @@ static int part(Comp *k, const Table *t, int slot)
 {
 	Part p;
 	const char *at = k->p;
-	Op o[2];
+	Op o[2] = {{0}};
 	if (!part_parse(k->b, slot, t, &at, &p))
 		return 0;
 	int rows = p.rows & ~PART_COLS, range = !(p.rows & PART_COLS) || p.c0 != p.c1 || (rows != PART_ROW && rows != PART_HEAD && rows != PART_TOTAL);
