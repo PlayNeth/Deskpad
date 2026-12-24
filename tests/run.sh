@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest projtest mmtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest projtest mmtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -299,6 +299,18 @@ step() {
 		desk_up traytest || return
 		simple traytest problems sess env PATH="$WORK/plain:$PATH" bash "$T/traytest/traytest.sh"
 		sess_stop;;
+	# (the window manager with a counter in it: what a menu's fade costs)
+	fadetest)
+		m=$(missing $XSERVER xdotool) && { skip fadetest "$m"; return; }
+		need_fix || { skip fadetest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/fadetest"; mkdir -p "$WORK/fadetest"
+		cc -shared -fPIC -O1 -o "$WORK/fadetest/count.so" "$T/fadetest/count.c" -ldl > "$LOG/fadetest.txt" 2>&1 || { line "fadetest: 1 (count.c didn't build)"; bad; return; }
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone" LD_PRELOAD="$WORK/fadetest/count.so" FADECOUNT="$WORK/fadetest/n"; then
+			simple fadetest problems sess bash "$T/fadetest/fadetest.sh" "$WORK/fadetest/n.$WMPID"
+			sess_stop
+		else
+			line "fadetest: 1 (the session didn't start)"; bad
+		fi;;
 	projtest) simple projtest problems bash "$T/mmproj/projtest.sh" "$R";;
 	mmtest)
 		m=$(missing ffmpeg) || m=$(pcmissing libavformat libavcodec libavutil libswscale libswresample libpulse-simple) || m=$(pymissing PIL) && { skip mmtest "$m"; return; }

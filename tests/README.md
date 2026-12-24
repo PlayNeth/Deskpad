@@ -72,6 +72,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `mmfxtest`, `overtest` | Movie Maker's SSE2 code against its first plain version (taken from git's history), to the bit |
 | `mtptest` | Explorer's mounting of phones, against a fake sysfs and stand-in tools |
 | `traytest` | the update tray icon, against a fake pacman database |
+| `fadetest` | how many frames a menu's fade takes: about 13, not as many as the machine can draw |
 | `projtest` | Movie Maker's project files and undo |
 | `mmtest` | Movie Maker's reading, writing and playing, with files made by `ffmpeg`; then the same code broken on purpose, which must be caught |
 | `barcheck` | every scroll bar of Write, Show, Folio, Sheet and Paint pressed, held and dragged |
