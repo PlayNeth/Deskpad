@@ -32,6 +32,7 @@ void event_sounds_apply(void);
 void event_sounds_forget(void);
 void mouse_applet_open(void);
 void access_applet_open(void);
+void access_ask(const char *which);   /* "slow" or "sticky": whether it's to be turned on */
 void keyboard_applet_open(void);
 /* hotkeys_page.c: Keyboard > Hot Keys (on that tab), saved by the sheet's Apply (1: saved) */
 void hotkeys_page_add(UiSheet *sheet, int tab);

@@ -184,7 +184,7 @@ msgstr ""
 msgid "Programs"
 msgstr ""
 
-#: src/taskbar_menus.c:578 src/taskbar_menus.c:655 apps/cpl/main.c:488 apps/cpl/main.c:538 apps/cpl/main.c:1232 apps/cpl/main.c:1370
+#: src/taskbar_menus.c:578 src/taskbar_menus.c:655 apps/cpl/main.c:488 apps/cpl/main.c:538 apps/cpl/main.c:1232 apps/cpl/main.c:1372
 msgid "Control Panel"
 msgstr ""
 
@@ -233,7 +233,7 @@ msgstr ""
 msgid "Printers"
 msgstr ""
 
-#: src/taskbar_menus.c:723 apps/cpl/main.c:1376 apps/explorer/main.c:979 daemons/volume/mixer.c:291 apps/taskmgr/main.c:663 apps/media/player.c:1531 apps/media/viewer.c:1135 apps/moviemaker/main.c:1190 apps/calc/main.c:774 apps/notepad/main.c:1561 apps/paint/adv.c:299 apps/paint/main.c:1377 apps/archive/main.c:775 apps/disks/main.c:1328 apps/defrag/main.c:934 apps/devices/main.c:1363 apps/services/main.c:759 apps/events/main.c:708 apps/sysinfo/main.c:1360 apps/folio/main.c:1407 apps/help/main.c:650 apps/help/main.c:657 apps/sheet/main.c:1017 apps/write/main.c:991 apps/show/main.c:1242 common/ui_menu.c:502
+#: src/taskbar_menus.c:723 apps/cpl/main.c:1378 apps/explorer/main.c:979 daemons/volume/mixer.c:291 apps/taskmgr/main.c:663 apps/media/player.c:1531 apps/media/viewer.c:1135 apps/moviemaker/main.c:1190 apps/calc/main.c:774 apps/notepad/main.c:1561 apps/paint/adv.c:299 apps/paint/main.c:1377 apps/archive/main.c:775 apps/disks/main.c:1328 apps/defrag/main.c:934 apps/devices/main.c:1363 apps/services/main.c:759 apps/events/main.c:708 apps/sysinfo/main.c:1360 apps/folio/main.c:1407 apps/help/main.c:650 apps/help/main.c:657 apps/sheet/main.c:1017 apps/write/main.c:991 apps/show/main.c:1242 common/ui_menu.c:502
 msgid "Help"
 msgstr ""
 
@@ -326,147 +326,161 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: apps/cpl/access.c:103 apps/cpl/keyboard.c:649 daemons/connections/bluetooth.c:171 common/applets.h:20
-msgid "Keyboard"
-msgstr ""
-
-#: apps/cpl/access.c:103 daemons/connections/bluetooth.c:173 apps/sysinfo/main.c:45 common/applets.h:15
-msgid "Display"
-msgstr ""
-
-#: apps/cpl/access.c:103 apps/cpl/mouse.c:525 daemons/connections/bluetooth.c:171 common/applets.h:21
-msgid "Mouse"
-msgstr ""
-
-#: apps/cpl/access.c:104 apps/cpl/main.c:146 common/applets.h:10
-msgid "Accessibility Options"
-msgstr ""
-
-#: apps/cpl/access.c:118
-msgid "Press Shift, Ctrl, Alt or the Windows key one at a time, instead of holding it down while pressing the next key."
-msgstr ""
-
-#: apps/cpl/access.c:121
-msgid "StickyKeys"
-msgstr ""
-
-#: apps/cpl/access.c:123
-msgid "Use StickyKeys"
-msgstr ""
-
-#: apps/cpl/access.c:124
-msgid "Press a key twice to keep it down"
-msgstr ""
-
-#: apps/cpl/access.c:127
-msgid "Ignore keystrokes that bounce or are only brushed, or slow down how quickly a key counts."
-msgstr ""
-
-#: apps/cpl/access.c:129
+#: apps/cpl/access.c:111 apps/cpl/access.c:151
 msgid "FilterKeys"
 msgstr ""
 
-#: apps/cpl/access.c:132
+#: apps/cpl/access.c:111 apps/cpl/access.c:143
+msgid "StickyKeys"
+msgstr ""
+
+#: apps/cpl/access.c:112
+msgid ""
+"Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n"
+"\n"
+"This shortcut can be turned off in Accessibility Options."
+msgstr ""
+
+#: apps/cpl/access.c:114
+msgid ""
+"Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n"
+"\n"
+"This shortcut can be turned off in Accessibility Options."
+msgstr ""
+
+#: apps/cpl/access.c:125 apps/cpl/keyboard.c:649 daemons/connections/bluetooth.c:171 common/applets.h:20
+msgid "Keyboard"
+msgstr ""
+
+#: apps/cpl/access.c:125 daemons/connections/bluetooth.c:173 apps/sysinfo/main.c:45 common/applets.h:15
+msgid "Display"
+msgstr ""
+
+#: apps/cpl/access.c:125 apps/cpl/mouse.c:525 daemons/connections/bluetooth.c:171 common/applets.h:21
+msgid "Mouse"
+msgstr ""
+
+#: apps/cpl/access.c:126 apps/cpl/main.c:146 common/applets.h:10
+msgid "Accessibility Options"
+msgstr ""
+
+#: apps/cpl/access.c:140
+msgid "Press Shift, Ctrl, Alt or the Windows key one at a time, instead of holding it down while pressing the next key."
+msgstr ""
+
+#: apps/cpl/access.c:145
+msgid "Use StickyKeys"
+msgstr ""
+
+#: apps/cpl/access.c:146
+msgid "Press a key twice to keep it down"
+msgstr ""
+
+#: apps/cpl/access.c:149
+msgid "Ignore keystrokes that bounce or are only brushed, or slow down how quickly a key counts."
+msgstr ""
+
+#: apps/cpl/access.c:154
 msgid "Use FilterKeys"
 msgstr ""
 
-#: apps/cpl/access.c:133
+#: apps/cpl/access.c:155
 msgid "0.3 seconds"
 msgstr ""
 
-#: apps/cpl/access.c:133
+#: apps/cpl/access.c:155
 msgid "0.5 seconds"
 msgstr ""
 
-#: apps/cpl/access.c:133
+#: apps/cpl/access.c:155
 msgid "1 second"
 msgstr ""
 
-#: apps/cpl/access.c:138
+#: apps/cpl/access.c:160
 msgid "Ignore repeated keystrokes"
 msgstr ""
 
-#: apps/cpl/access.c:138
+#: apps/cpl/access.c:160
 msgid "Ignore quick keystrokes"
 msgstr ""
 
-#: apps/cpl/access.c:148
+#: apps/cpl/access.c:170
 msgid "Hear a tone when Caps Lock, Num Lock or Scroll Lock is pressed."
 msgstr ""
 
-#: apps/cpl/access.c:150
+#: apps/cpl/access.c:172
 msgid "ToggleKeys"
 msgstr ""
 
-#: apps/cpl/access.c:153
+#: apps/cpl/access.c:175
 msgid "Use ToggleKeys"
 msgstr ""
 
-#: apps/cpl/access.c:155
+#: apps/cpl/access.c:177
 msgid "Turn StickyKeys and FilterKeys on or off with Shift"
 msgstr ""
 
-#: apps/cpl/access.c:157
+#: apps/cpl/access.c:179
 msgid "Press Shift five times for StickyKeys; hold it down for eight seconds for FilterKeys."
 msgstr ""
 
-#: apps/cpl/access.c:161
+#: apps/cpl/access.c:183
 msgid "Make text and everything around it bigger, in Deskpad's own programs and in the others (GTK and Qt programs, web browsers)."
 msgstr ""
 
-#: apps/cpl/access.c:164
+#: apps/cpl/access.c:186
 msgid "Programs pick the new size up when they're started again; the taskbar and title bars when you next log on."
 msgstr ""
 
-#: apps/cpl/access.c:166 apps/cpl/access.c:170 apps/cpl/mouse.c:378 apps/cpl/padservice.c:616 apps/cpl/winfonts.c:83 apps/taskmgr/main.c:502 apps/taskmgr/procs.c:600 apps/archive/newarc.c:318 apps/write/text.c:315 common/exif.c:234
+#: apps/cpl/access.c:188 apps/cpl/access.c:192 apps/cpl/mouse.c:378 apps/cpl/padservice.c:616 apps/cpl/winfonts.c:83 apps/taskmgr/main.c:502 apps/taskmgr/procs.c:600 apps/archive/newarc.c:318 apps/write/text.c:315 common/exif.c:234
 msgid "Normal"
 msgstr ""
 
-#: apps/cpl/access.c:166 apps/cpl/access.c:177 apps/cpl/mouse.c:378 apps/cmd/main.c:1039
+#: apps/cpl/access.c:188 apps/cpl/access.c:199 apps/cpl/mouse.c:378 apps/cmd/main.c:1039
 msgid "Large"
 msgstr ""
 
-#: apps/cpl/access.c:167
+#: apps/cpl/access.c:189
 msgid "Text size"
 msgstr ""
 
-#: apps/cpl/access.c:181
+#: apps/cpl/access.c:203
 msgid "High Contrast"
 msgstr ""
 
-#: apps/cpl/access.c:182
+#: apps/cpl/access.c:204
 msgid "Use white on black, with bright colours for what's chosen, to make Deskpad's windows easier to read."
 msgstr ""
 
-#: apps/cpl/access.c:184
+#: apps/cpl/access.c:206
 msgid "Use High Contrast"
 msgstr ""
 
-#: apps/cpl/access.c:185
+#: apps/cpl/access.c:207
 msgid "Open windows change when they're opened again."
 msgstr ""
 
-#: apps/cpl/access.c:188
+#: apps/cpl/access.c:210
 msgid "MouseKeys"
 msgstr ""
 
-#: apps/cpl/access.c:189
+#: apps/cpl/access.c:211
 msgid "Move the pointer with the numeric keypad: 5 clicks, + double-clicks, / * and - choose the button, 0 holds it down and . lets it go."
 msgstr ""
 
-#: apps/cpl/access.c:191
+#: apps/cpl/access.c:213
 msgid "Use MouseKeys"
 msgstr ""
 
-#: apps/cpl/access.c:192
+#: apps/cpl/access.c:214
 msgid "Pointer speed:"
 msgstr ""
 
-#: apps/cpl/access.c:193 apps/cpl/access.c:194 apps/cpl/keyboard.c:544 apps/cpl/mouse.c:156 apps/cpl/mouse.c:169 apps/cpl/mouse.c:270
+#: apps/cpl/access.c:215 apps/cpl/access.c:216 apps/cpl/keyboard.c:544 apps/cpl/mouse.c:156 apps/cpl/mouse.c:169 apps/cpl/mouse.c:270
 msgid "Slow"
 msgstr ""
 
-#: apps/cpl/access.c:193 apps/cpl/access.c:200 apps/cpl/keyboard.c:544 apps/cpl/mouse.c:162 apps/cpl/mouse.c:177 apps/cpl/mouse.c:272 apps/archive/newarc.c:318
+#: apps/cpl/access.c:215 apps/cpl/access.c:222 apps/cpl/keyboard.c:544 apps/cpl/mouse.c:162 apps/cpl/mouse.c:177 apps/cpl/mouse.c:272 apps/archive/newarc.c:318
 msgid "Fast"
 msgstr ""
 
@@ -3038,23 +3052,23 @@ msgstr ""
 msgid "Help Topics"
 msgstr ""
 
-#: apps/cpl/main.c:1376 apps/explorer/fs.c:229 apps/explorer/fs.c:235 apps/explorer/fs.c:267 apps/explorer/main.c:979 apps/taskmgr/main.c:663 apps/media/player.c:1531 apps/media/viewer.c:1135 apps/moviemaker/main.c:1190 apps/notepad/dev.c:2479 apps/notepad/main.c:1561 apps/paint/adv.c:299 apps/paint/main.c:1377 apps/archive/main.c:775 apps/security/main.c:622 apps/security/main.c:1157 apps/devices/main.c:1363 apps/services/main.c:759 apps/events/main.c:708 apps/sysinfo/main.c:1360 apps/folio/main.c:1407 apps/screenrec/main.c:986 apps/fonts/main.c:658 apps/sheet/main.c:1017 apps/write/main.c:991 apps/show/main.c:1242 common/browse_bars.c:115
+#: apps/cpl/main.c:1378 apps/explorer/fs.c:229 apps/explorer/fs.c:235 apps/explorer/fs.c:267 apps/explorer/main.c:979 apps/taskmgr/main.c:663 apps/media/player.c:1531 apps/media/viewer.c:1135 apps/moviemaker/main.c:1190 apps/notepad/dev.c:2479 apps/notepad/main.c:1561 apps/paint/adv.c:299 apps/paint/main.c:1377 apps/archive/main.c:775 apps/security/main.c:622 apps/security/main.c:1157 apps/devices/main.c:1363 apps/services/main.c:759 apps/events/main.c:708 apps/sysinfo/main.c:1360 apps/folio/main.c:1407 apps/screenrec/main.c:986 apps/fonts/main.c:658 apps/sheet/main.c:1017 apps/write/main.c:991 apps/show/main.c:1242 common/browse_bars.c:115
 msgid "File"
 msgstr ""
 
-#: apps/cpl/main.c:1376 apps/explorer/main.c:979 apps/taskmgr/main.c:663 apps/media/player.c:1531 apps/media/viewer.c:1135 apps/moviemaker/main.c:1190 apps/calc/main.c:774 apps/notepad/main.c:1561 apps/paint/adv.c:299 apps/paint/main.c:1377 apps/archive/main.c:775 apps/devices/main.c:1363 apps/services/main.c:759 apps/sysinfo/main.c:1360 apps/folio/main.c:1407 apps/fonts/main.c:658 apps/sheet/main.c:1017 apps/write/main.c:991 apps/show/main.c:1242 common/browse_ops.c:542 common/folderopts.c:336
+#: apps/cpl/main.c:1378 apps/explorer/main.c:979 apps/taskmgr/main.c:663 apps/media/player.c:1531 apps/media/viewer.c:1135 apps/moviemaker/main.c:1190 apps/calc/main.c:774 apps/notepad/main.c:1561 apps/paint/adv.c:299 apps/paint/main.c:1377 apps/archive/main.c:775 apps/devices/main.c:1363 apps/services/main.c:759 apps/sysinfo/main.c:1360 apps/folio/main.c:1407 apps/fonts/main.c:658 apps/sheet/main.c:1017 apps/write/main.c:991 apps/show/main.c:1242 common/browse_ops.c:542 common/folderopts.c:336
 msgid "View"
 msgstr ""
 
-#: apps/cpl/main.c:1376 apps/explorer/main.c:979 apps/explorer/main.c:990 apps/media/viewer.c:1135 apps/folio/main.c:1407
+#: apps/cpl/main.c:1378 apps/explorer/main.c:979 apps/explorer/main.c:990 apps/media/viewer.c:1135 apps/folio/main.c:1407
 msgid "Go"
 msgstr ""
 
-#: apps/cpl/main.c:1382 apps/explorer/main.c:985 apps/explorer/network.c:427 common/browse.c:338
+#: apps/cpl/main.c:1384 apps/explorer/main.c:985 apps/explorer/network.c:427 common/browse.c:338
 msgid "Address"
 msgstr ""
 
-#: apps/cpl/main.c:1388
+#: apps/cpl/main.c:1390
 msgid "Search Control Panel"
 msgstr ""
 

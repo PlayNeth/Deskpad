@@ -21871,3 +21871,9 @@ msgstr "Микропрограмма системы"
 
 msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
 msgstr "Для дефрагментации томов NTFS нужна программа udefrag, которая не установлена. В Arch Linux она находится в AUR, а не в официальных репозиториях."
+
+msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
+msgstr "Клавиша Shift удерживалась восемь секунд. Это включает фильтрацию ввода: клавиша срабатывает, только если её подержать. Включить?\n\nЭто сочетание можно отключить в окне «Специальные возможности»."
+
+msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
+msgstr "Клавиша Shift нажата пять раз. Это включает залипание клавиш: Shift, Ctrl, Alt и клавиша Windows остаются нажатыми до следующей клавиши. Включить?\n\nЭто сочетание можно отключить в окне «Специальные возможности»."

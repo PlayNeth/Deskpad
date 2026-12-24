@@ -1349,6 +1349,8 @@ int main(int argc, char **argv)
 	if (argc > 1) {   /* one applet on its own: the program ends when it closes */
 		if (argc > 2 && !strcmp(argv[1], "regional") && !strcmp(argv[2], "spelling"))
 			regional_spelling_open();
+		else if (argc > 2 && !strcmp(argv[1], "access-ask"))
+			access_ask(argv[2]);
 		else if (!open_by_id(argv[1])) {
 			fprintf(stderr, "deskpad-control: no applet called %s\n", argv[1]);
 			return 2;

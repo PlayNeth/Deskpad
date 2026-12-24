@@ -21800,3 +21800,9 @@ msgstr "Firmware di sistema"
 
 msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
 msgstr "Per deframmentare i volumi NTFS serve udefrag, che non è installato. Su Arch Linux si trova nell'AUR, non nei repository ufficiali."
+
+msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
+msgstr "Il tasto Maiusc è stato tenuto premuto per otto secondi. Questo attiva Filtro tasti: un tasto conta solo se resta premuto per un momento. Attivarlo?\n\nQuesta scelta rapida si può disattivare in Opzioni Accesso facilitato."
+
+msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
+msgstr "Il tasto Maiusc è stato premuto cinque volte. Questo attiva Tasti permanenti: Maiusc, Ctrl, Alt e il tasto Windows restano premuti fino al tasto successivo. Attivarli?\n\nQuesta scelta rapida si può disattivare in Opzioni Accesso facilitato."

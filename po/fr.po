@@ -21800,3 +21800,9 @@ msgstr "Micrologiciel du système"
 
 msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
 msgstr "La défragmentation des volumes NTFS nécessite udefrag, qui n'est pas installé. Sous Arch Linux, il se trouve dans l'AUR et non dans les dépôts officiels."
+
+msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
+msgstr "La touche Maj est restée enfoncée huit secondes. Cela active les Touches filtres : une touche ne compte alors que si elle reste enfoncée un instant. Les activer ?\n\nCe raccourci peut être désactivé dans Options d'accessibilité."
+
+msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
+msgstr "La touche Maj a été enfoncée cinq fois. Cela active les Touches rémanentes : Maj, Ctrl, Alt et la touche Windows restent enfoncées jusqu'à la touche suivante. Les activer ?\n\nCe raccourci peut être désactivé dans Options d'accessibilité."

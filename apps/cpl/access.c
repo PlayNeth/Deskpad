@@ -8,6 +8,7 @@
  * access.c) at once and at every login, and hands the text size on as the DPI (src/dpi.c). */
 #include "cpl.h"
 
+#include <X11/XKBlib.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -94,6 +95,27 @@ static Widget *box(int page, int x, int y, int w, const char *label, int value)
 	return b;
 }
 
+static void answered(int yes, void *arg)
+{
+	unsigned aid = *(const unsigned *)arg;
+	if (yes)
+		XkbChangeEnabledControls(ui_display(), XkbUseCoreKbd, aid, aid);
+}
+
+/* Shift held, or pressed five times (Deskpad's src/access.c): is the aid it stands for wanted? */
+void access_ask(const char *which)
+{
+	static unsigned aid;
+	int slow = !strcmp(which, "slow");
+	aid = slow ? XkbSlowKeysMask : XkbStickyKeysMask;
+	ui_confirm(slow ? _("FilterKeys") : _("StickyKeys"),
+	           slow ? _("Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a "
+	                    "moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options.")
+	                : _("Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until "
+	                    "the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."),
+	           "dialog-question", NULL, NULL, answered, &aid);
+}
+
 void access_applet_open(void)
 {
 	if (sheet) {
@@ -153,7 +175,7 @@ void access_applet_open(void)
 	toggle = box(P_KEYBOARD, ix, y + 40, iw, _("Use ToggleKeys"), config_bool(c, "accessibility", "toggle_keys", 0));
 	y += 80;
 	shortcuts = box(P_KEYBOARD, px, y, pw, _("Turn StickyKeys and FilterKeys on or off with Shift"),
-	                config_bool(c, "accessibility", "shortcuts", 1));
+	                config_bool(c, "accessibility", "shortcuts", 0));
 	t = _("Press Shift five times for StickyKeys; hold it down for eight seconds for FilterKeys.");
 	note(P_KEYBOARD, px + 18, y + 20, pw - 18, lines_h(t, pw - 18, 30), t);
 

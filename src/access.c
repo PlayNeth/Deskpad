@@ -4,7 +4,9 @@
  * (the numeric keypad moves the pointer), and ToggleKeys (a high tone when Caps, Num or Scroll Lock goes on, a low
  * one when it goes off), which X hasn't got, so Deskpad plays it. deskpad.conf [accessibility]; set at every login
  * and when the Control Panel applies. Shift pressed five times (or held for eight seconds) turns StickyKeys (or
- * SlowKeys) on or off, as Windows' shortcut did, when "use shortcut" is on. */
+ * SlowKeys) on or off, as Windows' shortcut did, when "use shortcut" is on (it isn't unless it's asked for: Shift is held as long
+ * in Paint, or in a game); and turning one on that way is asked about first, as there, for a keyboard that no longer types
+ * is hard to tell from a broken one. */
 #include "deskpad.h"
 #include "config.h"
 
@@ -18,6 +20,7 @@
 
 static int xkb_event = -1;
 static int toggle_keys;
+static unsigned aids;   /* (of StickyKeys and SlowKeys, those that are on) */
 static unsigned last_leds;
 
 /* the two tones, written once as WAV files in the cache */
@@ -74,7 +77,7 @@ void access_apply(void)
 	    filter_ms = config_int(c, "accessibility", "filter_delay", 300),
 	    mouse = config_bool(c, "accessibility", "mouse_keys", 0),
 	    mouse_speed = config_int(c, "accessibility", "mouse_speed", 2),   /* (1 slow - 4 fast) */
-	    shortcut = config_bool(c, "accessibility", "shortcuts", 1);
+	    shortcut = config_bool(c, "accessibility", "shortcuts", 0);
 	toggle_keys = config_bool(c, "accessibility", "toggle_keys", 0);
 	config_free(c);
 	if (filter_ms < 50 || filter_ms > 2000)
@@ -101,6 +104,7 @@ void access_apply(void)
 			on |= XkbAccessXKeysMask;
 		on |= XkbAccessXFeedbackMask;   /* (the server's own clicks when a feature goes on or off by its shortcut) */
 		k->enabled_ctrls = (k->enabled_ctrls & ~all) | on;
+		aids = on & (XkbStickyKeysMask | XkbSlowKeysMask);
 		k->ax_options = (unsigned short)((k->ax_options & ~(XkbAX_LatchToLockMask | XkbAX_TwoKeysMask)) |
 		                                 (sticky_lock ? XkbAX_LatchToLockMask : 0) | XkbAX_TwoKeysMask |
 		                                 XkbAX_FeatureFBMask | XkbAX_StickyKeysFBMask);
@@ -114,12 +118,31 @@ void access_apply(void)
 	}
 	XkbFreeKeyboard(xkb, 0, True);
 	XkbSelectEvents(dpy, XkbUseCoreKbd, XkbIndicatorStateNotifyMask, toggle_keys ? XkbIndicatorStateNotifyMask : 0);
+	XkbSelectEvents(dpy, XkbUseCoreKbd, XkbControlsNotifyMask, shortcut ? XkbControlsNotifyMask : 0);
 	XkbGetIndicatorState(dpy, XkbUseCoreKbd, &last_leds);
+}
+
+/* StickyKeys or SlowKeys went on or off: on, by Shift, it's off again till it's been asked about */
+static void controls_changed(const XkbControlsNotifyEvent *n)
+{
+	unsigned now = n->enabled_ctrls & (XkbStickyKeysMask | XkbSlowKeysMask), more = now & ~aids;
+	if (more && n->keycode) {
+		XkbChangeEnabledControls(dpy, XkbUseCoreKbd, more, 0);
+		if (active && active->fullscreen)   /* (a game, where Shift's for running: not meant, nor asked about over it) */
+			return;
+		spawn(more & XkbSlowKeysMask ? "exec deskpad-control access-ask slow" : "exec deskpad-control access-ask sticky");
+		return;
+	}
+	aids = now;
 }
 
 /* ToggleKeys: a lock key's light changed */
 int access_handle(XEvent *e)
 {
+	if (xkb_event >= 0 && e->type == xkb_event && ((XkbEvent *)e)->any.xkb_type == XkbControlsNotify) {
+		controls_changed((XkbControlsNotifyEvent *)e);
+		return 1;
+	}
 	if (xkb_event < 0 || e->type != xkb_event || ((XkbEvent *)e)->any.xkb_type != XkbIndicatorStateNotify)
 		return 0;
 	XkbIndicatorNotifyEvent *n = (XkbIndicatorNotifyEvent *)e;

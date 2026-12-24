@@ -21729,3 +21729,9 @@ msgstr "系统固件"
 
 msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
 msgstr "对 NTFS 卷进行碎片整理需要 udefrag，但它尚未安装。在 Arch Linux 上，它位于 AUR 中，而不在官方软件仓库中。"
+
+msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
+msgstr "Shift 键被按住了八秒钟。这会打开筛选键：只有按住片刻的按键才有效。要打开吗？\n\n可以在“辅助功能选项”中关闭此快捷方式。"
+
+msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
+msgstr "Shift 键被按了五次。这会打开粘滞键：Shift、Ctrl、Alt 和 Windows 键会保持按下状态，直到按下一个键。要打开吗？\n\n可以在“辅助功能选项”中关闭此快捷方式。"

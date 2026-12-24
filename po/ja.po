@@ -21729,3 +21729,9 @@ msgstr "システム ファームウェア"
 
 msgid "Defragmenting NTFS volumes needs udefrag, which isn't installed. On Arch Linux it's in the AUR, not in the official repositories."
 msgstr "NTFS ボリュームの最適化には udefrag が必要ですが、インストールされていません。Arch Linux では公式リポジトリではなく AUR にあります。"
+
+msgid "Shift was held down for eight seconds. That turns on FilterKeys: a key then counts only when it's held down for a moment. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
+msgstr "Shift キーが 8 秒間押されました。これによりフィルタ キーがオンになり、キーは少しの間押し続けたときだけ入力されます。オンにしますか?\n\nこのショートカットは [ユーザー補助のオプション] でオフにできます。"
+
+msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
+msgstr "Shift キーが 5 回押されました。これにより固定キーがオンになり、Shift、Ctrl、Alt、Windows キーは次のキーまで押されたままになります。オンにしますか?\n\nこのショートカットは [ユーザー補助のオプション] でオフにできます。"
