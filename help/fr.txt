@@ -263,6 +263,7 @@ Deskpad Sheet tient des tableaux, fait des calculs et trace des graphiques. Il o
 - Données > Filtre place une flèche sur chaque titre, pour n'afficher que les lignes choisies. La copie laisse de côté les lignes masquées.
 - Format > Mise en forme conditionnelle fait ressortir les cellules selon leur contenu : les plus élevées, celles au-dessus d'une valeur, les répétées, ou toutes par des nuances de couleurs, des barres de données ou des icônes. Les règles suivent les valeurs quand elles changent.
 - Les formules peuvent lire un tableau Excel par ses noms, comme =SUM(Ventes[Prix]). Les tableaux sont conservés à l'enregistrement en .xlsx. Les tableaux croisés dynamiques aussi, tant que leurs cellules ne sont pas modifiées.
+- Données > Actualiser le tableau croisé dynamique (Alt+F5), ou Actualiser dans le menu du clic droit, recalcule un tableau croisé dynamique à partir de sa source ; Tout actualiser le fait pour tous. Un tableau qui ne peut pas être calculé correctement, par exemple avec des dates groupées, des champs calculés ou des pourcentages, est laissé tel quel, et Deskpad Sheet dit pourquoi.
 - Affichage > Figer les volets garde visibles les lignes au-dessus et les colonnes à gauche de la cellule choisie.
 - Sélectionnez un tableau et choisissez Insertion > Graphique pour le tracer. Le graphique suit les changements des nombres.
 - Insertion > Image place une image par-dessus les cellules. Faites-la glisser pour la déplacer, ou l'un de ses coins pour changer sa taille.

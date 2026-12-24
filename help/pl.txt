@@ -263,6 +263,7 @@ Deskpad Sheet przechowuje tabele, wykonuje obliczenia i rysuje wykresy. Otwiera 
 - Dane > Filtr umieszcza strzałkę przy każdym nagłówku, aby można było pokazać tylko wybrane wiersze. Kopiowanie pomija wiersze ukryte.
 - Format > Formatowanie warunkowe wyróżnia komórki według zawartości: największe, powyżej podanej wartości, powtórzone albo wszystkie za pomocą skali kolorów, pasków danych lub ikon. Reguły nadążają za zmianami wartości.
 - Formuły mogą odczytywać tabelę Excela po jej nazwach, np. =SUM(Sprzedaż[Cena]). Tabele są zachowywane przy zapisie jako .xlsx. Tabele przestawne również, dopóki ich komórki nie zostaną zmienione.
+- Dane > Odśwież tabelę przestawną (Alt+F5) lub Odśwież w menu prawego przycisku oblicza tabelę przestawną ponownie z jej źródła; Odśwież wszystko robi to ze wszystkimi. Tabela, której nie da się poprawnie obliczyć, np. z grupowanymi datami, polami obliczeniowymi lub procentami, pozostaje bez zmian, a Deskpad Sheet podaje powód.
 - Widok > Zablokuj okienka sprawia, że wiersze powyżej i kolumny na lewo od wybranej komórki pozostają widoczne.
 - Zaznacz tabelę i wybierz Wstaw > Wykres, aby ją przedstawić na wykresie. Wykres zmienia się wraz z liczbami.
 - Wstaw > Obraz umieszcza obraz nad komórkami. Przeciągnij go, aby go przenieść, albo jeden z rogów, aby zmienić rozmiar.

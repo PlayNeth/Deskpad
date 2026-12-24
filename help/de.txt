@@ -263,6 +263,7 @@ Deskpad Sheet verwaltet Tabellen, rechnet und zeichnet Diagramme. Es öffnet und
 - Daten > Filter setzt einen Pfeil an jede Überschrift, um nur die gewünschten Zeilen anzuzeigen. Beim Kopieren werden die ausgeblendeten ausgelassen.
 - Format > Bedingte Formatierung hebt Zellen nach ihrem Inhalt hervor: die höchsten, die über einem Wert, mehrfach vorhandene oder alle mit einer Farbskala, Datenbalken oder Symbolen. Die Regeln folgen, wenn sich Werte ändern.
 - Formeln können eine Excel-Tabelle über ihre Namen lesen, etwa =SUM(Verkauf[Preis]). Tabellen bleiben beim Speichern als .xlsx erhalten. Pivot-Tabellen ebenso, solange ihre Zellen nicht geändert werden.
+- Daten > Pivot-Tabelle aktualisieren (Alt+F5) oder Aktualisieren im Kontextmenü berechnet eine Pivot-Tabelle aus ihrer Quelle neu; Alle aktualisieren macht das für alle. Eine, die sich nicht richtig berechnen lässt, etwa mit gruppierten Datumswerten, berechneten Feldern oder Prozentsätzen, bleibt, wie sie ist, und Deskpad Sheet sagt, warum.
 - Ansicht > Fenster fixieren hält die Zeilen oberhalb und die Spalten links der gewählten Zelle im Blick.
 - Markieren Sie eine Tabelle und wählen Sie Einfügen > Diagramm, um sie darzustellen. Das Diagramm ändert sich mit den Zahlen.
 - Einfügen > Bild legt ein Bild über die Zellen. Ziehen Sie es, um es zu verschieben, oder eine seiner Ecken, um die Größe zu ändern.

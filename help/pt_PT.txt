@@ -263,6 +263,7 @@ O Deskpad Sheet guarda tabelas, faz cálculos e desenha gráficos. Abre e guarda
 - Dados > Filtro coloca uma seta em cada cabeçalho, para mostrar apenas as linhas que escolher. Ao copiar, as linhas ocultas ficam de fora.
 - Formatar > Formatação condicional destaca as células pelo que têm: as maiores, as acima de um valor, as repetidas, ou todas por uma escala de cores, barras de dados ou ícones. As regras acompanham as alterações dos valores.
 - As fórmulas podem ler uma tabela do Excel pelos seus nomes, como =SOMA(Vendas[Preço]). As tabelas são mantidas ao guardar como .xlsx. As tabelas dinâmicas também, enquanto as suas células não forem alteradas.
+- Dados > Atualizar tabela dinâmica (Alt+F5), ou Atualizar no menu do botão direito, volta a calcular uma tabela dinâmica a partir da sua origem; Atualizar tudo faz isso com todas. Uma que não possa ser calculada corretamente, como as que têm datas agrupadas, campos calculados ou percentagens, fica como está, e o Deskpad Sheet diz porquê.
 - Ver > Fixar painéis mantém visíveis as linhas acima e as colunas à esquerda da célula escolhida.
 - Selecione uma tabela e escolha Inserir > Gráfico para o desenhar. O gráfico muda com os números.
 - Inserir > Imagem coloca uma imagem sobre as células. Arraste-a para a mover, ou um dos cantos para mudar o tamanho.
