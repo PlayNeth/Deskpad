@@ -437,14 +437,17 @@ static void cell_marks(Surface *s, int r, int c, int x, int y, int w, int h)
 	paper_free(p);
 }
 
-static void draw_cells(Surface *s)
+/* nothing drawn over the headings and the bars */
+static void clip_cells(Surface *s)
 {
-	Pixmap d = s->pm;
-	Tab *t = cur();
-	int gx = grid->x, gy = grid->y, cw = side() - hx, ch = foot() - HY;
-	Rect q = chosen();
-	int hide = ed.mode && ed.slot == book->active;
-	fill(d, gx + hx, gy + HY, cw, ch, C_WINDOW);
+	draw_clip(s, grid->x + hx, grid->y + HY, side() - hx, foot() - HY);
+}
+
+/* the cells' colours and the lines between them */
+static void draw_ground(Drawable d, Rect q)
+{
+	const Tab *t = cur();
+	int gx = grid->x, gy = grid->y;
 	for (int i = 0; i < nvr; i++)
 		for (int j = 0; j < nvc; j++) {
 			int x = gx + vc[j].at, y = gy + vr[i].at, w = vc[j].size, h = vr[i].size, r = vr[i].i, c = vc[j].i;
@@ -456,96 +459,127 @@ static void draw_cells(Surface *s)
 			if (!t->nogrid && !(st->flags & S_FILL))
 				fill(d, x + w - 1, y, 1, h, LINEC), fill(d, x, y + h - 1, w, 1, LINEC);
 		}
-	if (t->ncond) {
-		draw_clip(s, gx + hx, gy + HY, cw, ch);
-		for (int i = 0; i < nvr; i++)
+}
+
+/* what the conditional formats draw (hide: not in the one being typed in) */
+static void draw_marks(Surface *s, int hide)
+{
+	clip_cells(s);
+	for (int i = 0; i < nvr; i++)
+		for (int j = 0; j < nvc; j++)
+			if (!(hide && ed.r == vr[i].i && ed.c == vc[j].i))
+				cell_marks(s, vr[i].i, vc[j].i, grid->x + vc[j].at, grid->y + vr[i].at, vc[j].size, vr[i].size);
+	draw_unclip(s);
+}
+
+/* a text that begins out of sight to the left of row r, and runs in */
+static void draw_run_in(Surface *s, int r, int y, int h)
+{
+	const Tab *t = cur();
+	int gx = grid->x;
+	for (int c = t->left - 1, n = 0; c >= t->fcol && n < 40 && nvc && empty_at(r, t->left); c--, n++)
+		if (!empty_at(r, c)) {
+			Cell k = book_get(book, gcol(c), r);
+			int x = hx + gx, w = col_width(c);
+			for (int z = c; z < t->left; z++)
+				x -= col_width(z);
+			for (int z = 0; z < t->fcol; z++)
+				x += col_width(z);
+			int from = gx + hx, rx = gx + side();
+			for (int z = 0; z < t->fcol; z++)
+				from += col_width(z);
 			for (int j = 0; j < nvc; j++)
-				if (!(hide && ed.r == vr[i].i && ed.c == vc[j].i))
-					cell_marks(s, vr[i].i, vc[j].i, gx + vc[j].at, gy + vr[i].at, vc[j].size, vr[i].size);
-		draw_unclip(s);
+				if (vc[j].i >= t->left && !empty_at(r, vc[j].i)) {
+					rx = gx + vc[j].at;
+					break;
+				}
+			Rect m = merged(r, c);
+			if (k.v.t == T_STR && m.c0 == m.c1 && m.r0 == m.r1)
+				cell_text(s, r, c, &k, x, y, w, h, x, rx, from, gx + side() - from);
+			break;
+		}
+}
+
+/* a row's texts, each over the empty cells beside it */
+static void draw_row(Surface *s, int r, int y, int h, int hide)
+{
+	int gx = grid->x, cw = side() - hx;
+	for (int j = 0; j < nvc; j++) {
+		int c = vc[j].i, x = gx + vc[j].at;
+		Cell k = book_get(book, gcol(c), r);
+		if (!k.v.t || (hide && ed.r == r && ed.c == c))
+			continue;
+		Rect m = merged(r, c);
+		if (m.r1 > m.r0 || m.c1 > m.c0)
+			continue;
+		int lx = x, rx = x + vc[j].size;
+		if (k.v.t == T_STR) {
+			for (int z = j + 1; z < nvc && empty_at(r, vc[z].i) && merged(r, vc[z].i).c1 == vc[z].i; z++)
+				rx = gx + vc[z].at + vc[z].size;
+			for (int z = j - 1; z >= 0 && empty_at(r, vc[z].i) && merged(r, vc[z].i).c1 == vc[z].i; z--)
+				lx = gx + vc[z].at;
+		}
+		cell_text(s, r, c, &k, x, y, vc[j].size, h, lx, rx, gx + hx, cw);
 	}
+}
+
+static void draw_texts(Surface *s, int hide)
+{
+	const Tab *t = cur();
 	for (int i = 0; i < nvr; i++) {
-		int r = vr[i].i, y = gy + vr[i].at, h = vr[i].size, has = 0;
+		int r = vr[i].i, y = grid->y + vr[i].at, h = vr[i].size, has = 0;
 		for (int c = 0; c < t->ncol && !has; c++)
 			has = (r >> 8) < t->col[c].nb && t->col[c].b[r >> 8];
 		if (!has)
 			continue;
-		/* (one that begins out of sight to the left, and runs in) */
-		for (int c = t->left - 1, n = 0; c >= t->fcol && n < 40 && nvc && empty_at(r, t->left); c--, n++)
-			if (!empty_at(r, c)) {
-				Cell k = book_get(book, gcol(c), r);
-				int x = hx + gx, w = col_width(c);
-				for (int z = c; z < t->left; z++)
-					x -= col_width(z);
-				for (int z = 0; z < t->fcol; z++)
-					x += col_width(z);
-				int from = gx + hx, rx = gx + side();
-				for (int z = 0; z < t->fcol; z++)
-					from += col_width(z);
-				for (int j = 0; j < nvc; j++)
-					if (vc[j].i >= t->left && !empty_at(r, vc[j].i)) {
-						rx = gx + vc[j].at;
-						break;
-					}
-				Rect m = merged(r, c);
-				if (k.v.t == T_STR && m.c0 == m.c1 && m.r0 == m.r1)
-					cell_text(s, r, c, &k, x, y, w, h, x, rx, from, gx + side() - from);
-				break;
-			}
-		for (int j = 0; j < nvc; j++) {
-			int c = vc[j].i, x = gx + vc[j].at;
-			Cell k = book_get(book, gcol(c), r);
-			if (!k.v.t || (hide && ed.r == r && ed.c == c))
-				continue;
-			Rect m = merged(r, c);
-			if (m.r1 > m.r0 || m.c1 > m.c0)
-				continue;
-			int lx = x, rx = x + vc[j].size;
-			if (k.v.t == T_STR) {
-				for (int z = j + 1; z < nvc && empty_at(r, vc[z].i) && merged(r, vc[z].i).c1 == vc[z].i; z++)
-					rx = gx + vc[z].at + vc[z].size;
-				for (int z = j - 1; z >= 0 && empty_at(r, vc[z].i) && merged(r, vc[z].i).c1 == vc[z].i; z--)
-					lx = gx + vc[z].at;
-			}
-			cell_text(s, r, c, &k, x, y, vc[j].size, h, lx, rx, gx + hx, cw);
-		}
+		draw_run_in(s, r, y, h);
+		draw_row(s, r, y, h, hide);
 	}
-	draw_clip(s, gx + hx, gy + HY, cw, ch);
-	for (int i = 0; i < t->nmerge; i++) {   /* (joined ones over what they cover) */
-		const Rect *m = &t->merge[i];
-		int x, y, w, h, x0, y0;
-		if (!seen(*m, &x, &y, &w, &h))
-			continue;
-		x += gx, y += gy;
-		Cell k = book_get(book, gcol(m->c0), m->r0);
-		const Style *st = style_at(m->r0, m->c0);
-		int in = m->r0 >= q.r0 && m->r1 <= q.r1 && m->c0 >= q.c0 && m->c1 <= q.c1 && !(m->r0 == t->r && m->c0 == t->c);
-		RGB bg = st->flags & S_FILL ? rgb(st->fill) : C_WINDOW;
-		fill(d, x, y, w, h, in ? tinted(bg) : bg);
-		if (!t->nogrid)
-			fill(d, x + w - 1, y, 1, h, LINEC), fill(d, x, y + h - 1, w, 1, LINEC);
-		if (!k.v.t || (hide && ed.r == m->r0 && ed.c == m->c0))
-			continue;
-		x0 = x, y0 = y;   /* (its own size, though part of it be out of sight) */
-		int fw = 0, fh = 0;
-		for (int c = m->c0; c <= m->c1 && c < m->c0 + 400; c++) {
-			const Vis *v = vis_c(c);
-			if (v && gx + v->at == x)
-				x0 = x - fw;
-			fw += col_width(c);
-		}
-		for (int r = m->r0; r <= m->r1 && r < m->r0 + 400; r++) {
-			const Vis *v = vis_r(r);
-			if (v && gy + v->at == y)
-				y0 = y - fh;
-			fh += row_height(r);
-		}
-		if (t->ncond)
-			cell_marks(s, m->r0, m->c0, x0, y0, fw, fh);
-		draw_unclip(s);
-		cell_text(s, m->r0, m->c0, &k, x0, y0, fw, fh, x0, x0 + fw, x, w);
-		draw_clip(s, gx + hx, gy + HY, cw, ch);
+}
+
+/* a joined cell, over what it covers */
+static void draw_joined(Surface *s, const Rect *m, Rect q, int hide)
+{
+	Drawable d = s->pm;
+	const Tab *t = cur();
+	int gx = grid->x, gy = grid->y;
+	int x, y, w, h, x0, y0;
+	if (!seen(*m, &x, &y, &w, &h))
+		return;
+	x += gx, y += gy;
+	Cell k = book_get(book, gcol(m->c0), m->r0);
+	const Style *st = style_at(m->r0, m->c0);
+	int in = m->r0 >= q.r0 && m->r1 <= q.r1 && m->c0 >= q.c0 && m->c1 <= q.c1 && !(m->r0 == t->r && m->c0 == t->c);
+	RGB bg = st->flags & S_FILL ? rgb(st->fill) : C_WINDOW;
+	fill(d, x, y, w, h, in ? tinted(bg) : bg);
+	if (!t->nogrid)
+		fill(d, x + w - 1, y, 1, h, LINEC), fill(d, x, y + h - 1, w, 1, LINEC);
+	if (!k.v.t || (hide && ed.r == m->r0 && ed.c == m->c0))
+		return;
+	x0 = x, y0 = y;   /* (its own size, though part of it be out of sight) */
+	int fw = 0, fh = 0;
+	for (int c = m->c0; c <= m->c1 && c < m->c0 + 400; c++) {
+		const Vis *v = vis_c(c);
+		if (v && gx + v->at == x)
+			x0 = x - fw;
+		fw += col_width(c);
 	}
+	for (int r = m->r0; r <= m->r1 && r < m->r0 + 400; r++) {
+		const Vis *v = vis_r(r);
+		if (v && gy + v->at == y)
+			y0 = y - fh;
+		fh += row_height(r);
+	}
+	if (t->ncond)
+		cell_marks(s, m->r0, m->c0, x0, y0, fw, fh);
+	draw_unclip(s);
+	cell_text(s, m->r0, m->c0, &k, x0, y0, fw, fh, x0, x0 + fw, x, w);
+	clip_cells(s);
+}
+
+static void draw_borders(Drawable d)
+{
+	int gx = grid->x, gy = grid->y;
 	for (int i = 0; i < nvr; i++)
 		for (int j = 0; j < nvc; j++) {
 			const Style *st = style_at(vr[i].i, vc[j].i);
@@ -562,6 +596,13 @@ static void draw_cells(Surface *s)
 				borders(d, &o, gx + vc[j].at, gy + vr[i].at, vc[j].size, vr[i].size);
 			}
 		}
+}
+
+/* the line after the rows and the columns that stay (Freeze Panes) */
+static void draw_frozen(Drawable d)
+{
+	const Tab *t = cur();
+	int gx = grid->x, gy = grid->y, cw = side() - hx, ch = foot() - HY;
 	if (t->frow)
 		for (int i = 0; i < nvr; i++)
 			if (vr[i].i == t->frow - 1)
@@ -570,9 +611,12 @@ static void draw_cells(Surface *s)
 		for (int j = 0; j < nvc; j++)
 			if (vc[j].i == t->fcol - 1)
 				fill(d, gx + vc[j].at + vc[j].size - 1, gy + HY, 1, ch, C_DKSHADOW);
-	draw_arrows(s);
-	/* what's chosen */
-	int x, y, w, h, e;
+}
+
+/* what's chosen, what's being filled, what was copied, and what the formula being typed is about */
+static void draw_chosen(Drawable d, Rect q)
+{
+	int gx = grid->x, gy = grid->y, x, y, w, h, e;
 	if (!ed.mode && (e = seen(q, &x, &y, &w, &h))) {
 		x += gx, y += gy;
 		frame(d, x, y, w, h, e, 2, NAVY);
@@ -598,32 +642,59 @@ static void draw_cells(Surface *s)
 			if (ref[i].slot == book->active && (e = seen(ref[i].q, &x, &y, &w, &h)))
 				frame(d, x + gx, y + gy, w, h, e, 2, ref[i].c);
 	}
-	if (ed.mode && ed.slot == book->active) {
-		Rect m = merged(ed.r, ed.c);
-		if (seen(m, &x, &y, &w, &h)) {
-			const Style *st = style_at(ed.r, ed.c);
-			BFont *f = font_of(st);
-			int need = 12, nl = 1;
-			for (int i = 0, from = 0; i <= ed.n; i++)
-				if (i == ed.n || ed.t[i] == '\n') {
-					int tw = font_width(f, ed.t + from, i - from) + 12;
-					need = tw > need ? tw : need, nl += i < ed.n, from = i + 1;
-				}
-			for (int j = 0; j < nvc && w < need; j++)   /* (over the next ones, whole, as it's typed) */
-				if (vc[j].at >= x + w)
-					w = vc[j].at + vc[j].size - x;
-			w = x + w > side() ? side() - x : w;
-			int eh = nl * font_height(f) + 5;
-			eh = eh > h ? eh : h;
-			fill(d, x + gx - 1, y + gy - 1, w + 1, eh + 1, st->flags & S_FILL ? rgb(st->fill) : C_WINDOW);
-			frame(d, x + gx, y + gy, w, eh, 15, 2, NAVY);
-			draw_unclip(s);
-			edit_draw_text(s, f, x + gx + 3, y + gy + (nl > 1 ? 1 : (eh - 1 - font_height(f)) / 2), w - 7, eh - 2, !ed.bar, need > w);
-			draw_clip(s, gx + hx, gy + HY, cw, ch);
-			edit_draw_pop(s, x + gx, y + gy + eh + 2);
-		} else
-			edit_draw_pop(s, gx + hx + 4, gy + HY + 4);
-	}
+}
+
+/* the cell being typed in */
+static void draw_typed(Surface *s)
+{
+	Drawable d = s->pm;
+	int gx = grid->x, gy = grid->y, x, y, w, h;
+	Rect m = merged(ed.r, ed.c);
+	if (seen(m, &x, &y, &w, &h)) {
+		const Style *st = style_at(ed.r, ed.c);
+		BFont *f = font_of(st);
+		int need = 12, nl = 1;
+		for (int i = 0, from = 0; i <= ed.n; i++)
+			if (i == ed.n || ed.t[i] == '\n') {
+				int tw = font_width(f, ed.t + from, i - from) + 12;
+				need = tw > need ? tw : need, nl += i < ed.n, from = i + 1;
+			}
+		for (int j = 0; j < nvc && w < need; j++)   /* (over the next ones, whole, as it's typed) */
+			if (vc[j].at >= x + w)
+				w = vc[j].at + vc[j].size - x;
+		w = x + w > side() ? side() - x : w;
+		int eh = nl * font_height(f) + 5;
+		eh = eh > h ? eh : h;
+		fill(d, x + gx - 1, y + gy - 1, w + 1, eh + 1, st->flags & S_FILL ? rgb(st->fill) : C_WINDOW);
+		frame(d, x + gx, y + gy, w, eh, 15, 2, NAVY);
+		draw_unclip(s);
+		edit_draw_text(s, f, x + gx + 3, y + gy + (nl > 1 ? 1 : (eh - 1 - font_height(f)) / 2), w - 7, eh - 2, !ed.bar, need > w);
+		clip_cells(s);
+		edit_draw_pop(s, x + gx, y + gy + eh + 2);
+	} else
+		edit_draw_pop(s, gx + hx + 4, gy + HY + 4);
+}
+
+static void draw_cells(Surface *s)
+{
+	Pixmap d = s->pm;
+	Tab *t = cur();
+	Rect q = chosen();
+	int hide = ed.mode && ed.slot == book->active;
+	fill(d, grid->x + hx, grid->y + HY, side() - hx, foot() - HY, C_WINDOW);
+	draw_ground(d, q);
+	if (t->ncond)
+		draw_marks(s, hide);
+	draw_texts(s, hide);
+	clip_cells(s);
+	for (int i = 0; i < t->nmerge; i++)
+		draw_joined(s, &t->merge[i], q, hide);
+	draw_borders(d);
+	draw_frozen(d);
+	draw_arrows(s);
+	draw_chosen(d, q);
+	if (hide)
+		draw_typed(s);
 	draw_unclip(s);
 }
 
@@ -1035,184 +1106,231 @@ static void let_go(void)   /* (the sheet it was held on isn't in sight now: as i
 	ui_timer_cancel(scroll_on, NULL);
 }
 
+/* the right button: what's under it chosen, when it isn't already, and its menu */
+static void press_right(Tab *t, const XButtonEvent *b, int what, int r, int c, int at)
+{
+	Rect q = chosen();
+	if (what == AT_TAB) {
+		tab_menu(at, b->x_root, b->y_root);
+		return;
+	}
+	what = what == AT_FILTER ? AT_CELL : what;
+	if ((what < AT_CELL || what > AT_ROW_EDGE) && what != AT_HANDLE)
+		return;
+	if (!edit_commit())
+		return;
+	int heads = what == AT_COLS || what == AT_COL_EDGE ? 1 : what == AT_ROWS || what == AT_ROW_EDGE ? 2 : 0;
+	if (heads == 1 && !(q.r0 == 0 && q.r1 == ROWS - 1 && c >= q.c0 && c <= q.c1))
+		t->r = 0, t->c = c, t->ar = ROWS - 1, t->ac = c, refresh();
+	else if (heads == 2 && !(q.c0 == 0 && q.c1 == COLS - 1 && r >= q.r0 && r <= q.r1))
+		t->r = r, t->c = 0, t->ar = r, t->ac = COLS - 1, refresh();
+	else if (!heads && what == AT_CELL && !(r >= q.r0 && r <= q.r1 && c >= q.c0 && c <= q.c1))
+		choose(r, c, 0);
+	context_menu(heads, b->x_root, b->y_root);
+}
+
+/* pressed on a sheet's tab, or on the one that adds a sheet */
+static void press_tab(int what, int at, int twice, int pointing)
+{
+	if (!pointing && !edit_commit())
+		return;
+	if (what == AT_NEW_TAB) {
+		if (!ed.mode)
+			tab_add();
+	} else if (twice)
+		tab_rename(at);
+	else
+		sheet_go(at);
+}
+
+/* pressed on what's held whatever is being typed: the scroll bars, the tabs' arrows, a column's or a row's edge.
+   (1: it was one of them) */
+static int press_edge(Widget *w, const XButtonEvent *b, int what, int at, int twice)
+{
+	switch (what) {
+	case AT_VBAR: ui_bar_press(&vbar, b->y - w->y, foot()); return 1;
+	case AT_HBAR: ui_bar_press(&hbar, b->x - w->x - split_x(), side() - split_x()); return 1;
+	case AT_NAV: {
+		int n = tab_first, end = book->ntab - 1;
+		n = at == 0 ? 0 : at == 1 ? n - 1 : at == 2 ? n + 1 : end;
+		tab_first = n < 0 ? 0 : n > end ? end : n;
+		ui_damage(w);
+		return 1;
+	}
+	case AT_COL_EDGE: case AT_ROW_EDGE:
+		if (twice) {
+			held.what = AT_NONE;
+			size_all(what == AT_COL_EDGE, at, -1);
+		} else
+			held.start = what == AT_COL_EDGE ? col_width(at) : row_height(at);
+		return 1;
+	default: break;
+	}
+	return 0;
+}
+
+/* pressed in the text being typed: the caret there */
+static void press_edit(const XButtonEvent *b, int r, int c)
+{
+	int x, y, cw, ch;
+	cell_rect(merged(r, c), &x, &y, &cw, &ch);
+	ed.caret = ed.anch = edit_index_at(font_of(style_at(r, c)), b->x - x - 3, b->y - y), ed.mode = ED_EDIT;
+	held.what = AT_NONE;
+	refresh();
+}
+
+/* the fill handle: pressed twice, filled as far as what's beside it goes */
+static void press_handle(int twice)
+{
+	if (twice) {
+		Rect q = chosen(), to = q;
+		held.what = AT_NONE, filling = 0;
+		to.r1 = fill_down_far(q);
+		if (to.r1 > q.r1)
+			cmd_fill(q, to);
+	}
+}
+
+/* on a heading, or on the corner they meet in: whole columns, whole rows, all of it */
+static void press_heads(Tab *t, int what, int r, int c, int shift)
+{
+	int more = shift && what != AT_CORNER;
+	if (!more)
+		t->r = what == AT_ROWS ? r : 0, t->c = what == AT_COLS ? c : 0;
+	t->ar = what == AT_ROWS ? r : ROWS - 1, t->ac = what == AT_COLS ? c : COLS - 1;
+	refresh();
+}
+
+static void press(Widget *w, Tab *t, const XButtonEvent *b)
+{
+	static Time last;
+	static int lx, ly;
+	int r, c, at;
+	int what = where(b->x, b->y, &r, &c, &at), twice = b->button == Button1 && b->time - last < 400 && abs(b->x - lx) < 4 && abs(b->y - ly) < 4;
+	last = twice ? 0 : b->time, lx = b->x, ly = b->y;
+	if (b->button == Button3)
+		press_right(t, b, what, r, c, at);
+	if (b->button != Button1)
+		return;
+	int pointing = ed.mode && edit_points();
+	if (what == AT_TAB || what == AT_NEW_TAB) {
+		press_tab(what, at, twice, pointing);
+		return;
+	}
+	if (what == AT_FILTER) {
+		filter_open(at);
+		return;
+	}
+	held.what = what, held.r = r, held.c = c, held.at = at, held.x = b->x, held.y = b->y, held.moved = 0, held.slot = book->active, held.id = book->id;
+	if (press_edge(w, b, what, at, twice))
+		return;
+	if (pointing && (what == AT_CELL || what == AT_COLS || what == AT_ROWS)) {
+		edit_point(what == AT_COLS ? -1 : r, what == AT_ROWS ? -1 : c, (b->state & ShiftMask) != 0);
+		return;
+	}
+	if (ed.mode && what == AT_CELL && ed.slot == book->active && r == ed.r && c == ed.c && !ed.bar) {   /* (in the text itself) */
+		press_edit(b, r, c);
+		return;
+	}
+	if (!edit_commit()) {
+		held.what = AT_NONE;
+		return;
+	}
+	if (what == AT_HANDLE)
+		press_handle(twice);
+	else if (what == AT_CELL) {
+		if (twice)
+			edit_open(0), held.what = AT_NONE;
+		else
+			choose(r, c, (b->state & ShiftMask) != 0);
+	} else if (what == AT_COLS || what == AT_ROWS || what == AT_CORNER)
+		press_heads(t, what, r, c, (b->state & ShiftMask) != 0);
+}
+
+/* a column's edge, or a row's, dragged: as wide as it's now (as it's dragged; kept as one step when it's let go) */
+static void drag_edge(const Widget *w, Tab *t, int x, int y)
+{
+	int cols = held.what == AT_COL_EDGE;
+	const Vis *v = cols ? vis_c(held.at) : vis_r(held.at);
+	int size = (cols ? x - w->x : y - w->y) - (v ? v->at : 0);
+	uint16_t **p = cols ? &t->cw : &t->rh;
+	int *n = cols ? &t->ncw : &t->nrh;
+	if (held.at >= *n) {   /* (room for it) */
+		int to = held.at + 1;
+		if (!(*p = realloc(*p, (size_t)to * 2)))
+			abort();
+		memset(*p + *n, 0, (size_t)(to - *n) * 2), *n = to;
+	}
+	if (!held.moved)
+		held.moved = 1, held.was = (*p)[held.at];
+	size = (size < 3 ? 3 : size) * 100 / zoom;
+	(*p)[held.at] = (uint16_t)(held.start = size < 2 ? 2 : size);
+}
+
+static void drag(Widget *w, Tab *t, int x, int y)
+{
+	held.x = x, held.y = y;
+	if (held.what == AT_VBAR) ui_bar_motion(&vbar, y - w->y);
+	else if (held.what == AT_HBAR) ui_bar_motion(&hbar, x - w->x - split_x());
+	else if (held.what == AT_SPLIT) {
+		int p = (x - w->x) * 100 / w->w;
+		split = p < 20 ? 20 : p > 85 ? 85 : p;
+		ui_damage(w);
+	} else if (held.what == AT_COL_EDGE || held.what == AT_ROW_EDGE) {
+		drag_edge(w, t, x, y);
+		ui_damage(w);
+	} else if (held.what >= AT_CELL && held.what <= AT_HANDLE) {
+		auto_dx = held.what == AT_ROWS ? 0 : x > w->x + side() ? 1 : x < w->x + hx ? -1 : 0, auto_dy = held.what == AT_COLS ? 0 : y > w->y + foot() ? 1 : y < w->y + HY ? -1 : 0;
+		drag_to(x, y);
+		ui_timer_cancel(scroll_on, NULL);
+		if (auto_dx || auto_dy)
+			ui_timer(60, scroll_on, NULL);
+	}
+}
+
+static void release(Widget *w, Tab *t)
+{
+	int what = held.what;
+	held.what = AT_NONE;
+	ui_timer_cancel(scroll_on, NULL);
+	if (what == AT_VBAR || what == AT_HBAR) {
+		t->top = vbar.first + t->frow, t->left = hbar.first + t->fcol;
+		ui_bar_release(what == AT_VBAR ? &vbar : &hbar);
+	} else if ((what == AT_COL_EDGE || what == AT_ROW_EDGE) && held.moved) {
+		int cols = what == AT_COL_EDGE;
+		if (held.at < (cols ? t->ncw : t->nrh))
+			(cols ? t->cw : t->rh)[held.at] = (uint16_t)held.was;   /* (one step, from what it was) */
+		size_all(cols, held.at, held.start);
+	} else if (what == AT_HANDLE && filling) {
+		Rect q = chosen(), to = fill_to;
+		filling = 0;
+		if (memcmp(&q, &to, sizeof q))
+			cmd_fill(q, to);
+	} else if (what == AT_CELL && painter_on())
+		painter_used();
+	filling = 0;
+	ui_damage(w);
+}
+
 int grid_event(Widget *w, XEvent *e)
 {
 	Tab *t = cur();
-	int r, c, at;
 	if (held.what && held.what != AT_VBAR && held.what != AT_HBAR && (held.slot != book->active || held.id != book->id))
 		let_go();
 	if (e->type == ButtonPress && e->xbutton.button >= Button4)
 		return wheel(&e->xbutton);
 	if (!held.what && charts_event(e))
 		return 1;
-	if (e->type == ButtonPress) {
-		const XButtonEvent *b = &e->xbutton;
-		static Time last;
-		static int lx, ly;
-		int what = where(b->x, b->y, &r, &c, &at), twice = b->button == Button1 && b->time - last < 400 && abs(b->x - lx) < 4 && abs(b->y - ly) < 4;
-		last = twice ? 0 : b->time, lx = b->x, ly = b->y;
-		if (b->button == Button3) {
-			Rect q = chosen();
-			if (what == AT_TAB) {
-				tab_menu(at, b->x_root, b->y_root);
-				return 1;
-			}
-			what = what == AT_FILTER ? AT_CELL : what;
-			if ((what < AT_CELL || what > AT_ROW_EDGE) && what != AT_HANDLE)
-				return 1;
-			if (!edit_commit())
-				return 1;
-			int heads = what == AT_COLS || what == AT_COL_EDGE ? 1 : what == AT_ROWS || what == AT_ROW_EDGE ? 2 : 0;
-			if (heads == 1 && !(q.r0 == 0 && q.r1 == ROWS - 1 && c >= q.c0 && c <= q.c1))
-				t->r = 0, t->c = c, t->ar = ROWS - 1, t->ac = c, refresh();
-			else if (heads == 2 && !(q.c0 == 0 && q.c1 == COLS - 1 && r >= q.r0 && r <= q.r1))
-				t->r = r, t->c = 0, t->ar = r, t->ac = COLS - 1, refresh();
-			else if (!heads && what == AT_CELL && !(r >= q.r0 && r <= q.r1 && c >= q.c0 && c <= q.c1))
-				choose(r, c, 0);
-			context_menu(heads, b->x_root, b->y_root);
-			return 1;
-		}
-		if (b->button != Button1)
-			return 1;
-		int pointing = ed.mode && edit_points();
-		if (what == AT_TAB || what == AT_NEW_TAB) {
-			if (!pointing && !edit_commit())
-				return 1;
-			if (what == AT_NEW_TAB) {
-				if (!ed.mode)
-					tab_add();
-			} else if (twice)
-				tab_rename(at);
-			else
-				sheet_go(at);
-			return 1;
-		}
-		if (what == AT_FILTER) {
-			filter_open(at);
-			return 1;
-		}
-		held.what = what, held.r = r, held.c = c, held.at = at, held.x = b->x, held.y = b->y, held.moved = 0, held.slot = book->active, held.id = book->id;
-		switch (what) {
-		case AT_VBAR: ui_bar_press(&vbar, b->y - w->y, foot()); return 1;
-		case AT_HBAR: ui_bar_press(&hbar, b->x - w->x - split_x(), side() - split_x()); return 1;
-		case AT_NAV: {
-			int n = tab_first, end = book->ntab - 1;
-			n = at == 0 ? 0 : at == 1 ? n - 1 : at == 2 ? n + 1 : end;
-			tab_first = n < 0 ? 0 : n > end ? end : n;
-			ui_damage(w);
-			return 1;
-		}
-		case AT_COL_EDGE: case AT_ROW_EDGE:
-			if (twice) {
-				held.what = AT_NONE;
-				size_all(what == AT_COL_EDGE, at, -1);
-			} else
-				held.start = what == AT_COL_EDGE ? col_width(at) : row_height(at);
-			return 1;
-		default: break;
-		}
-		if (pointing && (what == AT_CELL || what == AT_COLS || what == AT_ROWS)) {
-			edit_point(what == AT_COLS ? -1 : r, what == AT_ROWS ? -1 : c, (b->state & ShiftMask) != 0);
-			return 1;
-		}
-		if (ed.mode && what == AT_CELL && ed.slot == book->active && r == ed.r && c == ed.c && !ed.bar) {   /* (in the text itself) */
-			int x, y, cw, ch;
-			cell_rect(merged(r, c), &x, &y, &cw, &ch);
-			ed.caret = ed.anch = edit_index_at(font_of(style_at(r, c)), b->x - x - 3, b->y - y), ed.mode = ED_EDIT;
-			held.what = AT_NONE;
-			refresh();
-			return 1;
-		}
-		if (!edit_commit()) {
-			held.what = AT_NONE;
-			return 1;
-		}
-		if (what == AT_HANDLE) {
-			if (twice) {
-				Rect q = chosen(), to = q;
-				held.what = AT_NONE, filling = 0;
-				to.r1 = fill_down_far(q);
-				if (to.r1 > q.r1)
-					cmd_fill(q, to);
-			}
-			return 1;
-		}
-		if (what == AT_CELL) {
-			if (twice)
-				edit_open(0), held.what = AT_NONE;
-			else
-				choose(r, c, (b->state & ShiftMask) != 0);
-		} else if (what == AT_COLS || what == AT_ROWS || what == AT_CORNER) {
-			int more = b->state & ShiftMask && what != AT_CORNER;
-			if (!more)
-				t->r = what == AT_ROWS ? r : 0, t->c = what == AT_COLS ? c : 0;
-			t->ar = what == AT_ROWS ? r : ROWS - 1, t->ac = what == AT_COLS ? c : COLS - 1;
-			refresh();
-		}
-		return 1;
-	}
-	if (e->type == MotionNotify) {
-		int x = e->xmotion.x, y = e->xmotion.y;
-		if (!held.what) {
-			set_cursor(where(x, y, &r, &c, &at));
-			return 1;
-		}
-		held.x = x, held.y = y;
-		if (held.what == AT_VBAR) ui_bar_motion(&vbar, y - w->y);
-		else if (held.what == AT_HBAR) ui_bar_motion(&hbar, x - w->x - split_x());
-		else if (held.what == AT_SPLIT) {
-			int p = (x - w->x) * 100 / w->w;
-			split = p < 20 ? 20 : p > 85 ? 85 : p;
-			ui_damage(w);
-		} else if (held.what == AT_COL_EDGE || held.what == AT_ROW_EDGE) {   /* (as it's dragged; kept as one step when it's let go) */
-			int cols = held.what == AT_COL_EDGE;
-			const Vis *v = cols ? vis_c(held.at) : vis_r(held.at);
-			int size = (cols ? x - w->x : y - w->y) - (v ? v->at : 0);
-			uint16_t **p = cols ? &t->cw : &t->rh;
-			int *n = cols ? &t->ncw : &t->nrh;
-			if (held.at >= *n) {   /* (room for it) */
-				int to = held.at + 1;
-				if (!(*p = realloc(*p, (size_t)to * 2)))
-					abort();
-				memset(*p + *n, 0, (size_t)(to - *n) * 2), *n = to;
-			}
-			if (!held.moved)
-				held.moved = 1, held.was = (*p)[held.at];
-			size = (size < 3 ? 3 : size) * 100 / zoom;
-			(*p)[held.at] = (uint16_t)(held.start = size < 2 ? 2 : size);
-			ui_damage(w);
-		} else if (held.what >= AT_CELL && held.what <= AT_HANDLE) {
-			auto_dx = held.what == AT_ROWS ? 0 : x > w->x + side() ? 1 : x < w->x + hx ? -1 : 0, auto_dy = held.what == AT_COLS ? 0 : y > w->y + foot() ? 1 : y < w->y + HY ? -1 : 0;
-			drag_to(x, y);
-			ui_timer_cancel(scroll_on, NULL);
-			if (auto_dx || auto_dy)
-				ui_timer(60, scroll_on, NULL);
-		}
-		return 1;
-	}
-	if (e->type == ButtonRelease && held.what) {
-		int what = held.what;
-		held.what = AT_NONE;
-		ui_timer_cancel(scroll_on, NULL);
-		if (what == AT_VBAR || what == AT_HBAR) {
-			t->top = vbar.first + t->frow, t->left = hbar.first + t->fcol;
-			ui_bar_release(what == AT_VBAR ? &vbar : &hbar);
-		} else if ((what == AT_COL_EDGE || what == AT_ROW_EDGE) && held.moved) {
-			int cols = what == AT_COL_EDGE;
-			if (held.at < (cols ? t->ncw : t->nrh))
-				(cols ? t->cw : t->rh)[held.at] = (uint16_t)held.was;   /* (one step, from what it was) */
-			size_all(cols, held.at, held.start);
-		} else if (what == AT_HANDLE && filling) {
-			Rect q = chosen(), to = fill_to;
-			filling = 0;
-			if (memcmp(&q, &to, sizeof q))
-				cmd_fill(q, to);
-		} else if (what == AT_CELL && painter_on())
-			painter_used();
-		filling = 0;
-		ui_damage(w);
-	}
-	if (e->type == LeaveNotify)
+	if (e->type == ButtonPress)
+		press(w, t, &e->xbutton);
+	else if (e->type == MotionNotify && !held.what) {
+		int r, c, at;
+		set_cursor(where(e->xmotion.x, e->xmotion.y, &r, &c, &at));
+	} else if (e->type == MotionNotify)
+		drag(w, t, e->xmotion.x, e->xmotion.y);
+	else if (e->type == ButtonRelease && held.what)
+		release(w, t);
+	else if (e->type == LeaveNotify)
 		set_cursor(AT_NONE);
 	return 1;
 }
