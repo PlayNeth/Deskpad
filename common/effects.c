@@ -3,22 +3,20 @@
  * screen just before the menu's mapped; each frame of the fade is that copy with the menu over it, more opaque each
  * time, drawn by XRender. The shadow is two thin windows of their own, right and below, showing the copy darkened;
  * the menu itself stays as it was (where clicks go doesn't change).
- * While a menu is open, the visible top-level windows under it are watched with XDamage. One that changes behind the
- * shadow now and then is redirected with XComposite (automatically: the server still paints it normally), so what the
- * shadow covers can be read, and the strips are refreshed instead of freezing stale pixels. That isn't done before it's
- * needed, and never to a window whose picture keeps moving (a video, a game): being redirected, and being put back,
- * gives it another buffer to draw in, and its picture stops for a moment each time. A menu over one of those has no
- * shadow. What's learnt of a window, and its redirection, last until every menu is closed, not one submenu.
+ * While a menu is open, the visible top-level windows under it are watched with XDamage. When one changes behind the
+ * shadow, the strips are taken away for a moment, the window draws itself there, and they come back over a new copy.
+ * Next to one that keeps changing (a video, a game, a clock's hands) the menu goes without a shadow. (XComposite could
+ * read what the shadow covers without that, but it isn't used: the server redirects a window by taking it off the
+ * screen and putting it back, so all of it is seen being wiped, the whole desktop perhaps, and a video in it stops.)
  * A menu that's just gone leaves its picture (and its shadow's) on the screen briefly until the program under it
  * redraws, which a menu opened in the same moment (submenu switch, Start search) would copy: so what was under
- * each, kept a brief moment after it closes, is put back into the next one's copy where they overlap. */
+ * each, kept a brief moment after it closes, is put back into the next one's copy where they overlap. And what a
+ * program draws just after that is only that filled in again, not a change. */
 #define _GNU_SOURCE
 #include "effects.h"
 #include "config.h"
 #include "util.h"
 
-#include <X11/Xatom.h>
-#include <X11/extensions/Xcomposite.h>
 #include <X11/extensions/Xdamage.h>
 #include <X11/extensions/Xfixes.h>
 #include <stdio.h>
@@ -32,14 +30,17 @@
 #define SCROLL_MS 140
 #define FRAME_MS 15        /* from one frame of those to the next */
 #define REFRESH_MS 16      /* live shadow refresh cap (~60 Hz) */
-#define SETTLE_MS 300      /* how long a window that has changed behind the shadow is looked at before it's redirected */
+#define SETTLE_MS 300      /* how long a window that has changed behind the shadow is looked at before the shadow's made again */
+#define AWAY_MS 70         /* how long the strips are away for it */
+#define AGAIN_MOST 4       /* how often, for one menu: then it goes without */
+#define GONE_MS 250        /* how long a program may take to fill in where a menu was */
 #define MOVING 4           /* changes in that time that make it a moving picture */
 #define WATCH_MAX 64
 #define ACTIVE_MAX 16
 
 static struct { int anim, shadow; time_t mtime; int read; } cfg = {FX_FADE, 1, 0, 0};
 
-/* XComposite + XDamage + XFixes capability probe, cached per Display */
+/* XDamage + XFixes capability probe, cached per Display */
 static struct {
 	Display *d;
 	int ok;
@@ -52,8 +53,7 @@ typedef struct {
 	Window win;
 	Damage dmg;
 	int dirty;
-	int redirected;
-	int moving;            /* (its picture keeps changing: never redirected) */
+	int moving;            /* (its picture keeps changing) */
 	int beats;             /* (its changes since the first: at most one a refresh) */
 	long since;            /* (when that was, ms; 0: none yet) */
 } Watch;
@@ -79,9 +79,7 @@ static int ext_init(Display *d)
 		return ext.ok;
 	ext.d = d;
 	ext.ok = 0;
-	int ce, cr, maj = 0, min = 0, fe, fr;
-	if (!XCompositeQueryExtension(d, &ce, &cr) || !XCompositeQueryVersion(d, &maj, &min) || (maj == 0 && min < 2))
-		return 0;
+	int fe, fr;
 	if (!XDamageQueryExtension(d, &ext.dmg_ev, &ext.dmg_err))
 		return 0;
 	if (!XFixesQueryExtension(d, &fe, &fr))
@@ -189,25 +187,11 @@ static int watch_add(Display *d, Window w)
 	return 1;
 }
 
-static int watch_redirect(Watch *w)
-{
-	if (w->redirected)
-		return 1;
-	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
-	fx_xerr = 0;
-	XCompositeRedirectWindow(w->d, w->win, CompositeRedirectAutomatic);
-	XSync(w->d, False);
-	XSetErrorHandler(prev);
-	return w->redirected = !fx_xerr;
-}
-
 static void watches_free(void)
 {
 	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
 	for (int i = 0; i < nwatches; i++) {
 		XDamageDestroy(watches[i].d, watches[i].dmg);
-		if (watches[i].redirected)
-			XCompositeUnredirectWindow(watches[i].d, watches[i].win, CompositeRedirectAutomatic);
 		XSync(watches[i].d, False);
 	}
 	XSetErrorHandler(prev);
@@ -269,17 +253,38 @@ static void shadow_strips(Fx *f)
 	}
 }
 
-static void fx_repaint_shadows(Fx *f)
+/* another menu, opened later, lies over its shadow: what's there now is that one's picture */
+static int under_another(const Fx *f)
+{
+	for (int i = 0; i < nactives; i++) {
+		const Fx *g = actives[i];
+		for (int k = 0; g != f && g->d == f->d && g->opened >= f->opened && k < 2; k++) {
+			int x, y, w, h;
+			shadow_rect(f, k, &x, &y, &w, &h);
+			if (x < g->x + g->uw && x + w > g->x && y < g->y + g->uh && y + h > g->y)
+				return 1;
+		}
+	}
+	return 0;
+}
+
+/* the strips back (they've been away for a moment) over what's there now */
+static void shadow_again(Fx *f)
 {
 	Display *d = f->d;
+	XGCValues gv = {.subwindow_mode = IncludeInferiors, .graphics_exposures = False};
+	GC gc = XCreateGC(d, f->under, GCSubwindowMode | GCGraphicsExposures, &gv);
 	for (int i = 0; i < 2; i++) {
-		if (!f->shadow[i] || !f->shadow_pic[i])
-			continue;
-		int sx, sy, sw, sh;
-		shadow_rect(f, i, &sx, &sy, &sw, &sh);
-		shadow_paint(d, f->under_pic, f->x, f->y, f->shadow_pic[i], sx, sy, sw, sh, i == 0);
+		int x, y, w, h;
+		shadow_rect(f, i, &x, &y, &w, &h);
+		XCopyArea(d, DefaultRootWindow(d), f->under, gc, x, y, (unsigned)w, (unsigned)h, x - f->x, y - f->y);
+	}
+	for (int i = 0; i < 2; i++) {
+		int x, y, w, h;
+		shadow_rect(f, i, &x, &y, &w, &h);
+		shadow_paint(d, f->under_pic, f->x, f->y, f->shadow_pic[i], x, y, w, h, i == 0);
 		XSetWindowBackgroundPixmap(d, f->shadow[i], f->shadow_pm[i]);
-		XClearWindow(d, f->shadow[i]);
+		XMapWindow(d, f->shadow[i]);
 	}
 }
 
@@ -307,22 +312,8 @@ static int over_moving(const Fx *f)
 	return 0;
 }
 
-/* all that's under it redirected, so that it can be read; 0 when it can't be */
-static int go_live(Fx *f)
-{
-	if (over_moving(f))
-		return f->live = 0;
-	f->live = f->nwatch > 0;
-	for (int i = 0; i < f->nwatch; i++) {
-		int k = watch_find(f->d, f->watch[i]);
-		if (k < 0 || !watch_redirect(&watches[k]))
-			f->live = 0;
-	}
-	return f->live;
-}
-
 /* find the top-level windows visible under f (top-to-bottom occlusion cull via XFixes so hidden windows behind
- * maximized ones aren't redirected); stored bottom-to-top in f->watch[] */
+ * maximized ones aren't watched); stored bottom-to-top in f->watch[] */
 static int watch_scan(Fx *f)   /* (1 when they aren't the ones there were) */
 {
 	if (!ext.ok || !f->d)
@@ -358,12 +349,6 @@ static int watch_scan(Fx *f)   /* (1 when they aren't the ones there were) */
 			int wx = wa.x, wy = wa.y;
 			int ww = wa.width + 2 * wa.border_width, wh = wa.height + 2 * wa.border_width;
 			if (wx + ww <= f->x || wy + wh <= f->y || wx >= f->x + f->uw || wy >= f->y + f->uh)
-				continue;
-			/* (not one far larger than the screen: redirected, the server keeps a picture of all of it, and a
-			   server that can't make one that large doesn't refuse, it crashes, and the whole session with it:
-			   X.Org's 21.1.26 and XLibre's 25.2.4 both. What's behind the shadow over such a window just isn't
-			   refreshed.) */
-			if ((long)ww * wh > 4L * DisplayWidth(d, DefaultScreen(d)) * DisplayHeight(d, DefaultScreen(d)))
 				continue;
 			XserverRegion wreg = XFixesCreateRegionFromWindow(d, w, WindowRegionBounding);
 			XFixesTranslateRegion(d, wreg, wa.x + wa.border_width, wa.y + wa.border_width);
@@ -408,74 +393,30 @@ static int watch_scan(Fx *f)   /* (1 when they aren't the ones there were) */
 	int other = nnext != f->nwatch || memcmp(f->watch, next_watch, (size_t)nnext * sizeof *next_watch);
 	memcpy(f->watch, next_watch, (size_t)nnext * sizeof *next_watch);
 	f->nwatch = nnext;
-	if (f->live)   /* (one that's come under it since: as the others are) */
-		go_live(f);
 	return other;
 }
 
-/* composite the live contents of watched windows into f->under over the rectangle (rx, ry, rw, rh) */
-static void fx_composite_rect(Fx *f, int rx, int ry, int rw, int rh)
-{
-	if (!ext.ok || !f->d || !f->under_pic || !f->base_pic)
-		return;
-	int x0 = rx > f->x ? rx : f->x, y0 = ry > f->y ? ry : f->y;
-	int x1 = rx + rw < f->x + f->uw ? rx + rw : f->x + f->uw;
-	int y1 = ry + rh < f->y + f->uh ? ry + rh : f->y + f->uh;
-	if (x1 <= x0 || y1 <= y0)
-		return;
-	Display *d = f->d;
-	XRenderComposite(d, PictOpSrc, f->base_pic, None, f->under_pic, x0 - f->x, y0 - f->y, 0, 0, x0 - f->x, y0 - f->y,
-	                 (unsigned)(x1 - x0), (unsigned)(y1 - y0));
-	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
-	for (int k = 0; k < f->nwatch; k++) {
-		Window w = f->watch[k];
-		XWindowAttributes wa;
-		fx_xerr = 0;
-		if (!XGetWindowAttributes(d, w, &wa) || fx_xerr || wa.map_state != IsViewable || wa.class != InputOutput)
-			continue;
-		int wx = wa.x, wy = wa.y;
-		int ww = wa.width + 2 * wa.border_width, wh = wa.height + 2 * wa.border_width;
-		int cx0 = wx > x0 ? wx : x0, cy0 = wy > y0 ? wy : y0;
-		int cx1 = wx + ww < x1 ? wx + ww : x1, cy1 = wy + wh < y1 ? wy + wh : y1;
-		if (cx1 <= cx0 || cy1 <= cy0)
-			continue;
-		XRenderPictFormat *fmt = XRenderFindVisualFormat(d, wa.visual);
-		if (!fmt)
-			continue;
-		Pixmap pm = XCompositeNameWindowPixmap(d, w);
-		if (!pm)
-			continue;
-		Picture src = XRenderCreatePicture(d, pm, fmt, 0, NULL);
-		XserverRegion clip = XFixesCreateRegionFromWindow(d, w, WindowRegionBounding);
-		XFixesSetPictureClipRegion(d, f->under_pic, wa.x + wa.border_width - f->x, wa.y + wa.border_width - f->y, clip);
-		XRenderComposite(d, PictOpSrc, src, None, f->under_pic, cx0 - wx, cy0 - wy, 0, 0, cx0 - f->x, cy0 - f->y,
-		                 (unsigned)(cx1 - cx0), (unsigned)(cy1 - cy0));
-		XFixesSetPictureClipRegion(d, f->under_pic, 0, 0, None);
-		XFixesDestroyRegion(d, clip);
-		XRenderFreePicture(d, src);
-		XFreePixmap(d, pm);
-	}
-	XSync(d, False);
-	XSetErrorHandler(prev);
-}
+/* where a menu, or a shadow, was until just now: what's under it fills it in again, all of the window as like as not, and
+   that isn't a change */
+static struct { Display *d; int x, y, w, h; long till; } gone[8];
 
-static void fx_composite_under(Fx *f, int full)
+static void gone_from(Display *d, int x, int y, int w, int h, long now)
 {
-	if (full) {
-		fx_composite_rect(f, f->x, f->y, f->uw, f->uh);
-		return;
-	}
-	for (int i = 0; i < 2; i++) {
-		if (!f->shadow[i])
-			continue;
-		int sx, sy, sw, sh;
-		shadow_rect(f, i, &sx, &sy, &sw, &sh);
-		fx_composite_rect(f, sx, sy, sw, sh);
-	}
+	size_t old = 0;
+	for (size_t i = 1; i < sizeof gone / sizeof *gone; i++)
+		old = gone[i].till < gone[old].till ? i : old;
+	gone[old].d = d, gone[old].x = x, gone[old].y = y, gone[old].w = w, gone[old].h = h, gone[old].till = now + GONE_MS;
+}
+static int filling_in(Display *d, int x, int y, int w, int h, long now)   /* (a window there) */
+{
+	for (size_t i = 0; i < sizeof gone / sizeof *gone; i++)
+		if (gone[i].d == d && now < gone[i].till && x < gone[i].x + gone[i].w && x + w > gone[i].x && y < gone[i].y + gone[i].h && y + h > gone[i].y)
+			return 1;
+	return 0;
 }
 
 /* a window's changes taken note of: how many there have been, and 1 when one's beside a menu's shadow (what the shadow
-   covers of a window that isn't redirected isn't drawn, so isn't reported) */
+   covers isn't drawn, so isn't reported) */
 static int watch_beat(Watch *w, long now)
 {
 	Display *d = w->d;
@@ -491,6 +432,8 @@ static int watch_beat(Watch *w, long now)
 	int there = XGetGeometry(d, w->win, &rt, &wx, &wy, &ww, &wh, &bw, &dep) && !fx_xerr;
 	XSync(d, False);
 	XSetErrorHandler(prev);
+	if (there && filling_in(d, wx, wy, (int)(ww + 2 * bw), (int)(wh + 2 * bw), now))
+		n = 0;
 	for (int i = 0; there && !near && i < nactives; i++) {
 		Fx *f = actives[i];
 		for (int j = 0; f->d == d && !near && j < 2; j++) {
@@ -508,19 +451,20 @@ static int watch_beat(Watch *w, long now)
 	w->dirty = 0;
 	if (own || n <= 0)
 		return 0;
-	if (!w->redirected && now - w->since > SETTLE_MS)   /* (too long ago to be one movement with it) */
+	if (now - w->since > SETTLE_MS)   /* (too long ago to be one movement with it) */
 		w->beats = 0;
 	if (!w->beats)
 		w->since = now;
-	if (++w->beats >= MOVING && !w->redirected)
+	if (++w->beats >= MOVING)
 		w->moving = 1;
 	return near;
 }
 
 void fx_under_changed(Fx *f, Drawable src, int sx, int sy, int w, int h, int rx, int ry)
 {
-	if (!f->d || !f->under || f->live)
+	if (!f->d || !f->under)
 		return;
+	f->told = now_ms();
 	int x0 = rx > f->x ? rx : f->x, y0 = ry > f->y ? ry : f->y;
 	int x1 = rx + w < f->x + f->uw ? rx + w : f->x + f->uw, y1 = ry + h < f->y + f->uh ? ry + h : f->y + f->uh;
 	if (x1 <= x0 || y1 <= y0)
@@ -605,60 +549,20 @@ void fx_open(Fx *f, Display *d, Window win, int x, int y, int w, int h, int up)
 	int scr = DefaultScreen(d);
 	unsigned depth = (unsigned)DefaultDepth(d, scr);
 	f->under = XCreatePixmap(d, DefaultRootWindow(d), (unsigned)cw, (unsigned)ch, depth);
-	XGCValues gv = {.subwindow_mode = IncludeInferiors};
-	GC gc = XCreateGC(d, f->under, GCSubwindowMode, &gv);
+	XGCValues gv = {.subwindow_mode = IncludeInferiors, .graphics_exposures = False};
+	GC gc = XCreateGC(d, f->under, GCSubwindowMode | GCGraphicsExposures, &gv);
 	XCopyArea(d, DefaultRootWindow(d), f->under, gc, x, y, (unsigned)cw, (unsigned)ch, 0, 0);
 	int restored = recent_restore(d, f->under, x, y, cw, ch);
-	f->base = XCreatePixmap(d, DefaultRootWindow(d), (unsigned)cw, (unsigned)ch, depth);
-	/* if the root wallpaper pixmap is published and covers this rect, keep it as the uncovered fallback */
-	int have_base = 0;
-	Atom xroot = XInternAtom(d, "_XROOTPMAP_ID", False), type;
-	int pfmt;
-	unsigned long nr, after;
-	unsigned char *data = NULL;
-	Pixmap root_pm = None;
-	if (XGetWindowProperty(d, DefaultRootWindow(d), xroot, 0, 1, False, XA_PIXMAP, &type, &pfmt, &nr, &after, &data) ==
-	        Success &&
-	    data && pfmt == 32 && nr)
-		root_pm = (Pixmap)((unsigned long *)data)[0];
-	if (data)
-		XFree(data);
-	if (root_pm && x >= 0 && y >= 0) {
-		Window rt;
-		int gx, gy;
-		unsigned gw, gh, gbw, gd;
-		XErrorHandler prev = XSetErrorHandler(quiet_xerr);
-		fx_xerr = 0;
-		if (XGetGeometry(d, root_pm, &rt, &gx, &gy, &gw, &gh, &gbw, &gd) && !fx_xerr && gd == depth &&
-		    (int)gw >= x + cw && (int)gh >= y + ch) {
-			XCopyArea(d, root_pm, f->base, gc, x, y, (unsigned)cw, (unsigned)ch, 0, 0);
-			XSync(d, False);
-			if (!fx_xerr)
-				have_base = 1;
-		}
-		XSetErrorHandler(prev);
-	}
-	if (!have_base)
-		XCopyArea(d, f->under, f->base, gc, 0, 0, (unsigned)cw, (unsigned)ch, 0, 0);
 	XFreeGC(d, gc);
 	f->uw = cw, f->uh = ch;
 	f->opened = now_ms();
 	XRenderPictFormat *fmt = visual_format(d);
 	f->under_pic = XRenderCreatePicture(d, f->under, fmt, 0, NULL);
-	f->base_pic = XRenderCreatePicture(d, f->base, fmt, 0, NULL);
 	active_add(f);
-	f->fresh = !restored;
 	if (ext_init(d)) {
 		watch_scan(f);
-		int all = f->nwatch > 0;   /* (redirected already, for a menu before: read as they are now) */
-		for (int i = 0; i < f->nwatch; i++) {
-			int k = watch_find(d, f->watch[i]);
-			all = all && k >= 0 && watches[k].redirected;
-		}
-		if (restored == 2 && over_moving(f))   /* (what it'd fade in over is long gone: shown at once) */
-			f->anim = FX_NONE;
-		if ((all || restored == 2) && go_live(f) && restored != 1)
-			fx_composite_under(f, 1);
+		if (restored == 2)   /* (what it'd fade in over is long gone: shown at once, and its shadow made again soon) */
+			f->anim = FX_NONE, f->stale = now_ms();
 	}
 	if (shadow && !over_moving(f)) {
 		shadow_strips(f);
@@ -719,10 +623,8 @@ int fx_tick(void)
 			for (int j = 0; j < nactives; j++)
 				for (int k = 0; k < actives[j]->nwatch; k++)
 					if (actives[j]->d == watches[i].d && actives[j]->watch[k] == watches[i].win) {
-						actives[j]->changed |= !actives[j]->live && watches[i].beats;
-						if (actives[j]->live)
-							actives[j]->dirty = 1;
-						else if (near && !actives[j]->stale)
+						actives[j]->changed |= watches[i].beats > 0;
+						if (near && !actives[j]->stale && !actives[j]->away && now - actives[j]->told > REFRESH_MS * 4)
 							actives[j]->stale = now;
 					}
 		}
@@ -732,32 +634,31 @@ int fx_tick(void)
 		if (f->rescan && (!f->last_refresh || now - f->last_refresh >= REFRESH_MS)) {
 			f->rescan = 0;
 			f->last_refresh = now;
-			if (watch_scan(f) && !f->live && !f->stale)   /* (something's come or gone: what's under the shadow isn't what it was) */
+			if (watch_scan(f) && !f->stale)   /* (something's come or gone: what's under the shadow isn't what it was) */
 				f->stale = now;
 		} else if (f->rescan && (next < 0 || next > REFRESH_MS))
 			next = REFRESH_MS;
-		if (over_moving(f)) {
-			f->live = 0, f->stale = 0, f->dirty = 0;
+		if (over_moving(f) || (f->stale && f->again >= AGAIN_MOST)) {
+			f->stale = f->away = 0;
 			shadow_drop(f);
 			continue;
 		}
-		if (f->stale && !f->live) {
-			int left = (int)(SETTLE_MS - (now - f->stale));
-			if (left > 0) {
-				next = next < 0 || left < next ? left : next;
-				continue;
-			}
-			f->stale = 0;
-			if (f->shadow[0] && go_live(f))
-				f->dirty = 1;
-		}
-		if (!f->dirty || !f->live)
+		if (!f->shadow[0] || !(f->away || f->stale))
 			continue;
-		fx_composite_under(f, fx_animating(f));
-		fx_repaint_shadows(f);
-		f->dirty = 0;
-		f->fresh = 1;
-		f->last_refresh = now;
+		long left = f->away ? AWAY_MS - (now - f->away) : under_another(f) ? SETTLE_MS : SETTLE_MS - (now - f->stale);
+		if (left > 0) {
+			next = next < 0 || left < next ? (int)left : next;
+			continue;
+		}
+		if (!f->away) {
+			XUnmapWindow(f->d, f->shadow[0]), XUnmapWindow(f->d, f->shadow[1]);
+			gone_from(f->d, f->x, f->y, f->uw, f->uh, now);
+			f->away = now, f->stale = 0, f->again++;
+			next = next < 0 || AWAY_MS < next ? AWAY_MS : next;
+			continue;
+		}
+		f->away = 0;
+		shadow_again(f);
 	}
 	return next;
 }
@@ -814,12 +715,11 @@ void fx_close(Fx *f)
 {
 	if (!f->d)
 		return;
-	if (ext.ok && f->live && f->under_pic && (f->fresh || f->dirty))
-		fx_composite_under(f, 1);
 	for (int i = 0; i < f->nwatch; i++) {
 		int k = watch_find(f->d, f->watch[i]);
 		f->changed |= k >= 0 && watches[k].dirty && !is_own_win(f->watch[i]);
 	}
+	gone_from(f->d, f->x, f->y, f->uw, f->uh, now_ms());
 	active_del(f);
 	if (!nactives)
 		watches_free();
@@ -828,10 +728,6 @@ void fx_close(Fx *f)
 		XRenderFreePicture(f->d, f->frame_pic);
 	if (f->frame)
 		XFreePixmap(f->d, f->frame);
-	if (f->base_pic)
-		XRenderFreePicture(f->d, f->base_pic);
-	if (f->base)
-		XFreePixmap(f->d, f->base);
 	if (f->under_pic)
 		XRenderFreePicture(f->d, f->under_pic);
 	if (f->under) {   /* (kept a brief moment: see the top) */
@@ -843,7 +739,7 @@ void fx_close(Fx *f)
 		recent[slot].d = f->d, recent[slot].under = f->under;
 		recent[slot].x = f->x, recent[slot].y = f->y, recent[slot].w = f->uw, recent[slot].h = f->uh;
 		recent[slot].opened = f->opened, recent[slot].closed = now_ms();
-		recent[slot].old = f->changed && !f->live;
+		recent[slot].old = f->changed;
 	}
 	memset(f, 0, sizeof *f);
 }
