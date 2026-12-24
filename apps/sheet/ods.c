@@ -17,13 +17,14 @@ enum { FAM_CELL, FAM_COL, FAM_ROW, FAM_TABLE, FAM_NUM, FAM_DRAW };
 /* words among a number's figures (000.000-00): how many figures from the end, and what */
 typedef struct { int at; char t[16]; } Among;
 
-typedef struct { char *name; int fam; Style s; uint16_t st; int made, size, usual, hidden; uint32_t color; char *code; double clip[4]; int flip; } Named;   /* (usual: a row's height when nothing in it asks for more; clip, flip: a picture's, cut off at its left, top, right and foot, pixels) */
+typedef struct { char *name; int fam; Style s; uint16_t st; int made, size, usual, hidden; uint32_t color; char *code; double clip[4]; int flip; unsigned has; } Named;   /* (usual: a row's height when nothing in it asks for more; clip, flip: a picture's, cut off at its left, top, right and foot, pixels) */
 typedef struct {
 	Book *b;
 	Named *v;
 	int n, cap;
 	uint32_t *slot, nslot;
 	Later later;
+	CondIn cond;
 	struct Master { char *name; Page p; } *master;   /* (how its pages are, by the name a sheet's style has) */
 	int nmaster, bad;
 	int64_t put;               /* (how many cells so far) */
@@ -294,12 +295,12 @@ static void styles(In *in, const char *path, Zip *z)
 			Style from = p ? p->s : (Style){0};
 			Named *me = add_named(in, a ? a : "\1default", ff);
 			cur = in->n - 1;
-			me->s = from;
+			me->s = from, me->has = p && up && strcmp(up, "Default") ? p->has : 0;
 			if (ff == FAM_TABLE && (a = xml_attr(&x, "style:master-page-name")))
 				me->code = strdup(a);
 			const Named *d = named(in, xml_attr(&x, "style:data-style-name"), FAM_NUM);
 			if (d)
-				me->s.fmt = book_fmt(in->b, d->code);
+				me->s.fmt = book_fmt(in->b, d->code), me->has |= HAS_FMT;
 			continue;
 		}
 		if (cur < 0)
@@ -317,18 +318,18 @@ static void styles(In *in, const char *path, Zip *z)
 			if ((a = xml_attr(&x, "fo:font-size")) && strstr(a, "pt"))
 				s->size = (uint16_t)(fmin(fmax(strtod(a, NULL), 1), 400) * 2 + 0.5);
 			if ((a = xml_attr(&x, "fo:font-weight")))
-				s->flags = (uint16_t)((s->flags & ~S_BOLD) | (!strcmp(a, "bold") || atoi(a) >= 600 ? S_BOLD : 0));
+				s->flags = (uint16_t)((s->flags & ~S_BOLD) | (!strcmp(a, "bold") || atoi(a) >= 600 ? S_BOLD : 0)), me->has |= S_BOLD;
 			if ((a = xml_attr(&x, "fo:font-style")))
-				s->flags = (uint16_t)((s->flags & ~S_ITALIC) | (strcmp(a, "normal") ? S_ITALIC : 0));
+				s->flags = (uint16_t)((s->flags & ~S_ITALIC) | (strcmp(a, "normal") ? S_ITALIC : 0)), me->has |= S_ITALIC;
 			if ((a = xml_attr(&x, "style:text-underline-style")))
-				s->flags = (uint16_t)((s->flags & ~S_UNDER) | (strcmp(a, "none") ? S_UNDER : 0));
+				s->flags = (uint16_t)((s->flags & ~S_UNDER) | (strcmp(a, "none") ? S_UNDER : 0)), me->has |= S_UNDER;
 			if ((a = xml_attr(&x, "style:text-line-through-style")))
-				s->flags = (uint16_t)((s->flags & ~S_STRIKE) | (strcmp(a, "none") ? S_STRIKE : 0));
+				s->flags = (uint16_t)((s->flags & ~S_STRIKE) | (strcmp(a, "none") ? S_STRIKE : 0)), me->has |= S_STRIKE;
 			if (hex(xml_attr(&x, "fo:color"), &c))
-				s->flags = (uint16_t)((s->flags & ~S_COLOR) | (c ? S_COLOR : 0)), s->color = c;
+				s->flags = (uint16_t)((s->flags & ~S_COLOR) | (c ? S_COLOR : 0)), s->color = c, me->has |= S_COLOR;
 		} else if (!strcmp(n, "style:table-cell-properties")) {
 			if ((a = xml_attr(&x, "fo:background-color"))) {
-				s->flags &= (uint16_t)~S_FILL;
+				s->flags &= (uint16_t)~S_FILL, me->has |= S_FILL;
 				if (hex(a, &c))
 					s->flags |= S_FILL, s->fill = c;
 			}
@@ -339,6 +340,8 @@ static void styles(In *in, const char *path, Zip *z)
 			if ((a = xml_attr(&x, "fo:border-right"))) edge(s, B_RIGHT, a);
 			if ((a = xml_attr(&x, "fo:border-top"))) edge(s, B_TOP, a);
 			if ((a = xml_attr(&x, "fo:border-bottom"))) edge(s, B_BOTTOM, a);
+			for (int i = 0; i < 4; i++)
+				me->has |= s->border[i] ? (unsigned)HAS_EDGE << i : 0;
 			if ((a = xml_attr(&x, "style:vertical-align")))
 				s->v = !strcmp(a, "top") ? V_TOP : !strcmp(a, "middle") ? V_MIDDLE : V_BOTTOM;
 			if ((a = xml_attr(&x, "fo:wrap-option")))
@@ -495,6 +498,21 @@ static uint16_t look_of(In *in, const char *name)
 	return k->st;
 }
 
+static const Dxf *look_named(void *arg, const char *name)   /* (for a conditional format) */
+{
+	static Dxf d;
+	const Named *k = named(arg, name, FAM_CELL);
+	char own[400] = "";
+	size_t n = 0;
+	for (const char *p = name; !k && *p && n < sizeof own - 8; p++)   /* (said as it's shown: its real name has what isn't a letter as _5f_) */
+		n += (size_t)snprintf(own + n, sizeof own - n, isalnum((unsigned char)*p) || (unsigned char)*p >= 0x80 ? "%c" : "_%x_", (unsigned char)*p);
+	k = k ? k : named(arg, own, FAM_CELL);
+	d = (Dxf){0};
+	if (k)
+		d.has = k->has, d.s = k->s;
+	return &d;
+}
+
 typedef struct { Val v; char *f; uint16_t st; int col, n; } Held;
 
 static double date_of(const char *a)
@@ -569,7 +587,7 @@ static void place(In *in, int slot, int r, const Held *h, int k)
 }
 
 /* a place as the file writes it: 'A sheet'.B2:'A sheet'.D9 */
-static int place_of(Book *b, const char *a, int *slot, Rect *q)
+int place_ods(Book *b, const char *a, int *slot, Rect *q)
 {
 	char t[600];
 	snprintf(t, sizeof t, "[%.590s]", a);
@@ -666,6 +684,8 @@ static void content(In *in, Zip *z)
 	}
 	xml_open(&x, zip_read, &f);
 	while ((k = xml_next(&x)) > 0) {
+		if (cond_part_ods(&in->cond, b, &x, k, look_named, in))
+			continue;
 		const char *n = x.name, *a;
 		if (k == XML_TEXT) {
 			if ((in_p && !skip && texty) || saying)
@@ -796,7 +816,7 @@ static void content(In *in, Zip *z)
 					for (int quoted = 0; a[l] && (quoted || a[l] != ' ') && l < sizeof one - 1; l++)
 						quoted ^= (one[l] = a[l]) == '\'';
 					one[l] = 0;
-					if (place_of(b, one, &at, &q))
+					if (place_ods(b, one, &at, &q))
 						tab->page.area = q;
 				}
 			} else if (!strcmp(n, "table:table-header-rows") && tab)
@@ -810,7 +830,7 @@ static void content(In *in, Zip *z)
 			else if (!strcmp(n, "table:database-range")) {
 				int s = -1;
 				Rect q;
-				if ((a = xml_attr(&x, "table:display-filter-buttons")) && *a == 't' && (a = xml_attr(&x, "table:target-range-address")) && place_of(b, a, &s, &q) && !b->tab[s]->filtered)
+				if ((a = xml_attr(&x, "table:display-filter-buttons")) && *a == 't' && (a = xml_attr(&x, "table:target-range-address")) && place_ods(b, a, &s, &q) && !b->tab[s]->filtered)
 					ft = b->tab[s], ft->filter = q, ft->filtered = 1;
 			} else if (ft && !strcmp(n, "table:filter-and"))
 				ands = 1;
@@ -841,9 +861,7 @@ static void content(In *in, Zip *z)
 					filter_col_value(fc, a, strlen(a));
 				else
 					fc->blanks = 1;
-			} else if (!strcmp(n, "calcext:conditional-format"))
-				b->lost |= LOST_COND;
-			else if (!strcmp(n, "table:content-validation"))
+			} else if (!strcmp(n, "table:content-validation"))
 				b->lost |= LOST_VALID;
 			else if (!strcmp(n, "table:data-pilot-table"))
 				b->lost |= LOST_PIVOT;
@@ -1017,6 +1035,7 @@ int ods_load(Book *b, const char *path)
 	masters(&in, &z);
 	content(&in, &z);
 	formula_later(b, &in.later, D_ODF);
+	cond_finish(&in.cond, b, NULL, 0, D_ODF);
 	settings(&in, &z);
 	for (int i = 0; i < b->nslot; i++) {
 		Tab *t = b->tab[i];
@@ -1347,7 +1366,7 @@ static void cell_out(const Book *b, ZipOut *z, int slot, int r, int c, Cell q, i
 
 static int same_empty(Cell a, Cell b) { return !a.v.t && !b.v.t && !a.f && !b.f && a.st == b.st; }
 
-static void corner_out(ZipOut *z, const Tab *t, int r, int c)   /* ('A sheet'.B7) */
+void corner_ods(ZipOut *z, const Tab *t, int r, int c)   /* ('A sheet'.B7) */
 {
 	char n[24];
 	zip_put(z, "'");
@@ -1359,13 +1378,13 @@ static void corner_out(ZipOut *z, const Tab *t, int r, int c)   /* ('A sheet'.B7
 
 static int dressed(const Chart *c) { return c->pic && (c->flip || (c->pic->w && (fabs(c->crop[0]) + fabs(c->crop[1]) + fabs(c->crop[2]) + fabs(c->crop[3]) > 1e-5))); }   /* (it has a style of its own) */
 
-static void write_tab(const Book *b, ZipOut *z, const Pics *pics, int slot, int ta, const int *cols, int ncols, const int *rows, int nrows, int first)   /* (first: its first chart's number) */
+static void write_tab(const Book *b, ZipOut *z, const Pics *pics, int slot, int ta, const int *cols, int ncols, const int *rows, int nrows, int first, int looks)   /* (first, looks: its first chart's number, its first conditional format's look's) */
 {
 	const Tab *t = b->tab[slot];
 	const Page *p = &t->page;
 	zip_put(z, "<table:table table:name=\""), zip_text(z, t->name, strlen(t->name)), zip_printf(z, "\" table:style-name=\"ta%d\"", ta);
 	if (p->area.r1 >= p->area.r0) {
-		zip_put(z, " table:print-ranges=\""), corner_out(z, t, p->area.r0, p->area.c0), zip_put(z, ":"), corner_out(z, t, p->area.r1, p->area.c1);
+		zip_put(z, " table:print-ranges=\""), corner_ods(z, t, p->area.r0, p->area.c0), zip_put(z, ":"), corner_ods(z, t, p->area.r1, p->area.c1);
 		zip_put(z, "\"");
 	}
 	zip_put(z, ">");
@@ -1504,6 +1523,7 @@ static void write_tab(const Book *b, ZipOut *z, const Pics *pics, int slot, int 
 			i++;
 		zip_printf(z, "<table:table-row table:style-name=\"ro%d\" table:number-rows-repeated=\"%d\"><table:table-cell table:number-columns-repeated=\"%d\"/></table:table-row>", i, ROWS - 1 - last, nc);
 	}
+	conds_out_ods(b, z, slot, looks);
 	zip_put(z, "</table:table>");
 }
 
@@ -1517,7 +1537,7 @@ static void write_filter(const Book *b, ZipOut *z, int slot, int i)
 	else
 		zip_printf(z, "__Anonymous_Sheet_DB__%d", i);
 	zip_put(z, "\" table:target-range-address=\"");
-	corner_out(z, t, t->filter.r0, t->filter.c0), zip_put(z, ":"), corner_out(z, t, t->filter.r1, t->filter.c1);
+	corner_ods(z, t, t->filter.r0, t->filter.c0), zip_put(z, ":"), corner_ods(z, t, t->filter.r1, t->filter.c1);
 	zip_put(z, "\" table:display-filter-buttons=\"true\">");
 	int either = 0;   /* (its columns are all to be met; the two of one can't be either, among others) */
 	for (int k = 0; k < t->nfc; k++)
@@ -1590,7 +1610,7 @@ static void write_layout(ZipOut *z, const Page *p, int i)
 		zip_printf(z, " style:scale-to=\"%d%%\"", p->scale);
 	if (p->midh || p->midv)
 		zip_printf(z, " style:table-centering=\"%s\"", p->midh && p->midv ? "both" : p->midh ? "horizontal" : "vertical");
-	zip_printf(z, " style:print-page-order=\"%s\" style:print=\"%s%sobjects charts drawings\"/>", p->over ? "ltr" : "ttb", p->grid ? "grid " : "", p->heads ? "headers " : "");
+	zip_printf(z, " style:print-page-order=\"%s\" style:print=\"%s%sobjects charts drawings zero-values\"/>", p->over ? "ltr" : "ttb", p->grid ? "grid " : "", p->heads ? "headers " : "");
 	zip_put(z, "<style:header-style>");
 	if (hh > 0)
 		zip_printf(z, "<style:header-footer-properties svg:height=\"%.2fpt\" fo:margin-bottom=\"0pt\"/>", hh);
@@ -1647,8 +1667,11 @@ static void write_master(ZipOut *z, const Book *b, int i)
 int ods_save(Book *b, const char *path)
 {
 	ZipOut *z = zip_make(path);
+	int conds = 0;
 	if (!z)
 		return -1;
+	for (int i = 0; i < b->ntab; i++)
+		conds |= b->tab[b->order[i]]->ncond;
 	zip_begin(z, "mimetype", 0);
 	zip_put(z, "application/vnd.oasis.opendocument.spreadsheet");
 	zip_begin(z, "META-INF/manifest.xml", 1);
@@ -1670,7 +1693,11 @@ int ods_save(Book *b, const char *path)
 	zip_begin(z, "styles.xml", 1);
 	zip_printf(z, "%s<office:document-styles " NS "><office:styles><style:default-style style:family=\"table-cell\"><style:text-properties fo:font-family=\"", decl);
 	zip_text(z, b->font, strlen(b->font));
-	zip_printf(z, "\" fo:font-size=\"%gpt\"/></style:default-style><style:style style:name=\"Default\" style:family=\"table-cell\"/></office:styles><office:automatic-styles>", b->size / 2.0);
+	zip_printf(z, "\" fo:font-size=\"%gpt\"/></style:default-style><style:style style:name=\"Default\" style:family=\"table-cell\"/>", b->size / 2.0);
+	for (int i = 1; i < b->nfmt && conds; i++)
+		number_format(z, b->fmt[i], i);
+	cond_looks_ods(b, z);
+	zip_put(z, "</office:styles><office:automatic-styles>");
 	for (int i = 0; i < b->ntab; i++)
 		write_layout(z, &b->tab[b->order[i]]->page, i);
 	zip_put(z, "</office:automatic-styles><office:master-styles>");
@@ -1755,8 +1782,13 @@ int ods_save(Book *b, const char *path)
 	zip_put(z, "</office:automatic-styles><office:body><office:spreadsheet>");
 	zip_printf(z, "<table:calculation-settings table:case-sensitive=\"false\" table:use-regular-expressions=\"false\" table:use-wildcards=\"true\">%s</table:calculation-settings>",
 	           b->date1904 != 0 ? "<table:null-date table:date-value=\"1904-01-01\"/>" : "");   /* (* and ? in what's looked for, as Excel has them) */
-	for (int i = 0, first = 1; cols && rows && i < b->ntab; first += charts_in(b->tab[b->order[i++]]))
-		write_tab(b, z, &pics, b->order[i], i, cols, nc, rows, nr, first);
+	for (int i = 0, first = 1, looks = 0; cols && rows && i < b->ntab; i++) {
+		const Tab *t = b->tab[b->order[i]];
+		write_tab(b, z, &pics, b->order[i], i, cols, nc, rows, nr, first, looks);
+		first += charts_in(t);
+		for (int k = 0; k < t->ncond; k++)
+			looks += t->cond[k].has != 0;
+	}
 	int some = 0;
 	for (int i = 0; i < b->nname; i++) {
 		int at = SLOT(name_at(b, i));
@@ -1791,7 +1823,7 @@ int ods_save(Book *b, const char *path)
 			if (q == table_filtered(t))
 				continue;
 			zip_put(z, "<table:database-range table:name=\""), zip_text(z, q->name, strlen(q->name)), zip_put(z, "\" table:target-range-address=\"");
-			corner_out(z, t, q->q.r0, q->q.c0), zip_put(z, ":"), corner_out(z, t, q->q.r1, q->q.c1);
+			corner_ods(z, t, q->q.r0, q->q.c0), zip_put(z, ":"), corner_ods(z, t, q->q.r1, q->q.c1);
 			zip_printf(z, "\"%s/>", q->head ? "" : " table:contains-header=\"false\"");
 		}
 	}

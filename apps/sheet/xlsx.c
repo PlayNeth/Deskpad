@@ -32,9 +32,12 @@ typedef struct {
 	Later later;
 	int bad;
 	char (*drawing)[64];       /* (each sheet's, by its slot: its relation's name) */
+	Dxf *dxf;                  /* (the looks conditional formats have) */
+	int ndxf;
+	CondIn cond;
 } In;
 
-static int color_of(const In *in, const Xml *x, uint32_t *c)   /* (0: whatever's usual) */
+int color_in(const Book *b, const Xml *x, uint32_t *c)
 {
 	const char *a;
 	double t = attr_num(x, "tint", 0);
@@ -45,7 +48,7 @@ static int color_of(const In *in, const Xml *x, uint32_t *c)   /* (0: whatever's
 		int i = atoi(a);
 		if (i < 0 || i > 11)
 			return 0;
-		*c = in->b->theme[i < 4 ? as[i] : i];
+		*c = b->theme[i < 4 ? as[i] : i];
 	} else if ((a = xml_attr(x, "indexed"))) {
 		int i = atoi(a);
 		if (i < 0 || i > 63)
@@ -107,7 +110,7 @@ static void theme(In *in)
 	xml_close(&x), zip_end(&f);
 }
 
-static int line_of(const char *s)
+int line_in(const char *s)
 {
 	return !s || !strcmp(s, "none") ? L_NONE : !strcmp(s, "medium") ? L_MEDIUM : !strcmp(s, "thick") ? L_THICK : !strcmp(s, "double") ? L_DOUBLE
 	       : !strncmp(s, "mediumDash", 10) || !strcmp(s, "slantDashDot") || !strncmp(s, "dash", 4) ? L_DASHED : !strcmp(s, "dotted") || !strcmp(s, "hair") ? L_DOTTED : L_THIN;
@@ -121,7 +124,7 @@ static void styles(In *in)
 	uint32_t *fill = NULL;
 	Edges *edge = NULL;
 	struct { int id; uint16_t fmt; } *fmt = NULL;
-	int nfont = 0, cfont = 0, nfill = 0, cfill = 0, nedge = 0, cedge = 0, nfmt = 0, cfmt = 0, cxf = 0, k, side = -1, diff = 0;
+	int nfont = 0, cfont = 0, nfill = 0, cfill = 0, nedge = 0, cedge = 0, nfmt = 0, cfmt = 0, cxf = 0, cdxf = 0, k, side = -1, diff = 0;
 	enum { NOT, FONTS, FILLS, BORDERS, XFS } at = NOT;
 	Style s = {0};
 	ZipIn f;
@@ -139,7 +142,13 @@ static void styles(In *in)
 		else if (!strcmp(n, "borders")) at = on ? BORDERS : NOT;
 		else if (!strcmp(n, "cellXfs")) at = on ? XFS : NOT;
 		else if (!strcmp(n, "dxfs")) diff = on;
-		else if (diff) ;
+		else if (diff) {
+			if (on && !strcmp(n, "dxf")) {
+				PUSH(in->dxf, in->ndxf, cdxf);
+				in->dxf[in->ndxf++] = (Dxf){0};
+			} else if (on && in->ndxf)
+				dxf_part(in->b, &x, n, &in->dxf[in->ndxf - 1]);
+		}
 		else if (on && !strcmp(n, "numFmt") && (a = xml_attr(&x, "formatCode"))) {
 			PUSH(fmt, nfmt, cfmt);
 			fmt[nfmt].fmt = book_fmt(in->b, a), fmt[nfmt++].id = (int)attr_num(&x, "numFmtId", -1);
@@ -156,7 +165,7 @@ static void styles(In *in)
 			else if (!strcmp(n, "strike")) o->flags |= yes ? S_STRIKE : 0;
 			else if (!strcmp(n, "sz")) o->size = (uint16_t)(fmin(fmax(attr_num(&x, "val", 11), 1), 400) * 2 + 0.5);
 			else if (!strcmp(n, "name") && a) snprintf(o->font, sizeof o->font, "%.47s", a);
-			else if (!strcmp(n, "color") && color_of(in, &x, &o->color) && o->color) o->flags |= S_COLOR;
+			else if (!strcmp(n, "color") && color_in(in->b, &x, &o->color) && o->color) o->flags |= S_COLOR;
 		} else if (at == FILLS && on) {
 			if (!strcmp(n, "fill")) {
 				PUSH(fill, nfill, cfill);
@@ -166,18 +175,18 @@ static void styles(In *in)
 				fill[nfill - 1] = 0xffffffffu;
 			else if (!strcmp(n, "fgColor") && fill[nfill - 1]) {
 				uint32_t c;
-				fill[nfill - 1] = color_of(in, &x, &c) ? 0xff000000u | c : 0;
+				fill[nfill - 1] = color_in(in->b, &x, &c) ? 0xff000000u | c : 0;
 			}
 		} else if (at == BORDERS && on) {
 			if (!strcmp(n, "border")) {
 				PUSH(edge, nedge, cedge);
 				edge[nedge++] = (Edges){0}, side = -1;
 			} else if (!strcmp(n, "color") && side >= 0 && nedge)
-				(void)color_of(in, &x, &edge[nedge - 1].color[side]);
+				(void)color_in(in->b, &x, &edge[nedge - 1].color[side]);
 			else if (nedge) {
 				side = !strcmp(n, "left") || !strcmp(n, "start") ? B_LEFT : !strcmp(n, "right") || !strcmp(n, "end") ? B_RIGHT : !strcmp(n, "top") ? B_TOP : !strcmp(n, "bottom") ? B_BOTTOM : -1;
 				if (side >= 0)
-					edge[nedge - 1].line[side] = (uint8_t)line_of(xml_attr(&x, "style"));
+					edge[nedge - 1].line[side] = (uint8_t)line_in(xml_attr(&x, "style"));
 			}
 		} else if (at == XFS && !strcmp(n, "xf")) {
 			if (on) {
@@ -252,6 +261,12 @@ static void shared_strings(In *in)
 				t.n = 0;
 			else {
 				in->b->lost |= runs > 1 ? LOST_LETTERS : 0, runs = 0;
+				size_t w = 0;
+				for (size_t i = 0; i < t.n; i++)   /* (a line ends with one letter, not two) */
+					if (t.p[i] != '\r' || i + 1 == t.n || t.p[i + 1] != '\n')
+						t.p[w++] = t.p[i];
+				if (t.p)
+					t.p[t.n = w] = 0;
 				PUSH(in->str, in->nstr, cap);
 				in->str[in->nstr++] = book_intern(in->b, text_of(&t), t.n);
 			}
@@ -435,6 +450,8 @@ static void sheet(In *in, const char *path, int slot)
 		return;
 	xml_open(&x, zip_read, &f);
 	while ((k = xml_next(&x)) > 0) {
+		if (cond_part(&in->cond, b, slot, &x, k))
+			continue;
 		if (k == XML_TEXT) {
 			if (in_f)
 				text_add(&ft, x.text, x.ntext);
@@ -526,7 +543,7 @@ static void sheet(In *in, const char *path, int slot)
 					tab->ar = tab->r, tab->ac = tab->c;
 			} else if (!strcmp(n, "tabColor")) {
 				uint32_t co;
-				if (color_of(in, &x, &co))
+				if (color_in(in->b, &x, &co))
 					tab->color = 0xff000000u | co;
 			} else if (!strcmp(n, "mergeCell") && (a = xml_attr(&x, "ref"))) {
 				Rect q;
@@ -557,8 +574,6 @@ static void sheet(In *in, const char *path, int slot)
 				in_v = 1, v.n = 0;
 			else if (filter_part(b, &x, n, tab, &fc))
 				;
-			else if (!strcmp(n, "conditionalFormatting"))
-				b->lost |= LOST_COND;
 			else if (!strcmp(n, "dataValidation"))
 				b->lost |= LOST_VALID;
 			else if (!strcmp(n, "legacyDrawing"))
@@ -746,6 +761,7 @@ int xlsx_load(Book *b, const char *path)
 		if (*file[i])
 			sheet(&in, file[i], i);
 	formula_later(b, &in.later, D_XLSX);
+	cond_finish(&in.cond, b, in.dxf, in.ndxf, D_XLSX);
 	for (int i = 0; i < b->nslot; i++)   /* (their charts and pictures: when every sheet they read is there) */
 		if (*in.drawing[i] && *file[i])
 			drawing_of(&in, file[i], i);
@@ -776,7 +792,7 @@ int xlsx_load(Book *b, const char *path)
 		b->lost |= LOST_PIVOT;
 	if (there(&in.z, "xl/vbaProject.bin"))
 		b->lost |= LOST_MACRO;
-	zip_close(&in.z), free(file), free(in.str), free(in.xf), free(in.drawing);
+	zip_close(&in.z), free(file), free(in.str), free(in.xf), free(in.drawing), free(in.dxf);
 	return bad || in.bad ? -1 : 0;
 }
 
@@ -847,7 +863,8 @@ static void write_styles(const Book *b, ZipOut *z)
 		} else
 			zip_put(z, "/>");
 	}
-	zip_put(z, "</cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>");
+	zip_put(z, "</cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>");
+	dxfs_out(b, z), zip_put(z, "</styleSheet>");
 }
 
 static void write_filter(const Book *b, ZipOut *z, const Tab *t)
@@ -886,7 +903,7 @@ static void write_filter(const Book *b, ZipOut *z, const Tab *t)
 		zip_put(z, "</autoFilter>");
 }
 
-static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *count, uint32_t *order, uint32_t *uses)
+static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *count, uint32_t *order, uint32_t *uses, int *dxf)
 {
 	const Tab *t = b->tab[slot];
 	char n[40], m[40];
@@ -1002,6 +1019,7 @@ static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *c
 		}
 		zip_put(z, "</mergeCells>");
 	}
+	conds_out_xlsx(b, z, slot, dxf);
 	if (p->grid | p->heads | p->midh | p->midv)
 		zip_printf(z, "<printOptions%s%s%s%s/>", p->midh ? " horizontalCentered=\"1\"" : "", p->midv ? " verticalCentered=\"1\"" : "", p->heads ? " headings=\"1\"" : "",
 		           p->grid ? " gridLines=\"1\" gridLinesSet=\"1\"" : "");
@@ -1039,6 +1057,7 @@ static void write_sheet(Book *b, ZipOut *z, int slot, uint32_t *num, uint32_t *c
 			zip_printf(z, "<tablePart r:id=\"table%d\"/>", i + 1);
 		zip_put(z, "</tableParts>");
 	}
+	conds_ext_xlsx(b, z, slot);
 	zip_put(z, "</worksheet>");
 }
 
@@ -1314,11 +1333,12 @@ static int save(Book *b, const char *path, int macros, const int64_t *name)   /*
 	zip_put(z, names ? "</definedNames><calcPr calcId=\"191029\"/></workbook>" : "<calcPr calcId=\"191029\"/></workbook>");
 	write_styles(b, z);
 	uint32_t *num = calloc(b->ns + 1, 4), *order = calloc(b->ns + 1, 4), count = 0, uses = 0;
+	int dxf = 0;
 	for (int i = 0; num && order && i < b->ntab; i++) {
 		char n[64];
 		snprintf(n, sizeof n, "xl/worksheets/sheet%d.xml", i + 1);
 		zip_begin(z, n, 1);
-		write_sheet(b, z, b->order[i], num, &count, order, &uses);
+		write_sheet(b, z, b->order[i], num, &count, order, &uses, &dxf);
 	}
 	for (int i = 0, n = 0, tables = 0; i < b->ntab; i++) {
 		const Tab *t = b->tab[b->order[i]];

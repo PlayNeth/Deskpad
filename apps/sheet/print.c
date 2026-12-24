@@ -188,6 +188,15 @@ static void cell_text(Paper *p, int r, int col, const Cell *q, double x, double 
 		return;
 	if (al == H_AUTO || al == H_JUSTIFY)
 		al = q->v.t == T_NUM ? H_RIGHT : q->v.t == T_STR ? H_LEFT : H_CENTER;
+	const CondLook *cl = cur()->ncond ? cond_look(book, gcol(col), r) : NULL;
+	if (cl && cl->hide)
+		return;
+	if (cl && cl->icons && cl->icon >= 0 && al == H_LEFT) {   /* (beside its icon) */
+		double in = cond_icon(h, k) + 1.5 * k;
+		x += in, w -= in, room -= in, lx = fmax(lx, x);
+		if (room <= 0)
+			return;
+	}
 	RGB c = fc ? rgb(fc) : st->flags & S_COLOR ? rgb(st->color) : (RGB){0, 0, 0};
 	int many = wrap || memchr(t, '\n', (size_t)n) != NULL;
 	tw = many ? room : face_width(f, size, t, n);
@@ -236,6 +245,17 @@ static void cell_text(Paper *p, int r, int col, const Cell *q, double x, double 
 	paper_clip(p, cx, cy, cz - cx, cb_ - cy);
 	for (int i = 0; i < nl && ty + i * lh < cb_; i++)
 		text_line(p, f, size, x + pad, ty + i * lh + face_ascent(f, size), room, al, c, st->flags, t + at[i][0], at[i][1]);
+	paper_unclip(p);
+}
+
+static void marks(Paper *p, int r, int c, double x, double y, double w, double h)   /* (what its conditional formats put under its text) */
+{
+	const CondLook *l = cond_look(book, gcol(c), r);
+	double cx = fmax(x, cells_x), cz = fmin(x + w, cells_x + cells_w), cy = fmax(y, cells_y), cb = fmin(y + h, cells_y + cells_h);
+	if (!l || (!l->bar && !l->icons) || cz <= cx || cb <= cy)
+		return;
+	paper_clip(p, cx, cy, cz - cx, cb - cy);
+	cond_draw(p, l, style_at(r, c)->h, x, y, w, h, k);
 	paper_unclip(p);
 }
 
@@ -297,6 +317,7 @@ static void joined(Paper *p, const Rect *m)   /* (merged cells, with what's of t
 	}
 	double was[4] = {cells_x, cells_y, cells_w, cells_h};
 	cells_x = vx, cells_y = vy, cells_w = vw, cells_h = vh;
+	marks(p, m->r0, m->c0, x, y, w, h);
 	if (q.v.t)
 		cell_text(p, m->r0, m->c0, &q, x, y, w, h, x, x + w);
 	cells_x = was[0], cells_y = was[1], cells_w = was[2], cells_h = was[3];
@@ -453,6 +474,12 @@ static void page_draw(Paper *p, int page)
 		for (int i = 0; i <= npc; i++)
 			paper_line(p, i < npc ? pc[i].at : x + W, y, i < npc ? pc[i].at : x + W, y + H, 0.4 * k, LINE_SOLID, c);
 	}
+	for (int i = 0; i < npr && t->ncond; i++)
+		for (int j = 0; j < npc; j++) {
+			Rect m = merged(pr[i].i, pc[j].i);
+			if (m.r1 == m.r0 && m.c1 == m.c0)
+				marks(p, pr[i].i, pc[j].i, pc[j].at, pr[i].at, pc[j].size, pr[i].size);
+		}
 	for (int i = 0; i < npr; i++) {
 		int r = pr[i].i;
 		for (int c = pc[0].i - 1, n = 0; npc && c >= 0 && n < 30 && bare(r, pc[0].i); c--, n++)   /* (one that began on the page before, and runs in) */

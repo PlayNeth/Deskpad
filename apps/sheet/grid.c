@@ -327,8 +327,12 @@ static void cell_text(Surface *s, int r, int c, const Cell *k, int x, int y, int
 		return;
 	if (al == H_AUTO || al == H_JUSTIFY)
 		al = k->v.t == T_NUM ? H_RIGHT : k->v.t == T_STR ? H_LEFT : H_CENTER;
+	const CondLook *cl = cur()->ncond ? cond_look(book, gcol(c), r) : NULL;
+	int in = cl && cl->icons && cl->icon >= 0 && al == H_LEFT ? (int)cond_icon(h, zoom / 75.0) + 2 : 0;   /* (its icon's room) */
+	if (cl && cl->hide)
+		return;
 	RGB ink = fc ? rgb(fc) : st->flags & S_COLOR ? rgb(st->color) : C_TEXT;
-	int nl = 1, room = w - 7;
+	int nl = 1, room = w - 7 - in;
 	if (wrap || memchr(t, '\n', (size_t)n)) {
 		nl = lines(f, t, (size_t)n, room, wrap, NULL, NULL);
 		tw = room;
@@ -348,7 +352,7 @@ static void cell_text(Surface *s, int r, int c, const Cell *k, int x, int y, int
 	int hh = font_height(f) * nl, ty = st->v == V_TOP ? y + 1 : st->v == V_MIDDLE ? y + (h - 1 - hh) / 2 : y + h - 2 - hh;
 	if (hh > h - 2)
 		ty = st->v == V_BOTTOM && nl == 1 ? y + h - 2 - hh : y + 1;
-	Lines l = {s, f, x + 3, ty, room, al, ink, st->flags};
+	Lines l = {s, f, x + 3 + in, ty, room, al, ink, st->flags};
 	int cx = x, cw = w - 1;
 	if (tw > room && k->v.t == T_STR && !wrap) {   /* (over the empty ones beside it) */
 		int over = tw - room, left = al == H_RIGHT ? over : al == H_CENTER ? over / 2 + 1 : 0, right = al == H_LEFT ? over : al == H_CENTER ? over / 2 + 1 : 0;
@@ -423,6 +427,17 @@ static void draw_arrows(Surface *s)
 		}
 }
 
+/* the bar and the icon its conditional formats give a cell, under its text */
+static void cell_marks(Surface *s, int r, int c, int x, int y, int w, int h)
+{
+	const CondLook *l = cond_look(book, gcol(c), r);
+	if (!l || (!l->bar && !l->icons))
+		return;
+	Paper *p = paper_screen(s, 0, 0, 1);
+	cond_draw(p, l, style_at(r, c)->h, x, y, w, h, zoom / 75.0);
+	paper_free(p);
+}
+
 static void draw_cells(Surface *s)
 {
 	Pixmap d = s->pm;
@@ -442,6 +457,14 @@ static void draw_cells(Surface *s)
 			if (!t->nogrid && !(st->flags & S_FILL))
 				fill(d, x + w - 1, y, 1, h, LINEC), fill(d, x, y + h - 1, w, 1, LINEC);
 		}
+	if (t->ncond) {
+		draw_clip(s, gx + hx, gy + HY, cw, ch);
+		for (int i = 0; i < nvr; i++)
+			for (int j = 0; j < nvc; j++)
+				if (!(hide && ed.r == vr[i].i && ed.c == vc[j].i))
+					cell_marks(s, vr[i].i, vc[j].i, gx + vc[j].at, gy + vr[i].at, vc[j].size, vr[i].size);
+		draw_unclip(s);
+	}
 	for (int i = 0; i < nvr; i++) {
 		int r = vr[i].i, y = gy + vr[i].at, h = vr[i].size, has = 0;
 		for (int c = 0; c < t->ncol && !has; c++)
@@ -518,6 +541,8 @@ static void draw_cells(Surface *s)
 				y0 = y - fh;
 			fh += row_height(r);
 		}
+		if (t->ncond)
+			cell_marks(s, m->r0, m->c0, x0, y0, fw, fh);
 		draw_unclip(s);
 		cell_text(s, m->r0, m->c0, &k, x0, y0, fw, fh, x0, x0 + fw, x, w);
 		draw_clip(s, gx + hx, gy + HY, cw, ch);

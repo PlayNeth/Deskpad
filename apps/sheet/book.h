@@ -124,6 +124,33 @@ typedef struct {
 	TableCol *col;
 } Table;
 
+/* a conditional format: cells that look otherwise while something's so (cond.c). A sheet's are in order, the first above the
+   rest */
+enum { CF_CELL, CF_FORMULA, CF_TEXT, CF_BLANK, CF_ERROR, CF_DATE, CF_TOP, CF_AVERAGE, CF_TWICE, CF_SCALE, CF_BAR, CF_ICONS };
+enum { CO_BETWEEN, CO_OUTSIDE, CO_EQ, CO_NE, CO_GT, CO_LT, CO_GE, CO_LE };           /* (Cond.op: CF_CELL's) */
+enum { CT_HAS, CT_HASNT, CT_BEGINS, CT_ENDS };                                        /* (CF_TEXT's) */
+enum { CD_TODAY, CD_YESTERDAY, CD_TOMORROW, CD_LAST7, CD_THIS_WEEK, CD_LAST_WEEK, CD_NEXT_WEEK, CD_THIS_MONTH, CD_LAST_MONTH, CD_NEXT_MONTH, CD_KINDS };   /* (CF_DATE's) */
+enum { CO_BOTTOM = 1, CO_PERCENT = 2, CO_BELOW = 1, CO_EVEN = 2 };                    /* (CF_TOP's, CF_AVERAGE's: with it; for BLANK, ERROR and TWICE 1 is the other way round) */
+enum { MK_MIN, MK_MAX, MK_NUM, MK_PERCENT, MK_PERCENTILE, MK_FORMULA, MK_AUTO_MIN, MK_AUTO_MAX };
+enum { HAS_FMT = 128, HAS_EDGE = 256 };                                               /* (Cond.has: S_... what its look says; HAS_EDGE << a side) */
+typedef struct { int kind, above; double v; uint32_t f; } Mark;                       /* (a place among the values; above: from past it; f: a formula says) */
+typedef struct {
+	Rect *q;                   /* (where) */
+	int nq;
+	int kind, op, n, stop;     /* (n: how many are on top; how many deviations; stop: those after it don't count) */
+	uint32_t f[2];             /* (its formulas' numbers + 1) */
+	char *text;                /* (CF_TEXT's, when it's plain) */
+	unsigned has;
+	Style look;
+	Mark mark[5];              /* (a scale's, a bar's, icons') */
+	int nmark, hide;           /* (hide: the value itself isn't shown) */
+	uint32_t color[3];         /* (a scale's; a bar's: its own, below 0, the line between) */
+	int smooth, axis, lo, hi;  /* (a bar: paler to its end; its axis: 0 none, 1 where 0 is, 2 in the middle; its least and most, per cent of the cell) */
+	int icons, back;           /* (which set of icons; the other way round) */
+	signed char own[5][2];     /* (each its own: set + 1 and which; set -1: none) */
+	struct Found *found;       /* (what's been worked out of its cells) */
+} Cond;
+
 typedef struct Tab {
 	char *name;
 	Col *col;
@@ -147,6 +174,8 @@ typedef struct Tab {
 	int nchart;
 	Table *table;
 	int ntable;
+	Cond *cond;
+	int ncond;
 	int frow, fcol;            /* rows and columns kept in sight */
 	uint32_t color;            /* the tab's (0: none; else 0xff000000 | it) */
 	int hidden, nogrid;
@@ -245,6 +274,7 @@ static inline int col_hidden(const Tab *t, int c) { return c < t->ncw && t->cw[c
 static inline int col_own(const Tab *t, int c) { return c < t->ncw ? t->cw[c] & ~COL_HID : 0; }   /* (its width, shown or not; 0: the usual) */
 void edit_charts(Book *b, int slot); /* (its charts, about to be changed) */
 void edit_tables(Book *b, int slot); /* (its tables) */
+void edit_conds(Book *b, int slot);  /* (its conditional formats) */
 Chart *chart_add(Tab *t);            /* (an empty one, on top) */
 void chart_drop(Tab *t, int i);
 Series *series_add(Chart *c);
@@ -292,6 +322,39 @@ char *table_name_new(const Book *b, const Tab *also, const char *like);
 /* ---- looks.c ---- */
 uint32_t color_tint(uint32_t c, double t);               /* (its lightness changed: -1 black, 1 white) */
 const Style *look_at(const Book *b, int gc, int r, uint16_t st, Style *out);   /* (how a cell of that look looks where it is: in out, or its own) */
+
+/* ---- cond.c ---- */
+/* what a cell's conditional formats give it: what of its look they say, and a bar or an icon beside the value */
+typedef struct {
+	unsigned has;
+	Style s;
+	const Cond *bar, *icons;
+	double from, to, zero;     /* (the bar: parts of the cell's width; zero: where its axis is, -1 none) */
+	int set, icon, hide;       /* (which icon, of which set: -1 none) */
+} CondLook;
+enum { ICON_SETS = 20 };
+extern const struct IconSet { const char *name; int n; } icon_sets[ICON_SETS];   /* (as files call them, lowest first) */
+extern long cells_stamp;                                 /* (another with every change to any cell, or to what's here) */
+const CondLook *cond_look(const Book *b, int gc, int r); /* (NULL: nothing. Good until the next change) */
+Cond *cond_add(Tab *t, int at);                          /* (an empty one; at: before that one, -1 the last) */
+void cond_free(Cond *c);                                 /* (what it has, not itself) */
+Cond cond_copy(const Cond *c);
+void conds_copy(Tab *n, const Tab *t);
+void conds_drop(Tab *t);                                 /* (all of them) */
+void cond_corner(const Cond *c, int *r, int *col);       /* (the cell its formulas are written for) */
+void cond_cut(Cond *c, Rect q);                          /* (not there any more) */
+void cond_join(Cond *c, Rect q);                         /* (there too) */
+void conds_tidy(Tab *t);                                 /* (those that are nowhere now: gone) */
+void conds_shift(Book *b, int slot, const Moves *m);     /* (rows or columns put in or taken out there) */
+void conds_paste(Book *b, int from, const Tab *was, Rect q, int slot, Rect to, int turned);   /* (as those cells have them; was: the sheet as it was. Within edit_begin) */
+char *cond_says(const Cond *c);                          /* (a formula that comes to the same, for its corner cell written as %s; NULL: it has none. malloc'd) */
+int cond_formula(Book *b, Cond *c, int slot, int i, const char *text, int dialect);   /* (0: it isn't one) */
+void cond_set_says(Book *b, Cond *c, int slot);          /* (its formula made from what it is) */
+int cond_elsewhere(const Book *b, const Cond *c, int slot);   /* (it reads another sheet) */
+
+/* ---- eval.c ---- */
+int val_compare(const Book *b, Val x, Val y);            /* (as < and > have it) */
+uint32_t val_folded(Book *b, uint32_t s);                /* (a text's number, the same for those only their capitals tell apart) */
 
 /* ---- formula.c ---- */
 enum { D_LOCAL, D_XLSX, D_ODF, D_ARRAY = 8 };     /* how it's written: as the user does; as .xlsx and .ods files do */

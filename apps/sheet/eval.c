@@ -727,6 +727,9 @@ static int meets(Book *b, const Crit *k, Val v)
 	return k->op == O_EQ ? !c : k->op == O_NE ? c != 0 : k->op == O_LT ? c < 0 : k->op == O_LE ? c <= 0 : k->op == O_GT ? c > 0 : c >= 0;
 }
 
+int val_compare(const Book *b, Val x, Val y) { return compare(b, x, y); }
+uint32_t val_folded(Book *b, uint32_t s) { return folded(b, s); }
+
 int val_meets(Book *b, Val v, const char *want)
 {
 	Crit k = criterion(b, val_str(b, want, strlen(want)));

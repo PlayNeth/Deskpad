@@ -64,6 +64,25 @@ int pic_at(const Pics *l, const Pic *p);
 void settle(const Tab *t, Chart *c, double x, double y);  /* (its corner so far from its cell's: in the cell that's really there) */
 int aside(const Chart *c);                                /* (turned so far that it's more on its side than up) */
 
+/* conditional formats, in either (condfile.c): gathered as they're met, and put in their sheets when all of a file's been read */
+typedef struct { unsigned has; Style s; int in, side, solid; } Dxf;   /* (what a look says; the rest: where in it one is) */
+typedef struct { Cond c; char *says[7]; int nsays, slot, dxf, order, x14, ncolor, nicon, bad; double prio; char id[40]; } CondRaw;   /* (says: its two formulas and its marks', as written) */
+typedef struct { CondRaw *v; int n, cap, on, x14, from, saying; char *where; Text t; Cond *look; Dxf dxf; } CondIn;
+int color_in(const Book *b, const Xml *x, uint32_t *c);   /* (.xlsx's ways to say one; 0: whatever's usual) */
+int line_in(const char *s);                               /* (a border's: L_...) */
+void dxf_part(Book *b, const Xml *x, const char *n, Dxf *d);
+int cond_part(CondIn *in, Book *b, int slot, const Xml *x, int k);
+void cond_finish(CondIn *in, Book *b, const Dxf *dxf, int ndxf, int dialect);
+void dxfs_out(const Book *b, ZipOut *z);
+void conds_out_xlsx(const Book *b, ZipOut *z, int slot, int *dxf);
+void conds_ext_xlsx(const Book *b, ZipOut *z, int slot);
+typedef const Dxf *(*LookOf)(void *arg, const char *name);
+int cond_part_ods(CondIn *in, Book *b, const Xml *x, int k, LookOf look, void *arg);
+void conds_out_ods(const Book *b, ZipOut *z, int slot, int first);
+void cond_looks_ods(const Book *b, ZipOut *z);
+int place_ods(Book *b, const char *a, int *slot, Rect *q);   /* ("'A sheet'.A1:.B9") */
+void corner_ods(ZipOut *z, const Tab *t, int r, int c);
+
 /* one of a sheet's rows: is there anything in the 256 it's in */
 int rows_used(const Tab *t, int block);
 #endif

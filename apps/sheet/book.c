@@ -215,6 +215,7 @@ static void tab_free(Tab *t)
 		chart_free(&t->chart[i]);
 	for (int i = 0; i < t->ntable; i++)
 		table_free(&t->table[i]);
+	conds_drop(t);
 	free(t->table), free(t->chart), free(t->fc), free(t->hid);
 	for (int c = 0; c < t->ncol; c++) {
 		for (int i = 0; i < t->col[c].nb; i++)
@@ -264,7 +265,7 @@ static void charts_copy(Tab *n, const Tab *t)
 static Tab *tab_copy(const Tab *t)
 {
 	Tab *n = dup(t, sizeof *t);
-	shown_copy(n, t), page_copy(n, t), charts_copy(n, t), tables_copy(n, t);
+	shown_copy(n, t), page_copy(n, t), charts_copy(n, t), tables_copy(n, t), conds_copy(n, t);
 	n->name = strdup(t->name);
 	n->cw = dup(t->cw, (size_t)t->ncw * 2), n->rh = dup(t->rh, (size_t)t->nrh * 2), n->cst = dup(t->cst, (size_t)t->ncst * 2);
 	n->merge = dup(t->merge, (size_t)t->nmerge * sizeof *t->merge);
@@ -326,6 +327,7 @@ void book_free(Book *b)
 {
 	if (!b)
 		return;
+	cells_stamp++;
 	undo_free(b->undo), undo_free(b->redo), undo_free(b->now);
 	for (int i = 0; i < b->nslot; i++)
 		tab_free(b->tab[i]);
@@ -366,8 +368,11 @@ static Block *make(Book *b, int r, int gc)
 	return k->b[i];
 }
 
+long cells_stamp;
+
 static void store(Block *b, int i, Val v)
 {
+	cells_stamp++;
 	b->nnum += (v.t == T_NUM) - (b->t[i] == T_NUM);
 	b->nerr += (v.t == T_ERR) - (b->t[i] == T_ERR);
 	b->t[i] = v.t;
@@ -749,6 +754,7 @@ void book_recalc(Book *s)
 
 static void all_dirty(Book *s)
 {
+	cells_stamp++;
 	for (int t = 0; t < s->nslot; t++)
 		for (int c = 0; s->tab[t] && c < s->tab[t]->ncol; c++)
 			for (int i = 0; i < s->tab[t]->col[c].nb; i++) {
@@ -768,7 +774,7 @@ void book_recalc_all(Book *s)
 
 /* ---------- what was done, and undoing it ---------- */
 
-enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_SHOWN, C_PAGE, C_CHARTS, C_TABLES, C_TAB, C_LOOKS, C_THERE, C_ORDER, C_NAME };
+enum { C_CELL, C_WIDTH, C_HEIGHT, C_COLUMN, C_SHOWN, C_PAGE, C_CHARTS, C_TABLES, C_CONDS, C_TAB, C_LOOKS, C_THERE, C_ORDER, C_NAME };
 typedef struct { int kind, gc, r; Cell was; int size; Tab *tab; int *order, ntab; char *def; } Change;
 struct Undo { Undo *next; char what[80]; Change *c; int n, cap; long id; };
 
@@ -962,6 +968,14 @@ void edit_tables(Book *b, int slot)
 	tables_copy(c->tab, b->tab[slot]);
 }
 
+void edit_conds(Book *b, int slot)
+{
+	Change *c = note(b, C_CONDS);
+	c->gc = GC(slot, 0), c->tab = grow(NULL, 1, 0, sizeof *c->tab);
+	conds_copy(c->tab, b->tab[slot]);
+	cells_stamp++;
+}
+
 void edit_tab(Book *b, int slot)
 {
 	Change *c = note(b, C_TAB);
@@ -1008,6 +1022,10 @@ static void tables_own(Book *b, const Tab *from, Tab *t, int slot)
 				if (k->f[j])
 					k->f[j] = (uint32_t)formula_copied(b, k->f[j] - 1, from, t, slot) + 1;
 		}
+	for (int i = 0; t->ntable && i < t->ncond; i++)
+		for (int j = 0; j < 2; j++)
+			if (t->cond[i].f[j])
+				t->cond[i].f[j] = (uint32_t)formula_copied(b, t->cond[i].f[j] - 1, from, t, slot) + 1;
 }
 
 int edit_add_tab(Book *b, const char *name, int at, int like)
@@ -1049,6 +1067,7 @@ void edit_order(Book *b)
 /* one change taken back: it's then how to do it again */
 static void back(Book *b, Change *c)
 {
+	cells_stamp++;
 	Tab *t = b->tab[SLOT(c->gc)];
 	switch (c->kind) {
 	case C_CELL: {
@@ -1087,6 +1106,12 @@ static void back(Book *b, Change *c)
 		Table *v = t->table;
 		int n = t->ntable;
 		t->table = c->tab->table, t->ntable = c->tab->ntable, c->tab->table = v, c->tab->ntable = n;
+		break;
+	}
+	case C_CONDS: {
+		Cond *v = t->cond;
+		int n = t->ncond;
+		t->cond = c->tab->cond, t->ncond = c->tab->ncond, c->tab->cond = v, c->tab->ncond = n;
 		break;
 	}
 	case C_TAB: {
@@ -1397,6 +1422,7 @@ static void shift(Book *b, int slot, const Moves *m)
 			*(rows ? &t->chart[i].y : &t->chart[i].x) = 0;
 		*v = moved(m, *v, AS_FIRST);
 	}
+	conds_shift(b, slot, m);
 	tables_shift(t, m);
 	Page *pg = &t->page;
 	int *pa = rows ? &pg->r0 : &pg->c0, *pz = rows ? &pg->r1 : &pg->c1, *aa = rows ? &pg->area.r0 : &pg->area.c0, *az = rows ? &pg->area.r1 : &pg->area.c1;

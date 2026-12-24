@@ -124,6 +124,15 @@ void format_closed(void);
 void chart_draw(Paper *p, const Chart *c, double x, double y, double w, double h, double k);   /* (k: how large its letters are, 1 as designed) */
 void series_name(const Series *s, int i, char *out, size_t n);
 
+/* ---- conddraw.c ---- */
+void icon_draw(Paper *p, double x, double y, double size, int set, int k);
+double cond_icon(double h, double u);
+void cond_draw(Paper *p, const CondLook *l, int h_, double x, double y, double w, double h, double u);   /* (a cell's bar and icon, under its text; h_: how that's put, H_...; u: a point) */
+
+/* ---- condui.c ---- */
+void cond_box(void);                    /* (Conditional Formatting, for what's chosen) */
+void conds_closed(void);
+
 /* ---- pics.c ---- */
 void pic_draw(Paper *p, const Chart *c, double x, double y, double w, double h);
 void picture_insert(const char *dir);   /* (one from there) */

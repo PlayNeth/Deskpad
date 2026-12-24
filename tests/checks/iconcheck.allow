@@ -7,3 +7,9 @@ icon-theme
 image-data
 x-canonical-private-synchronous
 deskpad-classic
+# (OpenDocument's words for conditional formats, in Sheet)
+color-scale
+custom-iconset
+data-bar
+date-is
+icon-set

@@ -126,11 +126,13 @@ const Style *look_at(const Book *b, int gc, int r, uint16_t st, Style *out)
 	const Tab *t = b->tab[SLOT(gc)];
 	const Style *own = &b->style[st];
 	const Table *k = t->ntable ? table_in(t, r, COL(gc)) : NULL;
-	if (!k || !*k->style)
+	const CondLook *l = t->ncond ? cond_look(b, gc, r) : NULL;
+	if ((!k || !*k->style) && (!l || !l->has))
 		return own;
+	Style s = *own;   /* (its own over its table's) */
 	memset(out, 0, sizeof *out);
-	table_look(b, k, r - k->q.r0, COL(gc) - k->q.c0, out);
-	Style s = *own;   /* (its own over it) */
+	if (k && *k->style)
+		table_look(b, k, r - k->q.r0, COL(gc) - k->q.c0, out);
 	s.flags |= out->flags & S_BOLD;
 	if (!(s.flags & S_FILL))
 		s.flags |= out->flags & S_FILL, s.fill = out->fill;
@@ -139,6 +141,15 @@ const Style *look_at(const Book *b, int gc, int r, uint16_t st, Style *out)
 	for (int i = 0; i < 4; i++)
 		if (!s.border[i])
 			s.border[i] = out->border[i], s.bcolor[i] = out->bcolor[i];
+	if (l) {   /* (and what its conditional formats say over both) */
+		s.flags = (uint16_t)((s.flags & ~(l->has & 127)) | (l->s.flags & l->has));
+		if (l->has & S_COLOR) s.color = l->s.color;
+		if (l->has & S_FILL) s.fill = l->s.fill;
+		if (l->has & HAS_FMT) s.fmt = l->s.fmt;
+		for (int i = 0; i < 4; i++)
+			if (l->has & (unsigned)HAS_EDGE << i)
+				s.border[i] = l->s.border[i], s.bcolor[i] = l->s.bcolor[i];
+	}
 	*out = s;
 	return out;
 }
