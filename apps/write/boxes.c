@@ -670,7 +670,7 @@ void find_box(int rep)
 /* ---------- the page ---------- */
 
 static UiSheet *gbox;
-static Widget *of_c;
+static Widget *of_c, *ev_c;
 static void page_apply(UiWindow *u)
 {
 	(void)u;
@@ -679,10 +679,12 @@ static void page_apply(UiWindow *u)
 		return;
 	edit_begin(doc, _("Page Setup"));
 	edit_page(doc);
-	doc->page = (Sheet){s.w, s.h, s.left, s.right, s.top, s.bottom, s.head, s.foot, s.across, of_c->value};
+	doc->page = (Sheet){s.w, s.h, s.left, s.right, s.top, s.bottom, s.head, s.foot, s.across, of_c->value, ev_c->value};
 	if (s.across != (s.w > s.h))
 		doc->page.w = s.h, doc->page.h = s.w;
 	edit_end(doc);
+	if (is_margin(text) && margin_first(text) < 0)   /* (no page has it now) */
+		text_go(BODY, -1);
 	moved(), print_preview_again();
 }
 static void page_gone(UiWindow *u) { (void)u, gbox = NULL; }
@@ -696,15 +698,16 @@ void page_box(void)
 		XRaiseWindow(ui_display(), gbox->win->xwin);
 		return;
 	}
-	if (!(gbox = ui_sheet(_("Page Setup"), tabs, 1, 430, 330, page_apply)))
+	if (!(gbox = ui_sheet(_("Page Setup"), tabs, 1, 430, 350, page_apply)))
 		return;
 	gbox->win->on_destroy = page_gone;
 	ui_window_icon_named(gbox->win, "document-print");
 	int across = p->w > p->h;
 	shape_page(gbox, 0, &(PageShape){across ? p->h : p->w, across ? p->w : p->h, p->left, p->right, p->top, p->bottom, p->head, p->foot, across}, 1);
 	ui_sheet_page_rect(gbox, &x, &y, &w, &h);
-	of_c = ui_add(gbox->win, UI_CHECK, x, y + 214, w, 18, _("No header or footer on the first page"));
-	of_c->value = p->other_first, of_c->on_change = NULL;
+	of_c = ui_add(gbox->win, UI_CHECK, x, y + 214, w, 18, _("Another header and footer on the first page"));
+	ev_c = ui_add(gbox->win, UI_CHECK, x, y + 234, w, 18, _("Another header and footer on the even pages"));
+	of_c->value = p->other_first, of_c->on_change = NULL, ev_c->value = p->other_even, ev_c->on_change = NULL;
 	ui_show(gbox->win);
 	ui_sheet_changed(gbox);
 }

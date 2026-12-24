@@ -342,7 +342,7 @@ Doc *doc_new(void)
 	memset(d->text, 0, TEXTS * sizeof *d->text);
 	doc_word(d, "");
 	doc_styles(d, "Liberation Sans");
-	d->page = (Sheet){595.3, 841.9, 72, 72, 72, 72, 36, 36, 0, 0};
+	d->page = (Sheet){595.3, 841.9, 72, 72, 72, 72, 36, 36, 0, 0, 0};
 	for (int i = 0; i < TEXTS; i++) {
 		Para *p = text_push(&d->text[i]);
 		Set s = d->style[ST_NORMAL].set;

@@ -335,16 +335,15 @@ static void word(In *in, const char *w, int has, int v)
 	else if (IS("fldinst")) s->dest = D_FIELD, in->field.n = 0;
 	else if (IS("fldrslt")) { if (s->into || in->st[in->n - (in->n > 0)].into) s->dest = D_SKIP; }
 	else if (IS("pict")) s->dest = s->dest == D_SKIP ? D_SKIP : D_PICT, in->pict.n = 0, in->pwg = in->phg = 0, in->psx = in->psy = 100, in->bin = 0;
-	else if (IS("header") || IS("footer") || IS("headerr") || IS("footerr")) {
-		int t = *w == 'h' ? HEADER : FOOTER;
+	else if (IS("header") || IS("footer") || IS("headerr") || IS("footerr") || IS("headerf") || IS("footerf") || IS("headerl") || IS("footerl")) {
+		int t = (*w == 'h' ? HEADER : FOOTER) + (w[6] == 'f' ? 2 : w[6] == 'l' ? 4 : 0);
 		if (s->dest == D_TEXT) {
 			if (in->p)
 				in->p = NULL;
 			in->text = t, s->uc += 1000;
 			text_clear(&d->text[t]);
 		}
-	} else if (IS("headerf") || IS("footerf") || IS("headerl") || IS("footerl")) s->dest = D_SKIP;
-	else if (IS("ansicpg")) in->cp = v;
+	} else if (IS("ansicpg")) in->cp = v;
 	else if (IS("deff")) in->deff = v;
 	else if (IS("uc")) s->uc = s->uc >= 1000 ? 1000 + v : v;
 	else if (s->dest == D_FONTS) {
@@ -511,6 +510,7 @@ static void word(In *in, const char *w, int has, int v)
 	else if (IS("headery")) d->page.head = v / 20.0;
 	else if (IS("footery")) d->page.foot = v / 20.0;
 	else if (IS("titlepg")) d->page.other_first = 1;
+	else if (IS("facingp")) d->page.other_even = 1;
 	/* characters */
 	else if (IS("emdash")) put(in, "\xe2\x80\x94", 3);
 	else if (IS("endash")) put(in, "\xe2\x80\x93", 3);
@@ -977,10 +977,10 @@ char *rtf_make(Doc *d, int from, int to, size_t *n)
 	lists_rtf(&o);
 	if (*d->title)
 		say(&o, "{\\info{\\title "), letters(&o, d->title, (int)strlen(d->title)), say(&o, "}}");
-	say(&o, "\\paperw%.0f\\paperh%.0f\\margl%.0f\\margr%.0f\\margt%.0f\\margb%.0f\\headery%.0f\\footery%.0f%s\n", g->w * 20, g->h * 20, g->left * 20, g->right * 20, g->top * 20, g->bottom * 20, g->head * 20, g->foot * 20, g->other_first ? "\\titlepg" : "");
+	say(&o, "\\paperw%.0f\\paperh%.0f\\margl%.0f\\margr%.0f\\margt%.0f\\margb%.0f\\headery%.0f\\footery%.0f%s%s\n", g->w * 20, g->h * 20, g->left * 20, g->right * 20, g->top * 20, g->bottom * 20, g->head * 20, g->foot * 20, g->other_first ? "\\titlepg" : "", g->other_even ? "\\facingp" : "");
 	for (int i = HEADER; i < TEXTS; i++)
-		if (text_filled(d, i))
-			say(&o, "{\\%s ", i == HEADER ? "header" : "footer"), text_rtf(&o, i, 0, d->text[i].n), say(&o, "}\n");
+		if (text_filled(d, i) && margin_there(d, i))
+			say(&o, "{\\%s%s ", i & 1 ? "header" : "footer", i < FIRST_HEADER ? g->other_even ? "r" : "" : i < EVEN_HEADER ? "f" : "l"), text_rtf(&o, i, 0, d->text[i].n), say(&o, "}\n");
 	text_rtf(&o, BODY, from, to);
 	/* what comes first is known only now: the fonts and colours there are */
 	say(&h, "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0{\\fonttbl");

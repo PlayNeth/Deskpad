@@ -19252,10 +19252,6 @@ msgstr[0] "%d 件を置換しました。"
 msgid "Whole word"
 msgstr "単語単位"
 
-#: apps/write/boxes.c:706
-msgid "No header or footer on the first page"
-msgstr "先頭ページにヘッダーとフッターを付けない"
-
 #: apps/write/boxes.c:748
 msgid "Pages: %s\nWords: %s\nCharacters: %s\nCharacters without spaces: %s\nParagraphs: %s\nLines: %s"
 msgstr "ページ数: %s\n単語数: %s\n文字数: %s\nスペースを除く文字数: %s\n段落数: %s\n行数: %s"
@@ -21459,3 +21455,21 @@ msgstr "値を表示しない"
 
 msgid "The other way round"
 msgstr "順序を逆にする"
+
+msgid "First Page Header"
+msgstr "先頭ページのヘッダー"
+
+msgid "First Page Footer"
+msgstr "先頭ページのフッター"
+
+msgid "Even Page Header"
+msgstr "偶数ページのヘッダー"
+
+msgid "Even Page Footer"
+msgstr "偶数ページのフッター"
+
+msgid "Another header and footer on the first page"
+msgstr "先頭ページのヘッダーとフッターを別にする"
+
+msgid "Another header and footer on the even pages"
+msgstr "偶数ページのヘッダーとフッターを別にする"

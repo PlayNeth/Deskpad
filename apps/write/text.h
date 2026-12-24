@@ -71,7 +71,8 @@ typedef struct {
 typedef struct { uint8_t *data; size_t n; char kind[8]; int w, h; uint32_t *px; } Pic;   /* (as its file has it: "png"; px: unpacked when it's drawn) */
 
 typedef struct { Para *p; int n, cap; } Text;
-enum { BODY, HEADER, FOOTER, TEXTS };    /* (and, after them, what's written in each shape) */
+/* (the first page's header and footer, and the even ones', are when the page has them: its other_first, other_even) */
+enum { BODY, HEADER, FOOTER, FIRST_HEADER, FIRST_FOOTER, EVEN_HEADER, EVEN_FOOTER, TEXTS };    /* (and, after them, what's written in each shape) */
 
 /* ---- what's drawn: a text box, a shape, a line. It's a character of a paragraph, as a picture is, wherever it is on the page ---- */
 struct Shape;                            /* (its outline, size, fill and line: Show's, apps/show/deck.h) */
@@ -87,7 +88,7 @@ typedef struct {
 	int z;                           /* (which is over which) */
 } Drawn;
 
-typedef struct { double w, h, left, right, top, bottom, head, foot; int across, other_first; } Sheet;   /* (points; other_first: no header or footer on the first) */
+typedef struct { double w, h, left, right, top, bottom, head, foot; int across, other_first, other_even; } Sheet;   /* (points; other_first, other_even: a header and a footer of their own on the first page, on the even ones) */
 
 typedef struct Step Step;
 enum { PLAIN_UTF8, PLAIN_BOM, PLAIN_LITTLE, PLAIN_BIG, PLAIN_LATIN };   /* (BOM: UTF-8 with its mark; LITTLE, BIG: UTF-16) */
@@ -123,6 +124,9 @@ Doc *doc_new(void);                      /* (one empty paragraph in each text; t
 void doc_free(Doc *d);
 void doc_styles(Doc *d, const char *font);
 Style *doc_style(Doc *d, const char *name, const char *id);          /* (another one, plain) */
+static inline int is_margin(int text) { return text > BODY && text < TEXTS; }
+static inline int margin_text(const Doc *d, int side, int page) { return side + (!page && d->page.other_first ? 2 : page & 1 && d->page.other_even ? 4 : 0); }   /* (which text that page has for its HEADER or FOOTER) */
+static inline int margin_there(const Doc *d, int text) { return text < FIRST_HEADER || (text < EVEN_HEADER ? d->page.other_first : d->page.other_even); }   /* (there are pages to have it) */
 int text_filled(const Doc *d, int text);                             /* (there's something in it) */
 uint16_t doc_look(Doc *d, const Look *l);
 uint16_t doc_set(Doc *d, const Set *s);

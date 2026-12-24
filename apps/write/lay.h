@@ -51,6 +51,7 @@ float lay_left(const Doc *d, int text);                              /* (where t
 const Put *lay_put(const Doc *d, int text);                          /* (the shape that has that text, or NULL) */
 int lay_under(const Doc *d, int text);                               /* (which of the three a shape's text is with; themselves) */
 float drawn_tall(Doc *d, int drawn);                                  /* (a shape: as tall as what's in it, when it grows) */
+int margin_first(int text);                                            /* (the first page that has that header or footer; -1: none has) */
 int put_on(const Doc *d, const Put *p, int page);                    /* (it's on that page) */
 /* in one line: how far along a place is, and the place at so far along */
 float line_x(const Doc *d, const Para *p, const Laid *l, int line, int at);

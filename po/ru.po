@@ -19388,10 +19388,6 @@ msgstr[2] "Выполнено %d замен."
 msgid "Whole word"
 msgstr "Только слово целиком"
 
-#: apps/write/boxes.c:706
-msgid "No header or footer on the first page"
-msgstr "Без колонтитулов на первой странице"
-
 #: apps/write/boxes.c:748
 msgid "Pages: %s\nWords: %s\nCharacters: %s\nCharacters without spaces: %s\nParagraphs: %s\nLines: %s"
 msgstr "Страниц: %s\nСлов: %s\nЗнаков: %s\nЗнаков без пробелов: %s\nАбзацев: %s\nСтрок: %s"
@@ -21601,3 +21597,21 @@ msgstr "Без самих значений"
 
 msgid "The other way round"
 msgstr "В обратном порядке"
+
+msgid "First Page Header"
+msgstr "Верхний колонтитул первой страницы"
+
+msgid "First Page Footer"
+msgstr "Нижний колонтитул первой страницы"
+
+msgid "Even Page Header"
+msgstr "Верхний колонтитул чётных страниц"
+
+msgid "Even Page Footer"
+msgstr "Нижний колонтитул чётных страниц"
+
+msgid "Another header and footer on the first page"
+msgstr "Другие колонтитулы на первой странице"
+
+msgid "Another header and footer on the even pages"
+msgstr "Другие колонтитулы на чётных страницах"

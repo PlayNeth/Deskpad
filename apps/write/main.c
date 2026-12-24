@@ -295,7 +295,7 @@ static void status_draw(Widget *w, Surface *s)
 		font_draw(f, s, x + 8, ty, C_TEXT, t[i], -1);
 	}
 	bevel(d, 2, y, x - 4, h, BEVEL_THIN_IN);
-	font_draw_fit(f, s, 8, ty, x - 16, C_TEXT, *tip_text ? tip_text : painter_on() ? _("Choose where these formats go") : text == HEADER ? _("Header: double-click the page to go back to it") : text == FOOTER ? _("Footer: double-click the page to go back to it") : _("Ready"));
+	font_draw_fit(f, s, 8, ty, x - 16, C_TEXT, *tip_text ? tip_text : painter_on() ? _("Choose where these formats go") : is_margin(text) && text & 1 ? _("Header: double-click the page to go back to it") : is_margin(text) ? _("Footer: double-click the page to go back to it") : _("Ready"));
 }
 
 static const int zooms[] = {50, 75, 90, 100, 125, 150, 200};
@@ -781,8 +781,8 @@ static void run(UiWindow *uw, int id)
 	case M_REPLACE: find_box(1); break;
 	case M_RULER: rulers = !rulers, layout(win), ui_redraw(win); break;
 	case M_MARKS: marks = !marks, refresh(); break;
-	case M_HEADER: text_go(HEADER, -1); break;
-	case M_FOOTER: text_go(FOOTER, -1); break;
+	case M_HEADER: text_go(margin_text(doc, HEADER, page_now()), -1); break;
+	case M_FOOTER: text_go(margin_text(doc, FOOTER, page_now()), -1); break;
 	case M_BODY: text_go(BODY, -1); break;
 	case M_BREAK: insert_break(); break;
 	case M_PICTURE: {
@@ -909,7 +909,7 @@ static void menubar_clicked(Widget *w)
 	UiMenuItem zm[8];
 	int nz = zoom_items(zm);
 	const UiMenuItem show[] = {{.label = _("Ruler"), .id = M_RULER, .checked = rulers}, {.label = _("Spaces and Paragraph Ends"), .id = M_MARKS, .checked = marks}, {.separator = 1},
-		{.label = _("Page"), .id = M_BODY, .radio = 1, .checked = text == BODY}, {.label = _("Header"), .id = M_HEADER, .radio = 1, .checked = text == HEADER}, {.label = _("Footer"), .id = M_FOOTER, .radio = 1, .checked = text == FOOTER}, {.separator = 1}, {.label = _("Zoom"), .sub = zm, .nsub = nz}};
+		{.label = _("Page"), .id = M_BODY, .radio = 1, .checked = text == BODY}, {.label = _("Header"), .id = M_HEADER, .radio = 1, .checked = is_margin(text) && text & 1}, {.label = _("Footer"), .id = M_FOOTER, .radio = 1, .checked = is_margin(text) && !(text & 1)}, {.separator = 1}, {.label = _("Zoom"), .sub = zm, .nsub = nz}};
 	const UiMenuItem fld[] = {{.label = _("Page Number"), .id = M_FIELD + FIELD_PAGE}, {.label = _("Number of Pages"), .id = M_FIELD + FIELD_PAGES}, {.label = _("Date"), .id = M_FIELD + FIELD_DATE}, {.label = _("Time"), .id = M_FIELD + FIELD_TIME},
 		{.label = _("File Name"), .id = M_FIELD + FIELD_FILE}, {.label = _("Title"), .id = M_FIELD + FIELD_TITLE}};
 	const UiMenuItem shp[] = {{.label = _("Rectangle"), .id = M_S_RECT}, {.label = _("Rounded Rectangle"), .id = M_S_ROUND}, {.label = _("Ellipse"), .id = M_S_OVAL}, {.label = _("Line"), .id = M_S_LINE}, {.label = _("Arrow"), .id = M_S_ARROW}};

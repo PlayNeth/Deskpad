@@ -708,6 +708,8 @@ void undo(int redo, int times)
 	lay_out(doc);
 	if (t >= TEXTS && !lay_put(doc, t))   /* (its shape isn't there any more) */
 		t = BODY, at = (Pos){0, 0};
+	if (is_margin(t) && margin_first(t) < 0)   /* (nor is there a page with that header) */
+		t = BODY, at = (Pos){0, 0};
 	text_go(t, page);
 	at.p = at.p >= cur()->n ? cur()->n - 1 : at.p;
 	const Para *p = para_at(at.p);

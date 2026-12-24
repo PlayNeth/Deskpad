@@ -19592,10 +19592,6 @@ msgstr[5] "تم إجراء %d استبدال."
 msgid "Whole word"
 msgstr "الكلمة بأكملها"
 
-#: apps/write/boxes.c:706
-msgid "No header or footer on the first page"
-msgstr "بلا رأس أو تذييل في الصفحة الأولى"
-
 #: apps/write/boxes.c:748
 msgid "Pages: %s\nWords: %s\nCharacters: %s\nCharacters without spaces: %s\nParagraphs: %s\nLines: %s"
 msgstr "الصفحات: %s\nالكلمات: %s\nالأحرف: %s\nالأحرف من دون مسافات: %s\nالفقرات: %s\nالأسطر: %s"
@@ -21814,3 +21810,21 @@ msgstr "دون القيم نفسها"
 
 msgid "The other way round"
 msgstr "بالعكس"
+
+msgid "First Page Header"
+msgstr "رأس الصفحة الأولى"
+
+msgid "First Page Footer"
+msgstr "تذييل الصفحة الأولى"
+
+msgid "Even Page Header"
+msgstr "رأس الصفحات الزوجية"
+
+msgid "Even Page Footer"
+msgstr "تذييل الصفحات الزوجية"
+
+msgid "Another header and footer on the first page"
+msgstr "رأس وتذييل مختلفان في الصفحة الأولى"
+
+msgid "Another header and footer on the even pages"
+msgstr "رأس وتذييل مختلفان في الصفحات الزوجية"

@@ -19320,10 +19320,6 @@ msgstr[1] "%d wurden ersetzt."
 msgid "Whole word"
 msgstr "Ganzes Wort"
 
-#: apps/write/boxes.c:706
-msgid "No header or footer on the first page"
-msgstr "Keine Kopf- oder Fußzeile auf der ersten Seite"
-
 #: apps/write/boxes.c:748
 msgid "Pages: %s\nWords: %s\nCharacters: %s\nCharacters without spaces: %s\nParagraphs: %s\nLines: %s"
 msgstr "Seiten: %s\nWörter: %s\nZeichen: %s\nZeichen ohne Leerzeichen: %s\nAbsätze: %s\nZeilen: %s"
@@ -21530,3 +21526,21 @@ msgstr "Ohne die Werte selbst"
 
 msgid "The other way round"
 msgstr "Umgekehrt"
+
+msgid "First Page Header"
+msgstr "Kopfzeile der ersten Seite"
+
+msgid "First Page Footer"
+msgstr "Fußzeile der ersten Seite"
+
+msgid "Even Page Header"
+msgstr "Kopfzeile gerader Seiten"
+
+msgid "Even Page Footer"
+msgstr "Fußzeile gerader Seiten"
+
+msgid "Another header and footer on the first page"
+msgstr "Erste Seite mit eigener Kopf- und Fußzeile"
+
+msgid "Another header and footer on the even pages"
+msgstr "Gerade Seiten mit eigener Kopf- und Fußzeile"

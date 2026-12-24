@@ -541,7 +541,7 @@ unsigned file_loses(const Doc *d, int kind)
 			if (p->table || d->set[p->set].style || d->set[p->set].list || d->set[p->set].align)
 				l |= LOST_LOOKS;
 		}
-		for (int i = HEADER; i <= FOOTER; i++)
+		for (int i = HEADER; i < TEXTS; i++)
 			if (text_filled(d, i))
 				l |= LOST_LOOKS;
 	}

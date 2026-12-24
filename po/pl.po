@@ -19388,10 +19388,6 @@ msgstr[2] "Zamieniono %d wystąpień."
 msgid "Whole word"
 msgstr "Cały wyraz"
 
-#: apps/write/boxes.c:706
-msgid "No header or footer on the first page"
-msgstr "Bez nagłówka i stopki na pierwszej stronie"
-
 #: apps/write/boxes.c:748
 msgid "Pages: %s\nWords: %s\nCharacters: %s\nCharacters without spaces: %s\nParagraphs: %s\nLines: %s"
 msgstr "Strony: %s\nWyrazy: %s\nZnaki: %s\nZnaki bez spacji: %s\nAkapity: %s\nWiersze: %s"
@@ -21601,3 +21597,21 @@ msgstr "Bez samych wartości"
 
 msgid "The other way round"
 msgstr "Odwrotnie"
+
+msgid "First Page Header"
+msgstr "Nagłówek pierwszej strony"
+
+msgid "First Page Footer"
+msgstr "Stopka pierwszej strony"
+
+msgid "Even Page Header"
+msgstr "Nagłówek stron parzystych"
+
+msgid "Even Page Footer"
+msgstr "Stopka stron parzystych"
+
+msgid "Another header and footer on the first page"
+msgstr "Inny nagłówek i stopka na pierwszej stronie"
+
+msgid "Another header and footer on the even pages"
+msgstr "Inny nagłówek i stopka na stronach parzystych"

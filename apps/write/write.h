@@ -39,6 +39,7 @@ Pos line_step(int by, double *goal);     /* (a line up or down, keeping to one c
 void line_ends(Pos p, Pos *from, Pos *to);
 void view_page(int by);
 void view_reset(void);
+const char *margin_name(int which);     /* ("Header", "First Page Header") */
 void margin_on(int page);                /* (the header or footer that's typed in is that page's) */
 const char *link_here(void);
 int pic_chosen(void);                    /* (a picture, alone: 1) */

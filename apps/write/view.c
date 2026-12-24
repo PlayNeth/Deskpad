@@ -61,6 +61,12 @@ static float margin_top(int which, int p)   /* (where a header's, a footer's or 
 	return y;
 }
 
+const char *margin_name(int which)
+{
+	static const char *const n[] = {N_("Header"), N_("Footer"), N_("First Page Header"), N_("First Page Footer"), N_("Even Page Header"), N_("Even Page Footer")};
+	return is_margin(which) ? _(n[which - HEADER]) : "";
+}
+
 static int margin_page;                  /* (the page whose header or footer is being typed in) */
 void margin_on(int page)
 {
@@ -70,7 +76,13 @@ void margin_on(int page)
 		return;
 	}
 	page = page >= lay.pages ? lay.pages - 1 : page;
-	margin_page = page < 1 ? doc->page.other_first && lay.pages > 1 : page;   /* (the first page may have none) */
+	page = page < 0 ? 0 : page;
+	int on = text < TEXTS ? text : q ? q->text : BODY;
+	if (is_margin(on) && margin_text(doc, on & 1 ? HEADER : FOOTER, page) != on) {   /* (it isn't this one's: the nearest that has it) */
+		int k = page + 1 < lay.pages && margin_text(doc, on & 1 ? HEADER : FOOTER, page + 1) == on ? page + 1 : page - 1;
+		page = k >= 0 && margin_text(doc, on & 1 ? HEADER : FOOTER, k) == on ? k : margin_first(on) >= 0 ? margin_first(on) : 0;
+	}
+	margin_page = page;
 }
 
 /* a paragraph in its lines, as they are on its page. (margin_top lays a header out again, for the first page: it goes before this) */
@@ -471,12 +483,13 @@ void view_draw(Widget *w, Surface *s)
 		} else {
 			int root = lay_under(doc, text);
 			float mw, mh, my = lay_margin(doc, root, &mw, &mh), left = lay_left(doc, text);
-			int y0 = py + (int)((root == HEADER ? my + mh + 3 : my - 3) * k);
-			for (int x = px + (int)(doc->page.left * k) - 8; root != BODY && x < px + pw - (int)(doc->page.right * k) + 8; x += 6)
+			int here = is_margin(root) && margin_text(doc, root & 1 ? HEADER : FOOTER, p) == root;
+			int y0 = py + (int)((root & 1 ? my + mh + 3 : my - 3) * k);
+			for (int x = px + (int)(doc->page.left * k) - 8; here && x < px + pw - (int)(doc->page.right * k) + 8; x += 6)
 				fill(s->pm, x, y0, 3, 1, C_SELECT);
-			const char *t = root == HEADER ? _("Header") : _("Footer");
-			int tw = font_width(ui_font(0), t, -1) + 10, tx = px + (int)(doc->page.left * k) - 8, ty = root == HEADER ? y0 + 1 : y0 - 16;
-			if (root != BODY)
+			const char *t = margin_name(root);
+			int tw = font_width(ui_font(0), t, -1) + 10, tx = px + (int)(doc->page.left * k) - 8, ty = root & 1 ? y0 + 1 : y0 - 16;
+			if (here)
 				fill(s->pm, tx, ty, tw, 16, C_SELECT), font_draw(ui_font(0), s, tx + 5, ty + 12, (RGB){255, 255, 255}, t, -1);
 			for (int i = 0; p == margin_page && i < cur()->n; i++) {
 				double y = margin_top(text, i);
@@ -750,7 +763,7 @@ int view_event(Widget *w, XEvent *e)
 		if (!shape && text >= TEXTS)   /* (out of it) */
 			text_go(lay_under(doc, text), p);
 		if (times == 2) {   /* (into the header or the footer, and back out of them) */
-			int to = py < doc->page.top - 4 && lay.nspot ? HEADER : py > doc->page.h - doc->page.bottom + 4 ? FOOTER : BODY;
+			int to = py < doc->page.top - 4 && lay.nspot ? margin_text(doc, HEADER, p) : py > doc->page.h - doc->page.bottom + 4 ? margin_text(doc, FOOTER, p) : BODY;
 			if (to != text) {
 				text_go(to, p);
 				caret = anchor = under(x, y, &end), at_end = end;

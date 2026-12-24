@@ -19252,10 +19252,6 @@ msgstr[0] "已替换 %d 处。"
 msgid "Whole word"
 msgstr "全字匹配"
 
-#: apps/write/boxes.c:706
-msgid "No header or footer on the first page"
-msgstr "首页不显示页眉和页脚"
-
 #: apps/write/boxes.c:748
 msgid "Pages: %s\nWords: %s\nCharacters: %s\nCharacters without spaces: %s\nParagraphs: %s\nLines: %s"
 msgstr "页数：%s\n字数：%s\n字符数：%s\n字符数（不计空格）：%s\n段落数：%s\n行数：%s"
@@ -21459,3 +21455,21 @@ msgstr "不显示值"
 
 msgid "The other way round"
 msgstr "反转次序"
+
+msgid "First Page Header"
+msgstr "首页页眉"
+
+msgid "First Page Footer"
+msgstr "首页页脚"
+
+msgid "Even Page Header"
+msgstr "偶数页页眉"
+
+msgid "Even Page Footer"
+msgstr "偶数页页脚"
+
+msgid "Another header and footer on the first page"
+msgstr "首页使用不同的页眉和页脚"
+
+msgid "Another header and footer on the even pages"
+msgstr "偶数页使用不同的页眉和页脚"

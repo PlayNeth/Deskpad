@@ -19320,10 +19320,6 @@ msgstr[1] "Se hicieron %d reemplazos."
 msgid "Whole word"
 msgstr "Palabra completa"
 
-#: apps/write/boxes.c:706
-msgid "No header or footer on the first page"
-msgstr "Sin encabezado ni pie de página en la primera página"
-
 #: apps/write/boxes.c:748
 msgid "Pages: %s\nWords: %s\nCharacters: %s\nCharacters without spaces: %s\nParagraphs: %s\nLines: %s"
 msgstr "Páginas: %s\nPalabras: %s\nCaracteres: %s\nCaracteres sin espacios: %s\nPárrafos: %s\nLíneas: %s"
@@ -21530,3 +21526,21 @@ msgstr "Sin los valores"
 
 msgid "The other way round"
 msgstr "Al revés"
+
+msgid "First Page Header"
+msgstr "Encabezado de la primera página"
+
+msgid "First Page Footer"
+msgstr "Pie de página de la primera página"
+
+msgid "Even Page Header"
+msgstr "Encabezado de las páginas pares"
+
+msgid "Even Page Footer"
+msgstr "Pie de página de las páginas pares"
+
+msgid "Another header and footer on the first page"
+msgstr "Otro encabezado y pie de página en la primera página"
+
+msgid "Another header and footer on the even pages"
+msgstr "Otro encabezado y pie de página en las páginas pares"

@@ -17478,10 +17478,6 @@ msgstr "Deskpad Write"
 msgid "Whole word"
 msgstr "Palavra inteira"
 
-#: apps/write/boxes.c:702
-msgid "No header or footer on the first page"
-msgstr "Sem cabeçalho nem rodapé na primeira página"
-
 #: apps/write/boxes.c:744
 #, c-format
 msgid "Pages: %s\nWords: %s\nCharacters: %s\nCharacters without spaces: %s\nParagraphs: %s\nLines: %s"
@@ -19125,3 +19121,21 @@ msgstr "Sem os valores"
 
 msgid "The other way round"
 msgstr "Ao contrário"
+
+msgid "First Page Header"
+msgstr "Cabeçalho da primeira página"
+
+msgid "First Page Footer"
+msgstr "Rodapé da primeira página"
+
+msgid "Even Page Header"
+msgstr "Cabeçalho das páginas pares"
+
+msgid "Even Page Footer"
+msgstr "Rodapé das páginas pares"
+
+msgid "Another header and footer on the first page"
+msgstr "Outro cabeçalho e rodapé na primeira página"
+
+msgid "Another header and footer on the even pages"
+msgstr "Outro cabeçalho e rodapé nas páginas pares"

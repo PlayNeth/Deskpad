@@ -382,17 +382,21 @@ static void line_make(const Doc *d, const Para *p, const Set *s, int rtl, int a,
 /* ---------- round what's in the way ---------- */
 
 /* where text doesn't go on a page: a shape that it goes round, with the room about it. p: the paragraph it's with (-1: a header's) */
-typedef struct { int p, page; float x0, y0, x1, y1; uint8_t side, full, first, below; } Zone;   /* (full: nothing beside it; first: the first page that has it, when it's a header's;
+typedef struct { int p, page; float x0, y0, x1, y1; uint8_t side, full, kind, below; } Zone;   /* (full: nothing beside it; kind: which pages have it (kind_of), when it's a header's;
    below: it's never in the way of what's before its paragraph) */
 static Zone *zone;
 static int nzone, czone;
-static float top, foot;   /* (a page's body, within what its header and footer take) */
+static struct { float top, foot; } body_of[3];   /* (a page's body, within what its header and footer take: with the usual ones, the first page's, the even ones') */
+static int first_own, even_own;          /* (there are such) */
+static int kind_of(int page) { return !page && first_own ? 1 : page & 1 && even_own ? 2 : 0; }
+static float top_of(int page) { return body_of[kind_of(page)].top; }
+static float foot_of(int page) { return body_of[kind_of(page)].foot; }
 
 enum { GAPS = 8 };
 typedef struct { float a, z; } Gap;
 static int narrow(float w, float all) { return w < (all < 144 ? all / 2 : 72); }   /* (an inch at least: as Word has it) */
 
-static int in_way(const Zone *z, int page, float y, float h) { return (z->page == page || (z->page < 0 && page >= z->first)) && z->y0 < y + h - 0.05f && z->y1 > y + 0.05f; }
+static int in_way(const Zone *z, int page, float y, float h) { return (z->page == page || (z->page < 0 && kind_of(page) == z->kind)) && z->y0 < y + h - 0.05f && z->y1 > y + 0.05f; }
 
 /* what's free between a and z of a row that tall; none: next is where the first of what's in its way ends */
 static int gaps(int page, float y, float h, float a, float z, Gap *g, float *next)
@@ -434,8 +438,8 @@ static int row_at(Flow *f, float a, float z, Gap *g, float *skip, int *turn)
 	int n = 0;
 	*skip = 0, *turn = 0;
 	for (int i = 0; i < 1000 && !n; i++) {
-		if (f->y + f->h > foot + 0.05f && f->y > top + 0.5f && !*turn)
-			f->page++, f->y = top, *skip = 0, *turn = 1;
+		if (f->y + f->h > foot_of(f->page) + 0.05f && f->y > top_of(f->page) + 0.5f && !*turn)
+			f->page++, f->y = top_of(f->page), *skip = 0, *turn = 1;
 		if (!(n = gaps(f->page, f->y, f->h, f->x + a, f->x + z, g, &next)) && next < 1e8f)
 			*skip += next - f->y, f->y = next;
 	}
@@ -540,8 +544,8 @@ static Laid *para_lay(const Doc *d, const Para *p, float width, int page, const 
 		a = i, line1 = 0;
 		if (f.on) {
 			Line *q = &lines[nlines - 1];
-			if (!in && q->h > f.h + 0.1f && f.y + q->h > foot + 0.05f && f.y > top + 0.5f)   /* (taller than it looked) */
-				turn = 1, f.page++, f.y = top, skip = 0;
+			if (!in && q->h > f.h + 0.1f && f.y + q->h > foot_of(f.page) + 0.05f && f.y > top_of(f.page) + 0.5f)   /* (taller than it looked) */
+				turn = 1, f.page++, f.y = top_of(f.page), skip = 0;
 			q->skip = in ? 0 : skip, q->turn = (uint8_t)(!in && turn), q->beside = a < natom && !forced && in + 1 < nfree;
 			tall = !in || q->h > tall ? q->h : tall, height += q->skip;
 			if (q->beside)
@@ -766,7 +770,7 @@ float lay_margin(const Doc *d, int text, float *width, float *height)
 		h += l->height + (i ? lay_gap(d, &t->p[i - 1], &t->p[i]) : 0);
 	}
 	*height = h;
-	return text == HEADER ? (float)d->page.head : (float)(d->page.h - d->page.foot) - h;
+	return text & 1 ? (float)d->page.head : (float)(d->page.h - d->page.foot) - h;
 }
 
 static void spot_push(Spot s)
@@ -793,8 +797,8 @@ static float table_x(const Doc *d, const Table *t)
 	return t->align == A_CENTER ? x + (room - tw) / 2 : t->align == A_END ? x + room - tw : x - (float)t->pad / 20;
 }
 
-/* a cell's paragraphs, a to z, down from y on a page: from page to page when they may, from `again` down on each; the page they end on */
-static int cell_flow(Doc *d, int a, int z, float x, float *y, int page, int flow, float again, int copy)
+/* a cell's paragraphs, a to z, down from y on a page: from page to page when they may; the page they end on */
+static int cell_flow(Doc *d, int a, int z, float x, float *y, int page, int flow, float under, int copy)   /* (under: a first row that's on every page takes so much) */
 {
 	float at = *y;
 	for (int i = a; i < z; i++) {
@@ -804,8 +808,8 @@ static int cell_flow(Doc *d, int a, int z, float x, float *y, int page, int flow
 			lay.first[i] = lay.nspot;
 		at += i > a ? lay_gap(d, &d->text[BODY].p[i - 1], p) : (float)d->set[p->set].before / 20;
 		for (int k = 0; k < l->nline; k++) {
-			if (flow && at + l->line[k].h > foot && at > top + 1)
-				page++, at = again;
+			if (flow && at + l->line[k].h > foot_of(page) && at > top_of(page) + 1)
+				page++, at = top_of(page) + under;
 			spot_push((Spot){i, k, page, copy, x, at});
 			at += l->line[k].h;
 		}
@@ -822,11 +826,11 @@ static void till_at(Till *t, int page, float y)
 		*t = (Till){page, y};
 }
 
-/* a row, its cells' paragraphs from a (they're laid already): where it ends. till: each row's; again: under the first row, when it's on every page */
-static void row_place(Doc *d, const Table *t, int table, int r, int a, int z, float need, float *y, int *page, Till *till, float again, int copy)
+/* a row, its cells' paragraphs from a (they're laid already): where it ends. till: each row's; under: what the first row takes, when it's on every page */
+static void row_place(Doc *d, const Table *t, int table, int r, int a, int z, float need, float *y, int *page, Till *till, float under, int copy)
 {
 	float x0 = table_x(d, t), from = *y, pad = (float)t->pad / 20;
-	int first = *page, flow = need > foot - top;
+	int first = *page, flow = need > foot_of(*page) - top_of(*page);
 	Till low = {first, from + (flow ? 0 : need)};
 	for (int i = a; i < z;) {
 		int c = d->text[BODY].p[i].col, k = i;
@@ -842,7 +846,7 @@ static void row_place(Doc *d, const Table *t, int table, int r, int a, int z, fl
 			h += (float)(d->set[d->text[BODY].p[i].set].before + d->set[d->text[BODY].p[k - 1].set].after) / 20;
 			cy += cl->valign == 1 ? (need - h) / 2 : need - h;
 		}
-		int over = !copy && cl && cl->down > 1, pg = cell_flow(d, i, k, x, &cy, first, flow || over, over ? again : top, copy);
+		int over = !copy && cl && cl->down > 1, pg = cell_flow(d, i, k, x, &cy, first, flow || over, over ? under : 0, copy);
 		if (over)
 			till_at(&till[r + cl->down - 1 < t->rows ? r + cl->down - 1 : t->rows - 1], pg, cy);
 		else if (flow)
@@ -861,7 +865,7 @@ static void row_place(Doc *d, const Table *t, int table, int r, int a, int z, fl
 		for (int q = c; q < t->cols && q < c + cl->across; q++)
 			w += (float)t->width[q] / 20;
 		for (int pg = first; pg <= low.page; pg++) {
-			float a0 = pg == first ? from : top, z0 = pg == low.page ? low.y : foot;
+			float a0 = pg == first ? from : top_of(pg), z0 = pg == low.page ? low.y : foot_of(pg);
 			box_push((Box){table, r, c, pg, pg == first, pg == low.page, x, a0, w, z0 - a0});
 		}
 	}
@@ -877,7 +881,7 @@ static float past(int page, float y, float h, float x, const Table *t)
 	for (int i = 0, k = 0; i < nzone && k < 1000; i++)
 		if (in_way(&zone[i], page, y, h) && zone[i].x0 < x + w && zone[i].x1 > x)
 			y = zone[i].y1, i = -1, k++;
-	return y < foot ? y : was;
+	return y < foot_of(page) ? y : was;
 }
 
 static int table_place(Doc *d, int i, float *y, int *page)   /* (the paragraph after it) */
@@ -929,18 +933,18 @@ static int table_place(Doc *d, int i, float *y, int *page)   /* (the paragraph a
 			if (ch > have)
 				need[r + down - 1 < t->rows ? r + down - 1 : t->rows - 1] += ch - have;
 		}
-	int heads = t->head && need[0] < (foot - top) / 3;
+	int heads = t->head && need[0] < (foot_of(*page) - top_of(*page)) / 3;
 	for (int r = 0; r < t->rows; r++)
 		till[r] = (Till){-1, 0};
 	for (int r = 0; r < t->rows; r++) {
 		if (nzone)
 			*y = past(*page, *y, need[r], table_x(d, t), t);
-		if (*y + need[r] > foot && *y > top + 1 && (need[r] <= foot - top || *y > foot - 40)) {
-			++*page, *y = top;
+		if (*y + need[r] > foot_of(*page) && *y > top_of(*page) + 1 && (need[r] <= foot_of(*page) - top_of(*page) || *y > foot_of(*page) - 40)) {
+			++*page, *y = top_of(*page);
 			if (heads && r > 0)
-				row_place(d, t, id, 0, at[0], at[1], need[0], y, page, till, top, 1);
+				row_place(d, t, id, 0, at[0], at[1], need[0], y, page, till, 0, 1);
 		}
-		row_place(d, t, id, r, at[r], at[r + 1], need[r], y, page, till, heads && r > 0 ? top + need[0] : top, 0);
+		row_place(d, t, id, r, at[r], at[r + 1], need[r], y, page, till, heads && r > 0 ? need[0] : 0, 0);
 	}
 	return end;
 }
@@ -994,7 +998,7 @@ static int put_floats(Doc *d, int text, int i, int page, float x, float w, float
 		if (nzone == czone)
 			zone = grown(zone, (size_t)(czone = czone ? czone * 2 : 16) * sizeof *zone);
 		double t = o->s->turn * M_PI / 180, bw = (fabs(sw * cos(t)) + fabs(sh * sin(t)) - sw) / 2, bh = (fabs(sw * sin(t)) + fabs(sh * cos(t)) - sh) / 2;   /* (a turned one: the box about it) */
-		zone[nzone++] = (Zone){page < 0 ? -1 : i, page, px - o->room[0] - (float)bw, py - o->room[1] - (float)bh, px + sw + o->room[2] + (float)bw, py + sh + o->room[3] + (float)bh, o->side, o->go == ABOVE_BELOW, page < 0 && g->other_first, (o->vof == OF_TEXT || o->vof == OF_LINE) && py > y - 0.5f};
+		zone[nzone++] = (Zone){page < 0 ? -1 : i, page, px - o->room[0] - (float)bw, py - o->room[1] - (float)bh, px + sw + o->room[2] + (float)bw, py + sh + o->room[3] + (float)bh, o->side, o->go == ABOVE_BELOW, (uint8_t)(page < 0 ? (text - HEADER) / 2 : 0), (o->vof == OF_TEXT || o->vof == OF_LINE) && py > y - 0.5f};
 	}
 	return over;
 }
@@ -1039,19 +1043,19 @@ static Laid *put_para(Doc *d, int i, float w, int *page, float *y, const char *l
 		zones_drop(i);
 		if (l->round)   /* (as it is with nothing in its way, to begin with) */
 			free(p->laid), p->laid = NULL, l = laid(d, p, w, *page, label), h = l->line[0].h;
-		if (put_floats(d, BODY, i, *page, (float)d->page.left, w, *y) && !again && *y > top + 0.5f) {   /* (and the paragraph goes with it) */
-			lay.nput = had, ++*page, *y = top;
+		if (put_floats(d, BODY, i, *page, (float)d->page.left, w, *y) && !again && *y > top_of(*page) + 0.5f) {   /* (and the paragraph goes with it) */
+			lay.nput = had, ++*page, *y = top_of(*page);
 			continue;
 		}
 		for (int k = 0; k < nzone; k++)
-			round |= in_way(&zone[k], *page, *y, l->height) || (*y + l->height > foot && (zone[k].page > *page || zone[k].page < 0));
+			round |= in_way(&zone[k], *page, *y, l->height) || (*y + l->height > foot_of(*page) && (zone[k].page > *page || zone[k].page < 0));
 		if (!round)
 			break;
 		flow = (Flow){1, *page, (float)d->page.left, *y, h};
 		l = laid(d, p, w, *page, label);
-		if (!l->line[0].turn || again || *y <= top + 0.5f)
+		if (!l->line[0].turn || again || *y <= top_of(*page) + 0.5f)
 			break;
-		lay.nput = had, ++*page, *y = top;   /* (all of it goes to the next page: and what's with it) */
+		lay.nput = had, ++*page, *y = top_of(*page);   /* (all of it goes to the next page: and what's with it) */
 	}
 	return l;
 }
@@ -1059,7 +1063,9 @@ static Laid *put_para(Doc *d, int i, float w, int *page, float *y, const char *l
 static void put_margins(Doc *d)   /* (the header's and the footer's) */
 {
 	zones_drop(-1);
-	for (int t = HEADER; t <= FOOTER; t++) {
+	for (int t = HEADER; t < TEXTS; t++) {
+		if (!margin_there(d, t))
+			continue;
 		float w, h, y = lay_margin(d, t, &w, &h);
 		for (int i = 0; i < d->text[t].n; i++) {
 			y += i ? lay_gap(d, &d->text[t].p[i - 1], &d->text[t].p[i]) : 0;
@@ -1078,16 +1084,18 @@ static int lower(const void *a, const void *b)
 static void place_all(Doc *d)
 {
 	Text *b = &d->text[BODY];
-	float w, h, m, y;
+	float w, h, y;
 	int page = 0;
-	top = (float)d->page.top, foot = (float)(d->page.h - d->page.bottom);
-	m = lay_margin(d, HEADER, &w, &h);
-	top = m + h + 4 > top && (d->text[HEADER].n > 1 || d->text[HEADER].p[0].n) ? m + h + 4 : top;
-	m = lay_margin(d, FOOTER, &w, &h);
-	foot = m - 4 < foot && (d->text[FOOTER].n > 1 || d->text[FOOTER].p[0].n) ? m - 4 : foot;
-	if (foot < top + 40)
-		foot = top + 40;
-	lay.nspot = lay.nbox = lay.nput = 0, ncounted = 0, y = top;
+	first_own = d->page.other_first, even_own = d->page.other_even;
+	for (int k = 0; k < 3; k++) {
+		int hd = HEADER + 2 * k, ft = FOOTER + 2 * k;
+		float top = (float)d->page.top, foot = (float)(d->page.h - d->page.bottom), m = lay_margin(d, hd, &w, &h);
+		top = m + h + 4 > top && (d->text[hd].n > 1 || d->text[hd].p[0].n) ? m + h + 4 : top;
+		m = lay_margin(d, ft, &w, &h);
+		foot = m - 4 < foot && (d->text[ft].n > 1 || d->text[ft].p[0].n) ? m - 4 : foot;
+		body_of[k].top = top, body_of[k].foot = foot < top + 40 ? top + 40 : foot;
+	}
+	lay.nspot = lay.nbox = lay.nput = 0, ncounted = 0, y = top_of(0);
 	if (d->ndrawn)
 		put_margins(d);
 	if (b->n + 1 > lay.cfirst)
@@ -1109,10 +1117,10 @@ static void place_all(Doc *d)
 		char label[32];
 		label_next(d, s, label, sizeof label);
 		Laid *l = laid(d, p, w, page, label);
-		if (s->breaks && (i > 0) && (y > top || lay.nspot))
-			page++, y = top;
-		float before = y > top + 0.5f || !lay.nspot || s->breaks ? (float)s->before / 20 : 0;
-		if (i > 0 && y > top + 0.5f && !b->p[i - 1].table) {   /* (between two: the larger of what each asks for, as Word has it) */
+		if (s->breaks && (i > 0) && (y > top_of(page) || lay.nspot))
+			page++, y = top_of(page);
+		float before = y > top_of(page) + 0.5f || !lay.nspot || s->breaks ? (float)s->before / 20 : 0;
+		if (i > 0 && y > top_of(page) + 0.5f && !b->p[i - 1].table) {   /* (between two: the larger of what each asks for, as Word has it) */
 			float after = (float)d->set[b->p[i - 1].set].after / 20;
 			before = same_kind(d, &b->p[i - 1], p) ? 0 : d->adds ? before : before > after ? before - after : 0;
 		}
@@ -1125,8 +1133,8 @@ static void place_all(Doc *d)
 			const Laid *o = nx->table ? NULL : laid(d, nx, w, page, nx->laid ? ((Laid *)nx->laid)->label : "");
 			must += (float)(d->set[b->p[q].set].after > d->set[nx->set].before ? d->set[b->p[q].set].after : d->set[nx->set].before) / 20 + (o ? o->line[0].h + (o->nline > 1 ? o->line[1].h : 0) : 20);
 		}
-		if (y + must > foot + 0.05f && y > top + 0.5f && must < foot - top)
-			page++, y = top, before = 0;
+		if (y + must > foot_of(page) + 0.05f && y > top_of(page) + 0.5f && must < foot_of(page) - top_of(page))
+			page++, y = top_of(page), before = 0;
 		if (l->fields && l->page != page)
 			l = laid(d, p, w, page, label);
 		lay.first[i] = lay.nspot;
@@ -1137,18 +1145,18 @@ static void place_all(Doc *d)
 		for (int k = 0; k < l->nline && l->round; k++) {   /* (its pages turn where they did when it was laid) */
 			const Line *q = &l->line[k];
 			if (q->turn)
-				page++, y = top;
+				page++, y = top_of(page);
 			y += q->skip, tall = q->h > tall ? q->h : tall;
 			spot_push((Spot){i, k, page, 0, (float)d->page.left, y});
 			if (!q->beside)
 				y += tall, tall = 0;
 		}
 		for (int k = 0; k < l->nline && !l->round; k++) {
-			int next = y + l->line[k].h > foot + 0.05f && y > top + 0.5f;
-			if (!next && k == l->nline - 2 && k > 1 && y + l->line[k].h + l->line[k + 1].h > foot + 0.05f && y > top + 0.5f)   /* (its last line wouldn't be left alone) */
+			int next = y + l->line[k].h > foot_of(page) + 0.05f && y > top_of(page) + 0.5f;
+			if (!next && k == l->nline - 2 && k > 1 && y + l->line[k].h + l->line[k + 1].h > foot_of(page) + 0.05f && y > top_of(page) + 0.5f)   /* (its last line wouldn't be left alone) */
 				next = 1;
 			if (next)
-				page++, y = top;
+				page++, y = top_of(page);
 			spot_push((Spot){i, k, page, 0, (float)d->page.left, y});
 			y += l->line[k].h;
 		}
@@ -1226,7 +1234,16 @@ int lay_under(const Doc *d, int text)
 	return text < TEXTS ? text : p ? p->text : BODY;
 }
 
-int put_on(const Doc *d, const Put *p, int page) { return p->page == page || (p->page < 0 && !(page == 0 && d->page.other_first)); }
+int margin_first(int text)
+{
+	int k = (text - HEADER) / 2;
+	for (int i = 0; i < lay.pages && i < 3; i++)
+		if (kind_of(i) == k)
+			return i;
+	return -1;
+}
+
+int put_on(const Doc *d, const Put *p, int page) { return p->page == page || (p->page < 0 && margin_text(d, p->text & 1 ? HEADER : FOOTER, page) == p->text); }
 
 float lay_left(const Doc *d, int text)
 {
@@ -1482,9 +1499,7 @@ static void margin_draw(Paper *pp, Doc *d, int text, int page, int only)
 {
 	float w, h, y = lay_margin(d, text, &w, &h);
 	Text *t = &d->text[text];
-	float pale = only == BODY ? 0.5f : 0;
-	if (page == 0 && d->page.other_first && only != text)
-		return;
+	float pale = only == BODY || (only > BODY && (only - HEADER) / 2 != (text - HEADER) / 2) ? 0.5f : 0;   /* (one that's typed in, and the other there is on its page, aren't) */
 	puts_draw(pp, d, text, page, 0, pale);
 	for (int i = 0; i < t->n; i++) {
 		const Laid *l = lay_para(d, text, i, w, page);
@@ -1504,7 +1519,7 @@ void lay_draw(Paper *pp, Doc *d, int page, int only)
 	typing = only;
 	only = only >= TEXTS ? lay_under(d, only) : only;
 	float body = only > BODY ? 0.5f : 0;
-	margin_draw(pp, d, HEADER, page, only), margin_draw(pp, d, FOOTER, page, only);
+	margin_draw(pp, d, margin_text(d, HEADER, page), page, only), margin_draw(pp, d, margin_text(d, FOOTER, page), page, only);
 	puts_draw(pp, d, BODY, page, 0, body);
 	for (int i = 0; i < lay.nbox; i++) {
 		const Box *b = &lay.box[i];

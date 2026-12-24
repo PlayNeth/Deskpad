@@ -19320,10 +19320,6 @@ msgstr[1] "%d remplacements effectués."
 msgid "Whole word"
 msgstr "Mot entier"
 
-#: apps/write/boxes.c:706
-msgid "No header or footer on the first page"
-msgstr "Pas d'en-tête ni de pied de page sur la première page"
-
 #: apps/write/boxes.c:748
 msgid "Pages: %s\nWords: %s\nCharacters: %s\nCharacters without spaces: %s\nParagraphs: %s\nLines: %s"
 msgstr "Pages : %s\nMots : %s\nCaractères : %s\nCaractères sans les espaces : %s\nParagraphes : %s\nLignes : %s"
@@ -21530,3 +21526,21 @@ msgstr "Sans les valeurs"
 
 msgid "The other way round"
 msgstr "Dans l'autre sens"
+
+msgid "First Page Header"
+msgstr "En-tête de la première page"
+
+msgid "First Page Footer"
+msgstr "Pied de page de la première page"
+
+msgid "Even Page Header"
+msgstr "En-tête des pages paires"
+
+msgid "Even Page Footer"
+msgstr "Pied de page des pages paires"
+
+msgid "Another header and footer on the first page"
+msgstr "En-tête et pied de page différents sur la première page"
+
+msgid "Another header and footer on the even pages"
+msgstr "En-tête et pied de page différents sur les pages paires"

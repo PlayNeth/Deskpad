@@ -35,7 +35,6 @@ typedef struct {
 	GroupPart *part; int npart;      /* (what was in groups: where in them) */
 	int deep;                        /* (how many shapes what's being read is in) */
 	char head[2][64], other[4][64];  /* (the header's and footer's relation; the first page's, and the even ones') */
-	int evens;
 } In;
 
 static uint32_t hex(const char *s, uint32_t none) { return s && strlen(s) == 6 && isxdigit((unsigned char)*s) ? (uint32_t)strtoul(s, NULL, 16) : none; }
@@ -1514,26 +1513,6 @@ static void text_in(In *in, const char *name, int text)
 		part_shut(in->d, &f, &x, body_in(in, &x, name, text, NULL));
 }
 
-/* whether a header that isn't kept has anything in it (many are there only to leave a page without one) */
-static int says(In *in, const char *id)
-{
-	const Rel *r = *id ? rel_by(in, id) : NULL;
-	XmlPart f;
-	Xml x;
-	int k, t = 0, some = 0;
-	if (!r || !part_open(&in->z, r->to, &f, &x))
-		return 0;
-	while ((k = xml_next(&x)) > 0)
-		if (k == XML_TEXT)
-			some |= t;
-		else {
-			const char *n = xml_local(x.name);
-			t = k == XML_START && !strcmp(n, "t"), some |= !strcmp(n, "drawing") || !strcmp(n, "pict") || !strcmp(n, "fldChar") || !strcmp(n, "fldSimple");
-		}
-	part_shut(in->d, &f, &x, k);
-	return some;
-}
-
 int docx_load(Doc *d, const char *path)
 {
 	In in = {.d = d};
@@ -1549,8 +1528,17 @@ int docx_load(Doc *d, const char *path)
 	rels_in(&in, "word/_rels/document.xml.rels");
 	text_in(&in, "word/document.xml", BODY);
 	int bad = d->text[BODY].n == 0;
-	for (int i = 0; i < 2; i++) {
-		const Rel *r = *in.head[i] ? rel_by(&in, in.head[i]) : NULL;
+	if (part_open(&in.z, "word/settings.xml", &f, &x)) {
+		while ((k = xml_next(&x)) > 0)
+			if (k == XML_START && !strcmp(xml_local(x.name), "doNotUseHTMLParagraphAutoSpacing"))
+				d->adds = on(&x);
+			else if (k == XML_START && !strcmp(xml_local(x.name), "evenAndOddHeaders"))
+				d->page.other_even = on(&x);
+		part_shut(d, &f, &x, k);
+	}
+	for (int i = 0; i < TEXTS - HEADER; i++) {
+		const char *own = i < 2 ? in.head[i] : in.other[i - 2];
+		const Rel *r = *own && margin_there(d, HEADER + i) ? rel_by(&in, own) : NULL;
 		char to[600], rels[700];
 		if (!r)
 			continue;
@@ -1588,17 +1576,6 @@ int docx_load(Doc *d, const char *path)
 				text_whole(t == 2 ? d->author : d->made, t == 2 ? sizeof d->author : sizeof d->made, x.text, x.ntext);
 		part_shut(d, &f, &x, k);
 	}
-	if (part_open(&in.z, "word/settings.xml", &f, &x)) {
-		while ((k = xml_next(&x)) > 0)
-			if (k == XML_START && !strcmp(xml_local(x.name), "doNotUseHTMLParagraphAutoSpacing"))
-				d->adds = on(&x);
-			else if (k == XML_START && !strcmp(xml_local(x.name), "evenAndOddHeaders"))
-				in.evens = on(&x);
-		part_shut(d, &f, &x, k);
-	}
-	for (int i = 0; i < 4; i++)
-		if ((i < 2 ? d->page.other_first : in.evens) && says(&in, in.other[i]))
-			d->lost |= LOST_SECTIONS;
 	if (zip_entry(&in.z, "word/vbaProject.bin", &macros) == 0)
 		d->lost |= LOST_MACROS, zip_end(&macros);
 	for (int i = 0; i < in.nst; i++) {
@@ -1943,16 +1920,18 @@ static void text_out(ZipOut *z, const Doc *d, int text)
 	}
 }
 
+static const char *const margin[] = {"footer", "header"};   /* (by a text's number: header1.xml is what's on most pages, 2 the first's, 3 the even ones') */
+static int margin_kept(const Doc *d, int t) { return text_filled(d, t) && margin_there(d, t); }
+
 static void rels_out(ZipOut *z, const Doc *d, const char *name, int body, const uint8_t *pic, const uint8_t *word)
 {
 	zip_begin(z, name, 1);
 	zip_printf(z, "%s<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">", decl);
 	if (body) {
 		zip_put(z, "<Relationship Id=\"s1\" Type=\"" R "/styles\" Target=\"styles.xml\"/><Relationship Id=\"s2\" Type=\"" R "/numbering\" Target=\"numbering.xml\"/><Relationship Id=\"s3\" Type=\"" R "/settings\" Target=\"settings.xml\"/>");
-		if (text_filled(d, HEADER))
-			zip_put(z, "<Relationship Id=\"h1\" Type=\"" R "/header\" Target=\"header1.xml\"/>");
-		if (text_filled(d, FOOTER))
-			zip_put(z, "<Relationship Id=\"f1\" Type=\"" R "/footer\" Target=\"footer1.xml\"/>");
+		for (int t = HEADER; t < TEXTS; t++)
+			if (margin_kept(d, t))
+				zip_printf(z, "<Relationship Id=\"%c%d\" Type=\"" R "/%s\" Target=\"%s%d.xml\"/>", t & 1 ? 'h' : 'f', (t + 1) / 2, margin[t & 1], margin[t & 1], (t + 1) / 2);
 	}
 	for (int i = 0; i < d->npic; i++)
 		if (pic[i])
@@ -1965,7 +1944,6 @@ static void rels_out(ZipOut *z, const Doc *d, const char *name, int body, const 
 
 int docx_save(Doc *d, const char *path)
 {
-	static const char *const part[] = {"document", "hdr", "ftr"}, *const file[] = {"word/document.xml", "word/header1.xml", "word/footer1.xml"}, *const rels[] = {"word/_rels/document.xml.rels", "word/_rels/header1.xml.rels", "word/_rels/footer1.xml.rels"};
 	ZipOut *z = zip_make(path);
 	if (!z)
 		return -1;
@@ -1980,10 +1958,9 @@ int docx_save(Doc *d, const char *path)
 	static const char wm[] = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
 	zip_printf(z, "<Override PartName=\"/word/document.xml\" ContentType=\"%sdocument.main+xml\"/><Override PartName=\"/word/styles.xml\" ContentType=\"%sstyles+xml\"/><Override PartName=\"/word/numbering.xml\" ContentType=\"%snumbering+xml\"/>"
 	              "<Override PartName=\"/word/settings.xml\" ContentType=\"%ssettings+xml\"/>", wm, wm, wm, wm);
-	if (text_filled(d, HEADER))
-		zip_printf(z, "<Override PartName=\"/word/header1.xml\" ContentType=\"%sheader+xml\"/>", wm);
-	if (text_filled(d, FOOTER))
-		zip_printf(z, "<Override PartName=\"/word/footer1.xml\" ContentType=\"%sfooter+xml\"/>", wm);
+	for (int t = HEADER; t < TEXTS; t++)
+		if (margin_kept(d, t))
+			zip_printf(z, "<Override PartName=\"/word/%s%d.xml\" ContentType=\"%s%s+xml\"/>", margin[t & 1], (t + 1) / 2, wm, margin[t & 1]);
 	zip_put(z, "<Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/></Types>");
 	zip_begin(z, "_rels/.rels", 1);
 	zip_printf(z, "%s<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"r1\" Type=\"" R "/officeDocument\" Target=\"word/document.xml\"/>"
@@ -1997,27 +1974,31 @@ int docx_save(Doc *d, const char *path)
 		zip_printf(z, "<dcterms:created xsi:type=\"dcterms:W3CDTF\">%.19sZ</dcterms:created>", d->made);
 	zip_put(z, "</cp:coreProperties>");
 	for (int i = 0; i < TEXTS; i++) {
-		if (i && !text_filled(d, i))
+		char name[64];
+		const char *part = !i ? "document" : i & 1 ? "hdr" : "ftr";
+		if (i && !margin_kept(d, i))
 			continue;
-		rels_out(z, d, rels[i], i == BODY, pic, word);
-		zip_begin(z, file[i], 1);
-		zip_printf(z, "%s<w:%s xmlns:w=\"" W "\" xmlns:r=\"" R "\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"%s>%s", decl, part[i], d->ndrawn ? " xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"" : "", i ? "" : "<w:body>");
+		snprintf(name, sizeof name, i ? "word/_rels/%s%d.xml.rels" : "word/_rels/document.xml.rels", margin[i & 1], (i + 1) / 2);
+		rels_out(z, d, name, i == BODY, pic, word);
+		snprintf(name, sizeof name, i ? "word/%s%d.xml" : "word/document.xml", margin[i & 1], (i + 1) / 2);
+		zip_begin(z, name, 1);
+		zip_printf(z, "%s<w:%s xmlns:w=\"" W "\" xmlns:r=\"" R "\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"%s>%s", decl, part, d->ndrawn ? " xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"" : "", i ? "" : "<w:body>");
 		text_out(z, d, i);
 		if (i == BODY) {
 			const Sheet *g = &d->page;
 			zip_put(z, "<w:sectPr>");
-			if (text_filled(d, HEADER))
-				zip_put(z, "<w:headerReference w:type=\"default\" r:id=\"h1\"/>");
-			if (text_filled(d, FOOTER))
-				zip_put(z, "<w:footerReference w:type=\"default\" r:id=\"f1\"/>");
+			static const char *const type[] = {"default", "first", "even"};
+			for (int t = HEADER; t < TEXTS; t++)
+				if (margin_kept(d, t))
+					zip_printf(z, "<w:%sReference w:type=\"%s\" r:id=\"%c%d\"/>", margin[t & 1], type[(t - 1) / 2], t & 1 ? 'h' : 'f', (t + 1) / 2);
 			zip_printf(z, "<w:pgSz w:w=\"%.0f\" w:h=\"%.0f\"%s/><w:pgMar w:top=\"%.0f\" w:right=\"%.0f\" w:bottom=\"%.0f\" w:left=\"%.0f\" w:header=\"%.0f\" w:footer=\"%.0f\" w:gutter=\"0\"/>%s</w:sectPr></w:body>", g->w * 20, g->h * 20,
 			           g->w > g->h ? " w:orient=\"landscape\"" : "", g->top * 20, g->right * 20, g->bottom * 20, g->left * 20, g->head * 20, g->foot * 20, g->other_first ? "<w:titlePg/>" : "");
 		}
-		zip_printf(z, "</w:%s>", part[i]);
+		zip_printf(z, "</w:%s>", part);
 	}
 	styles_out(z, d), numbering_out(z, d);
 	zip_begin(z, "word/settings.xml", 1);
-	zip_printf(z, "%s<w:settings xmlns:w=\"" W "\"><w:defaultTabStop w:val=\"720\"/><w:compat>%s<w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:settings>", decl, d->adds ? "<w:doNotUseHTMLParagraphAutoSpacing/>" : "");
+	zip_printf(z, "%s<w:settings xmlns:w=\"" W "\"><w:defaultTabStop w:val=\"720\"/>%s<w:compat>%s<w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:settings>", decl, d->page.other_even ? "<w:evenAndOddHeaders/>" : "", d->adds ? "<w:doNotUseHTMLParagraphAutoSpacing/>" : "");
 	for (int i = 0; i < d->npic; i++) {
 		char name[64];
 		if (!pic[i])

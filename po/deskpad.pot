@@ -322,7 +322,7 @@ msgstr ""
 msgid "Move to the Previous Monitor"
 msgstr ""
 
-#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:468 apps/cpl/main.c:1216 apps/explorer/menus.c:394 apps/explorer/menus.c:399 apps/explorer/menus.c:405 apps/explorer/network.c:450 daemons/connections/bluetooth.c:711 daemons/connections/bluetooth.c:808 daemons/connections/network.c:729 daemons/connections/network.c:1148 daemons/connections/wireless.c:421 daemons/connections/wireless.c:603 apps/media/player.c:1250 apps/shot/editor.c:33 apps/shot/main.c:355 apps/paint/adv.c:1656 apps/paint/main.c:666 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:568 apps/events/main.c:545 apps/programs/news.c:422 apps/programs/run.c:624 apps/programs/run.c:750 apps/folio/boxes.c:143 apps/folio/main.c:1424 apps/screenrec/main.c:938 apps/fonts/main.c:580 apps/write/boxes.c:806 apps/write/boxes.c:886 apps/show/boxes.c:525 common/proof.c:602
+#: src/winmenu.c:190 apps/cpl/appcheck.c:410 apps/cpl/edidoverride.c:468 apps/cpl/main.c:1216 apps/explorer/menus.c:394 apps/explorer/menus.c:399 apps/explorer/menus.c:405 apps/explorer/network.c:450 daemons/connections/bluetooth.c:711 daemons/connections/bluetooth.c:808 daemons/connections/network.c:729 daemons/connections/network.c:1148 daemons/connections/wireless.c:421 daemons/connections/wireless.c:603 apps/media/player.c:1250 apps/shot/editor.c:33 apps/shot/main.c:355 apps/paint/adv.c:1656 apps/paint/main.c:666 apps/disks/smart.c:569 apps/defrag/main.c:723 apps/firewall/main.c:568 apps/events/main.c:545 apps/programs/news.c:422 apps/programs/run.c:624 apps/programs/run.c:750 apps/folio/boxes.c:143 apps/folio/main.c:1424 apps/screenrec/main.c:938 apps/fonts/main.c:580 apps/write/boxes.c:809 apps/write/boxes.c:889 apps/show/boxes.c:525 common/proof.c:602
 msgid "Close"
 msgstr ""
 
@@ -6228,7 +6228,7 @@ msgstr ""
 msgid "Paste Shortcut"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:171 apps/explorer/menus.c:402 apps/explorer/menus.c:526 apps/moviemaker/main.c:648 apps/shot/main.c:352 apps/sheet/main.c:49 apps/write/boxes.c:806 apps/write/main.c:50 apps/show/main.c:50
+#: apps/explorer/desktop_input.c:171 apps/explorer/menus.c:402 apps/explorer/menus.c:526 apps/moviemaker/main.c:648 apps/shot/main.c:352 apps/sheet/main.c:49 apps/write/boxes.c:809 apps/write/main.c:50 apps/show/main.c:50
 msgid "New"
 msgstr ""
 
@@ -11379,7 +11379,7 @@ msgstr ""
 msgid "Sample"
 msgstr ""
 
-#: apps/notepad/colordlg.c:248 apps/sheet/condui.c:619 apps/write/boxes.c:806 common/ui_dialog.c:57
+#: apps/notepad/colordlg.c:248 apps/sheet/condui.c:619 apps/write/boxes.c:809 common/ui_dialog.c:57
 msgid "Apply"
 msgstr ""
 
@@ -12173,7 +12173,7 @@ msgstr ""
 msgid "Adjustments"
 msgstr ""
 
-#: apps/paint/adv.c:368 apps/write/boxes.c:785 apps/write/boxes.c:809
+#: apps/paint/adv.c:368 apps/write/boxes.c:788 apps/write/boxes.c:812
 msgid "Styles"
 msgstr ""
 
@@ -18043,7 +18043,7 @@ msgstr ""
 msgid "Move Chart"
 msgstr ""
 
-#: apps/sheet/chartui.c:89 apps/write/view.c:891
+#: apps/sheet/chartui.c:89 apps/write/view.c:904
 msgid "Size Picture"
 msgstr ""
 
@@ -20160,11 +20160,11 @@ msgstr ""
 msgid "\"%.100s\" isn't a place in the sheet. Write cells as A1:D20, rows as 1:2 and columns as A:B."
 msgstr ""
 
-#: apps/sheet/print.c:610 apps/sheet/print.c:613 apps/sheet/print.c:666 apps/write/boxes.c:680 apps/write/boxes.c:699 apps/show/boxes.c:571 apps/show/boxes.c:578 apps/show/boxes.c:598 apps/works/print.c:630
+#: apps/sheet/print.c:610 apps/sheet/print.c:613 apps/sheet/print.c:666 apps/write/boxes.c:680 apps/write/boxes.c:701 apps/show/boxes.c:571 apps/show/boxes.c:578 apps/show/boxes.c:598 apps/works/print.c:630
 msgid "Page Setup"
 msgstr ""
 
-#: apps/sheet/print.c:663 apps/write/boxes.c:692 apps/write/main.c:912
+#: apps/sheet/print.c:663 apps/write/boxes.c:694 apps/write/main.c:912
 msgid "Page"
 msgstr ""
 
@@ -20192,11 +20192,11 @@ msgstr ""
 msgid "down (empty: as many as it takes)"
 msgstr ""
 
-#: apps/sheet/print.c:702 apps/write/main.c:912 apps/write/view.c:477
+#: apps/sheet/print.c:702 apps/write/main.c:912 apps/write/view.c:66
 msgid "Header"
 msgstr ""
 
-#: apps/sheet/print.c:702 apps/write/main.c:912 apps/write/view.c:477
+#: apps/sheet/print.c:702 apps/write/main.c:912 apps/write/view.c:66
 msgid "Footer"
 msgstr ""
 
@@ -20455,11 +20455,15 @@ msgstr[1] ""
 msgid "Whole word"
 msgstr ""
 
-#: apps/write/boxes.c:706
-msgid "No header or footer on the first page"
+#: apps/write/boxes.c:708
+msgid "Another header and footer on the first page"
 msgstr ""
 
-#: apps/write/boxes.c:754
+#: apps/write/boxes.c:709
+msgid "Another header and footer on the even pages"
+msgstr ""
+
+#: apps/write/boxes.c:757
 #, c-format
 msgid ""
 "Pages: %s\n"
@@ -20470,32 +20474,32 @@ msgid ""
 "Lines: %s"
 msgstr ""
 
-#: apps/write/boxes.c:756
+#: apps/write/boxes.c:759
 #, c-format
 msgid "In what's chosen: %s words, %s characters"
 msgstr ""
 
-#: apps/write/boxes.c:757
+#: apps/write/boxes.c:760
 msgid "Word Count"
 msgstr ""
 
-#: apps/write/boxes.c:785
+#: apps/write/boxes.c:788
 msgid "There's a style with that name already."
 msgstr ""
 
-#: apps/write/boxes.c:806
+#: apps/write/boxes.c:809
 msgid "Match What's Chosen"
 msgstr ""
 
-#: apps/write/boxes.c:821
+#: apps/write/boxes.c:824
 msgid "A new style's name"
 msgstr ""
 
-#: apps/write/boxes.c:880
+#: apps/write/boxes.c:883
 msgid "Symbol"
 msgstr ""
 
-#: apps/write/cmds.c:178 apps/write/edit.c:293 apps/write/view.c:1070 apps/show/acts.c:205 apps/show/acts.c:220
+#: apps/write/cmds.c:178 apps/write/edit.c:293 apps/write/view.c:1083 apps/show/acts.c:205 apps/show/acts.c:220
 msgid "Indent"
 msgstr ""
 
@@ -20913,12 +20917,28 @@ msgstr ""
 msgid "Quote"
 msgstr ""
 
-#: apps/write/view.c:692 apps/show/stage.c:616
+#: apps/write/view.c:66
+msgid "First Page Header"
+msgstr ""
+
+#: apps/write/view.c:66
+msgid "First Page Footer"
+msgstr ""
+
+#: apps/write/view.c:66
+msgid "Even Page Header"
+msgstr ""
+
+#: apps/write/view.c:66
+msgid "Even Page Footer"
+msgstr ""
+
+#: apps/write/view.c:705 apps/show/stage.c:616
 #, c-format
 msgid "Ctrl+click to open %s"
 msgstr ""
 
-#: apps/write/view.c:1051 apps/write/view.c:1070
+#: apps/write/view.c:1064 apps/write/view.c:1083
 msgid "Tab Stop"
 msgstr ""
 

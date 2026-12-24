@@ -884,7 +884,7 @@ int odt_load(Doc *d, const char *path)
 	static const char *const files[] = {"styles.xml", "content.xml"};
 	XmlPart f;
 	Xml x;
-	int k, bad = -1, master = 0, t = 0, nlay = 0, side = 0, first = 0;
+	int k, bad = -1, master = 0, t = 0, nlay = 0, side = 0;
 	if (!in)
 		abort();
 	in->d = d, in->odf = (Odf){in, style_of, picture_of};
@@ -940,31 +940,27 @@ int odt_load(Doc *d, const char *path)
 			continue;
 		while ((k = xml_next(&x)) > 0) {
 			const char *v;
-			if (!pass && k != XML_TEXT && (!strcmp(x.name, "style:header-first") || !strcmp(x.name, "style:footer-first") || !strcmp(x.name, "style:header-left") || !strcmp(x.name, "style:footer-left")))
-				first = k == XML_START && master == 1 && !((v = xml_attr(&x, "style:display")) && !strcmp(v, "false"));
-			int some = k == XML_START && !strcmp(x.name, "draw:frame");
-			for (size_t i = 0; k == XML_TEXT && i < x.ntext; i++)
-				some |= (unsigned char)x.text[i] > ' ';
-			d->lost |= first && some ? LOST_SECTIONS : 0;
 			if (k != XML_START)
 				continue;
 			if (!pass && !strcmp(x.name, "style:master-page") && !master++)
 				snprintf(in->master, sizeof in->master, "%s", (v = xml_attr(&x, "style:name")) ? v : "");
-			else if (!pass && master == 1 && (!strcmp(x.name, "style:header") || !strcmp(x.name, "style:footer"))) {
+			else if (!pass && master == 1 && (!strncmp(x.name, "style:header", 12) || !strncmp(x.name, "style:footer", 12))) {
 				int which = x.name[6] == 'h' ? HEADER : FOOTER;
+				if (x.name[12] && strcmp(x.name + 12, "-first") && strcmp(x.name + 12, "-left"))
+					continue;
+				which += !x.name[12] ? 0 : x.name[13] == 'f' ? 2 : 4;
 				v = xml_attr(&x, "style:display");
-				char end[16];
+				char end[24];
 				if (v && !strcmp(v, "false"))
 					continue;
 				snprintf(end, sizeof end, "%s", x.name);
+				d->page.other_first |= which == FIRST_HEADER || which == FIRST_FOOTER, d->page.other_even |= which >= EVEN_HEADER;
 				text_clear(&d->text[which]);
 				if (body_in(in, &x, which, end, 0) <= 0) {   /* (cut short) */
 					k = XML_BAD;
 					break;
 				}
-			} else if (!pass && master == 1 && !strcmp(x.name, "style:header-first"))
-				d->page.other_first = 1;
-			else if (pass && !strcmp(x.name, "office:text")) {
+			} else if (pass && !strcmp(x.name, "office:text")) {
 				text_clear(&d->text[BODY]);
 				bad = 0;
 				if (body_in(in, &x, BODY, "office:text", 0) <= 0) {
@@ -1474,7 +1470,10 @@ int odt_save(Doc *d, const char *path)
 	int shades = 0;
 	if (!shapes)
 		abort();
-	texts_with(d, BODY, &body), texts_with(d, HEADER, &margins), texts_with(d, FOOTER, &margins);
+	texts_with(d, BODY, &body);
+	for (int t = HEADER; t < TEXTS; t++)
+		if (margin_there(d, t))
+			texts_with(d, t, &margins);
 	for (int q = 0; q < 2 && d->ndrawn; q++)   /* (the shapes there are, each once: their styles first, for what they name is with everyone's) */
 		for (int t = 0; t < (q ? margins : body).n; t++)
 			for (int i = 0, k = (q ? margins : body).text[t]; i < d->text[k].n; i++)
@@ -1526,7 +1525,10 @@ int odt_save(Doc *d, const char *path)
 	lists_out(z, d);
 	zip_put(z, "</office:styles><office:automatic-styles>");
 	auto_styles(z, d, &margins, shapes, &u, "M"), tables_out(z, d, &margins);
-	int hd = text_filled(d, HEADER), ft = text_filled(d, FOOTER);
+	int hd = 0, ft = 0;
+	for (int t = HEADER; t < TEXTS; t++)   /* (one of the first page's or the even ones' has to have the usual one as well) */
+		if (text_filled(d, t) && margin_there(d, t))
+			*(t & 1 ? &hd : &ft) = 1;
 	zip_put(z, "<style:page-layout style:name=\"pm\"><style:page-layout-properties");
 	inch(z, "fo:page-width", (int32_t)(g->w * 20)), inch(z, "fo:page-height", (int32_t)(g->h * 20)), inch(z, "fo:margin-left", (int32_t)(g->left * 20)), inch(z, "fo:margin-right", (int32_t)(g->right * 20));
 	inch(z, "fo:margin-top", (int32_t)((hd ? g->head : g->top) * 20)), inch(z, "fo:margin-bottom", (int32_t)((ft ? g->foot : g->bottom) * 20));
@@ -1537,16 +1539,15 @@ int odt_save(Doc *d, const char *path)
 	if (ft)
 		zip_put(z, "<style:header-footer-properties"), inch(z, "fo:min-height", (int32_t)((g->bottom - g->foot > 8 ? g->bottom - g->foot : 8) * 20)), zip_put(z, " fo:margin-top=\"0in\" style:dynamic-spacing=\"false\"/>");
 	zip_put(z, "</style:footer-style></style:page-layout></office:automatic-styles><office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"pm\">");
-	if (hd) {
-		zip_put(z, "<style:header>"), text_out(z, d, HEADER, &u, "M"), zip_put(z, "</style:header>");
-		if (g->other_first)
-			zip_put(z, "<style:header-first><text:p/></style:header-first>");
-	}
-	if (ft) {
-		zip_put(z, "<style:footer>"), text_out(z, d, FOOTER, &u, "M"), zip_put(z, "</style:footer>");
-		if (g->other_first)
-			zip_put(z, "<style:footer-first><text:p/></style:footer-first>");
-	}
+	static const char *const own[] = {"", "-first", "-left"}, *const side_of[] = {"footer", "header"};
+	static const int turn[] = {0, 2, 1};   /* (the even ones' before the first's: in the order there has to be) */
+	for (int m = 1; m >= 0; m--)
+		for (int k = 0; (m ? hd : ft) && k < 3; k++) {
+			int t = (m ? HEADER : FOOTER) + 2 * turn[k];
+			if ((turn[k] == 1 && !g->other_first) || (turn[k] == 2 && !g->other_even))
+				continue;
+			zip_printf(z, "<style:%s%s>", side_of[m], own[turn[k]]), text_out(z, d, t, &u, "M"), zip_printf(z, "</style:%s%s>", side_of[m], own[turn[k]]);
+		}
 	zip_put(z, "</style:master-page></office:master-styles></office:document-styles>");
 	free(u.look), free(u.p);
 	/* what's written */
