@@ -68,7 +68,6 @@ int fs_transfer(char **paths, int n, const char *dir, int move, const unsigned c
 int fs_busy(void);
 void fs_cancel(void);
 void fs_size_text(off_t size, char *out, size_t n);   /* "12 KB", as Windows put it */
-void fs_date_text(time_t t, char *out, size_t n);
 
 /* xsel.c: the clipboard and drag and drop, with other programs */
 typedef struct {

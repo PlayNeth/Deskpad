@@ -524,7 +524,7 @@ char **recording_argv(const Recording *r)
 		sound_args(&a, r, ae);
 	arg(&a, "-progress"), arg(&a, "pipe:1"), arg(&a, "%s", r->path);
 	if (a.failed) {
-		recording_argv_free(a.v);
+		argv_free(a.v);
 		return NULL;
 	}
 	return a.v;
@@ -547,15 +547,9 @@ char **joining_argv(const Recording *r, const char *list)
 		track_names(&a);
 	arg(&a, "%s", r->path);
 	if (a.failed) {
-		recording_argv_free(a.v);
+		argv_free(a.v);
 		return NULL;
 	}
 	return a.v;
 }
 
-void recording_argv_free(char **argv)
-{
-	for (char **p = argv; p && *p; p++)
-		free(*p);
-	free(argv);
-}

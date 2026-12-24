@@ -1,18 +1,12 @@
 /* The slides (deck.h): made, copied, put in order, undone; and what designs and layouts give them. */
 #include "../../common/i18n.h"
 #include "art.h"
+#include "util.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-static void *grown(void *p, size_t n)
-{
-	if (!(p = realloc(p, n ? n : 1)))
-		abort();
-	return p;
-}
 
 /* ---------- shapes ---------- */
 

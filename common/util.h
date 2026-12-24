@@ -2,8 +2,12 @@
 #ifndef DESKPAD_UTIL_H
 #define DESKPAD_UTIL_H
 
+#include <ctype.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 /* milliseconds on a clock that only goes forward (never set back or ahead, as the time of day can be) */
@@ -29,6 +33,66 @@ __attribute__((format(printf, 3, 4), unused)) static void setf(char *out, size_t
 	va_start(ap, fmt);
 	vsnprintf(out, n, fmt, ap);
 	va_end(ap);
+}
+
+/* a text's ends' spaces taken off, in place: where it begins now */
+static inline char *trimmed(char *s)
+{
+	while (isspace((unsigned char)*s))
+		s++;
+	size_t n = strlen(s);
+	while (n && isspace((unsigned char)s[n - 1]))
+		s[--n] = 0;
+	return s;
+}
+
+/* a character in UTF-8 (1 to 4 bytes, no 0 after them): how many */
+static inline int utf8_put(uint32_t c, char *o)
+{
+	if (c < 0x80)
+		return o[0] = (char)c, 1;
+	if (c < 0x800)
+		return o[0] = (char)(0xc0 | c >> 6), o[1] = (char)(0x80 | (c & 63)), 2;
+	if (c < 0x10000)
+		return o[0] = (char)(0xe0 | c >> 12), o[1] = (char)(0x80 | (c >> 6 & 63)), o[2] = (char)(0x80 | (c & 63)), 3;
+	return o[0] = (char)(0xf0 | c >> 18), o[1] = (char)(0x80 | (c >> 12 & 63)), o[2] = (char)(0x80 | (c >> 6 & 63)), o[3] = (char)(0x80 | (c & 63)), 4;
+}
+
+static inline int hexval(int c)   /* (-1: it isn't a hexadecimal digit) */
+{
+	return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+}
+
+static inline int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+static inline const char *path_name(const char *path)   /* (its last part) */
+{
+	const char *b = strrchr(path, '/');
+	return b ? b + 1 : path;
+}
+
+static inline const char *env_or(const char *name, const char *fallback)   /* (an environment variable that has something in it) */
+{
+	const char *v = getenv(name);
+	return v && *v ? v : fallback;
+}
+
+/* realloc and strdup for what can't go on without: there's no memory, so that's the end */
+static inline void *grown(void *p, size_t n)
+{
+	if (!(p = realloc(p, n ? n : 1)))
+		abort();
+	return p;
+}
+
+static inline char *xstrdup(const char *s)
+{
+	char *d = strdup(s ? s : "");
+	if (!d) {
+		perror("deskpad");
+		exit(1);
+	}
+	return d;
 }
 
 #endif

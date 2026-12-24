@@ -3,6 +3,7 @@
  * Sounds and Multimedia, and the wheel turns the volume up or down. `deskpad-volume` alone opens Volume Control. */
 #define _GNU_SOURCE
 #include "volume.h"
+#include "sys.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -11,7 +12,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #define ICON 16
@@ -20,25 +20,10 @@
 static Display *dpy;
 static Window tray_win, root;
 static Surface tray_buf;
-static Atom a_tray_sel, a_opcode, a_manager, a_xembed_info;
+static Atom a_tray_sel, a_manager, a_xembed_info;
 static UiWindow *owner;   /* (never shown: it keeps the loop running, and owns the menu) */
 static Sound snd;
 static int tray_mode;
-
-static void spawn(char *const argv[])
-{
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execvp(argv[0], argv);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		waitpid(p, NULL, 0);
-}
 
 /* ---------- the icon ---------- */
 
@@ -93,29 +78,13 @@ static void tray_draw(void)
 }
 
 /* into the tray, when there's one (else when one turns up: its MANAGER message) */
-static void dock(void)
-{
-	Window tray = XGetSelectionOwner(dpy, a_tray_sel);
-	if (!tray)
-		return;
-	XEvent e = {0};
-	e.xclient.type = ClientMessage;
-	e.xclient.window = tray;
-	e.xclient.message_type = a_opcode;
-	e.xclient.format = 32;
-	e.xclient.data.l[0] = CurrentTime;
-	e.xclient.data.l[1] = 0;   /* SYSTEM_TRAY_REQUEST_DOCK */
-	e.xclient.data.l[2] = (long)tray_win;
-	XSendEvent(dpy, tray, False, NoEventMask, &e);
-	XFlush(dpy);
-}
+static void dock(void) { ui_tray_dock(tray_win); }
 
 static void tray_create(void)
 {
 	char name[64];
 	snprintf(name, sizeof name, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(dpy));
 	a_tray_sel = XInternAtom(dpy, name, False);
-	a_opcode = XInternAtom(dpy, "_NET_SYSTEM_TRAY_OPCODE", False);
 	a_manager = XInternAtom(dpy, "MANAGER", False);
 	a_xembed_info = XInternAtom(dpy, "_XEMBED_INFO", False);
 	XSetWindowAttributes a = {0};
@@ -335,7 +304,7 @@ static void menu_chosen(UiWindow *uw, int id)
 		mixer_open();
 	else if (id == M_PROPS) {
 		char *argv[] = {"deskpad-control", "sounds", NULL};
-		spawn(argv);
+		sys_spawn(argv);
 	}
 }
 

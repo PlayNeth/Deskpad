@@ -21,6 +21,7 @@
 #define _GNU_SOURCE
 #include "ora.h"
 #include "i18n.h"
+#include "util.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -812,19 +813,6 @@ typedef struct {
 
 static int is_space(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
 
-static size_t put_utf8(char *o, unsigned long cp)
-{
-	if (cp < 0x80)
-		return o[0] = (char)cp, 1;
-	if (cp < 0x800)
-		return o[0] = (char)(0xc0 | cp >> 6), o[1] = (char)(0x80 | (cp & 0x3f)), 2;
-	if (cp < 0x10000)
-		return o[0] = (char)(0xe0 | cp >> 12), o[1] = (char)(0x80 | (cp >> 6 & 0x3f)), o[2] = (char)(0x80 | (cp & 0x3f)), 3;
-	o[0] = (char)(0xf0 | cp >> 18), o[1] = (char)(0x80 | (cp >> 12 & 0x3f)), o[2] = (char)(0x80 | (cp >> 6 & 0x3f));
-	o[3] = (char)(0x80 | (cp & 0x3f));
-	return 4;
-}
-
 /* an attribute's value with its entities turned back into characters (never longer than it was); NULL: no memory */
 static char *unescape(const char *s, size_t n)
 {
@@ -859,7 +847,7 @@ static char *unescape(const char *s, size_t n)
 				cp = cp * (hex ? 16 : 10) + (unsigned long)d, digits++;
 			}
 			if (good && digits && cp && cp <= 0x10ffff && !(cp >= 0xd800 && cp < 0xe000))
-				q += put_utf8(q, cp), done = 1;
+				q += utf8_put((uint32_t)cp, q), done = 1;
 		}
 		if (done)
 			i += el;
@@ -956,11 +944,6 @@ static int attr_true(const Attr *a, int n, const char *name)
 {
 	char b[8];
 	return attr_text(a, n, name, b, sizeof b) && (!strcmp(b, "true") || !strcmp(b, "1"));
-}
-
-static int hexval(char c)
-{
-	return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
 }
 
 typedef struct {

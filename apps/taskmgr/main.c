@@ -200,23 +200,6 @@ void kill_ask(const pid_t *pids, int n, const char *tree)
 static UiWindow *run_win;
 static Widget *run_edit;
 
-static int in_path(const char *prog)
-{
-	const char *path = getenv("PATH");
-	if (!path || !*prog)
-		return 0;
-	char dir[4096], full[8192];
-	for (const char *p = path; *p;) {
-		size_t l = strcspn(p, ":");
-		snprintf(dir, sizeof dir, "%.*s", (int)l, p);
-		snprintf(full, sizeof full, "%s/%s", *dir ? dir : ".", prog);
-		if (access(full, X_OK) == 0)
-			return 1;
-		p += l + (p[l] == ':');
-	}
-	return 0;
-}
-
 static void run_ok(Widget *w)
 {
 	(void)w;
@@ -228,7 +211,7 @@ static void run_ok(Widget *w)
 	char first[1024];
 	snprintf(first, sizeof first, "%.*s", (int)strcspn(s, " \t"), s);
 	/* a program (as typed, with its arguments), else whatever opens it: a folder, a file, an address */
-	int prog = strchr(first, '/') ? access(first, X_OK) == 0 : in_path(first);
+	int prog = config_in_path(first);
 	char *sh[] = {"/bin/sh", "-c", (char *)s, NULL}, *open[] = {"xdg-open", (char *)s, NULL};
 	launch(prog ? sh : open);
 	ui_close(run_win);

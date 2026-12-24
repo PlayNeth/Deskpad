@@ -455,15 +455,6 @@ static void on_new_open(Widget *wd)
 	ui_show(new_win);
 }
 
-static void draw_status(Widget *wd, Surface *s)
-{
-	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
-	bevel(s->pm, wd->x, wd->y, wd->w, wd->h, BEVEL_THIN_IN);
-	BFont *f = ui_font(0);
-	font_draw_fit(f, s, wd->x + 5, wd->y + (wd->h - font_height(f)) / 2 + font_ascent(f),
-	              wd->w - 10, C_TEXT, wd->text);
-}
-
 static void layout(UiWindow *uw)
 {
 	int pad = 10, bw = 128, bh = 24, gap = 6, sh = 20;
@@ -524,7 +515,7 @@ void tasks_applet_open(void)
 	b_refresh->on_change = on_refresh;
 
 	status_lbl = ui_add(win, UI_CUSTOM, 0, 0, 10, 18, "");
-	status_lbl->draw = draw_status;
+	status_lbl->draw = cpl_draw_status;
 
 	layout(win);
 	refresh_tasks();

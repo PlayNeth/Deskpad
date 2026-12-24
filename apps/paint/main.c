@@ -71,8 +71,6 @@ static int fonts_shown;
 static void ask_save_then(void (*then)(void));
 static void title(void);
 
-static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
-
 /* ---------- the tool box ---------- */
 
 static void tool_rect(int i, int *x, int *y)

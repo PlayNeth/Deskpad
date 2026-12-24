@@ -8,6 +8,7 @@
 #define _GNU_SOURCE
 #include "explorer.h"
 #include "bus.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -17,11 +18,6 @@
 #define NAME "org.freedesktop.FileManager1"
 #define PATH "/org/freedesktop/FileManager1"
 #define MAX_ITEMS 64
-
-static int hexval(int c)
-{
-	return isdigit(c) ? c - '0' : tolower(c) - 'a' + 10;
-}
 
 /* "file:///a%20b" (or a plain path): "/a b"; 0 for anything else (another computer's, another scheme) */
 static int to_path(const char *uri, char *out, size_t n)

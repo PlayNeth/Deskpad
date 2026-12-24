@@ -154,8 +154,6 @@ static void page_size(int i, double *w, double *h)
 static Vis pc[2048], pr[4096];
 static int npc, npr;
 static double cells_x, cells_y, cells_w, cells_h;
-static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
-
 static void text_line(Paper *p, Face *f, double size, double x, double y, double w, int al, RGB c, unsigned flags, const char *s, int n)
 {
 	double tw = face_width(f, size, s, n), at = al == H_RIGHT ? x + w - tw : al == H_CENTER ? x + (w - tw) / 2 : x;

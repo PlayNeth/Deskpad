@@ -711,7 +711,7 @@ static int lookup_chars(XKeyEvent *e, char *out)
 	char latin[8];
 	int ln = XLookupString(e, latin, sizeof latin, NULL, NULL), n = 0;
 	for (int i = 0; i < ln && n < 12; i++)
-		ui_utf8_put(out, &n, (unsigned char)latin[i]);
+		n += utf8_put((unsigned char)latin[i], out + n);
 	return n;
 }
 
@@ -917,6 +917,22 @@ void ui_run(void)
 			break;
 		}
 	}
+}
+
+int ui_tray_dock(Window win)
+{
+	char sel[40];
+	snprintf(sel, sizeof sel, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(ui_dpy));
+	Window tray = win ? XGetSelectionOwner(ui_dpy, XInternAtom(ui_dpy, sel, False)) : None;
+	if (!tray)
+		return 0;
+	XClientMessageEvent e = {.type = ClientMessage, .window = tray, .message_type = XInternAtom(ui_dpy, "_NET_SYSTEM_TRAY_OPCODE", False), .format = 32};
+	e.data.l[0] = CurrentTime;
+	e.data.l[1] = 0;   /* SYSTEM_TRAY_REQUEST_DOCK */
+	e.data.l[2] = (long)win;
+	XSendEvent(ui_dpy, tray, False, NoEventMask, (XEvent *)&e);
+	XFlush(ui_dpy);
+	return 1;
 }
 
 void ui_own_alt(UiWindow *uw, int on)

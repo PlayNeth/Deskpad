@@ -20,6 +20,7 @@ const char *i18n_in(const char *key, const char *s);   /* (C_'s: key's translati
    before anything is started (a login screen has set the system's by then): Deskpad, when it starts */
 void i18n_session_locale(void);
 char *i18n_number(char *out, int n, double v, int decimals);
+void i18n_when(time_t t, char *out, size_t n);   /* (a date and a time, as lists of files have them) */
 /* a size as Windows shows one: "512 bytes", "1.25 MB", "193 GB" (three figures, the user's decimal separator) */
 char *i18n_size(char *out, int n, unsigned long long bytes);
 const char *i18n_radix(void);       /* (the decimal separator, for show) */

@@ -1,6 +1,7 @@
 /* A connection's Properties: VPN, WireGuard, PPPoE and mobile broadband. */
 #define _GNU_SOURCE
 #include "netprops_internal.h"
+#include "config.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -68,21 +69,6 @@ static void opt_set(ListEd *le, const char *key, const char *value)
 		}
 	if (value && le->n < LE_MAX)
 		snprintf(le->items[le->n++], LE_LEN, "%s=%s", key, value);
-}
-
-static int have_editor(void)
-{
-	const char *path = getenv("PATH");
-	char p[1024];
-	for (const char *s = path ? path : "/usr/bin"; s && *s;) {
-		const char *e = strchr(s, ':');
-		int len = e ? (int)(e - s) : (int)strlen(s);
-		snprintf(p, sizeof p, "%.*s/nm-connection-editor", len, s);
-		if (access(p, X_OK) == 0)
-			return 1;
-		s = e ? e + 1 : NULL;
-	}
-	return 0;
 }
 
 static void plugin_editor(Widget *w)
@@ -171,7 +157,7 @@ void np_general_vpn(int px, int py, int pw)
 	P->vpn_default = np_check(px, y, pw, _("Use default gateway on remote network"), !nmc_int(c, "ipv4",
 	                                                                                          "never-default", 0));
 	y += 30;
-	if (have_editor()) {
+	if (config_in_path("nm-connection-editor")) {
 		Widget *b = np_on(ui_add(P->sh->win, UI_BUTTON, px, y, 170, 23, _("Plugin Settings...")));
 		b->on_change = plugin_editor;
 		np_label(px + 178, y + 1, pw - 178, _("(nm-connection-editor)"));

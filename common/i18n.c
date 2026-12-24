@@ -281,3 +281,10 @@ const char *i18n_list_sep(void)
 		return "\u3001";
 	return ", ";
 }
+
+void i18n_when(time_t t, char *out, size_t n)
+{
+	struct tm tm;
+	localtime_r(&t, &tm);
+	strftime(out, n, "%x %H:%M", &tm);
+}

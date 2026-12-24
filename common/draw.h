@@ -6,6 +6,7 @@
 #include <X11/extensions/Xrender.h>
 
 typedef struct { unsigned char r, g, b; } RGB;
+static inline RGB rgb(unsigned c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }   /* (0xrrggbb) */
 
 /* an off-screen buffer kept between redraws (no new pixmap every time), with its XRender
  * picture for text and gradients; it only grows, so resizing a window doesn't churn it */

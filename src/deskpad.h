@@ -261,6 +261,7 @@ void client_update_hints(Client *c);
 void client_update_motif(Client *c);   /* frame or no frame, as the app asks */
 int client_own_title_bar(Client *c);   /* 0: not a window with two title bars; 1: framed; 2: left to its own */
 void client_keep_own_title_bar(Client *c, int on);
+int client_alive(const Client *c);     /* it hasn't gone since */
 int client_own_alt(const Client *c);   /* Alt with the mouse is the program's, not taken to move the window */
 void client_update_icon(Client *c);
 void client_icons_changed(Window w);   /* (tells one of Deskpad's windows) */
@@ -390,7 +391,6 @@ int calendar_tick(void);             /* ms to the clock's next second while open
 
 /* apps.c */
 const MenuItem *apps_programs(int *n);   /* the Programs folders (rescanned when apps change) */
-int in_path(const char *prog);
 void user_dirs_make(void);   /* userdirs.c: Desktop, Documents, Downloads... made when missing */
 /* an app by desktop file id (as pinned): its name, command and icon name, or 0 when it's gone */
 const char *apps_renamed(const char *id);

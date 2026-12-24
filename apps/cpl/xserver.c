@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include "xserver.h"
 #include "config.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -18,12 +19,6 @@
 #define DRIVER_FILE "00-deskpad-driver.conf"  /* the driver: X uses the first Device section it reads */
 #define XC_FILE "30-xcontrol.conf"            /* XControl's two, as Deskpad's: Deskpad's Advanced came from it */
 #define XC_DRIVER_FILE "00-xcontrol-driver.conf"
-
-static const char *env_or(const char *name, const char *fallback)
-{
-	const char *v = getenv(name);
-	return v && *v ? v : fallback;
-}
 
 const char *xconf_dir(void)
 {

@@ -13,6 +13,7 @@
 #define _GNU_SOURCE
 #include "compfx.h"
 #include "i18n.h"
+#include "util.h"
 
 #if defined __SSE2__ && !defined FX_PLAIN   /* (FX_PLAIN: the plain code only, for the tests) */
 #define FX_SSE2 1
@@ -33,7 +34,6 @@
 
 /* ---------- pixels ---------- */
 
-static inline int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 static inline int imin(int a, int b) { return a < b ? a : b; }
 static inline int imax(int a, int b) { return a > b ? a : b; }
 static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }

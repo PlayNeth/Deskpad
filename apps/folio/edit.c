@@ -13,8 +13,6 @@
 #include <unistd.h>
 
 #define FACE "Liberation Sans"
-static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
-
 /* ---------- a run of drawing, in the file's own words ---------- */
 
 typedef struct { char *p; size_t n, cap; } Ops_;

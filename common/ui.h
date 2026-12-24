@@ -325,10 +325,13 @@ void ui_bar_release(UiBar *b);
 
 /* the dotted rectangle round what has the keyboard (for custom widgets: drawn as the toolkit's own are) */
 void ui_focus_rect(Drawable d, int x, int y, int w, int h);
+void ui_draw_etched(Widget *wd, Surface *s);           /* (a custom widget that's only a groove) */
 void ui_check_mark(Drawable d, int x, int y, RGB c);   /* (a check box's: 7 x 7) */
 
 /* tells Deskpad to re-read its settings (deskpadctl reload, without needing deskpadctl) */
 void ui_deskpad_command(const char *cmd);
+/* an icon's window put into the tray (its own to draw). 0: there's none now (one that comes up says so with MANAGER) */
+int ui_tray_dock(Window win);
 /* Alt with the mouse is the window's own (its tools use it): Deskpad doesn't take it to move the window */
 void ui_own_alt(UiWindow *uw, int on);
 /* Deskpad's Help, at a topic (help/en.txt has their names) */

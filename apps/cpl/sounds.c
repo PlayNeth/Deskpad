@@ -12,6 +12,7 @@
 #define _GNU_SOURCE
 #include "cpl.h"
 #include "sound.h"
+#include "sys.h"
 
 #include <ctype.h>
 #include <errno.h>

@@ -23,6 +23,7 @@
 #include "font.h"
 #include "i18n.h"
 #include "ui.h"
+#include "sys.h"
 
 #include <X11/keysym.h>
 #include <ctype.h>
@@ -30,7 +31,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/wait.h>
 #include <unistd.h>
 #include <wchar.h>
 #include <wctype.h>
@@ -398,17 +398,7 @@ static void run(const char *l)
 	const char *sep = strchr(l, '|');
 	char cmd[600];
 	snprintf(cmd, sizeof cmd, "exec %.*s", (int)(sep ? sep - l : (long)strlen(l)), l);
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execl("/bin/sh", "sh", "-c", cmd, (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		waitpid(p, NULL, 0);
+	sys_spawn((char *const[]){"/bin/sh", "-c", cmd, NULL});
 }
 
 static void scroll_by(int by)

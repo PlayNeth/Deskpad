@@ -22,7 +22,6 @@ static struct { int what, r, c, at, start, x, y, moved, was, slot; long id; } he
 static Rect fill_to;
 static int filling, auto_dx, auto_dy;
 
-static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
 static int px(int v) { return (v * zoom + 50) / 100; }
 static int pts(int half) { int p = (half * 2 * zoom + 150) / 300; return p < 4 ? 4 : p; }   /* (half points, in pixels) */
 
@@ -110,7 +109,7 @@ Rect merged(int r, int c)
 	return (Rect){r, c, r, c};
 }
 
-static Rect grown(Rect q)   /* (no cell half in it) */
+static Rect widened(Rect q)   /* (no cell half in it) */
 {
 	const Tab *t = cur();
 	for (int again = 1; again;) {
@@ -130,7 +129,7 @@ static Rect grown(Rect q)   /* (no cell half in it) */
 Rect chosen(void)
 {
 	const Tab *t = cur();
-	return grown((Rect){t->r < t->ar ? t->r : t->ar, t->c < t->ac ? t->c : t->ac, t->r > t->ar ? t->r : t->ar, t->c > t->ac ? t->c : t->ac});
+	return widened((Rect){t->r < t->ar ? t->r : t->ar, t->c < t->ac ? t->c : t->ac, t->r > t->ar ? t->r : t->ar, t->c > t->ac ? t->c : t->ac});
 }
 
 static int foot(void) { return grid->h - TAB_H; }   /* (the cells', in the widget) */

@@ -3,14 +3,13 @@
  * testing. */
 #define _GNU_SOURCE
 #include "programs.h"
+#include "sys.h"
 
 #include <ctype.h>
-#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -307,18 +306,7 @@ static void news_open_link(Widget *w)
 	int i = nlist ? nlist->value : -1;
 	if (i < 0 || i >= ndlg || !*dlg_items[i].link)
 		return;
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execlp("xdg-open", "xdg-open", dlg_items[i].link, (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
-			;
+	sys_spawn((char *const[]){"xdg-open", (char *)dlg_items[i].link, NULL});
 }
 
 static void news_sel(Widget *w)

@@ -12,6 +12,7 @@
 #include "i18n.h"
 #include "image.h"
 #include "ui.h"
+#include "sys.h"
 
 #include <X11/keysym.h>
 #include <dirent.h>
@@ -687,17 +688,7 @@ static void show_folder(Widget *w)
 	(void)w;
 	if (!*last_saved)
 		return;
-	pid_t p = fork();   /* (a child's child, so none is left to be waited for) */
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execlp("deskpad-explorer", "deskpad-explorer", last_saved, (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		waitpid(p, NULL, 0);
+	sys_spawn((char *const[]){"deskpad-explorer", last_saved, NULL});
 }
 
 /* ----- the window ----- */

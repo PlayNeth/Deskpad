@@ -35,7 +35,7 @@ BUS_PKG ?= $(shell for p in libsystemd libelogind basu; do pkg-config --exists $
 BUS_CFLAGS = $(shell pkg-config --cflags $(BUS_PKG))
 BUS_LIBS = $(shell pkg-config --libs $(BUS_PKG))
 
-COMMON = common/draw.c common/font.c common/icons.c common/config.c common/ui.c common/ui_draw.c common/ui_list.c common/ui_edit.c common/ui_scroll.c common/ui_drop.c common/ui_menu.c common/ui_keys.c common/ui_input.c common/ui_dialog.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/monitors.c common/evsound.c common/browse.c common/browse_bars.c common/browse_list.c common/browse_ops.c common/browse_tree.c common/toolband.c common/effects.c common/clip.c common/recent.c common/fontpref.c common/clockface.c common/colorfield.c
+COMMON = common/draw.c common/font.c common/icons.c common/config.c common/sys.c common/ui.c common/ui_draw.c common/ui_list.c common/ui_edit.c common/ui_scroll.c common/ui_drop.c common/ui_menu.c common/ui_keys.c common/ui_input.c common/ui_dialog.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/monitors.c common/evsound.c common/browse.c common/browse_bars.c common/browse_list.c common/browse_ops.c common/browse_tree.c common/toolband.c common/effects.c common/clip.c common/recent.c common/fontpref.c common/clockface.c common/colorfield.c
 COMMON_OBJ = $(COMMON:.c=.o)
 # the common code is one library, for every program but the few that have to come up whatever's become of it (they have a
 # copy of their own: Deskpad itself, the locked screen, the login screen, the Command Prompt). It's for Deskpad's programs
@@ -227,8 +227,8 @@ daemons/portal/main.o: common/config.h
 xdg-desktop-portal-deskpad: daemons/portal/main.o common/config.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(BUS_LIBS) -lX11 -lpng16
 
-deskpad-explorer: $(EXP_OBJ) common/bus.o common/thumbs.o common/exif.o common/job.o | libdeskpad.so
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(EXP_OBJ) $(DESKPAD_LIB) common/bus.o common/thumbs.o common/exif.o common/job.o $(LDLIBS) $(BUS_LIBS) -ldl -lm
+deskpad-explorer: $(EXP_OBJ) common/bus.o common/thumbs.o common/exif.o common/job.o common/hwinfo.o | libdeskpad.so
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(EXP_OBJ) $(DESKPAD_LIB) common/bus.o common/thumbs.o common/exif.o common/job.o common/hwinfo.o $(LDLIBS) $(BUS_LIBS) -ldl -lm
 
 
 # the volume icon and Volume Control: libpulse (PulseAudio's client library; PipeWire answers it too)
@@ -410,6 +410,7 @@ $(OBJ): src/deskpad.h common/draw.h common/font.h common/icons.h common/config.h
 src/taskbar.o src/taskbar_groups.o src/taskbar_menus.o src/taskbar_draw.o src/taskbar_input.o: src/taskbar_internal.h
 $(COMMON_OBJ) src/calendar.o apps/cpl/datetime.o: common/clockface.h
 common/ratbag.o apps/cpl/mouse.o apps/cpl/mousedev.o: common/ratbag.h common/bus.h common/sdbus.h
+common/sys.o: common/sys.h
 $(COMMON_OBJ): common/draw.h common/font.h common/icons.h common/config.h common/ui.h common/i18n.h common/mime.h common/folderopts.h common/openwith.h common/input.h common/autostart.h common/version.h common/pads.h common/hotkeys.h common/image.h common/monitors.h common/evsound.h
 src/menu.o: common/ui_internal.h common/effects.h
 common/browse.o common/browse_bars.o common/browse_list.o common/browse_ops.o common/browse_tree.o: common/browse_internal.h

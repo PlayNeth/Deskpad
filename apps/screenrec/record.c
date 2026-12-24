@@ -209,7 +209,7 @@ static int run(char **argv, int with_progress)
 {
 	int out[2] = {-1, -1}, err[2] = {-1, -1};
 	if (!argv || (with_progress && pipe2(out, O_CLOEXEC) != 0) || pipe2(err, O_CLOEXEC) != 0 || (child = fork()) < 0) {
-		recording_argv_free(argv);
+		argv_free(argv);
 		if (out[0] >= 0)
 			close(out[0]), close(out[1]);
 		if (err[0] >= 0)
@@ -234,7 +234,7 @@ static int run(char **argv, int with_progress)
 			fprintf(stderr, "%s%s", p == argv ? "" : " ", *p);
 		fputc('\n', stderr);
 	}
-	recording_argv_free(argv);
+	argv_free(argv);
 	close(err[1]);
 	errors_fd = err[0];
 	fcntl(errors_fd, F_SETFL, O_NONBLOCK);

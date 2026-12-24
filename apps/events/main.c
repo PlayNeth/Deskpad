@@ -57,16 +57,7 @@ static const char *skip_ws(const char *p)
 static void put_utf8(char **o, char *end, unsigned c)
 {
 	char b[4];
-	int n = c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
-	if (n == 1)
-		b[0] = (char)c;
-	else if (n == 2)
-		b[0] = (char)(0xc0 | c >> 6), b[1] = (char)(0x80 | (c & 63));
-	else if (n == 3)
-		b[0] = (char)(0xe0 | c >> 12), b[1] = (char)(0x80 | (c >> 6 & 63)), b[2] = (char)(0x80 | (c & 63));
-	else
-		b[0] = (char)(0xf0 | c >> 18), b[1] = (char)(0x80 | (c >> 12 & 63)), b[2] = (char)(0x80 | (c >> 6 & 63)),
-		b[3] = (char)(0x80 | (c & 63));
+	int n = utf8_put(c, b);
 	for (int i = 0; i < n && *o < end; i++)
 		*(*o)++ = b[i];
 }

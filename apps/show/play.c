@@ -1,6 +1,7 @@
 /* The show itself: each slide over the whole screen, coming in as it's told to. */
 #include "../../common/i18n.h"
 #include "show.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/cursorfont.h>
@@ -9,7 +10,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 static UiWindow *full;
 static Widget *scene;
@@ -17,13 +17,6 @@ static Surface now, was;                 /* (the slide as it is; the one before 
 static int here, ended, blank, typed, hidden_ptr, on_link;   /* (blank: 1 black, 2 white; typed: a slide's number; on_link: the pointer is) */
 static double begun, takes;              /* (coming in since then, for so long; 0: it's in) */
 static int how;
-
-static double seconds(void)
-{
-	struct timespec t;
-	clock_gettime(CLOCK_MONOTONIC, &t);
-	return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
-}
 
 static void onward(void *arg);
 static void tick(void *arg);
@@ -110,7 +103,7 @@ static void show(int i, int come)   /* (come: as it's told to; else at once) */
 	const Slide *s = ended ? NULL : deck->slide[i];
 	render();
 	how = s && come && was.pm && was.w >= now.w && was.h >= now.h ? s->trans : TRANS_NONE;
-	takes = how ? s->secs : 0, begun = seconds();
+	takes = how ? s->secs : 0, begun = now_s();
 	if (how)
 		ui_timer(10, tick, NULL);
 	if (s && s->stay > 0)
@@ -123,7 +116,7 @@ static void tick(void *arg)
 	(void)arg;
 	if (!full)
 		return;
-	if (seconds() - begun >= takes)
+	if (now_s() - begun >= takes)
 		takes = 0, how = TRANS_NONE, link_look();
 	else
 		ui_timer(14, tick, NULL);
@@ -176,7 +169,7 @@ static void scene_draw(Widget *w, Surface *s)
 		fill(s->pm, 0, 0, W, H, blank == 1 ? (RGB){0, 0, 0} : (RGB){255, 255, 255});
 		return;
 	}
-	double t = how && takes > 0 ? (seconds() - begun) / takes : 1;
+	double t = how && takes > 0 ? (now_s() - begun) / takes : 1;
 	t = t < 0 ? 0 : t > 1 ? 1 : t;
 	double e = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);   /* (gently off, gently in) */
 	int x = (int)(W * e);

@@ -7,6 +7,7 @@
 #include "evsound.h"
 #include "ui.h"
 #include "util.h"
+#include "sys.h"
 
 #include <linux/netlink.h>
 #include <stdio.h>
@@ -19,15 +20,6 @@
 static int fd = -1;
 
 /* "add@/devices/...\0ACTION=add\0SUBSYSTEM=usb\0DEVTYPE=usb_device\0...": a key's value, or NULL */
-static const char *field(const char *buf, size_t n, const char *key)
-{
-	size_t kl = strlen(key);
-	for (size_t i = 0; i < n; i += strlen(buf + i) + 1)
-		if (!strncmp(buf + i, key, kl) && buf[i + kl] == '=')
-			return buf + i + kl + 1;
-	return NULL;
-}
-
 static void heard(void *arg)
 {
 	(void)arg;
@@ -38,8 +30,8 @@ static void heard(void *arg)
 		buf[n] = 0;
 		if (!strchr(buf, '@'))
 			continue;   /* (udev's own messages: not the kernel's) */
-		const char *action = field(buf, (size_t)n, "ACTION"), *sub = field(buf, (size_t)n, "SUBSYSTEM"),
-		           *type = field(buf, (size_t)n, "DEVTYPE"), *path = field(buf, (size_t)n, "DEVPATH");
+		const char *action = uevent_field(buf, (size_t)n, "ACTION"), *sub = uevent_field(buf, (size_t)n, "SUBSYSTEM"),
+		           *type = uevent_field(buf, (size_t)n, "DEVTYPE"), *path = uevent_field(buf, (size_t)n, "DEVPATH");
 		if (!action || !sub || !type || !path || strcmp(sub, "usb") || strcmp(type, "usb_device"))
 			continue;
 		const char *base = strrchr(path, '/');

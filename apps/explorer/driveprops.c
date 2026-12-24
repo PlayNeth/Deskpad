@@ -22,12 +22,6 @@ static void gone(UiWindow *uw)
 	sheet = NULL;
 }
 
-static void etched(Widget *wd, Surface *s)
-{
-	line(s->pm, wd->x, wd->y, wd->x + wd->w - 1, wd->y, C_SHADOW);
-	line(s->pm, wd->x, wd->y + 1, wd->x + wd->w - 1, wd->y + 1, C_HILIGHT);
-}
-
 static void draw_icon(Widget *wd, Surface *s)
 {
 	Picture p = icons_lookup(d_icon, 32);
@@ -184,7 +178,7 @@ void drive_properties(const char *where)
 	ui_on_page(ui_add(uw, UI_LABEL, px + 48, py + 8, pw - 48, 16, name), t, 0);
 	int y = py + 44;
 	w = ui_add(uw, UI_CUSTOM, px, y, pw, 2, "");
-	w->draw = etched;
+	w->draw = ui_draw_etched;
 	ui_on_page(w, t, 0);
 	y += 10;
 	const char *labels[] = {_("Type:"), _("File system:")};
@@ -194,7 +188,7 @@ void drive_properties(const char *where)
 		ui_on_page(ui_add(uw, UI_LABEL, px + 114, y, pw - 114, 16, values[i]), t, 0);
 	}
 	w = ui_add(uw, UI_CUSTOM, px, y + 2, pw, 2, "");
-	w->draw = etched;
+	w->draw = ui_draw_etched;
 	ui_on_page(w, t, 0);
 	y += 12;
 	char bu[96], bf[96], bc[96];
@@ -212,7 +206,7 @@ void drive_properties(const char *where)
 		                  d_known ? nums[i] : *d_mount ? _("Unknown") : _("Not mounted")), t, 0);
 	}
 	w = ui_add(uw, UI_CUSTOM, px, y + 2, pw, 2, "");
-	w->draw = etched;
+	w->draw = ui_draw_etched;
 	ui_on_page(w, t, 0);
 	y += 12;
 	ui_on_page(ui_add(uw, UI_LABEL, px + 20, y, 90, 16, _("Capacity:")), t, 0);

@@ -2,6 +2,7 @@
 #define _GNU_SOURCE         /* (nftw, pipe2) */
 #include "window.h"
 #include "exif.h"
+#include "i18n.h"
 
 #include <errno.h>
 #include <ftw.h>
@@ -365,12 +366,6 @@ static void digits_only(Widget *wd)
 }
 
 /* an etched line across a page (Windows' separators in property sheets) */
-static void draw_etched(Widget *wd, Surface *s)
-{
-	line(s->pm, wd->x, wd->y, wd->x + wd->w - 1, wd->y, C_SHADOW);
-	line(s->pm, wd->x, wd->y + 1, wd->x + wd->w - 1, wd->y + 1, C_HILIGHT);
-}
-
 static char props_icon[128];
 
 static void draw_props_icon(Widget *wd, Surface *s)
@@ -487,9 +482,9 @@ static void facts_of_one(Facts *r, const Entry *e, const struct stat *st)
 		r->labels[r->n] = _("Size:"), snprintf(r->values[r->n++], sizeof r->values[0], _("%s (%lld bytes)%s"), sz,
 		                                        (long long)st->st_size, "");
 	}
-	fs_date_text(st->st_mtime, sz, sizeof sz);
+	i18n_when(st->st_mtime, sz, sizeof sz);
 	r->labels[r->n] = _("Modified:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", sz);
-	fs_date_text(st->st_atime, sz, sizeof sz);
+	i18n_when(st->st_atime, sz, sizeof sz);
 	r->labels[r->n] = _("Accessed:"), snprintf(r->values[r->n++], sizeof r->values[0], "%s", sz);
 }
 
@@ -535,7 +530,7 @@ static void props_count(const int *sel, int n)
 
 static void attributes_show(UiWindow *uw, int px, int y, int pw, const Entry *e, const struct stat *st)
 {
-	ui_add(uw, UI_CUSTOM, px, y + 2, pw, 2, "")->draw = draw_etched;
+	ui_add(uw, UI_CUSTOM, px, y + 2, pw, 2, "")->draw = ui_draw_etched;
 	y += 14;
 	ui_add(uw, UI_LABEL, px, y + 2, 66, 16, _("Attributes:"));
 	ro_check = ui_add(uw, UI_CHECK, px + 70, y, 100, 18, _("Read-only"));
@@ -575,7 +570,7 @@ static void add_general_page(UiWindow *uw, int px, int py, int pw, const int *se
 		facts_of_many(&r, sel, n);
 	else if (have)
 		facts_of_one(&r, e, &st);
-	ui_add(uw, UI_CUSTOM, px, y - 6, pw, 2, "")->draw = draw_etched;
+	ui_add(uw, UI_CUSTOM, px, y - 6, pw, 2, "")->draw = ui_draw_etched;
 	y += 6;
 	y = facts_show(uw, px, y, pw, &r);
 	if (r.count)
@@ -656,7 +651,7 @@ static void add_audio_page(UiWindow *uw, int px, int py, int pw, int page)
 		y += 27;
 	}
 	Widget *sep = ui_add(uw, UI_CUSTOM, px, y + 4, pw, 2, "");
-	sep->draw = draw_etched;
+	sep->draw = ui_draw_etched;
 	ui_on_page(sep, props->tabs, page);
 	y += 16;
 	if (ntag_paths) {

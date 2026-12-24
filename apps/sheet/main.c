@@ -535,21 +535,13 @@ static void saved_as(const char *p, int k)
 		save_as_kind(p, k);
 }
 
-static void place(char *dir, size_t n)
-{
-	if (*path)
-		snprintf(dir, n, "%s", path);
-	else if (!config_user_dir("DOCUMENTS", "Documents", dir, n))
-		snprintf(dir, n, "%s", getenv("HOME") ? getenv("HOME") : "/");
-}
-
 static void save_as(void)
 {
 	char dir[PATH_MAX], name[NAME_MAX + 8];
 	const char *types[FILE_KINDS] = {_("OpenDocument Spreadsheet (*.ods)"), _("Excel Workbook (*.xlsx)"), _("Text with Separators (*.csv)")};
 	static const char *const exts[FILE_KINDS] = {".ods", ".xlsx", ".csv"};
 	const char *b = strrchr(path, '/');
-	place(dir, sizeof dir);
+	works_place(path, dir, sizeof dir);
 	if (*path)
 		snprintf(name, sizeof name, "%.255s", b ? b + 1 : path);
 	else
@@ -604,7 +596,7 @@ static void open_dialog(void)
 {
 	static const char *const exts[] = {".ods", ".xlsx", ".xlsm", ".csv", ".tsv", NULL};
 	char dir[PATH_MAX];
-	place(dir, sizeof dir);
+	works_place(path, dir, sizeof dir);
 	opening = book->serial;
 	file_browse(win, dir, exts, "x-office-spreadsheet", picked);
 }
@@ -704,7 +696,7 @@ static void run(UiWindow *uw, int id)
 	case M_PDF:
 		if (edit_commit()) {
 			char dir[PATH_MAX];
-			place(dir, sizeof dir);
+			works_place(path, dir, sizeof dir);
 			print_pdf(win, sheet_prints(), dir, NULL);
 		}
 		break;
@@ -786,7 +778,7 @@ static void run(UiWindow *uw, int id)
 	case M_PICTURE: {
 		char dir[PATH_MAX];
 		if (!config_user_dir("PICTURES", "Pictures", dir, sizeof dir))
-			place(dir, sizeof dir);
+			works_place(path, dir, sizeof dir);
 		picture_insert(dir);
 		break;
 	}

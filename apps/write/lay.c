@@ -2,6 +2,7 @@
 #include "../../common/i18n.h"
 #include "../show/art.h"
 #include "lay.h"
+#include "util.h"
 
 #include <fribidi.h>
 #include <math.h>
@@ -14,13 +15,6 @@
 Layout lay;
 static char file_name[256], doc_title[256];
 static int names;                        /* (goes up when they change) */
-
-static void *grown(void *p, size_t n)
-{
-	if (!(p = realloc(p, n)))
-		abort();
-	return p;
-}
 
 void lay_fields(const char *file, const char *title)
 {
@@ -1852,7 +1846,7 @@ int line_at(const Doc *d, const Para *p, const Laid *l, int line, float x)
 
 /* ---------- drawn ---------- */
 
-static RGB rgb(uint32_t c, float pale)
+static RGB paled(uint32_t c, float pale)
 {
 	RGB k = c == AUTO_COLOR ? (RGB){0, 0, 0} : (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c};
 	if (pale > 0)
@@ -1862,7 +1856,7 @@ static RGB rgb(uint32_t c, float pale)
 
 static uint32_t paler(uint32_t c, float pale)
 {
-	RGB k = rgb(c, pale);
+	RGB k = paled(c, pale);
 	return (uint32_t)k.r << 16 | (uint32_t)k.g << 8 | k.b;
 }
 
@@ -1914,7 +1908,7 @@ static void drawn_draw(Paper *pp, Doc *d, int drawn, float x, float y, int page,
 /* the same of what isn't letters: a line under it, or one across */
 static void rev_line(Paper *pp, const Doc *d, uint16_t rev, double x, double base, double w, double h, float pale)
 {
-	paper_fill(pp, x, rev_gone(d, rev) ? base - h / 2 - 0.75 : base + 1, w, 1.5, rgb(rev_ink(d, rev), pale));
+	paper_fill(pp, x, rev_gone(d, rev) ? base - h / 2 - 0.75 : base + 1, w, 1.5, paled(rev_ink(d, rev), pale));
 }
 
 /* whether something in a line was put in or taken out, or the paragraph's end was, on its last */
@@ -1937,7 +1931,7 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 			double size, rise;
 			look_face(&d->look[q->look], &f, &size, &rise);
 			size = d->look[q->look].size / 2.0;
-			paper_fill(pp, x + q->x, base - face_ascent(f, size), q->w, face_height(f, size), rgb(d->look[q->look].back, pale));
+			paper_fill(pp, x + q->x, base - face_ascent(f, size), q->w, face_height(f, size), paled(d->look[q->look].back, pale));
 		}
 	}
 	if (!line && *l->label) {
@@ -1946,7 +1940,7 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 		double size, rise;
 		k.flags &= (uint16_t)~(L_UNDER | L_STRIKE | L_SUP | L_SUB);
 		look_face(&k, &f, &size, &rise);
-		paper_text(pp, f, size, x + l->label_x, base, rgb(ink(d, &k), pale), l->label, (int)strlen(l->label));
+		paper_text(pp, f, size, x + l->label_x, base, paled(ink(d, &k), pale), l->label, (int)strlen(l->label));
 	}
 	for (int i = 0; i < n->npiece; i++) {
 		const Piece *q = &l->piece[n->piece + i];
@@ -1956,7 +1950,7 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 		int len = q->to - q->from, u;
 		Face *f;
 		double size = 0, rise = 0;
-		RGB c = rgb(ink(d, k), pale);
+		RGB c = paled(ink(d, k), pale);
 		if (q->kind == P_TAB) {
 			if (q->dots) {
 				look_face(k, &f, &size, &rise);
@@ -1984,7 +1978,7 @@ void lay_line_draw(Paper *pp, Doc *d, const Para *p, const Laid *l, int line, fl
 				paper_image(pp, x + q->x, base - k->ph / 20.0, k->pw / 20.0, k->ph / 20.0, px, im->w, im->h);
 			else {
 				double a = x + q->x, b = base - k->ph / 20.0, xy[] = {a, b, a + k->pw / 20.0, b, a + k->pw / 20.0, base, a, base};
-				paper_lines(pp, xy, 4, 1, 0.75, rgb(0xa0a0a0, pale));
+				paper_lines(pp, xy, 4, 1, 0.75, paled(0xa0a0a0, pale));
 			}
 			if (k->rev)
 				rev_line(pp, d, k->rev, x + q->x, base, q->w, k->ph / 20.0, pale);
@@ -2021,9 +2015,9 @@ static void behind(Paper *pp, const Set *s, float x, float y, float w, float h, 
 {
 	float a = (float)(s->rtl ? s->right : s->left) / 20, z = w - (float)(s->rtl ? s->left : s->right) / 20;
 	if (s->fill != AUTO_COLOR)
-		paper_fill(pp, x + a - 2, y, z - a + 4, h + 0.2, rgb(s->fill, pale));
+		paper_fill(pp, x + a - 2, y, z - a + 4, h + 0.2, paled(s->fill, pale));
 	if (s->rule != AUTO_COLOR && last)
-		paper_fill(pp, x + a, y + h + 1, z - a, 0.75, rgb(s->rule, pale));
+		paper_fill(pp, x + a, y + h + 1, z - a, 0.75, paled(s->rule, pale));
 }
 
 /* the shapes with a place of their own that are with a text: those behind it, or those over it */
@@ -2048,10 +2042,10 @@ static void boxes_draw(Paper *pp, const Doc *d, const Places *o, int page, float
 		double x0 = x + b->x, y0 = y + b->y, x1 = x0 + b->w, y1 = y0 + b->h, w = t->line / 8.0;
 		if (!over) {
 			if (c->fill != AUTO_COLOR)
-				paper_fill(pp, x0, y0, b->w, b->h, rgb(c->fill, pale));
+				paper_fill(pp, x0, y0, b->w, b->h, paled(c->fill, pale));
 			continue;
 		}
-		RGB k = rgb(t->line ? t->color : 0xc0c0c0, pale);
+		RGB k = paled(t->line ? t->color : 0xc0c0c0, pale);
 		int kind = LINE_SOLID;
 		if (!t->line) {
 			if (!paper_on_screen(pp) || !all)
@@ -2082,7 +2076,7 @@ static void spots_draw(Paper *pp, Doc *d, int text, const Places *o, int page, f
 			behind(pp, set, x + s->x, y + s->y, l->width, l->line[s->line].h, s->line == l->nline - 1, pale);
 		const CellLook *c = p->table ? cell_of(d->table[p->table - 1], p->row, p->col) : NULL;
 		if (d->nrev && text == BODY && rev_line_has(d, p, l, s->line))   /* (a bar beside it, in the margin) */
-			paper_fill(pp, d->page.left > 24 ? d->page.left - 16 : 4, y + s->y, 0.75, l->line[s->line].h + 0.2, rgb(0x606060, pale));
+			paper_fill(pp, d->page.left > 24 ? d->page.left - 16 : 4, y + s->y, 0.75, l->line[s->line].h + 0.2, paled(0x606060, pale));
 		ground = set->fill != AUTO_COLOR ? set->fill : c && c->fill != AUTO_COLOR ? c->fill : own;
 		together = 1;
 		while (l->cut && i + 1 < o->nspot && o->spot[i + 1].p == s->p && o->spot[i + 1].page == page && o->spot[i + 1].line == o->spot[i].line + 1)   /* (a table in a cell: all of it that's here at once) */
@@ -2139,7 +2133,7 @@ static void notes_draw(Paper *pp, Doc *d, int page, float pale)
 			continue;
 		float x = (float)d->page.left, w = text_w(d);
 		if (q->first)
-			paper_fill(pp, x, q->y - RULE / 2.0, q->from > 0 || w < 144 ? w : 144, 0.5, rgb(0x000000, pale));
+			paper_fill(pp, x, q->y - RULE / 2.0, q->from > 0 || w < 144 ? w : 144, 0.5, paled(0x000000, pale));
 		part_draw(pp, d, q->text, x, q->y, w, q->from, q->to, 0, page, pale);
 	}
 }

@@ -4,6 +4,8 @@
  * camera stood (EXIF). IN: a path or a file:// URI. */
 #define _GNU_SOURCE
 #include "media.h"
+#include "util.h"
+#include "thumbs.h"
 
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
@@ -28,11 +30,6 @@ static const char demuxers[] =
     "png_pipe,ppm_pipe,psd_pipe,qoi_pipe,sgi_pipe,sunrast_pipe,svg_pipe,tiff_pipe,webp_pipe,xbm_pipe,xpm_pipe,"
     "xwd_pipe";
 
-static int hexval(int c)
-{
-	return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
-}
-
 static void uri_to_path(const char *in, char *out, size_t n)
 {
 	if (strncmp(in, "file://", 7)) {
@@ -50,19 +47,6 @@ static void uri_to_path(const char *in, char *out, size_t n)
 		} else
 			out[k++] = *p;
 	}
-	out[k] = 0;
-}
-
-/* the URI the spec names the thumbnail by: file://, the path escaped as GLib does */
-static void path_to_uri(const char *path, char *out, size_t n)
-{
-	size_t k = (size_t)snprintf(out, n, "file://");
-	for (const unsigned char *p = (const unsigned char *)path; *p && k + 4 < n; p++)
-		if ((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') ||
-		    strchr("-_.!~*'()/&=:@+$,", *p))
-			out[k++] = (char)*p;
-		else
-			k += (size_t)snprintf(out + k, n - k, "%%%02X", *p);
 	out[k] = 0;
 }
 
@@ -228,7 +212,7 @@ int thumb_main(int argc, char **argv)
 	struct stat st;
 	if (stat(path, &st) != 0 || !S_ISREG(st.st_mode))
 		return 1;
-	path_to_uri(path, uri, sizeof uri);
+	thumbs_uri(path, uri, sizeof uri);
 	AVFormatContext *fmt = NULL;
 	AVDictionary *opt = NULL;
 	av_dict_set(&opt, "protocol_whitelist", "file", 0);

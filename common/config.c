@@ -1,4 +1,5 @@
 #include "config.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -63,16 +64,6 @@ void config_path(char *out, size_t n, const char *file)
 	config_user_file(out, n, sub);
 }
 
-static char *xstrdup(const char *s)
-{
-	char *d = strdup(s ? s : "");
-	if (!d) {
-		perror("deskpad");
-		exit(1);
-	}
-	return d;
-}
-
 static void add(Config *c, Line l)
 {
 	if (c->n == c->cap) {
@@ -86,16 +77,6 @@ static void add(Config *c, Line l)
 		c->cap = cap;
 	}
 	c->lines[c->n++] = l;
-}
-
-static char *trim(char *s)
-{
-	while (isspace((unsigned char)*s))
-		s++;
-	char *e = s + strlen(s);
-	while (e > s && isspace((unsigned char)e[-1]))
-		*--e = 0;
-	return s;
 }
 
 /* a value as written: a line break or any other control character can't be kept on its line, so it's written as \n,
@@ -182,7 +163,7 @@ Config *config_load(const char *path)
 		while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r'))
 			buf[--len] = 0;
 		Line l = {xstrdup(buf), NULL, NULL, NULL};
-		char *s = trim(buf);   /* (the line itself, kept above: a long value isn't cut short) */
+		char *s = trimmed(buf);   /* (the line itself, kept above: a long value isn't cut short) */
 		if (*s == '[') {
 			if (strchr(s, ']'))
 				header_name(s, section, sizeof section);
@@ -191,8 +172,8 @@ Config *config_load(const char *path)
 			if (eq) {
 				*eq = 0;
 				l.section = xstrdup(section);
-				l.key = xstrdup(trim(s));
-				l.value = xstrdup(decode(trim(eq + 1)));
+				l.key = xstrdup(trimmed(s));
+				l.value = xstrdup(decode(trimmed(eq + 1)));
 			}
 		}
 		add(c, l);
@@ -249,7 +230,7 @@ int config_int(const Config *c, const char *section, const char *key, int fallba
 		return fallback;
 	char *end;
 	long n = strtol(v, &end, 10);
-	return *trim(end) ? fallback : (int)n;
+	return *trimmed(end) ? fallback : (int)n;
 }
 
 void config_set(Config *c, const char *section, const char *key, const char *value)

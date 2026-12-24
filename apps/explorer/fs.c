@@ -4,6 +4,7 @@
 #include "explorer.h"
 #include "config.h"
 #include "util.h"
+#include "i18n.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -387,13 +388,6 @@ void fs_size_text(off_t size, char *out, size_t n)
 	snprintf(out, n, "%s KB", grouped);
 }
 
-void fs_date_text(time_t t, char *out, size_t n)
-{
-	struct tm tm;
-	localtime_r(&t, &tm);
-	strftime(out, n, "%x %H:%M", &tm);
-}
-
 /* ---- names ---- */
 
 void fs_unique(const char *dir, const char *name, int copy, char *out, size_t n)
@@ -768,7 +762,7 @@ static int read_trash_info(const char *trashed, char *orig, size_t on, char *whe
 			struct tm tm = {0};
 			if (strptime(line + 13, "%Y-%m-%dT%H:%M:%S", &tm)) {
 				tm.tm_isdst = -1;
-				fs_date_text(mktime(&tm), when, wn);
+				i18n_when(mktime(&tm), when, wn);
 			}
 		}
 	}

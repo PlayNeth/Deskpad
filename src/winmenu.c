@@ -13,17 +13,9 @@
 static Client *menu_client;   /* the window the open menu is about */
 static struct { Client *c; Time at; } icon_click;   /* (the icon clicked, for a double click) */
 
-static int alive(const Client *c)
-{
-	for (const Client *k = clients; k; k = k->next)
-		if (k == c)
-			return 1;
-	return 0;
-}
-
 static Client *target(void)
 {
-	return alive(menu_client) ? menu_client : NULL;
+	return client_alive(menu_client) ? menu_client : NULL;
 }
 
 static void do_restore(const MenuItem *it)
@@ -204,7 +196,7 @@ void winmenu_icon(Client *c, Time t)
 int winmenu_double_click(XButtonEvent *e)
 {
 	Client *c = icon_click.c;
-	if (e->button != Button1 || !c || !alive(c) || e->time - icon_click.at >= (Time)input_double_click())
+	if (e->button != Button1 || !c || !client_alive(c) || e->time - icon_click.at >= (Time)input_double_click())
 		return 0;
 	int l, r, t, b;
 	frame_extents(c, &l, &r, &t, &b);

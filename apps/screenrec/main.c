@@ -29,7 +29,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -691,17 +690,7 @@ static void show_clicked(Widget *w)
 	(void)w;
 	if (!*saved_path)
 		return;
-	pid_t p = fork();   /* (the folder, the file selected in it; a child's child, so none is left to be waited for) */
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execlp("deskpad-explorer", "deskpad-explorer", saved_path, (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		waitpid(p, NULL, 0);
+	sys_spawn((char *const[]){"deskpad-explorer", saved_path, NULL});
 }
 
 static void folder_chosen(const char *path)

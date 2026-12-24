@@ -10,8 +10,6 @@
 
 static const RGB WHITE = {255, 255, 255};
 
-static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
-
 void plot_name(const Plot *p, int i, char *out, size_t n)
 {
 	if (p->s[i].name && *p->s[i].name)

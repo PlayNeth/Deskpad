@@ -10,6 +10,7 @@
 #include "font.h"
 #include "i18n.h"
 #include "ui.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -97,8 +98,6 @@ static BFont *fonts[2][64];   /* (by size, in steps of two pixels; plain and bol
 
 /* ---------- small things ---------- */
 
-static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
-
 static Rect norm(int x0, int y0, int x1, int y1)
 {
 	Rect r = {x0 < x1 ? x0 : x1, y0 < y1 ? y0 : y1, abs(x1 - x0), abs(y1 - y0)};
@@ -125,8 +124,6 @@ static BFont *font_px(int px, int bold)
 
 static int text_size(int t) { return 12 + t * 3; }
 static int counter_r(int t) { return 9 + t * 2; }
-
-static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
 
 /* ---------- shapes ---------- */
 

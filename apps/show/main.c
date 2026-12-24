@@ -96,7 +96,6 @@ void status_tip(const char *t)
 	ui_damage(status);
 }
 
-static RGB rgb(int c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
 static uint32_t num_of(RGB c) { return (uint32_t)(c.r << 16 | c.g << 8 | c.b); }
 static const Design *design(void) { return &deck->design[slide()->design]; }
 
@@ -191,52 +190,6 @@ static int shelf_event(XEvent *e)
 	return 1;
 }
 
-/* the table's: a grid, as many rows and columns as are swept over */
-static struct { int on, x, y, r, c; } sweep;
-enum { SW = 18, SR = 8, SC = 10 };
-static void sweep_draw(Surface *s)
-{
-	if (!sweep.on)
-		return;
-	int w = SC * SW + 8, h = SR * SW + 26;
-	char t[48];
-	fill(s->pm, sweep.x, sweep.y, w, h, C_FACE), bevel(s->pm, sweep.x, sweep.y, w, h, BEVEL_RAISED);
-	for (int r = 0; r < SR; r++)
-		for (int c = 0; c < SC; c++) {
-			int in = r < sweep.r && c < sweep.c, x = sweep.x + 5 + c * SW, y = sweep.y + 5 + r * SW;
-			fill(s->pm, x, y, SW - 2, SW - 2, C_SHADOW), fill(s->pm, x + 1, y + 1, SW - 4, SW - 4, in ? C_SELECT : C_WINDOW);
-		}
-	if (sweep.r)
-		snprintf(t, sizeof t, "%d x %d", sweep.r, sweep.c);
-	else
-		snprintf(t, sizeof t, "%s", _("Another size..."));
-	font_draw(ui_font(0), s, sweep.x + (w - font_width(ui_font(0), t, -1)) / 2, sweep.y + h - 8, C_TEXT, t, -1);
-}
-static int sweep_event(XEvent *e)
-{
-	if (!sweep.on || (e->type != MotionNotify && e->type != ButtonPress && e->type != ButtonRelease && e->type != KeyPress))
-		return 0;
-	if (e->type == KeyPress || e->xany.window != win->xwin) {
-		if (e->type == MotionNotify)
-			return 0;
-		sweep.on = 0, ui_redraw(win);
-		return e->type == KeyPress;
-	}
-	int x = (e->type == MotionNotify ? e->xmotion.x : e->xbutton.x) - sweep.x - 5, y = (e->type == MotionNotify ? e->xmotion.y : e->xbutton.y) - sweep.y - 5, in = x >= -5 && y >= -5 && x < SC * SW + 3 && y < SR * SW + 21;
-	int c = in && y < SR * SW && y >= 0 && x >= 0 ? x / SW + 1 : 0, r = c ? y / SW + 1 : 0;
-	c = c > SC ? 0 : c, r = c ? r : 0;
-	if (r != sweep.r || c != sweep.c)
-		sweep.r = r, sweep.c = c, ui_redraw(win);
-	if (e->type == ButtonPress || (e->type == ButtonRelease && r)) {
-		sweep.on = 0, ui_redraw(win);
-		if (r)
-			table_in(r, c);
-		else if (in)
-			table_box();
-	}
-	return 1;
-}
-
 static const float weights[] = {0.25f, 0.5f, 0.75f, 1, 1.5f, 2.25f, 3, 4.5f, 6};
 static int weight_items(UiMenuItem *m)
 {
@@ -302,8 +255,7 @@ static void tool_run(int id, int arrow, int times, int x, int y)
 	switch (id) {
 	case W_SPELL: spelling(); return;
 	case W_TABLE:
-		sweep.on = 1, sweep.r = sweep.c = 0, sweep.x = tools_shown(bar1, 19) ? tools_x(bar1, 19) : win->w - SC * SW - 12, sweep.y = bar1->y + TOOLS_H - 2;
-		ui_redraw(win);
+		sweep_open(win, bar1, 19, table_in, table_box);
 		return;
 	case W_POINTER: stage_arm(-1, NULL, 0); return;
 	case W_LINE: stage_arm(SH_LINE, "line", 0); return;
@@ -428,11 +380,7 @@ void set_zoom(int z)
 
 /* ---------- the whole of it ---------- */
 
-static const char *base_name(void)
-{
-	const char *b = strrchr(path, '/');
-	return *path ? b ? b + 1 : path : _("Untitled");
-}
+static const char *base_name(void) { return *path ? path_name(path) : _("Untitled"); }
 
 static void update_title(void)
 {
@@ -821,20 +769,12 @@ static void saved_as(const char *p, int k)
 		save_as_kind(p, k);
 }
 
-static void place(char *dir, size_t n)
-{
-	if (*path)
-		snprintf(dir, n, "%s", path);
-	else if (!config_user_dir("DOCUMENTS", "Documents", dir, n))
-		snprintf(dir, n, "%s", getenv("HOME") ? getenv("HOME") : "/");
-}
-
 static void save_as(void)
 {
 	char dir[PATH_MAX], name[NAME_MAX + 8], words_[256] = "";
 	const char *types[DECK_KINDS] = {_("OpenDocument Presentation (*.odp)"), _("PowerPoint Presentation (*.pptx)")};
 	static const char *const exts[DECK_KINDS] = {".odp", ".pptx"};
-	place(dir, sizeof dir);
+	works_place(path, dir, sizeof dir);
 	if (*path)
 		snprintf(name, sizeof name, "%.255s", base_name());
 	else {   /* (named after its first title) */
@@ -902,7 +842,7 @@ static void open_dialog(void)
 {
 	static const char *const exts[] = {".odp", ".otp", ".pptx", ".pptm", ".ppsx", ".potx", NULL};
 	char dir[PATH_MAX];
-	place(dir, sizeof dir);
+	works_place(path, dir, sizeof dir);
 	file_browse(win, dir, exts, "x-office-presentation", picked);
 }
 static void pic_picked(const char *p) { if (p && *p) picture_file(p); }
@@ -1021,7 +961,7 @@ static void run(UiWindow *uw, int id)
 	case M_SAVE_AS: leave_text(), save_as(); break;
 	case M_PDF: {
 		char dir[PATH_MAX];
-		place(dir, sizeof dir);
+		works_place(path, dir, sizeof dir);
 		print_pdf(win, prints(1), dir, NULL);
 		break;
 	}
@@ -1056,7 +996,7 @@ static void run(UiWindow *uw, int id)
 	case M_PICTURE: {
 		char dir[PATH_MAX];
 		if (!config_user_dir("PICTURES", "Pictures", dir, sizeof dir))
-			place(dir, sizeof dir);
+			works_place(path, dir, sizeof dir);
 		file_browse(win, dir, image_exts, "image-x-generic", pic_picked);
 		break;
 	}
@@ -1277,7 +1217,7 @@ static int key(UiWindow *u, KeySym k, unsigned st)
 }
 
 static int hook(XEvent *e) { return palette_event(e) || sweep_event(e) || shelf_event(e) || clip_event(e); }
-static void overlay(UiWindow *u, Surface *s) { palette_draw(u, s), sweep_draw(s), shelf_draw(s); }
+static void overlay(UiWindow *u, Surface *s) { palette_draw(u, s), sweep_draw(u, s), shelf_draw(s); }
 
 int main(int argc, char **argv)
 {

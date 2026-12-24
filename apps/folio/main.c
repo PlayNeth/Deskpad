@@ -12,6 +12,7 @@
 #include "../works/put.h"
 #include "../write/files.h"
 #include "folio.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
@@ -38,11 +39,7 @@ static int was_fit;                      /* (before the full screen) */
 static double was_zoom;
 
 int may_change(void) { return pdf && pdf_may_change(pdf); }
-const char *base_name(void)
-{
-	const char *b = strrchr(path, '/');
-	return b ? b + 1 : path;
-}
+const char *base_name(void) { return path_name(path); }
 static int unsaved(void)
 {
 	return pdf && (pdf_state(pdf) != saved_is || typed_changed());

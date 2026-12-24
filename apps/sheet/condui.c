@@ -21,7 +21,6 @@ static int *lines, nlines;               /* (which rule each of the list's is) *
 static Widget *list, *all_c, *del_b, *up_b, *down_b, *places_e, *kind_c, *op_c, *a_e, *and_l, *b_e, *pct_c, *flag_c[4], *fill_l, *fill_b, *ink_l, *ink_b, *see, *col_l[3], *col_b[3], *sets, *hide_c, *back_c, *stop_c;
 static Widget *picking;                  /* (whose colour the palette's for) */
 
-static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
 static Cond *lit(void) { return at >= 0 && at < work.ncond ? &work.cond[at] : NULL; }
 
 static const char *const kinds[] = {N_("Its value"), N_("A formula"), N_("Its text"), N_("Empty or not"), N_("Errors"), N_("A date"), N_("The highest or lowest"), N_("Above or below the average"), N_("Repeated or not"),

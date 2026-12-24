@@ -2,18 +2,11 @@
  * fill still have what they put there. (What moves with rows put in or taken out is told where it is.) Refreshed, their parts
  * are others: pivot.c */
 #include "files.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-static void *room(void *p, size_t n)
-{
-	void *q = realloc(p, n ? n : 1);
-	if (!q)
-		abort();
-	return q;
-}
 
 /* ---------- reading ---------- */
 
@@ -42,7 +35,7 @@ static int rels_of(const Zip *z, const char *part, Rel **out)   /* (where a part
 		if (!to || n >= 5000)
 			continue;
 		if (!(n & (n - 1)))
-			*out = room(*out, (size_t)(n ? n * 2 : 1) * sizeof **out);
+			*out = grown(*out, (size_t)(n ? n * 2 : 1) * sizeof **out);
 		Rel *r = &(*out)[n++];
 		const char *base = strrchr(part, '/'), *end = type ? strrchr(type, '/') : NULL;
 		int l = base ? (int)(base - part) : 0;   /* (the folder it's in) */
@@ -70,7 +63,7 @@ static int kept(Book *b, const Zip *z, const char *name, const char *type)   /* 
 	Text t = strncmp(name, "xl/pivot", 8) ? (Text){0} : part_whole(z, name);   /* (nowhere another part of ours could be) */
 	if (!t.p)
 		return 0;
-	b->keep = room(b->keep, (size_t)(b->nkeep + 1) * sizeof *b->keep);
+	b->keep = grown(b->keep, (size_t)(b->nkeep + 1) * sizeof *b->keep);
 	b->keep[b->nkeep] = (Keep){.name = strdup(name), .type = strdup(type), .data = (uint8_t *)t.p, .n = t.n, .pivot = 1};
 	return ++b->nkeep;
 }
@@ -84,7 +77,7 @@ static int kept_rels(Book *b, const Zip *z, const char *part)
 
 static void pivot_add(Tab *t, Pivot p)
 {
-	t->pivot = room(t->pivot, (size_t)(t->npivot + 1) * sizeof p);
+	t->pivot = grown(t->pivot, (size_t)(t->npivot + 1) * sizeof p);
 	t->pivot[t->npivot++] = p;
 }
 
@@ -282,7 +275,7 @@ void pivots_in(Book *b, const Zip *z, char (*sheet)[256])
 				id = !strcmp(xml_local(x.at[i].k), "id") ? x.at[i].v : id;
 			if (!id)
 				continue;
-			cache = room(cache, (size_t)(m + 1) * sizeof *cache);
+			cache = grown(cache, (size_t)(m + 1) * sizeof *cache);
 			cache[m] = (Rel){.kind = (int)between(attr_num(&x, "cacheId", 0), 0, 2e9)};
 			snprintf(cache[m++].id, sizeof cache->id, "%s", id);
 		}

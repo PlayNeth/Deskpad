@@ -9,6 +9,7 @@
 #define _GNU_SOURCE
 #include "programs.h"
 #include "mime.h"
+#include "sys.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -448,18 +449,7 @@ static void open_terminal(Widget *w)
 	snprintf(shcmd, sizeof shcmd,
 	         "exec %s -e sh -c '%s; echo; printf \"%%s\" \"Press Enter to close...\"; read _'",
 	         term, term_cmd);
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execl("/bin/sh", "sh", "-c", shcmd, (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
-			;
+	sys_spawn((char *const[]){"/bin/sh", "-c", shcmd, NULL});
 }
 
 static char **aur_argv(int upgrade, const char *const *names, int n)

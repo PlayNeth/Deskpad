@@ -1,6 +1,8 @@
 /* The kinds of archive, the tools that read and write them, their commands, and their listings read. */
 #define _GNU_SOURCE
 #include "archive.h"
+#include "config.h"
+#include "sys.h"
 
 #include <ctype.h>
 #include <langinfo.h>
@@ -63,19 +65,6 @@ const char *arc_strip_ext(const char *name, char *out, size_t n)
 
 /* ---------- the tools ---------- */
 
-static int in_path(const char *prog)
-{
-	const char *path = getenv("PATH");
-	char dirs[4096], p[4400];
-	snprintf(dirs, sizeof dirs, "%s", path && *path ? path : "/usr/local/bin:/usr/bin:/bin");
-	for (char *save = NULL, *d = strtok_r(dirs, ":", &save); d; d = strtok_r(NULL, ":", &save)) {
-		snprintf(p, sizeof p, "%s/%s", d, prog);
-		if (access(p, X_OK) == 0)
-			return 1;
-	}
-	return 0;
-}
-
 /* GNU tar or not (bsdtar under tar's name has other switches, and lists another way: it's used as bsdtar then) */
 static int tar_is_gnu(void)
 {
@@ -97,17 +86,17 @@ const char *arc_tool(int backend)
 		looked = 1;
 		static const char *const z[] = {"7zz", "7z", "7za", "7zr"};
 		for (int i = 0; i < 4 && !sevenz; i++)
-			if (in_path(z[i]))
+			if (config_in_path(z[i]))
 				sevenz = z[i];
-		if (in_path("bsdtar"))
+		if (config_in_path("bsdtar"))
 			bsdtar = "bsdtar";
-		if (in_path("tar")) {
+		if (config_in_path("tar")) {
 			if (tar_is_gnu())
 				tar = "tar";
 			else if (!bsdtar)
 				bsdtar = "tar";
 		}
-		if (in_path("unrar"))
+		if (config_in_path("unrar"))
 			unrar = "unrar";
 	}
 	switch (backend) {
@@ -148,7 +137,7 @@ const char *arc_single_tool(const char *file)
 	for (size_t i = 0; i < sizeof singles / sizeof *singles; i++) {
 		size_t l = strlen(singles[i].ext);
 		if (n > l && !strcasecmp(file + n - l, singles[i].ext))
-			return in_path(singles[i].tool) ? singles[i].tool : NULL;
+			return config_in_path(singles[i].tool) ? singles[i].tool : NULL;
 	}
 	return NULL;
 }

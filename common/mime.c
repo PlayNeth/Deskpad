@@ -6,6 +6,8 @@
 #include "mime.h"
 #include "config.h"
 #include "i18n.h"
+#include "util.h"
+#include "sys.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -14,7 +16,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #define MAX_DIRS 16
@@ -23,16 +24,6 @@ static MimeApp **apps;
 static int napps, loaded;
 
 /* ---------- small helpers ---------- */
-
-static char *trim(char *s)
-{
-	while (isspace((unsigned char)*s))
-		s++;
-	size_t n = strlen(s);
-	while (n && isspace((unsigned char)s[n - 1]))
-		s[--n] = 0;
-	return s;
-}
 
 static const char *home(void)
 {
@@ -117,7 +108,7 @@ static MimeApp *read_desktop(const char *path, const char *id)
 	     cats[512] = "", type[64] = "";
 	int in = 0, hidden = 0, nodisplay = 0, term = 0;
 	while (getline(&line, &cap, f) >= 0) {   /* (a line whole, however long: a long Comment= can't make a key) */
-		char *s = trim(line);
+		char *s = trimmed(line);
 		if (*s == '[') {
 			in = !strcmp(s, "[Desktop Entry]");
 			continue;
@@ -126,7 +117,7 @@ static MimeApp *read_desktop(const char *path, const char *id)
 		if (!in || !eq || *s == '#')
 			continue;
 		*eq = 0;
-		char *k = trim(s), *v = trim(eq + 1);
+		char *k = trimmed(s), *v = trimmed(eq + 1);
 		char want[64];
 		if (!strcmp(k, "Name"))
 			snprintf(name, sizeof name, "%s", v);
@@ -171,7 +162,7 @@ static MimeApp *read_desktop(const char *path, const char *id)
 	}
 	char *save = NULL;
 	for (char *t = strtok_r(types, ";", &save); t; t = strtok_r(NULL, ";", &save)) {
-		t = trim(t);
+		t = trimmed(t);
 		if (!*t)
 			continue;
 		char **nt = realloc(a->types, (size_t)(a->ntypes + 1) * sizeof *nt);
@@ -397,7 +388,7 @@ static const MimeApp *listed(const char *file, const char *section, const char *
 	int in = 0;
 	size_t tl = strlen(type);
 	while (!found && fgets(line, sizeof line, f)) {
-		char *s = trim(line);
+		char *s = trimmed(line);
 		if (*s == '[') {
 			in = !strcmp(s, head);
 			continue;
@@ -411,7 +402,7 @@ static const MimeApp *listed(const char *file, const char *section, const char *
 			continue;
 		char *save = NULL;
 		for (char *id = strtok_r(v + 1, ";", &save); id && !found; id = strtok_r(NULL, ";", &save))
-			found = mime_app(trim(id));
+			found = mime_app(trimmed(id));
 	}
 	fclose(f);
 	return found;
@@ -429,7 +420,7 @@ static int removed(const char *type, const char *id)   /* (the user's own [Remov
 	int in = 0, hit = 0;
 	size_t tl = strlen(type);
 	while (!hit && fgets(line, sizeof line, f)) {
-		char *s = trim(line);
+		char *s = trimmed(line);
 		if (*s == '[') {
 			in = !strcmp(s, "[Removed Associations]");
 			continue;
@@ -438,7 +429,7 @@ static int removed(const char *type, const char *id)   /* (the user's own [Remov
 			continue;
 		char *save = NULL;
 		for (char *t = strtok_r(s + tl + 1, ";", &save); t && !hit; t = strtok_r(NULL, ";", &save))
-			hit = !strcmp(trim(t), id);
+			hit = !strcmp(trimmed(t), id);
 	}
 	fclose(f);
 	return hit;
@@ -580,7 +571,7 @@ static const char *key_of(const char *line, char *buf, size_t n)
 	if (!eq || *line == '#' || *line == '[')
 		return NULL;
 	snprintf(buf, n, "%.*s", (int)(eq - line), line);
-	char *t = trim(buf);
+	char *t = trimmed(buf);
 	memmove(buf, t, strlen(t) + 1);
 	return buf;
 }
@@ -630,7 +621,7 @@ static int set_in(char ***pv, int *pn, const char *sec, const char *const *types
 			char old[8192], *save = NULL;
 			snprintf(old, sizeof old, "%s", strchr(v[at], '=') + 1);
 			for (char *a = strtok_r(old, ";", &save); a; a = strtok_r(NULL, ";", &save)) {
-				a = trim(a);
+				a = trimmed(a);
 				if (*a && strcmp(a, id) && len < (int)sizeof line - 1)
 					len += snprintf(line + len, sizeof line - (size_t)len, "%s;", a);
 			}
@@ -706,7 +697,7 @@ static int broken(char *example, size_t en, int clean)
 		snprintf(ids, sizeof ids, "%s", strchr(v[i], '=') + 1);
 		int len = snprintf(line, sizeof line, "%s=", key), bad = 0, good = 0;
 		for (char *a = strtok_r(ids, ";", &save); a; a = strtok_r(NULL, ";", &save)) {
-			a = trim(a);
+			a = trimmed(a);
 			if (!*a)
 				continue;
 			if (!mime_app(a)) {
@@ -949,7 +940,7 @@ void mime_terminal_id(char *out, size_t n)
 	FILE *f = fopen(path, "r");
 	while (f && fgets(line, sizeof line, f)) {
 		line[strcspn(line, "#\n")] = 0;
-		char *s = trim(line);
+		char *s = trimmed(line);
 		if (!*s || *s == '-')   /* ("-id": one not to use) */
 			continue;
 		s[strcspn(s, ":")] = 0;   /* (":action": the id alone) */
@@ -970,7 +961,7 @@ int mime_set_terminal(const char *id)
 		char t[512];
 		snprintf(t, sizeof t, "%s", v[i]);
 		t[strcspn(t, "#:")] = 0;
-		char *k = trim(t);
+		char *k = trimmed(t);
 		if (*k && *k != '-' && (!*id || !strcmp(k, id))) {   /* (automatic: no choice left; else the rest after it) */
 			free(v[i]);
 			v[i] = NULL;
@@ -1006,7 +997,7 @@ static void strip_codes(const char *exec, char *out, size_t n)
 		out[o++] = *s;
 	}
 	out[o] = 0;
-	char *t = trim(out);
+	char *t = trimmed(out);
 	memmove(out, t, strlen(t) + 1);
 }
 
@@ -1092,21 +1083,6 @@ static int has_code(const char *w, const char *codes)
 		if (*w == '%' && w[1] && (w++, strchr(codes, *w)))
 			return 1;
 	return 0;
-}
-
-static void start(char **argv)   /* (on its own: a double fork, nothing to wait for) */
-{
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execvp(argv[0], argv);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		waitpid(p, NULL, 0);
 }
 
 /* a shell script's %f/%F... as references to its arguments from `first` on ("${3}"), quoted to suit where they
@@ -1242,7 +1218,7 @@ static void start_with(const MimeApp *a, char words[][1024], const char *quoted,
 		argv[n++] = (char *)file;
 	argv[n] = NULL;
 	if (n > (a->terminal ? 4 : 0))
-		start(argv);
+		sys_spawn(argv);
 }
 
 int mime_launch(const MimeApp *a, const char *const *files, int n)

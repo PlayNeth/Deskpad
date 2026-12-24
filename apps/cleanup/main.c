@@ -15,7 +15,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -394,28 +393,13 @@ static void ticked(Widget *wd, int i)
 	show_total();
 }
 
-static void launch(char *const argv[])
-{
-	pid_t p = fork();
-	if (p == 0) {   /* (a double fork: nothing to wait for) */
-		if (fork() == 0) {
-			setsid();
-			execvp(argv[0], argv);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		waitpid(p, NULL, 0);
-}
-
 static void view_clicked(Widget *w)
 {
 	(void)w;
 	if (list->value < 0 || list->value >= nshown)
 		return;
 	char *argv[] = {"deskpad-explorer", cats[shown[list->value]].view, NULL};
-	launch(argv);
+	sys_spawn(argv);
 }
 
 static void cancel_clicked(Widget *w)

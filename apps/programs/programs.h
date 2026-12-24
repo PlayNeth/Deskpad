@@ -117,6 +117,8 @@ typedef struct {
 void news_fetch(void (*on_done)(const NewsItem *items, int n, int ok));
 void news_open_dialog(const NewsItem *items, int n);
 
+int has_text(const char *s);   /* (main.c: more than spaces) */
+
 /* tray.c: daily update check tray icon (deskpad-programs --tray) */
 enum { TRAY_ON_UPDATES = 0, TRAY_ALWAYS = 1, TRAY_HIDE = 2 };
 struct Config;

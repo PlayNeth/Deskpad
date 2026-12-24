@@ -18,8 +18,6 @@
 
 int paper_kind;
 
-static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
-
 static double unit(void) { return works_inches() ? 72 : 72 / 2.54; }   /* (points) */
 static const char *unit_name(void) { return works_inches() ? _("in") : _("cm"); }
 

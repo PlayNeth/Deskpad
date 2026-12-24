@@ -6,8 +6,8 @@
 #define _GNU_SOURCE
 #include "explorer.h"
 #include "openwith.h"
+#include "util.h"
 
-#include <ctype.h>
 #include <errno.h>
 #include <limits.h>
 #include <stdio.h>
@@ -86,16 +86,6 @@ static void lang_of(char *full, size_t fn, char *lang, size_t ln)
 	lang[strcspn(lang, "_")] = 0;
 }
 
-static char *trim(char *s)
-{
-	while (isspace((unsigned char)*s))
-		s++;
-	size_t n = strlen(s);
-	while (n && isspace((unsigned char)s[n - 1]))
-		s[--n] = 0;
-	return s;
-}
-
 /* the x bit as a sign the user let a file run: not on a removable disk (/run/media, /media: whoever made the stick
    set it), nor where the mount says noexec, nor on FAT, exFAT or NTFS, which give it to every file. (Not nosuid:
    /tmp and systemd-homed's homes have it; nor /mnt, where a computer's own second disk usually is) */
@@ -163,7 +153,7 @@ int launcher_read(const char *path, Launcher *l)
 	snprintf(want_lang, sizeof want_lang, "Name[%s]", lang);
 	int in = 0;
 	while (getline(&line, &cap, f) >= 0) {   /* (a line whole: a long Comment= can't make a key of its end) */
-		char *s = trim(line);
+		char *s = trimmed(line);
 		if (*s == '[') {
 			in = !strcmp(s, "[Desktop Entry]");
 			continue;
@@ -172,7 +162,7 @@ int launcher_read(const char *path, Launcher *l)
 		if (!in || !eq || *s == '#')
 			continue;
 		*eq = 0;
-		char *k = trim(s), *v = trim(eq + 1);
+		char *k = trimmed(s), *v = trimmed(eq + 1);
 		if (!strcmp(k, "Name"))
 			snprintf(l->name, sizeof l->name, "%s", v);
 		else if (*full && !strcmp(k, want_full))

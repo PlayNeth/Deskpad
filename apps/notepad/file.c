@@ -6,6 +6,7 @@
 #define _GNU_SOURCE
 #include "notepad.h"
 #include "i18n.h"
+#include "util.h"
 
 #ifdef __SSE2__
 #include <emmintrin.h>
@@ -37,25 +38,6 @@ const char *enc_name(int enc)
 	static const char *const n[] = {"UTF-8", N_("UTF-8 with BOM"), "UTF-16 LE", "UTF-16 BE", "ANSI (Windows-1252)",
 	                                "ISO-8859-1", "ASCII"};
 	return enc >= 0 && enc < NENC ? _(n[enc]) : "UTF-8";
-}
-
-static int put_utf8(char *o, unsigned cp)
-{
-	if (cp < 0x80) {
-		o[0] = (char)cp;
-		return 1;
-	}
-	if (cp < 0x800) {
-		o[0] = (char)(0xc0 | cp >> 6), o[1] = (char)(0x80 | (cp & 0x3f));
-		return 2;
-	}
-	if (cp < 0x10000) {
-		o[0] = (char)(0xe0 | cp >> 12), o[1] = (char)(0x80 | (cp >> 6 & 0x3f)), o[2] = (char)(0x80 | (cp & 0x3f));
-		return 3;
-	}
-	o[0] = (char)(0xf0 | cp >> 18), o[1] = (char)(0x80 | (cp >> 12 & 0x3f)), o[2] = (char)(0x80 | (cp >> 6 & 0x3f)),
-	o[3] = (char)(0x80 | (cp & 0x3f));
-	return 4;
 }
 
 static int valid_utf8(const unsigned char *s, size_t n)
@@ -235,7 +217,7 @@ int file_read_as(const char *path, Text *t, int force, int *enc, int *eol, char 
 		prev_cr = 0;
 		if (!cp)
 			cp = ' ';   /* (a NUL, as Notepad shows it) */
-		on += (size_t)put_utf8(o + on, cp);
+		on += (size_t)utf8_put(cp, o + on);
 	}
 	if (prev_cr)
 		cr++;

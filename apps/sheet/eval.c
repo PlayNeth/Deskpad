@@ -1,6 +1,7 @@
 /* Formulas run: a stack of values, cells and ranges, and what the functions do with them. */
 #include "book.h"
 #include "functions.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <emmintrin.h>
@@ -122,17 +123,6 @@ static int utf8(const char *s, const char *end, int *cp)
 	return n;
 }
 
-static int put_utf8(int c, char *o)
-{
-	if (c < 0x80)
-		return o[0] = (char)c, 1;
-	if (c < 0x800)
-		return o[0] = (char)(0xc0 | c >> 6), o[1] = (char)(0x80 | (c & 63)), 2;
-	if (c < 0x10000)
-		return o[0] = (char)(0xe0 | c >> 12), o[1] = (char)(0x80 | (c >> 6 & 63)), o[2] = (char)(0x80 | (c & 63)), 3;
-	return o[0] = (char)(0xf0 | c >> 18), o[1] = (char)(0x80 | (c >> 12 & 63)), o[2] = (char)(0x80 | (c >> 6 & 63)), o[3] = (char)(0x80 | (c & 63)), 4;
-}
-
 static int text_cmp(const char *a, size_t na, const char *b, size_t nb)   /* (capitals or not) */
 {
 	const char *ea = a + na, *eb = b + nb;
@@ -186,7 +176,7 @@ static uint32_t folded(Book *b, uint32_t s)   /* (the same for texts that only t
 	if (!o)
 		abort();
 	while (t < end)
-		t += utf8(t, end, &c), n += (size_t)put_utf8(c < 128 ? tolower(c) : (int)towlower((wint_t)c), o + n);
+		t += utf8(t, end, &c), n += (size_t)utf8_put(c < 128 ? (uint32_t)tolower(c) : (uint32_t)towlower((wint_t)c), o + n);
 	uint32_t f = book_intern(b, o, n) + 1;
 	free(o), known(b);
 	return b->fold[s] = b->fold[f - 1] = f;
@@ -883,7 +873,7 @@ static Val texts(Book *b, int f, const Item *q, int n)
 			i += (size_t)utf8(t[0] + i, t[0] + l[0], &c);
 			d = f == F_UPPER || (f == F_PROPER && !in) ? (int)towupper((wint_t)c) : (int)towlower((wint_t)c);
 			in = iswalpha((wint_t)c) != 0;
-			grow_by(u, (size_t)put_utf8(d, u));
+			grow_by(u, (size_t)utf8_put(d, u));
 		}
 		return made_text(b);
 	}
@@ -942,7 +932,7 @@ static Val texts(Book *b, int f, const Item *q, int n)
 			return e;
 		if (x < 1 || x >= (f == F_CHAR ? 256 : 0x110000) || (x >= 0xd800 && x < 0xe000))
 			return val_err(E_VALUE);
-		return val_str(b, u, (size_t)put_utf8((int)x, u));
+		return val_str(b, u, (size_t)utf8_put((uint32_t)x, u));
 	case F_CODE: case F_UNICODE:
 		if (!l[0])
 			return val_err(E_VALUE);

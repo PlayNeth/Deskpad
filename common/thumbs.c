@@ -93,7 +93,7 @@ static void md5(const unsigned char *msg, size_t len, unsigned char out[16])
 }
 
 /* the URI thumbnails are named by: file://, the path escaped as GLib escapes it (so others' are found too) */
-static void path_uri(const char *path, char *out, size_t n)
+void thumbs_uri(const char *path, char *out, size_t n)
 {
 	size_t k = (size_t)snprintf(out, n, "file://");
 	for (const unsigned char *p = (const unsigned char *)path; *p && k + 4 < n; p++)
@@ -367,7 +367,7 @@ static void (*arrived)(void);
 static void work(Job *j)
 {
 	char uri[12288], name[64], file[4200], fail[4200];
-	path_uri(j->path, uri, sizeof uri);
+	thumbs_uri(j->path, uri, sizeof uri);
 	unsigned char d[16];
 	md5((const unsigned char *)uri, strlen(uri), d);
 	for (int i = 0; i < 16; i++)

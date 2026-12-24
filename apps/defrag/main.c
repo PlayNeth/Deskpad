@@ -152,18 +152,6 @@ static char **helper_argv(const char *cmd, const char *arg)
 
 /* ---------- the volumes ---------- */
 
-static int read_int(const char *path)
-{
-	FILE *f = fopen(path, "r");
-	int v = -1;
-	if (f) {
-		if (fscanf(f, "%d", &v) != 1)
-			v = -1;
-		fclose(f);
-	}
-	return v;
-}
-
 /* a block device's disk: spinning or not, and whether it takes TRIM (a partition's queue is its disk's) */
 static void media_of(Vol *v)
 {
@@ -175,12 +163,12 @@ static void media_of(Vol *v)
 	static const char *const up[] = {"", "/.."};
 	for (int i = 0; i < 2; i++) {
 		snprintf(p, sizeof p, "/sys/dev/block/%u:%u%s/queue/rotational", major(st.st_rdev), minor(st.st_rdev), up[i]);
-		int r = read_int(p);
+		int r = sys_read_int(p);
 		if (r < 0)
 			continue;
 		v->rotational = r;
 		snprintf(p, sizeof p, "/sys/dev/block/%u:%u%s/queue/discard_granularity", major(st.st_rdev), minor(st.st_rdev), up[i]);
-		v->discard = read_int(p) > 0;
+		v->discard = sys_read_int(p) > 0;
 		return;
 	}
 }

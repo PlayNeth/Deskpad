@@ -3,6 +3,7 @@
 #define _GNU_SOURCE
 #include "explorer.h"
 #include "util.h"
+#include "i18n.h"
 
 #include <limits.h>
 #include <stdlib.h>
@@ -241,7 +242,7 @@ static void draw_new(Widget *wd, Surface *s) { draw_kind(wd, s, &ask_new); }
 static void about(const struct stat *st, char *out, size_t n)
 {
 	char size[64], when[64];
-	fs_date_text(st->st_mtime, when, sizeof when);
+	i18n_when(st->st_mtime, when, sizeof when);
 	if (S_ISDIR(st->st_mode))
 		snprintf(out, n, _("Modified on %s"), when);
 	else {

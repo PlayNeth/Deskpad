@@ -1,0 +1,14 @@
+/* The system, as every program deals with it: programs started, and what's small to read. */
+#ifndef DESKPAD_SYS_H
+#define DESKPAD_SYS_H
+
+#include <stddef.h>
+
+/* started on its own: not waited for, and it goes on when this one ends (argv[0] is looked for in PATH) */
+void sys_spawn(char *const argv[]);
+void argv_free(char **argv);                              /* (one that's all malloc'd, and what's in it) */
+int sys_read_int(const char *path);                       /* (a file's number; -1: there's none) */
+/* one of the lines the kernel says a device's change with (KEY=value, each ended by a 0); NULL: it hasn't that one */
+const char *uevent_field(const char *buf, size_t n, const char *key);
+
+#endif

@@ -1,18 +1,12 @@
 /* The document (text.h): its pools, its paragraphs, and undoing. */
 #include "../../common/i18n.h"
 #include "text.h"
+#include "util.h"
 
 #include <fribidi.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-static void *grown(void *p, size_t n)
-{
-	if (!(p = realloc(p, n)))
-		abort();
-	return p;
-}
 
 /* ---------- pools ---------- */
 
@@ -653,17 +647,6 @@ Pos text_delete(Doc *d, int text, Pos a, Pos b)
 }
 
 /* ---------- characters ---------- */
-
-int utf8_put(uint32_t c, char *o)
-{
-	if (c < 0x80)
-		return o[0] = (char)c, 1;
-	if (c < 0x800)
-		return o[0] = (char)(0xc0 | c >> 6), o[1] = (char)(0x80 | (c & 63)), 2;
-	if (c < 0x10000)
-		return o[0] = (char)(0xe0 | c >> 12), o[1] = (char)(0x80 | (c >> 6 & 63)), o[2] = (char)(0x80 | (c & 63)), 3;
-	return o[0] = (char)(0xf0 | c >> 18), o[1] = (char)(0x80 | (c >> 12 & 63)), o[2] = (char)(0x80 | (c >> 6 & 63)), o[3] = (char)(0x80 | (c & 63)), 4;
-}
 
 uint32_t utf8_get(const char *s, int n, int *len)
 {

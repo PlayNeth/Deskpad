@@ -53,7 +53,7 @@ static int run_update(void)
 
 void user_dirs_make(void)
 {
-	if (in_path("xdg-user-dirs-update") && run_update() == 0)
+	if (config_in_path("xdg-user-dirs-update") && run_update() == 0)
 		return;
 	const char *home = getenv("HOME");
 	if (!home || !*home)

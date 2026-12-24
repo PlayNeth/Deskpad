@@ -30,8 +30,6 @@ static Widget *kind_l, *dec_l, *dec_e, *thou_c, *red_c, *which_l, *which_li, *co
 static char **families;
 static int nfamilies;
 
-static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
-
 static void touch(unsigned what)
 {
 	if (filling)

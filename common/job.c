@@ -214,9 +214,3 @@ int job_status(const Job *j)
 	return j ? j->status : -1;
 }
 
-void argv_free(char **argv)
-{
-	for (char **p = argv; p && *p; p++)
-		free(*p);
-	free(argv);
-}

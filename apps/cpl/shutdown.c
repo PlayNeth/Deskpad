@@ -35,12 +35,6 @@ static void draw_banner(Widget *wd, Surface *s)
 	icons_show(s, "deskpad", wd->x + 20, wd->y + (wd->h - 4 - 48) / 2, 48);
 }
 
-static void draw_etched(Widget *wd, Surface *s)
-{
-	line(s->pm, wd->x, wd->y, wd->x + wd->w - 1, wd->y, C_SHADOW);
-	line(s->pm, wd->x, wd->y + 1, wd->x + wd->w - 1, wd->y + 1, C_HILIGHT);
-}
-
 /* the focus's dotted rectangle */
 static void focus_dots(Drawable d, int x, int y, int w, int h)
 {
@@ -226,7 +220,7 @@ static void big_dialog(const char *title, const char *icon, const char *question
 		big_w[i]->on_text = big_key;
 	}
 	int sy = y + BIG_H + 12;
-	ui_add(dlg, UI_CUSTOM, 0, sy, W, 2, "")->draw = draw_etched;
+	ui_add(dlg, UI_CUSTOM, 0, sy, W, 2, "")->draw = ui_draw_etched;
 	Widget *cb = ui_add(dlg, UI_BUTTON, W - 12 - 75, H - 33, 75, 23, _("Cancel"));
 	cb->is_cancel = 1;
 	cb->on_change = cancel;

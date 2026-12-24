@@ -294,7 +294,7 @@ void taskbar_release(XButtonEvent *e0)
 	if (!c)
 		return;
 	/* the window may have closed while the button was held */
-	if (tb_alive(c) && task_at(e->x, e->y) == c) {
+	if (client_alive(c) && task_at(e->x, e->y) == c) {
 		if (c == active && !c->iconic)
 			client_iconify(c);   /* clicking the active window's button minimizes it */
 		else

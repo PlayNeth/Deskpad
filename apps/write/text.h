@@ -2,6 +2,7 @@
  * letters look and how they're set kept in pools. Three texts: the body, the header and the footer. No window here. */
 #ifndef WRITE_TEXT_H
 #define WRITE_TEXT_H
+#include "util.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -225,6 +226,5 @@ void edit_join(Doc *d);                                              /* (the nex
 Pos text_insert(Doc *d, int text, Pos at, const char *s, int n, uint16_t look);   /* ('\n' begins a paragraph. Both on the record, when changes are) */
 Pos text_delete(Doc *d, int text, Pos a, Pos b);                     /* (where what comes instead goes: a, or, when it's still there, its end) */
 int on_char(const char *t, int n, int at, int back);                 /* (the next character's place, or the one before's: marks go with their letter) */
-int utf8_put(uint32_t c, char *out);
 uint32_t utf8_get(const char *s, int n, int *len);
 #endif

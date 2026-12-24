@@ -6,16 +6,16 @@
 #include "browse.h"
 #include "config.h"
 #include "version.h"
+#include "sys.h"
+#include "i18n.h"
 
 #include <X11/keysym.h>
-#include <errno.h>
 #include <ftw.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #define MENU_H 20
@@ -101,18 +101,7 @@ void quit(void)
 
 void show_in_explorer(const char *dir)
 {
-	pid_t p = fork();
-	if (p == 0) {   /* (a double fork: nothing left to wait for) */
-		if (fork() == 0) {
-			setsid();
-			execlp("deskpad-explorer", "deskpad-explorer", dir, (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
-			;
+	sys_spawn((char *const[]){"deskpad-explorer", (char *)dir, NULL});
 }
 
 /* what a tool said, the end of it: the reason it failed is there */
@@ -251,7 +240,7 @@ static void show_rows(void)
 		if (rows[i].packed >= 0)
 			fs_size_text((off_t)rows[i].packed, packed, sizeof packed);
 		if (rows[i].mtime)
-			fs_date_text(rows[i].mtime, date, sizeof date);
+			i18n_when(rows[i].mtime, date, sizeof date);
 		if (asprintf(&items[i], "%s\t%s\t%s\t%s\t%s", rows[i].name, size, packed, rows[i].desc, date) < 0)
 			items[i] = NULL;
 		icons[i] = rows[i].icon;

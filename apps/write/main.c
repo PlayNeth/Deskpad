@@ -122,52 +122,6 @@ static void tool_menu(int id, int x, int y)
 		ui_menu(win, m, n, x, y, run);
 }
 
-/* the table's button drops a grid down: as many rows and columns as are swept over */
-static struct { int on, x, y, r, c; } sweep;
-enum { SW = 18, SR = 8, SC = 10 };
-static void sweep_draw(Surface *s)
-{
-	if (!sweep.on)
-		return;
-	int w = SC * SW + 8, h = SR * SW + 26;
-	char t[48];
-	fill(s->pm, sweep.x, sweep.y, w, h, C_FACE), bevel(s->pm, sweep.x, sweep.y, w, h, BEVEL_RAISED);
-	for (int r = 0; r < SR; r++)
-		for (int c = 0; c < SC; c++) {
-			int in = r < sweep.r && c < sweep.c, x = sweep.x + 5 + c * SW, y = sweep.y + 5 + r * SW;
-			fill(s->pm, x, y, SW - 2, SW - 2, C_SHADOW), fill(s->pm, x + 1, y + 1, SW - 4, SW - 4, in ? C_SELECT : C_WINDOW);
-		}
-	if (sweep.r)
-		snprintf(t, sizeof t, "%d x %d", sweep.r, sweep.c);
-	else
-		snprintf(t, sizeof t, "%s", _("Another size..."));
-	font_draw(ui_font(0), s, sweep.x + (w - font_width(ui_font(0), t, -1)) / 2, sweep.y + h - 8, C_TEXT, t, -1);
-}
-static int sweep_event(XEvent *e)
-{
-	if (!sweep.on || (e->type != MotionNotify && e->type != ButtonPress && e->type != ButtonRelease && e->type != KeyPress))
-		return 0;
-	if (e->type == KeyPress || e->xany.window != win->xwin) {
-		if (e->type == MotionNotify)
-			return 0;
-		sweep.on = 0, ui_redraw(win);
-		return e->type == KeyPress;
-	}
-	int x = (e->type == MotionNotify ? e->xmotion.x : e->xbutton.x) - sweep.x - 5, y = (e->type == MotionNotify ? e->xmotion.y : e->xbutton.y) - sweep.y - 5, in = x >= -5 && y >= -5 && x < SC * SW + 3 && y < SR * SW + 21;
-	int c = in && y < SR * SW && y >= 0 && x >= 0 ? x / SW + 1 : 0, r = c ? y / SW + 1 : 0;
-	c = c > SC ? 0 : c, r = c ? r : 0;
-	if (r != sweep.r || c != sweep.c)
-		sweep.r = r, sweep.c = c, ui_redraw(win);
-	if (e->type == ButtonPress || (e->type == ButtonRelease && r)) {
-		sweep.on = 0, ui_redraw(win);
-		if (r)
-			table_insert(r, c);
-		else if (in)
-			table_box();
-	}
-	return 1;
-}
-
 static void tool_run(int id, int arrow, int times, int x, int y)
 {
 	static const struct { int tool, menu; } as[] = {{W_NEW, M_NEW}, {W_OPEN, M_OPEN}, {W_SAVE, M_SAVE}, {W_PRINT, M_PRINT}, {W_PREVIEW, M_PREVIEW}, {W_FIND, M_FIND}, {W_CUT, M_CUT}, {W_COPY, M_COPY}, {W_PASTE, M_PASTE}, {W_UNDO, M_UNDO}, {W_REDO, M_REDO},
@@ -183,8 +137,7 @@ static void tool_run(int id, int arrow, int times, int x, int y)
 			ui_message(_("Deskpad Write"), _("A table can't go inside another."));
 			return;
 		}
-		sweep.on = 1, sweep.r = sweep.c = 0, sweep.x = tools_shown(bar1, 17) ? tools_x(bar1, 17) : win->w - SC * SW - 12, sweep.y = bar1->y + TOOLS_H - 2;
-		ui_redraw(win);
+		sweep_open(win, bar1, 17, table_insert, table_box);
 		return;
 	case W_MARKER:
 		if (arrow)
@@ -332,11 +285,7 @@ void set_zoom(int z)
 
 /* ---------- the whole of it ---------- */
 
-static const char *base_name(void)
-{
-	const char *b = strrchr(path, '/');
-	return *path ? b ? b + 1 : path : _("Untitled");
-}
+static const char *base_name(void) { return *path ? path_name(path) : _("Untitled"); }
 
 static void update_title(void)
 {
@@ -502,7 +451,7 @@ static void settings_load(void)
 static void opened(Doc *d)
 {
 	painter(-1), boxes_closed(), print_closed(), file_browse_close(win), recover_done();
-	sweep.on = 0, which++;
+	sweep_close(), which++;
 	doc_free(doc), lay_free();
 	doc = d, accepted = 0, text = BODY, caret = anchor = (Pos){0, 0}, at_end = 0;
 	edit_closed(), view_reset();
@@ -611,14 +560,6 @@ static void saved_as(const char *p, int k)
 		save_as_kind(p, k);
 }
 
-static void place(char *dir, size_t n)
-{
-	if (*path)
-		snprintf(dir, n, "%s", path);
-	else if (!config_user_dir("DOCUMENTS", "Documents", dir, n))
-		snprintf(dir, n, "%s", getenv("HOME") ? getenv("HOME") : "/");
-}
-
 static const char *const exts[FILE_KINDS] = {".odt", ".docx", ".rtf", ".txt"};
 static int ends(const char *p, const char *e) { size_t n = strlen(p), l = strlen(e); return n >= l && !strcasecmp(p + n - l, e); }
 
@@ -626,7 +567,7 @@ static void save_as(void)
 {
 	char dir[PATH_MAX], name[NAME_MAX + 8];
 	const char *types[FILE_KINDS] = {_("OpenDocument Text (*.odt)"), _("Word Document (*.docx)"), _("Rich Text (*.rtf)"), _("Plain Text (*.txt)")};
-	place(dir, sizeof dir);
+	works_place(path, dir, sizeof dir);
 	if (*path) {
 		const char *b = base_name(), *dot = strrchr(b, '.');
 		int own = kind == FILE_DOCX && !ends(b, exts[kind]) && dot && dot != b;   /* (a template, or one with macros: what's saved isn't) */
@@ -673,7 +614,7 @@ static void open_dialog(void)
 {
 	static const char *const exts[] = {".odt", ".docx", ".docm", ".rtf", ".txt", NULL};
 	char dir[PATH_MAX];
-	place(dir, sizeof dir);
+	works_place(path, dir, sizeof dir);
 	file_browse(win, dir, exts, "x-office-document", picked);
 }
 static void pic_picked(const char *p) { if (p && *p) insert_picture_file(p); }
@@ -759,7 +700,7 @@ static void run(UiWindow *uw, int id)
 	case M_SAVE_AS: save_as(); break;
 	case M_PDF: {
 		char dir[PATH_MAX];
-		place(dir, sizeof dir);
+		works_place(path, dir, sizeof dir);
 		print_pdf(win, prints(), dir, NULL);
 		break;
 	}
@@ -787,7 +728,7 @@ static void run(UiWindow *uw, int id)
 	case M_PICTURE: {
 		char dir[PATH_MAX];
 		if (!config_user_dir("PICTURES", "Pictures", dir, sizeof dir))
-			place(dir, sizeof dir);
+			works_place(path, dir, sizeof dir);
 		file_browse(win, dir, image_exts, "image-x-generic", pic_picked);
 		break;
 	}
@@ -1024,7 +965,7 @@ static int key(UiWindow *u, KeySym k, unsigned st)
 }
 
 static int hook(XEvent *e) { return palette_event(e) || sweep_event(e) || clip_event(e); }
-static void overlay(UiWindow *u, Surface *s) { palette_draw(u, s), sweep_draw(s); }
+static void overlay(UiWindow *u, Surface *s) { palette_draw(u, s), sweep_draw(u, s); }
 
 int main(int argc, char **argv)
 {

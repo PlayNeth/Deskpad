@@ -14,6 +14,7 @@
 #include "explorer.h"
 #include "recent.h"
 #include "toolband.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -189,11 +190,6 @@ static void rebuild(void)
 
 /* ---------- drawing ---------- */
 
-static long now_s(void)
-{
-	return (long)time(NULL);
-}
-
 /* where row r (counted from the top one shown) starts, below the tabs */
 static int row_y(int r)
 {
@@ -237,10 +233,10 @@ static double disk_used(Node *n)
 {
 	if (n->path[0] != '/')
 		return -1;
-	if (!n->used_at || now_s() - n->used_at > 10) {
+	if (!n->used_at || (long)time(NULL) - n->used_at > 10) {
 		struct statvfs vs;
 		n->used = statvfs(n->path, &vs) == 0 && vs.f_blocks ? 1.0 - (double)vs.f_bavail / (double)vs.f_blocks : -1;
-		n->used_at = now_s();
+		n->used_at = (long)time(NULL);
 	}
 	return n->used;
 }
@@ -793,11 +789,6 @@ static void bookmarks_path(char *out, size_t n)
 static void unpinned_path(char *out, size_t n)
 {
 	config_path(out, n, "quick-access-unpinned");
-}
-
-static int hexval(int c)
-{
-	return isdigit(c) ? c - '0' : tolower(c) - 'a' + 10;
 }
 
 /* "file:///a%20b label": the path ("/a b"), or 0 when it isn't a local one */

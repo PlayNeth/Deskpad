@@ -3,8 +3,6 @@
 
 #include <math.h>
 
-static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
-
 static const uint32_t RED = 0xd23b2e, AMBER = 0xf0b41e, GREEN = 0x43a046, GRAY = 0x757575, BLACK = 0x3c3c3c, WHITE = 0xffffff, BLUE = 0x3c6eb4, PALE = 0xd0d0d0, PINK = 0xf2a199, GOLD = 0xe8b021;
 
 typedef struct { Paper *p; double x, y, s; } Icon;   /* (a square: places in it from 0 to 1) */

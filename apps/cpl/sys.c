@@ -4,6 +4,7 @@
 #define _GNU_SOURCE
 #include "cpl.h"
 #include "config.h"
+#include "sys.h"
 
 #include <X11/Xatom.h>
 #include <errno.h>
@@ -17,21 +18,6 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
-
-void sys_spawn(char *const argv[])
-{
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execvp(argv[0], argv);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		waitpid(p, NULL, 0);
-}
 
 #define LOGIN1 "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager"
 
@@ -524,4 +510,13 @@ void sys_capture_argv(char *const argv[], char *out, size_t n)
 	close(fds[0]);
 	while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
 		;
+}
+
+/* a status bar of one part, with its widget's text */
+void cpl_draw_status(Widget *wd, Surface *s)
+{
+	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_FACE);
+	bevel(s->pm, wd->x, wd->y, wd->w, wd->h, BEVEL_THIN_IN);
+	BFont *f = ui_font(0);
+	font_draw_fit(f, s, wd->x + 5, wd->y + (wd->h - font_height(f)) / 2 + font_ascent(f), wd->w - 10, C_TEXT, wd->text);
 }

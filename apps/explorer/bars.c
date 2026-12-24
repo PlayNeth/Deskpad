@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include "window.h"
 #include "toolband.h"
+#include "i18n.h"
 
 #include <limits.h>
 #include <stdio.h>
@@ -145,7 +146,7 @@ void draw_pane(Widget *wd, Surface *s)
 			pair_add(pr, &np, _("Original location:"), orig);
 			pair_add(pr, &np, _("Date deleted:"), when);
 		}
-		fs_date_text(e->mtime, sz, sizeof sz);
+		i18n_when(e->mtime, sz, sizeof sz);
 		pair_add(pr, &np, _("Modified:"), sz);
 		int counting = 0;   /* (a folder's: what's in it, added up) */
 		fs_size_text(selection_size(sel, 1, &counting), sz, sizeof sz);
@@ -154,7 +155,7 @@ void draw_pane(Widget *wd, Surface *s)
 		pair_add(pr, &np, _("Size:"), sz);
 		struct statx sx;
 		if (!in_trash && statx(AT_FDCWD, p, 0, STATX_BTIME, &sx) == 0 && (sx.stx_mask & STATX_BTIME)) {
-			fs_date_text((time_t)sx.stx_btime.tv_sec, sz, sizeof sz);
+			i18n_when((time_t)sx.stx_btime.tv_sec, sz, sizeof sz);
 			pair_add(pr, &np, _("Created:"), sz);
 		}
 		const MimeApp *app = !e->dir && e->type ? mime_default(e->type) : NULL;

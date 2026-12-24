@@ -64,11 +64,6 @@ static char *uri_list(char **paths, int n, const char *head, const char *sep, si
 	return out;
 }
 
-static int hexval(int c)
-{
-	return isdigit(c) ? c - '0' : isxdigit(c) ? tolower(c) - 'a' + 10 : -1;
-}
-
 /* text/uri-list (or plain paths, a line each) back to paths; returns how many (only local files) */
 static int parse_uris(const char *text, size_t len, char ***out)
 {

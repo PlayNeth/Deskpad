@@ -2,6 +2,7 @@
 #ifndef DESKPAD_SCREENREC_H
 #define DESKPAD_SCREENREC_H
 
+#include "sys.h"
 #include <X11/Xlib.h>
 #include <limits.h>
 #include <stddef.h>
@@ -93,7 +94,6 @@ char **recording_argv(const Recording *r);
 /* ...and the one that makes one file of a paused recording's parts (list: their names, as FFmpeg's concat reads
    them) */
 char **joining_argv(const Recording *r, const char *list);
-void recording_argv_free(char **argv);
 
 /* ----- the recording under way (record.c) ----- */
 

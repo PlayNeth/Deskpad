@@ -8,19 +8,18 @@
 #include "font.h"
 #include "i18n.h"
 #include "ui.h"
+#include "sys.h"
 
 #include <X11/Xutil.h>
-#include <errno.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #define ICON 16
 
 static Display *dpy;
 static Window root, win, tip;
-static Atom a_tray_sel, a_opcode, a_manager, a_xembed_info, a_me;
+static Atom a_tray_sel, a_manager, a_xembed_info, a_me;
 static Surface buf;
 static int present, percent, charging, full, enabled = -1;
 
@@ -67,18 +66,7 @@ static void draw(void)
 	dcopy(d, win, gc, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
 }
 
-static void dock(void)
-{
-	Window tray = XGetSelectionOwner(dpy, a_tray_sel);
-	if (!tray || !win)
-		return;
-	XClientMessageEvent e = {.type = ClientMessage, .window = tray, .message_type = a_opcode, .format = 32};
-	e.data.l[0] = CurrentTime;
-	e.data.l[1] = 0;   /* SYSTEM_TRAY_REQUEST_DOCK */
-	e.data.l[2] = (long)win;
-	XSendEvent(dpy, tray, False, NoEventMask, (XEvent *)&e);
-	XFlush(dpy);
-}
+static void dock(void) { ui_tray_dock(win); }
 
 static void update(void)
 {
@@ -111,7 +99,6 @@ void battery_tray_set(int has, int pct, int is_charging, int is_full)
 		char name[40];
 		snprintf(name, sizeof name, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(dpy));
 		a_tray_sel = XInternAtom(dpy, name, False);
-		a_opcode = XInternAtom(dpy, "_NET_SYSTEM_TRAY_OPCODE", False);
 		a_manager = XInternAtom(dpy, "MANAGER", False);
 		a_xembed_info = XInternAtom(dpy, "_XEMBED_INFO", False);
 		a_me = XInternAtom(dpy, "_DESKPAD_NOTIFY", False);
@@ -183,18 +170,7 @@ static void tip_show(void *arg)
 
 static void open_power_options(void)
 {
-	pid_t p = fork();
-	if (p == 0) {   /* (on its own: not this program's child for long) */
-		setsid();
-		if (fork() == 0) {
-			execlp("deskpad-control", "deskpad-control", "power", (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
-			;
+	sys_spawn((char *const[]){"deskpad-control", "power", NULL});
 }
 
 int battery_tray_event(XEvent *e)

@@ -2,6 +2,8 @@
  * like any other (frame, taskbar button, focus), drawn by Deskpad. Up/Down go through the history. */
 #define _GNU_SOURCE
 #include "deskpad.h"
+#include "config.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
@@ -337,7 +339,7 @@ static int launch(const char *s, int admin)
 			                          "else exec xdg-open %s; fi", q, q);
 		else
 			snprintf(cmd, sizeof cmd, "exec %s%s", access(whole, X_OK) != 0 ? "xdg-open " : "", q);
-	} else if (strchr(path, '/') ? access(path, X_OK) == 0 : in_path(path)) {
+	} else if (strchr(path, '/') ? access(path, X_OK) == 0 : config_in_path(path)) {
 		snprintf(cmd, sizeof cmd, "%s", s);   /* a program and its arguments, as typed */
 	} else
 		return 0;   /* nothing by that name */
@@ -419,16 +421,6 @@ void run_open(void)
 	XSelectInput(dpy, win, PropertyChangeMask | FocusChangeMask | ExposureMask | KeyPressMask | ButtonPressMask |
 	                           ButtonReleaseMask | PointerMotionMask);
 	draw();
-}
-
-static void utf8_append(char *out, int *n, unsigned cp)
-{
-	if (cp < 0x80)
-		out[(*n)++] = (char)cp;
-	else {   /* XLookupString gives Latin-1: two bytes each in UTF-8 */
-		out[(*n)++] = (char)(0xc0 | (cp >> 6));
-		out[(*n)++] = (char)(0x80 | (cp & 0x3f));
-	}
 }
 
 static void insert(const char *s, int n)
@@ -518,7 +510,7 @@ static void key(XKeyEvent *e)
 		int un = 0;
 		for (int i = 0; i < n && un < (int)sizeof u - 2; i++)
 			if ((unsigned char)chars[i] >= 0x20 && (unsigned char)chars[i] != 0x7f)
-				utf8_append(u, &un, (unsigned char)chars[i]);
+				un += utf8_put((unsigned char)chars[i], u + un);   /* (XLookupString gives Latin-1) */
 		if (!un)
 			return;
 		insert(u, un);

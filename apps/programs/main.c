@@ -4,6 +4,7 @@
 #define _GNU_SOURCE
 #include "programs.h"
 #include "config.h"
+#include "sys.h"
 
 #include <X11/keysym.h>
 #include <limits.h>
@@ -934,7 +935,7 @@ static void upd_show(void)
 	ui_redraw(win);
 }
 
-static int has_text(const char *s)
+int has_text(const char *s)
 {
 	while (s && *s) {
 		if (*s != ' ' && *s != '\t' && *s != '\r' && *s != '\n')

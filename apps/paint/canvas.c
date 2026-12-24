@@ -8,6 +8,7 @@
 #include "clip.h"
 #include "i18n.h"
 #include "imgio.h"
+#include "util.h"
 
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
@@ -72,8 +73,6 @@ static BFont *text_font;
 
 static int imin(int a, int b) { return a < b ? a : b; }
 static int imax(int a, int b) { return a > b ? a : b; }
-static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
-
 static Rect norm(int x0, int y0, int x1, int y1)   /* (corners included: inclusive pixels) */
 {
 	return (Rect){imin(x0, x1), imin(y0, y1), abs(x1 - x0) + 1, abs(y1 - y0) + 1};

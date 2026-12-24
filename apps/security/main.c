@@ -73,26 +73,6 @@ static void refresh(void);
 
 /* ---------- small things ---------- */
 
-static int in_path(const char *prog)
-{
-	const char *path = getenv("PATH");
-	char dirs[4096], p[4400];
-	snprintf(dirs, sizeof dirs, "%s", path && *path ? path : "/usr/local/bin:/usr/bin:/bin");
-	for (char *save = NULL, *d = strtok_r(dirs, ":", &save); d; d = strtok_r(NULL, ":", &save)) {
-		snprintf(p, sizeof p, "%s/%s", d, prog);
-		if (access(p, X_OK) == 0)
-			return 1;
-	}
-	return 0;
-}
-
-static void when_text(time_t t, char *out, size_t n)
-{
-	struct tm tm;
-	localtime_r(&t, &tm);
-	strftime(out, n, "%x %H:%M", &tm);
-}
-
 /* a path as two columns: the file's name, the folder it's in */
 static void split_path(const char *path, char *name, size_t nn, char *dir, size_t dn)
 {
@@ -936,7 +916,7 @@ static void history_fill(void)
 	const char **icons = calloc((size_t)nheld + 1, sizeof *icons);
 	for (int i = 0; items && icons && i < nheld; i++) {
 		char when[64], name[NAME_MAX + 1], dir[PATH_MAX];
-		when_text(held[i].when, when, sizeof when);
+		i18n_when(held[i].when, when, sizeof when);
 		split_path(held[i].path, name, sizeof name, dir, sizeof dir);
 		if (asprintf(&items[i], "%s\t%s\t%s\t%s", held[i].threat, name, when, dir) < 0)
 			items[i] = NULL;
@@ -1033,7 +1013,7 @@ static void refresh(void)
 	if (!db_time)
 		snprintf(t, sizeof t, "%s %s", _("Virus definitions:"), _("none"));
 	else {
-		when_text(db_time, when, sizeof when);
+		i18n_when(db_time, when, sizeof when);
 		if (db_version)
 			snprintf(t, sizeof t, _("Virus definitions: version %ld, created on %s"), db_version, when);
 		else
@@ -1043,7 +1023,7 @@ static void refresh(void)
 	if (!last_time)
 		snprintf(t, sizeof t, "%s %s", _("Last scan:"), _("never"));
 	else {
-		when_text(last_time, when, sizeof when);
+		i18n_when(last_time, when, sizeof when);
 		char files[80], found[80];
 		snprintf(files, sizeof files, P_("%ld file", "%ld files", (unsigned long)last_files), last_files);
 		if (last_threats)
@@ -1059,7 +1039,7 @@ static void refresh(void)
 		snprintf(t, sizeof t, "%s", _("There are no virus definitions on this computer yet."));
 	else {
 		char sigs[64] = "", ver[64] = "";
-		when_text(db_time, when, sizeof when);
+		i18n_when(db_time, when, sizeof when);
 		if (db_version)
 			snprintf(ver, sizeof ver, "%ld", db_version);
 		if (db_sigs)
@@ -1118,12 +1098,12 @@ int main(int argc, char **argv)
 		snprintf(base, sizeof base, "%s/.local/share/deskpad", home ? home : "");
 	snprintf(user_db, sizeof user_db, "%s/clamav", base);
 	snprintf(q_dir, sizeof q_dir, "%s/quarantine", base);
-	if (in_path("clamscan"))
+	if (config_in_path("clamscan"))
 		snprintf(clamscan, sizeof clamscan, "clamscan");
-	if (in_path("freshclam"))
+	if (config_in_path("freshclam"))
 		snprintf(freshclam, sizeof freshclam, "freshclam");
 	/* (the daemon: there when its socket is, in one of the usual places) */
-	clamd_ok = in_path("clamdscan") && (access("/run/clamav/clamd.ctl", W_OK) == 0 || access("/run/clamav/clamd.sock", W_OK) == 0 ||
+	clamd_ok = config_in_path("clamdscan") && (access("/run/clamav/clamd.ctl", W_OK) == 0 || access("/run/clamav/clamd.sock", W_OK) == 0 ||
 	                                    access("/var/run/clamav/clamd.ctl", W_OK) == 0);
 	db_find();
 	state_load();

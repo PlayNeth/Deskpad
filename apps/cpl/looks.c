@@ -14,6 +14,7 @@
  * Settings in deskpad.conf that were never set fall back to what GTK's settings.ini has, then GTK's defaults. */
 #include "cpl.h"
 #include "fontpref.h"
+#include "sys.h"
 
 #include <glob.h>
 #include <stdio.h>

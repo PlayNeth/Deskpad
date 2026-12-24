@@ -5,13 +5,12 @@
 #include "config.h"
 #include "i18n.h"
 #include "version.h"
+#include "sys.h"
 
-#include <errno.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #define WIN_W 536
@@ -161,18 +160,7 @@ static void save_and_finish(void)
 	config_save(c, path);
 	config_free(c);
 
-	pid_t pid = fork();
-	if (pid == 0) {
-		if (fork() == 0) {
-			setsid();
-			execlp("deskpadctl", "deskpadctl", "reload", (char *)NULL);
-			_exit(0);
-		}
-		_exit(0);
-	}
-	if (pid > 0)
-		while (waitpid(pid, NULL, 0) < 0 && errno == EINTR)
-			;
+	sys_spawn((char *const[]){"deskpadctl", "reload", NULL});
 	ui_quit();
 }
 

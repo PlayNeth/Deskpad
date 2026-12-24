@@ -115,7 +115,6 @@ void ui_drop_event(XEvent *e);
 /* ui_edit.c */
 void ui_caret_focus(UiWindow *uw, int in);   /* (the keyboard came to a window, or left it) */
 void ui_draw_edit(UiWindow *uw, Widget *wd, Surface *s);
-void ui_utf8_put(char *out, int *n, unsigned cp);
 void ui_edit_unselect(Widget *wd);
 int ui_word_char(unsigned char c);
 void ui_edit_move(Widget *wd, int to, int shift);

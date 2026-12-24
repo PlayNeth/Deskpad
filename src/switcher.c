@@ -211,14 +211,6 @@ static int snap_usable(Client *c)
 	return 1;
 }
 
-static int client_alive(const Client *c)
-{
-	for (const Client *k = clients; k; k = k->next)
-		if (k == c)
-			return 1;
-	return 0;
-}
-
 /* its icon, size 32 or 16 (a 16 one in the middle of 32's place when it has no bigger) */
 static void draw_icon(Client *c, int x, int y, int size)
 {

@@ -852,3 +852,9 @@ void ui_redraw(UiWindow *uw)
 	ui_present(uw, 0, 0, uw->w, uw->h);
 	snapshot(uw);
 }
+
+void ui_draw_etched(Widget *wd, Surface *s)
+{
+	line(s->pm, wd->x, wd->y, wd->x + wd->w - 1, wd->y, C_SHADOW);
+	line(s->pm, wd->x, wd->y + 1, wd->x + wd->w - 1, wd->y + 1, C_HILIGHT);
+}

@@ -11,6 +11,7 @@
 #include "icons.h"
 #include "thumbs.h"
 #include "version.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <ctype.h>
@@ -79,15 +80,9 @@ static int is_picture(const char *name)
 	return 0;
 }
 
-static const char *base_name(const char *p)
-{
-	const char *s = strrchr(p, '/');
-	return s ? s + 1 : p;
-}
-
 static const char *ext_of(const char *p)
 {
-	const char *dot = strrchr(base_name(p), '.');
+	const char *dot = strrchr(path_name(p), '.');
 	return dot ? dot + 1 : "";
 }
 
@@ -99,7 +94,7 @@ static int by_order(const void *a, const void *b)
 	        sort_by == SORT_SIZE ? (x->size > y->size) - (x->size < y->size) :
 	        sort_by == SORT_DATE ? (x->mtime > y->mtime) - (x->mtime < y->mtime) : 0;
 	if (!r)
-		r = i18n_natural(base_name(x->path), base_name(y->path));
+		r = i18n_natural(path_name(x->path), path_name(y->path));
 	return sort_desc ? -r : r;
 }
 
@@ -510,7 +505,7 @@ static void set_title(void)
 {
 	char t[600];
 	if (cur >= 0)
-		snprintf(t, sizeof t, _("%s - Picture Viewer"), base_name(pics[cur].path));
+		snprintf(t, sizeof t, _("%s - Picture Viewer"), path_name(pics[cur].path));
 	else
 		snprintf(t, sizeof t, "%s", _("Picture Viewer"));
 	XStoreName(dpy, win->xwin, t);
@@ -813,12 +808,6 @@ static int props_key(UiWindow *uw, KeySym sym, unsigned state)
 	return 1;
 }
 
-static void props_line(Widget *wd, Surface *s)
-{
-	line(s->pm, wd->x, wd->y, wd->x + wd->w - 1, wd->y, C_SHADOW);
-	line(s->pm, wd->x, wd->y + 1, wd->x + wd->w - 1, wd->y + 1, C_HILIGHT);
-}
-
 /* Properties: what the file is, and under a line what its camera wrote into it (EXIF), when there's any: which
  * camera, when, the exposure, where */
 static void properties(void)
@@ -872,12 +861,12 @@ static void properties(void)
 	if (!uw)
 		return;
 	uw->on_key = props_key;
-	ui_add(uw, UI_LABEL, 14, 14, W - 28, 16, base_name(p->path));
+	ui_add(uw, UI_LABEL, 14, 14, W - 28, 16, path_name(p->path));
 	int y = 14 + 24;
 	for (int i = 0; i < n; i++) {
 		char label[64];
 		if (i == own) {
-			ui_add(uw, UI_CUSTOM, 14, y + 4, W - 28, 2, "")->draw = props_line;
+			ui_add(uw, UI_CUSTOM, 14, y + 4, W - 28, 2, "")->draw = ui_draw_etched;
 			y += 14;
 		}
 		if (i < own)
@@ -964,7 +953,7 @@ static void menubar_clicked(Widget *w)
 	case 0: {
 		int ns = 0;
 		for (int i = 0; i < nrecent; i++) {
-			snprintf(labels[i], sizeof labels[i], "%d %.*s", i + 1, NAME_MAX, base_name(recent[i]));
+			snprintf(labels[i], sizeof labels[i], "%d %.*s", i + 1, NAME_MAX, path_name(recent[i]));
 			sub[ns++] = (UiMenuItem){.label = labels[i], .id = M_RECENT + i};
 		}
 		if (ns)

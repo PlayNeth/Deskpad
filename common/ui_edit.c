@@ -326,16 +326,6 @@ void ui_draw_edit(UiWindow *uw, Widget *wd, Surface *s)
 		dcopy(field.pm, pm, draw_gc(), 0, 0, fw, fh, wd->x + 2 + lead, wd->y + 2);
 }
 
-void ui_utf8_put(char *out, int *n, unsigned cp)
-{
-	if (cp < 0x80)
-		out[(*n)++] = (char)cp;
-	else {
-		out[(*n)++] = (char)(0xc0 | (cp >> 6));
-		out[(*n)++] = (char)(0x80 | (cp & 0x3f));
-	}
-}
-
 static int prev_char(const char *t, int i)
 {
 	while (i > 0 && ((unsigned char)t[--i] & 0xc0) == 0x80)

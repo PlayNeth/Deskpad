@@ -4,14 +4,8 @@
 #define FOLIO_PDF_H
 #include <stddef.h>
 #include <stdint.h>
-#include <stdlib.h>
+#include "util.h"
 
-static inline void *grown(void *p, size_t n)
-{
-	if (!(p = realloc(p, n ? n : 1)))
-		abort();
-	return p;
-}
 
 enum { P_NULL, P_BOOL, P_INT, P_REAL, P_STR, P_NAME, P_ARR, P_DICT, P_STREAM, P_REF };
 typedef struct Obj Obj;

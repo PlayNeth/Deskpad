@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include "i18n.h"
+#include "util.h"
 
 /* Help Topics: every program's Help menu has it first, put there here (a menu bar's menu named "Help" gets it by
  * itself), and under it Keyboard Shortcuts, where Help has a page of the program's. They open Deskpad's Help at the
@@ -362,7 +363,7 @@ static int menu_letter(Menu *m, XKeyEvent *e)
 	char latin[16], chars[32];
 	int ln = XLookupString(e, latin, sizeof latin, NULL, NULL), n = 0;
 	for (int i = 0; i < ln && n < 24; i++)
-		ui_utf8_put(chars, &n, (unsigned char)latin[i]);
+		n += utf8_put((unsigned char)latin[i], chars + n);
 	unsigned want[UI_KEYS_CHARS];
 	int nw = ui_keys_event_chars(e, chars, n, want);
 	for (int w = 0; w < nw; w++)

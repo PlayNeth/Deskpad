@@ -5,6 +5,7 @@
 #include "toolband.h"
 #include "evsound.h"
 #include "browse.h"
+#include "i18n.h"
 
 #include <X11/keysym.h>
 #include <dirent.h>
@@ -326,7 +327,7 @@ void load(int keep_selection)
 		const char *third = ents[i].desc;
 		if (!ents[i].dir)
 			fs_size_text(ents[i].size, size, sizeof size);
-		fs_date_text(ents[i].mtime, date, sizeof date);
+		i18n_when(ents[i].mtime, date, sizeof date);
 		if (in_computer) {   /* (a disk: its type, its size, and what's free on it) */
 			third = ents[i].desc;
 			*size = *date = 0;

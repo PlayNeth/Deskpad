@@ -5,6 +5,7 @@
 #include "edid.h"
 #include "config.h"
 #include "i18n.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/extensions/Xrandr.h>
@@ -15,12 +16,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-
-static const char *env_or(const char *name, const char *fallback)
-{
-	const char *v = getenv(name);
-	return v && *v ? v : fallback;
-}
 
 double emode_refresh(const EMode *m)
 {

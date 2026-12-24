@@ -2,8 +2,8 @@
 #define _GNU_SOURCE
 #include "autostart.h"
 #include "config.h"
+#include "util.h"
 
-#include <ctype.h>
 #include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,16 +12,6 @@
 #include <unistd.h>
 
 #define DESKTOP_NAME "Deskpad"
-
-static char *trim(char *s)
-{
-	while (isspace((unsigned char)*s))
-		s++;
-	size_t n = strlen(s);
-	while (n && isspace((unsigned char)s[n - 1]))
-		s[--n] = 0;
-	return s;
-}
 
 static void user_dir(char *out, size_t n)
 {
@@ -47,7 +37,7 @@ static int listed_in(const char *list, const char *name)   /* ("GNOME;KDE;": is 
 	char tmp[512];
 	snprintf(tmp, sizeof tmp, "%s", list);
 	for (char *save, *t = strtok_r(tmp, ";", &save); t; t = strtok_r(NULL, ";", &save))
-		if (!strcasecmp(trim(t), name))
+		if (!strcasecmp(trimmed(t), name))
 			return 1;
 	return 0;
 }
@@ -65,7 +55,7 @@ static void read_file(const char *path, Autostart *a)
 		snprintf(lang, sizeof lang, "%.*s", (int)strcspn(l, ".@"), l);
 	int in = 0, hidden = 0, gnome_off = 0, have_local = 0;
 	while (fgets(line, sizeof line, f)) {
-		char *s = trim(line);
+		char *s = trimmed(line);
 		if (*s == '[') {
 			in = !strcmp(s, "[Desktop Entry]");
 			continue;
@@ -74,7 +64,7 @@ static void read_file(const char *path, Autostart *a)
 		if (!in || !eq || *s == '#')
 			continue;
 		*eq = 0;
-		char *k = trim(s), *v = trim(eq + 1);
+		char *k = trimmed(s), *v = trimmed(eq + 1);
 		if (!strcmp(k, "Name") && !have_local)
 			snprintf(a->name, sizeof a->name, "%s", v);
 		else if (*lang && (snprintf(want, sizeof want, "Name[%s]", lang), !strcmp(k, want))) {

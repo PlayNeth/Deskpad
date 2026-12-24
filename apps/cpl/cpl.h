@@ -68,7 +68,7 @@ void logoff_dialog_open(void);     /* `deskpad-control logoff`: are you sure? */
 #include "browse.h"   /* (Browse...: common/browse.c) */
 
 /* sys.c: commands and files; logind and power profiles (D-Bus) */
-void sys_spawn(char *const argv[]);                          /* started on its own, not waited for */
+void cpl_draw_status(Widget *wd, Surface *s);
 void sys_shell(const char *cmd);                             /* the same for a shell line */
 void sys_capture(const char *cmd, char *out, size_t n);      /* what a command says (the C locale; 3 s at most) */
 void sys_capture_argv(char *const argv[], char *out, size_t n);   /* same, directly via execvp without a shell */

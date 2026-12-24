@@ -1,6 +1,7 @@
 /* What's been changed, on the record (text.h): letters put in or taken out, each still there with who did it and when, till that's
  * accepted or rejected. A run's is in its look, a paragraph's end's in the paragraph. */
 #include "text.h"
+#include "util.h"
 
 #include <pwd.h>
 #include <stdio.h>
@@ -8,13 +9,6 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
-
-static void *grown(void *p, size_t n)
-{
-	if (!(p = realloc(p, n)))
-		abort();
-	return p;
-}
 
 uint16_t doc_rev(Doc *d, int gone, const char *who, const char *when)
 {

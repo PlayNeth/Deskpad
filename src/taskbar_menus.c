@@ -27,14 +27,6 @@ static void ctx_unpin(const MenuItem *it)
 	quicklaunch_remove(ctx_id);
 }
 
-int tb_alive(Client *c)
-{
-	for (Client *k = clients; k; k = k->next)
-		if (k == c)
-			return 1;
-	return 0;
-}
-
 static const char *pin_label(int pinned_now)
 {
 	if (settings.modern)
@@ -102,7 +94,7 @@ static char ctx_key[300];        /* the group the open menu is about */
 static void pick_window(const MenuItem *it)
 {
 	Client *c = (Client *)it->data;
-	if (tb_alive(c))
+	if (client_alive(c))
 		client_activate(c);
 }
 
@@ -125,7 +117,7 @@ static void close_window(const MenuItem *it)
 	for (int i = 0; i < wl_n; i++)
 		if (&wl_items[i] == it)
 			wl_items[i].disabled = 1;
-	if (tb_alive(c))
+	if (client_alive(c))
 		client_close(c);
 }
 

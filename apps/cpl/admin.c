@@ -2,6 +2,7 @@
  * services, log and disks), each opened with a double-click; what each does in the status bar. */
 #include "cpl.h"
 #include "icons.h"
+#include "sys.h"
 
 #include <X11/keysym.h>
 #include <stdlib.h>

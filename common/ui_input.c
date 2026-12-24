@@ -1,6 +1,7 @@
 /* The toolkit's input: where the focus is and goes, the keys, the pointer's buttons and its moves. */
 #include "ui_internal.h"
 #include "input.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <stdlib.h>
@@ -188,7 +189,7 @@ static int key_lookup(UiWindow *uw, XKeyEvent *e, char *chars, int size, KeySym 
 		int ln = XLookupString(e, latin, sizeof latin, sym, NULL);
 		n = 0;
 		for (int i = 0; i < ln; i++)
-			ui_utf8_put(chars, &n, (unsigned char)latin[i]);
+			n += utf8_put((unsigned char)latin[i], chars + n);
 	}
 	return n;
 }

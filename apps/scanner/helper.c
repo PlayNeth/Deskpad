@@ -268,7 +268,7 @@ static int on_text(double x, double y, double tx, double ty, double dot, const c
 	return font_rows[at - font_chars][row] >> (4 - bit) & 1;
 }
 
-static uint32_t rgb(int r, int g, int b)
+static uint32_t packed(int r, int g, int b)
 {
 	r = r < 0 ? 0 : r > 255 ? 255 : r, g = g < 0 ? 0 : g > 255 ? 255 : g, b = b < 0 ? 0 : b > 255 ? 255 : b;
 	return 0xff000000u | (uint32_t)r << 16 | (uint32_t)g << 8 | (uint32_t)b;
@@ -283,19 +283,19 @@ static uint32_t landscape(double x, double y, double x0, double y0, double x1, d
 	static const int skies[6][3] = {{90, 150, 230}, {240, 150, 90}, {120, 90, 200}, {80, 180, 200}, {230, 110, 140}, {100, 160, 120}};
 	const int *sk = skies[hue % 6];
 	if (v > 0.8)   /* (the lake: the sky again, darker, in ripples) */
-		return rgb(sk[0] / 2 + (int)(20 * sin(y * 1.3)), sk[1] / 2 + 20, sk[2] / 2 + 40);
+		return packed(sk[0] / 2 + (int)(20 * sin(y * 1.3)), sk[1] / 2 + 20, sk[2] / 2 + 40);
 	if (v > hill)
-		return rgb(40 + hue * 12, 120 + (int)(50 * (v - hill) * 3), 50);
+		return packed(40 + hue * 12, 120 + (int)(50 * (v - hill) * 3), 50);
 	if (dx * dx + dy * dy < r * r)
-		return rgb(255, 220, 60);
-	return rgb(sk[0] + (int)(v * 100), sk[1] + (int)(v * 70), sk[2] + (int)(v * 20));
+		return packed(255, 220, 60);
+	return packed(sk[0] + (int)(v * 100), sk[1] + (int)(v * 70), sk[2] + (int)(v * 20));
 }
 
 /* the test page, at (x, y) millimetres on the glass (A4, 215.9 x 297) */
 static uint32_t test_page(double x, double y)
 {
 	if (on_text(x, y, 20, 14, 1.8, "DESKPAD TEST PAGE"))
-		return rgb(10, 36, 106);
+		return packed(10, 36, 106);
 	if (y >= 40 && y < 70 && x >= 20 && x < 196) {   /* (the colour bars) */
 		static const uint32_t bars[8] = {0xffc8c8c8, 0xffffff00, 0xff00ffff, 0xff00c000, 0xffff00ff, 0xffe00000, 0xff0000e0, 0xff000000};
 		int b = (int)((x - 20) / 22);
@@ -303,22 +303,22 @@ static uint32_t test_page(double x, double y)
 	}
 	if (y >= 74 && y < 86 && x >= 20 && x < 196) {   /* (the grey ramp) */
 		int g = (int)((x - 20) * 255 / 176);
-		return rgb(g, g, g);
+		return packed(g, g, g);
 	}
 	if (y >= 94 && y < 194 && x >= 20 && x < 196)
 		return landscape(x, y, 20, 94, 196, 194, 0);
 	if (y >= 204 && y < 264) {
 		double cx = x - 60, cy = y - 234, d = sqrt(cx * cx + cy * cy);
 		if (d < 30)   /* (a target: rings) */
-			return (int)(d / 3) & 1 ? rgb(255, 255, 255) : rgb(200, 30, 30);
+			return (int)(d / 3) & 1 ? packed(255, 255, 255) : packed(200, 30, 30);
 		if (x >= 110 && x < 196) {   /* (lines closer and closer: how fine it sees) */
 			double gap = 0.3 + (196 - x) / 86 * 2.5;
-			return fmod(y - 204, gap * 2) < gap ? rgb(0, 0, 0) : rgb(255, 255, 255);
+			return fmod(y - 204, gap * 2) < gap ? packed(0, 0, 0) : packed(255, 255, 255);
 		}
 	}
 	if (on_text(x, y, 20, 276, 0.9, "SCANNER AND CAMERA WIZARD"))
-		return rgb(90, 90, 90);
-	return rgb(255, 255, 255);
+		return packed(90, 90, 90);
+	return packed(255, 255, 255);
 }
 
 /* ---------- the fake scanner ---------- */
@@ -430,7 +430,7 @@ static int fake_scanimage(int argc, char **argv)
 				int g = (int)((c >> 16 & 255) * 30 + (c >> 8 & 255) * 59 + (c & 255) * 11) / 100;
 				if (lineart)
 					g = g < 128 ? 0 : 255;
-				c = rgb(g, g, g);
+				c = packed(g, g, g);
 			}
 			px[(size_t)y * (size_t)pw + (size_t)x] = c;
 		}
@@ -508,9 +508,9 @@ void fake_camera_ready(void)
 			for (int x = 0; x < w; x++) {
 				uint32_t c = landscape(x, y, 0, 0, w, h, k - 1);
 				if (on_text(x, y, 24, 24, 10, num))
-					c = rgb(255, 255, 255);
+					c = packed(255, 255, 255);
 				else if (on_text(x, y, 22, 22, 10, num) || on_text(x, y, 20, h - 34, 3, "DESKPAD TEST CAMERA"))
-					c = rgb(20, 20, 20);
+					c = packed(20, 20, 20);
 				px[(size_t)y * (size_t)w + (size_t)x] = c;
 			}
 		snprintf(path, sizeof path, "%s/IMG_%04d.JPG", dir, k);

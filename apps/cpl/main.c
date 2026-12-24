@@ -10,6 +10,7 @@
 #include "folderopts.h"
 #include "applets.h"
 #include "icons.h"
+#include "sys.h"
 
 #include <X11/Xatom.h>
 #include <X11/cursorfont.h>

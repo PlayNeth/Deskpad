@@ -8,13 +8,13 @@
 #include "bus.h"
 #include "config.h"
 #include "ui.h"
+#include "sys.h"
 
 #include <X11/Xatom.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #define LOGIN1 "org.freedesktop.login1"
@@ -24,17 +24,7 @@ static int inhibit_fd = -1;
 
 static void lock_now(void)
 {
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execlp("deskpad-lock", "deskpad-lock", (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		waitpid(p, NULL, 0);
+	sys_spawn((char *const[]){"deskpad-lock", NULL});
 }
 
 static int lock_on_sleep(void)

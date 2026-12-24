@@ -7,6 +7,7 @@
 #include "draw.h"
 #include "font.h"
 #include "icons.h"
+#include "sys.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -31,7 +32,7 @@ enum { TM_OPEN = 1, TM_CHECK, TM_HIDE, TM_QUIT };
 static Display *dpy;
 static Window root, sel_win, tray_win, tip_win;
 static UiWindow *owner;
-static Atom a_tray_sel, a_opcode, a_manager, a_xembed_info, a_me, a_ctrl;
+static Atom a_tray_sel, a_manager, a_xembed_info, a_me, a_ctrl;
 static Surface buf;
 static int tray_mode, nupdates, hidden_by_user, repo_ok, manual_check, hide_after_tip;
 static time_t last_check;
@@ -70,30 +71,9 @@ static int load_tray_mode(void)
 	return m;
 }
 
-static int has_text(const char *s)
-{
-	while (s && *s) {
-		if (*s != ' ' && *s != '\t' && *s != '\r' && *s != '\n')
-			return 1;
-		s++;
-	}
-	return 0;
-}
-
 static void spawn_updates(void)
 {
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execlp("deskpad-programs", "deskpad-programs", "updates", (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
-			;
+	sys_spawn((char *const[]){"deskpad-programs", "updates", NULL});
 }
 
 static void draw_icon(void)
@@ -114,18 +94,7 @@ static void draw_icon(void)
 	dcopy(buf.pm, tray_win, draw_gc(), 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
 }
 
-static void dock_icon(void)
-{
-	Window tray = XGetSelectionOwner(dpy, a_tray_sel);
-	if (!tray || !tray_win)
-		return;
-	XClientMessageEvent e = {.type = ClientMessage, .window = tray, .message_type = a_opcode, .format = 32};
-	e.data.l[0] = CurrentTime;
-	e.data.l[1] = 0;   /* SYSTEM_TRAY_REQUEST_DOCK */
-	e.data.l[2] = (long)tray_win;
-	XSendEvent(dpy, tray, False, NoEventMask, (XEvent *)&e);
-	XFlush(dpy);
-}
+static void dock_icon(void) { ui_tray_dock(tray_win); }
 
 static void status_text(char *t, size_t n)
 {
@@ -677,7 +646,6 @@ int tray_main(void)
 	char sname[40];
 	snprintf(sname, sizeof sname, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(dpy));
 	a_tray_sel = XInternAtom(dpy, sname, False);
-	a_opcode = XInternAtom(dpy, "_NET_SYSTEM_TRAY_OPCODE", False);
 	a_manager = XInternAtom(dpy, "MANAGER", False);
 	a_xembed_info = XInternAtom(dpy, "_XEMBED_INFO", False);
 

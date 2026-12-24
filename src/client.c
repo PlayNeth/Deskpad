@@ -214,6 +214,14 @@ static long get_cardinal(Window w, Atom prop, long fallback)
 	return v;
 }
 
+int client_alive(const Client *c)
+{
+	for (const Client *k = clients; k; k = k->next)
+		if (k == c)
+			return 1;
+	return 0;
+}
+
 int client_own_alt(const Client *c)
 {
 	return get_cardinal(c->win, atoms[DESKPAD_OWN_ALT], 0) != 0;

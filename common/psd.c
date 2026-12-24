@@ -15,6 +15,7 @@
 #define _GNU_SOURCE
 #include "psd.h"
 #include "i18n.h"
+#include "util.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -306,16 +307,7 @@ static int read_channel(const uint8_t *p, size_t len, int depth, int w, int h, i
 static size_t put_utf8(char *o, size_t room, unsigned cp)
 {
 	char b[4];
-	size_t k;
-	if (cp < 0x80)
-		b[0] = (char)cp, k = 1;
-	else if (cp < 0x800)
-		b[0] = (char)(0xc0 | cp >> 6), b[1] = (char)(0x80 | (cp & 0x3f)), k = 2;
-	else if (cp < 0x10000)
-		b[0] = (char)(0xe0 | cp >> 12), b[1] = (char)(0x80 | (cp >> 6 & 0x3f)), b[2] = (char)(0x80 | (cp & 0x3f)), k = 3;
-	else
-		b[0] = (char)(0xf0 | cp >> 18), b[1] = (char)(0x80 | (cp >> 12 & 0x3f)), b[2] = (char)(0x80 | (cp >> 6 & 0x3f)),
-		b[3] = (char)(0x80 | (cp & 0x3f)), k = 4;
+	size_t k = (size_t)utf8_put(cp, b);
 	if (k > room)
 		return 0;   /* (no room for the whole character: none of it) */
 	memcpy(o, b, k);

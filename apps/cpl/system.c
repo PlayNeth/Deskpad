@@ -10,6 +10,7 @@
 #include "hwinfo.h"
 #include "icons.h"
 #include "version.h"
+#include "sys.h"
 
 #include <ctype.h>
 #include <dirent.h>

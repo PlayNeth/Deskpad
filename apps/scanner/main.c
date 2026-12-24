@@ -18,6 +18,7 @@
 #include "font.h"
 #include "i18n.h"
 #include "icons.h"
+#include "sys.h"
 
 #include <errno.h>
 #include <ftw.h>
@@ -134,18 +135,7 @@ void numbered_name(const char *dir, const char *name, const char *ext, int *next
 
 void open_folder(const char *dir)
 {
-	pid_t p = fork();   /* (a child's child, so none is left to be waited for) */
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execlp("deskpad-explorer", "deskpad-explorer", dir, (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
-			;
+	sys_spawn((char *const[]){"deskpad-explorer", (char *)dir, NULL});
 }
 
 void tool_error(const char *out, char *err, size_t n)

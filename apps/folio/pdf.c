@@ -4,6 +4,7 @@
 #define _GNU_SOURCE
 #include "pdf.h"
 #include "crypt.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <math.h>
@@ -104,8 +105,6 @@ static int whole(Lex *l, long long *v)
 	l->at = i, *v = r;
 	return 1;
 }
-
-static int hexval(int c) { return isdigit(c) ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; }
 
 static void uncrypt(Pdf *p, int how, int num, int gen, const uint8_t *in, size_t n, uint8_t *out, size_t *m);
 

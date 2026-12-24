@@ -8,6 +8,7 @@
 #include "disks.h"
 #include "i18n.h"
 #include "version.h"
+#include "sys.h"
 
 #include <X11/keysym.h>
 #include <errno.h>
@@ -17,7 +18,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/statvfs.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #define MENU_H 20
@@ -1136,18 +1136,7 @@ static void do_open(void)
 	const Block *b = sel_block();
 	if (!b || !*b->mount)
 		return;
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execlp("deskpad-explorer", "deskpad-explorer", b->mount, (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
-			;
+	sys_spawn((char *const[]){"deskpad-explorer", (char *)b->mount, NULL});
 }
 
 static void cmd_props(void)

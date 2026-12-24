@@ -3,6 +3,7 @@
  * and exposes mounted network paths to Explorer. */
 #define _GNU_SOURCE
 #include "explorer.h"
+#include "config.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -28,22 +29,6 @@ static int nplaces;
 static UiWindow *dlg;
 static Widget *e_uri, *e_name, *c_save, *l_saved, *b_conn, *b_rem, *b_disc;
 static void (*on_open_cb)(const char *path);
-
-static int has_cmd(const char *cmd)
-{
-	const char *path = getenv("PATH");
-	if (!path)
-		return 0;
-	char buf[PATH_MAX];
-	for (const char *p = path; *p;) {
-		size_t l = strcspn(p, ":");
-		snprintf(buf, sizeof buf, "%.*s/%s", (int)l, p, cmd);
-		if (access(buf, X_OK) == 0)
-			return 1;
-		p += l + (p[l] == ':');
-	}
-	return 0;
-}
 
 static int run_sync(char *const argv[], char *err, size_t errn)
 {
@@ -226,7 +211,7 @@ int network_mount_uri(const char *uri, char *mount_out, size_t mount_n, char *er
 			snprintf(err, errn, "%s", _("Enter an smb:// or sftp:// address."));
 		return -1;
 	}
-	if (has_cmd("gio")) {
+	if (config_in_path("gio")) {
 		char *argv[] = {"gio", "mount", "--", (char *)uri, NULL};
 		char gerr[512] = "";
 		int rc = run_sync(argv, gerr, sizeof gerr);
@@ -245,7 +230,7 @@ int network_mount_uri(const char *uri, char *mount_out, size_t mount_n, char *er
 			return -1;
 		}
 	}
-	if (strncasecmp(uri, "sftp://", 7) == 0 && has_cmd("sshfs")) {
+	if (strncasecmp(uri, "sftp://", 7) == 0 && config_in_path("sshfs")) {
 		char base[PATH_MAX], tag[128], spec[600], hostpart[512], port[16] = "";
 		net_mount_base(base, sizeof base);
 		mkdir(base, 0700);
@@ -293,7 +278,7 @@ static int network_unmount_uri(const char *uri)
 		snprintf(norm, sizeof norm, "sftp://%s", uri + 6);
 		uri = norm;
 	}
-	if (has_cmd("gio")) {
+	if (config_in_path("gio")) {
 		char *argv[] = {"gio", "mount", "-u", "--", (char *)uri, NULL};
 		if (run_sync(argv, NULL, 0) == 0)
 			return 0;

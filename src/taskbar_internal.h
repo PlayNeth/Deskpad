@@ -86,7 +86,6 @@ int tb_ql_at(int x, int y);
 int tb_desk_at(int x, int y);
 
 /* taskbar_menus.c */
-int tb_alive(Client *c);
 void tb_app_context(const char *id, const char *command, int x, int y);
 void tb_window_list(const Group *g, int x);
 Client *tb_group_last_used(const Group *g);

@@ -4,6 +4,9 @@
  * recognized too, so Explorer never fights gvfsd-mtp for the USB interface. */
 #define _GNU_SOURCE
 #include "explorer.h"
+#include "config.h"
+#include "hwinfo.h"
+#include "sys.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -114,49 +117,14 @@ static void mtp_mount_path(int bus, int dev, char *out, size_t n)
 	snprintf(out, n, "%s/%d-%d", base, bus, dev);
 }
 
-static int read_trimmed(const char *path, char *out, size_t n)
-{
-	if (!n)
-		return 0;
-	*out = 0;
-	FILE *f = fopen(path, "r");
-	if (!f)
-		return 0;
-	if (!fgets(out, (int)n, f))
-		*out = 0;
-	fclose(f);
-	size_t l = strlen(out);
-	while (l && isspace((unsigned char)out[l - 1]))
-		out[--l] = 0;
-	size_t s = 0;
-	while (out[s] == ' ' || out[s] == '\t')
-		s++;
-	if (s)
-		memmove(out, out + s, l - s + 1);
-	return *out != 0;
-}
-
-static int in_path(const char *prog)
-{
-	const char *path = getenv("PATH");
-	char dirs[4096], p[4400];
-	snprintf(dirs, sizeof dirs, "%s", path && *path ? path : "/usr/local/bin:/usr/bin:/bin");
-	for (char *save = NULL, *d = strtok_r(dirs, ":", &save); d; d = strtok_r(NULL, ":", &save)) {
-		snprintf(p, sizeof p, "%s/%s", d, prog);
-		if (access(p, X_OK) == 0)
-			return 1;
-	}
-	return 0;
-}
-
 static int has_gvfs_mtp(void)
 {
 	const char *e = getenv("DESKPAD_GIO_MTP");
 	if (e && !strcmp(e, "1"))
-		return in_path("gio");
+		return config_in_path("gio");
 	if (e && !strcmp(e, "0"))
 		return 0;
-	if (!in_path("gio"))
+	if (!config_in_path("gio"))
 		return 0;
 	return access("/usr/lib/gvfsd-mtp", X_OK) == 0 || access("/usr/libexec/gvfsd-mtp", X_OK) == 0;
 }
@@ -167,11 +135,11 @@ static int pick_backend(void)
 {
 	if (has_gvfs_mtp())
 		return MTP_GIO;
-	if (in_path("aft-mtp-mount"))
+	if (config_in_path("aft-mtp-mount"))
 		return MTP_AFT;
-	if (in_path("jmtpfs"))
+	if (config_in_path("jmtpfs"))
 		return MTP_JMTPFS;
-	if (in_path("simple-mtpfs"))
+	if (config_in_path("simple-mtpfs"))
 		return MTP_SIMPLE;
 	return MTP_NONE;
 }
@@ -283,16 +251,16 @@ static int probe_sysfs_ifaces(const char *usb_root, const char *sysname)
 			continue;
 		char p[PATH_MAX], v[128], cls[16], sub[16], proto[16];
 		snprintf(p, sizeof p, "%s/%s/bInterfaceClass", usb_root, de->d_name);
-		read_trimmed(p, cls, sizeof cls);
+		hw_read(p, cls, sizeof cls);
 		if (!strcmp(cls, "07"))
 			printer = 1;
 		snprintf(p, sizeof p, "%s/%s/interface", usb_root, de->d_name);
-		if (read_trimmed(p, v, sizeof v) && strcasestr(v, "MTP"))
+		if (hw_read(p, v, sizeof v) && strcasestr(v, "MTP"))
 			mtp = 1;
 		snprintf(p, sizeof p, "%s/%s/bInterfaceSubClass", usb_root, de->d_name);
-		read_trimmed(p, sub, sizeof sub);
+		hw_read(p, sub, sizeof sub);
 		snprintf(p, sizeof p, "%s/%s/bInterfaceProtocol", usb_root, de->d_name);
-		read_trimmed(p, proto, sizeof proto);
+		hw_read(p, proto, sizeof proto);
 		if (!strcmp(cls, "06") && !strcmp(sub, "01") && !strcmp(proto, "01"))
 			ptp = 1;
 	}
@@ -317,7 +285,7 @@ static void unescape_mount(const char *src, char *dst, size_t n)
 
 static void spawn_lazy_unmount(const char *mp)
 {
-	const char *um = in_path("fusermount3") ? "fusermount3" : in_path("fusermount") ? "fusermount" : NULL;
+	const char *um = config_in_path("fusermount3") ? "fusermount3" : config_in_path("fusermount") ? "fusermount" : NULL;
 	if (!um)
 		return;
 	/* (double-fork so the lazy unmount never blocks Explorer and leaves no zombie to reap) */
@@ -407,22 +375,22 @@ static int scan_all(int allow_notify)
 				continue;
 			char p[PATH_MAX], t[64];
 			snprintf(p, sizeof p, "%s/%s/busnum", usb_root, sn);
-			if (!read_trimmed(p, t, sizeof t))
+			if (!hw_read(p, t, sizeof t))
 				continue;
 			int bus = atoi(t);
 			snprintf(p, sizeof p, "%s/%s/devnum", usb_root, sn);
-			if (!read_trimmed(p, t, sizeof t))
+			if (!hw_read(p, t, sizeof t))
 				continue;
 			int dev = atoi(t);
 			if (bus <= 0 || dev <= 0)
 				continue;
 			snprintf(p, sizeof p, "%s/%s/bDeviceClass", usb_root, sn);
-			if (read_trimmed(p, t, sizeof t) && !strcmp(t, "09"))
+			if (hw_read(p, t, sizeof t) && !strcmp(t, "09"))
 				continue;   /* (a USB hub) */
 
 			int maj = 0, min = 0;
 			snprintf(p, sizeof p, "%s/%s/dev", usb_root, sn);
-			if (read_trimmed(p, t, sizeof t))
+			if (hw_read(p, t, sizeof t))
 				sscanf(t, "%d:%d", &maj, &min);
 
 			int is_mtp = 0, no_probe = 0;
@@ -443,16 +411,16 @@ static int scan_all(int allow_notify)
 
 			char mfg[128] = "", prod[128] = "";
 			snprintf(p, sizeof p, "%s/%s/manufacturer", usb_root, sn);
-			read_trimmed(p, mfg, sizeof mfg);
+			hw_read(p, mfg, sizeof mfg);
 			snprintf(p, sizeof p, "%s/%s/product", usb_root, sn);
-			read_trimmed(p, prod, sizeof prod);
+			hw_read(p, prod, sizeof prod);
 			snprintf(p, sizeof p, "%s/%s/serial", usb_root, sn);
-			read_trimmed(p, m->serial, sizeof m->serial);
+			hw_read(p, m->serial, sizeof m->serial);
 			char vid[16] = "", pid[16] = "";
 			snprintf(p, sizeof p, "%s/%s/idVendor", usb_root, sn);
-			read_trimmed(p, vid, sizeof vid);
+			hw_read(p, vid, sizeof vid);
 			snprintf(p, sizeof p, "%s/%s/idProduct", usb_root, sn);
-			read_trimmed(p, pid, sizeof pid);
+			hw_read(p, pid, sizeof pid);
 			if (strlen(vid) == 4 && strlen(pid) == 4 && strspn(vid, "0123456789abcdefABCDEF") == 4 &&
 			    strspn(pid, "0123456789abcdefABCDEF") == 4)
 				snprintf(m->usbid, sizeof m->usbid, "%.4s:%.4s", vid, pid);
@@ -589,15 +557,6 @@ static void rescan_timer(void *arg)
 	arm_poll();
 }
 
-static const char *uev_field(const char *buf, size_t n, const char *key)
-{
-	size_t kl = strlen(key);
-	for (size_t i = 0; i < n; i += strlen(buf + i) + 1)
-		if (!strncmp(buf + i, key, kl) && buf[i + kl] == '=')
-			return buf + i + kl + 1;
-	return NULL;
-}
-
 static void on_uevent(void *arg)
 {
 	(void)arg;
@@ -606,8 +565,8 @@ static void on_uevent(void *arg)
 	int need_now = 0, need_later = 0;
 	while ((n = recv(uev_fd, buf, sizeof buf - 1, MSG_DONTWAIT)) > 0) {
 		buf[n] = 0;
-		const char *sub = uev_field(buf, (size_t)n, "SUBSYSTEM");
-		const char *act = uev_field(buf, (size_t)n, "ACTION");
+		const char *sub = uevent_field(buf, (size_t)n, "SUBSYSTEM");
+		const char *act = uevent_field(buf, (size_t)n, "ACTION");
 		if (!sub || !act || strcmp(sub, "usb") != 0)
 			continue;
 		if (!strcmp(act, "remove") || !strcmp(act, "unbind"))
@@ -1008,7 +967,7 @@ int mtp_do(const Volume *v, int what, DiskDone done, void *arg)
 		}
 		return 0;
 	}
-	const char *um = in_path("fusermount3") ? "fusermount3" : in_path("fusermount") ? "fusermount" : "umount";
+	const char *um = config_in_path("fusermount3") ? "fusermount3" : config_in_path("fusermount") ? "fusermount" : "umount";
 	char *argv[4];
 	if (!strcmp(um, "umount")) {
 		argv[0] = "umount";

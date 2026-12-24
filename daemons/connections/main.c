@@ -30,7 +30,7 @@
 
 static Display *dpy;
 static Window root;
-static Atom a_tray_sel, a_opcode, a_manager, a_xembed_info, a_me;
+static Atom a_tray_sel, a_manager, a_xembed_info, a_me;
 static UiWindow *owner;
 static struct {
 	Window win;
@@ -165,20 +165,8 @@ static void tray_draw(int which)
 
 static void dock(int which)
 {
-	Window tray = XGetSelectionOwner(dpy, a_tray_sel);
-	if (!tray || !trays[which].win)
-		return;
-	XEvent e = {0};
-	e.xclient.type = ClientMessage;
-	e.xclient.window = tray;
-	e.xclient.message_type = a_opcode;
-	e.xclient.format = 32;
-	e.xclient.data.l[0] = CurrentTime;
-	e.xclient.data.l[1] = 0;   /* SYSTEM_TRAY_REQUEST_DOCK */
-	e.xclient.data.l[2] = (long)trays[which].win;
-	XSendEvent(dpy, tray, False, NoEventMask, &e);
-	XFlush(dpy);
-	trays[which].docked = 1;
+	if (ui_tray_dock(trays[which].win))
+		trays[which].docked = 1;
 }
 
 static void tip_timeout(void *arg);
@@ -431,7 +419,6 @@ int main(int argc, char **argv)
 		char name[64];
 		snprintf(name, sizeof name, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(dpy));
 		a_tray_sel = XInternAtom(dpy, name, False);
-		a_opcode = XInternAtom(dpy, "_NET_SYSTEM_TRAY_OPCODE", False);
 		a_manager = XInternAtom(dpy, "MANAGER", False);
 		a_xembed_info = XInternAtom(dpy, "_XEMBED_INFO", False);
 		XSelectInput(dpy, root, StructureNotifyMask);   /* (a tray coming along announces itself on the root) */

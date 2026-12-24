@@ -100,12 +100,6 @@ static void list_add(const char *path)
 		nlist++;
 }
 
-static const char *base_name(const char *p)
-{
-	const char *s = strrchr(p, '/');
-	return s ? s + 1 : p;
-}
-
 /* ---------- the picture ---------- */
 
 /* the picture's place in the video area: as big as fits, its shape kept */
@@ -487,7 +481,7 @@ static void open_item(int i)
 	if (!m) {
 		snprintf(error_text, sizeof error_text, "%s", err);
 		char t[1400];
-		snprintf(t, sizeof t, _("%s can't be played.\n\n%s"), base_name(list[i]), err);
+		snprintf(t, sizeof t, _("%s can't be played.\n\n%s"), path_name(list[i]), err);
 		ui_message(_("Media Player"), t);
 		stopped = 1;
 		set_title();
@@ -1138,7 +1132,7 @@ static void playlist_fill(void)
 		return;
 	}
 	for (int i = 0; i < nlist; i++) {
-		snprintf(rows[i], sizeof rows[i], "%s%s", i == cur ? "\xe2\x96\xb6 " : "", base_name(list[i]));
+		snprintf(rows[i], sizeof rows[i], "%s%s", i == cur ? "\xe2\x96\xb6 " : "", path_name(list[i]));
 		items[i] = rows[i];
 	}
 	int sel = pl_list->value;

@@ -16,6 +16,7 @@
 #include "i18n.h"
 #include "icons.h"
 #include "ui.h"
+#include "sys.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -52,7 +53,7 @@ enum { T_WIFI, T_BT, T_MUTE, T_DND, T_NET, T_SHOT, T_SETTINGS, NTILES };
 
 static Display *dpy;
 static Window root, tray_win, panel;
-static Atom a_tray_sel, a_opcode, a_manager, a_xembed_info, a_workarea, a_shot_taken;
+static Atom a_tray_sel, a_manager, a_xembed_info, a_workarea, a_shot_taken;
 static int shot_wait;   /* (a screenshot asked for from the panel: it closes once that's read the screen) */
 static Surface tbuf, pbuf;
 static Hist hist[MAX_HIST];
@@ -216,35 +217,13 @@ static void tray_draw(void)
 	dcopy(tbuf.pm, tray_win, draw_gc(), 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
 }
 
-static void dock(void)
-{
-	Window tray = XGetSelectionOwner(dpy, a_tray_sel);
-	if (!tray || !tray_win)
-		return;
-	XClientMessageEvent e = {.type = ClientMessage, .window = tray, .message_type = a_opcode, .format = 32};
-	e.data.l[0] = CurrentTime;
-	e.data.l[1] = 0;   /* SYSTEM_TRAY_REQUEST_DOCK */
-	e.data.l[2] = (long)tray_win;
-	XSendEvent(dpy, tray, False, NoEventMask, (XEvent *)&e);
-	XFlush(dpy);
-}
+static void dock(void) { ui_tray_dock(tray_win); }
 
 /* ---------- what the quick actions act on ---------- */
 
 static void launch(const char *const argv[])
 {
-	pid_t p = fork();
-	if (p == 0) {   /* (on its own: not this program's child for long) */
-		setsid();
-		if (fork() == 0) {
-			execvp(argv[0], (char *const *)argv);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
-			;
+	sys_spawn((char *const *)argv);
 }
 
 /* a short command's first line (pactl's answers): 0 when it ran */
@@ -303,18 +282,6 @@ static void mute_ask(void)
 	ui_watch(mute_fd, mute_read, NULL);
 }
 
-static int read_int(const char *path)
-{
-	FILE *f = fopen(path, "r");
-	int v = -1;
-	if (f) {
-		if (fscanf(f, "%d", &v) != 1)
-			v = -1;
-		fclose(f);
-	}
-	return v;
-}
-
 static void read_backlight(void)
 {
 	bright_max = -1;
@@ -325,12 +292,12 @@ static void read_backlight(void)
 			continue;
 		char p[600];
 		snprintf(p, sizeof p, "/sys/class/backlight/%s/max_brightness", de->d_name);
-		int m = read_int(p);
+		int m = sys_read_int(p);
 		if (m > 0) {
 			snprintf(bright_name, sizeof bright_name, "%.63s", de->d_name);
 			bright_max = m;
 			snprintf(p, sizeof p, "/sys/class/backlight/%s/brightness", de->d_name);
-			bright_cur = read_int(p);
+			bright_cur = sys_read_int(p);
 		}
 	}
 	if (d)
@@ -909,7 +876,6 @@ void center_start(int (*invoke)(uint32_t id))
 	char name[40];
 	snprintf(name, sizeof name, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(dpy));
 	a_tray_sel = XInternAtom(dpy, name, False);
-	a_opcode = XInternAtom(dpy, "_NET_SYSTEM_TRAY_OPCODE", False);
 	a_manager = XInternAtom(dpy, "MANAGER", False);
 	a_xembed_info = XInternAtom(dpy, "_XEMBED_INFO", False);
 	a_workarea = XInternAtom(dpy, "_NET_WORKAREA", False);

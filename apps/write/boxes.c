@@ -13,8 +13,6 @@
 #include <string.h>
 #include <wctype.h>
 
-static RGB rgb(uint32_t c) { return (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c}; }
-
 static double len_unit(void) { return works_inches() ? 1440 : 566.929; }   /* (twips) */
 
 const char *const font_sizes[15] = {"8", "9", "10", "11", "12", "14", "16", "18", "20", "22", "24", "28", "36", "48", "72"};

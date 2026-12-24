@@ -40,6 +40,14 @@ void works_aside(UiWindow *box, UiWindow *owner, int x, int y, int w, int h);   
 
 void follow_link(const char *to);                     /* (opened, as the desktop opens what's of its kind) */
 
+/* the grid a table's button (the bar's i-th) drops down, as many rows and columns as are swept over: table() with those, or
+   another() to have them asked. Its events and its drawing are as the palette's */
+void sweep_open(UiWindow *win, const Widget *bar, int i, void (*table)(int rows, int cols), void (*another)(void));
+void sweep_close(void);
+int sweep_event(XEvent *e);
+void sweep_draw(UiWindow *win, Surface *s);
+
+void works_place(const char *path, char *dir, size_t n);   /* (where a file's boxes begin: at path, or the documents when there's none) */
 int works_inches(void);                              /* (the country measures in them) */
 
 /* a font by its family and size in the screen's pixels, kept open (family "": the interface's own fallback) */

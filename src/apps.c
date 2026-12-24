@@ -2,6 +2,7 @@
  * in Windows-style folders by category. */
 #include "deskpad.h"
 #include "util.h"
+#include "config.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -50,16 +51,6 @@ static unsigned generation;          /* bumped by every rescan (for whoever cach
 static int watch_fd = -1;            /* inotify on every applications folder (and where a missing one would go) */
 static long rescan_at = -1;          /* a change seen: rescan then (ms), once installs settle */
 
-static char *xstrdup(const char *s)
-{
-	char *d = strdup(s ? s : "");
-	if (!d) {
-		perror("deskpad");
-		exit(1);
-	}
-	return d;
-}
-
 static void *grow(void *p, int *cap, int need, size_t size)
 {
 	if (need <= *cap)
@@ -102,25 +93,6 @@ static int in_list(const char *list, const char *word)   /* "A;B;C;" contains wo
 		if (len == n && !strncmp(p, word, n))
 			return 1;
 		p = end ? end + 1 : NULL;
-	}
-	return 0;
-}
-
-int in_path(const char *prog)
-{
-	if (strchr(prog, '/'))
-		return access(prog, X_OK) == 0;
-	const char *path = getenv("PATH");
-	char buf[1024];
-	for (const char *p = path ? path : "/usr/bin:/bin"; *p;) {
-		const char *end = strchr(p, ':');
-		size_t len = end ? (size_t)(end - p) : strlen(p);
-		snprintf(buf, sizeof buf, "%.*s/%s", (int)len, p, prog);
-		if (access(buf, X_OK) == 0)
-			return 1;
-		if (!end)
-			break;
-		p = end + 1;
 	}
 	return 0;
 }
@@ -258,7 +230,7 @@ static void read_entry(const char *file, const char *id, const char *lang_full, 
 		return;
 	if ((*only && !in_list(only, "Deskpad")) || in_list(not, "Deskpad"))
 		return;
-	if (*tryexec && !in_path(tryexec))
+	if (*tryexec && !config_in_path(tryexec))
 		return;
 	int folder = (int)NFOLDERS - 1;
 	for (int i = 0; i < (int)NFOLDERS - 1; i++) {

@@ -1,15 +1,9 @@
 /* What has a text of its own in a document (text.h): its shapes, when there's something written in them, and its notes. */
 #include "../show/art.h"
+#include "util.h"
 
 #include <stdlib.h>
 #include <string.h>
-
-static void *grown(void *p, size_t n)
-{
-	if (!(p = realloc(p, n)))
-		abort();
-	return p;
-}
 
 Drawn *drawn_new(int kind, double w, double h)
 {

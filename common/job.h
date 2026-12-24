@@ -3,6 +3,8 @@
 #ifndef DESKPAD_JOB_H
 #define DESKPAD_JOB_H
 
+#include "sys.h"
+
 typedef struct Job Job;
 /* done: ok (it ended with 0; 7-Zip's 1 too: warnings), what it printed (all of it when captured, else its last
    lines) */
@@ -15,6 +17,5 @@ void job_cancel(Job *j);
 int job_cancelled(const Job *j);
 int job_status(const Job *j);         /* (in done(): what it exited with; -1: killed) */
 void job_wait(Job **pj, int ms);      /* blocks until *pj is no longer this job (its done() clears it), or ms pass */
-void argv_free(char **argv);          /* (a malloc'd argv of malloc'd strings) */
 
 #endif

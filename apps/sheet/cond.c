@@ -1,6 +1,7 @@
 /* Conditional formats: which cells they're on, and what each cell gets from them. Worked out as it's asked for (only what's
  * in sight is), and kept until something changes. */
 #include "book.h"
+#include "util.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -20,20 +21,12 @@ struct Found {
 	double at[5];              /* (where its marks are) */
 };
 
-static void *room(void *p, size_t n)
-{
-	void *q = realloc(p, n ? n : 1);
-	if (!q)
-		abort();
-	return q;
-}
-
 /* ---------- the list of them ---------- */
 
 Cond *cond_add(Tab *t, int at)
 {
 	if (!(t->ncond & (t->ncond - 1)))
-		t->cond = room(t->cond, (size_t)(t->ncond ? t->ncond * 2 : 1) * sizeof *t->cond);
+		t->cond = grown(t->cond, (size_t)(t->ncond ? t->ncond * 2 : 1) * sizeof *t->cond);
 	at = at < 0 || at > t->ncond ? t->ncond : at;
 	memmove(t->cond + at + 1, t->cond + at, (size_t)(t->ncond++ - at) * sizeof *t->cond);
 	t->cond[at] = (Cond){.lo = 10, .hi = 90};
@@ -57,7 +50,7 @@ Cond cond_copy(const Cond *c)
 {
 	Cond n = *c;
 	n.found = NULL, n.text = c->text ? strdup(c->text) : NULL;
-	n.q = memcpy(room(NULL, (size_t)c->nq * sizeof *n.q), c->nq ? c->q : &(Rect){0}, (size_t)c->nq * sizeof *n.q);
+	n.q = memcpy(grown(NULL, (size_t)c->nq * sizeof *n.q), c->nq ? c->q : &(Rect){0}, (size_t)c->nq * sizeof *n.q);
 	return n;
 }
 
@@ -107,7 +100,7 @@ static int meet(const Rect *a, const Rect *b, Rect *o)
 
 static void more(Cond *c, Rect q)
 {
-	c->q = room(c->q, (size_t)(c->nq + 1) * sizeof q);
+	c->q = grown(c->q, (size_t)(c->nq + 1) * sizeof q);
 	c->q[c->nq++] = q;
 }
 
@@ -335,7 +328,7 @@ char *cond_says(const Cond *c)
 		return NULL;
 	const char *const *t = texts[c->op & 3];
 	size_t l = strlen(c->text) * 4 + 100, n;
-	char *q = room(NULL, l), *o = room(NULL, l * 2 + 1);
+	char *q = grown(NULL, l), *o = grown(NULL, l * 2 + 1);
 	size_t k = 0;
 	for (const char *p = c->text; *p; p++) {   /* (a " in it twice; a % too, for what puts the cell in) */
 		if (*p == '"' || *p == '%')
@@ -362,7 +355,7 @@ void cond_set_says(Book *b, Cond *c, int slot)
 		return;
 	cond_corner(c, &r, &col), cell_name(at, sizeof at, r, col);
 	size_t n = 0, l = strlen(w) + 100;
-	o = room(NULL, l);
+	o = grown(NULL, l);
 	for (const char *p = w; *p; p++)
 		if (*p == '%') {
 			if (*++p == 's')
@@ -415,7 +408,7 @@ static struct Found *found(Book *b, int slot, Cond *c, int all)   /* (all: in or
 	double sum = 0, squares = 0;
 	free(f->v), *f = (struct Found){.stamp = cells_stamp, .lo = INFINITY, .hi = -INFINITY};
 	if (all)
-		f->v = room(NULL, (size_t)(cap = 64) * sizeof *f->v);
+		f->v = grown(NULL, (size_t)(cap = 64) * sizeof *f->v);
 	for (int i = 0; i < c->nq; i++)
 		for (int col = c->q[i].c0; col <= c->q[i].c1 && col < t->ncol; col++)
 			for (int r = c->q[i].r0; r <= c->q[i].r1 && r <= t->maxrow;) {
@@ -426,7 +419,7 @@ static struct Found *found(Book *b, int slot, Cond *c, int all)   /* (all: in or
 					continue;
 				}
 				if (all && n + BLOCK > cap)
-					f->v = room(f->v, (size_t)(cap = (cap + BLOCK) * 2) * sizeof *f->v);
+					f->v = grown(f->v, (size_t)(cap = (cap + BLOCK) * 2) * sizeof *f->v);
 				for (; r <= end; r++) {
 					int j = r & 255;
 					double d = k->v[j];

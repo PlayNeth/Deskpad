@@ -4,13 +4,14 @@
 #include "i18n.h"
 #include "toolband.h"
 #include "util.h"
+#include "sys.h"
+#include "config.h"
 
 #include <langinfo.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 void works_pattern(char *out, size_t n, const char *family, int bold, int italic)
@@ -650,14 +651,69 @@ void follow_link(const char *to)
 {
 	if (!*to || *to == '#' || *to == '-')
 		return;
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			execlp("xdg-open", "xdg-open", to, (char *)NULL);
+	sys_spawn((char *const[]){"xdg-open", (char *)to, NULL});
+}
+
+void works_place(const char *path, char *dir, size_t n)
+{
+	if (*path)
+		snprintf(dir, n, "%s", path);
+	else if (!config_user_dir("DOCUMENTS", "Documents", dir, n))
+		snprintf(dir, n, "%s", getenv("HOME") ? getenv("HOME") : "/");
+}
+
+/* the table's button drops a grid down: as many rows and columns as are swept over */
+static struct { UiWindow *win; int x, y, r, c; void (*table)(int rows, int cols); void (*another)(void); } sweep;
+enum { SW = 18, SR = 8, SC = 10 };
+void sweep_open(UiWindow *win, const Widget *bar, int i, void (*table)(int rows, int cols), void (*another)(void))
+{
+	sweep.win = win, sweep.r = sweep.c = 0, sweep.table = table, sweep.another = another;
+	sweep.x = tools_shown(bar, i) ? tools_x(bar, i) : win->w - SC * SW - 12, sweep.y = bar->y + TOOLS_H - 2;
+	ui_redraw(win);
+}
+void sweep_close(void) { sweep.win = NULL; }
+
+void sweep_draw(UiWindow *win, Surface *s)
+{
+	if (sweep.win != win)
+		return;
+	int w = SC * SW + 8, h = SR * SW + 26;
+	char t[48];
+	fill(s->pm, sweep.x, sweep.y, w, h, C_FACE), bevel(s->pm, sweep.x, sweep.y, w, h, BEVEL_RAISED);
+	for (int r = 0; r < SR; r++)
+		for (int c = 0; c < SC; c++) {
+			int in = r < sweep.r && c < sweep.c, x = sweep.x + 5 + c * SW, y = sweep.y + 5 + r * SW;
+			fill(s->pm, x, y, SW - 2, SW - 2, C_SHADOW), fill(s->pm, x + 1, y + 1, SW - 4, SW - 4, in ? C_SELECT : C_WINDOW);
 		}
-		_exit(0);
+	if (sweep.r)
+		snprintf(t, sizeof t, "%d x %d", sweep.r, sweep.c);
+	else
+		snprintf(t, sizeof t, "%s", _("Another size..."));
+	font_draw(ui_font(0), s, sweep.x + (w - font_width(ui_font(0), t, -1)) / 2, sweep.y + h - 8, C_TEXT, t, -1);
+}
+
+int sweep_event(XEvent *e)
+{
+	UiWindow *win = sweep.win;
+	if (!win || (e->type != MotionNotify && e->type != ButtonPress && e->type != ButtonRelease && e->type != KeyPress))
+		return 0;
+	if (e->type == KeyPress || e->xany.window != win->xwin) {
+		if (e->type == MotionNotify)
+			return 0;
+		sweep_close(), ui_redraw(win);
+		return e->type == KeyPress;
 	}
-	if (p > 0)
-		waitpid(p, NULL, 0);
+	int x = (e->type == MotionNotify ? e->xmotion.x : e->xbutton.x) - sweep.x - 5, y = (e->type == MotionNotify ? e->xmotion.y : e->xbutton.y) - sweep.y - 5, in = x >= -5 && y >= -5 && x < SC * SW + 3 && y < SR * SW + 21;
+	int c = in && y < SR * SW && y >= 0 && x >= 0 ? x / SW + 1 : 0, r = c ? y / SW + 1 : 0;
+	c = c > SC ? 0 : c, r = c ? r : 0;
+	if (r != sweep.r || c != sweep.c)
+		sweep.r = r, sweep.c = c, ui_redraw(win);
+	if (e->type == ButtonPress || (e->type == ButtonRelease && r)) {
+		sweep_close(), ui_redraw(win);
+		if (r)
+			sweep.table(r, c);
+		else if (in)
+			sweep.another();
+	}
+	return 1;
 }
