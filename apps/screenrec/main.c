@@ -742,48 +742,22 @@ static Widget *row(int page, int y, const char *label, int type, int w, const ch
 	return wd;
 }
 
-int main(int argc, char **argv)
+/* one's already running: it's the one that does it */
+static void tell_running(Display *d, Window running, int cmd)
 {
-	int cmd = CMD_SHOW;
-	for (int i = 1; i < argc; i++)
-		cmd = !strcmp(argv[i], "--bar") ? CMD_BAR : !strcmp(argv[i], "--record") ? CMD_RECORD
-		      : !strcmp(argv[i], "--pause") ? CMD_PAUSE : cmd;
-	signal(SIGPIPE, SIG_IGN);
-	ui_set_class("deskpad-screenrec");
-	setenv("DESKPAD_UNSCALED", "1", 0);   /* (its pictures are the screen's pixels: not scaled, yet) */
-	if (ui_init()) {
-		fprintf(stderr, "deskpad-screenrec: can't open the display\n");
-		return 1;
-	}
-	Display *d = ui_display();
-	a_me = XInternAtom(d, "_DESKPAD_SCREENREC", False);
-	a_do = XInternAtom(d, "_DESKPAD_SCREENREC_DO", False);
-	Window running = XGetSelectionOwner(d, a_me);
-	if (running != None) {   /* (one's already here: it's the one that does it) */
-		XEvent e = {0};
-		e.xclient.type = ClientMessage;
-		e.xclient.window = running;
-		e.xclient.message_type = a_do;
-		e.xclient.format = 32;
-		e.xclient.data.l[0] = cmd;
-		XSendEvent(d, running, False, NoEventMask, &e);
-		XSync(d, False);
-		return 0;
-	}
-	if (cmd == CMD_PAUSE)   /* (nothing is being recorded) */
-		return 0;
-	win = ui_window(_("Recorder"), W, H, 1);
-	if (!win)
-		return 1;
-	ui_window_icon_named(win, "deskpad-screenrec");
-	ui_main_window(win);
-	win->on_close = closing;
-	ui_event_hook(hook);
-	XSetSelectionOwner(d, a_me, win->xwin, CurrentTime);
-	Config *c = settings_load();
-	char t[PATH_MAX];
+	XEvent e = {0};
+	e.xclient.type = ClientMessage;
+	e.xclient.window = running;
+	e.xclient.message_type = a_do;
+	e.xclient.format = 32;
+	e.xclient.data.l[0] = cmd;
+	XSendEvent(d, running, False, NoEventMask, &e);
+	XSync(d, False);
+}
 
-	/* what's recorded */
+/* what's recorded: the box at the top */
+static void make_what(Display *d, const Config *c)
+{
 	ui_add(win, UI_GROUP, PAD, 6, W - 2 * PAD, 104, _("Record"));
 	/* (the boxes after their labels, in a column where the words leave room for one; the delay's box as wide as
 	   its longest choice, at the right) */
@@ -829,11 +803,12 @@ int main(int argc, char **argv)
 	pointer_k->value = config_bool(c, "screenrec", "pointer", 1);
 	minimize_k = ui_add(win, UI_CHECK, PAD + 12, 82, 400, 18, _("Minimize this window while recording"));
 	minimize_k->value = config_bool(c, "screenrec", "minimize", 1);
+}
 
-	/* how */
-	tabs = ui_add(win, UI_TABS, PAD, 118, W - 2 * PAD, 262, "");
-	const char *pages[] = {_("Video"), _("Audio"), _("File")};
-	ui_set_items(tabs, pages, 3);
+/* how: the picture's tab */
+static void make_video(const Config *c)
+{
+	char t[32];
 	int y = 152;
 	venc_c = row(0, y, _("Encoder:"), UI_COMBO, 240, "");
 	venc_c->on_change = venc_changed;
@@ -854,8 +829,12 @@ int main(int argc, char **argv)
 	const char *sizes[] = {_("As it is on the screen"), "2160", "1440", "1080", "720", "480"};
 	ui_set_items(size_c, sizes, 6);
 	size_c->value = pick_value(size_values, 6, config_int(c, "screenrec", "height", 0), 0);
+}
 
-	y = 152;
+/* ...the sound's */
+static void make_audio(const Config *c)
+{
+	int y = 152;
 	desktop_k = ui_add(win, UI_CHECK, PAD + 14, y, 380, 18, _("Record what the computer plays"));
 	desktop_k->value = config_bool(c, "screenrec", "desktop_audio", 1);
 	mic_k = ui_add(win, UI_CHECK, PAD + 14, y += 24, 380, 18, _("Record the microphone"));
@@ -877,8 +856,13 @@ int main(int argc, char **argv)
 	const char *ar[2] = {"48000 Hz", "44100 Hz"};
 	ui_set_items(arate_c, ar, 2);
 	arate_c->value = pick_value(arate_values, 2, config_int(c, "screenrec", "audio_rate", 48000), 0);
+}
 
-	y = 152;
+/* ...and the file's */
+static void make_file(const Config *c)
+{
+	char t[PATH_MAX];
+	int y = 152;
 	format_c = row(2, y, _("File format:"), UI_COMBO, 200, "");
 	const char *formats[8];
 	for (int i = 0; i < ncontainers; i++)
@@ -895,8 +879,10 @@ int main(int argc, char **argv)
 	Widget *br = ui_add(win, UI_BUTTON, W - PAD - 14 - 80, y - 1, 80, 23, _("Browse..."));
 	br->on_change = browse_clicked;
 	ui_on_page(br, tabs, 2);
+}
 
-	status_l = ui_add(win, UI_LABEL, PAD, 390, W - 2 * PAD, 16, "");
+static void make_buttons(void)
+{
 	/* (each as wide as its words: Pause's for Resume too, which it becomes) */
 	int rbw = ui_text_w(_("Record"), 0) + 16, pbw = ui_text_w(_("Pause"), 0) + 16, sbw = ui_text_w(_("Show in Folder"), 0) + 16;
 	pbw = ui_text_w(_("Resume"), 0) + 16 > pbw ? ui_text_w(_("Resume"), 0) + 16 : pbw;
@@ -913,13 +899,10 @@ int main(int argc, char **argv)
 	Widget *cl = ui_add(win, UI_BUTTON, W - PAD - 75, H - 33, 75, 23, _("Close"));
 	cl->is_cancel = 1;
 	cl->on_change = close_clicked;
+}
 
-	/* the encoders: the software ones at once, the graphics card's when their trials are over */
-	char wanted_v[64], wanted_a[64];
-	snprintf(wanted_v, sizeof wanted_v, "%s", config_get(c, "screenrec", "video_encoder", "libx264"));
-	snprintf(wanted_a, sizeof wanted_a, "%s", config_get(c, "screenrec", "audio_encoder", "libopus"));
-	int found = encoders_find();
-	list_encoders(wanted_v);
+static void list_audio_encoders(const char *wanted_a)
+{
 	const char *aitems[16];
 	for (int i = 0; i < naudio_encs; i++)
 		if (audio_encs[i].built) {
@@ -931,6 +914,11 @@ int main(int argc, char **argv)
 	int apick = aenc_c->value;
 	ui_set_items(aenc_c, aitems, naenc_shown);
 	aenc_c->value = naenc_shown ? (apick > 0 && apick < naenc_shown ? apick : 0) : -1;
+}
+
+/* the encoder there was, and what was chosen for it */
+static void choose_encoder(const Config *c, const char *wanted_v)
+{
 	if (nvenc_shown) {
 		venc_changed(NULL);
 		int rc = config_int(c, "screenrec", "rate_control", -1), preset = config_int(c, "screenrec", "preset", -1);
@@ -944,7 +932,65 @@ int main(int argc, char **argv)
 		rc_changed(NULL);
 	} else
 		venc_c->disabled = rc_c->disabled = preset_c->disabled = 1;
+}
+
+/* the encoders: the software ones at once, the graphics card's when their trials are over. (How many there are: none
+   without FFmpeg) */
+static int make_encoders(const Config *c)
+{
+	char wanted_v[64], wanted_a[64];
+	snprintf(wanted_v, sizeof wanted_v, "%s", config_get(c, "screenrec", "video_encoder", "libx264"));
+	snprintf(wanted_a, sizeof wanted_a, "%s", config_get(c, "screenrec", "audio_encoder", "libopus"));
+	int found = encoders_find();
+	list_encoders(wanted_v);
+	list_audio_encoders(wanted_a);
+	choose_encoder(c, wanted_v);
 	aenc_changed(NULL);
+	return found;
+}
+
+int main(int argc, char **argv)
+{
+	int cmd = CMD_SHOW;
+	for (int i = 1; i < argc; i++)
+		cmd = !strcmp(argv[i], "--bar") ? CMD_BAR : !strcmp(argv[i], "--record") ? CMD_RECORD
+		      : !strcmp(argv[i], "--pause") ? CMD_PAUSE : cmd;
+	signal(SIGPIPE, SIG_IGN);
+	ui_set_class("deskpad-screenrec");
+	setenv("DESKPAD_UNSCALED", "1", 0);   /* (its pictures are the screen's pixels: not scaled, yet) */
+	if (ui_init()) {
+		fprintf(stderr, "deskpad-screenrec: can't open the display\n");
+		return 1;
+	}
+	Display *d = ui_display();
+	a_me = XInternAtom(d, "_DESKPAD_SCREENREC", False);
+	a_do = XInternAtom(d, "_DESKPAD_SCREENREC_DO", False);
+	Window running = XGetSelectionOwner(d, a_me);
+	if (running != None) {
+		tell_running(d, running, cmd);
+		return 0;
+	}
+	if (cmd == CMD_PAUSE)   /* (nothing is being recorded) */
+		return 0;
+	win = ui_window(_("Recorder"), W, H, 1);
+	if (!win)
+		return 1;
+	ui_window_icon_named(win, "deskpad-screenrec");
+	ui_main_window(win);
+	win->on_close = closing;
+	ui_event_hook(hook);
+	XSetSelectionOwner(d, a_me, win->xwin, CurrentTime);
+	Config *c = settings_load();
+	make_what(d, c);
+	tabs = ui_add(win, UI_TABS, PAD, 118, W - 2 * PAD, 262, "");
+	const char *pages[] = {_("Video"), _("Audio"), _("File")};
+	ui_set_items(tabs, pages, 3);
+	make_video(c);
+	make_audio(c);
+	make_file(c);
+	status_l = ui_add(win, UI_LABEL, PAD, 390, W - 2 * PAD, 16, "");
+	make_buttons();
+	int found = make_encoders(c);
 	config_free(c);
 	set_status("%s", !found ? _("FFmpeg wasn't found: nothing can be recorded.")
 	                        : _("Looking for the graphics card's encoders..."));
