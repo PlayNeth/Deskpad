@@ -21846,3 +21846,9 @@ msgstr "Mudar a cada:"
 
 msgid "Next Desktop Picture"
 msgstr "Imagem seguinte do ambiente de trabalho"
+
+msgid "Set as Desktop Background"
+msgstr "Definir como fundo do ambiente de trabalho"
+
+msgid "Add to Slide Show"
+msgstr "Adicionar aos diapositivos"

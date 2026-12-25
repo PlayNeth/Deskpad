@@ -21772,3 +21772,9 @@ msgstr "更换间隔："
 
 msgid "Next Desktop Picture"
 msgstr "下一张桌面图片"
+
+msgid "Set as Desktop Background"
+msgstr "设置为桌面背景"
+
+msgid "Add to Slide Show"
+msgstr "添加到幻灯片放映"

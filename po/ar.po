@@ -22142,3 +22142,9 @@ msgstr "التغيير كل:"
 
 msgid "Next Desktop Picture"
 msgstr "صورة سطح المكتب التالية"
+
+msgid "Set as Desktop Background"
+msgstr "تعيين كخلفية لسطح المكتب"
+
+msgid "Add to Slide Show"
+msgstr "إضافة إلى عرض الشرائح"

@@ -5,7 +5,10 @@
  *   that came in a download shouldn't run unseen. Trusting it marks it as allowed to run. */
 #define _GNU_SOURCE
 #include "explorer.h"
+#include "browse.h"
+#include "image.h"
 #include "openwith.h"
+#include "slides.h"
 #include "util.h"
 
 #include <errno.h>
@@ -65,6 +68,24 @@ void archive_run(const char *mode, char **paths, int n)
 		argv[2 + i] = paths[i];
 	explorer_launch(argv, NULL);
 	free(argv);
+}
+
+int picture_is(const char *name) { return file_has_ext(name, image_exts); }
+
+static void desktop_told(int kept)
+{
+	if (kept)
+		ui_deskpad_command("reload");
+	else
+		ui_message(_("Explorer"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
+}
+
+void picture_to_desktop(const char *path) { desktop_told(wallpaper_set(path, NULL) == 0); }
+
+void pictures_to_show(char **paths, int n)
+{
+	if (n > 0)
+		desktop_told(slides_put(paths, n) == 0);
 }
 
 int launcher_is(const char *path)

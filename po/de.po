@@ -21846,3 +21846,9 @@ msgstr "Bild ändern alle:"
 
 msgid "Next Desktop Picture"
 msgstr "Nächstes Desktopbild"
+
+msgid "Set as Desktop Background"
+msgstr "Als Desktophintergrund festlegen"
+
+msgid "Add to Slide Show"
+msgstr "Zur Diashow hinzufügen"

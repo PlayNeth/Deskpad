@@ -8,6 +8,50 @@
 
 #define SAY(...) (printf(__VA_ARGS__), bad = 1)
 
+/* wallpaper_set and slides_put (Explorer's, Paint's): what deskpad.conf and the list say after */
+static int from_elsewhere(const char *dir)
+{
+	int bad = 0;
+	char conf[1024], list[1024], p[5][1024], *some[5];
+	config_path(conf, sizeof conf, "deskpad.conf");
+	config_path(list, sizeof list, "slideshow.list");
+	unlink(list);
+	for (int i = 0; i < 5; i++)
+		snprintf(some[i] = p[i], sizeof p[i], "%s/put %d.png", dir, i);
+	static const struct { const char *was, *asked, *is; } fits[] = {{NULL, NULL, "(none)"}, {"center", NULL, "center"}, {"tile", NULL, "fill"},
+	                                                                {"stretch", "tile", "tile"}, {"tile", "center", "center"}};
+	for (int i = 0; i < 5; i++) {
+		Config *c = config_load("/dev/null");
+		if (fits[i].was)
+			config_set(c, "desktop", "fit", fits[i].was);
+		config_set(c, "taskbar", "clock", "true");
+		config_set_bool(c, "slideshow", "on", 1);
+		if (config_save(c, conf) || wallpaper_set(p[i], fits[i].asked))
+			SAY("wallpaper_set: couldn't be kept\n");
+		config_free(c);
+		c = config_load(conf);
+		if (strcmp(config_get(c, "desktop", "wallpaper", ""), p[i]) || strcmp(config_get(c, "desktop", "fit", "(none)"), fits[i].is) ||
+		    config_bool(c, "slideshow", "on", 1) || !config_bool(c, "taskbar", "clock", 0))
+			SAY("wallpaper_set %d: laid out as %s\n", i, config_get(c, "desktop", "fit", "(none)"));
+		config_free(c);
+	}
+	if (wallpaper_set("/two\nlines.png", NULL) != -1 || wallpaper_set("relative.png", NULL) != -1)
+		SAY("wallpaper_set: a path that can't be kept was taken\n");
+	for (int step = 0; step < 4; step++) {   /* (one: not on yet; the same: nor then; two more: on; one that can't be kept) */
+		static char odd[] = "/two\nlines.png";
+		char *one[] = {odd};
+		if (slides_put(step == 3 ? one : some + (step == 2), step == 2 ? 2 : 1) != (step == 3 ? -1 : 0))
+			SAY("slides_put %d: not as it should have gone\n", step);
+		Config *c = config_load(conf);
+		Slides s;
+		slides_load(&s, c);
+		if (s.on != (step > 1) || s.n != (step > 1 ? 3 : 1) || slides_shown(&s) != s.n)
+			SAY("slides_put %d: %d listed, %d shown, on %d\n", step, s.n, slides_shown(&s), s.on);
+		slides_free(&s), config_free(c);
+	}
+	return bad;
+}
+
 int main(int argc, char **argv)
 {
 	int bad = 0;
@@ -76,5 +120,5 @@ int main(int argc, char **argv)
 	if (!slides_next(&t, "", &seed))
 		SAY("one picture, and it didn't come\n");
 	slides_free(&s), slides_free(&t), config_free(c);
-	return bad;
+	return bad | from_elsewhere(dir);
 }

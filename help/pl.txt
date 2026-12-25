@@ -19,11 +19,13 @@ Pulpit to ekran za wszystkimi oknami. Jego ikony otwierają najczęściej używa
 1. Kliknij prawym przyciskiem myszy pulpit i wybierz polecenie Właściwości.
 2. Na karcie Tło wybierz obraz lub kolor.
 3. Kliknij przycisk OK.
+- Możesz też kliknąć prawym przyciskiem myszy obraz w Eksploratorze lub na pulpicie i wybrać polecenie Ustaw jako tło pulpitu.
 # Aby obraz pulpitu zmieniał się sam
 1. Kliknij prawym przyciskiem myszy pulpit, wybierz polecenie Właściwości, a na karcie Tło kliknij przycisk Pokaz slajdów....
 2. Zaznacz pole przy każdym obrazie, który ma być pokazywany. Przycisk Dodaj... dodaje własne obrazy, a Dodaj folder... wszystkie obrazy z folderu.
 3. Wybierz, jak długo każdy ma być widoczny, i Losowo, jeśli kolejność ma być dowolna, a następnie kliknij przycisk OK w obu oknach.
 - Polecenie Następny obraz pulpitu w menu pulpitu od razu pokazuje następny obraz.
+- Aby dodać obrazy do pokazu z Eksploratora lub z pulpitu, zaznacz je, kliknij jeden z nich prawym przyciskiem myszy i wybierz polecenie Dodaj do pokazu slajdów.
 > display
 > trash
 

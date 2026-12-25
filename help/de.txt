@@ -19,11 +19,13 @@ Der Desktop ist der Bildschirm hinter allen Fenstern. Seine Symbole öffnen die 
 1. Klicken Sie mit der rechten Maustaste auf den Desktop, und wählen Sie "Eigenschaften".
 2. Wählen Sie auf der Registerkarte "Hintergrund" ein Bild oder eine Farbe.
 3. Klicken Sie auf "OK".
+- Oder klicken Sie im Explorer oder auf dem Desktop mit der rechten Maustaste auf ein Bild, und wählen Sie "Als Desktophintergrund festlegen".
 # So wechselt das Desktopbild von selbst
 1. Klicken Sie mit der rechten Maustaste auf den Desktop, wählen Sie "Eigenschaften" und auf der Registerkarte "Hintergrund" die Option "Diashow...".
 2. Setzen Sie ein Häkchen neben jedes Bild, das gezeigt werden soll. Mit "Hinzufügen..." nehmen Sie eigene Bilder auf, mit "Ordner hinzufügen..." alle Bilder eines Ordners.
 3. Wählen Sie, wie lange jedes Bild bleibt, und "Zufällige Wiedergabe" für eine zufällige Reihenfolge. Klicken Sie dann in beiden Fenstern auf "OK".
 - "Nächstes Desktopbild" im Menü des Desktops zeigt sofort das nächste Bild.
+- Um Bilder aus dem Explorer oder vom Desktop in die Diashow aufzunehmen, markieren Sie sie, klicken mit der rechten Maustaste auf eines davon und wählen "Zur Diashow hinzufügen".
 > display
 > trash
 

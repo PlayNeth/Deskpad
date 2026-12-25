@@ -19,11 +19,13 @@ El escritorio es la pantalla que queda detrás de todas las ventanas. Sus iconos
 1. Haga clic con el botón secundario en el escritorio y elija Propiedades.
 2. En la ficha Fondo, elija una imagen o un color.
 3. Elija Aceptar.
+- O haga clic con el botón secundario en una imagen, en el Explorador o en el escritorio, y elija Establecer como fondo de escritorio.
 # Para que el escritorio cambie de imagen por sí solo
 1. Haga clic con el botón secundario en el escritorio, elija Propiedades y, en la ficha Fondo, elija Presentación....
 2. Marque cada imagen que deba mostrarse. Agregar... incorpora imágenes propias, y Agregar carpeta... todas las de una carpeta.
 3. Elija cuánto permanece cada una, y Orden aleatorio para que no sigan un orden fijo; después, elija Aceptar en las dos ventanas.
 - Siguiente imagen del escritorio, en el menú del escritorio, pasa enseguida a la siguiente.
+- Para poner imágenes en la presentación desde el Explorador o el escritorio, selecciónelas, haga clic con el botón secundario en una y elija Agregar a la presentación.
 > display
 > trash
 

@@ -22,7 +22,8 @@
 enum {
 	M_OPEN = 1, M_EXPLORE, M_OPENWITH, M_CUT, M_COPY, M_COPY_PATH, M_LINK, M_DELETE, M_RENAME, M_PROPS, M_EMPTY,
 	M_BY_NAME, M_BY_TYPE, M_BY_SIZE, M_BY_DATE, M_AUTO, M_GRID, M_LINEUP, M_SHOW, M_REFRESH, M_PASTE, M_PASTE_LINK, M_UNDO_LAST,
-	M_NEW_FOLDER, M_NEW_SHORTCUT, M_NEW_TEXT, M_NEXT_PICTURE, M_DESK_PROPS, M_EXTRACT_HERE, M_EXTRACT_TO, M_ARCHIVE, M_SCAN, M_TEMPLATE = 100
+	M_NEW_FOLDER, M_NEW_SHORTCUT, M_NEW_TEXT, M_NEXT_PICTURE, M_DESK_PROPS, M_EXTRACT_HERE, M_EXTRACT_TO, M_ARCHIVE, M_SCAN,
+	M_WALLPAPER, M_SLIDESHOW, M_TEMPLATE = 100
 };
 
 static int menu_item = -1;   /* (the icon the menu's for; -1: the desktop's) */
@@ -57,6 +58,17 @@ static void chosen(UiWindow *uw, int id)
 		int n = desk_selected_paths(&v);
 		archive_run(id == M_EXTRACT_HERE ? "--extract-here" : id == M_EXTRACT_TO ? "--extract-to" : id == M_SCAN ? "--scan"
 		                                                                                               : "--add", v, n);
+		xsel_free_paths(v, n);
+		break;
+	}
+	case M_WALLPAPER:
+	case M_SLIDESHOW: {
+		char **v;
+		int n = desk_selected_paths(&v);
+		if (id == M_WALLPAPER && n == 1)
+			picture_to_desktop(v[0]);
+		else if (id == M_SLIDESHOW)
+			pictures_to_show(v, n);
 		xsel_free_paths(v, n);
 		break;
 	}
@@ -194,12 +206,15 @@ static void desktop_menu(int x_root, int y_root)
 
 static void item_menu(int i, int x_root, int y_root, int extended)
 {
-	UiMenuItem m[24];
-	int n = 0, files = 0, arcs = 1;
+	UiMenuItem m[26];
+	int n = 0, files = 0, arcs = 1, pics = 1;
 	for (int k = 0; k < desk_nitems; k++) {
 		files += desk_items[k].sel && desk_items[k].kind == D_FILE;
-		if (desk_items[k].sel)   /* (archives alone: Extract) */
-			arcs &= desk_items[k].kind == D_FILE && !desk_items[k].dir && !desk_items[k].launcher && archive_is(desk_items[k].name);
+		if (desk_items[k].sel) {   /* (archives alone: Extract; pictures alone: onto the desktop) */
+			int file = desk_items[k].kind == D_FILE && !desk_items[k].dir && !desk_items[k].launcher;
+			arcs &= file && archive_is(desk_items[k].name);
+			pics &= file && picture_is(desk_items[k].name);
+		}
 	}
 	const Item *it = &desk_items[i];
 	m[n++] = (UiMenuItem){.label = _("Open"), .id = M_OPEN, .bold = 1};
@@ -207,6 +222,10 @@ static void item_menu(int i, int x_root, int y_root, int extended)
 		m[n++] = (UiMenuItem){.label = _("Explore"), .id = M_EXPLORE};
 	if (it->kind == D_FILE && !it->dir && !it->launcher)
 		m[n++] = (UiMenuItem){.label = _("Open With..."), .id = M_OPENWITH};
+	if (pics && files == 1)
+		m[n++] = (UiMenuItem){.label = _("Set as Desktop Background"), .id = M_WALLPAPER};
+	if (pics && files)
+		m[n++] = (UiMenuItem){.label = _("Add to Slide Show"), .id = M_SLIDESHOW};
 	if (it->kind == D_TRASH)
 		m[n++] = (UiMenuItem){.label = _("Empty Recycle Bin"), .id = M_EMPTY, .disabled = !desk_trash_full};
 	m[n++] = (UiMenuItem){.separator = 1};

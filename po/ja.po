@@ -21772,3 +21772,9 @@ msgstr "切り替え間隔:"
 
 msgid "Next Desktop Picture"
 msgstr "次のデスクトップの画像"
+
+msgid "Set as Desktop Background"
+msgstr "デスクトップの背景に設定"
+
+msgid "Add to Slide Show"
+msgstr "スライド ショーに追加"

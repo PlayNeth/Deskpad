@@ -177,6 +177,9 @@ void explorer_open(const char *path);
 int launcher_is(const char *path);                  /* a .desktop file */
 int archive_is(const char *name);   /* (an archive, by its name's ending) */
 void archive_run(const char *mode, char **paths, int n);   /* deskpad-archive --extract-here, --extract-to, --add */
+int picture_is(const char *name);   /* (one the desktop can show, by its name's ending) */
+void picture_to_desktop(const char *path);        /* its picture, in place of what was there */
+void pictures_to_show(char **paths, int n);       /* into its slide show */
 int launcher_read(const char *path, Launcher *l);   /* 0 when it's one */
 void launcher_drop(const char *path, char **files, int n);   /* (files dropped on it: asked first when not trusted) */
 

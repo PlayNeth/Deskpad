@@ -19,11 +19,13 @@ The desktop is the screen behind every window. Its icons open the places used mo
 1. Right-click the desktop and choose Properties.
 2. On the Background tab, choose a picture or a color.
 3. Choose OK.
+- Or right-click a picture, in Explorer or on the desktop, and choose Set as Desktop Background.
 # To have the desktop change its picture by itself
 1. Right-click the desktop, choose Properties, and choose Slide Show... on the Background tab.
 2. Put a check mark by each picture to be shown. Add... brings in pictures of your own, and Add Folder... all of a folder's.
 3. Choose how long each stays, and Shuffle for them to come in no fixed order, then OK in both windows.
 - Next Desktop Picture, in the desktop's menu, goes on to the next one at once.
+- To put pictures in the show from Explorer or the desktop, select them, right-click one and choose Add to Slide Show.
 > display
 > trash
 

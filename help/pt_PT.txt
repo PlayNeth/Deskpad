@@ -19,11 +19,13 @@ O ambiente de trabalho é o ecrã que fica por trás de todas as janelas. Os seu
 1. Clique com o botão direito do rato no ambiente de trabalho e escolha Propriedades.
 2. No separador Fundo, escolha uma imagem ou uma cor.
 3. Escolha OK.
+- Ou clique com o botão direito do rato numa imagem, no Explorador ou no ambiente de trabalho, e escolha Definir como fundo do ambiente de trabalho.
 # Para que o ambiente de trabalho mude de imagem sozinho
 1. Clique com o botão direito do rato no ambiente de trabalho, escolha Propriedades e, no separador Fundo, escolha Diapositivos....
 2. Assinale cada imagem que deve aparecer. Adicionar... inclui imagens suas, e Adicionar pasta... todas as de uma pasta.
 3. Escolha quanto tempo fica cada uma e, para que não sigam uma ordem fixa, Aleatório. Depois, escolha OK nas duas janelas.
 - Imagem seguinte do ambiente de trabalho, no menu do ambiente de trabalho, passa logo à seguinte.
+- Para juntar imagens a partir do Explorador ou do ambiente de trabalho, selecione-as, clique com o botão direito do rato numa delas e escolha Adicionar aos diapositivos.
 > display
 > trash
 

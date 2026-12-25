@@ -21920,3 +21920,9 @@ msgstr "Смена рисунка:"
 
 msgid "Next Desktop Picture"
 msgstr "Следующий фоновый рисунок"
+
+msgid "Set as Desktop Background"
+msgstr "Сделать фоновым рисунком рабочего стола"
+
+msgid "Add to Slide Show"
+msgstr "Добавить в слайд-шоу"

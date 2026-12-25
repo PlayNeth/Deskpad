@@ -21920,3 +21920,9 @@ msgstr "Zmieniaj co:"
 
 msgid "Next Desktop Picture"
 msgstr "Następny obraz pulpitu"
+
+msgid "Set as Desktop Background"
+msgstr "Ustaw jako tło pulpitu"
+
+msgid "Add to Slide Show"
+msgstr "Dodaj do pokazu slajdów"

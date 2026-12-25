@@ -313,6 +313,18 @@ static void archive_selected(int id)
 	xsel_free_paths(v, n);
 }
 
+/* the selected pictures, on the desktop: one as its picture, or all of them in its slide show */
+static void pictures_selected(int id)
+{
+	char **v;
+	int n = selected_paths(&v);
+	if (id == M_WALLPAPER && n == 1)
+		picture_to_desktop(v[0]);
+	else if (id == M_SLIDESHOW)
+		pictures_to_show(v, n);
+	xsel_free_paths(v, n);
+}
+
 /* the selected folders, each in a tab of its own */
 static void open_in_tabs(void)
 {
@@ -374,6 +386,7 @@ void menu_chosen(UiWindow *uw, int id)
 	case M_RESTORE: restore_selected(); break;
 	case M_SEND_DESKTOP: send_to_desktop(); break;
 	case M_EXTRACT_HERE: case M_EXTRACT_TO: case M_SCAN: case M_ARCHIVE: archive_selected(id); break;
+	case M_WALLPAPER: case M_SLIDESHOW: pictures_selected(id); break;
 	case M_OPTIONS: folderopts_open(0, options_applied); break;
 	case M_NEWTAB: tab_open(cwd, 1); break;
 	case M_COMPUTER: navigate(COMPUTER, 1); break;
@@ -516,10 +529,10 @@ void list_context(Widget *wd, int item, int x_root, int y_root)
 		int files = n > 0 && !dirs_any(sel, n), nw = files ? with_menu() : 0;
 		static UiMenuItem send[1];
 		send[0] = (UiMenuItem){.label = _("Desktop (create shortcut)"), .id = M_SEND_DESKTOP};
-		int arcs = files;   /* (archives alone: Extract; anything: Add to Archive) */
+		int arcs = files, pics = files;   /* (archives alone: Extract; anything: Add to Archive; pictures alone: onto the desktop) */
 		for (int i = 0; i < n; i++)
-			arcs &= archive_is(ents[sel[i]].name);
-		UiMenuItem m[24];
+			arcs &= archive_is(ents[sel[i]].name), pics &= picture_is(ents[sel[i]].name);
+		UiMenuItem m[26];
 		int k = 0;
 		m[k++] = (UiMenuItem)MB(_("Open"), M_OPEN, 0);
 		if (in_search && one)
@@ -531,6 +544,10 @@ void list_context(Widget *wd, int item, int x_root, int y_root)
 			int pinned = tree_pinned(pin_target);
 			m[k++] = (UiMenuItem)MI(pinned ? _("Unpin from Quick access") : _("Pin to Quick access"), pinned ? M_UNPIN : M_PIN, 0);
 		}
+		if (pics && one)
+			m[k++] = (UiMenuItem)MI(_("Set as Desktop Background"), M_WALLPAPER, 0);
+		if (pics)
+			m[k++] = (UiMenuItem)MI(_("Add to Slide Show"), M_SLIDESHOW, 0);
 		m[k++] = (UiMenuItem)SEP;
 		if (arcs) {
 			m[k++] = (UiMenuItem)MI(_("Extract Here"), M_EXTRACT_HERE, 0);

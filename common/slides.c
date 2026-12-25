@@ -107,6 +107,53 @@ int slides_save_list(const Slides *s)
 	return bad ? -1 : 0;
 }
 
+/* ---------- set from elsewhere: Explorer, Paint ---------- */
+
+static Config *settings(char *path, size_t n)
+{
+	config_path(path, n, "deskpad.conf");
+	return config_load(path);
+}
+
+int wallpaper_set(const char *path, const char *fit)
+{
+	char conf[1024];
+	if (path[0] != '/' || strpbrk(path, "\r\n"))   /* (it's kept on a line) */
+		return -1;
+	Config *c = settings(conf, sizeof conf);
+	config_set(c, "desktop", "wallpaper", path);
+	if (fit || !strcmp(config_get(c, "desktop", "fit", ""), "tile"))   /* (a photo over and over: a tile was there before it) */
+		config_set(c, "desktop", "fit", fit ? fit : "fill");
+	config_set_bool(c, "slideshow", "on", 0);   /* (this one, and it stays) */
+	int bad = config_save(c, conf);
+	config_free(c);
+	return bad ? -1 : 0;
+}
+
+int slides_put(char *const *paths, int n)
+{
+	char conf[1024];
+	Config *c = settings(conf, sizeof conf);
+	Slides s;
+	slides_load(&s, c);
+	int bad = 0;
+	for (int i = 0; i < n; i++) {
+		int at = slides_add(&s, paths[i], 1);
+		if (at < 0)
+			bad = 1;
+		else
+			s.in[at] = 1;   /* (listed already, but not shown) */
+	}
+	bad |= slides_save_list(&s) != 0;
+	if (!s.on && slides_shown(&s) > 1) {
+		config_set_bool(c, "slideshow", "on", 1);   /* (and nothing else: what isn't said there stays as it comes) */
+		bad |= config_save(c, conf) != 0;
+	}
+	slides_free(&s);
+	config_free(c);
+	return bad ? -1 : 0;
+}
+
 /* ---------- the order ---------- */
 
 static unsigned rnd(unsigned *x)   /* (xorshift: the same order from the same seed, wherever it's worked out) */

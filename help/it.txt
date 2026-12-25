@@ -19,11 +19,13 @@ Il desktop è lo schermo dietro tutte le finestre. Le sue icone aprono le posizi
 1. Fare clic con il pulsante destro sul desktop e scegliere Proprietà.
 2. Nella scheda Sfondo, scegliere un'immagine o un colore.
 3. Scegliere OK.
+- Oppure fare clic con il pulsante destro su un'immagine, in Esplora risorse o sul desktop, e scegliere Imposta come sfondo del desktop.
 # Per fare in modo che l'immagine del desktop cambi da sola
 1. Fare clic con il pulsante destro sul desktop, scegliere Proprietà e, nella scheda Sfondo, scegliere Presentazione....
 2. Selezionare la casella di ogni immagine da mostrare. Aggiungi... consente di aggiungere immagini proprie, Aggiungi cartella... tutte quelle di una cartella.
 3. Scegliere quanto resta ogni immagine e, per un ordine qualsiasi, Riproduzione casuale, quindi scegliere OK in entrambe le finestre.
 - Immagine successiva del desktop, nel menu del desktop, passa subito alla successiva.
+- Per inserire immagini nella presentazione da Esplora risorse o dal desktop, selezionarle, fare clic con il pulsante destro su una di esse e scegliere Aggiungi alla presentazione.
 > display
 > trash
 

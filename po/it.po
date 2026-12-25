@@ -21846,3 +21846,9 @@ msgstr "Cambia ogni:"
 
 msgid "Next Desktop Picture"
 msgstr "Immagine successiva del desktop"
+
+msgid "Set as Desktop Background"
+msgstr "Imposta come sfondo del desktop"
+
+msgid "Add to Slide Show"
+msgstr "Aggiungi alla presentazione"

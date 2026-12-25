@@ -33,6 +33,11 @@ int slides_save_list(const Slides *s);            /* 0 on success */
    none comes again before that, nor twice running); NULL when there's no other */
 const char *slides_next(const Slides *s, const char *now, unsigned *seed);
 
+/* what other programs do to the desktop's picture (deskpad.conf, and the list): 0 when it's kept. "reload" is then to be told to
+   Deskpad (ui_deskpad_command) */
+int wallpaper_set(const char *path, const char *fit);   /* this one, and no slide show (fit NULL: laid out as the last was, but not tiled) */
+int slides_put(char *const *paths, int n);              /* these in the show too, which begins once there are two to show */
+
 /* the picture that's on the desktop, as Deskpad says on the root window ("": none): 0 when it hasn't said */
 int slides_current(Display *d, char *out, size_t n);
 void slides_say(Display *d, const char *path);

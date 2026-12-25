@@ -12,6 +12,7 @@
 #include "image.h"
 #include "imgio.h"
 #include "paint.h"
+#include "slides.h"
 #include "version.h"
 
 #include <X11/Xutil.h>
@@ -560,14 +561,7 @@ static void wallpaper(int tiled)
 	snprintf(path, sizeof path, "%s/Paint Wallpaper.png", dir);
 	if (write_file(path))
 		return;
-	char conf[1024];
-	config_path(conf, sizeof conf, "deskpad.conf");
-	Config *c = config_load(conf);
-	config_set(c, "desktop", "wallpaper", path);
-	config_set(c, "desktop", "fit", image_fits[tiled ? 3 : 2]);
-	config_set_bool(c, "slideshow", "on", 0);   /* (this one, and it stays) */
-	config_save(c, conf);
-	config_free(c);
+	wallpaper_set(path, image_fits[tiled ? FIT_TILE : FIT_CENTER]);
 	ui_deskpad_command("reload");
 }
 
