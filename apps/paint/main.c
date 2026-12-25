@@ -2,6 +2,7 @@
  * the canvas, the status bar; the menus and their dialogs (Flip and Rotate, Stretch and Skew, Attributes, Custom
  * Zoom, Edit Colors), and the Fonts bar of the text tool. Pictures are opened and saved through FFmpeg. */
 #define _GNU_SOURCE
+#include "colorfield.h"
 #include "recent.h"
 #include "adv.h"
 #include "browse.h"
@@ -881,32 +882,6 @@ static void zoom_dialog(void)
 static UiWindow *ec_win;
 static Widget *ec_spec, *ec_lum, *ec_r, *ec_g, *ec_b, *ec_prev;
 static double ec_h, ec_s, ec_l;   /* (0..1) */
-
-static uint32_t hsl_rgb(double h, double s, double l)
-{
-	double q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, c[3];
-	double t[3] = {h + 1.0 / 3, h, h - 1.0 / 3};
-	for (int i = 0; i < 3; i++) {
-		double x = t[i] < 0 ? t[i] + 1 : t[i] > 1 ? t[i] - 1 : t[i];
-		c[i] = x < 1.0 / 6 ? p + (q - p) * 6 * x : x < 0.5 ? q : x < 2.0 / 3 ? p + (q - p) * (2.0 / 3 - x) * 6 : p;
-	}
-	return (uint32_t)(c[0] * 255 + 0.5) << 16 | (uint32_t)(c[1] * 255 + 0.5) << 8 | (uint32_t)(c[2] * 255 + 0.5);
-}
-
-static void rgb_hsl(uint32_t c, double *h, double *s, double *l)
-{
-	double r = (c >> 16 & 255) / 255.0, g = (c >> 8 & 255) / 255.0, b = (c & 255) / 255.0;
-	double mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
-	*l = (mx + mn) / 2;
-	if (mx == mn) {
-		*h = *s = 0;
-		return;
-	}
-	double d = mx - mn;
-	*s = *l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
-	*h = mx == r ? (g - b) / d + (g < b ? 6 : 0) : mx == g ? (b - r) / d + 2 : (r - g) / d + 4;
-	*h /= 6;
-}
 
 static uint32_t ec_color(void) { return hsl_rgb(ec_h, ec_s, ec_l); }
 

@@ -22230,3 +22230,15 @@ msgstr "إظهار الثواني"
 
 msgid "Show week numbers in the calendar"
 msgstr "إظهار أرقام الأسابيع في التقويم"
+
+msgid "Pick Color"
+msgstr "انتقاء لون"
+
+msgid "Pick Again"
+msgstr "انتقاء لون آخر"
+
+msgid "The color's code is on the clipboard."
+msgstr "رمز اللون موجود في الحافظة."
+
+msgid "Another program is holding the mouse. Try again in a moment."
+msgstr "يستحوذ برنامج آخر على الماوس. أعد المحاولة بعد لحظات."

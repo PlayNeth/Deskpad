@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """desktest.py PROGRAMS FOLDER XSERVER [PART...]: what's by the clock, used as it's meant to be, on an X server of its own:
-Keep Awake, the low disk space warning, the clock's seconds and the calendar's weeks. Prints problems only."""
-import datetime, os, re, subprocess, sys, time
-from PIL import ImageGrab
+Keep Awake, the low disk space warning, the clock's seconds and the calendar's
+weeks; and Magnifier's Pick Color. Prints problems only."""
+import colorsys, datetime, os, re, subprocess, sys, time
+from PIL import Image, ImageGrab
 
 PROGS, DIR, XSERVER = sys.argv[1:4]
 PARTS = sys.argv[4:]
@@ -69,7 +70,7 @@ def has(color, box):   # (how many pixels there are of it, there)
 
 class Session:
     """an X server and the desktop on it, with these settings (and environment)"""
-    def __init__(self, conf, size='1024x768x24', args=(), **env):
+    def __init__(self, conf, **env):
         n = len(os.listdir(DIR))
         home = f'{DIR}/home{n}'
         self.conf = home + '/c/deskpad/deskpad.conf'
@@ -77,7 +78,7 @@ class Session:
         open(self.conf, 'w').write(conf)
         open(LOG, 'w').close()
         r, w = os.pipe()
-        self.x = subprocess.Popen([XSERVER, '-displayfd', str(w), '-screen', '0', size, '-nolisten', 'tcp', *args], pass_fds=(w,),
+        self.x = subprocess.Popen([XSERVER, '-displayfd', str(w), '-screen', '0', '1024x768x24', '-nolisten', 'tcp'], pass_fds=(w,),
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(w)
         num = b''
@@ -447,7 +448,93 @@ def calendar(s, what, first, rtl=False):   # (first: the day its weeks start on,
     run('xdotool', 'key', 'Escape')
 
 
-for f in awake, lowdisk, clock:
+# ---------- Magnifier's Pick Color ----------
+def picker():
+    pic = Image.new('RGB', (1024, 768))   # (no pixel like the one beside it)
+    pic.putdata([((x * 7 + y * 13) % 256, (x * 31 + y * 3) % 256, (x * 5 + y * 101) % 256) for y in range(768) for x in range(1024)])
+    pic.save(DIR + '/pixels.png')
+    for size in 100, 150, 200:
+        s = Session(f'[accessibility]\ntext_size = {size}\n\n[desktop]\nwallpaper = {DIR}/pixels.png\nwallpaper_mode = center\nicons = false\n\n[notifications]\nlow_disk = false\n')
+        try:
+            pick(s, size, pic)
+        finally:
+            s.end()
+
+
+def pick(s, size, pic):
+    if screen().getpixel((500, 400)) != pic.getpixel((500, 400)):
+        return say('the picture made for it is not on the screen as it is')
+
+    def clip():
+        return run('xclip', '-o', '-selection', 'clipboard')
+
+    def start(x, y):
+        run('xdotool', 'mousemove', x, y)
+        p = subprocess.Popen([PROGS + '/deskpad-magnifier', '--pick'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        lens = window('deskpad-colorlens')
+        if not lens:
+            say(f'at {size}%: nothing came up beside the pointer')
+        time.sleep(0.3)
+        return p, lens
+
+    def code(x, y):
+        return '#%02X%02X%02X' % pic.getpixel((x, y))
+
+    subprocess.run(['xclip', '-selection', 'clipboard'], input=b'before', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for how in ['key', 'Escape'], ['click', 3]:
+        p, lens = start(300, 300)
+        run('xdotool', *how)
+        if not until(lambda: p.poll() is not None, 3):
+            say(f'{how[1]} did not give it up')
+            p.kill()
+        if clip() != 'before':
+            say(f'given up with {how[1]}, the clipboard has {clip()}')
+    for x, y in (411, 305), (0, 0), (1023, 640), (700, 700):   # (in the middle, in the corners: never over what's looked at)
+        p, lens = start(x, y)
+        if lens and (lens[0] < 0 or lens[1] < 0 or lens[0] + lens[2] > 1024 or lens[1] + lens[3] > 768 or
+                     (lens[0] - 7 <= x < lens[0] + lens[2] + 7 and lens[1] - 7 <= y < lens[1] + lens[3] + 7)):
+            say(f'at {size}%, {x} {y}: what it shows is at', lens)
+        if lens:   # (its middle square is that pixel, and those beside it those there)
+            for dx, dy in (0, 0), (-2, 1), (3, -4):
+                if 0 <= x + dx < 1024 and 0 <= y + dy < 768:
+                    at = [int(lens[k] + (3 + (6 + d) * 9 + 4.5) * size / 100) for k, d in ((0, dx), (1, dy))]
+                    if screen().getpixel(tuple(at)) != pic.getpixel((x + dx, y + dy)):
+                        say(f'at {size}%, {x} {y}: it shows another color {dx}, {dy} from there')
+        if (x, y) == (411, 305):
+            run('xdotool', 'key', 'Right', 'Right', 'Down'), time.sleep(0.3)
+            x, y = x + 2, y + 1
+        run('xdotool', 'click', 1)
+        if not until(lambda: 'Pick Color' in run('xdotool', 'getactivewindow', 'getwindowname'), 4) or not until(lambda: clip() == code(x, y), 3):
+            say(f'at {size}%: {code(x, y)} at {x} {y} came out as {clip()}')
+        if (x, y) == (700, 700):
+            time.sleep(0.4)
+            wx, wy, w, h = active()
+            r, g, b = pic.getpixel((x, y))
+            hue, li, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+            click(wx + w - 40 * size / 100, wy + 52 * size / 100)
+            if clip() != f'rgb({r}, {g}, {b})':
+                say('its RGB copied:', clip())
+            click(wx + w - 40 * size / 100, wy + 80 * size / 100)
+            got = [int(v) for v in re.findall(r'\d+', clip())]
+            if not clip().startswith('hsl(') or len(got) != 3 or max(abs(a - b) for a, b in zip(got, (hue * 360, sat * 100, li * 100))) > 0.51:
+                say(f'its HSL copied: {clip()}, not {hue * 360:.1f} {sat * 100:.1f} {li * 100:.1f}')
+        run('xdotool', 'key', 'Escape')
+        if not until(lambda: p.poll() is not None, 3):
+            say('its window did not close')
+            p.kill()
+    # (from Magnifier's button)
+    m = subprocess.Popen([PROGS + '/deskpad-magnifier'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    until(lambda: 'Magnifier' in run('xdotool', 'getactivewindow', 'getwindowname'))
+    time.sleep(0.6)
+    x, y, w, h = active()
+    click(x + 420, y + 15)
+    if not window('deskpad-colorlens'):
+        say("Magnifier's button brought nothing up")
+    run('xdotool', 'key', 'Escape')
+    m.kill(), m.wait()
+
+
+for f in awake, lowdisk, clock, picker:
     if not PARTS or f.__name__ in PARTS:
         part = f.__name__
         try:

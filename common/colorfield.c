@@ -61,3 +61,29 @@ int color_parse(const char *t, RGB *c)
 	*c = (RGB){(unsigned char)r, (unsigned char)g, (unsigned char)b};
 	return 1;
 }
+
+uint32_t hsl_rgb(double h, double s, double l)
+{
+	double q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, c[3];
+	double t[3] = {h + 1.0 / 3, h, h - 1.0 / 3};
+	for (int i = 0; i < 3; i++) {
+		double x = t[i] < 0 ? t[i] + 1 : t[i] > 1 ? t[i] - 1 : t[i];
+		c[i] = x < 1.0 / 6 ? p + (q - p) * 6 * x : x < 0.5 ? q : x < 2.0 / 3 ? p + (q - p) * (2.0 / 3 - x) * 6 : p;
+	}
+	return (uint32_t)(c[0] * 255 + 0.5) << 16 | (uint32_t)(c[1] * 255 + 0.5) << 8 | (uint32_t)(c[2] * 255 + 0.5);
+}
+
+void rgb_hsl(uint32_t c, double *h, double *s, double *l)
+{
+	double r = (c >> 16 & 255) / 255.0, g = (c >> 8 & 255) / 255.0, b = (c & 255) / 255.0;
+	double mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+	*l = (mx + mn) / 2;
+	if (mx == mn) {
+		*h = *s = 0;
+		return;
+	}
+	double d = mx - mn;
+	*s = *l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+	*h = mx == r ? (g - b) / d + (g < b ? 6 : 0) : mx == g ? (b - r) / d + 2 : (r - g) / d + 4;
+	*h /= 6;
+}

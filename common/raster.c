@@ -802,8 +802,8 @@ int img_grab(Image *im, Display *d, Drawable src, int x, int y, int w, int h)
 		for (int r = 0; r < h; r++)
 			for (int c = 0; c < w; c++) {
 				unsigned long p = XGetPixel(xi, c, r);
-				uint32_t R = rm ? (uint32_t)((p >> rs & rm) * 255 / rm) : 0, G = gm ? (uint32_t)((p >> gs & gm) * 255 / gm) : 0,
-				         B = bm ? (uint32_t)((p >> bs & bm) * 255 / bm) : 0;
+				uint32_t R = rm ? (uint32_t)(((p >> rs & rm) * 255 + rm / 2) / rm) : 0, G = gm ? (uint32_t)(((p >> gs & gm) * 255 + gm / 2) / gm) : 0,
+				         B = bm ? (uint32_t)(((p >> bs & bm) * 255 + bm / 2) / bm) : 0;   /* (to the nearest) */
 				im->px[(size_t)r * (size_t)w + c] = 0xff000000 | R << 16 | G << 8 | B;
 			}
 	}

@@ -177,6 +177,7 @@ Risorse del computer elenca i dischi. Un'unità USB o un CD vi compare quando vi
 - Registratore: registra lo schermo come video, oppure solo l'audio
 - Prompt dei comandi: esegue comandi
 - Lente di ingrandimento e Tastiera su schermo: per vedere e digitare più facilmente
+- Preleva colore, nella Lente di ingrandimento, prende un colore da qualsiasi punto dello schermo: puntarlo e fare clic (i tasti di direzione spostano di un pixel alla volta, Esc annulla). Il codice viene copiato negli Appunti e può essere copiato anche come RGB o HSL.
 - Task Manager: i programmi in esecuzione e il carico del computer
 > notepad-developer
 > paint-advanced

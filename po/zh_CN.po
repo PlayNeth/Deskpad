@@ -21855,3 +21855,15 @@ msgstr "显示秒"
 
 msgid "Show week numbers in the calendar"
 msgstr "在日历中显示周数"
+
+msgid "Pick Color"
+msgstr "拾取颜色"
+
+msgid "Pick Again"
+msgstr "再次拾取"
+
+msgid "The color's code is on the clipboard."
+msgstr "颜色代码已复制到剪贴板。"
+
+msgid "Another program is holding the mouse. Try again in a moment."
+msgstr "另一个程序正在占用鼠标。请稍后再试。"

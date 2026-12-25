@@ -1,9 +1,12 @@
 /* deskpad-magnifier: Magnifier, as Windows XP's is: a window (always on top) showing the screen around the
  * pointer, bigger (2 to 9 times), its colours inverted if wanted. The part of the screen is read every frame
- * (XGetImage) and blown up here: each pixel repeated, with SSE2, the inverting too. */
+ * (XGetImage) and blown up here: each pixel repeated, with SSE2, the inverting too. Pick Color (pick.c) takes a color
+ * from the screen. */
 #define _GNU_SOURCE
 #include "config.h"
 #include "i18n.h"
+#include "pick.h"
+#include "sys.h"
 #include "ui.h"
 
 #include <X11/Xatom.h>
@@ -20,7 +23,7 @@
 #define FRAME_MS 33
 
 static UiWindow *win;
-static Widget *view, *zoom_l, *zoom_c, *invert_c, *follow_c;
+static Widget *view, *zoom_l, *zoom_c, *invert_c, *follow_c, *pick_b;
 static Display *dpy;
 static int zoom = 2, invert;
 static uint32_t *buf;   /* (the picture shown: view's size, 32 bits a pixel) */
@@ -169,6 +172,12 @@ static void follow_changed(Widget *w)   /* (always on top, or an ordinary window
 	XFlush(dpy);
 }
 
+static void pick_clicked(Widget *w)
+{
+	(void)w;
+	sys_spawn((char *const[]){"deskpad-magnifier", "--pick", NULL});
+}
+
 static void layout(UiWindow *uw)
 {
 	BFont *f = ui_font(0);
@@ -181,6 +190,8 @@ static void layout(UiWindow *uw)
 	invert_c->x = x, invert_c->y = 7, invert_c->w = font_width(f, invert_c->text, -1) + 24, invert_c->h = 18;
 	x += invert_c->w + 12;
 	follow_c->x = x, follow_c->y = 7, follow_c->w = font_width(f, follow_c->text, -1) + 24, follow_c->h = 18;
+	x += follow_c->w + 12;
+	pick_b->x = x, pick_b->y = 4, pick_b->w = font_width(f, pick_b->text, -1) + 24, pick_b->h = 23;
 	int vh = uw->h - BAR_H;
 	view->x = 0, view->y = BAR_H, view->w = uw->w, view->h = vh > 0 ? vh : 0;
 }
@@ -210,8 +221,10 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 	return 0;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+	if (argc > 1 && !strcmp(argv[1], "--pick"))
+		return pick_main();
 	signal(SIGPIPE, SIG_IGN);
 	ui_set_class("deskpad-magnifier");
 	setenv("DESKPAD_UNSCALED", "1", 0);   /* (its pictures are the screen's pixels: not scaled, yet) */
@@ -250,6 +263,8 @@ int main(void)
 	follow_c = ui_add(win, UI_CHECK, 0, 0, 10, 10, _("Always on top"));
 	follow_c->value = 1;
 	follow_c->on_change = follow_changed;
+	pick_b = ui_add(win, UI_BUTTON, 0, 0, 10, 10, _("Pick Color"));
+	pick_b->on_change = pick_clicked;
 	view = ui_add(win, UI_CUSTOM, 0, 0, 10, 10, "");
 	view->draw = draw_view;
 	view->keep_ltr = 1;   /* (the screen as it is, only bigger, in a window laid out right to left) */

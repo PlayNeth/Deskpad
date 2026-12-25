@@ -177,6 +177,7 @@ Mi PC muestra los discos. Una unidad USB o un CD aparece ahí al insertarlo.
 - Grabadora: graba la pantalla como vídeo, o solo el sonido
 - Símbolo del sistema: ejecuta comandos
 - Ampliador y Teclado en pantalla: para ver y escribir con más facilidad
+- Seleccionar color, en el Ampliador, toma un color de cualquier punto de la pantalla: señálelo y haga clic (las teclas de dirección mueven un píxel cada vez y Esc cancela). Su código se copia en el Portapapeles, y también se puede copiar como RGB o HSL.
 - Administrador de tareas: los programas en ejecución y lo ocupado que está el equipo
 > notepad-developer
 > paint-advanced

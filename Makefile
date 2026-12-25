@@ -133,6 +133,8 @@ common/exif.o apps/explorer/props.o apps/media/viewer.o: common/exif.h
 EXTRA_services = common/bus.o
 LIBS_services = $(BUS_LIBS)
 EXTRA_events = common/job.o
+# (Pick Color reads the screen as the screenshot does)
+EXTRA_magnifier = common/raster.o
 EXTRA_sysinfo = common/hwinfo.o common/spd.o
 common/spd.o apps/sysinfo/main.o: common/spd.h
 EXTRA_notes = apps/notepad/view.o apps/notepad/text.o apps/notepad/syntax.o apps/notepad/colors.o $(PROOF_OBJ)

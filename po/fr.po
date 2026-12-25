@@ -21930,3 +21930,15 @@ msgstr "Afficher les secondes"
 
 msgid "Show week numbers in the calendar"
 msgstr "Afficher les numéros de semaine dans le calendrier"
+
+msgid "Pick Color"
+msgstr "Prélever une couleur"
+
+msgid "Pick Again"
+msgstr "Recommencer"
+
+msgid "The color's code is on the clipboard."
+msgstr "Le code de la couleur est dans le Presse-papiers."
+
+msgid "Another program is holding the mouse. Try again in a moment."
+msgstr "Un autre programme retient la souris. Réessayez dans un instant."

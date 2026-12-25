@@ -351,8 +351,9 @@ step() {
 	# (what's by the clock: Keep Awake)
 	# (what's by the clock: Keep Awake, the low disk space warning)
 	# (what's by the clock: Keep Awake, the low disk space warning, its seconds and weeks)
+	# (what's by the clock: Keep Awake, the low disk space warning, its seconds and weeks; and Magnifier's Pick Color)
 	desktest)
-		m=$(missing $XSERVER xdotool xprop xwininfo) || m=$(pymissing PIL) && { skip desktest "$m"; return; }
+		m=$(missing $XSERVER xdotool xprop xwininfo xclip) || m=$(pymissing PIL) && { skip desktest "$m"; return; }
 		need_fix || { skip desktest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		simple desktest problems sess env XSERVER="$XSERVER" bash "$T/desktest/desktest.sh" "$WORK/plain" $DESKTEST_PARTS;;
 	idletest)

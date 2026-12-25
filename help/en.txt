@@ -177,6 +177,7 @@ My Computer lists the disks. A USB drive or a CD appears there when it is put in
 - Recorder: records the screen as video, or the sound alone
 - Command Prompt: runs commands
 - Magnifier and On-Screen Keyboard: for seeing and typing more easily
+- Pick Color, in Magnifier, takes a color from anywhere on the screen: point at it and click (the arrow keys move a pixel at a time, Escape gives up). Its code goes on the clipboard, and can be copied as RGB or HSL too.
 - Task Manager: the programs running, and how busy the computer is
 > notepad-developer
 > paint-advanced

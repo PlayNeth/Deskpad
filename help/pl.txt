@@ -177,6 +177,7 @@ Mój komputer wyświetla listę dysków. Dysk USB lub płyta CD pojawia się tam
 - Rejestrator: nagrywa ekran jako wideo lub sam dźwięk
 - Wiersz polecenia: wykonuje polecenia
 - Lupa i Klawiatura ekranowa: ułatwiają widzenie i pisanie
+- Pobierz kolor w programie Lupa pobiera kolor z dowolnego miejsca ekranu: wskaż go i kliknij (klawisze strzałek przesuwają o jeden piksel, Esc anuluje). Jego kod trafia do Schowka; można go też skopiować jako RGB lub HSL.
 - Menedżer zadań: uruchomione programy i obciążenie komputera
 > notepad-developer
 > paint-advanced

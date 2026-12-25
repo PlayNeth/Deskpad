@@ -22005,3 +22005,15 @@ msgstr "Показывать секунды"
 
 msgid "Show week numbers in the calendar"
 msgstr "Показывать номера недель в календаре"
+
+msgid "Pick Color"
+msgstr "Взять цвет"
+
+msgid "Pick Again"
+msgstr "Взять еще раз"
+
+msgid "The color's code is on the clipboard."
+msgstr "Код цвета помещен в буфер обмена."
+
+msgid "Another program is holding the mouse. Try again in a moment."
+msgstr "Другая программа захватила мышь. Повторите попытку чуть позже."

@@ -21855,3 +21855,15 @@ msgstr "秒を表示する"
 
 msgid "Show week numbers in the calendar"
 msgstr "カレンダーに週番号を表示する"
+
+msgid "Pick Color"
+msgstr "色の取得"
+
+msgid "Pick Again"
+msgstr "もう一度取得"
+
+msgid "The color's code is on the clipboard."
+msgstr "色のコードをクリップボードにコピーしました。"
+
+msgid "Another program is holding the mouse. Try again in a moment."
+msgstr "別のプログラムがマウスを占有しています。しばらくしてからもう一度やり直してください。"

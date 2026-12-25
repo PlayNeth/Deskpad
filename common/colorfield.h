@@ -4,7 +4,12 @@
 #define DESKPAD_COLORFIELD_H
 #include "ui.h"
 
+#include <stdint.h>
+
 void colorfield_draw(Widget *w, Surface *s, const RGB *now);   /* (now NULL: greyed, nothing to pick) */
 int colorfield_event(Widget *w, XEvent *e, RGB *picked);       /* 1: one was (a press, or dragged over) */
 int color_parse(const char *t, RGB *c);                        /* "#1F5FD0", with its # or without; 0: it isn't one */
+/* 0xRRGGBB as hue, saturation and lightness (each 0 to 1), and back */
+void rgb_hsl(uint32_t c, double *h, double *s, double *l);
+uint32_t hsl_rgb(double h, double s, double l);
 #endif

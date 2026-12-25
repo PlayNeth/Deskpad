@@ -177,6 +177,7 @@ Der Arbeitsplatz listet die Datenträger auf. Ein USB-Laufwerk oder eine CD ersc
 - Rekorder: nimmt den Bildschirm als Video oder nur den Ton auf
 - Eingabeaufforderung: führt Befehle aus
 - Bildschirmlupe und Bildschirmtastatur: für leichteres Sehen und Tippen
+- "Farbe aufnehmen" in der Bildschirmlupe übernimmt eine Farbe von einer beliebigen Stelle des Bildschirms: Zeigen Sie darauf, und klicken Sie (die Pfeiltasten bewegen den Zeiger um je ein Pixel, Esc bricht ab). Ihr Code wird in die Zwischenablage kopiert und kann auch als RGB oder HSL kopiert werden.
 - Task-Manager: die laufenden Programme und die Auslastung des Computers
 > notepad-developer
 > paint-advanced

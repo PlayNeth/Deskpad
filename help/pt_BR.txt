@@ -177,6 +177,7 @@ Meu computador lista os discos. Um pen drive ou um CD aparece ali quando é colo
 - Gravador: grava a tela em vídeo, ou apenas o som
 - Prompt de Comando: executa comandos
 - Lupa e Teclado Virtual: para ver e digitar com mais facilidade
+- Capturar cor, na Lupa, pega uma cor de qualquer ponto da tela: aponte para ela e clique (as teclas de direção movem um pixel por vez, Esc desiste). O código vai para a área de transferência, e também pode ser copiado como RGB ou HSL.
 - Gerenciador de Tarefas: os programas em execução e o quanto o computador está ocupado
 > notepad-developer
 > paint-advanced

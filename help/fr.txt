@@ -177,6 +177,7 @@ Le Poste de travail affiche la liste des disques. Une clé USB ou un CD y appara
 - Enregistreur : enregistre l'écran en vidéo, ou le son seul
 - Invite de commandes : exécute des commandes
 - Loupe et Clavier visuel : pour voir et taper plus facilement
+- Prélever une couleur, dans la Loupe, prend une couleur n'importe où à l'écran : pointez-la et cliquez (les touches de direction déplacent d'un pixel, Échap annule). Son code est copié dans le Presse-papiers, et peut aussi être copié en RGB ou en HSL.
 - Gestionnaire des tâches : les programmes en cours d'exécution, et l'activité de l'ordinateur
 > notepad-developer
 > paint-advanced
