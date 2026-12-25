@@ -78,7 +78,7 @@ class Session:
         open(self.conf, 'w').write(conf)
         open(LOG, 'w').close()
         r, w = os.pipe()
-        self.x = subprocess.Popen([XSERVER, '-displayfd', str(w), '-screen', '0', '1024x768x24', '-nolisten', 'tcp'], pass_fds=(w,),
+        self.x = subprocess.Popen([XSERVER, '-displayfd', str(w), '-screen', '0', '1024x768x24', '-nolisten', 'tcp', '-noreset'], pass_fds=(w,),
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(w)
         num = b''

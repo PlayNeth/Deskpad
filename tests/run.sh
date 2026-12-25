@@ -165,7 +165,7 @@ sess_start() {   # sess_start WxH BUILD LOG HELPERS [VAR=VALUE...]: an X server 
 	             # where each is a stand-in that does nothing (never the ones installed on the machine)
 	local size=$1 b=$2 log=$3 helpers=$4 i; shift 4
 	rm -f "$WORK/run/display"
-	$XSERVER -displayfd 3 -screen 0 ${size}x24 -nolisten tcp 3> "$WORK/run/display" > "$LOG/xserver.log" 2>&1 &
+	$XSERVER -displayfd 3 -screen 0 ${size}x24 -nolisten tcp -noreset 3> "$WORK/run/display" > "$LOG/xserver.log" 2>&1 &
 	XPID=$!
 	for i in $(seq 100); do [ -s "$WORK/run/display" ] && break; sleep 0.1; done
 	[ -s "$WORK/run/display" ] || { echo "run.sh: $XSERVER didn't start (see $LOG/xserver.log)"; sess_stop; return 1; }

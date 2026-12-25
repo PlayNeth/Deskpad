@@ -55,7 +55,7 @@ class Session:
         for i, name in enumerate(('\u304b\u304b', '\u00e3\u00e9')):   # (programs only what's typed here finds)
             open(f'{home}/d/applications/p{i}.desktop', 'w').write(f'[Desktop Entry]\nType=Application\nName={name}\nExec=touch {MADE}/found{i}\n')
         r, w = os.pipe()
-        self.x = subprocess.Popen([XSERVER, '-displayfd', str(w), '-screen', '0', '1024x768x24', '-nolisten', 'tcp'], pass_fds=(w,),
+        self.x = subprocess.Popen([XSERVER, '-displayfd', str(w), '-screen', '0', '1024x768x24', '-nolisten', 'tcp', '-noreset'], pass_fds=(w,),
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(w)
         num = b''

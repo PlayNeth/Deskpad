@@ -16,7 +16,7 @@ echo "leak:libfontconfig" > "$D/leaks"
 export LSAN_OPTIONS=suppressions=$D/leaks:print_suppressions=0 UBSAN_OPTIONS=print_stacktrace=1
 run() { timeout 300 "$@" 2>&1 | grep -v 'Connection failure\|pa_context_connect\|^$' | head -60; [ ${PIPESTATUS[0]} = 0 ] || echo "$(basename "$1") ${*:2}: ended with an error"; }
 for i in 1 2 3; do run "$D/libtest-asan" files "$D/files" 400 $i; done
-exec 3< <(exec "${XSERVER:-Xvfb}" -displayfd 1 -screen 0 1024x768x24 -nolisten tcp 2>/dev/null)
+exec 3< <(exec "${XSERVER:-Xvfb}" -displayfd 1 -screen 0 1024x768x24 -nolisten tcp -noreset 2>/dev/null)
 X=$!
 read -r -t 20 n <&3 || { echo "the X server didn't start"; exit 1; }
 trap 'kill $X' EXIT
