@@ -203,10 +203,10 @@ void typed_draw(Surface *s)
 		}
 	}
 	paper_free(p);
-	if (ui_caret_shown(view)) {
-		int r = row_of(e.at);
-		fill(s->pm, X + (int)((place_x(r, e.at) - off) * k), Y + (int)((top() + r * step()) * k), 1, (int)(step() * k) + 1, (RGB){0, 0, 0});
-	}
+	int r = row_of(e.at), at = X + (int)((place_x(r, e.at) - off) * k), up = Y + (int)((top() + r * step()) * k), tall = (int)(step() * k) + 1;
+	ui_caret_is(view, at, up, 1, tall);
+	if (ui_caret_shown(view))
+		fill(s->pm, at, up, 1, tall, (RGB){0, 0, 0});
 	draw_unclip(s);
 }
 

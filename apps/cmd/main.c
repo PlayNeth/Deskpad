@@ -537,13 +537,14 @@ static void draw(Widget *w, Surface *s)
 	int cx, cy, visible;
 	term_cursor(term, &cx, &cy, &visible);
 	long cl = term_top(term) + cy;
-	if (visible && cl >= first && cl < first + rows && (!win->focused || ui_caret_shown(view))) {
+	if (visible && cl >= first && cl < first + rows) {
 		int hgt = cfg.cursor == 2 ? ch : cfg.cursor == 1 ? ch / 2 : ch / 5 < 2 ? 2 : ch / 5;
 		int x = w->x + PAD + cx * cw, y = w->y + PAD + (int)(cl - first) * ch + ch - hgt;
 		RGB fg = base16[cfg.text & 15];
-		if (win->focused)
+		ui_caret_is(view, x, y, cw, hgt);
+		if (ui_caret_shown(view))
 			fill(s->pm, x, y, cw, hgt, fg);
-		else {
+		else if (!win->focused) {
 			line(s->pm, x, y, x + cw - 1, y, fg), line(s->pm, x, y + hgt - 1, x + cw - 1, y + hgt - 1, fg);
 			line(s->pm, x, y, x, y + hgt - 1, fg), line(s->pm, x + cw - 1, y, x + cw - 1, y + hgt - 1, fg);
 		}

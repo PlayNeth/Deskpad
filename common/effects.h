@@ -50,6 +50,11 @@ int fx_tick(void);
 /* what's under it changed (a program's own drawing, known to it): w x h of src at (sx, sy), now at
    (rx, ry) on the screen, put in its copy of the screen */
 void fx_under_changed(Fx *f, Drawable src, int sx, int sy, int w, int h, int rx, int ry);
+/* a program's own drawing, under its own menus, goes between these two: their shadows are taken off, and laid over what's there
+   after it, with the server held and all of it in the same breath; and it doesn't count as something moving there. begin:
+   0 when there's no shadow to mind (end isn't called then) */
+int fx_own_begin(Display *d);
+void fx_own_end(Display *d);
 void fx_close(Fx *f);       /* (before the popup's window goes) */
 
 #endif

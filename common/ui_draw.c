@@ -599,6 +599,7 @@ static void draw_widget_as(UiWindow *uw, Widget *wd, Surface *s)
 		draw_icon(wd, s);
 		break;
 	case UI_CUSTOM:
+		wd->caret_box[2] = 0;   /* (it says where it is, if it has one) */
 		if (wd->draw)
 			wd->draw(wd, s);
 		break;
@@ -696,7 +697,7 @@ static int sel_changed(const Widget *wd)
 
 /* the window's drawing, x, y, w x h of it, onto the screen: as it is, or flipped left to right for a window laid out
    right to left (its text and pictures drawn flipped already, so they come out the right way round) */
-void ui_present(UiWindow *uw, int x, int y, int w, int h)
+static void present(UiWindow *uw, int x, int y, int w, int h)
 {
 	if (!uw->buf.mirror) {
 		dcopy(uw->buf.pm, uw->xwin, draw_gc(), x, y, w, h, x, y);
@@ -718,6 +719,15 @@ void ui_present(UiWindow *uw, int x, int y, int w, int h)
 	XRenderSetPictureTransform(ui_dpy, uw->buf.pic, &t);
 	XRenderComposite(ui_dpy, PictOpSrc, uw->buf.pic, None, uw->xpic, px, dy, 0, 0, px, dy, (unsigned)dw, (unsigned)dh);
 	XRenderSetPictureTransform(ui_dpy, uw->buf.pic, &id);
+}
+
+/* (into a picture of it, drawn_whole's, as well: xwin is that then, no window) */
+void ui_present(UiWindow *uw, int x, int y, int w, int h)
+{
+	int menus = ui_menus_over(1);
+	present(uw, x, y, w, h);
+	if (menus)
+		ui_menus_over(0);
 }
 
 int *ui_event_x(XEvent *e)

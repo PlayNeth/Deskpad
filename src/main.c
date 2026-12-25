@@ -1,5 +1,6 @@
 /* Deskpad: setup, the event loop, keys, and commands from deskpadctl. */
 #include "deskpad.h"
+#include "effects.h"
 #include "fontpref.h"
 #include "image.h"
 #include "mime.h"
@@ -1237,14 +1238,17 @@ int wm_rtl;
 
 void wm_present(const Surface *s, Window win, int w, int h)
 {
-	if (!s->mirror) {
+	int menus = fx_own_begin(dpy);   /* (an open menu's shadow stays on it: the taskbar's drawn as the clock goes on) */
+	if (!s->mirror)
 		XCopyArea(dpy, s->pm, win, draw_gc(), 0, 0, (unsigned)w, (unsigned)h, 0, 0);
-		return;
+	else {
+		/* (flipped across its width into a picture of the window: Deskpad's windows all have the screen's visual) */
+		Surface to = {.pic = XRenderCreatePicture(dpy, win, XRenderFindVisualFormat(dpy, DefaultVisual(dpy, screen)), 0, NULL)};
+		draw_flipped_part(&to, s->pic, 0, 0, 0, 0, w, h);
+		XRenderFreePicture(dpy, to.pic);
 	}
-	/* (flipped across its width into a picture of the window: Deskpad's windows all have the screen's visual) */
-	Surface to = {.pic = XRenderCreatePicture(dpy, win, XRenderFindVisualFormat(dpy, DefaultVisual(dpy, screen)), 0, NULL)};
-	draw_flipped_part(&to, s->pic, 0, 0, 0, 0, w, h);
-	XRenderFreePicture(dpy, to.pic);
+	if (menus)
+		fx_own_end(dpy);
 }
 
 /* the display opened, and what there is to know about its screen; -1 when it's of no use */

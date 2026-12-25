@@ -124,6 +124,7 @@ struct Widget {
 	int right_drag, mid_drag;  /* UI_CUSTOM: the right or the middle button's motion and release heard too (Paint's) */
 	int has_caret;             /* UI_CUSTOM: drawn with a caret where it's typed in (ui_caret_shown): redrawn as it
 	                              blinks, and as the window gains and loses the keyboard */
+	int caret_box[4];          /* (where it is, as it was drawn last: ui_caret_is) */
 	int keep_ltr;              /* (a document, a canvas, a timeline, a picture: its content left to right in a
 	                              window laid out right to left, though the window's other parts are mirrored) */
 	void *data;
@@ -194,6 +195,8 @@ BFont *ui_icon_font(void);       /* (the names under icons: Appearance > Advance
 /* whether a widget's caret is to be drawn now: it has the focus, its window the keyboard, and it isn't in the dark half
    of its blink. Restarted (shown, and blinking from now) at each key and wherever it moves */
 int ui_caret_shown(const Widget *wd);
+/* (from its draw, always: where its caret is, shown or not, so that's all that's drawn as it blinks; not called: it has none now) */
+void ui_caret_is(Widget *wd, int x, int y, int w, int h);
 void ui_caret_restart(void);
 /* how wide text is in the toolkit's font (bold: its bold one): for sizing labels, buttons and boxes to their words
    (a button: + 16 for its edges; a check box or radio button: + 19 for its box) */
@@ -215,6 +218,9 @@ void ui_edit_select(Widget *wd, int from, int to);
 void ui_on_page(Widget *wd, Widget *tabs, int page);   /* belongs to that tab page */
 void ui_show(UiWindow *uw);
 void ui_redraw(UiWindow *uw);
+/* drawing straight in a window goes between a call that begins it (1) and, when that says so, one that ends it (0): a menu of the
+   program's own that's open keeps its shadow throughout */
+int ui_menus_over(int begin);
 /* a window drawn into outside the toolkit (a video: w x h of src at (sx, sy), put at (x, y) in it): an open menu's
    shadow over it made again, so it doesn't keep showing what was there before */
 void ui_drawn_under_menus(UiWindow *uw, Drawable src, int sx, int sy, int w, int h, int x, int y);

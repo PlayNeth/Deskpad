@@ -75,6 +75,13 @@ void ui_drawn_under_menus(UiWindow *uw, Drawable src, int sx, int sy, int w, int
 			fx_under_changed(&ui_pmenu.m[i].fx, src, dpx(sx), dpx(sy), dpw(sx, w), dpw(sy, h), rx, ry);
 }
 
+int ui_menus_over(int begin)
+{
+	if (!begin)
+		fx_own_end(ui_dpy);
+	return begin && (ui_pmenu.m[0].win || ui_pmenu.m[1].win) && fx_own_begin(ui_dpy);
+}
+
 static int pmenu_row_y(const Menu *m, int i)
 {
 	int y = 3;

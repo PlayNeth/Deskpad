@@ -673,6 +673,8 @@ static void draw_typed(Surface *s)
 		edit_draw_pop(s, x + gx, y + gy + eh + 2);
 	} else
 		edit_draw_pop(s, gx + hx + 4, gy + HY + 4);
+	if (ed.mode && ed.bar)
+		edit_caret_in_bar();
 }
 
 static void draw_cells(Surface *s)

@@ -328,7 +328,7 @@ void notes_draw(Widget *w, Surface *s)
 		for (int i = 0; i < t.n; i++)
 			lay_line_draw(p, deck->pool, &x->p[t.l[i].p], x->p[t.l[i].p].laid, t.l[i].line, t.l[i].x, t.l[i].y, deck->at, 0);
 		if (was == IN_NOTES)
-			words_over(p, &t, x, ui_caret_shown(notes));
+			words_over(p, &t, x, ui_caret_shown(notes)), ui_caret_is(notes, w->x, w->y, w->w, w->h);
 		paper_free(p);
 	}
 	ui_scrollbar(s->pm, w->x + w->w - 1 - UI_SCROLL_W, w->y + 1, w->h - 2, nbar.first, nbar.vis, nbar.total);

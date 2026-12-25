@@ -301,6 +301,13 @@ void stage_draw(Widget *w, Surface *s)
 		words_lay(&t);
 		paper_push(p, e->x, e->y, 1, e->turn, e->w, e->h), paper_push(p, t.x, t.y, t.k, 0, 0, 0);
 		words_over(p, &t, &e->text, ui_caret_shown(view));
+		int cx, cy, ch;
+		if (!marked()) {
+			if (e->turn || !caret_shown_at(&cx, &cy, &ch))   /* (aslant: all of it) */
+				ui_caret_is(view, w->x, w->y, w->w, w->h);
+			else
+				ui_caret_is(view, cx - 4, cy - ch / 2, 12, 2 * ch);
+		}
 		paper_pop(p), paper_pop(p);
 	}
 	paper_free(p);

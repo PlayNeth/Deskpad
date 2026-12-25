@@ -31,14 +31,30 @@ static int takes_caret(const UiWindow *w)
 
 int ui_caret_shown(const Widget *wd) { return caret_on && wd->win->focused && wd->win->focus == wd; }
 
+/* drawn again where its caret is, and no more: a page, or a sheet, needn't be */
+static void blink(Widget *f)
+{
+	if (f->type != UI_CUSTOM)
+		ui_damage(f);
+	else if (f->caret_box[2] > 0)
+		ui_damage_rect(f->win, f->caret_box[0], f->caret_box[1], f->caret_box[2], f->caret_box[3]);
+}
+
+void ui_caret_is(Widget *wd, int x, int y, int w, int h)
+{
+	wd->caret_box[0] = x, wd->caret_box[1] = y, wd->caret_box[2] = w, wd->caret_box[3] = h;
+}
+
 static void caret_tick(void *arg)
 {
 	(void)arg;
 	blinking = 0;
-	caret_on = !caret_on;
+	int menu = ui_pmenu.m[0].win != None;   /* (one's open, and has the keyboard: it waits, as it is) */
+	caret_on = menu ? caret_on : !caret_on;
 	for (UiWindow *w = ui_windows; w; w = w->next)
 		if (w->focused && takes_caret(w)) {
-			ui_damage(w->focus);
+			if (!menu)
+				blink(w->focus);
 			blinking = 1;
 		}
 	if (blinking)

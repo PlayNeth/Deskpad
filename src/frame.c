@@ -2,6 +2,7 @@
  * by the mouse, by Alt+drag from anywhere in it, by the arrow keys (the window menu's Move and Size), and
  * snapping into half of a monitor (or all of it) when dragged to its edge. */
 #include "deskpad.h"
+#include "effects.h"
 
 #include <X11/cursorfont.h>
 #include <X11/keysym.h>
@@ -139,6 +140,7 @@ void frame_draw(Client *c)
 	draw_at_end();
 	wm_present(&c->buf, c->frame, fw, t);
 	/* sides and bottom straight on the frame (only the strips: the client covers the rest) */
+	int menus = fx_own_begin(dpy);
 	fill(c->frame, 0, t, l, fh - t, C_FACE);
 	fill(c->frame, fw - r, t, r, fh - t, C_FACE);
 	fill(c->frame, l, fh - b, fw - l - r, b, C_FACE);
@@ -158,6 +160,8 @@ void frame_draw(Client *c)
 			fill(c->frame, wm_rtl ? near : far, o, th, fh - 2 * o, br[ring]);
 		}
 	}
+	if (menus)
+		fx_own_end(dpy);
 }
 
 int frame_hit(Client *c, int px, int py)

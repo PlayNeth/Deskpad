@@ -680,6 +680,10 @@ static int line_of(int at, int *from, int *to)
 	return i;
 }
 
+/* typed in the formula bar: the caret's the grid's, which has the keyboard, but it's there (for its draw to say so) */
+static int bar_caret[4];
+void edit_caret_in_bar(void) { ui_caret_is(grid, bar_caret[0], bar_caret[1], bar_caret[2], bar_caret[3]); }
+
 void edit_draw_text(Surface *s, BFont *f, int x, int y, int w, int h, int with_caret, int hold)
 {
 	Ref ref[32];
@@ -715,8 +719,13 @@ void edit_draw_text(Surface *s, BFont *f, int x, int y, int w, int h, int with_c
 		}
 		i = e + 1, line++;
 	}
-	if (with_caret && ui_caret_shown(grid))
-		fill(s->pm, x - sh + cx, y + cl * fh, 1, fh, C_TEXT);
+	if (with_caret) {
+		ui_caret_is(grid, x - sh + cx, y + cl * fh, 1, fh);
+		if (ed.bar)
+			memcpy(bar_caret, grid->caret_box, sizeof bar_caret);
+		if (ui_caret_shown(grid))
+			fill(s->pm, x - sh + cx, y + cl * fh, 1, fh, C_TEXT);
+	}
 	draw_unclip(s);
 }
 

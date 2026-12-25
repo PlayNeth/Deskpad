@@ -481,7 +481,7 @@ void view_draw(Widget *w, Surface *s)
 		fill(s->pm, x - 1, y - 1, pcw + 2, 1, shade), fill(s->pm, x - 1, y + pch, pcw + 2, 1, shade), fill(s->pm, x - 1, y, 1, pch, shade), fill(s->pm, x + pcw, y, 1, pch, shade);
 		handles(s, x, y, pcw, pch);
 	}
-	if (!chosen() && ui_caret_shown(view)) {
+	if (!chosen()) {
 		double cx, cy, ch;
 		int page;
 		place_of(caret, at_end, &cx, &cy, &ch, &page);
@@ -492,7 +492,11 @@ void view_draw(Widget *w, Surface *s)
 		look_face(&doc->look[pen()], &f, &size, &rise);
 		double a = face_ascent(f, size), t = cy + n->asc - rise - a, h = face_height(f, size);
 		int tall = (int)(h * k + 0.5);
-		fill(s->pm, px + (int)(cx * k), page_y(page) + (int)(t * k + 0.5), k > 2 ? 2 : 1, tall < 6 ? 6 : tall, (RGB){0, 0, 0});
+		int at = px + (int)(cx * k), top = page_y(page) + (int)(t * k + 0.5), wide_ = k > 2 ? 2 : 1;
+		tall = tall < 6 ? 6 : tall;
+		ui_caret_is(view, at, top, wide_, tall);
+		if (ui_caret_shown(view))
+			fill(s->pm, at, top, wide_, tall, (RGB){0, 0, 0});
 	}
 	draw_unclip(s);
 	ui_scrollbar(s->pm, w->x + side(), w->y, foot(), vbar.first, vbar.vis, vbar.total);

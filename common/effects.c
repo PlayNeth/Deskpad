@@ -33,7 +33,7 @@
 #define FRAME_MS 15        /* from one frame of those to the next */
 #define REFRESH_MS 2       /* the least from one look at what's changed under the shadows to the next */
 #define STILL_MS 120       /* how long what's under a shadow is to have been still for it to be drawn */
-#define MOVES 3            /* so many changes under it, none longer after the last than MOVES_MS: something's moving there */
+#define MOVES 2            /* so many changes under it, the second no longer after the first than MOVES_MS: something's moving there */
 #define MOVES_MS 1500      /* (and as long to be still, where something has been seen moving) */
 #define STIR_MS 150        /* (what a menu that opens or closes has the windows draw again isn't their moving) */
 #define RESTLESS_MS 10000  /* (one put away: the next menu's isn't shown at once and taken off again either) */
@@ -454,10 +454,8 @@ static void forget(Display *d)
 /* what's been drawn over the shadows kept, and darkened again: each menu's in the order they were opened, as they lie on one
    another. (The server's held meanwhile: nothing's drawn between looking and darkening, which would be missed; and
    what this draws is told of as well, and forgotten at the end) */
-static void shadows_again(Display *d, Fx *closing)   /* (closing: a menu whose shadow then goes, what was under it back there) */
+static void look_again(Display *d, Fx *closing)   /* (closing: a menu whose shadow then goes, what was under it back there) */
 {
-	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
-	XGrabServer(d);
 	long now = now_ms();
 	XserverRegion others = XFixesCreateRegion(d, NULL, 0), drawn = drawn_since(d, others), part = XFixesCreateRegion(d, NULL, 0);
 	for (unsigned long after = 0;;) {
@@ -494,38 +492,85 @@ static void shadows_again(Display *d, Fx *closing)   /* (closing: a menu whose s
 	XFixesDestroyRegion(d, others);
 	XFixesDestroyRegion(d, part);
 	forget(d);
+}
+
+static void shadows_again(Display *d, Fx *closing)
+{
+	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
+	XGrabServer(d);
+	look_again(d, closing);
 	XUngrabServer(d);
 	XFlush(d);
 	XSetErrorHandler(prev);
+}
+
+/* the shadows shown of the menus opened after this one, in that order */
+static int shown_after(Display *d, unsigned long order, Fx *on[ACTIVE_MAX])
+{
+	int n = 0;
+	for (int i = 0; i < nactives; i++)
+		if (actives[i]->d == d && actives[i]->order > order && actives[i]->zone && !actives[i]->bare) {
+			int k = n++;
+			for (; k > 0 && on[k - 1]->order > actives[i]->order; k--)
+				on[k] = on[k - 1];
+			on[k] = actives[i];
+		}
+	return n;
+}
+
+/* a shadow laid over what's there now */
+static void shadow_lay(Fx *f)
+{
+	shadow_under(f, f->zone, 0);
+	shadow_strips(f);
+	shadow_put(f, f->zone);
 }
 
 /* all of a shadow drawn, over what's there now; those of the menus opened after it, which lie on it, taken off meanwhile */
 static void shadow_show(Fx *f)
 {
 	Fx *on[ACTIVE_MAX];
-	int n = 0;
-	for (int i = 0; i < nactives; i++)
-		if (actives[i]->d == f->d && actives[i]->order > f->order && actives[i]->zone && !actives[i]->bare) {
-			int k = n++;
-			for (; k > 0 && on[k - 1]->order > actives[i]->order; k--)
-				on[k] = on[k - 1];
-			on[k] = actives[i];
-		}
+	int n = shown_after(f->d, f->order, on);
 	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
 	XGrabServer(f->d);
 	for (int i = n - 1; i >= 0; i--)
 		shadow_under(on[i], on[i]->zone, 1);
-	for (int i = -1; i < n; i++) {
-		Fx *g = i < 0 ? f : on[i];
-		shadow_under(g, g->zone, 0);
-		shadow_strips(g);
-		shadow_put(g, g->zone);
-	}
+	shadow_lay(f);
+	for (int i = 0; i < n; i++)
+		shadow_lay(on[i]);
 	forget(f->d);
 	XUngrabServer(f->d);
 	XFlush(f->d);
 	XSetErrorHandler(prev);
 	f->bare = 0, f->moves = 0;
+}
+
+int fx_own_begin(Display *d)
+{
+	Fx *on[ACTIVE_MAX];
+	if (!ext.ok || !shown_after(d, 0, on))
+		return 0;
+	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
+	XGrabServer(d);
+	look_again(d, NULL);   /* (what others have drawn over them, first) */
+	XSetErrorHandler(prev);
+	XFlush(d);   /* (all of what follows goes to the server at once: nothing gets to the screen halfway) */
+	for (int i = shown_after(d, 0, on) - 1; i >= 0; i--)
+		shadow_under(on[i], on[i]->zone, 1);
+	return 1;
+}
+
+void fx_own_end(Display *d)
+{
+	Fx *on[ACTIVE_MAX];
+	int n = shown_after(d, 0, on);
+	for (int i = 0; i < n; i++)
+		shadow_lay(on[i]);
+	for (int i = 0; i < nwatches; i++)   /* (the server's been held: all that was drawn is its own, and this) */
+		if (watches[i].d == d)
+			XDamageSubtract(d, watches[i].dmg, None, None);
+	XUngrabServer(d);
+	XFlush(d);
 }
 
 void fx_under_changed(Fx *f, Drawable src, int sx, int sy, int w, int h, int rx, int ry)

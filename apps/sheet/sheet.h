@@ -62,6 +62,7 @@ void edit_cancel(void);
 int edit_key(KeySym sym, const char *chars, int n, unsigned state);
 int edit_points(void);                  /* (a cell clicked now would go into the formula) */
 void edit_point(int r, int c, int extend);
+void edit_caret_in_bar(void);   /* (the grid's draw, when it's typed there) */
 void edit_draw_text(Surface *s, BFont *f, int x, int y, int w, int h, int with_caret, int hold);
 int edit_index_at(BFont *f, int x, int y);   /* (x, y: from where its text begins) */
 void edit_draw_pop(Surface *s, int x, int y);

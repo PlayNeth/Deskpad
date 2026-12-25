@@ -296,7 +296,10 @@ static void show_now(void)
 	/* (a window laid out right to left: the picture goes the same distance from its right, as it is, and into the
 	   window's copy flipped, as everything there is until it's shown) */
 	int sx = win->buf.mirror ? win->w - video->x - video->w : video->x;
+	int menus = ui_menus_over(1);
 	XCopyArea(dpy, stage.pm, win->xwin, plain_gc(), 0, 0, (unsigned)video->w, (unsigned)video->h, sx, video->y);
+	if (menus)
+		ui_menus_over(0);
 	/* (and into the window's own copy: what goes back up when a menu closes over it, not a frame from long ago) */
 	if (win->buf.mirror)
 		draw_flipped(&win->buf, stage.pic, video->x, video->y, video->w, video->h);

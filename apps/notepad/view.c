@@ -729,10 +729,14 @@ static void draw(Widget *w, Surface *s)
 				v->max_w = lw;
 		}
 	}
-	if (ui_caret_shown(w) && s0 == s1) {
+	if (s0 == s1) {
 		int cx, crow = pos_row(v, d->caret, &cx);
-		if (crow >= d->top && crow < d->top + vis)
-			fill(pm, ix + LEFT(v) - d->hscroll + cx, iy + (crow - d->top) * v->lh, 1, v->lh, tc[TC_TEXT]);
+		if (crow >= d->top && crow < d->top + vis) {
+			int at = ix + LEFT(v) - d->hscroll + cx, top = iy + (crow - d->top) * v->lh;
+			ui_caret_is(w, at, top, 1, v->lh);
+			if (ui_caret_shown(w))
+				fill(pm, at, top, 1, v->lh, tc[TC_TEXT]);
+		}
 	}
 	draw_unclip(s);
 	if (v->gw) {   /* the numbers, and the marks beside them */
