@@ -873,16 +873,19 @@ static void drawn_whole(UiWindow *uw)
 		XFreePixmap(ui_dpy, pm);
 		uw->whole = 1;
 	}
-	XClientMessageEvent m = {.type = ClientMessage, .window = uw->xwin, .message_type = a_drawn, .format = 32};
-	XSendEvent(ui_dpy, DefaultRootWindow(ui_dpy), False, SubstructureNotifyMask | SubstructureRedirectMask, (XEvent *)&m);
+	/* (to the window manager alone, and not to be taken for what it asks: a program that hears all that's sent to the root window,
+	   as Task Manager does, would answer its own answer, over and over) */
+	XClientMessageEvent m = {.type = ClientMessage, .window = uw->xwin, .message_type = a_drawn, .format = 32, .data.l[0] = 1};
+	XSendEvent(ui_dpy, DefaultRootWindow(ui_dpy), False, SubstructureRedirectMask, (XEvent *)&m);
 }
 
 /* the window manager's messages: is it still there (an answer), and its close button */
 static void wm_message(UiWindow *uw, XEvent *e)
 {
-	if (e->xclient.message_type == a_drawn)
-		drawn_whole(uw);
-	else if (e->xclient.message_type == a_protocols && (Atom)e->xclient.data.l[0] == a_ping) {
+	if (e->xclient.message_type == a_drawn) {
+		if (!e->xclient.data.l[0])   /* (1: an answer) */
+			drawn_whole(uw);
+	} else if (e->xclient.message_type == a_protocols && (Atom)e->xclient.data.l[0] == a_ping) {
 		Window r = DefaultRootWindow(ui_dpy);   /* (the answer: the same message, to the root) */
 		e->xclient.window = r;
 		XSendEvent(ui_dpy, r, False, SubstructureNotifyMask | SubstructureRedirectMask, e);
