@@ -93,7 +93,7 @@ make run
 
 ### Desktop and window manager
 
-- **Window manager (`deskpad`, `deskpadctl`):** floating X11/XLibre window manager with classic 3D title bars, window snapping, Alt-drag, per-application window rules, virtual desktops, Alt+Tab switcher, Run dialog, Start menu, Quick Launch, XEmbed notification area, and menu fade, scroll and drop-shadow effects without a compositor.
+- **Window manager (`deskpad`, `deskpadctl`):** floating X11/XLibre window manager with classic 3D title bars, window snapping, Alt-drag, middle-click paste off unless asked for, per-application window rules, virtual desktops, Alt+Tab switcher, Run dialog, Start menu, Quick Launch, XEmbed notification area, and menu fade, scroll and drop-shadow effects without a compositor.
 - **Desktop portal (`xdg-desktop-portal-deskpad`):** native `sd-bus` backend implementing FileChooser, Screenshot, PickColor and Settings for GTK, Qt and Flatpak programs.
 
 ### File Explorer

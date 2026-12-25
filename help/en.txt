@@ -579,6 +579,7 @@ Sounds and Multimedia, in the Control Panel, chooses the devices that play and r
 
 @ mouse-keyboard | Mouse and keyboard | mouse; pointer; double-click; keyboard; layout; language; repeat; hot keys; DPI; RGB; libratbag
 - Mouse, in the Control Panel, sets the pointer's speed, the double-click speed, the buttons for left-handed use and the pointers' look.
+- A middle-click doesn't paste the selected text, as X usually has it, unless Middle-click pastes the selected text is checked in Mouse, Buttons. The clipboard (Ctrl+C and Ctrl+V) is as ever.
 - Mice with settings of their own (DPI, polling rate, what each button does, lights) have them in Mouse > Hardware > Settings, with libratbag installed. They're kept in the mouse, so they go with it to other computers.
 - Keyboard sets how fast keys repeat, the layouts to type in, and the hot keys.
 - To type Chinese, Japanese, Korean and the like, install an input method, fcitx5 or ibus: the next time you log on, every program is told about it, and it works in the Start menu and Run too. GTK and Qt programs may need its own parts for them (fcitx5-gtk, fcitx5-qt).

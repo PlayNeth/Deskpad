@@ -579,6 +579,7 @@ Sonidos y multimedia, en el Panel de control, elige los dispositivos que reprodu
 
 @ mouse-keyboard | Mouse y teclado | mouse; puntero; doble clic; teclado; distribución; idioma; repetición; teclas de acceso; DPI; RGB; libratbag
 - Mouse, en el Panel de control, establece la velocidad del puntero, la velocidad de doble clic, los botones para zurdos y el aspecto de los punteros.
+- El clic central no pega el texto seleccionado, al contrario de lo habitual en X, salvo que se marque El clic central pega el texto seleccionado en Mouse, Botones. El portapapeles (Ctrl+C y Ctrl+V) no cambia.
 - Los mouse con ajustes propios (DPI, tasa de sondeo, qué hace cada botón, luces) los tienen en Mouse > Hardware > Configuración, con libratbag instalado. Se guardan en el mouse y van con él a otros equipos.
 - Teclado establece la velocidad de repetición de las teclas, las distribuciones de teclado y las teclas de acceso.
 - Para escribir en chino, japonés, coreano y otros idiomas parecidos, instale un método de entrada, fcitx5 o ibus: en el siguiente inicio de sesión, todos los programas lo conocen, y funciona también en el menú Inicio y en Ejecutar. Los programas GTK y Qt pueden necesitar sus propias partes (fcitx5-gtk, fcitx5-qt).

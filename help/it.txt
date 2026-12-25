@@ -579,6 +579,7 @@ Suoni e multimedia, nel Pannello di controllo, sceglie le periferiche di riprodu
 
 @ mouse-keyboard | Mouse e tastiera | mouse; puntatore; doppio clic; tastiera; layout; lingua; ripetizione; tasti di scelta rapida; DPI; RGB; libratbag
 - Mouse, nel Pannello di controllo, imposta la velocità del puntatore, la velocità del doppio clic, i pulsanti per i mancini e l'aspetto dei puntatori.
+- Il clic centrale non incolla il testo selezionato, a differenza di quanto è abituale in X, a meno che non si selezioni Il clic centrale incolla il testo selezionato in Mouse, Pulsanti. Gli Appunti (Ctrl+C e Ctrl+V) non cambiano.
 - I mouse con impostazioni proprie (DPI, frequenza di polling, funzione di ogni pulsante, luci) le hanno in Mouse > Hardware > Impostazioni, con libratbag installato. Sono conservate nel mouse e lo seguono su altri computer.
 - Tastiera imposta la velocità di ripetizione dei tasti, i layout di digitazione e i tasti di scelta rapida.
 - Per scrivere in cinese, giapponese, coreano e lingue simili, installare un metodo di input, fcitx5 o ibus: dal prossimo accesso tutti i programmi lo conoscono, e funziona anche nel menu Start e in Esegui. I programmi GTK e Qt possono aver bisogno dei suoi moduli per loro (fcitx5-gtk, fcitx5-qt).
