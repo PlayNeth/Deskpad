@@ -606,9 +606,11 @@ static void woken(void)
 /* over everything: notifications, menus and other programs' windows that came up since too */
 static void on_top(void)
 {
-	XRaiseWindow(dpy, cover->xwin);
-	if (dlg)
+	if (dlg) {   /* (the dialog first, and the cover right under it: the other way round it'd be over the dialog a moment, a blink) */
 		XRaiseWindow(dpy, dlg->xwin);
+		XConfigureWindow(dpy, cover->xwin, CWSibling | CWStackMode, &(XWindowChanges){.sibling = dlg->xwin, .stack_mode = Below});
+	} else
+		XRaiseWindow(dpy, cover->xwin);
 }
 
 /* held: nothing else hears the keyboard or the pointer while it's up (again until it works: a menu that's
