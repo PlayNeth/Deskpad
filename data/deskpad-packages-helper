@@ -5,7 +5,8 @@
 #   remove NAME...     pacman -Rns: the packages, and what was installed only for them
 #   upgrade            pacman -Syu: every update, all together (Arch's rule: no partial upgrades)
 #   clean-cache        paccache -rk2 and -ruk0 (or pacman -Sc): the 2 newest of each installed package's cached
-#                      files kept, nothing of those no longer installed
+#                      files kept, nothing of those no longer installed; and the folders its downloads left
+#                      behind (deskpad-cleanup-helper, beside this one). Nothing at all while pacman is at work
 #   pacman ARGS...     yay's "sudo" (deskpad-packages-sudo): its own pacman call, -S, -U, -D or -R
 #
 # Package names are checked here: letters, digits and @._+- only, never starting with a dash.
@@ -35,6 +36,8 @@ upgrade)
     exec pacman -Syu --noprogressbar;;
 clean-cache)
     [ $# -eq 0 ] || die "clean-cache takes nothing"
+    s=0; "${0%/*}/deskpad-cleanup-helper" downloads || s=$?
+    [ $s != 3 ] || exit 3
     if command -v paccache >/dev/null 2>&1; then
         # (paccache finding nothing to remove isn't a failure, and one of the two often finds nothing: its words
         # are read in English to know it)

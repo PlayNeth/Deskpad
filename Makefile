@@ -122,8 +122,8 @@ SMALL_BIN = $(SMALL:%=deskpad-%)
 # (hicolor has no folder for 20 pixels)
 HICOLOR_ICONS = $(filter-out theme/icons/deskpad/20x20/%,$(wildcard theme/icons/deskpad/*/apps/deskpad-*.png))
 SMALL_HDR = common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/version.h
-EXTRA_cleanup = common/job.o
-EXTRA_programs = common/job.o
+EXTRA_cleanup = common/job.o common/pkgcache.o
+EXTRA_programs = common/job.o common/pkgcache.o
 # (the Scanner and Camera Wizard: scanimage and gphoto2 run in the background)
 EXTRA_scanner = common/job.o
 EXTRA_devices = common/hwinfo.o

@@ -15529,6 +15529,19 @@ msgstr "pacman 软件包缓存：%s（可释放 %s）"
 msgid "Pacman package cache: %s (nothing to free)"
 msgstr "pacman 软件包缓存：%s（没有可释放的空间）"
 
+msgid "pacman is running: its cache can't be cleaned now. Try again when it has finished."
+msgstr "pacman 正在运行：现在无法清理其缓存。请在它完成后重试。"
+
+msgid "Remove the folders that pacman's downloads left behind in its cache?"
+msgstr "是否删除 pacman 下载后遗留在缓存中的文件夹？"
+
+msgid "The folders its downloads left behind go too."
+msgstr "下载后遗留的文件夹也会被删除。"
+
+#, c-format
+msgid "Pacman package cache: %s (folders left behind)"
+msgstr "pacman 软件包缓存：%s（有遗留的文件夹）"
+
 #: apps/programs/main.c:1329
 msgid "Pacman package cache: empty"
 msgstr "pacman 软件包缓存：空"

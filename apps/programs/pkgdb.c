@@ -206,7 +206,7 @@ static void read_files(const char *path, Pkg *p)
 int pkgdb_installed(PkgList *out)
 {
 	char dir[PATH_MAX], path[PATH_MAX + 300];
-	snprintf(dir, sizeof dir, "%s/var/lib/pacman/local", sysroot());
+	pkgdb_local_dir(dir, sizeof dir);
 	DIR *d = opendir(dir);
 	if (!d)
 		return -1;
@@ -653,6 +653,11 @@ int pkgdb_orphans(char ***out)
 	free(o);
 	*out = v;
 	return n;
+}
+
+void pkgdb_local_dir(char *out, size_t n)
+{
+	snprintf(out, n, "%s/var/lib/pacman/local", sysroot());
 }
 
 void pkgdb_pacman_cache_dir(char *out, size_t n)

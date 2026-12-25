@@ -56,6 +56,7 @@ char *pkgdb_run(char *const argv[], int *status); /* (a quick query: its output,
 void pkgdb_strip_color(char *s);
 const char *pkgdb_helper(void);                   /* deskpad-packages-helper's path */
 int pkgdb_orphans(char ***out);                   /* pacman -Qdtq: unused dependencies; caller frees each & array */
+void pkgdb_local_dir(char *out, size_t n);        /* (what's installed: pacman's own database) */
 void pkgdb_pacman_cache_dir(char *out, size_t n);
 void pkgdb_yay_cache_dir(char *out, size_t n);
 /* a check for updates just made (what the repositories' check and the AUR's said), kept for half an hour so the

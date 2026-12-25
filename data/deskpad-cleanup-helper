@@ -5,7 +5,8 @@
 #   packages     pacman's downloaded packages of versions that aren't installed (name-version-release-arch.pkg.tar.*
 #                and its .sig, installed being /var/lib/pacman/local/name-version-release), and the folders its
 #                downloads left behind (download-XXXXXX); nothing at all while pacman is at work, since what it
-#                has just downloaded isn't installed yet
+#                has just downloaded isn't installed yet (3 when that's so)
+#   downloads    those folders alone, and how many there were said (deskpad-packages-helper's clean-cache)
 #   coredumps    the crashed programs' memory (systemd-coredump's files)
 #
 # What's deleted is worked out here again: nothing comes from the caller but the words.
@@ -23,36 +24,40 @@ pacman_busy() {   # (its lock, or itself: a download only, checkupdates' own dat
     done
     return 1
 }
-[ $# -ge 1 ] || die "usage: journal|packages|coredumps..."
+[ $# -ge 1 ] || die "usage: journal|packages|downloads|coredumps..."
 for w in "$@"; do
-    case $w in journal|packages|coredumps) ;; *) die "unknown: $w";; esac
+    case $w in journal|packages|downloads|coredumps) ;; *) die "unknown: $w";; esac
 done
 status=0
 for w in "$@"; do
     case $w in
     journal)
         journalctl --vacuum-time=7d >/dev/null || status=1;;
-    packages)
+    packages|downloads)
         [ -d /var/lib/pacman/local ] && [ -d /var/cache/pacman/pkg ] || continue
         # (listed first, then pacman looked for: whatever it makes, if it starts just now, isn't in the list)
-        set -- /var/cache/pacman/pkg/*.pkg.tar.* /var/cache/pacman/pkg/download-??????
+        set -- /var/cache/pacman/pkg/download-??????
+        [ $w = downloads ] || set -- "$@" /var/cache/pacman/pkg/*.pkg.tar.*
         if pacman_busy; then
             echo "deskpad-cleanup-helper: pacman is running: its packages were left alone" >&2
-            status=1
+            status=3
             continue
         fi
+        n=0
         for f in "$@"; do
             [ ! -L "$f" ] || continue
             b=${f##*/}
             if [ -d "$f" ]; then
-                case ${b#download-} in "$b"|*[!A-Za-z0-9]*) ;; *) rm -rf --one-file-system -- "$f" || status=1;; esac
+                case ${b#download-} in "$b"|*[!A-Za-z0-9]*) continue;; esac
+                if rm -rf --one-file-system -- "$f"; then n=$((n + 1)); else status=1; fi
                 continue
             fi
             [ -f "$f" ] || continue
             case $b in ?*-*.pkg.tar.*) ;; *) continue;; esac
             b=${b%%.pkg.tar.*}; b=${b%-*}
             [ -d "/var/lib/pacman/local/$b" ] || rm -f -- "$f" || status=1
-        done;;
+        done
+        [ $w = packages ] || [ $n = 0 ] || echo "left-behind download folders removed: $n";;
     coredumps)
         [ -d /var/lib/systemd/coredump ] || continue
         find /var/lib/systemd/coredump -xdev -mindepth 1 -maxdepth 1 -type f -delete || status=1;;

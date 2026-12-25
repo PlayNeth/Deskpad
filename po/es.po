@@ -15587,6 +15587,19 @@ msgstr "Caché de paquetes de pacman: %s (se pueden liberar %s)"
 msgid "Pacman package cache: %s (nothing to free)"
 msgstr "Caché de paquetes de pacman: %s (nada que liberar)"
 
+msgid "pacman is running: its cache can't be cleaned now. Try again when it has finished."
+msgstr "pacman se está ejecutando: su caché no se puede limpiar ahora. Vuelva a intentarlo cuando termine."
+
+msgid "Remove the folders that pacman's downloads left behind in its cache?"
+msgstr "¿Quitar las carpetas que las descargas de pacman dejaron en su caché?"
+
+msgid "The folders its downloads left behind go too."
+msgstr "También se quitan las carpetas que dejaron sus descargas."
+
+#, c-format
+msgid "Pacman package cache: %s (folders left behind)"
+msgstr "Caché de paquetes de pacman: %s (carpetas sobrantes)"
+
 #: apps/programs/main.c:1329
 msgid "Pacman package cache: empty"
 msgstr "Caché de paquetes de pacman: vacía"

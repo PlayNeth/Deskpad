@@ -4,6 +4,7 @@
 #define _GNU_SOURCE
 #include "programs.h"
 #include "config.h"
+#include "pkgcache.h"
 #include "sys.h"
 
 #include <X11/keysym.h>
@@ -57,6 +58,7 @@ static int nnews, news_done_flag, news_ok;
 /* maintenance: orphans and package caches */
 static char **orphan_names;
 static int norphans;
+static int pac_folders;   /* (the folders pacman's downloads left behind in its cache) */
 static long long orphan_bytes, pac_cache_bytes = -1, pac_free_bytes, yay_cache_bytes = -1;
 static Rows *orphan_rows;
 static Widget *orph_l, *orph_rm_all, *cache_g, *pac_cache_l, *pac_cache_d, *pac_clean_b;
@@ -1262,14 +1264,24 @@ static void clean_pac_clicked(Widget *w)
 	(void)w;
 	if (run_busy())
 		return;
-	char sz[32], msg[400];
+	char sz[32], msg[600], local[PATH_MAX];
+	pkgdb_local_dir(local, sizeof local);
+	if (pkgcache_busy(local, "/proc")) {   /* (what it has just downloaded isn't installed yet) */
+		ui_message(_("Add/Remove Programs"), _("pacman is running: its cache can't be cleaned now. Try again when it has finished."));
+		return;
+	}
 	size_text(pac_free_bytes, sz, sizeof sz);
-	if (pkgdb_has("paccache"))
+	if (pac_free_bytes <= 0)
+		snprintf(msg, sizeof msg, "%s", _("Remove the folders that pacman's downloads left behind in its cache?"));
+	else if (pkgdb_has("paccache"))
 		snprintf(msg, sizeof msg, _("Free %s from pacman's cache? The 2 latest versions of each installed package "
 		                            "are kept, and nothing of packages no longer installed."), sz);
 	else
 		snprintf(msg, sizeof msg, _("Free %s from pacman's cache? Only the installed version of each package is "
 		                            "kept."), sz);
+	size_t ml = strlen(msg);
+	if (pac_free_bytes > 0 && pac_folders)
+		snprintf(msg + ml, sizeof msg - ml, " %s", _("The folders its downloads left behind go too."));
 	ui_confirm(_("Add/Remove Programs"), msg, "dialog-question", _("Clean Cache"), _("Cancel"), clean_pac_sure, NULL);
 }
 
@@ -1318,18 +1330,21 @@ static void reload_maintenance(void)
 	pac_cache_bytes = pkgdb_dir_size(dir);
 	/* (what cleaning would free, counted as it will be done: nothing to free, nothing to click) */
 	pac_free_bytes = pac_cache_bytes > 0 ? pkgdb_cache_freeable(dir, &installed, pkgdb_has("paccache") ? 2 : 0) : 0;
-	if (pac_cache_bytes > 0) {
+	pac_folders = pkgcache_folders(dir);
+	if (pac_cache_bytes > 0 || pac_folders) {
 		char fr[32];
-		size_text(pac_cache_bytes, sz, sizeof sz);
+		size_text(pac_cache_bytes > 0 ? pac_cache_bytes : 0, sz, sizeof sz);
 		size_text(pac_free_bytes, fr, sizeof fr);
 		if (pac_free_bytes > 0)
 			snprintf(t, sizeof t, _("Pacman package cache: %s (%s can be freed)"), sz, fr);
+		else if (pac_folders)
+			snprintf(t, sizeof t, _("Pacman package cache: %s (folders left behind)"), sz);
 		else
 			snprintf(t, sizeof t, _("Pacman package cache: %s (nothing to free)"), sz);
 	} else
 		snprintf(t, sizeof t, "%s", _("Pacman package cache: empty"));
 	ui_set_text(pac_cache_l, t);
-	pac_clean_b->disabled = pac_free_bytes <= 0 || run_busy();
+	pac_clean_b->disabled = (pac_free_bytes <= 0 && !pac_folders) || run_busy();
 
 	pkgdb_yay_cache_dir(dir, sizeof dir);
 	yay_cache_bytes = pkgdb_dir_size(dir);
@@ -1346,6 +1361,8 @@ static void reload_maintenance(void)
 		size_text(tot, sz, sizeof sz);
 		if (tot > 0)
 			snprintf(t, sizeof t, _("Orphans and caches: %s can be freed"), sz);
+		else if (pac_folders)   /* (no space to speak of, but something to clean) */
+			snprintf(t, sizeof t, "%.250s", pac_cache_l->text);
 		else
 			snprintf(t, sizeof t, "%s", _("Orphans and caches: nothing to free"));
 		status_text(t);

@@ -15819,6 +15819,19 @@ msgstr "ذاكرة التخزين المؤقت لحزم Pacman: %s (يمكن ت�
 msgid "Pacman package cache: %s (nothing to free)"
 msgstr "ذاكرة التخزين المؤقت لحزم Pacman: %s (لا شيء لتحريره)"
 
+msgid "pacman is running: its cache can't be cleaned now. Try again when it has finished."
+msgstr "pacman قيد التشغيل: لا يمكن تنظيف ذاكرته المؤقتة الآن. حاول مرة أخرى عندما ينتهي."
+
+msgid "Remove the folders that pacman's downloads left behind in its cache?"
+msgstr "هل تريد إزالة المجلدات التي خلّفتها تنزيلات pacman في ذاكرته المؤقتة؟"
+
+msgid "The folders its downloads left behind go too."
+msgstr "تُزال أيضًا المجلدات التي خلّفتها تنزيلاته."
+
+#, c-format
+msgid "Pacman package cache: %s (folders left behind)"
+msgstr "ذاكرة التخزين المؤقت لحزم Pacman: %s (مجلدات متبقية)"
+
 #: apps/programs/main.c:1329
 msgid "Pacman package cache: empty"
 msgstr "ذاكرة التخزين المؤقت لحزم Pacman: فارغة"

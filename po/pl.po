@@ -15645,6 +15645,19 @@ msgstr "Pamięć podręczna pakietów pacman: %s (można zwolnić %s)"
 msgid "Pacman package cache: %s (nothing to free)"
 msgstr "Pamięć podręczna pakietów pacman: %s (nie ma nic do zwolnienia)"
 
+msgid "pacman is running: its cache can't be cleaned now. Try again when it has finished."
+msgstr "pacman jest uruchomiony: jego pamięci podręcznej nie można teraz wyczyścić. Spróbuj ponownie, gdy skończy."
+
+msgid "Remove the folders that pacman's downloads left behind in its cache?"
+msgstr "Usunąć foldery pozostałe po pobieraniu w pamięci podręcznej programu pacman?"
+
+msgid "The folders its downloads left behind go too."
+msgstr "Usunięte zostaną także foldery pozostałe po pobieraniu."
+
+#, c-format
+msgid "Pacman package cache: %s (folders left behind)"
+msgstr "Pamięć podręczna pakietów pacman: %s (pozostałe foldery)"
+
 #: apps/programs/main.c:1329
 msgid "Pacman package cache: empty"
 msgstr "Pamięć podręczna pakietów pacman: pusta"

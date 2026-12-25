@@ -34,14 +34,35 @@ int pkgcache_busy(const char *local, const char *proc)
 	return busy;
 }
 
+static int left_behind(const char *path, const char *name)
+{
+	struct stat st;
+	return strlen(name) == 15 && !strncmp(name, "download-", 9) &&
+	       strspn(name + 9, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789") == 6 && lstat(path, &st) == 0 && S_ISDIR(st.st_mode);
+}
+
+int pkgcache_folders(const char *cache)
+{
+	DIR *d = opendir(cache);
+	struct dirent *e;
+	char p[PATH_MAX];
+	int n = 0;
+	while (d && (e = readdir(d)))
+		if ((size_t)snprintf(p, sizeof p, "%s/%s", cache, e->d_name) < sizeof p)
+			n += left_behind(p, e->d_name);
+	if (d)
+		closedir(d);
+	return n;
+}
+
 int pkgcache_old(const char *path, const char *local)
 {
 	const char *f = strrchr(path, '/') + 1;
 	struct stat st;
+	if (left_behind(path, f))
+		return 1;
 	if (lstat(path, &st) != 0)
 		return 0;
-	if (S_ISDIR(st.st_mode))
-		return strlen(f) == 15 && !strncmp(f, "download-", 9) && strspn(f + 9, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789") == 6;
 	char base[NAME_MAX + 1], p[PATH_MAX];
 	snprintf(base, sizeof base, "%s", f);
 	char *t = strstr(base, ".pkg.tar.");

@@ -15645,6 +15645,19 @@ msgstr "Кэш пакетов pacman: %s (можно освободить %s)"
 msgid "Pacman package cache: %s (nothing to free)"
 msgstr "Кэш пакетов pacman: %s (освобождать нечего)"
 
+msgid "pacman is running: its cache can't be cleaned now. Try again when it has finished."
+msgstr "pacman сейчас работает: очистить его кэш нельзя. Повторите попытку, когда он закончит."
+
+msgid "Remove the folders that pacman's downloads left behind in its cache?"
+msgstr "Удалить папки, оставшиеся в кэше pacman после загрузок?"
+
+msgid "The folders its downloads left behind go too."
+msgstr "Папки, оставшиеся после его загрузок, тоже будут удалены."
+
+#, c-format
+msgid "Pacman package cache: %s (folders left behind)"
+msgstr "Кэш пакетов pacman: %s (есть оставшиеся папки)"
+
 #: apps/programs/main.c:1329
 msgid "Pacman package cache: empty"
 msgstr "Кэш пакетов pacman: пуст"

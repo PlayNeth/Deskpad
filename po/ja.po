@@ -15529,6 +15529,19 @@ msgstr "pacman のパッケージ キャッシュ: %s (%s を解放可能)"
 msgid "Pacman package cache: %s (nothing to free)"
 msgstr "pacman のパッケージ キャッシュ: %s (解放できるものはありません)"
 
+msgid "pacman is running: its cache can't be cleaned now. Try again when it has finished."
+msgstr "pacman が実行中のため、キャッシュを今はクリーンアップできません。終了してからもう一度お試しください。"
+
+msgid "Remove the folders that pacman's downloads left behind in its cache?"
+msgstr "pacman のダウンロード後にキャッシュに残ったフォルダーを削除しますか?"
+
+msgid "The folders its downloads left behind go too."
+msgstr "ダウンロード後に残ったフォルダーも削除されます。"
+
+#, c-format
+msgid "Pacman package cache: %s (folders left behind)"
+msgstr "pacman のパッケージ キャッシュ: %s (残ったフォルダーあり)"
+
 #: apps/programs/main.c:1329
 msgid "Pacman package cache: empty"
 msgstr "pacman のパッケージ キャッシュ: 空"
@@ -15647,7 +15660,7 @@ msgstr "パッケージ キャッシュ"
 
 #: apps/programs/main.c:1659
 msgid "Keeps the 2 latest versions of each installed package, and nothing of the others."
-msgstr "インストール済みの各パッケージの最新 2 バージョンを保持し、それ以外はすべて削除します。"
+msgstr "インストール済みパッケージの最新 2 バージョンだけを残します。"
 
 #: apps/programs/main.c:1661
 msgid "Keeps only the installed version of each package."
