@@ -34,4 +34,16 @@ else
 	echo "Notepad didn't open"
 fi
 kill $N
+# (the lock screen's dialog: nothing comes over it, not even the lock screen itself, which goes over everything else)
+deskpad-lock > /dev/null 2>&1 & L=$!
+sleep 2; xdotool mousemove 5 5 key space; sleep 1.2
+WID=$(xdotool search --onlyvisible --classname deskpad-lock 2>/dev/null | while read -r w; do
+	eval "$(xdotool getwindowgeometry --shell "$w")"; [ "$WIDTH" -lt $((SW / 2)) ] && echo "$w"; done | tail -1)
+if [ -n "$WID" ]; then
+	n=$("$(dirname "$LOOK")/covered" "$WID" 4)
+	[ "$n" = 0 ] || echo "the lock screen's dialog: covered $n times in 4 seconds, a blink each"
+else
+	echo "the lock screen's dialog didn't open"
+fi
+kill $L
 exit 0

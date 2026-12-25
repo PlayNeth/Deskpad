@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest slidetest desktest exptest imtest pastetest cleantest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest slidetest desktest exptest imtest pastetest emojitest cleantest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -323,7 +323,8 @@ step() {
 		need_fix || { skip blinktest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		rm -rf "$WORK/blinktest"; mkdir -p "$WORK/blinktest"
 		cc -shared -fPIC -O1 -o "$WORK/blinktest/hold.so" "$T/blinktest/hold.c" -ldl -lX11 > "$LOG/blinktest.txt" 2>&1 &&
-			cc -O2 -o "$WORK/blinktest/look" "$T/blinktest/look.c" -lX11 >> "$LOG/blinktest.txt" 2>&1 || { line "blinktest: 1 (its programs didn't build)"; bad; return; }
+			cc -O2 -o "$WORK/blinktest/look" "$T/blinktest/look.c" -lX11 >> "$LOG/blinktest.txt" 2>&1 &&
+			cc -O2 -o "$WORK/blinktest/covered" "$T/blinktest/covered.c" -lX11 >> "$LOG/blinktest.txt" 2>&1 || { line "blinktest: 1 (its programs didn't build)"; bad; return; }
 		f="DESKPAD_WALLPAPERDIR=$WORK/plain/theme/wallpapers/deskpad"
 		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/plain" $f LD_PRELOAD="$WORK/blinktest/hold.so"; then
 			simple blinktest problems sess env PATH="$WORK/plain:$PATH" bash "$T/blinktest/blinktest.sh" "$WORK/blinktest/look" 1024 768
@@ -419,6 +420,17 @@ step() {
 			sess_stop
 		else
 			line "pastetest: 1 (the session didn't start)"; bad
+		fi;;
+	# (Emoji, over a program that says what's typed in it)
+	emojitest)
+		m=$(missing $XSERVER xdotool xprop xwininfo xmodmap) && { skip emojitest "$m"; return; }
+		need_fix || { skip emojitest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		fc-list ':color=true:charset=1f600' 2>/dev/null | grep -q . || { skip emojitest "a color emoji font (noto-fonts-emoji)"; return; }
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/plain" DESKPAD_EMOJIDIR="$WORK/plain/data/emoji" LANG=pt_BR.UTF-8; then
+			simple emojitest problems sess env LANG=pt_BR.UTF-8 bash "$T/emojitest/emojitest.sh" "$WORK/plain"
+			sess_stop
+		else
+			line "emojitest: 1 (the session didn't start)"; bad
 		fi;;
 	cleantest) simple cleantest problems bash "$T/cleantest/cleantest.sh";;
 	warptest) simple warptest problems bash "$T/warptest/warptest.sh" "$R";;

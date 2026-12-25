@@ -5,7 +5,7 @@ S=$(dirname "$(dirname "$(readlink -f "$0")")")/harness
 . $S/env.sh; DP=${3:-$WORK/asan}; export ASAN_OPTIONS=detect_leaks=0
 # (an applet that hands over to another program gets this build's, not one that's installed)
 export PATH=$DP:$PATH
-export LANG=$1 DESKPAD_UI_CHECK=1 XDG_DATA_DIRS=$WORK/inst/usr/share:/usr/share
+export LANG=$1 DESKPAD_UI_CHECK=1 DESKPAD_EMOJIDIR=$DP/data/emoji XDG_DATA_DIRS=$WORK/inst/usr/share:/usr/share
 export DESKPAD_XLOG=$S/xs/Xorg.0.log DESKPAD_SYSROOT=$WORK/xs/sys DESKPAD_XORG_DIR=$WORK/xs/xorg.conf.d
 OUT=$2; : > $OUT
 SEEN=$OUT.windows; : > $SEEN
@@ -33,7 +33,7 @@ for a in access graphics admin bluetooth datetime display firewall folders contr
 	run "control $a" ./deskpad-control $a
 done
 run control ./deskpad-control
-for p in explorer taskmgr media moviemaker calc screenshot notepad paint archive disks security defrag firewall clipboard cleanup devices services events sysinfo charmap notes clock magnifier osk volume connections; do
+for p in explorer taskmgr media moviemaker calc screenshot notepad paint archive disks security defrag firewall clipboard cleanup devices services events sysinfo charmap emoji notes clock magnifier osk volume connections; do
 	run $p ./deskpad-$p
 done
 export DESKPAD_HELPDIR=$DP/help DESKPAD_CAMERA_FAKE=1 SHELL=/bin/sh
