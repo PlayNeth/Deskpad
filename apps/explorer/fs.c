@@ -398,10 +398,7 @@ void fs_unique(const char *dir, const char *name, int copy, char *out, size_t n)
 	if (access(path, F_OK) != 0)
 		return;
 	/* "Copy of x", "Copy (2) of x" for copies; "x (2)" for new things ("x (2).txt": before the extension) */
-	const char *dot = strrchr(name, '.');
-	int stem = dot && dot != name ? (int)(dot - name) : (int)strlen(name);
-	if (stem > 4 && !strncmp(name + stem - 4, ".tar", 4))   /* ("x (2).tar.gz") */
-		stem -= 4;
+	int stem = fs_stem(name);
 	for (int k = 1; k < 1000; k++) {
 		if (!copy)
 			snprintf(out, n, "%.*s (%d)%s", stem, name, k + 1, name + stem);
@@ -418,10 +415,7 @@ void fs_unique(const char *dir, const char *name, int copy, char *out, size_t n)
 /* "x (1).txt", "x (2).txt"...: the first not in dir (a file kept beside one of its name) */
 void fs_numbered(const char *dir, const char *name, char *out, size_t n)
 {
-	const char *dot = strrchr(name, '.');
-	int stem = dot && dot != name ? (int)(dot - name) : (int)strlen(name);
-	if (stem > 4 && !strncmp(name + stem - 4, ".tar", 4))   /* ("x (1).tar.gz") */
-		stem -= 4;
+	int stem = fs_stem(name);
 	char path[4096];
 	for (int k = 1; k < 10000; k++) {
 		snprintf(out, n, "%.*s (%d)%s", stem, name, k, name + stem);

@@ -105,7 +105,7 @@ static void chosen(UiWindow *uw, int id)
 		break;
 	}
 	case M_DELETE: desk_delete_selected(0); break;
-	case M_RENAME: desk_start_rename(i); break;
+	case M_RENAME: desk_rename_selected(i); break;
 	case M_PROPS: desk_properties(i); break;
 	case M_EMPTY: desk_empty_trash(); break;
 	case M_BY_NAME: case M_BY_TYPE: case M_BY_SIZE: case M_BY_DATE:
@@ -247,7 +247,7 @@ static void item_menu(int i, int x_root, int y_root, int extended)
 		m[n++] = (UiMenuItem){.label = _("Create Shortcut"), .id = M_LINK, .disabled = !files};
 		m[n++] = (UiMenuItem){.label = _("Delete"), .id = M_DELETE, .disabled = !files};
 	}
-	m[n++] = (UiMenuItem){.label = _("Rename"), .id = M_RENAME, .disabled = desk_nselected() > 1};
+	m[n++] = (UiMenuItem){.label = _("Rename"), .id = M_RENAME, .disabled = !desk_can_rename()};
 	m[n++] = (UiMenuItem){.separator = 1};
 	m[n++] = (UiMenuItem){.label = _("Properties"), .id = M_PROPS, .disabled = it->kind == D_TRASH};
 	menu_item = i;
@@ -558,8 +558,7 @@ int desk_on_key(UiWindow *uw, KeySym sym, unsigned state)
 		}
 		return 1;
 	case XK_F2:
-		if (desk_focus >= 0 && desk_nselected() == 1)
-			desk_start_rename(desk_focus);
+		desk_rename_selected(desk_focus);
 		return 1;
 	case XK_F5:
 		desk_reload();

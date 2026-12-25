@@ -272,6 +272,92 @@ static int rename_launcher(const char *path, const char *name)
 	return ok && rename(tmp, path) == 0 ? 0 : (unlink(tmp), -1);
 }
 
+/* several at once: files (My Computer and the like, and the programs' shortcuts, whose names aren't their files', are
+   renamed one at a time) */
+static char **group;
+static int ngroup, group_first;
+
+int desk_can_rename(void)
+{
+	int n = desk_nselected(), files = 0;
+	for (int i = 0; i < desk_nitems; i++)
+		files += desk_items[i].sel && desk_items[i].kind == D_FILE && !desk_items[i].launcher;
+	return n == 1 || (n > 1 && files == n);
+}
+
+static int by_place(const void *a, const void *b)   /* (as they're seen: down each column) */
+{
+	const Item *x = *(const Item *const *)a, *y = *(const Item *const *)b;
+	int cx = (x->x - desk_wa_x) / CELL_W, cy = (y->x - desk_wa_x) / CELL_W;
+	return cx != cy ? cx - cy : x->y != y->y ? x->y - y->y : strcmp(x->name, y->name);
+}
+
+/* F2, or Rename in the menu: i is the one that's typed over, the others get its name with numbers */
+void desk_rename_selected(int i)
+{
+	static const Item *in[MAX_ITEMS];
+	int n = 0;
+	if (i < 0 || i >= desk_nitems || !desk_can_rename())
+		return;
+	for (int k = 0; k < desk_nitems; k++)
+		if (desk_items[k].sel)
+			in[n++] = &desk_items[k];
+	if (n > 1 && !desk_items[i].sel)   /* (the focus went elsewhere: Ctrl and a click) */
+		i = (int)(in[0] - desk_items);
+	desk_start_rename(i);
+	if (n < 2 || !(group = calloc((size_t)n, sizeof *group)))
+		return;
+	qsort(in, (size_t)n, sizeof *in, by_place);
+	for (int k = 0; k < n; k++) {
+		char p[PATH_MAX + NAME_MAX + 2];
+		desk_item_path(in[k], p, sizeof p);
+		if (in[k] == &desk_items[i])
+			group_first = ngroup;
+		if ((group[ngroup] = strdup(p)))
+			ngroup++;
+	}
+}
+
+/* an icon's file has another name: its place goes with it */
+void desk_renamed(const char *was, const char *is)
+{
+	size_t dl = strlen(desk_dir);
+	if (strncmp(was, desk_dir, dl) || was[dl] != '/')
+		return;
+	for (int k = 0; k < desk_nitems; k++)
+		if (desk_items[k].kind == D_FILE && !strcmp(desk_items[k].name, was + dl + 1)) {
+			snprintf(desk_items[k].name, sizeof desk_items[k].name, "%s", strrchr(is, '/') + 1);
+			return;
+		}
+}
+
+static void group_rename(const char *want)
+{
+	char **now = calloc((size_t)ngroup, sizeof *now);
+	static int who[MAX_ITEMS];
+	int err = ENOMEM, failed = now ? rename_several(group, ngroup, group_first, want, now, &err) : -1;
+	for (int i = 0; i < ngroup; i++) {   /* (who's who first: they may have swapped names) */
+		who[i] = -1;
+		for (int k = 0; k < desk_nitems; k++)
+			if (desk_items[k].kind == D_FILE && !strcmp(desk_items[k].name, strrchr(group[i], '/') + 1))
+				who[i] = k;
+	}
+	for (int i = 0; now && i < ngroup; i++) {
+		if (failed >= 0 && now[i] && who[i] >= 0)
+			snprintf(desk_items[who[i]].name, sizeof desk_items[0].name, "%s", strrchr(now[i], '/') + 1);
+		free(now[i]);
+	}
+	free(now);
+	if (failed)
+		rename_failed(failed, err);
+}
+
+static void group_drop(void)
+{
+	xsel_free_paths(group, ngroup);
+	group = NULL, ngroup = 0;
+}
+
 void desk_end_rename(int commit)
 {
 	if (desk_renaming < 0)
@@ -304,10 +390,14 @@ void desk_end_rename(int commit)
 			ui_message(_("Rename"), _("A file name can't be '.' or '..', or contain a '/'."));
 		else if (snprintf(to, sizeof to, "%s/%s", desk_dir, want) >= (int)sizeof to)
 			ui_message(_("Rename"), _("That name is too long."));
-		else if (access(to, F_OK) == 0)
-			ui_message(_("Rename"), _("There is already a file by that name."));
-		else if (rename(from, to) != 0)
-			ui_message(_("Rename"), _("The file couldn't be renamed."));
+		else if (ngroup > 1)
+			group_rename(want);
+		else if (fs_rename(from, to) != 0) {
+			if (errno == EEXIST)
+				ui_message(_("Rename"), _("There is already a file by that name."));
+			else
+				rename_failed(-1, errno);
+		}
 		else {
 			undo_note(UNDO_RENAME, from, to);
 			snprintf(it->name, sizeof it->name, "%s", want);   /* (its place goes with it) */
@@ -315,6 +405,7 @@ void desk_end_rename(int commit)
 		desk_save_positions();
 		desk_reload();
 	}
+	group_drop();
 	ui_redraw(desk_win);
 }
 
@@ -356,6 +447,7 @@ void desk_start_rename(int i)
 	if (i < 0 || i >= desk_nitems)
 		return;
 	Item *it = &desk_items[i];
+	group_drop();
 	desk_renaming = i;
 	snprintf(desk_rename_name, sizeof desk_rename_name, "%s", it->name);
 	ui_set_text(desk_edit, it->label);

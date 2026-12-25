@@ -482,10 +482,16 @@ static void ignore_close(UiWindow *uw)
 	(void)uw;   /* (the desktop window is never closed by Esc or WM_DELETE_WINDOW) */
 }
 
+static void undone(void)
+{
+	desk_save_positions();   /* (under the names they have again) */
+	desk_reload();
+}
+
 int desktop_main(void)
 {
 	desk_dpy = ui_display();
-	undo_reload = desk_reload;
+	undo_reload = undone, undo_renamed = desk_renamed;
 	desk_root = DefaultRootWindow(desk_dpy);
 	desk_a_me = XInternAtom(desk_dpy, "_DESKPAD_DESKTOP", False);
 	if (XGetSelectionOwner(desk_dpy, desk_a_me) != None)

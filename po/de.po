@@ -21852,3 +21852,6 @@ msgstr "Als Desktophintergrund festlegen"
 
 msgid "Add to Slide Show"
 msgstr "Zur Diashow hinzufügen"
+
+msgid "Some of the files couldn't be renamed."
+msgstr "Einige der Dateien konnten nicht umbenannt werden."

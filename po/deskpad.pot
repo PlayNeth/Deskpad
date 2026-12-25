@@ -81,11 +81,11 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: src/run.c:199 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:586 apps/cpl/desktop_pages.c:879 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:514 apps/cpl/mousedev.c:501 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:698 apps/cpl/system.c:260 apps/cpl/taskbar.c:503 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:541 apps/explorer/open.c:293 apps/explorer/open.c:415 apps/explorer/progress.c:96 apps/explorer/progress.c:327 daemons/polkit/main.c:470 daemons/lock/main.c:571 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:960 apps/taskmgr/main.c:160 apps/taskmgr/main.c:251 apps/taskmgr/main.c:615 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:188 apps/paint/advdlg.c:112 apps/paint/advdlg.c:259 apps/paint/advdlg.c:480 apps/paint/advdlg.c:562 apps/paint/advtools.c:363 apps/paint/main.c:634 apps/paint/main.c:659 apps/paint/main.c:705 apps/paint/main.c:1054 apps/archive/extract.c:354 apps/archive/main.c:384 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:742 apps/security/main.c:1054 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:442 apps/cleanup/main.c:566 apps/cleanup/main.c:619 apps/clock/main.c:451 apps/programs/main.c:365 apps/programs/main.c:1224 apps/programs/main.c:1250 apps/programs/main.c:1273 apps/programs/main.c:1292 apps/programs/run.c:854 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:317 apps/screenrec/main.c:444 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:448 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:304 apps/works/box.c:49 apps/works/print.c:297 apps/works/tools.c:659 common/browse.c:398 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
+#: src/run.c:199 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:586 apps/cpl/desktop_pages.c:879 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:514 apps/cpl/mousedev.c:501 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:698 apps/cpl/system.c:260 apps/cpl/taskbar.c:503 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:633 apps/explorer/open.c:293 apps/explorer/open.c:415 apps/explorer/progress.c:96 apps/explorer/progress.c:327 daemons/polkit/main.c:470 daemons/lock/main.c:571 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:960 apps/taskmgr/main.c:160 apps/taskmgr/main.c:251 apps/taskmgr/main.c:615 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:188 apps/paint/advdlg.c:112 apps/paint/advdlg.c:259 apps/paint/advdlg.c:480 apps/paint/advdlg.c:562 apps/paint/advtools.c:363 apps/paint/main.c:634 apps/paint/main.c:659 apps/paint/main.c:705 apps/paint/main.c:1054 apps/archive/extract.c:354 apps/archive/main.c:384 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:742 apps/security/main.c:1054 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:442 apps/cleanup/main.c:566 apps/cleanup/main.c:619 apps/clock/main.c:451 apps/programs/main.c:365 apps/programs/main.c:1224 apps/programs/main.c:1250 apps/programs/main.c:1273 apps/programs/main.c:1292 apps/programs/run.c:854 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:317 apps/screenrec/main.c:444 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:448 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:304 apps/works/box.c:49 apps/works/print.c:297 apps/works/tools.c:659 common/browse.c:398 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
 msgid "Cancel"
 msgstr ""
 
-#: src/run.c:200 apps/cpl/desktop_pages.c:603 apps/cpl/desktop_pages.c:611 apps/cpl/desktop_pages.c:1004 apps/cpl/desktop_pages.c:1010 apps/cpl/desktop_pages.c:1024 apps/cpl/eventsounds.c:203 apps/cpl/eventsounds.c:209 apps/cpl/tasks.c:413 apps/cpl/users.c:809 apps/explorer/desktop_ops.c:533 apps/moviemaker/export.c:400 apps/notepad/devdlg.c:603 apps/archive/extract.c:338 apps/archive/newarc.c:306 apps/screenrec/main.c:879 apps/scanner/main.c:375 apps/scanner/main.c:380 apps/show/boxes.c:271
+#: src/run.c:200 apps/cpl/desktop_pages.c:603 apps/cpl/desktop_pages.c:611 apps/cpl/desktop_pages.c:1004 apps/cpl/desktop_pages.c:1010 apps/cpl/desktop_pages.c:1024 apps/cpl/eventsounds.c:203 apps/cpl/eventsounds.c:209 apps/cpl/tasks.c:413 apps/cpl/users.c:809 apps/explorer/desktop_ops.c:625 apps/moviemaker/export.c:400 apps/notepad/devdlg.c:603 apps/archive/extract.c:338 apps/archive/newarc.c:306 apps/screenrec/main.c:879 apps/scanner/main.c:375 apps/scanner/main.c:380 apps/show/boxes.c:271
 msgid "Browse..."
 msgstr ""
 
@@ -253,7 +253,7 @@ msgstr ""
 msgid "Customize..."
 msgstr ""
 
-#: src/userdirs.c:19 apps/cpl/taskbar.c:716 apps/explorer/desktop.c:96 apps/explorer/desktop.c:506 apps/explorer/desktop_input.c:348 apps/explorer/desktop_ops.c:97 apps/explorer/desktop_ops.c:186 apps/explorer/desktop_ops.c:200 apps/explorer/desktop_ops.c:213 apps/explorer/desktop_ops.c:231 apps/explorer/desktop_ops.c:302 apps/explorer/desktop_ops.c:404 apps/explorer/desktop_ops.c:422 apps/sysinfo/main.c:200 apps/sysinfo/main.c:224
+#: src/userdirs.c:19 apps/cpl/taskbar.c:716 apps/explorer/desktop.c:96 apps/explorer/desktop.c:506 apps/explorer/desktop_input.c:348 apps/explorer/desktop_ops.c:97 apps/explorer/desktop_ops.c:186 apps/explorer/desktop_ops.c:200 apps/explorer/desktop_ops.c:213 apps/explorer/desktop_ops.c:231 apps/explorer/desktop_ops.c:388 apps/explorer/desktop_ops.c:496 apps/explorer/desktop_ops.c:514 apps/sysinfo/main.c:200 apps/sysinfo/main.c:224
 msgid "Desktop"
 msgstr ""
 
@@ -6356,11 +6356,11 @@ msgstr ""
 msgid "Copy as path"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:247 apps/explorer/desktop_ops.c:470 apps/explorer/desktop_ops.c:480 apps/explorer/desktop_ops.c:489 apps/explorer/desktop_ops.c:500 apps/explorer/desktop_ops.c:525
+#: apps/explorer/desktop_input.c:247 apps/explorer/desktop_ops.c:562 apps/explorer/desktop_ops.c:572 apps/explorer/desktop_ops.c:581 apps/explorer/desktop_ops.c:592 apps/explorer/desktop_ops.c:617
 msgid "Create Shortcut"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:250 apps/explorer/desktop_ops.c:304 apps/explorer/desktop_ops.c:306 apps/explorer/desktop_ops.c:308 apps/explorer/desktop_ops.c:310 apps/explorer/menus.c:449 apps/explorer/menus.c:566 apps/explorer/ops.c:368 apps/explorer/ops.c:370 apps/explorer/ops.c:374 apps/explorer/ops.c:378 apps/explorer/progress.c:327 apps/notepad/dev.c:2095 common/browse_ops.c:42 common/browse_ops.c:566
+#: apps/explorer/desktop_input.c:250 apps/explorer/desktop_ops.c:390 apps/explorer/desktop_ops.c:392 apps/explorer/desktop_ops.c:397 apps/explorer/menus.c:449 apps/explorer/menus.c:566 apps/explorer/ops.c:427 apps/explorer/ops.c:429 apps/explorer/ops.c:436 apps/explorer/progress.c:327 apps/explorer/rename.c:222 apps/notepad/dev.c:2095 common/browse_ops.c:42 common/browse_ops.c:566
 msgid "Rename"
 msgstr ""
 
@@ -6417,7 +6417,7 @@ msgstr ""
 msgid "Shortcut to %s"
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:186 apps/explorer/desktop_ops.c:489 apps/explorer/desktop_ops.c:500 apps/explorer/menus.c:169
+#: apps/explorer/desktop_ops.c:186 apps/explorer/desktop_ops.c:581 apps/explorer/desktop_ops.c:592 apps/explorer/menus.c:169
 msgid "The shortcut couldn't be made."
 msgstr ""
 
@@ -6429,31 +6429,27 @@ msgstr ""
 msgid "The files couldn't be pasted."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:302
+#: apps/explorer/desktop_ops.c:388
 msgid "The shortcut couldn't be renamed."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:304 apps/explorer/ops.c:368 apps/explorer/props.c:300
+#: apps/explorer/desktop_ops.c:390 apps/explorer/ops.c:427 apps/explorer/props.c:300
 msgid "A file name can't be '.' or '..', or contain a '/'."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:306 apps/explorer/ops.c:370 apps/explorer/props.c:302
+#: apps/explorer/desktop_ops.c:392 apps/explorer/ops.c:429 apps/explorer/props.c:302 apps/explorer/rename.c:219
 msgid "That name is too long."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:308 apps/explorer/props.c:304
+#: apps/explorer/desktop_ops.c:397 apps/explorer/props.c:304
 msgid "There is already a file by that name."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:310 apps/explorer/props.c:306
-msgid "The file couldn't be renamed."
-msgstr ""
-
-#: apps/explorer/desktop_ops.c:399 apps/explorer/ops.c:254 apps/notepad/dev.c:2091 apps/notepad/dev.c:2092 common/browse_ops.c:108 common/browse_ops.c:118 common/browse_ops.c:565 common/browse_ops.c:576
+#: apps/explorer/desktop_ops.c:491 apps/explorer/ops.c:254 apps/notepad/dev.c:2091 apps/notepad/dev.c:2092 common/browse_ops.c:108 common/browse_ops.c:118 common/browse_ops.c:565 common/browse_ops.c:576
 msgid "New Folder"
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:403 apps/explorer/ops.c:258
+#: apps/explorer/desktop_ops.c:495 apps/explorer/ops.c:258
 #, c-format
 msgid ""
 "The folder couldn't be made.\n"
@@ -6461,11 +6457,11 @@ msgid ""
 "%s."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:418 apps/explorer/ops.c:283
+#: apps/explorer/desktop_ops.c:510 apps/explorer/ops.c:283
 msgid "New Text Document"
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:421 apps/explorer/ops.c:286
+#: apps/explorer/desktop_ops.c:513 apps/explorer/ops.c:286
 #, c-format
 msgid ""
 "The file couldn't be made.\n"
@@ -6473,27 +6469,27 @@ msgid ""
 "%s."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:470
+#: apps/explorer/desktop_ops.c:562
 msgid "Type the location of the item, or click Browse."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:480
+#: apps/explorer/desktop_ops.c:572
 msgid "Type a name for the shortcut (without '/')."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:529
+#: apps/explorer/desktop_ops.c:621
 msgid "This creates a shortcut to a file, a folder, a program's command or an Internet address."
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:531
+#: apps/explorer/desktop_ops.c:623
 msgid "Type the location of the item:"
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:535
+#: apps/explorer/desktop_ops.c:627
 msgid "Type a name for this shortcut:"
 msgstr ""
 
-#: apps/explorer/desktop_ops.c:538 apps/welcome/main.c:88 apps/scanner/main.c:572
+#: apps/explorer/desktop_ops.c:630 apps/welcome/main.c:88 apps/scanner/main.c:572
 msgid "Finish"
 msgstr ""
 
@@ -6513,7 +6509,7 @@ msgstr ""
 msgid "The disk couldn't be reached."
 msgstr ""
 
-#: apps/explorer/dnd.c:325 apps/explorer/dnd.c:340 apps/explorer/main.c:314 apps/explorer/main.c:498 apps/explorer/main.c:511 apps/explorer/main.c:858 apps/explorer/main.c:971 apps/explorer/menus.c:110 apps/explorer/menus.c:169 apps/explorer/menus.c:675 apps/explorer/open.c:80 apps/explorer/open.c:389 apps/explorer/open.c:398 apps/explorer/open.c:421 apps/explorer/ops.c:106 apps/explorer/ops.c:110 apps/explorer/ops.c:127 apps/explorer/ops.c:130 apps/explorer/ops.c:154 apps/explorer/ops.c:259 apps/explorer/ops.c:287 apps/explorer/progress.c:140 apps/explorer/progress.c:262 apps/explorer/tabs.c:111 apps/explorer/undo.c:188 apps/explorer/volumes.c:91 apps/explorer/volumes.c:106 apps/explorer/volumes.c:131 apps/explorer/volumes.c:137 apps/explorer/volumes.c:147
+#: apps/explorer/dnd.c:325 apps/explorer/dnd.c:340 apps/explorer/main.c:314 apps/explorer/main.c:498 apps/explorer/main.c:511 apps/explorer/main.c:858 apps/explorer/main.c:971 apps/explorer/menus.c:110 apps/explorer/menus.c:169 apps/explorer/menus.c:675 apps/explorer/open.c:80 apps/explorer/open.c:389 apps/explorer/open.c:398 apps/explorer/open.c:421 apps/explorer/ops.c:106 apps/explorer/ops.c:110 apps/explorer/ops.c:127 apps/explorer/ops.c:130 apps/explorer/ops.c:154 apps/explorer/ops.c:259 apps/explorer/ops.c:287 apps/explorer/progress.c:140 apps/explorer/progress.c:262 apps/explorer/tabs.c:111 apps/explorer/undo.c:191 apps/explorer/volumes.c:91 apps/explorer/volumes.c:106 apps/explorer/volumes.c:131 apps/explorer/volumes.c:137 apps/explorer/volumes.c:147
 msgid "Explorer"
 msgstr ""
 
@@ -6613,12 +6609,12 @@ msgstr ""
 msgid "Application"
 msgstr ""
 
-#: apps/explorer/fs.c:409
+#: apps/explorer/fs.c:406
 #, c-format
 msgid "Copy of %s"
 msgstr ""
 
-#: apps/explorer/fs.c:411
+#: apps/explorer/fs.c:408
 #, c-format
 msgid "Copy (%d) of %s"
 msgstr ""
@@ -7021,7 +7017,7 @@ msgid_plural "Are you sure you want to send these %d items to the Trash?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: apps/explorer/ops.c:373
+#: apps/explorer/ops.c:434
 #, c-format
 msgid "There is already a file named '%s'."
 msgstr ""
@@ -7163,6 +7159,10 @@ msgstr ""
 msgid "The tags couldn't be saved to the file."
 msgstr ""
 
+#: apps/explorer/props.c:306 apps/explorer/rename.c:221
+msgid "The file couldn't be renamed."
+msgstr ""
+
 #: apps/explorer/props.c:315 apps/explorer/props.c:324
 msgid "The attributes couldn't be changed."
 msgstr ""
@@ -7274,6 +7274,10 @@ msgstr ""
 msgid "Multiple Items"
 msgstr ""
 
+#: apps/explorer/rename.c:221
+msgid "Some of the files couldn't be renamed."
+msgstr ""
+
 #: apps/explorer/tabs.c:111
 msgid "No more tabs can be opened in this window. Close one first."
 msgstr ""
@@ -7286,27 +7290,27 @@ msgstr ""
 msgid "Home"
 msgstr ""
 
-#: apps/explorer/undo.c:151
+#: apps/explorer/undo.c:152
 msgid "Undo Rename"
 msgstr ""
 
-#: apps/explorer/undo.c:152
+#: apps/explorer/undo.c:153
 msgid "Undo Move"
 msgstr ""
 
-#: apps/explorer/undo.c:153
+#: apps/explorer/undo.c:154
 msgid "Undo Copy"
 msgstr ""
 
-#: apps/explorer/undo.c:154
+#: apps/explorer/undo.c:155
 msgid "Undo Delete"
 msgstr ""
 
-#: apps/explorer/undo.c:155
+#: apps/explorer/undo.c:156
 msgid "Undo New"
 msgstr ""
 
-#: apps/explorer/undo.c:188
+#: apps/explorer/undo.c:191
 msgid "Some of it couldn't be undone: a file has been moved or changed since, or another has taken its place."
 msgstr ""
 

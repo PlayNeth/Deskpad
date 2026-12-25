@@ -21926,3 +21926,6 @@ msgstr "Ustaw jako tło pulpitu"
 
 msgid "Add to Slide Show"
 msgstr "Dodaj do pokazu slajdów"
+
+msgid "Some of the files couldn't be renamed."
+msgstr "Nie można zmienić nazw niektórych plików."

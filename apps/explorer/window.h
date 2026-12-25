@@ -150,6 +150,7 @@ void rename_escape(Widget *wd);
 void rename_blur(Widget *wd);
 void rename_typed(Widget *wd);
 void start_rename(int i);
+void rename_selected(void);
 
 /* dnd.c */
 void draw_drag_overlay(UiWindow *uw, Surface *s);

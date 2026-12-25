@@ -208,6 +208,14 @@ void fm1_start(void);
 int network_mount_uri(const char *uri, char *mount_out, size_t mount_n, char *err, size_t errn);
 void network_open_dialog(UiWindow *owner, void (*on_mounted)(const char *path));
 
+/* rename.c */
+int fs_stem(const char *name);                       /* how much of it comes before the extension */
+int fs_rename(const char *from, const char *to);     /* 0 ok; -1 errno (EEXIST: never over another) */
+/* the first-th typed over, and the others the same with numbers: "Trip.jpg", "Trip (1).jpg"... now[i]: where each is after
+   (the caller's to free; may be NULL). How many couldn't be (*err: why the first of them); -1: none was touched. One thing to undo */
+int rename_several(char *const *paths, int n, int first, const char *want, char **now, int *err);
+void rename_failed(int failed, int err);             /* (said, when it returned anything but 0) */
+
 /* undo.c */
 enum { UNDO_RENAME, UNDO_MOVE, UNDO_COPY, UNDO_DELETE, UNDO_NEW };
 void undo_begin(int kind);
@@ -218,6 +226,7 @@ void undo_transfer(char **paths, int n, const char *dir, int move);
 void undo_transfer_done(void);
 const char *undo_label(void);
 extern void (*undo_reload)(void);
+extern void (*undo_renamed)(const char *was, const char *is);
 void undo_do(void);
 
 /* ---- the window's and the desktop's (ops.c, menus.c) ---- */

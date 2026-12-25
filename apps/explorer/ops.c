@@ -348,6 +348,65 @@ int new_menu(void)
 
 /* ---------- renaming, in place ---------- */
 
+/* several at once (F2 with more than one selected): their paths as they were listed, and which has the box over it */
+static char **group;
+static int ngroup, group_first;
+
+static void group_drop(void)
+{
+	xsel_free_paths(group, ngroup);
+	group = NULL, ngroup = 0;
+}
+
+typedef struct { const char *was, *is; } Named;
+
+static int by_was(const void *a, const void *b)
+{
+	return strcmp(((const Named *)a)->was, ((const Named *)b)->was);
+}
+
+static const char *named_now(const Named *v, int n, const char *was)
+{
+	Named key = {was, NULL};
+	const Named *f = bsearch(&key, v, (size_t)n, sizeof *v, by_was);
+	return f && strcmp(f->is, was) ? f->is : NULL;
+}
+
+/* the group renamed, and each kept selected under its new name */
+static void group_rename(const char *want)
+{
+	char **now = calloc((size_t)ngroup, sizeof *now), p[PATH_MAX];
+	Named *v = calloc((size_t)ngroup, sizeof *v);
+	int err = ENOMEM, k = 0, failed = now && v ? rename_several(group, ngroup, group_first, want, now, &err) : -1;
+	for (int i = 0; failed >= 0 && i < ngroup; i++)
+		if (now[i])
+			v[k++] = (Named){group[i], now[i]};
+	if (k)
+		qsort(v, (size_t)k, sizeof *v, by_was);
+	for (int i = 0; k && i < nents; i++) {
+		path_of(i, p, sizeof p);
+		const char *is = named_now(v, k, p);
+		char *name = is ? strdup(strrchr(is, '/') + 1) : NULL;
+		if (name)
+			free(ents[i].name), ents[i].name = name;
+	}
+	for (int i = 0; k && in_search && i < nsres; i++) {   /* (a search's results: found under their new names) */
+		const char *is = named_now(v, k, sres[i].path);
+		char *name = is ? strdup(strrchr(is, '/') + 1) : NULL, *path = is ? strdup(is) : NULL;
+		if (name && path) {
+			free(sres[i].name), free(sres[i].path);
+			sres[i].name = name, sres[i].path = path;
+		} else
+			free(name), free(path);
+	}
+	for (int i = 0; now && i < ngroup; i++)
+		free(now[i]);
+	free(now), free(v);
+	group_drop();
+	if (failed)
+		rename_failed(failed, err);
+}
+
 static void end_rename(int commit)
 {
 	if (renaming < 0)
@@ -368,14 +427,15 @@ static void end_rename(int commit)
 			ui_message(_("Rename"), _("A file name can't be '.' or '..', or contain a '/'."));
 		} else if (strlen(want) > NAME_MAX || snprintf(to, sizeof to, "%.*s%s", dl, rename_path, want) >= (int)sizeof to) {
 			ui_message(_("Rename"), _("That name is too long."));
-		} else if (access(to, F_OK) == 0) {
+		} else if (ngroup > 1) {
+			group_rename(want);
+		} else if (fs_rename(rename_path, to) != 0) {
 			char msg[sizeof want + 64];
 			snprintf(msg, sizeof msg, _("There is already a file named '%s'."), want);
-			ui_message(_("Rename"), msg);
-		} else if (rename(rename_path, to) != 0) {
-			char msg[NAME_MAX + 128];
-			snprintf(msg, sizeof msg, "'%.*s' couldn't be renamed.\n\n%s.", NAME_MAX, old, strerror(errno));
-			ui_message(_("Rename"), msg);
+			if (errno == EEXIST)
+				ui_message(_("Rename"), msg);
+			else
+				rename_failed(-1, errno);
 		} else {   /* (it keeps its selection under the new name) */
 			undo_note(UNDO_RENAME, rename_path, to);
 			for (int k = 0; k < nents; k++)
@@ -395,6 +455,7 @@ static void end_rename(int commit)
 				}
 		}
 	}
+	group_drop();
 	load(1);
 }
 
@@ -441,6 +502,7 @@ void start_rename(int i)
 	path_of(i, rename_path, sizeof rename_path);
 	if (!*rename_path)
 		return;
+	group_drop();   /* (one that was given up unsaid: the window was sized) */
 	renaming = 1;
 	ui_set_text(rename_edit, ents[i].name);
 	rename_edit->wrap = list->view == UI_VIEW_ICONS || list->view == UI_VIEW_THUMBS;
@@ -463,4 +525,28 @@ void start_rename(int i)
 	rename_edit->hidden = 0;
 	win->focus = rename_edit;
 	ui_redraw(win);
+}
+
+/* F2, or Rename in a menu: the name typed is the focused one's; with several selected, theirs too, numbered */
+void rename_selected(void)
+{
+	int sel[MAX_SEL], n = selected(sel, MAX_SEL), first = 0;
+	if (n < 2) {
+		if (list->value >= 0)
+			start_rename(list->value);
+		return;
+	}
+	for (int k = 0; k < n; k++)
+		if (sel[k] == list->value)
+			first = k;
+	int was = renaming;
+	ui_list_show(list, sel[first]);
+	start_rename(sel[first]);
+	if (was >= 0 || renaming < 0)
+		return;
+	ngroup = selected_paths(&group);
+	group_first = 0;
+	for (int k = 0; k < ngroup; k++)
+		if (!strcmp(group[k], rename_path))
+			group_first = k;
 }

@@ -120,6 +120,7 @@ Explorer shows what is on the computer: its disks, its folders and the files in 
 - To copy, select the files, choose Copy from the Edit menu (Ctrl+C), open the folder they are to go to and choose Paste (Ctrl+V).
 - To move, use Cut (Ctrl+X) in place of Copy, or drag the files to the folder.
 - To rename, select a file and press F2, type the new name and press Enter.
+- To rename several files at once, select them and press F2. The one the name is typed over gets that name, and the others get it with a number: Trip.jpg, Trip (1).jpg, Trip (2).png. Each keeps its own extension, and one Undo takes it all back.
 - To make a folder, choose New, then Folder, from the File menu.
 Edit, Undo (Ctrl+Z) takes back the last rename, move, copy, delete or new folder.
 

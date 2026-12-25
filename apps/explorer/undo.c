@@ -1,7 +1,7 @@
 /* Explorer: Edit > Undo. What was last done to files is kept, the last thirty-two things, and taken back in turn:
- * a rename (the old name again), a move (back where the files were), a copy (the copies to the Trash), a delete
- * (out of the Trash, back where they were) and a new folder or file (to the Trash). Only what can be taken back
- * exactly is kept: files copied or moved over others, or given another name on the way because theirs was taken,
+ * a rename (the old name again, of all that were renamed together), a move (back where the files were), a copy (the
+ * copies to the Trash), a delete (out of the Trash, back where they were) and a new folder or file (to the Trash). Only
+ * what can be taken back exactly is kept: files copied or moved over others, or given another name on the way because theirs was taken,
  * aren't. Deleting for good can't be undone, as it says. The desktop keeps its own the same way (it's a program
  * of its own: what's done in a window is undone there, what's done on the desktop, on the desktop). */
 #define _GNU_SOURCE
@@ -25,6 +25,7 @@ typedef struct {
 } Undo;
 
 void (*undo_reload)(void);   /* what shows the files again after (the desktop's own; NULL: the window's) */
+void (*undo_renamed)(const char *was, const char *is);   /* (told of each that has its old name again; or NULL) */
 
 static Undo stack[MAX_UNDO];
 static Undo pending;    /* what's being noted, between undo_begin and undo_end */
@@ -167,8 +168,10 @@ void undo_do(void)
 		switch (u.kind) {
 		case UNDO_RENAME:
 		case UNDO_MOVE:   /* (back, unless something has its old place by now) */
-			if (lstat(u.from[i], &st) == 0 || rename(u.to[i], u.from[i]) != 0)
+			if (fs_rename(u.to[i], u.from[i]) != 0)
 				failed = 1;
+			else if (undo_renamed)
+				undo_renamed(u.to[i], u.from[i]);
 			break;
 		case UNDO_DELETE: failed |= fs_restore(u.to[i]) != 0; break;
 		default:   /* a copy, or something new: to the Trash (an empty new folder simply goes) */

@@ -360,7 +360,7 @@ void menu_chosen(UiWindow *uw, int id)
 	case M_OPEN: open_selected(); break;
 	case M_DELETE: do_delete(0); break;
 	case M_DELETE_FOREVER: do_delete(1); break;
-	case M_RENAME: if (list->value >= 0) start_rename(list->value); break;
+	case M_RENAME: rename_selected(); break;
 	case M_PROPS: show_properties(); break;
 	case M_CLOSE: ui_quit(); break;
 	case M_UNDO: undo_do(); break;
@@ -424,7 +424,7 @@ void views_menu(int x_root, int y_root)
 
 void menubar_clicked(Widget *wd)
 {
-	int s2[2], n = selected(s2, 2), any = n > 0, one = n == 1;
+	int s2[2], n = selected(s2, 2), any = n > 0;
 	int paste = can_paste();
 	switch (wd->value) {
 	case 0:
@@ -446,7 +446,7 @@ void menubar_clicked(Widget *wd)
 		} else {
 			UiMenuItem m[] = {{.label = _("New"), .sub = new_items, .nsub = new_menu()}, MI(_("New Tab"), M_NEWTAB, 0), SEP,
 			                  MB(_("Open"), M_OPEN, !any), SEP,
-			                  MI(_("Delete"), M_DELETE, !any), MI(_("Rename"), M_RENAME, !one), MI(_("Properties"), M_PROPS, 0),
+			                  MI(_("Delete"), M_DELETE, !any), MI(_("Rename"), M_RENAME, !any), MI(_("Properties"), M_PROPS, 0),
 			                  SEP, MI(_("Close Tab"), M_CLOSETAB, ntabs < 2), MI(_("Close"), M_CLOSE, 0)};
 			OPEN_MENU(m);
 		}
@@ -563,7 +563,7 @@ void list_context(Widget *wd, int item, int x_root, int y_root)
 		m[k++] = (UiMenuItem)MI(_("Copy as path"), M_COPY_PATH, 0);
 		m[k++] = (UiMenuItem)SEP;
 		m[k++] = (UiMenuItem)MI(_("Delete"), M_DELETE, 0);
-		m[k++] = (UiMenuItem)MI(_("Rename"), M_RENAME, !one);
+		m[k++] = (UiMenuItem)MI(_("Rename"), M_RENAME, 0);
 		m[k++] = (UiMenuItem)SEP;
 		m[k++] = (UiMenuItem)MI(_("Properties"), M_PROPS, 0);
 		ui_menu(wd->win, m, k, x_root, y_root, menu_chosen);

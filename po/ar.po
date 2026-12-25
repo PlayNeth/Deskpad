@@ -22148,3 +22148,6 @@ msgstr "تعيين كخلفية لسطح المكتب"
 
 msgid "Add to Slide Show"
 msgstr "إضافة إلى عرض الشرائح"
+
+msgid "Some of the files couldn't be renamed."
+msgstr "تعذرت إعادة تسمية بعض الملفات."

@@ -120,6 +120,7 @@ Esplora risorse mostra il contenuto del computer: i dischi, le cartelle e i file
 - Per copiare, selezionare i file, scegliere Copia dal menu Modifica (CTRL+C), aprire la cartella di destinazione e scegliere Incolla (CTRL+V).
 - Per spostare, utilizzare Taglia (CTRL+X) al posto di Copia oppure trascinare i file nella cartella.
 - Per rinominare, selezionare un file e premere F2, digitare il nuovo nome e premere INVIO.
+- Per rinominare più file contemporaneamente, selezionarli e premere F2. Il file su cui si digita riceve quel nome, gli altri lo stesso con un numero: Viaggio.jpg, Viaggio (1).jpg, Viaggio (2).png. Ognuno mantiene la propria estensione e un solo Annulla ripristina tutto.
 - Per creare una cartella, scegliere Nuovo, quindi Cartella, dal menu File.
 Modifica, Annulla (CTRL+Z) annulla l'ultima ridenominazione, spostamento, copia, eliminazione o nuova cartella.
 

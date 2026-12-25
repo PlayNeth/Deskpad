@@ -811,8 +811,8 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		go_forward();
 	else if (alt && (sym == XK_Return || sym == XK_KP_Enter))
 		show_properties();
-	else if (sym == XK_F2 && list->value >= 0)
-		start_rename(list->value);
+	else if (sym == XK_F2)
+		rename_selected();
 	else if (sym == XK_F5)
 		load(1);
 	else if (sym == XK_Delete || sym == XK_KP_Delete)

@@ -21778,3 +21778,6 @@ msgstr "设置为桌面背景"
 
 msgid "Add to Slide Show"
 msgstr "添加到幻灯片放映"
+
+msgid "Some of the files couldn't be renamed."
+msgstr "无法重命名某些文件。"

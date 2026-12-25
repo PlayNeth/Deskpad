@@ -120,6 +120,7 @@ O Explorer mostra o que há no computador: os discos, as pastas e os arquivos de
 - Para copiar, selecione os arquivos, escolha Copiar no menu Editar (Ctrl+C), abra a pasta de destino e escolha Colar (Ctrl+V).
 - Para mover, use Recortar (Ctrl+X) no lugar de Copiar, ou arraste os arquivos até a pasta.
 - Para renomear, selecione um arquivo e pressione F2, digite o novo nome e pressione Enter.
+- Para renomear vários arquivos de uma vez, selecione-os e pressione F2. O arquivo em que se digita recebe esse nome, e os outros, o mesmo com um número: Viagem.jpg, Viagem (1).jpg, Viagem (2).png. Cada um mantém sua extensão, e um só Desfazer reverte tudo.
 - Para criar uma pasta, escolha Novo e depois Pasta, no menu Arquivo.
 Editar, Desfazer (Ctrl+Z) desfaz a última ação: renomear, mover, copiar, excluir ou criar uma pasta.
 

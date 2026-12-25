@@ -120,6 +120,7 @@ El Explorador muestra lo que hay en el equipo: sus discos, sus carpetas y los ar
 - Para copiar, seleccione los archivos, elija Copiar en el menú Edición (Ctrl+C), abra la carpeta de destino y elija Pegar (Ctrl+V).
 - Para mover, use Cortar (Ctrl+X) en lugar de Copiar, o arrastre los archivos a la carpeta.
 - Para cambiar el nombre, seleccione un archivo y presione F2, escriba el nuevo nombre y presione Entrar.
+- Para cambiar el nombre de varios archivos a la vez, selecciónelos y presione F2. El archivo sobre el que se escribe recibe ese nombre, y los demás, el mismo con un número: Viaje.jpg, Viaje (1).jpg, Viaje (2).png. Cada uno conserva su extensión, y basta un Deshacer para revertirlo todo.
 - Para crear una carpeta, elija Nuevo y luego Carpeta en el menú Archivo.
 Edición, Deshacer (Ctrl+Z) revierte el último cambio de nombre, traslado, copia, eliminación o carpeta nueva.
 

@@ -120,6 +120,7 @@ Der Explorer zeigt, was sich auf dem Computer befindet: Datenträger, Ordner und
 - Zum Kopieren markieren Sie die Dateien, wählen im Menü "Bearbeiten" den Befehl "Kopieren" (Strg+C), öffnen den Zielordner und wählen "Einfügen" (Strg+V).
 - Zum Verschieben verwenden Sie "Ausschneiden" (Strg+X) statt "Kopieren", oder ziehen die Dateien in den Ordner.
 - Zum Umbenennen markieren Sie eine Datei, drücken F2, geben den neuen Namen ein und drücken die Eingabetaste.
+- Um mehrere Dateien auf einmal umzubenennen, markieren Sie sie und drücken F2. Die Datei, deren Name überschrieben wird, erhält den neuen Namen, die anderen denselben mit einer Nummer: Reise.jpg, Reise (1).jpg, Reise (2).png. Jede behält ihre Erweiterung, und einmal "Rückgängig" nimmt alles zurück.
 - Um einen Ordner zu erstellen, wählen Sie im Menü "Datei" die Befehle "Neu" und "Ordner".
 "Bearbeiten", "Rückgängig" (Strg+Z) macht das letzte Umbenennen, Verschieben, Kopieren, Löschen oder Erstellen eines Ordners rückgängig.
 

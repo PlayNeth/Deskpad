@@ -120,6 +120,7 @@ Eksplorator pokazuje zawartość komputera: dyski, foldery i znajdujące się w 
 - Aby skopiować, zaznacz pliki, wybierz polecenie Kopiuj z menu Edycja (Ctrl+C), otwórz folder docelowy i wybierz polecenie Wklej (Ctrl+V).
 - Aby przenieść, użyj polecenia Wytnij (Ctrl+X) zamiast Kopiuj lub przeciągnij pliki do folderu.
 - Aby zmienić nazwę, zaznacz plik i naciśnij F2, wpisz nową nazwę i naciśnij Enter.
+- Aby zmienić nazwy kilku plików naraz, zaznacz je i naciśnij F2. Plik, na którym wpisujesz nazwę, otrzymuje ją, a pozostałe dostają tę samą z numerem: Podróż.jpg, Podróż (1).jpg, Podróż (2).png. Każdy zachowuje swoje rozszerzenie, a jedno polecenie Cofnij cofa całość.
 - Aby utworzyć folder, wybierz z menu Plik polecenie Nowy, a następnie Folder.
 Polecenie Edycja, Cofnij (Ctrl+Z) cofa ostatnią zmianę nazwy, przeniesienie, kopiowanie, usunięcie lub utworzenie folderu.
 

@@ -120,6 +120,7 @@ L'Explorateur affiche le contenu de l'ordinateur : ses disques, ses dossiers et 
 - Pour copier, sélectionnez les fichiers, choisissez Copier dans le menu Edition (Ctrl+C), ouvrez le dossier de destination et choisissez Coller (Ctrl+V).
 - Pour déplacer, utilisez Couper (Ctrl+X) au lieu de Copier, ou faites glisser les fichiers vers le dossier.
 - Pour renommer, sélectionnez un fichier et appuyez sur F2, tapez le nouveau nom et appuyez sur Entrée.
+- Pour renommer plusieurs fichiers à la fois, sélectionnez-les et appuyez sur F2. Celui sur lequel on tape reçoit ce nom, et les autres le même suivi d'un numéro : Voyage.jpg, Voyage (1).jpg, Voyage (2).png. Chacun garde son extension, et un seul Annuler rétablit le tout.
 - Pour créer un dossier, choisissez Nouveau, puis Dossier, dans le menu Fichier.
 Edition, Annuler (Ctrl+Z) annule le dernier changement de nom, déplacement, copie, suppression ou nouveau dossier.
 

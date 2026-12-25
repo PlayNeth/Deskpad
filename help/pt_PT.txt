@@ -120,6 +120,7 @@ O Explorador mostra o que está no computador: os discos, as pastas e os ficheir
 - Para copiar, selecione os ficheiros, escolha Copiar no menu Editar (Ctrl+C), abra a pasta de destino e escolha Colar (Ctrl+V).
 - Para mover, utilize Cortar (Ctrl+X) em vez de Copiar, ou arraste os ficheiros para a pasta.
 - Para mudar o nome, selecione um ficheiro e prima F2, escreva o novo nome e prima Enter.
+- Para mudar o nome de vários ficheiros de uma vez, selecione-os e prima F2. O ficheiro em que se escreve recebe esse nome, e os outros, o mesmo com um número: Viagem.jpg, Viagem (1).jpg, Viagem (2).png. Cada um mantém a sua extensão, e um só Anular repõe tudo.
 - Para criar uma pasta, escolha Novo e depois Pasta no menu Ficheiro.
 Editar, Anular (Ctrl+Z) anula a última mudança de nome, movimentação, cópia, eliminação ou nova pasta.
 

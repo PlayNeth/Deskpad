@@ -21926,3 +21926,6 @@ msgstr "Сделать фоновым рисунком рабочего стол
 
 msgid "Add to Slide Show"
 msgstr "Добавить в слайд-шоу"
+
+msgid "Some of the files couldn't be renamed."
+msgstr "Не удалось переименовать некоторые файлы."

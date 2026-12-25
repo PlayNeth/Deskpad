@@ -21852,3 +21852,6 @@ msgstr "Définir comme arrière-plan du Bureau"
 
 msgid "Add to Slide Show"
 msgstr "Ajouter au diaporama"
+
+msgid "Some of the files couldn't be renamed."
+msgstr "Certains des fichiers n'ont pas pu être renommés."

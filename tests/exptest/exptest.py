@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """exptest.py PROGRAMS FOLDER XSERVER [PART...]: Explorer's windows and the desktop's icons, driven as they're used, on an X server
-of its own: pictures put on the desktop and into its slide show. Prints problems only."""
+of its own: pictures put on the desktop and into its slide show; several files renamed at once. Prints problems only."""
 import os, re, subprocess, sys, time
 
 PROGS, DIR, XSERVER = sys.argv[1:4]
-PARTS = sys.argv[4:] or ['pictures']
+PARTS = sys.argv[4:] or ['pictures', 'rename']
 HOME = DIR + '/home'
 CONF = HOME + '/c/deskpad'
 DESK = HOME + '/Desktop'
@@ -115,8 +115,14 @@ def settings(**more):
     write(CONF + '/deskpad.conf', ''.join(f'[{k}]\n{v}\n' for k, v in s.items()))
 
 
-def icon(i):   # (where the i-th on the desktop is, as they're first laid out)
-    return 40, 22 + 74 * i
+def spots():   # (the desktop's icons: each one's place)
+    return {l.split(' ', 2)[2].strip(): tuple(map(int, l.split()[:2])) for l in open(CONF + '/desktop-icons')}
+
+
+def icon(name):   # (where to click on it)
+    until(lambda: os.path.exists(CONF + '/desktop-icons') and name in spots(), 4)
+    x, y = spots()[name]
+    return x + 38, y + 18
 
 
 def shown():   # (which picture Deskpad says is there)
@@ -195,13 +201,13 @@ def pictures():
     # (and on the desktop)
     Image.new('RGB', (300, 200), 'yellow').save(DESK + '/desk.png')
     time.sleep(1)
-    click(*icon(0), button=3)
+    click(*icon('desk.png'), button=3)
     key('Down', 'Down', 'Down', 'Return')
     if not until(lambda: conf().get('desktop.wallpaper') == DESK + '/desk.png' and shown() == 'desk.png'):
         say('from the desktop: the picture is', conf().get('desktop.wallpaper'), 'and', shown(), 'is there')
     if conf().get('slideshow.on') != 'false':
         say('from the desktop: the slide show is still on')
-    click(*icon(0), button=3)
+    click(*icon('desk.png'), button=3)
     key('Down', 'Down', 'Down', 'Down', 'Return')
     if not until(lambda: listed()[-1] == DESK + '/desk.png' and conf().get('slideshow.on') == 'true'):
         say('added from the desktop: the list is', listed(), 'and the show', conf().get('slideshow.on'))
@@ -209,6 +215,97 @@ def pictures():
     settings()
     run('deskpadctl', 'reload')
     time.sleep(0.8)
+
+
+# ---------- several renamed at once ----------
+def rename():
+    P = FILES + '/several'
+    old = {'a.jpg': 'A', 'b.png': 'B', 'c.tar.gz': 'C', 'd.txt': 'D', 'Trip (2).txt': 'taken', 'z.jpg': 'Z'}
+    for n, t in old.items():
+        write(f'{P}/{n}', t)
+
+    def there(what, want, folder=P):
+        now = lambda: {n: open(f'{folder}/{n}').read() for n in names(folder)}
+        if not until(lambda: now() == want, 4):
+            say(f'{what}: there are {now()}, not {want}')
+
+    e = Explorer(*[f'{P}/{n}' for n in ['b.png', 'a.jpg', 'c.tar.gz', 'd.txt']])
+    key('F2'), typed('Trip'), key('Return')   # (over b.png: its extension isn't selected, so it stays)
+    new = {'Trip.png': 'B', 'Trip (1).jpg': 'A', 'Trip (2).tar.gz': 'C', 'Trip (3).txt': 'D', 'Trip (2).txt': 'taken', 'z.jpg': 'Z'}
+    there('four renamed', new)
+    # (still selected, the same one focused: typed over again, they take each other's names; Escape leaves them)
+    key('F2'), typed('No'), key('Escape')
+    there('given up', new)
+    key('F2'), key('Return')
+    there('the name left as it was', new)
+    key('F2'), key('ctrl+a'), typed('Trip (1).jpg'), key('Return')
+    there('names among themselves', {'Trip (1).jpg': 'B', 'Trip (1) (1).jpg': 'A', 'Trip (1) (2).tar.gz': 'C', 'Trip (1) (3).txt': 'D', 'Trip (2).txt': 'taken', 'z.jpg': 'Z'})
+    key('ctrl+z')
+    there('undone', new)
+    key('ctrl+z')
+    there('undone again', old)
+    # (a name that can't be, said once and nothing done; Rename from the menu, second from its end)
+    key('Home', 'ctrl+a'), key('Menu', 'Up', 'Up', 'Return'), typed('a/b'), key('Return')
+    if not until(lambda: active() == 'Rename', 3):
+        say('a name with a / in it: nothing was said')
+    key('Return')
+    until(lambda: active() == e.name, 3)
+    there('a name with a / in it', old)
+    # (one gone meanwhile: the others are renamed, it's said once, and it can be undone)
+    key('ctrl+a'), key('F2'), typed('Y')
+    os.remove(P + '/d.txt')
+    key('Return')
+    if not until(lambda: active() == 'Rename', 3):
+        say('one was gone, and nothing was said')
+    key('Return')
+    if not until(lambda: active() == e.name, 3):
+        say(f'one was gone: after what was said, "{active()}"')
+    if len([n for n in names(P) if n.startswith('Y')]) != 5:
+        say('one was gone: there are', names(P))
+    key('ctrl+z')
+    del old['d.txt']
+    there('one was gone, and undone', old)
+    e.close()
+    # (found by a search, in two folders: each in its own)
+    S = FILES + '/found'
+    for f, n in ('x', 'one.log'), ('y', 'two.log'), ('y', 'New (1).txt'):
+        write(f'{S}/{f}/{n}', n)
+    e = Explorer(S)
+    key('ctrl+f'), typed('log'), key('Return'), time.sleep(1.2)
+    run('xdotool', 'mousemove', *(a + b for a, b in zip(place(), (250, 160))))
+    run('xdotool', 'click', 1), time.sleep(0.2)
+    key('ctrl+a', 'F2'), typed('New'), key('Return'), time.sleep(0.5)
+    got = {(f, n): open(f'{S}/{f}/{n}').read() for f in 'xy' for n in names(f'{S}/{f}')}
+    if sorted(n for _, n in got) != ['New (1).log', 'New (1).txt', 'New.log'] or any(f == 'x' and t != 'one.log' for (f, _), t in got.items()):
+        say('found in two folders: there are', got)
+    e.close()
+
+    # the desktop's: in the order they're seen, their places kept
+    for n in ['p.txt', 'q.jpg', 'r.txt', 's.desktop']:
+        write(f'{DESK}/{n}', n if n[0] != 's' else '[Desktop Entry]\nType=Application\nName=Shortcut\nExec=true\n')
+    time.sleep(1.2)
+    click(*icon('p.txt')), click(*icon('r.txt'), hold='ctrl'), click(*icon('q.jpg'), hold='ctrl')   # (q.jpg the focused)
+    was = spots()
+    a, b = sorted(['p.txt', 'r.txt'], key=was.get)
+    key('F2'), typed('Trip'), key('Return')
+    link = open(DESK + '/s.desktop').read()
+    there('on the desktop', {'Trip.jpg': 'q.jpg', 'Trip (1).txt': a, 'Trip (2).txt': b, 's.desktop': link}, DESK)
+    time.sleep(0.6)
+    now = spots()
+    if [now.get(n) for n in ['Trip (1).txt', 'Trip.jpg', 'Trip (2).txt']] != [was[n] for n in [a, 'q.jpg', b]]:
+        say('on the desktop: their places were', was, 'and are', now)
+    # (a shortcut among them: not renamed so)
+    click(*icon('s.desktop'), hold='ctrl')
+    key('F2'), typed('x'), key('Escape')   # (no box: a letter goes to the icons)
+    there('a shortcut among them', {'Trip.jpg': 'q.jpg', 'Trip (1).txt': a, 'Trip (2).txt': b, 's.desktop': link}, DESK)
+    key('ctrl+z')
+    there('undone on the desktop', {'p.txt': 'p.txt', 'q.jpg': 'q.jpg', 'r.txt': 'r.txt', 's.desktop': link}, DESK)
+    time.sleep(0.6)
+    if spots() != was:
+        say('undone on the desktop: their places were', was, 'and are', spots())
+    for n in names(DESK):
+        os.remove(f'{DESK}/{n}')
+    time.sleep(0.5)
 
 
 for part in PARTS:

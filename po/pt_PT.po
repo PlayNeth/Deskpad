@@ -21852,3 +21852,6 @@ msgstr "Definir como fundo do ambiente de trabalho"
 
 msgid "Add to Slide Show"
 msgstr "Adicionar aos diapositivos"
+
+msgid "Some of the files couldn't be renamed."
+msgstr "Não foi possível mudar o nome de alguns dos ficheiros."
