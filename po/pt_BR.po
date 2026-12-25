@@ -9468,8 +9468,8 @@ msgstr "Arquivos a excluir:"
 msgid "Old system logs"
 msgstr "Logs antigos do sistema"
 
-msgid "Packages pacman downloaded for versions that aren't installed any more. They're only needed to go back to an older version."
-msgstr "Pacotes que o pacman baixou de versões que não estão mais instaladas. Só servem para voltar a uma versão anterior."
+msgid "Packages pacman downloaded for versions that aren't installed any more, only needed to go back to an older one, and folders its downloads left behind."
+msgstr "Pacotes que o pacman baixou de versões que não estão mais instaladas, que só servem para voltar a uma versão anterior, e pastas que os downloads dele deixaram para trás."
 
 msgid "Programs' caches"
 msgstr "Caches dos programas"

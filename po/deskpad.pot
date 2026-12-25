@@ -77,11 +77,11 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:200 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:583 apps/cpl/desktop_pages.c:876 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:318 apps/cpl/looks.c:511 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:327 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:697 apps/cpl/system.c:257 apps/cpl/taskbar.c:510 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:568 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:250 apps/taskmgr/procs.c:556 apps/media/viewer.c:880 apps/moviemaker/export.c:556 apps/moviemaker/fxdlg.c:331 apps/moviemaker/titles.c:325 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:621 apps/notepad/devdlg.c:684 apps/notepad/dialogs.c:452 apps/paint/advdlg.c:110 apps/paint/advdlg.c:257 apps/paint/advdlg.c:478 apps/paint/advdlg.c:560 apps/paint/advtools.c:363 apps/paint/main.c:703 apps/paint/main.c:1026 apps/archive/extract.c:352 apps/archive/main.c:382 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:578 apps/cleanup/main.c:700 apps/clock/main.c:448 apps/programs/run.c:264 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:446 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:302 apps/works/box.c:47 apps/works/print.c:295 apps/works/tools.c:657 common/browse.c:375 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:202 common/ui_dialog.c:210 common/ui_keys.c:269
+#: src/run.c:200 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:583 apps/cpl/desktop_pages.c:876 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:318 apps/cpl/looks.c:511 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:327 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:697 apps/cpl/system.c:257 apps/cpl/taskbar.c:510 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:568 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:250 apps/taskmgr/procs.c:556 apps/media/viewer.c:880 apps/moviemaker/export.c:556 apps/moviemaker/fxdlg.c:331 apps/moviemaker/titles.c:325 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:621 apps/notepad/devdlg.c:684 apps/notepad/dialogs.c:452 apps/paint/advdlg.c:110 apps/paint/advdlg.c:257 apps/paint/advdlg.c:478 apps/paint/advdlg.c:560 apps/paint/advtools.c:363 apps/paint/main.c:703 apps/paint/main.c:1026 apps/archive/extract.c:352 apps/archive/main.c:382 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:564 apps/cleanup/main.c:686 apps/clock/main.c:448 apps/programs/run.c:264 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:446 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:302 apps/works/box.c:47 apps/works/print.c:295 apps/works/tools.c:657 common/browse.c:375 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:202 common/ui_dialog.c:210 common/ui_keys.c:269
 msgid "OK"
 msgstr ""
 
-#: src/run.c:201 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:586 apps/cpl/desktop_pages.c:879 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:321 apps/cpl/looks.c:514 apps/cpl/mousedev.c:501 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:698 apps/cpl/system.c:260 apps/cpl/taskbar.c:511 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:633 apps/explorer/open.c:293 apps/explorer/open.c:415 apps/explorer/progress.c:96 apps/explorer/progress.c:327 daemons/polkit/main.c:470 daemons/lock/main.c:571 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:960 apps/taskmgr/main.c:160 apps/taskmgr/main.c:251 apps/taskmgr/main.c:615 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:188 apps/paint/advdlg.c:112 apps/paint/advdlg.c:259 apps/paint/advdlg.c:480 apps/paint/advdlg.c:562 apps/paint/advtools.c:363 apps/paint/main.c:635 apps/paint/main.c:660 apps/paint/main.c:706 apps/paint/main.c:1029 apps/archive/extract.c:354 apps/archive/main.c:384 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:742 apps/security/main.c:1054 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:404 apps/cleanup/main.c:528 apps/cleanup/main.c:581 apps/clock/main.c:451 apps/programs/main.c:365 apps/programs/main.c:1224 apps/programs/main.c:1250 apps/programs/main.c:1273 apps/programs/main.c:1292 apps/programs/run.c:854 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:317 apps/screenrec/main.c:444 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:448 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:304 apps/works/box.c:49 apps/works/print.c:297 apps/works/tools.c:659 common/browse.c:398 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
+#: src/run.c:201 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:586 apps/cpl/desktop_pages.c:879 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:321 apps/cpl/looks.c:514 apps/cpl/mousedev.c:501 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:698 apps/cpl/system.c:260 apps/cpl/taskbar.c:511 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:633 apps/explorer/open.c:293 apps/explorer/open.c:415 apps/explorer/progress.c:96 apps/explorer/progress.c:327 daemons/polkit/main.c:470 daemons/lock/main.c:571 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:960 apps/taskmgr/main.c:160 apps/taskmgr/main.c:251 apps/taskmgr/main.c:615 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:188 apps/paint/advdlg.c:112 apps/paint/advdlg.c:259 apps/paint/advdlg.c:480 apps/paint/advdlg.c:562 apps/paint/advtools.c:363 apps/paint/main.c:635 apps/paint/main.c:660 apps/paint/main.c:706 apps/paint/main.c:1029 apps/archive/extract.c:354 apps/archive/main.c:384 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:742 apps/security/main.c:1054 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:389 apps/cleanup/main.c:513 apps/cleanup/main.c:567 apps/clock/main.c:451 apps/programs/main.c:365 apps/programs/main.c:1224 apps/programs/main.c:1250 apps/programs/main.c:1273 apps/programs/main.c:1292 apps/programs/run.c:854 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:317 apps/screenrec/main.c:444 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:448 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:304 apps/works/box.c:49 apps/works/print.c:297 apps/works/tools.c:659 common/browse.c:398 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
 msgid "Cancel"
 msgstr ""
 
@@ -493,7 +493,7 @@ msgstr ""
 msgid "Shows the hardware and the drivers it uses."
 msgstr ""
 
-#: apps/cpl/admin.c:13 apps/cpl/main.c:306 apps/explorer/driveprops.c:219 apps/cleanup/main.c:493 apps/cleanup/main.c:498 apps/cleanup/main.c:511 apps/cleanup/main.c:527 apps/cleanup/main.c:619
+#: apps/cpl/admin.c:13 apps/cpl/main.c:306 apps/explorer/driveprops.c:219 apps/cleanup/main.c:478 apps/cleanup/main.c:483 apps/cleanup/main.c:496 apps/cleanup/main.c:512 apps/cleanup/main.c:605
 msgid "Disk Cleanup"
 msgstr ""
 
@@ -731,11 +731,11 @@ msgstr ""
 msgid "Custom resolutions"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:719 apps/cpl/keyboard.c:727 apps/cpl/mouse.c:520 apps/cpl/sounds.c:825 apps/explorer/main.c:469 apps/explorer/main.c:470 apps/explorer/main.c:471 apps/explorer/main.c:472 apps/explorer/network.c:427 daemons/connections/bluetooth.c:694 daemons/connections/bluetooth.c:801 daemons/connections/netprops_vpn.c:173 daemons/connections/netprops_vpn.c:183 daemons/connections/network.c:1126 apps/taskmgr/apps.c:1161 apps/media/viewer.c:972 apps/archive/main.c:794 apps/cleanup/main.c:553 apps/services/main.c:772 apps/sysinfo/main.c:330 apps/sysinfo/main.c:395 apps/sysinfo/main.c:483 apps/sysinfo/main.c:524 apps/sysinfo/main.c:549 apps/sysinfo/main.c:567 apps/clock/main.c:816 apps/programs/main.c:1545 apps/programs/main.c:1585 apps/scanner/devices.c:279 common/browse_list.c:695 common/browse_ops.c:554
+#: apps/cpl/advdisplay.c:719 apps/cpl/keyboard.c:727 apps/cpl/mouse.c:520 apps/cpl/sounds.c:825 apps/explorer/main.c:469 apps/explorer/main.c:470 apps/explorer/main.c:471 apps/explorer/main.c:472 apps/explorer/network.c:427 daemons/connections/bluetooth.c:694 daemons/connections/bluetooth.c:801 daemons/connections/netprops_vpn.c:173 daemons/connections/netprops_vpn.c:183 daemons/connections/network.c:1126 apps/taskmgr/apps.c:1161 apps/media/viewer.c:972 apps/archive/main.c:794 apps/cleanup/main.c:538 apps/services/main.c:772 apps/sysinfo/main.c:330 apps/sysinfo/main.c:395 apps/sysinfo/main.c:483 apps/sysinfo/main.c:524 apps/sysinfo/main.c:549 apps/sysinfo/main.c:567 apps/clock/main.c:816 apps/programs/main.c:1545 apps/programs/main.c:1585 apps/scanner/devices.c:279 common/browse_list.c:695 common/browse_ops.c:554
 msgid "Name"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:719 apps/cpl/printers.c:532 apps/explorer/main.c:469 apps/explorer/main.c:470 apps/explorer/main.c:472 apps/media/viewer.c:972 apps/archive/main.c:794 apps/cleanup/main.c:553 apps/sysinfo/main.c:446 apps/sysinfo/main.c:853 apps/sysinfo/main.c:890 apps/programs/main.c:268 apps/programs/main.c:270 apps/programs/main.c:1545 apps/fonts/main.c:668 apps/write/drawn.c:133 common/browse_list.c:695 common/browse_ops.c:555
+#: apps/cpl/advdisplay.c:719 apps/cpl/printers.c:532 apps/explorer/main.c:469 apps/explorer/main.c:470 apps/explorer/main.c:472 apps/media/viewer.c:972 apps/archive/main.c:794 apps/cleanup/main.c:538 apps/sysinfo/main.c:446 apps/sysinfo/main.c:853 apps/sysinfo/main.c:890 apps/programs/main.c:268 apps/programs/main.c:270 apps/programs/main.c:1545 apps/fonts/main.c:668 apps/write/drawn.c:133 common/browse_list.c:695 common/browse_ops.c:555
 msgid "Size"
 msgstr ""
 
@@ -5169,7 +5169,7 @@ msgstr ""
 msgid "Program"
 msgstr ""
 
-#: apps/cpl/system.c:387 apps/cleanup/main.c:574
+#: apps/cpl/system.c:387 apps/cleanup/main.c:559
 msgid "Description"
 msgstr ""
 
@@ -6717,7 +6717,7 @@ msgstr ""
 msgid "Search Results in %s"
 msgstr ""
 
-#: apps/explorer/main.c:100 apps/explorer/menus.c:475 apps/explorer/tabs.c:223 apps/explorer/tree.c:504 apps/cleanup/main.c:39
+#: apps/explorer/main.c:100 apps/explorer/menus.c:475 apps/explorer/tabs.c:223 apps/explorer/tree.c:504 apps/cleanup/main.c:40
 msgid "Trash"
 msgstr ""
 
@@ -6821,7 +6821,7 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
-#: apps/explorer/menus.c:23 apps/media/viewer.c:978 apps/cleanup/main.c:41
+#: apps/explorer/menus.c:23 apps/media/viewer.c:978 apps/cleanup/main.c:42
 msgid "Thumbnails"
 msgstr ""
 
@@ -7540,7 +7540,7 @@ msgstr ""
 msgid "Play On"
 msgstr ""
 
-#: daemons/volume/mixer.c:262 apps/media/player.c:1062 apps/media/viewer.c:967 apps/moviemaker/main.c:732 apps/notepad/main.c:1096 apps/archive/main.c:619 apps/disks/main.c:1259 apps/defrag/main.c:832 apps/cleanup/main.c:704 apps/devices/main.c:1232 apps/services/main.c:647 apps/events/main.c:576 apps/sysinfo/main.c:1258 apps/sheet/main.c:806 apps/write/main.c:854 apps/show/main.c:1107
+#: daemons/volume/mixer.c:262 apps/media/player.c:1062 apps/media/viewer.c:967 apps/moviemaker/main.c:732 apps/notepad/main.c:1096 apps/archive/main.c:619 apps/disks/main.c:1259 apps/defrag/main.c:832 apps/cleanup/main.c:690 apps/devices/main.c:1232 apps/services/main.c:647 apps/events/main.c:576 apps/sysinfo/main.c:1258 apps/sheet/main.c:806 apps/write/main.c:854 apps/show/main.c:1107
 msgid "Exit"
 msgstr ""
 
@@ -15179,125 +15179,125 @@ msgstr ""
 msgid "Accessibility"
 msgstr ""
 
-#: apps/cleanup/main.c:39
+#: apps/cleanup/main.c:40
 msgid "The Trash holds what's been deleted from Explorer. Until it's emptied, the files can be put back, and they still take up space."
 msgstr ""
 
-#: apps/cleanup/main.c:41
+#: apps/cleanup/main.c:42
 msgid "The small pictures of pictures and videos that Explorer shows. They're made again when they're needed."
 msgstr ""
 
-#: apps/cleanup/main.c:43
+#: apps/cleanup/main.c:44
 msgid "Temporary files"
 msgstr ""
 
-#: apps/cleanup/main.c:43
+#: apps/cleanup/main.c:44
 msgid "Files programs left in the temporary folders (/tmp and /var/tmp) and haven't touched for a week."
 msgstr ""
 
-#: apps/cleanup/main.c:45
+#: apps/cleanup/main.c:46
 msgid "Programs' caches"
 msgstr ""
 
-#: apps/cleanup/main.c:45
+#: apps/cleanup/main.c:46
 msgid "What programs keep to start or load faster (web pages, fonts, compiled code). They make it again, slower the first time. Close them first."
 msgstr ""
 
-#: apps/cleanup/main.c:47
+#: apps/cleanup/main.c:48
 msgid "Old system logs"
 msgstr ""
 
-#: apps/cleanup/main.c:47
+#: apps/cleanup/main.c:48
 msgid "The system's log (journald), from more than a week ago. Event Viewer won't show what's deleted."
 msgstr ""
 
-#: apps/cleanup/main.c:49
+#: apps/cleanup/main.c:50
 msgid "Downloaded package files"
 msgstr ""
 
-#: apps/cleanup/main.c:49
-msgid "Packages pacman downloaded for versions that aren't installed any more. They're only needed to go back to an older version."
+#: apps/cleanup/main.c:50
+msgid "Packages pacman downloaded for versions that aren't installed any more, only needed to go back to an older one, and folders its downloads left behind."
 msgstr ""
 
-#: apps/cleanup/main.c:51
+#: apps/cleanup/main.c:52
 msgid "System error memory dump files"
 msgstr ""
 
-#: apps/cleanup/main.c:51
+#: apps/cleanup/main.c:52
 msgid "What crashed programs had in memory (systemd-coredump), kept for finding out why."
 msgstr ""
 
-#: apps/cleanup/main.c:421
+#: apps/cleanup/main.c:406
 #, c-format
 msgid "Cleaning up: %s"
 msgstr ""
 
-#: apps/cleanup/main.c:472
+#: apps/cleanup/main.c:457
 msgid "Cleaning up: the system's files"
 msgstr ""
 
-#: apps/cleanup/main.c:493
+#: apps/cleanup/main.c:478
 msgid "The system's files weren't deleted: that needs an administrator's password."
 msgstr ""
 
-#: apps/cleanup/main.c:497
+#: apps/cleanup/main.c:482
 msgid "Some of the system's files couldn't be deleted."
 msgstr ""
 
-#: apps/cleanup/main.c:509
+#: apps/cleanup/main.c:494
 #, c-format
 msgid "Disk Cleanup is cleaning up files on %s."
 msgstr ""
 
-#: apps/cleanup/main.c:527
+#: apps/cleanup/main.c:512
 msgid "Are you sure you want to permanently delete these files?"
 msgstr ""
 
-#: apps/cleanup/main.c:528
+#: apps/cleanup/main.c:513
 msgid "Delete Files"
 msgstr ""
 
-#: apps/cleanup/main.c:535
+#: apps/cleanup/main.c:520
 #, c-format
 msgid "Disk Cleanup for %s"
 msgstr ""
 
-#: apps/cleanup/main.c:545
+#: apps/cleanup/main.c:530
 #, c-format
 msgid "You can use Disk Cleanup to free up to %s of disk space on %s."
 msgstr ""
 
-#: apps/cleanup/main.c:548
+#: apps/cleanup/main.c:533
 msgid "Files to delete:"
 msgstr ""
 
-#: apps/cleanup/main.c:572
+#: apps/cleanup/main.c:557
 msgid "Total amount of disk space you gain:"
 msgstr ""
 
-#: apps/cleanup/main.c:576
+#: apps/cleanup/main.c:561 apps/cleanup/main.c:561 apps/cleanup/main.c:562
 msgid "View Files"
 msgstr ""
 
-#: apps/cleanup/main.c:598
+#: apps/cleanup/main.c:584
 #, c-format
 msgid "Scanning: %s"
 msgstr ""
 
-#: apps/cleanup/main.c:617
+#: apps/cleanup/main.c:603
 #, c-format
 msgid "Disk Cleanup is calculating how much space you will be able to free on %s. This may take a few minutes."
 msgstr ""
 
-#: apps/cleanup/main.c:672
+#: apps/cleanup/main.c:658
 msgid "Disk Cleanup : Drive Selection"
 msgstr ""
 
-#: apps/cleanup/main.c:680
+#: apps/cleanup/main.c:666
 msgid "Select the drive you want to clean up."
 msgstr ""
 
-#: apps/cleanup/main.c:681
+#: apps/cleanup/main.c:667
 msgid "Drives:"
 msgstr ""
 

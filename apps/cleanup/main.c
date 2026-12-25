@@ -5,6 +5,7 @@
 #define _GNU_SOURCE
 #include "i18n.h"
 #include "job.h"
+#include "pkgcache.h"
 #include "sys.h"
 #include "ui.h"
 
@@ -47,7 +48,7 @@ static Cat cats[NCATS] = {
 	[C_LOGS] = {N_("Old system logs"), N_("The system's log (journald), from more than a week ago. Event Viewer won't "
 	            "show what's deleted."), "text-x-generic", "journal", .on = 0},
 	[C_PKGS] = {N_("Downloaded package files"), N_("Packages pacman downloaded for versions that aren't installed any "
-	            "more. They're only needed to go back to an older version."), "package-x-generic", "packages", .on = 0},
+	            "more, only needed to go back to an older one, and folders its downloads left behind."), "package-x-generic", "packages", .on = 0},
 	[C_DUMPS] = {N_("System error memory dump files"), N_("What crashed programs had in memory (systemd-coredump), "
 	             "kept for finding out why."), "dialog-warning", "coredumps", .on = 0},
 };
@@ -231,25 +232,9 @@ static void scan_trash(Cat *c)
 	c->found = 1;   /* (an empty Trash is listed, as Windows lists an empty Recycle Bin) */
 }
 
-/* /var/cache/pacman/pkg's files of versions that aren't installed: name-version-release-arch.pkg.tar.* (.sig too),
-   installed being /var/lib/pacman/local/name-version-release (the helper works it out the same way) */
-static int not_installed(const char *path)
-{
-	const char *f = strrchr(path, '/') + 1;
-	char base[NAME_MAX + 1], p[PATH_MAX];
-	snprintf(base, sizeof base, "%s", f);
-	char *t = strstr(base, ".pkg.tar.");
-	if (!t)
-		return 0;
-	*t = 0;
-	char *arch = strrchr(base, '-');
-	if (!arch)
-		return 0;
-	*arch = 0;
-	snprintf(p, sizeof p, "/var/lib/pacman/local/%s", base);
-	struct stat st;
-	return stat(p, &st) != 0;
-}
+#define PACMAN_LOCAL "/var/lib/pacman/local"   /* (what's installed) */
+
+static int old_package(const char *path) { return pkgcache_old(path, PACMAN_LOCAL); }
 
 static int old_journal(const char *path)   /* (a journal file that's been put by, last written over a week ago) */
 {
@@ -299,8 +284,8 @@ static void scan_cat(int i)
 		break;
 	}
 	case C_PKGS:
-		if (access("/var/lib/pacman/local", F_OK) == 0)
-			add_children(c, "/var/cache/pacman/pkg", NULL, not_installed);
+		if (access(PACMAN_LOCAL, F_OK) == 0 && !pkgcache_busy(PACMAN_LOCAL, "/proc"))   /* (at work: left for another time) */
+			add_children(c, "/var/cache/pacman/pkg", NULL, old_package);
 		break;
 	case C_DUMPS:
 		add_children(c, "/var/lib/systemd/coredump", NULL, NULL);
@@ -388,7 +373,7 @@ static void gone(UiWindow *uw)
 
 static void busy_window(const char *title, const char *text)
 {
-	int W = 360, H = 150;
+	int W = 360, H = 162;
 	busy = ui_window(title, W, H, 1);
 	if (!busy)
 		return;
@@ -400,7 +385,7 @@ static void busy_window(const char *title, const char *text)
 	ic->icon_size = 32;
 	ui_add(busy, UI_LABEL, 56, 12, W - 68, 44, text);
 	bar = ui_add(busy, UI_PROGRESS, 12, 66, W - 24, 18, "");
-	busy_cur = ui_add(busy, UI_LABEL, 12, 92, W - 24, 16, "");
+	busy_cur = ui_add(busy, UI_LABEL, 12, 92, W - 24, 30, "");
 	Widget *c = ui_add(busy, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	c->is_cancel = 1;
 	c->on_change = cancel_clicked;
@@ -573,7 +558,8 @@ static void main_window(void)
 	total_l = ui_add(win, UI_LABEL, W - 12 - 110, 252, 110, 16, "");
 	ui_add(win, UI_GROUP, 12, 278, W - 24, 140, _("Description"));
 	desc_l = ui_add(win, UI_LABEL, 24, 300, W - 48, 76, "");
-	view_b = ui_add(win, UI_BUTTON, W - 24 - 100, 384, 100, 23, _("View Files"));
+	int vw = ui_text_w(_("View Files"), 0) + 16 > 100 ? ui_text_w(_("View Files"), 0) + 16 : 100;
+	view_b = ui_add(win, UI_BUTTON, W - 24 - vw, 384, vw, 23, _("View Files"));
 	view_b->on_change = view_clicked;
 	ok_b = ui_add(win, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));
 	ok_b->is_default = 1;

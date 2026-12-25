@@ -14442,8 +14442,8 @@ msgid "Downloaded package files"
 msgstr "ملفات الحزم التي تم تنزيلها"
 
 #: apps/cleanup/main.c:49
-msgid "Packages pacman downloaded for versions that aren't installed any more. They're only needed to go back to an older version."
-msgstr "الحزم التي نزّلها pacman لإصدارات لم تعد مثبتة. لا حاجة إليها إلا للعودة إلى إصدار أقدم."
+msgid "Packages pacman downloaded for versions that aren't installed any more, only needed to go back to an older one, and folders its downloads left behind."
+msgstr "الحزم التي نزّلها pacman لإصدارات لم تعد مثبتة، ولا حاجة إليها إلا للعودة إلى إصدار أقدم، والمجلدات التي خلّفتها تنزيلاته."
 
 #: apps/cleanup/main.c:51
 msgid "System error memory dump files"

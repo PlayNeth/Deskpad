@@ -3,7 +3,9 @@
 #
 #   journal      the system's log from more than a week ago (journalctl --vacuum-time)
 #   packages     pacman's downloaded packages of versions that aren't installed (name-version-release-arch.pkg.tar.*
-#                and its .sig, installed being /var/lib/pacman/local/name-version-release)
+#                and its .sig, installed being /var/lib/pacman/local/name-version-release), and the folders its
+#                downloads left behind (download-XXXXXX); nothing at all while pacman is at work, since what it
+#                has just downloaded isn't installed yet
 #   coredumps    the crashed programs' memory (systemd-coredump's files)
 #
 # What's deleted is worked out here again: nothing comes from the caller but the words.
@@ -13,6 +15,14 @@ LC_COLLATE=C; export LANG LC_COLLATE
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; export PATH
 
 die() { echo "deskpad-cleanup-helper: $*" >&2; exit 1; }
+pacman_busy() {   # (its lock, or itself: a download only, checkupdates' own database)
+    [ ! -e /var/lib/pacman/db.lck ] || return 0
+    for c in /proc/[0-9]*/comm; do
+        n=; { read -r n < "$c"; } 2>/dev/null || :
+        [ "$n" != pacman ] || return 0
+    done
+    return 1
+}
 [ $# -ge 1 ] || die "usage: journal|packages|coredumps..."
 for w in "$@"; do
     case $w in journal|packages|coredumps) ;; *) die "unknown: $w";; esac
@@ -24,10 +34,23 @@ for w in "$@"; do
         journalctl --vacuum-time=7d >/dev/null || status=1;;
     packages)
         [ -d /var/lib/pacman/local ] && [ -d /var/cache/pacman/pkg ] || continue
-        for f in /var/cache/pacman/pkg/*.pkg.tar.*; do
-            [ -f "$f" ] && [ ! -L "$f" ] || continue
-            b=${f##*/}; b=${b%.pkg.tar.*}; b=${b%-*}
-            [ -n "$b" ] || continue
+        # (listed first, then pacman looked for: whatever it makes, if it starts just now, isn't in the list)
+        set -- /var/cache/pacman/pkg/*.pkg.tar.* /var/cache/pacman/pkg/download-??????
+        if pacman_busy; then
+            echo "deskpad-cleanup-helper: pacman is running: its packages were left alone" >&2
+            status=1
+            continue
+        fi
+        for f in "$@"; do
+            [ ! -L "$f" ] || continue
+            b=${f##*/}
+            if [ -d "$f" ]; then
+                case ${b#download-} in "$b"|*[!A-Za-z0-9]*) ;; *) rm -rf --one-file-system -- "$f" || status=1;; esac
+                continue
+            fi
+            [ -f "$f" ] || continue
+            case $b in ?*-*.pkg.tar.*) ;; *) continue;; esac
+            b=${b%%.pkg.tar.*}; b=${b%-*}
             [ -d "/var/lib/pacman/local/$b" ] || rm -f -- "$f" || status=1
         done;;
     coredumps)

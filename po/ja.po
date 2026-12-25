@@ -14187,8 +14187,8 @@ msgid "Downloaded package files"
 msgstr "ダウンロードしたパッケージ ファイル"
 
 #: apps/cleanup/main.c:49
-msgid "Packages pacman downloaded for versions that aren't installed any more. They're only needed to go back to an older version."
-msgstr "pacman がダウンロードした、インストールされていないバージョンのパッケージです。古いバージョンに戻すときにのみ必要です。"
+msgid "Packages pacman downloaded for versions that aren't installed any more, only needed to go back to an older one, and folders its downloads left behind."
+msgstr "pacman がダウンロードした、インストールされていないバージョンのパッケージ (古いバージョンに戻すときにのみ必要) と、ダウンロード後に残ったフォルダーです。"
 
 #: apps/cleanup/main.c:51
 msgid "System error memory dump files"

@@ -14187,8 +14187,8 @@ msgid "Downloaded package files"
 msgstr "已下載的套件檔案"
 
 #: apps/cleanup/main.c:49
-msgid "Packages pacman downloaded for versions that aren't installed any more. They're only needed to go back to an older version."
-msgstr "pacman 下載的、已不再安裝的版本的套件。只有在需要回退到舊版本時才需要它們。"
+msgid "Packages pacman downloaded for versions that aren't installed any more, only needed to go back to an older one, and folders its downloads left behind."
+msgstr "pacman 下載的、已不再安裝的版本的套件（只有在需要回退到舊版本時才需要），以及下載後遺留的資料夾。"
 
 #: apps/cleanup/main.c:51
 msgid "System error memory dump files"

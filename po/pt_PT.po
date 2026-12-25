@@ -14238,8 +14238,8 @@ msgid "Downloaded package files"
 msgstr "Ficheiros de pacotes transferidos"
 
 #: apps/cleanup/main.c:49
-msgid "Packages pacman downloaded for versions that aren't installed any more. They're only needed to go back to an older version."
-msgstr "Pacotes que o pacman transferiu para versões que já não estão instaladas. Só são necessários para voltar a uma versão anterior."
+msgid "Packages pacman downloaded for versions that aren't installed any more, only needed to go back to an older one, and folders its downloads left behind."
+msgstr "Pacotes que o pacman transferiu para versões que já não estão instaladas, só necessários para voltar a uma versão anterior, e pastas que as suas transferências deixaram para trás."
 
 #: apps/cleanup/main.c:51
 msgid "System error memory dump files"

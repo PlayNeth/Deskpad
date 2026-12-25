@@ -14289,8 +14289,8 @@ msgid "Downloaded package files"
 msgstr "Загруженные файлы пакетов"
 
 #: apps/cleanup/main.c:49
-msgid "Packages pacman downloaded for versions that aren't installed any more. They're only needed to go back to an older version."
-msgstr "Пакеты, загруженные pacman для уже не установленных версий. Они нужны только для возврата к старой версии."
+msgid "Packages pacman downloaded for versions that aren't installed any more, only needed to go back to an older one, and folders its downloads left behind."
+msgstr "Пакеты, загруженные pacman для уже не установленных версий и нужные только для возврата к старой версии, а также папки, оставшиеся после его загрузок."
 
 #: apps/cleanup/main.c:51
 msgid "System error memory dump files"
