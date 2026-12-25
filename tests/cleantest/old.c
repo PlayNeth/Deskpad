@@ -1,4 +1,5 @@
-/* old CACHE LOCAL PROC: what Disk Cleanup would count of pacman's downloaded packages, a name a line; "busy" when pacman is at work */
+/* old CACHE LOCAL PROC: what Disk Cleanup would count of pacman's downloaded packages, a name a line, and how many folders its
+ * downloads left behind (on stderr); "busy" when pacman is at work */
 #include "pkgcache.h"
 
 #include <dirent.h>
@@ -26,5 +27,6 @@ int main(int argc, char **argv)
 	}
 	if (d)
 		closedir(d);
+	fprintf(stderr, "%d\n", pkgcache_folders(argv[1]));
 	return 0;
 }
