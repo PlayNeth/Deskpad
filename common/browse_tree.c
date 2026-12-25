@@ -7,6 +7,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "recent.h"
+#include "sys.h"
 #include "toolband.h"
 
 #include <dirent.h>
@@ -207,7 +208,7 @@ static void computer_fill(void)
 		char dev[256], raw[1024], fs[128], mnt[1024];
 		if (sscanf(line, "%255s %1023s %127s", dev, raw, fs) != 3)
 			continue;
-		b_unescape_mount(raw, mnt, sizeof mnt);
+		mount_unescape(raw, mnt, sizeof mnt);
 		if (!strcmp(mnt, "/") || !b_is_real_fs(fs, mnt))
 			continue;
 		int dup = 0;

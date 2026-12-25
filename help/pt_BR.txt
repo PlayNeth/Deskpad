@@ -155,6 +155,7 @@ Meu computador lista os discos. Um pen drive ou um CD aparece ali quando é colo
 - Clique duas vezes em uma unidade para abri-la.
 - Antes de desconectar uma unidade, clique nela com o botão direito e escolha Ejetar.
 - O Gerenciamento de disco, em Ferramentas Administrativas, formata e particiona discos.
+- Quando um dos discos do computador está ficando sem espaço, um balão ao lado do relógio avisa. Clique nele para abrir a Limpeza de Disco para esse disco. Para não receber o aviso, escolha Personalizar... nas propriedades da barra de tarefas e desmarque Avisar quando um disco estiver ficando sem espaço.
 > admin-tools
 
 = Programas

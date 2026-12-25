@@ -97,7 +97,6 @@ int b_ac_event(Widget *w, XEvent *e);
 void b_browse_fill(const char *select_name);
 void b_navigate_to(const char *dir, int record);
 int b_is_real_fs(const char *fstype, const char *mnt);
-void b_unescape_mount(const char *in, char *out, size_t n);
 void b_search_typed(Widget *w);
 void b_search_enter(Widget *w);
 void b_search_escape(Widget *w);

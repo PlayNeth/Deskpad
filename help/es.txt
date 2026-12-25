@@ -155,6 +155,7 @@ Mi PC muestra los discos. Una unidad USB o un CD aparece ahí al insertarlo.
 - Haga doble clic en una unidad para abrirla.
 - Antes de desconectar una unidad, haga clic con el botón secundario en ella y elija Expulsar.
 - Administración de discos, en Herramientas administrativas, formatea discos y crea particiones.
+- Cuando uno de los discos del equipo se está quedando sin espacio, un globo junto al reloj lo indica. Haga clic en él para abrir el Liberador de espacio en disco para ese disco. Si no desea el aviso, elija Personalizar... en las propiedades de la barra de tareas y desactive Avisarme cuando un disco se esté quedando sin espacio.
 > admin-tools
 
 = Programas

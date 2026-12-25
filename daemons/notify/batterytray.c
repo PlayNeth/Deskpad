@@ -67,7 +67,8 @@ static void press(XButtonEvent *b)
 }
 
 static TrayIcon meter = {
-	.name = "deskpad-battery", .draw = draw, .tip = tip, .press = press};
+	.name = "deskpad-battery", .draw = draw, .tip = tip, .press = press,
+};
 
 static void update(void)
 {

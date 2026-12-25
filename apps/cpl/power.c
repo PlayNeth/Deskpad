@@ -370,14 +370,7 @@ static void apply(UiWindow *uw)
 	if (!ok)
 		ui_message(_("Power Options"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
 	ui_deskpad_command("reload");
-	Display *d = ui_display();   /* (deskpad-notify: to look again at whether to show the battery's icon) */
-	Atom me = XInternAtom(d, "_DESKPAD_NOTIFY", False);
-	Window notify = XGetSelectionOwner(d, me);
-	if (notify) {
-		XClientMessageEvent m = {.type = ClientMessage, .window = notify, .message_type = me, .format = 32};
-		XSendEvent(d, notify, False, NoEventMask, (XEvent *)&m);
-		XFlush(d);
-	}
+	cpl_tell_notify();   /* (to look again at whether to show the battery's icon) */
 	if (nprofiles > 0 && scheme->value >= 0 && strcmp(profiles[scheme->value], active_profile)) {
 		if (ppd_set(profiles[scheme->value]) == 0)
 			snprintf(active_profile, sizeof active_profile, "%s", profiles[scheme->value]);

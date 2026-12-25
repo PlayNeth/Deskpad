@@ -21909,3 +21909,18 @@ msgstr[1] "Pendant %d heures"
 
 msgid "Turn Off"
 msgstr "Désactiver"
+
+msgid "Warn me when a disk is running out of space"
+msgstr "M'avertir lorsqu'un disque manque d'espace"
+
+msgid "Low Disk Space"
+msgstr "Espace disque faible"
+
+msgid "You are running out of disk space on %.200s."
+msgstr "Vous allez manquer d'espace disque sur %.200s."
+
+msgid "There is almost no disk space left on %.200s."
+msgstr "Il ne reste presque plus d'espace disque sur %.200s."
+
+msgid "To free some by deleting files that are no longer needed, click here."
+msgstr "Pour en libérer en supprimant des fichiers devenus inutiles, cliquez ici."

@@ -155,6 +155,7 @@ Risorse del computer elenca i dischi. Un'unità USB o un CD vi compare quando vi
 - Fare doppio clic su un'unità per aprirla.
 - Prima di scollegare un'unità, fare clic su di essa con il pulsante destro e scegliere Espelli.
 - Gestione disco, in Strumenti di amministrazione, formatta e partiziona i dischi.
+- Quando lo spazio su uno dei dischi del computer sta per esaurirsi, un fumetto accanto all'orologio lo segnala. Fare clic su di esso per aprire Pulizia disco per quel disco. Per non ricevere l'avviso, scegliere Personalizza... nelle proprietà della barra delle applicazioni e deselezionare Avvisa quando lo spazio su un disco sta per esaurirsi.
 > admin-tools
 
 = Programmi

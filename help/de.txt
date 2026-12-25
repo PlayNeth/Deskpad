@@ -155,6 +155,7 @@ Der Arbeitsplatz listet die Datenträger auf. Ein USB-Laufwerk oder eine CD ersc
 - Doppelklicken Sie auf ein Laufwerk, um es zu öffnen.
 - Bevor Sie ein Laufwerk abziehen, klicken Sie mit der rechten Maustaste darauf und wählen "Auswerfen".
 - Die Datenträgerverwaltung unter "Verwaltung" formatiert und partitioniert Datenträger.
+- Wird auf einem der Datenträger des Computers der Speicherplatz knapp, weist eine Sprechblase neben der Uhr darauf hin. Klicken Sie darauf, um die Datenträgerbereinigung für diesen Datenträger zu öffnen. Wenn Sie die Warnung nicht wünschen, wählen Sie in den Eigenschaften der Taskleiste "Anpassen..." und deaktivieren Sie "Warnen, wenn auf einem Datenträger der Speicherplatz knapp wird".
 > admin-tools
 
 = Programme

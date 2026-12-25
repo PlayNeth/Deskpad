@@ -1,6 +1,7 @@
 /* shim.so, preloaded into the desktop and what it starts: the screen's turning off (DPMS: Xvfb has none), the screen saver's
- * and standing by's commands only written down ($DESKTEST_LOG), not done; and time gone by faster: each second left alone
- * counts as a minute, and so does each of a timer of a minute or more ($DESKTEST_FAST). */
+ * and standing by's commands only written down ($DESKTEST_LOG), not done; time gone by faster: each second left alone
+ * counts as a minute, and so does each of a timer of half a minute or more ($DESKTEST_FAST); and the disks there are, and how
+ * full, as two files say ($DESKTEST_MOUNTS, a mount table; $DESKTEST_SPACE, lines of "FOLDER MB-IN-ALL MB-LEFT"). */
 #define _GNU_SOURCE
 #include <X11/Xlib.h>
 #include <X11/extensions/sync.h>
@@ -9,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/statvfs.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -67,7 +69,40 @@ void ui_timer(int ms, void (*fn)(void *arg), void *arg)
 	static void (*real)(int, void (*)(void *), void *);
 	if (!real)
 		*(void **)&real = dlsym(RTLD_NEXT, "ui_timer");
-	real(ms >= 60000 && fast() ? ms / 60 : ms, fn, arg);
+	real(ms >= 30000 && fast() ? ms / 60 : ms, fn, arg);
+}
+
+FILE *fopen(const char *path, const char *mode)
+{
+	static FILE *(*real)(const char *, const char *);
+	if (!real)
+		*(void **)&real = dlsym(RTLD_NEXT, "fopen");
+	const char *mounts = strcmp(path, "/proc/self/mountinfo") ? NULL : getenv("DESKTEST_MOUNTS");
+	return real(mounts ? mounts : path, mode);
+}
+
+int statvfs(const char *path, struct statvfs *v)
+{
+	static int (*real)(const char *, struct statvfs *);
+	const char *space = getenv("DESKTEST_SPACE");
+	if (!real)
+		*(void **)&real = dlsym(RTLD_NEXT, "statvfs");
+	if (!space)
+		return real(path, v);
+	note("asked of %s", path);
+	FILE *f = fopen(space, "r");
+	char dir[200];
+	unsigned long all, left;
+	int found = -1;
+	while (f && found && fscanf(f, "%199s %lu %lu", dir, &all, &left) == 3)
+		if (!strcmp(dir, path)) {
+			memset(v, 0, sizeof *v);
+			v->f_frsize = v->f_bsize = 1 << 20, v->f_blocks = all, v->f_bfree = v->f_bavail = left;
+			found = 0;
+		}
+	if (f)
+		fclose(f);
+	return found;
 }
 
 int execl(const char *path, const char *arg, ...)

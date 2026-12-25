@@ -101,6 +101,7 @@ void session_do(const char *what);   /* logoff, poweroff, reboot, suspend, hiber
 
 /* deskpad.conf, shared by the applets that change Deskpad's own settings */
 Config *cpl_deskpad_config(char *path, size_t n);
+void cpl_tell_notify(void);   /* deskpad-notify: its settings changed (the battery's icon, the low disk space warning) */
 
 /* themes.c: the themes installed, by name; a combo of them ("(as set in GTK's settings)" first, the current
    one chosen: added when it isn't installed, so applying something else doesn't lose it) */

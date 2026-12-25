@@ -178,6 +178,18 @@ Config *cpl_deskpad_config(char *path, size_t n)
 	return config_load(path);
 }
 
+void cpl_tell_notify(void)
+{
+	Display *d = ui_display();
+	Atom me = XInternAtom(d, "_DESKPAD_NOTIFY", False);
+	Window notify = XGetSelectionOwner(d, me);
+	if (notify) {
+		XClientMessageEvent m = {.type = ClientMessage, .window = notify, .message_type = me, .format = 32};
+		XSendEvent(d, notify, False, NoEventMask, (XEvent *)&m);
+		XFlush(d);
+	}
+}
+
 static int searching(void)
 {
 	return sbox && sbox->text[0];

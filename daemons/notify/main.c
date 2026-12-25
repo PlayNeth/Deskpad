@@ -69,6 +69,8 @@ typedef struct Note {
 	char act_key[MAX_ACTIONS][64], act_label[MAX_ACTIONS][64];
 	int nact, has_default, urgency, timeout;
 	int transient;   /* (not kept in the Action Center: the spec's "transient") */
+	void (*opened)(const char *arg);   /* (one of Deskpad's own: what a click on it does) */
+	char open_arg[512];
 	int own;   /* (Deskpad's own, the battery alarms: no other program can change or close them) */
 	/* on screen */
 	Window win;
@@ -678,6 +680,14 @@ static void expire(void *arg)
 
 static void invoke(Note *n, const char *key)
 {
+	if (n->opened) {
+		void (*opened)(const char *) = n->opened;
+		char arg[sizeof n->open_arg];
+		snprintf(arg, sizeof arg, "%s", n->open_arg);
+		close_note(n, CLOSED_DISMISSED);
+		opened(arg);
+		return;
+	}
 	if (bus) {
 		sd_bus_emit_signal(bus, PATH, NAME, "ActionInvoked", "us", n->id, key);
 		bus_kick();
@@ -943,6 +953,12 @@ static void bus_start(void)
 
 void notify_send(const char *title, const char *body, const char *icon, int urgency, const char *tag)
 {
+	notify_send_open(title, body, icon, urgency, tag, NULL, NULL);
+}
+
+void notify_send_open(const char *title, const char *body, const char *icon, int urgency, const char *tag,
+                      void (*open)(const char *arg), const char *arg)
+{
 	if (bus && !owned) {   /* (to the daemon that has the name) */
 		sd_bus_call_method_async(bus, NULL, NAME, PATH, NAME, "Notify", NULL, NULL, "susssasa{sv}i", "Deskpad",
 		                         (uint32_t)0, icon ? icon : "", title, body, 0, 2, "urgency", "y", (uint8_t)urgency,
@@ -963,6 +979,10 @@ void notify_send(const char *title, const char *body, const char *icon, int urge
 	snprintf(n->app, sizeof n->app, "Deskpad");
 	set_icon(n, icon);
 	n->urgency = urgency;
+	if (open && strlen(arg) < sizeof n->open_arg) {
+		n->opened = open, n->has_default = 1;
+		snprintf(n->open_arg, sizeof n->open_arg, "%s", arg);
+	}
 	note_ready(n, -1);
 }
 
@@ -987,6 +1007,8 @@ static Note *note_of(Window w)
 static int invoke_default(uint32_t id)
 {
 	Note *n = find(id, 0);
+	if (!n)
+		n = find(id, 1);
 	if (!n || !n->has_default)
 		return -1;
 	invoke(n, "default");
@@ -1002,6 +1024,7 @@ UiWindow *notify_owner(void)
 
 static int hook(XEvent *e)
 {
+	lowdisk_event(e);
 	if (center_event(e))
 		return 1;
 	if (battery_tray_event(e) || keepawake_event(e))
@@ -1091,6 +1114,7 @@ int main(int argc, char **argv)
 	battery_start();
 	session_start();
 	devices_start();
+	lowdisk_start();
 	ui_run();
 	return 0;
 }

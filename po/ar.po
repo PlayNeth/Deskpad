@@ -22209,3 +22209,18 @@ msgstr[5] "لمدة %d ساعة"
 
 msgid "Turn Off"
 msgstr "إيقاف التشغيل"
+
+msgid "Warn me when a disk is running out of space"
+msgstr "تحذيري عندما توشك مساحة أحد الأقراص على النفاد"
+
+msgid "Low Disk Space"
+msgstr "مساحة القرص منخفضة"
+
+msgid "You are running out of disk space on %.200s."
+msgstr "توشك مساحة القرص على النفاد على %.200s."
+
+msgid "There is almost no disk space left on %.200s."
+msgstr "لم تتبق مساحة تقريباً على القرص %.200s."
+
+msgid "To free some by deleting files that are no longer needed, click here."
+msgstr "لتحرير مساحة بحذف الملفات التي لم تعد مطلوبة، انقر هنا."

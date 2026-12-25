@@ -83,7 +83,8 @@ static void press(XButtonEvent *b)
 }
 
 static TrayIcon cup = {
-	.name = "deskpad-awake", .draw = draw, .tip = tip, .press = press};
+	.name = "deskpad-awake", .draw = draw, .tip = tip, .press = press,
+};
 
 static void ends(void *arg)   /* (looked at once a minute at the least: this timer stands still while the computer sleeps) */
 {

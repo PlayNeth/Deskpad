@@ -3,6 +3,7 @@
 #define _GNU_SOURCE
 #include "browse_internal.h"
 #include "i18n.h"
+#include "sys.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -51,20 +52,6 @@ int b_is_real_fs(const char *fstype, const char *mnt)
 	if (!strcmp(mnt, "/home"))
 		return 1;
 	return 0;
-}
-
-void b_unescape_mount(const char *in, char *out, size_t n)
-{
-	size_t o = 0;
-	for (size_t i = 0; in[i] && o + 1 < n; i++) {
-		if (in[i] == '\\' && in[i + 1] >= '0' && in[i + 1] <= '7' &&
-		    in[i + 2] >= '0' && in[i + 2] <= '7' && in[i + 3] >= '0' && in[i + 3] <= '7') {
-			out[o++] = (char)(((in[i + 1] - '0') << 6) | ((in[i + 2] - '0') << 3) | (in[i + 3] - '0'));
-			i += 3;
-		} else
-			out[o++] = in[i];
-	}
-	out[o] = 0;
 }
 
 /* ---------- My Computer's disks that aren't mounted: listed too, and mounted when opened ---------- */
@@ -289,7 +276,7 @@ static void fill_computer(void)
 			if (sscanf(line, "%255s %1023s %127s", dev, mnt_raw, fs) != 3)
 				continue;
 			char mnt[1024];
-			b_unescape_mount(mnt_raw, mnt, sizeof mnt);
+			mount_unescape(mnt_raw, mnt, sizeof mnt);
 			if (!strcmp(mnt, "/") || !b_is_real_fs(fs, mnt))
 				continue;
 			int dup = 0;
@@ -751,7 +738,7 @@ static void search_run(void)
 			char dev[256], raw[1024], fs[128];
 			if (sscanf(line, "%255s %1023s %127s", dev, raw, fs) != 3)
 				continue;
-			b_unescape_mount(raw, mounts[nm], sizeof mounts[nm]);
+			mount_unescape(raw, mounts[nm], sizeof mounts[nm]);
 			if (strcmp(mounts[nm], "/") && strcmp(mounts[nm], "/home") && b_is_real_fs(fs, mounts[nm]))
 				starts[ns++] = mounts[nm++];
 		}

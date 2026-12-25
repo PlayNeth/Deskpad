@@ -21834,3 +21834,18 @@ msgstr[0] "%d 時間"
 
 msgid "Turn Off"
 msgstr "オフにする"
+
+msgid "Warn me when a disk is running out of space"
+msgstr "ディスクの空き領域が少なくなったら警告する"
+
+msgid "Low Disk Space"
+msgstr "ディスク領域不足"
+
+msgid "You are running out of disk space on %.200s."
+msgstr "%.200s のディスク領域が不足しています。"
+
+msgid "There is almost no disk space left on %.200s."
+msgstr "%.200s のディスク領域がほとんど残っていません。"
+
+msgid "To free some by deleting files that are no longer needed, click here."
+msgstr "不要なファイルを削除して領域を解放するには、ここをクリックしてください。"

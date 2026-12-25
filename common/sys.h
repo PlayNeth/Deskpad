@@ -10,5 +10,9 @@ void argv_free(char **argv);                              /* (one that's all mal
 int sys_read_int(const char *path);                       /* (a file's number; -1: there's none) */
 /* one of the lines the kernel says a device's change with (KEY=value, each ended by a 0); NULL: it hasn't that one */
 const char *uevent_field(const char *buf, size_t n, const char *key);
+/* a name from the mount table as it is (a space is \040 there); in and out may be the same */
+void mount_unescape(const char *in, char *out, size_t n);
+/* a disk's name for show: its label, else its folder's name ("File System" for /), and the folder: "Games (/mnt/games)" */
+void disk_name(const char *dev, const char *dir, char *out, size_t n);
 
 #endif

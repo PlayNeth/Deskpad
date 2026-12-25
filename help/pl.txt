@@ -155,6 +155,7 @@ Mój komputer wyświetla listę dysków. Dysk USB lub płyta CD pojawia się tam
 - Kliknij dwukrotnie dysk, aby go otworzyć.
 - Przed odłączeniem dysku kliknij go prawym przyciskiem myszy i wybierz polecenie Wysuń.
 - Zarządzanie dyskami w Narzędziach administracyjnych formatuje dyski i dzieli je na partycje.
+- Gdy na jednym z dysków komputera kończy się miejsce, informuje o tym dymek obok zegara. Kliknij go, aby otworzyć Oczyszczanie dysku dla tego dysku. Aby zrezygnować z ostrzeżenia, wybierz Dostosuj... we właściwościach paska zadań i wyczyść pole Ostrzegaj, gdy na dysku kończy się miejsce.
 > admin-tools
 
 = Programy

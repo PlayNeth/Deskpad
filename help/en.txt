@@ -155,6 +155,7 @@ My Computer lists the disks. A USB drive or a CD appears there when it is put in
 - Double-click a drive to open it.
 - Before unplugging a drive, right-click it and choose Eject.
 - Disk Management, in Administrative Tools, formats and partitions disks.
+- When one of the computer's own disks is running out of space, a balloon by the clock says so. Click it to open Disk Cleanup for that disk. To do without the warning, choose Customize... in the taskbar's properties and clear Warn me when a disk is running out of space.
 > admin-tools
 
 = Programs

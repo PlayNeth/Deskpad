@@ -5,6 +5,7 @@
 #define _GNU_SOURCE
 #include "i18n.h"
 #include "job.h"
+#include "sys.h"
 #include "ui.h"
 
 #include <dirent.h>
@@ -66,18 +67,6 @@ typedef struct { char dev[256], dir[PATH_MAX], type[32]; int ro; } Mount;
 static Mount *mounts;
 static int nmounts;
 
-static void unescape(char *s)   /* (the mount table's \040 for a space) */
-{
-	char *o = s;
-	for (; *s; s++)
-		if (s[0] == '\\' && s[1] >= '0' && s[1] <= '3' && s[2] >= '0' && s[2] <= '7' && s[3] >= '0' && s[3] <= '7') {
-			*o++ = (char)((s[1] - '0') * 64 + (s[2] - '0') * 8 + (s[3] - '0'));
-			s += 3;
-		} else
-			*o++ = *s;
-	*o = 0;
-}
-
 static void read_mounts(void)
 {
 	FILE *f = fopen("/proc/self/mounts", "r");
@@ -87,8 +76,8 @@ static void read_mounts(void)
 		char opts[1024];
 		if (sscanf(line, "%255s %4095s %31s %1023s", m.dev, m.dir, m.type, opts) != 4)
 			continue;
-		unescape(m.dev);
-		unescape(m.dir);
+		mount_unescape(m.dev, m.dev, sizeof m.dev);
+		mount_unescape(m.dir, m.dir, sizeof m.dir);
 		m.ro = !strncmp(opts, "ro,", 3) || !strcmp(opts, "ro");
 		Mount *nm = realloc(mounts, (size_t)(nmounts + 1) * sizeof *nm);
 		if (!nm)
@@ -121,33 +110,6 @@ static const char *dev_of(const char *path)
 static int on_vol(const char *path)
 {
 	return *vol_dev && !strcmp(dev_of(path), vol_dev);
-}
-
-/* a disk's name for show: its label, else its folder's name ("File System" for /) */
-static void name_vol(const char *dev, const char *dir, char *out, size_t n)
-{
-	char label[256] = "", want[PATH_MAX], got[PATH_MAX], p[PATH_MAX];
-	DIR *d = realpath(dev, want) ? opendir("/dev/disk/by-label") : NULL;
-	struct dirent *e;
-	while (d && (e = readdir(d)))
-		if (e->d_name[0] != '.' && snprintf(p, sizeof p, "/dev/disk/by-label/%s", e->d_name) < (int)sizeof p &&
-		    realpath(p, got) && !strcmp(got, want)) {
-			snprintf(label, sizeof label, "%s", e->d_name);
-			char *o = label;   /* (udev's \x20 for a space) */
-			for (char *s = label; *s; s++)
-				if (s[0] == '\\' && s[1] == 'x' && s[2] && s[3]) {
-					char hex[3] = {s[2], s[3], 0};
-					*o++ = (char)strtol(hex, NULL, 16);
-					s += 3;
-				} else
-					*o++ = *s;
-			*o = 0;
-		}
-	if (d)
-		closedir(d);
-	const char *base = strrchr(dir, '/');
-	const char *nm = *label ? label : !strcmp(dir, "/") ? _("File System") : base ? base + 1 : dir;
-	snprintf(out, n, "%s (%s)", nm, dir);
 }
 
 /* ---------- what's found ---------- */
@@ -683,7 +645,7 @@ static void choose(const Mount *m)
 {
 	snprintf(vol_dev, sizeof vol_dev, "%s", m->dev);
 	snprintf(vol_mount, sizeof vol_mount, "%s", m->dir);
-	name_vol(m->dev, m->dir, vol_name, sizeof vol_name);
+	disk_name(m->dev, m->dir, vol_name, sizeof vol_name);
 }
 
 static void pick_ok(Widget *w)
@@ -729,7 +691,7 @@ static void pick_window(void)
 			dup = !strcmp(mounts[pick_of[k]].dev, mounts[i].dev);
 		if (dup)
 			continue;
-		name_vol(mounts[i].dev, mounts[i].dir, names[pick_n], sizeof names[0]);
+		disk_name(mounts[i].dev, mounts[i].dir, names[pick_n], sizeof names[0]);
 		items[pick_n] = names[pick_n];
 		pick_of[pick_n++] = i;
 	}

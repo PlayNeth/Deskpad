@@ -155,6 +155,7 @@ O meu computador lista os discos. Uma pen USB ou um CD aparece aí quando é ins
 - Faça duplo clique numa unidade para a abrir.
 - Antes de desligar uma unidade, clique nela com o botão direito do rato e escolha Ejetar.
 - A Gestão de discos, nas Ferramentas administrativas, formata e cria partições em discos.
+- Quando um dos discos do computador está a ficar sem espaço, um balão ao lado do relógio avisa. Clique nele para abrir a Limpeza do disco para esse disco. Para não receber o aviso, escolha Personalizar... nas propriedades da barra de tarefas e desmarque Avisar quando um disco estiver a ficar sem espaço.
 > admin-tools
 
 = Programas

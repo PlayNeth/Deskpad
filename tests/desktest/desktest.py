@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """desktest.py PROGRAMS FOLDER XSERVER [PART...]: what's by the clock, used as it's meant to be, on an X server of its own:
-Keep Awake. Prints problems only."""
+Keep Awake, and the low disk space warning. Prints problems only."""
 import os, re, subprocess, sys, time
 from PIL import ImageGrab
 
@@ -49,6 +49,11 @@ def click(x, y, button=1, wait=0.4):
     time.sleep(wait)
 
 
+def active():   # (where the window in front is, inside its frame)
+    i = run('xwininfo', '-id', run('xdotool', 'getactivewindow').strip() or '0')
+    return [int(v) for v in re.findall(r'(?:Absolute upper-left [XY]|Width|Height): +(-?\d+)', i)]
+
+
 def screen(box=None):
     return ImageGrab.grab(bbox=box, xdisplay=os.environ['DISPLAY']).convert('RGB')
 
@@ -80,6 +85,8 @@ class Session:
                           XDG_DATA_HOME=home + '/d', XDG_CACHE_HOME=home + '/k', LANG='en_US.UTF-8', DESKTEST_LOG=LOG)
         run('xprop', '-root', '-f', '_DESKPAD_AUTOSTARTED', '32c', '-set', '_DESKPAD_AUTOSTARTED', '1')
         self.env = {**os.environ, **env}
+        if 'BEFORE' in env:   # (programs of ours in the place of Deskpad's)
+            self.env['PATH'] = env['BEFORE'] + ':' + os.environ['PATH']
         self.start()
 
     def start(self):
@@ -108,9 +115,17 @@ def notify_pid():
                 pass
 
 
+def notify_gone():
+    pid = notify_pid()
+    if pid:
+        os.kill(pid, 9)
+        until(lambda: not notify_pid(), 3)
+    return pid
+
+
 # ---------- Keep Awake ----------
 def awake():
-    s = Session('[screensaver]\nname = blank\nwait_minutes = 2\n\n[power]\nmonitor_minutes = 3\nstandby_minutes = 4\n',
+    s = Session('[screensaver]\nname = blank\nwait_minutes = 2\n\n[power]\nmonitor_minutes = 3\nstandby_minutes = 4\n\n[notifications]\nlow_disk = false\n',
                 LD_PRELOAD=DIR + '/shim.so', DESKTEST_FAST='1')
 
     def done():   # (what was done for being left alone)
@@ -193,15 +208,106 @@ def awake():
     tile(), run('xdotool', 'key', 'Escape')
     if not until(lambda: kept() == 'screen kept on', 3):
         say('turned on again, the screen:', kept())
-    pid = notify_pid()
-    if pid:
-        os.kill(pid, 9)
+    if notify_gone():
         if not until(lambda: kept() == 'screen off after 180', 3):
             say('the notifications gone, the screen:', kept())
     s.end()
 
 
-for f in (awake,):
+# ---------- the low disk space warning ----------
+def lowdisk():
+    mounts, space, stand_ins = DIR + '/mounts', DIR + '/space', DIR + '/bin'
+    os.makedirs(stand_ins)
+    open(mounts, 'w').write('25 1 8:1 / / rw - ext4 /dev/sda1 rw\n26 25 0:9 / /net rw - nfs4 pc:/x rw\n27 25 8:2 / /data rw - xfs /dev/sda2 rw\n28 25 0:8 / /tmp rw - tmpfs tmpfs rw\n')
+    open(stand_ins + '/deskpad-cleanup', 'w').write(f'#!/bin/sh\necho "cleanup $*" >> {LOG}\n')
+    os.chmod(stand_ins + '/deskpad-cleanup', 0o755)
+
+    def left(root, data):
+        open(space + '.new', 'w').write(f'/ 500000 {root}\n/data 40000 {data}\n/net 1000 1\n/tmp 1000 1\n')
+        os.rename(space + '.new', space)
+
+    def balloon():
+        return has((255, 255, 225), (500, 300, 1024, 735)) > 5000
+
+    def gone(secs=3):
+        return until(lambda: not balloon(), secs)
+
+    def kept():
+        try:
+            return open(s.env['XDG_STATE_HOME'] + '/deskpad/notifications').read()
+        except OSError:
+            return ''
+
+    left(4000, 20000)
+    s = Session('[notifications]\nlow_disk = false\n\n[tray]\nhidden = deskpad-clipboard\n', LD_PRELOAD=DIR + '/shim.so', DESKTEST_FAST='1',
+                DESKTEST_MOUNTS=mounts, DESKTEST_SPACE=space, BEFORE=stand_ins)
+    time.sleep(7)   # (half a minute, and five: a second each)
+    if balloon() or any(l.startswith('asked') for l in log()):
+        say('turned off, and it came, or the disks were asked:', log())
+    # (turned on where it's set: said at once)
+    p = subprocess.Popen([PROGS + '/deskpad-control', 'tray'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not until(lambda: 'Customize' in run('xdotool', 'getactivewindow', 'getwindowname')):
+        say('Customize Notifications did not open')
+    time.sleep(0.5)
+    x, y, w, h = active()
+    click(x + 20, y + h - 55), click(x + 340 - 130, y + h - 24)
+    if not until(lambda: p.poll() is not None):
+        say('Customize Notifications did not close')
+        p.kill()
+    p.wait()
+    if 'low_disk = true' not in open(s.conf).read():
+        say('it was not turned on in Customize Notifications')
+    if not until(balloon):
+        say('4 GB left of 500: nothing said')
+        return s.end()
+    time.sleep(0.3)
+    screen().save(DIR + '/low.png')
+    asked = {l for l in log() if l.startswith('asked')}
+    if asked != {'asked of /', 'asked of /data'}:
+        say('it asked:', sorted(asked))
+    click(860, 670)
+    if not gone():
+        say('a click left the balloon there')
+    if not until(lambda: 'cleanup /' in log(), 3):
+        say('a click did not open Disk Cleanup for /:', [l for l in log() if 'cleanup' in l])
+    time.sleep(6)
+    if balloon():
+        say('said a second time')
+    left(100, 20000)
+    if not until(balloon):
+        say('100 MB left: nothing more said')
+    left(400000, 20000)
+    if not gone(8):
+        say('room again: the balloon stayed')
+    left(4500, 20000)
+    if not until(balloon):
+        say('low a second time: nothing said')
+    # (logging in again: not that day; the day after)
+    state = s.env['XDG_STATE_HOME'] + '/deskpad/lowdisk'
+    for days in 0, 2:
+        s.wm.terminate(), s.wm.wait(), notify_gone()
+        said = open(state).read().split(' ', 2)
+        open(state, 'w').write(' '.join([said[0], str(int(said[1]) - days * 86400), said[2]]))
+        s.start()
+        came = until(balloon, 7)
+        if bool(came) != bool(days):
+            say(f'logging in {days} days later:', 'nothing said' if days else 'said again')
+    # (Do Not Disturb: only kept)
+    left(400000, 20000)
+    gone(8)
+    c = tray('deskpad-actioncenter')
+    click(c[0] + 8, c[1] + 8)
+    p = until(lambda: next((w for w in windows().get('deskpad-actioncenter', []) if w[2] == 360), None))
+    click(p[0] + 310, p[1] + p[3] - 100), run('xdotool', 'key', 'Escape')
+    left(400000, 1000)
+    if not until(lambda: '(/data)' in kept(), 9):
+        say('Do Not Disturb: not kept in the Action Center')
+    if balloon():
+        say('Do Not Disturb: said all the same')
+    s.end()
+
+
+for f in awake, lowdisk:
     if not PARTS or f.__name__ in PARTS:
         part = f.__name__
         try:

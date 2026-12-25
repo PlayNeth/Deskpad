@@ -155,6 +155,7 @@ Le Poste de travail affiche la liste des disques. Une clé USB ou un CD y appara
 - Double-cliquez sur un lecteur pour l'ouvrir.
 - Avant de débrancher un lecteur, cliquez dessus avec le bouton droit et choisissez Éjecter.
 - Gestion des disques, dans les Outils d'administration, formate et partitionne les disques.
+- Lorsqu'un des disques de l'ordinateur manque d'espace, une bulle près de l'horloge le signale. Cliquez dessus pour ouvrir le Nettoyage de disque pour ce disque. Pour ne pas être averti, choisissez Personnaliser... dans les propriétés de la barre des tâches et décochez M'avertir lorsqu'un disque manque d'espace.
 > admin-tools
 
 = Programmes

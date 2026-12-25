@@ -61,7 +61,7 @@ EXP_OBJ = $(EXP:.c=.o)
 VOL = daemons/volume/main.c daemons/volume/mixer.c
 VOL_OBJ = $(VOL:.c=.o)
 
-NOTIFY = daemons/notify/main.c daemons/notify/battery.c daemons/notify/batterytray.c daemons/notify/trayicon.c daemons/notify/keepawake.c daemons/notify/session.c daemons/notify/devices.c daemons/notify/center.c
+NOTIFY = daemons/notify/main.c daemons/notify/battery.c daemons/notify/batterytray.c daemons/notify/trayicon.c daemons/notify/keepawake.c daemons/notify/disks.c daemons/notify/lowdisk.c daemons/notify/session.c daemons/notify/devices.c daemons/notify/center.c
 NOTIFY_OBJ = $(NOTIFY:.c=.o)
 POLKIT_OBJ = daemons/polkit/main.o
 CONN = daemons/connections/main.c daemons/connections/network.c daemons/connections/bluetooth.c daemons/connections/nmconn.c daemons/connections/wgkey.c daemons/connections/form.c daemons/connections/netprops.c daemons/connections/netprops_ip.c daemons/connections/netprops_general.c daemons/connections/netprops_adapter.c daemons/connections/netprops_vpn.c daemons/connections/netprops_bridge.c daemons/connections/wireless.c daemons/connections/newconn.c daemons/connections/agent.c daemons/connections/rfkill.c daemons/connections/iwd.c
@@ -248,8 +248,9 @@ deskpad-control: $(CPL_OBJ) common/bus.o common/ratbag.o common/sound.o common/g
 
 # the notifications and the battery alarms: the session bus and the system bus (UPower)
 deskpad-notify: $(NOTIFY_OBJ) common/bus.o | libdeskpad.so
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(NOTIFY_OBJ) $(DESKPAD_LIB) common/bus.o $(LDLIBS) $(BUS_LIBS)
-$(NOTIFY_OBJ): daemons/notify/notify.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/pads.h common/version.h
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(NOTIFY_OBJ) $(DESKPAD_LIB) common/bus.o $(LDLIBS) $(BUS_LIBS)
+$(NOTIFY_OBJ): DP_CFLAGS += -pthread
+$(NOTIFY_OBJ): daemons/notify/disks.h daemons/notify/notify.h common/bus.h common/i18n.h common/ui.h common/draw.h common/font.h common/icons.h common/config.h common/pads.h common/version.h
 
 # the password prompt for polkit (an authentication agent): the system bus, and logind's session (sd-login)
 deskpad-polkit: $(POLKIT_OBJ) common/bus.o | libdeskpad.so

@@ -381,7 +381,7 @@ static void forget(UiWindow *uw)   /* (the toolkit frees the sheet when it close
 /* ---- Customize Notifications: which tray icons show, which wait behind the arrow ([tray] hidden) ---- */
 
 static UiWindow *tc_win;
-static Widget *tc_list;
+static Widget *tc_list, *tc_disk;
 static char tc_names[32][64], tc_labels[32][96], tc_checks[32];
 static int tc_n;
 
@@ -422,9 +422,11 @@ static void tc_ok(Widget *w)
 			o += (size_t)snprintf(list + o, sizeof list - o, "%s%s", o ? "," : "", tc_names[i]);
 	Config *c = cpl_deskpad_config(path, sizeof path);
 	config_set(c, "tray", "hidden", list);
+	config_set_bool(c, "notifications", "low_disk", tc_disk->value);
 	config_save(c, path);
 	config_free(c);
 	ui_deskpad_command("reload");
+	cpl_tell_notify();
 	ui_close(w->win);
 }
 
@@ -448,6 +450,7 @@ void tray_customize_open(void)
 	char path[1024], hidden[1024];
 	Config *c = cpl_deskpad_config(path, sizeof path);
 	snprintf(hidden, sizeof hidden, "%s", config_get(c, "tray", "hidden", ""));
+	int low_disk = config_bool(c, "notifications", "low_disk", 1);
 	config_free(c);
 	tc_n = 0;
 	if (XGetWindowProperty(d, DefaultRootWindow(d), XInternAtom(d, "_DESKPAD_TRAY_ICONS", False), 0, 1024, False,
@@ -483,7 +486,8 @@ void tray_customize_open(void)
 		snprintf(tc_labels[i], sizeof tc_labels[i], "%s", tray_label(tc_names[i], &icons[i]));
 		labels[i] = tc_labels[i];
 	}
-	int W = 340, H = 300;
+	const char *warn = _("Warn me when a disk is running out of space");
+	int W = 340, dh = ui_check_h(warn, W - 24), H = 308 + dh;
 	tc_win = ui_window(_("Customize Notifications"), W, H, 1);
 	if (!tc_win)
 		return;
@@ -491,7 +495,7 @@ void tray_customize_open(void)
 	ui_window_icon_named(tc_win, "deskpad-taskbar");
 	ui_add(tc_win, UI_LABEL, 12, 12, W - 24, 30,
 	       _("Ticked icons show in the notification area; the others wait behind its arrow."));
-	tc_list = ui_add(tc_win, UI_LIST, 12, 48, W - 24, H - 48 - 46, "");
+	tc_list = ui_add(tc_win, UI_LIST, 12, 48, W - 24, H - 48 - 54 - dh, "");
 	tc_list->view = UI_VIEW_SMALL;
 	ui_set_items(tc_list, labels, tc_n);
 	ui_set_item_icons(tc_list, icons, tc_n);
@@ -499,6 +503,8 @@ void tray_customize_open(void)
 	tc_list->on_check = tc_check;
 	if (!tc_n)
 		ui_add(tc_win, UI_LABEL, 20, 56, W - 40, 16, _("No program has an icon there now."));
+	tc_disk = ui_add(tc_win, UI_CHECK, 12, H - 46 - dh, W - 24, dh, warn);
+	tc_disk->value = low_disk;
 	Widget *ok = ui_add(tc_win, UI_BUTTON, W - 12 - 75 - 6 - 75, H - 35, 75, 23, _("OK"));
 	Widget *cn = ui_add(tc_win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Cancel"));
 	ok->is_default = 1, cn->is_cancel = 1;

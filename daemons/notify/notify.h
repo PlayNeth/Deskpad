@@ -13,6 +13,9 @@ enum { URGENCY_LOW, URGENCY_NORMAL, URGENCY_CRITICAL };
    `tag` replaces the one shown with the same tag (one balloon per device), and notify_withdraw takes it away. */
 void notify_send(const char *title, const char *body, const char *icon, int urgency, const char *tag);
 void notify_withdraw(const char *tag);
+/* the same, with something to be done when the balloon's clicked: open(arg) (not when another daemon shows it) */
+void notify_send_open(const char *title, const char *body, const char *icon, int urgency, const char *tag,
+                      void (*open)(const char *arg), const char *arg);
 /* a picture sent with a notification, no longer on a card: freed unless a balloon still has it */
 void notify_picture_unused(const char *name);
 
@@ -63,5 +66,9 @@ void session_start(void);
 
 /* devices.c: Device Connect and Device Disconnect, played when a USB device is plugged in or out */
 void devices_start(void);
+
+/* lowdisk.c: a disk that's running out of space said so, once. Its events' function never takes one */
+void lowdisk_start(void);
+void lowdisk_event(const XEvent *e);
 
 #endif
