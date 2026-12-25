@@ -423,7 +423,7 @@ step() {
 		fi;;
 	# (Emoji, over a program that says what's typed in it)
 	emojitest)
-		m=$(missing $XSERVER xdotool xprop xwininfo xmodmap) && { skip emojitest "$m"; return; }
+		m=$(missing $XSERVER xdotool xprop xwininfo xmodmap xclip xrandr) && { skip emojitest "$m"; return; }
 		need_fix || { skip emojitest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		fc-list ':color=true:charset=1f600' 2>/dev/null | grep -q . || { skip emojitest "a color emoji font (noto-fonts-emoji)"; return; }
 		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/plain" DESKPAD_EMOJIDIR="$WORK/plain/data/emoji" LANG=pt_BR.UTF-8; then

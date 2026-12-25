@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """emojitest.py PROGRAMS FOLDER: Emoji, in a session that's running: opened by its keys over a program that says what's typed in it
-(typed.c), an emoji found and chosen, by the keys and by a click, gets there whole and alone, once; the keyboard's as it was after; and it goes when it
+(typed.c), an emoji found and chosen, by the keys and by a click, gets there whole and alone, once; copied, it outlives the window; the keyboard's as it was after; and it goes when it
 should. Prints problems only."""
 import os, re, subprocess, sys, time
 
@@ -161,4 +161,25 @@ key('Escape', 'Escape')
 time.sleep(0.5)
 if (got := heard()):
     print(f'nothing found, and {got!r} was typed')
+# (copied, and closed: it can still be pasted)
+show('copied')
+run('xdotool', 'type', 'waving hand')
+time.sleep(0.3)
+key('ctrl+c', 'Escape', 'Escape')
+until(lambda: not there(), 3)
+time.sleep(0.5)
+if (got := run('xclip', '-o', '-selection', 'clipboard')) != WAVE:
+    print(f'copied, and closed: the clipboard has {got!r}')
+# (two monitors: it's whole on the one the pointer's on)
+run('xrandr', '--setmonitor', 'one', '512/135x768/203+0+0', 'screen')
+run('xrandr', '--setmonitor', 'two', '512/135x768/203+512+0', 'none')
+if '512' in run('xrandr', '--listmonitors'):
+    run('xdotool', 'mousemove', 400, 200)
+    w = show('two monitors')
+    x, wide = (int(v) for v in re.findall(r'(?:Absolute upper-left X|Width): +(-?\d+)', run('xwininfo', '-id', w)))
+    if x + wide > 512:
+        print(f'two monitors: it goes from {x} to {x + wide}, over both')
+    key('Escape')
+run('xrandr', '--delmonitor', 'one')
+run('xrandr', '--delmonitor', 'two')
 p.kill(), p.wait()
