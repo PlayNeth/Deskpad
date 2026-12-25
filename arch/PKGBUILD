@@ -4,7 +4,7 @@
 # For the AUR, replace the $startdir paths with a source=() tarball or git URL.
 
 pkgname=deskpad
-pkgver=4.1.1
+pkgver=4.2.0
 pkgrel=1
 pkgdesc="A lightweight, Windows 2000-style X11 desktop environment, applications suite, and GTK/icon/sound theme"
 arch=('x86_64')
