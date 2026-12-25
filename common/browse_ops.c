@@ -222,6 +222,33 @@ static void pick(const char *path)
 		cb(p);
 }
 
+/* the files selected, when there are several: 1 when they were taken */
+static int pick_many(void)
+{
+	int *at = b_list->multi && b_n ? malloc((size_t)b_n * sizeof *at) : NULL;
+	int n = at ? ui_list_selected(b_list, at, b_n) : 0, k = 0;
+	char **path = n > 1 ? calloc((size_t)n, sizeof *path) : NULL;
+	for (int i = 0; path && i < n; i++)
+		if (!b_ents[at[i]].dir && !b_ents[at[i]].dev) {
+			char p[2048];
+			b_entry_full_path(at[i], p, sizeof p);
+			if ((path[k] = strdup(p)))
+				k++;
+		}
+	free(at);
+	if (k > 1) {
+		void (*cb)(const char *) = b_picked;
+		b_remember_dir(path[0]);
+		ui_close(b_win);
+		for (int i = 0; cb && i < k; i++)
+			cb(path[i]);
+	}
+	for (int i = 0; i < k; i++)
+		free(path[i]);
+	free(path);
+	return k > 1;
+}
+
 static void saved(const char *path)
 {
 	void (*cb)(const char *, int) = b_saved;
@@ -367,6 +394,8 @@ void b_ok_clicked(Widget *w)
 			pick(b_dir);
 		return;
 	}
+	if (pick_many())
+		return;
 	/* Open mode: if a wildcard was typed in File name, filter by it */
 	const char *raw = b_name ? b_name->text : "";
 	if (*raw && (strchr(raw, '*') || strchr(raw, '?'))) {

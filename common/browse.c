@@ -73,6 +73,10 @@ void file_dialog_set_title(const char *title)
 	snprintf(b_custom_title, sizeof b_custom_title, "%s", title ? title : "");
 }
 
+static int b_many;   /* (the next one's: file_dialog_set_many) */
+
+void file_dialog_set_many(void) { b_many = 1; }
+
 /* (the dialog's shown for another program, the portal's caller: that window is the one it belongs to) */
 static Window b_foreign_owner;
 
@@ -458,11 +462,16 @@ static void browse_open(UiWindow *owner, const char *title, const char *start, c
 {
 	if (b_win) {
 		XRaiseWindow(ui_display(), b_win->xwin);
+		b_many = 0;
 		return;
 	}
 	b_win = create_dialog(owner, title, 0, folder);
-	if (!b_win)
+	if (!b_win) {
+		b_many = 0;
 		return;
+	}
+	b_list->multi = b_many && !folder;
+	b_many = 0;
 	b_picked = picked;
 	b_saved = NULL;
 	b_default_icon = icon ? icon : "text-x-generic";
