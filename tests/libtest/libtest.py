@@ -14,8 +14,8 @@ def say(*a):
     print(*a, flush=True)
 
 
-def out(*cmd):
-    return subprocess.run(cmd, capture_output=True, text=True, errors='replace').stdout
+def out(*cmd):   # (in English, whatever the machine speaks: readelf and ldd translate what's looked for here)
+    return subprocess.run(cmd, capture_output=True, text=True, errors='replace', env=dict(os.environ, LC_ALL='C', LANGUAGE='')).stdout
 
 
 def elf(p):
@@ -161,6 +161,7 @@ def commands(what, log):
     mark = DIR + '/typed'
     if os.path.exists(mark):
         os.remove(mark)
+    os.environ['SHELL'] = '/bin/sh'   # (not the user's own, which may ask things, or say a lot, in a home folder that's new to it)
     c = start('deskpad-cmd', log)
     if not until(lambda: windows(c), 15):
         say('library %s: Command Prompt has no window (%s)' % (what, why(c, log)))
@@ -173,7 +174,11 @@ def commands(what, log):
             if until(lambda: os.path.exists(mark), 5):
                 break
         else:
-            say('library %s: a command typed in Command Prompt was not run' % what)
+            pic = log[:-4] + '.png'
+            if shutil.which('import'):
+                subprocess.run(['import', '-window', 'root', pic])
+            say('library %s: a command typed in Command Prompt was not run (its window %s, the keyboard with %s; the screen: %s)'
+                % (what, ' '.join(windows(c)), out('xdotool', 'getwindowfocus').strip(), pic))
     end(c)
 
 
