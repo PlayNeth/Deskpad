@@ -232,12 +232,24 @@ static int edit_vis(Widget *wd, int i, int fw, int *tx)
 	return v;
 }
 
+/* where line l starts, lw wide: centred; in a box that's only read, at the left, whichever way the window's laid out */
+static int wrap_x(const Widget *wd, int lw)
+{
+	if (!wd->read_only)
+		return wd->x + (wd->w - lw) / 2;
+	return wd->win && wd->win->buf.mirror ? wd->x + wd->w - WRAP_PAD - 1 - lw : wd->x + WRAP_PAD + 1;
+}
+
 static void draw_edit_wrapped(UiWindow *uw, Widget *wd, Surface *s)
 {
 	Pixmap pm = s->pm;
-	fill(pm, wd->x, wd->y, wd->w, wd->h, wd->disabled ? C_FACE : C_WINDOW);
-	XSetForeground(ui_dpy, draw_gc(), pixel(C_TEXT));   /* (a thin black frame, as Windows' rename box) */
-	drect(pm, draw_gc(), wd->x, wd->y, wd->w - 1, wd->h - 1);
+	fill(pm, wd->x, wd->y, wd->w, wd->h, wd->disabled || wd->read_only ? C_FACE : C_WINDOW);
+	if (wd->read_only)
+		bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);
+	else {
+		XSetForeground(ui_dpy, draw_gc(), pixel(C_TEXT));   /* (a thin black frame, as Windows' rename box) */
+		drect(pm, draw_gc(), wd->x, wd->y, wd->w - 1, wd->h - 1);
+	}
 	int start[WRAP_MAX + 1], n = wrap_lines(wd->text, wd->w - 2 * WRAP_PAD - 2, start), lh = font_height(ui_plain);
 	int focused = uw->focus == wd && !wd->disabled, sa = 0, sb = 0, sel = focused && edit_sel(wd, &sa, &sb);
 	int cl = wrap_line_of(start, n, wd->caret);
@@ -247,7 +259,7 @@ static void draw_edit_wrapped(UiWindow *uw, Widget *wd, Surface *s)
 	draw_clip(s, wd->x + 1, wd->y + 1, wd->w - 2, wd->h - 2);
 	for (int l = 0; l < n; l++) {
 		int a = start[l], b = start[l + 1], lw = line_width(wd->text, a, b);
-		int x = wd->x + (wd->w - lw) / 2, y = wd->y + 3 + l * lh;
+		int x = wrap_x(wd, lw), y = wd->y + 3 + l * lh;
 		int bt = b;   /* (as wide as lw: without the spaces hanging at its end, which a flip would put first) */
 		while (bt > a && wd->text[bt - 1] == ' ')
 			bt--;
@@ -276,7 +288,7 @@ static int wrap_byte_at(const Widget *wd, const int *start, int l, int x)
 	int a = start[l], b = start[l + 1], lw = line_width(wd->text, a, b);
 	if (b > a && wd->text[b - 1] == ' ' && b < (int)strlen(wd->text))   /* (a wrapped line's hanging space: not a place) */
 		b--;
-	int target = x - (wd->x + (wd->w - lw) / 2), best = a;
+	int target = x - wrap_x(wd, lw), best = a;
 	if ((wd->win && wd->win->buf.mirror) != edit_rtl(wd))   /* (the line runs the other way: from its right) */
 		target = lw - target;
 	for (int i = a; i < b;) {
@@ -295,7 +307,7 @@ void ui_draw_edit(UiWindow *uw, Widget *wd, Surface *s)
 		return;
 	}
 	Pixmap pm = s->pm;
-	fill(pm, wd->x, wd->y, wd->w, wd->h, wd->disabled ? C_FACE : C_WINDOW);
+	fill(pm, wd->x, wd->y, wd->w, wd->h, wd->disabled || wd->read_only ? C_FACE : C_WINDOW);
 	bevel(pm, wd->x, wd->y, wd->w, wd->h, BEVEL_SUNKEN);
 	/* the text scrolls with the caret; drawn in a buffer of its own, so it stays inside the box */
 	static Surface field;
@@ -308,7 +320,7 @@ void ui_draw_edit(UiWindow *uw, Widget *wd, Surface *s)
 	surface_ensure(&field, fw, fh);
 	field.mirror = 0;   /* (drawn the right way round; flipped into a mirrored window below, so it comes out so) */
 	draw_scratch_begin();
-	fill(field.pm, 0, 0, fw, fh, wd->disabled ? C_FACE : C_WINDOW);
+	fill(field.pm, 0, 0, fw, fh, wd->disabled || wd->read_only ? C_FACE : C_WINDOW);
 	int len, tx;
 	const char *shown = edit_shown(wd, &len);
 	int vc = edit_vis(wd, wd->caret, fw, &tx);
@@ -521,9 +533,12 @@ void ui_edit_key(Widget *wd, KeySym sym, const char *chars, int n, int ctrl, int
 	}
 	if ((ctrl && (sym == XK_c || sym == XK_C || sym == XK_Insert)) || (ctrl && (sym == XK_x || sym == XK_X)) ||
 	    (shift && (sym == XK_Delete || sym == XK_KP_Delete) && sel)) {
-		edit_copy(wd, sym != XK_c && sym != XK_C && sym != XK_Insert);
+		edit_copy(wd, sym != XK_c && sym != XK_C && sym != XK_Insert && !wd->read_only);
 		return;
 	}
+	if (wd->read_only && ((ctrl && (sym == XK_v || sym == XK_V)) || sym == XK_Insert || sym == XK_BackSpace || sym == XK_Delete || sym == XK_KP_Delete ||
+	                      (n > 0 && (unsigned char)*chars >= 0x20)))
+		return;   /* (what would change it: the rest moves and selects) */
 	if ((ctrl && (sym == XK_v || sym == XK_V)) || (shift && sym == XK_Insert)) {
 		edit_paste(wd);
 		return;
@@ -561,7 +576,7 @@ void ui_edit_key(Widget *wd, KeySym sym, const char *chars, int n, int ctrl, int
 		int l = wrap_line_of(start, nl, c), to = l + (up ? -1 : 1), at = c;
 		if (to >= 0 && to < nl) {   /* (the same place across, on the line above or below) */
 			int lw = line_width(wd->text, start[l], start[l + 1]);
-			int x = wd->x + (wd->w - lw) / 2 + font_width(ui_plain, wd->text + start[l], c - start[l]);
+			int x = wrap_x(wd, lw) + font_width(ui_plain, wd->text + start[l], c - start[l]);
 			at = wrap_byte_at(wd, start, to, x);
 		} else
 			at = up ? 0 : len;

@@ -140,6 +140,7 @@ Kliknij dwukrotnie wynik, aby go otworzyć.
 Kliknij plik prawym przyciskiem myszy i wybierz polecenie Właściwości, aby zobaczyć jego rozmiar, daty i program, który go otwiera.
 - Obrazy mają kartę Obraz z danymi aparatu.
 - Muzyka ma kartę Audio, na której można zmienić tytuł, wykonawcę i album.
+- Aby sprawdzić, czy pobrany plik dotarł w całości, wybierz kartę Sumy kontrolne i wklej w polu sumę podaną na stronie: od razu widać, czy się zgadza. Sumy MD5, SHA-1 i SHA-256 pliku można zaznaczyć i skopiować.
 - Otwórz za pomocą wybiera program, w którym otwiera się dany rodzaj pliku.
 ! deskpad-control folders | Otwórz Opcje folderów
 

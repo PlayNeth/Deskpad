@@ -140,6 +140,7 @@ Haga doble clic en un resultado para abrirlo.
 Haga clic con el botón secundario en un archivo y elija Propiedades para ver su tamaño, sus fechas y qué programa lo abre.
 - Las imágenes tienen una ficha Imagen con los datos de la cámara.
 - La música tiene una ficha Audio, donde se pueden cambiar el título, el artista y el álbum.
+- Para saber si una descarga llegó completa, elija la ficha Sumas de comprobación y pegue en el cuadro la suma que da su página: enseguida se indica si coincide. Las sumas MD5, SHA-1 y SHA-256 del archivo se pueden seleccionar y copiar.
 - Abrir con elige el programa en el que se abre un tipo de archivo.
 ! deskpad-control folders | Abrir Opciones de carpeta
 

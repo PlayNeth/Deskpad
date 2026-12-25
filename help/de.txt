@@ -140,6 +140,7 @@ Doppelklicken Sie auf ein Ergebnis, um es zu öffnen.
 Klicken Sie mit der rechten Maustaste auf eine Datei, und wählen Sie "Eigenschaften", um Größe, Datumsangaben und das Programm zu sehen, mit dem sie geöffnet wird.
 - Bilder haben eine Registerkarte "Bild" mit den Angaben der Kamera.
 - Musik hat eine Registerkarte "Audio", auf der Titel, Interpret und Album geändert werden können.
+- Um zu prüfen, ob ein Download vollständig angekommen ist, wählen Sie die Registerkarte "Prüfsummen" und fügen die auf der Webseite angegebene Prüfsumme in das Feld ein: Ob sie übereinstimmt, wird sofort angezeigt. MD5, SHA-1 und SHA-256 der Datei selbst lassen sich markieren und kopieren.
 - "Öffnen mit" legt fest, in welchem Programm ein Dateityp geöffnet wird.
 ! deskpad-control folders | Ordneroptionen öffnen
 

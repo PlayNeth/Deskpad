@@ -21855,3 +21855,29 @@ msgstr "Adicionar aos diapositivos"
 
 msgid "Some of the files couldn't be renamed."
 msgstr "Não foi possível mudar o nome de alguns dos ficheiros."
+
+msgid "Checksums"
+msgstr "Somas de verificação"
+
+msgid "Reading the file..."
+msgstr "A ler o ficheiro..."
+
+msgid "Checksum it should have (paste it here):"
+msgstr "Soma que deveria ter (cole-a aqui):"
+
+msgid "This isn't an MD5, SHA-1 or SHA-256 checksum."
+msgstr "Isto não é uma soma MD5, SHA-1 ou SHA-256."
+
+msgid "It'll be compared once the file has been read."
+msgstr "Será comparada assim que o ficheiro tiver sido lido."
+
+#, c-format
+msgid "It's the same as the file's %s."
+msgstr "É igual à soma %s do ficheiro."
+
+#, c-format
+msgid "It's not the same as the file's %s: this file isn't the one expected, or it's damaged."
+msgstr "É diferente da soma %s do ficheiro: este não é o ficheiro esperado, ou está danificado."
+
+msgid "The file couldn't be read."
+msgstr "Não foi possível ler o ficheiro."

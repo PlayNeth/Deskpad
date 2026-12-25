@@ -79,7 +79,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `opentest` | programs opened again as they were left, maximized: in the very moment a window's on the screen it is what it is a moment later, never empty or at another size first |
 | `idletest` | every program and applet opened and left alone, and the Start menu over it: neither it, the desktop nor the X server is kept busy (nothing answers itself over and over, or draws what hasn't changed) |
 | `slidetest` | the desktop's slide show: its list and order, with sanitizers; one picture after another, by hand and by the clock, shuffled, past what isn't a picture, after logging in again, not under a full-screen program; set up in Display Properties; and what other programs change of it |
-| `exptest` | Explorer's windows and the desktop's icons, driven as they're used: a picture put on the desktop, and several into its slide show; several files renamed at once (thousands of times over with sanitizers, too), and that undone |
+| `exptest` | Explorer's windows and the desktop's icons, driven as they're used: a picture put on the desktop, and several into its slide show; several files renamed at once (thousands of times over with sanitizers, too), and that undone; a file's checksums, against `md5sum`, `sha1sum` and `sha256sum`, and the page that shows and compares them |
 | `accesstest` | Shift held for eight seconds or pressed five times: nothing comes of it, unless the shortcut's been turned on, and then it's asked about first |
 | `cliptest` | the clipboard history's Edit; in Paint's advanced mode Copy, Cut, Paste, Copy Merged, Free Transform and the arrow keys |
 | `warptest` | the engine that scales, turns and slants pictures (`common/warp.c`), against plain sums, with SSE2 and without; and thousands of drags of Free Transform's handles, given up or undone |
@@ -111,7 +111,7 @@ For the tests:
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
 | `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `exptest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
-| `xclip` | `cliptest` | skipped |
+| `xclip` | `cliptest`, `exptest` | skipped |
 | `binutils` | `libtest` | skipped |
 | `libxres` (optional) | `libtest`: counts what's left in the X server | that isn't counted |
 | `python-scipy` | `fxtest` | skipped |

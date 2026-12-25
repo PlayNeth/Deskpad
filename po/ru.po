@@ -21929,3 +21929,29 @@ msgstr "Добавить в слайд-шоу"
 
 msgid "Some of the files couldn't be renamed."
 msgstr "Не удалось переименовать некоторые файлы."
+
+msgid "Checksums"
+msgstr "Контрольные суммы"
+
+msgid "Reading the file..."
+msgstr "Чтение файла..."
+
+msgid "Checksum it should have (paste it here):"
+msgstr "Ожидаемая контрольная сумма (вставьте ее сюда):"
+
+msgid "This isn't an MD5, SHA-1 or SHA-256 checksum."
+msgstr "Это не контрольная сумма MD5, SHA-1 или SHA-256."
+
+msgid "It'll be compared once the file has been read."
+msgstr "Она будет сверена, когда файл будет прочитан."
+
+#, c-format
+msgid "It's the same as the file's %s."
+msgstr "Совпадает с суммой %s файла."
+
+#, c-format
+msgid "It's not the same as the file's %s: this file isn't the one expected, or it's damaged."
+msgstr "Не совпадает с суммой %s файла: это не тот файл, или он поврежден."
+
+msgid "The file couldn't be read."
+msgstr "Не удалось прочитать файл."

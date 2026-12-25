@@ -55,7 +55,7 @@ OBJ = $(SRC:.c=.o)
 CPL = apps/cpl/main.c apps/cpl/access.c apps/cpl/admin.c apps/cpl/taskbar.c apps/cpl/display.c apps/cpl/power.c apps/cpl/printers.c apps/cpl/tasks.c apps/cpl/shutdown.c apps/cpl/sys.c apps/cpl/sounds.c apps/cpl/themes.c apps/cpl/mouse.c apps/cpl/mousedev.c apps/cpl/keyboard.c apps/cpl/datetime.c apps/cpl/regional.c apps/cpl/spelling.c apps/cpl/users.c apps/cpl/system.c apps/cpl/graphics.c apps/cpl/controllers.c apps/cpl/padservice.c apps/cpl/xserver.c apps/cpl/advdisplay.c apps/cpl/modelines.c apps/cpl/hotkeys_page.c apps/cpl/desktop_pages.c apps/cpl/slideshow.c apps/cpl/eventsounds.c apps/cpl/userpics.c apps/cpl/edid.c apps/cpl/edidoverride.c apps/cpl/xrandr.c apps/cpl/xoptdesc.c apps/cpl/looks.c apps/cpl/appcheck.c apps/cpl/winfonts.c
 CPL_OBJ = $(CPL:.c=.o)
 
-EXP = apps/explorer/main.c apps/explorer/bars.c apps/explorer/volumes.c apps/explorer/find.c apps/explorer/tabs.c apps/explorer/ops.c apps/explorer/rename.c apps/explorer/undo.c apps/explorer/views.c apps/explorer/dnd.c apps/explorer/props.c apps/explorer/menus.c apps/explorer/tags.c apps/explorer/open.c apps/explorer/progress.c apps/explorer/desktop.c apps/explorer/desktop_draw.c apps/explorer/desktop_ops.c apps/explorer/desktop_input.c apps/explorer/fs.c apps/explorer/xsel.c apps/explorer/tree.c apps/explorer/options.c apps/explorer/exeicon.c apps/explorer/disks.c apps/explorer/mtp.c apps/explorer/fm1.c apps/explorer/driveprops.c apps/explorer/search.c apps/explorer/network.c apps/explorer/imaging.c
+EXP = apps/explorer/main.c apps/explorer/bars.c apps/explorer/volumes.c apps/explorer/find.c apps/explorer/tabs.c apps/explorer/ops.c apps/explorer/rename.c apps/explorer/undo.c apps/explorer/views.c apps/explorer/dnd.c apps/explorer/props.c apps/explorer/checksums.c apps/explorer/menus.c apps/explorer/tags.c apps/explorer/open.c apps/explorer/progress.c apps/explorer/desktop.c apps/explorer/desktop_draw.c apps/explorer/desktop_ops.c apps/explorer/desktop_input.c apps/explorer/fs.c apps/explorer/xsel.c apps/explorer/tree.c apps/explorer/options.c apps/explorer/exeicon.c apps/explorer/disks.c apps/explorer/mtp.c apps/explorer/fm1.c apps/explorer/driveprops.c apps/explorer/search.c apps/explorer/network.c apps/explorer/imaging.c
 EXP_OBJ = $(EXP:.c=.o)
 
 VOL = daemons/volume/main.c daemons/volume/mixer.c
@@ -128,6 +128,7 @@ EXTRA_programs = common/job.o
 EXTRA_scanner = common/job.o
 EXTRA_devices = common/hwinfo.o
 common/hwinfo.o: common/hwinfo.h
+common/checksum.o apps/explorer/checksums.o: common/checksum.h
 common/exif.o apps/explorer/props.o apps/media/viewer.o: common/exif.h
 EXTRA_services = common/bus.o
 LIBS_services = $(BUS_LIBS)
@@ -228,8 +229,8 @@ daemons/portal/main.o: common/config.h
 xdg-desktop-portal-deskpad: daemons/portal/main.o common/config.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(BUS_LIBS) -lX11 -lpng16
 
-deskpad-explorer: $(EXP_OBJ) common/bus.o common/thumbs.o common/exif.o common/job.o common/hwinfo.o | libdeskpad.so
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(EXP_OBJ) $(DESKPAD_LIB) common/bus.o common/thumbs.o common/exif.o common/job.o common/hwinfo.o $(LDLIBS) $(BUS_LIBS) -ldl -lm
+deskpad-explorer: $(EXP_OBJ) common/bus.o common/thumbs.o common/exif.o common/checksum.o common/job.o common/hwinfo.o | libdeskpad.so
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(EXP_OBJ) $(DESKPAD_LIB) common/bus.o common/thumbs.o common/exif.o common/checksum.o common/job.o common/hwinfo.o $(LDLIBS) $(BUS_LIBS) -ldl -lm
 
 
 # the volume icon and Volume Control: libpulse (PulseAudio's client library; PipeWire answers it too)
@@ -526,6 +527,6 @@ clean:
 	rm -f $(wildcard */*.d */*/*.d) $(BIN) deskpad-greeter $(GREETER_OBJ) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch $(SAN_STAMP) libdeskpad.so $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
 	      $(NOTIFY_OBJ) $(POLKIT_OBJ) $(PADSVC_OBJ) $(LOCK_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ) $(MEDIA_OBJ) $(MOVIE_OBJ) $(CALC_OBJ) $(ARCHIVE_OBJ) \
 	      $(DISKS_OBJ) $(SECURITY_OBJ) $(DEFRAG_OBJ) $(FIREWALL_OBJ) $(CLIPBOARD_OBJ) $(SHOT_OBJ) $(NOTEPAD_OBJ) $(PAINT_OBJ) \
-	      $(PICS_OBJ) daemons/portal/main.o common/bus.o common/thumbs.o common/job.o common/hwinfo.o common/padcfg.o common/sound.o common/games.o daemons/games/run.o
+	      $(PICS_OBJ) daemons/portal/main.o common/bus.o common/thumbs.o common/checksum.o common/job.o common/hwinfo.o common/padcfg.o common/sound.o common/games.o daemons/games/run.o
 
 .PHONY: all run install uninstall clean theme pot translations games-libs stress glitch check

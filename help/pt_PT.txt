@@ -140,6 +140,7 @@ Faça duplo clique num resultado para o abrir.
 Clique com o botão direito do rato num ficheiro e escolha Propriedades para ver o tamanho, as datas e o programa que o abre.
 - As imagens têm um separador Imagem com os dados da câmara.
 - A música tem um separador Áudio, onde é possível alterar o título, o artista e o álbum.
+- Para saber se uma transferência chegou inteira, escolha o separador Somas de verificação e cole na caixa a soma indicada na página: é logo indicado se coincide. As somas MD5, SHA-1 e SHA-256 do ficheiro podem ser selecionadas e copiadas.
 - Abrir com escolhe o programa em que um tipo de ficheiro é aberto.
 ! deskpad-control folders | Abrir Opções de pastas
 

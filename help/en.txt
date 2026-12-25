@@ -140,6 +140,7 @@ Double-click a result to open it.
 Right-click a file and choose Properties to see its size, its dates, and which program opens it.
 - Pictures have an Image tab with the camera's details.
 - Music has an Audio tab, where the title, artist and album can be changed.
+- To know that a download arrived whole, choose the Checksums tab and paste the checksum its page gives into the box: whether it matches is said at once. The file's own MD5, SHA-1 and SHA-256 can be selected and copied.
 - Open With chooses the program a kind of file opens in.
 ! deskpad-control folders | Open Folder Options
 

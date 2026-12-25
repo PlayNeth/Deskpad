@@ -21781,3 +21781,29 @@ msgstr "新增至投影片放映"
 
 msgid "Some of the files couldn't be renamed."
 msgstr "無法重新命名某些檔案。"
+
+msgid "Checksums"
+msgstr "總和檢查碼"
+
+msgid "Reading the file..."
+msgstr "正在讀取檔案..."
+
+msgid "Checksum it should have (paste it here):"
+msgstr "應有的總和檢查碼（貼到此處）:"
+
+msgid "This isn't an MD5, SHA-1 or SHA-256 checksum."
+msgstr "這不是 MD5、SHA-1 或 SHA-256 總和檢查碼。"
+
+msgid "It'll be compared once the file has been read."
+msgstr "讀取完檔案後將進行比較。"
+
+#, c-format
+msgid "It's the same as the file's %s."
+msgstr "與檔案的 %s 相同。"
+
+#, c-format
+msgid "It's not the same as the file's %s: this file isn't the one expected, or it's damaged."
+msgstr "與檔案的 %s 不同: 這不是預期的檔案，或者檔案已損毀。"
+
+msgid "The file couldn't be read."
+msgstr "無法讀取檔案。"

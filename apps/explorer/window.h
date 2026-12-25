@@ -160,5 +160,14 @@ int more_events(XEvent *e);
 /* props.c */
 off_t selection_size(const int *sel, int n, int *counting);
 void show_properties(void);
+/* a child process whose standard output is a pipe to here: 1 in it, 0 here (*fd -1: it couldn't be, errno why); and ended */
+int piped_start(int *fd, pid_t *pid);
+void piped_stop(int *fd, pid_t *pid);
+
+/* checksums.c: a page of Properties */
+void checksums_page(UiSheet *sheet, int page, const char *path);   /* (path: kept, and read when it's shown) */
+void checksums_shown(void);                                        /* (another page is: this one?) */
+void checksums_again(void);
+void checksums_gone(void);
 
 #endif

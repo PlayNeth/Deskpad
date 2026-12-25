@@ -140,6 +140,7 @@ Clique duas vezes em um resultado para abri-lo.
 Clique com o botão direito em um arquivo e escolha Propriedades para ver o tamanho, as datas e qual programa o abre.
 - Imagens têm uma guia Imagem, com os dados da câmera.
 - Músicas têm uma guia Áudio, onde o título, o artista e o álbum podem ser alterados.
+- Para saber se um download chegou inteiro, escolha a guia Somas de verificação e cole na caixa a soma informada na página: aparece na hora se ela confere. As somas MD5, SHA-1 e SHA-256 do arquivo podem ser selecionadas e copiadas.
 - Abrir com escolhe o programa que abre um tipo de arquivo.
 ! deskpad-control folders | Abrir as Opções de pasta
 

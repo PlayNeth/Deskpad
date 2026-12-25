@@ -140,6 +140,7 @@ Fare doppio clic su un risultato per aprirlo.
 Fare clic con il pulsante destro su un file e scegliere Proprietà per visualizzarne la dimensione, le date e il programma con cui si apre.
 - Le immagini hanno una scheda Immagine con i dati della fotocamera.
 - La musica ha una scheda Audio, in cui è possibile modificare titolo, artista e album.
+- Per sapere se un download è arrivato integro, scegliere la scheda Checksum e incollare nella casella il checksum indicato nella pagina: viene detto subito se coincide. I valori MD5, SHA-1 e SHA-256 del file possono essere selezionati e copiati.
 - Apri con sceglie il programma con cui si apre un tipo di file.
 ! deskpad-control folders | Apri Opzioni cartella
 

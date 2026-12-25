@@ -140,6 +140,7 @@ Double-cliquez sur un résultat pour l'ouvrir.
 Cliquez avec le bouton droit sur un fichier et choisissez Propriétés pour voir sa taille, ses dates et le programme qui l'ouvre.
 - Les images ont un onglet Image avec les informations de l'appareil photo.
 - La musique a un onglet Audio, où le titre, l'artiste et l'album peuvent être modifiés.
+- Pour savoir si un téléchargement est arrivé intact, choisissez l'onglet Sommes de contrôle et collez dans la zone la somme indiquée sur sa page : le résultat s'affiche aussitôt. Les sommes MD5, SHA-1 et SHA-256 du fichier peuvent être sélectionnées et copiées.
 - Ouvrir avec choisit le programme dans lequel s'ouvre un type de fichier.
 ! deskpad-control folders | Ouvrir les Options des dossiers
 

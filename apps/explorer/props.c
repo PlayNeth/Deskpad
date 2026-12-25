@@ -54,20 +54,43 @@ static int du_one(const char *p, const struct stat *st, int flag, struct FTW *f)
 	return 0;
 }
 
-static void du_stop(Du *d)
+void piped_stop(int *fd, pid_t *pid)
 {
-	if (d->fd >= 0) {
-		ui_unwatch(d->fd);
-		close(d->fd);
-		d->fd = -1;
+	if (*fd >= 0) {
+		ui_unwatch(*fd);
+		close(*fd);
+		*fd = -1;
 	}
-	if (d->pid > 0) {
-		kill(d->pid, SIGKILL);
-		while (waitpid(d->pid, NULL, 0) < 0 && errno == EINTR)
+	if (*pid > 0) {
+		kill(*pid, SIGKILL);
+		while (waitpid(*pid, NULL, 0) < 0 && errno == EINTR)
 			;
-		d->pid = -1;
+		*pid = -1;
 	}
 }
+
+int piped_start(int *fd, pid_t *pid)
+{
+	int fds[2];
+	pid_t p = -1;
+	*fd = -1, *pid = -1;
+	if (pipe2(fds, O_CLOEXEC) == 0 && (p = fork()) < 0)
+		close(fds[0]), close(fds[1]);
+	if (p < 0)
+		return 0;
+	if (p == 0) {
+		close(fds[0]);
+		dup2(fds[1], 1);
+		if (fds[1] > 2)
+			close(fds[1]);
+		return 1;
+	}
+	close(fds[1]);
+	*pid = p, *fd = fds[0];
+	return 0;
+}
+
+static void du_stop(Du *d) { piped_stop(&d->fd, &d->pid); }
 
 static void du_readable(void *arg)
 {
@@ -104,30 +127,18 @@ static void du_start(Du *d, char **paths, int n)
 {
 	du_stop(d);
 	d->bytes = 0, d->files = d->dirs = 0, d->done = 0, d->len = 0;
-	int fds[2];
-	pid_t p = -1;
-	if (pipe2(fds, O_CLOEXEC) == 0 && (p = fork()) < 0)
-		close(fds[0]), close(fds[1]);
-	if (p < 0) {
-		d->done = 1;   /* (it can't be counted: said to be nothing, not "Calculating..." for good) */
-		d->show(d);
-		return;
-	}
-	if (p == 0) {
-		close(fds[0]);
-		dup2(fds[1], 1);
-		if (fds[1] > 2)
-			close(fds[1]);
+	if (piped_start(&d->fd, &d->pid)) {
 		du_total = 0, du_files = du_dirs = du_seen = 0;
 		for (int i = 0; i < n; i++)
 			nftw(paths[i], du_one, 32, FTW_PHYS);
 		du_report(1);
 		_exit(0);
 	}
-	close(fds[1]);
-	fcntl(fds[0], F_SETFD, FD_CLOEXEC);
-	d->pid = p;
-	d->fd = fds[0];
+	if (d->fd < 0) {
+		d->done = 1;   /* (it can't be counted: said to be nothing, not "Calculating..." for good) */
+		d->show(d);
+		return;
+	}
 	ui_watch(d->fd, du_readable, d);
 }
 
@@ -325,6 +336,7 @@ static void props_apply(UiWindow *uw)
 		else
 			exec_was = exec_check->value;
 	}
+	checksums_again();
 	load(1);
 }
 
@@ -343,6 +355,7 @@ static void props_gone(UiWindow *uw)
 	if (props_only)
 		ui_quit();
 	du_stop(&props_du);
+	checksums_gone();
 	size_label = contains_label = NULL;
 	props = NULL;
 	ro_check = exec_check = name_edit = NULL;
@@ -623,6 +636,12 @@ static void audio_facts(UiWindow *uw, int px, int y, int pw, int page)
 	}
 }
 
+static void page_shown(Widget *tabs)
+{
+	(void)tabs;
+	checksums_shown();
+}
+
 static void add_audio_page(UiWindow *uw, int px, int py, int pw, int page)
 {
 	const Tags *g = &tags_were;
@@ -684,9 +703,9 @@ void show_properties(void)
 	Entry e = {0};
 	props_target(sel, n, &e);
 	/* a picture with something from its camera in it has an Image page, a music file an Audio page */
-	const char *tabs[3] = {_("General")};
+	const char *tabs[4] = {_("General")};
 	static ExifRow exif[20];
-	int ntabs = 1, nexif = 0, image_page = -1, audio_page = -1;
+	int ntabs = 1, nexif = 0, image_page = -1, audio_page = -1, sums_page = -1;
 	if (n == 1 && !e.dir && e.type && !strncmp(e.type, "image/", 6) && (nexif = exif_read(props_path, exif, 20)) > 0)
 		tabs[image_page = ntabs++] = _("Image");
 	if (n == 1 && !e.dir && e.type && (!strncmp(e.type, "audio/", 6) || !strcmp(e.type, "application/ogg")) &&
@@ -694,6 +713,9 @@ void show_properties(void)
 		tabs[audio_page = ntabs++] = _("Audio");
 	if (n > 1 && n <= 500 && tags_available() && tags_of_all(sel, n))
 		tabs[audio_page = ntabs++] = _("Audio");
+	struct stat st;
+	if (n == 1 && stat(props_path, &st) == 0 && S_ISREG(st.st_mode))
+		tabs[sums_page = ntabs++] = _("Checksums");
 	char title[NAME_MAX + 64];
 	const char *tnm = n > 1 ? _("Multiple Items") : (e.name ? e.name : "");
 	snprintf(title, sizeof title, _("%s Properties"), tnm);
@@ -715,6 +737,10 @@ void show_properties(void)
 		add_image_page(uw, px, py, pw, image_page, exif, nexif);
 	if (audio_page >= 0)
 		add_audio_page(uw, px, py, pw, audio_page);
+	if (sums_page >= 0) {
+		checksums_page(props, sums_page, props_path);
+		props->tabs->on_change = page_shown;
+	}
 	uw->focus = props->ok;
 	ui_show(uw);
 }

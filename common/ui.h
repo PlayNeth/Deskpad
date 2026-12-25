@@ -63,6 +63,8 @@ struct Widget {
 	                              magnifier) */
 	int wrap;                  /* edit: the text wraps at the box's width, each line centred (icon names renamed
 	                              in place); ui_edit_fit gives the box the text needs */
+	int read_only;             /* edit: selected and copied from, not typed in (drawn in the window's color; one that
+	                              wraps, as a sunken box, its lines at the start) */
 	char icon_name[128];
 	int icon_size;
 	UiCallback on_change;      /* clicked, toggled, moved, chosen, edited; list: the selection changed */

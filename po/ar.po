@@ -22151,3 +22151,29 @@ msgstr "إضافة إلى عرض الشرائح"
 
 msgid "Some of the files couldn't be renamed."
 msgstr "تعذرت إعادة تسمية بعض الملفات."
+
+msgid "Checksums"
+msgstr "المجاميع الاختبارية"
+
+msgid "Reading the file..."
+msgstr "جارٍ قراءة الملف..."
+
+msgid "Checksum it should have (paste it here):"
+msgstr "المجموع الاختباري المتوقع (الصقه هنا):"
+
+msgid "This isn't an MD5, SHA-1 or SHA-256 checksum."
+msgstr "هذا ليس مجموعًا اختباريًا من نوع MD5 أو SHA-1 أو SHA-256."
+
+msgid "It'll be compared once the file has been read."
+msgstr "ستتم مقارنته بعد الانتهاء من قراءة الملف."
+
+#, c-format
+msgid "It's the same as the file's %s."
+msgstr "مطابق للمجموع %s الخاص بالملف."
+
+#, c-format
+msgid "It's not the same as the file's %s: this file isn't the one expected, or it's damaged."
+msgstr "غير مطابق للمجموع %s الخاص بالملف: هذا ليس الملف المتوقع، أو أنه تالف."
+
+msgid "The file couldn't be read."
+msgstr "تعذرت قراءة الملف."

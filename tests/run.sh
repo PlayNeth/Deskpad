@@ -345,7 +345,7 @@ step() {
 		need_fix || { skip slidetest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		simple slidetest problems sess env XSERVER="$XSERVER" bash "$T/slidetest/slidetest.sh" "$WORK/plain";;
 	exptest)
-		m=$(missing $XSERVER xdotool xprop) || m=$(pymissing PIL) && { skip exptest "$m"; return; }
+		m=$(missing $XSERVER xdotool xprop xclip pgrep md5sum sha1sum sha256sum) || m=$(pymissing PIL) && { skip exptest "$m"; return; }
 		need_fix || { skip exptest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		simple exptest problems sess env XSERVER="$XSERVER" bash "$T/exptest/exptest.sh" "$WORK/plain";;
 	idletest)

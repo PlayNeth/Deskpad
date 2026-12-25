@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """exptest.py PROGRAMS FOLDER XSERVER [PART...]: Explorer's windows and the desktop's icons, driven as they're used, on an X server
-of its own: pictures put on the desktop and into its slide show; several files renamed at once. Prints problems only."""
+of its own: pictures put on the desktop and into its slide show; several files renamed at once; a file's checksums
+in its Properties. Prints problems only."""
 import os, re, subprocess, sys, time
 
 PROGS, DIR, XSERVER = sys.argv[1:4]
-PARTS = sys.argv[4:] or ['pictures', 'rename']
+PARTS = sys.argv[4:] or ['pictures', 'rename', 'checksums']
 HOME = DIR + '/home'
 CONF = HOME + '/c/deskpad'
 DESK = HOME + '/Desktop'
@@ -306,6 +307,90 @@ def rename():
     for n in names(DESK):
         os.remove(f'{DESK}/{n}')
     time.sleep(0.5)
+
+
+# ---------- a file's checksums, in its Properties ----------
+def checksums():
+    import hashlib, signal
+    from PIL import ImageGrab
+    P = FILES + '/sums'
+    data = b'a file, whole\n' * 5000
+    small = write(P + '/small.bin', data)
+    want = {n: hashlib.new(n, data).hexdigest() for n in ('md5', 'sha1', 'sha256')}
+    children = lambda p: run('pgrep', '-P', p.pid).split()
+    clip = lambda: run('xclip', '-o', '-selection', 'clipboard', timeout=5)
+
+    def props(path, tab=1):
+        p = subprocess.Popen([PROGS + '/deskpad-explorer', '--properties', path], stdout=log, stderr=log)
+        if not until(lambda: active() == os.path.basename(path) + ' Properties', 15):
+            say(f'{path}: its Properties did not come up ("{active()}" is there)')
+        time.sleep(0.4)
+        return p
+
+    def end(p):
+        key('Escape')
+        if not until(lambda: p.poll() is not None, 5):
+            say('Properties did not close')
+            p.kill()
+        p.wait()
+
+    def look():   # (the mark beside what's said: green, red, or none)
+        x, y, w, h = place()
+        im = ImageGrab.grab(bbox=(x + 6, y + 252, x + 26, y + 276), xdisplay=os.environ['DISPLAY']).convert('RGB')
+        px = [im.getpixel((i, j)) for i in range(im.width) for j in range(im.height)]
+        return 'green' if (0, 128, 0) in px else 'red' if sum(r > 170 and g < 90 and b < 90 for r, g, b in px) > 20 else 'yellow' if sum(r > 200 and g > 170 and b < 110 for r, g, b in px) > 10 else None
+
+    log = open(DIR + '/explorer.log', 'ab')
+    p = props(small)
+    if children(p):
+        say('the checksums are worked out before their page is shown')
+    key('ctrl+Tab'), time.sleep(0.8)
+    x, y, w, h = place()
+    for n, at in ('md5', 41), ('sha1', 86), ('sha256', 136):
+        click(x + 100, y + at)
+        key('ctrl+a', 'BackSpace', 'x', 'ctrl+x', 'ctrl+a', 'ctrl+c')   # (it's only read: none of these changes it)
+        time.sleep(0.2)
+        if clip() != want[n]:
+            say(f'{n}: "{clip()}" was copied, not "{want[n]}"')
+    for text, mark in ((want['sha256'], 'green'), ('SHA256: ' + want['sha256'].upper(), 'green'), (' ' + want['md5'] + '  small.bin', 'green'),
+                       (want['sha1'][:-1] + ('0' if want['sha1'][-1] != '0' else '1'), 'red'), ('abc', 'yellow'), ('  ', None), (want['sha1'], 'green')):
+        subprocess.run(['xclip', '-i', '-selection', 'clipboard'], input=text, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        click(x + 100, y + 239)
+        key('ctrl+a', 'ctrl+v'), time.sleep(0.3)
+        if look() != mark:
+            say(f'"{text}" pasted: its mark is {look()}, not {mark}')
+    end(p)
+
+    # (a big one: said to be waiting, then compared; and closed half way: nothing goes on)
+    big = P + '/big.bin'
+    with open(big, 'wb') as f:
+        f.truncate(3 << 30)
+    p = props(big)
+    key('ctrl+Tab')
+    if not until(lambda: children(p), 4):
+        say('a big file: nobody is reading it')
+    kids = children(p)
+    x, y, w, h = place()
+    for k in kids:
+        os.kill(int(k), signal.SIGSTOP)
+    subprocess.run(['xclip', '-i', '-selection', 'clipboard'], input=want['md5'], text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    click(x + 100, y + 239)
+    key('ctrl+v'), time.sleep(0.3)
+    if look():
+        say('a big file, not read yet: a mark is there already,', look())
+    for k in kids:
+        os.kill(int(k), signal.SIGCONT)
+    end(p)
+    if not until(lambda: not any(os.path.exists('/proc/' + k) for k in kids), 3):
+        say('closed half way: it is still being read')
+    os.remove(big)
+    # (several, or a folder: no such page. Ctrl+Tab goes nowhere, and nothing's started)
+    p = props(P)
+    key('ctrl+Tab'), time.sleep(0.4)
+    if look():
+        say('a folder has checksums')
+    end(p)
+    log.close()
 
 
 for part in PARTS:

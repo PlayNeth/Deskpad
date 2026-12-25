@@ -21929,3 +21929,29 @@ msgstr "Dodaj do pokazu slajdów"
 
 msgid "Some of the files couldn't be renamed."
 msgstr "Nie można zmienić nazw niektórych plików."
+
+msgid "Checksums"
+msgstr "Sumy kontrolne"
+
+msgid "Reading the file..."
+msgstr "Odczytywanie pliku..."
+
+msgid "Checksum it should have (paste it here):"
+msgstr "Oczekiwana suma kontrolna (wklej ją tutaj):"
+
+msgid "This isn't an MD5, SHA-1 or SHA-256 checksum."
+msgstr "To nie jest suma kontrolna MD5, SHA-1 ani SHA-256."
+
+msgid "It'll be compared once the file has been read."
+msgstr "Zostanie porównana po odczytaniu pliku."
+
+#, c-format
+msgid "It's the same as the file's %s."
+msgstr "Jest taka sama jak suma %s pliku."
+
+#, c-format
+msgid "It's not the same as the file's %s: this file isn't the one expected, or it's damaged."
+msgstr "Różni się od sumy %s pliku: to nie jest oczekiwany plik lub plik jest uszkodzony."
+
+msgid "The file couldn't be read."
+msgstr "Nie można odczytać pliku."
