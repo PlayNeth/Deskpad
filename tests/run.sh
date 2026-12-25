@@ -331,11 +331,11 @@ step() {
 		m=$(missing $XSERVER xdotool) || m=$(pymissing PIL) && { skip shadowtest "$m"; return; }
 		need_fix || { skip shadowtest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		rm -rf "$WORK/shadowtest"; mkdir -p "$WORK/shadowtest"
-		for p in movie shade; do
+		for p in movie shade strip; do
 			cc -O2 -o "$WORK/shadowtest/$p" "$T/shadowtest/$p.c" -lX11 > "$LOG/shadowtest.txt" 2>&1 || { line "shadowtest: 1 ($p.c didn't build)"; bad; return; }
 		done
 		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone"; then
-			simple shadowtest problems sess python3 "$T/shadowtest/shadowtest.py" "$WORK/shadowtest" 1024 768
+			simple shadowtest problems sess sh -c 'python3 "$1/shadowtest.py" "$2" 1024 768; python3 "$1/programs.py" "$2" "$3" 768' sh "$T/shadowtest" "$WORK/shadowtest" "$WORK/plain"
 			sess_stop
 		else
 			line "shadowtest: 1 (the session didn't start)"; bad

@@ -75,7 +75,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `traytest` | the update tray icon, against a fake pacman database |
 | `fadetest` | how many frames a menu's fade takes: about 13, not as many as the machine can draw |
 | `blinktest` | that nothing gray is seen for a moment where a menu was: over the desktop, a submenu, the Start menu, over Notepad |
-| `shadowtest` | menus' shadows, over windows that are still, that change and that move, where they never come and go; and the screen as it was once they're gone |
+| `shadowtest` | menus' shadows, over windows that are still, that change and that move, where they never come and go; those of Sheet, Write, Show, Notepad, Folio, Explorer and Movie Maker as they're used, and the Start menu's over each, a caret blinking under them; and the screen as it was once they're gone |
 | `opentest` | programs opened again as they were left, maximized: in the very moment a window's on the screen it is what it is a moment later, never empty or at another size first |
 | `accesstest` | Shift held for eight seconds or pressed five times: nothing comes of it, unless the shortcut's been turned on, and then it's asked about first |
 | `cliptest` | the clipboard history's Edit; in Paint's advanced mode Copy, Cut, Paste, Copy Merged, Free Transform and the arrow keys |
