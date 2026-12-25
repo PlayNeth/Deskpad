@@ -581,6 +581,7 @@ Das Lautsprechersymbol im Infobereich regelt die Lautstärke: Klicken Sie darauf
 - "Maus" in der Systemsteuerung legt Zeigergeschwindigkeit, Doppelklickgeschwindigkeit, die Tasten für Linkshänder und das Aussehen der Zeiger fest.
 - Mäuse mit eigenen Einstellungen (DPI, Abfragerate, Funktion jeder Taste, Beleuchtung) haben sie unter Maus > Hardware > Einstellungen, wenn libratbag installiert ist. Sie werden in der Maus gespeichert und gelten so auch an anderen Computern.
 - "Tastatur" legt fest, wie schnell Tasten wiederholt werden, die Tastaturlayouts und die Tastenkombinationen.
+- Um Chinesisch, Japanisch, Koreanisch und Ähnliches einzugeben, installieren Sie eine Eingabemethode, fcitx5 oder ibus: Ab der nächsten Anmeldung kennen sie alle Programme, und sie funktioniert auch im Startmenü und in "Ausführen". GTK- und Qt-Programme brauchen eventuell deren eigene Teile (fcitx5-gtk, fcitx5-qt).
 > hotkeys
 ! deskpad-control mouse | Eigenschaften von Maus öffnen
 ! deskpad-control keyboard | Eigenschaften von Tastatur öffnen

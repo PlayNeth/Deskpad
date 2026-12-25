@@ -17,6 +17,7 @@ optdepends=('ttf-liberation: the UI font when Tahoma is not installed'
             "xdg-utils: addresses typed in Run, and the Start menu's recent documents"
             'xorg-xrandr: Control Panel > Display: resolution and refresh rate'
             'xorg-setxkbmap: Control Panel > Keyboard: keyboard layouts'
+            'fcitx5: typing Chinese, Japanese, Korean and more (with fcitx5-gtk and fcitx5-qt for GTK and Qt programs; or ibus)'
             'xf86-input-libinput: Control Panel > Mouse: pointer speed, buttons and touchpad settings'
             "libratbag: Control Panel > Mouse: a mouse's own settings (DPI, polling rate, buttons, lights)"
             'vkbasalt: Control Panel > 3D Graphics: edge smoothing and sharpening'
