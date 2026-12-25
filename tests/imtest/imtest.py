@@ -8,7 +8,7 @@ from PIL import ImageGrab
 PROGS, DIR, XSERVER = sys.argv[1:4]
 PARTS = sys.argv[4:]
 IM = ('XMODIFIERS', 'GTK_IM_MODULE', 'QT_IM_MODULE')
-for v in IM:
+for v in IM + ('DESKPAD_INPUT_METHOD',):
     os.environ.pop(v, None)
 os.environ.update(PATH=f'{DIR}/bin:{PROGS}:{os.environ["PATH"]}', DESKPAD_WALLPAPERDIR=PROGS + '/theme/wallpapers/deskpad')
 MADE = DIR + '/made'
@@ -43,7 +43,7 @@ def write(t):
 
 class Session:
     """an X server and the desktop on it"""
-    def __init__(self, conf='', autostart='', path='', **env):
+    def __init__(self, conf='', autostart='', path='', fresh=False, **env):
         n = len(os.listdir(DIR))
         home = f'{DIR}/home{n}'
         os.makedirs(home + '/c/deskpad')
@@ -66,7 +66,11 @@ class Session:
             num += c
         os.environ.update(DISPLAY=':' + num.decode().strip(), HOME=home, XDG_CONFIG_HOME=home + '/c', XDG_STATE_HOME=home + '/s',
                           XDG_DATA_HOME=home + '/d', XDG_CACHE_HOME=home + '/k', LANG=env.get('LANG', 'pt_BR.UTF-8'))
-        run('xprop', '-root', '-f', '_DESKPAD_AUTOSTARTED', '32c', '-set', '_DESKPAD_AUTOSTARTED', '1')
+        if fresh:   # (what starts with the session does; nothing of the machine's own)
+            os.environ['XDG_CONFIG_DIRS'] = home
+        else:
+            os.environ.pop('XDG_CONFIG_DIRS', None)
+            run('xprop', '-root', '-f', '_DESKPAD_AUTOSTARTED', '32c', '-set', '_DESKPAD_AUTOSTARTED', '1')
         run('setxkbmap', '-layout', 'br')
         self.env = {**os.environ, **env}
         if path:
@@ -193,6 +197,61 @@ def environment():
         say(f'with only GTK_IM_MODULE=ibus set: {got}')
 
 
+# ---------- the one chosen, in Keyboard Properties ----------
+def choice():
+    bin = f'{DIR}/chosen'
+    os.makedirs(bin)
+    for p in ('fcitx5', 'ibus-daemon'):   # (each says it was started, and how)
+        open(f'{bin}/{p}', 'w').write(f'#!/bin/sh\necho "$XMODIFIERS|$QT_IM_MODULE|$*" >>{MADE}/{p}\n')
+        os.chmod(f'{bin}/{p}', 0o755)
+
+    def ran():
+        time.sleep(1)
+        return {p: open(f'{MADE}/{p}').read().splitlines() for p in ('fcitx5', 'ibus-daemon') if os.path.exists(f'{MADE}/{p}')}
+
+    for how, entry, env, want in (('fcitx', '', {}, {'fcitx5': ['@im=fcitx|fcitx|-d']}),
+                                  ('ibus', '', {}, {'ibus-daemon': ['@im=ibus|ibus|-dx']}),
+                                  ('ibus', 'fcitx5 --here', {}, {'ibus-daemon': ['@im=ibus|ibus|-dx']}),
+                                  ('fcitx', 'fcitx5 --here', {}, {'fcitx5': ['@im=fcitx|fcitx|--here']}),
+                                  ('ibus', '', {'XMODIFIERS': '@im=fcitx'}, {'ibus-daemon': ['@im=ibus|ibus|-dx']}),
+                                  ('none', 'fcitx5 --here', {'QT_IM_MODULE': 'fcitx'}, {}),
+                                  ('auto', 'fcitx5 --here', {}, {'fcitx5': ['@im=fcitx|fcitx|--here']}),
+                                  ('auto', '', {}, {})):
+        s = Session(conf=f'[keyboard]\ninput_method = {how}\n', autostart=entry, path=bin, fresh=True, **env)
+        if (got := ran()) != want:
+            say(f'{how} chosen, {entry or "nothing"} starting with the session, {env}: started {got}, not {want}')
+        if how == 'none':
+            os.makedirs(MADE, exist_ok=True)
+            run_box()
+            write("sh -c 'env >env.; mv env. env'")
+            key('Return')
+            made('env')
+            e = open(MADE + '/env').read() if os.path.exists(MADE + '/env') else ''
+            if 'XMODIFIERS=@im=none\n' not in e or 'QT_IM_MODULE' in e:
+                say('none chosen, and programs are told of one')
+        s.end()
+
+    s = Session(path=bin)   # (chosen as it's done by hand: the second of the list, OK)
+    p = subprocess.Popen([PROGS + '/deskpad-control', 'keyboard'], env=s.env, stderr=subprocess.DEVNULL)
+    w = until(lambda: run('xdotool', 'search', '--onlyvisible', '--pid', p.pid).split())
+    time.sleep(1.5)
+    key('ctrl+Tab')
+    x, y = (int(v) for v in re.findall(r'Absolute upper-left [XY]: +(-?\d+)', run('xwininfo', '-id', w[-1])))
+    run('xdotool', 'mousemove', x + 60, y + 330, 'click', 1)
+    time.sleep(0.5)
+    key('Down', 'Return')
+    time.sleep(0.5)
+    key('Return')
+    until(lambda: p.poll() is not None, 4)
+    if not re.search(r'^input_method *= *fcitx$', open(os.environ['XDG_CONFIG_HOME'] + '/deskpad/deskpad.conf').read(), re.M):
+        say('fcitx5 was chosen in Keyboard Properties, and it is not what was saved')
+    if p.poll() is None:
+        ImageGrab.grab(xdisplay=os.environ['DISPLAY']).save(DIR + '/choice.png')
+        say('Keyboard Properties did not close')
+        p.kill(), p.wait()
+    s.end()
+
+
 # ---------- no input method: accents ----------
 def accents():
     s = Session(XMODIFIERS='@im=none')
@@ -306,7 +365,7 @@ def fcitx():
     s.end()
 
 
-for f in (environment, accents, composing, places, trouble, fcitx):
+for f in (environment, choice, accents, composing, places, trouble, fcitx):
     if not PARTS or f.__name__ in PARTS:
         part = f.__name__
         f()
