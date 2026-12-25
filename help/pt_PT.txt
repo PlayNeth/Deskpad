@@ -78,6 +78,7 @@ Estes são os atalhos do próprio Deskpad. Cada um pode ser alterado ou desativa
 - Win+M: minimizar todas as janelas
 - Win+L: bloquear o computador
 - Win+V: histórico da área de transferência
+- Win+.: emojis
 - Win+G: Gravador
 - Win+Cima, Win+Baixo: maximizar, minimizar a janela
 - Win+Esquerda, Win+Direita: encaixar a janela nessa metade do ecrã
@@ -547,6 +548,12 @@ Os atalhos do Movie Maker com Ctrl ou Alt também funcionam nesta janela.
 @ clipboard | Histórico da área de transferência | área de transferência; copiar; colar; histórico
 O Deskpad guarda as últimas coisas copiadas. Prima Win+V para as ver e escolha uma para a colar. Os itens podem ser fixados para ficarem ou limpos.
 Uma imagem, como uma captura de ecrã, pode voltar a ser editada: escolha-a e clique em Editar para regressar ao editor de capturas.
+
+@ emoji | Emojis | emoji; emojis; caras; emoticons; símbolos
+Prima Win+. para escolher um emoji e inseri-lo onde estiver a escrever, em qualquer programa. Escreva para encontrar um pelo nome; as setas e Enter escolhem-no, e um clique também. Tab vai para o grupo seguinte.
+A mão em baixo escolhe um tom de pele, que vale para todos os que têm um.
+Os emojis são os do tipo de letra de emojis a cores instalado (noto-fonts-emoji): um mais recente tem mais.
+! deskpad-emoji | Abrir Emojis
 
 = Definições
 @ control-panel | O Painel de controlo | Painel de controlo; definições; preferências; configurar

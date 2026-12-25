@@ -78,6 +78,7 @@ Voici les raccourcis propres à Deskpad. Chacun peut être modifié ou désactiv
 - Win+M : réduire toutes les fenêtres
 - Win+L : verrouiller l'ordinateur
 - Win+V : historique du Presse-papiers
+- Win+. : émojis
 - Win+G : l'Enregistreur
 - Win+Haut, Win+Bas : agrandir, réduire la fenêtre
 - Win+Gauche, Win+Droite : ancrer la fenêtre sur cette moitié de l'écran
@@ -547,6 +548,12 @@ Les raccourcis de Movie Maker avec Ctrl ou Alt fonctionnent aussi dans cette fen
 @ clipboard | Historique du Presse-papiers | Presse-papiers; copier; coller; historique
 Deskpad conserve les derniers éléments copiés. Appuyez sur Win+V pour les afficher, et choisissez-en un pour le coller. Les éléments peuvent être épinglés pour être conservés, ou effacés.
 Une image, telle qu'une capture d'écran, peut être modifiée à nouveau : choisissez-la et cliquez sur Modifier pour la rouvrir dans l'éditeur de captures.
+
+@ emoji | Émojis | émoji; émojis; emoji; smileys; émoticônes; symboles
+Appuyez sur Win+. pour choisir un émoji et l'insérer là où vous écrivez, dans n'importe quel programme. Tapez pour en trouver un par son nom ; les flèches et Entrée le choisissent, un clic aussi. Tab passe au groupe suivant.
+La main en bas choisit une teinte de peau, qui vaut pour tous ceux qui en ont une.
+Les émojis sont ceux de la police d'émojis en couleur installée (noto-fonts-emoji) : une police plus récente en a davantage.
+! deskpad-emoji | Ouvrir Émojis
 
 = Paramètres
 @ control-panel | Le Panneau de configuration | Panneau de configuration; paramètres; préférences; configurer

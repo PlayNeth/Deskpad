@@ -78,6 +78,7 @@ These are Deskpad's own shortcuts. Each can be changed or turned off in Control 
 - Win+M: minimize all windows
 - Win+L: lock the computer
 - Win+V: clipboard history
+- Win+.: emoji
 - Win+G: Recorder
 - Win+Up, Win+Down: maximize, minimize the window
 - Win+Left, Win+Right: snap the window to that half of the screen
@@ -547,6 +548,12 @@ Movie Maker's shortcuts with Ctrl or Alt work in this window too.
 @ clipboard | Clipboard history | clipboard; copy; paste; history
 Deskpad keeps the last things copied. Press Win+V to see them, and choose one to paste it. Items can be pinned so they stay, or cleared.
 A picture, such as a screenshot, can be edited again: choose it and click Edit to bring it back up in the screenshot editor.
+
+@ emoji | Emoji | emoji; smileys; emoticons; symbols
+Press Win+. to choose an emoji and have it typed where you're typing, in any program. Type to find one by its name; the arrows and Enter choose it, and so does a click. Tab goes to the next group.
+The hand at the bottom chooses a skin tone, which holds for all that have one.
+The emoji are the ones in the color emoji font that's installed (noto-fonts-emoji): a newer font has more of them.
+! deskpad-emoji | Open Emoji
 
 = Settings
 @ control-panel | The Control Panel | Control Panel; settings; preferences; configure

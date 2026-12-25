@@ -78,6 +78,7 @@ Oto skróty wbudowane w Deskpad. Każdy z nich można zmienić lub wyłączyć w
 - Win+M: minimalizuj wszystkie okna
 - Win+L: zablokuj komputer
 - Win+V: historia Schowka
+- Win+.: emoji
 - Win+G: Rejestrator
 - Win+Strzałka w górę, Win+Strzałka w dół: maksymalizuj, minimalizuj okno
 - Win+Strzałka w lewo, Win+Strzałka w prawo: przyciągnij okno do danej połowy ekranu
@@ -547,6 +548,12 @@ Skróty programu Movie Maker z klawiszem Ctrl lub Alt działają także w tym ok
 @ clipboard | Historia Schowka | Schowek; kopiuj; wklej; historia
 Deskpad zachowuje ostatnio skopiowane elementy. Naciśnij Win+V, aby je zobaczyć, i wybierz jeden, aby go wkleić. Elementy można przypiąć, aby pozostały, lub wyczyścić.
 Obraz, na przykład zrzut ekranu, można edytować ponownie: wybierz go i kliknij Edytuj, aby wrócić do edytora zrzutów.
+
+@ emoji | Emoji | emoji; buźki; emotikony; symbole
+Naciśnij Win+., aby wybrać emoji i wstawić je tam, gdzie piszesz, w dowolnym programie. Pisz, aby znaleźć je po nazwie; strzałki i Enter wybierają je, kliknięcie także. Tab przechodzi do następnej grupy.
+Dłoń u dołu wybiera odcień skóry, który dotyczy wszystkich, które go mają.
+Emoji pochodzą z zainstalowanej czcionki z kolorowymi emoji (noto-fonts-emoji): nowsza ma ich więcej.
+! deskpad-emoji | Otwórz Emoji
 
 = Ustawienia
 @ control-panel | Panel sterowania | Panel sterowania; ustawienia; preferencje; konfiguracja

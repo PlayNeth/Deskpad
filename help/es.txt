@@ -78,6 +78,7 @@ Estos son los métodos abreviados propios de Deskpad. Cada uno se puede cambiar 
 - Win+M: minimizar todas las ventanas
 - Win+L: bloquear el equipo
 - Win+V: historial del Portapapeles
+- Win+.: emojis
 - Win+G: Grabadora
 - Win+Arriba, Win+Abajo: maximizar, minimizar la ventana
 - Win+Izquierda, Win+Derecha: acoplar la ventana a esa mitad de la pantalla
@@ -547,6 +548,12 @@ Los métodos abreviados de Movie Maker con Ctrl o Alt también funcionan en esta
 @ clipboard | Historial del Portapapeles | Portapapeles; copiar; pegar; historial
 Deskpad conserva lo último que se ha copiado. Presione Win+V para verlo y elija un elemento para pegarlo. Los elementos se pueden anclar para que se conserven, o borrar.
 Una imagen, como una captura de pantalla, se puede volver a editar: elíjala y haga clic en Editar para abrirla de nuevo en el editor de capturas.
+
+@ emoji | Emojis | emoji; emojis; caritas; emoticonos; símbolos
+Presione Win+. para elegir un emoji e insertarlo donde esté escribiendo, en cualquier programa. Escriba para encontrar uno por su nombre; las flechas y Entrar lo eligen, y también un clic. Tab va al grupo siguiente.
+La mano de abajo elige un tono de piel, que vale para todos los que tienen uno.
+Los emojis son los de la fuente de emojis en color instalada (noto-fonts-emoji): una fuente más nueva tiene más.
+! deskpad-emoji | Abrir Emojis
 
 = Configuración
 @ control-panel | El Panel de control | Panel de control; configuración; preferencias; configurar

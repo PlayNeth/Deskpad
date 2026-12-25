@@ -78,6 +78,7 @@ Questi sono i tasti di scelta rapida di Deskpad. Ciascuno può essere modificato
 - Win+M: riduce a icona tutte le finestre
 - Win+L: blocca il computer
 - Win+V: cronologia Appunti
+- Win+.: emoji
 - Win+G: Registratore
 - Win+Freccia su, Win+Freccia giù: ingrandisce, riduce a icona la finestra
 - Win+Freccia sinistra, Win+Freccia destra: aggancia la finestra a quella metà dello schermo
@@ -547,6 +548,12 @@ I tasti di scelta rapida di Movie Maker con Ctrl o Alt funzionano anche in quest
 @ clipboard | Cronologia Appunti | Appunti; copia; incolla; cronologia
 Deskpad conserva gli ultimi elementi copiati. Premere Win+V per visualizzarli e sceglierne uno per incollarlo. Gli elementi possono essere aggiunti, in modo che restino, o cancellati.
 Un'immagine, come una cattura dello schermo, può essere modificata di nuovo: sceglierla e fare clic su Modifica per riaprirla nell'editor delle catture.
+
+@ emoji | Emoji | emoji; faccine; emoticon; simboli
+Premere Win+. per scegliere un'emoji e inserirla dove si sta scrivendo, in qualsiasi programma. Digitare per trovarne una dal nome; le frecce e Invio la scelgono, e anche un clic. Tab passa al gruppo successivo.
+La mano in basso sceglie una carnagione, che vale per tutte quelle che ne hanno una.
+Le emoji sono quelle del tipo di carattere per emoji a colori installato (noto-fonts-emoji): uno più recente ne ha di più.
+! deskpad-emoji | Apri Emoji
 
 = Impostazioni
 @ control-panel | Il Pannello di controllo | Pannello di controllo; impostazioni; preferenze; configura

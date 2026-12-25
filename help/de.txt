@@ -78,6 +78,7 @@ Dies sind die Tastenkombinationen von Deskpad. Jede kann in der Systemsteuerung 
 - Win+M: alle Fenster minimieren
 - Win+L: Computer sperren
 - Win+V: Zwischenablageverlauf
+- Win+.: Emojis
 - Win+G: Rekorder
 - Win+Nach-oben, Win+Nach-unten: Fenster maximieren, minimieren
 - Win+Links, Win+Rechts: Fenster an diese Bildschirmhälfte andocken
@@ -547,6 +548,12 @@ Die Tastenkombinationen von Movie Maker mit Strg oder Alt funktionieren auch in 
 @ clipboard | Zwischenablageverlauf | Zwischenablage; kopieren; einfügen; Verlauf
 Deskpad merkt sich die zuletzt kopierten Inhalte. Drücken Sie Win+V, um sie anzuzeigen, und wählen Sie einen zum Einfügen aus. Elemente können angeheftet werden, damit sie erhalten bleiben, oder gelöscht werden.
 Ein Bild, etwa ein Screenshot, kann erneut bearbeitet werden: Wählen Sie es aus und klicken Sie auf Bearbeiten, um es wieder im Screenshot-Editor zu öffnen.
+
+@ emoji | Emojis | Emoji; Emojis; Smileys; Emoticons; Symbole
+Drücken Sie Win+., um ein Emoji auszuwählen und dort einzufügen, wo Sie gerade schreiben, in jedem Programm. Tippen Sie, um eines nach seinem Namen zu finden; die Pfeiltasten und die Eingabetaste wählen es aus, ein Klick ebenso. Tab wechselt zur nächsten Gruppe.
+Die Hand unten wählt eine Hautfarbe, die für alle gilt, die eine haben.
+Die Emojis sind die der installierten Schriftart für farbige Emojis (noto-fonts-emoji): Eine neuere hat mehr davon.
+! deskpad-emoji | Emojis öffnen
 
 = Einstellungen
 @ control-panel | Die Systemsteuerung | Systemsteuerung; Einstellungen; Optionen; konfigurieren
