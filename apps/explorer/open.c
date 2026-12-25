@@ -72,20 +72,20 @@ void archive_run(const char *mode, char **paths, int n)
 
 int picture_is(const char *name) { return file_has_ext(name, image_exts); }
 
-static void desktop_told(int kept)
+static void desktop_told(int kept, int show)
 {
-	if (kept)
+	if (show)
 		ui_deskpad_command("reload");
-	else
+	if (!kept)
 		ui_message(_("Explorer"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
 }
 
-void picture_to_desktop(const char *path) { desktop_told(wallpaper_set(path, NULL) == 0); }
+void picture_to_desktop(const char *path) { desktop_told(wallpaper_set(path, NULL) == 0, 1); }
 
 void pictures_to_show(char **paths, int n)
 {
-	if (n > 0)
-		desktop_told(slides_put(paths, n) == 0);
+	int on = 0, kept = n < 1 || slides_put(paths, n, &on) == 0;
+	desktop_told(kept, on);
 }
 
 int launcher_is(const char *path)

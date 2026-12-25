@@ -130,7 +130,7 @@ int wallpaper_set(const char *path, const char *fit)
 	return bad ? -1 : 0;
 }
 
-int slides_put(char *const *paths, int n)
+int slides_put(char *const *paths, int n, int *on)
 {
 	char conf[1024];
 	Config *c = settings(conf, sizeof conf);
@@ -145,7 +145,9 @@ int slides_put(char *const *paths, int n)
 			s.in[at] = 1;   /* (listed already, but not shown) */
 	}
 	bad |= slides_save_list(&s) != 0;
+	*on = s.on;
 	if (!s.on && slides_shown(&s) > 1) {
+		*on = 1;
 		config_set_bool(c, "slideshow", "on", 1);   /* (and nothing else: what isn't said there stays as it comes) */
 		bad |= config_save(c, conf) != 0;
 	}

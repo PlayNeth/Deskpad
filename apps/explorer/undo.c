@@ -1,8 +1,8 @@
 /* Explorer: Edit > Undo. What was last done to files is kept, the last thirty-two things, and taken back in turn:
  * a rename (the old name again, of all that were renamed together), a move (back where the files were), a copy (the
  * copies to the Trash), a delete (out of the Trash, back where they were) and a new folder or file (to the Trash). Only
- * what can be taken back exactly is kept: files copied or moved over others, or given another name on the way because theirs was taken,
- * aren't. Deleting for good can't be undone, as it says. The desktop keeps its own the same way (it's a program
+ * what can be taken back exactly is kept: files copied or moved over others, or given another name on the way because
+ * theirs was taken, aren't. Deleting for good can't be undone, as it says. The desktop keeps its own the same way (it's a program
  * of its own: what's done in a window is undone there, what's done on the desktop, on the desktop). */
 #define _GNU_SOURCE
 #include "explorer.h"

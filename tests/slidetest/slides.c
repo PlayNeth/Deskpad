@@ -40,7 +40,8 @@ static int from_elsewhere(const char *dir)
 	for (int step = 0; step < 4; step++) {   /* (one: not on yet; the same: nor then; two more: on; one that can't be kept) */
 		static char odd[] = "/two\nlines.png";
 		char *one[] = {odd};
-		if (slides_put(step == 3 ? one : some + (step == 2), step == 2 ? 2 : 1) != (step == 3 ? -1 : 0))
+		int on = -1;
+		if (slides_put(step == 3 ? one : some + (step == 2), step == 2 ? 2 : 1, &on) != (step == 3 ? -1 : 0) || on != (step > 1))
 			SAY("slides_put %d: not as it should have gone\n", step);
 		Config *c = config_load(conf);
 		Slides s;
