@@ -19,6 +19,11 @@ A área de trabalho é a tela que fica atrás de todas as janelas. Seus ícones 
 1. Clique com o botão direito na área de trabalho e escolha Propriedades.
 2. Na guia Plano de fundo, escolha uma imagem ou uma cor.
 3. Escolha OK.
+# Para que a área de trabalho mude de imagem sozinha
+1. Clique com o botão direito na área de trabalho, escolha Propriedades e, na guia Plano de fundo, escolha Apresentação de slides....
+2. Marque cada imagem que deve aparecer. Adicionar... inclui imagens suas, e Adicionar pasta... todas as de uma pasta.
+3. Escolha quanto tempo cada uma fica e, para não seguirem uma ordem fixa, Ordem aleatória. Depois, escolha OK nas duas janelas.
+- Próxima imagem da área de trabalho, no menu da área de trabalho, passa na hora para a seguinte.
 > display
 > trash
 

@@ -21806,3 +21806,43 @@ msgstr "A tecla Shift esteve premida durante oito segundos. Isso ativa as Teclas
 
 msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "A tecla Shift foi premida cinco vezes. Isso ativa as Teclas presas: Shift, Ctrl, Alt e a tecla Windows ficam premidas até à tecla seguinte. Ativar?\n\nEste atalho pode ser desativado em Opções de acessibilidade."
+
+msgctxt "desktop"
+msgid "Slide Show"
+msgstr "Apresentação de diapositivos"
+
+msgid "Slide Show..."
+msgstr "Diapositivos..."
+
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d segundo"
+msgstr[1] "%d segundos"
+
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d hora"
+msgstr[1] "%d horas"
+
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d dia"
+msgstr[1] "%d dias"
+
+msgid "Add Pictures"
+msgstr "Adicionar imagens"
+
+msgid "There are no pictures in that folder."
+msgstr "Não existem imagens nessa pasta."
+
+msgid "The desktop shows the pictures with a check mark, one after another."
+msgstr "O ambiente de trabalho mostra as imagens assinaladas, uma após a outra."
+
+msgid "Check All or None"
+msgstr "Todas ou nenhuma"
+
+msgid "Change every:"
+msgstr "Mudar a cada:"
+
+msgid "Next Desktop Picture"
+msgstr "Imagem seguinte do ambiente de trabalho"

@@ -21806,3 +21806,43 @@ msgstr "Die Umschalttaste wurde acht Sekunden lang gedrückt. Das schaltet die A
 
 msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "Die Umschalttaste wurde fünfmal gedrückt. Das schaltet die Einrastfunktion ein: Umschalt, Strg, Alt und die Windows-Taste bleiben dann bis zur nächsten Taste gedrückt. Einschalten?\n\nDiese Tastenkombination lässt sich in den Eingabehilfen ausschalten."
+
+msgctxt "desktop"
+msgid "Slide Show"
+msgstr "Diashow"
+
+msgid "Slide Show..."
+msgstr "Diashow..."
+
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d Sekunde"
+msgstr[1] "%d Sekunden"
+
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d Stunde"
+msgstr[1] "%d Stunden"
+
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d Tag"
+msgstr[1] "%d Tage"
+
+msgid "Add Pictures"
+msgstr "Bilder hinzufügen"
+
+msgid "There are no pictures in that folder."
+msgstr "In diesem Ordner sind keine Bilder."
+
+msgid "The desktop shows the pictures with a check mark, one after another."
+msgstr "Der Desktop zeigt die Bilder mit einem Häkchen, eines nach dem anderen."
+
+msgid "Check All or None"
+msgstr "Alle oder keine"
+
+msgid "Change every:"
+msgstr "Bild ändern alle:"
+
+msgid "Next Desktop Picture"
+msgstr "Nächstes Desktopbild"

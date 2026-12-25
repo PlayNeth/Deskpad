@@ -21806,3 +21806,43 @@ msgstr "La tecla Mayús estuvo presionada ocho segundos. Eso activa las Teclas f
 
 msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "La tecla Mayús se presionó cinco veces. Eso activa las Teclas especiales: Mayús, Ctrl, Alt y la tecla Windows quedan presionadas hasta la tecla siguiente. ¿Activarlas?\n\nEste atajo se puede desactivar en Opciones de accesibilidad."
+
+msgctxt "desktop"
+msgid "Slide Show"
+msgstr "Presentación"
+
+msgid "Slide Show..."
+msgstr "Presentación..."
+
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d segundo"
+msgstr[1] "%d segundos"
+
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d hora"
+msgstr[1] "%d horas"
+
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d día"
+msgstr[1] "%d días"
+
+msgid "Add Pictures"
+msgstr "Agregar imágenes"
+
+msgid "There are no pictures in that folder."
+msgstr "No hay imágenes en esa carpeta."
+
+msgid "The desktop shows the pictures with a check mark, one after another."
+msgstr "El escritorio muestra las imágenes marcadas, una tras otra."
+
+msgid "Check All or None"
+msgstr "Todas o ninguna"
+
+msgid "Change every:"
+msgstr "Cambiar cada:"
+
+msgid "Next Desktop Picture"
+msgstr "Siguiente imagen del escritorio"

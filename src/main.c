@@ -175,7 +175,6 @@ static int on_startup_error(Display *d, XErrorEvent *e)
 
 static void update_workarea(void);
 static void grab_keys(void);
-static void desktop_background(void);
 
 static void setup_ewmh(void)
 {
@@ -416,7 +415,7 @@ static void settings_apply(void)
 	access_apply();        /* (after them: AccessX's keyboard controls) */
 	pads_apply_saved();
 	night_changed();
-	desktop_background();   /* (Display Properties' background) */
+	background_draw();   /* (Display Properties' background) */
 	taskbar_draw();
 }
 
@@ -429,7 +428,7 @@ static void screen_resized(int w, int h)
 	menu_close();   /* (laid out for the old size; it reopens right) */
 	sw = w;
 	sh = h;
-	desktop_background();   /* (the desktop's picture, the new size) */
+	background_draw();   /* (the desktop's picture, the new size) */
 	night_changed();   /* (new displays: their gamma) */
 	update_workarea();
 	taskbar_resize();
@@ -780,6 +779,8 @@ static void run_command(const char *cmd)
 		polkit_agent();
 		pad_service();
 	}
+	else if (!strcmp(cmd, "next-picture"))
+		background_next();
 	else if (!strcmp(cmd, "quit"))
 		running = 0;
 	else if (!strncmp(cmd, "end-session ", 12))   /* (logoff, poweroff, reboot: the windows closed first) */
@@ -1180,59 +1181,6 @@ static void handle(XEvent *e)
 	}
 }
 
-/* the desktop: its color and wallpaper (Display Properties > Background: deskpad.conf [desktop] color, wallpaper,
- * fit; none set at all: Deskpad's own, Geometry), the same picture on each display (in the shape nearest each
- * one's, when it comes in more than one). Drawn as the root window's background, and published as its picture
- * (_XROOTPMAP_ID, as wallpaper setters do) so compositors such as picom draw it too, instead of black. It's the
- * screen's size (picom doesn't tile it), made again when the screen changes size. A wallpaper set by another
- * program (feh, nitrogen...) is left as it is, unless one was chosen for Deskpad itself. */
-static Pixmap desktop_pm;
-
-static void desktop_background(void)
-{
-	char path[1024], wall[1024];
-	config_path(path, sizeof path, "deskpad.conf");
-	Config *c = config_load(path);
-	RGB color = C_DESKTOP;
-	unsigned r, g, b;
-	if (sscanf(config_get(c, "desktop", "color", ""), "#%2x%2x%2x", &r, &g, &b) == 3)
-		color = (RGB){(unsigned char)r, (unsigned char)g, (unsigned char)b};
-	const char *set = config_get(c, "desktop", "wallpaper", NULL);   /* (empty: (None), chosen) */
-	snprintf(wall, sizeof wall, "%s", set ? set : image_default_wallpaper());
-	int fit = FIT_FILL;
-	for (int i = 0; i < 5; i++)
-		if (!strcmp(config_get(c, "desktop", "fit", "fill"), image_fits[i]))
-			fit = i;
-	int ours = config_get(c, "desktop", "color", NULL) || (set && *set);   /* (set in Display Properties) */
-	config_free(c);
-	Atom xroot = XInternAtom(dpy, "_XROOTPMAP_ID", False), esetroot = XInternAtom(dpy, "ESETROOT_PMAP_ID", False), type;
-	int fmt;
-	unsigned long n, after;
-	unsigned char *data = NULL;
-	Pixmap theirs = None;
-	if (XGetWindowProperty(dpy, root, xroot, 0, 1, False, XA_PIXMAP, &type, &fmt, &n, &after, &data) == Success &&
-	    data && fmt == 32 && n)
-		theirs = (Pixmap)((unsigned long *)data)[0];
-	if (data)
-		XFree(data);
-	Window rt;
-	int x, y;
-	unsigned w, h, bw, depth;
-	if (!ours && theirs && theirs != desktop_pm && XGetGeometry(dpy, theirs, &rt, &x, &y, &w, &h, &bw, &depth))
-		return;   /* (still there: someone's wallpaper) */
-	Pixmap pm = XCreatePixmap(dpy, root, (unsigned)sw, (unsigned)sh, (unsigned)DefaultDepth(dpy, screen));
-	fill(pm, 0, 0, sw, sh, color);
-	if (*wall)
-		image_draw_desktop(dpy, pm, wall, fit, sw, sh);
-	XSetWindowBackgroundPixmap(dpy, root, pm);
-	XChangeProperty(dpy, root, xroot, XA_PIXMAP, 32, PropModeReplace, (unsigned char *)&pm, 1);
-	XChangeProperty(dpy, root, esetroot, XA_PIXMAP, 32, PropModeReplace, (unsigned char *)&pm, 1);
-	XClearWindow(dpy, root);
-	if (desktop_pm)
-		XFreePixmap(dpy, desktop_pm);
-	desktop_pm = pm;
-}
-
 int wm_pct = 100;
 int wm_rtl;
 
@@ -1308,7 +1256,9 @@ static void welcome(void)
 static int run_ticks(void)
 {
 	int timeout = taskbar_tick(), m = menu_tick(), a = apps_tick(!menu_is_open()), pw = power_tick(), in = input_tick(),
-	    pd = pads_tick(), nt = night_tick(), cl = calendar_tick(), pg = clients_ping_tick(), tt = tray_tick(), sw = switcher_tick(), wt = clients_waiting_tick();
+	    pd = pads_tick(), nt = night_tick(), cl = calendar_tick(), pg = clients_ping_tick(), tt = tray_tick(), sw = switcher_tick(), wt = clients_waiting_tick(), bg = background_tick();
+	if (bg >= 0 && (timeout < 0 || bg < timeout))
+		timeout = bg;
 	if (wt >= 0 && (timeout < 0 || wt < timeout))
 		timeout = wt;
 	if (sw >= 0 && (timeout < 0 || sw < timeout))
@@ -1400,7 +1350,7 @@ int main(int argc, char **argv)
 		fprintf(stderr, "deskpad: no usable font (fontconfig found none)\n");
 		return 1;
 	}
-	desktop_background();
+	background_draw();
 	settings_load();
 	session_environment();
 	pointers_apply();   /* (before the first pointer is made: the theme's arrow on the desktop) */

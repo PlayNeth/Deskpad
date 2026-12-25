@@ -35,7 +35,7 @@ BUS_PKG ?= $(shell for p in libsystemd libelogind basu; do pkg-config --exists $
 BUS_CFLAGS = $(shell pkg-config --cflags $(BUS_PKG))
 BUS_LIBS = $(shell pkg-config --libs $(BUS_PKG))
 
-COMMON = common/draw.c common/font.c common/icons.c common/config.c common/sys.c common/ui.c common/ui_draw.c common/ui_list.c common/ui_edit.c common/ui_scroll.c common/ui_drop.c common/ui_menu.c common/ui_keys.c common/ui_input.c common/ui_dialog.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/monitors.c common/evsound.c common/browse.c common/browse_bars.c common/browse_list.c common/browse_ops.c common/browse_tree.c common/toolband.c common/effects.c common/clip.c common/recent.c common/fontpref.c common/clockface.c common/colorfield.c
+COMMON = common/draw.c common/font.c common/icons.c common/config.c common/sys.c common/ui.c common/ui_draw.c common/ui_list.c common/ui_edit.c common/ui_scroll.c common/ui_drop.c common/ui_menu.c common/ui_keys.c common/ui_input.c common/ui_dialog.c common/i18n.c common/mime.c common/folderopts.c common/openwith.c common/input.c common/autostart.c common/pads.c common/hotkeys.c common/image.c common/monitors.c common/evsound.c common/browse.c common/browse_bars.c common/browse_list.c common/browse_ops.c common/browse_tree.c common/toolband.c common/effects.c common/clip.c common/recent.c common/fontpref.c common/clockface.c common/colorfield.c common/slides.c
 COMMON_OBJ = $(COMMON:.c=.o)
 # the common code is one library, for every program but the few that have to come up whatever's become of it (they have a
 # copy of their own: Deskpad itself, the locked screen, the login screen, the Command Prompt). It's for Deskpad's programs
@@ -49,10 +49,10 @@ DESKPAD_LIB = libdeskpad.so -Wl,-z,now -Wl,-rpath,'$$ORIGIN:$$ORIGIN/../lib/desk
 # (spelling and grammar: only in what checks them)
 PROOF_OBJ = common/spell.o common/grammar.o common/proof.o
 $(PROOF_OBJ): common/spell.h common/grammar.h common/proof.h common/ui.h common/config.h common/i18n.h
-SRC = src/main.c src/client.c src/frame.c src/taskbar.c src/taskbar_groups.c src/taskbar_menus.c src/taskbar_draw.c src/taskbar_input.c src/menu.c src/apps.c src/run.c src/tray.c src/xsettings.c src/power.c src/screen.c src/dpi.c src/bell.c src/userdirs.c src/calendar.c src/pointers.c src/place.c src/winmenu.c src/switcher.c src/rules.c src/frequent.c src/access.c
+SRC = src/main.c src/client.c src/frame.c src/taskbar.c src/taskbar_groups.c src/taskbar_menus.c src/taskbar_draw.c src/taskbar_input.c src/menu.c src/apps.c src/run.c src/tray.c src/xsettings.c src/power.c src/screen.c src/dpi.c src/bell.c src/userdirs.c src/calendar.c src/pointers.c src/place.c src/winmenu.c src/switcher.c src/rules.c src/frequent.c src/access.c src/background.c
 OBJ = $(SRC:.c=.o)
 
-CPL = apps/cpl/main.c apps/cpl/access.c apps/cpl/admin.c apps/cpl/taskbar.c apps/cpl/display.c apps/cpl/power.c apps/cpl/printers.c apps/cpl/tasks.c apps/cpl/shutdown.c apps/cpl/sys.c apps/cpl/sounds.c apps/cpl/themes.c apps/cpl/mouse.c apps/cpl/mousedev.c apps/cpl/keyboard.c apps/cpl/datetime.c apps/cpl/regional.c apps/cpl/spelling.c apps/cpl/users.c apps/cpl/system.c apps/cpl/graphics.c apps/cpl/controllers.c apps/cpl/padservice.c apps/cpl/xserver.c apps/cpl/advdisplay.c apps/cpl/modelines.c apps/cpl/hotkeys_page.c apps/cpl/desktop_pages.c apps/cpl/eventsounds.c apps/cpl/userpics.c apps/cpl/edid.c apps/cpl/edidoverride.c apps/cpl/xrandr.c apps/cpl/xoptdesc.c apps/cpl/looks.c apps/cpl/appcheck.c apps/cpl/winfonts.c
+CPL = apps/cpl/main.c apps/cpl/access.c apps/cpl/admin.c apps/cpl/taskbar.c apps/cpl/display.c apps/cpl/power.c apps/cpl/printers.c apps/cpl/tasks.c apps/cpl/shutdown.c apps/cpl/sys.c apps/cpl/sounds.c apps/cpl/themes.c apps/cpl/mouse.c apps/cpl/mousedev.c apps/cpl/keyboard.c apps/cpl/datetime.c apps/cpl/regional.c apps/cpl/spelling.c apps/cpl/users.c apps/cpl/system.c apps/cpl/graphics.c apps/cpl/controllers.c apps/cpl/padservice.c apps/cpl/xserver.c apps/cpl/advdisplay.c apps/cpl/modelines.c apps/cpl/hotkeys_page.c apps/cpl/desktop_pages.c apps/cpl/slideshow.c apps/cpl/eventsounds.c apps/cpl/userpics.c apps/cpl/edid.c apps/cpl/edidoverride.c apps/cpl/xrandr.c apps/cpl/xoptdesc.c apps/cpl/looks.c apps/cpl/appcheck.c apps/cpl/winfonts.c
 CPL_OBJ = $(CPL:.c=.o)
 
 EXP = apps/explorer/main.c apps/explorer/bars.c apps/explorer/volumes.c apps/explorer/find.c apps/explorer/tabs.c apps/explorer/ops.c apps/explorer/undo.c apps/explorer/views.c apps/explorer/dnd.c apps/explorer/props.c apps/explorer/menus.c apps/explorer/tags.c apps/explorer/open.c apps/explorer/progress.c apps/explorer/desktop.c apps/explorer/desktop_draw.c apps/explorer/desktop_ops.c apps/explorer/desktop_input.c apps/explorer/fs.c apps/explorer/xsel.c apps/explorer/tree.c apps/explorer/options.c apps/explorer/exeicon.c apps/explorer/disks.c apps/explorer/mtp.c apps/explorer/fm1.c apps/explorer/driveprops.c apps/explorer/search.c apps/explorer/network.c apps/explorer/imaging.c
@@ -359,7 +359,7 @@ deskpad-calc: $(CALC_OBJ) | libdeskpad.so
 $(CALC_OBJ): apps/calc/calc.h common/clip.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
 
 deskpad: $(OBJ) $(COMMON_OBJ)
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJ) $(COMMON_OBJ) $(LDLIBS) $(XCURSOR_LIBS) -lm
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(OBJ) $(COMMON_OBJ) $(LDLIBS) $(XCURSOR_LIBS) -lm
 
 deskpadctl: tools/deskpadctl.c $(SAN_STAMP)
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< -lX11

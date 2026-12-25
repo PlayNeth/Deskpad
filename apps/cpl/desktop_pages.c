@@ -1,5 +1,5 @@
 /* Display Properties > Background and Screen Saver, as Windows 2000 had them.
- *   Background:    a picture for the desktop (Deskpad's own, by their names in your language: its three, Geometry
+ *   Background:    a picture for the desktop, or a slide show of them (slideshow.c), or none (Deskpad's own, by their names in your language: its three, Geometry
  *                  (the default) first, the other pictures, the tiles; then the last ones you chose with Browse...,
  *                  deskpad.conf [desktop] browsed), how it fills the screen, and the desktop's color
  *                  (deskpad.conf [desktop]; Deskpad draws it).
@@ -46,12 +46,15 @@ static void monitor_case(Widget *wd, Surface *s, int *sx, int *sy, int *sw, int 
 /* ======================= Background ======================= */
 
 #define MAX_PICS 256
-static char *pics[MAX_PICS];   /* (paths; [0] is None) */
+static char *pics[MAX_PICS];   /* (paths; [0] is None, then SHOW) */
+#define SHOW "slide show"       /* (among them, for the slide show: no path) */
+static Slides slides;          /* (its settings, as they're to be) */
+static int slides_touched;
 static int npics;
 static Widget *bg_preview, *pic_list, *fit_c, *color_c, *color_e;
 static int bg_changed;
 static Pixmap preview_pm;      /* (the desktop drawn at the screen's size, shrunk to the preview's) */
-static char preview_key[1200];
+static char preview_key[PATH_MAX + 100];
 
 static const struct { const char *name; RGB c; } colors[] = {
     {N_("Teal (Windows 2000)"), {58, 110, 165}}, {N_("Windows 95 teal"), {0, 128, 128}}, {N_("Black"), {0, 0, 0}},
@@ -138,7 +141,7 @@ static const struct { const char *file, *label; } our_names[] = {
     {"Parquet", N_("Parquet")}, {"Pebbles", N_("Pebbles")}, {"Sandstone", N_("Sandstone")}, {"Stucco", N_("Stucco")}};
 #define OUR_FIRST 3
 
-enum { G_FIRST, G_PICTURE, G_TILE, G_BROWSED };   /* (the list's order) */
+enum { G_SHOW, G_FIRST, G_PICTURE, G_TILE, G_BROWSED };   /* (the list's order) */
 #define MAX_BROWSED 5
 static char browsed[MAX_BROWSED][1024];   /* (the last pictures chosen with Browse..., the newest first) */
 static int nbrowsed;
@@ -186,8 +189,12 @@ static int our_index(const char *p)
 	return -2;   /* (in Deskpad's folder, a name it doesn't know: listed by its file's name) */
 }
 
+static int is_show(const char *p) { return p && !strcmp(p, SHOW); }
+
 static int pic_group(const char *p)
 {
+	if (is_show(p))
+		return G_SHOW;
 	int k = our_index(p);
 	if (k == -1)
 		return G_BROWSED;
@@ -200,12 +207,16 @@ static int pic_group(const char *p)
 static const char *pic_label(const char *p)
 {
 	static char out[256];
+	if (is_show(p))
+		return C_("desktop", "Slide Show");
 	int k = our_index(p);
 	if (k >= 0)
 		return _(our_names[k].label);
 	pic_stem(p, out, sizeof out);
 	return out;
 }
+
+void background_label(const char *path, char *out, size_t n) { snprintf(out, n, "%s", pic_label(path)); }
 
 static int browsed_rank(const char *p)
 {
@@ -240,7 +251,8 @@ static void fill_pics(const char *current)
 	for (int i = 1; i < npics; i++) {
 		snprintf(labels[i], sizeof labels[i], "%s", pic_label(pics[i]));
 		items[i] = labels[i];
-		icons[i] = pic_group(pics[i]) == G_TILE ? "deskpad-wallpaper-tile" : "image-x-generic";
+		int g = pic_group(pics[i]);
+		icons[i] = g == G_SHOW ? "folder-pictures" : g == G_TILE ? "deskpad-wallpaper-tile" : "image-x-generic";
 		if (current && !strcmp(current, pics[i]))
 			sel = i;
 	}
@@ -279,12 +291,24 @@ static void load_pics(const char *current)
 		free(pics[i]);
 	npics = 1;
 	pics[0] = NULL;
+	add_pic(SHOW);
 	scan(image_wallpaper_dir(), 1);   /* (Deskpad's own and its Tiles: the rest is one Browse... away) */
 	for (int i = 0; i < nbrowsed; i++)
 		if (access(browsed[i], R_OK) == 0)
 			add_pic(browsed[i]);
 	qsort(pics + 1, (size_t)npics - 1, sizeof *pics, by_place);
 	fill_pics(current);
+}
+
+/* what there is to choose from for the slide show: Deskpad's pictures (all of them in it, till it's been set up once)
+   and the last ones used from elsewhere; no tiles, which are made to repeat */
+static void slides_offer(void)
+{
+	for (int i = 1; i < npics; i++) {
+		int g = pic_group(pics[i]);
+		if (g == G_FIRST || g == G_PICTURE || g == G_BROWSED)
+			slides_add(&slides, pics[i], !slides.listed && g != G_BROWSED);
+	}
 }
 
 static RGB chosen_color(void)
@@ -324,6 +348,20 @@ static Pixmap shrink(Display *dpy, Pixmap src_pm, int sw, int sh, int dw, int dh
 	}
 }
 
+/* the slide to stand for them all: the one that's on the desktop, else the first */
+static const char *slide_there(char *out, size_t n)
+{
+	int first = -1, is = slides_current(ui_display(), out, n);
+	for (int i = 0; i < slides.n; i++)
+		if (slides.in[i]) {
+			if (is && !strcmp(slides.path[i], out))
+				return out;
+			if (first < 0 && access(slides.path[i], R_OK) == 0)
+				first = i;
+		}
+	return first < 0 ? "" : slides.path[first];
+}
+
 static void draw_bg_preview(Widget *wd, Surface *s)
 {
 	int sx, sy, swid, shei;
@@ -331,10 +369,13 @@ static void draw_bg_preview(Widget *wd, Surface *s)
 	int scr_w, scr_h;
 	ui_screen_size(&scr_w, &scr_h);
 	Display *dpy = ui_display();
+	char slide[PATH_MAX];
 	const char *pic = pic_list->value > 0 && pic_list->value < npics ? pics[pic_list->value] : "";
+	if (is_show(pic))
+		pic = slide_there(slide, sizeof slide);
 	RGB c = chosen_color();
 	int pw = dpw(sx, swid), ph = dpw(sy, shei);   /* (the screen's pixels, both sides) */
-	char key[1200];
+	char key[PATH_MAX + 100];
 	snprintf(key, sizeof key, "%s|%d|%02x%02x%02x|%dx%d|%dx%d", pic, fit_c->value, c.r, c.g, c.b, scr_w, scr_h, pw, ph);
 	if (!preview_pm || strcmp(key, preview_key)) {
 		/* (the desktop at the screen's size, as Deskpad draws it, then shrunk: kept shrunk) */
@@ -360,6 +401,9 @@ static void draw_bg_preview(Widget *wd, Surface *s)
 	XRenderFreePicture(dpy, src);
 }
 
+static void pic_picked(Widget *w);
+static void slides_set_up(void);
+
 static void bg_touched(Widget *w)
 {
 	(void)w;
@@ -368,10 +412,35 @@ static void bg_touched(Widget *w)
 	ui_sheet_changed(sheet);
 }
 
+/* the slide show's window closed with OK: it's what is chosen, when there's anything in it */
+static void slides_set_up(void)
+{
+	if (!sheet)
+		return;
+	slides_touched = 1;
+	int k = slides_shown(&slides) > 0, now = pic_list->value;
+	for (int i = 1; i < npics; i++)
+		if (k && is_show(pics[i]) && now != i) {
+			pic_list->value = i;
+			ui_list_show(pic_list, i);
+			pic_picked(pic_list);
+			return;
+		}
+	bg_touched(pic_list);
+}
+
+static void slideshow_clicked(Widget *w)
+{
+	(void)w;
+	slideshow_open(sheet->win, &slides, slides_set_up);
+}
+
 /* a picture chosen: a tile (Deskpad's Tiles, or any picture in a folder called that) repeats across the screen */
 static void pic_picked(Widget *w)
 {
 	const char *pic = w->value > 0 && w->value < npics ? pics[w->value] : "";
+	if (is_show(pic) && slides_shown(&slides) < 1)   /* (nothing in it yet) */
+		slideshow_open(sheet->win, &slides, slides_set_up);
 	int tile = strcasestr(pic, "/tiles/") != NULL, was_tile = fit_c->value >= 0 && !strcmp(image_fits[fit_c->value], "tile");
 	if (*pic && tile != was_tile) {   /* (a tile repeats; a picture after one fills the screen again) */
 		for (int i = 0; i < 5; i++)
@@ -427,7 +496,7 @@ static void browse_clicked(Widget *w)
 {
 	(void)w;
 	char start[1024] = "";
-	if (pic_list->value > 0 && pic_list->value < npics)
+	if (pic_list->value > 0 && pic_list->value < npics && !is_show(pics[pic_list->value]))
 		snprintf(start, sizeof start, "%s", pics[pic_list->value]);
 	else
 		config_user_dir("PICTURES", "Pictures", start, sizeof start);
@@ -552,6 +621,9 @@ void background_page_add(UiSheet *s, int tab)
 	int y = py + ph - 54;
 	Widget *cust = on_bg(ui_add(uw, UI_BUTTON, px, y - 32, 190, 23, _("Customize Desktop...")));
 	cust->on_change = customize_clicked;
+	int sw = ui_text_w(_("Slide Show..."), 0) + 20;
+	Widget *show = on_bg(ui_add(uw, UI_BUTTON, px + 196, y - 32, sw < 90 ? 90 : sw > pw - 196 ? pw - 196 : sw, 23, _("Slide Show...")));
+	show->on_change = slideshow_clicked;
 	int lw = font_width(ui_font(0), _("Desktop color:"), -1) + 8;   /* (as long as the language makes it) */
 	on_bg(ui_add(uw, UI_LABEL, px, y + 4, lw, 16, _("Desktop color:")));
 	const char *names[NCOLORS + 1];
@@ -580,7 +652,11 @@ void background_page_add(UiSheet *s, int tab)
 	const char *now = config_get(c, "desktop", "wallpaper", image_default_wallpaper());   /* (none set: Geometry) */
 	if (access(now, R_OK) == 0)
 		browsed_note(now);   /* (one from elsewhere, from before the list was kept: kept among them) */
-	load_pics(now);
+	slides_free(&slides);
+	slides_load(&slides, c);
+	slides_touched = 0;
+	load_pics(slides.on ? SHOW : now);
+	slides_offer();
 	config_free(c);
 	bg_changed = 0;
 }
@@ -595,8 +671,12 @@ void background_apply(void)
 	snprintf(col, sizeof col, "#%02x%02x%02x", c.r, c.g, c.b);
 	Config *cf = cpl_deskpad_config(path, sizeof path);
 	const char *pic = pic_list->value > 0 && pic_list->value < npics ? pics[pic_list->value] : "";
-	config_set(cf, "desktop", "wallpaper", pic);
-	browsed_note(pic);
+	slides.on = is_show(pic);
+	slides_set(&slides, cf);
+	if (!slides.on) {   /* (a slide show leaves it: it's there again once that's over) */
+		config_set(cf, "desktop", "wallpaper", pic);
+		browsed_note(pic);
+	}
 	char list[MAX_BROWSED * 1025] = "";
 	for (int i = 0; i < nbrowsed; i++) {
 		size_t len = strlen(list);
@@ -607,6 +687,9 @@ void background_apply(void)
 	config_set(cf, "desktop", "color", col);
 	int ok = config_save(cf, path) == 0;
 	config_free(cf);
+	if (slides.on || slides_touched)
+		ok &= slides_save_list(&slides) == 0;
+	slides_touched = 0;
 	if (!ok)
 		ui_message(_("Display Properties"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
 	ui_deskpad_command("reload");
@@ -977,6 +1060,8 @@ void desktop_pages_forget(void)
 {
 	if (cust_w)
 		ui_close(cust_w);
+	slideshow_close();
+	slides_free(&slides);
 	stop_preview();
 	ui_timer_cancel(full_done, NULL);
 	if (full_pid > 0) {

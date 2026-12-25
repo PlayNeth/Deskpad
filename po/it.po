@@ -21806,3 +21806,43 @@ msgstr "Il tasto Maiusc è stato tenuto premuto per otto secondi. Questo attiva 
 
 msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "Il tasto Maiusc è stato premuto cinque volte. Questo attiva Tasti permanenti: Maiusc, Ctrl, Alt e il tasto Windows restano premuti fino al tasto successivo. Attivarli?\n\nQuesta scelta rapida si può disattivare in Opzioni Accesso facilitato."
+
+msgctxt "desktop"
+msgid "Slide Show"
+msgstr "Presentazione"
+
+msgid "Slide Show..."
+msgstr "Presentazione..."
+
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d secondo"
+msgstr[1] "%d secondi"
+
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d ora"
+msgstr[1] "%d ore"
+
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d giorno"
+msgstr[1] "%d giorni"
+
+msgid "Add Pictures"
+msgstr "Aggiungi immagini"
+
+msgid "There are no pictures in that folder."
+msgstr "La cartella non contiene immagini."
+
+msgid "The desktop shows the pictures with a check mark, one after another."
+msgstr "Sul desktop vengono mostrate le immagini selezionate, una dopo l'altra."
+
+msgid "Check All or None"
+msgstr "Tutte o nessuna"
+
+msgid "Change every:"
+msgstr "Cambia ogni:"
+
+msgid "Next Desktop Picture"
+msgstr "Immagine successiva del desktop"

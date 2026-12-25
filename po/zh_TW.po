@@ -21735,3 +21735,40 @@ msgstr "Shift 鍵被按住了八秒鐘。這會開啟篩選鍵：只有按住片
 
 msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "Shift 鍵被按了五次。這會開啟粘滯鍵：Shift、Ctrl、Alt 和 Windows 鍵會保持按下狀態，直到按下一個鍵。要開啟嗎？\n\n可以在「輔助功能選項」中關閉此快速鍵。"
+
+msgctxt "desktop"
+msgid "Slide Show"
+msgstr "投影片放映"
+
+msgid "Slide Show..."
+msgstr "投影片放映..."
+
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d 秒"
+
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d 小時"
+
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d 天"
+
+msgid "Add Pictures"
+msgstr "新增圖片"
+
+msgid "There are no pictures in that folder."
+msgstr "該資料夾中沒有圖片。"
+
+msgid "The desktop shows the pictures with a check mark, one after another."
+msgstr "桌面會依序顯示有核取記號的圖片。"
+
+msgid "Check All or None"
+msgstr "全選或全不選"
+
+msgid "Change every:"
+msgstr "更換間隔："
+
+msgid "Next Desktop Picture"
+msgstr "下一張桌面圖片"

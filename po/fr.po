@@ -21806,3 +21806,43 @@ msgstr "La touche Maj est restée enfoncée huit secondes. Cela active les Touch
 
 msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "La touche Maj a été enfoncée cinq fois. Cela active les Touches rémanentes : Maj, Ctrl, Alt et la touche Windows restent enfoncées jusqu'à la touche suivante. Les activer ?\n\nCe raccourci peut être désactivé dans Options d'accessibilité."
+
+msgctxt "desktop"
+msgid "Slide Show"
+msgstr "Diaporama"
+
+msgid "Slide Show..."
+msgstr "Diaporama..."
+
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d seconde"
+msgstr[1] "%d secondes"
+
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d heure"
+msgstr[1] "%d heures"
+
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d jour"
+msgstr[1] "%d jours"
+
+msgid "Add Pictures"
+msgstr "Ajouter des images"
+
+msgid "There are no pictures in that folder."
+msgstr "Ce dossier ne contient aucune image."
+
+msgid "The desktop shows the pictures with a check mark, one after another."
+msgstr "Le Bureau affiche les images cochées, l'une après l'autre."
+
+msgid "Check All or None"
+msgstr "Toutes ou aucune"
+
+msgid "Change every:"
+msgstr "Changer toutes les :"
+
+msgid "Next Desktop Picture"
+msgstr "Image du Bureau suivante"

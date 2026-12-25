@@ -203,6 +203,10 @@ void xresource_set(const char *name, const char *value);   /* a line of the reso
 /* pointers.c: the mouse pointers' theme and size, for Deskpad itself and every program */
 void pointers_apply(void);
 void dpi_reload(void);
+/* background.c: the desktop's color and picture, or its slide show */
+void background_draw(void);          /* as the settings have it now (and the screen's size) */
+void background_next(void);          /* the slide show's next picture, now */
+int background_tick(void);           /* ms until it wants to be called again */
 int night_tick(void);                /* ms until it wants to be called again */
 void night_changed(void);            /* the settings or the screens changed: set again */
 void power_apply(void);              /* DPMS, from the settings */

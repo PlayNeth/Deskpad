@@ -565,6 +565,7 @@ static void wallpaper(int tiled)
 	Config *c = config_load(conf);
 	config_set(c, "desktop", "wallpaper", path);
 	config_set(c, "desktop", "fit", image_fits[tiled ? 3 : 2]);
+	config_set_bool(c, "slideshow", "on", 0);   /* (this one, and it stays) */
 	config_save(c, conf);
 	config_free(c);
 	ui_deskpad_command("reload");

@@ -19,6 +19,11 @@ Le Bureau est l'écran situé derrière toutes les fenêtres. Ses icônes ouvren
 1. Cliquez avec le bouton droit sur le Bureau et choisissez Propriétés.
 2. Dans l'onglet Arrière-plan, choisissez une image ou une couleur.
 3. Cliquez sur OK.
+# Pour que l'image du Bureau change d'elle-même
+1. Cliquez avec le bouton droit sur le Bureau, choisissez Propriétés, puis Diaporama... dans l'onglet Arrière-plan.
+2. Cochez chaque image à afficher. Ajouter... permet d'ajouter vos propres images, et Ajouter un dossier... toutes celles d'un dossier.
+3. Choisissez la durée d'affichage de chacune, et Lecture aléatoire pour un ordre quelconque, puis cliquez sur OK dans les deux fenêtres.
+- Image du Bureau suivante, dans le menu du Bureau, passe aussitôt à la suivante.
 > display
 > trash
 

@@ -2,6 +2,7 @@
 #include "desktop_internal.h"
 #include "evsound.h"
 #include "openwith.h"
+#include "slides.h"
 #include "util.h"
 
 #include <X11/keysym.h>
@@ -21,7 +22,7 @@
 enum {
 	M_OPEN = 1, M_EXPLORE, M_OPENWITH, M_CUT, M_COPY, M_COPY_PATH, M_LINK, M_DELETE, M_RENAME, M_PROPS, M_EMPTY,
 	M_BY_NAME, M_BY_TYPE, M_BY_SIZE, M_BY_DATE, M_AUTO, M_GRID, M_LINEUP, M_SHOW, M_REFRESH, M_PASTE, M_PASTE_LINK, M_UNDO_LAST,
-	M_NEW_FOLDER, M_NEW_SHORTCUT, M_NEW_TEXT, M_DESK_PROPS, M_EXTRACT_HERE, M_EXTRACT_TO, M_ARCHIVE, M_SCAN, M_TEMPLATE = 100
+	M_NEW_FOLDER, M_NEW_SHORTCUT, M_NEW_TEXT, M_NEXT_PICTURE, M_DESK_PROPS, M_EXTRACT_HERE, M_EXTRACT_TO, M_ARCHIVE, M_SCAN, M_TEMPLATE = 100
 };
 
 static int menu_item = -1;   /* (the icon the menu's for; -1: the desktop's) */
@@ -124,6 +125,7 @@ static void chosen(UiWindow *uw, int id)
 	case M_NEW_FOLDER: desk_new_folder(); break;
 	case M_NEW_SHORTCUT: desk_new_shortcut(); break;
 	case M_NEW_TEXT: desk_new_file(NULL); break;
+	case M_NEXT_PICTURE: ui_deskpad_command("next-picture"); break;
 	case M_DESK_PROPS: desk_properties(-1); break;
 	default:
 		if (id >= M_TEMPLATE && id < M_TEMPLATE + ntmpl)
@@ -136,6 +138,19 @@ static int can_paste(void)
 	char **p;
 	int cut;
 	return !fs_busy() && (xsel_clip_mine(&p, &cut) > 0 || xsel_clip_has_owner());
+}
+
+static int slideshow_on(void)   /* (with another picture to go on to) */
+{
+	char path[1024];
+	config_path(path, sizeof path, "deskpad.conf");
+	Config *c = config_load(path);
+	Slides s;
+	slides_load(&s, c);
+	int on = s.on && slides_shown(&s) > 1;
+	slides_free(&s);
+	config_free(c);
+	return on;
 }
 
 static void desktop_menu(int x_root, int y_root)
@@ -157,7 +172,7 @@ static void desktop_menu(int x_root, int y_root)
 	nw[nn++] = (UiMenuItem){.label = _("Text Document"), .id = M_NEW_TEXT};
 	for (int i = 0; i < ntmpl; i++)
 		nw[nn++] = (UiMenuItem){.label = tmpl_label[i], .id = M_TEMPLATE + i};
-	UiMenuItem m[12];
+	UiMenuItem m[13];
 	int paste_ok = can_paste();
 	m[n++] = (UiMenuItem){.label = _("Arrange Icons"), .sub = arr, .nsub = na};
 	m[n++] = (UiMenuItem){.label = _("Line Up Icons"), .id = M_LINEUP, .disabled = desk_cfg.auto_arrange || !desk_cfg.icons};
@@ -170,6 +185,8 @@ static void desktop_menu(int x_root, int y_root)
 	m[n++] = (UiMenuItem){.separator = 1};
 	m[n++] = (UiMenuItem){.label = _("New"), .sub = nw, .nsub = nn};
 	m[n++] = (UiMenuItem){.separator = 1};
+	if (slideshow_on())
+		m[n++] = (UiMenuItem){.label = _("Next Desktop Picture"), .id = M_NEXT_PICTURE};
 	m[n++] = (UiMenuItem){.label = _("Properties"), .id = M_DESK_PROPS};
 	menu_item = -1;
 	ui_menu(desk_win, m, n, x_root, y_root, chosen);

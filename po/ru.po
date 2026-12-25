@@ -21877,3 +21877,46 @@ msgstr "Клавиша Shift удерживалась восемь секунд.
 
 msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "Клавиша Shift нажата пять раз. Это включает залипание клавиш: Shift, Ctrl, Alt и клавиша Windows остаются нажатыми до следующей клавиши. Включить?\n\nЭто сочетание можно отключить в окне «Специальные возможности»."
+
+msgctxt "desktop"
+msgid "Slide Show"
+msgstr "Слайд-шоу"
+
+msgid "Slide Show..."
+msgstr "Слайд-шоу..."
+
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d секунда"
+msgstr[1] "%d секунды"
+msgstr[2] "%d секунд"
+
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d час"
+msgstr[1] "%d часа"
+msgstr[2] "%d часов"
+
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d день"
+msgstr[1] "%d дня"
+msgstr[2] "%d дней"
+
+msgid "Add Pictures"
+msgstr "Добавление рисунков"
+
+msgid "There are no pictures in that folder."
+msgstr "В этой папке нет рисунков."
+
+msgid "The desktop shows the pictures with a check mark, one after another."
+msgstr "На рабочем столе по очереди показываются отмеченные рисунки."
+
+msgid "Check All or None"
+msgstr "Все или ни одного"
+
+msgid "Change every:"
+msgstr "Смена рисунка:"
+
+msgid "Next Desktop Picture"
+msgstr "Следующий фоновый рисунок"

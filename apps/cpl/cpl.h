@@ -6,6 +6,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "bus.h"
+#include "slides.h"
 
 /* applets: each opens its Properties sheet */
 void tray_customize_open(void);   /* (Taskbar and Start Menu's Customize Notifications) */
@@ -16,6 +17,10 @@ void edid_override_open(UiWindow *owner, const char *output);   /* edidoverride.
 /* desktop_pages.c: Display > Background and Screen Saver (on those tabs), saved by the sheet's Apply */
 void background_page_add(UiSheet *sheet, int tab);
 void background_apply(void);
+void background_label(const char *path, char *out, size_t n);   /* (what a picture's called in its lists) */
+/* slideshow.c: the desktop's slide show set up, in a window over `owner`; s is changed, and done called, with OK */
+void slideshow_open(UiWindow *owner, Slides *s, void (*done)(void));
+void slideshow_close(void);
 void screensaver_page_add(UiSheet *sheet, int tab);
 int screensaver_page_more(int pw);   /* (the height its wrapped lines add) */
 void screensaver_apply(void);

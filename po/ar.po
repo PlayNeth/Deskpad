@@ -22090,3 +22090,55 @@ msgstr "ظل مفتاح Shift مضغوطًا ثماني ثوانٍ. يؤدي ذ�
 
 msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "ضُغط مفتاح Shift خمس مرات. يؤدي ذلك إلى تشغيل المفاتيح الدبقة: تظل مفاتيح Shift وCtrl وAlt وWindows مضغوطة حتى المفتاح التالي. هل تريد تشغيلها؟\n\nيمكن إيقاف هذا الاختصار من خيارات إمكانية الوصول."
+
+msgctxt "desktop"
+msgid "Slide Show"
+msgstr "عرض الشرائح"
+
+msgid "Slide Show..."
+msgstr "عرض الشرائح..."
+
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d ثانية"
+msgstr[1] "%d ثانية"
+msgstr[2] "%d ثانية"
+msgstr[3] "%d ثوانٍ"
+msgstr[4] "%d ثانية"
+msgstr[5] "%d ثانية"
+
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d ساعة"
+msgstr[1] "%d ساعة"
+msgstr[2] "%d ساعة"
+msgstr[3] "%d ساعات"
+msgstr[4] "%d ساعة"
+msgstr[5] "%d ساعة"
+
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d يوم"
+msgstr[1] "%d يوم"
+msgstr[2] "%d يوم"
+msgstr[3] "%d أيام"
+msgstr[4] "%d يومًا"
+msgstr[5] "%d يوم"
+
+msgid "Add Pictures"
+msgstr "إضافة صور"
+
+msgid "There are no pictures in that folder."
+msgstr "لا توجد صور في هذا المجلد."
+
+msgid "The desktop shows the pictures with a check mark, one after another."
+msgstr "يعرض سطح المكتب الصور المحددة بعلامة اختيار، واحدة تلو الأخرى."
+
+msgid "Check All or None"
+msgstr "الكل أو لا شيء"
+
+msgid "Change every:"
+msgstr "التغيير كل:"
+
+msgid "Next Desktop Picture"
+msgstr "صورة سطح المكتب التالية"

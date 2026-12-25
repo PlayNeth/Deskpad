@@ -1,6 +1,6 @@
 /* deskpadctl: send Deskpad a command.
- * deskpadctl start-menu | run | show-desktop | reload | minimize | maximize | close | next | activate <title> |
- *            end-session logoff|poweroff|reboot | quit */
+ * deskpadctl start-menu | run | show-desktop | reload | minimize | maximize | close | next | next-picture |
+ *            activate <title> | end-session logoff|poweroff|reboot | quit */
 #include <X11/Xlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -8,7 +8,7 @@
 int main(int argc, char **argv)
 {
 	if (argc < 2) {
-		fprintf(stderr, "usage: deskpadctl start-menu|run|show-desktop|reload|minimize|maximize|close|next|activate <title>|end-session logoff/poweroff/reboot|quit\n");
+		fprintf(stderr, "usage: deskpadctl start-menu|run|show-desktop|reload|minimize|maximize|close|next|next-picture|activate <title>|end-session logoff/poweroff/reboot|quit\n");
 		return 2;
 	}
 	char cmd[1024] = "";

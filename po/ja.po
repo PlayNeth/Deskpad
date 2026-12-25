@@ -21735,3 +21735,40 @@ msgstr "Shift キーが 8 秒間押されました。これによりフィルタ
 
 msgid "Shift was pressed five times. That turns on StickyKeys: Shift, Ctrl, Alt and the Windows key then stay down until the next key. Turn it on?\n\nThis shortcut can be turned off in Accessibility Options."
 msgstr "Shift キーが 5 回押されました。これにより固定キーがオンになり、Shift、Ctrl、Alt、Windows キーは次のキーまで押されたままになります。オンにしますか?\n\nこのショートカットは [ユーザー補助のオプション] でオフにできます。"
+
+msgctxt "desktop"
+msgid "Slide Show"
+msgstr "スライド ショー"
+
+msgid "Slide Show..."
+msgstr "スライド ショー..."
+
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d 秒"
+
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d 時間"
+
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d 日"
+
+msgid "Add Pictures"
+msgstr "画像の追加"
+
+msgid "There are no pictures in that folder."
+msgstr "このフォルダには画像がありません。"
+
+msgid "The desktop shows the pictures with a check mark, one after another."
+msgstr "デスクトップには、チェック マークの付いた画像が順番に表示されます。"
+
+msgid "Check All or None"
+msgstr "すべて選択/解除"
+
+msgid "Change every:"
+msgstr "切り替え間隔:"
+
+msgid "Next Desktop Picture"
+msgstr "次のデスクトップの画像"
