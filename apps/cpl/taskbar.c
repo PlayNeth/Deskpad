@@ -390,7 +390,7 @@ static const char *tray_label(const char *name, const char **icon)
 	static const struct { const char *name, *label, *icon; } own[] = {
 	    {"deskpad-volume", N_("Volume"), "audio-volume-high"}, {"deskpad-network", N_("Network"), "network-wired"},
 	    {"deskpad-battery", N_("Battery"), "battery"}, {"deskpad-bluetooth", N_("Bluetooth"), "bluetooth"},
-	    {"deskpad-updates", N_("Updates"), "system-software-update"}};
+	    {"deskpad-updates", N_("Updates"), "system-software-update"}, {"deskpad-awake", N_("Keep Awake"), "deskpad-awake"}};
 	for (size_t i = 0; i < sizeof own / sizeof *own; i++)
 		if (!strcmp(own[i].name, name)) {
 			*icon = own[i].icon;

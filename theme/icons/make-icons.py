@@ -171,6 +171,7 @@ NAMES = {
         "deskpad-notify": "",
         "deskpad-notify-new": "",
         "deskpad-notify-quiet": "",
+        "deskpad-awake": "",
         "bluetooth-disabled": "",
         "bluetooth": "bluetooth-active preferences-bluetooth",
         "notifications-disabled": "notification-disabled weather-clear-night",

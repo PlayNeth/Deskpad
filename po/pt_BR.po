@@ -19485,3 +19485,22 @@ msgstr "Reabrir guia fechada\tCtrl+Shift+T"
 
 msgid "Close Tab\tCtrl+W"
 msgstr "Fechar guia\tCtrl+W"
+msgid "Keep Awake"
+msgstr "Manter ativo"
+
+msgid "Keep Awake is on. Click to turn it off."
+msgstr "Manter ativo está ligado. Clique para desligar."
+
+msgid "Keep Awake is on until %s. Click to turn it off."
+msgstr "Manter ativo está ligado até as %s. Clique para desligar."
+
+msgid "Until I Turn It Off"
+msgstr "Até eu desligar"
+
+msgid "For %d Hour"
+msgid_plural "For %d Hours"
+msgstr[0] "Por %d hora"
+msgstr[1] "Por %d horas"
+
+msgid "Turn Off"
+msgstr "Desligar"

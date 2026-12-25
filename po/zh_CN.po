@@ -21816,3 +21816,21 @@ msgstr "重新打开关闭的选项卡\tCtrl+Shift+T"
 
 msgid "Close Tab\tCtrl+W"
 msgstr "关闭选项卡\tCtrl+W"
+msgid "Keep Awake"
+msgstr "保持唤醒"
+
+msgid "Keep Awake is on. Click to turn it off."
+msgstr "“保持唤醒”已打开。单击可将其关闭。"
+
+msgid "Keep Awake is on until %s. Click to turn it off."
+msgstr "“保持唤醒”将打开到 %s。单击可将其关闭。"
+
+msgid "Until I Turn It Off"
+msgstr "直到我将其关闭"
+
+msgid "For %d Hour"
+msgid_plural "For %d Hours"
+msgstr[0] "%d 小时"
+
+msgid "Turn Off"
+msgstr "关闭"

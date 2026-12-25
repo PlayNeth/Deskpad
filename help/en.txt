@@ -612,6 +612,11 @@ The Fonts folder, in the Control Panel, shows every font installed.
 
 @ power | Power options | power; sleep; standby; hibernate; battery; screen off; lid
 Power Options, in the Control Panel, sets when the screen turns off and the computer goes to sleep, what the power button and closing the lid do, and shows the battery's charge.
+# To keep the screen on for a while
+1. Click the balloon at the end of the taskbar to open the Action Center, and choose Keep Awake. No screen saver starts, the screen stays on, and the computer does not go to sleep by itself.
+2. A cup of coffee beside the clock shows that it is on. Click it to turn it off.
+- Right-click Keep Awake to have it turn itself off after one, two or four hours.
+- Logging off turns it off. Locking the computer and closing the lid work as always.
 ! deskpad-control power | Open Power Options
 
 @ admin-tools | Administrative Tools | Administrative Tools; Device Manager; Services; Event Viewer; System Information; Disk Management; Disk Cleanup

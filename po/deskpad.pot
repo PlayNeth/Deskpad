@@ -2392,7 +2392,7 @@ msgstr ""
 msgid "Volume down"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:21 daemons/volume/main.c:285 daemons/volume/main.c:286 daemons/volume/mixer.c:210 daemons/volume/mixer.c:309 daemons/notify/center.c:419 apps/moviemaker/timeline.c:1229 apps/moviemaker/timeline.c:1234
+#: apps/cpl/hotkeys_page.c:21 daemons/volume/main.c:285 daemons/volume/main.c:286 daemons/volume/mixer.c:210 daemons/volume/mixer.c:309 daemons/notify/center.c:423 apps/moviemaker/timeline.c:1229 apps/moviemaker/timeline.c:1234
 msgid "Mute"
 msgstr ""
 
@@ -4277,7 +4277,7 @@ msgstr ""
 msgid "Alarms"
 msgstr ""
 
-#: apps/cpl/power.c:505 daemons/notify/batterytray.c:83
+#: apps/cpl/power.c:505 daemons/notify/batterytray.c:73
 msgid "Power Meter"
 msgstr ""
 
@@ -5155,7 +5155,7 @@ msgstr ""
 msgid "Volume"
 msgstr ""
 
-#: apps/cpl/taskbar.c:391 apps/explorer/tree.c:505 daemons/notify/center.c:420 daemons/connections/main.c:242 daemons/connections/wireless.c:400 daemons/connections/wireless.c:587 apps/taskmgr/apps.c:1161 apps/sysinfo/main.c:48
+#: apps/cpl/taskbar.c:391 apps/explorer/tree.c:505 daemons/notify/center.c:424 daemons/connections/main.c:242 daemons/connections/wireless.c:400 daemons/connections/wireless.c:587 apps/taskmgr/apps.c:1161 apps/sysinfo/main.c:48
 msgid "Network"
 msgstr ""
 
@@ -5163,12 +5163,16 @@ msgstr ""
 msgid "Battery"
 msgstr ""
 
-#: apps/cpl/taskbar.c:392 daemons/notify/center.c:419 daemons/connections/main.c:242 apps/devices/main.c:35
+#: apps/cpl/taskbar.c:392 daemons/notify/center.c:423 daemons/connections/main.c:242 apps/devices/main.c:35
 msgid "Bluetooth"
 msgstr ""
 
 #: apps/cpl/taskbar.c:393 apps/programs/main.c:147 apps/programs/tray.c:108
 msgid "Updates"
+msgstr ""
+
+#: apps/cpl/taskbar.c:393 daemons/notify/center.c:424 daemons/notify/keepawake.c:105
+msgid "Keep Awake"
 msgstr ""
 
 #: apps/cpl/taskbar.c:487
@@ -7559,59 +7563,83 @@ msgstr ""
 msgid "Fully charged"
 msgstr ""
 
-#: daemons/notify/batterytray.c:139
+#: daemons/notify/batterytray.c:56
 #, c-format
 msgid "Fully charged (%d%%)"
 msgstr ""
 
-#: daemons/notify/batterytray.c:141
+#: daemons/notify/batterytray.c:58
 #, c-format
 msgid "Charging (%d%%)"
 msgstr ""
 
-#: daemons/notify/batterytray.c:143
+#: daemons/notify/batterytray.c:60
 #, c-format
 msgid "%d%% remaining"
 msgstr ""
 
-#: daemons/notify/center.c:419 apps/taskmgr/perf.c:48
+#: daemons/notify/center.c:423 apps/taskmgr/perf.c:48
 msgid "Wi-Fi"
 msgstr ""
 
-#: daemons/notify/center.c:419
+#: daemons/notify/center.c:423
 msgid "Do Not Disturb"
 msgstr ""
 
-#: daemons/notify/center.c:420 apps/shot/main.c:44 apps/shot/main.c:52 apps/shot/main.c:83 apps/shot/main.c:85 apps/shot/main.c:120 apps/shot/main.c:134 apps/shot/main.c:216 apps/shot/main.c:406
+#: daemons/notify/center.c:424 apps/shot/main.c:44 apps/shot/main.c:52 apps/shot/main.c:83 apps/shot/main.c:85 apps/shot/main.c:120 apps/shot/main.c:134 apps/shot/main.c:216 apps/shot/main.c:406
 msgid "Screenshot"
 msgstr ""
 
-#: daemons/notify/center.c:420
+#: daemons/notify/center.c:424
 msgid "All Settings"
 msgstr ""
 
-#: daemons/notify/center.c:520
+#: daemons/notify/center.c:524
 msgid "Notifications"
 msgstr ""
 
-#: daemons/notify/center.c:521 daemons/notify/center.c:694 apps/clipboard/main.c:512 apps/clipboard/main.c:699 apps/scanner/camera.c:568
+#: daemons/notify/center.c:525 daemons/notify/center.c:698 apps/clipboard/main.c:512 apps/clipboard/main.c:699 apps/scanner/camera.c:568
 msgid "Clear All"
 msgstr ""
 
-#: daemons/notify/center.c:539
+#: daemons/notify/center.c:543
 msgid "No new notifications"
 msgstr ""
 
-#: daemons/notify/center.c:559 daemons/notify/main.c:731 common/evsound.c:26
+#: daemons/notify/center.c:563 daemons/notify/main.c:731 common/evsound.c:26
 msgid "Notification"
 msgstr ""
 
-#: daemons/notify/center.c:579
+#: daemons/notify/center.c:583
 msgid "Quick actions"
 msgstr ""
 
-#: daemons/notify/center.c:891
+#: daemons/notify/center.c:897
 msgid "Action Center"
+msgstr ""
+
+#: daemons/notify/keepawake.c:37
+msgid "Keep Awake is on. Click to turn it off."
+msgstr ""
+
+#: daemons/notify/keepawake.c:49
+#, c-format
+msgid "Keep Awake is on until %s. Click to turn it off."
+msgstr ""
+
+#: daemons/notify/keepawake.c:67
+msgid "Until I Turn It Off"
+msgstr ""
+
+#: daemons/notify/keepawake.c:69
+#, c-format
+msgid "For %d Hour"
+msgid_plural "For %d Hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: daemons/notify/keepawake.c:73
+msgid "Turn Off"
 msgstr ""
 
 #: daemons/polkit/main.c:228

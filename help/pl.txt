@@ -612,6 +612,11 @@ Folder Czcionki w Panelu sterowania pokazuje wszystkie zainstalowane czcionki.
 
 @ power | Opcje zasilania | zasilanie; uśpienie; stan wstrzymania; hibernacja; bateria; wyłączanie ekranu; pokrywa
 Opcje zasilania w Panelu sterowania ustawiają, kiedy ekran się wyłącza, a komputer przechodzi w stan uśpienia, co robią przycisk zasilania i zamknięcie pokrywy, oraz pokazują poziom naładowania baterii.
+# Aby ekran pozostał przez jakiś czas włączony
+1. Kliknij dymek na końcu paska zadań, aby otworzyć Centrum akcji, i wybierz Nie usypiaj. Wygaszacz ekranu się nie uruchamia, ekran pozostaje włączony, a komputer sam nie przechodzi w stan uśpienia.
+2. Filiżanka kawy obok zegara oznacza, że opcja jest włączona. Kliknij ją, aby wyłączyć opcję.
+- Kliknij Nie usypiaj prawym przyciskiem myszy, aby opcja sama wyłączyła się po jednej, dwóch lub czterech godzinach.
+- Wylogowanie wyłącza tę opcję. Blokowanie komputera i zamykanie pokrywy działają jak zawsze.
 ! deskpad-control power | Otwórz Opcje zasilania
 
 @ admin-tools | Narzędzia administracyjne | Narzędzia administracyjne; Menedżer urządzeń; Usługi; Podgląd zdarzeń; Informacje o systemie; Zarządzanie dyskami; Oczyszczanie dysku

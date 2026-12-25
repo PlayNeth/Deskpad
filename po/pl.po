@@ -21964,3 +21964,23 @@ msgstr "Otwórz ponownie zamkniętą kartę\tCtrl+Shift+T"
 
 msgid "Close Tab\tCtrl+W"
 msgstr "Zamknij kartę\tCtrl+W"
+msgid "Keep Awake"
+msgstr "Nie usypiaj"
+
+msgid "Keep Awake is on. Click to turn it off."
+msgstr "Opcja Nie usypiaj jest włączona. Kliknij, aby ją wyłączyć."
+
+msgid "Keep Awake is on until %s. Click to turn it off."
+msgstr "Opcja Nie usypiaj jest włączona do %s. Kliknij, aby ją wyłączyć."
+
+msgid "Until I Turn It Off"
+msgstr "Dopóki nie wyłączę"
+
+msgid "For %d Hour"
+msgid_plural "For %d Hours"
+msgstr[0] "Przez %d godzinę"
+msgstr[1] "Przez %d godziny"
+msgstr[2] "Przez %d godzin"
+
+msgid "Turn Off"
+msgstr "Wyłącz"

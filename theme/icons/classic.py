@@ -972,6 +972,22 @@ def _moon(pen):
     pen.ellipse(12, 2, 20, 20, CLEAR)
 
 
+@icon("status", "deskpad-awake")
+def _cup(pen):
+    """a hot cup of coffee: Keep Awake"""
+    small = pen.n < 24
+    pen.ellipse(19, 14, 11, 11, CLEAR if small else WHITE, OUTLINE)   # (its handle: small, a line)
+    if not small:
+        pen.ellipse(22, 17, 5, 5, CLEAR, OUTLINE)
+    pen.poly([(3, 12), (24, 12), (24, 24), (19, 29), (8, 29), (3, 24)], WHITE, OUTLINE)
+    pen.rect(3, 12, 21, 6 if small else 4, BROWN, OUTLINE)
+    w, top, foot = max(1, pen.p(1.4)), pen.p(2), pen.p(10)
+    for x in (9, 18):   # (the steam: to one side, then to the other)
+        for y in range(top, foot):
+            at = pen.p(x) + (w if (y - top) * 3 // (foot - top) == 1 else 0)
+            pen.d.rectangle((at, y, at + w - 1, y), fill=GRAY)
+
+
 @icon("devices", "camera-photo", "applets-screenshooter", "accessories-screenshot")
 def _camera(pen):
     pen.rect(10, 7, 8, 4, SILVER, OUTLINE)

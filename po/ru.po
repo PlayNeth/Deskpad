@@ -21964,3 +21964,23 @@ msgstr "Открыть закрытую вкладку\tCtrl+Shift+T"
 
 msgid "Close Tab\tCtrl+W"
 msgstr "Закрыть вкладку\tCtrl+W"
+msgid "Keep Awake"
+msgstr "Не засыпать"
+
+msgid "Keep Awake is on. Click to turn it off."
+msgstr "Режим «Не засыпать» включен. Щелкните, чтобы выключить."
+
+msgid "Keep Awake is on until %s. Click to turn it off."
+msgstr "Режим «Не засыпать» включен до %s. Щелкните, чтобы выключить."
+
+msgid "Until I Turn It Off"
+msgstr "Пока не выключу"
+
+msgid "For %d Hour"
+msgid_plural "For %d Hours"
+msgstr[0] "На %d час"
+msgstr[1] "На %d часа"
+msgstr[2] "На %d часов"
+
+msgid "Turn Off"
+msgstr "Выключить"

@@ -1630,6 +1630,17 @@ def quiet(p):
     balloon(p), put(p, moon, 16, 9, 34)
 
 
+@pic("deskpad-awake")
+def cup(p):   # (a hot cup of coffee: Keep Awake)
+    p.shadow(28, 61, 25, 3)
+    for c, w in ((OUT, 9), ("eef1f5", 5)):   # (its handle)
+        p.curve([(45, 32), (60, 29, 60, 49, 43, 48)], c, w, True)
+    p.poly([(6, 26), (48, 26), (48, 44), (48, 53, 42, 59, 34, 59), (20, 59), (12, 59, 6, 53, 6, 44)], H("ffffff", "eef1f5", "a9b2bf"))
+    p.box(6, 24, 42, 9, V("5a3210", "8a5424"), OUT, 0 if p.tiny else 4)
+    for x in ((18, 36) if p.tiny else (15, 27, 39)):   # (the steam)
+        p.curve([(x, 19), (x - 6, 13, x + 6, 9, x, 3)], "7a88a0", 4)
+
+
 pic("bluetooth-disabled")(lambda p: bluetooth(p, ("e4e7ea", "a4abb4", "6c747e"), "4a5058"))
 
 

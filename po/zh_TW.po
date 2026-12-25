@@ -21816,3 +21816,21 @@ msgstr "重新開啟已關閉的索引標籤\tCtrl+Shift+T"
 
 msgid "Close Tab\tCtrl+W"
 msgstr "關閉索引標籤\tCtrl+W"
+msgid "Keep Awake"
+msgstr "保持喚醒"
+
+msgid "Keep Awake is on. Click to turn it off."
+msgstr "「保持喚醒」已開啟。按一下可將其關閉。"
+
+msgid "Keep Awake is on until %s. Click to turn it off."
+msgstr "「保持喚醒」將開啟到 %s。按一下可將其關閉。"
+
+msgid "Until I Turn It Off"
+msgstr "直到我將其關閉"
+
+msgid "For %d Hour"
+msgid_plural "For %d Hours"
+msgstr[0] "%d 小時"
+
+msgid "Turn Off"
+msgstr "關閉"

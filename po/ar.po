@@ -22186,3 +22186,26 @@ msgstr "إعادة فتح علامة التبويب المغلقة\tCtrl+Shift+T
 
 msgid "Close Tab\tCtrl+W"
 msgstr "إغلاق علامة التبويب\tCtrl+W"
+msgid "Keep Awake"
+msgstr "البقاء نشطاً"
+
+msgid "Keep Awake is on. Click to turn it off."
+msgstr "البقاء نشطاً قيد التشغيل. انقر لإيقاف تشغيله."
+
+msgid "Keep Awake is on until %s. Click to turn it off."
+msgstr "البقاء نشطاً قيد التشغيل حتى %s. انقر لإيقاف تشغيله."
+
+msgid "Until I Turn It Off"
+msgstr "حتى أوقف تشغيله"
+
+msgid "For %d Hour"
+msgid_plural "For %d Hours"
+msgstr[0] "لمدة %d ساعة"
+msgstr[1] "لمدة ساعة واحدة (%d)"
+msgstr[2] "لمدة ساعتين (%d)"
+msgstr[3] "لمدة %d ساعات"
+msgstr[4] "لمدة %d ساعة"
+msgstr[5] "لمدة %d ساعة"
+
+msgid "Turn Off"
+msgstr "إيقاف التشغيل"

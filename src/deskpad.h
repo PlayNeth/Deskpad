@@ -209,6 +209,7 @@ void background_next(void);          /* the slide show's next picture, now */
 int background_tick(void);           /* ms until it wants to be called again */
 int night_tick(void);                /* ms until it wants to be called again */
 void night_changed(void);            /* the settings or the screens changed: set again */
+int power_handle(XEvent *e);          /* Keep Awake turned on or off (1: that was it) */
 void power_apply(void);              /* DPMS, from the settings */
 int power_tick(void);                /* the idle checks; ms until it wants to be called again */
 void power_end_session(const char *what);   /* logoff, poweroff, reboot: the windows closed first */

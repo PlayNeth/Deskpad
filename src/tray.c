@@ -2,7 +2,7 @@
  * notification area beside the clock. Apps that speak only StatusNotifierItem (D-Bus) fall back to this
  * when no D-Bus tray is around, which is the case in a Deskpad session.
  * Deskpad's own icons keep their places, as Windows' did: from the clock outwards the volume, the network, the
- * battery and Bluetooth (whichever are there); other programs' icons come after them, in the order they arrived.
+ * battery, Bluetooth, updates and Keep Awake (whichever are there); other programs' icons come after them, in the order they arrived.
  * The Action Center's sits apart, past the clock, as Windows 10's does. (Left to right, outwards is leftwards; in a
  * mirrored bar, rightwards, the whole area mirrored with the bar.)
  * Icons named in [tray] hidden (Taskbar and Start Menu > Customize...) are tucked behind an arrow at the area's start:
@@ -32,7 +32,7 @@ typedef struct { Window w; int shown, rank, hidden; char name[64]; } Icon;
 static int rank_of(Window w, char *name, size_t n)
 {
 	static const char *const own[] = {"deskpad-actioncenter", "deskpad-volume", "deskpad-network", "deskpad-battery",
-	                                  "deskpad-bluetooth", "deskpad-updates"};
+	                                  "deskpad-bluetooth", "deskpad-updates", "deskpad-awake"};
 	XClassHint ch = {0};
 	int rank = RANK_OTHER;
 	name[0] = 0;

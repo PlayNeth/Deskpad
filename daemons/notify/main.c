@@ -993,11 +993,18 @@ static int invoke_default(uint32_t id)
 	return 0;
 }
 
+static UiWindow *owner;
+
+UiWindow *notify_owner(void)
+{
+	return owner;
+}
+
 static int hook(XEvent *e)
 {
 	if (center_event(e))
 		return 1;
-	if (battery_tray_event(e))
+	if (battery_tray_event(e) || keepawake_event(e))
 		return 1;
 	Note *n = note_of(e->xany.window);
 	if (!n)
@@ -1068,7 +1075,7 @@ int main(int argc, char **argv)
 	Atom me = XInternAtom(dpy, "_DESKPAD_NOTIFY", False);
 	if (XGetSelectionOwner(dpy, me) != None)
 		return 0;   /* (one is running already) */
-	UiWindow *owner = ui_window("deskpad-notify", 10, 10, 1);
+	owner = ui_window("deskpad-notify", 10, 10, 1);
 	if (!owner)
 		return 1;
 	XSetSelectionOwner(dpy, me, owner->xwin, CurrentTime);

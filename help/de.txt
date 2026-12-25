@@ -612,6 +612,11 @@ Der Ordner "Schriftarten" in der Systemsteuerung zeigt alle installierten Schrif
 
 @ power | Energieoptionen | Energie; Energiesparmodus; Standby; Ruhezustand; Akku; Bildschirm aus; Deckel
 "Energieoptionen" in der Systemsteuerung legt fest, wann der Bildschirm ausgeschaltet wird und der Computer in den Energiesparmodus wechselt, was der Netzschalter und das Zuklappen bewirken, und zeigt den Akkuladestand an.
+# So bleibt der Bildschirm eine Zeit lang eingeschaltet
+1. Klicken Sie auf die Sprechblase am Ende der Taskleiste, um das Info-Center zu öffnen, und wählen Sie "Wach halten". Es startet kein Bildschirmschoner, der Bildschirm bleibt eingeschaltet, und der Computer wechselt nicht von selbst in den Energiesparmodus.
+2. Eine Kaffeetasse neben der Uhr zeigt an, dass die Funktion aktiviert ist. Klicken Sie darauf, um sie zu deaktivieren.
+- Klicken Sie mit der rechten Maustaste auf "Wach halten", damit es sich nach einer, zwei oder vier Stunden selbst deaktiviert.
+- Beim Abmelden wird es deaktiviert. Das Sperren des Computers und das Zuklappen funktionieren wie immer.
 ! deskpad-control power | Energieoptionen öffnen
 
 @ admin-tools | Verwaltung | Verwaltung; Geräte-Manager; Dienste; Ereignisanzeige; Systeminformationen; Datenträgerverwaltung; Datenträgerbereinigung

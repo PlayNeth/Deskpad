@@ -1040,7 +1040,7 @@ static void handle(XEvent *e)
 	if (shot_through_grab(e))
 		return;
 	if (switcher_handle(e) || menu_handle(e) || calendar_handle(e) || run_handle(e) || tray_handle(e) ||
-	    xsettings_handle(e) || bell_handle(e) || access_handle(e) || dpi_handle(e))
+	    xsettings_handle(e) || bell_handle(e) || access_handle(e) || dpi_handle(e) || power_handle(e))
 		return;
 	if (e->type == GenericEvent) {
 		int code = input_typed(dpy, e);

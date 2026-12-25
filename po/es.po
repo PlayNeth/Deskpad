@@ -21890,3 +21890,22 @@ msgstr "Volver a abrir pestaña cerrada\tCtrl+Mayús+T"
 
 msgid "Close Tab\tCtrl+W"
 msgstr "Cerrar pestaña\tCtrl+W"
+msgid "Keep Awake"
+msgstr "Mantener activo"
+
+msgid "Keep Awake is on. Click to turn it off."
+msgstr "Mantener activo está activado. Haga clic para desactivarlo."
+
+msgid "Keep Awake is on until %s. Click to turn it off."
+msgstr "Mantener activo está activado hasta las %s. Haga clic para desactivarlo."
+
+msgid "Until I Turn It Off"
+msgstr "Hasta que lo desactive"
+
+msgid "For %d Hour"
+msgid_plural "For %d Hours"
+msgstr[0] "Durante %d hora"
+msgstr[1] "Durante %d horas"
+
+msgid "Turn Off"
+msgstr "Desactivar"

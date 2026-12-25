@@ -21890,3 +21890,22 @@ msgstr "Riapri scheda chiusa\tCtrl+Maiusc+T"
 
 msgid "Close Tab\tCtrl+W"
 msgstr "Chiudi scheda\tCtrl+W"
+msgid "Keep Awake"
+msgstr "Mantieni attivo"
+
+msgid "Keep Awake is on. Click to turn it off."
+msgstr "Mantieni attivo è attivato. Fare clic per disattivarlo."
+
+msgid "Keep Awake is on until %s. Click to turn it off."
+msgstr "Mantieni attivo è attivato fino alle %s. Fare clic per disattivarlo."
+
+msgid "Until I Turn It Off"
+msgstr "Finché non lo disattivo"
+
+msgid "For %d Hour"
+msgid_plural "For %d Hours"
+msgstr[0] "Per %d ora"
+msgstr[1] "Per %d ore"
+
+msgid "Turn Off"
+msgstr "Disattiva"

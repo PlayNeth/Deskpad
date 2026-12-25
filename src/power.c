@@ -2,12 +2,14 @@
  *   The monitor turns off after a while idle (DPMS), the computer stands by or hibernates after a while
  *   idle (unless sound is playing, or a full-screen program is in front, when that's asked for), and
  *   the power button can open the Shut Down dialog ("Ask me what to do").
+ *   Keep Awake (daemons/notify/keepawake.c) holds all of that back but the button, while it's on.
  * Also ending the session as Windows did: every window asked to close first; only when they've all
  * gone does Deskpad log off, shut down or restart (a window still asking to save stops it). */
 #include "deskpad.h"
 #include "util.h"
 
 #include <X11/XF86keysym.h>
+#include <X11/extensions/Xfixes.h>
 #include <X11/extensions/dpms.h>
 #include <X11/extensions/sync.h>
 #include <signal.h>
@@ -58,8 +60,42 @@ static int sound_playing(void)
 	return playing;
 }
 
+/* ---- Keep Awake: on while someone owns its selection (which goes with whoever that is) ---- */
+
+static int awake, awake_event = -1;   /* (-1: not asked for yet) */
+static Atom a_awake;
+
+static void awake_watch(void)
+{
+	int ev, err;
+	if (awake_event >= 0)
+		return;
+	awake_event = 0;
+	a_awake = XInternAtom(dpy, "_DESKPAD_KEEP_AWAKE", False);
+	if (!XFixesQueryExtension(dpy, &ev, &err))
+		return;
+	awake_event = ev + XFixesSelectionNotify;
+	XFixesSelectSelectionInput(dpy, root, a_awake, XFixesSetSelectionOwnerNotifyMask | XFixesSelectionWindowDestroyNotifyMask |
+	                                               XFixesSelectionClientCloseNotifyMask);
+	awake = XGetSelectionOwner(dpy, a_awake) != None;   /* (on already: Deskpad was started again) */
+}
+
+int power_handle(XEvent *e)
+{
+	if (awake_event <= 0 || e->type != awake_event || ((XFixesSelectionNotifyEvent *)e)->selection != a_awake)
+		return 0;
+	int was = awake;
+	awake = ((XFixesSelectionNotifyEvent *)e)->owner != None;
+	if (was && !awake)   /* (the time left alone counts from now: not a dark screen, or asleep, that very moment) */
+		XResetScreenSaver(dpy);
+	power_apply();
+	next_check = 0;
+	return 1;
+}
+
 void power_apply(void)
 {
+	awake_watch();
 	/* the X server's own screen saver off: the screen saver and the monitor's turning off are Deskpad's (its blanking
 	   would turn the monitor off after 10 minutes anyway, over a screen saver that's drawing, and with some drivers
 	   it doesn't come back) */
@@ -70,7 +106,7 @@ void power_apply(void)
 	}
 	if (!have_dpms)
 		return;
-	if (settings.monitor_minutes > 0) {   /* (standby and suspend too: off is off) */
+	if (settings.monitor_minutes > 0 && !awake) {   /* (standby and suspend too: off is off) */
 		CARD16 s = (CARD16)(settings.monitor_minutes * 60 > 65535 ? 65535 : settings.monitor_minutes * 60);
 		DPMSSetTimeouts(dpy, s, s, s);
 		DPMSEnable(dpy);
@@ -155,7 +191,9 @@ int power_tick(void)
 		return (int)(next_check - now);
 	next_check = now + 5000;
 	int standby = settings.standby_minutes, hib = settings.hibernate_minutes;
-	int saver = *settings.saver && strcmp(settings.saver, "none");
+	if (awake)
+		standby = hib = 0;
+	int saver = !awake && *settings.saver && strcmp(settings.saver, "none");
 	if (!standby && !hib && !saver)
 		return 5000;
 	long idle = idle_ms();

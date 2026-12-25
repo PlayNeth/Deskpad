@@ -612,6 +612,11 @@ A pasta Tipos de letra, no Painel de controlo, mostra todos os tipos de letra in
 
 @ power | Opções de energia | energia; suspender; modo de espera; hibernar; bateria; desligar ecrã; tampa
 Opções de energia, no Painel de controlo, define quando o ecrã se desliga e o computador entra em suspensão, o que fazem o botão de energia e o fecho da tampa, e mostra a carga da bateria.
+# Para manter o ecrã ligado durante algum tempo
+1. Clique no balão no fim da barra de tarefas para abrir o Centro de ações e escolha Manter ativo. Nenhuma proteção de ecrã é iniciada, o ecrã continua ligado e o computador não entra em suspensão sozinho.
+2. Uma chávena de café ao lado do relógio mostra que está ligado. Clique nela para o desligar.
+- Clique com o botão direito do rato em Manter ativo para que se desligue sozinho ao fim de uma, duas ou quatro horas.
+- Terminar a sessão desliga-o. Bloquear o computador e fechar a tampa funcionam como sempre.
 ! deskpad-control power | Abrir Opções de energia
 
 @ admin-tools | Ferramentas administrativas | Ferramentas administrativas; Gestor de dispositivos; Serviços; Visualizador de eventos; Informações do sistema; Gestão de discos; Limpeza do disco

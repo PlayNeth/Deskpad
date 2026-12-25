@@ -612,6 +612,11 @@ La cartella Caratteri, nel Pannello di controllo, mostra tutti i caratteri insta
 
 @ power | Opzioni risparmio energia | alimentazione; risparmio energia; standby; sospensione; batteria; spegnimento schermo; coperchio
 Opzioni risparmio energia, nel Pannello di controllo, imposta quando lo schermo si spegne e il computer entra in standby, cosa fanno il pulsante di accensione e la chiusura del coperchio, e mostra la carica della batteria.
+# Per mantenere lo schermo acceso per un po'
+1. Fare clic sul fumetto all'estremità della barra delle applicazioni per aprire il Centro notifiche e scegliere Mantieni attivo. Non si avvia alcuno screen saver, lo schermo resta acceso e il computer non entra in standby da solo.
+2. Una tazza di caffè accanto all'orologio indica che è attivato. Fare clic su di essa per disattivarlo.
+- Fare clic con il pulsante destro su Mantieni attivo perché si disattivi da solo dopo una, due o quattro ore.
+- La disconnessione lo disattiva. Il blocco del computer e la chiusura del coperchio funzionano come sempre.
 ! deskpad-control power | Apri Opzioni risparmio energia
 
 @ admin-tools | Strumenti di amministrazione | Strumenti di amministrazione; Gestione periferiche; Servizi; Visualizzatore eventi; Informazioni di sistema; Gestione disco; Pulizia disco

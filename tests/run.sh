@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest slidetest exptest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest slidetest desktest exptest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -348,6 +348,11 @@ step() {
 		m=$(missing $XSERVER xdotool xprop xclip pgrep md5sum sha1sum sha256sum) || m=$(pymissing PIL) && { skip exptest "$m"; return; }
 		need_fix || { skip exptest "the plain build and what's made from it (see $LOG/install.log)"; return; }
 		simple exptest problems sess env XSERVER="$XSERVER" bash "$T/exptest/exptest.sh" "$WORK/plain";;
+	# (what's by the clock: Keep Awake)
+	desktest)
+		m=$(missing $XSERVER xdotool xprop xwininfo) || m=$(pymissing PIL) && { skip desktest "$m"; return; }
+		need_fix || { skip desktest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		simple desktest problems sess env XSERVER="$XSERVER" bash "$T/desktest/desktest.sh" "$WORK/plain" $DESKTEST_PARTS;;
 	idletest)
 		m=$(missing $XSERVER xdotool) && { skip idletest "$m"; return; }
 		need_fix || { skip idletest "the plain build and what's made from it (see $LOG/install.log)"; return; }

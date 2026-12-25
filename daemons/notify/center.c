@@ -3,7 +3,7 @@
  *   the notifications kept (the last 50, newest first: kept between sessions too), each to dismiss, or to click
  *   (its program's own action, while the program still listens for it); Clear All
  *   the quick actions: Wi-Fi, Bluetooth, Mute, Do Not Disturb (balloons kept here instead of shown, but for the
- *   urgent ones), Network, Screenshot, Settings; and the screen's brightness, when it has a backlight.
+ *   urgent ones), Keep Awake, Network, Screenshot, Settings; and the screen's brightness, when it has a backlight.
  * Wi-Fi through NetworkManager, Bluetooth through BlueZ, brightness through logind (no password for any), Mute
  * through pactl. */
 #define _GNU_SOURCE
@@ -49,7 +49,7 @@ typedef struct {
 	char app[64], title[256], body[512], icon[256];
 } Hist;
 
-enum { T_WIFI, T_BT, T_MUTE, T_DND, T_NET, T_SHOT, T_SETTINGS, NTILES };
+enum { T_WIFI, T_BT, T_MUTE, T_DND, T_AWAKE, T_NET, T_SHOT, T_SETTINGS, NTILES };
 
 static Display *dpy;
 static Window root, tray_win, panel;
@@ -333,8 +333,9 @@ static void read_states(void)
 	          "org.freedesktop.NetworkManager", "WirelessEnabled");
 	ask_state(Q_BT, "org.bluez", "/org/bluez/hci0", "org.bluez.Adapter1", "Powered");
 	mute_ask();
-	tile_ok[T_DND] = tile_ok[T_NET] = tile_ok[T_SHOT] = tile_ok[T_SETTINGS] = 1;
+	tile_ok[T_DND] = tile_ok[T_AWAKE] = tile_ok[T_NET] = tile_ok[T_SHOT] = tile_ok[T_SETTINGS] = 1;
 	tile_on[T_DND] = dnd;
+	tile_on[T_AWAKE] = keepawake_on();
 	read_backlight();
 }
 
@@ -379,6 +380,9 @@ static void tile_clicked(int t)
 		dnd_save();
 		tray_draw();
 		break;
+	case T_AWAKE:
+		keepawake_set(!tile_on[t], 0);
+		break;
 	case T_NET: {
 		const char *const argv[] = {"deskpad-connections", NULL};
 		panel_close();
@@ -417,14 +421,14 @@ static void set_brightness(int v)
 static const char *tile_label(int t)
 {
 	static const char *const labels[NTILES] = {N_("Wi-Fi"), N_("Bluetooth"), N_("Mute"), N_("Do Not Disturb"),
-	                                           N_("Network"), N_("Screenshot"), N_("All Settings")};
+	                                           N_("Keep Awake"), N_("Network"), N_("Screenshot"), N_("All Settings")};
 	return _(labels[t]);
 }
 
 static const char *tile_icon(int t)
 {
 	static const char *const icons[NTILES] = {"network-wireless", "bluetooth", "audio-volume-muted", "notifications-disabled",
-	                                          "preferences-system-network", "camera-photo", "preferences-system"};
+	                                          "deskpad-awake", "preferences-system-network", "camera-photo", "preferences-system"};
 	return icons[t];
 }
 
@@ -580,7 +584,7 @@ static void panel_draw(void)
 	for (int t = 0; t < NTILES; t++) {
 		int x, ty;
 		tile_rect(t, &x, &ty);
-		int on = tile_on[t] && t <= T_DND, down = pressed_tile == t && hover_tile == t;
+		int on = tile_on[t] && t <= T_AWAKE, down = pressed_tile == t && hover_tile == t;
 		fill(d, x, ty, TILE_W, TILE_H, on ? C_SELECT : C_FACE);
 		bevel(d, x, ty, TILE_W, TILE_H, on || down ? BEVEL_PRESSED : BEVEL_RAISED);
 		const char *l = tile_label(t);
@@ -824,12 +828,14 @@ static int panel_event(XEvent *e)
 			return 1;
 		}
 		if (e->xbutton.button != Button1) {
-			if (e->xbutton.button == Button3) {   /* (a right-click on a notification: it goes) */
-				if (at(x, y, &which, &onx) == AT_CARD) {
-					remove_card(which);
-					hover_card = -1;
-					panel_draw();
-				}
+			int what = e->xbutton.button == Button3 ? at(x, y, &which, &onx) : AT_NONE;
+			if (what == AT_CARD) {   /* (a right-click on a notification: it goes) */
+				remove_card(which);
+				hover_card = -1;
+				panel_draw();
+			} else if (what == AT_TILE && which == T_AWAKE) {   /* (for how long: a menu, in the panel's place) */
+				panel_close();
+				keepawake_menu(e->xbutton.x_root, e->xbutton.y_root);
 			}
 			return 1;
 		}
@@ -929,6 +935,12 @@ void center_gone(uint32_t id)   /* (its balloon closed: a click on it in the lis
 	for (int i = 0; i < nhist; i++)
 		if (hist[i].id == id)
 			hist[i].id = 0;
+}
+
+void center_awake_changed(void)
+{
+	tile_on[T_AWAKE] = keepawake_on();
+	panel_draw();   /* (nothing, when it isn't open) */
 }
 
 int center_has_picture(const char *name)

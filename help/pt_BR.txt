@@ -612,6 +612,11 @@ A pasta Fontes, no Painel de Controle, mostra todas as fontes instaladas.
 
 @ power | Opções de energia | energia; suspender; hibernar; bateria; desligar a tela; tampa
 As Opções de energia, no Painel de Controle, definem quando a tela se apaga e o computador entra em suspensão, o que o botão de energia e o fechamento da tampa fazem, e mostram a carga da bateria.
+# Para manter a tela ligada por um tempo
+1. Clique no balão no fim da barra de tarefas para abrir a Central de Ações e escolha Manter ativo. Nenhuma proteção de tela começa, a tela continua ligada e o computador não entra em suspensão sozinho.
+2. Uma xícara de café ao lado do relógio mostra que está ligado. Clique nela para desligar.
+- Clique com o botão direito em Manter ativo para que ele se desligue sozinho depois de uma, duas ou quatro horas.
+- Fazer logoff o desliga. Bloquear o computador e fechar a tampa funcionam como sempre.
 ! deskpad-control power | Abrir as Opções de energia
 
 @ admin-tools | Ferramentas Administrativas | Ferramentas Administrativas; Gerenciador de Dispositivos; Serviços; Visualizador de Eventos; Informações do Sistema; Gerenciamento de disco; Limpeza de Disco

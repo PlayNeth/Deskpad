@@ -612,6 +612,11 @@ Le dossier Polices, dans le Panneau de configuration, affiche toutes les polices
 
 @ power | Options d'alimentation | alimentation; veille; mise en veille; veille prolongée; batterie; extinction de l'écran; capot
 Options d'alimentation, dans le Panneau de configuration, règle le moment où l'écran s'éteint et où l'ordinateur se met en veille, l'action du bouton d'alimentation et de la fermeture du capot, et affiche la charge de la batterie.
+# Pour garder l'écran allumé un moment
+1. Cliquez sur la bulle au bout de la barre des tâches pour ouvrir le Centre de notifications, puis choisissez Garder actif. Aucun écran de veille ne démarre, l'écran reste allumé et l'ordinateur ne se met pas en veille de lui-même.
+2. Une tasse de café à côté de l'horloge indique qu'il est activé. Cliquez dessus pour le désactiver.
+- Cliquez avec le bouton droit sur Garder actif pour qu'il se désactive au bout d'une, deux ou quatre heures.
+- La fermeture de session le désactive. Le verrouillage de l'ordinateur et la fermeture du capot fonctionnent comme d'habitude.
 ! deskpad-control power | Ouvrir les Options d'alimentation
 
 @ admin-tools | Outils d'administration | Outils d'administration; Gestionnaire de périphériques; Services; Observateur d'événements; Informations système; Gestion des disques; Nettoyage de disque

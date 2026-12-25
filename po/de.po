@@ -21890,3 +21890,22 @@ msgstr "Geschlossene Registerkarte wieder öffnen\tStrg+Umschalt+T"
 
 msgid "Close Tab\tCtrl+W"
 msgstr "Registerkarte schließen\tStrg+W"
+msgid "Keep Awake"
+msgstr "Wach halten"
+
+msgid "Keep Awake is on. Click to turn it off."
+msgstr "\"Wach halten\" ist aktiviert. Zum Deaktivieren klicken."
+
+msgid "Keep Awake is on until %s. Click to turn it off."
+msgstr "\"Wach halten\" ist bis %s aktiviert. Zum Deaktivieren klicken."
+
+msgid "Until I Turn It Off"
+msgstr "Bis zum Deaktivieren"
+
+msgid "For %d Hour"
+msgid_plural "For %d Hours"
+msgstr[0] "%d Stunde lang"
+msgstr[1] "%d Stunden lang"
+
+msgid "Turn Off"
+msgstr "Deaktivieren"

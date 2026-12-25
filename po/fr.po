@@ -21890,3 +21890,22 @@ msgstr "Rouvrir l'onglet fermé\tCtrl+Maj+T"
 
 msgid "Close Tab\tCtrl+W"
 msgstr "Fermer l'onglet\tCtrl+W"
+msgid "Keep Awake"
+msgstr "Garder actif"
+
+msgid "Keep Awake is on. Click to turn it off."
+msgstr "Garder actif est activé. Cliquez pour le désactiver."
+
+msgid "Keep Awake is on until %s. Click to turn it off."
+msgstr "Garder actif est activé jusqu'à %s. Cliquez pour le désactiver."
+
+msgid "Until I Turn It Off"
+msgstr "Jusqu'à ce que je le désactive"
+
+msgid "For %d Hour"
+msgid_plural "For %d Hours"
+msgstr[0] "Pendant %d heure"
+msgstr[1] "Pendant %d heures"
+
+msgid "Turn Off"
+msgstr "Désactiver"
