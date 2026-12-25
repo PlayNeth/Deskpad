@@ -81,17 +81,29 @@ const char *i18n_thousands(void)
 	return thousands;
 }
 
-void i18n_clock(char *out, size_t n, const struct tm *tm, int h24)
+static void clock_text(char *out, size_t n, const struct tm *tm, int h24, const char *sec)
 {
 	if (h24) {
-		strftime(out, n, "%H:%M", tm);
+		snprintf(out, n, "%02d:%02d%s", tm->tm_hour, tm->tm_min, sec);
 		return;
 	}
 	char ap[16] = "";
 	strftime(ap, sizeof ap, "%p", tm);
 	if (!*ap)
 		snprintf(ap, sizeof ap, "%s", tm->tm_hour < 12 ? "AM" : "PM");
-	snprintf(out, n, "%d:%02d %s", (tm->tm_hour + 11) % 12 + 1, tm->tm_min, ap);
+	snprintf(out, n, "%d:%02d%s %s", (tm->tm_hour + 11) % 12 + 1, tm->tm_min, sec, ap);
+}
+
+void i18n_clock(char *out, size_t n, const struct tm *tm, int h24)
+{
+	clock_text(out, n, tm, h24, "");
+}
+
+void i18n_clock_seconds(char *out, size_t n, const struct tm *tm, int h24)
+{
+	char sec[16];
+	snprintf(sec, sizeof sec, ":%02d", tm->tm_sec);
+	clock_text(out, n, tm, h24, sec);
 }
 
 static int order(const char *a, const char *b)

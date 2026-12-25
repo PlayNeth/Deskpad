@@ -59,6 +59,7 @@ extern int tb_ngroups, tb_g_hover, tb_g_pressed, tb_g_button;
 
 /* taskbar_draw.c */
 void tb_clock_text(char *out, size_t n);
+void tb_clock_changed(const char *now);   /* (it shows something else: no more drawn than that takes) */
 void tb_task_icon(Client *c, int x, int y);
 
 /* taskbar.c */

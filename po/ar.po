@@ -22224,3 +22224,9 @@ msgstr "لم تتبق مساحة تقريباً على القرص %.200s."
 
 msgid "To free some by deleting files that are no longer needed, click here."
 msgstr "لتحرير مساحة بحذف الملفات التي لم تعد مطلوبة، انقر هنا."
+
+msgid "Show seconds"
+msgstr "إظهار الثواني"
+
+msgid "Show week numbers in the calendar"
+msgstr "إظهار أرقام الأسابيع في التقويم"

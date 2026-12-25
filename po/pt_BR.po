@@ -19519,3 +19519,9 @@ msgstr "Quase não há mais espaço em disco em %.200s."
 
 msgid "To free some by deleting files that are no longer needed, click here."
 msgstr "Para liberar espaço excluindo arquivos desnecessários, clique aqui."
+
+msgid "Show seconds"
+msgstr "Mostrar os segundos"
+
+msgid "Show week numbers in the calendar"
+msgstr "Mostrar os números das semanas no calendário"

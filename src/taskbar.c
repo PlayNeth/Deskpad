@@ -274,9 +274,10 @@ int taskbar_tick(void)
 	char clk[40];
 	tb_clock_text(clk, sizeof clk);
 	if (strcmp(clk, tb_shown_clock) != 0)
-		taskbar_draw();
+		tb_clock_changed(clk);
 	time_t t = time(NULL);
-	int next = (int)(60 - t % 60) * 1000 + 50;
+	int next = settings.show_clock && settings.clock_seconds && !(settings.auto_hide && tb_hidden) ? next_second_ms()
+	                                                                                              : (int)(60 - t % 60) * 1000 + 50;
 	if (tb_hide_due >= 0) {
 		long left = tb_hide_due - now_ms();
 		if (left <= 0) {

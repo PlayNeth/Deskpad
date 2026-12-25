@@ -49,6 +49,7 @@ Pasek zadań biegnie wzdłuż krawędzi ekranu. Zawiera przycisk Start, ikony pa
 - Kliknij prawym przyciskiem myszy puste miejsce paska zadań, aby otworzyć Menedżera zadań i właściwości paska zadań.
 - Kliknij zegar, aby wyświetlić kalendarz.
 - We właściwościach paska zadań można wybrać krawędź ekranu, przy której się znajduje, oraz to, czy ma się ukrywać.
+- Tam również opcja Pokaż sekundy dodaje sekundy do zegara, a opcja Pokaż numery tygodni w kalendarzu umieszcza numer każdego tygodnia (ISO 8601) przed jego dniami.
 ! deskpad-control taskbar | Otwórz Właściwości paska zadań i menu Start
 
 @ windows | Praca z oknami | okna; minimalizuj; maksymalizuj; przywróć; zamknij; przenieś; zmień rozmiar; przyciąganie; pasek tytułu; zawsze na wierzchu

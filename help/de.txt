@@ -49,6 +49,7 @@ Die Taskleiste verläuft an einem Bildschirmrand. Sie enthält die Startschaltfl
 - Klicken Sie mit der rechten Maustaste auf eine freie Stelle der Taskleiste, um den Task-Manager und die Eigenschaften der Taskleiste aufzurufen.
 - Klicken Sie auf die Uhr, um einen Kalender anzuzeigen.
 - In den Eigenschaften der Taskleiste legen Sie fest, an welchem Bildschirmrand sie liegt und ob sie automatisch ausgeblendet wird.
+- Dort fügt "Sekunden anzeigen" der Uhr die Sekunden hinzu, und "Kalenderwochen im Kalender anzeigen" stellt den Tagen jeder Woche ihre Nummer (ISO 8601) voran.
 ! deskpad-control taskbar | Eigenschaften von Taskleiste und Startmenü öffnen
 
 @ windows | Arbeiten mit Fenstern | Fenster; minimieren; maximieren; wiederherstellen; schließen; verschieben; Größe ändern; andocken; Titelleiste; immer im Vordergrund

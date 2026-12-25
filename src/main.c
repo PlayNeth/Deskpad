@@ -324,6 +324,8 @@ static void settings_load(void)
 	snprintf(settings.tray_hidden, sizeof settings.tray_hidden, "%s", config_get(c, "tray", "hidden", ""));
 	settings.volume_icon = config_bool(c, "taskbar", "volume_icon", 1);
 	settings.clock_24h = config_bool(c, "taskbar", "clock_24h", 1);
+	settings.clock_seconds = config_bool(c, "taskbar", "clock_seconds", 0);
+	settings.week_numbers = config_bool(c, "taskbar", "week_numbers", 0);
 	settings.show_quick_launch = config_bool(c, "taskbar", "show_quick_launch", 1);
 	settings.modern = strcmp(config_get(c, "taskbar", "buttons", "icons"), "labels") != 0;
 	const char *edge = config_get(c, "taskbar", "edge", "bottom");
@@ -1184,19 +1186,24 @@ static void handle(XEvent *e)
 int wm_pct = 100;
 int wm_rtl;
 
-void wm_present(const Surface *s, Window win, int w, int h)
+void wm_present_part(const Surface *s, Window win, int w, int x, int y, int pw, int ph)
 {
 	int menus = fx_own_begin(dpy);   /* (an open menu's shadow stays on it: the taskbar's drawn as the clock goes on) */
 	if (!s->mirror)
-		XCopyArea(dpy, s->pm, win, draw_gc(), 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+		XCopyArea(dpy, s->pm, win, draw_gc(), x, y, (unsigned)pw, (unsigned)ph, x, y);
 	else {
 		/* (flipped across its width into a picture of the window: Deskpad's windows all have the screen's visual) */
 		Surface to = {.pic = XRenderCreatePicture(dpy, win, XRenderFindVisualFormat(dpy, DefaultVisual(dpy, screen)), 0, NULL)};
-		draw_flipped_part(&to, s->pic, 0, 0, 0, 0, w, h);
+		draw_flipped_part(&to, s->pic, x, y, w - x - pw, y, pw, ph);
 		XRenderFreePicture(dpy, to.pic);
 	}
 	if (menus)
 		fx_own_end(dpy);
+}
+
+void wm_present(const Surface *s, Window win, int w, int h)
+{
+	wm_present_part(s, win, w, 0, 0, w, h);
 }
 
 /* the display opened, and what there is to know about its screen; -1 when it's of no use */

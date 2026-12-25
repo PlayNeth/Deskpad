@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """desktest.py PROGRAMS FOLDER XSERVER [PART...]: what's by the clock, used as it's meant to be, on an X server of its own:
-Keep Awake, and the low disk space warning. Prints problems only."""
-import os, re, subprocess, sys, time
+Keep Awake, the low disk space warning, the clock's seconds and the calendar's weeks. Prints problems only."""
+import datetime, os, re, subprocess, sys, time
 from PIL import ImageGrab
 
 PROGS, DIR, XSERVER = sys.argv[1:4]
@@ -44,6 +44,11 @@ def tray(name, secs=8):
     return window(name, secs, 16)
 
 
+def sized(w, h, secs=5):   # (a window of that size, whatever it's called)
+    return until(lambda: next((tuple(int(v) for v in m.groups()) for m in re.finditer(r'\s%dx%d[+-]-?\d+[+-]-?\d+\s+\+(-?\d+)\+(-?\d+)' % (w, h),
+                                                                                    run('xwininfo', '-root', '-tree'))), None), secs)
+
+
 def click(x, y, button=1, wait=0.4):
     run('xdotool', 'mousemove', int(x), int(y), 'click', button)
     time.sleep(wait)
@@ -82,7 +87,7 @@ class Session:
                 sys.exit(say('the X server did not start') or 1)
             num += c
         os.environ.update(DISPLAY=':' + num.decode().strip(), HOME=home, XDG_CONFIG_HOME=home + '/c', XDG_STATE_HOME=home + '/s',
-                          XDG_DATA_HOME=home + '/d', XDG_CACHE_HOME=home + '/k', LANG='en_US.UTF-8', DESKTEST_LOG=LOG)
+                          XDG_DATA_HOME=home + '/d', XDG_CACHE_HOME=home + '/k', LANG=env.get('LANG', 'en_US.UTF-8'), DESKTEST_LOG=LOG)
         run('xprop', '-root', '-f', '_DESKPAD_AUTOSTARTED', '32c', '-set', '_DESKPAD_AUTOSTARTED', '1')
         self.env = {**os.environ, **env}
         if 'BEFORE' in env:   # (programs of ours in the place of Deskpad's)
@@ -307,7 +312,142 @@ def lowdisk():
     s.end()
 
 
-for f in awake, lowdisk:
+# ---------- the clock's seconds, and the calendar's weeks ----------
+def weeks():
+    y0 = datetime.date(1601, 1, 1)
+    want, d = {}, y0
+    while d.year < 9999:
+        if 1970 <= d.year <= 2100 or (d.month == 1 and d.day < 8) or (d.month == 12 and d.day > 24) or (d.month == 2 and d.day > 26):
+            want.setdefault(d.year, []).append(d.isocalendar()[1])
+        d += datetime.timedelta(1)
+    got = [[int(v) for v in l.split()] for l in open(DIR + '/weeks.txt')]
+    for y, w in want.items():
+        if got[y - 1601] != w:
+            say(f'the weeks of {y} are not what they are in Python')
+            break
+    if got[-1] != [(datetime.date(2027, 1, 1) + datetime.timedelta(n - 1)).isocalendar()[1] for n in range(-40, 41)]:
+        say('days counted past a month are in other weeks')
+
+
+def clock():
+    weeks()
+    s = Session('[taskbar]\nclock_seconds = false\n\n[notifications]\nlow_disk = false\n', LD_PRELOAD=DIR + '/shim.so', DESKTEST_COPIES='1')
+
+    def copies(secs):   # (but for the tray's icons', which are other programs' windows)
+        n = len(log())
+        time.sleep(secs)
+        return [tuple(int(v) for v in l.split()[1].split('x')) for l in log()[n:] if l.startswith('copied') and not l.endswith('16x16')]
+
+    # (set in Taskbar and Start Menu Properties)
+    if len(copies(3)) > 2:
+        say('without seconds, the taskbar is drawn as time goes')
+    p = subprocess.Popen([PROGS + '/deskpad-control', 'taskbar'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not until(lambda: 'Taskbar' in run('xdotool', 'getactivewindow', 'getwindowname')):
+        say('Taskbar and Start Menu Properties did not open')
+    time.sleep(0.6)
+    x, y, w, h = active()
+    click(x + 200, y + 352), click(x + 40, y + 374), click(x + 213, y + h - 21)
+    if not until(lambda: p.poll() is not None):
+        say('Taskbar and Start Menu Properties did not close')
+        p.kill()
+    p.wait()
+    conf = open(s.conf).read()
+    if 'clock_seconds = true' not in conf or 'week_numbers = true' not in conf:
+        say('not turned on in Taskbar and Start Menu Properties:', [l for l in conf.splitlines() if 'clock' in l or 'week' in l])
+        return s.end()
+    time.sleep(1.5)
+
+    # (each second, in the second: and only the clock is drawn)
+    vol, center = tray('deskpad-volume'), tray('deskpad-actioncenter')
+    box = ((vol or (850, 0))[0] + 18, 742, center[0] - 4, 766)
+    was, bar, late, end = screen(box).tobytes(), screen((0, 741, box[0], 768)).tobytes(), [], time.time() + 6.3
+    pid = s.wm.pid
+    wrote, n = int(re.search(r'syscw: (\d+)', open(f'/proc/{pid}/io').read())[1]), len(log())
+    while time.time() < end:
+        now = screen(box).tobytes()
+        if now != was:
+            was = now
+            late.append(time.time() % 1)
+        time.sleep(0.01)
+    wrote = (int(re.search(r'syscw: (\d+)', open(f'/proc/{pid}/io').read())[1]) - wrote - 3 * (len(log()) - n)) / 6.3
+    if len(late) not in (6, 7) or sorted(late)[len(late) // 2] > 0.2:
+        say('in 6 seconds it changed at these parts of a second:', ', '.join(f'{v:.2f}' for v in late))
+    if screen((0, 741, box[0], 768)).tobytes() != bar:
+        say('the rest of the taskbar moved as the clock went on')
+    if wrote > 15:
+        say(f'the desktop writes {wrote:.0f} times a second')
+    got = copies(5)
+    if not 4 <= len(got) <= 6 or any(w > 100 or h > 22 for w, h in got):
+        say('in 5 seconds these were drawn:', got)
+    run('xdotool', 'key', 'super')   # (under the Start menu too)
+    time.sleep(1)
+    a = screen(box).tobytes()
+    time.sleep(1.5)
+    if screen(box).tobytes() == a:
+        say('the Start menu open: it stands still')
+    run('xdotool', 'key', 'Escape')
+    calendar(s, 'from Sunday', 6)
+    s.end()
+    have = subprocess.run(['locale', '-a'], capture_output=True, text=True).stdout.lower()
+    monday = next((l for l in ('de_DE', 'fr_FR', 'es_ES', 'it_IT', 'pl_PL', 'ru_RU') if l.lower() + '.utf8' in have), None)
+    conf = '[taskbar]\nclock_seconds = true\nweek_numbers = true\n\n[notifications]\nlow_disk = false\n'
+    if monday:
+        s = Session(conf, LANG=monday + '.UTF-8')
+        calendar(s, 'from Monday', 0)
+        s.end()
+    s = Session(conf, DESKPAD_RTL='1')   # (right to left: the clock at the left, the numbers at the calendar's right)
+    calendar(s, 'right to left', 6, True)
+    s.end()
+
+
+def calendar(s, what, first, rtl=False):   # (first: the day its weeks start on, as Python counts them)
+    c = tray('deskpad-actioncenter')
+    click(c[0] + (45 if rtl else -30), c[1] + 8)
+    at = sized(428, 200)
+    if not at:
+        say(what + ': the calendar did not open, or has no room for the weeks')
+        return
+
+    def ink(cell, row, full):   # (what's written there, as how dark each pixel is: the numbers' column is -1)
+        x = 12 + 24 + cell * 26 if cell >= 0 else 12
+        w = 26 if cell >= 0 else 21
+        if rtl:
+            x = 428 - x - w
+        p = screen((at[0] + x, at[1] + 12 + 24 + 20 + row * 18, at[0] + x + w, at[1] + 12 + 24 + 20 + row * 18 + 17)).getchannel('R')
+        p = p.point(lambda v: min(255, max(0, (255 - v) * 255 // (255 - full))))
+        b = p.point(lambda v: 255 * (v > 40)).getbbox()
+        return p.crop(b) if b else None
+
+    def same(a, b):
+        return a and b and a.size == b.size and max(abs(p - q) for p, q in zip(a.tobytes(), b.tobytes())) < 40
+
+    today = datetime.date.today()
+    y, m, seen, digits = today.year, today.month, 0, {}
+    for _ in range(13):   # (a year on: every number a day can have too is held against how that day's is written)
+        one = datetime.date(y, m, 1)
+        start = one - datetime.timedelta((one.weekday() - first) % 7)
+        cells = [start + datetime.timedelta(i) for i in range(42)]
+        for i, d in enumerate(cells):
+            if d.month == m and d != today and d.day not in digits:
+                digits[d.day] = ink(i % 7, i // 7, 0)
+        for row in range(6):
+            week = next(d for d in cells[row * 7:row * 7 + 7] if d.weekday() == 3).isocalendar()[1]
+            if week in digits:
+                seen += 1
+                if not same(ink(-1, row, 10), digits[week]):
+                    say(f'{what}: {one:%B %Y}, line {row + 1} is not week {week}')
+                    screen().save(f'{DIR}/{what}.png')
+                    return
+        run('xdotool', 'key', 'Next')
+        time.sleep(0.3)
+        y, m = (y, m + 1) if m < 12 else (y + 1, 1)
+    if seen < 30:
+        say(f'{what}: only {seen} numbers were looked at')
+    screen().save(f'{DIR}/{what}.png')
+    run('xdotool', 'key', 'Escape')
+
+
+for f in awake, lowdisk, clock:
     if not PARTS or f.__name__ in PARTS:
         part = f.__name__
         try:

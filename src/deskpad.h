@@ -38,6 +38,7 @@ static inline int wm_lg(int p)   /* (the screen's pixels to logical ones, rounde
  * drawn as usual, left to right, into a Surface marked mirror (its text and icons drawn flipped where they go), and
  * flipped on its way to the screen (wm_present); the pointer's x is flipped coming in (wm_flip) */
 extern int wm_rtl;
+void wm_present_part(const Surface *s, Window win, int w, int x, int y, int pw, int ph);   /* (pw x ph of it, from x, y of s; win is w wide) */
 void wm_present(const Surface *s, Window win, int w, int h);   /* (s's top-left w x h onto win: screen pixels) */
 static inline KeySym wm_arrow(KeySym k)   /* (Left and Right as they point on a mirrored screen) */
 {
@@ -140,6 +141,7 @@ typedef struct Client {
 typedef struct {
 	int always_on_top;            /* [taskbar] always_on_top: windows can't cover it; maximized ones stop above it */
 	int show_clock, clock_24h;    /* [taskbar] show_clock, clock_24h */
+	int clock_seconds, week_numbers;   /* [taskbar]: the clock's seconds; the weeks' numbers in its calendar */
 	int volume_icon;              /* [taskbar] volume_icon: the speaker in the tray (deskpad-volume --tray) */
 	int show_quick_launch;        /* [taskbar] show_quick_launch (classic) */
 	int modern;                   /* [taskbar] buttons = icons (modern: grouped, pinned) | labels (classic) */
@@ -395,6 +397,7 @@ void calendar_toggle(int x, int y);
 void calendar_close(void);
 int calendar_is_open(void);
 int calendar_handle(XEvent *e);
+int next_second_ms(void);            /* ms until the time of day's next second has begun */
 int calendar_tick(void);             /* ms to the clock's next second while open, or -1 */
 
 /* apps.c */

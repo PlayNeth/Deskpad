@@ -51,16 +51,16 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
-#: src/calendar.c:65 src/calendar.c:176
+#: src/calendar.c:68 src/calendar.c:180
 msgid "Date/Time Properties..."
 msgstr ""
 
-#: src/calendar.c:108
+#: src/calendar.c:111
 #, c-format
 msgid "%B %Y"
 msgstr ""
 
-#: src/calendar.c:167
+#: src/calendar.c:171
 #, c-format
 msgid "%A, %x"
 msgstr ""
@@ -83,10 +83,11 @@ msgstr ""
 
 #: src/run.c:199 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:586 apps/cpl/desktop_pages.c:879 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:514 apps/cpl/mousedev.c:501 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:698 apps/cpl/system.c:260 apps/cpl/taskbar.c:503 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:633 apps/explorer/open.c:293 apps/explorer/open.c:415 apps/explorer/progress.c:96 apps/explorer/progress.c:327 daemons/polkit/main.c:470 daemons/lock/main.c:571 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:960 apps/taskmgr/main.c:160 apps/taskmgr/main.c:251 apps/taskmgr/main.c:615 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:188 apps/paint/advdlg.c:112 apps/paint/advdlg.c:259 apps/paint/advdlg.c:480 apps/paint/advdlg.c:562 apps/paint/advtools.c:363 apps/paint/main.c:634 apps/paint/main.c:659 apps/paint/main.c:705 apps/paint/main.c:1054 apps/archive/extract.c:354 apps/archive/main.c:384 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:742 apps/security/main.c:1054 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:442 apps/cleanup/main.c:566 apps/cleanup/main.c:619 apps/clock/main.c:451 apps/programs/main.c:365 apps/programs/main.c:1224 apps/programs/main.c:1250 apps/programs/main.c:1273 apps/programs/main.c:1292 apps/programs/run.c:854 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:317 apps/screenrec/main.c:444 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:448 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:304 apps/works/box.c:49 apps/works/print.c:297 apps/works/tools.c:659 common/browse.c:398 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
 #: src/run.c:198 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:583 apps/cpl/desktop_pages.c:876 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:511 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:327 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:697 apps/cpl/system.c:257 apps/cpl/taskbar.c:508 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:568 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:250 apps/taskmgr/procs.c:556 apps/media/viewer.c:880 apps/moviemaker/export.c:556 apps/moviemaker/fxdlg.c:331 apps/moviemaker/titles.c:325 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:621 apps/notepad/devdlg.c:684 apps/notepad/dialogs.c:452 apps/paint/advdlg.c:110 apps/paint/advdlg.c:257 apps/paint/advdlg.c:478 apps/paint/advdlg.c:560 apps/paint/advtools.c:363 apps/paint/main.c:708 apps/paint/main.c:1057 apps/archive/extract.c:352 apps/archive/main.c:382 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:578 apps/cleanup/main.c:700 apps/clock/main.c:448 apps/programs/run.c:264 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:446 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:302 apps/works/box.c:47 apps/works/print.c:295 apps/works/tools.c:657 common/browse.c:375 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:202 common/ui_dialog.c:210 common/ui_keys.c:269
+#: src/run.c:198 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:583 apps/cpl/desktop_pages.c:876 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:511 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:327 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:697 apps/cpl/system.c:257 apps/cpl/taskbar.c:510 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:568 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:250 apps/taskmgr/procs.c:556 apps/media/viewer.c:880 apps/moviemaker/export.c:556 apps/moviemaker/fxdlg.c:331 apps/moviemaker/titles.c:325 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:621 apps/notepad/devdlg.c:684 apps/notepad/dialogs.c:452 apps/paint/advdlg.c:110 apps/paint/advdlg.c:257 apps/paint/advdlg.c:478 apps/paint/advdlg.c:560 apps/paint/advtools.c:363 apps/paint/main.c:708 apps/paint/main.c:1057 apps/archive/extract.c:352 apps/archive/main.c:382 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:578 apps/cleanup/main.c:700 apps/clock/main.c:448 apps/programs/run.c:264 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:446 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:302 apps/works/box.c:47 apps/works/print.c:295 apps/works/tools.c:657 common/browse.c:375 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:202 common/ui_dialog.c:210 common/ui_keys.c:269
 msgid "OK"
 msgstr ""
 
-#: src/run.c:199 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:586 apps/cpl/desktop_pages.c:879 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:514 apps/cpl/mousedev.c:501 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:698 apps/cpl/system.c:260 apps/cpl/taskbar.c:509 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:541 apps/explorer/open.c:272 apps/explorer/open.c:394 apps/explorer/progress.c:96 apps/explorer/progress.c:327 daemons/polkit/main.c:470 daemons/lock/main.c:571 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:960 apps/taskmgr/main.c:160 apps/taskmgr/main.c:251 apps/taskmgr/main.c:615 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:188 apps/paint/advdlg.c:112 apps/paint/advdlg.c:259 apps/paint/advdlg.c:480 apps/paint/advdlg.c:562 apps/paint/advtools.c:363 apps/paint/main.c:640 apps/paint/main.c:665 apps/paint/main.c:711 apps/paint/main.c:1060 apps/archive/extract.c:354 apps/archive/main.c:384 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:742 apps/security/main.c:1054 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:404 apps/cleanup/main.c:528 apps/cleanup/main.c:581 apps/clock/main.c:451 apps/programs/main.c:365 apps/programs/main.c:1224 apps/programs/main.c:1250 apps/programs/main.c:1273 apps/programs/main.c:1292 apps/programs/run.c:854 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:317 apps/screenrec/main.c:444 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:448 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:304 apps/works/box.c:49 apps/works/print.c:297 apps/works/tools.c:659 common/browse.c:398 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
+#: src/run.c:199 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:586 apps/cpl/desktop_pages.c:879 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:514 apps/cpl/mousedev.c:501 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:698 apps/cpl/system.c:260 apps/cpl/taskbar.c:511 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:541 apps/explorer/open.c:272 apps/explorer/open.c:394 apps/explorer/progress.c:96 apps/explorer/progress.c:327 daemons/polkit/main.c:470 daemons/lock/main.c:571 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:960 apps/taskmgr/main.c:160 apps/taskmgr/main.c:251 apps/taskmgr/main.c:615 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:188 apps/paint/advdlg.c:112 apps/paint/advdlg.c:259 apps/paint/advdlg.c:480 apps/paint/advdlg.c:562 apps/paint/advtools.c:363 apps/paint/main.c:640 apps/paint/main.c:665 apps/paint/main.c:711 apps/paint/main.c:1060 apps/archive/extract.c:354 apps/archive/main.c:384 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:742 apps/security/main.c:1054 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:404 apps/cleanup/main.c:528 apps/cleanup/main.c:581 apps/clock/main.c:451 apps/programs/main.c:365 apps/programs/main.c:1224 apps/programs/main.c:1250 apps/programs/main.c:1273 apps/programs/main.c:1292 apps/programs/run.c:854 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:317 apps/screenrec/main.c:444 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:448 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:304 apps/works/box.c:49 apps/works/print.c:297 apps/works/tools.c:659 common/browse.c:398 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
 msgid "Cancel"
 msgstr ""
 
@@ -98,7 +99,7 @@ msgstr ""
 msgid "Run"
 msgstr ""
 
-#: src/taskbar.c:48 src/taskbar_draw.c:109 src/taskbar_draw.c:225 apps/cpl/padservice.c:41 apps/cpl/taskbar.c:37 apps/cpl/taskbar.c:42 apps/services/main.c:549 apps/services/main.c:633 apps/services/main.c:764 apps/clock/main.c:559 apps/clock/main.c:659 apps/clock/main.c:850 apps/clock/main.c:857
+#: src/taskbar.c:48 src/taskbar_draw.c:154 src/taskbar_draw.c:272 apps/cpl/padservice.c:41 apps/cpl/taskbar.c:37 apps/cpl/taskbar.c:42 apps/services/main.c:549 apps/services/main.c:633 apps/services/main.c:764 apps/clock/main.c:559 apps/clock/main.c:659 apps/clock/main.c:850 apps/clock/main.c:857
 msgid "Start"
 msgstr ""
 
@@ -257,12 +258,13 @@ msgstr ""
 msgid "Shut Down..."
 msgstr ""
 
-#: src/tray.c:300 src/tray.c:330 apps/cpl/taskbar.c:614 apps/cpl/taskbar.c:617 apps/notepad/main.c:1148
+#: src/tray.c:300 src/tray.c:330 apps/cpl/taskbar.c:628 apps/cpl/taskbar.c:631 apps/notepad/main.c:1148
 msgid "Customize..."
 msgstr ""
 
 #: src/userdirs.c:19 apps/cpl/taskbar.c:716 apps/explorer/desktop.c:96 apps/explorer/desktop.c:512 apps/explorer/desktop_input.c:348 apps/explorer/desktop_ops.c:97 apps/explorer/desktop_ops.c:186 apps/explorer/desktop_ops.c:200 apps/explorer/desktop_ops.c:213 apps/explorer/desktop_ops.c:231 apps/explorer/desktop_ops.c:388 apps/explorer/desktop_ops.c:496 apps/explorer/desktop_ops.c:514 apps/sysinfo/main.c:200 apps/sysinfo/main.c:224
 #: src/userdirs.c:19 apps/cpl/taskbar.c:722 apps/explorer/desktop.c:96 apps/explorer/desktop.c:506 apps/explorer/desktop_input.c:329 apps/explorer/desktop_ops.c:97 apps/explorer/desktop_ops.c:186 apps/explorer/desktop_ops.c:200 apps/explorer/desktop_ops.c:213 apps/explorer/desktop_ops.c:231 apps/explorer/desktop_ops.c:302 apps/explorer/desktop_ops.c:404 apps/explorer/desktop_ops.c:422 apps/sysinfo/main.c:200 apps/sysinfo/main.c:224
+#: src/userdirs.c:19 apps/cpl/taskbar.c:736 apps/explorer/desktop.c:96 apps/explorer/desktop.c:506 apps/explorer/desktop_input.c:329 apps/explorer/desktop_ops.c:97 apps/explorer/desktop_ops.c:186 apps/explorer/desktop_ops.c:200 apps/explorer/desktop_ops.c:213 apps/explorer/desktop_ops.c:231 apps/explorer/desktop_ops.c:302 apps/explorer/desktop_ops.c:404 apps/explorer/desktop_ops.c:422 apps/sysinfo/main.c:200 apps/sysinfo/main.c:224
 msgid "Desktop"
 msgstr ""
 
@@ -723,6 +725,7 @@ msgid "No more resolutions can be added. Remove one first."
 msgstr ""
 
 #: apps/cpl/advdisplay.c:662 apps/cpl/advdisplay.c:686 apps/cpl/advdisplay.c:811 apps/cpl/controllers.c:218 apps/cpl/desktop_pages.c:536 apps/cpl/desktop_pages.c:694 apps/cpl/desktop_pages.c:1055 apps/cpl/desktop_pages.c:1154 apps/cpl/display.c:487 apps/cpl/eventsounds.c:244 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:395 apps/cpl/keyboard.c:482 apps/cpl/looks.c:398 apps/cpl/mouse.c:587 apps/cpl/padservice.c:873 apps/cpl/power.c:371 apps/cpl/sounds.c:737 apps/cpl/taskbar.c:365 apps/cpl/winfonts.c:220 apps/explorer/desktop.c:96 apps/explorer/open.c:80 daemons/connections/main.c:289
+#: apps/cpl/advdisplay.c:662 apps/cpl/advdisplay.c:686 apps/cpl/advdisplay.c:811 apps/cpl/controllers.c:218 apps/cpl/desktop_pages.c:536 apps/cpl/desktop_pages.c:694 apps/cpl/desktop_pages.c:1055 apps/cpl/desktop_pages.c:1154 apps/cpl/display.c:487 apps/cpl/eventsounds.c:244 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:395 apps/cpl/keyboard.c:482 apps/cpl/looks.c:398 apps/cpl/mouse.c:587 apps/cpl/padservice.c:873 apps/cpl/power.c:371 apps/cpl/sounds.c:737 apps/cpl/taskbar.c:367 apps/cpl/winfonts.c:220 apps/explorer/desktop.c:96 daemons/connections/main.c:289
 msgid ""
 "The settings couldn't be saved.\n"
 "Check that ~/.config/deskpad can be written to."
@@ -748,7 +751,7 @@ msgstr ""
 msgid "Refresh rate"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:722 apps/cpl/hotkeys_page.c:352 apps/cpl/keyboard.c:597 apps/cpl/printers.c:318 apps/cpl/printers.c:546 apps/cpl/slideshow.c:299 apps/cpl/spelling.c:168 apps/cpl/spelling.c:199 apps/cpl/taskbar.c:703 apps/cpl/taskbar.c:740 apps/cpl/users.c:868 apps/explorer/network.c:432 daemons/connections/bluetooth.c:702 daemons/connections/form.c:295 daemons/connections/wireless.c:599 apps/media/player.c:1236 apps/media/player.c:1240 apps/archive/newarc.c:336 apps/security/main.c:628 apps/security/main.c:1164 apps/programs/main.c:317 apps/programs/main.c:365 apps/programs/main.c:1197 apps/programs/main.c:1224 apps/programs/main.c:1250 apps/write/boxes.c:334
+#: apps/cpl/advdisplay.c:722 apps/cpl/hotkeys_page.c:352 apps/cpl/keyboard.c:597 apps/cpl/printers.c:318 apps/cpl/printers.c:546 apps/cpl/slideshow.c:299 apps/cpl/spelling.c:168 apps/cpl/spelling.c:199 apps/cpl/taskbar.c:717 apps/cpl/taskbar.c:754 apps/cpl/users.c:868 apps/explorer/network.c:432 daemons/connections/bluetooth.c:702 daemons/connections/form.c:295 daemons/connections/wireless.c:599 apps/media/player.c:1236 apps/media/player.c:1240 apps/archive/newarc.c:336 apps/security/main.c:628 apps/security/main.c:1164 apps/programs/main.c:317 apps/programs/main.c:365 apps/programs/main.c:1197 apps/programs/main.c:1224 apps/programs/main.c:1250 apps/write/boxes.c:334
 msgid "Remove"
 msgstr ""
 
@@ -796,7 +799,7 @@ msgstr ""
 msgid "Modeline:"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:749 apps/cpl/graphics.c:294 apps/cpl/graphics.c:343 apps/cpl/printers.c:459 apps/cpl/regional.c:518 apps/cpl/spelling.c:169 apps/cpl/spelling.c:170 apps/cpl/spelling.c:194 apps/cpl/taskbar.c:702 apps/cpl/taskbar.c:739 apps/archive/edit.c:147 apps/archive/edit.c:157 apps/archive/edit.c:159 apps/archive/edit.c:162 apps/archive/main.c:778 apps/sheet/condui.c:556 apps/write/boxes.c:334
+#: apps/cpl/advdisplay.c:749 apps/cpl/graphics.c:294 apps/cpl/graphics.c:343 apps/cpl/printers.c:459 apps/cpl/regional.c:518 apps/cpl/spelling.c:169 apps/cpl/spelling.c:170 apps/cpl/spelling.c:194 apps/cpl/taskbar.c:716 apps/cpl/taskbar.c:753 apps/archive/edit.c:147 apps/archive/edit.c:157 apps/archive/edit.c:159 apps/archive/edit.c:162 apps/archive/main.c:778 apps/sheet/condui.c:556 apps/write/boxes.c:334
 msgid "Add"
 msgstr ""
 
@@ -1229,6 +1232,7 @@ msgstr ""
 
 #: apps/cpl/controllers.c:365 apps/cpl/mousedev.c:770 apps/cpl/regional.c:556 apps/cpl/system.c:332 apps/cpl/taskbar.c:750 apps/cpl/users.c:701 apps/explorer/driveprops.c:165 apps/explorer/props.c:706 daemons/connections/netprops.c:413 apps/firewall/main.c:566 apps/devices/main.c:1081 apps/services/main.c:500 apps/sheet/format.c:464 apps/sheet/format.c:488 apps/sheet/main.c:821 apps/sheet/main.c:1030
 #: apps/cpl/controllers.c:365 apps/cpl/mousedev.c:770 apps/cpl/regional.c:556 apps/cpl/system.c:332 apps/cpl/taskbar.c:756 apps/cpl/users.c:701 apps/explorer/driveprops.c:165 apps/explorer/props.c:687 daemons/connections/netprops.c:413 apps/firewall/main.c:566 apps/devices/main.c:1081 apps/services/main.c:500 apps/sheet/format.c:464 apps/sheet/format.c:488 apps/sheet/main.c:821 apps/sheet/main.c:1030
+#: apps/cpl/controllers.c:365 apps/cpl/mousedev.c:770 apps/cpl/regional.c:556 apps/cpl/system.c:332 apps/cpl/taskbar.c:770 apps/cpl/users.c:701 apps/explorer/driveprops.c:165 apps/explorer/props.c:687 daemons/connections/netprops.c:413 apps/firewall/main.c:566 apps/devices/main.c:1081 apps/services/main.c:500 apps/sheet/format.c:464 apps/sheet/format.c:488 apps/sheet/main.c:821 apps/sheet/main.c:1030
 msgid "General"
 msgstr ""
 
@@ -1240,7 +1244,7 @@ msgstr ""
 msgid "Triggers"
 msgstr ""
 
-#: apps/cpl/controllers.c:365 apps/cpl/power.c:498 apps/cpl/taskbar.c:756 daemons/connections/netprops.c:430 apps/firewall/main.c:566
+#: apps/cpl/controllers.c:365 apps/cpl/power.c:498 apps/cpl/taskbar.c:770 daemons/connections/netprops.c:430 apps/firewall/main.c:566
 msgid "Advanced"
 msgstr ""
 
@@ -2435,7 +2439,7 @@ msgstr ""
 msgid "Window menu"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:24 apps/cpl/taskbar.c:733 apps/magnifier/main.c:250
+#: apps/cpl/hotkeys_page.c:24 apps/cpl/taskbar.c:747 apps/magnifier/main.c:250
 msgid "Always on top"
 msgstr ""
 
@@ -5174,139 +5178,147 @@ msgstr ""
 msgid "Untitled - Notepad"
 msgstr ""
 
-#: apps/cpl/taskbar.c:105 apps/cpl/taskbar.c:736 apps/charmap/main.c:582 apps/sheet/main.c:194 apps/works/print.c:281
+#: apps/cpl/taskbar.c:105 apps/cpl/taskbar.c:750 apps/charmap/main.c:582 apps/sheet/main.c:194 apps/works/print.c:281
 msgid "All"
 msgstr ""
 
-#: apps/cpl/taskbar.c:365 common/applets.h:30
+#: apps/cpl/taskbar.c:367 common/applets.h:30
 msgid "Taskbar and Start Menu"
 msgstr ""
 
-#: apps/cpl/taskbar.c:391 daemons/volume/main.c:99 daemons/volume/main.c:256 daemons/volume/main.c:277 daemons/volume/main.c:279 apps/media/player.c:1043
+#: apps/cpl/taskbar.c:393 daemons/volume/main.c:99 daemons/volume/main.c:256 daemons/volume/main.c:277 daemons/volume/main.c:279 apps/media/player.c:1043
 msgid "Volume"
 msgstr ""
 
-#: apps/cpl/taskbar.c:391 apps/explorer/tree.c:505 daemons/notify/center.c:424 daemons/connections/main.c:242 daemons/connections/wireless.c:400 daemons/connections/wireless.c:587 apps/taskmgr/apps.c:1161 apps/sysinfo/main.c:48
+#: apps/cpl/taskbar.c:393 apps/explorer/tree.c:505 daemons/notify/center.c:424 daemons/connections/main.c:242 daemons/connections/wireless.c:400 daemons/connections/wireless.c:587 apps/taskmgr/apps.c:1161 apps/sysinfo/main.c:48
 msgid "Network"
 msgstr ""
 
-#: apps/cpl/taskbar.c:392 apps/taskmgr/sensors.c:103 apps/devices/main.c:550
+#: apps/cpl/taskbar.c:394 apps/taskmgr/sensors.c:103 apps/devices/main.c:550
 msgid "Battery"
 msgstr ""
 
-#: apps/cpl/taskbar.c:392 daemons/notify/center.c:423 daemons/connections/main.c:242 apps/devices/main.c:35
+#: apps/cpl/taskbar.c:394 daemons/notify/center.c:423 daemons/connections/main.c:242 apps/devices/main.c:35
 msgid "Bluetooth"
 msgstr ""
 
-#: apps/cpl/taskbar.c:393 apps/programs/main.c:147 apps/programs/tray.c:108
+#: apps/cpl/taskbar.c:395 apps/programs/main.c:147 apps/programs/tray.c:108
 msgid "Updates"
 msgstr ""
 
-#: apps/cpl/taskbar.c:393 daemons/notify/center.c:424 daemons/notify/keepawake.c:107
+#: apps/cpl/taskbar.c:395 daemons/notify/center.c:424 daemons/notify/keepawake.c:107
 msgid "Keep Awake"
 msgstr ""
 
-#: apps/cpl/taskbar.c:489
+#: apps/cpl/taskbar.c:491
 msgid "Warn me when a disk is running out of space"
 msgstr ""
 
-#: apps/cpl/taskbar.c:491
+#: apps/cpl/taskbar.c:493
 msgid "Customize Notifications"
 msgstr ""
 
-#: apps/cpl/taskbar.c:497
+#: apps/cpl/taskbar.c:499
 msgid "Ticked icons show in the notification area; the others wait behind its arrow."
 msgstr ""
 
-#: apps/cpl/taskbar.c:505
+#: apps/cpl/taskbar.c:507
 msgid "No program has an icon there now."
 msgstr ""
 
-#: apps/cpl/taskbar.c:536
+#: apps/cpl/taskbar.c:540
 msgid "A button per program, with pinned programs (modern)"
 msgstr ""
 
-#: apps/cpl/taskbar.c:537
+#: apps/cpl/taskbar.c:541
 msgid "A button per window, with Quick Launch (classic)"
 msgstr ""
 
-#: apps/cpl/taskbar.c:538 apps/cpl/taskbar.c:566
+#: apps/cpl/taskbar.c:542 apps/cpl/taskbar.c:573
 msgid "Taskbar location:"
 msgstr ""
 
-#: apps/cpl/taskbar.c:538 apps/cpl/taskbar.c:575 apps/cpl/taskbar.c:579
+#: apps/cpl/taskbar.c:542 apps/cpl/taskbar.c:582 apps/cpl/taskbar.c:586
 msgid "Desktops:"
 msgstr ""
 
-#: apps/cpl/taskbar.c:553
-msgid "Taskbar buttons:"
-msgstr ""
-
-#: apps/cpl/taskbar.c:568 apps/welcome/main.c:51 apps/welcome/main.c:256 apps/sheet/format.c:488 apps/sheet/main.c:189 apps/sheet/main.c:194 apps/sheet/main.c:827 apps/write/main.c:822 apps/show/main.c:1117
-msgid "Bottom"
-msgstr ""
-
-#: apps/cpl/taskbar.c:568 apps/welcome/main.c:51 apps/welcome/main.c:256 apps/sheet/format.c:488 apps/sheet/main.c:189 apps/sheet/main.c:194 apps/sheet/main.c:826 apps/write/main.c:822 apps/show/main.c:1117
-msgid "Top"
-msgstr ""
-
-#: apps/cpl/taskbar.c:568 apps/welcome/main.c:51 apps/welcome/main.c:256 apps/sheet/format.c:488 apps/sheet/main.c:194 apps/sheet/main.c:825 apps/write/boxes.c:247 apps/write/boxes.c:330 apps/write/main.c:822
-msgid "Left"
-msgstr ""
-
-#: apps/cpl/taskbar.c:568 apps/welcome/main.c:51 apps/welcome/main.c:256 apps/sheet/format.c:488 apps/sheet/main.c:194 apps/sheet/main.c:826 apps/write/boxes.c:247 apps/write/boxes.c:330 apps/write/main.c:822
-msgid "Right"
-msgstr ""
-
-#: apps/cpl/taskbar.c:595
-msgid "Keep the taskbar on top of other windows"
-msgstr ""
-
-#: apps/cpl/taskbar.c:596 apps/welcome/main.c:268
-msgid "Auto-hide the taskbar"
-msgstr ""
-
-#: apps/cpl/taskbar.c:597
-msgid "Show taskbar on secondary monitors"
-msgstr ""
-
-#: apps/cpl/taskbar.c:598
-msgid "Show Quick Launch (classic buttons)"
-msgstr ""
-
-#: apps/cpl/taskbar.c:599
-msgid "Show the clock"
-msgstr ""
-
-#: apps/cpl/taskbar.c:600
+#: apps/cpl/taskbar.c:546 apps/cpl/taskbar.c:607
 msgid "Use a 24-hour clock"
 msgstr ""
 
-#: apps/cpl/taskbar.c:616
-msgid "Notification area icons:"
+#: apps/cpl/taskbar.c:547 apps/cpl/taskbar.c:610
+msgid "Show seconds"
 msgstr ""
 
-#: apps/cpl/taskbar.c:622
-msgid "Tip: right-click a program in the Start menu, or its button on the taskbar, to pin it."
+#: apps/cpl/taskbar.c:560
+msgid "Taskbar buttons:"
+msgstr ""
+
+#: apps/cpl/taskbar.c:575 apps/welcome/main.c:51 apps/welcome/main.c:256 apps/sheet/format.c:488 apps/sheet/main.c:189 apps/sheet/main.c:194 apps/sheet/main.c:827 apps/write/main.c:822 apps/show/main.c:1117
+msgid "Bottom"
+msgstr ""
+
+#: apps/cpl/taskbar.c:575 apps/welcome/main.c:51 apps/welcome/main.c:256 apps/sheet/format.c:488 apps/sheet/main.c:189 apps/sheet/main.c:194 apps/sheet/main.c:826 apps/write/main.c:822 apps/show/main.c:1117
+msgid "Top"
+msgstr ""
+
+#: apps/cpl/taskbar.c:575 apps/welcome/main.c:51 apps/welcome/main.c:256 apps/sheet/format.c:488 apps/sheet/main.c:194 apps/sheet/main.c:825 apps/write/boxes.c:247 apps/write/boxes.c:330 apps/write/main.c:822
+msgid "Left"
+msgstr ""
+
+#: apps/cpl/taskbar.c:575 apps/welcome/main.c:51 apps/welcome/main.c:256 apps/sheet/format.c:488 apps/sheet/main.c:194 apps/sheet/main.c:826 apps/write/boxes.c:247 apps/write/boxes.c:330 apps/write/main.c:822
+msgid "Right"
+msgstr ""
+
+#: apps/cpl/taskbar.c:602
+msgid "Keep the taskbar on top of other windows"
+msgstr ""
+
+#: apps/cpl/taskbar.c:603 apps/welcome/main.c:268
+msgid "Auto-hide the taskbar"
+msgstr ""
+
+#: apps/cpl/taskbar.c:604
+msgid "Show taskbar on secondary monitors"
+msgstr ""
+
+#: apps/cpl/taskbar.c:605
+msgid "Show Quick Launch (classic buttons)"
+msgstr ""
+
+#: apps/cpl/taskbar.c:606
+msgid "Show the clock"
+msgstr ""
+
+#: apps/cpl/taskbar.c:612
+msgid "Show week numbers in the calendar"
 msgstr ""
 
 #: apps/cpl/taskbar.c:630
-msgid "Start menu"
+msgid "Notification area icons:"
 msgstr ""
 
-#: apps/cpl/taskbar.c:632
-msgid "Show Run..."
-msgstr ""
-
-#: apps/cpl/taskbar.c:633
-msgid "Show Log Off"
-msgstr ""
-
-#: apps/cpl/taskbar.c:641
-msgid "Keyboard shortcuts"
+#: apps/cpl/taskbar.c:636
+msgid "Tip: right-click a program in the Start menu, or its button on the taskbar, to pin it."
 msgstr ""
 
 #: apps/cpl/taskbar.c:644
+msgid "Start menu"
+msgstr ""
+
+#: apps/cpl/taskbar.c:646
+msgid "Show Run..."
+msgstr ""
+
+#: apps/cpl/taskbar.c:647
+msgid "Show Log Off"
+msgstr ""
+
+#: apps/cpl/taskbar.c:655
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: apps/cpl/taskbar.c:658
 msgid ""
 "Windows key: open the Start menu\n"
 "Windows+R: Run...\n"
@@ -5314,92 +5326,92 @@ msgid ""
 "Alt+Tab: switch windows    Alt+F4: close a window"
 msgstr ""
 
-#: apps/cpl/taskbar.c:652
+#: apps/cpl/taskbar.c:666
 msgid "Moving windows"
 msgstr ""
 
-#: apps/cpl/taskbar.c:654
+#: apps/cpl/taskbar.c:668
 msgid "Snap windows dragged to the edge of the screen"
 msgstr ""
 
-#: apps/cpl/taskbar.c:655
+#: apps/cpl/taskbar.c:669
 msgid "Alt+drag moves a window, Alt+right-drag sizes it"
 msgstr ""
 
-#: apps/cpl/taskbar.c:655
+#: apps/cpl/taskbar.c:669
 msgid "Open programs where they were last time"
 msgstr ""
 
-#: apps/cpl/taskbar.c:668
+#: apps/cpl/taskbar.c:682
 msgid "A middle-click on a taskbar button closes the window"
 msgstr ""
 
-#: apps/cpl/taskbar.c:682
+#: apps/cpl/taskbar.c:696
 msgid ""
 "GTK programs leave out their own minimize, maximize\n"
 "and close buttons, and get Deskpad's title bar instead.\n"
 "Takes effect for programs started afterwards."
 msgstr ""
 
-#: apps/cpl/taskbar.c:685 apps/cpl/winfonts.c:269
+#: apps/cpl/taskbar.c:699 apps/cpl/winfonts.c:269
 msgid "Title bars"
 msgstr ""
 
-#: apps/cpl/taskbar.c:687
+#: apps/cpl/taskbar.c:701
 msgid "Give GTK programs a Windows title bar"
 msgstr ""
 
-#: apps/cpl/taskbar.c:693
+#: apps/cpl/taskbar.c:707
 msgid "Programs that keep their own title bar"
 msgstr ""
 
-#: apps/cpl/taskbar.c:696
+#: apps/cpl/taskbar.c:710
 msgid ""
 "For programs that draw their own buttons (some Electron\n"
 "apps). Their window class, e.g. discord."
 msgstr ""
 
-#: apps/cpl/taskbar.c:717
+#: apps/cpl/taskbar.c:731
 msgid "Match programs by window class (e.g. firefox, mpv) to apply rules when they open."
 msgstr ""
 
-#: apps/cpl/taskbar.c:722 apps/devices/main.c:1156
+#: apps/cpl/taskbar.c:736 apps/devices/main.c:1156
 msgid "Class"
 msgstr ""
 
-#: apps/cpl/taskbar.c:722
+#: apps/cpl/taskbar.c:736
 msgid "No Frame"
 msgstr ""
 
-#: apps/cpl/taskbar.c:722
+#: apps/cpl/taskbar.c:736
 msgid "On Top"
 msgstr ""
 
-#: apps/cpl/taskbar.c:727 apps/cpl/taskbar.c:730
+#: apps/cpl/taskbar.c:741 apps/cpl/taskbar.c:744
 msgid "Window class:"
 msgstr ""
 
-#: apps/cpl/taskbar.c:727 apps/cpl/taskbar.c:734
+#: apps/cpl/taskbar.c:741 apps/cpl/taskbar.c:748
 msgid "Desktop:"
 msgstr ""
 
-#: apps/cpl/taskbar.c:732
+#: apps/cpl/taskbar.c:746
 msgid "No title bar"
 msgstr ""
 
-#: apps/cpl/taskbar.c:736 apps/taskmgr/sensors.c:190 apps/disks/smart.c:310
+#: apps/cpl/taskbar.c:750 apps/taskmgr/sensors.c:190 apps/disks/smart.c:310
 msgid "Current"
 msgstr ""
 
-#: apps/cpl/taskbar.c:756
+#: apps/cpl/taskbar.c:770
 msgid "Windows"
 msgstr ""
 
-#: apps/cpl/taskbar.c:756
+#: apps/cpl/taskbar.c:770
 msgid "Window Rules"
 msgstr ""
 
-#: apps/cpl/taskbar.c:758
+#: apps/cpl/taskbar.c:772
 msgid "Taskbar and Start Menu Properties"
 msgstr ""
 

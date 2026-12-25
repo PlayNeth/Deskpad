@@ -1,10 +1,12 @@
 /* The clock's flyout: a click on the taskbar's clock opens a month's calendar beside an analog clock (as in
  * Windows 2000's Date/Time Properties), the time and the date under it, and a way into Date/Time Properties.
  * It holds the pointer and the keyboard as the menus do: a click anywhere else, or Escape, closes it; the arrows
- * (or Page Up and Page Down, or the wheel) go through the months, Home back to this one. */
+ * (or Page Up and Page Down, or the wheel) go through the months, Home back to this one. The weeks' numbers (ISO 8601)
+ * stand before them when that's asked for (Taskbar and Start Menu). */
 #define _GNU_SOURCE
 #include "deskpad.h"
 #include "clockface.h"
+#include "isoweek.h"
 
 #include <X11/keysym.h>
 #include <langinfo.h>
@@ -13,11 +15,12 @@
 #include <string.h>
 #include <time.h>
 
-#define W 404
+#define W (404 + WEEKS_W)
 #define H 200
 #define CELL_W 26
 #define CELL_H 18
-#define CAL_X 12
+#define WEEKS_W (settings.week_numbers ? 24 : 0)   /* (their numbers, before the days) */
+#define CAL_X (12 + WEEKS_W)
 #define CAL_Y 12
 #define CLOCK_R 62
 
@@ -64,7 +67,7 @@ static void link_rect(int *x, int *y, int *w, int *h)
 {
 	const char *t = _("Date/Time Properties...");
 	*w = font_width(font, t, -1) + 8, *h = 18;
-	*x = CAL_X - 4, *y = H - 24;
+	*x = CAL_X - WEEKS_W - 4, *y = H - 24;
 }
 
 static int inside(int px, int py, int x, int y, int w, int h)
@@ -111,8 +114,11 @@ static void draw(void)
 
 	/* the days: a white sheet, the week's days along its top */
 	int gy = CAL_Y + 24;
-	fill(pm, CAL_X, gy, gw, CELL_H * 7 + 4, C_WINDOW);
-	bevel(pm, CAL_X - 2, gy - 2, gw + 4, CELL_H * 7 + 8, BEVEL_SUNKEN);
+	int sx = CAL_X - WEEKS_W;
+	fill(pm, sx, gy, gw + WEEKS_W, CELL_H * 7 + 4, C_WINDOW);
+	bevel(pm, sx - 2, gy - 2, gw + WEEKS_W + 4, CELL_H * 7 + 8, BEVEL_SUNKEN);
+	if (WEEKS_W)
+		line(pm, CAL_X - 2, gy + CELL_H + 4, CAL_X - 2, gy + CELL_H * 7, C_SHADOW);
 	int fw = first_weekday();
 	for (int i = 0; i < 7; i++) {
 		struct tm d = {.tm_wday = (fw + i) % 7};
@@ -132,6 +138,11 @@ static void draw(void)
 	}
 	line(pm, CAL_X + 4, gy + CELL_H, CAL_X + gw - 5, gy + CELL_H, C_SHADOW);
 	int start = (weekday_of(1, month, year) - fw + 7) % 7;
+	for (int row = 0; WEEKS_W && row < 6; row++) {   /* (a week that starts on a Sunday is Monday to Saturday's: its Thursday's) */
+		char t[16];
+		snprintf(t, sizeof t, "%d", iso_week(year, month + 1, row * 7 - start + 1 + (4 - fw + 7) % 7));
+		font_draw(font, &buf, sx + (WEEKS_W - 2 - font_width(font, t, -1)) / 2, gy + CELL_H + 2 + row * CELL_H + 13, C_ACTIVE1, t, -1);
+	}
 	int pm_days = days_in((month + 11) % 12, month ? year : year - 1), n = days_in(month, year);
 	for (int cell = 0; cell < 42; cell++) {
 		int day = cell - start + 1, other = 0;
@@ -155,14 +166,7 @@ static void draw(void)
 	int cx = CAL_X + gw + (W - CAL_X - gw) / 2, cy = CAL_Y + CLOCK_R + 4;
 	clockface_draw(&buf, cx, cy, CLOCK_R + 4, tm.tm_hour, tm.tm_min, tm.tm_sec);
 	char tt[32], dt[128];
-	if (settings.clock_24h)
-		strftime(tt, sizeof tt, "%H:%M:%S", &tm);
-	else {   /* (as the taskbar's: an hour without its zero; AM/PM where the locale has none) */
-		char ap[16] = "";
-		strftime(ap, sizeof ap, "%p", &tm);
-		snprintf(tt, sizeof tt, "%d:%02d:%02d %s", (tm.tm_hour + 11) % 12 + 1, tm.tm_min, tm.tm_sec,
-		         *ap ? ap : tm.tm_hour < 12 ? "AM" : "PM");
-	}
+	i18n_clock_seconds(tt, sizeof tt, &tm, settings.clock_24h);
 	/* TRANSLATORS: the date under the calendar's clock (strftime: %A the weekday, %x the date) */
 	strftime(dt, sizeof dt, _("%A, %x"), &tm);
 	BFont *tf = time_font ? time_font : font_bold;
@@ -339,6 +343,13 @@ int calendar_handle(XEvent *e)
 	return 0;
 }
 
+int next_second_ms(void)
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_REALTIME, &ts);
+	return (int)(1000 - ts.tv_nsec / 1000000) + 5;
+}
+
 /* (while it's open: its clock's hands move every second) */
 int calendar_tick(void)
 {
@@ -346,7 +357,5 @@ int calendar_tick(void)
 		return -1;
 	if (time(NULL) != drawn)   /* (the loop asks after every event: a redraw only once a second) */
 		draw();
-	struct timespec ts;
-	clock_gettime(CLOCK_REALTIME, &ts);
-	return (int)(1000 - ts.tv_nsec / 1000000) + 5;
+	return next_second_ms();
 }

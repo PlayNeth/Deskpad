@@ -11,7 +11,52 @@ void tb_clock_text(char *out, size_t n)
 	time_t t = time(NULL);
 	struct tm tm;
 	localtime_r(&t, &tm);
-	i18n_clock(out, n, &tm, settings.clock_24h);
+	(settings.clock_seconds ? i18n_clock_seconds : i18n_clock)(out, n, &tm, settings.clock_24h);
+}
+
+/* room for the clock's text whatever its digits are, so it doesn't move, nor what's beside it, as they change */
+static int clock_text_w(const char *clk)
+{
+	char wide[40];
+	int most = 0, w = 0;
+	for (char c = '0'; c <= '9'; c++)
+		if (font_width(font, &c, 1) > w)
+			w = font_width(font, &c, 1), most = c;
+	snprintf(wide, sizeof wide, "%s", clk);
+	for (char *p = wide; *p; p++)
+		if (*p >= '0' && *p <= '9')
+			*p = (char)most;
+	return font_width(font, wide, -1);
+}
+
+static int clock_x, clock_y, clock_w, clock_h;   /* (where its text is, as the bar was last drawn; no width: it isn't there) */
+
+static void draw_clock(const char *clk)
+{
+	font_draw_fit(font, &tb_buf, clock_x, clock_y + (clock_h - font_height(font)) / 2 + font_ascent(font), clock_w, C_TEXT, clk);
+}
+
+void tb_clock_changed(const char *now)
+{
+	size_t i = 0;   /* (the same but for its digits: it's as wide as it was) */
+	while (now[i] && (now[i] == tb_shown_clock[i] ||
+	                  (now[i] >= '0' && now[i] <= '9' && tb_shown_clock[i] >= '0' && tb_shown_clock[i] <= '9')))
+		i++;
+	int same = !now[i] && !tb_shown_clock[i], hidden = settings.auto_hide && tb_hidden;
+	if (!settings.clock_seconds || !same || !clock_w || !tb_bar || hidden) {
+		if (hidden)   /* (nothing of it's to be seen: it's drawn when the bar comes up) */
+			snprintf(tb_shown_clock, sizeof tb_shown_clock, "%s", now);
+		else
+			taskbar_draw();
+		return;
+	}
+	snprintf(tb_shown_clock, sizeof tb_shown_clock, "%s", now);
+	draw_at(0, 0, wm_pct);
+	fill(tb_buf.pm, clock_x, clock_y, clock_w, clock_h, C_FACE);
+	draw_clock(now);
+	draw_at_end();
+	wm_present_part(&tb_buf, tb_bar, tb_is_vertical() ? TASKBAR_SIDE_W : sw, wm_px(clock_x), wm_px(clock_y),
+	                wm_px(clock_x + clock_w) - wm_px(clock_x), wm_px(clock_y + clock_h) - wm_px(clock_y));
 }
 
 /* a toolbar's start: an etched line, then the raised grip */
@@ -135,12 +180,14 @@ static void draw_vertical(void)
 	tb_clock_text(clk, sizeof clk);
 	snprintf(tb_shown_clock, sizeof tb_shown_clock, "%s", clk);
 	int bot = bh - 4;
+	clock_w = 0;
 	if (settings.show_clock) {
 		bot -= 22;
 		bevel(pm, ix, bot, iw, 20, BEVEL_THIN_IN);
-		int tw = font_width(font, clk, -1);
-		font_draw_fit(font, &tb_buf, ix + (iw - tw > 4 ? (iw - tw) / 2 : 4),
-		              bot + (20 - font_height(font)) / 2 + font_ascent(font), iw - 8, C_TEXT, clk);
+		int tw = clock_text_w(clk);
+		clock_x = ix + (iw - tw > 8 ? (iw - tw) / 2 : 4), clock_w = iw - tw > 8 ? tw : iw - 8;
+		clock_y = bot + 1, clock_h = 18;
+		draw_clock(clk);
 		tb_clock_x0 = ix, tb_clock_x1 = ix + iw;
 		bot -= 4;
 	} else
@@ -228,18 +275,18 @@ static void draw_horizontal(int lsw)
 	char clk[40];
 	tb_clock_text(clk, sizeof clk);
 	snprintf(tb_shown_clock, sizeof tb_shown_clock, "%s", clk);
-	int clock_w = settings.show_clock ? font_width(font, clk, -1) + 22 : 0, icons_w = tray_width();
-	int tail_w = tray_tail_width() ? tray_tail_width() + (clock_w ? 4 : 8) : 0;
-	int area_w = clock_w + tail_w + (icons_w ? icons_w + (clock_w ? 4 : 8) : 0);
+	int room = settings.show_clock ? clock_text_w(clk) + 22 : 0, icons_w = tray_width();   /* (the clock's) */
+	int tail_w = tray_tail_width() ? tray_tail_width() + (room ? 4 : 8) : 0;
+	int area_w = room + tail_w + (icons_w ? icons_w + (room ? 4 : 8) : 0);
 	int right = lsw - DESK_W - 2;   /* (the show desktop button takes the far right) */
 	int area_x = right - area_w, clock_r = right - tail_w;
 	tb_area_right = right;
-	tb_clock_x0 = clock_w ? clock_r - clock_w : -1, tb_clock_x1 = clock_r;
+	tb_clock_x0 = room ? clock_r - room : -1, tb_clock_x1 = clock_r;
+	clock_x = clock_r - room + 11, clock_w = room ? room - 22 : 0, clock_y = by + 1, clock_h = TASK_H - 2;
 	if (area_w) {   /* (no clock and no icons: no notification area at all) */
 		bevel(pm, area_x, by, area_w, TASK_H, BEVEL_THIN_IN);
-		if (clock_w)
-			font_draw(font, &tb_buf, clock_r - clock_w + 11, by + (TASK_H - font_height(font)) / 2 + font_ascent(font),
-			          C_TEXT, clk, -1);
+		if (room)
+			draw_clock(clk);
 	} else
 		area_x = right;
 
@@ -275,7 +322,7 @@ static void draw_horizontal(int lsw)
 		bevel(pm, dx + 1, by, DESK_W - 1, TASK_H, BEVEL_THIN_IN);
 	else if (tb_desk_hover)
 		bevel(pm, dx + 1, by, DESK_W - 1, TASK_H, BEVEL_THIN_OUT);
-	tray_place(area_x + (clock_w || !tail_w ? 4 : 6), by + 3, right - tail_w + (clock_w ? 0 : 4));
+	tray_place(area_x + (room || !tail_w ? 4 : 6), by + 3, right - tail_w + (room ? 0 : 4));
 
 	if (settings.modern) {   /* a button per program, pinned ones first */
 		tb_ntasks = 0;

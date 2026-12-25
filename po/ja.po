@@ -21849,3 +21849,9 @@ msgstr "%.200s のディスク領域がほとんど残っていません。"
 
 msgid "To free some by deleting files that are no longer needed, click here."
 msgstr "不要なファイルを削除して領域を解放するには、ここをクリックしてください。"
+
+msgid "Show seconds"
+msgstr "秒を表示する"
+
+msgid "Show week numbers in the calendar"
+msgstr "カレンダーに週番号を表示する"

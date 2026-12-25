@@ -21999,3 +21999,9 @@ msgstr "На диске %.200s почти не осталось места."
 
 msgid "To free some by deleting files that are no longer needed, click here."
 msgstr "Чтобы освободить место, удалив ненужные файлы, щелкните здесь."
+
+msgid "Show seconds"
+msgstr "Показывать секунды"
+
+msgid "Show week numbers in the calendar"
+msgstr "Показывать номера недель в календаре"

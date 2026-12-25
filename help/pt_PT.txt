@@ -49,6 +49,7 @@ A barra de tarefas percorre uma das margens do ecrã. Contém o botão Iniciar, 
 - Clique com o botão direito do rato numa parte vazia da barra de tarefas para aceder ao Gestor de tarefas e às propriedades da barra de tarefas.
 - Clique no relógio para ver um calendário.
 - As propriedades da barra de tarefas definem em que margem do ecrã fica e se se oculta automaticamente.
+- Também aí, Mostrar os segundos acrescenta os segundos ao relógio, e Mostrar os números das semanas no calendário coloca o número de cada semana (ISO 8601) antes dos respetivos dias.
 ! deskpad-control taskbar | Abrir Propriedades da Barra de tarefas e do menu Iniciar
 
 @ windows | Trabalhar com janelas | janelas; minimizar; maximizar; restaurar; fechar; mover; redimensionar; encaixar; barra de título; sempre visível

@@ -49,6 +49,7 @@ La barra de tareas recorre un borde de la pantalla. Contiene el botón Inicio, l
 - Haga clic con el botón secundario en una parte vacía de la barra de tareas para abrir el Administrador de tareas y las propiedades de la barra de tareas.
 - Haga clic en el reloj para ver un calendario.
 - Las propiedades de la barra de tareas eligen en qué borde de la pantalla está y si se oculta sola.
+- Allí también, Mostrar los segundos agrega los segundos al reloj y Mostrar los números de semana en el calendario pone el número de cada semana (ISO 8601) delante de sus días.
 ! deskpad-control taskbar | Abrir Propiedades de la barra de tareas y del menú Inicio
 
 @ windows | Trabajar con ventanas | ventanas; minimizar; maximizar; restaurar; cerrar; mover; cambiar tamaño; acoplar; barra de título; siempre visible

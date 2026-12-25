@@ -49,6 +49,7 @@ The taskbar runs along an edge of the screen. It holds the Start button, the Qui
 - Right-click an empty part of the taskbar for Task Manager and the taskbar's properties.
 - Click the clock for a calendar.
 - The taskbar's properties choose which edge of the screen it is on, and whether it hides itself.
+- There too, Show seconds adds the seconds to the clock, and Show week numbers in the calendar puts each week's number (ISO 8601) before its days.
 ! deskpad-control taskbar | Open Taskbar and Start Menu Properties
 
 @ windows | Working with windows | windows; minimize; maximize; restore; close; move; resize; snap; title bar; always on top

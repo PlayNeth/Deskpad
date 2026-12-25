@@ -10,5 +10,6 @@ cc -std=c11 -D_DEFAULT_SOURCE -O1 -g -fsanitize=address,undefined -Wall -Wextra 
 	"$T/disks.c" "$R/daemons/notify/disks.c" "$R/common/"{sys,config}.c -lX11 -o "$D/disks" 2>&1 || exit 1
 mkdir -p "$D/sys" && HOME=$D XDG_CONFIG_HOME= "$D/disks" "$D/sys" 2>&1 | head -30
 [ ${PIPESTATUS[0]} = 0 ] || echo "disks: ended with an error"
+cc -std=c11 -O1 -g -fsanitize=address,undefined -Wall -Wextra -I"$R/common" "$T/weeks.c" -o "$D/weeks" 2>&1 && "$D/weeks" > "$D/weeks.txt" || exit 1
 P=$1; shift
 python3 "$T/desktest.py" "$P" "$D" "${XSERVER:-Xvfb}" "$@"

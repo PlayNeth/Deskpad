@@ -34,6 +34,7 @@ int i18n_language_is(const char *code);   /* (that language, "ar", in any of its
 /* the taskbar's clock: "15:07", or Windows' "3:07 PM" (AM/PM in English where the language has no words
    for them, as in Portuguese) */
 void i18n_clock(char *out, size_t n, const struct tm *tm, int h24);
+void i18n_clock_seconds(char *out, size_t n, const struct tm *tm, int h24);   /* ("15:07:32", "3:07:32 PM") */
 /* names in the user's alphabetical order (accented letters with their base letter; case not counting in the
    C locale either), and "file2" before "file10" for i18n_natural(). Never 0 for different strings. */
 int i18n_collate(const char *a, const char *b);

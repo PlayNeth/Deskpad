@@ -21849,3 +21849,9 @@ msgstr "%.200s 上幾乎沒有剩餘磁碟空間。"
 
 msgid "To free some by deleting files that are no longer needed, click here."
 msgstr "若要刪除不再需要的檔案以釋放空間，請按一下這裡。"
+
+msgid "Show seconds"
+msgstr "顯示秒"
+
+msgid "Show week numbers in the calendar"
+msgstr "在行事曆中顯示週數"

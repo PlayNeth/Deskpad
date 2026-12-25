@@ -1,7 +1,8 @@
 /* shim.so, preloaded into the desktop and what it starts: the screen's turning off (DPMS: Xvfb has none), the screen saver's
  * and standing by's commands only written down ($DESKTEST_LOG), not done; time gone by faster: each second left alone
  * counts as a minute, and so does each of a timer of half a minute or more ($DESKTEST_FAST); and the disks there are, and how
- * full, as two files say ($DESKTEST_MOUNTS, a mount table; $DESKTEST_SPACE, lines of "FOLDER MB-IN-ALL MB-LEFT"). */
+ * full, as two files say ($DESKTEST_MOUNTS, a mount table; $DESKTEST_SPACE, lines of "FOLDER MB-IN-ALL MB-LEFT"). What the desktop copies to
+ * its windows is written down too, when that's asked for ($DESKTEST_COPIES). */
 #define _GNU_SOURCE
 #include <X11/Xlib.h>
 #include <X11/extensions/sync.h>
@@ -103,6 +104,16 @@ int statvfs(const char *path, struct statvfs *v)
 	if (f)
 		fclose(f);
 	return found;
+}
+
+int XCopyArea(Display *d, Drawable from, Drawable to, GC gc, int sx, int sy, unsigned w, unsigned h, int x, int y)
+{
+	static int (*real)(Display *, Drawable, Drawable, GC, int, int, unsigned, unsigned, int, int);
+	if (!real)
+		*(void **)&real = dlsym(RTLD_NEXT, "XCopyArea");
+	if (getenv("DESKTEST_COPIES"))
+		note("copied %ux%u", w, h);
+	return real(d, from, to, gc, sx, sy, w, h, x, y);
 }
 
 int execl(const char *path, const char *arg, ...)

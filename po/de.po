@@ -21924,3 +21924,9 @@ msgstr "Auf %.200s ist fast kein Speicherplatz mehr vorhanden."
 
 msgid "To free some by deleting files that are no longer needed, click here."
 msgstr "Klicken Sie hier, um durch Löschen nicht mehr benötigter Dateien Speicherplatz freizugeben."
+
+msgid "Show seconds"
+msgstr "Sekunden anzeigen"
+
+msgid "Show week numbers in the calendar"
+msgstr "Kalenderwochen im Kalender anzeigen"

@@ -10,7 +10,7 @@
 #include <unistd.h>
 
 static UiSheet *sheet;
-static Widget *preview, *on_top, *auto_hide, *multi_mon, *edge_c, *desk_c, *quick, *clock_, *clock24,
+static Widget *preview, *on_top, *auto_hide, *multi_mon, *edge_c, *desk_c, *quick, *clock_, *clock24, *seconds, *weeks,
               *show_run, *show_logoff, *frame_gtk, *nf_list, *nf_edit, *nf_add, *nf_remove,
               *style_icons, *style_labels, *snap, *alt_drag, *remember, *mid_close;
 static Widget *rule_list, *rule_cls, *rule_nf, *rule_above, *rule_desk, *rule_add, *rule_rm;
@@ -68,7 +68,7 @@ static void draw_preview(Widget *wd, Surface *s)
 		time_t now = time(NULL);
 		struct tm tm;
 		localtime_r(&now, &tm);
-		i18n_clock(t, sizeof t, &tm, clock24->value);
+		(seconds->value ? i18n_clock_seconds : i18n_clock)(t, sizeof t, &tm, clock24->value);
 		int tw = font_width(f, t, -1) + 16;
 		bevel(pm, right - 3 - tw, tb_y + 3, tw, tb_h - 5, BEVEL_THIN_IN);
 		font_draw(f, s, right - 3 - tw + 8, cy - font_height(f) / 2 + font_ascent(f), C_TEXT, t, -1);
@@ -85,7 +85,7 @@ static void draw_preview(Widget *wd, Surface *s)
 
 static void changed(Widget *wd)
 {
-	clock24->disabled = !clock_->value;
+	clock24->disabled = seconds->disabled = weeks->disabled = !clock_->value;
 	quick->disabled = style_icons->value;   /* (modern: pinned programs are on the taskbar itself) */
 	nf_remove->disabled = nf_list->value < 0;
 	if (rule_rm && rule_list)
@@ -352,6 +352,8 @@ static void apply(UiWindow *uw)
 	config_set(c, "taskbar", "buttons", style_icons->value ? "icons" : "labels");
 	config_set_bool(c, "taskbar", "show_clock", clock_->value);
 	config_set_bool(c, "taskbar", "clock_24h", clock24->value);
+	config_set_bool(c, "taskbar", "clock_seconds", seconds->value);
+	config_set_bool(c, "taskbar", "week_numbers", weeks->value);
 	config_set_bool(c, "start", "show_run", show_run->value);
 	config_set_bool(c, "start", "show_log_off", show_logoff->value);
 	config_set_bool(c, "windows", "frame_gtk_apps", frame_gtk->value);
@@ -525,10 +527,12 @@ static void tray_customize_clicked(Widget *w)
 typedef struct { int x, y, w, h; } PageRect;
 
 /* how General's words fit: its location and desktops side by side, or one under the other where their words don't fit; its
-   radio buttons two lines where theirs need them (the window's taller by as much) */
+   radio buttons two lines where theirs need them, and the clock's seconds under its 24 hours (the window's taller by as
+   much) */
 typedef struct {
 	const char *modern, *classic;
 	int elw, one_row, r1, r2;   /* (the location's label's width; the radio buttons' heights) */
+	int sec_x;                  /* (where the seconds' check box starts beside the other; 0: it doesn't fit there) */
 } GeneralFit;
 
 static GeneralFit general_fit(void)
@@ -539,17 +543,20 @@ static GeneralFit general_fit(void)
 	elw = elw < 110 ? 110 : elw;
 	int one_row = elw + 4 + 92 + 10 + dlw + 4 + 52 <= 420 - 30;
 	int r1 = ui_check_h(modern, 420 - 30 - 12), r2 = ui_check_h(classic, 420 - 30 - 12);
-	return (GeneralFit){modern, classic, elw, one_row, r1, r2};
+	int sec_x = 18 + ui_text_w(_("Use a 24-hour clock"), 0) + 19 + 14;
+	if (sec_x + ui_text_w(_("Show seconds"), 0) + 19 > 420 - 30)
+		sec_x = 0;
+	return (GeneralFit){modern, classic, elw, one_row, r1, r2, sec_x};
 }
 
 /* General: the taskbar's picture, its buttons' style; the y after them */
 static int general_style(UiWindow *uw, const Config *c, PageRect p, const GeneralFit *fit)
 {
 	int px = p.x, py = p.y, pw = p.w, r1 = fit->r1, r2 = fit->r2;
-	preview = ui_add(uw, UI_CUSTOM, px, py, pw, 124, "");
+	preview = ui_add(uw, UI_CUSTOM, px, py, pw, 102, "");
 	preview->draw = draw_preview;
 	ui_on_page(preview, sheet->tabs, 0);
-	int y = py + 132;
+	int y = py + 110;
 	Widget *bl = ui_add(uw, UI_LABEL, px, y, pw, 16, _("Taskbar buttons:"));
 	ui_on_page(bl, sheet->tabs, 0);
 	style_icons = ui_add(uw, UI_RADIO, px + 12, y + 18, pw - 12, r1, fit->modern);
@@ -589,7 +596,7 @@ static int general_place(UiWindow *uw, const Config *c, PageRect p, const Genera
 }
 
 /* the check boxes, and the notification area's icons */
-static void general_options(UiWindow *uw, const Config *c, PageRect p, int y)
+static void general_options(UiWindow *uw, const Config *c, PageRect p, const GeneralFit *fit, int y)
 {
 	int px = p.x, pw = p.w;
 	on_top = ui_add(uw, UI_CHECK, px, y, pw, 18, _("Keep the taskbar on top of other windows"));
@@ -597,17 +604,24 @@ static void general_options(UiWindow *uw, const Config *c, PageRect p, int y)
 	multi_mon = ui_add(uw, UI_CHECK, px, y + 44, pw, 18, _("Show taskbar on secondary monitors"));
 	quick = ui_add(uw, UI_CHECK, px + 18, y + 66, pw - 18, 18, _("Show Quick Launch (classic buttons)"));
 	clock_ = ui_add(uw, UI_CHECK, px, y + 88, pw, 18, _("Show the clock"));
-	clock24 = ui_add(uw, UI_CHECK, px + 18, y + 110, pw - 18, 18, _("Use a 24-hour clock"));
+	clock24 = ui_add(uw, UI_CHECK, px + 18, y + 110, (fit->sec_x ? fit->sec_x - 8 : pw) - 18, 18, _("Use a 24-hour clock"));
+	int sx = fit->sec_x ? fit->sec_x : 18;
+	y += fit->sec_x ? 0 : 22;
+	seconds = ui_add(uw, UI_CHECK, px + sx, y + 110, pw - sx, 18, _("Show seconds"));
+	y += 22;
+	weeks = ui_add(uw, UI_CHECK, px + 18, y + 110, pw - 18, 18, _("Show week numbers in the calendar"));
 	on_top->value = config_bool(c, "taskbar", "always_on_top", 1);
 	auto_hide->value = config_bool(c, "taskbar", "auto_hide", 0);
 	multi_mon->value = config_bool(c, "taskbar", "multi_monitor", 0);
 	quick->value = config_bool(c, "taskbar", "show_quick_launch", 1);
 	clock_->value = config_bool(c, "taskbar", "show_clock", 1);
 	clock24->value = config_bool(c, "taskbar", "clock_24h", 1);
-	clock24->disabled = !clock_->value;
+	seconds->value = config_bool(c, "taskbar", "clock_seconds", 0);
+	weeks->value = config_bool(c, "taskbar", "week_numbers", 0);
+	clock24->disabled = seconds->disabled = weeks->disabled = !clock_->value;
 	quick->disabled = style_icons->value;
-	Widget *general[] = {on_top, auto_hide, multi_mon, edge_c, desk_c, quick, clock_, clock24, style_icons, style_labels};
-	for (int i = 0; i < 10; i++) {
+	Widget *general[] = {on_top, auto_hide, multi_mon, edge_c, desk_c, quick, clock_, clock24, seconds, weeks, style_icons, style_labels};
+	for (int i = 0; i < 12; i++) {
 		ui_on_page(general[i], sheet->tabs, 0);
 		general[i]->on_change = changed;
 	}
@@ -756,7 +770,7 @@ void taskbar_applet_open(void)
 	const char *const tabs[] = {_("General"), _("Advanced"), _("Windows"), _("Window Rules")};
 	GeneralFit fit = general_fit();
 	sheet = ui_sheet(_("Taskbar and Start Menu Properties"), tabs, 4, 420,
-	                 512 + (fit.one_row ? 0 : 28) + fit.r1 - 18 + fit.r2 - 18, apply);
+	                 512 + (fit.one_row ? 0 : 28) + (fit.sec_x ? 0 : 22) + fit.r1 - 18 + fit.r2 - 18, apply);
 	if (!sheet)
 		return;
 	UiWindow *uw = sheet->win;
@@ -768,7 +782,7 @@ void taskbar_applet_open(void)
 	Config *c = cpl_deskpad_config(path, sizeof path);
 	int y = general_style(uw, c, p, &fit);
 	y = general_place(uw, c, p, &fit, y);
-	general_options(uw, c, p, y);
+	general_options(uw, c, p, &fit, y);
 	advanced_start(uw, c, p);
 	advanced_windows(uw, c, p);
 	windows_page(uw, c, p);
