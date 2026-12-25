@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -339,6 +339,15 @@ step() {
 			sess_stop
 		else
 			line "shadowtest: 1 (the session didn't start)"; bad
+		fi;;
+	idletest)
+		m=$(missing $XSERVER xdotool) && { skip idletest "$m"; return; }
+		need_fix || { skip idletest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone"; then
+			simple idletest problems sess python3 "$T/idletest/idletest.py" "$WORK/plain" $XPID $WMPID
+			sess_stop
+		else
+			line "idletest: 1 (the session didn't start)"; bad
 		fi;;
 	opentest)
 		m=$(missing $XSERVER xdotool) && { skip opentest "$m"; return; }
