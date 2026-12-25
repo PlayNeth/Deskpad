@@ -98,7 +98,7 @@ make run
 
 ### File Explorer
 
-- **Desktop and file manager (`deskpad-explorer`):** desktop icons, Recycle Bin, multi-tab Explorer with folder tree, Thumbnails, Large Icons, Small Icons, List and Details views, drag-and-drop with translucent previews, `.exe` icon extraction, and Open and Save As dialogs.
+- **Desktop and file manager (`deskpad-explorer`):** desktop icons, a picture or a slide show of them behind, Recycle Bin, multi-tab Explorer with folder tree, Thumbnails, Large Icons, Small Icons, List and Details views, drag-and-drop with translucent previews, `.exe` icon extraction, renaming several files at once, checksums (MD5, SHA-1, SHA-256) in Properties, and Open and Save As dialogs.
 - **Drives and network locations:** My Computer with removable drives, Android/MTP mounting (`gvfs-mtp`, or `aft-mtp-mount` without it), and SMB (`smb://`) and SFTP (`sftp://`) locations.
 
 ### Control Panel
@@ -107,7 +107,7 @@ make run
 
 ### System services and integration
 
-- **Notifications and battery (`deskpad-notify`):** `org.freedesktop.Notifications` balloons, notification center, and UPower/sysfs battery tray and alarms (wireless peripherals and gamepads included).
+- **Notifications and battery (`deskpad-notify`):** `org.freedesktop.Notifications` balloons, notification center, UPower/sysfs battery tray and alarms (wireless peripherals and gamepads included), Keep Awake, and a warning when a disk is running out of space.
 - **Audio (`deskpad-volume`):** system tray volume slider and mixer for PipeWire and PulseAudio.
 - **Network and Bluetooth (`deskpad-connections`):** tray icons and configuration for NetworkManager, `iwd`, WireGuard, OpenVPN, mobile broadband and BlueZ.
 - **Polkit agent (`deskpad-polkit`):** native password prompt for privileged actions.
@@ -118,7 +118,7 @@ make run
 
 ### Applications and utilities
 
-- **Everyday tools:** Notepad (`deskpad-notepad`), Paint (`deskpad-paint`), Recorder (`deskpad-screenrec`: the screen as video, or the sound alone), Command Prompt (`deskpad-cmd`), Fonts (`deskpad-fonts`), Help (`deskpad-help`), Deskpad Write (`deskpad-write`: letters, reports and other documents, in OpenDocument, Word and rich text), Deskpad Sheet (`deskpad-sheet`: spreadsheets, in OpenDocument and Excel), Deskpad Show (`deskpad-show`: presentations, in OpenDocument and PowerPoint), Deskpad Folio (`deskpad-folio`: reads PDF, EPUB, comics, pictures of several pages and DjVu; marks, fills in, signs and rearranges PDFs), Camera (`deskpad-camera`), Scanner and Camera Wizard (`deskpad-scanner`: pictures from a scanner through SANE or a digital camera through gPhoto2), Calculator (`deskpad-calc`), Sticky Notes (`deskpad-notes`), Character Map (`deskpad-charmap`), Clipboard History (`deskpad-clipboard`), Archives (`deskpad-archive`), Media Player and Picture Viewer (`deskpad-media`, with thumbnailer and MPRIS), Screenshot and Annotation Editor (`deskpad-screenshot`), Alarms and Clock (`deskpad-clock`), Magnifier (`deskpad-magnifier`), On-Screen Keyboard (`deskpad-osk`), and First-Run Welcome Wizard (`deskpad-welcome`).
+- **Everyday tools:** Notepad (`deskpad-notepad`), Paint (`deskpad-paint`), Recorder (`deskpad-screenrec`: the screen as video, or the sound alone), Command Prompt (`deskpad-cmd`), Fonts (`deskpad-fonts`), Help (`deskpad-help`), Deskpad Write (`deskpad-write`: letters, reports and other documents, in OpenDocument, Word and rich text), Deskpad Sheet (`deskpad-sheet`: spreadsheets, in OpenDocument and Excel), Deskpad Show (`deskpad-show`: presentations, in OpenDocument and PowerPoint), Deskpad Folio (`deskpad-folio`: reads PDF, EPUB, comics, pictures of several pages and DjVu; marks, fills in, signs and rearranges PDFs), Camera (`deskpad-camera`), Scanner and Camera Wizard (`deskpad-scanner`: pictures from a scanner through SANE or a digital camera through gPhoto2), Calculator (`deskpad-calc`), Sticky Notes (`deskpad-notes`), Character Map (`deskpad-charmap`), Clipboard History (`deskpad-clipboard`), Archives (`deskpad-archive`), Media Player and Picture Viewer (`deskpad-media`, with thumbnailer and MPRIS), Screenshot and Annotation Editor (`deskpad-screenshot`), Alarms and Clock (`deskpad-clock`), Magnifier (`deskpad-magnifier`, which picks colors from the screen too), On-Screen Keyboard (`deskpad-osk`), and First-Run Welcome Wizard (`deskpad-welcome`).
 - **System administration:** Task Manager (`deskpad-taskmgr`, with GPU and hardware sensors), Add/Remove Programs (`deskpad-programs`, pacman/AUR management, interactive prompts, Arch Linux news, orphan and cache cleanup, and configurable update tray), Disk Management (`deskpad-disks`), Disk Defragmenter (`deskpad-defrag`), Disk Cleanup (`deskpad-cleanup`), Device Manager (`deskpad-devices`), Services (`deskpad-services`), Event Viewer (`deskpad-events`), System Information (`deskpad-sysinfo`), Firewall (`deskpad-firewall`), and Security Center (`deskpad-security`).
 
 ### Theme and languages
