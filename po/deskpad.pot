@@ -156,7 +156,7 @@ msgstr ""
 msgid "Close window"
 msgstr ""
 
-#: src/taskbar_menus.c:392 src/taskbar_menus.c:410 src/taskbar_menus.c:438 apps/cpl/controllers.c:385 apps/cpl/controllers.c:389 apps/cpl/sounds.c:838 apps/cpl/users.c:869 apps/explorer/desktop_input.c:202 apps/explorer/desktop_input.c:252 apps/explorer/menus.c:445 apps/explorer/menus.c:451 apps/explorer/menus.c:506 apps/explorer/menus.c:516 apps/explorer/menus.c:570 apps/explorer/menus.c:579 apps/explorer/menus.c:640 apps/explorer/props.c:294 apps/explorer/props.c:311 apps/explorer/props.c:313 apps/explorer/props.c:315 apps/explorer/props.c:317 apps/explorer/props.c:326 apps/explorer/props.c:335 daemons/connections/bluetooth.c:706 daemons/connections/network.c:1083 daemons/connections/network.c:1137 daemons/connections/wireless.c:408 daemons/connections/wireless.c:601 apps/media/player.c:948 apps/media/player.c:1060 apps/media/player.c:1117 apps/media/viewer.c:860 apps/disks/main.c:1235 apps/devices/main.c:1236 apps/devices/main.c:1266 apps/services/main.c:639 apps/events/main.c:582 apps/events/main.c:595 apps/cmd/main.c:754
+#: src/taskbar_menus.c:392 src/taskbar_menus.c:410 src/taskbar_menus.c:438 apps/cpl/controllers.c:385 apps/cpl/controllers.c:389 apps/cpl/sounds.c:838 apps/cpl/users.c:869 apps/explorer/desktop_input.c:202 apps/explorer/desktop_input.c:252 apps/explorer/menus.c:445 apps/explorer/menus.c:451 apps/explorer/menus.c:506 apps/explorer/menus.c:516 apps/explorer/menus.c:570 apps/explorer/menus.c:579 apps/explorer/menus.c:640 apps/explorer/props.c:294 apps/explorer/props.c:311 apps/explorer/props.c:313 apps/explorer/props.c:315 apps/explorer/props.c:317 apps/explorer/props.c:326 apps/explorer/props.c:335 daemons/connections/bluetooth.c:706 daemons/connections/network.c:1083 daemons/connections/network.c:1137 daemons/connections/wireless.c:408 daemons/connections/wireless.c:601 apps/media/player.c:948 apps/media/player.c:1060 apps/media/player.c:1117 apps/media/viewer.c:860 apps/disks/main.c:1235 apps/devices/main.c:1236 apps/devices/main.c:1266 apps/services/main.c:639 apps/events/main.c:582 apps/events/main.c:595 apps/cmd/main.c:757
 msgid "Properties"
 msgstr ""
 
@@ -277,7 +277,7 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: src/winmenu.c:153 apps/cpl/mouse.c:302 apps/moviemaker/timeline.c:1510 apps/moviemaker/timeline.c:1530 apps/moviemaker/timeline.c:1687 apps/moviemaker/timeline.c:1694 apps/paint/advview.c:771 apps/folio/edit.c:652 apps/sheet/cmds.c:348 apps/write/drawn.c:148 apps/write/drawn.c:161 apps/show/acts.c:369 apps/show/stage.c:747
+#: src/winmenu.c:153 apps/cpl/mouse.c:306 apps/moviemaker/timeline.c:1510 apps/moviemaker/timeline.c:1530 apps/moviemaker/timeline.c:1687 apps/moviemaker/timeline.c:1694 apps/paint/advview.c:771 apps/folio/edit.c:652 apps/sheet/cmds.c:348 apps/write/drawn.c:148 apps/write/drawn.c:161 apps/show/acts.c:369 apps/show/stage.c:747
 msgid "Move"
 msgstr ""
 
@@ -356,7 +356,7 @@ msgstr ""
 msgid "Display"
 msgstr ""
 
-#: apps/cpl/access.c:125 apps/cpl/mouse.c:525 daemons/connections/bluetooth.c:171 common/applets.h:21
+#: apps/cpl/access.c:125 apps/cpl/mouse.c:529 daemons/connections/bluetooth.c:171 common/applets.h:21
 msgid "Mouse"
 msgstr ""
 
@@ -432,11 +432,11 @@ msgstr ""
 msgid "Programs pick the new size up when they're started again; the taskbar and title bars when you next log on."
 msgstr ""
 
-#: apps/cpl/access.c:188 apps/cpl/access.c:192 apps/cpl/mouse.c:378 apps/cpl/padservice.c:616 apps/cpl/winfonts.c:83 apps/taskmgr/main.c:502 apps/taskmgr/procs.c:600 apps/archive/newarc.c:318 apps/write/text.c:315 common/exif.c:234
+#: apps/cpl/access.c:188 apps/cpl/access.c:192 apps/cpl/mouse.c:382 apps/cpl/padservice.c:616 apps/cpl/winfonts.c:83 apps/taskmgr/main.c:502 apps/taskmgr/procs.c:600 apps/archive/newarc.c:318 apps/write/text.c:315 common/exif.c:234
 msgid "Normal"
 msgstr ""
 
-#: apps/cpl/access.c:188 apps/cpl/access.c:199 apps/cpl/mouse.c:378 apps/cmd/main.c:1040
+#: apps/cpl/access.c:188 apps/cpl/access.c:199 apps/cpl/mouse.c:382 apps/cmd/main.c:1043
 msgid "Large"
 msgstr ""
 
@@ -476,11 +476,11 @@ msgstr ""
 msgid "Pointer speed:"
 msgstr ""
 
-#: apps/cpl/access.c:215 apps/cpl/access.c:216 apps/cpl/keyboard.c:623 apps/cpl/mouse.c:156 apps/cpl/mouse.c:169 apps/cpl/mouse.c:270
+#: apps/cpl/access.c:215 apps/cpl/access.c:216 apps/cpl/keyboard.c:623 apps/cpl/mouse.c:157 apps/cpl/mouse.c:170 apps/cpl/mouse.c:274
 msgid "Slow"
 msgstr ""
 
-#: apps/cpl/access.c:215 apps/cpl/access.c:222 apps/cpl/keyboard.c:623 apps/cpl/mouse.c:162 apps/cpl/mouse.c:177 apps/cpl/mouse.c:272 apps/archive/newarc.c:318
+#: apps/cpl/access.c:215 apps/cpl/access.c:222 apps/cpl/keyboard.c:623 apps/cpl/mouse.c:163 apps/cpl/mouse.c:178 apps/cpl/mouse.c:276 apps/archive/newarc.c:318
 msgid "Fast"
 msgstr ""
 
@@ -615,7 +615,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:311 apps/cpl/controllers.c:177 apps/cpl/controllers.c:309 apps/cpl/graphics.c:499 apps/cpl/graphics.c:499 apps/cpl/graphics.c:517 apps/cpl/graphics.c:562 apps/cpl/graphics.c:565 apps/cpl/mouse.c:110 apps/cpl/mousedev.c:546 apps/cpl/padservice.c:556 apps/cpl/system.c:282 daemons/connections/netprops_adapter.c:43 daemons/connections/netprops_adapter.c:49 daemons/connections/netprops_ip.c:471 apps/media/player.c:1019 apps/firewall/main.c:621 apps/sysinfo/main.c:252 apps/welcome/main.c:70 apps/welcome/main.c:71
+#: apps/cpl/advdisplay.c:311 apps/cpl/controllers.c:177 apps/cpl/controllers.c:309 apps/cpl/graphics.c:499 apps/cpl/graphics.c:499 apps/cpl/graphics.c:517 apps/cpl/graphics.c:562 apps/cpl/graphics.c:565 apps/cpl/mouse.c:111 apps/cpl/mousedev.c:546 apps/cpl/padservice.c:556 apps/cpl/system.c:282 daemons/connections/netprops_adapter.c:43 daemons/connections/netprops_adapter.c:49 daemons/connections/netprops_ip.c:471 apps/media/player.c:1019 apps/firewall/main.c:621 apps/sysinfo/main.c:252 apps/welcome/main.c:70 apps/welcome/main.c:71
 msgid "Off"
 msgstr ""
 
@@ -712,7 +712,7 @@ msgstr ""
 msgid "No more resolutions can be added. Remove one first."
 msgstr ""
 
-#: apps/cpl/advdisplay.c:662 apps/cpl/advdisplay.c:686 apps/cpl/advdisplay.c:811 apps/cpl/controllers.c:218 apps/cpl/desktop_pages.c:536 apps/cpl/desktop_pages.c:694 apps/cpl/desktop_pages.c:1055 apps/cpl/desktop_pages.c:1154 apps/cpl/display.c:487 apps/cpl/eventsounds.c:244 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:395 apps/cpl/keyboard.c:561 apps/cpl/looks.c:398 apps/cpl/mouse.c:587 apps/cpl/padservice.c:873 apps/cpl/power.c:371 apps/cpl/sounds.c:737 apps/cpl/taskbar.c:367 apps/cpl/winfonts.c:220 apps/explorer/desktop.c:96 apps/explorer/open.c:80 daemons/connections/main.c:289
+#: apps/cpl/advdisplay.c:662 apps/cpl/advdisplay.c:686 apps/cpl/advdisplay.c:811 apps/cpl/controllers.c:218 apps/cpl/desktop_pages.c:536 apps/cpl/desktop_pages.c:694 apps/cpl/desktop_pages.c:1055 apps/cpl/desktop_pages.c:1154 apps/cpl/display.c:487 apps/cpl/eventsounds.c:244 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:395 apps/cpl/keyboard.c:561 apps/cpl/looks.c:398 apps/cpl/mouse.c:591 apps/cpl/padservice.c:873 apps/cpl/power.c:371 apps/cpl/sounds.c:737 apps/cpl/taskbar.c:367 apps/cpl/winfonts.c:220 apps/explorer/desktop.c:96 apps/explorer/open.c:80 daemons/connections/main.c:289
 msgid ""
 "The settings couldn't be saved.\n"
 "Check that ~/.config/deskpad can be written to."
@@ -730,7 +730,7 @@ msgstr ""
 msgid "Custom resolutions"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:719 apps/cpl/keyboard.c:727 apps/cpl/mouse.c:516 apps/cpl/sounds.c:825 apps/explorer/main.c:469 apps/explorer/main.c:470 apps/explorer/main.c:471 apps/explorer/main.c:472 apps/explorer/network.c:427 daemons/connections/bluetooth.c:694 daemons/connections/bluetooth.c:801 daemons/connections/netprops_vpn.c:173 daemons/connections/netprops_vpn.c:183 daemons/connections/network.c:1126 apps/taskmgr/apps.c:1161 apps/media/viewer.c:972 apps/archive/main.c:794 apps/cleanup/main.c:553 apps/services/main.c:772 apps/sysinfo/main.c:330 apps/sysinfo/main.c:395 apps/sysinfo/main.c:483 apps/sysinfo/main.c:524 apps/sysinfo/main.c:549 apps/sysinfo/main.c:567 apps/clock/main.c:816 apps/programs/main.c:1545 apps/programs/main.c:1585 apps/scanner/devices.c:279 common/browse_list.c:695 common/browse_ops.c:554
+#: apps/cpl/advdisplay.c:719 apps/cpl/keyboard.c:727 apps/cpl/mouse.c:520 apps/cpl/sounds.c:825 apps/explorer/main.c:469 apps/explorer/main.c:470 apps/explorer/main.c:471 apps/explorer/main.c:472 apps/explorer/network.c:427 daemons/connections/bluetooth.c:694 daemons/connections/bluetooth.c:801 daemons/connections/netprops_vpn.c:173 daemons/connections/netprops_vpn.c:183 daemons/connections/network.c:1126 apps/taskmgr/apps.c:1161 apps/media/viewer.c:972 apps/archive/main.c:794 apps/cleanup/main.c:553 apps/services/main.c:772 apps/sysinfo/main.c:330 apps/sysinfo/main.c:395 apps/sysinfo/main.c:483 apps/sysinfo/main.c:524 apps/sysinfo/main.c:549 apps/sysinfo/main.c:567 apps/clock/main.c:816 apps/programs/main.c:1545 apps/programs/main.c:1585 apps/scanner/devices.c:279 common/browse_list.c:695 common/browse_ops.c:554
 msgid "Name"
 msgstr ""
 
@@ -1087,7 +1087,7 @@ msgstr ""
 msgid "Axis %d"
 msgstr ""
 
-#: apps/cpl/controllers.c:175 apps/moviemaker/titles.c:293 apps/notes/main.c:31 apps/cmd/main.c:1061
+#: apps/cpl/controllers.c:175 apps/moviemaker/titles.c:293 apps/notes/main.c:31 apps/cmd/main.c:1064
 msgid "Blue"
 msgstr ""
 
@@ -1095,11 +1095,11 @@ msgstr ""
 msgid "Light blue"
 msgstr ""
 
-#: apps/cpl/controllers.c:175 apps/moviemaker/titles.c:293 apps/cmd/main.c:1061
+#: apps/cpl/controllers.c:175 apps/moviemaker/titles.c:293 apps/cmd/main.c:1064
 msgid "Red"
 msgstr ""
 
-#: apps/cpl/controllers.c:175 apps/notes/main.c:32 apps/cmd/main.c:1060
+#: apps/cpl/controllers.c:175 apps/notes/main.c:32 apps/cmd/main.c:1063
 msgid "Green"
 msgstr ""
 
@@ -1107,7 +1107,7 @@ msgstr ""
 msgid "Pink"
 msgstr ""
 
-#: apps/cpl/controllers.c:176 apps/cpl/desktop_pages.c:62 apps/notes/main.c:34 apps/cmd/main.c:1060
+#: apps/cpl/controllers.c:176 apps/cpl/desktop_pages.c:62 apps/notes/main.c:34 apps/cmd/main.c:1063
 msgid "Purple"
 msgstr ""
 
@@ -1115,11 +1115,11 @@ msgstr ""
 msgid "Orange"
 msgstr ""
 
-#: apps/cpl/controllers.c:176 apps/moviemaker/titles.c:293 apps/notes/main.c:30 apps/cmd/main.c:1061
+#: apps/cpl/controllers.c:176 apps/moviemaker/titles.c:293 apps/notes/main.c:30 apps/cmd/main.c:1064
 msgid "Yellow"
 msgstr ""
 
-#: apps/cpl/controllers.c:177 apps/moviemaker/titles.c:293 apps/moviemaker/titles.c:294 apps/notes/main.c:35 apps/cmd/main.c:1062
+#: apps/cpl/controllers.c:177 apps/moviemaker/titles.c:293 apps/moviemaker/titles.c:294 apps/notes/main.c:35 apps/cmd/main.c:1065
 msgid "White"
 msgstr ""
 
@@ -1144,7 +1144,7 @@ msgstr ""
 msgid "Axes"
 msgstr ""
 
-#: apps/cpl/controllers.c:269 apps/cpl/controllers.c:365 apps/cpl/mouse.c:621 apps/cpl/mousedev.c:770
+#: apps/cpl/controllers.c:269 apps/cpl/controllers.c:365 apps/cpl/mouse.c:625 apps/cpl/mousedev.c:770
 msgid "Buttons"
 msgstr ""
 
@@ -1357,7 +1357,7 @@ msgstr ""
 msgid "Windows 95 teal"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:60 apps/moviemaker/titles.c:293 apps/moviemaker/titles.c:294 apps/cmd/main.c:1060
+#: apps/cpl/desktop_pages.c:60 apps/moviemaker/titles.c:293 apps/moviemaker/titles.c:294 apps/cmd/main.c:1063
 msgid "Black"
 msgstr ""
 
@@ -1365,11 +1365,11 @@ msgstr ""
 msgid "Dark gray"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:61 apps/cmd/main.c:1061
+#: apps/cpl/desktop_pages.c:61 apps/cmd/main.c:1064
 msgid "Gray"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:61 apps/cmd/main.c:1060
+#: apps/cpl/desktop_pages.c:61 apps/cmd/main.c:1063
 msgid "Navy"
 msgstr ""
 
@@ -1377,7 +1377,7 @@ msgstr ""
 msgid "Dark green"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:62 apps/cmd/main.c:1060
+#: apps/cpl/desktop_pages.c:62 apps/cmd/main.c:1063
 msgid "Maroon"
 msgstr ""
 
@@ -1385,7 +1385,7 @@ msgstr ""
 msgid "Slate"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:63 apps/cmd/main.c:1060
+#: apps/cpl/desktop_pages.c:63 apps/cmd/main.c:1063
 msgid "Olive"
 msgstr ""
 
@@ -1602,7 +1602,7 @@ msgstr ""
 msgid "Screen Saver"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:961 apps/cpl/desktop_pages.c:973 apps/cpl/keyboard.c:707 apps/cpl/keyboard.c:707 apps/cpl/keyboard.c:709 apps/cpl/mouse.c:540 apps/cpl/mouse.c:542 apps/screenrec/overlay.c:46 apps/screenrec/overlay.c:80
+#: apps/cpl/desktop_pages.c:961 apps/cpl/desktop_pages.c:973 apps/cpl/keyboard.c:707 apps/cpl/keyboard.c:707 apps/cpl/keyboard.c:709 apps/cpl/mouse.c:544 apps/cpl/mouse.c:546 apps/screenrec/overlay.c:46 apps/screenrec/overlay.c:80
 msgid "Settings..."
 msgstr ""
 
@@ -2332,7 +2332,7 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
-#: apps/cpl/graphics.c:565 apps/cpl/looks.c:27 apps/firewall/main.c:621 apps/cmd/main.c:1040 apps/write/main.c:823
+#: apps/cpl/graphics.c:565 apps/cpl/looks.c:27 apps/firewall/main.c:621 apps/cmd/main.c:1043 apps/write/main.c:823
 msgid "Medium"
 msgstr ""
 
@@ -2665,7 +2665,7 @@ msgstr ""
 msgid "A change takes effect the next time you log on."
 msgstr ""
 
-#: apps/cpl/keyboard.c:601 apps/cpl/mouse.c:405 apps/cpl/mouse.c:428 apps/taskmgr/perf.c:327 apps/taskmgr/perf.c:388 apps/sysinfo/main.c:491 apps/sysinfo/main.c:553
+#: apps/cpl/keyboard.c:601 apps/cpl/mouse.c:409 apps/cpl/mouse.c:432 apps/taskmgr/perf.c:327 apps/taskmgr/perf.c:388 apps/sysinfo/main.c:491 apps/sysinfo/main.c:553
 msgid "Speed"
 msgstr ""
 
@@ -2677,7 +2677,7 @@ msgstr ""
 msgid "Hot Keys"
 msgstr ""
 
-#: apps/cpl/keyboard.c:601 apps/cpl/mouse.c:626 apps/cpl/sounds.c:772 apps/cpl/system.c:332
+#: apps/cpl/keyboard.c:601 apps/cpl/mouse.c:630 apps/cpl/sounds.c:772 apps/cpl/system.c:332
 msgid "Hardware"
 msgstr ""
 
@@ -2749,11 +2749,11 @@ msgstr ""
 msgid "Input method"
 msgstr ""
 
-#: apps/cpl/keyboard.c:722 apps/cpl/mouse.c:511 apps/cpl/sounds.c:820
+#: apps/cpl/keyboard.c:722 apps/cpl/mouse.c:515 apps/cpl/sounds.c:820
 msgid "Devices:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:727 apps/cpl/mouse.c:516 apps/cpl/sounds.c:825 apps/explorer/main.c:469 apps/explorer/main.c:471 daemons/connections/bluetooth.c:694 daemons/connections/bluetooth.c:801 daemons/connections/network.c:1126 apps/taskmgr/perf.c:438 apps/media/viewer.c:972 apps/notepad/devdlg.c:560 apps/archive/main.c:794 apps/disks/main.c:1334 apps/events/main.c:733 apps/sysinfo/main.c:855 apps/sysinfo/main.c:892 apps/scanner/devices.c:279 common/browse_list.c:695 common/browse_ops.c:556
+#: apps/cpl/keyboard.c:727 apps/cpl/mouse.c:520 apps/cpl/sounds.c:825 apps/explorer/main.c:469 apps/explorer/main.c:471 daemons/connections/bluetooth.c:694 daemons/connections/bluetooth.c:801 daemons/connections/network.c:1126 apps/taskmgr/perf.c:438 apps/media/viewer.c:972 apps/notepad/devdlg.c:560 apps/archive/main.c:794 apps/disks/main.c:1334 apps/events/main.c:733 apps/sysinfo/main.c:855 apps/sysinfo/main.c:892 apps/scanner/devices.c:279 common/browse_list.c:695 common/browse_ops.c:556
 msgid "Type"
 msgstr ""
 
@@ -3119,245 +3119,249 @@ msgstr ""
 msgid "Search Control Panel"
 msgstr ""
 
-#: apps/cpl/mouse.c:51
+#: apps/cpl/mouse.c:52
 msgid "On: faster movement goes further"
 msgstr ""
 
-#: apps/cpl/mouse.c:51
+#: apps/cpl/mouse.c:52
 msgid "Off: the same speed always"
 msgstr ""
 
-#: apps/cpl/mouse.c:201
+#: apps/cpl/mouse.c:202
 msgid ""
 "Left button: context menu, special drag\n"
 "Right button: normal select, normal drag"
 msgstr ""
 
-#: apps/cpl/mouse.c:202
+#: apps/cpl/mouse.c:203
 msgid ""
 "Left button: normal select, normal drag\n"
 "Right button: context menu, special drag"
 msgstr ""
 
-#: apps/cpl/mouse.c:251
+#: apps/cpl/mouse.c:252
 msgid "Button configuration"
 msgstr ""
 
-#: apps/cpl/mouse.c:252
+#: apps/cpl/mouse.c:253
 msgid "Right-handed"
 msgstr ""
 
-#: apps/cpl/mouse.c:253
+#: apps/cpl/mouse.c:254
 msgid "Left-handed"
 msgstr ""
 
-#: apps/cpl/mouse.c:264
+#: apps/cpl/mouse.c:265
 msgid "Middle-click by pressing left and right together"
 msgstr ""
 
 #: apps/cpl/mouse.c:267
+msgid "Middle-click pastes the selected text"
+msgstr ""
+
+#: apps/cpl/mouse.c:271
 msgid "Double-click speed"
 msgstr ""
 
-#: apps/cpl/mouse.c:268
+#: apps/cpl/mouse.c:272
 msgid "Double-click the folder to test the setting."
 msgstr ""
 
-#: apps/cpl/mouse.c:293
+#: apps/cpl/mouse.c:297
 msgid "Normal Select"
 msgstr ""
 
-#: apps/cpl/mouse.c:294
+#: apps/cpl/mouse.c:298
 msgid "Help Select"
 msgstr ""
 
-#: apps/cpl/mouse.c:295
+#: apps/cpl/mouse.c:299
 msgid "Working in Background"
 msgstr ""
 
-#: apps/cpl/mouse.c:296
+#: apps/cpl/mouse.c:300
 msgid "Busy"
 msgstr ""
 
-#: apps/cpl/mouse.c:297
+#: apps/cpl/mouse.c:301
 msgid "Precision Select"
 msgstr ""
 
-#: apps/cpl/mouse.c:298
+#: apps/cpl/mouse.c:302
 msgid "Text Select"
 msgstr ""
 
-#: apps/cpl/mouse.c:299
+#: apps/cpl/mouse.c:303
 msgid "Unavailable"
 msgstr ""
 
-#: apps/cpl/mouse.c:300
+#: apps/cpl/mouse.c:304
 msgid "Vertical Resize"
 msgstr ""
 
-#: apps/cpl/mouse.c:301
+#: apps/cpl/mouse.c:305
 msgid "Horizontal Resize"
 msgstr ""
 
-#: apps/cpl/mouse.c:303
+#: apps/cpl/mouse.c:307
 msgid "Link Select"
 msgstr ""
 
-#: apps/cpl/mouse.c:376 apps/cpl/mouse.c:381 apps/notepad/colordlg.c:215
+#: apps/cpl/mouse.c:380 apps/cpl/mouse.c:385 apps/notepad/colordlg.c:215
 msgid "Scheme:"
 msgstr ""
 
-#: apps/cpl/mouse.c:378
+#: apps/cpl/mouse.c:382
 msgid "Extra large"
 msgstr ""
 
-#: apps/cpl/mouse.c:378
+#: apps/cpl/mouse.c:382
 msgid "Huge"
 msgstr ""
 
-#: apps/cpl/mouse.c:382 apps/cpl/mouse.c:385 apps/cpl/mouse.c:386 apps/cpl/winfonts.c:252 apps/explorer/bars.c:155 apps/explorer/props.c:471 apps/explorer/props.c:489 apps/explorer/props.c:495 apps/media/viewer.c:845 apps/moviemaker/export.c:426 apps/moviemaker/titles.c:295 apps/notepad/dialogs.c:436 apps/paint/advtools.c:155 apps/paint/advtools.c:208 apps/folio/boxes.c:128 apps/cmd/main.c:1022 apps/sheet/format.c:510 apps/write/boxes.c:145
+#: apps/cpl/mouse.c:386 apps/cpl/mouse.c:389 apps/cpl/mouse.c:390 apps/cpl/winfonts.c:252 apps/explorer/bars.c:155 apps/explorer/props.c:471 apps/explorer/props.c:489 apps/explorer/props.c:495 apps/media/viewer.c:845 apps/moviemaker/export.c:426 apps/moviemaker/titles.c:295 apps/notepad/dialogs.c:436 apps/paint/advtools.c:155 apps/paint/advtools.c:208 apps/folio/boxes.c:128 apps/cmd/main.c:1025 apps/sheet/format.c:510 apps/write/boxes.c:145
 msgid "Size:"
 msgstr ""
 
-#: apps/cpl/mouse.c:395
+#: apps/cpl/mouse.c:399
 msgid "Programs already open take the new pointers when they're started again (GTK programs: at once)."
 msgstr ""
 
-#: apps/cpl/mouse.c:406
+#: apps/cpl/mouse.c:410
 msgid "Adjust how fast your pointer moves:"
 msgstr ""
 
-#: apps/cpl/mouse.c:408
+#: apps/cpl/mouse.c:412
 msgid "Acceleration"
 msgstr ""
 
-#: apps/cpl/mouse.c:412
+#: apps/cpl/mouse.c:416
 msgid "Wheel"
 msgstr ""
 
-#: apps/cpl/mouse.c:414
+#: apps/cpl/mouse.c:418
 msgid "Natural scrolling (the page moves the way the wheel turns)"
 msgstr ""
 
-#: apps/cpl/mouse.c:420
+#: apps/cpl/mouse.c:424
 msgid "No mouse using the libinput driver is connected: these are saved, and used when one is."
 msgstr ""
 
-#: apps/cpl/mouse.c:430
+#: apps/cpl/mouse.c:434
 msgid "Acceleration:"
 msgstr ""
 
-#: apps/cpl/mouse.c:434
+#: apps/cpl/mouse.c:438
 msgid "Tapping and typing"
 msgstr ""
 
-#: apps/cpl/mouse.c:435
+#: apps/cpl/mouse.c:439
 msgid "Tap to click"
 msgstr ""
 
-#: apps/cpl/mouse.c:437
+#: apps/cpl/mouse.c:441
 msgid "Tap and drag"
 msgstr ""
 
-#: apps/cpl/mouse.c:440
+#: apps/cpl/mouse.c:444
 msgid "Drag lock (lifting the finger doesn't end the drag)"
 msgstr ""
 
-#: apps/cpl/mouse.c:442
+#: apps/cpl/mouse.c:446
 msgid "Turn off while typing"
 msgstr ""
 
-#: apps/cpl/mouse.c:444
+#: apps/cpl/mouse.c:448
 msgid "Two fingers"
 msgstr ""
 
-#: apps/cpl/mouse.c:444
+#: apps/cpl/mouse.c:448
 msgid "Right edge"
 msgstr ""
 
-#: apps/cpl/mouse.c:444
+#: apps/cpl/mouse.c:448
 msgid "Hold a button and move"
 msgstr ""
 
-#: apps/cpl/mouse.c:445
+#: apps/cpl/mouse.c:449
 msgid "Press the bottom right corner"
 msgstr ""
 
-#: apps/cpl/mouse.c:445
+#: apps/cpl/mouse.c:449
 msgid "Press with two fingers"
 msgstr ""
 
-#: apps/cpl/mouse.c:448
+#: apps/cpl/mouse.c:452
 msgid "Scrolling:"
 msgstr ""
 
-#: apps/cpl/mouse.c:451
+#: apps/cpl/mouse.c:455
 msgid "Right click:"
 msgstr ""
 
-#: apps/cpl/mouse.c:455
+#: apps/cpl/mouse.c:459
 msgid "Natural scrolling (the page follows your fingers)"
 msgstr ""
 
-#: apps/cpl/mouse.c:476
+#: apps/cpl/mouse.c:480
 #, c-format
 msgid "%s keeps settings of its own: its DPI, polling rate, buttons and lights, as far as it has them."
 msgstr ""
 
-#: apps/cpl/mouse.c:479
+#: apps/cpl/mouse.c:483
 msgid "No mouse with settings of its own (DPI, buttons, lights) that libratbag knows is connected."
 msgstr ""
 
-#: apps/cpl/mouse.c:481
+#: apps/cpl/mouse.c:485
 msgid "Install libratbag to change the DPI, polling rate, buttons and lights of the mice that have them."
 msgstr ""
 
-#: apps/cpl/mouse.c:484
+#: apps/cpl/mouse.c:488
 #, c-format
 msgid "The mouse's own settings can't be read: %s"
 msgstr ""
 
-#: apps/cpl/mouse.c:516 apps/taskmgr/perf.c:545 apps/devices/main.c:1081 apps/sysinfo/main.c:333 apps/sysinfo/main.c:396 apps/sysinfo/main.c:493
+#: apps/cpl/mouse.c:520 apps/taskmgr/perf.c:545 apps/devices/main.c:1081 apps/sysinfo/main.c:333 apps/sysinfo/main.c:396 apps/sysinfo/main.c:493
 msgid "Driver"
 msgstr ""
 
-#: apps/cpl/mouse.c:525 apps/cpl/mouse.c:624 apps/cpl/padservice.c:459
+#: apps/cpl/mouse.c:529 apps/cpl/mouse.c:628 apps/cpl/padservice.c:459
 msgid "Touchpad"
 msgstr ""
 
-#: apps/cpl/mouse.c:526
+#: apps/cpl/mouse.c:530
 msgid "other"
 msgstr ""
 
-#: apps/cpl/mouse.c:533
+#: apps/cpl/mouse.c:537
 msgid "This X server has no XInput 2: the settings can't be read or changed."
 msgstr ""
 
-#: apps/cpl/mouse.c:534
+#: apps/cpl/mouse.c:538
 msgid "Devices with another driver (evdev, synaptics) keep their own settings: these need xf86-input-libinput."
 msgstr ""
 
-#: apps/cpl/mouse.c:536
+#: apps/cpl/mouse.c:540
 msgid "Settings are kept, and put back whenever a mouse or touchpad is plugged in."
 msgstr ""
 
-#: apps/cpl/mouse.c:538
+#: apps/cpl/mouse.c:542
 msgid "The mouse's own settings"
 msgstr ""
 
-#: apps/cpl/mouse.c:539
+#: apps/cpl/mouse.c:543
 msgid "Looking for them..."
 msgstr ""
 
-#: apps/cpl/mouse.c:587 apps/cpl/mouse.c:627 apps/cpl/mousedev.c:433 apps/cpl/mousedev.c:736
+#: apps/cpl/mouse.c:591 apps/cpl/mouse.c:631 apps/cpl/mousedev.c:433 apps/cpl/mousedev.c:736
 msgid "Mouse Properties"
 msgstr ""
 
-#: apps/cpl/mouse.c:621
+#: apps/cpl/mouse.c:625
 msgid "Pointers"
 msgstr ""
 
-#: apps/cpl/mouse.c:621
+#: apps/cpl/mouse.c:625
 msgid "Motion"
 msgstr ""
 
@@ -5817,7 +5821,7 @@ msgstr ""
 msgid "Item:"
 msgstr ""
 
-#: apps/cpl/winfonts.c:252 apps/notepad/dialogs.c:419 apps/charmap/main.c:550 apps/charmap/main.c:552 apps/cmd/main.c:1018 apps/sheet/format.c:504 apps/write/boxes.c:138
+#: apps/cpl/winfonts.c:252 apps/notepad/dialogs.c:419 apps/charmap/main.c:550 apps/charmap/main.c:552 apps/cmd/main.c:1021 apps/sheet/format.c:504 apps/write/boxes.c:138
 msgid "Font:"
 msgstr ""
 
@@ -6376,7 +6380,7 @@ msgstr ""
 msgid "Line Up Icons"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:195 apps/explorer/menus.c:459 apps/explorer/menus.c:576 apps/moviemaker/main.c:649 apps/moviemaker/timeline.c:781 apps/moviemaker/timeline.c:804 apps/notepad/main.c:1067 apps/paint/advmenu.c:173 apps/clipboard/main.c:507 apps/notes/main.c:269 apps/cmd/main.c:749 apps/sheet/cmds.c:409 apps/sheet/cmds.c:431 apps/sheet/main.c:50 apps/sheet/main.c:198 apps/sheet/main.c:853 apps/sheet/pics.c:197 apps/sheet/pics.c:206 apps/write/edit.c:613 apps/write/edit.c:719 apps/write/main.c:51 apps/write/main.c:120 apps/show/acts.c:668 apps/show/acts.c:746 apps/show/acts.c:864 apps/show/main.c:51 apps/show/main.c:236 apps/show/words.c:586
+#: apps/explorer/desktop_input.c:195 apps/explorer/menus.c:459 apps/explorer/menus.c:576 apps/moviemaker/main.c:649 apps/moviemaker/timeline.c:781 apps/moviemaker/timeline.c:804 apps/notepad/main.c:1067 apps/paint/advmenu.c:173 apps/clipboard/main.c:507 apps/notes/main.c:269 apps/cmd/main.c:752 apps/sheet/cmds.c:409 apps/sheet/cmds.c:431 apps/sheet/main.c:50 apps/sheet/main.c:198 apps/sheet/main.c:853 apps/sheet/pics.c:197 apps/sheet/pics.c:206 apps/write/edit.c:613 apps/write/edit.c:719 apps/write/main.c:51 apps/write/main.c:120 apps/show/acts.c:668 apps/show/acts.c:746 apps/show/acts.c:864 apps/show/main.c:51 apps/show/main.c:236 apps/show/words.c:586
 msgid "Paste"
 msgstr ""
 
@@ -6432,7 +6436,7 @@ msgstr ""
 msgid "Cut"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:243 apps/explorer/menus.c:459 apps/explorer/menus.c:564 apps/moviemaker/main.c:649 apps/notepad/dev.c:609 apps/notepad/main.c:1066 apps/devices/main.c:973 apps/devices/main.c:1166 apps/events/main.c:527 apps/events/main.c:580 apps/events/main.c:594 apps/charmap/main.c:573 apps/notes/main.c:268 apps/magnifier/pick.c:157 apps/magnifier/pick.c:163 apps/cmd/main.c:748 apps/sheet/main.c:50 apps/sheet/main.c:848 apps/sheet/main.c:853 apps/write/main.c:51 apps/show/main.c:51
+#: apps/explorer/desktop_input.c:243 apps/explorer/menus.c:459 apps/explorer/menus.c:564 apps/moviemaker/main.c:649 apps/notepad/dev.c:609 apps/notepad/main.c:1066 apps/devices/main.c:973 apps/devices/main.c:1166 apps/events/main.c:527 apps/events/main.c:580 apps/events/main.c:594 apps/charmap/main.c:573 apps/notes/main.c:268 apps/magnifier/pick.c:157 apps/magnifier/pick.c:163 apps/cmd/main.c:751 apps/sheet/main.c:50 apps/sheet/main.c:848 apps/sheet/main.c:853 apps/write/main.c:51 apps/show/main.c:51
 msgid "Copy"
 msgstr ""
 
@@ -6872,7 +6876,7 @@ msgstr ""
 msgid "Undo"
 msgstr ""
 
-#: apps/explorer/menus.c:460 apps/notepad/main.c:1070 apps/paint/advmenu.c:341 apps/archive/main.c:716 apps/notes/main.c:272 apps/cmd/main.c:750 apps/scanner/camera.c:568
+#: apps/explorer/menus.c:460 apps/notepad/main.c:1070 apps/paint/advmenu.c:341 apps/archive/main.c:716 apps/notes/main.c:272 apps/cmd/main.c:753 apps/scanner/camera.c:568
 msgid "Select All"
 msgstr ""
 
@@ -12076,7 +12080,7 @@ msgstr ""
 msgid "Go To"
 msgstr ""
 
-#: apps/notepad/dialogs.c:415 apps/cmd/main.c:998 apps/sheet/format.c:451 apps/sheet/main.c:246 apps/write/boxes.c:114 apps/write/boxes.c:122 apps/write/boxes.c:129 apps/write/main.c:171 apps/show/main.c:314
+#: apps/notepad/dialogs.c:415 apps/cmd/main.c:1001 apps/sheet/format.c:451 apps/sheet/main.c:246 apps/write/boxes.c:114 apps/write/boxes.c:122 apps/write/boxes.c:129 apps/write/main.c:171 apps/show/main.c:314
 msgid "Font"
 msgstr ""
 
@@ -13328,7 +13332,7 @@ msgstr ""
 msgid "Edit Colors..."
 msgstr ""
 
-#: apps/paint/main.c:1347 apps/folio/main.c:1028 apps/cmd/main.c:998 apps/works/tools.c:650
+#: apps/paint/main.c:1347 apps/folio/main.c:1028 apps/cmd/main.c:1001 apps/works/tools.c:650
 msgid "Colors"
 msgstr ""
 
@@ -14084,7 +14088,7 @@ msgctxt "disk"
 msgid "Volume"
 msgstr ""
 
-#: apps/disks/main.c:1334 apps/cmd/main.c:998 apps/show/acts.c:937 apps/show/main.c:1128 apps/show/main.c:1169 apps/show/main.c:1180
+#: apps/disks/main.c:1334 apps/cmd/main.c:1001 apps/show/acts.c:937 apps/show/main.c:1128 apps/show/main.c:1169 apps/show/main.c:1180
 msgid "Layout"
 msgstr ""
 
@@ -17829,91 +17833,91 @@ msgstr ""
 msgid "The recording couldn't be started."
 msgstr ""
 
-#: apps/cmd/main.c:752
+#: apps/cmd/main.c:755
 msgid "Clear Scrollback"
 msgstr ""
 
-#: apps/cmd/main.c:1000
+#: apps/cmd/main.c:1003
 msgid "Command Prompt Properties"
 msgstr ""
 
-#: apps/cmd/main.c:1035
+#: apps/cmd/main.c:1038
 msgid "Line spacing:"
 msgstr ""
 
-#: apps/cmd/main.c:1039
+#: apps/cmd/main.c:1042
 msgid "Cursor Size"
 msgstr ""
 
-#: apps/cmd/main.c:1040
+#: apps/cmd/main.c:1043
 msgid "Small"
 msgstr ""
 
-#: apps/cmd/main.c:1048
+#: apps/cmd/main.c:1051
 msgid "Window Size"
 msgstr ""
 
-#: apps/cmd/main.c:1049
+#: apps/cmd/main.c:1052
 msgid "Width (columns):"
 msgstr ""
 
-#: apps/cmd/main.c:1052
+#: apps/cmd/main.c:1055
 msgid "Height (rows):"
 msgstr ""
 
-#: apps/cmd/main.c:1055
+#: apps/cmd/main.c:1058
 msgid "Scrollback"
 msgstr ""
 
-#: apps/cmd/main.c:1056
+#: apps/cmd/main.c:1059
 msgid "Lines kept:"
 msgstr ""
 
-#: apps/cmd/main.c:1060
+#: apps/cmd/main.c:1063
 msgid "Teal"
 msgstr ""
 
-#: apps/cmd/main.c:1061
+#: apps/cmd/main.c:1064
 msgid "Silver"
 msgstr ""
 
-#: apps/cmd/main.c:1061
+#: apps/cmd/main.c:1064
 msgid "Lime"
 msgstr ""
 
-#: apps/cmd/main.c:1061
+#: apps/cmd/main.c:1064
 msgid "Fuchsia"
 msgstr ""
 
-#: apps/cmd/main.c:1062
+#: apps/cmd/main.c:1065
 msgid "Aqua"
 msgstr ""
 
-#: apps/cmd/main.c:1063
+#: apps/cmd/main.c:1066
 msgid "Screen text:"
 msgstr ""
 
-#: apps/cmd/main.c:1067
+#: apps/cmd/main.c:1070
 msgid "Screen background:"
 msgstr ""
 
-#: apps/cmd/main.c:1071
+#: apps/cmd/main.c:1074
 msgid "Classic"
 msgstr ""
 
-#: apps/cmd/main.c:1071
+#: apps/cmd/main.c:1074
 msgid "Soft"
 msgstr ""
 
-#: apps/cmd/main.c:1072
+#: apps/cmd/main.c:1075
 msgid "Palette:"
 msgstr ""
 
-#: apps/cmd/main.c:1119 apps/cmd/main.c:1139
+#: apps/cmd/main.c:1122 apps/cmd/main.c:1142
 msgid "Command Prompt"
 msgstr ""
 
-#: apps/cmd/main.c:1139
+#: apps/cmd/main.c:1142
 msgid "The command interpreter couldn't be started."
 msgstr ""
 

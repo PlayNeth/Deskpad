@@ -156,6 +156,8 @@ typedef struct {
 	int snap;                     /* [windows] snap: dragged to a screen's edge, a window fills its half (or all) */
 	int middle_close;             /* [taskbar] middle_click_closes: a middle-click on a taskbar button closes the window
 	                                 (else, on the icons, it opens another of that program) */
+	int middle_paste;             /* [mouse] middle_paste: a middle-click pastes what's selected, as X does; else that's
+	                                 let go of before the program gets the click */
 	int alt_drag;                 /* [windows] alt_drag: Alt+drag moves a window from anywhere, Alt+right-drag sizes */
 	int remember_places;          /* [windows] remember_places: a program's window opens where its last one was */
 	int monitor_minutes;          /* [power] monitor_minutes: DPMS off after (0: never) */
@@ -257,6 +259,8 @@ void unmanage(Client *c, int how);
 Client *find_client(Window w);       /* by client or frame window */
 void client_apply(Client *c);        /* move/resize the frame and client to c's geometry */
 void client_focus(Client *c);        /* NULL: nothing */
+void client_middle_grab(Client *c);  /* the middle button, in the one that has the focus: as [mouse] middle_paste says */
+void client_click(Client *c, const XButtonEvent *e);   /* a click in its window, that Deskpad has first */
 void client_raise(Client *c);
 void client_activate(Client *c);     /* restore, raise and focus */
 void client_iconify(Client *c);

@@ -3014,6 +3014,9 @@ msgstr "Mancino"
 msgid "Middle-click by pressing left and right together"
 msgstr "Clic centrale premendo insieme il pulsante sinistro e destro"
 
+msgid "Middle-click pastes the selected text"
+msgstr "Il clic centrale incolla il testo selezionato"
+
 #: apps/cpl/mouse.c:267
 msgid "Double-click speed"
 msgstr "Velocità doppio clic"

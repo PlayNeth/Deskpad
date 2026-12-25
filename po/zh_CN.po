@@ -3005,6 +3005,9 @@ msgstr "左手习惯"
 msgid "Middle-click by pressing left and right together"
 msgstr "同时按左右键实现中键单击"
 
+msgid "Middle-click pastes the selected text"
+msgstr "中键单击粘贴选定的文本"
+
 #: apps/cpl/mouse.c:267
 msgid "Double-click speed"
 msgstr "双击速度"

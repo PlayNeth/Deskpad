@@ -347,6 +347,7 @@ static void settings_load(void)
 	settings.snap = config_bool(c, "windows", "snap", 1);
 	settings.alt_drag = config_bool(c, "windows", "alt_drag", 1);
 	settings.middle_close = config_bool(c, "taskbar", "middle_click_closes", 0);
+	settings.middle_paste = config_bool(c, "mouse", "middle_paste", 0);
 	settings.remember_places = config_bool(c, "windows", "remember_places", 1);
 	snprintf(settings.gtk_theme, sizeof settings.gtk_theme, "%s", config_get(c, "appearance", "gtk_theme", "deskpad-gtk"));
 	snprintf(settings.icon_theme, sizeof settings.icon_theme, "%s", config_get(c, "appearance", "icon_theme", "deskpad"));
@@ -408,6 +409,8 @@ static void settings_apply(void)
 		client_update_motif(c);   /* (GTK apps framed or not, as just decided) */
 		frame_alt_grab(c);        /* (Alt+drag, on or off) */
 	}
+	if (active)
+		client_middle_grab(active);
 	update_workarea();
 	desktop_set_count(settings.num_desktops);
 	taskbar_apply_settings();
@@ -1140,13 +1143,10 @@ static void handle(XEvent *e)
 		if (taskbar_is_window(e->xbutton.window)) {
 			taskbar_press(&e->xbutton);
 		} else if ((c = find_client(e->xbutton.window))) {
-			if (c->win == e->xbutton.window) {   /* a click into an unfocused window */
-				client_raise(c);
-				client_focus(c);
-				XAllowEvents(dpy, ReplayPointer, e->xbutton.time);
-			} else {
+			if (c->win == e->xbutton.window)
+				client_click(c, &e->xbutton);
+			else
 				frame_button_press(c, &e->xbutton);
-			}
 		}
 		break;
 	case ButtonRelease:

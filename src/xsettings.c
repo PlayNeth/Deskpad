@@ -11,8 +11,8 @@
  *                             - Display > Appearance > Fonts and Effects ([appearance]; each left out until it's
  *                               set); the Xft ones in the resource database too, for programs that aren't GTK's
  *   Gtk/OverlayScrolling 0    - GTK 4's scroll bars beside the content, not over it, with deskpad-gtk
- *   Net/DoubleClickTime, Net/CursorBlink, Net/CursorBlinkTime
- *                             - the Control Panel's Mouse and Keyboard ([mouse] double_click,
+ *   Net/DoubleClickTime, Gtk/EnablePrimaryPaste, Net/CursorBlink, Net/CursorBlinkTime
+ *                             - the Control Panel's Mouse and Keyboard ([mouse] double_click, middle_paste,
  *                               [keyboard] cursor_blink; the blink left to GTK until it's set)
  *   Xft/DPI                   - the main display's DPI (dpi.c), times 1024, when one's been set
  * Everything else still comes from the user's GTK settings.ini. If another settings daemon already
@@ -71,6 +71,7 @@ static int current(Setting *xs)
 	if (settings.animations >= 0)
 		xs[n++] = (Setting){"Gtk/EnableAnimations", 0, NULL, settings.animations};
 	xs[n++] = (Setting){"Net/DoubleClickTime", 0, NULL, settings.double_click};
+	xs[n++] = (Setting){"Gtk/EnablePrimaryPaste", 0, NULL, settings.middle_paste};
 	if (settings.xft_dpi > 0)
 		xs[n++] = (Setting){"Xft/DPI", 0, NULL, settings.xft_dpi * 1024};
 	if (settings.cursor_blink >= 0) {

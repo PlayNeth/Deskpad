@@ -2,7 +2,7 @@
  * settings put back on them. Settings live in deskpad.conf: [mouse], [touchpad] and [keyboard]; only the
  * ones there are applied, so a setup made elsewhere (xorg.conf.d, a startup script) holds otherwise.
  *   [mouse]     left_handed, speed (-1..1), acceleration (adaptive|flat), natural_scroll, middle_emulation,
- *               double_click (ms)
+ *               double_click (ms), middle_paste
  *   [touchpad]  speed, acceleration, natural_scroll, tapping, tap_drag, tap_drag_lock, disable_while_typing,
  *               scroll_method (twofinger|edge|button|none), click_method (buttonareas|clickfinger|none)
  *   [keyboard]  repeat_delay (ms), repeat_rate (per second), layouts ("us,br"), variants (",abnt2"),
@@ -52,6 +52,9 @@ void input_reload(void);
 
 /* the choices' names, in the order libinput's one-hot lists have them */
 extern const char *const input_profiles[3], *const input_scrolls[3], *const input_clicks[2];
+
+/* does a middle-click paste what's selected ([mouse] middle_paste; off unless it says otherwise)? */
+int input_middle_paste(void);
 
 /* what's typed: a window's context with an input method (which draws what's being put together by itself), and where its
  * list goes: under the caret, whose foot is at x, y in the window (the screen's pixels) */

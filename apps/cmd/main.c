@@ -15,6 +15,7 @@
 #include "draw.h"
 #include "font.h"
 #include "i18n.h"
+#include "input.h"
 #include "term.h"
 #include "ui.h"
 #include "util.h"
@@ -741,8 +742,10 @@ static int event(Widget *w, XEvent *e)
 				report_mouse((int)b->button, 0, b->x, b->y, b->state, 0);
 			return 1;
 		}
-		if (b->button == Button2)
-			paste();
+		if (b->button == Button2) {
+			if (input_middle_paste())
+				paste();
+		}
 		else if (b->button == Button3) {
 			const UiMenuItem items[] = {
 				{.label = _("Copy"), .id = MI_COPY, .disabled = !sel.on},

@@ -3014,6 +3014,9 @@ msgstr "Linkshändig"
 msgid "Middle-click by pressing left and right together"
 msgstr "Mittelklick durch gleichzeitiges Drücken von links und rechts"
 
+msgid "Middle-click pastes the selected text"
+msgstr "Mittelklick fügt den markierten Text ein"
+
 #: apps/cpl/mouse.c:267
 msgid "Double-click speed"
 msgstr "Doppelklickgeschwindigkeit"

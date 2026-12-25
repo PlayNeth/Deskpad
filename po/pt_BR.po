@@ -2663,6 +2663,9 @@ msgstr "Canhoto"
 msgid "Middle-click by pressing left and right together"
 msgstr "Clique do meio pressionando o esquerdo e o direito juntos"
 
+msgid "Middle-click pastes the selected text"
+msgstr "Clique do meio cola o texto selecionado"
+
 #: cpl/mouse.c:247
 msgid "Double-click speed"
 msgstr "Velocidade do clique duplo"

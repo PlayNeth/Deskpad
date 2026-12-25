@@ -3005,6 +3005,9 @@ msgstr "左利き"
 msgid "Middle-click by pressing left and right together"
 msgstr "左右のボタンを同時に押して中央クリックする"
 
+msgid "Middle-click pastes the selected text"
+msgstr "中央クリックで選択中のテキストを貼り付ける"
+
 #: apps/cpl/mouse.c:267
 msgid "Double-click speed"
 msgstr "ダブルクリックの速度"

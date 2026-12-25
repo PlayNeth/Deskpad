@@ -3023,6 +3023,9 @@ msgstr "Leworęczna"
 msgid "Middle-click by pressing left and right together"
 msgstr "Środkowe kliknięcie przez jednoczesne naciśnięcie lewego i prawego"
 
+msgid "Middle-click pastes the selected text"
+msgstr "Środkowe kliknięcie wkleja zaznaczony tekst"
+
 #: apps/cpl/mouse.c:267
 msgid "Double-click speed"
 msgstr "Szybkość dwukrotnego kliknięcia"

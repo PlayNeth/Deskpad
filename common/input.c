@@ -352,6 +352,16 @@ int input_cursor_blink(void)
 	return cursor_blink;
 }
 
+int input_middle_paste(void)   /* (seldom asked: read each time, so a change is seen by what's running) */
+{
+	char path[1024];
+	config_path(path, sizeof path, "deskpad.conf");
+	Config *c = config_load(path);
+	int on = config_bool(c, "mouse", "middle_paste", 0);
+	config_free(c);
+	return on;
+}
+
 void input_reload(void)
 {
 	double_click = cursor_blink = -1;

@@ -3050,6 +3050,9 @@ msgstr "أعسر"
 msgid "Middle-click by pressing left and right together"
 msgstr "النقر الأوسط بالضغط على الزرين الأيسر والأيمن معاً"
 
+msgid "Middle-click pastes the selected text"
+msgstr "النقر الأوسط يلصق النص المحدد"
+
 #: apps/cpl/mouse.c:267
 msgid "Double-click speed"
 msgstr "سرعة النقر المزدوج"

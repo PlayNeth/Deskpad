@@ -33,11 +33,12 @@ typedef struct {
 	int nnames;
 	int dirty;
 } Setting;
-enum { S_LEFT, S_MIDDLE, S_DCLICK, S_SPEED, S_ACCEL, S_NATURAL, S_PSPEED, S_PACCEL, S_PNATURAL, S_TAP, S_TAPDRAG,
+enum { S_LEFT, S_MIDDLE, S_PASTE, S_DCLICK, S_SPEED, S_ACCEL, S_NATURAL, S_PSPEED, S_PACCEL, S_PNATURAL, S_TAP, S_TAPDRAG,
        S_DRAGLOCK, S_DWT, S_SCROLL, S_CLICK, NSET };
 static Setting set[NSET];
 static const char *const where[NSET][2] = {   /* (each setting's section and key) */
-    [S_LEFT] = {"mouse", "left_handed"}, [S_MIDDLE] = {"mouse", "middle_emulation"}, [S_DCLICK] = {"mouse", "double_click"},
+    [S_LEFT] = {"mouse", "left_handed"}, [S_MIDDLE] = {"mouse", "middle_emulation"}, [S_PASTE] = {"mouse", "middle_paste"},
+    [S_DCLICK] = {"mouse", "double_click"},
     [S_SPEED] = {"mouse", "speed"}, [S_ACCEL] = {"mouse", "acceleration"}, [S_NATURAL] = {"mouse", "natural_scroll"},
     [S_PSPEED] = {"touchpad", "speed"}, [S_PACCEL] = {"touchpad", "acceleration"},
     [S_PNATURAL] = {"touchpad", "natural_scroll"}, [S_TAP] = {"touchpad", "tapping"}, [S_TAPDRAG] = {"touchpad", "tap_drag"},
@@ -263,6 +264,9 @@ static void buttons_page(const Config *c, int px, int py, int pw)
 	g->h += check_wrapped(S_MIDDLE, P_BUTTONS, px + 12, py + 118, pw - 24,
 	                      _("Middle-click by pressing left and right together"),
 	                      bool_now(c, S_MIDDLE, mouse_dev, "libinput Middle Emulation Enabled", 0)) - 18;
+	int more = check_wrapped(S_PASTE, P_BUTTONS, px + 12, py + g->h - 12, pw - 24, _("Middle-click pastes the selected text"),
+	                         config_bool(c, "mouse", "middle_paste", 0));
+	g->h += more + 4;
 	py += g->h - 150;   /* (the rest below it, as much lower as it grew) */
 	on(ui_add(uw, UI_GROUP, px, py + 162, pw, 104, _("Double-click speed")), P_BUTTONS);
 	on(ui_add(uw, UI_LABEL, px + 12, py + 182, pw - 110, 30, _("Double-click the folder to test the setting.")), P_BUTTONS);

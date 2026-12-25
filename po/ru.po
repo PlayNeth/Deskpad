@@ -3023,6 +3023,9 @@ msgstr "Для левши"
 msgid "Middle-click by pressing left and right together"
 msgstr "Средний щелчок одновременным нажатием левой и правой кнопок"
 
+msgid "Middle-click pastes the selected text"
+msgstr "Средний щелчок вставляет выделенный текст"
+
 #: apps/cpl/mouse.c:267
 msgid "Double-click speed"
 msgstr "Скорость выполнения двойного щелчка"

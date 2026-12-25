@@ -3014,6 +3014,9 @@ msgstr "Zurdo"
 msgid "Middle-click by pressing left and right together"
 msgstr "Clic central presionando los botones izquierdo y derecho a la vez"
 
+msgid "Middle-click pastes the selected text"
+msgstr "El clic central pega el texto seleccionado"
+
 #: apps/cpl/mouse.c:267
 msgid "Double-click speed"
 msgstr "Velocidad de doble clic"

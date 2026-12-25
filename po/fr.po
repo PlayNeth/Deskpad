@@ -3014,6 +3014,9 @@ msgstr "Gaucher"
 msgid "Middle-click by pressing left and right together"
 msgstr "Clic central en appuyant ensemble sur les boutons gauche et droit"
 
+msgid "Middle-click pastes the selected text"
+msgstr "Un clic central colle le texte sélectionné"
+
 #: apps/cpl/mouse.c:267
 msgid "Double-click speed"
 msgstr "Vitesse du double-clic"

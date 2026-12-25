@@ -906,6 +906,28 @@ void client_wants_attention(Client *c, int on)
 	taskbar_draw();
 }
 
+/* The window with the focus has its clicks to itself, but the middle one when it isn't to paste: Deskpad has that first,
+ * with the pointer held still, and passes it on when there's nothing left to paste. What's selected in X (PRIMARY, not the
+ * clipboard) is simply no one's any more by the time the program hears of the click, whatever it's made with. */
+void client_middle_grab(Client *c)
+{
+	if (settings.middle_paste)
+		XUngrabButton(dpy, Button2, AnyModifier, c->win);
+	else
+		XGrabButton(dpy, Button2, AnyModifier, c->win, False, ButtonPressMask, GrabModeSync, GrabModeAsync, None, None);
+}
+
+void client_click(Client *c, const XButtonEvent *e)
+{
+	if (c != active) {   /* (into an unfocused window: focused first) */
+		client_raise(c);
+		client_focus(c);
+	}
+	if (e->button == Button2 && !settings.middle_paste && XGetSelectionOwner(dpy, XA_PRIMARY) != None)
+		XSetSelectionOwner(dpy, XA_PRIMARY, None, CurrentTime);
+	XAllowEvents(dpy, ReplayPointer, e->time);
+}
+
 void client_focus(Client *c)
 {
 	Client *old = active;
@@ -923,6 +945,8 @@ void client_focus(Client *c)
 	}
 	if (c) {
 		XUngrabButton(dpy, AnyButton, AnyModifier, c->win);
+		if (!settings.middle_paste)
+			client_middle_grab(c);
 		if (c->accepts_input)
 			XSetInputFocus(dpy, c->win, RevertToPointerRoot, CurrentTime);
 		if (c->can_take_focus)
