@@ -28,7 +28,7 @@ static void init(void)
 	XSelectInput(dpy, root, ra.your_event_mask | StructureNotifyMask);
 }
 
-void trayicon_draw(TrayIcon *t)
+static void draw(TrayIcon *t)
 {
 	if (!t->win)
 		return;
@@ -114,7 +114,7 @@ void trayicon_show(TrayIcon *t, int on)
 		t->win = None;
 		surface_free(&t->buf);
 	}
-	trayicon_draw(t);
+	draw(t);
 }
 
 int trayicon_event(TrayIcon *t, XEvent *e)
@@ -130,7 +130,7 @@ int trayicon_event(TrayIcon *t, XEvent *e)
 	switch (e->type) {
 	case Expose:
 		if (!e->xexpose.count)
-			trayicon_draw(t);
+			draw(t);
 		break;
 	case ReparentNotify:   /* (the tray went away: hidden until another) */
 		if (e->xreparent.parent == DefaultRootWindow(ui_display()))

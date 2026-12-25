@@ -80,7 +80,6 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `idletest` | every program and applet opened and left alone, and the Start menu over it: neither it, the desktop nor the X server is kept busy (nothing answers itself over and over, or draws what hasn't changed) |
 | `slidetest` | the desktop's slide show: its list and order, with sanitizers; one picture after another, by hand and by the clock, shuffled, past what isn't a picture, after logging in again, not under a full-screen program; set up in Display Properties; and what other programs change of it |
 | `exptest` | Explorer's windows and the desktop's icons, driven as they're used: a picture put on the desktop, and several into its slide show; several files renamed at once (thousands of times over with sanitizers, too), and that undone; a file's checksums, against `md5sum`, `sha1sum` and `sha256sum`, and the page that shows and compares them; tabs that were closed, opened again |
-| `slidetest` | the desktop's slide show: its list and order, with sanitizers; one picture after another, by hand and by the clock, shuffled, past what isn't a picture, after logging in again, not under a full-screen program; and set up in Display Properties |
 | `desktest` | what's by the clock, used on an X server of its own with time going faster: Keep Awake (no screen saver, screen turned off or standing by while it's on; its icon, tooltip and menu; for an hour; Deskpad started again, the notifications gone); the low disk space warning (which disks are watched, from made-up mount tables, and when it's said, with sanitizers; then said, clicked, not repeated, on disks as full as the test says); the clock's seconds (each in its time, nothing else of the taskbar drawn) and the calendar's week numbers (against Python's, 1601 to 9999; weeks from Sunday, from Monday, right to left); and Magnifier's Pick Color (the very pixel pointed at, in corners too, at each text size; given up; RGB and HSL copied) |
 | `accesstest` | Shift held for eight seconds or pressed five times: nothing comes of it, unless the shortcut's been turned on, and then it's asked about first |
 | `cliptest` | the clipboard history's Edit; in Paint's advanced mode Copy, Cut, Paste, Copy Merged, Free Transform and the arrow keys |
@@ -108,16 +107,13 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `slidetest`, `exptest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `slidetest`, `desktest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `slidetest`, `desktest`, `exptest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
 | `xorg-xwininfo` | `desktest` | skipped |
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
-| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `exptest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
-| `xclip` | `cliptest`, `exptest` | skipped |
-| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `desktest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
-| `xclip` | `cliptest`, `desktest` | skipped |
+| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `desktest`, `exptest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
+| `xclip` | `cliptest`, `desktest`, `exptest` | skipped |
 | `binutils` | `libtest` | skipped |
 | `libxres` (optional) | `libtest`: counts what's left in the X server | that isn't counted |
 | `python-scipy` | `fxtest` | skipped |

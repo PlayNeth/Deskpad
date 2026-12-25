@@ -42,9 +42,9 @@ void tb_clock_changed(const char *now)
 	while (now[i] && (now[i] == tb_shown_clock[i] ||
 	                  (now[i] >= '0' && now[i] <= '9' && tb_shown_clock[i] >= '0' && tb_shown_clock[i] <= '9')))
 		i++;
-	int same = !now[i] && !tb_shown_clock[i], hidden = settings.auto_hide && tb_hidden;
+	int same = !now[i] && !tb_shown_clock[i], hidden = !settings.show_clock || (settings.auto_hide && tb_hidden);
 	if (!settings.clock_seconds || !same || !clock_w || !tb_bar || hidden) {
-		if (hidden)   /* (nothing of it's to be seen: it's drawn when the bar comes up) */
+		if (hidden)   /* (nothing of it's to be seen: it's drawn when it is) */
 			snprintf(tb_shown_clock, sizeof tb_shown_clock, "%s", now);
 		else
 			taskbar_draw();

@@ -34,7 +34,6 @@ typedef struct {
 	Surface buf;
 } TrayIcon;
 void trayicon_show(TrayIcon *t, int on);   /* (there already: drawn again) */
-void trayicon_draw(TrayIcon *t);
 int trayicon_event(TrayIcon *t, XEvent *e);
 
 /* the battery alarms: UPower's devices (else the kernel's batteries, looked at every minute) */

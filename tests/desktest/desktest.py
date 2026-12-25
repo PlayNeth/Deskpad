@@ -388,6 +388,11 @@ def clock():
         say('the Start menu open: it stands still')
     run('xdotool', 'key', 'Escape')
     calendar(s, 'from Sunday', 6)
+    conf = open(s.conf).read()   # (no clock at all: nothing to draw)
+    open(s.conf, 'w').write(conf.replace('show_clock = true', 'show_clock = false'))
+    run('deskpadctl', 'reload'), time.sleep(1)
+    if len(copies(4)) > 1:
+        say('the clock taken away, the taskbar is drawn as time goes')
     s.end()
     have = subprocess.run(['locale', '-a'], capture_output=True, text=True).stdout.lower()
     monday = next((l for l in ('de_DE', 'fr_FR', 'es_ES', 'it_IT', 'pl_PL', 'ru_RU') if l.lower() + '.utf8' in have), None)
@@ -474,8 +479,8 @@ def pick(s, size, pic):
         lens = window('deskpad-colorlens')
         if not lens:
             say(f'at {size}%: nothing came up beside the pointer')
-        time.sleep(0.3)
-        return p, lens
+        time.sleep(0.5)
+        return p, lens and window('deskpad-colorlens')   # (where it is, now that it's up)
 
     def code(x, y):
         return '#%02X%02X%02X' % pic.getpixel((x, y))
