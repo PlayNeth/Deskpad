@@ -50,7 +50,7 @@ Deskpad ships as a complete desktop suite: window manager, taskbar, Start menu, 
 Install the prebuilt `.pkg.tar.zst` from the release page:
 
 ```sh
-sudo pacman -U deskpad-4.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U deskpad-4.1.1-1-x86_64.pkg.tar.zst
 ```
 
 Or build and install from source with `makepkg`:
