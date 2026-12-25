@@ -2537,7 +2537,7 @@ msgstr ""
 msgid "Open Command Prompt"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:31 apps/emoji/main.c:596
+#: apps/cpl/hotkeys_page.c:31 apps/emoji/main.c:602
 msgid "Emoji"
 msgstr ""
 
@@ -16346,7 +16346,7 @@ msgstr ""
 msgid "There is no color emoji font. Install one, such as noto-fonts-emoji."
 msgstr ""
 
-#: apps/emoji/main.c:607
+#: apps/emoji/main.c:613
 msgid "Search emoji"
 msgstr ""
 

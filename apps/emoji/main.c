@@ -155,7 +155,7 @@ static void fill_grid(void)
 		ncells = emoji_search(all, nall, query->text, cells);
 		group_add(&y, 0, -2);
 	} else {
-		for (int i = 0; i < nlately; i++)
+		for (int i = 0; i < nlately && nall; i++)
 			cells[ncells++] = -1 - i;
 		group_add(&y, 0, -1);
 		for (int g = 0, i = 0; g < GROUPS; g++) {
@@ -251,7 +251,7 @@ static void put(void *arg)
 		ui_timer(20, put, NULL);
 		return;
 	}
-	if (send_text(dpy, going) != 0)   /* (no room on this keyboard: there to be pasted, then) */
+	if (!send_ready(dpy) || send_text(dpy, going) != 0)   /* (it can't be done here: there to be pasted, then) */
 		clip_set_text(going);
 	ui_timer(1500, gone, NULL);   /* (what it was typed into looks its keys up when it comes to them, not before) */
 }
@@ -523,12 +523,18 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		return 1;
 	case XK_Return:
 	case XK_KP_Enter: choose(sel); return 1;
-	case XK_Left: select_at(sel - ltr); return 1;
-	case XK_Right: select_at(sel + ltr); return 1;
-	case XK_Up: move_rows(-1); return 1;
-	case XK_Down: move_rows(1); return 1;
-	case XK_Page_Up: move_rows(-ROWS_SEEN); return 1;
-	case XK_Page_Down: move_rows(ROWS_SEEN); return 1;
+	case XK_Left:
+	case XK_KP_Left: select_at(sel - ltr); return 1;
+	case XK_Right:
+	case XK_KP_Right: select_at(sel + ltr); return 1;
+	case XK_Up:
+	case XK_KP_Up: move_rows(-1); return 1;
+	case XK_Down:
+	case XK_KP_Down: move_rows(1); return 1;
+	case XK_Page_Up:
+	case XK_KP_Page_Up: move_rows(-ROWS_SEEN); return 1;
+	case XK_Page_Down:
+	case XK_KP_Page_Down: move_rows(ROWS_SEEN); return 1;
 	case XK_Tab:
 	case XK_ISO_Left_Tab: {   /* (the next group, and the one before) */
 		int back = sym == XK_ISO_Left_Tab || (state & ShiftMask), g = group_at() + 1, n = GROUPS + 1;
@@ -622,5 +628,6 @@ int main(void)
 	ui_show_by_pointer(win);
 	ui_run();
 	send_done(dpy);
+	clip_keep();
 	return 0;
 }

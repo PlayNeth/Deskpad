@@ -1,5 +1,6 @@
 /* The toolkit's core: the display and the fonts, timers, windows and the widgets put in them, descriptors watched,
  * and the loop that hands every event out (ui.h says what each call is for). */
+#include "monitors.h"
 #include "ui_internal.h"
 #include "clip.h"
 #include "fontpref.h"
@@ -1073,16 +1074,17 @@ int ui_left(Window w, const XEvent *e)
 void ui_show_by_pointer(UiWindow *uw)
 {
 	Window r, c;
-	int rx, ry, x, y, sw, sh;
+	int rx, ry, x, y;
 	unsigned mask;
+	MonRect m = mon_pointer(ui_dpy);
+	int left = dlx(m.x), top = dlx(m.y), right = dlx(m.x + m.w), bottom = dlx(m.y + m.h);
 	XQueryPointer(ui_dpy, DefaultRootWindow(ui_dpy), &r, &c, &rx, &ry, &x, &y, &mask);
-	ui_screen_size(&sw, &sh);
 	x = dlx(rx) + 12, y = dlx(ry) + 12;
-	if (x + uw->w + 8 > sw)
-		x = sw - uw->w - 8;
-	if (y + uw->h + 60 > sh)   /* (its caption, and the taskbar) */
-		y = sh - uw->h - 60;
-	x = x < 0 ? 0 : x, y = y < 0 ? 0 : y;
+	if (x + uw->w + 8 > right)
+		x = right - uw->w - 8;
+	if (y + uw->h + 60 > bottom)   /* (its caption, and the taskbar) */
+		y = bottom - uw->h - 60;
+	x = x < left ? left : x, y = y < top ? top : y;
 	XSizeHints *hints = XAllocSizeHints();
 	if (hints) {   /* (where it's asked to be: the window manager lets it) */
 		hints->flags = USPosition | PPosition | PMinSize | PMaxSize;

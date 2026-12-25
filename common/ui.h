@@ -224,7 +224,7 @@ void ui_show(UiWindow *uw);
 /* e says the keyboard has gone from w to another window: one that goes away then, as a menu would, goes now. (Not when it's the
    pointer that was over it, where the keyboard had been following the pointer; nor for a shortcut's grab) */
 int ui_left(Window w, const XEvent *e);
-void ui_show_by_pointer(UiWindow *uw);   /* (a dialog, by the pointer and all of it on the screen, in front) */
+void ui_show_by_pointer(UiWindow *uw);   /* (a dialog, by the pointer and all of it on the monitor that's on, in front) */
 void ui_redraw(UiWindow *uw);
 /* drawing straight in a window goes between a call that begins it (1) and, when that says so, one that ends it (0): a menu of the
    program's own that's open keeps its shadow throughout */
