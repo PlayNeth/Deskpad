@@ -744,7 +744,7 @@ static void drag_to(int px, int py, unsigned st)
 	if (!drag.moved) {
 		drag.moved = 1;
 		if (drag_opened()) {
-			deck_begin(deck, drag.what == D_MOVE ? _("Move") : drag.what == D_TURN ? _("Turn") : _("Size"));
+			deck_begin(deck, drag.what == D_MOVE ? _("Move") : drag.what == D_TURN ? _("Turn") : C_("to resize", "Size"));
 			if (drag.what == D_MOVE && st & ControlMask) {   /* (a copy goes; what was there stays) */
 				Slide *o = own();
 				for (int i = 0; i < nsel; i++)

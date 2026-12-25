@@ -151,7 +151,7 @@ void winmenu_open(Client *c, int x, int y, int from_taskbar)
 	items[n++] = (MenuItem){.label = _("Restore"), .action = do_restore,
 	                        .disabled = !c->iconic && !c->maximized && !c->snapped};
 	items[n++] = (MenuItem){.label = _("Move"), .action = do_move, .disabled = still || c->iconic};
-	items[n++] = (MenuItem){.label = _("Size"), .action = do_size, .disabled = still || c->iconic || fixed};
+	items[n++] = (MenuItem){.label = C_("to resize", "Size"), .action = do_size, .disabled = still || c->iconic || fixed};
 	items[n++] = (MenuItem){.label = _("Minimize"), .action = do_minimize, .disabled = c->iconic};
 	items[n++] = (MenuItem){.label = _("Maximize"), .action = do_maximize,
 	                        .disabled = fixed || (c->maximized && !c->iconic)};

@@ -281,7 +281,8 @@ msgstr ""
 msgid "Move"
 msgstr ""
 
-#: src/winmenu.c:154 apps/cpl/advdisplay.c:719 apps/cpl/printers.c:532 apps/explorer/main.c:469 apps/explorer/main.c:470 apps/explorer/main.c:472 apps/media/viewer.c:972 apps/archive/main.c:794 apps/cleanup/main.c:553 apps/sysinfo/main.c:446 apps/sysinfo/main.c:853 apps/sysinfo/main.c:890 apps/programs/main.c:268 apps/programs/main.c:270 apps/programs/main.c:1545 apps/fonts/main.c:668 apps/write/drawn.c:133 apps/show/stage.c:747 common/browse_list.c:695 common/browse_ops.c:555
+#: src/winmenu.c:154 apps/show/stage.c:747
+msgctxt "to resize"
 msgid "Size"
 msgstr ""
 
@@ -732,6 +733,10 @@ msgstr ""
 
 #: apps/cpl/advdisplay.c:719 apps/cpl/keyboard.c:727 apps/cpl/mouse.c:520 apps/cpl/sounds.c:825 apps/explorer/main.c:469 apps/explorer/main.c:470 apps/explorer/main.c:471 apps/explorer/main.c:472 apps/explorer/network.c:427 daemons/connections/bluetooth.c:694 daemons/connections/bluetooth.c:801 daemons/connections/netprops_vpn.c:173 daemons/connections/netprops_vpn.c:183 daemons/connections/network.c:1126 apps/taskmgr/apps.c:1161 apps/media/viewer.c:972 apps/archive/main.c:794 apps/cleanup/main.c:553 apps/services/main.c:772 apps/sysinfo/main.c:330 apps/sysinfo/main.c:395 apps/sysinfo/main.c:483 apps/sysinfo/main.c:524 apps/sysinfo/main.c:549 apps/sysinfo/main.c:567 apps/clock/main.c:816 apps/programs/main.c:1545 apps/programs/main.c:1585 apps/scanner/devices.c:279 common/browse_list.c:695 common/browse_ops.c:554
 msgid "Name"
+msgstr ""
+
+#: apps/cpl/advdisplay.c:719 apps/cpl/printers.c:532 apps/explorer/main.c:469 apps/explorer/main.c:470 apps/explorer/main.c:472 apps/media/viewer.c:972 apps/archive/main.c:794 apps/cleanup/main.c:553 apps/sysinfo/main.c:446 apps/sysinfo/main.c:853 apps/sysinfo/main.c:890 apps/programs/main.c:268 apps/programs/main.c:270 apps/programs/main.c:1545 apps/fonts/main.c:668 apps/write/drawn.c:133 common/browse_list.c:695 common/browse_ops.c:555
+msgid "Size"
 msgstr ""
 
 #: apps/cpl/advdisplay.c:719 apps/cpl/display.c:727 apps/cpl/edidoverride.c:435

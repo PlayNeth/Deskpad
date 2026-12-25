@@ -989,6 +989,10 @@ msgstr "Nome"
 msgid "Size"
 msgstr "Tamanho"
 
+msgctxt "to resize"
+msgid "Size"
+msgstr "Tamanho"
+
 #: cpl/keyboard.c:618 cpl/mouse.c:437 cpl/sounds.c:815 cpl/system.c:505 explorer/main.c:860 explorer/main.c:862
 msgid "Type"
 msgstr "Tipo"

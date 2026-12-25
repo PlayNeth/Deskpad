@@ -281,6 +281,10 @@ msgstr "移动"
 msgid "Size"
 msgstr "大小"
 
+msgctxt "to resize"
+msgid "Size"
+msgstr "大小"
+
 #: src/winmenu.c:163 apps/taskmgr/apps.c:1106 common/evsound.c:34
 msgid "Minimize"
 msgstr "最小化"

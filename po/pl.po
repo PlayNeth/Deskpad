@@ -283,6 +283,10 @@ msgstr "Przenieś"
 msgid "Size"
 msgstr "Rozmiar"
 
+msgctxt "to resize"
+msgid "Size"
+msgstr "Rozmiar"
+
 #: src/winmenu.c:163 apps/taskmgr/apps.c:1106 common/evsound.c:34
 msgid "Minimize"
 msgstr "Minimalizuj"

@@ -282,6 +282,10 @@ msgstr "Sposta"
 msgid "Size"
 msgstr "Dimensione"
 
+msgctxt "to resize"
+msgid "Size"
+msgstr "Dimensione"
+
 #: src/winmenu.c:163 apps/taskmgr/apps.c:1106 common/evsound.c:34
 msgid "Minimize"
 msgstr "Riduci a icona"

@@ -280,6 +280,10 @@ msgstr "Verschieben"
 
 #: src/winmenu.c:162 apps/cpl/advdisplay.c:719 apps/cpl/printers.c:541 apps/explorer/main.c:468 apps/explorer/main.c:469 apps/explorer/main.c:471 apps/media/viewer.c:983 apps/archive/main.c:805 apps/cleanup/main.c:607 apps/sysinfo/main.c:447 apps/sysinfo/main.c:879 apps/sysinfo/main.c:914 apps/programs/main.c:267 apps/programs/main.c:269 apps/programs/main.c:1576 apps/fonts/main.c:668 apps/show/stage.c:613 common/browse_list.c:708 common/browse_ops.c:526
 msgid "Size"
+msgstr "Größe"
+
+msgctxt "to resize"
+msgid "Size"
 msgstr "Größe ändern"
 
 #: src/winmenu.c:163 apps/taskmgr/apps.c:1106 common/evsound.c:34
