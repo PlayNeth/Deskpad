@@ -1064,6 +1064,39 @@ void ui_set_size_hints(UiWindow *uw, XSizeHints *h)
 	XSetWMNormalHints(ui_dpy, uw->xwin, &c);
 }
 
+int ui_left(Window w, const XEvent *e)
+{
+	return e->type == FocusOut && e->xfocus.window == w && e->xfocus.mode == NotifyNormal && e->xfocus.detail != NotifyInferior &&
+	       e->xfocus.detail != NotifyPointer;
+}
+
+void ui_show_by_pointer(UiWindow *uw)
+{
+	Window r, c;
+	int rx, ry, x, y, sw, sh;
+	unsigned mask;
+	XQueryPointer(ui_dpy, DefaultRootWindow(ui_dpy), &r, &c, &rx, &ry, &x, &y, &mask);
+	ui_screen_size(&sw, &sh);
+	x = dlx(rx) + 12, y = dlx(ry) + 12;
+	if (x + uw->w + 8 > sw)
+		x = sw - uw->w - 8;
+	if (y + uw->h + 60 > sh)   /* (its caption, and the taskbar) */
+		y = sh - uw->h - 60;
+	x = x < 0 ? 0 : x, y = y < 0 ? 0 : y;
+	XSizeHints *hints = XAllocSizeHints();
+	if (hints) {   /* (where it's asked to be: the window manager lets it) */
+		hints->flags = USPosition | PPosition | PMinSize | PMaxSize;
+		hints->x = dpx(x), hints->y = dpx(y);
+		hints->min_width = hints->max_width = uw->w, hints->min_height = hints->max_height = uw->h;
+		ui_set_size_hints(uw, hints);
+		XFree(hints);
+	}
+	XMoveWindow(ui_dpy, uw->xwin, dpx(x), dpx(y));
+	ui_show(uw);
+	XRaiseWindow(ui_dpy, uw->xwin);
+	ui_redraw(uw);
+}
+
 void ui_window_icon_named(UiWindow *uw, const char *name)
 {
 	static const int sizes[] = {16, 24, 32, 48, 64};   /* (the title bar's and Alt+Tab's, at 100, 150 and 200%) */

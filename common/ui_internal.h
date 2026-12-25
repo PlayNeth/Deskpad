@@ -80,7 +80,6 @@ extern struct UiPmenu ui_pmenu;
 extern unsigned ui_last_context_mods;
 
 /* ui_draw.c */
-void ui_arrow_down(Drawable d, int cx, int cy, RGB c);
 void ui_arrow_up(Drawable d, int cx, int cy, RGB c);
 int ui_tab_x(const Widget *wd, int i, int *w);
 int ui_check_lines(Widget *wd);   /* (a check box or radio button given two lines' height wraps) */

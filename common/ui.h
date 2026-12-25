@@ -221,6 +221,10 @@ void ui_set_text(Widget *wd, const char *text);
 void ui_edit_select(Widget *wd, int from, int to);
 void ui_on_page(Widget *wd, Widget *tabs, int page);   /* belongs to that tab page */
 void ui_show(UiWindow *uw);
+/* e says the keyboard has gone from w to another window: one that goes away then, as a menu would, goes now. (Not when it's the
+   pointer that was over it, where the keyboard had been following the pointer; nor for a shortcut's grab) */
+int ui_left(Window w, const XEvent *e);
+void ui_show_by_pointer(UiWindow *uw);   /* (a dialog, by the pointer and all of it on the screen, in front) */
 void ui_redraw(UiWindow *uw);
 /* drawing straight in a window goes between a call that begins it (1) and, when that says so, one that ends it (0): a menu of the
    program's own that's open keeps its shadow throughout */
@@ -337,6 +341,7 @@ void ui_bar_release(UiBar *b);
 /* the dotted rectangle round what has the keyboard (for custom widgets: drawn as the toolkit's own are) */
 void ui_focus_rect(Drawable d, int x, int y, int w, int h);
 void ui_draw_etched(Widget *wd, Surface *s);           /* (a custom widget that's only a groove) */
+void ui_arrow_down(Drawable d, int cx, int cy, RGB c);   /* (a button's that has a menu: 7 x 4, round there) */
 void ui_check_mark(Drawable d, int x, int y, RGB c);   /* (a check box's: 7 x 7) */
 
 /* tells Deskpad to re-read its settings (deskpadctl reload, without needing deskpadctl) */

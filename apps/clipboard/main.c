@@ -574,33 +574,11 @@ static void hide_list(void)
 
 static void show_list(void)
 {
-	Window r, c;
-	int rx, ry, x, y, sw, sh;
-	unsigned mask;
-	XQueryPointer(dpy, DefaultRootWindow(dpy), &r, &c, &rx, &ry, &x, &y, &mask);
-	rx = dlx(rx), ry = dlx(ry);
-	ui_screen_size(&sw, &sh);
-	x = rx + 12, y = ry + 12;
-	if (x + W + 8 > sw)
-		x = sw - W - 8;
-	if (y + H + 60 > sh)
-		y = sh - H - 60;
-	XSizeHints *hints = XAllocSizeHints();
-	if (hints) {   /* (where it's asked to be, by the pointer: the window manager lets it) */
-		hints->flags = USPosition | PPosition | PMinSize | PMaxSize;
-		hints->x = dpx(x), hints->y = dpx(y);
-		hints->min_width = hints->max_width = W, hints->min_height = hints->max_height = H;
-		ui_set_size_hints(win, hints);
-		XFree(hints);
-	}
-	XMoveWindow(dpy, win->xwin, dpx(x < 0 ? 0 : x), dpx(y < 0 ? 0 : y));
 	sel = 0;
 	bar.first = 0;
 	shown = 1;
 	win->focus = view;
-	ui_show(win);
-	XRaiseWindow(dpy, win->xwin);
-	ui_redraw(win);
+	ui_show_by_pointer(win);
 }
 
 static int hook(XEvent *e)
@@ -643,8 +621,7 @@ static int hook(XEvent *e)
 		return 1;
 	}
 	/* (the keyboard gone elsewhere: the list goes, as a menu would) */
-	if (e->type == FocusOut && shown && e->xfocus.window == win->xwin && e->xfocus.mode == NotifyNormal &&
-	    e->xfocus.detail != NotifyInferior)
+	if (shown && ui_left(win->xwin, e))
 		hide_list();
 	return clip_event(e);
 }

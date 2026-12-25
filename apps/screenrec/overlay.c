@@ -296,7 +296,7 @@ int overlay_event(XEvent *e)
 	} else if (e->type == KeyPress && shown && XLookupKeysym(&e->xkey, 0) == XK_Escape) {
 		overlay_hide();
 		bar_hidden();
-	} else if (e->type == FocusOut && shown && e->xfocus.mode == NotifyNormal && e->xfocus.detail != NotifyInferior) {
+	} else if (shown && ui_left(bar, e)) {
 		game = None;   /* (the keyboard went elsewhere, another window's now: the bar is out of place) */
 		overlay_hide();
 		bar_hidden();
