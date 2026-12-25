@@ -78,8 +78,13 @@ simple() {   # simple NAME UNIT COMMAND...: run, its output kept in the log fold
 
 # ---------- the builds: copies of the source (what git lists, and what's new and not ignored), built in the work folder ----------
 copy_tree() {   # copy_tree DIR
+	local f
 	mkdir -p "$1" || return 1
-	(cd "$R" && git ls-files -co --exclude-standard | grep -v '\.whl$' | grep -v '^tests/' | tar -cf - -T -) | tar -xf - -C "$1"
+	(cd "$R" && git ls-files -co --exclude-standard | grep -v '\.whl$' | grep -v '^tests/' | tar -cf - -T -) | tar -xf - -C "$1" || return 1
+	# (a source that's gone from the tree, or been moved, since the folder was last used: make would build it too)
+	(cd "$1" && find . -name '*.[ch]' -type f) | while IFS= read -r f; do
+		[ -e "$R/$f" ] || rm -f -- "$1/$f"
+	done
 }
 build() {   # build DIR MAKE'S ARGUMENTS...: its log is DIR/build.log, ending in "exit N"
 	local d=$1 rc; shift
