@@ -78,6 +78,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `shadowtest` | menus' shadows, over windows that are still, that change and that move, where they never come and go; those of Sheet, Write, Show, Notepad, Folio, Explorer and Movie Maker as they're used, and the Start menu's over each, a caret blinking under them, and as it's typed in; and the screen as it was once they're gone, at each text size |
 | `opentest` | programs opened again as they were left, maximized: in the very moment a window's on the screen it is what it is a moment later, never empty or at another size first |
 | `idletest` | every program and applet opened and left alone, and the Start menu over it: neither it, the desktop nor the X server is kept busy (nothing answers itself over and over, or draws what hasn't changed) |
+| `slidetest` | the desktop's slide show: its list and order, with sanitizers; one picture after another, by hand and by the clock, shuffled, past what isn't a picture, after logging in again, not under a full-screen program; and set up in Display Properties |
 | `accesstest` | Shift held for eight seconds or pressed five times: nothing comes of it, unless the shortcut's been turned on, and then it's asked about first |
 | `cliptest` | the clipboard history's Edit; in Paint's advanced mode Copy, Cut, Paste, Copy Merged, Free Transform and the arrow keys |
 | `warptest` | the engine that scales, turns and slants pictures (`common/warp.c`), against plain sums, with SSE2 and without; and thousands of drags of Free Transform's handles, given up or undone |
@@ -104,11 +105,11 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `slidetest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
-| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
+| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
 | `xclip` | `cliptest` | skipped |
 | `binutils` | `libtest` | skipped |
 | `libxres` (optional) | `libtest`: counts what's left in the X server | that isn't counted |
