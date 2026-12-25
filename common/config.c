@@ -64,6 +64,15 @@ void config_path(char *out, size_t n, const char *file)
 	config_user_file(out, n, sub);
 }
 
+void config_state_path(char *out, size_t n, const char *file)
+{
+	const char *st = getenv("XDG_STATE_HOME"), *home = getenv("HOME");
+	if (st && *st == '/')
+		snprintf(out, n, "%s/deskpad/%s", st, file);
+	else
+		snprintf(out, n, "%s/.local/state/deskpad/%s", home && *home ? home : "/tmp", file);
+}
+
 static void add(Config *c, Line l)
 {
 	if (c->n == c->cap) {

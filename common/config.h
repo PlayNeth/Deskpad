@@ -9,6 +9,8 @@ typedef struct Config Config;
 
 /* ~/.config/deskpad/<file> (or $XDG_CONFIG_HOME's) */
 void config_path(char *out, size_t n, const char *file);
+/* ~/.local/state/deskpad/<file> (or $XDG_STATE_HOME's): what a program remembers by itself, rather than what's set */
+void config_state_path(char *out, size_t n, const char *file);
 /* any of the user's settings files: $XDG_CONFIG_HOME/<sub> when that's set (and absolute, as the spec has it),
    else ~/.config/<sub>; sub "": the folder itself */
 void config_user_file(char *out, size_t n, const char *sub);

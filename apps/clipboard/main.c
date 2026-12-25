@@ -685,11 +685,7 @@ int main(int argc, char **argv)
 		}
 		return 0;
 	}
-	const char *st = getenv("XDG_STATE_HOME"), *home = getenv("HOME");
-	if (st && *st)
-		snprintf(state_dir, sizeof state_dir, "%s/deskpad/clipboard", st);
-	else
-		snprintf(state_dir, sizeof state_dir, "%s/.local/state/deskpad/clipboard", home ? home : "");
+	config_state_path(state_dir, sizeof state_dir, "clipboard");
 	config_make_dirs(state_dir, 0755, 0700);
 
 	win = ui_window(_("Clipboard"), W, H, 1);

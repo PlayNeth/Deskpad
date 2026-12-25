@@ -67,14 +67,7 @@ static int (*invoke_live)(uint32_t id);   /* (main.c: the balloon's default acti
 
 /* ---------- the notifications kept ---------- */
 
-static void state_path(char *out, size_t n)
-{
-	const char *s = getenv("XDG_STATE_HOME"), *home = getenv("HOME");
-	if (s && *s)
-		snprintf(out, n, "%s/deskpad/notifications", s);
-	else
-		snprintf(out, n, "%s/.local/state/deskpad/notifications", home ? home : "");
-}
+static void state_path(char *out, size_t n) { config_state_path(out, n, "notifications"); }
 
 static void put_escaped(FILE *f, const char *s)   /* (a field on a line: tabs, line feeds and backslashes escaped) */
 {

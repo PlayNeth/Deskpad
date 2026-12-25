@@ -51,14 +51,7 @@ static int btn_at(int x, int y)
 }
 
 /* ~/.local/state/deskpad/run-history, newest first */
-static void history_path(char *out, size_t n)
-{
-	const char *st = getenv("XDG_STATE_HOME"), *home = getenv("HOME");
-	if (st && *st)
-		snprintf(out, n, "%s/deskpad/run-history", st);
-	else
-		snprintf(out, n, "%s/.local/state/deskpad/run-history", home ? home : "/tmp");
-}
+static void history_path(char *out, size_t n) { config_state_path(out, n, "run-history"); }
 
 static void history_load(void)
 {

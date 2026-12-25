@@ -1325,14 +1325,7 @@ static void save_settings(void)
 
 /* ---------- the session: the tabs kept between runs ---------- */
 
-static void state_dir(char *out, size_t n)
-{
-	const char *x = getenv("XDG_STATE_HOME");
-	if (x && *x == '/')
-		snprintf(out, n, "%s/deskpad/notepad", x);
-	else
-		snprintf(out, n, "%s/.local/state/deskpad/notepad", getenv("HOME") ? getenv("HOME") : "/tmp");
-}
+static void state_dir(char *out, size_t n) { config_state_path(out, n, "notepad"); }
 
 static void session_save(void)
 {
