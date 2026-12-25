@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest slidetest desktest exptest imtest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest slidetest desktest exptest imtest pastetest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest fwtest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -402,6 +402,18 @@ step() {
 			sess_stop
 		else
 			line "cliptest: 1 (the session didn't start)"; bad
+		fi;;
+	# (the middle button: it pastes nothing unless it's asked to)
+	pastetest)
+		m=$(missing $XSERVER xdotool xprop xwininfo xclip) && { skip pastetest "$m"; return; }
+		need_fix || { skip pastetest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/pastetest"; mkdir -p "$WORK/pastetest"
+		cc -O1 -Wall -Wextra -o "$WORK/pastetest/middle" "$T/pastetest/middle.c" -lX11 > "$LOG/pastetest.txt" 2>&1 || { line "pastetest: 1 (middle.c didn't build)"; bad; return; }
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone"; then
+			simple pastetest problems sess env SHELL=/bin/sh python3 "$T/pastetest/pastetest.py" "$WORK/plain" "$WORK/pastetest"
+			sess_stop
+		else
+			line "pastetest: 1 (the session didn't start)"; bad
 		fi;;
 	warptest) simple warptest problems bash "$T/warptest/warptest.sh" "$R";;
 	pivottest) simple pivottest problems bash "$T/pivottest/pivottest.sh" "$R";;

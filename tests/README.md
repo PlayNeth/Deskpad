@@ -82,6 +82,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `exptest` | Explorer's windows and the desktop's icons, driven as they're used: a picture put on the desktop, and several into its slide show; several files renamed at once (thousands of times over with sanitizers, too), and that undone; a file's checksums, against `md5sum`, `sha1sum` and `sha256sum`, and the page that shows and compares them; tabs that were closed, opened again |
 | `desktest` | what's by the clock, used on an X server of its own with time going faster: Keep Awake (no screen saver, screen turned off or standing by while it's on; its icon, tooltip and menu; for an hour; Deskpad started again, the notifications gone); the low disk space warning (which disks are watched, from made-up mount tables, and when it's said, with sanitizers; then said, clicked, not repeated, on disks as full as the test says); the clock's seconds (each in its time, nothing else of the taskbar drawn) and the calendar's week numbers (against Python's, 1601 to 9999; weeks from Sunday, from Monday, right to left); and Magnifier's Pick Color (the very pixel pointed at, in corners too, at each text size; given up; RGB and HSL copied) |
 | `imtest` | typing with an input method (Chinese, Japanese...) and with accents, on X servers of its own: which one there is told to every program, and what's set already left alone; the one chosen in Keyboard Properties, or none, told and started alone; accents (dead keys) and what an input method types, in Run and the Start menu's search; where its list goes, checked against the caret on the screen (Run, Notepad and its Find, at 150%, right to left); and an input method that hangs, goes and comes back, the desktop never waiting for it. The input method is one of its own (`server.c`); the real fcitx5 is tried too when it's there |
+| `pastetest` | the middle button, which pastes what's selected only when Mouse Properties say so: in a program's window behind, in front, and in the one the text is selected in; turned on and off with the desktop running; the click itself, a drag with it, the other buttons and the clipboard as they were; and the Command Prompt |
 | `accesstest` | Shift held for eight seconds or pressed five times: nothing comes of it, unless the shortcut's been turned on, and then it's asked about first |
 | `cliptest` | the clipboard history's Edit; in Paint's advanced mode Copy, Cut, Paste, Copy Merged, Free Transform and the arrow keys |
 | `warptest` | the engine that scales, turns and slants pictures (`common/warp.c`), against plain sums, with SSE2 and without; and thousands of drags of Free Transform's handles, given up or undone |
@@ -108,15 +109,15 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `slidetest`, `desktest`, `exptest`, `imtest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `slidetest`, `desktest`, `exptest`, `imtest`, `pastetest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
-| `xorg-xwininfo` | `desktest`, `imtest` | skipped |
+| `xorg-xwininfo` | `desktest`, `imtest`, `pastetest` | skipped |
 | `xorg-setxkbmap` | `imtest` | skipped |
 | `fcitx5` with `fcitx5-chinese-addons` (optional) | `imtest`: the real one tried as well | that part is left out, silently |
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
 | `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `desktest`, `exptest`, `imtest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
-| `xclip` | `cliptest`, `desktest`, `exptest` | skipped |
+| `xclip` | `cliptest`, `desktest`, `exptest`, `pastetest` | skipped |
 | `binutils` | `libtest` | skipped |
 | `libxres` (optional) | `libtest`: counts what's left in the X server | that isn't counted |
 | `python-scipy` | `fxtest` | skipped |
