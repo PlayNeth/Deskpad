@@ -22177,3 +22177,12 @@ msgstr "غير مطابق للمجموع %s الخاص بالملف: هذا لي
 
 msgid "The file couldn't be read."
 msgstr "تعذرت قراءة الملف."
+
+msgid "New Tab\tCtrl+T"
+msgstr "علامة تبويب جديدة\tCtrl+T"
+
+msgid "Reopen Closed Tab\tCtrl+Shift+T"
+msgstr "إعادة فتح علامة التبويب المغلقة\tCtrl+Shift+T"
+
+msgid "Close Tab\tCtrl+W"
+msgstr "إغلاق علامة التبويب\tCtrl+W"

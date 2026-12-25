@@ -394,6 +394,8 @@ void menu_chosen(UiWindow *uw, int id)
 	case M_EJECT: volume_action(DISK_EJECT); break;
 	case M_POWEROFF: volume_action(DISK_POWEROFF); break;
 	case M_CLOSETAB: tab_close(cur); break;
+	case M_TAB_CLOSE: tab_menu_close(); break;
+	case M_REOPENTAB: tab_reopen(); break;
 	case M_OPENTAB: open_in_tabs(); break;
 	case M_EMPTY: empty_trash(); break;
 	case M_PIN: case M_UNPIN: tree_pin(pin_target, id == M_PIN); break;

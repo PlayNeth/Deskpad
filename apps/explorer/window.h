@@ -15,7 +15,7 @@ enum {
 	M_NEWFOLDER = 1, M_UNDO, M_OPEN, M_DELETE, M_RENAME, M_PROPS, M_CLOSE, M_CUT, M_COPY, M_COPY_PATH, M_PASTE, M_SELALL, M_INVERT,
 	M_V_ICONS, M_V_SMALL, M_V_LIST, M_V_DETAILS, M_V_THUMBS, M_S_NAME, M_S_SIZE, M_S_TYPE, M_S_DATE, M_HIDDEN, M_PANE,
 	M_REFRESH, M_FOLDERS, M_BACK, M_FWD, M_UP, M_HOME, M_TRASH, M_TERMINAL, M_MAP_DRIVE, M_ABOUT, M_DELETE_FOREVER, M_RESTORE, M_EMPTY, M_SEND_DESKTOP,
-	M_NEWTEXT, M_OPTIONS, M_NEWTAB, M_CLOSETAB, M_OPENTAB, M_COMPUTER, M_UNMOUNT, M_EJECT, M_POWEROFF,
+	M_NEWTEXT, M_OPTIONS, M_NEWTAB, M_CLOSETAB, M_TAB_CLOSE, M_REOPENTAB, M_OPENTAB, M_COMPUTER, M_UNMOUNT, M_EJECT, M_POWEROFF,
 	M_EXTRACT_HERE, M_EXTRACT_TO, M_ARCHIVE, M_SCAN, M_WALLPAPER, M_SLIDESHOW,
 	M_LOCATION, M_PIN, M_UNPIN, M_T_OPEN, M_T_TAB, M_T_WINDOW, M_T_PROPS, M_T_UNMOUNT, M_T_EJECT, M_T_POWEROFF, M_FORMAT, M_T_FORMAT,
 	M_TEMPLATE = 100,   /* (M_TEMPLATE + i: the i-th template) */
@@ -85,6 +85,9 @@ void tree_picked(const char *path);
 void tab_switch(int k);
 void tab_open(const char *path, int show);
 void tab_close(int k);
+void tab_reopen(void);
+int tab_can_reopen(void);
+void tab_menu_close(void);   /* (Close Tab, in a tab's own menu: that one) */
 void draw_tabbar(Widget *wd, Surface *s);
 int tabbar_event(Widget *wd, XEvent *e);
 void tab_disks_changed(void);

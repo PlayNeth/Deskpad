@@ -109,6 +109,7 @@ Esplora risorse mostra il contenuto del computer: i dischi, le cartelle e i file
 - Il menu Visualizza cambia il modo in cui vengono mostrati i file: icone grandi, icone piccole, elenco, dettagli o anteprime.
 - Digitare un percorso nella barra Indirizzo per raggiungerlo direttamente.
 - Le cartelle possono essere aperte in schede, ciascuna con la propria posizione.
+- CTRL+T apre una nuova scheda e CTRL+W chiude quella visualizzata. CTRL+MAIUSC+T, o Riapri scheda chiusa nel menu visualizzato facendo clic con il pulsante destro sulle schede, ripristina l'ultima chiusa; di nuovo, quella precedente.
 > copy-move
 > find
 > properties

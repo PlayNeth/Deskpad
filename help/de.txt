@@ -109,6 +109,7 @@ Der Explorer zeigt, was sich auf dem Computer befindet: Datenträger, Ordner und
 - Das Menü "Ansicht" ändert die Darstellung der Dateien: große Symbole, kleine Symbole, Liste, Details oder Miniaturansicht.
 - Geben Sie einen Pfad in die Adressleiste ein, um direkt dorthin zu gelangen.
 - Ordner können in Registerkarten geöffnet werden, jede mit eigenem Ort.
+- Strg+T öffnet eine neue Registerkarte, Strg+W schließt die angezeigte. Strg+Umschalt+T oder "Geschlossene Registerkarte wieder öffnen" im Kontextmenü der Registerkarten bringt die zuletzt geschlossene zurück, beim nächsten Mal die davor.
 > copy-move
 > find
 > properties

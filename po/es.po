@@ -21881,3 +21881,12 @@ msgstr "No coincide con la suma %s del archivo: no es el archivo esperado o est�
 
 msgid "The file couldn't be read."
 msgstr "No se pudo leer el archivo."
+
+msgid "New Tab\tCtrl+T"
+msgstr "Nueva pestaña\tCtrl+T"
+
+msgid "Reopen Closed Tab\tCtrl+Shift+T"
+msgstr "Volver a abrir pestaña cerrada\tCtrl+Mayús+T"
+
+msgid "Close Tab\tCtrl+W"
+msgstr "Cerrar pestaña\tCtrl+W"

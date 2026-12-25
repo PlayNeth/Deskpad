@@ -21881,3 +21881,12 @@ msgstr "É diferente da soma %s do ficheiro: este não é o ficheiro esperado, o
 
 msgid "The file couldn't be read."
 msgstr "Não foi possível ler o ficheiro."
+
+msgid "New Tab\tCtrl+T"
+msgstr "Novo separador\tCtrl+T"
+
+msgid "Reopen Closed Tab\tCtrl+Shift+T"
+msgstr "Reabrir separador fechado\tCtrl+Shift+T"
+
+msgid "Close Tab\tCtrl+W"
+msgstr "Fechar separador\tCtrl+W"

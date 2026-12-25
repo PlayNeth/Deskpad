@@ -109,6 +109,7 @@ L'Explorateur affiche le contenu de l'ordinateur : ses disques, ses dossiers et 
 - Le menu Affichage modifie la présentation des fichiers : grandes icônes, petites icônes, liste, détails ou miniatures.
 - Tapez un chemin dans la barre Adresse pour y aller directement.
 - Les dossiers peuvent être ouverts dans des onglets, chacun avec son propre emplacement.
+- Ctrl+T ouvre un nouvel onglet et Ctrl+W ferme celui qui est affiché. Ctrl+Maj+T, ou Rouvrir l'onglet fermé dans le menu du clic droit sur les onglets, ramène le dernier onglet fermé ; une fois de plus, le précédent.
 > copy-move
 > find
 > properties

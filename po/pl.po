@@ -21955,3 +21955,12 @@ msgstr "Różni się od sumy %s pliku: to nie jest oczekiwany plik lub plik jest
 
 msgid "The file couldn't be read."
 msgstr "Nie można odczytać pliku."
+
+msgid "New Tab\tCtrl+T"
+msgstr "Nowa karta\tCtrl+T"
+
+msgid "Reopen Closed Tab\tCtrl+Shift+T"
+msgstr "Otwórz ponownie zamkniętą kartę\tCtrl+Shift+T"
+
+msgid "Close Tab\tCtrl+W"
+msgstr "Zamknij kartę\tCtrl+W"

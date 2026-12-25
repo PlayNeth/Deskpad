@@ -109,6 +109,7 @@ El Explorador muestra lo que hay en el equipo: sus discos, sus carpetas y los ar
 - El menú Ver cambia cómo se muestran los archivos: iconos grandes, iconos pequeños, lista, detalles o vistas en miniatura.
 - Escriba una ruta en la barra Dirección para ir directamente a ella.
 - Las carpetas se pueden abrir en pestañas, cada una con su propia ubicación.
+- Ctrl+T abre una pestaña nueva y Ctrl+W cierra la que se muestra. Ctrl+Mayús+T, o Volver a abrir pestaña cerrada en el menú que aparece al hacer clic con el botón secundario en las pestañas, recupera la última cerrada; otra vez, la anterior.
 > copy-move
 > find
 > properties

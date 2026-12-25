@@ -109,6 +109,7 @@ Explorer shows what is on the computer: its disks, its folders and the files in 
 - The View menu changes how files are shown: large icons, small icons, a list, details or thumbnails.
 - Type a path in the Address bar to go straight to it.
 - Folders can be opened in tabs, each with its own place.
+- Ctrl+T opens a new tab and Ctrl+W closes the one shown. Ctrl+Shift+T, or Reopen Closed Tab in the menu of a right-click on the tabs, brings back the last one closed; again, the one before it.
 > copy-move
 > find
 > properties

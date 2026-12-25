@@ -109,6 +109,7 @@ O Explorer mostra o que há no computador: os discos, as pastas e os arquivos de
 - O menu Exibir muda como os arquivos aparecem: ícones grandes, ícones pequenos, lista, detalhes ou miniaturas.
 - Digite um caminho na barra de endereços para ir direto a ele.
 - As pastas podem ser abertas em guias, cada uma em seu lugar.
+- Ctrl+T abre uma nova guia e Ctrl+W fecha a que está à mostra. Ctrl+Shift+T, ou Reabrir guia fechada no menu do botão direito sobre as guias, traz de volta a última que foi fechada; de novo, a anterior a ela.
 > copy-move
 > find
 > properties

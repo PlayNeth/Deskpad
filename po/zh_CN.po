@@ -21807,3 +21807,12 @@ msgstr "与文件的 %s 不同: 这不是预期的文件，或者文件已损坏
 
 msgid "The file couldn't be read."
 msgstr "无法读取文件。"
+
+msgid "New Tab\tCtrl+T"
+msgstr "新建选项卡\tCtrl+T"
+
+msgid "Reopen Closed Tab\tCtrl+Shift+T"
+msgstr "重新打开关闭的选项卡\tCtrl+Shift+T"
+
+msgid "Close Tab\tCtrl+W"
+msgstr "关闭选项卡\tCtrl+W"

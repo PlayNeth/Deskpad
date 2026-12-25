@@ -21807,3 +21807,12 @@ msgstr "ファイルの %s と一致しません。目的のファイルでは�
 
 msgid "The file couldn't be read."
 msgstr "ファイルを読み取れませんでした。"
+
+msgid "New Tab\tCtrl+T"
+msgstr "新しいタブ\tCtrl+T"
+
+msgid "Reopen Closed Tab\tCtrl+Shift+T"
+msgstr "閉じたタブを開く\tCtrl+Shift+T"
+
+msgid "Close Tab\tCtrl+W"
+msgstr "タブを閉じる\tCtrl+W"

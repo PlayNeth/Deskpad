@@ -109,6 +109,7 @@ Eksplorator pokazuje zawartość komputera: dyski, foldery i znajdujące się w 
 - Menu Widok zmienia sposób wyświetlania plików: duże ikony, małe ikony, lista, szczegóły lub miniatury.
 - Wpisz ścieżkę na pasku Adres, aby od razu do niej przejść.
 - Foldery można otwierać na kartach, każdą z własną lokalizacją.
+- Ctrl+T otwiera nową kartę, a Ctrl+W zamyka wyświetlaną. Ctrl+Shift+T lub polecenie Otwórz ponownie zamkniętą kartę w menu wyświetlanym po kliknięciu kart prawym przyciskiem myszy przywraca ostatnio zamkniętą kartę, a użyte ponownie — wcześniejszą.
 > copy-move
 > find
 > properties

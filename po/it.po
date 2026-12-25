@@ -21881,3 +21881,12 @@ msgstr "Non coincide con il checksum %s del file: non è il file previsto oppure
 
 msgid "The file couldn't be read."
 msgstr "Impossibile leggere il file."
+
+msgid "New Tab\tCtrl+T"
+msgstr "Nuova scheda\tCtrl+T"
+
+msgid "Reopen Closed Tab\tCtrl+Shift+T"
+msgstr "Riapri scheda chiusa\tCtrl+Maiusc+T"
+
+msgid "Close Tab\tCtrl+W"
+msgstr "Chiudi scheda\tCtrl+W"

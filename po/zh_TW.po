@@ -21807,3 +21807,12 @@ msgstr "與檔案的 %s 不同: 這不是預期的檔案，或者檔案已損毀
 
 msgid "The file couldn't be read."
 msgstr "無法讀取檔案。"
+
+msgid "New Tab\tCtrl+T"
+msgstr "新增索引標籤\tCtrl+T"
+
+msgid "Reopen Closed Tab\tCtrl+Shift+T"
+msgstr "重新開啟已關閉的索引標籤\tCtrl+Shift+T"
+
+msgid "Close Tab\tCtrl+W"
+msgstr "關閉索引標籤\tCtrl+W"

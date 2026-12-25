@@ -21881,3 +21881,12 @@ msgstr "Sie stimmt nicht mit %s der Datei überein: Es ist nicht die erwartete D
 
 msgid "The file couldn't be read."
 msgstr "Die Datei konnte nicht gelesen werden."
+
+msgid "New Tab\tCtrl+T"
+msgstr "Neue Registerkarte\tStrg+T"
+
+msgid "Reopen Closed Tab\tCtrl+Shift+T"
+msgstr "Geschlossene Registerkarte wieder öffnen\tStrg+Umschalt+T"
+
+msgid "Close Tab\tCtrl+W"
+msgstr "Registerkarte schließen\tStrg+W"

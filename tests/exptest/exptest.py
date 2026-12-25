@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """exptest.py PROGRAMS FOLDER XSERVER [PART...]: Explorer's windows and the desktop's icons, driven as they're used, on an X server
 of its own: pictures put on the desktop and into its slide show; several files renamed at once; a file's checksums
-in its Properties. Prints problems only."""
+in its Properties; tabs that were closed, back. Prints problems only."""
 import os, re, subprocess, sys, time
 
 PROGS, DIR, XSERVER = sys.argv[1:4]
-PARTS = sys.argv[4:] or ['pictures', 'rename', 'checksums']
+PARTS = sys.argv[4:] or ['pictures', 'rename', 'checksums', 'tabs']
 HOME = DIR + '/home'
 CONF = HOME + '/c/deskpad'
 DESK = HOME + '/Desktop'
@@ -391,6 +391,78 @@ def checksums():
         say('a folder has checksums')
     end(p)
     log.close()
+
+
+# ---------- tabs that were closed, opened again ----------
+def tabs():
+    T = FILES + '/tabs'
+    for n in ['home', 'inner', *(f't{i:02}' for i in range(14))]:
+        os.makedirs(f'{T}/{n}')
+    write(T + '/home/one.txt'), write(T + '/home/two.txt')
+    os.makedirs(T + '/home/deeper')
+
+    def at(name, what):
+        if not until(lambda: active() == name, 3):
+            say(f'{what}: "{active()}" is shown, not {name}')
+
+    def go(path):   # (by the address)
+        key('alt+d', 'ctrl+a'), typed(path), key('Return')
+        at(os.path.basename(path), 'gone to')
+
+    def order(what, want):   # (round all of them, from the one that's shown)
+        got = [active()]
+        for _ in range(20):
+            key('ctrl+Tab')
+            if active() == got[0]:
+                break
+            got.append(active())
+        if got != want:
+            say(f'{what}: the tabs are {got}, not {want}')
+
+    e = Explorer(T + '/home')
+    key('ctrl+shift+t')
+    order('none was closed yet', ['home'])
+    go(T + '/home/deeper')   # (some history)
+    for n in 't00', 't01', 't02':
+        key('ctrl+t'), go(f'{T}/{n}')
+    order('four tabs', ['t02', 'deeper', 't00', 't01'])
+    key('ctrl+Tab')
+    key('ctrl+w'), at('t00', 'the first closed')
+    key('ctrl+Tab', 'ctrl+w'), at('t02', 'the third closed')
+    order('two closed', ['t02', 't00'])
+    key('ctrl+shift+t'), at('t01', 'one back')
+    key('ctrl+shift+t'), at('deeper', 'the other back')
+    order('both back, in their places', ['deeper', 't00', 't01', 't02'])
+    key('alt+Left'), at('home', 'its history with it')
+    key('alt+Right'), at('deeper', 'and forward')
+    # (one behind the shown one, closed with the middle button; back from the menu, the last there: up from none)
+    x, y, w, h = place()
+    bar = y + 80
+    click(x + 250, bar, 2), at('deeper', 'one behind closed')
+    order('one behind closed', ['deeper', 't01', 't02'])
+    click(x + 60, bar, 3), key('Up', 'Return')
+    at('t00', 'Reopen Closed Tab'), order('Reopen Closed Tab', ['t00', 't01', 't02', 'deeper'])
+    # (none left: the last that can be chosen is Close Tab, for the one that was clicked)
+    click(x + 60, bar, 3), key('Up', 'Return'), time.sleep(0.2)
+    order('Close Tab, in the menu of one behind', ['t00', 't01', 't02'])
+    key('ctrl+shift+t'), at('deeper', 'back again')
+    # (its folder gone: said, and the one before it comes the next time)
+    key('ctrl+w'), at('t00', 'closed')
+    key('ctrl+w'), at('t01', 'closed too')
+    os.rmdir(T + '/t00')
+    key('ctrl+shift+t'), at('Explorer', 'its folder gone')
+    key('Return'), at('t01', 'said')
+    key('ctrl+shift+t'), at('deeper', 'the one before it')
+    order('the one before it', ['deeper', 't01', 't02'])
+    # (more than are kept: ten come back, the last ones)
+    for i in range(3, 14):
+        key('ctrl+t'), go(f'{T}/t{i:02}'), key('ctrl+w')
+    for i in range(13, 3, -1):
+        key('ctrl+shift+t'), at(f't{i:02}', 'many closed')
+    key('ctrl+shift+t'), at('t04', 'no more are kept')
+    if e.p.poll() is not None:
+        say('tabs: Explorer ended with', e.p.returncode)
+    e.close()
 
 
 for part in PARTS:

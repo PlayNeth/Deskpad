@@ -777,7 +777,10 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		return 1;
 	}
 	if (ctrl && (sym == XK_t || sym == XK_T)) {
-		tab_open(cwd, 1);
+		if (shift)
+			tab_reopen();
+		else
+			tab_open(cwd, 1);
 		return 1;
 	}
 	if ((sym == XK_F3 || (ctrl && (sym == XK_f || sym == XK_F || sym == XK_e || sym == XK_E))) && !sbox->disabled) {

@@ -19476,3 +19476,12 @@ msgstr "É diferente da soma %s do arquivo: este não é o arquivo esperado, ou 
 
 msgid "The file couldn't be read."
 msgstr "Não foi possível ler o arquivo."
+
+msgid "New Tab\tCtrl+T"
+msgstr "Nova guia\tCtrl+T"
+
+msgid "Reopen Closed Tab\tCtrl+Shift+T"
+msgstr "Reabrir guia fechada\tCtrl+Shift+T"
+
+msgid "Close Tab\tCtrl+W"
+msgstr "Fechar guia\tCtrl+W"

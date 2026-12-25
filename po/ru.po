@@ -21955,3 +21955,12 @@ msgstr "Не совпадает с суммой %s файла: это не то�
 
 msgid "The file couldn't be read."
 msgstr "Не удалось прочитать файл."
+
+msgid "New Tab\tCtrl+T"
+msgstr "Новая вкладка\tCtrl+T"
+
+msgid "Reopen Closed Tab\tCtrl+Shift+T"
+msgstr "Открыть закрытую вкладку\tCtrl+Shift+T"
+
+msgid "Close Tab\tCtrl+W"
+msgstr "Закрыть вкладку\tCtrl+W"

@@ -24,6 +24,11 @@ int cur;
 int tab_lit = -1;   /* (a drag over a tab: that one shown as the drop target) */
 static int bg_after = -1;  /* (the last tab opened behind the shown one: the next goes after it) */
 
+/* the last ones closed, the latest at the end: to be opened again, where they were among the others */
+#define MAX_CLOSED 10
+static struct { Tab t; int at; } closed[MAX_CLOSED];
+static int nclosed;
+
 static void tab_free(Tab *t)
 {
 	for (int i = 0; i < t->nback; i++)
@@ -35,6 +40,19 @@ static void tab_free(Tab *t)
 	free(t->sel);
 	memset(t, 0, sizeof *t);
 }
+
+static void keep_closed(Tab *t, int at)   /* (*t's what it holds: taken over) */
+{
+	if (nclosed == MAX_CLOSED) {
+		tab_free(&closed[0].t);
+		memmove(closed, closed + 1, (MAX_CLOSED - 1) * sizeof *closed);
+		nclosed--;
+	}
+	closed[nclosed].t = *t, closed[nclosed++].at = at;
+	memset(t, 0, sizeof *t);
+}
+
+int tab_can_reopen(void) { return nclosed > 0; }
 
 /* the shown tab's state into tab[cur] (the history moves: the globals give it up) */
 static void tab_save(void)
@@ -98,6 +116,20 @@ void tab_switch(int k)
 	ui_damage(tabbar);
 }
 
+static int no_more_tabs(void)
+{
+	if (ntabs == MAX_TABS)
+		ui_message(_("Explorer"), _("No more tabs can be opened in this window. Close one first."));
+	return ntabs == MAX_TABS;
+}
+
+static Tab *tab_insert(int at)
+{
+	memmove(&tab[at + 1], &tab[at], (size_t)(ntabs - at) * sizeof *tab);
+	ntabs++;
+	return memset(&tab[at], 0, sizeof *tab);
+}
+
 /* a new tab with `path` in it, after the shown one; shown at once, or (show 0) left behind it */
 void tab_open(const char *path, int show)
 {
@@ -107,23 +139,43 @@ void tab_open(const char *path, int show)
 		snprintf(real, sizeof real, "%s", COMPUTER);
 	else if (!realpath(path, real) || stat(real, &st) != 0 || !S_ISDIR(st.st_mode))
 		return;
-	if (ntabs == MAX_TABS) {
-		ui_message(_("Explorer"), _("No more tabs can be opened in this window. Close one first."));
+	if (no_more_tabs())
 		return;
-	}
 	if (renaming >= 0)
 		rename_edit->on_escape(rename_edit);
 	/* (right after the shown one; more opened behind it go after each other, in the order they were opened) */
 	int at = (show || bg_after <= cur || bg_after >= ntabs ? cur : bg_after) + 1;
-	memmove(&tab[at + 1], &tab[at], (size_t)(ntabs - at) * sizeof *tab);
-	Tab *t = &tab[at];
-	memset(t, 0, sizeof *t);
+	Tab *t = tab_insert(at);
 	snprintf(t->cwd, sizeof t->cwd, "%s", real);
 	t->view = view;
-	ntabs++;
 	bg_after = at;
 	if (show)
 		tab_switch(at);
+	layout(win);
+	ui_redraw(win);
+}
+
+/* the last one closed, back: its folder, its history and what was selected in it, where it was among the others */
+void tab_reopen(void)
+{
+	if (!nclosed || no_more_tabs())
+		return;
+	int at = closed[--nclosed].at;
+	Tab t = closed[nclosed].t;
+	struct stat st;
+	if (strcmp(t.cwd, COMPUTER) && (stat(t.cwd, &st) != 0 || !S_ISDIR(st.st_mode))) {   /* (gone since: the next time, the one before it) */
+		char msg[PATH_MAX + 128];
+		snprintf(msg, sizeof msg, _("Explorer can't find '%s'.\n\nCheck the spelling and try again."), t.cwd);
+		ui_message(_("Explorer"), msg);
+		tab_free(&t);
+		return;
+	}
+	if (renaming >= 0)
+		rename_edit->on_escape(rename_edit);
+	tab_save();
+	at = at > ntabs ? ntabs : at;
+	*tab_insert(at) = t;
+	tab_restore(at);
 	layout(win);
 	ui_redraw(win);
 }
@@ -138,18 +190,15 @@ void tab_close(int k)
 	}
 	if (renaming >= 0)
 		rename_edit->on_escape(rename_edit);
-	if (k == cur) {   /* the shown one: its history goes, and the one beside it is shown */
-		while (nback)
-			free(back_hist[--nback]);
-		while (nfwd)
-			free(fwd_hist[--nfwd]);
-		tab_free(&tab[k]);
+	if (k == cur) {   /* the shown one: the one beside it is shown */
+		tab_save();
+		keep_closed(&tab[k], k);
 		memmove(&tab[k], &tab[k + 1], (size_t)(ntabs - k - 1) * sizeof *tab);
 		ntabs--;
 		memset(&tab[ntabs], 0, sizeof *tab);
 		tab_restore(k < ntabs ? k : ntabs - 1);
 	} else {
-		tab_free(&tab[k]);
+		keep_closed(&tab[k], k);
 		memmove(&tab[k], &tab[k + 1], (size_t)(ntabs - k - 1) * sizeof *tab);
 		ntabs--;
 		memset(&tab[ntabs], 0, sizeof *tab);
@@ -251,6 +300,19 @@ void draw_tabbar(Widget *wd, Surface *s)
 	}
 }
 
+/* the right button's menu: for the tab it was on (none: beside them) */
+static int menu_tab;
+
+void tab_menu_close(void) { tab_close(menu_tab); }
+
+static void tab_menu(int k, int x_root, int y_root)
+{
+	menu_tab = k;
+	UiMenuItem m[] = {{.label = _("New Tab\tCtrl+T"), .id = M_NEWTAB}, {.separator = 1}, {.label = _("Close Tab\tCtrl+W"), .id = M_TAB_CLOSE, .disabled = k < 0},
+	                  {.label = _("Reopen Closed Tab\tCtrl+Shift+T"), .id = M_REOPENTAB, .disabled = !tab_can_reopen()}};
+	ui_menu(win, m, (int)(sizeof m / sizeof *m), x_root, y_root, menu_chosen);
+}
+
 static Time tab_click_time;
 
 int tabbar_event(Widget *wd, XEvent *e)
@@ -278,6 +340,8 @@ int tabbar_event(Widget *wd, XEvent *e)
 	if (b->button == Button2) {   /* the middle button closes a tab, as browsers do */
 		if (k >= 0)
 			tab_close(k);
+	} else if (b->button == Button3) {
+		tab_menu(k, b->x_root, b->y_root);
 	} else if (b->button == Button1) {
 		if (k >= 0 && tab_x_at(wd, b->x, b->y) == k) {
 			tabx_down = k;

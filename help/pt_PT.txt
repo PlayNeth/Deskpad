@@ -109,6 +109,7 @@ O Explorador mostra o que está no computador: os discos, as pastas e os ficheir
 - O menu Ver altera a forma como os ficheiros são mostrados: ícones grandes, ícones pequenos, lista, detalhes ou miniaturas.
 - Escreva um caminho na barra Endereço para ir diretamente para ele.
 - As pastas podem ser abertas em separadores, cada um com a sua localização.
+- Ctrl+T abre um novo separador e Ctrl+W fecha o que está visível. Ctrl+Shift+T, ou Reabrir separador fechado no menu do botão direito sobre os separadores, traz de volta o último a ser fechado; de novo, o anterior.
 > copy-move
 > find
 > properties

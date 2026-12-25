@@ -21881,3 +21881,12 @@ msgstr "Elle diffère de la somme %s du fichier : ce n'est pas le fichier attend
 
 msgid "The file couldn't be read."
 msgstr "Le fichier n'a pas pu être lu."
+
+msgid "New Tab\tCtrl+T"
+msgstr "Nouvel onglet\tCtrl+T"
+
+msgid "Reopen Closed Tab\tCtrl+Shift+T"
+msgstr "Rouvrir l'onglet fermé\tCtrl+Maj+T"
+
+msgid "Close Tab\tCtrl+W"
+msgstr "Fermer l'onglet\tCtrl+W"
