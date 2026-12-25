@@ -158,7 +158,7 @@ static void command(const char *exec, char *out, size_t n)
 	out[o] = 0;
 }
 
-int autostart_run(void (*spawn)(const char *cmd))
+int autostart_run(void (*spawn)(const char *cmd), int (*skip)(const Autostart *a))
 {
 	Autostart *list = calloc(128, sizeof *list);
 	if (!list)
@@ -166,7 +166,7 @@ int autostart_run(void (*spawn)(const char *cmd))
 	int n = autostart_list(list, 128), started = 0;
 	for (int i = 0; i < n; i++) {
 		Autostart *a = &list[i];
-		if (!a->enabled || a->other_desktop || a->missing)
+		if (!a->enabled || a->other_desktop || a->missing || (skip && skip(a)))
 			continue;
 		char cmd[2100], line[2200];
 		command(a->exec, cmd, sizeof cmd);

@@ -2598,9 +2598,29 @@ msgstr "Compose-Taste:"
 msgid "Caps Lock (as usual)"
 msgstr "Feststelltaste (wie üblich)"
 
-#: apps/cpl/keyboard.c:627
-msgid "With two or more layouts, the keys above switch between them."
-msgstr "Bei zwei oder mehr Layouts wechseln die obigen Tasten zwischen ihnen."
+#, c-format
+msgid "Automatic: %s"
+msgstr "Automatisch: %s"
+
+msgid "No input method"
+msgstr "Keine Eingabemethode"
+
+msgid "For Chinese, Japanese, Korean and the like. None is in use now."
+msgstr "Für Chinesisch, Japanisch, Koreanisch und Ähnliches. Zurzeit wird keine verwendet."
+
+#, c-format
+msgid "For Chinese, Japanese, Korean and the like. In use now: %s."
+msgstr "Für Chinesisch, Japanisch, Koreanisch und Ähnliches. Zurzeit verwendet: %s."
+
+msgid "A change takes effect the next time you log on."
+msgstr "Änderungen gelten ab der nächsten Anmeldung."
+
+msgid "Input method"
+msgstr "Eingabemethode"
+
+#, c-format
+msgid "The settings of %s are a program of their own, which isn't installed.\nInstall the %s package."
+msgstr "Die Einstellungen von %s sind ein eigenes Programm, das nicht installiert ist.\nInstallieren Sie das Paket %s."
 
 #: apps/cpl/keyboard.c:637 apps/cpl/mouse.c:511 apps/cpl/sounds.c:819
 msgid "Devices:"

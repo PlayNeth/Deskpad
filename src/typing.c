@@ -10,6 +10,7 @@
 #include "autostart.h"
 #include "config.h"
 #include "input.h"
+#include "inputmethod.h"
 #include "sys.h"
 #include "util.h"
 
@@ -281,23 +282,6 @@ int typing_tick(void)
 
 /* ---------- which input method, for every program ---------- */
 
-static const char *which(void)   /* (the one that starts with the session, or that's installed; NULL: none) */
-{
-	static Autostart a[256];
-	int n = autostart_list(a, 256);
-	const char *found = NULL;
-	for (int i = 0; i < n; i++)
-		if (a[i].enabled && !a[i].missing && !a[i].other_desktop) {
-			if (strstr(a[i].exec, "fcitx"))
-				return "fcitx";
-			if (strstr(a[i].exec, "ibus-daemon") || strstr(a[i].exec, "ibus start"))
-				found = "ibus";
-		}
-	if (found)
-		return found;
-	return config_in_path("fcitx5") || config_in_path("fcitx") ? "fcitx" : NULL;
-}
-
 /* GTK 3's way to it: its own module (a package of its own, which may not be there), or as Deskpad's programs do it */
 static const char *gtk_way(const char *im)
 {
@@ -314,23 +298,63 @@ static const char *gtk_way(const char *im)
 	return "xim";
 }
 
+static int chosen(void)
+{
+	char path[1024];
+	config_path(path, sizeof path, "deskpad.conf");
+	Config *c = config_load(path);
+	int im = im_choice(c);
+	config_free(c);
+	return im;
+}
+
+/* (once a session: started again, Deskpad has it from before, DESKPAD_INPUT_METHOD saying so: "own", the user's own) */
 void input_method_environment(void)
 {
-	const char *mods = getenv("XMODIFIERS"), *gtk = getenv("GTK_IM_MODULE"), *qt = getenv("QT_IM_MODULE"), *im = NULL;
-	if ((mods && *mods) || (gtk && !strcmp(gtk, "none")))   /* (set by the user, as they want it) */
+	const char *mods = getenv("XMODIFIERS"), *gtk = getenv("GTK_IM_MODULE"), *qt = getenv("QT_IM_MODULE"), *said = NULL;
+	int im = chosen();
+	if (getenv("DESKPAD_INPUT_METHOD"))
 		return;
-	const char *said = gtk && *gtk ? gtk : qt && *qt ? qt : NULL;   /* (said for the others, not for X's own way) */
-	if (said)
-		im = !strncmp(said, "fcitx", 5) ? "fcitx" : !strcmp(said, "ibus") ? "ibus" : NULL;
-	else
-		im = which();
-	if (!im)
+	setenv("DESKPAD_INPUT_METHOD", "found", 1);
+	if (im == IM_NONE) {   /* (GTK 3 would take a module that's there by itself; this one has the accents) */
+		setenv("XMODIFIERS", "@im=none", 1);
+		setenv("GTK_IM_MODULE", "gtk-im-context-simple", 1);
+		unsetenv("QT_IM_MODULE");
+		return;
+	}
+	if (im == IM_AUTO) {
+		if ((mods && *mods) || (gtk && !strcmp(gtk, "none"))) {   /* (set by the user, as they want it) */
+			setenv("DESKPAD_INPUT_METHOD", "own", 1);
+			return;
+		}
+		said = gtk && *gtk ? gtk : qt && *qt ? qt : NULL;   /* (said for the others, not for X's own way) */
+		im = !said ? im_find() : !strncmp(said, "fcitx", 5) ? IM_FCITX : !strcmp(said, "ibus") ? IM_IBUS : IM_NONE;
+	} else if (!im_installed(im))
+		im = IM_NONE;
+	if (im == IM_NONE)
 		return;
 	char m[32];
-	snprintf(m, sizeof m, "@im=%s", im);
+	snprintf(m, sizeof m, "@im=%s", im_id(im));
 	setenv("XMODIFIERS", m, 1);
 	if (said)
 		return;
-	setenv("GTK_IM_MODULE", gtk_way(im), 1);
-	setenv("QT_IM_MODULE", im, 1);
+	setenv("GTK_IM_MODULE", gtk_way(im_id(im)), 1);
+	setenv("QT_IM_MODULE", im_id(im), 1);
+}
+
+/* the programs that start with the session: of the input methods, only the one chosen, if one was */
+static int only;
+
+static int unwanted(const Autostart *a)
+{
+	int im = im_of_command(a->exec);
+	return only != IM_AUTO && im != IM_NONE && im != only;
+}
+
+void session_programs(void (*start)(const char *cmd))
+{
+	only = chosen();
+	autostart_run(start, unwanted);
+	if ((only == IM_FCITX || only == IM_IBUS) && im_installed(only) && !im_starts(only))
+		start(only == IM_IBUS ? "exec ibus-daemon -dx" : config_in_path("fcitx5") ? "exec fcitx5 -d" : "exec fcitx -d");
 }

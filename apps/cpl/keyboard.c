@@ -1,13 +1,15 @@
 /* Keyboard Properties, as Windows 2000 laid them out (ported from XControl's Keyboard):
  *   Speed:          the repeat delay and rate (with a box to try them), and the cursor's blink
  *   Input Locales:  the keyboard layouts (up to four, each with its variant), the keys that switch between
- *                   them, and what Caps Lock and the Compose key do (XKB's options)
+ *                   them, what Caps Lock and the Compose key do (XKB's options), and the input method (fcitx, ibus)
  *   Hardware:       the keyboards
  * Saved in deskpad.conf [keyboard] (only what's changed here); Deskpad puts them in place: at once, at login,
  * and when a keyboard is plugged in (common/input.c). The layouts' names: XKB's own list (evdev.lst). */
 #define _GNU_SOURCE
 #include "cpl.h"
 #include "input.h"
+#include "inputmethod.h"
+#include "sys.h"
 
 #include <X11/XKBlib.h>
 #include <ctype.h>
@@ -21,8 +23,8 @@ enum { P_SPEED, P_LOCALES, P_HOTKEYS, P_HARDWARE };
 
 static UiSheet *sheet;
 static Widget *delay_t, *rate_t, *blink_t, *blink_view, *loc_list, *remove_btn, *props_btn, *add_btn;
-static Widget *switch_c, *caps_c, *compose_c;
-static int dirty_repeat, dirty_blink, dirty_layouts, blink_on;
+static Widget *switch_c, *caps_c, *compose_c, *method_c, *method_btn, *method_note;
+static int dirty_repeat, dirty_blink, dirty_layouts, dirty_method, blink_on;
 
 /* ---------- XKB's lists: layouts, variants, options (evdev.lst) ---------- */
 
@@ -388,6 +390,81 @@ static void options_string(char *out, size_t n)
 		o += (size_t)snprintf(out + o, n - o, "%s%s", o ? "," : "", t);
 }
 
+/* ---------- the input method ---------- */
+
+/* what this session's programs have been told (IM_NONE: none; IM_AUTO: another, name saying which) */
+static int method_now(char *name, size_t n)
+{
+	const char *m = getenv("XMODIFIERS"), *at = m ? strstr(m, "@im=") : NULL;
+	snprintf(name, n, "%.*s", at ? (int)strcspn(at + 4, "@") : 0, at ? at + 4 : "");
+	if (!*name || !strcmp(name, "none"))
+		return IM_NONE;
+	for (int im = IM_FCITX; im <= IM_IBUS; im++)
+		if (!strcmp(name, im_id(im))) {
+			snprintf(name, n, "%s", im_title(im));
+			return im;
+		}
+	return IM_AUTO;
+}
+
+static int method_meant(void)   /* (the one chosen, or what Automatic comes to) */
+{
+	return method_c->value == IM_AUTO ? im_find() : method_c->value;
+}
+
+static void method_chosen(Widget *wd)
+{
+	(void)wd;
+	dirty_method = 1;
+	method_btn->disabled = !im_installed(method_meant());
+	ui_sheet_changed(sheet);
+	ui_redraw(sheet->win);
+}
+
+/* its own settings: the languages, the keys that turn it on and off */
+static void method_settings(Widget *wd)
+{
+	(void)wd;
+	static const struct { int im; const char *need, *prog; } ways[] = {   /* (fcitx5-configtool, the script, only finds one of the first three) */
+		{IM_FCITX, "fcitx5-config-qt", "fcitx5-config-qt"}, {IM_FCITX, "kcmshell6", "fcitx5-configtool"}, {IM_FCITX, "kcmshell5", "fcitx5-configtool"},
+		{IM_FCITX, "fcitx-configtool", "fcitx-configtool"}, {IM_IBUS, "ibus-setup", "ibus-setup"}};
+	int im = method_meant();
+	for (size_t i = 0; i < sizeof ways / sizeof *ways; i++)
+		if (ways[i].im == im && config_in_path(ways[i].need) && config_in_path(ways[i].prog)) {
+			sys_spawn((char *[]){(char *)ways[i].prog, NULL});
+			return;
+		}
+	char t[512];
+	snprintf(t, sizeof t, _("The settings of %s are a program of their own, which isn't installed.\nInstall the %s package."), im_title(im),
+	         im == IM_IBUS ? "ibus" : "fcitx5-configtool");
+	ui_message(_("Keyboard Properties"), t);
+}
+
+static void method_fill(const Config *c)
+{
+	char rows[IM_CHOICES][160], now[64], t[400];
+	const char *items[IM_CHOICES], *own = getenv("DESKPAD_INPUT_METHOD");
+	int in_use = method_now(now, sizeof now), found = im_find();
+	if (own && !strcmp(own, "own") && in_use != IM_NONE)   /* (set by hand: Automatic leaves it alone) */
+		snprintf(rows[IM_AUTO], sizeof rows[0], _("Automatic: %s"), now);
+	else if (found == IM_NONE)
+		snprintf(rows[IM_AUTO], sizeof rows[0], "%s", _("Automatic"));
+	else
+		snprintf(rows[IM_AUTO], sizeof rows[0], _("Automatic: %s"), im_title(found));
+	for (int im = IM_FCITX; im <= IM_IBUS; im++)
+		snprintf(rows[im], sizeof rows[0], im_installed(im) ? "%s" : _("%s (not installed)"), im_title(im));
+	snprintf(rows[IM_NONE], sizeof rows[0], "%s", _("No input method"));
+	for (int i = 0; i < IM_CHOICES; i++)
+		items[i] = rows[i];
+	ui_set_items(method_c, items, IM_CHOICES);
+	method_c->value = im_choice(c);
+	method_btn->disabled = !im_installed(method_meant());
+	size_t o = in_use == IM_NONE ? (size_t)snprintf(t, sizeof t, "%s", _("For Chinese, Japanese, Korean and the like. None is in use now."))
+	                             : (size_t)snprintf(t, sizeof t, _("For Chinese, Japanese, Korean and the like. In use now: %s."), now);
+	snprintf(t + o, sizeof t - o, " %s", _("A change takes effect the next time you log on."));
+	ui_set_text(method_note, t);
+}
+
 /* ---------- Speed ---------- */
 
 static int delay_ms(int v) { return 1000 - v * 85; }          /* (0..10: long 1000 ms .. short 150 ms) */
@@ -476,13 +553,15 @@ static void apply(UiWindow *uw)
 		config_set(c, "keyboard", "variants", any_var ? v : "");
 		config_set(c, "keyboard", "options", o);
 	}
+	if (dirty_method)
+		config_set(c, "keyboard", "input_method", im_id(method_c->value));
 	int ok = config_save(c, path) == 0;
 	config_free(c);
 	if (!ok) {
 		ui_message(_("Keyboard Properties"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
 		return;
 	}
-	dirty_repeat = dirty_blink = dirty_layouts = 0;
+	dirty_repeat = dirty_blink = dirty_layouts = dirty_method = 0;
 	hotkeys_page_apply();
 	input_reload();   /* (this program's own caret too) */
 	if (deskpad_running())
@@ -530,7 +609,7 @@ void keyboard_applet_open(void)
 	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
 	char path[1024];
 	Config *c = cpl_deskpad_config(path, sizeof path);
-	dirty_repeat = dirty_blink = dirty_layouts = 0;
+	dirty_repeat = dirty_blink = dirty_layouts = dirty_method = 0;
 
 	/* Speed */
 	was_delay = 660;
@@ -583,34 +662,34 @@ void keyboard_applet_open(void)
 	load_layouts(c, other_opts, sizeof other_opts);
 	char current_opts[512];
 	snprintf(current_opts, sizeof current_opts, "%s", other_opts);
-	on(ui_add(uw, UI_GROUP, px, py, pw, 180, _("Installed input locales")), P_LOCALES);
-	loc_list = on(ui_add(uw, UI_LIST, px + 10, py + 20, pw - 20, 116, ""), P_LOCALES);
+	on(ui_add(uw, UI_GROUP, px, py, pw, 154, _("Installed input locales")), P_LOCALES);
+	loc_list = on(ui_add(uw, UI_LIST, px + 10, py + 20, pw - 20, 92, ""), P_LOCALES);
 	loc_list->view = UI_VIEW_DETAILS;
 	loc_list->full_row = 1;
 	loc_list->sort_col = -1;
 	const char *const cols[] = {_("Keyboard layout"), _("Variant")};
-	const int widths[] = {180, 170}, right[] = {0, 0};
+	const int widths[] = {178, 166}, right[] = {0, 0};
 	ui_list_columns(loc_list, cols, widths, right, 2);
 	loc_list->on_change = loc_picked;
 	loc_list->on_activate = layout_props;
-	add_btn = on(ui_add(uw, UI_BUTTON, px + pw - 10 - 86 * 3 - 12, py + 146, 86, 23, _("Add...")), P_LOCALES);
-	remove_btn = on(ui_add(uw, UI_BUTTON, px + pw - 10 - 86 * 2 - 6, py + 146, 86, 23, _("Remove")), P_LOCALES);
-	props_btn = on(ui_add(uw, UI_BUTTON, px + pw - 10 - 86, py + 146, 86, 23, _("Properties...")), P_LOCALES);
+	add_btn = on(ui_add(uw, UI_BUTTON, px + pw - 10 - 86 * 3 - 12, py + 121, 86, 23, _("Add...")), P_LOCALES);
+	remove_btn = on(ui_add(uw, UI_BUTTON, px + pw - 10 - 86 * 2 - 6, py + 121, 86, 23, _("Remove")), P_LOCALES);
+	props_btn = on(ui_add(uw, UI_BUTTON, px + pw - 10 - 86, py + 121, 86, 23, _("Properties...")), P_LOCALES);
 	add_btn->on_change = add_layout;
 	remove_btn->on_change = remove_layout;
 	props_btn->on_change = layout_props;
-	on(ui_add(uw, UI_GROUP, px, py + 192, pw, 104, _("Keys")), P_LOCALES);
+	on(ui_add(uw, UI_GROUP, px, py + 160, pw, 101, _("Keys")), P_LOCALES);
 	/* (the combos moved over where a label needs more room) */
 	const char *kl[3] = {_("Switch layouts with:"), _("Caps Lock key:"), _("Compose key:")};
 	int klw = 120;
 	for (int i = 0; i < 3; i++)
 		klw = ui_text_w(kl[i], 0) + 4 > klw ? ui_text_w(kl[i], 0) + 4 : klw;
-	on(ui_add(uw, UI_LABEL, px + 10, py + 216, klw, 16, kl[0]), P_LOCALES);
-	switch_c = on(ui_add(uw, UI_COMBO, px + 14 + klw, py + 212, pw - 24 - klw, 21, ""), P_LOCALES);
-	on(ui_add(uw, UI_LABEL, px + 10, py + 242, klw, 16, kl[1]), P_LOCALES);
-	caps_c = on(ui_add(uw, UI_COMBO, px + 14 + klw, py + 238, pw - 24 - klw, 21, ""), P_LOCALES);
-	on(ui_add(uw, UI_LABEL, px + 10, py + 268, klw, 16, kl[2]), P_LOCALES);
-	compose_c = on(ui_add(uw, UI_COMBO, px + 14 + klw, py + 264, pw - 24 - klw, 21, ""), P_LOCALES);
+	on(ui_add(uw, UI_LABEL, px + 10, py + 183, klw, 16, kl[0]), P_LOCALES);
+	switch_c = on(ui_add(uw, UI_COMBO, px + 14 + klw, py + 179, pw - 24 - klw, 21, ""), P_LOCALES);
+	on(ui_add(uw, UI_LABEL, px + 10, py + 209, klw, 16, kl[1]), P_LOCALES);
+	caps_c = on(ui_add(uw, UI_COMBO, px + 14 + klw, py + 205, pw - 24 - klw, 21, ""), P_LOCALES);
+	on(ui_add(uw, UI_LABEL, px + 10, py + 235, klw, 16, kl[2]), P_LOCALES);
+	compose_c = on(ui_add(uw, UI_COMBO, px + 14 + klw, py + 231, pw - 24 - klw, 21, ""), P_LOCALES);
 	fill_option(switch_c, &opt_switch, _("(none)"), current_opts);
 	fill_option(caps_c, &opt_caps, _("Caps Lock (as usual)"), current_opts);
 	fill_option(compose_c, &opt_compose, _("(none)"), current_opts);
@@ -624,8 +703,14 @@ void keyboard_applet_open(void)
 				o += (size_t)snprintf(keep + o, sizeof keep - o, "%s%s", o ? "," : "", t);
 		snprintf(other_opts, sizeof other_opts, "%s", keep);
 	}
-	on(ui_add(uw, UI_LABEL, px, py + 304, pw, 30, _("With two or more layouts, the keys above switch between them.")),
-	   P_LOCALES);
+	on(ui_add(uw, UI_GROUP, px, py + 267, pw, 90, _("Input method")), P_LOCALES);
+	int bw = ui_text_w(_("Settings..."), 0) + 20 > 86 ? ui_text_w(_("Settings..."), 0) + 20 : 86;
+	method_c = on(ui_add(uw, UI_COMBO, px + 10, py + 286, pw - 26 - bw, 21, ""), P_LOCALES);
+	method_btn = on(ui_add(uw, UI_BUTTON, px + pw - 10 - bw, py + 285, bw, 23, _("Settings...")), P_LOCALES);
+	method_note = on(ui_add(uw, UI_LABEL, px + 10, py + 312, pw - 20, 42, ""), P_LOCALES);
+	method_c->on_change = method_chosen;
+	method_btn->on_change = method_settings;
+	method_fill(c);
 	fill_locales(0);
 
 	/* Hot Keys */

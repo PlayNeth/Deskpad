@@ -2598,9 +2598,29 @@ msgstr "Tasto Compose:"
 msgid "Caps Lock (as usual)"
 msgstr "BLOC MAIUSC (normale)"
 
-#: apps/cpl/keyboard.c:627
-msgid "With two or more layouts, the keys above switch between them."
-msgstr "Con due o più layout, i tasti sopra consentono di passare dall'uno all'altro."
+#, c-format
+msgid "Automatic: %s"
+msgstr "Automatico: %s"
+
+msgid "No input method"
+msgstr "Nessun metodo di input"
+
+msgid "For Chinese, Japanese, Korean and the like. None is in use now."
+msgstr "Per cinese, giapponese, coreano e lingue simili. Nessuno in uso al momento."
+
+#, c-format
+msgid "For Chinese, Japanese, Korean and the like. In use now: %s."
+msgstr "Per cinese, giapponese, coreano e lingue simili. In uso al momento: %s."
+
+msgid "A change takes effect the next time you log on."
+msgstr "Le modifiche avranno effetto al prossimo accesso."
+
+msgid "Input method"
+msgstr "Metodo di input"
+
+#, c-format
+msgid "The settings of %s are a program of their own, which isn't installed.\nInstall the %s package."
+msgstr "Le impostazioni di %s sono un programma a parte, che non è installato.\nInstallare il pacchetto %s."
 
 #: apps/cpl/keyboard.c:637 apps/cpl/mouse.c:511 apps/cpl/sounds.c:819
 msgid "Devices:"

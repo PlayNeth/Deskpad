@@ -2595,9 +2595,29 @@ msgstr "(nenhuma)"
 msgid "Caps Lock (as usual)"
 msgstr "Caps Lock (como de costume)"
 
-#: cpl/keyboard.c:606
-msgid "With two or more layouts, the keys above switch between them."
-msgstr "Com dois ou mais layouts, as teclas acima alternam entre eles."
+#, c-format
+msgid "Automatic: %s"
+msgstr "Automático: %s"
+
+msgid "No input method"
+msgstr "Nenhum método de entrada"
+
+msgid "For Chinese, Japanese, Korean and the like. None is in use now."
+msgstr "Para chinês, japonês, coreano e outros idiomas assim. Nenhum em uso agora."
+
+#, c-format
+msgid "For Chinese, Japanese, Korean and the like. In use now: %s."
+msgstr "Para chinês, japonês, coreano e outros idiomas assim. Em uso agora: %s."
+
+msgid "A change takes effect the next time you log on."
+msgstr "As alterações valem no próximo logon."
+
+msgid "Input method"
+msgstr "Método de entrada"
+
+#, c-format
+msgid "The settings of %s are a program of their own, which isn't installed.\nInstall the %s package."
+msgstr "As configurações do %s são um programa à parte, que não está instalado.\nInstale o pacote %s."
 
 #: cpl/keyboard.c:632
 msgid "(Power buttons and video buses show up as keyboards too: they send keys, as the volume keys do.)"

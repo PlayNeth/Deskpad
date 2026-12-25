@@ -77,11 +77,11 @@ msgstr ""
 msgid "Open:"
 msgstr ""
 
-#: src/run.c:200 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:583 apps/cpl/desktop_pages.c:876 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:316 apps/cpl/looks.c:511 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:327 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:697 apps/cpl/system.c:257 apps/cpl/taskbar.c:510 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:568 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:250 apps/taskmgr/procs.c:556 apps/media/viewer.c:880 apps/moviemaker/export.c:556 apps/moviemaker/fxdlg.c:331 apps/moviemaker/titles.c:325 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:621 apps/notepad/devdlg.c:684 apps/notepad/dialogs.c:452 apps/paint/advdlg.c:110 apps/paint/advdlg.c:257 apps/paint/advdlg.c:478 apps/paint/advdlg.c:560 apps/paint/advtools.c:363 apps/paint/main.c:703 apps/paint/main.c:1026 apps/archive/extract.c:352 apps/archive/main.c:382 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:578 apps/cleanup/main.c:700 apps/clock/main.c:448 apps/programs/run.c:264 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:446 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:302 apps/works/box.c:47 apps/works/print.c:295 apps/works/tools.c:657 common/browse.c:375 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:202 common/ui_dialog.c:210 common/ui_keys.c:269
+#: src/run.c:200 apps/cpl/advdisplay.c:282 apps/cpl/controllers.c:40 apps/cpl/desktop_pages.c:583 apps/cpl/desktop_pages.c:876 apps/cpl/edidoverride.c:280 apps/cpl/hotkeys_page.c:258 apps/cpl/keyboard.c:318 apps/cpl/looks.c:511 apps/cpl/mousedev.c:500 apps/cpl/padservice.c:327 apps/cpl/slideshow.c:324 apps/cpl/sounds.c:697 apps/cpl/system.c:257 apps/cpl/taskbar.c:510 apps/cpl/users.c:349 apps/cpl/winfonts.c:295 daemons/polkit/main.c:467 daemons/lock/main.c:568 daemons/connections/bluetooth.c:396 daemons/connections/form.c:126 apps/taskmgr/main.c:250 apps/taskmgr/procs.c:556 apps/media/viewer.c:880 apps/moviemaker/export.c:556 apps/moviemaker/fxdlg.c:331 apps/moviemaker/titles.c:325 apps/notepad/colordlg.c:244 apps/notepad/devdlg.c:208 apps/notepad/devdlg.c:621 apps/notepad/devdlg.c:684 apps/notepad/dialogs.c:452 apps/paint/advdlg.c:110 apps/paint/advdlg.c:257 apps/paint/advdlg.c:478 apps/paint/advdlg.c:560 apps/paint/advtools.c:363 apps/paint/main.c:703 apps/paint/main.c:1026 apps/archive/extract.c:352 apps/archive/main.c:382 apps/archive/newarc.c:338 apps/disks/main.c:770 apps/disks/main.c:824 apps/disks/main.c:887 apps/disks/main.c:987 apps/disks/main.c:1036 apps/firewall/main.c:380 apps/firewall/main.c:424 apps/cleanup/main.c:578 apps/cleanup/main.c:700 apps/clock/main.c:448 apps/programs/run.c:264 apps/folio/boxes.c:83 apps/folio/boxes.c:321 apps/sheet/chartui.c:446 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:302 apps/works/box.c:47 apps/works/print.c:295 apps/works/tools.c:657 common/browse.c:375 common/openwith.c:156 common/openwith.c:203 common/ui_dialog.c:59 common/ui_dialog.c:202 common/ui_dialog.c:210 common/ui_keys.c:269
 msgid "OK"
 msgstr ""
 
-#: src/run.c:201 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:586 apps/cpl/desktop_pages.c:879 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:319 apps/cpl/looks.c:514 apps/cpl/mousedev.c:501 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:698 apps/cpl/system.c:260 apps/cpl/taskbar.c:511 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:633 apps/explorer/open.c:293 apps/explorer/open.c:415 apps/explorer/progress.c:96 apps/explorer/progress.c:327 daemons/polkit/main.c:470 daemons/lock/main.c:571 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:960 apps/taskmgr/main.c:160 apps/taskmgr/main.c:251 apps/taskmgr/main.c:615 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:188 apps/paint/advdlg.c:112 apps/paint/advdlg.c:259 apps/paint/advdlg.c:480 apps/paint/advdlg.c:562 apps/paint/advtools.c:363 apps/paint/main.c:635 apps/paint/main.c:660 apps/paint/main.c:706 apps/paint/main.c:1029 apps/archive/extract.c:354 apps/archive/main.c:384 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:742 apps/security/main.c:1054 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:404 apps/cleanup/main.c:528 apps/cleanup/main.c:581 apps/clock/main.c:451 apps/programs/main.c:365 apps/programs/main.c:1224 apps/programs/main.c:1250 apps/programs/main.c:1273 apps/programs/main.c:1292 apps/programs/run.c:854 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:317 apps/screenrec/main.c:444 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:448 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:304 apps/works/box.c:49 apps/works/print.c:297 apps/works/tools.c:659 common/browse.c:398 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
+#: src/run.c:201 apps/cpl/advdisplay.c:285 apps/cpl/desktop_pages.c:586 apps/cpl/desktop_pages.c:879 apps/cpl/graphics.c:297 apps/cpl/graphics.c:346 apps/cpl/hotkeys_page.c:262 apps/cpl/keyboard.c:321 apps/cpl/looks.c:514 apps/cpl/mousedev.c:501 apps/cpl/padservice.c:330 apps/cpl/printers.c:318 apps/cpl/printers.c:456 apps/cpl/regional.c:521 apps/cpl/shutdown.c:224 apps/cpl/slideshow.c:326 apps/cpl/sounds.c:698 apps/cpl/system.c:260 apps/cpl/taskbar.c:511 apps/cpl/tasks.c:268 apps/cpl/tasks.c:446 apps/cpl/users.c:352 apps/cpl/winfonts.c:298 apps/explorer/desktop_ops.c:633 apps/explorer/open.c:293 apps/explorer/open.c:415 apps/explorer/progress.c:96 apps/explorer/progress.c:327 daemons/polkit/main.c:470 daemons/lock/main.c:571 daemons/connections/bluetooth.c:399 daemons/connections/form.c:129 daemons/connections/newconn.c:482 daemons/connections/wireless.c:152 daemons/connections/wireless.c:327 apps/taskmgr/apps.c:960 apps/taskmgr/main.c:160 apps/taskmgr/main.c:251 apps/taskmgr/main.c:615 apps/taskmgr/procs.c:485 apps/taskmgr/procs.c:557 apps/moviemaker/export.c:193 apps/moviemaker/export.c:469 apps/moviemaker/export.c:558 apps/moviemaker/fxdlg.c:333 apps/moviemaker/titles.c:327 apps/notepad/colordlg.c:246 apps/notepad/devdlg.c:211 apps/notepad/devdlg.c:624 apps/notepad/devdlg.c:687 apps/notepad/dialogs.c:181 apps/notepad/dialogs.c:303 apps/notepad/dialogs.c:455 apps/notepad/main.c:637 apps/paint/adv.c:188 apps/paint/advdlg.c:112 apps/paint/advdlg.c:259 apps/paint/advdlg.c:480 apps/paint/advdlg.c:562 apps/paint/advtools.c:363 apps/paint/main.c:635 apps/paint/main.c:660 apps/paint/main.c:706 apps/paint/main.c:1029 apps/archive/extract.c:354 apps/archive/main.c:384 apps/archive/newarc.c:340 apps/archive/progress.c:80 apps/disks/main.c:699 apps/security/main.c:742 apps/security/main.c:1054 apps/firewall/main.c:382 apps/firewall/main.c:426 apps/cleanup/main.c:404 apps/cleanup/main.c:528 apps/cleanup/main.c:581 apps/clock/main.c:451 apps/programs/main.c:365 apps/programs/main.c:1224 apps/programs/main.c:1250 apps/programs/main.c:1273 apps/programs/main.c:1292 apps/programs/run.c:854 apps/folio/boxes.c:85 apps/folio/boxes.c:323 apps/welcome/main.c:317 apps/screenrec/main.c:444 apps/screenrec/overlay.c:43 apps/screenrec/overlay.c:80 apps/scanner/main.c:745 apps/sheet/chartui.c:448 apps/sheet/cmds.c:1309 apps/sheet/condui.c:618 apps/sheet/filter.c:304 apps/works/box.c:49 apps/works/print.c:297 apps/works/tools.c:659 common/browse.c:398 common/openwith.c:159 common/openwith.c:206 common/ui_dialog.c:58 common/ui_keys.c:269
 msgid "Cancel"
 msgstr ""
 
@@ -348,7 +348,7 @@ msgid ""
 "This shortcut can be turned off in Accessibility Options."
 msgstr ""
 
-#: apps/cpl/access.c:125 apps/cpl/keyboard.c:649 daemons/connections/bluetooth.c:171 common/applets.h:20
+#: apps/cpl/access.c:125 apps/cpl/keyboard.c:734 daemons/connections/bluetooth.c:171 common/applets.h:20
 msgid "Keyboard"
 msgstr ""
 
@@ -476,11 +476,11 @@ msgstr ""
 msgid "Pointer speed:"
 msgstr ""
 
-#: apps/cpl/access.c:215 apps/cpl/access.c:216 apps/cpl/keyboard.c:544 apps/cpl/mouse.c:156 apps/cpl/mouse.c:169 apps/cpl/mouse.c:270
+#: apps/cpl/access.c:215 apps/cpl/access.c:216 apps/cpl/keyboard.c:623 apps/cpl/mouse.c:156 apps/cpl/mouse.c:169 apps/cpl/mouse.c:270
 msgid "Slow"
 msgstr ""
 
-#: apps/cpl/access.c:215 apps/cpl/access.c:222 apps/cpl/keyboard.c:544 apps/cpl/mouse.c:162 apps/cpl/mouse.c:177 apps/cpl/mouse.c:272 apps/archive/newarc.c:318
+#: apps/cpl/access.c:215 apps/cpl/access.c:222 apps/cpl/keyboard.c:623 apps/cpl/mouse.c:162 apps/cpl/mouse.c:177 apps/cpl/mouse.c:272 apps/archive/newarc.c:318
 msgid "Fast"
 msgstr ""
 
@@ -712,7 +712,7 @@ msgstr ""
 msgid "No more resolutions can be added. Remove one first."
 msgstr ""
 
-#: apps/cpl/advdisplay.c:662 apps/cpl/advdisplay.c:686 apps/cpl/advdisplay.c:811 apps/cpl/controllers.c:218 apps/cpl/desktop_pages.c:536 apps/cpl/desktop_pages.c:694 apps/cpl/desktop_pages.c:1055 apps/cpl/desktop_pages.c:1154 apps/cpl/display.c:487 apps/cpl/eventsounds.c:244 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:395 apps/cpl/keyboard.c:482 apps/cpl/looks.c:398 apps/cpl/mouse.c:587 apps/cpl/padservice.c:873 apps/cpl/power.c:371 apps/cpl/sounds.c:737 apps/cpl/taskbar.c:367 apps/cpl/winfonts.c:220 apps/explorer/desktop.c:96 apps/explorer/open.c:80 daemons/connections/main.c:289
+#: apps/cpl/advdisplay.c:662 apps/cpl/advdisplay.c:686 apps/cpl/advdisplay.c:811 apps/cpl/controllers.c:218 apps/cpl/desktop_pages.c:536 apps/cpl/desktop_pages.c:694 apps/cpl/desktop_pages.c:1055 apps/cpl/desktop_pages.c:1154 apps/cpl/display.c:487 apps/cpl/eventsounds.c:244 apps/cpl/graphics.c:379 apps/cpl/hotkeys_page.c:395 apps/cpl/keyboard.c:561 apps/cpl/looks.c:398 apps/cpl/mouse.c:587 apps/cpl/padservice.c:873 apps/cpl/power.c:371 apps/cpl/sounds.c:737 apps/cpl/taskbar.c:367 apps/cpl/winfonts.c:220 apps/explorer/desktop.c:96 apps/explorer/open.c:80 daemons/connections/main.c:289
 msgid ""
 "The settings couldn't be saved.\n"
 "Check that ~/.config/deskpad can be written to."
@@ -730,7 +730,7 @@ msgstr ""
 msgid "Custom resolutions"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:719 apps/cpl/keyboard.c:642 apps/cpl/mouse.c:516 apps/cpl/sounds.c:825 apps/explorer/main.c:469 apps/explorer/main.c:470 apps/explorer/main.c:471 apps/explorer/main.c:472 apps/explorer/network.c:427 daemons/connections/bluetooth.c:694 daemons/connections/bluetooth.c:801 daemons/connections/netprops_vpn.c:173 daemons/connections/netprops_vpn.c:183 daemons/connections/network.c:1126 apps/taskmgr/apps.c:1161 apps/media/viewer.c:972 apps/archive/main.c:794 apps/cleanup/main.c:553 apps/services/main.c:772 apps/sysinfo/main.c:330 apps/sysinfo/main.c:395 apps/sysinfo/main.c:483 apps/sysinfo/main.c:524 apps/sysinfo/main.c:549 apps/sysinfo/main.c:567 apps/clock/main.c:816 apps/programs/main.c:1545 apps/programs/main.c:1585 apps/scanner/devices.c:279 common/browse_list.c:695 common/browse_ops.c:554
+#: apps/cpl/advdisplay.c:719 apps/cpl/keyboard.c:727 apps/cpl/mouse.c:516 apps/cpl/sounds.c:825 apps/explorer/main.c:469 apps/explorer/main.c:470 apps/explorer/main.c:471 apps/explorer/main.c:472 apps/explorer/network.c:427 daemons/connections/bluetooth.c:694 daemons/connections/bluetooth.c:801 daemons/connections/netprops_vpn.c:173 daemons/connections/netprops_vpn.c:183 daemons/connections/network.c:1126 apps/taskmgr/apps.c:1161 apps/media/viewer.c:972 apps/archive/main.c:794 apps/cleanup/main.c:553 apps/services/main.c:772 apps/sysinfo/main.c:330 apps/sysinfo/main.c:395 apps/sysinfo/main.c:483 apps/sysinfo/main.c:524 apps/sysinfo/main.c:549 apps/sysinfo/main.c:567 apps/clock/main.c:816 apps/programs/main.c:1545 apps/programs/main.c:1585 apps/scanner/devices.c:279 common/browse_list.c:695 common/browse_ops.c:554
 msgid "Name"
 msgstr ""
 
@@ -738,7 +738,7 @@ msgstr ""
 msgid "Refresh rate"
 msgstr ""
 
-#: apps/cpl/advdisplay.c:722 apps/cpl/hotkeys_page.c:352 apps/cpl/keyboard.c:597 apps/cpl/printers.c:318 apps/cpl/printers.c:546 apps/cpl/slideshow.c:299 apps/cpl/spelling.c:168 apps/cpl/spelling.c:199 apps/cpl/taskbar.c:717 apps/cpl/taskbar.c:754 apps/cpl/users.c:868 apps/explorer/network.c:432 daemons/connections/bluetooth.c:702 daemons/connections/form.c:295 daemons/connections/wireless.c:599 apps/media/player.c:1236 apps/media/player.c:1240 apps/archive/newarc.c:336 apps/security/main.c:628 apps/security/main.c:1164 apps/programs/main.c:317 apps/programs/main.c:365 apps/programs/main.c:1197 apps/programs/main.c:1224 apps/programs/main.c:1250 apps/write/boxes.c:334
+#: apps/cpl/advdisplay.c:722 apps/cpl/hotkeys_page.c:352 apps/cpl/keyboard.c:676 apps/cpl/printers.c:318 apps/cpl/printers.c:546 apps/cpl/slideshow.c:299 apps/cpl/spelling.c:168 apps/cpl/spelling.c:199 apps/cpl/taskbar.c:717 apps/cpl/taskbar.c:754 apps/cpl/users.c:868 apps/explorer/network.c:432 daemons/connections/bluetooth.c:702 daemons/connections/form.c:295 daemons/connections/wireless.c:599 apps/media/player.c:1236 apps/media/player.c:1240 apps/archive/newarc.c:336 apps/security/main.c:628 apps/security/main.c:1164 apps/programs/main.c:317 apps/programs/main.c:365 apps/programs/main.c:1197 apps/programs/main.c:1224 apps/programs/main.c:1250 apps/write/boxes.c:334
 msgid "Remove"
 msgstr ""
 
@@ -1602,7 +1602,7 @@ msgstr ""
 msgid "Screen Saver"
 msgstr ""
 
-#: apps/cpl/desktop_pages.c:961 apps/cpl/desktop_pages.c:973 apps/cpl/mouse.c:540 apps/cpl/mouse.c:542 apps/screenrec/overlay.c:46 apps/screenrec/overlay.c:80
+#: apps/cpl/desktop_pages.c:961 apps/cpl/desktop_pages.c:973 apps/cpl/keyboard.c:707 apps/cpl/keyboard.c:707 apps/cpl/keyboard.c:709 apps/cpl/mouse.c:540 apps/cpl/mouse.c:542 apps/screenrec/overlay.c:46 apps/screenrec/overlay.c:80
 msgid "Settings..."
 msgstr ""
 
@@ -2532,7 +2532,7 @@ msgstr ""
 msgid "Open Command Prompt"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:63 apps/cpl/keyboard.c:614 apps/cpl/keyboard.c:616 daemons/connections/netprops_bridge.c:229
+#: apps/cpl/hotkeys_page.c:63 apps/cpl/keyboard.c:693 apps/cpl/keyboard.c:695 daemons/connections/netprops_bridge.c:229
 msgid "(none)"
 msgstr ""
 
@@ -2541,7 +2541,7 @@ msgstr ""
 msgid "Run: %s"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:159 apps/cpl/hotkeys_page.c:167 apps/cpl/hotkeys_page.c:172 apps/cpl/hotkeys_page.c:395 apps/cpl/keyboard.c:482 apps/cpl/keyboard.c:523
+#: apps/cpl/hotkeys_page.c:159 apps/cpl/hotkeys_page.c:167 apps/cpl/hotkeys_page.c:172 apps/cpl/hotkeys_page.c:395 apps/cpl/keyboard.c:440 apps/cpl/keyboard.c:561 apps/cpl/keyboard.c:602
 msgid "Keyboard Properties"
 msgstr ""
 
@@ -2595,11 +2595,11 @@ msgstr ""
 msgid "Change Key Sequence..."
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:350 apps/cpl/keyboard.c:569 apps/cpl/looks.c:27 daemons/connections/netprops_adapter.c:52 apps/media/player.c:1073 apps/shot/main.c:419 apps/disks/main.c:1164 apps/sysinfo/main.c:333 apps/sheet/chartui.c:393 apps/sheet/cmds.c:1393 apps/sheet/condui.c:427 apps/sheet/format.c:265 apps/sheet/format.c:536 apps/sheet/main.c:194 apps/write/boxes.c:78 apps/write/boxes.c:312 apps/write/main.c:144 apps/write/main.c:823 apps/write/main.c:879 apps/show/boxes.c:303 apps/show/chartbox.c:492 apps/show/main.c:1124
+#: apps/cpl/hotkeys_page.c:350 apps/cpl/keyboard.c:648 apps/cpl/looks.c:27 daemons/connections/netprops_adapter.c:52 apps/media/player.c:1073 apps/shot/main.c:419 apps/disks/main.c:1164 apps/sysinfo/main.c:333 apps/sheet/chartui.c:393 apps/sheet/cmds.c:1393 apps/sheet/condui.c:427 apps/sheet/format.c:265 apps/sheet/format.c:536 apps/sheet/main.c:194 apps/write/boxes.c:78 apps/write/boxes.c:312 apps/write/main.c:144 apps/write/main.c:823 apps/write/main.c:879 apps/show/boxes.c:303 apps/show/chartbox.c:492 apps/show/main.c:1124
 msgid "None"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:351 apps/cpl/keyboard.c:596 apps/cpl/slideshow.c:295 apps/cpl/users.c:867 daemons/connections/bluetooth.c:700 daemons/connections/form.c:293 daemons/connections/wireless.c:597 apps/media/player.c:1236 apps/media/player.c:1238
+#: apps/cpl/hotkeys_page.c:351 apps/cpl/keyboard.c:675 apps/cpl/slideshow.c:295 apps/cpl/users.c:867 daemons/connections/bluetooth.c:700 daemons/connections/form.c:293 daemons/connections/wireless.c:597 apps/media/player.c:1236 apps/media/player.c:1238
 msgid "Add..."
 msgstr ""
 
@@ -2607,119 +2607,157 @@ msgstr ""
 msgid "Restore Defaults"
 msgstr ""
 
-#: apps/cpl/keyboard.c:111 apps/cpl/keyboard.c:236
+#: apps/cpl/keyboard.c:113 apps/cpl/keyboard.c:238
 msgid "(standard)"
 msgstr ""
 
-#: apps/cpl/keyboard.c:293
+#: apps/cpl/keyboard.c:295
 msgid "Add Input Locale"
 msgstr ""
 
-#: apps/cpl/keyboard.c:293
+#: apps/cpl/keyboard.c:295
 msgid "Input Locale Properties"
 msgstr ""
 
-#: apps/cpl/keyboard.c:297
+#: apps/cpl/keyboard.c:299
 msgid "Keyboard layout:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:313
+#: apps/cpl/keyboard.c:315
 msgid "Variant:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:522 apps/cpl/mouse.c:405 apps/cpl/mouse.c:428 apps/taskmgr/perf.c:327 apps/taskmgr/perf.c:388 apps/sysinfo/main.c:491 apps/sysinfo/main.c:553
+#: apps/cpl/keyboard.c:438
+#, c-format
+msgid ""
+"The settings of %s are a program of their own, which isn't installed.\n"
+"Install the %s package."
+msgstr ""
+
+#: apps/cpl/keyboard.c:449 apps/cpl/keyboard.c:453
+#, c-format
+msgid "Automatic: %s"
+msgstr ""
+
+#: apps/cpl/keyboard.c:451 daemons/connections/netprops_adapter.c:46 daemons/connections/netprops_general.c:221 daemons/connections/wireless.c:459 apps/archive/main.c:639 apps/services/main.c:185 apps/services/main.c:535 apps/folio/main.c:1142 apps/folio/view.c:1133 apps/sheet/chartui.c:360 apps/sheet/condui.c:427 apps/sheet/format.c:246 apps/sheet/format.c:248 apps/sheet/main.c:229 apps/write/boxes.c:78 apps/write/main.c:150 apps/write/main.c:805 apps/show/boxes.c:220 apps/show/chartbox.c:385 apps/show/main.c:280 common/exif.c:242
+msgid "Automatic"
+msgstr ""
+
+#: apps/cpl/keyboard.c:455 apps/cpl/regional.c:228 common/folderopts.c:245
+#, c-format
+msgid "%s (not installed)"
+msgstr ""
+
+#: apps/cpl/keyboard.c:456
+msgid "No input method"
+msgstr ""
+
+#: apps/cpl/keyboard.c:462
+msgid "For Chinese, Japanese, Korean and the like. None is in use now."
+msgstr ""
+
+#: apps/cpl/keyboard.c:463
+#, c-format
+msgid "For Chinese, Japanese, Korean and the like. In use now: %s."
+msgstr ""
+
+#: apps/cpl/keyboard.c:464
+msgid "A change takes effect the next time you log on."
+msgstr ""
+
+#: apps/cpl/keyboard.c:601 apps/cpl/mouse.c:405 apps/cpl/mouse.c:428 apps/taskmgr/perf.c:327 apps/taskmgr/perf.c:388 apps/sysinfo/main.c:491 apps/sysinfo/main.c:553
 msgid "Speed"
 msgstr ""
 
-#: apps/cpl/keyboard.c:522
+#: apps/cpl/keyboard.c:601
 msgid "Input Locales"
 msgstr ""
 
-#: apps/cpl/keyboard.c:522
+#: apps/cpl/keyboard.c:601
 msgid "Hot Keys"
 msgstr ""
 
-#: apps/cpl/keyboard.c:522 apps/cpl/mouse.c:626 apps/cpl/sounds.c:772 apps/cpl/system.c:332
+#: apps/cpl/keyboard.c:601 apps/cpl/mouse.c:626 apps/cpl/sounds.c:772 apps/cpl/system.c:332
 msgid "Hardware"
 msgstr ""
 
-#: apps/cpl/keyboard.c:539
+#: apps/cpl/keyboard.c:618
 msgid "Character repeat"
 msgstr ""
 
-#: apps/cpl/keyboard.c:544
+#: apps/cpl/keyboard.c:623
 msgid "Long"
 msgstr ""
 
-#: apps/cpl/keyboard.c:544
+#: apps/cpl/keyboard.c:623
 msgid "Short"
 msgstr ""
 
-#: apps/cpl/keyboard.c:549
+#: apps/cpl/keyboard.c:628
 msgid "Repeat delay:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:553
+#: apps/cpl/keyboard.c:632
 msgid "Repeat rate:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:564
+#: apps/cpl/keyboard.c:643
 msgid "Click here and hold down a key to test repeat rate:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:566
+#: apps/cpl/keyboard.c:645
 msgid "Cursor blink rate"
 msgstr ""
 
-#: apps/cpl/keyboard.c:586
+#: apps/cpl/keyboard.c:665
 msgid "Installed input locales"
 msgstr ""
 
-#: apps/cpl/keyboard.c:591
+#: apps/cpl/keyboard.c:670
 msgid "Keyboard layout"
 msgstr ""
 
-#: apps/cpl/keyboard.c:591
+#: apps/cpl/keyboard.c:670
 msgid "Variant"
 msgstr ""
 
-#: apps/cpl/keyboard.c:598 apps/folio/main.c:999
+#: apps/cpl/keyboard.c:677 apps/folio/main.c:999
 msgid "Properties..."
 msgstr ""
 
-#: apps/cpl/keyboard.c:602 apps/cpl/mousedev.c:489
+#: apps/cpl/keyboard.c:681 apps/cpl/mousedev.c:489
 msgid "Keys"
 msgstr ""
 
-#: apps/cpl/keyboard.c:604
+#: apps/cpl/keyboard.c:683
 msgid "Switch layouts with:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:604
+#: apps/cpl/keyboard.c:683
 msgid "Caps Lock key:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:604
+#: apps/cpl/keyboard.c:683
 msgid "Compose key:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:615
+#: apps/cpl/keyboard.c:694
 msgid "Caps Lock (as usual)"
 msgstr ""
 
-#: apps/cpl/keyboard.c:627
-msgid "With two or more layouts, the keys above switch between them."
+#: apps/cpl/keyboard.c:706
+msgid "Input method"
 msgstr ""
 
-#: apps/cpl/keyboard.c:637 apps/cpl/mouse.c:511 apps/cpl/sounds.c:820
+#: apps/cpl/keyboard.c:722 apps/cpl/mouse.c:511 apps/cpl/sounds.c:820
 msgid "Devices:"
 msgstr ""
 
-#: apps/cpl/keyboard.c:642 apps/cpl/mouse.c:516 apps/cpl/sounds.c:825 apps/explorer/main.c:469 apps/explorer/main.c:471 daemons/connections/bluetooth.c:694 daemons/connections/bluetooth.c:801 daemons/connections/network.c:1126 apps/taskmgr/perf.c:438 apps/media/viewer.c:972 apps/notepad/devdlg.c:560 apps/archive/main.c:794 apps/disks/main.c:1334 apps/events/main.c:733 apps/sysinfo/main.c:855 apps/sysinfo/main.c:892 apps/scanner/devices.c:279 common/browse_list.c:695 common/browse_ops.c:556
+#: apps/cpl/keyboard.c:727 apps/cpl/mouse.c:516 apps/cpl/sounds.c:825 apps/explorer/main.c:469 apps/explorer/main.c:471 daemons/connections/bluetooth.c:694 daemons/connections/bluetooth.c:801 daemons/connections/network.c:1126 apps/taskmgr/perf.c:438 apps/media/viewer.c:972 apps/notepad/devdlg.c:560 apps/archive/main.c:794 apps/disks/main.c:1334 apps/events/main.c:733 apps/sysinfo/main.c:855 apps/sysinfo/main.c:892 apps/scanner/devices.c:279 common/browse_list.c:695 common/browse_ops.c:556
 msgid "Type"
 msgstr ""
 
-#: apps/cpl/keyboard.c:656
+#: apps/cpl/keyboard.c:741
 msgid "(Power buttons and video buses show up as keyboards too: they send keys, as the volume keys do.)"
 msgstr ""
 
@@ -4583,11 +4621,6 @@ msgstr ""
 
 #: apps/cpl/printers.c:548
 msgid "Cancel Job"
-msgstr ""
-
-#: apps/cpl/regional.c:228 common/folderopts.c:245
-#, c-format
-msgid "%s (not installed)"
 msgstr ""
 
 #: apps/cpl/regional.c:235
@@ -8256,10 +8289,6 @@ msgstr ""
 
 #: daemons/connections/netprops_adapter.c:43
 msgid "Magic packet"
-msgstr ""
-
-#: daemons/connections/netprops_adapter.c:46 daemons/connections/netprops_general.c:221 daemons/connections/wireless.c:459 apps/archive/main.c:639 apps/services/main.c:185 apps/services/main.c:535 apps/folio/main.c:1142 apps/folio/view.c:1133 apps/sheet/chartui.c:360 apps/sheet/condui.c:427 apps/sheet/format.c:246 apps/sheet/format.c:248 apps/sheet/main.c:229 apps/write/boxes.c:78 apps/write/main.c:150 apps/write/main.c:805 apps/show/boxes.c:220 apps/show/chartbox.c:385 apps/show/main.c:280 common/exif.c:242
-msgid "Automatic"
 msgstr ""
 
 #: daemons/connections/netprops_adapter.c:52

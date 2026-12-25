@@ -252,7 +252,7 @@ static void autostart(void)
 		XFree(data);
 	long one = 1;
 	XChangeProperty(dpy, root, done, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&one, 1);
-	autostart_run(spawn);
+	session_programs(spawn);
 }
 
 /* the speaker in the tray: a program of its own (a sound server's trouble never takes the taskbar down);

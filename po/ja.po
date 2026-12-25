@@ -2593,9 +2593,29 @@ msgstr "Compose キー:"
 msgid "Caps Lock (as usual)"
 msgstr "Caps Lock (通常どおり)"
 
-#: apps/cpl/keyboard.c:627
-msgid "With two or more layouts, the keys above switch between them."
-msgstr "レイアウトが 2 つ以上ある場合、上記のキーで切り替えます。"
+#, c-format
+msgid "Automatic: %s"
+msgstr "自動: %s"
+
+msgid "No input method"
+msgstr "入力メソッドなし"
+
+msgid "For Chinese, Japanese, Korean and the like. None is in use now."
+msgstr "日本語、中国語、韓国語などの入力に使います。現在使用中のものはありません。"
+
+#, c-format
+msgid "For Chinese, Japanese, Korean and the like. In use now: %s."
+msgstr "日本語、中国語、韓国語などの入力に使います。現在使用中: %s。"
+
+msgid "A change takes effect the next time you log on."
+msgstr "変更は次回のログオン時に有効になります。"
+
+msgid "Input method"
+msgstr "入力メソッド"
+
+#, c-format
+msgid "The settings of %s are a program of their own, which isn't installed.\nInstall the %s package."
+msgstr "%s の設定は別のプログラムで、インストールされていません。\n%s パッケージをインストールしてください。"
 
 #: apps/cpl/keyboard.c:637 apps/cpl/mouse.c:511 apps/cpl/sounds.c:819
 msgid "Devices:"

@@ -16,8 +16,8 @@ typedef struct {
 
 /* the entries, by name; how many */
 int autostart_list(Autostart *out, int max);
-/* the enabled ones started (spawn gets a shell line); how many */
-int autostart_run(void (*spawn)(const char *cmd));
+/* the enabled ones started (spawn gets a shell line), but those skip says; how many */
+int autostart_run(void (*spawn)(const char *cmd), int (*skip)(const Autostart *a));
 /* turned on or off, through your own copy; 0 on success */
 int autostart_set(const Autostart *a, int on);
 

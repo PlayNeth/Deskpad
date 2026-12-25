@@ -219,7 +219,8 @@ void typing_end(Window win);         /* the box is gone, or typed in no more */
 int typing_fd(void);
 void typing_read(void);
 int typing_tick(void);               /* ms until it wants to be called again */
-void input_method_environment(void); /* XMODIFIERS, GTK_IM_MODULE, QT_IM_MODULE, when they aren't set and there's one */
+void input_method_environment(void); /* XMODIFIERS, GTK_IM_MODULE, QT_IM_MODULE: as was chosen, or when they aren't set and there's one */
+void session_programs(void (*start)(const char *cmd));   /* those that start with it (XDG autostart), and the input method chosen */
 /* background.c: the desktop's color and picture, or its slide show */
 void background_draw(void);          /* as the settings have it now (and the screen's size) */
 void background_next(void);          /* the slide show's next picture, now */

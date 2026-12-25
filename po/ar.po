@@ -2618,9 +2618,29 @@ msgstr "مفتاح Compose:"
 msgid "Caps Lock (as usual)"
 msgstr "Caps Lock (كالمعتاد)"
 
-#: apps/cpl/keyboard.c:627
-msgid "With two or more layouts, the keys above switch between them."
-msgstr "مع وجود تخطيطين أو أكثر، تقوم المفاتيح أعلاه بالتبديل بينها."
+#, c-format
+msgid "Automatic: %s"
+msgstr "تلقائي: %s"
+
+msgid "No input method"
+msgstr "بدون أسلوب إدخال"
+
+msgid "For Chinese, Japanese, Korean and the like. None is in use now."
+msgstr "للصينية واليابانية والكورية وما شابهها. لا يُستخدم أي أسلوب الآن."
+
+#, c-format
+msgid "For Chinese, Japanese, Korean and the like. In use now: %s."
+msgstr "للصينية واليابانية والكورية وما شابهها. المستخدم الآن: %s."
+
+msgid "A change takes effect the next time you log on."
+msgstr "تسري التغييرات عند تسجيل الدخول التالي."
+
+msgid "Input method"
+msgstr "أسلوب الإدخال"
+
+#, c-format
+msgid "The settings of %s are a program of their own, which isn't installed.\nInstall the %s package."
+msgstr "إعدادات %s برنامج مستقل، وهو غير مثبت.\nثبّت الحزمة %s."
 
 #: apps/cpl/keyboard.c:637 apps/cpl/mouse.c:511 apps/cpl/sounds.c:819
 msgid "Devices:"

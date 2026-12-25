@@ -2593,9 +2593,29 @@ msgstr "Compose 鍵："
 msgid "Caps Lock (as usual)"
 msgstr "Caps Lock（照常）"
 
-#: apps/cpl/keyboard.c:627
-msgid "With two or more layouts, the keys above switch between them."
-msgstr "有兩個或更多配置時，用上面的鍵在它們之間切換。"
+#, c-format
+msgid "Automatic: %s"
+msgstr "自動：%s"
+
+msgid "No input method"
+msgstr "不使用輸入法"
+
+msgid "For Chinese, Japanese, Korean and the like. None is in use now."
+msgstr "用於輸入中文、日文、韓文等。目前未使用輸入法。"
+
+#, c-format
+msgid "For Chinese, Japanese, Korean and the like. In use now: %s."
+msgstr "用於輸入中文、日文、韓文等。目前使用：%s。"
+
+msgid "A change takes effect the next time you log on."
+msgstr "變更在下次登入後生效。"
+
+msgid "Input method"
+msgstr "輸入法"
+
+#, c-format
+msgid "The settings of %s are a program of their own, which isn't installed.\nInstall the %s package."
+msgstr "%s 的設定是一個單獨的程式，尚未安裝。\n請安裝 %s 套件。"
 
 #: apps/cpl/keyboard.c:637 apps/cpl/mouse.c:511 apps/cpl/sounds.c:819
 msgid "Devices:"
