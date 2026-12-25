@@ -582,6 +582,7 @@ Dźwięki i multimedia w Panelu sterowania wybierają urządzenia odtwarzające 
 - Myszy z własnymi ustawieniami (DPI, częstotliwość odpytywania, działanie każdego przycisku, oświetlenie) mają je w Mysz > Sprzęt > Ustawienia, gdy zainstalowano libratbag. Są przechowywane w myszy, więc działają też na innych komputerach.
 - Klawiatura ustawia szybkość powtarzania klawiszy, układy do pisania i klawisze skrótów.
 - Aby pisać po chińsku, japońsku, koreańsku i w podobnych językach, zainstaluj metodę wprowadzania, fcitx5 lub ibus: od następnego zalogowania znają ją wszystkie programy, a działa także w menu Start i w oknie Uruchamianie. Programy GTK i Qt mogą wymagać przeznaczonych dla nich części (fcitx5-gtk, fcitx5-qt).
+- Wybiera się ją na karcie Ustawienia regionalne wejściowe (można też żadnej); Automatycznie używa tej, która uruchamia się z sesją. Przycisk Ustawienia... zawiera jej języki i klawisze.
 > hotkeys
 ! deskpad-control mouse | Otwórz Właściwości: Mysz
 ! deskpad-control keyboard | Otwórz Właściwości: Klawiatura

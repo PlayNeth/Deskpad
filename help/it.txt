@@ -582,6 +582,7 @@ Suoni e multimedia, nel Pannello di controllo, sceglie le periferiche di riprodu
 - I mouse con impostazioni proprie (DPI, frequenza di polling, funzione di ogni pulsante, luci) le hanno in Mouse > Hardware > Impostazioni, con libratbag installato. Sono conservate nel mouse e lo seguono su altri computer.
 - Tastiera imposta la velocità di ripetizione dei tasti, i layout di digitazione e i tasti di scelta rapida.
 - Per scrivere in cinese, giapponese, coreano e lingue simili, installare un metodo di input, fcitx5 o ibus: dal prossimo accesso tutti i programmi lo conoscono, e funziona anche nel menu Start e in Esegui. I programmi GTK e Qt possono aver bisogno dei suoi moduli per loro (fcitx5-gtk, fcitx5-qt).
+- Si sceglie in Lingue di input, o nessuno; Automatico usa quello che si avvia con la sessione. Impostazioni... contiene le sue lingue e i suoi tasti.
 > hotkeys
 ! deskpad-control mouse | Apri Proprietà - Mouse
 ! deskpad-control keyboard | Apri Proprietà - Tastiera

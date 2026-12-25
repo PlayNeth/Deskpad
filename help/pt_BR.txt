@@ -582,6 +582,7 @@ Sons e multimídia, no Painel de Controle, escolhe os dispositivos que reproduze
 - Mouses com configurações próprias (DPI, taxa de atualização, o que cada botão faz, luzes) as têm em Mouse > Hardware > Configurações, com o libratbag instalado. Elas ficam guardadas no mouse e vão com ele para outros computadores.
 - Teclado ajusta a velocidade de repetição das teclas, os layouts de digitação e as teclas de atalho.
 - Para digitar em chinês, japonês, coreano e outros idiomas assim, instale um método de entrada, o fcitx5 ou o ibus: no próximo logon, todos os programas ficam sabendo dele, e ele funciona também no menu Iniciar e em Executar. Os programas GTK e Qt podem precisar das partes dele feitas para eles (fcitx5-gtk, fcitx5-qt).
+- Ele é escolhido em Idiomas de entrada, ou nenhum; Automático usa o que inicia com a sessão. Configurações... ali mesmo tem os idiomas e as teclas dele.
 > hotkeys
 ! deskpad-control mouse | Abrir as Propriedades de Mouse
 ! deskpad-control keyboard | Abrir as Propriedades de Teclado

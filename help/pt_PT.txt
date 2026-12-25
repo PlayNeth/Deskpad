@@ -582,6 +582,7 @@ Sons e multimédia, no Painel de controlo, escolhe os dispositivos que reproduze
 - Os ratos com definições próprias (DPI, taxa de atualização, o que cada botão faz, luzes) têm-nas em Rato > Hardware > Definições, com o libratbag instalado. Ficam guardadas no rato e vão com ele para outros computadores.
 - Teclado define a rapidez com que as teclas se repetem, os esquemas de teclado para escrever e as teclas de atalho.
 - Para escrever em chinês, japonês, coreano e outros idiomas assim, instale um método de introdução, o fcitx5 ou o ibus: no próximo início de sessão, todos os programas ficam a conhecê-lo, e funciona também no menu Iniciar e em Executar. Os programas GTK e Qt podem precisar das partes dele feitas para eles (fcitx5-gtk, fcitx5-qt).
+- É escolhido em Idiomas de entrada, ou nenhum; Automático usa o que inicia com a sessão. Definições... tem os idiomas e as teclas dele.
 > hotkeys
 ! deskpad-control mouse | Abrir Propriedades do rato
 ! deskpad-control keyboard | Abrir Propriedades do teclado

@@ -582,6 +582,7 @@ Sounds and Multimedia, in the Control Panel, chooses the devices that play and r
 - Mice with settings of their own (DPI, polling rate, what each button does, lights) have them in Mouse > Hardware > Settings, with libratbag installed. They're kept in the mouse, so they go with it to other computers.
 - Keyboard sets how fast keys repeat, the layouts to type in, and the hot keys.
 - To type Chinese, Japanese, Korean and the like, install an input method, fcitx5 or ibus: the next time you log on, every program is told about it, and it works in the Start menu and Run too. GTK and Qt programs may need its own parts for them (fcitx5-gtk, fcitx5-qt).
+- It's chosen in Input Locales, or none; Automatic takes the one that starts with the session. Settings... there has its languages and keys.
 > hotkeys
 ! deskpad-control mouse | Open Mouse Properties
 ! deskpad-control keyboard | Open Keyboard Properties
