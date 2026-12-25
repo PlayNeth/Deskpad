@@ -898,14 +898,21 @@ static void wm_message(UiWindow *uw, XEvent *e)
 static void window_event(UiWindow *uw, XEvent *e)
 {
 	switch (e->type) {
-	case Expose:
-		if (!e->xexpose.count)
-			ui_present(uw, 0, 0, uw->w, uw->h);
+	case Expose: {   /* (what's come to light, and no more: another program's menu may have its shadow beside it) */
+		int x = e->xexpose.x, y = e->xexpose.y, r = x + e->xexpose.width, b = y + e->xexpose.height;
+		if (uw->buf.mirror) {
+			int l = uw->w - r - (draw_pct != 100);
+			r = uw->w - x + (draw_pct != 100), x = l;
+		}
+		x = x < 0 ? 0 : x, r = r > uw->w ? uw->w : r, b = b > uw->h ? uw->h : b;
+		if (r > x && b > y)
+			ui_present(uw, x, y, r - x, b - y);
 		if (!e->xexpose.count && uw->whole)   /* (it's up: its picture isn't needed under it any more) */
 			ground_set(uw, uw->ground), uw->whole = 0;
 		if (!e->xexpose.count && ui_checking)
 			ui_check_window(uw);
 		break;
+	}
 	case ConfigureNotify:
 		if (e->xconfigure.width != uw->w || e->xconfigure.height != uw->h) {
 			uw->w = e->xconfigure.width;

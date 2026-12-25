@@ -573,6 +573,77 @@ void fx_own_end(Display *d)
 	XFlush(d);
 }
 
+void fx_move(Fx *f, int x, int y, int w, int h, GC gc, Drawable content_pm)
+{
+	Display *d = f->d;
+	Fx was = *f;
+	Window root = DefaultRootWindow(d);
+	f->start = f->framed = 0;   /* (as it is from here on, if it was still fading in) */
+	f->frame = None, f->frame_pic = 0;
+	if (was.frame_pic)
+		XRenderFreePicture(d, was.frame_pic);
+	if (was.frame)
+		XFreePixmap(d, was.frame);
+	if (!was.under || !ext.ok) {
+		if (was.under)
+			XRenderFreePicture(d, was.under_pic), XFreePixmap(d, was.under);
+		f->under = None, f->under_pic = 0;
+		f->x = x, f->y = y, f->w = w, f->h = h;
+		XMoveResizeWindow(d, f->win, x, y, (unsigned)w, (unsigned)h);
+		XCopyArea(d, content_pm, f->win, gc, 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+		return;
+	}
+	XErrorHandler prev = XSetErrorHandler(quiet_xerr);
+	XGrabServer(d);
+	look_again(d, NULL);
+	was = *f;
+	int lit = was.zone && !was.bare, edge = was.uw - was.w;
+
+	/* all that asks the server something first, the screen as it is: what's under the menu where it'll be, from the screen, and from what was
+	   under it where it is */
+	f->x = x, f->y = y, f->w = w, f->h = h, f->uw = w + edge, f->uh = h + edge;
+	f->under = XCreatePixmap(d, root, (unsigned)f->uw, (unsigned)f->uh, (unsigned)DefaultDepth(d, DefaultScreen(d)));
+	f->under_pic = XRenderCreatePicture(d, f->under, visual_format(d), 0, NULL);
+	XRectangle r = {(short)was.x, (short)was.y, (unsigned short)was.w, (unsigned short)was.h};
+	XserverRegion known = XFixesCreateRegion(d, &r, 1), bared = XFixesCreateRegion(d, &r, 1);
+	if (lit)
+		XFixesUnionRegion(d, known, known, was.zone);
+	GC g = screen_gc(d, f->under, None, 0, 0);
+	XCopyArea(d, root, f->under, g, x, y, (unsigned)f->uw, (unsigned)f->uh, 0, 0);
+	XFixesSetGCClipRegion(d, g, -x, -y, known);
+	XCopyArea(d, was.under, f->under, g, 0, 0, (unsigned)was.uw, (unsigned)was.uh, was.x - x, was.y - y);
+	XFreeGC(d, g);
+	f->shadow_pm[0] = f->shadow_pm[1] = None, f->shadow_pic[0] = f->shadow_pic[1] = 0, f->zone = None;
+	if (edge)
+		shadow_strips(f);
+	watch_scan(f);
+	XFlush(d);
+
+	/* and then all that's seen, at once */
+	if (lit)
+		shadow_under(&was, was.zone, 1);
+	XMoveResizeWindow(d, f->win, x, y, (unsigned)w, (unsigned)h);
+	r = (XRectangle){(short)x, (short)y, (unsigned short)w, (unsigned short)h};
+	XFixesSetRegion(d, known, &r, 1);
+	XFixesSubtractRegion(d, bared, bared, known);
+	g = screen_gc(d, root, bared, 0, 0);   /* (what comes out from under it, till its window draws it) */
+	XCopyArea(d, was.under, root, g, 0, 0, (unsigned)was.w, (unsigned)was.h, was.x, was.y);
+	XFreeGC(d, g);
+	XCopyArea(d, content_pm, f->win, gc, 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+	if (lit && f->zone)
+		shadow_put(f, f->zone);
+	forget(d);
+	XUngrabServer(d);
+	XFixesDestroyRegion(d, known);
+	XFixesDestroyRegion(d, bared);
+	shadow_drop(&was);
+	XRenderFreePicture(d, was.under_pic);
+	XFreePixmap(d, was.under);
+	stirred = now_ms();
+	XFlush(d);
+	XSetErrorHandler(prev);
+}
+
 void fx_under_changed(Fx *f, Drawable src, int sx, int sy, int w, int h, int rx, int ry)
 {
 	if (!f->d || !f->under)

@@ -149,9 +149,9 @@ void draw_event(XEvent *e)
 		e->xkey.x = dlx(e->xkey.x), e->xkey.y = dlx(e->xkey.y);
 		e->xkey.x_root = dlx(e->xkey.x_root), e->xkey.y_root = dlx(e->xkey.y_root);
 		break;
-	case Expose: {   /* (rounded out: all of what's to be drawn again) */
+	case Expose: {   /* (rounded out: every logical pixel any of it is in) */
 		int x0 = dlx(e->xexpose.x), y0 = dlx(e->xexpose.y);
-		int x1 = dlx(e->xexpose.x + e->xexpose.width + draw_pct / 100), y1 = dlx(e->xexpose.y + e->xexpose.height + draw_pct / 100);
+		int x1 = dlx(e->xexpose.x + e->xexpose.width - 1), y1 = dlx(e->xexpose.y + e->xexpose.height - 1);
 		e->xexpose.x = x0, e->xexpose.y = y0, e->xexpose.width = x1 - x0 + 1, e->xexpose.height = y1 - y0 + 1;
 		break;
 	}

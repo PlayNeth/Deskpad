@@ -42,6 +42,9 @@ void fx_open(Fx *f, Display *d, Window win, int x, int y, int w, int h, int up);
 /* the popup's picture (content: w x h, its pixmap content_pm) onto its window: blended in while it animates;
    the ms until the next frame should be drawn, or -1 when it's done */
 int fx_present(Fx *f, Window win, Picture content, GC gc, Drawable content_pm);
+/* the popup's window to another place or size, with other contents (the Start menu as it's typed in), and its shadow with it, in one go:
+   nothing's seen to go and come back */
+void fx_move(Fx *f, int x, int y, int w, int h, GC gc, Drawable content_pm);
 int fx_animating(const Fx *f);
 /* XDamage / stacking events for live shadows: returns 1 when consumed (XDamageNotify) */
 int fx_event(XEvent *e);

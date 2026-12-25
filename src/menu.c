@@ -333,7 +333,8 @@ static void banner_text(Level *l)
 	                 (unsigned)dpx(h));
 }
 
-static void draw(Level *l)
+/* (into its buffer, not onto the screen) */
+static void draw_level(Level *l)
 {
 	draw_at(0, 0, wm_pct);   /* (the menus are drawn and laid out in logical pixels: the text size's) */
 	surface_ensure(&l->buf, l->w, l->h);
@@ -368,6 +369,11 @@ static void draw(Level *l)
 		draw_flipped(&l->phys, l->buf.pic, 0, 0, wm_px(l->w), wm_px(l->h));
 	}
 	draw_at_end();
+}
+
+static void draw(Level *l)
+{
+	draw_level(l);
 	fx_present(&l->fx, l->win, shown(l)->pic, draw_gc(), shown(l)->pm);
 }
 
@@ -389,6 +395,15 @@ static void redraw_item(Level *l, int i)
 	draw_at_end();
 }
 
+static void free_rows(Level *l)
+{
+	free(l->ix);
+	free(l->iy);
+	free(l->iw);
+	free(l->ih);
+	l->ix = l->iy = l->iw = l->ih = NULL;
+}
+
 static void close_from(int k)
 {
 	while (nlv > k) {
@@ -400,10 +415,7 @@ static void close_from(int k)
 		switcher_uncovered();
 		surface_free(&l->buf);
 		surface_free(&l->phys);
-		free(l->ix);
-		free(l->iy);
-		free(l->iw);
-		free(l->ih);
+		free_rows(l);
 		memset(l, 0, sizeof *l);
 	}
 	if (pending.level >= k)
@@ -518,13 +530,10 @@ static void panel_layout(Level *l)
 
 enum { KIND_START, KIND_SUB, KIND_POPUP };
 
-/* lay a level out and put it on screen: the Start menu with its bottom-left at (x, y); a submenu beside
- * its parent at height y; a popup with its top-left at (x, y) */
-static int open_level(const MenuItem *items, int n, int x, int y, int kind, int parent)
+/* lay a level out: the Start menu with its bottom-left at (x, y); a submenu beside its parent at height y; a popup with
+ * its top-left at (x, y) */
+static int lay_out(Level *l, const MenuItem *items, int n, int x, int y, int kind, int parent)
 {
-	if (nlv == MAX_LEVELS || n <= 0)
-		return 0;
-	Level *l = &lv[nlv];
 	memset(l, 0, sizeof *l);
 	l->items = items;
 	l->n = n;
@@ -539,11 +548,7 @@ static int open_level(const MenuItem *items, int n, int x, int y, int kind, int 
 	l->iw = malloc((size_t)n * sizeof *l->iw);
 	l->ih = malloc((size_t)n * sizeof *l->ih);
 	if (!l->ix || !l->iy || !l->iw || !l->ih) {
-		free(l->ix);
-		free(l->iy);
-		free(l->iw);
-		free(l->ih);
-		l->ix = l->iy = l->iw = l->ih = NULL;
+		free_rows(l);
 		return 0;
 	}
 	for (int i = 0; is_start && i < n && !l->panel; i++)
@@ -628,6 +633,17 @@ static int open_level(const MenuItem *items, int n, int x, int y, int kind, int 
 		l->x = 0;
 	if (l->y < 0)
 		l->y = 0;
+	return 1;
+}
+
+/* a level laid out and put on the screen */
+static int open_level(const MenuItem *items, int n, int x, int y, int kind, int parent)
+{
+	if (nlv == MAX_LEVELS || n <= 0)
+		return 0;
+	Level *l = &lv[nlv];
+	if (!lay_out(l, items, n, x, y, kind, parent))
+		return 0;
 	XSetWindowAttributes a = {0};
 	a.override_redirect = True;
 	a.save_under = True;
@@ -681,12 +697,26 @@ static void start_show(const MenuItem *items, int n)
 {
 	if (!nlv || n <= 0)
 		return;
-	close_from(0);   /* (gone first: the new one's shadow is made from what's under it, without the old one's) */
-	if (!open_level(items, n, start_x, start_y, KIND_START, -1)) {
+	close_from(1);
+	Level *l = &lv[0], is;
+	if (!lay_out(&is, items, n, start_x, start_y, KIND_START, -1)) {
 		menu_close();
 		return;
 	}
-	grab();
+	int same = is.x == l->x && is.y == l->y && is.w == l->w && is.h == l->h;
+	is.win = l->win, is.buf = l->buf, is.phys = l->phys, is.fx = l->fx;
+	free_rows(l);
+	*l = is;
+	pending.at = -1;
+	if (same)
+		draw(l);
+	else {
+		draw_level(l);
+		clients_uncovering(1);
+		fx_move(&l->fx, wm_px(l->x), wm_px(l->y), wm_px(l->w), wm_px(l->h), draw_gc(), shown(l)->pm);
+		clients_uncovering(0);
+		switcher_uncovered();
+	}
 	for (int i = 0; *query && i < n; i++)   /* (the first found lit: Enter opens it) */
 		if (selectable(&items[i])) {
 			set_hover(0, i);
