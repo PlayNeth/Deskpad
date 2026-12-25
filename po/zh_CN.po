@@ -21907,3 +21907,66 @@ msgstr "颜色代码已复制到剪贴板。"
 
 msgid "Another program is holding the mouse. Try again in a moment."
 msgstr "另一个程序正在占用鼠标。请稍后再试。"
+
+msgid "Emoji"
+msgstr "表情符号"
+
+msgctxt "emoji"
+msgid "Recently Used"
+msgstr "最近使用"
+
+msgid "Smileys and Emotions"
+msgstr "笑脸和情感"
+
+msgid "People and Body"
+msgstr "人物和身体"
+
+msgid "Animals and Nature"
+msgstr "动物和自然"
+
+msgid "Food and Drink"
+msgstr "食物和饮料"
+
+msgid "Travel and Places"
+msgstr "旅行和地点"
+
+msgid "Activities"
+msgstr "活动"
+
+msgid "Objects"
+msgstr "物品"
+
+msgid "Flags"
+msgstr "旗帜"
+
+msgid "No Skin Tone"
+msgstr "无肤色"
+
+msgctxt "a skin tone"
+msgid "Light"
+msgstr "浅色"
+
+msgctxt "a skin tone"
+msgid "Medium-Light"
+msgstr "中等浅色"
+
+msgctxt "a skin tone"
+msgid "Medium"
+msgstr "中等色"
+
+msgctxt "a skin tone"
+msgid "Medium-Dark"
+msgstr "中等深色"
+
+msgctxt "a skin tone"
+msgid "Dark"
+msgstr "深色"
+
+msgid "No emoji found."
+msgstr "找不到表情符号。"
+
+msgid "There is no color emoji font. Install one, such as noto-fonts-emoji."
+msgstr "没有彩色表情符号字体。请安装一种，例如 noto-fonts-emoji。"
+
+msgid "Search emoji"
+msgstr "搜索表情符号"

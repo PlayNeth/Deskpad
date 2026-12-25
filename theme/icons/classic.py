@@ -1236,6 +1236,18 @@ def _charmap(pen):
     letter_a(pen, a + 2, a + 1.5, 28 - 2 * a, 29 - 2 * a, 1.6, (2, 28))
 
 
+@icon("apps", "deskpad-emoji")
+def _emoji(pen):
+    pen.ellipse(3, 3, 26, 26, (255, 255, 0, 255), OUTLINE)
+    if pen.n <= 16:   # (each pixel where it should be)
+        for x, y in ((5, 5), (5, 6), (10, 5), (10, 6), (4, 9), (5, 10), (6, 11), (7, 11), (8, 11), (9, 11), (10, 10), (11, 9)):
+            pen.d.point((x, y), fill=OUTLINE)
+        return
+    pen.rect(10, 10, 3, 5, OUTLINE)
+    pen.rect(19, 10, 3, 5, OUTLINE)
+    pen.d.arc(pen.box(8, 8, 16, 16), 25, 155, fill=OUTLINE, width=max(1, pen.n // 24))
+
+
 @icon("apps", "deskpad-notes", "accessories-notes", "xpad", "knotes")
 def _notes(pen):
     pen.poly([(4, 4), (28, 4), (28, 22), (22, 28), (4, 28)], (255, 240, 120, 255), FOLDER_INK)

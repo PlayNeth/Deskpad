@@ -57,5 +57,7 @@ int font_line(BFont *f, const char *s, int len, int maxw);
 int font_break_between(unsigned a, unsigned b);   /* (the same, for two characters' code points: a, then b) */
 /* the text's direction, from its first letter that has one (Unicode's rule for a paragraph): 1 right to left */
 int font_text_rtl(const char *s, int len);
+/* s is an emoji the color emoji font has, as one picture (one made of several characters may not be, in a font older than it) */
+int font_emoji_one(BFont *f, const char *s);
 
 #endif

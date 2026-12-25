@@ -22057,3 +22057,66 @@ msgstr "Kod koloru znajduje się w Schowku."
 
 msgid "Another program is holding the mouse. Try again in a moment."
 msgstr "Inny program przechwytuje mysz. Spróbuj ponownie za chwilę."
+
+msgid "Emoji"
+msgstr "Emoji"
+
+msgctxt "emoji"
+msgid "Recently Used"
+msgstr "Ostatnio używane"
+
+msgid "Smileys and Emotions"
+msgstr "Buźki i emocje"
+
+msgid "People and Body"
+msgstr "Ludzie i ciało"
+
+msgid "Animals and Nature"
+msgstr "Zwierzęta i przyroda"
+
+msgid "Food and Drink"
+msgstr "Jedzenie i napoje"
+
+msgid "Travel and Places"
+msgstr "Podróże i miejsca"
+
+msgid "Activities"
+msgstr "Aktywności"
+
+msgid "Objects"
+msgstr "Przedmioty"
+
+msgid "Flags"
+msgstr "Flagi"
+
+msgid "No Skin Tone"
+msgstr "Bez odcienia skóry"
+
+msgctxt "a skin tone"
+msgid "Light"
+msgstr "Jasny"
+
+msgctxt "a skin tone"
+msgid "Medium-Light"
+msgstr "Średnio jasny"
+
+msgctxt "a skin tone"
+msgid "Medium"
+msgstr "Średni"
+
+msgctxt "a skin tone"
+msgid "Medium-Dark"
+msgstr "Średnio ciemny"
+
+msgctxt "a skin tone"
+msgid "Dark"
+msgstr "Ciemny"
+
+msgid "No emoji found."
+msgstr "Nie znaleziono emoji."
+
+msgid "There is no color emoji font. Install one, such as noto-fonts-emoji."
+msgstr "Nie ma czcionki z kolorowymi emoji. Zainstaluj ją, na przykład noto-fonts-emoji."
+
+msgid "Search emoji"
+msgstr "Szukaj emoji"

@@ -21982,3 +21982,66 @@ msgstr "Il codice del colore è negli Appunti."
 
 msgid "Another program is holding the mouse. Try again in a moment."
 msgstr "Un altro programma sta trattenendo il mouse. Riprovare tra un momento."
+
+msgid "Emoji"
+msgstr "Emoji"
+
+msgctxt "emoji"
+msgid "Recently Used"
+msgstr "Usate di recente"
+
+msgid "Smileys and Emotions"
+msgstr "Faccine ed emozioni"
+
+msgid "People and Body"
+msgstr "Persone e corpo"
+
+msgid "Animals and Nature"
+msgstr "Animali e natura"
+
+msgid "Food and Drink"
+msgstr "Cibi e bevande"
+
+msgid "Travel and Places"
+msgstr "Viaggi e luoghi"
+
+msgid "Activities"
+msgstr "Attività"
+
+msgid "Objects"
+msgstr "Oggetti"
+
+msgid "Flags"
+msgstr "Bandiere"
+
+msgid "No Skin Tone"
+msgstr "Nessuna carnagione"
+
+msgctxt "a skin tone"
+msgid "Light"
+msgstr "Chiara"
+
+msgctxt "a skin tone"
+msgid "Medium-Light"
+msgstr "Abbastanza chiara"
+
+msgctxt "a skin tone"
+msgid "Medium"
+msgstr "Olivastra"
+
+msgctxt "a skin tone"
+msgid "Medium-Dark"
+msgstr "Abbastanza scura"
+
+msgctxt "a skin tone"
+msgid "Dark"
+msgstr "Scura"
+
+msgid "No emoji found."
+msgstr "Nessuna emoji trovata."
+
+msgid "There is no color emoji font. Install one, such as noto-fonts-emoji."
+msgstr "Non è presente un tipo di carattere per emoji a colori. Installarne uno, ad esempio noto-fonts-emoji."
+
+msgid "Search emoji"
+msgstr "Cerca emoji"

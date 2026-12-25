@@ -702,6 +702,26 @@ static int layout(BFont *f, const char *s, int len, Placed *out, int max, int *w
 	return k;
 }
 
+int font_emoji_one(BFont *f, const char *s)
+{
+	int fi = emoji_face(f);
+	hb_font_t *hb = fi >= 0 ? hb_of(&f->faces[fi], f->exact) : NULL;
+	if (!hb)
+		return 0;
+	hb_buffer_t *b = hb_buffer_create();
+	hb_buffer_add_utf8(b, s, -1, 0, -1);
+	hb_buffer_guess_segment_properties(b);
+	hb_buffer_set_direction(b, HB_DIRECTION_LTR);
+	hb_shape(hb, b, NULL, 0);
+	unsigned n = 0, seen = 0, missing = 0;
+	hb_glyph_info_t *gi = hb_buffer_get_glyph_infos(b, &n);
+	hb_glyph_position_t *gp = hb_buffer_get_glyph_positions(b, &n);
+	for (unsigned i = 0; i < n; i++)
+		missing += !gi[i].codepoint, seen += gp[i].x_advance > 0;
+	hb_buffer_destroy(b);
+	return seen == 1 && !missing;
+}
+
 /* ---------- drawing ---------- */
 
 static void draw_placed_on(BFont *f, Picture dst, int x, int y, RGB c, const Placed *g, int n);

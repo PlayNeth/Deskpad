@@ -22057,3 +22057,66 @@ msgstr "Код цвета помещен в буфер обмена."
 
 msgid "Another program is holding the mouse. Try again in a moment."
 msgstr "Другая программа захватила мышь. Повторите попытку чуть позже."
+
+msgid "Emoji"
+msgstr "Эмодзи"
+
+msgctxt "emoji"
+msgid "Recently Used"
+msgstr "Недавно использованные"
+
+msgid "Smileys and Emotions"
+msgstr "Смайлики и эмоции"
+
+msgid "People and Body"
+msgstr "Люди и тело"
+
+msgid "Animals and Nature"
+msgstr "Животные и природа"
+
+msgid "Food and Drink"
+msgstr "Еда и напитки"
+
+msgid "Travel and Places"
+msgstr "Путешествия и места"
+
+msgid "Activities"
+msgstr "Занятия"
+
+msgid "Objects"
+msgstr "Предметы"
+
+msgid "Flags"
+msgstr "Флаги"
+
+msgid "No Skin Tone"
+msgstr "Без оттенка кожи"
+
+msgctxt "a skin tone"
+msgid "Light"
+msgstr "Светлый"
+
+msgctxt "a skin tone"
+msgid "Medium-Light"
+msgstr "Умеренно светлый"
+
+msgctxt "a skin tone"
+msgid "Medium"
+msgstr "Средний"
+
+msgctxt "a skin tone"
+msgid "Medium-Dark"
+msgstr "Умеренно темный"
+
+msgctxt "a skin tone"
+msgid "Dark"
+msgstr "Темный"
+
+msgid "No emoji found."
+msgstr "Эмодзи не найдены."
+
+msgid "There is no color emoji font. Install one, such as noto-fonts-emoji."
+msgstr "Нет шрифта с цветными эмодзи. Установите его, например noto-fonts-emoji."
+
+msgid "Search emoji"
+msgstr "Поиск эмодзи"

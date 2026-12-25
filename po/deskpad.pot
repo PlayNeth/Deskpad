@@ -233,7 +233,7 @@ msgstr ""
 msgid "Printers"
 msgstr ""
 
-#: src/taskbar_menus.c:723 apps/cpl/main.c:1390 apps/explorer/main.c:982 daemons/volume/mixer.c:291 apps/taskmgr/main.c:663 apps/media/player.c:1534 apps/media/viewer.c:1135 apps/moviemaker/main.c:1190 apps/calc/main.c:774 apps/notepad/main.c:1554 apps/paint/adv.c:299 apps/paint/main.c:1347 apps/archive/main.c:775 apps/disks/main.c:1328 apps/defrag/main.c:934 apps/devices/main.c:1363 apps/services/main.c:759 apps/events/main.c:708 apps/sysinfo/main.c:1360 apps/folio/main.c:1407 apps/help/main.c:650 apps/help/main.c:657 apps/sheet/main.c:1017 apps/write/main.c:991 apps/show/main.c:1242 common/ui_menu.c:509
+#: src/taskbar_menus.c:723 apps/cpl/main.c:1390 apps/explorer/main.c:982 daemons/volume/mixer.c:291 apps/taskmgr/main.c:663 apps/media/player.c:1534 apps/media/viewer.c:1135 apps/moviemaker/main.c:1190 apps/calc/main.c:774 apps/notepad/main.c:1554 apps/paint/adv.c:299 apps/paint/main.c:1347 apps/archive/main.c:775 apps/disks/main.c:1328 apps/defrag/main.c:934 apps/devices/main.c:1363 apps/services/main.c:759 apps/events/main.c:708 apps/sysinfo/main.c:1360 apps/folio/main.c:1407 apps/help/main.c:644 apps/help/main.c:651 apps/sheet/main.c:1017 apps/write/main.c:991 apps/show/main.c:1242 common/ui_menu.c:509
 msgid "Help"
 msgstr ""
 
@@ -2489,7 +2489,7 @@ msgstr ""
 msgid "Open Calculator"
 msgstr ""
 
-#: apps/cpl/hotkeys_page.c:28 apps/charmap/main.c:601 apps/programs/main.c:1589 apps/help/main.c:669
+#: apps/cpl/hotkeys_page.c:28 apps/charmap/main.c:601 apps/programs/main.c:1589 apps/help/main.c:663
 msgid "Search"
 msgstr ""
 
@@ -2535,6 +2535,10 @@ msgstr ""
 
 #: apps/cpl/hotkeys_page.c:31
 msgid "Open Command Prompt"
+msgstr ""
+
+#: apps/cpl/hotkeys_page.c:31 apps/emoji/main.c:596
+msgid "Emoji"
 msgstr ""
 
 #: apps/cpl/hotkeys_page.c:63 apps/cpl/keyboard.c:693 apps/cpl/keyboard.c:695 daemons/connections/netprops_bridge.c:229
@@ -3012,7 +3016,7 @@ msgstr ""
 msgid "Help and Support"
 msgstr ""
 
-#: apps/cpl/main.c:407 apps/cpl/main.c:443 apps/cpl/main.c:1240 apps/cpl/mousedev.c:319 apps/cpl/padservice.c:41 apps/explorer/bars.c:227 apps/explorer/bars.c:279 apps/explorer/menus.c:474 apps/help/main.c:664 common/browse_bars.c:207 common/browse_bars.c:241
+#: apps/cpl/main.c:407 apps/cpl/main.c:443 apps/cpl/main.c:1240 apps/cpl/mousedev.c:319 apps/cpl/padservice.c:41 apps/explorer/bars.c:227 apps/explorer/bars.c:279 apps/explorer/menus.c:474 apps/help/main.c:658 common/browse_bars.c:207 common/browse_bars.c:241
 msgid "Back"
 msgstr ""
 
@@ -3092,7 +3096,7 @@ msgstr ""
 msgid "Classic View"
 msgstr ""
 
-#: apps/cpl/main.c:1241 apps/cpl/mousedev.c:319 apps/explorer/menus.c:474 apps/help/main.c:666
+#: apps/cpl/main.c:1241 apps/cpl/mousedev.c:319 apps/explorer/menus.c:474 apps/help/main.c:660
 msgid "Forward"
 msgstr ""
 
@@ -6441,7 +6445,7 @@ msgstr ""
 msgid "Cut"
 msgstr ""
 
-#: apps/explorer/desktop_input.c:243 apps/explorer/menus.c:459 apps/explorer/menus.c:564 apps/moviemaker/main.c:649 apps/notepad/dev.c:609 apps/notepad/main.c:1066 apps/devices/main.c:973 apps/devices/main.c:1166 apps/events/main.c:527 apps/events/main.c:580 apps/events/main.c:594 apps/charmap/main.c:573 apps/notes/main.c:268 apps/magnifier/pick.c:157 apps/magnifier/pick.c:163 apps/cmd/main.c:751 apps/sheet/main.c:50 apps/sheet/main.c:848 apps/sheet/main.c:853 apps/write/main.c:51 apps/show/main.c:51
+#: apps/explorer/desktop_input.c:243 apps/explorer/menus.c:459 apps/explorer/menus.c:564 apps/moviemaker/main.c:649 apps/notepad/dev.c:609 apps/notepad/main.c:1066 apps/devices/main.c:973 apps/devices/main.c:1166 apps/events/main.c:527 apps/events/main.c:580 apps/events/main.c:594 apps/charmap/main.c:573 apps/emoji/main.c:464 apps/notes/main.c:268 apps/magnifier/pick.c:157 apps/magnifier/pick.c:163 apps/cmd/main.c:751 apps/sheet/main.c:50 apps/sheet/main.c:848 apps/sheet/main.c:853 apps/write/main.c:51 apps/show/main.c:51
 msgid "Copy"
 msgstr ""
 
@@ -7652,7 +7656,7 @@ msgstr ""
 msgid "Notifications"
 msgstr ""
 
-#: daemons/notify/center.c:525 daemons/notify/center.c:698 apps/clipboard/main.c:512 apps/clipboard/main.c:699 apps/scanner/camera.c:568
+#: daemons/notify/center.c:525 daemons/notify/center.c:698 apps/clipboard/main.c:512 apps/clipboard/main.c:676 apps/scanner/camera.c:568
 msgid "Clear All"
 msgstr ""
 
@@ -7775,7 +7779,7 @@ msgstr ""
 msgid "Unlock Computer"
 msgstr ""
 
-#: daemons/lock/main.c:905
+#: daemons/lock/main.c:907
 #, c-format
 msgid "Only %s can unlock this computer."
 msgstr ""
@@ -11147,7 +11151,7 @@ msgstr ""
 msgid "Insert Audio Track"
 msgstr ""
 
-#: apps/moviemaker/main.c:1190 apps/sheet/main.c:1017 apps/write/cmds.c:352 apps/write/main.c:837 apps/write/main.c:991 apps/show/main.c:1075 apps/show/main.c:1242
+#: apps/moviemaker/main.c:1190 apps/emoji/main.c:464 apps/sheet/main.c:1017 apps/write/cmds.c:352 apps/write/main.c:837 apps/write/main.c:991 apps/show/main.c:1075 apps/show/main.c:1242
 msgid "Insert"
 msgstr ""
 
@@ -11875,7 +11879,7 @@ msgstr ""
 msgid "Open in Explorer"
 msgstr ""
 
-#: apps/notepad/dev.c:2453
+#: apps/notepad/dev.c:2453 apps/emoji/main.c:49
 msgid "Symbols"
 msgstr ""
 
@@ -15114,7 +15118,7 @@ msgstr ""
 msgid "Picture, %d x %d"
 msgstr ""
 
-#: apps/clipboard/main.c:508 apps/clipboard/main.c:699
+#: apps/clipboard/main.c:508 apps/clipboard/main.c:676
 msgctxt "a picture"
 msgid "Edit"
 msgstr ""
@@ -15127,11 +15131,11 @@ msgstr ""
 msgid "Pin"
 msgstr ""
 
-#: apps/clipboard/main.c:691
+#: apps/clipboard/main.c:668
 msgid "Clipboard"
 msgstr ""
 
-#: apps/clipboard/main.c:702
+#: apps/clipboard/main.c:679
 msgid "Enter pastes. E edits a picture, P pins or unpins, Delete removes. Pinned items are kept."
 msgstr ""
 
@@ -16266,6 +16270,84 @@ msgstr ""
 
 #: apps/charmap/main.c:597
 msgid "Search for:"
+msgstr ""
+
+#: apps/emoji/main.c:48
+msgid "Smileys and Emotions"
+msgstr ""
+
+#: apps/emoji/main.c:48
+msgid "People and Body"
+msgstr ""
+
+#: apps/emoji/main.c:48
+msgid "Animals and Nature"
+msgstr ""
+
+#: apps/emoji/main.c:48
+msgid "Food and Drink"
+msgstr ""
+
+#: apps/emoji/main.c:49
+msgid "Travel and Places"
+msgstr ""
+
+#: apps/emoji/main.c:49
+msgid "Activities"
+msgstr ""
+
+#: apps/emoji/main.c:49
+msgid "Objects"
+msgstr ""
+
+#: apps/emoji/main.c:49
+msgid "Flags"
+msgstr ""
+
+#: apps/emoji/main.c:52
+msgctxt "emoji"
+msgid "Recently Used"
+msgstr ""
+
+#: apps/emoji/main.c:56
+msgid "No Skin Tone"
+msgstr ""
+
+#: apps/emoji/main.c:56
+msgctxt "a skin tone"
+msgid "Light"
+msgstr ""
+
+#: apps/emoji/main.c:56
+msgctxt "a skin tone"
+msgid "Medium-Light"
+msgstr ""
+
+#: apps/emoji/main.c:56
+msgctxt "a skin tone"
+msgid "Medium"
+msgstr ""
+
+#: apps/emoji/main.c:57
+msgctxt "a skin tone"
+msgid "Medium-Dark"
+msgstr ""
+
+#: apps/emoji/main.c:57
+msgctxt "a skin tone"
+msgid "Dark"
+msgstr ""
+
+#: apps/emoji/main.c:355
+msgid "No emoji found."
+msgstr ""
+
+#: apps/emoji/main.c:355
+msgid "There is no color emoji font. Install one, such as noto-fonts-emoji."
+msgstr ""
+
+#: apps/emoji/main.c:607
+msgid "Search emoji"
 msgstr ""
 
 #: apps/notes/main.c:214 apps/notes/main.c:370
@@ -17415,7 +17497,7 @@ msgstr ""
 msgid "Whole words"
 msgstr ""
 
-#: apps/folio/side.c:235 apps/help/main.c:669
+#: apps/folio/side.c:235 apps/help/main.c:663
 msgid "Contents"
 msgstr ""
 
@@ -18031,23 +18113,23 @@ msgstr ""
 msgid "Whose"
 msgstr ""
 
-#: apps/help/main.c:650
+#: apps/help/main.c:644
 msgid "The Help topics weren't found. They are installed with Deskpad, in share/deskpad/help."
 msgstr ""
 
-#: apps/help/main.c:669
+#: apps/help/main.c:663
 msgid "Index"
 msgstr ""
 
-#: apps/help/main.c:675
+#: apps/help/main.c:669
 msgid "Topics"
 msgstr ""
 
-#: apps/help/main.c:683
+#: apps/help/main.c:677
 msgid "Type the word to find"
 msgstr ""
 
-#: apps/help/main.c:692
+#: apps/help/main.c:686
 msgid "List Topics"
 msgstr ""
 
@@ -22661,7 +22743,7 @@ msgstr ""
 msgid "Empty: Wine's own (~/.wine)."
 msgstr ""
 
-#: common/i18n.c:61
+#: common/i18n.c:62
 #, c-format
 msgid "%llu byte"
 msgid_plural "%llu bytes"

@@ -21982,3 +21982,66 @@ msgstr "El código del color está en el Portapapeles."
 
 msgid "Another program is holding the mouse. Try again in a moment."
 msgstr "Otro programa tiene capturado el mouse. Vuelva a intentarlo en un momento."
+
+msgid "Emoji"
+msgstr "Emojis"
+
+msgctxt "emoji"
+msgid "Recently Used"
+msgstr "Usados recientemente"
+
+msgid "Smileys and Emotions"
+msgstr "Caras y emociones"
+
+msgid "People and Body"
+msgstr "Personas y cuerpo"
+
+msgid "Animals and Nature"
+msgstr "Animales y naturaleza"
+
+msgid "Food and Drink"
+msgstr "Comida y bebida"
+
+msgid "Travel and Places"
+msgstr "Viajes y lugares"
+
+msgid "Activities"
+msgstr "Actividades"
+
+msgid "Objects"
+msgstr "Objetos"
+
+msgid "Flags"
+msgstr "Banderas"
+
+msgid "No Skin Tone"
+msgstr "Sin tono de piel"
+
+msgctxt "a skin tone"
+msgid "Light"
+msgstr "Claro"
+
+msgctxt "a skin tone"
+msgid "Medium-Light"
+msgstr "Claro medio"
+
+msgctxt "a skin tone"
+msgid "Medium"
+msgstr "Medio"
+
+msgctxt "a skin tone"
+msgid "Medium-Dark"
+msgstr "Oscuro medio"
+
+msgctxt "a skin tone"
+msgid "Dark"
+msgstr "Oscuro"
+
+msgid "No emoji found."
+msgstr "No se encontró ningún emoji."
+
+msgid "There is no color emoji font. Install one, such as noto-fonts-emoji."
+msgstr "No hay ninguna fuente de emojis en color. Instale una, como noto-fonts-emoji."
+
+msgid "Search emoji"
+msgstr "Buscar emojis"

@@ -117,7 +117,7 @@ GREETER_PKGS = $(GREETER_PKG) glib-2.0 gobject-2.0
 
 # the smaller programs, each deskpad-<name> from apps/<name>/*.c, the common code, EXTRA_<name> (more of Deskpad's own
 # objects) and LIBS_<name>, with apps/<name>/deskpad-<name>.desktop for the menu
-SMALL = cleanup devices services events sysinfo charmap notes clock magnifier osk programs folio welcome screenrec cmd fonts help camera scanner sheet write show
+SMALL = cleanup devices services events sysinfo charmap emoji notes clock magnifier osk programs folio welcome screenrec cmd fonts help camera scanner sheet write show
 SMALL_BIN = $(SMALL:%=deskpad-%)
 # (hicolor has no folder for 20 pixels)
 HICOLOR_ICONS = $(filter-out theme/icons/deskpad/20x20/%,$(wildcard theme/icons/deskpad/*/apps/deskpad-*.png))
@@ -168,6 +168,7 @@ LIBS_screenrec = $(BUS_LIBS)
 LIBS_cmd = -lutil
 LIBS_camera = -pthread
 LIBS_osk = $(shell pkg-config --libs xtst)
+LIBS_emoji = $(LIBS_osk)
 # (the ones with a copy of their own)
 WHOLE = cmd
 define small_program
@@ -490,6 +491,7 @@ install: libdeskpad.so $(BIN) $(GREETER_BIN) deskpad-fragscan deskpad-mediakey x
 	# the wallpapers and the tiles (Display Properties > Background lists them)
 	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers -D theme/wallpapers/deskpad/*.jpg theme/wallpapers/deskpad/CREDITS
 	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/help -D help/*.txt
+	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/emoji -D data/emoji/*.txt data/emoji/CREDITS
 	install -m644 -t $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers/Tiles -D theme/wallpapers/deskpad/Tiles/*.png
 	# (the icons' cache, so GTK programs needn't search the folders when they start; packages get it from
 	# their own hook, as Arch's gtk-update-icon-cache does)

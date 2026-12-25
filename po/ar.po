@@ -22282,3 +22282,66 @@ msgstr "رمز اللون موجود في الحافظة."
 
 msgid "Another program is holding the mouse. Try again in a moment."
 msgstr "يستحوذ برنامج آخر على الماوس. أعد المحاولة بعد لحظات."
+
+msgid "Emoji"
+msgstr "الرموز التعبيرية"
+
+msgctxt "emoji"
+msgid "Recently Used"
+msgstr "المستخدمة مؤخرًا"
+
+msgid "Smileys and Emotions"
+msgstr "الوجوه والمشاعر"
+
+msgid "People and Body"
+msgstr "الأشخاص والجسم"
+
+msgid "Animals and Nature"
+msgstr "الحيوانات والطبيعة"
+
+msgid "Food and Drink"
+msgstr "الطعام والشراب"
+
+msgid "Travel and Places"
+msgstr "السفر والأماكن"
+
+msgid "Activities"
+msgstr "الأنشطة"
+
+msgid "Objects"
+msgstr "الأشياء"
+
+msgid "Flags"
+msgstr "الأعلام"
+
+msgid "No Skin Tone"
+msgstr "بدون لون بشرة"
+
+msgctxt "a skin tone"
+msgid "Light"
+msgstr "فاتح"
+
+msgctxt "a skin tone"
+msgid "Medium-Light"
+msgstr "فاتح متوسط"
+
+msgctxt "a skin tone"
+msgid "Medium"
+msgstr "متوسط"
+
+msgctxt "a skin tone"
+msgid "Medium-Dark"
+msgstr "داكن متوسط"
+
+msgctxt "a skin tone"
+msgid "Dark"
+msgstr "داكن"
+
+msgid "No emoji found."
+msgstr "لم يُعثر على رموز تعبيرية."
+
+msgid "There is no color emoji font. Install one, such as noto-fonts-emoji."
+msgstr "لا يوجد خط للرموز التعبيرية الملونة. ثبّت واحدًا، مثل noto-fonts-emoji."
+
+msgid "Search emoji"
+msgstr "البحث عن رمز تعبيري"

@@ -21982,3 +21982,66 @@ msgstr "Le code de la couleur est dans le Presse-papiers."
 
 msgid "Another program is holding the mouse. Try again in a moment."
 msgstr "Un autre programme retient la souris. Réessayez dans un instant."
+
+msgid "Emoji"
+msgstr "Émojis"
+
+msgctxt "emoji"
+msgid "Recently Used"
+msgstr "Utilisés récemment"
+
+msgid "Smileys and Emotions"
+msgstr "Smileys et émotions"
+
+msgid "People and Body"
+msgstr "Personnes et corps"
+
+msgid "Animals and Nature"
+msgstr "Animaux et nature"
+
+msgid "Food and Drink"
+msgstr "Nourriture et boissons"
+
+msgid "Travel and Places"
+msgstr "Voyages et lieux"
+
+msgid "Activities"
+msgstr "Activités"
+
+msgid "Objects"
+msgstr "Objets"
+
+msgid "Flags"
+msgstr "Drapeaux"
+
+msgid "No Skin Tone"
+msgstr "Sans teinte de peau"
+
+msgctxt "a skin tone"
+msgid "Light"
+msgstr "Claire"
+
+msgctxt "a skin tone"
+msgid "Medium-Light"
+msgstr "Légèrement mate"
+
+msgctxt "a skin tone"
+msgid "Medium"
+msgstr "Mate"
+
+msgctxt "a skin tone"
+msgid "Medium-Dark"
+msgstr "Mate foncée"
+
+msgctxt "a skin tone"
+msgid "Dark"
+msgstr "Foncée"
+
+msgid "No emoji found."
+msgstr "Aucun émoji trouvé."
+
+msgid "There is no color emoji font. Install one, such as noto-fonts-emoji."
+msgstr "Il n'y a pas de police d'émojis en couleur. Installez-en une, comme noto-fonts-emoji."
+
+msgid "Search emoji"
+msgstr "Rechercher un émoji"

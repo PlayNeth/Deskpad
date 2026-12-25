@@ -21982,3 +21982,66 @@ msgstr "Der Code der Farbe befindet sich in der Zwischenablage."
 
 msgid "Another program is holding the mouse. Try again in a moment."
 msgstr "Ein anderes Programm hält die Maus fest. Versuchen Sie es gleich noch einmal."
+
+msgid "Emoji"
+msgstr "Emojis"
+
+msgctxt "emoji"
+msgid "Recently Used"
+msgstr "Zuletzt verwendet"
+
+msgid "Smileys and Emotions"
+msgstr "Smileys und Emotionen"
+
+msgid "People and Body"
+msgstr "Personen und Körper"
+
+msgid "Animals and Nature"
+msgstr "Tiere und Natur"
+
+msgid "Food and Drink"
+msgstr "Essen und Trinken"
+
+msgid "Travel and Places"
+msgstr "Reisen und Orte"
+
+msgid "Activities"
+msgstr "Aktivitäten"
+
+msgid "Objects"
+msgstr "Objekte"
+
+msgid "Flags"
+msgstr "Flaggen"
+
+msgid "No Skin Tone"
+msgstr "Keine Hautfarbe"
+
+msgctxt "a skin tone"
+msgid "Light"
+msgstr "Hell"
+
+msgctxt "a skin tone"
+msgid "Medium-Light"
+msgstr "Mittelhell"
+
+msgctxt "a skin tone"
+msgid "Medium"
+msgstr "Mittel"
+
+msgctxt "a skin tone"
+msgid "Medium-Dark"
+msgstr "Mitteldunkel"
+
+msgctxt "a skin tone"
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "No emoji found."
+msgstr "Keine Emojis gefunden."
+
+msgid "There is no color emoji font. Install one, such as noto-fonts-emoji."
+msgstr "Es ist keine Schriftart für farbige Emojis vorhanden. Installieren Sie eine, zum Beispiel noto-fonts-emoji."
+
+msgid "Search emoji"
+msgstr "Emojis suchen"

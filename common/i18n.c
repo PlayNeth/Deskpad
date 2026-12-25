@@ -1,5 +1,6 @@
 #include "i18n.h"
 #include "config.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <langinfo.h>
@@ -276,6 +277,15 @@ const char *i18n_language(void)
 		return first;
 	}
 	return l ? l : "C";
+}
+
+void i18n_language_names(char out[3][32])
+{
+	setf(out[0], 32, "%s", i18n_language());
+	out[0][strcspn(out[0], ".@")] = 0;
+	setf(out[1], 32, "%s", out[0]);
+	out[1][strcspn(out[1], "_")] = 0;
+	setf(out[2], 32, "en");
 }
 
 int i18n_language_is(const char *code)

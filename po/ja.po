@@ -21907,3 +21907,66 @@ msgstr "色のコードをクリップボードにコピーしました。"
 
 msgid "Another program is holding the mouse. Try again in a moment."
 msgstr "別のプログラムがマウスを占有しています。しばらくしてからもう一度やり直してください。"
+
+msgid "Emoji"
+msgstr "絵文字"
+
+msgctxt "emoji"
+msgid "Recently Used"
+msgstr "最近使用したもの"
+
+msgid "Smileys and Emotions"
+msgstr "顔と感情"
+
+msgid "People and Body"
+msgstr "人と体"
+
+msgid "Animals and Nature"
+msgstr "動物と自然"
+
+msgid "Food and Drink"
+msgstr "食べ物と飲み物"
+
+msgid "Travel and Places"
+msgstr "旅行と場所"
+
+msgid "Activities"
+msgstr "活動"
+
+msgid "Objects"
+msgstr "物"
+
+msgid "Flags"
+msgstr "旗"
+
+msgid "No Skin Tone"
+msgstr "肌の色なし"
+
+msgctxt "a skin tone"
+msgid "Light"
+msgstr "明るい"
+
+msgctxt "a skin tone"
+msgid "Medium-Light"
+msgstr "やや明るい"
+
+msgctxt "a skin tone"
+msgid "Medium"
+msgstr "中間"
+
+msgctxt "a skin tone"
+msgid "Medium-Dark"
+msgstr "やや濃い"
+
+msgctxt "a skin tone"
+msgid "Dark"
+msgstr "濃い"
+
+msgid "No emoji found."
+msgstr "絵文字が見つかりません。"
+
+msgid "There is no color emoji font. Install one, such as noto-fonts-emoji."
+msgstr "カラー絵文字のフォントがありません。noto-fonts-emoji などをインストールしてください。"
+
+msgid "Search emoji"
+msgstr "絵文字を検索"

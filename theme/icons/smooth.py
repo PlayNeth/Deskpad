@@ -1382,6 +1382,15 @@ def character_map(p):
     put(p, letter_a, 20, 20, 24)
 
 
+@pic("deskpad-emoji")
+def emoji(p):
+    p.shadow(32, 60, 22, 4)
+    p.oval(32, 31, 27, 27, D("fff6b0", "ffd84a", "eca51c"), "8a5a10", 1.6)
+    p.oval(22.5, 25, 3.6, 5.2, "4a2c08", None)
+    p.oval(41.5, 25, 3.6, 5.2, "4a2c08", None)
+    p.arc(32, 31, 16, 25, 155, "4a2c08", 3.6)
+
+
 @pic("deskpad-notes")
 def notes(p):
     p.shadow(33, 58, 28, 4)

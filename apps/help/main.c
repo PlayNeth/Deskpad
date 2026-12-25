@@ -162,15 +162,9 @@ static int load(const char *path)
 /* the topics in the user's language, else in English */
 static int load_any(void)
 {
-	const char *dir = getenv("DESKPAD_HELPDIR"), *lang = i18n_language();
-	char path[1024], l[32];
-	snprintf(l, sizeof l, "%s", lang);
-	l[strcspn(l, ".@")] = 0;
-	const char *tries[3] = {l, NULL, "en"};
-	char two[32];
-	snprintf(two, sizeof two, "%s", l);
-	two[strcspn(two, "_")] = 0;
-	tries[1] = two;
+	const char *dir = getenv("DESKPAD_HELPDIR");
+	char path[1024], tries[3][32];
+	i18n_language_names(tries);
 	for (int i = 0; i < 3; i++) {
 		if (!*tries[i])
 			continue;

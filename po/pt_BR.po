@@ -19577,3 +19577,66 @@ msgstr "O código da cor está na área de transferência."
 
 msgid "Another program is holding the mouse. Try again in a moment."
 msgstr "Outro programa está bloqueando o mouse. Tente de novo daqui a pouco."
+
+msgid "Emoji"
+msgstr "Emojis"
+
+msgctxt "emoji"
+msgid "Recently Used"
+msgstr "Usados recentemente"
+
+msgid "Smileys and Emotions"
+msgstr "Carinhas e emoções"
+
+msgid "People and Body"
+msgstr "Pessoas e corpo"
+
+msgid "Animals and Nature"
+msgstr "Animais e natureza"
+
+msgid "Food and Drink"
+msgstr "Comidas e bebidas"
+
+msgid "Travel and Places"
+msgstr "Viagens e lugares"
+
+msgid "Activities"
+msgstr "Atividades"
+
+msgid "Objects"
+msgstr "Objetos"
+
+msgid "Flags"
+msgstr "Bandeiras"
+
+msgid "No Skin Tone"
+msgstr "Sem tom de pele"
+
+msgctxt "a skin tone"
+msgid "Light"
+msgstr "Clara"
+
+msgctxt "a skin tone"
+msgid "Medium-Light"
+msgstr "Morena clara"
+
+msgctxt "a skin tone"
+msgid "Medium"
+msgstr "Morena"
+
+msgctxt "a skin tone"
+msgid "Medium-Dark"
+msgstr "Morena escura"
+
+msgctxt "a skin tone"
+msgid "Dark"
+msgstr "Escura"
+
+msgid "No emoji found."
+msgstr "Nenhum emoji encontrado."
+
+msgid "There is no color emoji font. Install one, such as noto-fonts-emoji."
+msgstr "Não há uma fonte de emojis coloridos. Instale uma, como a noto-fonts-emoji."
+
+msgid "Search emoji"
+msgstr "Pesquisar emojis"

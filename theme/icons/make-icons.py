@@ -137,6 +137,7 @@ NAMES = {
         "deskpad-events": "",
         "deskpad-sysinfo": "",
         "deskpad-charmap": "accessories-character-map",
+        "deskpad-emoji": "",
         "deskpad-notes": "accessories-notes",
         "deskpad-recorder": "audio-recorder",
         "deskpad-write": "accessories-word-processor wordpad deskpad-wordpad",
