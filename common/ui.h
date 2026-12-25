@@ -147,6 +147,7 @@ struct Widget {
 struct UiWindow {
 	Window xwin;
 	XIC ic;
+	int spot[2];            /* (the caret's foot, as the input method was told last, for its list; the screen's pixels) */
 	XIC ic_plain, key_ic;   /* (a password's, without the input method's server; the one keys go through now) */
 	Surface buf;
 	int w, h;
@@ -199,6 +200,7 @@ BFont *ui_icon_font(void);       /* (the names under icons: Appearance > Advance
 int ui_caret_shown(const Widget *wd);
 /* (from its draw, always: where its caret is, shown or not, so that's all that's drawn as it blinks; not called: it has none now) */
 void ui_caret_is(Widget *wd, int x, int y, int w, int h);
+int ui_caret_foot(const UiWindow *uw, int *x, int *y);   /* the foot of what has the focus's, in the window's own pixels; 0: it has none */
 void ui_caret_restart(void);
 /* how wide text is in the toolkit's font (bold: its bold one): for sizing labels, buttons and boxes to their words
    (a button: + 16 for its edges; a check box or radio button: + 19 for its box) */

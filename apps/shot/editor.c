@@ -8,6 +8,7 @@
 #include "clip.h"
 #include "draw.h"
 #include "font.h"
+#include "input.h"
 #include "i18n.h"
 #include "ui.h"
 #include "util.h"
@@ -538,6 +539,8 @@ static void render(void)
 		int ln[64], n = text_lines(cur.text, st, ln, 64);
 		int cx = (int)cur.x0 + 2 + font_width(f, st[n - 1], ln[n - 1]), cy = (int)cur.y0 + 2 + (n - 1) * font_height(f);
 		fill(s->pm, cx + 1, cy, 2, font_height(f), rgb(cur.color));
+		if (ic)   /* (an input method's list: under it) */
+			im_spot(ic, cx + 1, cy + font_height(f));
 		XSetForeground(dpy, draw_gc(), pixel(C_SHADOW));
 		Rect b = shape_box(&cur);
 		XDrawRectangle(dpy, s->pm, draw_gc(), b.x - 2, b.y - 2, (unsigned)b.w + 3, (unsigned)b.h + 3);
@@ -1064,8 +1067,7 @@ int editor_run(Image *screen, int mode, int sx, int sy, int sw, int sh, Image *o
 	if (im)
 		XSetIMValues(im, XNDestroyCallback, &gone, NULL);
 	if (im)
-		ic = XCreateIC(im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing, XNClientWindow, ov, XNFocusWindow, ov,
-		               NULL);
+		ic = im_context(im, ov);
 	room = mode == SHOT_EDIT ? (Rect){sx, sy, sw, sh} : (Rect){0, 0, SW, SH};
 	nwins = 0;
 	if (mode != SHOT_EDIT)

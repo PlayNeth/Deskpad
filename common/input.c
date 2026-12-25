@@ -356,3 +356,20 @@ void input_reload(void)
 {
 	double_click = cursor_blink = -1;
 }
+
+/* ---------- what's typed ---------- */
+
+XIC im_context(XIM im, Window win)
+{
+	return XCreateIC(im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing, XNClientWindow, win, XNFocusWindow, win, NULL);
+}
+
+void im_spot(XIC ic, int x, int y)
+{
+	XPoint p = {(short)x, (short)y};
+	XVaNestedList at = XVaCreateNestedList(0, XNSpotLocation, &p, NULL);
+	if (!at)
+		return;
+	XSetICValues(ic, XNPreeditAttributes, at, NULL);
+	XFree(at);
+}

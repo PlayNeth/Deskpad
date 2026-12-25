@@ -53,4 +53,9 @@ void input_reload(void);
 /* the choices' names, in the order libinput's one-hot lists have them */
 extern const char *const input_profiles[3], *const input_scrolls[3], *const input_clicks[2];
 
+/* what's typed: a window's context with an input method (which draws what's being put together by itself), and where its
+ * list goes: under the caret, whose foot is at x, y in the window (the screen's pixels) */
+XIC im_context(XIM im, Window win);
+void im_spot(XIC ic, int x, int y);
+
 #endif

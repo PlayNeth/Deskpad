@@ -31,13 +31,33 @@ static int takes_caret(const UiWindow *w)
 
 int ui_caret_shown(const Widget *wd) { return caret_on && wd->win->focused && wd->win->focus == wd; }
 
+/* where it is across its window, before that's mirrored (a keep_ltr widget has drawn it the other way round) */
+static int caret_across(const Widget *f)
+{
+	return f->type == UI_CUSTOM && f->keep_ltr && f->win->buf.mirror ? 2 * f->x + f->w - f->caret_box[0] - f->caret_box[2]
+	                                                                 : f->caret_box[0];
+}
+
 /* drawn again where its caret is, and no more: a page, or a sheet, needn't be */
 static void blink(Widget *f)
 {
 	if (f->type != UI_CUSTOM)
 		ui_damage(f);
 	else if (f->caret_box[2] > 0)
-		ui_damage_rect(f->win, f->caret_box[0], f->caret_box[1], f->caret_box[2], f->caret_box[3]);
+		ui_damage_rect(f->win, caret_across(f), f->caret_box[1], f->caret_box[2], f->caret_box[3]);
+}
+
+int ui_caret_foot(const UiWindow *uw, int *x, int *y)
+{
+	const Widget *f = uw->focus;
+	if (!takes_caret(uw) || f->caret_box[2] <= 0)
+		return 0;
+	int at = caret_across(f), foot = f->caret_box[1] + f->caret_box[3];
+	int right = f->x + f->w - 1, bottom = f->y + f->h;   /* (scrolled out of view: the widget's nearest edge) */
+	at = at > right ? right : at < f->x ? f->x : at;
+	foot = foot > bottom ? bottom : foot < f->y ? f->y : foot;
+	*x = dpx(uw->buf.mirror ? uw->w - at - f->caret_box[2] : at), *y = dpx(foot);
+	return 1;
 }
 
 void ui_caret_is(Widget *wd, int x, int y, int w, int h)
@@ -272,11 +292,14 @@ static void draw_edit_wrapped(UiWindow *uw, Widget *wd, Surface *s)
 			fill(pm, rx, y, rw, lh, C_SELECT);
 			font_draw(ui_plain, s, rx, y + font_ascent(ui_plain), C_SELTEXT, wd->text + ra, rb - ra);
 		}
-		if (l == cl && !sel && ui_caret_shown(wd)) {
+		if (l == cl) {
 			int cx = x + font_width(ui_plain, wd->text + a, wd->caret - a);
 			if (flip)
 				cx = x + lw - (cx - x);
-			fill(pm, cx > wd->x + wd->w - 3 ? wd->x + wd->w - 3 : cx, y, 1, lh, C_TEXT);
+			cx = cx > wd->x + wd->w - 3 ? wd->x + wd->w - 3 : cx;
+			ui_caret_is(wd, cx, y, 1, lh);
+			if (!sel && ui_caret_shown(wd))
+				fill(pm, cx, y, 1, lh, C_TEXT);
 		}
 	}
 	draw_unclip(s);
@@ -323,7 +346,8 @@ void ui_draw_edit(UiWindow *uw, Widget *wd, Surface *s)
 	fill(field.pm, 0, 0, fw, fh, wd->disabled || wd->read_only ? C_FACE : C_WINDOW);
 	int len, tx;
 	const char *shown = edit_shown(wd, &len);
-	int vc = edit_vis(wd, wd->caret, fw, &tx);
+	int vc = edit_vis(wd, wd->caret, fw, &tx), cx = tx + vc;
+	ui_caret_is(wd, wd->x + 2 + lead + (s->mirror ? fw - 1 - cx : cx), wd->y + 2, 1, fh);
 	int base = (fh - font_height(ui_plain)) / 2 + font_ascent(ui_plain);
 	int focused = uw->focus == wd && !wd->disabled;
 	if (!len && !focused && wd->hint)

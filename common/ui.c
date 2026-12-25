@@ -4,6 +4,7 @@
 #include "clip.h"
 #include "fontpref.h"
 #include "i18n.h"
+#include "input.h"
 #include "util.h"
 
 #include <X11/Xatom.h>
@@ -126,9 +127,9 @@ int ui_language_rtl(void)
 static void ic_open(UiWindow *uw)
 {
 	if (im)
-		uw->ic = XCreateIC(im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing, XNClientWindow, uw->xwin,
-		                   XNFocusWindow, uw->xwin, NULL);
+		uw->ic = im_context(im, uw->xwin);
 	uw->key_ic = uw->ic;
+	uw->spot[0] = uw->spot[1] = -1;
 	if (uw->ic) {
 		long mask = 0;
 		XGetICValues(uw->ic, XNFilterEvents, &mask, NULL);
@@ -698,8 +699,7 @@ static void key_ic_for(UiWindow *uw)
 	XIC want = uw->ic;
 	if (im_plain && uw->focus && uw->focus->type == UI_EDIT && uw->focus->password) {
 		if (!uw->ic_plain)
-			uw->ic_plain = XCreateIC(im_plain, XNInputStyle, XIMPreeditNothing | XIMStatusNothing, XNClientWindow,
-			                         uw->xwin, XNFocusWindow, uw->xwin, NULL);
+			uw->ic_plain = im_context(im_plain, uw->xwin);
 		want = uw->ic_plain;   /* (none at all rather than the server's, should it fail) */
 	}
 	if (want == uw->key_ic)
@@ -970,6 +970,18 @@ static void window_event(UiWindow *uw, XEvent *e)
 	}
 }
 
+/* the input method told where the caret is, when it's moved: the list it opens goes under it */
+static void ic_spot(void)
+{
+	for (UiWindow *uw = ui_windows; uw; uw = uw->next) {
+		int x, y;
+		if (!uw->focused || !uw->ic || uw->key_ic != uw->ic || !ui_caret_foot(uw, &x, &y) || (x == uw->spot[0] && y == uw->spot[1]))
+			continue;
+		uw->spot[0] = x, uw->spot[1] = y;
+		im_spot(uw->ic, x, y);
+	}
+}
+
 void ui_run(void)
 {
 	while (ui_windows && !quitting) {
@@ -978,6 +990,8 @@ void ui_run(void)
 		if (!ui_windows || quitting)
 			break;
 		long next = next_timer(now);
+		if (!XPending(ui_dpy))
+			ic_spot();
 		XFlush(ui_dpy);
 		if (!XPending(ui_dpy) && !wait_event(next))
 			continue;
