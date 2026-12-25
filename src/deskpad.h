@@ -205,6 +205,21 @@ void xresource_set(const char *name, const char *value);   /* a line of the reso
 /* pointers.c: the mouse pointers' theme and size, for Deskpad itself and every program */
 void pointers_apply(void);
 void dpi_reload(void);
+/* typing.c: what's typed in Deskpad's own boxes: accents, and an input method (fcitx, ibus) */
+typedef struct {
+	int is, n;                   /* (is: anything at all) */
+	KeySym sym, base;            /* what the key means; and without Shift and the like */
+	unsigned state;
+	char text[1024];             /* what it types, in UTF-8 (n bytes): an input method gives a whole sentence at once */
+} Typed;
+/* a key pressed or let go in a box of win, its caret at x, y there (the screen's pixels; its foot): what it comes to is given to
+   typed, now or in a moment, perhaps several keys later, perhaps never (the input method has kept it) */
+void typing_key(XKeyEvent *e, Window win, int x, int y, void (*typed)(const Typed *));
+void typing_end(Window win);         /* the box is gone, or typed in no more */
+int typing_fd(void);
+void typing_read(void);
+int typing_tick(void);               /* ms until it wants to be called again */
+void input_method_environment(void); /* XMODIFIERS, GTK_IM_MODULE, QT_IM_MODULE, when they aren't set and there's one */
 /* background.c: the desktop's color and picture, or its slide show */
 void background_draw(void);          /* as the settings have it now (and the screen's size) */
 void background_next(void);          /* the slide show's next picture, now */

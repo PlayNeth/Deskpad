@@ -52,6 +52,7 @@ static int swallow_release;                   /* (the click that closed a contex
 static int (*search)(const char *query, const MenuItem **out);
 static char query[128];
 static const MenuItem *start_items;
+static int search_x, search_y;   /* (its caret's foot, in the menu's window, the screen's pixels) */
 static int start_n, start_x, start_y, start_w, start_h;
 
 static void set_hover(int k, int i);
@@ -204,6 +205,7 @@ static void draw_item(Level *l, int i)
 		int baseline = by + (bh - font_height(font)) / 2 + font_ascent(font), tx = bx + 22;
 		const char *t = it->label;
 		int tw = font_width(font, t, -1), room = bw - 22 - 6;
+		search_y = dpY(by + bh);
 		while (*t && tw > room) {   /* (a long one: its end shown) */
 			t++;
 			while ((*t & 0xc0) == 0x80)
@@ -225,6 +227,7 @@ static void draw_item(Level *l, int i)
 			}
 			font_draw(font, &field, at, fb, C_TEXT, t, -1);
 			fill(field.pm, rtl ? at - 1 : tw + 1, 1, 1, bh - 6, C_TEXT);
+			search_x = wm_px(l->w) - dpX(tx) - dpx(fw) + dpx(rtl ? at : tw + 1);
 			draw_scratch_end();
 			draw_flipped(&l->buf, field.pic, dpX(tx), dpY(by + 2), dpx(fw), dpx(fh));
 			return;
@@ -233,6 +236,7 @@ static void draw_item(Level *l, int i)
 			font_draw_fit(font, &l->buf, tx + 2, baseline, room - 2, C_GRAYTEXT, it->hint);
 		font_draw(font, &l->buf, tx, baseline, C_TEXT, t, -1);
 		fill(pm, tx + tw + 1, by + 3, 1, bh - 6, C_TEXT);
+		search_x = dpX(tx + tw + 1);
 		return;
 	}
 	int hot = i == l->hover && !it->disabled;
@@ -408,6 +412,7 @@ static void close_from(int k)
 {
 	while (nlv > k) {
 		Level *l = &lv[--nlv];
+		typing_end(l->win);
 		clients_uncovering(1);
 		fx_close(&l->fx);
 		XDestroyWindow(dpy, l->win);
@@ -944,11 +949,9 @@ static void on_release(const XButtonEvent *e)
 }
 
 /* typing with the Start menu open: a search (as Windows has had since Vista). 0: this key isn't one of its */
-static int search_key(XKeyEvent *e)
+static int search_key(const Typed *t)
 {
-	char text[16];
-	KeySym ks;
-	int len = XLookupString(e, text, sizeof text - 1, &ks, NULL);
+	KeySym ks = t->sym;
 	size_t ql = strlen(query);
 	if (ks == XK_BackSpace && ql) {
 		do
@@ -963,13 +966,8 @@ static int search_key(XKeyEvent *e)
 		search_now();
 		return 1;
 	}
-	if (len == 1 && (unsigned char)text[0] >= 0x20 && text[0] != 0x7f && ql + 3 < sizeof query) {
-		unsigned char c = (unsigned char)text[0];   /* (Latin-1, as XLookupString gives it: to UTF-8) */
-		if (c < 0x80)
-			query[ql++] = (char)c;
-		else
-			query[ql++] = (char)(0xc0 | c >> 6), query[ql++] = (char)(0x80 | (c & 0x3f));
-		query[ql] = 0;
+	if (t->n > 0 && (unsigned char)t->text[0] >= 0x20 && t->text[0] != 0x7f && ql + (size_t)t->n < sizeof query) {
+		memcpy(query + ql, t->text, (size_t)t->n + 1);
 		search_now();
 		return 1;
 	}
@@ -1006,12 +1004,16 @@ static void key_choose(const Level *l, KeySym sym)
 		move_hover(1);
 }
 
-static void on_key_press(XKeyEvent *e)
+static int searchable(void) { return nlv && search && start_items && lv[0].items && over_level() < 0; }
+
+/* (t: what a key came to: after accents and an input method, when it's the search's; else as it is) */
+static void on_typed(const Typed *t)
 {
-	KeySym sym = XLookupKeysym(e, 0);
+	if (!nlv)
+		return;
+	KeySym sym = t->base ? t->base : t->sym;
 	Level *l = &lv[nlv - 1];
-	if (search && start_items && lv[0].items && over_level() < 0 && !(e->state & (ControlMask | Mod1Mask | Mod4Mask)) &&
-	    search_key(e))
+	if (searchable() && !(t->state & (ControlMask | Mod1Mask | Mod4Mask)) && search_key(t))
 		return;
 	int i0 = l->hover;
 	sym = wm_arrow(sym);   /* (mirrored: the submenus open leftwards) */
@@ -1035,6 +1037,17 @@ static void on_key_press(XKeyEvent *e)
 		key_choose(l, sym);
 }
 
+static void on_key(XKeyEvent *e)
+{
+	if (searchable()) {
+		typing_key(e, lv[0].win, search_x, search_y, on_typed);
+		return;
+	}
+	Typed t = {.is = 1, .state = e->state, .base = XLookupKeysym(e, 0)};
+	if (e->type == KeyPress)
+		on_typed(&t);
+}
+
 int menu_handle(XEvent *e)
 {
 	if (!nlv)
@@ -1053,7 +1066,11 @@ int menu_handle(XEvent *e)
 	case MotionNotify: on_motion(&e->xmotion); return 1;
 	case ButtonPress: on_press(&e->xbutton); return 1;
 	case ButtonRelease: on_release(&e->xbutton); return 1;
-	case KeyPress: on_key_press(&e->xkey); return 1;
+	case KeyPress: on_key(&e->xkey); return 1;
+	case KeyRelease:
+		if (searchable())
+			on_key(&e->xkey);
+		return 0;
 	}
 	return 0;
 }

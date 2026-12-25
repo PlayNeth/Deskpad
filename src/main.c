@@ -222,11 +222,13 @@ static void session_environment(void)
 		setenv("QT_QPA_PLATFORMTHEME", "gtk3", 1);
 	if (!getenv("XDG_CURRENT_DESKTOP"))   /* (a login screen sets it from deskpad.desktop; startx doesn't) */
 		setenv("XDG_CURRENT_DESKTOP", "Deskpad", 1);
-	/* Export DISPLAY/XDG_CURRENT_DESKTOP to D-Bus and systemd --user so xdg-desktop-portal picks deskpad-portals.conf */
+	input_method_environment();
+	/* Export DISPLAY/XDG_CURRENT_DESKTOP and the input method to D-Bus and systemd --user so xdg-desktop-portal picks deskpad-portals.conf */
 	if (!getenv("DESKPAD_LOCALEDIR") && !getenv("DESKPAD_PORTAL_ENV")) {
 		setenv("DESKPAD_PORTAL_ENV", "1", 1);
 		spawn("command -v dbus-update-activation-environment >/dev/null 2>&1 && "
-		      "dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP && "
+		      "dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP "
+		      "${XMODIFIERS:+XMODIFIERS} ${GTK_IM_MODULE:+GTK_IM_MODULE} ${QT_IM_MODULE:+QT_IM_MODULE} && "
 		      "command -v systemctl >/dev/null 2>&1 && "
 		      "systemctl --user try-restart xdg-desktop-portal.service >/dev/null 2>&1");
 	}
@@ -1263,7 +1265,9 @@ static void welcome(void)
 static int run_ticks(void)
 {
 	int timeout = taskbar_tick(), m = menu_tick(), a = apps_tick(!menu_is_open()), pw = power_tick(), in = input_tick(),
-	    pd = pads_tick(), nt = night_tick(), cl = calendar_tick(), pg = clients_ping_tick(), tt = tray_tick(), sw = switcher_tick(), wt = clients_waiting_tick(), bg = background_tick();
+	    pd = pads_tick(), nt = night_tick(), cl = calendar_tick(), pg = clients_ping_tick(), tt = tray_tick(), sw = switcher_tick(), wt = clients_waiting_tick(), bg = background_tick(), ty = typing_tick();
+	if (ty >= 0 && (timeout < 0 || ty < timeout))
+		timeout = ty;
 	if (bg >= 0 && (timeout < 0 || bg < timeout))
 		timeout = bg;
 	if (wt >= 0 && (timeout < 0 || wt < timeout))
@@ -1298,13 +1302,13 @@ static int run_ticks(void)
 /* the events, till it's told to end */
 static void run(void)
 {
-	struct pollfd pfd[4] = {{ConnectionNumber(dpy), POLLIN, 0}, {apps_watch_fd(), POLLIN, 0}, {pads_fd, POLLIN, 0}, {-1, POLLIN, 0}};
-	int nfds = 4;   /* (a negative fd is skipped by poll) */
+	struct pollfd pfd[5] = {{ConnectionNumber(dpy), POLLIN, 0}, {apps_watch_fd(), POLLIN, 0}, {pads_fd, POLLIN, 0}, {-1, POLLIN, 0}, {-1, POLLIN, 0}};
+	int nfds = 5;   /* (a negative fd is skipped by poll) */
 	while (running) {
-		pfd[3].fd = run_fd();
+		pfd[3].fd = run_fd(), pfd[4].fd = typing_fd();
 		XFlush(dpy);
 		int timeout = run_ticks();
-		pfd[1].revents = pfd[2].revents = pfd[3].revents = 0;
+		pfd[1].revents = pfd[2].revents = pfd[3].revents = pfd[4].revents = 0;
 		if (!XPending(dpy) && poll(pfd, (nfds_t)nfds, timeout) < 0 && errno != EINTR)
 			break;
 		if (pfd[1].fd >= 0 && (pfd[1].revents & POLLIN))
@@ -1313,6 +1317,8 @@ static void run(void)
 			pads_changed();
 		if (pfd[3].fd >= 0 && (pfd[3].revents & (POLLIN | POLLHUP)))
 			run_read();
+		if (pfd[4].fd >= 0 && (pfd[4].revents & POLLIN))
+			typing_read();
 		while (running && XPending(dpy)) {
 			XEvent e;
 			XNextEvent(dpy, &e);

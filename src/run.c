@@ -33,6 +33,7 @@ static Window win;
 static Surface buf, field;
 static char text[1024];
 static int len, caret, all_selected, scroll;
+static int caret_x;   /* (where it's drawn, in the window, the screen's pixels) */
 static int pressed, pressed_inside;
 static char *history[MAX_HISTORY];
 static int nhistory, hpos = -1, history_loaded;
@@ -150,6 +151,7 @@ static void draw_field(void)
 		font_draw(font, &field, tx, base, C_TEXT, text, len);
 		fill(field.pm, tx + cx, 1, 1, fh - 2, C_TEXT);   /* the caret */
 	}
+	caret_x = buf.mirror ? wm_px(W) - dpX(FIELD_X + 2) - dpx(fw) + dpx(tx + cx) : dpX(FIELD_X + 2 + tx + cx);
 	if (buf.mirror)
 		draw_flipped(&buf, field.pic, dpX(FIELD_X + 2), dpY(FIELD_Y + 2), dpx(fw), dpx(fh));
 	else
@@ -277,6 +279,7 @@ static void run_close(void)
 	if (!win)
 		return;
 	browse_stop();
+	typing_end(win);
 	Window w = win;
 	win = None;
 	pressed = B_NONE;
@@ -411,7 +414,7 @@ void run_open(void)
 		return;
 	}
 	/* (manage set the mask it needs on the window; add ours to it) */
-	XSelectInput(dpy, win, PropertyChangeMask | FocusChangeMask | ExposureMask | KeyPressMask | ButtonPressMask |
+	XSelectInput(dpy, win, PropertyChangeMask | FocusChangeMask | ExposureMask | KeyPressMask | KeyReleaseMask | ButtonPressMask |
 	                           ButtonReleaseMask | PointerMotionMask);
 	draw();
 }
@@ -447,12 +450,12 @@ static int next_char(int i)
 	return i;
 }
 
-static void key(XKeyEvent *e)
+static void typed(const Typed *t)
 {
-	char chars[16];
-	KeySym sym;
-	int n = XLookupString(e, chars, sizeof chars, &sym, NULL);
-	int ctrl = e->state & ControlMask, shift = e->state & ShiftMask;
+	if (!win)
+		return;
+	KeySym sym = t->sym;
+	int ctrl = t->state & ControlMask, shift = t->state & ShiftMask;
 	if (sym == XK_Return || sym == XK_KP_Enter) {
 		ok(ctrl && shift);
 		return;
@@ -498,15 +501,8 @@ static void key(XKeyEvent *e)
 			hpos = 0;
 		set_text(history[hpos]);
 		all_selected = 1;
-	} else if (n > 0 && !ctrl) {
-		char u[64];
-		int un = 0;
-		for (int i = 0; i < n && un < (int)sizeof u - 2; i++)
-			if ((unsigned char)chars[i] >= 0x20 && (unsigned char)chars[i] != 0x7f)
-				un += utf8_put((unsigned char)chars[i], u + un);   /* (XLookupString gives Latin-1) */
-		if (!un)
-			return;
-		insert(u, un);
+	} else if (t->n > 0 && !ctrl && (unsigned char)t->text[0] >= 0x20 && t->text[0] != 0x7f) {
+		insert(t->text, t->n);
 	} else
 		return;
 	draw();
@@ -554,10 +550,15 @@ int run_handle(XEvent *e)
 			draw();
 		return 1;
 	case KeyPress:
+	case KeyRelease:
 		if (e->xkey.window != win)
 			return 0;
-		key(&e->xkey);
+		typing_key(&e->xkey, win, caret_x, wm_px(FIELD_Y + FIELD_H), typed);
 		return 1;
+	case FocusOut:
+		if (e->xfocus.window == win && e->xfocus.mode != NotifyGrab)
+			typing_end(win);
+		return 0;
 	case ButtonPress: {
 		if (e->xbutton.window != win || active != find_client(win))
 			return 0;   /* the first click on it while it's in the background only brings it forward */
