@@ -13,6 +13,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <strings.h>
+#include <wctype.h>
 
 /* the cells chosen, no further than there's anything (all of a column is a million of them) */
 static Rect used(Rect q)
@@ -1076,18 +1077,25 @@ static UiWindow *find_win;
 static Widget *find_what, *find_with, *find_case, *find_all, *find_whole;
 static char find_last[512], with_last[512];
 
-static const char *found_in(const char *t, const char *w, int whole, int cased)
+static const char *found_in(const char *t, const char *w, int whole, int cased, size_t *n)   /* (n: how long it is there: a letter's other case can take more bytes, or fewer) */
 {
-	size_t l = strlen(w);
-	if (cased)
-		return !whole ? strstr(t, w) : strcmp(t, w) ? NULL : t;
-	size_t n = strlen(t);
-	char *a = malloc(n * 2 + 8), *b = malloc(l * 2 + 8);   /* (a letter's other case can be longer) */
-	i18n_fold(t, a, n * 2 + 8), i18n_fold(w, b, l * 2 + 8);
-	const char *p = !whole ? strstr(a, b) : strcmp(a, b) ? NULL : a;
-	p = p && strlen(a) == n ? t + (p - a) : p ? strcasestr(t, w) ? strcasestr(t, w) : t : NULL;
-	free(a), free(b);
-	return p;
+	const char *te = t + strlen(t), *we = w + strlen(w);
+	for (int a, b, l;; t += letter_at(t, te, &a)) {
+		const char *p = t, *q = w;
+		for (; p < te && q < we; p += l) {
+			l = letter_at(p, te, &a);
+			int k = letter_at(q, we, &b);
+			if (a != b && (cased || towlower((wint_t)a) != towlower((wint_t)b)))
+				break;
+			q += k;
+		}
+		if (q == we && (!whole || p == te)) {
+			*n = (size_t)(p - t);
+			return t;
+		}
+		if (whole || t == te)
+			return NULL;
+	}
 }
 
 static int cell_has(int slot, int r, int c, const char *w)
@@ -1097,15 +1105,16 @@ static int cell_has(int slot, int r, int c, const char *w)
 	if (!k.v.t && !k.f)
 		return 0;
 	int cased = find_case && find_case->value, whole = find_whole && find_whole->value;
+	size_t n;
 	const char *t = b;
 	if (k.v.t == T_STR)
 		t = book->str[k.v.s];
 	else
 		fmt_value(book, k.v, book->fmt[book->style[k.st].fmt], b, sizeof b, NULL);
-	if (found_in(t, w, whole, cased))
+	if (found_in(t, w, whole, cased, &n))
 		return 1;
 	char *s = cell_source(slot, r, c);
-	int hit = found_in(s, w, whole, cased) != NULL;
+	int hit = found_in(s, w, whole, cased, &n) != NULL;
 	free(s);
 	return hit;
 }
@@ -1158,13 +1167,13 @@ static int replace_in(int slot, int r, int c)
 {
 	char *s = cell_source(slot, r, c);
 	int cased = find_case->value, whole = find_whole->value, n = 0;
-	size_t l = strlen(find_last);
+	size_t l;
 	Text o = {0};
 	const char *p = s, *q;
 	text_add(&o, "", 0);
-	while (*p && (q = found_in(p, find_last, whole, cased))) {
+	while (*p && (q = found_in(p, find_last, whole, cased, &l))) {
 		text_add(&o, p, (size_t)(q - p)), text_add(&o, with_last, strlen(with_last));
-		p = q + (l < strlen(q) ? l : strlen(q)), n++;
+		p = q + l, n++;
 		if (whole)
 			break;
 	}
