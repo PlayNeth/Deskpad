@@ -17,6 +17,7 @@
 #include "icons.h"
 #include "ui.h"
 #include "sys.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -685,12 +686,15 @@ static void panel_draw(void)
 	dcopy(d, panel, draw_gc(), 0, 0, pw, ph, 0, 0);
 }
 
-/* the work area's bottom (the taskbar's top), and right */
-static void work_area(int *right, int *bottom)
+/* the panel's place: the right of the monitor the icon's on, from its top down to the taskbar */
+static void panel_place(void)
 {
-	int sw, sh;
-	ui_screen_size(&sw, &sh);
-	*right = sw, *bottom = sh - 30;
+	int left, top, right, bottom, x = 0, y = 0;
+	Window child;
+	XTranslateCoordinates(dpy, balloon.win, root, 0, 0, &x, &y, &child);
+	notify_monitor(x, y, &left, &top, &right, &bottom);
+	int mon_right = right, mon_bottom = bottom;
+	bottom -= 30;
 	Atom type;
 	int fmt;
 	unsigned long n, after;
@@ -698,10 +702,13 @@ static void work_area(int *right, int *bottom)
 	if (XGetWindowProperty(dpy, root, a_workarea, 0, 4, False, XA_CARDINAL, &type, &fmt, &n, &after, &data) == Success &&
 	    data && fmt == 32 && n >= 4) {
 		long *v = (long *)data;
-		*right = dlx((int)(v[0] + v[2])), *bottom = dlx((int)(v[1] + v[3]));
+		right = dlx((int)(v[0] + v[2])), bottom = dlx((int)(v[1] + v[3]));
 	}
 	if (data)
 		XFree(data);
+	right = imin(right, mon_right), bottom = imin(bottom, mon_bottom);
+	pw = PANEL_W, ph = bottom - top;
+	px = right - pw, py = top;
 }
 
 static void read_settings(void)
@@ -718,11 +725,7 @@ static void panel_open(void)
 {
 	read_settings();   /* (the clock's may have changed since) */
 	read_states();
-	int right, bottom;
-	work_area(&right, &bottom);
-	pw = PANEL_W;
-	ph = bottom;
-	px = right - pw, py = 0;
+	panel_place();
 	scroll = 0;
 	hover_card = hover_tile = pressed_tile = pressed_card = -1;
 	pressed_clear = 0;

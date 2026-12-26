@@ -22,6 +22,8 @@ void notify_picture_unused(const char *name);
 
 /* (a window that's never shown: menus belong to it, and selections) */
 UiWindow *notify_owner(void);
+/* the monitor that point (the screen's pixels) is on, as its logical edges */
+void notify_monitor(int x, int y, int *left, int *top, int *right, int *bottom);
 
 /* the battery alarms: UPower's devices (else the kernel's batteries, looked at every minute) */
 void battery_start(void);

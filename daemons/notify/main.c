@@ -8,6 +8,7 @@
 #include "evsound.h"
 #include "bus.h"
 #include "i18n.h"
+#include "monitors.h"
 #include "notify.h"
 #include "sys.h"
 #include "ui.h"
@@ -497,13 +498,26 @@ static void start_timer(Note *n)
 		ui_timer(n->timeout, expire, n);
 }
 
+void notify_monitor(int x, int y, int *left, int *top, int *right, int *bottom)
+{
+	int sw, sh;
+	MonRect m = mon_at(dpy, x, y);
+	ui_screen_size(&sw, &sh);
+	*left = dlx(m.x), *top = dlx(m.y), *right = dlx(m.x + m.w), *bottom = dlx(m.y + m.h);
+	if (*right == sw - 1)   /* (the screen's own edge: what's left of a logical pixel there counts) */
+		*right = sw;
+	if (*bottom == sh - 1)
+		*bottom = sh;
+}
+
 /* where the balloons point: the tray (Deskpad's taskbar: its icons, or the clock when there are none); with no
-   tray, the screen's corner, and no tail */
-static int anchor(int *tip_x, int *tip_y, int *below)
+   tray, the screen's corner, and no tail. area: the edges of the monitor that's on: left, top, right, bottom */
+static int anchor(int *tip_x, int *tip_y, int *below, int area[4])
 {
 	int sw, sh;
 	ui_screen_size(&sw, &sh);
-	*tip_x = sw - 8, *tip_y = sh - 8, *below = 0;
+	notify_monitor(dpx(sw) - 1, dpx(sh) - 1, &area[0], &area[1], &area[2], &area[3]);
+	*tip_x = area[2] - 8, *tip_y = area[3] - 8, *below = 0;
 	Window tray = XGetSelectionOwner(dpy, a_tray), parent = None, rt, *kids = NULL, child;
 	unsigned nk;
 	XWindowAttributes wa;
@@ -512,6 +526,7 @@ static int anchor(int *tip_x, int *tip_y, int *below)
 		return 0;
 	if (wa.map_state == IsViewable && wa.width > 1) {
 		XTranslateCoordinates(dpy, tray, root, 0, 0, &rx, &ry, &child);
+		notify_monitor(rx + wa.width / 2, ry, &area[0], &area[1], &area[2], &area[3]);
 		rx = dlx(rx), ry = dlx(ry), wa.width = dlx(wa.width), wa.height = dlx(wa.height);   /* (the screen's: logical) */
 		*tip_x = rx + wa.width / 2;
 	} else {   /* (no icons in it: the bar it's in) */
@@ -522,18 +537,19 @@ static int anchor(int *tip_x, int *tip_y, int *below)
 		if (parent == root || !XGetWindowAttributes(dpy, parent, &wa))
 			return 0;
 		XTranslateCoordinates(dpy, parent, root, 0, 0, &rx, &ry, &child);
+		notify_monitor(rx + wa.width - 1, ry, &area[0], &area[1], &area[2], &area[3]);
 		rx = dlx(rx), ry = dlx(ry), wa.width = dlx(wa.width), wa.height = dlx(wa.height);
 		*tip_x = rx + wa.width - 40;
 	}
 	top = ry, bottom = ry + wa.height;
-	*below = top + wa.height / 2 < sh / 2;   /* (a taskbar along the top) */
+	*below = top + wa.height / 2 < (area[1] + area[3]) / 2;   /* (a taskbar along the top) */
 	*tip_y = *below ? bottom + 1 : top - 1;
-	if (*tip_y > sh - 2)
-		*tip_y = sh - 2;   /* (an auto-hidden taskbar, tucked away below the edge) */
-	if (*tip_y < 1)
-		*tip_y = 1;
-	if (*tip_x > sw - 4)
-		*tip_x = sw - 4;
+	if (*tip_y > area[3] - 2)
+		*tip_y = area[3] - 2;   /* (an auto-hidden taskbar, tucked away below the edge) */
+	if (*tip_y < area[1] + 1)
+		*tip_y = area[1] + 1;
+	if (*tip_x > area[2] - 4)
+		*tip_x = area[2] - 4;
 	return 1;
 }
 
@@ -541,8 +557,7 @@ static int anchor(int *tip_x, int *tip_y, int *below)
    waits (its time not running) */
 static void relayout(void)
 {
-	int sw, sh, tip_x, tip_y, below, has = anchor(&tip_x, &tip_y, &below);
-	ui_screen_size(&sw, &sh);
+	int area[4], tip_x, tip_y, below, has = anchor(&tip_x, &tip_y, &below, area);
 	Note *order[MAX_NOTES];
 	int n = 0;
 	for (Note *x = notes; x && n < MAX_NOTES; x = x->next)
@@ -554,7 +569,7 @@ static void relayout(void)
 		int first = shown == 0;
 		x->tail = first && has ? (below ? TAIL_UP : TAIL_DOWN) : TAIL_NONE;
 		x->total = x->h + (x->tail ? TAIL : 0);
-		int y = below ? at : at - x->total, fits = shown < MAX_SHOWN && y >= 0 && y + x->total <= sh;
+		int y = below ? at : at - x->total, fits = shown < MAX_SHOWN && y >= area[1] && y + x->total <= area[3];
 		if (!fits) {
 			if (x->shown) {
 				XUnmapWindow(dpy, x->win);
@@ -570,10 +585,10 @@ static void relayout(void)
 				xx = tip_x - x->w;
 		} else
 			xx = right - x->w;
-		if (xx + x->w > sw - 4)
-			xx = sw - 4 - x->w;
-		if (xx < 4)
-			xx = 4;
+		if (xx + x->w > area[2] - 4)
+			xx = area[2] - 4 - x->w;
+		if (xx < area[0] + 4)
+			xx = area[0] + 4;
 		if (first)
 			right = xx + x->w;
 		x->tail_x = tip_x - xx;
