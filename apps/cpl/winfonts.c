@@ -245,7 +245,7 @@ void winfonts_dialog(UiWindow *owner)
 		return;
 	}
 	if (!fams)
-		nfams = looks_families(&fams);
+		nfams = fontpref_families(&fams);   /* (its own list: it's added to) */
 	for (int i = 0; i < FP_COUNT; i++)
 		fontpref_get(i, &prefs[i]);
 	int W = 420, x = 12, w = W - 24;
