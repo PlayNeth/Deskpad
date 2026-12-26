@@ -201,8 +201,11 @@ static int job_start(sd_bus_message *m, const char *handle, char *const argv[])
 	pid_t pid = fork();
 	if (pid == 0) {
 		dup2(p[1], 1);
-		if (!argv)
+		if (!argv) {
+			signal(SIGTERM, SIG_DFL);   /* (ours only leave the bus's loop: it wouldn't end) */
+			signal(SIGINT, SIG_DFL);
 			_exit(pick_color());
+		}
 		execvp(argv[0], argv);
 		_exit(127);
 	}
@@ -408,7 +411,8 @@ static int capture_root_png(const char *path)
 	free(row);
 	if (png)
 		png_destroy_write_struct(&png, info ? &info : NULL);
-	fclose(fp);
+	if (fclose(fp) != 0)   /* (no room for all of it) */
+		ok = -1;
 	XDestroyImage(im);
 	XCloseDisplay(d);
 	return ok;
