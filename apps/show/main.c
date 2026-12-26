@@ -7,7 +7,7 @@
 #include "../../common/i18n.h"
 #include "../../common/image.h"
 #include "../../common/proof.h"
-#include "../../common/recent.h"
+#include "../works/filing.h"
 #include "../works/print.h"
 #include "../works/recover.h"
 #include "show.h"
@@ -32,7 +32,6 @@ char path[PATH_MAX];
 
 static Widget *menubar, *bar1, *bar2, *bar3, *font_c, *size_c, *split;
 static int kind = DECK_ODP, panel_w = 190, notes_h = 76, panels = 1;
-static unsigned accepted;
 static char **families;
 static int nfamilies;
 enum { BAR_H = 20, STATUS_H = 21, SPLIT = 5 };
@@ -625,46 +624,28 @@ static ProofHost proofs = {.text = host_text, .show = host_show, .replace = host
 static void spelling(void) { proof_dialog(&proofs); }
 static void proof_news(void) { if (deck) ui_damage(view); }
 
+static int spell = 1, grammar;
+static const Setting settings[] = {{"spelling", &spell, 0, 1, 1, 0}, {"grammar", &grammar, 0, 1, 1, 0}, {"panels", &panels, 0, 1, 1, 0}, {"panel", &panel_w, 90, 2000, 190, 0}, {"notes", &notes_h, 28, 2000, 76, 0}};
 static void settings_save(int kinds)
 {
-	char p[PATH_MAX];
-	config_path(p, sizeof p, "show.conf");
-	Saving s;
-	if (save_open(&s, p) != 0)
-		return;
-	fprintf(s.f, "spelling=%d\ngrammar=%d\npanels=%d\npanel=%d\nnotes=%d\n", (kinds & PROOF_SPELL) != 0, (kinds & PROOF_GRAMMAR) != 0, panels, panel_w, notes_h);
-	save_close(&s);
+	spell = (kinds & PROOF_SPELL) != 0, grammar = (kinds & PROOF_GRAMMAR) != 0;
+	settings_write("show.conf", settings, LEN(settings));
 }
 static void settings_load(void)
 {
-	char p[PATH_MAX], l[80];
-	int v, k = PROOF_SPELL;
-	config_path(p, sizeof p, "show.conf");
-	FILE *f = fopen(p, "re");
-	while (f && fgets(l, sizeof l, f)) {
-		if (sscanf(l, "spelling=%d", &v) == 1) k = v ? k | PROOF_SPELL : k & ~PROOF_SPELL;
-		else if (sscanf(l, "grammar=%d", &v) == 1) k = v ? k | PROOF_GRAMMAR : k & ~PROOF_GRAMMAR;
-		else if (sscanf(l, "panels=%d", &v) == 1) panels = v != 0;
-		else if (sscanf(l, "panel=%d", &v) == 1) panel_w = v < 90 || v > 2000 ? 190 : v;
-		else if (sscanf(l, "notes=%d", &v) == 1) notes_h = v < 28 || v > 2000 ? 76 : v;
-	}
-	if (f)
-		fclose(f);
-	proof_start(k, proof_news, settings_save);
+	settings_read("show.conf", settings, LEN(settings));
+	proof_start((spell ? PROOF_SPELL : 0) | (grammar ? PROOF_GRAMMAR : 0), proof_news, settings_save);
 }
 
 /* ---------- files ---------- */
 
-static int let_go = -1;                  /* (deck->serial when it was said that its changes needn't be saved) */
-static int asked;                        /* (goes up with each question about saving, and with each document: an old one's answer is nobody's) */
-
 static void opened(Deck *d)
 {
 	play_stop(), stage_let_go();
-	boxes_closed(), print_closed(), file_browse_close(win), recover_done(), asked++;
+	boxes_closed(), print_closed(), file_browse_close(win), filing_opened();
 	in_text = IN_NONE, nsel = 0;
-	copied_forget(), deck_free(deck), panel_forget(), let_go = -1;
-	deck = d, accepted = 0;
+	copied_forget(), deck_free(deck), panel_forget();
+	deck = d;
 	lay_fields(*path ? base_name() : "", base_name());
 	stage_reset(), panel_only(0), panel_show(0);
 	stage_arm(-1, NULL, 0);
@@ -679,81 +660,25 @@ static void new_deck(void)
 	opened(d);
 }
 
-static const struct { unsigned bit; const char *name; } lost_names[] = {{LOST_MOTION, N_("things that move within a slide")}, {LOST_CHARTS, N_("charts and what's from other programs")}, {LOST_MEDIA, N_("sound and video")}, {LOST_SMART, N_("diagrams")}, {LOST_NOTE, N_("comments")}, {LOST_CODE, N_("macros")}, {LOST_OTHER, N_("equations and pictures of a kind that isn't shown")},
-	{LOST_HIDDEN, N_("hidden shapes")}, {LOST_LINKS, N_("links that start programs, or work without a click")}, {LOST_CELLS, N_("tables that are too big, or whose lines aren't all alike")}, {LOST_DAMAGED, N_("parts of the file that are damaged")}};
-
-static int lost_list(unsigned lost, char *t, size_t size)
-{
-	int some = 0;
-	size_t n = strlen(t);
-	for (int i = 0; i < LEN(lost_names); i++)
-		if (lost & lost_names[i].bit)
-			n += (size_t)snprintf(t + n, size - n, "\n    %s", _(lost_names[i].name)), some = 1;
-	return some;
-}
-
 static void open_path(const char *p)
 {
 	int k;
 	Deck *d = deckfile_load(p, &k);
-	char t[PATH_MAX + 64];
 	if (!d) {
-		snprintf(t, sizeof t, _("%s couldn't be opened."), p);
-		ui_message(_("Deskpad Show"), t);
+		filing_failed(_("%s couldn't be opened."), p);
 		return;
 	}
 	snprintf(path, sizeof path, "%s", p);
 	kind = k;
-	recent_note(p, "Deskpad Show", "deskpad-show %f");
+	filing_noted();
 	opened(d);
 	unsigned unseen = deck->lost & (LOST_CHARTS | LOST_SMART | LOST_MEDIA | LOST_OTHER | LOST_DAMAGED);   /* (what isn't on the slides, though the file has it) */
 	if (unseen) {
+		char t[1500];
 		snprintf(t, sizeof t, "%s\n", _("Some of what's in this file can't be shown:"));
-		if (lost_list(unseen, t, sizeof t))
+		if (filing_lost(unseen, t, sizeof t))
 			ui_message(_("Deskpad Show"), t);
 	}
-}
-
-static char save_to[PATH_MAX];
-static int save_kind;
-
-static void save_now(int yes, void *arg)
-{
-	if (!yes || (int)(intptr_t)arg != asked)
-		return;
-	if (deckfile_save(deck, save_to, save_kind) != 0) {
-		char t[PATH_MAX + 64];
-		snprintf(t, sizeof t, _("%s couldn't be saved."), save_to);
-		ui_message(_("Deskpad Show"), t);
-		return;
-	}
-	accepted |= deck->lost;
-	snprintf(path, sizeof path, "%s", save_to);
-	kind = save_kind, deck->changed = 0;
-	recover_done();
-	lay_fields(base_name(), base_name());
-	recent_note(path, "Deskpad Show", "deskpad-show %f");
-	refresh();
-}
-
-static void save_as_kind(const char *p, int k)
-{
-	char t[1500];
-	snprintf(save_to, sizeof save_to, "%s", p), save_kind = k, asked++;
-	snprintf(t, sizeof t, "%s\n", _("Some of what's in this file can't be saved with it:"));
-	if (!lost_list(deck->lost & ~accepted, t, sizeof t)) {
-		save_now(1, (void *)(intptr_t)asked);
-		return;
-	}
-	size_t n = strlen(t);
-	snprintf(t + n, sizeof t - n, "\n\n%s", _("Save it without them?"));
-	ui_confirm(_("Deskpad Show"), t, "dialog-warning", _("Yes"), _("No"), save_now, (void *)(intptr_t)asked);
-}
-
-static void saved_as(const char *p, int k)
-{
-	if (p && *p)
-		save_as_kind(p, k);
 }
 
 static void save_as(void)
@@ -775,111 +700,54 @@ static void save_as(void)
 			k--;
 		snprintf(name + k, sizeof name - (size_t)k, "%s.odp", k ? "" : _("Presentation"));
 	}
-	file_save_as(win, dir, name, types, exts, DECK_KINDS, kind, saved_as);
+	file_save_as(win, dir, name, types, exts, DECK_KINDS, kind, filing_saved_as);
 }
 
 static void save(void)
 {
 	leave_text();
 	if (*path)
-		save_as_kind(path, kind);
+		filing_save(path, kind);
 	else
 		save_as();
 }
 
-static void unless_unsaved(void (*then)(void));
-
-typedef struct { void (*then)(void); int doc, serial; } Question;
-static void answered(int yes, void *arg)
-{
-	Question q = *(Question *)arg;
-	free(arg);
-	if (yes && q.doc == asked && q.serial == deck->serial)
-		let_go = deck->serial, q.then();
-	else if (yes)   /* (more was done meanwhile, or it's another document) */
-		unless_unsaved(q.then);
-}
-
-static void unless_unsaved(void (*then)(void))
-{
-	if (!deck->changed) {
-		then();
-		return;
-	}
-	Question *q = malloc(sizeof *q);
-	if (!q)
-		abort();
-	*q = (Question){then, asked, deck->serial};
-	ui_confirm(_("Deskpad Show"), _("The document has changes that haven't been saved. Go on without saving them?"), "dialog-warning", _("Yes"), _("No"), answered, q);
-}
-
-static char to_open[PATH_MAX];
-static void open_it(void) { open_path(to_open); }
-static void picked(const char *p)
-{
-	if (!p || !*p)
-		return;
-	snprintf(to_open, sizeof to_open, "%s", p);
-	if (let_go == deck->serial)   /* (said before the file was looked for) */
-		open_it();
-	else
-		unless_unsaved(open_it);
-}
 static void open_dialog(void)
 {
 	static const char *const exts[] = {".odp", ".otp", ".pptx", ".pptm", ".ppsx", ".potx", NULL};
-	char dir[PATH_MAX];
-	works_place(path, dir, sizeof dir);
-	file_browse(win, dir, exts, "x-office-presentation", picked);
+	filing_browse(win, exts, "x-office-presentation");
 }
 static void pic_picked(const char *p) { if (p && *p) picture_file(p); }
 
-/* ---- a copy of what's unsaved, for if we're cut off ---- */
-
-static int keep_copy(const char *to) { return deckfile_save(deck, to, DECK_PPTX); }
-static unsigned lost_now;
-static long unsaved(void)
-{
-	lost_now = deck->lost;
-	return deck->changed ? (long)deck->serial * 2 + 1 : 0;
-}
-static char left[PATH_MAX], left_of[PATH_MAX];
-static unsigned left_lost;
-static void look_left(void);
-static void open_left(void)
+static int open_left(const char *copy, const char *of, unsigned lost)
 {
 	int k;
-	Deck *d = deckfile_load(left, &k);
-	if (!d) {   /* (kept: it's all there is of it) */
-		char t[PATH_MAX + 64];
-		snprintf(t, sizeof t, _("%s couldn't be opened."), left);
-		ui_message(_("Deskpad Show"), t);
-		return;
-	}
-	recover_drop(left);
-	snprintf(path, sizeof path, "%s", left_of);
+	Deck *d = deckfile_load(copy, &k);
+	if (!d)
+		return -1;
+	snprintf(path, sizeof path, "%s", of);
 	const char *e = strrchr(path, '.');
 	kind = e && !strncasecmp(e, ".pp", 3) ? DECK_PPTX : DECK_ODP;
-	d->lost |= left_lost, d->changed = 1;
+	d->lost |= lost, d->changed = 1;
 	opened(d);
+	return 0;
 }
-static void left_answer(int yes, void *arg)
+
+static long state(void) { return deck->changed ? (long)deck->serial * 2 + 1 : 0; }
+static int save_deck(const char *to, int k) { return deckfile_save(deck, to, k); }
+static unsigned loses(int k) { (void)k; return deck->lost; }
+static unsigned lacks(void) { return deck->lost; }
+static void saved(void)
 {
-	(void)arg;
-	if (yes)
-		unless_unsaved(open_left);
-	else
-		recover_drop(left), look_left();
+	deck->changed = 0;
+	lay_fields(base_name(), base_name());
+	refresh();
 }
-static void look_left(void)
-{
-	char t[PATH_MAX + 200];
-	if (!recover_look(left, sizeof left, left_of, sizeof left_of, &left_lost))
-		return;
-	const char *b = strrchr(left_of, '/');
-	snprintf(t, sizeof t, _("Deskpad Show was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"), *left_of ? b ? b + 1 : left_of : _("Untitled"));
-	ui_confirm(_("Deskpad Show"), t, "dialog-question", _("Yes"), _("No"), left_answer, NULL);
-}
+
+static const Lost lost_names[] = {{LOST_MOTION, N_("things that move within a slide")}, {LOST_CHARTS, N_("charts and what's from other programs")}, {LOST_MEDIA, N_("sound and video")}, {LOST_SMART, N_("diagrams")}, {LOST_NOTE, N_("comments")}, {LOST_CODE, N_("macros")}, {LOST_OTHER, N_("equations and pictures of a kind that isn't shown")},
+	{LOST_HIDDEN, N_("hidden shapes")}, {LOST_LINKS, N_("links that start programs, or work without a click")}, {LOST_CELLS, N_("tables that are too big, or whose lines aren't all alike")}, {LOST_DAMAGED, N_("parts of the file that are damaged")}};
+static const Filing filing = {.title = N_("Deskpad Show"), .program = "deskpad-show", .path = path, .kind = &kind, .state = state, .open = open_path, .save = save_deck, .loses = loses, .lacks = lacks, .saved = saved,
+	.lost = lost_names, .nlost = LEN(lost_names), .cut_off = N_("Deskpad Show was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"), .copy_ext = ".pptx", .copy_kind = DECK_PPTX, .left = open_left};
 
 static void quit(void)
 {
@@ -889,7 +757,7 @@ static void quit(void)
 	clip_keep();
 	ui_close(win);
 }
-static void closing(UiWindow *u) { (void)u, unless_unsaved(quit); }
+static void closing(UiWindow *u) { (void)u, filing_unless_unsaved(quit); }
 
 /* ---------- the menus ---------- */
 
@@ -942,8 +810,8 @@ static void run(UiWindow *uw, int id)
 	if (id >= M_NEW_LAY) { slides_new(id - M_NEW_LAY); return; }
 	if (id >= M_LAYOUT) { slides_layout(id - M_LAYOUT); return; }
 	switch (id) {
-	case M_NEW: unless_unsaved(new_deck); break;
-	case M_OPEN: unless_unsaved(open_dialog); break;
+	case M_NEW: filing_unless_unsaved(new_deck); break;
+	case M_OPEN: filing_unless_unsaved(open_dialog); break;
 	case M_SAVE: save(); break;
 	case M_SAVE_AS: leave_text(), save_as(); break;
 	case M_PDF: {
@@ -1248,6 +1116,7 @@ int main(int argc, char **argv)
 	settings_load();
 	layout(win);
 	win->focus = view;
+	filing_start(&filing);
 	new_deck();
 	ui_show(win);
 	if (argc > 1 + start) {
@@ -1256,9 +1125,7 @@ int main(int argc, char **argv)
 		if (start)
 			play(0);
 	}
-	recover_start("show", ".pptx", keep_copy, unsaved, path, &lost_now);
-	if (argc < 2)
-		look_left();
+	filing_copies(argc < 2);
 	ui_run();
 	win = NULL;
 	play_stop();
