@@ -473,10 +473,13 @@ static void back_to_saver(void *arg)
 		ui_timer(5000, back_to_saver, NULL);
 }
 
+static void dlg_idle(void *arg);
+
 static void dlg_gone(UiWindow *uw)
 {
 	(void)uw;
 	dlg = NULL;
+	ui_timer_cancel(dlg_idle, NULL);
 	if (mode == M_UNLOCK)   /* (a key brings it back) */
 		set_mode(M_LOCKED);
 }
