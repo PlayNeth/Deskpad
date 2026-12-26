@@ -33,7 +33,6 @@
 #include <time.h>
 #include <unistd.h>
 
-#define ICON 16
 #define PANEL_W 360
 #define MAX_HIST 50
 #define PAD 10
@@ -52,10 +51,10 @@ typedef struct {
 enum { T_WIFI, T_BT, T_MUTE, T_DND, T_AWAKE, T_NET, T_SHOT, T_SETTINGS, NTILES };
 
 static Display *dpy;
-static Window root, tray_win, panel;
-static Atom a_tray_sel, a_manager, a_xembed_info, a_workarea, a_shot_taken;
+static Window root, panel;
+static Atom a_workarea, a_shot_taken;
 static int shot_wait;   /* (a screenshot asked for from the panel: it closes once that's read the screen) */
-static Surface tbuf, pbuf;
+static Surface pbuf;
 static Hist hist[MAX_HIST];
 static int nhist, unread, dnd, clock_24h;
 static int px, py, pw, ph, scroll, list_h, content_h;
@@ -200,23 +199,24 @@ static void load(void)
 
 /* ---------- the tray icon: a balloon, filled when something came in ---------- */
 
-static void tray_draw(void)
+static void icon_draw(Surface *s)
 {
-	if (!tray_win)
-		return;
-	surface_ensure(&tbuf, ICON, ICON);
-	fill(tbuf.pm, 0, 0, ICON, ICON, C_FACE);
-	icons_show(&tbuf, unread ? "deskpad-notify-new" : dnd ? "deskpad-notify-quiet" : "deskpad-notify", 0, 0, ICON);
+	icons_show(s, unread ? "deskpad-notify-new" : dnd ? "deskpad-notify-quiet" : "deskpad-notify", 0, 0, TRAYICON);
 	if (unread) {   /* (how many: up to 9, then "+") */
 		char t[4];
 		snprintf(t, sizeof t, "%s", unread > 9 ? "+" : (char[]){(char)('0' + unread), 0});
 		BFont *f = ui_font(1);
-		font_draw(f, &tbuf, 8 - font_width(f, t, -1) / 2, 7 - font_height(f) / 2 + font_ascent(f), (RGB){0, 0, 0}, t, -1);
+		font_draw(f, s, 8 - font_width(f, t, -1) / 2, 7 - font_height(f) / 2 + font_ascent(f), (RGB){0, 0, 0}, t, -1);
 	}
-	dcopy(tbuf.pm, tray_win, draw_gc(), 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
 }
 
-static void dock(void) { ui_tray_dock(tray_win); }
+static void icon_press(XButtonEvent *b);
+
+static TrayIcon balloon = {   /* (by the clock: the taskbar knows it by this name) */
+	.name = "deskpad-actioncenter", .draw = icon_draw, .press = icon_press,
+};
+
+static void tray_draw(void) { trayicon_show(&balloon, 1); }
 
 /* ---------- what the quick actions act on ---------- */
 
@@ -934,35 +934,30 @@ static int panel_event(XEvent *e)
 
 /* ---------- main.c's side ---------- */
 
+static void icon_press(XButtonEvent *b)
+{
+	if (b->button != 1 && b->button != 3)
+		return;
+	if (panel)
+		panel_close();
+	else
+		panel_open();
+}
+
 void center_start(int (*invoke)(uint32_t id))
 {
 	dpy = ui_display();
 	root = DefaultRootWindow(dpy);
 	invoke_live = invoke;
-	char name[40];
-	snprintf(name, sizeof name, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(dpy));
-	a_tray_sel = XInternAtom(dpy, name, False);
-	a_manager = XInternAtom(dpy, "MANAGER", False);
-	a_xembed_info = XInternAtom(dpy, "_XEMBED_INFO", False);
 	a_workarea = XInternAtom(dpy, "_NET_WORKAREA", False);
 	read_settings();
 	load();
-	XSetWindowAttributes a = {0};
-	a.background_pixel = pixel(C_FACE);
-	a.event_mask = ExposureMask | ButtonPressMask | StructureNotifyMask;
-	tray_win = XCreateWindow(dpy, root, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, CopyFromParent, InputOutput, CopyFromParent,
-	                         CWBackPixel | CWEventMask, &a);
-	long info[2] = {0, 1};   /* (XEmbed version 0, mapped) */
-	XChangeProperty(dpy, tray_win, a_xembed_info, a_xembed_info, 32, PropModeReplace, (unsigned char *)info, 2);
-	XClassHint ch = {"deskpad-actioncenter", "Deskpad"};   /* (by the clock: the taskbar knows it by this) */
-	XSetClassHint(dpy, tray_win, &ch);
-	XStoreName(dpy, tray_win, _("Action Center"));
-	/* (a tray coming along announces itself on the root; a screenshot taken, there too) */
-	XWindowAttributes ra;   /* (added to what the battery's icon asked for: one connection, one mask) */
+	balloon.title = _("Action Center");
+	tray_draw();
+	XWindowAttributes ra;   /* (a screenshot taken is said on the root; added to what the icon asked for there) */
 	XGetWindowAttributes(dpy, root, &ra);
-	XSelectInput(dpy, root, ra.your_event_mask | StructureNotifyMask | PropertyChangeMask);
+	XSelectInput(dpy, root, ra.your_event_mask | PropertyChangeMask);
 	a_shot_taken = XInternAtom(dpy, SCREENSHOT_TAKEN, False);
-	dock();
 }
 
 int center_dnd(void)
@@ -1017,10 +1012,6 @@ int center_event(XEvent *e)
 {
 	if (!dpy)
 		return 0;
-	if (e->type == ClientMessage && e->xclient.message_type == a_manager && (Atom)e->xclient.data.l[1] == a_tray_sel) {
-		dock();
-		return 0;   /* (the others in this program dock too) */
-	}
 	if (e->type == PropertyNotify && e->xproperty.window == root && e->xproperty.atom == a_shot_taken) {
 		if (shot_wait)
 			panel_close();
@@ -1029,17 +1020,5 @@ int center_event(XEvent *e)
 	if (panel && (e->xany.window == panel || e->type == ButtonPress || e->type == ButtonRelease || e->type == MotionNotify ||
 	              e->type == KeyPress))
 		return panel_event(e);
-	if (e->xany.window != tray_win)
-		return 0;
-	if (e->type == Expose && !e->xexpose.count)
-		tray_draw();
-	else if (e->type == ReparentNotify && e->xreparent.parent == root)   /* (the tray went away: hidden until another) */
-		XUnmapWindow(dpy, tray_win);
-	else if (e->type == ButtonPress && (e->xbutton.button == 1 || e->xbutton.button == 3)) {
-		if (panel)
-			panel_close();
-		else
-			panel_open();
-	}
-	return 1;
+	return trayicon_event(&balloon, e);
 }

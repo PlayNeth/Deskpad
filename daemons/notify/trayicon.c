@@ -138,7 +138,8 @@ int trayicon_event(TrayIcon *t, XEvent *e)
 		break;
 	case EnterNotify:
 		ui_timer_cancel(tip_show, t);
-		ui_timer(500, tip_show, t);
+		if (t->tip)
+			ui_timer(500, tip_show, t);
 		break;
 	case LeaveNotify:
 		ui_timer_cancel(tip_show, t);

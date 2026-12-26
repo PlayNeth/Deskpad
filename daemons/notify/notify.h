@@ -23,7 +23,7 @@ void notify_picture_unused(const char *name);
 UiWindow *notify_owner(void);
 
 /* trayicon.c: an icon in the taskbar's tray. name: its window's (the taskbar puts it in its place by it); draw into 16 x 16;
-   tip: the tooltip's text; press: a mouse button on it. The event's function: 1 when it was this icon's */
+   tip: the tooltip's text (NULL: it has none); press: a mouse button on it. The event's function: 1 when it was this icon's */
 #define TRAYICON 16
 typedef struct {
 	const char *name, *title;
