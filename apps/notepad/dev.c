@@ -240,7 +240,7 @@ void dev_doc_shown(Dev *dv)
 			snprintf(dv->root, sizeof dv->root, "%s", getenv("HOME") ? getenv("HOME") : "/");
 		files_fill(dv);
 	}
-	if (d != dv->sym_doc || d->lang != dv->sym_lang)
+	if (d != dv->sym_doc || d->lang != dv->sym_lang || text_version(d->text) != dv->sym_ver)
 		symbols_fill(dv);
 	band_update(dv);
 	ui_damage(dv->tree.w);
