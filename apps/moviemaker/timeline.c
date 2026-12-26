@@ -38,7 +38,7 @@ enum { D_NONE, D_CURSOR, D_MOVE, D_TRIM_L, D_TRIM_R, D_FADE_IN, D_FADE_OUT, D_LO
 static int clicked_id;       /* (the event pressed last) */
 static int press_chosen;     /* (it was one of several chosen: a click with no drag leaves it alone chosen) */
 static int drag, drag_moved, drag_track, drag_id, drag_x0, drag_y0, drag_env;
-static double drag_t0, drag_loop_a;
+static double drag_t0, drag_loop_a, was_loop[2];   /* (was_loop: the region before a drag along it) */
 typedef struct {
 	int id, track;
 	double start, length, offset, fade_in, fade_out;
@@ -554,6 +554,15 @@ static void changed(const char *what)
 	if (edit_cb)
 		edit_cb();
 	ui_damage(tl);
+}
+
+/* the loop region, when it isn't as it was: the project's to be saved again (it's kept in it) */
+static void loop_changed(double a, double b)
+{
+	if (P.loop_a != a || P.loop_b != b) {
+		P.modified = 1;
+		changed(NULL);
+	}
 }
 
 static void select_none(void)
@@ -1172,6 +1181,7 @@ static void press_ruler(XEvent *e)
 	if (y < tl->y + 8) {
 		drag = D_LOOP, drag_moved = 0, drag_t0 = snap(frame_snap(x_to_t(x)), NULL);
 		drag_loop_a = drag_t0;
+		was_loop[0] = P.loop_a, was_loop[1] = P.loop_b;
 		return;
 	}
 	play_stop();
@@ -1522,6 +1532,8 @@ static void release(void)
 	}
 	if (drag == D_LOOP && (!drag_moved || P.loop_b - P.loop_a < 1 / project_fps()))   /* (a click: no region) */
 		P.loop_a = P.loop_b = 0;
+	if (drag == D_LOOP)
+		loop_changed(was_loop[0], was_loop[1]);
 	int ti, ei;
 	Event *me = drag == D_MOVE && !drag_moved && press_chosen ? event_find(drag_id, &ti, &ei) : NULL;
 	if (me) {
@@ -1692,13 +1704,14 @@ static void go(double t)
 
 static void mark(int out)   /* (the loop's start or end put at the cursor; the other end's kept, when it's on its side) */
 {
-	double t = frame_snap(cursor), end = project_length();
+	double t = frame_snap(cursor), end = project_length(), a = P.loop_a, b = P.loop_b;
 	if (out)
 		P.loop_a = P.loop_a < t && P.loop_b > P.loop_a ? P.loop_a : 0, P.loop_b = t;
 	else
 		P.loop_b = P.loop_b > t && P.loop_b > P.loop_a ? P.loop_b : end > t ? end : t, P.loop_a = t;
 	if (P.loop_b - P.loop_a < 1 / project_fps())
 		P.loop_a = P.loop_b = 0;
+	loop_changed(a, b);
 	ui_damage(tl);
 }
 
