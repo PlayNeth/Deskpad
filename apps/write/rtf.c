@@ -743,6 +743,8 @@ static void letter_by_number(Reader *r, long v)
 		if (u >= 0xdc00 && u < 0xe000 && r->high)
 			u = 0x10000 + ((r->high - 0xd800) << 10) + (u - 0xdc00);
 		r->high = 0;
+		if ((u >= 0xd800 && u < 0xe000) || u > 0x10ffff)   /* (half of one, or none there is) */
+			u = 0xfffd;
 		if (u >= 0xf000 && u <= 0xf0ff)   /* (in a list's own mark, any of them is a bullet) */
 			u = S->dest == D_MARK || S->dest == D_LEVEL ? 0x2022 : (uint32_t)symbol_char((int)u, S->l.font);
 		put(in, o, utf8_put(u, o));
