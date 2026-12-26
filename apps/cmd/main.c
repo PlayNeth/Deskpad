@@ -150,10 +150,17 @@ static void save_settings(void)
 
 static void open_font(void)
 {
-	char pat[512];
+	char pat[512], fam[2 * sizeof cfg.family];
+	size_t o = 0;
+	for (const char *s = cfg.family; *s; s++) {   /* (- : , \ in a family's name: fontconfig's own signs, each escaped) */
+		if (strchr("-:,\\=", *s))
+			fam[o++] = '\\';
+		fam[o++] = *s;
+	}
+	fam[o] = 0;
 	/* (the size to a hundredth of a pixel, written without the locale's comma: ten points are 13.33) */
 	int px100 = cfg.size * 9600 / 72;
-	snprintf(pat, sizeof pat, "%s,Monospace:pixelsize=%d.%02d", cfg.family, px100 / 100, px100 % 100);
+	snprintf(pat, sizeof pat, "%s,Monospace:pixelsize=%d.%02d", fam, px100 / 100, px100 % 100);
 	BFont *f = font_open(ui_display(), pat);
 	if (!f)
 		return;
@@ -173,7 +180,7 @@ static void open_font(void)
 	if (ch < 1)
 		ch = 1;
 	/* bold text in the family's bold, when it has one that keeps the columns */
-	snprintf(pat, sizeof pat, "%s,Monospace:pixelsize=%d.%02d:bold", cfg.family, px100 / 100, px100 % 100);
+	snprintf(pat, sizeof pat, "%s,Monospace:pixelsize=%d.%02d:bold", fam, px100 / 100, px100 % 100);
 	bold = font_open(ui_display(), pat);
 	if (bold) {
 		font_set_light(bold, 1);
