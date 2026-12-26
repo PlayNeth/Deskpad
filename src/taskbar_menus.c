@@ -246,7 +246,6 @@ static void jump_pin_toggle(const char *id, const char *path)
 static char jump_path[MAX_JUMP_PINS + MAX_JUMP_RECENT][2048], jump_label[MAX_JUMP_PINS + MAX_JUMP_RECENT][256];
 static char jump_cmd[MAX_JUMP_PINS + MAX_JUMP_RECENT][8600];
 static int jump_x;
-static Group jump_group;
 
 static void jump_pin_clicked(const MenuItem *it)
 {
@@ -255,15 +254,19 @@ static void jump_pin_clicked(const MenuItem *it)
 		return;
 	jump_pin_toggle(ctx_id, path);
 	menu_close();
-	tb_group_context(&jump_group, jump_x);   /* (the menu again, the file moved where it now belongs) */
+	tb_build_groups();   /* (its windows may have come and gone since) */
+	for (int i = 0; i < tb_ngroups; i++)
+		if (!strcmp(tb_groups[i].key, ctx_key)) {   /* (the menu again, the file moved where it now belongs) */
+			tb_group_context(&tb_groups[i], jump_x);
+			break;
+		}
+	taskbar_draw();   /* (the buttons' places again) */
 }
 
 /* right-click on a program's button: its files, open another, pin or unpin, end its process, close its windows */
 void tb_group_context(const Group *g, int x)
 {
 	static MenuItem items[12 + MAX_JUMP_PINS + MAX_JUMP_RECENT];
-	if (g != &jump_group)
-		jump_group = *g;
 	jump_x = x;
 	static char title[300];
 	snprintf(ctx_key, sizeof ctx_key, "%s", g->key);
@@ -416,9 +419,11 @@ static void place_context(const MenuItem *it, int x, int y)
 
 void tb_menu_context(const MenuItem *it, int x, int y)   /* (from the Start menu's items) */
 {
+	const char *name, *cmd, *icon;
 	if (it->ctx)
 		place_context(it, x, y);
-	else if (it->data && it->command)   /* (apps carry their desktop id; folders and the rest don't) */
+	else if (it->data && it->command && apps_find(it->data, &name, &cmd, &icon))   /* (apps carry their desktop id; folders
+	                                                                                  don't, and a program's files their paths) */
 		tb_app_context(it->data, it->command, x, y);
 }
 
