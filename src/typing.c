@@ -308,6 +308,8 @@ static int chosen(void)
 	return im;
 }
 
+static int told = IM_AUTO;   /* the one every program was told of; IM_AUTO: none was, or it's the user's own doing */
+
 /* (once a session: started again, Deskpad has it from before, DESKPAD_INPUT_METHOD saying so: "own", the user's own) */
 void input_method_environment(void)
 {
@@ -336,13 +338,15 @@ void input_method_environment(void)
 	char m[32];
 	snprintf(m, sizeof m, "@im=%s", im_id(im));
 	setenv("XMODIFIERS", m, 1);
+	told = im;
 	if (said)
 		return;
 	setenv("GTK_IM_MODULE", gtk_way(im_id(im)), 1);
 	setenv("QT_IM_MODULE", im_id(im), 1);
 }
 
-/* the programs that start with the session: of the input methods, only the one chosen, if one was */
+/* the programs that start with the session: of the input methods, only the one chosen, or the one Automatic came to (two would
+ * be in each other's way) */
 static int only;
 
 static int unwanted(const Autostart *a)
@@ -353,8 +357,9 @@ static int unwanted(const Autostart *a)
 
 void session_programs(void (*start)(const char *cmd))
 {
-	only = chosen();
+	int im = chosen();
+	only = im == IM_AUTO ? told : im;
 	autostart_run(start, unwanted);
-	if ((only == IM_FCITX || only == IM_IBUS) && im_installed(only) && !im_starts(only))
-		start(only == IM_IBUS ? "exec ibus-daemon -dx" : config_in_path("fcitx5") ? "exec fcitx5 -d" : "exec fcitx -d");
+	if ((im == IM_FCITX || im == IM_IBUS) && im_installed(im) && !im_starts(im))
+		start(im == IM_IBUS ? "exec ibus-daemon -dx" : config_in_path("fcitx5") ? "exec fcitx5 -d" : "exec fcitx -d");
 }

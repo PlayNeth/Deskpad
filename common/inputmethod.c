@@ -33,19 +33,26 @@ int im_of_command(const char *exec)
 	return strstr(exec, "fcitx") ? IM_FCITX : strstr(exec, "ibus-daemon") || strstr(exec, "ibus start") ? IM_IBUS : IM_NONE;
 }
 
-int im_starts(int im)
+/* the ones that start with the session, a bit each (1 << IM_FCITX); yours: only by an entry of the user's own */
+static int starting(int yours)
 {
 	Autostart *a = calloc(256, sizeof *a);
-	int n = a ? autostart_list(a, 256) : 0, found = 0;
-	for (int i = 0; i < n && !found; i++)
-		found = a[i].enabled && !a[i].missing && !a[i].other_desktop && im_of_command(a[i].exec) == im;
+	int n = a ? autostart_list(a, 256) : 0, which = 0;
+	for (int i = 0; i < n; i++)
+		if (a[i].enabled && !a[i].missing && !a[i].other_desktop && (a[i].user || !yours))
+			which |= 1 << im_of_command(a[i].exec);
 	free(a);
-	return found;
+	return which;
 }
+
+int im_starts(int im) { return starting(0) >> im & 1; }
 
 int im_find(void)
 {
-	if (im_starts(IM_FCITX))
-		return IM_FCITX;
-	return im_starts(IM_IBUS) ? IM_IBUS : im_installed(IM_FCITX) ? IM_FCITX : IM_NONE;
+	for (int yours = 1; yours >= 0; yours--) {
+		int which = starting(yours);
+		if (which & (1 << IM_FCITX | 1 << IM_IBUS))
+			return which & 1 << IM_FCITX ? IM_FCITX : IM_IBUS;
+	}
+	return im_installed(IM_FCITX) ? IM_FCITX : IM_NONE;
 }
