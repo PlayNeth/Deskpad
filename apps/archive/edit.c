@@ -5,7 +5,6 @@
 #include "browse.h"
 #include "config.h"
 
-#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -142,7 +141,7 @@ void cmd_delete(void)
 
 /* files and folders added to the folder shown: at the top, as they are (7-Zip stores each from its last part
    on); deeper, through a folder of links laid out as the archive is (it stores names from where it's run) */
-static void add_paths(char **paths, int n)
+static void add_run(char **paths, int n)
 {
 	if (job || !loaded || !arc_can_change(&arc) || n < 1)
 		return;
@@ -156,7 +155,7 @@ static void add_paths(char **paths, int n)
 		for (int i = 0; ok && i < n; i++) {
 			char link[PATH_MAX * 3];
 			snprintf(link, sizeof link, "%s/%s", in, base_of(paths[i]));
-			ok = symlink(paths[i], link) == 0 || errno == EEXIST;
+			ok = symlink(paths[i], link) == 0;
 		}
 		if (!ok) {
 			rm_rf(stage);
@@ -178,6 +177,41 @@ static void add_paths(char **paths, int n)
 	}
 	progress_open(win, _("Add"), _("Adding to the archive..."), 0, simple_cancel);
 	update_ui();
+}
+
+static char **adding, add_to[PATH_MAX], add_in[PATH_MAX];   /* (asked about: the paths, the archive and its folder) */
+static int nadding;
+
+static void add_answered(int yes, void *arg)
+{
+	(void)arg;
+	if (yes && !strcmp(add_to, arc.file) && !strcmp(add_in, cur))
+		add_run(adding, nadding);
+	xsel_free_paths(adding, nadding);
+	adding = NULL, nadding = 0;
+}
+
+static void add_paths(char **paths, int n)
+{
+	int there = 0;
+	for (int i = 0; i < n; i++)
+		for (int k = 0; k < nrows; k++)
+			there += !strcmp(rows[k].name, base_of(paths[i]));
+	if (!there) {
+		add_run(paths, n);
+		return;
+	}
+	if (adding || !(adding = calloc((size_t)n, sizeof *adding)))
+		return;
+	for (int i = 0; i < n; i++)
+		if ((adding[nadding] = strdup(paths[i])))
+			nadding++;
+	snprintf(add_to, sizeof add_to, "%s", arc.file);
+	snprintf(add_in, sizeof add_in, "%s", cur);
+	char t[300];
+	snprintf(t, sizeof t, P_("%d file is already in the folder.\nDo you want to replace it?",
+	                         "%d files are already in the folder.\nDo you want to replace them?", there), there);
+	ui_confirm(_("Add"), t, "dialog-question", _("Replace"), _("Cancel"), add_answered, NULL);
 }
 
 static void add_picked(const char *path)
