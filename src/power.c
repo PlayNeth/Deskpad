@@ -2,7 +2,9 @@
  *   The monitor turns off after a while idle (DPMS), the computer stands by or hibernates after a while
  *   idle (unless sound is playing, or a full-screen program is in front, when that's asked for), and
  *   the power button can open the Shut Down dialog ("Ask me what to do").
- *   Keep Awake (daemons/notify/keepawake.c) holds all of that back but the button, while it's on.
+ *   Keep Awake (daemons/notify/keepawake.c) holds all of that back but the button, while it's on; so do programs that
+ *   ask for the screen to stay on (daemons/notify/holds.c), and those that ask for the computer alone hold back its
+ *   standing by and hibernating.
  * Also ending the session as Windows did: every window asked to close first; only when they've all
  * gone does Deskpad log off, shut down or restart (a window still asking to save stops it). */
 #include "deskpad.h"
@@ -37,7 +39,9 @@ static int sound_playing(void)   /* (a sound server that's hung isn't waited for
 /* ---- Keep Awake: on while someone owns its selection (which goes with whoever that is) ---- */
 
 static int awake, awake_event = -1;   /* (-1: not asked for yet) */
-static Atom a_awake;
+static int up;                        /* (the computer alone, by another selection: the screen does as it's set) */
+static long let_go;                   /* (when that was over: its time left alone counts from then) */
+static Atom a_awake, a_up;
 
 static void awake_watch(void)
 {
@@ -49,14 +53,27 @@ static void awake_watch(void)
 	if (!XFixesQueryExtension(dpy, &ev, &err))
 		return;
 	awake_event = ev + XFixesSelectionNotify;
-	XFixesSelectSelectionInput(dpy, root, a_awake, XFixesSetSelectionOwnerNotifyMask | XFixesSelectionWindowDestroyNotifyMask |
-	                                               XFixesSelectionClientCloseNotifyMask);
+	a_up = XInternAtom(dpy, "_DESKPAD_KEEP_RUNNING", False);
+	for (int i = 0; i < 2; i++)
+		XFixesSelectSelectionInput(dpy, root, i ? a_up : a_awake, XFixesSetSelectionOwnerNotifyMask |
+		                           XFixesSelectionWindowDestroyNotifyMask | XFixesSelectionClientCloseNotifyMask);
 	awake = XGetSelectionOwner(dpy, a_awake) != None;   /* (on already: Deskpad was started again) */
+	up = XGetSelectionOwner(dpy, a_up) != None;
 }
 
 int power_handle(XEvent *e)
 {
-	if (awake_event <= 0 || e->type != awake_event || ((XFixesSelectionNotifyEvent *)e)->selection != a_awake)
+	if (awake_event <= 0 || e->type != awake_event)
+		return 0;
+	if (((XFixesSelectionNotifyEvent *)e)->selection == a_up) {
+		int had = up;
+		up = ((XFixesSelectionNotifyEvent *)e)->owner != None;
+		if (had && !up)
+			let_go = now_ms();
+		next_check = 0;
+		return 1;
+	}
+	if (((XFixesSelectionNotifyEvent *)e)->selection != a_awake)
 		return 0;
 	int was = awake;
 	awake = ((XFixesSelectionNotifyEvent *)e)->owner != None;
@@ -165,7 +182,7 @@ int power_tick(void)
 		return (int)(next_check - now);
 	next_check = now + 5000;
 	int standby = settings.standby_minutes, hib = settings.hibernate_minutes;
-	if (awake)
+	if (awake || up)
 		standby = hib = 0;
 	int saver = !awake && *settings.saver && strcmp(settings.saver, "none");
 	if (!standby && !hib && !saver) {   /* (none of it's asked for: looked at again when something happens, the settings read say) */
@@ -176,6 +193,8 @@ int power_tick(void)
 	saver_tick(saver, idle);
 	if (!standby && !hib)
 		return 5000;
+	if (let_go && now - let_go < idle)
+		idle = now - let_go;
 	const char *what = NULL;
 	if (hib && idle >= hib * 60000L && (!standby || hib <= standby))
 		what = "hibernate";

@@ -618,6 +618,14 @@ static void draw_tiles(Pixmap d, BFont *f, BFont *b)   /* (the quick actions) */
 	line(d, PAD, qy, pw - PAD, qy, C_SHADOW);
 	line(d, PAD, qy + 1, pw - PAD, qy + 1, C_HILIGHT);
 	font_draw(b, &pbuf, PAD, qy + 6 + font_ascent(b), C_TEXT, _("Quick actions"), -1);
+	char who[200], by[300];
+	holds_names(who, sizeof who);
+	if (*who) {   /* (Keep Awake as if it were on, by programs that asked for it: who) */
+		/* TRANSLATORS: %s: the programs that keep the screen on, or the computer from going to sleep (Firefox, VLC) */
+		snprintf(by, sizeof by, _("Kept awake by %s"), who);
+		int room = pw - 3 * PAD - font_width(b, _("Quick actions"), -1), w = imin(font_width(f, by, -1), room);
+		font_draw_fit(f, &pbuf, pw - PAD - w, qy + 6 + font_ascent(b), room, C_TEXT, by);
+	}
 	for (int t = 0; t < NTILES; t++) {
 		int x, ty;
 		tile_rect(t, &x, &ty);
@@ -1004,7 +1012,7 @@ void center_gone(uint32_t id)   /* (its balloon closed: a click on it in the lis
 			hist[i].id = 0;
 }
 
-void center_awake_changed(void)
+void center_awake_changed(void)   /* (or who asks for the same) */
 {
 	tile_on[T_AWAKE] = keepawake_on();
 	panel_draw();   /* (nothing, when it isn't open) */

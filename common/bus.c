@@ -161,7 +161,11 @@ static int owner_signal(sd_bus_message *m, void *userdata, sd_bus_error *err)
 
 sd_bus_slot *bus_on_owner(const char *name, void (*cb)(int here, void *userdata), void *userdata)
 {
-	sd_bus *b = bus_system();
+	return bus_on_owner_of(bus_system(), name, cb, userdata);
+}
+
+sd_bus_slot *bus_on_owner_of(sd_bus *b, const char *name, void (*cb)(int here, void *userdata), void *userdata)
+{
 	Owner *o = b ? calloc(1, sizeof *o) : NULL;
 	if (!o)
 		return NULL;

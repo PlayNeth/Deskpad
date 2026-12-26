@@ -1128,6 +1128,7 @@ int main(int argc, char **argv)
 	center_start(invoke_default);
 	battery_start();
 	session_start();
+	holds_start();
 	devices_start();
 	lowdisk_start();
 	ui_run();

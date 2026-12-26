@@ -22357,3 +22357,6 @@ msgstr "البحث عن رمز تعبيري"
 
 msgid "There's something in the sheet's last rows or columns, and it would be pushed off its end. Clear or move it first."
 msgstr "هناك محتوى في آخر صفوف الورقة أو أعمدتها، وسيُدفع خارج نهايتها. امسحه أو انقله أولاً."
+
+msgid "Kept awake by %s"
+msgstr "يبقيه نشطاً: %s"

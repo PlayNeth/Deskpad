@@ -52,9 +52,16 @@ void keepawake_set(int on, int hours);
 int keepawake_on(void);
 void keepawake_menu(int x_root, int y_root);   /* (for how long, chosen from a menu there) */
 int keepawake_event(XEvent *e);
+void keepawake_held(int held);   /* (a program asks for the same: holds.c. Not shown as turned on) */
+
+/* holds.c: programs that ask for the screen to stay on: who they are, now ("Firefox, VLC"; "" none) */
+void holds_start(void);
+void holds_names(char *out, size_t n);
 
 /* session.c: deskpad-lock when logind says lock, or before sleeping (Display Properties > Screen Saver) */
 void session_start(void);
+void session_lock(void);
+int session_locked(void);   /* (a screen saver that asks for no password isn't) */
 
 /* devices.c: Device Connect and Device Disconnect, played when a USB device is plugged in or out */
 void devices_start(void);

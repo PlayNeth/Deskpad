@@ -22132,3 +22132,6 @@ msgstr "Szukaj emoji"
 
 msgid "There's something in the sheet's last rows or columns, and it would be pushed off its end. Clear or move it first."
 msgstr "W ostatnich wierszach lub kolumnach arkusza coś jest i zostałoby wypchnięte poza jego koniec. Najpierw to wyczyść lub przenieś."
+
+msgid "Kept awake by %s"
+msgstr "Aktywność podtrzymuje: %s"

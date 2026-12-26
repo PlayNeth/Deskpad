@@ -42,5 +42,7 @@ sd_bus_slot *bus_on_changed(const char *dest, const char *path, const char *ifac
 /* a service's name on the system bus: cb(1, userdata) when it comes or another takes its place, cb(0, userdata) when
    it goes. The slot as above. */
 sd_bus_slot *bus_on_owner(const char *name, void (*cb)(int here, void *userdata), void *userdata);
+/* the same on either bus: a program's own name there too (":1.42"), for when it leaves */
+sd_bus_slot *bus_on_owner_of(sd_bus *b, const char *name, void (*cb)(int here, void *userdata), void *userdata);
 
 #endif

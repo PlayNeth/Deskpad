@@ -1,6 +1,7 @@
 /* xdg-desktop-portal-deskpad: native XDG Desktop Portal backend for Deskpad using sd-bus.
  * Implements FileChooser (via deskpad-explorer --pick-file/--pick-folder/--save-file),
- * Screenshot & PickColor (via X11 + libpng / deskpad-screenshot), and Settings (color-scheme, accent, theme).
+ * Screenshot & PickColor (via X11 + libpng / deskpad-screenshot), Settings (color-scheme, accent, theme), and Inhibit
+ * (the screen kept on, the computer up: deskpad-notify does the holding, daemons/notify/holds.c).
  * The pickers run as children, so other calls are answered while one is open, and Request.Close ends one. */
 #define _GNU_SOURCE
 #include "config.h"
@@ -495,6 +496,141 @@ static int sc_pick_color(sd_bus_message *m, void *ud, sd_bus_error *err)
 	return 1;   /* (answered when it's clicked) */
 }
 
+/* ---------- Inhibit ---------- */
+
+enum { INHIBIT_LOGOUT = 1, INHIBIT_SWITCH = 2, INHIBIT_SUSPEND = 4, INHIBIT_IDLE = 8 };
+
+/* a request that's held till the app closes it (the portal does it for one that ends), or the portal itself goes */
+typedef struct Held {
+	struct Held *next;
+	sd_bus_slot *req, *left;
+	uint32_t cookie;   /* deskpad-notify's (0: nothing to hold back) */
+	char by[72];
+} Held;
+static Held *held;
+
+static int keeper(sd_bus *bus, sd_bus_message **reply, const char *method, const char *types, ...)
+{
+	sd_bus_message *m = NULL;
+	va_list ap;
+	va_start(ap, types);
+	int r = sd_bus_message_new_method_call(bus, &m, "org.deskpad.KeepAwake", "/org/deskpad/KeepAwake", "org.deskpad.KeepAwake", method);
+	if (r >= 0)
+		r = sd_bus_message_set_auto_start(m, 0);
+	if (r >= 0)
+		r = sd_bus_message_appendv(m, types, ap);
+	va_end(ap);
+	if (r >= 0)
+		r = reply ? sd_bus_call(bus, m, 2000000, NULL, reply) : sd_bus_send(bus, m, NULL);
+	sd_bus_message_unref(m);
+	return r;
+}
+
+static void held_drop(sd_bus *bus, Held *h)
+{
+	for (Held **p = &held; *p; p = &(*p)->next)
+		if (*p == h) {
+			*p = h->next;
+			break;
+		}
+	if (h->cookie)
+		keeper(bus, NULL, "Release", "u", h->cookie);
+	sd_bus_slot_unref(h->req);
+	sd_bus_slot_unref(h->left);
+	free(h);
+}
+
+static int held_close(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	Held *h = ud;
+	const char *by = sd_bus_message_get_sender(m);
+	if (!by || strcmp(by, h->by))   /* (the portal that asked: no one else) */
+		return sd_bus_error_set(err, SD_BUS_ERROR_ACCESS_DENIED, "Not this request's caller");
+	held_drop(sd_bus_message_get_bus(m), h);
+	return sd_bus_reply_method_return(m, "");
+}
+
+static int held_left(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)err;
+	const char *name, *old, *now;
+	if (sd_bus_message_read(m, "sss", &name, &old, &now) > 0 && !*now)
+		held_drop(sd_bus_message_get_bus(m), ud);
+	return 0;
+}
+
+static const sd_bus_vtable held_vtable[] = {
+    SD_BUS_VTABLE_START(0),
+    SD_BUS_METHOD("Close", "", "", held_close, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_VTABLE_END
+};
+
+/* the "reason" of an a{sv} (""), as the app words it */
+static const char *reason_of(sd_bus_message *m)
+{
+	const char *why = "", *k;
+	if (sd_bus_message_enter_container(m, 'a', "{sv}") < 0)
+		return why;
+	while (sd_bus_message_enter_container(m, 'e', "sv") > 0) {
+		if (sd_bus_message_read(m, "s", &k) <= 0 || strcmp(k, "reason") || sd_bus_message_read(m, "v", "s", &why) < 0)
+			sd_bus_message_skip(m, "v");
+		sd_bus_message_exit_container(m);
+	}
+	sd_bus_message_exit_container(m);
+	return why;
+}
+
+static int in_inhibit(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)ud;
+	const char *handle, *app_id, *parent, *by = sd_bus_message_get_sender(m);
+	uint32_t flags;
+	int r = sd_bus_message_read(m, "ossu", &handle, &app_id, &parent, &flags);
+	if (r < 0)
+		return r;
+	const char *why = reason_of(m);
+	Held *h = by && strlen(by) < sizeof h->by ? calloc(1, sizeof *h) : NULL;
+	if (!h)
+		return -ENOMEM;
+	snprintf(h->by, sizeof h->by, "%s", by);
+	h->next = held, held = h;
+	sd_bus *bus = sd_bus_message_get_bus(m);
+	/* (logging off and changing users aren't things that happen by themselves here: a window that's asking to save is
+	   what stops those) */
+	if (flags & (INHIBIT_IDLE | INHIBIT_SUSPEND)) {
+		sd_bus_message *reply = NULL;
+		if (keeper(bus, &reply, "Hold", "ssb", app_id, why, (flags & INHIBIT_IDLE) != 0) < 0 ||
+		    sd_bus_message_read(reply, "u", &h->cookie) < 0) {
+			sd_bus_message_unref(reply);
+			held_drop(bus, h);
+			return sd_bus_error_set(err, SD_BUS_ERROR_FAILED, "deskpad-notify isn't there to hold it");
+		}
+		sd_bus_message_unref(reply);
+	}
+	char match[300];
+	snprintf(match, sizeof match, "type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',"
+	         "member='NameOwnerChanged',arg0='%s'", by);
+	if ((r = sd_bus_add_object_vtable(bus, &h->req, handle, "org.freedesktop.impl.portal.Request", held_vtable, h)) < 0 ||
+	    (r = sd_bus_add_match(bus, &h->left, match, held_left, h)) < 0) {
+		held_drop(bus, h);
+		return r;
+	}
+	return sd_bus_reply_method_return(m, "");
+}
+
+/* telling an app of the session's state (locked, about to end): not something this has */
+static int in_monitor(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)ud, (void)err;
+	return sd_bus_reply_method_return(m, "u", 2u);
+}
+
+static int in_nothing(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)ud, (void)err;
+	return sd_bus_reply_method_return(m, "");
+}
+
 /* ---------- Settings ---------- */
 
 static void load_theme_strings(char *gtk, size_t gn, char *icon, size_t in, char *cursor, size_t cn,
@@ -746,6 +882,15 @@ static const sd_bus_vtable st_vtable[] = {
     SD_BUS_VTABLE_END
 };
 
+static const sd_bus_vtable in_vtable[] = {
+    SD_BUS_VTABLE_START(0),
+    SD_BUS_METHOD("Inhibit", "ossua{sv}", "", in_inhibit, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_METHOD("CreateMonitor", "ooss", "u", in_monitor, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_METHOD("QueryEndResponse", "o", "", in_nothing, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_SIGNAL("StateChanged", "oa{sv}", 0),
+    SD_BUS_VTABLE_END
+};
+
 static volatile sig_atomic_t running = 1;
 static void on_sig(int s) { (void)s; running = 0; }
 
@@ -760,7 +905,7 @@ int main(void)
 		fprintf(stderr, "xdg-desktop-portal-deskpad: cannot connect to session bus: %s\n", strerror(-r));
 		return 1;
 	}
-	sd_bus_slot *s1 = NULL, *s2 = NULL, *s3 = NULL;
+	sd_bus_slot *s1 = NULL, *s2 = NULL, *s3 = NULL, *s4 = NULL;
 	r = sd_bus_add_object_vtable(bus, &s1, "/org/freedesktop/portal/desktop",
 	                             "org.freedesktop.impl.portal.FileChooser", fc_vtable, (void *)(uintptr_t)4);
 	if (r >= 0)
@@ -770,12 +915,16 @@ int main(void)
 		r = sd_bus_add_object_vtable(bus, &s3, "/org/freedesktop/portal/desktop",
 		                             "org.freedesktop.impl.portal.Settings", st_vtable, (void *)(uintptr_t)2);
 	if (r >= 0)
+		r = sd_bus_add_object_vtable(bus, &s4, "/org/freedesktop/portal/desktop",
+		                             "org.freedesktop.impl.portal.Inhibit", in_vtable, NULL);
+	if (r >= 0)
 		r = sd_bus_request_name(bus, "org.freedesktop.impl.portal.desktop.deskpad", SD_BUS_NAME_REPLACE_EXISTING);
 	if (r < 0) {
 		fprintf(stderr, "xdg-desktop-portal-deskpad: setup failed: %s\n", strerror(-r));
 		sd_bus_slot_unref(s1);
 		sd_bus_slot_unref(s2);
 		sd_bus_slot_unref(s3);
+		sd_bus_slot_unref(s4);
 		sd_bus_unref(bus);
 		return 1;
 	}
@@ -820,9 +969,12 @@ int main(void)
 	for (int i = 0; i < MAX_JOBS; i++)   /* (no one to answer to now: the pickers go too) */
 		if (jobs[i].call)
 			kill(jobs[i].pid, SIGTERM);
+	while (held)
+		held_drop(bus, held);
 	sd_bus_slot_unref(s1);
 	sd_bus_slot_unref(s2);
 	sd_bus_slot_unref(s3);
+	sd_bus_slot_unref(s4);
 	sd_bus_unref(bus);
 	return 0;
 }

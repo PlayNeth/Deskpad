@@ -3,7 +3,8 @@
  * of coffee by the clock shows it's on, and a click on that turns it off. What's asked for by hand (locking, standing
  * by) and what closing a laptop's lid does stay as they are.
  * Deskpad itself does the holding back (src/power.c): it's on for as long as this program owns the selection
- * _DESKPAD_KEEP_AWAKE. So it can't outlast this program, nor the session. */
+ * _DESKPAD_KEEP_AWAKE (which it does too, without the cup, while a program asks for the screen to stay on: holds.c). So
+ * it can't outlast this program, nor the session. */
 #define _GNU_SOURCE
 #include "notify.h"
 #include "config.h"
@@ -24,6 +25,26 @@ static long long up_s(void)   /* (the time the computer's been on, asleep too: a
 	struct timespec t;
 	clock_gettime(CLOCK_BOOTTIME, &t);
 	return t.tv_sec;
+}
+
+/* the selection held while it's on, or while some program asks for the same (holds.c) */
+static int held;
+
+static void hold(void)
+{
+	static int owned;
+	Display *dpy = ui_display();
+	if (owned == (on || held))
+		return;
+	owned = on || held;
+	XSetSelectionOwner(dpy, XInternAtom(dpy, "_DESKPAD_KEEP_AWAKE", False), owned ? notify_owner()->xwin : None, CurrentTime);
+	XFlush(dpy);
+}
+
+void keepawake_held(int want)
+{
+	held = want;
+	hold();
 }
 
 static void draw(Surface *s)
@@ -98,18 +119,16 @@ static void ends(void *arg)   /* (looked at once a minute at the least: this tim
 
 void keepawake_set(int want, int for_hours)
 {
-	Display *dpy = ui_display();
-	Atom sel = XInternAtom(dpy, "_DESKPAD_KEEP_AWAKE", False);
 	ui_timer_cancel(ends, NULL);
 	on = want, hours = want ? for_hours : 0;
 	until = hours ? up_s() + hours * 3600LL : 0;
-	XSetSelectionOwner(dpy, sel, on ? notify_owner()->xwin : None, CurrentTime);
+	hold();
 	cup.title = _("Keep Awake");
 	trayicon_show(&cup, on);
 	if (until)
 		ends(NULL);
 	center_awake_changed();
-	XFlush(dpy);
+	XFlush(ui_display());
 }
 
 int keepawake_on(void)

@@ -22,7 +22,7 @@
 
 static int inhibit_fd = -1;
 
-static void lock_now(void)
+void session_lock(void)
 {
 	sys_spawn((char *const[]){"deskpad-lock", NULL});
 }
@@ -64,13 +64,13 @@ static void release(void *arg)
 static int on_lock(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
 	(void)m, (void)ud, (void)err;
-	lock_now();
+	session_lock();
 	return 0;
 }
 
 /* the lock's window up (it owns _DESKPAD_LOCK as it covers the screen) and saying it's locked (a screen saver
    without a password isn't) */
-static int locked(void)
+int session_locked(void)
 {
 	Display *d = ui_display();
 	Atom a = XInternAtom(d, "_DESKPAD_LOCK", False), type;
@@ -94,7 +94,7 @@ static void wait_locked(void *arg)
 	(void)arg;
 	if (++waited >= 60)
 		release(NULL);
-	else if (locked())   /* (a moment more: its window drawn) */
+	else if (session_locked())   /* (a moment more: its window drawn) */
 		ui_timer(300, release, NULL);
 	else
 		ui_timer(50, wait_locked, NULL);
@@ -107,7 +107,7 @@ static int on_sleep(sd_bus_message *m, void *ud, sd_bus_error *err)
 	if (sd_bus_message_read(m, "b", &going) < 0)
 		return 0;
 	if (going && lock_on_sleep()) {
-		lock_now();   /* (a screen saver running: it's told to ask for the password) */
+		session_lock();   /* (a screen saver running: it's told to ask for the password) */
 		waited = 0;
 		ui_timer_cancel(wait_locked, NULL);
 		wait_locked(NULL);
@@ -117,8 +117,8 @@ static int on_sleep(sd_bus_message *m, void *ud, sd_bus_error *err)
 		ui_timer_cancel(wait_locked, NULL);   /* (anything left from before it slept: done with) */
 		ui_timer_cancel(release, NULL);
 		release(NULL);
-		if (lock_on_sleep() && !locked())   /* (it slept before the lock was up, or without asking) */
-			lock_now();
+		if (lock_on_sleep() && !session_locked())   /* (it slept before the lock was up, or without asking) */
+			session_lock();
 		inhibit();   /* (awake again: held for the next time) */
 	}
 	return 0;

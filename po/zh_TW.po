@@ -21982,3 +21982,6 @@ msgstr "搜尋表情符號"
 
 msgid "There's something in the sheet's last rows or columns, and it would be pushed off its end. Clear or move it first."
 msgstr "工作表的最後幾列或幾欄中有內容，會被推出工作表結尾。請先清除或移動它。"
+
+msgid "Kept awake by %s"
+msgstr "由 %s 保持喚醒"
