@@ -15,7 +15,7 @@
 #   BUS=1                   the sweeps with the private D-Bus buses and the fake services on them (harness/bus)
 T=$(dirname "$(readlink -f "$0")")
 R=$(dirname "$T")
-STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest slidetest desktest montest exptest imtest pastetest emojitest cleantest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest badfiles libtest barcheck"
+STEPS="compilers asan plain sweep100 sweep150 wallcheck wallpreview pocheck helpcheck iconcheck installcheck filetest sheettest writetest roundtrip syntest proof comptest oratest psdtest fxtest mmfxtest overtest mtptest traytest fadetest blinktest shadowtest opentest idletest awaketest slidetest desktest montest exptest imtest pastetest emojitest cleantest accesstest cliptest warptest pivottest mmkeys paintkeys projtest mmtest playtest fwtest badfiles libtest barcheck"
 case ${1:-all} in
 -l) echo $STEPS | tr ' ' '\n'; exit 0;;
 -*) sed -n '2,/^T=/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 0;;
@@ -388,6 +388,22 @@ step() {
 			sess_stop
 		else
 			line "idletest: 1 (the session didn't start)"; bad
+		fi;;
+	# (a controller played with, and programs that ask for the screen to stay on: the desktop it's given is ended, for one of its own)
+	awaketest)
+		m=$(missing $XSERVER dbus-daemon) && { skip awaketest "$m"; return; }
+		need_fix || { skip awaketest "the plain build and what's made from it (see $LOG/install.log)"; return; }
+		rm -rf "$WORK/awaketest"; mkdir -p "$WORK/awaketest"
+		for m in libsystemd libelogind basu; do pkg-config --exists $m && break; done
+		cc -O2 -o "$WORK/awaketest/state" "$T/awaketest/state.c" -lX11 -lXext > "$LOG/awaketest.txt" 2>&1 &&
+			cc -shared -fPIC -O1 -o "$WORK/awaketest/dpms.so" "$T/awaketest/dpms.c" >> "$LOG/awaketest.txt" 2>&1 &&
+			cc -O2 -I"$R/common" $(pkg-config --cflags $m) -o "$WORK/awaketest/ask" "$T/awaketest/ask.c" $(pkg-config --libs $m) >> "$LOG/awaketest.txt" 2>&1 ||
+			{ line "awaketest: 1 (its programs didn't build)"; bad; return; }
+		if sess_start 1024x768 "$WORK/plain" "$LOG/wm.log" "$WORK/alone"; then
+			simple awaketest problems sess python3 "$T/awaketest/awaketest.py" "$WORK/plain" "$WORK/awaketest" $WMPID
+			sess_stop
+		else
+			line "awaketest: 1 (the session didn't start)"; bad
 		fi;;
 	opentest)
 		m=$(missing $XSERVER xdotool) && { skip opentest "$m"; return; }
