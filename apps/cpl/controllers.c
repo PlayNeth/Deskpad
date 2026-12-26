@@ -250,6 +250,7 @@ static void open_props(Widget *wd)
 	memset(buttons, 0, sizeof buttons);
 	naxes = nbuttons = 0;
 	js_fd = open(pad.js, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+	int denied = js_fd < 0 && errno == EACCES;
 	if (js_fd >= 0) {
 		unsigned char a = 0, b = 0;
 		ioctl(js_fd, JSIOCGAXES, &a);
@@ -270,7 +271,8 @@ static void open_props(Widget *wd)
 	buttons_w = ui_add(w, UI_CUSTOM, px + 12, py + 198, pw - 24, ph - 206, "");
 	buttons_w->draw = draw_buttons;
 	ui_on_page(buttons_w, props->tabs, 0);
-	if (js_fd < 0 && errno == EACCES)
+	axes_w->hidden = denied;   /* (it would say it isn't connected, in the same place) */
+	if (denied)
 		ui_on_page(ui_add(w, UI_LABEL, px + 12, py + 50, pw - 24, 30, _("This controller can't be read: no permission "
 		                                                              "for its joystick device.")), props->tabs, 0);
 
