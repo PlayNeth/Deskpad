@@ -276,7 +276,7 @@ static void adv_value(Widget *w)
 	if (w == P->adv_combo)
 		a->choice = w->value;
 	else
-		snprintf(a->text, sizeof a->text, "%.127s", w->text);
+		snprintf(a->text, sizeof a->text, "%s", w->text);
 	np_touched(w);
 	if (w == P->adv_combo && a->id == A_CLONE)
 		adv_show();

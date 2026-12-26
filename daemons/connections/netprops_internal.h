@@ -28,7 +28,7 @@ enum { A_SPEED, A_MTU, A_CLONE, A_LOCK, A_WOL, A_BSSID, A_BAND, A_CHANNEL, A_POW
 
 typedef struct {
 	int id, choice;
-	char text[128];
+	char text[FORM_LEN];
 } Adv;
 
 typedef struct {
