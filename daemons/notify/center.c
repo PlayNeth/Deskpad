@@ -219,7 +219,7 @@ static void launch(const char *const argv[])
 	sys_spawn((char *const *)argv);
 }
 
-/* a short command's first line (pactl's answers): 0 when it ran */
+
 /* whether the sound's muted, asked of pactl without waiting for it (a sound server that hangs would hang the panel) */
 static int mute_fd = -1;
 static pid_t mute_pid;

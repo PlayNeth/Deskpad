@@ -6,6 +6,7 @@
 #define _GNU_SOURCE
 #include "conn.h"
 #include "net.h"
+#include "util.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -21,12 +22,12 @@ static struct {
 	int type, soft, hard;
 } radios[MAX_RADIOS];
 static int nradios, fd = -1;
-static int fallback_on;
+static int fallback_on;   /* (airplane mode through NetworkManager and BlueZ: /dev/rfkill couldn't be written) */
+
 static const char *dev_path(void)
 {
-	const char *p = getenv("DESKPAD_RFKILL");
-	return p && *p ? p : "/dev/rfkill";
-}   /* (airplane mode through NetworkManager and BlueZ: /dev/rfkill couldn't be written) */
+	return env_or("DESKPAD_RFKILL", "/dev/rfkill");
+}
 
 /* the kernel's events: one per radio when opened (op ADD), then each change; 8 bytes or more (newer kernels add
    fields at the end) */
