@@ -177,6 +177,7 @@ void client_update_title(Client *c)
 		snprintf(c->title, sizeof c->title, _("Untitled"));
 }
 
+static void focus_next_down(const Client *but);
 static void maximized_geometry(Client *c);
 static void snapped_geometry(Client *c, int side, int m);
 
@@ -843,14 +844,7 @@ void unmanage(Client *c, int how)
 	free(c->place_key);
 	if (active == c) {
 		active = NULL;
-		/* like Windows: the next window down on this desktop gets the focus */
-		for (int i = 0; i < nstack; i++)
-			if (!stack[i]->iconic && client_on_desktop(stack[i], cur_desktop)) {
-				client_focus(stack[i]);
-				break;
-			}
-		if (!active)
-			client_focus(NULL);
+		focus_next_down(NULL);
 	}
 	free(c);
 	clients_update_ewmh();
@@ -962,6 +956,19 @@ void client_focus(Client *c)
 	taskbar_draw();
 }
 
+/* like Windows: the next window down on this desktop gets the focus, but `but` (going) and those that never take the
+   keyboard; with none, no window has it */
+static void focus_next_down(const Client *but)
+{
+	for (int i = 0; i < nstack; i++)
+		if (stack[i] != but && !stack[i]->iconic && client_on_desktop(stack[i], cur_desktop) &&
+		    (stack[i]->accepts_input || stack[i]->can_take_focus)) {
+			client_focus(stack[i]);
+			return;
+		}
+	client_focus(NULL);
+}
+
 /* above everything else: it, or a dialog of one that is */
 static int stays_above(const Client *c)
 {
@@ -1048,15 +1055,8 @@ void client_iconify(Client *c)
 	stack_remove(c);
 	if (nstack < (int)(sizeof stack / sizeof *stack))
 		stack[nstack++] = c;
-	if (active == c) {
-		Client *next = NULL;
-		for (int i = 0; i < nstack; i++)
-			if (stack[i] != c && !stack[i]->iconic && client_on_desktop(stack[i], cur_desktop)) {
-				next = stack[i];
-				break;
-			}
-		client_focus(next);
-	}
+	if (active == c)
+		focus_next_down(c);
 	taskbar_draw();
 }
 
@@ -1526,15 +1526,8 @@ void client_set_desktop(Client *c, int d)
 		c->ignore_unmaps++;
 		XUnmapWindow(dpy, c->frame);
 		XUnmapWindow(dpy, c->win);
-		if (active == c) {
-			Client *next = NULL;
-			for (int i = 0; i < nstack; i++)
-				if (stack[i] != c && !stack[i]->iconic && client_on_desktop(stack[i], cur_desktop)) {
-					next = stack[i];
-					break;
-				}
-			client_focus(next);
-		}
+		if (active == c)
+			focus_next_down(c);
 	} else if (!was_vis && now_vis) {
 		XMapWindow(dpy, c->win);
 		XMapWindow(dpy, c->frame);
@@ -1565,13 +1558,7 @@ void desktop_switch(int d)
 			XUnmapWindow(dpy, c->win);
 		}
 	}
-	Client *next = NULL;
-	for (int i = 0; i < nstack; i++)
-		if (!stack[i]->iconic && client_on_desktop(stack[i], cur_desktop)) {
-			next = stack[i];
-			break;
-		}
-	client_focus(next);
+	focus_next_down(NULL);
 	update_desktop_ewmh();
 	taskbar_draw();
 }
@@ -1634,13 +1621,7 @@ void desktop_remove_current(void)
 			XMapWindow(dpy, c->frame);
 		}
 	}
-	Client *next = NULL;
-	for (int i = 0; i < nstack; i++)
-		if (!stack[i]->iconic && client_on_desktop(stack[i], cur_desktop)) {
-			next = stack[i];
-			break;
-		}
-	client_focus(next);
+	focus_next_down(NULL);
 	update_desktop_ewmh();
 	taskbar_draw();
 }
