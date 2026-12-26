@@ -5,6 +5,7 @@
  * the wall's. A seek bumps the serial: whatever was queued before it is dropped wherever it is. */
 #define _GNU_SOURCE
 #include "media.h"
+#include "config.h"
 #include "ffdec.h"
 #include "util.h"
 
@@ -335,15 +336,9 @@ static void sub_packet(Media *m, int track, AVPacket *pkt, AVRational tb, double
 /* is a subtitle file's text neither UTF-8 nor UTF-16? (An old .srt's: Windows-1252, as Notepad takes it) */
 static int sub_ansi(const char *path)
 {
-	enum { MOST = 8 << 20 };
-	FILE *f = fopen(path, "rb");
-	char *s = f ? malloc(MOST) : NULL;
-	size_t n = s ? fread(s, 1, MOST, f) : 0;
-	int marked = n > 1 && (!memcmp(s, "\xff\xfe", 2) || !memcmp(s, "\xfe\xff", 2));
-	int ansi = n < MOST && !marked && !utf8_is(s, n);
+	char *s = config_read_text(path, 8 << 20);
+	int ansi = s && strncmp(s, "\xff\xfe", 2) && strncmp(s, "\xfe\xff", 2) && !utf8_is(s, strlen(s));
 	free(s);
-	if (f)
-		fclose(f);
 	return ansi;
 }
 
