@@ -793,7 +793,9 @@ static void st_add(Widget *w)
 		}
 	int i = doc->nstyle;
 	char id[16];
-	snprintf(id, sizeof id, "Own%d", i);
+	for (int n = i, k = 0; k < doc->nstyle; k++)   /* (one no other has: a file's may have come with some of ours) */
+		if (snprintf(id, sizeof id, "Own%d", n), !strcmp(doc->style[k].id, id))
+			n++, k = -1;
 	Style *n = doc_style(doc, st_new->text, id);
 	const Style *of = &doc->style[set_of(caret.p)->style];
 	n->look = of->look, n->set = of->set, n->used = 1, n->set.style = (uint16_t)i;
