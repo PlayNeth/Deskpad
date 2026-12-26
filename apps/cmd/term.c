@@ -142,18 +142,20 @@ Term *term_new(int cols, int rows, int history, void (*out)(const char *s, size_
 }
 
 /* another size. The lines keep what they have (cut or filled out at their ends); with fewer rows the top ones
- * scroll off into what's kept, enough to keep the cursor on the screen. */
+ * scroll off into what's kept, enough to keep the cursor on the screen: the main screen's too, where the cursor will be
+ * again, while a program has the alternate one. */
 void term_resize(Term *t, int cols, int rows)
 {
 	if (cols < 2 || rows < 1 || (cols == t->cols && rows == t->rows))
 		return;
 	int drop = t->y >= rows ? t->y - rows + 1 : 0;
-	if (drop && !t->alt)
-		for (int i = 0; i < drop; i++)
-			remember(t, t->line[i]);
+	int hidden = t->alt && t->saved[0].y >= rows ? t->saved[0].y - rows + 1 : 0;
+	for (int i = 0; i < (t->alt ? hidden : drop); i++)
+		remember(t, t->alt ? t->other[i] : t->line[i]);
+	t->saved[0].y -= hidden;
 	for (int s = 0; s < 2; s++) {
 		Cell **old = s ? t->other : t->line, **nw = calloc((size_t)rows, sizeof *nw);
-		int shift = s == 0 ? drop : 0;
+		int shift = s == 0 ? drop : hidden;
 		if (!nw)
 			abort();
 		for (int y = 0; y < rows; y++) {
