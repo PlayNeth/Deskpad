@@ -36,10 +36,8 @@ uint16_t pen(void)
 		return pen_now;
 	Pos a = first();
 	const Para *p = para_at(a.p);
-	if (!p->n)
-		return look_rev(doc, p->look, 0);
 	int at = chosen() || !a.at ? a.at : on_char(p->t, p->n, a.at, 1);
-	uint16_t k = para_look_at(p, at);
+	uint16_t k = para_look_at(p, at);   /* (an empty paragraph's own: that of the last thing that was in it, a picture or a note's number perhaps) */
 	const Look *l = &doc->look[k];
 	if (l->pic || l->field || l->drawn || (l->link && (a.at == p->n || para_look_at(p, a.at) != k || !a.at))) {   /* (typed beside a picture, or after a link: not part of it) */
 		Look o = *l;
