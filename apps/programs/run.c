@@ -794,8 +794,8 @@ static void rv_got(int ok, const char *out, void *arg)
 	/* (its lines, each tab four spaces: the script's indents kept) */
 	size_t len = ok && out ? strlen(out) : 0;
 	char *copy = malloc(len * 4 + 1);
-	const char *lines[2000];
-	int n = 0;
+	const char *none[1], **lines = NULL;
+	int n = 0, most = 1;
 	if (copy) {
 		size_t o = 0;
 		for (size_t i = 0; i < len; i++)
@@ -804,8 +804,11 @@ static void rv_got(int ok, const char *out, void *arg)
 			else
 				copy[o++] = out[i];
 		copy[o] = 0;
+		for (const char *c = copy; (c = strchr(c, '\n')); c++)
+			most++;
+		lines = malloc((size_t)most * sizeof *lines);   /* (all of them: what isn't shown would be run unseen) */
 	}
-	for (char *ln = copy, *nx; ln && *ln && n < 2000; ln = nx) {
+	for (char *ln = copy, *nx; lines && *ln; ln = nx) {
 		nx = strchr(ln, '\n');
 		if (nx)
 			*nx++ = 0;
@@ -815,11 +818,13 @@ static void rv_got(int ok, const char *out, void *arg)
 		lines[n++] = ln;
 	}
 	if (!ok || !n) {
-		lines[0] = _("The build script couldn't be downloaded.");
-		n = 1;
-	} else
+		none[0] = _("The build script couldn't be downloaded.");
+		ui_set_items(rv_list, none, 1);
+	} else {
 		rv_ok->disabled = 0;
-	ui_set_items(rv_list, lines, n);
+		ui_set_items(rv_list, lines, n);
+	}
+	free(lines);
 	free(copy);
 	ui_redraw(rv);
 }
