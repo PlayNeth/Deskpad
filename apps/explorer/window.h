@@ -7,7 +7,7 @@
 #include <limits.h>
 
 #define MAX_HISTORY 64
-#define MAX_SEL 4096
+#define MAX_SEL 65536   /* (what's looked at for the menus and the bars; what's done is done to all: selected_paths) */
 
 enum { TB_BACK, TB_FWD, TB_UP, TB_SEP1, TB_CUT, TB_COPY, TB_PASTE, TB_DELETE, TB_SEP2, TB_VIEWS, NTB };
 

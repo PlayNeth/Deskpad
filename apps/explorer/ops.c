@@ -49,7 +49,7 @@ void clip_lost(void)
 /* the selected paths (malloc'd, each too); how many */
 int selected_paths(char ***out)
 {
-	int sel[MAX_SEL], n = selected(sel, MAX_SEL), k = 0;
+	int *sel = malloc((size_t)(nents + 1) * sizeof *sel), n = sel ? selected(sel, nents) : 0, k = 0;
 	char **v = calloc((size_t)(n ? n : 1), sizeof *v);
 	for (int i = 0; v && i < n; i++) {
 		char p[PATH_MAX];
@@ -57,6 +57,7 @@ int selected_paths(char ***out)
 		if (*p && (v[k] = strdup(p)))
 			k++;
 	}
+	free(sel);
 	*out = v;
 	return k;
 }
@@ -193,24 +194,15 @@ static void confirmed_delete(int yes, void *arg)
 
 void do_delete(int forever)
 {
-	int sel[MAX_SEL], n = selected(sel, MAX_SEL);
-	if (!n || npending || in_computer)
+	if (npending || in_computer)
 		return;
-	if (in_trash)   /* (out of the Trash: for good) */
-		forever = 1;
-	pending = calloc((size_t)n, sizeof *pending);
-	if (!pending)
-		return;
-	for (int i = 0; i < n; i++) {
-		char p[PATH_MAX];
-		path_of(sel[i], p, sizeof p);
-		if (*p && (pending[npending] = strdup(p)))
-			npending++;
-	}
-	if (!npending) {
+	int n = npending = selected_paths(&pending);
+	if (!n) {
 		free_pending();
 		return;
 	}
+	if (in_trash)   /* (out of the Trash: for good) */
+		forever = 1;
 	int no_trash = 1;   /* (a phone's or a camera's files: no Trash there, so asked about for good straight away) */
 	for (int i = 0; i < npending && no_trash; i++)
 		no_trash = fs_no_trash(pending[i]);
@@ -220,7 +212,7 @@ void do_delete(int forever)
 	char msg[512];
 	if (n == 1)
 		snprintf(msg, sizeof msg, forever ? _("Are you sure you want to delete '%s' for good?") :
-		                                    _("Are you sure you want to send '%s' to the Trash?"), ents[sel[0]].name);
+		                                    _("Are you sure you want to send '%s' to the Trash?"), strrchr(pending[0], '/') + 1);
 	else
 		snprintf(msg, sizeof msg, forever ? P_("Are you sure you want to delete these %d items for good?",
 		                                       "Are you sure you want to delete these %d items for good?", n) :
