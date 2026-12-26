@@ -4,6 +4,7 @@
  * The pickers run as children, so other calls are answered while one is open, and Request.Close ends one. */
 #define _GNU_SOURCE
 #include "config.h"
+#include "util.h"
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -31,14 +32,7 @@
 static void path_to_uri(const char *path, char *out, size_t n)
 {
 	size_t o = (size_t)snprintf(out, n, "file://");
-	for (const unsigned char *p = (const unsigned char *)path; *p && o + 4 < n; p++) {
-		if (isalnum(*p) || *p == '/' || *p == '-' || *p == '_' || *p == '.' || *p == '~')
-			out[o++] = (char)*p;
-		else
-			o += (size_t)snprintf(out + o, n - o, "%%%02X", *p);
-	}
-	if (o < n)
-		out[o] = 0;
+	url_escape(path, out + o, n - o, "");
 }
 
 /* a name the app suggests for saving: a file's name alone, which shows as it is (no folders, no line breaks or other

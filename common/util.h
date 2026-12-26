@@ -63,6 +63,40 @@ static inline int hexval(int c)   /* (-1: it isn't a hexadecimal digit) */
 	return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
 }
 
+/* %-escaped, as addresses have it: everything but letters, digits, -_.~/ and `also`. How long it is */
+static inline size_t url_escape(const char *s, char *out, size_t n, const char *also)
+{
+	size_t o = 0;
+	for (; *s && o + 4 < n; s++) {
+		unsigned char c = (unsigned char)*s;
+		if (isalnum(c) || strchr("-_.~/", c) || strchr(also, c))
+			out[o++] = (char)c;
+		else
+			o += (size_t)snprintf(out + o, n - o, "%%%02X", c);
+	}
+	if (n)
+		out[o] = 0;
+	return o;
+}
+
+/* and back, up to the first of `ends` (a %00 is none: it stays as it's written) */
+static inline size_t url_unescape(const char *s, char *out, size_t n, const char *ends)
+{
+	size_t o = 0;
+	for (; *s && !strchr(ends, *s) && o + 1 < n; s++) {
+		int hi = *s == '%' ? hexval((unsigned char)s[1]) : -1, lo = hi < 0 ? -1 : hexval((unsigned char)s[2]);
+		if (lo >= 0 && hi + lo)
+			out[o++] = (char)(hi * 16 + lo), s += 2;
+		else
+			out[o++] = *s;
+	}
+	if (n)
+		out[o] = 0;
+	return o;
+}
+
+static inline int imin(int a, int b) { return a < b ? a : b; }
+static inline int imax(int a, int b) { return a > b ? a : b; }
 static inline int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 static inline const char *path_name(const char *path)   /* (its last part) */

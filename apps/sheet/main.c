@@ -364,14 +364,9 @@ void set_zoom(int p)
 
 static void update_title(void)
 {
-	static char was[PATH_MAX + 64];
 	char t[PATH_MAX + 64];
 	snprintf(t, sizeof t, "%s%s - Deskpad Sheet", book_changed(book) ? "*" : "", *path ? path_name(path) : _("Untitled"));
-	if (strcmp(t, was)) {
-		snprintf(was, sizeof was, "%s", t);
-		XStoreName(ui_display(), win->xwin, t);
-		XChangeProperty(ui_display(), win->xwin, XInternAtom(ui_display(), "_NET_WM_NAME", False), XInternAtom(ui_display(), "UTF8_STRING", False), 8, PropModeReplace, (unsigned char *)t, (int)strlen(t));
-	}
+	ui_set_title(win, t);
 }
 
 void state_changed(void)

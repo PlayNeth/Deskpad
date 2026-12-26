@@ -794,32 +794,15 @@ static void unpinned_path(char *out, size_t n)
 /* "file:///a%20b label": the path ("/a b"), or 0 when it isn't a local one */
 static int uri_path(const char *line, char *out, size_t n)
 {
-	if (strncmp(line, "file://", 7))
+	if (strncmp(line, "file:///", 8))   /* (file://host/...: not this computer's) */
 		return 0;
-	const char *p = line + 7;
-	if (*p != '/')   /* (file://host/...: not this computer's) */
-		return 0;
-	size_t k = 0;
-	for (; *p && *p != ' ' && *p != '\n' && k + 1 < n; p++) {
-		if (*p == '%' && isxdigit((unsigned char)p[1]) && isxdigit((unsigned char)p[2])) {
-			out[k++] = (char)(hexval((unsigned char)p[1]) * 16 + hexval((unsigned char)p[2]));
-			p += 2;
-		} else
-			out[k++] = *p;
-	}
-	out[k] = 0;
-	return k > 0 && !memchr(out, 0, k);
+	return url_unescape(line + 7, out, n, " \n") > 0;
 }
 
 static void path_uri(const char *path, char *out, size_t n)
 {
 	size_t k = (size_t)snprintf(out, n, "file://");
-	for (const unsigned char *p = (const unsigned char *)path; *p && k + 4 < n; p++)
-		if (isalnum(*p) || strchr("/-._~!$&'()*+,;=:@", *p))
-			out[k++] = (char)*p;
-		else
-			k += (size_t)snprintf(out + k, n - k, "%%%02X", *p);
-	out[k] = 0;
+	url_escape(path, out + k, n - k, "!$&'()*+,;=:@");
 }
 
 /* a file's lines, each malloc'd, with room for one more at the end (NULL when there's none): *n of them */

@@ -402,10 +402,7 @@ static void title(void)
 	char t[600];
 	const char *name = *P.path ? path_name(P.path) : _("untitled");
 	snprintf(t, sizeof t, "%s%.400s - %s", P.modified ? "*" : "", name, _("Paint"));
-	Display *d = ui_display();
-	XStoreName(d, win->xwin, t);
-	XChangeProperty(d, win->xwin, XInternAtom(d, "_NET_WM_NAME", False), XInternAtom(d, "UTF8_STRING", False), 8,
-	                PropModeReplace, (unsigned char *)t, (int)strlen(t));
+	ui_set_title(win, t);
 }
 
 /* ---------- files ---------- */

@@ -1253,7 +1253,6 @@ static void layout(UiWindow *u)
 
 void refresh(void)
 {
-	static char was[PATH_MAX + 64];
 	char t[PATH_MAX + 64];
 	if (!win)
 		return;
@@ -1261,11 +1260,7 @@ void refresh(void)
 		setf(t, sizeof t, "%s%s - %s", unsaved() ? "*" : "", base_name(), _("Deskpad Folio"));
 	else
 		setf(t, sizeof t, "%s", _("Deskpad Folio"));
-	if (strcmp(t, was)) {
-		setf(was, sizeof was, "%s", t);
-		XStoreName(ui_display(), win->xwin, t);
-		XChangeProperty(ui_display(), win->xwin, XInternAtom(ui_display(), "_NET_WM_NAME", False), XInternAtom(ui_display(), "UTF8_STRING", False), 8, PropModeReplace, (unsigned char *)t, (int)strlen(t));
-	}
+	ui_set_title(win, t);
 	if (win->focus != page_e) {
 		*t = 0;
 		if (src)

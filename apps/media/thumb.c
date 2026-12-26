@@ -39,15 +39,7 @@ static void uri_to_path(const char *in, char *out, size_t n)
 	const char *p = in + 7;
 	if (*p != '/')   /* (file://host/path: the host's skipped) */
 		p = strchr(p, '/') ? strchr(p, '/') : p;
-	size_t k = 0;
-	for (; *p && k + 1 < n; p++) {
-		if (*p == '%' && hexval(p[1]) >= 0 && hexval(p[2]) >= 0) {
-			out[k++] = (char)(hexval(p[1]) * 16 + hexval(p[2]));
-			p += 2;
-		} else
-			out[k++] = *p;
-	}
-	out[k] = 0;
+	url_unescape(p, out, n, "");
 }
 
 /* the first frame there is (after a seek, if one was asked for) */

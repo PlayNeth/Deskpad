@@ -146,6 +146,7 @@ struct Widget {
 
 struct UiWindow {
 	Window xwin;
+	char *title;
 	XIC ic;
 	int spot[2];            /* (the caret's foot, as the input method was told last, for its list; the screen's pixels) */
 	XIC ic_plain, key_ic;   /* (a password's, without the input method's server; the one keys go through now) */
@@ -211,6 +212,7 @@ int ui_check_h(const char *text, int w);   /* (a check box that wide: 18, or as 
 
 /* a top-level window: a dialog (fixed size, close button only) or a resizable window */
 UiWindow *ui_window(const char *title, int w, int h, int dialog);
+void ui_set_title(UiWindow *uw, const char *title);   /* (nothing sent when it has it already) */
 int ui_window_alive(UiWindow *uw);   /* (not closed since) */
 Widget *ui_add(UiWindow *uw, UiType type, int x, int y, int w, int h, const char *text);
 void ui_set_items(Widget *wd, const char *const *items, int n);   /* copies them */

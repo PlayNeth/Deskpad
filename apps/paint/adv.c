@@ -113,10 +113,7 @@ static void title(void)
 	if (adv_doc)
 		doc_title(adv_doc, d, sizeof d);
 	snprintf(t, sizeof t, "%s%s%s", d, *d ? " - " : "", _("Paint"));
-	Display *dp = ui_display();
-	XStoreName(dp, adv_win->xwin, t);
-	XChangeProperty(dp, adv_win->xwin, XInternAtom(dp, "_NET_WM_NAME", False), XInternAtom(dp, "UTF8_STRING", False), 8,
-	                PropModeReplace, (unsigned char *)t, (int)strlen(t));
+	ui_set_title(adv_win, t);
 }
 
 void adv_changed(void)

@@ -482,19 +482,6 @@ int fs_new_file(const char *dir, const char *name, const char *tmpl, char *out, 
 
 /* ---- the Trash: ~/.local/share/Trash/{files,info} ---- */
 
-static void url_escape(const char *in, char *out, size_t n)   /* (the .trashinfo Path= is %-escaped) */
-{
-	size_t o = 0;
-	for (; *in && o + 4 < n; in++) {
-		unsigned char c = (unsigned char)*in;
-		if (isalnum(c) || strchr("/-_.~", c))
-			out[o++] = (char)c;
-		else
-			o += (size_t)snprintf(out + o, n - o, "%%%02X", c);
-	}
-	out[o] = 0;
-}
-
 /* the top of the file system a path is on (its mount point): up from it while the device stays the same */
 static int topdir_of(const char *path, char *out, size_t n, dev_t dev)
 {
@@ -666,7 +653,7 @@ int fs_trash(const char *path)
 	size_t tl = strlen(top);
 	if (*top && strcmp(top, "/") && !strncmp(abs, top, tl) && abs[tl] == '/')
 		rel = abs + tl + 1;
-	url_escape(rel, esc, sizeof esc);
+	url_escape(rel, esc, sizeof esc, "");
 	time_t now = time(NULL);
 	struct tm tm;
 	localtime_r(&now, &tm);
@@ -748,16 +735,8 @@ static int read_trash_info(const char *trashed, char *orig, size_t on, char *whe
 	while (fgets(line, sizeof line, f)) {
 		line[strcspn(line, "\r\n")] = 0;
 		if (!strncmp(line, "Path=", 5)) {
-			char p[4096], *o = p;
-			for (const char *c = line + 5; *c && o < p + sizeof p - 1; c++) {
-				unsigned v;
-				if (*c == '%' && c[1] && c[2] && sscanf(c + 1, "%2x", &v) == 1) {
-					*o++ = (char)v;
-					c += 2;
-				} else
-					*o++ = *c;
-			}
-			*o = 0;
+			char p[4096];
+			url_unescape(line + 5, p, sizeof p, "");
 			if (p[0] == '/')
 				snprintf(orig, on, "%s", p);
 			else {   /* (a disk's own Trash: the path is from the top of that disk, where its .Trash is) */

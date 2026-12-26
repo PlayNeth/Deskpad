@@ -284,15 +284,12 @@ static void redraw_soon(void)
 
 static void set_title(const char *t)
 {
-	Display *d = ui_display();
 	char full[400];
 	if (t && *t)
 		snprintf(full, sizeof full, "%s - %s", t, base_title);
 	else
 		snprintf(full, sizeof full, "%s", base_title);
-	XStoreName(d, win->xwin, full);
-	XChangeProperty(d, win->xwin, XInternAtom(d, "_NET_WM_NAME", False), XInternAtom(d, "UTF8_STRING", False), 8,
-	                PropModeReplace, (unsigned char *)full, (int)strlen(full));
+	ui_set_title(win, full);
 }
 
 static void on_output(void *arg)

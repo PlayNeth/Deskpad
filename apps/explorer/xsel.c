@@ -54,11 +54,7 @@ static char *uri_list(char **paths, int n, const char *head, const char *sep, si
 	o += sprintf(o, "%s", head);
 	for (int i = 0; i < n; i++) {
 		o += sprintf(o, "%sfile://", i ? sep : "");
-		for (const unsigned char *p = (const unsigned char *)paths[i]; *p; p++)
-			if (isalnum(*p) || strchr("/-_.~!$&'()*+,;=:@", *p))
-				*o++ = (char)*p;
-			else
-				o += sprintf(o, "%%%02X", *p);
+		o += url_escape(paths[i], o, cap - (size_t)(o - out), "!$&'()*+,;=:@");
 	}
 	o += sprintf(o, "%s", sep);   /* (text/uri-list ends each line with CRLF; the last too) */
 	*len = (size_t)(o - out);
@@ -88,18 +84,10 @@ static int parse_uris(const char *text, size_t len, char ***out)
 					u += 9;
 			}
 			if (*u == '/') {
-				char path[4200], *o = path;
-				for (const char *q = u; *q && o < path + sizeof path - 1; q++) {
-					int h1, h2;
-					if (*q == '%' && (h1 = hexval((unsigned char)q[1])) >= 0 && (h2 = hexval((unsigned char)q[2])) >= 0) {
-						*o++ = (char)(h1 * 16 + h2);
-						q += 2;
-					} else
-						*o++ = *q;
-				}
-				*o = 0;
-				while (o > path + 1 && o[-1] == '/')   /* (a folder's: its name comes before it) */
-					*--o = 0;
+				char path[4200];
+				size_t k = url_unescape(u, path, sizeof path, "");
+				while (k > 1 && path[k - 1] == '/')   /* (a folder's: its name comes before it) */
+					path[--k] = 0;
 				if (n == cap) {
 					cap *= 2;
 					char **nv = realloc(v, (size_t)cap * sizeof *nv);

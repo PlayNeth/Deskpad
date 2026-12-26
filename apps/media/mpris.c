@@ -55,18 +55,8 @@ static void clean_utf8(char *out, size_t n, const char *s)
 
 static void file_uri(char *out, size_t n, const char *path)
 {
-	static const char hex[] = "0123456789ABCDEF";
 	size_t o = (size_t)snprintf(out, n, "file://");
-	for (const unsigned char *p = (const unsigned char *)path; *p && o + 4 < n; p++) {
-		if ((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') || strchr("/-._~", *p))
-			out[o++] = (char)*p;
-		else {
-			out[o++] = '%';
-			out[o++] = hex[*p >> 4];
-			out[o++] = hex[*p & 15];
-		}
-	}
-	out[o] = 0;
+	url_escape(path, out + o, n - o, "");
 }
 
 static void track_id(char *out, size_t n, const MprisState *st)

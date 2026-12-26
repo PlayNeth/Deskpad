@@ -82,10 +82,7 @@ static void title(void)
 	char t[600];
 	const char *name = *P.path ? path_name(P.path) : _("Untitled");
 	snprintf(t, sizeof t, "%.400s%s - %s", name, P.modified ? " *" : "", _("Movie Maker"));
-	Display *dp = ui_display();
-	XStoreName(dp, win->xwin, t);
-	XChangeProperty(dp, win->xwin, XInternAtom(dp, "_NET_WM_NAME", False), XInternAtom(dp, "UTF8_STRING", False), 8,
-	                PropModeReplace, (unsigned char *)t, (int)strlen(t));
+	ui_set_title(win, t);
 }
 
 /* the preview's picture size: the project's shape fitted in its area */

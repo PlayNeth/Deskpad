@@ -124,10 +124,7 @@ static void set_title(void)
 		snprintf(t, sizeof t, "%.255s - %s", path_name(arc.file), _("Archives"));
 	else
 		snprintf(t, sizeof t, "%s", _("Archives"));
-	Display *dpy = ui_display();
-	XStoreName(dpy, win->xwin, t);
-	XChangeProperty(dpy, win->xwin, XInternAtom(dpy, "_NET_WM_NAME", False), XInternAtom(dpy, "UTF8_STRING", False), 8,
-	                PropModeReplace, (unsigned char *)t, (int)strlen(t));
+	ui_set_title(win, t);
 }
 
 /* ---------- the folder shown ---------- */

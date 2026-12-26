@@ -301,6 +301,17 @@ void ui_uncovering(int on)   /* (the server does all of it in the order it's ask
 
 /* ---------- windows and widgets ---------- */
 
+void ui_set_title(UiWindow *uw, const char *title)
+{
+	if (uw->title && !strcmp(uw->title, title))
+		return;
+	free(uw->title);
+	uw->title = strdup(title);
+	XStoreName(ui_dpy, uw->xwin, title);
+	XChangeProperty(ui_dpy, uw->xwin, a_net_name, a_utf8, 8, PropModeReplace, (const unsigned char *)title,
+	                (int)strlen(title));
+}
+
 UiWindow *ui_window(const char *title, int w, int h, int dialog)
 {
 	UiWindow *uw = calloc(1, sizeof *uw);
@@ -321,9 +332,7 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 	                         CWBackPixel | CWBitGravity, &wa);
 	XSelectInput(ui_dpy, uw->xwin, ExposureMask | KeyPressMask | KeyReleaseMask | ButtonPressMask | ButtonReleaseMask |
 	                                PointerMotionMask | LeaveWindowMask | StructureNotifyMask | FocusChangeMask);
-	XStoreName(ui_dpy, uw->xwin, title);
-	XChangeProperty(ui_dpy, uw->xwin, a_net_name, a_utf8, 8, PropModeReplace, (const unsigned char *)title,
-	                (int)strlen(title));
+	ui_set_title(uw, title);
 	XClassHint ch = {wm_class, "Deskpad"};
 	XSetClassHint(ui_dpy, uw->xwin, &ch);
 	Atom protos[2] = {a_delete, a_ping};   /* (the ping: answered while it's working, so a hung one can be told) */
@@ -669,7 +678,7 @@ void ui_close(UiWindow *uw)
 	if (uw->xpic)
 		XRenderFreePicture(ui_dpy, uw->xpic);
 	XDestroyWindow(ui_dpy, uw->xwin);
-	free(uw->sheet);
+	free(uw->sheet), free(uw->title);
 	free(uw);
 }
 

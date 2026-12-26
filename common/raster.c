@@ -4,6 +4,7 @@
  * the screen's pixels in are SSE2, four pixels at a time. */
 #define _GNU_SOURCE
 #include "raster.h"
+#include "util.h"
 #include "draw.h"
 #include "font.h"
 
@@ -13,8 +14,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-static int imin(int a, int b) { return a < b ? a : b; }
-static int imax(int a, int b) { return a > b ? a : b; }
 
 /* ---------- pictures ---------- */
 

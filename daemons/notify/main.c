@@ -300,19 +300,9 @@ static void set_icon(Note *n, const char *s)
 {
 	if (!s || !*s)
 		return;
-	if (!strncmp(s, "file://", 7)) {
-		size_t o = 0;
-		for (s += 7; *s && o + 1 < sizeof n->icon; s++) {
-			unsigned v;
-			if (*s == '%' && isxdigit((unsigned char)s[1]) && isxdigit((unsigned char)s[2]) &&
-			    sscanf(s + 1, "%2x", &v) == 1) {
-				n->icon[o++] = (char)v;
-				s += 2;
-			} else
-				n->icon[o++] = *s;
-		}
-		n->icon[o] = 0;
-	} else
+	if (!strncmp(s, "file://", 7))
+		url_unescape(s + 7, n->icon, sizeof n->icon, "");
+	else
 		snprintf(n->icon, sizeof n->icon, "%s", s);
 	if (*n->icon == '#')   /* (the names of pictures sent with notifications: not another program's to show) */
 		*n->icon = 0;

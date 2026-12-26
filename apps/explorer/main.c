@@ -439,10 +439,7 @@ void set_address(const char *text)
 void set_title(void)
 {
 	const char *name = folder_name();
-	XStoreName(ui_display(), win->xwin, name);
-	XChangeProperty(ui_display(), win->xwin, XInternAtom(ui_display(), "_NET_WM_NAME", False),
-	                XInternAtom(ui_display(), "UTF8_STRING", False), 8, PropModeReplace, (const unsigned char *)name,
-	                (int)strlen(name));
+	ui_set_title(win, name);
 }
 
 /* the one of that name selected, focused and in view: which it is, or -1 */

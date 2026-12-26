@@ -508,9 +508,7 @@ static void set_title(void)
 		snprintf(t, sizeof t, _("%s - Picture Viewer"), path_name(pics[cur].path));
 	else
 		snprintf(t, sizeof t, "%s", _("Picture Viewer"));
-	XStoreName(dpy, win->xwin, t);
-	XChangeProperty(dpy, win->xwin, XInternAtom(dpy, "_NET_WM_NAME", False), XInternAtom(dpy, "UTF8_STRING", False), 8,
-	                PropModeReplace, (unsigned char *)t, (int)strlen(t));
+	ui_set_title(win, t);
 }
 
 static void frame_tick(void *arg);

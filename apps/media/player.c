@@ -391,9 +391,7 @@ static void set_title(void)
 		snprintf(t, sizeof t, _("%s - Media Player"), media_info(m)->title);
 	else
 		snprintf(t, sizeof t, "%s", _("Media Player"));
-	XStoreName(dpy, win->xwin, t);
-	XChangeProperty(dpy, win->xwin, XInternAtom(dpy, "_NET_WM_NAME", False), XInternAtom(dpy, "UTF8_STRING", False), 8,
-	                PropModeReplace, (unsigned char *)t, (int)strlen(t));
+	ui_set_title(win, t);
 }
 
 static void play(int on)

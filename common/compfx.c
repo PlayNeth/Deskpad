@@ -34,8 +34,6 @@
 
 /* ---------- pixels ---------- */
 
-static inline int imin(int a, int b) { return a < b ? a : b; }
-static inline int imax(int a, int b) { return a > b ? a : b; }
 static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 static inline int to8(float v) { return v <= 0 ? 0 : v >= 255 ? 255 : (int)(v + 0.5f); }
 static inline int to8d(double v) { return v <= 0 ? 0 : v >= 255 ? 255 : (int)(v + 0.5); }

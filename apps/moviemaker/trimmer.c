@@ -637,10 +637,7 @@ static void set_title(void)
 {
 	char t[PATH_MAX + 64];
 	snprintf(t, sizeof t, _("Trimmer - %s"), path_name(path));
-	Display *dp = ui_display();
-	XStoreName(dp, tw->xwin, t);
-	XChangeProperty(dp, tw->xwin, XInternAtom(dp, "_NET_WM_NAME", False), XInternAtom(dp, "UTF8_STRING", False), 8,
-	                PropModeReplace, (unsigned char *)t, (int)strlen(t));
+	ui_set_title(tw, t);
 }
 
 static void make_window(void)

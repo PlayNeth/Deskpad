@@ -385,10 +385,7 @@ static void title(Win *w)
 	char name[300], t[400];
 	doc_name(w->cur, name, sizeof name);
 	snprintf(t, sizeof t, "%s%s - %s", text_modified(w->cur->text) ? "*" : "", name, _("Notepad"));
-	Display *dpy = ui_display();
-	XStoreName(dpy, w->uw->xwin, t);
-	XChangeProperty(dpy, w->uw->xwin, XInternAtom(dpy, "_NET_WM_NAME", False), XInternAtom(dpy, "UTF8_STRING", False), 8,
-	                PropModeReplace, (unsigned char *)t, (int)strlen(t));
+	ui_set_title(w->uw, t);
 }
 
 static void update(Win *w)
