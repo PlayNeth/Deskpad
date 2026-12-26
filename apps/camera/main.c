@@ -480,6 +480,8 @@ static void stamped(char *out, size_t n, const char *key, const char *fallback, 
 	localtime_r(&now, &tm);
 	strftime(stamp, sizeof stamp, "%Y-%m-%d %H-%M-%S", &tm);
 	snprintf(out, n, "%s/%s %s.%s", dir, what, stamp, ext);
+	for (int k = 2; k < 100 && access(out, F_OK) == 0; k++)   /* (another of the same second) */
+		snprintf(out, n, "%s/%s %s (%d).%s", dir, what, stamp, k, ext);
 }
 
 static void take_picture(Widget *w)
