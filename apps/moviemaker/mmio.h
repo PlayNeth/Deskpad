@@ -50,6 +50,10 @@ void mm_frame_free(MmFrame *f);
 /* a picture (such pixels as a frame's) made another size, into dst: 0, -1 on an error */
 int mm_scale(const uint32_t *src, int sw, int sh, uint32_t *dst, int dw, int dh);
 
+/* the disk (or the stick, or the network) stopped giving the file while it was being read: what mm_frame and mm_audio
+   gave since isn't what's in it */
+int mm_broken(const MmMedia *m);
+
 /* n frames of sound (MM_RATE, MM_CHANNELS, interleaved float) from time t: the sound's own start taken into
    account, silence where the file has none (before its start, past its end, no audio stream). Reading on from
    where the last call ended doesn't seek. 0, or -1 on an error (out filled with silence then too). */

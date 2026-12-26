@@ -75,6 +75,7 @@ struct MmMedia {
 	int alen, aoff, acap;
 	int64_t a_next;         /* (where the last read ended) */
 	int a_live, a_eof, a_sent_eof, a_anchored;
+	int broken;             /* (mm_broken) */
 	int a_skip;             /* (input samples still to drop, to start on one that falls exactly on a 48 kHz sample) */
 	double a_in_next;       /* (where the next decoded sound should start, at 48 kHz: gaps are filled) */
 };
@@ -257,6 +258,18 @@ static int64_t sec_ts(MmMedia *m, const AVStream *st, double t)
 	return llrint((t + m->start) / av_q2d(st->time_base));
 }
 
+/* the end of what's read (r: av_read_frame's word): the file's own, or an error under it? */
+static void read_ended(MmMedia *m, const AVFormatContext *fmt, int r)
+{
+	if (r == AVERROR(EIO) || (fmt->pb && fmt->pb->error < 0 && fmt->pb->error != AVERROR_EOF))
+		m->broken = 1;
+}
+
+int mm_broken(const MmMedia *m)
+{
+	return m && m->broken;
+}
+
 /* ---------- pictures ---------- */
 
 static void cache_clear(MmMedia *m)
@@ -339,6 +352,7 @@ static int video_next(MmMedia *m)
 		if (r == AVERROR(EAGAIN))
 			continue;
 		if (r < 0) {
+			read_ended(m, m->fmt, r);
 			avcodec_send_packet(m->vc, NULL);
 			m->v_sent_eof = 1;
 			continue;
@@ -1014,6 +1028,7 @@ static int audio_step(MmMedia *m)
 		if (r == AVERROR(EAGAIN))
 			continue;
 		if (r < 0) {
+			read_ended(m, m->afmt, r);
 			avcodec_send_packet(m->ac, NULL);
 			m->a_sent_eof = 1;
 			continue;

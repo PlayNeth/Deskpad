@@ -39,6 +39,7 @@ typedef struct {
 	volatile double progress;
 	volatile int finished, ok;
 	char err[256];
+	char lost[PATH_MAX];   /* (the project's file that couldn't be read: "" none) */
 	char encoder[64];
 	int hw_decode;
 	pthread_t thr;
@@ -51,6 +52,29 @@ static void job_free(Job *j)
 	project_snapshot_free(j->p);
 	free(j);
 	titles_keep(0, 0);
+}
+
+/* a file of the project's gone since the render began (a stick pulled out, the network): said, and it ends there */
+static int file_lost(Job *j, const Renderer *r, const Mixer *m)
+{
+	const char *path = renderer_lost(r) ? renderer_lost(r) : mixer_lost(m);
+	if (!path)
+		return 0;
+	snprintf(j->lost, sizeof j->lost, "%s", path);
+	snprintf(j->err, sizeof j->err, "%s", _("The file couldn't be read."));
+	return 1;
+}
+
+/* the events whose files weren't there to begin with stay empty, as was said when the project opened */
+static void leave_out_missing(Project *p)
+{
+	for (int i = 0; i < p->ntr; i++)
+		for (int k = 0; k < p->tr[i].nev; k++) {
+			Event *e = &p->tr[i].ev[k];
+			MediaInfo *mi = e->path && access(e->path, F_OK) == 0 ? media_info(e->path) : NULL;
+			if (e->path && !(mi && mi->ok))
+				free(e->path), e->path = NULL;
+		}
 }
 
 static void *render_main(void *arg)
@@ -74,7 +98,7 @@ static void *render_main(void *arg)
 		for (long long i = 0; i < nframes && !bad && !j->cancel; i++) {
 			double t = j->t0 + i / fps;
 			render_frame(r, j->p, t, px, w, h);
-			if (mm_export_video(e, px, w) < 0)
+			if (file_lost(j, r, m) || mm_export_video(e, px, w) < 0)
 				bad = 1;
 			if (audio && !bad) {   /* (the sound up to this frame's end) */
 				long long want = (long long)llround((i + 1) * MM_RATE / fps);
@@ -82,7 +106,7 @@ static void *render_main(void *arg)
 				while (done_s < want && !bad) {
 					int n = (int)(want - done_s > MM_RATE ? MM_RATE : want - done_s);
 					mix(m, j->p, j->t0 + (double)done_s / MM_RATE, pcm, n, NULL);
-					bad = mm_export_audio(e, pcm, n) < 0;
+					bad = file_lost(j, r, m) || mm_export_audio(e, pcm, n) < 0;
 					done_s += n;
 				}
 			}
@@ -92,7 +116,7 @@ static void *render_main(void *arg)
 		while (done_s < total_s && !bad && !j->cancel) {
 			int n = (int)(total_s - done_s > MM_RATE ? MM_RATE : total_s - done_s);
 			mix(m, j->p, j->t0 + (double)done_s / MM_RATE, pcm, n, NULL);
-			bad = mm_export_audio(e, pcm, n) < 0;
+			bad = file_lost(j, r, m) || mm_export_audio(e, pcm, n) < 0;
 			done_s += n;
 			j->progress = (double)done_s / total_s;
 		}
@@ -172,7 +196,7 @@ static void job_poll(void *arg)
 				snprintf(msg + n, sizeof msg - n, "\n\n%s", _("The graphics card's encoder couldn't be used, so the processor's was."));
 		}
 	} else
-		snprintf(msg, sizeof msg, "%.500s\n\n%.300s", job->path, job->err);
+		snprintf(msg, sizeof msg, "%.500s\n\n%.300s", *job->lost ? job->lost : job->path, job->err);
 	job_free(job);
 	job = NULL;
 	if (pwin)
@@ -356,6 +380,7 @@ static void render_begin(void)
 		job_free(j);
 		return;
 	}
+	leave_out_missing(j->p);
 	Config *c = mm_conf();   /* (the choices remembered for next time) */
 	config_set_int(c, "render", "format", f);
 	config_set_int(c, "render", "size", d_size->value);

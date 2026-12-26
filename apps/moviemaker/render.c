@@ -28,6 +28,7 @@ struct Renderer {
 	Open open[OPEN_MAX];
 	int hw;
 	unsigned long tick;
+	char *lost;   /* (renderer_lost) */
 };
 
 Renderer *renderer_new(int hw)
@@ -47,7 +48,16 @@ void renderer_free(Renderer *r)
 			mm_close(r->open[i].m);
 			free(r->open[i].path);
 		}
+	free(r->lost);
 	free(r);
+}
+
+const char *renderer_lost(const Renderer *r) { return r->lost; }
+
+static void lost(Renderer *r, const char *path)
+{
+	if (!r->lost)
+		r->lost = strdup(path);
 }
 
 static Open *get(Renderer *r, const char *path)
@@ -235,12 +245,16 @@ static void paint_event(Renderer *r, const Event *e, double t, double track_leve
 	if (e->kind != EV_MEDIA || !e->path)
 		return;
 	Open *o = get(r, e->path);
+	if (!o)
+		lost(r, e->path);
 	if (!o || !o->info.has_video)
 		return;
 	double z, pxo, pyo;
 	pan_at(e, t - e->start, &z, &pxo, &pyo);
 	if (z <= 1.0001 && !fx_any(e)) {
 		MmFrame *f = mm_frame(o->m, e->offset + (t - e->start), w, h);
+		if (!f || mm_broken(o->m))
+			lost(r, e->path);
 		if (!f)
 			return;
 		int ox = (w - f->w) / 2 + shift_x, oy = (h - f->h) / 2;   /* (fitted, keeping its shape: bars where it doesn't fill) */
@@ -254,6 +268,8 @@ static void paint_event(Renderer *r, const Event *e, double t, double track_leve
 	double big = fmax(w, h) * z, less = big > 8192 ? 8192 / big : 1;
 	int zw = (int)lround(w * z * less), zh = (int)lround(h * z * less);
 	MmFrame *f = mm_frame(o->m, e->offset + (t - e->start), zw, zh);
+	if (!f || mm_broken(o->m))
+		lost(r, e->path);
 	if (!f)
 		return;
 	int vw = (int)lround(f->w / z), vh = (int)lround(f->h / z);

@@ -23,6 +23,7 @@ typedef struct {
 struct Mixer {
 	Open open[OPEN_MAX];
 	unsigned long tick;
+	char *lost;           /* (mixer_lost) */
 	float buf[CHUNK * 2];
 };
 
@@ -37,8 +38,11 @@ void mixer_free(Mixer *m)
 			mm_close(m->open[i].m);
 			free(m->open[i].path);
 		}
+	free(m->lost);
 	free(m);
 }
+
+const char *mixer_lost(const Mixer *m) { return m->lost; }
 
 /* a file open for reading at pos: one that ended just there if there is one (no seek), else any not busy */
 static Open *get(Mixer *mx, const char *path, double pos)
@@ -78,6 +82,8 @@ static Open *get(Mixer *mx, const char *path, double pos)
 	}
 	best->used = ++mx->tick;
 	best->busy = 1;
+	if (!best->m && !mx->lost)
+		mx->lost = strdup(path);
 	return best->m && best->info.has_audio ? best : NULL;
 }
 
@@ -120,8 +126,10 @@ static void mix_chunk(Mixer *mx, const Project *p, double t, float *out, int n)
 			Open *o = get(mx, e->path, pos);
 			if (!o)
 				continue;
-			int m = s1 - s0;
-			if (mm_audio(o->m, pos, mx->buf, m) < 0)
+			int m = s1 - s0, bad = mm_audio(o->m, pos, mx->buf, m) < 0;
+			if (mm_broken(o->m) && !mx->lost)
+				mx->lost = strdup(e->path);
+			if (bad)
 				continue;
 			o->next = pos + (double)m / MM_RATE;
 			/* (overlaps with the events before and after it on this track: crossfaded across them) */

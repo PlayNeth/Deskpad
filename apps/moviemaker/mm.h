@@ -152,6 +152,8 @@ typedef struct Renderer Renderer;
 Renderer *renderer_new(int hw);
 void renderer_free(Renderer *r);
 int render_frame(Renderer *r, const Project *p, double t, uint32_t *out, int w, int h);
+/* the first file that couldn't be opened, or read any more: its events are missing from the pictures since (NULL: none) */
+const char *renderer_lost(const Renderer *r);
 
 /* ---------- titles (titles.c) ---------- */
 
@@ -171,6 +173,7 @@ Mixer *mixer_new(void);
 void mixer_free(Mixer *m);
 /* n frames from time t, interleaved stereo float; peak[2]: the loudest each side, for the meters */
 void mix(Mixer *m, const Project *p, double t, float *out, int n, float peak[2]);
+const char *mixer_lost(const Mixer *m);   /* (as renderer_lost, for the sound) */
 
 /* ---------- playing (play.c) ---------- */
 
