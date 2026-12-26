@@ -4,6 +4,7 @@
 #define _GNU_SOURCE
 #include "taskmgr.h"
 #include "bus.h"
+#include "sys.h"
 #include "util.h"
 
 #include <dirent.h>
@@ -372,6 +373,7 @@ static void disk_mounts(void)
 			Disk *d = &st.disk[i];
 			if (strcmp(d->name, parent))
 				continue;
+			mount_unescape(dir, dir, sizeof dir);
 			size_t used = strlen(d->mounts);
 			if (used + strlen(dir) + 3 < sizeof d->mounts)
 				snprintf(d->mounts + used, sizeof d->mounts - used, "%s%s", used ? ", " : "", dir);
