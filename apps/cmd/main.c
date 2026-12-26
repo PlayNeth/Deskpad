@@ -36,6 +36,7 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/ioctl.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -315,6 +316,14 @@ static void on_output(void *arg)
 	redraw_soon();
 }
 
+/* the shell (or the command) itself has ended, though something it left running may still have the terminal open: the
+ * window goes, as it does when they've all ended */
+static void child_ended(void *arg)
+{
+	(void)arg;
+	ui_quit();
+}
+
 static int start_child(char **command, const char *dir)
 {
 	struct winsize ws = {(unsigned short)cfg.rows, (unsigned short)cfg.cols, 0, 0};
@@ -345,6 +354,7 @@ static int start_child(char **command, const char *dir)
 	fcntl(master, F_SETFD, FD_CLOEXEC);
 	fcntl(master, F_SETFL, fcntl(master, F_GETFL) | O_NONBLOCK);   /* (see to_child) */
 	ui_watch(master, on_output, NULL);
+	ui_watch((int)syscall(SYS_pidfd_open, child, 0), child_ended, NULL);
 	return 1;
 }
 
