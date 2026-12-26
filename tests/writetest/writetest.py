@@ -95,6 +95,11 @@ sound("rich.docx")
 want("rich text saved as .docx", run("rich.docx", "rich2.rtf"), "É depois", "17")
 want("and as rich text again", run("rich2.rtf"), "É depois", "17", "tables 1")
 
+# Japanese and Chinese letters of two bytes, the second written as the ASCII letter it is: "ソート" is 83 5c 81 5b 83 67
+open("two.rtf", "wb").write(rb"{\rtf1\ansi\ansicpg1252{\fonttbl{\f0\fcharset128 MS Gothic;}{\f1\fcharset134 SimSun;}{\f2\fcharset0 Arial;}}"
+                            rb"\f0 \'83\\\'81[\'83g \'83\'65\'83X\'83g " + rb"\'83e" * 50 + rb"\par \f1 \'b0\'a1\'81@x\par \f2 caf\'e9e\'e9{\'e9}\par}")
+want("letters of two bytes", run("two.rtf"), "ソート テスト " + "テ" * 50, "啊丂x", "caféeéé")
+
 # a list numbered "Capítulo 1", and nine levels of a number, through .odt and .docx
 lv = "".join(f'<w:lvl w:ilvl="{i}"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="' +
              ("Capítulo %1:" if i == 0 else ".".join(f"%{k + 1}" for k in range(i + 1))) +

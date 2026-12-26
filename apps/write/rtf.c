@@ -247,24 +247,35 @@ static int page_of(int charset)
 	}
 }
 
-static void coded(In *in, const char *t, size_t n)   /* (bytes in the font's own code page) */
+static int page_now(const In *in)   /* (the font's own code page) */
 {
 	int cp = in->cp;
-	char name[24], out[1024], *i = (char *)t, *o = out;
-	size_t left = sizeof out;
 	for (int k = 0; k < in->nfont; k++)
-		if (in->font[k].n == S->font && in->font[k].cp)
+		if (in->font[k].n == in->st[in->n].font && in->font[k].cp)
 			cp = in->font[k].cp;
+	return cp;
+}
+
+static int first_of_two(int cp, unsigned char c)   /* (the first byte of a letter that's two, in the Japanese and Chinese and Korean pages) */
+{
+	return cp == 932 ? (c >= 0x81 && c < 0xa0) || (c >= 0xe0 && c < 0xfd) : (cp == 936 || cp == 949 || cp == 950) && c > 0x80 && c < 0xff;
+}
+
+static void coded(In *in, const char *t, size_t n)   /* (bytes in the font's own code page) */
+{
+	int cp = page_now(in);
+	size_t left = n * 4 + 1;   /* (none is longer than that in UTF-8) */
+	char name[24], *out = grown(NULL, left), *i = (char *)t, *o = out;
 	snprintf(name, sizeof name, "CP%d", cp == 10000 ? 1252 : cp);
 	iconv_t c = iconv_open("UTF-8", name);
 	if (c == (iconv_t)-1)
 		c = iconv_open("UTF-8", "CP1252");
-	if (c == (iconv_t)-1)
-		return;
-	while (n && iconv(c, &i, &n, &o, &left) == (size_t)-1 && n)
+	while (c != (iconv_t)-1 && n && iconv(c, &i, &n, &o, &left) == (size_t)-1 && n)
 		i++, n--;
-	iconv_close(c);
+	if (c != (iconv_t)-1)
+		iconv_close(c);
 	put(in, out, (int)(o - out));
+	free(out);
 }
 
 static void picture_end(In *in)
@@ -795,20 +806,26 @@ static void control_word(Reader *r)
 	}
 }
 
-/* the bytes of a run of them together: some letters are two */
+/* the bytes of a run of them together: some letters are two, and the second is written as it is when it's one of ASCII's */
 static void coded_bytes(Reader *r)
 {
 	char b[64];
 	size_t k = 0;
+	int cp = page_now(r->in), half = 0;
 	if (r->skip > 0) {
 		r->skip--, r->i += 3;
 		return;
 	}
-	while (r->i + 2 < r->n && r->t[r->i] == '\'' && k < sizeof b) {
+	while (r->i + 2 < r->n && r->t[r->i] == '\'' && k + 1 < sizeof b) {
 		char x[3] = {r->t[r->i + 1], r->t[r->i + 2], 0};
 		b[k++] = (char)strtoul(x, NULL, 16);
 		r->i += 3;
-		if (r->i + 1 < r->n && r->t[r->i] == '\\' && r->t[r->i + 1] == '\'')
+		half = !half && first_of_two(cp, (unsigned char)b[k - 1]);
+		const char *next = r->t + r->i, *e = r->t + r->n;
+		int said = e - next > 1 && *next == '\\' && strchr("\\{}", next[1]) && next[1];
+		if (half && (said || (next < e && *next >= '@' && *next < 127 && !strchr("\\{}", *next))))
+			b[k++] = next[said], r->i += (size_t)said + 1, half = 0;
+		if (k + 2 < sizeof b + half && r->i + 1 < r->n && r->t[r->i] == '\\' && r->t[r->i + 1] == '\'')
 			r->i++;
 		else
 			break;
@@ -860,8 +877,7 @@ static void plain_letters(Reader *r, char c)
 	if (plainly)
 		put(in, r->t + r->i, (int)(e - r->i));
 	else
-		for (size_t q = r->i; q < e; q += 200)
-			coded(in, r->t + q, e - q > 200 ? 200 : e - q);
+		coded(in, r->t + r->i, e - r->i);
 	if (S->dest == D_FONTS && memchr(r->t + r->i, ';', e - r->i) && in->nfont)
 		font_named(in);
 	r->i = e;
