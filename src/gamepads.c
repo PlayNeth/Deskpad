@@ -25,7 +25,8 @@
 #include <unistd.h>
 
 #define REST_PLAYED 10000   /* ms (well under the shortest wait there is, a minute) */
-#define REST_NOISE 1000     /* (after moves too small to count: a stick that trembles would wake us at each) */
+#define REST_NOISE 1000     /* (after moves too small to count: a stick that trembles would wake us at each; twice as long each
+                               time there's more of the same, up to the other) */
 #define MOVED 8000          /* (of 32767 from the centre to the end) */
 #define AXES 64
 
@@ -33,6 +34,7 @@ typedef struct {
 	int fd;
 	char name[16];          /* js0 */
 	long long rest;         /* not listened to till then (0: it is) */
+	int noise;              /* (times in a row it's only trembled) */
 	short at[AXES], counted[AXES];
 	unsigned char down[256];
 } Stick;
@@ -93,7 +95,9 @@ static void stick_heard(Stick *s)
 	}
 	if (r > 0)
 		idle_wake(dpy);
-	s->rest = r < 0 ? 0 : now_ms() + (r ? REST_PLAYED : REST_NOISE);
+	int noise = REST_NOISE << s->noise;
+	s->rest = r < 0 ? 0 : now_ms() + (r || noise > REST_PLAYED ? REST_PLAYED : noise);
+	s->noise = r ? 0 : s->noise < 4 ? s->noise + 1 : 4;   /* (played with, or still: from the start again) */
 	if (was != (s->rest == 0))
 		stick_listen(s, s->rest == 0);
 }
