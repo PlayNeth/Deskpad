@@ -1,6 +1,7 @@
 /* .xlsx, read a piece at a time straight into the cells, and written the same way. */
 #include "files.h"
 #include "functions.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <math.h>
@@ -1051,10 +1052,13 @@ static void rows_out(const Book *b, ZipOut *z, Strings *u, int slot)
 	const Tab *t = b->tab[slot];
 	int last = t->maxrow > t->nrh - 1 ? t->maxrow : t->nrh - 1;
 	last = t->nhid - 1 > last ? t->nhid - 1 : last;
+	int *has = grown(NULL, (size_t)(t->ncol + 1) * sizeof *has), nhas = 0;   /* (the columns with something in the rows about here) */
 	for (int r = 0; r <= last; r++) {
 		int h = r < t->nrh ? t->rh[r] : 0, begun = 0;
 		const char *hid = row_hidden(t, r) ? " hidden=\"1\"" : "";
-		if (!(r & 255) && !rows_used(t, r >> 8) && r >= t->nrh && r >= t->nhid) {
+		if (!(r & 255))
+			nhas = cols_used(t, r >> 8, has);
+		if (!(r & 255) && !nhas && r >= t->nrh && r >= t->nhid) {
 			r += 255;
 			continue;
 		}
@@ -1062,18 +1066,19 @@ static void rows_out(const Book *b, ZipOut *z, Strings *u, int slot)
 			zip_printf(z, "<row r=\"%d\" ht=\"%g\" customHeight=\"1\"%s>", r + 1, h * 0.75, hid), begun = 1;
 		else if (*hid)
 			zip_printf(z, "<row r=\"%d\"%s>", r + 1, hid), begun = 1;
-		for (int c = 0; c < t->ncol; c++) {
-			const Block *k = block_at(b, r, GC(slot, c));
+		for (int j = 0; j < nhas; j++) {
+			const Block *k = block_at(b, r, GC(slot, has[j]));
 			int i = r & 255;
 			if (!k || (!k->t[i] && !(k->f && k->f[i]) && !(k->st && k->st[i])))
 				continue;
 			if (!begun++)
 				zip_printf(z, "<row r=\"%d\">", r + 1);
-			cell_out(b, z, u, slot, r, c);
+			cell_out(b, z, u, slot, r, has[j]);
 		}
 		if (begun)
 			zip_put(z, "</row>");
 	}
+	free(has);
 }
 
 static void merges_out(ZipOut *z, const Tab *t)

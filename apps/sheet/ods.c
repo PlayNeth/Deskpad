@@ -1,6 +1,7 @@
 /* .ods: its cells, looks and number formats, which it keeps as a tree of pieces instead of a code: made one from the
  * other, both ways. */
 #include "files.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <math.h>
@@ -1481,6 +1482,53 @@ static void names_out(Book *b, ZipOut *z, int slot)
 		zip_put(z, "</table:named-expressions>");
 }
 
+/* where a sheet's rows are written from: the columns with something in the rows about here, the joined cells in the order they begin,
+ * those of them that this row's in, and which one each of its columns is in (+ 1; 0: none) */
+typedef struct { int *has, nhas, block, *order, next, *in, nin, *who; } RowsOut;
+
+static const Rect *begins;
+static int by_row(const void *a, const void *b)
+{
+	const Rect *p = &begins[*(const int *)a], *q = &begins[*(const int *)b];
+	return (p->r0 > q->r0) - (p->r0 < q->r0);
+}
+
+static RowsOut rows_begin(const Tab *t, int ncols)
+{
+	RowsOut o = {.block = -1};
+	o.has = grown(NULL, (size_t)(t->ncol + 1) * sizeof *o.has), o.who = grown(NULL, (size_t)(ncols + 1) * sizeof *o.who);
+	o.order = grown(NULL, (size_t)(t->nmerge + 1) * sizeof *o.order), o.in = grown(NULL, (size_t)(t->nmerge + 1) * sizeof *o.in);
+	for (int i = 0; i < t->nmerge; i++)
+		o.order[i] = i;
+	begins = t->merge;
+	if (t->nmerge)
+		qsort(o.order, (size_t)t->nmerge, sizeof *o.order, by_row);
+	return o;
+}
+
+static int row_filled(const Tab *t, RowsOut *o, int r)   /* (its last column with anything, or -1) */
+{
+	if (r >> 8 != o->block)
+		o->block = r >> 8, o->nhas = cols_used(t, o->block, o->has);
+	for (int i = o->nhas - 1; i >= 0; i--) {
+		const Block *k = t->col[o->has[i]].b[o->block];
+		if (k->t[r & 255] || (k->f && k->f[r & 255]) || (k->st && k->st[r & 255]))
+			return o->has[i];
+	}
+	return -1;
+}
+
+static int row_joined(const Tab *t, RowsOut *o, int r)   /* (the rows as they come: is it in any joined cells) */
+{
+	int n = 0;
+	while (o->next < t->nmerge && t->merge[o->order[o->next]].r0 <= r)
+		o->in[o->nin++] = o->order[o->next++];
+	for (int i = 0; i < o->nin; i++)
+		if (t->merge[o->in[i]].r1 >= r)
+			o->in[n++] = o->in[i];
+	return o->nin = n;
+}
+
 static void write_tab(Book *b, ZipOut *z, const Pics *pics, int slot, int ta, const int *cols, int ncols, const int *rows, int nrows, int first, int looks)   /* (first, looks: its first chart's number, its first conditional format's look's) */
 {
 	const Tab *t = b->tab[slot];
@@ -1548,40 +1596,24 @@ static void write_tab(Book *b, ZipOut *z, const Pics *pics, int slot, int ta, co
 	}
 	int last = maxr > t->nrh - 1 ? maxr : t->nrh - 1;
 	last = t->nhid - 1 > last ? t->nhid - 1 : last, last = p->r1 > last ? p->r1 : last;
+	RowsOut o = rows_begin(t, nc);
 	for (int r = 0; r <= last || !r; r++) {
 		if (r == p->r0)
 			zip_put(z, "<table:table-header-rows>");
-		int h = r < t->nrh && t->rh[r] ? t->rh[r] : -t->defh, i = 0, end = -1, over = 0, hid = row_hidden(t, r);
+		int h = r < t->nrh && t->rh[r] ? t->rh[r] : -t->defh, i = 0, end = row_filled(t, &o, r), over = row_joined(t, &o, r), hid = row_hidden(t, r);
 		const char *vis = !hid ? "" : hid & HID_FILTER ? " table:visibility=\"filter\"" : " table:visibility=\"collapse\"";
-		for (int k = 0; k < t->nmerge; k++)
-			over |= r >= t->merge[k].r0 && r <= t->merge[k].r1;
-		for (int c = 0; c < t->ncol; c++) {
-			const Block *k = block_at(b, r, GC(slot, c));
-			if (k && (k->t[r & 255] || (k->f && k->f[r & 255]) || (k->st && k->st[r & 255])))
-				end = c;
-		}
 		while (i < nrows && rows[i] != h)
 			i++;
 		if (end < 0 && !over) {   /* (rows with nothing, together) */
-			int e = r + 1;
+			int e = r + 1, joined = o.next < t->nmerge ? t->merge[o.order[o.next]].r0 : ROWS;   /* (the next row that's in some) */
 			for (; e <= last && (e < t->nrh && t->rh[e] ? t->rh[e] : -t->defh) == h && row_hidden(t, e) == hid && e != p->r0 && !(p->r0 >= 0 && e == p->r1 + 1); e++) {
-				int any = 0;
-				if (!(e & 255) && e + 255 <= last && e >= t->nrh && e >= t->nhid && e > p->r1 && !rows_used(t, e >> 8)) {
-					for (int k = 0; k < t->nmerge; k++)
-						any |= t->merge[k].r1 >= e && t->merge[k].r0 <= e + 255;
-					if (!any) {
-						e += 255;
-						continue;
-					}
-				}
-				for (int k = 0; k < t->nmerge && !any; k++)
-					any = e >= t->merge[k].r0 && e <= t->merge[k].r1;
-				for (int c = 0; c < t->ncol && !any; c++) {
-					const Block *k = block_at(b, e, GC(slot, c));
-					any = k && (k->t[e & 255] || (k->f && k->f[e & 255]) || (k->st && k->st[e & 255]));
-				}
-				if (any)
+				if (e == joined || row_filled(t, &o, e) >= 0)
 					break;
+				if (!(e & 255) && e + 255 <= last && e >= t->nrh && e >= t->nhid && e > p->r1 && !o.nhas) {   /* (all of a block at once) */
+					if (joined <= e + 255)
+						break;
+					e += 255;
+				}
 			}
 			e = e > last + 1 ? last + 1 : e, e = e < r + 1 ? r + 1 : e;
 			zip_printf(z, "<table:table-row table:style-name=\"ro%d\"%s", i, vis);
@@ -1594,22 +1626,27 @@ static void write_tab(Book *b, ZipOut *z, const Pics *pics, int slot, int ta, co
 			continue;
 		}
 		zip_printf(z, "<table:table-row table:style-name=\"ro%d\"%s>", i, vis);
-		int stop = over ? nc - 1 : end;
+		int stop = over ? nc - 1 : end, at = 0;
+		if (over)
+			memset(o.who, 0, (size_t)nc * sizeof *o.who);
+		for (int k = 0; k < over; k++)   /* (where some are over others: the last of them) */
+			for (int c = t->merge[o.in[k]].c0; c <= t->merge[o.in[k]].c1; c++)
+				o.who[c] = imax(o.who[c], o.in[k] + 1);
 		for (int c = 0; c <= stop;) {
 			Cell q = book_get(b, GC(slot, c), r);
 			if (c < t->ncst && t->cst[c] && !q.st)
 				q.st = 1;
-			const Rect *m = NULL;
-			for (int k = 0; over && k < t->nmerge; k++)
-				if (r >= t->merge[k].r0 && r <= t->merge[k].r1 && c >= t->merge[k].c0 && c <= t->merge[k].c1)
-					m = &t->merge[k];
+			const Rect *m = over && o.who[c] ? &t->merge[o.who[c] - 1] : NULL;
 			if (m && (r != m->r0 || c != m->c0)) {   /* (what's under a joined cell isn't seen, but it's there) */
 				cell_out(b, z, slot, r, c++, q, 1, NULL, 1);
 				continue;
 			}
 			int e = c + 1;
-			while (!m && !over && e <= stop && same_empty(q, book_get(b, GC(slot, e), r)) && !(e < t->ncst && t->cst[e]))
-				e++;
+			while (!m && !over && e <= stop && same_empty(q, book_get(b, GC(slot, e), r)) && !(e < t->ncst && t->cst[e])) {
+				while (at < o.nhas && o.has[at] <= e)
+					at++;
+				e = q.st || e + 1 < t->ncst || at == o.nhas ? e + 1 : o.has[at];   /* (nothing before the next with something) */
+			}
 			cell_out(b, z, slot, r, c, q, e - c, m, 0);
 			c = e;
 		}
@@ -1619,6 +1656,7 @@ static void write_tab(Book *b, ZipOut *z, const Pics *pics, int slot, int ta, co
 		if (p->r0 >= 0 && r == p->r1)
 			zip_put(z, "</table:table-header-rows>");
 	}
+	free(o.has), free(o.order), free(o.in), free(o.who);
 	last = last < 0 ? 0 : last;
 	if (t->defh && last + 1 < ROWS) {   /* (the rest of its rows, as high as they are) */
 		int i = 0;

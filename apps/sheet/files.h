@@ -109,4 +109,5 @@ int pivots_here(const Book *b);                           /* (it has some) */
 
 /* one of a sheet's rows: is there anything in the 256 it's in */
 int rows_used(const Tab *t, int block);
+int cols_used(const Tab *t, int block, int *at);          /* (and which columns have it: how many, in at, which has room for all of them) */
 #endif

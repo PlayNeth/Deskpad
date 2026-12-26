@@ -122,6 +122,15 @@ int rows_used(const Tab *t, int block)
 	return 0;
 }
 
+int cols_used(const Tab *t, int block, int *at)
+{
+	int n = 0;
+	for (int c = 0; c < t->ncol; c++)
+		if (block < t->col[c].nb && t->col[c].b[block])
+			at[n++] = c;
+	return n;
+}
+
 void formula_in(Book *b, Later *l, const char *t, int gc, int r, int dialect, int array)
 {
 	int64_t f = formula_compile(b, t, r, gc, dialect | (array ? D_ARRAY : 0));
@@ -325,15 +334,18 @@ int csv_save(Book *b, const char *path, int slot)
 	char o[1024], sep = b->csv_sep ? b->csv_sep : loc_sep();
 	if (!f)
 		return -1;
+	int *has = grown(NULL, (size_t)(t->ncol + 1) * sizeof *has), nhas = 0;   /* (the columns with something in the rows about here) */
 	if (b->csv_bom)
 		fputs("\xef\xbb\xbf", f);
 	if (sep == ',')
 		loc_use(".");
 	for (int r = 0; r <= t->maxrow; r++) {
 		int last = -1;
-		for (int c = 0; c <= t->maxcol; c++)
-			if (book_val(b, GC(slot, c), r).t)
-				last = c;
+		if (!(r & 255))
+			nhas = cols_used(t, r >> 8, has);
+		for (int i = nhas - 1; i >= 0 && last < 0; i--)
+			if (book_val(b, GC(slot, has[i]), r).t)
+				last = has[i];
 		for (int c = 0; c <= last; c++) {
 			Cell k = book_get(b, GC(slot, c), r);
 			const char *s = o, *fm = b->fmt[b->style[k.st].fmt];
@@ -364,7 +376,7 @@ int csv_save(Book *b, const char *path, int slot)
 		}
 		fputs("\r\n", f);
 	}
-	loc_use(NULL);
+	loc_use(NULL), free(has);
 	int bad = ferror(f) || fflush(f) != 0 || fsync(fileno(f)) != 0;
 	return fclose(f) != 0 || bad ? -1 : 0;
 }
