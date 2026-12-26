@@ -21973,3 +21973,6 @@ msgstr "カラー絵文字のフォントがありません。noto-fonts-emoji �
 
 msgid "Search emoji"
 msgstr "絵文字を検索"
+
+msgid "There's something in the sheet's last rows or columns, and it would be pushed off its end. Clear or move it first."
+msgstr "シートの最後の行または列にデータがあり、シートの外に押し出されてしまいます。先に消去するか移動してください。"

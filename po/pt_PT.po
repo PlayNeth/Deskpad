@@ -22048,3 +22048,6 @@ msgstr "Não existe um tipo de letra de emojis a cores. Instale um, como o noto-
 
 msgid "Search emoji"
 msgstr "Procurar emojis"
+
+msgid "There's something in the sheet's last rows or columns, and it would be pushed off its end. Clear or move it first."
+msgstr "Existe algo nas últimas linhas ou colunas da folha, que seria empurrado para fora dela. Limpe ou mova primeiro."

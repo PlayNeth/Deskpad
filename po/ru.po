@@ -22123,3 +22123,6 @@ msgstr "Нет шрифта с цветными эмодзи. Установит
 
 msgid "Search emoji"
 msgstr "Поиск эмодзи"
+
+msgid "There's something in the sheet's last rows or columns, and it would be pushed off its end. Clear or move it first."
+msgstr "В последних строках или столбцах листа есть данные, которые окажутся за его пределами. Сначала очистите или переместите их."

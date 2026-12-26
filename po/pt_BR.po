@@ -19643,3 +19643,6 @@ msgstr "Não há uma fonte de emojis coloridos. Instale uma, como a noto-fonts-e
 
 msgid "Search emoji"
 msgstr "Pesquisar emojis"
+
+msgid "There's something in the sheet's last rows or columns, and it would be pushed off its end. Clear or move it first."
+msgstr "Há algo nas últimas linhas ou colunas da planilha, que seria empurrado para fora dela. Limpe ou mova antes."
