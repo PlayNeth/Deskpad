@@ -233,6 +233,8 @@ static char separator(const char *p, const char *end)
 			} else if (*q == seps[k] && !quoted)
 				here++;
 		}
+		if (k < 2 && first > 0 && same == lines)   /* (as many in every line: it's that, however many commas the numbers have) */
+			return seps[k];
 		int score = lines ? same * 100 / lines * 10 + (first > 9 ? 9 : first) : 0;
 		if (first > 0 && score > best)
 			best = score, is = seps[k];
