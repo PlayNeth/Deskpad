@@ -232,11 +232,8 @@ static void show_pane(void)
 	ui_redraw(win);
 }
 
-static void fill_list(void)
+static void fill_list(const char *keep)   /* (the service to be chosen in it: "" for none) */
 {
-	char keep[160] = "";
-	if (chosen())
-		setf(keep, sizeof keep, "%s", chosen()->id);
 	int *no = realloc(order, (size_t)(nsvcs ? nsvcs : 1) * sizeof *no);
 	if (!no)
 		return;
@@ -271,8 +268,11 @@ static void fill_list(void)
 
 static void refresh(void)
 {
+	char keep[160] = "";   /* (looked at first: the rows are of the services as they were read) */
+	if (chosen())
+		setf(keep, sizeof keep, "%s", chosen()->id);
 	load();
-	fill_list();
+	fill_list(keep);
 }
 
 static void (*after_refresh)(void);   /* (the Properties shown, brought up to date) */
@@ -694,7 +694,8 @@ static void header(Widget *w, int col)
 	else
 		sort_col = col, sort_desc = 0;
 	list->sort_col = sort_col, list->sort_desc = sort_desc;
-	fill_list();
+	const Svc *s = chosen();
+	fill_list(s ? s->id : "");
 }
 
 static void draw_status(Widget *w, Surface *s)
