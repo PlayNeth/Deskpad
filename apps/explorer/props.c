@@ -193,7 +193,7 @@ off_t selection_size(const int *sel, int n, int *counting)
 			continue;
 		}
 		dirs++;
-		for (const char *c = ents[sel[i]].name; *c; c++)
+		for (const char *c = entry_key(sel[i]); *c; c++)
 			key = (key ^ (unsigned char)*c) * 1099511628211ull;
 		key = (key ^ '/') * 1099511628211ull;
 	}
@@ -311,10 +311,8 @@ static void props_apply(UiWindow *uw)
 			ui_message(_("Properties"), _("A file name can't be '.' or '..', or contain a '/'."));
 		else if (snprintf(to, sizeof to, "%.*s%s", dl, props_path, want) >= (int)sizeof to)
 			ui_message(_("Properties"), _("That name is too long."));
-		else if (access(to, F_OK) == 0)
-			ui_message(_("Properties"), _("There is already a file by that name."));
-		else if (rename(props_path, to) != 0)
-			ui_message(_("Properties"), _("The file couldn't be renamed."));
+		else if (fs_rename(props_path, to) != 0)
+			ui_message(_("Properties"), errno == EEXIST ? _("There is already a file by that name.") : _("The file couldn't be renamed."));
 		else
 			snprintf(props_path, sizeof props_path, "%s", to);
 	}
@@ -571,7 +569,7 @@ static void add_general_page(UiWindow *uw, int px, int py, int pw, const int *se
 	else
 		snprintf(t, sizeof t, "%s", e->name ? e->name : "");
 	name_edit = ui_add(uw, UI_EDIT, px + 70, py + 6, pw - 70, 21, t);
-	name_edit->disabled = n != 1;   /* (several, or the folder we're in: not renamed from here) */
+	name_edit->disabled = n != 1 || in_trash;   /* (several, or the folder we're in: not renamed from here) */
 	name_edit->on_change = props_changed;
 	int y = py + 46;
 	struct stat st;
