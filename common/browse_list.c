@@ -721,11 +721,8 @@ static int wanted(const char *name, int is_dir)   /* (what the folder's list wou
 	return 1;
 }
 
-static void search_run(void)
+static void search_gather(void)   /* (into b_ents) */
 {
-	b_ac_hide();
-	b_end_rename(0);
-	b_entries_free();
 	int cap = 0, dirs = 0;
 	char **queue = NULL;
 	int qn = 0, qcap = 0, qi = 0;
@@ -813,8 +810,12 @@ static void search_run(void)
 	for (int i = 0; i < qn; i++)
 		free(queue[i]);
 	free(queue);
+}
 
-	/* the rows: the folder each is in last, as "Documents › Projects" under the folder searched */
+/* the rows: the folder each is in last, as "Documents › Projects" under the folder searched */
+static void search_rows(void)
+{
+	const char *home = getenv("HOME");
 	char **rows = malloc(sizeof *rows * (size_t)(b_n + 1));
 	const char **icons = malloc(sizeof *icons * (size_t)(b_n + 1));
 	size_t bl = strlen(b_dir);
@@ -858,6 +859,15 @@ static void search_run(void)
 	b_list->value = -1;
 	b_list->scroll = b_list->hscroll = 0;
 	ui_redraw(b_win);
+}
+
+static void search_run(void)
+{
+	b_ac_hide();
+	b_end_rename(0);
+	b_entries_free();
+	search_gather();
+	search_rows();
 }
 
 static void search_now(void *arg)
