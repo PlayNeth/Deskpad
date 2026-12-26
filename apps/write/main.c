@@ -487,14 +487,15 @@ static void open_path(const char *p)
 		ui_message(_("Deskpad Write"), _("The file is damaged: only what could be read of it is here. Saving asks for a new name, and the file stays as it is."));
 }
 
-/* a question that's waiting: which document it's about, and what a yes does */
-typedef struct { int of, kind; void (*then)(void); char to[PATH_MAX]; } Asked;
+/* a question that's waiting: which document it's about and how it was then, and what a yes does */
+typedef struct { int of, kind; long state; void (*then)(void); char to[PATH_MAX]; } Asked;
+static long unsaved(void);
 static void ask(const char *t, Asked a, void (*answered)(int yes, void *arg))
 {
 	Asked *q = malloc(sizeof *q);
 	if (!q)
 		abort();
-	*q = a, q->of = which;
+	*q = a, q->of = which, q->state = unsaved();
 	ui_confirm(_("Deskpad Write"), t, "dialog-warning", _("Yes"), _("No"), answered, q);
 }
 
@@ -583,12 +584,18 @@ static void save(void)
 		save_as();
 }
 
+static long let_go;                      /* (how the document was when it was said that its changes needn't be saved, while what that was for is done) */
+static void unless_unsaved(void (*then)(void));
 static void answered(int yes, void *arg)
 {
-	Asked *q = arg;
-	if (yes && q->of == which)
-		q->then();
-	free(q);
+	Asked q = *(Asked *)arg;
+	free(arg);
+	if (yes && q.of == which && q.state == unsaved()) {
+		let_go = q.state;
+		q.then();
+		let_go = 0;
+	} else if (yes)   /* (more was done meanwhile, or it's another document) */
+		unless_unsaved(q.then);
 }
 
 static void unless_unsaved(void (*then)(void))
@@ -599,12 +606,25 @@ static void unless_unsaved(void (*then)(void))
 		then();
 }
 
-static void picked(const char *p) { if (p && *p) open_path(p); }
+static char to_open[PATH_MAX];
+static long opening;                     /* (let_go, when a file to open was asked for: more can be done while it's looked for) */
+static void open_it(void) { open_path(to_open); }
+static void picked(const char *p)
+{
+	if (!p || !*p)
+		return;
+	snprintf(to_open, sizeof to_open, "%s", p);
+	if (opening && opening == unsaved())
+		open_it();
+	else
+		unless_unsaved(open_it);
+}
 static void open_dialog(void)
 {
 	static const char *const exts[] = {".odt", ".docx", ".docm", ".rtf", ".txt", NULL};
 	char dir[PATH_MAX];
 	works_place(path, dir, sizeof dir);
+	opening = let_go;
 	file_browse(win, dir, exts, "x-office-document", picked);
 }
 static void pic_picked(const char *p) { if (p && *p) insert_picture_file(p); }
