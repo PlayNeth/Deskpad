@@ -118,7 +118,6 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `slidetest`, `desktest`, `montest`, `pkgtest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
 | `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `awaketest`, `slidetest`, `desktest`, `montest`, `pkgtest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
