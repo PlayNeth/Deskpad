@@ -52,11 +52,14 @@ static int move_in(const char *s, const char *t, const struct stat *ss)
    `count_only`) */
 static void merge(const char *src, const char *dst, int count_only)
 {
-	if (!count_only)
-		chmod(src, 0700);   /* (ours, and gone after this: its files can be taken out whatever it allowed) */
+	chmod(src, 0700);   /* (ours, and gone after this: its files can be seen and taken out whatever it allowed) */
 	DIR *d = opendir(src);
 	struct dirent *de;
-	while (d && (de = readdir(d))) {
+	if (!d) {
+		ex.failed++;
+		return;
+	}
+	while ((de = readdir(d))) {
 		if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, ".."))
 			continue;
 		char s[PATH_MAX], t[PATH_MAX];
@@ -84,13 +87,10 @@ static void merge(const char *src, const char *dst, int count_only)
 				ex.failed++;
 		} else if (count_only)
 			ex.conflicts++;
-		else if (ex.replace && !S_ISDIR(ts.st_mode)) {
-			if (move_in(s, t, &ss) != 0)
-				ex.failed++;
-		}
+		else if (ex.replace && (S_ISDIR(ts.st_mode) || move_in(s, t, &ss) != 0))
+			ex.failed++;   /* (a folder isn't given up for a file) */
 	}
-	if (d)
-		closedir(d);
+	closedir(d);
 }
 
 static void ex_finish(int ok)
@@ -123,7 +123,7 @@ static void ex_merge(int replace, void *arg)
 		         ex.failed);
 		ui_message(_("Extract"), t);
 	}
-	ex_finish(1);
+	ex_finish(!ex.failed);
 }
 
 static void ex_run(void);
