@@ -615,7 +615,7 @@ static void chosen(char *name)   /* (which one is: "" none) */
 	snprintf(name, NAME_N, "%s", i >= 0 ? found[i]->name : "");
 }
 
-static int is_shown(const char *name)   /* (where, or -1) */
+static int place_shown(const char *name)   /* (-1: it isn't) */
 {
 	for (int i = 0; i < nfound; i++)
 		if (!strcmp(found[i]->name, name))
@@ -627,7 +627,7 @@ static int is_shown(const char *name)   /* (where, or -1) */
    that. was: the one that's to stay chosen, if it's still there */
 static void show_found(const char *was)
 {
-	int in_group = *found_group != 0;
+	int in_group = *found_group != 0, asking = aur_job && !job_cancelled(aur_job);
 	const Pkg **v = realloc(found, (size_t)(all.n + others.n + 1) * sizeof *v);
 	nfound = 0;
 	if (v) {
@@ -643,13 +643,13 @@ static void show_found(const char *was)
 	rows_reset(found_rows);
 	sel_download = -2;
 	if (*was)
-		rows_select(found_rows, is_shown(was));
+		rows_select(found_rows, place_shown(was));
 	char t[300];
 	if (in_group)
 		snprintf(t, sizeof t, _("The %s group: %d packages"), found_group, nfound);
 	else if (all_job && !all.n)
 		snprintf(t, sizeof t, "%s", _("Reading the list of packages..."));
-	else if (aur_job)
+	else if (asking)
 		snprintf(t, sizeof t, "%s", _("Searching the AUR..."));
 	else if (typed.n)
 		snprintf(t, sizeof t, _("%d found for \"%s\""), nfound, searched);
@@ -659,11 +659,10 @@ static void show_found(const char *was)
 		status_text(t);
 	rows_set_empty(found_rows, all_job && !all.n ? _("Reading the list of packages...")
 	                           : !all.n          ? _("pacman's repositories couldn't be read.")
-	                           : aur_job         ? _("Searching the AUR...")
+	                           : asking          ? _("Searching the AUR...")
 	                                             : _("Nothing was found. Try other words, or a group on the right."));
 	ui_redraw(win);
 }
-
 
 static void asort_changed(Widget *w)
 {
