@@ -1102,7 +1102,7 @@ static void install_updates(Widget *w)
 
 static void note_draw(Widget *wd, Surface *s)
 {
-	fill(s->pm, wd->x, wd->y, wd->w, wd->h, (RGB){255, 255, 225});
+	fill(s->pm, wd->x, wd->y, wd->w, wd->h, C_INFO);
 	fill(s->pm, wd->x, wd->y, wd->w, 1, C_TEXT);
 	fill(s->pm, wd->x, wd->y + wd->h - 1, wd->w, 1, C_TEXT);
 	fill(s->pm, wd->x, wd->y, 1, wd->h, C_TEXT);

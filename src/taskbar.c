@@ -221,8 +221,7 @@ static void tip_show(void)
 	draw_at(0, 0, wm_pct);
 	surface_ensure(&tip_buf, w, h);
 	tip_buf.mirror = wm_rtl;
-	const RGB info = {255, 255, 225};
-	fill(tip_buf.pm, 0, 0, w, h, info);
+	fill(tip_buf.pm, 0, 0, w, h, C_INFO);
 	fill(tip_buf.pm, 0, 0, w, 1, C_TEXT);
 	fill(tip_buf.pm, 0, h - 1, w, 1, C_TEXT);
 	fill(tip_buf.pm, 0, 0, 1, h, C_TEXT);

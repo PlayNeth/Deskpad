@@ -265,7 +265,7 @@ int fn_hint_draw(Surface *s, int x, int y)
 	bw = bw > grid->w - 30 ? grid->w - 30 : bw;
 	x = x + bw > right ? right - bw : x;
 	y = y + 34 > grid->y + grid->h - 24 ? y - 62 : y;
-	fill(s->pm, x, y, bw, 34, C_TEXT), fill(s->pm, x + 1, y + 1, bw - 2, 32, (RGB){255, 255, 225});
+	fill(s->pm, x, y, bw, 34, C_TEXT), fill(s->pm, x + 1, y + 1, bw - 2, 32, C_INFO);
 	font_draw(f, s, x + 6, y + 13, C_TEXT, line, bf), font_draw(b, s, x + 6 + w0, y + 13, C_TEXT, line + bf, bz - bf), font_draw(f, s, x + 6 + w0 + w1, y + 13, C_TEXT, line + bz, at - bz);
 	font_draw_fit(f, s, x + 6, y + 28, bw - 12, C_GRAYTEXT, t);
 	return 1;

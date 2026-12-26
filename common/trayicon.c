@@ -109,14 +109,13 @@ void trayicon_say(TrayIcon *ti, const char *text, int ms)
 	}
 	int W = tw + 8, H = lines * lh + 6;
 	trayicon_place(ti, W, H, 4, &x, &y);
-	const RGB bg = {255, 255, 225};
-	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = pixel(bg)};
+	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = pixel(C_INFO), .border_pixel = pixel(C_TEXT)};
 	ti->tip_win = XCreateWindow(dpy, DefaultRootWindow(dpy), dpx(x), dpx(y), (unsigned)dpx(W), (unsigned)dpx(H), 1, CopyFromParent,
-	                            InputOutput, CopyFromParent, CWOverrideRedirect | CWBackPixel, &a);
+	                            InputOutput, CopyFromParent, CWOverrideRedirect | CWBackPixel | CWBorderPixel, &a);
 	XMapRaised(dpy, ti->tip_win);
 	Surface s = {0};
 	surface_ensure(&s, W, H);
-	fill(s.pm, 0, 0, W, H, bg);
+	fill(s.pm, 0, 0, W, H, C_INFO);
 	int k = 0;
 	for (const char *l = t; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL, k++)
 		font_draw(f, &s, 4, 3 + k * lh + font_ascent(f), C_TEXT, l, (int)strcspn(l, "\n"));

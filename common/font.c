@@ -849,7 +849,7 @@ int font_line(BFont *f, const char *s, int len, int maxw)
 		while (next < len && (s[next] & 0xc0) == 0x80)
 			next++;
 		if (font_width(f, s, next) > maxw)
-			return brk ? brk : fit ? fit : next;
+			return brk && s[fit] != ' ' ? brk : fit ? fit : next;   /* (at a space, what's before it is whole) */
 		if (s[fit] == ' ' || font_break_before(s, fit))
 			brk = fit;
 		fit = next;
@@ -859,22 +859,19 @@ int font_line(BFont *f, const char *s, int len, int maxw)
 
 int font_words(BFont *f, const char *t, int maxw, char *buf, size_t n, const char **lines, int max)
 {
-	snprintf(buf, n, "%s", t);
 	int k = 0;
-	char *p = buf;
-	while (*p && k < max) {
-		char *brk = NULL, *q = p;
-		while (*q && *q != '\n') {
-			char *e = q + strcspn(q, " \n");
-			if (font_width(f, p, (int)(e - p)) > maxw && brk)
-				break;
-			brk = e;
-			q = *e == ' ' ? e + 1 : e;
-		}
-		char *end = brk ? brk : q;
-		lines[k++] = p;
-		p = *end ? end + 1 : end;
-		*end = 0;
+	size_t o = 0;
+	while (*t && k < max) {
+		int seg = (int)strcspn(t, "\n"), take = font_line(f, t, seg, maxw);
+		if (o + (size_t)take >= n)
+			break;
+		lines[k++] = memcpy(buf + o, t, (size_t)take);
+		buf[o + (size_t)take] = 0;
+		o += (size_t)take + 1;
+		t += take;
+		while (take < seg && *t == ' ')
+			t++;
+		t += *t == '\n';
 	}
 	return k;
 }

@@ -397,7 +397,7 @@ static void tooltip(Surface *s, int x, int y, const char *t, int above)
 	x = clampi(x, 2, SW - w - 2);
 	y = above ? y - h - 3 : y + 3;
 	y = clampi(y, 2, SH - h - 2);
-	fill(s->pm, x, y, w, h, (RGB){255, 255, 225});
+	fill(s->pm, x, y, w, h, C_INFO);
 	XSetForeground(dpy, draw_gc(), pixel(C_TEXT));
 	XDrawRectangle(dpy, s->pm, draw_gc(), x, y, (unsigned)w - 1, (unsigned)h - 1);
 	font_draw(f, s, x + 4, y + 2 + font_ascent(f), C_TEXT, t, -1);

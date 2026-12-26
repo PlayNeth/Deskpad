@@ -38,7 +38,7 @@ void draw_composite_upright(Surface *s, Picture src, Picture mask, int x, int y,
 /* the classic palette (Windows Standard scheme; High Contrast Black when Accessibility Options says so) */
 extern RGB C_FACE, C_HILIGHT, C_LIGHT, C_SHADOW, C_DKSHADOW, C_TEXT, C_WINDOW, C_DESKTOP,
     C_ACTIVE1, C_ACTIVE2, C_INACTIVE1, C_INACTIVE2, C_CAPTEXT, C_INCAPTEXT, C_GRAYTEXT, C_SELECT,
-    C_SELTEXT;
+    C_SELTEXT, C_INFO;   /* (C_INFO: behind a tooltip's text, or a balloon's) */
 
 enum Bevel {
 	BEVEL_WINDOW,   /* window frames: light/white outside, dark/shadow inside */

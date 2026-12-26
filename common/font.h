@@ -55,8 +55,8 @@ int font_break_before(const char *s, int i);
    the last space, or place between Chinese/Japanese characters, that does; else as many whole characters as do (one at
    least). The spaces after it are the caller's to skip */
 int font_line(BFont *f, const char *s, int len, int maxw);
-/* a text's lines, broken at spaces and line breaks alone (a word wider than maxw has a line to itself, past its end): into
-   buf, n bytes, each ended by a 0, and lines, where each begins. How many, max at most */
+/* a text's lines, each no wider than maxw, broken as font_line does and at its line breaks: into buf, n bytes, each ended by
+   a 0, and lines, where each begins. How many, max at most */
 int font_words(BFont *f, const char *t, int maxw, char *buf, size_t n, const char **lines, int max);
 int font_break_between(unsigned a, unsigned b);   /* (the same, for two characters' code points: a, then b) */
 /* the text's direction, from its first letter that has one (Unicode's rule for a paragraph): 1 right to left */

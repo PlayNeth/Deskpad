@@ -9,7 +9,7 @@ RGB C_FACE = {212, 208, 200}, C_HILIGHT = {255, 255, 255}, C_LIGHT = {212, 208, 
           C_WINDOW = {255, 255, 255}, C_DESKTOP = {58, 110, 165}, C_ACTIVE1 = {10, 36, 106},
           C_ACTIVE2 = {166, 202, 240}, C_INACTIVE1 = {128, 128, 128}, C_INACTIVE2 = {192, 192, 192},
           C_CAPTEXT = {255, 255, 255}, C_INCAPTEXT = {212, 208, 200}, C_GRAYTEXT = {128, 128, 128},
-          C_SELECT = {10, 36, 106}, C_SELTEXT = {255, 255, 255};
+          C_SELECT = {10, 36, 106}, C_SELTEXT = {255, 255, 255}, C_INFO = {255, 255, 225};
 
 int draw_pct = 100, draw_ox, draw_oy;
 #define PLAIN (draw_pct == 100 && !draw_ox && !draw_oy)   /* (nothing to change: Xlib's calls as they are) */
@@ -45,18 +45,18 @@ static void high_contrast(void)
 	Config *c = config_load(path);
 	int on = config_bool(c, "accessibility", "high_contrast", 0);
 	config_free(c);
-	static const RGB classic[17] = {{212, 208, 200}, {255, 255, 255}, {212, 208, 200}, {128, 128, 128}, {64, 64, 64},
+	static const RGB classic[18] = {{212, 208, 200}, {255, 255, 255}, {212, 208, 200}, {128, 128, 128}, {64, 64, 64},
 	                                {0, 0, 0}, {255, 255, 255}, {58, 110, 165}, {10, 36, 106}, {166, 202, 240},
 	                                {128, 128, 128}, {192, 192, 192}, {255, 255, 255}, {212, 208, 200},
-	                                {128, 128, 128}, {10, 36, 106}, {255, 255, 255}};
-	RGB *const all[17] = {&C_FACE, &C_HILIGHT, &C_LIGHT, &C_SHADOW, &C_DKSHADOW, &C_TEXT, &C_WINDOW, &C_DESKTOP,
+	                                {128, 128, 128}, {10, 36, 106}, {255, 255, 255}, {255, 255, 225}};
+	RGB *const all[18] = {&C_FACE, &C_HILIGHT, &C_LIGHT, &C_SHADOW, &C_DKSHADOW, &C_TEXT, &C_WINDOW, &C_DESKTOP,
 	                      &C_ACTIVE1, &C_ACTIVE2, &C_INACTIVE1, &C_INACTIVE2, &C_CAPTEXT, &C_INCAPTEXT, &C_GRAYTEXT,
-	                      &C_SELECT, &C_SELTEXT};
-	for (int i = 0; i < 17; i++)   /* (the classic palette first: turned off again, it comes back) */
+	                      &C_SELECT, &C_SELTEXT, &C_INFO};
+	for (int i = 0; i < 18; i++)   /* (the classic palette first: turned off again, it comes back) */
 		*all[i] = classic[i];
 	if (!on)
 		return;
-	C_FACE = C_LIGHT = C_WINDOW = C_DESKTOP = (RGB){0, 0, 0};
+	C_FACE = C_LIGHT = C_WINDOW = C_DESKTOP = C_INFO = (RGB){0, 0, 0};
 	C_HILIGHT = C_TEXT = C_CAPTEXT = C_SELTEXT = (RGB){255, 255, 255};
 	C_SHADOW = (RGB){128, 128, 128}, C_DKSHADOW = (RGB){255, 255, 255};
 	C_ACTIVE1 = C_ACTIVE2 = C_SELECT = (RGB){128, 0, 128};

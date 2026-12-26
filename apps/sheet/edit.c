@@ -746,7 +746,7 @@ void edit_draw_pop(Surface *s, int x, int y)
 		int w = font_width(ui_font(0), t, -1) + 10;
 		x = x + w > grid->x + grid->w - 18 ? grid->x + grid->w - 18 - w : x;
 		y = y + 19 > grid->y + grid->h - 24 ? y - 48 : y;
-		fill(s->pm, x, y, w, 19, C_TEXT), fill(s->pm, x + 1, y + 1, w - 2, 17, (RGB){255, 255, 225});
+		fill(s->pm, x, y, w, 19, C_TEXT), fill(s->pm, x + 1, y + 1, w - 2, 17, C_INFO);
 		font_draw(ui_font(0), s, x + 5, y + 13, C_TEXT, t, -1);
 		return;
 	}
@@ -778,7 +778,7 @@ void edit_draw_pop(Surface *s, int x, int y)
 		font_draw(ui_font(1), s, x + 6, y + 14 + i * 18, on ? C_SELTEXT : C_TEXT, fn_name(ed.fn[i], D_LOCAL), -1);
 		font_draw(ui_font(0), s, x + nw + 20, y + 14 + i * 18, on ? C_SELTEXT : C_GRAYTEXT, _(group[functions[ed.fn[i]].group]), -1);
 	}
-	fill(d, x + 1, y + h - foot - 1, pop.w - 2, 1, C_SHADOW), fill(d, x + 1, y + h - foot, pop.w - 2, foot - 1, (RGB){255, 255, 225});
+	fill(d, x + 1, y + h - foot - 1, pop.w - 2, 1, C_SHADOW), fill(d, x + 1, y + h - foot, pop.w - 2, foot - 1, C_INFO);
 	font_draw(ui_font(0), s, x + 6, y + h - 6, C_TEXT, about, -1);
 }
 

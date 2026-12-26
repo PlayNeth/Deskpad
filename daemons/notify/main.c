@@ -48,7 +48,6 @@
 #define TIMEOUT 10000  /* (as long as Windows keeps a balloon up at the least) */
 #define QUIET_MS 250   /* (one sound for notifications this close together) */
 
-static const RGB YELLOW = {255, 255, 225};
 
 enum { CLOSED_EXPIRED = 1, CLOSED_DISMISSED, CLOSED_CALLED };
 enum { TAIL_NONE, TAIL_DOWN, TAIL_UP };
@@ -415,7 +414,7 @@ static void draw_note(Note *n)
 	surface_ensure(&n->buf, n->w, n->total);
 	GC gc = draw_gc();
 	fill(n->buf.pm, 0, 0, n->w, n->total, C_TEXT);
-	XSetForeground(dpy, gc, pixel(YELLOW));
+	XSetForeground(dpy, gc, pixel(C_INFO));
 	outline(n->buf.pm, gc, n, 1);
 	int oy = n->tail == TAIL_UP ? TAIL : 0, lh = font_height(font);
 	Picture icon = note_icon(n);

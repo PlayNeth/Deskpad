@@ -581,7 +581,7 @@ static void draw_cards(Pixmap d, BFont *f, BFont *b)
 		const Hist *h = &hist[i];
 		int ch = card_h(h), cx = lx + CARD_GAP, cwid = lw - 2 * CARD_GAP;
 		if (y + ch >= ly && y < ly + list_h) {
-			fill(d, cx, y, cwid, ch, i == hover_card ? (RGB){255, 255, 225} : C_WINDOW);
+			fill(d, cx, y, cwid, ch, i == hover_card ? C_INFO : C_WINDOW);
 			XSetForeground(dpy, draw_gc(), pixel(C_SHADOW));
 			drect(d, draw_gc(), cx, y, cwid - 1, ch - 1);
 			Picture p = *h->icon ? icons_lookup(h->icon, 32) : 0;
