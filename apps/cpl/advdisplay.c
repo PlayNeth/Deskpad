@@ -587,6 +587,13 @@ static void output_chosen(Widget *w)
 	ui_redraw(sheet->win);
 }
 
+static void decimal_points(char *s)   /* (a decimal comma typed: atof wants a point) */
+{
+	for (; *s; s++)
+		if (*s == ',')
+			*s = '.';
+}
+
 /* the mode the fields describe; 0 when they describe one */
 static int current_mode(Modeline *m)
 {
@@ -595,9 +602,7 @@ static int current_mode(Modeline *m)
 	int w = atoi(w_e->text), h = atoi(h_e->text);
 	char hz[32];
 	snprintf(hz, sizeof hz, "%.31s", hz_e->text);
-	for (char *c = hz; *c; c++)
-		if (*c == ',')
-			*c = '.';   /* (a decimal comma) */
+	decimal_points(hz);
 	return modeline_generate(std_c->value, w, h, atof(hz), m);
 }
 
@@ -805,10 +810,13 @@ static void night_save(void)
 		config_set(c, "night", "end", n_to->text);
 	int fade = atoi(n_fade->text);
 	config_set_int(c, "night", "fade_minutes", fade < 0 ? 0 : fade > 180 ? 180 : fade);
-	double la = atof(n_lat->text), lo = atof(n_lon->text);
-	int place = *n_lat->text && *n_lon->text && la >= -90 && la <= 90 && lo >= -180 && lo <= 180;
-	config_set(c, "night", "latitude", place ? n_lat->text : "");
-	config_set(c, "night", "longitude", place ? n_lon->text : "");
+	char lat[32], lon[32];
+	snprintf(lat, sizeof lat, "%.31s", n_lat->text), snprintf(lon, sizeof lon, "%.31s", n_lon->text);
+	decimal_points(lat), decimal_points(lon);
+	double la = atof(lat), lo = atof(lon);
+	int place = *lat && *lon && la >= -90 && la <= 90 && lo >= -180 && lo <= 180;
+	config_set(c, "night", "latitude", place ? lat : "");
+	config_set(c, "night", "longitude", place ? lon : "");
 	if (config_save(c, path) != 0)
 		ui_message(_("Advanced Display Properties"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
 	config_free(c);
