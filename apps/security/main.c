@@ -299,20 +299,21 @@ static int quarantine(const Threat *t)
 	snprintf(h.id, sizeof h.id, "%llx-%x-%x", (unsigned long long)h.when, (unsigned)getpid(), serial++);
 	char to[PATH_MAX + 64];
 	snprintf(to, sizeof to, "%s/%s", q_dir, h.id);
-	if (move_file(t->path, to, 0) != 0)   /* (no permissions at all: nothing opens it by accident) */
-		return -1;
 	Held *nh = realloc(held, sizeof *nh * (size_t)(nheld + 1));
+	if (nh)
+		held = nh;
 	h.threat = strdup(t->name), h.path = strdup(t->path);
-	if (!nh || !h.threat || !h.path) {
-		free(h.threat);
-		free(h.path);
-		if (nh)
-			held = nh;
-		return 0;   /* (moved, though the list couldn't grow) */
+	if (nh && h.threat && h.path && move_file(t->path, to, 0) == 0) {   /* (no permissions at all: nothing opens it by accident) */
+		held[nheld++] = h;
+		if (held_save() == 0)
+			return 0;
+		nheld--;   /* (not written down, it'd be lost there: put back) */
+		chmod(to, 0600);
+		move_file(to, h.path, (mode_t)h.mode);
 	}
-	held = nh;
-	held[nheld++] = h;
-	return 0;
+	free(h.threat);
+	free(h.path);
+	return -1;
 }
 
 /* ---------- settings kept between runs ---------- */
@@ -573,8 +574,6 @@ static void results_act(int remove_them)
 		nthreats--;
 	}
 	free(sel);
-	if (!remove_them)
-		held_save();
 	last_open = nthreats;
 	state_save();
 	if (failed) {
