@@ -754,9 +754,11 @@ static long run_timers(void)
 static long next_timer(long now)
 {
 	long next = -1;
-	for (int i = 0; i < ntimers; i++)
-		if (next < 0 || timers[i].at - now < next)
-			next = timers[i].at - now;
+	for (int i = 0; i < ntimers; i++) {
+		long left = timers[i].at > now ? timers[i].at - now : 0;   /* (0: it came due while the others ran) */
+		if (next < 0 || left < next)
+			next = left;
+	}
 	return next;
 }
 
