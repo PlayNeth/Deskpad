@@ -151,6 +151,7 @@ void ui_list_bar_motion(Widget *wd, int x, int y);
 void ui_list_bar_release(Widget *wd);
 
 /* ui_input.c */
+KeySym ui_key_sym(XKeyEvent *e);
 void ui_key_event(UiWindow *uw, XKeyEvent *e);
 void ui_button_press(UiWindow *uw, XButtonEvent *e);
 void ui_pointer_motion(UiWindow *uw, XMotionEvent *e);

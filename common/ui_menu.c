@@ -395,7 +395,7 @@ void ui_pmenu_event(XEvent *e)
 {
 	Menu *top = &ui_pmenu.m[0], *sub = &ui_pmenu.m[1];
 	if (e->type == KeyPress) {
-		KeySym sym = XLookupKeysym(&e->xkey, 0);
+		KeySym sym = ui_key_sym(&e->xkey);
 		if (ui_rtl && (sym == XK_Left || sym == XK_Right))   /* (the submenus open leftwards) */
 			sym = sym == XK_Left ? XK_Right : XK_Left;
 		Menu *m = sub->win ? sub : top;

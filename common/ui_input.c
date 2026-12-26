@@ -194,6 +194,22 @@ static int key_lookup(UiWindow *uw, XKeyEvent *e, char *chars, int size, KeySym 
 	return n;
 }
 
+/* the keypad's arrows, Home, Page Up and the like (Num Lock off) as the keys of their own they stand for */
+static KeySym plain_key(KeySym s)
+{
+	return s >= XK_KP_Home && s <= XK_KP_End ? s - XK_KP_Home + XK_Home : s;   /* (in the same order) */
+}
+
+KeySym ui_key_sym(XKeyEvent *e)   /* (a menu's or a drop-down's key, whatever Shift is; the keypad's: as Num Lock has it) */
+{
+	KeySym s = XLookupKeysym(e, 0), typed = NoSymbol;
+	char c[8];
+	if (plain_key(s) == s)
+		return s;
+	XLookupString(e, c, sizeof c, &typed, NULL);
+	return plain_key(typed);
+}
+
 static void tab_key(UiWindow *uw, KeySym sym, int ctrl, int shift)
 {
 	if (ctrl && uw->sheet) {   /* Ctrl+Tab: the next tab page */
@@ -463,6 +479,7 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 	}
 	if (!wd || wd->disabled || !ui_visible(wd))
 		return;
+	sym = plain_key(sym);
 	switch (wd->type) {
 	case UI_BUTTON:
 	case UI_CHECK:

@@ -804,7 +804,7 @@ static int popup_event(XEvent *e)
 /* a key with a drop-down open: along its items, one of them chosen, or closed */
 static void drop_key(XKeyEvent *e)
 {
-	KeySym sym = XLookupKeysym(e, 0);
+	KeySym sym = ui_key_sym(e);
 	Widget *wd = ui_drop.owner;
 	int page = ui_drop.rows > 1 ? ui_drop.rows - 1 : 1;
 	int go = sym == XK_Up ? -1 : sym == XK_Down ? 1 : sym == XK_Page_Up ? -page : sym == XK_Page_Down ? page :
