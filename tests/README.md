@@ -64,7 +64,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `helpcheck` | `help/*.txt`: every language has the same topics and lines, links go somewhere, shortcuts are named as the menus name them |
 | `iconcheck` | every icon name the code asks for is in Deskpad's icon theme |
 | `installcheck` | `make install` into a scratch folder ships everything; `make uninstall` removes it all |
-| `roundtrip` | Notepad's files, each encoding and line ending, read and written back |
+| `roundtrip` | Notepad's files, each encoding and line ending, read and written back; and developer mode asking only tools it knows for their version, never a command of the user's own |
 | `syntest` | Notepad's syntax colouring |
 | `proof` | the grammar client (on samples kept in the test: no server is used) and the spelling |
 | `filetest` | the user's files under ASan: settings and lists saved through a link, on a full disk and over what couldn't be read; addresses escaped; programs started; Explorer's copies, renames and Recycle Bin with dangling links, a folder into itself, names as long as they can be and a disk that fails halfway |

@@ -3,6 +3,7 @@
 #define _GNU_SOURCE
 #include "dev_internal.h"
 #include "i18n.h"
+#include "tools.h"
 #include "util.h"
 
 #include <errno.h>
@@ -80,7 +81,7 @@ void cmd_prog(const char *cmd, char *out, size_t n)
 		*out = 0;
 }
 
-/* a tool's version, from its --version (kept: asked once each) */
+/* a tool's version, from its --version (kept: asked once each); "" for one that isn't known to have that */
 const char *dev_tool_version(const char *prog)
 {
 	static struct { char prog[64], ver[48]; } seen[24];
@@ -89,12 +90,12 @@ const char *dev_tool_version(const char *prog)
 		if (!strcmp(seen[i].prog, prog))
 			return seen[i].ver;
 	char path[PATH_MAX], cmd[PATH_MAX + 64], line[512] = "";
-	if (!on_path(prog, path, sizeof path))
+	if (!tool_known(prog) || !on_path(prog, path, sizeof path))
 		return "";
 	if (strchr(path, '\''))
 		return "";
-	/* (one that doesn't know --version may start whatever it does: not waited for long, nor given anything to read) */
-	snprintf(cmd, sizeof cmd, "timeout -k 1 2 '%s' %s 2>&1 </dev/null", path, !strcmp(prog, "go") ? "version" : "--version");
+	/* (not waited for long, nor given anything to read, should it be something else by that name) */
+	snprintf(cmd, sizeof cmd, "timeout -k 1 2 '%s' %s 2>&1 </dev/null", path, !strcmp(path_name(path), "go") ? "version" : "--version");
 	FILE *f = popen(cmd, "r");
 	if (f) {
 		if (!fgets(line, sizeof line, f))
