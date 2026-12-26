@@ -51,7 +51,7 @@ static unsigned next_id = 1;
 static UiBar bar;
 static Atom a_me, a_show, a_clipboard, a_targets, a_secret, a_prop;
 static int xfixes_event, have_xtest;
-static int fetching, again;
+static int fetching, again, secret;   /* (secret: what's on the clipboard now is one) */
 static long fetch_at;
 static char state_dir[PATH_MAX];
 
@@ -235,13 +235,17 @@ static void fetched(void)
 
 static void got_png(const char *data, size_t len)
 {
-	if (data && len)
+	if (data && len && !secret)
 		add(1, data, len, 0);
 	fetched();
 }
 
 static void got_text(const char *s, size_t len)
 {
+	if (secret) {   /* (copied while this one was on its way: it may be the secret's that came) */
+		fetched();
+		return;
+	}
 	int blank = 1;
 	for (size_t i = 0; s && i < len && blank; i++)
 		blank = s[i] == ' ' || s[i] == '\n' || s[i] == '\t' || s[i] == '\r';
@@ -611,7 +615,7 @@ static int hook(XEvent *e)
 		return 1;
 	}
 	if (e->type == SelectionNotify && e->xselection.requestor == win->xwin) {
-		int secret = 0;
+		secret = 0;
 		if (e->xselection.property != None) {
 			Atom type;
 			int fmt;
@@ -625,7 +629,9 @@ static int hook(XEvent *e)
 			if (v)
 				XFree(v);
 		}
-		if (!secret)
+		if (secret)
+			again = 0;   /* (nor when the one on its way has come) */
+		else
 			fetch();
 		return 1;
 	}
