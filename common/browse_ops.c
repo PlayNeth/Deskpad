@@ -21,6 +21,17 @@
 
 /* ---------- inline rename, new folder, and delete to Trash ---------- */
 
+/* a file given another name, never over one that's there */
+static int rename_free(const char *from, const char *to)
+{
+	struct stat st;
+	if (renameat2(AT_FDCWD, from, AT_FDCWD, to, RENAME_NOREPLACE) == 0)
+		return 0;
+	if ((errno != EINVAL && errno != ENOSYS) || lstat(to, &st) == 0)   /* (a disk that can't be asked so, a network's say: looked first) */
+		return -1;
+	return rename(from, to);
+}
+
 void b_end_rename(int commit)
 {
 	if (b_rename_idx < 0 || !b_rename)
@@ -43,7 +54,7 @@ void b_end_rename(int commit)
 			char oldp[2048], newp[2048];
 			b_entry_full_path(idx, oldp, sizeof oldp);
 			snprintf(newp, sizeof newp, "%s/%s", strcmp(b_dir, "/") ? b_dir : "", s);
-			if (rename(oldp, newp) != 0)
+			if (rename_free(oldp, newp) != 0)
 				ui_message(_("Rename"), _("Couldn't rename the item. A file with that name may already exist."));
 			else {
 				b_browse_fill(s);
