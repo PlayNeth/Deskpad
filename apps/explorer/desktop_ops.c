@@ -602,7 +602,11 @@ static void sc_finish(Widget *w)
 		}
 		fprintf(f, "[Desktop Entry]\nType=%s\nName=%s\n%s=%s\nIcon=%s\n", url ? "Link" : "Application", name,
 		        url ? "URL" : "Exec", t, url ? "text-html" : "application-x-executable");
-		fclose(f);
+		if (fclose(f) != 0) {
+			unlink(path);
+			ui_message(_("Create Shortcut"), _("The shortcut couldn't be made."));
+			return;
+		}
 		chmod(path, 0755);
 	}
 	ui_close(sc_win);
