@@ -4,6 +4,7 @@
  * camera stood (EXIF). IN: a path or a file:// URI. */
 #define _GNU_SOURCE
 #include "media.h"
+#include "ffdec.h"
 #include "util.h"
 #include "thumbs.h"
 
@@ -252,7 +253,7 @@ int thumb_main(int argc, char **argv)
 		AVRational sar = av_guess_sample_aspect_ratio(fmt, s, f);
 		if (sar.num > 0 && sar.den > 0)
 			aspect *= av_q2d(sar);
-		int o = media_orient(f, s);
+		int o = ff_orient(f, s);
 		/* (scaled before turning: the turn swaps the sides) */
 		int lw = o >= 5 ? f->height : (int)lround(f->height * aspect), lh = o >= 5 ? (int)lround(f->height * aspect) : f->height;
 		double k = fmin(1.0, (double)size / (lw > lh ? lw : lh));

@@ -476,33 +476,6 @@ const MediaSlot *media_slot(Media *m, int i)
 	return i >= 0 && i < MEDIA_SLOTS ? &m->slots[i] : NULL;
 }
 
-/* EXIF's orientation (JPEG's metadata) or a display matrix (phones' films) as EXIF's 1..8 */
-int media_orient(const AVFrame *f, const AVStream *st)
-{
-	const AVDictionaryEntry *o = av_dict_get(f->metadata, "Orientation", NULL, 0);
-	if (o && atoi(o->value) >= 1 && atoi(o->value) <= 8)
-		return atoi(o->value);
-	const int32_t *matrix = NULL;
-	const AVFrameSideData *sd = av_frame_get_side_data(f, AV_FRAME_DATA_DISPLAYMATRIX);
-	if (sd)
-		matrix = (const int32_t *)sd->data;
-#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(60, 29, 100)
-	if (!matrix) {
-		const AVPacketSideData *psd = av_packet_side_data_get(st->codecpar->coded_side_data, st->codecpar->nb_coded_side_data,
-		                                                      AV_PKT_DATA_DISPLAYMATRIX);
-		if (psd)
-			matrix = (const int32_t *)psd->data;
-	}
-#else
-	(void)st;
-#endif
-	if (!matrix)
-		return 1;
-	double theta = -av_display_rotation_get(matrix);   /* (clockwise, in degrees) */
-	int r = ((int)lround(theta / 90) % 4 + 4) % 4;
-	return r == 1 ? 6 : r == 2 ? 3 : r == 3 ? 8 : 1;
-}
-
 /* the converter, made again when what it converts changes; big pictures are converted by several threads, each a
    band of rows (swscale's own threading: the bands join without seams) */
 typedef struct {
@@ -636,7 +609,7 @@ static void video_frame(Media *m, AVFrame *f, AVFrame *sw, int serial, Conv *cv,
 	double pts = ts != AV_NOPTS_VALUE ? ts * av_q2d(st->time_base) - m->start : 0;
 	double dur = f->duration > 0 ? f->duration * av_q2d(st->time_base) : m->info.fps > 0 ? 1 / m->info.fps : 0.04;
 	if (m->info.still)   /* (a JPEG's EXIF orientation comes with its frame) */
-		m->info.orient = media_orient(f, st);
+		m->info.orient = ff_orient(f, st);
 	pthread_mutex_lock(&m->lock);
 	int skip = serial != m->serial || pts + dur < m->seek_target - 0.0005;
 	int use_zc = m->zc;
@@ -1332,7 +1305,7 @@ Media *media_open(const char *path, int flags, int wake_fd, char *err, size_t er
 			media_close(m);
 			return NULL;
 		}
-		m->info.orient = media_orient(&(AVFrame){0}, st);   /* (a phone's film: turned as its display matrix says, before the first frame) */
+		m->info.orient = ff_orient(NULL, st);   /* (a phone's film: turned as its display matrix says, before the first frame) */
 		if (pthread_create(&m->vthread, NULL, video_thread, m) == 0)
 			m->have_v = 1;
 	}

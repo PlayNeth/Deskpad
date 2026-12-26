@@ -85,9 +85,6 @@ struct AVFrame *media_slot_hw(Media *m, int slot);
 void media_zero_copy_off(Media *m);
 /* the subtitles showing at t (at most max); the pointers stay good until media_close */
 int media_subs_at(Media *m, double t, const MediaSub **out, int max);
-/* EXIF's 1..8 for a decoded frame of a stream: JPEG's EXIF orientation, or a display matrix (phones' films) */
-struct AVStream;
-int media_orient(const struct AVFrame *f, const struct AVStream *st);
 /* the last n samples heard (mono, -1..1), for the visualization; 0 when there's no sound playing */
 int media_samples(Media *m, float *out, int n);
 
