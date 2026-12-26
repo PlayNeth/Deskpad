@@ -608,6 +608,7 @@ void b_browse_fill(const char *select_name)
 			}
 	}
 	b_list->value = sel;
+	ui_list_select(b_list, sel, 1);
 	b_list->scroll = 0;
 	b_list->hscroll = 0;
 	if (sel >= 0)
