@@ -288,7 +288,7 @@ void np_general_wg(int px, int py, int pw)
 	y += 28;
 	np_label(px, y, lw, l[3]);
 	P->wg_pub = np_edit(px + lw, y, pw - lw, "");
-	P->wg_pub->disabled = 1;   /* (to read, and copy: worked out from the private key) */
+	P->wg_pub->read_only = 1;   /* (to read, and copy: worked out from the private key) */
 	wg_pub_update();
 	y += 28;
 	char t[24] = "";
