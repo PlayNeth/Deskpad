@@ -269,8 +269,11 @@ static void ip_page_state(Ip *ip)
 
 static void ip_clicked(Widget *w)
 {
+	Ip *ip = w->data;
 	np_touched(w);
-	ip_page_state(w->data);
+	if (w == ip->man_dns || w == ip->auto_ip)
+		ip->dns_chosen = 1;
+	ip_page_state(ip);
 }
 
 /* the page's boxes into the model (the first address, the gateway, the first two DNS servers) */
@@ -319,8 +322,8 @@ const char *np_ip_from_page(Ip *ip)
 				snprintf(ip->dns.items[ip->dns.n++], LE_LEN, "%s", d[i]);
 		for (int i = 0; i < nrest; i++)
 			memcpy(ip->dns.items[ip->dns.n++], rest[i], LE_LEN);
-		if (!ip->man_ip->value && ip->dns.n)
-			ip->ignore_auto_dns = 1;   /* (Windows' meaning: these instead of the network's) */
+		if (ip->dns_chosen && !ip->man_ip->value)
+			ip->ignore_auto_dns = ip->dns.n > 0;   /* (Windows' meaning: these instead of the network's) */
 	} else {
 		ip->dns.n = 0;
 		ip->ignore_auto_dns = 0;
@@ -344,8 +347,9 @@ static void ip_to_page(Ip *ip)
 	ui_set_text(ip->addr, man ? a : "");
 	ui_set_text(ip->mask, man ? m : "");
 	ui_set_text(ip->gw, man ? ip->gateway : "");
-	int mdns = ip->dns.n > 0 || man;
+	int mdns = ip->dns.n > 0 || man || ip->ignore_auto_dns;
 	ip->man_dns->value = mdns, ip->auto_dns->value = !mdns;
+	ip->dns_chosen = 0;
 	ui_set_text(ip->dns1, ip->dns.n > 0 ? ip->dns.items[0] : "");
 	ui_set_text(ip->dns2, ip->dns.n > 1 ? ip->dns.items[1] : "");
 	ip_page_state(ip);

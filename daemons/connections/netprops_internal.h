@@ -15,6 +15,8 @@ typedef struct {
 	char gateway[64], dhcp_host[256];
 	long metric;                 /* (-1: automatic) */
 	int ignore_auto_dns, ignore_auto_routes, never_default, may_fail, privacy;
+	int dns_chosen;              /* (the DNS servers given were chosen on the page: they're used alone, unless Advanced
+	                                says otherwise) */
 	/* the page */
 	Widget *enable, *auto_ip, *man_ip, *addr, *mask, *gw, *auto_dns, *man_dns, *dns1, *dns2, *advanced;
 	Widget *l_addr, *l_mask, *l_gw, *l_dns1, *l_dns2;
