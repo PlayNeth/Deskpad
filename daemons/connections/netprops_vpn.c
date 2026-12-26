@@ -43,32 +43,12 @@ static const char *vpn_kind(const char *service)
 	return dot ? dot + 1 : service;
 }
 
-/* a value of vpn.data's ("key=value" items) */
+/* a value of vpn.data's */
 static const char *opt_get(const char *key, char *out, size_t n)
 {
-	size_t kl = strlen(key);
-	out[0] = 0;
-	for (int i = 0; i < P->opts.n; i++)
-		if (!strncmp(P->opts.items[i], key, kl) && P->opts.items[i][kl] == '=') {
-			snprintf(out, n, "%s", P->opts.items[i] + kl + 1);
-			return out;
-		}
-	return NULL;
-}
-
-static void opt_set(ListEd *le, const char *key, const char *value)
-{
-	size_t kl = strlen(key);
-	for (int i = 0; i < le->n; i++)
-		if (!strncmp(le->items[i], key, kl) && le->items[i][kl] == '=') {
-			if (value)
-				snprintf(le->items[i], LE_LEN, "%s=%s", key, value);
-			else
-				memmove(le->items[i], le->items[i + 1], (size_t)(--le->n - i) * LE_LEN);
-			return;
-		}
-	if (value && le->n < LE_MAX)
-		snprintf(le->items[le->n++], LE_LEN, "%s=%s", key, value);
+	const char *v = listed_opt(&P->opts, key, NULL);
+	snprintf(out, n, "%s", v ? v : "");
+	return v ? out : NULL;
 }
 
 static void plugin_editor(Widget *w)
@@ -108,15 +88,8 @@ void np_general_vpn(int px, int py, int pw)
 	const char *l[] = {_("Connection name:"), _("Type:"), _("Gateway:"), _("User name:"), _("Password:")};
 	int lw = np_widest(l, 5), y = py;
 	snprintf(P->service, sizeof P->service, "%s", nmc_str(c, "vpn", "service-type", ""));
-	char d[LE_MAX][1024];
-	P->opts.n = 0;
-	int n = nmc_map(c, "vpn", "data", d, LE_MAX);
-	for (int i = 0; i < n; i++)
-		memcpy(P->opts.items[P->opts.n++], d[i], LE_LEN);
-	n = nmc_map(c, "vpn", "secrets", d, LE_MAX);
-	P->secrets.n = 0;
-	for (int i = 0; i < n; i++)
-		memcpy(P->secrets.items[P->secrets.n++], d[i], LE_LEN);
+	P->opts.n = nmc_map(c, "vpn", "data", P->opts.items, LE_MAX);
+	P->secrets.n = nmc_map(c, "vpn", "secrets", P->secrets.items, LE_MAX);
 	np_label(px, y, lw, l[0]);
 	P->name = np_edit(px + lw, y, pw - lw, nmc_str(c, "connection", "id", ""));
 	y += 28;
@@ -142,9 +115,7 @@ void np_general_vpn(int px, int py, int pw)
 	P->vpn_user = np_edit(px + lw, y, pw - lw, user);
 	y += 28;
 	char pwv[256] = "", fk[64], flags[16] = "";
-	for (int i = 0; i < P->secrets.n; i++)
-		if (!strncmp(P->secrets.items[i], pw_key(), strlen(pw_key())) && P->secrets.items[i][strlen(pw_key())] == '=')
-			snprintf(pwv, sizeof pwv, "%s", P->secrets.items[i] + strlen(pw_key()) + 1);
+	snprintf(pwv, sizeof pwv, "%s", listed_opt(&P->secrets, pw_key(), ""));
 	snprintf(fk, sizeof fk, "%s-flags", pw_key());
 	opt_get(fk, flags, sizeof flags);
 	np_label(px, y, lw, l[4]);
@@ -194,18 +165,18 @@ const char *np_vpn_write(void)
 	const char *gwk = opt_get("remote", v, sizeof v) ? "remote" : opt_get("gateway", v, sizeof v) ? "gateway" :
 	                  opt_get("IPSec gateway", v, sizeof v) ? "IPSec gateway" : NULL;
 	if (gwk)
-		opt_set(&P->opts, gwk, *P->vpn_gw->text ? P->vpn_gw->text : NULL);
+		listed_opt_set(&P->opts, gwk, *P->vpn_gw->text ? P->vpn_gw->text : NULL);
 	else if (*P->vpn_gw->text)
-		opt_set(&P->opts, !strcmp(vpn_kind(P->service), "openvpn") ? "remote" : "gateway", P->vpn_gw->text);
+		listed_opt_set(&P->opts, !strcmp(vpn_kind(P->service), "openvpn") ? "remote" : "gateway", P->vpn_gw->text);
 	const char *uk = opt_get("username", v, sizeof v) ? "username" : opt_get("user", v, sizeof v) ? "user" :
 	                 opt_get("Xauth username", v, sizeof v) ? "Xauth username" : "username";
-	opt_set(&P->opts, uk, *P->vpn_user->text ? P->vpn_user->text : NULL);
+	listed_opt_set(&P->opts, uk, *P->vpn_user->text ? P->vpn_user->text : NULL);
 	char fk[64];
 	snprintf(fk, sizeof fk, "%s-flags", pw_key());
 	/* (a password only where there's one to keep, or to ask for: some plugins have none) */
 	if (*P->vpn_pw->text || P->vpn_ask->value || opt_get(fk, v, sizeof v)) {
-		opt_set(&P->opts, fk, P->vpn_ask->value ? "2" : "0");
-		opt_set(&P->secrets, pw_key(), !P->vpn_ask->value && *P->vpn_pw->text ? P->vpn_pw->text : NULL);
+		listed_opt_set(&P->opts, fk, P->vpn_ask->value ? "2" : "0");
+		listed_opt_set(&P->secrets, pw_key(), !P->vpn_ask->value && *P->vpn_pw->text ? P->vpn_pw->text : NULL);
 	}
 	nmc_set_map(c, "vpn", "data", P->opts.items, P->opts.n);
 	nmc_set_map(c, "vpn", "secrets", P->secrets.items, P->secrets.n);
@@ -333,11 +304,7 @@ void np_peers_wg(int px, int py, int pw, int ph)
 	P->peers.cols[2] = _("Allowed IPs");
 	P->peers.col_w[0] = 100, P->peers.col_w[1] = 110, P->peers.col_w[2] = pw - 210 - 22;
 	P->peers.changed = np_le_touched;
-	char d[LE_MAX][1024];
-	int n = nmc_dicts(P->c, "wireguard", "peers", d, LE_MAX);
-	P->peers.n = 0;
-	for (int i = 0; i < n; i++)
-		memcpy(P->peers.items[P->peers.n++], d[i], LE_LEN);
+	P->peers.n = nmc_dicts(P->c, "wireguard", "peers", P->peers.items, LE_MAX);
 	listed_add(&P->peers, P->sh->win, P->sh->tabs, P->page, px, py + 18, pw, ph - 18 - 30, 0);
 }
 

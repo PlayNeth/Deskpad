@@ -149,31 +149,6 @@ static const char *const bond_modes[] = {"balance-rr", "active-backup", "balance
                                          "balance-tlb", "balance-alb"};
 static const char *const bond_hashes[] = {"layer2", "layer2+3", "layer3+4", "encap2+3", "encap3+4"};
 
-static const char *bond_opt(const char *key, const char *def)
-{
-	size_t kl = strlen(key);
-	for (int i = 0; i < P->bond_opts.n; i++)
-		if (!strncmp(P->bond_opts.items[i], key, kl) && P->bond_opts.items[i][kl] == '=')
-			return P->bond_opts.items[i] + kl + 1;
-	return def;
-}
-
-static void bond_put(const char *key, const char *value)
-{
-	size_t kl = strlen(key);
-	for (int i = 0; i < P->bond_opts.n; i++)
-		if (!strncmp(P->bond_opts.items[i], key, kl) && P->bond_opts.items[i][kl] == '=') {
-			if (value)
-				snprintf(P->bond_opts.items[i], LE_LEN, "%s=%s", key, value);
-			else
-				memmove(&P->bond_opts.items[i], &P->bond_opts.items[i + 1],
-				        (size_t)(--P->bond_opts.n - i) * sizeof *P->bond_opts.items);
-			return;
-		}
-	if (value && P->bond_opts.n < LE_MAX)
-		snprintf(P->bond_opts.items[P->bond_opts.n++], LE_LEN, "%s=%s", key, value);
-}
-
 static void bond_state(void)
 {
 	int m = P->bd_mode->value, y = P->bd_y;
@@ -197,16 +172,12 @@ static void bond_mode_changed(Widget *w)
 
 void np_bond_page(int px, int py, int pw)
 {
-	char d[LE_MAX][1024];
-	int n = nmc_map(P->c, "bond", "options", d, LE_MAX);
-	P->bond_opts.n = 0;
-	for (int i = 0; i < n; i++)
-		snprintf(P->bond_opts.items[P->bond_opts.n++], LE_LEN, "%.*s", LE_LEN - 1, d[i]);
+	P->bond_opts.n = nmc_map(P->c, "bond", "options", P->bond_opts.items, LE_MAX);
 	const char *modes[] = {_("Round robin (balance-rr)"), _("Active backup: one at a time, the others spare"),
 	                       _("XOR (balance-xor)"), _("Broadcast: everything on every adapter"),
 	                       _("802.3ad (LACP): with a switch that supports it"), _("Adaptive transmit load balancing"),
 	                       _("Adaptive load balancing")};
-	const char *mode = bond_opt("mode", "balance-rr");
+	const char *mode = listed_opt(&P->bond_opts, "mode", "balance-rr");
 	int mv = 0;
 	for (int i = 0; i < 7; i++)
 		if (!strcmp(mode, bond_modes[i]) || (mode[0] >= '0' && mode[0] <= '6' && !mode[1] && atoi(mode) == i))
@@ -220,7 +191,7 @@ void np_bond_page(int px, int py, int pw)
 	P->bd_mode->on_change = bond_mode_changed;
 	y += 34;
 	np_label(px, y, lw, l[1]);
-	P->bd_mii = np_edit(px + lw, y, 70, bond_opt("miimon", "100"));
+	P->bd_mii = np_edit(px + lw, y, 70, listed_opt(&P->bond_opts, "miimon", "100"));
 	y += 34;
 	P->bd_y = y;
 	np_read_ifaces("wired");
@@ -228,7 +199,7 @@ void np_bond_page(int px, int py, int pw)
 	int np = 0, pv = 0;
 	prim[np++] = _("(none)");
 	for (int i = 0; i < P->nifaces; i++) {
-		if (!strcmp(bond_opt("primary", ""), P->ifaces[i]))
+		if (!strcmp(listed_opt(&P->bond_opts, "primary", ""), P->ifaces[i]))
 			pv = np;
 		prim[np++] = P->ifaces[i];
 	}
@@ -236,11 +207,11 @@ void np_bond_page(int px, int py, int pw)
 	P->bd_primary = np_combo(px + lw, y, pw - lw, prim, np, pv);
 	y += 30;
 	const char *rates[] = {_("Slow (every 30 seconds)"), _("Fast (every second)")};
-	const char *lr = bond_opt("lacp_rate", "slow");
+	const char *lr = listed_opt(&P->bond_opts, "lacp_rate", "slow");
 	P->l_bd_lacp = np_label(px, y, lw, l[3]);
 	P->bd_lacp = np_combo(px + lw, y, pw - lw, rates, 2, !strcmp(lr, "fast") || !strcmp(lr, "1"));
 	y += 30;
-	const char *hv = bond_opt("xmit_hash_policy", "layer2");
+	const char *hv = listed_opt(&P->bond_opts, "xmit_hash_policy", "layer2");
 	int hi = 0;
 	for (int i = 0; i < 5; i++)
 		if (!strcmp(hv, bond_hashes[i]))
@@ -264,16 +235,13 @@ const char *np_bond_write(void)
 	int m = P->bd_mode->value;
 	char t[24];
 	snprintf(t, sizeof t, "%ld", mii);
-	bond_put("mode", bond_modes[m]);
-	bond_put("miimon", t);
+	listed_opt_set(&P->bond_opts, "mode", bond_modes[m]);
+	listed_opt_set(&P->bond_opts, "miimon", t);
 	int pi = P->bd_primary->value - 1;
-	bond_put("primary", (m == 1 || m == 5 || m == 6) && pi >= 0 && pi < P->nifaces ? P->ifaces[pi] : NULL);
-	bond_put("lacp_rate", m == 4 ? (P->bd_lacp->value ? "fast" : "slow") : NULL);
-	bond_put("xmit_hash_policy", m == 2 || m == 4 ? bond_hashes[P->bd_hash->value] : NULL);
-	char items[LE_MAX][1024];
-	for (int i = 0; i < P->bond_opts.n; i++)
-		snprintf(items[i], sizeof items[i], "%s", P->bond_opts.items[i]);
-	nmc_set_map(P->c, "bond", "options", items, P->bond_opts.n);
+	listed_opt_set(&P->bond_opts, "primary", (m == 1 || m == 5 || m == 6) && pi >= 0 && pi < P->nifaces ? P->ifaces[pi] : NULL);
+	listed_opt_set(&P->bond_opts, "lacp_rate", m == 4 ? (P->bd_lacp->value ? "fast" : "slow") : NULL);
+	listed_opt_set(&P->bond_opts, "xmit_hash_policy", m == 2 || m == 4 ? bond_hashes[P->bd_hash->value] : NULL);
+	nmc_set_map(P->c, "bond", "options", P->bond_opts.items, P->bond_opts.n);
 	return NULL;
 }
 

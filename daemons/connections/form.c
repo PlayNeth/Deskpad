@@ -277,6 +277,30 @@ static void le_picked(Widget *w)
 	le_fill(w->data);
 }
 
+const char *listed_opt(const ListEd *le, const char *key, const char *def)
+{
+	size_t kl = strlen(key);
+	for (int i = 0; i < le->n; i++)
+		if (!strncmp(le->items[i], key, kl) && le->items[i][kl] == '=')
+			return le->items[i] + kl + 1;
+	return def;
+}
+
+void listed_opt_set(ListEd *le, const char *key, const char *value)
+{
+	size_t kl = strlen(key);
+	for (int i = 0; i < le->n; i++)
+		if (!strncmp(le->items[i], key, kl) && le->items[i][kl] == '=') {
+			if (value)
+				snprintf(le->items[i], LE_LEN, "%s=%s", key, value);
+			else
+				memmove(le->items[i], le->items[i + 1], (size_t)(--le->n - i) * LE_LEN);
+			return;
+		}
+	if (value && le->n < LE_MAX)
+		snprintf(le->items[le->n++], LE_LEN, "%s=%s", key, value);
+}
+
 void listed_add(ListEd *le, UiWindow *uw, Widget *tabs, int page, int x, int y, int w, int h, int updown)
 {
 	int bw = 75, by = y + h + 6;

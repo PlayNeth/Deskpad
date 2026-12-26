@@ -117,6 +117,9 @@ typedef struct ListEd {
 	void *data;
 } ListEd;
 void listed_add(ListEd *le, UiWindow *uw, Widget *tabs, int page, int x, int y, int w, int h, int updown);
+/* its items as "key=value": a key's value (def: it isn't there), and one set (NULL: taken out) */
+const char *listed_opt(const ListEd *le, const char *key, const char *def);
+void listed_opt_set(ListEd *le, const char *key, const char *value);
 
 /* ---- agent.c: NetworkManager's secret agent (asks for the passwords it needs when connecting) ---- */
 void agent_start(void);
