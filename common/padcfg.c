@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include "padcfg.h"
 #include "config.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -52,11 +53,6 @@ static int pick(const char *v, const char *const *names, int n, int fallback)
 	return fallback;
 }
 
-static int clamp(int v, int lo, int hi)
-{
-	return v < lo ? lo : v > hi ? hi : v;
-}
-
 static void read_layout(const Config *cf, const char *sec, PadLayout *l)
 {
 	padcfg_layout_defaults(l);
@@ -86,8 +82,8 @@ static void read_layout(const Config *cf, const char *sec, PadLayout *l)
 		double v = strtod(s, NULL);
 		g->sens = v < 0.5 ? 0.5 : v > 60 ? 60 : v;
 	}
-	g->stick_speed = clamp(config_int(cf, sec, "gyro_stick_speed", g->stick_speed), 30, 720);
-	g->stick_dz = clamp(config_int(cf, sec, "gyro_stick_dz", g->stick_dz), 0, 50);
+	g->stick_speed = clampi(config_int(cf, sec, "gyro_stick_speed", g->stick_speed), 30, 720);
+	g->stick_dz = clampi(config_int(cf, sec, "gyro_stick_dz", g->stick_dz), 0, 50);
 	g->invert_x = config_bool(cf, sec, "gyro_invert_x", g->invert_x);
 	g->invert_y = config_bool(cf, sec, "gyro_invert_y", g->invert_y);
 	g->auto_cal = config_bool(cf, sec, "gyro_auto_cal", g->auto_cal);
@@ -98,8 +94,8 @@ static void read_layout(const Config *cf, const char *sec, PadLayout *l)
 		PadTrigger *t = &l->trig[i];
 		if (v && sscanf(v, "%31s %d %d %d %d", mode, &t->start, &t->end, &t->strength, &t->frequency) >= 1)
 			t->mode = pick(mode, trig_modes, N(trig_modes), TRIG_OFF);
-		t->start = clamp(t->start, 0, 9), t->end = clamp(t->end, 1, 9);
-		t->strength = clamp(t->strength, 1, 8), t->frequency = clamp(t->frequency, 1, 255);
+		t->start = clampi(t->start, 0, 9), t->end = clampi(t->end, 1, 9);
+		t->strength = clampi(t->strength, 1, 8), t->frequency = clampi(t->frequency, 1, 255);
 	}
 	l->touch.click = pick(config_get(cf, sec, "touch_click", NULL), clicks, N(clicks), l->touch.click);
 	l->touch.swipes = config_bool(cf, sec, "touch_swipes", l->touch.swipes);
@@ -122,7 +118,7 @@ void padcfg_load(PadConfig *c)
 	c->emulate = strcmp(config_get(cf, "service", "emulate", "xbox360"), "off") != 0;
 	c->hide_real = config_bool(cf, "service", "hide_real", 1);
 	c->touchpad_mouse = config_bool(cf, "service", "touchpad_mouse", 0);
-	c->bt_poll_ms = clamp(config_int(cf, "service", "bt_poll_ms", 1), 0, 16);
+	c->bt_poll_ms = clampi(config_int(cf, "service", "bt_poll_ms", 1), 0, 16);
 	read_layout(cf, "layout", &c->def);
 	const char *secs[128];
 	int n = config_sections(cf, secs, 128);
