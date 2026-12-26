@@ -699,7 +699,7 @@ static void kind_out(ZipOut *z, const Plot *c, int kind, int second, int book)
 		zip_put(z, "</c:ser>");
 	}
 	if (bars)
-		zip_printf(z, "<c:gapWidth val=\"%d\"/>%s", 43 * (pile || !n ? 1 : n), pile ? "<c:overlap val=\"100\"/>" : "");
+		zip_printf(z, "<c:gapWidth val=\"%d\"/>%s", 43 * (pile || !n ? 1 : n > 11 ? 11 : n), pile ? "<c:overlap val=\"100\"/>" : "");
 	if (kind == CH_LINE)
 		zip_put(z, "<c:marker val=\"1\"/>");
 	if (round)
