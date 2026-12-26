@@ -20,7 +20,7 @@ static void xbel_path(char *path, size_t n)
 		snprintf(path, n, "%s/.local/share/recently-used.xbel", home ? home : "");
 }
 
-/* an href's path, its %-escapes undone */
+/* an href's path, its %-escapes undone, and XML's (GTK writes & and ' as they are in the address: &amp; and &apos; here) */
 static void href_path(const char *h, const char *he, char *p, size_t n)
 {
 	char *o = p;
@@ -29,6 +29,12 @@ static void href_path(const char *h, const char *he, char *p, size_t n)
 		if (*c == '%' && c + 2 < he && sscanf(c + 1, "%2x", &v) == 1 && v) {
 			*o++ = (char)v;
 			c += 2;
+		} else if (he - c >= 5 && !memcmp(c, "&amp;", 5)) {
+			*o++ = '&';
+			c += 4;
+		} else if (he - c >= 6 && !memcmp(c, "&apos;", 6)) {
+			*o++ = '\'';
+			c += 5;
 		} else
 			*o++ = *c;
 	}
@@ -183,6 +189,8 @@ void recent_note(const char *path, const char *app, const char *exec)
 	xbel_path(xbel, sizeof xbel);
 	size_t len = 0;
 	char *text = read_all(xbel, &len);
+	if (!text && access(xbel, F_OK) == 0)   /* (there, but it couldn't be read: not written over) */
+		return;
 	/* the bookmark this file had, and the rest kept as they are */
 	char *start = NULL, *stop = NULL;
 	char find[12400];
@@ -199,12 +207,13 @@ void recent_note(const char *path, const char *app, const char *exec)
 			start = NULL;
 	}
 	char *tail = text ? strstr(text, "</xbel>") : NULL;
-	snprintf(tmp, sizeof tmp, "%s.tmp", xbel);
+	snprintf(tmp, sizeof tmp, "%s.%d.tmp", xbel, (int)getpid());
 	FILE *f = fopen(tmp, "w");
 	if (!f) {
 		free(text);
 		return;
 	}
+	(void)!fchmod(fileno(f), 0600);   /* (the user's alone, as GTK keeps it) */
 	if (!text || !tail) {
 		fputs("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xbel version=\"1.0\"\n"
 		      "      xmlns:bookmark=\"http://www.freedesktop.org/standards/desktop-bookmarks\"\n"
@@ -235,9 +244,8 @@ void recent_note(const char *path, const char *app, const char *exec)
 	}
 	fputs("        </bookmark:applications>\n      </metadata>\n    </info>\n  </bookmark>\n</xbel>\n", f);
 	free(text);
-	if (fclose(f) == 0)
-		rename(tmp, xbel);
-	else
+	int bad = ferror(f);
+	if (fclose(f) != 0 || bad || rename(tmp, xbel) != 0)
 		unlink(tmp);
 }
 
