@@ -5,6 +5,7 @@
 #include "volume.h"
 #include "sys.h"
 #include "trayicon.h"
+#include "util.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -227,8 +228,8 @@ static void icon_press(XButtonEvent *b)
 		/* (turned quickly, the next notch goes on from the last one: the server may not have answered yet) */
 		static Time last_wheel;
 		int base = tip_value >= 0 && b->time - last_wheel < 1500 ? tip_value : d->volume;
-		int v = base + (b->button == Button4 ? STEP : -STEP);
-		v = v < 0 ? 0 : v > 100 ? 100 : v;
+		int v = b->button == Button5 ? imax(base - STEP, 0) : imax(base, imin(base + STEP, 100));   /* (louder than 100%
+		                                                                       already, by another program: up leaves it so) */
 		last_wheel = b->time;
 		sound_set_volume(0, d->index, v, d->balance);
 		volume_ding();
