@@ -120,7 +120,7 @@ int can_paste(void)
 {
 	char **p;
 	int cut;
-	return !in_trash && !in_computer && !fs_busy() && (xsel_clip_mine(&p, &cut) > 0 || xsel_clip_has_owner());
+	return !in_trash && !in_computer && !in_search && !fs_busy() && (xsel_clip_mine(&p, &cut) > 0 || xsel_clip_has_owner());
 }
 
 void save_prefs(void)

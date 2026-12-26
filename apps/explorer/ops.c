@@ -267,7 +267,7 @@ static int cmp_coll(const void *a, const void *b)
 
 void new_file(const char *tmpl)
 {
-	if (in_trash || in_computer)
+	if (in_trash || in_computer || in_search)
 		return;
 	char want[NAME_MAX + 1], name[NAME_MAX + 1];
 	if (tmpl) {

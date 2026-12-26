@@ -446,7 +446,7 @@ void menubar_clicked(Widget *wd)
 			                  MI(_("Close Tab"), M_CLOSETAB, ntabs < 2), MI(_("Close"), M_CLOSE, 0)};
 			OPEN_MENU(m);
 		} else {
-			UiMenuItem m[] = {{.label = _("New"), .sub = new_items, .nsub = new_menu()}, MI(_("New Tab"), M_NEWTAB, 0), SEP,
+			UiMenuItem m[] = {{.label = _("New"), .sub = new_items, .nsub = new_menu(), .disabled = in_search}, MI(_("New Tab"), M_NEWTAB, 0), SEP,
 			                  MB(_("Open"), M_OPEN, !any), SEP,
 			                  MI(_("Delete"), M_DELETE, !any), MI(_("Rename"), M_RENAME, !any), MI(_("Properties"), M_PROPS, 0),
 			                  SEP, MI(_("Close Tab"), M_CLOSETAB, ntabs < 2), MI(_("Close"), M_CLOSE, 0)};
