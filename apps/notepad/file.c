@@ -14,7 +14,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -185,7 +184,7 @@ static size_t to_utf8(const unsigned char *raw, size_t skip, size_t n, int e, ch
 			else   /* (half a character at the end: shown, not left out) */
 				cp = 0xfffd, i = n;
 		} else if (e == ENC_ANSI) {
-			cp = cp1252(raw[i++]);
+			cp = cp1252_in(raw[i++]);
 		} else if (e == ENC_LATIN1 || e == ENC_ASCII) {   /* (ASCII's bytes past 127 aren't its: read as Latin-1) */
 			cp = raw[i++];
 		} else {   /* (valid UTF-8: the bytes as they are) */
@@ -269,14 +268,7 @@ static int one_byte(unsigned u, int enc)
 {
 	if (enc != ENC_ANSI)
 		return u < (enc == ENC_ASCII ? 0x80u : 0x100u) ? (int)u : -1;
-	if (u < 0x80 || (u >= 0xa0 && u < 0x100))
-		return (int)u;
-	if (u < 0xa0)   /* (a byte 1252 has no character for: read as that number, and written back as it was) */
-		return cp1252((unsigned char)u) == u ? (int)u : -1;
-	for (int q = 0x80; q < 0xa0; q++)
-		if (cp1252((unsigned char)q) == u)
-			return q;
-	return -1;
+	return cp1252_out(u);   /* (a byte it has no character for: read as that number, and written back as it was) */
 }
 
 int file_loses(const Text *t, int enc, char *out, size_t n)

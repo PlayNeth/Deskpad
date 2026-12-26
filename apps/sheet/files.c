@@ -280,7 +280,7 @@ static char *read_text(const char *path, size_t *n, int *bom, int *more)   /* (m
 		for (size_t i = latin ? 0 : 2; i < t.n;) {
 			unsigned c = p[i];
 			if (latin)
-				i++, c = c >= 0x80 && c < 0xa0 ? windows_high[c - 0x80] : c;
+				i++, c = cp1252_in(c);
 			else {
 				if (i + 1 >= t.n)
 					break;

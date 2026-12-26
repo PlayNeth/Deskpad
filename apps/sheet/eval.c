@@ -836,10 +836,6 @@ static long chars(const char *t, size_t l)
 	return n;
 }
 
-/* what CHAR's 128 to 159 are, as Windows has them for western languages */
-const unsigned short windows_high[32] = {0x20ac, 0x81, 0x201a, 0x192, 0x201e, 0x2026, 0x2020, 0x2021, 0x2c6, 0x2030, 0x160, 0x2039, 0x152, 0x8d, 0x17d, 0x8f,
-	0x90, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x2dc, 0x2122, 0x161, 0x203a, 0x153, 0x9d, 0x17e, 0x178};
-
 static Val texts(Book *b, int f, const Item *q, int n)
 {
 	char o[4][40], u[8];
@@ -947,13 +943,13 @@ static Val texts(Book *b, int f, const Item *q, int n)
 			return e;
 		if (x < 1 || x >= (f == F_CHAR ? 256 : 0x110000) || (x >= 0xd800 && x < 0xe000))
 			return val_err(E_VALUE);
-		return val_str(b, u, (size_t)utf8_put(f == F_CHAR && x >= 128 && x < 160 ? windows_high[(int)x - 128] : (uint32_t)x, u));
+		return val_str(b, u, (size_t)utf8_put(f == F_CHAR ? cp1252_in((unsigned)x) : (uint32_t)x, u));
 	case F_CODE: case F_UNICODE:
 		if (!l[0])
 			return val_err(E_VALUE);
 		letter_at(t[0], t[0] + l[0], &c);
-		for (int i = 0; f == F_CODE && c > 255; i++)
-			c = i == 32 ? '?' : c == windows_high[i] ? 128 + i : c;
+		if (f == F_CODE && c > 255)
+			c = cp1252_out((unsigned)c), c = c < 0 ? '?' : c;
 		return val_num(c);
 	case F_VALUE:
 		return to_num(b, q[0].v, &x, &e) ? val_num(x) : e;

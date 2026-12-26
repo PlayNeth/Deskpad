@@ -69,6 +69,22 @@ static inline int utf8_put(uint32_t c, char *o)
 	return o[0] = (char)(0xf0 | c >> 18), o[1] = (char)(0x80 | (c >> 12 & 63)), o[2] = (char)(0x80 | (c >> 6 & 63)), o[3] = (char)(0x80 | (c & 63)), 4;
 }
 
+/* Windows' code page 1252: which character a byte is (those it leaves unused, from 0x80 to 0x9f: that number itself), and the
+   byte a character has in it (-1: none) */
+static inline unsigned cp1252_in(unsigned c)
+{
+	static const uint16_t high[32] = {0x20ac, 0x81, 0x201a, 0x192, 0x201e, 0x2026, 0x2020, 0x2021, 0x2c6, 0x2030, 0x160, 0x2039, 0x152, 0x8d, 0x17d, 0x8f,
+		0x90, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x2dc, 0x2122, 0x161, 0x203a, 0x153, 0x9d, 0x17e, 0x178};
+	return c >= 0x80 && c < 0xa0 ? high[c - 0x80] : c;
+}
+static inline int cp1252_out(unsigned u)
+{
+	for (unsigned c = 0x80; u > 0xff && c < 0xa0; c++)
+		if (cp1252_in(c) == u)
+			return (int)c;
+	return u <= 0xff && cp1252_in(u) == u ? (int)u : -1;
+}
+
 /* n bytes of a text, or as many as there's room for: none of its characters cut in two */
 static inline void text_whole(char *out, size_t room, const char *s, size_t n)
 {
@@ -92,15 +108,6 @@ static inline int utf8_is(const char *s, size_t n)
 				return 0;
 	}
 	return 1;
-}
-
-/* a byte of Windows' code page 1252 (its "ANSI") as Unicode; one it has nothing for as that number */
-static inline uint32_t cp1252(unsigned char c)
-{
-	static const uint16_t high[32] = {0x20ac, 0x81, 0x201a, 0x192, 0x201e, 0x2026, 0x2020, 0x2021, 0x2c6, 0x2030, 0x160,
-	                                  0x2039, 0x152, 0x8d, 0x17d, 0x8f, 0x90, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013,
-	                                  0x2014, 0x2dc, 0x2122, 0x161, 0x203a, 0x153, 0x9d, 0x17e, 0x178};
-	return c >= 0x80 && c < 0xa0 ? high[c - 0x80] : c;
 }
 
 static inline int hexval(int c)   /* (-1: it isn't a hexadecimal digit) */

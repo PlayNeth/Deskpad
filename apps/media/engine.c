@@ -350,7 +350,7 @@ static void sub_utf8(AVPacket *pkt)   /* (such a file's packet, made UTF-8) */
 	if (u && av_new_packet(u, pkt->size * 3) == 0 && av_packet_copy_props(u, pkt) == 0) {
 		int n = 0;
 		for (int i = 0; i < pkt->size; i++)
-			n += utf8_put(cp1252(pkt->data[i]), (char *)u->data + n);
+			n += utf8_put(cp1252_in(pkt->data[i]), (char *)u->data + n);
 		av_shrink_packet(u, n);
 		av_packet_unref(pkt);
 		av_packet_move_ref(pkt, u);
