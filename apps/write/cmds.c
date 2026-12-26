@@ -579,7 +579,7 @@ int rev_go(int by)
 	const Text *t = cur();
 	if (!doc->nrev)
 		return 0;
-	if (chosen() && by < 0 ? rev_find(doc, text, at, -1, &a, &b) : rev_find(doc, text, at, by, &a, &b))
+	if (rev_find(doc, text, at, by, &a, &b))
 		return rev_show(text, a, b);
 	in[0] = BODY;
 	for (int k = HEADER; k < TEXTS; k++)

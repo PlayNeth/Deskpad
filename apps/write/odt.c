@@ -477,8 +477,6 @@ static void placed_by(const Node *n, const Goes *o, Drawn *w, int frame)
 	w->hat = (uint8_t)side_by(o->hp, "center"), w->vat = (uint8_t)side_by(o->vp, "middle");
 }
 
-static double fit_in(double v, double lo, double hi) { return v == v && v > lo ? v < hi ? v : hi : lo; }
-
 /* a shape, or a frame with text in it; o: how it goes with the text. NULL: nothing we have */
 static Drawn *shape_in(In *in, const Node *n, Goes *o)
 {
@@ -526,7 +524,7 @@ static Drawn *shape_in(In *in, const Node *n, Goes *o)
 		s->kind = SH_LINE;
 	double *all[] = {&s->x, &s->y, &s->w, &s->h};
 	for (int i = 0; i < 4; i++)
-		*all[i] = fit_in(*all[i], i < 2 ? -20000 : 0, 20000);
+		*all[i] = kept_in(*all[i], i < 2 ? -20000 : 0, 20000);
 	return w;
 }
 
