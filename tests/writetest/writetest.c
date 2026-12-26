@@ -47,6 +47,15 @@ int main(int argc, char **argv)
 		printf("word <%s>\n", d->word[i]);
 	for (int i = 0; i < d->nlist; i++)
 		printf("list <%s> <%s>\n", d->list[i].lv[0].text, d->list[i].lv[8].text);
+	for (int i = 0; i < d->ntable; i++) {
+		const Table *t = d->table[i];
+		printf("table %dx%d align %d head %d line %d color %06x heights", t->rows, t->cols, t->align, t->head, t->line, t->color);
+		for (int r = 0; r < t->rows; r++)
+			printf(" %d", t->height[r]);
+		for (int c = 0; c < t->rows * t->cols; c++)
+			printf("%s%d", c ? "" : " places ", t->cell[c].valign);
+		puts("");
+	}
 	printf("tables %d, hidden text %s\n", d->ntable, d->lost & LOST_UNSEEN ? "lost" : "none");
 	const char *e = argc > 2 ? strrchr(argv[2], '.') : NULL;
 	int bad = e && file_save(d, argv[2], !strcmp(e, ".odt") ? FILE_ODT : !strcmp(e, ".rtf") ? FILE_RTF : !strcmp(e, ".txt") ? FILE_TXT : FILE_DOCX);

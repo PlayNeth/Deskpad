@@ -95,6 +95,16 @@ sound("rich.docx")
 want("rich text saved as .docx", run("rich.docx", "rich2.rtf"), "É depois", "17")
 want("and as rich text again", run("rich2.rtf"), "É depois", "17", "tables 1")
 
+# a table's rows as they were, once saved as rich text: heights, the heading on every page, where text is in its cells, its place and lines
+cell = '<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/><w:vAlign w:val="%s"/></w:tcPr><w:p><w:r><w:t>%s</w:t></w:r></w:p></w:tc>'
+line = "".join(f'<w:{k} w:val="single" w:sz="12" w:space="0" w:color="C00000"/>' for k in ("top", "left", "bottom", "right", "insideH", "insideV"))
+docx("rows.docx", f'<w:tbl><w:tblPr><w:jc w:val="center"/><w:tblBorders>{line}</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="2000"/><w:gridCol w:w="2000"/></w:tblGrid>'
+     '<w:tr><w:trPr><w:trHeight w:val="700"/><w:tblHeader/></w:trPr>' + cell % ("center", "a") + cell % ("bottom", "b") + '</w:tr>'
+     '<w:tr><w:trPr><w:trHeight w:val="1234"/></w:trPr>' + cell % ("top", "c") + cell % ("center", "d") + '</w:tr></w:tbl><w:p/>')
+table = "table 2x2 align 1 head 1 line 12 color c00000 heights 700 1234 places 1201"
+want("a table's rows", run("rows.docx", "rows.rtf"), table)
+want("a table's rows from rich text", run("rows.rtf", "rows.odt"), table)
+
 # Japanese and Chinese letters of two bytes, the second written as the ASCII letter it is: "ソート" is 83 5c 81 5b 83 67
 open("two.rtf", "wb").write(rb"{\rtf1\ansi\ansicpg1252{\fonttbl{\f0\fcharset128 MS Gothic;}{\f1\fcharset134 SimSun;}{\f2\fcharset0 Arial;}}"
                             rb"\f0 \'83\\\'81[\'83g \'83\'65\'83X\'83g " + rb"\'83e" * 50 + rb"\par \f1 \'b0\'a1\'81@x\par \f2 caf\'e9e\'e9{\'e9}\par}")

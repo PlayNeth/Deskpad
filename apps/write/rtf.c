@@ -15,7 +15,7 @@ enum { D_TEXT, D_SKIP, D_FONTS, D_COLORS, D_STYLES, D_TITLE, D_PICT, D_FIELD, D_
 typedef struct { Look l; Set s; int dest, uc, style, font, into, intbl, itap, ls, hidden; struct { int on, who; uint32_t when; } rev[2]; uint32_t link; } State;   /* (itap: how deep in tables its paragraph is; rev: put in, taken out, on the record: by whom, when) */
 typedef struct { int n; char name[48]; int cp; } FontIn;
 typedef struct { TableIn *tab; int text, col, *edge, nedge, cedge, left0; } Level;   /* (a table being read, in which text; each of its cells' right edge) */
-typedef struct { int cellx[64], fills[64], joins[64], ncell, gaph, brdr, vm, rowat; } RowIn;   /* (what a row is said to be like) */
+typedef struct { int cellx[64], fills[64], joins[64], sits[64], ncell, gaph, brdr, brdrw, brdrcf, vm, sit, rowat, high, head, align; } RowIn;   /* (what a row is said to be like; sits: a cell's text at its top, middle, bottom) */
 enum { LEVELS = 7, STYLES = 600, LISTS = 2000 };
 typedef struct {
 	Doc *d;
@@ -421,15 +421,20 @@ static void row_end(In *in, Level *v)
 	TableIn *t = v->tab;
 	t->c = 0;
 	for (int i = 0; i < v->col && i < 63; i++) {
-		CellLook c = {1, 1, (uint8_t)(i < n && w->joins[i] == 2 ? 2 : 0), 0, i < n ? color(in, w->fills[i]) : AUTO_COLOR};
+		CellLook c = {1, 1, (uint8_t)(i < n && w->joins[i] == 2 ? 2 : 0), (uint8_t)(i < n ? w->sits[i] : 0), i < n ? color(in, w->fills[i]) : AUTO_COLOR};
 		tablein_cell(t, c), t->c++;
 		if (v->nedge == v->cedge && !(v->edge = realloc(v->edge, (size_t)(v->cedge = v->cedge ? v->cedge * 2 : 64) * sizeof *v->edge)))
 			abort();
 		v->edge[v->nedge++] = i < n ? w->cellx[i] : left + 720, v->left0 = w->rowat;
 		left = i < n ? w->cellx[i] : left + 720;
 	}
-	t->line = t->line ? t->line : w->brdr == 3 ? 4 : 0;
+	if (!t->line && w->brdr == 3)   /* (its width: twips, as we have it eighths of a point) */
+		t->line = w->brdrw > 0 ? clampi((w->brdrw * 2 + 2) / 5, 1, 96) : 4, t->color = color(in, w->brdrcf) == AUTO_COLOR ? 0 : color(in, w->brdrcf);
 	t->pad = w->gaph;
+	if (t->r < 2048)
+		t->height[t->r] = w->high;
+	if (!t->r)
+		t->head = w->head, t->align = w->align;
 	t->r++, v->col = 0, in->p = NULL;
 }
 
@@ -640,18 +645,24 @@ static int table_word(In *in, const char *w, int v)
 {
 	State *s = S;
 	Doc *d = in->d;
-	if (IS("trowd")) in->row.ncell = 0, in->row.gaph = 108, in->row.brdr = 0, in->side = 0, in->row.vm = 0, in->row.joins[0] = 0, in->row.fills[0] = 0;
+	if (IS("trowd")) in->row.ncell = 0, in->row.gaph = 108, in->row.brdr = in->row.brdrw = in->row.brdrcf = 0, in->side = 0, in->row.vm = in->row.sit = 0, in->row.joins[0] = 0, in->row.fills[0] = 0, in->row.high = in->row.head = 0, in->row.align = A_START;
 	else if (IS("trgaph")) in->row.gaph = v;
 	else if (IS("trleft")) in->row.rowat = v;
 	else if (IS("clbrdrt") || IS("clbrdrl") || IS("clbrdrb") || IS("clbrdrr") || IS("trbrdrt") || IS("trbrdrb")) in->row.brdr |= 1, in->side = 0;
 	else if (IS("brdrs") || IS("brdrth") || IS("brdrdb")) in->row.brdr |= 2;
+	else if (IS("brdrw") && !in->side) in->row.brdrw = in->row.brdrw ? in->row.brdrw : v;
+	else if (IS("brdrcf") && !in->side) in->row.brdrcf = in->row.brdrcf ? in->row.brdrcf : v;
+	else if (IS("trrh")) in->row.high = abs(v);   /* (less than nothing: just that; ours is always at least that) */
+	else if (IS("trhdr")) in->row.head = 1;
+	else if (IS("trql") || IS("trqc") || IS("trqr")) in->row.align = w[3] == 'c' ? A_CENTER : w[3] == 'r' ? A_END : A_START;
+	else if (IS("clvertalt") || IS("clvertalc") || IS("clvertalb")) in->row.sit = w[8] == 'c' ? 1 : w[8] == 'b' ? 2 : 0;
 	else if (IS("clvmgf")) in->row.vm = 1;
 	else if (IS("clvmrg")) in->row.vm = 2;
 	else if (IS("clcbpat")) in->row.fills[in->row.ncell < 63 ? in->row.ncell : 63] = v;
 	else if (IS("cellx")) {
 		if (in->row.ncell < 63)
-			in->row.cellx[in->row.ncell] = v, in->row.joins[in->row.ncell] = in->row.vm, in->row.ncell++, in->row.fills[in->row.ncell] = 0;
-		in->row.vm = 0;
+			in->row.cellx[in->row.ncell] = v, in->row.joins[in->row.ncell] = in->row.vm, in->row.sits[in->row.ncell] = in->row.sit, in->row.ncell++, in->row.fills[in->row.ncell] = 0;
+		in->row.vm = in->row.sit = 0;
 	} else if (IS("intbl")) {
 		s->intbl = 1;
 		if (!in->t[0].tab && in->text == BODY && s->dest == D_TEXT && !in->p)
@@ -1165,6 +1176,8 @@ static void row_rtf(Out *o, const Table *t, int r)
 {
 	int at = -t->pad;
 	buf_putf(&o->b, "\\trowd\\trgaph%d\\trleft%d", t->pad, at);
+	if (t->align == A_CENTER || t->align == A_END)
+		buf_putf(&o->b, t->align == A_CENTER ? "\\trqc" : "\\trqr");
 	if (t->head && !r)
 		buf_putf(&o->b, "\\trhdr");
 	if (t->height[r])
@@ -1179,8 +1192,13 @@ static void row_rtf(Out *o, const Table *t, int r)
 			buf_putf(&o->b, "\\clvmgf");
 		if (k->gone == 2)
 			buf_putf(&o->b, "\\clvmrg");
-		for (int q = 0; t->line && q < 4; q++)
+		if (k->valign)
+			buf_putf(&o->b, k->valign == 1 ? "\\clvertalc" : "\\clvertalb");
+		for (int q = 0; t->line && q < 4; q++) {
 			buf_putf(&o->b, "\\clbrdr%c\\brdrs\\brdrw%d", "tlbr"[q], t->line * 5 / 2);
+			if (t->color)
+				buf_putf(&o->b, "\\brdrcf%d", color_of(o, t->color));
+		}
 		if (k->fill != AUTO_COLOR)
 			buf_putf(&o->b, "\\clcbpat%d", color_of(o, k->fill));
 		buf_putf(&o->b, "\\cellx%d", at);
