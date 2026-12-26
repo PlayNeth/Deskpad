@@ -1,5 +1,6 @@
 /* Filters: which rows of a table are shown, chosen from its headings' arrows; and rows and columns hidden by hand. */
 #include "../../common/i18n.h"
+#include "../../common/monitors.h"
 #include "sheet.h"
 #include "util.h"
 
@@ -306,11 +307,13 @@ void filter_open(int c)
 	listed();
 	box->focus = look_e;
 	XSetTransientForHint(ui_display(), box->xwin, win->xwin);
-	int x, y, cw, ch, rx, ry, sw, sh;   /* (beneath its heading, where there's room) */
+	int x, y, cw, ch, rx, ry;   /* (beneath its heading, where there's room) */
 	cell_rect((Rect){t->filter.r0, c, t->filter.r0, c}, &x, &y, &cw, &ch);
-	ui_root_point(win, x + cw - W, y + ch, &rx, &ry), ui_screen_size(&sw, &sh);
+	ui_root_point(win, x + cw - W, y + ch, &rx, &ry);
+	MonRect m = mon_at(ui_display(), dpx(rx + W), dpx(ry));
+	int left = dlx(m.x) + 4, top = dlx(m.y), right = dlx(m.x + m.w) - W, foot = dlx(m.y + m.h);
 	XSizeHints h = {.flags = USPosition | PMinSize | PMaxSize, .min_width = W, .max_width = W, .min_height = H, .max_height = H};
-	rx = rx < 4 ? 4 : rx, ry = ry + H + 30 > sh ? sh - H - 60 : ry, ry = ry < 24 ? 24 : ry;
+	rx = rx > right ? right : rx, rx = rx < left ? left : rx, ry = ry + H + 30 > foot ? foot - H - 60 : ry, ry = ry < top + 24 ? top + 24 : ry;
 	rx = dpx(rx), ry = dpx(ry);
 	h.x = rx, h.y = ry;
 	ui_set_size_hints(box, &h);
