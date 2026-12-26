@@ -608,8 +608,9 @@ static void shifted(Pdf *p, Obj *a, const double from[4], const double to[4])
 {
 	double kx = from[2] - from[0] > 0.01 ? (to[2] - to[0]) / (from[2] - from[0]) : 1, ky = from[3] - from[1] > 0.01 ? (to[3] - to[1]) / (from[3] - from[1]) : 1;
 	for (int i = 0; a->t == P_ARR && i < a->n; i++) {
-		if (a->v[i].t == P_ARR)
-			shifted(p, &a->v[i], from, to);
+		Obj *q = a->v[i].t == P_REF ? pdf_touch(p, a->v[i].ref.num) : &a->v[i];   /* (a drawing's lines can be somewhere else in the file) */
+		if (q->t == P_ARR)
+			shifted(p, q, from, to);
 		else {
 			double v = pdf_num(pdf_nth(p, a, i), 0);
 			a->v[i] = pdf_mreal(i & 1 ? to[1] + (v - from[1]) * ky : to[0] + (v - from[0]) * kx);
