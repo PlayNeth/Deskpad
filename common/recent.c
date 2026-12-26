@@ -13,11 +13,7 @@
 
 static void xbel_path(char *path, size_t n)
 {
-	const char *dh = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
-	if (dh && *dh)
-		snprintf(path, n, "%s/recently-used.xbel", dh);
-	else
-		snprintf(path, n, "%s/.local/share/recently-used.xbel", home ? home : "");
+	config_data_path(path, n, "recently-used.xbel");
 }
 
 /* an href's path, its %-escapes undone, and XML's (GTK writes & and ' as they are in the address: &amp; and &apos; here) */
@@ -285,11 +281,7 @@ int recent_list(Recent *found, int max)
 
 static void history_path(char *out, size_t n)
 {
-	const char *d = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
-	if (d && *d)
-		snprintf(out, n, "%s/deskpad/explorer-history", d);
-	else
-		snprintf(out, n, "%s/.local/share/deskpad/explorer-history", home ? home : ".");
+	config_data_path(out, n, "deskpad/explorer-history");
 }
 
 int folder_history(char **out, int max)

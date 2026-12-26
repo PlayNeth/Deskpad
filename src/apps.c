@@ -70,18 +70,7 @@ static void *grow(void *p, int *cap, int need, size_t size)
 /* the directories, in order of precedence: the user's own first */
 static int app_dirs(char dirs[][512], int max)
 {
-	int n = 0;
-	const char *home = getenv("HOME"), *dh = getenv("XDG_DATA_HOME"), *dd = getenv("XDG_DATA_DIRS");
-	if (dh && *dh)
-		snprintf(dirs[n++], 512, "%s/applications", dh);
-	else if (home)
-		snprintf(dirs[n++], 512, "%s/.local/share/applications", home);
-	char list[2048];
-	snprintf(list, sizeof list, "%s", dd && *dd ? dd : "/usr/local/share:/usr/share");
-	for (char *save = NULL, *d = strtok_r(list, ":", &save); d && n < max; d = strtok_r(NULL, ":", &save))
-		if (*d)
-			snprintf(dirs[n++], 512, "%s/applications", d);
-	return n;
+	return config_data_dirs(dirs, max, "applications");
 }
 
 static int in_list(const char *list, const char *word)   /* "A;B;C;" contains word */

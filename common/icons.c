@@ -369,18 +369,10 @@ static void build_index(void)
 	indexed = 1;
 	if (nthemes < 0)
 		find_themes();
-	const char *home = getenv("HOME"), *dh = getenv("XDG_DATA_HOME"), *dd = getenv("XDG_DATA_DIRS");
+	const char *home = getenv("HOME");
 	char bases[8][512];
-	int nb = 0;
-	snprintf(bases[nb++], 512, "%s/.icons", home ? home : "");
-	if (dh && *dh)
-		snprintf(bases[nb++], 512, "%s/icons", dh);
-	else
-		snprintf(bases[nb++], 512, "%s/.local/share/icons", home ? home : "");
-	char list[1024];
-	snprintf(list, sizeof list, "%s", dd && *dd ? dd : "/usr/local/share:/usr/share");
-	for (char *save = NULL, *d = strtok_r(list, ":", &save); d && nb < 8; d = strtok_r(NULL, ":", &save))
-		snprintf(bases[nb++], 512, "%s/icons", d);
+	snprintf(bases[0], sizeof *bases, "%s/.icons", home ? home : "");
+	int nb = 1 + config_data_dirs(bases + 1, 7, "icons");
 	for (int t = 0; t < nthemes; t++)
 		for (int b = 0; b < nb; b++) {
 			char root[700];

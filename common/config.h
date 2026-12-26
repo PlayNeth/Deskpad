@@ -3,7 +3,9 @@
 #ifndef DESKPAD_CONFIG_H
 #define DESKPAD_CONFIG_H
 
+#include <limits.h>
 #include <stddef.h>
+#include <stdio.h>
 
 typedef struct Config Config;
 
@@ -14,6 +16,12 @@ void config_state_path(char *out, size_t n, const char *file);
 /* any of the user's settings files: $XDG_CONFIG_HOME/<sub> when that's set (and absolute, as the spec has it),
    else ~/.config/<sub>; sub "": the folder itself */
 void config_user_file(char *out, size_t n, const char *sub);
+/* the same of what programs keep for the user ($XDG_DATA_HOME, ~/.local/share), and of what can be made again
+   ($XDG_CACHE_HOME, ~/.cache) */
+void config_data_path(char *out, size_t n, const char *sub);
+void config_cache_path(char *out, size_t n, const char *sub);
+/* <sub> in each of the data folders, the user's own first, then $XDG_DATA_DIRS': how many */
+int config_data_dirs(char (*out)[512], int max, const char *sub);
 
 /* one of the user's folders from user-dirs.dirs (key: "DOCUMENTS", "TEMPLATES"...), else ~/<fallback>; 0 when
    there's none (set to the home folder itself: the XDG way of turning one off) */
@@ -44,6 +52,16 @@ int config_save(const Config *c, const char *path);   /* 0 on success (folders m
 char *config_escaped(const char *value);   /* (as config_save writes it, for a file written otherwise: malloc'd) */
 /* a plain list (a history, what's pinned) saved the same safe way: 0 on success */
 int config_save_lines(const char *path, char *const *lines, int n);
+/* any other small file saved so: written beside it, then renamed over it (a crash or a full disk never leaves half a
+   file, or none), with the permissions it had; the folders it's in made as needed. save_open, what's written to f,
+   save_close: 0 on success (else the old one's still there, and errno says why) */
+typedef struct {
+	FILE *f;
+	char path[PATH_MAX], tmp[PATH_MAX + 32];
+} Saving;
+int save_open(Saving *s, const char *path);
+int save_close(Saving *s);
+int save_text(const char *path, const char *text, size_t n);
 /* a section's keys that start with `prefix` (what follows it, in the file's order) */
 int config_keys(const Config *c, const char *section, const char *prefix, char out[][64], int max);
 void config_unset(Config *c, const char *section, const char *key);   /* (every line of it) */

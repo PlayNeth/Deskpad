@@ -302,18 +302,7 @@ int sys_write_file(const char *path, const char *text)
 		return had ? (unlink(path) == 0 ? 1 : -1) : 0;
 	if (had && !strcmp(old, text))
 		return 0;
-	config_make_dirs_for(path, 0755);
-	char tmp[PATH_MAX + 16];
-	snprintf(tmp, sizeof tmp, "%s.tmp", path);
-	if (!(f = fopen(tmp, "w")))
-		return -1;
-	int ok = fputs(text, f) >= 0;
-	ok = fclose(f) == 0 && ok;
-	if (!ok || rename(tmp, path) != 0) {
-		unlink(tmp);
-		return -1;
-	}
-	return 1;
+	return save_text(path, text, strlen(text)) == 0 ? 1 : -1;
 }
 
 /* a command run in the background, its output gathered; done(exit code, output) when it ends (pkexec asks for

@@ -876,12 +876,8 @@ static void update_clicked(Widget *w)
 		                                   "It comes with the clamav package."));
 		return;
 	}
-	const char *cache = getenv("XDG_CACHE_HOME"), *home = getenv("HOME");
 	char dir[PATH_MAX];
-	if (cache && *cache)
-		snprintf(dir, sizeof dir, "%s/deskpad", cache);
-	else
-		snprintf(dir, sizeof dir, "%s/.cache/deskpad", home ? home : "/tmp");
+	config_cache_path(dir, sizeof dir, "deskpad");
 	config_make_dirs(dir, 0755, 0755);
 	snprintf(update_conf, sizeof update_conf, "%s/freshclam-%d.conf", dir, (int)getpid());
 	struct passwd *pw = getpwuid(getuid());
@@ -1092,12 +1088,8 @@ int main(int argc, char **argv)
 		fprintf(stderr, "deskpad-security: can't open the display\n");
 		return 1;
 	}
-	const char *data = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
 	char base[PATH_MAX - 64];
-	if (data && *data)
-		snprintf(base, sizeof base, "%s/deskpad", data);
-	else
-		snprintf(base, sizeof base, "%s/.local/share/deskpad", home ? home : "");
+	config_data_path(base, sizeof base, "deskpad");
 	snprintf(user_db, sizeof user_db, "%s/clamav", base);
 	snprintf(q_dir, sizeof q_dir, "%s/quarantine", base);
 	if (config_in_path("clamscan"))

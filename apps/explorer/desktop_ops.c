@@ -268,17 +268,9 @@ static int rename_launcher(const char *path, const char *name)
 	if (!o)
 		return -1;
 	fclose(o);
-	char tmp[PATH_MAX + NAME_MAX + 16];
-	snprintf(tmp, sizeof tmp, "%s.new", path);
-	struct stat st;
-	FILE *w = fopen(tmp, "w");
-	int ok = w && fwrite(out, 1, len, w) == len;
-	if (w && fclose(w) != 0)
-		ok = 0;
+	int bad = save_text(path, out, len);
 	free(out);
-	if (ok && stat(path, &st) == 0)
-		chmod(tmp, st.st_mode & 07777);
-	return ok && rename(tmp, path) == 0 ? 0 : (unlink(tmp), -1);
+	return bad;
 }
 
 /* several at once: files (My Computer and the like, and the programs' shortcuts, whose names aren't their files', are

@@ -447,11 +447,7 @@ static void results(void *arg)
 void thumbs_init(void (*on_arrived)(void))
 {
 	arrived = on_arrived;
-	const char *c = getenv("XDG_CACHE_HOME"), *home = getenv("HOME");
-	if (c && *c == '/')
-		snprintf(cache_dir, sizeof cache_dir, "%s/thumbnails", c);
-	else if (home && *home)
-		snprintf(cache_dir, sizeof cache_dir, "%s/.cache/thumbnails", home);
+	config_cache_path(cache_dir, sizeof cache_dir, "thumbnails");
 }
 
 static void start(void)

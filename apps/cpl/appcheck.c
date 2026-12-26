@@ -224,11 +224,7 @@ static void analyze(Report *r, const char *theme)
 
 static void data_home(char *out, size_t n)
 {
-	const char *dh = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
-	if (dh && *dh == '/')
-		snprintf(out, n, "%s", dh);
-	else
-		snprintf(out, n, "%s/.local/share", home ? home : "");
+	config_data_path(out, n, "");
 }
 
 /* AppImages' GTK often doesn't look in /usr/share, but every GTK looks in the home folder: the themes linked

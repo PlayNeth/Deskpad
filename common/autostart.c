@@ -239,17 +239,7 @@ int autostart_set(const Autostart *a, int on)
 	if (src)
 		fclose(src);
 	fclose(mem);
-	mkdir(dir, 0755);
-	char tmp[1400];
-	snprintf(tmp, sizeof tmp, "%s.tmp", path);
-	FILE *out = fopen(tmp, "w");
-	int ok = out && fwrite(text, 1, len, out) == len;
-	if (out)
-		ok = fclose(out) == 0 && ok;
+	int bad = save_text(path, text, len);
 	free(text);
-	if (!ok || rename(tmp, path) != 0) {
-		unlink(tmp);
-		return -1;
-	}
-	return 0;
+	return bad;
 }

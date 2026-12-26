@@ -84,16 +84,11 @@ void views_store(const char *dir)
 	}
 	views[nviews++] = (FolderView){name, view, sort_by, sort_desc};
 	file_path(path, sizeof path);
-	char tmp[1100];
-	snprintf(tmp, sizeof tmp, "%s.new", path);
-	FILE *f = fopen(tmp, "w");
-	if (!f)
+	Saving s;
+	if (save_open(&s, path) != 0)
 		return;
 	for (int k = 0; k < nviews; k++)
 		if (!strchr(views[k].dir, '\n'))
-			fprintf(f, "%d %d %d\t%s\n", views[k].view, views[k].sort, views[k].desc, views[k].dir);
-	if (fclose(f) == 0)
-		rename(tmp, path);
-	else
-		remove(tmp);
+			fprintf(s.f, "%d %d %d\t%s\n", views[k].view, views[k].sort, views[k].desc, views[k].dir);
+	save_close(&s);
 }

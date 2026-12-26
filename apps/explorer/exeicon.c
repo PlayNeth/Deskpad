@@ -545,11 +545,7 @@ static void results(void *arg)
 void exeicon_init(void (*on_arrived)(void))
 {
 	arrived = on_arrived;
-	const char *c = getenv("XDG_CACHE_HOME"), *home = getenv("HOME");
-	if (c && *c == '/')
-		snprintf(cache_dir, sizeof cache_dir, "%s/deskpad/exe-icons", c);
-	else if (home && *home)
-		snprintf(cache_dir, sizeof cache_dir, "%s/.cache/deskpad/exe-icons", home);
+	config_cache_path(cache_dir, sizeof cache_dir, "deskpad/exe-icons");
 }
 
 /* the key a program's icon goes by: "#exe/" and a hash of its path, size and time */

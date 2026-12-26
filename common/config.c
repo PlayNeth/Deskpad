@@ -48,15 +48,20 @@ char *config_read_text(const char *path, size_t max)
 	return buf;
 }
 
-void config_user_file(char *out, size_t n, const char *sub)
+/* $`var`/<sub>, else ~/<under>/<sub>; sub "": the folder itself */
+static void user_file(char *out, size_t n, const char *var, const char *under, const char *sub)
 {
-	const char *cfg = getenv("XDG_CONFIG_HOME"), *home = getenv("HOME");
+	const char *set = getenv(var), *home = getenv("HOME");
 	const char *sep = *sub ? "/" : "";
-	if (cfg && *cfg == '/')
-		snprintf(out, n, "%s%s%s", cfg, sep, sub);
+	if (set && *set == '/')
+		snprintf(out, n, "%s%s%s", set, sep, sub);
 	else
-		snprintf(out, n, "%s/.config%s%s", home ? home : "", sep, sub);
+		snprintf(out, n, "%s/%s%s%s", home && *home ? home : "/tmp", under, sep, sub);
 }
+
+void config_user_file(char *out, size_t n, const char *sub) { user_file(out, n, "XDG_CONFIG_HOME", ".config", sub); }
+void config_data_path(char *out, size_t n, const char *sub) { user_file(out, n, "XDG_DATA_HOME", ".local/share", sub); }
+void config_cache_path(char *out, size_t n, const char *sub) { user_file(out, n, "XDG_CACHE_HOME", ".cache", sub); }
 
 void config_path(char *out, size_t n, const char *file)
 {
@@ -67,11 +72,23 @@ void config_path(char *out, size_t n, const char *file)
 
 void config_state_path(char *out, size_t n, const char *file)
 {
-	const char *st = getenv("XDG_STATE_HOME"), *home = getenv("HOME");
-	if (st && *st == '/')
-		snprintf(out, n, "%s/deskpad/%s", st, file);
-	else
-		snprintf(out, n, "%s/.local/state/deskpad/%s", home && *home ? home : "/tmp", file);
+	char sub[512];
+	snprintf(sub, sizeof sub, "deskpad/%s", file);
+	user_file(out, n, "XDG_STATE_HOME", ".local/state", sub);
+}
+
+int config_data_dirs(char (*out)[512], int max, const char *sub)
+{
+	int n = 0;
+	const char *dd = getenv("XDG_DATA_DIRS");
+	char list[4096];
+	if (max > 0)
+		config_data_path(out[n++], sizeof *out, sub);
+	snprintf(list, sizeof list, "%s", dd && *dd ? dd : "/usr/local/share:/usr/share");
+	for (char *save = NULL, *d = strtok_r(list, ":", &save); d && n < max; d = strtok_r(NULL, ":", &save))
+		if (*d == '/')
+			snprintf(out[n++], sizeof *out, "%s%s%s", d, *sub ? "/" : "", sub);
+	return n;
 }
 
 static void add(Config *c, Line l)
@@ -337,14 +354,7 @@ int config_make_dirs(const char *path, unsigned above, unsigned mode) { return m
 
 void config_make_dirs_for(const char *file, unsigned mode) { make_dirs(file, mode, 0, mode); }
 
-/* a file written whole: beside it, then renamed over it (a crash mid-save never leaves half a file), with the
-   permissions it had; the folders it's in made as needed */
-typedef struct {
-	FILE *f;
-	char path[PATH_MAX], tmp[PATH_MAX + 32];
-} Saving;
-
-static int save_open(Saving *s, const char *path)
+int save_open(Saving *s, const char *path)
 {
 	config_make_dirs_for(path, 0755);
 	/* (a link: what it points at is written, unless that's somewhere that can't be. The process's number: two
@@ -362,14 +372,25 @@ static int save_open(Saving *s, const char *path)
 	return s->f ? 0 : -1;
 }
 
-static int save_close(Saving *s)
+int save_close(Saving *s)
 {
 	int bad = ferror(s->f);
 	if (fclose(s->f) != 0 || bad || rename(s->tmp, s->path) != 0) {
+		int why = errno;
 		remove(s->tmp);
+		errno = why;
 		return -1;
 	}
 	return 0;
+}
+
+int save_text(const char *path, const char *s, size_t n)
+{
+	Saving to;
+	if (save_open(&to, path) != 0)
+		return -1;
+	fwrite(s, 1, n, to.f);
+	return save_close(&to);
 }
 
 int config_save(const Config *c, const char *path)

@@ -248,11 +248,7 @@ static void tmpl_add(const char *name, const char *file, const char *ext, int la
 
 static void user_templates_dir(char *out, size_t n)
 {
-	const char *x = getenv("XDG_DATA_HOME");
-	if (x && *x == '/')
-		snprintf(out, n, "%s/deskpad/templates", x);
-	else
-		snprintf(out, n, "%s/.local/share/deskpad/templates", getenv("HOME") ? getenv("HOME") : "/tmp");
+	config_data_path(out, n, "deskpad/templates");
 }
 
 static void templates_load(void)

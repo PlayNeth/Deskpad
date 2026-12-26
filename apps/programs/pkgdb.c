@@ -677,27 +677,12 @@ void pkgdb_pacman_cache_dir(char *out, size_t n)
 
 void pkgdb_yay_cache_dir(char *out, size_t n)
 {
-	const char *xc = getenv("XDG_CACHE_HOME");
-	if (xc && *xc) {
-		snprintf(out, n, "%s/yay", xc);
-		return;
-	}
-	const char *h = getenv("HOME");
-	snprintf(out, n, "%s/.cache/yay", h && *h ? h : "/tmp");
+	config_cache_path(out, n, "yay");
 }
 
 static void updates_file(char *out, size_t n)
 {
-	const char *xc = getenv("XDG_CACHE_HOME"), *h = getenv("HOME");
-	char dir[PATH_MAX], cache[PATH_MAX - 16];
-	if (xc && *xc)
-		snprintf(cache, sizeof cache, "%s", xc);
-	else
-		snprintf(cache, sizeof cache, "%s/.cache", h && *h ? h : "/tmp");
-	snprintf(dir, sizeof dir, "%s/deskpad", cache);
-	mkdir(cache, 0700);   /* (a new account's home may not have it yet) */
-	mkdir(dir, 0700);
-	snprintf(out, n, "%s/updates-check", dir);
+	config_cache_path(out, n, "deskpad/updates-check");
 }
 
 void pkgdb_updates_path(char *out, size_t n) { updates_file(out, n); }
@@ -706,17 +691,13 @@ void pkgdb_updates_path(char *out, size_t n) { updates_file(out, n); }
 
 void pkgdb_updates_save(const char *repo, const char *aur)
 {
-	char path[PATH_MAX + 32], tmp[PATH_MAX + 40];
+	char path[PATH_MAX + 32];
+	Saving s;
 	updates_file(path, sizeof path);
-	snprintf(tmp, sizeof tmp, "%s.new", path);
-	FILE *f = fopen(tmp, "w");
-	if (!f)
+	if (save_open(&s, path) != 0)
 		return;
-	fprintf(f, "%lld\n%s" AUR_MARK "%s", (long long)time(NULL), repo ? repo : "", aur ? aur : "");
-	if (fclose(f) == 0)
-		rename(tmp, path);
-	else
-		remove(tmp);
+	fprintf(s.f, "%lld\n%s" AUR_MARK "%s", (long long)time(NULL), repo ? repo : "", aur ? aur : "");
+	save_close(&s);
 }
 
 int pkgdb_updates_load(char **repo, char **aur, time_t *when)

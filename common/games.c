@@ -110,13 +110,12 @@ static void write_text(FILE *f, const char *key, const char *value)
 
 int games_save(const Games *g)
 {
-	char path[1024], tmp[1100];
+	char path[1024];
 	config_path(path, sizeof path, "games.conf");
-	config_make_dirs_for(path, 0755);
-	snprintf(tmp, sizeof tmp, "%s.tmp", path);
-	FILE *f = fopen(tmp, "w");
-	if (!f)
+	Saving s;
+	if (save_open(&s, path) != 0)
 		return -1;
+	FILE *f = s.f;
 	fprintf(f, "# 3D graphics settings for games (Control Panel > 3D Graphics); deskpad-run uses them.\n\n[global]\n");
 	write_settings(f, &g->global);
 	for (int i = 0; i < g->n; i++) {
@@ -125,13 +124,7 @@ int games_save(const Games *g)
 		write_text(f, "name", x->name), write_text(f, "match", x->match), write_text(f, "command", x->command);
 		write_settings(f, &x->s);
 	}
-	int ok = !ferror(f);
-	ok = fclose(f) == 0 && ok;
-	if (!ok || rename(tmp, path) != 0) {
-		unlink(tmp);
-		return -1;
-	}
-	return 0;
+	return save_close(&s);
 }
 
 void games_free(Games *g)
@@ -254,12 +247,8 @@ static const char *vkbasalt(const GameSettings *s)
 		return NULL;
 	char full[700];
 	snprintf(full, sizeof full, "# written by Deskpad\neffects = %s\n%stoggleKey = Home\nenableOnLaunch = True\n", effects, text);
-	const char *cache = getenv("XDG_CACHE_HOME"), *home = getenv("HOME");
 	char dir[1024];
-	if (cache && *cache == '/')
-		snprintf(dir, sizeof dir, "%s/deskpad", cache);
-	else
-		snprintf(dir, sizeof dir, "%s/.cache/deskpad", home ? home : "/tmp");
+	config_cache_path(dir, sizeof dir, "deskpad");
 	config_make_dirs(dir, 0755, 0755);
 	snprintf(path, sizeof path, "%s/vkbasalt-%08x.conf", dir, fnv(full));
 	FILE *f = fopen(path, "r");

@@ -39,13 +39,18 @@ const char *ui_class(void)
 }
 
 /* timers: one-shot, by due time */
-static struct { long at; void (*fn)(void *); void *arg; } timers[32];
-static int ntimers;
+static struct Timer { long at; void (*fn)(void *); void *arg; } *timers;
+static int ntimers, timers_room;
 
 void ui_timer(int ms, void (*fn)(void *arg), void *arg)
 {
-	if (ntimers < 32)
-		{ timers[ntimers].at = now_ms() + ms; timers[ntimers].fn = fn; timers[ntimers].arg = arg; ntimers++; }
+	if (ntimers == timers_room) {
+		struct Timer *t = realloc(timers, (size_t)(timers_room + 32) * sizeof *t);
+		if (!t)
+			return;
+		timers = t, timers_room += 32;
+	}
+	timers[ntimers++] = (struct Timer){now_ms() + ms, fn, arg};
 }
 
 void ui_timer_cancel(void (*fn)(void *arg), void *arg)
@@ -766,7 +771,7 @@ static int wait_event(long next)
 	if (ready <= 0 || !ui_windows || quitting)   /* (the hook's callbacks may have ended it) */
 		return 0;
 	for (int i = 0; i < nw && i < nwatch; i++)
-		if (pfd[1 + i].revents & (POLLIN | POLLHUP) && watches[i].fd == pfd[1 + i].fd)
+		if (pfd[1 + i].revents & (POLLIN | POLLHUP | POLLERR | POLLNVAL) && watches[i].fd == pfd[1 + i].fd)
 			watches[i].cb(watches[i].arg);
 	return XPending(ui_dpy) > 0;
 }

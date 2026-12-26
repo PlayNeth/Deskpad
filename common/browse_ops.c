@@ -178,7 +178,6 @@ static int disk_trash(const char *abs, dev_t dev, char *out, size_t n, size_t *t
 
 int file_trash(const char *path)
 {
-	const char *dh = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
 	char dir[2048], real[PATH_MAX], abs[2048], trash[2200], sub[2300];
 	struct stat st, ts;
 	/* (its whole path: the folder's links undone, a link itself kept as the link it is) */
@@ -187,12 +186,7 @@ int file_trash(const char *path)
 	if (!realpath(*dir ? dir : ".", real) ||
 	    snprintf(abs, sizeof abs, "%s/%s", strcmp(real, "/") ? real : "", base) >= (int)sizeof abs || lstat(abs, &st) != 0)
 		return -1;
-	if (dh && *dh)
-		snprintf(trash, sizeof trash, "%s/Trash", dh);
-	else if (home && *home)
-		snprintf(trash, sizeof trash, "%s/.local/share/Trash", home);
-	else
-		return -1;
+	config_data_path(trash, sizeof trash, "Trash");
 	size_t top = 0;   /* (what the note of where it was leaves out: on another disk, it's from its top) */
 	if (config_make_dirs(trash, 0700, 0700) != 0)
 		return -1;

@@ -67,22 +67,22 @@ static void save(Note *n)
 	int x = 0, y = 0;
 	Window child;
 	XTranslateCoordinates(dpy, n->uw->xwin, DefaultRootWindow(dpy), 0, 0, &x, &y, &child);
-	char path[PATH_MAX + 16], tmp[PATH_MAX + 32];
+	char path[PATH_MAX + 16];
+	Saving s;
 	note_path(n, path, sizeof path);
-	snprintf(tmp, sizeof tmp, "%s.new", path);
 	char *t = text_get(n->doc.text, 0, text_len(n->doc.text));
-	FILE *f = t ? fopen(tmp, "w") : NULL;
-	int ok = f && fprintf(f, "%d %d %d %d %d\n%s", x, y, n->uw->w, n->uw->h, n->color, t) > 0;
+	int ok = t && save_open(&s, path) == 0;
+	if (ok) {
+		fprintf(s.f, "%d %d %d %d %d\n%s", x, y, n->uw->w, n->uw->h, n->color, t);
+		ok = save_close(&s) == 0;   /* (all of it, or the old one kept) */
+	}
 	free(t);
-	ok = f && fclose(f) == 0 && ok && rename(tmp, path) == 0;   /* (all of it, or the old one kept) */
 	static int told;
 	if (!ok && !told) {   /* (said once, till it can be saved again: it's tried at each change) */
 		char why[PATH_MAX + 300];
 		snprintf(why, sizeof why, "%s\n\n%s", path, strerror(errno));
 		ui_message(_("Sticky Notes"), why);
 	}
-	if (!ok && f)
-		unlink(tmp);
 	told = !ok, n->dirty = !ok;
 }
 
@@ -581,11 +581,7 @@ int main(int argc, char **argv)
 	XSetSelectionOwner(dpy, a_me, owner_win, CurrentTime);
 	clip_init(dpy);
 	ui_event_hook(hook);
-	const char *data = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
-	if (data && *data)
-		snprintf(dir, sizeof dir, "%s/deskpad/notes", data);
-	else
-		snprintf(dir, sizeof dir, "%s/.local/share/deskpad/notes", home ? home : "");
+	config_data_path(dir, sizeof dir, "deskpad/notes");
 	config_make_dirs(dir, 0755, 0700);
 	font = font_open(dpy, "Comic Neue,Comic Sans MS,Segoe Print,sans:pixelsize=15");
 	if (!font)

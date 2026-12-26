@@ -170,35 +170,26 @@ static void rules_load_cpl(void)
 
 static int rules_save_cpl(void)
 {
-	char path[1024], tmp[1100];
+	char path[1024];
 	config_path(path, sizeof path, "rules.conf");
-	snprintf(tmp, sizeof tmp, "%s.new", path);
-	FILE *f = fopen(tmp, "w");
-	if (!f)
+	Saving s;
+	if (save_open(&s, path) != 0)
 		return -1;
-	fprintf(f, "# Per-application window rules (matched by WM_CLASS)\n");
+	fprintf(s.f, "# Per-application window rules (matched by WM_CLASS)\n");
 	for (int i = 0; i < nrules; i++) {
-		fprintf(f, "[%s]\n", rules[i].cls);
+		fprintf(s.f, "[%s]\n", rules[i].cls);
 		if (rules[i].no_frame >= 0)
-			fprintf(f, "no_frame = %s\n", rules[i].no_frame ? "true" : "false");
+			fprintf(s.f, "no_frame = %s\n", rules[i].no_frame ? "true" : "false");
 		if (rules[i].above >= 0)
-			fprintf(f, "above = %s\n", rules[i].above ? "true" : "false");
+			fprintf(s.f, "above = %s\n", rules[i].above ? "true" : "false");
 		if (rules[i].desktop == -1)
-			fprintf(f, "desktop = all\n");
+			fprintf(s.f, "desktop = all\n");
 		else if (rules[i].desktop >= 1)
-			fprintf(f, "desktop = %d\n", rules[i].desktop);
+			fprintf(s.f, "desktop = %d\n", rules[i].desktop);
 		if (rules[i].monitor >= 1)
-			fprintf(f, "monitor = %d\n", rules[i].monitor);
+			fprintf(s.f, "monitor = %d\n", rules[i].monitor);
 	}
-	if (ferror(f) || fclose(f) != 0) {
-		unlink(tmp);
-		return -1;
-	}
-	if (rename(tmp, path) != 0) {
-		unlink(tmp);
-		return -1;
-	}
-	return 0;
+	return save_close(&s);
 }
 
 static void rule_selected(Widget *wd)
@@ -319,26 +310,16 @@ static void no_frame_load(void)
 
 static int no_frame_save(void)
 {
-	char path[1024], tmp[1100];
+	char path[1024];
 	config_path(path, sizeof path, "no-frame");
-	/* (the folder exists: deskpad.conf was just saved beside it) */
-	snprintf(tmp, sizeof tmp, "%s.new", path);
-	FILE *f = fopen(tmp, "w");
-	if (!f)
+	Saving s;
+	if (save_open(&s, path) != 0)
 		return -1;
-	fprintf(f, "# Programs that keep their own title bar (their WM_CLASS, one a line). Edited by the\n"
-	           "# Control Panel (Taskbar and Start Menu > Windows) or by hand.\n");
+	fprintf(s.f, "# Programs that keep their own title bar (their WM_CLASS, one a line). Edited by the\n"
+	             "# Control Panel (Taskbar and Start Menu > Windows) or by hand.\n");
 	for (int i = 0; i < nno_frame; i++)
-		fprintf(f, "%s\n", no_frame[i]);
-	if (ferror(f) || fclose(f) != 0) {
-		unlink(tmp);
-		return -1;
-	}
-	if (rename(tmp, path) != 0) {
-		unlink(tmp);
-		return -1;
-	}
-	return 0;
+		fprintf(s.f, "%s\n", no_frame[i]);
+	return save_close(&s);
 }
 
 static void apply(UiWindow *uw)

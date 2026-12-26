@@ -558,11 +558,7 @@ static void wallpaper(int tiled)
 {
 	canvas_finish();
 	char dir[PATH_MAX], path[PATH_MAX + 64];
-	const char *x = getenv("XDG_DATA_HOME");
-	if (x && *x == '/')
-		snprintf(dir, sizeof dir, "%s/deskpad", x);
-	else
-		snprintf(dir, sizeof dir, "%s/.local/share/deskpad", getenv("HOME") ? getenv("HOME") : "/tmp");
+	config_data_path(dir, sizeof dir, "deskpad");
 	config_make_dirs(dir, 0755, 0755);
 	snprintf(path, sizeof path, "%s/Paint Wallpaper.png", dir);
 	if (write_file(path))

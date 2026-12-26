@@ -101,24 +101,15 @@ static void net_load(void)
 
 static void net_save(void)
 {
-	char path[1024], tmp[1100];
+	char path[1024];
 	config_path(path, sizeof path, "network.conf");
-	char dir[1024];
-	snprintf(dir, sizeof dir, "%s", path);
-	char *sl = strrchr(dir, '/');
-	if (sl) {
-		*sl = '\0';
-		mkdir(dir, 0755);
-	}
-	snprintf(tmp, sizeof tmp, "%s.new", path);
-	FILE *f = fopen(tmp, "w");
-	if (!f)
+	Saving s;
+	if (save_open(&s, path) != 0)
 		return;
-	fprintf(f, "# Saved network locations (name<TAB>uri)\n");
+	fprintf(s.f, "# Saved network locations (name<TAB>uri)\n");
 	for (int i = 0; i < nplaces; i++)
-		fprintf(f, "%s\t%s\n", places[i].name, places[i].uri);
-	if (fclose(f) != 0 || rename(tmp, path) != 0)
-		unlink(tmp);
+		fprintf(s.f, "%s\t%s\n", places[i].name, places[i].uri);
+	save_close(&s);
 }
 
 static int gvfs_kv_match(const char *name, const char *key, const char *val)

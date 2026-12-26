@@ -141,21 +141,15 @@ static int copy_face(const char *home, const char *path)
 	FILE *in = fopen(path, "rb");
 	if (!in)
 		return -1;
-	char tmp[1100];
-	snprintf(tmp, sizeof tmp, "%s.new", face);
-	FILE *o = fopen(tmp, "wb");
+	Saving s;
 	char buf[65536];
 	size_t k;
-	int ok = o != NULL;
+	int ok = save_open(&s, face) == 0;
 	while (ok && (k = fread(buf, 1, sizeof buf, in)) > 0)
-		ok = fwrite(buf, 1, k, o) == k;
+		fwrite(buf, 1, k, s.f);
+	ok = ok && save_close(&s) == 0;
 	fclose(in);
-	if (o && fclose(o) != 0)
-		ok = 0;
-	if (ok && rename(tmp, face) == 0)
-		return 0;
-	unlink(tmp);
-	return -1;
+	return ok ? 0 : -1;
 }
 
 int userpic_set(const char *user, const char *home, int me, const char *path,

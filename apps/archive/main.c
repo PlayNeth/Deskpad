@@ -70,12 +70,8 @@ void rm_rf(const char *path)
 const char *cache_dir(void)
 {
 	if (!*cache) {
-		const char *c = getenv("XDG_CACHE_HOME"), *home = getenv("HOME");
 		char dir[PATH_MAX - 128];
-		if (c && *c)
-			snprintf(dir, sizeof dir, "%s/deskpad", c);
-		else
-			snprintf(dir, sizeof dir, "%s/.cache/deskpad", home ? home : "/tmp");
+		config_cache_path(dir, sizeof dir, "deskpad");
 		config_make_dirs(dir, 0777, 0777);
 		snprintf(cache, sizeof cache, "%s/archive-XXXXXX", dir);
 		if (!mkdtemp(cache))

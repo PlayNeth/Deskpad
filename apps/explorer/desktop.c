@@ -166,18 +166,16 @@ void desk_free_slot(int want_x, int want_y, int skip, int *x, int *y)
 
 void desk_save_positions(void)
 {
-	char path[PATH_MAX], tmp[PATH_MAX + 8];
+	char path[PATH_MAX];
+	Saving s;
 	positions_path(path, sizeof path);
-	snprintf(tmp, sizeof tmp, "%s.new", path);
-	FILE *f = fopen(tmp, "w");
-	if (!f)
+	if (save_open(&s, path) != 0)
 		return;
 	/* (relative to the work area: the taskbar moving doesn't move them) */
 	for (int i = 0; i < desk_nitems; i++)
 		if (desk_items[i].placed)
-			fprintf(f, "%d %d %s\n", desk_items[i].x - desk_wa_x, desk_items[i].y - desk_wa_y, desk_items[i].name);
-	if (fclose(f) == 0)
-		rename(tmp, path);
+			fprintf(s.f, "%d %d %s\n", desk_items[i].x - desk_wa_x, desk_items[i].y - desk_wa_y, desk_items[i].name);
+	save_close(&s);
 }
 
 static void load_positions(void)

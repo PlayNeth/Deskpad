@@ -76,38 +76,26 @@ void changed(int page)
 
 /* ---------- places and settings kept ---------- */
 
-static void file_in(char *t, size_t n, const char *var, const char *under, const char *name)
-{
-	const char *d = getenv(var), *h = getenv("HOME");
-	if (d && *d)
-		snprintf(t, n, "%s/deskpad", d);
-	else
-		snprintf(t, n, "%s/%s/deskpad", h ? h : "", under);
-	(void)config_make_dirs(t, 0700, 0700);
-	size_t k = strlen(t);
-	snprintf(t + k, n - k, "/%s", name);
-}
-
 static void place_keep(void)
 {
-	char f[PATH_MAX], g[PATH_MAX + 8], line[PATH_MAX + 200];
+	char f[PATH_MAX], line[PATH_MAX + 200];
 	int page;
 	double y;
 	if (!src || !*path)
 		return;
 	view_place(&page, &y);
-	file_in(f, sizeof f, "XDG_STATE_HOME", ".local/state", "folio-places"), snprintf(g, sizeof g, "%s.new", f);
-	FILE *in = fopen(f, "re"), *out = fopen(g, "we");
-	if (out) {
+	config_state_path(f, sizeof f, "folio-places");
+	FILE *in = fopen(f, "re");
+	Saving s;
+	if (save_open(&s, f) == 0) {
 		int n = 0;
-		fprintf(out, "%d %d %d %d %d\t%s\n", src->kind == SRC_BOOK ? book_at(page) : page, src->kind == SRC_BOOK ? 0 : (int)y, (int)((full_on ? was_zoom : zoom) * 10), full_on ? was_fit : fit_, spread, path);
+		fprintf(s.f, "%d %d %d %d %d\t%s\n", src->kind == SRC_BOOK ? book_at(page) : page, src->kind == SRC_BOOK ? 0 : (int)y, (int)((full_on ? was_zoom : zoom) * 10), full_on ? was_fit : fit_, spread, path);
 		while (in && fgets(line, sizeof line, in) && n < 400) {
 			char *t = strchr(line, '\t');
 			if (t && (strncmp(t + 1, path, strlen(path)) != 0 || t[1 + strlen(path)] != '\n'))
-				fputs(line, out), n++;
+				fputs(line, s.f), n++;
 		}
-		if (fclose(out) == 0)
-			(void)rename(g, f);
+		save_close(&s);
 	}
 	if (in)
 		fclose(in);
@@ -117,7 +105,7 @@ static int place_known(int v[5])
 {
 	char f[PATH_MAX], line[PATH_MAX + 200];
 	int ok = 0;
-	file_in(f, sizeof f, "XDG_STATE_HOME", ".local/state", "folio-places");
+	config_state_path(f, sizeof f, "folio-places");
 	FILE *in = fopen(f, "re");
 	while (in && !ok && fgets(line, sizeof line, in)) {
 		char *t = strchr(line, '\t');
@@ -132,7 +120,7 @@ static int place_known(int v[5])
 static void settings_save(void)
 {
 	char f[PATH_MAX];
-	file_in(f, sizeof f, "XDG_CONFIG_HOME", ".config", "folio.conf");
+	config_path(f, sizeof f, "folio.conf");
 	FILE *o = fopen(f, "we");
 	if (!o)
 		return;
@@ -144,7 +132,7 @@ static void settings_load(void)
 	char f[PATH_MAX], l[100];
 	int v;
 	unsigned c;
-	file_in(f, sizeof f, "XDG_CONFIG_HOME", ".config", "folio.conf");
+	config_path(f, sizeof f, "folio.conf");
 	FILE *i = fopen(f, "re");
 	while (i && fgets(l, sizeof l, i)) {
 		if (sscanf(l, "side=%d", &v) == 1) sides = v != 0;

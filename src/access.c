@@ -26,12 +26,8 @@ static unsigned last_leds;
 /* the two tones, written once as WAV files in the cache */
 static void tone_file(int high, char *out, size_t n)
 {
-	const char *cache = getenv("XDG_CACHE_HOME"), *home = getenv("HOME");
 	char dir[900];
-	if (cache && *cache)
-		snprintf(dir, sizeof dir, "%s/deskpad", cache);
-	else
-		snprintf(dir, sizeof dir, "%s/.cache/deskpad", home ? home : "/tmp");
+	config_cache_path(dir, sizeof dir, "deskpad");
 	snprintf(out, n, "%s/toggle-%s.wav", dir, high ? "on" : "off");
 	struct stat st;
 	if (stat(out, &st) == 0)

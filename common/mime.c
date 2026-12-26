@@ -25,34 +25,9 @@ static int napps, loaded;
 
 /* ---------- small helpers ---------- */
 
-static const char *home(void)
-{
-	const char *h = getenv("HOME");
-	return h ? h : "";
-}
-
 static void config_home(char *out, size_t n)
 {
 	config_user_file(out, n, "");
-}
-
-/* the data folders, most important first: $XDG_DATA_HOME, then $XDG_DATA_DIRS */
-static int data_dirs(char dirs[][1024], int max)
-{
-	int n = 0;
-	const char *dh = getenv("XDG_DATA_HOME");
-	if (dh && *dh == '/')
-		snprintf(dirs[n++], 1024, "%s", dh);
-	else
-		snprintf(dirs[n++], 1024, "%s/.local/share", home());
-	const char *dd = getenv("XDG_DATA_DIRS");
-	char list[4096];
-	snprintf(list, sizeof list, "%s", dd && *dd ? dd : "/usr/local/share:/usr/share");
-	char *save = NULL;
-	for (char *d = strtok_r(list, ":", &save); d && n < max; d = strtok_r(NULL, ":", &save))
-		if (*d == '/')
-			snprintf(dirs[n++], 1024, "%s", d);
-	return n;
 }
 
 /* the language's suffixes for a localized key: "pt_BR", "pt" (none for C) */
@@ -231,8 +206,8 @@ static void load(void)
 	if (loaded)
 		return;
 	loaded = 1;
-	char dirs[MAX_DIRS][1024];
-	int nd = data_dirs(dirs, MAX_DIRS);
+	char dirs[MAX_DIRS][512];
+	int nd = config_data_dirs(dirs, MAX_DIRS, "");
 	for (int i = 0; i < nd; i++) {
 		char p[1100];
 		snprintf(p, sizeof p, "%.1000s/applications", dirs[i]);
@@ -355,7 +330,7 @@ int mime_opens(const MimeApp *a, const char *type)
 /* the files, in the order they count */
 static int list_files(char files[][1100], int max)
 {
-	char ch[1024], dirs[MAX_DIRS][1024];
+	char ch[1024], dirs[MAX_DIRS][512];
 	int n = 0;
 	config_home(ch, sizeof ch);
 	snprintf(files[n++], 1100, "%.1000s/deskpad-mimeapps.list", ch);
@@ -368,7 +343,7 @@ static int list_files(char files[][1100], int max)
 		snprintf(files[n++], 1100, "%.1000s/deskpad-mimeapps.list", d);
 		snprintf(files[n++], 1100, "%.1000s/mimeapps.list", d);
 	}
-	int nd = data_dirs(dirs, MAX_DIRS);
+	int nd = config_data_dirs(dirs, MAX_DIRS, "");
 	for (int i = 0; i < nd && n + 2 <= max; i++) {
 		snprintf(files[n++], 1100, "%.1000s/applications/deskpad-mimeapps.list", dirs[i]);
 		snprintf(files[n++], 1100, "%.1000s/applications/mimeapps.list", dirs[i]);
@@ -1249,9 +1224,8 @@ int mime_add_command(const char *type, const char *command, char *id, size_t n)
 	for (const char *s = base; *s && o + 1 < sizeof slug; s++)
 		slug[o++] = isalnum((unsigned char)*s) ? (char)tolower((unsigned char)*s) : '-';
 	slug[o] = 0;
-	char dirs[1][1024], dir[1100], path[1400];
-	data_dirs(dirs, 1);
-	snprintf(dir, sizeof dir, "%s/applications", dirs[0]);
+	char dir[1100], path[1400];
+	config_data_path(dir, sizeof dir, "applications");
 	config_make_dirs(dir, 0755, 0755);
 	for (int i = 1; i < 1000; i++) {   /* (a name not taken yet) */
 		snprintf(id, n, i == 1 ? "deskpad-%s.desktop" : "deskpad-%s-%d.desktop", slug, i);

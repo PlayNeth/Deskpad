@@ -729,11 +729,7 @@ static void stop_helpers(void)
 /* the last one to log on, chosen first next time (the greeter's own: $HOME is LightDM's) */
 static void state_path(char *out, size_t n)
 {
-	const char *cache = getenv("XDG_CACHE_HOME"), *home = getenv("HOME");
-	if (cache && *cache == '/')
-		snprintf(out, n, "%s/deskpad-greeter/state", cache);
-	else
-		snprintf(out, n, "%s/.cache/deskpad-greeter/state", home ? home : "/tmp");
+	config_cache_path(out, n, "deskpad-greeter/state");
 }
 
 static void remember(void)

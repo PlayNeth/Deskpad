@@ -61,26 +61,16 @@ static void scan_dir(const char *dir, int kind, Theme *list, int *n, int max)
 
 /* the folders themes are in, in the order they're looked in: ~/.themes (~/.icons), $XDG_DATA_HOME's, then
    $XDG_DATA_DIRS'; how many */
-static int theme_dirs(int kind, char out[][1100], int max)
+static int theme_dirs(int kind, char (*out)[512], int max)
 {
-	const char *home = getenv("HOME"), *dh = getenv("XDG_DATA_HOME"), *dd = getenv("XDG_DATA_DIRS");
-	const char *sub = kind == THEME_GTK ? "themes" : "icons";
-	int n = 0;
-	snprintf(out[n++], 1100, "%s/.%s", home ? home : "", sub);
-	if (dh && *dh)
-		snprintf(out[n++], 1100, "%s/%s", dh, sub);
-	else
-		snprintf(out[n++], 1100, "%s/.local/share/%s", home ? home : "", sub);
-	char dirs[2048];
-	snprintf(dirs, sizeof dirs, "%s", dd && *dd ? dd : "/usr/local/share:/usr/share");
-	for (char *save = NULL, *t = strtok_r(dirs, ":", &save); t && n < max; t = strtok_r(NULL, ":", &save))
-		snprintf(out[n++], 1100, "%.1000s/%s", t, sub);
-	return n;
+	const char *home = getenv("HOME"), *sub = kind == THEME_GTK ? "themes" : "icons";
+	snprintf(out[0], sizeof *out, "%s/.%s", home ? home : "", sub);
+	return 1 + config_data_dirs(out + 1, max - 1, sub);
 }
 
 int themes_scan(int kind, Theme *list, int max)
 {
-	char dirs[16][1100];
+	char dirs[16][512];
 	int n = 0, nd = theme_dirs(kind, dirs, 16);
 	for (int i = 0; i < nd; i++)
 		scan_dir(dirs[i], kind, list, &n, max);
@@ -102,7 +92,7 @@ int themes_drop(Theme *list, int *n, const char *name)
 /* where a theme is: the first folder that has it, as the toolkits look; 0 when none has */
 int themes_find(int kind, const char *name, char *out, size_t n)
 {
-	char dirs[16][1100];
+	char dirs[16][512];
 	int nd = theme_dirs(kind, dirs, 16);
 	for (int i = 0; i < nd; i++) {
 		struct stat st;
@@ -153,7 +143,7 @@ void themes_fill(Widget *c, Theme *list, int *n, const char *current)
 /* deskpad-gtk's gtk-4.0/libadwaita.css, the first found */
 static int adwaita_css(char *out, size_t n)
 {
-	char dirs[16][1100];
+	char dirs[16][512];
 	int nd = theme_dirs(THEME_GTK, dirs, 16);
 	for (int i = 0; i < nd; i++) {
 		snprintf(out, n, "%.1000s/deskpad-gtk/gtk-4.0/libadwaita.css", dirs[i]);
@@ -223,23 +213,8 @@ int adwaita_colours_set(int on)
 	if (!len) {   /* (nothing left: no file) */
 		if (unlink(path) < 0 && errno != ENOENT)
 			r = -1;
-	} else {
-		char dir[1100], tmp[1200];
-		snprintf(dir, sizeof dir, "%s", path);
-		*strrchr(dir, '/') = 0;
-		mkdir(dir, 0755);
-		snprintf(tmp, sizeof tmp, "%s.tmp", path);
-		FILE *f = fopen(tmp, "w");
-		if (!f || fwrite(s, 1, len, f) != len) {
-			if (f)
-				fclose(f);
-			unlink(tmp);
-			r = -1;
-		} else if (fclose(f) != 0 || rename(tmp, path) != 0) {
-			unlink(tmp);
-			r = -1;
-		}
-	}
+	} else
+		r = save_text(path, s, len);
 	free(s);
 	return r;
 }

@@ -97,13 +97,13 @@ static void unescape_field(const char *in, size_t len, char *out, size_t n)
 
 static void save(void)
 {
-	char path[PATH_MAX], tmp[PATH_MAX + 8];
+	char path[PATH_MAX];
 	state_path(path, sizeof path);
 	config_make_dirs_for(path, 0700);
-	snprintf(tmp, sizeof tmp, "%s.tmp", path);
-	FILE *f = fopen(tmp, "w");
-	if (!f)
+	Saving s;
+	if (save_open(&s, path) != 0)
 		return;
+	FILE *f = s.f;
 	fchmod(fileno(f), 0600);   /* (what people wrote to the user: the user's alone) */
 	fprintf(f, "unread\t%d\n", unread);
 	for (int i = nhist - 1; i >= 0; i--) {   /* (oldest first: read back in that order) */
@@ -117,9 +117,7 @@ static void save(void)
 		put_escaped(f, hist[i].icon[0] == '#' ? "" : hist[i].icon);   /* (a picture sent with it isn't kept) */
 		fputc('\n', f);
 	}
-	int bad = ferror(f);
-	if (fclose(f) != 0 || bad || rename(tmp, path) != 0)
-		unlink(tmp);
+	save_close(&s);
 }
 
 static void drop_card(int i)   /* (and the picture sent with it, unless its balloon has it still) */

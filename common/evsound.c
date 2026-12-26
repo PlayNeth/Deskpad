@@ -43,22 +43,12 @@ const int nsound_events = (int)(sizeof sound_events / sizeof *sound_events);
    then freedesktop.org's (which most themes inherit) */
 static int theme_dirs(char (*out)[512], int max)
 {
-	char bases[8][400];
-	int nb = 0, n = 0;
-	const char *dh = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
-	if (dh && *dh)
-		snprintf(bases[nb++], sizeof *bases, "%s", dh);
-	else if (home)
-		snprintf(bases[nb++], sizeof *bases, "%s/.local/share", home);
-	const char *dd = getenv("XDG_DATA_DIRS");
-	char dirs[1024];
-	snprintf(dirs, sizeof dirs, "%s", dd && *dd ? dd : "/usr/local/share:/usr/share");
-	for (char *save = NULL, *d = strtok_r(dirs, ":", &save); d && nb < 8; d = strtok_r(NULL, ":", &save))
-		snprintf(bases[nb++], sizeof *bases, "%.399s", d);
+	char bases[8][512];
+	int n = 0, nb = config_data_dirs(bases, 8, "sounds");
 	static const char *const themes[] = {"deskpad", "freedesktop"};
 	for (int t = 0; t < 2; t++)
 		for (int b = 0; b < nb && n < max; b++)
-			snprintf(out[n++], sizeof *out, "%.399s/sounds/%s/stereo", bases[b], themes[t]);
+			snprintf(out[n++], sizeof *out, "%.480s/%s/stereo", bases[b], themes[t]);
 	return n;
 }
 

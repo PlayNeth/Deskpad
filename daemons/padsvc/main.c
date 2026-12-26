@@ -911,7 +911,7 @@ static void xcontrol_check(void)
 
 static void write_state(int final)
 {
-	char path[1024], tmp[1100];
+	char path[1024];
 	padcfg_state_path(path, sizeof path);
 	if (final) {
 		unlink(path);
@@ -937,15 +937,8 @@ static void write_state(int final)
 #undef PUT
 	if (k >= sizeof buf || !strcmp(buf, last))
 		return;
-	snprintf(tmp, sizeof tmp, "%s.tmp", path);
-	FILE *f = fopen(tmp, "w");
-	if (!f)
-		return;
-	int ok = fputs(buf, f) >= 0;
-	if (fclose(f) == 0 && ok && rename(tmp, path) == 0)
+	if (save_text(path, buf, strlen(buf)) == 0)
 		snprintf(last, sizeof last, "%s", buf);
-	else
-		unlink(tmp);
 }
 
 /* ---------- the service ---------- */

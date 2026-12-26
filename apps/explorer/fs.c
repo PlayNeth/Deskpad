@@ -608,12 +608,8 @@ int fs_trash(const char *path)
 		errno = EXDEV;
 		return -1;
 	}
-	const char *dh = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
 	char trash[4096], files[4200], info[4200], top[4096] = "";
-	if (dh && *dh)
-		snprintf(trash, sizeof trash, "%s/Trash", dh);
-	else
-		snprintf(trash, sizeof trash, "%s/.local/share/Trash", home ? home : "");
+	config_data_path(trash, sizeof trash, "Trash");
 	/* (a file on another disk goes to that disk's own Trash: moving it home would be a copy) */
 	struct stat fst, hst;
 	if (lstat(path, &fst) != 0)
@@ -697,12 +693,8 @@ int fs_trash(const char *path)
 
 void fs_trash_dir(char *out, size_t n)   /* the home Trash (its files/ and info/ are in it) */
 {
-	const char *dh = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
 	char t[4096];
-	if (dh && *dh)
-		snprintf(t, sizeof t, "%s/Trash", dh);
-	else
-		snprintf(t, sizeof t, "%s/.local/share/Trash", home ? home : "");
+	config_data_path(t, sizeof t, "Trash");
 	char real[PATH_MAX];   /* (as the explorer's paths are: links resolved; or as it is, if it isn't made yet) */
 	snprintf(out, n, "%s", realpath(t, real) ? real : t);
 }

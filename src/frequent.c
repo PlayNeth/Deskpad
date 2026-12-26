@@ -14,11 +14,7 @@ typedef struct { char id[128]; int count; } Freq;
 
 static void freq_path(char *out, size_t n)
 {
-	const char *d = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
-	if (d && *d == '/')
-		snprintf(out, n, "%s/deskpad/frequent", d);
-	else
-		snprintf(out, n, "%s/.local/share/deskpad/frequent", home ? home : "");
+	config_data_path(out, n, "deskpad/frequent");
 }
 
 static int freq_load(Freq *f, int max)

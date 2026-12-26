@@ -3,6 +3,7 @@
  * temporary files, programs' caches) are deleted here; the system's (old logs, downloaded packages, crash dumps)
  * through pkexec deskpad-cleanup-helper, which works them out again itself. Only what's on the disk is counted. */
 #define _GNU_SOURCE
+#include "config.h"
 #include "i18n.h"
 #include "job.h"
 #include "pkgcache.h"
@@ -207,19 +208,10 @@ static int old_temp(const char *path)   /* (the user's, untouched for a week, no
 	return lstat(path, &st) == 0 && st.st_uid == getuid() && !walk_socket && walk_newest < time(NULL) - OLD;
 }
 
-static void home_path(char *out, size_t n, const char *env, const char *fallback, const char *rest)
-{
-	const char *e = getenv(env), *home = getenv("HOME");
-	if (e && *e)
-		snprintf(out, n, "%s/%s", e, rest);
-	else
-		snprintf(out, n, "%s/%s/%s", home ? home : "", fallback, rest);
-}
-
 static void scan_trash(Cat *c)
 {
 	char t[PATH_MAX], p[PATH_MAX];
-	home_path(t, sizeof t, "XDG_DATA_HOME", ".local/share", "Trash");
+	config_data_path(t, sizeof t, "Trash");
 	static const char *const sub[] = {"files", "info", "expunged"};
 	if (on_vol(t)) {
 		join(c->view, sizeof c->view, t, "files");
@@ -265,7 +257,7 @@ static void scan_cat(int i)
 		scan_trash(c);
 		break;
 	case C_THUMBS:
-		home_path(p, sizeof p, "XDG_CACHE_HOME", ".cache", "thumbnails");
+		config_cache_path(p, sizeof p, "thumbnails");
 		snprintf(c->view, sizeof c->view, "%s", p);
 		add_children(c, p, NULL, NULL);
 		break;
@@ -279,8 +271,7 @@ static void scan_cat(int i)
 		break;
 	}
 	case C_CACHE:
-		home_path(p, sizeof p, "XDG_CACHE_HOME", ".cache", "");
-		p[strlen(p) - 1] = 0;
+		config_cache_path(p, sizeof p, "");
 		snprintf(c->view, sizeof c->view, "%s", p);
 		add_children(c, p, "thumbnails", NULL);
 		break;

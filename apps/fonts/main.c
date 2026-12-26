@@ -49,11 +49,7 @@ static int nfonts;
 
 static void user_fonts_dir(char *out, size_t n)
 {
-	const char *data = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
-	if (data && *data)
-		snprintf(out, n, "%s/fonts", data);
-	else
-		snprintf(out, n, "%s/.local/share/fonts", home ? home : "");
+	config_data_path(out, n, "fonts");
 }
 
 static int by_name(const void *a, const void *b)
