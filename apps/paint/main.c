@@ -241,7 +241,9 @@ static int tools_event(Widget *w, XEvent *e)
 		if (mx >= x && my >= y && mx < x + BTN && my < y + BTN)
 			over = i;
 	}
-	if (e->type == MotionNotify) {
+	if (e->type == LeaveNotify)
+		over = -1;
+	if (e->type == MotionNotify || e->type == LeaveNotify) {
 		if (over != hover_tool) {
 			hover_tool = over;
 			status_text();
@@ -360,8 +362,10 @@ static void status_text(void)
 
 static void canvas_changed_cb(void)
 {
+	static int was = -1;
 	status_text();
-	title();
+	if (P.modified != was)   /* (called for each move of the pointer: the title only when it's another) */
+		was = P.modified, title();
 }
 
 static void picked(void)
