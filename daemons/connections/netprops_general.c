@@ -73,8 +73,21 @@ static void x_state(void)
 static void eap_changed(Widget *w)
 {
 	np_touched(w);
+	P->eap_new = 1;
 	inner_fill();
 	x_state();
+}
+
+static void inner_changed(Widget *w)
+{
+	np_touched(w);
+	P->inner_new = 1;
+}
+
+static void x_pw_changed(Widget *w)
+{
+	np_touched(w);
+	P->x_pw_new = 1;
 }
 
 static void cert_picked(const char *path)
@@ -99,6 +112,25 @@ static void path_of(const char *sec, const char *key, char *out, size_t n)
 	out[0] = 0;
 	if (nmc_bytes(P->c, sec, key, b, sizeof b) > 0 && !strncmp(b, "file://", 7))
 		snprintf(out, n, "%.*s", (int)n - 1, b + 7);
+}
+
+/* a certificate's box into the settings: as it came when it's as it was (one that isn't a file, but data or on a token,
+   has an empty box) */
+static void path_write(const char *key, const char *text)
+{
+	char was[1024];
+	path_of("802-1x", key, was, sizeof was);
+	was[FORM_LEN - 1] = 0;   /* (as long as the box holds) */
+	if (strcmp(was, text))
+		nmc_set_path(P->c, "802-1x", key, text);
+}
+
+/* is there a certificate: a file in its box, or one that the box can't show, not a file taken out of it */
+static int cert_there(const char *key, const char *text)
+{
+	char was[1024];
+	path_of("802-1x", key, was, sizeof was);
+	return *text || (!*was && nmc_get(P->c, "802-1x", key));
 }
 
 /* the 802.1X boxes, from y on the current page */
@@ -139,10 +171,12 @@ static void x_page(int px, int py, int pw)
 	int tls = e == 2;
 	P->xpw = np_edit(ex, y, ew, nmc_str(P->c, "802-1x", tls ? "private-key-password" : "password", ""));
 	P->xpw->password = 1;
+	P->xpw->on_change = x_pw_changed;
 	y += 26;
 	P->l_inner = np_label(px, y, lw, labs[5]);
 	P->inner = np_combo(ex, y, ew, NULL, 0, 0);
 	inner_fill();
+	P->inner->on_change = inner_changed;
 	P->l_pkey = np_label(px, y, lw, labs[9]);
 	path_of("802-1x", "private-key", t, sizeof t);
 	P->pkey = np_edit(ex, y, ew - 28, t);
@@ -162,6 +196,7 @@ static void x_page(int px, int py, int pw)
 	y += 26;
 	int flags = (int)nmc_int(P->c, "802-1x", tls ? "private-key-password-flags" : "password-flags", 0);
 	P->x_ask = np_check(ex, y, ew, _("Ask for the password every time"), (flags & 2) != 0);
+	P->x_ask->on_change = x_pw_changed;
 	x_state();
 }
 
@@ -171,37 +206,49 @@ const char *np_x_write(void)
 	int e = eap_now(), tls = e == 2;
 	if (!*P->ident->text)
 		return _("Type the identity (the user name) to sign in with.");
-	if (tls && (!*P->cert->text || !*P->pkey->text))
+	if (tls && (!cert_there("client-cert", P->cert->text) || !cert_there("private-key", P->pkey->text)))
 		return _("TLS needs a user certificate and its private key.");
-	char l[1][256];
-	snprintf(l[0], 256, "%s", eap_names[e]);
-	nmc_set_strv(c, "802-1x", "eap", l, 1);
+	int new = P->eap_new || !nmc_get(c, "802-1x", "eap");   /* (the method's own settings go with another method) */
 	nmc_set_str(c, "802-1x", "identity", P->ident->text);
 	if (!tls && *P->anon->text)
 		nmc_set_str(c, "802-1x", "anonymous-identity", P->anon->text);
-	else
+	else if (!tls || new)
 		nmc_unset(c, "802-1x", "anonymous-identity");
-	const char *pwkey = tls ? "private-key-password" : "password";
-	nmc_unset(c, "802-1x", tls ? "password" : "private-key-password");
-	nmc_set_u32(c, "802-1x", tls ? "private-key-password-flags" : "password-flags", P->x_ask->value ? 2 : 0);
-	if (!P->x_ask->value && *P->xpw->text)
-		nmc_set_str(c, "802-1x", pwkey, P->xpw->text);
-	else
-		nmc_unset(c, "802-1x", pwkey);
-	if (e == 0)
-		nmc_set_str(c, "802-1x", "phase2-auth", inner_peap[P->inner->value < 3 ? P->inner->value : 0]);
-	else if (e == 1)
-		nmc_set_str(c, "802-1x", "phase2-auth", inner_ttls[P->inner->value < 4 ? P->inner->value : 3]);
-	else
-		nmc_unset(c, "802-1x", "phase2-auth");
-	nmc_set_path(c, "802-1x", "ca-cert", P->ca->text);
-	nmc_set_path(c, "802-1x", "client-cert", tls ? P->cert->text : NULL);
-	nmc_set_path(c, "802-1x", "private-key", tls ? P->pkey->text : NULL);
+	if (new) {
+		char l[1][256];
+		snprintf(l[0], 256, "%s", eap_names[e]);
+		nmc_set_strv(c, "802-1x", "eap", l, 1);
+		nmc_unset(c, "802-1x", tls ? "password" : "private-key-password");
+	}
+	if (new || P->x_pw_new) {
+		const char *pwkey = tls ? "private-key-password" : "password";
+		nmc_set_u32(c, "802-1x", tls ? "private-key-password-flags" : "password-flags", P->x_ask->value ? 2 : 0);
+		if (!P->x_ask->value && *P->xpw->text)
+			nmc_set_str(c, "802-1x", pwkey, P->xpw->text);
+		else
+			nmc_unset(c, "802-1x", pwkey);
+	}
+	if (new || P->inner_new) {
+		nmc_unset(c, "802-1x", "phase2-autheap");   /* (the other way to say it: not both) */
+		if (e == 0)
+			nmc_set_str(c, "802-1x", "phase2-auth", inner_peap[P->inner->value < 3 ? P->inner->value : 0]);
+		else if (e == 1)
+			nmc_set_str(c, "802-1x", "phase2-auth", inner_ttls[P->inner->value < 4 ? P->inner->value : 3]);
+		else
+			nmc_unset(c, "802-1x", "phase2-auth");
+	}
+	path_write("ca-cert", P->ca->text);
+	if (tls) {
+		path_write("client-cert", P->cert->text);
+		path_write("private-key", P->pkey->text);
+	} else if (new)
+		nmc_unset(c, "802-1x", "client-cert"), nmc_unset(c, "802-1x", "private-key");
 	nmc_set_bool(c, "802-1x", "system-ca-certs", P->sysca->value);
 	if (*P->domain->text)
 		nmc_set_str(c, "802-1x", "domain-suffix-match", P->domain->text);
 	else
 		nmc_unset(c, "802-1x", "domain-suffix-match");
+	P->eap_new = P->inner_new = P->x_pw_new = 0;
 	return NULL;
 }
 
@@ -303,9 +350,15 @@ static void sec_state(void)
 	x_state();
 }
 
-static void auth_changed(Widget *w)
+static void key_changed(Widget *w)
 {
 	np_touched(w);
+	P->key_new = 1;
+}
+
+static void auth_changed(Widget *w)
+{
+	key_changed(w);
 	sec_state();
 }
 
@@ -313,6 +366,12 @@ static void show_typing(Widget *w)
 {
 	P->key1->password = P->key2->password = !w->value;
 	ui_redraw(P->sh->win);
+}
+
+static int mode_of(const NmConn *c)
+{
+	const char *m = nmc_str(c, "802-11-wireless", "mode", "infrastructure");
+	return !strcmp(m, "adhoc") ? 1 : !strcmp(m, "ap") ? 2 : 0;
 }
 
 void np_general_wifi(int px, int py, int pw)
@@ -334,8 +393,7 @@ void np_general_wifi(int px, int py, int pw)
 	y += 26;
 	np_label(px, y, lw, l[2]);
 	const char *modes[] = {_("Connect to an access point"), _("Computer-to-computer (ad hoc)"), _("Hotspot (be the access point)")};
-	const char *m = nmc_str(c, "802-11-wireless", "mode", "infrastructure");
-	P->mode = np_combo(px + lw, y, pw - lw, modes, 3, !strcmp(m, "adhoc") ? 1 : !strcmp(m, "ap") ? 2 : 0);
+	P->mode = np_combo(px + lw, y, pw - lw, modes, 3, mode_of(c));
 	y += 26;
 	np_label(px, y, lw, l[3]);
 	np_read_ifaces("wifi");
@@ -377,6 +435,7 @@ void np_security_wifi(int px, int py, int pw)
 	P->l_wep_idx = np_label(px, y + 100, lw, l[3]);
 	const char *idxs[] = {"1", "2", "3", "4"};
 	P->wep_idx = np_combo(px + lw, y + 100, 60, idxs, 4, idx < 0 || idx > 3 ? 0 : idx);
+	P->key1->on_change = P->key2->on_change = P->ask_key->on_change = P->wep_idx->on_change = key_changed;
 	x_page(px, py + 34, pw);
 	sec_state();
 }
@@ -392,8 +451,11 @@ const char *np_wifi_write(void)
 		nmc_set_bytes(c, "802-11-wireless", "ssid", P->ssid->text, sl);
 	}
 	nmc_set_bool(c, "802-11-wireless", "hidden", P->hidden->value);
-	nmc_set_str(c, "802-11-wireless", "mode", (const char *[]){"infrastructure", "adhoc", "ap"}[P->mode->value]);
+	if (P->mode->value != mode_of(c))   /* (else as it is: a mesh's) */
+		nmc_set_str(c, "802-11-wireless", "mode", (const char *[]){"infrastructure", "adhoc", "ap"}[P->mode->value]);
 	int a = P->auth->value;
+	if (*c->path && a && !P->key_new && a == auth_of(c))   /* (its kind and its key as they came: only who signs in may be new) */
+		return a >= 6 ? np_x_write() : NULL;
 	if (a == 0) {
 		nmc_drop(c, "802-11-wireless-security");
 		nmc_drop(c, "802-1x");
@@ -458,6 +520,7 @@ const char *np_wifi_write(void)
 		for (int i = 0; i < 7; i++)
 			nmc_unset(c, S, wep[i]);
 	}
+	P->key_new = 0;
 	if (a >= 6)
 		return np_x_write();
 	nmc_drop(c, "802-1x");

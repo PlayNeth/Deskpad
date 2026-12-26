@@ -227,7 +227,9 @@ static const char *collect(void)
 	nmc_set_bool(c, "connection", "autoconnect", P->autoconnect->value);
 	char perms[1][256];
 	snprintf(perms[0], 256, "user:%s:", nm_me());
-	nmc_set_strv(c, "connection", "permissions", perms, P->allusers->value ? 0 : 1);
+	char who[4][256];   /* (some of the users alone, this one or others: as it came, unless it's been changed) */
+	if (P->allusers->value != (nmc_list(c, "connection", "permissions", who, 4) == 0))
+		nmc_set_strv(c, "connection", "permissions", perms, P->allusers->value ? 0 : 1);
 	if (P->metered)
 		nmc_set_i32(c, "connection", "metered", P->metered->value);
 	if (P->kind == K_WIRED || P->kind == K_WIFI) {
