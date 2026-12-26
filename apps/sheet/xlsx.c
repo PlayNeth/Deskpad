@@ -1,4 +1,5 @@
 /* .xlsx, read a piece at a time straight into the cells, and written the same way. */
+#define _GNU_SOURCE   /* (memmem) */
 #include "files.h"
 #include "functions.h"
 #include "util.h"
@@ -9,6 +10,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+
+#define REL "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+#define PREL "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+static const char decl[] = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
+#define NS "xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\""
 
 /* ---------- reading ---------- */
 
@@ -22,8 +28,9 @@ static const uint32_t palette[56] = {0x000000, 0xffffff, 0xff0000, 0x00ff00, 0x0
 	0x0000ff, 0x00ccff, 0xccffff, 0xccffcc, 0xffff99, 0x99ccff, 0xff99cc, 0xcc99ff, 0xffcc99, 0x3366ff, 0x33cccc, 0x99cc00, 0xffcc00, 0xff9900, 0xff6600, 0x666699, 0x969696,
 	0x003366, 0x339966, 0x003300, 0x333300, 0x993300, 0x993366, 0x333399, 0x333333};
 
-typedef struct { char font[48]; uint16_t size, flags; uint32_t color; int under; } Font;
-typedef struct { uint8_t line[5]; uint32_t color[5]; int ways; } Edges;   /* (the fifth: from corner to corner) */
+typedef struct { char font[48]; uint16_t size, flags, from; uint32_t color; int under, raised, scheme, family; } Font;   /* (from: a Source's) */
+typedef struct { uint32_t color; uint16_t from, back; int pattern; } Fill;   /* (color: 0 none, 0xffffffff nothing's said of it, else 0xff000000 | it) */
+typedef struct { uint8_t line[5]; uint32_t color[5]; uint16_t from[5]; int ways; } Edges;   /* (the fifth: from corner to corner) */
 typedef struct {
 	Book *b;
 	Zip z;
@@ -31,7 +38,7 @@ typedef struct {
 	uint16_t *xf;
 	int nxf;
 	Later later;
-	int bad;
+	int bad, loose;            /* (loose: its theme can't be kept, so its colours are written by themselves) */
 	char (*drawing)[64];       /* (each sheet's, by its slot: its relation's name) */
 	Dxf *dxf;                  /* (the looks conditional formats have) */
 	int ndxf;
@@ -54,11 +61,32 @@ int color_in(const Book *b, const Xml *x, uint32_t *c)
 		int i = atoi(a);
 		if (i < 0 || i > 63)
 			return 0;
-		*c = palette[i < 8 ? i : i - 8];
+		*c = b->palette ? b->palette[i] : palette[i < 8 ? i : i - 8];
 	} else
 		return 0;
 	*c = color_tint(*c, t < -1 ? -1 : t > 1 ? 1 : t);
 	return 1;
+}
+
+/* the same, and how it was said (0: by itself, as c has it). all: that too, when it's one we'd have for none */
+static int color_from(const In *in, const Xml *x, uint32_t *c, uint16_t *from, int all)
+{
+	Book *b = in->b;
+	const char *a;
+	int is = color_in(b, x, c);
+	Color k = {.rgb = is ? *c : 0, .kind = AS_NOTHING};
+	if (xml_attr(x, "rgb"))
+		k.kind = !*c || all ? AS_RGB : AS_NOTHING;
+	else if ((a = xml_attr(x, "theme")))
+		k.kind = in->loose ? AS_NOTHING : AS_THEME, k.n = atoi(a);
+	else if ((a = xml_attr(x, "indexed")))
+		k.kind = AS_INDEXED, k.n = atoi(a);
+	else if (attr_on(x, "auto", 0))
+		k.kind = AS_AUTO;
+	if (k.kind == AS_THEME || k.kind == AS_INDEXED)
+		k.tint = attr_num(x, "tint", 0), k.tint = isfinite(k.tint) ? k.tint : 0;
+	*from = k.kind == AS_NOTHING ? 0 : book_color(b, k);
+	return is;
 }
 
 static int there(const Zip *z, const char *name)
@@ -70,28 +98,63 @@ static int there(const Zip *z, const char *name)
 	return 1;
 }
 
-static Keep *keep_part(In *in, const char *path, const char *type)   /* (to be written back as it is; NULL: it isn't there) */
+static int keep_part(In *in, const char *path, const char *as, const char *type)   /* (to be written back as it is, called as; 0: it isn't there) */
 {
 	Book *b = in->b;
 	Text t = part_whole(&in->z, path);
 	if (!t.p)
-		return NULL;
-	if (!(b->keep = realloc(b->keep, (size_t)(b->nkeep + 1) * sizeof *b->keep)))
-		abort();
-	b->keep[b->nkeep] = (Keep){.name = strdup(path), .type = strdup(type), .data = (uint8_t *)t.p, .n = t.n};
-	return &b->keep[b->nkeep++];
+		return 0;
+	b->keep = grown(b->keep, (size_t)(b->nkeep + 1) * sizeof *b->keep);
+	b->keep[b->nkeep++] = (Keep){.name = xstrdup(as), .type = xstrdup(type), .data = (uint8_t *)t.p, .n = t.n};
+	return 1;
 }
 
-static void theme(In *in)
+/* the theme's own pictures, and what says which they are: 0 when it goes by anything else (it can't be kept, then) */
+static int theme_rels(In *in, const char *path)
+{
+	static const struct { const char *end, *type; } types[] = {{".png", "image/png"}, {".jpeg", "image/jpeg"}, {".jpg", "image/jpeg"}, {".gif", "image/gif"}, {".wmf", "image/x-wmf"}, {".emf", "image/x-emf"}};
+	Rel *rel;
+	Text t = {0};
+	int n = rels_of(&in->z, path, &rel), ok = 1, was = in->b->nkeep;
+	text_printf(&t, "%s" PREL, decl);
+	for (int i = 0; i < n && ok; i++) {
+		const char *end = strrchr(rel[i].to, '.');
+		int k = 0;
+		while (end && k < LEN(types) && strcasecmp(end, types[k].end))
+			k++;
+		if (!(ok = rel[i].kind == REL_IMAGE && end && k < LEN(types)))
+			break;
+		char as[64];
+		snprintf(as, sizeof as, "xl/theme/media/image%d%s", i + 1, types[k].end);
+		ok = keep_part(in, rel[i].to, as, types[k].type);
+		text_printf(&t, "<Relationship Id=\""), text_xml(&t, rel[i].id, strlen(rel[i].id));
+		text_printf(&t, "\" Type=\"" REL "/image\" Target=\"media/image%d%s\"/>", i + 1, types[k].end);
+	}
+	free(rel);
+	for (; !ok && in->b->nkeep > was; in->b->nkeep--) {
+		Keep *k = &in->b->keep[in->b->nkeep - 1];
+		free(k->name), free(k->type), free(k->data);
+	}
+	if (!n || !ok) {
+		free(t.p);
+		return ok;
+	}
+	text_printf(&t, "</Relationships>");
+	in->b->keep = grown(in->b->keep, (size_t)(in->b->nkeep + 1) * sizeof *in->b->keep);
+	in->b->keep[in->b->nkeep++] = (Keep){.name = xstrdup("xl/theme/_rels/theme1.xml.rels"), .type = xstrdup(""), .data = (uint8_t *)t.p, .n = t.n};
+	return 1;
+}
+
+static void theme(In *in, const char *path)
 {
 	static const char *const names[12] = {"dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"};
 	ZipIn f;
 	Xml x;
 	int k, i = -1;
-	if (!there(&in->z, "xl/theme/_rels/theme1.xml.rels"))   /* (pictures of its own: not one that can go alone) */
-		keep_part(in, "xl/theme/theme1.xml", "application/vnd.openxmlformats-officedocument.theme+xml");
-	if (zip_entry(&in->z, "xl/theme/theme1.xml", &f) != 0)
+	if (zip_entry(&in->z, path, &f) != 0)
 		return;
+	in->loose = !theme_rels(in, path) || !keep_part(in, path, "xl/theme/theme1.xml", "application/vnd.openxmlformats-officedocument.theme+xml");
+	in->b->lost |= in->loose ? LOSE_LOOK : 0;
 	xml_open(&x, zip_read, &f);
 	while ((k = xml_next(&x)) > 0) {
 		if (k == XML_TEXT)
@@ -111,6 +174,38 @@ static void theme(In *in)
 	xml_close(&x), zip_end(&f);
 }
 
+/* the file's own colours for those that go by number: they're after all that asks for them */
+static void palette_in(In *in)
+{
+	ZipIn f;
+	char q[16384 + 16];
+	size_t k, had = 0;
+	int is = 0, n = 0;
+	Xml x;
+	if (zip_entry(&in->z, "xl/styles.xml", &f) != 0)
+		return;
+	while (!is && (k = zip_read(&f, q + had, 16384)) > 0) {   /* (most have none: only looked for) */
+		had += k, is = memmem(q, had, "indexedColors", 13) != NULL;
+		k = had > 12 ? 12 : had, memmove(q, q + had - k, k), had = k;
+	}
+	zip_end(&f);
+	if (!is || zip_entry(&in->z, "xl/styles.xml", &f) != 0)
+		return;
+	xml_open(&x, zip_read, &f);
+	for (int e; (e = xml_next(&x)) > 0 && n < 64;) {
+		const char *a = e == XML_START && !strcmp(xml_local(x.name), "rgbColor") ? xml_attr(&x, "rgb") : NULL;
+		if (!a)
+			continue;
+		if (!in->b->palette) {
+			in->b->palette = grown(NULL, 64 * sizeof *in->b->palette);
+			for (int i = 0; i < 64; i++)
+				in->b->palette[i] = palette[i < 8 ? i : i - 8];
+		}
+		in->b->palette[n++] = (uint32_t)strtoul(strlen(a) > 6 ? a + strlen(a) - 6 : a, NULL, 16) & 0xffffff;
+	}
+	xml_close(&x), zip_end(&f);
+}
+
 static const char *const unders[] = {"single", "double", "singleAccounting", "doubleAccounting"};
 
 int line_in(const char *s)
@@ -119,17 +214,107 @@ int line_in(const char *s)
 	       : !strncmp(s, "mediumDash", 10) || !strcmp(s, "slantDashDot") || !strncmp(s, "dash", 4) ? L_DASHED : !strcmp(s, "dotted") || !strcmp(s, "hair") ? L_DOTTED : L_THIN;
 }
 
+/* the names an .xlsx has for a fill's pattern (Unseen's) */
+static const char *const patterns[PATTERNS] = {"", "solid", "mediumGray", "darkGray", "lightGray", "darkHorizontal", "darkVertical", "darkDown", "darkUp", "darkGrid", "darkTrellis",
+	"lightHorizontal", "lightVertical", "lightDown", "lightUp", "lightGrid", "lightTrellis", "gray125", "gray0625"};
+
+static void font_part(const In *in, const Xml *x, const char *n, Font *o)
+{
+	const char *a = xml_attr(x, "val");
+	int yes = !a || (strcmp(a, "0") && strcmp(a, "false") && strcmp(a, "none"));
+	if (!strcmp(n, "b")) o->flags |= yes ? S_BOLD : 0;
+	else if (!strcmp(n, "i")) o->flags |= yes ? S_ITALIC : 0;
+	else if (!strcmp(n, "u")) {
+		o->flags |= yes ? S_UNDER : 0;
+		for (int i = 1; a && i < 4; i++)
+			o->under = !strcmp(a, unders[i]) ? i : o->under;
+	} else if (!strcmp(n, "strike")) o->flags |= yes ? S_STRIKE : 0;
+	else if (!strcmp(n, "sz")) o->size = (uint16_t)(fmin(fmax(attr_num(x, "val", 11), 1), 400) * 2 + 0.5);
+	else if (!strcmp(n, "name") && a) snprintf(o->font, sizeof o->font, "%.47s", a);
+	else if (!strcmp(n, "color") && color_from(in, x, &o->color, &o->from, 0) && o->color) o->flags |= S_COLOR;
+	else if (!strcmp(n, "vertAlign") && a) o->raised = !strcmp(a, "superscript") ? 1 : !strcmp(a, "subscript") ? 2 : 0;
+	else if (!strcmp(n, "family")) o->family = (int)between(attr_num(x, "val", 0), 0, 14);
+	else if (!strcmp(n, "scheme") && a) o->scheme = !strcmp(a, "minor") ? 1 : !strcmp(a, "major") ? 2 : 0;
+}
+
+static void fill_part(const In *in, const Xml *x, const char *n, Fill *o)
+{
+	const char *a;
+	uint32_t c = 0;
+	if (!strcmp(n, "gradientFill"))
+		o->pattern = PATTERNS;
+	else if (!strcmp(n, "patternFill") && (a = xml_attr(x, "patternType")) && strcmp(a, "none")) {
+		o->color = 0xffffffffu, o->from = book_color(in->b, (Color){.rgb = 0xffffff, .kind = AS_NOTHING});
+		for (int i = 2; i < PATTERNS; i++)
+			o->pattern = !strcmp(a, patterns[i]) ? i : o->pattern;
+	} else if (!strcmp(n, "fgColor") && o->color) {
+		o->color = color_from(in, x, &c, &o->from, 0) ? 0xff000000u | c : 0;
+		o->pattern = o->color || o->pattern ? o->pattern : 1;   /* (a plain one of the system's own colour: there, though it isn't seen) */
+	} else if (!strcmp(n, "bgColor") && o->pattern > 1)
+		(void)color_from(in, x, &c, &o->back, 1);
+}
+
+/* a font, a fill and a border together (cell: a cell's look; else a named style's, which says its letters in full) */
+static Style xf_style(In *in, const Xml *x, const Font *font, int nfont, const Fill *fill, int nfill, const Edges *edge, int nedge, int cell)
+{
+	int fo = (int)attr_num(x, "fontId", 0), fi = (int)attr_num(x, "fillId", 0), bo = (int)attr_num(x, "borderId", 0);
+	Style s = {0};
+	if (fo >= 0 && fo < nfont) {
+		const Font *o = &font[fo];
+		if (cell && !in->nxf) {   /* (the first is what the workbook's in) */
+			snprintf(in->b->font, sizeof in->b->font, "%s", *o->font ? o->font : "Calibri");
+			in->b->size = o->size;
+		}
+		if (!cell || strcmp(o->font, in->b->font))
+			snprintf(s.font, sizeof s.font, "%s", o->font);
+		s.size = cell && o->size == in->b->size ? 0 : o->size, s.flags = o->flags, s.color = o->color;
+		s.kept.under = (uint8_t)o->under, s.kept.raised = (uint8_t)o->raised, s.from.color[C_INK] = o->from, s.from.scheme = (uint8_t)o->scheme, s.from.family = (uint8_t)o->family;
+	}
+	if (fi > 1 && fi < nfill) {
+		const Fill *o = &fill[fi];
+		if (o->color)
+			s.flags |= S_FILL, s.fill = o->color & 0xffffff;
+		s.kept.pattern = (uint8_t)o->pattern, s.from.color[C_FILL] = o->from, s.from.color[C_BACK] = o->back;
+	}
+	if (bo >= 0 && bo < nedge) {
+		const Edges *o = &edge[bo];
+		memcpy(s.border, o->line, 4), memcpy(s.bcolor, o->color, sizeof s.bcolor), memcpy(&s.from.color[C_EDGE], o->from, 4 * sizeof *o->from);
+		s.kept.slant = o->line[4], s.kept.scolor = o->color[4], s.kept.ways = (uint8_t)o->ways, s.from.color[C_SLANT] = o->from[4];
+	}
+	return s;
+}
+
+/* which of its parts a named style leaves alone, and how a cell's look says those are its own */
+static const char *const applies[] = {"applyNumberFormat", "applyFont", "applyFill", "applyBorder", "applyAlignment", "applyProtection"};
+
+static void name_in(In *in, const Xml *x, Text *names)   /* (a cell style's: its element again, without what's only for whoever wrote it) */
+{
+	static const char *const says[] = {"name", "xfId", "builtinId", "iLevel", "hidden", "customBuiltin"};
+	double id = attr_num(x, "xfId", -1);
+	if (!(id >= 0 && id < in->b->nnamed) || !xml_attr(x, "name"))
+		return;
+	text_add(names, "<cellStyle", 10);
+	for (int i = 0; i < LEN(says); i++) {
+		const char *a = xml_attr(x, says[i]);
+		if (a)
+			text_printf(names, " %s=\"", says[i]), text_xml(names, a, strlen(a)), text_add(names, "\"", 1);
+	}
+	text_add(names, "/>", 2), in->b->nnames++;
+}
+
 static void styles(In *in)
 {
 	Font *font = NULL;
-	uint32_t *fill = NULL;
+	Fill *fill = NULL;
 	Edges *edge = NULL;
+	Text names = {0};
 	struct { int id; uint16_t fmt; } *fmt = NULL;
-	int nfont = 0, cfont = 0, nfill = 0, cfill = 0, nedge = 0, cedge = 0, nfmt = 0, cfmt = 0, cxf = 0, cdxf = 0, k, side = -1, diff = 0;
-	enum { NOT, FONTS, FILLS, BORDERS, XFS } at = NOT;
+	int nfont = 0, cfont = 0, nfill = 0, cfill = 0, nedge = 0, cedge = 0, nfmt = 0, cfmt = 0, cxf = 0, cdxf = 0, cnamed = 0, k, side = -1, diff = 0, without = 0;
+	enum { NOT, FONTS, FILLS, BORDERS, NAMED, XFS } at = NOT;
 	Style s = {0};
 	ZipIn f;
 	Xml x;
+	palette_in(in);
 	if (zip_entry(&in->z, "xl/styles.xml", &f) != 0)
 		return;
 	xml_open(&x, zip_read, &f);
@@ -141,6 +326,7 @@ static void styles(In *in)
 		if (!strcmp(n, "fonts")) at = on ? FONTS : NOT;
 		else if (!strcmp(n, "fills")) at = on ? FILLS : NOT;
 		else if (!strcmp(n, "borders")) at = on ? BORDERS : NOT;
+		else if (!strcmp(n, "cellStyleXfs")) at = on ? NAMED : NOT;
 		else if (!strcmp(n, "cellXfs")) at = on ? XFS : NOT;
 		else if (!strcmp(n, "dxfs")) diff = on;
 		else if (diff) {
@@ -150,67 +336,43 @@ static void styles(In *in)
 			} else if (on && in->ndxf)
 				dxf_part(in->b, &x, n, &in->dxf[in->ndxf - 1]);
 		}
+		else if (on && !strcmp(n, "cellStyle"))
+			name_in(in, &x, &names);
 		else if (on && !strcmp(n, "numFmt") && (a = xml_attr(&x, "formatCode"))) {
 			PUSH(fmt, nfmt, cfmt);
 			fmt[nfmt].fmt = book_fmt(in->b, a), fmt[nfmt++].id = (int)attr_num(&x, "numFmtId", -1);
 		} else if (at == FONTS && on) {
-			Font *o = nfont ? &font[nfont - 1] : NULL;
-			int yes = !(a = xml_attr(&x, "val")) || (strcmp(a, "0") && strcmp(a, "false") && strcmp(a, "none"));
 			if (!strcmp(n, "font")) {
 				PUSH(font, nfont, cfont);
 				font[nfont++] = (Font){.size = 22};
-			} else if (!o) ;
-			else if (!strcmp(n, "b")) o->flags |= yes ? S_BOLD : 0;
-			else if (!strcmp(n, "i")) o->flags |= yes ? S_ITALIC : 0;
-			else if (!strcmp(n, "u")) {
-				o->flags |= yes ? S_UNDER : 0;
-				for (int i = 1; a && i < 4; i++)
-					o->under = !strcmp(a, unders[i]) ? i : o->under;
-			} else if (!strcmp(n, "strike")) o->flags |= yes ? S_STRIKE : 0;
-			else if (!strcmp(n, "sz")) o->size = (uint16_t)(fmin(fmax(attr_num(&x, "val", 11), 1), 400) * 2 + 0.5);
-			else if (!strcmp(n, "name") && a) snprintf(o->font, sizeof o->font, "%.47s", a);
-			else if (!strcmp(n, "color") && color_in(in->b, &x, &o->color) && o->color) o->flags |= S_COLOR;
+			} else if (nfont)
+				font_part(in, &x, n, &font[nfont - 1]);
 		} else if (at == FILLS && on) {
 			if (!strcmp(n, "fill")) {
 				PUSH(fill, nfill, cfill);
-				fill[nfill++] = 0;
-			} else if (!nfill) ;
-			else if (!strcmp(n, "patternFill") && (a = xml_attr(&x, "patternType")) && strcmp(a, "none"))
-				fill[nfill - 1] = 0xffffffffu;
-			else if (!strcmp(n, "fgColor") && fill[nfill - 1]) {
-				uint32_t c;
-				fill[nfill - 1] = color_in(in->b, &x, &c) ? 0xff000000u | c : 0;
-			}
+				fill[nfill++] = (Fill){0};
+			} else if (nfill)
+				fill_part(in, &x, n, &fill[nfill - 1]);
 		} else if (at == BORDERS && on) {
 			if (!strcmp(n, "border")) {
 				PUSH(edge, nedge, cedge);
 				edge[nedge++] = (Edges){.ways = attr_on(&x, "diagonalUp", 0) | attr_on(&x, "diagonalDown", 0) << 1}, side = -1;
 			} else if (!strcmp(n, "color") && side >= 0 && nedge)
-				(void)color_in(in->b, &x, &edge[nedge - 1].color[side]);
+				(void)color_from(in, &x, &edge[nedge - 1].color[side], &edge[nedge - 1].from[side], 0);
 			else if (nedge) {
 				side = !strcmp(n, "left") || !strcmp(n, "start") ? B_LEFT : !strcmp(n, "right") || !strcmp(n, "end") ? B_RIGHT : !strcmp(n, "top") ? B_TOP : !strcmp(n, "bottom") ? B_BOTTOM : !strcmp(n, "diagonal") ? 4 : -1;
 				if (side >= 0)
-					edge[nedge - 1].line[side] = (uint8_t)line_in(xml_attr(&x, "style"));
+					edge[nedge - 1].line[side] = (uint8_t)line_in(xml_attr(&x, "style")), edge[nedge - 1].from[side] = book_color(in->b, (Color){.kind = AS_NOTHING});
 			}
-		} else if (at == XFS && !strcmp(n, "xf")) {
+		} else if ((at == XFS || at == NAMED) && !strcmp(n, "xf")) {
 			if (on) {
-				int fo = (int)attr_num(&x, "fontId", 0), fi = (int)attr_num(&x, "fillId", 0), bo = (int)attr_num(&x, "borderId", 0), nf = (int)attr_num(&x, "numFmtId", 0);
-				s = (Style){0};
-				if (fo >= 0 && fo < nfont) {
-					if (!in->nxf) {   /* (the first is what the workbook's in) */
-						snprintf(in->b->font, sizeof in->b->font, "%s", *font[fo].font ? font[fo].font : "Calibri");
-						in->b->size = font[fo].size;
-					}
-					if (strcmp(font[fo].font, in->b->font))
-						snprintf(s.font, sizeof s.font, "%s", font[fo].font);
-					s.size = font[fo].size == in->b->size ? 0 : font[fo].size, s.flags = font[fo].flags, s.color = font[fo].color, s.kept.under = (uint8_t)font[fo].under;
-				}
-				if (fi > 1 && fi < nfill && fill[fi] >> 24 && fill[fi] != 0xffffffffu)
-					s.flags |= S_FILL, s.fill = fill[fi] & 0xffffff;
-				else if (fi > 1 && fi < nfill && fill[fi] == 0xffffffffu)
-					s.flags |= S_FILL, s.fill = 0xffffff;
-				if (bo >= 0 && bo < nedge)
-					memcpy(s.border, edge[bo].line, 4), memcpy(s.bcolor, edge[bo].color, sizeof s.bcolor), s.kept.slant = edge[bo].line[4], s.kept.scolor = edge[bo].color[4], s.kept.ways = (uint8_t)edge[bo].ways;
+				int nf = (int)attr_num(&x, "numFmtId", 0);
+				double id = attr_num(&x, "xfId", 0);
+				s = xf_style(in, &x, font, nfont, fill, nfill, edge, nedge, at == XFS), without = 0;
+				if (at == XFS)
+					s.from.named = id > 0 && id < in->b->nnamed ? (uint16_t)id : 0;
+				for (int i = 0; i < LEN(applies); i++)
+					without |= !attr_on(&x, applies[i], 1) << i;
 				for (int i = 0; i < nfmt; i++)
 					if (fmt[i].id == nf)
 						s.fmt = fmt[i].fmt, nf = 0;
@@ -220,11 +382,20 @@ static void styles(In *in)
 					s.fmt = book_fmt(in->b, nf == 14 ? loc_date() : d);
 				else if (nf > 0 && nf < 50 && builtin[nf])
 					s.fmt = book_fmt(in->b, builtin[nf]);
+			} else if (at == NAMED) {
+				if (in->b->nnamed == 65535)
+					continue;
+				PUSH(in->b->named, in->b->nnamed, cnamed);
+				style_tidy(in->b, &s), in->b->named[in->b->nnamed++] = (CellStyle){s, without};
 			} else {
+				Style plain = {.from = s.from};
+				style_tidy(in->b, &s);
+				if (!in->nxf && !memcmp(&s, &plain, offsetof(Style, from)))   /* (the usual look: whatever's typed where there's nothing yet has its colours too) */
+					in->b->style[0] = in->b->style[1] = s;
 				PUSH(in->xf, in->nxf, cxf);
 				in->xf[in->nxf++] = book_style(in->b, &s);
 			}
-		} else if (at == XFS && on && !strcmp(n, "alignment")) {
+		} else if ((at == XFS || at == NAMED) && on && !strcmp(n, "alignment")) {
 			if ((a = xml_attr(&x, "horizontal")))
 				s.h = !strcmp(a, "left") ? H_LEFT : !strncmp(a, "center", 6) ? H_CENTER : !strcmp(a, "right") ? H_RIGHT : !strcmp(a, "justify") ? H_JUSTIFY : H_AUTO;
 			if ((a = xml_attr(&x, "vertical")))
@@ -235,6 +406,7 @@ static void styles(In *in)
 		}
 	}
 	xml_close(&x), zip_end(&f);
+	in->b->names = names.p;
 	free(font), free(fill), free(edge), free(fmt);
 }
 
@@ -785,9 +957,14 @@ int xlsx_load(Book *b, const char *path)
 	int bad = k < 0 || f.bad;
 	if (name >= 0)
 		free(b->name[name].name);
-	xml_close(&x), zip_end(&f), free(def.p), free(rel);
+	xml_close(&x), zip_end(&f), free(def.p);
 	b->loading++;
-	theme(&in), styles(&in), shared_strings(&in);
+	const char *its = NULL;
+	for (int i = 0; i < nrel; i++)
+		its = rel[i].kind == REL_THEME ? rel[i].to : its;
+	if (its)
+		theme(&in, its);
+	free(rel), styles(&in), shared_strings(&in);
 	for (int i = 0; i < b->nslot; i++)   /* (before the formulas that read them) */
 		if (*file[i])
 			tables_of(&in, file[i], i, 0);
@@ -831,15 +1008,129 @@ int xlsx_load(Book *b, const char *path)
 
 /* ---------- writing ---------- */
 
-#define REL "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
-#define PREL "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
-static const char decl[] = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
-#define NS "xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\""
+/* a colour, said as it was; on: there's one, though nothing else says so */
+static void color_out(const Book *b, ZipOut *z, const char *tag, unsigned from, uint32_t c, int on)
+{
+	const Color *k = from ? &b->color[from - 1] : NULL;
+	if (k && k->kind == AS_AUTO)
+		zip_printf(z, "<%s auto=\"1\"/>", tag);
+	else if (k && (k->kind == AS_THEME || k->kind == AS_INDEXED)) {
+		char t[40];
+		zip_printf(z, "<%s %s=\"%d\"", tag, k->kind == AS_THEME ? "theme" : "indexed", k->n);
+		if (k->tint != 0)
+			zip_printf(z, " tint=\"%s\"", num_text(k->tint, t, sizeof t));
+		zip_put(z, "/>");
+	} else if (k ? k->kind == AS_RGB : on)
+		zip_printf(z, "<%s rgb=\"FF%06X\"/>", tag, k ? k->rgb : c);
+}
+
+static void font_out(const Book *b, ZipOut *z, const Style *s)
+{
+	const char *f = *s->font ? s->font : b->font;
+	zip_printf(z, "<font>%s%s%s", s->flags & S_BOLD ? "<b/>" : "", s->flags & S_ITALIC ? "<i/>" : "", s->flags & S_STRIKE ? "<strike/>" : "");
+	if (s->kept.under)
+		zip_printf(z, "<u val=\"%s\"/>", unders[s->kept.under]);
+	else if (s->flags & S_UNDER)
+		zip_put(z, "<u/>");
+	if (s->kept.raised)
+		zip_put(z, s->kept.raised == 1 ? "<vertAlign val=\"superscript\"/>" : "<vertAlign val=\"subscript\"/>");
+	zip_printf(z, "<sz val=\"%g\"/>", (s->size ? s->size : b->size) / 2.0);
+	color_out(b, z, "color", s->from.color[C_INK], s->color, s->flags & S_COLOR);
+	zip_put(z, "<name val=\""), zip_text(z, f, strlen(f)), zip_put(z, "\"/>");
+	if (s->from.family)
+		zip_printf(z, "<family val=\"%d\"/>", s->from.family);
+	zip_put(z, s->from.scheme == 1 ? "<scheme val=\"minor\"/></font>" : s->from.scheme ? "<scheme val=\"major\"/></font>" : "</font>");
+}
+
+static int filled(const Style *s) { return s->flags & S_FILL || (s->kept.pattern && s->kept.pattern < PATTERNS); }
+
+static void fill_out(const Book *b, ZipOut *z, const Style *s)
+{
+	int p = s->kept.pattern;
+	if (!filled(s)) {
+		zip_put(z, "<fill><patternFill patternType=\"none\"/></fill>");
+		return;
+	}
+	zip_printf(z, "<fill><patternFill patternType=\"%s\">", p && p < PATTERNS ? patterns[p] : "solid");
+	color_out(b, z, "fgColor", s->from.color[C_FILL], s->fill, s->flags & S_FILL);
+	if (p < 2)
+		zip_put(z, "<bgColor indexed=\"64\"/>");
+	else
+		color_out(b, z, "bgColor", s->from.color[C_BACK], 0, 0);
+	zip_put(z, "</patternFill></fill>");
+}
+
+static void edges_out(const Book *b, ZipOut *z, const Style *s)
+{
+	static const char *const line[] = {"", "thin", "medium", "thick", "dashed", "dotted", "double"}, *const side[] = {"left", "right", "top", "bottom", "diagonal"};
+	static const int as[4] = {B_LEFT, B_RIGHT, B_TOP, B_BOTTOM};
+	zip_printf(z, "<border%s%s>", s->kept.ways & 1 ? " diagonalUp=\"1\"" : "", s->kept.ways & 2 ? " diagonalDown=\"1\"" : "");
+	for (int k = 0; k < 5; k++) {
+		int l = k < 4 ? s->border[as[k]] : s->kept.slant;
+		if (!l) {
+			zip_printf(z, "<%s/>", side[k]);
+			continue;
+		}
+		zip_printf(z, "<%s style=\"%s\">", side[k], line[l]);
+		color_out(b, z, "color", s->from.color[k < 4 ? C_EDGE + as[k] : C_SLANT], k < 4 ? s->bcolor[as[k]] : s->kept.scolor, 1);
+		zip_printf(z, "</%s>", side[k]);
+	}
+	zip_put(z, "</border>");
+}
+
+static int edged(const Style *s) { return s->border[0] | s->border[1] | s->border[2] | s->border[3] | s->kept.slant; }
+
+/* which parts of a cell's look aren't its named style's: what it says of those is its own, though the style changes */
+static int its_own(const Book *b, const Style *s, const Style *of)
+{
+	enum { LETTERS = S_BOLD | S_ITALIC | S_UNDER | S_STRIKE | S_COLOR };
+	int font = strcmp(*s->font ? s->font : b->font, of->font) || (s->size ? s->size : b->size) != of->size || (s->flags ^ of->flags) & LETTERS || s->color != of->color ||
+	           s->kept.under != of->kept.under || s->kept.raised != of->kept.raised || s->from.scheme != of->from.scheme || s->from.color[C_INK] != of->from.color[C_INK];
+	int fill = filled(s) != filled(of) || s->fill != of->fill || s->kept.pattern != of->kept.pattern || s->from.color[C_FILL] != of->from.color[C_FILL] || s->from.color[C_BACK] != of->from.color[C_BACK];
+	int edges = memcmp(s->border, of->border, sizeof s->border) || memcmp(s->bcolor, of->bcolor, sizeof s->bcolor) || memcmp(&s->from.color[C_SLANT], &of->from.color[C_SLANT], 5 * sizeof *s->from.color) ||
+	            s->kept.slant != of->kept.slant || s->kept.ways != of->kept.ways || s->kept.scolor != of->kept.scolor;
+	int place = s->h != of->h || s->v != of->v || (s->flags ^ of->flags) & S_WRAP || s->kept.indent != of->kept.indent || s->kept.turn != of->kept.turn || s->kept.shrink != of->kept.shrink;
+	return (s->fmt != of->fmt) | font << 1 | fill << 2 | edges << 3 | place << 4;
+}
+
+/* what goes with a font, a fill and a border by their number, i, in the file (cell: a cell's look, the styles with a name come after
+ * those) */
+static void xf_out(const Book *b, ZipOut *z, const Style *s, int i, int cell, int without)
+{
+	static const char *const h[] = {"", "left", "center", "right", "justify"}, *const v[] = {"bottom", "center", "top"};
+	const char *f = b->fmt[s->fmt];
+	int id = !*f ? 0 : !strcmp(f, loc_date()) ? 14 : b->fmt0 + s->fmt, place = s->h || s->v || s->flags & S_WRAP || s->kept.indent || s->kept.turn || s->kept.shrink;
+	for (int k = 1; k < 50 && id > 163; k++)
+		if (builtin[k] && k != 5 && k != 6 && k != 7 && k != 8 && !strcmp(builtin[k], f))
+			id = k;
+	zip_printf(z, "<xf numFmtId=\"%d\" fontId=\"%d\" fillId=\"%d\" borderId=\"%d\"", id, i, filled(s) ? i + 2 : 0, i);
+	if (cell)
+		zip_printf(z, " xfId=\"%d\"", s->from.named);
+	int own = !cell ? without : b->nnamed ? its_own(b, s, &b->named[s->from.named].s) : (id != 0) | (i != 0) << 1 | (filled(s) != 0) << 2 | (edged(s) != 0) << 3 | place << 4;
+	for (int k = 0; k < LEN(applies); k++)
+		if (own >> k & 1)
+			zip_printf(z, " %s=\"%d\"", applies[k], cell);
+	if (!place) {
+		zip_put(z, "/>");
+		return;
+	}
+	zip_put(z, "><alignment");
+	if (s->h)
+		zip_printf(z, " horizontal=\"%s\"", h[s->h]);
+	if (s->v)
+		zip_printf(z, " vertical=\"%s\"", v[s->v]);
+	if (s->kept.turn)
+		zip_printf(z, " textRotation=\"%d\"", s->kept.turn);
+	if (s->kept.indent)
+		zip_printf(z, " indent=\"%d\"", s->kept.indent);
+	if (s->kept.shrink)
+		zip_put(z, " shrinkToFit=\"1\"");
+	zip_put(z, s->flags & S_WRAP ? " wrapText=\"1\"/></xf>" : "/></xf>");
+}
 
 static void write_styles(const Book *b, ZipOut *z, int old)   /* (old: its file's own, that its pivot tables go by, beside ours) */
 {
-	static const char *const line[] = {"", "thin", "medium", "thick", "dashed", "dotted", "double"}, *const side[] = {"left", "right", "top", "bottom"};
-	static const int as[4] = {B_LEFT, B_RIGHT, B_TOP, B_BOTTOM};
+	int n = b->nstyle + b->nnamed;
 	zip_begin(z, "xl/styles.xml", 1);
 	zip_printf(z, "%s<styleSheet " NS "><numFmts count=\"%d\">", decl, b->nfmt + (old ? b->nold_fmt : 0));
 	zip_put(z, old && b->old_fmt ? b->old_fmt : "");   /* (however long they are) */
@@ -848,71 +1139,31 @@ static void write_styles(const Book *b, ZipOut *z, int old)   /* (old: its file'
 		zip_text(z, *b->fmt[i] ? b->fmt[i] : "General", strlen(*b->fmt[i] ? b->fmt[i] : "General"));
 		zip_put(z, "\"/>");
 	}
-	zip_printf(z, "</numFmts><fonts count=\"%d\">", b->nstyle);
-	for (int i = 0; i < b->nstyle; i++) {
-		const Style *s = &b->style[i];
-		const char *f = *s->font ? s->font : b->font;
-		zip_printf(z, "<font>%s%s%s", s->flags & S_BOLD ? "<b/>" : "", s->flags & S_ITALIC ? "<i/>" : "", s->flags & S_STRIKE ? "<strike/>" : "");
-		if (s->kept.under)
-			zip_printf(z, "<u val=\"%s\"/>", unders[s->kept.under]);
-		else if (s->flags & S_UNDER)
-			zip_put(z, "<u/>");
-		zip_printf(z, "<sz val=\"%g\"/>", (s->size ? s->size : b->size) / 2.0);
-		if (s->flags & S_COLOR)
-			zip_printf(z, "<color rgb=\"FF%06X\"/>", s->color);
-		zip_put(z, "<name val=\""), zip_text(z, f, strlen(f)), zip_put(z, "\"/></font>");
-	}
-	zip_printf(z, "</fonts><fills count=\"%d\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>", b->nstyle + 2);
+	zip_printf(z, "</numFmts><fonts count=\"%d\">", n);
+	for (int i = 0; i < n; i++)
+		font_out(b, z, i < b->nstyle ? &b->style[i] : &b->named[i - b->nstyle].s);
+	zip_printf(z, "</fonts><fills count=\"%d\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>", n + 2);
+	for (int i = 0; i < n; i++)
+		fill_out(b, z, i < b->nstyle ? &b->style[i] : &b->named[i - b->nstyle].s);
+	zip_printf(z, "</fills><borders count=\"%d\">", n);
+	for (int i = 0; i < n; i++)
+		edges_out(b, z, i < b->nstyle ? &b->style[i] : &b->named[i - b->nstyle].s);
+	zip_printf(z, "</borders><cellStyleXfs count=\"%d\">", b->nnamed ? b->nnamed : 1);
+	for (int i = 0; i < b->nnamed; i++)
+		xf_out(b, z, &b->named[i].s, b->nstyle + i, 0, b->named[i].without);
+	zip_printf(z, "%s</cellStyleXfs><cellXfs count=\"%d\">", b->nnamed ? "" : "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/>", b->nstyle);
 	for (int i = 0; i < b->nstyle; i++)
-		if (b->style[i].flags & S_FILL)
-			zip_printf(z, "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF%06X\"/><bgColor indexed=\"64\"/></patternFill></fill>", b->style[i].fill);
-		else
-			zip_put(z, "<fill><patternFill patternType=\"none\"/></fill>");
-	zip_printf(z, "</fills><borders count=\"%d\">", b->nstyle);
-	for (int i = 0; i < b->nstyle; i++) {
-		const Unseen *u = &b->style[i].kept;
-		zip_printf(z, "<border%s%s>", u->ways & 1 ? " diagonalUp=\"1\"" : "", u->ways & 2 ? " diagonalDown=\"1\"" : "");
-		for (int k = 0; k < 4; k++) {
-			int l = b->style[i].border[as[k]];
-			if (l)
-				zip_printf(z, "<%s style=\"%s\"><color rgb=\"FF%06X\"/></%s>", side[k], line[l], b->style[i].bcolor[as[k]], side[k]);
-			else
-				zip_printf(z, "<%s/>", side[k]);
-		}
-		if (u->slant)
-			zip_printf(z, "<diagonal style=\"%s\"><color rgb=\"FF%06X\"/></diagonal></border>", line[u->slant], u->scolor);
-		else
-			zip_put(z, "<diagonal/></border>");
+		xf_out(b, z, &b->style[i], i, 1, 0);
+	zip_printf(z, "</cellXfs><cellStyles count=\"%d\">", b->nnames ? b->nnames : 1);
+	zip_put(z, b->nnames ? b->names : "<cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/>");
+	zip_put(z, "</cellStyles>"), dxfs_out(b, z, old);
+	if (b->palette) {
+		zip_put(z, "<colors><indexedColors>");
+		for (int i = 0; i < 64; i++)
+			zip_printf(z, "<rgbColor rgb=\"FF%06X\"/>", b->palette[i]);
+		zip_put(z, "</indexedColors></colors>");
 	}
-	zip_printf(z, "</borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"%d\">", b->nstyle);
-	for (int i = 0; i < b->nstyle; i++) {
-		static const char *const h[] = {"", "left", "center", "right", "justify"}, *const v[] = {"bottom", "center", "top"};
-		const Style *s = &b->style[i];
-		const char *f = b->fmt[s->fmt];
-		int id = !*f ? 0 : !strcmp(f, loc_date()) ? 14 : b->fmt0 + s->fmt, edges = s->border[0] | s->border[1] | s->border[2] | s->border[3] | s->kept.slant;
-		for (int k = 1; k < 50 && id > 163; k++)
-			if (builtin[k] && k != 5 && k != 6 && k != 7 && k != 8 && !strcmp(builtin[k], f))
-				id = k;
-		zip_printf(z, "<xf numFmtId=\"%d\" fontId=\"%d\" fillId=\"%d\" borderId=\"%d\" xfId=\"0\"%s%s%s%s", id, i, s->flags & S_FILL ? i + 2 : 0, i, id ? " applyNumberFormat=\"1\"" : "",
-		           i ? " applyFont=\"1\"" : "", s->flags & S_FILL ? " applyFill=\"1\"" : "", edges ? " applyBorder=\"1\"" : "");
-		if (s->h || s->v || s->flags & S_WRAP || s->kept.indent || s->kept.turn || s->kept.shrink) {
-			zip_put(z, " applyAlignment=\"1\"><alignment");
-			if (s->h)
-				zip_printf(z, " horizontal=\"%s\"", h[s->h]);
-			if (s->v)
-				zip_printf(z, " vertical=\"%s\"", v[s->v]);
-			if (s->kept.turn)
-				zip_printf(z, " textRotation=\"%d\"", s->kept.turn);
-			if (s->kept.indent)
-				zip_printf(z, " indent=\"%d\"", s->kept.indent);
-			if (s->kept.shrink)
-				zip_put(z, " shrinkToFit=\"1\"");
-			zip_put(z, s->flags & S_WRAP ? " wrapText=\"1\"/></xf>" : "/></xf>");
-		} else
-			zip_put(z, "/>");
-	}
-	zip_put(z, "</cellXfs><cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>");
-	dxfs_out(b, z, old), zip_put(z, "</styleSheet>");
+	zip_put(z, "</styleSheet>");
 }
 
 static void write_filter(const Book *b, ZipOut *z, const Tab *t)

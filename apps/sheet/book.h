@@ -46,9 +46,17 @@ typedef struct {
 	uint8_t indent, turn, shrink;   /* (turn: as it has it, degrees up to 180, or 255) */
 	uint8_t under;             /* (which underline, when it isn't the plain one) */
 	uint8_t slant, ways;       /* (the line from corner to corner, L_...; 1 upwards, 2 downwards) */
-	uint16_t none;
+	uint8_t raised;            /* (its letters: 1 above the line, 2 below it) */
+	uint8_t pattern;           /* (its fill's, when it isn't plain: PATTERNS a fill that goes from one colour to another, which isn't kept) */
 	uint32_t scolor;           /* (that line's) */
 } Unseen;
+enum { PATTERNS = 19 };
+/* where a look comes from, in an .xlsx: each of its colours when it isn't said by itself but as the theme's, say (which of the
+   book's + 1: 0 it is), the theme's letters, and the cell style with a name. A colour that isn't that one any more: 0 */
+enum { C_INK, C_FILL, C_BACK, C_SLANT, C_EDGE, C_OF = C_EDGE + 4 };   /* (C_BACK: a pattern's other one; C_EDGE + a side) */
+typedef struct { uint16_t color[C_OF], named; uint8_t scheme, family; } Source;   /* (scheme: 1 the theme's letters for texts, 2 for titles; family: which kind of letters, as it numbers them) */
+enum { AS_RGB, AS_THEME, AS_INDEXED, AS_AUTO, AS_NOTHING };
+typedef struct { double tint; uint32_t rgb; int kind, n; } Color;   /* (rgb: what it comes to; n: which of the theme's, or of the palette's) */
 typedef struct {
 	char font[48];             /* ("": the workbook's own) */
 	uint16_t size;             /* (half points; 0: the workbook's own) */
@@ -56,7 +64,9 @@ typedef struct {
 	uint8_t h, v, border[4];
 	uint32_t color, fill, bcolor[4];
 	Unseen kept;
+	Source from;               /* (the last: those the same up to it look the same) */
 } Style;
+typedef struct { Style s; int without; } CellStyle;   /* (one with a name, its letters and their size always said. without: which of its parts it leaves alone, a bit each) */
 
 /* ---- formulas ---- */
 
@@ -212,9 +222,14 @@ typedef struct Book {
 	char **str; uint32_t *slen, ns, cs, *sslot, nsslot;
 	uint32_t *fold; double *read; uint32_t nfold;   /* (of each text, once it's asked: its small letters' number + 1; the number it can be read as, NAN none, INFINITY not looked at) */
 	Style *style; int nstyle, cstyle;
+	uint16_t *stslot; uint32_t nstslot;   /* (which style each hash has: 0 none) */
 	char **fmt; int nfmt, cfmt;
 	char font[48]; int size;   /* (its own: half points) */
 	uint32_t tables;           /* (the last table's id) */
+	Color *color; int ncolor, ccolor;   /* (those its looks say in another way than by themselves) */
+	uint32_t *palette;         /* (its file's own 64 colours that go by number, when it has them) */
+	CellStyle *named; int nnamed;  /* (its file's cell styles) */
+	char *names; int nnames;   /* (what they're called: its file's own elements, and how many) */
 	uint32_t theme[12];        /* (its file's colours: dark and light, twice, and the six others; what tables' styles are made of) */
 	struct { char *name, *def; int tab; } *name;
 	int nname;                 /* (tab: the only sheet it's for, or -1) */
@@ -253,6 +268,9 @@ void book_recalc_all(Book *b);
 
 uint32_t book_intern(Book *b, const char *t, size_t n);
 uint16_t book_style(Book *b, const Style *s);
+void style_tidy(const Book *b, Style *s);              /* (what isn't anything to it: 0, for them to be compared byte for byte) */
+int looks_same(const Book *b, uint16_t s, uint16_t t);
+uint16_t book_color(Book *b, Color c);                  /* (its number + 1; 0: there's no room for more) */
 uint16_t book_fmt(Book *b, const char *code);
 Cell book_get(const Book *b, int gc, int r);
 Val book_val(const Book *b, int gc, int r);

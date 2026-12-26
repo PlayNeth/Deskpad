@@ -35,13 +35,13 @@ static uint16_t looked(uint16_t st, const Look *l)
 		s = l->s;
 	else {
 		s.flags = (uint16_t)((s.flags | l->set) & ~l->clear);
-		if (l->what & LOOK_FONT) snprintf(s.font, sizeof s.font, "%s", l->s.font);
+		if (l->what & LOOK_FONT) snprintf(s.font, sizeof s.font, "%s", l->s.font), s.from.scheme = s.from.family = 0;
 		if (l->what & LOOK_SIZE) s.size = l->s.size;
 		if (l->what & LOOK_H) s.h = l->s.h;
 		if (l->what & LOOK_V) s.v = l->s.v;
 		if (l->what & LOOK_FMT) s.fmt = l->s.fmt;
-		if (l->what & LOOK_COLOR) s.color = l->s.color;
-		if (l->what & LOOK_FILL) s.fill = l->s.fill;
+		if (l->what & LOOK_COLOR) s.color = l->s.color, s.from.color[C_INK] = 0;
+		if (l->what & LOOK_FILL) s.fill = l->s.fill, s.from.color[C_FILL] = 0, s.kept.pattern = 0;
 	}
 	return book_style(book, &s);
 }
@@ -113,7 +113,7 @@ static uint16_t by_border(uint16_t st, int r, int c, const Rect *q, const void *
 		else if (how == 8) line = i == B_BOTTOM && e[i] ? L_DOUBLE : -1;
 		else if (how == 9) line = (i == B_TOP || i == B_BOTTOM) && e[i] ? i == B_TOP ? L_THIN : L_MEDIUM : -1;
 		if (line >= 0)
-			s.border[i] = (uint8_t)line, s.bcolor[i] = 0;
+			s.border[i] = (uint8_t)line, s.bcolor[i] = 0, s.from.color[C_EDGE + i] = 0;
 	}
 	return book_style(book, &s);
 }
@@ -985,7 +985,7 @@ static Rect without_headings(Rect q, int key)   /* (words on top of numbers, or 
 		int t = book_val(book, gcol(c), q.r0).t;
 		words &= t == T_STR || t == T_EMPTY, other |= book_val(book, gcol(c), q.r0 + 1).t == T_NUM;
 	}
-	other |= book_get(book, gcol(key), q.r0).st != book_get(book, gcol(key), q.r0 + 1).st;
+	other |= !looks_same(book, book_get(book, gcol(key), q.r0).st, book_get(book, gcol(key), q.r0 + 1).st);
 	q.r0 += words && other;
 	return q;
 }

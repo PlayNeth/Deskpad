@@ -7,7 +7,7 @@
      fmt CODE NUMBER TEXT, look PLACE CODE, rows/cols AT MANY, name NAME PLACE [SHEET], move PLACE ROWS COLS,
      merge PLACE, unmerge PLACE, rejoin PLACE (instead of those in it),
      joined PLACE yes, end AT MANY 1 (rows put in there would push something off), print PLACE and printed PLACE (its area), sheet NAME, copy NAME NEW, go NAME, drop NAME,
-     recalc, undo, lost shapes (saving loses them), save FILE, load FILE, no FILE (it mustn't open) */
+     recalc, undo, lost shapes, or looks (an .xlsx loses them), fill PLACE COLOR, save FILE, load FILE, no FILE (it mustn't open) */
 #include "files.h"
 #include "i18n.h"
 #include <locale.h>
@@ -157,7 +157,12 @@ static void run(char **w, int n)
 	else if (!strcmp(c, "recalc"))
 		book_recalc_all(b);
 	else if (!strcmp(c, "lost"))
-		same("what's lost", file_loses(b, FILE_XLSX) & LOST_SHAPE ? "shapes" : "", x);
+		same("what's lost", file_loses(b, FILE_XLSX) & LOST_SHAPE ? "shapes" : file_loses(b, FILE_XLSX) & LOSE_LOOK ? "looks" : "", x);
+	else if (!strcmp(c, "fill") && place(x, &slot, &q)) {
+		Style s = b->style[book_get(b, GC(slot, q.c0), q.r0).st];
+		s.fill = (uint32_t)strtoul(y, NULL, 16), s.flags |= S_FILL;
+		edit_begin(b, "fill"), edit_style(b, GC(slot, q.c0), q.r0, book_style(b, &s)), edit_end(b);
+	}
 	else if (!strcmp(c, "undo"))
 		book_undo(b, 0, &slot, &q);
 	else if (!strcmp(c, "save")) {

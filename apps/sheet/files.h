@@ -29,7 +29,7 @@ void text_printf(Text *t, const char *fmt, ...) __attribute__((format(printf, 2,
 void text_xml(Text *t, const char *s, size_t n);          /* (as XML has it, in an attribute too) */
 /* an .xlsx's parts name others by an id, and a part of its own for each says which those are */
 typedef struct { char id[64], to[256]; int kind; } Rel;   /* (to: from the top of the file; "" when it's outside) */
-enum { REL_OTHER, REL_PIVOT, REL_CACHE, REL_RECORDS, REL_TABLE, REL_OUTSIDE };   /* (OUTSIDE: another file, or an address) */
+enum { REL_OTHER, REL_PIVOT, REL_CACHE, REL_RECORDS, REL_TABLE, REL_THEME, REL_IMAGE, REL_OUTSIDE };   /* (OUTSIDE: another file, or an address) */
 void rels_name(const char *part, char *out, size_t n);
 int rels_of(const Zip *z, const char *part, Rel **out);   /* (how many; free them) */
 Text part_whole(const Zip *z, const char *name);          /* (one of a file's parts; p NULL: it isn't there, or it's empty) */

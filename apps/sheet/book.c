@@ -60,30 +60,73 @@ uint32_t book_intern(Book *s, const char *t, size_t n)
 	return s->ns - 1;
 }
 
+uint16_t book_color(Book *b, Color c)
+{
+	for (int i = b->ncolor - 1; i >= 0; i--) {
+		const Color *k = &b->color[i];
+		if (k->rgb == c.rgb && k->kind == c.kind && k->n == c.n && k->tint == c.tint)
+			return (uint16_t)(i + 1);
+	}
+	if (b->ncolor == 8000)
+		return 0;
+	ROOM(b->color, b->ncolor, b->ccolor);
+	b->color[b->ncolor] = c;
+	return (uint16_t)++b->ncolor;
+}
+
+static void still_from(const Book *b, Style *s, int i, int there, uint32_t c)
+{
+	uint16_t k = s->from.color[i];
+	if (k && (!there || k > b->ncolor || b->color[k - 1].rgb != c))
+		s->from.color[i] = 0;
+}
+
+void style_tidy(const Book *b, Style *s)
+{
+	Style t;
+	memset(&t, 0, sizeof t);   /* (nothing left over after the end of its letters' name) */
+	snprintf(t.font, sizeof t.font, "%s", s->font);
+	memcpy(s->font, t.font, sizeof s->font);
+	s->color = s->flags & S_COLOR ? s->color & 0xffffff : 0, s->fill = s->flags & S_FILL ? s->fill & 0xffffff : 0;
+	for (int i = 0; i < 4; i++)
+		s->bcolor[i] = s->border[i] ? s->bcolor[i] & 0xffffff : 0, still_from(b, s, C_EDGE + i, s->border[i], s->bcolor[i]);
+	s->kept.under = s->flags & S_UNDER ? s->kept.under : 0;
+	if (!s->kept.slant || !s->kept.ways)
+		s->kept.slant = s->kept.ways = 0, s->kept.scolor = 0;
+	still_from(b, s, C_INK, 1, s->color), still_from(b, s, C_FILL, s->flags & S_FILL || s->kept.pattern, s->fill);
+	still_from(b, s, C_SLANT, s->kept.slant, s->kept.scolor);
+	s->from.color[C_BACK] = s->kept.pattern ? s->from.color[C_BACK] : 0;
+}
+
 uint16_t book_style(Book *b, const Style *want)
 {
-	Style s;
-	memset(&s, 0, sizeof s);   /* (compared byte for byte: nothing left over in it) */
-	snprintf(s.font, sizeof s.font, "%s", want->font);
-	s.size = want->size, s.flags = want->flags, s.fmt = want->fmt, s.h = want->h, s.v = want->v;
-	s.color = s.flags & S_COLOR ? want->color & 0xffffff : 0, s.fill = s.flags & S_FILL ? want->fill & 0xffffff : 0;
-	for (int i = 0; i < 4; i++)
-		s.border[i] = want->border[i], s.bcolor[i] = s.border[i] ? want->bcolor[i] & 0xffffff : 0;
-	s.kept = want->kept, s.kept.under = s.flags & S_UNDER ? s.kept.under : 0, s.kept.none = 0;
-	if (!s.kept.slant || !s.kept.ways)
-		s.kept.slant = s.kept.ways = 0, s.kept.scolor = 0;
-	static int last;
-	if (last < b->nstyle && !memcmp(&b->style[last], &s, sizeof s))
-		return (uint16_t)last;
-	for (int i = 0; i < b->nstyle; i++)
-		if (!memcmp(&b->style[i], &s, sizeof s))
-			return (uint16_t)(last = i);
+	static const Style plain;
+	Style s = *want;
+	style_tidy(b, &s);
+	if (!memcmp(&s, &plain, sizeof s))   /* (the book's own, wherever its colours come from) */
+		return 0;
+	if (!memcmp(&s, &b->style[0], sizeof s))   /* (which isn't among the hashes: it can change) */
+		return 0;
+	uint32_t i = (uint32_t)hash(&s, sizeof s) & (b->nstslot - 1);
+	for (; b->stslot[i]; i = (i + 1) & (b->nstslot - 1))
+		if (!memcmp(&b->style[b->stslot[i]], &s, sizeof s))
+			return b->stslot[i];
 	if (b->nstyle == 65535)
 		return 0;
 	ROOM(b->style, b->nstyle, b->cstyle);
-	b->style[b->nstyle] = s;
-	return (uint16_t)(last = b->nstyle++);
+	b->style[b->nstyle] = s, b->stslot[i] = (uint16_t)b->nstyle++;
+	if ((uint32_t)b->nstyle * 2 > b->nstslot) {
+		b->nstslot *= 2, free(b->stslot), b->stslot = grow(NULL, b->nstslot, 0, sizeof *b->stslot);
+		for (int k = 2; k < b->nstyle; k++) {
+			for (i = (uint32_t)hash(&b->style[k], sizeof s) & (b->nstslot - 1); b->stslot[i]; i = (i + 1) & (b->nstslot - 1))
+				;
+			b->stslot[i] = (uint16_t)k;
+		}
+	}
+	return (uint16_t)(b->nstyle - 1);
 }
+
+int looks_same(const Book *b, uint16_t s, uint16_t t) { return !memcmp(&b->style[s], &b->style[t], offsetof(Style, from)); }
 
 uint16_t book_fmt(Book *b, const char *code)
 {
@@ -312,7 +355,8 @@ static long serials;
 Book *book_new(void)
 {
 	Book *b = grow(NULL, 1, 0, sizeof *b);
-	b->nsslot = b->nfslot = 1024;
+	b->nsslot = b->nfslot = 1024, b->nstslot = 256;
+	b->stslot = grow(NULL, b->nstslot, 0, sizeof *b->stslot);
 	b->sslot = grow(NULL, b->nsslot, 0, 4), b->fslot = grow(NULL, b->nfslot, 0, 4);
 	b->seed = 88172645463325252ull;
 	b->id = b->serial = b->saved = b->base = ++serials;
@@ -346,8 +390,8 @@ void book_free(Book *b)
 		free(b->name[i].name), free(b->name[i].def);
 	for (int i = 0; i < b->nkeep; i++)
 		free(b->keep[i].name), free(b->keep[i].type), free(b->keep[i].data);
-	free(b->keep), free(b->old_fmt), free(b->old_dxf);
-	free(b->fold), free(b->read), free(b->f), free(b->fslot), free(b->str), free(b->slen), free(b->sslot), free(b->style), free(b->fmt), free(b->name);
+	free(b->keep), free(b->old_fmt), free(b->old_dxf), free(b->color), free(b->palette), free(b->named), free(b->names);
+	free(b->fold), free(b->read), free(b->f), free(b->fslot), free(b->str), free(b->slen), free(b->sslot), free(b->style), free(b->stslot), free(b->fmt), free(b->name);
 	free(b->run), free(b->wide), free(b->seg), free(b->stack), free(b);
 }
 

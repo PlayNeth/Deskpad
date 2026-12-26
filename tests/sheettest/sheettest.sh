@@ -83,6 +83,35 @@ with zipfile.ZipFile("pivot.xlsx", "w") as z:
     z.writestr("xl/pivotTables/_rels/pivotTable1.xml.rels", R % (one % (b"pivotCacheDefinition", b"../pivotCache/pivotCacheDefinition1.xml")))
     z.writestr("xl/pivotTables/pivotTable1.xml", b'<pivotTableDefinition %s cacheId="1"><location ref="A1:A1"/><formats count="1"><format dxfId="98"/></formats></pivotTableDefinition>' % main)
     z.writestr("xl/pivotCache/pivotCacheDefinition1.xml", b'<pivotCacheDefinition %s><cacheSource type="worksheet"><worksheetSource ref="A1:A1" sheet="S1"/></cacheSource></pivotCacheDefinition>' % main)
+# (colours of the theme and by number, patterns, cell styles with a name; the theme elsewhere, with a picture of its own)
+sheet = (b'<worksheet %s><sheetData><row r="1"><c r="A1" s="1"><v>1</v></c><c r="B1" s="2"><v>2</v></c><c r="C1" s="3"><v>3</v></c><c r="D1"><v>4</v></c></row></sheetData></worksheet>' % main)
+fill = b'<fill><patternFill patternType="%s"><fgColor %s/><bgColor %s/></patternFill></fill>'
+gradient = b'<fill><gradientFill degree="90"><stop position="0"><color rgb="FFFF0000"/></stop><stop position="1"><color theme="4"/></stop></gradientFill></fill>'
+themed = (b'<styleSheet %s><fonts count="2"><font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/><scheme val="minor"/></font>'
+          b'<font><b/><sz val="18"/><color theme="3" tint="-0.249977111117893"/><name val="Cambria"/><scheme val="major"/></font></fonts>' % main +
+          b'<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' + fill % (b"solid", b'theme="4" tint="0.5"', b'indexed="64"') +
+          fill % (b"solid", b'indexed="20"', b'indexed="64"') + fill % (b"lightTrellis", b'theme="5"', b'rgb="FF00AA00"') + b"%s</fills>"
+          b'<borders count="2"><border/><border><left style="thin"><color auto="1"/></left><bottom style="thick"><color theme="6"/></bottom></border></borders>'
+          b'<cellStyleXfs count="2"><xf fontId="0"/><xf fontId="1" fillId="2" borderId="1" applyNumberFormat="0" applyProtection="0"/></cellStyleXfs>'
+          b'<cellXfs count="4"><xf fontId="0" xfId="0"/><xf fontId="1" fillId="2" borderId="1" xfId="1"/><xf fontId="0" fillId="3" xfId="1"/><xf fontId="0" fillId="%s" xfId="0"/></cellXfs>'
+          b'<cellStyles count="2"><cellStyle name="Normal" xfId="0" builtinId="0"/><cellStyle name="My &amp;amp; own" xfId="1" builtinId="16" customBuiltin="1"/></cellStyles>'
+          b"<colors><indexedColors>" + b"".join(b'<rgbColor rgb="00%06X"/>' % (i * 1000) for i in range(64)) + b"</indexedColors></colors></styleSheet>")
+colors = b"".join(b'<a:%s><a:srgbClr val="%06X"/></a:%s>' % (n, 0x101010 * i, n) for i, n in enumerate((b"dk1", b"lt1", b"dk2", b"lt2", b"accent1", b"accent2", b"accent3")))
+look = b'<a:theme xmlns:a="a"><a:clrScheme>' + colors + b'</a:clrScheme><a:blip r:embed="pic"/></a:theme>'
+for name, last, other in (("themed.xlsx", b"4", b""), ("gradient.xlsx", b"5", gradient)):
+    with zipfile.ZipFile(name, "w") as z:
+        for n in src.namelist():
+            d = src.read(n)
+            if n == "xl/styles.xml":
+                d = themed % (other, last)
+            elif n == "xl/worksheets/sheet1.xml":
+                d = sheet
+            elif n == "xl/_rels/workbook.xml.rels":
+                d = d.replace(b"</Relationships>", one.replace(b"p1", b"th") % (b"theme", b"/xl/looks/one.xml") + b"</Relationships>")
+            z.writestr(n, d)
+        z.writestr("xl/looks/one.xml", look)
+        z.writestr("xl/looks/_rels/one.xml.rels", R % (one.replace(b"p1", b"pic") % (b"image", b"../media/image1.png")))
+        z.writestr("xl/media/image1.png", b"a picture")
 P
 cat > files.txt <<'F'
 no|nosheet.xlsx
@@ -120,6 +149,18 @@ load|box.xlsx
 lost|shapes
 load|pivot.xlsx
 save|pivot2.xlsx
+load|gradient.xlsx
+lost|looks
+load|themed.xlsx
+lost|
+rows|1|1
+cols|2|1
+copy|S1|S2
+fill|S2!A2|123456
+put|S1!A5|new
+save|themed2.xlsx
+load|themed2.xlsx
+save|themed3.xlsx
 load|numbers.xlsx
 is|A1|Aé😀_x0041_ _x12_
 F
@@ -133,5 +174,46 @@ for t in ('<u val="double"/>', ' diagonalUp="1"', '<diagonal style="thin"><color
 n = zipfile.ZipFile("pivot2.xlsx").read("xl/styles.xml").count(b"<dxf>")
 if n != 99:
     print("a pivot table's looks:", n, "of 99")
+import re
+def part(s, name):
+    return re.findall("<%s>.*?</%s>|<%s [^>]*>.*?</%s>|<%s/>" % ((name,) * 5), s, re.S)
+for f in ("themed2.xlsx", "themed3.xlsx"):
+    z = zipfile.ZipFile(f)
+    s = z.read("xl/styles.xml").decode()
+    fonts, fills, edges = part(s, "font"), part(s, "fill"), part(s, "border")
+    xfs = re.findall("<xf ([^>]*)>", s[s.index("<cellXfs"):])
+    named = re.findall("<xf ([^>]*)>", s[s.index("<cellStyleXfs"):s.index("</cellStyleXfs")])
+    def at(xf, what):
+        return int(re.search(what + '="([0-9]+)"', xf).group(1))
+    def look(sheet, cell):
+        t = z.read("xl/worksheets/sheet%d.xml" % sheet).decode()
+        m = re.search('<c r="%s"( s="([0-9]+)")?' % cell, t)
+        return xfs[int(m.group(2) or 0)]
+    def want(what, text, *has):
+        for h in has:
+            if h not in text:
+                print("%s: %s has no %s: %s" % (f, what, h, text))
+    tint = 'theme="3" tint="-0.249977111117893"'
+    for sheet in 1, 2:
+        a, b, c, d = (look(sheet, p) for p in ("A2", "C2", "D2", "E2"))
+        want("A's font", fonts[at(a, "fontId")], tint, '<scheme val="major"/>', "Cambria")
+        want("A's fill", fills[at(a, "fillId")], 'theme="4" tint="0.5"' if sheet == 1 else 'rgb="FF123456"')
+        want("A's border", edges[at(a, "borderId")], '<left style="thin"><color auto="1"/>', '<bottom style="thick"><color theme="6"/>')
+        want("A", a, 'xfId="1"')
+        if ("applyFill" in a) != (sheet == 2) or "applyFont" in a:
+            print(f, sheet, "what's A's own:", a)
+        want("B", b, 'xfId="1"', 'applyFont="1"', 'applyFill="1"')
+        want("B's fill", fills[at(b, "fillId")], 'fgColor indexed="20"')
+        want("C's fill", fills[at(c, "fillId")], "lightTrellis", '<fgColor theme="5"/><bgColor rgb="FF00AA00"/>')
+        want("D's font", fonts[at(d, "fontId")], '<color theme="1"/>', '<scheme val="minor"/>', '<family val="2"/>')
+    want("a new cell's font", fonts[at(look(1, "A5"), "fontId")], '<color theme="1"/>')
+    want("the named style", named[1], 'applyNumberFormat="0"', 'applyProtection="0"')
+    want("its font", fonts[at(named[1], "fontId")], tint)
+    want("its fill", fills[at(named[1], "fillId")], 'theme="4" tint="0.5"')
+    want("the names", s, '<cellStyle name="Normal" xfId="0" builtinId="0"/><cellStyle name="My &amp;amp; own" xfId="1" builtinId="16" customBuiltin="1"/>', '<rgbColor rgb="FF00F618"/>')
+    want("the theme", z.read("xl/theme/theme1.xml").decode(), 'val="606060"')
+    want("its picture", z.read("xl/theme/_rels/theme1.xml.rels").decode(), 'Id="pic"', "media/image1.png")
+    if z.read("xl/theme/media/image1.png") != b"a picture":
+        print(f, "the theme's picture isn't")
 P
 exit $r

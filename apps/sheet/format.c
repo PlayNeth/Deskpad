@@ -384,10 +384,10 @@ static uint16_t by_box(uint16_t st, int r, int c, const Rect *q, const void *arg
 	if (touched & NUMBER) s.fmt = book_fmt(book, code);
 	if (touched & HORIZ) s.h = now.h;
 	if (touched & VERT) s.v = now.v;
-	if (touched & FAMILY) memcpy(s.font, now.font, sizeof s.font);
+	if (touched & FAMILY) memcpy(s.font, now.font, sizeof s.font), s.from.scheme = s.from.family = 0;
 	if (touched & SIZE) s.size = now.size;
-	if (touched & COLOR) s.color = now.color, s.flags = (uint16_t)((s.flags & ~S_COLOR) | (now.flags & S_COLOR));
-	if (touched & FILL) s.fill = now.fill, s.flags = (uint16_t)((s.flags & ~S_FILL) | (now.flags & S_FILL));
+	if (touched & COLOR) s.color = now.color, s.from.color[C_INK] = 0, s.flags = (uint16_t)((s.flags & ~S_COLOR) | (now.flags & S_COLOR));
+	if (touched & FILL) s.fill = now.fill, s.from.color[C_FILL] = 0, s.kept.pattern = 0, s.flags = (uint16_t)((s.flags & ~S_FILL) | (now.flags & S_FILL));
 	const struct { unsigned t; int f; } v[] = {{WRAP, S_WRAP}, {BOLD, S_BOLD}, {ITALIC, S_ITALIC}, {UNDER, S_UNDER}, {STRIKE, S_STRIKE}};
 	for (int i = 0; i < 5; i++)
 		if (touched & v[i].t)
@@ -395,8 +395,8 @@ static uint16_t by_box(uint16_t st, int r, int c, const Rect *q, const void *arg
 	if (touched & BORDER) {
 		const int from[4] = {[B_LEFT] = c == q->c0 ? E_L : E_V, [B_TOP] = r == q->r0 ? E_T : E_H, [B_RIGHT] = c == q->c1 ? E_R : E_V, [B_BOTTOM] = r == q->r1 ? E_B : E_H};
 		for (int i = 0; i < 4; i++)
-			if (edge_is[from[i]] >= 0)
-				s.border[i] = (uint8_t)edge_is[from[i]], s.bcolor[i] = edge_color[from[i]];
+			if (edge_is[from[i]] >= 0 && (s.border[i] != edge_is[from[i]] || s.bcolor[i] != edge_color[from[i]]))
+				s.border[i] = (uint8_t)edge_is[from[i]], s.bcolor[i] = edge_color[from[i]], s.from.color[C_EDGE + i] = 0;
 	}
 	return book_style(book, &s);
 }
