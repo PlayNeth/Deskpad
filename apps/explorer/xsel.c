@@ -837,7 +837,7 @@ static void ghost_show(const char *path0, int n)
 static struct {
 	int on;
 	Window target;       /* the XDND-aware window under the pointer, or None */
-	int version, accepted, waiting, again, dropped;
+	int version, accepted, waiting, again, let_go, dropped;   /* (let_go: the target's yet to say what it's over) */
 	Atom action, want;
 	int x, y;
 	Time time;
@@ -952,27 +952,36 @@ static void src_motion(int lx, int ly, unsigned state, Time t)   /* (logical; th
 	src_position();
 }
 
-static void src_gave_up(void *arg)   /* (dropped, and no Finished came back: the target's gone) */
+static void src_gave_up(void *arg)   /* (let go, and no answer or no Finished came back: the target's gone) */
 {
 	(void)arg;
-	if (src.on && src.dropped)
+	if (src.on && src.let_go)
 		src_end();
 }
 
-static void src_release(Time t)
+/* let go, and the target has said whether it takes them where they are now */
+static void src_drop(void)
 {
-	ghost_hide();
 	if (src.target && src.accepted) {
-		send_msg(src.target, A_DROP, (long)me, 0, (long)t, 0, 0);
+		send_msg(src.target, A_DROP, (long)me, 0, (long)src.time, 0, 0);
 		src.dropped = 1;
-		XUngrabPointer(dpy, CurrentTime);
-		XUngrabKeyboard(dpy, CurrentTime);
-		ui_timer(15000, src_gave_up, NULL);
 		return;   /* (the files are served until its Finished) */
 	}
 	if (src.target)
 		send_msg(src.target, A_LEAVE, (long)me, 0, 0, 0, 0);
 	src_end();
+}
+
+static void src_release(Time t)
+{
+	ghost_hide();
+	src.time = t;
+	src.let_go = 1;
+	XUngrabPointer(dpy, CurrentTime);
+	XUngrabKeyboard(dpy, CurrentTime);
+	ui_timer(15000, src_gave_up, NULL);
+	if (!src.target || !src.waiting)
+		src_drop();
 }
 
 int xsel_drag(char **paths, int n, void (*finished)(void))
@@ -998,7 +1007,7 @@ int xsel_drag(char **paths, int n, void (*finished)(void))
 	src.on = 1;
 	src.target = None;
 	cache_top = None;   /* (windows may have moved since the last drag) */
-	src.dropped = src.accepted = src.waiting = 0;
+	src.dropped = src.let_go = src.accepted = src.waiting = src.again = 0;
 	src.finished = finished;
 	ghost_show(paths[0], n);
 	Window rret, cret;
@@ -1026,7 +1035,7 @@ int xsel_drag_is_copy(void)
 
 static struct {
 	Window source;
-	int version, ok;
+	int version, ok, here;   /* (here: taken where the drag was last) */
 	Atom action;      /* what we'll do (copy or move), as told in the status */
 	int move, pending;   /* (pending: dropped, its names asked for and not come yet) */
 	Time time;
@@ -1065,7 +1074,7 @@ static void client_message(XClientMessageEvent *m)
 	if (t == A_ENTER) {
 		tgt.source = (Window)m->data.l[0];
 		tgt.version = (int)((unsigned long)m->data.l[1] >> 24);
-		tgt.ok = tgt.pending = 0;   /* (a drop whose names never came: given up) */
+		tgt.ok = tgt.here = tgt.pending = 0;   /* (a drop whose names never came: given up) */
 		if (m->data.l[1] & 1) {   /* (more than three types: the list is on the source) */
 			Atom type;
 			int fmt;
@@ -1088,7 +1097,7 @@ static void client_message(XClientMessageEvent *m)
 		XTranslateCoordinates(dpy, DefaultRootWindow(dpy), me, xr, yr, &x, &y, &child);
 		Atom want = (Atom)m->data.l[4];
 		x = ui_logical_x(me, dlx(x)), y = dlx(y);   /* (the window's own pixels) */
-		int accept = tgt.ok && hooks && hooks->over && hooks->over(x, y, tgt.dir, sizeof tgt.dir);
+		int accept = tgt.here = tgt.ok && hooks && hooks->over && hooks->over(x, y, tgt.dir, sizeof tgt.dir);
 		if (accept) {
 			if (want == A_MOVE)
 				tgt.move = 1;
@@ -1108,7 +1117,7 @@ static void client_message(XClientMessageEvent *m)
 			return;   /* (not from the drag that's over us, or a second drop of it) */
 		if (hooks && hooks->leave)
 			hooks->leave();
-		if (!tgt.source || !tgt.ok) {
+		if (!tgt.source || !tgt.here) {
 			drop_got(NULL, 0);
 			return;
 		}
@@ -1124,8 +1133,12 @@ static void client_message(XClientMessageEvent *m)
 		XChangeActivePointerGrab(dpy, ButtonReleaseMask | PointerMotionMask, src.accepted ? src.yes : src.no,
 		                         CurrentTime);
 		ghost_set_badge(!src.accepted ? 2 : src.action == A_COPY ? 1 : 0);
-		if (src.again && !src.dropped)
+		if (src.dropped)
+			;
+		else if (src.again)
 			src_position();
+		else if (src.let_go)
+			src_drop();
 	} else if (t == A_FINISHED && src.on && src.dropped && (Window)m->data.l[0] == src.target) {
 		src_end();
 	}
@@ -1174,7 +1187,7 @@ static int on_event(XEvent *e)
 		}
 		break;
 	case MotionNotify:
-		if (src.on && !src.dropped && e->xmotion.window == me) {
+		if (src.on && !src.let_go && e->xmotion.window == me) {
 			while (XCheckTypedWindowEvent(dpy, me, MotionNotify, e))
 				draw_event(e);
 			src_motion(e->xmotion.x_root, e->xmotion.y_root, e->xmotion.state, e->xmotion.time);
@@ -1182,13 +1195,14 @@ static int on_event(XEvent *e)
 		}
 		break;
 	case ButtonRelease:
-		if (src.on && !src.dropped && e->xbutton.window == me) {
-			src_release(e->xbutton.time);
+		if (src.on && !src.let_go && e->xbutton.window == me) {
+			if (e->xbutton.button == Button1)   /* (the wheel's "buttons" are let go too) */
+				src_release(e->xbutton.time);
 			return 1;
 		}
 		break;
 	case KeyPress:
-		if (src.on && !src.dropped) {
+		if (src.on && !src.let_go) {
 			KeySym ks = XLookupKeysym(&e->xkey, 0);
 			if (ks == XK_Escape) {
 				if (src.target)
@@ -1196,17 +1210,17 @@ static int on_event(XEvent *e)
 				src_end();
 			} else if (ks == XK_Control_L || ks == XK_Control_R || ks == XK_Shift_L || ks == XK_Shift_R) {
 				unsigned st = e->xkey.state | ((ks == XK_Control_L || ks == XK_Control_R) ? ControlMask : ShiftMask);
-				src_motion(src.x, src.y, st, e->xkey.time);
+				src_motion(dlx(src.x), dlx(src.y), st, e->xkey.time);
 			}
 			return 1;
 		}
 		break;
 	case KeyRelease:
-		if (src.on && !src.dropped) {
+		if (src.on && !src.let_go) {
 			KeySym ks = XLookupKeysym(&e->xkey, 0);
 			if (ks == XK_Control_L || ks == XK_Control_R || ks == XK_Shift_L || ks == XK_Shift_R) {
 				unsigned st = e->xkey.state & ~((ks == XK_Control_L || ks == XK_Control_R) ? ControlMask : ShiftMask);
-				src_motion(src.x, src.y, st, e->xkey.time);
+				src_motion(dlx(src.x), dlx(src.y), st, e->xkey.time);
 			}
 			return 1;
 		}
