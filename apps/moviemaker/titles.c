@@ -12,7 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define TITLES_MAX 48
+#define TITLES_MAX 48   /* (kept, unless more are wanted at once) */
 
 typedef struct {
 	char *key;            /* (text, size, colours) */
@@ -22,7 +22,9 @@ typedef struct {
 	unsigned long used;
 } Title;
 
-static Title cache[TITLES_MAX];
+static Title *cache;
+static int ncache;
+static int keep_w, keep_h;   /* (a render's size: its titles are kept until it's over) */
 static unsigned long tick;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -109,10 +111,50 @@ static uint32_t *draw_title(const Event *e, int w, int h)
 
 /* ---------- the cache ---------- */
 
+/* (under the lock) the place for one more: while there's room, or when all are wanted (used since `since`, a render's,
+   being read), a new one; else the least lately used's. NULL: no memory */
+static Title *title_slot(unsigned long since)
+{
+	Title *slot = NULL;
+	for (int c = 0; c < ncache; c++)
+		if (!cache[c].refs && cache[c].used <= since && !(cache[c].w == keep_w && cache[c].h == keep_h) &&
+		    (!slot || cache[c].used < slot->used))
+			slot = &cache[c];
+	if (ncache < TITLES_MAX || !slot) {
+		Title *nc = realloc(cache, sizeof *nc * (size_t)(ncache + 1));
+		if (!nc)
+			return NULL;
+		cache = nc;
+		slot = &cache[ncache++];
+		memset(slot, 0, sizeof *slot);
+	}
+	return slot;
+}
+
+void titles_keep(int w, int h)
+{
+	pthread_mutex_lock(&lock);
+	keep_w = w, keep_h = h;
+	while (!w && ncache > TITLES_MAX) {   /* (over: the ones there were too many of let go) */
+		int old = -1;
+		for (int c = 0; c < ncache; c++)
+			if (!cache[c].refs && (old < 0 || cache[c].used < cache[old].used))
+				old = c;
+		if (old < 0)
+			break;
+		free(cache[old].key), free(cache[old].px);
+		cache[old] = cache[--ncache];
+	}
+	pthread_mutex_unlock(&lock);
+}
+
 void titles_prepare(int w, int h)
 {
 	if (w <= 0 || h <= 0)
 		return;
+	pthread_mutex_lock(&lock);
+	unsigned long since = tick;
+	pthread_mutex_unlock(&lock);
 	for (int i = 0; i < P.ntr; i++) {
 		if (P.tr[i].kind != TR_VIDEO)
 			continue;
@@ -125,8 +167,8 @@ void titles_prepare(int w, int h)
 				continue;
 			int have = 0;
 			pthread_mutex_lock(&lock);
-			for (int c = 0; c < TITLES_MAX && !have; c++)
-				if (cache[c].key && cache[c].w == w && cache[c].h == h && !strcmp(cache[c].key, key)) {
+			for (int c = 0; c < ncache && !have; c++)
+				if (cache[c].w == w && cache[c].h == h && !strcmp(cache[c].key, key)) {
 					cache[c].used = ++tick;
 					have = 1;
 				}
@@ -137,16 +179,8 @@ void titles_prepare(int w, int h)
 			}
 			uint32_t *px = draw_title(e, w, h);
 			pthread_mutex_lock(&lock);
-			Title *slot = NULL;   /* (an empty one, else the least lately used no thread is reading) */
-			for (int c = 0; c < TITLES_MAX; c++) {
-				if (!cache[c].key) {
-					slot = &cache[c];
-					break;
-				}
-				if (!cache[c].refs && (!slot || cache[c].used < slot->used))
-					slot = &cache[c];
-			}
-			if (slot && px) {
+			Title *slot = px ? title_slot(since) : NULL;
+			if (slot) {
 				free(slot->key), free(slot->px);
 				slot->key = key, slot->px = px, slot->w = w, slot->h = h, slot->refs = 0, slot->used = ++tick;
 			} else
@@ -164,8 +198,8 @@ const uint32_t *title_get(const Event *e, int w, int h)
 		return NULL;
 	const uint32_t *px = NULL;
 	pthread_mutex_lock(&lock);
-	for (int c = 0; c < TITLES_MAX; c++)
-		if (cache[c].key && cache[c].w == w && cache[c].h == h && !strcmp(cache[c].key, key)) {
+	for (int c = 0; c < ncache; c++)
+		if (cache[c].w == w && cache[c].h == h && !strcmp(cache[c].key, key)) {
 			cache[c].refs++;
 			px = cache[c].px;
 			break;
@@ -178,7 +212,7 @@ const uint32_t *title_get(const Event *e, int w, int h)
 void title_put(const uint32_t *px)
 {
 	pthread_mutex_lock(&lock);
-	for (int c = 0; c < TITLES_MAX; c++)
+	for (int c = 0; c < ncache; c++)
 		if (cache[c].px == px && cache[c].refs > 0) {
 			cache[c].refs--;
 			break;
@@ -189,10 +223,10 @@ void title_put(const uint32_t *px)
 void titles_free(void)
 {
 	pthread_mutex_lock(&lock);
-	for (int c = 0; c < TITLES_MAX; c++) {
+	for (int c = 0; c < ncache; c++)
 		free(cache[c].key), free(cache[c].px);
-		memset(&cache[c], 0, sizeof cache[c]);
-	}
+	free(cache);
+	cache = NULL, ncache = 0;
 	pthread_mutex_unlock(&lock);
 }
 

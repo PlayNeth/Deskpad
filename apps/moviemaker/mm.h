@@ -155,6 +155,7 @@ int render_frame(Renderer *r, const Project *p, double t, uint32_t *out, int w, 
 /* ---------- titles (titles.c) ---------- */
 
 void titles_prepare(int w, int h);   /* (the toolkit's thread: every title drawn at that size, for the renderers) */
+void titles_keep(int w, int h);      /* (that size's kept from here on: a render's; 0, 0: over) */
 void titles_free(void);
 const uint32_t *title_get(const Event *e, int w, int h);   /* (any thread: NULL until prepared; let go with title_put) */
 void title_put(const uint32_t *px);

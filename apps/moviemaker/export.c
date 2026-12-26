@@ -47,6 +47,13 @@ typedef struct {
 
 static Job *job;
 
+static void job_free(Job *j)
+{
+	project_snapshot_free(j->p);
+	free(j);
+	titles_keep(0, 0);
+}
+
 static void *render_main(void *arg)
 {
 	Job *j = arg;
@@ -167,8 +174,7 @@ static void job_poll(void *arg)
 		}
 	} else
 		snprintf(msg, sizeof msg, "%.500s\n\n%.300s", job->path, job->err);
-	project_snapshot_free(job->p);
-	free(job);
+	job_free(job);
 	job = NULL;
 	if (pwin)
 		ui_close(pwin);
@@ -345,10 +351,11 @@ static void render_begin(void)
 	j->hw_decode = mm_hw_decoding();
 	j->t0 = d_loop->value && P.loop_b > P.loop_a ? P.loop_a : 0;
 	j->t1 = d_loop->value && P.loop_b > P.loop_a ? P.loop_b : project_length();
+	titles_keep(j->s.w & ~1, j->s.h & ~1);
 	titles_prepare(j->s.w & ~1, j->s.h & ~1);   /* (drawn now, here: the thread only looks them up) */
 	j->p = project_snapshot();
 	if (!j->p) {
-		free(j);
+		job_free(j);
 		return;
 	}
 	char cfg[1024];   /* (the choices remembered for next time) */
@@ -363,8 +370,7 @@ static void render_begin(void)
 	config_save(c, cfg);
 	config_free(c);
 	if (pthread_create(&j->thr, NULL, render_main, j) != 0) {
-		project_snapshot_free(j->p);
-		free(j);
+		job_free(j);
 		return;
 	}
 	job = j;
@@ -414,8 +420,7 @@ void export_free(void)
 		return;
 	job->cancel = 1;
 	pthread_join(job->thr, NULL);
-	project_snapshot_free(job->p);
-	free(job);
+	job_free(job);
 	job = NULL;
 }
 
