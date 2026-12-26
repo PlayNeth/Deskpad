@@ -375,6 +375,11 @@ int imgio_save(const char *path, const Image *im, int quality, char *err, size_t
 	struct stat st0;
 	int had = stat(target, &st0) == 0;
 	int ret = -1, e = 0;
+	if (had && access(target, W_OK) != 0) {   /* (read only: not to be replaced by another either) */
+		set_err(err, errn, _("The file couldn't be written"), AVERROR(errno));
+		av_packet_free(&pkt);
+		return -1;
+	}
 	if (kinds[k].id == AV_CODEC_ID_GIF || kinds[k].id == AV_CODEC_ID_WEBP) {   /* (their files have a container) */
 		AVFormatContext *oc = NULL;
 		if (avformat_alloc_output_context2(&oc, NULL, kinds[k].id == AV_CODEC_ID_GIF ? "gif" : "webp", NULL) >= 0) {
