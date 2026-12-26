@@ -437,25 +437,9 @@ static void forget(UiWindow *uw)
 	sheet = NULL;
 }
 
-void graphics_applet_open(void)
+static void profiles_page(int px, int py, int pw, int ph)
 {
-	if (sheet) {
-		XRaiseWindow(ui_display(), sheet->win->xwin);
-		return;
-	}
-	const char *const tabs[] = {_("Profiles"), _("Anti-Aliasing"), _("Frame Rate"), _("Post-Processing")};
-	sheet = ui_sheet(_("3D Graphics Properties"), tabs, 4, 420, 480, apply);
-	if (!sheet)
-		return;
 	UiWindow *uw = sheet->win;
-	ui_window_icon_named(uw, "video-card");
-	uw->on_destroy = forget;
-	int px, py, pw, ph;
-	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
-	games_load(&g);
-	memset(game_widgets, 0, sizeof game_widgets);
-
-	/* Profiles */
 	on(ui_add(uw, UI_LABEL, px, py, pw, 16, _("Profiles:")), P_PROFILES);
 	const char *const blabel[3] = {_("Add Steam Game..."), _("Add Program..."), _("Delete")};
 	int bw = 112;   /* (as wide as the longest label needs: translations run longer) */
@@ -497,8 +481,11 @@ void graphics_applet_open(void)
 		b = on(ui_add(uw, UI_BUTTON, tx, py + ph - 24, 130, 23, _("Test with vkcube")), P_PROFILES);
 		b->on_change = test_vk;
 	}
+}
 
-	/* Anti-Aliasing */
+static void aa_page(int px, int py, int pw)
+{
+	UiWindow *uw = sheet->win;
 	static const char *const factors4[] = {N_("Off"), "2x", "4x", "8x"}, *const factors5[] = {N_("Off"), "2x", "4x", "8x", "16x"};
 	const char *f4[4], *f5[5];
 	for (int i = 0; i < 4; i++)
@@ -532,18 +519,26 @@ void graphics_applet_open(void)
 	                  "straight to the screen; games with their own post-processing ignore it (use theirs). Anisotropic "
 	                  "filtering works in OpenGL, Vulkan and Proton games.");
 	on(ui_add(uw, UI_LABEL, px, py + 306, pw, ui_label_h(t, pw) > 76 ? ui_label_h(t, pw) : 76, t), P_AA);
+}
 
-	/* Frame Rate */
-	heads[1] = on(ui_add(uw, UI_LABEL, px, py, pw, 16, ""), P_RATE);
-	static const char *const vs[] = {N_("Application decides"), N_("Always off"), N_("Always on"),
-	                                 N_("Fast sync (no tearing, uncapped; Vulkan)"), N_("Adaptive (tears below the refresh rate; Vulkan)")};
-	/* (the labels before the boxes: as wide as the widest, in this language) */
+static int labels_w(void)   /* (the labels before Frame Rate's and Post-Processing's boxes: as wide as the widest, in this language) */
+{
 	const char *ll[] = {_("Vertical sync:"), _("FreeSync:"), _("Edge smoothing:"), _("Sharpening:")};
 	int lw = 100;
 	for (int i = 0; i < 4; i++)
 		if (ui_text_w(ll[i], 0) + 6 > lw)
 			lw = ui_text_w(ll[i], 0) + 6;
-	on(ui_add(uw, UI_LABEL, px, py + 32, lw, 16, ll[0]), P_RATE);
+	return lw;
+}
+
+static void rate_page(int px, int py, int pw)
+{
+	UiWindow *uw = sheet->win;
+	heads[1] = on(ui_add(uw, UI_LABEL, px, py, pw, 16, ""), P_RATE);
+	static const char *const vs[] = {N_("Application decides"), N_("Always off"), N_("Always on"),
+	                                 N_("Fast sync (no tearing, uncapped; Vulkan)"), N_("Adaptive (tears below the refresh rate; Vulkan)")};
+	int lw = labels_w();
+	on(ui_add(uw, UI_LABEL, px, py + 32, lw, 16, _("Vertical sync:")), P_RATE);
 	vsync_c = combo(P_RATE, px + lw + 4, py + 28, pw - lw - 4, vs, 5);
 	int fw = ui_text_w(_("Limit the frame rate to"), 0) + 19;   /* (the box after its words, however long) */
 	fw = fw < 170 ? 170 : fw;
@@ -553,30 +548,56 @@ void graphics_applet_open(void)
 	fps_e->on_change = read_controls;
 	on(ui_add(uw, UI_LABEL, px + fw + 70, py + 66, 60, 16, _("FPS")), P_RATE);
 	static const char *const fs[] = {N_("Application decides"), N_("Always off"), N_("On for full-screen games")};
-	on(ui_add(uw, UI_LABEL, px, py + 100, lw, 16, ll[1]), P_RATE);
+	on(ui_add(uw, UI_LABEL, px, py + 100, lw, 16, _("FreeSync:")), P_RATE);
 	freesync_c = combo(P_RATE, px + lw + 4, py + 96, pw - lw - 4, fs, 3);
-	t = _("FreeSync works in full-screen OpenGL, Vulkan and Proton games on a FreeSync display, while the frame rate is "
+	const char *t = _("FreeSync works in full-screen OpenGL, Vulkan and Proton games on a FreeSync display, while the frame rate is "
 	      "in its range; with a frame limit, set it a few FPS under the display's highest refresh rate. X has to allow "
 	      "it too: Option \"VariableRefresh\" \"true\" in its Device section.");
 	on(ui_add(uw, UI_LABEL, px, py + 132, pw, ui_label_h(t, pw) > 76 ? ui_label_h(t, pw) : 76, t), P_RATE);
+}
 
-	/* Post-Processing */
+static void post_page(int px, int py, int pw)
+{
+	UiWindow *uw = sheet->win;
+	int lw = labels_w();
 	heads[2] = on(ui_add(uw, UI_LABEL, px, py, pw, 16, ""), P_POST);
 	static const char *const pa[] = {N_("Off"), N_("FXAA (fastest, slightly softer)"), N_("SMAA (cleaner edges)")};
-	on(ui_add(uw, UI_LABEL, px, py + 32, lw, 16, ll[2]), P_POST);
+	on(ui_add(uw, UI_LABEL, px, py + 32, lw, 16, _("Edge smoothing:")), P_POST);
 	post_c = combo(P_POST, px + lw + 4, py + 28, pw - lw - 4, pa, 3);
 	static const char *const sh[] = {N_("Off"), N_("Low"), N_("Medium"), N_("High")};
-	on(ui_add(uw, UI_LABEL, px, py + 62, lw, 16, ll[3]), P_POST);
+	on(ui_add(uw, UI_LABEL, px, py + 62, lw, 16, _("Sharpening:")), P_POST);
 	sharpen_c = combo(P_POST, px + lw + 4, py + 58, pw - lw - 4, sh, 4);
 	int vb = has_vkbasalt();
 	post_c->disabled = sharpen_c->disabled = !vb;
-	t = vb ? _("Applied by vkBasalt after the game draws each frame, so it works where forced multisampling can't: "
+	const char *t = vb ? _("Applied by vkBasalt after the game draws each frame, so it works where forced multisampling can't: "
 	           "Vulkan games, and Windows games through DXVK or VKD3D-Proton (not OpenGL). Press Home in the game to "
 	           "compare.")
 	       : _("Needs vkBasalt, which isn't installed. It smooths edges and sharpens the picture in Vulkan games, and "
 	           "in Windows games through DXVK or VKD3D-Proton.");
 	on(ui_add(uw, UI_LABEL, px, py + 96, pw, ui_label_h(t, pw) > 76 ? ui_label_h(t, pw) : 76, t), P_POST);
+}
 
+void graphics_applet_open(void)
+{
+	if (sheet) {
+		XRaiseWindow(ui_display(), sheet->win->xwin);
+		return;
+	}
+	const char *const tabs[] = {_("Profiles"), _("Anti-Aliasing"), _("Frame Rate"), _("Post-Processing")};
+	sheet = ui_sheet(_("3D Graphics Properties"), tabs, 4, 420, 480, apply);
+	if (!sheet)
+		return;
+	UiWindow *uw = sheet->win;
+	ui_window_icon_named(uw, "video-card");
+	uw->on_destroy = forget;
+	int px, py, pw, ph;
+	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
+	games_load(&g);
+	memset(game_widgets, 0, sizeof game_widgets);
+	profiles_page(px, py, pw, ph);
+	aa_page(px, py, pw);
+	rate_page(px, py, pw);
+	post_page(px, py, pw);
 	fill_profiles(-1);
 	uw->focus = sheet->tabs;
 	ui_show(uw);

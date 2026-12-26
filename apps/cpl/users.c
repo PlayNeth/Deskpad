@@ -690,27 +690,9 @@ static void props_gone(UiWindow *uw)
 	props = NULL;
 }
 
-static void open_props(Widget *wd)
+static void general_page(const User *u, int px, int py, int pw)
 {
-	(void)wd;
-	User *u = selected_user();
-	if (!u)
-		return;
-	if (props)
-		ui_close(props->win);
-	snprintf(p_user, sizeof p_user, "%s", u->name);
-	*p_was = 0;
-	char title[200];
-	snprintf(title, sizeof title, _("%s Properties"), u->name);
-	const char *const tabs[] = {_("General"), _("Group Membership"), _("Picture")};
-	props = ui_sheet(title, tabs, 3, 360, 340, props_apply);
-	if (!props)
-		return;
 	UiWindow *w = props->win;
-	w->on_destroy = props_gone;
-	int px, py, pw, ph;
-	ui_sheet_page_rect(props, &px, &py, &pw, &ph);
-	Widget *x;
 	ui_on_page(ui_add(w, UI_LABEL, px, py + 4, 90, 16, _("User name:")), props->tabs, 0);
 	p_name = ui_add(w, UI_EDIT, px + 94, py, pw - 94, 21, u->name);
 	p_name->disabled = u->me;   /* (can't be renamed while it's in use) */
@@ -747,14 +729,17 @@ static void open_props(Widget *wd)
 	}
 	ui_set_items(p_shell, names, nshells);
 	p_shell->value = cur;
-	x = ui_add(w, UI_LABEL, px, py + 98, 90, 16, _("Home folder:"));
-	ui_on_page(x, props->tabs, 0);
+	ui_on_page(ui_add(w, UI_LABEL, px, py + 98, 90, 16, _("Home folder:")), props->tabs, 0);
 	ui_on_page(ui_add(w, UI_LABEL, px + 94, py + 98, pw - 94, 30, u->home), props->tabs, 0);
 	ui_on_page(p_name, props->tabs, 0);
 	ui_on_page(p_full, props->tabs, 0);
 	ui_on_page(p_shell, props->tabs, 0);
 	p_name->on_change = p_full->on_change = p_shell->on_change = props_changed;
+}
 
+static void groups_page(const User *u, int px, int py, int pw, int ph)
+{
+	UiWindow *w = props->win;
 	ui_on_page(ui_add(w, UI_LABEL, px, py + 2, pw, 16, _("What level of access do you want to grant this user?")),
 	           props->tabs, 1);
 	p_std = ui_add(w, UI_RADIO, px + 8, py + 26, pw - 8, 18, _("Standard user (Users group)"));
@@ -787,7 +772,11 @@ static void open_props(Widget *wd)
 			ui_list_select(p_groups, k, 1);
 	p_groups->on_change = props_changed;
 	ui_on_page(p_groups, props->tabs, 1);
+}
 
+static void picture_page(const User *u, int px, int py, int pw, int ph)
+{
+	UiWindow *w = props->win;
 	snprintf(p_face, sizeof p_face, "%s", u->face);
 	p_face_changed = 0;
 	npics = 0;
@@ -803,6 +792,7 @@ static void open_props(Widget *wd)
 	p_preview = ui_add(w, UI_CUSTOM, px, py + 2, 68, 68, "");
 	p_preview->draw = draw_face;
 	ui_on_page(p_preview, props->tabs, 2);
+	char title[200];
 	snprintf(title, sizeof title, _("The picture for %s, shown on the login screen."), u->name);
 	ui_on_page(ui_add(w, UI_LABEL, px + 80, py + 4, pw - 80, 46, title), props->tabs, 2);
 	ui_on_page(ui_add(w, UI_LABEL, px, py + 80, pw, 16, _("Pick a picture:")), props->tabs, 2);
@@ -810,13 +800,38 @@ static void open_props(Widget *wd)
 	p_pics->view = UI_VIEW_ICONS;
 	p_pics->on_change = pic_picked;
 	ui_on_page(p_pics, props->tabs, 2);
-	x = ui_add(w, UI_BUTTON, px + pw - 86, py + ph - 25, 86, 23, _("Browse..."));
+	Widget *x = ui_add(w, UI_BUTTON, px + pw - 86, py + ph - 25, 86, 23, _("Browse..."));
 	x->on_change = pic_browse;
 	ui_on_page(x, props->tabs, 2);
 	p_none = ui_add(w, UI_BUTTON, px + pw - 86 * 2 - 6, py + ph - 25, 86, 23, _("No Picture"));
 	p_none->on_change = pic_none;
 	ui_on_page(p_none, props->tabs, 2);
 	fill_pics();
+}
+
+static void open_props(Widget *wd)
+{
+	(void)wd;
+	User *u = selected_user();
+	if (!u)
+		return;
+	if (props)
+		ui_close(props->win);
+	snprintf(p_user, sizeof p_user, "%s", u->name);
+	*p_was = 0;
+	char title[200];
+	snprintf(title, sizeof title, _("%s Properties"), u->name);
+	const char *const tabs[] = {_("General"), _("Group Membership"), _("Picture")};
+	props = ui_sheet(title, tabs, 3, 360, 340, props_apply);
+	if (!props)
+		return;
+	UiWindow *w = props->win;
+	w->on_destroy = props_gone;
+	int px, py, pw, ph;
+	ui_sheet_page_rect(props, &px, &py, &pw, &ph);
+	general_page(u, px, py, pw);
+	groups_page(u, px, py, pw, ph);
+	picture_page(u, px, py, pw, ph);
 	w->focus = props->tabs;
 	ui_show(w);
 }

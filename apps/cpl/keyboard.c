@@ -591,27 +591,9 @@ static int nearest(int want, int (*f)(int), int max)
 	return best;
 }
 
-void keyboard_applet_open(void)
+static void speed_page(const Config *c, int px, int py, int pw)
 {
-	if (sheet) {
-		XRaiseWindow(ui_display(), sheet->win->xwin);
-		return;
-	}
-	load_lists();
-	const char *const tabs[] = {_("Speed"), _("Input Locales"), _("Hot Keys"), _("Hardware")};
-	sheet = ui_sheet(_("Keyboard Properties"), tabs, 4, 400, 440, apply);
-	if (!sheet)
-		return;
 	UiWindow *uw = sheet->win;
-	ui_window_icon_named(uw, "preferences-desktop-keyboard");
-	uw->on_destroy = forget;
-	int px, py, pw, ph;
-	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
-	char path[1024];
-	Config *c = cpl_deskpad_config(path, sizeof path);
-	dirty_repeat = dirty_blink = dirty_layouts = dirty_method = 0;
-
-	/* Speed */
 	was_delay = 660;
 	was_interval = 40;
 	XkbGetAutoRepeatRate(ui_display(), XkbUseCoreKbd, &was_delay, &was_interval);
@@ -657,8 +639,11 @@ void keyboard_applet_open(void)
 	blink_on = 1;
 	if (blink_t->value)
 		ui_timer(blink_ms(blink_t->value) / 2, blink_tick, NULL);
+}
 
-	/* Input Locales */
+static void locales_page(const Config *c, int px, int py, int pw)
+{
+	UiWindow *uw = sheet->win;
 	load_layouts(c, other_opts, sizeof other_opts);
 	char current_opts[512];
 	snprintf(current_opts, sizeof current_opts, "%s", other_opts);
@@ -712,11 +697,11 @@ void keyboard_applet_open(void)
 	method_btn->on_change = method_settings;
 	method_fill(c);
 	fill_locales(0);
+}
 
-	/* Hot Keys */
-	hotkeys_page_add(sheet, P_HOTKEYS);
-
-	/* Hardware */
+static void hardware_page(int px, int py, int pw)
+{
+	UiWindow *uw = sheet->win;
 	InputDev devs[INPUT_MAX];
 	int n = input_devices(ui_display(), devs, INPUT_MAX), k = 0;
 	on(ui_add(uw, UI_LABEL, px, py, pw, 16, _("Devices:")), P_HARDWARE);
@@ -740,6 +725,31 @@ void keyboard_applet_open(void)
 	on(ui_add(uw, UI_LABEL, px, py + 230, pw, 46,
 	          _("(Power buttons and video buses show up as keyboards too: they send keys, as the volume keys do.)")),
 	   P_HARDWARE);
+}
+
+void keyboard_applet_open(void)
+{
+	if (sheet) {
+		XRaiseWindow(ui_display(), sheet->win->xwin);
+		return;
+	}
+	load_lists();
+	const char *const tabs[] = {_("Speed"), _("Input Locales"), _("Hot Keys"), _("Hardware")};
+	sheet = ui_sheet(_("Keyboard Properties"), tabs, 4, 400, 440, apply);
+	if (!sheet)
+		return;
+	UiWindow *uw = sheet->win;
+	ui_window_icon_named(uw, "preferences-desktop-keyboard");
+	uw->on_destroy = forget;
+	int px, py, pw, ph;
+	ui_sheet_page_rect(sheet, &px, &py, &pw, &ph);
+	char path[1024];
+	Config *c = cpl_deskpad_config(path, sizeof path);
+	dirty_repeat = dirty_blink = dirty_layouts = dirty_method = 0;
+	speed_page(c, px, py, pw);
+	locales_page(c, px, py, pw);
+	hotkeys_page_add(sheet, P_HOTKEYS);
+	hardware_page(px, py, pw);
 	config_free(c);
 	uw->focus = sheet->tabs;
 	ui_show(uw);
