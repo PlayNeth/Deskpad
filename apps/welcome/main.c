@@ -215,7 +215,7 @@ int main(void)
 		init_ql = config_bool(c, "taskbar", "show_quick_launch", 1);
 		init_desk = config_int(c, "desktops", "count", 1);
 		if (init_desk < 1) init_desk = 1;
-		if (init_desk > 6) init_desk = 6;
+		if (init_desk > 9) init_desk = 9;
 		int dpi = config_int(c, "display", "dpi", 96);
 		if (dpi >= 180) init_dpi = 3;
 		else if (dpi >= 132) init_dpi = 2;
@@ -260,8 +260,8 @@ int main(void)
 
 	p1_desk_lbl = ui_add(win, UI_LABEL, lx, y + 3, 174, 18, _("Virtual desktops:"));
 	p1_desk = ui_add(win, UI_COMBO, cx, y, 120, 22, "");
-	const char *desks[] = {"1", "2", "3", "4", "5", "6"};
-	ui_set_items(p1_desk, desks, 6);
+	const char *desks[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
+	ui_set_items(p1_desk, desks, 9);
 	p1_desk->value = init_desk - 1;
 	y += 36;
 
