@@ -340,7 +340,7 @@ static int hook(XEvent *e)
 		return 1;
 	case LeaveNotify:
 		ui_timer_cancel(tip_show, NULL);
-		tip_hide();
+		tip_timeout(NULL);
 		return 1;
 	case ButtonPress: {
 		ui_timer_cancel(tip_show, NULL);
