@@ -182,6 +182,8 @@ static int shelf_event(XEvent *e)
 	if (hit != shelf.lit)
 		shelf.lit = hit, ui_redraw(win);
 	if (e->type == ButtonPress) {
+		if (e->xbutton.button != Button1)   /* (they only shut it, off it) */
+			hit = -1;
 		if (hit >= 0 || !in)
 			shelf.on = 0, ui_redraw(win);
 		if (hit >= 0)
