@@ -535,6 +535,18 @@ static void panel_layout(Level *l)
 
 enum { KIND_START, KIND_SUB, KIND_POPUP };
 
+/* where a level can be (logical, the screen's): the monitor a popup's asked for on, or the menu it's a submenu of is on; the
+   Start menu, the whole screen, as the taskbar is along all of it */
+static void room_for(int kind, int x, int y, int *x0, int *y0, int *x1, int *y1)
+{
+	int mx = 0, my = 0, mw = sw, mh = sh;
+	if (kind == KIND_SUB)
+		x = lv[nlv - 1].x + lv[nlv - 1].w / 2, y = lv[nlv - 1].y + lv[nlv - 1].h / 2;
+	if (kind != KIND_START)
+		monitor_rect(monitor_at(wm_px(x), wm_px(y)), &mx, &my, &mw, &mh);
+	*x0 = wm_lg(mx), *y0 = wm_lg(my), *x1 = wm_lg(mx + mw), *y1 = wm_lg(my + mh);
+}
+
 /* lay a level out: the Start menu with its bottom-left (Start being at the top: its top-left) at (x, y); a submenu beside its parent at height y; a popup with
  * its top-left at (x, y) */
 static int lay_out(Level *l, const MenuItem *items, int n, int x, int y, int kind, int parent)
@@ -544,7 +556,8 @@ static int lay_out(Level *l, const MenuItem *items, int n, int x, int y, int kin
 	l->n = n;
 	l->hover = -1;
 	l->parent = parent;
-	int is_start = kind == KIND_START;
+	int is_start = kind == KIND_START, x0, y0, x1, y1;
+	room_for(kind, x, y, &x0, &y0, &x1, &y1);
 	l->banner = is_start;
 	int fh = font_height(font_menu) + (is_start ? 11 : 7);   /* (rows as tall as the menus' font asks, at least these) */
 	l->item_h = is_start ? (fh > START_ITEM_H ? fh : START_ITEM_H) : (fh > ITEM_H ? fh : ITEM_H);
@@ -577,8 +590,8 @@ static int lay_out(Level *l, const MenuItem *items, int n, int x, int y, int kin
 		l->col_w = is_start ? 134 : 100;
 	if (is_start && start_w > l->col_w)   /* (searching: no narrower than the menu was) */
 		l->col_w = start_w;
-	/* rows top to bottom; a list taller than the screen continues in another column (as Windows did) */
-	int left = 3 + (l->banner ? BANNER_W : 0), limit = wm_lg(sh) - 3, cx = left, cy = 3, cols = 1, tallest = 3;
+	/* rows top to bottom; a list taller than the monitor continues in another column (as Windows did) */
+	int left = 3 + (l->banner ? BANNER_W : 0), limit = y1 - y0 - 3, cx = left, cy = 3, cols = 1, tallest = 3;
 	for (int i = 0; i < n; i++) {
 		if (cy + row_h(l, i) > limit && cy > 3) {
 			cx += l->col_w;
@@ -614,37 +627,37 @@ static int lay_out(Level *l, const MenuItem *items, int n, int x, int y, int kin
 			l->x = first;
 	} else if (kind == KIND_POPUP) {   /* down and right of the pointer; up or left when that's off screen */
 		if (wm_rtl) {   /* (right to left: down and left of it, x where its right edge goes; right when that's off) */
-			l->x = x - l->w < 0 ? x : x - l->w;
-			if (l->x + l->w > wm_lg(sw))
-				l->x = wm_lg(sw) - l->w;
+			l->x = x - l->w < x0 ? x : x - l->w;
+			if (l->x + l->w > x1)
+				l->x = x1 - l->w;
 		} else
-			l->x = x + l->w > wm_lg(sw) ? x - l->w : x;
-		l->y = y + l->h > wm_lg(sh) ? y - l->h : y;
+			l->x = x + l->w > x1 ? x - l->w : x;
+		l->y = y + l->h > y1 ? y - l->h : y;
 	} else {   /* a submenu: beside its parent (left to right, at its right; mirrored, at its left), the other side
 		      when there's no room, and kept above the taskbar when it fits */
 		const Level *p = &lv[nlv - 1];
 		if (wm_rtl) {
 			l->x = p->x - l->w + 3;
-			if (l->x < 0)
+			if (l->x < x0)
 				l->x = p->x + p->w - 3;
-			if (l->x + l->w > wm_lg(sw))
-				l->x = wm_lg(sw) - l->w;
+			if (l->x + l->w > x1)
+				l->x = x1 - l->w;
 		} else {
 			l->x = p->x + p->w - 3;
-			if (l->x + l->w > wm_lg(sw))
+			if (l->x + l->w > x1)
 				l->x = p->x - l->w + 3;
 		}
 		l->y = y - 3;
-		int bottom = wm_lg(sh) - L_TASKBAR_H;
-		if (l->h > bottom)
-			bottom = wm_lg(sh);
+		int bottom = y1 - L_TASKBAR_H;
+		if (l->h > bottom - y0)
+			bottom = y1;
 		if (l->y + l->h > bottom)
 			l->y = bottom - l->h;
 	}
-	if (l->x < 0)
-		l->x = 0;
-	if (l->y < 0)
-		l->y = 0;
+	if (l->x < x0)
+		l->x = x0;
+	if (l->y < y0)
+		l->y = y0;
 	return 1;
 }
 
