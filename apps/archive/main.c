@@ -737,7 +737,7 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		menu_chosen(win, M_SELECT_ALL);
 	else if (sym == XK_BackSpace && win->focus == list)
 		cmd_up();
-	else if (sym == XK_Delete && win->focus == list)
+	else if ((sym == XK_Delete || sym == XK_KP_Delete) && win->focus == list)
 		cmd_delete();
 	else if (sym == XK_F5 && loaded && !job)
 		reload();
