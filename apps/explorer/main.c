@@ -182,8 +182,11 @@ void layout(UiWindow *uw)
 	list->x = pw, list->y = top, list->w = w - pw, list->h = bottom - top - ph;
 	pane->x = pw, pane->y = bottom - ph, pane->w = w - pw, pane->h = ph;
 	status->x = 0, status->y = h - STATUS_H, status->w = w, status->h = STATUS_H;
-	if (!rename_edit->hidden)   /* (a resize ends a rename: the box would be in the wrong place) */
+	if (!rename_edit->hidden) {   /* (a resize ends a rename: the box would be in the wrong place) */
 		rename_edit->hidden = 1, renaming = -1, list->editing = -1;
+		if (uw->focus == rename_edit)
+			uw->focus = list;
+	}
 }
 
 /* ---------- loading and moving about ---------- */
@@ -769,7 +772,7 @@ static void address_go(Widget *wd)
 
 static void address_escape(Widget *wd)
 {
-	ui_set_text(wd, cwd);   /* (back to where we are) */
+	ui_set_text(wd, in_quick ? _("Quick access") : in_computer ? _("My Computer") : cwd);   /* (back to where we are) */
 	win->focus = list;
 }
 
