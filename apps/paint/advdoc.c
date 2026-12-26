@@ -10,6 +10,7 @@
 #include "imgio.h"
 #include "ora.h"
 #include "psd.h"
+#include "util.h"
 
 #include <errno.h>
 #include <limits.h>
@@ -116,8 +117,7 @@ Doc *doc_open(const char *path, char *err, size_t errn)
 	}
 	if (!ci)
 		return NULL;
-	const char *s = strrchr(path, '/');
-	Doc *d = doc_alloc(ci, s ? s + 1 : path);
+	Doc *d = doc_alloc(ci, path_name(path));
 	if (!d) {
 		comp_free(ci);
 		return NULL;
@@ -186,8 +186,7 @@ int doc_save(Doc *d, const char *path, int *flattened, char *err, size_t errn)
 	if (!r) {
 		if (path != d->path)
 			snprintf(d->path, sizeof d->path, "%s", path);
-		const char *s = strrchr(path, '/');
-		snprintf(d->name, sizeof d->name, "%s", s ? s + 1 : path);
+		snprintf(d->name, sizeof d->name, "%s", path_name(path));
 		d->modified = 0, d->untitled = 0;
 	}
 	return r;

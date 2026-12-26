@@ -5,6 +5,7 @@
 #define _GNU_SOURCE
 #include "notepad.h"
 #include "i18n.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -42,8 +43,7 @@ int syn_has(int lang)
 
 int lang_detect(const char *path, const Text *t)
 {
-	const char *base = path ? strrchr(path, '/') : NULL;
-	base = base ? base + 1 : path ? path : "";
+	const char *base = path ? path_name(path) : "";
 	if (!strcmp(base, "Makefile") || !strcmp(base, "makefile") || !strcmp(base, "GNUmakefile"))
 		return LANG_MAKE;
 	const char *dot = strrchr(base, '.');

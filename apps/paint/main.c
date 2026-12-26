@@ -14,6 +14,7 @@
 #include "imgio.h"
 #include "paint.h"
 #include "slides.h"
+#include "util.h"
 #include "version.h"
 
 #include <X11/Xutil.h>
@@ -399,7 +400,7 @@ static void layout(UiWindow *uw)
 static void title(void)
 {
 	char t[600];
-	const char *name = *P.path ? strrchr(P.path, '/') ? strrchr(P.path, '/') + 1 : P.path : _("untitled");
+	const char *name = *P.path ? path_name(P.path) : _("untitled");
 	snprintf(t, sizeof t, "%s%.400s - %s", P.modified ? "*" : "", name, _("Paint"));
 	Display *d = ui_display();
 	XStoreName(d, win->xwin, t);
@@ -500,8 +501,7 @@ static void save_as(void)
 	int type = 0;
 	if (*P.path) {
 		snprintf(dir, sizeof dir, "%s", P.path);
-		const char *b = strrchr(P.path, '/');
-		snprintf(name, sizeof name, "%.250s", b ? b + 1 : P.path);
+		snprintf(name, sizeof name, "%.250s", path_name(P.path));
 		int k = imgio_kind(P.path);
 		const char *dot = strrchr(name, '.');
 		for (int i = 0; dot && i < 6; i++)
@@ -625,8 +625,7 @@ static void ask_save_then(void (*then)(void))
 	if (ask_win)
 		return;
 	char t[600];
-	const char *base = strrchr(P.path, '/');   /* (its name alone, as Windows asks) */
-	snprintf(t, sizeof t, _("Save changes to %.400s?"), *P.path ? (base ? base + 1 : P.path) : _("untitled"));
+	snprintf(t, sizeof t, _("Save changes to %.400s?"), *P.path ? path_name(P.path) : _("untitled"));   /* (its name alone, as Windows asks) */
 	ask_then = then;
 	ask_win = ui_window(_("Paint"), 340, 100, 1);
 	if (!ask_win)

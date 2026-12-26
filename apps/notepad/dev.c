@@ -11,6 +11,7 @@
 #include "i18n.h"
 #include "sys.h"
 #include "toolband.h"
+#include "util.h"
 
 #include <X11/Xutil.h>
 #include <X11/cursorfont.h>
@@ -307,8 +308,7 @@ static void expand(const char *cmd, const char *path, char *out, size_t n)
 {
 	char dir[PATH_MAX], name[PATH_MAX], base[PATH_MAX];
 	dir_of(path, dir, sizeof dir);
-	const char *s = strrchr(path, '/');
-	snprintf(name, sizeof name, "%s", s ? s + 1 : path);
+	snprintf(name, sizeof name, "%s", path_name(path));
 	snprintf(base, sizeof base, "%s", name);
 	char *dot = strrchr(base, '.');
 	if (dot && dot != base)
@@ -858,9 +858,8 @@ static void problems_fill(Dev *dv)
 	int n = 0;
 	for (int i = 0; i < dv->ndiags; i++) {
 		Diag *d = &dv->diags[i];
-		const char *name = strrchr(d->path, '/');
 		char buf[1200];
-		snprintf(buf, sizeof buf, "%.200s\t%d\t%.900s", name ? name + 1 : d->path, d->line + 1, d->msg);
+		snprintf(buf, sizeof buf, "%.200s\t%d\t%.900s", path_name(d->path), d->line + 1, d->msg);
 		rows[n] = strdup(buf);
 		icons[n] = d->kind == MARK_ERROR ? "dialog-error" : d->kind == MARK_WARNING ? "dialog-warning" : "dialog-information";
 		if (rows[n])
@@ -1081,8 +1080,7 @@ static void finished(Dev *dv, int status)
 		/* the status bar: what was built, and its size */
 		struct stat st;
 		if (ok && dv->what == DEV_BUILD && *dv->built && stat(dv->built, &st) == 0 && S_ISREG(st.st_mode)) {
-			const char *b = strrchr(dv->built, '/');
-			snprintf(dv->status, sizeof dv->status, _("Built: %s (%ld KB)"), b ? b + 1 : dv->built,
+			snprintf(dv->status, sizeof dv->status, _("Built: %s (%ld KB)"), path_name(dv->built),
 			         (long)((st.st_size + 1023) / 1024));
 		} else
 			snprintf(dv->status, sizeof dv->status, "%.299s", line);

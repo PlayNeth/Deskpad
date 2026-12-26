@@ -7,6 +7,7 @@
 #include "advwin.h"
 #include "i18n.h"
 #include "paint.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -335,15 +336,14 @@ static void take_classic(void)
 		left->modified = P.modified;
 		if (*P.path) {
 			snprintf(left->path, sizeof left->path, "%s", P.path);
-			snprintf(left->name, sizeof left->name, "%.255s", strrchr(P.path, '/') ? strrchr(P.path, '/') + 1 : P.path);
+			snprintf(left->name, sizeof left->name, "%.255s", path_name(P.path));
 		}
 	}
 	if (same || no_wrap || (docs && !P.modified && !*P.path))
 		return;
 	CompImage *ci = comp_new(W, H);
 	CompLayer *l = ci ? comp_insert(ci, 0, CL_PIXELS, _("Background")) : NULL;
-	const char *s = strrchr(P.path, '/');
-	Doc *d = l ? doc_wrap(ci, s ? s + 1 : *P.path ? P.path : _("Untitled-1"), P.path) : NULL;
+	Doc *d = l ? doc_wrap(ci, *P.path ? path_name(P.path) : _("Untitled-1"), P.path) : NULL;
 	if (!d) {
 		if (ci)
 			comp_free(ci);

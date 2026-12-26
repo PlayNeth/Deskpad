@@ -9,6 +9,7 @@
 #include "recent.h"
 #include "notepad.h"
 #include "proof.h"
+#include "util.h"
 #include "browse.h"
 #include "clip.h"
 #include "config.h"
@@ -64,10 +65,9 @@ static void doc_show(Win *w, Doc *d);
 
 static const char *doc_name(const Doc *d, char *buf, size_t n)
 {
-	if (*d->path) {
-		const char *s = strrchr(d->path, '/');
-		snprintf(buf, n, "%.250s", s ? s + 1 : d->path);
-	} else if (d->number > 1)
+	if (*d->path)
+		snprintf(buf, n, "%.250s", path_name(d->path));
+	else if (d->number > 1)
 		snprintf(buf, n, "%s %d", _("Untitled"), d->number);
 	else
 		snprintf(buf, n, "%s", _("Untitled"));
