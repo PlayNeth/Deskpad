@@ -90,6 +90,7 @@ struct Media {
 	double clock_base, clock_cap; /* the position at clock_time; never past clock_cap (what's been written) */
 	double clock_time;
 	int audio_out;                /* PulseAudio's playing the sound: the clock is its */
+	int a_dry;                    /* ...but there's no more of it (or not for a while): the clock goes on by itself */
 	float volume;
 	int mute;
 	/* the visualization: the last samples written, and where the next goes */
@@ -165,9 +166,23 @@ static double clock_now_locked(Media *m)
 	double c = m->clock_base;
 	if (m->playing)
 		c += now_s() - m->clock_time;
-	if (m->audio_out && c > m->clock_cap)
+	if (m->audio_out && !m->a_dry && c > m->clock_cap)
 		c = m->clock_cap;   /* (PulseAudio's run out: the sound is behind, the pictures wait for it) */
 	return c;
+}
+
+/* the sound over before the pictures, or missing for a stretch: nothing to wait for, so the clock goes on from where
+   it is; and held to the sound again when there's more */
+static void sound_dry_locked(Media *m, int dry)
+{
+	if (m->a_dry == dry)
+		return;
+	double c = clock_now_locked(m);
+	m->clock_base = c;
+	m->clock_time = now_s();
+	if (!dry)
+		m->clock_cap = c;
+	m->a_dry = dry;
 }
 
 double media_clock(Media *m)
@@ -714,7 +729,7 @@ static void *video_thread(void *arg)
 	Conv cv = {0};
 	Vpp vpp = {0};
 	int serial = 0, hw_errors = 0;
-	while (c && f && sw) {
+	while (f && sw) {   /* (no decoder for it: its packets are taken all the same, or the sound would wait behind them) */
 		pthread_mutex_lock(&m->lock);
 		while (!m->abort && !m->vq.first)
 			pthread_cond_wait(&m->cond, &m->lock);
@@ -727,25 +742,25 @@ static void *video_thread(void *arg)
 		pthread_cond_broadcast(&m->cond);
 		pthread_mutex_unlock(&m->lock);
 		if (n->kind == Q_FLUSH) {
-			avcodec_flush_buffers(c);
+			if (c)
+				avcodec_flush_buffers(c);
 			serial = n->serial;
 		} else if (!stale) {
 			serial = n->serial;
-			int r = avcodec_send_packet(c, n->kind == Q_EOF ? NULL : n->pkt);
+			int r = c ? avcodec_send_packet(c, n->kind == Q_EOF ? NULL : n->pkt) : 0;
 			if (r < 0 && r != AVERROR(EAGAIN) && r != AVERROR_EOF && m->info.hw && ++hw_errors > 8) {
 				/* (VA-API keeps failing on this one: software from here on) */
 				avcodec_free_context(&c);
 				m->info.hw = 0;
 				c = open_video(m, m->fmt->streams[m->vidx], 0);
-				if (!c)
-					break;
 			}
-			while (avcodec_receive_frame(c, f) == 0) {
+			while (c && avcodec_receive_frame(c, f) == 0) {
 				video_frame(m, f, sw, serial, &cv, &vpp);
 				av_frame_unref(f);
 			}
 			if (n->kind == Q_EOF) {
-				avcodec_flush_buffers(c);
+				if (c)
+					avcodec_flush_buffers(c);
 				pthread_mutex_lock(&m->lock);
 				if (serial == m->serial) {
 					m->v_eof = 1;
@@ -895,6 +910,9 @@ static void audio_open(Media *m, Audio *a, int idx)
 	a->idx = idx;
 	if (a->idx >= 0)
 		a->c = open_decoder(m->fmt->streams[a->idx]);
+	pthread_mutex_lock(&m->lock);
+	m->audio_out = a->pa && a->c;   /* (a kind of sound that can't be decoded: the wall's clock) */
+	pthread_mutex_unlock(&m->lock);
 }
 
 static int resampler(Audio *a, const AVFrame *f)
@@ -917,8 +935,9 @@ static int resampler(Audio *a, const AVFrame *f)
 	return 0;
 }
 
-/* frames (stereo, 16-bit) written to PulseAudio a chunk at a time; end: the position after the last */
-static void audio_write(Media *m, Audio *a, int16_t *s, int frames, double end, int serial)
+/* frames (stereo, 16-bit) written to PulseAudio a chunk at a time; end: the position after the last. 0: given up (a
+   seek, the end, PulseAudio gone) */
+static int audio_write(Media *m, Audio *a, int16_t *s, int frames, double end, int serial)
 {
 	double start = end - (double)frames / RATE;
 	for (int done = 0; done < frames;) {
@@ -929,7 +948,7 @@ static void audio_write(Media *m, Audio *a, int16_t *s, int frames, double end, 
 		int v = m->mute ? 0 : (int)(m->volume * m->volume * m->volume * 32768);   /* (a cube: as loud as it looks) */
 		pthread_mutex_unlock(&m->lock);
 		if (!go)
-			return;
+			return 0;
 		int k = frames - done < CHUNK ? frames - done : CHUNK;
 		scale_s16(s + 2 * done, 2 * k, v);
 		int err;
@@ -939,7 +958,7 @@ static void audio_write(Media *m, Audio *a, int16_t *s, int frames, double end, 
 			pthread_mutex_unlock(&m->lock);
 			pa_simple_free(a->pa);
 			a->pa = NULL;
-			return;
+			return 0;
 		}
 		done += k;
 		pa_usec_t lat = pa_simple_get_latency(a->pa, &err);
@@ -959,6 +978,7 @@ static void audio_write(Media *m, Audio *a, int16_t *s, int frames, double end, 
 		}
 		pthread_mutex_unlock(&m->lock);
 	}
+	return 1;
 }
 
 static void audio_frame(Media *m, Audio *a, AVFrame *f, int serial)
@@ -985,6 +1005,17 @@ static void audio_frame(Media *m, Audio *a, AVFrame *f, int serial)
 	pthread_mutex_unlock(&m->lock);
 	if (isnan(pts))
 		pts = cap;
+	/* (sound that begins after the pictures, or stops for a while: silence up to it, so the clock doesn't jump there.
+	   Further than that is a file whose times start again) */
+	double gap = pts - (cap > target ? cap : target);
+	if (gap > 0.05 && gap < 60) {
+		int16_t quiet[2 * CHUNK] = {0};
+		for (int left = (int)(gap * RATE), k; left > 0; left -= k) {
+			k = left < CHUNK ? left : CHUNK;
+			if (!audio_write(m, a, quiet, k, pts - (double)(left - k) / RATE, serial))
+				return;
+		}
+	}
 	double end = pts + (double)got / RATE;
 	int skip = 0;
 	if (pts < target - 0.0005) {   /* (the seek landed before where it was asked to: up to there, dropped) */
@@ -1004,7 +1035,6 @@ static void *audio_thread(void *arg)
 	pthread_mutex_lock(&m->lock);
 	int init_aidx = m->aidx;
 	pthread_mutex_unlock(&m->lock);
-	audio_open(m, &a, init_aidx);
 	AVFrame *f = av_frame_alloc();
 	pa_sample_spec ss = {.format = PA_SAMPLE_S16LE, .rate = RATE, .channels = 2};
 	pa_buffer_attr attr = {.maxlength = (uint32_t)-1, .tlength = RATE * 4 / 1000 * 80, .prebuf = (uint32_t)-1,
@@ -1012,9 +1042,7 @@ static void *audio_thread(void *arg)
 	int err;
 	a.pa = pa_simple_new(NULL, "Deskpad Media Player", PA_STREAM_PLAYBACK, NULL, *m->info.title ? m->info.title : "Media",
 	                     &ss, NULL, &attr, &err);
-	pthread_mutex_lock(&m->lock);
-	m->audio_out = a.pa != NULL;
-	pthread_mutex_unlock(&m->lock);
+	audio_open(m, &a, init_aidx);
 	int serial = 0;
 	while (f) {
 		pthread_mutex_lock(&m->lock);
@@ -1052,6 +1080,7 @@ static void *audio_thread(void *arg)
 					pa_simple_drain(a.pa, &err);
 				pthread_mutex_lock(&m->lock);
 				if (serial == m->serial) {
+					sound_dry_locked(m, 1);
 					m->a_eof = 1;
 					wake(m);
 				}
@@ -1111,7 +1140,7 @@ static void do_seek(Media *m)
 	m->nready = 0;
 	m->seek_target = t;
 	m->v_end = t;
-	m->eof = m->v_eof = m->a_eof = 0;
+	m->eof = m->v_eof = m->a_eof = m->a_dry = 0;
 	clock_set_locked(m, t);
 	m->seek_req = 0;
 	pthread_cond_broadcast(&m->cond);
@@ -1125,8 +1154,11 @@ static void *reader_thread(void *arg)
 		pthread_mutex_lock(&m->lock);
 		if (m->seek_req && !m->abort)
 			do_seek(m);
-		while (!m->abort && !m->seek_req && (m->eof || full_locked(m)))
+		while (!m->abort && !m->seek_req && (m->eof || full_locked(m))) {
+			if (!m->eof && m->aidx >= 0 && !m->aq.n)   /* (far ahead in the pictures, and no sound among them) */
+				sound_dry_locked(m, 1);
 			pthread_cond_wait(&m->cond, &m->lock);
+		}
 		int stop = m->abort, seek = m->seek_req;
 		pthread_mutex_unlock(&m->lock);
 		if (stop)
@@ -1152,6 +1184,8 @@ static void *reader_thread(void *arg)
 			if (m->sub_streams[i] == si)
 				track = i;
 		if (si == m->vidx || si == m->aidx) {
+			if (si == m->aidx)
+				sound_dry_locked(m, 0);
 			AVPacket *p = av_packet_clone(pkt);
 			if (p && q_put(si == m->vidx ? &m->vq : &m->aq, p, m->serial, Q_PKT) < 0)
 				av_packet_free(&p);
@@ -1431,7 +1465,7 @@ int media_ended(Media *m)
 {
 	pthread_mutex_lock(&m->lock);
 	int e = !m->seek_req && m->eof && (m->vidx < 0 || (m->v_eof && !m->nready)) && (m->aidx < 0 || !m->audio_out || m->a_eof);
-	if (e && m->vidx >= 0 && (m->aidx < 0 || !m->audio_out))   /* (the last picture's own time, without sound) */
+	if (e && m->vidx >= 0)   /* (the last picture's own time) */
 		e = m->info.still || clock_now_locked(m) >= m->v_end;
 	pthread_mutex_unlock(&m->lock);
 	return e;
