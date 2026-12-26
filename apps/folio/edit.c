@@ -1041,7 +1041,7 @@ static Obj *above(Pdf *p, Obj *g, const char *key)   /* (what a page has, or the
 static int tree(Pdf *p)   /* (every page straight under the one root, with all it needs: the root's number) */
 {
 	Obj *r = pdf_raw(p, pdf_root(p), "Pages");
-	if (!r || r->t != P_REF)
+	if (!r || r->t != P_REF || pdf_is(p, r)->t != P_DICT)
 		return 0;
 	int root = r->ref.num;
 	Obj *t = pdf_touch(p, root);
@@ -1172,24 +1172,26 @@ static void take_in(Pdf *p, Pdf *from, const int *which, int n, int *made)
 
 int pages_insert(Pdf *p, int at, Pdf *from, const int *which, int n)
 {
-	int *made = grown(NULL, (size_t)n * sizeof *made), root;
+	int root = tree(p), *made;
+	if (!root)
+		return 0;
+	made = grown(NULL, (size_t)n * sizeof *made);
 	take_in(p, from, which, n, made);
-	root = tree(p);
-	if (root)
-		put_in(p, root, at, made, n);
+	put_in(p, root, at, made, n);
 	free(made);
-	return root && pdf_commit(p, _("Insert Pages"));
+	return pdf_commit(p, _("Insert Pages"));
 }
 
 int pages_blank(Pdf *p, int at, double w, double h)
 {
 	int root = tree(p);
 	Obj g = pdf_mdict();
+	if (!root)
+		return 0;
 	pdf_set(p, &g, "Type", pdf_mname(p, "Page")), pdf_set(p, &g, "Parent", pdf_mref(root)), pdf_set(p, &g, "MediaBox", rect_obj(p, 0, 0, w, h)), pdf_set(p, &g, "Resources", pdf_mdict());
 	int num = pdf_new(p, g);
-	if (root)
-		put_in(p, root, at, &num, 1);
-	return root && pdf_commit(p, _("Insert Pages"));
+	put_in(p, root, at, &num, 1);
+	return pdf_commit(p, _("Insert Pages"));
 }
 
 int pages_picture(Pdf *p, int at, const uint32_t *argb, int w, int h, double pw, double ph)

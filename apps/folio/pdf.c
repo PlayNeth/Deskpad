@@ -1724,7 +1724,7 @@ Obj *pdf_touch(Pdf *p, int num)
 
 int pdf_commit(Pdf *p, const char *what)
 {
-	int any = 0;
+	int any = 0, pages = pdf_pages(p);
 	uint8_t *had = NULL;
 	const size_t was = p->n;
 	for (int i = 0; i < p->nobj; i++)
@@ -1752,7 +1752,7 @@ int pdf_commit(Pdf *p, const char *what)
 		memcpy(p->buf + p->n, o.p, o.n), p->n += o.n;
 		free(o.p);
 	}
-	if (load(p) != PDF_OK) {   /* (what's been written can't be read, as in a file with parts of it gone: it stays as it was) */
+	if (load(p) != PDF_OK || pdf_pages(p) < pages) {   /* (what's been written can't all be read, as in a file with parts of it gone: it stays as it was) */
 		if (had)
 			free(p->buf), p->buf = had, p->cap = was + 1;
 		p->n = was, p->nmark = p->at + 1;
