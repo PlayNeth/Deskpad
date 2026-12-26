@@ -29,7 +29,7 @@ static BtDev bdevs[MAX_BT];
 static int nbdevs;
 static BtSummary summary;
 static UiWindow *win, *add_w;
-static Widget *dev_list, *add_list, *power_c, *conn_b, *remove_b, *props_b, *add_b, *pair_b, *bt_tray, *add_status;
+static Widget *dev_list, *add_list, *power_c, *conn_b, *remove_b, *props_b, *add_b, *pair_b, *bt_tray, *add_status, *no_service, *no_adapter;
 static char dev_rows[MAX_BT][128], add_rows[MAX_BT][128];   /* (each row's device, as the list was filled) */
 static int ndev_rows, nadd, pairing;
 
@@ -229,6 +229,8 @@ static void fill_devs(void)
 	add_b->disabled = !powered || !*adapter;
 	power_c->value = powered;
 	power_c->disabled = !*adapter;
+	no_service->hidden = have_bluez;
+	no_adapter->hidden = !have_bluez || *adapter;
 	ui_redraw(win);
 }
 
@@ -559,7 +561,9 @@ static void agent_register(void)
 	               "KeyboardDisplay");
 }
 
-/* bluetoothd started (again): the agent registered with it, everything read */
+static int agent_on;
+
+/* bluetoothd stopped, or started (again): the agent registered with it, everything read */
 static int bluez_owner(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
 	(void)ud, (void)err;
@@ -567,7 +571,7 @@ static int bluez_owner(sd_bus_message *m, void *ud, sd_bus_error *err)
 	if (sd_bus_message_read(m, "sss", &name, &old, &now) <= 0 || strcmp(name, BLUEZ))
 		return 0;
 	ask_drop();
-	if (*now)
+	if (*now && agent_on)
 		agent_register();
 	refresh_soon();
 	return 0;
@@ -575,15 +579,10 @@ static int bluez_owner(sd_bus_message *m, void *ud, sd_bus_error *err)
 
 void bt_agent_start(void)
 {
-	static int started;
 	sd_bus *b = bus_system();
-	if (started || !b)
+	if (agent_on || !b || sd_bus_add_object_vtable(b, NULL, AGENT_PATH, BLUEZ ".Agent1", agent_vt, NULL) < 0)
 		return;
-	started = 1;
-	if (sd_bus_add_object_vtable(b, NULL, AGENT_PATH, BLUEZ ".Agent1", agent_vt, NULL) < 0)
-		return;
-	sd_bus_match_signal(b, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-	                    "NameOwnerChanged", bluez_owner, NULL);
+	agent_on = 1;
 	if (have_bluez)
 		agent_register();
 }
@@ -599,6 +598,8 @@ void bt_start(void)
 		return;
 	sd_bus_match_signal(b, NULL, BLUEZ, "/", "org.freedesktop.DBus.ObjectManager", "InterfacesAdded", bus_changed, NULL);
 	sd_bus_match_signal(b, NULL, BLUEZ, "/", "org.freedesktop.DBus.ObjectManager", "InterfacesRemoved", bus_changed, NULL);
+	sd_bus_match_signal(b, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+	                    "NameOwnerChanged", bluez_owner, NULL);
 	bus_on_changed(BLUEZ, NULL, ADAPTER, props_changed, NULL);
 	bus_on_changed(BLUEZ, NULL, DEVICE, props_changed, NULL);
 	read_all();
@@ -722,10 +723,8 @@ void bt_window_open(void)
 	c->on_change = close_clicked;
 	read_all();
 	summarize();
-	if (!have_bluez)
-		ui_add(win, UI_LABEL, 12, H - 32, W - 110, 16, _("The Bluetooth service (bluetoothd) isn't running."));
-	else if (!*adapter)
-		ui_add(win, UI_LABEL, 12, H - 32, W - 110, 16, _("No Bluetooth adapter was found."));
+	no_service = ui_add(win, UI_LABEL, 12, H - 32, W - 110, 16, _("The Bluetooth service (bluetoothd) isn't running."));
+	no_adapter = ui_add(win, UI_LABEL, 12, H - 32, W - 110, 16, _("No Bluetooth adapter was found."));
 	fill_devs();
 	fill_add();   /* (read again: Add a Device's rows too) */
 	win->focus = dev_list;

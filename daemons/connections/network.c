@@ -22,6 +22,7 @@ static NetSummary summary;
 static int saved_dirty = 1;
 static UiWindow *win, *status_w;
 #define STATUS_PARTS 5
+static Widget *net_wireless, *net_new, *net_note;
 static Widget *dev_list, *status_text[STATUS_PARTS], *dev_connect, *dev_props, *dev_delete, *dev_status, *net_tray, *status_repair;
 static char status_of[128];   /* (Status: the row's device path, or its connection's) */
 static int status_details;
@@ -541,6 +542,9 @@ static void fill_devs(void)
 	list_refill(dev_list, items, nrows);
 	dev_list->value = sel >= 0 ? sel : had >= 0 && had < nrows ? had : nrows ? 0 : -1;
 	buttons_state();
+	net_wireless->disabled = !wifi_dev();
+	net_new->disabled = !have_nm;
+	net_note->hidden = have_nm;
 	ui_redraw(win);
 }
 
@@ -1173,21 +1177,17 @@ void net_window_open(void)
 	dev_props->on_change = props_clicked;
 	dev_delete = ui_add(win, UI_BUTTON, 270, y, 80, 23, _("Delete"));
 	dev_delete->on_change = delete_clicked;
-	Widget *nw = ui_add(win, UI_BUTTON, W - 12 - 144, y, 144, 23, _("New Connection..."));
-	nw->on_change = new_clicked;
-	Widget *wf = ui_add(win, UI_BUTTON, W - 12 - 144, y + 29, 144, 23, _("Wireless Networks..."));
-	wf->on_change = wireless_clicked;
+	net_new = ui_add(win, UI_BUTTON, W - 12 - 144, y, 144, 23, _("New Connection..."));
+	net_new->on_change = new_clicked;
+	net_wireless = ui_add(win, UI_BUTTON, W - 12 - 144, y + 29, 144, 23, _("Wireless Networks..."));
+	net_wireless->on_change = wireless_clicked;
 	net_tray = ui_add(win, UI_CHECK, 12, y + 32, W - 24 - 154, 18, _("Show the network icon on the taskbar"));
 	net_tray->value = tray_icon_on(TRAY_NET);
 	net_tray->on_change = net_tray_toggled;
 	Widget *c = ui_add(win, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
 	c->is_cancel = 1;
 	c->on_change = close_clicked;
-	wf->disabled = !wifi_dev();
-	if (!have_nm) {
-		ui_add(win, UI_LABEL, 12, H - 32, W - 110, 16, _("NetworkManager isn't running, so there's nothing to show."));
-		nw->disabled = 1;
-	}
+	net_note = ui_add(win, UI_LABEL, 12, H - 32, W - 110, 16, _("NetworkManager isn't running, so there's nothing to show."));
 	if (have_nm) {   /* (the connections' own rows: read only while there's a window to show them in) */
 		read_actives();
 		net_read_saved();

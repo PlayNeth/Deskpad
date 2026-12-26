@@ -12,7 +12,7 @@
 #include <string.h>
 
 static UiWindow *wifi, *pw_dlg, *prefs;
-static Widget *wifi_list, *wifi_check, *pw_edit, *wifi_connect, *wifi_props, *wifi_forget;
+static Widget *wifi_list, *wifi_check, *pw_edit, *wifi_connect, *wifi_props, *wifi_forget, *wifi_note, *wifi_prefs_b;
 static Widget *pref_list, *pref_up, *pref_down, *pref_remove, *pref_props, *pref_wifi;
 static char pw_ap[128], pw_dev[128], pw_name[SSID_SHOWN];
 static int pw_kind;   /* (0 WPA, 1 WPA3 only, 2 WEP) */
@@ -252,6 +252,8 @@ void wifi_fill(void)
 	wifi_list->value = sel >= 0 ? sel : n ? 0 : -1;
 	wifi_check->value = wifi_on;
 	wifi_check->disabled = !d;
+	wifi_note->hidden = have_nm || have_iwd;
+	wifi_prefs_b->disabled = have_iwd;   /* (iwd orders them itself) */
 	wifi_buttons();
 	ui_redraw(wifi);
 }
@@ -413,21 +415,19 @@ void wifi_window_open(void)
 	r->on_change = scan_clicked;
 	Widget *h = ui_add(wifi, UI_BUTTON, 12, y + 29, 160, 23, _("Other Network..."));
 	h->on_change = hidden_clicked;
-	Widget *ad = ui_add(wifi, UI_BUTTON, 178, y + 29, 160, 23, _("Preferred Networks..."));
-	ad->on_change = adapter_clicked;
-	ad->disabled = have_iwd;   /* (iwd orders them itself) */
+	wifi_prefs_b = ui_add(wifi, UI_BUTTON, 178, y + 29, 160, 23, _("Preferred Networks..."));
+	wifi_prefs_b->on_change = adapter_clicked;
 	wifi_check = ui_add(wifi, UI_CHECK, 12, H - 30, 150, 18, _("Wi-Fi on"));
 	wifi_check->on_change = wifi_toggled;
 	Widget *c = ui_add(wifi, UI_BUTTON, W - 12 - 75, H - 35, 75, 23, _("Close"));
 	c->is_cancel = 1;
 	c->on_change = close_clicked;
 	net_refresh();   /* (every network's read now: the tray read only the one in use) */
-	if (!have_nm && !have_iwd)
-		ui_add(wifi, UI_LABEL, 170, H - 30, W - 170 - 90, 16, _("NetworkManager isn't running."));
+	wifi_note = ui_add(wifi, UI_LABEL, 170, H - 30, W - 170 - 90, 16, _("NetworkManager isn't running."));
 	scan_clicked(NULL);
 	wifi->focus = wifi_list;
-	ui_show(wifi);
 	wifi_fill();
+	ui_show(wifi);
 }
 
 /* ---------- the wireless adapter's Properties: the preferred networks ---------- */
