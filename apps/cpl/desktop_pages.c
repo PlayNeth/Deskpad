@@ -296,6 +296,8 @@ static void load_pics(const char *current)
 	for (int i = 0; i < nbrowsed; i++)
 		if (access(browsed[i], R_OK) == 0)
 			add_pic(browsed[i]);
+	if (!is_show(current) && access(current, R_OK) == 0)   /* (the desktop's own, though none of those: what's there is what's shown) */
+		add_pic(current);
 	qsort(pics + 1, (size_t)npics - 1, sizeof *pics, by_place);
 	fill_pics(current);
 }
