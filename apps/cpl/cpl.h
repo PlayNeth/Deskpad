@@ -18,6 +18,8 @@ void edid_override_open(UiWindow *owner, const char *output);   /* edidoverride.
 /* desktop_pages.c: Display > Background and Screen Saver (on those tabs), saved by the sheet's Apply */
 void background_page_add(UiSheet *sheet, int tab);
 void background_apply(void);
+/* the monitor Background, Screen Saver and Settings draw: its case and stand; the screen's rectangle comes back */
+void monitor_case(Widget *wd, Surface *s, int *sx, int *sy, int *sw, int *sh);
 void background_label(const char *path, char *out, size_t n);   /* (what a picture's called in its lists) */
 /* slideshow.c: the desktop's slide show set up, in a window over `owner`; s is changed, and done called, with OK */
 void slideshow_open(UiWindow *owner, Slides *s, void (*done)(void));

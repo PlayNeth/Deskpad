@@ -27,8 +27,7 @@
 static UiSheet *sheet;
 static int bg_tab, ss_tab;
 
-/* the monitor both pages draw: its case and stand; the screen's rectangle comes back */
-static void monitor_case(Widget *wd, Surface *s, int *sx, int *sy, int *sw, int *sh)
+void monitor_case(Widget *wd, Surface *s, int *sx, int *sy, int *sw, int *sh)
 {
 	Pixmap pm = s->pm;
 	int cx = wd->x + wd->w / 2, mw = 150, mh = 112, mx = cx - mw / 2, my = wd->y;

@@ -321,13 +321,9 @@ static void out_chosen(Widget *wd)
 static void draw_monitor(Widget *wd, Surface *s)
 {
 	Pixmap pm = s->pm;
-	int cx = wd->x + wd->w / 2;
-	int mw = 150, mh = 112, mx = cx - mw / 2, my = wd->y;
-	fill(pm, mx, my, mw, mh, (RGB){236, 228, 204});   /* the case */
-	bevel(pm, mx, my, mw, mh, BEVEL_RAISED);
-	int sx = mx + 10, sy = my + 9, sw = mw - 20, sh = mh - 22;
+	int sx, sy, sw, sh;
+	monitor_case(wd, s, &sx, &sy, &sw, &sh);
 	fill(pm, sx, sy, sw, sh, C_DESKTOP);
-	bevel(pm, sx - 2, sy - 2, sw + 4, sh + 4, BEVEL_SUNKEN);
 	Output *o = cur();
 	if (o && o->nmodes) {   /* the desktop at that resolution: a taskbar, a window, their sizes to scale */
 		Mode *m = &o->modes[res_slider->value];
@@ -346,10 +342,6 @@ static void draw_monitor(Widget *wd, Surface *s)
 			fill(pm, sx + 6, sy + 6, ww, wh > 8 ? 3 : 1, C_ACTIVE1);
 		}
 	}
-	fill(pm, mx + mw - 14, my + mh - 9, 4, 3, (RGB){0, 160, 60});   /* the power light */
-	fill(pm, cx - 15, my + mh, 30, 6, (RGB){236, 228, 204});        /* the stand */
-	fill(pm, cx - 35, my + mh + 6, 70, 6, (RGB){236, 228, 204});
-	bevel(pm, cx - 35, my + mh + 6, 70, 6, BEVEL_RAISED);
 }
 
 /* ---- keep or undo ---- */
