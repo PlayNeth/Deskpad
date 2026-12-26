@@ -12,6 +12,7 @@
  * the folders gone to lately, newest first (kept in ~/.local/share/deskpad/explorer-history). */
 #define _GNU_SOURCE
 #include "explorer.h"
+#include "input.h"
 #include "recent.h"
 #include "toolband.h"
 #include "util.h"
@@ -452,7 +453,7 @@ static int tree_event(Widget *wd, XEvent *e)
 		toggle(n);
 		return 1;
 	}
-	if (n == last_node && b->time - last_time < 400) {   /* (a double-click opens or closes it) */
+	if (n == last_node && b->time - last_time < (Time)input_double_click()) {   /* (a double-click opens or closes it) */
 		last_node = NULL;
 		toggle(n);
 		return 1;

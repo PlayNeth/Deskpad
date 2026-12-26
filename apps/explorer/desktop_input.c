@@ -1,6 +1,7 @@
 /* The desktop's icons: the menus, dragging and dropping, the mouse and the keyboard. */
 #include "desktop_internal.h"
 #include "evsound.h"
+#include "input.h"
 #include "openwith.h"
 #include "slides.h"
 #include "util.h"
@@ -412,7 +413,7 @@ int desk_canvas_event(Widget *wd, XEvent *e)
 		activate_me(b->time);
 		int i = desk_item_at(b->x, b->y), ctrl = (b->state & ControlMask) != 0, shift = (b->state & ShiftMask) != 0;
 		if (b->button == Button1) {
-			if (i >= 0 && i == desk_last_click_item && b->time - desk_last_click < 500 && !ctrl) {   /* (a double-click) */
+			if (i >= 0 && i == desk_last_click_item && b->time - desk_last_click < (Time)input_double_click() && !ctrl) {   /* (a double-click) */
 				desk_last_click = 0;
 				desk_open_selected();
 				return 1;
@@ -434,6 +435,7 @@ int desk_canvas_event(Widget *wd, XEvent *e)
 				desk_focus = i;
 			desk_redraw();
 		} else if (b->button == Button3) {
+			desk_pressing = desk_moving = desk_banding = desk_ghosts = 0;   /* (the left one's release goes to the menu) */
 			if (i >= 0 && !desk_items[i].sel) {
 				desk_select_none();
 				desk_items[i].sel = 1;
@@ -478,7 +480,7 @@ int desk_canvas_event(Widget *wd, XEvent *e)
 		}
 		return 1;
 	}
-	if (e->type == ButtonRelease && desk_pressing) {
+	if (e->type == ButtonRelease && e->xbutton.button == Button1 && desk_pressing) {
 		XButtonEvent *b = &e->xbutton;
 		desk_pressing = 0;
 		if (desk_banding) {
