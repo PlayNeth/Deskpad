@@ -456,7 +456,7 @@ void looks_dialog(UiWindow *owner, void (*done)(void))
 	for (int i = 0; i < NSIZES; i++) {
 		snprintf(size_txt[i], sizeof size_txt[i], "%d", sizes[i]);
 		size_items[i] = size_txt[i];
-		if (sizes[i] == fsize)
+		if (abs(sizes[i] - fsize) < abs(sizes[si] - fsize))   /* (one that isn't listed: the nearest) */
 			si = i;
 	}
 	ui_set_items(size_c, size_items, NSIZES);
