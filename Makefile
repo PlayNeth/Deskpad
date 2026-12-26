@@ -179,7 +179,6 @@ deskpad-$(1): $$($(1)_OBJ) $$(EXTRA_$(1)) $$(if $$(filter $(1),$$(WHOLE)),$$(COM
 $$($(1)_OBJ): $$(SMALL_HDR) $$(wildcard apps/$(1)/*.h)
 endef
 $(foreach p,$(SMALL),$(eval $(call small_program,$(p))))
-SMALL_OBJ = $(foreach p,$(SMALL),$($(p)_OBJ))
 $(services_OBJ) $(clock_OBJ) $(screenrec_OBJ): DP_CFLAGS += $(BUS_CFLAGS)
 $(show_OBJ): $(wildcard apps/write/*.h)
 $(sheet_OBJ): common/image.h common/browse.h
@@ -342,11 +341,11 @@ $(SECURITY_OBJ): common/job.h common/browse.h common/i18n.h common/ui.h common/d
 deskpad-defrag: $(DEFRAG_OBJ) common/job.o | libdeskpad.so
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(DEFRAG_OBJ) common/job.o $(DESKPAD_LIB) $(LDLIBS) -lm
 $(DEFRAG_OBJ): common/job.h common/i18n.h common/ui.h common/draw.h common/font.h common/config.h common/version.h
-# how fragmented a volume's files are: no windows, nothing but libc (Disk Defragmenter runs it)
 # the media keys, sent to the player over MPRIS (Deskpad runs it)
 deskpad-mediakey: tools/mediakey.c common/sdbus.h $(SAN_STAMP)
 	$(CC) $(DP_CFLAGS) $(BUS_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/mediakey.c $(BUS_LIBS)
 
+# how fragmented a volume's files are: no windows, nothing but libc (Disk Defragmenter runs it)
 deskpad-fragscan: apps/defrag/fragscan.c $(SAN_STAMP)
 	$(CC) $(SAN_FLAGS) -std=c11 -D_FILE_OFFSET_BITS=64 -Wall -Wextra $(CFLAGS) $(LDFLAGS) -o $@ apps/defrag/fragscan.c
 
@@ -530,9 +529,7 @@ uninstall:
 	rmdir "$(DESTDIR)$(LIBDIR)" "$(DESTDIR)$(PREFIX)/share/deskpad" 2>/dev/null || true
 
 clean:
-	rm -f $(wildcard */*.d */*/*.d) $(BIN) deskpad-greeter $(GREETER_OBJ) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch $(SAN_STAMP) libdeskpad.so $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
-	      $(NOTIFY_OBJ) $(POLKIT_OBJ) $(PADSVC_OBJ) $(LOCK_OBJ) $(CONN_OBJ) $(TASKMGR_OBJ) $(MEDIA_OBJ) $(MOVIE_OBJ) $(CALC_OBJ) $(ARCHIVE_OBJ) \
-	      $(DISKS_OBJ) $(SECURITY_OBJ) $(DEFRAG_OBJ) $(FIREWALL_OBJ) $(CLIPBOARD_OBJ) $(SHOT_OBJ) $(NOTEPAD_OBJ) $(PAINT_OBJ) \
-	      $(PICS_OBJ) daemons/portal/main.o common/bus.o common/thumbs.o common/checksum.o common/job.o common/hwinfo.o common/padcfg.o common/sound.o common/games.o daemons/games/run.o
+	rm -f $(wildcard */*.d */*/*.d */*.o */*/*.o) $(BIN) deskpad-greeter deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch \
+	      $(SAN_STAMP) libdeskpad.so $(GAMES_LIBS) $(MO)
 
 .PHONY: all run install uninstall clean theme pot translations games-libs stress glitch check
