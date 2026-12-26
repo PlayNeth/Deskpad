@@ -343,7 +343,7 @@ static void swatch_draw(Widget *w, Surface *s)
 	if (i >= 0 && i < now.n && !w->disabled) {
 		uint32_t c = now.s[i].color ? now.s[i].color & 0xffffff : plot_color(NULL, i);
 		fill(s->pm, w->x + 5, w->y + 5, w->w - 10, w->h - 10, C_DKSHADOW);
-		fill(s->pm, w->x + 6, w->y + 6, w->w - 12, w->h - 12, (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c});
+		fill(s->pm, w->x + 6, w->y + 6, w->w - 12, w->h - 12, rgb(c));
 	}
 }
 static void colored(int c)

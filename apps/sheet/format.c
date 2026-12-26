@@ -353,7 +353,11 @@ static int swatches_event(Widget *w, XEvent *e)
 		filled(c);
 	return 1;
 }
-static void field_draw(Widget *w, Surface *s) { colorfield_draw(w, s, now.flags & S_FILL ? &(RGB){(unsigned char)(now.fill >> 16), (unsigned char)(now.fill >> 8), (unsigned char)now.fill} : &C_WINDOW); }
+static void field_draw(Widget *w, Surface *s)
+{
+	RGB c = now.flags & S_FILL ? rgb(now.fill) : C_WINDOW;
+	colorfield_draw(w, s, &c);
+}
 static int field_event(Widget *w, XEvent *e)
 {
 	RGB c;

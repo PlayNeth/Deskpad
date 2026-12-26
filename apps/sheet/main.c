@@ -128,14 +128,14 @@ static void align(int h) { look((Look){.what = LOOK_H, .s = {.h = (uint8_t)(now_
 static void filled_with(int c)
 {
 	if (c >= 0)
-		host.fill = (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c};
+		host.fill = rgb((unsigned)c);
 	look((Look){.set = c < 0 ? 0 : S_FILL, .clear = c < 0 ? S_FILL : 0, .what = LOOK_FILL, .s = {.fill = (uint32_t)(c < 0 ? 0 : c)}}, _("Fill Color"));
 }
 
 static void colored(int c)
 {
 	if (c >= 0)
-		host.color = (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c};
+		host.color = rgb((unsigned)c);
 	look((Look){.set = c < 0 ? 0 : S_COLOR, .clear = c < 0 ? S_COLOR : 0, .what = LOOK_COLOR, .s = {.color = (uint32_t)(c < 0 ? 0 : c)}}, _("Font Color"));
 }
 
