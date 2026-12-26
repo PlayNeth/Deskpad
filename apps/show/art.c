@@ -229,7 +229,7 @@ void art_outline(const Node *pr, Shape *s)
 			const char *f = at(g, "fmla"), *nm = at(g, "name");
 			int i = nm && !strncmp(nm, "adj", 3) ? atoi(nm + 3) : 0;
 			i = i ? i - 1 : 0;
-			if (f && !strncmp(f, "val ", 4) && i < 8) {
+			if (f && !strncmp(f, "val ", 4) && i >= 0 && i < 8) {
 				for (int k = s->nadj; k <= i; k++)
 					s->adj[k] = k < n ? had[k] : 0;
 				s->adj[i] = atoi(f + 4), s->nadj = (uint8_t)(i + 1 > s->nadj ? i + 1 : s->nadj);

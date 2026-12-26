@@ -211,7 +211,7 @@ static void svg_in(Shape *s, const char *d, const char *box)
 			for (int i = 0; i < need; i += 2)
 				q[i] += x, q[i + 1] += y;
 		if (up == 'Z') {
-			path_point(s, 0, 0, P_CLOSE), x = sx0, y = sy0;
+			path_point(s, 0, 0, P_CLOSE), x = sx0, y = sy0, op = 'M';   /* (it has no numbers: any there are aren't its) */
 			continue;
 		}
 		if (up == 'M')

@@ -928,7 +928,7 @@ static void slide_in(In *in, const char *part)
 	Deck *d = in->d;
 	Part *p = part_of(in, part);
 	const char *v;
-	if (!p) {
+	if (!p || p == in->part) {   /* (nor the presentation itself, which is still being read) */
 		tree_broken = 1;
 		return;
 	}
