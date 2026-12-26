@@ -853,12 +853,9 @@ static void load_exts(void)
 			continue;
 		line[strcspn(line, "\n")] = 0;
 		char *c1 = strchr(line, ':'), *c2 = c1 ? strchr(c1 + 1, ':') : NULL;
-		if (!c2 || strncmp(c2 + 1, "*.", 2) || strpbrk(c2 + 3, "*?[:"))
+		if (!c2 || strncmp(c2 + 1, "*.", 2) || strpbrk(c2 + 3, "*?[:"))   /* (a ':': flags after it, "*.C:cs", not its usual one) */
 			continue;
 		*c2 = 0;
-		char *flags = strchr(c2 + 3, ':');   /* (":cs" and the like, after the pattern) */
-		if (flags)
-			*flags = 0;
 		int seen = 0;
 		for (int i = 0; i < next && !seen; i++)
 			seen = !strcmp(ext_type[i], c1 + 1);
