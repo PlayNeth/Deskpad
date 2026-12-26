@@ -29,6 +29,7 @@ static Doc *doc_alloc(CompImage *ci, const char *name)
 	d->zoom = 1;
 	snprintf(d->name, sizeof d->name, "%s", name);
 	d->active = comp_count(ci) - 1;
+	sel_bounds(d);   /* (nothing selected: all of it) */
 	return d;
 }
 
