@@ -4,6 +4,7 @@
 #define _GNU_SOURCE
 #include "programs.h"
 #include "sys.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -56,8 +57,8 @@ static void decode_entities(char *s)
 			if (r[1] == '#') {
 				char *end = NULL;
 				unsigned long cp = r[2] == 'x' || r[2] == 'X' ? strtoul(r + 3, &end, 16) : strtoul(r + 2, &end, 10);
-				if (end && *end == ';' && cp >= 32 && cp < 127) {
-					*w++ = (char)cp;
+				if (end && *end == ';' && cp >= 32 && cp < 0x110000 && (cp < 0xd800 || cp > 0xdfff)) {
+					w += utf8_put((uint32_t)cp, w);   /* (never longer than the entity) */
 					r = end + 1;
 					continue;
 				}
@@ -107,6 +108,7 @@ static void strip_html(char *s)
 	while (w > s && (w[-1] == ' ' || w[-1] == '\n'))
 		w--;
 	*w = 0;
+	decode_entities(s);   /* (the text's own, escaped once more inside the feed: "linux &amp;gt;= 6.12") */
 }
 
 static int extract_tag(const char *start, const char *end, const char *tag, char *out, size_t n)
