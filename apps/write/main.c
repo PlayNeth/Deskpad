@@ -518,7 +518,7 @@ static int open_left(const char *copy, const char *of, unsigned lost)
 		return -1;
 	snprintf(path, sizeof path, "%s", d->broken ? "" : of);
 	const char *e = strrchr(of, '.');
-	kind = !e ? FILE_ODT : !strcasecmp(e, ".docx") || !strcasecmp(e, ".docm") ? FILE_DOCX : !strcasecmp(e, ".rtf") ? FILE_RTF : !strcasecmp(e, ".txt") ? FILE_TXT : FILE_ODT;
+	kind = !e ? FILE_ODT : !strncasecmp(e, ".do", 3) ? FILE_DOCX : !strcasecmp(e, ".rtf") ? FILE_RTF : !strcasecmp(e, ".txt") ? FILE_TXT : FILE_ODT;
 	d->lost |= lost, doc_saved(d, 0);
 	opened(d);
 	return 0;

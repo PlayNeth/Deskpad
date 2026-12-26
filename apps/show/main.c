@@ -727,7 +727,7 @@ static int open_left(const char *copy, const char *of, unsigned lost)
 		return -1;
 	snprintf(path, sizeof path, "%s", of);
 	const char *e = strrchr(path, '.');
-	kind = e && !strncasecmp(e, ".pp", 3) ? DECK_PPTX : DECK_ODP;
+	kind = e && (!strncasecmp(e, ".pp", 3) || !strncasecmp(e, ".pot", 4)) ? DECK_PPTX : DECK_ODP;
 	d->lost |= lost, d->changed = 1;
 	opened(d);
 	return 0;

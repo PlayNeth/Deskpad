@@ -514,7 +514,7 @@ static int open_left(const char *copy, const char *of, unsigned lost)
 		return -1;
 	snprintf(path, sizeof path, "%s", of);
 	const char *e = strrchr(path, '.');
-	kind = !e ? FILE_ODS : !strcasecmp(e, ".xlsx") || !strcasecmp(e, ".xlsm") ? FILE_XLSX : !strcasecmp(e, ".csv") || !strcasecmp(e, ".tsv") ? FILE_CSV : FILE_ODS;
+	kind = !e ? FILE_ODS : !strncasecmp(e, ".xl", 3) ? FILE_XLSX : !strcasecmp(e, ".csv") || !strcasecmp(e, ".tsv") ? FILE_CSV : FILE_ODS;
 	b->lost |= lost, book_touched(b);
 	opened(b);
 	return 0;
