@@ -148,7 +148,8 @@ void design_box(void)
 static UiWindow *bwin;
 static Widget *how_r[4], *c1_b, *c2_b, *dir_c, *plain_c, *ball_c, *see;
 static uint32_t c1, c2;
-static int back_pic;
+static int back_pic, dir_had;
+static Paint back_had;                   /* (the slide's own, as the box was opened) */
 static const int16_t dirs[] = {90, 0, 45, 135, -1};
 
 static Paint back_now(void)
@@ -158,6 +159,8 @@ static Paint back_now(void)
 		p = paint_solid(c1);
 	else if (how_r[2]->value) {
 		int d = dirs[dir_c->value < 0 ? 0 : dir_c->value];
+		if (back_had.nstop > 1 && dir_c->value == dir_had && c1 == back_had.stop[0].c && c2 == back_had.stop[back_had.nstop - 1].c)   /* (untouched: it may have more colours, or slant some other way, than can be said here) */
+			return back_had;
 		p.kind = d < 0 ? PAINT_ROUND : PAINT_SHADE, p.angle = (int16_t)(d < 0 ? 0 : d), p.nstop = 2, p.c = c1, p.stop[0].c = c1, p.stop[1].c = c2, p.stop[1].at = 100;
 	} else if (how_r[3]->value && back_pic)
 		p.kind = PAINT_PIC, p.pic = back_pic;
@@ -254,7 +257,8 @@ void back_box(void)
 		return;
 	bwin->on_destroy = b_gone, bwin->on_overlay = b_over;
 	XSetTransientForHint(ui_display(), bwin->xwin, win->xwin);
-	c1 = f->kind == PAINT_SOLID || f->nstop ? f->c : 0xffffff, c2 = f->nstop > 1 ? f->stop[f->nstop - 1].c : deck->design[s->design].color[C_ACCENT1], back_pic = s->back.kind == PAINT_PIC ? s->back.pic : 0;
+	back_had = s->back;
+	c1 = f->nstop ? f->stop[0].c : f->kind == PAINT_SOLID ? f->c : 0xffffff, c2 = f->nstop > 1 ? f->stop[f->nstop - 1].c : deck->design[s->design].color[C_ACCENT1], back_pic = s->back.kind == PAINT_PIC ? s->back.pic : 0;
 	for (int i = 0; i < 4; i++)
 		how_r[i] = ui_add(bwin, UI_RADIO, 12, 14 + i * 28, lw, 18, kind[i]), how_r[i]->group = 1, how_r[i]->on_change = b_changed;
 	int k = s->back.kind;
@@ -268,6 +272,7 @@ void back_box(void)
 			dir_c->value = i;
 	if (k == PAINT_ROUND)
 		dir_c->value = 4;
+	dir_had = dir_c->value;
 	Widget *b = ui_add(bwin, UI_BUTTON, 12 + lw, 95, dw, 23, _("Browse..."));
 	b->on_change = b_browse;
 	int sw = w - lw - dw - 36;
