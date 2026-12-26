@@ -968,8 +968,14 @@ void cmd_sort(int down)
 	const Tab *t = cur();
 	Rect q = used(chosen()), near;
 	sorting.key = t->c, sorting.down = down, sorting.slot = book->active;
-	if (t->filtered && q.r0 > t->filter.r0 && q.r1 <= t->filter.r1 && q.c0 >= t->filter.c0 && q.c1 <= t->filter.c1) {   /* (in a filtered table: all of it, its headings aside) */
+	const Table *k = table_in(t, q.r0, q.c0);
+	if (t->filtered && q.r0 >= t->filter.r0 && q.r1 <= t->filter.r1 && q.c0 >= t->filter.c0 && q.c1 <= t->filter.c1) {   /* (in a filtered table: all of it, its headings aside) */
 		q = t->filter, q.r0++;
+		sort_rows(q, 1);
+		return;
+	}
+	if (k && within(&q, &k->q)) {   /* (in a table: its headings and its totals stay) */
+		q = k->q, q.r0 += k->head, q.r1 -= k->total;
 		sort_rows(q, 1);
 		return;
 	}
