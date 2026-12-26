@@ -546,6 +546,8 @@ int adv_key(UiWindow *u, KeySym sym, unsigned state)
 		return 0;
 	if (view_dragging())   /* (Undo, a crop or a new picture mid-stroke would pull the picture from under it) */
 		return 1;
+	if (sym >= XK_A && sym <= XK_Z && !shift)   /* (Caps Lock: the same key) */
+		sym += XK_a - XK_A;
 	int id = 0;
 	if (ctrl) {
 		switch (sym) {
