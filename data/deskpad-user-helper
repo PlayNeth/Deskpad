@@ -221,10 +221,10 @@ case $cmd in
                 mkdir -p "$ICONDIR/users"
                 if [ -f "$conf" ] && grep -q '^Icon=' "$conf"; then
                     sed -i "s|^Icon=.*|Icon=$ICONDIR/icons/$1|" "$conf"
-                elif [ -f "$conf" ]; then
-                    printf 'Icon=%s\n' "$ICONDIR/icons/$1" >> "$conf"
+                elif [ -f "$conf" ] && grep -q '^\[User\]' "$conf"; then   # (other sections may come after it)
+                    sed -i "/^\[User\]/a Icon=$ICONDIR/icons/$1" "$conf"
                 else
-                    printf '[User]\nIcon=%s\n' "$ICONDIR/icons/$1" > "$conf"
+                    printf '[User]\nIcon=%s\n' "$ICONDIR/icons/$1" >> "$conf"
                 fi
                 chmod 600 "$conf"
             fi
