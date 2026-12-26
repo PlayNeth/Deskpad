@@ -161,6 +161,12 @@ Event *event_add(int track, const Event *e)
 	return NULL;
 }
 
+void env_shift(Event *e, double by)
+{
+	for (int k = 0; k < e->n_env; k++)
+		e->env[k].t += by;
+}
+
 void event_remove(int track, int i)
 {
 	if (track < 0 || track >= P.ntr || i < 0 || i >= P.tr[track].nev)
@@ -662,10 +668,10 @@ static void keep_sane(Event *e)
 	e->fx_contrast = e->fx_contrast < -1 ? -1 : e->fx_contrast > 1 ? 1 : e->fx_contrast;
 	e->fx_sat = e->fx_sat < -1 ? -1 : e->fx_sat > 1 ? 1 : e->fx_sat;
 	e->fx_blur = e->fx_blur < 0 ? 0 : e->fx_blur > 20 ? 20 : e->fx_blur;
-	for (int k = 0; k < e->n_env; k++) {   /* (in time order, inside the event, 0..1) */
+	for (int k = 0; k < e->n_env; k++) {   /* (in time order, 0..1. Points outside the event are what trimming it left: the
+	                                          envelope's shape inside goes by them) */
 		EnvPoint *q = &e->env[k];
 		q->v = q->v < 0 ? 0 : q->v > 1 ? 1 : q->v;
-		q->t = q->t < 0 ? 0 : q->t > e->length ? e->length : q->t;
 		if (k && q->t < e->env[k - 1].t)
 			q->t = e->env[k - 1].t;
 	}

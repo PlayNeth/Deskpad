@@ -441,12 +441,15 @@ static void paint_event(Surface *s, int ti, const Event *e, int y, int h)
 		XDrawLines(ui_display(), s->pm, draw_gc(), pts, 32, CoordModeOrigin);
 	}
 	if (e->n_env > 0) {   /* (its envelope: a line across it, a handle at each point) */
-		XPoint pts[ENV_MAX + 2];
+		XPoint pts[ENV_MAX + 2];   /* (the part in view: its ends may be farther than X's coordinates go) */
 		int n = 0;
-		pts[n++] = (XPoint){(short)x, (short)env_y(e->env[0].v, by, bh)};
-		for (int k = 0; k < e->n_env; k++)
-			pts[n++] = (XPoint){(short)t_to_x(e->start + e->env[k].t), (short)env_y(e->env[k].v, by, bh)};
-		pts[n++] = (XPoint){(short)(x + w), (short)env_y(e->env[e->n_env - 1].v, by, bh)};
+		pts[n++] = (XPoint){(short)x0, (short)env_y(env_value(e, (x0 - x) / pps), by, bh)};
+		for (int k = 0; k < e->n_env; k++) {
+			int px = t_to_x(e->start + e->env[k].t);
+			if (px >= x0 && px <= x1)
+				pts[n++] = (XPoint){(short)px, (short)env_y(e->env[k].v, by, bh)};
+		}
+		pts[n++] = (XPoint){(short)x1, (short)env_y(env_value(e, (x1 - x) / pps), by, bh)};
 		XSetForeground(ui_display(), draw_gc(), pixel((RGB){232, 120, 0}));
 		XDrawLines(ui_display(), s->pm, draw_gc(), pts, n, CoordModeOrigin);
 		for (int k = 1; k < n - 1; k++) {
@@ -693,6 +696,7 @@ void timeline_split(void)
 			Event right = *e;
 			double cut = t - e->start;
 			right.start = t, right.length = e->length - cut, right.offset = e->offset + (e->kind == EV_MEDIA ? cut : 0);
+			env_shift(&right, -cut);
 			right.fade_in = 0, right.trans = TX_CROSSFADE;
 			right.fade_out = e->fade_out < right.length ? e->fade_out : right.length;
 			right.selected = 0;
@@ -1407,6 +1411,7 @@ static void motion_env(int x, int y)
 	}
 	double lo = drag_env > 0 ? ev->env[drag_env - 1].t : 0;
 	double hi = drag_env + 1 < ev->n_env ? ev->env[drag_env + 1].t : ev->length;
+	lo = lo < 0 ? 0 : lo, hi = hi > ev->length ? ev->length : hi;
 	double t = x_to_t(x) - ev->start;
 	int by = track_y(ti2) + 1 + EV_HEAD, bh = P.tr[ti2].height - 3 - EV_HEAD;
 	ev->env[drag_env].t = t < lo ? lo : t > hi ? hi : t;
@@ -1457,6 +1462,7 @@ static void trim_to(int ti, Event *ev, const Orig *o, int left, double to)
 		double lo = ev->kind == EV_MEDIA && isfinite(dur) ? o->start - o->offset : 0, hi = o->start + o->length - fr;
 		lo = lo < 0 ? 0 : lo;
 		to = to < lo ? lo : to > hi ? hi : to;
+		env_shift(ev, ev->start - to);
 		ev->start = to, ev->length = o->length - (to - o->start);
 		if (ev->kind == EV_MEDIA && isfinite(dur))
 			ev->offset = o->offset + (to - o->start);

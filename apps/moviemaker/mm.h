@@ -46,13 +46,15 @@ typedef struct {
 	   sepia; all 0: none) */
 	double fx_bright, fx_contrast, fx_sat, fx_blur;
 	int fx_sepia;
-	/* (its envelope: volume on an audio track, opacity on a video track; n_env 0: none, in time order) */
+	/* (its envelope: volume on an audio track, opacity on a video track; n_env 0: none, in time order. Points before 0
+	   or past length are kept when it's trimmed or split) */
 	int n_env;
 	EnvPoint env[ENV_MAX];
 	int id;                /* (while running: which one it is, wherever sorting puts it; not saved) */
 } Event;
 
 double env_value(const Event *e, double t);   /* (its envelope at t seconds from its start: 1 without one) */
+void env_shift(Event *e, double by);          /* (its points' times, its start having moved: where they were on the timeline) */
 void pan_at(const Event *e, double t, double *zoom, double *px, double *py);   /* (its Pan/Crop at t from its start) */
 int fx_any(const Event *e);
 /* fx.c: an event's Video FX on a picture (w x h, premultiplied ARGB), at `scale` of the project's lines */
