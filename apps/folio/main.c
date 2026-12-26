@@ -4,10 +4,10 @@
 #include "../../common/config.h"
 #include "../../common/i18n.h"
 #include "../../common/image.h"
-#include "../../common/recent.h"
 #include "../../common/ui_internal.h"
 #include "../../common/util.h"
 #include "../../common/version.h"
+#include "../works/filing.h"
 #include "../works/print.h"
 #include "../works/put.h"
 #include "../write/files.h"
@@ -31,7 +31,6 @@ static int sides = 1, marks = 1, side_w = 190, finds;
 static unsigned saved_is;                /* (what the PDF was when it was last saved) */
 static int tidy;                         /* (something was taken out: what's saved is written anew, without it) */
 static struct stat seen_st;
-static int which;                        /* (goes up with each document) */
 static char say_[300];
 static int was_fit;                      /* (before the full screen) */
 static double was_zoom;
@@ -117,39 +116,28 @@ static int place_known(int v[5])
 	return ok;
 }
 
+/* (the colours, and what's in tenths of a point, as they're written) */
+static struct { int mark, pen, pen_width, text, text_size, book_size, fit; } now;
+static const Setting settings[] = {{"side", &sides, 0, 1, 1, 0}, {"side_width", &side_w, 140, 900, 190, 0}, {"marks", &marks, 0, 1, 1, 0}, {"mode", &mode, LIGHT, SEPIA, LIGHT, 0}, {"mark", &now.mark, 0, 0, 0, 1}, {"pen", &now.pen, 0, 0, 0, 1}, {"pen_width", &now.pen_width, 2, 400, 20, 0},
+	{"text", &now.text, 0, 0, 0, 1}, {"text_size", &now.text_size, 40, 2000, 120, 0}, {"book_size", &now.book_size, 60, 400, 120, 0}, {"book_sans", &book_sans, 0, 1, 1, 0}, {"fit", &now.fit, FIT_WHOLE, FIT_WHOLE, FIT_WIDE, 0}};
+static void settings_now(void)
+{
+	now.mark = (int)mark_color, now.pen = (int)pen_color, now.text = (int)text_color;
+	now.pen_width = (int)(pen_width * 10), now.text_size = (int)(text_size * 10), now.book_size = (int)(book_size * 10);
+	now.fit = full_on ? was_fit : fit_;
+}
 static void settings_save(void)
 {
-	char f[PATH_MAX];
-	config_path(f, sizeof f, "folio.conf");
-	Saving s;
-	if (save_open(&s, f) != 0)
-		return;
-	fprintf(s.f, "side=%d\nside_width=%d\nmarks=%d\nmode=%d\nmark=%06x\npen=%06x\npen_width=%d\ntext=%06x\ntext_size=%d\nbook_size=%d\nbook_sans=%d\nfit=%d\n", sides, side_w, marks, mode, mark_color, pen_color, (int)(pen_width * 10), text_color, (int)(text_size * 10), (int)(book_size * 10), book_sans, full_on ? was_fit : fit_);
-	save_close(&s);
+	settings_now();
+	settings_write("folio.conf", settings, LEN(settings));
 }
 static void settings_load(void)
 {
-	char f[PATH_MAX], l[100];
-	int v;
-	unsigned c;
-	config_path(f, sizeof f, "folio.conf");
-	FILE *i = fopen(f, "re");
-	while (i && fgets(l, sizeof l, i)) {
-		if (sscanf(l, "side=%d", &v) == 1) sides = v != 0;
-		else if (sscanf(l, "side_width=%d", &v) == 1) side_w = v < 140 || v > 900 ? 190 : v;
-		else if (sscanf(l, "marks=%d", &v) == 1) marks = v != 0;
-		else if (sscanf(l, "mode=%d", &v) == 1) mode = v < 0 || v > SEPIA ? LIGHT : v;
-		else if (sscanf(l, "mark=%x", &c) == 1) mark_color = c & 0xffffff;
-		else if (sscanf(l, "pen=%x", &c) == 1) pen_color = c & 0xffffff;
-		else if (sscanf(l, "pen_width=%d", &v) == 1) pen_width = v < 2 || v > 400 ? 2 : v / 10.0;
-		else if (sscanf(l, "text=%x", &c) == 1) text_color = c & 0xffffff;
-		else if (sscanf(l, "text_size=%d", &v) == 1) text_size = v < 40 || v > 2000 ? 12 : v / 10.0;
-		else if (sscanf(l, "book_size=%d", &v) == 1) book_size = v < 60 || v > 400 ? 12 : v / 10.0;
-		else if (sscanf(l, "book_sans=%d", &v) == 1) book_sans = v != 0;
-		else if (sscanf(l, "fit=%d", &v) == 1) fit_ = v == FIT_WHOLE ? FIT_WHOLE : FIT_WIDE;
-	}
-	if (i)
-		fclose(i);
+	settings_now();
+	settings_read("folio.conf", settings, LEN(settings));
+	mark_color = (uint32_t)now.mark, pen_color = (uint32_t)now.pen, text_color = (uint32_t)now.text;
+	pen_width = now.pen_width / 10.0, text_size = now.text_size / 10.0, book_size = now.book_size / 10.0;
+	fit_ = now.fit;
 }
 
 /* ---------- opened and closed ---------- */
@@ -176,7 +164,7 @@ static void closed(void)
 static void opened(const Source *s, const char *p, int again)   /* (again: it's the same one, changed on the disk) */
 {
 	int v[5];
-	src = s, which++;
+	src = s, filing_opened();
 	setf(path, sizeof path, "%s", p);
 	memset(&seen_st, 0, sizeof seen_st);
 	(void)stat(path, &seen_st);
@@ -200,7 +188,7 @@ static void opened(const Source *s, const char *p, int again)   /* (again: it's 
 	view_opened(page, y);
 	side_opened(), settings_save();
 	if (!again)
-		recent_note(p, "Deskpad Folio", "deskpad-folio %f");
+		filing_noted();
 	ui_timer(1500, looked, NULL);
 	win->on_resize(win);
 	win->focus = view;
@@ -357,7 +345,7 @@ static int save_to(const char *p)
 	saved_is = pdf_state(pdf);
 	setf(path, sizeof path, "%s", p);
 	(void)stat(path, &seen_st);
-	recent_note(path, "Deskpad Folio", "deskpad-folio %f");
+	filing_noted();
 	status_say(_("Saved."));
 	refresh();
 	return 0;
@@ -397,52 +385,21 @@ static void save(void)
 	(void)save_to(path);
 }
 
-/* what's to be done once the changes are let go of, and which they were */
-typedef struct { void (*then)(void); int of; unsigned state; } Question;
-static void unless_unsaved(void (*then)(void));
-static void answered(int yes, void *arg)
-{
-	Question q = *(Question *)arg;
-	free(arg);
-	if (typed_on())
-		typed_end(1);
-	if (yes && q.of == which && pdf && q.state == pdf_state(pdf))
-		q.then();
-	else if (yes)   /* (more was done meanwhile, or it's another document) */
-		unless_unsaved(q.then);
-}
-static void unless_unsaved(void (*then)(void))
-{
-	if (typed_on())
-		typed_end(1);
-	if (!unsaved()) {
-		then();
-		return;
-	}
-	Question *q = malloc(sizeof *q);
-	if (!q)
-		abort();
-	*q = (Question){then, which, pdf_state(pdf)};
-	ui_confirm(_("Deskpad Folio"), _("The document has changes that haven't been saved. Go on without saving them?"), "dialog-warning", _("Yes"), _("No"), answered, q);
-}
-
-static char next_path[PATH_MAX];
-static void next_open(void) { setf(wants, sizeof wants, "%s", ""), open_path(next_path); }
-static void picked(const char *p) { if (p && *p) setf(next_path, sizeof next_path, "%s", p), unless_unsaved(next_open); }
-static void folder(char *d, size_t n)
-{
-	if (*path)
-		setf(d, n, "%s", path);
-	else if (!config_user_dir("DOCUMENTS", "Documents", d, n))
-		setf(d, n, "%s", getenv("HOME") ? getenv("HOME") : "/");
-}
+static void open_other(const char *p) { setf(wants, sizeof wants, "%s", ""), open_path(p); }
 static void open_dialog(void)
 {
 	static const char *const exts[] = {".pdf", ".epub", ".cbz", ".djvu", ".djv", ".tif", ".tiff", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".avif", NULL};
-	char d[PATH_MAX];
-	folder(d, sizeof d);
-	file_browse(win, d, exts, "application-pdf", picked);
+	filing_browse(win, exts, "application-pdf");
 }
+
+static long state(void) { return unsaved() ? (long)pdf_state(pdf) * 2 + 1 : 0; }
+static int typed_in(void)
+{
+	if (typed_on())
+		typed_end(1);
+	return 1;
+}
+static const Filing filing = {.title = N_("Deskpad Folio"), .program = "deskpad-folio", .path = path, .state = state, .typed = typed_in, .open = open_other};
 
 /* ---------- printed ---------- */
 
@@ -798,7 +755,7 @@ static void picture_dialog(void)
 {
 	char d[PATH_MAX];
 	if (!config_user_dir("PICTURES", "Pictures", d, sizeof d))
-		folder(d, sizeof d);
+		works_place(path, d, sizeof d);
 	file_browse(win, d, image_exts, "image-x-generic", picture_picked);
 }
 
@@ -1350,7 +1307,7 @@ static int key(UiWindow *u, KeySym k, unsigned st)
 }
 
 static void quit_(void) { clip_keep(), ui_close(win); }
-static void closing(UiWindow *u) { (void)u, unless_unsaved(quit_); }
+static void closing(UiWindow *u) { (void)u, filing_unless_unsaved(quit_); }
 static int hook(XEvent *e) { return palette_event(e) || clip_event(e); }
 static void overlay(UiWindow *u, Surface *s) { palette_draw(u, s); }
 static void worked(Work *w)
@@ -1373,6 +1330,7 @@ int main(int argc, char **argv)
 	}
 	clip_init(ui_display());
 	ui_event_hook(hook);
+	filing_start(&filing);
 	settings_load();
 	ui_screen_size(&w, &h);
 	win = ui_window("Deskpad Folio", w > 1000 ? 940 : w - 60, h > 860 ? 780 : h - 90, 0);
