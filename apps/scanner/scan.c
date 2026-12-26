@@ -546,10 +546,11 @@ static void convert_done(int ok, const char *out, void *arg)
 	job = NULL;
 	kind = K_NONE;
 	unlink(scan_tmp);
+	if (!ok || cancelled)
+		unlink(scan_target);
 	if (quitting)
 		return;
 	if (!ok || cancelled) {
-		unlink(scan_target);
 		tool_error(out, scan_err, sizeof scan_err);
 		wizard_work_done(0, cancelled ? 0 : 1, cancelled, scan_err);
 		return;
