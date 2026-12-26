@@ -25,7 +25,6 @@ void file_dialog_set_many(void);
 /* ...and, with no owner of the caller's own, another program's window (its X id) for it to stay over */
 void file_dialog_set_parent(unsigned long xwin);
 int file_has_ext(const char *name, const char *const *exts);
-int file_trash(const char *path);   /* (to the Recycle Bin, as the dialogs' Delete does: 0 on success) */
 /* a choice of the caller's own under the type in the next Save As (Notepad's Encoding: its label, the items, the one
    chosen first); file_dialog_choice() then says which was chosen (in the saved callback, or after) */
 void file_dialog_set_choice(const char *label, const char *const *items, int n, int value);

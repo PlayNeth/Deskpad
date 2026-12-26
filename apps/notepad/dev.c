@@ -5,6 +5,7 @@
  * devdlg.c), run through the shell in the file's folder; what they print that names a file, a line and a column is
  * a place to go to (double-click, F4), and marks that line in its margin. The panels' dividers can be dragged. */
 #define _GNU_SOURCE
+#include "trash.h"
 #include "notepad.h"
 #include "browse.h"
 #include "config.h"
@@ -2068,7 +2069,7 @@ static void deleted(int yes, void *arg)
 {
 	char *path = arg;   /* (the one the question named: another may have been asked about since) */
 	if (yes && op_dev) {
-		if (file_trash(path) != 0)
+		if (file_trash(path, NULL, 0) != 0)
 			ui_message(_("Delete"), _("Couldn't delete the selected item."));
 		files_fill(op_dev);
 	}
