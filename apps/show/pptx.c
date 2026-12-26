@@ -437,6 +437,17 @@ static void text_in(In *in, const Node *body, const Node *const *from, int nfrom
 	}
 }
 
+static void recolored(In *in, Text *t, int from, uint32_t was, uint32_t is)   /* (its paragraphs' words, from that one on: those of one colour in another) */
+{
+	for (int i = from; i < t->n; i++)
+		for (int j = -1; j < t->p[i].nrun; j++) {
+			uint16_t *w = j < 0 ? &t->p[i].look : &t->p[i].run[j].look;
+			Look q = in->d->pool->look[*w];
+			if (q.color == was)
+				q.color = is, *w = doc_look(in->d->pool, &q);
+		}
+}
+
 /* ---------- shapes ---------- */
 
 static const Node *holder_in(const Part *p, const char *type, const char *idx, int by_idx)
@@ -514,13 +525,7 @@ static void table_in(In *in, const Node *t, Shape *s)
 				int had = s->text.n;
 				text_in(in, kid(k, "txBody"), from, 2, accent && top ? in->color[C_LIGHT1] : named(in, "tx1", 0), accent && top, &s->text, r, c);
 				if (accent && top)   /* (the style's, over the usual colour) */
-					for (int i = had; i < s->text.n; i++)
-						for (int j = -1; j < s->text.p[i].nrun; j++) {
-							uint16_t *w = j < 0 ? &s->text.p[i].look : &s->text.p[i].run[j].look;
-							Look q = in->d->pool->look[*w];
-							if (q.color == named(in, "tx1", 0))
-								q.color = in->color[C_LIGHT1], *w = doc_look(in->d->pool, &q);
-						}
+					recolored(in, &s->text, had, named(in, "tx1", 0), in->color[C_LIGHT1]);
 				if (s->text.n == had) {
 					Para *p = text_push(&s->text);
 					Look q = {.size = 36, .color = named(in, "tx1", 0), .back = AUTO_COLOR};
@@ -683,16 +688,8 @@ static void words_in_shape(In *in, const Node *n, const Node *ph, const Node *co
 		from[k++] = kid_at(chain[i], "txBody/lstStyle");
 	}
 	text_in(in, body, from, k, text_c, 0, &s->text, -1, 0);
-	if (own && !ph && text_c != named(in, "tx1", 0)) {   /* (a shape's own colour for its text, over the usual one) */
-		uint32_t usual = named(in, "tx1", 0);
-		for (int i = 0; i < s->text.n; i++)
-			for (int j = -1; j < s->text.p[i].nrun; j++) {
-				uint16_t *w = j < 0 ? &s->text.p[i].look : &s->text.p[i].run[j].look;
-				Look q = in->d->pool->look[*w];
-				if (q.color == usual)
-					q.color = text_c, *w = doc_look(in->d->pool, &q);
-			}
-	}
+	if (own && !ph && text_c != named(in, "tx1", 0))   /* (a shape's own colour for its text, over the usual one) */
+		recolored(in, &s->text, 0, named(in, "tx1", 0), text_c);
 }
 
 static void shape_in(In *in, const Node *n, const Group *g, int how, Taken take, void *arg, int deep)
