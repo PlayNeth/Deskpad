@@ -23,6 +23,8 @@
 
 void gyro_set(Gyro *g, const PadGyro *s)
 {
+	if (s->button != g->s.button)
+		g->button = 0;   /* (another switch: the old one's release wouldn't be heard) */
 	g->s = *s;
 }
 
