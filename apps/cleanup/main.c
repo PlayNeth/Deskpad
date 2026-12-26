@@ -505,7 +505,7 @@ static void cleaned(int ok, const char *out, void *arg)
 static void sure(int yes, void *arg)
 {
 	(void)arg;
-	if (!yes)
+	if (!yes || !win)   /* (the window closed meanwhile, or OK clicked twice and answered twice) */
 		return;
 	char t[500];
 	snprintf(t, sizeof t, _("Disk Cleanup is cleaning up files on %s."), vol_name);
