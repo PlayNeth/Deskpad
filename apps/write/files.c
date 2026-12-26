@@ -167,7 +167,7 @@ const char *pic_type(const char *kind) { return !strcmp(kind, "emf") || !strcmp(
 void look_font(Look *l, const char *name)
 {
 	memset(l->font, 0, sizeof l->font);
-	snprintf(l->font, sizeof l->font, "%s", name);
+	text_whole(l->font, sizeof l->font, name, strlen(name));
 }
 
 /* ---------- styles ---------- */
@@ -178,7 +178,7 @@ void op_add(Ops *l, int op, int32_t v, int32_t w, const char *s)
 		abort();
 	l->o[l->n] = (Op){.op = (uint8_t)op, .v = v, .w = w};
 	if (s)
-		snprintf(l->o[l->n].s, sizeof l->o->s, "%s", s);
+		text_whole(l->o[l->n].s, sizeof l->o->s, s, strlen(s));
 	l->n++;
 }
 

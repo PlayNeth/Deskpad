@@ -303,7 +303,7 @@ static void group_end(In *in)
 		picture_end(in);
 		*S = keep;
 	} else if (was.dest == D_TITLE && S->dest != D_TITLE)
-		snprintf(in->d->title, sizeof in->d->title, "%.250s", buf_str(&in->name)), in->name.n = 0;
+		text_whole(in->d->title, 250, buf_str(&in->name), in->name.n), in->name.n = 0;
 	else if (was.dest == D_STYLES && S->dest == D_STYLES && in->name.n) {
 		char *q = strchr(in->name.p, ';');
 		if (q)
@@ -378,7 +378,7 @@ static void note_begin(In *in)
 	int numbered = p->n >= 3 && l.field == FIELD_NOTE && !l.note, n;
 	char own[16] = "";
 	if (!numbered && p->n && l.flags & L_SUP && !l.field && !l.pic)
-		snprintf(own, sizeof own, "%.*s", p->n - last, p->t + last);
+		text_whole(own, sizeof own, p->t + last, (size_t)(p->n - last));
 	if (!(n = doc_note(d, 0, own))) {
 		s->dest = D_SKIP, d->lost |= LOST_NOTES;
 		return;
@@ -731,7 +731,7 @@ typedef struct {
 static void font_named(In *in)
 {
 	in->name.p[strcspn(in->name.p, ";")] = 0;
-	snprintf(in->font[in->nfont - 1].name, sizeof in->font->name, "%s", in->name.p), in->name.n = 0;
+	text_whole(in->font[in->nfont - 1].name, sizeof in->font->name, in->name.p, strlen(in->name.p)), in->name.n = 0;
 }
 
 static void letter_by_number(Reader *r, long v)

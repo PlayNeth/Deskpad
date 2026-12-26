@@ -247,7 +247,7 @@ static void theme_in(In *in)
 		else if (!strcmp(n, "minorFont"))
 			which = k == XML_START ? 2 : 0;
 		else if (which && k == XML_START && !strcmp(n, "latin") && (t = xml_at(&x, "typeface")) && *t)
-			snprintf(which == 1 ? in->major : in->minor, sizeof in->major, "%s", t);
+			text_whole(which == 1 ? in->major : in->minor, sizeof in->major, t, strlen(t));
 		else if (!strcmp(n, "lnStyleLst"))
 			lines = k == XML_START;
 		else if (lines && k == XML_START && nline < 3 && !strcmp(n, "ln"))
@@ -301,7 +301,7 @@ static void styles_in(In *in)
 				s->kind = *t == 'p' ? 'p' : *t == 'c' ? 'c' : *t == 't' ? 't' : 'n', s->mine = -1;
 				for (int i = 0; i < PARTS; i++)
 					s->part[i].fill = AUTO_COLOR;
-				snprintf(s->id, sizeof s->id, "%s", xml_at(&x, "styleId"));
+				v = xml_at(&x, "styleId"), text_whole(s->id, sizeof s->id, v, strlen(v));
 			}
 		} else if (!strcmp(n, "tblStylePr")) {
 			static const char *const names[PARTS] = {"", "band1Vert", "band2Vert", "band1Horz", "band2Horz", "lastCol", "firstCol", "lastRow", "firstRow"};
@@ -315,9 +315,9 @@ static void styles_in(In *in)
 		else if (!strcmp(n, "rPr"))
 			letters = k == XML_START;
 		else if (k == XML_START && s && !strcmp(n, "name") && (v = xml_at(&x, "val")))
-			snprintf(s->name, sizeof s->name, "%s", v);
+			text_whole(s->name, sizeof s->name, v, strlen(v));
 		else if (k == XML_START && s && !strcmp(n, "basedOn") && (v = xml_at(&x, "val")))
-			snprintf(s->base, sizeof s->base, "%s", v);
+			text_whole(s->base, sizeof s->base, v, strlen(v));
 		else if (k == XML_START && s && bord == 1 && s->kind == 't') {
 			uint32_t c = 0;
 			int w = border(&x, &c);
@@ -413,7 +413,7 @@ static void numbering_in(In *in)
 			else if (v->kind == N_BULLET && !strcmp(t, "o"))
 				snprintf(v->text, sizeof v->text, "\xe2\x97\xa6");
 			else
-				snprintf(v->text, sizeof v->text, "%s", t);
+				text_whole(v->text, sizeof v->text, t, strlen(t));
 		} else if (v && !strcmp(n, "ind")) {
 			v->left = num_at(&x, "left", num_at(&x, "start", v->left));
 			v->hang = num_at(&x, "hanging", -num_at(&x, "firstLine", 0));
@@ -471,7 +471,7 @@ static void styles_mine(In *in)
 			m = d->nstyle - 1;
 		}
 		Style *t = &d->style[m];
-		snprintf(t->id, sizeof t->id, "%s", w->id);
+		strcpy(t->id, w->id);   /* (as much room as it has there) */
 		t->look = l, t->set = s, t->outline = 0;
 		style_on(in, w, &t->look, &t->set, 0);
 		int deep = 0;
@@ -664,7 +664,7 @@ static void called(Shape *s, const Node *n)   /* (its name, and what it shows) *
 {
 	const char *v;
 	if ((v = at(n, "name")))
-		snprintf(s->name, sizeof s->name, "%.63s", v);
+		text_whole(s->name, sizeof s->name, v, strlen(v));
 	if (((v = at(n, "descr")) || (v = at(n, "alt"))) && *v && !s->alt && !(s->alt = strdup(v)))
 		abort();
 }
@@ -1073,8 +1073,8 @@ static Drawn *vml_one(In *in, const Node *n, const Group *g, const Node **pic)
 	if (of_style(st, "rotation", t, sizeof t))
 		s->turn = strtod(t, NULL) / (strstr(t, "fd") ? 65536 : 1), s->turn = sound(s->turn, 1e6) ? fmod(fmod(s->turn, 360) + 360, 360) : 0;
 	called(s, n);
-	if (at(n, "id") && !*s->name && *at(n, "id") != '_')
-		snprintf(s->name, sizeof s->name, "%.63s", at(n, "id"));
+	if ((v = at(n, "id")) && !*s->name && *v != '_')
+		text_whole(s->name, sizeof s->name, v, strlen(v));
 	if (kid(n, "imagedata")) {
 		int p = picture_by(in, at(kid(n, "imagedata"), "r:id"));
 		s->fill = (Paint){.kind = PAINT_PIC, .pic = p}, in->d->lost |= p ? 0 : LOST_SHAPES;
@@ -1475,7 +1475,7 @@ static void letters_setting(Body *u, const Xml *x, const char *n)
 {
 	const char *v;
 	if (!strcmp(n, "rStyle") && (v = xml_at(x, "val")))
-		snprintf(u->rstyle, sizeof u->rstyle, "%s", v);
+		text_whole(u->rstyle, sizeof u->rstyle, v, strlen(v));
 	else if (!strcmp(n, "shd"))
 		op_add(&u->rp, O_BACK, (int32_t)shade(x), 0, NULL);
 	else
@@ -1669,7 +1669,7 @@ static void body_part(Body *u, Xml *x, const char *n, int go)
 			op_add(&u->mark, O_BACK, (int32_t)shade(x), 0, NULL);
 	} else if (u->ppr && go) {
 		if (!strcmp(n, "pStyle") && (v = xml_at(x, "val")))
-			snprintf(u->pstyle, sizeof u->pstyle, "%s", v);
+			text_whole(u->pstyle, sizeof u->pstyle, v, strlen(v));
 		else if (!strcmp(n, "shd"))
 			op_add(&u->pp, O_FILL, (int32_t)shade(x), 0, NULL);
 		else if (strcmp(n, "tab") || u->tabs)

@@ -1,6 +1,6 @@
 /* The document (text.h): its pools, its paragraphs, and undoing. */
 #include "../../common/i18n.h"
-#include "text.h"
+#include "files.h"
 #include "util.h"
 
 #include <fribidi.h>
@@ -303,7 +303,7 @@ Style *doc_style(Doc *d, const char *name, const char *id)
 	d->style = grown(d->style, (size_t)(d->nstyle + 1) * sizeof *d->style);
 	Style *s = &d->style[d->nstyle++];
 	memset(s, 0, sizeof *s);
-	snprintf(s->name, sizeof s->name, "%s", name), snprintf(s->id, sizeof s->id, "%s", id);
+	text_whole(s->name, sizeof s->name, name, strlen(name)), text_whole(s->id, sizeof s->id, id, strlen(id));
 	s->look = (Look){.size = 22, .color = AUTO_COLOR, .back = AUTO_COLOR};
 	s->set = (Set){.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR, .style = (uint16_t)(d->nstyle - 1)};
 	return s;

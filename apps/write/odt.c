@@ -316,10 +316,10 @@ static int list_by(In *in, const char *n, int anew)
 static void unnamed(char *out, size_t n, const char *s)
 {
 	size_t k = 0;
-	for (; *s && k + 1 < n; s++)
+	for (; *s && k + 2 < n; s++)
 		if (*s == '_' && isxdigit((unsigned char)s[1]) && isxdigit((unsigned char)s[2]) && s[3] == '_') {
 			char h[3] = {s[1], s[2], 0};
-			out[k++] = (char)strtoul(h, NULL, 16), s += 3;
+			k += (size_t)utf8_put((uint32_t)strtoul(h, NULL, 16), out + k), s += 3;
 		} else
 			out[k++] = *s;
 	out[k] = 0;
@@ -349,7 +349,7 @@ static void styles_mine(In *in)
 		if (m < 0) {
 			if (d->nstyle >= 400)
 				continue;
-			char name[64];
+			char name[sizeof o->show];
 			unnamed(name, sizeof name, o->show);
 			(void)doc_style(d, name, o->name);
 			m = d->nstyle - 1;
@@ -511,7 +511,7 @@ static Drawn *shape_in(In *in, const Node *n, Goes *o)
 	if (box && (!g.fill || !strcmp(g.fill, "none")) && o->back && col(o->back) != AUTO_COLOR)
 		s->fill = paint_solid(col(o->back));
 	if (at(n, "name"))
-		snprintf(s->name, sizeof s->name, "%.63s", at(n, "name"));
+		text_whole(s->name, sizeof s->name, at(n, "name"), strlen(at(n, "name")));
 	if (desc && desc->kid && desc->kid->text && !(s->alt = strdup(desc->kid->text)))
 		abort();
 	if ((text = words_of(n)) > 0) {
