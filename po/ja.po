@@ -1715,6 +1715,12 @@ msgstr "効果"
 msgid " (main screen)"
 msgstr " (メイン画面)"
 
+msgid "Main screen, with the taskbar"
+msgstr "メイン画面 (タスク バーを表示)"
+
+msgid "The main display couldn't be changed."
+msgstr "メイン画面を変更できませんでした。"
+
 #: apps/cpl/display.c:678
 msgid "Screen area"
 msgstr "画面の領域"

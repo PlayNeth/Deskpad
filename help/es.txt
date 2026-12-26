@@ -576,7 +576,7 @@ Propiedades de Pantalla cambia el aspecto del escritorio. Haga clic con el botó
 - Fondo: la imagen o el color del escritorio.
 - Protector de pantalla: lo que se muestra cuando el equipo se deja sin usar, y al cabo de cuánto tiempo.
 - Apariencia: los colores y las fuentes de las ventanas, y los temas que usan los demás programas. Iconos clásicos, junto a la lista de iconos, recupera los dibujados píxel a píxel, como en Windows 2000. La pantalla de inicio de sesión de Deskpad cambia también, una vez indicada la contraseña del administrador.
-- Configuración: la resolución y la frecuencia de actualización de la pantalla, y cómo se organizan varios monitores.
+- Configuración: la resolución y la frecuencia de actualización de la pantalla, el tamaño de lo que se ve y, con varios monitores, cuál es el principal (el que tiene la barra de tareas y el menú Inicio).
 ! deskpad-control display | Abrir Propiedades de Pantalla
 
 @ sounds | Sonido y volumen | sonido; volumen; silencio; altavoces; micrófono; audio

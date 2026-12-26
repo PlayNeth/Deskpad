@@ -1,6 +1,7 @@
 /* The monitors (monitors.h). */
 #include "monitors.h"
 
+#include <X11/Xatom.h>
 #include <X11/extensions/Xrandr.h>
 
 #define MOST 16
@@ -62,4 +63,23 @@ MonRect mon_pointer(Display *dpy)
 	Window r, c;
 	XQueryPointer(dpy, DefaultRootWindow(dpy), &r, &c, &x, &y, &wx, &wy, &mask);
 	return mon_at(dpy, x, y);
+}
+
+MonRect mon_free(Display *dpy, int x, int y)
+{
+	MonRect m = mon_at(dpy, x, y), best = m;
+	Atom type, areas = XInternAtom(dpy, "_GTK_WORKAREAS_D0", True);   /* (every desktop's are the same) */
+	int fmt;
+	unsigned long n = 0, after;
+	unsigned char *data = NULL;
+	if (areas && XGetWindowProperty(dpy, DefaultRootWindow(dpy), areas, 0, 4 * MOST, False, XA_CARDINAL, &type, &fmt, &n,
+	                                &after, &data) == Success && data && fmt == 32)
+		for (long *v = (long *)data; n >= 4; n -= 4, v += 4)
+			if (v[0] >= m.x && v[1] >= m.y && v[0] + v[2] <= m.x + m.w && v[1] + v[3] <= m.y + m.h && v[2] > 0 && v[3] > 0) {
+				best.x = (int)v[0], best.y = (int)v[1], best.w = (int)v[2], best.h = (int)v[3];
+				break;
+			}
+	if (data)
+		XFree(data);
+	return best;
 }

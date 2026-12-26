@@ -284,6 +284,12 @@ msgstr "Vídeo:"
 msgid " (main screen)"
 msgstr " (tela principal)"
 
+msgid "Main screen, with the taskbar"
+msgstr "Tela principal, com a barra de tarefas"
+
+msgid "The main display couldn't be changed."
+msgstr "Não foi possível mudar a tela principal."
+
 #: cpl/display.c:486
 msgid "Screen area"
 msgstr "Área da tela"

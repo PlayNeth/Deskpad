@@ -147,7 +147,7 @@ int tray_tail_width(void)
    placed where the taskbar's flip puts their place) */
 static int bar_x(int x, int w)
 {
-	return wm_rtl ? sw - wm_px(x + w) : wm_px(x);
+	return wm_rtl ? taskbar_mon()->w - wm_px(x + w) : wm_px(x);
 }
 
 /* one window's shown icons at (x, y) bar-relative, in the array's order (see dock): left to right, or right to left
@@ -339,10 +339,11 @@ static void panel_open(void)
 	XTranslateCoordinates(dpy, arrow, root, 0, 0, &ax, &ay, &child);
 	int pw = wm_px(panel_w), ph = wm_px(panel_h);   /* (its window: the screen's pixels) */
 	int x = ax + wm_px(ARROW_W) / 2 - pw / 2, y = settings.tb_edge == EDGE_TOP ? ay + ICON + wm_px(8) : ay - ph - wm_px(6);
-	if (x + pw > sw)
-		x = sw - pw;
-	if (x < 0)
-		x = 0;
+	const MonRect *m = taskbar_mon();
+	if (x + pw > m->x + m->w)
+		x = m->x + m->w - pw;
+	if (x < m->x)
+		x = m->x;
 	XSetWindowAttributes a = {0};
 	a.override_redirect = True;
 	a.background_pixel = pixel(C_FACE);

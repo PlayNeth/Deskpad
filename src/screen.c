@@ -82,6 +82,12 @@ void display_restore(void)
 		         at ? at + 1 : "");
 		append(cmd, sizeof cmd, &k, line);
 	}
+	const char *mainly = config_get(c, "display", "main", "");   /* (the taskbar's) */
+	if (safe(mainly)) {
+		char line[1400];
+		snprintf(line, sizeof line, "xrandr --output %.200s --primary 2>/dev/null; ", mainly);
+		append(cmd, sizeof cmd, &k, line);
+	}
 	config_free(c);
 	if (k)
 		spawn(cmd);

@@ -119,7 +119,7 @@ void tb_window_list(const Group *g, int x)
 		n++;
 	}
 	wl_n = n;
-	menu_popup(items, n, x, settings.tb_edge == EDGE_TOP ? TASKBAR_H : sh - TASKBAR_H);
+	menu_popup(items, n, x, tb_popup_y());
 }
 
 static void ctx_launch(const MenuItem *it)
@@ -301,7 +301,7 @@ void tb_group_context(const Group *g, int x)
 		items[n++] = (MenuItem){.label = g->nwin > 1 ? _("Close all windows") : _("Close window"), .action = ctx_close_all};
 	}
 	if (n)
-		menu_popup(items, n, x, settings.tb_edge == EDGE_TOP ? TASKBAR_H : sh - TASKBAR_H);
+		menu_popup(items, n, x, tb_popup_y());
 }
 
 /* draws the program buttons from x up to `limit` */
@@ -729,9 +729,10 @@ void taskbar_start_menu(void)
 	}
 	XRaiseWindow(dpy, tb_bar);   /* (a taskbar windows may cover comes up with its Start menu) */
 	taskbar_draw();
-	int mx = wm_rtl ? sw - 2 : 2;   /* (right to left: from Start at the right end, its right edge there) */
-	int my = settings.tb_edge == EDGE_TOP ? TASKBAR_H : sh - TASKBAR_H + 2;
+	const MonRect *m = taskbar_mon();
+	int mx = wm_rtl ? m->x + m->w - 2 : m->x + 2;   /* (right to left: from Start at the right end, its right edge there) */
+	int my = settings.tb_edge == EDGE_TOP ? tb_popup_y() : tb_popup_y() + 2;
 	if (tb_is_vertical())   /* (beside Start, at the bar's top) */
-		mx = settings.tb_edge == EDGE_LEFT ? TASKBAR_SIDE_W : sw - TASKBAR_SIDE_W, my = 2;
+		mx = settings.tb_edge == EDGE_LEFT ? m->x + TASKBAR_SIDE_W : m->x + m->w - TASKBAR_SIDE_W, my = m->y + 2;
 	menu_open(items, n, mx, my, tb_start_closed);
 }

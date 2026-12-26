@@ -15,6 +15,7 @@
 #include "hotkeys.h"
 #include "i18n.h"
 #include "icons.h"
+#include "monitors.h"
 #include "ui.h"
 #include "sys.h"
 #include "util.h"
@@ -53,7 +54,7 @@ enum { T_WIFI, T_BT, T_MUTE, T_DND, T_AWAKE, T_NET, T_SHOT, T_SETTINGS, NTILES }
 
 static Display *dpy;
 static Window root, panel;
-static Atom a_workarea, a_shot_taken;
+static Atom a_shot_taken;
 static int shot_wait;   /* (a screenshot asked for from the panel: it closes once that's read the screen) */
 static Surface pbuf;
 static Hist hist[MAX_HIST];
@@ -689,26 +690,12 @@ static void panel_draw(void)
 /* the panel's place: the right of the monitor the icon's on, from its top down to the taskbar */
 static void panel_place(void)
 {
-	int left, top, right, bottom, x = 0, y = 0;
+	int x = 0, y = 0;
 	Window child;
 	XTranslateCoordinates(dpy, balloon.win, root, 0, 0, &x, &y, &child);
-	notify_monitor(x, y, &left, &top, &right, &bottom);
-	int mon_right = right, mon_bottom = bottom;
-	bottom -= 30;
-	Atom type;
-	int fmt;
-	unsigned long n, after;
-	unsigned char *data = NULL;
-	if (XGetWindowProperty(dpy, root, a_workarea, 0, 4, False, XA_CARDINAL, &type, &fmt, &n, &after, &data) == Success &&
-	    data && fmt == 32 && n >= 4) {
-		long *v = (long *)data;
-		right = dlx((int)(v[0] + v[2])), bottom = dlx((int)(v[1] + v[3]));
-	}
-	if (data)
-		XFree(data);
-	right = imin(right, mon_right), bottom = imin(bottom, mon_bottom);
-	pw = PANEL_W, ph = bottom - top;
-	px = right - pw, py = top;
+	MonRect m = mon_free(dpy, x, y);
+	pw = PANEL_W, ph = dlx(m.y + m.h) - dlx(m.y);
+	px = dlx(m.x + m.w) - pw, py = dlx(m.y);
 }
 
 static void read_settings(void)
@@ -973,7 +960,6 @@ void center_start(int (*invoke)(uint32_t id))
 	dpy = ui_display();
 	root = DefaultRootWindow(dpy);
 	invoke_live = invoke;
-	a_workarea = XInternAtom(dpy, "_NET_WORKAREA", False);
 	read_settings();
 	load();
 	balloon.title = _("Action Center");

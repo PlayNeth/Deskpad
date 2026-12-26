@@ -1730,6 +1730,12 @@ msgstr "التأثيرات"
 msgid " (main screen)"
 msgstr " (الشاشة الرئيسية)"
 
+msgid "Main screen, with the taskbar"
+msgstr "الشاشة الرئيسية، وعليها شريط المهام"
+
+msgid "The main display couldn't be changed."
+msgstr "تعذر تغيير الشاشة الرئيسية."
+
 #: apps/cpl/display.c:678
 msgid "Screen area"
 msgstr "ناحية الشاشة"

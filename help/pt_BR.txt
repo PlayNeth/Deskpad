@@ -576,7 +576,7 @@ As Propriedades de Vídeo mudam a aparência da área de trabalho. Clique com o 
 - Plano de fundo: a imagem ou a cor da área de trabalho.
 - Proteção de tela: o que aparece quando o computador fica parado, e depois de quanto tempo.
 - Aparência: as cores e as fontes das janelas, e os temas usados pelos outros programas. Ícones clássicos, ao lado da lista de ícones, traz de volta os desenhados pixel a pixel, como no Windows 2000. A tela de login do Deskpad muda junto, depois de informada a senha do administrador.
-- Configurações: a resolução e a taxa de atualização da tela, e a disposição de vários monitores.
+- Configurações: a resolução e a taxa de atualização da tela, o tamanho do que aparece nela e, com vários monitores, qual é o principal (o da barra de tarefas e do menu Iniciar).
 ! deskpad-control display | Abrir as Propriedades de Vídeo
 
 @ sounds | Som e volume | som; volume; mudo; alto-falantes; microfone; áudio

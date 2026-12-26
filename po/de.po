@@ -1718,6 +1718,12 @@ msgstr "Effekte"
 msgid " (main screen)"
 msgstr " (Hauptbildschirm)"
 
+msgid "Main screen, with the taskbar"
+msgstr "Hauptbildschirm, mit der Taskleiste"
+
+msgid "The main display couldn't be changed."
+msgstr "Der Hauptbildschirm konnte nicht geändert werden."
+
 #: apps/cpl/display.c:678
 msgid "Screen area"
 msgstr "Bildschirmauflösung"

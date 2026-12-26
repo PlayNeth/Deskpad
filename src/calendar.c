@@ -220,10 +220,11 @@ void calendar_toggle(int x, int y)
 	menu_close();
 	this_month();
 	hot = -1;
+	const MonRect *m = taskbar_mon();
 	int wx = wm_rtl ? x : x - wm_px(W), wy = y - wm_px(H);
-	wx = wm_rtl && wx + wm_px(W) > sw ? sw - wm_px(W) : wx;
-	wx = wx < 0 ? 0 : wx;
-	wy = wy < 0 ? 0 : wy;
+	wx = wm_rtl && wx + wm_px(W) > m->x + m->w ? m->x + m->w - wm_px(W) : wx;
+	wx = wx < m->x ? m->x : wx;
+	wy = wy < m->y ? m->y : wy;
 	XSetWindowAttributes a = {0};
 	a.override_redirect = True;
 	a.save_under = True;

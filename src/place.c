@@ -11,23 +11,51 @@
 /* ---------- the monitors ---------- */
 
 #define MAX_MONS 16
-typedef struct { int x, y, w, h; } Mon;
-static Mon mons[MAX_MONS];
-static int nmons;
+static MonRect mons[MAX_MONS];
+static int nmons, main_mon;   /* (main_mon: the one the taskbar is on) */
 
-void monitors_update(void)
+static int same_place(const MonRect *a, const MonRect *b)
 {
-	MonRect m[MAX_MONS];
-	nmons = mon_read(dpy, sw, sh, m, MAX_MONS);
-	for (int i = 0; i < nmons; i++)
-		mons[i] = (Mon){m[i].x, m[i].y, m[i].w, m[i].h};
+	return a->x == b->x && a->y == b->y && a->w == b->w && a->h == b->h;
+}
+
+/* as they are now; 1 when that isn't as they were */
+int monitors_update(void)
+{
+	MonRect was[MAX_MONS], main_is;
+	int nwas = nmons, main_was = main_mon, at = 0;
+	memcpy(was, mons, sizeof was);
+	memset(mons, 0, sizeof mons);
+	nmons = mon_read(dpy, sw, sh, mons, MAX_MONS);
+	for (int i = nmons - 1; i >= 0; i--)   /* (none said to be the main one: the first the server lists) */
+		if (mons[i].primary)
+			at = i;
+	main_is = mons[at];
+	for (int i = 0; i < nmons; i++)   /* (mirrored, two that show the same are one) */
+		for (int k = i + 1; k < nmons; k++)
+			if (same_place(&mons[i], &mons[k]))
+				mons[k--] = mons[--nmons];
 	/* (left to right, then top to bottom: the order Super+Shift+arrows goes in) */
 	for (int i = 1; i < nmons; i++)
 		for (int k = i; k > 0 && (mons[k].x < mons[k - 1].x || (mons[k].x == mons[k - 1].x && mons[k].y < mons[k - 1].y));
 		     k--) {
-			Mon t = mons[k];
+			MonRect t = mons[k];
 			mons[k] = mons[k - 1], mons[k - 1] = t;
 		}
+	for (main_mon = nmons - 1; main_mon > 0 && !same_place(&mons[main_mon], &main_is); main_mon--)
+		;
+	return nmons != nwas || main_mon != main_was || memcmp(was, mons, sizeof was) != 0;
+}
+
+/* the monitor the taskbar is on: the main one, as Display Settings has it */
+const MonRect *taskbar_mon(void)
+{
+	return &mons[main_mon];
+}
+
+int taskbar_mon_index(void)
+{
+	return main_mon;
 }
 
 int monitor_count(void)
@@ -62,17 +90,45 @@ void monitor_rect(int m, int *x, int *y, int *w, int *h)
 	*x = mons[m].x, *y = mons[m].y, *w = mons[m].w, *h = mons[m].h;
 }
 
-/* its part of the work area (the taskbar's strip off it) */
+/* what's free of it for windows: the strip of the taskbar that's on it left out, when that's kept on top of them */
 void monitor_area(int m, int *x, int *y, int *w, int *h)
 {
-	int ax, ay, aw, ah, mx, my, mw, mh;
-	workarea(&ax, &ay, &aw, &ah);
-	monitor_rect(m, &mx, &my, &mw, &mh);
-	int x0 = mx > ax ? mx : ax, y0 = my > ay ? my : ay;
-	int x1 = mx + mw < ax + aw ? mx + mw : ax + aw, y1 = my + mh < ay + ah ? my + mh : ay + ah;
-	if (x1 <= x0 || y1 <= y0)   /* (a monitor outside the work area: all of it) */
-		x0 = mx, y0 = my, x1 = mx + mw, y1 = my + mh;
-	*x = x0, *y = y0, *w = x1 - x0, *h = y1 - y0;
+	if (m < 0 || m >= nmons)
+		m = 0;
+	monitor_rect(m, x, y, w, h);
+	int edge = settings.tb_edge;
+	if (!settings.always_on_top)
+		return;
+	if (m != main_mon) {   /* (the other monitors' have the top or the bottom, and don't hide) */
+		if (!settings.multi_monitor)
+			return;
+		edge = edge == EDGE_TOP ? EDGE_TOP : EDGE_BOTTOM;
+	} else if (settings.auto_hide)
+		return;
+	if (edge == EDGE_LEFT || edge == EDGE_RIGHT) {
+		*w -= TASKBAR_SIDE_W;
+		if (edge == EDGE_LEFT)
+			*x += TASKBAR_SIDE_W;
+	} else {
+		*h -= TASKBAR_H;
+		if (edge == EDGE_TOP)
+			*y += TASKBAR_H;
+	}
+}
+
+/* what's free around a place on the screen: all there is of the monitors it's on (of the nearest, on none) */
+void area_around(int x, int y, int w, int h, int *ax, int *ay, int *aw, int *ah)
+{
+	monitor_area(monitor_at(x + w / 2, y + h / 2), ax, ay, aw, ah);
+	int x0 = *ax, y0 = *ay, x1 = x0 + *aw, y1 = y0 + *ah;
+	for (int i = 0; i < nmons; i++)
+		if (x < mons[i].x + mons[i].w && x + w > mons[i].x && y < mons[i].y + mons[i].h && y + h > mons[i].y) {
+			int mx, my, mw, mh;
+			monitor_area(i, &mx, &my, &mw, &mh);
+			x0 = mx < x0 ? mx : x0, y0 = my < y0 ? my : y0;
+			x1 = mx + mw > x1 ? mx + mw : x1, y1 = my + mh > y1 ? my + mh : y1;
+		}
+	*ax = x0, *ay = y0, *aw = x1 - x0, *ah = y1 - y0;
 }
 
 /* ---------- the snap outline ---------- */

@@ -500,8 +500,8 @@ void frame_motion(XMotionEvent *e)
 		c->y = drag.y + dy;
 		/* keep a piece of the caption reachable */
 		int ax, ay, aw, ah, l, r, t, b;
-		workarea(&ax, &ay, &aw, &ah);
 		frame_extents(c, &l, &r, &t, &b);
+		monitor_area(monitor_at(e->x_root, c->y - t), &ax, &ay, &aw, &ah);   /* (the one it's on) */
 		if (c->y - t < ay)
 			c->y = ay + t;
 		if (c->y > ay + ah - 8)

@@ -132,7 +132,7 @@ void dpi_restore(void)
 			return;
 		}
 		a_dpi = XInternAtom(dpy, "DPI", False);
-		XRRSelectInput(dpy, root, RROutputPropertyNotifyMask | RROutputChangeNotifyMask);
+		XRRSelectInput(dpy, root, RROutputPropertyNotifyMask | RROutputChangeNotifyMask | RRScreenChangeNotifyMask);
 	}
 	if (rr_event == -2)
 		return;
@@ -159,9 +159,14 @@ void dpi_restore(void)
 	publish();
 }
 
-/* RandR's events: a DPI property changed (by anyone), a display plugged in or out */
+/* RandR's events: a DPI property changed (by anyone), a display plugged in or out, moved or made the main one */
 int dpi_handle(XEvent *e)
 {
+	if (rr_event >= 0 && e->type == rr_event + RRScreenChangeNotify) {
+		XRRUpdateConfiguration(e);
+		monitors_changed();
+		return 1;
+	}
 	if (rr_event < 0 || e->type != rr_event + RRNotify)
 		return 0;
 	XRRNotifyEvent *n = (XRRNotifyEvent *)e;

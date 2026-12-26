@@ -1715,6 +1715,12 @@ msgstr "效果"
 msgid " (main screen)"
 msgstr " （主螢幕）"
 
+msgid "Main screen, with the taskbar"
+msgstr "主螢幕（顯示工作列）"
+
+msgid "The main display couldn't be changed."
+msgstr "無法變更主螢幕。"
+
 #: apps/cpl/display.c:678
 msgid "Screen area"
 msgstr "螢幕區域"

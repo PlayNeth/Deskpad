@@ -23,13 +23,14 @@ static Output outs[MAX_OUTPUTS];
 static int nouts;
 
 static UiSheet *sheet;
-static Widget *monitor_pic, *out_combo, *res_slider, *res_label, *rate_combo, *dpi_combo, *dpi_note;
+static Widget *monitor_pic, *out_combo, *main_check, *res_slider, *res_label, *rate_combo, *dpi_combo, *dpi_note;
 static int dpi_now[MAX_OUTPUTS], dpi_want[MAX_OUTPUTS];   /* (each display's DPI: as it is, as chosen; 0: none) */
 static int dpi_own;                                       /* (the scaling list's last entry, when it's none of the usual) */
 static int per_display;                                   /* (the X server has the DPI property: XLibre) */
 static const int dpis[] = {96, 120, 144, 168, 192, 240, 288};
 #define NDPIS ((int)(sizeof dpis / sizeof *dpis))
 static int sel_out;            /* the output shown (index into outs) */
+static int main_out;           /* the main one, as it is or as chosen (-1: none is) */
 static int mode_touched;       /* (a resolution or a rate was picked for it: only then does Apply set one) */
 
 /* the confirmation after a change, and what to go back to */
@@ -43,6 +44,14 @@ static struct { char name[64], mode[48]; double rate; } before;
 static void query(void)
 {
 	nouts = xrandr_query(outs, MAX_OUTPUTS);
+}
+
+static int main_now(void)
+{
+	for (int i = 0; i < nouts; i++)
+		if (outs[i].primary)
+			return i;
+	return -1;
 }
 
 static int set_mode(const char *name, const char *mode, double rate)
@@ -201,9 +210,49 @@ static void apply_dpi(void)
 	config_free(c);
 }
 
+static void list_outputs(void);
+static void show_output(void);
+
+/* the main one: the taskbar's; now, and again at each login */
+static void apply_main(void)
+{
+	if (main_out < 0 || main_out == main_now() || !xrandr_safe_name(outs[main_out].name))
+		return;
+	char cmd[128], path[1024];
+	snprintf(cmd, sizeof cmd, "xrandr --output %s --primary", outs[main_out].name);
+	if (system(cmd) != 0) {
+		main_out = main_now();
+		ui_message(_("Display Properties"), _("The main display couldn't be changed."));
+	} else {
+		for (int i = 0; i < nouts; i++)
+			outs[i].primary = i == main_out;
+		Config *c = cpl_deskpad_config(path, sizeof path);
+		config_set(c, "display", "main", outs[main_out].name);
+		config_save(c, path);
+		config_free(c);
+	}
+	if (sheet) {
+		list_outputs();
+		show_output();
+		ui_redraw(sheet->win);
+	}
+}
+
 static Output *cur(void)
 {
 	return nouts ? &outs[sel_out] : NULL;
+}
+
+static void list_outputs(void)
+{
+	const char *names[MAX_OUTPUTS];
+	char labels[MAX_OUTPUTS][64];
+	for (int i = 0; i < nouts; i++) {
+		snprintf(labels[i], sizeof labels[i], "%.40s%s", outs[i].name, outs[i].primary ? _(" (main screen)") : "");
+		names[i] = labels[i];
+	}
+	ui_set_items(out_combo, names, nouts);
+	out_combo->value = nouts ? sel_out : -1;
 }
 
 static void show_rates(void)
@@ -257,6 +306,8 @@ static void show_output(void)
 	/* (a connected screen that's switched off: turning it on belongs with the layout, later) */
 	res_slider->disabled = o->nmodes < 2 || !o->active;
 	rate_combo->disabled = !o->active;
+	main_check->value = sel_out == main_out;
+	main_check->disabled = !o->active || sel_out == main_now();   /* (the one there is stays till another's chosen) */
 	show_size_label();
 	show_rates();
 	show_dpi();
@@ -310,6 +361,13 @@ static void rate_chosen(Widget *wd)
 	ui_redraw(wd->win);
 }
 
+static void main_chosen(Widget *wd)
+{
+	main_out = wd->value ? sel_out : main_now();
+	ui_sheet_changed(sheet);
+	ui_redraw(sheet->win);
+}
+
 static void out_chosen(Widget *wd)
 {
 	sel_out = wd->value < 0 ? 0 : wd->value;
@@ -317,7 +375,7 @@ static void out_chosen(Widget *wd)
 	ui_redraw(wd->win);
 }
 
-/* a monitor with the chosen size's proportions on its screen */
+/* a monitor with the chosen size's proportions on its screen (the taskbar's on the main one) */
 static void draw_monitor(Widget *wd, Surface *s)
 {
 	Pixmap pm = s->pm;
@@ -330,8 +388,11 @@ static void draw_monitor(Widget *wd, Surface *s)
 		int tb = sh * 28 / (m->h > 0 ? m->h : 768);
 		if (tb < 3)
 			tb = 3;
-		fill(pm, sx, sy + sh - tb, sw, tb, C_FACE);
-		line(pm, sx, sy + sh - tb, sx + sw - 1, sy + sh - tb, C_HILIGHT);
+		if (nouts < 2 || main_out < 0 || main_out == sel_out) {
+			fill(pm, sx, sy + sh - tb, sw, tb, C_FACE);
+			line(pm, sx, sy + sh - tb, sx + sw - 1, sy + sh - tb, C_HILIGHT);
+		} else
+			tb = 0;
 		int ww = sw * 420 / (m->w > 0 ? m->w : 1024), wh = sh * 300 / (m->h > 0 ? m->h : 768);
 		if (ww > sw - 12)   /* (a 420 x 300 window is bigger than a 320 x 200 screen: it fills it, on the screen) */
 			ww = sw - 12;
@@ -661,6 +722,7 @@ static void apply(UiWindow *uw)
 	screensaver_apply();
 	effects_apply();
 	apply_dpi();
+	apply_main();
 	Output *o = cur();
 	if (!o || !o->nmodes || !mode_touched || confirm)   /* (one change at a time: the last one is still being asked about) */
 		return;
@@ -722,24 +784,21 @@ void display_applet_open(void)
 	effects_page_add(sheet, 3);
 
 	query();
-	sel_out = 0;
-	for (int i = 0; i < nouts; i++)
-		if (outs[i].primary)
-			sel_out = i;
+	main_out = main_now();
+	sel_out = main_out < 0 ? 0 : main_out;
 	monitor_pic = ui_add(uw, UI_CUSTOM, px, py + 4, pw, 126, "");
 	monitor_pic->draw = draw_monitor;
 	Widget *dl = ui_add(uw, UI_LABEL, px, py + 142, ui_text_w(_("Display:"), 0) + 8, 16, _("Display:"));
 	out_combo = ui_add(uw, UI_COMBO, px, py + 158, pw, 21, "");
-	const char *names[MAX_OUTPUTS];
-	char labels[MAX_OUTPUTS][64];
-	for (int i = 0; i < nouts; i++) {
-		snprintf(labels[i], sizeof labels[i], "%.40s%s", outs[i].name, outs[i].primary ? _(" (main screen)") : "");
-		names[i] = labels[i];
-	}
-	ui_set_items(out_combo, names, nouts);
-	out_combo->value = nouts ? sel_out : -1;
+	list_outputs();
 	out_combo->disabled = nouts < 2;
 	out_combo->on_change = out_chosen;
+	const char *mt = _("Main screen, with the taskbar");
+	int mcw = ui_text_w(mt, 0) + 24;
+	mcw = mcw > pw - dl->w - 8 ? pw - dl->w - 8 : mcw;
+	main_check = ui_add(uw, UI_CHECK, px + pw - mcw, py + 139, mcw, 18, mt);
+	main_check->hidden = nouts < 2;
+	main_check->on_change = main_chosen;
 
 	int gw = (pw - 8) / 2;
 	Widget *g1 = ui_add(uw, UI_GROUP, px, py + 190, gw, 84, _("Screen area"));
@@ -774,7 +833,7 @@ void display_applet_open(void)
 	                                  "need restarting."));
 	Widget *adv = ui_add(uw, UI_BUTTON, px + pw - aw, py + ph - 24, aw, 23, _("Advanced..."));
 	adv->on_change = advanced;
-	Widget *page3[] = {monitor_pic, dl, out_combo, g1, less, more, res_slider, res_label, g2, rate_combo, dpi_l, dpi_combo,
+	Widget *page3[] = {monitor_pic, dl, out_combo, main_check, g1, less, more, res_slider, res_label, g2, rate_combo, dpi_l, dpi_combo,
 	                   dpi_note, adv};
 	for (size_t i = 0; i < sizeof page3 / sizeof *page3; i++)
 		ui_on_page(page3[i], sheet->tabs, 4);

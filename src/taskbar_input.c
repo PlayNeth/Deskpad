@@ -51,6 +51,13 @@ static int across(Window w, int px)
 	return wm_flip(px, bw);
 }
 
+/* a place along the main bar, logical, on the screen (right to left, the bar's laid out from its right) */
+static int on_screen(int x)
+{
+	const MonRect *m = taskbar_mon();
+	return wm_rtl ? m->x + m->w - wm_px(x) : m->x + wm_px(x);
+}
+
 /* the taskbar's events in its own, logical, pixels (it's drawn in them); x_root and y_root stay the screen's */
 static XButtonEvent logical_button(const XButtonEvent *e)
 {
@@ -132,8 +139,7 @@ void taskbar_press(XButtonEvent *e0)
 	}
 	if (!tb_is_vertical() && tb_clock_x0 >= 0 && e->x >= tb_clock_x0 && e->x < tb_clock_x1) {
 		/* (from the notification area's end: right to left, its left end, the calendar opening rightwards) */
-		int ax = wm_px(tb_area_right + 2);
-		calendar_toggle(wm_rtl ? sw - ax : ax, settings.tb_edge == EDGE_TOP ? TASKBAR_H + wm_px(220) : sh - TASKBAR_H);
+		calendar_toggle(on_screen(tb_area_right + 2), tb_popup_y() + (settings.tb_edge == EDGE_TOP ? wm_px(220) : 0));
 		return;
 	}
 	if (!tb_is_vertical() && tb_desk_at(e->x, e->y)) {
@@ -201,8 +207,7 @@ static void group_release(XButtonEvent *e)
 		else
 			client_activate(c);
 	} else
-		tb_window_list(gr, wm_rtl ? sw - wm_px(gr->x) : wm_px(gr->x));   /* (the screen's pixels: its left, the bar
-		                                                                    starting at 0; right to left, its right) */
+		tb_window_list(gr, on_screen(gr->x));   /* (its left; right to left, its right) */
 	taskbar_draw();
 }
 

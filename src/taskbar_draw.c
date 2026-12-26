@@ -55,7 +55,7 @@ void tb_clock_changed(const char *now)
 	fill(tb_buf.pm, clock_x, clock_y, clock_w, clock_h, C_FACE);
 	draw_clock(now);
 	draw_at_end();
-	wm_present_part(&tb_buf, tb_bar, tb_is_vertical() ? TASKBAR_SIDE_W : sw, wm_px(clock_x), wm_px(clock_y),
+	wm_present_part(&tb_buf, tb_bar, tb_is_vertical() ? TASKBAR_SIDE_W : taskbar_mon()->w, wm_px(clock_x), wm_px(clock_y),
 	                wm_px(clock_x + clock_w) - wm_px(clock_x), wm_px(clock_y + clock_h) - wm_px(clock_y));
 }
 
@@ -135,7 +135,7 @@ static void draw_sub_bars(void)
 static void draw_vertical(void)
 {
 	draw_at(0, 0, wm_pct);   /* (drawn in logical pixels: the text size's) */
-	int bw = L_TASKBAR_SIDE_W, bh = wm_lg(sh);
+	int bw = L_TASKBAR_SIDE_W, bh = wm_lg(taskbar_mon()->h);
 	surface_ensure(&tb_buf, bw, bh);
 	tb_buf.mirror = wm_rtl;
 	Pixmap pm = tb_buf.pm;
@@ -218,7 +218,7 @@ static void draw_vertical(void)
 		y += TASK_H + 3;
 	}
 	draw_at_end();
-	wm_present(&tb_buf, tb_bar, TASKBAR_SIDE_W, sh);
+	wm_present(&tb_buf, tb_bar, TASKBAR_SIDE_W, taskbar_mon()->h);
 	if (wm_rtl)   /* (the tray's icons, placed mirrored for the bar along the bottom, would land on this one's buttons) */
 		tray_hide();
 	draw_sub_bars();
@@ -244,9 +244,9 @@ void taskbar_draw(void)
 		return;
 	}
 	draw_at(0, 0, wm_pct);   /* (drawn in logical pixels: the text size's) */
-	draw_horizontal(wm_lg(sw));
+	draw_horizontal(wm_lg(taskbar_mon()->w));
 	draw_at_end();
-	wm_present(&tb_buf, tb_bar, sw, TASKBAR_H);
+	wm_present(&tb_buf, tb_bar, taskbar_mon()->w, TASKBAR_H);
 	draw_sub_bars();
 }
 

@@ -1718,6 +1718,12 @@ msgstr "Effets"
 msgid " (main screen)"
 msgstr " (écran principal)"
 
+msgid "Main screen, with the taskbar"
+msgstr "Écran principal, avec la barre des tâches"
+
+msgid "The main display couldn't be changed."
+msgstr "L'écran principal n'a pas pu être changé."
+
 #: apps/cpl/display.c:678
 msgid "Screen area"
 msgstr "Zone d'écran"

@@ -244,5 +244,5 @@ void taskbar_minimize_all(int restore)
 
 int tb_desk_at(int x, int y)
 {
-	return x >= wm_lg(sw) - DESK_W && y >= TOP_PAD - 2;   /* (logical, as the taskbar is drawn) */
+	return x >= wm_lg(taskbar_mon()->w) - DESK_W && y >= TOP_PAD - 2;   /* (logical, as the taskbar is drawn) */
 }

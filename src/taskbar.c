@@ -79,12 +79,21 @@ void tb_bar_rect(int *x, int *y, int *w, int *h)
 	int hid = settings.auto_hide && tb_hidden;
 	int t = hid ? 2 : TASKBAR_H;
 	int s = hid ? 2 : TASKBAR_SIDE_W;
+	const MonRect *m = taskbar_mon();
+	*x = m->x, *y = m->y, *w = m->w, *h = m->h;
 	switch (settings.tb_edge) {
-	case EDGE_TOP:    *x = 0; *y = 0; *w = sw; *h = t; break;
-	case EDGE_LEFT:   *x = 0; *y = 0; *w = s; *h = sh; break;
-	case EDGE_RIGHT:  *x = sw - s; *y = 0; *w = s; *h = sh; break;
-	default:          *x = 0; *y = sh - t; *w = sw; *h = t; break;
+	case EDGE_TOP:    *h = t; break;
+	case EDGE_LEFT:   *w = s; break;
+	case EDGE_RIGHT:  *x += m->w - s; *w = s; break;
+	default:          *y += m->h - t; *h = t; break;
 	}
+}
+
+/* where what opens from the bar does, on its inner side: under it when it's along the top, else down to its top */
+int tb_popup_y(void)
+{
+	const MonRect *m = taskbar_mon();
+	return settings.tb_edge == EDGE_TOP ? m->y + TASKBAR_H : m->y + m->h - TASKBAR_H;
 }
 
 void tb_bar_place(void)
@@ -114,7 +123,9 @@ static void sub_bars_rebuild(void)
 	if (!settings.multi_monitor || monitor_count() <= 1)
 		return;
 	int nm = monitor_count();
-	for (int m = 1; m < nm && tb_nsub_bars < 8; m++) {
+	for (int m = 0; m < nm && tb_nsub_bars < 8; m++) {
+		if (m == taskbar_mon_index())
+			continue;
 		int mx, my, mw, mh;
 		monitor_rect(m, &mx, &my, &mw, &mh);
 		SubBar *sb = &tb_sub_bars[tb_nsub_bars++];
@@ -207,11 +218,12 @@ static void tip_show(void)
 	int pw = wm_px(w), ph = wm_px(h), x = tip_x;   /* (where it goes: the screen's) */
 	if (wm_rtl)   /* (right to left: its right edge at the pointer) */
 		x -= pw;
-	int y = settings.tb_edge == EDGE_TOP ? TASKBAR_H + 2 : sh - TASKBAR_H - ph - 2;
-	if (x + pw > sw)
-		x = sw - pw;
-	if (x < 0)
-		x = 0;
+	const MonRect *m = taskbar_mon();
+	int y = settings.tb_edge == EDGE_TOP ? tb_popup_y() + 2 : tb_popup_y() - ph - 2;
+	if (x + pw > m->x + m->w)
+		x = m->x + m->w - pw;
+	if (x < m->x)
+		x = m->x;
 	XSetWindowAttributes a = {0};
 	a.override_redirect = True;
 	a.save_under = True;

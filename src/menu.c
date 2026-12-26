@@ -536,14 +536,15 @@ static void panel_layout(Level *l)
 enum { KIND_START, KIND_SUB, KIND_POPUP };
 
 /* where a level can be (logical, the screen's): the monitor a popup's asked for on, or the menu it's a submenu of is on; the
-   Start menu, the whole screen, as the taskbar is along all of it */
+   Start menu, the taskbar's */
 static void room_for(int kind, int x, int y, int *x0, int *y0, int *x1, int *y1)
 {
-	int mx = 0, my = 0, mw = sw, mh = sh;
+	int m = taskbar_mon_index(), mx, my, mw, mh;
 	if (kind == KIND_SUB)
 		x = lv[nlv - 1].x + lv[nlv - 1].w / 2, y = lv[nlv - 1].y + lv[nlv - 1].h / 2;
 	if (kind != KIND_START)
-		monitor_rect(monitor_at(wm_px(x), wm_px(y)), &mx, &my, &mw, &mh);
+		m = monitor_at(wm_px(x), wm_px(y));
+	monitor_rect(m, &mx, &my, &mw, &mh);
 	*x0 = wm_lg(mx), *y0 = wm_lg(my), *x1 = wm_lg(mx + mw), *y1 = wm_lg(my + mh);
 }
 
@@ -619,8 +620,8 @@ static int lay_out(Level *l, const MenuItem *items, int n, int x, int y, int kin
 		l->x = wm_rtl ? x - l->w : x;   /* (right to left: x is its right corner) */
 		l->y = settings.tb_edge == EDGE_BOTTOM ? y - l->h : y;   /* (from the bottom up; Start being at the top, from there down) */
 		/* (beside a taskbar down a side, not over it) */
-		int first = settings.tb_edge == EDGE_LEFT ? L_TASKBAR_SIDE_W : 0;
-		int end = wm_lg(settings.tb_edge == EDGE_RIGHT ? sw - TASKBAR_SIDE_W : sw);
+		int first = settings.tb_edge == EDGE_LEFT ? x0 + L_TASKBAR_SIDE_W : x0;
+		int end = settings.tb_edge == EDGE_RIGHT ? x1 - L_TASKBAR_SIDE_W : x1;
 		if (l->x + l->w > end)
 			l->x = end - l->w;
 		if (l->x < first)

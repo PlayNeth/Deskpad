@@ -576,7 +576,7 @@ As Propriedades de visualização alteram o aspeto do ambiente de trabalho. Cliq
 - Fundo: a imagem ou a cor do ambiente de trabalho.
 - Proteção de ecrã: o que é mostrado quando o computador fica sem utilização e ao fim de quanto tempo.
 - Aspeto: as cores e os tipos de letra das janelas e os temas que os outros programas utilizam. Ícones clássicos, ao lado da lista de ícones, traz de volta os desenhados píxel a píxel, como no Windows 2000. O ecrã de início de sessão do Deskpad muda também, depois de indicada a palavra-passe do administrador.
-- Definições: a resolução e a taxa de atualização do ecrã e a disposição de vários monitores.
+- Definições: a resolução e a taxa de atualização do ecrã, o tamanho do que nele aparece e, com vários monitores, qual é o principal (o da barra de tarefas e do menu Iniciar).
 ! deskpad-control display | Abrir Propriedades de visualização
 
 @ sounds | Som e volume | som; volume; sem som; altifalantes; microfone; áudio

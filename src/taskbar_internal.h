@@ -68,6 +68,7 @@ int tb_start_width(void);
 int tb_is_vertical(void);
 void tb_bar_rect(int *x, int *y, int *w, int *h);
 void tb_bar_place(void);
+int tb_popup_y(void);
 void tb_open_run(const MenuItem *it);
 void tb_start_closed(void);
 void tb_tip_hide(void);

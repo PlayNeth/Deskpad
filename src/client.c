@@ -561,7 +561,7 @@ static void keep_within(int ax, int ay, int aw, int ah, int *x, int *y, int w, i
 static void keep_on_screen(int *x, int *y, int w, int h, int decorated)
 {
 	int ax, ay, aw, ah;
-	workarea(&ax, &ay, &aw, &ah);
+	area_around(*x, *y, w, h, &ax, &ay, &aw, &ah);
 	keep_within(ax, ay, aw, ah, x, y, w, h, decorated);
 }
 
@@ -1335,7 +1335,6 @@ void client_fullscreen(Client *c, int on)
 
 void clients_screen_resized(void)
 {
-	monitors_update();   /* (the monitors may have changed with it) */
 	for (Client *c = clients; c; c = c->next) {
 		if (c->fullscreen) {
 			full_geometry(c);

@@ -576,7 +576,7 @@ Sie öffnet sich mit Kategorien: Wählen Sie eine aus, um ihre Symbole zu sehen,
 - Hintergrund: das Bild oder die Farbe des Desktops.
 - Bildschirmschoner: was angezeigt wird, wenn der Computer nicht benutzt wird, und nach welcher Zeit.
 - Darstellung: Farben und Schriftarten der Fenster sowie die Designs, die andere Programme verwenden. Klassische Symbole, neben der Symbolliste, bringt die Pixel für Pixel gezeichneten zurück, wie in Windows 2000. Der Anmeldebildschirm von Deskpad ändert sich mit, sobald das Administratorkennwort eingegeben wurde.
-- Einstellungen: Auflösung und Bildwiederholfrequenz des Bildschirms und die Anordnung mehrerer Monitore.
+- Einstellungen: Auflösung und Bildwiederholfrequenz des Bildschirms, wie groß alles ist, und bei mehreren Monitoren, welcher der Hauptbildschirm ist (mit der Taskleiste und dem Startmenü).
 ! deskpad-control display | Eigenschaften von Anzeige öffnen
 
 @ sounds | Sound und Lautstärke | Sound; Ton; Lautstärke; Ton aus; Lautsprecher; Mikrofon; Audio

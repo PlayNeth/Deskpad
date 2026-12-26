@@ -14,6 +14,7 @@
 #include "input.h"
 #include "autostart.h"
 #include "pads.h"
+#include "monitors.h"
 #include "hotkeys.h"
 
 #include "version.h"
@@ -73,7 +74,7 @@ enum Atom_ {
 	NET_WM_WINDOW_TYPE, NET_WM_WINDOW_TYPE_DOCK, NET_WM_WINDOW_TYPE_DESKTOP,
 	NET_WM_WINDOW_TYPE_DIALOG, NET_WM_WINDOW_TYPE_SPLASH, NET_WM_WINDOW_TYPE_NOTIFICATION,
 	NET_WM_WINDOW_TYPE_UTILITY, NET_FRAME_EXTENTS, NET_WM_ALLOWED_ACTIONS, NET_WM_MOVERESIZE,
-	NET_WM_PID, NET_WM_ICON, NET_WM_PING,
+	NET_WM_PID, NET_WM_ICON, NET_WM_PING, GTK_WORKAREAS,
 	DESKPAD_COMMAND, DESKPAD_SHOT_TAKEN, DESKPAD_OWN_ALT, DESKPAD_DRAWN,
 	/* (not advertised in _NET_SUPPORTED: everything from DESKPAD_COMMAND on) */
 	GTK_APPLICATION_ID, XSETTINGS_SETTINGS, MANAGER, NET_SYSTEM_TRAY_OPCODE, NET_SYSTEM_TRAY_ORIENTATION,
@@ -249,8 +250,7 @@ void spawn(const char *cmd);
 void shell_quote(char *out, size_t n, const char *s);   /* (single-quoted, for sh -c) */
 void hotkey_text(int action, char *out, size_t n);   /* (its keys as set: "Alt+F4"; "" when off) */
 const char *terminal_command(void);  /* $TERMINAL, else xterm */
-void workarea(int *x, int *y, int *w, int *h);
-void workarea_tell(void);             /* (_NET_WORKAREA, for each desktop) */
+void workarea_tell(void);             /* (what's free for windows, for the programs that ask) */
 
 /* client.c */
 Client *manage(Window w, const XWindowAttributes *wa);
@@ -470,12 +470,16 @@ void tray_reload(void);              /* (the hidden icons' list changed) */
 int tray_tick(void);                 /* the hidden icons' panel: closes once the pointer's left it a while */
 
 /* place.c: the monitors; the snap outline; each program's last place */
-void monitors_update(void);          /* (at start, and when the screens change) */
+void monitors_changed(void);         /* (told so: looked at again once it's settled) */
+int monitors_update(void);           /* (at start, and when the screens change; 1: they did) */
+const MonRect *taskbar_mon(void);    /* the monitor the taskbar is on, and its number */
+int taskbar_mon_index(void);
 int monitor_count(void);
 int monitor_at(int x, int y);        /* (the one it's on, else the nearest) */
 int monitor_of(const Client *c);
 void monitor_rect(int m, int *x, int *y, int *w, int *h);
-void monitor_area(int m, int *x, int *y, int *w, int *h);   /* (its part of the work area) */
+void monitor_area(int m, int *x, int *y, int *w, int *h);   /* (less the taskbar on it) */
+void area_around(int x, int y, int w, int h, int *ax, int *ay, int *aw, int *ah);   /* (a window's place's) */
 void snap_rect(int side, int m, int *x, int *y, int *w, int *h);   /* (SNAP_LEFT..BR's part of monitor m's area; else all of it) */
 void snap_outline(int x, int y, int w, int h);   /* (w 0: hidden) */
 void place_key_init(Client *c);      /* (when it's managed: read while the window's there) */

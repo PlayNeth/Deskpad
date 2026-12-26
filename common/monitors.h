@@ -12,5 +12,6 @@ int mon_read(Display *dpy, int sw, int sh, MonRect *m, int max);
 MonRect mon_main(Display *dpy, int sw, int sh);      /* the main one */
 MonRect mon_at(Display *dpy, int x, int y);          /* the one x, y is on (off them all: the nearest) */
 MonRect mon_pointer(Display *dpy);                   /* the one the pointer's on */
+MonRect mon_free(Display *dpy, int x, int y);        /* the one x, y is on, less the taskbar on it (as Deskpad says) */
 
 #endif

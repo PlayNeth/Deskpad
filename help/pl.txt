@@ -576,7 +576,7 @@ Właściwości: Ekran zmieniają wygląd pulpitu. Kliknij prawym przyciskiem mys
 - Tło: obraz lub kolor pulpitu.
 - Wygaszacz ekranu: co jest wyświetlane, gdy komputer nie jest używany, i po jakim czasie.
 - Wygląd: kolory i czcionki okien oraz motywy używane przez inne programy. Klasyczne ikony, obok listy ikon, przywraca ikony rysowane piksel po pikselu, jak w Windows 2000. Ekran logowania Deskpad zmienia się razem z nimi, po podaniu hasła administratora.
-- Ustawienia: rozdzielczość i częstotliwość odświeżania ekranu oraz rozmieszczenie kilku monitorów.
+- Ustawienia: rozdzielczość i częstotliwość odświeżania ekranu, wielkość wyświetlanych elementów, a przy kilku monitorach wybór głównego (jest na nim pasek zadań i menu Start).
 ! deskpad-control display | Otwórz Właściwości: Ekran
 
 @ sounds | Dźwięk i głośność | dźwięk; głośność; wycisz; głośniki; mikrofon; audio

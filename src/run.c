@@ -369,7 +369,9 @@ void run_open(void)
 	all_selected = 1;   /* (the last command, selected: Enter runs it again, typing replaces it) */
 	hpos = nhistory ? 0 : -1;
 	/* bottom left, just above Start, as in Windows (right to left, bottom right, where Start is) */
-	int x = wm_rtl ? sw - BORDER - 4 - wm_px(W) : BORDER + 4, y = sh - TASKBAR_H - 4 - BORDER - wm_px(H);
+	const MonRect *m = taskbar_mon();
+	int x = wm_rtl ? m->x + m->w - BORDER - 4 - wm_px(W) : m->x + BORDER + 4;
+	int y = m->y + m->h - TASKBAR_H - 4 - BORDER - wm_px(H);
 	win = XCreateSimpleWindow(dpy, root, x, y, (unsigned)wm_px(W), (unsigned)wm_px(H), 0, 0, pixel(C_FACE));
 	const char *title = _("Run");
 	XStoreName(dpy, win, title);

@@ -85,29 +85,13 @@ static const char *atom_names[] = {
     "_NET_WM_WINDOW_TYPE", "_NET_WM_WINDOW_TYPE_DOCK", "_NET_WM_WINDOW_TYPE_DESKTOP",
     "_NET_WM_WINDOW_TYPE_DIALOG", "_NET_WM_WINDOW_TYPE_SPLASH", "_NET_WM_WINDOW_TYPE_NOTIFICATION",
     "_NET_WM_WINDOW_TYPE_UTILITY", "_NET_FRAME_EXTENTS", "_NET_WM_ALLOWED_ACTIONS", "_NET_WM_MOVERESIZE",
-    "_NET_WM_PID", "_NET_WM_ICON", "_NET_WM_PING",
+    "_NET_WM_PID", "_NET_WM_ICON", "_NET_WM_PING", "_GTK_WORKAREAS",
     "_DESKPAD_COMMAND", SCREENSHOT_TAKEN, "_DESKPAD_OWN_ALT", "_DESKPAD_DRAWN",
     "_GTK_APPLICATION_ID", "_XSETTINGS_SETTINGS", "MANAGER", "_NET_SYSTEM_TRAY_OPCODE",
     "_NET_SYSTEM_TRAY_ORIENTATION", "_NET_SYSTEM_TRAY_VISUAL", "_XEMBED", "_XEMBED_INFO",
 };
 
 _Static_assert(sizeof atom_names / sizeof *atom_names == NATOMS, "atom_names must match enum Atom_");
-
-void workarea(int *x, int *y, int *w, int *h)
-{
-	*x = 0;
-	*y = 0;
-	*w = sw;
-	*h = sh;
-	if (!settings.always_on_top || settings.auto_hide)
-		return;
-	switch (settings.tb_edge) {
-	case EDGE_TOP:   *y = TASKBAR_H; *h = sh - TASKBAR_H; break;
-	case EDGE_LEFT:  *x = TASKBAR_SIDE_W; *w = sw - TASKBAR_SIDE_W; break;
-	case EDGE_RIGHT: *w = sw - TASKBAR_SIDE_W; break;
-	default:         *h = sh - TASKBAR_H; break;
-	}
-}
 
 const char *terminal_command(void)   /* (the one chosen in Folder Options > Default Programs, else $TERMINAL or Command Prompt) */
 {
@@ -197,17 +181,53 @@ static void setup_ewmh(void)
 	workarea_tell();
 }
 
+/* the whole screen's work area, one rectangle for all the monitors: what's beyond the taskbar's inner edge left out,
+   unless there's a monitor there (it would lose all of it) */
+static void whole_area(int *x, int *y, int *w, int *h)
+{
+	const MonRect *b = taskbar_mon();
+	int mx, my, mw, mh, x1 = sw, y1 = sh;
+	monitor_area(taskbar_mon_index(), &mx, &my, &mw, &mh);
+	int left = mx > b->x, top = my > b->y, right = mx + mw < b->x + b->w, bottom = my + mh < b->y + b->h;
+	for (int i = 0; i < monitor_count(); i++) {
+		int ox, oy, ow, oh;
+		monitor_rect(i, &ox, &oy, &ow, &oh);
+		left &= ox + ow > b->x, right &= ox < b->x + b->w;
+		top &= oy + oh > b->y, bottom &= oy < b->y + b->h;
+	}
+	*x = left ? mx : 0, *y = top ? my : 0;
+	if (right)
+		x1 = mx + mw;
+	if (bottom)
+		y1 = my + mh;
+	*w = x1 - *x, *h = y1 - *y;
+}
+
+/* what's free for windows, for the programs that ask: on the whole screen (_NET_WORKAREA), and on each monitor
+   (_GTK_WORKAREAS_Dn, which GTK and Deskpad's own go by); the same on every desktop */
 void workarea_tell(void)
 {
 	int ax, ay, aw, ah;
-	workarea(&ax, &ay, &aw, &ah);
-	long wa[36];
+	whole_area(&ax, &ay, &aw, &ah);
+	long wa[36], each[16 * 4];
+	int nm = imin(monitor_count(), 16);
+	for (int i = 0; i < nm; i++) {
+		int x, y, w, h;
+		monitor_area(i, &x, &y, &w, &h);
+		each[i * 4] = x, each[i * 4 + 1] = y, each[i * 4 + 2] = w, each[i * 4 + 3] = h;
+	}
 	int nd = num_desktops > 0 && num_desktops <= 9 ? num_desktops : 1;
 	for (int i = 0; i < nd; i++) {
 		wa[i * 4 + 0] = ax;
 		wa[i * 4 + 1] = ay;
 		wa[i * 4 + 2] = aw;
 		wa[i * 4 + 3] = ah;
+	}
+	for (int i = 0; i < nd; i++) {
+		char name[32];
+		snprintf(name, sizeof name, "_GTK_WORKAREAS_D%d", i);
+		XChangeProperty(dpy, root, XInternAtom(dpy, name, False), XA_CARDINAL, 32, PropModeReplace, (unsigned char *)each,
+		                nm * 4);
 	}
 	XChangeProperty(dpy, root, atoms[NET_WORKAREA], XA_CARDINAL, 32, PropModeReplace, (unsigned char *)wa, nd * 4);
 }
@@ -425,20 +445,43 @@ static void settings_apply(void)
 	taskbar_draw();
 }
 
-/* the screen changed size (xrandr, a monitor plugged in, the display settings): everything that
- * was laid out against the old size follows */
+/* the screen changed size, or its monitors (xrandr, one plugged in, moved or made the main one, the display
+ * settings): everything that was laid out against what they were follows */
 static void screen_resized(int w, int h)
 {
-	if (w == sw && h == sh)
-		return;
-	menu_close();   /* (laid out for the old size; it reopens right) */
+	int sized = w != sw || h != sh;
 	sw = w;
 	sh = h;
+	if (!monitors_update() && !sized)
+		return;
+	menu_close();   /* (laid out as it was; it reopens right) */
+	calendar_close();
 	background_draw();   /* (the desktop's picture, the new size) */
 	night_changed();   /* (new displays: their gamma) */
 	workarea_tell();
 	taskbar_resize();
 	clients_screen_resized();
+}
+
+/* the monitors changed, the screen's size perhaps not: laid out again when it's over (xrandr turns them off, sizes the
+   screen and turns them on again, each told of) */
+static long mons_due = -1;
+
+void monitors_changed(void)
+{
+	mons_due = now_ms() + 200;
+}
+
+static int monitors_tick(void)
+{
+	if (mons_due < 0)
+		return -1;
+	long left = mons_due - now_ms();
+	if (left > 0)
+		return (int)left;
+	mons_due = -1;
+	screen_resized(sw, sh);
+	return -1;
 }
 
 /* the hot keys (Control Panel > Keyboard > Hot Keys: common/hotkeys.c) */
@@ -1279,7 +1322,7 @@ static int run_ticks(void)
 {
 	static int (*const parts[])(void) = {taskbar_tick, menu_tick, power_tick, input_tick, pads_tick, night_tick, calendar_tick,
 	                                     clients_ping_tick, tray_tick, switcher_tick, clients_waiting_tick, background_tick,
-	                                     typing_tick};
+	                                     typing_tick, monitors_tick};
 	int timeout = apps_tick(!menu_is_open());
 	if (timeout == -2) {   /* (the app list was rebuilt: pinned names and icons may have changed) */
 		taskbar_draw();
@@ -1342,6 +1385,7 @@ int main(int argc, char **argv)
 	wm_rtl = ui_language_rtl();
 	if (open_display() < 0 || become_wm() < 0)
 		return 1;
+	monitors_update();
 
 	struct sigaction sa = {0};
 	sa.sa_handler = SIG_IGN;
@@ -1366,7 +1410,6 @@ int main(int argc, char **argv)
 	desktop_set_count(settings.num_desktops);
 	if (xsettings_wanted())
 		xsettings_init();   /* (before taking on windows: whether GTK ones get a frame depends on it) */
-	monitors_update();
 	taskbar_init();
 	tray_init();
 	volume_icon();
@@ -1394,7 +1437,6 @@ int main(int argc, char **argv)
 	access_apply();
 	pads_watch();
 	pads_apply_saved();
-	monitors_update();
 	scan();
 	taskbar_draw();
 

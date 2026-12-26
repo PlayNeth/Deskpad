@@ -1721,6 +1721,12 @@ msgstr "Эффекты"
 msgid " (main screen)"
 msgstr " (основной экран)"
 
+msgid "Main screen, with the taskbar"
+msgstr "Основной экран, с панелью задач"
+
+msgid "The main display couldn't be changed."
+msgstr "Не удалось сменить основной экран."
+
 #: apps/cpl/display.c:678
 msgid "Screen area"
 msgstr "Разрешение экрана"
