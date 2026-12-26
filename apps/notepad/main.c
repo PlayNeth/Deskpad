@@ -659,18 +659,22 @@ void np_path_renamed(const char *from, const char *to)
 {
 	size_t fl = strlen(from);
 	for (Win *w = wins; w; w = w->next) {
+		int shown = 0;
 		for (Doc *d = w->docs; d; d = d->next) {
 			if (strncmp(d->path, from, fl) || (d->path[fl] && d->path[fl] != '/'))
 				continue;
 			char np[sizeof d->path];
 			snprintf(np, sizeof np, "%.2000s%.2000s", to, d->path + fl);
 			snprintf(d->path, sizeof d->path, "%s", np);
+			shown |= w->cur == d;
 			if (!d->lang_chosen) {
 				d->lang = lang_detect(d->path, d->text);
 				if (w->cur == d)
 					view_recolor(w->view);
 			}
 		}
+		if (shown)   /* (its language's box, and what it can be built with) */
+			dev_doc_shown(w->dev);
 		win_update(w);
 	}
 	session_dirty = 1;
