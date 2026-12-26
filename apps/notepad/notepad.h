@@ -61,6 +61,8 @@ typedef struct Doc {
 	char path[4096];           /* ("": not saved yet) */
 	int number;                /* (Untitled's number, for its name) */
 	int eol, enc;
+	int lossy_ok;              /* (saved without the characters its encoding hasn't, as was agreed to: that encoding + 1) */
+	int dropped;               /* (Don't Save, as its window closes) */
 	int lang, lang_chosen;     /* (its language; chosen in the box, not found from its name) */
 	Mark *marks;               /* (the last build's messages about it) */
 	int nmarks;
@@ -108,6 +110,8 @@ void view_point(View *v, int x, int y);   /* the caret put there, unless that's 
 /* a file's bytes made UTF-8 with '\n' lines; its encoding and line endings found. 0 on success; err says why */
 int file_read(const char *path, Text *t, int *enc, int *eol, char *err, size_t errn);
 int file_read_as(const char *path, Text *t, int force, int *enc, int *eol, char *err, size_t errn);   /* (-1: found) */
+/* the characters of it an encoding hasn't: how many kinds (up to 8), and they, in out */
+int file_loses(const Text *t, int enc, char *out, size_t n);
 int file_write(const char *path, const Text *t, int enc, int eol, char *err, size_t errn);
 const char *eol_name(int eol);
 const char *enc_name(int enc);

@@ -264,13 +264,101 @@ int file_read_as(const char *path, Text *t, int force, int *enc, int *eol, char 
 	*enc = e;
 	text_set(t, o, on);
 	free(o);
+	if (text_len(t) != on) {   /* (no memory for it: an empty page isn't this file) */
+		snprintf(err, errn, "%s", strerror(ENOMEM));
+		return -1;
+	}
 	return 0;
+}
+
+/* a character's byte in the encodings of one byte each (-1: it has none) */
+static int one_byte(unsigned u, int enc)
+{
+	if (enc != ENC_ANSI)
+		return u < (enc == ENC_ASCII ? 0x80u : 0x100u) ? (int)u : -1;
+	if (u < 0x80 || (u >= 0xa0 && u < 0x100))
+		return (int)u;
+	if (u < 0xa0)   /* (a byte 1252 has no character for: read as that number, and written back as it was) */
+		return cp1252[u - 0x80] ? -1 : (int)u;
+	for (int q = 0; q < 32; q++)
+		if (cp1252[q] == u)
+			return 0x80 + q;
+	return -1;
+}
+
+int file_loses(const Text *t, int enc, char *out, size_t n)
+{
+	size_t len = text_len(t), o = 0;
+	int count = 0;
+	*out = 0;
+	if (enc != ENC_ANSI && enc != ENC_LATIN1 && enc != ENC_ASCII)
+		return 0;
+	unsigned seen[8];
+	for (size_t p = 0; p < len && count < 8;) {
+		if ((unsigned char)text_at(t, p) < 0x80) {
+			p++;
+			continue;
+		}
+		unsigned cp = text_char(t, p, &p);
+		int had = one_byte(cp, enc) >= 0;
+		for (int i = 0; i < count; i++)
+			had |= seen[i] == cp;
+		if (had || o + 6 > n)
+			continue;
+		seen[count++] = cp;
+		if (o)
+			out[o++] = ' ';
+		o += (size_t)utf8_put(cp, out + o);
+		out[o] = 0;
+	}
+	return count;
+}
+
+static int write_all(int fd, const unsigned char *o, size_t n)
+{
+	for (size_t w = 0; w < n;) {
+		ssize_t r = write(fd, o + w, n - w);
+		if (r < 0 && errno == EINTR)
+			continue;
+		if (r <= 0)
+			return -1;
+		w += (size_t)r;
+	}
+	return 0;
+}
+
+/* written over what's there, for a folder that takes no new file: the room a longer one needs is had first, so that a
+   full disk leaves the file as it was */
+static int write_in_place(const char *path, off_t was, const unsigned char *o, size_t n)
+{
+	int fd = open(path, O_WRONLY | O_CLOEXEC);
+	if (fd < 0)
+		return -1;
+	int e = (off_t)n > was ? posix_fallocate(fd, was, (off_t)n - was) : 0;
+	if (e == ENOSPC || e == EDQUOT || e == EFBIG) {
+		(void)!ftruncate(fd, was);
+		close(fd);
+		errno = e;
+		return -1;
+	}
+	int ok = !write_all(fd, o, n) && !ftruncate(fd, (off_t)n) && !fsync(fd);
+	e = errno;
+	if (close(fd) < 0 && ok)
+		ok = 0, e = errno;
+	errno = e;
+	return ok ? 0 : -1;
 }
 
 int file_write(const char *path, const Text *t, int enc, int eol, char *err, size_t errn)
 {
 	char real[PATH_MAX];
 	const char *target = realpath(path, real) ? real : path;   /* (a link: what it points at is written) */
+	struct stat st;
+	int had = stat(target, &st) == 0;
+	if (had && access(target, W_OK) != 0) {   /* (a read-only file: not one to put another in the place of) */
+		snprintf(err, errn, "%s", strerror(errno));
+		return -1;
+	}
 	size_t len = text_len(t);
 	char *s = text_get(t, 0, len);
 	unsigned char *o = s ? malloc(len * 4 + 8) : NULL;   /* (UTF-16 of '\n' as CR LF: four bytes) */
@@ -296,7 +384,7 @@ int file_write(const char *path, const Text *t, int enc, int eol, char *err, siz
 			cp = cp << 6 | ((unsigned char)s[i++] & 0x3f);
 		unsigned out[2] = {cp, 0};
 		int nout = 1;
-		if (cp == '\n') {
+		if (c == '\n') {
 			out[0] = eol == EOL_CR ? '\r' : eol == EOL_CRLF ? '\r' : '\n';
 			if (eol == EOL_CRLF)
 				out[1] = '\n', nout = 2;
@@ -314,18 +402,10 @@ int file_write(const char *path, const Text *t, int enc, int eol, char *err, siz
 					else
 						o[on++] = (unsigned char)(units[q] >> 8), o[on++] = (unsigned char)units[q];
 				}
-			} else if (enc == ENC_ANSI) {
-				unsigned char b = '?';   /* (what 1252 hasn't: a question mark, as Windows writes it) */
-				if (u < 0x80 || (u >= 0xa0 && u < 0x100))
-					b = (unsigned char)u;
-				else
-					for (int q = 0; q < 32; q++)
-						if (cp1252[q] == u)
-							b = (unsigned char)(0x80 + q);
-				o[on++] = b;
-			} else if (enc == ENC_LATIN1 || enc == ENC_ASCII) {
-				o[on++] = u < (enc == ENC_ASCII ? 0x80u : 0x100u) ? (unsigned char)u : '?';
-			} else if (u == cp && cp != '\n') {   /* (UTF-8: the bytes as they were) */
+			} else if (enc == ENC_ANSI || enc == ENC_LATIN1 || enc == ENC_ASCII) {
+				int b = one_byte(u, enc);
+				o[on++] = b < 0 ? '?' : (unsigned char)b;   /* (what it hasn't: a question mark, as Windows writes it) */
+			} else if (c != '\n') {   /* (UTF-8: the bytes as they were) */
 				memcpy(o + on, s + start, i - start);
 				on += i - start;
 			} else
@@ -333,61 +413,27 @@ int file_write(const char *path, const Text *t, int enc, int eol, char *err, siz
 		}
 	}
 	free(s);
-	/* beside it, then renamed over it (its permissions kept) */
+	/* beside it, then renamed over it (its permissions kept, and whose it is where that can be) */
 	char tmp[PATH_MAX + 32];
 	snprintf(tmp, sizeof tmp, "%s.~np%d", target, (int)getpid());
-	struct stat st;
-	int had = stat(target, &st) == 0;
 	mode_t mode = had ? st.st_mode & 07777 : 0666;
-	int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, mode);
-	int ok = fd >= 0;
-	if (ok && had)   /* (exactly the permissions it had, whatever the umask) */
-		(void)!fchmod(fd, mode);
-	if (!ok && errno == EACCES) {   /* (a folder we can't write in, a file we can: written in place) */
-		fd = open(target, O_WRONLY | O_TRUNC | O_CLOEXEC);
-		if (fd >= 0) {
-			size_t w = 0;
-			int werr = 0;
-			while (w < on) {
-				ssize_t r = write(fd, o + w, on - w);
-				if (r < 0 && errno == EINTR)
-					continue;
-				if (r <= 0) {
-					werr = errno ? errno : EIO;
-					break;
-				}
-				w += (size_t)r;
-			}
-			int cerr = close(fd) == 0 ? 0 : (errno ? errno : EIO);
-			int good = w == on && !werr && !cerr;
-			if (!good)
-				snprintf(err, errn, "%s", strerror(werr ? werr : cerr));
-			free(o);
-			return good ? 0 : -1;
-		}
-	}
-	size_t w = 0;
-	while (ok && w < on) {
-		ssize_t r = write(fd, o + w, on - w);
-		if (r < 0 && errno == EINTR)
-			continue;
-		if (r <= 0)
-			ok = 0;
-		else
-			w += (size_t)r;
-	}
-	if (fd >= 0) {
-		if (ok && fsync(fd) < 0)
-			ok = 0;
-		if (close(fd) < 0)
-			ok = 0;
-	}
-	if (ok && rename(tmp, target) < 0)
-		ok = 0;
-	if (!ok) {
+	int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, mode), ok = fd >= 0;
+	if (ok) {
+		if (had)   /* (exactly the permissions it had, whatever the umask) */
+			(void)!fchown(fd, st.st_uid, st.st_gid), (void)!fchmod(fd, mode);
+		ok = !write_all(fd, o, on) && !fsync(fd);
+		int e = errno;
+		if (close(fd) < 0 && ok)
+			ok = 0, e = errno;
+		if (ok && rename(tmp, target) < 0)
+			ok = 0, e = errno;
+		if (!ok)
+			unlink(tmp);
+		errno = e;
+	} else if (had && (errno == EACCES || errno == ENAMETOOLONG))   /* (a folder we can't write in, a file we can) */
+		ok = !write_in_place(target, st.st_size, o, on);
+	if (!ok)
 		snprintf(err, errn, "%s", strerror(errno ? errno : EIO));
-		unlink(tmp);
-	}
 	free(o);
 	return ok ? 0 : -1;
 }
