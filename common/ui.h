@@ -267,6 +267,9 @@ int ui_menu_height(const UiMenuItem *items, int n);
 /* a question: Yes / No (the first default); cb(1) for yes */
 void ui_confirm(const char *title, const char *text, const char *icon, const char *yes, const char *no,
                 void (*cb)(int yes, void *arg), void *arg);
+/* changes not saved: Save (the first), Don't Save, Cancel, over owner; cb(1), cb(0), and cb(-1) for Cancel, Escape and the
+   box closed. One at a time: 0 when it was there already (it comes to the top, and this cb isn't called) */
+int ui_ask_save(UiWindow *owner, const char *title, const char *text, void (*cb)(int answer, void *arg), void *arg);
 
 /* a file descriptor to watch (inotify, a pipe): cb when it's readable */
 int ui_watch(int fd, void (*cb)(void *arg), void *arg);   /* (-1: no room for another: up to 32 at once) */

@@ -288,3 +288,63 @@ void ui_confirm(const char *title, const char *text, const char *icon, const cha
 	uw->focus = y;
 	ui_show(uw);
 }
+
+/* ---------- Save, Don't Save, Cancel ---------- */
+
+static struct { UiWindow *win; void (*cb)(int answer, void *arg); void *arg; } unsaved;
+
+static void unsaved_answer(UiWindow *uw, int answer)
+{
+	void (*cb)(int, void *) = unsaved.cb;
+	void *arg = unsaved.arg;
+	ui_close(uw);   /* (gone before the answer's acted on: it may ask again, about another) */
+	cb(answer, arg);
+}
+
+static void unsaved_save(Widget *wd) { unsaved_answer(wd->win, 1); }
+static void unsaved_dont(Widget *wd) { unsaved_answer(wd->win, 0); }
+static void unsaved_cancel(Widget *wd) { unsaved_answer(wd->win, -1); }
+static void unsaved_closed(UiWindow *uw) { unsaved_answer(uw, -1); }
+
+static void unsaved_gone(UiWindow *uw)
+{
+	(void)uw;
+	unsaved.win = NULL;
+}
+
+int ui_ask_save(UiWindow *owner, const char *title, const char *text, void (*cb)(int answer, void *arg), void *arg)
+{
+	if (unsaved.win) {
+		XRaiseWindow(ui_dpy, unsaved.win->xwin);
+		return 0;
+	}
+	const char *const label[3] = {_("Save"), _("Don't Save"), _("Cancel")};
+	void (*const clicked[3])(Widget *) = {unsaved_save, unsaved_dont, unsaved_cancel};
+	int bw = 75, tw = ui_text_w(text, 0);   /* (all as wide as the longest caption needs) */
+	for (int i = 0; i < 3; i++) {
+		int need = ui_text_w(label[i], 0) + 18;
+		bw = need > bw ? need : bw;
+	}
+	int w = (tw < 400 ? tw : 400) + 80, th = ui_text_lines(text, 400, 0) * 14;
+	th = th < 32 ? 32 : th;   /* (its icon's height, at least) */
+	w = w < 3 * bw + 32 ? 3 * bw + 32 : w;
+	UiWindow *uw = ui_window(title, w, 14 + th + 14 + 23 + 12, 1);
+	if (!uw)
+		return 0;
+	unsaved.win = uw, unsaved.cb = cb, unsaved.arg = arg;
+	uw->on_close = unsaved_closed;
+	uw->on_destroy = unsaved_gone;
+	sound_event("question");
+	Widget *ic = ui_add(uw, UI_ICON, 14, 14, 32, 32, "");
+	snprintf(ic->icon_name, sizeof ic->icon_name, "dialog-question");
+	ui_add(uw, UI_LABEL, 58, 18, w - 70, th, text);
+	int x = (w - 3 * bw - 12) / 2;
+	for (int i = 0; i < 3; i++, x += bw + 6) {
+		Widget *b = ui_add(uw, UI_BUTTON, x, 14 + th + 14, bw, 23, label[i]);
+		b->on_change = clicked[i];
+		b->is_default = i == 0, b->is_cancel = i == 2;
+	}
+	XSetTransientForHint(ui_dpy, uw->xwin, owner->xwin);
+	ui_show(uw);
+	return 1;
+}
