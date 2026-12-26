@@ -141,31 +141,51 @@ static void add(int png, const char *data, size_t len, int pinned)
 	nitems++;
 }
 
-/* the pinned ones, as files in the state folder (written whole whenever they change) */
-static void pins_save(void)
+/* the files in the state folder whose names begin so, deleted */
+static void pins_unlink(const char *prefix)
 {
 	DIR *d = opendir(state_dir);
 	struct dirent *de;
 	char p[PATH_MAX + 300];
 	while (d && (de = readdir(d)))
-		if (!strncmp(de->d_name, "pin-", 4)) {
+		if (!strncmp(de->d_name, prefix, strlen(prefix))) {
 			snprintf(p, sizeof p, "%s/%s", state_dir, de->d_name);
 			unlink(p);
 		}
 	if (d)
 		closedir(d);
-	int k = 0;
-	for (int i = nitems - 1; i >= 0; i--) {   /* (oldest first: read back in that order, the newest ends on top) */
+}
+
+/* the pinned ones, as files in the state folder (written whole whenever they change): beside the ones there first,
+   which go only once these are all written (a full disk) */
+static void pins_save(void)
+{
+	char p[PATH_MAX + 300], to[PATH_MAX + 300];
+	int k = 0, ok = 1;
+	for (int i = nitems - 1; i >= 0 && ok; i--) {   /* (oldest first: read back in that order, the newest ends on top) */
 		if (!items[i].pinned)
 			continue;
-		snprintf(p, sizeof p, "%s/pin-%03d.%s", state_dir, k++, items[i].png ? "png" : "txt");
+		snprintf(p, sizeof p, "%s/new-%03d.%s", state_dir, k++, items[i].png ? "png" : "txt");
 		FILE *f = fopen(p, "wb");
-		if (f) {
-			fchmod(fileno(f), 0600);
-			fwrite(items[i].data, 1, items[i].len, f);
-			fclose(f);
-		}
+		if (!(ok = f != NULL))
+			break;
+		fchmod(fileno(f), 0600);
+		ok = fwrite(items[i].data, 1, items[i].len, f) == items[i].len;
+		ok = fclose(f) == 0 && ok;
 	}
+	if (!ok) {
+		pins_unlink("new-");
+		return;
+	}
+	pins_unlink("pin-");
+	k = 0;
+	for (int i = nitems - 1; i >= 0; i--)
+		if (items[i].pinned) {
+			const char *ext = items[i].png ? "png" : "txt";
+			snprintf(p, sizeof p, "%s/new-%03d.%s", state_dir, k, ext);
+			snprintf(to, sizeof to, "%s/pin-%03d.%s", state_dir, k++, ext);
+			rename(p, to);
+		}
 }
 
 static int by_name(const struct dirent **a, const struct dirent **b)
