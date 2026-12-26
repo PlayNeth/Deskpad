@@ -16,6 +16,7 @@ extern Doc *adv_doc;            /* (the document shown, or NULL. dialog_settle p
 extern Widget *adv_view, *adv_status;   /* (the canvas, to be given the keys; the status bar, to be drawn again) */
 Widget *adv_add(Widget *w);     /* (one of the advanced mode's own widgets: shown and hidden with it) */
 void adv_add_doc(Doc *d);       /* (a new document, shown) */
+int adv_has_doc(const Doc *d);  /* (it's still open) */
 void adv_ask_close(Doc *d);     /* (closed, after asking if it has changes not saved) */
 void adv_opened(const char *path);   /* (a file chosen: opened as a document) */
 void adv_damage_all(void);      /* (all of the document shown changed) */
@@ -44,6 +45,7 @@ void layers_sync(void);
 void hist_sync(void);
 enum { LC_NEW = 1, LC_DUP, LC_DELETE, LC_MASK, LC_CLIP, LC_UP, LC_DOWN, LC_MERGE, LC_FLATTEN, LC_MERGE_VIS, LC_PROPS,
        LC_MASK_DELETE };
+int can_merge_down(void);   /* (the layer and the one under it are both to be seen) */
 void layer_cmd(int id);         /* (an LC_...) */
 
 /* ---------- advdlg.c: the dialogs, the filters ---------- */

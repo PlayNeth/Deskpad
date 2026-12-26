@@ -22,15 +22,18 @@ static const char *const save_types[] = {N_("OpenRaster, with layers (*.ora)"), 
                                          "WebP (*.webp)", "TIFF (*.tif)", N_("24-bit Bitmap (*.bmp)")};
 static const char *const save_exts[] = {".ora", ".psd", ".png", ".jpg", ".webp", ".tif", ".bmp"};
 
+static Doc *saving;   /* (the document Save As was opened for: another may be the one shown by the time it's answered) */
+
 static void saved_as(const char *path, int type)
 {
 	(void)type;
-	if (!adv_doc)
+	Doc *d = saving;
+	if (!d || !adv_has_doc(d))
 		return;
 	char err[300];
 	int flat;
 	xform_settle(1), dialog_settle(1);   /* (what's being tried is what's seen, and so what's saved) */
-	if (doc_save(adv_doc, path, &flat, err, sizeof err)) {
+	if (doc_save(d, path, &flat, err, sizeof err)) {
 		char t[4500];
 		snprintf(t, sizeof t, "%.4000s\n\n%.300s", path, err);
 		ui_message(_("Paint"), t);
@@ -67,6 +70,7 @@ static void save_as(void)
 			if (!strcasecmp(e, save_exts[i]))
 				type = i;
 	}
+	saving = adv_doc;
 	file_save_as(adv_win, dir, name, types, save_exts, 7, type, saved_as);
 }
 
@@ -78,6 +82,7 @@ static void save(void)
 		save_as();
 		return;
 	}
+	saving = adv_doc;
 	saved_as(adv_doc->path, 0);
 }
 
@@ -462,7 +467,7 @@ void menubar_clicked(Widget *w)
 		    {.separator = 1},
 		    {.label = _("Bring Forward\tCtrl+]"), .id = AM_LAYER0 + LC_UP, .disabled = !l || adv_doc->active >= n - 1},
 		    {.label = _("Send Backward\tCtrl+["), .id = AM_LAYER0 + LC_DOWN, .disabled = !l || adv_doc->active <= 0}, {.separator = 1},
-		    {.label = _("Merge Down\tCtrl+E"), .id = AM_LAYER0 + LC_MERGE, .disabled = !l || adv_doc->active <= 0},
+		    {.label = _("Merge Down\tCtrl+E"), .id = AM_LAYER0 + LC_MERGE, .disabled = !can_merge_down()},
 		    {.label = _("Merge Visible\tCtrl+Shift+E"), .id = AM_LAYER0 + LC_MERGE_VIS, .disabled = n <= 1},
 		    {.label = _("Flatten Image"), .id = AM_LAYER0 + LC_FLATTEN}};
 		ui_menubar_open(w, m, 15, menu_chosen);

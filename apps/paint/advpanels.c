@@ -270,7 +270,7 @@ static void draw_layerlist(Widget *w, Surface *s)
 			    line(s->pm, w->x + 30, y + LROW - 8, w->x + 34, y + LROW - 8, sel ? C_SELTEXT : C_TEXT);
 		layer_thumb(s, l, w->x + 30 + indent, y + 4, 36, LROW - 9);
 		int tx = w->x + 72 + indent;
-		if (l->mask) {
+		if (l->mask && l->mask_on) {
 			int mx = tx, my = y + 4;
 			fill(s->pm, mx, my, 24, LROW - 9, l->mask_default ? (RGB){255, 255, 255} : (RGB){0, 0, 0});
 			XDrawRectangle(ui_display(), s->pm, draw_gc(), mx - 1, my - 1, 25, LROW - 8);
@@ -376,7 +376,7 @@ static void percent_typed(Widget *w)
 	int v = atoi(w->text);
 	v = v < 0 ? 0 : v > 100 ? 100 : v;
 	int *field = w == l_opacity ? &l->opacity : &l->fill, nv = (v * 255 + 50) / 100;
-	if (*field == nv)
+	if ((*field * 100 + 127) / 255 == v)   /* (what's shown already, rounded) */
 		return;
 	hist_begin(adv_doc, w == l_opacity ? _("Opacity Change") : _("Fill Opacity Change"));
 	hist_layers(adv_doc);
@@ -457,6 +457,12 @@ static void mask_empty(CompLayer *l)
 			l->mask[t] = NULL;
 		}
 	comp_damage_all(adv_doc->ci);
+}
+
+int can_merge_down(void)
+{
+	CompLayer *l = adv_doc ? comp_layer(adv_doc->ci, adv_doc->active) : NULL;
+	return l && adv_doc->active > 0 && l->visible && comp_layer(adv_doc->ci, adv_doc->active - 1)->visible;
 }
 
 void layer_cmd(int id)
@@ -562,7 +568,7 @@ void layer_cmd(int id)
 	case LC_MERGE: case LC_MERGE_VIS: case LC_FLATTEN: {
 		/* (the layers concerned composited into one: below and this; the visible ones; all, on white) */
 		int W = comp_width(ci), H = comp_height(ci);
-		if (id == LC_MERGE && (!l || adv_doc->active == 0))
+		if (id == LC_MERGE && !can_merge_down())   /* (a hidden one's pixels would be lost) */
 			return;
 		CompImage *tmp = comp_new(W, H);
 		if (!tmp)
@@ -573,8 +579,11 @@ void layer_cmd(int id)
 			if (id != LC_MERGE && !s->visible)
 				continue;
 			CompLayer *c = comp_layer_dup(ci, s);
-			if (c)
-				comp_attach(tmp, comp_count(tmp), c);
+			if (!c) {   /* (none of them merged, rather than one left out) */
+				comp_free(tmp);
+				return;
+			}
+			comp_attach(tmp, comp_count(tmp), c);
 		}
 		uint32_t *px = malloc(sizeof *px * (size_t)W * (size_t)H);
 		if (!px) {
