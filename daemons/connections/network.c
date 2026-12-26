@@ -1153,6 +1153,10 @@ void net_window_open(void)
 		ui_add(win, UI_LABEL, 12, H - 32, W - 110, 16, _("NetworkManager isn't running, so there's nothing to show."));
 		nw->disabled = 1;
 	}
+	if (have_nm) {   /* (the connections' own rows: read only while there's a window to show them in) */
+		read_actives();
+		net_read_saved();
+	}
 	fill_devs();
 	win->focus = dev_list;
 	ui_show(win);
