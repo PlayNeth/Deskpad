@@ -134,34 +134,15 @@ static const char *rel_id(const Xml *x, const char *k)   /* ("r:id", whatever it
 	return NULL;
 }
 
-/* a sheet's drawing: where its charts and pictures are (rel: "xl/charts/chart3.xml" of each relation) */
+/* a sheet's drawing: where its charts and pictures are */
 void drawing_in_xlsx(Book *b, const Zip *z, const char *path, int slot, const uint32_t *theme)
 {
-	struct { char id[32], to[200]; } *rel = NULL;
-	char name[300];
-	const char *base = strrchr(path, '/');
+	Rel *rel;
 	ZipIn f;
 	Xml x;
-	int k, nrel = 0, side = 0, val[2][4] = {{0}}, *to = NULL, group = 0, in_pic = 0, keeps = 0;   /* (from, to: column, how far in, row, how far down) */
+	int k, nrel = rels_of(z, path, &rel), side = 0, val[2][4] = {{0}}, *to = NULL, group = 0, in_pic = 0, keeps = 0;   /* (from, to: column, how far in, row, how far down) */
 	double ext[2] = {0, 0}, own[2] = {0, 0}, pos[2] = {0, 0};   /* (own: a picture's, as its shape has it) */
 	Tab *t = b->tab[slot];
-	snprintf(name, sizeof name, "%.*s/_rels/%s.rels", base ? (int)(base - path) : 0, path, base ? base + 1 : path);
-	int some = zip_entry(z, name, &f) == 0;   /* (one of shapes alone has none) */
-	if (some)
-		xml_open(&x, zip_read, &f);
-	while (some && (k = xml_next(&x)) > 0)
-		if (k == XML_START && nrel < 1 << 16 && !strcmp(xml_local(x.name), "Relationship") && xml_attr(&x, "Id") && xml_attr(&x, "Target")) {
-			const char *g = xml_attr(&x, "Target"), *mode = xml_attr(&x, "TargetMode");
-			if (!(nrel & (nrel - 1)) && !(rel = realloc(rel, (size_t)(nrel ? nrel * 2 : 1) * sizeof *rel)))
-				abort();
-			snprintf(rel[nrel].id, sizeof rel->id, "%s", xml_attr(&x, "Id"));
-			if (mode && !strcmp(mode, "External"))   /* (a file of its own somewhere, an address) */
-				*rel[nrel++].to = 0;
-			else
-				snprintf(rel[nrel++].to, sizeof rel->to, "%s%s", *g == '/' ? "" : !strncmp(g, "../", 3) ? "xl/" : "xl/drawings/", *g == '/' ? g + 1 : !strncmp(g, "../", 3) ? g + 3 : g);
-		}
-	if (some)
-		xml_close(&x), zip_end(&f);
 	if (zip_entry(z, path, &f) != 0) {
 		free(rel);
 		return;

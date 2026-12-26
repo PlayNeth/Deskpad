@@ -45,6 +45,53 @@ Text part_whole(const Zip *z, const char *name)
 		free(t.p), t.p = NULL;
 	return t;
 }
+/* ---------- an .xlsx's relations ---------- */
+
+void rels_name(const char *part, char *out, size_t n)
+{
+	const char *base = strrchr(part, '/');
+	snprintf(out, n, "%.*s_rels/%s.rels", base ? (int)(base - part) + 1 : 0, part, base ? base + 1 : part);
+}
+
+int rels_of(const Zip *z, const char *part, Rel **out)
+{
+	char name[400];
+	ZipIn f;
+	Xml x;
+	int k, n = 0;
+	*out = NULL;
+	rels_name(part, name, sizeof name);
+	if (zip_entry(z, name, &f) != 0)
+		return 0;
+	xml_open(&x, zip_read, &f);
+	while ((k = xml_next(&x)) > 0) {
+		const char *id = k == XML_START && !strcmp(xml_local(x.name), "Relationship") ? xml_attr(&x, "Id") : NULL, *to = id ? xml_attr(&x, "Target") : NULL, *type = id ? xml_attr(&x, "Type") : NULL, *mode = id ? xml_attr(&x, "TargetMode") : NULL;
+		if (!to || n >= 1 << 16)
+			continue;
+		if (!(n & (n - 1)))
+			*out = grown(*out, (size_t)(n ? n * 2 : 1) * sizeof **out);
+		Rel *r = &(*out)[n++];
+		const char *base = strrchr(part, '/'), *end = type ? strrchr(type, '/') : NULL;
+		int l = base ? (int)(base - part) : 0;   /* (the folder it's in) */
+		snprintf(r->id, sizeof r->id, "%s", id);
+		end = end ? end + 1 : "";
+		r->kind = mode && !strcmp(mode, "External") ? REL_OUTSIDE : !strcmp(end, "table") ? REL_TABLE : !strcmp(end, "pivotTable") ? REL_PIVOT : !strcmp(end, "pivotCacheDefinition") ? REL_CACHE : !strcmp(end, "pivotCacheRecords") ? REL_RECORDS : REL_OTHER;
+		if (*to == '/')
+			to++, l = 0;
+		while (!strncmp(to, "../", 3)) {
+			to += 3;
+			while (l > 0 && part[--l] != '/')
+				;
+		}
+		if (r->kind == REL_OUTSIDE)
+			*r->to = 0;
+		else
+			snprintf(r->to, sizeof r->to, "%.*s%s%s", l, part, l ? "/" : "", to);
+	}
+	xml_close(&x), zip_end(&f);
+	return n;
+}
+
 const char *text_of(const Text *t) { return t->p ? t->p : ""; }
 
 uint32_t error_in(const char *t)

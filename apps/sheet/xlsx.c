@@ -385,47 +385,26 @@ static void table_part(In *in, const char *path, int slot, int filters)
 	xml_close(&x), zip_end(&f);
 }
 
-/* where a sheet's relation goes */
-static void related(const char *to, char *out, size_t n)
-{
-	snprintf(out, n, "%s%s", *to == '/' ? "" : !strncmp(to, "../", 3) ? "xl/" : "xl/worksheets/", *to == '/' ? to + 1 : !strncmp(to, "../", 3) ? to + 3 : to);
-}
-static int rels_open(In *in, const char *sheet_path, ZipIn *f)
-{
-	char rels[300];
-	const char *base = strrchr(sheet_path, '/');
-	snprintf(rels, sizeof rels, "%.*s/_rels/%.120s.rels", base ? (int)(base - sheet_path) : 0, sheet_path, base ? base + 1 : sheet_path);
-	return zip_entry(&in->z, rels, f);
-}
-
 static void tables_of(In *in, const char *sheet_path, int slot, int filters)
 {
-	ZipIn f;
-	Xml x;
 	Tab *t = in->b->tab[slot];
-	char to[300];
-	int k;
-	if (rels_open(in, sheet_path, &f) != 0)
-		return;
-	xml_open(&x, zip_read, &f);
-	while ((k = xml_next(&x)) > 0) {
-		const char *type = k == XML_START ? xml_attr(&x, "Type") : NULL, *g = type ? xml_attr(&x, "Target") : NULL;
-		size_t l = type ? strlen(type) : 0;
-		if (!g || l < 6 || strcmp(type + l - 6, "/table"))
+	Rel *rel;
+	int n = rels_of(&in->z, sheet_path, &rel);
+	for (int i = 0; i < n; i++) {
+		if (rel[i].kind != REL_TABLE)
 			continue;
-		related(g, to, sizeof to);
 		if (!filters)
-			table_part(in, to, slot, 0);
+			table_part(in, rel[i].to, slot, 0);
 		else if (!t->filtered || !t->nfc) {   /* (one that leaves something out, else the first) */
 			Rect was = t->filter;
 			int had = t->filtered;
-			table_part(in, to, slot, 1);
+			table_part(in, rel[i].to, slot, 1);
 			if (had && !t->nfc)
 				t->filter = was, t->filtered = 1;
 		} else
 			break;
 	}
-	xml_close(&x), zip_end(&f);
+	free(rel);
 }
 
 /* a sheet as it's read: where we are in it, what the cell there has said so far, and its formulas that others share (by their numbers) */
@@ -728,21 +707,13 @@ static void sheet(In *in, const char *path, int slot)
 /* a sheet's drawing, by the name it has there */
 static void drawing_of(In *in, const char *sheet_path, int slot)
 {
-	char to[300] = "";
-	ZipIn f;
-	Xml x;
-	int k;
-	if (rels_open(in, sheet_path, &f) != 0)
-		return;
-	xml_open(&x, zip_read, &f);
-	while ((k = xml_next(&x)) > 0) {
-		const char *id = k == XML_START ? xml_attr(&x, "Id") : NULL, *g = id ? xml_attr(&x, "Target") : NULL;
-		if (g && !strcmp(id, in->drawing[slot]))
-			related(g, to, sizeof to);
-	}
-	xml_close(&x), zip_end(&f);
-	if (*to)
+	Rel *rel;
+	const char *to = NULL;
+	for (int n = rels_of(&in->z, sheet_path, &rel), i = 0; i < n; i++)
+		to = !strcmp(rel[i].id, in->drawing[slot]) ? rel[i].to : to;
+	if (to)
 		drawing_in_xlsx(in->b, &in->z, to, slot, in->b->theme);
+	free(rel);
 }
 
 static char *next_place(char **at)   /* (of several, a comma between them: a sheet's name can have one too, in quotes) */
@@ -757,24 +728,14 @@ static char *next_place(char **at)   /* (of several, a comma between them: a she
 int xlsx_load(Book *b, const char *path)
 {
 	In in = {.b = b};
-	struct { char id[64], to[256]; } *rel = NULL;
-	int nrel = 0, crel = 0, k, active = 0, name = -1;
+	Rel *rel;
+	int k, active = 0, name = -1;
 	ZipIn f;
 	Xml x;
 	Text def = {0};
 	if (zip_open(&in.z, path) != 0)
 		return -1;
-	if (zip_entry(&in.z, "xl/_rels/workbook.xml.rels", &f) == 0) {
-		xml_open(&x, zip_read, &f);
-		while ((k = xml_next(&x)) > 0)
-			if (k == XML_START && !strcmp(xml_local(x.name), "Relationship") && xml_attr(&x, "Id") && xml_attr(&x, "Target")) {
-				const char *t = xml_attr(&x, "Target");
-				PUSH(rel, nrel, crel);
-				snprintf(rel[nrel].id, sizeof rel->id, "%s", xml_attr(&x, "Id"));
-				snprintf(rel[nrel++].to, sizeof rel->to, "%s%s", *t == '/' ? "" : "xl/", *t == '/' ? t + 1 : t);
-			}
-		xml_close(&x), zip_end(&f);
-	}
+	int nrel = rels_of(&in.z, "xl/workbook.xml", &rel);
 	if (zip_entry(&in.z, "xl/workbook.xml", &f) != 0) {
 		free(rel), zip_close(&in.z);
 		return -1;

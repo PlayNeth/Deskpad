@@ -10,51 +10,6 @@
 
 /* ---------- reading ---------- */
 
-typedef struct { char id[64], to[256]; int kind; } Rel;   /* (kind: REL_...) */
-enum { REL_OTHER, REL_PIVOT, REL_CACHE, REL_RECORDS, REL_OUTSIDE };
-
-static void rels_name(const char *part, char *out, size_t n)
-{
-	const char *base = strrchr(part, '/');
-	snprintf(out, n, "%.*s_rels/%s.rels", base ? (int)(base - part) + 1 : 0, part, base ? base + 1 : part);
-}
-
-static int rels_of(const Zip *z, const char *part, Rel **out)   /* (where a part's relations go, from the top of the file) */
-{
-	char name[400];
-	ZipIn f;
-	Xml x;
-	int k, n = 0;
-	*out = NULL;
-	rels_name(part, name, sizeof name);
-	if (zip_entry(z, name, &f) != 0)
-		return 0;
-	xml_open(&x, zip_read, &f);
-	while ((k = xml_next(&x)) > 0) {
-		const char *id = k == XML_START && !strcmp(xml_local(x.name), "Relationship") ? xml_attr(&x, "Id") : NULL, *to = id ? xml_attr(&x, "Target") : NULL, *type = id ? xml_attr(&x, "Type") : NULL, *mode = id ? xml_attr(&x, "TargetMode") : NULL;
-		if (!to || n >= 5000)
-			continue;
-		if (!(n & (n - 1)))
-			*out = grown(*out, (size_t)(n ? n * 2 : 1) * sizeof **out);
-		Rel *r = &(*out)[n++];
-		const char *base = strrchr(part, '/'), *end = type ? strrchr(type, '/') : NULL;
-		int l = base ? (int)(base - part) : 0;   /* (the folder it's in) */
-		snprintf(r->id, sizeof r->id, "%s", id);
-		end = end ? end + 1 : "";
-		r->kind = mode && !strcmp(mode, "External") ? REL_OUTSIDE : !strcmp(end, "pivotTable") ? REL_PIVOT : !strcmp(end, "pivotCacheDefinition") ? REL_CACHE : !strcmp(end, "pivotCacheRecords") ? REL_RECORDS : REL_OTHER;
-		if (*to == '/')
-			to++, l = 0;
-		while (!strncmp(to, "../", 3)) {
-			to += 3;
-			while (l > 0 && part[--l] != '/')
-				;
-		}
-		snprintf(r->to, sizeof r->to, "%.*s%s%s", l, part, l ? "/" : "", to);
-	}
-	xml_close(&x), zip_end(&f);
-	return n;
-}
-
 static int kept(Book *b, const Zip *z, const char *name, const char *type)   /* (which of what's kept it is, + 1; 0: it isn't there) */
 {
 	for (int i = 0; i < b->nkeep; i++)
