@@ -409,6 +409,21 @@ static int run_auth_dialog(const char *dialog, const NmConn *c, char **hints, in
 	return strstr(out, "[VPN Plugin UI]") ? 0 : -1;
 }
 
+/* a keyfile's value as it is: \s a space, \n a line break, \t, \r, and \\ a backslash (a password may have one) */
+static char *key_value(char *s)
+{
+	char *o = s;
+	for (const char *p = s; *p; p++) {
+		if (*p == '\\' && p[1]) {
+			p++;
+			*o++ = *p == 's' ? ' ' : *p == 'n' ? '\n' : *p == 't' ? '\t' : *p == 'r' ? '\r' : *p;
+		} else
+			*o++ = *p;
+	}
+	*o = 0;
+	return s;
+}
+
 /* the keyfile's groups: each a secret, asked (ShouldAsk) or given as it is */
 static void parse_ui(Ask *a, char *kf, char *title, size_t tn, char *desc, size_t dn)
 {
@@ -441,7 +456,7 @@ static void parse_ui(Ask *a, char *kf, char *title, size_t tn, char *desc, size_
 		if (!eq)
 			continue;
 		*eq = 0;
-		const char *k = line, *v = eq + 1;
+		const char *k = line, *v = key_value(eq + 1);
 		if (!in_group) {
 			if (!strcmp(k, "Title"))
 				snprintf(title, tn, "%s", v);
