@@ -50,5 +50,5 @@ no|notexts.xlsx
 load|twice.ods
 is|A1|2.50
 F
-timeout 60 ./sheettest < files.txt timeout 60 ./sheettest 2>&1 | sed 's/^line [0-9]*: //' | head; [ "${PIPESTATUS[0]}" = 0 ] || r=1
+timeout 60 ./sheettest < files.txt 2>&1 | sed 's/^line [0-9]*: //' | head; [ "${PIPESTATUS[0]}" = 0 ] || r=1
 exit $r

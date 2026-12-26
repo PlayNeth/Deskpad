@@ -99,6 +99,18 @@ is|B1|6
 is|C1|
 eval|=INT(D1)|46022
 
+# a sheet's name with a comma, and what's printed of it
+new
+sheet|Smith, John
+put|A1|1
+print|'Smith, John'!B2:D9
+save|comma.xlsx
+load|comma.xlsx
+printed|'Smith, John'!B2:D9
+save|comma.ods
+load|comma.ods
+printed|'Smith, John'!B2:D9
+
 # files to be changed by sheettest.sh
 new
 put|A1|2.5

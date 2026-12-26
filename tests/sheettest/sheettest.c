@@ -5,7 +5,8 @@
      has PLACE TEXT      its formula, as it's written
      eval FORMULA TEXT   what a formula comes to
      fmt CODE NUMBER TEXT, look PLACE CODE, rows/cols AT MANY, name NAME PLACE [SHEET], move PLACE ROWS COLS,
-     merge PLACE, sheet NAME, go NAME, drop NAME, recalc, undo, save FILE, load FILE, no FILE (it mustn't open) */
+     merge PLACE, print PLACE and printed PLACE (its area), sheet NAME, go NAME, drop NAME,
+     recalc, undo, save FILE, load FILE, no FILE (it mustn't open) */
 #include "files.h"
 #include "i18n.h"
 #include <locale.h>
@@ -127,6 +128,12 @@ static void run(char **w, int n)
 		Tab *t = b->tab[slot];
 		t->merge = realloc(t->merge, sizeof q * (size_t)(t->nmerge + 1));
 		t->merge[t->nmerge++] = q;
+	} else if (!strcmp(c, "print") && place(x, &slot, &q))
+		b->tab[slot]->page.area = q, b->tab[slot]->page.r0 = b->tab[slot]->page.r1 = q.r0;
+	else if (!strcmp(c, "printed") && place(x, &slot, &q)) {
+		const Page *p = &b->tab[slot]->page;
+		if (memcmp(&p->area, &q, sizeof q) || p->r0 != q.r0 || p->r1 != q.r0)
+			printf("line %d: %s isn't what's printed\n", line, x), bad = 1;
 	} else if (!strcmp(c, "sheet"))
 		edit_begin(b, "sheet"), b->active = edit_add_tab(b, x, -1, -1), edit_end(b);
 	else if (!strcmp(c, "go"))

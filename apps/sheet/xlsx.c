@@ -731,6 +731,15 @@ static void drawing_of(In *in, const char *sheet_path, int slot)
 		drawing_in_xlsx(in->b, &in->z, to, slot, in->b->theme);
 }
 
+static char *next_place(char **at)   /* (of several, a comma between them: a sheet's name can have one too, in quotes) */
+{
+	char *is = *at, *p = is;
+	for (int quoted = 0; *p && (quoted || *p != ','); p++)
+		quoted ^= *p == '\'';
+	*at = *p ? p + 1 : p, *p = 0;
+	return is;
+}
+
 int xlsx_load(Book *b, const char *path)
 {
 	In in = {.b = b};
@@ -821,8 +830,8 @@ int xlsx_load(Book *b, const char *path)
 			continue;
 		Page *p = &b->tab[b->order[at]]->page;
 		char *d = strdup(b->name[i].def);
-		for (char *q = strtok(d, ","); q; q = strtok(NULL, ",")) {
-			int64_t f = formula_compile(b, q, 0, GC(b->order[at], 0), D_XLSX);
+		for (char *left = d; *left;) {
+			int64_t f = formula_compile(b, next_place(&left), 0, GC(b->order[at], 0), D_XLSX);
 			const Formula *g = f < 0 ? NULL : &b->f[f];
 			if (!g || g->n < 1 || g->n > 2 || (g->code[0].op != O_REF && g->code[0].op != O_RANGE) || g->code[0].fl & DEAD)
 				continue;
