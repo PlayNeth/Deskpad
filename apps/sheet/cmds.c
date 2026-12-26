@@ -230,7 +230,8 @@ void painter_used(void)
 
 /* ---------- copied, cut and pasted ---------- */
 
-static struct { Cell *c; int h, w, slot, cut, marked; long serial; Rect from; char *text; } clip = {.slot = -1};
+static struct { Cell *c; int h, w, slot, cut, marked; long serial; Rect from, *join; int njoin; char *text; } clip = {.slot = -1};
+/* (join: those of its cells that are joined, from its corner) */
 static Tab clip_rules;                   /* (its conditional formats: the sheet's it's from) */
 static int paste_how;
 
@@ -248,8 +249,27 @@ void cmds_closed(void)
 	if (name_win)
 		ui_close(name_win);
 	over_forget();
-	free(clip.c), free(clip.text), free(brush), conds_drop(&clip_rules), conds_drop(&brush_rules);
-	clip.c = NULL, clip.text = NULL, brush = NULL, clip.marked = clip.cut = 0;
+	free(clip.c), free(clip.text), free(clip.join), free(brush), conds_drop(&clip_rules), conds_drop(&brush_rules);
+	clip.c = NULL, clip.text = NULL, clip.join = NULL, clip.njoin = 0, brush = NULL, clip.marked = clip.cut = 0;
+}
+
+static int within(const Rect *t, const Rect *q) { return t->r0 >= q->r0 && t->r1 <= q->r1 && t->c0 >= q->c0 && t->c1 <= q->c1; }
+
+/* what was copied, put in to: its joined cells too, as many times over as it goes there (turned: its rows as columns) */
+static void joined_there(Rect to, int turned)
+{
+	int h = turned ? clip.w : clip.h, w = turned ? clip.h : clip.w, n = 0;
+	size_t times = (size_t)((to.r1 - to.r0 + 1) / h) * (size_t)((to.c1 - to.c0 + 1) / w);
+	Rect *v = grown(NULL, (times * (size_t)clip.njoin + 1) * sizeof *v);
+	for (int r = to.r0; r + h - 1 <= to.r1 && clip.njoin; r += h)
+		for (int c = to.c0; c + w - 1 <= to.c1; c += w)
+			for (int i = 0; i < clip.njoin; i++) {
+				Rect m = clip.join[i];
+				m = turned ? (Rect){m.c0, m.r0, m.c1, m.r1} : m;
+				v[n++] = (Rect){r + m.r0, c + m.c0, r + m.r1, c + m.c1};
+			}
+	edit_merges(book, book->active, to, v, n);
+	free(v);
 }
 
 void cmd_copy(int cut)
@@ -267,7 +287,13 @@ void cmd_copy(int cut)
 		ui_message(_("Deskpad Sheet"), _("Rows with some between them hidden by the filter can't be cut. Copy them, or show every row first."));
 		return;
 	}
-	free(clip.c), free(clip.text), over_forget();
+	free(clip.c), free(clip.text), free(clip.join), over_forget();
+	clip.join = grown(NULL, (size_t)(cur()->nmerge + 1) * sizeof *clip.join), clip.njoin = 0;
+	for (int i = 0; i < cur()->nmerge && !out; i++) {
+		const Rect m = cur()->merge[i];
+		if (within(&m, &q))
+			clip.join[clip.njoin++] = (Rect){m.r0 - q.r0, m.c0 - q.c0, m.r1 - q.r0, m.c1 - q.c0};
+	}
 	clip.c = malloc(n * sizeof *clip.c), clip.h = q.r1 - q.r0 + 1 - out, clip.w = q.c1 - q.c0 + 1, clip.slot = book->active, clip.from = q, clip.cut = cut, clip.marked = 1, clip.serial = book->serial;
 	conds_drop(&clip_rules), conds_copy(&clip_rules, cur());
 	Text t = {0};
@@ -303,7 +329,6 @@ void cmd_copy(int cut)
 }
 
 /* the tables wholly within what's cut: they go with it */
-static int within(const Rect *t, const Rect *q) { return t->r0 >= q->r0 && t->r1 <= q->r1 && t->c0 >= q->c0 && t->c1 <= q->c1; }
 static int has_tables(int slot, Rect q)
 {
 	int some = 0;
@@ -378,6 +403,7 @@ static void moved_cells(int r, int c)   /* (what was cut, to here: all that read
 	places_moved(book, slot, q, dr, dc, to), tables_moved(slot, q, to, dr, dc);
 	conds_moved(book, slot, q, dr, dc, to), conds_clear(book, slot, q);
 	conds_paste(book, &clip_rules, q, to, (Rect){r, c, r + clip.h - 1, c + clip.w - 1}, 0);
+	edit_merges(book, slot, q, NULL, 0), joined_there((Rect){r, c, r + clip.h - 1, c + clip.w - 1}, 0);
 	edit_end(book);
 	clip.cut = clip.marked = 0;
 	choose_rect((Rect){r, c, r + clip.h - 1, c + clip.w - 1});
@@ -406,6 +432,9 @@ static void pasted(const char *s, size_t len)
 		if (tw == COLS) tw = w;
 		if (th % h || th < h) th = h;   /* (in all that's chosen, when it goes into it a whole number of times) */
 		if (tw % w || tw < w) tw = w;
+		Rect one = merged(r, c);
+		int in_one = h == 1 && w == 1 && !memcmp(&one, &q, sizeof q);   /* (a cell into joined ones: they stay so, with nothing beneath) */
+		if (in_one) th = tw = 1;
 		th = r + th > ROWS ? ROWS - r : th, tw = c + tw > COLS ? COLS - c : tw;
 		edit_begin(book, _("Paste"));
 		for (int i = 0; i < th; i++)
@@ -422,8 +451,10 @@ static void pasted(const char *s, size_t len)
 			}
 		if (how != 1)   /* (rows its filter left out aren't among them: as if those that are were together) */
 			conds_paste(book, &clip_rules, (Rect){clip.from.r0, clip.from.c0, clip.from.r0 + clip.h - 1, clip.from.c1}, book->active, (Rect){r, c, r + th - 1, c + tw - 1}, how == 3);
+		if ((!how || how == 3) && !in_one)
+			joined_there((Rect){r, c, r + th - 1, c + tw - 1}, how == 3);
 		edit_end(book);
-		choose_rect((Rect){r, c, r + th - 1, c + tw - 1});
+		choose_rect(in_one ? q : (Rect){r, c, r + th - 1, c + tw - 1});
 		return;
 	}
 	Text f = {0};

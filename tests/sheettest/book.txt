@@ -146,6 +146,22 @@ recalc
 is|S1!B1|25
 is|S2!B1|205
 
+# joined cells pasted over others: those wholly beneath go, and none goes over one that's left
+new
+merge|B2:C3
+merge|D4:F5
+rejoin|A1:C4
+joined|A1:C4|yes
+joined|B2:C3|no
+joined|D4:F5|yes
+rejoin|C5:D6
+joined|C5:D6|no
+joined|D4:F5|yes
+undo
+undo
+joined|B2:C3|yes
+joined|A1:C4|no
+
 # files to be changed by sheettest.sh
 new
 put|A1|2.5

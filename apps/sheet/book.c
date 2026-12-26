@@ -1,5 +1,6 @@
 /* A workbook's cells, what reads what, working it out, and what was done to it (see book.h). */
 #include "book.h"
+#include "util.h"
 
 #include <langinfo.h>
 #include <stdio.h>
@@ -1587,6 +1588,36 @@ void places_moved(Book *b, int slot, Rect q, int dr, int dc, int to)
 				*p = (Place){to, {p->q.r0 + dr, p->q.c0 + dc, p->q.r1 + dr, p->q.c1 + dc}};
 			}
 	}
+}
+
+void edit_merges(Book *b, int slot, Rect q, const Rect *v, int n)
+{
+	Tab *t = b->tab[slot];
+	int in = 0, cut = 0, k = 0;
+	for (int i = 0; i < t->nmerge; i++) {
+		const Rect m = t->merge[i];
+		in += m.r0 >= q.r0 && m.r1 <= q.r1 && m.c0 >= q.c0 && m.c1 <= q.c1;
+	}
+	if (!in && !n)
+		return;
+	edit_tab(b, slot);
+	for (int i = 0; i < t->nmerge; i++) {   /* (those only partly in it stay, the first of the list, and none of the new ones goes over them) */
+		const Rect m = t->merge[i];
+		if (m.r0 >= q.r0 && m.r1 <= q.r1 && m.c0 >= q.c0 && m.c1 <= q.c1)
+			continue;
+		t->merge[k++] = m;
+		if (m.r1 >= q.r0 && m.r0 <= q.r1 && m.c1 >= q.c0 && m.c0 <= q.c1)
+			t->merge[k - 1] = t->merge[cut], t->merge[cut++] = m;
+	}
+	t->merge = grow(t->merge, (size_t)(k + n) + 1, (size_t)k, sizeof *t->merge);
+	for (int i = 0; i < n; i++) {
+		int over = 0;
+		for (int j = 0; j < cut && !over; j++)
+			over = t->merge[j].r1 >= v[i].r0 && t->merge[j].r0 <= v[i].r1 && t->merge[j].c1 >= v[i].c0 && t->merge[j].c0 <= v[i].c1;
+		if (!over)
+			t->merge[k++] = v[i];
+	}
+	t->nmerge = k;
 }
 
 void edit_insert(Book *b, int slot, int rows, int at, int n)

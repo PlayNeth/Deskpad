@@ -307,6 +307,7 @@ int moved(const Moves *m, int x, int as);              /* (where x goes. It's ou
 void edit_insert(Book *b, int slot, int rows, int at, int n);   /* (n < 0: taken out) */
 void edit_remove(Book *b, int slot, int rows, Cut *cut, int ncut);
 void places_moved(Book *b, int slot, Rect q, int dr, int dc, int to);   /* (cells cut from there put elsewhere: what names and charts say of them follows) */
+void edit_merges(Book *b, int slot, Rect q, const Rect *v, int n);      /* (joined cells within q: these now, and none of those it had) */
 int book_undo(Book *b, int redo, int *slot, Rect *where);       /* (1: something was; where, to be shown) */
 const char *book_undo_name(const Book *b, int redo, int back);  /* (NULL: there aren't that many) */
 
