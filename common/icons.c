@@ -148,7 +148,7 @@ static void scale(const uint32_t *src, int w, int h, uint32_t *dst, int size)
 	}
 }
 
-/* a PNG scaled to size x size, straight-alpha ARGB, into out (size * size words); 0 when it can't be read. Only a
+/* a PNG scaled to size x size, premultiplied ARGB, into out (size * size words); 0 when it can't be read. Only a
    file's (a launcher's Icon= can name a FIFO or a device: it's not read, so it can't hold the window up) */
 static int read_png(const char *path, int size, uint32_t *out)
 {
@@ -602,8 +602,18 @@ int icons_reload(void)
 int icons_pixels(const char *name, int size, uint32_t *out)
 {
 	char path[1024];
-	return name && *name && *name != '#' && strlen(name) <= 255 && size >= 1 && size <= MAX_SIZE &&
-	       resolve(name, size, path, sizeof path) && read_png(path, size, out);
+	if (!name || !*name || *name == '#' || strlen(name) > 255 || size < 1 || size > MAX_SIZE ||
+	    !resolve(name, size, path, sizeof path) || !read_png(path, size, out))
+		return 0;
+	for (int i = 0; i < size * size; i++) {   /* (its colours without their alpha in them) */
+		uint32_t a = out[i] >> 24, c[3] = {out[i] >> 16 & 255, out[i] >> 8 & 255, out[i] & 255};
+		if (!a || a == 255)
+			continue;
+		for (int k = 0; k < 3; k++)
+			c[k] = c[k] >= a ? 255 : (c[k] * 255 + a / 2) / a;
+		out[i] = a << 24 | c[0] << 16 | c[1] << 8 | c[2];
+	}
+	return 1;
 }
 
 void icons_register(const char *name, int size, const uint32_t *argb, int w, int h)
@@ -756,7 +766,7 @@ int icons_show_off(Surface *s, const char *name, int x, int y, int size)
 			return 0;
 		for (int i = 0; i < n * n; i++) {   /* (its greys, lighter and half seen through; straight alpha, as registered) */
 			uint32_t a = px[i] >> 24, r = px[i] >> 16 & 255, g = px[i] >> 8 & 255, b = px[i] & 255;
-			uint32_t l = a ? (r * 77 + g * 150 + b * 29) / a * 255 / 256 : 0;
+			uint32_t l = a ? (r * 77 + g * 150 + b * 29) / 256 : 0;
 			l = 70 + (l > 255 ? 255 : l) * 150 / 255;
 			sharp[i] = a * 150 / 255 << 24 | l << 16 | l << 8 | l;
 		}
