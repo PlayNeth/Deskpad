@@ -9,6 +9,7 @@
 #include "bus.h"
 #include "i18n.h"
 #include "notify.h"
+#include "sys.h"
 #include "ui.h"
 #include "util.h"
 #include "version.h"
@@ -755,12 +756,6 @@ static void note_ready(Note *n, int timeout)
 
 /* ---------- the bus ---------- */
 
-static void strv_free(char **v)
-{
-	for (char **a = v; a && *a; a++)
-		free(*a);
-	free(v);
-}
 
 static int m_notify(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
@@ -777,7 +772,7 @@ static int m_notify(sd_bus_message *m, void *ud, sd_bus_error *err)
 	/* the hints: read into a stand-in first (the tag decides which note it is) */
 	Note *h = calloc(1, sizeof *h);
 	if (!h) {
-		strv_free(actions);
+		argv_free(actions);
 		return -ENOMEM;
 	}
 	int urgency = URGENCY_NORMAL;
@@ -823,7 +818,7 @@ static int m_notify(sd_bus_message *m, void *ud, sd_bus_error *err)
 		if (*h->pic)
 			icons_forget(h->pic);
 		free(h);
-		strv_free(actions);
+		argv_free(actions);
 		return -ENOMEM;
 	}
 	char old_pic[sizeof n->pic];   /* (replaced: its old picture goes, for the new one or none) */
@@ -853,7 +848,7 @@ static int m_notify(sd_bus_message *m, void *ud, sd_bus_error *err)
 			n->nact++;
 		}
 	}
-	strv_free(actions);
+	argv_free(actions);
 	uint32_t id = n->id;
 	/* its sound: the one it asks for, else the Notification event's (not for one that replaces another: an
 	   update of the same thing, a download's progress) */

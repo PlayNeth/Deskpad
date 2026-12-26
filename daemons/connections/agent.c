@@ -11,6 +11,7 @@
  * The agent answers NetworkManager alone. */
 #define _GNU_SOURCE
 #include "conn.h"
+#include "sys.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -512,11 +513,7 @@ static int get_secrets(sd_bus_message *m, void *ud, sd_bus_error *err)
 	uint32_t flags = 0;
 	if (!c || sd_bus_message_read(m, "os", &path, &setting) < 0 || sd_bus_message_read_strv(m, &hints) < 0 ||
 	    sd_bus_message_read(m, "u", &flags) < 0) {
-		if (hints) {
-			for (int i = 0; hints[i]; i++)
-				free(hints[i]);
-			free(hints);
-		}
+		argv_free(hints);
 		nmc_free(c);
 		return sd_bus_reply_method_errorf(m, ERR_NO_SECRETS, "Malformed request");
 	}
@@ -591,9 +588,7 @@ static int get_secrets(sd_bus_message *m, void *ud, sd_bus_error *err)
 		r = sd_bus_reply_method_errorf(m, ERR_NO_SECRETS, "Not a setting Deskpad asks for");
 	}
 out:
-	for (int i = 0; i < nhints; i++)
-		free(hints[i]);
-	free(hints);
+	argv_free(hints);
 	nmc_free(c);
 	return r < 0 ? r : 1;
 }
