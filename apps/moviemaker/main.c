@@ -98,6 +98,8 @@ static int thumb_done[1024];
 
 static void media_refill(void)
 {
+	if (panel_page != 0)   /* (the list's showing the transitions or the generators: filled when its tab's chosen again) */
+		return;
 	const char **items = calloc((size_t)P.nmedia + 1, sizeof *items), **icons = calloc((size_t)P.nmedia + 1, sizeof *icons);
 	if (!items || !icons) {
 		free(items), free(icons);
@@ -1059,13 +1061,13 @@ static void command(int id)
 	case M_RENDER: play_stop(); export_dialog(win); break;
 	case M_PROPS: project_props_dialog(win); break;
 	case M_QUIT: closed(win); break;
-	case M_UNDO:
-		if (undo())
+	case M_UNDO: case M_REDO:
+		if (id == M_UNDO ? undo() : redo()) {
+			memset(thumb_done, 0, sizeof thumb_done);   /* (the files may be others now) */
+			media_refill();
+			media_thumbs();
 			mm_changed(NULL);
-		break;
-	case M_REDO:
-		if (redo())
-			mm_changed(NULL);
+		}
 		break;
 	case M_CUT: timeline_copy(1); break;
 	case M_COPY: timeline_copy(0); break;
