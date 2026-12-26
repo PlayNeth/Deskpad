@@ -301,7 +301,7 @@ static int scene_key(UiWindow *u, KeySym k, unsigned st)
 	case XK_End: case XK_KP_End: show(beside(deck->n, -1) < 0 ? 0 : beside(deck->n, -1), 0); break;
 	case XK_b: case XK_B: case XK_period: blanked(1); break;
 	case XK_w: case XK_W: case XK_comma: blanked(2); break;
-	case XK_Escape: case XK_F5: case XK_q: play_stop(); break;
+	case XK_Escape: case XK_F5: case XK_q: case XK_Q: play_stop(); break;
 	default: return 0;
 	}
 	typed = 0;
