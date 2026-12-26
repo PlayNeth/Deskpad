@@ -543,9 +543,9 @@ void ui_draw_list(UiWindow *uw, Widget *wd, Surface *s)
 		draw_band(wd, s, &L);
 	draw_unclip(s);
 	if (L.vbar)
-		ui_draw_scrollbar(pm, wd->x + wd->w - 2 - SCROLL_W, L.iy, L.ih, wd->scroll, L.ih, L.total * L.cell_h);
+		ui_scrollbar(pm, wd->x + wd->w - 2 - SCROLL_W, L.iy, L.ih, wd->scroll, L.ih, L.total * L.cell_h);
 	if (L.hbar)   /* (with a scroll bar beside it too: up to its corner, the corner itself plain) */
-		ui_draw_hscrollbar(pm, wd->x + 2, wd->y + wd->h - 2 - SCROLL_W, wd->w - 4 - (L.vbar ? SCROLL_W : 0), wd->hscroll,
+		ui_hscrollbar(pm, wd->x + 2, wd->y + wd->h - 2 - SCROLL_W, wd->w - 4 - (L.vbar ? SCROLL_W : 0), wd->hscroll,
 		                   L.iw, ui_h_total(wd, &L));
 	if (L.hbar && L.vbar)
 		fill(pm, wd->x + wd->w - 2 - SCROLL_W, wd->y + wd->h - 2 - SCROLL_W, SCROLL_W, SCROLL_W, C_FACE);
@@ -640,7 +640,7 @@ int ui_list_item_rect(Widget *wd, int i, int *x, int *y, int *w, int *h)
 	return 1;
 }
 
-int ui_list_index_at(Widget *wd, int x, int y)
+int ui_list_item_at(Widget *wd, int x, int y)
 {
 	Lay L;
 	ui_list_layout(wd, &L);
@@ -671,8 +671,6 @@ int ui_list_index_at(Widget *wd, int x, int y)
 	return i;
 }
 
-/* a click in a list: its scroll bars, its headings (sort, or drag an edge to resize), or its items
- * (Ctrl: one more or one less, Shift: a range, double-click: open) */
 /* the selection rectangle's far corner to (x, y) in the window: what it touches is selected (scrolling
  * when it's dragged past the edge) */
 void ui_band_to(Widget *wd, int x, int y)
@@ -756,11 +754,8 @@ void ui_list_dim(Widget *wd, int i, int on)
 	}
 }
 
-int ui_list_item_at(Widget *wd, int x, int y)
-{
-	return ui_list_index_at(wd, x, y);
-}
-
+/* a click in a list: its scroll bars, its headings (sort, or drag an edge to resize), or its items
+ * (Ctrl: one more or one less, Shift: a range, double-click: open) */
 void ui_list_press(UiWindow *uw, Widget *wd, XButtonEvent *e)
 {
 	Lay L;
@@ -795,7 +790,7 @@ void ui_list_press(UiWindow *uw, Widget *wd, XButtonEvent *e)
 		}
 		return;
 	}
-	int i = ui_list_index_at(wd, e->x, e->y);
+	int i = ui_list_item_at(wd, e->x, e->y);
 	int cx, cy, at = i >= 0 && cell_rect(wd, &L, i, &cx, &cy) && !ui_big_view(wd) ? e->x - cx : -1;
 	int box = at >= 0 && wd->levels ? at - wd->levels[i] * INDENT : at;
 	if (e->button == Button1 && box >= 0 && box < EXPANDER && wd->expand && wd->expand[i] && wd->on_expand) {

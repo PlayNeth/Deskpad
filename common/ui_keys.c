@@ -223,7 +223,7 @@ static Widget *group_of(UiWindow *uw, const Widget *wd)
 /* the control a label names, as Windows' static text does for the control after it: the next in the window's order
    when it's beside the label or under it, else the nearest one that is. NULL for a label that names none (a
    paragraph, a note, a value shown). */
-static Widget *label_control(UiWindow *uw, Widget *lab)
+Widget *ui_keys_label_control(UiWindow *uw, Widget *lab)
 {
 	if (!*lab->text || strchr(lab->text, '\n') || lab->disabled || !ui_visible(lab))
 		return NULL;
@@ -258,11 +258,6 @@ static Widget *label_control(UiWindow *uw, Widget *lab)
 	return best;
 }
 
-Widget *ui_keys_label_control(UiWindow *uw, Widget *lab)
-{
-	return label_control(uw, lab);
-}
-
 /* (OK and Cancel: Enter and Escape are theirs; a letter only when one's left over) */
 static int closer(const Widget *wd)
 {
@@ -292,7 +287,7 @@ static int collect(UiWindow *uw, Cand *c)
 				prio = wd->type == UI_BUTTON && closer(wd) ? 3 : 2;
 			break;
 		case UI_LABEL:
-			if (label_control(uw, wd))
+			if (ui_keys_label_control(uw, wd))
 				prio = 2;
 			break;
 		default:

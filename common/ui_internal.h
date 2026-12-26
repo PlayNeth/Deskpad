@@ -95,7 +95,6 @@ void ui_list_layout(const Widget *wd, Lay *L);
 void ui_clamp_scroll(Widget *wd, const Lay *L);
 void ui_draw_list(UiWindow *uw, Widget *wd, Surface *s);
 int ui_item_rect(Widget *wd, int i, XRectangle *r);
-int ui_list_index_at(Widget *wd, int x, int y);
 void ui_band_to(Widget *wd, int x, int y);
 void ui_list_press(UiWindow *uw, Widget *wd, XButtonEvent *e);
 
@@ -143,8 +142,6 @@ void ui_pmenu_close(void);
 void ui_pmenu_event(XEvent *e);
 
 /* ui_scroll.c */
-void ui_draw_scrollbar(Drawable d, int x, int y, int h, int first, int visible_n, int total);
-void ui_draw_hscrollbar(Drawable d, int x, int y, int w, int first, int visible_n, int total);
 void ui_thumb(int track, int first, int vis, int total, int *pos, int *len);
 void ui_list_bar_repeat(void *arg);
 void ui_list_bar_press(UiWindow *uw, Widget *wd, const Lay *L, int axis, int rel);

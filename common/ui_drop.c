@@ -26,7 +26,7 @@ void ui_drop_draw(void)
 	}
 	draw_unclip(&ui_drop.buf);
 	if (bar)
-		ui_draw_scrollbar(pm, ui_drop.w - 1 - SCROLL_W, 1, ui_drop.h - 2, ui_drop.scroll, ui_drop.rows * ROW_H,
+		ui_scrollbar(pm, ui_drop.w - 1 - SCROLL_W, 1, ui_drop.h - 2, ui_drop.scroll, ui_drop.rows * ROW_H,
 		                  wd->nitems * ROW_H);
 	/* a thin dark border, as Windows drew round list drop-downs */
 	fill(pm, 0, 0, ui_drop.w, 1, C_TEXT);

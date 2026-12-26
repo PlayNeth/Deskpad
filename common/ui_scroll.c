@@ -3,7 +3,7 @@
 #include "ui_internal.h"
 
 /* a vertical scroll bar: arrows, a dithered track, a raised thumb */
-void ui_draw_scrollbar(Drawable d, int x, int y, int h, int first, int visible_n, int total)
+void ui_scrollbar(Drawable d, int x, int y, int h, int first, int visible_n, int total)
 {
 	fill(d, x, y, SCROLL_W, SCROLL_W, C_FACE);
 	bevel(d, x, y, SCROLL_W, SCROLL_W, BEVEL_RAISED);
@@ -23,18 +23,8 @@ void ui_draw_scrollbar(Drawable d, int x, int y, int h, int first, int visible_n
 	}
 }
 
-void ui_scrollbar(Drawable d, int x, int y, int h, int first, int visible_n, int total)
-{
-	ui_draw_scrollbar(d, x, y, h, first, visible_n, total);
-}
-
-void ui_hscrollbar(Drawable d, int x, int y, int w, int first, int visible_n, int total)
-{
-	ui_draw_hscrollbar(d, x, y, w, first, visible_n, total);
-}
-
 /* a horizontal scroll bar */
-void ui_draw_hscrollbar(Drawable d, int x, int y, int w, int first, int visible_n, int total)
+void ui_hscrollbar(Drawable d, int x, int y, int w, int first, int visible_n, int total)
 {
 	fill(d, x, y, SCROLL_W, SCROLL_W, C_FACE);
 	bevel(d, x, y, SCROLL_W, SCROLL_W, BEVEL_RAISED);
