@@ -552,12 +552,16 @@ static void text_draw(void)
 	while (*p) {
 		const char *nl = strchr(p, '\n'), *end = nl ? nl : p + strlen(p);
 		while (p <= end) {   /* (a row: as many words as fit) */
-			const char *cut = end, *sp = NULL;
+			const char *cut = end, *sp = NULL, *ch = p;   /* (ch: where the character q is in starts) */
 			for (const char *q = p; q < end; q++) {
 				if (*q == ' ')
 					sp = q;
-				if (font_width(text_font, p, (int)(q - p + 1)) > maxw && q > p) {
-					cut = sp && sp > p ? sp : q;
+				if (((unsigned char)*q & 0xc0) != 0x80)
+					ch = q;
+				if (((unsigned char)q[1] & 0xc0) == 0x80)
+					continue;
+				if (font_width(text_font, p, (int)(q - p + 1)) > maxw && ch > p) {
+					cut = sp && sp > p ? sp : ch;
 					break;
 				}
 			}
@@ -864,6 +868,9 @@ static Image pasted_img;
 static void paste_bigger(int yes, void *arg)
 {
 	(void)arg;
+	if (!pasted_img.px)   /* (asked about twice, and put there by the first answer) */
+		return;
+	canvas_finish();
 	if (yes) {   /* (the canvas made as big as the picture pasted) */
 		int w = imax(P.img.w, pasted_img.w), h = imax(P.img.h, pasted_img.h);
 		canvas_resize(w, h);
@@ -1400,6 +1407,7 @@ static void press(XButtonEvent *e)
 			return;
 		}
 		sel_drop();
+		px0 = px1 = clampi(x, 0, P.img.w - 1), py0 = py1 = clampi(y, 0, P.img.h - 1);   /* (begun beside the picture: from its edge) */
 		if (P.tool == T_SELECT)
 			drag = D_SEL_NEW;
 		else {
@@ -1613,7 +1621,7 @@ static void release(XButtonEvent *e)
 				on_pick();
 			break;
 		case T_TEXT: {
-			Rect r = norm(px0, py0, x, y);
+			Rect r = norm(imax(px0, 0), imax(py0, 0), imax(x, 0), imax(y, 0));
 			if (r.w < 8 || r.h < 8) {   /* (a click: a box as wide as a few words) */
 				r.w = imax(r.w, 120), r.h = imax(r.h, P.font_size * 2);
 			}
@@ -1674,13 +1682,17 @@ static int event(Widget *w, XEvent *e)
 			ui_damage(cw);
 			return 1;
 		}
-		if (vb_on && b->x >= cw->x + cw->w - 2 - SB && b->y < cw->y + cw->h - 2 - (hb_on ? SB : 0)) {
+		int on_vb = vb_on && b->x >= cw->x + cw->w - 2 - SB && b->y < cw->y + cw->h - 2 - (hb_on ? SB : 0);
+		int on_hb = !on_vb && hb_on && b->y >= cw->y + cw->h - 2 - SB;
+		if ((on_vb || on_hb) && b->button != Button1)
+			return 1;
+		if (on_vb) {
 			bar_held = 1;
 			ui_bar_press(&vb, b->y - cw->y - 2, cw->h - 4 - (hb_on ? SB : 0));
 			scroll_y = vb.first;
 			return 1;
 		}
-		if (hb_on && b->y >= cw->y + cw->h - 2 - SB) {
+		if (on_hb) {
 			bar_held = 2;
 			ui_bar_press(&hb, b->x - cw->x - 2, cw->w - 4 - (vb_on ? SB : 0));
 			scroll_x = hb.first;
