@@ -145,6 +145,7 @@ static int pv_event(Widget *w, XEvent *e)
 static void poll(void *arg)
 {
 	(void)arg;
+	ui_timer_cancel(poll, NULL);   /* (one chain of them, however often a slider moves meanwhile) */
 	if (!dlg)
 		return;
 	ui_damage(pv);
