@@ -100,6 +100,10 @@ static int tools_event(Widget *w, XEvent *e)
 		}
 		return 1;
 	}
+	if (e->type == LeaveNotify && tool_hover >= 0) {
+		tool_hover = -1;
+		ui_damage(adv_status);
+	}
 	if (e->type != ButtonPress || e->xbutton.button != Button1)
 		return 1;
 	int y = e->xbutton.y, x = e->xbutton.x - w->x;
