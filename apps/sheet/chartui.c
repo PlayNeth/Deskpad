@@ -339,12 +339,8 @@ static void range_changed(Widget *w)
 static void swatch_draw(Widget *w, Surface *s)
 {
 	int i = ser_c->value;
-	fill(s->pm, w->x, w->y, w->w, w->h, C_FACE), bevel(s->pm, w->x, w->y, w->w, w->h, BEVEL_RAISED);
-	if (i >= 0 && i < now.n && !w->disabled) {
-		uint32_t c = now.s[i].color ? now.s[i].color & 0xffffff : plot_color(NULL, i);
-		fill(s->pm, w->x + 5, w->y + 5, w->w - 10, w->h - 10, C_DKSHADOW);
-		fill(s->pm, w->x + 6, w->y + 6, w->w - 12, w->h - 12, rgb(c));
-	}
+	int some = i >= 0 && i < now.n && !w->disabled;
+	swatch_button(s, w, some, !some ? 0 : now.s[i].color ? now.s[i].color & 0xffffff : plot_color(NULL, i));
 }
 static void colored(int c)
 {

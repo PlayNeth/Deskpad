@@ -35,6 +35,7 @@ int palette_event(XEvent *e);                        /* (first look at every eve
 void palette_draw(UiWindow *win, Surface *s);        /* (over everything else) */
 void swatches_show(Surface *s, int x, int y, int now);   /* (its colours alone, 160 x 100; now: marked) */
 int swatches_at(int x, int y);                           /* (the colour there, or -1) */
+void swatch_button(Surface *s, const Widget *w, int some, uint32_t c);   /* (a button with a colour on it, the palette's to open; some 0: with none) */
 
 void works_aside(UiWindow *box, UiWindow *owner, int x, int y, int w, int h);   /* (a box off what was found, there in its owner) */
 

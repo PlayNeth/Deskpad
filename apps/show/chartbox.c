@@ -362,13 +362,9 @@ static uint32_t *color_now(int make)   /* (of the one that's chosen: a series, o
 
 static void swatch_draw(Widget *w, Surface *s)
 {
-	fill(s->pm, w->x, w->y, w->w, w->h, C_FACE), bevel(s->pm, w->x, w->y, w->w, w->h, BEVEL_RAISED);
 	const uint32_t *of = color_now(0);
-	if (ser_c->value >= 0) {
-		uint32_t c = of && *of ? *of & 0xffffff : plot_color(&now, ser_c->value);
-		fill(s->pm, w->x + 5, w->y + 5, w->w - 10, w->h - 10, C_DKSHADOW);
-		fill(s->pm, w->x + 6, w->y + 6, w->w - 12, w->h - 12, (RGB){(unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c});
-	}
+	int some = ser_c->value >= 0;
+	swatch_button(s, w, some, !some ? 0 : of && *of ? *of & 0xffffff : plot_color(&now, ser_c->value));
 }
 static void colored(int c)
 {

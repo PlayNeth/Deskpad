@@ -735,6 +735,13 @@ static void swatches(Surface *s, int x, int y, int now, int lit)
 void swatches_show(Surface *s, int x, int y, int now) { fill(s->pm, x, y, 160, 100, C_FACE), swatches(s, x, y, now, -1); }
 int swatches_at(int x, int y) { return x >= 0 && y >= 0 && x < 160 && y < 100 ? (int)swatch[y / 20 * 8 + x / 20] : -1; }
 
+void swatch_button(Surface *s, const Widget *w, int some, uint32_t c)
+{
+	fill(s->pm, w->x, w->y, w->w, w->h, C_FACE), bevel(s->pm, w->x, w->y, w->w, w->h, BEVEL_RAISED);
+	if (some)
+		fill(s->pm, w->x + 5, w->y + 5, w->w - 10, w->h - 10, C_DKSHADOW), fill(s->pm, w->x + 6, w->y + 6, w->w - 12, w->h - 12, rgb(c));
+}
+
 void palette_draw(UiWindow *win, Surface *s)
 {
 	if (pal.win != win)
