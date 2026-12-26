@@ -630,6 +630,8 @@ Power Options, in the Control Panel, sets when the screen turns off and the comp
 2. A cup of coffee beside the clock shows that it is on. Click it to turn it off.
 - Right-click Keep Awake to have it turn itself off after one, two or four hours.
 - Logging off turns it off. Locking the computer and closing the lid work as always.
+- Programs can ask for the same: a browser playing a video, a player, a call. The Action Center then says which, above its buttons, and it ends when they are done.
+- Playing with a game controller counts as using the computer, as the keyboard and the mouse do.
 ! deskpad-control power | Open Power Options
 
 @ admin-tools | Administrative Tools | Administrative Tools; Device Manager; Services; Event Viewer; System Information; Disk Management; Disk Cleanup

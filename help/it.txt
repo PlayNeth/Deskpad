@@ -630,6 +630,8 @@ Opzioni risparmio energia, nel Pannello di controllo, imposta quando lo schermo 
 2. Una tazza di caffè accanto all'orologio indica che è attivato. Fare clic su di essa per disattivarlo.
 - Fare clic con il pulsante destro su Mantieni attivo perché si disattivi da solo dopo una, due o quattro ore.
 - La disconnessione lo disattiva. Il blocco del computer e la chiusura del coperchio funzionano come sempre.
+- I programmi possono chiedere la stessa cosa: un browser che riproduce un video, un lettore, una chiamata. Il Centro notifiche indica allora quali, sopra i suoi pulsanti, e termina quando hanno finito.
+- Giocare con un controller di gioco conta come uso del computer, come la tastiera e il mouse.
 ! deskpad-control power | Apri Opzioni risparmio energia
 
 @ admin-tools | Strumenti di amministrazione | Strumenti di amministrazione; Gestione periferiche; Servizi; Visualizzatore eventi; Informazioni di sistema; Gestione disco; Pulizia disco

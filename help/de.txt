@@ -630,6 +630,8 @@ Der Ordner "Schriftarten" in der Systemsteuerung zeigt alle installierten Schrif
 2. Eine Kaffeetasse neben der Uhr zeigt an, dass die Funktion aktiviert ist. Klicken Sie darauf, um sie zu deaktivieren.
 - Klicken Sie mit der rechten Maustaste auf "Wach halten", damit es sich nach einer, zwei oder vier Stunden selbst deaktiviert.
 - Beim Abmelden wird es deaktiviert. Das Sperren des Computers und das Zuklappen funktionieren wie immer.
+- Auch Programme können darum bitten: ein Browser, der ein Video abspielt, ein Player, ein Anruf. Das Info-Center nennt sie dann über seinen Schaltflächen, und es endet, wenn sie fertig sind.
+- Das Spielen mit einem Gamecontroller gilt als Benutzung des Computers, wie Tastatur und Maus.
 ! deskpad-control power | Energieoptionen öffnen
 
 @ admin-tools | Verwaltung | Verwaltung; Geräte-Manager; Dienste; Ereignisanzeige; Systeminformationen; Datenträgerverwaltung; Datenträgerbereinigung

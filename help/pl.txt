@@ -630,6 +630,8 @@ Opcje zasilania w Panelu sterowania ustawiają, kiedy ekran się wyłącza, a ko
 2. Filiżanka kawy obok zegara oznacza, że opcja jest włączona. Kliknij ją, aby wyłączyć opcję.
 - Kliknij Nie usypiaj prawym przyciskiem myszy, aby opcja sama wyłączyła się po jednej, dwóch lub czterech godzinach.
 - Wylogowanie wyłącza tę opcję. Blokowanie komputera i zamykanie pokrywy działają jak zawsze.
+- O to samo mogą prosić programy: przeglądarka odtwarzająca film, odtwarzacz, rozmowa. Centrum akcji podaje wtedy ich nazwy nad swoimi przyciskami, a działanie kończy się, gdy programy skończą.
+- Granie kontrolerem gier liczy się jako używanie komputera, tak jak klawiatura i mysz.
 ! deskpad-control power | Otwórz Opcje zasilania
 
 @ admin-tools | Narzędzia administracyjne | Narzędzia administracyjne; Menedżer urządzeń; Usługi; Podgląd zdarzeń; Informacje o systemie; Zarządzanie dyskami; Oczyszczanie dysku

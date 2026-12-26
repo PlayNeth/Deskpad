@@ -630,6 +630,8 @@ Options d'alimentation, dans le Panneau de configuration, règle le moment où l
 2. Une tasse de café à côté de l'horloge indique qu'il est activé. Cliquez dessus pour le désactiver.
 - Cliquez avec le bouton droit sur Garder actif pour qu'il se désactive au bout d'une, deux ou quatre heures.
 - La fermeture de session le désactive. Le verrouillage de l'ordinateur et la fermeture du capot fonctionnent comme d'habitude.
+- Les programmes peuvent demander la même chose : un navigateur qui lit une vidéo, un lecteur, un appel. Le Centre de notifications indique alors lesquels, au-dessus de ses boutons, et cela prend fin quand ils ont terminé.
+- Jouer avec une manette de jeu compte comme une utilisation de l'ordinateur, comme le clavier et la souris.
 ! deskpad-control power | Ouvrir les Options d'alimentation
 
 @ admin-tools | Outils d'administration | Outils d'administration; Gestionnaire de périphériques; Services; Observateur d'événements; Informations système; Gestion des disques; Nettoyage de disque

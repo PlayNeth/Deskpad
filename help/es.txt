@@ -630,6 +630,8 @@ Opciones de energía, en el Panel de control, establece cuándo se apaga la pant
 2. Una taza de café junto al reloj indica que está activado. Haga clic en ella para desactivarlo.
 - Haga clic con el botón secundario en Mantener activo para que se desactive solo al cabo de una, dos o cuatro horas.
 - Al cerrar la sesión se desactiva. Bloquear el equipo y cerrar la tapa funcionan como siempre.
+- Los programas pueden pedir lo mismo: un navegador que reproduce un vídeo, un reproductor, una llamada. El Centro de actividades dice entonces cuáles, encima de sus botones, y termina cuando acaban.
+- Jugar con un mando de juego cuenta como usar el equipo, igual que el teclado y el mouse.
 ! deskpad-control power | Abrir Opciones de energía
 
 @ admin-tools | Herramientas administrativas | Herramientas administrativas; Administrador de dispositivos; Servicios; Visor de sucesos; Información del sistema; Administración de discos; Liberador de espacio en disco

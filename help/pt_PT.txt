@@ -630,6 +630,8 @@ Opções de energia, no Painel de controlo, define quando o ecrã se desliga e o
 2. Uma chávena de café ao lado do relógio mostra que está ligado. Clique nela para o desligar.
 - Clique com o botão direito do rato em Manter ativo para que se desligue sozinho ao fim de uma, duas ou quatro horas.
 - Terminar a sessão desliga-o. Bloquear o computador e fechar a tampa funcionam como sempre.
+- Os programas podem pedir o mesmo: um navegador a reproduzir um vídeo, um leitor, uma chamada. O Centro de ações diz então quais são, acima dos botões, e isso acaba quando terminam.
+- Jogar com um controlador de jogo conta como utilizar o computador, tal como o teclado e o rato.
 ! deskpad-control power | Abrir Opções de energia
 
 @ admin-tools | Ferramentas administrativas | Ferramentas administrativas; Gestor de dispositivos; Serviços; Visualizador de eventos; Informações do sistema; Gestão de discos; Limpeza do disco
