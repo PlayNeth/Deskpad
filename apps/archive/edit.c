@@ -83,24 +83,36 @@ static void change_done(int ok, const char *out, void *arg)
 	reload();
 }
 
-static void delete_answered(int yes, void *arg)
+static char delete_from[PATH_MAX];   /* (the archive asked about) */
+
+/* the selected files' names, for 7-Zip (which takes a folder's name for all that's in it); 0 when they're written */
+static int delete_names(void)
 {
-	(void)arg;
-	if (!yes || job || !loaded)
-		return;
 	int *sel = malloc(sizeof *sel * (size_t)(nrows + 1));
 	int n = sel ? ui_list_selected(list, sel, nrows) : 0;
 	snprintf(change_list, sizeof change_list, "%s/list-%d", cache_dir(), serial++);
 	FILE *f = n ? fopen(change_list, "w") : NULL;
-	if (!f) {
-		free(sel);
+	int bad = !f;
+	for (int k = 0; f && k < n; k++)
+		bad |= fprintf(f, "%s%s%s\n", cur, *cur ? "/" : "", rows[sel[k]].name) < 0;
+	free(sel);
+	if (f && fclose(f) != 0)
+		bad = 1;
+	if (bad) {   /* (a name cut short could be another's) */
+		unlink(change_list);
+		change_list[0] = 0;
+	}
+	return bad ? -1 : 0;
+}
+
+static void delete_answered(int yes, void *arg)
+{
+	(void)arg;
+	if (!yes || job || !loaded || strcmp(delete_from, arc.file)) {
+		unlink(change_list);
 		change_list[0] = 0;
 		return;
 	}
-	for (int k = 0; k < n; k++)   /* (7-Zip takes a folder's name for all that's in it) */
-		fprintf(f, "%s%s%s\n", cur, *cur ? "/" : "", rows[sel[k]].name);
-	free(sel);
-	fclose(f);
 	job = job_run(arc_delete_cmd(&arc, change_list), NULL, NULL, 0, NULL, change_done, _("Delete"));
 	if (!job) {
 		ui_message(_("Delete"), _("The program that changes this kind of archive couldn't be started."));
@@ -113,8 +125,13 @@ static void delete_answered(int yes, void *arg)
 void cmd_delete(void)
 {
 	int sel[2], n;
-	if (!loaded || job || !arc_can_change(&arc) || !(n = ui_list_selected(list, sel, 2)))
+	if (!loaded || job || !arc_can_change(&arc) || *change_list || !(n = ui_list_selected(list, sel, 2)))
+		return;   /* (or asked already) */
+	if (delete_names() != 0) {
+		ui_message(_("Delete"), _("The archive couldn't be changed."));
 		return;
+	}
+	snprintf(delete_from, sizeof delete_from, "%s", arc.file);
 	char t[NAME_MAX + 200];
 	if (n == 1)
 		snprintf(t, sizeof t, _("Are you sure you want to delete '%s' from the archive?"), rows[sel[0]].name);
