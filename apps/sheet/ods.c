@@ -895,6 +895,14 @@ static int part_begun(Sheets *g, const Xml *x, const char *n)
 	return 1;
 }
 
+static int as_columns(const Sheets *g, const Held *h)   /* (its look is what its columns give it anyway) */
+{
+	int c = h->col, end = h->col + h->n;
+	while (g->tab && c < end && c < g->tab->ncst && g->tab->cst[c] == h->st)
+		c++;
+	return c == end;
+}
+
 static void cell_ended(Sheets *g)
 {
 	g->in_cell = 0;
@@ -928,7 +936,7 @@ static void cell_ended(Sheets *g)
 	}
 	if (g->c + h->n > COLS)
 		h->n = COLS - g->c, g->b->lost |= h->v.t ? LOST_ROWS : 0;
-	if (h->n > 0 && (h->v.t || h->f || (h->st > 1 && h->n < 2000) || (h->st == 1 && g->c < (g->tab ? g->tab->ncst : 0))))
+	if (h->n > 0 && (h->v.t || h->f || (h->st > 1 && h->n < 2000 && !as_columns(g, h)) || (h->st == 1 && g->c < (g->tab ? g->tab->ncst : 0))))
 		g->nheld++;
 	else
 		free(h->f);
@@ -1533,6 +1541,15 @@ static int row_joined(const Tab *t, RowsOut *o, int r)   /* (the rows as they co
 	return o->nin = n;
 }
 
+static Cell there(const Book *b, int slot, int r, int c)   /* (one that's plain in a column that isn't: 1, for that to be said) */
+{
+	const Tab *t = b->tab[slot];
+	Cell q = book_get(b, GC(slot, c), r);
+	if (c < t->ncst && t->cst[c] && !q.st)
+		q.st = 1;
+	return q;
+}
+
 static void write_tab(Book *b, ZipOut *z, const Pics *pics, int slot, int ta, const int *cols, int ncols, const int *rows, int nrows, int first, int looks)   /* (first, looks: its first chart's number, its first conditional format's look's) */
 {
 	const Tab *t = b->tab[slot];
@@ -1604,32 +1621,25 @@ static void write_tab(Book *b, ZipOut *z, const Pics *pics, int slot, int ta, co
 	for (int r = 0; r <= last || !r; r++) {
 		if (r == p->r0)
 			zip_put(z, "<table:table-header-rows>");
-		int h = r < t->nrh && t->rh[r] ? t->rh[r] : -t->defh, i = 0, end = row_filled(t, &o, r), over = row_joined(t, &o, r), hid = row_hidden(t, r);
+		int h = r < t->nrh && t->rh[r] ? t->rh[r] : -t->defh, i = 0, end = row_filled(t, &o, r), over = row_joined(t, &o, r), hid = row_hidden(t, r), e = r + 1;
 		const char *vis = !hid ? "" : hid & HID_FILTER ? " table:visibility=\"filter\"" : " table:visibility=\"collapse\"";
 		while (i < nrows && rows[i] != h)
 			i++;
-		if (end < 0 && !over) {   /* (rows with nothing, together) */
-			int e = r + 1, joined = o.next < t->nmerge ? t->merge[o.order[o.next]].r0 : ROWS;   /* (the next row that's in some) */
-			for (; e <= last && (e < t->nrh && t->rh[e] ? t->rh[e] : -t->defh) == h && row_hidden(t, e) == hid && e != p->r0 && !(p->r0 >= 0 && e == p->r1 + 1); e++) {
-				if (e == joined || row_filled(t, &o, e) >= 0)
-					break;
-				if (!(e & 255) && e + 255 <= last && e >= t->nrh && e >= t->nhid && e > p->r1 && !o.nhas) {   /* (all of a block at once) */
-					if (joined <= e + 255)
-						break;
-					e += 255;
-				}
-			}
-			e = e > last + 1 ? last + 1 : e, e = e < r + 1 ? r + 1 : e;
-			zip_printf(z, "<table:table-row table:style-name=\"ro%d\"%s", i, vis);
-			if (e - r > 1)
-				zip_printf(z, " table:number-rows-repeated=\"%d\"", e - r);
-			zip_printf(z, "><table:table-cell table:number-columns-repeated=\"%d\"/></table:table-row>", nc);
-			r = e - 1;
-			if (p->r0 >= 0 && r == p->r1)
-				zip_put(z, "</table:table-header-rows>");
-			continue;
+		/* (rows with nothing, together: as far as the next with something, or where joined cells begin or end) */
+		int until = o.next < t->nmerge ? t->merge[o.order[o.next]].r0 : ROWS;
+		for (int k = 0; k < over; k++)
+			until = t->merge[o.in[k]].r0 == r ? r : imin(until, t->merge[o.in[k]].r1 + 1);
+		until = imin(until, over && (h > 0 || hid) ? r + 4095 : ROWS);   /* (what's said of more at once is taken for all the rest's, and only counted) */
+		for (; end < 0 && e < until && e <= last && (e < t->nrh && t->rh[e] ? t->rh[e] : -t->defh) == h && row_hidden(t, e) == hid && e != p->r0 && !(p->r0 >= 0 && e == p->r1 + 1); e++) {
+			if (row_filled(t, &o, e) >= 0)
+				break;
+			if (!(e & 255) && e + 255 <= last && e + 255 < until && e >= t->nrh && e >= t->nhid && e > p->r1 && !o.nhas)   /* (all of a block at once) */
+				e += 255;
 		}
-		zip_printf(z, "<table:table-row table:style-name=\"ro%d\"%s>", i, vis);
+		zip_printf(z, "<table:table-row table:style-name=\"ro%d\"%s", i, vis);
+		if (e - r > 1)
+			zip_printf(z, " table:number-rows-repeated=\"%d\"", e - r);
+		zip_put(z, ">");
 		int stop = over ? nc - 1 : end, at = 0;
 		if (over)
 			memset(o.who, 0, (size_t)nc * sizeof *o.who);
@@ -1637,26 +1647,20 @@ static void write_tab(Book *b, ZipOut *z, const Pics *pics, int slot, int ta, co
 			for (int c = t->merge[o.in[k]].c0; c <= t->merge[o.in[k]].c1; c++)
 				o.who[c] = imax(o.who[c], o.in[k] + 1);
 		for (int c = 0; c <= stop;) {
-			Cell q = book_get(b, GC(slot, c), r);
-			if (c < t->ncst && t->cst[c] && !q.st)
-				q.st = 1;
+			Cell q = there(b, slot, r, c);
 			const Rect *m = over && o.who[c] ? &t->merge[o.who[c] - 1] : NULL;
-			if (m && (r != m->r0 || c != m->c0)) {   /* (what's under a joined cell isn't seen, but it's there) */
-				cell_out(b, z, slot, r, c++, q, 1, NULL, 1);
-				continue;
-			}
-			int e = c + 1;
-			while (!m && !over && e <= stop && same_empty(q, book_get(b, GC(slot, e), r)) && !(e < t->ncst && t->cst[e])) {
-				while (at < o.nhas && o.has[at] <= e)
+			int under = m && (r != m->r0 || c != m->c0), n = c + 1, most = under && q.st > 1 ? imin(stop, c + 1998) : stop;   /* (a look for more at once is taken for all the rest's) */
+			while ((!m || under) && n <= most && !(over && o.who[n] != o.who[c]) && same_empty(q, there(b, slot, r, n))) {
+				while (at < o.nhas && o.has[at] <= n)
 					at++;
-				e = q.st || e + 1 < t->ncst || at == o.nhas ? e + 1 : o.has[at];   /* (nothing before the next with something) */
+				n = over || q.st || n + 1 < t->ncst || at == o.nhas ? n + 1 : o.has[at];   /* (nothing before the next with something) */
 			}
-			cell_out(b, z, slot, r, c, q, e - c, m, 0);
-			c = e;
+			cell_out(b, z, slot, r, c, q, n - c, under ? NULL : m, under);   /* (what's under a joined cell isn't seen, but it's there) */
+			c = n;
 		}
 		if (stop < nc - 1)
 			zip_printf(z, "<table:table-cell table:number-columns-repeated=\"%d\"/>", nc - 1 - stop);
-		zip_put(z, "</table:table-row>");
+		zip_put(z, "</table:table-row>"), r = e - 1;
 		if (p->r0 >= 0 && r == p->r1)
 			zip_put(z, "</table:table-header-rows>");
 	}
