@@ -127,14 +127,14 @@ static void read_aps(Dev *d)
 	int n = 0;
 	sd_bus_message *r = NULL;
 	prop_o(NM, d->path, DEV ".Wireless", "ActiveAccessPoint", cur, sizeof cur);
-	if (!wifi_open()) {
-		if (strcmp(cur, "/") && *cur)
-			snprintf(aps[n++], 128, "%s", cur);
-	} else if (call_now(&r, NM, d->path, DEV ".Wireless", "GetAllAccessPoints", "") >= 0 &&
-	           sd_bus_message_enter_container(r, 'a', "o") > 0) {
+	if (strcmp(cur, "/") && *cur)   /* (first: there may be more than there's room for) */
+		snprintf(aps[n++], 128, "%s", cur);
+	if (wifi_open() && call_now(&r, NM, d->path, DEV ".Wireless", "GetAllAccessPoints", "") >= 0 &&
+	    sd_bus_message_enter_container(r, 'a', "o") > 0) {
 		const char *o;
 		while (n < MAX_APS && sd_bus_message_read(r, "o", &o) > 0)
-			snprintf(aps[n++], 128, "%s", o);
+			if (strcmp(o, cur))
+				snprintf(aps[n++], 128, "%s", o);
 	}
 	sd_bus_message_unref(r);
 	d->nnets = 0;
