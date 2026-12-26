@@ -740,8 +740,6 @@ void conds_out_ods(const Book *b, ZipOut *z, int slot, int first)
 
 void cond_looks_ods(const Book *b, ZipOut *z)   /* (their looks: styles by name, among the document's) */
 {
-	static const char *const side[] = {"left", "top", "right", "bottom"};
-	static const struct { const char *w, *k; } line[] = {{"", ""}, {"0.74pt", "solid"}, {"1.76pt", "solid"}, {"3pt", "solid"}, {"0.74pt", "dashed"}, {"0.74pt", "dotted"}, {"2.25pt", "double"}};
 	int n = 0;
 	for (int i = 0; i < b->ntab; i++) {
 		const Tab *t = b->tab[b->order[i]];
@@ -758,7 +756,7 @@ void cond_looks_ods(const Book *b, ZipOut *z)   /* (their looks: styles by name,
 				zip_printf(z, " fo:background-color=\"#%06x\"", s->fill);
 			for (int e = 0; e < 4; e++)
 				if (c->has & (unsigned)HAS_EDGE << e)
-					zip_printf(z, " fo:border-%s=\"%s %s #%06x\"", side[e], line[s->border[e]].w, line[s->border[e]].k, s->bcolor[e]);
+					border_ods(z, s, e);
 			zip_put(z, "/><style:text-properties");
 			if (c->has & S_COLOR)
 				zip_printf(z, " fo:color=\"#%06x\"", s->color);

@@ -116,8 +116,6 @@ int line_in(const char *s)
 	       : !strncmp(s, "mediumDash", 10) || !strcmp(s, "slantDashDot") || !strncmp(s, "dash", 4) ? L_DASHED : !strcmp(s, "dotted") || !strcmp(s, "hair") ? L_DOTTED : L_THIN;
 }
 
-#define PUSH(v, n, c) do { if ((n) == (c) && !((v) = realloc((v), (size_t)((c) = (c) ? (c) * 2 : 32) * sizeof *(v)))) abort(); } while (0)
-
 static void styles(In *in)
 {
 	Font *font = NULL;
@@ -482,7 +480,6 @@ static void formula_begun(SheetIn *s, const Xml *x)
 /* some columns' width, their look, and whether they're shown */
 static void columns_in(SheetIn *s, const Xml *x)
 {
-	const char *a;
 	int c0 = (int)between(attr_num(x, "min", 1), 1, COLS) - 1, c1 = (int)between(attr_num(x, "max", 1), 1, COLS) - 1, look = (int)attr_num(x, "style", 0);
 	double w = attr_num(x, "width", 0);
 	int px = (int)((256 * w + 18) / 256 * 7);

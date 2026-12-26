@@ -9,8 +9,6 @@
 #include <string.h>
 #include <strings.h>
 
-#define PUSH(v, n, c) do { if ((n) == (c) && !((v) = realloc((v), (size_t)((c) = (c) ? (c) * 2 : 32) * sizeof *(v)))) abort(); } while (0)
-
 /* ---------- reading ---------- */
 
 enum { FAM_CELL, FAM_COL, FAM_ROW, FAM_TABLE, FAM_NUM, FAM_DRAW };
@@ -1855,11 +1853,17 @@ static void sheet_styles(const Book *b, ZipOut *z)
 	}
 }
 
+void border_ods(ZipOut *z, const Style *s, int i)
+{
+	static const char *const side[] = {"left", "top", "right", "bottom"};
+	static const struct { const char *w, *k; } line[] = {{"", ""}, {"0.74pt", "solid"}, {"1.76pt", "solid"}, {"3pt", "solid"}, {"0.74pt", "dashed"}, {"0.74pt", "dotted"}, {"2.25pt", "double"}};
+	zip_printf(z, " fo:border-%s=\"%s %s #%06x\"", side[i], line[s->border[i]].w, line[s->border[i]].k, s->bcolor[i]);
+}
+
 static void cell_styles(const Book *b, ZipOut *z)
 {
 	for (int i = 1; i < b->nstyle; i++) {
-		static const char *const v[] = {"bottom", "middle", "top"}, *const h[] = {"", "start", "center", "end", "justify"}, *const side[] = {"left", "top", "right", "bottom"};
-		static const struct { const char *w, *k; } line[] = {{"", ""}, {"0.74pt", "solid"}, {"1.76pt", "solid"}, {"3pt", "solid"}, {"0.74pt", "dashed"}, {"0.74pt", "dotted"}, {"2.25pt", "double"}};
+		static const char *const v[] = {"bottom", "middle", "top"}, *const h[] = {"", "start", "center", "end", "justify"};
 		const Style *s = &b->style[i];
 		zip_printf(z, "<style:style style:name=\"ce%d\" style:family=\"table-cell\" style:parent-style-name=\"Default\"", i);
 		if (s->fmt)
@@ -1869,7 +1873,7 @@ static void cell_styles(const Book *b, ZipOut *z)
 			zip_printf(z, " fo:background-color=\"#%06x\"", s->fill);
 		for (int k = 0; k < 4; k++)
 			if (s->border[k])
-				zip_printf(z, " fo:border-%s=\"%s %s #%06x\"", side[k], line[s->border[k]].w, line[s->border[k]].k, s->bcolor[k]);
+				border_ods(z, s, k);
 		zip_put(z, "/>");
 		if (s->h)
 			zip_printf(z, "<style:paragraph-properties fo:text-align=\"%s\"/>", h[s->h]);

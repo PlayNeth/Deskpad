@@ -22,6 +22,8 @@ int csv_save(Book *b, const char *path, int slot);
 
 /* text gathered */
 typedef struct { char *p; size_t n, cap; } Text;
+/* room for one more in a list that grows (v: its n things, c: how many it has room for) */
+#define PUSH(v, n, c) do { if ((n) == (c) && !((v) = realloc((v), (size_t)((c) = (c) ? (c) * 2 : 32) * sizeof *(v)))) abort(); } while (0)
 void text_add(Text *t, const char *s, size_t n);
 void text_printf(Text *t, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 void text_xml(Text *t, const char *s, size_t n);          /* (as XML has it, in an attribute too) */
@@ -86,6 +88,7 @@ int cond_part_ods(CondIn *in, Book *b, const Xml *x, int k, LookOf look, void *a
 void conds_out_ods(const Book *b, ZipOut *z, int slot, int first);
 void cond_looks_ods(const Book *b, ZipOut *z);
 int place_ods(Book *b, const char *a, int *slot, Rect *q);   /* ("'A sheet'.A1:.B9") */
+void border_ods(ZipOut *z, const Style *s, int i);        /* (its line on a side: B_...) */
 void corner_ods(ZipOut *z, const Tab *t, int r, int c);
 
 /* pivot tables (pivotfile.c), kept as an .xlsx has them. Those that can go into a file being saved are made out first */
