@@ -710,10 +710,10 @@ static void work(Book *s, int r, int c)
 	}
 }
 
-static void again(Book *s, int subtotals)   /* (NOW, RAND: each time; SUBTOTAL: when rows are hidden, or shown) */
+static void again(Book *s, int subtotals)   /* (NOW, RAND: each time; SUBTOTAL: when rows are hidden, or shown. One we don't know keeps the value it has) */
 {
 	for (int k = 0; k < s->nrun; k++)
-		if (subtotals ? formula_subtotals(&s->f[s->run[k].f]) : s->f[s->run[k].f].always) {
+		if (subtotals ? formula_subtotals(&s->f[s->run[k].f]) : s->f[s->run[k].f].always && !s->f[s->run[k].f].opaque) {
 			int from = s->nseg;
 			dirty_rows(s, s->run[k].col, s->run[k].r0, s->run[k].r1);
 			for (; from < s->nseg; from++) {
