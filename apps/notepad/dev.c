@@ -2067,12 +2067,13 @@ static void name_given(const char *name, void *arg)
 
 static void deleted(int yes, void *arg)
 {
-	(void)arg;
-	if (!yes || !op_dev)
-		return;
-	if (file_trash(op_path) != 0)
-		ui_message(_("Delete"), _("Couldn't delete the selected item."));
-	files_fill(op_dev);
+	char *path = arg;   /* (the one the question named: another may have been asked about since) */
+	if (yes && op_dev) {
+		if (file_trash(path) != 0)
+			ui_message(_("Delete"), _("Couldn't delete the selected item."));
+		files_fill(op_dev);
+	}
+	free(path);
 }
 
 /* what: 1 new file, 2 new folder, 3 rename, 4 delete, 5 open, 6 open the folder in Explorer, 7 refresh */
@@ -2080,7 +2081,9 @@ void dev_files_op(Dev *dv, int what)
 {
 	Tree *t = &dv->tree;
 	TRow *r = t->sel >= 0 && t->sel < t->n ? &t->rows[t->sel] : NULL;
-	op_dev = dv, op_kind = what;
+	op_dev = dv;
+	if (what >= 1 && what <= 3)   /* (what name_given does) */
+		op_kind = what;
 	if (what == 1 || what == 2) {   /* (in the folder chosen, or the one a chosen file is in) */
 		if (r && r->dir)
 			snprintf(op_path, sizeof op_path, "%s", r->path);
@@ -2094,11 +2097,12 @@ void dev_files_op(Dev *dv, int what)
 		snprintf(op_path, sizeof op_path, "%s", r->path);
 		ask_name(dv->uw, _("Rename"), _("New name:"), r->name, name_given, NULL);
 	} else if (what == 4 && r) {
-		snprintf(op_path, sizeof op_path, "%s", r->path);
-		char q[PATH_MAX + 200];
+		char *path = strdup(r->path), q[PATH_MAX + 200];
+		if (!path)
+			return;
 		snprintf(q, sizeof q, r->dir ? _("Are you sure you want to send the folder \"%s\" and all its contents to the Recycle Bin?") :
 		                               _("Are you sure you want to send \"%s\" to the Recycle Bin?"), r->name);
-		ui_confirm(_("Confirm Delete"), q, "dialog-question", _("Yes"), _("No"), deleted, NULL);
+		ui_confirm(_("Confirm Delete"), q, "dialog-question", _("Yes"), _("No"), deleted, path);
 	} else if (what == 5 && r)
 		tree_activate(dv, t, t->sel);
 	else if (what == 6) {
@@ -2360,7 +2364,8 @@ static void folder_picked(const char *path)
 	Dev *dv = op_dev;
 	if (!dv || !path || !*path)
 		return;
-	snprintf(dv->root, sizeof dv->root, "%s", path);
+	if (!realpath(path, dv->root))   /* (as the tabs' files are named: links followed) */
+		snprintf(dv->root, sizeof dv->root, "%s", path);
 	dv->root_pinned = 1;
 	if (!dc.side) {
 		dc.side = 1;
