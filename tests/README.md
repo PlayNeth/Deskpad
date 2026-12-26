@@ -69,6 +69,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `proof` | the grammar client (on samples kept in the test: no server is used) and the spelling |
 | `filetest` | the user's files under ASan: settings and lists saved through a link, on a full disk and over what couldn't be read; addresses escaped; programs started; Explorer's copies, renames and Recycle Bin with dangling links, a folder into itself, names as long as they can be and a disk that fails halfway |
 | `sheettest` | Sheet's formulas, number formats, names and files (.xlsx, .ods), under ASan, from the script in `sheettest/book.txt`; damaged .xlsx files, which mustn't open |
+| `writetest` | Write's documents (.docx, .odt, rich text) read, saved as one another and read back, under ASan: long names and addresses in other scripts, the line after a table, lists numbered with words, hidden text said to be lost; a chart with 399-letter names |
 | `comptest` | the blend modes against a reference |
 | `oratest`, `psdtest` | OpenRaster and Photoshop files: round trips, other readers, damaged files |
 | `fxtest` | the picture effects against numpy, scipy and Pillow |
@@ -114,7 +115,7 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `slidetest`, `desktest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `slidetest`, `desktest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
 | `xorg-xwininfo` | `slidetest`, `desktest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `mmkeys` | skipped |
@@ -145,7 +146,7 @@ together). The builds scale with the cores; the sweeps and `barcheck` are mostly
 
     run.sh              the entry point: the builds, the session, the steps, the summary
     checks/             the sweep, and the checks that are one file each
-    nptest/ syntest/ filetest/ sheettest/ comptest/ oratest/ psdtest/ fxtest/ mmfxtest/ mmproj/ mmtest/ playtest/ mtptest/ traytest/
+    nptest/ syntest/ filetest/ sheettest/ writetest/ comptest/ oratest/ psdtest/ fxtest/ mmfxtest/ mmproj/ mmtest/ playtest/ mtptest/ traytest/
                         one test each: its script, and the C program it builds
     barcheck/           the scroll bar check's documents (those that can't be made on the spot), and mkfiles.py
     harness/env.sh      the throwaway session's environment

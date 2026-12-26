@@ -1,0 +1,117 @@
+"""Documents made here, read and saved by Write's own code (writetest.c), and read back: the names, the numbers, the line
+after a table and the links as they were, and each file one a strict reader takes. Prints problems only.
+  writetest.py PROGRAM FOLDER"""
+import os, subprocess, sys, zipfile
+import xml.dom.minidom as dom
+
+prog, here = sys.argv[1], sys.argv[2]
+os.chdir(here)
+bad = 0
+
+
+def say(*a):
+    global bad
+    bad = 1
+    print(*a)
+
+
+def run(*args):
+    r = subprocess.run([prog, *args], capture_output=True, timeout=120)
+    err = r.stderr.decode(errors="replace")
+    for line in err.splitlines():
+        if "ERROR: Addr" in line or "runtime error" in line:
+            say(*args, line[:200])
+    if r.returncode:
+        say(*args, "exited", r.returncode)
+    try:
+        return r.stdout.decode()
+    except UnicodeDecodeError as e:
+        say(*args, "says what isn't UTF-8:", e)
+        return r.stdout.decode(errors="replace")
+
+
+def sound(path):   # (every part of it XML as it should be)
+    with zipfile.ZipFile(path) as z:
+        for n in z.namelist():
+            if n.endswith((".xml", ".rels")):
+                try:
+                    dom.parseString(z.read(n))
+                except Exception as e:
+                    say(path, n, e)
+
+
+def want(what, out, *texts):
+    for t in texts:
+        if t not in out:
+            say(f"{what}: no {t!r} in {out[:300]!r}")
+
+
+W = ('xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+     'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" '
+     'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" '
+     'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+     'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"')
+
+
+def docx(path, body, rels=""):
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("[Content_Types].xml", '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                   '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                   '<Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" '
+                   'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+        z.writestr("_rels/.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                   '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+        z.writestr("word/_rels/document.xml.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels + '</Relationships>')
+        z.writestr("word/document.xml", f'<?xml version="1.0" encoding="UTF-8"?><w:document {W}><w:body>{body}<w:sectPr/></w:body></w:document>')
+
+
+# a shape whose name is as long as Word's Russian for a rounded rectangle; an address of 900 letters; hidden text
+name = "Прямоугольник: скругленные углы " * 3
+far = "https://example.com/" + "a" * 900
+shape = ('<w:r><w:drawing><wp:inline><wp:extent cx="914400" cy="914400"/><wp:docPr id="1" name="' + name + '"/><a:graphic><a:graphicData '
+         'uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:spPr><a:xfrm><a:off x="0" y="0"/>'
+         '<a:ext cx="914400" cy="914400"/></a:xfrm><a:prstGeom prst="roundRect"/><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></wps:spPr><wps:bodyPr/></wps:wsp>'
+         '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>')
+docx("names.docx", f'<w:p>{shape}<w:r><w:t>seen</w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr><w:t>unseen</w:t></w:r></w:p>'
+     '<w:p><w:hyperlink r:id="aLongerIdThanThirtyOneLettersAsSomeMake"><w:r><w:t>far</w:t></w:r></w:hyperlink></w:p>',
+     f'<Relationship Id="aLongerIdThanThirtyOneLettersAsSomeMake" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="{far}" TargetMode="External"/>')
+out = run("names.docx", "names2.docx")
+want("a .docx", out, "seen", far, "hidden text lost")
+sound("names2.docx")
+run("names.docx", "names.odt")
+sound("names.odt")
+want("a .docx saved as .odt", run("names.odt"), "seen", far, "hidden text none")
+
+# rich text: the line after a table, a table of contents' page numbers, a link to a place in it, half a letter
+rtf = (r"{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0 Arial;}}"
+       r"\trowd\cellx2000\cellx4000\pard\intbl one\cell two\cell\row\pard \'c9 depois\par "
+       r"{\field{\*\fldinst PAGEREF _Toc1 \\h}{\fldrslt 17}}\par "
+       r'{\field{\*\fldinst HYPERLINK \\l "_Toc1"}{\fldrslt there}}\par '
+       r"half \u-10179 ? of one\par {\v hidden}end\par}")
+open("a.rtf", "w").write(rtf)
+out = run("a.rtf", "rich.docx")
+want("rich text", out, "one", "É depois", "17", "word <#_Toc1>", "end", "tables 1", "hidden text lost")
+sound("rich.docx")
+want("rich text saved as .docx", run("rich.docx", "rich2.rtf"), "É depois", "17")
+want("and as rich text again", run("rich2.rtf"), "É depois", "17", "tables 1")
+
+# a list numbered "Capítulo 1", and nine levels of a number, through .odt and .docx
+lv = "".join(f'<w:lvl w:ilvl="{i}"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="' +
+             ("Capítulo %1:" if i == 0 else ".".join(f"%{k + 1}" for k in range(i + 1))) +
+             f'"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="{360 * i}" w:firstLine="200"/></w:pPr></w:lvl>' for i in range(9))
+docx("list.docx", '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr><w:r><w:t>first</w:t></w:r></w:p>',
+     '<Relationship Id="n" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>')
+with zipfile.ZipFile("list.docx", "a") as z:
+    z.writestr("word/numbering.xml", f'<?xml version="1.0" encoding="UTF-8"?><w:numbering {W}><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="multilevel"/>'
+               f'{lv}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>')
+whole = ("list <Capítulo %1:>", "%1.%2.%3.%4.%5.%6.%7.%8.%9>")
+want("a list", run("list.docx", "list.odt"), *whole)
+want("a list from .odt", run("list.odt", "list2.docx"), *whole)
+sound("list.odt"), sound("list2.docx")
+with zipfile.ZipFile("list2.docx") as z:
+    if 'w:hanging="-' in z.read("word/numbering.xml").decode():
+        say("a list's first line further in is saved as hanging by less than nothing")
+want("a list from .docx again", run("list2.docx"), *whole)
+
+run("chart", "chart.pdf")
+sys.exit(bad)
