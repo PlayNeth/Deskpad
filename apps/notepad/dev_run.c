@@ -42,7 +42,19 @@ int on_path(const char *prog, char *out, size_t n)
 	return 0;
 }
 
-/* a command's program: its first word but for VAR=value before it, unquoted ("" for ./%e: the program built) */
+/* a command's word that's no program's name: the shell's own, or one only the shell can work out */
+static int shells_word(const char *w)
+{
+	static const char *const own[] = {"cd", ".", "source", ":", "!", "{", "export", "unset", "set", "umask", "ulimit",
+	                                  "exec", "eval", "command", "trap", "if", "for", "while", "until", "case"};
+	for (int i = 0; i < LEN(own); i++)
+		if (!strcmp(w, own[i]))
+			return 1;
+	return *w == '~' || strpbrk(w, "$`(") != NULL;
+}
+
+/* a command's program: its first word but for VAR=value before it, unquoted ("" for ./%e, the program built, and for
+   the shell's own: cd src && make) */
 void cmd_prog(const char *cmd, char *out, size_t n)
 {
 	*out = 0;
@@ -53,7 +65,7 @@ void cmd_prog(const char *cmd, char *out, size_t n)
 		const char *a = p;
 		size_t k = 0;
 		char q = 0;
-		while (*p && (q || (*p != ' ' && *p != '\t'))) {
+		while (*p && (q || !strchr(" \t;&|<>", *p))) {
 			if (!q && (*p == '"' || *p == '\''))
 				q = *p;
 			else if (q && *p == q)
@@ -66,7 +78,7 @@ void cmd_prog(const char *cmd, char *out, size_t n)
 		if (!strchr(out, '=') || strchr(out, '/') || a == p)
 			break;
 	}
-	if (!strncmp(out, "./", 2) || strstr(out, "%e") || strstr(out, "%f"))
+	if (!strncmp(out, "./", 2) || strstr(out, "%e") || strstr(out, "%f") || shells_word(out))
 		*out = 0;
 }
 
