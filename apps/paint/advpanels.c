@@ -59,29 +59,34 @@ static void draw_panels(Widget *w, Surface *s)
 	font_draw(f, s, l_fill->x - font_width(f, _("Fill:"), -1) - 4, l_fill->y + 4 + font_ascent(f), C_TEXT, _("Fill:"), -1);
 }
 
+/* the spectrum's colour at (x, y) of its w x 20: hue across, white at the top to black at the bottom */
+static uint32_t spectrum(int x, int y, int w)
+{
+	double h = (double)x / w * 6, l = 1 - y / 19.0;
+	int i = (int)h;
+	double f = h - i;
+	double c[6][3] = {{1, f, 0}, {1 - f, 1, 0}, {0, 1, f}, {0, 1 - f, 1}, {f, 0, 1}, {1, 0, 1 - f}};
+	double r = c[i % 6][0], g = c[i % 6][1], b = c[i % 6][2];
+	if (l > 0.5)
+		r += (1 - r) * (l - 0.5) * 2, g += (1 - g) * (l - 0.5) * 2, b += (1 - b) * (l - 0.5) * 2;
+	else
+		r *= l * 2, g *= l * 2, b *= l * 2;
+	return (uint32_t)(r * 255) << 16 | (uint32_t)(g * 255) << 8 | (uint32_t)(b * 255);
+}
+
 /* the Color panel's swatches and spectrum (a click picks from it) */
 static void draw_colorbox(Widget *w, Surface *s)
 {
 	fill(s->pm, w->x, w->y, w->w, w->h, C_FACE);
-	fill(s->pm, w->x + 12, w->y + 12, 18, 18, (RGB){(unsigned char)(AT.bg >> 16), (unsigned char)(AT.bg >> 8), (unsigned char)AT.bg});
+	fill(s->pm, w->x + 12, w->y + 12, 18, 18, rgb(AT.bg));
 	bevel(s->pm, w->x + 11, w->y + 11, 20, 20, BEVEL_THIN_OUT);
-	fill(s->pm, w->x + 1, w->y + 1, 18, 18, (RGB){(unsigned char)(AT.fg >> 16), (unsigned char)(AT.fg >> 8), (unsigned char)AT.fg});
+	fill(s->pm, w->x + 1, w->y + 1, 18, 18, rgb(AT.fg));
 	bevel(s->pm, w->x, w->y, 20, 20, BEVEL_THIN_OUT);
-	/* (the spectrum along the foot: hue across, white at the top to black at the bottom) */
+	/* (the spectrum along the foot) */
 	int sy = w->y + w->h - 22, sw = w->w;
 	for (int x = 0; x < sw; x++)
-		for (int y = 0; y < 20; y += 2) {
-			double h = (double)x / sw * 6, l = 1 - y / 19.0, r, g, b;
-			int i = (int)h;
-			double f = h - i;
-			double c[6][3] = {{1, f, 0}, {1 - f, 1, 0}, {0, 1, f}, {0, 1 - f, 1}, {f, 0, 1}, {1, 0, 1 - f}};
-			r = c[i % 6][0], g = c[i % 6][1], b = c[i % 6][2];
-			if (l > 0.5)
-				r += (1 - r) * (l - 0.5) * 2, g += (1 - g) * (l - 0.5) * 2, b += (1 - b) * (l - 0.5) * 2;
-			else
-				r *= l * 2, g *= l * 2, b *= l * 2;
-			fill(s->pm, w->x + x, sy + y, 1, 2, (RGB){(unsigned char)(r * 255), (unsigned char)(g * 255), (unsigned char)(b * 255)});
-		}
+		for (int y = 0; y < 20; y += 2)
+			fill(s->pm, w->x + x, sy + y, 1, 2, rgb(spectrum(x, y, sw)));
 	bevel(s->pm, w->x, sy - 1, sw, 22, BEVEL_THIN_IN);
 	/* (the sliders' letters and values: here, as this box is under them) */
 	BFont *f = ui_font(0);
@@ -113,19 +118,10 @@ static int colorbox_event(Widget *w, XEvent *e)
 	if ((e->type == ButtonPress && e->xbutton.button == Button1) || (e->type == MotionNotify && (e->xmotion.state & Button1Mask))) {
 		int x = e->type == ButtonPress ? e->xbutton.x : e->xmotion.x, y = e->type == ButtonPress ? e->xbutton.y : e->xmotion.y;
 		int sy = w->y + w->h - 22;
-		if (y >= sy) {   /* (the colour under the pointer, from the picture's own rule above) */
+		if (y >= sy) {   /* (the colour under the pointer) */
 			int px = x - w->x, py = y - sy;
 			px = px < 0 ? 0 : px >= w->w ? w->w - 1 : px, py = py < 0 ? 0 : py > 19 ? 19 : py;
-			double h = (double)px / w->w * 6, l = 1 - py / 19.0, f;
-			int i = (int)h;
-			f = h - i;
-			double c[6][3] = {{1, f, 0}, {1 - f, 1, 0}, {0, 1, f}, {0, 1 - f, 1}, {f, 0, 1}, {1, 0, 1 - f}};
-			double r = c[i % 6][0], g = c[i % 6][1], b = c[i % 6][2];
-			if (l > 0.5)
-				r += (1 - r) * (l - 0.5) * 2, g += (1 - g) * (l - 0.5) * 2, b += (1 - b) * (l - 0.5) * 2;
-			else
-				r *= l * 2, g *= l * 2, b *= l * 2;
-			AT.fg = (uint32_t)(r * 255) << 16 | (uint32_t)(g * 255) << 8 | (uint32_t)(b * 255);
+			AT.fg = spectrum(px, py, w->w);
 			colors_sync();
 			ui_redraw(adv_win);
 		} else if (e->type == ButtonPress && x >= w->x + 20 && y >= w->y + 20) {   /* (the background swatch: swapped) */

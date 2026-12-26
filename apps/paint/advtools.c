@@ -68,9 +68,9 @@ static void draw_tools(Widget *w, Surface *s)
 	}
 	/* the colours: the foreground over the background, the swap arrow, the defaults */
 	int y = tool_y(NORDER) + 10, x = w->x + 4;
-	fill(s->pm, x + 10, y + 10, 16, 16, (RGB){(unsigned char)(AT.bg >> 16), (unsigned char)(AT.bg >> 8), (unsigned char)AT.bg});
+	fill(s->pm, x + 10, y + 10, 16, 16, rgb(AT.bg));
 	bevel(s->pm, x + 9, y + 9, 18, 18, BEVEL_THIN_OUT);
-	fill(s->pm, x + 1, y + 1, 16, 16, (RGB){(unsigned char)(AT.fg >> 16), (unsigned char)(AT.fg >> 8), (unsigned char)AT.fg});
+	fill(s->pm, x + 1, y + 1, 16, 16, rgb(AT.fg));
 	bevel(s->pm, x, y, 18, 18, BEVEL_THIN_OUT);
 	line(s->pm, x + 20, y + 2, x + 24, y + 2, C_TEXT), line(s->pm, x + 24, y + 2, x + 24, y + 6, C_TEXT);
 	fill(s->pm, x, y + 22, 5, 5, (RGB){0, 0, 0}), fill(s->pm, x + 3, y + 25, 5, 5, (RGB){255, 255, 255});
