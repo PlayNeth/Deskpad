@@ -626,11 +626,13 @@ static void pasted(const char *s, size_t len)
 	char *t = malloc(len);
 	if (!t)
 		return;
-	for (size_t i = 0; i < len; i++)   /* (a new line is the Enter key; an escape isn't something to paste) */
-		t[i] = s[i] == '\n' ? '\r' : s[i] == 0x1b ? ' ' : s[i];
+	size_t n = 0;
+	for (size_t i = 0; i < len; i++)   /* (a new line, Windows' two characters too, is the Enter key; an escape isn't something to paste) */
+		if (s[i] != '\n' || !i || s[i - 1] != '\r')
+			t[n++] = s[i] == '\n' ? '\r' : s[i] == 0x1b ? ' ' : s[i];
 	if (term_bracketed(term))
 		to_child("\033[200~", 6);
-	to_child(t, len);
+	to_child(t, n);
 	if (term_bracketed(term))
 		to_child("\033[201~", 6);
 	free(t);
