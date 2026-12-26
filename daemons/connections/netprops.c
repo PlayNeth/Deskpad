@@ -197,7 +197,7 @@ static void save_done(const char *error, const char *path, void *arg)
 			ports_sync(s);
 		if (s->activate && path) {
 			agent_user_connects(path);
-			bus_call_async(NM, NM_PATH, NM, "ActivateConnection", NULL, NULL, "ooo", path, *s->dev ? s->dev : "/",
+			bus_call_async(NM, NM_PATH, NM, "ActivateConnection", done_msg, NULL, "ooo", path, *s->dev ? s->dev : "/",
 			               *s->ap ? s->ap : "/");
 		}
 		if (p && s->close)
