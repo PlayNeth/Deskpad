@@ -56,6 +56,7 @@ struct Dev {
 	Window split_v, split_h;
 	int on, drag, drag_from, drag_size;
 	int bx[NB], bw[NB], label_x[3], hover, pressed;
+	int head_hover, head_down;  /* (Files' strip: 1 Up, 2 Refresh) */
 	Tree tree, syms;
 	Out out[2];
 	Diag *diags;

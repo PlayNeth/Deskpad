@@ -92,9 +92,9 @@ void draw_tabs(Widget *wd, Surface *s)
 int tabs_event(Widget *wd, XEvent *e)
 {
 	Win *w = wd->data;
-	int on_x;
-	if (e->type == MotionNotify) {
-		int i = tab_at(w, e->xmotion.x, e->xmotion.y, &on_x);
+	int on_x = 0;
+	if (e->type == MotionNotify || e->type == LeaveNotify) {
+		int i = e->type == LeaveNotify ? -1 : tab_at(w, e->xmotion.x, e->xmotion.y, &on_x);
 		if (i != w->tab_hover || on_x != w->tab_x_hover) {
 			w->tab_hover = i, w->tab_x_hover = on_x;
 			ui_damage(wd);

@@ -107,8 +107,8 @@ static int band_btn_at(Dev *dv, int x, int y)
 int band_event(Widget *w, XEvent *e)
 {
 	Dev *dv = w->data;
-	if (e->type == MotionNotify) {
-		int h = band_btn_at(dv, e->xmotion.x, e->xmotion.y);
+	if (e->type == MotionNotify || e->type == LeaveNotify) {
+		int h = e->type == LeaveNotify ? -1 : band_btn_at(dv, e->xmotion.x, e->xmotion.y);
 		if (h != dv->hover) {
 			dv->hover = h;
 			ui_damage(w);

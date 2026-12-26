@@ -414,12 +414,12 @@ static int tree_event(Widget *w, XEvent *e)
 			tree_activate(dv, t, i);
 		return 1;
 	}
-	if (e->type == MotionNotify) {
-		if (t->bar.held) {
+	if (e->type == MotionNotify || e->type == LeaveNotify) {
+		if (t->bar.held && e->type == MotionNotify) {
 			ui_bar_motion(&t->bar, e->xmotion.y - w->y - 2);
 			return 1;
 		}
-		int i = t->bar.first + (e->xmotion.y - w->y - 2) / rh;
+		int i = e->type == LeaveNotify ? -1 : t->bar.first + (e->xmotion.y - w->y - 2) / rh;
 		if (i >= t->n)
 			i = -1;
 		if (i != t->hover) {
@@ -505,8 +505,6 @@ static int head_btn(Dev *dv, int x)
 	return 0;
 }
 
-static int head_hover, head_down;
-
 void draw_head(Widget *w, Surface *s)
 {
 	Dev *dv = w->data;
@@ -519,8 +517,8 @@ void draw_head(Widget *w, Surface *s)
 	draw_unclip(s);
 	for (int b = 1; b <= 2; b++) {
 		int bx = w->x + w->w - (b == 1 ? 46 : 24), by = w->y + 1;
-		if (head_hover == b && dev_of(w->win) == dv)
-			bevel(s->pm, bx, by, 22, w->h - 2, head_down == b ? BEVEL_THIN_IN : BEVEL_THIN_OUT);
+		if (dv->head_hover == b)
+			bevel(s->pm, bx, by, 22, w->h - 2, dv->head_down == b ? BEVEL_THIN_IN : BEVEL_THIN_OUT);
 		Picture p = icons_lookup(b == 1 ? "go-up" : "view-refresh", 16);
 		if (p)
 			icons_draw(s, p, bx + 3, by + (w->h - 2 - 16) / 2, 16);
@@ -530,18 +528,18 @@ void draw_head(Widget *w, Surface *s)
 int head_event(Widget *w, XEvent *e)
 {
 	Dev *dv = w->data;
-	if (e->type == MotionNotify) {
-		int b = head_btn(dv, e->xmotion.x);
-		if (b != head_hover) {
-			head_hover = b;
+	if (e->type == MotionNotify || e->type == LeaveNotify) {
+		int b = e->type == LeaveNotify ? 0 : head_btn(dv, e->xmotion.x);
+		if (b != dv->head_hover) {
+			dv->head_hover = b;
 			ui_damage(w);
 		}
 	} else if (e->type == ButtonPress && e->xbutton.button == Button1) {
-		head_down = head_btn(dv, e->xbutton.x);
+		dv->head_down = head_btn(dv, e->xbutton.x);
 		ui_damage(w);
 	} else if (e->type == ButtonRelease && e->xbutton.button == Button1) {
-		int b = head_btn(dv, e->xbutton.x), was = head_down;
-		head_down = 0;
+		int b = head_btn(dv, e->xbutton.x), was = dv->head_down;
+		dv->head_down = 0;
 		ui_damage(w);
 		if (b == was && b == 1 && strcmp(dv->root, "/")) {   /* Up: the folder above, this one opened in it */
 			char up[PATH_MAX], old[PATH_MAX];
