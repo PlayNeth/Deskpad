@@ -117,7 +117,8 @@ static void save(void)
 		put_escaped(f, hist[i].icon[0] == '#' ? "" : hist[i].icon);   /* (a picture sent with it isn't kept) */
 		fputc('\n', f);
 	}
-	if (ferror(f) || fclose(f) != 0 || rename(tmp, path) != 0)
+	int bad = ferror(f);
+	if (fclose(f) != 0 || bad || rename(tmp, path) != 0)
 		unlink(tmp);
 }
 
