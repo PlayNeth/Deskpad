@@ -55,7 +55,7 @@ static int quitting;
 static int session_dirty = 1;   /* (something changed since the tabs were last kept) */
 
 static void save_settings(void);
-static void session_save(void);
+static int session_save(void);
 static void update(Win *w);
 static Win *win_new(void);
 static void doc_show(Win *w, Doc *d);
@@ -508,6 +508,8 @@ static Win *saving_win;
 static Doc *saving_doc;
 static void (*after_save)(int ok);
 
+static Doc *saved_doc;   /* (the one the callback of a save is about) */
+
 static int write_doc(Doc *d)
 {
 	char err[256];
@@ -519,6 +521,71 @@ static int write_doc(Doc *d)
 	return 0;
 }
 
+static void write_now(Win *w, Doc *d, const char *path, int enc, void (*cb)(int ok))
+{
+	char old[sizeof d->path];
+	int as = path != d->path, was = d->enc;
+	if (as) {
+		snprintf(old, sizeof old, "%s", d->path);
+		snprintf(d->path, sizeof d->path, "%s", path);
+		d->enc = enc;
+	}
+	int ok = write_doc(d) == 0;
+	if (as && !ok) {
+		snprintf(d->path, sizeof d->path, "%s", old);
+		d->enc = was;
+	} else if (as) {
+		recent_note(d->path, "Notepad", "deskpad-notepad %f");
+		if (!d->lang_chosen) {   /* (its language: by its new name) */
+			d->lang = lang_detect(d->path, d->text);
+			if (w->cur == d)
+				view_recolor(w->view);
+		}
+		if (w->cur == d)
+			dev_doc_shown(w->dev);
+	}
+	update(w);
+	saved_doc = d;
+	if (cb)
+		cb(ok);
+}
+
+/* a save waiting to be told whether the characters its encoding hasn't may go */
+static struct { Win *w; Doc *d; void (*cb)(int ok); char path[PATH_MAX]; int enc; } lossy;
+
+static void lossy_answered(int yes, void *arg)
+{
+	(void)arg;
+	Doc *d = lossy.d;
+	lossy.d = NULL;
+	if (!d)
+		return;
+	if (yes) {
+		d->lossy_ok = lossy.enc + 1;
+		write_now(lossy.w, d, lossy.path, lossy.enc, lossy.cb);
+	} else if (lossy.cb)
+		lossy.cb(0);
+}
+
+static void write_to(Win *w, Doc *d, const char *path, int enc, void (*cb)(int ok))
+{
+	char what[64], t[600];
+	if (d->lossy_ok == enc + 1 || !file_loses(d->text, enc, what, sizeof what)) {
+		write_now(w, d, path, enc, cb);
+		return;
+	}
+	if (lossy.d) {   /* (one question at a time) */
+		if (cb)
+			cb(0);
+		return;
+	}
+	lossy.w = w, lossy.d = d, lossy.cb = cb, lossy.enc = enc;
+	snprintf(lossy.path, sizeof lossy.path, "%s", path);
+	snprintf(t, sizeof t, "%s\n    %s\n\n%s", _("Some of what's in this file can't be saved with it:"), what,
+	         _("Save it without them?"));
+	ui_confirm(enc_name(enc), t, "dialog-warning", NULL, NULL, lossy_answered, NULL);
+}
+
 static void saved_as(const char *path, int type)
 {
 	(void)type;
@@ -526,31 +593,11 @@ static void saved_as(const char *path, int type)
 	Win *w = saving_win;
 	void (*cb)(int) = after_save;
 	after_save = NULL;
-	int ok = 0;
 	if (d && w) {
-		char old[sizeof d->path];
-		snprintf(old, sizeof old, "%s", d->path);
-		snprintf(d->path, sizeof d->path, "%s", path);
 		int enc = file_dialog_choice();   /* (the Encoding chosen under the type) */
-		if (enc >= 0 && enc < NENC)
-			d->enc = enc;
-		ok = write_doc(d) == 0;
-		if (!ok)
-			snprintf(d->path, sizeof d->path, "%s", old);
-		else {
-			recent_note(d->path, "Notepad", "deskpad-notepad %f");
-			if (!d->lang_chosen) {   /* (its language: by its new name) */
-				d->lang = lang_detect(d->path, d->text);
-				if (w->cur == d)
-					view_recolor(w->view);
-			}
-			if (w->cur == d)
-				dev_doc_shown(w->dev);
-		}
-		update(w);
-	}
-	if (cb)
-		cb(ok);
+		write_to(w, d, path, enc >= 0 && enc < NENC ? enc : d->enc, cb);
+	} else if (cb)
+		cb(0);
 }
 
 static const char *const save_types[] = {N_("Text Documents (*.txt)"), N_("All Files (*.*)")};
@@ -558,8 +605,11 @@ static const char *const save_exts[] = {".txt", ""};
 
 static void save_as(Win *w, Doc *d, void (*cb)(int ok))
 {
-	if (file_dialog_open())   /* (one already asks where to save, or what to open: that one first) */
+	if (file_dialog_open()) {   /* (one already asks where to save, or what to open: that one first) */
+		if (cb)
+			cb(0);
 		return;
+	}
 	saving_win = w, saving_doc = d, after_save = cb;
 	char name[300], dir[PATH_MAX];
 	doc_name(d, name, sizeof name);
@@ -584,10 +634,7 @@ static void save(Win *w, Doc *d, void (*cb)(int ok))
 		save_as(w, d, cb);
 		return;
 	}
-	int ok = write_doc(d) == 0;
-	update(w);
-	if (cb)
-		cb(ok);
+	write_to(w, d, d->path, d->enc, cb);
 }
 
 /* ---------- Save changes? (Save, Don't Save, Cancel) ---------- */
@@ -663,6 +710,8 @@ static void doc_forget(Doc *d)
 {
 	if (saving_doc == d)
 		saving_doc = NULL, after_save = NULL;
+	if (lossy.d == d)
+		lossy.d = NULL;
 	if (closing_doc == d)
 		closing_doc = NULL;
 	if (count_of == d)
@@ -695,9 +744,8 @@ static void tab_remove(Win *w, Doc *d)
 
 static void tab_saved(int ok)
 {
-	if (ok && closing_win && closing_doc)
+	if (ok && closing_win && closing_doc && closing_doc == saved_doc)   /* (not another, asked about since) */
 		tab_remove(closing_win, closing_doc);
-	closing_doc = NULL;
 }
 
 static void tab_answered(int a, void *arg)
@@ -716,6 +764,10 @@ static void tab_close(Win *w, Doc *d)
 	if (!d)
 		return;
 	if (text_modified(d->text)) {
+		if (ask_win) {   /* (one question at a time: its answer is for the document it named) */
+			XRaiseWindow(ui_display(), ask_win->xwin);
+			return;
+		}
 		doc_show(w, d);
 		closing_win = w, closing_doc = d;
 		ask(w, d, tab_answered, NULL);
@@ -785,14 +837,19 @@ static void win_answered(int a, void *arg)
 		save(closing_win, closing_doc, win_saved);
 		return;
 	}
-	text_saved(closing_doc->text);   /* (Don't Save: not asked again) */
+	closing_doc->dropped = 1;   /* (Don't Save: not asked again; still changed, should a Cancel come after it) */
 	win_close_next(closing_win);
 }
 
 static void win_close_next(Win *w)
 {
+	if (ask_win) {
+		exiting = 0;
+		XRaiseWindow(ui_display(), ask_win->xwin);
+		return;
+	}
 	for (Doc *d = w->docs; d; d = d->next)
-		if (text_modified(d->text)) {
+		if (text_modified(d->text) && !d->dropped) {
 			doc_show(w, d);
 			closing_win = w, closing_doc = d;
 			ask(w, d, win_answered, NULL);
@@ -806,12 +863,20 @@ static void win_close(UiWindow *uw)
 	Win *w = win_of(uw);
 	if (!w || ask_win)
 		return;
-	if (cfg.restore && !wins->next) {   /* (the last one: its tabs kept as they are) */
-		session_save();
+	if (cfg.restore && !wins->next && !session_save()) {   /* (the last one: its tabs kept as they are) */
 		win_destroy(w);
 		return;
 	}
+	for (Doc *d = w->docs; d; d = d->next)
+		d->dropped = 0;
 	win_close_next(w);
+}
+
+static void win_close_asked(UiWindow *uw)   /* (this one alone, though Exit was begun and given up before) */
+{
+	if (!ask_win)
+		exiting = 0;
+	win_close(uw);
 }
 
 static void win_gone(UiWindow *uw)   /* (destroyed by the toolkit: nothing left to do but forget it) */
@@ -922,10 +987,9 @@ static void command(Win *w, int id)
 	case M_SAVE_AS: save_as(w, d, NULL); break;
 	case M_SAVE_ALL: save_all_next(1); break;
 	case M_CLOSE_TAB: tab_close(w, d); break;
-	case M_CLOSE_WIN: win_close(w->uw); break;
+	case M_CLOSE_WIN: win_close_asked(w->uw); break;
 	case M_EXIT:   /* (every window) */
-		if (cfg.restore) {
-			session_save();
+		if (cfg.restore && !session_save()) {
 			while (wins)
 				win_destroy(wins);
 		} else {
@@ -1342,23 +1406,17 @@ static void save_settings(void)
 
 static void state_dir(char *out, size_t n) { config_state_path(out, n, "notepad"); }
 
-static void session_save(void)
+/* all of it written beside what was kept before, and only then put in its place: a full disk, or a crash as it's
+   written, leaves the tabs kept last. 0 when they're kept */
+static int session_save(void)
 {
-	session_dirty = 0;
-	char dir[PATH_MAX], path[PATH_MAX + 32];
+	char dir[PATH_MAX], path[PATH_MAX + 32], next[PATH_MAX + 32], unsaved[1000] = {0};
 	state_dir(dir, sizeof dir);
 	if (config_make_dirs(dir, 0700, 0700))
-		return;
-	/* (what was there goes: the tabs as they are now) */
-	for (int i = 0; i < 1000; i++) {
-		snprintf(path, sizeof path, "%.4000s/%d.txt", dir, i);
-		if (unlink(path) && i > 64)
-			break;
-	}
-	snprintf(path, sizeof path, "%.4000s/session.conf", dir);
-	unlink(path);
-	Config *c = config_load(path);
-	int n = 0, wi = 0;
+		return -1;
+	snprintf(next, sizeof next, "%.4000s/session.next", dir);
+	Config *c = config_load("");
+	int n = 0, wi = 0, bad = 0;
 	for (Win *w = wins; w; w = w->next, wi++)
 		for (Doc *d = w->docs; d; d = d->next, n++) {
 			char sec[32];
@@ -1371,23 +1429,44 @@ static void session_save(void)
 			config_set_int(c, sec, "encoding", d->enc);
 			config_set_bool(c, sec, "current", d == w->cur);
 			config_set(c, sec, "language", d->lang_chosen ? lang_id(d->lang) : "");
-			int unsaved = text_modified(d->text) || !*d->path;
-			config_set_bool(c, sec, "unsaved", unsaved);
-			if (unsaved && (text_len(d->text) || *d->path)) {   /* (its text as it is: UTF-8, '\n' lines) */
-				char tp[PATH_MAX + 32];
-				snprintf(tp, sizeof tp, "%.4000s/%d.txt", dir, n);
-				FILE *f = fopen(tp, "wb");
+			int un = text_modified(d->text) || !*d->path;
+			config_set_bool(c, sec, "unsaved", un);
+			if (un && (text_len(d->text) || *d->path)) {   /* (its text as it is: UTF-8, '\n' lines) */
+				if (n >= 1000) {   /* (more than come back) */
+					bad = 1;
+					continue;
+				}
+				unsaved[n] = 1;
+				snprintf(path, sizeof path, "%.4000s/%d.next", dir, n);
+				FILE *f = fopen(path, "wb");
 				char *s = text_get(d->text, 0, text_len(d->text));
-				if (f && s)
-					fwrite(s, 1, text_len(d->text), f);
+				bad |= !f || !s || fwrite(s, 1, text_len(d->text), f) != text_len(d->text);
 				if (f)
-					fclose(f);
+					bad |= fclose(f) != 0;
 				free(s);
 			}
 		}
 	config_set_int(c, "session", "tabs", n);
-	config_save(c, path);
+	bad |= config_save(c, next) != 0;
 	config_free(c);
+	for (int i = 0; i < 1000; i++) {
+		char to[PATH_MAX + 32];
+		snprintf(path, sizeof path, "%.4000s/%d.next", dir, i);
+		snprintf(to, sizeof to, "%.4000s/%d.txt", dir, i);
+		if (unsaved[i] && !bad)
+			bad |= rename(path, to) != 0;
+		else if (unsaved[i])
+			unlink(path);
+		else if (!bad && unlink(to) && i > n + 64)
+			break;
+	}
+	snprintf(path, sizeof path, "%.4000s/session.conf", dir);
+	if (bad || rename(next, path)) {
+		unlink(next);
+		return -1;
+	}
+	session_dirty = 0;
+	return 0;
 }
 
 static void session_restore(void)
@@ -1584,7 +1663,7 @@ static Win *win_new(void)
 	wins = w;
 	last_used = w;
 	ui_window_icon_named(w->uw, "accessories-text-editor");
-	w->uw->on_close = win_close;
+	w->uw->on_close = win_close_asked;
 	w->uw->on_resize = layout;
 	w->uw->on_key = on_key;
 	w->uw->on_destroy = win_gone;
@@ -1753,7 +1832,7 @@ void np_save_then(UiWindow *uw, void (*cb)(int ok, void *arg), void *arg)
 		return;
 	Doc *d = w->cur;
 	if (*d->path) {   /* (the others changed in its folder: saved too, without asking: a Makefile builds them) */
-		char dir[PATH_MAX];
+		char dir[PATH_MAX], lost[64];
 		snprintf(dir, sizeof dir, "%s", d->path);
 		char *sl = strrchr(dir, '/');
 		if (sl)
@@ -1762,7 +1841,8 @@ void np_save_then(UiWindow *uw, void (*cb)(int ok, void *arg), void *arg)
 		for (Win *x = wins; x; x = x->next)
 			for (Doc *o = x->docs; o; o = o->next)
 				if (o != d && *o->path && text_modified(o->text) && !strncmp(o->path, dir, dl) &&
-				    !strchr(o->path + dl, '/') && write_doc(o) == 0)
+				    !strchr(o->path + dl, '/') && (o->lossy_ok == o->enc + 1 || !file_loses(o->text, o->enc, lost, sizeof lost)) &&
+				    write_doc(o) == 0)
 					update(x);
 	}
 	save_then_cb = cb, save_then_arg = arg;
