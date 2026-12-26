@@ -86,6 +86,7 @@ static int color_from(const In *in, const Xml *x, uint32_t *c, uint16_t *from, i
 	if (k.kind == AS_THEME || k.kind == AS_INDEXED)
 		k.tint = attr_num(x, "tint", 0), k.tint = isfinite(k.tint) ? k.tint : 0;
 	*from = k.kind == AS_NOTHING ? 0 : book_color(b, k);
+	b->lost |= k.kind != AS_NOTHING && !*from ? LOSE_LOOK : 0;   /* (thousands of them: these by themselves, then) */
 	return is;
 }
 
