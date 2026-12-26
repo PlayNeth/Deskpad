@@ -83,7 +83,8 @@ ARCHIVE = apps/archive/main.c apps/archive/extract.c apps/archive/edit.c apps/ar
 ARCHIVE_OBJ = $(ARCHIVE:.c=.o)
 CALC_OBJ = $(CALC:.c=.o)
 
-NOTEPAD = apps/notepad/main.c apps/notepad/text.c apps/notepad/view.c apps/notepad/file.c apps/notepad/dialogs.c \
+NOTEPAD = apps/notepad/main.c apps/notepad/docs.c apps/notepad/tabs.c apps/notepad/menus.c apps/notepad/session.c \
+          apps/notepad/text.c apps/notepad/view.c apps/notepad/file.c apps/notepad/dialogs.c \
           apps/notepad/syntax.c apps/notepad/dev.c apps/notepad/dev_run.c apps/notepad/dev_out.c apps/notepad/dev_diag.c \
           apps/notepad/dev_band.c apps/notepad/dev_files.c apps/notepad/devdlg.c apps/notepad/colors.c apps/notepad/colordlg.c
 NOTEPAD_OBJ = $(NOTEPAD:.c=.o)
