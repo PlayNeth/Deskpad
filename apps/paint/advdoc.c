@@ -142,7 +142,8 @@ int doc_save(Doc *d, const char *path, int *flattened, char *err, size_t errn)
 		*flattened = comp_count(d->ci) > 1;
 	}
 	if (!r) {
-		snprintf(d->path, sizeof d->path, "%s", path);
+		if (path != d->path)
+			snprintf(d->path, sizeof d->path, "%s", path);
 		const char *s = strrchr(path, '/');
 		snprintf(d->name, sizeof d->name, "%s", s ? s + 1 : path);
 		d->modified = 0, d->untitled = 0;
