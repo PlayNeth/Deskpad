@@ -70,17 +70,20 @@ static void save(Note *n)
 	char path[PATH_MAX + 16], tmp[PATH_MAX + 32];
 	note_path(n, path, sizeof path);
 	snprintf(tmp, sizeof tmp, "%s.new", path);
-	FILE *f = fopen(tmp, "w");
-	if (!f)
-		return;
 	char *t = text_get(n->doc.text, 0, text_len(n->doc.text));
-	fprintf(f, "%d %d %d %d %d\n%s", x, y, n->uw->w, n->uw->h, n->color, t ? t : "");
+	FILE *f = t ? fopen(tmp, "w") : NULL;
+	int ok = f && fprintf(f, "%d %d %d %d %d\n%s", x, y, n->uw->w, n->uw->h, n->color, t) > 0;
 	free(t);
-	if (fclose(f) == 0)
-		rename(tmp, path);   /* (all of it, or the old one kept) */
-	else
+	ok = f && fclose(f) == 0 && ok && rename(tmp, path) == 0;   /* (all of it, or the old one kept) */
+	static int told;
+	if (!ok && !told) {   /* (said once, till it can be saved again: it's tried at each change) */
+		char why[PATH_MAX + 300];
+		snprintf(why, sizeof why, "%s\n\n%s", path, strerror(errno));
+		ui_message(_("Sticky Notes"), why);
+	}
+	if (!ok && f)
 		unlink(tmp);
-	n->dirty = 0;
+	told = !ok, n->dirty = !ok;
 }
 
 static void save_later(void *arg)
@@ -88,13 +91,18 @@ static void save_later(void *arg)
 	save(arg);
 }
 
+static void later(Note *n)
+{
+	ui_timer_cancel(save_later, n);
+	ui_timer(800, save_later, n);
+}
+
 static void changed(View *v)
 {
 	for (int i = 0; i < MAX_NOTES; i++)
 		if (notes[i] && notes[i]->view == v) {
 			notes[i]->dirty = 1;
-			ui_timer_cancel(save_later, notes[i]);
-			ui_timer(800, save_later, notes[i]);
+			later(notes[i]);
 		}
 }
 
@@ -125,6 +133,24 @@ static int count(void)
 	for (int i = 0; i < MAX_NOTES; i++)
 		k += notes[i] != NULL;
 	return k;
+}
+
+static int is_note(const char *name)   /* (a kept one's file: its number; 0: it isn't) */
+{
+	size_t l = strlen(name);
+	return l > 5 && !strcmp(name + l - 5, ".note") ? atoi(name) : 0;
+}
+
+static int kept(void)   /* (whether there's any note to bring back) */
+{
+	DIR *d = opendir(dir);
+	struct dirent *e;
+	int any = 0;
+	while (d && !any && (e = readdir(d)))
+		any = is_note(e->d_name) > 0;
+	if (d)
+		closedir(d);
+	return any;
 }
 
 /* ---------- a note ---------- */
@@ -173,8 +199,6 @@ static void wm_drag(Note *n, int x_root, int y_root, int how)   /* (how: 8 move,
 	e.xclient.data.l[3] = Button1, e.xclient.data.l[4] = 1;
 	XSendEvent(dpy, DefaultRootWindow(dpy), False, SubstructureRedirectMask | SubstructureNotifyMask, &e);
 	XFlush(dpy);
-	ui_timer_cancel(save_later, n);
-	ui_timer(1500, save_later, n);   /* (where it's been put, kept) */
 }
 
 static Note *new_note(int x, int y, int w, int h, int color, const char *text, int id);
@@ -192,6 +216,8 @@ static void delete_answer(int yes, void *arg)
 	unlink(path);
 	n->dirty = 0;
 	ui_close(n->uw);
+	if (!kept())   /* (not when they're only closed, as they are when the session ends) */
+		autostart(0);
 }
 
 static int strip_event(Widget *w, XEvent *e)
@@ -288,10 +314,8 @@ static void note_layout(UiWindow *uw)
 	n->strip->x = 0, n->strip->y = 0, n->strip->w = uw->w, n->strip->h = STRIP_H;
 	view_layout(n->view, 0, STRIP_H, uw->w, uw->h - STRIP_H - FOOT_H);
 	n->foot->x = 0, n->foot->y = uw->h - FOOT_H, n->foot->w = uw->w, n->foot->h = FOOT_H;
-	if (n->id) {   /* (its new size kept, once it's settled) */
-		ui_timer_cancel(save_later, n);
-		ui_timer(800, save_later, n);
-	}
+	if (n->id)   /* (its new size kept, once it's settled) */
+		later(n);
 }
 
 static void note_gone(UiWindow *uw)
@@ -308,8 +332,6 @@ static void note_gone(UiWindow *uw)
 			free(n);
 			notes[i] = NULL;
 		}
-	if (!count())
-		autostart(0);
 }
 
 static int note_key(UiWindow *uw, KeySym sym, unsigned state)
@@ -329,6 +351,20 @@ static int note_key(UiWindow *uw, KeySym sym, unsigned state)
 	if (ctrl && (sym == XK_y || sym == XK_Y)) {
 		view_redo(n->view);
 		return 1;
+	}
+	if (ctrl || (state & ShiftMask && (sym == XK_Insert || sym == XK_Delete))) {
+		int shift = state & ShiftMask, id = 0;
+		switch (sym) {
+		case XK_x: case XK_X: id = M_CUT; break;
+		case XK_c: case XK_C: id = M_COPY; break;
+		case XK_v: case XK_V: id = M_PASTE; break;
+		case XK_a: case XK_A: id = M_ALL; break;
+		case XK_Insert: id = shift ? M_PASTE : M_COPY; break;
+		case XK_Delete: id = shift && n->doc.anchor != n->doc.caret ? M_CUT : 0; break;
+		}
+		if (id)
+			menu_chosen(uw, id);
+		return id != 0;
 	}
 	return sym == XK_Escape;   /* (a note isn't closed by Escape) */
 }
@@ -429,9 +465,8 @@ static void restore(void)
 	DIR *d = opendir(dir);
 	struct dirent *e;
 	while (d && (e = readdir(d))) {
-		int id = atoi(e->d_name);
-		size_t l = strlen(e->d_name);
-		if (id <= 0 || l < 6 || strcmp(e->d_name + l - 5, ".note"))
+		int id = is_note(e->d_name);
+		if (id <= 0)
 			continue;
 		char p[PATH_MAX + 300];
 		snprintf(p, sizeof p, "%s/%s", dir, e->d_name);
@@ -511,6 +546,10 @@ static int hook(XEvent *e)
 					XRaiseWindow(dpy, notes[i]->uw->xwin);
 		return 1;
 	}
+	if (e->type == ConfigureNotify)   /* (moved, or placed: where it is, kept once it's settled) */
+		for (int i = 0; i < MAX_NOTES; i++)
+			if (notes[i] && notes[i]->uw->xwin == e->xconfigure.window)
+				later(notes[i]);
 	return clip_event(e);
 }
 
