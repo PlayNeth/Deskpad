@@ -229,7 +229,7 @@ static void read_actives(void)
 
 static void read_all(void)
 {
-	char paths[16][128];
+	char paths[128][128];   /* (every container and virtual machine has one too: the adapters may come after them) */
 	have_nm = 0;
 	ndevs = 0;
 	sd_bus *b = bus_system();
@@ -239,7 +239,7 @@ static void read_all(void)
 		have_nm = 1;
 		if (sd_bus_message_enter_container(r, 'a', "o") > 0) {
 			const char *o;
-			while (n < 16 && sd_bus_message_read(r, "o", &o) > 0)
+			while (n < 128 && sd_bus_message_read(r, "o", &o) > 0)
 				snprintf(paths[n++], 128, "%s", o);
 		}
 	}
