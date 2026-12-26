@@ -569,6 +569,18 @@ static void open_path(const char *path)
 		set_title(), ui_redraw(win);
 }
 
+/* what's see-through in a frame, on the window's colour */
+static void on_paper(uint32_t *px, size_t n)
+{
+	const RGB bg = C_WINDOW;
+	for (size_t i = 0; i < n; i++) {
+		uint32_t p = px[i], a = p >> 24, no = 255 - a;
+		if (a != 255)
+			px[i] = 0xff000000u | ((p >> 16 & 255) * a + bg.r * no + 127) / 255 << 16 | ((p >> 8 & 255) * a + bg.g * no + 127) / 255 << 8 |
+			        ((p & 255) * a + bg.b * no + 127) / 255;
+	}
+}
+
 /* a frame: copied out of its slot (the slot goes straight back) and shown */
 static void frame_tick(void *arg)
 {
@@ -592,8 +604,10 @@ static void frame_tick(void *arg)
 			orig = malloc(bytes);
 			ow = orig ? s->w : 0, oh = orig ? s->h : 0;
 		}
-		if (orig)
+		if (orig) {
 			memcpy(orig, s->px, bytes);
+			on_paper(orig, bytes / 4);
+		}
 		media_release(m, fr[pick].slot);
 		gen++;
 		frames_seen++;
