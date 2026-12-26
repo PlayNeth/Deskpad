@@ -46,7 +46,7 @@ for loc in "$@"; do
         awk -v l="$loc" 'done == 0 && $0 ~ "^#[[:space:]]*" l "[[:space:]]" { sub(/^#[[:space:]]*/, ""); done = 1 } { print }' \
             "$LOCALEGEN" > "$tmp"
     else
-        cat "$LOCALEGEN" > "$tmp"
+        awk 1 "$LOCALEGEN" > "$tmp"   # (its last line ended, when it wasn't)
         echo "$line" >> "$tmp"
     fi
     chmod 644 "$tmp"
