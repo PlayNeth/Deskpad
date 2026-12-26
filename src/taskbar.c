@@ -148,10 +148,13 @@ void taskbar_enter(Window w)
 
 void taskbar_apply_settings(void)
 {
+	static int hid;
 	if (!settings.auto_hide) {
 		tb_hidden = 0;
 		tb_hide_due = -1;
-	}
+	} else if (!hid && !tb_hidden)   /* (just set to hide: it does, till the pointer comes) */
+		tb_hide_due = now_ms() + HIDE_DELAY;
+	hid = settings.auto_hide;
 	tb_bar_place();
 	sub_bars_rebuild();
 	taskbar_draw();
@@ -261,6 +264,8 @@ void taskbar_init(void)
 	tb_bar = XCreateWindow(dpy, root, x, y, (unsigned)w, (unsigned)h, 0, CopyFromParent, InputOutput,
 	                       CopyFromParent, CWOverrideRedirect | CWBackPixel | CWEventMask, &a);
 	XMapRaised(dpy, tb_bar);
+	if (settings.auto_hide)
+		tb_hide_due = now_ms() + HIDE_DELAY;
 	sub_bars_rebuild();
 	menu_set_context(tb_menu_context);
 	menu_set_search(tb_start_search);
@@ -282,7 +287,9 @@ int taskbar_tick(void)
 		long left = tb_hide_due - now_ms();
 		if (left <= 0) {
 			tb_hide_due = -1;
-			if (settings.auto_hide && !menu_is_open() && !calendar_is_open()) {
+			if (menu_is_open() || calendar_is_open())   /* (once it's closed, then) */
+				tb_hide_due = now_ms() + HIDE_DELAY, next = next < HIDE_DELAY ? next : HIDE_DELAY;
+			else if (settings.auto_hide) {
 				tb_hidden = 1;
 				tb_bar_place();
 				taskbar_draw();

@@ -2,6 +2,7 @@
 #include "taskbar_internal.h"
 #include "applets.h"
 #include "recent.h"
+#include "util.h"
 
 #include <fcntl.h>
 #include <stdio.h>
@@ -749,7 +750,7 @@ void taskbar_start_menu(void)
 	tb_start_down = 1;
 	if (settings.auto_hide && tb_hidden) {
 		tb_hidden = 0;
-		tb_hide_due = -1;
+		tb_hide_due = now_ms() + HIDE_DELAY;   /* (the menu closed, unless the pointer's on it then) */
 		tb_bar_place();
 	}
 	XRaiseWindow(dpy, tb_bar);   /* (a taskbar windows may cover comes up with its Start menu) */

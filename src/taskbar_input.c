@@ -392,6 +392,6 @@ void taskbar_leave(void)
 		taskbar_draw();
 	}
 	tb_tip_hide();
-	if (settings.auto_hide && !tb_hidden && !menu_is_open() && !calendar_is_open())
-		tb_hide_due = now_ms() + 450;
+	if (settings.auto_hide && !tb_hidden)
+		tb_hide_due = now_ms() + HIDE_DELAY;
 }

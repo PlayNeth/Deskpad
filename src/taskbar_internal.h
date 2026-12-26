@@ -10,6 +10,7 @@
 #define TOP_PAD 4                /* the taskbar's raised top edge plus the gap above its buttons */
 #define QL_W 23                  /* a Quick Launch button */
 #define MAX_PINNED 32
+#define HIDE_DELAY 450           /* ms from the pointer's leaving it to its hiding, when it's to */
 #define DESK_W 10                /* the show desktop button, at the far right (as in Windows 7 and later) */
 /* ---- the modern taskbar: a button per program, pinned ones first; flat until running ---- */
 
