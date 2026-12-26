@@ -82,7 +82,6 @@ Plot plot_copy(const Plot *p)
 
 enum { POINTS = 20000, SERIES = 256 };   /* (more than that of either in a file isn't read) */
 
-static const char *local(const char *n) { return strchr(n, ':') ? strchr(n, ':') + 1 : n; }
 static int same(const char *a, const char *b) { return a && !strcmp(a, b); }
 
 static void keep(char **to, const char *t)
@@ -522,7 +521,7 @@ int plot_in_xml(const Zip *z, const char *path, const uint32_t *theme, int value
 				buf_add(&r.t, x->text, x->ntext);
 			continue;
 		}
-		const char *n = local(x->name), *a = k == XML_START ? xml_attr(x, "val") : NULL, *size;
+		const char *n = xml_local(x->name), *a = k == XML_START ? xml_attr(x, "val") : NULL, *size;
 		int on = k == XML_START, yes = on && (!a || *a == '1' || *a == 't');   /* (one that says nothing is so) */
 		if (on && in->deep < DEEP - 1)
 			snprintf(in->up[in->deep], sizeof *in->up, "%s", n);

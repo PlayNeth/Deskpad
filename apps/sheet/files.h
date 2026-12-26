@@ -29,7 +29,6 @@ void text_printf(Text *t, const char *fmt, ...) __attribute__((format(printf, 2,
 void text_xml(Text *t, const char *s, size_t n);          /* (as XML has it, in an attribute too) */
 Text part_whole(const Zip *z, const char *name);          /* (one of a file's parts; p NULL: it isn't there, or it's empty) */
 const char *text_of(const Text *t);                       /* ("" when there's none yet) */
-const char *xml_local(const char *name);                  /* (a tag's name without its prefix) */
 char *num_text(double d, char *out, size_t n);            /* (as short as says it exactly) */
 double date_of(const char *a);                            /* (2026-12-22, with T10:30:00 or not; 0: it isn't one) */
 uint32_t error_in(const char *t);                         /* ("#N/A": which) */

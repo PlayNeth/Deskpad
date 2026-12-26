@@ -90,12 +90,6 @@ void text_xml(Text *t, const char *s, size_t n)
 	}
 }
 
-const char *xml_local(const char *name)
-{
-	const char *p = strchr(name, ':');
-	return p ? p + 1 : name;
-}
-
 char *num_text(double d, char *out, size_t n)
 {
 	for (int k = 15; k < 18; k++) {

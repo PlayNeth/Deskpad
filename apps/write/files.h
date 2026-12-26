@@ -21,7 +21,6 @@ char *rtf_make(Doc *d, int from, int to, size_t *n);   /* (the body's paragraphs
 int txt_load(Doc *d, const char *data, size_t n);
 void plain_out(const Doc *d, const Text *b, Buf *o);   /* (a text as plain letters) */
 
-const char *xml_local(const char *name);
 enum { LINK_MOST = 2100 };                             /* (an address read from a file: as long as Word's go) */
 void link_said(const char *field, char *to, size_t n);   /* (where a HYPERLINK field goes: "#..." a place in the document itself, "" nowhere) */
 int field_kind(const char *w);                         /* (what a field's instructions ask for: FIELD_..., 0 something else) */

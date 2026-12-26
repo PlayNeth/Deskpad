@@ -10,12 +10,6 @@
 #include <strings.h>
 #include <sys/stat.h>
 
-const char *xml_local(const char *n)
-{
-	const char *c = strchr(n, ':');
-	return c ? c + 1 : n;
-}
-
 void link_said(const char *field, char *to, size_t n)
 {
 	char way = 0;   /* (what the next words in quotes are: 0 the address, l a place, o a tip...) */

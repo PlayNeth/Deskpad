@@ -2,6 +2,7 @@
 #ifndef DESKPAD_XML_H
 #define DESKPAD_XML_H
 #include <stddef.h>
+#include <string.h>
 
 enum { XML_BAD = -1, XML_DONE, XML_START, XML_END, XML_TEXT };
 #define XML_ATTRS 48
@@ -22,4 +23,9 @@ int xml_open(Xml *x, size_t (*read)(void *, char *, size_t), void *arg);
 int xml_next(Xml *x);
 const char *xml_attr(const Xml *x, const char *k);   /* (NULL: not there) */
 void xml_close(Xml *x);
+static inline const char *xml_local(const char *name)   /* (a tag's or an attribute's, without its prefix) */
+{
+	const char *p = strchr(name, ':');
+	return p ? p + 1 : name;
+}
 #endif
