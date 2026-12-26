@@ -268,21 +268,6 @@ static int probe_sysfs_ifaces(const char *usb_root, const char *sysname)
 	return mtp || (ptp && !printer);
 }
 
-/* /proc/self/mounts octal escapes (\040 -> space, \134 -> backslash...) */
-static void unescape_mount(const char *src, char *dst, size_t n)
-{
-	size_t w = 0;
-	for (size_t i = 0; src[i] && w + 1 < n; i++) {
-		if (src[i] == '\\' && src[i + 1] >= '0' && src[i + 1] <= '3' &&
-		    src[i + 2] >= '0' && src[i + 2] <= '7' && src[i + 3] >= '0' && src[i + 3] <= '7') {
-			dst[w++] = (char)(((src[i + 1] - '0') << 6) | ((src[i + 2] - '0') << 3) | (src[i + 3] - '0'));
-			i += 3;
-		} else
-			dst[w++] = src[i];
-	}
-	dst[w] = 0;
-}
-
 static void spawn_lazy_unmount(const char *mp)
 {
 	const char *um = config_in_path("fusermount3") ? "fusermount3" : config_in_path("fusermount") ? "fusermount" : NULL;
@@ -473,7 +458,7 @@ static void match_mounts(MtpDev *fresh, int nf, const char *base)
 		while (fgets(line, sizeof line, mf)) {
 			if (sscanf(line, "%*s %4095s", raw_mp) != 1)
 				continue;
-			unescape_mount(raw_mp, mp, sizeof mp);
+			mount_unescape(raw_mp, mp, sizeof mp);
 			if (strncmp(mp, base, blen) != 0 || mp[blen] != '/')
 				continue;
 			int matched = 0;

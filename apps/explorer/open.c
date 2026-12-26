@@ -9,6 +9,7 @@
 #include "image.h"
 #include "openwith.h"
 #include "slides.h"
+#include "sys.h"
 #include "util.h"
 
 #include <errno.h>
@@ -124,14 +125,7 @@ static int exec_bit_counts(const char *path)
 		const char *dash = strstr(line, " - ");
 		if (!dash || sscanf(line, "%*s %*s %*s %*s %4095s %511s", mnt, opts) != 2 || sscanf(dash + 3, "%63s", type) != 1)
 			continue;
-		char *o = mnt;   /* (\040 and the like: a space, a tab...) */
-		for (const char *m = mnt; *m; m++)
-			if (*m == '\\' && m[1] >= '0' && m[1] <= '3' && m[2] >= '0' && m[2] <= '7' && m[3] >= '0' && m[3] <= '7') {
-				*o++ = (char)((m[1] - '0') << 6 | (m[2] - '0') << 3 | (m[3] - '0'));
-				m += 3;
-			} else
-				*o++ = *m;
-		*o = 0;
+		mount_unescape(mnt, mnt, sizeof mnt);
 		size_t ml = strlen(mnt);
 		if (ml == 1 ? *real != '/' : strncmp(real, mnt, ml) || (real[ml] && real[ml] != '/'))
 			continue;
