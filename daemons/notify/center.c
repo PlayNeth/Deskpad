@@ -559,23 +559,9 @@ static void time_text(time_t t, char *out, size_t n)
 		strftime(out, n, "%x", &tm);
 }
 
-static void panel_draw(void)
+/* the notifications kept: the list's area, a card for each */
+static void draw_cards(Pixmap d, BFont *f, BFont *b)
 {
-	if (!panel)
-		return;
-	surface_ensure(&pbuf, pw, ph);
-	Pixmap d = pbuf.pm;
-	BFont *f = ui_font(0), *b = ui_font(1);
-	fill(d, 0, 0, pw, ph, C_FACE);
-	bevel(d, 0, 0, pw, ph, BEVEL_WINDOW);
-	/* the heading */
-	font_draw(b, &pbuf, PAD, PAD + font_ascent(b), C_TEXT, _("Notifications"), -1);
-	const char *clear = _("Clear All");
-	int cw = font_width(f, clear, -1);
-	font_draw(f, &pbuf, pw - PAD - cw, PAD + font_ascent(f), nhist ? (RGB){0, 0, 200} : C_GRAYTEXT, clear, -1);
-	if (nhist)
-		line(d, pw - PAD - cw, PAD + font_ascent(f) + 2, pw - PAD, PAD + font_ascent(f) + 2, (RGB){0, 0, 200});
-	/* the list */
 	int lx = PAD, ly = PAD + 24, lw = pw - 2 * PAD;
 	list_h = ph - quick_h() - ly - 8;
 	fill(d, lx, ly, lw, list_h, C_FACE);
@@ -624,7 +610,10 @@ static void panel_draw(void)
 		y += ch + CARD_GAP;
 	}
 	draw_unclip(&pbuf);
-	/* the quick actions */
+}
+
+static void draw_tiles(Pixmap d, BFont *f, BFont *b)   /* (the quick actions) */
+{
 	int qy = ph - quick_h();
 	line(d, PAD, qy, pw - PAD, qy, C_SHADOW);
 	line(d, PAD, qy + 1, pw - PAD, qy + 1, C_HILIGHT);
@@ -655,22 +644,46 @@ static void panel_draw(void)
 		font_draw_fit(f, &pbuf, x + (lw2 < TILE_W - 6 ? (TILE_W - lw2) / 2 : 3) + off, ty + TILE_H - 8 + two / 2 + off,
 		              TILE_W - 6, tc, l);
 	}
-	if (bright_max > 0) {   /* the brightness: a sun, then the bar */
-		int bx, by, bw;
-		bright_rect(&bx, &by, &bw);
-		Picture p = icons_lookup("display-brightness", 16);
-		if (p)
-			icons_draw(&pbuf, p, PAD, by + 2, 16);
-		else {
-			XSetForeground(dpy, draw_gc(), pixel((RGB){230, 180, 0}));
-			darc(d, draw_gc(), PAD + 3, by + 5, 10, 10, 0, 360 * 64, 1);
-		}
-		fill(d, bx, by + 9, bw, 4, C_WINDOW);
-		bevel(d, bx, by + 8, bw, 6, BEVEL_SUNKEN);
-		int kx = bx + (int)((long long)(bw - 11) * bright_cur / bright_max);
-		fill(d, kx, by, 11, 22, C_FACE);
-		bevel(d, kx, by, 11, 22, BEVEL_RAISED);
+}
+
+static void draw_brightness(Pixmap d)   /* (a sun, then the bar) */
+{
+	int bx, by, bw;
+	bright_rect(&bx, &by, &bw);
+	Picture p = icons_lookup("display-brightness", 16);
+	if (p)
+		icons_draw(&pbuf, p, PAD, by + 2, 16);
+	else {
+		XSetForeground(dpy, draw_gc(), pixel((RGB){230, 180, 0}));
+		darc(d, draw_gc(), PAD + 3, by + 5, 10, 10, 0, 360 * 64, 1);
 	}
+	fill(d, bx, by + 9, bw, 4, C_WINDOW);
+	bevel(d, bx, by + 8, bw, 6, BEVEL_SUNKEN);
+	int kx = bx + (int)((long long)(bw - 11) * bright_cur / bright_max);
+	fill(d, kx, by, 11, 22, C_FACE);
+	bevel(d, kx, by, 11, 22, BEVEL_RAISED);
+}
+
+static void panel_draw(void)
+{
+	if (!panel)
+		return;
+	surface_ensure(&pbuf, pw, ph);
+	Pixmap d = pbuf.pm;
+	BFont *f = ui_font(0), *b = ui_font(1);
+	fill(d, 0, 0, pw, ph, C_FACE);
+	bevel(d, 0, 0, pw, ph, BEVEL_WINDOW);
+	/* the heading */
+	font_draw(b, &pbuf, PAD, PAD + font_ascent(b), C_TEXT, _("Notifications"), -1);
+	const char *clear = _("Clear All");
+	int cw = font_width(f, clear, -1);
+	font_draw(f, &pbuf, pw - PAD - cw, PAD + font_ascent(f), nhist ? (RGB){0, 0, 200} : C_GRAYTEXT, clear, -1);
+	if (nhist)
+		line(d, pw - PAD - cw, PAD + font_ascent(f) + 2, pw - PAD, PAD + font_ascent(f) + 2, (RGB){0, 0, 200});
+	draw_cards(d, f, b);
+	draw_tiles(d, f, b);
+	if (bright_max > 0)
+		draw_brightness(d);
 	dcopy(d, panel, draw_gc(), 0, 0, pw, ph, 0, 0);
 }
 
