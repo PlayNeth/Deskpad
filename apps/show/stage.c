@@ -386,7 +386,8 @@ void thing_new(int kind, const char *geom, int arrow, double x, double y, double
 			s.fit = FIT_GROW;
 		Para *p = text_push(&s.text);
 		uint32_t c = s.fill.c;
-		Look l = deck->pool->look[plain_look(deck, g, 36)];
+		const uint16_t plain = plain_look(deck, g, 36);   /* (first: it may make one, and move them all) */
+		Look l = deck->pool->look[plain];
 		if (s.fill.kind)   /* (light on dark, dark on light) */
 			l.color = (c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255) < 1400 ? 0xffffff : 0x202020;
 		p->look = doc_look(deck->pool, &l), p->set = doc_set(deck->pool, &st);

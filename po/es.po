@@ -19496,6 +19496,9 @@ msgstr "notas al pie y notas al final"
 msgid "comments"
 msgstr "comentarios"
 
+msgid "hidden text"
+msgstr "texto oculto"
+
 #: apps/write/main.c:580
 msgid "columns, and parts with another page or header"
 msgstr "columnas, y partes con otra página u otro encabezado"

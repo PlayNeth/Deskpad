@@ -19496,6 +19496,9 @@ msgstr "note a piè di pagina e di chiusura"
 msgid "comments"
 msgstr "commenti"
 
+msgid "hidden text"
+msgstr "testo nascosto"
+
 #: apps/write/main.c:580
 msgid "columns, and parts with another page or header"
 msgstr "colonne e parti con pagina o intestazione diverse"

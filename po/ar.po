@@ -19768,6 +19768,9 @@ msgstr "الحواشي السفلية والتعليقات الختامية"
 msgid "comments"
 msgstr "التعليقات"
 
+msgid "hidden text"
+msgstr "النص المخفي"
+
 #: apps/write/main.c:580
 msgid "columns, and parts with another page or header"
 msgstr "الأعمدة، والأجزاء ذات الصفحة أو رأس الصفحة المختلف"

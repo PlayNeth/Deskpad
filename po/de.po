@@ -19496,6 +19496,9 @@ msgstr "Fußnoten und Endnoten"
 msgid "comments"
 msgstr "Kommentare"
 
+msgid "hidden text"
+msgstr "ausgeblendeter Text"
+
 #: apps/write/main.c:580
 msgid "columns, and parts with another page or header"
 msgstr "Spalten und Abschnitte mit anderer Seite oder Kopfzeile"

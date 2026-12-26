@@ -19564,6 +19564,9 @@ msgstr "обычные и концевые сноски"
 msgid "comments"
 msgstr "комментарии"
 
+msgid "hidden text"
+msgstr "скрытый текст"
+
 #: apps/write/main.c:580
 msgid "columns, and parts with another page or header"
 msgstr "колонки и части с другими параметрами страницы или колонтитулом"

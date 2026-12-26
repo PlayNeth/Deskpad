@@ -103,7 +103,8 @@ static void put(In *in, const char *t, int n)
 			Look l = s->l;
 			l.link = s->link, l.rev = rev_of(in);
 			para_add(para_here(in), t, n, doc_look(in->d, &l));
-		}
+		} else
+			in->d->lost |= LOST_UNSEEN;
 		break;
 	case D_FONTS: case D_STYLES: case D_TITLE: case D_LEVEL: case D_REVS: buf_add(&in->name, t, (size_t)n); break;
 	case D_FIELD: buf_add(&in->field, t, (size_t)n); break;

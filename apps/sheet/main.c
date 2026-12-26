@@ -785,7 +785,6 @@ static void run(UiWindow *uw, int id)
 	}
 }
 
-#define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
 static void menubar_clicked(Widget *w)
 {
 	const Style *s = now_style();

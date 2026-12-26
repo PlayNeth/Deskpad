@@ -19496,6 +19496,9 @@ msgstr "les notes de bas de page et notes de fin"
 msgid "comments"
 msgstr "les commentaires"
 
+msgid "hidden text"
+msgstr "le texte masqué"
+
 #: apps/write/main.c:580
 msgid "columns, and parts with another page or header"
 msgstr "les colonnes, et les parties avec une autre page ou un autre en-tête"

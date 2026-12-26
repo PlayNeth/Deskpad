@@ -58,6 +58,15 @@ static inline int utf8_put(uint32_t c, char *o)
 	return o[0] = (char)(0xf0 | c >> 18), o[1] = (char)(0x80 | (c >> 12 & 63)), o[2] = (char)(0x80 | (c >> 6 & 63)), o[3] = (char)(0x80 | (c & 63)), 4;
 }
 
+/* n bytes of a text, or as many as there's room for: none of its characters cut in two */
+static inline void text_whole(char *out, size_t room, const char *s, size_t n)
+{
+	if (n >= room)
+		for (n = room - 1; n && ((unsigned char)s[n] & 0xc0) == 0x80;)
+			n--;
+	memcpy(out, s, n), out[n] = 0;
+}
+
 static inline int hexval(int c)   /* (-1: it isn't a hexadecimal digit) */
 {
 	return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
@@ -94,6 +103,8 @@ static inline size_t url_unescape(const char *s, char *out, size_t n, const char
 		out[o] = 0;
 	return o;
 }
+
+#define LEN(a) ((int)(sizeof(a) / sizeof *(a)))   /* (an array's: how many are in it) */
 
 static inline int imin(int a, int b) { return a < b ? a : b; }
 static inline int imax(int a, int b) { return a > b ? a : b; }

@@ -331,7 +331,8 @@ void table_in(int rows, int cols)
 	s.table = table_new(rows, cols, (int)(w * 20));
 	Table *t = s.table;
 	t->pad = 144, t->line = 8, t->color = g->color[C_LIGHT1], t->head = 1;
-	Look l = deck->pool->look[plain_look(deck, g, 36)];
+	const uint16_t plain = plain_look(deck, g, 36);   /* (first: it may make one, and move them all) */
+	Look l = deck->pool->look[plain];
 	Set st = {.line = 240, .fill = AUTO_COLOR, .rule = AUTO_COLOR};
 	uint32_t main_ = g->color[C_ACCENT1];
 	int dark = (int)((g->words >> 16 & 255) * 3 + (g->words >> 8 & 255) * 6 + (g->words & 255)) > 1500;   /* (light words: on a dark design) */

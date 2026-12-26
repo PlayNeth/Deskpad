@@ -36,7 +36,6 @@ static unsigned accepted;
 static char **families;
 static int nfamilies;
 enum { BAR_H = 20, STATUS_H = 21, SPLIT = 5 };
-#define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
 
 static void run(UiWindow *uw, int id);
 static void spelling(void);
@@ -626,30 +625,21 @@ static ProofHost proofs = {.text = host_text, .show = host_show, .replace = host
 static void spelling(void) { proof_dialog(&proofs); }
 static void proof_news(void) { if (deck) ui_damage(view); }
 
-static void settings_path(char *p, size_t n)
-{
-	const char *c = getenv("XDG_CONFIG_HOME");
-	if (c && *c == '/')
-		snprintf(p, n, "%s/deskpad/show.conf", c);
-	else
-		snprintf(p, n, "%s/.config/deskpad/show.conf", getenv("HOME") ? getenv("HOME") : "/tmp");
-}
 static void settings_save(int kinds)
 {
 	char p[PATH_MAX];
-	settings_path(p, sizeof p);
-	config_make_dirs_for(p, 0755);
-	FILE *f = fopen(p, "we");
-	if (!f)
+	config_path(p, sizeof p, "show.conf");
+	Saving s;
+	if (save_open(&s, p) != 0)
 		return;
-	fprintf(f, "spelling=%d\ngrammar=%d\npanels=%d\npanel=%d\nnotes=%d\n", (kinds & PROOF_SPELL) != 0, (kinds & PROOF_GRAMMAR) != 0, panels, panel_w, notes_h);
-	fclose(f);
+	fprintf(s.f, "spelling=%d\ngrammar=%d\npanels=%d\npanel=%d\nnotes=%d\n", (kinds & PROOF_SPELL) != 0, (kinds & PROOF_GRAMMAR) != 0, panels, panel_w, notes_h);
+	save_close(&s);
 }
 static void settings_load(void)
 {
 	char p[PATH_MAX], l[80];
 	int v, k = PROOF_SPELL;
-	settings_path(p, sizeof p);
+	config_path(p, sizeof p, "show.conf");
 	FILE *f = fopen(p, "re");
 	while (f && fgets(l, sizeof l, f)) {
 		if (sscanf(l, "spelling=%d", &v) == 1) k = v ? k | PROOF_SPELL : k & ~PROOF_SPELL;

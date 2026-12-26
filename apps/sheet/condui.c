@@ -8,7 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
 
 enum { W = 580, H = 474, LIST_W = 440, SET_W = 182, SET_H = 17 };
 

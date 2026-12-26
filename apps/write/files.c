@@ -25,14 +25,6 @@ const char *xml_local(const char *n)
 	return c ? c + 1 : n;
 }
 
-void text_whole(char *out, size_t room, const char *s, size_t n)
-{
-	if (n >= room)
-		for (n = room - 1; n && ((unsigned char)s[n] & 0xc0) == 0x80;)
-			n--;
-	memcpy(out, s, n), out[n] = 0;
-}
-
 void link_said(const char *field, char *to, size_t n)
 {
 	char way = 0;   /* (what the next words in quotes are: 0 the address, l a place, o a tip...) */

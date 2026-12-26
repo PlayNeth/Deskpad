@@ -2,13 +2,13 @@
  * (find.c), the boxes (boxes.c) and the window (main.c). */
 #ifndef FOLIO_FOLIO_H
 #define FOLIO_FOLIO_H
+#include "../../common/util.h"
 #include "../works/tools.h"
 #include "source.h"
 
 #include <limits.h>
 #include <string.h>
 
-#define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
 
 extern UiWindow *win;
 extern Widget *view, *panel, *status;

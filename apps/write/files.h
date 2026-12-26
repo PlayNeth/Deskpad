@@ -1,6 +1,7 @@
 /* The files Write opens and saves: .odt, .docx, .rtf and plain text. */
 #ifndef WRITE_FILES_H
 #define WRITE_FILES_H
+#include "../../common/util.h"
 #include "../../common/xml.h"
 #include "../../common/zip.h"
 #include "text.h"
@@ -24,7 +25,6 @@ void plain_out(const Doc *d, const Text *b, Buf *o);   /* (a text as plain lette
 void buf_add(Buf *b, const void *s, size_t n);
 static inline const char *buf_str(const Buf *b) { return b->p ? b->p : ""; }
 const char *xml_local(const char *name);
-void text_whole(char *out, size_t room, const char *s, size_t n);   /* (what goes in it, no character cut) */
 enum { LINK_MOST = 2100 };                             /* (an address read from a file: as long as Word's go) */
 void link_said(const char *field, char *to, size_t n);   /* (where a HYPERLINK field goes: "#..." a place in the document itself, "" nowhere) */
 int field_kind(const char *w);                         /* (what a field's instructions ask for: FIELD_..., 0 something else) */

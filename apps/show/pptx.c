@@ -794,9 +794,9 @@ static void theme_in(In *in, const Part *master)
 	for (int i = 0; i < C_COLORS; i++)
 		color_of(in, kid(c, color_names[i]), 0, &in->color[i], NULL);
 	if ((v = at(kid_at(f, "majorFont/latin"), "typeface")) && *v)
-		snprintf(in->major, sizeof in->major, "%.47s", v);
+		text_whole(in->major, sizeof in->major, v, strlen(v));
 	if ((v = at(kid_at(f, "minorFont/latin"), "typeface")) && *v)
-		snprintf(in->minor, sizeof in->minor, "%.47s", v);
+		text_whole(in->minor, sizeof in->minor, v, strlen(v));
 	int i = 0;
 	for (const Node *n = l ? l->kid : NULL; n && i < 3; n = n->next)
 		if (is(n, "ln"))

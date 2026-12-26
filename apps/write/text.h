@@ -102,7 +102,7 @@ typedef struct { double w, h, left, right, top, bottom, head, foot; int across, 
 
 typedef struct Step Step;
 enum { PLAIN_UTF8, PLAIN_BOM, PLAIN_LITTLE, PLAIN_BIG, PLAIN_LATIN };   /* (BOM: UTF-8 with its mark; LITTLE, BIG: UTF-16) */
-enum { LOST_NOTES = 1, LOST_COMMENTS = 2, LOST_SECTIONS = 4, LOST_SHAPES = 8, LOST_FIELDS = 16, LOST_CHANGES = 32, LOST_MACROS = 64, LOST_LOOKS = 128, LOST_TABLES = 256, LOST_DRAWN = 512, LOST_FORMAT = 1024 };   /* (CHANGES: that they were made; FORMAT: those of how things look) */
+enum { LOST_NOTES = 1, LOST_COMMENTS = 2, LOST_SECTIONS = 4, LOST_SHAPES = 8, LOST_FIELDS = 16, LOST_CHANGES = 32, LOST_MACROS = 64, LOST_LOOKS = 128, LOST_TABLES = 256, LOST_DRAWN = 512, LOST_FORMAT = 1024, LOST_UNSEEN = 2048 };   /* (CHANGES: that they were made; FORMAT: those of how things look) */
 typedef struct {
 	Text *text; int ntext;
 	Look *look; int nlook, clook;

@@ -36,7 +36,6 @@ static int which;                        /* (goes up as each document is opened:
 static char **families;
 static int nfamilies, style_map[512], nstyles;
 enum { BAR_H = 20, RULER_H = 22, STATUS_H = 21 };
-#define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
 
 static void run(UiWindow *uw, int id);
 static void spelling(void);
@@ -409,30 +408,21 @@ static ProofHost proofs = {.text = host_text, .show = host_show, .replace = host
 static void spelling(void) { proof_dialog(&proofs); }
 static void proof_news(void) { ui_damage(view); }
 
-static void settings_path(char *p, size_t n)
-{
-	const char *c = getenv("XDG_CONFIG_HOME");
-	if (c && *c == '/')
-		snprintf(p, n, "%s/deskpad/write.conf", c);
-	else
-		snprintf(p, n, "%s/.config/deskpad/write.conf", getenv("HOME") ? getenv("HOME") : "/tmp");
-}
 static void settings_save(int kinds)
 {
 	char p[PATH_MAX];
-	settings_path(p, sizeof p);
-	config_make_dirs_for(p, 0755);
-	FILE *f = fopen(p, "we");
-	if (!f)
+	config_path(p, sizeof p, "write.conf");
+	Saving s;
+	if (save_open(&s, p) != 0)
 		return;
-	fprintf(f, "spelling=%d\ngrammar=%d\nruler=%d\nmarks=%d\nzoom=%d\n", (kinds & PROOF_SPELL) != 0, (kinds & PROOF_GRAMMAR) != 0, rulers, marks, zoom);
-	fclose(f);
+	fprintf(s.f, "spelling=%d\ngrammar=%d\nruler=%d\nmarks=%d\nzoom=%d\n", (kinds & PROOF_SPELL) != 0, (kinds & PROOF_GRAMMAR) != 0, rulers, marks, zoom);
+	save_close(&s);
 }
 static void settings_load(void)
 {
 	char p[PATH_MAX], l[80];
 	int v, k = PROOF_SPELL;
-	settings_path(p, sizeof p);
+	config_path(p, sizeof p, "write.conf");
 	FILE *f = fopen(p, "re");
 	while (f && fgets(l, sizeof l, f)) {
 		if (sscanf(l, "spelling=%d", &v) == 1) k = v ? k | PROOF_SPELL : k & ~PROOF_SPELL;
@@ -534,7 +524,7 @@ static void save_answered(int yes, void *arg)
 
 static void save_as_kind(const char *p, int k)
 {
-	static const struct { unsigned bit; const char *name; } what[] = {{LOST_LOOKS, N_("fonts, colors, pictures and how the text is set")}, {LOST_NOTES, N_("footnotes and endnotes")}, {LOST_COMMENTS, N_("comments")}, {LOST_SECTIONS, N_("columns, and parts with another page or header")},
+	static const struct { unsigned bit; const char *name; } what[] = {{LOST_LOOKS, N_("fonts, colors, pictures and how the text is set")}, {LOST_NOTES, N_("footnotes and endnotes")}, {LOST_COMMENTS, N_("comments")}, {LOST_UNSEEN, N_("hidden text")}, {LOST_SECTIONS, N_("columns, and parts with another page or header")},
 		{LOST_DRAWN, N_("shapes and text boxes")}, {LOST_SHAPES, N_("charts, diagrams and equations")}, {LOST_CHANGES, N_("the record of changes (they're taken as made)")}, {LOST_FORMAT, N_("the record of changes in how things look (they're taken as made)")}, {LOST_MACROS, N_("macros")}, {LOST_TABLES, N_("tables inside tables (their text is kept)")},
 		{LOST_FIELDS, N_("links to other places in it, and what works itself out, as cross-references do (their text is kept)")}};
 	Asked q = {.kind = k};

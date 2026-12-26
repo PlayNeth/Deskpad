@@ -1224,7 +1224,9 @@ static void words_in_body(Body *u, const Xml *x)
 	if (u->instr && u->nfld) {
 		size_t at = strlen(u->fld[u->nfld - 1].what);
 		text_whole(u->fld[u->nfld - 1].what + at, sizeof u->fld->what - at, x->text, x->ntext);
-	} else if (u->in_t && u->p && !u->hide && !skipped(u) && !u->skip) {
+	} else if (u->in_t && u->p && u->hide && !skipped(u) && !u->skip)
+		d->lost |= LOST_UNSEEN;
+	else if (u->in_t && u->p && !skipped(u) && !u->skip) {
 		look_there(u);
 		if (u->own)
 			text_whole(d->note[u->own - 1].own, sizeof d->note->own, x->text, x->ntext), u->own = 0;

@@ -19496,6 +19496,9 @@ msgstr "notas de rodapé e notas finais"
 msgid "comments"
 msgstr "comentários"
 
+msgid "hidden text"
+msgstr "texto oculto"
+
 #: apps/write/main.c:580
 msgid "columns, and parts with another page or header"
 msgstr "colunas e secções com outra página ou outro cabeçalho"

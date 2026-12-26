@@ -19428,6 +19428,9 @@ msgstr "脚注と文末脚注"
 msgid "comments"
 msgstr "コメント"
 
+msgid "hidden text"
+msgstr "隠し文字"
+
 #: apps/write/main.c:580
 msgid "columns, and parts with another page or header"
 msgstr "段組み、ページ設定やヘッダーが異なるセクション"

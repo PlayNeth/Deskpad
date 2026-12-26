@@ -19428,6 +19428,9 @@ msgstr "註腳和章節附註"
 msgid "comments"
 msgstr "註解"
 
+msgid "hidden text"
+msgstr "隱藏文字"
+
 #: apps/write/main.c:580
 msgid "columns, and parts with another page or header"
 msgstr "分欄，以及使用其他頁面設定或頁首的部分"

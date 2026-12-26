@@ -19564,6 +19564,9 @@ msgstr "przypisy dolne i końcowe"
 msgid "comments"
 msgstr "komentarze"
 
+msgid "hidden text"
+msgstr "ukryty tekst"
+
 #: apps/write/main.c:580
 msgid "columns, and parts with another page or header"
 msgstr "kolumny oraz części z inną stroną lub nagłówkiem"
