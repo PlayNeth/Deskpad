@@ -103,7 +103,7 @@ int art_fill(const Art *in, const Node *holder, uint32_t ph, Paint *f, const Pai
 			double sum = 0;
 			for (const Node *g = kid(n, "gsLst") ? kid(n, "gsLst")->kid : NULL; g; g = g->next)
 				if (is(g, "gs") && p.nstop < STOPS && art_color_of(in, g, ph, &c, &clear))
-					p.stop[p.nstop].c = c, p.stop[p.nstop++].at = (int)(at_num(g, "pos", 0) / 1000), sum += clear, clear = 0;
+					p.stop[p.nstop].c = c, p.stop[p.nstop++].at = (int)fmin(fmax(at_num(g, "pos", 0) / 1000, 0), 100), sum += clear, clear = 0;
 			for (int i = 1; i < p.nstop; i++)   /* (in order) */
 				for (int k = i; k > 0 && p.stop[k].at < p.stop[k - 1].at; k--) {
 					int a = p.stop[k].at;

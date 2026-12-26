@@ -45,17 +45,17 @@ Paint odf_paint(const Odf *in, const Graphic *w, Paint other)
 			if (an && !strstr(an, "deg") && !strstr(an, "rad"))
 				a /= 10;   /* (a number alone: tenths of a degree) */
 			p.angle = (int16_t)(((90 - (int)lround(a)) % 360 + 360) % 360);
-			int from = (int)(at_num(g, "border", 0));
+			int from = (int)fmin(fmax(at_num(g, "border", 0), 0), 90);
 			p.kind = same(st, "linear") || same(st, "axial") || !st ? PAINT_SHADE : PAINT_ROUND, p.c = c0;
 			for (const Node *q = g->kid; q && p.nstop < STOPS; q = q->next)
 				if (is(q, "gradient-stop"))
-					p.stop[p.nstop].c = odf_color(at(q, "color-value"), 0), p.stop[p.nstop++].at = (int)lround(at_num(q, "offset", 0) * 100);
+					p.stop[p.nstop].c = odf_color(at(q, "color-value"), 0), p.stop[p.nstop++].at = (int)lround(fmin(fmax(at_num(q, "offset", 0), 0), 1) * 100);
 			if (p.nstop < 2) {
 				p.nstop = 0;
 				if (same(st, "axial"))
 					p.nstop = 3, p.stop[0].c = p.stop[2].c = c1, p.stop[1].c = c0, p.stop[1].at = 50, p.stop[2].at = 100;
 				else
-					p.nstop = 2, p.stop[0].c = c0, p.stop[0].at = from > 90 ? 90 : from, p.stop[1].c = c1, p.stop[1].at = 100;
+					p.nstop = 2, p.stop[0].c = c0, p.stop[0].at = from, p.stop[1].c = c1, p.stop[1].at = 100;
 			}
 			if (p.kind == PAINT_ROUND) {   /* (its own go from the edge in: the other way round) */
 				p.angle = 0;
