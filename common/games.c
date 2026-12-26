@@ -100,11 +100,12 @@ static void write_settings(FILE *f, const GameSettings *s)
 	        s->post_aa, s->sharpen);
 }
 
-static void one_line(char *s)   /* (a value can't hold a line break) */
+/* (as config_load reads it back: the \ of a Windows path isn't the start of a \t or a \n) */
+static void write_text(FILE *f, const char *key, const char *value)
 {
-	for (; *s; s++)
-		if (*s == '\n' || *s == '\r')
-			*s = ' ';
+	char *v = config_escaped(value);
+	fprintf(f, "%s = %s\n", key, v);
+	free(v);
 }
 
 int games_save(const Games *g)
@@ -125,14 +126,13 @@ int games_save(const Games *g)
 	fprintf(f, "# 3D graphics settings for games (Control Panel > 3D Graphics); deskpad-run uses them.\n\n[global]\n");
 	write_settings(f, &g->global);
 	for (int i = 0; i < g->n; i++) {
-		Game x = g->games[i];
-		one_line(x.name);
-		one_line(x.match);
-		one_line(x.command);
-		fprintf(f, "\n[game%d]\nname = %s\nmatch = %s\ncommand = %s\n", i + 1, x.name, x.match, x.command);
-		write_settings(f, &x.s);
+		const Game *x = &g->games[i];
+		fprintf(f, "\n[game%d]\n", i + 1);
+		write_text(f, "name", x->name), write_text(f, "match", x->match), write_text(f, "command", x->command);
+		write_settings(f, &x->s);
 	}
-	int ok = fclose(f) == 0;
+	int ok = !ferror(f);
+	ok = fclose(f) == 0 && ok;
 	if (!ok || rename(tmp, path) != 0) {
 		unlink(tmp);
 		return -1;
