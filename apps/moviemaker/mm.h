@@ -134,7 +134,6 @@ typedef struct {
 	float *peaks;          /* (PEAKS_PER_SEC a second; NULL until worked out) */
 	int npeaks;
 	float peak_max;        /* (the loudest of them: quiet files' waveforms drawn bigger by it) */
-	int peaks_busy;
 } MediaInfo;
 
 #define PEAKS_PER_SEC 100
