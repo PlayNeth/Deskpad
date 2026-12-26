@@ -398,9 +398,11 @@ static void props_update_all(void)
 			props_update(props_open[i]);
 }
 
-static int map_combo(const Svc *s, int v)   /* (the combo's items: Automatic, Manual, Disabled; static: Manual, Disabled) */
+/* what's chosen (the combo's items: Automatic, Manual, Disabled; a static service's: Manual, Disabled, and they stay those
+   once it's disabled) */
+static int type_chosen(const Props *p)
 {
-	return startup(s) == 3 || startup(s) == 4 ? (v == 0 ? 1 : 2) : v;
+	return p->type_c->nitems == 2 ? p->type_c->value + 1 : p->type_c->value;
 }
 
 static void props_apply(UiWindow *uw)
@@ -409,7 +411,7 @@ static void props_apply(UiWindow *uw)
 	Svc *s = p && p->user == user_view ? find(p->id) : NULL;
 	if (!s)
 		return;
-	int want = map_combo(s, p->type_c->value);
+	int want = type_chosen(p);
 	if (want != p->type_was) {
 		set_startup(s, want);
 		p->type_was = want;
