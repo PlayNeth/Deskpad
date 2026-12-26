@@ -278,57 +278,62 @@ void fs_describe(const char *path, int is_dir, Entry *e)
 
 /* ---- listing ---- */
 
-int fs_list(const char *dir, int hidden, Entry **out)
+typedef struct { Entry *e; int n, cap; } List;
+
+/* one thing in a folder, added to the list: its name, what it is and the rest (0: no room) */
+static int list_add(List *l, const char *dir, const char *name, int trashed)
+{
+	char path[4500];
+	struct stat st, lst;
+	if (snprintf(path, sizeof path, "%s/%s", strcmp(dir, "/") ? dir : "", name) >= (int)sizeof path || lstat(path, &lst) != 0)
+		return 1;
+	if (stat(path, &st) != 0)
+		st = lst;   /* (a broken link: what it is itself) */
+	if (l->n == l->cap) {
+		int cap = l->cap ? l->cap * 2 : 64;
+		Entry *e = realloc(l->e, (size_t)cap * sizeof *e);
+		if (!e)
+			return 0;
+		l->e = e, l->cap = cap;
+	}
+	Entry x = {.name = strdup(name), .path = trashed ? strdup(path) : NULL};
+	if (!x.name || (trashed && !x.path)) {
+		free(x.name);
+		free(x.path);
+		return 0;
+	}
+	x.dir = S_ISDIR(st.st_mode);
+	x.link = S_ISLNK(lst.st_mode);
+	x.hidden = name[0] == '.';
+	x.size = x.dir ? 0 : st.st_size;
+	x.mtime = trashed ? lst.st_mtime : st.st_mtime;
+	fs_describe(path, x.dir, &x);
+	l->e[l->n++] = x;
+	return 1;
+}
+
+/* a folder's things added to it; 0 when it can't be read */
+static int list_folder(List *l, const char *dir, int hidden, int trashed)
 {
 	DIR *d = opendir(dir);
 	if (!d)
-		return -1;
-	int n = 0, cap = 64;
-	Entry *e = malloc((size_t)cap * sizeof *e);
-	if (!e) {
-		closedir(d);
-		errno = ENOMEM;
-		return -1;
-	}
+		return 0;
 	struct dirent *de;
-	while ((de = readdir(d))) {
-		const char *nm = de->d_name;
-		if (!strcmp(nm, ".") || !strcmp(nm, ".."))
-			continue;
-		if (nm[0] == '.' && !hidden)
-			continue;
-		char path[4096];
-		snprintf(path, sizeof path, "%s/%s", dir, nm);
-		struct stat st, lst;
-		if (lstat(path, &lst) != 0)
-			continue;
-		int is_link = S_ISLNK(lst.st_mode);
-		if (stat(path, &st) != 0)
-			st = lst;   /* (a broken link: what it is itself) */
-		if (n == cap) {
-			cap *= 2;
-			Entry *ne = realloc(e, (size_t)cap * sizeof *ne);
-			if (!ne)
-				break;
-			e = ne;
-		}
-		Entry *x = &e[n++];
-		memset(x, 0, sizeof *x);
-		x->name = strdup(nm);
-		if (!x->name) {
-			n--;
-			continue;
-		}
-		x->dir = S_ISDIR(st.st_mode);
-		x->link = is_link;
-		x->hidden = nm[0] == '.';
-		x->size = x->dir ? 0 : st.st_size;
-		x->mtime = st.st_mtime;
-		fs_describe(path, x->dir, x);
-	}
+	while ((de = readdir(d)))
+		if (strcmp(de->d_name, ".") && strcmp(de->d_name, "..") && (hidden || de->d_name[0] != '.') &&
+		    !list_add(l, dir, de->d_name, trashed))
+			break;
 	closedir(d);
-	*out = e;
-	return n;
+	return 1;
+}
+
+int fs_list(const char *dir, int hidden, Entry **out)
+{
+	List l = {0};
+	if (!list_folder(&l, dir, hidden, 0))
+		return -1;
+	*out = l.e;
+	return l.n;
 }
 
 void fs_free(Entry *e, int n)
@@ -368,7 +373,8 @@ void fs_sort(Entry *e, int n, int by, int desc)
 {
 	sort_by = by;
 	sort_desc = desc;
-	qsort(e, (size_t)n, sizeof *e, cmp_entries);
+	if (n > 1)
+		qsort(e, (size_t)n, sizeof *e, cmp_entries);
 }
 
 void fs_size_text(off_t size, char *out, size_t n)
@@ -844,62 +850,15 @@ int fs_trash_has_files(void)
 
 int fs_trash_list(Entry **out)
 {
-	char dirs[32][4096];
+	char dirs[32][4096], files[4200];
 	int nd = all_trash_dirs(dirs, 32, 0);
-	int n = 0, cap = 64;
-	Entry *e = malloc((size_t)cap * sizeof *e);
-	if (!e) {
-		errno = ENOMEM;
-		return -1;
-	}
+	List l = {0};
 	for (int i = 0; i < nd; i++) {
-		char fdir[4200];
-		snprintf(fdir, sizeof fdir, "%.4095s/files", dirs[i]);
-		DIR *d = opendir(fdir);
-		if (!d)
-			continue;
-		struct dirent *de;
-		while ((de = readdir(d))) {
-			const char *nm = de->d_name;
-			if (!strcmp(nm, ".") || !strcmp(nm, ".."))
-				continue;
-			char path[4500];
-			if (snprintf(path, sizeof path, "%s/%s", fdir, nm) >= (int)sizeof path)
-				continue;
-			struct stat st, lst;
-			if (lstat(path, &lst) != 0)
-				continue;
-			int is_link = S_ISLNK(lst.st_mode);
-			if (stat(path, &st) != 0)
-				st = lst;
-			if (n == cap) {
-				cap *= 2;
-				Entry *ne = realloc(e, (size_t)cap * sizeof *ne);
-				if (!ne)
-					break;
-				e = ne;
-			}
-			Entry *x = &e[n++];
-			memset(x, 0, sizeof *x);
-			x->name = strdup(nm);
-			x->path = strdup(path);
-			if (!x->name || !x->path) {
-				free(x->name);
-				free(x->path);
-				n--;
-				continue;
-			}
-			x->dir = S_ISDIR(st.st_mode);
-			x->link = is_link;
-			x->hidden = nm[0] == '.';
-			x->size = x->dir ? 0 : st.st_size;
-			x->mtime = lst.st_mtime;
-			fs_describe(path, x->dir, x);
-		}
-		closedir(d);
+		snprintf(files, sizeof files, "%.4095s/files", dirs[i]);
+		list_folder(&l, files, 1, 1);
 	}
-	*out = e;
-	return n;
+	*out = l.e;
+	return l.n;
 }
 
 int fs_empty_trash(void)

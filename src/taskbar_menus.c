@@ -1,6 +1,7 @@
 /* The taskbar: its menus (a button's, a group's window list, the bar's own) and the Start menu with its search. */
 #include "taskbar_internal.h"
 #include "applets.h"
+#include "deskfile.h"
 #include "recent.h"
 #include "util.h"
 
@@ -51,24 +52,7 @@ static void ctx_send_desktop(const MenuItem *it)
 	snprintf(to, sizeof to, "%s/%s", desk, base);
 	for (int k = 2; access(to, F_OK) == 0 && k < 100; k++)
 		snprintf(to, sizeof to, "%s/%.*s (%d).desktop", desk, stem, base, k);
-	FILE *in = fopen(src, "r");
-	int fd = in ? open(to, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0755) : -1;
-	FILE *out = fd >= 0 ? fdopen(fd, "w") : NULL;
-	char chunk[8192];
-	size_t n;
-	int ok = in && out;
-	while (ok && (n = fread(chunk, 1, sizeof chunk, in)) > 0)
-		ok = fwrite(chunk, 1, n, out) == n;
-	if (in)
-		fclose(in);
-	if (out)
-		ok &= fclose(out) == 0;
-	else if (fd >= 0)
-		close(fd);
-	if (!ok && fd >= 0)
-		unlink(to);
-	else if (ok)
-		chmod(to, 0755);   /* (trusted: opening it doesn't ask) */
+	deskfile_copy(src, to, 1);   /* (trusted: opening it doesn't ask) */
 }
 
 /* a right-click on an app (in Programs, or a Quick Launch button): open it, or pin/unpin it */

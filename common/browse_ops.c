@@ -261,6 +261,19 @@ void b_item_chosen(Widget *w)
 	}
 }
 
+/* what was typed, as a path: ~ as the home folder, a name in the folder that's shown ("": My Computer has none) */
+static void typed_path(const char *typed, char *out, size_t n)
+{
+	char name[1024];
+	b_expand_tilde(typed, name, sizeof name);
+	if (name[0] == '/')
+		snprintf(out, n, "%s", name);
+	else if (strcmp(b_dir, COMPUTER_DIR) != 0)
+		snprintf(out, n, "%s/%s", strcmp(b_dir, "/") ? b_dir : "", name);
+	else
+		*out = 0;
+}
+
 void b_save_clicked(Widget *w)
 {
 	(void)w;
@@ -268,18 +281,13 @@ void b_save_clicked(Widget *w)
 	const char *raw = b_name->text;
 	if (!*raw)
 		return;
-	char name[1024];
-	b_expand_tilde(raw, name, sizeof name);
-	if (!strcmp(b_dir, COMPUTER_DIR) && name[0] != '/') {
+	char p[2048];
+	typed_path(raw, p, sizeof p);
+	if (!*p) {
 		if (b_list->value >= 0 && b_list->value < b_n && b_ents[b_list->value].dir)
 			b_open_item(b_list);
 		return;
 	}
-	char p[2048];
-	if (name[0] == '/')
-		snprintf(p, sizeof p, "%s", name);
-	else
-		snprintf(p, sizeof p, "%s/%s", strcmp(b_dir, "/") ? b_dir : "", name);
 	struct stat st;
 	if (stat(p, &st) == 0 && S_ISDIR(st.st_mode)) {
 		ui_set_text(b_name, "");
@@ -331,14 +339,7 @@ void b_ok_clicked(Widget *w)
 			return;
 		}
 		if (b_name && *b_name->text) {
-			char exp[1024];
-			b_expand_tilde(b_name->text, exp, sizeof exp);
-			if (exp[0] == '/')
-				snprintf(p, sizeof p, "%s", exp);
-			else if (strcmp(b_dir, COMPUTER_DIR) != 0)
-				snprintf(p, sizeof p, "%s/%s", strcmp(b_dir, "/") ? b_dir : "", exp);
-			else
-				p[0] = 0;
+			typed_path(b_name->text, p, sizeof p);
 			struct stat st;
 			if (*p && stat(p, &st) == 0 && S_ISDIR(st.st_mode)) {
 				pick(p);
@@ -359,14 +360,8 @@ void b_ok_clicked(Widget *w)
 		return;
 	}
 	if (*raw) {
-		char exp[1024], p[2048];
-		b_expand_tilde(raw, exp, sizeof exp);
-		if (exp[0] == '/')
-			snprintf(p, sizeof p, "%s", exp);
-		else if (strcmp(b_dir, COMPUTER_DIR) != 0)
-			snprintf(p, sizeof p, "%s/%s", strcmp(b_dir, "/") ? b_dir : "", exp);
-		else
-			p[0] = 0;
+		char p[2048];
+		typed_path(raw, p, sizeof p);
 		struct stat st;
 		if (*p && stat(p, &st) == 0) {
 			if (S_ISDIR(st.st_mode)) {
@@ -412,14 +407,10 @@ void b_path_entered(Widget *w)
 		b_navigate_to(COMPUTER_DIR, 1);
 		return;
 	}
-	char typed[1024], exp[2048];
-	b_expand_tilde(w->text, typed, sizeof typed);
-	if (typed[0] == '/' || !strcmp(b_dir, COMPUTER_DIR))
-		snprintf(exp, sizeof exp, "%s", typed);
-	else   /* (from the folder that's shown) */
-		snprintf(exp, sizeof exp, "%s/%s", strcmp(b_dir, "/") ? b_dir : "", typed);
+	char exp[2048];
+	typed_path(w->text, exp, sizeof exp);
 	struct stat st;
-	if (stat(exp, &st) != 0) {
+	if (!*exp || stat(exp, &st) != 0) {
 		ui_message(b_save ? _("Save As") : _("Open"), _("The path doesn't exist."));
 		return;
 	}

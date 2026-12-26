@@ -1,7 +1,13 @@
 /* A program's or a shortcut's .desktop file, its [Desktop Entry] read a key at a time. */
 #include "deskfile.h"
+#include "config.h"
 #include "i18n.h"
 #include "util.h"
+
+#include <fcntl.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 int deskfile_open(DeskFile *d, const char *path)
 {
@@ -53,4 +59,26 @@ void deskfile_unescape(char *s)
 		} else
 			*o++ = *s;
 	*o = 0;
+}
+
+int deskfile_copy(const char *from, const char *to, int trusted)
+{
+	struct stat st;
+	char *text = stat(from, &st) == 0 && st.st_size <= 1 << 20 ? config_read_text(from, 1 << 20) : NULL;
+	if (!text)
+		return -1;
+	mode_t mode = trusted < 0 ? st.st_mode & 0777 : trusted ? 0755 : 0644;
+	int fd = open(to, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, mode), ok = 0;
+	FILE *f = fd >= 0 ? fdopen(fd, "w") : NULL;
+	if (f) {
+		ok = fputs(text, f) >= 0;
+		ok &= fclose(f) == 0;
+	} else if (fd >= 0)
+		close(fd);
+	if (fd >= 0 && !ok)
+		unlink(to);
+	else if (ok && trusted > 0)
+		chmod(to, mode);   /* (whatever the umask) */
+	free(text);
+	return ok ? 0 : -1;
 }

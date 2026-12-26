@@ -1,5 +1,6 @@
 /* Taskbar and Start Menu Properties: Deskpad's own settings (deskpad.conf), applied live through
  * `deskpadctl reload`. Tabs: General (taskbar), Advanced (Start menu, moving windows), Windows (title bars). */
+#include "winrules.h"
 #include "cpl.h"
 #include "util.h"
 
@@ -18,10 +19,7 @@ static Widget *rule_list, *rule_cls, *rule_nf, *rule_above, *rule_desk, *rule_ad
 static char *no_frame[128];   /* the classes in ~/.config/deskpad/no-frame */
 static int nno_frame, no_frame_dirty;
 
-#define MAX_RULES 128   /* (as many as Deskpad reads: src/rules.c) */
-/* (no_frame and above: -1 not said; desktop: 0 not said, -1 all; monitor: 0 not said, kept as the file has it) */
-typedef struct { char cls[64]; int no_frame, above, desktop, monitor; } RuleEntry;
-static RuleEntry rules[MAX_RULES];
+static WinRule rules[MAX_WIN_RULES];
 static int nrules, rules_dirty;   /* (the two files are written only when they're changed here) */
 
 /* a little desktop: a window, the taskbar as set, the window over it if the taskbar may be covered */
@@ -100,8 +98,8 @@ static void changed(Widget *wd)
 
 static void rules_refresh(void)
 {
-	char rows[MAX_RULES][256];
-	const char *items[MAX_RULES];
+	char rows[MAX_WIN_RULES][256];
+	const char *items[MAX_WIN_RULES];
 	for (int i = 0; i < nrules; i++) {
 		char d[32];
 		if (rules[i].desktop == -1)
@@ -116,80 +114,6 @@ static void rules_refresh(void)
 	}
 	ui_set_items(rule_list, items, nrules);
 	rule_rm->disabled = rule_list->value < 0;
-}
-
-static void rules_load_cpl(void)
-{
-	nrules = 0;
-	char path[1024], line[256];
-	config_path(path, sizeof path, "rules.conf");
-	FILE *f = fopen(path, "r");
-	if (!f)
-		return;
-	RuleEntry *cur = NULL;
-	while (fgets(line, sizeof line, f)) {
-		char *s = line;
-		while (*s == ' ' || *s == '\t')
-			s++;
-		s[strcspn(s, "\r\n")] = 0;
-		if (!*s || *s == '#' || *s == ';')
-			continue;
-		if (*s == '[') {
-			char *end = strchr(s + 1, ']');
-			if (!end || nrules >= MAX_RULES) {
-				cur = NULL;
-				continue;
-			}
-			*end = 0;
-			cur = &rules[nrules++];
-			*cur = (RuleEntry){.no_frame = -1, .above = -1};
-			snprintf(cur->cls, sizeof cur->cls, "%s", s + 1);
-			continue;
-		}
-		if (!cur)
-			continue;
-		char *eq = strchr(s, '=');
-		if (!eq)
-			continue;
-		*eq = 0;
-		char *k = s, *v = eq + 1;
-		while (eq > k && (eq[-1] == ' ' || eq[-1] == '\t'))
-			*--eq = 0;
-		v = trimmed(v);
-		if (!strcasecmp(k, "no_frame"))
-			cur->no_frame = !strcasecmp(v, "true") || !strcmp(v, "1");
-		else if (!strcasecmp(k, "above"))
-			cur->above = !strcasecmp(v, "true") || !strcmp(v, "1");
-		else if (!strcasecmp(k, "desktop"))
-			cur->desktop = !strcasecmp(v, "all") || !strcmp(v, "-1") ? -1 : atoi(v);
-		else if (!strcasecmp(k, "monitor"))
-			cur->monitor = atoi(v);
-	}
-	fclose(f);
-}
-
-static int rules_save_cpl(void)
-{
-	char path[1024];
-	config_path(path, sizeof path, "rules.conf");
-	Saving s;
-	if (save_open(&s, path) != 0)
-		return -1;
-	fprintf(s.f, "# Per-application window rules (matched by WM_CLASS)\n");
-	for (int i = 0; i < nrules; i++) {
-		fprintf(s.f, "[%s]\n", rules[i].cls);
-		if (rules[i].no_frame >= 0)
-			fprintf(s.f, "no_frame = %s\n", rules[i].no_frame ? "true" : "false");
-		if (rules[i].above >= 0)
-			fprintf(s.f, "above = %s\n", rules[i].above ? "true" : "false");
-		if (rules[i].desktop == -1)
-			fprintf(s.f, "desktop = all\n");
-		else if (rules[i].desktop >= 1)
-			fprintf(s.f, "desktop = %d\n", rules[i].desktop);
-		if (rules[i].monitor >= 1)
-			fprintf(s.f, "monitor = %d\n", rules[i].monitor);
-	}
-	return save_close(&s);
 }
 
 static void rule_selected(Widget *wd)
@@ -213,9 +137,9 @@ static void rule_do_add(Widget *wd)
 			break;
 		}
 	if (idx == nrules) {
-		if (nrules >= MAX_RULES)
+		if (nrules >= MAX_WIN_RULES)
 			return;
-		rules[nrules++] = (RuleEntry){.no_frame = -1, .above = -1};
+		rules[nrules++] = (WinRule){.no_frame = -1, .above = -1};
 	}
 	snprintf(rules[idx].cls, sizeof rules[idx].cls, "%s", s);
 	/* (a box left clear: what the file says against it, "false", stays) */
@@ -345,7 +269,7 @@ static void apply(UiWindow *uw)
 	config_set_bool(c, "windows", "alt_drag", alt_drag->value);
 	config_set_bool(c, "taskbar", "middle_click_closes", mid_close->value);
 	config_set_bool(c, "windows", "remember_places", remember->value);
-	int ok = config_save(c, path) == 0 && (!no_frame_dirty || no_frame_save() == 0) && (!rules_dirty || rules_save_cpl() == 0);
+	int ok = config_save(c, path) == 0 && (!no_frame_dirty || no_frame_save() == 0) && (!rules_dirty || winrules_write(rules, nrules) == 0);
 	config_free(c);
 	if (!ok) {
 		ui_message(_("Taskbar and Start Menu"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
@@ -743,7 +667,7 @@ static void rules_page(UiWindow *uw, PageRect p)
 	Widget *w4[] = {rule_list, cl, rule_cls, rule_nf, rule_above, rdl, rule_desk, rule_add, rule_rm};
 	for (int i = 0; i < 9; i++)
 		ui_on_page(w4[i], sheet->tabs, 3);
-	rules_load_cpl();
+	nrules = winrules_read(rules, MAX_WIN_RULES);
 	rules_dirty = 0;
 	rules_refresh();
 }

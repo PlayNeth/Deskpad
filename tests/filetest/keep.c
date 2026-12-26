@@ -4,10 +4,12 @@
 #define _GNU_SOURCE
 #include "autostart.h"
 #include "config.h"
+#include "deskfile.h"
 #include "games.h"
 #include "recent.h"
 #include "sys.h"
 #include "util.h"
+#include "winrules.h"
 
 #include <errno.h>
 #include <signal.h>
@@ -151,9 +153,37 @@ static void kept(const char *home)
 	      st.st_mode & 0777, recent_list(r, 8));
 }
 
+/* programs' .desktop files, and the rules for their windows */
+static void programs(void)
+{
+	char p[PATH_MAX], q[PATH_MAX], exec[256] = "";
+	config_data_path(p, sizeof p, "applications/it.desktop"), config_make_dirs_for(p, 0755);
+	config_data_path(q, sizeof q, "applications/it (2).desktop");
+	put(p, "[Desktop Entry]\nName[xx]=No\n Name = It\\sis \nExec=sh -c \"echo \\\"hi\\\"\"\n[Desktop Action a]\nName=Other\nExec=no\n");
+	DeskFile d;
+	CHECK(deskfile_open(&d, p), "a .desktop file that's there isn't read");
+	while (deskfile_next(&d))
+		if (!strcmp(d.key, "Exec"))
+			deskfile_unescape(d.value), snprintf(exec, sizeof exec, "%s", d.value);
+	CHECK(!strcmp(d.name, "It is"), "its name: %s", d.name);
+	CHECK(!strcmp(exec, "sh -c \"echo \\\"hi\\\"\""), "its command, with quotes inside quotes: %s", exec);
+	struct stat st;
+	CHECK(deskfile_copy(p, q, 1) == 0 && stat(q, &st) == 0 && (st.st_mode & 0777) == 0755, "its copy on the desktop");
+	CHECK(deskfile_copy(p, q, 1) != 0, "a copy over one that's there");
+
+	WinRule r[3];
+	config_path(p, sizeof p, "rules.conf");
+	put(p, "# mine\n[Gimp]\ndesktop = all\n no_frame=1\n[xterm]\nmonitor=2\ndesktop=3\n[c]\n[one too many]\nabove=1\n");
+	int n = winrules_read(r, 3);
+	CHECK(n == 3 && r[0].desktop == -1 && r[0].no_frame == 1 && r[0].above == -1 && r[1].monitor == 2 && r[1].desktop == 3 &&
+	      r[2].above == -1, "the windows' rules: %d read", n);
+	CHECK(winrules_write(r, 2) == 0 && holds(p, "# Per-application window rules (matched by WM_CLASS)\n[Gimp]\nno_frame = true\n"
+	      "desktop = all\n[xterm]\ndesktop = 3\nmonitor = 2\n"), "the windows' rules as they're written");
+}
+
 int main(void)
 {
 	const char *home = getenv("HOME");
-	saving(home), folders(home), addresses(), started(home), kept(home);
+	saving(home), folders(home), addresses(), started(home), kept(home), programs();
 	return bad;
 }

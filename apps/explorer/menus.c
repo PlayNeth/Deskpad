@@ -1,6 +1,7 @@
 /* The Explorer window's menus: the menu bar, the list's and the Folders bar's context menus, and what each
  * item does. */
 #include "window.h"
+#include "deskfile.h"
 #include "folderopts.h"
 #include "openwith.h"
 
@@ -113,33 +114,6 @@ static void open_with(const char *id)
 		free(files[i]);
 }
 
-/* a launcher copied (small: in one go), keeping whether it's trusted (its x bit) */
-static int copy_launcher(const char *from, const char *to)
-{
-	struct stat st;
-	FILE *in = fopen(from, "r");
-	if (!in || fstat(fileno(in), &st) != 0 || st.st_size > 1 << 20) {
-		if (in)
-			fclose(in);
-		return -1;
-	}
-	int fd = open(to, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, st.st_mode & 0777);
-	FILE *out = fd >= 0 ? fdopen(fd, "w") : NULL;
-	char buf[8192];
-	size_t n;
-	int ok = out != NULL;
-	while (ok && (n = fread(buf, 1, sizeof buf, in)) > 0)
-		ok = fwrite(buf, 1, n, out) == n;
-	fclose(in);
-	if (out)
-		ok &= fclose(out) == 0;
-	else if (fd >= 0)
-		close(fd);
-	if (!ok && fd >= 0)
-		unlink(to);
-	return ok ? 0 : -1;
-}
-
 /* Send To > Desktop (create shortcut): a shortcut to each selected item on the desktop. A launcher is copied
    (a link to it would show as the file, not as the program); anything else gets "Shortcut to X" */
 static void send_to_desktop(void)
@@ -157,7 +131,7 @@ static void send_to_desktop(void)
 		if (launcher_is(p)) {
 			fs_unique(desk, ents[sel[i]].name, 0, name, sizeof name);
 			snprintf(to, sizeof to, "%s/%s", desk, name);
-			failed |= copy_launcher(p, to) != 0;
+			failed |= deskfile_copy(p, to, -1) != 0;
 		} else {
 			snprintf(want, sizeof want, _("Shortcut to %s"), ents[sel[i]].name);
 			fs_unique(desk, want, 0, name, sizeof name);
