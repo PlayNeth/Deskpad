@@ -266,8 +266,11 @@ void tray_changed(int which)
 	tray_draw(which);
 	if (tip_for == which)
 		tip_show((void *)(intptr_t)which);
-	if (!trays[TRAY_NET].shown && !trays[TRAY_BT].shown && !tray_icon_on(TRAY_NET) && !tray_icon_on(TRAY_BT))
-		ui_quit();   /* (both turned off: nothing for us to do) */
+	if (!trays[TRAY_NET].shown && !trays[TRAY_BT].shown && !tray_icon_on(TRAY_NET) && !tray_icon_on(TRAY_BT)) {   /* (both turned off: nothing for us to do, once the windows still open are closed) */
+		UiWindow *w = owner;
+		owner = NULL;
+		ui_close(w);
+	}
 }
 
 int tray_icon_on(int which)
