@@ -532,7 +532,7 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		refresh_now();
 		return 1;
 	}
-	if (sym == XK_Delete && !(state & (ControlMask | Mod1Mask))) {
+	if ((sym == XK_Delete || sym == XK_KP_Delete) && !(state & (ControlMask | Mod1Mask))) {
 		if (tabs->value == TAB_APPS)
 			apps_key_delete();
 		else if (tabs->value == TAB_PROCS)
