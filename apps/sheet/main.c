@@ -220,13 +220,13 @@ static void tool_run(int id, int arrow, int times, int x, int y)
 	case W_MORE_DEC: case W_LESS_DEC: look_decimals(id == W_MORE_DEC ? 1 : -1); return;
 	case W_FILL:
 		if (arrow)
-			palette_open(win, tools_x(bar2, 21), bar2->y + TOOLS_H - 2, _("No Fill"), s->flags & S_FILL ? (int)s->fill : -1, filled_with);
+			palette_open(win, tools_x(bar2, 22), bar2->y + TOOLS_H - 2, _("No Fill"), s->flags & S_FILL ? (int)s->fill : -1, filled_with);
 		else
 			filled_with(host.fill.r << 16 | host.fill.g << 8 | host.fill.b);
 		return;
 	case W_COLOR:
 		if (arrow)
-			palette_open(win, tools_x(bar2, 22), bar2->y + TOOLS_H - 2, _("Automatic"), s->flags & S_COLOR ? (int)s->color : -1, colored);
+			palette_open(win, tools_x(bar2, 23), bar2->y + TOOLS_H - 2, _("Automatic"), s->flags & S_COLOR ? (int)s->color : -1, colored);
 		else
 			colored(host.color.r << 16 | host.color.g << 8 | host.color.b);
 		return;
@@ -978,12 +978,8 @@ static int typed(Widget *w, KeySym k, const char *s, int n, unsigned st)
 	}
 	if (ctrl || st & Mod1Mask || n <= 0 || (unsigned char)*s < 32 || *s == 127)
 		return 0;
-	if (k == XK_KP_Decimal || k == XK_KP_Separator) {   /* (the keypad's: the user's own decimal mark) */
-		char d = loc_dec();
-		edit_begin_typing(&d, 1);
-	} else
-		edit_begin_typing(s, n);
-	return 1;
+	edit_begin_typing("", 0);
+	return edit_key(k, s, n, st);
 }
 
 static int hook(XEvent *e)

@@ -182,12 +182,12 @@ int charts_key(KeySym k)
 	Tab *t = cur();
 	if (chart_on < 0 || chart_on >= t->nchart)
 		return 0;
-	int dx = k == XK_Left ? -5 : k == XK_Right ? 5 : 0, dy = k == XK_Up ? -5 : k == XK_Down ? 5 : 0;
+	int dx = k == XK_Left || k == XK_KP_Left ? -5 : k == XK_Right || k == XK_KP_Right ? 5 : 0, dy = k == XK_Up || k == XK_KP_Up ? -5 : k == XK_Down || k == XK_KP_Down ? 5 : 0;
 	if (k == XK_Escape)
 		chart_on = -1, ui_damage(grid);
 	else if (k == XK_Return || k == XK_KP_Enter)
 		chart_edit();
-	else if (k == XK_Delete || k == XK_BackSpace) {
+	else if (k == XK_Delete || k == XK_KP_Delete || k == XK_BackSpace) {
 		over_drop(t->chart[chart_on].pic ? _("Delete Picture") : _("Delete Chart"));
 	} else if (dx || dy) {
 		int x, y, w, h;

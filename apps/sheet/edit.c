@@ -527,6 +527,7 @@ static void onward(int dr, int dc)
 int edit_key(KeySym k, const char *s, int n, unsigned st)
 {
 	int ctrl = (st & ControlMask) != 0, sh = (st & ShiftMask) != 0, alt = (st & Mod1Mask) != 0;
+	k = n > 0 ? k : k == XK_KP_Home ? XK_Home : k == XK_KP_End ? XK_End : k == XK_KP_Prior ? XK_Prior : k == XK_KP_Next ? XK_Next : k;
 	if (ed.wrong && k != XK_Shift_L && k != XK_Shift_R && k != XK_Control_L && k != XK_Control_R)
 		ed.wrong = 0, ui_damage(grid);
 	if (ed.ncomp && !ctrl && !alt) {
@@ -662,7 +663,9 @@ int edit_key(KeySym k, const char *s, int n, unsigned st)
 	}
 	if (ctrl || alt || n <= 0 || (unsigned char)*s < 32 || *s == 127)
 		return 0;
-	edit_insert_text(s, n);
+	char dec = loc_dec();
+	int pad = k == XK_KP_Decimal || k == XK_KP_Separator;   /* (the keypad's: the user's own decimal mark) */
+	edit_insert_text(pad ? &dec : s, pad ? 1 : n);
 	return 1;
 }
 
@@ -793,7 +796,7 @@ void edit_draw_pop(Surface *s, int x, int y)
 
 int edit_pop_event(XEvent *e)
 {
-	if (!ed.mode || !ed.ncomp || !pop.w || e->type != ButtonPress || e->xbutton.window != win->xwin)
+	if (!ed.mode || !ed.ncomp || !pop.w || e->type != ButtonPress || e->xbutton.button != Button1 || e->xbutton.window != win->xwin)
 		return 0;
 	int x = e->xbutton.x - pop.x, i = (e->xbutton.y - pop.y - 2) / 18;
 	if (x < 0 || x >= pop.w || e->xbutton.y < pop.y + 2 || i >= ed.ncomp)
