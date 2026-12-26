@@ -428,6 +428,10 @@ static void ac_update(void)
 void b_name_changed(Widget *w)
 {
 	(void)w;
+	if (!b_save) {   /* (a name typed is what's opened, not what was chosen in the list before) */
+		ui_list_select_all(b_list, 0);
+		b_list->value = -1;
+	}
 	ac_update();
 }
 

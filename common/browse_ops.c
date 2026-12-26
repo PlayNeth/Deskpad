@@ -481,7 +481,10 @@ void b_ok_clicked(Widget *w)
 			return;
 		}
 	}
-	b_open_item(b_list);
+	if (*raw && b_list->value < 0)
+		ui_message(_("Open"), _("The path doesn't exist."));
+	else
+		b_open_item(b_list);
 }
 
 void b_type_changed(Widget *w)
