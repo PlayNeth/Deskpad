@@ -160,7 +160,7 @@ static void words(Out *o, const Para *p)
 				put(b, "<text:line-break/>"), i++;
 			else if (p->t[i] == '\t')
 				put(b, "<text:tab/>"), i++;
-			else if (p->t[i] == ' ' && (!i || p->t[i - 1] == ' ' || i + 1 == p->n)) {
+			else if (p->t[i] == ' ' && (!i || p->t[i - 1] == ' ' || p->t[i - 1] == '\n' || i + 1 == p->n)) {
 				int n = 0;
 				while (i < p->run[r].end && p->t[i] == ' ')
 					i++, n++;
