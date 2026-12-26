@@ -209,12 +209,28 @@ static int run(char **argv, int with_progress)
 	return 1;
 }
 
+static void (*when_gone)(void);   /* (ffmpeg's last word heard: what's done once it's gone; NULL: it isn't awaited) */
+static int gone_status;
+
+/* it has shut its pipes, and most often it's gone a moment later; a driver can keep it longer, and the window isn't
+   kept waiting with it */
+static void look_gone(void *arg)
+{
+	(void)arg;
+	int status = 0;
+	pid_t r = waitpid(child, &status, WNOHANG);
+	if (r == 0 || (r < 0 && errno == EINTR)) {
+		ui_timer(20, look_gone, NULL);
+		return;
+	}
+	void (*then)(void) = when_gone;
+	child = 0, when_gone = NULL, gone_status = status;
+	then();
+}
+
 /* ffmpeg is over: the pipes read out and shut, its exit status */
 static int reap(void)
 {
-	int status = 0;
-	if (progress_fd >= 0)
-		ui_unwatch(progress_fd), close(progress_fd), progress_fd = -1;
 	if (errors_fd >= 0) {   /* (its last words) */
 		size_t k = strlen(errors);
 		ssize_t n;
@@ -222,9 +238,6 @@ static int reap(void)
 			k += (size_t)n, errors[k] = 0;
 		ui_unwatch(errors_fd), close(errors_fd), errors_fd = -1;
 	}
-	if (child > 0)
-		waitpid(child, &status, 0);
-	child = 0;
 	ui_timer_cancel(stop_now, NULL);
 	ui_timer_cancel(stop_escalate, NULL);
 	while (*errors && errors[strlen(errors) - 1] == '\n')
@@ -236,7 +249,7 @@ static int reap(void)
 		else if (col > 90 && errors[i] == ' ')
 			errors[i] = '\n', col = 0;
 	}
-	return status;
+	return gone_status;
 }
 
 /* a part begun: the first under the file's own name, the later ones (and the first, from then on) numbered */
@@ -400,6 +413,17 @@ static void stop_escalate(void *arg)
 		kill(child, SIGKILL);
 }
 
+/* ffmpeg's awaited (one that stays without working is ended, as when it was told to finish) */
+static void await_gone(void (*then)(void))
+{
+	when_gone = then;
+	held = 0;
+	ui_timer_cancel(stop_escalate, NULL);
+	finish_ticks = child_ticks(), finish_looks = 0;
+	ui_timer(8000, stop_escalate, NULL);
+	look_gone(NULL);
+}
+
 /* ffmpeg told to finish the file (it does, on an interrupt). Not before it has begun writing it, though: until
  * every encoder has given its first frame (the slow ones take seconds over it) an interrupt makes it drop
  * everything, and the file with it. Held back till then, for twenty seconds at most. */
@@ -439,7 +463,8 @@ static void on_progress(void *arg)
 		if (n < 0 && (errno == EINTR || errno == EAGAIN))
 			return;
 		have = 0;
-		part_ended();
+		ui_unwatch(progress_fd), close(progress_fd), progress_fd = -1;
+		await_gone(part_ended);
 		return;
 	}
 	have += (size_t)n;
@@ -475,10 +500,9 @@ static void on_errors(void *arg)
 	if (n > 0 && k + 1 < sizeof errors)
 		errors[k + (size_t)n] = 0;
 	else if (n == 0 || (n < 0 && errno != EINTR && errno != EAGAIN)) {
-		if (progress_fd < 0 && child > 0)   /* (the joining says nothing of its progress: this is its end) */
-			joined();
-		else
-			ui_unwatch(errors_fd), close(errors_fd), errors_fd = -1;
+		ui_unwatch(errors_fd), close(errors_fd), errors_fd = -1;
+		if (progress_fd < 0 && child > 0 && !when_gone)   /* (the joining says nothing of its progress: this is its end) */
+			await_gone(joined);
 	}
 }
 
