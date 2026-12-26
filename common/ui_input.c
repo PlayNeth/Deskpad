@@ -452,7 +452,7 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 		escape_key(uw);
 		return;
 	}
-	if (wd && wd->type == UI_EDIT && !wd->disabled && sym != XK_Return && sym != XK_KP_Enter) {
+	if (wd && wd->type == UI_EDIT && !wd->disabled && ui_visible(wd) && sym != XK_Return && sym != XK_KP_Enter) {
 		ui_caret_restart();
 		ui_edit_key(wd, sym, chars, n, ctrl, shift);
 		return;
@@ -461,7 +461,7 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 		enter_key(uw, wd);
 		return;
 	}
-	if (!wd)
+	if (!wd || wd->disabled || !ui_visible(wd))
 		return;
 	switch (wd->type) {
 	case UI_BUTTON:
