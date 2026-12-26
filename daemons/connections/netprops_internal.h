@@ -53,7 +53,8 @@ typedef struct {
 	int nadv;
 	Widget *adv_list, *adv_combo, *adv_edit, *adv_note;
 	/* VPN */
-	Widget *vpn_user, *vpn_pw, *vpn_ask, *vpn_gw, *vpn_default;
+	Widget *vpn_user, *vpn_pw, *vpn_ask, *vpn_gw, *vpn_default, *vpn_editor;
+	int vpn_gw_new, vpn_user_new, vpn_pw_new;   /* (changed on the General page: else the Options page's have the say) */
 	ListEd opts, secrets;
 	char service[128];
 	/* WireGuard */

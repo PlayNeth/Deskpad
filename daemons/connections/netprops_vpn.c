@@ -82,6 +82,17 @@ static const char *pw_key(void)
 	return !strcmp(vpn_kind(P->service), "vpnc") ? "Xauth password" : "password";
 }
 
+static void vpn_typed(Widget *w)
+{
+	np_touched(w);
+	if (w == P->vpn_gw)
+		P->vpn_gw_new = 1;
+	else if (w == P->vpn_user)
+		P->vpn_user_new = 1;
+	else
+		P->vpn_pw_new = 1;
+}
+
 void np_general_vpn(int px, int py, int pw)
 {
 	NmConn *c = P->c;
@@ -100,7 +111,7 @@ void np_general_vpn(int px, int py, int pw)
 		kind[0] = (char)toupper((unsigned char)kind[0]);
 	np_label(px + lw, y, pw - lw, !strcmp(kind, "Openvpn") ? "OpenVPN" : kind);
 	y += 24;
-	char gw[256] = "";
+	char gw[FORM_LEN] = "";
 	if (!opt_get("remote", gw, sizeof gw) && !opt_get("gateway", gw, sizeof gw))
 		opt_get("IPSec gateway", gw, sizeof gw);
 	np_label(px, y, lw, l[2]);
@@ -109,8 +120,10 @@ void np_general_vpn(int px, int py, int pw)
 	char user[256] = "";
 	if (!opt_get("username", user, sizeof user) && !opt_get("user", user, sizeof user))
 		opt_get("Xauth username", user, sizeof user);
-	if (!*user)
+	if (!*user) {   /* (NetworkManager's own, to be moved to the plugin's) */
 		snprintf(user, sizeof user, "%s", nmc_str(c, "vpn", "user-name", ""));
+		P->vpn_user_new = *user != 0;
+	}
 	np_label(px, y, lw, l[3]);
 	P->vpn_user = np_edit(px + lw, y, pw - lw, user);
 	y += 28;
@@ -123,6 +136,7 @@ void np_general_vpn(int px, int py, int pw)
 	P->vpn_pw->password = 1;
 	y += 26;
 	P->vpn_ask = np_check(px + lw, y, pw - lw, _("Ask for the password every time"), (atoi(flags) & 2) != 0);
+	P->vpn_gw->on_change = P->vpn_user->on_change = P->vpn_pw->on_change = P->vpn_ask->on_change = vpn_typed;
 	y += 30;
 	np_general_common(px, &y, pw);
 	P->vpn_default = np_check(px, y, pw, _("Use default gateway on remote network"), !nmc_int(c, "ipv4",
@@ -161,23 +175,25 @@ const char *np_vpn_write(void)
 {
 	NmConn *c = P->c;
 	char v[256];
-	/* (the General page's boxes into the plugin's own keys, where it has them) */
+	/* (the General page's boxes, those typed in, into the plugin's own keys, where it has them) */
 	const char *gwk = opt_get("remote", v, sizeof v) ? "remote" : opt_get("gateway", v, sizeof v) ? "gateway" :
 	                  opt_get("IPSec gateway", v, sizeof v) ? "IPSec gateway" : NULL;
-	if (gwk)
+	if (P->vpn_gw_new && gwk)
 		listed_opt_set(&P->opts, gwk, *P->vpn_gw->text ? P->vpn_gw->text : NULL);
-	else if (*P->vpn_gw->text)
+	else if (P->vpn_gw_new && *P->vpn_gw->text)
 		listed_opt_set(&P->opts, !strcmp(vpn_kind(P->service), "openvpn") ? "remote" : "gateway", P->vpn_gw->text);
 	const char *uk = opt_get("username", v, sizeof v) ? "username" : opt_get("user", v, sizeof v) ? "user" :
 	                 opt_get("Xauth username", v, sizeof v) ? "Xauth username" : "username";
-	listed_opt_set(&P->opts, uk, *P->vpn_user->text ? P->vpn_user->text : NULL);
+	if (P->vpn_user_new)
+		listed_opt_set(&P->opts, uk, *P->vpn_user->text ? P->vpn_user->text : NULL);
 	char fk[64];
 	snprintf(fk, sizeof fk, "%s-flags", pw_key());
 	/* (a password only where there's one to keep, or to ask for: some plugins have none) */
-	if (*P->vpn_pw->text || P->vpn_ask->value || opt_get(fk, v, sizeof v)) {
+	if (P->vpn_pw_new && (*P->vpn_pw->text || P->vpn_ask->value || opt_get(fk, v, sizeof v))) {
 		listed_opt_set(&P->opts, fk, P->vpn_ask->value ? "2" : "0");
 		listed_opt_set(&P->secrets, pw_key(), !P->vpn_ask->value && *P->vpn_pw->text ? P->vpn_pw->text : NULL);
 	}
+	P->vpn_gw_new = P->vpn_user_new = P->vpn_pw_new = 0;
 	nmc_set_map(c, "vpn", "data", P->opts.items, P->opts.n);
 	nmc_set_map(c, "vpn", "secrets", P->secrets.items, P->secrets.n);
 	nmc_unset(c, "vpn", "user-name");
