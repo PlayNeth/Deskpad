@@ -434,6 +434,7 @@ static void close_media(void)
 	if (!m)
 		return;
 	ui_timer_cancel(present, NULL);
+	dragging = 0;   /* (the seek bar held: it was this one's) */
 	media_play(m, 0);
 	video_out_free(&vo);
 	media_close(m);
@@ -548,9 +549,14 @@ static void tick(void *arg)
 	mpris_update();
 	if (!m)
 		return;
-	update_status();
-	if (!dragging)
-		ui_damage(seekbar);
+	static double shown;   /* (paused or stopped: nothing to draw again) */
+	double now = media_clock(m);
+	if (now != shown) {
+		shown = now;
+		update_status();
+		if (!dragging)
+			ui_damage(seekbar);
+	}
 	if (media_playing(m) && media_info(m)->has_video) {
 		static time_t last;
 		if (time(NULL) - last >= 30) {   /* (a film playing: the screen saver and the power settings wait) */
