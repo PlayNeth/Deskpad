@@ -404,7 +404,6 @@ static void draw_bg_preview(Widget *wd, Surface *s)
 }
 
 static void pic_picked(Widget *w);
-static void slides_set_up(void);
 
 static void bg_touched(Widget *w)
 {

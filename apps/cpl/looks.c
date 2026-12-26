@@ -33,6 +33,14 @@ static const char *const subpixel_names[5] = {N_("Off (grayscale; for CRTs, proj
 
 /* ---------- the settings ---------- */
 
+typedef struct {
+	char font[128];                 /* "Family Size" */
+	int antialias, hinting, hint_style, subpixel;   /* hint_style: none, slight, medium, full; subpixel: none, rgb,
+	                                                   bgr, vrgb, vbgr */
+	int prefer_dark, event_sounds, input_sounds, animations, qt;
+	int set;                        /* (set here once: until then GTK's own, and its files only get the themes) */
+} Look;
+
 static int truthy(const char *v)
 {
 	return v && (!strcmp(v, "1") || !strcasecmp(v, "true") || !strcasecmp(v, "yes"));
@@ -46,7 +54,7 @@ static int index_of(const char *const *list, int n, const char *v, int fallback)
 	return fallback;
 }
 
-void look_read(Look *l)
+static void look_read(Look *l)
 {
 	char path[1024], ini[1100];
 	Config *c = cpl_deskpad_config(path, sizeof path);
@@ -257,6 +265,14 @@ static void gnome_settings(const Look *l, const char *theme, const char *icons, 
 	sys_spawn(argv);
 }
 
+/* the session's Qt platform theme: qt5ct/qt6ct (QT_QPA_PLATFORMTHEME), installed */
+static int looks_qt_ct(void)
+{
+	const char *pt = getenv("QT_QPA_PLATFORMTHEME");
+	return pt && (!strncmp(pt, "qt5ct", 5) || !strncmp(pt, "qt6ct", 5)) &&
+	       (config_in_path("qt5ct") || config_in_path("qt6ct"));
+}
+
 void looks_write_files(void)
 {
 	char path[1024], theme[64], icons[64], cursor[64];
@@ -275,14 +291,6 @@ void looks_write_files(void)
 		qt_conf(&l, icons);
 	if (l.set)
 		gnome_settings(&l, theme, icons, cursor, cursor_size);
-}
-
-/* the session's Qt platform theme: qt5ct/qt6ct (QT_QPA_PLATFORMTHEME), installed */
-int looks_qt_ct(void)
-{
-	const char *pt = getenv("QT_QPA_PLATFORMTHEME");
-	return pt && (!strncmp(pt, "qt5ct", 5) || !strncmp(pt, "qt6ct", 5)) &&
-	       (config_in_path("qt5ct") || config_in_path("qt6ct"));
 }
 
 /* ---------- a user's gtk.css over every theme ---------- */

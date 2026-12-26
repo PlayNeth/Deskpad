@@ -14,9 +14,6 @@
 #include <string.h>
 #include <unistd.h>
 
-#ifndef DESKPAD_LIBDIR
-#define DESKPAD_LIBDIR "/usr/lib/deskpad"
-#endif
 #define HELPER DESKPAD_LIBDIR "/deskpad-user-helper"
 #define MAX_USERS 128
 #define MAX_GROUPS 16

@@ -20,7 +20,7 @@
 #define XC_FILE "30-xcontrol.conf"            /* XControl's two, as Deskpad's: Deskpad's Advanced came from it */
 #define XC_DRIVER_FILE "00-xcontrol-driver.conf"
 
-const char *xconf_dir(void)
+static const char *xconf_dir(void)
 {
 	return env_or("DESKPAD_XORG_DIR", "/etc/X11/xorg.conf.d");
 }
@@ -135,13 +135,6 @@ void xlog_parse(const char *text, XLog *log)
 	XModule *cur = NULL;
 	char loading[48] = "";
 	int modules_started = 0;
-	const char *dev = strstr(text, "|-->Device \"");
-	if (dev) {
-		dev += 12;
-		const char *e = strchr(dev, '"');
-		if (e)
-			snprintf(log->device, sizeof log->device, "%.*s", (int)(e - dev), dev);
-	}
 	for (const char *p = text; *p;) {
 		const char *nl = strchr(p, '\n');
 		size_t len = nl ? (size_t)(nl - p) : strlen(p);
@@ -248,11 +241,6 @@ void xlog_parse(const char *text, XLog *log)
 			char name[64], value[128];
 			if ((!strcmp(tag, "**") || !strcmp(tag, "==")) && parse_option(rest, name, sizeof name, value, sizeof value))
 				add_used(log, drv, name, value, tag[0] == '*');
-			if (!strcmp(tag, "WW") && parse_option(rest, name, sizeof name, value, sizeof value) &&
-			    strstr(rest, "is not used") && log->nunused < 32) {
-				snprintf(log->unused[log->nunused][0], 64, "%s", drv);
-				snprintf(log->unused[log->nunused++][1], 64, "%s", name);
-			}
 			const char *card = strstr(rest, "/dev/dri/card");
 			if (card && m) {
 				char c[24];

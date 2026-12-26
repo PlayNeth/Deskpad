@@ -13,7 +13,7 @@ void tray_customize_open(void);   /* (Taskbar and Start Menu's Customize Notific
 void taskbar_applet_open(void);
 void display_applet_open(void);
 void display_modes_changed(void);   /* (a display's modes are others now: the Settings tab lists them again) */
-void advdisplay_open(void);
+void advdisplay_open(void);   /* advdisplay.c: Display > Settings > Advanced... */
 void edid_override_open(UiWindow *owner, const char *output);   /* edidoverride.c: Advanced > Monitor > Mode List */
 /* desktop_pages.c: Display > Background and Screen Saver (on those tabs), saved by the sheet's Apply */
 void background_page_add(UiSheet *sheet, int tab);
@@ -27,7 +27,7 @@ int screensaver_page_more(int pw);   /* (the height its wrapped lines add) */
 void screensaver_apply(void);
 void effects_page_add(UiSheet *sheet, int tab);   /* Display > Effects: menus' transitions and shadows */
 void effects_apply(void);
-void desktop_pages_forget(void);   /* advdisplay.c: Display > Settings > Advanced... */
+void desktop_pages_forget(void);
 void power_applet_open(void);
 void printers_applet_open(void);
 void tasks_applet_open(void);
@@ -52,7 +52,6 @@ void spelling_page_apply(void);
 void spelling_page_gone(void);
 void users_applet_open(void);
 /* userpics.c: account pictures (AccountsService, and ~/.face for your own) */
-int userpic_service(void);   /* AccountsService is there */
 int userpic_get(const char *user, const char *home, int me, char *out, size_t n);   /* 1: it has one */
 const char *userpic_icon(const char *path);   /* a picture as a list icon's name (NULL: unreadable) */
 int userpic_stock(char (*out)[512], int max);   /* the pictures that come with the system */
@@ -76,9 +75,9 @@ void logoff_dialog_open(void);     /* `deskpad-control logoff`: are you sure? */
 
 /* sys.c: commands and files; logind and power profiles (D-Bus) */
 void cpl_draw_status(Widget *wd, Surface *s);
-void sys_shell(const char *cmd);                             /* the same for a shell line */
+void sys_shell(const char *cmd);                             /* a shell line, on its own (as sys_spawn) */
 void sys_capture(const char *cmd, char *out, size_t n);      /* what a command says (the C locale; 3 s at most) */
-void sys_capture_argv(char *const argv[], char *out, size_t n);   /* same, directly via execvp without a shell */
+void sys_capture_argv(char *const argv[], char *out, size_t n);   /* the same without a shell, and no limit: argv says one */
 /* text into a file, atomically, its folders made (NULL: the file removed); 1 when it changed, 0 when it was
    the same, -1 when it couldn't be written */
 int sys_write_file(const char *path, const char *text);
@@ -89,7 +88,6 @@ int sys_run_bg(char *const argv[], void (*done)(int code, const char *out, void 
 int sys_run_bg_all(char *const argv[], size_t max, void (*done)(int code, const char *out, void *arg), void *arg);
 /* the same, with input on its standard input (a password: never on the command line) */
 int sys_run_bg_input(char *const argv[], const char *input, void (*done)(int code, const char *out, void *arg), void *arg);
-const char *logind_can(const char *what);    /* "Suspend", "Hibernate"...: yes, no, challenge or na */
 int logind_present(void);                   /* a login manager (systemd-logind, elogind) on the bus */
 int power_can(const char *what);            /* "PowerOff", "Reboot", "Suspend", "Hibernate": with logind or without */
 int logind_get(const char *prop, char *out, size_t n);       /* a string property (HandlePowerKey...) */
@@ -125,17 +123,8 @@ int adwaita_colours_available(void);
 int adwaita_colours_set(int on);
 
 /* looks.c: Display > Appearance > Fonts and Effects ([appearance] in deskpad.conf; the toolkits' own files) */
-typedef struct {
-	char font[128];                 /* "Family Size" */
-	int antialias, hinting, hint_style, subpixel;   /* hint_style: none, slight, medium, full; subpixel: none, rgb,
-	                                                   bgr, vrgb, vbgr */
-	int prefer_dark, event_sounds, input_sounds, animations, qt;
-	int set;                        /* (set here once: until then GTK's own, and its files only get the themes) */
-} Look;
-void look_read(Look *l);   /* (what's set: deskpad.conf's, else GTK's settings.ini's, else GTK's defaults) */
 /* GTK 3's and 4's settings.ini, ~/.gtkrc-2.0, GNOME's settings and qt5ct's/qt6ct's, from deskpad.conf */
 void looks_write_files(void);
-int looks_qt_ct(void);   /* (the session's Qt platform theme is qt5ct/qt6ct, and it's installed) */
 void looks_dialog(UiWindow *owner, void (*done)(void));
 void winfonts_dialog(UiWindow *owner);   /* (Appearance > Advanced: Deskpad's own windows' fonts) */
 /* appcheck.c: a window clicked; why its program doesn't follow the look (changed(): a fix was made) */

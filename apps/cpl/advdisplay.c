@@ -22,9 +22,6 @@
 #include <string.h>
 #include <strings.h>
 
-#ifndef DESKPAD_LIBDIR
-#define DESKPAD_LIBDIR "/usr/lib/deskpad"
-#endif
 #define HELPER DESKPAD_LIBDIR "/deskpad-xorg-helper"
 #define LOG_HELPER DESKPAD_LIBDIR "/deskpad-xlog-helper"
 
@@ -765,7 +762,7 @@ static void monitor_page(int px, int py, int pw, int ph)
 
 /* ---------- Color: night light ---------- */
 
-static Widget *n_on, *n_temp, *n_temp_l, *n_mode, *n_from, *n_to, *n_fade, *n_lat, *n_lon, *n_place;
+static Widget *n_on, *n_temp, *n_temp_l, *n_mode, *n_from, *n_to, *n_fade, *n_lat, *n_lon;
 static int night_dirty;
 
 static void night_labels(void)
@@ -863,10 +860,9 @@ static void color_page(int px, int py, int pw, int ph)
 	n_lat = on(T_COLOR, ui_add(uw, UI_EDIT, px + 104, py + 164, 80, 21, config_get(c, "night", "latitude", "")));
 	on(T_COLOR, ui_add(uw, UI_LABEL, px + 196, py + 168, 70, 16, _("Longitude:")));
 	n_lon = on(T_COLOR, ui_add(uw, UI_EDIT, px + 270, py + 164, 80, 21, config_get(c, "night", "longitude", "")));
-	n_place = on(T_COLOR, ui_add(uw, UI_LABEL, px + 30, py + 194, pw - 42, 44,
-	                             _("Sunset and sunrise are worked out for your time zone's city; type a latitude and "
-	                               "longitude to use your own place instead.")));
-	(void)n_place;
+	on(T_COLOR, ui_add(uw, UI_LABEL, px + 30, py + 194, pw - 42, 44,
+	                   _("Sunset and sunrise are worked out for your time zone's city; type a latitude and "
+	                     "longitude to use your own place instead.")));
 	config_free(c);
 	Widget *all[] = {n_on, n_temp, n_mode, n_from, n_to, n_fade, n_lat, n_lon};
 	for (size_t i = 0; i < sizeof all / sizeof *all; i++)

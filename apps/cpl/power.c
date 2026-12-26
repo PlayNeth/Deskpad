@@ -20,9 +20,6 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#ifndef DESKPAD_LIBDIR
-#define DESKPAD_LIBDIR "/usr/lib/deskpad"
-#endif
 #define HELPER DESKPAD_LIBDIR "/deskpad-power-helper"
 
 static UiSheet *sheet;
@@ -258,9 +255,6 @@ static void draw_meter(Widget *wd, Surface *s)
 /* ---------- kept up to date while it's open ---------- */
 
 static int buttons_touched, scheme_touched;   /* (what the user has changed here isn't overwritten) */
-
-static void fill_combo(Widget *c, Action *a, int *np, const char *current);
-static void actions_for(Action *a, int *n, int ask);
 
 /* the power buttons and the scheme, as the system has them now (changed elsewhere: logind's files, the
  * power profiles applet...): told by the power profiles service, and by logind's files changing */

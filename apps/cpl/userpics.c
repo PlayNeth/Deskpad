@@ -30,7 +30,7 @@ static int user_object(const char *user, char *out, size_t n)
 	return ok;
 }
 
-int userpic_service(void)
+static int userpic_service(void)   /* (AccountsService is there) */
 {
 	char p[256];
 	return user_object("root", p, sizeof p);

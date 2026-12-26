@@ -20,9 +20,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#ifndef DESKPAD_LIBDIR
-#define DESKPAD_LIBDIR "/usr/lib/deskpad"
-#endif
 #define USB_HELPER DESKPAD_LIBDIR "/deskpad-controller-helper"
 
 static UiSheet *sheet;

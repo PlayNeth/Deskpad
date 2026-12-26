@@ -19,9 +19,6 @@
 #include <time.h>
 #include <unistd.h>
 
-#ifndef DESKPAD_LIBDIR
-#define DESKPAD_LIBDIR "/usr/lib/deskpad"
-#endif
 #define HELPER DESKPAD_LIBDIR "/deskpad-locale-helper"
 #define LD "org.freedesktop.locale1", "/org/freedesktop/locale1", "org.freedesktop.locale1"
 #define MAX_LOCALES 512

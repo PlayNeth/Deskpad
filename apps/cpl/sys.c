@@ -21,7 +21,7 @@
 
 #define LOGIN1 "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager"
 
-const char *logind_can(const char *what)
+static const char *logind_can(const char *what)   /* ("Suspend", "Hibernate"...: yes, no, challenge or na) */
 {
 	static char answers[8][16];
 	static int next;

@@ -28,13 +28,11 @@ typedef struct { char scope[48], name[64], value[128]; int config; } XUsed;   /*
 #define XLOG_MODULES 128
 #define XLOG_USED 256
 typedef struct {
-	char server[16], version[32], path[512], device[64];
+	char server[16], version[32], path[512];
 	XModule mods[XLOG_MODULES];
 	int nmods;
 	XUsed used[XLOG_USED];
 	int nused;
-	char unused[32][2][64];   /* (scope, option) X said it didn't use */
-	int nunused;
 } XLog;
 
 typedef struct { char name[64], type[32]; char *desc; } XOption;
@@ -90,7 +88,6 @@ int xconfig_device_elsewhere(char *file, size_t fn, char *ident, size_t in, char
 char **xsettings_helper_args(const XSettings *s, const XLog *log, const char *helper);
 int xname_ok(const char *s);
 int xvalue_ok(const char *s);
-const char *xconf_dir(void);
 
 /* xoptdesc.c: an option's description in the user's language (man: the driver, or "xorg.conf" for ServerFlags),
    else the manual's own text; its type's name ("boolean"...) the same way */

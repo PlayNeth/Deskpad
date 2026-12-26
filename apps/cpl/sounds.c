@@ -158,8 +158,9 @@ static void spa_string(char *out, size_t n, const char *v)   /* "..." with its q
 /* WirePlumber 0.5's rules: a block per device. A Bluetooth headset's output and input change names with its
  * profile (bluez_output.AC_80_0A_12_34_56.1, .0...): those match on the direction and the headset's address, so
  * the setting holds in every profile. */
-static int rule(char *buf, size_t n, int len, const char *name, const DevSet *d, int sys_awake)
+static int rule(char *buf, size_t n, int len, const DevSet *d)
 {
+	const char *name = d->name;
 	int card = !strncmp(name, "alsa_card.", 10) || !strncmp(name, "bluez_card.", 11);
 	char cond[400], v[200];
 	unsigned o[6];
@@ -179,7 +180,7 @@ static int rule(char *buf, size_t n, int len, const char *name, const DevSet *d,
 	}
 	if (d->hidden)
 		pl += snprintf(props + pl, sizeof props - (size_t)pl, "        %s = true\n", card ? "device.disabled" : "node.disabled");
-	if (!card && (d->no_suspend || sys_awake))
+	if (!card && d->no_suspend)
 		pl += snprintf(props + pl, sizeof props - (size_t)pl, "        session.suspend-timeout-seconds = 0\n");
 	if (!card && d->prefer)
 		pl += snprintf(props + pl, sizeof props - (size_t)pl, "        priority.session = 3000\n");
@@ -207,7 +208,7 @@ static char *wireplumber_conf(const System *s, const DevSet *d, int nd, char *bu
 			if (bt != pass || (strncmp(d[i].name, "alsa_", 5) && !bt))
 				continue;
 			int before = len;
-			len = rule(buf, n, len, d[i].name, &d[i], 0);
+			len = rule(buf, n, len, &d[i]);
 			any |= len != before;
 		}
 		if (any)
