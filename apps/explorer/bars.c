@@ -319,6 +319,8 @@ int toolbar_event(Widget *wd, XEvent *e)
 		ui_damage(wd);
 		return 1;
 	case ButtonRelease: {
+		if (e->xbutton.button != Button1)
+			return 1;
 		int b = tb_down, at = tb_at(wd, e->xbutton.x);
 		tb_down = -1;
 		ui_damage(wd);

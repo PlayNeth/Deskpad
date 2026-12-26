@@ -325,7 +325,7 @@ int tabbar_event(Widget *wd, XEvent *e)
 		}
 		return 1;
 	}
-	if (e->type == ButtonRelease && tabx_down >= 0) {   /* (let go on the x it was pressed on: that tab closes) */
+	if (e->type == ButtonRelease && e->xbutton.button == Button1 && tabx_down >= 0) {   /* (let go on the x it was pressed on: that tab closes) */
 		int k = tabx_down, go = tabx_in && tab_x_at(wd, e->xbutton.x, e->xbutton.y) == k;
 		tabx_down = -1;
 		ui_damage(wd);
