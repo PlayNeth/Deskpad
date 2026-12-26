@@ -219,24 +219,7 @@ static int wrap_text(Surface *s, BFont *f, int x, int y, int maxw, int lh, RGB c
 			continue;
 		}
 		ended = 1;
-		int take = 0, last_sp = -1;
-		while (p[take] && p[take] != '\n') {
-			int next = take + 1;
-			while (p[next] && ((unsigned char)p[next] & 0xc0) == 0x80)
-				next++;
-			if (font_width(f, p, next) > maxw)
-				break;
-			if (p[take] == ' ' || font_break_before(p, take))   /* (or between Chinese/Japanese characters) */
-				last_sp = take;
-			take = next;
-		}
-		if (p[take] && p[take] != '\n' && last_sp > 0)
-			take = last_sp;
-		else if (take == 0) {
-			take = 1;
-			while (p[take] && ((unsigned char)p[take] & 0xc0) == 0x80)
-				take++;
-		}
+		int take = font_line(f, p, -1, maxw);
 		if (s) {
 			char ln[256];
 			snprintf(ln, sizeof ln, "%.*s", take, p);

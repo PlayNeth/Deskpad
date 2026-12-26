@@ -199,27 +199,8 @@ static int wrap(BFont *f, const char *s, int maxw, Line *out, int max, int *more
 		}
 		const char *nl = strchr(s, '\n');
 		int seg = nl ? (int)(nl - s) : (int)strlen(s), take = seg;
-		if (font_width(f, s, seg) > maxw) {
-			int i = 0, brk = -1;
-			take = 0;
-			while (i < seg) {
-				int j = i + 1;
-				while (j < seg && (s[j] & 0xc0) == 0x80)
-					j++;
-				if (font_width(f, s, j) > maxw)
-					break;
-				if (s[i] == ' ' || font_break_before(s, i))   /* (or between Chinese/Japanese characters) */
-					brk = i;
-				i = take = j;
-			}
-			if (brk > 0)
-				take = brk;
-			if (!take) {   /* (not even one letter fits: it goes alone) */
-				take = 1;
-				while (take < seg && (s[take] & 0xc0) == 0x80)
-					take++;
-			}
-		}
+		if (font_width(f, s, seg) > maxw)
+			take = font_line(f, s, seg, maxw);
 		out[n++] = (Line){s, take};
 		s += take;
 		if (take == seg && nl)
