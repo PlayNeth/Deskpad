@@ -38,7 +38,6 @@ void filing_save(const char *path, int kind);           /* (asks first when some
 void filing_saved_as(const char *path, int kind);       /* (file_save_as's answer) */
 void filing_unless_unsaved(void (*then)(void));         /* (then() at once, or when it's said that the changes needn't be saved) */
 void filing_browse(UiWindow *win, const char *const *exts, const char *icon);   /* (a file to open looked for) */
-void filing_picked(const char *path);                   /* (file_browse's answer) */
 
 /* a settings file of whole numbers, "key=5" a line. One that isn't lo to hi is taken as other; hex: a colour's */
 typedef struct { const char *key; int *v, lo, hi, other, hex; } Setting;

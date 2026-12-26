@@ -136,7 +136,7 @@ void filing_unless_unsaved(void (*then)(void))
 }
 
 static void open_it(void) { own->open(to_open); }
-void filing_picked(const char *path)
+static void picked(const char *path)
 {
 	if (!path || !*path || (own->typed && !own->typed()))
 		return;
@@ -152,7 +152,7 @@ void filing_browse(UiWindow *win, const char *const *exts, const char *icon)
 	char dir[PATH_MAX];
 	works_place(own->path, dir, sizeof dir);
 	opening = let_go;
-	file_browse(win, dir, exts, icon, filing_picked);
+	file_browse(win, dir, exts, icon, picked);
 }
 
 /* ---------- a copy of what's unsaved, for if we're cut off ---------- */
