@@ -363,11 +363,14 @@ static void present(void *arg)
 	}
 }
 
+static void tick_soon(void);
+
 static void woke(void *arg)
 {
 	(void)arg;
 	wake_drain(wake_fds[0]);
 	present(NULL);
+	tick_soon();
 }
 
 /* the visualization: 30 times a second while sound plays */
@@ -539,11 +542,22 @@ static void seek_by(double s)
 	ui_damage(seekbar);
 }
 
-/* every quarter of a second: the time, the seek bar, the end */
+static int ticking;   /* (tick is due) */
+static void tick(void *arg);
+
+/* looked at in a quarter of a second: after anything that may have changed it. (With nothing playing or being done
+   to it, it sleeps) */
+static void tick_soon(void)
+{
+	if (!ticking)
+		ticking = 1, ui_timer(250, tick, NULL);
+}
+
+/* the time, the seek bar, the end: every quarter of a second while it plays */
 static void tick(void *arg)
 {
 	(void)arg;
-	ui_timer(250, tick, NULL);
+	ticking = 0;
 	mpris_update();
 	if (!m)
 		return;
@@ -576,7 +590,9 @@ static void tick(void *arg)
 			update_status();
 			ui_damage(controls);
 		}
-	}
+		tick_soon();
+	} else if (media_playing(m))
+		tick_soon();
 }
 
 /* ---------- the seek bar ---------- */
@@ -1432,6 +1448,7 @@ static int ipc_event(XEvent *e)
 
 static int hook(XEvent *e)
 {
+	tick_soon();
 	if (ipc_event(e))
 		return 1;
 	if (video_out_event(&vo, e))
@@ -1471,6 +1488,7 @@ void player_mpris_state(MprisState *st)
 
 void player_mpris_do(int what)
 {
+	tick_soon();
 	switch (what) {
 	case MPRIS_PLAY:
 	case MPRIS_PLAY_PAUSE:
@@ -1499,6 +1517,7 @@ void player_mpris_seek(double t)
 	media_seek(m, t);
 	present_after(1);
 	ui_damage(seekbar);
+	tick_soon();
 }
 
 void player_mpris_volume(double v)
@@ -1564,7 +1583,7 @@ int player_main(int argc, char **argv)
 	ui_show(win);
 	set_title();
 	mpris_start();
-	ui_timer(250, tick, NULL);
+	tick_soon();
 	if (nlist)
 		open_item(0);
 	ui_run();
