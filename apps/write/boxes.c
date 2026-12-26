@@ -751,9 +751,10 @@ void count_box(void)
 		}
 	for (int i = 0; i < lay.body.nspot; i++)
 		lines += !lay.body.spot[i].copy;
-	Pos a = first(), z = last();
-	for (int i = a.p; chosen() && i <= z.p; i++)
-		count(para_at(i), i == a.p ? a.at : 0, i == z.p ? z.at : para_at(i)->n, &w[1], &c[1], &q[1]);
+	const Range g = range_now();
+	for (int i = g.a.p; chosen() && i <= g.b.p; i++)
+		if (in_range(&g, para_at(i)))
+			count(para_at(i), !g.cells && i == g.a.p ? g.a.at : 0, !g.cells && i == g.b.p ? g.b.at : para_at(i)->n, &w[1], &c[1], &q[1]);
 	const long v[8] = {lay.pages, w[0], c[0], q[0], paras, lines, w[1], c[1]};
 	for (int i = 0; i < 8; i++)
 		i18n_number(n[i], sizeof n[i], (double)v[i], 0);

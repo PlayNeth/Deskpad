@@ -201,10 +201,11 @@ static int same_kind(int list, int kind) { return list && list <= doc->nlist && 
 
 void list_toggle(int kind)   /* (-1: none) */
 {
-	Pos a = first(), b = last();
+	const Range g = range_now();
+	const Pos a = g.a, b = g.b;
 	int all = 1, l = 0;
 	for (int i = a.p; i <= b.p; i++)
-		all &= same_kind(set_of(i)->list, kind);
+		all &= !in_range(&g, para_at(i)) || same_kind(set_of(i)->list, kind);
 	if (kind < 0 || all) {
 		change_set(unlisted, NULL, _("List"));
 		return;
