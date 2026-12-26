@@ -188,11 +188,24 @@ static void upload(Doc *d)
 /* ---------- drawing ---------- */
 
 static GC ant_gc[2];
+static int ticking;
+
+/* the ants a step on: drawn again, which asks for the next (with nothing selected, or out of sight, there's none) */
+static void tick(void *arg)
+{
+	(void)arg;
+	ticking = 0;
+	ant_phase = (ant_phase + 1) % 8;
+	if (D && D->sel && !cw->hidden)
+		ui_damage(cw);
+}
 
 static void ants(Surface *s, int ox, int oy, int vw, int vh)
 {
 	if (!D->sel)
 		return;
+	if (!ticking)
+		ticking = 1, ui_timer(220, tick, NULL);
 	int W = comp_width(D->ci), H = comp_height(D->ci);
 	if (!ant_gc[0]) {
 		for (int i = 0; i < 2; i++) {
@@ -400,14 +413,6 @@ static void draw(Widget *w, Surface *s)
 	fill(s->pm, w->x + w->w - 2 - SB, w->y + w->h - 2 - SB, SB, SB, C_FACE);
 }
 
-static void tick(void *arg)
-{
-	(void)arg;
-	ant_phase = (ant_phase + 1) % 8;
-	if (D && D->sel && cw && !cw->hidden)
-		ui_damage(cw);
-	ui_timer(220, tick, NULL);
-}
 
 /* ---------- painting ---------- */
 
@@ -794,6 +799,14 @@ static void press_tool(const XButtonEvent *b, int x, int y)
 		nlasso = 0;
 		break;
 	case AT_MOVE:
+		for (int i = comp_count(D->ci) - 1; AT.auto_select && i >= 0; i--) {   /* (the uppermost layer with something there) */
+			CompLayer *t = comp_layer(D->ci, i);
+			if (t->visible && t->kind == CL_PIXELS && ix0 >= 0 && iy0 >= 0 && ix0 < comp_width(D->ci) && iy0 < comp_height(D->ci) &&
+			    comp_get(D->ci, t, (int)ix0, (int)iy0) >> 24) {
+				D->active = i, l = t;
+				break;
+			}
+		}
 		move_start(l);
 		break;
 	case AT_WAND:
@@ -1140,6 +1153,5 @@ Widget *view_new(UiWindow *uw)
 	cw->draw = draw;
 	cw->event = event;
 	cw->keep_ltr = 1;   /* (the picture as it is, in a window laid out right to left) */
-	ui_timer(220, tick, NULL);
 	return cw;
 }
