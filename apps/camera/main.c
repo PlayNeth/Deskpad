@@ -795,7 +795,8 @@ static int key(UiWindow *uw, KeySym sym, unsigned state)
 		look_again();
 		return 1;
 	}
-	if (sym == XK_space && !photo_b->disabled) {
+	int own = win->focus && win->focus->type == UI_CHECK;   /* (Space is what ticks it) */
+	if (sym == XK_space && !own && !photo_b->disabled) {
 		take_picture(NULL);
 		return 1;
 	}
