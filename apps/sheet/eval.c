@@ -436,9 +436,12 @@ static Nums numbers(Book *b, const Item *q, int n)
 	for (int i = 0; i < n; i++) {
 		int h, w;
 		used(b, &q[i], &h, &w);
-		const Tab *t = unseen && (q[i].k == K_RANGE || q[i].k == K_REF) ? b->tab[q[i].slot] : NULL;
+		const Tab *t = unseen && (q[i].k == K_RANGE || q[i].k == K_REF) ? b->tab[q[i].slot] : NULL;   /* (SUBTOTAL's: other SUBTOTALs aren't counted in it) */
 		for (int r = 0; r < h; r++)
 			for (int c = 0; c < w && !(t && row_hidden(t, q[i].r0 + r) & unseen); c++) {
+				const Block *k = t ? block_at(b, q[i].r0 + r, GC(q[i].slot, q[i].c0 + c)) : NULL;
+				if (k && is_subtotal(b, k, (q[i].r0 + r) & 255))
+					continue;
 				Val v = at(b, &q[i], r, c), e;
 				double d;
 				if (v.t == T_NUM)
@@ -626,8 +629,8 @@ static int find_down(Book *s, Val k, int gc, int r0, int r1)
 }
 
 /* where in a row or column k is: mode 0 the same, 1 the last no more than it (in order), -1 the last no less (in order the
-   other way); -1 when it isn't. rev: from the end */
-static int look(Book *b, Val k, const Item *q, int down, int mode, int rev)
+   other way); -1 when it isn't. rev: from the end. plain: * and ? are only themselves */
+static int look(Book *b, Val k, const Item *q, int down, int mode, int rev, int plain)
 {
 	int n = down ? high(q) : wide(q), h, w, got = -1;
 	used(b, q, &h, &w);
@@ -636,7 +639,7 @@ static int look(Book *b, Val k, const Item *q, int down, int mode, int rev)
 	if (k.t == T_EMPTY)
 		k = val_num(0);
 	if (!mode) {
-		int wc = has_wild(b, k);
+		int wc = !plain && has_wild(b, k);
 		if (!wc && !rev && down && q->k == K_RANGE) {
 			got = find_down(b, k, GC(q->slot, q->c0), q->r0, q->r1);
 			if (got >= 0)
@@ -825,6 +828,10 @@ static long chars(const char *t, size_t l)
 	return n;
 }
 
+/* what CHAR's 128 to 159 are, as Windows has them for western languages */
+const unsigned short windows_high[32] = {0x20ac, 0x81, 0x201a, 0x192, 0x201e, 0x2026, 0x2020, 0x2021, 0x2c6, 0x2030, 0x160, 0x2039, 0x152, 0x8d, 0x17d, 0x8f,
+	0x90, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x2dc, 0x2122, 0x161, 0x203a, 0x153, 0x9d, 0x17e, 0x178};
+
 static Val texts(Book *b, int f, const Item *q, int n)
 {
 	char o[4][40], u[8];
@@ -932,12 +939,14 @@ static Val texts(Book *b, int f, const Item *q, int n)
 			return e;
 		if (x < 1 || x >= (f == F_CHAR ? 256 : 0x110000) || (x >= 0xd800 && x < 0xe000))
 			return val_err(E_VALUE);
-		return val_str(b, u, (size_t)utf8_put((uint32_t)x, u));
+		return val_str(b, u, (size_t)utf8_put(f == F_CHAR && x >= 128 && x < 160 ? windows_high[(int)x - 128] : (uint32_t)x, u));
 	case F_CODE: case F_UNICODE:
 		if (!l[0])
 			return val_err(E_VALUE);
 		utf8(t[0], t[0] + l[0], &c);
-		return val_num(f == F_CODE && c > 255 ? 63 : c);
+		for (int i = 0; f == F_CODE && c > 255; i++)
+			c = i == 32 ? '?' : c == windows_high[i] ? 128 + i : c;
+		return val_num(c);
 	case F_VALUE:
 		return to_num(b, q[0].v, &x, &e) ? val_num(x) : e;
 	case F_DATEVALUE: case F_TIMEVALUE:
@@ -1116,8 +1125,8 @@ static double pmt(double r, double n, double pv, double fv, int due)
 }
 static double worth(double r, double n, double p, double pv, int due)   /* (FV) */
 {
-	double g = pow(1 + r, n);
-	return r == 0 ? -(pv + p * n) : -(pv * g + p * (due ? 1 + r : 1) * (g - 1) / r);
+	double more = r > -1 ? expm1(n * log1p(r)) : pow(1 + r, n) - 1;   /* (what's gained: a hair of a rate isn't lost in it) */
+	return r == 0 ? -(pv + p * n) : -(pv * (1 + more) + p * (due ? 1 + r : 1) * more / r);
 }
 
 static Val money(int f, const double *a, int n)
@@ -1279,7 +1288,12 @@ static Val sums(Book *b, int f, const double *a, int n)
 	case F_MROUND: return y == 0 ? val_num(0) : x * y < 0 ? val_err(E_NUM) : val_num(rounded(x / y, 0) * y);
 	case F_EVEN: r = ceil(fabs(x) / 2) * 2; return val_num(x < 0 ? -r : r);
 	case F_ODD: r = ceil((fabs(x) + 1) / 2) * 2 - 1; return val_num(x < 0 ? -r : r);
-	case F_FACT: return x < 0 || x >= 171 ? val_err(E_NUM) : val_num(round(tgamma(floor(x) + 1)));
+	case F_FACT:
+		if (x < 0 || x >= 171)
+			return val_err(E_NUM);
+		for (r = 1; x >= 2; x--)
+			r *= floor(x);
+		return val_num(r);
 	case F_COMBIN:
 		x = floor(x), y = floor(y);
 		if (x < 0 || y < 0 || y > x)
@@ -1352,9 +1366,9 @@ static Val scalar(const Ctx *x, int f, const Item *q, int n)
 		z = c + strlen(c) - 1, *z = 0;
 		snprintf(o, sizeof o, "%s%s%s%d", k == 1 || k == 3 ? "$" : "", c, k < 3 ? "$" : "", (int)a[0]);
 		if (n > 4 && q[4].v.t == T_STR) {
-			char big[400];
-			snprintf(big, sizeof big, "%.300s!%s", b->str[q[4].v.s], o);
-			return val_str(b, big, strlen(big));
+			char *nm = sheet_written(b->str[q[4].v.s]);
+			made.n = 0, grow_by(nm, strlen(nm)), grow_by("!", 1), grow_by(o, strlen(o)), free(nm);
+			return made_text(b);
 		}
 		return val_str(b, o, strlen(o));
 	}
@@ -1533,7 +1547,7 @@ static Item table_lookup(Book *b, int f, const Item *q, int n)
 		return ERR(E_VALUE);
 	if ((int)a > (down ? wide(&q[1]) : high(&q[1])))
 		return ERR(E_REF);
-	int i = look(b, q[0].v, &q[1], down, c != 0, 0);
+	int i = look(b, q[0].v, &q[1], down, c != 0, 0, 0);
 	return i < 0 ? ERR(E_NA) : value(down ? at(b, &q[1], i, (int)a - 1) : at(b, &q[1], (int)a - 1, i));
 }
 
@@ -1541,7 +1555,7 @@ static Item lookup(Book *b, const Item *q, int n)
 {
 	if (q[0].v.t == T_ERR)
 		return value(q[0].v);
-	int down = high(&q[1]) >= wide(&q[1]), i = look(b, q[0].v, &q[1], down, 1, 0);
+	int down = high(&q[1]) >= wide(&q[1]), i = look(b, q[0].v, &q[1], down, 1, 0, 0);
 	if (i < 0)
 		return ERR(E_NA);
 	if (n < 3)
@@ -1561,7 +1575,7 @@ static Item xlookup(const Ctx *x, const Item *q, int n)
 		return value(e);
 	int down = high(&q[1]) >= wide(&q[1]), i = -1, h, w, u;
 	if (c == 0 || c == 2)
-		i = look(b, q[0].v, &q[1], down, 0, d < 0);
+		i = look(b, q[0].v, &q[1], down, 0, d < 0, c == 0);
 	else {   /* (the same, or the next smaller or larger, in no order) */
 		Val best = {0};
 		used(b, &q[1], &h, &w), u = down ? h : w;
@@ -1619,7 +1633,7 @@ static Item match(Book *b, const Item *q, int n)
 		return value(e);
 	if (high(&q[1]) > 1 && wide(&q[1]) > 1)
 		return ERR(E_NA);
-	int i = look(b, q[0].v, &q[1], high(&q[1]) > 1, c > 0 ? 1 : c < 0 ? -1 : 0, 0);
+	int i = look(b, q[0].v, &q[1], high(&q[1]) > 1, c > 0 ? 1 : c < 0 ? -1 : 0, 0, 0);
 	return i < 0 ? ERR(E_NA) : NUM(i + 1);
 }
 
@@ -1832,8 +1846,9 @@ static Item each(const Ctx *x, int op, int f, const char *sig, const Item *q, in
 		for (int j = 0; j < w; j++) {
 			for (int k = 0; k < n; k++)
 				t[k] = op < 0 && wants(sig, k) != 's' && f != F_IF ? q[k] : value(at(x->b, &q[k], i, j));
+			Item r = op < 0 ? whole(x, f, t, n) : (Item){0};   /* (one that comes to a cell, or several, as XLOOKUP's does: this one's of them) */
 			Val v = op == O_NEG ? binary(x, O_SUB, val_num(0), t[0].v) : op == O_PCT ? binary(x, O_DIV, t[0].v, val_num(100))
-			        : op >= 0 ? binary(x, op, t[0].v, t[1].v) : whole(x, f, t, n).v;
+			        : op >= 0 ? binary(x, op, t[0].v, t[1].v) : at(x->b, &r, i, j);
 			o.a[(size_t)i * (size_t)w + (size_t)j] = v;
 		}
 	free(t);

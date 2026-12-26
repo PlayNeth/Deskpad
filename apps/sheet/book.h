@@ -370,6 +370,7 @@ int cond_elsewhere(const Book *b, const Cond *c, int slot);   /* (it reads anoth
 
 /* ---- eval.c ---- */
 int val_compare(const Book *b, Val x, Val y);            /* (as < and > have it) */
+extern const unsigned short windows_high[32];            /* (the letters that Windows' code page 1252 has from 0x80 to 0x9f) */
 uint32_t val_folded(Book *b, uint32_t s);                /* (a text's number, the same for those only their capitals tell apart) */
 
 /* ---- formula.c ---- */
@@ -384,6 +385,7 @@ int formula_subtotals(const Formula *f);                 /* (it has SUBTOTAL: wh
 int place_parse(Book *b, const char *t, int gc, int dialect, int *slot, Rect *q);   /* ("A1:D9", "2:3", another sheet's: where; 0: it isn't a place) */
 int formula_error_at(void);          /* (where the last one that didn't compile went wrong: bytes in) */
 void book_need(Book *b, int r, int gc);
+char *sheet_written(const char *name);    /* (a sheet's name as a formula has it: 'A sheet'. malloc'd) */
 int cell_name(char *out, size_t n, int r, int c);        /* "B7" */
 int cell_parse(const char *s, int *r, int *c);           /* (how many bytes it took; 0: it isn't one) */
 const char *error_text(uint32_t e, int local);           /* ("#N/A"; local: as the user's language has it) */

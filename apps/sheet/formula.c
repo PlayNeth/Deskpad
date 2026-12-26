@@ -745,22 +745,22 @@ static void add(Buf *b, const char *s, size_t n)
 }
 static void adds(Buf *b, const char *s) { add(b, s, strlen(s)); }
 
-static void sheet_name(Buf *o, const char *nm)
+char *sheet_written(const char *nm)
 {
-	int plain = !isdigit((unsigned char)*nm), r, c;
+	Buf o = {0};
+	int plain = *nm && !isdigit((unsigned char)*nm), r, c;
 	for (const char *p = nm; *p; p++)
 		if (!isalnum((unsigned char)*p) && *p != '_' && (unsigned char)*p < 0x80)
 			plain = 0;
 	if (plain && (cell_parse(nm, &r, &c) || !strcasecmp(nm, "R") || !strcasecmp(nm, "C")))
 		plain = 0;
-	if (plain) {
-		adds(o, nm);
-		return;
-	}
-	add(o, "'", 1);
+	if (!plain)
+		add(&o, "'", 1);
 	for (; *nm; nm++)
-		add(o, *nm == '\'' ? "''" : nm, *nm == '\'' ? 2 : 1);
-	add(o, "'", 1);
+		add(&o, *nm == '\'' ? "''" : nm, *nm == '\'' ? 2 : 1);
+	if (!plain)
+		add(&o, "'", 1);
+	return o.p;
 }
 
 static int one(Buf *o, const Op *p, int r, int gc, int dialect)
@@ -804,7 +804,8 @@ static void ref_text(Buf *o, const Book *b, const Op *p, int r, int gc, int dial
 	if (ok && nm) {
 		if (dialect == D_ODF)
 			add(o, "$", 1);
-		sheet_name(o, nm);
+		char *w = sheet_written(nm);
+		adds(o, w), free(w);
 		if (dialect != D_ODF)
 			add(o, "!", 1);
 	}

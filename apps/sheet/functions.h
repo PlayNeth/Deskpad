@@ -6,7 +6,7 @@
 #define FN_X 1     /* (.xlsx writes it _xlfn.NAME) */
 #define FN_M 2     /* (.ods writes it COM.MICROSOFT.NAME) */
 #define FN_V 4     /* (worked out each time) */
-#define FN_A 8     /* (its arguments worked out for each cell of a range: SUMPRODUCT) */
+#define FN_A 8     /* (its arguments worked out for each cell of a range: SUMPRODUCT, LOOKUP) */
 enum { G_MATH, G_STAT, G_LOGIC, G_TEXT, G_DATE, G_LOOK, G_FIN, G_INFO };
 #define FUNCTIONS \
 X(SUM, "SUM", "SOMA", 1, 255, "a", G_MATH, 0) \
@@ -152,7 +152,7 @@ X(WORKDAY, "WORKDAY", "DIATRABALHO", 2, 3, "ssa", G_DATE, 0) \
 X(VLOOKUP, "VLOOKUP", "PROCV", 3, 4, "sas", G_LOOK, 0) \
 X(HLOOKUP, "HLOOKUP", "PROCH", 3, 4, "sas", G_LOOK, 0) \
 X(XLOOKUP, "XLOOKUP", "PROCX", 3, 6, "saas", G_LOOK, 3) \
-X(LOOKUP, "LOOKUP", "PROC", 2, 3, "sa", G_LOOK, 0) \
+X(LOOKUP, "LOOKUP", "PROC", 2, 3, "sa", G_LOOK, FN_A) \
 X(INDEX, "INDEX", "ÍNDICE", 2, 3, "as", G_LOOK, 0) \
 X(MATCH, "MATCH", "CORRESP", 2, 3, "sas", G_LOOK, 0) \
 X(ROW, "ROW", "LIN", 0, 1, "r", G_LOOK, 0) \
