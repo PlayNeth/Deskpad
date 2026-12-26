@@ -224,6 +224,8 @@ static void when_text(unsigned long long usec, char *date, size_t dn, char *tim,
 	setf(tim, tn, "%s:%02d", c, tm.tm_sec);
 }
 
+static void props_follow(void);
+
 static void fill_list(void)
 {
 	char want[256] = "";
@@ -269,6 +271,7 @@ static void fill_list(void)
 	for (int k = 0; items && k < nshown; k++)
 		free(items[k]);
 	free(items), free(icons);
+	props_follow();
 	ui_redraw(win);
 }
 
@@ -397,7 +400,9 @@ static void list_boots(void)
 
 /* ---------- Event Properties ---------- */
 
-typedef struct { int at; Widget *f[8], *desc; } Props;
+/* (what Copy gives is what's shown: the log may be read again, or the list narrowed, behind the window. at: -1 when the
+   event's no longer in the list) */
+typedef struct { int at; unsigned long long usec; int pid; char *text; Widget *f[8], *desc; } Props;
 static UiWindow *props_w;
 static Props props;
 
@@ -436,11 +441,23 @@ static int wrap(const char *s, int w, char ***out)
 	return v ? n : 0;
 }
 
+static char *event_text(const Event *e)   /* (as it's copied) */
+{
+	char d[64], t[32], pid[20] = "", *s;
+	when_text(e->usec, d, sizeof d, t, sizeof t);
+	if (e->pid >= 0)
+		setf(pid, sizeof pid, "[%d]", e->pid);
+	return asprintf(&s, "%s %s  %s  %s%s\n%s\n", d, t, type_name(e->prio), e->source, pid, e->msg) >= 0 ? s : NULL;
+}
+
 static void props_show(void)
 {
 	if (!props_w || props.at < 0 || props.at >= nshown)
 		return;
 	const Event *e = &evs[shown[props.at]];
+	props.usec = e->usec, props.pid = e->pid;
+	free(props.text);
+	props.text = event_text(e);
 	char d[64], t[32], user[64] = "", pid[16] = "-";
 	when_text(e->usec, d, sizeof d, t, sizeof t);
 	struct passwd *pw = e->uid >= 0 ? getpwuid((uid_t)e->uid) : NULL;
@@ -468,6 +485,17 @@ static void props_show(void)
 	ui_redraw(win);
 }
 
+/* the event shown, where it is in the list now */
+static void props_follow(void)
+{
+	if (!props_w)
+		return;
+	props.at = -1;
+	for (int i = 0; i < nshown && props.at < 0; i++)
+		if (evs[shown[i]].usec == props.usec && evs[shown[i]].pid == props.pid)
+			props.at = i;
+}
+
 static void props_step(Widget *w)
 {
 	int at = props.at + (w->value ? 1 : -1);
@@ -480,15 +508,8 @@ static void props_step(Widget *w)
 static void props_copy(Widget *w)
 {
 	(void)w;
-	if (props.at < 0 || props.at >= nshown)
-		return;
-	const Event *e = &evs[shown[props.at]];
-	char d[64], t[32], *s = NULL;
-	when_text(e->usec, d, sizeof d, t, sizeof t);
-	if (asprintf(&s, "%s %s  %s  %s[%d]\n%s\n", d, t, type_name(e->prio), e->source, e->pid, e->msg) >= 0) {
-		clip_set_text(s);
-		free(s);
-	}
+	if (props.text)
+		clip_set_text(props.text);
 }
 
 static void props_close(Widget *w)
@@ -501,6 +522,8 @@ static void props_gone(UiWindow *uw)
 {
 	(void)uw;
 	props_w = NULL;
+	free(props.text);
+	props.text = NULL;
 }
 
 static void open_props(int at)
@@ -552,10 +575,10 @@ static void menu_chosen(UiWindow *uw, int id)
 	case M_REFRESH: read_log(); break;
 	case M_PROPS: open_props(list->value); break;
 	case M_COPY: {
-		int keep = props.at;
-		props.at = list->value;
-		props_copy(NULL);
-		props.at = keep;
+		char *s = list->value >= 0 && list->value < nshown ? event_text(&evs[shown[list->value]]) : NULL;
+		if (s)
+			clip_set_text(s);
+		free(s);
 		break;
 	}
 	case M_EXIT: ui_quit(); break;
