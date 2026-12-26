@@ -206,6 +206,7 @@ static void wg_pub_update(void)
 static void wg_priv_changed(Widget *w)
 {
 	np_touched(w);
+	P->priv_new = 1;
 	wg_pub_update();
 }
 
@@ -215,6 +216,7 @@ static void wg_generate(Widget *w)
 	if (wg_new_private_key(k) == 0) {
 		ui_set_text(P->wg_priv, k);
 		explicit_bzero(k, sizeof k);
+		P->priv_new = 1;
 		wg_pub_update();
 		np_touched(w);
 	}
@@ -319,14 +321,17 @@ void np_peers_wg(int px, int py, int pw, int ph)
 const char *np_wg_write(void)
 {
 	NmConn *c = P->c;
-	if (!wg_key_valid(P->wg_priv->text))
+	int priv = P->priv_new || !*c->path;   /* (else as it came: a key kept elsewhere isn't there to be shown) */
+	if (priv && !wg_key_valid(P->wg_priv->text))
 		return _("Type a private key, or click Generate for a new one.");
 	const char *ifn = P->wg_ifname->text;
 	if (!*ifn || strlen(ifn) > 15 || strchr(ifn, '/') || strchr(ifn, ' '))
 		return _("Type an interface name of up to 15 characters, such as wg0.");
 	nmc_set_str(c, "connection", "interface-name", ifn);
-	nmc_set_str(c, "wireguard", "private-key", P->wg_priv->text);
-	nmc_set_u32(c, "wireguard", "private-key-flags", 0);
+	if (priv) {
+		nmc_set_str(c, "wireguard", "private-key", P->wg_priv->text);
+		nmc_set_u32(c, "wireguard", "private-key-flags", 0);
+	}
 	char *end;
 	long port = *P->wg_port->text ? strtol(P->wg_port->text, &end, 10) : 0;
 	if (*P->wg_port->text && (*end || port < 1 || port > 65535))
