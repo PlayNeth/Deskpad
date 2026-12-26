@@ -1037,7 +1037,8 @@ void client_iconify(Client *c)
 	switcher_snap(c);
 	sound_event("minimize");
 	c->iconic = 1;
-	c->ignore_unmaps++;
+	if (client_on_desktop(c, cur_desktop))   /* (on another desktop it's unmapped already: no notice comes of it) */
+		c->ignore_unmaps++;
 	XUnmapWindow(dpy, c->frame);
 	XUnmapWindow(dpy, c->win);
 	switcher_uncovered();
