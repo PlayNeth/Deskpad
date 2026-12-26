@@ -945,15 +945,19 @@ int main(void)
 				pf[np++] = (struct pollfd){jobs[i].pidfd, POLLIN, 0};
 				pf[np++] = (struct pollfd){jobs[i].out, POLLIN, 0};   /* (-1 once read: left out) */
 			}
-		uint64_t until = UINT64_MAX;
-		int ms = 1000;
-		if (sd_bus_get_timeout(bus, &until) >= 0 && until != UINT64_MAX) {
-			struct timespec ts;
-			clock_gettime(CLOCK_MONOTONIC, &ts);
-			uint64_t now = (uint64_t)ts.tv_sec * 1000000u + (uint64_t)ts.tv_nsec / 1000u;
-			ms = until <= now ? 0 : until - now < 1000000u ? (int)((until - now + 999) / 1000) : 1000;
-		}
-		if (poll(pf, (nfds_t)np, ms) < 0 && errno != EINTR)
+		struct timespec left = {0};
+		uint64_t until = UINT64_MAX, now = (uint64_t)now_ms() * 1000;
+		if (sd_bus_get_timeout(bus, &until) >= 0 && until != UINT64_MAX && until > now)
+			left.tv_sec = (time_t)((until - now) / 1000000), left.tv_nsec = (long)((until - now) % 1000000) * 1000;
+		/* (told to end, it hears of it only as it waits: not just before, to wait on) */
+		sigset_t ends, was;
+		sigemptyset(&ends), sigaddset(&ends, SIGINT), sigaddset(&ends, SIGTERM);
+		sigprocmask(SIG_BLOCK, &ends, &was);
+		int n = running ? ppoll(pf, (nfds_t)np, until == UINT64_MAX ? NULL : &left, &was) : 0, e = errno;
+		sigprocmask(SIG_SETMASK, &was, NULL);
+		if (n < 0 && e == EINTR)
+			continue;
+		if (n < 0)
 			break;
 		if (pf[1].revents)
 			conf_changed(bus);
