@@ -248,7 +248,7 @@ void wifi_fill(void)
 		if (nm_ssid_eq(&t->ssid, &keep))
 			sel = i;
 	}
-	list_refill(wifi_list, items, n);
+	ui_list_refill(wifi_list, items, n);
 	wifi_list->value = sel >= 0 ? sel : n ? 0 : -1;
 	wifi_check->value = wifi_on;
 	wifi_check->disabled = !d;
@@ -460,7 +460,7 @@ void wifi_prefs_fill(void)
 		items[i] = rows[i];
 	}
 	int keep = pref_list->value;
-	list_refill(pref_list, items, npref);
+	ui_list_refill(pref_list, items, npref);
 	pref_list->value = keep >= 0 && keep < npref ? keep : npref ? 0 : -1;
 	int i = pref_list->value;
 	pref_up->disabled = i <= 0;

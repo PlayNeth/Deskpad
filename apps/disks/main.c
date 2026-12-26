@@ -273,10 +273,8 @@ static void fill_list(void)
 			row_disk[nrows] = i, row_reg[nrows++] = k;
 		}
 	if (items && icons) {
-		int scroll = list->scroll;
-		ui_set_items(list, (const char *const *)items, nrows);
+		ui_list_refill(list, (const char *const *)items, nrows);
 		ui_set_item_icons(list, icons, nrows);
-		list->scroll = scroll;
 		list->value = pick;
 	}
 	for (int i = 0; items && i < nrows; i++)

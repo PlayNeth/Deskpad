@@ -539,7 +539,7 @@ static void fill_devs(void)
 		items[i] = text[i];
 	}
 	int had = dev_list->value;
-	list_refill(dev_list, items, nrows);
+	ui_list_refill(dev_list, items, nrows);
 	dev_list->value = sel >= 0 ? sel : had >= 0 && had < nrows ? had : nrows ? 0 : -1;
 	buttons_state();
 	net_wireless->disabled = !wifi_dev();

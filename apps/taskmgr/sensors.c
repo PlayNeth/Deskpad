@@ -480,11 +480,10 @@ void sensors_refresh(void)
 		}
 		items[n++] = strdup(t);
 	}
-	int keep = list->value, scroll = list->scroll;
-	ui_set_items(list, (const char *const *)items, n);
+	int keep = list->value;
+	ui_list_refill(list, (const char *const *)items, n);
 	ui_set_item_icons(list, icons, n);
 	list->value = keep < n ? keep : -1;
-	list->scroll = scroll;
 	for (int i = 0; i < n; i++)
 		free(items[i]);
 	free(items);

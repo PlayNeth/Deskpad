@@ -216,6 +216,8 @@ void ui_set_title(UiWindow *uw, const char *title);   /* (nothing sent when it h
 int ui_window_alive(UiWindow *uw);   /* (not closed since) */
 Widget *ui_add(UiWindow *uw, UiType type, int x, int y, int w, int h, const char *text);
 void ui_set_items(Widget *wd, const char *const *items, int n);   /* copies them */
+/* a list's items again, left where it was scrolled to (they're read again while it's looked at) */
+void ui_list_refill(Widget *list, const char *const *items, int n);
 void ui_set_item_icons(Widget *wd, const char *const *icons, int n);
 void ui_list_set_icon(Widget *wd, int i, const char *icon);   /* one item's icon name changed (redrawn) */
 void ui_set_text(Widget *wd, const char *text);

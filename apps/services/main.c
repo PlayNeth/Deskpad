@@ -259,10 +259,8 @@ static void fill_list(const char *keep)   /* (the service to be chosen in it: ""
 			want = i;
 	}
 	if (items && icons) {
-		int sc = list->scroll;
-		ui_set_items(list, (const char *const *)items, nsvcs);
+		ui_list_refill(list, (const char *const *)items, nsvcs);
 		ui_set_item_icons(list, icons, nsvcs);
-		list->scroll = sc;
 		list->value = want >= 0 ? want : list->value < nsvcs ? list->value : -1;
 	}
 	for (int i = 0; items && i < nsvcs; i++)

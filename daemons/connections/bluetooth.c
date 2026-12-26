@@ -220,7 +220,7 @@ static void fill_devs(void)
 		n++;
 	}
 	ndev_rows = n;
-	list_refill(dev_list, items, n);
+	ui_list_refill(dev_list, items, n);
 	dev_list->value = sel >= 0 ? sel : n ? 0 : -1;
 	BtDev *d = chosen();
 	ui_set_text(conn_b, d && d->connected ? _("Disconnect") : _("Connect"));
@@ -259,7 +259,7 @@ static void fill_add(void)
 		items[nadd] = rows[nadd];
 		nadd++;
 	}
-	list_refill(add_list, items, nadd);
+	ui_list_refill(add_list, items, nadd);
 	add_list->value = sel >= 0 ? sel : nadd ? 0 : -1;
 	pair_b->disabled = add_list->value < 0 || pairing;
 	ui_set_text(add_status, pairing ? _("Pairing...") : discovering ? _("Looking for devices...") : "");

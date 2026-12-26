@@ -270,10 +270,8 @@ void procs_refresh(void)
 			sel = i;
 	}
 	free(idxs);
-	int scroll = list->scroll;
-	ui_set_items(list, (const char *const *)items, n);
+	ui_list_refill(list, (const char *const *)items, n);
 	list->value = sel;
-	list->scroll = scroll;
 	for (int i = 0; i < n; i++)
 		free(items[i]);
 	free(items);

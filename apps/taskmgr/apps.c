@@ -668,14 +668,12 @@ static void show_rows(Out *o, const Row *was)
 	for (int i = 0; i < o->n && was->kind > R_HEAD && sel < 0; i++)   /* (a heading: not chosen again) */
 		if (rows[i].kind == was->kind && rows[i].pid == was->pid && rows[i].win == was->win)
 			sel = i;
-	int scroll = list->scroll;
 	list->levels = list->expand = list->heads = NULL;   /* (while the items change: never longer than them) */
-	ui_set_items(list, (const char *const *)o->items, o->n);
+	ui_list_refill(list, (const char *const *)o->items, o->n);
 	ui_set_item_icons(list, (const char *const *)o->icons, o->n);
 	nrows = o->n;
 	list->levels = levels, list->expand = expand, list->heads = heads;
 	list->value = sel;
-	list->scroll = scroll;
 	for (int i = 0; i < o->n; i++)
 		free(o->items[i]), free(o->icons[i]);
 	free(o->items);

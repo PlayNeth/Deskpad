@@ -404,7 +404,7 @@ static void buttons_show(void)
 	RbProfile *p = P();
 	static char text[RB_BUTTONS][256];
 	const char *items[RB_BUTTONS];
-	int keep = btn_list->value, top = btn_list->scroll;
+	int keep = btn_list->value;
 	for (int i = 0; i < p->nbuttons; i++) {
 		char name[192], num[64];
 		map_name(&p->button[i].map, name, sizeof name);
@@ -412,9 +412,8 @@ static void buttons_show(void)
 		snprintf(text[i], sizeof text[i], "%s\t%s", num, name);
 		items[i] = text[i];
 	}
-	ui_set_items(btn_list, items, p->nbuttons);
+	ui_list_refill(btn_list, items, p->nbuttons);
 	btn_list->value = p->nbuttons ? keep >= 0 && keep < p->nbuttons ? keep : 0 : -1;
-	btn_list->scroll = top;
 	offers_show();
 }
 

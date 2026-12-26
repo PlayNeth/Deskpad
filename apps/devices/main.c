@@ -831,10 +831,8 @@ static void fill_tree(void)
 			icons[nrows++] = icon_of(d);
 		}
 	}
-	int keep = tree->scroll;
-	ui_set_items(tree, (const char *const *)items, nrows);
+	ui_list_refill(tree, (const char *const *)items, nrows);
 	ui_set_item_icons(tree, icons, nrows);
-	tree->scroll = keep;
 	tree->value = want >= 0 ? want : tree->value < nrows ? tree->value : 0;
 	for (int i = 0; i < nrows; i++)
 		free(items[i]);

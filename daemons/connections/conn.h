@@ -97,9 +97,6 @@ UiWindow *form_open(UiWindow *owner, const FormSpec *spec, int (*done)(char (*va
                     void *arg);
 void form_close_owned(UiWindow *owner);   /* (the forms opened over that window) */
 
-/* a list's items again, left where it was scrolled to (they're read again while it's looked at) */
-void list_refill(Widget *list, const char *const *items, int n);
-
 /* a list with Add..., Edit..., Remove (and Up, Down): its items are strings, edited in a form */
 #define LE_MAX 32
 #define LE_LEN 1024

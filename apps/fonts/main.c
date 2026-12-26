@@ -115,9 +115,8 @@ static void fill_list(void)
 		items[i] = rows[i];
 		icons[i] = "font-x-generic";
 	}
-	int keep = list->value, scroll = list->scroll, across = list->hscroll;
-	ui_set_items(list, items, nfonts);
-	list->scroll = scroll, list->hscroll = across;   /* (a font deleted, or looked for again: the list stays where it was) */
+	int keep = list->value;
+	ui_list_refill(list, items, nfonts);   /* (a font deleted, or looked for again: the list stays where it was) */
 	ui_set_item_icons(list, icons, nfonts);
 	list->value = keep >= 0 && keep < nfonts ? keep : nfonts ? 0 : -1;
 	free(items), free(icons), free(rows);

@@ -442,6 +442,13 @@ void ui_set_items(Widget *wd, const char *const *items, int n)
 	wd->scroll = wd->hscroll = 0;
 }
 
+void ui_list_refill(Widget *list, const char *const *items, int n)
+{
+	int down = list->scroll, across = list->hscroll;
+	ui_set_items(list, items, n);
+	list->scroll = down, list->hscroll = across;   /* (no further than there is: seen to as it's drawn) */
+}
+
 void ui_set_item_icons(Widget *wd, const char *const *icons, int n)
 {
 	if (!wd->nitems)
