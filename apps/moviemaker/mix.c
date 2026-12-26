@@ -130,13 +130,13 @@ static void mix_chunk(Mixer *mx, const Project *p, double t, float *out, int n)
 			for (int s = 0; s < m; s++) {
 				double ts = t + (double)(s0 + s) / MM_RATE, g = ev_gain(e, ts);
 				if (prev) {   /* (coming in over the one before) */
-					double o1 = prev->start + prev->length;
+					double o1 = prev->start + prev->length < e1 ? prev->start + prev->length : e1;
 					if (ts < o1)
 						g = e->level * sin((ts - e0) / (o1 - e0) * M_PI / 2);
 				}
 				if (next && ts >= next->start) {   /* (going out under the one after) */
 					double o1 = e1 < next->start + next->length ? e1 : next->start + next->length;
-					if (o1 > next->start)
+					if (ts < o1)   /* (one over the middle of this: as it was once it's gone by) */
 						g = e->level * cos((ts - next->start) / (o1 - next->start) * M_PI / 2);
 				}
 				if (e->n_env)   /* (its volume envelope, on top of the rest) */
