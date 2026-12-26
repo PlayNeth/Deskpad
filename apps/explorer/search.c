@@ -52,6 +52,7 @@ static int visit(const char *path, const struct stat *st, int flag, struct FTW *
 	i18n_fold(name, low, sizeof low);
 	if (strstr(low, c->query)) {
 		char *copy = strdup(path);
+		int first = 0;
 		pthread_mutex_lock(&lock);
 		if (copy && gen == c->gen && nfound < MAX_RESULTS) {
 			if (nfound == cfound) {
@@ -63,13 +64,14 @@ static int visit(const char *path, const struct stat *st, int flag, struct FTW *
 			if (nfound < cfound) {
 				found[nfound++] = copy;
 				copy = NULL;
+				first = nfound == 1;
 			}
 		}
 		pthread_mutex_unlock(&lock);
 		free(copy);
 		if (++c->count >= MAX_RESULTS)
 			return FTW_STOP;
-		if (c->count % 64 == 1)   /* (the first, then now and then: the list grows as it goes) */
+		if (first)   /* (the first since they were last taken: the list grows as it goes) */
 			signal_main();
 	}
 	return FTW_CONTINUE;
