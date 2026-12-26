@@ -58,6 +58,7 @@ typedef struct { Op *code; int n; char *text; uint64_t hash; uint8_t opaque, alw
 
 enum { O_NUM, O_STR, O_REF, O_RANGE, O_RANGE2, O_NEG, O_PCT, O_ADD, O_SUB, O_MUL, O_DIV, O_POW, O_CAT, O_EQ, O_NE, O_LT, O_LE,
        O_GT, O_GE, O_CALL, O_JFALSE, O_JMP, O_BOOL, O_MISSING, O_POS, O_ERR };
+/* (O_CALL: fl which function, n how many arguments, a its ranges are gone through cell by cell; b, SUMIF's with a third: how far back its first begins) */
 /* (Op.fl: a row or column that stays when it's copied; all of a column, A:A, or of a row; Op.n: another sheet's slot + 1) */
 enum { ABS_R = 1, ABS_C = 2, ALL_R = 4, ALL_C = 8, DEAD = 16 };   /* (DEAD: what it read is gone, #REF!) */
 

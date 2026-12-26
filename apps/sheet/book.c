@@ -525,6 +525,22 @@ static void dep_of(Book *s, int run, const Op *o, const Op *p)
 	}
 }
 
+/* SUMIF(A1:A9, "x", C1) adds up C1:C9: what's past the range it's given, as far as the first goes, is read too */
+static void dep_past(Book *s, int run, const Op *call)
+{
+	const Op *a = call - call->b, *z = a + (a->op == O_RANGE), *to = call - 1, *of = to - (to->op == O_RANGE2);
+	if ((a->op != O_REF && a->op != O_RANGE) || (to->op != O_REF && to->op != O_RANGE2) || of <= z)
+		return;
+	Op end = *of;
+	if ((a->fl ^ z->fl) & ABS_R)   /* (another height in each row) */
+		end.a = ROWS - 1, end.fl |= ABS_R;
+	else
+		end.a += z->a - a->a;
+	end.b = (a->fl ^ z->fl) & ABS_C ? COLS - 1 : end.b + z->b - a->b, end.fl |= (a->fl ^ z->fl) & ABS_C;
+	if (end.a != to->a || end.b != to->b || (end.fl ^ to->fl) & (ABS_R | ABS_C))
+		dep_of(s, run, of, &end);
+}
+
 static void runs_of(Book *s, int gc, const Col *k)
 {
 	int open = -1;
@@ -567,6 +583,8 @@ static void deps_build(Book *s)
 				dep_of(s, n, o, &f->code[++i]);
 			else if (o->op == O_REF)
 				dep_of(s, n, o, o);
+			else if (o->op == O_CALL && o->b)
+				dep_past(s, n, o);
 		}
 	}
 	for (int t = 0; t < s->nslot; t++)

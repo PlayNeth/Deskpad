@@ -1713,6 +1713,17 @@ static Item rate_of_return(Book *b, const Item *q, int n)
 	return value(v);
 }
 
+/* SUMIF and AVERAGEIF: only where the cells to be added begin matters. They go as far as those looked at */
+static Item sum_where(const Ctx *x, int f, const Item *q, int n)
+{
+	const Item *of = n > 2 && q[2].k != K_VAL ? &q[2] : &q[0];
+	if (of->k == K_REF || of->k == K_RANGE) {
+		Item t = {.k = K_RANGE, .slot = of->slot, .r0 = of->r0, .c0 = of->c0, .r1 = of->r0 + high(&q[0]) - 1, .c1 = of->c0 + wide(&q[0]) - 1};
+		ready(x, &t);
+	}
+	return *x->need ? value((Val){0}) : value(conditional(x->b, f, of, q, 1));
+}
+
 /* functions of ranges */
 static Item whole(const Ctx *x, int f, Item *q, int n)
 {
@@ -1730,7 +1741,7 @@ static Item whole(const Ctx *x, int f, Item *q, int n)
 	case F_RANK: return rank(b, q, n);
 	case F_COUNTBLANK: return count_blank(b, q);
 	case F_SUMPRODUCT: return sum_product(b, q, n);
-	case F_SUMIF: case F_AVERAGEIF: return value(conditional(b, f, n > 2 && q[2].k != K_VAL ? &q[2] : &q[0], q, 1));
+	case F_SUMIF: case F_AVERAGEIF: return sum_where(x, f, q, n);
 	case F_COUNTIF: return value(conditional(b, f, NULL, q, 1));
 	case F_COUNTIFS: return n % 2 ? ERR(E_VALUE) : value(conditional(b, f, NULL, q, n / 2));
 	case F_SUMIFS: case F_AVERAGEIFS: case F_MAXIFS: case F_MINIFS:

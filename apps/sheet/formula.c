@@ -396,7 +396,7 @@ static void call_of(Comp *k, const char *nm, int l)
 		mark(k, M_FN, f);
 		k->always |= functions[f].flags & FN_V;
 	}
-	int id = f < 0 ? -1 : functions[f].id, lazy = id == F_IF && !k->arr;
+	int id = f < 0 ? -1 : functions[f].id, lazy = id == F_IF && !k->arr, from = k->n;
 	k->arr |= f >= 0 && functions[f].flags & FN_A;
 	skip(k);
 	take(k, 1);   /* ( */
@@ -440,7 +440,7 @@ static void call_of(Comp *k, const char *nm, int l)
 		k->code[j2].a = k->n;
 		emit(k, (Op){O_POS, 0, 0, 0, 0, 0});
 	} else
-		emit(k, (Op){O_CALL, (uint8_t)(f < 0 ? NOFN : f), (uint16_t)args, k->arr, 0, 0});
+		emit(k, (Op){O_CALL, (uint8_t)(f < 0 ? NOFN : f), (uint16_t)args, k->arr, (id == F_SUMIF || id == F_AVERAGEIF) && args == 3 ? k->n - from : 0, 0});
 }
 
 /* a name's place among the book's: the sheet's own before one that's all the sheets'; -1: there's neither (another sheet's isn't seen from here) */
