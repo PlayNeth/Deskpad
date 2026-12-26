@@ -7,7 +7,7 @@
 #include "../../common/i18n.h"
 #include "../../common/image.h"
 #include "../../common/proof.h"
-#include "../../common/recent.h"
+#include "../works/filing.h"
 #include "../works/print.h"
 #include "../works/recover.h"
 #include "util.h"
@@ -31,8 +31,6 @@ char path[PATH_MAX];
 
 static Widget *menubar, *bar1, *bar2, *style_c, *font_c, *size_c;
 static int kind = FILE_ODT, rulers = 1;
-static unsigned accepted;
-static int which;                        /* (goes up as each document is opened: a question about one isn't another's to answer) */
 static char **families;
 static int nfamilies, style_map[512], nstyles;
 enum { BAR_H = 20, RULER_H = 22, STATUS_H = 21 };
@@ -408,42 +406,29 @@ static ProofHost proofs = {.text = host_text, .show = host_show, .replace = host
 static void spelling(void) { proof_dialog(&proofs); }
 static void proof_news(void) { ui_damage(view); }
 
+static int spell = 1, grammar;
+static const Setting settings[] = {{"spelling", &spell, 0, 1, 1, 0}, {"grammar", &grammar, 0, 1, 1, 0}, {"ruler", &rulers, 0, 1, 1, 0}, {"marks", &marks, 0, 1, 1, 0}, {"zoom", &zoom, 0, 400, 100, 0}};
 static void settings_save(int kinds)
 {
-	char p[PATH_MAX];
-	config_path(p, sizeof p, "write.conf");
-	Saving s;
-	if (save_open(&s, p) != 0)
-		return;
-	fprintf(s.f, "spelling=%d\ngrammar=%d\nruler=%d\nmarks=%d\nzoom=%d\n", (kinds & PROOF_SPELL) != 0, (kinds & PROOF_GRAMMAR) != 0, rulers, marks, zoom);
-	save_close(&s);
+	spell = (kinds & PROOF_SPELL) != 0, grammar = (kinds & PROOF_GRAMMAR) != 0;
+	settings_write("write.conf", settings, LEN(settings));
 }
 static void settings_load(void)
 {
-	char p[PATH_MAX], l[80];
-	int v, k = PROOF_SPELL;
-	config_path(p, sizeof p, "write.conf");
-	FILE *f = fopen(p, "re");
-	while (f && fgets(l, sizeof l, f)) {
-		if (sscanf(l, "spelling=%d", &v) == 1) k = v ? k | PROOF_SPELL : k & ~PROOF_SPELL;
-		else if (sscanf(l, "grammar=%d", &v) == 1) k = v ? k | PROOF_GRAMMAR : k & ~PROOF_GRAMMAR;
-		else if (sscanf(l, "ruler=%d", &v) == 1) rulers = v != 0;
-		else if (sscanf(l, "marks=%d", &v) == 1) marks = v != 0;
-		else if (sscanf(l, "zoom=%d", &v) == 1) zoom = v < 0 || v > 400 || (v && v < 25) ? 100 : v;
-	}
-	if (f)
-		fclose(f);
-	proof_start(k, proof_news, settings_save);
+	settings_read("write.conf", settings, LEN(settings));
+	if (zoom && zoom < 25)
+		zoom = 100;
+	proof_start((spell ? PROOF_SPELL : 0) | (grammar ? PROOF_GRAMMAR : 0), proof_news, settings_save);
 }
 
 /* ---------- files ---------- */
 
 static void opened(Doc *d)
 {
-	painter(-1), boxes_closed(), print_closed(), file_browse_close(win), recover_done();
-	sweep_close(), which++;
+	painter(-1), boxes_closed(), print_closed(), file_browse_close(win);
+	sweep_close(), filing_opened();
 	doc_free(doc), lay_free();
-	doc = d, accepted = 0, text = BODY, caret = anchor = (Pos){0, 0}, at_end = 0;
+	doc = d, text = BODY, caret = anchor = (Pos){0, 0}, at_end = 0;
 	edit_closed(), view_reset();
 	lay_fields(*path ? base_name() : "", base_name());
 	for (int i = 0; i < doc->text[BODY].n; i++)
@@ -473,82 +458,16 @@ static void open_path(const char *p)
 	int k;
 	Doc *d = file_load(p, &k);
 	if (!d) {
-		char t[PATH_MAX + 64];
-		snprintf(t, sizeof t, _("%s couldn't be opened."), p);
-		ui_message(_("Deskpad Write"), t);
+		filing_failed(_("%s couldn't be opened."), p);
 		return;
 	}
 	snprintf(path, sizeof path, "%s", d->broken ? "" : p);
 	kind = k;
 	if (!d->broken)
-		recent_note(p, "Deskpad Write", "deskpad-write %f");
+		filing_noted();
 	opened(d);
 	if (d->broken)   /* (not to be saved over what might still be mended) */
 		ui_message(_("Deskpad Write"), _("The file is damaged: only what could be read of it is here. Saving asks for a new name, and the file stays as it is."));
-}
-
-/* a question that's waiting: which document it's about and how it was then, and what a yes does */
-typedef struct { int of, kind; long state; void (*then)(void); char to[PATH_MAX]; } Asked;
-static long unsaved(void);
-static void ask(const char *t, Asked a, void (*answered)(int yes, void *arg))
-{
-	Asked *q = malloc(sizeof *q);
-	if (!q)
-		abort();
-	*q = a, q->of = which, q->state = unsaved();
-	ui_confirm(_("Deskpad Write"), t, "dialog-warning", _("Yes"), _("No"), answered, q);
-}
-
-static void save_now(const char *to, int k)
-{
-	if (file_save(doc, to, k) != 0) {
-		char t[PATH_MAX + 64];
-		snprintf(t, sizeof t, _("%s couldn't be saved."), to);
-		ui_message(_("Deskpad Write"), t);
-		return;
-	}
-	accepted |= file_loses(doc, k);
-	snprintf(path, sizeof path, "%s", to);
-	kind = k, doc_saved(doc, 1);
-	recover_done();
-	lay_fields(base_name(), base_name());
-	recent_note(path, "Deskpad Write", "deskpad-write %f");
-	refresh();
-}
-static void save_answered(int yes, void *arg)
-{
-	Asked *q = arg;
-	if (yes && q->of == which)
-		save_now(q->to, q->kind);
-	free(q);
-}
-
-static void save_as_kind(const char *p, int k)
-{
-	static const struct { unsigned bit; const char *name; } what[] = {{LOST_LOOKS, N_("fonts, colors, pictures and how the text is set")}, {LOST_NOTES, N_("footnotes and endnotes")}, {LOST_COMMENTS, N_("comments")}, {LOST_UNSEEN, N_("hidden text")}, {LOST_SECTIONS, N_("columns, and parts with another page or header")},
-		{LOST_DRAWN, N_("shapes and text boxes")}, {LOST_SHAPES, N_("charts, diagrams and equations")}, {LOST_CHANGES, N_("the record of changes (they're taken as made)")}, {LOST_FORMAT, N_("the record of changes in how things look (they're taken as made)")}, {LOST_MACROS, N_("macros")}, {LOST_TABLES, N_("tables inside tables (their text is kept)")},
-		{LOST_FIELDS, N_("links to other places in it, and what works itself out, as cross-references do (their text is kept)")}};
-	Asked q = {.kind = k};
-	snprintf(q.to, sizeof q.to, "%s", p);
-	unsigned lost = file_loses(doc, k) & ~accepted;
-	char t[2000];
-	int n = snprintf(t, sizeof t, "%s\n", _("Some of what's in this file can't be saved with it:"));
-	int some = 0;
-	for (int i = 0; i < LEN(what); i++)
-		if (lost & what[i].bit)
-			n += snprintf(t + n, sizeof t - (size_t)n, "\n    %s", _(what[i].name)), some = 1;
-	if (!some) {
-		save_now(q.to, k);
-		return;
-	}
-	snprintf(t + n, sizeof t - (size_t)n, "\n\n%s", _("Save it without them?"));
-	ask(t, q, save_answered);
-}
-
-static void saved_as(const char *p, int k)
-{
-	if (p && *p)
-		save_as_kind(p, k);
 }
 
 static const char *const exts[FILE_KINDS] = {".odt", ".docx", ".rtf", ".txt"};
@@ -573,108 +492,54 @@ static void save_as(void)
 			k--;
 		snprintf(name + k, sizeof name - (size_t)k, "%s%s", k ? "" : _("Document"), exts[kind]);
 	}
-	file_save_as(win, dir, name, types, exts, FILE_KINDS, kind, saved_as);
+	file_save_as(win, dir, name, types, exts, FILE_KINDS, kind, filing_saved_as);
 }
 
 static void save(void)
 {
 	if (*path && (kind != FILE_DOCX || !(ends(path, ".docm") || ends(path, ".dotm") || ends(path, ".dotx"))))
-		save_as_kind(path, kind);
+		filing_save(path, kind);
 	else
 		save_as();
 }
 
-static long let_go;                      /* (how the document was when it was said that its changes needn't be saved, while what that was for is done) */
-static void unless_unsaved(void (*then)(void));
-static void answered(int yes, void *arg)
-{
-	Asked q = *(Asked *)arg;
-	free(arg);
-	if (yes && q.of == which && q.state == unsaved()) {
-		let_go = q.state;
-		q.then();
-		let_go = 0;
-	} else if (yes)   /* (more was done meanwhile, or it's another document) */
-		unless_unsaved(q.then);
-}
-
-static void unless_unsaved(void (*then)(void))
-{
-	if (doc_changed(doc))
-		ask(_("The document has changes that haven't been saved. Go on without saving them?"), (Asked){.then = then}, answered);
-	else
-		then();
-}
-
-static char to_open[PATH_MAX];
-static long opening;                     /* (let_go, when a file to open was asked for: more can be done while it's looked for) */
-static void open_it(void) { open_path(to_open); }
-static void picked(const char *p)
-{
-	if (!p || !*p)
-		return;
-	snprintf(to_open, sizeof to_open, "%s", p);
-	if (opening && opening == unsaved())
-		open_it();
-	else
-		unless_unsaved(open_it);
-}
 static void open_dialog(void)
 {
 	static const char *const exts[] = {".odt", ".docx", ".docm", ".rtf", ".txt", NULL};
-	char dir[PATH_MAX];
-	works_place(path, dir, sizeof dir);
-	opening = let_go;
-	file_browse(win, dir, exts, "x-office-document", picked);
+	filing_browse(win, exts, "x-office-document");
 }
 static void pic_picked(const char *p) { if (p && *p) insert_picture_file(p); }
 
-/* ---- a copy of what's unsaved, for if we're cut off ---- */
-
-static int keep_copy(const char *to) { return file_save(doc, to, FILE_ODT); }
-static unsigned lost_now;
-static long unsaved(void)
-{
-	lost_now = doc->lost;
-	return doc_changed(doc) ? (long)doc->edits * 2 + 1 : 0;
-}
-static char left[PATH_MAX], left_of[PATH_MAX];
-static unsigned left_lost;
-static void look_left(void);
-static void left_open(void)
+static int open_left(const char *copy, const char *of, unsigned lost)
 {
 	int k;
-	Doc *d = file_load(left, &k);
-	if (!d) {   /* (it stays: another go may do better) */
-		char t[PATH_MAX + 64];
-		snprintf(t, sizeof t, _("%s couldn't be opened."), left);
-		ui_message(_("Deskpad Write"), t);
-		return;
-	}
-	recover_drop(left);
-	snprintf(path, sizeof path, "%s", d->broken ? "" : left_of);
-	const char *e = strrchr(left_of, '.');
+	Doc *d = file_load(copy, &k);
+	if (!d)
+		return -1;
+	snprintf(path, sizeof path, "%s", d->broken ? "" : of);
+	const char *e = strrchr(of, '.');
 	kind = !e ? FILE_ODT : !strcasecmp(e, ".docx") || !strcasecmp(e, ".docm") ? FILE_DOCX : !strcasecmp(e, ".rtf") ? FILE_RTF : !strcasecmp(e, ".txt") ? FILE_TXT : FILE_ODT;
-	d->lost |= left_lost, doc_saved(d, 0);
+	d->lost |= lost, doc_saved(d, 0);
 	opened(d);
+	return 0;
 }
-static void left_answer(int yes, void *arg)
+
+static long state(void) { return doc_changed(doc) ? (long)doc->edits * 2 + 1 : 0; }
+static int save_doc(const char *to, int k) { return file_save(doc, to, k); }
+static unsigned loses(int k) { return file_loses(doc, k); }
+static unsigned lacks(void) { return doc->lost; }
+static void saved(void)
 {
-	(void)arg;
-	if (yes)
-		unless_unsaved(left_open);
-	else
-		recover_drop(left), look_left();   /* (another, perhaps) */
+	doc_saved(doc, 1);
+	lay_fields(base_name(), base_name());
+	refresh();
 }
-static void look_left(void)
-{
-	char t[PATH_MAX + 200];
-	if (!recover_look(left, sizeof left, left_of, sizeof left_of, &left_lost))
-		return;
-	const char *b = strrchr(left_of, '/');
-	snprintf(t, sizeof t, _("Deskpad Write was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"), *left_of ? b ? b + 1 : left_of : _("Untitled"));
-	ui_confirm(_("Deskpad Write"), t, "dialog-question", _("Yes"), _("No"), left_answer, NULL);
-}
+
+static const Lost lost_names[] = {{LOST_LOOKS, N_("fonts, colors, pictures and how the text is set")}, {LOST_NOTES, N_("footnotes and endnotes")}, {LOST_COMMENTS, N_("comments")}, {LOST_UNSEEN, N_("hidden text")}, {LOST_SECTIONS, N_("columns, and parts with another page or header")},
+	{LOST_DRAWN, N_("shapes and text boxes")}, {LOST_SHAPES, N_("charts, diagrams and equations")}, {LOST_CHANGES, N_("the record of changes (they're taken as made)")}, {LOST_FORMAT, N_("the record of changes in how things look (they're taken as made)")}, {LOST_MACROS, N_("macros")}, {LOST_TABLES, N_("tables inside tables (their text is kept)")},
+	{LOST_FIELDS, N_("links to other places in it, and what works itself out, as cross-references do (their text is kept)")}};
+static const Filing filing = {.title = N_("Deskpad Write"), .program = "deskpad-write", .path = path, .kind = &kind, .state = state, .open = open_path, .save = save_doc, .loses = loses, .lacks = lacks, .saved = saved,
+	.lost = lost_names, .nlost = LEN(lost_names), .cut_off = N_("Deskpad Write was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"), .copy_ext = ".odt", .copy_kind = FILE_ODT, .left = open_left};
 
 static void quit(void)
 {
@@ -684,7 +549,7 @@ static void quit(void)
 	clip_keep();
 	ui_close(win);
 }
-static void closing(UiWindow *u) { (void)u, unless_unsaved(quit); }
+static void closing(UiWindow *u) { (void)u, filing_unless_unsaved(quit); }
 
 /* ---------- the menus ---------- */
 
@@ -704,8 +569,8 @@ static void run(UiWindow *uw, int id)
 	if (id >= M_LINE) { table_look(T_LINE, (uint32_t)(id - M_LINE)); return; }
 	if (id >= M_FIELD) { insert_field(id - M_FIELD); return; }
 	switch (id) {
-	case M_NEW: unless_unsaved(new_doc); break;
-	case M_OPEN: unless_unsaved(open_dialog); break;
+	case M_NEW: filing_unless_unsaved(new_doc); break;
+	case M_OPEN: filing_unless_unsaved(open_dialog); break;
 	case M_SAVE: save(); break;
 	case M_SAVE_AS: save_as(); break;
 	case M_PDF: {
@@ -1015,15 +880,14 @@ int main(int argc, char **argv)
 	doc = doc_new();
 	layout(win);
 	win->focus = view;
+	filing_start(&filing);
 	new_doc();
 	ui_show(win);
 	if (argc > 1) {
 		char real[PATH_MAX];
 		open_path(realpath(argv[1], real) ? real : argv[1]);
 	}
-	recover_start("write", ".odt", keep_copy, unsaved, path, &lost_now);
-	if (argc < 2)
-		look_left();
+	filing_copies(argc < 2);
 	ui_run();
 	boxes_closed();
 	doc_free(doc), lay_free();
