@@ -232,20 +232,26 @@ static NmConn *fresh(const char *type, const char *name)
 	return c;
 }
 
+/* a name for a new interface ("br0", "wg1"...) that no saved connection uses */
+static void free_iface(const char *base, char *out, size_t n)
+{
+	for (int k = 0; k < 100; k++) {
+		snprintf(out, n, "%s%d", base, k);
+		int used = 0;
+		for (int i = 0; i < nsaved; i++)
+			used |= !strcmp(saved[i].iface, out);
+		if (!used)
+			return;
+	}
+}
+
 static void new_wireguard(void)
 {
 	NmConn *c = fresh("wireguard", _("WireGuard VPN"));
 	if (!c)
 		return;
-	char key[45], ifn[16] = "wg0";
-	for (int k = 0; k < 10; k++) {   /* (an interface name not taken yet) */
-		snprintf(ifn, sizeof ifn, "wg%d", k);
-		int used = 0;
-		for (int i = 0; i < nsaved; i++)
-			used |= !strcmp(saved[i].iface, ifn);
-		if (!used)
-			break;
-	}
+	char key[45], ifn[16];
+	free_iface("wg", ifn, sizeof ifn);
 	nmc_set_str(c, "connection", "interface-name", ifn);
 	if (wg_new_private_key(key) == 0)
 		nmc_set_str(c, "wireguard", "private-key", key);
@@ -325,18 +331,6 @@ static void new_mobile(void)
 	props_open_new(c, 0, NULL, NULL);
 }
 
-/* a name for a new interface ("br0", "bond1"...) that no saved connection uses */
-static void free_iface(const char *base, char *out, size_t n)
-{
-	for (int k = 0; k < 100; k++) {
-		snprintf(out, n, "%s%d", base, k);
-		int used = 0;
-		for (int i = 0; i < nsaved; i++)
-			used |= !strcmp(saved[i].iface, out);
-		if (!used)
-			return;
-	}
-}
 
 static void new_bridge(void)
 {
