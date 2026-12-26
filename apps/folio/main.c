@@ -20,8 +20,6 @@
 #include <math.h>
 #include <stdlib.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
-#include <unistd.h>
 
 UiWindow *win;
 Widget *view, *panel, *status;
@@ -813,16 +811,9 @@ static void picture_dialog(void)
 
 void go_uri(const char *u)
 {
-	if (!strncmp(u, "http://", 7) || !strncmp(u, "https://", 8) || !strncmp(u, "mailto:", 7) || !strncmp(u, "ftp://", 6)) {   /* (nothing that would start a program) */
-		pid_t p = fork();
-		if (!p) {
-			if (!fork())
-				setsid(), execlp("xdg-open", "xdg-open", u, (char *)NULL), _exit(127);
-			_exit(0);
-		}
-		if (p > 0)
-			(void)waitpid(p, NULL, 0);
-	} else
+	if (!strncmp(u, "http://", 7) || !strncmp(u, "https://", 8) || !strncmp(u, "mailto:", 7) || !strncmp(u, "ftp://", 6))   /* (nothing that would start a program) */
+		follow_link(u);
+	else
 		status_say(u);
 }
 

@@ -43,16 +43,8 @@ static const struct { const char *n; int c; } names[] = {{"nbsp", 0xa0}, {"amp",
 static void letter(Buf *b, uint32_t c)
 {
 	char t[4];
-	int n = c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
-	if (!c || c > 0x10ffff || (c >= 0xd800 && c < 0xe000))
-		return;
-	if (n == 1)
-		t[0] = (char)c;
-	for (int i = n - 1; n > 1 && i > 0; i--)
-		t[i] = (char)(0x80 | (c & 63)), c >>= 6;
-	if (n > 1)
-		t[0] = (char)((n == 2 ? 0xc0 : n == 3 ? 0xe0 : 0xf0) | c);
-	buf_add(b, t, (size_t)n);
+	if (c && c <= 0x10ffff && (c < 0xd800 || c >= 0xe000))
+		buf_add(b, t, (size_t)utf8_put(c, t));
 }
 
 static void plain(Buf *b, const char *s, const char *e)   /* (with what's written &so; as itself) */

@@ -1109,14 +1109,6 @@ int pdf_rect(Pdf *p, Obj *a, double r[4])
 Obj *pdf_trailer(Pdf *p) { return &p->trailer; }
 Obj *pdf_root(Pdf *p) { return pdf_at(p, &p->trailer, "Root"); }
 
-static int utf8(char *o, uint32_t c)
-{
-	if (c < 0x80) return *o = (char)c, 1;
-	if (c < 0x800) return o[0] = (char)(0xc0 | c >> 6), o[1] = (char)(0x80 | (c & 63)), 2;
-	if (c < 0x10000) return o[0] = (char)(0xe0 | c >> 12), o[1] = (char)(0x80 | (c >> 6 & 63)), o[2] = (char)(0x80 | (c & 63)), 3;
-	return o[0] = (char)(0xf0 | c >> 18), o[1] = (char)(0x80 | (c >> 12 & 63)), o[2] = (char)(0x80 | (c >> 6 & 63)), o[3] = (char)(0x80 | (c & 63)), 4;
-}
-
 static const uint16_t doc_low[8] = {0x2d8, 0x2c7, 0x2c6, 0x2d9, 0x2dd, 0x2db, 0x2da, 0x2dc},
 	doc_high[33] = {0x2022, 0x2020, 0x2021, 0x2026, 0x2014, 0x2013, 0x192, 0x2044, 0x2039, 0x203a, 0x2212, 0x2030, 0x201e, 0x201c, 0x201d, 0x2018, 0x2019, 0x201a, 0x2122, 0xfb01, 0xfb02, 0x141, 0x152, 0x160, 0x178, 0x17d, 0x131, 0x142, 0x153, 0x161, 0x17e, 0xfffd, 0x20ac};
 
@@ -1140,14 +1132,14 @@ char *pdf_text(const Obj *o)
 				continue;
 			}
 			if (c && (c < 0xd800 || c > 0xdfff))
-				k += utf8(t + k, c);
+				k += utf8_put(c, t + k);
 		}
 	} else if (n >= 3 && s[0] == 0xef && s[1] == 0xbb && s[2] == 0xbf)
 		memcpy(t, s + 3, (size_t)n - 3), k = n - 3;
 	else
 		for (int i = 0; i < n; i++)
 			if (s[i])
-				k += utf8(t + k, s[i] >= 0x18 && s[i] < 0x20 ? doc_low[s[i] - 0x18] : s[i] >= 0x80 && s[i] <= 0xa0 ? doc_high[s[i] - 0x80] : s[i]);
+				k += utf8_put(s[i] >= 0x18 && s[i] < 0x20 ? doc_low[s[i] - 0x18] : s[i] >= 0x80 && s[i] <= 0xa0 ? doc_high[s[i] - 0x80] : s[i], t + k);
 	int m = 0;
 	for (int i = 0; i < k; i++)   /* (its lines may end as Acrobat's do, with a return: ours never do) */
 		if (t[i] != '\r')
