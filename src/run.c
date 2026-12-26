@@ -288,21 +288,6 @@ static void run_close(void)
 	XDestroyWindow(dpy, w);   /* (Deskpad lets go of it on the DestroyNotify, like any window) */
 }
 
-static void quote(char *out, size_t n, const char *s)   /* single-quoted for sh */
-{
-	size_t o = 0;
-	out[o++] = '\'';
-	for (; *s && o + 6 < n; s++) {
-		if (*s == '\'') {
-			memcpy(out + o, "'\\''", 4);
-			o += 4;
-		} else
-			out[o++] = *s;
-	}
-	out[o++] = '\'';
-	out[o] = 0;
-}
-
 static void expand_home(char *out, size_t n, const char *s)   /* a leading ~ */
 {
 	const char *home = getenv("HOME");
@@ -325,11 +310,11 @@ static int launch(const char *s, int admin)
 	expand_home(whole, sizeof whole, s);
 	struct stat st;
 	if (strstr(first, "://") || !strncmp(first, "mailto:", 7)) {
-		quote(q, sizeof q, s);
+		shell_quote(q, sizeof q, s);
 		snprintf(cmd, sizeof cmd, "exec xdg-open %s", q);
 	} else if (strchr(whole, '/') && stat(whole, &st) == 0) {
 		/* the whole line is a path (spaces and all): a folder or document opens, a program runs */
-		quote(q, sizeof q, whole);
+		shell_quote(q, sizeof q, whole);
 		if (S_ISDIR(st.st_mode))   /* (Deskpad's explorer, when it's installed) */
 			snprintf(cmd, sizeof cmd, "if command -v deskpad-explorer >/dev/null; then exec deskpad-explorer %s; "
 			                          "else exec xdg-open %s; fi", q, q);
@@ -341,15 +326,15 @@ static int launch(const char *s, int admin)
 		return 0;   /* nothing by that name */
 	if (admin) {
 		char qc[9216], qd[512] = "", qx[2100] = "", ecmd[12288];
-		quote(qc, sizeof qc, cmd);
+		shell_quote(qc, sizeof qc, cmd);
 		const char *disp = getenv("DISPLAY"), *xauth = getenv("XAUTHORITY");
 		size_t o = (size_t)snprintf(ecmd, sizeof ecmd, "exec pkexec env");
 		if (disp && *disp) {
-			quote(qd, sizeof qd, disp);
+			shell_quote(qd, sizeof qd, disp);
 			o += (size_t)snprintf(ecmd + o, o < sizeof ecmd ? sizeof ecmd - o : 0, " DISPLAY=%s", qd);
 		}
 		if (xauth && *xauth) {
-			quote(qx, sizeof qx, xauth);
+			shell_quote(qx, sizeof qx, xauth);
 			o += (size_t)snprintf(ecmd + o, o < sizeof ecmd ? sizeof ecmd - o : 0, " XAUTHORITY=%s", qx);
 		}
 		snprintf(ecmd + o, o < sizeof ecmd ? sizeof ecmd - o : 0, " /bin/sh -c %s", qc);

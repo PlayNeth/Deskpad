@@ -192,25 +192,34 @@ int tb_ql_at(int x, int y)   /* the visible position under (x, y), or -1 */
 
 /* ---- show desktop ---- */
 
-static void minimize_shown(void)
+static int is_shown(const Client *c)
 {
+	return !c->iconic && !c->on_desktop && client_on_desktop(c, cur_desktop);
+}
+
+/* 1: there was something to minimize */
+static int minimize_shown(void)
+{
+	int shown = 0;
+	for (Client *c = clients; c; c = c->next)
+		shown += is_shown(c);
+	if (!shown)
+		return 0;
 	tb_nhidden = 0;
 	/* (top of the stack first, so they come back in the same order) */
 	for (int i = 0; i < nstack && tb_nhidden < 256; i++)
-		if (!stack[i]->iconic && !stack[i]->on_desktop && client_on_desktop(stack[i], cur_desktop))
+		if (is_shown(stack[i]))
 			tb_hidden_by_desk[tb_nhidden++] = stack[i];
 	for (int i = 0; i < tb_nhidden; i++)
 		client_iconify(tb_hidden_by_desk[i]);
+	return 1;
 }
 
 static void restore_hidden(void)
 {
 	for (int i = tb_nhidden - 1; i >= 0; i--) {   /* (bottom first: the top one ends up on top again) */
 		Client *c = tb_hidden_by_desk[i];
-		int tb_alive = 0;
-		for (Client *k = clients; k; k = k->next)
-			tb_alive |= k == c;
-		if (tb_alive && c->iconic)
+		if (client_alive(c) && c->iconic)
 			client_activate(c);
 	}
 	tb_nhidden = 0;
@@ -220,26 +229,16 @@ static void restore_hidden(void)
  * the desktop (the sticky notes) stays: the desktop is what's being shown. */
 void taskbar_show_desktop(void)
 {
-	int shown = 0;
-	for (Client *c = clients; c; c = c->next)
-		shown += !c->iconic && !c->on_desktop && client_on_desktop(c, cur_desktop);
-	if (shown)
-		minimize_shown();
-	else
+	if (!minimize_shown())
 		restore_hidden();
 }
 
 /* Win+M minimizes all shown windows; Win+Shift+M restores them */
 void taskbar_minimize_all(int restore)
 {
-	if (restore) {
+	if (restore)
 		restore_hidden();
-		return;
-	}
-	int shown = 0;
-	for (Client *c = clients; c; c = c->next)
-		shown += !c->iconic && !c->on_desktop && client_on_desktop(c, cur_desktop);
-	if (shown)
+	else
 		minimize_shown();
 }
 
