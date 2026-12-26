@@ -49,6 +49,14 @@ static void tip_hide(TrayIcon *t)
 	t->tip_win = None;
 }
 
+static void tip_due(void *arg) { trayicon_say(arg, NULL, 6000); }
+
+void trayicon_hush(TrayIcon *t)
+{
+	ui_timer_cancel(tip_due, t);
+	tip_hide(t);
+}
+
 static void tip_done(TrayIcon *t)
 {
 	tip_hide(t);
@@ -92,7 +100,7 @@ void trayicon_say(TrayIcon *ti, const char *text, int ms)
 		ti->tip(t, sizeof t);
 	if (!*t)
 		return;
-	tip_hide(ti);
+	trayicon_hush(ti);
 	BFont *f = ui_font(0);
 	int lh = font_height(f), tw = 0, lines = 0, x, y;
 	for (const char *l = t; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL, lines++) {
@@ -115,14 +123,6 @@ void trayicon_say(TrayIcon *ti, const char *text, int ms)
 	dcopy(s.pm, ti->tip_win, draw_gc(), 0, 0, W, H, 0, 0);
 	surface_free(&s);
 	ui_timer(ms, tip_timeout, ti);
-}
-
-static void tip_due(void *arg) { trayicon_say(arg, NULL, 6000); }
-
-void trayicon_hush(TrayIcon *t)
-{
-	ui_timer_cancel(tip_due, t);
-	tip_hide(t);
 }
 
 /* ---------- there, or not ---------- */
