@@ -275,14 +275,10 @@ static void trash_poll(void *arg)
 void desk_reload(void)
 {
 	/* what was selected and focused, by name: still so after */
-	char sel_names[64][NAME_MAX + 1], focus_name[NAME_MAX + 1] = "";
-	int nsel = 0;
-	for (int i = 0; i < desk_nitems && nsel < 64; i++)
-		if (desk_items[i].sel)
-			snprintf(sel_names[nsel++], NAME_MAX + 1, "%s", desk_items[i].name);
+	char focus_name[NAME_MAX + 1] = "";
 	if (desk_focus >= 0 && desk_focus < desk_nitems)
 		snprintf(focus_name, sizeof focus_name, "%s", desk_items[desk_focus].name);
-	static Item keep[MAX_ITEMS];   /* (places of the ones there now: kept as they are) */
+	static Item keep[MAX_ITEMS];   /* (places of the ones there now, and which are selected: kept as they are) */
 	int nkeep = desk_nitems;
 	memcpy(keep, desk_items, sizeof *desk_items * (size_t)desk_nitems);
 	desk_settings();
@@ -379,11 +375,13 @@ void desk_reload(void)
 		desk_save_positions();
 	desk_npending = 0;
 	for (int i = 0; i < desk_nitems; i++) {
-		for (int k = 0; k < nsel; k++)
-			if (!strcmp(desk_items[i].name, sel_names[k]))
+		for (int k = 0; k < nkeep && desk_cfg.icons; k++)   /* (none, when they're not shown) */
+			if (keep[k].sel && !strcmp(desk_items[i].name, keep[k].name))
 				desk_items[i].sel = 1;
 		if (!strcmp(desk_items[i].name, focus_name))
 			desk_focus = i;
+		if (desk_renaming >= 0 && !strcmp(desk_items[i].name, desk_rename_name))
+			desk_renaming = i;
 	}
 	desk_drop_target = -1;
 	desk_redraw();

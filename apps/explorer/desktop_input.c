@@ -26,7 +26,7 @@ enum {
 	M_WALLPAPER, M_SLIDESHOW, M_TEMPLATE = 100
 };
 
-static int menu_item = -1;   /* (the icon the menu's for; -1: the desktop's) */
+static char menu_name[NAME_MAX + 1];   /* (the icon the menu's for: by name, others may come while it's open; "": the desktop's) */
 
 static void line_up(void)
 {
@@ -45,7 +45,11 @@ static void line_up(void)
 static void chosen(UiWindow *uw, int id)
 {
 	(void)uw;
-	int i = menu_item;
+	int i = *menu_name ? desk_nitems - 1 : -1;
+	while (i >= 0 && strcmp(desk_items[i].name, menu_name))
+		i--;
+	if (*menu_name && i < 0)   /* (gone meanwhile) */
+		return;
 	switch (id) {
 	case M_OPEN:
 		desk_open_selected();
@@ -200,7 +204,7 @@ static void desktop_menu(int x_root, int y_root)
 	if (slideshow_on())
 		m[n++] = (UiMenuItem){.label = _("Next Desktop Picture"), .id = M_NEXT_PICTURE};
 	m[n++] = (UiMenuItem){.label = _("Properties"), .id = M_DESK_PROPS};
-	menu_item = -1;
+	menu_name[0] = 0;
 	ui_menu(desk_win, m, n, x_root, y_root, chosen);
 }
 
@@ -250,7 +254,7 @@ static void item_menu(int i, int x_root, int y_root, int extended)
 	m[n++] = (UiMenuItem){.label = _("Rename"), .id = M_RENAME, .disabled = !desk_can_rename()};
 	m[n++] = (UiMenuItem){.separator = 1};
 	m[n++] = (UiMenuItem){.label = _("Properties"), .id = M_PROPS, .disabled = it->kind == D_TRASH};
-	menu_item = i;
+	snprintf(menu_name, sizeof menu_name, "%s", it->name);
 	ui_menu(desk_win, m, n, x_root, y_root, chosen);
 }
 
