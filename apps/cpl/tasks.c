@@ -32,16 +32,6 @@ static SchedTask tasks[MAX_TASKS];
 static int ntasks;
 static int has_systemctl;
 
-static void user_unit_dir(char *out, size_t n)
-{
-	const char *xdg = getenv("XDG_CONFIG_HOME");
-	const char *home = getenv("HOME");
-	if (xdg && xdg[0])
-		snprintf(out, n, "%s/systemd/user", xdg);
-	else
-		snprintf(out, n, "%s/.config/systemd/user", home ? home : "");
-}
-
 static void trim_nl(char *s)
 {
 	size_t l = strlen(s);
@@ -117,7 +107,7 @@ static void refresh_tasks(void)
 	ntasks = 0;
 	has_systemctl = (access("/usr/bin/systemctl", X_OK) == 0 || access("/bin/systemctl", X_OK) == 0);
 	char dir[PATH_MAX];
-	user_unit_dir(dir, sizeof dir);
+	config_user_file(dir, sizeof dir, "systemd/user");
 
 	DIR *d = opendir(dir);
 	if (d) {
@@ -264,7 +254,7 @@ static void do_delete(int yes, void *arg)
 	sys_capture_argv(av_dis, out, sizeof out);
 
 	char dir[PATH_MAX], p[PATH_MAX + 256];
-	user_unit_dir(dir, sizeof dir);
+	config_user_file(dir, sizeof dir, "systemd/user");
 	snprintf(p, sizeof p, "%s/%s.timer", dir, unit);
 	unlink(p);
 	snprintf(p, sizeof p, "%s/%s.service", dir, unit);
@@ -354,7 +344,7 @@ static void on_new_ok(Widget *wd)
 	if (!slug[0]) snprintf(slug, sizeof slug, "task-%ld", (long)getpid());
 
 	char dir[PATH_MAX], spath[PATH_MAX + 128], tpath[PATH_MAX + 128], unit[96];
-	user_unit_dir(dir, sizeof dir);
+	config_user_file(dir, sizeof dir, "systemd/user");
 	for (int i = 1; ; i++) {   /* (another task's name comes out the same: numbered, that one stays) */
 		int k = snprintf(unit, sizeof unit, "deskpad-task-%s", slug);
 		if (i > 1)

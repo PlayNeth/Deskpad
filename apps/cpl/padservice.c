@@ -9,7 +9,6 @@
 #include "cpl.h"
 #include "padcfg.h"
 
-#include <X11/Xatom.h>
 #include <X11/cursorfont.h>
 #include <limits.h>
 #include <signal.h>
@@ -207,31 +206,6 @@ static void recent_chosen(Widget *wd)
 static int picking;
 static Cursor cross;
 
-static Window client_of(Display *d, Window w)
-{
-	Atom wm_state = XInternAtom(d, "WM_STATE", True), type;
-	int fmt;
-	unsigned long items, after;
-	unsigned char *data = NULL;
-	if (wm_state && XGetWindowProperty(d, w, wm_state, 0, 0, False, AnyPropertyType, &type, &fmt, &items, &after,
-	                                   &data) == Success && type != None) {
-		if (data)
-			XFree(data);
-		return w;
-	}
-	if (data)
-		XFree(data);
-	Window root, parent, *kids = NULL, found = None;
-	unsigned nk;
-	if (!XQueryTree(d, w, &root, &parent, &kids, &nk))
-		return None;
-	for (unsigned i = 0; i < nk && !found; i++)
-		found = client_of(d, kids[i]);
-	if (kids)
-		XFree(kids);
-	return found;
-}
-
 static int pick_hook(XEvent *e)
 {
 	if (!picking || (e->type != ButtonPress && e->type != KeyPress))
@@ -241,7 +215,7 @@ static int pick_hook(XEvent *e)
 	XUngrabPointer(d, CurrentTime);
 	XUngrabKeyboard(d, CurrentTime);
 	if (e->type == ButtonPress && e->xbutton.subwindow && dlg) {
-		Window w = client_of(d, e->xbutton.subwindow);
+		Window w = cpl_client_window(d, e->xbutton.subwindow, 0);
 		char names[8][128], t[256] = "";
 		int n = w ? padcfg_window_names(d, w, names, 8) : 0;
 		padcfg_names_text(names, n, t, sizeof t);

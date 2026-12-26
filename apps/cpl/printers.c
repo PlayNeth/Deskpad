@@ -43,18 +43,6 @@ static char dev_uris[MAX_DEVS][256];
 static int ndevs;
 static int cups_installed;
 
-static int has_tool(const char *name)
-{
-	const char *dirs[] = {"/usr/bin", "/usr/sbin", "/bin", "/sbin", "/usr/local/bin", NULL};
-	char p[256];
-	for (int i = 0; dirs[i]; i++) {
-		snprintf(p, sizeof p, "%s/%s", dirs[i], name);
-		if (access(p, X_OK) == 0)
-			return 1;
-	}
-	return 0;
-}
-
 static void set_status(const char *msg)
 {
 	if (status_lbl) {
@@ -117,7 +105,7 @@ static void refresh_printers(void)
 {
 	nprinters = 0;
 	njobs = 0;
-	cups_installed = has_tool("lpstat");
+	cups_installed = config_in_path("lpstat");
 	if (!cups_installed) {
 		if (plist) ui_set_items(plist, NULL, 0);
 		if (jlist) ui_set_items(jlist, NULL, 0);

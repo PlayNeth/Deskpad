@@ -21,27 +21,6 @@ enum { FIX_CSS = 1, FIX_LINK = 2, FIX_FLATPAK = 4 };
 
 /* ---------- the window clicked ---------- */
 
-/* the window a program made (WM_STATE: what Deskpad frames), at or under w */
-static Window client_of(Display *d, Window w, int depth)
-{
-	Atom ws = XInternAtom(d, "WM_STATE", False), type = None;
-	int fmt;
-	unsigned long n, after;
-	unsigned char *v = NULL;
-	if (XGetWindowProperty(d, w, ws, 0, 0, False, AnyPropertyType, &type, &fmt, &n, &after, &v) == Success && v)
-		XFree(v);
-	if (type != None)
-		return w;
-	Window r, p, *kids = NULL, found = None;
-	unsigned nk = 0;
-	if (depth < 4 && XQueryTree(d, w, &r, &p, &kids, &nk))
-		for (unsigned i = 0; i < nk && !found; i++)
-			found = client_of(d, kids[i], depth + 1);
-	if (kids)
-		XFree(kids);
-	return found;
-}
-
 /* a crosshair until a window's clicked (Esc: none); its program's pid, its class as the name */
 static int pick(char *name, size_t n)
 {
@@ -67,7 +46,7 @@ static int pick(char *name, size_t n)
 	XUngrabKeyboard(d, CurrentTime);
 	XUngrabPointer(d, CurrentTime);
 	XFlush(d);
-	Window w = target ? client_of(d, target, 0) : None;
+	Window w = target ? cpl_client_window(d, target, 0) : None;
 	if (!w)
 		return target ? 0 : -1;
 	XClassHint ch = {0};

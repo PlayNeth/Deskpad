@@ -77,6 +77,8 @@ void logoff_dialog_open(void);     /* `deskpad-control logoff`: are you sure? */
 
 /* sys.c: commands and files; logind and power profiles (D-Bus) */
 void cpl_draw_status(Widget *wd, Surface *s);
+/* the window a program made (WM_STATE: what Deskpad frames), at or under w (a window clicked on the root); depth: 0 */
+Window cpl_client_window(Display *d, Window w, int depth);
 void sys_shell(const char *cmd);                             /* a shell line, on its own (as sys_spawn) */
 void sys_capture(const char *cmd, char *out, size_t n);      /* what a command says (the C locale; 3 s at most) */
 void sys_capture_argv(char *const argv[], char *out, size_t n);   /* the same without a shell, and no limit: argv says one */
