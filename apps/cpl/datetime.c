@@ -224,6 +224,15 @@ static void time_edited(Widget *wd)
 	ui_sheet_changed(sheet);
 }
 
+static void show_day(const struct tm *tm)   /* (today, until another day is picked) */
+{
+	if (tm->tm_mday == sel_d && tm->tm_mon == sel_m && tm->tm_year + 1900 == sel_y)
+		return;
+	sel_y = tm->tm_year + 1900, sel_m = tm->tm_mon, sel_d = tm->tm_mday;
+	month_c->value = sel_m, year_c->value = sel_y - 1970;
+	ui_damage(month_c), ui_damage(year_c), ui_damage(cal);
+}
+
 static void tick(void *arg)   /* (the clock goes on, until the time is being set) */
 {
 	(void)arg;
@@ -232,6 +241,8 @@ static void tick(void *arg)   /* (the clock goes on, until the time is being set
 	time_t now = time(NULL);
 	struct tm tm;
 	localtime_r(&now, &tm);
+	if (!date_dirty)
+		show_day(&tm);
 	if (!time_dirty) {
 		shown_h = tm.tm_hour;
 		shown_m = tm.tm_min;
@@ -280,10 +291,12 @@ static void show_state(void)
 	                        _("Waiting to reach a time server..."));
 	if (!rtc_dirty)
 		rtc_check->value = local_rtc;
-	if (!zone_dirty)
+	if (!zone_dirty) {
+		zone_c->value = -1;   /* (one that isn't listed: none, rather than the first) */
 		for (int i = 0; i < nzones; i++)
 			if (!strcmp(zones[i].name, tz_now))
 				zone_c->value = i;
+	}
 	ui_redraw(sheet->win);
 }
 
@@ -292,6 +305,7 @@ static void td_changed(void *arg)
 	(void)arg;
 	if (!sheet)
 		return;
+	tzset();   /* (another zone: localtime_r goes on in the one it knew without this) */
 	read_state();
 	show_state();
 }
