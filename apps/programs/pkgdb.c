@@ -743,9 +743,11 @@ int pkgdb_updates_load(char **repo, char **aur, time_t *when)
 	return 1;
 }
 
+enum { MAX_DEPTH = 64 };   /* (folders in folders: a program's source goes past twenty) */
+
 static long long dir_size_rec(const char *dir, int depth)
 {
-	if (depth > 16)
+	if (depth > MAX_DEPTH)
 		return 0;
 	DIR *d = opendir(dir);
 	if (!d)
@@ -957,13 +959,15 @@ long long pkgdb_cache_freeable(const char *dir, const PkgList *installed, int ke
 
 static int rm_rec(const char *path, int depth)
 {
-	if (depth > 16)
+	if (depth > MAX_DEPTH)
 		return -1;
 	struct stat st;
 	if (lstat(path, &st) != 0)
 		return -1;
 	if (!S_ISDIR(st.st_mode))
 		return unlink(path);
+	if ((st.st_mode & 0700) != 0700)   /* (Go keeps what it downloads in folders that can't be written in) */
+		chmod(path, 0700);
 	DIR *d = opendir(path);
 	if (!d)
 		return -1;
