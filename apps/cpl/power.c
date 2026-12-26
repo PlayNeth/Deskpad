@@ -113,12 +113,11 @@ static void helper_done(int code, const char *out, void *arg)
 {
 	(void)arg;
 	helper_running = 0;
-	if (code == 126 || code == 127) {   /* (pkexec: the password dialog dismissed; or no pkexec) */
-		was_power[0] = was_sleep[0] = was_lid[0] = 0;
+	if (code != 0)
+		was_power[0] = 0;   /* (not changed after all: the next Apply tries again, all three of them) */
+	if (code == 126 || code == 127)   /* (pkexec: the password dialog dismissed; or no pkexec) */
 		return;
-	}
 	if (code != 0) {
-		was_power[0] = was_sleep[0] = was_lid[0] = 0;   /* (not changed after all: the next Apply tries again) */
 		char msg[700];
 		snprintf(msg, sizeof msg, _("The power button settings couldn't be changed.\n\n%s"), out);
 		ui_message(_("Power Options"), msg);
@@ -127,20 +126,18 @@ static void helper_done(int code, const char *out, void *arg)
 
 static void run_helper(const char *power, const char *sleep_, const char *lid)
 {
-	if (helper_running || access(HELPER, X_OK) != 0) {
-		if (!helper_running)
-			ui_message(_("Power Options"), _("The power button settings need deskpad-power-helper, which isn't installed."));
+	if (access(HELPER, X_OK) != 0) {
+		ui_message(_("Power Options"), _("The power button settings need deskpad-power-helper, which isn't installed."));
 		return;
 	}
-	/* only what differs from logind's own defaults is written */
+	/* (each said, logind's own default too: another of its files may say something else. The lid only where there's one,
+	   or where it isn't at its default) */
 	char a[3][64];
 	char *argv[8] = {"pkexec", HELPER, "logind", NULL};
 	int n = 3;
-	if (strcmp(power, "poweroff"))
-		snprintf(a[0], sizeof a[0], "HandlePowerKey=%s", power), argv[n++] = a[0];
-	if (strcmp(sleep_, "suspend"))
-		snprintf(a[1], sizeof a[1], "HandleSuspendKey=%s", sleep_), argv[n++] = a[1];
-	if (strcmp(lid, "suspend"))
+	snprintf(a[0], sizeof a[0], "HandlePowerKey=%s", power), argv[n++] = a[0];
+	snprintf(a[1], sizeof a[1], "HandleSuspendKey=%s", sleep_), argv[n++] = a[1];
+	if (have_lid || strcmp(lid, "suspend"))
 		snprintf(a[2], sizeof a[2], "HandleLidSwitch=%s", lid), argv[n++] = a[2];
 	argv[n] = NULL;
 	if (sys_run_bg(argv, helper_done, NULL) == 0)
@@ -384,6 +381,8 @@ static void apply(UiWindow *uw)
 	/* the buttons: logind's, through the helper (only when they changed: it asks for the password) */
 	const char *logind_power = ask ? "ignore" : pw;   /* (asking: logind leaves the button to Deskpad) */
 	const char *sl = action_of(sleep_c, sleep_actions, nsleep), *ld = have_lid ? action_of(lid_c, lid_actions, nlid) : was_lid;
+	if (helper_running)   /* (the last change still waits for its password: this one's for the next Apply) */
+		return;
 	if (strcmp(logind_power, was_power) || strcmp(sl, was_sleep) || strcmp(ld, was_lid)) {
 		run_helper(logind_power, sl, ld);
 		snprintf(was_power, sizeof was_power, "%s", logind_power);
