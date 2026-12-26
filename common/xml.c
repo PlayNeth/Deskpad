@@ -1,5 +1,6 @@
 /* Reading XML (see xml.h). No DTDs, so no entities but the five and the numbered ones: nothing can be made to grow. */
 #include "xml.h"
+#include "util.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -59,10 +60,7 @@ static size_t unescape(char *s, size_t n)
 			*o++ = *e++;
 			continue;
 		}
-		if (c < 0x80) *o++ = (char)c;
-		else if (c < 0x800) *o++ = (char)(0xc0 | c >> 6), *o++ = (char)(0x80 | (c & 63));
-		else if (c < 0x10000) *o++ = (char)(0xe0 | c >> 12), *o++ = (char)(0x80 | (c >> 6 & 63)), *o++ = (char)(0x80 | (c & 63));
-		else *o++ = (char)(0xf0 | c >> 18), *o++ = (char)(0x80 | (c >> 12 & 63)), *o++ = (char)(0x80 | (c >> 6 & 63)), *o++ = (char)(0x80 | (c & 63));
+		o += utf8_put((uint32_t)c, o);
 		e = semi + 1;
 	}
 	return (size_t)(o - s);

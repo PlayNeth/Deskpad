@@ -224,7 +224,7 @@ static int hex4(const char *p, unsigned *v)
 {
 	*v = 0;
 	for (int i = 0; i < 4; i++) {
-		int c = p[i], d = c >= '0' && c <= '9' ? c - '0' : (c | 32) >= 'a' && (c | 32) <= 'f' ? (c | 32) - 'a' + 10 : -1;
+		int d = hexval(p[i]);
 		if (d < 0)
 			return 0;
 		*v = *v << 4 | (unsigned)d;
@@ -257,15 +257,7 @@ static int js_string(Js *j, char *out, size_t n)
 					c = ' ';
 			} else
 				c = c == 'n' || c == 't' || c == 'r' || c == 'b' || c == 'f' ? ' ' : c;
-			if (c < 0x80)
-				b[0] = (char)c;
-			else if (c < 0x800)
-				b[0] = (char)(0xc0 | c >> 6), b[1] = (char)(0x80 | (c & 0x3f)), l = 2;
-			else if (c < 0x10000)
-				b[0] = (char)(0xe0 | c >> 12), b[1] = (char)(0x80 | (c >> 6 & 0x3f)), b[2] = (char)(0x80 | (c & 0x3f)), l = 3;
-			else
-				b[0] = (char)(0xf0 | c >> 18), b[1] = (char)(0x80 | (c >> 12 & 0x3f)), b[2] = (char)(0x80 | (c >> 6 & 0x3f)),
-				b[3] = (char)(0x80 | (c & 0x3f)), l = 4;
+			l = utf8_put(c, b);
 		} else {
 			b[0] = (char)c;
 			int more = c >= 0xf0 ? 3 : c >= 0xe0 ? 2 : c >= 0xc0 ? 1 : 0;
