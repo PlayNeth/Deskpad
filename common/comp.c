@@ -699,10 +699,11 @@ static struct {
 	int *list, count, next;
 } pool = {PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER, PTHREAD_COND_INITIALIZER, 0, 0, 0, 0, NULL, NULL, 0, 0};
 
-static int take(void)
+static int take(CompImage **ci)   /* (and whose it is: a thread woken late may find another picture's tiles there) */
 {
 	pthread_mutex_lock(&pool.m);
 	int i = pool.next < pool.count ? pool.list[pool.next++] : -1;
+	*ci = pool.ci;
 	pthread_mutex_unlock(&pool.m);
 	return i;
 }
@@ -728,9 +729,9 @@ static void *worker(void *arg)
 			pthread_cond_wait(&pool.go, &pool.m);
 		seen = pool.gen;
 		pool.busy++;
-		CompImage *ci = pool.ci;
 		pthread_mutex_unlock(&pool.m);
-		for (int i; (i = take()) >= 0;)
+		CompImage *ci;
+		for (int i; (i = take(&ci)) >= 0;)
 			work(ci, i);
 		pthread_mutex_lock(&pool.m);
 		if (--pool.busy == 0)
@@ -803,7 +804,7 @@ static void bring_up_to_date(CompImage *ci, int x, int y, int w, int h)
 	pool.gen++;
 	pthread_cond_broadcast(&pool.go);
 	pthread_mutex_unlock(&pool.m);
-	for (int i; (i = take()) >= 0;)
+	for (int i; (i = take(&ci)) >= 0;)
 		work(ci, i);
 	pthread_mutex_lock(&pool.m);
 	while (pool.busy > 0 || pool.next < pool.count)
