@@ -194,18 +194,6 @@ static void udev_of(const char *dev, char *fs, size_t fn, char *label, size_t ln
 		fclose(f);
 }
 
-static void unescape(char *s)   /* (mountinfo's "\040" for a space) */
-{
-	char *o = s;
-	for (; *s; s++)
-		if (s[0] == '\\' && isdigit((unsigned char)s[1]) && isdigit((unsigned char)s[2]) && isdigit((unsigned char)s[3])) {
-			*o++ = (char)((s[1] - '0') * 64 + (s[2] - '0') * 8 + (s[3] - '0'));
-			s += 3;
-		} else
-			*o++ = *s;
-	*o = 0;
-}
-
 static Vol *vol_by_dev(const char *dev)
 {
 	for (int i = 0; i < nvols; i++)
@@ -248,8 +236,8 @@ static void vols_load(void)
 		int known = 0;
 		for (size_t i = 0; i < sizeof kinds / sizeof *kinds; i++)
 			known |= !strcmp(fs, kinds[i]);
-		unescape(mount);
-		unescape(dev);
+		mount_unescape(mount, mount, sizeof mount);
+		mount_unescape(dev, dev, sizeof dev);
 		if (!known || strncmp(dev, "/dev/", 5) || strlen(dev) >= sizeof vols[0].dev || vol_by_dev(dev))
 			continue;   /* (the first mount of a device is the one shown) */
 		Vol *v = &vols[nvols++];
