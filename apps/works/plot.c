@@ -149,7 +149,7 @@ static void text(const Pen *q, Face *f, double size, double x, double y, int al,
 	paper_text(q->p, f, size, x - w * al / 2, y, c, s, -1);
 }
 
-static void cut(Face *f, double size, char *s, double w)   /* ("...": as much as there's room for) */
+static void cut(Face *f, double size, char *s, size_t most, double w)   /* ("...": as much as there's room for; most: how much s can hold) */
 {
 	size_t n = strlen(s);
 	if (face_width(f, size, s, -1) <= w)
@@ -157,6 +157,8 @@ static void cut(Face *f, double size, char *s, double w)   /* ("...": as much as
 	while (n > 0) {
 		while (n > 0 && ((unsigned char)s[--n] & 0xc0) == 0x80)
 			;
+		if (n + 4 > most)
+			continue;
 		strcpy(s + n, "\xe2\x80\xa6");
 		if (face_width(f, size, s, -1) <= w)
 			return;
@@ -483,9 +485,9 @@ static void plotted(const Pen *q, const Plot *c, const Group *g, int ng, const R
 		double t = f.edge ? x + f.w * j / (c->n - 1) : (bars ? y : x) + (j + 0.5) * each;
 		category(c, j, b, sizeof b);
 		if (bars)
-			cut(q->f, size, b, nw), text(q, q->f, size, x - pad, t + size * 0.35, 2, q->ink, b);
+			cut(q->f, size, b, sizeof b, nw), text(q, q->f, size, x - pad, t + size * 0.35, 2, q->ink, b);
 		else if (turned)
-			cut(q->f, size, b, nw), paper_turned(p, q->f, size, t + size * 0.35, y1 + pad + face_width(q->f, size, b, -1), q->ink, b, -1);
+			cut(q->f, size, b, sizeof b, nw), paper_turned(p, q->f, size, t + size * 0.35, y1 + pad + face_width(q->f, size, b, -1), q->ink, b, -1);
 		else
 			text(q, q->f, size, t, y1 + pad + face_ascent(q->f, size), 1, q->ink, b);
 	}
@@ -548,7 +550,7 @@ static void radar(const Pen *q, const Plot *c, const Group *g, const Reach *d, d
 		tick_text(c, a.lo + i * a.step, a.step, d->fmt, b, sizeof b), text(q, q->f, size, cx - pad, cy - value_at(&a, a.lo + i * a.step, 0, r) + size * 0.35, 2, q->ink, b);
 	for (int j = 0; names && j < c->n; j += step) {
 		double s = sin(j * turn), up = cos(j * turn);
-		AT(0, j, r + pad), category(c, j, b, sizeof b), cut(q->f, size, b, most + 0.5);
+		AT(0, j, r + pad), category(c, j, b, sizeof b), cut(q->f, size, b, sizeof b, most + 0.5);
 		text(q, q->f, size, v[0], v[1] + size * 0.35 - up * lh * 0.5, s > 0.05 ? 0 : s < -0.05 ? 2 : 1, q->ink, b);
 	}
 #undef AT
@@ -584,7 +586,7 @@ void plot_draw(Paper *p, const Plot *c, double x, double y, double w, double h, 
 	if (c->title && *c->title) {
 		double s = c->head * k;
 		snprintf(b, sizeof b, "%s", c->title);
-		cut(q.b, s, b, x1 - x0);
+		cut(q.b, s, b, sizeof b, x1 - x0);
 		text(&q, q.b, s, x + w / 2, y0 + face_ascent(q.b, s), 1, ink, b);
 		y0 += face_height(q.b, s) + pad * 0.6;
 	}
@@ -615,7 +617,7 @@ void plot_draw(Paper *p, const Plot *c, double x, double y, double w, double h, 
 			int fit = (int)((y1 - y0) / (lh * 1.25)), m = n < fit ? n : fit;
 			double ly = y0 + (y1 - y0 - m * lh * 1.25) / 2, lx = x1 - most - box - 5 * q.k;
 			for (int i = 0; i < m; i++, ly += lh * 1.25) {
-				key_name(c, round, i, b, sizeof b), cut(q.f, q.size, b, most + 0.5);
+				key_name(c, round, i, b, sizeof b), cut(q.f, q.size, b, sizeof b, most + 0.5);
 				paper_fill(p, lx, ly + (lh - box) / 2, box, box, round ? slice_color(c, i) : series_color(c, i));
 				text(&q, q.f, q.size, lx + box + 5 * q.k, ly + face_ascent(q.f, q.size), 0, ink, b);
 			}
