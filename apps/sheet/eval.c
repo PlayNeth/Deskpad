@@ -123,19 +123,27 @@ static int utf8(const char *s, const char *end, int *cp)
 	return n;
 }
 
-static int text_cmp(const char *a, size_t na, const char *b, size_t nb)   /* (capitals or not) */
+static int bare(int c)   /* (a small letter without its accent) */
+{
+	static const char of[] = "aaaaaaaceeeeiiiidnooooo\367ouuuuypy";   /* (from à to ÿ; ÷ is itself) */
+	return c >= 0xe0 && c < 0x100 ? (unsigned char)of[c - 0xe0] : c;
+}
+
+static int text_cmp(const char *a, size_t na, const char *b, size_t nb)   /* (capitals or not; accents only where nothing else tells them apart: Água before Banana) */
 {
 	const char *ea = a + na, *eb = b + nb;
+	int near = 0;
 	while (a < ea && b < eb) {
 		int x, y;
 		a += utf8(a, ea, &x), b += utf8(b, eb, &y);
 		if (x != y) {
 			x = x < 128 ? tolower(x) : (int)towlower((wint_t)x), y = y < 128 ? tolower(y) : (int)towlower((wint_t)y);
-			if (x != y)
-				return x < y ? -1 : 1;
+			if (bare(x) != bare(y))
+				return bare(x) < bare(y) ? -1 : 1;
+			near = near ? near : (x > y) - (x < y);
 		}
 	}
-	return (a < ea) - (b < eb);
+	return a < ea ? 1 : b < eb ? -1 : near;
 }
 
 static int near_same(double a, double b) { return a == b || fabs(a - b) < fabs(a) * 3.6e-15; }   /* (0.1 + 0.2 is 0.3) */
