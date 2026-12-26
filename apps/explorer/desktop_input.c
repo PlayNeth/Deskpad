@@ -580,7 +580,7 @@ int desk_on_key(UiWindow *uw, KeySym sym, unsigned state)
 	default:
 		if (ctrl && (sym == XK_a || sym == XK_A)) {
 			for (int i = 0; i < desk_nitems; i++)
-				desk_items[i].sel = 1;
+				desk_items[i].sel = desk_cfg.icons;
 			desk_redraw();
 			return 1;
 		}
@@ -618,7 +618,7 @@ int desk_on_key(UiWindow *uw, KeySym sym, unsigned state)
 		}
 		return 0;
 	}
-	if (to >= 0) {
+	if (to >= 0 && desk_cfg.icons) {
 		if (!ctrl)
 			desk_select_none();
 		desk_items[to].sel = 1;

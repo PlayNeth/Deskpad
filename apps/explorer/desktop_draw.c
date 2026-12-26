@@ -218,7 +218,7 @@ void desk_band_select(int add)
 	for (int i = 0; i < desk_nitems; i++) {
 		const Item *it = &desk_items[i];
 		int ix = it->x + (CELL_W - ICON) / 2, iy = it->y + 2;
-		int in = ix + ICON > x0 && ix < x1 && iy + ICON + 16 > y0 && iy < y1;
+		int in = desk_cfg.icons && ix + ICON > x0 && ix < x1 && iy + ICON + 16 > y0 && iy < y1;
 		desk_items[i].sel = in || (add && desk_items[i].sel);
 	}
 }
