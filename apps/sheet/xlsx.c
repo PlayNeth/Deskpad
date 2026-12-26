@@ -841,7 +841,8 @@ static void write_styles(const Book *b, ZipOut *z, int old)   /* (old: its file'
 	static const char *const line[] = {"", "thin", "medium", "thick", "dashed", "dotted", "double"}, *const side[] = {"left", "right", "top", "bottom"};
 	static const int as[4] = {B_LEFT, B_RIGHT, B_TOP, B_BOTTOM};
 	zip_begin(z, "xl/styles.xml", 1);
-	zip_printf(z, "%s<styleSheet " NS "><numFmts count=\"%d\">%s", decl, b->nfmt + (old ? b->nold_fmt : 0), old && b->old_fmt ? b->old_fmt : "");
+	zip_printf(z, "%s<styleSheet " NS "><numFmts count=\"%d\">", decl, b->nfmt + (old ? b->nold_fmt : 0));
+	zip_put(z, old && b->old_fmt ? b->old_fmt : "");   /* (however long they are) */
 	for (int i = 0; i < b->nfmt; i++) {
 		zip_printf(z, "<numFmt numFmtId=\"%d\" formatCode=\"", b->fmt0 + i);
 		zip_text(z, *b->fmt[i] ? b->fmt[i] : "General", strlen(*b->fmt[i] ? b->fmt[i] : "General"));

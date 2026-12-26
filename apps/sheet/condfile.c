@@ -354,7 +354,7 @@ void dxfs_out(const Book *b, ZipOut *z, int old)   /* (in the order the sheets' 
 	int n = old ? b->nold_dxf : 0;
 	for (int pass = 0; pass < 2; pass++) {
 		if (pass)
-			zip_printf(z, "<dxfs count=\"%d\">%s", n, old && b->nold_dxf ? b->old_dxf : "");
+			zip_printf(z, "<dxfs count=\"%d\">", n), zip_put(z, old && b->nold_dxf ? b->old_dxf : "");
 		for (int i = 0; i < b->ntab; i++) {
 			const Tab *t = b->tab[b->order[i]];
 			for (int k = 0; k < t->ncond; k++)

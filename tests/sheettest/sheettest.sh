@@ -66,6 +66,23 @@ with zipfile.ZipFile("box.xlsx", "w") as z:
         z.writestr(n, src.read(n).replace(b"</worksheet>", b'<drawing r:id="rId1"/></worksheet>'))
     z.writestr("xl/worksheets/_rels/sheet1.xml.rels", rel)
     z.writestr("xl/drawings/drawing1.xml", b'<xdr:wsDr xmlns:xdr="x"><xdr:twoCellAnchor><xdr:sp/></xdr:twoCellAnchor></xdr:wsDr>')
+# (a pivot table that asks for the last of many looks: all of them go back into the file)
+R = b'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">%s</Relationships>'
+one = b'<Relationship Id="p1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/%s" Target="%s"/>'
+main = b'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+cache = one % (b"pivotCacheDefinition", b"pivotCache/pivotCacheDefinition1.xml")
+with zipfile.ZipFile("pivot.xlsx", "w") as z:
+    for n in src.namelist():
+        d = src.read(n)
+        d = d.replace(b"</workbook>", b'<pivotCaches><pivotCache cacheId="1" r:id="p1"/></pivotCaches></workbook>') if n == "xl/workbook.xml" else d
+        if n == "xl/styles.xml":
+            i = d.index(b"</cellStyles>") + 13
+            d = d[:i] + b'<dxfs count="99">' + b'<dxf><font><b/><color rgb="FF112233"/></font></dxf>' * 99 + b"</dxfs></styleSheet>"
+        z.writestr(n, d.replace(b"</Relationships>", cache + b"</Relationships>") if n == "xl/_rels/workbook.xml.rels" else d)
+    z.writestr("xl/worksheets/_rels/sheet1.xml.rels", R % (one % (b"pivotTable", b"../pivotTables/pivotTable1.xml")))
+    z.writestr("xl/pivotTables/_rels/pivotTable1.xml.rels", R % (one % (b"pivotCacheDefinition", b"../pivotCache/pivotCacheDefinition1.xml")))
+    z.writestr("xl/pivotTables/pivotTable1.xml", b'<pivotTableDefinition %s cacheId="1"><location ref="A1:A1"/><formats count="1"><format dxfId="98"/></formats></pivotTableDefinition>' % main)
+    z.writestr("xl/pivotCache/pivotCacheDefinition1.xml", b'<pivotCacheDefinition %s><cacheSource type="worksheet"><worksheetSource ref="A1:A1" sheet="S1"/></cacheSource></pivotCacheDefinition>' % main)
 P
 cat > files.txt <<'F'
 no|nosheet.xlsx
@@ -101,6 +118,8 @@ load|styled.xlsx
 lost|
 load|box.xlsx
 lost|shapes
+load|pivot.xlsx
+save|pivot2.xlsx
 load|numbers.xlsx
 is|A1|Aé😀_x0041_ _x12_
 F
@@ -111,5 +130,8 @@ s = zipfile.ZipFile("kept2.xlsx").read("xl/styles.xml").decode()
 for t in ('<u val="double"/>', ' diagonalUp="1"', '<diagonal style="thin"><color rgb="FF112233"/>', ' textRotation="90"', ' indent="2"', ' shrinkToFit="1"'):
     if t not in s:
         print("not kept in an .xlsx:", t)
+n = zipfile.ZipFile("pivot2.xlsx").read("xl/styles.xml").count(b"<dxf>")
+if n != 99:
+    print("a pivot table's looks:", n, "of 99")
 P
 exit $r
