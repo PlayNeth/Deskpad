@@ -182,7 +182,7 @@ static void refresh_tasks(void)
 		items[i] = rows[i];
 	}
 	if (tlist) {
-		ui_set_items(tlist, items, ntasks);
+		ui_list_refill(tlist, items, ntasks);
 		tlist->value = (prev >= 0 && prev < ntasks) ? prev : (ntasks > 0 ? 0 : -1);
 	}
 

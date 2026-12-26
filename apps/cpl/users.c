@@ -270,7 +270,7 @@ static void fill_list(const char *keep)
 		snprintf(inames[i], sizeof inames[i], "%s", pic ? pic : "avatar-default");
 		icons[i] = inames[i];
 	}
-	ui_set_items(list, items, nusers);
+	ui_list_refill(list, items, nusers);
 	ui_set_item_icons(list, icons, nusers);
 	list->value = -1;
 	for (int i = 0; i < nusers; i++)

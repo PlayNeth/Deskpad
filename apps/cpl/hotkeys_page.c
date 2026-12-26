@@ -80,7 +80,7 @@ static void fill_list(void)
 		items[HK_NACTIONS + i] = rows[HK_NACTIONS + i];
 	}
 	int keep = list->value;
-	ui_set_items(list, items, n);
+	ui_list_refill(list, items, n);
 	list->value = keep >= 0 && keep < n ? keep : 0;
 }
 

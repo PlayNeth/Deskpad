@@ -139,7 +139,7 @@ static void fill_rows(Editor *e)
 			snprintf(rows[i], 400, "%s\t%s\t%s", name, mine ? mine : _("(default)"), now);
 	}
 	int keep = e->list->value;
-	ui_set_items(e->list, (const char *const *)rows, n);
+	ui_list_refill(e->list, (const char *const *)rows, n);
 	for (int i = 0; i < n; i++)
 		free(rows[i]);
 	free(rows);

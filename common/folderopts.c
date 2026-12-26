@@ -122,7 +122,7 @@ static void fill_types(void)
 			snprintf(rows[i], len, "%s\t%s\t%s", up, mime_describe(types[i]), a ? a->name : "");
 	}
 	if (rows) {
-		ui_set_items(types_list, (const char *const *)rows, ntypes);
+		ui_list_refill(types_list, (const char *const *)rows, ntypes);
 		for (int i = 0; i < ntypes; i++)
 			free(rows[i]);
 		free(rows);

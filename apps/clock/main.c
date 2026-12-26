@@ -314,7 +314,7 @@ static void fill_alarms(void)
 		checks[i] = (char)alarms[i].on;
 	}
 	int v = a_list->value;
-	ui_set_items(a_list, items, nalarms);
+	ui_list_refill(a_list, items, nalarms);
 	ui_set_item_icons(a_list, icons, nalarms);
 	a_list->value = v < nalarms ? v : nalarms - 1;
 	a_edit->disabled = a_del->disabled = a_list->value < 0;

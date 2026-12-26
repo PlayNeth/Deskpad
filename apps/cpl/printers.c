@@ -201,7 +201,7 @@ static void refresh_printers(void)
 		items[i] = rows[i];
 	}
 	if (plist) {
-		ui_set_items(plist, items, nprinters);
+		ui_list_refill(plist, items, nprinters);
 		plist->value = (prev >= 0 && prev < nprinters) ? prev : (nprinters > 0 ? 0 : -1);
 	}
 	rebuild_jobs_view();

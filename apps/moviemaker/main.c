@@ -144,7 +144,7 @@ static void media_refill(void)
 			icons[i] = mi && mi->ok && !mi->info.has_video ? "audio-x-generic"
 			         : mi && mi->ok && mi->info.still ? "image-x-generic" : "video-x-generic";
 	}
-	ui_set_items(mlist, items, P.nmedia);
+	ui_list_refill(mlist, items, P.nmedia);
 	ui_set_item_icons(mlist, icons, P.nmedia);
 	free(items), free(icons);
 	ui_damage(mlist);

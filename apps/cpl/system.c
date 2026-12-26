@@ -289,7 +289,7 @@ static void fill_startup(int keep)
 	for (int i = 0; ok && i < nstarts; i++)
 		ok = rows[i] != NULL;
 	if (ok)
-		ui_set_items(start_list, (const char *const *)rows, nstarts);
+		ui_list_refill(start_list, (const char *const *)rows, nstarts);
 	if (icons)
 		ui_set_item_icons(start_list, icons, nstarts);
 	for (int i = 0; rows && i < nstarts; i++)

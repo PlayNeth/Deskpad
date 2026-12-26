@@ -562,7 +562,7 @@ static void fill_hardware(void)
 		icons[i] = rows[i].kind == 2 ? "audio-card" : rows[i].kind == 1 ? "audio-input-microphone" :
 		           !strncmp(rows[i].name, "bluez_", 6) ? "audio-headphones" : "audio-speakers";
 	if (ok) {
-		ui_set_items(hw_list, (const char *const *)items, nrows);
+		ui_list_refill(hw_list, (const char *const *)items, nrows);
 		ui_set_item_icons(hw_list, icons, nrows);
 	}
 	for (int i = 0; i < nrows; i++)

@@ -505,7 +505,7 @@ static void show(void)
 		icons[i] = !strcmp(rules[i].action, "ALLOW") || !strcmp(rules[i].action, "LIMIT") ? "network-transmit-receive" : "dialog-error";
 	}
 	int n = known ? nrules : 0;
-	ui_set_items(x_list, (const char *const *)items, n);
+	ui_list_refill(x_list, (const char *const *)items, n);
 	ui_set_item_icons(x_list, icons, n);
 	for (int i = 0; i < n; i++)
 		free(items[i]);

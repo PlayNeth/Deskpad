@@ -376,7 +376,7 @@ static void fill_map(void)
 		items[i] = rows[i];
 	}
 	int keep = map_list->value;
-	ui_set_items(map_list, items, PS_NSOURCES);
+	ui_list_refill(map_list, items, PS_NSOURCES);
 	map_list->value = keep;
 }
 

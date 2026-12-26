@@ -184,7 +184,7 @@ static void fill_locales(int keep)
 		items[i] = rows[i];
 		icons[i] = "input-keyboard";
 	}
-	ui_set_items(loc_list, items, nlay);
+	ui_list_refill(loc_list, items, nlay);
 	ui_set_item_icons(loc_list, icons, nlay);
 	loc_list->value = keep < nlay ? keep : nlay - 1;
 	if (loc_list->value >= 0)

@@ -1145,7 +1145,7 @@ static void playlist_fill(void)
 		items[i] = rows[i];
 	}
 	int sel = pl_list->value;
-	ui_set_items(pl_list, items, nlist);
+	ui_list_refill(pl_list, items, nlist);
 	pl_list->value = sel >= 0 && sel < nlist ? sel : cur;
 	free(items);
 	free(rows);
