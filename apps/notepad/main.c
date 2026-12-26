@@ -1285,6 +1285,10 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		id = shift ? M_PREV_ERR : M_NEXT_ERR;
 	if (!id)
 		return 0;
+	Widget *f = uw->focus;   /* (typing in a box or a panel of developer mode's: those keys are its own) */
+	if ((id == M_UNDO || id == M_REDO || id == M_CUT || id == M_COPY || id == M_PASTE || id == M_SELECT_ALL) && f &&
+	    f != view_widget(w->view) && (f->type == UI_EDIT || f->type == UI_CUSTOM))
+		return 0;
 	command(w, id);
 	return 1;
 }
@@ -1823,6 +1827,8 @@ void np_dev_toggle(void)
 		layout(w->uw);
 		if (on)
 			dev_doc_shown(w->dev);
+		else   /* (not in a panel that's gone) */
+			w->uw->focus = view_widget(w->view);
 		ui_redraw(w->uw);
 	}
 }
