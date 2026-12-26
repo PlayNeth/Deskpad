@@ -261,8 +261,10 @@ int ui_init(void)
 	/* passwords never go to an input method's server (ibus, fcitx: they may keep what's typed, to predict it);
 	   Xlib's own still composes their dead keys */
 	const char *mods = getenv("XMODIFIERS");
-	if (im && mods && strstr(mods, "@im=") && !strstr(mods, "@im=none") && XSetLocaleModifiers("@im=none"))
+	if (im && mods && strstr(mods, "@im=") && !strstr(mods, "@im=none") && XSetLocaleModifiers("@im=none")) {
 		im_plain = XOpenIM(ui_dpy, NULL, NULL, NULL);
+		XSetLocaleModifiers("");   /* (the user's again, for a program that opens the input method for a window of its own) */
+	}
 	im_await();
 	a_protocols = XInternAtom(ui_dpy, "WM_PROTOCOLS", False);
 	a_delete = XInternAtom(ui_dpy, "WM_DELETE_WINDOW", False);

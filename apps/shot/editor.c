@@ -1060,8 +1060,6 @@ int editor_run(Image *screen, int mode, int sx, int sy, int sw, int sh, Image *o
 	for (int i = 0; i < 8; i++)
 		cursors[i] = XCreateFontCursor(dpy, shapes[i]);
 	XDefineCursor(dpy, ov, cursors[0]);
-	if (XSupportsLocale())
-		XSetLocaleModifiers("");   /* (the user's: the toolkit left Xlib's own, which it keeps for passwords) */
 	XIM im = XOpenIM(dpy, NULL, NULL, NULL);
 	XIMCallback gone = {NULL, im_lost};
 	if (im)
