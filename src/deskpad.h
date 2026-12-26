@@ -476,6 +476,7 @@ int monitor_at(int x, int y);        /* (the one it's on, else the nearest) */
 int monitor_of(const Client *c);
 void monitor_rect(int m, int *x, int *y, int *w, int *h);
 void monitor_area(int m, int *x, int *y, int *w, int *h);   /* (its part of the work area) */
+void snap_rect(int side, int m, int *x, int *y, int *w, int *h);   /* (SNAP_LEFT..BR's part of monitor m's area; else all of it) */
 void snap_outline(int x, int y, int w, int h);   /* (w 0: hidden) */
 void place_key_init(Client *c);      /* (when it's managed: read while the window's there) */
 void place_save(const Client *c);

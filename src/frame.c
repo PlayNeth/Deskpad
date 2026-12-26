@@ -458,25 +458,10 @@ static void snap_track(Client *c, int x, int y)
 	if (snap == drag.snap && m == drag.snap_mon)
 		return;
 	drag.snap = snap, drag.snap_mon = m;
-	int ax, ay, aw, ah;
-	monitor_area(m, &ax, &ay, &aw, &ah);
-	int hw = aw / 2, rw = aw - hw, hh = ah / 2, bh = ah - hh;
-	if (snap == SNAP_LEFT)
-		snap_outline(ax, ay, hw, ah);
-	else if (snap == SNAP_RIGHT)
-		snap_outline(ax + hw, ay, rw, ah);
-	else if (snap == SNAP_TL)
-		snap_outline(ax, ay, hw, hh);
-	else if (snap == SNAP_TR)
-		snap_outline(ax + hw, ay, rw, hh);
-	else if (snap == SNAP_BL)
-		snap_outline(ax, ay + hh, hw, bh);
-	else if (snap == SNAP_BR)
-		snap_outline(ax + hw, ay + hh, rw, bh);
-	else if (snap == SNAP_MAX)
-		snap_outline(ax, ay, aw, ah);
-	else
-		snap_outline(0, 0, 0, 0);
+	int sx = 0, sy = 0, sw_ = 0, sh_ = 0;   /* (SNAP_MAX: all of it) */
+	if (snap)
+		snap_rect(snap, m, &sx, &sy, &sw_, &sh_);
+	snap_outline(sx, sy, sw_, sh_);
 }
 
 void frame_motion(XMotionEvent *e)

@@ -1094,20 +1094,9 @@ void client_toggle_max(Client *c)
 /* half or quarter of monitor m's work area, frame and all */
 static void snapped_geometry(Client *c, int side, int m)
 {
-	int ax, ay, aw, ah, l, r, t, b;
-	monitor_area(m, &ax, &ay, &aw, &ah);
+	int rx, ry, fw, fh, l, r, t, b;
+	snap_rect(side, m, &rx, &ry, &fw, &fh);
 	frame_extents(c, &l, &r, &t, &b);
-	int hw = aw / 2, rw = aw - hw, hh = ah / 2, bh = ah - hh;
-	int rx = ax, ry = ay, fw = hw, fh = ah;
-	switch (side) {
-	case SNAP_LEFT:  rx = ax;      ry = ay;      fw = hw; fh = ah; break;
-	case SNAP_RIGHT: rx = ax + hw; ry = ay;      fw = rw; fh = ah; break;
-	case SNAP_TL:    rx = ax;      ry = ay;      fw = hw; fh = hh; break;
-	case SNAP_TR:    rx = ax + hw; ry = ay;      fw = rw; fh = hh; break;
-	case SNAP_BL:    rx = ax;      ry = ay + hh; fw = hw; fh = bh; break;
-	case SNAP_BR:    rx = ax + hw; ry = ay + hh; fw = rw; fh = bh; break;
-	default: break;
-	}
 	int w = fw - l - r, h = fh - t - b;
 	client_constrain(c, &w, &h);
 	c->x = rx + l;

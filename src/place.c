@@ -77,6 +77,21 @@ void monitor_area(int m, int *x, int *y, int *w, int *h)
 
 /* ---------- the snap outline ---------- */
 
+void snap_rect(int side, int m, int *x, int *y, int *w, int *h)
+{
+	monitor_area(m, x, y, w, h);
+	int hw = *w / 2, hh = *h / 2;
+	int top = side == SNAP_TL || side == SNAP_TR, bottom = side == SNAP_BL || side == SNAP_BR;
+	if (side == SNAP_LEFT || side == SNAP_TL || side == SNAP_BL)
+		*w = hw;
+	else if (side == SNAP_RIGHT || side == SNAP_TR || side == SNAP_BR)
+		*x += hw, *w -= hw;
+	if (top)
+		*h = hh;
+	else if (bottom)
+		*y += hh, *h -= hh;
+}
+
 static Window outline;
 
 /* an outline (the frame the window would have) where a dragged window will go; w = 0: none */
