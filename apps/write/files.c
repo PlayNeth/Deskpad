@@ -361,27 +361,19 @@ void tablein_end(Doc *d, Text *b, TableIn *t, int room)
 			int had = 0;
 			for (; k < b->n && (b->p[k].row < r || (b->p[k].row == r && b->p[k].col <= c)); k++) {
 				Para *p = &b->p[k];
-				if (p->row == r && p->col == c && !cell_of(n, r, c)->gone) {
-					Para *o = text_push(&out);
-					para_free(o);
-					*o = *p, o->table = id, had = 1;
-				} else
+				if (p->row == r && p->col == c && !cell_of(n, r, c)->gone)
+					text_add(&out, *p)->table = id, had = 1;
+				else
 					para_free(p);
 			}
-			if (!had && !cell_of(n, r, c)->gone) {
-				Para *o = text_push(&out);
-				para_free(o);
-				*o = blank(d, id, r, c);
-			}
+			if (!had && !cell_of(n, r, c)->gone)
+				(void)text_add(&out, blank(d, id, r, c));
 		}
 	for (; k < b->n; k++)
 		para_free(&b->p[k]);
 	b->n = t->from;
-	for (int i = 0; i < out.n; i++) {
-		Para *p = text_push(b);
-		para_free(p);
-		*p = out.p[i];
-	}
+	for (int i = 0; i < out.n; i++)
+		(void)text_add(b, out.p[i]);
 	free(out.p), table_free(n), free(t->cell), free(t);
 }
 
@@ -391,11 +383,8 @@ void body_ends(Doc *d)
 		Text *b = &d->text[i];
 		if (b->n && drawn_with(d, i) && d->drawn[drawn_with(d, i) - 1]->cells)   /* (a table in a cell: nothing after it there) */
 			continue;
-		if (!b->n || b->p[b->n - 1].table) {
-			Para *p = text_push(b);
-			para_free(p);
-			*p = blank(d, 0, 0, 0);
-		}
+		if (!b->n || b->p[b->n - 1].table)
+			(void)text_add(b, blank(d, 0, 0, 0));
 	}
 }
 

@@ -79,8 +79,7 @@ static void joined(Para *to, Para *p)   /* (p's text after its own; one with not
 {
 	if (!to->n)
 		to->set = p->set, to->look = p->look;
-	for (int r = 0, a = 0; r < p->nrun; a = p->run[r++].end)
-		para_add(to, p->t + a, p->run[r].end - a, p->run[r].look);
+	para_join(to, p);
 	to->rev = p->rev;
 	para_free(p);
 }

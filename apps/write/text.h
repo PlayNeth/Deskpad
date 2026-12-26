@@ -204,6 +204,8 @@ void para_cut(Para *p, int from, int to);
 void para_look(Para *p, int from, int to, uint16_t look);
 uint16_t para_look_at(const Para *p, int at);                        /* (of the character there; at the end: the last's) */
 Para *text_push(Text *t);                                            /* (an empty one more) */
+Para *text_add(Text *t, Para p);                                     /* (that one more: it's the text's now) */
+void para_join(Para *to, const Para *p);                             /* (what's written in p after its own) */
 void text_clear(Text *t);
 
 /* ---- changes, kept so they can be undone: everything between begin and end is one ---- */

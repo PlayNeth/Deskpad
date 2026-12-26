@@ -79,8 +79,7 @@ static void table_within(int rows, int cols)
 	p.table = doc_table(doc, t), table_free(t);
 	for (int i = 0; i < rows * cols; i++) {
 		p.row = i / cols, p.col = i % cols;
-		Para *n = text_push(&doc->text[inner]);
-		para_free(n), *n = para_copy(&p);
+		(void)text_add(&doc->text[inner], para_copy(&p));
 	}
 	const Para *here = para_at(at);
 	const int own = doc_text(doc), after = here->n && caret.at, empty = !here->n;   /* (where it's put together) */

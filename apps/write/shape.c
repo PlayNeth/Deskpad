@@ -106,8 +106,8 @@ void cells_put(Doc *d, int text, int inner, int row, int col)
 	}
 	d->lost |= t->n && t->p[0].table ? LOST_TABLES : 0;
 	for (int i = 0; i < t->n; i++) {
-		Para *p = text_push(b);
-		para_free(p), *p = t->p[i], p->table = 0, p->row = row, p->col = col;
+		Para *p = text_add(b, t->p[i]);
+		p->table = 0, p->row = row, p->col = col;
 	}
 	t->n = 0;
 }
@@ -126,22 +126,19 @@ int cells_out(Doc *d, int all)
 		int a = 0;
 		for (int k = p->table && !all ? -1 : cells_from(d, p, 0); k >= 0; k = cells_from(d, p, a)) {
 			if (k > a) {
-				Para *q = text_push(b);
-				para_free(q), *q = para_copy(p), para_cut(q, k, q->n), para_cut(q, 0, a);
+				Para *q = text_add(b, para_copy(p));
+				para_cut(q, k, q->n), para_cut(q, 0, a);
 			}
 			const Text *t = &d->text[d->drawn[d->look[para_look_at(p, k)].drawn - 1]->text];
 			for (int m = 0; m < t->n; m++) {
-				Para *q = text_push(b);
-				para_free(q), *q = para_copy(&t->p[m]);
+				Para *q = text_add(b, para_copy(&t->p[m]));
 				if (p->table)
 					q->table = p->table, q->row = p->row, q->col = p->col;
 			}
 			a = k + 3;
 		}
-		if (!a || a < p->n) {
-			Para *q = text_push(b);
-			para_free(q), *q = para_copy(p), para_cut(q, 0, a);
-		}
+		if (!a || a < p->n)
+			para_cut(text_add(b, para_copy(p)), 0, a);
 		para_free(p);
 	}
 	free(was.p);
@@ -239,8 +236,7 @@ static int text_brought(Doc *to, const Doc *from, int text)
 		if (p->table && p->table != had)
 			had = p->table, table = doc_table(to, from->table[had - 1]);
 		q.table = p->table ? table : 0;
-		Para *n = text_push(&to->text[t]);
-		para_free(n), *n = q;
+		(void)text_add(&to->text[t], q);
 	}
 	return t;
 }

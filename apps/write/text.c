@@ -288,6 +288,19 @@ Para *text_push(Text *t)
 	return p;
 }
 
+Para *text_add(Text *t, Para p)
+{
+	room(t, t->n + 1);
+	t->p[t->n] = p;
+	return &t->p[t->n++];
+}
+
+void para_join(Para *to, const Para *p)
+{
+	for (int r = 0, a = 0; r < p->nrun; a = p->run[r++].end)
+		para_add(to, p->t + a, p->run[r].end - a, p->run[r].look);
+}
+
 void text_clear(Text *t)
 {
 	for (int i = 0; i < t->n; i++)
@@ -630,11 +643,9 @@ Pos text_delete(Doc *d, int text, Pos a, Pos b)
 			Para r = para_copy(q);
 			para_cut(&r, 0, b.at);
 			if (same || (!pa->table && !pb->table)) {   /* (joined to the first) */
-				int from = 0;
 				if (!in[0].n && r.n)
 					in[0].look = r.look;
-				for (int k = 0; k < r.nrun; from = r.run[k++].end)
-					para_add(&in[0], r.t + from, r.run[k].end - from, r.run[k].look);
+				para_join(&in[0], &r);
 				in[0].rev = r.rev, para_free(&r);
 			} else
 				in[m++] = r;

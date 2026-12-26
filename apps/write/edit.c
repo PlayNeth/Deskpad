@@ -535,19 +535,15 @@ static void cells_filled(Doc *n)
 		const Table *t = id ? n->table[id - 1] : NULL;
 		for (int c = 0; t && c < t->rows * t->cols; c++) {
 			const int from = i;
-			for (; i < was.n && was.p[i].table == id && was.p[i].row * t->cols + was.p[i].col == c; i++) {
-				Para *to = text_push(b);
-				para_free(to), *to = was.p[i];
-			}
+			for (; i < was.n && was.p[i].table == id && was.p[i].row * t->cols + was.p[i].col == c; i++)
+				(void)text_add(b, was.p[i]);
 			if (i == from && !t->cell[c].gone) {
-				Para *to = text_push(b);
-				para_free(to), *to = para_copy(&blank), to->table = id, to->row = c / t->cols, to->col = c % t->cols;
+				Para *to = text_add(b, para_copy(&blank));
+				to->table = id, to->row = c / t->cols, to->col = c % t->cols;
 			}
 		}
-		if (!t) {
-			Para *to = text_push(b);
-			para_free(to), *to = was.p[i++];
-		}
+		if (!t)
+			(void)text_add(b, was.p[i++]);
 	}
 	free(was.p);
 }
@@ -605,8 +601,7 @@ static Doc *chosen_doc(void)
 				q.row -= r0, q.col -= c0;
 		} else
 			q.table = 0, q.row = q.col = 0;
-		Para *to = text_push(&n->text[BODY]);   /* (found anew: a shape's text may have moved them) */
-		para_free(to), *to = q;
+		(void)text_add(&n->text[BODY], q);   /* (found anew: a shape's text may have moved them) */
 	}
 	cells_filled(n), rev_all(n, 1), doc_forget(n);   /* (elsewhere it's as it would be: none of what was taken out goes along) */
 	(void)cells_out(n, 0);
@@ -659,8 +654,7 @@ void insert_doc(Doc *from)
 			for (table = t->p[i].table, map = doc_table(doc, from->table[table - 1]); i < n && t->p[i].table == table; i++) {
 				Para q = para_copy(&t->p[i]), of = q;
 				para_unnoted(from, &of, 1), q = para_brought(doc, from, &of), para_free(&of), q.table = map;
-				Para *to = text_push(&doc->text[inner]);
-				para_free(to), *to = q;
+				(void)text_add(&doc->text[inner], q);
 			}
 			cells_put(doc, own, inner, 0, 0), i--, table = 0;
 			add[all] = doc->text[own].p[0], add[all].table = in, doc->text[own].n = 0;
@@ -692,8 +686,7 @@ void insert_doc(Doc *from)
 	if (join0) {
 		int whole = n > 1 && !a.n;   /* (into an empty one: it's set as what comes is) */
 		uint16_t set = a.set;
-		for (int r = 0, f = 0; r < add[0].nrun; f = add[0].run[r++].end)
-			para_add(&a, add[0].t + f, add[0].run[r].end - f, add[0].run[r].look);
+		para_join(&a, &add[0]);
 		a.set = whole ? add[0].set : set;
 		para_free(&add[0]);
 		put[m++] = a;
@@ -706,8 +699,7 @@ void insert_doc(Doc *from)
 	Pos to;
 	if (n == 1 && join0) {
 		to = (Pos){caret.p, put[0].n};
-		for (int r = 0, f = 0; r < b.nrun; f = b.run[r++].end)
-			para_add(&put[0], b.t + f, b.run[r].end - f, b.run[r].look);
+		para_join(&put[0], &b);
 		para_free(&b);
 	} else {
 		mark = 0;
@@ -716,8 +708,7 @@ void insert_doc(Doc *from)
 			z.table = b.table, z.row = b.row, z.col = b.col;
 			mark = z.n;
 			if (b.n) {
-				for (int r = 0, f = 0; r < b.nrun; f = b.run[r++].end)
-					para_add(&z, b.t + f, b.run[r].end - f, b.run[r].look);
+				para_join(&z, &b);
 				z.set = b.set;
 			}
 			para_free(&b);
