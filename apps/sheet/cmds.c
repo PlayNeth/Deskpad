@@ -724,6 +724,10 @@ void cmd_insert(int rows, int out)
 	int at = rows ? q.r0 : q.c0, n = rows ? q.r1 - q.r0 + 1 : q.c1 - q.c0 + 1;
 	if (n >= (rows ? ROWS : COLS))
 		return;
+	if (!out && over_end(book, book->active, rows, at, n)) {
+		ui_message(_("Deskpad Sheet"), _("There's something in the sheet's last rows or columns, and it would be pushed off its end. Clear or move it first."));
+		return;
+	}
 	ants_off();
 	int some = 0;
 	for (int r = q.r0; rows && out && r <= q.r1 && r < cur()->nhid; r++)

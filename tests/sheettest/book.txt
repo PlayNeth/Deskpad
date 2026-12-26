@@ -162,6 +162,14 @@ undo
 joined|B2:C3|yes
 joined|A1:C4|no
 
+# rows put in that would push something off the sheet
+new
+put|B1048570|1
+look|B1048576|0.00
+end|5|6|0
+end|5|7|1
+end|1048571|100|0
+
 # files to be changed by sheettest.sh
 new
 put|A1|2.5

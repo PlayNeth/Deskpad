@@ -6,7 +6,7 @@
      eval FORMULA TEXT   what a formula comes to
      fmt CODE NUMBER TEXT, look PLACE CODE, rows/cols AT MANY, name NAME PLACE [SHEET], move PLACE ROWS COLS,
      merge PLACE, unmerge PLACE, rejoin PLACE (instead of those in it),
-     joined PLACE yes, print PLACE and printed PLACE (its area), sheet NAME, copy NAME NEW, go NAME, drop NAME,
+     joined PLACE yes, end AT MANY 1 (rows put in there would push something off), print PLACE and printed PLACE (its area), sheet NAME, copy NAME NEW, go NAME, drop NAME,
      recalc, undo, save FILE, load FILE, no FILE (it mustn't open) */
 #include "files.h"
 #include "i18n.h"
@@ -138,7 +138,8 @@ static void run(char **w, int n)
 		for (int i = 0; i < b->tab[slot]->nmerge; i++)
 			in += !memcmp(&b->tab[slot]->merge[i], &q, sizeof q);
 		same(x, in ? "yes" : "no", y);
-	}
+	} else if (!strcmp(c, "end"))
+		same(x, over_end(b, b->active, 1, atoi(x) - 1, atoi(y)) ? "1" : "0", z);
 	else if (!strcmp(c, "print") && place(x, &slot, &q))
 		b->tab[slot]->page.area = q, b->tab[slot]->page.r0 = b->tab[slot]->page.r1 = q.r0;
 	else if (!strcmp(c, "printed") && place(x, &slot, &q)) {

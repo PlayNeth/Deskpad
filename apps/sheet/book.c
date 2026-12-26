@@ -1620,6 +1620,23 @@ void edit_merges(Book *b, int slot, Rect q, const Rect *v, int n)
 	t->nmerge = k;
 }
 
+int over_end(const Book *b, int slot, int rows, int at, int n)
+{
+	const Tab *t = b->tab[slot];
+	int from = imax(at, (rows ? ROWS : COLS) - n);
+	if ((rows ? t->maxrow : t->maxcol) < from)
+		return 0;
+	for (int c = rows ? 0 : from; c < t->ncol; c++)
+		for (int r = rows ? from : 0; r < t->col[c].nb * BLOCK; r++) {
+			const Block *k = t->col[c].b[r >> 8];
+			if (!k)
+				r |= 255;
+			else if (k->t[r & 255] || (k->f && k->f[r & 255]))
+				return 1;
+		}
+	return 0;
+}
+
 void edit_insert(Book *b, int slot, int rows, int at, int n)
 {
 	if (n < 0)
