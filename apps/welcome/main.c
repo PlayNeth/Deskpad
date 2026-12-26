@@ -7,6 +7,8 @@
 #include "version.h"
 #include "sys.h"
 
+#include <X11/Xatom.h>
+#include <X11/extensions/Xrandr.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -136,6 +138,46 @@ static void draw_chrome(Widget *wd, Surface *s)
 	line(s->pm, 0, fy + 1, WIN_W, fy + 1, C_HILIGHT);
 }
 
+/* XLibre has each display's scaling on the display itself (its DPI property), saved as [display] dpi.OUTPUT: the main
+   one's (0: there's no such thing, as on X.Org). want: every display's set to it, on them and in c */
+static int displays_dpi(Config *c, int want)
+{
+	Display *d = ui_display();
+	Window root = DefaultRootWindow(d);
+	Atom a = XInternAtom(d, "DPI", False), type;
+	int ev, err, dpi = 0;
+	if (!XRRQueryExtension(d, &ev, &err))
+		return 0;
+	XRRScreenResources *res = XRRGetScreenResourcesCurrent(d, root);
+	RROutput primary = XRRGetOutputPrimary(d, root);
+	for (int i = 0; res && i < res->noutput; i++) {
+		XRROutputInfo *info = XRRGetOutputInfo(d, res, res->outputs[i]);
+		unsigned char *data = NULL;
+		unsigned long n = 0, after;
+		int fmt;
+		if (info && info->connection == RR_Connected &&
+		    XRRGetOutputProperty(d, res->outputs[i], a, 0, 1, False, False, AnyPropertyType, &type, &fmt, &n, &after, &data) == Success &&
+		    data && n == 1 && fmt == 32 && type == XA_INTEGER && *(long *)data > 0) {
+			if (!dpi || res->outputs[i] == primary)
+				dpi = (int)*(long *)data;
+			if (want) {
+				long v = want;
+				char key[96];
+				XRRChangeOutputProperty(d, res->outputs[i], a, XA_INTEGER, 32, PropModeReplace, (unsigned char *)&v, 1);
+				snprintf(key, sizeof key, "dpi.%.80s", info->name);
+				config_set_int(c, "display", key, want);
+			}
+		}
+		if (data)
+			XFree(data);
+		if (info)
+			XRRFreeOutputInfo(info);
+	}
+	if (res)
+		XRRFreeScreenResources(res);
+	return dpi;
+}
+
 static void save_and_finish(void)
 {
 	char path[PATH_MAX];
@@ -154,8 +196,10 @@ static void save_and_finish(void)
 	config_set_bool(c, "taskbar", "multi_monitor", p1_multimon->value);
 	config_set_bool(c, "taskbar", "show_quick_launch", p1_ql->value);
 	config_set_int(c, "desktops", "count", d);
-	if (di != dpi_was)   /* (one between the list's, set in Display Properties, isn't rounded to it) */
+	if (di != dpi_was) {   /* (one between the list's, set in Display Properties, isn't rounded to it) */
 		config_set(c, "display", "dpi", dpi_vals[di]);
+		displays_dpi(c, atoi(dpi_vals[di]));
+	}
 	config_set_bool(c, "effects", "menu_shadow", p2_shadow->value);
 	config_set_bool(c, "windows", "snap", p2_ffm->value);
 
@@ -218,7 +262,8 @@ int main(void)
 		init_desk = config_int(c, "desktops", "count", 1);
 		if (init_desk < 1) init_desk = 1;
 		if (init_desk > 9) init_desk = 9;
-		int dpi = config_int(c, "display", "dpi", 96);
+		int dpi = displays_dpi(NULL, 0);
+		dpi = dpi ? dpi : config_int(c, "display", "dpi", 96);
 		if (dpi >= 180) init_dpi = 3;
 		else if (dpi >= 132) init_dpi = 2;
 		else if (dpi >= 108) init_dpi = 1;
