@@ -443,6 +443,20 @@ static void call_of(Comp *k, const char *nm, int l)
 		emit(k, (Op){O_CALL, (uint8_t)(f < 0 ? NOFN : f), (uint16_t)args, k->arr, 0, 0});
 }
 
+/* a name's place among the book's: the sheet's own before one that's all the sheets'; -1: there's neither (another sheet's isn't seen from here) */
+static int name_of(const Book *b, const char *nm, size_t l, int slot)
+{
+	int all = -1;
+	for (int i = 0; i < b->nname; i++) {
+		if (strlen(b->name[i].name) != l || strncasecmp(b->name[i].name, nm, l))
+			continue;
+		if (b->name[i].tab == slot)
+			return i;
+		all = all < 0 && b->name[i].tab < 0 ? i : all;
+	}
+	return all;
+}
+
 static void atom(Comp *k)
 {
 	skip(k);
@@ -542,16 +556,14 @@ static void atom(Comp *k)
 		if (v >= 0)
 			mark(k, M_BOOL, v), emit(k, (Op){O_BOOL, 0, 0, v, 0, 0});
 		else {
-			int i = 0;
-			while (i < k->b->nname && (strlen(k->b->name[i].name) != (size_t)l || strncasecmp(k->b->name[i].name, nm, (size_t)l)))
-				i++;
-			if (i == k->b->nname && k->dialect != D_ODF && (t = table_named(k->b, nm, (size_t)l, &slot))) {
+			int i = name_of(k->b, nm, (size_t)l, SLOT(k->gc));
+			if (i < 0 && k->dialect != D_ODF && (t = table_named(k->b, nm, (size_t)l, &slot))) {
 				k->bad |= !part(k, t, slot);
 				k->depth--;
 				return;
 			}
 			text(k, nm, (size_t)l);
-			if (i == k->b->nname) {
+			if (i < 0) {
 				if (k->dialect != D_LOCAL)
 					k->opaque = 1;
 				emit(k, (Op){O_ERR, 0, 0, E_NAME, 0, 0});

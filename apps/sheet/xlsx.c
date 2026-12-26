@@ -1408,12 +1408,14 @@ static void names_out(Book *b, ZipOut *z, const int64_t *name, int *names)
 	for (int i = 0; i < b->nname; i++) {
 		if (!strcmp(b->name[i].name, "_xlnm._FilterDatabase") || !strcmp(b->name[i].name, "_xlnm.Print_Area") || !strcmp(b->name[i].name, "_xlnm.Print_Titles"))
 			continue;
-		if (!(*names)++)
-			zip_put(z, "<definedNames>");
-		zip_put(z, "<definedName name=\""), zip_text(z, b->name[i].name, strlen(b->name[i].name));
 		int at = -1;
 		for (int k = 0; k < b->ntab; k++)
 			at = b->order[k] == b->name[i].tab ? k : at;
+		if (at < 0 && b->name[i].tab >= 0)   /* (its sheet's gone: it would be everybody's, and there may be one of those) */
+			continue;
+		if (!(*names)++)
+			zip_put(z, "<definedNames>");
+		zip_put(z, "<definedName name=\""), zip_text(z, b->name[i].name, strlen(b->name[i].name));
 		if (at >= 0)
 			zip_printf(z, "\" localSheetId=\"%d", at);
 		char *d = name[i] < 0 ? strdup(b->name[i].def) : formula_text(b, (uint32_t)name[i], 0, name_at(b, i), D_XLSX);

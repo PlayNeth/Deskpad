@@ -1452,7 +1452,36 @@ void corner_ods(ZipOut *z, const Tab *t, int r, int c)   /* ('A sheet'.B7) */
 
 static int dressed(const Chart *c) { return c->pic && (c->flip || (c->pic->w && (fabs(c->crop[0]) + fabs(c->crop[1]) + fabs(c->crop[2]) + fabs(c->crop[3]) > 1e-5))); }   /* (it has a style of its own) */
 
-static void write_tab(const Book *b, ZipOut *z, const Pics *pics, int slot, int ta, const int *cols, int ncols, const int *rows, int nrows, int first, int looks)   /* (first, looks: its first chart's number, its first conditional format's look's) */
+/* the names that are only a sheet's own (slot), or those that are all the sheets' (-1) */
+static void names_out(Book *b, ZipOut *z, int slot)
+{
+	int some = 0;
+	for (int i = 0; i < b->nname; i++) {
+		if ((b->name[i].tab < 0 ? -1 : b->name[i].tab) != slot)
+			continue;
+		int at = SLOT(name_at(b, i));
+		int64_t f = formula_compile(b, b->name[i].def, 0, name_at(b, i), D_XLSX);
+		if (f < 0 || !strncmp(b->name[i].name, "_xlnm", 5))
+			continue;
+		char *t = formula_text(b, (uint32_t)f, 0, GC(at, 0), D_ODF);
+		if (!some++)
+			zip_put(z, "<table:named-expressions>");
+		const Formula *g = &b->f[f];
+		int range = (g->n == 1 && g->code[0].op == O_REF) || (g->n == 2 && g->code[0].op == O_RANGE);
+		if (range && strlen(t) > 2)
+			t[strlen(t) - 1] = 0;
+		zip_printf(z, "<table:named-%s table:name=\"", range ? "range" : "expression"), zip_text(z, b->name[i].name, strlen(b->name[i].name));
+		zip_put(z, "\" table:base-cell-address=\"$"), zip_put(z, "'");
+		for (const char *q = b->tab[at]->name; *q; q++)
+			zip_text(z, *q == '\'' ? "''" : q, *q == '\'' ? 2 : 1);
+		zip_printf(z, "'.$A$1\" table:%s=\"", range ? "cell-range-address" : "expression"), zip_text(z, range ? t + 1 : t, strlen(range ? t + 1 : t)), zip_put(z, "\"/>");
+		free(t);
+	}
+	if (some)
+		zip_put(z, "</table:named-expressions>");
+}
+
+static void write_tab(Book *b, ZipOut *z, const Pics *pics, int slot, int ta, const int *cols, int ncols, const int *rows, int nrows, int first, int looks)   /* (first, looks: its first chart's number, its first conditional format's look's) */
 {
 	const Tab *t = b->tab[slot];
 	const Page *p = &t->page;
@@ -1597,7 +1626,7 @@ static void write_tab(const Book *b, ZipOut *z, const Pics *pics, int slot, int 
 			i++;
 		zip_printf(z, "<table:table-row table:style-name=\"ro%d\" table:number-rows-repeated=\"%d\"><table:table-cell table:number-columns-repeated=\"%d\"/></table:table-row>", i, ROWS - 1 - last, nc);
 	}
-	conds_out_ods(b, z, slot, looks);
+	names_out(b, z, slot), conds_out_ods(b, z, slot, looks);
 	zip_put(z, "</table:table>");
 }
 
@@ -1871,32 +1900,6 @@ static void picture_styles(const Book *b, ZipOut *z)
 		}
 }
 
-static void names_out(Book *b, ZipOut *z)
-{
-	int some = 0;
-	for (int i = 0; i < b->nname; i++) {
-		int at = SLOT(name_at(b, i));
-		int64_t f = formula_compile(b, b->name[i].def, 0, name_at(b, i), D_XLSX);
-		if (f < 0 || !strncmp(b->name[i].name, "_xlnm", 5))
-			continue;
-		char *t = formula_text(b, (uint32_t)f, 0, GC(at, 0), D_ODF);
-		if (!some++)
-			zip_put(z, "<table:named-expressions>");
-		const Formula *g = &b->f[f];
-		int range = (g->n == 1 && g->code[0].op == O_REF) || (g->n == 2 && g->code[0].op == O_RANGE);
-		if (range && strlen(t) > 2)
-			t[strlen(t) - 1] = 0;
-		zip_printf(z, "<table:named-%s table:name=\"", range ? "range" : "expression"), zip_text(z, b->name[i].name, strlen(b->name[i].name));
-		zip_put(z, "\" table:base-cell-address=\"$"), zip_put(z, "'");
-		for (const char *q = b->tab[at]->name; *q; q++)
-			zip_text(z, *q == '\'' ? "''" : q, *q == '\'' ? 2 : 1);
-		zip_printf(z, "'.$A$1\" table:%s=\"", range ? "cell-range-address" : "expression"), zip_text(z, range ? t + 1 : t, strlen(range ? t + 1 : t)), zip_put(z, "\"/>");
-		free(t);
-	}
-	if (some)
-		zip_put(z, "</table:named-expressions>");
-}
-
 /* filters; and tables, by their names */
 static void database_ranges(const Book *b, ZipOut *z)
 {
@@ -1919,7 +1922,7 @@ static void database_ranges(const Book *b, ZipOut *z)
 	zip_put(z, some ? "</table:database-ranges>" : "");
 }
 
-static void sheets_out(const Book *b, ZipOut *z, const Pics *pics, const Sizes *u)
+static void sheets_out(Book *b, ZipOut *z, const Pics *pics, const Sizes *u)
 {
 	for (int i = 0, first = 1, looks = 0; i < b->ntab; i++) {
 		const Tab *t = b->tab[b->order[i]];
@@ -1946,7 +1949,7 @@ static int content_out(Book *b, ZipOut *z, const Pics *pics)
 	int ok = u.cols && u.rows;
 	if (ok)
 		sheets_out(b, z, pics, &u);
-	names_out(b, z), database_ranges(b, z);
+	names_out(b, z, -1), database_ranges(b, z);
 	zip_put(z, "</office:spreadsheet></office:body></office:document-content>");
 	free(u.cols), free(u.rows);
 	return ok;
