@@ -501,7 +501,8 @@ static void match_mounts(MtpDev *fresh, int nf, const char *base)
 	norphans = nseen_orphans;
 }
 
-/* clean up any empty leftover directories under base dir */
+/* clean up any empty leftover directories under base dir (not a phone's that's plugged in: another window, or the
+   desktop, may be mounting it there now) */
 static void drop_empty_dirs(const MtpDev *fresh, int nf, const char *base)
 {
 	DIR *bd = opendir(base);
@@ -515,9 +516,11 @@ static void drop_empty_dirs(const MtpDev *fresh, int nf, const char *base)
 			if (k <= 0 || (size_t)k >= sizeof p)
 				continue;
 			int keep = 0;
-			for (int i = 0; i < nf; i++)
-				if (*fresh[i].mount && !strcmp(fresh[i].mount, p))
-					keep = 1;
+			for (int i = 0; i < nf && !keep; i++) {
+				char its[PATH_MAX];
+				mtp_mount_path(fresh[i].bus, fresh[i].dev, its, sizeof its);
+				keep = !strcmp(its, p);
+			}
 			for (MtpOp *op = ops; op && !keep; op = op->next)
 				if (!strcmp(op->mp, p))
 					keep = 1;
