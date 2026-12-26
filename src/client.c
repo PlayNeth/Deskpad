@@ -360,30 +360,25 @@ void client_keep_own_title_bar(Client *c, int on)
 	if (!XGetClassHint(dpy, c->win, &ch))
 		return;
 	const char *cls = ch.res_class && *ch.res_class ? ch.res_class : ch.res_name;
-	char path[1024], tmp[1100], line[256];
+	char path[1024], *lines[1024];
+	int n = 0;
 	config_path(path, sizeof path, "no-frame");
-	snprintf(tmp, sizeof tmp, "%s.new", path);
-	FILE *in = fopen(path, "r"), *out = cls && *cls ? fopen(tmp, "w") : NULL;
-	if (out) {
-		while (in && fgets(line, sizeof line, in)) {   /* (the others stay, and the comments) */
-			char name[256];
-			snprintf(name, sizeof name, "%s", line + strspn(line, " \t"));
-			name[strcspn(name, "\r\n")] = 0;
-			for (size_t k = strlen(name); k && isspace((unsigned char)name[k - 1]);)
-				name[--k] = 0;
-			if ((ch.res_class && !strcasecmp(name, ch.res_class)) || (ch.res_name && !strcasecmp(name, ch.res_name)))
-				continue;
-			fputs(line, out);
-			if (!strchr(line, '\n'))
-				fputc('\n', out);
-		}
-		if (on)
-			fprintf(out, "%s\n", cls);
-		if (ferror(out) | fclose(out) || rename(tmp, path) != 0)
-			unlink(tmp);
+	char *text = config_read_text(path, 1 << 20), *next = text;
+	for (char *line; next && *next && n < 1023;) {   /* (the others stay, and the comments) */
+		char name[256];
+		line = strsep(&next, "\n");
+		snprintf(name, sizeof name, "%s", line);
+		const char *s = trimmed(name);
+		if ((ch.res_class && !strcasecmp(s, ch.res_class)) || (ch.res_name && !strcasecmp(s, ch.res_name)))
+			continue;
+		line[strcspn(line, "\r")] = 0;
+		lines[n++] = line;
 	}
-	if (in)
-		fclose(in);
+	if (on && cls && *cls)
+		lines[n++] = (char *)cls;
+	if (cls && *cls)
+		config_save_lines(path, lines, n);
+	free(text);
 	XFree(ch.res_name);
 	XFree(ch.res_class);
 	for (Client *o = clients; o; o = o->next)

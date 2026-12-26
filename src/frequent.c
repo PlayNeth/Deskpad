@@ -7,7 +7,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 #define MAX_FREQ 64
 
@@ -70,19 +69,12 @@ void frequent_count(const char *id)
 		for (int i = 0; i < n; i++)
 			f[i].count = (f[i].count + 1) / 2;
 	qsort(f, (size_t)n, sizeof *f, by_count);
-	char path[1024], tmp[1100];
+	char path[1024], text[MAX_FREQ + 1][144], *lines[MAX_FREQ + 1];
 	freq_path(path, sizeof path);
 	config_make_dirs_for(path, 0700);   /* (the first time) */
-	snprintf(tmp, sizeof tmp, "%s.tmp", path);
-	FILE *fp = fopen(tmp, "w");
-	if (!fp)
-		return;
 	for (int i = 0; i < n; i++)
-		fprintf(fp, "%d %s\n", f[i].count, f[i].id);
-	if (fclose(fp) == 0)
-		rename(tmp, path);
-	else
-		unlink(tmp);
+		snprintf(lines[i] = text[i], sizeof text[i], "%d %.127s", f[i].count, f[i].id);
+	config_save_lines(path, lines, n);
 }
 
 int frequent_list(char ids[][128], int max)

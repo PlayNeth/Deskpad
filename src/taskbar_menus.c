@@ -222,32 +222,22 @@ static int jump_pins(const char *id, char paths[][2048], int max)
 /* pinned, or not any more: the file rewritten without it, or with it added */
 static void jump_pin_toggle(const char *id, const char *path)
 {
-	char file[1024], tmp[1100], line[2400], want[2400];
+	char file[1024], want[2400], *lines[1024];
+	int n = 0, had = 0;
 	config_path(file, sizeof file, "pinned-files");
 	snprintf(want, sizeof want, "%s\t%s", id, path);
-	snprintf(tmp, sizeof tmp, "%s.tmp", file);
-	FILE *in = fopen(file, "r"), *out = fopen(tmp, "w");
-	if (!out) {
-		if (in)
-			fclose(in);
-		return;
-	}
-	int had = 0;
-	while (in && fgets(line, sizeof line, in)) {
-		line[strcspn(line, "\n")] = 0;
+	char *text = config_read_text(file, 4 << 20), *next = text;
+	while (next && n < 1023) {
+		char *line = strsep(&next, "\n");
 		if (!strcmp(line, want))
 			had = 1;
 		else if (*line)
-			fprintf(out, "%s\n", line);
+			lines[n++] = line;
 	}
 	if (!had)
-		fprintf(out, "%s\n", want);
-	if (in)
-		fclose(in);
-	if (fclose(out) == 0)
-		rename(tmp, file);
-	else
-		unlink(tmp);
+		lines[n++] = want;
+	config_save_lines(file, lines, n);
+	free(text);
 }
 
 static char jump_path[MAX_JUMP_PINS + MAX_JUMP_RECENT][2048], jump_label[MAX_JUMP_PINS + MAX_JUMP_RECENT][256];
