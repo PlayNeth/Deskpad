@@ -125,8 +125,11 @@ static int walk_cb(const char *p, const struct stat *st, int flag, struct FTW *f
 	if (flag == FTW_NS)
 		return FTW_CONTINUE;
 	walk_size += (unsigned long long)st->st_blocks * 512;   /* (the space it takes, not its length) */
+	/* (when it was put there or changed, too: what's unpacked or copied keeps the time it had) */
 	if (st->st_mtime > walk_newest)
 		walk_newest = st->st_mtime;
+	if (st->st_ctime > walk_newest)
+		walk_newest = st->st_ctime;
 	if (S_ISSOCK(st->st_mode))
 		walk_socket = 1;
 	return FTW_CONTINUE;
