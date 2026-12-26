@@ -190,14 +190,9 @@ static void group_release(XButtonEvent *e)
 		return;
 	}
 	Group *gr = &tb_groups[g];
-	if (e->button == Button2 && settings.middle_close && gr->nwin) {
-		/* (set to close: the program's window; of several, the active one, else the one last used) */
-		Client *c = gr->win[0];
-		for (int i = 0; i < gr->nwin; i++)
-			if (gr->win[i] == active)
-				c = active;
-		client_close(c);
-	} else if (e->button == Button2 || (e->state & ShiftMask) || !gr->nwin)
+	if (e->button == Button2 && settings.middle_close && gr->nwin)
+		client_close(tb_group_last_used(gr));   /* (set to close: the program's window; of several, the last used) */
+	else if (e->button == Button2 || (e->state & ShiftMask) || !gr->nwin)
 		tb_group_launch(gr);
 	else if (gr->nwin == 1) {
 		Client *c = gr->win[0];
