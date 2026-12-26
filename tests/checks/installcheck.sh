@@ -1,6 +1,6 @@
 #!/bin/bash
 # make install into a scratch folder, then: everything the source means to ship is there (the wallpapers, tiles
-# and their CREDITS, the help, the translations), every .desktop file's program and icon exist, and make uninstall
+# and their CREDITS, the help, Emoji's data, the translations), every .desktop file's program and icon exist, and make uninstall
 # takes away every file install put there. One line per problem; nothing (exit 0) when all is well.
 #   installcheck.sh [BUILD]         (a copy of the source with the programs built already: make; run.sh's is
 #                                   $WORK/plain. Not the working tree itself: install is run in it)
@@ -20,6 +20,7 @@ for f in theme/wallpapers/deskpad/*.jpg theme/wallpapers/deskpad/Tiles/*.png the
 done
 [ -f "$U/share/deskpad/logo.png" ] || say "not installed: theme/logo.png"
 for f in help/*.txt; do [ -f "$U/share/deskpad/help/${f#help/}" ] || say "not installed: $f"; done
+for f in data/emoji/*; do [ -f "$U/share/deskpad/emoji/${f#data/emoji/}" ] || say "not installed: $f"; done
 for l in $(sed -n 's/^LANGS = //p' Makefile); do
 	[ -f "$U/share/locale/$l/LC_MESSAGES/deskpad.mo" ] || say "not installed: po/$l.mo"
 done

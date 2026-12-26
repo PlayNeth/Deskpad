@@ -526,7 +526,7 @@ uninstall:
 	for l in $(LANGS); do rm -f $(DESTDIR)$(PREFIX)/share/locale/$$l/LC_MESSAGES/deskpad.mo; done
 	for f in $(HICOLOR_ICONS); do rm -f $(DESTDIR)$(PREFIX)/share/icons/hicolor/$${f#theme/icons/deskpad/}; done
 	rm -rf $(DESTDIR)$(PREFIX)/share/themes/deskpad-gtk $(DESTDIR)$(PREFIX)/share/icons/deskpad $(DESTDIR)$(PREFIX)/share/icons/deskpad-classic $(DESTDIR)$(PREFIX)/share/sounds/deskpad \
-	       $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers $(DESTDIR)$(PREFIX)/share/deskpad/logo.png $(DESTDIR)$(PREFIX)/share/deskpad/help
+	       $(DESTDIR)$(PREFIX)/share/deskpad/wallpapers $(DESTDIR)$(PREFIX)/share/deskpad/logo.png $(DESTDIR)$(PREFIX)/share/deskpad/help $(DESTDIR)$(PREFIX)/share/deskpad/emoji
 
 clean:
 	rm -f $(wildcard */*.d */*/*.d) $(BIN) deskpad-greeter $(GREETER_OBJ) deskpad-fragscan deskpad-mediakey xdg-desktop-portal-deskpad testwin xstress xglitch $(SAN_STAMP) libdeskpad.so $(GAMES_LIBS) $(MO) $(OBJ) $(COMMON_OBJ) $(SMALL_OBJ) $(CPL_OBJ) $(EXP_OBJ) $(VOL_OBJ) \
