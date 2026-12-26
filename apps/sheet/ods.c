@@ -256,7 +256,7 @@ static void number_style(In *in, Xml *x)
 	text_add(&o, text_of(&t), t.n);
 	if (*name) {
 		Named *me = add_named(in, name, FAM_NUM);
-		me->code = strdup(!strcmp(text_of(&o), "General") ? "" : text_of(&o));
+		me->code = strdup(!strcmp(text_of(&o), "General") ? "" : !o.n ? "\"\"" : text_of(&o));   /* (nothing in it: nothing's shown) */
 	}
 	free(t.p), free(w.p), free(o.p);
 }
@@ -1289,13 +1289,13 @@ static const char *figures_out(Code *o, const char *q)
 	return e;
 }
 
-/* one part of a code, as a style of its own (maps: the parts before it) */
-static void number_part(ZipOut *z, const char *p, const char *end, const char *name, int hidden, const char *maps)
+/* one part of a code, as a style of its own (maps: the parts before it. for_text: the fourth, which is for texts whatever's in it) */
+static void number_part(ZipOut *z, const char *p, const char *end, const char *name, int hidden, const char *maps, int for_text)
 {
 	char one[256];
 	snprintf(one, sizeof one, "%.*s", (int)(end - p > 255 ? 255 : end - p), p);
 	int date = fmt_is_date(one), elapsed = 0;
-	const char *kind = number_kind(one, date, &elapsed);
+	const char *kind = for_text ? "text" : number_kind(one, date, &elapsed);
 	zip_printf(z, "<number:%s-style style:name=\"%s\"%s%s>", kind, name, hidden ? " style:volatile=\"true\"" : "", date && elapsed ? " number:truncate-on-overflow=\"false\"" : "");
 	Code o = {.z = z, .date = date};
 	for (const char *q = one; q && *q;) {
@@ -1327,6 +1327,7 @@ static void number_part(ZipOut *z, const char *p, const char *end, const char *n
 	}
 	words(z, &o.w);
 	free(o.w.p);
+	zip_put(z, *one ? "" : "<number:text/>");   /* (nothing's to be shown) */
 	zip_put(z, maps);
 	zip_printf(z, "</number:%s-style>", kind);
 }
@@ -1350,14 +1351,14 @@ static void number_format(ZipOut *z, const char *code, int i)
 			if (strchr("<>=", q[1]) && q[1])
 				snprintf(cond, sizeof cond, "%.*s", (int)strcspn(q + 1, "]") > 38 ? 38 : (int)strcspn(q + 1, "]"), q + 1);
 		snprintf(name, sizeof name, "N%dP%d", i, k);
-		number_part(z, p[k], e[k], name, 1, "");
+		number_part(z, p[k], e[k], name, 1, "", 0);
 		text_printf(&maps, "<style:map style:condition=\"value()");
 		for (const char *q = cond; *q; q++)
 			*q == '<' ? text_printf(&maps, "&lt;") : *q == '>' ? text_printf(&maps, "&gt;") : text_add(&maps, q, 1);
 		text_printf(&maps, "\" style:apply-style-name=\"%s\"/>", name);
 	}
 	snprintf(name, sizeof name, "N%d", i);
-	number_part(z, p[n - 1], e[n - 1], name, 0, text_of(&maps));
+	number_part(z, p[n - 1], e[n - 1], name, 0, text_of(&maps), n == 4);
 	free(maps.p);
 }
 
@@ -1384,11 +1385,12 @@ static void cell_text(ZipOut *z, const char *s, size_t n)   /* (a paragraph a li
 	zip_put(z, "</text:p>");
 }
 
-static void cell_out(const Book *b, ZipOut *z, int slot, int r, int c, Cell q, int many, const Rect *m)
+static void cell_out(const Book *b, ZipOut *z, int slot, int r, int c, Cell q, int many, const Rect *m, int covered)
 {
 	char n[64], big[1024];
 	const char *fm = b->fmt[b->style[q.st].fmt];
-	zip_put(z, "<table:table-cell");
+	const char *tag = covered ? "table:covered-table-cell" : "table:table-cell";
+	zip_printf(z, "<%s", tag);
 	if (q.st)
 		zip_printf(z, " table:style-name=\"ce%d\"", q.st);
 	if (m && (m->r1 > m->r0 || m->c1 > m->c0))
@@ -1420,9 +1422,9 @@ static void cell_out(const Book *b, ZipOut *z, int slot, int r, int c, Cell q, i
 		int k = fmt_is_date(fm), y, mo, d, hh, mm, ss;
 		double v = q.v.d + b->date1904;
 		if (k & 1 && v > 0 && v < 2958466) {
-			date_parts(v, &y, &mo, &d, &hh, &mm, &ss);
-			zip_printf(z, " office:value-type=\"date\" office:date-value=\"%04d-%02d-%02d", y, mo, d);
 			double sec = (v - floor(v)) * 86400, fr = sec - floor(sec + 1e-5);
+			date_parts(fr > 1e-5 ? floor(v) : v, &y, &mo, &d, &hh, &mm, &ss);
+			zip_printf(z, " office:value-type=\"date\" office:date-value=\"%04d-%02d-%02d", y, mo, d);
 			if (fr > 1e-5)   /* (parts of a second: all of what it has) */
 				zip_printf(z, "T%02d:%02d:%012.9f", (int)sec / 3600, (int)sec / 60 % 60, fmod(sec, 60));
 			else if (hh || mm || ss)
@@ -1435,7 +1437,7 @@ static void cell_out(const Book *b, ZipOut *z, int slot, int r, int c, Cell q, i
 		} else
 			zip_printf(z, " office:value-type=\"%s\" office:value=\"%s\" calcext:value-type=\"float\"", strchr(fm, '%') ? "percentage" : "float", num_text(q.v.d, n, sizeof n));
 	}
-	zip_put(z, ">"), cell_text(z, s, l), zip_put(z, "</table:table-cell>");
+	zip_put(z, ">"), cell_text(z, s, l), zip_printf(z, "</%s>", tag);
 }
 
 static int same_empty(Cell a, Cell b) { return !a.v.t && !b.v.t && !a.f && !b.f && a.st == b.st; }
@@ -1603,14 +1605,14 @@ static void write_tab(Book *b, ZipOut *z, const Pics *pics, int slot, int ta, co
 			for (int k = 0; over && k < t->nmerge; k++)
 				if (r >= t->merge[k].r0 && r <= t->merge[k].r1 && c >= t->merge[k].c0 && c <= t->merge[k].c1)
 					m = &t->merge[k];
-			if (m && (r != m->r0 || c != m->c0)) {
-				zip_put(z, "<table:covered-table-cell/>"), c++;
+			if (m && (r != m->r0 || c != m->c0)) {   /* (what's under a joined cell isn't seen, but it's there) */
+				cell_out(b, z, slot, r, c++, q, 1, NULL, 1);
 				continue;
 			}
 			int e = c + 1;
 			while (!m && !over && e <= stop && same_empty(q, book_get(b, GC(slot, e), r)) && !(e < t->ncst && t->cst[e]))
 				e++;
-			cell_out(b, z, slot, r, c, q, e - c, m);
+			cell_out(b, z, slot, r, c, q, e - c, m, 0);
 			c = e;
 		}
 		if (stop < nc - 1)
