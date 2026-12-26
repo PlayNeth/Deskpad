@@ -67,14 +67,24 @@ static void poke(void)
 	}
 }
 
+static int told;   /* (changed() is on its way) */
+
+static void tell(void *arg)
+{
+	(void)arg;
+	told = 0;
+	if (changed_cb)
+		changed_cb();
+}
+
 static void woken(void *arg)
 {
 	(void)arg;
 	char buf[64];
 	while (read(wake[0], buf, sizeof buf) > 0)
 		;
-	if (changed_cb)
-		changed_cb();
+	if (!told)   /* (once for all that come in within a moment: a project's opening brings hundreds) */
+		told = 1, ui_timer(50, tell, NULL);
 }
 
 /* ---------- the details ---------- */
@@ -322,6 +332,8 @@ void cache_free(void)
 	free(thumbs), free(infos);
 	thumbs = NULL, infos = NULL, nthumbs = ninfos = 0;
 	memset(thumb_of, 0, sizeof thumb_of), memset(info_of, 0, sizeof info_of);
+	ui_timer_cancel(tell, NULL);
+	told = 0;
 	if (wake[0] >= 0) {
 		ui_unwatch(wake[0]);
 		close(wake[0]);

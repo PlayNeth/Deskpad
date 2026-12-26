@@ -150,6 +150,15 @@ static void media_refill(void)
 	ui_damage(mlist);
 }
 
+static int refilling;   /* (the list's to be made again in a moment) */
+
+static void refill_due(void *arg)
+{
+	(void)arg;
+	refilling = 0;
+	media_refill();
+}
+
 /* pictures for the media list's cards, as they come in from the cache */
 static void media_thumbs(void)
 {
@@ -179,8 +188,8 @@ static void media_thumbs(void)
 		thumb_done[i] = 1;
 		any = 1;
 	}
-	if (any)
-		media_refill();
+	if (any && !refilling)   /* (the list's made again a few times a second at most: each time looks for every file) */
+		refilling = 1, ui_timer(200, refill_due, NULL);
 }
 
 static void cache_changed(void)
