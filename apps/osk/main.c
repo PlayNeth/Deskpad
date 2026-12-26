@@ -5,6 +5,7 @@
  * keys are the physical ones (X keycodes), so it's the layout in use that decides what they type. */
 #define _GNU_SOURCE
 #include "i18n.h"
+#include "monitors.h"
 #include "ui.h"
 
 #include <X11/XKBlib.h>
@@ -70,7 +71,7 @@ static int latched;          /* (the modifiers held for the next key) */
 static int pressed = -1;     /* (the key the pointer's down on) */
 static char present[NKEYS];  /* (keys the layout has: the extra ones of ISO and ABNT keyboards are left out when not) */
 
-/* a keysym's text, for a label (Latin-1, Unicode keysyms, and the dead keys as the accents they make) */
+/* a keysym's text, for a label (the dead keys': the accents they make) */
 static int keysym_text(KeySym ks, char *out, size_t n)
 {
 	static const struct { KeySym ks; const char *t; } dead[] = {
@@ -83,26 +84,10 @@ static int keysym_text(KeySym ks, char *out, size_t n)
 			snprintf(out, n, "%s", dead[i].t);
 			return 1;
 		}
-	unsigned long u = 0;
-	if ((ks >= 0x20 && ks <= 0x7e) || (ks >= 0xa0 && ks <= 0xff))
-		u = ks;
-	else if ((ks & 0xff000000) == 0x01000000)
-		u = ks & 0xffffff;
-	else if (ks == XK_EuroSign)
-		u = 0x20ac;
-	if (!u || n < 5)
+	int more = 0, k = XkbTranslateKeySym(dpy, &ks, 0, out, (int)n - 1, &more);   /* (Cyrillic's, Greek's and the like have numbers of their own) */
+	if (k < 1 || (unsigned char)*out < 0x20 || *out == 0x7f)
 		return 0;
-	char *o = out;
-	if (u < 0x80)
-		*o++ = (char)u;
-	else if (u < 0x800)
-		*o++ = (char)(0xc0 | u >> 6), *o++ = (char)(0x80 | (u & 63));
-	else if (u < 0x10000)
-		*o++ = (char)(0xe0 | u >> 12), *o++ = (char)(0x80 | (u >> 6 & 63)), *o++ = (char)(0x80 | (u & 63));
-	else
-		*o++ = (char)(0xf0 | u >> 18), *o++ = (char)(0x80 | (u >> 12 & 63)), *o++ = (char)(0x80 | (u >> 6 & 63)),
-		*o++ = (char)(0x80 | (u & 63));
-	*o = 0;
+	out[k] = 0;
 	return 1;
 }
 
@@ -312,9 +297,9 @@ int main(void)
 		                XkbNewKeyboardNotifyMask | XkbMapNotifyMask | XkbStateNotifyMask | XkbIndicatorStateNotifyMask);
 	}
 	find_present();
-	int sw, sh;
-	ui_screen_size(&sw, &sh);
-	int u = sw / 34 < 28 ? 28 : sw / 34;   /* (a key: a 34th of the screen's width, as big as a finger at least) */
+	MonRect m = mon_pointer(dpy);
+	int sw = dlx(m.w), sh = dlx(m.h);
+	int u = sw / 34 < 28 ? 28 : sw / 34;   /* (a key: a 34th of the monitor's width, as big as a finger at least) */
 	win = ui_window(_("On-Screen Keyboard"), (int)(COLS * u) + 12, (int)(ROWS * u) + 12, 0);
 	if (!win)
 		return 1;
@@ -336,7 +321,7 @@ int main(void)
 	board->keep_ltr = 1;   /* (a keyboard's keys where they are on the keyboard, in a window laid out right to left) */
 	layout_win(win);
 	ui_event_hook(hook);
-	XMoveWindow(dpy, win->xwin, dpx((sw - win->w) / 2), dpx(sh - win->h - 60));
+	XMoveWindow(dpy, win->xwin, m.x + dpx((sw - win->w) / 2), m.y + dpx(sh - win->h - 60));
 	ui_show(win);
 	ui_run();   /* (nothing's left held down: the modifiers are only pressed around a key) */
 	return 0;
