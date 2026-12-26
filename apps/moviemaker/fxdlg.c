@@ -3,6 +3,7 @@
  * can move from one part at the event's start to another at its end (the slow pan and zoom over a photo). */
 #define _GNU_SOURCE
 #include "mm.h"
+#include "util.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -272,9 +273,8 @@ void event_fx_dialog(UiWindow *owner, int id, int which)
 		lw = ui_text_w(labels[i], 0) > lw ? ui_text_w(labels[i], 0) : lw;
 	lw = ui_text_w(_("Zoom:"), 0) > lw ? ui_text_w(_("Zoom:"), 0) : lw;
 	int W = PV_W + 24, H = kind == 0 ? PV_H + 24 + 104 + 47 : PV_H + 24 + 4 * 30 + 24 + 47;
-	const char *base = strrchr(e->path, '/');
 	char title[300];
-	snprintf(title, sizeof title, "%s - %s", kind == 0 ? _("Pan/Crop") : _("Video FX"), base ? base + 1 : e->path);
+	snprintf(title, sizeof title, "%s - %s", kind == 0 ? _("Pan/Crop") : _("Video FX"), path_name(e->path));
 	dlg = ui_window(title, W, H, 1);
 	if (!dlg) {
 		free(work.path);

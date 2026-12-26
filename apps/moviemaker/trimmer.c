@@ -640,9 +640,8 @@ static void closed(UiWindow *uw)
 
 static void set_title(void)
 {
-	const char *b = strrchr(path, '/');
 	char t[PATH_MAX + 64];
-	snprintf(t, sizeof t, _("Trimmer - %s"), b ? b + 1 : path);
+	snprintf(t, sizeof t, _("Trimmer - %s"), path_name(path));
 	Display *dp = ui_display();
 	XStoreName(dp, tw->xwin, t);
 	XChangeProperty(dp, tw->xwin, XInternAtom(dp, "_NET_WM_NAME", False), XInternAtom(dp, "UTF8_STRING", False), 8,

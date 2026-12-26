@@ -7,6 +7,7 @@
 #include "config.h"
 #include "evsound.h"
 #include "toolband.h"
+#include "util.h"
 
 #include <X11/Xutil.h>
 #include <X11/cursorfont.h>
@@ -80,7 +81,7 @@ void mm_status(const char *s)
 static void title(void)
 {
 	char t[600];
-	const char *name = *P.path ? (strrchr(P.path, '/') ? strrchr(P.path, '/') + 1 : P.path) : _("Untitled");
+	const char *name = *P.path ? path_name(P.path) : _("Untitled");
 	snprintf(t, sizeof t, "%.400s%s - %s", name, P.modified ? " *" : "", _("Movie Maker"));
 	Display *dp = ui_display();
 	XStoreName(dp, win->xwin, t);
@@ -120,8 +121,7 @@ static void media_refill(void)
 		return;
 	}
 	for (int i = 0; i < P.nmedia; i++) {
-		const char *b = strrchr(P.media[i], '/');
-		items[i] = b ? b + 1 : P.media[i];
+		items[i] = path_name(P.media[i]);
 		MediaInfo *mi = media_info(P.media[i]);
 		static char names[1024][300];
 		if (access(P.media[i], F_OK) != 0)   /* (not where the project says: Locate File finds it again) */
@@ -245,9 +245,8 @@ static void located(const char *path)
 	for (int k = 0; sl && k < P.nmedia; k++) {
 		if (access(P.media[k], F_OK) == 0)
 			continue;
-		const char *b = strrchr(P.media[k], '/');
 		char cand[PATH_MAX + 256], was[PATH_MAX];
-		snprintf(cand, sizeof cand, "%.*s/%s", (int)(sl - path), path, b ? b + 1 : P.media[k]);
+		snprintf(cand, sizeof cand, "%.*s/%s", (int)(sl - path), path, path_name(P.media[k]));
 		if (access(cand, F_OK) != 0)
 			continue;
 		snprintf(was, sizeof was, "%s", P.media[k]);
@@ -281,9 +280,8 @@ static void locate_file(int i)
 	if (i < 0 || i >= P.nmedia || file_dialog_open())
 		return;
 	snprintf(locating, sizeof locating, "%s", P.media[i]);
-	const char *base = strrchr(locating, '/');
 	char t[300];
-	snprintf(t, sizeof t, _("Locate \"%s\""), base ? base + 1 : locating);
+	snprintf(t, sizeof t, _("Locate \"%s\""), path_name(locating));
 	file_dialog_set_title(t);
 	char dir[PATH_MAX];   /* (from the project's folder, where it's likeliest to be) */
 	snprintf(dir, sizeof dir, "%s", *P.path ? P.path : getenv("HOME") ? getenv("HOME") : "/");
@@ -824,7 +822,7 @@ static void save_as(void)
 	else if (!config_user_dir("VIDEOS", "Videos", dir, sizeof dir))
 		snprintf(dir, sizeof dir, "%s", getenv("HOME") ? getenv("HOME") : "/");
 	const char *types[1] = {_("Movie Maker Project (*.dpv)")}, *exts[1] = {".dpv"};
-	const char *name = *P.path ? (strrchr(P.path, '/') ? strrchr(P.path, '/') + 1 : P.path) : _("Untitled.dpv");
+	const char *name = *P.path ? path_name(P.path) : _("Untitled.dpv");
 	file_save_as(win, dir, name, types, exts, 1, 0, saved_then);
 }
 

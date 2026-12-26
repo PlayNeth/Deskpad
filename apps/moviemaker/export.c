@@ -190,8 +190,7 @@ static void progress_window(UiWindow *owner, const char *path)
 		return;
 	pwin->on_destroy = pwin_gone;
 	char t[600];
-	const char *b = strrchr(path, '/');
-	snprintf(t, sizeof t, _("Rendering %.400s..."), b ? b + 1 : path);
+	snprintf(t, sizeof t, _("Rendering %.400s..."), path_name(path));
 	p_label = ui_add(pwin, UI_LABEL, 12, 12, 396, 16, t);
 	p_label->clip = 1;
 	p_bar = ui_add(pwin, UI_PROGRESS, 12, 36, 396, 18, "");
@@ -453,8 +452,7 @@ void export_dialog(UiWindow *owner)
 	Widget *b = ui_add(dlg, UI_BUTTON, W - 12 - 84, 11, 84, 23, _("Browse..."));
 	b->on_change = browse_clicked;
 	char name[600];
-	const char *pn = *P.path ? (strrchr(P.path, '/') ? strrchr(P.path, '/') + 1 : P.path) : _("Untitled.dpv");
-	snprintf(name, sizeof name, "%.500s", pn);
+	snprintf(name, sizeof name, "%.500s", *P.path ? path_name(P.path) : _("Untitled.dpv"));
 	char *dot = strrchr(name, '.');
 	if (dot)
 		*dot = 0;

@@ -6,6 +6,7 @@
 #define _GNU_SOURCE
 #include "mm.h"
 #include "toolband.h"
+#include "util.h"
 
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
@@ -366,7 +367,7 @@ static void paint_event(Surface *s, int ti, const Event *e, int y, int h)
 	fill(s->pm, x0, y + 1, x1 - x0, EV_HEAD, head);
 	draw_clip(s, x0 > cx0 ? x0 : cx0, y, (x1 < cx1 ? x1 : cx1) - (x0 > cx0 ? x0 : cx0), h);
 	const char *name = e->kind == EV_TITLE ? (e->text ? e->text : "") : e->kind == EV_COLOR ? _("Solid Color") : e->path;
-	const char *base = e->kind == EV_MEDIA && name && strrchr(name, '/') ? strrchr(name, '/') + 1 : name;
+	const char *base = e->kind == EV_MEDIA && name ? path_name(name) : name;
 	char label[160];
 	snprintf(label, sizeof label, "%s", base ? base : "");
 	for (char *p = label; *p; p++)
