@@ -557,7 +557,7 @@ static void picture(Play *P, const Image *s, double sx, double sy, double sw, do
 				double px = x + (j % box + 0.5) / box - m->e, py = y + (j / box + 0.5) / box - m->f;
 				double u = (px * m->d - py * m->c) / det, v = (py * m->a - px * m->b) / det;
 				n++;
-				if (u < 0 || v < 0 || u >= 1 || v >= 1)
+				if (!(u >= 0 && v >= 0 && u < 1 && v < 1))   /* (nor when a damaged file's sums came to no number) */
 					continue;
 				u = sx + u * sw, v = sy + v * sh;
 				if (smooth) {   /* (bigger than it is: between its dots) */
@@ -1587,7 +1587,7 @@ int metafile_read(const void *data, size_t n, Image *img)
 	img->w = (int)fmax(e.inw * k + 0.5, 1), img->h = (int)fmax(e.inh * k + 0.5, 1);
 	if (!(img->px = calloc((size_t)img->w * (size_t)img->h, 4)))
 		goto out;
-	P->im = img, P->emf = kind == 1, P->dot = fmin(k / 96, 2);
+	P->im = img, P->emf = kind == 1, P->dot = fmax(fmin(k / 96, 2), 1e-4);
 	fresh(P);
 	if (kind == 1) {
 		P->perx = i32(&all, 72) / i32(&all, 80), P->pery = i32(&all, 76) / i32(&all, 84);
