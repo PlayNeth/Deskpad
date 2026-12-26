@@ -39,7 +39,7 @@ typedef struct {
 	char *file;
 	int index;
 	double scale;              /* (a bitmap font's strike to the text's size; 1 for the others) */
-	int tried, ok;
+	int ok;
 } Face;
 
 typedef struct {
@@ -229,7 +229,6 @@ static int emoji_face(BFont *f)
 		FcPatternGetInteger(m, FC_INDEX, 0, &index);
 		Face *fa = &f->faces[f->nfaces];
 		memset(fa, 0, sizeof *fa);
-		fa->tried = 1;
 		f->fb_of[f->nfaces] = -1;
 		if (open_face(f, fa, (const char *)file, index) == 0)
 			f->emoji = f->nfaces++;
@@ -268,7 +267,6 @@ static int fallback_face(BFont *f, uint32_t c)
 		FcPatternGetInteger(fs->fonts[k], FC_INDEX, 0, &index);
 		Face *fa = &f->faces[f->nfaces];
 		memset(fa, 0, sizeof *fa);
-		fa->tried = 1;
 		f->fb_of[f->nfaces] = k;
 		int i = f->nfaces++;
 		if (open_face(f, fa, (const char *)file, index) == 0 && has_char(fa, c))
@@ -881,6 +879,18 @@ int font_text_rtl(const char *s, int len)
 
 /* ---------- the font ---------- */
 
+static BFont *ready(BFont *f)   /* (its first face open: its measures, and where its glyphs go) */
+{
+	f->fb_of[0] = -1;
+	f->nfaces = 1;
+	FT_Face face = f->faces[0].face;
+	f->ascent = (int)(face->size->metrics.ascender >> 6);
+	f->descent = (int)(-(face->size->metrics.descender >> 6));
+	f->line = (int)((face->size->metrics.height + 32) >> 6);
+	f->glyphs = XRenderCreateGlyphSet(f->dpy, XRenderFindStandardFormat(f->dpy, PictStandardA8));
+	return f;
+}
+
 BFont *font_open(Display *dpy, const char *pattern)
 {
 	BFont *f = calloc(1, sizeof *f);
@@ -926,15 +936,7 @@ BFont *font_open(Display *dpy, const char *pattern)
 		free(f);
 		return NULL;
 	}
-	f->faces[0].tried = 1;
-	f->fb_of[0] = -1;
-	f->nfaces = 1;
-	FT_Face face = f->faces[0].face;
-	f->ascent = (int)(face->size->metrics.ascender >> 6);
-	f->descent = (int)(-(face->size->metrics.descender >> 6));
-	f->line = (int)((face->size->metrics.height + 32) >> 6);
-	f->glyphs = XRenderCreateGlyphSet(dpy, XRenderFindStandardFormat(dpy, PictStandardA8));
-	return f;
+	return ready(f);
 }
 
 BFont *font_open_exact(Display *dpy, const char *pattern)
@@ -969,9 +971,6 @@ BFont *font_open_file(Display *dpy, const char *file, int index, int px)
 		free(f);
 		return NULL;
 	}
-	f->faces[0].tried = 1;
-	f->fb_of[0] = -1;
-	f->nfaces = 1;
 	/* (what it hasn't a character for comes from the fonts that are installed, as with any other) */
 	FcPattern *p = FcPatternCreate();
 	FcResult res;
@@ -980,12 +979,7 @@ BFont *font_open_file(Display *dpy, const char *file, int index, int px)
 	FcDefaultSubstitute(p);
 	f->fallback = FcFontSort(NULL, p, FcTrue, NULL, &res);
 	FcPatternDestroy(p);
-	FT_Face face = f->faces[0].face;
-	f->ascent = (int)(face->size->metrics.ascender >> 6);
-	f->descent = (int)(-(face->size->metrics.descender >> 6));
-	f->line = (int)((face->size->metrics.height + 32) >> 6);
-	f->glyphs = XRenderCreateGlyphSet(dpy, XRenderFindStandardFormat(dpy, PictStandardA8));
-	return f;
+	return ready(f);
 }
 
 static void seen_clear(BFont *f);
