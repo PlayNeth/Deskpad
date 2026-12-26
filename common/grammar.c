@@ -416,8 +416,10 @@ static int byte_at(const char *s, int n, int units)
 static void keep(Reading *r)
 {
 	int a = byte_at(r->s, r->n, r->off), b = byte_at(r->s, r->n, r->off + r->len);
+	if (b <= a || r->spelling || !*r->message)   /* (spelling's Enchant's to say) */
+		return;
 	uint64_t rule = rule_of(r->rule, r->s + a, b - a);
-	if (b <= a || r->spelling || !*r->message || is_ignored(rule))   /* (spelling's Enchant's to say) */
+	if (is_ignored(rule))
 		return;
 	if (r->nspan == r->cap) {
 		GrammarSpan *g = realloc(r->span, sizeof *g * (size_t)(r->cap + 16));
