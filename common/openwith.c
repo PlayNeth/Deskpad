@@ -5,6 +5,7 @@
 #include "i18n.h"
 #include "mime.h"
 #include "ui.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -182,10 +183,9 @@ void openwith_open(const char *t, const char *const *fs, int n, void (*done)(voi
 		if ((files[nfiles] = strdup(fs[i])))
 			nfiles++;
 	char msg[600];
-	if (nfiles == 1) {
-		const char *b = strrchr(files[0], '/');
-		snprintf(msg, sizeof msg, _("Click the program you want to use to open the file '%s'."), b ? b + 1 : files[0]);
-	} else
+	if (nfiles == 1)
+		snprintf(msg, sizeof msg, _("Click the program you want to use to open the file '%s'."), path_name(files[0]));
+	else
 		snprintf(msg, sizeof msg, _("Choose the program you want to use to open this kind of file:\n%s (%s)"),
 		         mime_describe(type), type);
 	ui_add(ow, UI_LABEL, 12, 12, 356, 30, msg);

@@ -139,9 +139,7 @@ void b_fmt_date(time_t t, char *out, size_t n)
 		out[0] = 0;
 		return;
 	}
-	struct tm tm;
-	localtime_r(&t, &tm);
-	strftime(out, n, "%x %H:%M", &tm);
+	i18n_when(t, out, n);
 }
 
 int b_cmp_entry(const void *pa, const void *pb)

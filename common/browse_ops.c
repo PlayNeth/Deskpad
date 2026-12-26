@@ -393,7 +393,7 @@ void b_save_clicked(Widget *w)
 		b_navigate_to(p, 1);
 		return;
 	}
-	const char *base = strrchr(p, '/') ? strrchr(p, '/') + 1 : p;
+	const char *base = path_name(p);
 	const char *ext = b_type && b_type->value >= 0 && b_type->value < 16 ? b_save_exts[b_type->value] : "";
 	if (!strchr(base, '.') && ext && *ext && strlen(p) + strlen(ext) < sizeof p)
 		strcat(p, ext);
