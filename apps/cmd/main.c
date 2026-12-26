@@ -971,6 +971,13 @@ static int number_of(const Widget *e, int lo, int hi, int fallback)
 	return end == e->text ? fallback : within((int)v, lo, hi);
 }
 
+static void fit_now(void *arg)
+{
+	(void)arg;
+	fit();
+	ui_damage(view);
+}
+
 static void apply(UiWindow *uw)
 {
 	(void)uw;
@@ -989,7 +996,10 @@ static void apply(UiWindow *uw)
 	open_font();
 	size_hints();
 	resize_window(cols, rows);
-	fit();
+	/* (fitted once the window has the size it was asked: with larger letters in the window as it was, the lines would be cut
+	   to the columns that go in it. In a moment all the same, for a window that isn't given another size) */
+	ui_timer_cancel(fit_now, NULL);
+	ui_timer(300, fit_now, NULL);
 	ui_damage(view);
 }
 
