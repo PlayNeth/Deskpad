@@ -2,6 +2,7 @@
  * its details and its button. The page says how many rows there are, how tall each is and draws them; this
  * scrolls, chooses and passes clicks on. */
 #include "programs.h"
+#include "input.h"
 
 #include <X11/keysym.h>
 #include <stdlib.h>
@@ -241,7 +242,7 @@ static int event(Widget *wd, XEvent *e)
 			if (handled)
 				return 1;
 		}
-		if (r->last_row == i && e->xbutton.time - r->last_click < 500 && r->k->activate)
+		if (r->last_row == i && e->xbutton.time - r->last_click < (Time)input_double_click() && r->k->activate)
 			r->k->activate(i);
 	} else
 		choose(r, i);
