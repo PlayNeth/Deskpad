@@ -23,7 +23,7 @@ UiWindow *nd;
 static Widget *nd_path, *nd_format, *nd_level, *nd_pass, *nd_pass2, *nd_names, *nd_list, *nd_remove;
 static char **nd_in;
 static int nd_n, nd_fmt[NFORMATS], nd_nfmt, nd_count;
-static char nd_out[PATH_MAX], nd_tmp[PATH_MAX + 8];
+static char nd_out[PATH_MAX], nd_tmp[PATH_MAX + 16];
 
 static int format_usable(int i)
 {
@@ -180,11 +180,13 @@ static struct { int f, level, names; char pw[256]; } nd_opt;
 static void create_run(int yes, void *arg)
 {
 	(void)arg;
-	if (!yes)
+	if (!yes || job)   /* (asked twice, and answered twice) */
 		return;
 	const int f = nd_opt.f;
+	struct stat st;   /* (under a name nothing has: a browser's downloads end in .part too) */
 	snprintf(nd_tmp, sizeof nd_tmp, "%s.part", nd_out);
-	unlink(nd_tmp);
+	for (int k = 2; k < 1000 && lstat(nd_tmp, &st) == 0; k++)
+		snprintf(nd_tmp, sizeof nd_tmp, "%s.%d.part", nd_out, k);
 	char **argv = arc_create_cmd(nd_tmp, formats[f].kind, formats[f].comp, nd_opt.level, nd_opt.pw, nd_opt.names, nd_in,
 	                             nd_n);
 	nd_count = 0;

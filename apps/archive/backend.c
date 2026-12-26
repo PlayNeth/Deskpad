@@ -337,7 +337,7 @@ char **arc_add_cmd(const Archive *a, char *const *names, int n)
 		return NULL;
 	arg(&g, "%s", arc_tool(B_7Z)), arg(&g, "a");
 	sevenz_common(&g, a, 0);
-	arg(&g, "-bb1"), arg(&g, "-bsp0"), arg(&g, "-t%s", a->kind == K_ZIP ? "zip" : "7z");
+	arg(&g, "-bb1"), arg(&g, "-bsp0"), arg(&g, "-spd"), arg(&g, "-t%s", a->kind == K_ZIP ? "zip" : "7z");
 	arg(&g, "--"), arg(&g, "%s", a->file);
 	for (int i = 0; i < n; i++)
 		arg(&g, "%s", names[i]);
@@ -365,7 +365,7 @@ char **arc_create_cmd(const char *out, int kind, int comp, int level, const char
 	if ((kind == K_ZIP || kind == K_7Z) && z) {
 		static const int mx[4] = {0, 1, 5, 9};
 		arg(&g, "%s", z), arg(&g, "a"), arg(&g, "-y"), arg(&g, "-sccUTF-8"), arg(&g, "-bb1"), arg(&g, "-bsp0");
-		arg(&g, "-t%s", kind == K_ZIP ? "zip" : "7z"), arg(&g, "-mx=%d", mx[level & 3]);
+		arg(&g, "-spd"), arg(&g, "-t%s", kind == K_ZIP ? "zip" : "7z"), arg(&g, "-mx=%d", mx[level & 3]);
 		if (password && *password) {
 			arg(&g, "-p%s", password);
 			if (kind == K_7Z && enc_names)
