@@ -12,6 +12,7 @@
 #include "cpl.h"
 #include "games.h"
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -158,10 +159,12 @@ static void details_edited(Widget *wd)
 		n++;
 	if (*n && strcmp(n, x->name)) {
 		snprintf(x->name, sizeof x->name, "%.127s", n);
-		int keep = cur;
+		int keep = cur, at = name_e->caret;
 		loading = 1;
 		fill_profiles(keep);   /* (its new name in the list) */
 		loading = 0;
+		if (at < name_e->caret)   /* (where it's being typed in: writing its text again took it to the end) */
+			name_e->caret = at;
 	}
 	snprintf(x->match, sizeof x->match, "%s", match_e->text);
 	snprintf(x->command, sizeof x->command, "%s", cmd_e->text);
@@ -352,10 +355,10 @@ static void add_program(Widget *wd)
 
 static void delete_answered(int yes, void *arg)
 {
-	(void)arg;
-	if (!yes || cur < 0 || !sheet)
+	int i = (int)(intptr_t)arg;   /* (the one asked about, whichever's chosen by now) */
+	if (!yes || i >= g.n || !sheet)
 		return;
-	games_remove(&g, cur);
+	games_remove(&g, i);
 	fill_profiles(-1);
 	ui_sheet_changed(sheet);
 }
@@ -367,7 +370,7 @@ static void delete_game(Widget *wd)
 		return;
 	char t[300];
 	snprintf(t, sizeof t, _("Delete the profile %s?"), g.games[cur].name);
-	ui_confirm(_("3D Graphics Properties"), t, "dialog-question", _("Yes"), _("No"), delete_answered, NULL);
+	ui_confirm(_("3D Graphics Properties"), t, "dialog-question", _("Yes"), _("No"), delete_answered, (void *)(intptr_t)cur);
 }
 
 /* ---------- the sheet ---------- */
