@@ -600,7 +600,8 @@ void ui_edit_key(Widget *wd, KeySym sym, const char *chars, int n, int ctrl, int
 		int l = wrap_line_of(start, nl, c), to = l + (up ? -1 : 1), at = c;
 		if (to >= 0 && to < nl) {   /* (the same place across, on the line above or below) */
 			int lw = line_width(wd->text, start[l], start[l + 1]);
-			int x = wrap_x(wd, lw) + font_width(ui_plain, wd->text + start[l], c - start[l]);
+			int across = font_width(ui_plain, wd->text + start[l], c - start[l]);
+			int x = wrap_x(wd, lw) + ((wd->win && wd->win->buf.mirror) != edit_rtl(wd) ? lw - across : across);
 			at = wrap_byte_at(wd, start, to, x);
 		} else
 			at = up ? 0 : len;
