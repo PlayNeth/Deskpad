@@ -524,7 +524,7 @@ static Drawn *shape_in(In *in, const Node *n, Goes *o)
 		s->kind = SH_LINE;
 	double *all[] = {&s->x, &s->y, &s->w, &s->h};
 	for (int i = 0; i < 4; i++)
-		*all[i] = kept_in(*all[i], i < 2 ? -20000 : 0, 20000);
+		*all[i] = clampd(*all[i], i < 2 ? -20000 : 0, 20000);
 	return w;
 }
 

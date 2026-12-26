@@ -679,7 +679,7 @@ static Drawn *shape_in(In *in, const Node *n, const Group *g, double cx, double 
 		letters = c;
 	art_fill(&in->art, pr, 0, &s->fill, g ? &g->fill : NULL), art_line(&in->art, ln, 0, s), art_outline(pr, s);
 	for (int i = 0; i < 4 && cut; i++)
-		s->crop[i] = (float)kept_in(at_num(cut, side[i], 0) / 100000, 0, 0.99);
+		s->crop[i] = (float)clampd(at_num(cut, side[i], 0) / 100000, 0, 0.99);
 	s->shadow = kid_at(pr, "effectLst/outerShdw") != NULL;
 	called(s, kid(n, "cNvPr")), art_box(kid(n, "bodyPr"), s);
 	s->fit = s->fit == FIT_SHRINK ? FIT_NONE : s->fit;
@@ -703,7 +703,7 @@ static Drawn *grouped_picture(In *in, const Node *n, const Group *g)
 	in->d->lost |= pic ? 0 : LOST_SHAPES;
 	w->s->fill = (Paint){.kind = PAINT_PIC, .pic = pic};
 	for (int i = 0; i < 4 && cut; i++)
-		w->s->crop[i] = (float)kept_in(at_num(cut, side[i], 0) / 100000, 0, 0.99);
+		w->s->crop[i] = (float)clampd(at_num(cut, side[i], 0) / 100000, 0, 0.99);
 	art_group_on(g, w->s);
 	return w;
 }
@@ -750,7 +750,7 @@ static const char *text_of(const Node *n) { return n && n->kid && n->kid->text ?
 static int height_in(const char *v)   /* (which is over which: as large as Word's numbers may be) */
 {
 	double k = v ? strtod(v, NULL) : 0;
-	return (int)kept_in(k == k ? k : 0, -2e9, 2e9);
+	return (int)clampd(k == k ? k : 0, -2e9, 2e9);
 }
 
 /* where an anchor puts what's in it, and how the text goes by it (wp:inline, wp:anchor) */
@@ -765,7 +765,7 @@ static void anchor_in(const Node *n, Drawn *w)
 	t = at(sq, "wrapText");
 	w->side = !t || !strcmp(t, "bothSides") ? BOTH_SIDES : !strcmp(t, "left") ? LEFT_ONLY : !strcmp(t, "right") ? RIGHT_ONLY : WIDER_ONLY;
 	for (int i = 0; i < 4; i++)
-		w->room[i] = (float)kept_in(at_num(n, room[i], 0) / EMU, 0, 1000);
+		w->room[i] = (float)clampd(at_num(n, room[i], 0) / EMU, 0, 1000);
 	w->hof = (uint8_t)from_in(at(h, "relativeFrom")), w->vof = (uint8_t)from_in(at(v, "relativeFrom"));
 	w->hat = (uint8_t)end_in(text_of(kid(h, "align"))), w->vat = (uint8_t)end_in(text_of(kid(v, "align")));
 	x = text_of(kid(h, "posOffset")), y = text_of(kid(v, "posOffset"));
@@ -944,7 +944,7 @@ static void vml_path(Shape *s, const char *p, const char *size)
 			for (int i = 0; i < need; i += 2)
 				q[i] += x, q[i + 1] += y;
 		for (int i = 0; i < need; i++)
-			q[i] = kept_in(q[i], -1e7, 1e7);
+			q[i] = clampd(q[i], -1e7, 1e7);
 		if (need == 6)
 			path_curve(s, x / w, y / h, (const double[]){q[0] / w, q[1] / h, q[2] / w, q[3] / h, q[4] / w, q[5] / h});
 		else
@@ -979,7 +979,7 @@ static void letters_drawn(In *in, Drawn *w, const Node *tp, uint32_t c, double c
 	for (int i = 0; i < 24; i += 8)   /* (seen through: as it'd be on white) */
 		l.color |= (uint32_t)((c >> i & 255) * (1 - clear) + 255 * clear + 0.5) << i;
 	double wide = look_width(&l, t, (int)strlen(t));
-	l.size = (uint16_t)kept_in(fmin(200 * w->s->w * 0.98 / (wide > 1 ? wide : 1), w->s->h * 1.7), 4, 1600);
+	l.size = (uint16_t)clampd(fmin(200 * w->s->w * 0.98 / (wide > 1 ? wide : 1), w->s->h * 1.7), 4, 1600);
 	int text = doc_text(d);
 	words_begin(d, text, doc_look(d, &l), doc_set(d, &k)), para_add(&d->text[text].p[0], t, (int)strlen(t), doc_look(d, &l));
 	w->text = text, w->s->valign = 1, w->s->in[0] = w->s->in[1] = w->s->in[2] = w->s->in[3] = 0;
@@ -993,18 +993,18 @@ static void vml_look(In *in, const Node *n, Drawn *w)   /* (its fill, line and t
 	const Node *f = kid(n, "fill"), *k = kid(n, "stroke"), *tb = kid(n, "textbox"), *tx = kid(tb, "txbxContent"), *tp = kid(n, "textpath");
 	const char *v = at(f, "opacity") ? at(f, "opacity") : at(n, "opacity");
 	uint32_t c = vml_color(at(n, "fillcolor") ? at(n, "fillcolor") : at(f, "color"), 0xffffff);
-	double clear = 1 - kept_in(v && *v ? strtod(v, NULL) / (v[strlen(v) - 1] == 'f' ? 65536 : strchr(v, '%') ? 100 : 1) : 1, 0, 1);
+	double clear = 1 - clampd(v && *v ? strtod(v, NULL) / (v[strlen(v) - 1] == 'f' ? 65536 : strchr(v, '%') ? 100 : 1) : 1, 0, 1);
 	if (yes(at(n, "filled"), yes(at(f, "on"), 1)) && !geom_open(s->geom)) {
 		s->fill = paint_solid(c), s->fill.clear = (uint8_t)(clear * 100);
 		if ((v = at(f, "type")) && !strncmp(v, "gradient", 8))
-			s->fill = (Paint){.kind = strstr(v, "adial") ? PAINT_ROUND : PAINT_SHADE, .nstop = 2, .c = c, .angle = (int16_t)(90 - (int)kept_in(at_num(f, "angle", 0), -360, 360)), .stop = {{c, 0}, {vml_color(at(f, "color2"), 0xffffff), 100}}, .clear = s->fill.clear};
+			s->fill = (Paint){.kind = strstr(v, "adial") ? PAINT_ROUND : PAINT_SHADE, .nstop = 2, .c = c, .angle = (int16_t)(90 - (int)clampd(at_num(f, "angle", 0), -360, 360)), .stop = {{c, 0}, {vml_color(at(f, "color2"), 0xffffff), 100}}, .clear = s->fill.clear};
 		else if (v && (!strcmp(v, "frame") || !strcmp(v, "tile")) && at(f, "r:id")) {
 			int pic = picture_by(in, at(f, "r:id"));
 			s->fill = pic ? (Paint){.kind = PAINT_PIC, .pic = pic} : s->fill;
 		}
 	}
 	if (yes(at(n, "stroked"), yes(at(k, "on"), 1)))
-		s->line = vml_color(at(n, "strokecolor") ? at(n, "strokecolor") : at(k, "color"), 0), s->line_w = (float)kept_in(vml_len(at(n, "strokeweight") ? at(n, "strokeweight") : at(k, "weight"), 0.75), 0.25, 100);
+		s->line = vml_color(at(n, "strokecolor") ? at(n, "strokecolor") : at(k, "color"), 0), s->line_w = (float)clampd(vml_len(at(n, "strokeweight") ? at(n, "strokeweight") : at(k, "weight"), 0.75), 0.25, 100);
 	if ((v = at(k, "dashstyle")) && strcmp(v, "solid"))
 		s->dash = strstr(v, "ash") ? 1 : 2;
 	for (int e = 0; e < 2; e++)
@@ -1014,7 +1014,7 @@ static void vml_look(In *in, const Node *n, Drawn *w)   /* (its fill, line and t
 	s->shadow = kid(n, "shadow") && yes(at(kid(n, "shadow"), "on"), 0);
 	if ((v = at(tb, "inset")))
 		for (int i = 0; i < 4 && v; i++, v = strchr(v, ',') ? strchr(v, ',') + 1 : NULL)
-			s->in[i] = (float)kept_in(vml_len(v, s->in[i]), 0, 1000);
+			s->in[i] = (float)clampd(vml_len(v, s->in[i]), 0, 1000);
 	char t[64];
 	if (of_style(at(tb, "style"), "mso-fit-shape-to-text", t, sizeof t) && *t == 't')
 		s->fit = FIT_GROW;
@@ -1034,7 +1034,7 @@ static Drawn *vml_one(In *in, const Node *n, const Group *g, const Node **pic)
 	const char *st = at(n, "style"), *v = at(n, "type"), *type = v && strrchr(v, 't') ? strrchr(v, 't') + 1 : NULL;
 	char t[64];
 	double q[4] = {0};
-	int line = is(n, "line"), spt = type ? atoi(type) : (int)kept_in(at_num(n, "spt", 0), 0, 1000);
+	int line = is(n, "line"), spt = type ? atoi(type) : (int)clampd(at_num(n, "spt", 0), 0, 1000);
 	if ((!is(n, "shape") && !is(n, "rect") && !is(n, "roundrect") && !is(n, "oval") && !line && !is(n, "polyline")) || (of_style(st, "visibility", t, sizeof t) && !strcmp(t, "hidden")))
 		return NULL;
 	if (kid(n, "imagedata") && !g) {
@@ -1046,7 +1046,7 @@ static Drawn *vml_one(In *in, const Node *n, const Group *g, const Node **pic)
 	s->x = style_len(st, g ? "left" : "margin-left", 0), s->y = style_len(st, g ? "top" : "margin-top", 0);
 	snprintf(s->geom, sizeof s->geom, "%s", is(n, "oval") ? "ellipse" : is(n, "roundrect") ? "roundRect" : line ? "line" : is(n, "shape") ? vml_geom(spt) : "rect");
 	if (is(n, "roundrect") && (v = at(n, "arcsize")))
-		s->nadj = 1, s->adj[0] = (int)(kept_in(strtod(v, NULL) / (strchr(v, 'f') ? 65536 : strchr(v, '%') ? 100 : 1), 0, 0.5) * 1e5);
+		s->nadj = 1, s->adj[0] = (int)(clampd(strtod(v, NULL) / (strchr(v, 'f') ? 65536 : strchr(v, '%') ? 100 : 1), 0, 0.5) * 1e5);
 	if (line) {
 		for (int i = 0; i < 2; i++)
 			if ((v = at(n, i ? "to" : "from")))
@@ -1109,7 +1109,7 @@ static void vml_place(const Node *n, Drawn *w)   /* (where it goes, as its style
 	w->go = !wrap || !strcmp(wrap, "none") ? w->z < 0 ? BEHIND : IN_FRONT : !strcmp(wrap, "topAndBottom") ? ABOVE_BELOW : AROUND;
 	w->side = !v || !strcmp(v, "both") ? BOTH_SIDES : !strcmp(v, "left") ? LEFT_ONLY : !strcmp(v, "right") ? RIGHT_ONLY : WIDER_ONLY;
 	for (int i = 0; i < 4; i++)
-		w->room[i] = (float)kept_in(style_len(st, room[i], i & 1 ? 0 : 9), 0, 1000);
+		w->room[i] = (float)clampd(style_len(st, room[i], i & 1 ? 0 : 9), 0, 1000);
 	w->hof = (uint8_t)from_in(of_style(st, "mso-position-horizontal-relative", t, sizeof t)), w->hat = (uint8_t)end_in(of_style(st, "mso-position-horizontal", t, sizeof t));
 	w->vof = (uint8_t)from_in(of_style(st, "mso-position-vertical-relative", t, sizeof t)), w->vat = (uint8_t)end_in(of_style(st, "mso-position-vertical", t, sizeof t));
 }
@@ -1142,7 +1142,7 @@ static void vml_in(In *in, const Node *pict, Para *p, const Look *now)
 				if (w->s->w <= 0) {
 					if (!(in->part = realloc(in->part, (size_t)(in->npart + 1) * sizeof *in->part)))
 						abort();
-					in->part[in->npart++] = (GroupPart){.w = w, .wide = kept_in(at_num(n, "hrpct", 1000), 1, 1000) / 1000};
+					in->part[in->npart++] = (GroupPart){.w = w, .wide = clampd(at_num(n, "hrpct", 1000), 1, 1000) / 1000};
 				}
 			}
 			drawn_put(in, p, now, w);

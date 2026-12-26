@@ -145,6 +145,7 @@ static inline size_t url_unescape(const char *s, char *out, size_t n, const char
 static inline int imin(int a, int b) { return a < b ? a : b; }
 static inline int imax(int a, int b) { return a > b ? a : b; }
 static inline int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+static inline double clampd(double v, double lo, double hi) { return v > lo ? v < hi ? v : hi : lo; }   /* (what isn't a number: lo) */
 
 static inline const char *path_name(const char *path)   /* (its last part) */
 {

@@ -40,7 +40,6 @@ const char *pic_type(const char *kind);   /* (what goes between "image/" and it,
 #define PIC_TYPES "<Default Extension=\"png\" ContentType=\"image/png\"/><Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/><Default Extension=\"gif\" ContentType=\"image/gif\"/><Default Extension=\"bmp\" ContentType=\"image/bmp\"/>" \
 	"<Default Extension=\"emf\" ContentType=\"image/x-emf\"/><Default Extension=\"wmf\" ContentType=\"image/x-wmf\"/><Default Extension=\"emz\" ContentType=\"image/x-emz\"/><Default Extension=\"wmz\" ContentType=\"image/x-wmz\"/>"
 void look_font(Look *l, const char *name);
-static inline double kept_in(double v, double lo, double hi) { return v > lo ? v < hi ? v : hi : lo; }   /* (within those; no number at all: the least) */
 
 /* a table as it's read: its cells come one by one, and how many there are is known at its end */
 typedef struct { CellLook c; int r, col; } CellIn;

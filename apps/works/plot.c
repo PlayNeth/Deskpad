@@ -1,5 +1,6 @@
 /* Charts drawn: on a sheet's cells, on a slide, in a box's sample and on paper, all the same way. */
 #include "../../common/i18n.h"
+#include "../../common/util.h"
 #include "paper.h"
 #include "plot.h"
 
@@ -275,8 +276,6 @@ static const char *category(const Plot *c, int j, char *b, size_t n)
 	return b;
 }
 
-static double within(double v, double lo, double hi) { return v < lo ? lo : v > hi ? hi : v; }
-
 /* what each point has written at it, over it (or in it) */
 static void say(const Pen *q, const Plot *c, const Reach *d, double v, double x, double y, int al, RGB co)
 {
@@ -303,7 +302,7 @@ static void bars_draw(const Pen *q, const Plot *c, const Group *g, const Reach *
 				continue;
 			double *up = &base[v < 0], v0 = piled ? *up : 0, v1 = v0 + v;
 			*up = v1;
-			double t0 = up_to(f, a, within(v0, a->lo, a->hi)), t1 = up_to(f, a, within(v1, a->lo, a->hi)), at = (bars ? f->y : f->x) + j * each + gap / 2 + (piled ? 0 : k * bw), lo = fmin(t0, t1), len = fabs(t1 - t0);
+			double t0 = up_to(f, a, clampd(v0, a->lo, a->hi)), t1 = up_to(f, a, clampd(v1, a->lo, a->hi)), at = (bars ? f->y : f->x) + j * each + gap / 2 + (piled ? 0 : k * bw), lo = fmin(t0, t1), len = fabs(t1 - t0);
 			bars ? paper_fill(q->p, lo, at, len, thick, series_color(c, i)) : paper_fill(q->p, at, lo, thick, len, series_color(c, i));
 			if (!c->labels)
 				continue;
@@ -330,7 +329,7 @@ static void lines_draw(const Pen *q, const Plot *c, const Group *g, const Reach 
 {
 	int xy = g->kind == CH_SCATTER, area = g->kind == CH_AREA, piled = g->pile != 0, marks = c->points || (xy && !c->joined);
 	const double in[4] = {f->x, f->y, f->x + f->w, f->y + f->h}, *clip = fixed ? in : NULL;
-	double *under = room(((size_t)c->n + 1) * sizeof *under), *v = room(((size_t)c->n * 2 + 4) * 2 * sizeof *v), zero = up_to(f, a, within(0, a->lo, a->hi));
+	double *under = room(((size_t)c->n + 1) * sizeof *under), *v = room(((size_t)c->n * 2 + 4) * 2 * sizeof *v), zero = up_to(f, a, clampd(0, a->lo, a->hi));
 	for (int j = 0; j < c->n; j++)
 		under[j] = 0;
 	for (int s = 0; s < g->n; s++) {
@@ -343,13 +342,13 @@ static void lines_draw(const Pen *q, const Plot *c, const Group *g, const Reach 
 			if (!isnan(k)) {
 				double top = piled ? under[j] + k : k;
 				from = n ? from : j;
-				v[2 * n] = point_x(c, f, i, j), v[2 * n + 1] = up_to(f, a, area ? within(top, a->lo, a->hi) : top), n++;
+				v[2 * n] = point_x(c, f, i, j), v[2 * n + 1] = up_to(f, a, area ? clampd(top, a->lo, a->hi) : top), n++;
 				continue;
 			}
 			if (n && area) {   /* (back along what's under it) */
 				int m = n;
 				for (int z = n - 1; z >= 0; z--, m++)
-					v[2 * m] = v[2 * z], v[2 * m + 1] = piled ? up_to(f, a, within(under[from + z], a->lo, a->hi)) : zero;
+					v[2 * m] = v[2 * z], v[2 * m + 1] = piled ? up_to(f, a, clampd(under[from + z], a->lo, a->hi)) : zero;
 				paper_poly(q->p, v, m, co);
 			} else if (n > 1 && (!xy || c->joined))
 				trail(q, v, n, clip, co);
@@ -477,7 +476,7 @@ static void plotted(const Pen *q, const Plot *c, const Group *g, int ng, const R
 		else
 			lines_draw(q, c, &g[k], &d[s], &a[s], &f, (c->fixed & 7) || (c->fixed >> (s ? Z_LOW : Y_LOW) & 7));
 	}
-	double zero = up_to(&f, &a[0], within(0, a[0].lo, a[0].hi)), each = (bars ? f.h : f.w) / c->n;
+	double zero = up_to(&f, &a[0], clampd(0, a[0].lo, a[0].hi)), each = (bars ? f.h : f.w) / c->n;
 	bars ? paper_line(p, zero, y, zero, y1, 0.8 * q->pen, LINE_SOLID, q->axis) : paper_line(p, x, zero, x1, zero, 0.8 * q->pen, LINE_SOLID, q->axis);
 	/* the names */
 	int step = bars ? (int)ceil(lh * 0.95 / each) : every;
@@ -528,7 +527,7 @@ static void radar(const Pen *q, const Plot *c, const Group *g, const Reach *d, d
 			int j = gaps ? (gap + z) % c->n : z;
 			double k = z < c->n ? c->s[i].v[j] : NAN;
 			if (!isnan(k) || (c->filled && z < c->n)) {
-				AT(n, j, value_at(&a, within(isnan(k) ? 0 : k, a.lo, a.hi), 0, r)), n++;
+				AT(n, j, value_at(&a, clampd(isnan(k) ? 0 : k, a.lo, a.hi), 0, r)), n++;
 				continue;
 			}
 			if (c->filled && n > 2)

@@ -141,20 +141,26 @@ static void stream(Paper *p, int obj, const char *dict, const void *data, size_t
 	free(o);
 }
 
-static void text_string(FILE *f, const char *s)   /* (a title: UTF-16, in hexadecimal) */
+static void utf16(Buf *b, const char *s)   /* (in hexadecimal) */
 {
-	fputs("<FEFF", f);
 	for (const unsigned char *u = (const unsigned char *)s; *u;) {
 		unsigned c = *u++, n = c < 0x80 ? 0 : c >= 0xf0 ? 3 : c >= 0xe0 ? 2 : c >= 0xc0 ? 1 : 0;
 		c = n == 3 ? c & 7 : n == 2 ? c & 15 : n == 1 ? c & 31 : c;
 		while (n-- && (*u & 0xc0) == 0x80)
 			c = c << 6 | (*u++ & 0x3f);
 		if (c > 0xffff)
-			fprintf(f, "%04X%04X", 0xd800 + ((c - 0x10000) >> 10), 0xdc00 + ((c - 0x10000) & 0x3ff));
+			buf_putf(b, "%04X%04X", 0xd800 + ((c - 0x10000) >> 10), 0xdc00 + ((c - 0x10000) & 0x3ff));
 		else
-			fprintf(f, "%04X", c);
+			buf_putf(b, "%04X", c);
 	}
-	fputc('>', f);
+}
+
+static void text_string(FILE *f, const char *s)   /* (a title) */
+{
+	Buf b = {0};
+	utf16(&b, s);
+	fprintf(f, "<FEFF%s>", buf_str(&b));
+	free(b.p);
 }
 
 Paper *paper_pdf(const char *path, const char *title, const char *program)
@@ -737,20 +743,6 @@ void paper_link(Paper *p, double x, double y, double w, double h, const char *ad
 }
 
 /* ---------- the fonts, and the end of it ---------- */
-
-static void utf16(Buf *b, const char *s)
-{
-	for (const unsigned char *u = (const unsigned char *)s; *u;) {
-		unsigned c = *u++, n = c < 0x80 ? 0 : c >= 0xf0 ? 3 : c >= 0xe0 ? 2 : c >= 0xc0 ? 1 : 0;
-		c = n == 3 ? c & 7 : n == 2 ? c & 15 : n == 1 ? c & 31 : c;
-		while (n-- && (*u & 0xc0) == 0x80)
-			c = c << 6 | (*u++ & 0x3f);
-		if (c > 0xffff)
-			buf_putf(b, "%04X%04X", 0xd800 + ((c - 0x10000) >> 10), 0xdc00 + ((c - 0x10000) & 0x3ff));
-		else
-			buf_putf(b, "%04X", c);
-	}
-}
 
 static void write_font(Paper *p, const PdfFont *f)
 {
