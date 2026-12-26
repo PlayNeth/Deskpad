@@ -60,6 +60,7 @@ static Hist hist[MAX_HIST];
 static int nhist, unread, dnd, clock_24h = 1;
 static int px, py, pw, ph, scroll, list_h, content_h;
 static int hover_card = -1, hover_x = -1, hover_tile = -1, pressed_tile = -1, dragging_bright;
+static int pressed_card = -1, pressed_x, pressed_clear;   /* (what the left button went down on, as a tile is) */
 static int tile_on[NTILES], tile_ok[NTILES];
 static int bright_cur, bright_max = -1;
 static char bright_name[64];
@@ -126,6 +127,8 @@ static void drop_card(int i)   /* (and the picture sent with it, unless its ball
 {
 	char icon[sizeof hist->icon];
 	snprintf(icon, sizeof icon, "%s", hist[i].icon);
+	if (pressed_card >= i)   /* (the one held down, wherever it's gone) */
+		pressed_card = pressed_card == i ? -1 : pressed_card - 1;
 	memmove(hist + i, hist + i + 1, sizeof *hist * (size_t)(nhist - i - 1));
 	nhist--;
 	notify_picture_unused(icon);
@@ -153,6 +156,8 @@ static void add(uint32_t id, time_t when, const char *app, const char *title, co
 	snprintf(h->body, sizeof h->body, "%s", body ? body : "");
 	snprintf(h->icon, sizeof h->icon, "%s", icon ? icon : "");
 	nhist++;
+	if (pressed_card >= 0)
+		pressed_card++;
 }
 
 static void load(void)
@@ -655,7 +660,8 @@ static void panel_open(void)
 	ph = bottom;
 	px = right - pw, py = 0;
 	scroll = 0;
-	hover_card = hover_tile = pressed_tile = -1;
+	hover_card = hover_tile = pressed_tile = pressed_card = -1;
+	pressed_clear = 0;
 	dragging_bright = 0;   /* (closed by Escape while it was held: let go of) */
 	XSetWindowAttributes a = {0};
 	a.override_redirect = True;
@@ -818,6 +824,10 @@ static int panel_event(XEvent *e)
 			return 1;
 		if (what == AT_TILE && tile_ok[which])
 			pressed_tile = which;
+		else if (what == AT_CARD)
+			pressed_card = which, pressed_x = onx;
+		else if (what == AT_CLEAR)
+			pressed_clear = 1;
 		else if (what == AT_BRIGHT) {
 			dragging_bright = 1;
 			bright_to(x);
@@ -843,13 +853,13 @@ static int panel_event(XEvent *e)
 			}
 			return 1;
 		}
-		int what = at(x, y, &which, &onx), was = pressed_tile;
-		pressed_tile = -1;
-		if (what == AT_CLEAR && nhist) {
+		int what = at(x, y, &which, &onx), was = pressed_tile, card = pressed_card, clear = pressed_clear;
+		pressed_tile = pressed_card = -1, pressed_clear = 0;
+		if (what == AT_CLEAR && clear) {
 			while (nhist)
 				drop_card(nhist - 1);
 			save();
-		} else if (what == AT_CARD) {
+		} else if (what == AT_CARD && which == card && onx == pressed_x) {
 			uint32_t id = hist[which].id;
 			remove_card(which);   /* (clicked: it's been seen to; its program's action, if it still listens) */
 			hover_card = -1;
