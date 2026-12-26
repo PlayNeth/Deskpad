@@ -101,6 +101,7 @@ void b_search_typed(Widget *w);
 void b_search_enter(Widget *w);
 void b_search_escape(Widget *w);
 void b_search_end(void);
+void b_search_sort(void);
 void b_draw_sbar(Widget *w, Surface *s);
 void b_set_columns(int search);   /* (Details: a folder's, or a search's with its Folder) */
 int b_sbar_event(Widget *w, XEvent *e);

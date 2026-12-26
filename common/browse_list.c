@@ -867,6 +867,18 @@ static void search_run(void)
 	b_end_rename(0);
 	b_entries_free();
 	search_gather();
+	b_list->sort_col = -1;   /* (as they were found, the nearest first) */
+	search_rows();
+}
+
+void b_search_sort(void)   /* (what's been found, as b_sort_col and b_sort_desc say) */
+{
+	b_ac_hide();
+	b_end_rename(0);
+	if (b_n > 1)
+		qsort(b_ents, (size_t)b_n, sizeof *b_ents, b_cmp_entry);
+	b_list->sort_col = b_sort_col;
+	b_list->sort_desc = b_sort_desc;
 	search_rows();
 }
 
@@ -923,6 +935,8 @@ void b_search_end(void)
 		return;
 	b_searching = b_search_all = 0;
 	b_search_q[0] = 0;
+	if (b_sort_col == 4)   /* (by the folder each was in: there's no such column now) */
+		b_sort_col = b_sort_desc = 0;
 	if (b_search)
 		ui_set_text(b_search, "");
 	b_set_columns(0);

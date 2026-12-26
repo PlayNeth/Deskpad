@@ -545,10 +545,12 @@ void b_cancel_clicked(Widget *w)
 void b_header_clicked(Widget *w, int col)
 {
 	(void)w;
-	if (b_sort_col == col)
-		b_sort_desc = !b_sort_desc;
-	else
-		b_sort_col = col, b_sort_desc = 0;
+	b_sort_desc = b_list->sort_col == col ? !b_sort_desc : 0;
+	b_sort_col = col;
+	if (b_searching) {
+		b_search_sort();
+		return;
+	}
 	const char *cur = b_list->value >= 0 && b_list->value < b_n ? b_ents[b_list->value].name : NULL;
 	char keep[256];
 	snprintf(keep, sizeof keep, "%s", cur ? cur : "");

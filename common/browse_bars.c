@@ -160,6 +160,9 @@ int b_cmp_entry(const void *pa, const void *pb)
 	case 3:
 		r = a->mtime < b->mtime ? -1 : a->mtime > b->mtime ? 1 : 0;
 		break;
+	case 4:   /* (a search's: where it is) */
+		r = a->path && b->path ? i18n_natural(a->path, b->path) : 0;
+		break;
 	}
 	if (r == 0)
 		r = i18n_natural(a->name, b->name);
