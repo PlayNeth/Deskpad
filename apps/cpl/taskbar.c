@@ -1,6 +1,7 @@
 /* Taskbar and Start Menu Properties: Deskpad's own settings (deskpad.conf), applied live through
  * `deskpadctl reload`. Tabs: General (taskbar), Advanced (Start menu, moving windows), Windows (title bars). */
 #include "cpl.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,12 +15,14 @@ static Widget *preview, *on_top, *auto_hide, *multi_mon, *edge_c, *desk_c, *quic
               *show_run, *show_logoff, *frame_gtk, *nf_list, *nf_edit, *nf_add, *nf_remove,
               *style_icons, *style_labels, *snap, *alt_drag, *remember, *mid_close;
 static Widget *rule_list, *rule_cls, *rule_nf, *rule_above, *rule_desk, *rule_add, *rule_rm;
-static char *no_frame[128];   /* the classes in ~/.config/deskpad/no-frame (comments kept aside) */
-static int nno_frame;
+static char *no_frame[128];   /* the classes in ~/.config/deskpad/no-frame */
+static int nno_frame, no_frame_dirty;
 
-typedef struct { char cls[64]; int no_frame, above, desktop; } RuleEntry;
-static RuleEntry rules[64];
-static int nrules;
+#define MAX_RULES 128   /* (as many as Deskpad reads: src/rules.c) */
+/* (no_frame and above: -1 not said; desktop: 0 not said, -1 all; monitor: 0 not said, kept as the file has it) */
+typedef struct { char cls[64]; int no_frame, above, desktop, monitor; } RuleEntry;
+static RuleEntry rules[MAX_RULES];
+static int nrules, rules_dirty;   /* (the two files are written only when they're changed here) */
 
 /* a little desktop: a window, the taskbar as set, the window over it if the taskbar may be covered */
 static void draw_preview(Widget *wd, Surface *s)
@@ -97,8 +100,8 @@ static void changed(Widget *wd)
 
 static void rules_refresh(void)
 {
-	char rows[64][256];
-	const char *items[64];
+	char rows[MAX_RULES][256];
+	const char *items[MAX_RULES];
 	for (int i = 0; i < nrules; i++) {
 		char d[32];
 		if (rules[i].desktop == -1)
@@ -108,7 +111,7 @@ static void rules_refresh(void)
 		else
 			snprintf(d, sizeof d, "-");
 		snprintf(rows[i], sizeof rows[0], "%.63s\t%.31s\t%.31s\t%.31s", rules[i].cls,
-		         rules[i].no_frame ? _("Yes") : "-", rules[i].above ? _("Yes") : "-", d);
+		         rules[i].no_frame > 0 ? _("Yes") : "-", rules[i].above > 0 ? _("Yes") : "-", d);
 		items[i] = rows[i];
 	}
 	ui_set_items(rule_list, items, nrules);
@@ -133,13 +136,13 @@ static void rules_load_cpl(void)
 			continue;
 		if (*s == '[') {
 			char *end = strchr(s + 1, ']');
-			if (!end || nrules >= 64) {
+			if (!end || nrules >= MAX_RULES) {
 				cur = NULL;
 				continue;
 			}
 			*end = 0;
 			cur = &rules[nrules++];
-			memset(cur, 0, sizeof *cur);
+			*cur = (RuleEntry){.no_frame = -1, .above = -1};
 			snprintf(cur->cls, sizeof cur->cls, "%s", s + 1);
 			continue;
 		}
@@ -152,14 +155,15 @@ static void rules_load_cpl(void)
 		char *k = s, *v = eq + 1;
 		while (eq > k && (eq[-1] == ' ' || eq[-1] == '\t'))
 			*--eq = 0;
-		while (*v == ' ' || *v == '\t')
-			v++;
+		v = trimmed(v);
 		if (!strcasecmp(k, "no_frame"))
 			cur->no_frame = !strcasecmp(v, "true") || !strcmp(v, "1");
 		else if (!strcasecmp(k, "above"))
 			cur->above = !strcasecmp(v, "true") || !strcmp(v, "1");
 		else if (!strcasecmp(k, "desktop"))
 			cur->desktop = !strcasecmp(v, "all") || !strcmp(v, "-1") ? -1 : atoi(v);
+		else if (!strcasecmp(k, "monitor"))
+			cur->monitor = atoi(v);
 	}
 	fclose(f);
 }
@@ -175,14 +179,16 @@ static int rules_save_cpl(void)
 	fprintf(f, "# Per-application window rules (matched by WM_CLASS)\n");
 	for (int i = 0; i < nrules; i++) {
 		fprintf(f, "[%s]\n", rules[i].cls);
-		if (rules[i].no_frame)
-			fprintf(f, "no_frame = true\n");
-		if (rules[i].above)
-			fprintf(f, "above = true\n");
+		if (rules[i].no_frame >= 0)
+			fprintf(f, "no_frame = %s\n", rules[i].no_frame ? "true" : "false");
+		if (rules[i].above >= 0)
+			fprintf(f, "above = %s\n", rules[i].above ? "true" : "false");
 		if (rules[i].desktop == -1)
 			fprintf(f, "desktop = all\n");
 		else if (rules[i].desktop >= 1)
 			fprintf(f, "desktop = %d\n", rules[i].desktop);
+		if (rules[i].monitor >= 1)
+			fprintf(f, "monitor = %d\n", rules[i].monitor);
 	}
 	if (ferror(f) || fclose(f) != 0) {
 		unlink(tmp);
@@ -205,10 +211,8 @@ static void rule_do_add(Widget *wd)
 {
 	char name[64];
 	snprintf(name, sizeof name, "%.63s", rule_cls->text);
-	char *s = name;
-	while (*s == ' ')
-		s++;
-	s[strcspn(s, " \t[]")] = 0;
+	name[strcspn(name, "[]")] = 0;
+	char *s = trimmed(name);   /* (a class may have spaces in it: "Microsoft Teams") */
 	if (!*s)
 		return;
 	int idx = nrules;
@@ -218,13 +222,15 @@ static void rule_do_add(Widget *wd)
 			break;
 		}
 	if (idx == nrules) {
-		if (nrules >= 64)
+		if (nrules >= MAX_RULES)
 			return;
-		nrules++;
+		rules[nrules++] = (RuleEntry){.no_frame = -1, .above = -1};
 	}
 	snprintf(rules[idx].cls, sizeof rules[idx].cls, "%s", s);
-	rules[idx].no_frame = rule_nf->value;
-	rules[idx].above = rule_above->value;
+	/* (a box left clear: what the file says against it, "false", stays) */
+	rules[idx].no_frame = rule_nf->value ? 1 : rules[idx].no_frame == 0 ? 0 : -1;
+	rules[idx].above = rule_above->value ? 1 : rules[idx].above == 0 ? 0 : -1;
+	rules_dirty = 1;
 	rules[idx].desktop = rule_desk->value == 1 ? -1 : rule_desk->value >= 2 ? rule_desk->value - 1 : 0;
 	ui_set_text(rule_cls, "");
 	rules_refresh();
@@ -238,6 +244,7 @@ static void rule_do_remove(Widget *wd)
 		return;
 	memmove(rules + i, rules + i + 1, (size_t)(nrules - i - 1) * sizeof *rules);
 	nrules--;
+	rules_dirty = 1;
 	rule_list->value = -1;
 	rules_refresh();
 	changed(wd);
@@ -259,10 +266,7 @@ static void nf_do_add(Widget *wd)
 {
 	char name[sizeof nf_edit->text];
 	snprintf(name, sizeof name, "%s", nf_edit->text);
-	char *s = name;
-	while (*s == ' ')
-		s++;
-	s[strcspn(s, " \t")] = 0;   /* (one word: a WM_CLASS) */
+	char *s = trimmed(name);   /* (a WM_CLASS, which may have spaces in it) */
 	if (!*s || nno_frame == 128)
 		return;
 	for (int i = 0; i < nno_frame; i++)
@@ -272,6 +276,7 @@ static void nf_do_add(Widget *wd)
 	if (!dup)
 		return;
 	no_frame[nno_frame++] = dup;
+	no_frame_dirty = 1;
 	ui_set_text(nf_edit, "");
 	list_refresh();
 	changed(wd);
@@ -285,6 +290,7 @@ static void nf_do_remove(Widget *wd)
 	free(no_frame[i]);
 	memmove(no_frame + i, no_frame + i + 1, (size_t)(nno_frame - i - 1) * sizeof *no_frame);
 	nno_frame--;
+	no_frame_dirty = 1;
 	nf_list->value = -1;
 	list_refresh();
 	changed(wd);
@@ -301,10 +307,7 @@ static void no_frame_load(void)
 	if (!f)
 		return;
 	while (nno_frame < 128 && fgets(line, sizeof line, f)) {
-		char *s = line;
-		while (*s == ' ' || *s == '\t')
-			s++;
-		s[strcspn(s, " \t\r\n")] = 0;
+		char *s = trimmed(line);   /* (the whole line is the class, as Deskpad reads it) */
 		if (*s && *s != '#') {
 			char *dup = strdup(s);
 			if (dup)
@@ -361,12 +364,13 @@ static void apply(UiWindow *uw)
 	config_set_bool(c, "windows", "alt_drag", alt_drag->value);
 	config_set_bool(c, "taskbar", "middle_click_closes", mid_close->value);
 	config_set_bool(c, "windows", "remember_places", remember->value);
-	int ok = config_save(c, path) == 0 && no_frame_save() == 0 && rules_save_cpl() == 0;
+	int ok = config_save(c, path) == 0 && (!no_frame_dirty || no_frame_save() == 0) && (!rules_dirty || rules_save_cpl() == 0);
 	config_free(c);
 	if (!ok) {
 		ui_message(_("Taskbar and Start Menu"), _("The settings couldn't be saved.\nCheck that ~/.config/deskpad can be written to."));
 		return;
 	}
+	no_frame_dirty = rules_dirty = 0;
 	ui_deskpad_command("reload");
 	(void)uw;
 }
@@ -721,6 +725,7 @@ static void windows_page(UiWindow *uw, const Config *c, PageRect p)
 	for (int i = 0; i < 4; i++)
 		ui_on_page(w3[i], sheet->tabs, 2);
 	no_frame_load();
+	no_frame_dirty = 0;
 	list_refresh();
 }
 
@@ -758,6 +763,7 @@ static void rules_page(UiWindow *uw, PageRect p)
 	for (int i = 0; i < 9; i++)
 		ui_on_page(w4[i], sheet->tabs, 3);
 	rules_load_cpl();
+	rules_dirty = 0;
 	rules_refresh();
 }
 
