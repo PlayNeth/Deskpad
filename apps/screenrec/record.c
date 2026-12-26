@@ -24,6 +24,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/prctl.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -179,6 +180,7 @@ static int run(char **argv, int with_progress)
 		return 0;
 	}
 	if (child == 0) {
+		prctl(PR_SET_PDEATHSIG, SIGINT);   /* (the Recorder gone without a word: the file's finished, not recorded for ever) */
 		setenv("LC_ALL", "C.UTF-8", 1);   /* (what it says is read) */
 		setenv("SVT_LOG", "1", 1);         /* (...and SVT-AV1's banner isn't something it has to say) */
 		int null = open("/dev/null", O_RDWR);
