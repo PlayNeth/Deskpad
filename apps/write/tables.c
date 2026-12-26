@@ -328,7 +328,7 @@ static void change(int rows, int at, int n, int out, const char *what)
 				if (!k->gone && (rows ? r0 < at && r0 + k->down > at : c0 < at && c0 + k->across > at)) {   /* (joined across the change) */
 					uint8_t *d = rows ? &k->down : &k->across;
 					int in = (rows ? r0 : c0) + *d - at;   /* (how much of it is past there) */
-					*d = (uint8_t)(out ? *d - (in < n ? in : n) : *d + n);
+					*d = (uint8_t)(out ? *d - (in < n ? in : n) : *d + n > 255 ? 255 : *d + n);
 				}
 			} else {
 				const CellLook *like = cell_of(o, r0 < 0 ? near : r0, c0 < 0 ? near : c0);
@@ -401,8 +401,8 @@ void table_merge(void)
 	if (!id || !cells_chosen())
 		return;
 	cell_range(&r0, &c0, &r1, &c1);
-	const Table *o = doc->table[id - 1];
-	Table *t = table_copy(o);
+	r1 = r1 - r0 > 254 ? r0 + 254 : r1;   /* (as many rows as one can go over) */
+	Table *t = table_copy(doc->table[id - 1]);
 	int *src = malloc((size_t)(t->rows * t->cols) * sizeof *src);
 	if (!src)
 		abort();
