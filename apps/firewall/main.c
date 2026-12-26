@@ -5,6 +5,7 @@
 #include "i18n.h"
 #include "job.h"
 #include "ui.h"
+#include "util.h"
 #include "version.h"
 
 #include <ctype.h>
@@ -72,16 +73,6 @@ static char **helper_argv(int n, ...)
 	return v;
 }
 
-static char *trim(char *s)
-{
-	while (*s == ' ')
-		s++;
-	size_t n = strlen(s);
-	while (n && (s[n - 1] == ' ' || s[n - 1] == '\r'))
-		s[--n] = 0;
-	return s;
-}
-
 /* "[ 3] 25    DENY OUT    Anywhere    (out)": a rule */
 static void parse_rule(char *line)
 {
@@ -102,10 +93,10 @@ static void parse_rule(char *line)
 	if (!act)
 		return;
 	*act = 0;
-	snprintf(r->to, sizeof r->to, "%.95s", trim(end + 1));
+	snprintf(r->to, sizeof r->to, "%.95s", trimmed(end + 1));
 	snprintf(r->action, sizeof r->action, "%.*s", (int)al - 2, act + 1);
 	char *rest = act + al;
-	rest = trim(rest);
+	rest = trimmed(rest);
 	if (!strncmp(rest, "IN", 2) && (rest[2] == ' ' || !rest[2]))
 		rest += 2;
 	else if (!strncmp(rest, "OUT", 3) && (rest[3] == ' ' || !rest[3]))
@@ -115,7 +106,7 @@ static void parse_rule(char *line)
 	char *tail = strstr(rest, "(out)");
 	if (tail)
 		*tail = 0;
-	snprintf(r->from, sizeof r->from, "%.95s", trim(rest));
+	snprintf(r->from, sizeof r->from, "%.95s", trimmed(rest));
 	nrules++;
 }
 
@@ -172,7 +163,7 @@ static void status_read(int ok, const char *out, void *arg)
 		} else if (part == 1)
 			parse_rule(line);
 		else if (part == 2 && line[0] == ' ' && napps < MAX_APPS)
-			snprintf(apps[napps++], sizeof apps[0], "%.63s", trim(line));
+			snprintf(apps[napps++], sizeof apps[0], "%.63s", trimmed(line));
 	}
 	free(copy);
 	show();
@@ -292,6 +283,14 @@ static void dlg_cancel(Widget *w)
 	ui_close(dlg);
 }
 
+static void action_combo(int x, int y, int w)
+{
+	d_action = ui_add(dlg, UI_COMBO, x, y, w, 21, "");
+	const char *const acts[] = {_("Allow"), _("Block (no answer)"), _("Refuse (answer no)"), _("Limit (allow, but not too often)")};
+	ui_set_items(d_action, acts, 4);
+	d_action->value = 0;
+}
+
 static void preset_chosen(Widget *w)
 {
 	if (w->value <= 0 || w->value >= NPRESETS)
@@ -364,10 +363,7 @@ static void add_port(Widget *w)
 	d_proto->value = 0;
 	y += 30;
 	ui_add(dlg, UI_LABEL, lx, y + 4, 114, 16, _("Action:"));
-	d_action = ui_add(dlg, UI_COMBO, ex, y, ew, 21, "");
-	const char *const acts[] = {_("Allow"), _("Block (no answer)"), _("Refuse (answer no)"), _("Limit (allow, but not too often)")};
-	ui_set_items(d_action, acts, 4);
-	d_action->value = 0;
+	action_combo(ex, y, ew);
 	y += 30;
 	ui_add(dlg, UI_LABEL, lx, y + 4, 114, 16, _("Direction:"));
 	d_dir = ui_add(dlg, UI_COMBO, ex, y, ew, 21, "");
@@ -417,10 +413,7 @@ static void add_app(Widget *w)
 	d_apps->value = 0;
 	d_apps->on_activate = app_ok;
 	ui_add(dlg, UI_LABEL, 12, h - 70, 60, 16, _("Action:"));
-	d_action = ui_add(dlg, UI_COMBO, 76, h - 74, w_ - 88, 21, "");
-	const char *const acts[] = {_("Allow"), _("Block (no answer)"), _("Refuse (answer no)"), _("Limit (allow, but not too often)")};
-	ui_set_items(d_action, acts, 4);
-	d_action->value = 0;
+	action_combo(76, h - 74, w_ - 88);
 	Widget *o = ui_add(dlg, UI_BUTTON, w_ - 12 - 75 - 6 - 75, h - 35, 75, 23, _("OK"));
 	o->is_default = 1, o->on_change = app_ok;
 	Widget *c = ui_add(dlg, UI_BUTTON, w_ - 12 - 75, h - 35, 75, 23, _("Cancel"));
