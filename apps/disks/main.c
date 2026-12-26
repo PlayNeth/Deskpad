@@ -9,6 +9,7 @@
 #include "i18n.h"
 #include "version.h"
 #include "sys.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <errno.h>
@@ -92,8 +93,7 @@ static const char *fs_name(const Block *b)
 
 static const char *dev_name(const Block *b)
 {
-	const char *s = strrchr(b->device, '/');
-	return s ? s + 1 : b->device;
+	return path_name(b->device);
 }
 
 static int is_system_mount(const char *m)

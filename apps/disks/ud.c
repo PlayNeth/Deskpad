@@ -159,7 +159,6 @@ static void block_prop(Block *b, const char *iface, const char *k, const Val v)
 		else if (IS("Size")) b->size = v.u;
 		else if (IS("ReadOnly")) b->ro = (int)v.u;
 		else if (IS("HintIgnore")) b->hint_ignore = (int)v.u;
-		else if (IS("HintSystem")) b->hint_system = (int)v.u;
 	} else if (!strcmp(iface, UD ".PartitionTable")) {
 		b->has_table = 1;
 		if (IS("Type")) TEXT(b->table_type);
@@ -167,7 +166,6 @@ static void block_prop(Block *b, const char *iface, const char *k, const Val v)
 		b->has_part = 1;
 		if (IS("Number")) b->number = (unsigned)v.u;
 		else if (IS("Type")) TEXT(b->ptype);
-		else if (IS("Name")) TEXT(b->pname);
 		else if (IS("Table")) TEXT(b->table);
 		else if (IS("Offset")) b->offset = v.u;
 		else if (IS("Size")) b->psize = v.u;
@@ -178,8 +176,6 @@ static void block_prop(Block *b, const char *iface, const char *k, const Val v)
 		if (IS("MountPoints")) TEXT(b->mount);
 	} else if (!strcmp(iface, UD ".Swapspace"))
 		b->has_swap = 1;
-	else if (!strcmp(iface, UD ".Loop"))
-		b->has_loop = 1;
 }
 
 /* one object's interfaces (a{sa{sv}}) into a drive or a block, by its path */

@@ -29,17 +29,17 @@ typedef struct {
 typedef struct {
 	char path[200], device[64], drive[200], usage[32], fstype[32], label[128], uuid[64], crypto[200];
 	uint64_t size;
-	int ro, hint_ignore, hint_system;
+	int ro, hint_ignore;
 	int has_table;
 	char table_type[16];   /* "gpt", "dos" */
 	int has_part;
 	unsigned number;
-	char ptype[64], pname[64], table[200];
+	char ptype[64], table[200];
 	uint64_t offset, psize;
 	int container, contained;   /* (an extended partition; a logical drive in one) */
 	int has_fs;
 	char mount[PATH_MAX];
-	int has_swap, has_loop;
+	int has_swap;
 } Block;
 
 /* ---------- ud.c ---------- */
