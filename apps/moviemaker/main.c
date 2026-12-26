@@ -5,6 +5,7 @@
 #include "mm.h"
 #include "browse.h"
 #include "config.h"
+#include "evsound.h"
 #include "toolband.h"
 
 #include <X11/Xutil.h>
@@ -824,30 +825,72 @@ static void save(void)
 		save_as();
 }
 
-static void ask_answered(int yes, void *arg)
+static UiWindow *ask_win;
+
+static void ask_gone(UiWindow *uw)   /* (its own close button, or Escape: as Cancel) */
 {
-	(void)arg;
-	if (yes) {
-		save();   /* (after_ask runs once it's saved) */
-		return;
-	}
-	void (*f)(void) = after_ask;
+	(void)uw;
+	ask_win = NULL;
 	after_ask = NULL;
-	if (f)
-		f();
 }
 
-/* changes not saved: asked about first (Yes saves, No goes on without), then f */
+static void ask_cancel(Widget *w)
+{
+	ui_close(w->win);
+}
+
+static void ask_save(Widget *w)
+{
+	void (*f)(void) = after_ask;
+	ui_close(w->win);
+	after_ask = f;
+	save();   /* (after_ask runs once it's saved) */
+}
+
+static void ask_dont(Widget *w)
+{
+	void (*f)(void) = after_ask;
+	ui_close(w->win);
+	f();
+}
+
+/* changes not saved: asked about first (Save, Don't Save, or Cancel: nothing's done), then f */
 static void ask_save_then(void (*f)(void))
 {
 	if (!P.modified) {
 		f();
 		return;
 	}
-	after_ask = f;
+	if (ask_win) {   /* (one question at a time) */
+		XRaiseWindow(ui_display(), ask_win->xwin);
+		return;
+	}
 	char t[600];
 	snprintf(t, sizeof t, _("Save the changes to %s?"), *P.path ? P.path : _("Untitled"));
-	ui_confirm(_("Movie Maker"), t, "dialog-question", _("Save"), _("Don't Save"), ask_answered, NULL);
+	static const struct { const char *label; void (*clicked)(Widget *w); } b[3] = {
+	    {N_("Save"), ask_save}, {N_("Don't Save"), ask_dont}, {N_("Cancel"), ask_cancel}};
+	int bw = 75, tw = ui_text_w(t, 0);
+	for (int i = 0; i < 3; i++)
+		bw = ui_text_w(_(b[i].label), 0) + 18 > bw ? ui_text_w(_(b[i].label), 0) + 18 : bw;
+	int W = (tw < 400 ? tw : 400) + 80, lines = ui_text_lines(t, 400, 0), th = lines * 14 < 32 ? 32 : lines * 14;
+	W = W < 3 * bw + 32 ? 3 * bw + 32 : W;
+	ask_win = ui_window(_("Movie Maker"), W, 14 + th + 14 + 23 + 12, 1);
+	if (!ask_win)
+		return;
+	ask_win->on_destroy = ask_gone;
+	after_ask = f;
+	sound_event("question");
+	Widget *ic = ui_add(ask_win, UI_ICON, 14, 14, 32, 32, "");
+	snprintf(ic->icon_name, sizeof ic->icon_name, "dialog-question");
+	ui_add(ask_win, UI_LABEL, 58, 18, W - 70, th, t);
+	int x = (W - 3 * bw - 12) / 2;
+	for (int i = 0; i < 3; i++, x += bw + 6) {
+		Widget *w = ui_add(ask_win, UI_BUTTON, x, 14 + th + 14, bw, 23, _(b[i].label));
+		w->on_change = b[i].clicked;
+		w->is_default = i == 0, w->is_cancel = i == 2;
+	}
+	XSetTransientForHint(ui_display(), ask_win->xwin, win->xwin);
+	ui_show(ask_win);
 }
 
 static void project_reset_view(void)
@@ -1004,8 +1047,13 @@ static void command(int id)
 	switch (id) {
 	case M_NEW: ask_save_then(do_new); break;
 	case M_OPEN: ask_save_then(do_open); break;
-	case M_SAVE: save(); break;
-	case M_SAVE_AS: save_as(); break;
+	case M_SAVE: case M_SAVE_AS:
+		after_ask = NULL;   /* (a Save As given up on the way out: this one only saves) */
+		if (id == M_SAVE)
+			save();
+		else
+			save_as();
+		break;
 	case M_IMPORT: import_media(); break;
 	case M_RENDER: play_stop(); export_dialog(win); break;
 	case M_PROPS: project_props_dialog(win); break;
