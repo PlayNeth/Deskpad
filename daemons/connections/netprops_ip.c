@@ -27,19 +27,19 @@ static void addr_row(ListEd *le, const char *item, char *out, size_t n)
 		snprintf(out, n, "%s\t%d", a, prefix);
 }
 
-static void addr_split(ListEd *le, const char *item, char (*v)[256], int *checked)
+static void addr_split(ListEd *le, const char *item, char (*v)[FORM_LEN], int *checked)
 {
 	Ip *ip = le->data;
 	int prefix = 0;
 	(void)checked;
 	sscanf(item, "%255[^/]/%d", v[0], &prefix);
 	if (ip->family == 4)
-		nm_prefix_mask(prefix, v[1], 256);
+		nm_prefix_mask(prefix, v[1], FORM_LEN);
 	else
-		snprintf(v[1], 256, "%d", prefix);
+		snprintf(v[1], FORM_LEN, "%d", prefix);
 }
 
-static const char *addr_make(ListEd *le, char (*v)[256], int checked, char *out, size_t n)
+static const char *addr_make(ListEd *le, char (*v)[FORM_LEN], int checked, char *out, size_t n)
 {
 	Ip *ip = le->data;
 	(void)checked;
@@ -52,7 +52,7 @@ static const char *addr_make(ListEd *le, char (*v)[256], int checked, char *out,
 	return NULL;
 }
 
-static const char *dns_make(ListEd *le, char (*v)[256], int checked, char *out, size_t n)
+static const char *dns_make(ListEd *le, char (*v)[FORM_LEN], int checked, char *out, size_t n)
 {
 	Ip *ip = le->data;
 	(void)checked;
@@ -62,7 +62,7 @@ static const char *dns_make(ListEd *le, char (*v)[256], int checked, char *out, 
 	return NULL;
 }
 
-static const char *search_make(ListEd *le, char (*v)[256], int checked, char *out, size_t n)
+static const char *search_make(ListEd *le, char (*v)[FORM_LEN], int checked, char *out, size_t n)
 {
 	(void)le, (void)checked;
 	if (!*v[0] || strchr(v[0], ' '))
@@ -88,7 +88,7 @@ static void route_row(ListEd *le, const char *item, char *out, size_t n)
 	snprintf(out, n, "%s\t%s\t%s\t%s", d, mask, strcmp(hop, "-") ? hop : "", m);
 }
 
-static void route_split(ListEd *le, const char *item, char (*v)[256], int *checked)
+static void route_split(ListEd *le, const char *item, char (*v)[FORM_LEN], int *checked)
 {
 	Ip *ip = le->data;
 	char hop[128] = "-";
@@ -97,15 +97,15 @@ static void route_split(ListEd *le, const char *item, char (*v)[256], int *check
 	(void)checked;
 	sscanf(item, "%255[^/]/%d %127s %ld", v[0], &prefix, hop, &metric);
 	if (ip->family == 4)
-		nm_prefix_mask(prefix, v[1], 256);
+		nm_prefix_mask(prefix, v[1], FORM_LEN);
 	else
-		snprintf(v[1], 256, "%d", prefix);
-	snprintf(v[2], 256, "%s", strcmp(hop, "-") ? hop : "");
+		snprintf(v[1], FORM_LEN, "%d", prefix);
+	snprintf(v[2], FORM_LEN, "%s", strcmp(hop, "-") ? hop : "");
 	if (metric >= 0)
-		snprintf(v[3], 256, "%ld", metric);
+		snprintf(v[3], FORM_LEN, "%ld", metric);
 }
 
-static const char *route_make(ListEd *le, char (*v)[256], int checked, char *out, size_t n)
+static const char *route_make(ListEd *le, char (*v)[FORM_LEN], int checked, char *out, size_t n)
 {
 	Ip *ip = le->data;
 	(void)checked;

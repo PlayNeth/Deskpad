@@ -13,7 +13,7 @@ typedef struct Form {
 	UiWindow *win, *owner;
 	Widget *edit[FORM_MAX], *check;
 	int n;
-	int (*done)(char (*values)[256], int checked, void *arg);
+	int (*done)(char (*values)[FORM_LEN], int checked, void *arg);
 	void (*cancelled)(void *arg);
 	void *arg;
 	int answered;
@@ -22,7 +22,7 @@ typedef struct Form {
 
 static Form *forms;   /* (open ones: closed with their owner) */
 
-static int le_done(char (*v)[256], int checked, void *arg);
+static int le_done(char (*v)[FORM_LEN], int checked, void *arg);
 
 static void form_gone(UiWindow *uw)
 {
@@ -45,9 +45,9 @@ static void form_gone(UiWindow *uw)
 static void form_ok(Widget *w)
 {
 	Form *f = w->win->data;
-	char v[FORM_MAX][256];
+	char v[FORM_MAX][FORM_LEN];
 	for (int i = 0; i < f->n; i++) {
-		snprintf(v[i], sizeof v[i], "%.255s", f->edit[i]->text);
+		snprintf(v[i], sizeof v[i], "%s", f->edit[i]->text);
 		/* (spaces around what's typed: dropped, except in a password) */
 		if (!f->edit[i]->data) {
 			char *s = v[i];
@@ -81,7 +81,7 @@ static void form_show_typing(Widget *w)
 	ui_redraw(w->win);
 }
 
-UiWindow *form_open(UiWindow *owner, const FormSpec *spec, int (*done)(char (*values)[256], int checked, void *arg),
+UiWindow *form_open(UiWindow *owner, const FormSpec *spec, int (*done)(char (*values)[FORM_LEN], int checked, void *arg),
                     void *arg)
 {
 	Form *f = calloc(1, sizeof *f);
@@ -185,7 +185,15 @@ static void le_fill(ListEd *le)
 	ui_redraw(le->list->win);
 }
 
-static int le_done(char (*v)[256], int checked, void *arg)
+static void le_changed(ListEd *le)
+{
+	le->touched = 1;
+	le_fill(le);
+	if (le->changed)
+		le->changed(le);
+}
+
+static int le_done(char (*v)[FORM_LEN], int checked, void *arg)
 {
 	ListEd *le = arg;
 	char item[LE_LEN];
@@ -201,9 +209,7 @@ static int le_done(char (*v)[256], int checked, void *arg)
 		le->list->value = le->n++;
 	}
 	explicit_bzero(item, sizeof item);
-	le_fill(le);
-	if (le->changed)
-		le->changed(le);
+	le_changed(le);
 	return 0;
 }
 
@@ -217,7 +223,7 @@ static int le_busy(const ListEd *le)
 
 static void le_open(ListEd *le, int i)
 {
-	char vals[FORM_MAX][256] = {{0}};
+	char vals[FORM_MAX][FORM_LEN] = {{0}};
 	const char *vp[FORM_MAX];
 	int checked = le->check_default;
 	if (le_busy(le))
@@ -255,9 +261,7 @@ static void le_remove(Widget *w)
 		return;
 	memmove(le->items[i], le->items[i + 1], (size_t)(le->n - i - 1) * LE_LEN);
 	le->n--;
-	le_fill(le);
-	if (le->changed)
-		le->changed(le);
+	le_changed(le);
 }
 
 static void le_move(ListEd *le, int by)
@@ -270,9 +274,7 @@ static void le_move(ListEd *le, int by)
 	memcpy(le->items[i], le->items[j], LE_LEN);
 	memcpy(le->items[j], t, LE_LEN);
 	le->list->value = j;
-	le_fill(le);
-	if (le->changed)
-		le->changed(le);
+	le_changed(le);
 }
 
 static void le_up(Widget *w)

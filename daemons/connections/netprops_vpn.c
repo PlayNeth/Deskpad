@@ -20,15 +20,15 @@ static void opt_row(ListEd *le, const char *item, char *out, size_t n)
 	snprintf(out, n, "%.*s\t%s", eq ? (int)(eq - item) : (int)strlen(item), item, secret ? "******" : eq ? eq + 1 : "");
 }
 
-static void opt_split(ListEd *le, const char *item, char (*v)[256], int *checked)
+static void opt_split(ListEd *le, const char *item, char (*v)[FORM_LEN], int *checked)
 {
 	(void)le, (void)checked;
 	const char *eq = strchr(item, '=');
-	snprintf(v[0], 256, "%.*s", eq ? (int)(eq - item) : 255, item);
-	snprintf(v[1], 256, "%s", eq ? eq + 1 : "");
+	snprintf(v[0], FORM_LEN, "%.*s", eq ? (int)(eq - item) : FORM_LEN - 1, item);
+	snprintf(v[1], FORM_LEN, "%s", eq ? eq + 1 : "");
 }
 
-static const char *opt_make(ListEd *le, char (*v)[256], int checked, char *out, size_t n)
+static const char *opt_make(ListEd *le, char (*v)[FORM_LEN], int checked, char *out, size_t n)
 {
 	(void)le, (void)checked;
 	if (!*v[0] || strchr(v[0], '='))
@@ -215,24 +215,24 @@ static void wg_generate(Widget *w)
 static void peer_row(ListEd *le, const char *item, char *out, size_t n)
 {
 	(void)le;
-	char pk[64], ep[128], ips[256];
+	char pk[64], ep[128], ips[FORM_LEN];
 	nmc_dict_get(item, "public-key", pk, sizeof pk);
 	nmc_dict_get(item, "endpoint", ep, sizeof ep);
 	nmc_dict_get(item, "allowed-ips", ips, sizeof ips);
 	snprintf(out, n, "%.12s...\t%s\t%s", pk, ep, ips);
 }
 
-static void peer_split(ListEd *le, const char *item, char (*v)[256], int *checked)
+static void peer_split(ListEd *le, const char *item, char (*v)[FORM_LEN], int *checked)
 {
 	(void)le, (void)checked;
 	static const char *const k[] = {"public-key", "preshared-key", "endpoint", "allowed-ips", "persistent-keepalive"};
 	for (int i = 0; i < 5; i++)
-		nmc_dict_get(item, k[i], v[i], 256);
+		nmc_dict_get(item, k[i], v[i], FORM_LEN);
 	if (!strcmp(v[4], "0"))
 		v[4][0] = 0;
 }
 
-static const char *peer_make(ListEd *le, char (*v)[256], int checked, char *out, size_t n)
+static const char *peer_make(ListEd *le, char (*v)[FORM_LEN], int checked, char *out, size_t n)
 {
 	(void)le, (void)checked;
 	if (!wg_key_valid(v[0]))
@@ -330,7 +330,8 @@ const char *np_wg_write(void)
 	nmc_set_u32(c, "wireguard", "mtu", (uint32_t)mtu);
 	if (!P->peers.n)
 		return _("Add the peer to connect to, on the Peers page.");
-	nmc_set_peers(c, P->peers.items, P->peers.n);
+	if (P->peers.touched)   /* (else they stay as they came: there may be more addresses than an item here holds) */
+		nmc_set_peers(c, P->peers.items, P->peers.n);
 	return NULL;
 }
 

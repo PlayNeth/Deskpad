@@ -80,6 +80,7 @@ void bt_set_power(int on);
 /* ---- form.c: a dialog of a few labelled boxes; done(the values, the check box) on OK: nonzero keeps it open
    (what was typed was wrong: done said why) ---- */
 #define FORM_MAX 6
+#define FORM_LEN 512   /* (a box's text, whole) */
 typedef struct {
 	const char *title, *intro;
 	int intro_h, width;
@@ -92,7 +93,7 @@ typedef struct {
 	int check_on;
 	void (*cancelled)(void *arg);   /* (closed without OK) */
 } FormSpec;
-UiWindow *form_open(UiWindow *owner, const FormSpec *spec, int (*done)(char (*values)[256], int checked, void *arg),
+UiWindow *form_open(UiWindow *owner, const FormSpec *spec, int (*done)(char (*values)[FORM_LEN], int checked, void *arg),
                     void *arg);
 void form_close_owned(UiWindow *owner);   /* (the forms opened over that window) */
 
@@ -108,14 +109,14 @@ typedef struct ListEd {
 	const char *cols[8];
 	int col_w[8], ncols, max, locked, check_default;
 	char items[LE_MAX][LE_LEN];
-	int n, editing;
+	int n, editing, touched;     /* (touched: something in it was changed here) */
 	Widget *list, *add, *edit, *remove, *up, *down;
 	UiWindow *form_win;          /* (the item's form, while it's open) */
 	/* an item shown (its columns, \t between), an item into the form's boxes, and the boxes into an item (or
 	   what's wrong with them) */
 	void (*row)(struct ListEd *le, const char *item, char *out, size_t n);
-	void (*split)(struct ListEd *le, const char *item, char (*vals)[256], int *checked);
-	const char *(*make)(struct ListEd *le, char (*vals)[256], int checked, char *out, size_t n);
+	void (*split)(struct ListEd *le, const char *item, char (*vals)[FORM_LEN], int *checked);
+	const char *(*make)(struct ListEd *le, char (*vals)[FORM_LEN], int checked, char *out, size_t n);
 	void (*changed)(struct ListEd *le);
 	void *data;
 } ListEd;

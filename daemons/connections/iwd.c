@@ -315,7 +315,7 @@ void iwd_set_powered(int on, int quiet)
 }
 
 /* a network that doesn't broadcast its name: connected to by name (iwd asks for the key, if any) */
-static int hidden_ok(char (*v)[256], int checked, void *arg)
+static int hidden_ok(char (*v)[FORM_LEN], int checked, void *arg)
 {
 	(void)checked, (void)arg;
 	Dev *d = wifi_dev();
@@ -374,7 +374,7 @@ static void ask_cancelled(void *arg)
 	asking = NULL;
 }
 
-static int ask_ok(char (*v)[256], int checked, void *arg)
+static int ask_ok(char (*v)[FORM_LEN], int checked, void *arg)
 {
 	(void)checked, (void)arg;
 	size_t n = strlen(v[ask_fields - 1]);

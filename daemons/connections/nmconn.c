@@ -404,7 +404,7 @@ int nmc_dicts(const NmConn *c, const char *sec, const char *key, char (*out)[102
 			const NmVal *e = &d->kids[j];
 			if (e->n != 2 || e->kids[1].n != 1 || len >= 1024)
 				continue;
-			char t[512];
+			char t[1024];
 			as_text(&e->kids[1].kids[0], t, sizeof t);
 			len += (size_t)snprintf(out[k] + len, 1024 - len, "%s%s=%s", len ? "\x1f" : "", e->kids[0].x.s, t);
 		}

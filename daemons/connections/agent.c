@@ -102,7 +102,7 @@ static void cancelled(void *arg)
 		finish(a);
 }
 
-static int answered(char (*v)[256], int checked, void *arg)
+static int answered(char (*v)[FORM_LEN], int checked, void *arg)
 {
 	(void)checked;
 	Ask *a = arg;
@@ -213,7 +213,7 @@ static int kept_key(sd_bus_message *m, void *arg, sd_bus_error *err)
 	const char *key = c ? nmc_str(c, a->setting, a->keys[0], "") : "";
 	/* (given back unasked only to the connection the user just started here; else it waits in the dialog) */
 	if (*key && !strcmp(chosen.path, a->path) && time(NULL) - chosen.at < CHOSEN_FOR) {
-		char v[FORM_MAX][256];
+		char v[FORM_MAX][FORM_LEN];
 		snprintf(v[0], sizeof v[0], "%s", key);
 		nmc_free(c);
 		answered(v, 0, a);
@@ -466,7 +466,7 @@ static void ask_vpn(Ask *a, const NmConn *c, char **hints, int nhints, int flags
 		parse_ui(a, kf, title, sizeof title, desc, sizeof desc);
 		explicit_bzero(kf, sizeof kf);
 		if (!a->n) {   /* (nothing to ask: what it gave is the answer) */
-			char none[FORM_MAX][256] = {{0}};
+			char none[FORM_MAX][FORM_LEN] = {{0}};
 			answered(none, 0, a);
 			return;
 		}
