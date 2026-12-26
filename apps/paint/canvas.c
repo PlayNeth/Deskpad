@@ -702,7 +702,7 @@ void canvas_finish(void)
 {
 	text_put_down();
 	sel_drop();
-	if (op && (P.tool == T_CURVE || P.tool == T_POLYGON)) {   /* (a curve or polygon half done: as it is) */
+	if (op) {   /* (a curve or polygon half done, a stroke or a shape with the button still down: as it is) */
 		if (P.tool == T_POLYGON && npoly >= 2) {
 			take_off();
 			polygon_shape(0);
@@ -1106,6 +1106,8 @@ void canvas_clear_image(void)
 {
 	canvas_finish();
 	op_begin();
+	if (!op)
+		return;
 	img_fill_rect(&P.img, 0, 0, P.img.w, P.img.h, P.bg | 0xff000000);
 	dirty = (Rect){0, 0, P.img.w, P.img.h};
 	op_commit();
@@ -1433,6 +1435,8 @@ static void press(XButtonEvent *e)
 		return;
 	}
 	op_begin();
+	if (!op)
+		return;
 	drag = D_TOOL;
 	switch (P.tool) {
 	case T_PENCIL: pencil_mark(x, y); upload(dirty); break;
@@ -1576,6 +1580,8 @@ static void release(XButtonEvent *e)
 			r.w = imin(r.w, P.img.w - r.x), r.h = imin(r.h, P.img.h - r.y);
 			if (r.w > 0 && r.h > 0 && r.x >= 0 && r.y >= 0) {
 				op_begin();
+				if (!op)
+					break;
 				text_box = r;
 				text_on = 1;
 				text[0] = 0;
