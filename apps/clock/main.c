@@ -93,6 +93,7 @@ static void ring_sound(void *arg)
 static void save_alarms(void);
 static void fill_alarms(void);
 static void snoozed(void *arg);
+static void done_hidden(void);
 
 static void ring_close(Ring *r)
 {
@@ -108,6 +109,7 @@ static void ring_gone(UiWindow *uw)
 			ui_timer_cancel(ring_sound, &rings[i]);
 			rings[i].uw = NULL;
 		}
+	done_hidden();
 }
 
 static void dismiss_clicked(Widget *w)
@@ -252,30 +254,21 @@ static int any_on(void)
 
 static void save_alarms(void)
 {
-	char *lines[MAX_ALARMS * 7];
-	int n = 0;
+	char path[PATH_MAX], sec[32], t[16];
+	Config *c = config_load("");
 	for (int i = 0; i < nalarms; i++) {
 		const Alarm *a = &alarms[i];
-		if (asprintf(&lines[n], "[alarm%d]", i + 1) >= 0)
-			n++;
-		if (asprintf(&lines[n], "time=%d:%02d", a->hour, a->minute) >= 0)
-			n++;
-		if (asprintf(&lines[n], "name=%s", a->name) >= 0)
-			n++;
-		if (asprintf(&lines[n], "days=%d", a->days) >= 0)
-			n++;
-		if (asprintf(&lines[n], "on=%s", a->on ? "true" : "false") >= 0)
-			n++;
-		if (asprintf(&lines[n], "snooze=%d", a->snooze) >= 0)
-			n++;
-		if (asprintf(&lines[n], "%s", "") >= 0)
-			n++;
+		setf(sec, sizeof sec, "alarm%d", i + 1);
+		setf(t, sizeof t, "%d:%02d", a->hour, a->minute);
+		config_set(c, sec, "time", t);
+		config_set(c, sec, "name", a->name);
+		config_set_int(c, sec, "days", a->days);
+		config_set_bool(c, sec, "on", a->on);
+		config_set_int(c, sec, "snooze", a->snooze);
 	}
-	char path[PATH_MAX];
 	config_file(path, sizeof path);
-	config_save_lines(path, lines, n);
-	for (int i = 0; i < n; i++)
-		free(lines[i]);
+	config_save(c, path);
+	config_free(c);
 	autostart(any_on());
 }
 
@@ -347,7 +340,7 @@ static void alarm_chosen(Widget *w)
 /* New / Edit */
 static UiWindow *dlg;
 static Widget *d_h, *d_m, *d_name, *d_days[7], *d_snooze;
-static int d_which;   /* (-1: a new one) */
+static int d_which;   /* (the alarm's id; 0: a new one) */
 
 static void dlg_gone(UiWindow *uw)
 {
@@ -359,8 +352,9 @@ static void dlg_ok(Widget *w)
 {
 	(void)w;
 	Alarm a = {0};
-	if (d_which >= 0)
-		a = alarms[d_which];
+	int at = d_which ? find_alarm(d_which) : -1;   /* (deleted meanwhile: made again) */
+	if (at >= 0)
+		a = alarms[at];
 	else if (nalarms == MAX_ALARMS) {
 		ui_message(_("Alarms & Clock"), _("No more alarms can be made. Delete one first."));
 		return;
@@ -374,10 +368,9 @@ static void dlg_ok(Widget *w)
 	a.snooze = sn[d_snooze->value >= 0 && d_snooze->value < 5 ? d_snooze->value : 1];
 	a.on = 1;
 	a.fired = 0;
-	if (d_which >= 0) {
-		a.id = alarms[d_which].id;
-		alarms[d_which] = a;
-	} else {
+	if (at >= 0)
+		alarms[at] = a;
+	else {
 		a.id = next_alarm_id++;
 		alarms[nalarms] = a;
 		a_list->value = nalarms++;
@@ -399,7 +392,7 @@ static void alarm_dialog(int which)
 		XRaiseWindow(dpy, dlg->xwin);
 		return;
 	}
-	d_which = which;
+	d_which = which >= 0 ? alarms[which].id : 0;
 	const Alarm *a = which >= 0 ? &alarms[which] : NULL;
 	int w = 370, h = 250;
 	dlg = ui_window(which >= 0 ? _("Edit Alarm") : _("New Alarm"), w, h, 1);
@@ -423,7 +416,7 @@ static void alarm_dialog(int which)
 	ui_add(dlg, UI_LABEL, 12, 46, 110, 16, _("Name:"));
 	d_name = ui_add(dlg, UI_EDIT, 124, 42, w - 136, 21, a ? a->name : _("Good morning"));
 	ui_add(dlg, UI_LABEL, 12, 76, 110, 16, _("Repeats:"));
-	for (int i = 0; i < 7; i++) {   /* (the days in the week's order for the language: Monday first or Sunday) */
+	for (int i = 0; i < 7; i++) {   /* (Sunday first) */
 		struct tm dt = {.tm_wday = i};
 		char ab[16];
 		strftime(ab, sizeof ab, "%a", &dt);
@@ -721,6 +714,12 @@ static int busy(void)   /* (something that needs it running: an alarm on, snooze
 		if (rings[i].uw)
 			return 1;
 	return 0;
+}
+
+static void done_hidden(void)   /* (closed, and what it kept time for is over) */
+{
+	if (!shown && !dlg && !busy())
+		ui_quit();
 }
 
 static void closing(UiWindow *uw)
