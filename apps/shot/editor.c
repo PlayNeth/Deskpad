@@ -886,8 +886,6 @@ static void text_key(XKeyEvent *e, KeySym sym)
 static int key(XKeyEvent *e)
 {
 	KeySym sym = XLookupKeysym(e, 0);
-	if (ic && XFilterEvent((XEvent *)e, None))
-		return -1;
 	if (typing) {
 		text_key(e, sym);
 		return -1;
@@ -1062,6 +1060,8 @@ int editor_run(Image *screen, int mode, int sx, int sy, int sw, int sh, Image *o
 	for (int i = 0; i < 8; i++)
 		cursors[i] = XCreateFontCursor(dpy, shapes[i]);
 	XDefineCursor(dpy, ov, cursors[0]);
+	if (XSupportsLocale())
+		XSetLocaleModifiers("");   /* (the user's: the toolkit left Xlib's own, which it keeps for passwords) */
 	XIM im = XOpenIM(dpy, NULL, NULL, NULL);
 	XIMCallback gone = {NULL, im_lost};
 	if (im)
@@ -1085,6 +1085,8 @@ int editor_run(Image *screen, int mode, int sx, int sy, int sw, int sh, Image *o
 	while (done < 0) {
 		XEvent e;
 		XNextEvent(dpy, &e);
+		if (XFilterEvent(&e, None))   /* (the input method's: its answers to the keys come as messages to a window of its own) */
+			continue;
 		if (clip_event(&e))
 			continue;
 		if (e.type == MotionNotify)   /* (only the last of a run of them) */
