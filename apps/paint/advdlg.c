@@ -27,6 +27,7 @@ static void dlg_cancel(Widget *w);
 static int filter_cancel(void);
 static int flt_from_dialog;   /* (the filter being tried has its dialog open: its sliders to read) */
 static void flt_preview(void *arg);
+static Widget *flt_check[2];   /* (a filter's or a pixel adjustment's check boxes) */
 static int dlg_div[6];         /* (a slider's value shown divided by this: decimals; 0 or 1: a whole number) */
 static Doc *dlg_doc;           /* (the document the open dialog works on) */
 static HStep *dlg_step;        /* (and the step it began there, if any) */
@@ -170,6 +171,39 @@ static void draw_value(Widget *w, Surface *s)
 	font_draw(ui_font(0), s, w->x, w->y + font_ascent(ui_font(0)) + 2, C_TEXT, v, -1);
 }
 
+typedef struct { const char *label; int min, max, def, div; } Field;   /* (a setting: a slider; div: dlg_div's) */
+
+/* a dialog of sliders, each with its value after it, then check boxes, then OK and Cancel. NULL: it couldn't be made */
+static UiWindow *settings_window(const char *title, const Field *f, int nf, const char *const *checks, int nc, UiCallback changed, UiCallback ok)
+{
+	int H = 54 + nf * 34 + nc * 24;
+	memset(dlg_w, 0, sizeof dlg_w);
+	memset(dlg_div, 0, sizeof dlg_div);
+	dlg = ui_window(title, 380, H, 1);
+	if (!dlg)
+		return NULL;
+	dlg->on_destroy = dlg_gone;
+	for (int i = 0; i < nf; i++) {
+		ui_add(dlg, UI_LABEL, 10, 14 + i * 34, 110, 16, _(f[i].label));
+		Widget *t = dlg_w[i] = ui_add(dlg, UI_TRACKBAR, 120, 8 + i * 34, 200, 28, "");
+		t->min = f[i].min, t->max = f[i].max, t->value = f[i].def, t->step = 1;
+		t->on_change = changed;
+		dlg_div[i] = f[i].div;
+		Widget *v = dlg_w[i + 6] = ui_add(dlg, UI_CUSTOM, 326, 14 + i * 34, 44, 18, "");
+		v->draw = draw_value, v->data = t;
+	}
+	for (int i = 0; i < nc; i++) {
+		flt_check[i] = ui_add(dlg, UI_CHECK, 120, 8 + nf * 34 + i * 24, 240, 20, _(checks[i]));
+		flt_check[i]->on_change = changed;
+	}
+	Widget *o = ui_add(dlg, UI_BUTTON, 380 - 10 - 75 - 6 - 75, H - 33, 75, 23, _("OK"));
+	o->is_default = 1, o->on_change = ok;
+	Widget *c = ui_add(dlg, UI_BUTTON, 380 - 10 - 75, H - 33, 75, 23, _("Cancel"));
+	c->is_cancel = 1, c->on_change = dlg_cancel;
+	XSetTransientForHint(ui_display(), dlg->xwin, adv_win->xwin);
+	return dlg;
+}
+
 static void adj_ok(Widget *w)
 {
 	(void)w;
@@ -217,50 +251,29 @@ void adjust_dialog(int kind)
 	}
 	memcpy(dlg_lut_was, l->lut, sizeof dlg_lut_was), memcpy(dlg_set_was, l->set, sizeof dlg_set_was);
 	dlg_layer = l, dlg_kind = kind, dlg_doc = adv_doc, dlg_step = adv_doc->open;
-	memset(dlg_w, 0, sizeof dlg_w);
-	memset(dlg_div, 0, sizeof dlg_div);
-	if (kind == ADJ_LEVELS)
-		dlg_div[2] = 100;
-	else if (kind == ADJ_EXPOSURE)
-		dlg_div[0] = 100, dlg_div[1] = 1000, dlg_div[2] = 100;
-	typedef struct { const char *label; int min, max, def; } Field;
 	Field f[6] = {{0}};
 	int nf = 0;
 	switch (kind) {
-	case ADJ_BRIGHTNESS: f[0] = (Field){N_("Brightness:"), -150, 150, 0}, f[1] = (Field){N_("Contrast:"), -50, 100, 0}, nf = 2; break;
+	case ADJ_BRIGHTNESS: f[0] = (Field){N_("Brightness:"), -150, 150, 0, 1}, f[1] = (Field){N_("Contrast:"), -50, 100, 0, 1}, nf = 2; break;
 	case ADJ_LEVELS:
-		f[0] = (Field){N_("Input black:"), 0, 253, 0}, f[1] = (Field){N_("Input white:"), 2, 255, 255};
-		f[2] = (Field){N_("Gamma:"), 10, 999, 100}, f[3] = (Field){N_("Output black:"), 0, 255, 0};
-		f[4] = (Field){N_("Output white:"), 0, 255, 255}, nf = 5;
+		f[0] = (Field){N_("Input black:"), 0, 253, 0, 1}, f[1] = (Field){N_("Input white:"), 2, 255, 255, 1};
+		f[2] = (Field){N_("Gamma:"), 10, 999, 100, 100}, f[3] = (Field){N_("Output black:"), 0, 255, 0, 1};
+		f[4] = (Field){N_("Output white:"), 0, 255, 255, 1}, nf = 5;
 		break;
-	case ADJ_CURVES: f[0] = (Field){N_("Midtones:"), -100, 100, 0}, nf = 1; break;
+	case ADJ_CURVES: f[0] = (Field){N_("Midtones:"), -100, 100, 0, 1}, nf = 1; break;
 	case ADJ_EXPOSURE:
-		f[0] = (Field){N_("Exposure:"), -500, 500, 0}, f[1] = (Field){N_("Offset:"), -500, 500, 0};
-		f[2] = (Field){N_("Gamma:"), 10, 999, 100}, nf = 3;
+		f[0] = (Field){N_("Exposure:"), -500, 500, 0, 100}, f[1] = (Field){N_("Offset:"), -500, 500, 0, 1000};
+		f[2] = (Field){N_("Gamma:"), 10, 999, 100, 100}, nf = 3;
 		break;
-	case ADJ_POSTERIZE: f[0] = (Field){N_("Levels:"), 2, 255, 4}, nf = 1; break;
-	case ADJ_THRESHOLD: f[0] = (Field){N_("Threshold Level:"), 1, 255, 128}, nf = 1; break;
+	case ADJ_POSTERIZE: f[0] = (Field){N_("Levels:"), 2, 255, 4, 1}, nf = 1; break;
+	case ADJ_THRESHOLD: f[0] = (Field){N_("Threshold Level:"), 1, 255, 128, 1}, nf = 1; break;
 	}
-	int H = 54 + nf * 34;
-	dlg = ui_window(_(adj_names[kind]), 380, H, 1);
-	if (!dlg)
+	for (int i = 0; !dlg_new && i < nf; i++)   /* (one that's there already: as it is) */
+		f[i].def = dlg_set_was[i];
+	if (!settings_window(_(adj_names[kind]), f, nf, NULL, 0, adj_changed, adj_ok))
 		return;
-	dlg->on_destroy = dlg_gone;
-	for (int i = 0; i < nf; i++) {
-		ui_add(dlg, UI_LABEL, 10, 14 + i * 34, 110, 16, _(f[i].label));
-		Widget *t = dlg_w[i] = ui_add(dlg, UI_TRACKBAR, 120, 8 + i * 34, 200, 28, "");
-		t->min = f[i].min, t->max = f[i].max, t->value = dlg_new ? f[i].def : dlg_set_was[i], t->step = 1;   /* (one that's there already: as it is) */
-		t->on_change = adj_changed;
-		Widget *v = dlg_w[i + 6] = ui_add(dlg, UI_CUSTOM, 326, 14 + i * 34, 44, 18, "");
-		v->draw = draw_value, v->data = t;
-	}
-	Widget *ok = ui_add(dlg, UI_BUTTON, 380 - 10 - 75 - 6 - 75, H - 33, 75, 23, _("OK"));
-	ok->is_default = 1, ok->on_change = adj_ok;
-	Widget *c = ui_add(dlg, UI_BUTTON, 380 - 10 - 75, H - 33, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = dlg_cancel;
 	adj_compute();
 	adv_changed();
-	XSetTransientForHint(ui_display(), dlg->xwin, adv_win->xwin);
 	ui_show(dlg);
 }
 
@@ -274,7 +287,6 @@ static FxParams flt_p, flt_last;
 static FxAdjust flt_a;
 static int flt_adj = -1;   /* (an FxAdjustKind being tried in place of a filter, or -1) */
 static int flt_have_last;
-static Widget *flt_check[2];
 
 /* the layer's pixels put back as they were before the filter was tried */
 static void flt_restore(void)
@@ -425,7 +437,6 @@ void filter_dialog(FxFilter kind)
 		filter_now(&p);
 		return;
 	}
-	typedef struct { const char *label; int min, max, def, div; } Field;
 	Field f[3] = {{0}};
 	const char *checks[2] = {NULL, NULL};
 	int nf = 0;
@@ -452,35 +463,12 @@ void filter_dialog(FxFilter kind)
 	if (filter_begin(_(filter_names[kind])))
 		return;
 	flt_p = p, flt_adj = -1, flt_from_dialog = 1;
-	memset(dlg_w, 0, sizeof dlg_w);
-	memset(dlg_div, 0, sizeof dlg_div);
 	flt_check[0] = flt_check[1] = NULL;
-	int nc = (checks[0] != NULL) + (checks[1] != NULL), DH = 54 + nf * 34 + nc * 24;
-	dlg = ui_window(_(filter_names[kind]), 380, DH, 1);
-	if (!dlg) {
+	if (!settings_window(_(filter_names[kind]), f, nf, checks, (checks[0] != NULL) + (checks[1] != NULL), flt_changed, filter_ok)) {
 		filter_cancel();
 		return;
 	}
-	dlg->on_destroy = dlg_gone;
-	for (int i = 0; i < nf; i++) {
-		ui_add(dlg, UI_LABEL, 10, 14 + i * 34, 110, 16, _(f[i].label));
-		Widget *t = dlg_w[i] = ui_add(dlg, UI_TRACKBAR, 120, 8 + i * 34, 200, 28, "");
-		t->min = f[i].min, t->max = f[i].max, t->value = f[i].def, t->step = 1;
-		t->on_change = flt_changed;
-		dlg_div[i] = f[i].div;
-		Widget *v = dlg_w[i + 6] = ui_add(dlg, UI_CUSTOM, 326, 14 + i * 34, 44, 18, "");
-		v->draw = draw_value, v->data = t;
-	}
-	for (int i = 0; i < nc; i++) {
-		flt_check[i] = ui_add(dlg, UI_CHECK, 120, 8 + nf * 34 + i * 24, 240, 20, _(checks[i]));
-		flt_check[i]->on_change = flt_changed;
-	}
-	Widget *ok = ui_add(dlg, UI_BUTTON, 380 - 10 - 75 - 6 - 75, DH - 33, 75, 23, _("OK"));
-	ok->is_default = 1, ok->on_change = filter_ok;
-	Widget *c = ui_add(dlg, UI_BUTTON, 380 - 10 - 75, DH - 33, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = dlg_cancel;
 	flt_preview(NULL);
-	XSetTransientForHint(ui_display(), dlg->xwin, adv_win->xwin);
 	ui_show(dlg);
 }
 
@@ -515,54 +503,31 @@ void pixadj_dialog(int which)
 		filter_ok(NULL);
 		return;
 	}
-	typedef struct { const char *label; int min, max, def; } Field;
 	Field f[6] = {{0}};
 	int nf = 0, check = 0;
 	switch (which) {
 	case PA_HUE_SAT:
-		f[0] = (Field){N_("Hue:"), -180, 180, 0}, f[1] = (Field){N_("Saturation:"), -100, 100, 0};
-		f[2] = (Field){N_("Lightness:"), -100, 100, 0}, nf = 3, check = 1;
+		f[0] = (Field){N_("Hue:"), -180, 180, 0, 1}, f[1] = (Field){N_("Saturation:"), -100, 100, 0, 1};
+		f[2] = (Field){N_("Lightness:"), -100, 100, 0, 1}, nf = 3, check = 1;
 		break;
 	case PA_BLACK_WHITE:   /* (Photoshop's defaults) */
-		f[0] = (Field){N_("Reds:"), -200, 300, 40}, f[1] = (Field){N_("Yellows:"), -200, 300, 60};
-		f[2] = (Field){N_("Greens:"), -200, 300, 40}, f[3] = (Field){N_("Cyans:"), -200, 300, 60};
-		f[4] = (Field){N_("Blues:"), -200, 300, 20}, f[5] = (Field){N_("Magentas:"), -200, 300, 80}, nf = 6;
+		f[0] = (Field){N_("Reds:"), -200, 300, 40, 1}, f[1] = (Field){N_("Yellows:"), -200, 300, 60, 1};
+		f[2] = (Field){N_("Greens:"), -200, 300, 40, 1}, f[3] = (Field){N_("Cyans:"), -200, 300, 60, 1};
+		f[4] = (Field){N_("Blues:"), -200, 300, 20, 1}, f[5] = (Field){N_("Magentas:"), -200, 300, 80, 1}, nf = 6;
 		break;
-	case PA_VIBRANCE: f[0] = (Field){N_("Vibrance:"), -100, 100, 0}, f[1] = (Field){N_("Saturation:"), -100, 100, 0}, nf = 2; break;
+	case PA_VIBRANCE: f[0] = (Field){N_("Vibrance:"), -100, 100, 0, 1}, f[1] = (Field){N_("Saturation:"), -100, 100, 0, 1}, nf = 2; break;
 	default: return;
 	}
 	if (filter_begin(_(pixadj_names[which])))
 		return;
 	flt_adj = which == PA_HUE_SAT ? FA_HUE_SAT : which == PA_BLACK_WHITE ? FA_BLACK_WHITE : FA_VIBRANCE;
 	flt_from_dialog = 1;
-	memset(dlg_w, 0, sizeof dlg_w);
-	memset(dlg_div, 0, sizeof dlg_div);
 	flt_check[0] = flt_check[1] = NULL;
-	int DH = 54 + nf * 34 + check * 24;
-	dlg = ui_window(_(pixadj_names[which]), 380, DH, 1);
-	if (!dlg) {
+	if (!settings_window(_(pixadj_names[which]), f, nf, (const char *const[]){N_("Colorize")}, check, flt_changed, filter_ok)) {
 		filter_cancel();
 		return;
 	}
-	dlg->on_destroy = dlg_gone;
-	for (int i = 0; i < nf; i++) {
-		ui_add(dlg, UI_LABEL, 10, 14 + i * 34, 110, 16, _(f[i].label));
-		Widget *t = dlg_w[i] = ui_add(dlg, UI_TRACKBAR, 120, 8 + i * 34, 200, 28, "");
-		t->min = f[i].min, t->max = f[i].max, t->value = f[i].def, t->step = 1;
-		t->on_change = flt_changed;
-		Widget *v = dlg_w[i + 6] = ui_add(dlg, UI_CUSTOM, 326, 14 + i * 34, 44, 18, "");
-		v->draw = draw_value, v->data = t;
-	}
-	if (check) {
-		flt_check[0] = ui_add(dlg, UI_CHECK, 120, 8 + nf * 34, 240, 20, _("Colorize"));
-		flt_check[0]->on_change = flt_changed;
-	}
-	Widget *ok = ui_add(dlg, UI_BUTTON, 380 - 10 - 75 - 6 - 75, DH - 33, 75, 23, _("OK"));
-	ok->is_default = 1, ok->on_change = filter_ok;
-	Widget *c = ui_add(dlg, UI_BUTTON, 380 - 10 - 75, DH - 33, 75, 23, _("Cancel"));
-	c->is_cancel = 1, c->on_change = dlg_cancel;
 	flt_preview(NULL);
-	XSetTransientForHint(ui_display(), dlg->xwin, adv_win->xwin);
 	ui_show(dlg);
 }
 
