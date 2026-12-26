@@ -16,14 +16,14 @@ typedef struct { Look l; Set s; int dest, uc, style, font, into, intbl, itap, ls
 typedef struct { int n; char name[48]; int cp; } FontIn;
 typedef struct { TableIn *tab; int text, col, *edge, nedge, cedge, left0; } Level;   /* (a table being read, in which text; each of its cells' right edge) */
 typedef struct { int cellx[64], fills[64], joins[64], ncell, gaph, brdr, vm, rowat; } RowIn;   /* (what a row is said to be like) */
-enum { LEVELS = 7 };
+enum { LEVELS = 7, STYLES = 600, LISTS = 2000 };
 typedef struct {
 	Doc *d;
 	State st[256];
 	int n, cp, text, deff;
 	FontIn *font; int nfont;
 	uint32_t color[512]; int ncolor, rgb, any_rgb;
-	struct { int n, mine; } style[256]; int nstyle;
+	struct { int n, mine; } style[STYLES]; int nstyle;
 	Buf name, pict, field, mark;
 	int pw, ph, pwg, phg, psx, psy, bin;
 	Para *p, *held;                  /* (held: the one a note's number is in, while the note is read) */
@@ -32,7 +32,7 @@ typedef struct {
 	RowIn row, outer;                /* (outer: the row's that the table in its cell is in, while that one's are told) */
 	int lists[256], sh;
 	struct { int id, mine; List l; } *kind; int nkind;   /* (the table of lists) */
-	struct { int id, ls; } over[256]; int nover, lv;
+	struct { int id, ls; } over[LISTS]; int nover, lv;
 	char (*who)[64]; int nwho;       /* (those who made changes) */
 	int paged, side, outline;        /* (paged: the next paragraph begins a page; side: it's a paragraph's border that's told of) */
 } In;
@@ -309,7 +309,7 @@ static void group_end(In *in)
 		if (q)
 			*q = 0;
 		static const struct { const char *n; int m; } same[] = {{"Normal", ST_NORMAL}, {"Title", ST_TITLE}, {"Subtitle", ST_SUBTITLE}, {"heading 1", ST_H1}, {"heading 2", ST_H2}, {"heading 3", ST_H3}, {"heading 4", ST_H4}, {"Quote", ST_QUOTE}};
-		if (in->nstyle < 256) {
+		if (in->nstyle < STYLES) {
 			int m = -1;
 			char id[16];
 			for (size_t i = 0; i < sizeof same / sizeof *same; i++)
@@ -489,12 +489,12 @@ static void list_word(In *in, const char *w, int v)   /* (in the table of lists,
 {
 	State *s = S;
 	ListLevel *l = in->nkind ? &in->kind[in->nkind - 1].l.lv[in->lv < 0 ? 0 : in->lv] : NULL;
-	if (IS("list") && in->nkind < 2000) {
+	if (IS("list") && in->nkind < LISTS) {
 		if (!(in->kind = realloc(in->kind, (size_t)(in->nkind + 1) * sizeof *in->kind)))
 			abort();
 		in->kind[in->nkind].id = in->kind[in->nkind].mine = 0, list_usual(&in->kind[in->nkind++].l, N_BULLET), in->lv = -1;
 	} else if (IS("listlevel")) in->lv = in->lv < 8 ? in->lv + 1 : 8;
-	else if (IS("listoverride") && in->nover < 256) in->over[in->nover].ls = -1, in->over[in->nover++].id = 0;
+	else if (IS("listoverride") && in->nover < LISTS) in->over[in->nover].ls = -1, in->over[in->nover++].id = 0;
 	else if (IS("ls") && in->nover) in->over[in->nover - 1].ls = v;
 	else if (IS("listid") && in->nover) in->over[in->nover - 1].id = v;
 	else if (IS("listid") && l) in->kind[in->nkind - 1].id = v;
