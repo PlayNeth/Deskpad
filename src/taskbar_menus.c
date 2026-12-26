@@ -145,12 +145,18 @@ static void ctx_launch(const MenuItem *it)
 		spawn(cmd);
 }
 
+/* one of the windows of the group the menu's about: those on this desktop, as its button stands for them */
+static int in_ctx_group(const Client *c)
+{
+	return c->group_key && !strcmp(c->group_key, ctx_key) && client_on_desktop(c, cur_desktop);
+}
+
 static void ctx_close_all(const MenuItem *it)
 {
 	(void)it;
 	for (Client *c = clients, *nx; c; c = nx) {   /* (closing may take a client away: the next one first) */
 		nx = c->next;
-		if (c->group_key && !strcmp(c->group_key, ctx_key))
+		if (in_ctx_group(c))
 			client_close(c);
 	}
 }
@@ -163,7 +169,7 @@ static void ctx_end_all(const MenuItem *it)
 	int nd = 0;
 	for (Client *c = clients, *nx; c; c = nx) {
 		nx = c->next;
-		if (!c->group_key || strcmp(c->group_key, ctx_key))
+		if (!in_ctx_group(c))
 			continue;
 		long pid = 0;
 		int seen = 0;
