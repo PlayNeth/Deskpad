@@ -3,6 +3,7 @@
 #include "../works/metafile.h"
 #include "../works/put.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -30,6 +31,37 @@ void text_whole(char *out, size_t room, const char *s, size_t n)
 		for (n = room - 1; n && ((unsigned char)s[n] & 0xc0) == 0x80;)
 			n--;
 	memcpy(out, s, n), out[n] = 0;
+}
+
+void link_said(const char *field, char *to, size_t n)
+{
+	char way = 0;   /* (what the next words in quotes are: 0 the address, l a place, o a tip...) */
+	*to = 0;
+	for (const char *p = strstr(field, "HYPERLINK"); p && *p;)
+		if (*p == '\\' && p[1])
+			way = p[1], p += 2;
+		else if (*p == '"') {
+			const size_t k = strcspn(++p, "\""), at = strlen(to);
+			if (way == 'l' && at + 1 < n)
+				to[at] = '#', text_whole(to + at + 1, n - at - 1, p, k);
+			else if (!way && !at)
+				text_whole(to, n, p, k);
+			p += k + (p[k] != 0), way = 0;
+		} else
+			p++;
+}
+
+int field_kind(const char *w)
+{
+	while (*w == ' ')
+		w++;
+	static const struct { const char *n; int k; } f[] = {{"PAGE", FIELD_PAGE}, {"NUMPAGES", FIELD_PAGES}, {"DATE", FIELD_DATE}, {"TIME", FIELD_TIME}, {"FILENAME", FIELD_FILE}, {"TITLE", FIELD_TITLE}};
+	for (size_t i = 0; i < sizeof f / sizeof *f; i++) {
+		size_t n = strlen(f[i].n);
+		if (!strncasecmp(w, f[i].n, n) && !isalpha((unsigned char)w[n]))
+			return f[i].k;
+	}
+	return 0;
 }
 
 int time_said(const char *s)

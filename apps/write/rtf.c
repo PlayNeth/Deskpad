@@ -341,21 +341,19 @@ static void group_end(In *in)
 			at--;
 		v->text[at] = 0, in->name.n = 0;
 	} else if (was.dest == D_FIELD && S->dest != D_FIELD) {
-		const char *t = buf_str(&in->field), *h = strstr(t, "HYPERLINK");
-		static const struct { const char *n; int k; } f[] = {{"NUMPAGES", FIELD_PAGES}, {"PAGE", FIELD_PAGE}, {"DATE", FIELD_DATE}, {"TIME", FIELD_TIME}, {"FILENAME", FIELD_FILE}, {"TITLE", FIELD_TITLE}};
-		if (h && (h = strchr(h, '"'))) {
-			char to[600];
-			snprintf(to, sizeof to, "%.*s", (int)(strcspn(h + 1, "\"") > 599 ? 599 : strcspn(h + 1, "\"")), h + 1);
-			S->link = doc_word(in->d, to);   /* (till the field's group ends: its result is in it) */
-		} else
-			for (size_t i = 0; i < sizeof f / sizeof *f; i++)
-				if (strstr(t, f[i].n)) {
-					Look l = was.l;
-					l.field = (uint16_t)f[i].k, l.pic = 0, l.rev = rev_of(in);
-					para_add(para_here(in), OBJECT, 3, doc_look(in->d, &l));
-					S->into = 1;   /* (its result isn't wanted) */
-					break;
-				}
+		const char *t = buf_str(&in->field);
+		const int kind = field_kind(t);
+		char to[LINK_MOST];
+		link_said(t, to, sizeof to);
+		if (*to)   /* (till the field's group ends: its result is in it) */
+			S->link = doc_word(in->d, to), in->d->lost |= *to == '#' ? LOST_FIELDS : 0;
+		else if (kind) {
+			Look l = was.l;
+			l.field = (uint16_t)kind, l.pic = 0, l.rev = rev_of(in);
+			para_add(para_here(in), OBJECT, 3, doc_look(in->d, &l));
+			S->into = 1;   /* (its result isn't wanted) */
+		} else if (!strstr(t, "HYPERLINK"))
+			in->d->lost |= LOST_FIELDS;
 		in->field.n = 0;
 	}
 	if (in->text != BODY && was.uc != S->uc && was.uc >= 1000) {   /* (a header's or footer's group, or a note's) */

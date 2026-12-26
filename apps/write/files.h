@@ -25,6 +25,9 @@ void buf_add(Buf *b, const void *s, size_t n);
 static inline const char *buf_str(const Buf *b) { return b->p ? b->p : ""; }
 const char *xml_local(const char *name);
 void text_whole(char *out, size_t room, const char *s, size_t n);   /* (what goes in it, no character cut) */
+enum { LINK_MOST = 2100 };                             /* (an address read from a file: as long as Word's go) */
+void link_said(const char *field, char *to, size_t n);   /* (where a HYPERLINK field goes: "#..." a place in the document itself, "" nowhere) */
+int field_kind(const char *w);                         /* (what a field's instructions ask for: FIELD_..., 0 something else) */
 int time_said(const char *s);                          /* ("2026-01-31T12:00:00", and more perhaps) */
 const char *xml_at(const Xml *x, const char *local);   /* (an attribute whatever its prefix) */
 void *zip_whole(const Zip *z, const char *name, size_t *n);

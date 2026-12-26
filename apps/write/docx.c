@@ -15,7 +15,7 @@
 enum { P_ALL, P_VBAND1, P_VBAND2, P_BAND1, P_BAND2, P_LAST_COL, P_FIRST_COL, P_LAST_ROW, P_FIRST_ROW, PARTS };
 typedef struct { Ops ops; uint32_t fill; } Part;   /* (P_ALL's ops are the style's) */
 typedef struct { char id[64], name[64], base[64]; int kind; Ops ops; Part part[PARTS]; int bands[2]; int line; uint32_t color; int mine; } WStyle;   /* (kind: p, c, t; bands: how many rows, columns in one; mine: the document's, -1) */
-typedef struct { char id[32], to[600]; int out; } Rel;
+typedef struct { char id[64], to[LINK_MOST]; int out; } Rel;
 typedef struct { ListLevel lv[9]; int nlv, id; char style[9][64]; } Abstract;
 typedef struct { int id, abs, from[9], list; } Num;
 typedef struct { Drawn *w; double x, y, gw, gh, wide; } GroupPart;   /* (wide: a part of the page's width) */
@@ -213,7 +213,10 @@ static void rels_in(In *in, const char *name)
 			Rel *r = &in->rel[in->nrel++];
 			r->out = m && !strcmp(m, "External");
 			snprintf(r->id, sizeof r->id, "%s", xml_at(&x, "Id"));
-			snprintf(r->to, sizeof r->to, "%s%s", r->out || *g == '/' ? "" : "word/", *g == '/' && !r->out ? g + 1 : g);
+			if (r->out)
+				text_whole(r->to, sizeof r->to, g, strlen(g));
+			else
+				snprintf(r->to, sizeof r->to, "%s%s", *g == '/' ? "" : "word/", *g == '/' ? g + 1 : g);
 		}
 	part_shut(in->d, &f, &x, k);
 }
@@ -486,7 +489,7 @@ static void styles_mine(In *in)
 
 /* ---------- the text ---------- */
 
-typedef struct { int kind, keep; char what[300]; } Fld;   /* (kind: 0 its instructions are being read, 1 its result; keep: the result's shown) */
+typedef struct { int kind, keep; char what[LINK_MOST + 100]; } Fld;   /* (kind: 0 its instructions are being read, 1 its result; keep: the result's shown) */
 
 /* what the letters are like where we are; tab: the table's style, which: the parts of it (what the paragraph's own style says is over
    both) */
@@ -558,19 +561,6 @@ static int *rows_in(In *in, const char *name, int *n)
 	}
 	part_shut(in->d, &f, &x, k);
 	return rows;
-}
-
-static int field_kind(const char *w)
-{
-	while (*w == ' ')
-		w++;
-	static const struct { const char *n; int k; } f[] = {{"PAGE", FIELD_PAGE}, {"NUMPAGES", FIELD_PAGES}, {"DATE", FIELD_DATE}, {"TIME", FIELD_TIME}, {"FILENAME", FIELD_FILE}, {"TITLE", FIELD_TITLE}};
-	for (size_t i = 0; i < sizeof f / sizeof *f; i++) {
-		size_t n = strlen(f[i].n);
-		if (!strncasecmp(w, f[i].n, n) && !isalpha((unsigned char)w[n]))
-			return f[i].k;
-	}
-	return 0;
 }
 
 /* ---------- what's drawn ---------- */
@@ -1209,7 +1199,7 @@ typedef struct {
 	const WStyle *normal;
 	/* fields, one in another */
 	Fld fld[8]; int nfld, instr;
-	char field_link[600];
+	char field_link[LINK_MOST];
 	/* a table's */
 	TableIn *tab;
 	int one, nested, ntab, nrows, *rows;   /* (one: it's all there is, a table in a cell so wide; nested: how deep in others that aren't kept; ntab: which one it is; nrows: how many each of them has, in rows; -1: not counted yet) */
@@ -1236,7 +1226,7 @@ static void words_in_body(Body *u, const Xml *x)
 	Doc *d = u->d;
 	if (u->instr && u->nfld) {
 		size_t at = strlen(u->fld[u->nfld - 1].what);
-		snprintf(u->fld[u->nfld - 1].what + at, sizeof u->fld->what - at, "%.*s", (int)x->ntext, x->text);
+		text_whole(u->fld[u->nfld - 1].what + at, sizeof u->fld->what - at, x->text, x->ntext);
 	} else if (u->in_t && u->p && !u->hide && !skipped(u) && !u->skip) {
 		look_there(u);
 		if (u->own)
@@ -1490,12 +1480,15 @@ static void link_in(Body *u, const Xml *x, int go)
 	Doc *d = u->d;
 	const char *v;
 	const Rel *r = go ? rel_by(u->in, xml_at(x, "id")) : NULL;
-	char to[700];
+	Buf to = {0};
 	u->link = 0;
 	if (go) {
-		v = xml_at(x, "anchor");
-		snprintf(to, sizeof to, "%s%s%.60s", r ? r->to : "", v ? "#" : "", v ? v : "");
-		u->link = *to ? doc_word(d, to) : 0, d->lost |= *to == '#' ? LOST_FIELDS : 0;
+		if (r)
+			buf_add(&to, r->to, strlen(r->to));
+		if ((v = xml_at(x, "anchor")))
+			buf_add(&to, "#", 1), buf_add(&to, v, strlen(v));
+		u->link = to.n ? doc_word(d, to.p) : 0, d->lost |= *buf_str(&to) == '#' ? LOST_FIELDS : 0;
+		free(to.p);
 	}
 }
 
@@ -1531,8 +1524,8 @@ static void field_part(Body *u, const char *v)   /* (one in pieces: what it is, 
 		int fk = field_kind(q->what);
 		const char *h = strstr(q->what, "HYPERLINK");
 		q->kind = 1, q->keep = !fk && !(u->nfld > 1 && !u->fld[u->nfld - 2].keep), d->lost |= fk || h ? 0 : LOST_FIELDS;
-		if (h && (h = strchr(h, '"')))
-			snprintf(u->field_link, sizeof u->field_link, "%.*s", (int)strcspn(h + 1, "\""), h + 1);
+		if (h)
+			link_said(h, u->field_link, sizeof u->field_link), d->lost |= *u->field_link == '#' ? LOST_FIELDS : 0;
 		if (fk && u->p)
 			field_put(u, fk);
 	} else if (u->nfld && !strcmp(v, "end")) {
@@ -1829,7 +1822,7 @@ int docx_load(Doc *d, const char *path)
 	for (int i = 0; i < TEXTS - HEADER; i++) {
 		const char *own = i < 2 ? in.head[i] : in.other[i - 2];
 		const Rel *r = *own && margin_there(d, HEADER + i) ? rel_by(&in, own) : NULL;
-		char to[600];
+		char to[LINK_MOST];
 		if (!r)
 			continue;
 		snprintf(to, sizeof to, "%s", r->to);
