@@ -927,13 +927,13 @@ static int all_trash_dirs(char out[][4096], int max, int local)
 		if (!ty || !dir || dir[0] != '/')
 			continue;
 		if (!strcmp(ty, "proc") || !strcmp(ty, "sysfs") || !strcmp(ty, "devtmpfs") || !strcmp(ty, "devpts") ||
-		    !strcmp(ty, "tmpfs") || !strcmp(ty, "cgroup") || !strcmp(ty, "cgroup2") || !strcmp(ty, "pstore") ||
+		    !strcmp(ty, "cgroup") || !strcmp(ty, "cgroup2") || !strcmp(ty, "pstore") ||
 		    !strcmp(ty, "efivarfs") || !strcmp(ty, "bpf") || !strcmp(ty, "tracefs") || !strcmp(ty, "debugfs") ||
 		    !strcmp(ty, "securityfs") || !strcmp(ty, "hugetlbfs") || !strcmp(ty, "mqueue") || !strcmp(ty, "autofs") ||
-		    !strcmp(ty, "configfs") || !strcmp(ty, "fusectl") || !strcmp(ty, "ramfs") || !strcmp(ty, "nsfs") ||
-		    !strcmp(ty, "rpc_pipefs") || !strcmp(ty, "overlay") || !strcmp(ty, "squashfs") ||
+		    !strcmp(ty, "configfs") || !strcmp(ty, "fusectl") || !strcmp(ty, "nsfs") ||
+		    !strcmp(ty, "rpc_pipefs") || !strcmp(ty, "squashfs") ||
 		    !strcmp(ty, "fuse.portal") || !strcmp(ty, "fuse.gvfsd-fuse"))
-			continue;
+			continue;   /* (not tmpfs or overlay: files are kept there, and go to a Trash of its own as a disk's do) */
 		if (local && (!strncmp(ty, "nfs", 3) || !strcmp(ty, "cifs") || !strncmp(ty, "smb", 3) || !strcmp(ty, "9p") ||
 		              !strcmp(ty, "ceph") || !strcmp(ty, "afs") || !strcmp(ty, "davfs") || !strcmp(ty, "ncpfs") ||
 		              !strcmp(ty, "fuse.sshfs") || !strcmp(ty, "fuse.davfs2") || !strcmp(ty, "fuse.curlftpfs") ||
