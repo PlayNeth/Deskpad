@@ -304,17 +304,54 @@ static void read_backlight(void)
 }
 
 /* the Wi-Fi's and Bluetooth's states, as their answers come (a service that hangs doesn't hang the panel) */
-enum { Q_WIFI_HW, Q_WIFI, Q_BT };
+enum { Q_WIFI_HW, Q_WIFI };
 static int wifi_hw, wifi_on;
+static char bt_path[128];   /* (the first Bluetooth adapter: hci0, but another number once it's been unplugged and back) */
+
+/* BlueZ's objects: the first adapter among them, and whether it's on */
+static int got_adapter(sd_bus_message *m, void *ud, sd_bus_error *err)
+{
+	(void)ud, (void)err;
+	int on = 0;
+	*bt_path = 0;
+	if (!sd_bus_message_is_method_error(m, NULL) && sd_bus_message_enter_container(m, 'a', "{oa{sa{sv}}}") > 0)
+		while (!*bt_path && sd_bus_message_enter_container(m, 'e', "oa{sa{sv}}") > 0) {
+			const char *path, *iface, *key;
+			if (sd_bus_message_read(m, "o", &path) < 0 || sd_bus_message_enter_container(m, 'a', "{sa{sv}}") < 0)
+				break;
+			while (sd_bus_message_enter_container(m, 'e', "sa{sv}") > 0) {
+				if (sd_bus_message_read(m, "s", &iface) < 0)
+					break;
+				if (*bt_path || strcmp(iface, "org.bluez.Adapter1"))
+					sd_bus_message_skip(m, "a{sv}");
+				else {
+					snprintf(bt_path, sizeof bt_path, "%s", path);
+					sd_bus_message_enter_container(m, 'a', "{sv}");
+					while (sd_bus_message_enter_container(m, 'e', "sv") > 0) {
+						if (sd_bus_message_read(m, "s", &key) < 0)
+							break;
+						if (strcmp(key, "Powered") || sd_bus_message_read(m, "v", "b", &on) < 0)
+							sd_bus_message_skip(m, "v");
+						sd_bus_message_exit_container(m);
+					}
+					sd_bus_message_exit_container(m);
+				}
+				sd_bus_message_exit_container(m);
+			}
+			sd_bus_message_exit_container(m);
+			sd_bus_message_exit_container(m);
+		}
+	tile_ok[T_BT] = *bt_path != 0, tile_on[T_BT] = on;
+	panel_draw();
+	return 1;
+}
 
 static int got_state(sd_bus_message *m, void *ud, sd_bus_error *err)
 {
 	(void)err;
 	int q = (int)(intptr_t)ud, v = 0;
 	int ok = !sd_bus_message_is_method_error(m, NULL) && sd_bus_message_read(m, "v", "b", &v) > 0;
-	if (q == Q_BT)
-		tile_ok[T_BT] = ok, tile_on[T_BT] = ok && v;
-	else if (q == Q_WIFI_HW)
+	if (q == Q_WIFI_HW)
 		wifi_hw = ok && v;
 	else
 		wifi_on = ok && v;
@@ -337,7 +374,10 @@ static void read_states(void)
 	          "org.freedesktop.NetworkManager", "WirelessHardwareEnabled");
 	ask_state(Q_WIFI, "org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager",
 	          "org.freedesktop.NetworkManager", "WirelessEnabled");
-	ask_state(Q_BT, "org.bluez", "/org/bluez/hci0", "org.bluez.Adapter1", "Powered");
+	sd_bus *b = bus_system();
+	if (b && sd_bus_call_method_async(b, NULL, "org.bluez", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects",
+	                                  got_adapter, NULL, "") >= 0)
+		bus_kick();
 	mute_ask();
 	tile_ok[T_DND] = tile_ok[T_AWAKE] = tile_ok[T_NET] = tile_ok[T_SHOT] = tile_ok[T_SETTINGS] = 1;
 	tile_on[T_DND] = dnd;
@@ -374,7 +414,7 @@ static void tile_clicked(int t)
 		break;
 	case T_BT:
 		tile_on[t] = !tile_on[t];
-		bus_call_async("org.bluez", "/org/bluez/hci0", "org.freedesktop.DBus.Properties", "Set", set_done, NULL, "ssv",
+		bus_call_async("org.bluez", bt_path, "org.freedesktop.DBus.Properties", "Set", set_done, NULL, "ssv",
 		               "org.bluez.Adapter1", "Powered", "b", tile_on[t]);
 		break;
 	case T_MUTE: {
