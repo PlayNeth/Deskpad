@@ -81,7 +81,8 @@ static int option_values(const char *line, const char *opt, char *out, size_t n)
 	p += ol;
 	while (*p == ' ')
 		p++;
-	size_t len = strcspn(p, "[");
+	const char *now = strstr(p, " [");   /* (a space before it: a value can have a bracket of its own, as Brother's "24bit Color[Fast]") */
+	size_t len = now ? (size_t)(now - p) : strlen(p);
 	while (len && p[len - 1] == ' ')
 		len--;
 	snprintf(out, n, "%.*s", (int)len, p);
