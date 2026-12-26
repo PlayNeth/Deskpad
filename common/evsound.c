@@ -154,19 +154,23 @@ void sound_event_value(const char *id, char *out, size_t n)
 	snprintf(out, n, "%s", v ? (strcmp(v, "none") ? v : "") : def);
 }
 
+static void player(const char *path)   /* (this process becomes it) */
+{
+	setsid();
+	execlp("paplay", "paplay", path, (char *)NULL);
+	execlp("pw-play", "pw-play", path, (char *)NULL);
+	execlp("aplay", "aplay", "-q", path, (char *)NULL);
+	_exit(127);
+}
+
 void sound_play_file(const char *path)
 {
 	if (!path || !*path)
 		return;
 	pid_t p = fork();
 	if (p == 0) {
-		if (fork() == 0) {   /* (not waited for: the grandchild, adopted) */
-			setsid();
-			execlp("paplay", "paplay", path, (char *)NULL);
-			execlp("pw-play", "pw-play", path, (char *)NULL);
-			execlp("aplay", "aplay", "-q", path, (char *)NULL);
-			_exit(127);
-		}
+		if (fork() == 0)   /* (not waited for: the grandchild, adopted) */
+			player(path);
 		_exit(0);
 	}
 	if (p > 0)
@@ -189,12 +193,8 @@ int sound_event_child(const char *id)
 		return 0;
 	pid_t p = fork();
 	if (p == 0) {
-		setsid();
 		signal(SIGCHLD, SIG_DFL);
-		execlp("paplay", "paplay", file, (char *)NULL);
-		execlp("pw-play", "pw-play", file, (char *)NULL);
-		execlp("aplay", "aplay", "-q", file, (char *)NULL);
-		_exit(127);
+		player(file);
 	}
 	return p > 0 ? p : 0;
 }
