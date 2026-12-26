@@ -1,6 +1,7 @@
 /* The programs started with the session (XDG autostart): see autostart.h. */
 #define _GNU_SOURCE
 #include "autostart.h"
+#include "deskfile.h"
 #include "config.h"
 #include "util.h"
 
@@ -44,33 +45,14 @@ static int listed_in(const char *list, const char *name)   /* ("GNOME;KDE;": is 
 
 static void read_file(const char *path, Autostart *a)
 {
-	FILE *f = fopen(path, "r");
-	if (!f)
+	DeskFile d;
+	if (!deskfile_open(&d, path))
 		return;
-	char line[2048], only[512] = "", not_in[512] = "", tryexec[512] = "", lang[16] = "", want[64];
-	const char *l = getenv("LC_MESSAGES");
-	if (!l || !*l)
-		l = getenv("LANG");
-	if (l)
-		snprintf(lang, sizeof lang, "%.*s", (int)strcspn(l, ".@"), l);
-	int in = 0, hidden = 0, gnome_off = 0, have_local = 0;
-	while (fgets(line, sizeof line, f)) {
-		char *s = trimmed(line);
-		if (*s == '[') {
-			in = !strcmp(s, "[Desktop Entry]");
-			continue;
-		}
-		char *eq = strchr(s, '=');
-		if (!in || !eq || *s == '#')
-			continue;
-		*eq = 0;
-		char *k = trimmed(s), *v = trimmed(eq + 1);
-		if (!strcmp(k, "Name") && !have_local)
-			snprintf(a->name, sizeof a->name, "%s", v);
-		else if (*lang && (snprintf(want, sizeof want, "Name[%s]", lang), !strcmp(k, want))) {
-			snprintf(a->name, sizeof a->name, "%s", v);
-			have_local = 1;
-		} else if (!strcmp(k, "Comment"))
+	char only[512] = "", not_in[512] = "", tryexec[512] = "";
+	int hidden = 0, gnome_off = 0;
+	while (deskfile_next(&d)) {
+		const char *k = d.key, *v = d.value;
+		if (!strcmp(k, "Comment"))
 			snprintf(a->comment, sizeof a->comment, "%s", v);
 		else if (!strcmp(k, "Exec"))
 			snprintf(a->exec, sizeof a->exec, "%s", v);
@@ -87,7 +69,7 @@ static void read_file(const char *path, Autostart *a)
 		else if (!strcmp(k, "TryExec"))
 			snprintf(tryexec, sizeof tryexec, "%s", v);
 	}
-	fclose(f);
+	text_whole(a->name, sizeof a->name, d.name, strlen(d.name));
 	a->enabled = !hidden && !gnome_off;
 	/* (for another desktop only, or not for this one: not ours to start; KDE's, GNOME's own parts) */
 	a->other_desktop = (*only && !listed_in(only, DESKTOP_NAME)) || listed_in(not_in, DESKTOP_NAME);

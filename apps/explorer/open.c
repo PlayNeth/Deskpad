@@ -5,6 +5,7 @@
  *   that came in a download shouldn't run unseen. Trusting it marks it as allowed to run. */
 #define _GNU_SOURCE
 #include "explorer.h"
+#include "deskfile.h"
 #include "browse.h"
 #include "image.h"
 #include "openwith.h"
@@ -77,19 +78,6 @@ int launcher_is(const char *path)
 	return n > 8 && !strcasecmp(path + n - 8, ".desktop");
 }
 
-static void lang_of(char *full, size_t fn, char *lang, size_t ln)
-{
-	const char *l = getenv("LC_ALL");
-	if (!l || !*l)
-		l = getenv("LC_MESSAGES");
-	if (!l || !*l)
-		l = getenv("LANG");
-	snprintf(full, fn, "%s", l ? l : "");
-	full[strcspn(full, ".@")] = 0;   /* ("pt_BR.UTF-8" -> "pt_BR") */
-	snprintf(lang, ln, "%.15s", full);
-	lang[strcspn(lang, "_")] = 0;
-}
-
 /* the x bit as a sign the user let a file run: not on a removable disk (/run/media, /media: whoever made the stick
    set it), nor where the mount says noexec, nor on FAT, exFAT or NTFS, which give it to every file. (Not nosuid:
    /tmp and systemd-homed's homes have it; nor /mnt, where a computer's own second disk usually is) */
@@ -140,33 +128,12 @@ static int marked_to_run(const char *path)
 int launcher_read(const char *path, Launcher *l)
 {
 	memset(l, 0, sizeof *l);
-	FILE *f = fopen(path, "r");
-	if (!f)
+	DeskFile d;
+	if (!deskfile_open(&d, path))
 		return -1;
-	char full[32], lang[16], *line = NULL, want_full[48], want_lang[48], name_full[256] = "", name_lang[256] = "";
-	size_t cap = 0;
-	lang_of(full, sizeof full, lang, sizeof lang);
-	snprintf(want_full, sizeof want_full, "Name[%s]", full);
-	snprintf(want_lang, sizeof want_lang, "Name[%s]", lang);
-	int in = 0;
-	while (getline(&line, &cap, f) >= 0) {   /* (a line whole: a long Comment= can't make a key of its end) */
-		char *s = trimmed(line);
-		if (*s == '[') {
-			in = !strcmp(s, "[Desktop Entry]");
-			continue;
-		}
-		char *eq = strchr(s, '=');
-		if (!in || !eq || *s == '#')
-			continue;
-		*eq = 0;
-		char *k = trimmed(s), *v = trimmed(eq + 1);
-		if (!strcmp(k, "Name"))
-			snprintf(l->name, sizeof l->name, "%s", v);
-		else if (*full && !strcmp(k, want_full))
-			snprintf(name_full, sizeof name_full, "%s", v);
-		else if (*lang && !strcmp(k, want_lang))
-			snprintf(name_lang, sizeof name_lang, "%s", v);
-		else if (!strcmp(k, "Type"))
+	while (deskfile_next(&d)) {
+		const char *k = d.key, *v = d.value;
+		if (!strcmp(k, "Type"))
 			snprintf(l->type, sizeof l->type, "%s", v);
 		else if (!strcmp(k, "Exec"))   /* (one too long to keep isn't cut short: there's none) */
 			snprintf(l->exec, sizeof l->exec, "%s", strlen(v) < sizeof l->exec ? v : "");
@@ -181,12 +148,7 @@ int launcher_read(const char *path, Launcher *l)
 		else if (!strcmp(k, "Hidden"))
 			l->hidden = !strcmp(v, "true");
 	}
-	free(line);
-	fclose(f);
-	if (*name_full)
-		snprintf(l->name, sizeof l->name, "%s", name_full);
-	else if (*name_lang)
-		snprintf(l->name, sizeof l->name, "%s", name_lang);
+	text_whole(l->name, sizeof l->name, d.name, strlen(d.name));
 	return *l->type ? 0 : -1;
 }
 

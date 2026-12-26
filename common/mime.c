@@ -4,6 +4,7 @@
  * user's own first, Deskpad's own before the general one); written only to ~/.config/mimeapps.list. */
 #define _GNU_SOURCE
 #include "mime.h"
+#include "deskfile.h"
 #include "config.h"
 #include "i18n.h"
 #include "util.h"
@@ -72,34 +73,14 @@ static int find_index(const char *id)
 /* one .desktop file: NULL when it isn't a program to offer (Hidden, not an Application, no Exec) */
 static MimeApp *read_desktop(const char *path, const char *id)
 {
-	FILE *f = fopen(path, "r");
-	if (!f)
+	DeskFile d;
+	if (!deskfile_open(&d, path))
 		return NULL;
-	char full[32], lang[16], *line = NULL;
-	size_t cap = 0;
-	lang_codes(full, sizeof full, lang, sizeof lang);
-	char name[512] = "", name_full[512] = "", name_lang[512] = "", exec[2048] = "", icon[256] = "", types[4096] = "",
-	     cats[512] = "", type[64] = "";
-	int in = 0, hidden = 0, nodisplay = 0, term = 0;
-	while (getline(&line, &cap, f) >= 0) {   /* (a line whole, however long: a long Comment= can't make a key) */
-		char *s = trimmed(line);
-		if (*s == '[') {
-			in = !strcmp(s, "[Desktop Entry]");
-			continue;
-		}
-		char *eq = strchr(s, '=');
-		if (!in || !eq || *s == '#')
-			continue;
-		*eq = 0;
-		char *k = trimmed(s), *v = trimmed(eq + 1);
-		char want[64];
-		if (!strcmp(k, "Name"))
-			snprintf(name, sizeof name, "%s", v);
-		else if (*full && (snprintf(want, sizeof want, "Name[%s]", full), !strcmp(k, want)))
-			snprintf(name_full, sizeof name_full, "%s", v);
-		else if (*lang && (snprintf(want, sizeof want, "Name[%s]", lang), !strcmp(k, want)))
-			snprintf(name_lang, sizeof name_lang, "%s", v);
-		else if (!strcmp(k, "Exec"))   /* (one too long to keep isn't cut short: there's none) */
+	char exec[2048] = "", icon[256] = "", types[4096] = "", cats[512] = "", type[64] = "";
+	int hidden = 0, nodisplay = 0, term = 0;
+	while (deskfile_next(&d)) {
+		const char *k = d.key, *v = d.value;
+		if (!strcmp(k, "Exec"))   /* (one too long to keep isn't cut short: there's none) */
 			snprintf(exec, sizeof exec, "%s", strlen(v) < sizeof exec ? v : "");
 		else if (!strcmp(k, "Icon"))
 			snprintf(icon, sizeof icon, "%s", v);
@@ -116,15 +97,13 @@ static MimeApp *read_desktop(const char *path, const char *id)
 		else if (!strcmp(k, "Terminal"))
 			term = !strcmp(v, "true");
 	}
-	free(line);
-	fclose(f);
-	if (hidden || strcmp(type, "Application") || !*exec || !*name)
+	if (hidden || strcmp(type, "Application") || !*exec || !*d.name)
 		return NULL;
 	MimeApp *a = calloc(1, sizeof *a);
 	if (!a)
 		return NULL;
 	a->id = strdup(id);
-	a->name = strdup(*name_full ? name_full : *name_lang ? name_lang : name);
+	a->name = strdup(d.name);
 	a->exec = strdup(exec);
 	a->icon = strdup(icon);
 	a->categories = strdup(cats);
@@ -993,15 +972,8 @@ void mime_terminal(char *out, size_t n)
 static int exec_words(const char *exec, char words[][1024], char *quoted, int max)
 {
 	char un[4096];
-	size_t o = 0;
-	for (const char *s = exec; *s && o + 1 < sizeof un; s++) {
-		if (*s == '\\' && s[1] && strchr("stnr\\", s[1])) {
-			s++;
-			un[o++] = *s == 's' ? ' ' : *s == 't' ? '\t' : *s == 'n' ? '\n' : *s == 'r' ? '\r' : '\\';
-		} else
-			un[o++] = *s;
-	}
-	un[o] = 0;
+	snprintf(un, sizeof un, "%s", exec);
+	deskfile_unescape(un);
 	int n = 0;
 	const char *p = un;
 	while (*p && n < max) {

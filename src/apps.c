@@ -3,6 +3,7 @@
 #include "deskpad.h"
 #include "util.h"
 #include "config.h"
+#include "deskfile.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -86,20 +87,6 @@ static int in_list(const char *list, const char *word)   /* "A;B;C;" contains wo
 	return 0;
 }
 
-/* a value's escapes (\s \n \t \r \\) undone, in place */
-static void unescape(char *s)
-{
-	char *o = s;
-	for (; *s; s++) {
-		if (*s == '\\' && s[1]) {
-			s++;
-			*o++ = *s == 's' ? ' ' : *s == 'n' ? '\n' : *s == 't' ? '\t' : *s == 'r' ? '\r' : *s;
-		} else
-			*o++ = *s;
-	}
-	*o = 0;
-}
-
 /* Exec= made runnable by sh: field codes dropped (nothing is opened with it from the menu),
  * Terminal= and Path= applied. Exec's own quoting is shell-compatible. */
 static char *make_command(const char *exec, int terminal, const char *path)
@@ -142,52 +129,21 @@ static int seen_id(const char *id)
 	return 0;
 }
 
-static void read_entry(const char *file, const char *id, const char *lang_full, const char *lang)
+static void read_entry(const char *file, const char *id)
 {
 	if (seen_id(id))   /* the same id earlier in the path (the user's copy) wins, hidden or not */
 		return;
-	FILE *f = fopen(file, "r");
-	if (!f)
+	DeskFile d;
+	if (!deskfile_open(&d, file))
 		return;
-	char name[256] = "", name_full[256] = "", name_lang[256] = "", exec[4096] = "", tryexec[1024] = "",
-	     cats[1024] = "", only[512] = "", not[512] = "", path[1024] = "", type[64] = "", icon[512] = "",
-	     wmclass[256] = "";
-	int nodisplay = 0, hidden = 0, terminal = 0, in_entry = 0;
-	char *buf = NULL;
-	size_t cap = 0;
-	ssize_t len;
-	while ((len = getline(&buf, &cap, f)) > 0) {
-		while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r'))
-			buf[--len] = 0;
-		if (buf[0] == '[') {
-			in_entry = !strcmp(buf, "[Desktop Entry]");
-			continue;
-		}
-		if (!in_entry || buf[0] == '#')
-			continue;
-		char *eq = strchr(buf, '=');
-		if (!eq)
-			continue;
-		char *k = buf, *v = eq + 1, *ke = eq;
-		while (ke > k && isspace((unsigned char)ke[-1]))
-			ke--;
-		*ke = 0;
-		while (isspace((unsigned char)*v))
-			v++;
-		unescape(v);
+	char exec[4096] = "", tryexec[1024] = "", cats[1024] = "", only[512] = "", not[512] = "", path[1024] = "",
+	     type[64] = "", icon[512] = "", wmclass[256] = "";
+	int nodisplay = 0, hidden = 0, terminal = 0;
+	while (deskfile_next(&d)) {
+		const char *k = d.key, *v = d.value;
+		deskfile_unescape(d.value);
 #define TAKE(dst) snprintf(dst, sizeof dst, "%s", v)
-		if (!strcmp(k, "Name"))
-			TAKE(name);
-		else if (!strncmp(k, "Name[", 5)) {
-			size_t n = strlen(k + 5);
-			if (n && k[5 + n - 1] == ']') {
-				k[5 + n - 1] = 0;
-				if (*lang_full && !strcmp(k + 5, lang_full))
-					TAKE(name_full);
-				else if (*lang && !strcmp(k + 5, lang))
-					TAKE(name_lang);
-			}
-		} else if (!strcmp(k, "Exec"))
+		if (!strcmp(k, "Exec"))
 			TAKE(exec);
 		else if (!strcmp(k, "TryExec"))
 			TAKE(tryexec);
@@ -213,9 +169,7 @@ static void read_entry(const char *file, const char *id, const char *lang_full, 
 			terminal = !strcmp(v, "true");
 #undef TAKE
 	}
-	free(buf);
-	fclose(f);
-	if (strcmp(type, "Application") || nodisplay || hidden || !*exec || !*name)
+	if (strcmp(type, "Application") || nodisplay || hidden || !*exec || !*d.name)
 		return;
 	if ((*only && !in_list(only, "Deskpad")) || in_list(not, "Deskpad"))
 		return;
@@ -258,14 +212,14 @@ found:;
 		break;
 	}
 	apps = grow(apps, &capps, napps + 1, sizeof *apps);
-	apps[napps++] = (App){xstrdup(id), xstrdup(*name_full ? name_full : *name_lang ? name_lang : name),
+	apps[napps++] = (App){xstrdup(id), xstrdup(d.name),
 	                      make_command(exec, terminal, path), xstrdup(icon), xstrdup(wmclass), xstrdup(bin), xstrdup(file), folder};
 }
 
 #define WATCH_MASK (IN_CREATE | IN_DELETE | IN_MODIFY | IN_CLOSE_WRITE | IN_MOVED_FROM | IN_MOVED_TO | IN_DELETE_SELF)
 
 /* a directory and its subdirectories; the id of a/b/c.desktop is a-b-c.desktop */
-static void scan_dir(const char *dir, const char *prefix, const char *lf, const char *l, int depth)
+static void scan_dir(const char *dir, const char *prefix, int depth)
 {
 	DIR *d = opendir(dir);
 	if (!d)
@@ -286,12 +240,12 @@ static void scan_dir(const char *dir, const char *prefix, const char *lf, const 
 			if (depth < 4) {
 				char sub[sizeof id + 1];
 				snprintf(sub, sizeof sub, "%s-", id);
-				scan_dir(file, sub, lf, l, depth + 1);
+				scan_dir(file, sub, depth + 1);
 			}
 		} else {
 			size_t n = strlen(e->d_name);
 			if (n > 8 && !strcmp(e->d_name + n - 8, ".desktop"))
-				read_entry(file, id, lf, l);
+				read_entry(file, id);
 		}
 	}
 	closedir(d);
@@ -336,21 +290,10 @@ static void rescan(void)
 {
 	apps_watch_fd();   /* (watching starts with the first scan) */
 	clear();
-	/* the language for Name[..]: pt_BR.UTF-8@x -> "pt_BR" and "pt" */
-	const char *lc = getenv("LC_ALL");
-	if (!lc || !*lc)
-		lc = getenv("LC_MESSAGES");
-	if (!lc || !*lc)
-		lc = getenv("LANG");
-	char lf[32] = "", l[16] = "";
-	if (lc && *lc && strcmp(lc, "C") && strcmp(lc, "POSIX")) {
-		snprintf(lf, sizeof lf, "%.*s", (int)strcspn(lc, ".@"), lc);
-		snprintf(l, sizeof l, "%.*s", (int)strcspn(lf, "_"), lf);
-	}
 	char dirs[16][512];
 	int nd = app_dirs(dirs, 16);
 	for (int i = 0; i < nd; i++) {
-		scan_dir(dirs[i], "", lf, l, 0);
+		scan_dir(dirs[i], "", 0);
 		struct stat st;
 		if (watch_fd >= 0 && stat(dirs[i], &st) != 0) {   /* (not there yet: watch where it would appear) */
 			char parent[512];

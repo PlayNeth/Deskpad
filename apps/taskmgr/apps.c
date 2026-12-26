@@ -5,6 +5,8 @@
  * Switch To and New Task, as Windows 2000 had them. */
 #define _GNU_SOURCE
 #include "taskmgr.h"
+#include "config.h"
+#include "deskfile.h"
 #include "util.h"
 
 #include <X11/Xatom.h>
@@ -202,33 +204,15 @@ static char *dup_or_null(const char *s)
 }
 
 /* one file: its name in the user's language, its picture, its window class and its program */
-static void read_entry(const char *path, const char *id, const char *lang, const char *lang2)
+static void read_entry(const char *path, const char *id)
 {
-	FILE *f = fopen(path, "r");
-	if (!f)
+	DeskFile d;
+	if (!deskfile_open(&d, path))
 		return;
-	char line[1024], name[256] = "", lname[256] = "", lname2[256] = "", icon[256] = "", wmclass[128] = "",
-	                 exec[512] = "", type[32] = "";
-	int in_entry = 0;
-	while (fgets(line, sizeof line, f)) {
-		line[strcspn(line, "\r\n")] = 0;
-		if (line[0] == '[') {
-			in_entry = !strcmp(line, "[Desktop Entry]");
-			continue;
-		}
-		char *eq = strchr(line, '=');
-		if (!in_entry || !eq)
-			continue;
-		*eq = 0;
-		const char *k = line, *v = eq + 1;
-		char lk[64];
-		if (!strcmp(k, "Name"))
-			snprintf(name, sizeof name, "%s", v);
-		else if (*lang && (snprintf(lk, sizeof lk, "Name[%s]", lang), !strcmp(k, lk)))
-			snprintf(lname, sizeof lname, "%s", v);
-		else if (*lang2 && (snprintf(lk, sizeof lk, "Name[%s]", lang2), !strcmp(k, lk)))
-			snprintf(lname2, sizeof lname2, "%s", v);
-		else if (!strcmp(k, "Icon"))
+	char icon[256] = "", wmclass[128] = "", exec[512] = "", type[32] = "";
+	while (deskfile_next(&d)) {
+		const char *k = d.key, *v = d.value;
+		if (!strcmp(k, "Icon"))
 			snprintf(icon, sizeof icon, "%s", v);
 		else if (!strcmp(k, "StartupWMClass"))
 			snprintf(wmclass, sizeof wmclass, "%s", v);
@@ -237,8 +221,7 @@ static void read_entry(const char *path, const char *id, const char *lang, const
 		else if (!strcmp(k, "Type"))
 			snprintf(type, sizeof type, "%s", v);
 	}
-	fclose(f);
-	if (strcmp(type, "Application") || !*name)
+	if (strcmp(type, "Application") || !*d.name)
 		return;
 	/* (the program Exec runs: its first word that isn't env or a VAR=value, by its file name) */
 	char bin[256] = "";
@@ -261,7 +244,7 @@ static void read_entry(const char *path, const char *id, const char *lang, const
 	if (!g)
 		return;
 	entries = g;
-	entries[nentries++] = (Entry){strdup(id), strdup(*lname ? lname : *lname2 ? lname2 : name),
+	entries[nentries++] = (Entry){strdup(id), strdup(d.name),
 	                              icon[0] == '/' ? NULL : dup_or_null(icon), dup_or_null(wmclass), dup_or_null(bin)};
 }
 
@@ -280,27 +263,10 @@ static void load_entries(void)
 	if (loaded)
 		return;
 	loaded = 1;
-	char lang[32] = "", lang2[16] = "";
-	const char *lc = i18n_language();
-	if (strcmp(lc, "C") && strcmp(lc, "POSIX")) {
-		snprintf(lang, sizeof lang, "%.*s", (int)strcspn(lc, ".@"), lc);   /* pt_BR */
-		snprintf(lang2, sizeof lang2, "%.*s", (int)strcspn(lang, "_"), lang);   /* pt */
-		if (!strcmp(lang, lang2))
-			lang2[0] = 0;
-	}
-	char dirs[8192] = "", d[4096];
-	const char *home = getenv("HOME"), *xh = getenv("XDG_DATA_HOME"), *xd = getenv("XDG_DATA_DIRS");
-	if (xh && *xh)
-		snprintf(dirs, sizeof dirs, "%s:", xh);
-	else if (home)
-		snprintf(dirs, sizeof dirs, "%s/.local/share:", home);
-	size_t u = strlen(dirs);
-	snprintf(dirs + u, sizeof dirs - u, "%s", xd && *xd ? xd : "/usr/local/share:/usr/share");
-	for (const char *p = dirs; *p;) {
-		size_t l = strcspn(p, ":");
-		snprintf(d, sizeof d, "%.*s/applications", (int)l, p);
-		p += l + (p[l] == ':');
-		DIR *dir = opendir(d);
+	char dirs[16][512];
+	int nd = config_data_dirs(dirs, 16, "applications");
+	for (int i = 0; i < nd; i++) {
+		DIR *dir = opendir(dirs[i]);
 		struct dirent *de;
 		while (dir && (de = readdir(dir))) {
 			size_t n = strlen(de->d_name);
@@ -310,8 +276,8 @@ static void load_entries(void)
 			snprintf(id, sizeof id, "%.*s", (int)(n - 8), de->d_name);
 			if (have_entry(id))
 				continue;
-			snprintf(path, sizeof path, "%s/%s", d, de->d_name);
-			read_entry(path, id, lang, lang2);
+			snprintf(path, sizeof path, "%.511s/%s", dirs[i], de->d_name);
+			read_entry(path, id);
 		}
 		if (dir)
 			closedir(dir);
