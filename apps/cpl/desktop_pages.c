@@ -464,11 +464,24 @@ static void color_chosen(Widget *w)
 	bg_touched(w);
 }
 
+static int color_named(const char *t)   /* (which of the list's names a color typed has; else Other) */
+{
+	unsigned r, g, b;
+	if (sscanf(t, "#%2x%2x%2x", &r, &g, &b) == 3)
+		for (int i = 0; i < NCOLORS; i++)
+			if (colors[i].c.r == r && colors[i].c.g == g && colors[i].c.b == b)
+				return i;
+	return NCOLORS;
+}
+
 static void color_typed(Widget *w)
 {
 	unsigned r, g, b;
-	if (sscanf(w->text, "#%2x%2x%2x", &r, &g, &b) == 3 && strlen(w->text) == 7)
+	if (sscanf(w->text, "#%2x%2x%2x", &r, &g, &b) == 3 && strlen(w->text) == 7) {
+		color_c->value = color_named(w->text);
+		ui_damage(color_c);
 		bg_touched(w);
+	}
 }
 
 /* Browse...: a picture from anywhere */
@@ -641,12 +654,7 @@ void background_page_add(UiSheet *s, int tab)
 	ui_set_items(color_c, names, NCOLORS + 1);
 	const char *col = config_get(c, "desktop", "color", "#3a6ea5");
 	color_e = on_bg(ui_add(uw, UI_EDIT, px + pw - ew, y, ew, 21, col));
-	color_c->value = NCOLORS;
-	unsigned r, g, bb;
-	if (sscanf(col, "#%2x%2x%2x", &r, &g, &bb) == 3)
-		for (int i = 0; i < NCOLORS; i++)
-			if (colors[i].c.r == r && colors[i].c.g == g && colors[i].c.b == bb)
-				color_c->value = i;
+	color_c->value = color_named(col);
 	color_c->on_change = color_chosen;
 	color_e->on_change = color_typed;
 	on_bg(ui_add(uw, UI_LABEL, px, y + 30, pw, 16, _("The color shows around a picture that doesn't fill the screen.")));
