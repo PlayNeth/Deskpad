@@ -214,6 +214,18 @@ static Vol *vol_by_dev(const char *dev)
 	return NULL;
 }
 
+/* it's one of the volumes listed, by whatever name: mounted as /dev/mapper/x, a volume is /dev/dm-0 in /sys */
+static int listed(const char *dev)
+{
+	struct stat a, b;
+	if (stat(dev, &a) != 0)
+		return 0;
+	for (int i = 0; i < nvols; i++)
+		if (stat(vols[i].dev, &b) == 0 && S_ISBLK(b.st_mode) && a.st_rdev == b.st_rdev)
+			return 1;
+	return 0;
+}
+
 static void key_of(const Vol *v, char *out, size_t n)
 {
 	snprintf(out, n, "volume %.180s", v->dev);
@@ -263,7 +275,7 @@ static void vols_load(void)
 			continue;
 		snprintf(dev, sizeof dev, "/dev/%s", de->d_name);
 		udev_of(dev, fs, sizeof fs, label, sizeof label);
-		if (strcmp(fs, "ntfs") || strlen(dev) >= sizeof vols[0].dev || vol_by_dev(dev))
+		if (strcmp(fs, "ntfs") || strlen(dev) >= sizeof vols[0].dev || listed(dev))
 			continue;
 		Vol *v = &vols[nvols++];
 		memset(v, 0, sizeof *v);
