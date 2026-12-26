@@ -135,7 +135,7 @@ int rec_event(XEvent *e)
 		return 0;
 	if (e->type == Expose)
 		tray_draw();
-	else if (e->type == ButtonPress)
+	else if (e->type == ButtonPress && e->xbutton.button == Button1)
 		rec_stop();
 	else if (e->type == DestroyNotify)
 		tray_win = None;
