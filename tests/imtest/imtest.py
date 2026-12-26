@@ -43,7 +43,7 @@ def write(t):
 
 class Session:
     """an X server and the desktop on it"""
-    def __init__(self, conf='', autostart='', path='', fresh=False, **env):
+    def __init__(self, conf='', autostart='', path='', fresh=False, system='', **env):
         n = len(os.listdir(DIR))
         home = f'{DIR}/home{n}'
         os.makedirs(home + '/c/deskpad')
@@ -52,6 +52,9 @@ class Session:
         open(home + '/c/deskpad/deskpad.conf', 'w').write(conf)
         if autostart:
             open(home + '/c/autostart/im.desktop', 'w').write(f'[Desktop Entry]\nType=Application\nName=Input Method\nExec={autostart}\n')
+        for n, exe in enumerate(system.split('; ') if system else []):   # (what the system starts, where fresh looks for it)
+            os.makedirs(home + '/autostart', exist_ok=True)
+            open(f'{home}/autostart/system{n}.desktop', 'w').write(f'[Desktop Entry]\nType=Application\nName=Of the system {n}\nExec={exe}\n')
         for i, name in enumerate(('\u304b\u304b', '\u00e3\u00e9')):   # (programs only what's typed here finds)
             open(f'{home}/d/applications/p{i}.desktop', 'w').write(f'[Desktop Entry]\nType=Application\nName={name}\nExec=touch {MADE}/found{i}\n')
         r, w = os.pipe()
@@ -170,7 +173,7 @@ def under_caret(s, win, what):   # (the spot told: the foot of the caret drawn t
 # ---------- told to every program ----------
 def environment():
     def started(**k):
-        s = Session(**k)
+        s = Session(XDG_CONFIG_DIRS=DIR + '/nothing', **k)   # (the machine's own fcitx5 may start with every session)
         run_box()
         write("sh -c 'env >env.; mv env. env'")
         key('Return')
@@ -229,6 +232,16 @@ def choice():
             e = open(MADE + '/env').read() if os.path.exists(MADE + '/env') else ''
             if 'XMODIFIERS=@im=none\n' not in e or 'QT_IM_MODULE' in e:
                 say('none chosen, and programs are told of one')
+        s.end()
+
+    # (Automatic, and two that would start: the user's own before the system's, fcitx before ibus; and only that one)
+    for entry, system, want in (('ibus-daemon --mine', 'fcitx5', {'ibus-daemon': ['@im=ibus|ibus|--mine']}),
+                                ('fcitx5 --mine', 'ibus-daemon', {'fcitx5': ['@im=fcitx|fcitx|--mine']}),
+                                ('', 'ibus-daemon --system; fcitx5 --system', {'fcitx5': ['@im=fcitx|fcitx|--system']}),
+                                ('', 'ibus-daemon --system', {'ibus-daemon': ['@im=ibus|ibus|--system']})):
+        s = Session(autostart=entry, system=system, path=bin, fresh=True)
+        if (got := ran()) != want:
+            say(f'Automatic, {entry or "nothing"} of the user\'s and {system} of the system\'s: started {got}, not {want}')
         s.end()
 
     s = Session(path=bin)   # (chosen as it's done by hand: the second of the list, OK)
