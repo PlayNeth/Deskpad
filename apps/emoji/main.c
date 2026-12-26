@@ -546,6 +546,7 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		return 1;
 	}
 	case XK_c:
+	case XK_C:
 		if (!(state & ControlMask) || sel < 0)
 			return 0;
 		grid_chosen(uw, M_COPY);
