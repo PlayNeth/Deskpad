@@ -163,8 +163,9 @@ static void away_start(void)
 	if (!XCompositeQueryExtension(dpy, &ev, &er) || !XCompositeQueryVersion(dpy, &maj, &min) || (!maj && min < 2))
 		return;
 	for (int i = 0; i < nitems && naway < MAX_AWAY; i++) {
-		Client *c = items[i];   /* (not a full-screen game, straight on the screen; nor one that isn't answering) */
-		if (c->iconic || c->fullscreen || c->ping_at || !client_on_desktop(c, cur_desktop) ||
+		Client *c = items[i];   /* (not a full-screen game, straight on the screen; nor one that isn't answering; nor one many
+		                           times the screen, whose picture the X server might have no memory for) */
+		if (c->iconic || c->fullscreen || c->ping_at || !client_on_desktop(c, cur_desktop) || (long)c->w * c->h > 4L * sw * sh ||
 		    (c->thumb && !c->thumb_part && !c->thumb_old && c->thumb_cw == c->w && c->thumb_ch == c->h))
 			continue;
 		XCompositeRedirectWindow(dpy, c->frame, CompositeRedirectAutomatic);
