@@ -122,7 +122,7 @@ void place_key_init(Client *c)
 	XFree(ch.res_name);
 	XFree(ch.res_class);
 	for (char *p = key; *p; p++)
-		if (strchr("=[]# \t;", *p))
+		if (strchr("=[]# \t\r\n;", *p))
 			*p = '_';
 	if (strcmp(key, "."))
 		c->place_key = strdup(key);

@@ -53,7 +53,7 @@ static int fonts_open(void)
 	for (int i = 0; i < 5; i++)
 		if (!*slot[i] || strcmp(pats[i], font_pats[i])) {
 			BFont *f = font_open(dpy, pats[i]);
-			if (f || i < 2) {
+			if (f) {   /* (else the one there was) */
 				*slot[i] = f;
 				memcpy(font_pats[i], pats[i], sizeof font_pats[i]);
 			}
