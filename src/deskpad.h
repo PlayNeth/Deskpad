@@ -400,8 +400,9 @@ typedef struct MenuItem {
 void frequent_count(const char *id);
 int frequent_list(char ids[][128], int max);
 
-/* the Start menu: bottom-left corner at (x, y_bottom) (right to left: its bottom-right); on_close runs once it's gone */
-void menu_open(const MenuItem *items, int n, int x, int y_bottom, void (*on_close)(void));
+/* the Start menu: bottom-left corner at (x, y) (right to left: its bottom-right; the bar being along the top or
+   down a side, its top corner there); on_close runs once it's gone */
+void menu_open(const MenuItem *items, int n, int x, int y, void (*on_close)(void));
 /* a context menu at the pointer (top-left at x, y; right to left, top-right; flipped to stay on screen) */
 void menu_popup(const MenuItem *items, int n, int x, int y);
 void menu_set_context(void (*f)(const MenuItem *it, int x, int y));   /* right-click handler for items */

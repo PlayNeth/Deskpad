@@ -535,7 +535,7 @@ static void panel_layout(Level *l)
 
 enum { KIND_START, KIND_SUB, KIND_POPUP };
 
-/* lay a level out: the Start menu with its bottom-left at (x, y); a submenu beside its parent at height y; a popup with
+/* lay a level out: the Start menu with its bottom-left (Start being at the top: its top-left) at (x, y); a submenu beside its parent at height y; a popup with
  * its top-left at (x, y) */
 static int lay_out(Level *l, const MenuItem *items, int n, int x, int y, int kind, int parent)
 {
@@ -603,8 +603,15 @@ static int lay_out(Level *l, const MenuItem *items, int n, int x, int y, int kin
 	}
 	}
 	if (is_start) {
-		l->x = wm_rtl ? x - l->w : x;   /* (right to left: x is its bottom-right corner) */
-		l->y = y - l->h;
+		l->x = wm_rtl ? x - l->w : x;   /* (right to left: x is its right corner) */
+		l->y = settings.tb_edge == EDGE_BOTTOM ? y - l->h : y;   /* (from the bottom up; Start being at the top, from there down) */
+		/* (beside a taskbar down a side, not over it) */
+		int first = settings.tb_edge == EDGE_LEFT ? L_TASKBAR_SIDE_W : 0;
+		int end = wm_lg(settings.tb_edge == EDGE_RIGHT ? sw - TASKBAR_SIDE_W : sw);
+		if (l->x + l->w > end)
+			l->x = end - l->w;
+		if (l->x < first)
+			l->x = first;
 	} else if (kind == KIND_POPUP) {   /* down and right of the pointer; up or left when that's off screen */
 		if (wm_rtl) {   /* (right to left: down and left of it, x where its right edge goes; right when that's off) */
 			l->x = x - l->w < 0 ? x : x - l->w;
@@ -683,15 +690,15 @@ static void grab(void)
 	XGrabKeyboard(dpy, lv[0].win, False, GrabModeAsync, GrabModeAsync, CurrentTime);
 }
 
-void menu_open(const MenuItem *list, int n, int x, int y_bottom, void (*on_close)(void))
+void menu_open(const MenuItem *list, int n, int x, int y, void (*on_close)(void))
 {
-	x = wm_lx(x), y_bottom = wm_lx(y_bottom);   /* (the screen's: logical, as the menus are laid out) */
+	x = wm_lx(x), y = wm_lx(y);   /* (the screen's: logical, as the menus are laid out) */
 	menu_close();
 	closed = on_close;
 	query[0] = 0;
-	start_items = list, start_n = n, start_x = x, start_y = y_bottom, start_w = start_h = 0;
+	start_items = list, start_n = n, start_x = x, start_y = y, start_w = start_h = 0;
 	face_load();
-	if (!open_level(list, n, x, y_bottom, KIND_START, -1))
+	if (!open_level(list, n, x, y, KIND_START, -1))
 		return;
 	start_w = lv[0].panel ? lv[0].w : lv[0].col_w, start_h = lv[0].h;
 	grab();
