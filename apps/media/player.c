@@ -790,12 +790,19 @@ static int controls_event(Widget *wd, XEvent *e)
 	return 0;
 }
 
-static void volume_changed(Widget *w)
+static void volume_set(int v)
 {
-	vol = w->value;
+	vol = clampi(v, 0, 100);
+	volume->value = vol;
+	ui_damage(volume);
 	if (m)
 		media_set_volume(m, vol / 100.0, muted);
 	save_settings();
+}
+
+static void volume_changed(Widget *w)
+{
+	volume_set(w->value);
 	mpris_update();
 }
 
@@ -810,12 +817,7 @@ static void set_mute(int on)
 
 static void volume_by(int d)
 {
-	vol = vol + d < 0 ? 0 : vol + d > 100 ? 100 : vol + d;
-	volume->value = vol;
-	ui_damage(volume);
-	if (m)
-		media_set_volume(m, vol / 100.0, muted);
-	save_settings();
+	volume_set(vol + d);
 	mpris_update();
 }
 
@@ -1503,12 +1505,7 @@ void player_mpris_seek(double t)
 
 void player_mpris_volume(double v)
 {
-	vol = (int)lround(v * 100);
-	volume->value = vol;
-	ui_damage(volume);
-	if (m)
-		media_set_volume(m, vol / 100.0, muted);
-	save_settings();
+	volume_set((int)lround(v * 100));
 }
 
 int player_main(int argc, char **argv)
