@@ -4,6 +4,7 @@
 #define _GNU_SOURCE
 #include "scanner.h"
 #include "i18n.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -203,11 +204,13 @@ static void cameras_found(int ok, const char *out, void *arg)
 		if (!past || !sp)
 			continue;
 		Device d = {.camera = 1};
-		snprintf(d.id, sizeof d.id, "%s", sp + 1);
+		if (strlen(sp + 1) >= sizeof d.id)
+			continue;
+		strcpy(d.id, sp + 1);
 		while (sp > ln && sp[-1] == ' ')
 			sp--;
 		*sp = 0;
-		snprintf(d.name, sizeof d.name, "%s", ln);
+		text_whole(d.name, sizeof d.name, ln, strlen(ln));
 		if (*d.id && *d.name && strchr(d.id, ':'))
 			add(&d);
 	}

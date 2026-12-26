@@ -5,6 +5,7 @@
 #define _GNU_SOURCE
 #include "scanner.h"
 #include "i18n.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -278,11 +279,6 @@ static void preview_draw(Widget *w, Surface *s)
 				fill(s->pm, hx[a] - 3, hy[b] - 3, 7, 7, C_WINDOW);
 				fill(s->pm, hx[a] - 2, hy[b] - 2, 5, 5, (RGB){0, 0, 0});
 			}
-}
-
-static double clampd(double v, double lo, double hi)
-{
-	return v < lo ? lo : v > hi ? hi : v;
 }
 
 static int preview_event(Widget *w, XEvent *e)

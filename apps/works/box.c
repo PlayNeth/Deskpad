@@ -3,6 +3,7 @@
 #include "../../common/i18n.h"
 
 #include <X11/Xutil.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,7 +15,8 @@ double num(const char *t)
 	for (char *p = b; *p; p++)
 		if (*p == ',')
 			*p = '.';
-	return strtod(b, NULL);
+	double v = strtod(b, NULL);
+	return isfinite(v) ? v : 0;   /* ("nan" and "inf" are numbers to strtod) */
 }
 
 void say(char *o, size_t n, double v)
