@@ -195,14 +195,16 @@ void np_bond_page(int px, int py, int pw)
 	y += 34;
 	P->bd_y = y;
 	np_read_ifaces("wired");
-	const char *prim[17];
+	const char *prim[18], *pri = listed_opt(&P->bond_opts, "primary", "");
 	int np = 0, pv = 0;
 	prim[np++] = _("(none)");
 	for (int i = 0; i < P->nifaces; i++) {
-		if (!strcmp(listed_opt(&P->bond_opts, "primary", ""), P->ifaces[i]))
+		if (!strcmp(pri, P->ifaces[i]))
 			pv = np;
 		prim[np++] = P->ifaces[i];
 	}
+	if (*pri && !pv)   /* (one that isn't there now, or isn't a card: a VLAN's) */
+		pv = np, prim[np++] = pri;
 	P->l_bd_primary = np_label(px, y, lw, l[2]);
 	P->bd_primary = np_combo(px + lw, y, pw - lw, prim, np, pv);
 	y += 30;
@@ -212,14 +214,14 @@ void np_bond_page(int px, int py, int pw)
 	P->bd_lacp = np_combo(px + lw, y, pw - lw, rates, 2, !strcmp(lr, "fast") || !strcmp(lr, "1"));
 	y += 30;
 	const char *hv = listed_opt(&P->bond_opts, "xmit_hash_policy", "layer2");
-	int hi = 0;
+	int hi = 5;   /* (none of those: itself, a sixth) */
 	for (int i = 0; i < 5; i++)
 		if (!strcmp(hv, bond_hashes[i]))
 			hi = i;
 	const char *hashes[] = {_("Layer 2 (MAC addresses)"), _("Layer 2+3 (MAC and IP addresses)"),
-	                        _("Layer 3+4 (IP addresses and ports)"), _("Encapsulated 2+3"), _("Encapsulated 3+4")};
+	                        _("Layer 3+4 (IP addresses and ports)"), _("Encapsulated 2+3"), _("Encapsulated 3+4"), hv};
 	P->l_bd_hash = np_label(px, y, lw, l[4]);
-	P->bd_hash = np_combo(px + lw, y, pw - lw, hashes, 5, hi);
+	P->bd_hash = np_combo(px + lw, y, pw - lw, hashes, hi == 5 ? 6 : 5, hi);
 	y += 40;
 	np_label(px, y, pw, _("Active backup works with any switch. The balancing modes need every adapter on the same switch; "
 	                      "802.3ad needs it set up for LACP too."))->h = 48;
@@ -238,9 +240,11 @@ const char *np_bond_write(void)
 	listed_opt_set(&P->bond_opts, "mode", bond_modes[m]);
 	listed_opt_set(&P->bond_opts, "miimon", t);
 	int pi = P->bd_primary->value - 1;
-	listed_opt_set(&P->bond_opts, "primary", (m == 1 || m == 5 || m == 6) && pi >= 0 && pi < P->nifaces ? P->ifaces[pi] : NULL);
+	/* (past the page's own choices: what it had, by its own name) */
+	listed_opt_set(&P->bond_opts, "primary", (m == 1 || m == 5 || m == 6) && pi >= 0 ? P->bd_primary->items[pi + 1] : NULL);
 	listed_opt_set(&P->bond_opts, "lacp_rate", m == 4 ? (P->bd_lacp->value ? "fast" : "slow") : NULL);
-	listed_opt_set(&P->bond_opts, "xmit_hash_policy", m == 2 || m == 4 ? bond_hashes[P->bd_hash->value] : NULL);
+	int hi = P->bd_hash->value;
+	listed_opt_set(&P->bond_opts, "xmit_hash_policy", m != 2 && m != 4 ? NULL : hi < 5 ? bond_hashes[hi] : P->bd_hash->items[hi]);
 	nmc_set_map(P->c, "bond", "options", P->bond_opts.items, P->bond_opts.n);
 	return NULL;
 }
