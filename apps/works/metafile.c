@@ -178,7 +178,7 @@ static void fill(Play *P, const Path *q, int winding, const Brush *b, uint8_t *m
 			int m = 0, in = 0;
 			while (next < n && e[next].top <= at)
 				live[on++] = next++;
-			for (int i = 0; i < on; i++) {
+			for (int i = 0; i < on && P->work < WORK; i++) {
 				const Edge *g = &e[live[i]];
 				if (g->bottom <= at) {
 					live[i--] = live[--on];
@@ -188,7 +188,7 @@ static void fill(Play *P, const Path *q, int winding, const Brush *b, uint8_t *m
 				int j = m++;
 				for (; j > 0 && hit[j - 1].x > c.x; j--)
 					hit[j] = hit[j - 1];
-				hit[j] = c;
+				hit[j] = c, P->work += m - 1 - j;   /* (each that was moved: with very many, that's most of it) */
 			}
 			for (int i = 0; i + 1 < m; i++) {
 				in += winding ? hit[i].way : 1;
