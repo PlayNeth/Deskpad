@@ -413,7 +413,10 @@ static int wrap(const char *s, int w, char ***out)
 	int n = 0, cap = 16;
 	char **v = malloc((size_t)cap * sizeof *v);
 	while (v && *s) {
-		int len = (int)strcspn(s, "\n"), cut = len;
+		int cut = (int)strcspn(s, "\n");
+		if (cut > w && w > 0)   /* (no letter's narrower than a pixel: a long line isn't measured whole, over and over) */
+			for (cut = w; cut > 1 && ((unsigned char)s[cut] & 0xc0) == 0x80;)
+				cut--;
 		while (font_width(f, s, cut) > w && cut > 1) {   /* (back to a space, else a character at a time) */
 			int sp = cut - 1;
 			while (sp > 0 && s[sp] != ' ')
