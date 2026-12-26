@@ -4,6 +4,9 @@ hand and by the clock; what isn't a picture or isn't there gone past; the same o
 full-screen program; a picture set from elsewhere ending it; and set up in Display Properties. Prints problems only."""
 import os, re, shutil, subprocess, sys, time
 from PIL import Image, ImageGrab
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
+sys.dont_write_bytecode = True   # (nothing left in the source)
+from place import place
 
 PROGS, DIR, XSERVER = sys.argv[1:4]
 HOME = DIR + '/home'
@@ -158,8 +161,7 @@ p = subprocess.Popen([PROGS + '/deskpad-control', 'display'], stdout=subprocess.
 def window(name):
     until(lambda: name in run('xdotool', 'getactivewindow', 'getwindowname'), 10)
     time.sleep(0.6)
-    g = dict(re.findall(r'(\w+)=(-?\d+)', run('xdotool', 'getactivewindow', 'getwindowgeometry', '--shell')))
-    return int(g['X']), int(g['Y']), int(g['WIDTH']), int(g['HEIGHT'])
+    return place()
 
 
 def click(x, y, *more):
@@ -172,21 +174,21 @@ def kept():
 
 
 x, y, w, h = window('Display Properties')
-click(x + 260, y + 292)
+click(x + 264, y + 315)
 x, y, w, h = window('Slide Show')
-click(x + w - 60, y + 214), click(x + w - 60, y + 214)   # (all of them, as the last one chosen wasn't; then none...)
-click(x + w - 60, y + 127)   # (...Add...: the file box)
+click(x + w - 56, y + 237), click(x + w - 56, y + 237)   # (all of them, as the last one chosen wasn't; then none...)
+click(x + w - 56, y + 150)   # (...Add...: the file box)
 bx, by, bw, bh = window('Add Pictures')
 run('xdotool', 'type', PICS), time.sleep(0.3)
 run('xdotool', 'key', 'Return'), time.sleep(1)
 run('xdotool', 'keydown', 'ctrl')
-click(bx + 230, by + 68), click(bx + 230, by + 84)
+click(bx + 234, by + 91), click(bx + 234, by + 107)
 run('xdotool', 'keyup', 'ctrl')
-click(bx + bw - 53, by + bh - 73)
+click(bx + bw - 49, by + bh - 50)
 x, y, w, h = window('Slide Show')
-click(x + w - 132, y + h - 45)
+click(x + w - 128, y + h - 22)
 x, y, w, h = window('Display Properties')
-click(x + 190, y + h - 41)
+click(x + 194, y + h - 18)
 if not os.path.exists(CONF + '/slideshow.list'):
     say('Display Properties: no list was saved')
 else:

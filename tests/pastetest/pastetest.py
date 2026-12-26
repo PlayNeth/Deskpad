@@ -3,6 +3,9 @@
 Properties say so, in any program (middle.c), focused or not; the click itself, and the clipboard, are as they were. Prints
 problems only."""
 import os, re, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
+sys.dont_write_bytecode = True   # (nothing left in the source)
+from place import place
 
 PROGS, DIR = sys.argv[1:3]
 CONF = os.environ['XDG_CONFIG_HOME'] + '/deskpad/deskpad.conf'
@@ -94,11 +97,13 @@ def main():
         into.end(), has.end()
         # (Deskpad's own Command Prompt)
         f = DIR + '/typed'
-        subprocess.run(['xclip', '-selection', 'clipboard'], input=f'touch {f}\n'.encode())
+        subprocess.run(['xclip', '-selection', 'clipboard'], input=f'touch {f}'.encode())
         p = subprocess.Popen([PROGS + '/deskpad-cmd'], stderr=subprocess.DEVNULL)
         time.sleep(2)
-        x, y = (int(v) for v in re.findall(r'Absolute upper-left [XY]: +(-?\d+)', run('xwininfo', '-id', run('xdotool', 'getactivewindow').strip())))
+        x, y = place()[:2]
         middle(x + 100, y + 100)
+        time.sleep(0.5)
+        run('xdotool', 'key', 'Return')   # (typed: bash takes the end of a line that's pasted as text)
         time.sleep(0.7)
         if os.path.exists(f) != (on == 'true'):
             print(f'{say}: a middle-click in the Command Prompt ' + ('pastes' if on != 'true' else 'does not paste'))

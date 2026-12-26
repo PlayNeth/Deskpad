@@ -3,6 +3,9 @@
 of its own: pictures put on the desktop and into its slide show; several files renamed at once; a file's checksums
 in its Properties; tabs that were closed, back. Prints problems only."""
 import os, re, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
+sys.dont_write_bytecode = True   # (nothing left in the source)
+from place import place
 
 PROGS, DIR, XSERVER = sys.argv[1:4]
 PARTS = sys.argv[4:] or ['pictures', 'rename', 'checksums', 'tabs']
@@ -58,11 +61,6 @@ def click(x, y, button=1, hold=None):
 
 def active():
     return run('xdotool', 'getactivewindow', 'getwindowname').strip()
-
-
-def place():   # (the active window's: x, y, w, h)
-    g = dict(re.findall(r'(\w+)=(-?\d+)', run('xdotool', 'getactivewindow', 'getwindowgeometry', '--shell')))
-    return tuple(int(g[k]) for k in ('X', 'Y', 'WIDTH', 'HEIGHT'))
 
 
 def write(path, text=''):
@@ -273,7 +271,7 @@ def rename():
         write(f'{S}/{f}/{n}', n)
     e = Explorer(S)
     key('ctrl+f'), typed('log'), key('Return'), time.sleep(1.2)
-    run('xdotool', 'mousemove', *(a + b for a, b in zip(place(), (250, 160))))
+    run('xdotool', 'mousemove', *(a + b for a, b in zip(place(), (254, 183))))
     run('xdotool', 'click', 1), time.sleep(0.2)
     key('ctrl+a', 'F2'), typed('New'), key('Return'), time.sleep(0.5)
     got = {(f, n): open(f'{S}/{f}/{n}').read() for f in 'xy' for n in names(f'{S}/{f}')}
@@ -336,7 +334,7 @@ def checksums():
 
     def look():   # (the mark beside what's said: green, red, or none)
         x, y, w, h = place()
-        im = ImageGrab.grab(bbox=(x + 6, y + 252, x + 26, y + 276), xdisplay=os.environ['DISPLAY']).convert('RGB')
+        im = ImageGrab.grab(bbox=(x + 10, y + 275, x + 30, y + 299), xdisplay=os.environ['DISPLAY']).convert('RGB')
         px = [im.getpixel((i, j)) for i in range(im.width) for j in range(im.height)]
         return 'green' if (0, 128, 0) in px else 'red' if sum(r > 170 and g < 90 and b < 90 for r, g, b in px) > 20 else 'yellow' if sum(r > 200 and g > 170 and b < 110 for r, g, b in px) > 10 else None
 
@@ -346,8 +344,8 @@ def checksums():
         say('the checksums are worked out before their page is shown')
     key('ctrl+Tab'), time.sleep(0.8)
     x, y, w, h = place()
-    for n, at in ('md5', 41), ('sha1', 86), ('sha256', 136):
-        click(x + 100, y + at)
+    for n, at in ('md5', 64), ('sha1', 109), ('sha256', 159):
+        click(x + 104, y + at)
         key('ctrl+a', 'BackSpace', 'x', 'ctrl+x', 'ctrl+a', 'ctrl+c')   # (it's only read: none of these changes it)
         time.sleep(0.2)
         if clip() != want[n]:
@@ -355,7 +353,7 @@ def checksums():
     for text, mark in ((want['sha256'], 'green'), ('SHA256: ' + want['sha256'].upper(), 'green'), (' ' + want['md5'] + '  small.bin', 'green'),
                        (want['sha1'][:-1] + ('0' if want['sha1'][-1] != '0' else '1'), 'red'), ('abc', 'yellow'), ('  ', None), (want['sha1'], 'green')):
         subprocess.run(['xclip', '-i', '-selection', 'clipboard'], input=text, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        click(x + 100, y + 239)
+        click(x + 104, y + 262)
         key('ctrl+a', 'ctrl+v'), time.sleep(0.3)
         if look() != mark:
             say(f'"{text}" pasted: its mark is {look()}, not {mark}')
@@ -374,7 +372,7 @@ def checksums():
     for k in kids:
         os.kill(int(k), signal.SIGSTOP)
     subprocess.run(['xclip', '-i', '-selection', 'clipboard'], input=want['md5'], text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    click(x + 100, y + 239)
+    click(x + 104, y + 262)
     key('ctrl+v'), time.sleep(0.3)
     if look():
         say('a big file, not read yet: a mark is there already,', look())
@@ -437,13 +435,13 @@ def tabs():
     key('alt+Right'), at('deeper', 'and forward')
     # (one behind the shown one, closed with the middle button; back from the menu, the last there: up from none)
     x, y, w, h = place()
-    bar = y + 80
-    click(x + 250, bar, 2), at('deeper', 'one behind closed')
+    bar = y + 103
+    click(x + 254, bar, 2), at('deeper', 'one behind closed')
     order('one behind closed', ['deeper', 't01', 't02'])
-    click(x + 60, bar, 3), key('Up', 'Return')
+    click(x + 64, bar, 3), key('Up', 'Return')
     at('t00', 'Reopen Closed Tab'), order('Reopen Closed Tab', ['t00', 't01', 't02', 'deeper'])
     # (none left: the last that can be chosen is Close Tab, for the one that was clicked)
-    click(x + 60, bar, 3), key('Up', 'Return'), time.sleep(0.2)
+    click(x + 64, bar, 3), key('Up', 'Return'), time.sleep(0.2)
     order('Close Tab, in the menu of one behind', ['t00', 't01', 't02'])
     key('ctrl+shift+t'), at('deeper', 'back again')
     # (its folder gone: said, and the one before it comes the next time)

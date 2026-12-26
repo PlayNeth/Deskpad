@@ -4,7 +4,6 @@
 # the desktop running, with hold.so in them. Prints problems only.
 set -u
 LOOK=$1 SW=$2 SH=$3
-. "$(dirname "$0")/../harness/win.sh"
 gone() {   # gone NAME X Y W H KEYS: the menu that's open there taken away by the keys, and the place looked at meanwhile
 	local most first last p
 	"$LOOK" $2 $3 $4 $5 1.2 > "$WORK/blinktest/seen" & p=$!

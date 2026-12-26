@@ -114,7 +114,7 @@ For the tests:
 | `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `slidetest`, `desktest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
-| `xorg-xwininfo` | `desktest`, `imtest`, `pastetest`, `emojitest` | skipped |
+| `xorg-xwininfo` | `slidetest`, `desktest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `mmkeys` | skipped |
 | `xorg-setxkbmap` | `imtest` | skipped |
 | `xorg-xmodmap`, `xorg-xrandr`, `noto-fonts-emoji` | `emojitest` | skipped |
 | `fcitx5` with `fcitx5-chinese-addons` (optional) | `imtest`: the real one tried as well | that part is left out, silently |

@@ -4,6 +4,9 @@ trimmed to the cursor, moved by frames, the cursor sent to their edges, the loop
 the keys pressed, it's saved, and what's in the file looked at. Prints problems only."""
 import os, re, subprocess, sys, time
 from PIL import ImageGrab
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'harness'))
+sys.dont_write_bytecode = True   # (nothing left in the source)
+from place import place
 
 work = sys.argv[1]
 path = os.path.join(work, "keys.dpv")
@@ -14,7 +17,7 @@ event kind=color start=1 length=4 offset=0 fade_in=0 fade_out=0 level=1 group=1 
 track kind=video name="Two" level=1 pan=0 mute=0 solo=0 height=62
 event kind=color start=1 length=4 offset=0 fade_in=0 fade_out=0 level=1 group=1 trans=crossfade color=3030c0
 """
-LANE, SECOND, W, H = 253, 42, 1000, 700
+LANE, SECOND, W, H = 257, 42, 1000, 700
 
 
 def x(*a):
@@ -36,11 +39,11 @@ def run(what, keys, check):
             return
         x("windowsize", "--sync", w[-1], W, H)
         time.sleep(1)
-        g = dict(l.split("=") for l in x("getwindowgeometry", "--shell", w[-1]).split() if "=" in l)
+        left, top = place(w[-1])[:2]
         # (the second track's event, two seconds in: found by its colour, wherever the layout has it)
         im = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
-        cx = int(g["X"]) + LANE + SECOND * 2
-        ys = [y for y in range(int(g["Y"]) + H // 2, int(g["Y"]) + H) if near(im.getpixel((cx, y)), (0x30, 0x30, 0xc0))]
+        cx = left + LANE + SECOND * 2
+        ys = [y for y in range(top + H // 2, top + H) if near(im.getpixel((cx, y)), (0x30, 0x30, 0xc0))]
         if not ys:
             print(f"{what}: the event isn't on the timeline")
             return
