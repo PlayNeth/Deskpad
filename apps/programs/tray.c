@@ -7,6 +7,7 @@
 #include "draw.h"
 #include "font.h"
 #include "icons.h"
+#include "monitors.h"
 #include "sys.h"
 
 #include <X11/Xatom.h>
@@ -161,16 +162,21 @@ static void tip_show_text(const char *t, int ms)
 	if (!tray_win || !t || !*t)
 		return;
 	BFont *f = ui_font(0);
-	int W = font_width(f, t, -1) + 8, H = font_height(f) + 6, rx, ry, sw, sh;
+	int W = font_width(f, t, -1) + 8, H = font_height(f) + 6, rx, ry;
 	Window child;
 	XTranslateCoordinates(dpy, tray_win, root, 0, 0, &rx, &ry, &child);
 	rx = dlx(rx), ry = dlx(ry);   /* (the screen's: logical) */
-	ui_screen_size(&sw, &sh);
-	int x = rx + ICON / 2 - W / 2, y = ry - H - 4;
-	x = x + W > sw ? sw - W : x < 0 ? 0 : x;
+	MonRect mon[16], on = {0};   /* (whole on the monitor the icon's on) */
+	int nm = mon_read(dpy, 0, 0, mon, 16), x = rx + ICON / 2 - W / 2;
+	for (int i = 0; i < nm; i++)
+		if (!i || (dpx(rx) >= mon[i].x && dpx(rx) < mon[i].x + mon[i].w && dpx(ry) >= mon[i].y && dpx(ry) < mon[i].y + mon[i].h))
+			on = mon[i];
+	int left = dlx(on.x), right = dlx(on.x + on.w), y = ry - H - 4;
+	x = x + W > right ? right - W : x;
+	x = x < left ? left : x;
 	const RGB bg = {255, 255, 225};
 	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = pixel(bg)};
-	tip_win = XCreateWindow(dpy, root, dpx(x), dpx(y < 0 ? ry + ICON + 4 : y), (unsigned)dpx(W), (unsigned)dpx(H), 1, CopyFromParent,
+	tip_win = XCreateWindow(dpy, root, dpx(x), dpx(y < dlx(on.y) ? ry + ICON + 4 : y), (unsigned)dpx(W), (unsigned)dpx(H), 1, CopyFromParent,
 	                        InputOutput, CopyFromParent, CWOverrideRedirect | CWBackPixel, &a);
 	XMapRaised(dpy, tip_win);
 	Surface s = {0};
