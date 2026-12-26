@@ -15450,9 +15450,6 @@ msgid "%d packages in pacman's repositories"
 msgstr "%d paquetes en los repositorios de pacman"
 
 #: apps/programs/main.c:662 apps/programs/main.c:669
-msgid "Searching..."
-msgstr "Buscando..."
-
 #: apps/programs/main.c:662
 msgid "Reading the list of packages..."
 msgstr "Leyendo la lista de paquetes..."
@@ -15627,13 +15624,7 @@ msgid "Orphans and caches: nothing to free"
 msgstr "Huérfanos y cachés: nada que liberar"
 
 #: apps/programs/main.c:1383
-msgid "From pacman's repositories, and the AUR with yay"
-msgstr "De los repositorios de pacman, y del AUR con yay"
-
 #: apps/programs/main.c:1384
-msgid "From pacman's repositories"
-msgstr "De los repositorios de pacman"
-
 #: apps/programs/main.c:1414 apps/programs/main.c:1414 apps/programs/main.c:1430 apps/programs/main.c:1574 apps/programs/main.c:1610
 msgid "Sort by:"
 msgstr "Ordenar por:"
@@ -15670,14 +15661,17 @@ msgstr "El nombre de un programa, o lo que hace"
 msgid "Search the AUR"
 msgstr "Buscar en el AUR"
 
+msgid "All packages"
+msgstr "Todos los paquetes"
+
+msgid "Searching the AUR..."
+msgstr "Buscando en el AUR..."
+
 #: apps/programs/main.c:1595
 msgid "Search the AUR (needs yay)"
 msgstr "Buscar en el AUR (necesita yay)"
 
 #: apps/programs/main.c:1602
-msgid "Type what you're looking for and click Search, or choose a group on the right."
-msgstr "Escriba lo que busca y haga clic en Buscar, o elija un grupo de la derecha."
-
 #: apps/programs/main.c:1603
 msgid "Package groups:"
 msgstr "Grupos de paquetes:"

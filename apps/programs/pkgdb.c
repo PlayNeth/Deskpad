@@ -6,6 +6,7 @@
 #include "config.h"
 #include "mime.h"
 #include "sys.h"
+#include "util.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -444,44 +445,42 @@ int pkgdb_check_ok(int aur, int ok, int status, const char *out)
 }
 
 /* the words as pacman's search wants them: each a regular expression, so what would be read as one escaped */
-char **pkgdb_search_argv(const char *words, int aur)
+void words_of(Words *w, const char *typed)
 {
-	char **argv = calloc(40, sizeof *argv);
-	if (!argv)
-		return NULL;
-	int k = 0;
-	if (aur) {
-		argv[k++] = strdup("yay");
-		argv[k++] = strdup("-Ssa");
-	} else {
-		argv[k++] = strdup("pacman");
-		argv[k++] = strdup("-Ss");
-	}
-	if (!aur) {   /* (yay colours only a terminal's output: it's stripped anyway) */
-		argv[k++] = strdup("--color");
-		argv[k++] = strdup("never");
-	}
-	argv[k++] = strdup("--");
-	char buf[512];
-	snprintf(buf, sizeof buf, "%s", words);
+	setf(w->text, sizeof w->text, "%s", typed);
+	w->n = 0;
 	char *save = NULL;
-	for (char *w = strtok_r(buf, " \t", &save); w && k < 38; w = strtok_r(NULL, " \t", &save)) {
-		char esc[256];
-		size_t o = 0;
-		for (const char *c = w; *c && o + 2 < sizeof esc; c++) {
-			if (!aur && strchr("\\.^$|?*+()[]{}", *c))
-				esc[o++] = '\\';
-			esc[o++] = *c;
-		}
-		esc[o] = 0;
-		argv[k++] = strdup(esc);
-	}
-	for (int i = 0; i < k; i++)
-		if (!argv[i]) {
-			argv_free(argv);
-			return NULL;
-		}
-	return argv;
+	for (char *t = strtok_r(w->text, " \t", &save); t && w->n < MAX_WORDS; t = strtok_r(NULL, " \t", &save))
+		w->v[w->n++] = t;
+}
+
+int pkgdb_matches(const Pkg *p, const Words *w)
+{
+	for (int i = 0; i < w->n; i++)
+		if (!strcasestr(p->name, w->v[i]) && !(p->desc && strcasestr(p->desc, w->v[i])))
+			return 0;
+	return 1;
+}
+
+char **pkgdb_all_argv(void)
+{
+	return pkgdb_argv((const char *const[]){"pacman", "-Ss", "--color", "never", NULL});
+}
+
+char **pkgdb_aur_argv(const Words *w)   /* (yay colours only a terminal's output: it's stripped anyway) */
+{
+	const char *argv[MAX_WORDS + 4] = {"yay", "-Ssa", "--"};
+	for (int i = 0; i < w->n; i++)
+		argv[3 + i] = w->v[i];
+	return pkgdb_argv(argv);
+}
+
+long long pkgdb_synced(void)
+{
+	char dir[PATH_MAX];
+	struct stat st;
+	snprintf(dir, sizeof dir, "%s/var/lib/pacman/sync", sysroot());
+	return stat(dir, &st) == 0 ? st.st_mtim.tv_sec * 1000000000LL + st.st_mtim.tv_nsec : 0;
 }
 
 /* a package by its name: a sorted index of the list (made again when the list isn't the one it was made for) */

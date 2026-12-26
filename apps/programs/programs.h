@@ -50,7 +50,14 @@ char **pkgdb_argv(const char *const *words);
 char **pkgdb_check_argv(int aur);                 /* what asks the repositories, or the AUR, for the updates there are... */
 int pkgdb_check_ok(int aur, int ok, int status, const char *out);   /* ...and whether it could tell */
 int has_text(const char *s);                      /* (more than spaces) */
-char **pkgdb_search_argv(const char *words, int aur);
+/* what's typed to look for: its words */
+enum { MAX_WORDS = 32 };
+typedef struct { char text[256], *v[MAX_WORDS]; int n; } Words;   /* (v: into text) */
+void words_of(Words *w, const char *typed);
+int pkgdb_matches(const Pkg *p, const Words *w);  /* (every one of them in its name or its description) */
+char **pkgdb_all_argv(void);                      /* what lists every package in the repositories... */
+char **pkgdb_aur_argv(const Words *w);            /* ...and what looks for some in the AUR */
+long long pkgdb_synced(void);                     /* (when the repositories' lists here last changed) */
 int pkgdb_has(const char *prog);                  /* (in $PATH) */
 int pkgdb_needs_restart(const char *name);        /* (the kernel, the graphics drivers, the C library...) */
 /* what installing these would download: how many packages, how many bytes (-1: not known) */
@@ -98,6 +105,7 @@ Rows *rows_add(UiWindow *uw, int x, int y, int w, int h, const RowsKind *k);
 Widget *rows_widget(Rows *r);
 int rows_selected(Rows *r);
 void rows_select(Rows *r, int i);
+void rows_mark(Rows *r, int i);                   /* (the same, nobody told) */
 void rows_reset(Rows *r);                         /* (new contents: the top, nothing chosen) */
 void rows_set_empty(Rows *r, const char *text);
 /* drawing a row's parts */

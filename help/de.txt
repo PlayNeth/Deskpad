@@ -193,7 +193,8 @@ Der Arbeitsplatz listet die Datenträger auf. Ein USB-Laufwerk oder eine CD ersc
 "Software" in der Systemsteuerung listet die installierten und die installierbaren Programme auf.
 1. Öffnen Sie die Systemsteuerung, und doppelklicken Sie auf "Software".
 2. Um ein Programm zu entfernen, markieren Sie es und wählen "Entfernen".
-3. Um eines zu installieren, suchen Sie es nach Namen und wählen "Installieren".
+3. Um ein Programm zu installieren, wählen Sie Neue Programme hinzufügen und geben Sie seinen Namen ein, oder was es tut: Die Liste zeigt nur noch Programme mit allen eingegebenen Wörtern. Wählen Sie dann Installieren.
+- Eine Paketgruppe zeigt nur, was zu ihr gehört. Alle Pakete, über den Gruppen, bringt alles zurück.
 Dort werden auch Updates für alles Installierte angeboten. Bevor etwas geändert wird, wird Ihr Kennwort abgefragt.
 ! deskpad-programs | Software öffnen
 

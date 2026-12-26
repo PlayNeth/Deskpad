@@ -193,7 +193,8 @@ Mi PC muestra los discos. Una unidad USB o un CD aparece ahí al insertarlo.
 Agregar o quitar programas, en el Panel de control, muestra los programas instalados y los que se pueden instalar.
 1. Abra el Panel de control y haga doble clic en Agregar o quitar programas.
 2. Para quitar un programa, selecciónelo y elija Quitar.
-3. Para instalar uno, búsquelo por su nombre y elija Instalar.
+3. Para instalar uno, elija Agregar nuevos programas y escriba su nombre, o lo que hace: la lista se reduce a los programas que tienen todas las palabras escritas. Después elija Instalar.
+- Un grupo de paquetes muestra solo lo que contiene. Todos los paquetes, encima de los grupos, vuelve a mostrarlo todo.
 Ahí también se ofrecen las actualizaciones de todo lo instalado. Se pide su contraseña antes de cambiar nada.
 ! deskpad-programs | Abrir Agregar o quitar programas
 

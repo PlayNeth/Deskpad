@@ -15394,9 +15394,6 @@ msgid "%d packages in pacman's repositories"
 msgstr "pacman のリポジトリにある %d 個のパッケージ"
 
 #: apps/programs/main.c:662 apps/programs/main.c:669
-msgid "Searching..."
-msgstr "検索しています..."
-
 #: apps/programs/main.c:662
 msgid "Reading the list of packages..."
 msgstr "パッケージの一覧を読み込んでいます..."
@@ -15569,13 +15566,7 @@ msgid "Orphans and caches: nothing to free"
 msgstr "孤立パッケージとキャッシュ: 解放できるものはありません"
 
 #: apps/programs/main.c:1383
-msgid "From pacman's repositories, and the AUR with yay"
-msgstr "pacman のリポジトリと、yay による AUR から"
-
 #: apps/programs/main.c:1384
-msgid "From pacman's repositories"
-msgstr "pacman のリポジトリから"
-
 #: apps/programs/main.c:1414 apps/programs/main.c:1414 apps/programs/main.c:1430 apps/programs/main.c:1574 apps/programs/main.c:1610
 msgid "Sort by:"
 msgstr "並べ替え:"
@@ -15612,14 +15603,17 @@ msgstr "プログラムの名前、または機能"
 msgid "Search the AUR"
 msgstr "AUR を検索する"
 
+msgid "All packages"
+msgstr "すべてのパッケージ"
+
+msgid "Searching the AUR..."
+msgstr "AUR を検索しています..."
+
 #: apps/programs/main.c:1595
 msgid "Search the AUR (needs yay)"
 msgstr "AUR を検索する (yay が必要)"
 
 #: apps/programs/main.c:1602
-msgid "Type what you're looking for and click Search, or choose a group on the right."
-msgstr "探しているものを入力して [検索] をクリックするか、右側のグループを選択してください。"
-
 #: apps/programs/main.c:1603
 msgid "Package groups:"
 msgstr "パッケージ グループ:"

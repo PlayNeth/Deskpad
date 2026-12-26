@@ -11022,12 +11022,6 @@ msgstr "Baixando..."
 msgid "Flagged out of date by its users."
 msgstr "Marcado como desatualizado pelos usuários."
 
-msgid "From pacman's repositories"
-msgstr "Dos repositórios do pacman"
-
-msgid "From pacman's repositories, and the AUR with yay"
-msgstr "Dos repositórios do pacman, e do AUR com o yay"
-
 msgid "From the AUR"
 msgstr "Do AUR"
 
@@ -11121,11 +11115,14 @@ msgstr "Removendo o programa, e o que foi instalado só para ele."
 msgid "Search the AUR"
 msgstr "Pesquisar no AUR"
 
+msgid "All packages"
+msgstr "Todos os pacotes"
+
+msgid "Searching the AUR..."
+msgstr "Pesquisando no AUR..."
+
 msgid "Search the AUR (needs yay)"
 msgstr "Pesquisar no AUR (precisa do yay)"
-
-msgid "Searching..."
-msgstr "Pesquisando..."
 
 msgid "Show only programs in the Start menu"
 msgstr "Mostrar só programas do menu Iniciar"
@@ -11150,9 +11147,6 @@ msgstr "Não foi possível verificar as atualizações. O computador está conec
 
 msgid "To remove this program from your computer, click Remove."
 msgstr "Para remover este programa do computador, clique em Remover."
-
-msgid "Type what you're looking for and click Search, or choose a group on the right."
-msgstr "Digite o que você procura e clique em Pesquisar, ou escolha um grupo à direita."
 
 msgid "Updates"
 msgstr "Atualizações"

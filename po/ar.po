@@ -15674,9 +15674,6 @@ msgid "%d packages in pacman's repositories"
 msgstr "%d حزمة في مستودعات pacman"
 
 #: apps/programs/main.c:662 apps/programs/main.c:669
-msgid "Searching..."
-msgstr "جارٍ البحث..."
-
 #: apps/programs/main.c:662
 msgid "Reading the list of packages..."
 msgstr "جارٍ قراءة قائمة الحزم..."
@@ -15859,13 +15856,7 @@ msgid "Orphans and caches: nothing to free"
 msgstr "الحزم اليتيمة وذاكرات التخزين المؤقت: لا شيء لتحريره"
 
 #: apps/programs/main.c:1383
-msgid "From pacman's repositories, and the AUR with yay"
-msgstr "من مستودعات pacman، ومن AUR باستخدام yay"
-
 #: apps/programs/main.c:1384
-msgid "From pacman's repositories"
-msgstr "من مستودعات pacman"
-
 #: apps/programs/main.c:1414 apps/programs/main.c:1414 apps/programs/main.c:1430 apps/programs/main.c:1574 apps/programs/main.c:1610
 msgid "Sort by:"
 msgstr "فرز حسب:"
@@ -15902,14 +15893,17 @@ msgstr "اسم البرنامج، أو ما يفعله"
 msgid "Search the AUR"
 msgstr "البحث في AUR"
 
+msgid "All packages"
+msgstr "كل الحزم"
+
+msgid "Searching the AUR..."
+msgstr "جارٍ البحث في AUR..."
+
 #: apps/programs/main.c:1595
 msgid "Search the AUR (needs yay)"
 msgstr "البحث في AUR (يحتاج إلى yay)"
 
 #: apps/programs/main.c:1602
-msgid "Type what you're looking for and click Search, or choose a group on the right."
-msgstr "اكتب ما تبحث عنه وانقر فوق بحث، أو اختر مجموعة على اليسار."
-
 #: apps/programs/main.c:1603
 msgid "Package groups:"
 msgstr "مجموعات الحزم:"

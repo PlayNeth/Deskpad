@@ -312,6 +312,13 @@ void rows_select(Rows *r, int i)
 	choose(r, i);
 }
 
+void rows_mark(Rows *r, int i)
+{
+	r->sel = i;
+	keep_in_view(r);
+	ui_damage(r->wd);
+}
+
 void rows_reset(Rows *r)
 {
 	r->sel = -1;

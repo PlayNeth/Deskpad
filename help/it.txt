@@ -193,7 +193,8 @@ Risorse del computer elenca i dischi. Un'unità USB o un CD vi compare quando vi
 Installazione applicazioni, nel Pannello di controllo, elenca i programmi installati e quelli che è possibile installare.
 1. Aprire il Pannello di controllo e fare doppio clic su Installazione applicazioni.
 2. Per rimuovere un programma, selezionarlo e scegliere Rimuovi.
-3. Per installarne uno, cercarlo per nome e scegliere Installa.
+3. Per installarne uno, scegliere Aggiungi nuovi programmi e digitarne il nome, o che cosa fa: l'elenco si riduce ai programmi che hanno tutte le parole digitate. Poi scegliere Installa.
+- Un gruppo di pacchetti mostra solo ciò che contiene. Tutti i pacchetti, sopra i gruppi, fa ricomparire tutto.
 Qui vengono proposti anche gli aggiornamenti per tutto ciò che è installato. Prima di qualsiasi modifica viene richiesta la password.
 ! deskpad-programs | Apri Installazione applicazioni
 

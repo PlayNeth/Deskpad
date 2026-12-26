@@ -90,6 +90,7 @@ One line per step is printed, and kept in `summary.txt` in the work folder:
 | `pastetest` | the middle button, which pastes what's selected only when Mouse Properties say so: in a program's window behind, in front, and in the one the text is selected in; turned on and off with the desktop running; the click itself, a drag with it, the other buttons and the clipboard as they were; and the Command Prompt |
 | `emojitest` | Emoji: its table (with sanitizers), every one of them one picture in every skin tone, and what's found by words, accents or not, in Portuguese and English; then opened with Win+. over a program that says what's typed in it: found, chosen by the keys and by a click, in a skin tone, with Caps Lock on, with Enter held, each gets there whole, alone and once; the keyboard's as it was after; and it goes when it should, nothing typed, and not when it shouldn't, the pointer being where it opens (the clipboard history too); what's copied outlives it; and with two monitors it's whole on one |
 | `cleantest` | Disk Cleanup and pacman's downloaded packages, on a made-up system in the work folder: what the window counts (with sanitizers) is what its helper deletes, old versions and the folders downloads leave behind, and nothing else, links out of the cache included; Add/Remove Programs' Clean Cache, which takes those folders and has `paccache` or `pacman` (stand-ins) do the rest; and nothing at all while pacman is at work. It needs neither pacman nor root |
+| `pkgtest` | Add New Programs in Add/Remove Programs, with a pacman and a yay that only say what they're told to: a group's packages and every one again, the list narrowed down at each letter by every word typed, and the AUR asked once it's typed |
 | `accesstest` | Shift held for eight seconds or pressed five times: nothing comes of it, unless the shortcut's been turned on, and then it's asked about first |
 | `cliptest` | the clipboard history's Edit; in Paint's advanced mode Copy, Cut, Paste, Copy Merged, Free Transform and the arrow keys |
 | `warptest` | the engine that scales, turns and slants pictures (`common/warp.c`), against plain sums, with SSE2 and without; and thousands of drags of Free Transform's handles, given up or undone |
@@ -117,8 +118,8 @@ For the tests:
 | `git`, `python`, `pkgconf` | everything | doesn't run |
 | `gcc`, `clang` | `compilers`, and most tests are built with `gcc` or `cc` | `clang`: its line is skipped |
 | `gcc14` (optional) | `compilers`, `fxtest` | its line is skipped; `fxtest` uses `gcc` |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `slidetest`, `desktest`, `montest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
-| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `awaketest`, `slidetest`, `desktest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `slidetest`, `desktest`, `montest`, `pkgtest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
+| `xorg-server-xvfb` (with XLibre: `xlibre-xserver-xvfb`), `xdotool` | the sweeps, `writetest`, `wallpreview`, `proof`, `mtptest`, `traytest`, `fadetest`, `blinktest`, `shadowtest`, `opentest`, `idletest`, `awaketest`, `slidetest`, `desktest`, `montest`, `pkgtest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `accesstest`, `cliptest`, `mmkeys`, `paintkeys`, `badfiles`, `libtest`, `barcheck` | those are skipped |
 | `xorg-xprop` | the same: keeps the machine's own autostart programs out of the test session | they'd be started in it |
 | `imagemagick` (`import`), `xorg-xdpyinfo` | `wallpreview`, `barcheck` | skipped |
 | `xorg-xwininfo` | `slidetest`, `desktest`, `montest`, `exptest`, `imtest`, `pastetest`, `emojitest`, `mmkeys` | skipped |
@@ -127,7 +128,7 @@ For the tests:
 | `xorg-xrandr` | `emojitest`, `montest` | skipped |
 | `fcitx5` with `fcitx5-chinese-addons` (optional) | `imtest`: the real one tried as well | that part is left out, silently |
 | the `pt_BR.UTF-8` locale (in `/etc/locale.gen`, then `locale-gen`) | the sweeps, `wallpreview`, `proof`, `mtptest`, `barcheck` | skipped |
-| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `desktest`, `exptest`, `imtest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
+| `python-pillow`, `python-numpy` | `wallcheck`, `wallpreview`, `psdtest`, `fxtest`, `mmtest`, `cliptest`, `shadowtest`, `slidetest`, `desktest`, `pkgtest`, `exptest`, `imtest`, `mmkeys`, `paintkeys`, `barcheck` | skipped |
 | `xclip` | `cliptest`, `desktest`, `exptest`, `pastetest`, `emojitest` | skipped |
 | `binutils` | `libtest` | skipped |
 | `libxres` (optional) | `libtest`: counts what's left in the X server | that isn't counted |

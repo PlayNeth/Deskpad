@@ -6,6 +6,7 @@
 #include "config.h"
 #include "pkgcache.h"
 #include "sys.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <limits.h>
@@ -30,17 +31,22 @@ static int shown[16384], nshown;
 static Rows *inst_rows;
 static Widget *inst_l, *sort_l, *sort_c, *apps_only, *inst_total;
 
-/* adding: the results, the groups */
-static PkgList found;
+/* adding: what there is, what's shown of it, the groups */
+static PkgList all;             /* (the repositories' packages, in the order chosen: read once, and narrowed down as something's typed) */
+static PkgList others;          /* (the chosen group's; or the AUR's answer to what's typed) */
+static const Pkg **found;       /* (those shown, of either) */
+static int nfound;
+static long long all_when = -1; /* (when the lists they were read from last changed; -1: to be read) */
+static Words typed;
 static Group *groups;
 static int ngroups;
 static int groups_stale = 1;   /* (asked of pacman when they're first looked at, not as the window opens) */
 static Rows *found_rows, *group_rows;
 static Widget *find_l, *find_e, *find_b, *aur_c, *groups_l, *group_sum, *group_b, *asort_l, *asort_c;
-static Job *search_job;
-static char searched[256], found_group[96];
-static int aur_after;   /* (the AUR's search to run once the repositories' is done) */
-static int listed;      /* (every package listed once already: when the page first opened) */
+static Job *all_job, *aur_job;
+static char searched[256], found_group[96];   /* (what's typed; the group chosen, "" none) */
+static char aur_asked[256];                    /* (what the AUR was last asked for) */
+static int aur_due;                            /* (and it's to be asked again, once that's over) */
 static long long sel_download = -2;   /* (the chosen result's download: -2 not worked out yet) */
 static int sel_download_n;
 
@@ -71,7 +77,7 @@ static void show_page(int p);
 static void layout(UiWindow *uw);
 static void reload_installed(void);
 static void reload_maintenance(void);
-static void search(Widget *w);
+static void read_all(void);
 static void group_summary(void);
 static void check_updates(void);
 static void refresh_news(void);
@@ -392,6 +398,22 @@ static void inst_options(Widget *w)
 	fill_shown();
 }
 
+/* which of them are on the computer, since when, and as what */
+static void mark_installed(PkgList *l)
+{
+	for (int i = 0; i < l->n; i++) {
+		Pkg *p = &l->v[i];
+		const Pkg *have = pkgs_find(&installed, p->name);
+		p->installed = have != NULL;
+		p->explicit_ = have && have->explicit_;
+		p->installed_on = have ? have->installed_on : 0;
+		if (have && !p->app && have->app)
+			p->app = strdup(have->app);
+		if (have && !p->icon && have->icon)
+			p->icon = strdup(have->icon);
+	}
+}
+
 static void reload_installed(void)
 {
 	pkgs_free(&installed);
@@ -403,12 +425,10 @@ static void reload_installed(void)
 	if (page == P_INSTALLED)
 		status_text(t);
 	/* (what's marked installed among the results, and the groups' counts, follow) */
-	for (int i = 0; i < found.n; i++) {
-		const Pkg *have = pkgs_find(&installed, found.v[i].name);
-		found.v[i].installed = have != NULL;
-		found.v[i].explicit_ = have && have->explicit_;
-		found.v[i].installed_on = have ? have->installed_on : 0;
-	}
+	mark_installed(&all);
+	mark_installed(&others);
+	if (page == P_ADD)
+		read_all();
 	groups_stale = 1;
 	ui_redraw(win);
 }
@@ -427,7 +447,7 @@ static void need_groups(void)
 
 static int found_count(void)
 {
-	return found.n;
+	return nfound;
 }
 
 static int found_height(int i, int sel)
@@ -439,7 +459,7 @@ static int found_height(int i, int sel)
 static void found_draw(Surface *s, int i, int sel, int x, int y, int w, int h)
 {
 	(void)h;
-	const Pkg *p = &found.v[i];
+	const Pkg *p = found[i];
 	RGB ink = sel ? C_SELTEXT : C_TEXT, dim = sel ? (RGB){200, 208, 232} : C_GRAYTEXT;
 	BFont *f = ui_font(0), *b = ui_font(1);
 	rows_icon(s, p->icon, x + 4, y + 4, 16);
@@ -503,7 +523,7 @@ static void aur_go(const char *name)
 static int found_click(int i, int x, int y, int w, int h)
 {
 	(void)h;
-	const Pkg *p = &found.v[i];
+	const Pkg *p = found[i];
 	int bx = w - 8 - 75, by = ROW_H + 34;
 	if (x < bx || x >= bx + 75 || y < by || y >= by + 23 || p->installed || run_busy())
 		return 0;
@@ -518,7 +538,7 @@ static int found_click(int i, int x, int y, int w, int h)
 
 static void found_changed(int i)
 {
-	const Pkg *p = &found.v[i];
+	const Pkg *p = found[i];
 	sel_download = -2, sel_download_n = 0;
 	if (strcmp(p->repo, "aur") && !p->installed) {
 		const char *names[1] = {p->name};
@@ -528,7 +548,7 @@ static void found_changed(int i)
 
 static int found_width(int i)
 {
-	const Pkg *p = &found.v[i];
+	const Pkg *p = found[i];
 	BFont *f = ui_font(0), *b = ui_font(1);
 	int w = font_width(b, p->name, -1) + 8 + (strcmp(p->repo, "aur") ? 0 : font_width(f, "AUR", -1) + 14);
 	if (p->desc)
@@ -550,7 +570,7 @@ static int repo_rank(const char *r)
 	return strcmp(r, "aur") ? 3 : 4;
 }
 
-static int cmp_found(const void *a, const void *b)
+static int cmp_pkgs(const void *a, const void *b)
 {
 	const Pkg *p = a, *q = b;
 	switch (asort_c ? asort_c->value : 0) {
@@ -576,104 +596,222 @@ static int cmp_found(const void *a, const void *b)
 	return i18n_natural(p->name, q->name);
 }
 
-static void sort_found(void)
+static int cmp_found(const void *a, const void *b)
 {
-	if (found.n > 1)
-		qsort(found.v, (size_t)found.n, sizeof *found.v, cmp_found);
-	rows_reset(found_rows);
+	return cmp_pkgs(*(const Pkg *const *)a, *(const Pkg *const *)b);
 }
+
+static void sort_all(void)
+{
+	if (all.n > 1)
+		qsort(all.v, (size_t)all.n, sizeof *all.v, cmp_pkgs);
+}
+
+enum { NAME_N = sizeof ((Pkg *)0)->name };
+
+static void chosen(char *name)   /* (which one is: "" none) */
+{
+	int i = rows_selected(found_rows);
+	snprintf(name, NAME_N, "%s", i >= 0 ? found[i]->name : "");
+}
+
+static int is_shown(const char *name)   /* (where, or -1) */
+{
+	for (int i = 0; i < nfound; i++)
+		if (!strcmp(found[i]->name, name))
+			return i;
+	return -1;
+}
+
+/* what's shown: the chosen group's; or of all there is, what has every word that's typed, and what the AUR has said to
+   that. was: the one that's to stay chosen, if it's still there */
+static void show_found(const char *was)
+{
+	int in_group = *found_group != 0;
+	const Pkg **v = realloc(found, (size_t)(all.n + others.n + 1) * sizeof *v);
+	nfound = 0;
+	if (v) {
+		found = v;
+		for (int i = 0; !in_group && i < all.n; i++)
+			if (pkgdb_matches(&all.v[i], &typed))
+				found[nfound++] = &all.v[i];
+		for (int i = 0; i < others.n; i++)
+			found[nfound++] = &others.v[i];
+		if (others.n && nfound > 1)   /* (the rest is in order) */
+			qsort(found, (size_t)nfound, sizeof *found, cmp_found);
+	}
+	rows_reset(found_rows);
+	sel_download = -2;
+	if (*was)
+		rows_select(found_rows, is_shown(was));
+	char t[300];
+	if (in_group)
+		snprintf(t, sizeof t, _("The %s group: %d packages"), found_group, nfound);
+	else if (all_job && !all.n)
+		snprintf(t, sizeof t, "%s", _("Reading the list of packages..."));
+	else if (aur_job)
+		snprintf(t, sizeof t, "%s", _("Searching the AUR..."));
+	else if (typed.n)
+		snprintf(t, sizeof t, _("%d found for \"%s\""), nfound, searched);
+	else
+		snprintf(t, sizeof t, _("%d packages in pacman's repositories"), nfound);
+	if (page == P_ADD)
+		status_text(t);
+	rows_set_empty(found_rows, all_job && !all.n ? _("Reading the list of packages...")
+	                           : !all.n          ? _("pacman's repositories couldn't be read.")
+	                           : aur_job         ? _("Searching the AUR...")
+	                                             : _("Nothing was found. Try other words, or a group on the right."));
+	ui_redraw(win);
+}
+
 
 static void asort_changed(Widget *w)
 {
 	(void)w;
+	char was[NAME_N];
+	chosen(was);
 	save_settings();
-	sel_download = -2;
-	sort_found();
+	sort_all();
+	show_found(was);
 }
 
-static void mark_found(void)
-{
-	for (int i = 0; i < found.n; i++) {
-		Pkg *p = &found.v[i];
-		const Pkg *have = pkgs_find(&installed, p->name);
-		if (!have)
-			continue;
-		p->installed = 1;
-		p->explicit_ = have->explicit_;
-		p->installed_on = have->installed_on;
-		if (!p->app && have->app)
-			p->app = strdup(have->app);
-		if (!p->icon && have->icon)
-			p->icon = strdup(have->icon);
-	}
-}
-
-static void search_done(int ok, const char *out, void *arg)
+static void all_read(int ok, const char *out, void *arg)
 {
 	(void)ok, (void)arg;
-	search_job = NULL;
-	pkgdb_parse_search(out, &found, &installed);
-	mark_found();
-	if (aur_after) {
-		aur_after = 0;
-		char **argv = pkgdb_search_argv(searched, 1);
-		search_job = argv ? job_run(argv, "/", NULL, 1, NULL, search_done, NULL) : NULL;
-		if (search_job) {
-			ui_damage(rows_widget(found_rows));
-			return;
-		}
-	}
-	rows_set_empty(found_rows, *searched ? _("Nothing was found. Try other words, or a group on the right.")
-	                                     : _("pacman's repositories couldn't be read."));
-	char t[200];
-	if (*searched)
-		snprintf(t, sizeof t, _("%d found for \"%s\""), found.n, searched);
-	else
-		snprintf(t, sizeof t, _("%d packages in pacman's repositories"), found.n);
-	status_text(t);
-	find_b->disabled = 0;
-	sort_found();
-	ui_redraw(win);
+	all_job = NULL;
+	char was[NAME_N];
+	chosen(was);
+	nfound = 0;   /* (they're about to go) */
+	pkgs_free(&all);
+	pkgdb_parse_search(out, &all, &installed);
+	mark_installed(&all);
+	sort_all();
+	show_found(was);
 }
 
-static void search(Widget *w)
+/* the repositories' packages, when they aren't known or their lists have changed since */
+static void read_all(void)
+{
+	long long when = pkgdb_synced();
+	if (all_job || when == all_when)
+		return;
+	all_when = when;
+	char **argv = pkgdb_all_argv();
+	all_job = argv ? job_run(argv, "/", NULL, 1, NULL, all_read, NULL) : NULL;
+	if (!all_job)
+		all_read(0, "", NULL);
+	else if (!all.n)
+		show_found("");
+}
+
+static void ask_aur(void *arg);
+
+static void aur_read(int ok, const char *out, void *arg)
+{
+	(void)ok, (void)arg;
+	int old = job_cancelled(aur_job);
+	aur_job = NULL;
+	if (old) {   /* (something else is typed by now) */
+		if (aur_due)
+			ask_aur(NULL);
+		return;
+	}
+	char was[NAME_N];
+	chosen(was);
+	pkgs_free(&others);
+	pkgdb_parse_search(out, &others, &installed);
+	mark_installed(&others);
+	show_found(was);
+}
+
+/* what's typed looked for in the AUR too, when that's asked for (over the network: once it's been typed, not at each letter) */
+static void ask_aur(void *arg)
+{
+	(void)arg;
+	ui_timer_cancel(ask_aur, NULL);
+	aur_due = 0;
+	if (*found_group || !typed.n || !aur_c->value || aur_c->disabled || !strcmp(aur_asked, searched))
+		return;
+	if (aur_job) {   /* (the one before it, told to end: then) */
+		job_cancel(aur_job), aur_due = 1;
+		return;
+	}
+	snprintf(aur_asked, sizeof aur_asked, "%s", searched);
+	char **argv = pkgdb_aur_argv(&typed);
+	aur_job = argv ? job_run(argv, "/", NULL, 1, NULL, aur_read, NULL) : NULL;
+	if (aur_job) {
+		char was[NAME_N];
+		chosen(was);
+		show_found(was);
+	}
+}
+
+/* the group chosen, or the AUR's answer, no longer what's shown */
+static void drop_others(void)
+{
+	nfound = 0;
+	pkgs_free(&others);
+	*found_group = 0;
+	*aur_asked = 0;
+	if (aur_job)
+		job_cancel(aur_job);
+	rows_mark(group_rows, 0);
+	group_summary();
+}
+
+/* at each letter: the list narrowed down to it, of every package whatever group was chosen */
+static void typing(Widget *w)
 {
 	(void)w;
-	/* (nothing typed: every package in the repositories, as when the page opens; the AUR only searched) */
 	const char *q = find_e->text + strspn(find_e->text, " \t");
-	if (search_job)
+	if (!strcmp(q, searched))
 		return;
 	snprintf(searched, sizeof searched, "%s", q);
-	*found_group = 0;
-	if (group_rows) {   /* (a search: no group chosen any more) */
-		rows_reset(group_rows);
-		group_summary();
-	}
-	pkgs_free(&found);
-	rows_reset(found_rows);
-	rows_set_empty(found_rows, *q ? _("Searching...") : _("Reading the list of packages..."));
-	find_b->disabled = 1;
-	aur_after = *q && aur_c->value && !aur_c->disabled;
-	char **argv = pkgdb_search_argv(q, 0);
-	search_job = argv ? job_run(argv, "/", NULL, 1, NULL, search_done, NULL) : NULL;
-	if (!search_job)
-		search_done(0, "", NULL);
-	status_text(_("Searching..."));
-	ui_redraw(win);
+	words_of(&typed, searched);
+	drop_others();
+	read_all();
+	show_found("");
+	ui_timer_cancel(ask_aur, NULL);
+	if (typed.n && strlen(searched) > 2)
+		ui_timer(700, ask_aur, NULL);
+}
+
+static void search(Widget *w)   /* (Enter, or the button: the AUR now) */
+{
+	typing(w);
+	if (!aur_job && !others.n)   /* (nothing came the last time: perhaps the network's back) */
+		*aur_asked = 0;
+	ask_aur(NULL);
 }
 
 static void aur_toggled(Widget *w)
 {
 	(void)w;
 	save_settings();
+	if (aur_c->value)
+		ask_aur(NULL);
+	else if (!*found_group) {
+		drop_others();
+		show_found("");
+	}
 }
 
-/* the groups: a box filled (all of it installed), half (some) or empty, the name, how many it has */
+/* every package again: no group, and nothing typed */
+static void show_all(void)
+{
+	ui_set_text(find_e, "");
+	*searched = 0, typed.n = 0;
+	drop_others();
+	read_all();
+	show_found("");
+}
+
+/* the groups, every package before them: a box filled (all of it installed), half (some) or empty, the name, how many it has */
 static int group_count(void)
 {
 	if (page == P_ADD)   /* (asked for the list's sake when it isn't shown, too: answered then with what's known) */
 		need_groups();
-	return ngroups;
+	return ngroups + 1;
 }
 
 static int group_height(int i, int sel)
@@ -684,10 +822,14 @@ static int group_height(int i, int sel)
 
 static void group_draw(Surface *s, int i, int sel, int x, int y, int w, int h)
 {
-	if (i < 0 || i >= ngroups)
+	if (i < 0 || i > ngroups)
 		return;
-	const Group *g = &groups[i];
 	RGB ink = sel ? C_SELTEXT : C_TEXT;
+	if (!i) {
+		text(s, x + 4, baseline(y, h), w - 10, ink, _("All packages"), 0);
+		return;
+	}
+	const Group *g = &groups[i - 1];
 	int bx = x + 4, by = y + (h - 11) / 2;
 	fill(s->pm, bx, by, 11, 11, C_WINDOW);
 	if (g->have >= g->total && g->total)
@@ -706,7 +848,7 @@ static void group_draw(Surface *s, int i, int sel, int x, int y, int w, int h)
 
 static void group_summary(void)
 {
-	int gi = rows_selected(group_rows);
+	int gi = rows_selected(group_rows) - 1;
 	need_groups();
 	if (gi < 0 || gi >= ngroups) {
 		ui_set_text(group_sum, _("Choose a group to see its packages."));
@@ -716,18 +858,18 @@ static void group_summary(void)
 	const Group *g = &groups[gi];
 	const char *missing[512];
 	int nm = 0;
-	for (int i = 0; i < found.n && nm < 512; i++)
-		if (!found.v[i].installed)
-			missing[nm++] = found.v[i].name;
+	for (int i = 0; i < nfound && nm < 512; i++)
+		if (!found[i]->installed)
+			missing[nm++] = found[i]->name;
 	char t[300], sz[32];
 	if (!nm)
-		snprintf(t, sizeof t, _("%s: all %d installed."), g->name, found.n);
+		snprintf(t, sizeof t, _("%s: all %d installed."), g->name, nfound);
 	else {
 		int c = 0;
 		long long dl = pkgdb_download(missing, nm, &c);
 		size_text(dl, sz, sizeof sz);
-		snprintf(t, sizeof t, _("%s: %d of %d installed. The other %d: %s to download."), g->name, found.n - nm,
-		         found.n, nm, sz);
+		snprintf(t, sizeof t, _("%s: %d of %d installed. The other %d: %s to download."), g->name, nfound - nm,
+		         nfound, nm, sz);
 	}
 	ui_set_text(group_sum, t);
 	group_b->disabled = !nm || run_busy();
@@ -735,28 +877,33 @@ static void group_summary(void)
 
 static void group_changed(int i)
 {
-	if (search_job) {   /* (a search still going: it fills the list; the group isn't taken as chosen) */
-		rows_reset(group_rows);
+	need_groups();
+	if (i < 1 || i > ngroups) {
+		show_all();
 		return;
 	}
-	need_groups();
-	if (i < 0 || i >= ngroups)
-		return;
-	pkgs_free(&found);
-	snprintf(found_group, sizeof found_group, "%s", groups[i].name);
-	pkgdb_group_members(groups[i].name, &found);
-	pkgdb_fill_info(&found);
-	mark_found();
-	sort_found();
+	ui_set_text(find_e, "");
+	*searched = 0, typed.n = 0;
+	drop_others();
+	rows_mark(group_rows, i);
+	snprintf(found_group, sizeof found_group, "%s", groups[i - 1].name);
+	pkgdb_group_members(found_group, &others);
+	pkgdb_fill_info(&others);
+	mark_installed(&others);
+	show_found("");
 	group_summary();
-	char t[200];
-	snprintf(t, sizeof t, _("The %s group: %d packages"), groups[i].name, found.n);
-	status_text(t);
-	ui_redraw(win);
+}
+
+static int group_click(int i, int x, int y, int w, int h)
+{
+	(void)x, (void)y, (void)w, (void)h;
+	if (!i && typed.n)   /* (chosen while something's looked for: of all of them, those) */
+		show_all();
+	return !i;
 }
 
 static const RowsKind group_kind = {.count = group_count, .height = group_height, .draw = group_draw,
-                                    .changed = group_changed};
+                                    .changed = group_changed, .click = group_click};
 
 static void group_installed(int ok)
 {
@@ -766,7 +913,7 @@ static void group_installed(int ok)
 		need_groups();
 		for (int i = 0; i < ngroups; i++)
 			if (!strcmp(groups[i].name, found_group)) {
-				rows_select(group_rows, i);
+				rows_select(group_rows, i + 1);
 				break;
 			}
 	}
@@ -777,9 +924,9 @@ static void group_install(Widget *w)
 	(void)w;
 	const char *missing[512];
 	int nm = 0;
-	for (int i = 0; i < found.n && nm < 512; i++)
-		if (!found.v[i].installed)
-			missing[nm++] = found.v[i].name;
+	for (int i = 0; i < nfound && nm < 512; i++)
+		if (!found[i]->installed)
+			missing[nm++] = found[i]->name;
 	if (nm)
 		run_start(RUN_INSTALL, missing, nm, _("Installing Programs"), 0, group_installed);
 }
@@ -1351,7 +1498,7 @@ static void show_page(int p)
 	for (int k = 0; k < NPAGES; k++)
 		for (int i = 0; i < npage_widgets[k]; i++)
 			page_widgets[k][i]->hidden = k != p;
-	char t[200];
+	char t[200], was[NAME_N];
 	switch (p) {
 	case P_INSTALLED:
 		snprintf(t, sizeof t, _("%d packages installed"), installed.n);
@@ -1359,13 +1506,12 @@ static void show_page(int p)
 		win->focus = rows_widget(inst_rows);
 		break;
 	case P_ADD:
-		status_text(pkgdb_has("yay") ? _("From pacman's repositories, and the AUR with yay")
-		                             : _("From pacman's repositories"));
 		win->focus = find_e;
-		if (!listed && !search_job && !found.n) {   /* (the first time: every package, before anything's typed) */
-			listed = 1;
-			search(NULL);
-		}
+		if (rows_selected(group_rows) < 0)
+			rows_mark(group_rows, 0);
+		read_all();
+		chosen(was);
+		show_found(was);
 		break;
 	case P_UPDATES:
 		if (!upd_checked && !check_job && !use_recent_check())
@@ -1478,6 +1624,7 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 {
 	(void)uw;
 	if (sym == XK_F5) {
+		all_when = -1;
 		reload_installed();
 		if (page == P_UPDATES) {
 			check_updates();
@@ -1501,10 +1648,12 @@ static void closed(UiWindow *uw)
 		ui_message(_("Add/Remove Programs"), _("Wait until the changes being made are done."));
 		return;
 	}
-	if (search_job) {
-		job_cancel(search_job);
-		search_job = NULL;
-	}
+	Job **jobs[] = {&all_job, &aur_job};
+	for (int i = 0; i < LEN(jobs); i++)
+		if (*jobs[i]) {
+			job_cancel(*jobs[i]);
+			*jobs[i] = NULL;
+		}
 	if (check_job) {
 		job_cancel(check_job);
 		check_job = NULL;
@@ -1541,6 +1690,7 @@ static void make_add(const Config *cf)
 	find_l = ui_add(win, UI_LABEL, 0, 0, 40, 16, _("Find:"));
 	find_e = ui_add(win, UI_EDIT, 0, 0, 10, 21, "");
 	find_e->hint = _("A program's name, or what it does");
+	find_e->on_change = typing;
 	find_e->on_activate = search;
 	int yay = pkgdb_has("yay");
 	aur_c = ui_add(win, UI_CHECK, 0, 0, 10, 18, yay ? _("Search the AUR") : _("Search the AUR (needs yay)"));
@@ -1550,7 +1700,6 @@ static void make_add(const Config *cf)
 	find_b = ui_add(win, UI_BUTTON, 0, 0, 80, 23, _("Search"));
 	find_b->on_change = search;
 	found_rows = rows_add(win, 0, 0, 10, 10, &found_kind);
-	rows_set_empty(found_rows, _("Type what you're looking for and click Search, or choose a group on the right."));
 	groups_l = ui_add(win, UI_LABEL, 0, 0, 10, 16, _("Package groups:"));
 	groups_l->value = 1;
 	group_rows = rows_add(win, 0, 0, 10, 10, &group_kind);

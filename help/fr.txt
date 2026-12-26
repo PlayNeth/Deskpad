@@ -193,7 +193,8 @@ Le Poste de travail affiche la liste des disques. Une clé USB ou un CD y appara
 Ajout/Suppression de programmes, dans le Panneau de configuration, affiche les programmes installés et ceux qui peuvent l'être.
 1. Ouvrez le Panneau de configuration et double-cliquez sur Ajout/Suppression de programmes.
 2. Pour supprimer un programme, sélectionnez-le et choisissez Supprimer.
-3. Pour en installer un, recherchez-le par son nom et choisissez Installer.
+3. Pour en installer un, choisissez Ajouter de nouveaux programmes et tapez son nom, ou ce qu'il fait : la liste se réduit aux programmes qui ont tous les mots tapés. Choisissez ensuite Installer.
+- Un groupe de paquets n'affiche que ce qu'il contient. Tous les paquets, au-dessus des groupes, fait tout réapparaître.
 Les mises à jour de tout ce qui est installé y sont aussi proposées. Votre mot de passe vous est demandé avant toute modification.
 ! deskpad-programs | Ouvrir Ajout/Suppression de programmes
 

@@ -193,7 +193,8 @@ My Computer lists the disks. A USB drive or a CD appears there when it is put in
 Add/Remove Programs, in the Control Panel, lists the programs installed and the ones that can be.
 1. Open Control Panel and double-click Add/Remove Programs.
 2. To remove a program, select it and choose Remove.
-3. To install one, search for it by name and choose Install.
+3. To install one, choose Add New Programs and type its name, or what it does: the list narrows down to the programs that have every word typed. Then choose Install.
+- A package group shows only what is in it. All packages, above the groups, brings everything back.
 Updates for everything installed are offered there as well. Your password is asked for before anything is changed.
 ! deskpad-programs | Open Add/Remove Programs
 

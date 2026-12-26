@@ -15394,9 +15394,6 @@ msgid "%d packages in pacman's repositories"
 msgstr "pacman 软件仓库中有 %d 个软件包"
 
 #: apps/programs/main.c:662 apps/programs/main.c:669
-msgid "Searching..."
-msgstr "正在搜索..."
-
 #: apps/programs/main.c:662
 msgid "Reading the list of packages..."
 msgstr "正在读取软件包列表..."
@@ -15569,13 +15566,7 @@ msgid "Orphans and caches: nothing to free"
 msgstr "孤立软件包和缓存：没有可释放的空间"
 
 #: apps/programs/main.c:1383
-msgid "From pacman's repositories, and the AUR with yay"
-msgstr "来自 pacman 的软件仓库，以及通过 yay 获取的 AUR"
-
 #: apps/programs/main.c:1384
-msgid "From pacman's repositories"
-msgstr "来自 pacman 的软件仓库"
-
 #: apps/programs/main.c:1414 apps/programs/main.c:1414 apps/programs/main.c:1430 apps/programs/main.c:1574 apps/programs/main.c:1610
 msgid "Sort by:"
 msgstr "排序方式："
@@ -15612,14 +15603,17 @@ msgstr "程序名称或其功能"
 msgid "Search the AUR"
 msgstr "搜索 AUR"
 
+msgid "All packages"
+msgstr "所有软件包"
+
+msgid "Searching the AUR..."
+msgstr "正在搜索 AUR..."
+
 #: apps/programs/main.c:1595
 msgid "Search the AUR (needs yay)"
 msgstr "搜索 AUR（需要 yay）"
 
 #: apps/programs/main.c:1602
-msgid "Type what you're looking for and click Search, or choose a group on the right."
-msgstr "键入要查找的内容并单击“搜索”，或选择右侧的某个组。"
-
 #: apps/programs/main.c:1603
 msgid "Package groups:"
 msgstr "软件包组："
