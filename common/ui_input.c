@@ -170,6 +170,16 @@ unsigned ui_context_mods(void)
 	return ui_last_context_mods;
 }
 
+/* a key's characters (UTF-8, at most 16 bytes), and its keysym (NULL: not wanted), without the input method */
+int ui_key_chars(XKeyEvent *e, char *out, KeySym *sym)
+{
+	char latin[8];
+	int ln = XLookupString(e, latin, sizeof latin, sym, NULL), n = 0;
+	for (int i = 0; i < ln; i++)
+		n += utf8_put((unsigned char)latin[i], out + n);
+	return n;
+}
+
 /* what a key press means: its keysym, and the characters it types (in UTF-8, not ended by a 0); how many bytes */
 static int key_lookup(UiWindow *uw, XKeyEvent *e, char *chars, int size, KeySym *sym)
 {
@@ -184,13 +194,8 @@ static int key_lookup(UiWindow *uw, XKeyEvent *e, char *chars, int size, KeySym 
 			n = 0;
 		else if (st == XLookupChars)
 			*sym = NoSymbol;
-	} else {
-		char latin[16];
-		int ln = XLookupString(e, latin, sizeof latin, sym, NULL);
-		n = 0;
-		for (int i = 0; i < ln; i++)
-			n += utf8_put((unsigned char)latin[i], chars + n);
-	}
+	} else
+		n = ui_key_chars(e, chars, sym);
 	return n;
 }
 

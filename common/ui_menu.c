@@ -9,7 +9,6 @@
 #include <unistd.h>
 
 #include "i18n.h"
-#include "util.h"
 
 /* Help Topics: every program's Help menu has it first, put there here (a menu bar's menu named "Help" gets it by
  * itself), and under it Keyboard Shortcuts, where Help has a page of the program's. They open Deskpad's Help at the
@@ -368,12 +367,9 @@ static void first_lit(Menu *m)
 /* a letter typed in a menu: the item it's the access key of chosen, as Windows has it (no Alt needed); 1 if one was */
 static int menu_letter(Menu *m, XKeyEvent *e)
 {
-	char latin[16], chars[32];
-	int ln = XLookupString(e, latin, sizeof latin, NULL, NULL), n = 0;
-	for (int i = 0; i < ln && n < 24; i++)
-		n += utf8_put((unsigned char)latin[i], chars + n);
+	char chars[16];
 	unsigned want[UI_KEYS_CHARS];
-	int nw = ui_keys_event_chars(e, chars, n, want);
+	int nw = ui_keys_event_chars(e, chars, ui_key_chars(e, chars, NULL), want);
 	for (int w = 0; w < nw; w++)
 		for (int i = 0; i < m->n; i++) {
 			const UiMenuItem *it = &m->items[i];

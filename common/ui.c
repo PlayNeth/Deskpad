@@ -712,16 +712,6 @@ static void key_ic_for(UiWindow *uw)
 	uw->key_ic = want;
 }
 
-/* a key's characters (UTF-8), without the input method: for finding items by their first letters */
-static int lookup_chars(XKeyEvent *e, char *out)
-{
-	char latin[8];
-	int ln = XLookupString(e, latin, sizeof latin, NULL, NULL), n = 0;
-	for (int i = 0; i < ln && n < 12; i++)
-		n += utf8_put((unsigned char)latin[i], out + n);
-	return n;
-}
-
 /* Deskpad says the icon theme's another now (one of its messages to each window: only the first has work to do) */
 static void icons_changed(Window w)
 {
@@ -816,7 +806,7 @@ static void drop_key(XKeyEvent *e)
 		ui_drop_close();
 		ui_choose_item(wd, h);
 		ui_redraw(wd->win);
-	} else if ((go && wd->nitems) || (!go && (ui_drop.typed = lookup_chars(e, ui_drop.chars)) > 0)) {
+	} else if ((go && wd->nitems) || (!go && (ui_drop.typed = ui_key_chars(e, ui_drop.chars, NULL)) > 0)) {
 		if (go)
 			ui_drop.hover += go;
 		else {
