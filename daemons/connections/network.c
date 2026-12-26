@@ -826,13 +826,10 @@ static int settings_changed(sd_bus_message *m, void *ud, sd_bus_error *err)
 }
 
 /* NetworkManager stopped, or started (again): its connections have other paths then, and it doesn't say they're new */
-static int nm_owner(sd_bus_message *m, void *ud, sd_bus_error *err)
+static void nm_owner(int here, void *ud)
 {
-	(void)ud, (void)err;
-	const char *name;
-	if (sd_bus_message_read(m, "s", &name) > 0 && !strcmp(name, NM))
-		net_refresh();
-	return 0;
+	(void)here, (void)ud;
+	net_refresh();
 }
 
 static void pending_tick(void *arg)
@@ -876,8 +873,7 @@ void net_start(void)
 	sd_bus_match_signal(b, NULL, NM, NM_SETTINGS, NM ".Settings", "NewConnection", settings_changed, NULL);
 	sd_bus_match_signal(b, NULL, NM, NM_SETTINGS, NM ".Settings", "ConnectionRemoved", settings_changed, NULL);
 	sd_bus_match_signal(b, NULL, NM, NULL, NM ".Settings.Connection", "Updated", settings_changed, NULL);
-	sd_bus_match_signal(b, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-	                    "NameOwnerChanged", nm_owner, NULL);
+	bus_on_owner(NM, nm_owner, NULL);
 	iwd_watch();
 	read_all();
 	summarize();

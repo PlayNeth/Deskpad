@@ -564,17 +564,13 @@ static void agent_register(void)
 static int agent_on;
 
 /* bluetoothd stopped, or started (again): the agent registered with it, everything read */
-static int bluez_owner(sd_bus_message *m, void *ud, sd_bus_error *err)
+static void bluez_owner(int here, void *ud)
 {
-	(void)ud, (void)err;
-	const char *name, *old, *now;
-	if (sd_bus_message_read(m, "sss", &name, &old, &now) <= 0 || strcmp(name, BLUEZ))
-		return 0;
+	(void)ud;
 	ask_drop();
-	if (*now && agent_on)
+	if (here && agent_on)
 		agent_register();
 	refresh_soon();
-	return 0;
 }
 
 void bt_agent_start(void)
@@ -598,8 +594,7 @@ void bt_start(void)
 		return;
 	sd_bus_match_signal(b, NULL, BLUEZ, "/", "org.freedesktop.DBus.ObjectManager", "InterfacesAdded", bus_changed, NULL);
 	sd_bus_match_signal(b, NULL, BLUEZ, "/", "org.freedesktop.DBus.ObjectManager", "InterfacesRemoved", bus_changed, NULL);
-	sd_bus_match_signal(b, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-	                    "NameOwnerChanged", bluez_owner, NULL);
+	bus_on_owner(BLUEZ, bluez_owner, NULL);
 	bus_on_changed(BLUEZ, NULL, ADAPTER, props_changed, NULL);
 	bus_on_changed(BLUEZ, NULL, DEVICE, props_changed, NULL);
 	read_all();

@@ -39,4 +39,8 @@ int bus_get_strv(const char *dest, const char *path, const char *iface, const ch
    caller's, to sd_bus_slot_unref() when it's no longer wanted. */
 sd_bus_slot *bus_on_changed(const char *dest, const char *path, const char *iface, void (*cb)(void *), void *userdata);
 
+/* a service's name on the system bus: cb(1, userdata) when it comes or another takes its place, cb(0, userdata) when
+   it goes. The slot as above. */
+sd_bus_slot *bus_on_owner(const char *name, void (*cb)(int here, void *userdata), void *userdata);
+
 #endif

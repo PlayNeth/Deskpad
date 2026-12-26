@@ -659,17 +659,13 @@ static void do_register(void)
 
 /* NetworkManager stopped: what it asked goes with it (the next one's questions would be refused while that waits).
    Started again: registered again */
-static int nm_owner(sd_bus_message *m, void *ud, sd_bus_error *err)
+static void nm_owner(int here, void *ud)
 {
-	(void)ud, (void)err;
-	const char *name, *old, *now;
-	if (sd_bus_message_read(m, "sss", &name, &old, &now) <= 0 || strcmp(name, NM))
-		return 0;
+	(void)ud;
 	if (asking)
 		drop(asking, "NetworkManager stopped");
-	if (*now)
+	if (here)
 		do_register();
-	return 0;
 }
 
 void agent_start(void)
@@ -681,7 +677,6 @@ void agent_start(void)
 	started = 1;
 	if (sd_bus_add_object_vtable(b, NULL, AGENT_PATH, AGENT_IFACE, agent_vt, NULL) < 0)
 		return;
-	sd_bus_match_signal(b, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-	                    "NameOwnerChanged", nm_owner, NULL);
+	bus_on_owner(NM, nm_owner, NULL);
 	do_register();
 }

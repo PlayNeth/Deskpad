@@ -699,13 +699,11 @@ static int register_agent(int wait)
 }
 
 /* polkitd restarted: register again with the new one */
-static int authority_changed(sd_bus_message *m, void *ud, sd_bus_error *err)
+static void authority_changed(int here, void *ud)
 {
-	(void)ud, (void)err;
-	const char *name, *old, *now;
-	if (sd_bus_message_read(m, "sss", &name, &old, &now) > 0 && !strcmp(name, AUTH) && *now)
+	(void)ud;
+	if (here)
 		register_agent(0);
-	return 0;
 }
 
 int main(int argc, char **argv)
@@ -733,8 +731,7 @@ int main(int argc, char **argv)
 	}
 	if (sd_bus_add_object_vtable(b, NULL, AGENT_PATH, AGENT_IFACE, vtable, NULL) < 0)
 		return 1;
-	sd_bus_match_signal(b, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-	                    "NameOwnerChanged", authority_changed, NULL);
+	bus_on_owner(AUTH, authority_changed, NULL);
 	if (register_agent(1) < 0)
 		return 1;   /* (another agent has this session already, or there's no polkit) */
 	bus_kick();

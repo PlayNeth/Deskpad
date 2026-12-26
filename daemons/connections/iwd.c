@@ -512,17 +512,12 @@ static int objects_changed(sd_bus_message *m, void *ud, sd_bus_error *err)
 }
 
 /* iwd started (again): its agent registered again, everything read */
-static int owner_changed(sd_bus_message *m, void *ud, sd_bus_error *err)
+static void owner_changed(int here, void *ud)
 {
-	(void)ud, (void)err;
-	const char *name, *old, *now;
-	if (sd_bus_message_read(m, "sss", &name, &old, &now) <= 0 || strcmp(name, IWD))
-		return 0;
 	ask_drop(0);   /* (the one that asked is gone) */
-	if (*now && ud)
+	if (here && ud)
 		do_register();
 	net_refresh();
-	return 0;
 }
 
 
@@ -538,8 +533,7 @@ void iwd_watch(void)
 	sd_bus_match_signal(b, NULL, IWD, "/", "org.freedesktop.DBus.ObjectManager", "InterfacesAdded", objects_changed, NULL);
 	sd_bus_match_signal(b, NULL, IWD, "/", "org.freedesktop.DBus.ObjectManager", "InterfacesRemoved", objects_changed,
 	                    NULL);
-	sd_bus_match_signal(b, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-	                    "NameOwnerChanged", owner_changed, NULL);
+	bus_on_owner(IWD, owner_changed, NULL);
 }
 
 void iwd_agent_start(void)
@@ -551,7 +545,6 @@ void iwd_agent_start(void)
 	started = 1;
 	if (sd_bus_add_object_vtable(b, NULL, AGENT_PATH, AGENT_IFACE, agent_vt, NULL) < 0)
 		return;
-	sd_bus_match_signal(b, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-	                    "NameOwnerChanged", owner_changed, (void *)1);
+	bus_on_owner(IWD, owner_changed, (void *)1);
 	do_register();
 }

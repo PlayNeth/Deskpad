@@ -147,6 +147,39 @@ sd_bus_slot *bus_on_changed(const char *dest, const char *path, const char *ifac
 	return slot;
 }
 
+typedef struct { void (*cb)(int, void *); void *userdata; } Owner;
+
+static int owner_signal(sd_bus_message *m, void *userdata, sd_bus_error *err)
+{
+	(void)err;
+	Owner *o = userdata;
+	const char *name, *old, *now;
+	if (sd_bus_message_read(m, "sss", &name, &old, &now) > 0)
+		o->cb(*now != 0, o->userdata);
+	return 0;
+}
+
+sd_bus_slot *bus_on_owner(const char *name, void (*cb)(int here, void *userdata), void *userdata)
+{
+	sd_bus *b = bus_system();
+	Owner *o = b ? calloc(1, sizeof *o) : NULL;
+	if (!o)
+		return NULL;
+	o->cb = cb;
+	o->userdata = userdata;
+	char match[400];   /* (that name only: every program that connects has one, and they come and go all the time) */
+	snprintf(match, sizeof match, "type='signal',sender='org.freedesktop.DBus',path='/org/freedesktop/DBus',"
+	         "interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='%s'", name);
+	sd_bus_slot *slot = NULL;
+	if (sd_bus_add_match(b, &slot, match, owner_signal, o) < 0) {
+		free(o);
+		return NULL;
+	}
+	sd_bus_slot_set_destroy_callback(slot, free);
+	bus_kick();
+	return slot;
+}
+
 int bus_get_bool(const char *dest, const char *path, const char *iface, const char *prop, int *out)
 {
 	sd_bus *b = bus_system();
