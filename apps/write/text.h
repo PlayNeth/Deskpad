@@ -56,6 +56,7 @@ typedef struct Para {
 	int table;                       /* (doc->table + 1; 0: it's in none) */
 	int row, col;
 	uint16_t rev;                    /* (its end was put in, or taken out: as Look.rev) */
+	uint8_t other;                   /* (its end isn't as the text file's others are: LF among CR LF, or CR LF among LF) */
 	void *laid;                      /* (the layout's; freed with it) */
 } Para;
 
@@ -127,7 +128,7 @@ typedef struct {
 	unsigned lost;
 	int broken;                      /* (its file was damaged: this is only what could be read) */
 	char author[128], made[24];      /* (who began it and when, as its file said) */
-	struct { uint8_t code, crlf, open; } plain;   /* (a text file's: PLAIN_, its line ends, none after the last) */
+	struct { uint8_t code, crlf, open; } plain;   /* (a text file's: PLAIN_, its line ends (CR LF, or LF), none after the last) */
 	int adds;                        /* (the room after a paragraph and that before the next are added, not the larger taken) */
 } Doc;
 

@@ -418,6 +418,7 @@ int txt_load(Doc *d, const char *t, size_t n)
 		int len = (int)((z ? z : e) - a);
 		if (z && len && a[len - 1] == '\r')
 			len--;
+		p->other = z && (z > a && z[-1] == '\r') != d->plain.crlf;
 		int from = 0;
 		for (int i = 0; i <= len; i++)   /* (what isn't text left out: it's no text file, or not all of it) */
 			if (i == len || ((uint8_t)a[i] < 32 && a[i] != '\t')) {
@@ -455,7 +456,7 @@ void plain_out(const Doc *d, const Text *b, Buf *o)
 		if (rev_gone(d, p->rev) && i + 1 < b->n && !next)   /* (its end's gone) */
 			continue;
 		if (b != &d->text[BODY] ? i + 1 < b->n : i + 1 < b->n || !d->plain.open)
-			buf_add(o, next ? "\t" : d->plain.crlf ? "\r\n" : "\n", next || !d->plain.crlf ? 1 : 2);
+			buf_put(o, next ? "\t" : d->plain.crlf != p->other ? "\r\n" : "\n");
 	}
 }
 

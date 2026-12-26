@@ -648,6 +648,7 @@ void insert_doc(Doc *from)
 		abort();
 	int all = 0;
 	const uint16_t rev = rev_now(doc, 0), ends = para_at(caret.p)->rev;
+	const uint8_t other = para_at(caret.p)->other;
 	for (int i = 0; i < n; i++) {
 		if (in && t->p[i].table) {   /* (a table in a table: in the cell we're in) */
 			const int inner = doc_text(doc), own = doc_text(doc);
@@ -718,7 +719,7 @@ void insert_doc(Doc *from)
 		to = (Pos){caret.p + m - 1, mark};
 	}
 	for (int i = 0; i < m; i++)   /* (the last's end is the one there was) */
-		put[i].rev = i == m - 1 ? ends : put[i].table == in ? rev : 0;
+		put[i].rev = i == m - 1 ? ends : put[i].table == in ? rev : 0, put[i].other = i == m - 1 ? other : 0;
 	edit_swap(doc, text, caret.p, 1, put, m);
 	edit_end(doc);
 	free(put), free(add);

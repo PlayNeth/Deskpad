@@ -599,7 +599,7 @@ Pos text_insert(Doc *d, int text, Pos at, const char *s, int n, uint16_t look)
 		if (m)
 			in[m].look = plain, in[m].set = doc_set(d, &rest);
 		if (e)   /* (its end is a new one; the last's is the one there was) */
-			in[m].rev = rev;
+			in[m].rev = rev, in[m].other = 0;
 		para_put(&in[m], m ? 0 : at.at, q, (int)((e ? e : s + n) - q), look);
 		m++;
 		if (!e) {
@@ -646,7 +646,7 @@ Pos text_delete(Doc *d, int text, Pos a, Pos b)
 				if (!in[0].n && r.n)
 					in[0].look = r.look;
 				para_join(&in[0], &r);
-				in[0].rev = r.rev, para_free(&r);
+				in[0].rev = r.rev, in[0].other = r.other, para_free(&r);
 			} else
 				in[m++] = r;
 		} else if (begins && !whole)

@@ -80,7 +80,7 @@ static void joined(Para *to, Para *p)   /* (p's text after its own; one with not
 	if (!to->n)
 		to->set = p->set, to->look = p->look;
 	para_join(to, p);
-	to->rev = p->rev;
+	to->rev = p->rev, to->other = p->other;
 	para_free(p);
 }
 

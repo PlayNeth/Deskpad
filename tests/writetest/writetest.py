@@ -113,5 +113,12 @@ with zipfile.ZipFile("list2.docx") as z:
         say("a list's first line further in is saved as hanging by less than nothing")
 want("a list from .docx again", run("list2.docx"), *whole)
 
+# a text file whose lines don't all end alike: each keeps its own
+for i, t in enumerate((b"one\r\ntwo\nthree\r\n\n\r\nlast", b"one\ntwo\r\nthree\n", b"one\r\ntwo\r\n")):
+    open("ends.txt", "wb").write(t)
+    run("ends.txt", "ends2.txt")
+    if open("ends2.txt", "rb").read() != t:
+        say("line ends:", t, "saved as", open("ends2.txt", "rb").read())
+
 run("chart", "chart.pdf")
 sys.exit(bad)

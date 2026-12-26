@@ -49,7 +49,7 @@ int main(int argc, char **argv)
 		printf("list <%s> <%s>\n", d->list[i].lv[0].text, d->list[i].lv[8].text);
 	printf("tables %d, hidden text %s\n", d->ntable, d->lost & LOST_UNSEEN ? "lost" : "none");
 	const char *e = argc > 2 ? strrchr(argv[2], '.') : NULL;
-	int bad = e && file_save(d, argv[2], !strcmp(e, ".odt") ? FILE_ODT : !strcmp(e, ".rtf") ? FILE_RTF : FILE_DOCX);
+	int bad = e && file_save(d, argv[2], !strcmp(e, ".odt") ? FILE_ODT : !strcmp(e, ".rtf") ? FILE_RTF : !strcmp(e, ".txt") ? FILE_TXT : FILE_DOCX);
 	doc_free(d), lay_free();
 	return bad;
 }
