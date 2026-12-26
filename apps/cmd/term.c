@@ -28,7 +28,7 @@ struct Term {
 	int g[2], gl, charset_slot;  /* G0 and G1 ('0': line drawing), which is in use */
 	Saved saved[2];
 	unsigned char *tab;
-	int state, par[16], npar, par_seen;
+	int state, par[16], npar;
 	unsigned sub;                /* (which of them came after a colon: a part of the one before, as 4:3 is) */
 	char lead, inter;
 	char osc[512];
@@ -46,12 +46,11 @@ static Cell blank(const Term *t)
 	return (Cell){0, COL_DEFAULT, t->bg, 0};   /* (erased cells take the background in use) */
 }
 
-static Cell *new_line(const Term *t, int cols)
+static Cell *new_line(int cols)
 {
 	Cell *l = malloc((size_t)cols * sizeof *l);
 	for (int i = 0; l && i < cols; i++)
 		l[i] = (Cell){0, COL_DEFAULT, COL_DEFAULT, 0};
-	(void)t;
 	return l;
 }
 
@@ -134,7 +133,7 @@ Term *term_new(int cols, int rows, int history, void (*out)(const char *s, size_
 	if (!t->line || !t->other || !t->hist || !t->hist_len || !t->tab)
 		abort();
 	for (int y = 0; y < rows; y++)
-		if (!(t->line[y] = new_line(t, cols)) || !(t->other[y] = new_line(t, cols)))
+		if (!(t->line[y] = new_line(cols)) || !(t->other[y] = new_line(cols)))
 			abort();
 	t->fg = t->bg = COL_DEFAULT;
 	t->bot = rows - 1;
@@ -162,7 +161,7 @@ void term_resize(Term *t, int cols, int rows)
 		if (!nw)
 			abort();
 		for (int y = 0; y < rows; y++) {
-			if (!(nw[y] = new_line(t, cols)))
+			if (!(nw[y] = new_line(cols)))
 				abort();
 			if (y + shift < t->rows)
 				memcpy(nw[y], old[y + shift], (size_t)(cols < t->cols ? cols : t->cols) * sizeof **nw);
@@ -645,7 +644,7 @@ static void escape(Term *t, unsigned char c)
 	switch (c) {
 	case '[':
 		t->state = S_CSI;
-		t->npar = 0, t->par_seen = 0, t->lead = 0, t->inter = 0, t->sub = 0;
+		t->npar = 0, t->lead = 0, t->inter = 0, t->sub = 0;
 		memset(t->par, 0, sizeof t->par);
 		break;
 	case ']': t->state = S_OSC, t->osc_n = 0; break;
@@ -692,7 +691,6 @@ static void byte(Term *t, unsigned char c)
 				t->npar = 1;
 			if (t->npar <= 16 && t->par[t->npar - 1] < 100000)
 				t->par[t->npar - 1] = t->par[t->npar - 1] * 10 + (c - '0');
-			t->par_seen = 1;
 		} else if (c == ';' || c == ':') {
 			if (t->npar == 0)
 				t->npar = 1;

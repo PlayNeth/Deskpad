@@ -105,11 +105,6 @@ static const char *settings_path(void)
 	return path;
 }
 
-static int within(int v, int lo, int hi)
-{
-	return v < lo ? lo : v > hi ? hi : v;
-}
-
 static void load_settings(void)
 {
 	Config *c = config_load(settings_path());
@@ -118,15 +113,15 @@ static void load_settings(void)
 		snprintf(cfg.family, sizeof cfg.family, "%s", family);
 	/* (it was kept in pixels, as "size", before it was in points: what's found there is taken over) */
 	int px = config_int(c, "cmd", "size", 0);
-	cfg.size = within(config_int(c, "cmd", "points", px > 0 ? (px * 72 + 48) / 96 : cfg.size), 6, 36);
-	cfg.cols = within(config_int(c, "cmd", "columns", cfg.cols), 20, 400);
-	cfg.rows = within(config_int(c, "cmd", "rows", cfg.rows), 5, 200);
-	cfg.history = within(config_int(c, "cmd", "history", cfg.history), 0, 100000);
-	cfg.text = within(config_int(c, "cmd", "text", cfg.text), 0, 15);
-	cfg.back = within(config_int(c, "cmd", "background", cfg.back), 0, 15);
-	cfg.palette = within(config_int(c, "cmd", "palette", cfg.palette), 0, 1);
-	cfg.spacing = within(config_int(c, "cmd", "line_spacing", cfg.spacing), 100, 150);
-	cfg.cursor = within(config_int(c, "cmd", "cursor", cfg.cursor), 0, 2);
+	cfg.size = clampi(config_int(c, "cmd", "points", px > 0 ? (px * 72 + 48) / 96 : cfg.size), 6, 36);
+	cfg.cols = clampi(config_int(c, "cmd", "columns", cfg.cols), 20, 400);
+	cfg.rows = clampi(config_int(c, "cmd", "rows", cfg.rows), 5, 200);
+	cfg.history = clampi(config_int(c, "cmd", "history", cfg.history), 0, 100000);
+	cfg.text = clampi(config_int(c, "cmd", "text", cfg.text), 0, 15);
+	cfg.back = clampi(config_int(c, "cmd", "background", cfg.back), 0, 15);
+	cfg.palette = clampi(config_int(c, "cmd", "palette", cfg.palette), 0, 1);
+	cfg.spacing = clampi(config_int(c, "cmd", "line_spacing", cfg.spacing), 100, 150);
+	cfg.cursor = clampi(config_int(c, "cmd", "cursor", cfg.cursor), 0, 2);
 	config_free(c);
 }
 
@@ -385,19 +380,6 @@ static int selected(long line, int col)
 	return (line > la || col >= ca) && (line < lb || col <= cb);
 }
 
-static int utf8(uint32_t c, char *out)
-{
-	if (c < 0x80)
-		return out[0] = (char)c, 1;
-	if (c < 0x800)
-		return out[0] = (char)(0xc0 | c >> 6), out[1] = (char)(0x80 | (c & 0x3f)), 2;
-	if (c < 0x10000)
-		return out[0] = (char)(0xe0 | c >> 12), out[1] = (char)(0x80 | (c >> 6 & 0x3f)), out[2] = (char)(0x80 | (c & 0x3f)), 3;
-	out[0] = (char)(0xf0 | c >> 18), out[1] = (char)(0x80 | (c >> 12 & 0x3f));
-	out[2] = (char)(0x80 | (c >> 6 & 0x3f)), out[3] = (char)(0x80 | (c & 0x3f));
-	return 4;
-}
-
 /* The characters that draw boxes and blocks (U+2500 to U+259F) are drawn here, not taken from the font: they have to
  * meet their neighbours at the cell's edges whatever the font and however far apart the lines are set, or a frame
  * comes out as dashes. For each of U+2500..257F its four arms, two bits each (left, right, up, down: 0 none,
@@ -544,7 +526,7 @@ static void draw(Widget *w, Surface *s)
 					run[len++] = (char)d->c;
 				}
 			} else
-				len = utf8(c->c, run), x1 = x + 1;
+				len = utf8_put(c->c, run), x1 = x + 1;
 			if (!(c->c >= 0x2500 && c->c < 0x25a0 && draw_box(s->pm, c->c, w->x + PAD + x * cw, y, fg)))
 				font_draw((c->attr & A_BOLD) && bold ? bold : font, s, w->x + PAD + x * cw, y + asc, fg, run, len);
 			if (c->attr & A_UNDER)
@@ -579,8 +561,8 @@ static void draw(Widget *w, Surface *s)
 static void cell_at(int px, int py, long *line, int *col)
 {
 	int c = (px - view->x - PAD) / cw, r = (py - view->y - PAD) / ch;
-	*col = within(c, 0, term_cols(term) - 1);
-	*line = view_first() + within(r, 0, term_rows(term) - 1);
+	*col = clampi(c, 0, term_cols(term) - 1);
+	*line = view_first() + clampi(r, 0, term_rows(term) - 1);
 }
 
 /* the selected text: each line without the spaces at its end, a new line between them */
@@ -610,7 +592,7 @@ static char *selection_text(void)
 			to--;
 		for (int x = from; l && x <= to; x++)
 			if (l[x].c != CELL_RIGHT)
-				o += (size_t)utf8(l[x].c ? l[x].c : ' ', out + o);
+				o += (size_t)utf8_put(l[x].c ? l[x].c : ' ', out + o);
 		if (ln < lb)
 			out[o++] = '\n';
 	}
@@ -684,8 +666,8 @@ static void select_word(long line, int col)
 /* a press, a release or a move told to the program that asked for the mouse */
 static void report_mouse(int button, int press, int px, int py, unsigned state, int motion)
 {
-	int x = within((px - view->x - PAD) / cw, 0, term_cols(term) - 1) + 1;
-	int y = within((py - view->y - PAD) / ch, 0, term_rows(term) - 1) + 1;
+	int x = clampi((px - view->x - PAD) / cw, 0, term_cols(term) - 1) + 1;
+	int y = clampi((py - view->y - PAD) / ch, 0, term_rows(term) - 1) + 1;
 	int b = button >= 4 ? 64 + button - 4 : button - 1;
 	char r[48];
 	b += (state & ShiftMask ? 4 : 0) + (state & Mod1Mask ? 8 : 0) + (state & ControlMask ? 16 : 0) + (motion ? 32 : 0);
@@ -980,7 +962,7 @@ static int number_of(const Widget *e, int lo, int hi, int fallback)
 {
 	char *end;
 	long v = strtol(e->text, &end, 10);
-	return end == e->text ? fallback : within((int)v, lo, hi);
+	return end == e->text ? fallback : clampi((int)v, lo, hi);
 }
 
 static void fit_now(void *arg)
@@ -996,13 +978,13 @@ static void apply(UiWindow *uw)
 	int cols = number_of(p_cols, 20, 400, cfg.cols), rows = number_of(p_rows, 5, 200, cfg.rows);
 	if (p_family->value >= 0 && p_family->value < nfamilies)
 		snprintf(cfg.family, sizeof cfg.family, "%s", families[p_family->value]);
-	cfg.size = sizes[within(p_size->value, 0, (int)(sizeof sizes / sizeof *sizes) - 1)];
-	cfg.spacing = 100 + 10 * within(p_spacing->value, 0, 5);
+	cfg.size = sizes[clampi(p_size->value, 0, (int)(sizeof sizes / sizeof *sizes) - 1)];
+	cfg.spacing = 100 + 10 * clampi(p_spacing->value, 0, 5);
 	cfg.cols = cols, cfg.rows = rows;
 	cfg.history = number_of(p_history, 0, 100000, cfg.history);   /* (the next window's: this one keeps what it has) */
-	cfg.text = within(p_text->value, 0, 15);
-	cfg.back = within(p_back->value, 0, 15);
-	cfg.palette = within(p_palette->value, 0, 1);
+	cfg.text = clampi(p_text->value, 0, 15);
+	cfg.back = clampi(p_back->value, 0, 15);
+	cfg.palette = clampi(p_palette->value, 0, 1);
 	cfg.cursor = p_cursor[2]->value ? 2 : p_cursor[1]->value ? 1 : 0;
 	save_settings();
 	open_font();
