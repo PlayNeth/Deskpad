@@ -17,6 +17,7 @@
 #include "draw.h"
 #include "font.h"
 #include "icons.h"
+#include "trayicon.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -26,20 +27,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define ICON 16
-
 static Display *dpy;
-static Window root;
-static Atom a_tray_sel, a_manager, a_xembed_info, a_me;
+static Atom a_me;
 static UiWindow *owner;
-static struct {
-	Window win;
-	int docked, shown;
-	Surface buf;
-} trays[2];
-static Window tip_win;
-static int tip_for = -1;
-
 /* ---------- D-Bus properties ---------- */
 
 int call_now(sd_bus_message **reply, const char *dest, const char *path, const char *iface, const char *method,
@@ -150,123 +140,37 @@ static int tray_wanted(int which)
 	return tray_icon_on(which) && (which == TRAY_NET ? n->available : b->available);
 }
 
-static void tray_draw(int which)
+static void net_draw(Surface *s)
 {
-	if (!trays[which].win)
-		return;
-	Surface *s = &trays[which].buf;
-	surface_ensure(s, ICON, ICON);
-	fill(s->pm, 0, 0, ICON, ICON, C_FACE);
-	if (which == TRAY_NET) {
-		const NetSummary *n = net_summary();
-		icon_network(s, 0, 0, ICON, n->kind == NK_NONE && n->wifi_present ? NK_WIFI : n->kind, n->strength,
-		             n->kind == NK_NONE);
-	} else
-		icon_bluetooth(s, 0, 0, ICON, bt_summary()->powered);
-	dcopy(s->pm, trays[which].win, draw_gc(), 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, 0);
+	const NetSummary *n = net_summary();
+	icon_network(s, 0, 0, TRAYICON, n->kind == NK_NONE && n->wifi_present ? NK_WIFI : n->kind, n->strength, n->kind == NK_NONE);
 }
 
-static void dock(int which)
-{
-	if (ui_tray_dock(trays[which].win))
-		trays[which].docked = 1;
-}
+static void bt_draw(Surface *s) { icon_bluetooth(s, 0, 0, TRAYICON, bt_summary()->powered); }
 
-static void tip_timeout(void *arg);
+/* the tooltips: what they're connected to, as Windows showed it over its icons */
+static void net_tip(char *t, size_t n) { snprintf(t, n, "%s", net_summary()->tip); }
+static void bt_tip(char *t, size_t n) { snprintf(t, n, "%s", bt_summary()->tip); }
 
-static void tip_hide(void)
-{
-	ui_timer_cancel(tip_timeout, NULL);
-	if (tip_win)
-		XDestroyWindow(dpy, tip_win);
-	tip_win = None;
-	tip_for = -1;
-}
+static void net_press(XButtonEvent *b);
+static void bt_press(XButtonEvent *b);
 
-static void tip_timeout(void *arg)
-{
-	(void)arg;
-	tip_hide();
-}
-
-/* the tooltip: what it's connected to, as Windows showed it over its icons */
-static void tip_show(void *arg)
-{
-	int which = (int)(intptr_t)arg;
-	tip_hide();
-	const char *text = which == TRAY_NET ? net_summary()->tip : bt_summary()->tip;
-	if (!*text || !trays[which].docked)
-		return;
-	BFont *f = ui_font(0);
-	char buf[256];
-	snprintf(buf, sizeof buf, "%s", text);
-	int w = 0, lines = 0;
-	for (char *save = NULL, *l = strtok_r(buf, "\n", &save); l; l = strtok_r(NULL, "\n", &save), lines++) {
-		int lw = font_width(f, l, -1);
-		w = lw > w ? lw : w;
-	}
-	int lh = font_height(f), W = w + 8, H = lines * lh + 6, rx, ry, sw, sh;
-	Window child;
-	XTranslateCoordinates(dpy, trays[which].win, root, 0, 0, &rx, &ry, &child);
-	rx = dlx(rx), ry = dlx(ry);   /* (the screen's: logical) */
-	ui_screen_size(&sw, &sh);
-	int x = rx + ICON / 2 - W / 2, y = ry - H - 4;
-	x = x + W > sw ? sw - W : x < 0 ? 0 : x;
-	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = pixel((RGB){255, 255, 225})};
-	tip_win = XCreateWindow(dpy, root, dpx(x), dpx(y < 0 ? ry + ICON + 4 : y), (unsigned)dpx(W), (unsigned)dpx(H), 1, CopyFromParent,
-	                        InputOutput, CopyFromParent, CWOverrideRedirect | CWBackPixel, &a);
-	XMapRaised(dpy, tip_win);
-	Surface s = {0};
-	surface_ensure(&s, W, H);
-	fill(s.pm, 0, 0, W, H, (RGB){255, 255, 225});
-	snprintf(buf, sizeof buf, "%s", text);
-	int k = 0;
-	for (char *save = NULL, *l = strtok_r(buf, "\n", &save); l; l = strtok_r(NULL, "\n", &save), k++)
-		font_draw(f, &s, 4, 3 + k * lh + font_ascent(f), C_TEXT, l, -1);
-	dcopy(s.pm, tip_win, draw_gc(), 0, 0, W, H, 0, 0);
-	surface_free(&s);
-	tip_for = which;
-	ui_timer(6000, tip_timeout, NULL);
-}
-
-static void tray_show(int which, int on)
-{
-	if (on && !trays[which].win) {
-		XSetWindowAttributes a = {0};
-		a.background_pixel = pixel(C_FACE);
-		a.event_mask = ExposureMask | ButtonPressMask | EnterWindowMask | LeaveWindowMask | StructureNotifyMask;
-		Window w = XCreateWindow(dpy, root, 0, 0, (unsigned)dpx(ICON), (unsigned)dpx(ICON), 0, CopyFromParent, InputOutput, CopyFromParent,
-		                         CWBackPixel | CWEventMask, &a);
-		long info[2] = {0, 1};   /* (XEmbed version 0, mapped) */
-		XChangeProperty(dpy, w, a_xembed_info, a_xembed_info, 32, PropModeReplace, (unsigned char *)info, 2);
-		/* (each its own name: the taskbar keeps the network's place by the clock, and Bluetooth's) */
-		XClassHint ch = {which == TRAY_NET ? "deskpad-network" : "deskpad-bluetooth", "Deskpad"};
-		XSetClassHint(dpy, w, &ch);
-		XStoreName(dpy, w, which == TRAY_NET ? _("Network") : _("Bluetooth"));
-		trays[which].win = w;
-		dock(which);
-	} else if (!on && trays[which].win) {
-		if (tip_for == which)
-			tip_hide();
-		XDestroyWindow(dpy, trays[which].win);
-		surface_free(&trays[which].buf);
-		trays[which].win = None;
-		trays[which].docked = 0;
-	}
-	trays[which].shown = on;
-}
+/* (each its own name: the taskbar keeps the network's place by the clock, and Bluetooth's) */
+static TrayIcon trays[2] = {
+	[TRAY_NET] = {.name = "deskpad-network", .draw = net_draw, .tip = net_tip, .press = net_press},
+	[TRAY_BT] = {.name = "deskpad-bluetooth", .draw = bt_draw, .tip = bt_tip, .press = bt_press},
+};
 
 void tray_changed(int which)
 {
 	if (!owner)   /* (a window of its own: no tray) */
 		return;
-	int want = tray_wanted(which);
-	if (want != trays[which].shown)
-		tray_show(which, want);
-	tray_draw(which);
-	if (tip_for == which)
-		tip_show((void *)(intptr_t)which);
-	if (!trays[TRAY_NET].shown && !trays[TRAY_BT].shown && !tray_icon_on(TRAY_NET) && !tray_icon_on(TRAY_BT)) {   /* (both turned off: nothing for us to do, once the windows still open are closed) */
+	trays[which].title = which == TRAY_NET ? _("Network") : _("Bluetooth");
+	trayicon_show(&trays[which], tray_wanted(which));
+	if (trays[which].tip_win)   /* (being looked at: what it says now) */
+		trayicon_say(&trays[which], NULL, 6000);
+	if (!trays[TRAY_NET].on && !trays[TRAY_BT].on && !tray_icon_on(TRAY_NET) && !tray_icon_on(TRAY_BT)) {   /* (both turned off: nothing for us to do, once the windows
+	                                                              still open are closed) */
 		UiWindow *w = owner;
 		owner = NULL;
 		ui_close(w);
@@ -320,9 +224,6 @@ static void menu_chosen(UiWindow *uw, int id)
 
 static void tray_click(int which, XButtonEvent *b)
 {
-	tip_hide();
-	ui_timer_cancel(tip_show, (void *)(intptr_t)which);
-	ui_timer_cancel(tip_timeout, NULL);
 	if (b->button == Button1) {
 		if (which == TRAY_BT)
 			bt_window_open();
@@ -359,48 +260,17 @@ static void tray_click(int which, XButtonEvent *b)
 	}
 }
 
+static void net_press(XButtonEvent *b) { tray_click(TRAY_NET, b); }
+static void bt_press(XButtonEvent *b) { tray_click(TRAY_BT, b); }
+
 static int hook(XEvent *e)
 {
-	if (e->type == ClientMessage && e->xclient.message_type == a_manager && (Atom)e->xclient.data.l[1] == a_tray_sel) {
-		for (int i = 0; i < 2; i++)
-			if (trays[i].win)
-				dock(i);   /* (a tray came along: the taskbar started, or started again) */
-		return 1;
-	}
 	if (e->type == ClientMessage && e->xclient.message_type == a_me) {
 		tray_changed(TRAY_NET);   /* (the settings changed: which icons) */
 		tray_changed(TRAY_BT);
 		return 1;
 	}
-	for (int i = 0; i < 2; i++) {
-		if (!trays[i].win || e->xany.window != trays[i].win)
-			continue;
-		switch (e->type) {
-		case Expose:
-			if (!e->xexpose.count)
-				tray_draw(i);
-			break;
-		case ReparentNotify:   /* (the tray went away: the root's again, until another comes) */
-			if (e->xreparent.parent == root) {
-				XUnmapWindow(dpy, trays[i].win);
-				trays[i].docked = 0;
-			}
-			break;
-		case EnterNotify:
-			ui_timer_cancel(tip_show, (void *)(intptr_t)i);
-			ui_timer(500, tip_show, (void *)(intptr_t)i);
-			break;
-		case LeaveNotify:
-			ui_timer_cancel(tip_show, (void *)(intptr_t)i);
-			tip_hide();
-			break;
-		case ButtonPress:
-			tray_click(i, &e->xbutton);
-			break;
-		}
-		return 1;
-	}
-	return 0;
+	return trayicon_event(&trays[TRAY_NET], e) || trayicon_event(&trays[TRAY_BT], e);
 }
 
 int main(int argc, char **argv)
@@ -413,7 +283,6 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	dpy = ui_display();
-	root = DefaultRootWindow(dpy);
 	a_me = XInternAtom(dpy, "_DESKPAD_CONNECTIONS", False);
 	if (!strcmp(what, "--tray")) {
 		if (XGetSelectionOwner(dpy, a_me) != None)
@@ -422,12 +291,6 @@ int main(int argc, char **argv)
 		if (!owner)
 			return 1;
 		XSetSelectionOwner(dpy, a_me, owner->xwin, CurrentTime);
-		char name[64];
-		snprintf(name, sizeof name, "_NET_SYSTEM_TRAY_S%d", DefaultScreen(dpy));
-		a_tray_sel = XInternAtom(dpy, name, False);
-		a_manager = XInternAtom(dpy, "MANAGER", False);
-		a_xembed_info = XInternAtom(dpy, "_XEMBED_INFO", False);
-		XSelectInput(dpy, root, StructureNotifyMask);   /* (a tray coming along announces itself on the root) */
 		ui_event_hook(hook);
 		net_start();
 		bt_start();
