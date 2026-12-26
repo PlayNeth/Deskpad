@@ -207,15 +207,21 @@ static int le_done(char (*v)[256], int checked, void *arg)
 	return 0;
 }
 
+/* an item's form is open: it's shown, and the list stays as it is till it's done (it says which item it's editing) */
+static int le_busy(const ListEd *le)
+{
+	if (le->form_win)
+		XRaiseWindow(ui_display(), le->form_win->xwin);
+	return le->form_win != NULL;
+}
+
 static void le_open(ListEd *le, int i)
 {
 	char vals[FORM_MAX][256] = {{0}};
 	const char *vp[FORM_MAX];
 	int checked = le->check_default;
-	if (le->form_win) {   /* (one at a time: it says which item it's editing) */
-		XRaiseWindow(ui_display(), le->form_win->xwin);
+	if (le_busy(le))
 		return;
-	}
 	le->editing = i;
 	if (i >= 0 && le->split)
 		le->split(le, le->items[i], vals, &checked);
@@ -245,7 +251,7 @@ static void le_remove(Widget *w)
 {
 	ListEd *le = w->data;
 	int i = le->list->value;
-	if (i < 0 || i >= le->n)
+	if (i < 0 || i >= le->n || le_busy(le))
 		return;
 	memmove(le->items[i], le->items[i + 1], (size_t)(le->n - i - 1) * LE_LEN);
 	le->n--;
@@ -257,7 +263,7 @@ static void le_remove(Widget *w)
 static void le_move(ListEd *le, int by)
 {
 	int i = le->list->value, j = i + by;
-	if (i < 0 || j < 0 || j >= le->n)
+	if (i < 0 || j < 0 || j >= le->n || le_busy(le))
 		return;
 	char t[LE_LEN];
 	memcpy(t, le->items[i], LE_LEN);
