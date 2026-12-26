@@ -98,6 +98,14 @@ static Dev *add_dev(int kind)
 	return d;
 }
 
+/* a file's number written in hexadecimal with nothing to say so ("0e"), as USB and input devices' are */
+static unsigned hex_file(const char *sys, const char *file, unsigned none)
+{
+	char t[64], *end;
+	unsigned long v = hw_readf(t, sizeof t, "%s/%s", sys, file) ? strtoul(t, &end, 16) : 0;
+	return *t && end != t ? (unsigned)v : none;
+}
+
 static void driver_of(const char *sys, char *out, size_t n)
 {
 	char p[PATH_MAX];
@@ -201,11 +209,9 @@ static int usb_interfaces(const char *name, char *drivers, size_t n, int *nodriv
 		if (strncmp(e->d_name, pat, pl))
 			continue;
 		char p[PATH_MAX], drv[64];
-		setf(p, sizeof p, "/sys/bus/usb/devices/%s/bInterfaceClass", e->d_name);
-		unsigned c = (unsigned)hw_number(p, 0xff);
-		setf(p, sizeof p, "/sys/bus/usb/devices/%s/bInterfaceSubClass", e->d_name);
-		unsigned sc = (unsigned)hw_number(p, 0);
 		setf(p, sizeof p, "/sys/bus/usb/devices/%s", e->d_name);
+		unsigned c = hex_file(p, "bInterfaceClass", 0xff), sc = hex_file(p, "bInterfaceSubClass", 0),
+		         pr = hex_file(p, "bInterfaceProtocol", 0);
 		driver_of(p, drv, sizeof drv);
 		any = 1;
 		if (c != 0x03)
@@ -214,7 +220,7 @@ static int usb_interfaces(const char *name, char *drivers, size_t n, int *nodriv
 			kind = K_AUDIO;
 		else if (c == 0x0e)
 			kind = K_CAMERA;
-		else if (c == 0xe0 && sc == 0x01)
+		else if (c == 0xe0 && sc == 0x01 && pr == 0x01)   /* (its protocol 3: a phone sharing its connection) */
 			kind = K_BT;
 		else if ((c == 0x02 || c == 0x0a) && *drv && kind == K_USB)
 			kind = -2;   /* (a network adapter: its interface lists it) */
@@ -239,19 +245,9 @@ static void scan_usb(void)
 			continue;
 		char sys[PATH_MAX], p[PATH_MAX + 32], drivers[128];
 		setf(sys, sizeof sys, "/sys/bus/usb/devices/%s", e->d_name);
-		setf(p, sizeof p, "%s/bDeviceClass", sys);
-		unsigned cls = (unsigned)hw_number(p, 0);
-		setf(p, sizeof p, "%s/idVendor", sys);
-		unsigned ven = (unsigned)strtoul(hw_readf(drivers, sizeof drivers, "%s", p) ? drivers : "0", NULL, 16);
-		setf(p, sizeof p, "%s/idProduct", sys);
-		unsigned prod = (unsigned)strtoul(hw_readf(drivers, sizeof drivers, "%s", p) ? drivers : "0", NULL, 16);
-		setf(p, sizeof p, "%s/bcdDevice", sys);
-		unsigned bcd = (unsigned)strtoul(hw_readf(drivers, sizeof drivers, "%s", p) ? drivers : "0", NULL, 16);
-		int root = !strncmp(e->d_name, "usb", 3), nodrv = 0, kind = K_USB;
-		if (cls == 0x09)
-			*drivers = 0;
-		else
-			kind = usb_interfaces(e->d_name, drivers, sizeof drivers, &nodrv);
+		unsigned cls = hex_file(sys, "bDeviceClass", 0), ven = hex_file(sys, "idVendor", 0), prod = hex_file(sys, "idProduct", 0),
+		         bcd = hex_file(sys, "bcdDevice", 0);
+		int root = !strncmp(e->d_name, "usb", 3), nodrv = 0, kind = usb_interfaces(e->d_name, drivers, sizeof drivers, &nodrv);
 		if (kind < 0)
 			continue;
 		Dev *d = add_dev(kind);
@@ -271,12 +267,7 @@ static void scan_usb(void)
 		else
 			setf(d->name, sizeof d->name, "%s", *prodname ? prodname : *dname ? dname : _("USB Device"));
 		setf(d->maker, sizeof d->maker, "%s", *vname ? vname : maker);
-		if (cls == 0x09) {
-			driver_of(sys, d->driver, sizeof d->driver);
-			if (!*d->driver)
-				setf(d->driver, sizeof d->driver, "hub");
-		} else
-			setf(d->driver, sizeof d->driver, "%s", drivers);
+		setf(d->driver, sizeof d->driver, "%s", drivers);
 		d->nodriver = nodrv;
 		unsigned bus = 0;
 		const char *port = strchr(e->d_name, '-');
@@ -319,7 +310,7 @@ static void scan_input(void)
 		hw_readf(abs_, sizeof abs_, "%s/capabilities/abs", sys);
 		hw_readf(ev, sizeof ev, "%s/capabilities/ev", sys);
 		hw_readf(sw, sizeof sw, "%s/capabilities/sw", sys);
-		unsigned bus = (unsigned)strtoul(hw_readf(real, sizeof real, "%s/id/bustype", sys) ? real : "0", NULL, 16);
+		unsigned bus = hex_file(sys, "id/bustype", 0);
 		int kind = K_HID;
 		const char *icon = NULL;
 		if (cap_bit(key, 0x130) || cap_bit(key, 0x120))   /* (BTN_GAMEPAD, BTN_JOYSTICK) */
@@ -348,8 +339,7 @@ static void scan_input(void)
 		char p[PATH_MAX + 16];
 		setf(p, sizeof p, "%s/device", sys);
 		driver_of(p, d->driver, sizeof d->driver);
-		unsigned ven = (unsigned)strtoul(hw_readf(key, sizeof key, "%s/id/vendor", sys) ? key : "0", NULL, 16);
-		unsigned prod = (unsigned)strtoul(hw_readf(key, sizeof key, "%s/id/product", sys) ? key : "0", NULL, 16);
+		unsigned ven = hex_file(sys, "id/vendor", 0), prod = hex_file(sys, "id/product", 0);
 		if (bus == 0x03 || bus == 0x05)   /* (USB, Bluetooth: USB's numbers) */
 			hw_usb_name(ven, prod, d->maker, sizeof d->maker, NULL, 0);
 		setf(d->ids, sizeof d->ids, "INPUT\\BUS_%04X&VID_%04X&PID_%04X", bus, ven, prod);
@@ -506,8 +496,7 @@ static void scan_net(void)
 			char *slash = strrchr(up, '/');
 			if (slash)
 				*slash = 0;
-			unsigned ven = (unsigned)strtoul(hw_readf(dev, sizeof dev, "%s/idVendor", up) ? dev : "0", NULL, 16);
-			unsigned prod = (unsigned)strtoul(hw_readf(dev, sizeof dev, "%s/idProduct", up) ? dev : "0", NULL, 16);
+			unsigned ven = hex_file(up, "idVendor", 0), prod = hex_file(up, "idProduct", 0);
 			if (!hw_readf(d->name, sizeof d->name, "%s/product", up))
 				hw_usb_name(ven, prod, NULL, 0, d->name, sizeof d->name);
 			hw_usb_name(ven, prod, d->maker, sizeof d->maker, NULL, 0);
