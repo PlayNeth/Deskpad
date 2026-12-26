@@ -194,6 +194,7 @@ void ui_uncovering(int on);
 /* the screen's size now (DisplayWidth/Height keep the size it had when the program started: after xrandr
    changes it, menus and popups would stop at the old edge) */
 void ui_screen_size(int *w, int *h);
+void ui_monitor_size(int *w, int *h);   /* (the monitor's that the pointer's on, where a new window goes) */
 BFont *ui_font(int bold);
 BFont *ui_icon_font(void);       /* (the names under icons: Appearance > Advanced's Icon) */
 /* whether a widget's caret is to be drawn now: it has the focus, its window the keyboard, and it isn't in the dark half

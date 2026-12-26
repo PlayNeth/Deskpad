@@ -1085,7 +1085,7 @@ int main(int argc, char **argv)
 	clip_init(ui_display());
 	ui_event_hook(hook);
 	int w, h;
-	ui_screen_size(&w, &h);
+	ui_monitor_size(&w, &h);
 	win = ui_window("Deskpad Show", w > 1080 ? 1000 : w - 60, h > 840 ? 740 : h - 90, 0);
 	if (!win)
 		return 1;

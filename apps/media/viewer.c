@@ -1135,7 +1135,7 @@ int viewer_main(int argc, char **argv)
 	if (wake_pipe(wake_fds) != 0)
 		return 1;
 	int sw, sh;
-	ui_screen_size(&sw, &sh);
+	ui_monitor_size(&sw, &sh);
 	win = ui_window(_("Picture Viewer"), sw * 2 / 3, sh * 2 / 3, 0);
 	if (!win)
 		return 1;

@@ -1332,7 +1332,7 @@ int main(int argc, char **argv)
 	ui_event_hook(hook);
 	filing_start(&filing);
 	settings_load();
-	ui_screen_size(&w, &h);
+	ui_monitor_size(&w, &h);
 	win = ui_window("Deskpad Folio", w > 1000 ? 940 : w - 60, h > 860 ? 780 : h - 90, 0);
 	if (!win)
 		return 1;

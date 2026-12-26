@@ -84,6 +84,13 @@ void ui_screen_size(int *w, int *h)
 	*w = (int)(((long)rw * 100 + draw_pct - 1) / draw_pct);
 	*h = (int)(((long)rh * 100 + draw_pct - 1) / draw_pct);
 }
+
+void ui_monitor_size(int *w, int *h)
+{
+	MonRect m = mon_pointer(ui_dpy);
+	*w = (int)(((long)m.w * 100 + draw_pct - 1) / draw_pct);   /* (rounded up, as above) */
+	*h = (int)(((long)m.h * 100 + draw_pct - 1) / draw_pct);
+}
 BFont *ui_font(int b) { return b ? ui_bold : ui_plain; }
 BFont *ui_icon_font(void) { return ui_icon_plain; }
 

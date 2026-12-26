@@ -458,7 +458,7 @@ void print_preview(UiWindow *owner, const Prints *j)
 	}
 	int sw, sh;
 	char t[300];
-	ui_screen_size(&sw, &sh);
+	ui_monitor_size(&sw, &sh);
 	snprintf(t, sizeof t, _("Print Preview - %.200s"), j->title);
 	if (!(look = ui_window(t, sw > 900 ? 760 : sw - 60, sh > 900 ? 780 : sh - 110, 0)))
 		return;

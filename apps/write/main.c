@@ -853,7 +853,7 @@ int main(int argc, char **argv)
 	ui_event_hook(hook);
 	lay.edits = -1;
 	int w, h;
-	ui_screen_size(&w, &h);
+	ui_monitor_size(&w, &h);
 	win = ui_window("Deskpad Write", w > 1000 ? 920 : w - 60, h > 840 ? 760 : h - 90, 0);
 	if (!win)
 		return 1;

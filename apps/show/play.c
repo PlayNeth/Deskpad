@@ -334,7 +334,7 @@ void play(int from)
 	if (full)
 		return;
 	leave_text();
-	ui_screen_size(&w, &h);
+	ui_monitor_size(&w, &h);
 	if (!(full = ui_window(_("Slide Show"), w, h, 0)))
 		return;
 	full->on_resize = sized, full->on_destroy = gone, full->on_key = scene_key;

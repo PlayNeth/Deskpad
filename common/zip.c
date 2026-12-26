@@ -249,15 +249,21 @@ void zip_put(ZipOut *z, const char *text) { zip_write(z, text, strlen(text)); }
 
 void zip_printf(ZipOut *z, const char *fmt, ...)
 {
-	char b[4096];   /* (longer than any of ours: a document's own text goes by zip_text) */
+	char b[1024], *big = NULL;
 	va_list ap;
 	va_start(ap, fmt);
 	int n = vsnprintf(b, sizeof b, fmt, ap);
 	va_end(ap);
-	if (n < 0 || n >= (int)sizeof b)
+	if (n >= (int)sizeof b && (big = malloc((size_t)n + 1))) {   /* (longer than most) */
+		va_start(ap, fmt);
+		vsnprintf(big, (size_t)n + 1, fmt, ap);
+		va_end(ap);
+	}
+	if (n < 0 || (n >= (int)sizeof b && !big))
 		z->bad = 1;
 	else
-		zip_write(z, b, (size_t)n);
+		zip_write(z, big ? big : b, (size_t)n);
+	free(big);
 }
 
 const char *zip_letter(char c)

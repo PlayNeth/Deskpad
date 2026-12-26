@@ -877,7 +877,7 @@ int main(int argc, char **argv)
 	clip_init(ui_display());
 	ui_event_hook(hook);
 	int w, h;
-	ui_screen_size(&w, &h);
+	ui_monitor_size(&w, &h);
 	win = ui_window("Deskpad Sheet", w > 1040 ? 980 : w - 60, h > 780 ? 680 : h - 110, 0);
 	if (!win)
 		return 1;

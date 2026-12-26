@@ -463,7 +463,7 @@ static void fit_window(double zoom)
 		if (vw < 1) vw = 1;
 		if (vh < 1) vh = 1;
 		int sw, sh;
-		ui_screen_size(&sw, &sh);
+		ui_monitor_size(&sw, &sh);
 		double k = fmin(1.0, fmin(sw * 0.85 / vw, (sh * 0.85 - 100) / vh));
 		vw = (int)(vw * k), vh = (int)(vh * k);
 		if (vw < 1) vw = 1;
