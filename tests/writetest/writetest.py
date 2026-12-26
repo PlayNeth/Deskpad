@@ -136,6 +136,22 @@ with zipfile.ZipFile("list2.docx") as z:
         say("a list's first line further in is saved as hanging by less than nothing")
 want("a list from .docx again", run("list2.docx"), *whole)
 
+# one cut short between two of its tags: what's there is read, and it's said
+def cut(path, part, at):
+    with zipfile.ZipFile(path) as z, zipfile.ZipFile("cut" + path[-5:], "w") as o:
+        for n in z.namelist():
+            t = z.read(n).decode()
+            o.writestr(n, t[:t.rindex(at)] if n == part else t)
+
+
+cut("rows.docx", "word/document.xml", "<w:sectPr")
+want("a .docx cut short", run("cut.docx"), "a\tb\nc\td", "damaged")
+for f, part, at in (("names.odt", "content.xml", "</office:text"), ("names.odt", "styles.xml", "</office:master-styles")):
+    cut(f, part, at)
+    want("an .odt cut short", run("cut" + f[-5:]), "seen", "damaged")
+if "damaged" in run("rows.docx") + run("names.odt") + run("list.docx") + run("list.odt"):
+    say("what's whole is taken for damaged")
+
 # a text file whose lines don't all end alike: each keeps its own
 for i, t in enumerate((b"one\r\ntwo\nthree\r\n\n\r\nlast", b"one\ntwo\r\nthree\n", b"one\r\ntwo\r\n")):
     open("ends.txt", "wb").write(t)

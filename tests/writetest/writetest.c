@@ -56,7 +56,7 @@ int main(int argc, char **argv)
 			printf("%s%d", c ? "" : " places ", t->cell[c].valign);
 		puts("");
 	}
-	printf("tables %d, hidden text %s\n", d->ntable, d->lost & LOST_UNSEEN ? "lost" : "none");
+	printf("tables %d, hidden text %s%s\n", d->ntable, d->lost & LOST_UNSEEN ? "lost" : "none", d->broken ? ", damaged" : "");
 	const char *e = argc > 2 ? strrchr(argv[2], '.') : NULL;
 	int bad = e && file_save(d, argv[2], !strcmp(e, ".odt") ? FILE_ODT : !strcmp(e, ".rtf") ? FILE_RTF : !strcmp(e, ".txt") ? FILE_TXT : FILE_DOCX);
 	doc_free(d), lay_free();

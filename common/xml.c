@@ -109,6 +109,7 @@ static int tag(Xml *x)
 		while (*p && !blank(*p))
 			p++;
 		*p = 0;
+		x->open -= x->open > 0;
 		return XML_END;
 	}
 	if (e > p && e[-1] == '/')
@@ -147,20 +148,21 @@ static int tag(Xml *x)
 		if (p[1] && !blank(p[1]))
 			return XML_BAD;
 	}
+	x->open++;
 	return XML_START;
 }
 
 int xml_next(Xml *x)
 {
 	if (x->closing) {
-		x->closing = 0;
+		x->closing = 0, x->open--;
 		return XML_END;
 	}
 	for (;;) {
 		while (x->len - x->pos < 9 && fill(x))
 			;
 		if (x->pos == x->len)
-			return XML_DONE;
+			return x->open ? XML_BAD : XML_DONE;
 		char *p = x->buf + x->pos;
 		size_t have = x->len - x->pos;
 		if (*p != '<') {

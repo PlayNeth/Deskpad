@@ -11,7 +11,7 @@ typedef struct {
 	void *arg;
 	char *buf;
 	size_t cap, pos, len;
-	int eof, closing;
+	int eof, closing, open;     /* (open: how many elements we're in) */
 	char *name;                 /* (a tag's, with its prefix) */
 	struct { char *k, *v; } at[XML_ATTRS];
 	int nat;
@@ -20,7 +20,7 @@ typedef struct {
 } Xml;
 
 int xml_open(Xml *x, size_t (*read)(void *, char *, size_t), void *arg);
-int xml_next(Xml *x);
+int xml_next(Xml *x);          /* (XML_BAD at the end too, when some of its elements are still open: it's been cut short) */
 const char *xml_attr(const Xml *x, const char *k);   /* (NULL: not there) */
 void xml_close(Xml *x);
 static inline const char *xml_local(const char *name)   /* (a tag's or an attribute's, without its prefix) */
