@@ -479,7 +479,7 @@ static void saved_now(int ok, void *arg)
 	if (!ok || !dv)
 		return;
 	Doc *d = np_doc(dv->uw);
-	if (!d || !*d->path)
+	if (!d || !*d->path || !dev_can(dv, pending.what))   /* (saved as something else that has no such command) */
 		return;
 	char cmd[4096];
 	expand(doc_cmd(d, pending.what), d->path, cmd, sizeof cmd);
