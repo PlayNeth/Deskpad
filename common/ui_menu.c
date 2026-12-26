@@ -437,6 +437,12 @@ void ui_pmenu_event(XEvent *e)
 	Menu *m = menu_inside(sub, rx, ry) ? sub : top;   /* (the submenu lies over the menu where they meet) */
 	int lx = ui_rtl ? m->w - 1 - (rx - m->x) : rx - m->x;   /* (right to left: across it from its right) */
 	int inside = menu_inside(m, rx, ry), i = inside ? pmenu_at(m, lx, ry - m->y) : -1;
+	/* (the button that opened it let go of where it was pressed: a menu with no room beside the pointer lies under it, and
+	   nothing in it has been chosen) */
+	int still = abs(rx - ui_pmenu.from_x) <= 4 && abs(ry - ui_pmenu.from_y) <= 4;
+	int opening = ui_pmenu.held && still && e->type == ButtonRelease;
+	if (!still || e->type != MotionNotify)
+		ui_pmenu.held = 0;
 	if (e->type == MotionNotify) {
 		if (!inside)   /* (off both: what's lit stays, as Windows' did, except in the submenu) */
 			i = -1, m = sub->win ? sub : top;
@@ -454,7 +460,7 @@ void ui_pmenu_event(XEvent *e)
 		}
 	} else if (e->type == ButtonPress && !inside)
 		ui_pmenu_close();   /* (outside: just closes; the click on the menu bar item that opened it too) */
-	else if (e->type == ButtonRelease && e->xbutton.button <= Button3 && inside && i >= 0)   /* (the wheel turned over it chooses nothing) */
+	else if (e->type == ButtonRelease && e->xbutton.button <= Button3 && inside && i >= 0 && !opening)   /* (the wheel turned over it chooses nothing) */
 		pmenu_choose(m, i);
 }
 
@@ -464,6 +470,12 @@ void ui_menu(UiWindow *uw, const UiMenuItem *items, int n, int x_root, int y_roo
 	ui_pmenu.owner = uw;
 	ui_pmenu.cb = cb;
 	ui_pmenu.sub_of = -1;
+	Window r, c;
+	int px = 0, py = 0, wx, wy;
+	unsigned mask = 0;
+	XQueryPointer(ui_dpy, DefaultRootWindow(ui_dpy), &r, &c, &px, &py, &wx, &wy, &mask);
+	ui_pmenu.held = (mask & (Button1Mask | Button2Mask | Button3Mask)) != 0;
+	ui_pmenu.from_x = dlx(px), ui_pmenu.from_y = dlx(py);
 	/* (the letters underlined when it's opened by a key, or from a window where Alt's been used) */
 	ui_pmenu.m[0].cues = !ui_keys_hide || ui_keys_by_key || (uw && uw->cues);
 	menu_place(&ui_pmenu.m[0], items, n, x_root, y_root, 0);

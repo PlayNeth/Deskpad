@@ -49,6 +49,7 @@ struct UiPmenu {
 	UiWindow *owner;
 	Widget *bar;               /* the menu bar it dropped from, or NULL */
 	void (*cb)(UiWindow *uw, int id);
+	int held, from_x, from_y;  /* (opened with a button down, the pointer there and not gone on yet) */
 };
 
 /* where everything in a list goes, for the view it's in */
