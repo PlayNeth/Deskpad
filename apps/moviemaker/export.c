@@ -5,6 +5,7 @@
 #include "mm.h"
 #include "browse.h"
 #include "config.h"
+#include "util.h"
 
 #include <X11/Xutil.h>
 #include <limits.h>
@@ -253,6 +254,20 @@ static void hw_changed(Widget *w)
 		want_hw = hw_of_row[d_hw->value];
 }
 
+/* the name typed as a file of the format: its extension on it, in place of another format's (what's after a dot that
+   isn't one is the name's own: "Trip 2.5") */
+static void name_as(int f, char *out, size_t n)
+{
+	snprintf(out, n, "%.500s", d_name->text);
+	char *dot = strrchr(out, '.');
+	for (int i = 0; dot && *dot && i < MM_FORMAT_COUNT; i++)
+		if (!strcasecmp(dot, mm_format_ext((MmFormat)i)))
+			*dot = 0;
+	size_t k = strlen(out);
+	if (k)
+		snprintf(out + k, n - k, "%s", mm_format_ext((MmFormat)f));
+}
+
 static void update_info(void)
 {
 	int f = chosen_format();
@@ -270,17 +285,10 @@ static void update_info(void)
 		else
 			snprintf(t, sizeof t, _("Audio: 48,000 Hz, stereo    Length: %s"), l);
 		/* (the name's extension follows the format) */
-		char name[512];
-		snprintf(name, sizeof name, "%s", d_name->text);
-		char *dot = strrchr(name, '.');
-		if (dot)
-			*dot = 0;
-		if (*name) {
-			char nn[600];
-			snprintf(nn, sizeof nn, "%s%s", name, f == MM_PNG_SEQ ? "" : mm_format_ext((MmFormat)f));
-			if (strcmp(nn, d_name->text))
-				ui_set_text(d_name, nn);
-		}
+		char name[600];
+		name_as(f, name, sizeof name);
+		if (strcmp(name, d_name->text))
+			ui_set_text(d_name, name);
 	}
 	ui_set_text(d_info, t);
 	d_size->disabled = d_quality->disabled = f < 0 || !mm_format_has_video((MmFormat)f);
@@ -313,20 +321,21 @@ static void dlg_gone(UiWindow *u)
 	dlg = NULL;
 }
 
-static void render_clicked(Widget *w)
+/* where it's to go: the folder and the name there, the format's extension on it */
+static void target_path(int f, char *out, size_t n)
 {
-	(void)w;
+	char name[600];
+	name_as(f, name, sizeof name);
+	snprintf(out, n, "%s/%s", d_folder->text, name);
+}
+
+static void render_begin(void)
+{
 	int f = chosen_format();
-	if (f < 0 || !*d_name->text || !*d_folder->text)
-		return;
-	if (project_length() <= 0) {
-		ui_message(_("Render As"), _("There's nothing on the timeline to render."));
-		return;
-	}
 	Job *j = calloc(1, sizeof *j);
 	if (!j)
 		return;
-	snprintf(j->path, sizeof j->path, "%s/%s", d_folder->text, d_name->text);
+	target_path(f, j->path, sizeof j->path);
 	j->s.format = (MmFormat)f;
 	out_size(&j->s.w, &j->s.h);
 	j->s.fps_num = P.fps_num, j->s.fps_den = P.fps_den;
@@ -365,10 +374,49 @@ static void render_clicked(Widget *w)
 	ui_timer(200, job_poll, NULL);
 }
 
+static void replace_answered(int yes, void *arg)
+{
+	(void)arg;
+	if (yes && dlg && !job && chosen_format() >= 0)
+		render_begin();
+}
+
+static void render_clicked(Widget *w)
+{
+	(void)w;
+	int f = chosen_format();
+	if (f < 0 || !*d_name->text || !*d_folder->text)
+		return;
+	if (project_length() <= 0) {
+		ui_message(_("Render As"), _("There's nothing on the timeline to render."));
+		return;
+	}
+	char path[PATH_MAX], first[PATH_MAX + 16], q[1024];
+	target_path(f, path, sizeof path);
+	snprintf(first, sizeof first, "%s%s", path, f == MM_PNG_SEQ ? "/000001.png" : "");   /* (a sequence's: in its folder) */
+	if (access(first, F_OK) != 0) {
+		render_begin();
+		return;
+	}
+	snprintf(q, sizeof q, _("%s already exists.\nDo you want to replace it?"), path_name(path));
+	ui_confirm(_("Render As"), q, "dialog-warning", _("Yes"), _("No"), replace_answered, NULL);
+}
+
 static void cancel_clicked(Widget *w)
 {
 	(void)w;
 	ui_close(dlg);
+}
+
+void export_free(void)
+{
+	if (!job)
+		return;
+	job->cancel = 1;
+	pthread_join(job->thr, NULL);
+	project_snapshot_free(job->p);
+	free(job);
+	job = NULL;
 }
 
 void export_dialog(UiWindow *owner)

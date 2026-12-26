@@ -376,7 +376,7 @@ static void remove_output(MmExport *e)
 	}
 	if (e->s.format != MM_PNG_SEQ || !e->path)
 		return;
-	for (int64_t i = 1; i <= e->vcount + 1; i++) {
+	for (int64_t i = 1; i <= e->vcount; i++) {
 		char name[8192];
 		snprintf(name, sizeof name, "%s/%06lld.png", e->path, (long long)i);
 		unlink(name);
