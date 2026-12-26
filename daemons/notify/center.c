@@ -384,7 +384,7 @@ static void tile_clicked(int t)
 		keepawake_set(!tile_on[t], 0);
 		break;
 	case T_NET: {
-		const char *const argv[] = {"deskpad-connections", NULL};
+		const char *const argv[] = {"deskpad-connections", "network", NULL};
 		panel_close();
 		launch(argv);
 		break;
@@ -812,9 +812,11 @@ static int panel_event(XEvent *e)
 			return 1;
 		}
 		int what = at(x, y, &which, &onx);
+		if (e->xbutton.button != Button1)   /* (nothing's pressed by the others: the right one's work is done as it's let go) */
+			return 1;
 		if (what == AT_TILE && tile_ok[which])
 			pressed_tile = which;
-		else if (what == AT_BRIGHT && e->xbutton.button == Button1) {
+		else if (what == AT_BRIGHT) {
 			dragging_bright = 1;
 			bright_to(x);
 		}

@@ -7672,7 +7672,7 @@ msgstr ""
 msgid "Quick actions"
 msgstr ""
 
-#: daemons/notify/center.c:897
+#: daemons/notify/center.c:899
 msgid "Action Center"
 msgstr ""
 
