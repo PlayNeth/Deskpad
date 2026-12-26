@@ -246,29 +246,10 @@ static void fill_chars(void)
 
 /* ---------- the grid ---------- */
 
-static int encode(uint32_t c, char *out)
-{
-	if (c < 0x80) {
-		out[0] = (char)c;
-		return 1;
-	}
-	if (c < 0x800) {
-		out[0] = (char)(0xc0 | c >> 6), out[1] = (char)(0x80 | (c & 63));
-		return 2;
-	}
-	if (c < 0x10000) {
-		out[0] = (char)(0xe0 | c >> 12), out[1] = (char)(0x80 | (c >> 6 & 63)), out[2] = (char)(0x80 | (c & 63));
-		return 3;
-	}
-	out[0] = (char)(0xf0 | c >> 18), out[1] = (char)(0x80 | (c >> 12 & 63)), out[2] = (char)(0x80 | (c >> 6 & 63));
-	out[3] = (char)(0x80 | (c & 63));
-	return 4;
-}
-
 static void glyph(BFont *f, Surface *s, uint32_t c, int x, int y, int w, int h, RGB col)
 {
 	char u[5];
-	int n = encode(c, u);
+	int n = utf8_put(c, u);
 	u[n] = 0;
 	int gw = font_width(f, u, n);
 	font_draw(f, s, x + (w - gw) / 2, y + (h - font_height(f)) / 2 + font_ascent(f), col, u, n);
@@ -357,7 +338,7 @@ static void add_to_copy(void)
 	if (sel < 0 || sel >= nchars)
 		return;
 	char u[5];
-	int n = encode(chars[sel], u);
+	int n = utf8_put(chars[sel], u);
 	u[n] = 0;
 	if (strlen(copy_e->text) + (size_t)n < sizeof copy_e->text - 1) {
 		strcat(copy_e->text, u);

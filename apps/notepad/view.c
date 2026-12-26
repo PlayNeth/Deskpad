@@ -10,6 +10,7 @@
 #include "notepad.h"
 #include "clip.h"
 #include "proof.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <stdint.h>
@@ -69,16 +70,7 @@ static int char_w(View *v, unsigned cp)
 	if (cp < 0x10000 && v->adv[cp] >= 0)
 		return v->adv[cp];
 	char s[8];
-	int n = 0;
-	if (cp < 0x80)
-		s[n++] = (char)cp;
-	else if (cp < 0x800)
-		s[n++] = (char)(0xc0 | cp >> 6), s[n++] = (char)(0x80 | (cp & 0x3f));
-	else if (cp < 0x10000)
-		s[n++] = (char)(0xe0 | cp >> 12), s[n++] = (char)(0x80 | (cp >> 6 & 0x3f)), s[n++] = (char)(0x80 | (cp & 0x3f));
-	else
-		s[n++] = (char)(0xf0 | cp >> 18), s[n++] = (char)(0x80 | (cp >> 12 & 0x3f)), s[n++] = (char)(0x80 | (cp >> 6 & 0x3f)),
-		s[n++] = (char)(0x80 | (cp & 0x3f));
+	int n = utf8_put(cp, s);
 	int w = cp < 0x20 ? 0 : font_width(v->f, s, n);
 	if (cp >= 0x300 && cp < 0x370)
 		w = 0;   /* (combining marks: on the letter before) */
