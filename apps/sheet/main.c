@@ -366,8 +366,7 @@ static void update_title(void)
 {
 	static char was[PATH_MAX + 64];
 	char t[PATH_MAX + 64];
-	const char *b = strrchr(path, '/');
-	snprintf(t, sizeof t, "%s%s - Deskpad Sheet", book_changed(book) ? "*" : "", *path ? b ? b + 1 : path : _("Untitled"));
+	snprintf(t, sizeof t, "%s%s - Deskpad Sheet", book_changed(book) ? "*" : "", *path ? path_name(path) : _("Untitled"));
 	if (strcmp(t, was)) {
 		snprintf(was, sizeof was, "%s", t);
 		XStoreName(ui_display(), win->xwin, t);
@@ -540,10 +539,9 @@ static void save_as(void)
 	char dir[PATH_MAX], name[NAME_MAX + 8];
 	const char *types[FILE_KINDS] = {_("OpenDocument Spreadsheet (*.ods)"), _("Excel Workbook (*.xlsx)"), _("Text with Separators (*.csv)")};
 	static const char *const exts[FILE_KINDS] = {".ods", ".xlsx", ".csv"};
-	const char *b = strrchr(path, '/');
 	works_place(path, dir, sizeof dir);
 	if (*path)
-		snprintf(name, sizeof name, "%.255s", b ? b + 1 : path);
+		snprintf(name, sizeof name, "%.255s", path_name(path));
 	else
 		snprintf(name, sizeof name, "%s.ods", _("Spreadsheet"));
 	file_save_as(win, dir, name, types, exts, FILE_KINDS, kind, saved_as);
@@ -646,11 +644,9 @@ static void left_answer(int yes, void *arg)
 static void look_left(void)
 {
 	char t[PATH_MAX + 200];
-	const char *b;
 	if (!recover_look(left, sizeof left, left_of, sizeof left_of, &left_lost))
 		return;
-	b = strrchr(left_of, '/');
-	snprintf(t, sizeof t, _("Deskpad Sheet was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"), *left_of ? b ? b + 1 : left_of : _("Untitled"));
+	snprintf(t, sizeof t, _("Deskpad Sheet was cut off before \"%s\" was saved, but a copy of it was kept. Open the copy?"), *left_of ? path_name(left_of) : _("Untitled"));
 	ui_confirm(_("Deskpad Sheet"), t, "dialog-question", _("Yes"), _("No"), left_answer, NULL);
 }
 
