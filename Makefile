@@ -218,9 +218,9 @@ LAYERDIR ?= $(PREFIX)/share/vulkan/implicit_layer.d
 SHIM_CFLAGS = $(CFLAGS) -fPIC -fvisibility=hidden -Wall -Wextra
 games-libs: $(GAMES_LIBS)
 # (the dlsym hook must compile to a tail jump: see gl_shim.c)
-libdeskpad_gl.so: daemons/games/gl_shim.c
+libdeskpad_gl.so: daemons/games/gl_shim.c daemons/games/pace.h
 	$(CC) $(CPPFLAGS) $(SHIM_CFLAGS) -foptimize-sibling-calls $(LDFLAGS) -shared -o $@ $< -ldl -lpthread
-libVkLayer_deskpad.so: daemons/games/vk_layer.c
+libVkLayer_deskpad.so: daemons/games/vk_layer.c daemons/games/pace.h
 	$(CC) $(CPPFLAGS) $(SHIM_CFLAGS) $(LDFLAGS) -shared -o $@ $< -lpthread
 deskpad-run: daemons/games/run.o common/games.o common/config.o
 	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $^
