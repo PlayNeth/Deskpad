@@ -7,6 +7,7 @@
 #include "browse.h"
 #include "config.h"
 #include "i18n.h"
+#include "sys.h"
 
 #include <X11/Xutil.h>
 #include <dirent.h>
@@ -123,7 +124,7 @@ static void bs_ok(Widget *w)
 	UiWindow *owner = bs_owner;
 	ui_close(bs_win);
 	if (owner)
-		np_doc_changed(owner);   /* (its toolbar: what can be built now) */
+		np_relayout(owner);   /* (its toolbar: what can be built now) */
 }
 
 static void bs_cancel(Widget *w)
@@ -478,12 +479,7 @@ static void tp_open_dir(Widget *w)
 	char dir[PATH_MAX];
 	user_templates_dir(dir, sizeof dir);
 	config_make_dirs(dir, 0755, 0755);
-	if (fork() == 0) {
-		setsid();
-		execlp("deskpad-explorer", "deskpad-explorer", dir, (char *)NULL);
-		execlp("xdg-open", "xdg-open", dir, (char *)NULL);
-		_exit(127);
-	}
+	sys_spawn((char *[]){config_in_path("deskpad-explorer") ? "deskpad-explorer" : "xdg-open", dir, NULL});
 }
 
 static void tp_ok(Widget *w)

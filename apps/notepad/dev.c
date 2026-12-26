@@ -9,6 +9,7 @@
 #include "browse.h"
 #include "config.h"
 #include "i18n.h"
+#include "sys.h"
 #include "toolband.h"
 
 #include <X11/Xutil.h>
@@ -2113,12 +2114,7 @@ void dev_files_op(Dev *dv, int what)
 			dir_of(r->path, dir, sizeof dir);
 		else
 			snprintf(dir, sizeof dir, "%s", dv->root);
-		if (fork() == 0) {
-			setsid();
-			execlp("deskpad-explorer", "deskpad-explorer", dir, (char *)NULL);
-			execlp("xdg-open", "xdg-open", dir, (char *)NULL);
-			_exit(127);
-		}
+		sys_spawn((char *[]){config_in_path("deskpad-explorer") ? "deskpad-explorer" : "xdg-open", dir, NULL});
 	} else if (what == 7)
 		files_fill(dv);
 }
