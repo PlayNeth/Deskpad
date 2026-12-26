@@ -470,7 +470,9 @@ static int alloc_slots(Media *m, int w, int h)
 				shmctl(s->shmid, IPC_RMID, NULL);
 				s->shmid = -1;
 				s->px = NULL;
-			}
+			} else
+				shmctl(s->shmid, IPC_RMID, NULL);   /* (gone with its last user, however this ends: Linux still lets
+				                                       the X server attach it) */
 		}
 		if (!s->px) {
 			s->px = aligned_alloc(64, (size + 63) & ~(size_t)63);
@@ -487,10 +489,9 @@ static void free_slots(Media *m)
 		MediaSlot *s = &m->slots[i];
 		if (!s->px)
 			continue;
-		if (s->shmid >= 0) {
+		if (s->shmid >= 0)
 			shmdt(s->px);
-			shmctl(s->shmid, IPC_RMID, NULL);
-		} else
+		else
 			free(s->px);
 		s->px = NULL;
 	}
