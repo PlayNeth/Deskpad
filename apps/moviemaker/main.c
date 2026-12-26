@@ -637,11 +637,11 @@ static void meter_tick(void *arg)
 		meter[c] = pk[c] > meter[c] * 0.82f ? pk[c] : meter[c] * 0.82f;   /* (falling back gently) */
 		meter_hold[c] = pk[c] > meter_hold[c] ? pk[c] : meter_hold[c];
 	}
-	ui_damage(master);
 	if (play_running())
 		ui_timer(50, meter_tick, NULL);
 	else
 		meter[0] = meter[1] = 0;
+	ui_damage(master);
 }
 
 /* ---------- the toolbar ---------- */
@@ -696,8 +696,8 @@ static int band_event(Widget *w, XEvent *e)
 	if (e->type == ButtonPress && e->xbutton.button == Button1) {
 		b_pressed = band_at(e->xbutton.x);
 		ui_damage(band);
-	} else if (e->type == MotionNotify) {
-		int h = band_at(e->xmotion.x);
+	} else if (e->type == MotionNotify || (e->type == LeaveNotify && b_hover >= 0)) {
+		int h = e->type == MotionNotify ? band_at(e->xmotion.x) : -1;
 		if (h != b_hover) {
 			b_hover = h;
 			ui_damage(band);
@@ -999,6 +999,7 @@ void mm_play(int on)
 		if (play_sound_error())   /* (playing on, silent: said why, in the status bar) */
 			mm_status(play_sound_error());
 		meter_hold[0] = meter_hold[1] = 0;
+		ui_timer_cancel(meter_tick, NULL);
 		ui_timer(50, meter_tick, NULL);
 	}
 	ui_damage(tlw);
