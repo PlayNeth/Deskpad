@@ -30,7 +30,7 @@ struct Pdf {
 	Obj trailer;
 	int table, rebuilt, version;     /* (table: 1 the newest one's in words, 0 a stream) */
 	Chunk *mem;
-	PdfPage *page; int npage;
+	PdfPage *page; int npage, seen;  /* (seen: how many places in their tree have been looked at) */
 	Mark *mark; int nmark, at; unsigned ids;
 	char *password;
 	int on, nkey, owner, perms, streams, strings, meta, rev;   /* (encrypted: how the streams and the strings are) */
@@ -1156,7 +1156,7 @@ char *pdf_text(const Obj *o)
 
 static int leaf(Pdf *p, int num, double box[4], double crop[4], int hasbox, int hascrop, int turn, int deep)
 {
-	if (deep > 60 || num <= 0 || num >= p->nx)
+	if (deep > 60 || num <= 0 || num >= p->nx || ++p->seen > 2 * p->nx + 64)   /* (one that's in many places, each of them in many, would never end) */
 		return 0;
 	Obj *d = pdf_obj(p, num);
 	if (d->t != P_DICT || p->busy[num])
@@ -1195,7 +1195,7 @@ int pdf_pages(Pdf *p)
 	if (p->npage < 0) {
 		double z[4] = {0};
 		Obj *r = pdf_raw(p, pdf_root(p), "Pages");
-		p->npage = 0;
+		p->npage = p->seen = 0;
 		if (r && r->t == P_REF)
 			leaf(p, r->ref.num, z, z, 0, 0, 0, 0);
 	}
@@ -1642,7 +1642,7 @@ static int load(Pdf *p)
 			for (int i = 1; i < p->nx; i++)
 				if (pdf_name_is(pdf_at(p, pdf_obj(p, i), "Type"), "Page")) {
 					double z[4] = {0};
-					leaf(p, i, z, z, 0, 0, 0, 0);
+					p->seen = 0, leaf(p, i, z, z, 0, 0, 0, 0);
 				}
 		if (!p->npage)
 			return PDF_BAD;
