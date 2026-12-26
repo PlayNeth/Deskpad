@@ -1148,7 +1148,13 @@ char *pdf_text(const Obj *o)
 		for (int i = 0; i < n; i++)
 			if (s[i])
 				k += utf8(t + k, s[i] >= 0x18 && s[i] < 0x20 ? doc_low[s[i] - 0x18] : s[i] >= 0x80 && s[i] <= 0xa0 ? doc_high[s[i] - 0x80] : s[i]);
-	t[k] = 0;
+	int m = 0;
+	for (int i = 0; i < k; i++)   /* (its lines may end as Acrobat's do, with a return: ours never do) */
+		if (t[i] != '\r')
+			t[m++] = t[i];
+		else if (i + 1 == k || t[i + 1] != '\n')
+			t[m++] = '\n';
+	t[m] = 0;
 	return t;
 }
 
