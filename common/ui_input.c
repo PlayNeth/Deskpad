@@ -200,6 +200,8 @@ static void tab_key(UiWindow *uw, KeySym sym, int ctrl, int shift)
 		Widget *t = uw->sheet->tabs;
 		if (t->nitems > 0) {
 			t->value = (t->value + (shift ? t->nitems - 1 : 1)) % t->nitems;
+			if (uw->focus && !ui_visible(uw->focus))   /* (it was on the page that's gone) */
+				focus_to(uw, ui_focusable(t) ? t : NULL);
 			if (t->on_change)
 				t->on_change(t);
 		}
