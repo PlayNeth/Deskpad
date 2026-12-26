@@ -53,7 +53,7 @@ Shape shape_copy(const Shape *s)
 	if (n.chart)
 		n.chart->ref++;
 	if (s->alt)
-		n.alt = strcpy(grown(NULL, strlen(s->alt) + 1), s->alt);
+		n.alt = xstrdup(s->alt);
 	return n;
 }
 
@@ -61,7 +61,7 @@ ChartPart *chart_part(ChartDoc *c, const char *dir, const char *name, const char
 {
 	c->part = grown(c->part, (size_t)(c->npart + 1) * sizeof *c->part);
 	ChartPart *p = memset(&c->part[c->npart++], 0, sizeof *p);
-	p->dir = strcpy(grown(NULL, strlen(dir) + 1), dir), p->name = strcpy(grown(NULL, strlen(name) + 1), name), p->type = strcpy(grown(NULL, strlen(type) + 1), type);
+	p->dir = xstrdup(dir), p->name = xstrdup(name), p->type = xstrdup(type);
 	return p;
 }
 
