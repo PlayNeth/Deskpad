@@ -278,6 +278,7 @@ static void shared_strings(In *in)
 			}
 		}
 	}
+	in->bad |= k < 0 || f.bad;
 	xml_close(&x), zip_end(&f), free(t.p);
 }
 
@@ -686,8 +687,10 @@ static void sheet(In *in, const char *path, int slot)
 	ZipIn f;
 	Xml x;
 	int k;
-	if (zip_entry(&in->z, path, &f) != 0)
+	if (zip_entry(&in->z, path, &f) != 0) {   /* (one that's missing isn't an empty one) */
+		in->bad = 1;
 		return;
+	}
 	xml_open(&x, zip_read, &f);
 	while ((k = xml_next(&x)) > 0) {
 		if (cond_part(&in->cond, s.b, slot, &x, k))
