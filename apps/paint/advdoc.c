@@ -6,15 +6,20 @@
 #define _GNU_SOURCE
 #include "adv.h"
 #include "i18n.h"
+#include "image.h"
 #include "imgio.h"
 #include "ora.h"
 #include "psd.h"
 
+#include <errno.h>
+#include <limits.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #define TS COMP_TILE
 
@@ -94,7 +99,9 @@ Doc *doc_open(const char *path, char *err, size_t errn)
 		ci = psd_load(path, err, errn);
 	else {
 		Image im = {0};
-		if (imgio_load(path, &im, err, errn))
+		if (!strcasecmp(ext, "png") && !image_load(path, &im))   /* (what's see-through in it stays so) */
+			image_straight(&im);
+		else if (imgio_load(path, &im, err, errn))
 			return NULL;
 		ci = comp_new(im.w, im.h);
 		CompLayer *l = ci ? comp_insert(ci, 0, CL_PIXELS, _("Background")) : NULL;
@@ -119,6 +126,36 @@ Doc *doc_open(const char *path, char *err, size_t errn)
 	return d;
 }
 
+/* a PNG with see-through parts, which imgio_save's haven't: beside the file, then renamed over it */
+static int save_png(const char *path, const Image *im, char *err, size_t errn)
+{
+	char real[PATH_MAX], tmp[PATH_MAX + 32];
+	const char *to = realpath(path, real) ? real : path;   /* (a link: what it points at) */
+	struct stat st;
+	int had = stat(to, &st) == 0, ok = 0;
+	size_t n = 0;
+	uint8_t *png = image_png(im->px, im->w, im->h, &n);
+	if (!png) {
+		snprintf(err, errn, "%s", _("There isn't enough memory to save the picture."));
+		return -1;
+	}
+	snprintf(tmp, sizeof tmp, "%s.~%d", to, (int)getpid());
+	FILE *f = fopen(tmp, "wbe");
+	if (f) {
+		if (had)
+			(void)!fchmod(fileno(f), st.st_mode & 07777);
+		ok = fwrite(png, 1, n, f) == n;
+		ok = fclose(f) == 0 && ok && rename(tmp, to) == 0;
+	}
+	if (!ok) {
+		snprintf(err, errn, "%s", strerror(errno));
+		if (f)
+			unlink(tmp);
+	}
+	free(png);
+	return ok ? 0 : -1;
+}
+
 int doc_save(Doc *d, const char *path, int *flattened, char *err, size_t errn)
 {
 	const char *ext = ext_of(path);
@@ -135,9 +172,14 @@ int doc_save(Doc *d, const char *path, int *flattened, char *err, size_t errn)
 			snprintf(err, errn, "%s", _("There isn't enough memory to save the picture."));
 			return -1;
 		}
-		int jpeg = !strcasecmp(ext, "jpg") || !strcasecmp(ext, "jpeg") || !strcasecmp(ext, "bmp");
-		comp_flatten(d->ci, 0, 0, w, h, im.px, w, jpeg ? 0xffffff : -1);   /* (no transparency there: on white) */
-		r = imgio_save(path, &im, 90, err, errn);
+		int through = 0;
+		if (!strcasecmp(ext, "png")) {
+			comp_flatten(d->ci, 0, 0, w, h, im.px, w, -1);
+			for (size_t i = 0; !through && i < (size_t)w * (size_t)h; i++)
+				through = im.px[i] >> 24 != 255;
+		} else   /* (no transparency there: on white) */
+			comp_flatten(d->ci, 0, 0, w, h, im.px, w, 0xffffff);
+		r = through ? save_png(path, &im, err, errn) : imgio_save(path, &im, 90, err, errn);
 		img_free(&im);
 		*flattened = comp_count(d->ci) > 1;
 	}
