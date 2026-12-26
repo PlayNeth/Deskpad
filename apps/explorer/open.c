@@ -22,23 +22,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-void explorer_launch(char *const argv[], const char *dir)
-{
-	pid_t p = fork();
-	if (p == 0) {   /* (a double fork: nothing left to wait for, nothing inherited to wait on) */
-		if (fork() == 0) {
-			setsid();
-			if (dir && chdir(dir) != 0)
-				_exit(126);
-			execvp(argv[0], argv);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
-			;
-}
+void explorer_launch(char *const argv[], const char *dir) { sys_spawn_in(argv, dir, NULL, NULL); }
 
 /* archives (zip, 7z, rar, tar...): by their names' endings, for the menu's Extract Here and Extract To */
 int archive_is(const char *name)

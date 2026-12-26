@@ -13,13 +13,17 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-void sys_spawn(char *const argv[])
+int sys_spawn_in(char *const argv[], const char *dir, void (*ready)(void *arg), void *arg)
 {
 	pid_t p = fork();
 	if (p == 0) {   /* (a double fork: nothing left to wait for, nothing inherited to wait on) */
 		if (fork() == 0) {
 			setsid();
 			signal(SIGPIPE, SIG_DFL), signal(SIGCHLD, SIG_DFL);   /* (ignored here, maybe: not in what's started, nor in all it starts) */
+			if (ready)
+				ready(arg);
+			if (dir && chdir(dir) != 0)
+				_exit(126);
 			execvp(argv[0], argv);
 			_exit(127);
 		}
@@ -28,7 +32,10 @@ void sys_spawn(char *const argv[])
 	if (p > 0)
 		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
 			;
+	return p > 0 ? 0 : -1;
 }
+
+void sys_spawn(char *const argv[]) { sys_spawn_in(argv, NULL, NULL, NULL); }
 
 void argv_free(char **argv)
 {

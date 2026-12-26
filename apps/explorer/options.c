@@ -6,6 +6,7 @@
  *             prefix = ~/Games/wine     (WINEPREFIX; empty: Wine's own, ~/.wine) */
 #define _GNU_SOURCE
 #include "explorer.h"
+#include "sys.h"
 
 #include <errno.h>
 #include <limits.h>
@@ -95,6 +96,12 @@ static int command_found(const char *cmd)
 	return 0;
 }
 
+static void in_prefix(void *arg)
+{
+	if (*(const char *)arg)
+		setenv("WINEPREFIX", arg, 1);
+}
+
 int windows_run(const char *path, int kind, char *err, size_t en)
 {
 	if (err && en)
@@ -122,21 +129,5 @@ int windows_run(const char *path, int kind, char *err, size_t en)
 	char *argv[] = {"/bin/sh", "-c", script, "deskpad-explorer", (char *)path, NULL};
 	char wp[PATH_MAX];
 	expand_home(prefix, wp, sizeof wp);
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			if (*wp)
-				setenv("WINEPREFIX", wp, 1);
-			if (chdir(dir) != 0)
-				_exit(126);
-			execv(argv[0], argv);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
-			;
-	return p > 0 ? 0 : -1;
+	return sys_spawn_in(argv, dir, in_prefix, wp);
 }

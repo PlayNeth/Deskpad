@@ -11,6 +11,7 @@
 #define _GNU_SOURCE
 #include "cpl.h"
 #include "games.h"
+#include "sys.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -175,21 +176,13 @@ static void details_edited(Widget *wd)
 
 /* ---------- starting a program with the settings ---------- */
 
+static void with_settings(void *arg) { games_apply_env(arg); }
+
 static void start_with(const char *cmd)
 {
 	GameSettings s = *settings();   /* (the ones shown now, saved or not) */
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			games_apply_env(&s);
-			execl("/bin/sh", "sh", "-c", cmd, (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		waitpid(p, NULL, 0);
+	char *argv[] = {"/bin/sh", "-c", (char *)cmd, NULL};
+	sys_spawn_in(argv, NULL, with_settings, &s);
 }
 
 static void launch(Widget *wd)

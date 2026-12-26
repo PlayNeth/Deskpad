@@ -176,7 +176,6 @@ extern Widget *tabs;
 enum { TAB_APPS, TAB_PROCS, TAB_PERF, TAB_SENSORS };
 void status_update(void);
 void new_task(void);
-void launch(char *const argv[]);    /* (not waited for) */
 void size_text(char *out, size_t n, double bytes);    /* "1.4 GB" */
 void rate_text(char *out, size_t n, double bps);      /* "12.5 Mbps" (bits) */
 void graph_draw(Surface *s, int x, int y, int w, int h, const Hist *a, const Hist *b, float top, int grid_tick);

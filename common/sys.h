@@ -6,6 +6,9 @@
 
 /* started on its own: not waited for, and it goes on when this one ends (argv[0] is looked for in PATH) */
 void sys_spawn(char *const argv[]);
+/* the same in a folder (NULL: this one's), once ready(arg) has been called in what's to become it (its environment):
+   0 when it could be tried */
+int sys_spawn_in(char *const argv[], const char *dir, void (*ready)(void *arg), void *arg);
 void argv_free(char **argv);                              /* (one that's all malloc'd, and what's in it) */
 int sys_read_int(const char *path);                       /* (a file's number; -1: there's none) */
 /* one of the lines the kernel says a device's change with (KEY=value, each ended by a 0); NULL: it hasn't that one */

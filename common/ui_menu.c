@@ -1,5 +1,6 @@
 /* The toolkit's popup menus: a menu and the submenu open beside it, drawn, moved through and chosen from. */
 #include "monitors.h"
+#include "sys.h"
 #include "ui_internal.h"
 
 #include <X11/keysym.h>
@@ -35,20 +36,16 @@ static const char *help_topic(int keys)
 	return keys ? NULL : "programs";
 }
 
+static void scaled(void *arg)   /* (a program that isn't scaled says so for itself: Help is) */
+{
+	(void)arg;
+	unsetenv("DESKPAD_UNSCALED");
+}
+
 void ui_help(const char *topic)
 {
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			unsetenv("DESKPAD_UNSCALED");   /* (a program that isn't scaled says so for itself: Help is) */
-			execlp("deskpad-help", "deskpad-help", topic, (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		waitpid(p, NULL, 0);
+	char *argv[] = {"deskpad-help", (char *)topic, NULL};
+	sys_spawn_in(argv, NULL, scaled, NULL);
 }
 
 #define MENU_ROW menu_row()   /* (as tall as the menus' font asks: 19 for Tahoma 8) */

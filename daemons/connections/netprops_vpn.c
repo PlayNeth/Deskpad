@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include "netprops_internal.h"
 #include "config.h"
+#include "sys.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -56,23 +57,13 @@ static void plugin_editor(Widget *w)
 	(void)w;
 	char arg[80];
 	snprintf(arg, sizeof arg, "--edit=%s", nmc_str(P->c, "connection", "uuid", ""));
-	pid_t p = fork();
-	if (p == 0) {
-		setsid();
-		if (fork() == 0) {
-			execlp("nm-connection-editor", "nm-connection-editor", arg, (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p < 0) {
+	char *argv[] = {"nm-connection-editor", arg, NULL};
+	if (sys_spawn_in(argv, NULL, NULL, NULL) != 0) {
 		char t[300];
 		snprintf(t, sizeof t, _("It couldn't be done:\n%s"), strerror(errno));
 		ui_message(_("Network Connections"), t);
 		return;
 	}
-	while (waitpid(p, NULL, 0) < 0 && errno == EINTR)   /* (the one between: gone at once, leaving the editor) */
-		;
 	ui_close(P->sh->win);   /* (the two would overwrite each other's changes) */
 }
 

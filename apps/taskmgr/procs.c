@@ -2,6 +2,7 @@
  * threads, sortable by any column; End Process (and its tree), its priority, where its program is. */
 #define _GNU_SOURCE
 #include "taskmgr.h"
+#include "sys.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -383,7 +384,7 @@ void proc_open_location(pid_t p)
 	if (s)
 		*(s == exe ? s + 1 : s) = 0;
 	char *argv[] = {"deskpad-explorer", exe, NULL};
-	launch(argv);
+	sys_spawn(argv);
 }
 
 /* ---------- Set Affinity: the processors a process may run on ---------- */
@@ -451,7 +452,7 @@ static void aff_as_admin(int yes, void *arg)
 		char cmd[64];
 		snprintf(cmd, sizeof cmd, "%d", (int)aff_pid);
 		char *argv[] = {"pkexec", "taskset", "-a", "-p", "-c", list, cmd, NULL};
-		launch(argv);
+		sys_spawn(argv);
 	}
 	free(list);
 }

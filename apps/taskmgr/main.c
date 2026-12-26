@@ -5,6 +5,7 @@
 #define _GNU_SOURCE
 #include "taskmgr.h"
 #include "config.h"
+#include "sys.h"
 #include "input.h"
 #include "util.h"
 #include "version.h"
@@ -32,18 +33,6 @@ static Atom a_state, a_above, a_active;
 int minimize_on_use(void)
 {
 	return min_on_use;
-}
-
-/* a program started on its own (its own session; the signals Task Manager ignores back to normal for it) */
-void launch(char *const argv[])
-{
-	if (fork() == 0) {
-		signal(SIGCHLD, SIG_DFL);
-		signal(SIGPIPE, SIG_DFL);
-		setsid();
-		execvp(argv[0], argv);
-		_exit(127);
-	}
 }
 
 /* ---------- text ---------- */
@@ -120,7 +109,7 @@ static void as_admin(int yes, void *arg)
 			u += (size_t)snprintf(list + u, sizeof list - u, " %d", (int)k->pid[i]);
 		snprintf(cmd, sizeof cmd, "kill -TERM%s; sleep 3; kill -KILL%s 2>/dev/null; true", list, list);
 		char *argv[] = {"pkexec", "sh", "-c", cmd, NULL};
-		launch(argv);
+		sys_spawn(argv);
 	}
 	free(k);
 }
@@ -212,7 +201,7 @@ static void run_ok(Widget *w)
 	/* a program (as typed, with its arguments), else whatever opens it: a folder, a file, an address */
 	int prog = config_in_path(first);
 	char *sh[] = {"/bin/sh", "-c", (char *)s, NULL}, *open[] = {"xdg-open", (char *)s, NULL};
-	launch(prog ? sh : open);
+	sys_spawn(prog ? sh : open);
 	ui_close(run_win);
 }
 
