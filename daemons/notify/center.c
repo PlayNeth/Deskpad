@@ -656,6 +656,7 @@ static void panel_open(void)
 	px = right - pw, py = 0;
 	scroll = 0;
 	hover_card = hover_tile = pressed_tile = -1;
+	dragging_bright = 0;   /* (closed by Escape while it was held: let go of) */
 	XSetWindowAttributes a = {0};
 	a.override_redirect = True;
 	a.event_mask = ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask | KeyPressMask;
@@ -826,8 +827,8 @@ static int panel_event(XEvent *e)
 	}
 	case ButtonRelease: {
 		int x = e->xbutton.x_root - px, y = e->xbutton.y_root - py, which, onx;
-		if (dragging_bright) {
-			dragging_bright = 0;
+		if (dragging_bright) {   /* (the wheel's and the others': not what let go of it) */
+			dragging_bright = e->xbutton.button != Button1;
 			return 1;
 		}
 		if (e->xbutton.button != Button1) {
