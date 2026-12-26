@@ -112,13 +112,7 @@ int games_save(const Games *g)
 {
 	char path[1024], tmp[1100];
 	config_path(path, sizeof path, "games.conf");
-	char dir[1024];
-	snprintf(dir, sizeof dir, "%s", path);
-	char *slash = strrchr(dir, '/');
-	if (slash) {
-		*slash = 0;
-		mkdir(dir, 0755);
-	}
+	config_make_dirs_for(path, 0755);
 	snprintf(tmp, sizeof tmp, "%s.tmp", path);
 	FILE *f = fopen(tmp, "w");
 	if (!f)
@@ -266,14 +260,7 @@ static const char *vkbasalt(const GameSettings *s)
 		snprintf(dir, sizeof dir, "%s/deskpad", cache);
 	else
 		snprintf(dir, sizeof dir, "%s/.cache/deskpad", home ? home : "/tmp");
-	char parent[1024];
-	snprintf(parent, sizeof parent, "%s", dir);
-	char *sl = strrchr(parent, '/');
-	if (sl) {
-		*sl = 0;
-		mkdir(parent, 0755);
-	}
-	mkdir(dir, 0755);
+	config_make_dirs(dir, 0755, 0755);
 	snprintf(path, sizeof path, "%s/vkbasalt-%08x.conf", dir, fnv(full));
 	FILE *f = fopen(path, "r");
 	char old[700] = "";
