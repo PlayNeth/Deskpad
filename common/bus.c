@@ -11,7 +11,7 @@
 #include <time.h>
 
 /* the system bus, and the session bus (the programs that want it: notifications, the polkit agent) */
-static struct { sd_bus *b; int tried; } buses[2];
+static struct { sd_bus *b; int tried, fd; } buses[2];
 
 static void process(void *arg);
 
@@ -37,7 +37,7 @@ static void process(void *arg)
 	while ((r = sd_bus_process(b, NULL)) > 0)
 		;
 	if (r < 0) {   /* (the bus went away: dbus restarted; nothing more comes from it) */
-		ui_unwatch(sd_bus_get_fd(b));
+		ui_unwatch(buses[i].fd);   /* (it has closed it already, and wouldn't say which it was) */
 		ui_timer_cancel(process, &buses[i]);
 		buses[i].b = sd_bus_flush_close_unref(b);
 		return;
@@ -67,7 +67,7 @@ static sd_bus *open_bus(int i)
 	}
 	/* (polkit may ask for a password: changing the power profile, mounting a disk) */
 	sd_bus_set_allow_interactive_authorization(buses[i].b, 1);
-	ui_watch(sd_bus_get_fd(buses[i].b), process, &buses[i]);
+	ui_watch(buses[i].fd = sd_bus_get_fd(buses[i].b), process, &buses[i]);
 	bus_kick();
 	return buses[i].b;
 }
