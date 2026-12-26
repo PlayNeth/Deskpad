@@ -169,7 +169,7 @@ static void open_left(void)
 	if (own->left(left, left_of, left_lost) != 0)   /* (kept, all the same: it's all there is of it) */
 		filing_failed(_("%s couldn't be opened."), left);
 	else
-		recover_drop(left);
+		recover_opened(left);
 }
 
 static void look_left(void);

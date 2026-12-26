@@ -26,7 +26,8 @@ static const unsigned *note;
 static int (*save)(const char *);
 static long (*state)(void), kept;
 static char dir[PATH_MAX - 300], base[PATH_MAX - 200];
-static int lock = -1;
+static int lock = -1, offered = -1;      /* (offered: the lock of the one recover_look found) */
+static char opened[PATH_MAX];            /* (that one, opened here: all there is of what's unsaved until there's a copy of our own) */
 static pid_t writer;
 static struct timespec began;
 static long took;                       /* (ms, the last one) */
@@ -61,11 +62,36 @@ static void remove_copy(void)
 	close(lock), lock = -1;
 }
 
+static void forget(const char *copy)
+{
+	char p[PATH_MAX];
+	size_t l = strlen(copy), x = strlen(ext);
+	(void)unlink(copy);
+	snprintf(p, sizeof p, "%s.new", copy), (void)unlink(p);
+	snprintf(p, sizeof p, "%.*s.doc", (int)(l > x ? l - x : 0), copy), (void)unlink(p);
+}
+
+static void let_go(void)
+{
+	if (offered >= 0)
+		close(offered), offered = -1;
+}
+
+void recover_drop(const char *copy) { forget(copy), let_go(); }
+void recover_opened(const char *copy) { snprintf(opened, sizeof opened, "%s", copy); }
+static void drop_opened(void)
+{
+	if (*opened)
+		recover_drop(opened);
+	*opened = 0;
+}
+
 void recover_done(void)
 {
 	if (writer > 0)   /* (one being written: it's of no use now) */
 		kill(writer, SIGKILL), waitpid(writer, NULL, 0), writer = 0;
 	remove_copy();
+	drop_opened();
 	kept = 0;
 }
 
@@ -76,6 +102,8 @@ static void reap(void *arg)   /* (the copy's writer done: how long it took; one 
 		writer = 0, took = since(&began);
 		if (!WIFEXITED(st) || WEXITSTATUS(st))
 			kept = 0;
+		else
+			drop_opened();
 	}
 	if (writer > 0)
 		ui_timer(250, reap, arg);
@@ -85,9 +113,12 @@ static void write_copy(void)
 {
 	char p[PATH_MAX], t[PATH_MAX];
 	if (lock < 0) {
-		snprintf(base, sizeof base, "%s/%s-%ld", dir, prog, (long)getpid());
-		snprintf(p, sizeof p, "%s.doc", base);
-		if ((lock = open(p, O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC, 0600)) < 0)
+		for (int i = 0; lock < 0 && i < 20; i++) {   /* (a name one that's gone doesn't have: the numbers come round again) */
+			snprintf(base, sizeof base, "%s/%s-%ld", dir, prog, (long)getpid() + i * 10000000L);
+			snprintf(p, sizeof p, "%s.doc", base);
+			lock = open(p, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+		}
+		if (lock < 0)
 			return;
 		(void)flock(lock, LOCK_EX | LOCK_NB);
 	}
@@ -129,6 +160,7 @@ int recover_look(char *copy, size_t n, char *of, size_t m, unsigned *nt)
 {
 	char p[PATH_MAX], best[256] = "";
 	time_t newest = 0;
+	let_go();
 	size_t l = strlen(prog);
 	DIR *d = opendir(dir);
 	for (struct dirent *e; d && (e = readdir(d));) {
@@ -140,15 +172,20 @@ int recover_look(char *copy, size_t n, char *of, size_t m, unsigned *nt)
 		int fd = open(p, O_RDONLY | O_CLOEXEC);
 		if (fd < 0)
 			continue;
-		int free_ = flock(fd, LOCK_EX | LOCK_NB) == 0;
-		close(fd);
-		if (!free_)
+		if (flock(fd, LOCK_EX | LOCK_NB) != 0) {
+			close(fd);
 			continue;
+		}
 		snprintf(p, sizeof p, "%s/%.*s%s", dir, (int)k - 4, e->d_name, ext);
 		if (stat(p, &st) != 0)   /* (cut off before its first copy) */
-			recover_drop(p);
-		else if (st.st_mtime >= newest)
+			forget(p);
+		else if (st.st_mtime >= newest) {
 			newest = st.st_mtime, snprintf(best, sizeof best, "%.*s", (int)k - 4, e->d_name);
+			int was = offered;
+			offered = fd, fd = was;
+		}
+		if (fd >= 0)
+			close(fd);
 	}
 	if (d)
 		closedir(d);
@@ -163,13 +200,4 @@ int recover_look(char *copy, size_t n, char *of, size_t m, unsigned *nt)
 		fclose(f);
 	}
 	return 1;
-}
-
-void recover_drop(const char *copy)
-{
-	char p[PATH_MAX];
-	size_t l = strlen(copy), x = strlen(ext);
-	(void)unlink(copy);
-	snprintf(p, sizeof p, "%s.new", copy), (void)unlink(p);
-	snprintf(p, sizeof p, "%.*s.doc", (int)(l > x ? l - x : 0), copy), (void)unlink(p);
 }
