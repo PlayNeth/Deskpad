@@ -381,17 +381,19 @@ void table_box(void)
 	ui_show(small);
 }
 
+static uint32_t link_was;                /* (the address the box began with: 0 none) */
 static void link_ok(Widget *w)
 {
 	char to[512], t[512];
+	const int same = link_was && !strncmp(a_e->text, doc->word[link_was], sizeof a_e->text - 1);   /* (left as it was: it may be longer than the box holds) */
 	setf(to, sizeof to, "%s", a_e->text), setf(t, sizeof t, "%s", b_e ? b_e->text : "");
 	ui_close(w->win);
-	if (*to && !strstr(to, "://") && strncmp(to, "mailto:", 7) && *to != '#') {   /* (as it's said: an address, or somebody's) */
+	if (*to && !same && !strstr(to, "://") && strncmp(to, "mailto:", 7) && *to != '#') {   /* (as it's said: an address, or somebody's) */
 		char o[600];
 		snprintf(o, sizeof o, "%s%s", strchr(to, '@') && !strchr(to, '/') ? "mailto:" : "https://", to);
 		setf(to, sizeof to, "%.511s", o);
 	}
-	Look l = {.link = *to ? doc_word(doc, to) : 0};
+	Look l = {.link = same ? link_was : *to ? doc_word(doc, to) : 0};
 	if (!chosen()) {
 		if (!*to)
 			return;
@@ -436,7 +438,7 @@ void link_box(void)
 		anchor = a, caret = b, at_end = 0, moved();
 	if (!small_open(win, k ? _("Edit Link") : _("Insert Link"), 360, chosen() ? 84 : 111))
 		return;
-	b_e = NULL;
+	b_e = NULL, link_was = (uint32_t)k;
 	ui_add(small, UI_LABEL, 12, 15, lw, 16, lab[0]), a_e = ui_add(small, UI_EDIT, 12 + lw, 12, 336 - lw, 21, k ? doc->word[k] : "");
 	if (!chosen())
 		ui_add(small, UI_LABEL, 12, 42, lw, 16, lab[1]), b_e = ui_add(small, UI_EDIT, 12 + lw, 39, 336 - lw, 21, "");
