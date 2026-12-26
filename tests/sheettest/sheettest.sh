@@ -118,13 +118,15 @@ i = was.index(b"<font>")
 j = was.index(b"</font>", i) + 7
 twice = b'<mc:AlternateContent xmlns:mc="m"><mc:Choice Requires="hs"><font><sz val="33"/></font></mc:Choice><mc:Fallback>' + was[i:j] + b"</mc:Fallback></mc:AlternateContent>"
 changed("styled.xlsx", "choice.xlsx", "xl/styles.xml", was, was[:i] + twice + was[j:])
-# (joined cells by the million, some in columns with a look of their own)
+# (joined cells by the million, some in columns with a look of their own; rows and cells alike by the thousand)
 def one_sheet(name, inside):
     with zipfile.ZipFile(name, "w") as z:
         for n in src.namelist():
             z.writestr(n, b"<worksheet %s>%s</worksheet>" % (main, inside) if n == "xl/worksheets/sheet1.xml" else src.read(n))
 one_sheet("joined.xlsx", b'<cols><col min="1" max="16384" width="9" style="2"/></cols><sheetData><row r="1"><c r="A1" s="2"><v>1</v></c></row><row r="5"><c r="C5" s="2"><v>7</v></c></row>'
           b'<row r="4005"><c r="A4005"><v>3</v></c></row></sheetData><mergeCells count="2"><mergeCell ref="A1:XFD4000"/><mergeCell ref="B4010:D4011"/></mergeCells>')
+one_sheet("alike.xlsx", b"<sheetData>" + b"".join(b'<row r="%d" ht="30" customHeight="1"/>' % i for i in range(2, 6002)) + b'<row r="7000">' + b"".join(b'<c r="%s7000" s="2"/>' % c for c in
+          (b"%c%c%c" % (65 + i // 676, 65 + i // 26 % 26, 65 + i % 26) for i in range(3000))) + b"</row></sheetData>")
 P
 cat > files.txt <<'F'
 no|nosheet.xlsx
@@ -183,6 +185,10 @@ is|C5|7.00
 joined|A1:XFD4000|yes
 joined|B4010:D4011|yes
 is|A4005|3
+load|alike.xlsx
+save|alike.ods
+load|alike.ods
+save|alike2.xlsx
 load|numbers.xlsx
 is|A1|Aé😀_x0041_ _x12_
 F
@@ -201,6 +207,9 @@ if b'<sz val="33"/>' in zipfile.ZipFile("choice2.xlsx").read("xl/styles.xml"):
 import os
 if os.path.getsize("joined.ods") > 50000:
     print("joined cells in an .ods:", os.path.getsize("joined.ods"), "bytes")
+s = zipfile.ZipFile("alike2.xlsx").read("xl/worksheets/sheet1.xml").decode()
+if s.count('ht="30"') != 6000 or s.count(' s="') != 3000:
+    print("rows and cells alike, from an .ods:", s.count('ht="30"'), "of 6000", s.count(' s="'), "of 3000")
 import re
 def part(s, name):
     return re.findall("<%s>.*?</%s>|<%s [^>]*>.*?</%s>|<%s/>" % ((name,) * 5), s, re.S)

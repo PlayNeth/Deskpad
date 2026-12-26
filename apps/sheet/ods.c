@@ -1629,7 +1629,7 @@ static void write_tab(Book *b, ZipOut *z, const Pics *pics, int slot, int ta, co
 		int until = o.next < t->nmerge ? t->merge[o.order[o.next]].r0 : ROWS;
 		for (int k = 0; k < over; k++)
 			until = t->merge[o.in[k]].r0 == r ? r : imin(until, t->merge[o.in[k]].r1 + 1);
-		until = imin(until, over && (h > 0 || hid) ? r + 4095 : ROWS);   /* (what's said of more at once is taken for all the rest's, and only counted) */
+		until = imin(until, h > 0 || hid ? r + 4095 : ROWS);   /* (what's said of more at once is taken for all the rest's, and only counted) */
 		for (; end < 0 && e < until && e <= last && (e < t->nrh && t->rh[e] ? t->rh[e] : -t->defh) == h && row_hidden(t, e) == hid && e != p->r0 && !(p->r0 >= 0 && e == p->r1 + 1); e++) {
 			if (row_filled(t, &o, e) >= 0)
 				break;
@@ -1649,7 +1649,7 @@ static void write_tab(Book *b, ZipOut *z, const Pics *pics, int slot, int ta, co
 		for (int c = 0; c <= stop;) {
 			Cell q = there(b, slot, r, c);
 			const Rect *m = over && o.who[c] ? &t->merge[o.who[c] - 1] : NULL;
-			int under = m && (r != m->r0 || c != m->c0), n = c + 1, most = under && q.st > 1 ? imin(stop, c + 1998) : stop;   /* (a look for more at once is taken for all the rest's) */
+			int under = m && (r != m->r0 || c != m->c0), n = c + 1, most = q.st > 1 ? imin(stop, c + 1998) : stop;   /* (a look for more at once is taken for all the rest's) */
 			while ((!m || under) && n <= most && !(over && o.who[n] != o.who[c]) && same_empty(q, there(b, slot, r, n))) {
 				while (at < o.nhas && o.has[at] <= n)
 					at++;
