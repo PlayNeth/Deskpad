@@ -11,7 +11,8 @@
 #
 # Package names are checked here: letters, digits and @._+- only, never starting with a dash.
 set -eu
-case ${LC_ALL:-} in ?*) LANG=$LC_ALL; unset LC_ALL;; esac
+# (its caller reads pacman's words, and asks for them in LC_ALL's language: LC_MESSAGES, which may come along, mustn't win)
+case ${LC_ALL:-} in ?*) LANG=$LC_ALL; LC_MESSAGES=$LC_ALL; export LC_MESSAGES; unset LC_ALL;; esac
 LC_COLLATE=C; export LANG LC_COLLATE
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; export PATH
 
