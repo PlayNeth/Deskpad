@@ -549,12 +549,17 @@ static struct {
 	int n, at;
 	void (*after)(void);
 } op;
-/* what the steps work on */
-static struct {
+/* something to do: to which volume (or on which disk's table), and what the dialog says of it. A device's name can come to be
+   another disk's (one unplugged, another plugged in), so what the volume was when it was chosen is kept too */
+typedef struct {
 	char block[200], table[200], fstype[32], label[130], kind[16];
 	uint64_t offset, size;
 	int quick;
-} P;
+	char drive[200], uuid[64], held[32];   /* (what it was: its disk, its UUID, its file system...) */
+	uint64_t whole;                        /* (...and its size) */
+} Plan;
+static Plan D;   /* the open dialog's */
+static Plan P;   /* what the steps work on: only what's being done now */
 
 static void op_run(void);
 
@@ -647,10 +652,37 @@ static int st_repair(void) { return ud_repair(P.block, repaired, NULL); }
 /* a volume the system is running from, or a disk with one: not to be touched */
 static int in_use_by_system(const Block *t)
 {
-	for (int i = 0; t && i < NB; i++)
-		if ((&B[i] == t || (B[i].has_part && !strcmp(B[i].table, t->path))) && is_system_mount(B[i].mount))
-			return 1;
+	for (int i = 0; t && i < NB; i++) {
+		if (!is_system_mount(B[i].mount))
+			continue;
+		const Block *b = &B[i];
+		for (int up = 0; b && up < 8; up++) {   /* (an unlocked volume: the encrypted one it's in, and that one's disk) */
+			if (b == t || (b->has_part && !strcmp(b->table, t->path)))
+				return 1;
+			b = ud_block(b->crypto);
+		}
+	}
 	return 0;
+}
+
+/* the plan is for this volume, or for a disk whose table it is */
+static void plan_for(Plan *p, const Block *b)
+{
+	memset(p, 0, sizeof *p);
+	snprintf(p->block, sizeof p->block, "%s", b->path);
+	snprintf(p->drive, sizeof p->drive, "%s", b->drive);
+	snprintf(p->uuid, sizeof p->uuid, "%s", b->uuid);
+	snprintf(p->held, sizeof p->held, "%s", b->fstype);
+	p->whole = b->size;
+}
+
+/* a plan of its own for a question's answer: what's chosen or typed elsewhere meanwhile doesn't change what Yes is for */
+static Plan *plan_copy(const Plan *p)
+{
+	Plan *c = malloc(sizeof *c);
+	if (c)
+		*c = *p;
+	return c;
 }
 
 static int refuse_system(const Block *t, const char *title)
@@ -658,6 +690,21 @@ static int refuse_system(const Block *t, const char *title)
 	if (!in_use_by_system(t))
 		return 0;
 	ui_message(title, _("The system is running from this volume: it can't be changed while it is."));
+	return 1;
+}
+
+/* the plan's now what's being done; 0: something else is, or the volume isn't the one that was chosen any more */
+static int plan_begin(const Plan *p, const char *title)
+{
+	if (*busy)
+		return 0;
+	ud_refresh();   /* (as it is this moment) */
+	const Block *b = ud_block(p->block);
+	if (!b || strcmp(b->drive, p->drive) || strcmp(b->uuid, p->uuid) || strcmp(b->fstype, p->held) || b->size != p->whole) {
+		ui_message(title, _("The operation couldn't be completed."));
+		return 0;
+	}
+	P = *p;
 	return 1;
 }
 
@@ -735,27 +782,28 @@ static int label_ok(const char *fstype, const char *label, const char *title)
 
 static void format_go(int yes, void *arg)
 {
-	(void)arg;
-	if (!yes || *busy)
-		return;
-	char what[200];
-	const Block *b = ud_block(P.block);
-	snprintf(what, sizeof what, _("Formatting %s..."), b ? dev_name(b) : "");
-	op_start(_("Format"), what, 2, st_unmount, st_format);
+	Plan *p = arg;
+	if (yes && p && plan_begin(p, _("Format"))) {
+		char what[200];
+		const Block *b = ud_block(P.block);
+		snprintf(what, sizeof what, _("Formatting %s..."), b ? dev_name(b) : "");
+		op_start(_("Format"), what, 2, st_unmount, st_format);
+	}
+	free(p);
 }
 
 static void format_ok(void)
 {
 	if (d_fs->value < 0 || d_fs->value >= nfs)
 		return;
-	snprintf(P.fstype, sizeof P.fstype, "%s", fs_ids[d_fs->value]);
-	snprintf(P.label, sizeof P.label, "%.128s", d_label->text);
-	if (!label_ok(P.fstype, P.label, _("Format")))
+	snprintf(D.fstype, sizeof D.fstype, "%s", fs_ids[d_fs->value]);
+	snprintf(D.label, sizeof D.label, "%.128s", d_label->text);
+	if (!label_ok(D.fstype, D.label, _("Format")))
 		return;
-	P.quick = d_quick->value;
+	D.quick = d_quick->value;
 	ui_close(dlg);
 	ui_confirm(_("Format"), _("Formatting this volume erases ALL the data on it.\nAre you sure you want to format it?"),
-	           "dialog-warning", _("Yes"), _("No"), format_go, NULL);
+	           "dialog-warning", _("Yes"), _("No"), format_go, plan_copy(&D));
 }
 
 static void cmd_format(void)
@@ -763,7 +811,7 @@ static void cmd_format(void)
 	const Block *b = sel_block();
 	if (!b || *busy || refuse_system(b, _("Format")))
 		return;
-	snprintf(P.block, sizeof P.block, "%s", b->path);
+	plan_for(&D, b);
 	char t[300], name[220];
 	volume_name(b, name, sizeof name);
 	snprintf(t, sizeof t, _("Format %s"), name);
@@ -801,13 +849,16 @@ static void create_ok(void)
 	}
 	if (d_fs->value < 0 || d_fs->value >= nfs)
 		return;
-	snprintf(P.fstype, sizeof P.fstype, "%s", fs_ids[d_fs->value]);
-	snprintf(P.label, sizeof P.label, "%.128s", d_label->text);
-	if (!label_ok(P.fstype, P.label, _("New Partition")))
+	snprintf(D.fstype, sizeof D.fstype, "%s", fs_ids[d_fs->value]);
+	snprintf(D.label, sizeof D.label, "%.128s", d_label->text);
+	if (!label_ok(D.fstype, D.label, _("New Partition")))
 		return;
-	P.size = mb * MiB == new_max / MiB * MiB ? new_max : mb * MiB;   /* (all of it: to the last byte) */
+	D.size = mb * MiB == new_max / MiB * MiB ? new_max : mb * MiB;   /* (all of it: to the last byte) */
+	if (*busy)
+		return;
 	ui_close(dlg);
-	op_start(_("New Partition"), _("Creating the partition..."), 1, st_create);
+	if (plan_begin(&D, _("New Partition")))
+		op_start(_("New Partition"), _("Creating the partition..."), 1, st_create);
 }
 
 static void cmd_new(void)
@@ -816,10 +867,11 @@ static void cmd_new(void)
 	if (!r || r->block >= 0 || r->kind == R_RAW || *busy)
 		return;
 	const Block *disk = &B[disks[sel_disk].block];
-	snprintf(P.table, sizeof P.table, "%s", disk->path);
-	P.offset = r->offset;
+	plan_for(&D, disk);
+	snprintf(D.table, sizeof D.table, "%s", disk->path);
+	D.offset = r->offset;
 	new_max = r->size;
-	snprintf(P.kind, sizeof P.kind, "%s", strcmp(disk->table_type, "dos") ? "" : r->kind == R_FREE_LOGICAL ? "logical"
+	snprintf(D.kind, sizeof D.kind, "%s", strcmp(disk->table_type, "dos") ? "" : r->kind == R_FREE_LOGICAL ? "logical"
 	                                                                                                       : "primary");
 	UiWindow *uw = dialog(_("New Partition"), 340, 176, _("OK"), create_ok);
 	if (!uw)
@@ -849,9 +901,10 @@ static void cmd_new(void)
 
 static void delete_go(int yes, void *arg)
 {
-	(void)arg;
-	if (yes && !*busy)
+	Plan *p = arg;
+	if (yes && p && plan_begin(p, _("Delete Partition")))
 		op_start(_("Delete Partition"), _("Deleting the partition..."), 2, st_unmount, st_delete);
+	free(p);
 }
 
 static void cmd_delete(void)
@@ -859,22 +912,24 @@ static void cmd_delete(void)
 	const Block *b = sel_block();
 	if (!b || !b->has_part || *busy || refuse_system(b, _("Delete Partition")))
 		return;
-	snprintf(P.block, sizeof P.block, "%s", b->path);
+	Plan p;
+	plan_for(&p, b);
 	char t[400], name[220];
 	volume_name(b, name, sizeof name);
 	snprintf(t, sizeof t, _("All the data on %s will be lost.\nAre you sure you want to delete this partition?"), name);
-	ui_confirm(_("Delete Partition"), t, "dialog-warning", _("Yes"), _("No"), delete_go, NULL);
+	ui_confirm(_("Delete Partition"), t, "dialog-warning", _("Yes"), _("No"), delete_go, plan_copy(&p));
 }
 
 /* ----- Change Label ----- */
 
 static void label_ok_clicked(void)
 {
-	snprintf(P.label, sizeof P.label, "%.128s", d_label->text);
-	if (!label_ok(P.fstype, P.label, _("Change Label")))
+	snprintf(D.label, sizeof D.label, "%.128s", d_label->text);
+	if (!label_ok(D.held, D.label, _("Change Label")) || *busy)
 		return;
 	ui_close(dlg);
-	op_start(_("Change Label"), _("Changing the label..."), 1, st_label);
+	if (plan_begin(&D, _("Change Label")))
+		op_start(_("Change Label"), _("Changing the label..."), 1, st_label);
 }
 
 static void cmd_label(void)
@@ -882,8 +937,7 @@ static void cmd_label(void)
 	const Block *b = sel_block();
 	if (!b || !b->has_fs || *busy)
 		return;
-	snprintf(P.block, sizeof P.block, "%s", b->path);
-	snprintf(P.fstype, sizeof P.fstype, "%s", b->fstype);
+	plan_for(&D, b);
 	UiWindow *uw = dialog(_("Change Label"), 320, 110, _("OK"), label_ok_clicked);
 	if (!uw)
 		return;
@@ -913,8 +967,10 @@ static void resize_ok(void)
 		ui_message(_("Resize"), t);
 		return;
 	}
-	P.size = want;
-	const Block *b = ud_block(P.block);
+	if (*busy)
+		return;
+	D.size = want;
+	const Block *b = ud_block(D.block);
 	int has_fs = b && b->has_fs, online = (rs_modes & 4) != 0 && rs_mounted;
 	const char *what = _("Resizing the volume...");
 	/* smaller: the file system first, then its partition; bigger: the partition, then the file system to fill
@@ -943,8 +999,9 @@ static void resize_ok(void)
 	if (re && has_fs)
 		s[n++] = re;
 	ui_close(dlg);
-	op_start(_("Resize"), what, n, s[0], n > 1 ? s[1] : NULL, n > 2 ? s[2] : NULL, n > 3 ? s[3] : NULL,
-	         n > 4 ? s[4] : NULL, n > 5 ? s[5] : NULL);
+	if (plan_begin(&D, _("Resize")))
+		op_start(_("Resize"), what, n, s[0], n > 1 ? s[1] : NULL, n > 2 ? s[2] : NULL, n > 3 ? s[3] : NULL,
+		         n > 4 ? s[4] : NULL, n > 5 ? s[5] : NULL);
 }
 
 static void cmd_resize(void)
@@ -953,6 +1010,8 @@ static void cmd_resize(void)
 	const Span *r = sel_region();
 	if (!b || !r || !b->has_part || *busy)
 		return;
+	if (dlg)   /* (what follows is the new one's) */
+		ui_close(dlg);
 	rs_modes = b->has_fs ? ud_can_resize(b->fstype) : 3;
 	if (!rs_modes) {
 		char t[300];
@@ -962,7 +1021,7 @@ static void cmd_resize(void)
 	}
 	if (!((rs_modes & 4) && *b->mount) && refuse_system(b, _("Resize")))
 		return;
-	snprintf(P.block, sizeof P.block, "%s", b->path);
+	plan_for(&D, b);
 	rs_old = r->size, rs_mounted = *b->mount != 0;
 	/* (it can grow into the unallocated space right after it) */
 	rs_max = r->size;
@@ -1003,24 +1062,25 @@ static void cmd_resize(void)
 
 static void init_go(int yes, void *arg)
 {
-	(void)arg;
-	if (yes && !*busy)
+	Plan *p = arg;
+	if (yes && p && plan_begin(p, _("Initialize Disk")))
 		op_start(_("Initialize Disk"), _("Writing the partition table..."), 2, st_unmount, st_format);
+	free(p);
 }
 
 static void init_ok(void)
 {
-	snprintf(P.fstype, sizeof P.fstype, "%s", d_gpt->value ? "gpt" : "dos");
-	P.label[0] = 0, P.quick = 1;
+	snprintf(D.fstype, sizeof D.fstype, "%s", d_gpt->value ? "gpt" : "dos");
+	D.quick = 1;
 	ui_close(dlg);
-	const Block *b = ud_block(P.block);
+	const Block *b = ud_block(D.block);
 	if (b && (b->has_table || *b->fstype))
 		ui_confirm(_("Initialize Disk"),
 		           _("A new partition table erases EVERYTHING on the disk: all its partitions and their data.\n"
 		             "Are you sure you want to initialize it?"),
-		           "dialog-warning", _("Yes"), _("No"), init_go, NULL);
+		           "dialog-warning", _("Yes"), _("No"), init_go, plan_copy(&D));
 	else
-		init_go(1, NULL);
+		init_go(1, plan_copy(&D));
 }
 
 static void cmd_init(void)
@@ -1030,7 +1090,7 @@ static void cmd_init(void)
 	const Block *b = &B[disks[sel_disk].block];
 	if (!b->size || refuse_system(b, _("Initialize Disk")))
 		return;
-	snprintf(P.block, sizeof P.block, "%s", b->path);
+	plan_for(&D, b);
 	char t[100];
 	snprintf(t, sizeof t, _("Initialize Disk %d"), sel_disk);
 	UiWindow *uw = dialog(t, 380, 150, _("OK"), init_ok);
@@ -1062,8 +1122,10 @@ static void check_repaired(const char *error, void *arg)
 
 static void repair_go(int yes, void *arg)
 {
-	(void)arg;
-	if (!yes || *busy)
+	Plan *p = arg;
+	int go = yes && p && plan_begin(p, _("Check Disk"));
+	free(p);
+	if (!go)
 		return;
 	snprintf(busy, sizeof busy, "%s", _("Repairing the file system..."));
 	if (ud_repair(P.block, check_repaired, NULL) != 0)
@@ -1080,7 +1142,7 @@ static void check_done(const char *error, void *arg)
 		ui_message(_("Check Disk"), _("No errors were found on the volume."));
 	else if (!*error)
 		ui_confirm(_("Check Disk"), _("Errors were found on the volume.\nDo you want to repair them?"), "dialog-warning",
-		           _("Yes"), _("No"), repair_go, NULL);
+		           _("Yes"), _("No"), repair_go, plan_copy(&P));
 	else {
 		char t[700];
 		snprintf(t, sizeof t, "%s\n\n%.500s", _("The volume couldn't be checked."), error);
@@ -1097,7 +1159,7 @@ static void cmd_check(void)
 		ui_message(_("Check Disk"), _("Unmount the volume first: a volume in use can't be checked."));
 		return;
 	}
-	snprintf(P.block, sizeof P.block, "%s", b->path);
+	plan_for(&P, b);
 	snprintf(busy, sizeof busy, _("Checking %s..."), dev_name(b));
 	if (ud_check(P.block, check_done, NULL) != 0)
 		busy[0] = 0;
