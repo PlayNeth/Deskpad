@@ -55,9 +55,12 @@ int call_now(sd_bus_message **reply, const char *dest, const char *path, const c
 		r = sd_bus_message_appendv(m, types, ap);
 		va_end(ap);
 	}
+	if (r >= 0)   /* (a daemon that's been stopped isn't started by being looked at) */
+		sd_bus_message_set_auto_start(m, 0);
 	if (r >= 0)
 		r = sd_bus_call(b, m, BUS_WAIT, NULL, reply);
 	sd_bus_message_unref(m);
+	bus_kick();   /* (what came meanwhile waits to be handled: a password asked for, say) */
 	return r < 0 ? -1 : 0;
 }
 
