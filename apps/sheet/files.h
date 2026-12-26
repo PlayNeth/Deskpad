@@ -32,7 +32,11 @@ const char *text_of(const Text *t);                       /* ("" when there's no
 char *num_text(double d, char *out, size_t n);            /* (as short as says it exactly) */
 double date_of(const char *a);                            /* (2026-12-22, with T10:30:00 or not; 0: it isn't one) */
 uint32_t error_in(const char *t);                         /* ("#N/A": which) */
-char *xname_in(const char *s);                             /* (what an .xlsx has as _x000a_ in it; malloc'd) */
+/* texts as an .xlsx has them: what XML can't have, or wouldn't keep, by its number (_x000D_), and what only looks like that with its _
+   by its own (_x005F_) */
+size_t xtext_in(char *s, size_t n);                       /* (made what it stands for, in place: how long it is then) */
+void xtext_out(ZipOut *z, const char *s, size_t n, int attr);   /* (attr: within a tag, where a line's end isn't kept either) */
+char *xname_in(const char *s);                            /* (a copy; malloc'd) */
 double attr_num(const Xml *x, const char *k, double none);
 int attr_on(const Xml *x, const char *k, int none);       /* ("1" or "true") */
 double between(double v, double a, double z);              /* (v, or the nearer of them; a when it isn't a number) */

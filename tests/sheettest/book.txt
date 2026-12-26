@@ -120,6 +120,14 @@ save|styled.ods
 new
 put|A1|some text
 put|A2|and more of it
+put|A3|a_x000D_b
+put|A4|a^Mb
+put|A5|_x0041_x0042_
+put|A6|="_x000D_"&CHAR(13)
 save|ok.xlsx
 load|ok.xlsx
+is|A3|a_x000D_b
+is|A4|a^Mb
+is|A5|_x0041_x0042_
+is|A6|_x000D_^M
 is|A2|and more of it

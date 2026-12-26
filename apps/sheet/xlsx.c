@@ -232,6 +232,17 @@ static void styles(In *in)
 	free(font), free(fill), free(edge), free(fmt);
 }
 
+static void text_read(Text *t)   /* (what it stands for; and a line ends with one letter, not two) */
+{
+	size_t w = 0;
+	t->n = xtext_in(t->p, t->n);
+	for (size_t i = 0; i < t->n; i++)
+		if (t->p[i] != '\r' || i + 1 == t->n || t->p[i + 1] != '\n')
+			t->p[w++] = t->p[i];
+	if (t->p)
+		t->p[t->n = w] = 0;
+}
+
 static void shared_strings(In *in)
 {
 	ZipIn f;
@@ -260,12 +271,7 @@ static void shared_strings(In *in)
 				t.n = 0;
 			else {
 				in->b->lost |= runs > 1 ? LOST_LETTERS : 0, runs = 0;
-				size_t w = 0;
-				for (size_t i = 0; i < t.n; i++)   /* (a line ends with one letter, not two) */
-					if (t.p[i] != '\r' || i + 1 == t.n || t.p[i + 1] != '\n')
-						t.p[w++] = t.p[i];
-				if (t.p)
-					t.p[t.n = w] = 0;
+				text_read(&t);
 				PUSH(in->str, in->nstr, cap);
 				in->str[in->nstr++] = book_intern(in->b, text_of(&t), t.n);
 			}
@@ -301,8 +307,10 @@ static int filter_part(Book *b, const Xml *x, const char *n, Tab *tab, FilterCol
 		return 0;
 	else if (!strcmp(n, "filters"))
 		fc->blanks = attr_on(x, "blank", 0);
-	else if (!strcmp(n, "filter") && (a = xml_attr(x, "val")))
-		filter_col_value(fc, a, strlen(a));
+	else if (!strcmp(n, "filter") && (a = xml_attr(x, "val"))) {
+		char *v = xname_in(a);
+		filter_col_value(fc, v, strlen(v)), free(v);
+	}
 	else if (!strcmp(n, "customFilters"))
 		fc->either = !attr_on(x, "and", 0);
 	else if (!strcmp(n, "customFilter") && (a = xml_attr(x, "val")) && !fc->want[1]) {
@@ -615,7 +623,7 @@ static void cell_value(SheetIn *s, int gc)
 			if (i < s->in->nstr)
 				book_put_val(s->b, gc, s->r, (Val){T_STR, s->in->str[i], 0});
 		} else if (s->type == 't')
-			book_put_val(s->b, gc, s->r, val_str(s->b, s->v.p, s->v.n));
+			text_read(&s->v), book_put_val(s->b, gc, s->r, val_str(s->b, s->v.p, s->v.n));
 		else if (s->type == 'b')
 			book_put_val(s->b, gc, s->r, val_bool(*s->v.p == '1'));
 		else if (s->type == 'e')
@@ -952,7 +960,7 @@ static void write_filter(const Book *b, ZipOut *z, const Tab *t)
 		} else {
 			zip_put(z, k->blanks ? "<filters blank=\"1\">" : "<filters>");
 			for (int j = 0; j < k->n; j++)
-				zip_put(z, "<filter val=\""), zip_text(z, k->v[j], strlen(k->v[j])), zip_put(z, "\"/>");
+				zip_put(z, "<filter val=\""), xtext_out(z, k->v[j], strlen(k->v[j]), 1), zip_put(z, "\"/>");
 			zip_put(z, "</filters>");
 		}
 		zip_put(z, "</filterColumn>");
@@ -1046,7 +1054,7 @@ static void cell_out(const Book *b, ZipOut *z, Strings *u, int slot, int r, int 
 	else if (q.v.t == T_ERR)
 		zip_printf(z, "<v>%s</v>", error_text(q.v.s == E_CIRC ? E_NUM : q.v.s, 0));
 	else if (q.v.t == T_STR && q.f)
-		zip_put(z, "<v>"), zip_text(z, b->str[q.v.s], b->slen[q.v.s]), zip_put(z, "</v>");
+		zip_put(z, "<v>"), xtext_out(z, b->str[q.v.s], b->slen[q.v.s], 0), zip_put(z, "</v>");
 	else if (q.v.t == T_STR) {
 		if (!u->num[q.v.s])
 			u->order[u->count] = q.v.s, u->num[q.v.s] = ++u->count;
@@ -1206,12 +1214,6 @@ static void heads_back(Book *b, Head *v, int n)
 	free(v);
 }
 
-static void name_out(ZipOut *z, const char *s)   /* (a column's, in its table) */
-{
-	for (; *s; s++)
-		*s == '\n' ? zip_put(z, "_x000a_") : zip_text(z, s, 1);
-}
-
 static void write_table(Book *b, ZipOut *z, int slot, const Table *t, int id)
 {
 	const Tab *tab = b->tab[slot];
@@ -1232,7 +1234,7 @@ static void write_table(Book *b, ZipOut *z, int slot, const Table *t, int id)
 		int gc = GC(slot, t->q.c0 + c), first = t->q.r0 + t->head;
 		Cell k = t->total ? book_get(b, gc, t->q.r1) : (Cell){0}, d = book_get(b, gc, first);
 		table_col(b, slot, t, c, h, sizeof h);
-		zip_printf(z, "<tableColumn id=\"%d\" name=\"", c + 1), name_out(z, h), zip_put(z, "\"");
+		zip_printf(z, "<tableColumn id=\"%d\" name=\"", c + 1), xtext_out(z, h, strlen(h), 1), zip_put(z, "\"");
 		char *total = NULL, *each = NULL;
 		if (k.f && formula_kept(&b->f[k.f - 1], FILE_XLSX)) {   /* (one of the usual sums of its column, or something else) */
 			const Formula *f = &b->f[k.f - 1];
@@ -1516,7 +1518,7 @@ static void strings_out(const Book *b, ZipOut *z, const Strings *u)
 		const char *s = b->str[u->order[i]];
 		size_t l = b->slen[u->order[i]];
 		int sp = l && (isspace((unsigned char)*s) || isspace((unsigned char)s[l - 1]) || memchr(s, '\n', l));
-		zip_put(z, sp ? "<si><t xml:space=\"preserve\">" : "<si><t>"), zip_text(z, s, l), zip_put(z, "</t></si>");
+		zip_put(z, sp ? "<si><t xml:space=\"preserve\">" : "<si><t>"), xtext_out(z, s, l, 0), zip_put(z, "</t></si>");
 	}
 	zip_put(z, "</sst>");
 }

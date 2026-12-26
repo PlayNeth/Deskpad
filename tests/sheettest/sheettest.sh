@@ -43,12 +43,16 @@ def changed(name, out, part, was, now):
 other = b"".join(b'<number:number-style style:name="N%d"><number:text>no</number:text></number:number-style>'
                  b'<style:style style:name="ce%d" style:family="table-cell" style:data-style-name="N%d"/>' % (i, i, i) for i in range(1, 4))
 changed("styled.ods", "twice.ods", "styles.xml", b"<office:automatic-styles>", b"<office:automatic-styles>" + other)
+# (letters by their numbers)
+changed("ok.xlsx", "numbers.xlsx", "xl/sharedStrings.xml", b"some text", b"_x0041__x00e9__xD83D__xDE00__x005F_x0041_ _x12_")
 P
 cat > files.txt <<'F'
 no|nosheet.xlsx
 no|notexts.xlsx
 load|twice.ods
 is|A1|2.50
+load|numbers.xlsx
+is|A1|Aé😀_x0041_ _x12_
 F
 timeout 60 ./sheettest < files.txt 2>&1 | sed 's/^line [0-9]*: //' | head; [ "${PIPESTATUS[0]}" = 0 ] || r=1
 exit $r

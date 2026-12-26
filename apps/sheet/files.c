@@ -66,18 +66,53 @@ double date_of(const char *a)
 	return date_make(y, m, d) + (hh * 3600 + mm * 60 + ss) / 86400;
 }
 
-/* (in a name, a letter that XML can't have, or a line's end: _x000a_) */
+static unsigned x_number(const char *s, size_t n)   /* (_x000D_: which; 0: it isn't one) */
+{
+	unsigned v = 0;
+	if (n < 7 || s[0] != '_' || s[1] != 'x' || s[6] != '_')
+		return 0;
+	for (int i = 2; i < 6; i++) {
+		if (hexval((unsigned char)s[i]) < 0)
+			return 0;
+		v = v * 16 + (unsigned)hexval((unsigned char)s[i]);
+	}
+	return v;
+}
+
+size_t xtext_in(char *s, size_t n)
+{
+	size_t w = 0;
+	for (size_t i = 0; i < n;) {
+		unsigned v = x_number(s + i, n - i), l = 7;
+		if (v >= 0xd800 && v < 0xe000) {   /* (half of one: with its other half, or it's left as it is) */
+			unsigned lo = v < 0xdc00 ? x_number(s + i + 7, n - i - 7) : 0;
+			v = lo >= 0xdc00 && lo < 0xe000 ? 0x10000 + ((v - 0xd800) << 10) + (lo - 0xdc00) : 0, l = 14;
+		}
+		if (v)
+			w += (size_t)utf8_put(v, s + w), i += l;
+		else
+			s[w++] = s[i++];
+	}
+	return w;
+}
+
+void xtext_out(ZipOut *z, const char *s, size_t n, int attr)
+{
+	size_t from = 0;
+	for (size_t i = 0; i < n; i++) {
+		int c = (unsigned char)s[i];
+		if (c == '_' ? !x_number(s + i, n - i) : c >= 32 || ((c == '\n' || c == '\t') && !attr))
+			continue;
+		zip_text(z, s + from, i - from), zip_printf(z, attr ? "_x%04x_" : "_x%04X_", c);
+		from = i + 1;
+	}
+	zip_text(z, s + from, n - from);
+}
+
 char *xname_in(const char *s)
 {
-	char *o = strdup(s), *w = o;
-	unsigned v;
-	for (const char *p = s; o && *p;)
-		if (*p == '_' && p[1] == 'x' && p[2] && p[3] && p[4] && p[5] && p[6] == '_' && sscanf(p + 2, "%4x", &v) == 1 && v < 128)
-			*w++ = (char)v, p += 7;
-		else
-			*w++ = *p++;
-	if (o)
-		*w = 0;
+	char *o = xstrdup(s);
+	o[xtext_in(o, strlen(o))] = 0;
 	return o;
 }
 

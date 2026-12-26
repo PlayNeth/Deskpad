@@ -164,13 +164,15 @@ int main(void)
 	setlocale(LC_ALL, "");
 	b = book_new();
 	book_add_tab(b, "S1", -1);
-	while (fgets(s, sizeof s, stdin)) {
+	while (fgets(s, sizeof s, stdin)) {   /* (^M in it: a carriage return) */
 		char *w[6], *p = s;
 		int n = 0;
 		line++;
 		s[strcspn(s, "\n")] = 0;
 		if (!*s || *s == '#')
 			continue;
+		for (char *q = s; (q = strstr(q, "^M"));)
+			*q++ = '\r', memmove(q, q + 1, strlen(q));
 		while (n < 6 && (w[n] = strsep(&p, "|")))
 			n++;
 		run(w, n);
