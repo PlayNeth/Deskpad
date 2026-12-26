@@ -264,9 +264,12 @@ static void fill_add(void)
 	ui_redraw(add_w);
 }
 
+static int refresh_due;
+
 static void refreshed(void *arg)
 {
 	(void)arg;
+	refresh_due = 0;
 	read_all();
 	summarize();
 	fill_devs();
@@ -274,9 +277,11 @@ static void refreshed(void *arg)
 	tray_changed(TRAY_BT);
 }
 
-static void refresh_soon(void)
+static void refresh_soon(void)   /* (not put off by the next change: while it looks for devices they never stop) */
 {
-	ui_timer_cancel(refreshed, NULL);
+	if (refresh_due)
+		return;
+	refresh_due = 1;
 	ui_timer(250, refreshed, NULL);
 }
 
