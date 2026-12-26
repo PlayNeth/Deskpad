@@ -462,6 +462,8 @@ int tray_handle(XEvent *e)
 		return 1;
 	}
 	if (e->type == ButtonPress && arrow && e->xbutton.window == arrow) {
+		if (e->xbutton.button != Button1)
+			return 1;
 		if (panel)
 			panel_close();
 		else
@@ -469,7 +471,7 @@ int tray_handle(XEvent *e)
 		return 1;
 	}
 	if ((e->type == ButtonPress || e->type == ButtonRelease) && panel && e->xbutton.window == panel) {
-		if (e->type == ButtonRelease && e->xbutton.y >= wm_px(link_y - 4)) {   /* Customize... */
+		if (e->type == ButtonRelease && e->xbutton.button == Button1 && e->xbutton.y >= wm_px(link_y - 4)) {   /* Customize... */
 			panel_close();
 			spawn("exec deskpad-control tray");
 		}
@@ -484,7 +486,7 @@ int tray_handle(XEvent *e)
 		}
 		return 0;
 	case DestroyNotify:
-		if (ours(e->xdestroywindow.event) && (i = find(e->xdestroywindow.window)) >= 0) {
+		if ((i = find(e->xdestroywindow.window)) >= 0) {   /* (or it went as it was being taken in: the root says so) */
 			undock(i, 0);
 			return 1;
 		}
@@ -494,6 +496,7 @@ int tray_handle(XEvent *e)
 		    (i = find(e->xreparent.window)) >= 0) {
 			memmove(icons + i, icons + i + 1, (size_t)(nicons - i - 1) * sizeof *icons);
 			nicons--;
+			publish();
 			relayout();
 			return 1;
 		}
