@@ -1719,16 +1719,15 @@ Obj *pdf_touch(Pdf *p, int num)
 int pdf_commit(Pdf *p, const char *what)
 {
 	int any = 0;
+	uint8_t *had = NULL;
+	const size_t was = p->n;
 	for (int i = 0; i < p->nobj; i++)
 		any |= p->dirty[i];
 	if (!any)
 		return 0;
-	if (p->rebuilt) {   /* (nothing can be added after tables that are no good: written anew first) */
-		size_t n;
-		uint8_t *d = pdf_whole(p, &n);
-		free(p->buf), p->buf = d, p->n = n, p->cap = n + 1;
-		p->nmark = 1, p->at = 0, p->mark[0].n = 0;   /* (what was there before this can't be gone back to) */
-	} else {
+	if (p->rebuilt)   /* (nothing can be added after tables that are no good: written anew first) */
+		had = p->buf, p->buf = pdf_whole(p, &p->n), p->cap = p->n + 1;
+	else {
 		Out o = {0};
 		Slot *s = grown(NULL, (size_t)p->nobj * sizeof *s);
 		int n = 0, table = p->table;
@@ -1747,11 +1746,20 @@ int pdf_commit(Pdf *p, const char *what)
 		memcpy(p->buf + p->n, o.p, o.n), p->n += o.n;
 		free(o.p);
 	}
+	if (load(p) != PDF_OK) {   /* (what's been written can't be read, as in a file with parts of it gone: it stays as it was) */
+		if (had)
+			free(p->buf), p->buf = had, p->cap = was + 1;
+		p->n = was, p->nmark = p->at + 1;
+		(void)load(p);
+		return 0;
+	}
+	if (had)   /* (what was there before this can't be gone back to) */
+		free(had), p->at = 0, p->mark[0].n = 0;
 	p->mark = grown(p->mark, (size_t)(p->at + 2) * sizeof *p->mark);
 	p->nmark = ++p->at + 1;
 	p->mark[p->at].n = p->n, p->mark[p->at].id = ++p->ids;
 	snprintf(p->mark[p->at].what, sizeof p->mark[p->at].what, "%.60s", what);
-	return load(p) == PDF_OK;
+	return 1;
 }
 
 const char *pdf_undo_name(const Pdf *p, int redo)
