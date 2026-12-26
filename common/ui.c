@@ -135,7 +135,7 @@ static void ic_open(UiWindow *uw)
 		long mask = 0;
 		XGetICValues(uw->ic, XNFilterEvents, &mask, NULL);
 		XSelectInput(ui_dpy, uw->xwin, ExposureMask | KeyPressMask | KeyReleaseMask | ButtonPressMask | ButtonReleaseMask |
-		                                PointerMotionMask | StructureNotifyMask | FocusChangeMask | mask);
+		                                PointerMotionMask | LeaveWindowMask | StructureNotifyMask | FocusChangeMask | mask);
 	}
 }
 
@@ -315,7 +315,7 @@ UiWindow *ui_window(const char *title, int w, int h, int dialog)
 	uw->xwin = XCreateWindow(ui_dpy, root, 0, 0, (unsigned)dpx(w), (unsigned)dpx(h), 0, CopyFromParent, InputOutput, CopyFromParent,
 	                         CWBackPixel | CWBitGravity, &wa);
 	XSelectInput(ui_dpy, uw->xwin, ExposureMask | KeyPressMask | KeyReleaseMask | ButtonPressMask | ButtonReleaseMask |
-	                                PointerMotionMask | StructureNotifyMask | FocusChangeMask);
+	                                PointerMotionMask | LeaveWindowMask | StructureNotifyMask | FocusChangeMask);
 	XStoreName(ui_dpy, uw->xwin, title);
 	XChangeProperty(ui_dpy, uw->xwin, a_net_name, a_utf8, 8, PropModeReplace, (const unsigned char *)title,
 	                (int)strlen(title));
@@ -965,6 +965,10 @@ static void window_event(UiWindow *uw, XEvent *e)
 		ui_pointer_motion(uw, &e->xmotion);
 		if (ui_window_alive(uw))
 			ui_refresh(uw);
+		break;
+	case LeaveNotify:   /* (not for a grab, a menu's of the program's own say) */
+		if (e->xcrossing.mode != NotifyGrab && e->xcrossing.detail != NotifyInferior)
+			ui_pointer_left(uw);
 		break;
 	case ButtonRelease:
 		ui_button_release(uw, &e->xbutton);

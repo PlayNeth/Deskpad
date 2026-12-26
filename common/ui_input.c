@@ -638,6 +638,23 @@ void ui_button_press(UiWindow *uw, XButtonEvent *e)
 	}
 }
 
+/* the custom widget under the pointer (NULL: none), the one before told it's gone */
+static void hover_to(UiWindow *uw, Widget *h)
+{
+	if (uw->hover && uw->hover != h && uw->hover->event) {
+		XEvent leave = {0};
+		leave.type = LeaveNotify;
+		custom_event(uw->hover, &leave);
+	}
+	uw->hover = h;
+}
+
+void ui_pointer_left(UiWindow *uw)   /* (the window) */
+{
+	if (!uw->pressed)
+		hover_to(uw, NULL);
+}
+
 void ui_pointer_motion(UiWindow *uw, XMotionEvent *e)
 {
 	Widget *wd = uw->pressed;
@@ -645,12 +662,7 @@ void ui_pointer_motion(UiWindow *uw, XMotionEvent *e)
 		Widget *h = widget_at(uw, e->x, e->y);
 		if (h && h->type != UI_CUSTOM)
 			h = NULL;
-		if (uw->hover && uw->hover != h && uw->hover->event) {
-			XEvent leave = {0};
-			leave.type = LeaveNotify;
-			custom_event(uw->hover, &leave);
-		}
-		uw->hover = h;
+		hover_to(uw, h);
 		if (h && h->event)
 			custom_event(h, (XEvent *)e);
 		return;

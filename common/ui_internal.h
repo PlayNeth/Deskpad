@@ -154,6 +154,7 @@ void ui_list_bar_release(Widget *wd);
 void ui_key_event(UiWindow *uw, XKeyEvent *e);
 void ui_button_press(UiWindow *uw, XButtonEvent *e);
 void ui_pointer_motion(UiWindow *uw, XMotionEvent *e);
+void ui_pointer_left(UiWindow *uw);
 void ui_button_release(UiWindow *uw, XButtonEvent *e);
 
 #endif
