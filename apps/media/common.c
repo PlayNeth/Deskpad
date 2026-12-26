@@ -4,7 +4,6 @@
 #define _GNU_SOURCE
 #include "media.h"
 
-#include <X11/Xatom.h>
 #include <X11/Xlib-xcb.h>
 #include <X11/extensions/XShm.h>
 #include <libavutil/frame.h>
@@ -235,21 +234,6 @@ void wake_drain(int fd)
 	char buf[256];
 	while (read(fd, buf, sizeof buf) > 0) {
 	}
-}
-
-void set_fullscreen(UiWindow *uw, int on)
-{
-	Atom state = XInternAtom(dpy, "_NET_WM_STATE", False), full = XInternAtom(dpy, "_NET_WM_STATE_FULLSCREEN", False);
-	XEvent e = {0};
-	e.xclient.type = ClientMessage;
-	e.xclient.window = uw->xwin;
-	e.xclient.message_type = state;
-	e.xclient.format = 32;
-	e.xclient.data.l[0] = on ? 1 : 0;   /* (_NET_WM_STATE_ADD, _REMOVE) */
-	e.xclient.data.l[1] = (long)full;
-	e.xclient.data.l[3] = 1;
-	XSendEvent(dpy, DefaultRootWindow(dpy), False, SubstructureRedirectMask | SubstructureNotifyMask, &e);
-	XFlush(dpy);
 }
 
 void time_text(char *out, size_t n, double s)

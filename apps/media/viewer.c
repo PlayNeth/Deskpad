@@ -766,7 +766,7 @@ static void zoom_step(int in)
 static void toggle_full(void)
 {
 	full = !full;
-	set_fullscreen(win, full);
+	ui_fullscreen(win, full);
 	fit = 1, pan_x = pan_y = 0;
 }
 

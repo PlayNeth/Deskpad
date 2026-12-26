@@ -127,7 +127,6 @@ void video_out_draw(VideoOut *v, Picture dst, const XRectangle *clip, int dx, in
 GC plain_gc(void);                                    /* (uploads: not clipped as the toolkit's is) */
 int wake_pipe(int fds[2]);
 void wake_drain(int fd);
-void set_fullscreen(UiWindow *uw, int on);
 void time_text(char *out, size_t n, double s);       /* "1:05", "1:02:03" */
 void reset_idle(void);                                /* (the screen saver kept away while a film plays) */
 void hide_pointer(Window w, int hide);

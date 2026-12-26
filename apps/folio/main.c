@@ -14,7 +14,6 @@
 #include "folio.h"
 #include "util.h"
 
-#include <X11/Xatom.h>
 #include <X11/keysym.h>
 #include <errno.h>
 #include <math.h>
@@ -815,12 +814,9 @@ enum {
 
 static void full_set(int on)
 {
-	Display *d = ui_display();
-	XClientMessageEvent m = {.type = ClientMessage, .window = win->xwin, .message_type = XInternAtom(d, "_NET_WM_STATE", False), .format = 32};
 	if (on == full_on)
 		return;
-	m.data.l[0] = on, m.data.l[1] = (long)XInternAtom(d, "_NET_WM_STATE_FULLSCREEN", False);
-	XSendEvent(d, DefaultRootWindow(d), False, SubstructureRedirectMask | SubstructureNotifyMask, (XEvent *)&m);
+	ui_fullscreen(win, on);
 	if (on)
 		was_fit = fit_, was_zoom = zoom, fit_ = FIT_WHOLE, view_let_go();
 	else

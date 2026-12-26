@@ -624,6 +624,31 @@ void ui_show(UiWindow *uw)
 	ui_redraw(uw);
 }
 
+/* a message about a window of this program's, to the window manager */
+static void ask_wm(UiWindow *uw, const char *what, long l0, long l1, long l3)
+{
+	XEvent e = {0};
+	e.xclient.type = ClientMessage;
+	e.xclient.window = uw->xwin;
+	e.xclient.message_type = XInternAtom(ui_dpy, what, False);
+	e.xclient.format = 32;
+	e.xclient.data.l[0] = l0;
+	e.xclient.data.l[1] = l1;
+	e.xclient.data.l[3] = l3;
+	XSendEvent(ui_dpy, DefaultRootWindow(ui_dpy), False, SubstructureRedirectMask | SubstructureNotifyMask, &e);
+	XFlush(ui_dpy);
+}
+
+void ui_fullscreen(UiWindow *uw, int on)
+{
+	Atom full = XInternAtom(ui_dpy, "_NET_WM_STATE_FULLSCREEN", False);
+	if (uw->shown)
+		ask_wm(uw, "_NET_WM_STATE", on ? 1 : 0, (long)full, 1);   /* (_NET_WM_STATE_ADD, _REMOVE; from a program) */
+	else   /* (not on the screen yet: the window manager reads it as it's shown) */
+		XChangeProperty(ui_dpy, uw->xwin, XInternAtom(ui_dpy, "_NET_WM_STATE", False), XA_ATOM, 32, PropModeReplace,
+		                (unsigned char *)&full, on ? 1 : 0);
+}
+
 /* ---------- descriptors to watch ---------- */
 
 #define MAX_WATCH 32

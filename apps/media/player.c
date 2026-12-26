@@ -902,7 +902,7 @@ static void toggle_full(void)
 	if (!full && (!m || !media_info(m)->has_video))
 		return;
 	full = !full;
-	set_fullscreen(win, full);
+	ui_fullscreen(win, full);
 	if (!full) {
 		ui_timer_cancel(pointer_hide, NULL);
 		hide_pointer(win->xwin, 0);

@@ -3,7 +3,6 @@
 #include "show.h"
 #include "util.h"
 
-#include <X11/Xatom.h>
 #include <X11/cursorfont.h>
 #include <X11/keysym.h>
 #include <math.h>
@@ -342,9 +341,7 @@ void play(int from)
 	ui_window_icon_named(full, "deskpad-show");
 	scene = ui_add(full, UI_CUSTOM, 0, 0, w, h, "");
 	scene->draw = scene_draw, scene->event = scene_event, scene->keep_ltr = 1;
-	/* (full screen from its first moment) */
-	Atom one = XInternAtom(ui_display(), "_NET_WM_STATE_FULLSCREEN", False);
-	XChangeProperty(ui_display(), full->xwin, XInternAtom(ui_display(), "_NET_WM_STATE", False), XA_ATOM, 32, PropModeReplace, (unsigned char *)&one, 1);
+	ui_fullscreen(full, 1);   /* (full screen from its first moment) */
 	ended = blank = typed = 0, how = TRANS_NONE, takes = 0, hidden_ptr = on_link = 0, here = 0, px = py = -1;
 	int first_ = deck->slide[from]->hidden && from == 0 ? beside(-1, 1) : from;
 	show(first_ >= deck->n ? 0 : first_, 0);
