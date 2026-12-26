@@ -857,6 +857,28 @@ int font_line(BFont *f, const char *s, int len, int maxw)
 	return fit;
 }
 
+int font_words(BFont *f, const char *t, int maxw, char *buf, size_t n, const char **lines, int max)
+{
+	snprintf(buf, n, "%s", t);
+	int k = 0;
+	char *p = buf;
+	while (*p && k < max) {
+		char *brk = NULL, *q = p;
+		while (*q && *q != '\n') {
+			char *e = q + strcspn(q, " \n");
+			if (font_width(f, p, (int)(e - p)) > maxw && brk)
+				break;
+			brk = e;
+			q = *e == ' ' ? e + 1 : e;
+		}
+		char *end = brk ? brk : q;
+		lines[k++] = p;
+		p = *end ? end + 1 : end;
+		*end = 0;
+	}
+	return k;
+}
+
 int font_break_between(unsigned a, unsigned b)
 {
 	return a != ' ' && b != ' ' && (is_cjk(a) || is_cjk(b)) && !no_start(b) && !no_end(a);

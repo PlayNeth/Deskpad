@@ -203,29 +203,6 @@ static void fade(Surface *s, int x, int y, int w, int h)
 	XRenderFreePicture(dpy, g);
 }
 
-/* a text's lines that fit in w (at most max), into buf (NUL-separated) */
-static int wrap(BFont *f, const char *t, int w, char *buf, size_t n, const char **lines, int max)
-{
-	snprintf(buf, n, "%s", t);
-	int k = 0;
-	char *p = buf;
-	while (*p && k < max) {
-		char *brk = NULL, *q = p;
-		while (*q && *q != '\n') {
-			char *e = q + strcspn(q, " \n");
-			if (font_width(f, p, (int)(e - p)) > w && brk)
-				break;
-			brk = e;
-			q = *e == ' ' ? e + 1 : e;
-		}
-		char *end = brk ? brk : q;
-		lines[k++] = p;
-		p = *end ? end + 1 : end;
-		*end = 0;
-	}
-	return k;
-}
-
 /* ---- the screen ---- */
 
 static void draw_background(Surface *s)
@@ -252,18 +229,7 @@ static void draw_background(Surface *s)
 		for (int i = 0; i < nm; i++)
 			image_draw(dpy, bg_pm, &bg_img, bg_fit, m[i].x, m[i].y, m[i].w, m[i].h);
 	}
-	if (s->mirror) {   /* (laid out right to left: flipped in, so the picture's on the screen as it is) */
-		static Picture pic;
-		static Pixmap pic_of;
-		if (pic_of != bg_pm) {
-			if (pic)
-				XRenderFreePicture(dpy, pic);
-			pic = XRenderCreatePicture(dpy, bg_pm, XRenderFindVisualFormat(dpy, DefaultVisual(dpy, DefaultScreen(dpy))), 0, NULL);
-			pic_of = bg_pm;
-		}
-		draw_flipped(s, pic, 0, 0, scr_w, scr_h);
-	} else
-		XCopyArea(dpy, bg_pm, s->pm, draw_gc(), 0, 0, (unsigned)scr_w, (unsigned)scr_h, 0, 0);
+	draw_under(s, bg_pm, scr_w, scr_h);
 }
 
 static int fields_shown(void)   /* (the chosen one is asked something: not the guest, who needs no password) */
@@ -289,7 +255,7 @@ static int msg_lines(const char **lines, char *buf, size_t n)
 	int w = list_w - 90 - 22 - 24;   /* (clear of the scroll bar, when there is one) */
 	if (w < 100)
 		w = 100;
-	return wrap(ui_font(0), msg, w, buf, n, lines, 6);
+	return font_words(ui_font(0), msg, w, buf, n, lines, 6);
 }
 
 static int chosen_height(void)
@@ -410,7 +376,7 @@ static void draw_canvas(Widget *wd, Surface *s)
 	if (*note && wd->value) {   /* (value: there's room for it) */
 		const char *lines[4];
 		char buf[600];
-		int k = wrap(f, note, 240, buf, sizeof buf, lines, 4), y = mid - k * 15 / 2;
+		int k = font_words(f, note, 240, buf, sizeof buf, lines, 4), y = mid - k * 15 / 2;
 		for (int i = 0; i < k; i++)
 			font_draw(f, s, mx + mw - 28 - font_width(f, lines[i], -1), y + i * 15 + (15 - font_height(f)) / 2 + font_ascent(f),
 			          white, lines[i], -1);

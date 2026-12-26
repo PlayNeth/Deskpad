@@ -20,6 +20,9 @@ typedef struct { Pixmap pm; Picture pic; int w, h; int mirror; } Surface;
 /* src (w x h from its 0, 0) laid over d at dx, dy (screen pixels), flipped left to right; _part: from sx, sy of it */
 void draw_flipped(const Surface *d, Picture src, int dx, int dy, int w, int h);
 void draw_flipped_part(const Surface *d, Picture src, int sx, int sy, int dx, int dy, int w, int h);
+/* what's behind everything (w x h, screen pixels, drawn as it's to be seen): laid in first, flipped in a mirrored surface, so
+   it's the right way round on the screen */
+void draw_under(const Surface *s, Pixmap pm, int w, int h);
 /* a picture of one's own to draw into first (ARGB, cleared to transparent, at least w x h, screen pixels): good until
    the next call */
 Picture draw_scratch(int w, int h);

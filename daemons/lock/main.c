@@ -304,30 +304,6 @@ static void frame(Surface *s, int x, int y, int w, int h, const char *title)
 	font_draw_fit(bold, s, x + 7, y + 3 + (18 + font_ascent(bold) - 3) / 2, w - 14, C_CAPTEXT, title);
 }
 
-/* the lines of a text that fit in w (at most max), into buf (NUL-separated) */
-static int wrap(BFont *f, const char *t, int w, char *buf, size_t n, const char **lines, int max)
-{
-	snprintf(buf, n, "%s", t);
-	int k = 0;
-	char *p = buf;
-	while (*p && k < max) {
-		char *brk = NULL, *q = p;
-		while (*q && *q != '\n') {
-			char *e = strchr(q, ' ');
-			char *end = e && (!strchr(q, '\n') || e < strchr(q, '\n')) ? e : q + strcspn(q, "\n");
-			if (font_width(f, p, (int)(end - p)) > w && brk)
-				break;
-			brk = end;
-			q = *end == ' ' ? end + 1 : end;
-		}
-		char *end = brk ? brk : q;
-		lines[k++] = p;
-		p = *end ? end + 1 : end;
-		*end = 0;
-	}
-	return k;
-}
-
 /* the background, drawn once per screen size: the colour, then the picture on each monitor */
 static void draw_background(Surface *s)
 {
@@ -352,18 +328,7 @@ static void draw_background(Surface *s)
 		fill(s->pm, 0, 0, scr_w, scr_h, desk);
 		return;
 	}
-	if (s->mirror) {   /* (laid out right to left: flipped in, so the picture's on the screen as it is) */
-		static Picture pic;
-		static Pixmap pic_of;
-		if (pic_of != bg_pm) {
-			if (pic)
-				XRenderFreePicture(dpy, pic);
-			pic = XRenderCreatePicture(dpy, bg_pm, XRenderFindVisualFormat(dpy, DefaultVisual(dpy, DefaultScreen(dpy))), 0, NULL);
-			pic_of = bg_pm;
-		}
-		draw_flipped(s, pic, 0, 0, scr_w, scr_h);
-	} else
-		XCopyArea(dpy, bg_pm, s->pm, draw_gc(), 0, 0, (unsigned)scr_w, (unsigned)scr_h, 0, 0);
+	draw_under(s, bg_pm, scr_w, scr_h);
 }
 
 static void draw_locked(Surface *s)
@@ -379,7 +344,7 @@ static void draw_locked(Surface *s)
 	                      : _("Another program is holding the keyboard or the mouse. This computer can't be unlocked "
 	                          "until it lets them go."));
 	const char *lines[12];
-	int w = DW, n = wrap(f, text, w - 70, buf, sizeof buf, lines, 12), lh = font_height(f);
+	int w = DW, n = font_words(f, text, w - 70, buf, sizeof buf, lines, 12), lh = font_height(f);
 	int h = 34 + (n * lh > 32 ? n * lh : 32) + 22, x = mon_x + (mon_w - w) / 2, y = mon_y + (mon_h - h) / 2;
 	if (s->mirror)   /* (laid out right to left: the main monitor's middle, from the screen's right) */
 		x = scr_w - mon_x - mon_w + (mon_w - w) / 2;

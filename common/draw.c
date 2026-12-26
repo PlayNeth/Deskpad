@@ -357,6 +357,17 @@ void draw_flipped(const Surface *d, Picture src, int dx, int dy, int w, int h)
 	draw_flipped_part(d, src, 0, 0, dx, dy, w, h);
 }
 
+void draw_under(const Surface *s, Pixmap pm, int w, int h)
+{
+	if (!s->mirror) {
+		XCopyArea(dpy, pm, s->pm, draw_gc(), 0, 0, (unsigned)w, (unsigned)h, 0, 0);
+		return;
+	}
+	Picture pic = XRenderCreatePicture(dpy, pm, XRenderFindVisualFormat(dpy, DefaultVisual(dpy, DefaultScreen(dpy))), 0, NULL);
+	draw_flipped(s, pic, 0, 0, w, h);
+	XRenderFreePicture(dpy, pic);
+}
+
 static Surface upright_keep, upright_tmp;   /* (what was under the picture; the picture as it was drawn) */
 static GC upright_gc;   /* (unclipped) */
 
