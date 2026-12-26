@@ -1320,11 +1320,6 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 	return sym == XK_Escape;   /* (a window, not a dialog: Escape doesn't close it) */
 }
 
-static int hook(XEvent *e)
-{
-	return clip_event(e);
-}
-
 static void report_to(const char *path)   /* (deskpad-sysinfo --report FILE: no window) */
 {
 	gather();
@@ -1348,7 +1343,7 @@ int main(int argc, char **argv)
 		return 0;
 	}
 	clip_init(ui_display());
-	ui_event_hook(hook);
+	ui_event_hook(clip_event);
 	win = ui_window(_("System Information"), 820, 540, 0);
 	if (!win)
 		return 1;

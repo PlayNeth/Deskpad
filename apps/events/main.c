@@ -712,11 +712,6 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 	return sym == XK_Escape && win->focus != find_e;   /* (a window, not a dialog: Escape doesn't close it) */
 }
 
-static int hook(XEvent *e)
-{
-	return clip_event(e);
-}
-
 int main(int argc, char **argv)
 {
 	signal(SIGPIPE, SIG_IGN);
@@ -726,7 +721,7 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	clip_init(ui_display());
-	ui_event_hook(hook);
+	ui_event_hook(clip_event);
 	win = ui_window(_("Event Viewer"), 900, 560, 0);
 	if (!win)
 		return 1;
