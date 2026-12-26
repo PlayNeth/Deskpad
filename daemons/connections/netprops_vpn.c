@@ -123,6 +123,7 @@ void np_general_vpn(int px, int py, int pw)
 	opt_get(fk, flags, sizeof flags);
 	np_label(px, y, lw, l[4]);
 	P->vpn_pw = np_edit(px + lw, y, pw - lw, pwv);
+	explicit_bzero(pwv, sizeof pwv);
 	P->vpn_pw->password = 1;
 	y += 26;
 	P->vpn_ask = np_check(px + lw, y, pw - lw, _("Ask for the password every time"), (atoi(flags) & 2) != 0);

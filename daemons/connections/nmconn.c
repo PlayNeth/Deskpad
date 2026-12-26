@@ -407,6 +407,7 @@ int nmc_dicts(const NmConn *c, const char *sec, const char *key, char (*out)[102
 			char t[1024];
 			as_text(&e->kids[1].kids[0], t, sizeof t);
 			len += (size_t)snprintf(out[k] + len, 1024 - len, "%s%s=%s", len ? "\x1f" : "", e->kids[0].x.s, t);
+			explicit_bzero(t, sizeof t);   /* (a preshared key among them) */
 		}
 		k++;
 	}
@@ -666,6 +667,7 @@ void nmc_set_peers(NmConn *c, char (*items)[1024], int n)
 					mk_str(s, ip);
 			}
 		}
+		explicit_bzero(t, sizeof t), explicit_bzero(psk, sizeof psk);
 	}
 }
 
@@ -749,6 +751,7 @@ static void merge_secrets(NmConn *c, const char *sec)
 					if (match && (x = dict_add(&mine->kids[m], "preshared-key", "s")))
 						mk_str(x, psk);
 				}
+				explicit_bzero(psk, sizeof psk);
 			}
 			continue;
 		}

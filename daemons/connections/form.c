@@ -260,7 +260,7 @@ static void le_remove(Widget *w)
 	if (i < 0 || i >= le->n || le_busy(le))
 		return;
 	memmove(le->items[i], le->items[i + 1], (size_t)(le->n - i - 1) * LE_LEN);
-	le->n--;
+	explicit_bzero(le->items[--le->n], LE_LEN);   /* (a secret's, moved up or gone) */
 	le_changed(le);
 }
 
@@ -308,8 +308,10 @@ void listed_opt_set(ListEd *le, const char *key, const char *value)
 		if (!strncmp(le->items[i], key, kl) && le->items[i][kl] == '=') {
 			if (value)
 				snprintf(le->items[i], LE_LEN, "%s=%s", key, value);
-			else
+			else {
 				memmove(le->items[i], le->items[i + 1], (size_t)(--le->n - i) * LE_LEN);
+				explicit_bzero(le->items[le->n], LE_LEN);
+			}
 			return;
 		}
 	if (value && le->n < LE_MAX)

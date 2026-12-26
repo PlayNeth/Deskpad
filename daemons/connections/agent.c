@@ -479,9 +479,9 @@ static void ask_vpn(Ask *a, const NmConn *c, char **hints, int nhints, int flags
 	if (auth_dialog_of(nmc_str(c, "vpn", "service-type", ""), dialog, sizeof dialog) == 0 &&
 	    run_auth_dialog(dialog, c, hints, nhints, flags, kf, sizeof kf) == 0) {
 		parse_ui(a, kf, title, sizeof title, desc, sizeof desc);
-		explicit_bzero(kf, sizeof kf);
 		if (!a->n) {   /* (nothing to ask: what it gave is the answer) */
 			char none[FORM_MAX][FORM_LEN] = {{0}};
+			explicit_bzero(kf, sizeof kf);
 			answered(none, 0, a);
 			return;
 		}
@@ -498,6 +498,7 @@ static void ask_vpn(Ask *a, const NmConn *c, char **hints, int nhints, int flags
 			a->n = 1;
 		}
 	}
+	explicit_bzero(kf, sizeof kf);
 	char intro[500];
 	if (*desc)
 		snprintf(intro, sizeof intro, "%s", desc);
