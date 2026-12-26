@@ -89,6 +89,17 @@ static struct {
 	UiWindow *keep;   /* (unshown: the program stays while nmcli works, its last window closed) */
 } imp = {.fd = -1};
 
+/* the UUID nmcli names the new connection with: "Connection 'NAME' (UUID) successfully added.", in the user's
+   language (0: there's none, nothing was added) */
+static int import_uuid(const char *out, char uuid[40])
+{
+	*uuid = 0;
+	for (const char *p = out; (p = strchr(p, '(')); p++)
+		if (strspn(p + 1, "0123456789abcdefABCDEF-") == 36 && p[37] == ')')
+			snprintf(uuid, 40, "%.36s", p + 1);
+	return *uuid != 0;
+}
+
 static void import_read(void *arg)
 {
 	(void)arg;
@@ -110,10 +121,8 @@ static void import_read(void *arg)
 	imp.pid = 0;
 	UiWindow *keep = imp.keep;
 	imp.keep = NULL;
-	/* nmcli: "Connection 'NAME' (UUID) successfully added." */
-	char *paren = strstr(imp.out, "successfully added") ? strrchr(imp.out, '(') : NULL;
-	char uuid[40] = "", path[128] = "";
-	if (WIFEXITED(st) && WEXITSTATUS(st) == 0 && paren && sscanf(paren, "(%39[0-9a-fA-F-])", uuid) == 1) {
+	char uuid[40], path[128] = "";
+	if (WIFEXITED(st) && WEXITSTATUS(st) == 0 && import_uuid(imp.out, uuid)) {
 		sd_bus_message *r = NULL;
 		const char *o;
 		if (call_now(&r, NM, NM_SETTINGS, NM ".Settings", "GetConnectionByUuid", "s", uuid) >= 0 &&
