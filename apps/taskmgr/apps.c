@@ -22,7 +22,7 @@
 
 typedef struct {
 	Window w;
-	double ping_sent, pong;   /* (monotonic seconds; ping_sent 0: none waiting) */
+	double ping_sent;         /* (monotonic seconds; 0: none waiting) */
 	int pings;                /* (it takes _NET_WM_PING) */
 	int iconed, has_icon;     /* (its icon looked for, and registered for the list) */
 	pid_t pid;                /* (_NET_WM_PID: 0 not said) */
@@ -370,10 +370,8 @@ int apps_event(XEvent *e)
 	    e->xclient.window != DefaultRootWindow(ui_display()))
 		return 0;
 	for (int i = 0; i < nwins; i++)
-		if (wins[i].w == (Window)e->xclient.data.l[2]) {
+		if (wins[i].w == (Window)e->xclient.data.l[2])
 			wins[i].ping_sent = 0;
-			wins[i].pong = now_s();
-		}
 	return 0;
 }
 
@@ -892,7 +890,7 @@ static int draw_head(Widget *wd, Surface *s, int col, int x, int y, int w, int h
 
 /* ---------- what's done with them ---------- */
 
-static void root_message(Window w, Atom type, long a0, long a1, long a2, long a3)
+void root_message(Window w, Atom type, long a0, long a1, long a2, long a3)
 {
 	Display *d = ui_display();
 	XEvent e = {0};

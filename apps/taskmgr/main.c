@@ -304,18 +304,8 @@ static void load_settings(void)
 
 static void set_on_top(int on)
 {
-	Display *d = ui_display();
 	on_top = on;
-	XEvent e = {0};
-	e.xclient.type = ClientMessage;
-	e.xclient.window = win->xwin;
-	e.xclient.message_type = a_state;
-	e.xclient.format = 32;
-	e.xclient.data.l[0] = on ? 1 : 0;
-	e.xclient.data.l[1] = (long)a_above;
-	e.xclient.data.l[3] = 2;
-	XSendEvent(d, DefaultRootWindow(d), False, SubstructureRedirectMask | SubstructureNotifyMask, &e);
-	XFlush(d);
+	root_message(win->xwin, a_state, on, (long)a_above, 0, 2);
 	settings_save();
 }
 
@@ -641,14 +631,7 @@ int main(int argc, char **argv)
 	Atom me = XInternAtom(d, "_DESKPAD_TASKMGR", False);
 	Window owner = XGetSelectionOwner(d, me);
 	if (owner != None) {
-		XEvent e = {0};
-		e.xclient.type = ClientMessage;
-		e.xclient.window = owner;
-		e.xclient.message_type = a_active;
-		e.xclient.format = 32;
-		e.xclient.data.l[0] = 2;
-		XSendEvent(d, DefaultRootWindow(d), False, SubstructureRedirectMask | SubstructureNotifyMask, &e);
-		XFlush(d);
+		root_message(owner, a_active, 2, 0, 0, 0);
 		return 0;
 	}
 	win = ui_window(_("Deskpad Task Manager"), 760, 560, 0);

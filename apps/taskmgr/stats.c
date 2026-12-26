@@ -376,7 +376,7 @@ static void disk_mounts(void)
 			mount_unescape(dir, dir, sizeof dir);
 			size_t used = strlen(d->mounts);
 			if (used + strlen(dir) + 3 < sizeof d->mounts)
-				snprintf(d->mounts + used, sizeof d->mounts - used, "%s%s", used ? ", " : "", dir);
+				setf(d->mounts + used, sizeof d->mounts - used, "%s%s", used ? ", " : "", dir);
 		}
 	}
 	fclose(f);
@@ -439,7 +439,7 @@ static NetIf *net_get(const char *name)
 		return NULL;
 	NetIf *n = &st.net[st.nnet++];
 	memset(n, 0, sizeof *n);
-	snprintf(n->name, sizeof n->name, "%s", name);
+	snprintf(n->name, sizeof n->name, "%.31s", name);
 	n->signal = n->freq_mhz = n->bitrate_kbps = n->nm_signal = -1;
 	return n;
 }

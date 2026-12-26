@@ -151,6 +151,7 @@ void apps_page(Widget *tabs, int page);
 void apps_layout(int x, int y, int w, int h);
 void apps_refresh(void);
 int apps_event(XEvent *e);
+void root_message(Window w, Atom type, long a0, long a1, long a2, long a3);   /* the window manager asked something about w */
 void apps_key_delete(void);
 
 /* ---- the Performance tab (perf.c) ---- */
