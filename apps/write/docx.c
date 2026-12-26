@@ -996,7 +996,7 @@ static void vml_look(In *in, const Node *n, Drawn *w)   /* (its fill, line and t
 	const Node *f = kid(n, "fill"), *k = kid(n, "stroke"), *tb = kid(n, "textbox"), *tx = kid(tb, "txbxContent"), *tp = kid(n, "textpath");
 	const char *v = at(f, "opacity") ? at(f, "opacity") : at(n, "opacity");
 	uint32_t c = vml_color(at(n, "fillcolor") ? at(n, "fillcolor") : at(f, "color"), 0xffffff);
-	double clear = 1 - held(v ? strtod(v, NULL) / (v[strlen(v) - 1] == 'f' ? 65536 : strchr(v, '%') ? 100 : 1) : 1, 0, 1);
+	double clear = 1 - held(v && *v ? strtod(v, NULL) / (v[strlen(v) - 1] == 'f' ? 65536 : strchr(v, '%') ? 100 : 1) : 1, 0, 1);
 	if (yes(at(n, "filled"), yes(at(f, "on"), 1)) && !geom_open(s->geom)) {
 		s->fill = paint_solid(c), s->fill.clear = (uint8_t)(clear * 100);
 		if ((v = at(f, "type")) && !strncmp(v, "gradient", 8))
