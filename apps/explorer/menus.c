@@ -186,20 +186,10 @@ void copy_quoted(char *const *v, int n)
 
 static void do_copy_path(void)
 {
-	int sel[MAX_SEL], n = selected(sel, MAX_SEL), k = 0;
-	char **v = n ? calloc((size_t)n, sizeof *v) : NULL;
-	if (!v)
-		return;
-	for (int i = 0; i < n; i++) {
-		char p[PATH_MAX];
-		path_of(sel[i], p, sizeof p);
-		if ((v[k] = strdup(p)))
-			k++;
-	}
-	copy_quoted(v, k);
-	while (k)
-		free(v[--k]);
-	free(v);
+	char **v;
+	int n = selected_paths(&v);
+	copy_quoted(v, n);
+	xsel_free_paths(v, n);
 }
 
 static void net_mounted(const char *path)
