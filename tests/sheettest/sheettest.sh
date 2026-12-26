@@ -1,6 +1,6 @@
 #!/bin/bash
-# Sheet's formulas, formats and files (sheettest.c), under ASan: what's in book.txt, then damaged .xlsx files, which
-# mustn't open as if they were empty. Prints problems only.   sheettest.sh [SOURCE]
+# Sheet's formulas, formats and files (sheettest.c), under ASan: what's in book.txt, then files as others write them, and
+# damaged .xlsx files, which mustn't open as if they were empty. Prints problems only.   sheettest.sh [SOURCE]
 D=$(dirname "$(readlink -f "$0")")
 R=$(realpath "${1:-$D/../..}")
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -28,6 +28,27 @@ for out, gone in (("nosheet.xlsx", "xl/worksheets/sheet1.xml"), ("notexts.xlsx",
                     z.writestr(n, d[:len(d) // 2])
                 continue
             z.writestr(n, d)
+
+def changed(name, out, part, was, now):
+    src = zipfile.ZipFile(name)
+    with zipfile.ZipFile(out, "w") as z:
+        for n in src.namelist():
+            d = src.read(n)
+            if n == part:
+                assert was in d, (name, was)
+                d = d.replace(was, now, 1)
+            z.writestr(n, d)
+
+# (a style of styles.xml called as one of content.xml's own is)
+other = b"".join(b'<number:number-style style:name="N%d"><number:text>no</number:text></number:number-style>'
+                 b'<style:style style:name="ce%d" style:family="table-cell" style:data-style-name="N%d"/>' % (i, i, i) for i in range(1, 4))
+changed("styled.ods", "twice.ods", "styles.xml", b"<office:automatic-styles>", b"<office:automatic-styles>" + other)
 P
-printf 'no|nosheet.xlsx\nno|notexts.xlsx\n' | timeout 60 ./sheettest 2>&1 | sed 's/^line [0-9]*: //' | head; [ "${PIPESTATUS[1]}" = 0 ] || r=1
+cat > files.txt <<'F'
+no|nosheet.xlsx
+no|notexts.xlsx
+load|twice.ods
+is|A1|2.50
+F
+timeout 60 ./sheettest < files.txt timeout 60 ./sheettest 2>&1 | sed 's/^line [0-9]*: //' | head; [ "${PIPESTATUS[0]}" = 0 ] || r=1
 exit $r

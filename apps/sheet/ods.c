@@ -37,17 +37,21 @@ static uint32_t key(const char *name, int fam)
 	return h;
 }
 
-static Named *named(In *in, const char *name, int fam)
+/* (two can have one name, content.xml's own and one of styles.xml: a cell's is the last read. first: the other, which is what a style
+ * comes from) */
+static Named *named_as(const In *in, const char *name, int fam, int first)
 {
+	Named *is = NULL;
 	if (!name || !in->nslot)
 		return NULL;
-	for (uint32_t i = key(name, fam) & (in->nslot - 1); in->slot[i]; i = (i + 1) & (in->nslot - 1)) {
+	for (uint32_t i = key(name, fam) & (in->nslot - 1); in->slot[i] && !(is && first); i = (i + 1) & (in->nslot - 1)) {
 		Named *k = &in->v[in->slot[i] - 1];
 		if (k->fam == fam && !strcmp(k->name, name))
-			return k;
+			is = k;
 	}
-	return NULL;
+	return is;
 }
+static Named *named(const In *in, const char *name, int fam) { return named_as(in, name, fam, 0); }
 
 static Named *add_named(In *in, const char *name, int fam)
 {
@@ -290,7 +294,7 @@ static void styles(In *in, const char *path, Zip *z)
 			if (ff < 0)
 				continue;
 			const char *up = xml_attr(&x, "style:parent-style-name");
-			Named *p = ff != FAM_CELL ? NULL : named(in, up ? up : "\1default", FAM_CELL);
+			Named *p = ff != FAM_CELL ? NULL : named_as(in, up ? up : "\1default", FAM_CELL, 1);
 			Style from = p ? p->s : (Style){0};
 			unsigned has = p && up && strcmp(up, "Default") ? p->has : 0;   /* (p may be elsewhere once there's another) */
 			Named *me = add_named(in, a ? a : "\1default", ff);
@@ -501,7 +505,7 @@ static uint16_t look_of(In *in, const char *name)
 static const Dxf *look_named(void *arg, const char *name)   /* (for a conditional format) */
 {
 	static Dxf d;
-	const Named *k = named(arg, name, FAM_CELL);
+	const Named *k = named_as(arg, name, FAM_CELL, 1);
 	char own[400] = "";
 	size_t n = 0;
 	for (const char *p = name; !k && *p && n < sizeof own - 8; p++)   /* (said as it's shown: its real name has what isn't a letter as _5f_) */
