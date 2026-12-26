@@ -411,6 +411,61 @@ static void put_num(Buf *b, const char *key, double v)
 static const char header[] = "deskpad-video ";   /* (a project's first word, then its version) */
 static const char *const tx_names[TX_COUNT] = {"crossfade", "dip", "wipe", "slide", "iris"};
 
+static void put_event(Buf *b, const Event *e)
+{
+	char rel[PATH_MAX];
+	put(b, "event kind=%s", e->kind == EV_MEDIA ? "media" : e->kind == EV_TITLE ? "title" : "color");
+	if (e->kind == EV_MEDIA) {
+		put_str(b, "path", e->path);
+		if (rel_path(e->path, rel, sizeof rel))
+			put_str(b, "rel", rel);
+	}
+	put_num(b, "start", e->start);
+	put_num(b, "length", e->length);
+	put_num(b, "offset", e->offset);
+	put_num(b, "fade_in", e->fade_in);
+	put_num(b, "fade_out", e->fade_out);
+	put_num(b, "level", e->level);
+	put(b, " group=%d trans=%s", e->group, tx_names[e->trans < TX_COUNT ? e->trans : 0]);
+	if (e->kind == EV_TITLE) {
+		put_str(b, "text", e->text);
+		put(b, " size=%d back=%08x", e->size, e->back);
+	}
+	if (e->kind != EV_MEDIA)
+		put(b, " color=%06x", e->color & 0xffffff);
+	for (int k = 0; k < 2; k++)   /* (Pan/Crop: the end only when it pans) */
+		if (k == 0 || e->pan_end) {
+			char key[24];
+			if (e->zoom[k] != 0 || e->pan_x[k] != 0 || e->pan_y[k] != 0 || k) {
+				snprintf(key, sizeof key, "zoom%d", k), put_num(b, key, e->zoom[k]);
+				snprintf(key, sizeof key, "pan_x%d", k), put_num(b, key, e->pan_x[k]);
+				snprintf(key, sizeof key, "pan_y%d", k), put_num(b, key, e->pan_y[k]);
+			}
+		}
+	if (e->pan_end)
+		put(b, " pan_end=1");
+	if (fx_any(e)) {
+		put_num(b, "bright", e->fx_bright);
+		put_num(b, "contrast", e->fx_contrast);
+		put_num(b, "sat", e->fx_sat);
+		put_num(b, "blur", e->fx_blur);
+		put(b, " sepia=%d", e->fx_sepia != 0);
+	}
+	if (e->n_env > 0) {   /* ("t:v t:v ...", the C way) */
+		char env[ENV_MAX * 32] = "";
+		size_t u = 0;
+		for (int k = 0; k < e->n_env && u + 32 < sizeof env; k++) {
+			int w = snprintf(env + u, sizeof env - u, "%s%.4f:%.4f", k ? " " : "", e->env[k].t, e->env[k].v);
+			u += w > 0 ? (size_t)w : 0;
+		}
+		for (char *q = env; *q; q++)
+			if (*q == ',')
+				*q = '.';
+		put_str(b, "env", env);
+	}
+	put(b, "\n");
+}
+
 static char *serialize(void)
 {
 	Buf b = {0};
@@ -434,59 +489,8 @@ static char *serialize(void)
 		put_num(&b, "level", t->level);
 		put_num(&b, "pan", t->pan);
 		put(&b, " mute=%d solo=%d height=%d\n", t->mute, t->solo, t->height);
-		for (int k = 0; k < t->nev; k++) {
-			Event *e = &t->ev[k];
-			put(&b, "event kind=%s", e->kind == EV_MEDIA ? "media" : e->kind == EV_TITLE ? "title" : "color");
-			if (e->kind == EV_MEDIA) {
-				put_str(&b, "path", e->path);
-				if (rel_path(e->path, rel, sizeof rel))
-					put_str(&b, "rel", rel);
-			}
-			put_num(&b, "start", e->start);
-			put_num(&b, "length", e->length);
-			put_num(&b, "offset", e->offset);
-			put_num(&b, "fade_in", e->fade_in);
-			put_num(&b, "fade_out", e->fade_out);
-			put_num(&b, "level", e->level);
-			put(&b, " group=%d trans=%s", e->group, tx_names[e->trans < TX_COUNT ? e->trans : 0]);
-			if (e->kind == EV_TITLE) {
-				put_str(&b, "text", e->text);
-				put(&b, " size=%d back=%08x", e->size, e->back);
-			}
-			if (e->kind != EV_MEDIA)
-				put(&b, " color=%06x", e->color & 0xffffff);
-			for (int k = 0; k < 2; k++)   /* (Pan/Crop: the end only when it pans) */
-				if (k == 0 || e->pan_end) {
-					char key[24];
-					if (e->zoom[k] != 0 || e->pan_x[k] != 0 || e->pan_y[k] != 0 || k) {
-						snprintf(key, sizeof key, "zoom%d", k), put_num(&b, key, e->zoom[k]);
-						snprintf(key, sizeof key, "pan_x%d", k), put_num(&b, key, e->pan_x[k]);
-						snprintf(key, sizeof key, "pan_y%d", k), put_num(&b, key, e->pan_y[k]);
-					}
-				}
-			if (e->pan_end)
-				put(&b, " pan_end=1");
-			if (fx_any(e)) {
-				put_num(&b, "bright", e->fx_bright);
-				put_num(&b, "contrast", e->fx_contrast);
-				put_num(&b, "sat", e->fx_sat);
-				put_num(&b, "blur", e->fx_blur);
-				put(&b, " sepia=%d", e->fx_sepia != 0);
-			}
-			if (e->n_env > 0) {   /* ("t:v t:v ...", the C way) */
-				char env[ENV_MAX * 32] = "";
-				size_t u = 0;
-				for (int k = 0; k < e->n_env && u + 32 < sizeof env; k++) {
-					int w = snprintf(env + u, sizeof env - u, "%s%.4f:%.4f", k ? " " : "", e->env[k].t, e->env[k].v);
-					u += w > 0 ? (size_t)w : 0;
-				}
-				for (char *q = env; *q; q++)
-					if (*q == ',')
-						*q = '.';
-				put_str(&b, "env", env);
-			}
-			put(&b, "\n");
-		}
+		for (int k = 0; k < t->nev; k++)
+			put_event(&b, &t->ev[k]);
 	}
 	for (int i = 0; i < P.nmk; i++) {
 		put(&b, "marker");
