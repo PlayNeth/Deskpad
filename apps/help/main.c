@@ -384,6 +384,8 @@ static void show(int topic, int remember)
 	if (topics[topic].book >= 0)
 		book_open[topics[topic].book] = 1;
 	fill_contents();
+	if (contents->value >= 0)   /* (come to by a link: brought into view) */
+		ui_list_show(contents, contents->value);
 	ui_redraw(win);
 }
 
@@ -464,11 +466,13 @@ static void fill_contents(void)
 			items[n++] = topics[i].title;
 		}
 	}
+	int scroll = contents->scroll;
 	contents->levels = tree_levels;
 	contents->expand = tree_expand;
 	ui_set_items(contents, items, n);
 	ui_set_item_icons(contents, icons, n);
 	contents->value = sel;
+	contents->scroll = scroll;   /* (where it was: a click on a topic doesn't move it) */
 }
 
 static void contents_chosen(Widget *w)
