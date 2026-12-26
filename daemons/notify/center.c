@@ -57,7 +57,7 @@ static Atom a_tray_sel, a_manager, a_xembed_info, a_workarea, a_shot_taken;
 static int shot_wait;   /* (a screenshot asked for from the panel: it closes once that's read the screen) */
 static Surface tbuf, pbuf;
 static Hist hist[MAX_HIST];
-static int nhist, unread, dnd, clock_24h = 1;
+static int nhist, unread, dnd, clock_24h;
 static int px, py, pw, ph, scroll, list_h, content_h;
 static int hover_card = -1, hover_x = -1, hover_tile = -1, pressed_tile = -1, dragging_bright;
 static int pressed_card = -1, pressed_x, pressed_clear;   /* (what the left button went down on, as a tile is) */
@@ -653,8 +653,19 @@ static void work_area(int *right, int *bottom)
 		XFree(data);
 }
 
+static void read_settings(void)
+{
+	char path[1024];
+	config_path(path, sizeof path, "deskpad.conf");
+	Config *c = config_load(path);
+	dnd = config_bool(c, "notifications", "do_not_disturb", 0);
+	clock_24h = config_bool(c, "taskbar", "clock_24h", 1);
+	config_free(c);
+}
+
 static void panel_open(void)
 {
+	read_settings();   /* (the clock's may have changed since) */
 	read_states();
 	int right, bottom;
 	work_area(&right, &bottom);
@@ -894,12 +905,7 @@ void center_start(int (*invoke)(uint32_t id))
 	a_manager = XInternAtom(dpy, "MANAGER", False);
 	a_xembed_info = XInternAtom(dpy, "_XEMBED_INFO", False);
 	a_workarea = XInternAtom(dpy, "_NET_WORKAREA", False);
-	char path[1024];
-	config_path(path, sizeof path, "deskpad.conf");
-	Config *c = config_load(path);
-	dnd = config_bool(c, "notifications", "do_not_disturb", 0);
-	clock_24h = config_bool(c, "taskbar", "clock_24h", 1);
-	config_free(c);
+	read_settings();
 	load();
 	XSetWindowAttributes a = {0};
 	a.background_pixel = pixel(C_FACE);
