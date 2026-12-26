@@ -341,6 +341,7 @@ static void viewer_gone(UiWindow *uw)
 	Viewer *v = uw->data;
 	if (!v)
 		return;
+	ui_bar_release(&v->bar);   /* (closed by a key with an arrow held down: it'd go on scrolling what's gone) */
 	if (v->title)
 		font_close(v->title);
 	if (v->abc)
