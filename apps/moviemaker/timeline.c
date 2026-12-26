@@ -371,6 +371,21 @@ static double env_v(int y, int by, int bh)
 	return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
+/* a fade's curve, x to x + w, rising or falling (out): the part of it in x0..x1 (the rest may be farther than X's
+   coordinates go) */
+static void draw_fade(Surface *s, int x, int w, int out, int by, int bh, int x0, int x1)
+{
+	int a = x > x0 ? x : x0, b = x + w < x1 ? x + w : x1;
+	if (b <= a)
+		return;
+	XPoint pts[32];
+	for (int k = 0; k < 32; k++) {
+		double px = a + (b - a) * k / 31.0, u = (px - x) / w;
+		pts[k].x = (short)px, pts[k].y = (short)(by + bh - (out ? cos(u * M_PI / 2) : sin(u * M_PI / 2)) * bh);
+	}
+	XDrawLines(ui_display(), s->pm, draw_gc(), pts, 32, CoordModeOrigin);
+}
+
 static void paint_event(Surface *s, int ti, const Event *e, int y, int h)
 {
 	const Track *t = &P.tr[ti];
@@ -378,7 +393,7 @@ static void paint_event(Surface *s, int ti, const Event *e, int y, int h)
 	int cx0 = lane_x(), cx1 = lane_x() + lane_w();
 	if (x + w < cx0 || x > cx1)
 		return;
-	int x0 = x < cx0 - 2 ? cx0 - 2 : x, x1 = x + w > cx1 + 2 ? cx1 + 2 : x + w;
+	int x0 = x < cx0 - 4 ? cx0 - 4 : x, x1 = x + w > cx1 + 4 ? cx1 + 4 : x + w;
 	RGB head = e->selected ? (RGB){10, 36, 106}
 	         : e->kind == EV_TITLE ? (RGB){106, 58, 142}
 	         : t->kind == TR_VIDEO ? (RGB){74, 111, 165} : (RGB){58, 122, 58};
@@ -424,22 +439,10 @@ static void paint_event(Surface *s, int ti, const Event *e, int y, int h)
 	/* (fades: a curve and the part faded shaded) */
 	XSetForeground(ui_display(), draw_gc(), pixel((RGB){255, 255, 255}));
 	int fi = (int)lround(e->fade_in * pps), fo = (int)lround(e->fade_out * pps);
-	if (fi > 1) {
-		XPoint pts[32];
-		for (int k = 0; k < 32; k++) {
-			double u = k / 31.0;
-			pts[k].x = (short)(x + u * fi), pts[k].y = (short)(by + bh - sin(u * M_PI / 2) * bh);
-		}
-		XDrawLines(ui_display(), s->pm, draw_gc(), pts, 32, CoordModeOrigin);
-	}
-	if (fo > 1) {
-		XPoint pts[32];
-		for (int k = 0; k < 32; k++) {
-			double u = k / 31.0;
-			pts[k].x = (short)(x + w - fo + u * fo), pts[k].y = (short)(by + bh - cos(u * M_PI / 2) * bh);
-		}
-		XDrawLines(ui_display(), s->pm, draw_gc(), pts, 32, CoordModeOrigin);
-	}
+	if (fi > 1)
+		draw_fade(s, x, fi, 0, by, bh, x0, x1);
+	if (fo > 1)
+		draw_fade(s, x + w - fo, fo, 1, by, bh, x0, x1);
 	if (e->n_env > 0) {   /* (its envelope: a line across it, a handle at each point) */
 		XPoint pts[ENV_MAX + 2];   /* (the part in view: its ends may be farther than X's coordinates go) */
 		int n = 0;
@@ -460,10 +463,11 @@ static void paint_event(Surface *s, int ti, const Event *e, int y, int h)
 	}
 	draw_unclip(s);
 	XSetForeground(ui_display(), draw_gc(), pixel(C_TEXT));
-	XDrawRectangle(ui_display(), s->pm, draw_gc(), x, y + 1, (unsigned)(w > 1 ? w - 1 : 1), (unsigned)(h - 4));
+	w = x1 - x0;   /* (what's of it in view, its ends just outside when it goes on) */
+	XDrawRectangle(ui_display(), s->pm, draw_gc(), x0, y + 1, (unsigned)(w > 1 ? w - 1 : 1), (unsigned)(h - 4));
 	if (e->selected) {
 		XSetForeground(ui_display(), draw_gc(), pixel((RGB){255, 208, 0}));
-		XDrawRectangle(ui_display(), s->pm, draw_gc(), x + 1, y + 2, (unsigned)(w > 3 ? w - 3 : 1), (unsigned)(h - 6));
+		XDrawRectangle(ui_display(), s->pm, draw_gc(), x0 + 1, y + 2, (unsigned)(w > 3 ? w - 3 : 1), (unsigned)(h - 6));
 	}
 }
 
@@ -479,6 +483,8 @@ static void draw_overlaps(Surface *s, int ti, int y, int h)
 			continue;
 		o1 = o1 < b->start + b->length ? o1 : b->start + b->length;
 		int xa = t_to_x(b->start), xb = t_to_x(o1), top = y + 1 + EV_HEAD, bot = y + h - 3;
+		if (xb < lane_x() || xa > lane_x() + lane_w())
+			continue;
 		fill(s->pm, xa, top, xb - xa, bot - top, (RGB){90, 90, 120});
 		XDrawLine(ui_display(), s->pm, draw_gc(), xa, bot, xb, top);
 		XDrawLine(ui_display(), s->pm, draw_gc(), xa, top, xb, bot);
@@ -533,11 +539,12 @@ static void draw(Widget *w, Surface *s)
 	draw_clip(s, lx, ly, lw, lh);
 	for (int i = 0; i < P.nmk; i++) {
 		int x = t_to_x(P.mk[i].t);
-		for (int y = ly; y < ly + lh; y += 4)
+		for (int y = ly; x >= lx && x < lx + lw && y < ly + lh; y += 4)
 			fill(s->pm, x, y, 1, 2, (RGB){240, 128, 0});
 	}
 	int cx = t_to_x(cursor);
-	line(s->pm, cx, ly, cx, ly + lh, C_TEXT);
+	if (cx >= lx && cx < lx + lw)
+		line(s->pm, cx, ly, cx, ly + lh, C_TEXT);
 	draw_unclip(s);
 	draw_unclip(s);
 	draw_ruler(s);
@@ -1158,6 +1165,8 @@ static double slider_pos(int x)
 /* the track's level or pan, whichever is held, where the pointer is */
 static void drag_slider(int x)
 {
+	if (drag_track >= P.ntr)   /* (undone from under it) */
+		return;
 	Track *t = &P.tr[drag_track];
 	double p = slider_pos(x);
 	if (drag == D_LEVEL)
