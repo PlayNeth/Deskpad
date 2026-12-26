@@ -31,6 +31,7 @@ static int sides = 1, marks = 1, side_w = 190, finds;
 static unsigned saved_is;                /* (what the PDF was when it was last saved) */
 static int tidy;                         /* (something was taken out: what's saved is written anew, without it) */
 static struct stat seen_st;
+static int which;                        /* (goes up with each document) */
 static char say_[300];
 static int was_fit;                      /* (before the full screen) */
 static double was_zoom;
@@ -175,7 +176,7 @@ static void closed(void)
 static void opened(const Source *s, const char *p, int again)   /* (again: it's the same one, changed on the disk) */
 {
 	int v[5];
-	src = s;
+	src = s, which++;
 	setf(path, sizeof path, "%s", p);
 	memset(&seen_st, 0, sizeof seen_st);
 	(void)stat(path, &seen_st);
@@ -362,14 +363,11 @@ static int save_to(const char *p)
 	return 0;
 }
 
-static void (*after)(void);
 static void saved_as(const char *p, int k)
 {
 	(void)k;
-	void (*then)(void) = after;
-	after = NULL;
-	if (p && *p && pdf && save_to(p) == 0 && then)
-		then();
+	if (p && *p && pdf)
+		(void)save_to(p);
 }
 static void save_as(void)
 {
@@ -393,20 +391,25 @@ static void save(void)
 		return;
 	struct stat st;
 	if (stat(path, &st) == 0 && (st.st_mtim.tv_sec != seen_st.st_mtim.tv_sec || st.st_mtim.tv_nsec != seen_st.st_mtim.tv_nsec || st.st_size != seen_st.st_size)) {
-		after = NULL;
 		ui_confirm(_("Deskpad Folio"), _("Another program has changed this file since it was opened. Save over what's there now?"), "dialog-warning", _("Yes"), _("No"), over_it, NULL);
 		return;
 	}
 	(void)save_to(path);
 }
 
+/* what's to be done once the changes are let go of, and which they were */
+typedef struct { void (*then)(void); int of; unsigned state; } Question;
+static void unless_unsaved(void (*then)(void));
 static void answered(int yes, void *arg)
 {
-	(void)arg;
-	void (*then)(void) = after;
-	after = NULL;
-	if (yes && then)
-		then();
+	Question q = *(Question *)arg;
+	free(arg);
+	if (typed_on())
+		typed_end(1);
+	if (yes && q.of == which && pdf && q.state == pdf_state(pdf))
+		q.then();
+	else if (yes)   /* (more was done meanwhile, or it's another document) */
+		unless_unsaved(q.then);
 }
 static void unless_unsaved(void (*then)(void))
 {
@@ -416,8 +419,11 @@ static void unless_unsaved(void (*then)(void))
 		then();
 		return;
 	}
-	after = then;
-	ui_confirm(_("Deskpad Folio"), _("The document has changes that haven't been saved. Go on without saving them?"), "dialog-warning", _("Yes"), _("No"), answered, NULL);
+	Question *q = malloc(sizeof *q);
+	if (!q)
+		abort();
+	*q = (Question){then, which, pdf_state(pdf)};
+	ui_confirm(_("Deskpad Folio"), _("The document has changes that haven't been saved. Go on without saving them?"), "dialog-warning", _("Yes"), _("No"), answered, q);
 }
 
 static char next_path[PATH_MAX];
