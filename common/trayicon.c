@@ -1,12 +1,11 @@
-/* An icon of deskpad-notify's in the taskbar's tray: put there and taken away, its tooltip, and its events
- * (what's drawn, said and done is whoever's it is: the battery's, Keep Awake's). */
-#define _GNU_SOURCE
-#include "notify.h"
+/* Icons in the taskbar's tray (trayicon.h). */
+#include "trayicon.h"
 #include "font.h"
-#include "ui.h"
+#include "monitors.h"
 
 #include <X11/Xutil.h>
 #include <stdio.h>
+#include <string.h>
 
 #define ICON TRAYICON
 
@@ -50,43 +49,80 @@ static void tip_hide(TrayIcon *t)
 	t->tip_win = None;
 }
 
-static void tip_timeout(void *arg) { tip_hide(arg); }
-
-static void tip_show(void *arg)
+static void tip_done(TrayIcon *t)
 {
-	TrayIcon *ti = arg;
+	tip_hide(t);
+	if (t->tip_over)
+		t->tip_over();
+}
+
+static void tip_timeout(void *arg) { tip_done(arg); }
+
+void trayicon_place(const TrayIcon *t, int w, int h, int gap, int *x, int *y)
+{
 	Display *dpy = ui_display();
-	Window root = DefaultRootWindow(dpy), child;
-	tip_hide(ti);
+	int rx = 0, ry = 0;
+	Window child;
+	XTranslateCoordinates(dpy, t->win, DefaultRootWindow(dpy), 0, 0, &rx, &ry, &child);
+	MonRect m = mon_at(dpy, rx, ry);
+	rx = dlx(rx), ry = dlx(ry);   /* (the screen's: logical, from here on) */
+	int left = dlx(m.x), top = dlx(m.y), right = dlx(m.x + m.w), bottom = dlx(m.y + m.h);
+	*x = rx + ICON / 2 - w / 2, *y = ry - h - gap;
+	if (*x + w > right)
+		*x = right - w;
+	if (*x < left)
+		*x = left;
+	if (*y < top)
+		*y = ry + ICON + gap;
+	if (*y + h > bottom)
+		*y = bottom - h;
+	if (*y < top)
+		*y = top;
+}
+
+void trayicon_say(TrayIcon *ti, const char *text, int ms)
+{
+	Display *dpy = ui_display();
+	char t[256] = "";
 	if (!ti->win)
 		return;
-	char t[256];
-	ti->tip(t, sizeof t);
+	if (text)
+		snprintf(t, sizeof t, "%s", text);
+	else if (ti->tip)
+		ti->tip(t, sizeof t);
+	if (!*t)
+		return;
+	tip_hide(ti);
 	BFont *f = ui_font(0);
-	int W = font_width(f, t, -1) + 8, H = font_height(f) + 6, rx, ry, sw, sh;
-	XTranslateCoordinates(dpy, ti->win, root, 0, 0, &rx, &ry, &child);
-	rx = dlx(rx), ry = dlx(ry);   /* (the screen's: logical) */
-	ui_screen_size(&sw, &sh);
-	int x = rx + ICON / 2 - W / 2, y = ry - H - 4;
-	x = x + W > sw ? sw - W : x;
-	x = x < 0 ? 0 : x;
+	int lh = font_height(f), tw = 0, lines = 0, x, y;
+	for (const char *l = t; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL, lines++) {
+		int w = font_width(f, l, (int)strcspn(l, "\n"));
+		tw = w > tw ? w : tw;
+	}
+	int W = tw + 8, H = lines * lh + 6;
+	trayicon_place(ti, W, H, 4, &x, &y);
 	const RGB bg = {255, 255, 225};
 	XSetWindowAttributes a = {.override_redirect = True, .background_pixel = pixel(bg)};
-	int ty = y < 0 ? ry + ICON + 4 : y;
-	if (ty + H > sh)
-		ty = sh - H;
-	if (ty < 0)
-		ty = 0;
-	ti->tip_win = XCreateWindow(dpy, root, dpx(x), dpx(ty), (unsigned)dpx(W), (unsigned)dpx(H), 1, CopyFromParent,
+	ti->tip_win = XCreateWindow(dpy, DefaultRootWindow(dpy), dpx(x), dpx(y), (unsigned)dpx(W), (unsigned)dpx(H), 1, CopyFromParent,
 	                            InputOutput, CopyFromParent, CWOverrideRedirect | CWBackPixel, &a);
 	XMapRaised(dpy, ti->tip_win);
 	Surface s = {0};
 	surface_ensure(&s, W, H);
 	fill(s.pm, 0, 0, W, H, bg);
-	font_draw(f, &s, 4, 3 + font_ascent(f), C_TEXT, t, -1);
+	int k = 0;
+	for (const char *l = t; l; l = strchr(l, '\n') ? strchr(l, '\n') + 1 : NULL, k++)
+		font_draw(f, &s, 4, 3 + k * lh + font_ascent(f), C_TEXT, l, (int)strcspn(l, "\n"));
 	dcopy(s.pm, ti->tip_win, draw_gc(), 0, 0, W, H, 0, 0);
 	surface_free(&s);
-	ui_timer(6000, tip_timeout, ti);
+	ui_timer(ms, tip_timeout, ti);
+}
+
+static void tip_due(void *arg) { trayicon_say(arg, NULL, 6000); }
+
+void trayicon_hush(TrayIcon *t)
+{
+	ui_timer_cancel(tip_due, t);
+	tip_hide(t);
 }
 
 /* ---------- there, or not ---------- */
@@ -95,6 +131,7 @@ void trayicon_show(TrayIcon *t, int on)
 {
 	Display *dpy = ui_display();
 	init();
+	t->on = on;
 	if (on && !t->win) {
 		XSetWindowAttributes a = {0};
 		a.background_pixel = pixel(C_FACE);
@@ -108,8 +145,7 @@ void trayicon_show(TrayIcon *t, int on)
 		XStoreName(dpy, t->win, t->title);
 		ui_tray_dock(t->win);
 	} else if (!on && t->win) {
-		ui_timer_cancel(tip_show, t);
-		tip_hide(t);
+		trayicon_hush(t);
 		XDestroyWindow(dpy, t->win);
 		t->win = None;
 		surface_free(&t->buf);
@@ -119,13 +155,16 @@ void trayicon_show(TrayIcon *t, int on)
 
 int trayicon_event(TrayIcon *t, XEvent *e)
 {
-	if (!t->win)
+	if (!t->on)
 		return 0;
 	if (e->type == ClientMessage && e->xclient.message_type == a_manager && (Atom)e->xclient.data.l[1] == a_tray_sel) {
-		ui_tray_dock(t->win);   /* (a tray came along: the taskbar started, or started again) */
+		if (t->win)
+			ui_tray_dock(t->win);   /* (a tray came along: the taskbar started, or started again) */
+		else
+			trayicon_show(t, 1);
 		return 0;   /* (the others in this program dock too) */
 	}
-	if (e->xany.window != t->win)
+	if (!t->win || e->xany.window != t->win)
 		return 0;
 	switch (e->type) {
 	case Expose:
@@ -136,18 +175,23 @@ int trayicon_event(TrayIcon *t, XEvent *e)
 		if (e->xreparent.parent == DefaultRootWindow(ui_display()))
 			XUnmapWindow(ui_display(), t->win);
 		break;
+	case DestroyNotify:   /* (a tray that took its icons with it: made again for the next) */
+		trayicon_hush(t);
+		t->win = None;
+		surface_free(&t->buf);
+		break;
 	case EnterNotify:
-		ui_timer_cancel(tip_show, t);
+		ui_timer_cancel(tip_due, t);
 		if (t->tip)
-			ui_timer(500, tip_show, t);
+			ui_timer(500, tip_due, t);
 		break;
 	case LeaveNotify:
-		ui_timer_cancel(tip_show, t);
-		tip_hide(t);
+		ui_timer_cancel(tip_due, t);
+		if (!t->keep_tip)
+			tip_done(t);
 		break;
 	case ButtonPress:
-		ui_timer_cancel(tip_show, t);
-		tip_hide(t);
+		trayicon_hush(t);
 		t->press(&e->xbutton);   /* (it may be gone after this) */
 		break;
 	}

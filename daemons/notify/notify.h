@@ -2,6 +2,7 @@
 #ifndef DESKPAD_NOTIFY_H
 #define DESKPAD_NOTIFY_H
 
+#include "trayicon.h"
 #include "ui.h"
 
 #include <X11/Xlib.h>
@@ -21,20 +22,6 @@ void notify_picture_unused(const char *name);
 
 /* (a window that's never shown: menus belong to it, and selections) */
 UiWindow *notify_owner(void);
-
-/* trayicon.c: an icon in the taskbar's tray. name: its window's (the taskbar puts it in its place by it); draw into 16 x 16;
-   tip: the tooltip's text (NULL: it has none); press: a mouse button on it. The event's function: 1 when it was this icon's */
-#define TRAYICON 16
-typedef struct {
-	const char *name, *title;
-	void (*draw)(Surface *s);
-	void (*tip)(char *out, size_t n);
-	void (*press)(XButtonEvent *b);
-	Window win, tip_win;   /* (trayicon.c's, from here on) */
-	Surface buf;
-} TrayIcon;
-void trayicon_show(TrayIcon *t, int on);   /* (there already: drawn again) */
-int trayicon_event(TrayIcon *t, XEvent *e);
 
 /* the battery alarms: UPower's devices (else the kernel's batteries, looked at every minute) */
 void battery_start(void);
