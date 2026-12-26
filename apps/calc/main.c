@@ -553,6 +553,8 @@ static int on_key(UiWindow *uw, KeySym sym, unsigned state)
 		paste();
 		return 1;
 	}
+	if (sym >= XK_A && sym <= XK_Z && !(state & ShiftMask))   /* (Caps Lock: the same key) */
+		sym += XK_a - XK_A;
 	if (sci && !(state & ControlMask)) {   /* (Inv, Hyp, the base, the angle or the word) */
 		if (sym == XK_i || sym == XK_h) {
 			if (sym == XK_i)
@@ -597,6 +599,27 @@ static void copy(void)
 		clip_set_text(t);
 }
 
+/* whether a . pasted where numbers have a comma for their point only parts the thousands: one with a comma after it in the
+   same number, or another . (1.234,5 and 1.234.567; 1.234 alone could be either, and is a number typed with a point) */
+static int dot_groups(const char *s, size_t len, size_t i)
+{
+	const char *radix = i18n_radix();
+	if (*radix != ',')
+		return 0;
+	for (size_t k = i + 1; k < len && ((s[k] >= '0' && s[k] <= '9') || s[k] == '.' || s[k] == ','); k++)
+		if (s[k] == ',' || s[k] == '.')
+			return 1;
+	while (i-- && ((s[i] >= '0' && s[i] <= '9') || s[i] == '.'))
+		if (s[i] == '.')
+			return 1;
+	return 0;
+}
+
+static int takes_sign(int key)   /* (after it, or first of all, a - is the number's own) */
+{
+	return key == -1 || key == K_LPAREN || (key >= K_ADD && key <= K_LSH);
+}
+
 /* what's pasted is typed: a key for each character (so "12+3=" works out) */
 static void pasted(const char *s, size_t len)
 {
@@ -604,26 +627,36 @@ static void pasted(const char *s, size_t len)
 		return;
 	const char *radix = i18n_radix(), *thou = calc.base == 10 ? i18n_thousands() : "";
 	size_t tl = strlen(thou);
-	int skip_thou = tl && strcmp(thou, radix) && thou[0] != '.';
+	int skip_thou = tl && strcmp(thou, radix) && thou[0] != '.', last = -1, minus = 0;   /* (minus: the number coming is negative) */
 	for (size_t i = 0; i < len; i++) {
 		unsigned char ch = (unsigned char)s[i];
 		if (skip_thou && i + tl <= len && !memcmp(s + i, thou, tl)) {
 			i += tl - 1;   /* (a digit group's separator: skipped) */
 			continue;
 		}
-		if (ch == ' ' || ch == '\t' || ch == '\r')
+		if (ch == ' ' || ch == '\t' || ch == '\r' || (ch == '.' && calc.base == 10 && dot_groups(s, len, i)))
 			continue;
-		if (ch == '\n') {
-			press(K_EQ);
-			continue;
-		}
 		KeySym sym = ch >= 0x20 && ch < 0x7f ? (KeySym)ch : NoSymbol;
-		int k = sym == NoSymbol ? -1 : key_of(sym, 0);
+		int k = ch == '\n' ? K_EQ : sym == NoSymbol ? -1 : key_of(sym, 0);
 		if (k == -1 && calc.base == 10 && (ch == 'e' || ch == 'E'))
 			k = K_EXP;
+		if (minus && !(k >= 0 && k <= K_DOT))   /* (that number's done) */
+			press(K_NEG), minus = 0;
+		if (last == K_EXP && (k == K_ADD || k == K_SUB)) {   /* (1e-5) */
+			if (k == K_SUB)
+				press(K_NEG);
+			last = k;
+			continue;
+		}
+		if (k == K_SUB && takes_sign(last) && i + 1 < len && ((s[i + 1] >= '0' && s[i + 1] <= '9') || s[i + 1] == *radix || s[i + 1] == '.')) {
+			minus = 1;
+			continue;
+		}
 		if (k >= 0 && k != B_STA && !disabled_key(k))
-			press(k);
+			press(k), last = k;
 	}
+	if (minus)
+		press(K_NEG);
 }
 
 static void paste(void)
