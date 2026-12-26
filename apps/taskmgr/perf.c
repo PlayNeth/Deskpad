@@ -43,6 +43,38 @@ static int sections(Section *out, int max)
 	return n;
 }
 
+static int picked_kind;           /* (and what it is: disks and adapters come and go, and the ones after them move) */
+static int picked_i;              /* (a graphics card: they stay) */
+static char picked_name[32];
+
+static int is_picked(const Section *s)
+{
+	return s->kind == picked_kind && (s->kind == K_DISK ? !strcmp(st.disk[s->i].name, picked_name) :
+	                                  s->kind == K_NET  ? !strcmp(st.net[s->i].name, picked_name) : s->i == picked_i);
+}
+
+static void remember_picked(void)
+{
+	Section sec[64];
+	if (picked < sections(sec, 64)) {
+		const Section *s = &sec[picked];
+		picked_kind = s->kind, picked_i = s->i;
+		snprintf(picked_name, sizeof picked_name, "%s", s->kind == K_DISK ? st.disk[s->i].name : s->kind == K_NET ? st.net[s->i].name : "");
+	}
+}
+
+/* the one picked found again where it is now (gone: what's come to its place is) */
+static void follow_picked(void)
+{
+	Section sec[64];
+	int n = sections(sec, 64), at = -1;
+	for (int i = 0; i < n && at < 0; i++)
+		if (is_picked(&sec[i]))
+			at = i;
+	picked = at >= 0 ? at : picked < n ? picked : n - 1;
+	remember_picked();
+}
+
 static const char *net_kind(const NetIf *n)
 {
 	return n->wireless ? _("Wi-Fi") : n->vpn ? _("VPN") : _("Ethernet");
@@ -212,8 +244,6 @@ static void draw_side(Widget *w, Surface *s)
 	bevel(pm, w->x, w->y, w->w, w->h, BEVEL_SUNKEN);
 	Section sec[64];
 	int n = sections(sec, 64);
-	if (picked >= n)
-		picked = n - 1;
 	draw_clip(s, w->x + 2, w->y + 2, w->w - 4, w->h - 4);
 	BFont *bold = ui_font(1);
 	for (int i = 0; i < n; i++) {
@@ -637,6 +667,7 @@ static void pick(int i)
 	if (i < 0 || i >= n)
 		return;
 	picked = i;
+	remember_picked();
 	int top = i * ENTRY_H, bottom = top + ENTRY_H + 4;   /* (scrolled into view) */
 	if (top < side_scroll)
 		side_scroll = top;
@@ -735,6 +766,7 @@ void perf_refresh(void)
 {
 	if (!side)
 		return;
+	follow_picked();
 	clamp_scroll();
 	ui_damage(side);
 	ui_damage(detail);
