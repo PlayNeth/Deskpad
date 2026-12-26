@@ -1464,9 +1464,11 @@ void media_seek(Media *m, double t)
 int media_ended(Media *m)
 {
 	pthread_mutex_lock(&m->lock);
-	int e = !m->seek_req && m->eof && (m->vidx < 0 || (m->v_eof && !m->nready)) && (m->aidx < 0 || !m->audio_out || m->a_eof);
+	int e = !m->seek_req && m->eof && (m->vidx < 0 || (m->v_eof && !m->nready)) && (m->aidx < 0 || m->a_eof);
 	if (e && m->vidx >= 0)   /* (the last picture's own time) */
 		e = m->info.still || clock_now_locked(m) >= m->v_end;
+	else if (e && !m->audio_out)   /* (sound with nothing to play it on: as long as it is) */
+		e = clock_now_locked(m) >= m->info.duration;
 	pthread_mutex_unlock(&m->lock);
 	return e;
 }
