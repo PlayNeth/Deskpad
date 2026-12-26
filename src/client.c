@@ -515,7 +515,9 @@ void client_update_hints(Client *c)
 	}
 }
 
-/* sizes the client accepts: its minimum, maximum and resize steps (terminals: whole cells) */
+/* sizes the client accepts: its minimum, maximum and resize steps (terminals: whole cells); none past what X's
+   coordinates reach, whatever it says its minimum is */
+#define MAX_SIDE 32000
 void client_constrain(Client *c, int *w, int *h)
 {
 	if (c->incw > 1)
@@ -530,10 +532,7 @@ void client_constrain(Client *c, int *w, int *h)
 		*w = c->maxw;
 	if (c->maxh > 0 && *h > c->maxh)
 		*h = c->maxh;
-	if (*w < 1)
-		*w = 1;
-	if (*h < 1)
-		*h = 1;
+	*w = clampi(*w, 1, MAX_SIDE), *h = clampi(*h, 1, MAX_SIDE);
 }
 
 void client_apply(Client *c)
