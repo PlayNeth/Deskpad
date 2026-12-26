@@ -16,6 +16,7 @@
 #endif
 #include <ctype.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -75,7 +76,7 @@ static int parse_uris(const char *text, size_t len, char ***out)
 	while (p < end) {
 		const char *nl = memchr(p, '\n', (size_t)(end - p));
 		size_t l = (size_t)((nl ? nl : end) - p);
-		char line[4200];
+		char line[3 * PATH_MAX + 64];   /* (%-escaped: three bytes for one) */
 		if (l < sizeof line) {
 			memcpy(line, p, l);
 			line[l] = 0;
@@ -97,6 +98,8 @@ static int parse_uris(const char *text, size_t len, char ***out)
 						*o++ = *q;
 				}
 				*o = 0;
+				while (o > path + 1 && o[-1] == '/')   /* (a folder's: its name comes before it) */
+					*--o = 0;
 				if (n == cap) {
 					cap *= 2;
 					char **nv = realloc(v, (size_t)cap * sizeof *nv);
