@@ -461,7 +461,33 @@ static int image_name(const char *name)   /* (for cameras that don't say what a 
 	return 0;
 }
 
-/* gphoto2 --list-files: "#12    IMG_0012.JPG   rd  2345 KB 4000x3000 image/jpeg 1497291234" for each file */
+/* gphoto2 --list-files: "#12    IMG_0012.JPG   rd  2345 KB 4000x3000 image/jpeg 1497291234" for each file. Its number
+   and its name, which can have spaces in it ("WhatsApp Image 2026-01-02.jpeg") and, when it's long, what can be done
+   with it (rd) right after it: so it ends where that and the size begin. 0: the line isn't a file's */
+static int listed_file(const char *line, int *num, char *name, size_t n)
+{
+	char word[32];
+	if (line[0] != '#' || !line_field(line, 0, word, sizeof word))
+		return 0;
+	*num = atoi(word + 1);
+	const char *from = line + strcspn(line, " "), *kb = NULL;
+	from += strspn(from, " ");
+	for (const char *k = from; (k = strstr(k, " KB")); k += 3)
+		kb = k;
+	if (!kb)   /* (no size: its first word) */
+		return line_field(line, 1, name, n) != NULL;
+	while (kb > from && kb[-1] >= '0' && kb[-1] <= '9')
+		kb--;
+	while (kb > from && kb[-1] == ' ')
+		kb--;
+	if (kb - from > 2 && strchr("r-", kb[-2]) && strchr("d-", kb[-1]))
+		kb -= 2;
+	while (kb > from && kb[-1] == ' ')
+		kb--;
+	snprintf(name, n, "%.*s", (int)(kb - from), from);
+	return *name != 0;
+}
+
 static void listed(int ok, const char *out, void *arg)
 {
 	(void)arg;
@@ -472,10 +498,11 @@ static void listed(int ok, const char *out, void *arg)
 	int cap = 0;
 	for (const char *p = out; *p;) {
 		size_t len = strcspn(p, "\n");
-		char ln[700], num[32], name[256], word[128];
+		char ln[700], name[256], word[128];
+		int num;
 		snprintf(ln, sizeof ln, "%.*s", (int)(len < sizeof ln - 1 ? len : sizeof ln - 1), p);
 		p += len + (p[len] == '\n');
-		if (ln[0] != '#' || !line_field(ln, 0, num, sizeof num) || !line_field(ln, 1, name, sizeof name))
+		if (!listed_file(ln, &num, name, sizeof name))
 			continue;
 		int image = -1;
 		for (int k = 2; line_field(ln, k, word, sizeof word); k++)
@@ -492,7 +519,7 @@ static void listed(int ok, const char *out, void *arg)
 		}
 		Pic *q = &pics[npics++];
 		memset(q, 0, sizeof *q);
-		q->num = atoi(num + 1);
+		q->num = num;
 		q->tick = 1;
 		snprintf(q->name, sizeof q->name, "%.127s", name);
 		const char *dot = strrchr(name, '.');
@@ -727,13 +754,12 @@ static void relisted(int ok, const char *out, void *arg)
 		int same = -1, by_name = -1, names = 0;
 		for (const char *p = ok ? out : ""; *p;) {
 			size_t len = strcspn(p, "\n");
-			char ln[700], num[32], name[256];
+			char ln[700], name[256];
+			int k;
 			snprintf(ln, sizeof ln, "%.*s", (int)(len < sizeof ln - 1 ? len : sizeof ln - 1), p);
 			p += len + (p[len] == '\n');
-			if (ln[0] != '#' || !line_field(ln, 0, num, sizeof num) || !line_field(ln, 1, name, sizeof name) ||
-			    strcmp(name, want->name))
+			if (!listed_file(ln, &k, name, sizeof name) || strcmp(name, want->name))
 				continue;
-			int k = atoi(num + 1);
 			if (k == want->num)
 				same = k;
 			by_name = k, names++;
