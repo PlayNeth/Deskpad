@@ -950,18 +950,6 @@ int rtf_load(Doc *d, const char *t, size_t n)
 
 typedef struct { Buf b; const Doc *d; char (*font)[48]; int nfont; uint32_t *color; int ncolor; int text, deep; } Out;   /* (text: which one is being written; deep: how many tables in cells we're in) */
 
-static void say(Out *o, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
-#include <stdarg.h>
-static void say(Out *o, const char *fmt, ...)
-{
-	char t[512];
-	va_list a;
-	va_start(a, fmt);
-	int n = vsnprintf(t, sizeof t, fmt, a);
-	va_end(a);
-	buf_add(&o->b, t, n < (int)sizeof t ? (size_t)n : sizeof t - 1);
-}
-
 static int font_of(Out *o, const char *f)
 {
 	for (int i = 0; i < o->nfont; i++)
@@ -992,17 +980,17 @@ static void letters(Out *o, const char *s, int n)
 	for (int i = 0; i < n; i += len) {
 		uint32_t c = utf8_get(s + i, n - i, &len);
 		if (c == '\\' || c == '{' || c == '}')
-			say(o, "\\%c", (int)c);
+			buf_putf(&o->b, "\\%c", (int)c);
 		else if (c == '\t')
-			say(o, "\\tab ");
+			buf_putf(&o->b, "\\tab ");
 		else if (c == '\n')
-			say(o, "\\line ");
+			buf_putf(&o->b, "\\line ");
 		else if (c < 128)
 			buf_add(&o->b, s + i, 1);
 		else if (c < 0x10000)
-			say(o, "\\u%d?", c > 32767 ? (int)c - 65536 : (int)c);
+			buf_putf(&o->b, "\\u%d?", c > 32767 ? (int)c - 65536 : (int)c);
 		else
-			say(o, "\\u%d?\\u%d?", (int)(0xd800 + ((c - 0x10000) >> 10)) - 65536, (int)(0xdc00 + ((c - 0x10000) & 1023)) - 65536);
+			buf_putf(&o->b, "\\u%d?\\u%d?", (int)(0xd800 + ((c - 0x10000) >> 10)) - 65536, (int)(0xdc00 + ((c - 0x10000) & 1023)) - 65536);
 	}
 }
 
@@ -1026,43 +1014,43 @@ static void rev_rtf(Out *o, uint16_t rev)
 	const Revision *r = &o->d->rev[rev - 1];
 	const char *del = r->gone ? "del" : "";
 	int y, m, day, h, min;
-	say(o, "\\%s\\revauth%s%d", r->gone ? "deleted" : "revised", del, who_of(o->d, rev));
+	buf_putf(&o->b, "\\%s\\revauth%s%d", r->gone ? "deleted" : "revised", del, who_of(o->d, rev));
 	if (time_said(r->when) && sscanf(r->when, "%d-%d-%dT%d:%d", &y, &m, &day, &h, &min) == 5 && y >= 1900 && y < 2400)
-		say(o, "\\revdttm%s%d", del, (int)((uint32_t)(y - 1900) << 20 | (uint32_t)(m & 15) << 16 | (uint32_t)(day & 31) << 11 | (uint32_t)(h & 31) << 6 | (uint32_t)(min & 63)));
+		buf_putf(&o->b, "\\revdttm%s%d", del, (int)((uint32_t)(y - 1900) << 20 | (uint32_t)(m & 15) << 16 | (uint32_t)(day & 31) << 11 | (uint32_t)(h & 31) << 6 | (uint32_t)(min & 63)));
 }
 
 static void look_rtf(Out *o, const Look *l)
 {
-	say(o, "\\plain\\f%d\\fs%d", font_of(o, l->font), l->size);
+	buf_putf(&o->b, "\\plain\\f%d\\fs%d", font_of(o, l->font), l->size);
 	static const struct { unsigned f; const char *w; } k[] = {{L_BOLD, "b"}, {L_ITALIC, "i"}, {L_UNDER, "ul"}, {L_STRIKE, "strike"}, {L_CAPS, "caps"}, {L_SMALL, "scaps"}};
 	for (size_t i = 0; i < sizeof k / sizeof *k; i++)
 		if (l->flags & k[i].f)
-			say(o, "\\%s", k[i].w);
+			buf_putf(&o->b, "\\%s", k[i].w);
 	if (l->flags & (L_SUP | L_SUB))
-		say(o, l->flags & L_SUP ? "\\super" : "\\sub");
+		buf_putf(&o->b, l->flags & L_SUP ? "\\super" : "\\sub");
 	if (l->color != AUTO_COLOR)
-		say(o, "\\cf%d", color_of(o, l->color));
+		buf_putf(&o->b, "\\cf%d", color_of(o, l->color));
 	if (l->back != AUTO_COLOR)
-		say(o, "\\highlight%d\\chcbpat%d", color_of(o, l->back), color_of(o, l->back));
+		buf_putf(&o->b, "\\highlight%d\\chcbpat%d", color_of(o, l->back), color_of(o, l->back));
 	if (l->rev)
 		rev_rtf(o, l->rev);
-	say(o, " ");
+	buf_putf(&o->b, " ");
 }
 
 static void set_rtf(Out *o, const Set *s)
 {
 	static const char *const al[] = {"ql", "qc", "qr", "qj"}, *const kind[] = {"", "\\tqc", "\\tqr", "\\tqdec"};
-	say(o, "\\pard\\plain\\s%d%s\\li%d\\ri%d\\fi%d\\sb%d\\sa%d", s->style, s->rtl ? "\\rtlpar" : "", s->left, s->right, s->first, s->before, s->after);
-	say(o, "\\%s", s->rtl && s->align == A_START ? "qr" : s->rtl && s->align == A_END ? "ql" : al[s->align]);
+	buf_putf(&o->b, "\\pard\\plain\\s%d%s\\li%d\\ri%d\\fi%d\\sb%d\\sa%d", s->style, s->rtl ? "\\rtlpar" : "", s->left, s->right, s->first, s->before, s->after);
+	buf_putf(&o->b, "\\%s", s->rtl && s->align == A_START ? "qr" : s->rtl && s->align == A_END ? "ql" : al[s->align]);
 	if (s->spacing != SP_TIMES || s->line != 240)
-		say(o, "\\sl%d\\slmult%d", s->spacing == SP_EXACT ? -s->line : s->line, s->spacing == SP_TIMES);
+		buf_putf(&o->b, "\\sl%d\\slmult%d", s->spacing == SP_EXACT ? -s->line : s->line, s->spacing == SP_TIMES);
 	for (int i = 0; i < s->ntab; i++)
-		say(o, "%s%s\\tx%d", kind[s->tab[i].kind], s->tab[i].dots ? "\\tldot" : "", s->tab[i].at);
-	say(o, "%s%s%s%s", s->keep ? "\\keepn" : "", s->whole ? "\\keep" : "", s->breaks ? "\\pagebb" : "", s->tight ? "\\contextualspace" : "");
+		buf_putf(&o->b, "%s%s\\tx%d", kind[s->tab[i].kind], s->tab[i].dots ? "\\tldot" : "", s->tab[i].at);
+	buf_putf(&o->b, "%s%s%s%s", s->keep ? "\\keepn" : "", s->whole ? "\\keep" : "", s->breaks ? "\\pagebb" : "", s->tight ? "\\contextualspace" : "");
 	if (s->rule != AUTO_COLOR)
-		say(o, "\\brdrb\\brdrs\\brdrw15\\brsp20\\brdrcf%d", color_of(o, s->rule));
+		buf_putf(&o->b, "\\brdrb\\brdrs\\brdrw15\\brsp20\\brdrcf%d", color_of(o, s->rule));
 	if (s->fill != AUTO_COLOR)
-		say(o, "\\cbpat%d", color_of(o, s->fill));
+		buf_putf(&o->b, "\\cbpat%d", color_of(o, s->fill));
 }
 
 static void para_rtf(Out *o, const Para *p, const char *end);
@@ -1071,10 +1059,10 @@ static void note_rtf(Out *o, int note)
 	const Footnote *k = &o->d->note[note - 1];
 	const Text *t = &o->d->text[k->text];
 	int was = o->text;
-	say(o, "{\\footnote%s", k->end ? "\\ftnalt" : ""), o->text = k->text;
+	buf_putf(&o->b, "{\\footnote%s", k->end ? "\\ftnalt" : ""), o->text = k->text;
 	for (int i = 0; i < t->n; i++)
 		para_rtf(o, &t->p[i], i + 1 < t->n ? "\\par" : "");
-	say(o, "}"), o->text = was;
+	buf_putf(&o->b, "}"), o->text = was;
 }
 
 static void para_rtf(Out *o, const Para *p, const char *end)
@@ -1084,16 +1072,16 @@ static void para_rtf(Out *o, const Para *p, const char *end)
 	const Set *s = &d->set[p->set];
 	set_rtf(o, s);
 	if (p->table && o->text == BODY)
-		say(o, "\\intbl\\itap%d", o->deep + 1);
+		buf_putf(&o->b, "\\intbl\\itap%d", o->deep + 1);
 	if (s->list) {
 		const ListLevel *v = &d->list[s->list - 1].lv[s->level];
 		static const char *const m[] = {"", "1.", "a.", "A.", "i.", "I.", ""};
-		say(o, "\\ls%d\\ilvl%d{\\listtext\\plain ", s->list, s->level);
+		buf_putf(&o->b, "\\ls%d\\ilvl%d{\\listtext\\plain ", s->list, s->level);
 		if (v->kind == N_BULLET)
 			letters(o, v->text, (int)strlen(v->text));
 		else
-			say(o, "%s", m[v->kind]);
-		say(o, "\\tab}");
+			buf_putf(&o->b, "%s", m[v->kind]);
+		buf_putf(&o->b, "\\tab}");
 	}
 	uint32_t link = 0;
 	for (int r = 0, a = 0; r < p->nrun; a = p->run[r++].end) {
@@ -1103,24 +1091,24 @@ static void para_rtf(Out *o, const Para *p, const char *end)
 			continue;
 		if (l->link != link) {
 			if (link)
-				say(o, "}}");
+				buf_putf(&o->b, "}}");
 			link = l->link;
 			if (link) {
-				say(o, "{\\field{\\*\\fldinst HYPERLINK \""), letters(o, d->word[link], (int)strlen(d->word[link])), say(o, "\"}{\\fldrslt ");
+				buf_putf(&o->b, "{\\field{\\*\\fldinst HYPERLINK \""), letters(o, d->word[link], (int)strlen(d->word[link])), buf_putf(&o->b, "\"}{\\fldrslt ");
 			}
 		}
 		if (l->drawn)   /* (a shape: not kept) */
 			continue;
-		say(o, "{"), look_rtf(o, l);   /* (each in a group of its own: LibreOffice keeps what follows a bare \\super for a footnote's mark) */
+		buf_putf(&o->b, "{"), look_rtf(o, l);   /* (each in a group of its own: LibreOffice keeps what follows a bare \\super for a footnote's mark) */
 		if ((l->pic || l->field) && !strncmp(p->t + a, OBJECT, 3)) {
 			for (int i = a; i < e; i += 3) {
 				if (l->field >= FIELD_NOTE) {
 					const char *own = d->note[l->note - 1].own;
-					*own ? letters(o, own, (int)strlen(own)) : say(o, "\\chftn ");
+					*own ? letters(o, own, (int)strlen(own)) : buf_putf(&o->b, "\\chftn ");
 					continue;
 				}
 				if (l->field) {
-					say(o, "{\\field{\\*\\fldinst %s}{\\fldrslt 1}}", what[l->field]);
+					buf_putf(&o->b, "{\\field{\\*\\fldinst %s}{\\fldrslt 1}}", what[l->field]);
 					continue;
 				}
 				Pic *k = &d->pic[l->pic - 1];
@@ -1131,40 +1119,40 @@ static void para_rtf(Out *o, const Para *p, const char *end)
 				const uint8_t *data = own ? k->data : made;
 				if (!data)
 					continue;
-				say(o, "{\\pict\\%sblip\\picw%d\\pich%d\\picwgoal%d\\pichgoal%d\n", own ? k->kind : "png", k->w, k->h, l->pw, l->ph);
+				buf_putf(&o->b, "{\\pict\\%sblip\\picw%d\\pich%d\\picwgoal%d\\pichgoal%d\n", own ? k->kind : "png", k->w, k->h, l->pw, l->ph);
 				for (size_t q = 0; q < n; q++) {
 					char h[3] = {hexs[data[q] >> 4], hexs[data[q] & 15], '\n'};
 					buf_add(&o->b, h, q % 64 == 63 ? 3 : 2);
 				}
 				free(made);
-				say(o, "}");
+				buf_putf(&o->b, "}");
 			}
 		} else
 			letters(o, p->t + a, e - a);
-		say(o, "}");
+		buf_putf(&o->b, "}");
 		if (l->field == FIELD_NOTE)
 			note_rtf(o, l->note);
 	}
 	if (link)
-		say(o, "}}");
+		buf_putf(&o->b, "}}");
 	if (!p->nrun) {
 		Look l = d->look[p->look];
 		l.rev = 0, look_rtf(o, &l);
 	}
 	if (p->rev)   /* (its end's own) */
-		say(o, "{"), rev_rtf(o, p->rev), say(o, "%s}\n", end);
+		buf_putf(&o->b, "{"), rev_rtf(o, p->rev), buf_putf(&o->b, "%s}\n", end);
 	else
-		say(o, "%s\n", end);
+		buf_putf(&o->b, "%s\n", end);
 }
 
 static void row_rtf(Out *o, const Table *t, int r)
 {
 	int at = -t->pad;
-	say(o, "\\trowd\\trgaph%d\\trleft%d", t->pad, at);
+	buf_putf(&o->b, "\\trowd\\trgaph%d\\trleft%d", t->pad, at);
 	if (t->head && !r)
-		say(o, "\\trhdr");
+		buf_putf(&o->b, "\\trhdr");
 	if (t->height[r])
-		say(o, "\\trrh%d", t->height[r]);
+		buf_putf(&o->b, "\\trrh%d", t->height[r]);
 	for (int c = 0; c < t->cols; c++) {
 		const CellLook *k = cell_of(t, r, c);
 		if (k->gone == 1)
@@ -1172,16 +1160,16 @@ static void row_rtf(Out *o, const Table *t, int r)
 		for (int q = c; q < t->cols && q < c + k->across; q++)
 			at += t->width[q];
 		if (k->down > 1)
-			say(o, "\\clvmgf");
+			buf_putf(&o->b, "\\clvmgf");
 		if (k->gone == 2)
-			say(o, "\\clvmrg");
+			buf_putf(&o->b, "\\clvmrg");
 		for (int q = 0; t->line && q < 4; q++)
-			say(o, "\\clbrdr%c\\brdrs\\brdrw%d", "tlbr"[q], t->line * 5 / 2);
+			buf_putf(&o->b, "\\clbrdr%c\\brdrs\\brdrw%d", "tlbr"[q], t->line * 5 / 2);
 		if (k->fill != AUTO_COLOR)
-			say(o, "\\clcbpat%d", color_of(o, k->fill));
-		say(o, "\\cellx%d", at);
+			buf_putf(&o->b, "\\clcbpat%d", color_of(o, k->fill));
+		buf_putf(&o->b, "\\cellx%d", at);
 	}
-	say(o, "\n");
+	buf_putf(&o->b, "\n");
 }
 
 static void part_rtf(Out *o, const Para *p, int a, int b, const char *end)
@@ -1229,9 +1217,9 @@ static void nest_rtf(Out *o, int text, int flat)
 			for (; i < b->n && b->p[i].row == r && b->p[i].col == c; i++, any = 1)
 				cell_rtf(o, &b->p[i], i + 1 < b->n && b->p[i + 1].row == r && b->p[i + 1].col == c ? "\\par" : "\\nestcell{\\nonesttables\\par}");
 			if (!any)
-				say(o, "\\pard\\intbl\\itap%d\\nestcell{\\nonesttables\\par}\n", o->deep + 1);
+				buf_putf(&o->b, "\\pard\\intbl\\itap%d\\nestcell{\\nonesttables\\par}\n", o->deep + 1);
 		}
-		say(o, "\\pard\\intbl\\itap%d{\\*\\nesttableprops", o->deep + 1), row_rtf(o, t, r), say(o, "\\nestrow}{\\nonesttables\\par}\n");
+		buf_putf(&o->b, "\\pard\\intbl\\itap%d{\\*\\nesttableprops", o->deep + 1), row_rtf(o, t, r), buf_putf(&o->b, "\\nestrow}{\\nonesttables\\par}\n");
 	}
 	o->deep--;
 }
@@ -1258,12 +1246,12 @@ static void text_rtf(Out *o, int text, int from, int to)
 				some |= cell_rtf(o, &b->p[i], last ? "\\cell" : "\\par"), any = 1;
 			}
 			if (!any)
-				say(o, "\\pard\\intbl\\cell\n");
+				buf_putf(&o->b, "\\pard\\intbl\\cell\n");
 		}
-		say(o, "\\pard\\intbl");
+		buf_putf(&o->b, "\\pard\\intbl");
 		if (some)   /* (what the rows of a table in it are like was said since) */
 			row_rtf(o, t, r);
-		say(o, "\\row\n");
+		buf_putf(&o->b, "\\row\n");
 		while (i < to && b->p[i].table == id && b->p[i].row == r)
 			i++;
 	}
@@ -1275,9 +1263,9 @@ static void lists_rtf(Out *o)
 	const Doc *d = o->d;
 	if (!d->nlist)
 		return;
-	say(o, "{\\*\\listtable");
+	buf_putf(&o->b, "{\\*\\listtable");
 	for (int i = 0; i < d->nlist; i++) {
-		say(o, "{\\list\\listtemplateid%d", i + 1);
+		buf_putf(&o->b, "{\\list\\listtemplateid%d", i + 1);
 		for (int k = 0; k < 9; k++) {
 			const ListLevel *v = &d->list[i].lv[k];
 			char at[64] = "";
@@ -1288,23 +1276,23 @@ static void lists_rtf(Out *o)
 				else
 					for (q++; ((unsigned char)*q & 0xc0) == 0x80; q++)
 						;
-			say(o, "{\\listlevel\\levelnfc%d\\leveljc0\\levelstartat%d\\levelfollow0{\\leveltext\\'%02x", nfc[v->kind], v->from, v->kind == N_NOTHING ? 0 : n);
+			buf_putf(&o->b, "{\\listlevel\\levelnfc%d\\leveljc0\\levelstartat%d\\levelfollow0{\\leveltext\\'%02x", nfc[v->kind], v->from, v->kind == N_NOTHING ? 0 : n);
 			for (const char *q = v->text; *q && v->kind != N_NOTHING;)
 				if (*q == '%' && v->kind != N_BULLET && q[1])
-					say(o, "\\'%02x", q[1] - '1'), q += 2;
+					buf_putf(&o->b, "\\'%02x", q[1] - '1'), q += 2;
 				else {
 					int len;
 					(void)utf8_get(q, (int)strlen(q), &len);
 					letters(o, q, len), q += len;
 				}
-			say(o, ";}{\\levelnumbers%s;}\\fi%d\\li%d}", v->kind == N_BULLET ? "" : at, -v->hang, v->left);
+			buf_putf(&o->b, ";}{\\levelnumbers%s;}\\fi%d\\li%d}", v->kind == N_BULLET ? "" : at, -v->hang, v->left);
 		}
-		say(o, "\\listid%d}\n", i + 1);
+		buf_putf(&o->b, "\\listid%d}\n", i + 1);
 	}
-	say(o, "}{\\*\\listoverridetable");
+	buf_putf(&o->b, "}{\\*\\listoverridetable");
 	for (int i = 0; i < d->nlist; i++)
-		say(o, "{\\listoverride\\listid%d\\listoverridecount0\\ls%d}", i + 1, i + 1);
-	say(o, "}\n");
+		buf_putf(&o->b, "{\\listoverride\\listid%d\\listoverridecount0\\ls%d}", i + 1, i + 1);
+	buf_putf(&o->b, "}\n");
 }
 
 char *rtf_make(Doc *d, int from, int to, size_t *n)
@@ -1313,46 +1301,46 @@ char *rtf_make(Doc *d, int from, int to, size_t *n)
 	Out o = {.d = d}, h = {.d = d};
 	const Sheet *g = &d->page;
 	(void)font_of(&o, d->style[ST_NORMAL].look.font);
-	say(&o, "{\\stylesheet");
+	buf_putf(&o.b, "{\\stylesheet");
 	for (int i = 0; i < d->nstyle; i++) {
-		say(&o, "{"), set_rtf(&o, &d->style[i].set);
+		buf_putf(&o.b, "{"), set_rtf(&o, &d->style[i].set);
 		if (d->style[i].outline)
-			say(&o, "\\outlinelevel%d", d->style[i].outline - 1);
-		look_rtf(&o, &d->style[i].look), letters(&o, i <= ST_QUOTE ? names[i] : d->style[i].name, (int)strlen(i <= ST_QUOTE ? names[i] : d->style[i].name)), say(&o, ";}\n");
+			buf_putf(&o.b, "\\outlinelevel%d", d->style[i].outline - 1);
+		look_rtf(&o, &d->style[i].look), letters(&o, i <= ST_QUOTE ? names[i] : d->style[i].name, (int)strlen(i <= ST_QUOTE ? names[i] : d->style[i].name)), buf_putf(&o.b, ";}\n");
 	}
-	say(&o, "}");
+	buf_putf(&o.b, "}");
 	lists_rtf(&o);
 	if (d->nrev) {
-		say(&o, "{\\*\\revtbl{Unknown;}");
+		buf_putf(&o.b, "{\\*\\revtbl{Unknown;}");
 		for (int i = 0; i < d->nrev; i++) {
 			int first = 1;
 			for (int k = 0; k < i && first; k++)
 				first = strcmp(d->rev[k].who, d->rev[i].who) != 0;
 			if (first)
-				say(&o, "{"), letters(&o, d->rev[i].who, (int)strcspn(d->rev[i].who, ";")), say(&o, ";}");
+				buf_putf(&o.b, "{"), letters(&o, d->rev[i].who, (int)strcspn(d->rev[i].who, ";")), buf_putf(&o.b, ";}");
 		}
-		say(&o, "}\n");
+		buf_putf(&o.b, "}\n");
 	}
 	if (*d->title)
-		say(&o, "{\\info{\\title "), letters(&o, d->title, (int)strlen(d->title)), say(&o, "}}");
-	say(&o, "\\paperw%.0f\\paperh%.0f\\margl%.0f\\margr%.0f\\margt%.0f\\margb%.0f\\headery%.0f\\footery%.0f%s%s\n", g->w * 20, g->h * 20, g->left * 20, g->right * 20, g->top * 20, g->bottom * 20, g->head * 20, g->foot * 20, g->other_first ? "\\titlepg" : "", g->other_even ? "\\facingp" : "");
+		buf_putf(&o.b, "{\\info{\\title "), letters(&o, d->title, (int)strlen(d->title)), buf_putf(&o.b, "}}");
+	buf_putf(&o.b, "\\paperw%.0f\\paperh%.0f\\margl%.0f\\margr%.0f\\margt%.0f\\margb%.0f\\headery%.0f\\footery%.0f%s%s\n", g->w * 20, g->h * 20, g->left * 20, g->right * 20, g->top * 20, g->bottom * 20, g->head * 20, g->foot * 20, g->other_first ? "\\titlepg" : "", g->other_even ? "\\facingp" : "");
 	static const char *const by[] = {"ar", "ar", "alc", "auc", "rlc", "ruc", "ar"};
 	if (d->tracking)
-		say(&o, "\\revisions\n");
+		buf_putf(&o.b, "\\revisions\n");
 	if (d->nnote)
-		say(&o, "\\fet2\\ftnbj\\aenddoc\\ftnn%s\\aftnn%s\n", by[d->notes[0]], by[d->notes[1]]);
+		buf_putf(&o.b, "\\fet2\\ftnbj\\aenddoc\\ftnn%s\\aftnn%s\n", by[d->notes[0]], by[d->notes[1]]);
 	for (int i = HEADER; i < TEXTS; i++)
 		if (text_filled(d, i) && margin_there(d, i))
-			say(&o, "{\\%s%s ", i & 1 ? "header" : "footer", i < FIRST_HEADER ? g->other_even ? "r" : "" : i < EVEN_HEADER ? "f" : "l"), text_rtf(&o, i, 0, d->text[i].n), say(&o, "}\n");
+			buf_putf(&o.b, "{\\%s%s ", i & 1 ? "header" : "footer", i < FIRST_HEADER ? g->other_even ? "r" : "" : i < EVEN_HEADER ? "f" : "l"), text_rtf(&o, i, 0, d->text[i].n), buf_putf(&o.b, "}\n");
 	text_rtf(&o, BODY, from, to);
 	/* what comes first is known only now: the fonts and colours there are */
-	say(&h, "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0{\\fonttbl");
+	buf_putf(&h.b, "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0{\\fonttbl");
 	for (int i = 0; i < o.nfont; i++)
-		say(&h, "{\\f%d\\fnil\\fcharset0 ", i), letters(&h, o.font[i], (int)strlen(o.font[i])), say(&h, ";}");
-	say(&h, "}\n{\\colortbl ;");
+		buf_putf(&h.b, "{\\f%d\\fnil\\fcharset0 ", i), letters(&h, o.font[i], (int)strlen(o.font[i])), buf_putf(&h.b, ";}");
+	buf_putf(&h.b, "}\n{\\colortbl ;");
 	for (int i = 0; i < o.ncolor; i++)
-		say(&h, "\\red%d\\green%d\\blue%d;", (int)(o.color[i] >> 16 & 255), (int)(o.color[i] >> 8 & 255), (int)(o.color[i] & 255));
-	say(&h, "}\n");
+		buf_putf(&h.b, "\\red%d\\green%d\\blue%d;", (int)(o.color[i] >> 16 & 255), (int)(o.color[i] >> 8 & 255), (int)(o.color[i] & 255));
+	buf_putf(&h.b, "}\n");
 	buf_add(&h.b, o.b.p, o.b.n), buf_add(&h.b, "}\n", 2);
 	free(o.b.p), free(o.font), free(o.color);
 	*n = h.b.n;

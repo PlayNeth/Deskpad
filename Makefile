@@ -160,6 +160,7 @@ apps/works/tools.o: apps/works/tools.h common/toolband.h
 apps/works/metafile.o apps/sheet/pics.o apps/sheet/picfile.o apps/write/pics.o apps/write/files.o apps/write/docx.o apps/write/rtf.o: apps/works/metafile.h common/image.h
 apps/works/paper.o: apps/works/paper.h apps/works/tools.h
 $(PLOT_OBJ): apps/works/plot.h apps/works/plotfile.h apps/works/paper.h common/zip.h common/xml.h
+$(PLOT_OBJ) apps/works/paper.o: common/buf.h
 apps/works/color.o: apps/works/plot.h
 apps/works/recover.o: apps/works/recover.h
 apps/works/filing.o: apps/works/filing.h apps/works/recover.h apps/works/tools.h common/browse.h
@@ -190,6 +191,7 @@ $(sheet_OBJ): common/image.h common/browse.h
 $(write_OBJ): apps/show/art.h apps/show/deck.h apps/works/plot.h
 $(folio_OBJ): $(wildcard apps/write/*.h) apps/works/paper.h
 $(sheet_OBJ) $(write_OBJ) $(show_OBJ) $(folio_OBJ): apps/works/filing.h
+$(write_OBJ) $(show_OBJ) $(folio_OBJ): common/buf.h
 $(sheet_OBJ) $(write_OBJ) $(show_OBJ): apps/works/print.h apps/works/paper.h apps/works/recover.h apps/works/tools.h common/zip.h common/xml.h common/clip.h
 $(sheet_OBJ) $(show_OBJ): apps/works/plot.h apps/works/plotfile.h
 $(notes_OBJ): apps/notepad/notepad.h apps/notepad/text.h common/proof.h

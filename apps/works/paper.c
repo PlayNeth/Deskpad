@@ -1,5 +1,6 @@
 /* Pages on the screen and in a PDF (see paper.h). The PDF is written by us: its text with the fonts' own glyphs, only
  * those used of each (HarfBuzz's subsetter), and what they say, so it can be searched and copied. */
+#include "buf.h"
 #include "paper.h"
 #include "tools.h"
 #include "util.h"
@@ -9,7 +10,6 @@
 #include <hb-ot.h>
 #include <hb-subset.h>
 #include <math.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -58,29 +58,6 @@ int face_fit(Face *f, double size, const char *s, int len, double w)
 
 /* ---------- a PDF's parts ---------- */
 
-typedef struct { char *p; size_t n, cap; } Buf;
-
-static void put(Buf *b, const void *d, size_t n)
-{
-	if (b->n + n + 1 > b->cap) {
-		b->cap = (b->n + n + 1) * 2;
-		if (!(b->p = realloc(b->p, b->cap)))
-			abort();
-	}
-	memcpy(b->p + b->n, d, n), b->n += n, b->p[b->n] = 0;
-}
-
-static void putf(Buf *b, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
-static void putf(Buf *b, const char *fmt, ...)
-{
-	char t[1024];
-	va_list a;
-	va_start(a, fmt);
-	int n = vsnprintf(t, sizeof t, fmt, a);
-	va_end(a);
-	put(b, t, n < 0 ? 0 : (size_t)n < sizeof t ? (size_t)n : sizeof t - 1);
-}
-
 static void num(Buf *b, double v)   /* (a point on the page, to a thousandth; a dot whatever the country) */
 {
 	char t[32];
@@ -92,7 +69,7 @@ static void num(Buf *b, double v)   /* (a point on the page, to a thousandth; a 
 			n--;
 	}
 	t[n++] = ' ';
-	put(b, t, (size_t)n);
+	buf_add(b, t, (size_t)n);
 }
 
 typedef struct {   /* a font used: the glyphs of it that are, and what each stands for */
@@ -235,7 +212,7 @@ void paper_page(Paper *p, double w, double h)
 	page_end(p);
 	p->pw = w, p->ph = h, p->started = 1;
 	p->fillc = p->linec = (RGB){0, 0, 0}, p->width = 1, p->dash = LINE_SOLID, p->alpha = 1, p->nspace = 0, p->mx = p->my = 0, p->mk = 1;
-	putf(&p->page, "1 J 1 j\n");
+	buf_putf(&p->page, "1 J 1 j\n");
 }
 
 void paper_free(Paper *p)
@@ -271,14 +248,14 @@ static void ink(Paper *p, RGB c, int line)
 		return;
 	*was = c;
 	num(&p->page, c.r / 255.0), num(&p->page, c.g / 255.0), num(&p->page, c.b / 255.0);
-	putf(&p->page, line ? "RG\n" : "rg\n");
+	buf_putf(&p->page, line ? "RG\n" : "rg\n");
 }
 
 static void pen(Paper *p, double width, int kind, RGB c)
 {
 	ink(p, c, 1);
 	if (fabs(p->width - width) > 1e-4) {
-		num(&p->page, width), putf(&p->page, "w\n");
+		num(&p->page, width), buf_putf(&p->page, "w\n");
 		p->dash = kind != LINE_SOLID ? -1 : p->dash;   /* (its dashes go by its width) */
 	}
 	p->width = width;
@@ -286,11 +263,11 @@ static void pen(Paper *p, double width, int kind, RGB c)
 		return;
 	p->dash = kind;
 	if (kind == LINE_SOLID)
-		putf(&p->page, "[] 0 d 1 J\n");
+		buf_putf(&p->page, "[] 0 d 1 J\n");
 	else {
-		putf(&p->page, "[");
+		buf_putf(&p->page, "[");
 		num(&p->page, kind == LINE_DASHED ? width * 4 : width), num(&p->page, kind == LINE_DASHED ? width * 2 : width);
-		putf(&p->page, "] 0 d 0 J\n");
+		buf_putf(&p->page, "] 0 d 0 J\n");
 	}
 }
 
@@ -302,7 +279,7 @@ void paper_fill(Paper *p, double x, double y, double w, double h, RGB c)
 		return;
 	}
 	ink(p, c, 0);
-	num(&p->page, x), num(&p->page, p->ph - y - h), num(&p->page, w), num(&p->page, h), putf(&p->page, "re f\n");
+	num(&p->page, x), num(&p->page, p->ph - y - h), num(&p->page, w), num(&p->page, h), buf_putf(&p->page, "re f\n");
 }
 
 static void smooth(Paper *p, const double *xy, int n, RGB c)   /* (a shape on the screen, its edges smooth) */
@@ -337,8 +314,8 @@ void paper_poly(Paper *p, const double *xy, int n, RGB c)
 	}
 	ink(p, c, 0);
 	for (int i = 0; i < n; i++)
-		num(&p->page, xy[2 * i]), num(&p->page, p->ph - xy[2 * i + 1]), putf(&p->page, i ? "l " : "m ");
-	putf(&p->page, "h f\n");
+		num(&p->page, xy[2 * i]), num(&p->page, p->ph - xy[2 * i + 1]), buf_putf(&p->page, i ? "l " : "m ");
+	buf_putf(&p->page, "h f\n");
 }
 
 void paper_line(Paper *p, double x0, double y0, double x1, double y1, double width, int kind, RGB c)
@@ -363,7 +340,7 @@ void paper_line(Paper *p, double x0, double y0, double x1, double y1, double wid
 		return;
 	}
 	pen(p, width, kind, c);
-	num(&p->page, x0), num(&p->page, p->ph - y0), putf(&p->page, "m "), num(&p->page, x1), num(&p->page, p->ph - y1), putf(&p->page, "l S\n");
+	num(&p->page, x0), num(&p->page, p->ph - y0), buf_putf(&p->page, "m "), num(&p->page, x1), num(&p->page, p->ph - y1), buf_putf(&p->page, "l S\n");
 }
 
 void paper_lines(Paper *p, const double *xy, int n, int closed, double width, RGB c)
@@ -389,8 +366,8 @@ void paper_lines(Paper *p, const double *xy, int n, int closed, double width, RG
 	}
 	pen(p, width, LINE_SOLID, c);
 	for (int i = 0; i < n; i++)
-		num(&p->page, xy[2 * i]), num(&p->page, p->ph - xy[2 * i + 1]), putf(&p->page, i ? "l " : "m ");
-	putf(&p->page, closed ? "s\n" : "S\n");
+		num(&p->page, xy[2 * i]), num(&p->page, p->ph - xy[2 * i + 1]), buf_putf(&p->page, i ? "l " : "m ");
+	buf_putf(&p->page, closed ? "s\n" : "S\n");
 }
 
 void paper_clip(Paper *p, double x, double y, double w, double h)
@@ -401,7 +378,7 @@ void paper_clip(Paper *p, double x, double y, double w, double h)
 		return;
 	}
 	paper_unclip(p);
-	putf(&p->page, "q "), num(&p->page, x), num(&p->page, p->ph - y - h), num(&p->page, w), num(&p->page, h), putf(&p->page, "re W n\n");
+	buf_putf(&p->page, "q "), num(&p->page, x), num(&p->page, p->ph - y - h), num(&p->page, w), num(&p->page, h), buf_putf(&p->page, "re W n\n");
 	p->clipped = 1;
 }
 
@@ -410,10 +387,10 @@ void paper_clip_poly(Paper *p, const double *xy, int n)
 	if (p->s)
 		return;
 	paper_unclip(p);
-	putf(&p->page, "q ");
+	buf_putf(&p->page, "q ");
 	for (int i = 0; i < n; i++)
-		num(&p->page, xy[2 * i]), num(&p->page, p->ph - xy[2 * i + 1]), putf(&p->page, i ? "l " : "m ");
-	putf(&p->page, "h W n\n");
+		num(&p->page, xy[2 * i]), num(&p->page, p->ph - xy[2 * i + 1]), buf_putf(&p->page, i ? "l " : "m ");
+	buf_putf(&p->page, "h W n\n");
 	p->clipped = 1;
 }
 
@@ -424,7 +401,7 @@ void paper_unclip(Paper *p)
 		return;
 	}
 	if (p->clipped) {   /* (what was set before it is again) */
-		putf(&p->page, "Q\n");
+		buf_putf(&p->page, "Q\n");
 		p->fillc = p->linec = (RGB){1, 2, 3}, p->width = -1, p->dash = -1;
 	}
 	p->clipped = 0;
@@ -445,7 +422,7 @@ void paper_alpha(Paper *p, double a)
 		i++;
 	if (i == p->nalpha)
 		p->alphas[p->nalpha++] = v;
-	putf(&p->page, "/G%d gs\n", i + 1);
+	buf_putf(&p->page, "/G%d gs\n", i + 1);
 }
 
 void paper_push(Paper *p, double x, double y, double k, double turn, double w, double h)
@@ -466,7 +443,7 @@ void paper_push(Paper *p, double x, double y, double k, double turn, double w, d
 			long long v = llround(fmin(fmax(m[i], -1e12), 1e12) * six);
 			n += snprintf(t + n, sizeof t - (size_t)n, "%s%lld.%06lld ", v < 0 ? "-" : "", llabs(v) / six, llabs(v) % six);
 		}
-		putf(&p->page, "%scm\n", t);
+		buf_putf(&p->page, "%scm\n", t);
 		p->mx += x * p->mk, p->my += y * p->mk, p->mk *= k;
 		return;
 	}
@@ -500,7 +477,7 @@ void paper_pop(Paper *p)
 	struct Space *o = &p->space[--p->nspace];
 	if (!p->s) {
 		paper_unclip(p);
-		putf(&p->page, "Q\n");   /* (what was set before it is again) */
+		buf_putf(&p->page, "Q\n");   /* (what was set before it is again) */
 		p->fillc = p->linec = (RGB){1, 2, 3}, p->width = -1, p->dash = -1, p->clipped = o->clipped;
 	} else if (p->off == p->nspace + 1) {
 		Surface *t = p->s;
@@ -574,7 +551,7 @@ static void pdf_text(Paper *p, Face *f, double size, double x, double y, RGB c, 
 		double gx = g[i].x * e, gy = g[i].y * e;
 		if (FT_HAS_COLOR(ft) && !FT_IS_SCALABLE(ft)) {
 			if (open >= 0)
-				putf(&p->page, ">] TJ ET\n"), open = -1;
+				buf_putf(&p->page, ">] TJ ET\n"), open = -1;
 			if (!up)
 				picture_of(p, ft, g[i].gid, x + gx, y - gy, size);
 			continue;
@@ -593,24 +570,24 @@ static void pdf_text(Paper *p, Face *f, double size, double x, double y, RGB c, 
 			for (int k = 0; k < n; k++)
 				to = g[k].cluster > from && g[k].cluster < to ? g[k].cluster : to;
 			if (to > from && (!i || g[i - 1].cluster != from))
-				pf->says[id] = (uint32_t)p->words.n + 1, put(&p->words, s + from, (size_t)(to - from)), put(&p->words, "", 1);
+				pf->says[id] = (uint32_t)p->words.n + 1, buf_add(&p->words, s + from, (size_t)(to - from)), buf_add(&p->words, "", 1);
 		}
 		if (open != fi || fabs(gy - pen_y) > 1e-3) {
 			if (open >= 0)
-				putf(&p->page, ">] TJ ET\n");
-			putf(&p->page, "BT /F%d ", fi + 1), num(&p->page, size), putf(&p->page, up ? "Tf 0 1 -1 0 " : "Tf 1 0 0 1 ");
+				buf_putf(&p->page, ">] TJ ET\n");
+			buf_putf(&p->page, "BT /F%d ", fi + 1), num(&p->page, size), buf_putf(&p->page, up ? "Tf 0 1 -1 0 " : "Tf 1 0 0 1 ");
 			up ? (num(&p->page, x - gy), num(&p->page, p->ph - y + gx)) : (num(&p->page, x + gx), num(&p->page, p->ph - y + gy));
-			putf(&p->page, "Tm [<");
+			buf_putf(&p->page, "Tm [<");
 			open = fi, pen_x = gx, pen_y = gy;
 		} else if (fabs(gx - pen_x) > e / 2) {   /* (not where the last one left it: moved there) */
-			putf(&p->page, ">"), num(&p->page, (pen_x - gx) / size * 1000), putf(&p->page, "<");
+			buf_putf(&p->page, ">"), num(&p->page, (pen_x - gx) / size * 1000), buf_putf(&p->page, "<");
 			pen_x = gx;
 		}
-		putf(&p->page, "%04X", id);
+		buf_putf(&p->page, "%04X", id);
 		pen_x += pf->adv[id] * size / 1000;
 	}
 	if (open >= 0)
-		putf(&p->page, ">] TJ ET\n");
+		buf_putf(&p->page, ">] TJ ET\n");
 }
 
 void paper_text(Paper *p, Face *f, double size, double x, double y, RGB c, const char *s, int len)
@@ -739,7 +716,7 @@ void paper_image(Paper *p, double x, double y, double w, double h, const uint32_
 			abort();
 		p->img[p->nimg++] = (PdfImage){sum, iw, ih, o};
 	}
-	putf(&p->page, "q "), num(&p->page, w), putf(&p->page, "0 0 "), num(&p->page, h), num(&p->page, x), num(&p->page, p->ph - y - h), putf(&p->page, "cm /I%d Do Q\n", i + 1);
+	buf_putf(&p->page, "q "), num(&p->page, w), buf_putf(&p->page, "0 0 "), num(&p->page, h), num(&p->page, x), num(&p->page, p->ph - y - h), buf_putf(&p->page, "cm /I%d Do Q\n", i + 1);
 }
 
 void paper_link(Paper *p, double x, double y, double w, double h, const char *address)
@@ -755,7 +732,7 @@ void paper_link(Paper *p, double x, double y, double w, double h, const char *ad
 	for (const char *s = address; *s; s++)
 		fprintf(p->out, strchr("()\\", *s) ? "\\%c" : "%c", *s);
 	fputs(")>>>>\nendobj\n", p->out);
-	putf(&p->links, "%d 0 R ", o);
+	buf_putf(&p->links, "%d 0 R ", o);
 	free(b.p);
 }
 
@@ -769,9 +746,9 @@ static void utf16(Buf *b, const char *s)
 		while (n-- && (*u & 0xc0) == 0x80)
 			c = c << 6 | (*u++ & 0x3f);
 		if (c > 0xffff)
-			putf(b, "%04X%04X", 0xd800 + ((c - 0x10000) >> 10), 0xdc00 + ((c - 0x10000) & 0x3ff));
+			buf_putf(b, "%04X%04X", 0xd800 + ((c - 0x10000) >> 10), 0xdc00 + ((c - 0x10000) & 0x3ff));
 		else
-			putf(b, "%04X", c);
+			buf_putf(b, "%04X", c);
 	}
 }
 
@@ -852,7 +829,7 @@ static void write_font(Paper *p, const PdfFont *f)
 		}
 	fputs("]>>\nendobj\n", p->out);
 	Buf m = {0};
-	putf(&m, "/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CIDSystemInfo <</Registry(Adobe)/Ordering(UCS)/Supplement 0>> def\n"
+	buf_putf(&m, "/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CIDSystemInfo <</Registry(Adobe)/Ordering(UCS)/Supplement 0>> def\n"
 	         "/CMapName /Adobe-Identity-UCS def /CMapType 2 def 1 begincodespacerange <0000> <FFFF> endcodespacerange\n");
 	int ids[65536], n = 0;
 	for (int i = 0; i < 65536; i++)
@@ -860,12 +837,12 @@ static void write_font(Paper *p, const PdfFont *f)
 			ids[n++] = i;
 	for (int i = 0; i < n; i += 100) {
 		int k = n - i > 100 ? 100 : n - i;
-		putf(&m, "%d beginbfchar\n", k);
+		buf_putf(&m, "%d beginbfchar\n", k);
 		for (int j = i; j < i + k; j++)
-			putf(&m, "<%04X> <", ids[j]), utf16(&m, p->words.p + f->says[ids[j]] - 1), putf(&m, ">\n");
-		putf(&m, "endbfchar\n");
+			buf_putf(&m, "<%04X> <", ids[j]), utf16(&m, p->words.p + f->says[ids[j]] - 1), buf_putf(&m, ">\n");
+		buf_putf(&m, "endbfchar\n");
 	}
-	putf(&m, "endcmap CMapName currentdict /CMap defineresource pop end end\n");
+	buf_putf(&m, "endcmap CMapName currentdict /CMap defineresource pop end end\n");
 	stream(p, map, "", m.p, m.n);
 	free(m.p);
 	begin(p, f->obj);

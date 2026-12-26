@@ -3,7 +3,6 @@
 
 #include <ctype.h>
 #include <math.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -529,17 +528,6 @@ void odf_shape(const Node *n, Shape *s)
 }
 
 /* ---------- written ---------- */
-
-void buf_put(Buf *b, const char *s) { buf_add(b, s, strlen(s)); }
-void buf_putf(Buf *b, const char *fmt, ...)
-{
-	char t[2048];
-	va_list a;
-	va_start(a, fmt);
-	int n = vsnprintf(t, sizeof t, fmt, a);
-	va_end(a);
-	buf_add(b, t, n < 0 ? 0 : (size_t)n < sizeof t ? (size_t)n : sizeof t - 1);
-}
 
 void buf_esc(Buf *b, const char *s, size_t n)
 {

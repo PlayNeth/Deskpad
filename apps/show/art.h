@@ -71,8 +71,6 @@ Paint odf_paint(const Odf *in, const Graphic *w, Paint other);
 void odf_line(const Odf *in, const Graphic *w, Shape *s);
 void odf_place(const Node *n, Shape *s);
 void odf_shape(const Node *n, Shape *s);                 /* (its outline: odf_place has been there) */
-void buf_put(Buf *b, const char *s);
-void buf_putf(Buf *b, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 void buf_esc(Buf *b, const char *s, size_t n);
 /* drawn: the styles its fill needs, for everyone's; shades: how many there are so far; pics: its pictures' names up to their numbers */
 void odf_fill_out(Buf *b, Buf *drawn, int *shades, const Paint *f, const Doc *d, const char *pics);

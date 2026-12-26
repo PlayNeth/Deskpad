@@ -10,15 +10,6 @@
 #include <strings.h>
 #include <sys/stat.h>
 
-void buf_add(Buf *b, const void *s, size_t n)
-{
-	if (b->n + n + 1 > b->cap && !(b->p = realloc(b->p, b->cap = (b->n + n + 64) * 2)))
-		abort();
-	if (n)
-		memcpy(b->p + b->n, s, n);
-	b->n += n, b->p[b->n] = 0;
-}
-
 const char *xml_local(const char *n)
 {
 	const char *c = strchr(n, ':');

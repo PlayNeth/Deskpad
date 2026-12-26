@@ -1,4 +1,5 @@
 /* Charts as files keep them: OOXML's chart parts (.xlsx, .pptx) and OpenDocument's chart documents (.ods, .odp). */
+#include "../../common/buf.h"
 #include "../../common/xml.h"
 #include "plotfile.h"
 
@@ -80,15 +81,6 @@ Plot plot_copy(const Plot *p)
 /* ---------- reading ---------- */
 
 enum { POINTS = 20000, SERIES = 256 };   /* (more than that of either in a file isn't read) */
-
-typedef struct { char *p; size_t n, cap; } Str;
-
-static void add(Str *s, const char *t, size_t n)
-{
-	if (s->n + n + 1 > s->cap && !(s->p = realloc(s->p, s->cap = (s->n + n + 32) * 2)))
-		abort();
-	memcpy(s->p + s->n, t, n), s->p[s->n += n] = 0;
-}
 
 static const char *local(const char *n) { return strchr(n, ':') ? strchr(n, ':') + 1 : n; }
 static int same(const char *a, const char *b) { return a && !strcmp(a, b); }
@@ -254,7 +246,7 @@ typedef struct {
 	int values;                           /* (those in the file too) */
 	struct { int kind, pile, first, second; char id[2][16], *fmt; } g[TOGETHER], *now;   /* (the kinds in it: each its series from the first on, and its axes) */
 	int ng, kinds, odd;                   /* (kinds: all there are; odd: one that's shown as another) */
-	Str t; int text;                      /* (words being read, that are wanted) */
+	Buf t; int text;                      /* (words being read, that are wanted) */
 	/* an axis: 1 across, 2 up; other: it's of a kind that has ones of its own; at: the side each is at; seen: which there have been */
 	int axis, other, at[2], hidden, fixed, seen;
 	double lim[3];
@@ -450,7 +442,7 @@ static void chart_part(Reading *r, const char *n, const char *a, const char *up,
 	else if (r->title && !strcmp(n, "t"))
 		r->text = on, r->own = 1;
 	else if (r->title && !on && !strcmp(n, "p") && r->t.n)
-		add(&r->t, " ", 1);
+		buf_add(&r->t, " ", 1);
 }
 
 static void title_ended(Reading *r)
@@ -527,7 +519,7 @@ int plot_in_xml(const Zip *z, const char *path, const uint32_t *theme, int value
 	while ((k = xml_next(x)) > 0) {
 		if (k == XML_TEXT) {
 			if (r.text)
-				add(&r.t, x->text, x->ntext);
+				buf_add(&r.t, x->text, x->ntext);
 			continue;
 		}
 		const char *n = local(x->name), *a = k == XML_START ? xml_attr(x, "val") : NULL, *size;
@@ -951,7 +943,7 @@ typedef struct {
 	int values;
 	Look *look; int nlook;
 	Day *day; int ndays, saying;          /* (saying: within one of those: 1 dates, 2 parts) */
-	Str t; int text;                      /* (words being read, that are wanted) */
+	Buf t; int text;                      /* (words being read, that are wanted) */
 	int dim, title, any, odd;             /* (dim: which axis we're in, -1 none; any: there's a chart; odd: it's of a kind that's shown as another) */
 	char *cats;
 	PlotSeries *s;
@@ -1158,7 +1150,7 @@ int plot_in_odf(const Zip *z, const char *path, int values, Plot *p)
 	while ((k = xml_next(&x)) > 0) {
 		if (k == XML_TEXT) {
 			if (r.text)
-				add(&r.t, x.text, x.ntext);
+				buf_add(&r.t, x.text, x.ntext);
 			continue;
 		}
 		const char *g = x.name, *a;
