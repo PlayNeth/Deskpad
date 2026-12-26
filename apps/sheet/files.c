@@ -183,7 +183,7 @@ void formula_later(Book *b, Later *l, int dialect)
 	for (int i = 0; i < l->n; i++) {
 		int64_t f = formula_compile(b, l->v[i].t, l->v[i].r, l->v[i].gc, dialect | (l->v[i].array ? D_ARRAY : 0));
 		if (f < 0)
-			f = formula_opaque(b, l->v[i].t, dialect);
+			f = formula_opaque(b, l->v[i].t, l->v[i].r, l->v[i].gc, dialect | (l->v[i].array ? D_ARRAY : 0));
 		book_put_formula(b, l->v[i].gc, l->v[i].r, (uint32_t)f);
 		free(l->v[i].t);
 	}
@@ -481,12 +481,16 @@ int file_save(Book *b, const char *path, int kind) { return put_file(path, saved
 
 int formula_kept(const Formula *f, int kind)
 {
-	if (!f->opaque || f->n)
+	if (!f->opaque || (f->opaque == 1 && f->n))
 		return 1;
-	if (*f->text != (kind == FILE_ODS ? 'o' : 'x'))
+	if ((f->n ? f->opaque == OPAQUE_ODF : *f->text == 'o') != (kind == FILE_ODS))
 		return 0;
 	int text = 0;
 	for (const char *p = f->text; kind == FILE_XLSX && *p; p++) {   /* (a table's column, another file's cells: what they're in isn't kept) */
+		if (f->n && formula_mark(*p)) {
+			p += 2;
+			continue;
+		}
 		text ^= *p == '"';
 		if (*p == '[' && !text)
 			return 0;

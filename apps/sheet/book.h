@@ -53,7 +53,7 @@ typedef struct {
 
 typedef struct { uint8_t op, fl; uint16_t n; int32_t a, b; double d; } Op;
 /* text: what was typed, its references, functions, numbers and separators marked for writing in any language or place;
-   opaque: one we don't know how to work out, kept as it was in its file, with the value it had */
+   opaque: one we don't know how to work out, kept as it was in its file, with the value it had (its places are followed) */
 typedef struct { Op *code; int n; char *text; uint64_t hash; uint8_t opaque, always, array; } Formula;
 
 enum { O_NUM, O_STR, O_REF, O_RANGE, O_RANGE2, O_NEG, O_PCT, O_ADD, O_SUB, O_MUL, O_DIV, O_POW, O_CAT, O_EQ, O_NE, O_LT, O_LE,
@@ -379,7 +379,9 @@ uint32_t val_folded(Book *b, uint32_t s);                /* (a text's number, th
 /* ---- formula.c ---- */
 enum { D_LOCAL, D_XLSX, D_ODF, D_ARRAY = 8 };     /* how it's written: as the user does; as .xlsx and .ods files do */
 int64_t formula_compile(Book *b, const char *text, int r, int gc, int dialect);   /* (without its =; -1: it isn't one) */
-int64_t formula_opaque(Book *b, const char *text, int dialect);
+enum { OPAQUE_XLSX = 2, OPAQUE_ODF };             /* (Formula.opaque: one that can't even be read, written as those files do; 1: it only has names we don't know) */
+int64_t formula_opaque(Book *b, const char *text, int r, int gc, int dialect);
+int formula_mark(char c);                         /* (in a Formula's text: a place, a function or another part, by the two letters after it) */
 char *formula_text(const Book *b, uint32_t f, int r, int gc, int dialect);        /* (malloc'd, without its =) */
 int64_t formula_shift(Book *b, uint32_t f, int r, int gc, int nr, int ngc, int slot, const Moves *m);
 Val formula_eval(Book *b, const Formula *f, int r, int gc, int *need);   /* (need: it waits for others, put on the stack) */

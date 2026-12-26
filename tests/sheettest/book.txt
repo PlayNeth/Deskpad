@@ -153,6 +153,15 @@ look|A1|0.00
 save|styled.ods
 
 new
+sheet|Two
+put|S1!A3|1
+put|S1!A4|2
+put|S1!C1|=SUM(A3:A4)
+put|S1!C2|=MAX(A3:A4)
+save|loose.xlsx
+save|loose.ods
+
+new
 put|A1|some text
 put|A2|and more of it
 put|A3|a_x000D_b

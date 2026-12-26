@@ -170,7 +170,7 @@ int cell_parse(const char *s, int *r, int *c)
 typedef struct {
 	Book *b;
 	const char *p, *start;
-	int r, gc, dialect, bad, depth, n, opaque, always, quiet, arr;
+	int r, gc, dialect, bad, depth, n, opaque, always, quiet, arr, loose;   /* (loose: see formula_opaque) */
 	char *t;            /* (what's typed, its parts marked: see formula_text) */
 	size_t nt, ct;
 	Op code[OPS];
@@ -293,6 +293,10 @@ static int ref(Comp *k)
 		if (bits(&q, &r1, &c1, &f1) == kind && *q != '(' && *q != '!') {
 			k->p = q;
 			put_ref(k, slot, kind, r0, c0, f0, 1, r1, c1, f1);
+			return 1;
+		}
+		if (kind == 3 && k->loose) {   /* (A1:INDEX(...): the first of them) */
+			put_ref(k, slot, 3, r0, c0, f0, 0, 0, 0, 0);
 			return 1;
 		}
 		if (slot >= 0 || kind == 3)
@@ -686,36 +690,113 @@ static int64_t keep(Book *s, const Op *code, int n, const char *t, int opaque, i
 	return s->nf - 1;
 }
 
+int formula_mark(char c) { return c >= 1 && c <= M_ERR; }
+static int has_marks(const char *t)   /* (our own: no formula has them) */
+{
+	while (*t && !formula_mark(*t))
+		t++;
+	return *t != 0;
+}
+
 static int error_at;
 int formula_error_at(void) { return error_at; }
 
-int64_t formula_compile(Book *b, const char *t, int r, int gc, int dialect)
+static Comp *compiler(Book *b, const char *t, int r, int gc, int dialect)
 {
 	static Comp k;
-	for (const char *p = t; *p; p++)   /* (our own marks: no formula has them) */
-		if (*p >= 1 && *p <= M_ERR)
-			return -1;
 	char *keep_t = k.t;
 	size_t ct = k.ct;
 	memset(&k, 0, offsetof(Comp, code));
 	k.t = keep_t, k.ct = ct;
 	k.b = b, k.p = k.start = t, k.r = r, k.gc = gc, k.dialect = dialect & 7, k.arr = (dialect & D_ARRAY) != 0;
-	expr(&k, 0);
-	if (!k.bad)
-		skip(&k);
-	error_at = (int)(k.p - t);
-	if (k.bad || *k.p || !k.n)
-		return -1;
-	text(&k, "", 1);
-	return keep(b, k.code, k.n, k.t, k.opaque, k.always, (dialect & D_ARRAY) != 0);
+	return &k;
 }
 
-/* (its text as it was, a letter before it saying whose way it's written in) */
-int64_t formula_opaque(Book *b, const char *t, int dialect)
+int64_t formula_compile(Book *b, const char *t, int r, int gc, int dialect)
 {
+	if (has_marks(t))
+		return -1;
+	Comp *k = compiler(b, t, r, gc, dialect);
+	expr(k, 0);
+	if (!k->bad)
+		skip(k);
+	error_at = (int)(k->p - t);
+	if (k->bad || *k->p || !k->n)
+		return -1;
+	text(k, "", 1);
+	return keep(b, k->code, k->n, k->t, k->opaque, k->always, (dialect & D_ARRAY) != 0);
+}
+
+/* a sheet's name, or any other word: where it ends */
+static const char *past_name(const char *p)
+{
+	if (*p == '\'') {
+		for (p++; *p && (*p != '\'' || *++p == '\'');)
+			p++;
+		return p;
+	}
+	while (wordy((unsigned char)*p) || *p == '$')
+		p++;
+	return p;
+}
+
+/* what isn't a place of ours, to where it ends: another file's or several sheets' (Jan:Mar!A1), a function's name, a number */
+static void take_word(Comp *k)
+{
+	const char *p = past_name(k->p), *q = *p == ':' ? past_name(p + 1) : p;
+	p = *q == '!' ? q : p;
+	if (*p == '!') {
+		p = past_name(p + 1);
+		p = *p == ':' ? past_name(p + 1) : p;
+	}
+	take(k, (int)(p > k->p ? p - k->p : 1));
+}
+
+/* a formula we can't work out, as it's written, but for the places in it: those are found, to be followed as any other's are */
+static void loosely(Comp *k)
+{
+	while (*k->p && k->n < OPS - 4) {
+		const char *p = k->p;
+		int l = 1;
+		if (*p == '"') {
+			p = strchr(p + 1, '"');
+			take(k, p ? (int)(p + 1 - k->p) : (int)strlen(k->p));
+		} else if (*p == '[' && k->dialect == D_ODF) {
+			ref_odf(k);
+			if (k->bad)
+				k->bad = 0, k->p = p, take(k, (int)strcspn(p, "]"));
+		} else if (*p == '[') {   /* (a table's column; another file, and then its sheet and its cells) */
+			for (int in = 1; p[l] && in; l++)
+				in += (p[l] == '[') - (p[l] == ']');
+			take(k, l), wordy((unsigned char)*k->p) ? take_word(k) : (void)0;
+		} else if (*p == '#')   /* (#REF!, #N/A) */
+			take(k, 1 + (int)strspn(p + 1, "ABCDEFGHIJKLMNOPQRSTUVWXYZ_/0!?"));
+		else if (*p == '\'' || *p == '$' || wordy((unsigned char)*p)) {
+			const char *q = past_name(p);
+			int several = *q == ':' && *past_name(q + 1) == '!';
+			if (k->dialect != D_ODF && !several && ref(k) && !k->bad)
+				continue;
+			k->bad = 0, k->p = p, take_word(k);
+		} else
+			take(k, 1);
+	}
+	k->bad = *k->p != 0;   /* (more places than there's room for) */
+}
+
+/* (its places followed: opaque says whose way the rest is written in. None in it: its text as it was, a letter before it saying that) */
+int64_t formula_opaque(Book *b, const char *t, int r, int gc, int dialect)
+{
+	Comp *k = compiler(b, t, r, gc, dialect);
+	k->loose = 1;
+	if (!has_marks(t))
+		loosely(k);
+	if (k->n && !k->bad) {
+		text(k, "", 1);
+		return keep(b, k->code, k->n, k->t, k->dialect == D_ODF ? OPAQUE_ODF : OPAQUE_XLSX, 0, k->arr);
+	}
 	char *s = malloc(strlen(t) + 2);
-	*s = dialect == D_ODF ? 'o' : 'x', strcpy(s + 1, t);
-	int64_t f = keep(b, NULL, 0, s, 1, 0, 0);
+	*s = k->dialect == D_ODF ? 'o' : 'x', strcpy(s + 1, t);
+	int64_t f = keep(b, NULL, 0, s, 1, 0, k->arr);
 	free(s);
 	return f;
 }
@@ -851,7 +932,7 @@ char *formula_text(const Book *b, uint32_t n, int r, int gc, int dialect)
 		return o.p;
 	}
 	for (const char *p = f->text; *p; p++) {
-		if (*p > M_ERR || *p < 1) {
+		if (!formula_mark(*p)) {
 			add(&o, p, 1);
 			continue;
 		}

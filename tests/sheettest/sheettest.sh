@@ -45,12 +45,40 @@ other = b"".join(b'<number:number-style style:name="N%d"><number:text>no</number
 changed("styled.ods", "twice.ods", "styles.xml", b"<office:automatic-styles>", b"<office:automatic-styles>" + other)
 # (letters by their numbers)
 changed("ok.xlsx", "numbers.xlsx", "xl/sharedStrings.xml", b"some text", b"_x0041__x00e9__xD83D__xDE00__x005F_x0041_ _x12_")
+# (formulas we can't read: their places are followed all the same)
+loose = b"SUM({1;2}*A3:A4,(Two!B5,'Two'!$B$5),INDEX(A3:A4,1):INDEX($A3:$A4,2),A3:OFFSET(A4,1,0),A2#)&amp;&quot;A3&quot;&amp;LOG10(1E5)&amp;TAX"
+changed("loose.xlsx", "loose1.xlsx", "xl/worksheets/sheet1.xml", b"SUM(A3:A4)", loose)
+changed("loose1.xlsx", "loose2.xlsx", "xl/worksheets/sheet1.xml", b"MAX(A3:A4)", b"{1,2}+[1]Two!A3+S1:Two!A3+'S1:Two'!A3+A3")
+changed("loose.ods", "loose1.ods", "content.xml", b"SUM([.A3:.A4])", b"SUM({1;2}*[.A3:.A4];[$Two.B5]~[.A3];[$Three.A3])")
 P
 cat > files.txt <<'F'
 no|nosheet.xlsx
 no|notexts.xlsx
 load|twice.ods
 is|A1|2.50
+load|loose2.xlsx
+go|S1
+is|C1|3
+rows|3|2
+has|C1|SUM({1;2}*A5:A6,(Two!B5,Two!$B$5),INDEX(A5:A6,1):INDEX($A5:$A6,2),A5:OFFSET(A6,1,0),A2#)&"A3"&LOG10(1E5)&TAX
+has|C2|{1,2}+[1]Two!A3+S1:Two!A3+'S1:Two'!A3+A5
+is|C1|3
+save|loose3.xlsx
+load|loose3.xlsx
+go|S1
+rows|1|1
+is|C2|3
+has|C2|SUM({1;2}*A6:A7,(Two!B5,Two!$B$5),INDEX(A6:A7,1):INDEX($A6:$A7,2),A6:OFFSET(A7,1,0),A3#)&"A3"&LOG10(1E5)&TAX
+drop|Two
+has|C2|SUM({1;2}*A6:A7,(#REF!,#REF!),INDEX(A6:A7,1):INDEX($A6:$A7,2),A6:OFFSET(A7,1,0),A3#)&"A3"&LOG10(1E5)&TAX
+load|loose1.ods
+go|S1
+rows|3|2
+save|loose2.ods
+load|loose2.ods
+go|S1
+is|C1|3
+has|C1|SUM({1;2}*A5:A6;Two!B5~A5;[$Three.A3])
 load|numbers.xlsx
 is|A1|Aé😀_x0041_ _x12_
 F
