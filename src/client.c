@@ -1232,11 +1232,27 @@ int clients_ping_tick(void)
 	return next;
 }
 
-/* a window without a frame that covers the whole screen: a game in "borderless full screen", which never
+static int covers(const Client *c, int x, int y, int w, int h)
+{
+	return !c->decorated && c->x <= x && c->y <= y && c->x + c->w >= x + w && c->y + c->h >= y + h;
+}
+
+/* a window without a frame that covers the whole of its monitor: a game in "borderless full screen", which never
  * says it's full screen (no _NET_WM_STATE_FULLSCREEN): made so, so the taskbar stays under it */
 int client_covers_screen(const Client *c)
 {
-	return !c->fullscreen && !c->decorated && c->x <= 0 && c->y <= 0 && c->x + c->w >= sw && c->y + c->h >= sh;
+	int x, y, w, h;
+	monitor_rect(monitor_of(c), &x, &y, &w, &h);
+	return !c->fullscreen && covers(c, x, y, w, h);
+}
+
+/* full screen: the monitor it's on, filled; or all of them, for one that spread itself over them all */
+static void full_geometry(Client *c)
+{
+	if (covers(c, 0, 0, sw, sh))
+		c->x = 0, c->y = 0, c->w = sw, c->h = sh;
+	else
+		monitor_rect(monitor_of(c), &c->x, &c->y, &c->w, &c->h);
 }
 
 /* without a compositor a window's covered parts aren't kept anywhere: reading them gives what covers them. So only
@@ -1321,8 +1337,8 @@ void client_fullscreen(Client *c, int on)
 			c->sx = c->x, c->sy = c->y, c->sw = c->w, c->sh = c->h;
 		c->snapped = SNAP_NONE;
 		c->fullscreen = 1;
+		full_geometry(c);
 		c->decorated = 0;   /* (no_frame stays: it's the app's wish, back when full screen ends) */
-		c->x = 0, c->y = 0, c->w = sw, c->h = sh;
 		XRaiseWindow(dpy, c->frame);
 		z_top(c);
 	} else {
@@ -1346,7 +1362,7 @@ void clients_screen_resized(void)
 	monitors_update();   /* (the monitors may have changed with it) */
 	for (Client *c = clients; c; c = c->next) {
 		if (c->fullscreen) {
-			c->x = 0, c->y = 0, c->w = sw, c->h = sh;
+			full_geometry(c);
 		} else if (c->maximized) {
 			maximized_geometry(c);
 		} else if (c->snapped) {

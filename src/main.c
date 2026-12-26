@@ -908,7 +908,7 @@ static void on_configure_request(XConfigureRequestEvent *e)
 		XConfigureWindow(dpy, e->window, (unsigned)e->value_mask, &wc);
 		return;
 	}
-	if (c->auto_fullscreen && (((e->value_mask & CWWidth) && e->width < sw) || ((e->value_mask & CWHeight) && e->height < sh))) {
+	if (c->auto_fullscreen && (((e->value_mask & CWWidth) && e->width < c->w) || ((e->value_mask & CWHeight) && e->height < c->h))) {
 		client_fullscreen(c, 0);   /* (the game went back to a window: it gets the size it asks for) */
 		c->auto_fullscreen = 0;
 	}
