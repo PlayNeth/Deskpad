@@ -779,7 +779,7 @@ static float block(Doc *d, int text, float w, int page, Places *o)
 	char label[sizeof ((Laid *)0)->label];
 	float y = 0;
 	int own = 0;
-	static struct { int list, n[9]; } was[64];
+	struct { int list, n[9]; } was[64];   /* (each block's own: one may be in another) */
 	int nwas = ncounted;
 	for (int i = 0; i < t->n; i++)
 		own |= d->set[t->p[i].set].list;
