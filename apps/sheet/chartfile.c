@@ -146,10 +146,10 @@ void drawing_in_xlsx(Book *b, const Zip *z, const char *path, int slot, const ui
 	double ext[2] = {0, 0}, own[2] = {0, 0}, pos[2] = {0, 0};   /* (own: a picture's, as its shape has it) */
 	Tab *t = b->tab[slot];
 	snprintf(name, sizeof name, "%.*s/_rels/%s.rels", base ? (int)(base - path) : 0, path, base ? base + 1 : path);
-	if (zip_entry(z, name, &f) != 0)
-		return;
-	xml_open(&x, zip_read, &f);
-	while ((k = xml_next(&x)) > 0)
+	int some = zip_entry(z, name, &f) == 0;   /* (one of shapes alone has none) */
+	if (some)
+		xml_open(&x, zip_read, &f);
+	while (some && (k = xml_next(&x)) > 0)
 		if (k == XML_START && nrel < 1 << 16 && !strcmp(xml_local(x.name), "Relationship") && xml_attr(&x, "Id") && xml_attr(&x, "Target")) {
 			const char *g = xml_attr(&x, "Target"), *mode = xml_attr(&x, "TargetMode");
 			if (!(nrel & (nrel - 1)) && !(rel = realloc(rel, (size_t)(nrel ? nrel * 2 : 1) * sizeof *rel)))
@@ -160,7 +160,8 @@ void drawing_in_xlsx(Book *b, const Zip *z, const char *path, int slot, const ui
 			else
 				snprintf(rel[nrel++].to, sizeof rel->to, "%s%s", *g == '/' ? "" : !strncmp(g, "../", 3) ? "xl/" : "xl/drawings/", *g == '/' ? g + 1 : !strncmp(g, "../", 3) ? g + 3 : g);
 		}
-	xml_close(&x), zip_end(&f);
+	if (some)
+		xml_close(&x), zip_end(&f);
 	if (zip_entry(z, path, &f) != 0) {
 		free(rel);
 		return;

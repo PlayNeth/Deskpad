@@ -58,6 +58,14 @@ now = was[:xf] + was[xf:].replace(b"/>", b' applyAlignment="1"><alignment textRo
 now = now[:at[1]] + now[at[1]:].replace(b"<border>", b'<border diagonalUp="1">', 1).replace(b"<diagonal/>", b'<diagonal style="thin"><color rgb="FF112233"/></diagonal>', 1)
 now = now[:at[0]] + now[at[0]:].replace(b"<font>", b'<font><u val="double"/>', 1)
 changed("styled.xlsx", "kept.xlsx", "xl/styles.xml", was, now)
+# (a text box, and nothing else, over the cells: its drawing has no relations)
+src = zipfile.ZipFile("styled.xlsx")
+rel = b'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>'
+with zipfile.ZipFile("box.xlsx", "w") as z:
+    for n in src.namelist():
+        z.writestr(n, src.read(n).replace(b"</worksheet>", b'<drawing r:id="rId1"/></worksheet>'))
+    z.writestr("xl/worksheets/_rels/sheet1.xml.rels", rel)
+    z.writestr("xl/drawings/drawing1.xml", b'<xdr:wsDr xmlns:xdr="x"><xdr:twoCellAnchor><xdr:sp/></xdr:twoCellAnchor></xdr:wsDr>')
 P
 cat > files.txt <<'F'
 no|nosheet.xlsx
@@ -89,6 +97,10 @@ is|C1|3
 has|C1|SUM({1;2}*A5:A6;Two!B5~A5;[$Three.A3])
 load|kept.xlsx
 save|kept2.xlsx
+load|styled.xlsx
+lost|
+load|box.xlsx
+lost|shapes
 load|numbers.xlsx
 is|A1|Aé😀_x0041_ _x12_
 F
