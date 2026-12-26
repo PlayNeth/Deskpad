@@ -31,7 +31,7 @@
 static UiSheet *sheet;
 static XLog *xlog;
 static int have_log, log_locked;   /* (locked: the log is there, for root alone) */
-static XSettings set, was;   /* (as edited, and as read: what changed on Apply) */
+static XSettings set, was, sent;   /* (as edited, as read: what changed on Apply; and as given to the helper) */
 static XGpu gpus[4];
 static int ngpus;
 static char installed[16][32];
@@ -962,7 +962,7 @@ static void saved(int code, const char *out, void *arg)
 {
 	(void)arg;
 	if (code == 0) {
-		was = set;
+		was = sent;   /* (not what's been edited since, while the password was asked for) */
 		ui_message(_("Advanced Display Properties"),
 		           _("Saved. X uses these settings the next time it starts: log out and back in.\n\nIf X ever won't "
 		             "start, undo them from a text console (Ctrl+Alt+F3): sudo rm /etc/X11/xorg.conf.d/*-deskpad*.conf"));
@@ -988,6 +988,7 @@ static void apply(UiWindow *uw)
 		           _("Names are letters, digits and _ (starting with a letter); values can't have spaces or quotes."));
 		return;
 	}
+	sent = set;
 	if (sys_run_bg(argv, saved, NULL) < 0)
 		ui_message(_("Advanced Display Properties"), _("pkexec couldn't be started."));
 	if (drv_group) {
