@@ -1056,7 +1056,7 @@ static float note_part(Doc *d, int text, float from, int page, int foot, int fir
 		}
 		to = next;
 	}
-	if (to > from + 0.05f)
+	if (to > from + 0.05f || to >= tall - 0.05f)   /* (one with no height at all is there too) */
 		part_add((NotePart){text, page, foot, first, from, to, y});
 	return to >= tall - 0.05f ? 1e9f : to;
 }
