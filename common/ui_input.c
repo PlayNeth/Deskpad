@@ -511,6 +511,59 @@ void ui_key_event(UiWindow *uw, XKeyEvent *e)
 	}
 }
 
+/* the wheel: lists scroll, sliders and combos step */
+static void wheel(Widget *wd, XButtonEvent *e)
+{
+	int d = e->button == Button4 ? -1 : 1;
+	if (wd->type == UI_LIST) {
+		Lay L;
+		ui_list_layout(wd, &L);
+		if (wd->view == UI_VIEW_LIST)
+			wd->hscroll += d * L.cell_w;
+		else
+			wd->scroll += d * (ui_big_view(wd) ? L.cell_h : 3 * L.cell_h);
+		ui_clamp_scroll(wd, &L);
+	}
+	else if (wd->type == UI_COMBO)
+		ui_choose_item(wd, wd->value + d);
+	else if (wd->type == UI_CUSTOM && wd->event)
+		custom_event(wd, (XEvent *)e);
+	else if (wd->type == UI_TRACKBAR) {
+		int v = wd->value - d * (wd->step > 0 ? wd->step : 1);
+		if (v >= wd->min && v <= wd->max && v != wd->value) {
+			wd->value = v;
+			if (wd->on_change)
+				wd->on_change(wd);
+		}
+	}
+}
+
+/* a text box: the caret to the click (with Shift: the selection to it); held and moved: selecting */
+static void edit_press(UiWindow *uw, Widget *wd, XButtonEvent *e)
+{
+	static Time last;
+	static Widget *last_wd;
+	int at = ui_edit_byte_at(wd, e->x, e->y);
+	if (last_wd == wd && e->time - last < (Time)input_double_click() && !(e->state & ShiftMask) && !wd->password) {
+		ui_edit_unselect(wd);   /* (a double click: the word) */
+		wd->sel_on = 1;
+		wd->sel_at = at;
+		while (wd->sel_at > 0 && ui_word_char((unsigned char)wd->text[wd->sel_at - 1]))
+			wd->sel_at--;
+		wd->caret = at;
+		while (wd->text[wd->caret] && ui_word_char((unsigned char)wd->text[wd->caret]))
+			wd->caret++;
+		last_wd = NULL;
+		return;
+	}
+	last = e->time, last_wd = wd;
+	ui_edit_move(wd, at, (e->state & ShiftMask) != 0);
+	if (!wd->sel_on)
+		wd->sel_on = 1, wd->sel_at = at;   /* (where a drag starts from) */
+	uw->pressed = wd;
+	uw->pressed_inside = 1;
+}
+
 void ui_button_press(UiWindow *uw, XButtonEvent *e)
 {
 	if (ui_keys_hide)
@@ -538,29 +591,8 @@ void ui_button_press(UiWindow *uw, XButtonEvent *e)
 	}
 	if (e->button == 6 || e->button == 7)
 		return;
-	if (e->button == Button4 || e->button == Button5) {   /* the wheel: lists scroll, sliders and combos step */
-		int d = e->button == Button4 ? -1 : 1;
-		if (wd->type == UI_LIST) {
-			Lay L;
-			ui_list_layout(wd, &L);
-			if (wd->view == UI_VIEW_LIST)
-				wd->hscroll += d * L.cell_w;
-			else
-				wd->scroll += d * (ui_big_view(wd) ? L.cell_h : 3 * L.cell_h);
-			ui_clamp_scroll(wd, &L);
-		}
-		else if (wd->type == UI_COMBO)
-			ui_choose_item(wd, wd->value + d);
-		else if (wd->type == UI_CUSTOM && wd->event)
-			custom_event(wd, (XEvent *)e);
-		else if (wd->type == UI_TRACKBAR) {
-			int v = wd->value - d * (wd->step > 0 ? wd->step : 1);
-			if (v >= wd->min && v <= wd->max && v != wd->value) {
-				wd->value = v;
-				if (wd->on_change)
-					wd->on_change(wd);
-			}
-		}
+	if (e->button == Button4 || e->button == Button5) {
+		wheel(wd, e);
 		return;
 	}
 	if (e->button == Button3 && wd->type == UI_LIST) {
@@ -623,30 +655,9 @@ void ui_button_press(UiWindow *uw, XButtonEvent *e)
 		}
 		return;
 	}
-	case UI_EDIT: {   /* the caret to the click (with Shift: the selection to it); held and moved: selecting */
-		static Time last;
-		static Widget *last_wd;
-		int at = ui_edit_byte_at(wd, e->x, e->y);
-		if (last_wd == wd && e->time - last < (Time)input_double_click() && !(e->state & ShiftMask) && !wd->password) {
-			ui_edit_unselect(wd);   /* (a double click: the word) */
-			wd->sel_on = 1;
-			wd->sel_at = at;
-			while (wd->sel_at > 0 && ui_word_char((unsigned char)wd->text[wd->sel_at - 1]))
-				wd->sel_at--;
-			wd->caret = at;
-			while (wd->text[wd->caret] && ui_word_char((unsigned char)wd->text[wd->caret]))
-				wd->caret++;
-			last_wd = NULL;
-			break;
-		}
-		last = e->time, last_wd = wd;
-		ui_edit_move(wd, at, (e->state & ShiftMask) != 0);
-		if (!wd->sel_on)
-			wd->sel_on = 1, wd->sel_at = at;   /* (where a drag starts from) */
-		uw->pressed = wd;
-		uw->pressed_inside = 1;
+	case UI_EDIT:
+		edit_press(uw, wd, e);
 		break;
-	}
 	case UI_LIST:
 		ui_list_press(uw, wd, e);
 		return;
