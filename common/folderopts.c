@@ -63,9 +63,10 @@ static UiSheet *sheet;
 static void (*applied)(void);
 static Widget *hidden_on, *hidden_off, *automount_check, *cmd_edit, *prefix_edit;
 static Widget *types_list, *opens_label, *change_btn, *broken_label, *broken_btn, *kind_combo[NKINDS], *term_combo;
-static const char *choice_id[NKINDS + 1][MAX_CHOICES];   /* (each combo's programs, by desktop id) */
+static char *choice_id[NKINDS + 1][MAX_CHOICES];   /* (each combo's programs, by desktop id; copies, as are the types below: Open With's
+                                                      Other... has the programs read again) */
 static int nchoices[NKINDS + 1], was_choice[NKINDS + 1];
-static const char **types;   /* (File Types' rows: mime_all_types()'s, by extension as Windows listed them) */
+static char **types;   /* (File Types' rows: mime_all_types()'s, by extension as Windows listed them) */
 static int ntypes;
 
 static int by_extension(const void *a, const void *b)
@@ -84,6 +85,12 @@ static void changed(Widget *wd)
 		ui_sheet_changed(sheet);
 }
 
+static char *kept(char *was, const char *s)   /* (s kept in place of was; NULL: nothing) */
+{
+	free(was);
+	return s ? strdup(s) : NULL;
+}
+
 /* ---------- File Types ---------- */
 
 static void fill_types(void)
@@ -91,11 +98,14 @@ static void fill_types(void)
 	int keep = types_list->value;
 	const char *const *all;
 	int n = mime_all_types(&all);
+	for (int i = 0; i < ntypes; i++)
+		free(types[i]);
 	free(types);
 	types = malloc((size_t)(n ? n : 1) * sizeof *types);
-	ntypes = types ? n : 0;
-	for (int i = 0; i < ntypes; i++)
-		types[i] = all[i];
+	ntypes = 0;
+	for (int i = 0; types && i < n; i++)
+		if ((types[ntypes] = strdup(all[i])))
+			ntypes++;
 	if (ntypes)
 		qsort(types, (size_t)ntypes, sizeof *types, by_extension);
 	char **rows = calloc((size_t)(ntypes ? ntypes : 1), sizeof *rows);
@@ -199,19 +209,19 @@ static void fill_kind(int k)
 	int c = 0, sel = -1;
 	for (int i = 0; i < m && c < MAX_CHOICES; i++) {
 		names[c] = apps[idx[i]]->name;
-		choice_id[k][c] = apps[idx[i]]->id;
+		choice_id[k][c] = kept(choice_id[k][c], apps[idx[i]]->id);
 		if (apps[idx[i]] == cur)
 			sel = c;
 		c++;
 	}
 	if (sel < 0 && cur && c < MAX_CHOICES) {   /* (chosen by hand for a type it doesn't list: shown all the same) */
 		names[c] = cur->name;
-		choice_id[k][c] = cur->id;
+		choice_id[k][c] = kept(choice_id[k][c], cur->id);
 		sel = c++;
 	}
 	if (!c) {
 		names[0] = _("(no program installed for these)");
-		choice_id[k][0] = NULL;
+		choice_id[k][0] = kept(choice_id[k][0], NULL);
 		c = 1;
 		sel = 0;
 	}
@@ -230,7 +240,8 @@ static void fill_terminal(void)
 	mime_terminal_id(chosen, sizeof chosen);
 	const char *names[MAX_CHOICES];
 	names[c] = _("Automatic ($TERMINAL, or Command Prompt)");
-	choice_id[NKINDS][c++] = "";
+	choice_id[NKINDS][c] = kept(choice_id[NKINDS][c], "");
+	c++;
 	for (int i = 0; i < n && c < MAX_CHOICES; i++) {
 		const char *cats = apps[i]->categories;
 		if (!strstr(cats, "TerminalEmulator"))
@@ -238,13 +249,14 @@ static void fill_terminal(void)
 		if (!strcmp(apps[i]->id, chosen))
 			sel = c;
 		names[c] = apps[i]->name;
-		choice_id[NKINDS][c++] = apps[i]->id;
+		choice_id[NKINDS][c] = kept(choice_id[NKINDS][c], apps[i]->id);
+		c++;
 	}
 	if (*chosen && !sel && c < MAX_CHOICES) {   /* (chosen, and gone since: kept, said so) */
 		static char gone[300];
 		snprintf(gone, sizeof gone, _("%s (not installed)"), chosen);
 		names[c] = gone;
-		choice_id[NKINDS][c] = NULL;
+		choice_id[NKINDS][c] = kept(choice_id[NKINDS][c], NULL);
 		sel = c++;
 	}
 	nchoices[NKINDS] = c;
