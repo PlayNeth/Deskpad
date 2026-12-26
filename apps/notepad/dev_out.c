@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include "dev_internal.h"
 #include "i18n.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <stdio.h>
@@ -46,6 +47,7 @@ static OLine *out_new_line(Out *o, int kind)
 		memmove(o->l, o->l + 1000, sizeof *o->l * (size_t)(o->n - 1000));
 		o->n -= 1000;
 		o->sel = o->sel >= 1000 ? o->sel - 1000 : -1;
+		o->bar.first = imax(o->bar.first - 1000, 0);   /* (what's being read stays where it is) */
 	}
 	if (o->n == o->cap) {
 		int c = o->cap ? o->cap * 2 : 256;
