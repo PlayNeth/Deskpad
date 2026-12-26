@@ -228,6 +228,7 @@ void ui_show(UiWindow *uw);
 /* the whole screen for it, or its own place again: asked of the window manager (before ui_show: full screen from its
    first moment) */
 void ui_fullscreen(UiWindow *uw, int on);
+void ui_to_front(UiWindow *uw);   /* over the others, and the active one (minimized: put back) */
 /* e says the keyboard has gone from w to another window: one that goes away then, as a menu would, goes now. (Not when it's the
    pointer that was over it, where the keyboard had been following the pointer; nor for a shortcut's grab) */
 int ui_left(Window w, const XEvent *e);

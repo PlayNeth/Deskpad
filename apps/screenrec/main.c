@@ -16,11 +16,11 @@
 #include "i18n.h"
 #include "monitors.h"
 #include "notice.h"
+#include "one.h"
 #include "screenrec.h"
 #include "ui.h"
 #include "util.h"
 
-#include <X11/Xatom.h>
 #include <X11/cursorfont.h>
 #include <X11/keysym.h>
 #include <errno.h>
@@ -58,7 +58,6 @@ static int by_key;        /* the last thing asked came by a hot key or the bar: 
 static int trials_over;   /* it's known which encoders work */
 static int queued;        /* (a recording asked for before that: begun then) */
 static int leaving;       /* the window was closed on a recording: it goes when the file is whole */
-static Atom a_me, a_do;
 
 static void begin(int from);
 static void leave_if_unseen(void);
@@ -720,11 +719,7 @@ static void close_clicked(Widget *w)
 
 static int hook(XEvent *e)
 {
-	if (e->type == ClientMessage && e->xclient.message_type == a_do) {
-		command((int)e->xclient.data.l[0]);
-		return 1;
-	}
-	return rec_event(e) || overlay_event(e);
+	return one_event(e) || rec_event(e) || overlay_event(e);
 }
 
 static Widget *row(int page, int y, const char *label, int type, int w, const char *text)
@@ -735,17 +730,11 @@ static Widget *row(int page, int y, const char *label, int type, int w, const ch
 	return wd;
 }
 
-/* one's already running: it's the one that does it */
-static void tell_running(Display *d, Window running, int cmd)
+/* commands from others started, a byte each */
+static void commands_sent(const char *p, size_t n)
 {
-	XEvent e = {0};
-	e.xclient.type = ClientMessage;
-	e.xclient.window = running;
-	e.xclient.message_type = a_do;
-	e.xclient.format = 32;
-	e.xclient.data.l[0] = cmd;
-	XSendEvent(d, running, False, NoEventMask, &e);
-	XSync(d, False);
+	for (size_t i = 0; i < n; i++)
+		command(p[i]);
 }
 
 /* what's recorded: the box at the top */
@@ -955,16 +944,11 @@ int main(int argc, char **argv)
 		fprintf(stderr, "deskpad-screenrec: can't open the display\n");
 		return 1;
 	}
+	/* (one running already: it's the one that does it; none, and nothing's being recorded that could be paused) */
+	if (one_send("_DESKPAD_SCREENREC", "_DESKPAD_SCREENREC_DO", &(char){(char)cmd}, 1, cmd == CMD_PAUSE ? NULL : commands_sent) ||
+	    cmd == CMD_PAUSE)
+		return 0;
 	Display *d = ui_display();
-	a_me = XInternAtom(d, "_DESKPAD_SCREENREC", False);
-	a_do = XInternAtom(d, "_DESKPAD_SCREENREC_DO", False);
-	Window running = XGetSelectionOwner(d, a_me);
-	if (running != None) {
-		tell_running(d, running, cmd);
-		return 0;
-	}
-	if (cmd == CMD_PAUSE)   /* (nothing is being recorded) */
-		return 0;
 	win = ui_window(_("Recorder"), W, H, 1);
 	if (!win)
 		return 1;
@@ -972,7 +956,6 @@ int main(int argc, char **argv)
 	ui_main_window(win);
 	win->on_close = closing;
 	ui_event_hook(hook);
-	XSetSelectionOwner(d, a_me, win->xwin, CurrentTime);
 	Config *c = settings_load();
 	make_what(d, c);
 	tabs = ui_add(win, UI_TABS, PAD, 118, W - 2 * PAD, 262, "");

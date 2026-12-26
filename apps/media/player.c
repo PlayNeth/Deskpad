@@ -6,10 +6,10 @@
 #include "media.h"
 #include "browse.h"
 #include "config.h"
+#include "one.h"
 #include "util.h"
 #include "version.h"
 
-#include <X11/Xatom.h>
 #include <X11/keysym.h>
 #include <limits.h>
 #include <math.h>
@@ -18,7 +18,6 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
-#include <unistd.h>
 
 #define MENU_H 20
 #define SEEK_H 20
@@ -1354,102 +1353,31 @@ static int on_key(UiWindow *uw, KeySym k, unsigned state)
 
 /* ---------- one Media Player: files opened while it runs go to its playlist ---------- */
 
-static Window ipc;          /* (owns _DESKPAD_MEDIA; others append paths to its _DESKPAD_MEDIA_ADD) */
-static Atom a_add;
-
-static void raise_window(void)
+/* played straight away when nothing is (paused: they wait their turn) */
+static void files_sent(const char *p, size_t n)
 {
-	XMapRaised(dpy, win->xwin);
-	XEvent ev = {0};
-	ev.xclient.type = ClientMessage;
-	ev.xclient.window = win->xwin;
-	ev.xclient.message_type = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False);
-	ev.xclient.format = 32;
-	ev.xclient.data.l[0] = 2;
-	XSendEvent(dpy, DefaultRootWindow(dpy), False, SubstructureRedirectMask | SubstructureNotifyMask, &ev);
-	XFlush(dpy);
-}
-
-/* the files to the Media Player running (0: sent, this one's done); else this one becomes the one others send
-   to. The server held while it's decided: two started at once don't both become it */
-static int send_to_running(int argc, char **argv)
-{
-	/* paths, each ending in a NUL (none: just shown); made before the server's held (a slow disk can't stall it) */
-	char buf[65536];
-	size_t n = 0;
-	for (int i = 1; i < argc; i++) {
-		char real[PATH_MAX];
-		const char *p = argv[i];
-		if (!strcmp(p, "--"))
-			continue;
-		if (realpath(p, real))
-			p = real;
-		else if (p[0] != '/' && !strstr(p, "://")) {   /* (made absolute here, where it was meant) */
-			char cwd[PATH_MAX];
-			if (getcwd(cwd, sizeof cwd))
-				snprintf(real, sizeof real, "%.2000s/%.2000s", cwd, p), p = real;
-		}
-		size_t l = strlen(p) + 1;
-		if (n + l > sizeof buf)
-			break;
-		memcpy(buf + n, p, l);
-		n += l;
-	}
-	Atom me = XInternAtom(dpy, "_DESKPAD_MEDIA", False);
-	a_add = XInternAtom(dpy, "_DESKPAD_MEDIA_ADD", False);
-	XGrabServer(dpy);
-	Window owner = XGetSelectionOwner(dpy, me);
-	if (owner == None) {
-		XSetWindowAttributes a = {.event_mask = PropertyChangeMask};
-		ipc = XCreateWindow(dpy, DefaultRootWindow(dpy), -10, -10, 1, 1, 0, 0, InputOnly, CopyFromParent, CWEventMask, &a);
-		XSetSelectionOwner(dpy, me, ipc, CurrentTime);
-		XUngrabServer(dpy);
-		XFlush(dpy);
-		return -1;
-	}
-	XChangeProperty(dpy, owner, a_add, XA_STRING, 8, PropModeAppend, (unsigned char *)buf, (int)n);
-	XUngrabServer(dpy);
-	XSync(dpy, False);
-	return 0;
-}
-
-/* files sent here: added to the playlist; played straight away when nothing is (paused: it waits its turn) */
-static int ipc_event(XEvent *e)
-{
-	if (e->type != PropertyNotify || e->xproperty.window != ipc || e->xproperty.atom != a_add ||
-	    e->xproperty.state != PropertyNewValue)
-		return 0;
-	Atom type;
-	int fmt;
-	unsigned long n, after;
-	unsigned char *p = NULL;
-	if (XGetWindowProperty(dpy, ipc, a_add, 0, 1 << 20, True, AnyPropertyType, &type, &fmt, &n, &after, &p) != Success ||
-	    !p)
-		return 1;
 	int first = nlist, idle = !m || stopped;
-	for (unsigned long i = 0; i < n;) {
-		const char *s = (const char *)p + i;
+	for (size_t i = 0; i < n;) {
+		const char *s = p + i;
 		size_t l = strnlen(s, n - i);
 		if (l)
 			list_add(s);
 		i += l + 1;
 	}
-	XFree(p);
 	playlist_fill();
 	if (idle && nlist > first) {
 		open_item(first);
-		raise_window();
+		ui_to_front(win);
 	} else if (nlist == first)   /* (started again without files: shown) */
-		raise_window();
+		ui_to_front(win);
 	mpris_update();
 	ui_damage(controls);
-	return 1;
 }
 
 static int hook(XEvent *e)
 {
 	tick_soon();
-	if (ipc_event(e))
+	if (one_event(e))
 		return 1;
 	if (video_out_event(&vo, e))
 		return 1;
@@ -1504,7 +1432,7 @@ void player_mpris_do(int what)
 	case MPRIS_STOP: stop(); break;
 	case MPRIS_NEXT: skip(1); break;
 	case MPRIS_PREVIOUS: skip(-1); break;
-	case MPRIS_RAISE: raise_window(); break;
+	case MPRIS_RAISE: ui_to_front(win); break;
 	case MPRIS_QUIT: closed(win); return;   /* (the window's gone: nothing to draw) */
 	}
 	ui_damage(controls);
@@ -1535,7 +1463,8 @@ int player_main(int argc, char **argv)
 		return 1;
 	}
 	dpy = ui_display();
-	if (send_to_running(argc, argv) == 0)
+	char files[65536];
+	if (one_send("_DESKPAD_MEDIA", "_DESKPAD_MEDIA_ADD", files, one_paths(argc, argv, files, sizeof files), files_sent))
 		return 0;
 	load_settings();
 	for (int i = 1; i < argc; i++)

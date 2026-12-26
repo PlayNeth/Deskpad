@@ -649,6 +649,12 @@ void ui_fullscreen(UiWindow *uw, int on)
 		                (unsigned char *)&full, on ? 1 : 0);
 }
 
+void ui_to_front(UiWindow *uw)
+{
+	XMapRaised(ui_dpy, uw->xwin);
+	ask_wm(uw, "_NET_ACTIVE_WINDOW", 2, 0, 0);   /* (as a taskbar asks) */
+}
+
 /* ---------- descriptors to watch ---------- */
 
 #define MAX_WATCH 32
