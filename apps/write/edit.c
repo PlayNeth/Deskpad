@@ -526,6 +526,34 @@ char *chosen_text(size_t *len)
 	return o.p;
 }
 
+/* a table that only some of was chosen: each cell that isn't there, an empty one */
+static void cells_filled(Doc *n)
+{
+	Text *b = &n->text[BODY], was = *b;
+	const Para blank = {.look = doc_look(n, &n->style[ST_NORMAL].look), .set = doc_set(n, &n->style[ST_NORMAL].set)};
+	*b = (Text){0};
+	for (int i = 0; i < was.n;) {
+		const int id = was.p[i].table;
+		const Table *t = id ? n->table[id - 1] : NULL;
+		for (int c = 0; t && c < t->rows * t->cols; c++) {
+			const int from = i;
+			for (; i < was.n && was.p[i].table == id && was.p[i].row * t->cols + was.p[i].col == c; i++) {
+				Para *to = text_push(b);
+				para_free(to), *to = was.p[i];
+			}
+			if (i == from && !t->cell[c].gone) {
+				Para *to = text_push(b);
+				para_free(to), *to = para_copy(&blank), to->table = id, to->row = c / t->cols, to->col = c % t->cols;
+			}
+		}
+		if (!t) {
+			Para *to = text_push(b);
+			para_free(to), *to = was.p[i++];
+		}
+	}
+	free(was.p);
+}
+
 /* what's chosen as a document of its own: with the same styles, looks and pictures, so nothing's lost between two places in one */
 static Doc *chosen_doc(void)
 {
@@ -582,7 +610,7 @@ static Doc *chosen_doc(void)
 		Para *to = text_push(&n->text[BODY]);   /* (found anew: a shape's text may have moved them) */
 		para_free(to), *to = q;
 	}
-	rev_all(n, 1), doc_forget(n);   /* (elsewhere it's as it would be: none of what was taken out goes along) */
+	cells_filled(n), rev_all(n, 1), doc_forget(n);   /* (elsewhere it's as it would be: none of what was taken out goes along) */
 	(void)cells_out(n, 0);
 	return n;
 }
