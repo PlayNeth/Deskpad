@@ -6,46 +6,20 @@
  * Also ending the session as Windows did: every window asked to close first; only when they've all
  * gone does Deskpad log off, shut down or restart (a window still asking to save stops it). */
 #include "deskpad.h"
+#include "idle.h"
 #include "util.h"
 
 #include <X11/XF86keysym.h>
 #include <X11/extensions/Xfixes.h>
 #include <X11/extensions/dpms.h>
-#include <X11/extensions/sync.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static XSyncCounter idle_counter;
-static int have_sync = -1, have_dpms = -1;
+static int have_dpms = -1;
 static long next_check, woke, sound_checked;
 static int sound;
-
-/* how long since the last key press or pointer move, anywhere (the X server's IDLETIME counter) */
-static long idle_ms(void)
-{
-	if (have_sync < 0) {
-		int ev, err, maj, min;
-		have_sync = XSyncQueryExtension(dpy, &ev, &err) && XSyncInitialize(dpy, &maj, &min);
-		if (have_sync) {
-			int n = 0;
-			XSyncSystemCounter *list = XSyncListSystemCounters(dpy, &n);
-			have_sync = 0;
-			for (int i = 0; list && i < n; i++)
-				if (!strcmp(list[i].name, "IDLETIME")) {
-					idle_counter = list[i].counter;
-					have_sync = 1;
-				}
-			if (list)
-				XSyncFreeSystemCounterList(list);
-		}
-	}
-	XSyncValue v;
-	if (!have_sync || !XSyncQueryCounter(dpy, idle_counter, &v))
-		return 0;
-	return (long)XSyncValueLow32(v) | (long)XSyncValueHigh32(v) << 32;
-}
 
 static int sound_playing(void)   /* (a sound server that's hung isn't waited for: everything on the screen would) */
 {
@@ -198,7 +172,7 @@ int power_tick(void)
 		next_check = 0;
 		return -1;
 	}
-	long idle = idle_ms();
+	long idle = idle_ms(dpy);
 	saver_tick(saver, idle);
 	if (!standby && !hib)
 		return 5000;

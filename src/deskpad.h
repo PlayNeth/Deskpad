@@ -245,7 +245,7 @@ int access_handle(XEvent *e);    /* (ToggleKeys: a lock key's light) */
 void power_grab_keys(void);
 int power_key(KeySym k);             /* the power button, when it's to ask; 1: taken */
 
-/* gamepads.c: game controllers plugged in: their lights */
+/* gamepads.c: game controllers plugged in: their lights, and playing with one as somebody there */
 void gamepads_start(void);
 int gamepads_fd(void);               /* (-1: none) */
 void gamepads_read(void);

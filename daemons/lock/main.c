@@ -47,7 +47,7 @@ static int mode, locked, saver = -1;
 static Display *dpy;
 static UiWindow *cover, *dlg;
 static Widget *canvas, *pw_edit, *status, *ok_b, *cancel_b;
-static Atom a_lock;
+static Atom a_lock, a_wake;
 static int grabbed, start_x = -1, start_y, scr_w, scr_h;
 static int mon_x, mon_y, mon_w, mon_h;   /* (the main screen's: the dialogs go in its middle) */
 static int rr_event = -1;
@@ -689,6 +689,10 @@ static int hook(XEvent *e)
 		mark_locked();
 		return 1;
 	}
+	if (e->type == ClientMessage && e->xclient.message_type == a_wake) {   /* (a game controller's button: as a key) */
+		woken();
+		return 1;
+	}
 	if (e->type == DestroyNotify && cover && e->xdestroywindow.window == cover->xwin)
 		_exit(3);   /* (destroyed by another program: the parent locks again) */
 	if (e->type == DestroyNotify && dlg && e->xdestroywindow.window == dlg->xwin) {
@@ -846,6 +850,7 @@ int main(int argc, char **argv)
 	   out as it was told (woken, no password) goes without saying it's locked, and this one locks instead (as it
 	   does after 3 s of one that doesn't answer) */
 	a_lock = XInternAtom(dpy, "_DESKPAD_LOCK", False);
+	a_wake = XInternAtom(dpy, "_DESKPAD_LOCK_WAKE", False);
 	Window told = None;
 	for (int tries = 0; tries < 150; tries++) {
 		Window other = XGetSelectionOwner(dpy, a_lock);
