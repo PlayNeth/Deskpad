@@ -125,10 +125,12 @@ void b_fmt_size(off_t sz, char *out, size_t n)
 		snprintf(out, n, "0 KB");
 	else if (sz < 1024LL * 1024)
 		snprintf(out, n, "%lld KB", (long long)((sz + 1023) / 1024));
-	else if (sz < 1024LL * 1024 * 1024)
-		snprintf(out, n, "%.1f MB", (double)sz / (1024.0 * 1024.0));
-	else
-		snprintf(out, n, "%.2f GB", (double)sz / (1024.0 * 1024.0 * 1024.0));
+	else {
+		int gb = sz >= 1024LL * 1024 * 1024;
+		char num[32];
+		i18n_number(num, sizeof num, (double)sz / (gb ? 1024.0 * 1024.0 * 1024.0 : 1024.0 * 1024.0), gb ? 2 : 1);
+		snprintf(out, n, "%s %s", num, gb ? "GB" : "MB");
+	}
 }
 
 void b_fmt_date(time_t t, char *out, size_t n)
@@ -153,17 +155,14 @@ int b_cmp_entry(const void *pa, const void *pb)
 		r = a->size < b->size ? -1 : a->size > b->size ? 1 : 0;
 		break;
 	case 2:
-		r = strcasecmp(a->type_desc, b->type_desc);
+		r = i18n_collate(a->type_desc, b->type_desc);
 		break;
 	case 3:
 		r = a->mtime < b->mtime ? -1 : a->mtime > b->mtime ? 1 : 0;
 		break;
-	default:
-		r = strcasecmp(a->name, b->name);
-		break;
 	}
 	if (r == 0)
-		r = strcasecmp(a->name, b->name);
+		r = i18n_natural(a->name, b->name);
 	return b_sort_desc ? -r : r;
 }
 
