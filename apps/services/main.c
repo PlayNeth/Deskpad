@@ -169,9 +169,9 @@ static const char *status_text(const Svc *s)
 static int startup(const Svc *s)
 {
 	const char *f = s->file_state;
-	if (!strncmp(f, "enabled", 7) || !strcmp(f, "linked") || !strcmp(f, "alias"))
+	if (!strncmp(f, "enabled", 7) || !strcmp(f, "alias"))
 		return 0;
-	if (!strcmp(f, "disabled"))
+	if (!strcmp(f, "disabled") || !strncmp(f, "linked", 6))   /* (linked: its file's known, and nothing starts it) */
 		return 1;
 	if (!strncmp(f, "masked", 6))
 		return 2;
