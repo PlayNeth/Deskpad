@@ -595,9 +595,12 @@ static void scan_done(int ok, const char *out, void *arg)
 
 int scan_start(const char *dir, const char *name, int jpeg)
 {
-	job_cancel(opt_job);
 	if (job)
 		return -1;
+	if (opt_job) {   /* (still being asked what it can do: asked again when its page is next shown) */
+		job_cancel(opt_job);
+		*options_of = 0;
+	}
 	int next = 1;
 	numbered_name(dir, name, jpeg ? "jpg" : "png", &next, scan_target, sizeof scan_target);
 	if (jpeg)
