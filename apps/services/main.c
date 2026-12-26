@@ -149,6 +149,11 @@ static void load(void)
 	bus_kick();
 }
 
+static int is_running(const Svc *s)
+{
+	return !strcmp(s->active, "active") || !strcmp(s->active, "activating") || !strcmp(s->active, "reloading");
+}
+
 static const char *status_text(const Svc *s)
 {
 	if (!strcmp(s->active, "active"))
@@ -225,7 +230,7 @@ static void show_pane(void)
 	if (s)
 		setf(t, sizeof t, "%s\n\n%s\n%s", _("Description:"), s->id, s->file);
 	ui_set_text(p_desc, t);
-	int running = s && (!strcmp(s->active, "active") || !strcmp(s->active, "activating") || !strcmp(s->active, "reloading"));
+	int running = s && is_running(s);
 	p_start->disabled = !s || running || startup(s) == 2;
 	p_stop->disabled = !s || !running;
 	p_restart->disabled = !s || startup(s) == 2;
@@ -385,7 +390,7 @@ static void props_update(Props *p)
 		return;
 	const char *stt = status_text(s);
 	ui_set_text(p->state_l, *stt ? stt : _("Stopped"));
-	int running = !strcmp(s->active, "active") || !strcmp(s->active, "activating");
+	int running = is_running(s);
 	for (int i = 0; i < 3; i++)
 		p->btn[i]->disabled = startup(s) == 2 || (i == 0 && running) || (i == 1 && !running);
 	ui_redraw(p->sh->win);
@@ -522,7 +527,7 @@ static void properties(const Svc *s)
 		Widget *e = ui_add(uw, UI_EDIT, i == 2 ? px : px + 114, i == 2 ? y + 18 : y, i == 2 ? pw : pw - 114, 21, v[i]);
 		e->disabled = 1;
 		ui_on_page(e, t, 0);
-		y += i == 1 ? 30 : 30;
+		y += 30;
 	}
 	y += 24;
 	ui_on_page(ui_add(uw, UI_LABEL, px, y + 4, 110, 16, _("Startup type:")), t, 0);
@@ -541,20 +546,16 @@ static void properties(const Svc *s)
 	}
 	p->type_c->on_change = props_changed;
 	ui_on_page(p->type_c, t, 0);
-	y += 40;
-	y += 10;
+	y += 50;
 	ui_on_page(ui_add(uw, UI_LABEL, px, y, 110, 16, _("Service status:")), t, 0);
-	const char *stt = status_text(s);
-	p->state_l = ui_add(uw, UI_LABEL, px + 114, y, pw - 114, 16, *stt ? stt : _("Stopped"));
+	p->state_l = ui_add(uw, UI_LABEL, px + 114, y, pw - 114, 16, "");
 	ui_on_page(p->state_l, t, 0);
 	y += 28;
 	const char *bl[] = {_("Start"), _("Stop"), _("Restart")};
-	int running = !strcmp(s->active, "active") || !strcmp(s->active, "activating");
 	for (int i = 0; i < 3; i++) {
 		Widget *b = ui_add(uw, UI_BUTTON, px + i * 92, y, 86, 23, bl[i]);
 		b->value = i;
 		b->on_change = props_job;
-		b->disabled = st == 2 || (i == 0 && running) || (i == 1 && !running);
 		ui_on_page(b, t, 0);
 		p->btn[i] = b;
 	}
@@ -593,6 +594,7 @@ static void properties(const Svc *s)
 			break;
 		}
 	after_refresh = props_update_all;
+	props_update(p);
 	ui_show(uw);
 }
 
