@@ -103,6 +103,7 @@ static uint16_t by_border(uint16_t st, int r, int c, const Rect *q, const void *
 	(void)arg;
 	Style s = book->style[st];
 	int how = border_how, e[4] = {c == q->c0, r == q->r0, c == q->c1, r == q->r1};
+	s.kept.slant = how ? s.kept.slant : 0;
 	for (int i = 0; i < 4; i++) {
 		int line = -1;
 		if (how == 0) line = L_NONE;

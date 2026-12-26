@@ -501,7 +501,7 @@ int formula_kept(const Formula *f, int kind)
 unsigned file_loses(const Book *b, int kind)
 {
 	unsigned k = b->lost;
-	int looks = 0, formulas = 0, tabs = 0;
+	int looks = 0, unseen = 0, formulas = 0, tabs = 0;
 	k |= pivots_lost(b, kind != FILE_XLSX) ? LOST_PIVOT : 0;
 	for (int t = 0; t < b->nslot; t++) {
 		int in = 0;
@@ -532,12 +532,14 @@ unsigned file_loses(const Book *b, int kind)
 					}
 					if (q->st && q->st[j]) {
 						Style s = b->style[q->st[j]];
-						s.fmt = 0;
+						s.fmt = 0, unseen |= memcmp(&s.kept, &b->style[0].kept, sizeof s.kept) != 0;
 						looks |= memcmp(&s, &b->style[0], sizeof s) != 0;
 					}
 				}
 			}
 	}
+	if (kind == FILE_ODS && unseen)   /* (what's only kept for an .xlsx) */
+		k |= LOSE_LOOK;
 	if (kind == FILE_CSV)
 		k |= (tabs > 1 ? LOSE_SHEETS : 0) | (looks ? LOSE_LOOK : 0) | (formulas ? LOSE_FORMULAS : 0);
 	return k;

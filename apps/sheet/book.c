@@ -69,6 +69,9 @@ uint16_t book_style(Book *b, const Style *want)
 	s.color = s.flags & S_COLOR ? want->color & 0xffffff : 0, s.fill = s.flags & S_FILL ? want->fill & 0xffffff : 0;
 	for (int i = 0; i < 4; i++)
 		s.border[i] = want->border[i], s.bcolor[i] = s.border[i] ? want->bcolor[i] & 0xffffff : 0;
+	s.kept = want->kept, s.kept.under = s.flags & S_UNDER ? s.kept.under : 0, s.kept.none = 0;
+	if (!s.kept.slant || !s.kept.ways)
+		s.kept.slant = s.kept.ways = 0, s.kept.scolor = 0;
 	static int last;
 	if (last < b->nstyle && !memcmp(&b->style[last], &s, sizeof s))
 		return (uint16_t)last;

@@ -22,8 +22,8 @@ static const uint32_t palette[56] = {0x000000, 0xffffff, 0xff0000, 0x00ff00, 0x0
 	0x0000ff, 0x00ccff, 0xccffff, 0xccffcc, 0xffff99, 0x99ccff, 0xff99cc, 0xcc99ff, 0xffcc99, 0x3366ff, 0x33cccc, 0x99cc00, 0xffcc00, 0xff9900, 0xff6600, 0x666699, 0x969696,
 	0x003366, 0x339966, 0x003300, 0x333300, 0x993300, 0x993366, 0x333399, 0x333333};
 
-typedef struct { char font[48]; uint16_t size, flags; uint32_t color; } Font;
-typedef struct { uint8_t line[4]; uint32_t color[4]; } Edges;
+typedef struct { char font[48]; uint16_t size, flags; uint32_t color; int under; } Font;
+typedef struct { uint8_t line[5]; uint32_t color[5]; int ways; } Edges;   /* (the fifth: from corner to corner) */
 typedef struct {
 	Book *b;
 	Zip z;
@@ -111,6 +111,8 @@ static void theme(In *in)
 	xml_close(&x), zip_end(&f);
 }
 
+static const char *const unders[] = {"single", "double", "singleAccounting", "doubleAccounting"};
+
 int line_in(const char *s)
 {
 	return !s || !strcmp(s, "none") ? L_NONE : !strcmp(s, "medium") ? L_MEDIUM : !strcmp(s, "thick") ? L_THICK : !strcmp(s, "double") ? L_DOUBLE
@@ -160,8 +162,11 @@ static void styles(In *in)
 			} else if (!o) ;
 			else if (!strcmp(n, "b")) o->flags |= yes ? S_BOLD : 0;
 			else if (!strcmp(n, "i")) o->flags |= yes ? S_ITALIC : 0;
-			else if (!strcmp(n, "u")) o->flags |= yes ? S_UNDER : 0;
-			else if (!strcmp(n, "strike")) o->flags |= yes ? S_STRIKE : 0;
+			else if (!strcmp(n, "u")) {
+				o->flags |= yes ? S_UNDER : 0;
+				for (int i = 1; a && i < 4; i++)
+					o->under = !strcmp(a, unders[i]) ? i : o->under;
+			} else if (!strcmp(n, "strike")) o->flags |= yes ? S_STRIKE : 0;
 			else if (!strcmp(n, "sz")) o->size = (uint16_t)(fmin(fmax(attr_num(&x, "val", 11), 1), 400) * 2 + 0.5);
 			else if (!strcmp(n, "name") && a) snprintf(o->font, sizeof o->font, "%.47s", a);
 			else if (!strcmp(n, "color") && color_in(in->b, &x, &o->color) && o->color) o->flags |= S_COLOR;
@@ -179,11 +184,11 @@ static void styles(In *in)
 		} else if (at == BORDERS && on) {
 			if (!strcmp(n, "border")) {
 				PUSH(edge, nedge, cedge);
-				edge[nedge++] = (Edges){0}, side = -1;
+				edge[nedge++] = (Edges){.ways = attr_on(&x, "diagonalUp", 0) | attr_on(&x, "diagonalDown", 0) << 1}, side = -1;
 			} else if (!strcmp(n, "color") && side >= 0 && nedge)
 				(void)color_in(in->b, &x, &edge[nedge - 1].color[side]);
 			else if (nedge) {
-				side = !strcmp(n, "left") || !strcmp(n, "start") ? B_LEFT : !strcmp(n, "right") || !strcmp(n, "end") ? B_RIGHT : !strcmp(n, "top") ? B_TOP : !strcmp(n, "bottom") ? B_BOTTOM : -1;
+				side = !strcmp(n, "left") || !strcmp(n, "start") ? B_LEFT : !strcmp(n, "right") || !strcmp(n, "end") ? B_RIGHT : !strcmp(n, "top") ? B_TOP : !strcmp(n, "bottom") ? B_BOTTOM : !strcmp(n, "diagonal") ? 4 : -1;
 				if (side >= 0)
 					edge[nedge - 1].line[side] = (uint8_t)line_in(xml_attr(&x, "style"));
 			}
@@ -198,14 +203,14 @@ static void styles(In *in)
 					}
 					if (strcmp(font[fo].font, in->b->font))
 						snprintf(s.font, sizeof s.font, "%s", font[fo].font);
-					s.size = font[fo].size == in->b->size ? 0 : font[fo].size, s.flags = font[fo].flags, s.color = font[fo].color;
+					s.size = font[fo].size == in->b->size ? 0 : font[fo].size, s.flags = font[fo].flags, s.color = font[fo].color, s.kept.under = (uint8_t)font[fo].under;
 				}
 				if (fi > 1 && fi < nfill && fill[fi] >> 24 && fill[fi] != 0xffffffffu)
 					s.flags |= S_FILL, s.fill = fill[fi] & 0xffffff;
 				else if (fi > 1 && fi < nfill && fill[fi] == 0xffffffffu)
 					s.flags |= S_FILL, s.fill = 0xffffff;
 				if (bo >= 0 && bo < nedge)
-					memcpy(s.border, edge[bo].line, 4), memcpy(s.bcolor, edge[bo].color, sizeof s.bcolor);
+					memcpy(s.border, edge[bo].line, 4), memcpy(s.bcolor, edge[bo].color, sizeof s.bcolor), s.kept.slant = edge[bo].line[4], s.kept.scolor = edge[bo].color[4], s.kept.ways = (uint8_t)edge[bo].ways;
 				for (int i = 0; i < nfmt; i++)
 					if (fmt[i].id == nf)
 						s.fmt = fmt[i].fmt, nf = 0;
@@ -226,6 +231,7 @@ static void styles(In *in)
 				s.v = !strcmp(a, "top") ? V_TOP : !strcmp(a, "center") ? V_MIDDLE : V_BOTTOM;
 			if (attr_on(&x, "wrapText", 0))
 				s.flags |= S_WRAP;
+			s.kept.indent = (uint8_t)between(attr_num(&x, "indent", 0), 0, 250), s.kept.turn = (uint8_t)between(attr_num(&x, "textRotation", 0), 0, 255), s.kept.shrink = (uint8_t)attr_on(&x, "shrinkToFit", 0);
 		}
 	}
 	xml_close(&x), zip_end(&f);
@@ -884,8 +890,12 @@ static void write_styles(const Book *b, ZipOut *z, int old)   /* (old: its file'
 	for (int i = 0; i < b->nstyle; i++) {
 		const Style *s = &b->style[i];
 		const char *f = *s->font ? s->font : b->font;
-		zip_printf(z, "<font>%s%s%s%s<sz val=\"%g\"/>", s->flags & S_BOLD ? "<b/>" : "", s->flags & S_ITALIC ? "<i/>" : "", s->flags & S_STRIKE ? "<strike/>" : "",
-		           s->flags & S_UNDER ? "<u/>" : "", (s->size ? s->size : b->size) / 2.0);
+		zip_printf(z, "<font>%s%s%s", s->flags & S_BOLD ? "<b/>" : "", s->flags & S_ITALIC ? "<i/>" : "", s->flags & S_STRIKE ? "<strike/>" : "");
+		if (s->kept.under)
+			zip_printf(z, "<u val=\"%s\"/>", unders[s->kept.under]);
+		else if (s->flags & S_UNDER)
+			zip_put(z, "<u/>");
+		zip_printf(z, "<sz val=\"%g\"/>", (s->size ? s->size : b->size) / 2.0);
 		if (s->flags & S_COLOR)
 			zip_printf(z, "<color rgb=\"FF%06X\"/>", s->color);
 		zip_put(z, "<name val=\""), zip_text(z, f, strlen(f)), zip_put(z, "\"/></font>");
@@ -898,7 +908,8 @@ static void write_styles(const Book *b, ZipOut *z, int old)   /* (old: its file'
 			zip_put(z, "<fill><patternFill patternType=\"none\"/></fill>");
 	zip_printf(z, "</fills><borders count=\"%d\">", b->nstyle);
 	for (int i = 0; i < b->nstyle; i++) {
-		zip_put(z, "<border>");
+		const Unseen *u = &b->style[i].kept;
+		zip_printf(z, "<border%s%s>", u->ways & 1 ? " diagonalUp=\"1\"" : "", u->ways & 2 ? " diagonalDown=\"1\"" : "");
 		for (int k = 0; k < 4; k++) {
 			int l = b->style[i].border[as[k]];
 			if (l)
@@ -906,25 +917,34 @@ static void write_styles(const Book *b, ZipOut *z, int old)   /* (old: its file'
 			else
 				zip_printf(z, "<%s/>", side[k]);
 		}
-		zip_put(z, "<diagonal/></border>");
+		if (u->slant)
+			zip_printf(z, "<diagonal style=\"%s\"><color rgb=\"FF%06X\"/></diagonal></border>", line[u->slant], u->scolor);
+		else
+			zip_put(z, "<diagonal/></border>");
 	}
 	zip_printf(z, "</borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"%d\">", b->nstyle);
 	for (int i = 0; i < b->nstyle; i++) {
 		static const char *const h[] = {"", "left", "center", "right", "justify"}, *const v[] = {"bottom", "center", "top"};
 		const Style *s = &b->style[i];
 		const char *f = b->fmt[s->fmt];
-		int id = !*f ? 0 : !strcmp(f, loc_date()) ? 14 : b->fmt0 + s->fmt, edges = s->border[0] | s->border[1] | s->border[2] | s->border[3];
+		int id = !*f ? 0 : !strcmp(f, loc_date()) ? 14 : b->fmt0 + s->fmt, edges = s->border[0] | s->border[1] | s->border[2] | s->border[3] | s->kept.slant;
 		for (int k = 1; k < 50 && id > 163; k++)
 			if (builtin[k] && k != 5 && k != 6 && k != 7 && k != 8 && !strcmp(builtin[k], f))
 				id = k;
 		zip_printf(z, "<xf numFmtId=\"%d\" fontId=\"%d\" fillId=\"%d\" borderId=\"%d\" xfId=\"0\"%s%s%s%s", id, i, s->flags & S_FILL ? i + 2 : 0, i, id ? " applyNumberFormat=\"1\"" : "",
 		           i ? " applyFont=\"1\"" : "", s->flags & S_FILL ? " applyFill=\"1\"" : "", edges ? " applyBorder=\"1\"" : "");
-		if (s->h || s->v || s->flags & S_WRAP) {
+		if (s->h || s->v || s->flags & S_WRAP || s->kept.indent || s->kept.turn || s->kept.shrink) {
 			zip_put(z, " applyAlignment=\"1\"><alignment");
 			if (s->h)
 				zip_printf(z, " horizontal=\"%s\"", h[s->h]);
 			if (s->v)
 				zip_printf(z, " vertical=\"%s\"", v[s->v]);
+			if (s->kept.turn)
+				zip_printf(z, " textRotation=\"%d\"", s->kept.turn);
+			if (s->kept.indent)
+				zip_printf(z, " indent=\"%d\"", s->kept.indent);
+			if (s->kept.shrink)
+				zip_put(z, " shrinkToFit=\"1\"");
 			zip_put(z, s->flags & S_WRAP ? " wrapText=\"1\"/></xf>" : "/></xf>");
 		} else
 			zip_put(z, "/>");

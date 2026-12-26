@@ -41,12 +41,21 @@ enum { H_AUTO, H_LEFT, H_CENTER, H_RIGHT, H_JUSTIFY };
 enum { V_BOTTOM, V_MIDDLE, V_TOP };
 enum { B_LEFT, B_TOP, B_RIGHT, B_BOTTOM };
 enum { L_NONE, L_THIN, L_MEDIUM, L_THICK, L_DASHED, L_DOTTED, L_DOUBLE };
+/* what an .xlsx says of a look that isn't shown here: kept to be written back */
+typedef struct {
+	uint8_t indent, turn, shrink;   /* (turn: as it has it, degrees up to 180, or 255) */
+	uint8_t under;             /* (which underline, when it isn't the plain one) */
+	uint8_t slant, ways;       /* (the line from corner to corner, L_...; 1 upwards, 2 downwards) */
+	uint16_t none;
+	uint32_t scolor;           /* (that line's) */
+} Unseen;
 typedef struct {
 	char font[48];             /* ("": the workbook's own) */
 	uint16_t size;             /* (half points; 0: the workbook's own) */
 	uint16_t flags, fmt;       /* (fmt: its number format's number) */
 	uint8_t h, v, border[4];
 	uint32_t color, fill, bcolor[4];
+	Unseen kept;
 } Style;
 
 /* ---- formulas ---- */

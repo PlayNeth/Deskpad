@@ -50,6 +50,14 @@ loose = b"SUM({1;2}*A3:A4,(Two!B5,'Two'!$B$5),INDEX(A3:A4,1):INDEX($A3:$A4,2),A3
 changed("loose.xlsx", "loose1.xlsx", "xl/worksheets/sheet1.xml", b"SUM(A3:A4)", loose)
 changed("loose1.xlsx", "loose2.xlsx", "xl/worksheets/sheet1.xml", b"MAX(A3:A4)", b"{1,2}+[1]Two!A3+S1:Two!A3+'S1:Two'!A3+A3")
 changed("loose.ods", "loose1.ods", "content.xml", b"SUM([.A3:.A4])", b"SUM({1;2}*[.A3:.A4];[$Two.B5]~[.A3];[$Three.A3])")
+# (looks that aren't shown, but kept)
+was = zipfile.ZipFile("styled.xlsx").read("xl/styles.xml")
+at = [was.index(t, was.index(t) + 1) for t in (b"<font>", b"<border>")]
+xf = was.index(b"<xf ", was.index(b"<xf ", was.index(b"<cellXfs")) + 1)
+now = was[:xf] + was[xf:].replace(b"/>", b' applyAlignment="1"><alignment textRotation="90" indent="2" shrinkToFit="1"/></xf>', 1)
+now = now[:at[1]] + now[at[1]:].replace(b"<border>", b'<border diagonalUp="1">', 1).replace(b"<diagonal/>", b'<diagonal style="thin"><color rgb="FF112233"/></diagonal>', 1)
+now = now[:at[0]] + now[at[0]:].replace(b"<font>", b'<font><u val="double"/>', 1)
+changed("styled.xlsx", "kept.xlsx", "xl/styles.xml", was, now)
 P
 cat > files.txt <<'F'
 no|nosheet.xlsx
@@ -79,8 +87,17 @@ load|loose2.ods
 go|S1
 is|C1|3
 has|C1|SUM({1;2}*A5:A6;Two!B5~A5;[$Three.A3])
+load|kept.xlsx
+save|kept2.xlsx
 load|numbers.xlsx
 is|A1|Aé😀_x0041_ _x12_
 F
 timeout 60 ./sheettest < files.txt 2>&1 | sed 's/^line [0-9]*: //' | head; [ "${PIPESTATUS[0]}" = 0 ] || r=1
+python3 -I - <<'P'
+import zipfile
+s = zipfile.ZipFile("kept2.xlsx").read("xl/styles.xml").decode()
+for t in ('<u val="double"/>', ' diagonalUp="1"', '<diagonal style="thin"><color rgb="FF112233"/>', ' textRotation="90"', ' indent="2"', ' shrinkToFit="1"'):
+    if t not in s:
+        print("not kept in an .xlsx:", t)
+P
 exit $r

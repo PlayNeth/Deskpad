@@ -175,6 +175,7 @@ new
 put|A1|2.5
 look|A1|0.00
 save|styled.ods
+save|styled.xlsx
 
 new
 sheet|Two
