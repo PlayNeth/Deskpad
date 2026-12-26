@@ -97,8 +97,7 @@ static unsigned long long start_of(pid_t p)
 
 typedef struct {
 	int n;
-	pid_t pid[64];
-	unsigned long long start[64];
+	struct { pid_t pid; unsigned long long start; } p[];
 } Pending;
 
 /* those that didn't quit when asked, three seconds on: stopped */
@@ -106,8 +105,8 @@ static void kill_hard(void *arg)
 {
 	Pending *p = arg;
 	for (int i = 0; i < p->n; i++)
-		if (p->start[i] && start_of(p->pid[i]) == p->start[i])
-			kill(p->pid[i], SIGKILL);
+		if (p->p[i].start && start_of(p->p[i].pid) == p->p[i].start)
+			kill(p->p[i].pid, SIGKILL);
 	free(p);
 }
 
@@ -133,7 +132,7 @@ static void do_kill(int yes, void *arg)
 		free(k);
 		return;
 	}
-	Pending *p = calloc(1, sizeof *p);
+	Pending *p = calloc(1, sizeof *p + (size_t)k->n * sizeof *p->p);
 	KillList *denied = calloc(1, sizeof *denied + (size_t)k->n * sizeof(pid_t));
 	int err = 0;
 	for (int i = 0; i < k->n; i++) {
@@ -145,8 +144,8 @@ static void do_kill(int yes, void *arg)
 				err = errno;
 			continue;
 		}
-		if (p && p->n < 64)
-			p->pid[p->n] = k->pid[i], p->start[p->n++] = s;
+		if (p)
+			p->p[p->n].pid = k->pid[i], p->p[p->n++].start = s;
 	}
 	free(k);
 	if (p && p->n)
