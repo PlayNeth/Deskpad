@@ -29,6 +29,7 @@ struct Term {
 	Saved saved[2];
 	unsigned char *tab;
 	int state, par[16], npar, par_seen;
+	unsigned sub;                /* (which of them came after a colon: a part of the one before, as 4:3 is) */
 	char lead, inter;
 	char osc[512];
 	int osc_n;
@@ -400,14 +401,17 @@ static void sgr(Term *t)
 {
 	if (t->npar == 0)
 		t->par[t->npar++] = 0;
-	for (int i = 0; i < t->npar; i++) {
+	for (int i = 0, parts; i < t->npar; i += 1 + parts) {
 		int p = t->par[i];
+		for (parts = 0; i + parts + 1 < t->npar && t->sub >> (i + parts + 1) & 1;)
+			parts++;
 		if (p == 0)
 			t->attr = 0, t->fg = t->bg = COL_DEFAULT;
 		else if (p == 1) t->attr |= A_BOLD;
 		else if (p == 2) t->attr |= A_DIM;
 		else if (p == 3) t->attr |= A_ITALIC;
-		else if (p == 4) t->attr |= A_UNDER;
+		else if (p == 4)   /* (4:0 none, 4:3 a wavy one...) */
+			t->attr = parts && !t->par[i + 1] ? t->attr & (uint8_t)~A_UNDER : t->attr | A_UNDER;
 		else if (p == 7) t->attr |= A_REVERSE;
 		else if (p == 8) t->attr |= A_INVISIBLE;
 		else if (p == 9) t->attr |= A_STRIKE;
@@ -423,18 +427,19 @@ static void sgr(Term *t)
 		else if (p >= 100 && p <= 107) t->bg = (uint32_t)(p - 100 + 8);
 		else if (p == 39) t->fg = COL_DEFAULT;
 		else if (p == 49) t->bg = COL_DEFAULT;
-		else if (p == 38 || p == 48) {   /* 38;5;N one of the 256, 38;2;R;G;B any */
+		else if (p == 38 || p == 48 || p == 58) {   /* 38;5;N one of the 256, 38;2;R;G;B any (38:2:SPACE:R:G:B too) */
 			uint32_t col = COL_DEFAULT;
-			if (i + 2 < t->npar && t->par[i + 1] == 5)
-				col = (uint32_t)(t->par[i + 2] & 255), i += 2;
-			else if (i + 4 < t->npar && t->par[i + 1] == 2) {
-				col = COL_RGB | (uint32_t)((t->par[i + 2] & 255) << 16 | (t->par[i + 3] & 255) << 8 | (t->par[i + 4] & 255));
-				i += 4;
-			} else
-				i = t->npar;
+			int left = parts ? parts : t->npar - i - 1, at = i + 2 + (parts > 4);
+			if (left >= 2 && t->par[i + 1] == 5)
+				col = (uint32_t)(t->par[i + 2] & 255), left = 2;
+			else if (left >= 4 && t->par[i + 1] == 2) {
+				col = COL_RGB | (uint32_t)((t->par[at] & 255) << 16 | (t->par[at + 1] & 255) << 8 | (t->par[at + 2] & 255));
+				left = 4;
+			}
+			parts = parts ? parts : left;
 			if (p == 38)
 				t->fg = col;
-			else
+			else if (p == 48)   /* (58: an underline's own colour, which ours don't have) */
 				t->bg = col;
 		}
 	}
@@ -638,7 +643,7 @@ static void escape(Term *t, unsigned char c)
 	switch (c) {
 	case '[':
 		t->state = S_CSI;
-		t->npar = 0, t->par_seen = 0, t->lead = 0, t->inter = 0;
+		t->npar = 0, t->par_seen = 0, t->lead = 0, t->inter = 0, t->sub = 0;
 		memset(t->par, 0, sizeof t->par);
 		break;
 	case ']': t->state = S_OSC, t->osc_n = 0; break;
@@ -689,8 +694,10 @@ static void byte(Term *t, unsigned char c)
 		} else if (c == ';' || c == ':') {
 			if (t->npar == 0)
 				t->npar = 1;
-			if (t->npar < 16)
+			if (t->npar < 16) {
+				t->sub |= (unsigned)(c == ':') << t->npar;
 				t->npar++;
+			}
 		} else if (c >= '<' && c <= '?')
 			t->lead = (char)c;
 		else if (c >= ' ' && c <= '/')
