@@ -438,8 +438,8 @@ void switcher_forget(Client *c)
 				cols = nitems;
 			rows = (nitems + cols - 1) / cols;
 			ox = (win_w - cols * tile_w) / 2;
-			if (sel >= nitems)
-				sel = nitems - 1;
+			if (i < sel || sel >= nitems)   /* (the same one chosen still) */
+				sel--;
 			switcher_draw();
 			return;
 		}
@@ -456,6 +456,8 @@ int switcher_handle(XEvent *e)
 		return 1;
 	}
 	if (e->type == ButtonPress && e->xbutton.window == swin) {
+		if (e->xbutton.button != Button1)
+			return 1;
 		int lx = wm_lx(wm_flip(e->xbutton.x, wm_px(win_w))), ly = wm_lx(e->xbutton.y);   /* (logical, as it's drawn) */
 		int col = (lx - ox) / tile_w, row = (ly - PAD) / tile_h;
 		if (lx >= ox && ly >= PAD && col >= 0 && col < cols && row >= 0 && row < rows) {
