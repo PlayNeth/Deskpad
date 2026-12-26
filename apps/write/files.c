@@ -299,6 +299,7 @@ void tablein_end(Doc *d, Text *b, TableIn *t, int room)
 	if (rows < 1 || cols < 1 || (long)rows * cols > 400000) {   /* (not one: its paragraphs, if any, as they are) */
 		for (int i = t->from; i < b->n; i++)
 			b->p[i].table = 0;
+		d->lost |= rows > 0 && cols > 0 ? LOST_LOOKS : 0;
 		free(t->cell), free(t);
 		return;
 	}
@@ -345,6 +346,13 @@ void tablein_end(Doc *d, Text *b, TableIn *t, int room)
 	for (int i = 0; i < rows * cols; i++)
 		n->cell[i].gone = n->cell[i].gone == 9 ? 0 : n->cell[i].gone;
 	int id = doc_table(d, n);
+	for (int i = t->from; t->cols > cols && i < b->n; i++)   /* (more columns than there's room for: what's in the rest goes in the last) */
+		if (b->p[i].row < rows && b->p[i].col >= cols) {
+			int c = cols - 1;
+			while (c && cell_of(n, b->p[i].row, c)->gone == 1)
+				c--;
+			b->p[i].col = c, d->lost |= LOST_LOOKS;
+		}
 	/* its paragraphs in order, a cell without one given it, those of a cell that's covered dropped */
 	Text out = {0};
 	int k = t->from;
