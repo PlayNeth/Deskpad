@@ -214,7 +214,7 @@ static void list_set(In *in, const Node *ls, int lv, const int *from, Set *s)
 		s->left = tw(odf_lena(a, "margin-left", 0)), s->first = tw(odf_lena(a, "text-indent", 0));
 	else
 		s->left += tw(before + wide), s->first = -tw(wide);
-	s->level = (uint8_t)lv;
+	s->level = (uint8_t)(lv > 8 ? 8 : lv);   /* (OpenDocument has one more than ours) */
 	List l;
 	int kind = is(v, "list-level-style-bullet") ? N_BULLET : is(v, "list-level-style-image") ? N_BULLET : !f || !*f ? -1 : *f == 'a' ? N_LOWER : *f == 'A' ? N_UPPER : *f == 'i' ? N_ROMAN : *f == 'I' ? N_BIG_ROMAN : N_DECIMAL;
 	if (kind < 0 || (kind == N_BULLET && t && (!*t || !strcmp(t, " ")))) {
