@@ -26,9 +26,16 @@ int fs_stem(const char *name)
 
 int fs_rename(const char *from, const char *to)
 {
-	struct stat st;
+	struct stat st, was;
 	if (renameat2(AT_FDCWD, from, AT_FDCWD, to, RENAME_NOREPLACE) == 0)
 		return 0;
+	if (errno == EEXIST) {   /* (FAT and the like: "photo.jpg" is there as "Photo.jpg" too, the one file and no second link to it) */
+		if (lstat(from, &was) == 0 && lstat(to, &st) == 0 && was.st_dev == st.st_dev && was.st_ino == st.st_ino &&
+		    (S_ISDIR(st.st_mode) || st.st_nlink == 1))
+			return rename(from, to);
+		errno = EEXIST;
+		return -1;
+	}
 	if (errno != EINVAL && errno != ENOSYS)
 		return -1;
 	if (lstat(to, &st) == 0) {   /* (a disk that can't be asked so, a network's say: looked first) */
