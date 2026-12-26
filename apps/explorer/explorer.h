@@ -82,6 +82,7 @@ void xsel_init(Window w, const XselHooks *hooks, int (*more_events)(XEvent *e));
 void xsel_clip_set(char **paths, int n, int cut);   /* n 0: let it go */
 int xsel_clip_mine(char ***paths, int *cut);       /* ours (how many), or 0 */
 int xsel_clip_has_owner(void);
+unsigned long xsel_clip_mark(void);                /* (another number once something else has been copied) */
 int xsel_clip_get(void (*cb)(char **paths, int n, int cut));   /* asks another program; -1: nothing there */
 int xsel_drag(char **paths, int n, void (*finished)(void));     /* (with the button held) */
 void xsel_drag_preview(const char *icon, const char *label, int count);   /* (the ghost shown beside the cursor) */

@@ -17,6 +17,7 @@ static Widget *prog_name, *prog_from, *prog_bar, *prog_left;
 static int prog_move, prog_anim, prog_was_cut, prog_cancelled;
 static long long prog_done, prog_total;
 static long prog_started;
+static unsigned long prog_clip;   /* (what was on the clipboard then) */
 static char prog_title[64];
 static void (*prog_after)(int ok);
 
@@ -134,7 +135,7 @@ static void transfer_done(int ok, void *arg)
 	ui_timer_cancel(prog_open, NULL);
 	if (prog)
 		ui_close(prog);
-	if (ok && prog_was_cut)   /* (cut and pasted: moved; nothing's left on the clipboard to paste) */
+	if (ok && prog_was_cut && xsel_clip_mark() == prog_clip)   /* (cut and pasted: moved; nothing's left there to paste) */
 		xsel_clip_set(NULL, 0, 0);
 	if (!ok && !prog_cancelled)
 		ui_message(_("Explorer"), _("Some of the files couldn't be copied or moved."));
@@ -147,6 +148,7 @@ static int xfer_go(char **paths, int n, const char *dir, int move, int was_cut, 
 {
 	prog_move = move;
 	prog_was_cut = was_cut;
+	prog_clip = xsel_clip_mark();
 	prog_cancelled = 0;
 	prog_done = prog_total = 0;
 	prog_started = now_ms();

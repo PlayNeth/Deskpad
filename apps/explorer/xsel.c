@@ -204,8 +204,16 @@ static void serve(XSelectionRequestEvent *r)
 
 /* ---------- the clipboard ---------- */
 
+static unsigned long clip_sets;
+
+unsigned long xsel_clip_mark(void)
+{
+	return XGetSelectionOwner(dpy, A_CLIPBOARD) ^ clip_sets << 32;
+}
+
 void xsel_clip_set(char **paths, int n, int cut)
 {
+	clip_sets++;
 	free_list(&clip_paths, &clip_n);
 	if (n) {
 		clip_paths = copy_list(paths, n);
