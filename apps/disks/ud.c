@@ -544,7 +544,7 @@ int ud_can_resize(const char *fstype)
 	    sd_bus_call_method(bus, UD, UD_ROOT "/Manager", UD ".Manager", "CanResize", NULL, &reply, "s", fstype) >= 0 &&
 	    sd_bus_message_read(reply, "(bts)", &ok, &mode, &missing) >= 0 && ok) {
 		/* (libblockdev's: offline shrink 2, offline grow 4, online shrink 8, online grow 16) */
-		r = (mode & (2 | 8) ? 1 : 0) | (mode & (4 | 16) ? 2 : 0) | (mode & (8 | 16) ? 4 : 0);
+		r = (int)(mode >> 1 & 15);
 	}
 	sd_bus_message_unref(reply);
 	bus_kick();

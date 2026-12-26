@@ -971,18 +971,20 @@ static void resize_ok(void)
 		return;
 	D.size = want;
 	const Block *b = ud_block(D.block);
-	int has_fs = b && b->has_fs, online = (rs_modes & 4) != 0 && rs_mounted;
-	const char *what = _("Resizing the volume...");
 	/* smaller: the file system first, then its partition; bigger: the partition, then the file system to fill
-	   it. Unmounted for it unless the file system resizes while mounted, and mounted again after if it was. */
-	Step un = online ? NULL : st_unmount, re = !online && rs_mounted ? st_mount : NULL;
+	   it. A file system can shrink unmounted alone and grow mounted too (ext4), or do either only mounted (Btrfs):
+	   it's unmounted or mounted for it where it must be, and put back as it was after. */
+	int has_fs = b && b->has_fs, smaller = want < rs_old;
+	int online = rs_modes & (smaller ? 4 : 8) && (rs_mounted || !(rs_modes & (smaller ? 1 : 2)));
+	const char *what = _("Resizing the volume...");
+	Step re = online == rs_mounted ? NULL : online ? st_unmount : st_mount;
 	Step s[6];
 	int n = 0;
-	if (un && has_fs)
-		s[n++] = un;
-	if (!online && has_fs)
-		s[n++] = st_repair;
-	if (want < rs_old) {
+	if (has_fs && !online)
+		s[n++] = st_unmount, s[n++] = st_repair;
+	else if (has_fs && !rs_mounted)
+		s[n++] = st_mount;
+	if (smaller) {
 		if (has_fs)
 			s[n++] = st_fs_shrink;
 		s[n++] = st_part_resize;
@@ -1012,14 +1014,17 @@ static void cmd_resize(void)
 		return;
 	if (dlg)   /* (what follows is the new one's) */
 		ui_close(dlg);
-	rs_modes = b->has_fs ? ud_can_resize(b->fstype) : 3;
+	/* (nothing here shrinks what isn't a file system of ours: an encrypted volume, LVM's. Its partition can only grow) */
+	rs_modes = b->has_fs ? ud_can_resize(b->fstype) : *b->fstype || *b->usage ? 2 : 3;
 	if (!rs_modes) {
 		char t[300];
 		snprintf(t, sizeof t, _("%s volumes can't be resized here (the program for it may not be installed)."), fs_name(b));
 		ui_message(_("Resize"), t);
 		return;
 	}
-	if (!((rs_modes & 4) && *b->mount) && refuse_system(b, _("Resize")))
+	if (in_use_by_system(b))   /* (never unmounted: what it can do as it is) */
+		rs_modes &= *b->mount ? 4 | 8 : 0;
+	if (!rs_modes && refuse_system(b, _("Resize")))
 		return;
 	plan_for(&D, b);
 	rs_old = r->size, rs_mounted = *b->mount != 0;
@@ -1027,13 +1032,13 @@ static void cmd_resize(void)
 	rs_max = r->size;
 	const Disk *d = &disks[sel_disk];
 	if (sel_reg + 1 < d->n && d->r[sel_reg + 1].block < 0 &&
-	    (d->r[sel_reg + 1].kind == R_FREE_LOGICAL) == (r->kind == R_LOGICAL) && (rs_modes & 2))
+	    (d->r[sel_reg + 1].kind == R_FREE_LOGICAL) == (r->kind == R_LOGICAL) && (rs_modes & (2 | 8)))
 		rs_max = d->r[sel_reg + 1].offset + d->r[sel_reg + 1].size - r->offset;
 	rs_min = MiB;
 	struct statvfs v;
 	if (*b->mount && statvfs(b->mount, &v) == 0)   /* (not smaller than what's on it, and some room to work) */
 		rs_min = (uint64_t)(v.f_blocks - v.f_bfree) * v.f_frsize + 64 * MiB;
-	if (!(rs_modes & 1) || rs_min > rs_old)
+	if (!(rs_modes & (1 | 4)) || rs_min > rs_old)
 		rs_min = rs_old;
 	if (rs_min == rs_max && !b->has_fs) {
 		ui_message(_("Resize"), _("There's no unallocated space after this volume to grow into, and its file system "
