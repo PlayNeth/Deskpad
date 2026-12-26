@@ -416,10 +416,11 @@ void ui_pmenu_event(XEvent *e)
 			int d = sym == XK_Up ? -1 : 1, h = m->hover < 0 && d < 0 ? 0 : m->hover;   /* (from none: up is to the last) */
 			for (int k = 0; k < m->n; k++) {
 				h = (h + d + m->n) % m->n;
-				if (!m->items[h].separator && !m->items[h].disabled)
+				if (!m->items[h].separator && !m->items[h].disabled) {
+					m->hover = h;
 					break;
+				}
 			}
-			m->hover = h;
 			menu_draw(m);
 		} else if (sym == XK_Alt_L || sym == XK_Alt_R || sym == XK_Meta_L || sym == XK_Meta_R) {
 			for (int k = 0; k < 2; k++)   /* (their access keys' lines shown) */
