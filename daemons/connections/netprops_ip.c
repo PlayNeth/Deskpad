@@ -402,6 +402,9 @@ static void adv_ok(Widget *w)
 	ip->ignore_auto_dns = !np_adv.also_dns->value;
 	snprintf(ip->dhcp_host, sizeof ip->dhcp_host, "%.255s", np_adv.dhcp_host->text);
 	ip->ignore_auto_routes = np_adv.ign_routes->value;
+	if (P->vpn_default && ip->never_default != np_adv.never_def->value)   /* (a VPN's General page has it too, for both
+	                                                                          families) */
+		P->vpn_default->value = !np_adv.never_def->value;
 	ip->never_default = np_adv.never_def->value;
 	ip->may_fail = !np_adv.require->value;
 	if (!strcmp(ip->method, "manual") && !ip->addrs.n) {
@@ -420,13 +423,13 @@ static void adv_ok(Widget *w)
 static void adv_open(Widget *w)
 {
 	Ip *ip = w->data;
+	if (np_adv.sh)   /* (the other family's, or this one's again: closed as its close button would) */
+		adv_wm_close(np_adv.sh->win);
 	const char *err = np_ip_from_page(ip);
 	if (err) {
 		ui_message(_("Advanced TCP/IP Settings"), err);
 		return;
 	}
-	if (np_adv.sh)
-		ui_close(np_adv.sh->win);
 	const char *tabs[] = {_("IP Settings"), _("DNS"), _("Routes")};
 	np_adv.sh = ui_sheet(ip->family == 6 ? _("Advanced TCP/IP Settings (IPv6)") : _("Advanced TCP/IP Settings"), tabs, 3,
 	                     400, 430, NULL);
@@ -468,7 +471,7 @@ static void adv_open(Widget *w)
 	if (v4) {
 		np_adv.linklocal = ui_add(uw, UI_CHECK, px, y, pw, 18, _("Link-local address only, without DHCP (169.254.x.x)"));
 		np_adv.linklocal->value = !strcmp(ip->method, "link-local");
-		np_adv.linklocal->disabled = !auto_;
+		np_adv.linklocal->disabled = !auto_ || !strcmp(ip->method, "shared");
 		ui_on_page(np_adv.linklocal, t, 0);
 	} else {
 		const char *modes[] = {_("Automatic (router advertisements and DHCPv6)"), _("DHCPv6 only"), _("Link-local only")};

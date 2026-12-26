@@ -311,6 +311,10 @@ static void save(int close)
 {
 	if (P->saving)
 		return;
+	if (np_adv.sh) {   /* (its settings aren't these ones' yet: it has an OK and a Cancel of its own) */
+		XRaiseWindow(ui_display(), np_adv.sh->win->xwin);
+		return;
+	}
 	const char *err = collect();
 	if (err) {
 		ui_message(_("Network Connections"), err);
