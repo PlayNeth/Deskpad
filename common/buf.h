@@ -13,7 +13,9 @@ typedef struct { char *p; size_t n, cap; } Buf;
 
 static inline void buf_room(Buf *b, size_t n)   /* (for n more) */
 {
-	if (b->n + n + 1 > b->cap && !(b->p = realloc(b->p, b->cap = (b->n + n + 64) * 2)))
+	if (n < b->cap - b->n)   /* (there's always room left for the 0) */
+		return;
+	if (n > (size_t)-1 / 4 - b->n || !(b->p = realloc(b->p, b->cap = (b->n + n + 64) * 2)))
 		abort();
 }
 
