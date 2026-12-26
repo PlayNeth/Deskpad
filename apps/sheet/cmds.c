@@ -434,13 +434,14 @@ static void pasted(const char *s, size_t len)
 		if (th % h || th < h) th = h;   /* (in all that's chosen, when it goes into it a whole number of times) */
 		if (tw % w || tw < w) tw = w;
 		Rect one = merged(r, c);
-		int in_one = h == 1 && w == 1 && !memcmp(&one, &q, sizeof q);   /* (a cell into joined ones: they stay so, with nothing beneath) */
-		if (in_one) th = tw = 1;
+		int in_one = h == 1 && w == 1 && !memcmp(&one, &q, sizeof q);   /* (a cell into joined ones: they stay so, look as it does, and have nothing beneath) */
 		th = r + th > ROWS ? ROWS - r : th, tw = c + tw > COLS ? COLS - c : tw;
 		edit_begin(book, _("Paste"));
 		for (int i = 0; i < th; i++)
 			for (int j = 0; j < tw; j++) {
 				Cell k = how == 3 ? clip.c[j % w * clip.w + i % h] : clip.c[i % h * clip.w + j % w];
+				if (in_one && i + j)
+					k.v = (Val){0}, k.f = 0;
 				if (how == 2)
 					edit_style(book, gcol(c + j), r + i, k.st);
 				else if (how == 1)
@@ -455,7 +456,7 @@ static void pasted(const char *s, size_t len)
 		if ((!how || how == 3) && !in_one)
 			joined_there((Rect){r, c, r + th - 1, c + tw - 1}, how == 3);
 		edit_end(book);
-		choose_rect(in_one ? q : (Rect){r, c, r + th - 1, c + tw - 1});
+		choose_rect((Rect){r, c, r + th - 1, c + tw - 1});
 		return;
 	}
 	Text f = {0};
