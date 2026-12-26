@@ -798,10 +798,33 @@ static int dns6_fill(NmVal *v, const char *item)
 void nmc_set_dns(NmConn *c, const char *sec, char (*items)[256], int n)
 {
 	static const Shape text = {dns_text_same, dns_text_fill}, four = {dns4_same, dns4_fill}, six = {dns6_same, dns6_fill};
+	char seen[LE_MAX][256];
+	int nseen = nmc_list(c, sec, "dns", seen, LE_MAX), nk = 0;
 	/* (newer NetworkManagers have them as text too, with more in it: only where it came so) */
-	if (n > 0 && nmc_get(c, sec, "dns-data"))
+	NmVal *v = (NmVal *)nmc_get(c, sec, "dns-data"), kept[LE_MAX];
+	/* (one that's only there, such as "https://9.9.9.9/dns-query", was never shown: it stays, after the rest, unless the
+	   servers have all been taken out) */
+	for (int i = 0; v && v->type == 'a' && !strcmp(v->sig, "s") && (n > 0 || (!n && !nseen)) && i < v->n && nk < LE_MAX; i++) {
+		int k = 0;
+		while (k < nseen && !dns_text_same(&v->kids[i], seen[k], 0))
+			k++;
+		if (k == nseen) {
+			kept[nk++] = v->kids[i];
+			memmove(&v->kids[i], &v->kids[i + 1], sizeof *v->kids * (size_t)(--v->n - i));
+			i--;
+		}
+	}
+	if ((n > 0 && v) || nk) {
 		set_list(c, sec, "dns-data", "s", items[0], sizeof *items, n, &text);
-	else
+		v = (NmVal *)nmc_get(c, sec, "dns-data");
+		for (int i = 0; i < nk; i++) {
+			NmVal *e = v ? val_push(v) : NULL;
+			if (e)
+				*e = kept[i];
+			else
+				val_clear(&kept[i]);
+		}
+	} else
 		nmc_unset(c, sec, "dns-data");
 	if (!strcmp(sec, "ipv6"))
 		set_list(c, sec, "dns", "ay", items[0], sizeof *items, n, &six);
