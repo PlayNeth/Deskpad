@@ -428,6 +428,10 @@ void b_ok_clicked(Widget *w)
 	if (b_folder) {
 		char p[2048];
 		int i = b_list->value;
+		if (i >= 0 && i < b_n && b_ents[i].dev) {   /* (a disk that isn't mounted: no folder yet) */
+			b_open_item(b_list);
+			return;
+		}
 		if (i >= 0 && i < b_n && b_ents[i].dir) {
 			b_entry_full_path(i, p, sizeof p);
 			pick(p);
