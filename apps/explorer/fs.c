@@ -1078,6 +1078,12 @@ int fs_empty_trash(void)
 				if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, ".."))
 					continue;
 				char p[4500];
+				size_t l = strlen(de->d_name);
+				if (k == 1 && l > 10) {   /* (its record: "name.trashinfo") */
+					snprintf(p, sizeof p, "%.4095s/files/%.*s", dirs[i], (int)l - 10, de->d_name);
+					if (taken(p))
+						continue;
+				}
 				snprintf(p, sizeof p, "%s/%s", d, de->d_name);
 				failed |= fs_delete(p) != 0;
 			}
