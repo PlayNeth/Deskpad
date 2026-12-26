@@ -995,7 +995,7 @@ static void newline_indented(View *v)
 		} else
 			buf[n++] = '\t';
 	}
-	if (lang == LANG_MARKDOWN && q + 1 < text_len(t) && strchr("-*+", text_at(t, q)) && text_at(t, q + 1) == ' ') {
+	if (lang == LANG_MARKDOWN && q + 2 <= p && strchr("-*+", text_at(t, q)) && text_at(t, q + 1) == ' ') {
 		if (q + 2 >= p && p == text_line_end(t, line)) {   /* (an empty item: the list ends there) */
 			d->anchor = ls, d->caret = p;
 			view_replace(v, "", 0);
