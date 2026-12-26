@@ -808,12 +808,7 @@ static void rv_got(int ok, const char *out, void *arg)
 			most++;
 		lines = malloc((size_t)most * sizeof *lines);   /* (all of them: what isn't shown would be run unseen) */
 	}
-	for (char *ln = copy, *nx; lines && *ln; ln = nx) {
-		nx = strchr(ln, '\n');
-		if (nx)
-			*nx++ = 0;
-		else
-			nx = ln + strlen(ln);
+	for (char *rest = lines ? copy : NULL, *ln; (ln = pkgdb_line(&rest));) {
 		pkgdb_strip_color(ln);
 		lines[n++] = ln;
 	}

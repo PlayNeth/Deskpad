@@ -340,12 +340,7 @@ static void ask_remove(const Pkg *p)
 	char *also = pkgdb_removes(p->name), t[1400];
 	int n = 0;
 	char list[700] = "";
-	for (char *ln = also, *nx; ln && *ln; ln = nx) {
-		nx = strchr(ln, '\n');
-		if (nx)
-			*nx++ = 0;
-		else
-			nx = ln + strlen(ln);
+	for (char *rest = also, *ln; (ln = pkgdb_line(&rest));) {
 		if (!*ln || !strcmp(ln, p->name))
 			continue;
 		if (n < 8) {

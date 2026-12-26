@@ -86,6 +86,17 @@ void pkgdb_strip_color(char *s)   /* (ESC [ ... letter: gone) */
 	*o = 0;
 }
 
+char *pkgdb_line(char **rest)
+{
+	char *ln = *rest;
+	if (!ln || !*ln)
+		return NULL;
+	*rest = ln + strcspn(ln, "\n");
+	if (**rest)
+		*(*rest)++ = 0;
+	return ln;
+}
+
 char *pkgdb_run(char *const argv[], int *status)
 {
 	int fd[2];
@@ -237,12 +248,7 @@ int pkgdb_installed(PkgList *out)
 	char *sl = pkgdb_run((char *const[]){"pacman", "-Sl", "--color", "never", NULL}, &sl_st);
 	for (int i = 0; i < out->n; i++)
 		snprintf(out->v[i].repo, sizeof out->v[i].repo, sl && sl_st == 0 ? "aur" : "");
-	for (char *ln = sl && sl_st == 0 ? sl : NULL, *nx; ln && *ln; ln = nx) {
-		nx = strchr(ln, '\n');
-		if (nx)
-			*nx++ = 0;
-		else
-			nx = ln + strlen(ln);
+	for (char *rest = sl && sl_st == 0 ? sl : NULL, *ln; (ln = pkgdb_line(&rest));) {
 		if (!strstr(ln, "[installed"))
 			continue;
 		char repo[32], name[128];
@@ -318,12 +324,7 @@ int pkgdb_groups(Group **out)
 	if (argv) {
 		int k = 0;
 		argv[k++] = "pacman", argv[k++] = "-Sg", argv[k++] = "--";
-		for (char *ln = names, *nx; ln && *ln && k < nn + 4; ln = nx) {
-			nx = strchr(ln, '\n');
-			if (nx)
-				*nx++ = 0;
-			else
-				nx = ln + strlen(ln);
+		for (char *rest = names, *ln; (ln = pkgdb_line(&rest)) && k < nn + 4;) {
 			ln[strcspn(ln, " \t")] = 0;
 			if (*ln)
 				argv[k++] = ln;
@@ -347,12 +348,7 @@ int pkgdb_groups(Group **out)
 int pkgdb_group_members(const char *group, PkgList *out)
 {
 	char *o = pkgdb_run((char *const[]){"pacman", "-Sg", "--", (char *)group, NULL}, NULL);
-	for (char *ln = o, *nx; ln && *ln; ln = nx) {
-		nx = strchr(ln, '\n');
-		if (nx)
-			*nx++ = 0;
-		else
-			nx = ln + strlen(ln);
+	for (char *rest = o, *ln; (ln = pkgdb_line(&rest));) {
 		char g[96], p[128];
 		if (sscanf(ln, "%95s %127s", g, p) != 2)
 			continue;
@@ -380,12 +376,7 @@ void pkgdb_fill_info(PkgList *l)
 	free(argv);
 	char repo[32] = "";
 	Pkg *cur = NULL;
-	for (char *ln = o, *nx; ln && *ln; ln = nx) {
-		nx = strchr(ln, '\n');
-		if (nx)
-			*nx++ = 0;
-		else
-			nx = ln + strlen(ln);
+	for (char *rest = o, *ln; (ln = pkgdb_line(&rest));) {
 		char *colon = strstr(ln, " : ");
 		if (!colon)
 			continue;
@@ -496,12 +487,7 @@ void pkgdb_parse_search(const char *out, PkgList *l, const PkgList *installed)
 {
 	char *copy = out ? strdup(out) : NULL;
 	Pkg *last = NULL;
-	for (char *ln = copy, *nx; ln && *ln; ln = nx) {
-		nx = strchr(ln, '\n');
-		if (nx)
-			*nx++ = 0;
-		else
-			nx = ln + strlen(ln);
+	for (char *rest = copy, *ln; (ln = pkgdb_line(&rest));) {
 		if (*ln == ' ' || *ln == '\t') {   /* (the description of the one before) */
 			if (last && !last->desc)
 				last->desc = strdup(ln + strspn(ln, " \t"));
@@ -534,12 +520,7 @@ void pkgdb_parse_search(const char *out, PkgList *l, const PkgList *installed)
 void pkgdb_parse_updates(const char *out, PkgList *l, const char *repo)
 {
 	char *copy = out ? strdup(out) : NULL;
-	for (char *ln = copy, *nx; ln && *ln; ln = nx) {
-		nx = strchr(ln, '\n');
-		if (nx)
-			*nx++ = 0;
-		else
-			nx = ln + strlen(ln);
+	for (char *rest = copy, *ln; (ln = pkgdb_line(&rest));) {
 		char name[128], from[96], arrow[8], to[96];
 		if (sscanf(ln, "%127s %95s %7s %95s", name, from, arrow, to) != 4 || strcmp(arrow, "->"))
 			continue;
@@ -586,12 +567,7 @@ long long pkgdb_download(const char *const *names, int n, int *count)
 	free(argv);
 	long long total = 0;
 	int c = 0;
-	for (char *ln = o, *nx; ln && *ln; ln = nx) {
-		nx = strchr(ln, '\n');
-		if (nx)
-			*nx++ = 0;
-		else
-			nx = ln + strlen(ln);
+	for (char *rest = o, *ln; (ln = pkgdb_line(&rest));) {
 		char nm[128];
 		long long s;
 		if (sscanf(ln, "%127s %lld", nm, &s) == 2)
@@ -631,12 +607,7 @@ int pkgdb_orphans(char ***out)
 		free(o);
 		return 0;
 	}
-	for (char *ln = o, *nx; ln && *ln; ln = nx) {
-		nx = strchr(ln, '\n');
-		if (nx)
-			*nx++ = 0;
-		else
-			nx = ln + strlen(ln);
+	for (char *rest = o, *ln; (ln = pkgdb_line(&rest));) {
 		if (!*ln)
 			continue;
 		if (n == cap) {

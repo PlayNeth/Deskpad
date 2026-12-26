@@ -53,6 +53,7 @@ long long pkgdb_download(const char *const *names, int n, int *count);
 /* what removing it would also take away (pacman -Rnsp): names, one per line; NULL when it can't be told */
 char *pkgdb_removes(const char *name);
 char *pkgdb_run(char *const argv[], int *status); /* (a quick query: its output, all of it) */
+char *pkgdb_line(char **rest);                    /* (the next line of such a text, cut off it; NULL: no more) */
 void pkgdb_strip_color(char *s);
 const char *pkgdb_helper(void);                   /* deskpad-packages-helper's path */
 int pkgdb_orphans(char ***out);                   /* pacman -Qdtq: unused dependencies; caller frees each & array */
