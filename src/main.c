@@ -882,6 +882,10 @@ static void on_client_message(XClientMessageEvent *e)
 			} else if (st == atoms[NET_WM_STATE_ABOVE]) {   /* (always on top: Task Manager's, for one) */
 				want = e->data.l[0] == 2 ? !c->above : e->data.l[0] == 1;
 				client_set_above(c, want);
+			} else if (st == atoms[NET_WM_STATE_DEMANDS_ATTENTION]) {   /* (Qt's way of asking, among others) */
+				want = e->data.l[0] == 2 ? !c->attention : e->data.l[0] == 1;
+				if (c != active || !want)
+					client_wants_attention(c, want);
 			}
 		}
 	}
@@ -1117,14 +1121,14 @@ static void handle(XEvent *e)
 				client_wants_attention(c, (wh->flags & XUrgencyHint) != 0);
 			if (wh)
 				XFree(wh);
+			client_update_hints(c);   /* (whether it takes the keyboard) */
 		} else if (e->xproperty.atom == atoms[MOTIF_WM_HINTS]) {
 			client_update_motif(c);
 		} else if (e->xproperty.atom == atoms[NET_WM_ICON]) {
 			client_update_icon(c);
 			frame_draw(c);
 			taskbar_draw();
-		} else if (e->xproperty.atom == XA_WM_NORMAL_HINTS || e->xproperty.atom == XA_WM_HINTS ||
-		           e->xproperty.atom == atoms[WM_PROTOCOLS]) {
+		} else if (e->xproperty.atom == XA_WM_NORMAL_HINTS || e->xproperty.atom == atoms[WM_PROTOCOLS]) {
 			client_update_hints(c);
 		} else if (e->xproperty.atom == atoms[DESKPAD_OWN_ALT])
 			frame_alt_grab(c);
