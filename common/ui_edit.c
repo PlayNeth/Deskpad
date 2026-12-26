@@ -511,7 +511,7 @@ static void pasted(const char *s, size_t len)
 	paste_into = NULL;
 	if (!s || !wd || !widget_alive(wd) || wd->disabled)
 		return;
-	char t[sizeof wd->text];
+	char t[sizeof wd->text + 4];   /* (a character more than there's ever room for: edit_insert cuts between two) */
 	int k = 0;
 	for (size_t i = 0; i < len && k < (int)sizeof t - 1; i++) {   /* (one line: line ends and tabs as spaces) */
 		unsigned char c = (unsigned char)s[i];
