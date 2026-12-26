@@ -641,12 +641,15 @@ int fs_trash(const char *path)
 	}
 	/* a free name in both folders: the .trashinfo is made first, exclusively, to claim it */
 	char name[1024], ipath[5400], fpath[5400];
-	int fd = -1;
+	int fd = -1, bl = (int)strlen(base);
+	if (bl > NAME_MAX - 15)   /* (room for ".9999" and ".trashinfo": its own name is in the record. Whole characters) */
+		for (bl = NAME_MAX - 15; bl > 1 && ((unsigned char)base[bl] & 0xc0) == 0x80;)
+			bl--;
 	for (int k = 1; k < 10000 && fd < 0; k++) {
 		if (k == 1)
-			snprintf(name, sizeof name, "%s", base);
+			snprintf(name, sizeof name, "%.*s", bl, base);
 		else
-			snprintf(name, sizeof name, "%s.%d", base, k);
+			snprintf(name, sizeof name, "%.*s.%d", bl, base, k);
 		snprintf(ipath, sizeof ipath, "%s/%s.trashinfo", info, name);
 		snprintf(fpath, sizeof fpath, "%s/%s", files, name);
 		if (taken(fpath))
@@ -674,8 +677,10 @@ int fs_trash(const char *path)
 	struct tm tm;
 	localtime_r(&now, &tm);
 	strftime(date, sizeof date, "%Y-%m-%dT%H:%M:%S", &tm);
-	if (dprintf(fd, "[Trash Info]\nPath=%s\nDeletionDate=%s\n", esc, date) < 0 || close(fd) != 0) {
-		int err = errno;
+	int written = dprintf(fd, "[Trash Info]\nPath=%s\nDeletionDate=%s\n", esc, date) >= 0, err = errno;
+	if (close(fd) != 0 && written)
+		written = 0, err = errno;
+	if (!written) {
 		unlink(ipath);
 		errno = err;
 		return -1;
@@ -732,7 +737,7 @@ static int read_trash_info(const char *trashed, char *orig, size_t on, char *whe
 	FILE *f = fopen(info, "r");
 	if (!f)
 		return -1;
-	char line[4400];
+	char line[12400];   /* (its path %-escaped, three bytes for one) */
 	int got = 0;
 	if (wn)
 		*when = 0;
@@ -760,7 +765,8 @@ static int read_trash_info(const char *trashed, char *orig, size_t on, char *whe
 				char *t2 = strrchr(top, '/');
 				if (t2 && !strcmp(t2 + 1, ".Trash"))
 					*t2 = 0;
-				snprintf(orig, on, "%.2047s/%.2047s", top, p);
+				if ((size_t)snprintf(orig, on, "%s/%s", top, p) >= on)
+					break;   /* (cut short, it'd be another place) */
 			}
 			got = 1;
 		} else if (!strncmp(line, "DeletionDate=", 13) && wn) {
