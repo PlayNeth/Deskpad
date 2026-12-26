@@ -25,6 +25,7 @@
 #define STATUS_H 20
 #define MAX_EVENTS 5000
 #define MAX_BOOTS 64
+#define MAX_TEXT 16384   /* (of what an event says) */
 
 typedef struct {
 	unsigned long long usec;   /* (when: microseconds since 1970) */
@@ -153,7 +154,7 @@ static int parse_event(const char *line, Event *ev)
 	p++;
 	memset(ev, 0, sizeof *ev);
 	ev->prio = 6, ev->pid = -1, ev->uid = -1;
-	char key[64], val[16384], comm[64] = "", ident[64] = "";
+	char key[64], val[MAX_TEXT], comm[64] = "", ident[64] = "";
 	char *msg = NULL;
 	while (*(p = skip_ws(p)) == '"') {
 		p = json_string(p, key, sizeof key);
@@ -235,7 +236,7 @@ static void fill_list(void)
 		return;
 	shown = ns;
 	nshown = 0;
-	char low[1024];
+	static char low[MAX_TEXT + 1024];   /* (letters may take another byte in lower case) */
 	for (int i = 0; i < nevs; i++) {
 		if (*want) {   /* (Find: in what it says, or where it's from) */
 			i18n_fold(evs[i].msg, low, sizeof low);
@@ -318,6 +319,9 @@ static void read_log(void)
 	argv[k++] = strdup("--no-pager");
 	argv[k++] = strdup("--reverse");
 	argv[k++] = strdup("--output=json");
+	/* (long messages too, which it leaves out otherwise; and no more of each event than what's read here) */
+	argv[k++] = strdup("--all");
+	argv[k++] = strdup("--output-fields=MESSAGE,PRIORITY,SYSLOG_IDENTIFIER,_COMM,_PID,_UID,_SYSTEMD_UNIT,_HOSTNAME");
 	if (asprintf(&argv[k++], "--lines=%d", MAX_EVENTS) < 0)
 		argv[k - 1] = NULL;
 	if (asprintf(&argv[k++], "--priority=%s", prio[level_c->value >= 0 && level_c->value < 4 ? level_c->value : 0]) < 0)
