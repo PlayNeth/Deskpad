@@ -285,6 +285,7 @@ try:
     check(wm.poll() is None, 'the desktop is gone')
     check(nt.poll() is None, 'deskpad-notify is gone')
 finally:
+    subprocess.run([WORK + '/state', 'end'])   # (it isn't the desktop's to take with it)
     for p in started[::-1]:
         end(p)
     if was is not None:
