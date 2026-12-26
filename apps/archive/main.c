@@ -92,8 +92,12 @@ const char *cache_dir(void)
 
 void quit(void)
 {
-	if (job)
+	/* (waited for: its done() removes what was half written; a change's then starts another, reading it again) */
+	for (int i = 0; job && i < 3; i++) {
 		job_cancel(job);
+		job_wait(&job, 5000);
+	}
+	ex_abandon();
 	if (*cache && strcmp(cache, "/tmp"))
 		rm_rf(cache);
 	ui_quit();

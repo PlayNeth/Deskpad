@@ -110,6 +110,13 @@ static void ex_finish(int ok)
 		after(ok);
 }
 
+/* the window closes (in the middle of a question, say): nothing half-done stays in the folder */
+void ex_abandon(void)
+{
+	rm_rf(ex.tmp);
+	ex.tmp[0] = 0;
+}
+
 static void ex_merge(int replace, void *arg)
 {
 	(void)arg;

@@ -43,6 +43,7 @@ void reload(void);
 
 /* extract.c */
 void ex_cancel(void);
+void ex_abandon(void);
 void ex_line(const char *line, void *arg);
 void extract(const int *sel, int n, const char *dest, int show, void (*after)(int ok));
 void xd_gone(UiWindow *uw);
