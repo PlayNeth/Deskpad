@@ -344,9 +344,10 @@ static void start(Dev *dv, int what, const char *cmd, const char *path)
 		char base[PATH_MAX];
 		snprintf(base, sizeof base, "%s", path);
 		char *dot = strrchr(base, '.'), *sl = strrchr(base, '/');
-		if (dot && (!sl || dot > sl))
+		if (dot && (!sl || dot > sl)) {   /* (a file without one, a Makefile, isn't what it makes) */
 			*dot = 0;
-		snprintf(dv->built, sizeof dv->built, "%s", base);
+			snprintf(dv->built, sizeof dv->built, "%s", base);
+		}
 	}
 	int fds[2] = {-1, -1}, master = -1;
 	char slave_name[128] = "";
