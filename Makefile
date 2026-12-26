@@ -292,8 +292,8 @@ $(TASKMGR_OBJ): apps/taskmgr/taskmgr.h common/bus.h common/i18n.h common/ui.h co
 # Media Player and Picture Viewer: FFmpeg (VA-API through it, its video processor through libavfilter), PulseAudio,
 # MIT-SHM, DRI3 (VA surfaces shown without copies); thumbnails with libpng
 FFMPEG_PKGS = libavformat libavcodec libavfilter libavutil libswscale libswresample
-deskpad-media: $(MEDIA_OBJ) common/bus.o common/thumbs.o common/exif.o | libdeskpad.so
-	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(MEDIA_OBJ) $(DESKPAD_LIB) common/bus.o common/thumbs.o common/exif.o $(LDLIBS) $(BUS_LIBS) $(shell pkg-config --libs $(FFMPEG_PKGS) libpulse-simple x11-xcb xcb-dri3) -lm
+deskpad-media: $(MEDIA_OBJ) common/bus.o common/thumbs.o common/checksum.o common/exif.o | libdeskpad.so
+	$(CC) $(DP_CFLAGS) $(CFLAGS) $(LDFLAGS) -pthread -o $@ $(MEDIA_OBJ) $(DESKPAD_LIB) common/bus.o common/thumbs.o common/checksum.o common/exif.o $(LDLIBS) $(BUS_LIBS) $(shell pkg-config --libs $(FFMPEG_PKGS) libpulse-simple x11-xcb xcb-dri3) -lm
 $(MEDIA_OBJ): DP_CFLAGS += $(shell pkg-config --cflags $(FFMPEG_PKGS) libpulse-simple x11-xcb xcb-dri3) -pthread
 
 # Movie Maker: FFmpeg reads and writes the files, PulseAudio plays the sound
@@ -412,7 +412,7 @@ common/bus.o $(CPL_OBJ) $(EXP_OBJ) $(NOTIFY_OBJ) $(POLKIT_OBJ) $(CONN_OBJ) $(TAS
 $(EXP_OBJ): DP_CFLAGS += -pthread
 common/bus.o: common/bus.h common/ui.h
 common/thumbs.o: DP_CFLAGS += -pthread
-common/thumbs.o: common/thumbs.h common/icons.h common/ui.h common/draw.h
+common/thumbs.o: common/thumbs.h common/checksum.h common/icons.h common/ui.h common/draw.h
 
 $(OBJ): src/deskpad.h common/draw.h common/font.h common/icons.h common/config.h common/i18n.h
 src/taskbar.o src/taskbar_groups.o src/taskbar_menus.o src/taskbar_draw.o src/taskbar_input.o: src/taskbar_internal.h
