@@ -1052,6 +1052,9 @@ int main(int argc, char **argv)
 	while (!quit && !x_lost) {
 		if (reload) {
 			reload = 0;
+			char was[sizeof cfg.def.name] = "";   /* (the layout in use, to go on with it: its place may have changed) */
+			if (active >= 0)
+				snprintf(was, sizeof was, "%s", cfg.layouts[active].name);
 			padcfg_load(&cfg);
 			if (!cfg.enabled)
 				break;   /* (turned off) */
@@ -1062,6 +1065,9 @@ int main(int argc, char **argv)
 			}
 			nfront = -1;
 			active = -1;
+			for (int i = 0; *was && i < cfg.nlayouts && active < 0; i++)
+				if (!strcmp(cfg.layouts[i].name, was))
+					active = i;
 			if (dpy)
 				front_changed();
 			apply_all();
