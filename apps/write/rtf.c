@@ -1347,7 +1347,7 @@ char *rtf_make(Doc *d, int from, int to, size_t *n)
 	/* what comes first is known only now: the fonts and colours there are */
 	say(&h, "{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0{\\fonttbl");
 	for (int i = 0; i < o.nfont; i++)
-		say(&h, "{\\f%d\\fnil\\fcharset0 %s;}", i, o.font[i]);
+		say(&h, "{\\f%d\\fnil\\fcharset0 ", i), letters(&h, o.font[i], (int)strlen(o.font[i])), say(&h, ";}");
 	say(&h, "}\n{\\colortbl ;");
 	for (int i = 0; i < o.ncolor; i++)
 		say(&h, "\\red%d\\green%d\\blue%d;", (int)(o.color[i] >> 16 & 255), (int)(o.color[i] >> 8 & 255), (int)(o.color[i] & 255));
