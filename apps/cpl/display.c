@@ -262,6 +262,38 @@ static void show_output(void)
 	show_dpi();
 }
 
+/* the displays' modes read again (Advanced added one, or took one away): what was picked here and not applied stays picked */
+void display_modes_changed(void)
+{
+	static Output now[MAX_OUTPUTS];
+	Output *o = cur();
+	if (!sheet || !o || confirm)
+		return;
+	int w = 0, h = 0, touched = mode_touched && o->nmodes, n = xrandr_query(now, MAX_OUTPUTS);
+	double rate = 0;
+	if (touched) {
+		const Mode *m = &o->modes[res_slider->value];
+		w = m->w, h = m->h;
+		rate = rate_combo->value >= 0 && rate_combo->value < m->nrates ? m->rates[rate_combo->value] : 0;
+	}
+	for (int i = 0; i < nouts; i++)
+		for (int k = 0; k < n; k++)
+			if (!strcmp(outs[i].name, now[k].name))
+				outs[i] = now[k];
+	show_output();
+	for (int i = 0; touched && i < o->nmodes; i++)
+		if (o->modes[i].w == w && o->modes[i].h == h) {
+			mode_touched = 1;
+			res_slider->value = i;
+			show_size_label();
+			show_rates();
+			for (int k = 0; k < o->modes[i].nrates; k++)
+				if (o->modes[i].rates[k] > rate - 0.005 && o->modes[i].rates[k] < rate + 0.005)
+					rate_combo->value = k;
+		}
+	ui_redraw(sheet->win);
+}
+
 static void res_moved(Widget *wd)
 {
 	mode_touched = 1;

@@ -12,6 +12,7 @@
 void tray_customize_open(void);   /* (Taskbar and Start Menu's Customize Notifications) */
 void taskbar_applet_open(void);
 void display_applet_open(void);
+void display_modes_changed(void);   /* (a display's modes are others now: the Settings tab lists them again) */
 void advdisplay_open(void);
 void edid_override_open(UiWindow *owner, const char *output);   /* edidoverride.c: Advanced > Monitor > Mode List */
 /* desktop_pages.c: Display > Background and Screen Saver (on those tabs), saved by the sheet's Apply */

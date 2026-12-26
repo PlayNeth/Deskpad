@@ -663,6 +663,7 @@ static void add_mode(Widget *w)
 	config_free(c);
 	fill_custom();
 	ui_redraw(sheet->win);
+	display_modes_changed();
 }
 
 static void remove_mode(Widget *w)
@@ -687,6 +688,7 @@ static void remove_mode(Widget *w)
 	config_free(c);
 	fill_custom();
 	ui_redraw(sheet->win);
+	display_modes_changed();
 }
 
 static void mode_list_clicked(Widget *w)
