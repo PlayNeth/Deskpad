@@ -330,7 +330,7 @@ void insert_break(void)
 		return;
 	edit_begin(doc, _("Page Break"));
 	if (chosen())
-		caret = anchor = text_delete(doc, text, first(), last());
+		take_out();
 	uint16_t k = pen();
 	caret = anchor = text_insert(doc, text, caret, "\n", 1, k);
 	edit_keep(doc, text, caret.p, 1);
@@ -351,7 +351,7 @@ void insert_field(int kind)
 	l.field = (uint16_t)kind, l.pic = l.drawn = l.note = 0, l.link = 0;
 	edit_begin(doc, _("Insert"));
 	if (chosen())
-		caret = anchor = text_delete(doc, text, first(), last());
+		take_out();
 	caret = anchor = text_insert(doc, text, caret, OBJECT, 3, doc_look(doc, &l));
 	para_at(caret.p)->look = k;
 	edit_end(doc);
@@ -407,7 +407,7 @@ void insert_picture(const void *data, size_t n)
 		return;
 	edit_begin(doc, _("Insert Picture"));
 	if (chosen())
-		caret = anchor = text_delete(doc, text, first(), last());
+		take_out();
 	Pos a = caret;
 	caret = text_insert(doc, text, caret, OBJECT, 3, doc_look(doc, &l));
 	para_at(caret.p)->look = k;

@@ -94,7 +94,7 @@ void to_number(int note)
 }
 
 /* what's chosen out; in cells of a table, each emptied and none taken away */
-static void take_out(void)
+void take_out(void)
 {
 	Pos a = first(), b = last();
 	if (cells_chosen()) {

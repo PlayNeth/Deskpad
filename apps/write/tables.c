@@ -71,7 +71,7 @@ static void table_within(int rows, int cols)
 	s.before = s.after = 40, s.line = 240, s.spacing = SP_TIMES, p.set = doc_set(doc, &s);
 	edit_begin(doc, _("Insert Table"));
 	if (chosen())
-		caret = anchor = text_delete(doc, text, first(), last());
+		take_out();
 	if (para_at(caret.p)->n && caret.at && caret.at < para_at(caret.p)->n)
 		caret = text_insert(doc, text, caret, "\n", 1, para_at(caret.p)->look);
 	const int inner = doc_text(doc), at = caret.p;
@@ -261,7 +261,7 @@ void table_insert(int rows, int cols)
 	uint16_t set = doc_set(doc, &s);
 	edit_begin(doc, _("Insert Table"));
 	if (chosen())
-		caret = anchor = text_delete(doc, text, first(), last());
+		take_out();
 	at = caret.p;
 	if (para_at(at)->n && caret.at && caret.at < para_at(at)->n)   /* (in the middle of a paragraph: between its halves) */
 		caret = text_insert(doc, text, caret, "\n", 1, para_at(at)->look), at = caret.p;

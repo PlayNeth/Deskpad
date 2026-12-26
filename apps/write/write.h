@@ -56,6 +56,7 @@ uint16_t pen(void);                      /* (how what's typed looks) */
 const Look *pen_look(void);              /* (the same, itself: good until another look's made) */
 void pen_set(uint16_t look);
 void type_text(const char *s, int n);
+void take_out(void);                     /* (what's chosen: within an edit) */
 void cut_chosen(const char *what);
 int typed(Widget *w, KeySym k, const char *s, int n, unsigned st);
 void copy(int cut);
