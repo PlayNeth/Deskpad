@@ -266,18 +266,7 @@ void news_fetch(void (*on_done)(const NewsItem *items, int n, int ok))
 			news_cb(parsed, 0, 0);
 		return;
 	}
-	char **argv = calloc(6, sizeof *argv);
-	if (argv) {
-		argv[0] = strdup("curl");
-		argv[1] = strdup("-fsSL");
-		argv[2] = strdup("--max-time");
-		argv[3] = strdup("10");
-		argv[4] = strdup(NEWS_URL);
-		if (!argv[0] || !argv[1] || !argv[2] || !argv[3] || !argv[4]) {
-			argv_free(argv);
-			argv = NULL;
-		}
-	}
+	char **argv = pkgdb_argv((const char *const[]){"curl", "-fsSL", "--max-time", "10", NEWS_URL, NULL});
 	news_job = argv ? job_run(argv, "/", NULL, 1, NULL, fetch_done, NULL) : NULL;
 	if (!news_job && news_cb)
 		news_cb(parsed, 0, 0);

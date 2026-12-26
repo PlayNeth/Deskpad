@@ -274,19 +274,13 @@ static void inst_draw(Surface *s, int i, int sel, int x, int y, int w, int h)
 	if (p->app && !sel)
 		text(s, tx, by, tw, ink, p->app, 0);
 	else if (!sel && p->desc) {   /* (a package that isn't a program: what it is, gray, after its name) */
-		if (!p->explicit_) {   /* (and that it came as a dependency) */
-			char t[300];
+		char t[300];
+		if (!p->explicit_)   /* (and that it came as a dependency) */
 			snprintf(t, sizeof t, "%s  (%s)", p->desc, _("dependency"));
-			text(s, tx, by, tw, ink, p->name, 0);
-			int nw = font_width(f, p->name, -1) + 8;
-			if (nw < tw)
-				text(s, tx + nw, by, tw - nw, dim, t, 0);
-		} else {
 		text(s, tx, by, tw, ink, p->name, 0);
 		int nw = font_width(f, p->name, -1) + 8;
 		if (nw < tw)
-			text(s, tx + nw, by, tw - nw, dim, p->desc, 0);
-		}
+			text(s, tx + nw, by, tw - nw, dim, p->explicit_ ? p->desc : t, 0);
 	} else
 		text(s, tx, by, tw, ink, title_of(p), sel);
 	if (!sel)
@@ -932,16 +926,6 @@ static void upd_show(void)
 	ui_redraw(win);
 }
 
-int has_text(const char *s)
-{
-	while (s && *s) {
-		if (*s != ' ' && *s != '\t' && *s != '\r' && *s != '\n')
-			return 1;
-		s++;
-	}
-	return 0;
-}
-
 static char *repo_said;   /* (the repositories' check, kept until the AUR's is in) */
 
 /* a check made within the last half hour (the tray icon's, or this window's last time) with no package changed
@@ -968,8 +952,7 @@ static int use_recent_check(void)
 static void aur_checked(int ok, const char *out, void *arg)
 {
 	(void)arg;
-	int st = check_job ? job_status(check_job) : 0;
-	int aur_ok = ok || (st == 1 && !has_text(out));
+	int aur_ok = pkgdb_check_ok(1, ok, check_job ? job_status(check_job) : 0, out);
 	if (!aur_ok)
 		upd_failed = 1;
 	if (!upd_failed)
@@ -987,9 +970,7 @@ static void aur_checked(int ok, const char *out, void *arg)
 static void repo_checked(int ok, const char *out, void *arg)
 {
 	(void)arg;
-	/* (checkupdates: 0 updates, 2 none, else it couldn't tell; pacman -Qu: 0 updates, 1 with no output none) */
-	int st = check_job ? job_status(check_job) : -1, cu = pkgdb_has("checkupdates");
-	upd_failed = !(ok || (cu ? st == 2 : (st == 1 && !has_text(out))));
+	upd_failed = !pkgdb_check_ok(0, ok, check_job ? job_status(check_job) : -1, out);
 	check_job = NULL;
 	pkgs_free(&updates);
 	if (!upd_failed)
@@ -998,14 +979,7 @@ static void repo_checked(int ok, const char *out, void *arg)
 	repo_said = strdup(out ? out : "");
 	upd_aur = 0;
 	if (pkgdb_has("yay")) {
-		char **argv = calloc(3, sizeof *argv);
-		if (argv) {
-			argv[0] = strdup("yay"), argv[1] = strdup("-Qua");
-			if (!argv[0] || !argv[1]) {
-				argv_free(argv);
-				argv = NULL;
-			}
-		}
+		char **argv = pkgdb_check_argv(1);
 		check_job = argv ? job_run(argv, "/", NULL, 1, NULL, aur_checked, NULL) : NULL;
 		if (!check_job)
 			aur_checked(0, "error", NULL);
@@ -1020,15 +994,7 @@ static void check_updates(void)
 		return;
 	upd_checked = 0;
 	pkgs_free(&updates);
-	char **argv = calloc(3, sizeof *argv);
-	if (argv) {   /* (checkupdates: against a fresh copy of the lists, without touching pacman's own) */
-		argv[0] = strdup(pkgdb_has("checkupdates") ? "checkupdates" : "pacman");
-		argv[1] = strdup(pkgdb_has("checkupdates") ? "--nocolor" : "-Qu");
-		if (!argv[0] || !argv[1]) {
-			argv_free(argv);
-			argv = NULL;
-		}
-	}
+	char **argv = pkgdb_check_argv(0);
 	check_job = argv ? job_run(argv, "/", NULL, 1, NULL, repo_checked, NULL) : NULL;
 	if (!check_job)
 		repo_checked(0, "", NULL);

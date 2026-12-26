@@ -856,14 +856,7 @@ void aur_review(const char *name, void (*go)(const char *name))
 	c->is_default = 1;
 	c->on_change = rv_cancel;
 	ui_show(rv);
-	char **argv = calloc(6, sizeof *argv);
-	if (argv) {
-		argv[0] = strdup("yay"), argv[1] = strdup("-Gp"), argv[2] = strdup("--"), argv[3] = strdup(name);
-		if (!argv[0] || !argv[1] || !argv[2] || !argv[3]) {
-			argv_free(argv);
-			argv = NULL;
-		}
-	}
+	char **argv = pkgdb_argv((const char *const[]){"yay", "-Gp", "--", name, NULL});
 	rv_job = argv ? job_run(argv, "/", NULL, 1, NULL, rv_got, NULL) : NULL;
 	if (!rv_job)
 		rv_got(0, "", NULL);

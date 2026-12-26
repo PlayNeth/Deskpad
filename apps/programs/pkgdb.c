@@ -67,6 +67,16 @@ int pkgdb_has(const char *prog)
 	return config_in_path(prog);
 }
 
+int has_text(const char *s)
+{
+	while (s && *s) {
+		if (*s != ' ' && *s != '\t' && *s != '\r' && *s != '\n')
+			return 1;
+		s++;
+	}
+	return 0;
+}
+
 void pkgdb_strip_color(char *s)   /* (ESC [ ... letter: gone) */
 {
 	char *o = strchr(s, '\033');   /* (libc's search, a vector at a time, to the first: mostly there's none) */
@@ -403,6 +413,35 @@ void pkgdb_fill_info(PkgList *l)
 }
 
 /* ---------- searching ---------- */
+
+char **pkgdb_argv(const char *const *words)
+{
+	int n = 0;
+	while (words[n])
+		n++;
+	char **argv = calloc((size_t)n + 1, sizeof *argv);
+	for (int i = 0; argv && i < n; i++)
+		if (!(argv[i] = strdup(words[i]))) {
+			argv_free(argv);
+			return NULL;
+		}
+	return argv;
+}
+
+char **pkgdb_check_argv(int aur)
+{
+	if (aur)
+		return pkgdb_argv((const char *const[]){"yay", "-Qua", NULL});
+	/* (checkupdates: against a fresh copy of the lists, without touching pacman's own) */
+	return pkgdb_argv(pkgdb_has("checkupdates") ? (const char *const[]){"checkupdates", "--nocolor", NULL}
+	                                            : (const char *const[]){"pacman", "-Qu", NULL});
+}
+
+int pkgdb_check_ok(int aur, int ok, int status, const char *out)
+{
+	/* (checkupdates: 0 updates, 2 none, else it couldn't tell; pacman -Qu and yay -Qua: 0 updates, 1 with no output none) */
+	return ok || (!aur && pkgdb_has("checkupdates") ? status == 2 : status == 1 && !has_text(out));
+}
 
 /* the words as pacman's search wants them: each a regular expression, so what would be read as one escaped */
 char **pkgdb_search_argv(const char *words, int aur)

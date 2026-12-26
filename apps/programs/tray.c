@@ -12,7 +12,6 @@
 
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
-#include <errno.h>
 #include <limits.h>
 #include <signal.h>
 #include <stdio.h>
@@ -20,7 +19,6 @@
 #include <string.h>
 #include <sys/inotify.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -222,8 +220,7 @@ static time_t local_db_time(void)
 static void aur_done(int ok, const char *out, void *arg)
 {
 	(void)arg;
-	int st = tjob ? job_status(tjob) : 0;
-	int aur_ok = ok || (st == 1 && !has_text(out));
+	int aur_ok = pkgdb_check_ok(1, ok, tjob ? job_status(tjob) : 0, out);
 	tjob = NULL;
 	int was_manual = manual_check;
 	manual_check = 0;
@@ -279,8 +276,7 @@ static void aur_done(int ok, const char *out, void *arg)
 static void repo_done(int ok, const char *out, void *arg)
 {
 	(void)arg;
-	int st = tjob ? job_status(tjob) : -1, cu = pkgdb_has("checkupdates");
-	repo_ok = ok || (cu ? st == 2 : (st == 1 && !has_text(out)));
+	repo_ok = pkgdb_check_ok(0, ok, tjob ? job_status(tjob) : -1, out);
 	tjob = NULL;
 	pkgs_free(&tnext);
 	if (!repo_ok) {
@@ -291,14 +287,7 @@ static void repo_done(int ok, const char *out, void *arg)
 	free(repo_text);
 	repo_text = strdup(out ? out : "");
 	if (pkgdb_has("yay")) {
-		char **argv = calloc(3, sizeof *argv);
-		if (argv) {
-			argv[0] = strdup("yay"), argv[1] = strdup("-Qua");
-			if (!argv[0] || !argv[1]) {
-				argv_free(argv);
-				argv = NULL;
-			}
-		}
+		char **argv = pkgdb_check_argv(1);
 		tjob = argv ? job_run(argv, "/", NULL, 1, NULL, aur_done, NULL) : NULL;
 		if (!tjob)
 			aur_done(0, "error", NULL);
@@ -318,15 +307,7 @@ static void start_check(void)
 		manual_check = 0;
 		return;
 	}
-	char **argv = calloc(3, sizeof *argv);
-	if (argv) {
-		argv[0] = strdup(pkgdb_has("checkupdates") ? "checkupdates" : "pacman");
-		argv[1] = strdup(pkgdb_has("checkupdates") ? "--nocolor" : "-Qu");
-		if (!argv[0] || !argv[1]) {
-			argv_free(argv);
-			argv = NULL;
-		}
-	}
+	char **argv = pkgdb_check_argv(0);
 	tjob = argv ? job_run(argv, "/", NULL, 1, NULL, repo_done, NULL) : NULL;
 	if (!tjob) {
 		if (manual_check && tray_win)
@@ -571,24 +552,6 @@ static int hook(XEvent *e)
 	return 1;
 }
 
-static void spawn_tray(int immediate)
-{
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			setsid();
-			if (immediate)
-				setenv("DESKPAD_TRAY_NOW", "1", 1);
-			execlp("deskpad-programs", "deskpad-programs", "--tray", (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		while (waitpid(p, NULL, 0) < 0 && errno == EINTR)
-			;
-}
-
 static void send_tray_ctrl(Display *d, Window cur, Atom ctrl, long code)
 {
 	XClientMessageEvent e = {.type = ClientMessage, .window = cur, .message_type = ctrl, .format = 32};
@@ -614,7 +577,9 @@ void tray_sync_setting(int mode)
 		send_tray_ctrl(d, cur, ctrl, 2);
 		return;
 	}
-	spawn_tray(1);
+	setenv("DESKPAD_TRAY_NOW", "1", 1);   /* (it checks at once, not a minute from now) */
+	sys_spawn((char *const[]){"deskpad-programs", "--tray", NULL});
+	unsetenv("DESKPAD_TRAY_NOW");
 }
 
 void tray_notify_updated(void)

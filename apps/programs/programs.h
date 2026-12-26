@@ -45,6 +45,11 @@ void pkgdb_fill_info(PkgList *l);                 /* each one's repository, vers
 /* a search's output (pacman -Ss, yay -Ssa) into the list; installed: what's on the computer, to mark */
 void pkgdb_parse_search(const char *out, PkgList *l, const PkgList *installed);
 void pkgdb_parse_updates(const char *out, PkgList *l, const char *repo);   /* "name old -> new" lines */
+/* a command's words, each malloc'd (argv_free); NULL when there's no memory */
+char **pkgdb_argv(const char *const *words);
+char **pkgdb_check_argv(int aur);                 /* what asks the repositories, or the AUR, for the updates there are... */
+int pkgdb_check_ok(int aur, int ok, int status, const char *out);   /* ...and whether it could tell */
+int has_text(const char *s);                      /* (more than spaces) */
 char **pkgdb_search_argv(const char *words, int aur);
 int pkgdb_has(const char *prog);                  /* (in $PATH) */
 int pkgdb_needs_restart(const char *name);        /* (the kernel, the graphics drivers, the C library...) */
@@ -118,8 +123,6 @@ typedef struct {
 } NewsItem;
 void news_fetch(void (*on_done)(const NewsItem *items, int n, int ok));
 void news_open_dialog(const NewsItem *items, int n);
-
-int has_text(const char *s);   /* (main.c: more than spaces) */
 
 /* tray.c: daily update check tray icon (deskpad-programs --tray) */
 enum { TRAY_ON_UPDATES = 0, TRAY_ALWAYS = 1, TRAY_HIDE = 2 };
