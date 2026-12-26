@@ -5,6 +5,7 @@
 #define _GNU_SOURCE
 #include "config.h"
 #include "i18n.h"
+#include "monitors.h"
 #include "pick.h"
 #include "sys.h"
 #include "ui.h"
@@ -136,6 +137,16 @@ static void frame(void *arg)
 	ui_timer(FRAME_MS, frame, NULL);
 }
 
+static int hook(XEvent *e)   /* (minimized: nothing's read until it's back) */
+{
+	if ((e->type == UnmapNotify || e->type == MapNotify) && e->xany.window == win->xwin) {
+		ui_timer_cancel(frame, NULL);
+		if (e->type == MapNotify)
+			frame(NULL);
+	}
+	return 0;
+}
+
 static void save_settings(void)
 {
 	char path[4096];
@@ -240,9 +251,8 @@ int main(int argc, char **argv)
 	zoom = zoom < 2 ? 2 : zoom > 9 ? 9 : zoom;
 	invert = config_bool(c, "magnifier", "invert", 0);
 	config_free(c);
-	int sw, sh;
-	ui_screen_size(&sw, &sh);
-	win = ui_window(_("Magnifier"), sw * 2 / 3, sh / 4 + BAR_H, 0);
+	MonRect m = mon_pointer(dpy);
+	win = ui_window(_("Magnifier"), dlx(m.w) * 2 / 3, dlx(m.h) / 4 + BAR_H, 0);
 	if (!win)
 		return 1;
 	ui_window_icon_named(win, "deskpad-magnifier");
@@ -269,9 +279,9 @@ int main(int argc, char **argv)
 	view->draw = draw_view;
 	view->keep_ltr = 1;   /* (the screen as it is, only bigger, in a window laid out right to left) */
 	layout(win);
-	XMoveWindow(dpy, win->xwin, (sw - win->w) / 2, 0);
+	XMoveWindow(dpy, win->xwin, m.x + (m.w - dpx(win->w)) / 2, m.y);
+	ui_event_hook(hook);
 	ui_show(win);
-	frame(NULL);
 	ui_run();
 	return 0;
 }
