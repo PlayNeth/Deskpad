@@ -35,7 +35,6 @@ static const char *pin_label(int pinned_now)
 	return pinned_now ? _("Remove from Quick Launch") : _("Add to Quick Launch");
 }
 
-/* a right-click on an app (in Programs, or a Quick Launch button): open it, or pin/unpin it */
 /* Send To > Desktop (create shortcut): the program's launcher copied to the desktop, trusted (it's the user's own
    doing), named as its file is ("firefox.desktop"; "firefox (2).desktop" when there's one) */
 static void ctx_send_desktop(const MenuItem *it)
@@ -55,11 +54,11 @@ static void ctx_send_desktop(const MenuItem *it)
 	FILE *in = fopen(src, "r");
 	int fd = in ? open(to, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0755) : -1;
 	FILE *out = fd >= 0 ? fdopen(fd, "w") : NULL;
-	char tb_buf[8192];
+	char chunk[8192];
 	size_t n;
 	int ok = in && out;
-	while (ok && (n = fread(tb_buf, 1, sizeof tb_buf, in)) > 0)
-		ok = fwrite(tb_buf, 1, n, out) == n;
+	while (ok && (n = fread(chunk, 1, sizeof chunk, in)) > 0)
+		ok = fwrite(chunk, 1, n, out) == n;
 	if (in)
 		fclose(in);
 	if (out)
@@ -72,6 +71,7 @@ static void ctx_send_desktop(const MenuItem *it)
 		chmod(to, 0755);   /* (trusted: opening it doesn't ask) */
 }
 
+/* a right-click on an app (in Programs, or a Quick Launch button): open it, or pin/unpin it */
 void tb_app_context(const char *id, const char *command, int x, int y)
 {
 	static MenuItem items[5], send[1];

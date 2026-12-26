@@ -108,7 +108,6 @@ static int on_close_at(const Level *l, int i, int x)
 	return i >= 0 && l->items[i].close && selectable(&l->items[i]) && x >= l->ix[i] + l->iw[i] - ARROW_W;
 }
 
-/* the deepest level under a root position, or -1 */
 /* the context menu open on top (its level, with its own submenus above it), or -1 */
 static int over_level(void)
 {
@@ -118,6 +117,7 @@ static int over_level(void)
 	return -1;
 }
 
+/* the deepest level under a root position, or -1 */
 static int level_at(int x, int y)
 {
 	for (int k = nlv - 1; k >= 0; k--)

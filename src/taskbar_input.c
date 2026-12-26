@@ -346,15 +346,15 @@ void taskbar_motion(XMotionEvent *e0)
 			return;
 		}
 		/* the tooltip: the program, its window's title, or how many windows it has */
-		static char tb_tip[300];
+		static char tip[300];
 		const Group *gr = &tb_groups[g];
 		if (gr->nwin == 1)
-			snprintf(tb_tip, sizeof tb_tip, "%s", gr->win[0]->title);
+			snprintf(tip, sizeof tip, "%s", gr->win[0]->title);
 		else if (gr->nwin > 1)
-			snprintf(tb_tip, sizeof tb_tip, P_("%s (%d window)", "%s (%d windows)", gr->nwin), tb_group_name(gr), gr->nwin);
+			snprintf(tip, sizeof tip, P_("%s (%d window)", "%s (%d windows)", gr->nwin), tb_group_name(gr), gr->nwin);
 		else
-			snprintf(tb_tip, sizeof tb_tip, "%s", tb_group_name(gr));
-		tb_tip_want(gr->key, tb_tip, e->x_root);
+			snprintf(tip, sizeof tip, "%s", tb_group_name(gr));
+		tb_tip_want(gr->key, tip, e->x_root);
 		return;
 	}
 	int q = tb_is_vertical() ? -1 : tb_ql_at(e->x, e->y);

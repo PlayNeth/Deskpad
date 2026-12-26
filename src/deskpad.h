@@ -199,7 +199,6 @@ extern int wm_title_h;
 extern int running;
 extern int scanning;   /* (the windows already there when Deskpad starts: being taken on) */
 
-/* power.c */
 /* screen.c: the resolutions set again at login (Display Properties'), and night light */
 void display_restore(void);
 void dpi_restore(void);              /* each display's DPI set again, and the main one's given to programs */
@@ -235,13 +234,13 @@ int power_handle(XEvent *e);          /* Keep Awake turned on or off (1: that wa
 void power_apply(void);              /* DPMS, from the settings */
 int power_tick(void);                /* the idle checks; ms until it wants to be called again */
 void power_end_session(const char *what);   /* logoff, poweroff, reboot: the windows closed first */
-int power_ending(void);
+int power_ending(void);              /* (the session is ending: windows going are no news) */
 /* bell.c: a program's bell plays the Default Beep sound */
 void bell_apply(void);     /* (as the sounds are set now) */
 void bell_restore(void);   /* (the X server's own beep back, when Deskpad ends) */
 int bell_handle(XEvent *e);
 void access_apply(void);         /* Accessibility Options' keyboard and mouse aids (access.c), as they're set now */
-int access_handle(XEvent *e);    /* (ToggleKeys: a lock key's light) */   /* (the session is ending: windows going are no news) */
+int access_handle(XEvent *e);    /* (ToggleKeys: a lock key's light) */
 void power_grab_keys(void);
 int power_key(KeySym k);             /* the power button, when it's to ask; 1: taken */
 
