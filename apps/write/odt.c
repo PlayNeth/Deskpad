@@ -278,12 +278,11 @@ static void style_part(In *in, Xml *x, int k, OStyle **s, int *list, int *lvl)
 			int deep = (v = xml_attr(x, "text:display-levels")) ? atoi(v) : 1, at = 0;
 			q->kind = !f || !*f ? N_NOTHING : *f == 'a' ? N_LOWER : *f == 'A' ? N_UPPER : *f == 'i' ? N_ROMAN : *f == 'I' ? N_BIG_ROMAN : N_DECIMAL;
 			q->from = (v = xml_attr(x, "text:start-value")) ? atoi(v) : 1;
-			at = snprintf(q->text, sizeof q->text, "%.6s", a ? a : "");
+			text_whole(q->text, 32, a ? a : "", a ? strlen(a) : 0), at = (int)strlen(q->text);
 			for (int i = *lvl - deep + 1; i <= *lvl; i++)
 				if (i >= 0 && at < (int)sizeof q->text - 4)
 					at += snprintf(q->text + at, sizeof q->text - (size_t)at, "%s%%%d", i > *lvl - deep + 1 && i ? "." : "", i + 1);
-			if (at < (int)sizeof q->text)
-				snprintf(q->text + at, sizeof q->text - (size_t)at, "%.6s", z ? z : "");
+			text_whole(q->text + at, sizeof q->text - (size_t)at, z ? z : "", z ? strlen(z) : 0);
 		}
 	} else if (*list > 0 && *lvl >= 0 && !strcmp(n, "style:list-level-properties")) {
 		ListLevel *q = &in->d->list[*list - 1].lv[*lvl];
@@ -1847,7 +1846,7 @@ static void lists_out(ZipOut *z, const Doc *d)
 			if (v->kind == N_BULLET)
 				zip_printf(z, "<text:list-level-style-bullet text:level=\"%d\"", k + 1), zip_attr(z, "text:bullet-char", *v->text ? v->text : "\xe2\x80\xa2");
 			else {
-				char pre[24] = "", suf[24] = "";
+				char pre[sizeof v->text] = "", suf[sizeof v->text] = "";
 				const char *a = strchr(v->text, '%'), *e = strrchr(v->text, '%');
 				int deep = 0;
 				for (const char *q = v->text; *q; q++)

@@ -13,7 +13,7 @@ typedef struct { int from, to, piece, npiece; float asc, h, w, skip; uint8_t bes
 typedef struct {
 	float width, height;
 	int nline, npiece, page, pages, names;   /* (page, pages, names: what its fields say) */
-	char label[32];
+	char label[96];
 	float label_x, label_w;
 	int rtl, fields, drawn, round, cut;   /* (drawn: it has shapes in it; round: it goes round something, where it is now; cut: it's a table in a cell, in as many parts as it can be cut in between pages) */
 	float sizes;                     /* (theirs, added up: when they change, so do its lines) */

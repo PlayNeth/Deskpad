@@ -42,7 +42,7 @@ typedef struct { char name[64], id[64]; Look look; Set set; int outline, used; }
 enum { ST_NORMAL, ST_TITLE, ST_SUBTITLE, ST_H1, ST_H2, ST_H3, ST_H4, ST_QUOTE, ST_OWN };
 
 enum { N_BULLET, N_DECIMAL, N_LOWER, N_UPPER, N_ROMAN, N_BIG_ROMAN, N_NOTHING };
-typedef struct { uint8_t kind; char text[24]; int32_t left, hang; int from; } ListLevel;   /* (text: "%1.", "%1.%2", or the bullet) */
+typedef struct { uint8_t kind; char text[64]; int32_t left, hang; int from; } ListLevel;   /* (text: "%1.", "%1.%2", or the bullet) */
 typedef struct { ListLevel lv[9]; } List;
 
 /* ---- paragraphs ---- */

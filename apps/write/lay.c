@@ -664,7 +664,7 @@ static float table_x(const Table *t, float room) { return t->align == A_CENTER ?
 static void table_rows(Doc *d, Text *b, const Table *t, int from, int end, int page, int *at, float *need)
 {
 	int k = from;
-	char label[32];
+	char label[sizeof ((Laid *)0)->label];
 	for (int r = 0; r < t->rows; r++) {
 		float h = (float)t->height[r] / 20;
 		at[r] = k;
@@ -776,7 +776,7 @@ static int block_table(Doc *d, Text *b, int i, float w, int page, Places *o, flo
 static float block(Doc *d, int text, float w, int page, Places *o)
 {
 	Text *t = &d->text[text];
-	char label[32];
+	char label[sizeof ((Laid *)0)->label];
 	float y = 0;
 	int own = 0;
 	static struct { int list, n[9]; } was[64];
@@ -1588,7 +1588,7 @@ static void place_all(Doc *d)
 			continue;
 		}
 		const Set *s = &d->set[p->set];
-		char label[32];
+		char label[sizeof ((Laid *)0)->label];
 		label_next(d, s, label, sizeof label);
 		Laid *l = laid(d, p, w, page, label);
 		if (s->breaks && (i > 0) && (y > top_of(page) || lay.body.nspot))
