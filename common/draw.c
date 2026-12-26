@@ -64,9 +64,21 @@ static void high_contrast(void)
 	C_INCAPTEXT = (RGB){255, 255, 255}, C_GRAYTEXT = (RGB){0, 255, 0};
 }
 
+/* the pressed-toggle checkerboard: white where x+y is even, face color otherwise */
+static void dither_make(void)
+{
+	XSetForeground(dpy, gc, pixel(C_FACE));
+	XFillRectangle(dpy, dither_tile, gc, 0, 0, 2, 2);
+	XSetForeground(dpy, gc, pixel(C_HILIGHT));
+	XDrawPoint(dpy, dither_tile, gc, 0, 0);
+	XDrawPoint(dpy, dither_tile, gc, 1, 1);
+}
+
 void draw_palette_reload(void)
 {
 	high_contrast();
+	dither_make();
+	XSetTile(dpy, tile_gc, dither_tile);   /* (given again: a server may have kept it as it was) */
 }
 
 void draw_init(Display *d, int screen)
@@ -80,13 +92,8 @@ void draw_init(Display *d, int screen)
 	mask_info(vis->green_mask, &gshift, &gbits);
 	mask_info(vis->blue_mask, &bshift, &bbits);
 	format = XRenderFindVisualFormat(dpy, vis);
-	/* the pressed-toggle checkerboard: white where x+y is even, face color otherwise */
 	dither_tile = XCreatePixmap(dpy, RootWindow(dpy, screen), 2, 2, (unsigned)DefaultDepth(dpy, screen));
-	XSetForeground(dpy, gc, pixel(C_FACE));
-	XFillRectangle(dpy, dither_tile, gc, 0, 0, 2, 2);
-	XSetForeground(dpy, gc, pixel(C_HILIGHT));
-	XDrawPoint(dpy, dither_tile, gc, 0, 0);
-	XDrawPoint(dpy, dither_tile, gc, 1, 1);
+	dither_make();
 	XGCValues v = {.fill_style = FillTiled, .tile = dither_tile};
 	tile_gc = XCreateGC(dpy, RootWindow(dpy, screen), GCFillStyle | GCTile, &v);
 }
