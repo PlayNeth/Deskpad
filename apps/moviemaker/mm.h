@@ -232,10 +232,12 @@ void trimmer_free(void);
 
 void mm_changed(const char *what);   /* (an edit made: undo kept beforehand by the caller; the title, the preview) */
 void mm_status(const char *s);
-void mm_play(int on);
-int mm_hw_decoding(void);   /* (Options > Use Hardware Decoding: for renders too) */   /* (playing from the cursor, the loop if it's on; or stopped) */
+/* a picture's w x h pixels, its rows `stride` pixels apart, put in a window's drawing at x, y */
+void mm_put(Surface *s, const uint32_t *px, int stride, int w, int h, int x, int y);
+void mm_play(int on);       /* (playing from the cursor, the loop if it's on; or stopped) */
+int mm_hw_decoding(void);   /* (Options > Use Hardware Decoding: for renders too) */
 int timeline_looping(void);
-const char *tc_format(double t, char *buf, size_t n);
-int mm_shortcut(KeySym sym, unsigned state);   /* (Ctrl's and Alt's keys, from another window: the editor's) */   /* ("00:00:09;18": hours, minutes, seconds, frames) */
+const char *tc_format(double t, char *buf, size_t n);   /* ("00:00:09;18": hours, minutes, seconds, frames) */
+int mm_shortcut(KeySym sym, unsigned state);   /* (Ctrl's and Alt's keys, from another window: the editor's) */
 
 #endif

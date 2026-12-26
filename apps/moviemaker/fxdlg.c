@@ -46,21 +46,6 @@ static const MmFrame *frame_for(int end)
 	return cache_thumb(work.path, t, PV_H);
 }
 
-static void put(Surface *s, const uint32_t *px, int w, int h, int x, int y)
-{
-	uint32_t *copy = malloc(sizeof *copy * (size_t)w * (size_t)h);
-	if (!copy)
-		return;
-	memcpy(copy, px, sizeof *copy * (size_t)w * (size_t)h);
-	XImage *im = XCreateImage(ui_display(), DefaultVisual(ui_display(), DefaultScreen(ui_display())), 24, ZPixmap, 0, (char *)copy,
-	                          (unsigned)w, (unsigned)h, 32, w * 4);
-	if (im) {
-		XPutImage(ui_display(), s->pm, draw_gc(), im, 0, 0, x, y, (unsigned)w, (unsigned)h);
-		im->data = NULL;
-		XDestroyImage(im);
-	}
-	free(copy);
-}
 
 /* the part a keyframe shows, in the picture's pixels at (fx, fy) fw x fh */
 static void region(int k, int fx, int fy, int fw, int fh, int *rx, int *ry, int *rw, int *rh)
@@ -103,7 +88,7 @@ static void draw_pv(Widget *w, Surface *s)
 					px[(size_t)y * (size_t)fw + x] = (p >> 2 & 0x3f3f3f) | 0xff000000u;
 				}
 	}
-	put(s, px, fw, fh, fx, fy);
+	mm_put(s, px, fw, fw, fh, fx, fy);
 	free(px);
 	if (kind == 0) {   /* (the other keyframe's part dotted, this one's outlined) */
 		XSetForeground(ui_display(), draw_gc(), pixel((RGB){255, 208, 0}));

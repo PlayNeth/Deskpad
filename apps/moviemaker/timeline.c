@@ -116,45 +116,10 @@ static double media_dur(const Event *e)   /* (how much of its file there is: INF
 
 /* ---------- drawing ---------- */
 
-static void put_px(Surface *s, const uint32_t *px, int w, int h, int x, int y, int cx0, int cx1)
+static void put_frame(Surface *s, const MmFrame *f, int x, int y, int cx0, int cx1)   /* (cut to cx0..cx1 sideways) */
 {
-	int sx = 0;   /* (cut to cx0..cx1 sideways) */
-	if (x < cx0)
-		sx = cx0 - x, w -= sx, x = cx0;
-	if (x + w > cx1)
-		w = cx1 - x;
-	if (w <= 0 || h <= 0)
-		return;
-	uint32_t *rows = malloc(sizeof *rows * (size_t)w * (size_t)h);
-	if (!rows)
-		return;
-	for (int r = 0; r < h; r++)
-		memcpy(rows + (size_t)r * (size_t)w, px + (size_t)r * (size_t)(w + sx) + sx, sizeof *rows * (size_t)w);
-	XImage *im = XCreateImage(ui_display(), DefaultVisual(ui_display(), DefaultScreen(ui_display())), 24, ZPixmap, 0, (char *)rows,
-	                          (unsigned)w, (unsigned)h, 32, w * 4);
-	if (im) {
-		XPutImage(ui_display(), s->pm, draw_gc(), im, 0, 0, x, y, (unsigned)w, (unsigned)h);
-		im->data = NULL;
-		XDestroyImage(im);
-	}
-	free(rows);
-}
-
-/* (the stride of px is its own w: put_px's copy works that out from the frame) */
-static void put_frame(Surface *s, const MmFrame *f, int x, int y, int cx0, int cx1)
-{
-	int sx = x < cx0 ? cx0 - x : 0, w = f->w - sx;
-	if (x + f->w > cx1)
-		w = cx1 - x - sx;
-	if (w <= 0)
-		return;
-	uint32_t *rows = malloc(sizeof *rows * (size_t)w * (size_t)f->h);
-	if (!rows)
-		return;
-	for (int r = 0; r < f->h; r++)
-		memcpy(rows + (size_t)r * (size_t)w, f->px + (size_t)r * (size_t)f->w + sx, sizeof *rows * (size_t)w);
-	put_px(s, rows, w, f->h, x + sx, y, cx0, cx1);
-	free(rows);
+	int sx = x < cx0 ? cx0 - x : 0, w = (x + f->w > cx1 ? cx1 - x : f->w) - sx;
+	mm_put(s, f->px + sx, f->w, w, f->h, x + sx, y);
 }
 
 static void draw_text(Surface *s, int x, int y, RGB c, const char *t, int bold)

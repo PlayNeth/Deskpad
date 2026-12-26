@@ -321,16 +321,6 @@ static void add_part(void)
 
 /* ---------- drawing ---------- */
 
-static void put_frame(Surface *s, const MmFrame *f, int x, int y)
-{
-	XImage *im = XCreateImage(ui_display(), DefaultVisual(ui_display(), DefaultScreen(ui_display())), 24, ZPixmap, 0,
-	                          (char *)f->px, (unsigned)f->w, (unsigned)f->h, 32, f->w * 4);
-	if (!im)
-		return;
-	XPutImage(ui_display(), s->pm, draw_gc(), im, 0, 0, x, y, (unsigned)f->w, (unsigned)f->h);
-	im->data = NULL;
-	XDestroyImage(im);
-}
 
 static int t_to_x(double t, int x, int w) { return dur > 0 ? x + (int)lround(t / dur * (w - 1)) : x; }
 
@@ -384,7 +374,7 @@ static void draw_pic(Widget *w, Surface *s)
 		return;
 	if (inf.has_video) {
 		if (shown && shown->w <= aw && shown->h <= ah)
-			put_frame(s, shown, x + (aw - shown->w) / 2, y + (ah - shown->h) / 2);
+			mm_put(s, shown->px, shown->w, shown->w, shown->h, x + (aw - shown->w) / 2, y + (ah - shown->h) / 2);
 		return;
 	}
 	/* (sound alone: its waveform, big, and what it is in the corner) */

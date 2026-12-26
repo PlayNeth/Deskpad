@@ -56,6 +56,20 @@ const char *tc_format(double t, char *buf, size_t n)
 	return buf;
 }
 
+void mm_put(Surface *s, const uint32_t *px, int stride, int w, int h, int x, int y)
+{
+	if (w <= 0 || h <= 0)
+		return;
+	Display *dp = ui_display();
+	XImage *im = XCreateImage(dp, DefaultVisual(dp, DefaultScreen(dp)), 24, ZPixmap, 0, (char *)px, (unsigned)w, (unsigned)h, 32,
+	                          stride * 4);
+	if (!im)
+		return;
+	XPutImage(dp, s->pm, draw_gc(), im, 0, 0, x, y, (unsigned)w, (unsigned)h);
+	im->data = NULL;   /* (the caller's) */
+	XDestroyImage(im);
+}
+
 void mm_status(const char *s)
 {
 	snprintf(status_text, sizeof status_text, "%s", s ? s : "");
@@ -554,15 +568,9 @@ static void draw_prev(Widget *w, Surface *s)
 	double pt;
 	const uint32_t *px = preview_pixels(&pw, &ph, &pt);
 	if (px && pw <= aw && ph <= ah) {
-		XImage *im = XCreateImage(ui_display(), DefaultVisual(ui_display(), DefaultScreen(ui_display())), 24, ZPixmap, 0,
-		                          (char *)px, (unsigned)pw, (unsigned)ph, 32, pw * 4);
-		if (im) {
-			draw_upright_begin(s, ax + (aw - pw) / 2, ay + (ah - ph) / 2, pw, ph);
-			XPutImage(ui_display(), s->pm, draw_gc(), im, 0, 0, ax + (aw - pw) / 2, ay + (ah - ph) / 2, (unsigned)pw, (unsigned)ph);
-			im->data = NULL;
-			XDestroyImage(im);
-			draw_upright(s, ax + (aw - pw) / 2, ay + (ah - ph) / 2, pw, ph);   /* (the frame the right way round) */
-		}
+		draw_upright_begin(s, ax + (aw - pw) / 2, ay + (ah - ph) / 2, pw, ph);
+		mm_put(s, px, pw, pw, ph, ax + (aw - pw) / 2, ay + (ah - ph) / 2);
+		draw_upright(s, ax + (aw - pw) / 2, ay + (ah - ph) / 2, pw, ph);   /* (the frame the right way round) */
 	}
 	/* (the details under it, as Vegas's) */
 	char l1[160], l2[160], fps[32], fr[32];
