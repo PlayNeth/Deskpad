@@ -74,7 +74,7 @@ static void swatch_draw(Widget *w, Surface *s)
 }
 static int swatch_event(Widget *w, XEvent *e)
 {
-	if (e->type == ButtonPress)
+	if (e->type == ButtonPress && e->xbutton.button == Button1)
 		palette_open(w->win, w->x, w->y + w->h, w == col_b ? _("Automatic") : _("None"), w == col_b ? now.color == AUTO_COLOR ? -1 : (int)now.color : now.back == AUTO_COLOR ? -1 : (int)now.back, w == col_b ? color_chosen : back_chosen);
 	return 1;
 }

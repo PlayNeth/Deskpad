@@ -711,6 +711,8 @@ int palette_event(XEvent *e)
 		UiWindow *w = pal.win;
 		pal.win = NULL;
 		ui_redraw(w);
+		if (e->xbutton.button != Button1)   /* (the wheel, the right one: only put away) */
+			return 1;
 		if (i == 40)
 			color_dialog(w, pal.now, pal.chosen);
 		else if (i > -2)
@@ -813,7 +815,9 @@ int sweep_event(XEvent *e)
 		sweep.r = r, sweep.c = c, ui_redraw(win);
 	if (e->type == ButtonPress || (e->type == ButtonRelease && r)) {
 		sweep_close(), ui_redraw(win);
-		if (r)
+		if (e->xbutton.button != Button1)   /* (the wheel, the right one: only put away) */
+			;
+		else if (r)
 			sweep.table(r, c);
 		else if (in)
 			sweep.another();
