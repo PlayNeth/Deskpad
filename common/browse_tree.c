@@ -7,7 +7,6 @@
 #include "config.h"
 #include "i18n.h"
 #include "recent.h"
-#include "sys.h"
 #include "toolband.h"
 
 #include <dirent.h>
@@ -202,29 +201,15 @@ static void computer_fill(void)
 	if (k)
 		k->disk = k->maybe_kids = 1;
 	kid_add(c, k);
-	FILE *fp = fopen("/proc/mounts", "r");
-	char line[2048];
-	while (fp && c->nkids < 32 && fgets(line, sizeof line, fp)) {
-		char dev[256], raw[1024], fs[128], mnt[1024];
-		if (sscanf(line, "%255s %1023s %127s", dev, raw, fs) != 3)
-			continue;
-		mount_unescape(raw, mnt, sizeof mnt);
-		if (!strcmp(mnt, "/") || !b_is_real_fs(fs, mnt))
-			continue;
-		int dup = 0;
-		for (int i = 0; i < c->nkids; i++)
-			dup |= !strcmp(c->kids[i]->path, mnt);
-		if (dup)
-			continue;
-		const char *b = strrchr(mnt, '/');
-		int removable = !strncmp(mnt, "/run/media/", 11) || !strncmp(mnt, "/media/", 7);
-		k = node_new(mnt, b && b[1] ? b + 1 : mnt, removable ? "drive-removable-media" : "drive-harddisk");
+	char mounts[MAX_MOUNTS - 1][1024];
+	int nm = b_mounts(mounts, MAX_MOUNTS - 1);
+	for (int i = 0; i < nm; i++) {
+		const char *mnt = mounts[i], *b = strrchr(mnt, '/');
+		k = node_new(mnt, b && b[1] ? b + 1 : mnt, b_is_removable(mnt) ? "drive-removable-media" : "drive-harddisk");
 		if (k)
 			k->disk = k->maybe_kids = 1;
 		kid_add(c, k);
 	}
-	if (fp)
-		fclose(fp);
 }
 
 /* ---- drawing ---- */

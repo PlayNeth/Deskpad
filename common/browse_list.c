@@ -34,7 +34,12 @@ static int push_entry(BrowseEntry **arr, int *n, int *cap, const BrowseEntry *e)
 	return 1;
 }
 
-int b_is_real_fs(const char *fstype, const char *mnt)
+int b_is_removable(const char *mnt)   /* (a disk plugged in, by where it's mounted) */
+{
+	return !strncmp(mnt, "/run/media/", 11) || !strncmp(mnt, "/media/", 7);
+}
+
+static int is_real_fs(const char *fstype, const char *mnt)
 {
 	static const char *const skip_fs[] = {
 	    "proc", "sysfs", "devtmpfs", "devpts", "tmpfs", "cgroup", "cgroup2", "pstore", "bpf",
@@ -47,11 +52,32 @@ int b_is_real_fs(const char *fstype, const char *mnt)
 			return 0;
 	if (!strcmp(mnt, "/"))
 		return 1;
-	if (!strncmp(mnt, "/run/media/", 11) || !strncmp(mnt, "/media/", 7) || !strncmp(mnt, "/mnt/", 5))
+	if (b_is_removable(mnt) || !strncmp(mnt, "/mnt/", 5))
 		return 1;
 	if (!strcmp(mnt, "/home"))
 		return 1;
 	return 0;
+}
+
+/* where the disks are mounted (but the root), each place once: how many */
+int b_mounts(char (*out)[1024], int max)
+{
+	FILE *f = fopen("/proc/mounts", "r");
+	char line[2048];
+	int n = 0;
+	while (f && n < max && fgets(line, sizeof line, f)) {
+		char dev[256], raw[1024], fs[128];
+		if (sscanf(line, "%255s %1023s %127s", dev, raw, fs) != 3)
+			continue;
+		mount_unescape(raw, out[n], sizeof out[n]);
+		int dup = !strcmp(out[n], "/") || !is_real_fs(fs, out[n]);
+		for (int i = 0; i < n && !dup; i++)
+			dup = !strcmp(out[i], out[n]);
+		n += !dup;
+	}
+	if (f)
+		fclose(f);
+	return n;
 }
 
 /* ---------- My Computer's disks that aren't mounted: listed too, and mounted when opened ---------- */
@@ -268,51 +294,20 @@ static void fill_computer(void)
 		free(root_e.path);
 	}
 
-	FILE *fp = fopen("/proc/mounts", "r");
-	if (fp) {
-		char line[2048];
-		while (fgets(line, sizeof line, fp)) {
-			char dev[256], mnt_raw[1024], fs[128];
-			if (sscanf(line, "%255s %1023s %127s", dev, mnt_raw, fs) != 3)
-				continue;
-			char mnt[1024];
-			mount_unescape(mnt_raw, mnt, sizeof mnt);
-			if (!strcmp(mnt, "/") || !b_is_real_fs(fs, mnt))
-				continue;
-			int dup = 0;
-			for (int i = 0; i < b_n; i++)
-				if (b_ents[i].path && !strcmp(b_ents[i].path, mnt))
-					dup = 1;
-			if (dup)
-				continue;
-			const char *sl = strrchr(mnt, '/');
-			const char *base = (sl && sl[1]) ? sl + 1 : mnt;
-			char label[512];
-			snprintf(label, sizeof label, "%.180s (%.300s)", base, mnt);
-			BrowseEntry e = {
-			    .name = strdup(label),
-			    .path = strdup(mnt),
-			    .dir = 1,
-			    .size = -1,
-			    .icon = (!strncmp(mnt, "/run/media/", 11) || !strncmp(mnt, "/media/", 7))
-			                ? "drive-removable-media"
-			                : "drive-harddisk",
-			};
-			snprintf(e.type_desc, sizeof e.type_desc, "%s",
-			         (!strncmp(mnt, "/run/media/", 11) || !strncmp(mnt, "/media/", 7))
-			             ? _("Removable Disk")
-			             : _("Local Disk"));
-			if (e.name && e.path) {
-				if (!push_entry(&b_ents, &b_n, &cap, &e)) {
-					free(e.name);
-					free(e.path);
-				}
-			} else {
-				free(e.name);
-				free(e.path);
-			}
+	char mounts[MAX_MOUNTS][1024];
+	int nm = b_mounts(mounts, MAX_MOUNTS);
+	for (int i = 0; i < nm; i++) {
+		const char *mnt = mounts[i], *sl = strrchr(mnt, '/');
+		int removable = b_is_removable(mnt);
+		char label[512];
+		snprintf(label, sizeof label, "%.180s (%.300s)", sl && sl[1] ? sl + 1 : mnt, mnt);
+		BrowseEntry e = {.name = strdup(label), .path = strdup(mnt), .dir = 1, .size = -1,
+		                 .icon = removable ? "drive-removable-media" : "drive-harddisk"};
+		snprintf(e.type_desc, sizeof e.type_desc, "%s", removable ? _("Removable Disk") : _("Local Disk"));
+		if (!e.name || !e.path || !push_entry(&b_ents, &b_n, &cap, &e)) {
+			free(e.name);
+			free(e.path);
 		}
-		fclose(fp);
 	}
 	fill_unmounted(&cap);
 }
@@ -728,24 +723,15 @@ static void search_gather(void)   /* (into b_ents) */
 	int qn = 0, qcap = 0, qi = 0;
 	const char *home = getenv("HOME");
 	/* where to look: the folder; everywhere: home, then the disks mounted */
-	const char *starts[34];
+	const char *starts[MAX_MOUNTS + 1];
 	int ns = 0;
-	char mounts[32][1024];
+	char mounts[MAX_MOUNTS][1024];
 	if (b_search_all) {
 		starts[ns++] = home && *home ? home : "/";
-		FILE *fp = fopen("/proc/mounts", "r");
-		char line[2048];
-		int nm = 0;
-		while (fp && nm < 32 && fgets(line, sizeof line, fp)) {
-			char dev[256], raw[1024], fs[128];
-			if (sscanf(line, "%255s %1023s %127s", dev, raw, fs) != 3)
-				continue;
-			mount_unescape(raw, mounts[nm], sizeof mounts[nm]);
-			if (strcmp(mounts[nm], "/") && strcmp(mounts[nm], "/home") && b_is_real_fs(fs, mounts[nm]))
-				starts[ns++] = mounts[nm++];
-		}
-		if (fp)
-			fclose(fp);
+		int nm = b_mounts(mounts, MAX_MOUNTS);
+		for (int i = 0; i < nm; i++)
+			if (strcmp(mounts[i], "/home"))
+				starts[ns++] = mounts[i];
 	} else
 		starts[ns++] = b_dir;
 	for (int k = 0; k < ns; k++) {

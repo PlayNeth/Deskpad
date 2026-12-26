@@ -96,7 +96,9 @@ void b_draw_ac(Widget *w, Surface *s);
 int b_ac_event(Widget *w, XEvent *e);
 void b_browse_fill(const char *select_name);
 void b_navigate_to(const char *dir, int record);
-int b_is_real_fs(const char *fstype, const char *mnt);
+#define MAX_MOUNTS 32
+int b_mounts(char (*out)[1024], int max);
+int b_is_removable(const char *mnt);
 void b_search_typed(Widget *w);
 void b_search_enter(Widget *w);
 void b_search_escape(Widget *w);
