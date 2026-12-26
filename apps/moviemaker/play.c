@@ -29,7 +29,8 @@ static int wake[2] = {-1, -1};
 /* playing */
 static MmOut *out;
 static Mixer *mixer;
-static int playing, looping;
+static int playing, looping, play_gen;   /* (play_gen: each start its own: a sound still being mixed for the last one doesn't
+                                            say where this one is) */
 static double play_from, mix_pos;  /* (where it started; where the mixer is: the sound thread's) */
 static double loop_a, loop_b;
 static double started;             /* (without a sound card: the clock is the computer's) */
@@ -97,8 +98,8 @@ static void pull(float *buf, int n, void *arg)
 {
 	(void)arg;
 	pthread_mutex_lock(&lock);
-	int on = playing;
-	double pos = mix_pos;
+	int on = playing, gen = play_gen, loop = looping && loop_b - loop_a >= 1.0 / MM_RATE;
+	double pos = mix_pos, la = loop_a, lb = loop_b;
 	Project *p = on ? snap_take() : NULL;
 	pthread_mutex_unlock(&lock);
 	if (!on || !p) {
@@ -114,10 +115,10 @@ static void pull(float *buf, int n, void *arg)
 	int done = 0;
 	while (done < n) {   /* (a loop's end: read up to it, then on from its start) */
 		int k = n - done;
-		if (looping && loop_b > loop_a && pos + (double)k / MM_RATE > loop_b) {
-			k = (int)((loop_b - pos) * MM_RATE);
+		if (loop && pos + (double)k / MM_RATE > lb) {
+			k = (int)((lb - pos) * MM_RATE);
 			if (k <= 0) {
-				pos = loop_a;
+				pos = la;
 				continue;
 			}
 		}
@@ -129,7 +130,8 @@ static void pull(float *buf, int n, void *arg)
 	}
 	pthread_mutex_lock(&lock);
 	snap_give(p);
-	mix_pos = pos;
+	if (gen == play_gen)
+		mix_pos = pos;
 	peaks[0] = pk[0] > peaks[0] ? pk[0] : peaks[0], peaks[1] = pk[1] > peaks[1] ? pk[1] : peaks[1];
 	pthread_mutex_unlock(&lock);
 }
@@ -268,15 +270,15 @@ static void tick(void *arg)
 void play_start(double from, int loop)
 {
 	play_stop();
+	pthread_mutex_lock(&lock);
 	looping = loop && P.loop_b > P.loop_a;
 	loop_a = P.loop_a, loop_b = P.loop_b;
 	if (looping && (from < loop_a || from >= loop_b))
 		from = loop_a;
 	if (!looping && from >= project_length())
 		from = 0;
-	pthread_mutex_lock(&lock);
 	play_from = mix_pos = from;
-	playing = 1;
+	playing = 1, play_gen++;
 	pthread_mutex_unlock(&lock);
 	if (out) {
 		mm_out_reset(out);
