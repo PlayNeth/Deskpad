@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """desktest.py PROGRAMS FOLDER XSERVER [PART...]: what's by the clock, used as it's meant to be, on an X server of its own:
+the Action Center's buttons,
 Keep Awake, the low disk space warning, the clock's seconds and the calendar's
 weeks; and Magnifier's Pick Color. Prints problems only."""
 import colorsys, datetime, os, re, subprocess, sys, time
@@ -127,6 +128,42 @@ def notify_gone():
         os.kill(pid, 9)
         until(lambda: not notify_pid(), 3)
     return pid
+
+
+# ---------- the Action Center's buttons ----------
+def center():
+    s = Session('[notifications]\nlow_disk = false\n')
+
+    def panel():
+        c = tray('deskpad-actioncenter')
+        click(c[0] + 8, c[1] + 8)
+        return until(lambda: next((w for w in windows().get('deskpad-actioncenter', []) if w[2] == 360), None)) or say('the Action Center did not open')
+
+    # (Network and All Settings, in the last row: each opens its window)
+    for what, at, cls in ('Network', 1, 'deskpad-connections'), ('All Settings', 3, 'deskpad-control'):
+        if not (p := panel()):
+            break
+        click(p[0] + 50 + 86 * at, p[1] + p[3] - 40)
+        if not window(cls, wide=200):
+            say(f'{what}: no window came up')
+    # (only the left button presses them)
+    if p := panel():
+        x, y = p[0] + 50 + 86 * 3, p[1] + p[3] - 40
+        box = (x - 40, y - 28, x + 40, y + 28)
+        run('xdotool', 'mousemove', x, y), time.sleep(0.4)
+        up = screen(box).tobytes()
+        for b, name in (3, 'right'), (2, 'middle'):
+            run('xdotool', 'mousedown', b), time.sleep(0.3)
+            if screen(box).tobytes() != up:
+                say(f'the {name} button presses All Settings down')
+            run('xdotool', 'mouseup', b), time.sleep(0.3)
+            if screen(box).tobytes() != up:
+                say(f'the {name} button let go of, All Settings stays down')
+        run('xdotool', 'mousedown', 1), time.sleep(0.3)
+        if screen(box).tobytes() == up:
+            say('the left button does not press All Settings down')
+        run('xdotool', 'mousemove', p[0] + 5, p[1] + 5, 'mouseup', 1, 'key', 'Escape')
+    s.end()
 
 
 # ---------- Keep Awake ----------
@@ -539,7 +576,7 @@ def pick(s, size, pic):
     m.kill(), m.wait()
 
 
-for f in awake, lowdisk, clock, picker:
+for f in center, awake, lowdisk, clock, picker:
     if not PARTS or f.__name__ in PARTS:
         part = f.__name__
         try:
