@@ -189,9 +189,19 @@ static void read_ip(Dev *d)
 	freeifaddrs(ifs);
 }
 
+/* (iwd says nothing when the signal changes: the strength in use read again now and then) */
+static void poll_signal(void *arg)
+{
+	(void)arg;
+	net_refresh();
+}
+
 void iwd_read(void)
 {
 	have_iwd = read_objects() == 0;
+	ui_timer_cancel(poll_signal, NULL);
+	if (have_iwd)
+		ui_timer(30000, poll_signal, NULL);
 	ndevs = 0;
 	nsaved = 0;
 	wifi_on = 0;
@@ -515,14 +525,6 @@ static int owner_changed(sd_bus_message *m, void *ud, sd_bus_error *err)
 	return 0;
 }
 
-/* (iwd says nothing when the signal changes: the strength in use read again now and then) */
-static void poll_signal(void *arg)
-{
-	(void)arg;
-	if (have_iwd)
-		net_refresh();
-	ui_timer(30000, poll_signal, NULL);
-}
 
 void iwd_watch(void)
 {
@@ -538,7 +540,6 @@ void iwd_watch(void)
 	                    NULL);
 	sd_bus_match_signal(b, NULL, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
 	                    "NameOwnerChanged", owner_changed, NULL);
-	ui_timer(30000, poll_signal, NULL);
 }
 
 void iwd_agent_start(void)

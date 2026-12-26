@@ -279,7 +279,7 @@ static void read_all(void)
 	if (!have_nm)
 		iwd_read();
 	else
-		have_iwd = 0;
+		have_iwd = 0;   /* (its timer, if it was there, reads once more and isn't set again) */
 	if (have_nm && (win || wifi_open())) {   /* (the windows': the tray needs none of this) */
 		read_actives();
 		if (saved_dirty)
