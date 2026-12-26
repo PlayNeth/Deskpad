@@ -62,6 +62,8 @@ const char *path_label(const char *path);
 const char *folder_name(void);
 int selected(int *out, int max);
 int can_paste(void);
+void close_window(void);
+void close_done(int ok);
 void save_prefs(void);
 void layout(UiWindow *uw);
 int shows_thumbs(int v);

@@ -871,10 +871,34 @@ void tree_picked(const char *path)
 		navigate(path, 1);
 }
 
+static int closing;   /* (put away: gone once the copy ends) */
+
+void close_window(void)
+{
+	if (!fs_busy()) {
+		ui_quit();
+		return;
+	}
+	closing = 1;   /* (the copy stops with the program: its box stays up, to cancel it by) */
+	XWithdrawWindow(ui_display(), win->xwin, DefaultScreen(ui_display()));
+}
+
+/* a copy or a move ended: the window goes with it now, or comes back, under what's being said of it */
+void close_done(int ok)
+{
+	if (!closing)
+		return;
+	closing = 0;
+	if (ok)
+		ui_quit();
+	else
+		XMapWindow(ui_display(), win->xwin);
+}
+
 static void closed(UiWindow *uw)
 {
 	(void)uw;
-	ui_quit();
+	close_window();
 }
 
 /* My Computer in Details: the free space as a bar (what's used filled), then the number */

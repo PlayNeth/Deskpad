@@ -362,7 +362,7 @@ void menu_chosen(UiWindow *uw, int id)
 	case M_DELETE_FOREVER: do_delete(1); break;
 	case M_RENAME: rename_selected(); break;
 	case M_PROPS: show_properties(); break;
-	case M_CLOSE: ui_quit(); break;
+	case M_CLOSE: close_window(); break;
 	case M_UNDO: undo_do(); break;
 	case M_CUT: do_cut_copy(1); break;
 	case M_COPY: do_cut_copy(0); break;

@@ -139,7 +139,7 @@ static void transfer_done(int ok, void *arg)
 	if (!ok && !prog_cancelled)
 		ui_message(_("Explorer"), _("Some of the files couldn't be copied or moved."));
 	if (prog_after)
-		prog_after(ok);
+		prog_after(ok || prog_cancelled);
 }
 
 static int xfer_go(char **paths, int n, const char *dir, int move, int was_cut, const unsigned char *acts,

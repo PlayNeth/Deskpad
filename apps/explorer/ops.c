@@ -80,10 +80,10 @@ void do_cut_copy(int cut)
 
 static void transfer_after(int ok)
 {
-	(void)ok;
 	undo_transfer_done();
 	load(1);
 	ui_damage(toolbar);
+	close_done(ok);
 }
 
 /* copies or moves into dir; was_cut: from the clipboard, cut */

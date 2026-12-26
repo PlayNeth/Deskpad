@@ -185,7 +185,7 @@ void tab_close(int k)
 	if (k < 0 || k >= ntabs)
 		return;
 	if (ntabs == 1) {   /* (the last one: the window goes, as it always did) */
-		ui_quit();
+		close_window();
 		return;
 	}
 	if (renaming >= 0)
