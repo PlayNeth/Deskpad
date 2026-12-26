@@ -199,7 +199,7 @@ void desk_make_links(char **paths, int n, const char *dir)
 		}
 		if (desk_paste_x >= 0 && desk_npending < 64) {
 			snprintf(desk_pending[desk_npending].name, sizeof desk_pending[0].name, "%s", name);
-			desk_pending[desk_npending].x = desk_paste_x + i * 0, desk_pending[desk_npending].y = desk_paste_y + i * CELL_H;
+			desk_pending[desk_npending].x = desk_paste_x, desk_pending[desk_npending].y = desk_paste_y + i * CELL_H;
 			desk_npending++;
 		}
 	}

@@ -251,11 +251,6 @@ static void add_special(int kind, const char *key, const char *label, const char
 	snprintf(it->type, sizeof it->type, "%s", "inode/directory");
 }
 
-static int trash_has_files(void)
-{
-	return fs_trash_has_files();
-}
-
 static void trash_poll(void *arg)
 {
 	(void)arg;
@@ -285,7 +280,7 @@ void desk_reload(void)
 	workarea();
 	desk_nitems = 0;
 	desk_focus = -1;
-	desk_trash_full = trash_has_files();
+	desk_trash_full = fs_trash_has_files();
 	/* (the special ones, by their own names when they've been renamed) */
 	char path[PATH_MAX];
 	config_path(path, sizeof path, "deskpad.conf");

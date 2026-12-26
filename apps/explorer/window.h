@@ -23,7 +23,7 @@ enum {
 };
 
 extern UiWindow *win;
-extern Widget *menubar, *toolbar, *addr, *go_btn, *addr_label, *pane, *list, *status, *rename_edit, *tree, *tabbar, *sbox;
+extern Widget *menubar, *toolbar, *addr, *addr_label, *pane, *list, *status, *rename_edit, *tree, *tabbar, *sbox;
 extern BFont *title_font;
 extern char cwd[PATH_MAX];
 extern Entry *ents;
@@ -69,7 +69,6 @@ void save_prefs(void);
 void layout(UiWindow *uw);
 int shows_thumbs(int v);
 void thumb_icons(void);
-const char *folder_name_of(const char *path);
 void select_names(char **names, int n);
 void load(int keep_selection);
 void set_title(void);

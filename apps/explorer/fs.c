@@ -1205,7 +1205,6 @@ static void child_readable(void *arg)
 static volatile sig_atomic_t cancelled;
 static long long done_bytes;
 static long now_ms_fs;
-static char partial[4096];   /* (the file being written, removed if we're stopped) */
 
 static void on_term(int sig)
 {
@@ -1247,7 +1246,6 @@ static int copy_file(const char *src, const char *dst, const struct stat *st, co
 		close(in);
 		return -1;
 	}
-	snprintf(partial, sizeof partial, "%s", dst);
 	report(name, 1);
 	int ok = 1, plain = 0;
 	static char buf[1 << 20];
@@ -1297,7 +1295,6 @@ static int copy_file(const char *src, const char *dst, const struct stat *st, co
 		ok = 0;
 	if (!ok)
 		unlink(dst);
-	partial[0] = 0;
 	return ok ? 0 : -1;
 }
 
@@ -1339,10 +1336,8 @@ static int gio_run(const char *what, const char *a, const char *b)
 
 static int gio_copy_file(const char *src, const char *dst, const struct stat *st, const char *name)
 {
-	snprintf(partial, sizeof partial, "%s", dst);
 	report(name, 1);
 	int r = gio_run("copy", src, dst);
-	partial[0] = 0;
 	if (r == -2)   /* (without gio: the ordinary way, which may still work) */
 		return copy_file(src, dst, st, name);
 	if (r != 0) {   /* (what was half written, gone: as copy_file leaves nothing behind) */
@@ -1539,8 +1534,6 @@ static int run_transfer(char **paths, int n, const char *dir, int move, const un
 			continue;
 		if (copy_tree(paths[i], dest) != 0) {
 			failed = 1;
-			if (cancelled && partial[0])
-				unlink(partial);
 			continue;
 		}
 		if (move)   /* (moved to another disk: copied, then the original deleted) */

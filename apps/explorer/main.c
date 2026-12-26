@@ -28,7 +28,7 @@
 #define STATUS_H 20
 
 UiWindow *win;
-Widget *menubar, *toolbar, *addr, *go_btn, *addr_label, *pane, *list, *status, *rename_edit, *tree, *tabbar, *sbox;
+Widget *menubar, *toolbar, *addr, *addr_label, *pane, *list, *status, *rename_edit, *tree, *tabbar, *sbox;
 BFont *title_font;
 
 char cwd[PATH_MAX];
@@ -271,11 +271,6 @@ void thumb_icons(void)
 	}
 }
 
-const char *folder_name_of(const char *path)
-{
-	return path_label(path);
-}
-
 static int by_name(const void *a, const void *b)
 {
 	return strcmp(*(char *const *)a, *(char *const *)b);
@@ -355,7 +350,7 @@ void load(int keep_selection)
 			const char *slash = strrchr(ents[i].path, '/');
 			int dl = slash ? (int)(slash - ents[i].path) : 0;
 			if (!strncmp(ents[i].path, cwd, rl) && (ents[i].path[rl] == '/' || !ents[i].path[rl]) && dl >= (int)rl) {
-				const char *top = folder_name_of(cwd);
+				const char *top = path_label(cwd);
 				int tl = (int)strnlen(top, NAME_MAX), room = (int)sizeof orig - 1 - tl, rest = dl - (int)rl;
 				snprintf(orig, sizeof orig, "%.*s%.*s", tl, top, rest < room ? rest : room, ents[i].path + rl);
 			} else
@@ -1019,9 +1014,6 @@ int main(int argc, char **argv)
 	addr->on_activate = address_go;
 	addr->on_escape = address_escape;
 	addr->lead = 20;
-	go_btn = ui_add(win, UI_BUTTON, 0, 0, 0, 0, _("Go"));
-	go_btn->on_change = address_go;
-	go_btn->hidden = 1;
 	sbox = ui_add(win, UI_EDIT, 0, 0, 0, 0, "");
 	sbox->lead = 18;
 	snprintf(sbox->icon_name, sizeof sbox->icon_name, "system-search");

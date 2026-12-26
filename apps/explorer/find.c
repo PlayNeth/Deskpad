@@ -48,7 +48,7 @@ void search_hint_set(void)
 {
 	if (!sbox)
 		return;
-	snprintf(search_hint, sizeof search_hint, _("Search %s"), in_computer ? _("My Computer") : folder_name_of(cwd));
+	snprintf(search_hint, sizeof search_hint, _("Search %s"), in_computer ? _("My Computer") : path_label(cwd));
 	sbox->hint = search_hint;
 	sbox->disabled = in_computer || in_trash;   /* (files are searched for in folders) */
 	ui_damage(sbox);
