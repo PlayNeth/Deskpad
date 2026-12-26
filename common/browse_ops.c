@@ -1,11 +1,16 @@
 /* The file dialog: renaming in place, New Folder, deleting to the Trash, and picking: opening, saving, the menus
  * and the keys. */
+#define _GNU_SOURCE   /* (renameat2) */
 #include "browse_internal.h"
+#include "config.h"
 #include "i18n.h"
+#include "util.h"
 
 #include <X11/keysym.h>
 #include <ctype.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -123,66 +128,108 @@ void b_create_new_folder(void)
 		start_rename(b_list->value);
 }
 
+/* a folder that's there or can be made, the user's own (or root's, on a disk mounted without our uid), and no link: what's
+   thrown away isn't sent somewhere else */
+static int own_dir(const char *p)
+{
+	struct stat st;
+	if (mkdir(p, 0700) != 0 && errno != EEXIST)
+		return 0;
+	return lstat(p, &st) == 0 && S_ISDIR(st.st_mode) && (st.st_uid == getuid() || st.st_uid == 0) && access(p, W_OK | X_OK) == 0;
+}
+
+/* the Trash of the disk a file's on (abs: its whole path), at the top of it: .Trash/UID, where the administrator made
+   .Trash, else .Trash-UID; top: how much of the path the disk's top is. 0 when there is one */
+static int disk_trash(const char *abs, dev_t dev, char *out, size_t n, size_t *top)
+{
+	char p[2048];
+	struct stat st;
+	snprintf(p, sizeof p, "%s", abs);
+	size_t len = 0;
+	for (char *sl; (sl = strrchr(p, '/'));) {   /* (up to the last folder that's still on it) */
+		*sl = 0;
+		if (stat(*p ? p : "/", &st) != 0 || st.st_dev != dev)
+			break;
+		len = (size_t)(sl - p);
+		if (!len)
+			break;
+	}
+	*top = len;
+	snprintf(out, n, "%.*s/.Trash", (int)len, abs);
+	if (lstat(out, &st) == 0 && S_ISDIR(st.st_mode) && (st.st_mode & S_ISVTX)) {
+		snprintf(out, n, "%.*s/.Trash/%u", (int)len, abs, (unsigned)getuid());
+		if (own_dir(out))
+			return 0;
+	}
+	snprintf(out, n, "%.*s/.Trash-%u", (int)len, abs, (unsigned)getuid());
+	return own_dir(out) ? 0 : -1;
+}
+
 int file_trash(const char *path)
 {
 	const char *dh = getenv("XDG_DATA_HOME"), *home = getenv("HOME");
-	char tdir[1024], fdir[1100], idir[1100];
+	char dir[2048], real[PATH_MAX], abs[2048], trash[2200], sub[2300];
+	struct stat st, ts;
+	/* (its whole path: the folder's links undone, a link itself kept as the link it is) */
+	const char *base = path_name(path);
+	snprintf(dir, sizeof dir, "%.*s", (int)(base - path), path);
+	if (!realpath(*dir ? dir : ".", real) ||
+	    snprintf(abs, sizeof abs, "%s/%s", strcmp(real, "/") ? real : "", base) >= (int)sizeof abs || lstat(abs, &st) != 0)
+		return -1;
 	if (dh && *dh)
-		snprintf(tdir, sizeof tdir, "%s/Trash", dh);
+		snprintf(trash, sizeof trash, "%s/Trash", dh);
 	else if (home && *home)
-		snprintf(tdir, sizeof tdir, "%s/.local/share/Trash", home);
+		snprintf(trash, sizeof trash, "%s/.local/share/Trash", home);
 	else
 		return -1;
-	snprintf(fdir, sizeof fdir, "%s/files", tdir);
-	snprintf(idir, sizeof idir, "%s/info", tdir);
-	mkdir(tdir, 0700);
-	mkdir(fdir, 0700);
-	mkdir(idir, 0700);
-	const char *base = strrchr(path, '/');
-	base = base ? base + 1 : path;
-	char tname[512], dst[2048], info[2048];
-	struct stat st;
-	int found_slot = 0;
-	for (int k = 0; k < 1000; k++) {
-		if (k == 0)
-			snprintf(tname, sizeof tname, "%.480s", base);
-		else
-			snprintf(tname, sizeof tname, "%.480s.%d", base, k);
-		snprintf(dst, sizeof dst, "%s/%s", fdir, tname);
-		snprintf(info, sizeof info, "%s/%s.trashinfo", idir, tname);
-		if (lstat(dst, &st) != 0 && lstat(info, &st) != 0) {
-			found_slot = 1;
-			break;
-		}
-	}
-	if (!found_slot)
+	size_t top = 0;   /* (what the note of where it was leaves out: on another disk, it's from its top) */
+	if (config_make_dirs(trash, 0700, 0700) != 0)
 		return -1;
-	FILE *fp = fopen(info, "w");
-	if (fp) {
-		time_t now = time(NULL);
-		struct tm tm;
-		localtime_r(&now, &tm);
-		char dt[32];
-		strftime(dt, sizeof dt, "%Y-%m-%dT%H:%M:%S", &tm);
-		fprintf(fp, "[Trash Info]\nPath=");
-		for (const unsigned char *p = (const unsigned char *)path; *p; p++) {
-			if (isalnum(*p) || *p == '/' || *p == '-' || *p == '_' || *p == '.' || *p == '~')
-				fputc(*p, fp);
-			else
-				fprintf(fp, "%%%02X", *p);
-		}
-		fprintf(fp, "\nDeletionDate=%s\n", dt);
-		fclose(fp);
+	if (stat(trash, &ts) != 0 || ts.st_dev != st.st_dev) {
+		if (disk_trash(abs, st.st_dev, trash, sizeof trash, &top) != 0)
+			return -1;
+		top++;
 	}
-	if (rename(path, dst) == 0)
+	snprintf(sub, sizeof sub, "%s/files", trash);
+	int ok = own_dir(sub);
+	snprintf(sub, sizeof sub, "%s/info", trash);
+	if (!ok || !own_dir(sub))
+		return -1;
+	/* a name free in both folders: the note's made first, and only if there's none, which claims it */
+	char dst[2600], info[2600];
+	int fd = -1;
+	for (int k = 0; k < 1000 && fd < 0; k++) {
+		char num[16] = "";
+		if (k)
+			snprintf(num, sizeof num, ".%d", k);
+		snprintf(dst, sizeof dst, "%s/files/%s%s", trash, base, num);
+		snprintf(info, sizeof info, "%s/info/%s%s.trashinfo", trash, base, num);
+		if (lstat(dst, &ts) == 0)
+			continue;
+		if ((fd = open(info, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600)) < 0 && errno != EEXIST)
+			return -1;
+	}
+	FILE *fp = fd >= 0 ? fdopen(fd, "w") : NULL;
+	if (!fp)
+		return -1;
+	time_t now = time(NULL);
+	struct tm tm;
+	localtime_r(&now, &tm);
+	char dt[32];
+	strftime(dt, sizeof dt, "%Y-%m-%dT%H:%M:%S", &tm);
+	fprintf(fp, "[Trash Info]\nPath=");
+	for (const unsigned char *p = (const unsigned char *)abs + top; *p; p++) {
+		if (isalnum(*p) || strchr("/-_.~", *p))
+			fputc(*p, fp);
+		else
+			fprintf(fp, "%%%02X", *p);
+	}
+	fprintf(fp, "\nDeletionDate=%s\n", dt);
+	int bad = ferror(fp);
+	if ((fclose(fp) | bad) == 0 && rename(abs, dst) == 0)
 		return 0;
 	int err = errno;
 	unlink(info);
-	if (err == EXDEV) {
-		if (stat(path, &st) == 0 && S_ISDIR(st.st_mode))
-			return rmdir(path);
-		return unlink(path);
-	}
 	errno = err;
 	return -1;
 }
