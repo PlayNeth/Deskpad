@@ -627,13 +627,12 @@ static void conn_clicked(Widget *w)
 		bus_call_async(BLUEZ, d->path, DEVICE, d->connected ? "Disconnect" : "Connect", bt_done, NULL, "");
 }
 
-static char removing[128];
-
 static void remove_answered(int yes, void *arg)
 {
-	(void)arg;
-	if (yes && *adapter && *removing)
-		bus_call_async(BLUEZ, adapter, ADAPTER, "RemoveDevice", bt_done, NULL, "o", removing);
+	char *path = arg;
+	if (yes && *adapter)
+		bus_call_async(BLUEZ, adapter, ADAPTER, "RemoveDevice", bt_done, NULL, "o", path);
+	free(path);
 }
 
 static void remove_clicked(Widget *w)
@@ -644,8 +643,9 @@ static void remove_clicked(Widget *w)
 		return;
 	char t[300];
 	snprintf(t, sizeof t, _("Remove %s? To use it again, it has to be paired again."), d->name);
-	snprintf(removing, sizeof removing, "%s", d->path);
-	ui_confirm(_("Bluetooth Devices"), t, "dialog-question", _("Yes"), _("No"), remove_answered, NULL);
+	char *path = strdup(d->path);   /* (each question its own device) */
+	if (path)
+		ui_confirm(_("Bluetooth Devices"), t, "dialog-question", _("Yes"), _("No"), remove_answered, path);
 }
 
 static void props_clicked(Widget *w)
