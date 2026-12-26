@@ -299,6 +299,10 @@ void client_update_icon(Client *c);
 void client_icons_changed(Window w);   /* (tells one of Deskpad's windows) */
 void client_app(Client *c);          /* (re)works out app_id and group_key when the app list changed */
 void client_constrain(Client *c, int *w, int *h);
+static inline int client_fixed_size(const Client *c)   /* (its smallest is its largest: it can't be sized or maximized) */
+{
+	return c->maxw && c->maxw == c->minw && c->maxh == c->minh;
+}
 void clients_update_ewmh(void);
 void clients_uncovering(int on);      /* one of our menus is about to go from over them (0: it's gone): see the function */
 void focus_next(int dir);            /* Alt+Tab */

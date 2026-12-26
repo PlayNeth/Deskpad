@@ -161,7 +161,7 @@ int place_restore(Client *c, int user_placed, int *maximize)
 	config_free(cf);
 	if (n < 4 || w < 1 || h < 1)
 		return 0;
-	int fixed = c->maxw && c->maxw == c->minw && c->maxh == c->minh;
+	int fixed = client_fixed_size(c);
 	if (!fixed) {   /* (a window of one size keeps it) */
 		client_constrain(c, &w, &h);
 		c->w = w, c->h = h;

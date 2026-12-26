@@ -127,7 +127,7 @@ void frame_draw(Client *c)
 		int by = L_BTN_Y;
 		fill(pm, bx[i], by, L_BTN_W, L_BTN_H, C_FACE);
 		bevel(pm, bx[i], by, L_BTN_W, L_BTN_H, down ? BEVEL_PRESSED : BEVEL_RAISED);
-		int disabled = kind[i] == HIT_MAX && c->maxw && c->maxw == c->minw && c->maxh == c->minh;
+		int disabled = kind[i] == HIT_MAX && client_fixed_size(c);
 		if (disabled) {   /* the embossed gray of a disabled control */
 			glyph(pm, kind[i], bx[i] + 1, by + 1, c->maximized, C_HILIGHT);
 			glyph(pm, kind[i], bx[i], by, c->maximized, C_SHADOW);
@@ -180,7 +180,7 @@ int frame_hit(Client *c, int px, int py)
 	for (int i = 0; i < n; i++)
 		if (cx >= bx[i] && cx < bx[i] + L_BTN_W && y >= L_BTN_Y && y < L_BTN_Y + L_BTN_H)
 			return kind[i];
-	if (!c->maximized && !(c->maxw && c->maxw == c->minw && c->maxh == c->minh)) {
+	if (!c->maximized && !client_fixed_size(c)) {
 		int edge = 0;
 		if (py < BORDER)
 			edge |= HIT_N;
@@ -332,7 +332,7 @@ void frame_button_press(Client *c, XButtonEvent *e)
 			begin_drag(c, HIT_TITLE, e->x_root, e->y_root, e->time);   /* (moved from wherever it was taken) */
 			return;
 		}
-		if (e->button == Button3 && !c->maximized && !(c->maxw && c->maxw == c->minw && c->maxh == c->minh)) {
+		if (e->button == Button3 && !c->maximized && !client_fixed_size(c)) {
 			int l, r, t, b;   /* (sized from the corner nearest the pointer) */
 			frame_extents(c, &l, &r, &t, &b);
 			int fx = e->x_root - (c->x - l), fy = e->y_root - (c->y - t);
@@ -399,7 +399,7 @@ void frame_moveresize(Client *c, int x_root, int y_root, long direction)
 	int hit;
 	if (direction == 8)
 		hit = HIT_TITLE;
-	else if (direction >= 0 && direction < 8 && !(c->maxw && c->maxw == c->minw && c->maxh == c->minh))
+	else if (direction >= 0 && direction < 8 && !client_fixed_size(c))
 		hit = edges[direction];
 	else
 		return;
@@ -441,7 +441,7 @@ static int on_a_monitor(int x, int y)
    the next: the pointer only passes there): the outline shown */
 static void snap_track(Client *c, int x, int y)
 {
-	int fixed = c->dialog || (c->maxw && c->maxw == c->minw && c->maxh == c->minh);
+	int fixed = c->dialog || client_fixed_size(c);
 	int m = monitor_at(x, y), mx, my, mw, mh, snap = 0;
 	monitor_rect(m, &mx, &my, &mw, &mh);
 	if (settings.snap && !drag.keyboard && !fixed) {
@@ -629,7 +629,7 @@ static void keyboard_edge_point(Client *c, int *x, int *y)
 void frame_keyboard(Client *c, int size)
 {
 	if (!c || drag.c || c->maximized || c->fullscreen || c->iconic ||
-	    (size && (c->dialog || (c->maxw && c->maxw == c->minw && c->maxh == c->minh))))
+	    (size && (c->dialog || client_fixed_size(c))))
 		return;
 	if (!cursors[14])
 		cursors[14] = XCreateFontCursor(dpy, XC_fleur);

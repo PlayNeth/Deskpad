@@ -574,7 +574,7 @@ static void keep_on_screen(int *x, int *y, int w, int h, int decorated)
  * window, whose place is remembered */
 static int small_fry(const Client *c)
 {
-	return c->dialog || (c->maxw && c->maxw == c->minw && c->maxh && c->maxh == c->minh);
+	return c->dialog || client_fixed_size(c);
 }
 
 /* a new window's place: where it asked; else, on the monitor the pointer is on (where it was started from), in the
@@ -1074,7 +1074,7 @@ static void maximized_geometry(Client *c)
 
 void client_toggle_max(Client *c)
 {
-	if (!c || c->dialog || c->fullscreen || (c->maxw && c->maxw == c->minw && c->maxh == c->minh))
+	if (!c || c->dialog || c->fullscreen || client_fixed_size(c))
 		return;
 	sound_event(c->maximized ? "restore" : "maximize");
 	if (c->maximized) {
@@ -1117,7 +1117,7 @@ static void snapped_geometry(Client *c, int side, int m)
 
 void client_snap(Client *c, int side, int m)
 {
-	if (!c || c->dialog || c->fullscreen || (c->maxw && c->maxw == c->minw && c->maxh == c->minh))
+	if (!c || c->dialog || c->fullscreen || client_fixed_size(c))
 		return;
 	if (side == SNAP_NONE) {   /* back where it was */
 		if (!c->snapped)

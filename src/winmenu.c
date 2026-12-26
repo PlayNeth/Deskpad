@@ -144,7 +144,7 @@ void winmenu_open(Client *c, int x, int y, int from_taskbar)
 	if (!c)
 		return;
 	menu_client = c;
-	int fixed = c->dialog || (c->maxw && c->maxw == c->minw && c->maxh == c->minh);
+	int fixed = c->dialog || client_fixed_size(c);
 	int still = c->maximized || c->fullscreen;   /* (Windows 2000: a maximized window doesn't move or size) */
 	hotkey_text(HK_CLOSE, close_keys, sizeof close_keys);
 	int n = 0;
