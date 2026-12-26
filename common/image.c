@@ -113,6 +113,8 @@ static int load_jpeg(const void *data, size_t n, Image *img)
 	jpeg_create_decompress(&c);
 	jpeg_mem_src(&c, (unsigned char *)(uintptr_t)data, (unsigned long)n);
 	jpeg_read_header(&c, TRUE);
+	if (c.image_width > MAX_SIDE || c.image_height > MAX_SIDE)   /* (before it's begun: a progressive one is unpacked whole then) */
+		longjmp(err.jump, 1);
 	/* libjpeg-turbo writes the pixels in the words' own order itself (with its own SIMD); plain libjpeg gives
 	   RGB, turned into them here */
 #if defined(JCS_EXTENSIONS) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
@@ -126,8 +128,7 @@ static int load_jpeg(const void *data, size_t n, Image *img)
 	const int direct = 0;
 #endif
 	jpeg_start_decompress(&c);
-	if (c.output_width < 1 || c.output_height < 1 || c.output_width > MAX_SIDE || c.output_height > MAX_SIDE ||
-	    c.output_components != (direct ? direct : 3))
+	if (c.output_width < 1 || c.output_height < 1 || c.output_components != (direct ? direct : 3))
 		longjmp(err.jump, 1);
 	img->w = (int)c.output_width, img->h = (int)c.output_height;
 	img->px = malloc((size_t)img->w * (size_t)img->h * 4);
@@ -322,6 +323,7 @@ static void bmp_runs(Bytes *b, Image *img, const uint32_t *pal, int bits, int do
 		}
 		if (own && (b->at - from) & 1)   /* (they fill whole pairs of bytes) */
 			b->at++;
+		x = x < img->w ? x : img->w;   /* (past the row's end is past it, however many more there are) */
 	}
 }
 
