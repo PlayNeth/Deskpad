@@ -583,7 +583,16 @@ static void hotkey_do(const HotKey *h, unsigned mods)
 		else
 			spawn("exec deskpad-control shutdown");
 		break;
-	case HK_SWITCH: switcher_step((mods & ShiftMask) && !(h->mods & ShiftMask) ? -1 : 1); break;
+	case HK_SWITCH: {
+		Window r, ch;
+		int rx, ry, wx, wy;
+		unsigned held, hold = h->mods & (Mod1Mask | Mod4Mask);
+		switcher_step((mods & ShiftMask) && !(h->mods & ShiftMask) ? -1 : 1);
+		/* (Alt let go already, Deskpad having been busy: its release went to a window, and won't be heard here) */
+		if (hold && XQueryPointer(dpy, root, &r, &ch, &rx, &ry, &wx, &wy, &held) && !(held & hold))
+			switcher_close(1);
+		break;
+	}
 	case HK_RUN: run_open(); break;
 	case HK_DESKTOP: taskbar_show_desktop(); break;
 	case HK_EXPLORER: spawn("exec deskpad-explorer"); break;
