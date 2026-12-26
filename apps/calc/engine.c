@@ -135,6 +135,22 @@ static int prec(const Calc *c, int op)
 	}
 }
 
+/* two whole numbers multiplied, and one to the power n (0 or more), wrapped round as the word does: a long double holds only
+   the first 64 bits of them */
+static int64_t whole_mul(int64_t a, int64_t b)
+{
+	return (int64_t)((uint64_t)a * (uint64_t)b);
+}
+
+static int64_t whole_pow(int64_t a, int64_t n)
+{
+	int64_t r = 1;
+	for (; n; n >>= 1, a = whole_mul(a, a))
+		if (n & 1)
+			r = whole_mul(r, a);
+	return r;
+}
+
 /* (an operator chosen with Inv is kept negated: x^y's root, Lsh's shift right) */
 static long double apply(Calc *c, int op, long double a, long double b)
 {
@@ -151,7 +167,7 @@ static long double apply(Calc *c, int op, long double a, long double b)
 	switch (op) {
 	case K_ADD: return a + b;
 	case K_SUB: return a - b;
-	case K_MUL: return a * b;
+	case K_MUL: return int_mode(c) ? (long double)whole_mul(as_int(a), as_int(b)) : a * b;
 	case K_DIV:
 		if (b == 0) {
 			c->error = a == 0 ? E_INVALID : E_DIV0;
@@ -165,6 +181,8 @@ static long double apply(Calc *c, int op, long double a, long double b)
 		}
 		return fmodl(a, b);
 	case K_POW:
+		if (int_mode(c) && b >= 0)
+			return (long double)whole_pow(as_int(a), as_int(b));
 		if (a < 0 && b != truncl(b))
 			return NAN;
 		return powl(a, b);
@@ -213,7 +231,13 @@ static void binary(Calc *c, int op)
 		op = -op;
 	c->inv = c->hyp = 0;
 	if (c->after_op && c->nops && c->ops[c->nops - 1] != PAREN) {   /* (one operator after another: the last counts) */
-		c->ops[c->nops - 1] = op;
+		c->nops--;
+		reduce(c, prec(c, op));   /* (10 - 3 * then -: the first - is worked out now) */
+		if (c->error)
+			return;
+		c->ops[c->nops++] = op;
+		result(c, c->vals[c->nv - 1]);
+		c->after_op = 1;
 		return;
 	}
 	if (c->nv >= (int)(sizeof c->vals / sizeof *c->vals) - 1 || c->nops >= (int)(sizeof c->ops / sizeof *c->ops))
@@ -325,10 +349,16 @@ static long double trig(const Calc *c, int k, long double x)
 	return k == K_SIN ? sinl(r) : k == K_COS ? cosl(r) : tanl(r);
 }
 
-static long double fact(long double x)
+static long double fact(const Calc *c, long double x)
 {
 	if (x < 0 && x == truncl(x))
 		return NAN;
+	if (int_mode(c)) {   /* (from 66 on, all of it's past the word) */
+		int64_t r = x < 66;
+		for (int i = 2; r && i <= (int)x; i++)
+			r = whole_mul(r, i);
+		return (long double)r;
+	}
 	if (x == truncl(x) && x <= 1754) {
 		long double r = 1;
 		for (int i = 2; i <= (int)x; i++)
@@ -365,13 +395,13 @@ static void function(Calc *c, int k)
 		r = c->nv && c->nops && c->ops[c->nops - 1] != PAREN ? c->vals[c->nv - 1] * x / 100 : 0;
 		break;
 	case K_SQR:
-		r = inv ? (x < 0 ? NAN : sqrtl(x)) : x * x;
+		r = inv ? (x < 0 ? NAN : sqrtl(x)) : int_mode(c) ? (long double)whole_pow(as_int(x), 2) : x * x;
 		break;
 	case K_CUBE:
-		r = inv ? cbrtl(x) : x * x * x;
+		r = inv ? cbrtl(x) : int_mode(c) ? (long double)whole_pow(as_int(x), 3) : x * x * x;
 		break;
 	case K_FACT:
-		r = fact(x);
+		r = fact(c, x);
 		break;
 	case K_LN:
 		r = inv ? expl(x) : x <= 0 ? NAN : logl(x);
@@ -393,13 +423,18 @@ static void function(Calc *c, int k)
 				r = from_rad(c, k == K_SIN ? asinl(x) : k == K_COS ? acosl(x) : atanl(x));
 		} else
 			r = trig(c, k, x);
-		if (fabsl(r) < 1e-18L)
+		if (fabsl(r) < 1e-18L && fabsl(x) > 1e-9L)   /* (what rounding leaves of 0: not a tiny number's own sine) */
 			r = 0;
 		break;
 	case K_DMS: {   /* degrees as d.mmss, and back (Inv) */
 		long double a = fabsl(x), d = truncl(a);
 		if (!inv) {
-			long double m = truncl((a - d) * 60), s = ((a - d) * 60 - m) * 60;
+			long double all = (a - d) * 3600, near = roundl(all);   /* (its seconds; whole ones, but for the rounding) */
+			if (fabsl(all - near) < 1e-9L)
+				all = near;
+			if (all >= 3600)
+				d++, all = 0;
+			long double m = truncl(all / 60), s = all - m * 60;
 			r = d + m / 100 + s / 10000;
 		} else {
 			long double f = (a - d) * 100, m = truncl(f + 1e-12L), s = (f - m) * 100;
@@ -580,6 +615,7 @@ void calc_key(Calc *c, int k)
 			if (strchr(c->entry, 'e') || strchr(c->entry, 'n') || strchr(c->entry, 'i'))
 				return;
 			c->entering = 1;
+			c->exp_on = c->after_op = 0;
 		}
 		if (!c->exp_on) {
 			c->exp_on = 1;
