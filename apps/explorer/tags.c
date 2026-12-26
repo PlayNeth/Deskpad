@@ -112,6 +112,15 @@ int tags_read(const char *path, Tags *t)
 	return tag != NULL;
 }
 
+/* a tag set only when it's another: what was read of it may be the beginning of a longer one */
+static void put(void *tag, char *(*get)(const void *), void (*set)(void *, const char *), const char *want, size_t n)
+{
+	char now[sizeof ((Tags *)0)->comment];
+	take(now, n, get(tag));
+	if (strcmp(now, want))
+		set(tag, want);
+}
+
 int tags_write(const char *path, const Tags *t)
 {
 	if (!tags_available())
@@ -122,14 +131,17 @@ int tags_write(const char *path, const Tags *t)
 	void *tag = tl.file_is_valid(f) ? tl.file_tag(f) : NULL;
 	int ok = 0;
 	if (tag) {
-		tl.set_title(tag, t->title);
-		tl.set_artist(tag, t->artist);
-		tl.set_album(tag, t->album);
-		tl.set_comment(tag, t->comment);
-		tl.set_genre(tag, t->genre);
-		tl.set_year(tag, t->year);
-		tl.set_track(tag, t->track);
+		put(tag, tl.title, tl.set_title, t->title, sizeof t->title);
+		put(tag, tl.artist, tl.set_artist, t->artist, sizeof t->artist);
+		put(tag, tl.album, tl.set_album, t->album, sizeof t->album);
+		put(tag, tl.comment, tl.set_comment, t->comment, sizeof t->comment);
+		put(tag, tl.genre, tl.set_genre, t->genre, sizeof t->genre);
+		if (tl.year(tag) != t->year)   /* (a whole date may be there, of which this is the year) */
+			tl.set_year(tag, t->year);
+		if (tl.track(tag) != t->track)
+			tl.set_track(tag, t->track);
 		ok = tl.file_save(f) != 0;
+		tl.free_strings();
 	}
 	tl.file_free(f);
 	return ok ? 0 : -1;
