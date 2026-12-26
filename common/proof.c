@@ -3,13 +3,12 @@
 #include "grammar.h"
 #include "i18n.h"
 #include "spell.h"
+#include "sys.h"
 
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
-#include <unistd.h>
 
 static int kinds;
 static void (*redraw)(void);
@@ -193,20 +192,6 @@ static void turn(int kind)
 	news();
 }
 
-static void languages(void)
-{
-	pid_t p = fork();
-	if (p == 0) {
-		if (fork() == 0) {
-			execlp("deskpad-control", "deskpad-control", "regional", "spelling", (char *)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (p > 0)
-		waitpid(p, NULL, 0);
-}
-
 int proof_chosen(const ProofHost *h, int id)
 {
 	if (id >= ID_SUGGEST && id < ID_SUGGEST + on.nsug)
@@ -230,7 +215,7 @@ int proof_chosen(const ProofHost *h, int id)
 	else if (id == ID_SPELL || id == ID_GRAMMAR)
 		turn(id == ID_SPELL ? PROOF_SPELL : PROOF_GRAMMAR);
 	else if (id == ID_LANGUAGES)
-		languages();
+		sys_spawn((char *const[]){"deskpad-control", "regional", "spelling", NULL});
 	else
 		return id >= PROOF_ID && id <= ID_LANGUAGES;
 	return 1;
