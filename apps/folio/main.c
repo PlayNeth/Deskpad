@@ -121,11 +121,11 @@ static void settings_save(void)
 {
 	char f[PATH_MAX];
 	config_path(f, sizeof f, "folio.conf");
-	FILE *o = fopen(f, "we");
-	if (!o)
+	Saving s;
+	if (save_open(&s, f) != 0)
 		return;
-	fprintf(o, "side=%d\nside_width=%d\nmarks=%d\nmode=%d\nmark=%06x\npen=%06x\npen_width=%d\ntext=%06x\ntext_size=%d\nbook_size=%d\nbook_sans=%d\nfit=%d\n", sides, side_w, marks, mode, mark_color, pen_color, (int)(pen_width * 10), text_color, (int)(text_size * 10), (int)(book_size * 10), book_sans, full_on ? was_fit : fit_);
-	fclose(o);
+	fprintf(s.f, "side=%d\nside_width=%d\nmarks=%d\nmode=%d\nmark=%06x\npen=%06x\npen_width=%d\ntext=%06x\ntext_size=%d\nbook_size=%d\nbook_sans=%d\nfit=%d\n", sides, side_w, marks, mode, mark_color, pen_color, (int)(pen_width * 10), text_color, (int)(text_size * 10), (int)(book_size * 10), book_sans, full_on ? was_fit : fit_);
+	save_close(&s);
 }
 static void settings_load(void)
 {
