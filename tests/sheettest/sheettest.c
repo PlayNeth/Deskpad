@@ -5,7 +5,7 @@
      has PLACE TEXT      its formula, as it's written
      eval FORMULA TEXT   what a formula comes to
      fmt CODE NUMBER TEXT, look PLACE CODE, rows/cols AT MANY, name NAME PLACE [SHEET], move PLACE ROWS COLS,
-     merge PLACE, print PLACE and printed PLACE (its area), sheet NAME, go NAME, drop NAME,
+     merge PLACE, print PLACE and printed PLACE (its area), sheet NAME, copy NAME NEW, go NAME, drop NAME,
      recalc, undo, save FILE, load FILE, no FILE (it mustn't open) */
 #include "files.h"
 #include "i18n.h"
@@ -136,6 +136,8 @@ static void run(char **w, int n)
 			printf("line %d: %s isn't what's printed\n", line, x), bad = 1;
 	} else if (!strcmp(c, "sheet"))
 		edit_begin(b, "sheet"), b->active = edit_add_tab(b, x, -1, -1), edit_end(b);
+	else if (!strcmp(c, "copy"))
+		edit_begin(b, "copy"), edit_add_tab(b, y, -1, book_find_tab(b, x, strlen(x))), edit_end(b);
 	else if (!strcmp(c, "go"))
 		b->active = book_find_tab(b, x, strlen(x));
 	else if (!strcmp(c, "drop"))

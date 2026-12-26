@@ -1069,6 +1069,50 @@ static void tables_own(Book *b, const Tab *from, Tab *t, int slot)
 				t->cond[i].f[j] = (uint32_t)formula_copied(b, t->cond[i].f[j] - 1, from, t, slot) + 1;
 }
 
+/* a formula of a sheet's copy, made again: the names it has are the copy's own now */
+static uint32_t named_again(Book *b, uint32_t f, int r, int gc)
+{
+	int64_t g = -1;
+	if (b->f[f].n) {
+		char *t = formula_text(b, f, r, gc, D_XLSX);
+		g = formula_compile(b, t, r, gc, D_XLSX | (b->f[f].array ? D_ARRAY : 0));
+		free(t);
+	}
+	return g < 0 || b->f[g].opaque != b->f[f].opaque ? f : (uint32_t)g;
+}
+
+static void names_own(Book *b, int like, int slot)   /* (those that are only a sheet's: its copy has them too, for its own places) */
+{
+	Tab *t = b->tab[slot];
+	int had = b->nname;
+	for (int i = 0; i < had; i++) {
+		if (b->name[i].tab != like || !strncmp(b->name[i].name, "_xlnm.", 6))
+			continue;
+		int64_t f = formula_compile(b, b->name[i].def, 0, GC(like, 0), D_XLSX);
+		if (f >= 0)
+			f = formula_copied(b, (uint32_t)f, b->tab[like], t, slot), f = formula_move(b, (uint32_t)f, 0, GC(like, 0), 0, GC(slot, 0), like, (Rect){0, 0, ROWS - 1, COLS - 1}, 0, 0, slot);
+		b->name = grow(b->name, (size_t)b->nname + 1, (size_t)b->nname, sizeof *b->name);
+		b->name[b->nname].name = strdup(b->name[i].name), b->name[b->nname].tab = slot;
+		b->name[b->nname++].def = f < 0 ? strdup(b->name[i].def) : formula_text(b, (uint32_t)f, 0, GC(slot, 0), D_XLSX);
+	}
+	for (int c = 0; b->nname > had && c < t->ncol; c++)
+		for (int i = 0; i < t->col[c].nb; i++) {
+			Block *k = t->col[c].b[i];
+			for (int j = 0; k && k->f && j < BLOCK; j++)
+				if (k->f[j])
+					k->f[j] = named_again(b, k->f[j] - 1, i * BLOCK + j, GC(slot, c)) + 1;
+		}
+	for (int i = 0, r, c; b->nname > had && i < t->ncond; i++) {
+		Cond *k = &t->cond[i];
+		cond_corner(k, &r, &c);
+		for (int j = 0; j < 2 + k->nmark; j++) {
+			uint32_t *f = j < 2 ? &k->f[j] : &k->mark[j - 2].f;
+			if (*f)
+				*f = named_again(b, *f - 1, r, GC(slot, c)) + 1;
+		}
+	}
+}
+
 int edit_add_tab(Book *b, const char *name, int at, int like)
 {
 	if (b->nslot == TABS_MAX)
@@ -1084,6 +1128,8 @@ int edit_add_tab(Book *b, const char *name, int at, int like)
 	if (like >= 0)
 		tables_own(b, b->tab[like], t, slot), t->npivot = 0;   /* (a pivot table stays where it was: the copy has what it shows) */
 	there(b, slot, t);
+	if (like >= 0)
+		names_own(b, like, slot);
 	return slot;
 }
 

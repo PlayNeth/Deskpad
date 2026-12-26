@@ -123,6 +123,29 @@ sheet|Tax
 put|S1!A1|=São_Paulo!A1+'Preço €'!A1+🙂!A1+'R1C1'!A1+rc!A1+Q1x!A1+'Tax'!A1
 has|S1!A1|São_Paulo!A1+'Preço €'!A1+'🙂'!A1+'R1C1'!A1+'rc'!A1+Q1x!A1+Tax!A1
 
+# a sheet's copy has the names that are only its own, for its own cells
+new
+put|A1|10
+put|A2|5
+name|Rate|S1!$A$1|S1
+name|All|S1!$A$2
+put|B1|=Rate*2+All
+put|B2|=SUM(B1,Rate)
+copy|S1|S2
+put|S2!A1|100
+put|S2!A2|7
+is|S1!B1|25
+is|S2!B1|205
+has|S2!B1|Rate*2+All
+is|S2!B2|305
+put|S2!C1|=Rate
+is|S2!C1|100
+save|copy.xlsx
+load|copy.xlsx
+recalc
+is|S1!B1|25
+is|S2!B1|205
+
 # files to be changed by sheettest.sh
 new
 put|A1|2.5
