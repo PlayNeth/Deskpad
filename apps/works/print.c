@@ -187,7 +187,7 @@ static void find_printers(void)
 {
 	char **v = calloc(4, sizeof *v);
 	asked = 1;
-	v[0] = strdup("sh"), v[1] = strdup("-c"), v[2] = strdup("command -v lpstat >/dev/null || exit 0; timeout 5 lpstat -e 2>/dev/null; timeout 5 lpstat -d 2>/dev/null; exit 0");
+	v[0] = strdup("sh"), v[1] = strdup("-c"), v[2] = strdup("command -v lpstat >/dev/null || exit 0; timeout 5 lpstat -e 2>/dev/null; LC_ALL=C timeout 5 lpstat -d 2>/dev/null; exit 0");
 	if (!job_run(v, NULL, NULL, 1, NULL, known, NULL))
 		known(0, "", NULL);
 }
