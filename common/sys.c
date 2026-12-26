@@ -6,6 +6,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <limits.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,6 +19,7 @@ void sys_spawn(char *const argv[])
 	if (p == 0) {   /* (a double fork: nothing left to wait for, nothing inherited to wait on) */
 		if (fork() == 0) {
 			setsid();
+			signal(SIGPIPE, SIG_DFL), signal(SIGCHLD, SIG_DFL);   /* (ignored here, maybe: not in what's started, nor in all it starts) */
 			execvp(argv[0], argv);
 			_exit(127);
 		}
