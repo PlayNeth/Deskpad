@@ -668,7 +668,8 @@ static void scan_done(int ok, const char *out, void *arg)
 	if (!cancelled) {
 		last_time = time(NULL), last_kind = scan_kind, last_files = scan_files, last_threats = nthreats;
 	}
-	last_open = nthreats;
+	if (!cancelled || nthreats > last_open)   /* (one stopped halfway says nothing of what was found before) */
+		last_open = nthreats;
 	state_save();
 	refresh();
 	if (nthreats)
