@@ -56,6 +56,7 @@ static long last_files;
 static Job *job;
 static int scan_kind, scan_dirty, scan_cancelled;
 static long scan_files;
+static int scan_ended;           /* (clamscan's summary came, with files scanned: it went to the end) */
 static time_t scan_start;
 static char scan_cur[1024];
 static Threat threats[MAX_THREATS];
@@ -443,7 +444,7 @@ static void scan_line(const char *line, void *arg)
 		sep = p;   /* (the last ": ": a path may have its own) */
 	if (!sep || line[0] != '/') {
 		if (!strncmp(line, "Scanned files: ", 15))
-			scan_files = atol(line + 15);
+			scan_files = atol(line + 15), scan_ended = scan_files > 0;
 		return;
 	}
 	if (n > 6 && !strcmp(line + n - 6, " FOUND")) {
@@ -651,8 +652,9 @@ static void scan_done(int ok, const char *out, void *arg)
 		free(scan_paths[i]);
 	free(scan_paths);
 	scan_paths = NULL, scan_npaths = 0;
-	/* (0: nothing found; 1: something found; anything else: it couldn't scan) */
-	if (!cancelled && status != 0 && status != 1 && !nthreats) {
+	/* (0: nothing found; 1: something found; 2: files it couldn't read, others' among them, or it couldn't scan at all;
+	   anything else: that) */
+	if (!cancelled && status != 0 && status != 1 && !(status == 2 && scan_ended) && !nthreats) {
 		char t[900];
 		size_t n = strlen(out);
 		while (n && (out[n - 1] == '\n' || out[n - 1] == ' '))
@@ -713,7 +715,7 @@ static char **scan_argv(void)
 static void scan_start_now(void)
 {
 	threats_free();
-	scan_files = 0, scan_dirty = 1, scan_cancelled = 0, s_phase = 0;
+	scan_files = 0, scan_ended = 0, scan_dirty = 1, scan_cancelled = 0, s_phase = 0;
 	scan_cur[0] = 0;
 	scan_start = time(NULL);
 	job = job_run(scan_argv(), "/", NULL, 0, scan_line, scan_done, NULL);
